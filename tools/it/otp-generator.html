@@ -146,7 +146,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="⏱️ OTP 生成器（HOTP/TOTP 简化版）">⏱️ OTP Generator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">TOTP 模式剩余秒数 = 步长 − floor(当前毫秒时间戳 ÷ 1000) mod 步长，进度条宽度 = 剩余 ÷ 步长 × 100%；HOTP 模式直接显示当前计数器数值；口令本身由所选算法生成，步长默认 30 秒</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">TOTP 模式剩余秒数 = 步长 − floor(当前毫秒时间戳 ÷ 1000) mod 步长，进度条宽度 = 剩余 ÷ 步长 × 100%；HOTP 模式直接显示当前计数器数值；口令本身由所选算法生成，步长默认 30 秒。共享密钥先做严格 Base32 校验：仅接受 A–Z、2–7、分组空白与末尾 = 填充，非法字符按位置点名报错并停止生成，不会被静默过滤后照常出码；长度按 RFC 4648 余数（0/2/4/5/7）校验</div>
   <div class="formula-desc">生成一次性口令（OTP）。</div>
   <ul class="formula-list">
     <li><b>TOTP</b>：RFC 6238 基于时间，默认 30 秒为一个步进，取 <code>T = floor(Unix时间/步长)</code>。</li>
@@ -257,13 +257,28 @@
 </div>
 <script>
 let totpTimer=null;
-function base32Decode(str){
-  str=str.toUpperCase().replace(/[^A-Z2-7]/g,'');
+// 第4批：严格校验 Base32 密钥。旧实现先把所有非 A-Z/2-7 字符静默删掉再解码，
+// 粘贴含非法字符的错误密钥仍会生成看似有效的口令。现逐字符校验，非法字符点名位置与字符；
+// 仅允许 A–Z、2–7（大小写归一）、空白/连字符分组分隔与末尾 = 填充；长度按 RFC 4648 余数校验。
+function base32Validate(raw){
+  const text = String(raw == null ? '' : raw);
+  if(!text.trim()) return { ok:false, reason:'empty' };
   const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let clean='';
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(/[A-Za-z2-7]/.test(ch)){ clean += ch.toUpperCase(); continue; }
+    if(ch==='=' || /\s/.test(ch) || ch==='-') continue;
+    return { ok:false, pos:i+1, ch:ch };
+  }
+  const body=clean.replace(/=+$/,'');
+  if(!body) return { ok:false, reason:'empty' };
+  const residue=body.length%8;
+  if([0,2,4,5,7].indexOf(residue)<0) return { ok:false, badLen:true, len:body.length };
   let bits='',bytes=[];
-  for(const c of str){const idx=alphabet.indexOf(c);if(idx<0)continue;bits+=idx.toString(2).padStart(5,'0');}
+  for(const c of body){const idx=alphabet.indexOf(c);if(idx<0)continue;bits+=idx.toString(2).padStart(5,'0');}
   for(let i=0;i+8<=bits.length;i+=8){bytes.push(parseInt(bits.substr(i,8),2));}
-  return new Uint8Array(bytes);
+  return { ok:true, bytes:new Uint8Array(bytes) };
 }
 async function hmacSha1(key,msg){
   const ck=await crypto.subtle.importKey('raw',key,{name:'HMAC',hash:'SHA-1'},false,['sign']);
@@ -278,8 +293,8 @@ function dynamicTruncation(hs,digits){
 async function genOtp(){
   const mode=document.querySelector('input[name=mode]:checked').value;
   const digits=parseInt(document.getElementById('digits').value);
-  const secret=base32Decode(document.getElementById('secret').value);
-  if(secret.length===0){alert('密钥无效');return null;}
+  const secret=base32Validate(document.getElementById('secret').value);
+  if(!secret.ok) return { error: secret };
   let counter;
   if(mode==='totp'){
     const step=parseInt(document.getElementById('step').value)||30;
@@ -291,12 +306,23 @@ async function genOtp(){
   const view=new DataView(buf);
   view.setUint32(0,Math.floor(counter/4294967296));
   view.setUint32(4,counter>>>0);
-  const hs=await hmacSha1(secret,new Uint8Array(buf));
-  return dynamicTruncation(hs,digits);
+  const hs=await hmacSha1(secret.bytes,new Uint8Array(buf));
+  return { code: dynamicTruncation(hs,digits) };
 }
 async function generate(){
-  const code=await genOtp();
-  if(!code)return;
+  const res=await genOtp();
+  if(res && res.error){
+    const err=res.error;
+    const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
+    let msg;
+    if(err.reason==='empty') msg=en?'Secret is empty: enter a Base32 shared secret.':'密钥为空：请输入 Base32 共享密钥。';
+    else if(err.badLen) msg=en?'Secret length '+err.len+' is not a valid Base32 length (remainder mod 8 must be 0/2/4/5/7).':'密钥长度 '+err.len+' 不是合法的 Base32 长度（对 8 取余须为 0/2/4/5/7）。';
+    else msg=en?'Invalid character “'+err.ch+'” at position '+err.pos+': only A–Z, 2–7, spaces and “=” padding are allowed.':'第 '+err.pos+' 个字符「'+err.ch+'」不是合法 Base32 字符：仅允许 A–Z、2–7、空白与填充符“=”。';
+    document.getElementById('output').innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ '+msg+'</p>';
+    return;
+  }
+  if(!res || !res.code)return;
+  const code=res.code;
   const mode=document.querySelector('input[name=mode]:checked').value;
   let html='<div class="code-row">'+code+'</div>';
   if(mode==='totp'){

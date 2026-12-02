@@ -290,15 +290,19 @@ function __lgEsc(s){
 }
 /* IT-N424：拆分 BCP 47 的 language[-Script][-REGION]，语言段用于查表 */
 function __lgParse(raw){
-  const parts=String(raw==null?'':raw).trim().split(/[-_]/).filter(Boolean);
+  const segs=String(raw==null?'':raw).trim().split(/[-_]/);
+  const parts=segs.filter(Boolean);
+  const emptyCount=segs.length-parts.length;
   const lang=(parts[0]||'').toLowerCase();
   let script='',region='';
+  const unrecognized=[];
   for(let i=1;i<parts.length;i++){
     const p=parts[i];
     if(!script && /^[a-z]{4}$/i.test(p)) script=p.charAt(0).toUpperCase()+p.slice(1).toLowerCase();
     else if(!region && /^(?:[a-z]{2}|\d{3})$/i.test(p)) region=p.toUpperCase();
+    else unrecognized.push(p);
   }
-  return {parts:parts,lang:lang,script:script,region:region};
+  return {parts:parts,lang:lang,script:script,region:region,unrecognized:unrecognized,emptyCount:emptyCount};
 }
 function validate(){
   const L=__lgL, esc=__lgEsc;
@@ -331,6 +335,13 @@ function validate(){
     if(par.script) seg.push(L('书写脚本 ','Script ')+esc(par.script));
     if(par.region) seg.push(L('地区 ','Region ')+esc(par.region));
     html+=`<p><strong>${L('BCP 47 解析：','BCP 47 parsed: ')}</strong>${seg.join(' / ')}</p>`;
+  }
+  if(par.unrecognized.length||par.emptyCount>0){
+    const warnItems=[];
+    if(par.emptyCount>0) warnItems.push(L('连续分隔符产生的空片段已忽略','empty segment(s) from repeated separators ignored'));
+    if(par.unrecognized.length) warnItems.push(L('未识别片段','Unrecognized segment(s)')+': '+par.unrecognized.map(esc).join('、'));
+    html+=`<p style="color:var(--warning,#B45309);font-size:12px;">⚠️ ${warnItems.join('；')}</p>`;
+    html+=`<p style="color:var(--text-muted);font-size:12px;">${L('本工具仅解析语言段并按 ISO 639-1/3 查表；书写脚本与地区片段不参与匹配，部分识别不代表整个标签合法。','This tool only resolves the language subtag against ISO 639-1/3; script and region subtags are not validated, so a partial match does not mean the whole tag is valid.')}</p>`;
   }
   if(results.length===0){
     html+=`<p style="color:var(--danger);">${L('❌ 未找到匹配的语言','❌ No matching language found')}</p>`;

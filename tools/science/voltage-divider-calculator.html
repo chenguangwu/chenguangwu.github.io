@@ -166,20 +166,21 @@
 
 <div id="tab-calc" class="tab-content active">
 <div class="checkbox-row">
-  <div data-tb="preset" data-tb-presets='[{"label":"输入电压Vin(V)12·R1(Ω)10000·R2(Ω)…","labelEn":"vin=12 · r1=10000 · r2=10000 · voutDesi…","values":{"vin":"12","r1":"10000","r2":"10000","voutDesired":"5"}}]'></div>
+  <div data-tb="preset" data-tb-presets='[{"label":"输入电压 12 V·R1 10 kΩ·R2 10 kΩ…","labelEn":"vin=12 V · r1=10 kΩ · r2=10 kΩ · voutDesi…","values":{"vin":"12","r1":"10","r2":"10","voutDesired":"5"}}]'></div>
 <label><input type="radio" name="calc" value="vout" checked onchange="setCalc('vout')"> 求Vout</label>
   <label><input type="radio" name="calc" value="r1" onchange="setCalc('r1')"> 求R1</label>
   <label><input type="radio" name="calc" value="r2" onchange="setCalc('r2')"> 求R2</label>
   <label><input type="radio" name="calc" value="vin" onchange="setCalc('vin')"> 求Vin</label>
 </div>
 <div class="input-row">
-  <div><label for="vin">输入电压 Vin (V)</label><input type="number" id="vin" value="12" step="0.1" oninput="calc()" placeholder="如 12"></div>
-  <div><label for="r1">R1 (Ω)</label><input type="number" id="r1" value="10000" oninput="calc()" placeholder="如 10000"></div>
-  <div><label for="r2">R2 (Ω)</label><input type="number" id="r2" value="10000" oninput="calc()" placeholder="如 10000"></div>
+  <div><label for="vin">输入电压 Vin</label><input type="number" id="vin" value="12" step="0.1" oninput="calc()" placeholder="如 12"><select id="vinUnit" onchange="calc()" style="margin-top:4px;"><option value="V">V</option><option value="mV">mV</option></select></div>
+  <div><label for="r1">R1</label><input type="number" id="r1" value="10" step="0.1" oninput="calc()" placeholder="如 10"><select id="r1Unit" onchange="calc()" style="margin-top:4px;"><option value="ohm">Ω</option><option value="kohm" selected>kΩ</option><option value="Mohm">MΩ</option></select></div>
+  <div><label for="r2">R2</label><input type="number" id="r2" value="10" step="0.1" oninput="calc()" placeholder="如 10"><select id="r2Unit" onchange="calc()" style="margin-top:4px;"><option value="ohm">Ω</option><option value="kohm" selected>kΩ</option><option value="Mohm">MΩ</option></select></div>
 </div>
 <div class="input-group" style="margin-top:10px;">
-  <label for="rload">负载电阻 RL (Ω，可选，留空=空载)</label>
-  <input type="number" id="rload" value="" min="0.000001" step="any" oninput="calc()" placeholder="10000">
+  <label for="rload">负载电阻 RL（可选，留空=空载）</label>
+  <input type="number" id="rload" value="" min="0.000001" step="any" oninput="calc()" placeholder="10">
+  <select id="rloadUnit" onchange="calc()" style="margin-top:4px;"><option value="ohm">Ω</option><option value="kohm" selected>kΩ</option><option value="Mohm">MΩ</option></select>
   <div style="font-size:12px;color:var(--text-muted);margin-top:6px;" data-zh="负载 RL 与 R2 并联；带载后 Vout 会下降。">Optional load RL is in parallel with R2; Vout drops under load.</div>
 </div>
 <div id="voutInput" style="display:none;" class="input-group">
@@ -199,7 +200,7 @@
 </div>
 
 <div class="stat-grid-2">
-  <div class="stat-card"><div class="val" id="resVout">--</div><div class="lbl">输出电压 Vout</div></div>
+  <div class="stat-card"><div class="val" id="resVout">--</div><div class="lbl">空载输出电压 Vout</div></div>
   <div class="stat-card"><div class="val" id="resRatio">--</div><div class="lbl">分压比 R2/(R1+R2)</div></div>
   <div class="stat-card"><div class="val" id="resCur">--</div><div class="lbl">回路电流</div></div>
   <div class="stat-card"><div class="val" id="resPow">--</div><div class="lbl">总功耗</div></div>
@@ -389,14 +390,25 @@ function clearResults(msg){
   if(msg&&typeof ToolBox!=='undefined'&&typeof ToolBox.toast==='function') ToolBox.toast(msg);
 }
 
+function __setResistorInput(id, ohms, factor){
+  var el=document.getElementById(id); if(!el) return;
+  var val=ohms/factor;
+  // 旧逻辑在 Ω 档一律 Math.round：0.4 Ω 会回填成 0 Ω，表单与反求结果自相矛盾。
+  // 现在小于 1 Ω 的值保留 6 位有效数字，较大值仍取整以维持可读性；kΩ/MΩ 档保留精度。
+  if(factor===1 && Math.abs(val)>=1) el.value=String(Math.round(val));
+  else el.value=String(Number(val.toPrecision(6)));
+}
 function calc(){
   // 严格解析：空值/非数不能再被 ||0 吞成 0 而给出「0.000 V」伪结果。
   const rawVin=String(document.getElementById('vin').value).trim();
   const rawR1=String(document.getElementById('r1').value).trim();
   const rawR2=String(document.getElementById('r2').value).trim();
-  let Vin=rawVin===''?NaN:Number(rawVin);
-  let R1=rawR1===''?NaN:Number(rawR1);
-  let R2=rawR2===''?NaN:Number(rawR2);
+  const VIN_F=({V:1,mV:0.001})[(document.getElementById('vinUnit')||{}).value||'V']||1;
+  const R_UNIT=function(id){var u=((document.getElementById(id)||{}).value||'kohm'); return u==='ohm'?1:u==='kohm'?1000:1e6;};
+  const R1_F=R_UNIT('r1Unit'), R2_F=R_UNIT('r2Unit');
+  let Vin=rawVin===''?NaN:Number(rawVin)*VIN_F;
+  let R1=rawR1===''?NaN:Number(rawR1)*R1_F;
+  let R2=rawR2===''?NaN:Number(rawR2)*R2_F;
   let Vout=0;
   if(calcVar==='vout'){
     // 正向求 Vout：Vin 必须有效、R1/R2 必须为正数（0 电阻分压无意义）。
@@ -405,9 +417,19 @@ function calc(){
     }
     Vout=Vin*R2/(R1+R2);
   }else{
-    // 反推分支：Vin 必须有效且 > 0，参与计算的电阻必须是有效有限数（可为 0 时由下游分支专门拦截）。
-    if(!isFinite(Vin)||Vin<=0||!isFinite(R1)||!isFinite(R2)){
-      clearResults(__t('请输入有效的 Vin 及 R1、R2','Enter a valid Vin, R1 and R2'));return;
+    // 反推分支按模式只校验真正参与计算的已知量：待求字段允许为空，
+    // 避免“反求 R1 却要求先填 R1”的循环依赖。
+    if(!isFinite(Vin)||Vin<=0){
+      clearResults(__t('请输入大于 0 的有效 Vin','Enter a valid Vin greater than 0'));return;
+    }
+    if(calcVar==='r1' && (!isFinite(R2)||R2<=0)){
+      var m1=__t('R2 必须为大于 0 的有效电阻才能反推 R1','R2 must be a valid resistor greater than 0 to solve R1');clearResults(m1);document.getElementById('resVout').textContent=m1;return;
+    }
+    if(calcVar==='r2' && (!isFinite(R1)||R1<=0)){
+      var m2=__t('R1 必须为大于 0 的有效电阻才能反推 R2','R1 must be a valid resistor greater than 0 to solve R2');clearResults(m2);document.getElementById('resVout').textContent=m2;return;
+    }
+    if(calcVar==='vin' && (!isFinite(R1)||R1<=0||!isFinite(R2)||R2<=0)){
+      var m3=__t('R1 与 R2 均须为大于 0 的有效电阻才能反推 Vin','R1 and R2 must be valid resistors greater than 0 to solve Vin');clearResults(m3);document.getElementById('resVout').textContent=m3;return;
     }
     const raw=String(document.getElementById('voutDesired').value).trim();
     const desiredV=raw===''?NaN:Number(raw);
@@ -415,16 +437,16 @@ function calc(){
     if(calcVar==='r1'||calcVar==='r2'){
       if(desiredV>=Vin){clearResults(__t('目标电压须小于 Vin，无源分压无法升压','Target voltage must be below Vin; a passive divider cannot step up'));return;}
       if(calcVar==='r1'&&R2>0){
-        R1=R2*(Vin/desiredV-1);document.getElementById('r1').value=Math.round(R1);
+        R1=R2*(Vin/desiredV-1);__setResistorInput('r1',R1,R1_F);
       }else if(calcVar==='r2'&&R1>0){
-        R2=R1/(Vin/desiredV-1);document.getElementById('r2').value=Math.round(R2);
+        R2=R1/(Vin/desiredV-1);__setResistorInput('r2',R2,R2_F);
       }else{
         clearResults(calcVar==='r1'?__t('R2 必须大于 0 才能反推 R1','R2 must be > 0 to solve for R1'):__t('R1 必须大于 0 才能反推 R2','R1 must be > 0 to solve for R2'));return;
       }
       Vout=desiredV;
     }else{
       if(!(R2>0)){clearResults(__t('R2 必须大于 0 才能反推 Vin','R2 must be > 0 to solve for Vin'));return;}
-      Vin=desiredV*(R1+R2)/R2;document.getElementById('vin').value=Vin.toFixed(2);
+      Vin=desiredV*(R1+R2)/R2;document.getElementById('vin').value=Number((Vin/VIN_F).toPrecision(6));
       Vout=desiredV;
     }
   }
@@ -435,7 +457,8 @@ function calc(){
   const ratio=totalR>0?(R2/totalR*100):0;
   // 可选负载：RL 与 R2 并联后再与 R1 串联；空载结果保留在同一结果区供对照。
   const rawLoad=String(document.getElementById('rload').value).trim();
-  const RL=rawLoad===''?NaN:Number(rawLoad);
+  const RL_F=R_UNIT('rloadUnit');
+  const RL=rawLoad===''?NaN:Number(rawLoad)*RL_F;
   let load=null;
   if(rawLoad!==''){
     if(!isFinite(RL)||RL<=0){ clearResults(__t('负载 RL 必须大于 0；留空按空载计算','Load RL must be > 0; leave blank for no-load')); return; }
@@ -523,6 +546,14 @@ function resetInput(){
   setCalc('vout');
 }
 
+
+function __vdModeLabel(){
+  var v=lastResult&&lastResult.calcVar;
+  if(v==='r1') return __t('已知 Vout、R2 求 R1','Given Vout and R2, solve R1');
+  if(v==='r2') return __t('已知 Vout、R1 求 R2','Given Vout and R1, solve R2');
+  if(v==='vin') return __t('已知 Vout、R1、R2 求 Vin','Given Vout, R1 and R2, solve Vin');
+  return __t('已知 R1、R2 求 Vout','Given R1 and R2, solve Vout');
+}
 function __vdExtras(){
   if(typeof TBKit==='undefined'||!TBKit.chart) return;
   if(!lastResult) return;
@@ -536,8 +567,9 @@ function __vdExtras(){
   var d1=+vr1.toFixed(3), d2=+vr2.toFixed(3);
   if(d1<0)d1=0; if(d2<0)d2=0;
   try{ TBKit.chart.bar('#vdChart',{labels:[en?'R1 Drop':'R1压降',en?'R2 Drop':'R2压降'],series:[{name:en?'Voltage (V)':'电压 (V)',data:[d1,d2]}],height:200,title:en?'Voltage Split':'电压分配'}); }catch(e){}
+  var modeLabel=__vdModeLabel();
   var rows=[
-    [en?'Mode':'计算模式', (lastResult.calcVar==='vout'?'已知R1,R2求Vout':lastResult.calcVar==='r1'?'已知Vout求R1':lastResult.calcVar==='r2'?'已知Vout求R2':'已知Vout求Vin')],
+    [en?'Mode':'计算模式', modeLabel],
     [en?'Vin':'输入电压', lastResult.vin+' V'],
     [en?'R1':'电阻R1', lastResult.r1+' Ω'],
     [en?'R2':'电阻R2', lastResult.r2+' Ω'],
@@ -564,8 +596,9 @@ function __vdExport(){
   if(!lastResult){ ToolBox.showToast('请先进行计算'); return; }
   var en=TBKit.util.isEn();
   var t=document.getElementById('vdHidden'); if(!t) return;
+  var modeLabel=__vdModeLabel();
   var rows=[
-    [en?'Mode':'计算模式', (lastResult.calcVar==='vout'?'已知R1,R2求Vout':lastResult.calcVar==='r1'?'已知Vout求R1':lastResult.calcVar==='r2'?'已知Vout求R2':'已知Vout求Vin')],
+    [en?'Mode':'计算模式', modeLabel],
     [en?'Vin':'输入电压', lastResult.vin+' V'],
     [en?'R1':'电阻R1', lastResult.r1+' Ω'],
     [en?'R2':'电阻R2', lastResult.r2+' Ω'],

@@ -211,7 +211,7 @@
       <div class="input-row">
         <input type="text" id="event-name" placeholder="事件名称，如：生日、考试、结婚纪念日" aria-label="事件名称">
         <input type="date" id="event-date" aria-label="事件日期">
-        <input type="time" id="event-time" value="00:00" aria-label="事件时间">
+        <input type="time" id="event-time" aria-label="事件时间">
       </div>
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="addEvent()">添加事件</button>
@@ -507,17 +507,43 @@ function playAlarm() {
 function addEvent() {
   const name = document.getElementById('event-name').value.trim();
   const date = document.getElementById('event-date').value;
-  const time = document.getElementById('event-time').value || '00:00';
+  const timeRaw = document.getElementById('event-time').value;
+  const hasTime = timeRaw !== '';
+  const time = hasTime ? timeRaw : '';
   if (!name || !date) {
     ToolBox.showToast(i18nText('toast.msg712'), 'warning');
     return;
   }
-  events.push({ id: Date.now(), name, date, time });
+  events.push({ id: Date.now(), name, date, time, hasTime });
   localStorage.setItem('countdown_events', JSON.stringify(events));
   document.getElementById('event-name').value = '';
   document.getElementById('event-date').value = '';
+  document.getElementById('event-time').value = '';
   renderEvents();
   ToolBox.showToast(i18nText('toast.msg048'), 'success');
+}
+
+// 事件分类：显式填写过时间（含明确选择 00:00）按具体时刻比较；留空时间的仅日期事件按日历日比较。
+// 兼容旧记录：未存 hasTime 的旧数据，沿用旧口径——00:00 视为仅日期，其他时刻按时刻比较。
+function __cdEventView(e, now) {
+  now = now || new Date();
+  if (!e.date) return { valid: false };
+  const target = new Date(`${e.date}T${e.time || '00:00'}`);
+  if (isNaN(target.getTime())) return { valid: false };
+  const legacyTimed = !('hasTime' in e) && !!e.time && e.time !== '00:00';
+  const timed = e.hasTime === true || legacyTimed;
+  const days = calendarDayDiff(target, now);
+  if (!timed) {
+    if (days < 0) return { days, label: `已过 <strong>${Math.abs(days)}</strong> 天` };
+    if (days === 0) return { days: 0, label: '就是今天！🎉' };
+    return { days, label: `还有 <strong>${days}</strong> 天` };
+  }
+  if (target < now) {
+    if (days < 0) return { days, label: `已过 <strong>${Math.abs(days)}</strong> 天` };
+    return { days: 0, label: '已过' };
+  }
+  if (days === 0) return { days: 0, label: '就是今天！🎉' };
+  return { days, label: `还有 <strong>${days}</strong> 天` };
 }
 
 function deleteEvent(id) {
@@ -534,23 +560,18 @@ function renderEvents() {
   }
   const now = new Date();
   const __h1=events.map(e => {
-    const target = new Date(`${e.date}T${e.time}`);
-    if(!e.date || isNaN(target.getTime())){
+    const view = __cdEventView(e, now);
+    if(!view.valid){
       return `<div class="event-card">
       <div class="event-name">${ToolBox.escHtml(e.name || '')} <button type="button" class="btn danger" style="margin-left:auto;padding:4px 10px;font-size:12px;" onclick="deleteEvent(${e.id})">删除</button></div>
       <div class="event-time">目标时间: ${ToolBox.escHtml(e.date || '')} ${ToolBox.escHtml(e.time || '')}</div>
       <div class="event-countdown">目标日期无效，请修改或删除</div>
     </div>`;
     }
-    const days = calendarDayDiff(target, now);
-    let countdownText = '';
-    if (days < 0) countdownText = `已过 <strong>${Math.abs(days)}</strong> 天`;
-    else if (days === 0) countdownText = (e.time && e.time !== '00:00' && target < now) ? '已过' : '就是今天！🎉';
-    else countdownText = `还有 <strong>${days}</strong> 天`;
     return `<div class="event-card">
       <div class="event-name">${ToolBox.escHtml(e.name || '')} <button type="button" class="btn danger" style="margin-left:auto;padding:4px 10px;font-size:12px;" onclick="deleteEvent(${e.id})">删除</button></div>
       <div class="event-time">目标时间: ${ToolBox.escHtml(e.date || '')} ${ToolBox.escHtml(e.time || '')}</div>
-      <div class="event-countdown">${countdownText}</div>
+      <div class="event-countdown">${view.label}</div>
     </div>`;
   }).join('');el.innerHTML=__h1;
 }
@@ -582,7 +603,7 @@ function addPreset(name, month, day, isLunar = false) {
     if (targetDate < localDayStart(now)) targetDate = new Date(year + 1, month - 1, day);
     dateStr = formatLocalDate(targetDate);
   }
-  events.push({ id: Date.now() + Math.random(), name, date: dateStr, time: '00:00' });
+  events.push({ id: Date.now() + Math.random(), name, date: dateStr, time: '00:00', hasTime: false });
   localStorage.setItem('countdown_events', JSON.stringify(events));
   renderEvents();
   switchTab('events');

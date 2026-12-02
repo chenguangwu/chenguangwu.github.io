@@ -168,7 +168,7 @@
       </div>
     </div>
     <div class="toolbar">
-      <div id="reminder_cycle_succulentPresets"></div><button class="btn primary" onclick="addPlant()">➕ 添加植物</button><button class="btn" type="button" onclick="__reminder_cycle_succulentExport()">导出明细 CSV</button>
+      <div id="reminder_cycle_succulentPresets"></div><button class="btn primary" onclick="addPlant()">➕ 添加植物</button><button class="btn" type="button" onclick="exportQueueCsv()">导出当前队列 CSV</button><button class="btn" type="button" onclick="__reminder_cycle_succulentExport()">导出历史记录 CSV</button>
       <button class="btn" onclick="fillToday()">⏰ 填入今天</button>
     </div>
   </div>
@@ -338,6 +338,40 @@ function renderPlants() {
     html += '</div>';
   });
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h2;
+}
+
+function buildQueueRows(){
+  var season = getSeasonAdjust();
+  var en = (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
+  var heads = en
+    ? ['ID','Plant','Family/Genus','Standard freq (days)','Reference range','Last watering','Next watering','Days until','Urgency','Season factor','Calculation basis']
+    : ['ID','植物名称','品种(科属)','标准频率(天)','参考范围','上次浇水日期','下次浇水日期','距浇水天数','紧急度','季节系数','计算口径'];
+  var sorted = plants.slice().map(function(p){
+    var next = getNextWaterDate(p);
+    return { plant:p, next:next, days:getDaysUntil(next) };
+  }).sort(function(a,b){ return a.days - b.days; });
+  var rows=[heads];
+  sorted.forEach(function(item){
+    var p=item.plant;
+    var v=getVariety(p.variety);
+    var adj=Math.round(v.freq*season.factor);
+    var urg=getUrgency(item.days);
+    var daysText = item.days<=0 ? ('Overdue '+Math.abs(item.days)+'d') : (item.days+' d');
+    var basis = 'freq '+v.freq+' × '+season.factor+' = '+adj+'d; next = lastWater + '+adj+'d';
+    rows.push([String(p.id), p.name, v.name, v.freq, v.range, p.lastWater, fmtDate(item.next), daysText, urg.label, season.factor+'x', basis]);
+  });
+  return rows;
+}
+
+function exportQueueCsv(){
+  if(typeof TBKit==='undefined'||!TBKit.util||!TBKit.util.exportCsv) return;
+  var en = !!(TBKit.util.isEn&&TBKit.util.isEn());
+  if(!plants.length){
+    ToolBox.showToast(en?'The current queue is empty; nothing to export':'当前队列为空，无可导出的植物', 'error');
+    return;
+  }
+  TBKit.util.exportCsv('succulent-watering-queue.csv', buildQueueRows());
+  ToolBox.showToast(en?'Current watering queue exported':'已导出当前浇水队列', 'success');
 }
 
 function initVarietySelect() {
@@ -611,7 +645,7 @@ function __reminder_cycle_succulentExport(){
             __reminder_cycle_succulentRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#reminder_cycle_succulentTable','reminder-cycle-succulent.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#reminder_cycle_succulentTable','reminder-cycle-succulent-history.csv'); } catch(e){}
 }
 function __reminder_cycle_succulentPresets(){
     if (typeof TBKit === 'undefined') return;

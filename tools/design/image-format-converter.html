@@ -645,10 +645,11 @@
     <div class="toolbar" style="margin:8px 0;">
       <span style="font-size:13px;color:var(--text-muted);">常用场景预设：</span>
       <button type="button" class="btn" onclick="__ifcPreset('web')">🌐 网页优化</button>
-      <button type="button" class="btn" onclick="__ifcPreset('thumb')">🖼️ 缩略图 300px</button>
-      <button type="button" class="btn" onclick="__ifcPreset('avatar')">👤 头像 200px</button>
+      <button type="button" class="btn" onclick="__ifcPreset('thumb')">🖼️ 缩略图 长边300px</button>
+      <button type="button" class="btn" onclick="__ifcPreset('avatar')">👤 头像 长边200px</button>
       <button type="button" class="btn" onclick="__ifcPreset('hd')">💎 高清保留</button>
     </div>
+    <div class="formula-desc" style="font-size:12px;color:var(--text-muted);margin:2px 0 8px;">锁定宽高比时，缩略图 / 头像预设按原图比例以长边等比缩放；解锁后按所填宽高直接绘制，非方形图会被拉伸。</div>
 
     <!-- 转换汇总（功能增强） -->
     <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
@@ -911,14 +912,12 @@ window.__svgFileBlocked=__svgFileBlocked;
       queued.push(file);
     });
     if(queued.length === 0) return;
-    // 新一代加载：重新选择文件、清空或移除时自增，旧 FileReader / Image 回调直接丢弃。
-    var loadGen = state.loadGen + 1;
-    state.loadGen = loadGen;
+    // 追加加载：上一批仍在读取的占位必须继续完成，不能用全局代次把旧回调一并作废；
+    // 每个 slot 自带 __alive 标记，只有移除 / 清空时才取消对应任务。
     var settled = 0, loaded = 0, failed = 0;
     function settle(){
       settled++;
       if(settled < queued.length) return;
-      if(state.loadGen !== loadGen) return;
       var en = !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
       var msg = en
         ? ('Loaded ' + loaded + ' of ' + queued.length + ' file(s)' + (failed ? ', ' + failed + ' failed' : ''))
@@ -928,7 +927,7 @@ window.__svgFileBlocked=__svgFileBlocked;
     // 先按用户选择顺序占位，再逐张回填：异步解码完成顺序不再影响列表顺序，
     // 读取期间计数与列表一致，失败的文件留在原位并标红，不再“提示已添加但列表没有”。
     var slots = queued.map(function(file) {
-      var slot = { file: file, img: null, name: file.name, origSize: file.size, width: 0, height: 0, __loading: true };
+      var slot = { file: file, img: null, name: file.name, origSize: file.size, width: 0, height: 0, __loading: true, __alive: true };
       state.files.push(slot);
       return slot;
     });
@@ -942,11 +941,11 @@ window.__svgFileBlocked=__svgFileBlocked;
     slots.forEach(function(slot) {
       var reader = new FileReader();
       reader.onload = function(e) {
-        if(state.loadGen !== loadGen) return;
+        if(!slot.__alive) return;
         if(slotIndex(slot) < 0) return;
         var img = new Image();
         img.onload = function() {
-          if(state.loadGen !== loadGen) return;
+          if(!slot.__alive) return;
           var now = slotIndex(slot);
           if(now < 0) return;
           slot.img = img;
@@ -960,7 +959,7 @@ window.__svgFileBlocked=__svgFileBlocked;
           settle();
         };
         img.onerror = function() {
-          if(state.loadGen !== loadGen) return;
+          if(!slot.__alive) return;
           var now = slotIndex(slot);
           if(now < 0) return;
           slot.__loading = false;
@@ -974,7 +973,7 @@ window.__svgFileBlocked=__svgFileBlocked;
         img.src = e.target.result;
       };
       reader.onerror = function() {
-        if(state.loadGen !== loadGen) return;
+        if(!slot.__alive) return;
         var now = slotIndex(slot);
         if(now < 0) return;
         slot.__loading = false;
@@ -1153,7 +1152,10 @@ window.__svgFileBlocked=__svgFileBlocked;
   // ---- 移除文件 ----
   window.removeFile = function(idx) {
     invalidateResults(); // 使转换任务失效、撤销所有结果 URL、清空下载 / 预览载体
-    // 不提升 loadGen：其余仍在读取的占位必须继续完成；被移除项的读取回调会因 indexOf(slot)<0 自行丢弃。
+    // 不提升全局加载代次：其余仍在读取的占位必须继续完成；被移除项先标记失效，
+    // 其迟到的 FileReader / Image 回调看到 __alive=false 自行丢弃，旧占位不会永久卡在“读取中”。
+    var dead = state.files[idx];
+    if (dead) dead.__alive = false;
     state.files.splice(idx, 1);
     renderFileList();
     updateUI();
@@ -1501,6 +1503,7 @@ window.__svgFileBlocked=__svgFileBlocked;
   // ---- 清除全部 ----
   window.clearAll = function() {
     invalidateResults(); // 使在途任务失效 + 撤销结果 URL + 清空下载 / 预览载体
+    state.files.forEach(function(slot) { slot.__alive = false; });
     state.loadGen++;      // 清空后迟到的读取 / 解码回调不得再向列表插入图片
     state.files = [];
     renderFileList();
@@ -1552,8 +1555,8 @@ window.__svgFileBlocked=__svgFileBlocked;
 
   var __IFC_PRESETS = {
     web:    { format:'webp', quality:80,  sizeMode:'original' },
-    thumb:  { format:'jpeg', quality:85,  sizeMode:'custom', w:300, h:300 },
-    avatar: { format:'png',  quality:90,  sizeMode:'custom', w:200, h:200 },
+    thumb:  { format:'jpeg', quality:85,  sizeMode:'custom', max:300 },
+    avatar: { format:'png',  quality:90,  sizeMode:'custom', max:200 },
     hd:     { format:'png',  quality:100, sizeMode:'original' }
   };
 
@@ -1570,8 +1573,21 @@ window.__svgFileBlocked=__svgFileBlocked;
     if (p.sizeMode === 'custom') {
       var cw = document.getElementById('customWidth');
       var ch = document.getElementById('customHeight');
-      if (cw) cw.value = p.w;
-      if (ch) ch.value = p.h;
+      // 锁定宽高比且已有首张有效图时，按原图比例以长边 = 预设边长等比缩放，避免非方形图被拉伸；
+      // 未锁定 / 尚无图片时按预设边长出方形占位尺寸，解锁状态下由用户自行修改宽高。
+      var first = state.files[0];
+      var ratio = (state.sizeLinked && first && first.width > 0 && first.height > 0)
+        ? first.width / first.height : null;
+      var nw, nh;
+      if (ratio) {
+        state.aspectRatio = ratio;
+        if (ratio >= 1) { nw = p.max; nh = Math.max(1, Math.round(p.max / ratio)); }
+        else { nh = p.max; nw = Math.max(1, Math.round(p.max * ratio)); }
+      } else {
+        nw = p.max; nh = p.max;
+      }
+      if (cw) cw.value = nw;
+      if (ch) ch.value = nh;
     }
     try { __ifcRenderSummary(); } catch(e) {}
   };
@@ -1585,7 +1601,9 @@ window.__svgFileBlocked=__svgFileBlocked;
         orig: item.origSize,
         conv: r ? r.size : 0,
         done: !!r,
-        fmt: state.targetFormat
+        fmt: r ? (r.format || state.targetFormat) : '',
+        selected: r ? (r.selectedFormat || state.targetFormat) : state.targetFormat,
+        fallback: r ? !!r.fallback : false
       });
     });
     return { rows: rows };
@@ -1613,7 +1631,14 @@ window.__svgFileBlocked=__svgFileBlocked;
     d.rows.forEach(function(r) {
       var saved = (r.done && r.orig > 0) ? (1 - r.conv / r.orig) * 100 : null;
       var savedTxt = saved == null ? '—' : (saved >= 0 ? '-' : '+') + Math.abs(saved).toFixed(1) + '%';
-      h += '<tr><td>' + __ifcEsc(r.name) + '</td><td>' + __ifcFmtBytes(r.orig) + '</td><td>' + (r.done ? __ifcFmtBytes(r.conv) : '—') + '</td><td>' + savedTxt + '</td><td>' + __ifcEsc(getFormatName(r.fmt)) + '</td></tr>';
+      var fmtTxt;
+      if (!r.done) {
+        fmtTxt = __ifcT('待转换','Pending');
+      } else {
+        fmtTxt = getFormatName(r.fmt);
+        if (r.fallback) fmtTxt += __ifcT('（回退自 ',' (fallback from ') + getFormatName(r.selected) + '）';
+      }
+      h += '<tr><td>' + __ifcEsc(r.name) + '</td><td>' + __ifcFmtBytes(r.orig) + '</td><td>' + (r.done ? __ifcFmtBytes(r.conv) : '—') + '</td><td>' + savedTxt + '</td><td>' + __ifcEsc(fmtTxt) + '</td></tr>';
     });
     box.innerHTML = h + '</tbody></table></div>';
     __ifcRenderChart(d);
@@ -1644,7 +1669,9 @@ window.__svgFileBlocked=__svgFileBlocked;
 
   window.__ifcExport = function() {
     if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportTable) return;
-    TBKit.util.exportTable('__ifcTable', 'image-convert-summary.csv');
+    // exportTable 以 querySelector 解析选择器，裸 id 必须带 # 才能命中；导出失败给出提示而非静默返回。
+    var ok = TBKit.util.exportTable('#__ifcTable', 'image-convert-summary.csv');
+    if (!ok) ToolBox.showToast(__ifcT('暂无可导出的汇总数据','No summary data to export yet'), 'warning');
   };
 
   var __ifcOC0 = onConverted;

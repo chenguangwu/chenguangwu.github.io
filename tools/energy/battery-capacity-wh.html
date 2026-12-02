@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-i18n="energy.battery-capacity-wh.intro" data-i18n-fb="能量 (Wh) = 容量 (Ah) × 电压 (V)。">Convert battery capacity between amp-hours and watt-hours (Wh = Ah x V) and estimate the runtime it gives under a given load.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">电池能量 Wh = 容量 Ah × 标称电压 V；续航时长(h) = Wh ÷ 负载功率 W；续航分钟 = 续航小时 × 60。校验：容量、电压、负载功率三项非空数值守卫。判据：续航与容量、电压成正比，与负载功率成反比，能量口径统一为 Wh。</div>
+      <div class="formula-eq">电池能量 Wh = 容量 Ah × 标称电压 V；续航时长(h) = Wh ÷ 负载功率 W；续航分钟 = 续航小时 × 60。校验：容量、电压、负载功率三项非空数值且不得为负；负载功率为 0 时能量照常给出，续航因除零标「不适用」，明细、历史与导出同口径，不写入或展示无穷值。判据：续航与容量、电压成正比，与负载功率成反比，能量口径统一为 Wh。</div>
       <p class="formula-desc">能量 (Wh) = 容量 (Ah) × 电压 (V)。</p>
     </div>
 
@@ -186,7 +186,7 @@
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
         <li>Wh = Ah × V。</li>
-        <li>续航 = 能量/负载功率。</li>
+        <li>续航 = 能量/负载功率；负载为 0 时续航不适用。</li>
       </ul>
     </div>
   </div>
@@ -215,7 +215,7 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="solar-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
@@ -253,8 +253,8 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"load": "负载功率 (W)"};
+  // 负载为 0 属合法零值：能量照常计算，续航标「不适用」，不作分母拦截
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -263,6 +263,16 @@ function __tbInputGuardCore(_ids,_labels){
     if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
       if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
       return __TPL2.replace('%s',__D[_ids[_d]]);
+    }
+  }
+  // 负值拦截：容量、电压、负载功率均不能为负
+  for(var _n=0;_n<_ids.length;_n++){
+    var _ne=document.getElementById(_ids[_n]);
+    if(!_ne) continue;
+    var _nv=parseFloat(String(_ne.value==null?'':_ne.value).trim());
+    if(!isNaN(_nv)&&_nv<0){
+      if(_ne.classList&&_ne.classList.add)_ne.classList.add('input-error');
+      return "<p style=\"color:var(--danger)\">⚠ 容量、电压与负载功率不能为负。</p>";
     }
   }
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
@@ -288,11 +298,14 @@ function calcTool(){
               var __ig=__tbInputGuard(['ah', 'v', 'load'],["容量 (Ah) (Ah)", "电压 (V) (V)", "负载功率 (W)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const ah=num('ah'),v=num('v'),L=num('load');
             const wh=ah*v;
-            const hrs=wh/L;
+            const runtimeApplicable=L>0;
+            const hrs=runtimeApplicable?wh/L:NaN;
+            const hrsStr=runtimeApplicable?hrs.toFixed(2):'不适用';
+            const minStr=runtimeApplicable?(hrs*60).toFixed(0):'不适用';
             const __g2=dataGrid([
                 [wh.toFixed(0),'能量 (Wh)'],
-                [hrs.toFixed(2),'续航 (h)'],
-                [(hrs*60).toFixed(0),'续航 (min)']
+                [hrsStr,'续航 (h)'],
+                [minStr,'续航 (min)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('ah').value = '50';
@@ -305,20 +318,26 @@ function __battery_capacity_whNum(id){var e=document.getElementById(id);var v=e?
 function __battery_capacity_whExtras(){
     function __battery_capacity_whRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!isFinite(__battery_capacity_whNum('ah')) || !isFinite(__battery_capacity_whNum('v')) || !isFinite(__battery_capacity_whNum('load'))) { var __bt=document.getElementById('battery_capacity_whTable'); if(__bt)__bt.innerHTML=''; return; }
     var ah=num('ah'),v=num('v'),L=num('load');
+    if(ah<0||v<0||L<0){ var __bt2=document.getElementById('battery_capacity_whTable'); if(__bt2)__bt2.innerHTML=''; return; }
     var wh=ah*v;
-    var hrs=wh/L;
-    if (!isFinite(__battery_capacity_whNum('ah')) || !isFinite(__battery_capacity_whNum('v')) || !isFinite(__battery_capacity_whNum('load'))) return;
+    var applicable=L>0;
+    var hrs=applicable?wh/L:NaN;
+    var hrsStr=applicable?hrs.toFixed(2):'不适用';
+    var minStr=applicable?(hrs*60).toFixed(0):'不适用';
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#battery_capacity_whTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['能量 (Wh)', wh.toFixed(0)],
-            ['续航 (h)', hrs.toFixed(2)],
-            ['续航 (min)', (hrs*60).toFixed(0)],
+            ['续航 (h)', hrsStr],
+            ['续航 (min)', minStr],
         ]
     });
-    TBKit.history.record({ah:__battery_capacity_whRaw('ah'), v:__battery_capacity_whRaw('v'), load:__battery_capacity_whRaw('load'), wh:wh});
+    var rec={ah:__battery_capacity_whRaw('ah'), v:__battery_capacity_whRaw('v'), load:__battery_capacity_whRaw('load'), wh:wh};
+    if(applicable){ rec.hrs=hrs; }
+    TBKit.history.record(rec);
     function __battery_capacity_whRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#battery_capacity_whHist',function(rec){ __battery_capacity_whRestore(rec); calcTool(); });
     TBKit.util.diffBox('#battery_capacity_whDiff',['wh']);

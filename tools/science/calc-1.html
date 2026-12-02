@@ -131,7 +131,7 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
      <h2 data-zh="🔬 自由落体运动计算">🔬 Free Fall Motion Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据下落高度、初速度和重力加速度计算落地时间与落地速度。">Solve free-fall time and impact velocity from drop height, initial velocity and gravity, with an optional air-resistance note.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据下落高度、初速度和重力加速度计算落地时间与落地速度。">Solve ideal free-fall time and impact velocity from drop height, initial velocity and gravity. Air resistance is not modeled on this page.</p>
 
     <div class="input-row">
       <div>
@@ -148,13 +148,6 @@
         <label for="gravity">重力加速度 g（米/秒²）</label>
         <input type="number" id="gravity" value="9.8" step="any" min="0.1" oninput="calc()" placeholder="如 9.8">
       </div>
-      <div>
-        <label for="airResist">忽略空气阻力</label>
-        <select id="airResist" onchange="calc()">
-          <option value="0">是（理想自由落体）</option>
-          <option value="1">否（仅作说明）</option>
-        </select>
-      </div>
     </div>
 
     <div class="toolbar">
@@ -164,7 +157,7 @@
     </div>
 
     <div class="formula-box"><div class="formula-title">📐 计算公式 / 说明</div><div class="formula-eq">竖直下抛：落地时间 t = (√(v₀² + 2gh) − v₀) ÷ g（由 h = v₀t + ½gt² 解出的正根），落地速度 v = v₀ + g×t，平均速度 = h ÷ t，均忽略空气阻力。校验：h ≥0、g &gt;0 且各项为有效数值（v₀ 允许 0），否则提示「请输入有效的正数参数」。判据：v₀ = 0 时退化为纯自由落体，t = √(2h÷g)；结果保留 4 位小数。</div>
-      <div class="formula-desc">匀加速自由落体：默认 g = 9.8 m/s²；开启空气阻力时按二次阻力模型数值求解，末速趋于终端速度。</div></div>
+      <div class="formula-desc" data-zh="本页只计算理想自由落体/竖直下抛：默认 g = 9.8 m/s²，忽略空气阻力、空气密度、迎风面积与阻力系数。真实物体（羽毛、纸片、高速下落物）受阻力影响可能显著，需用含二次阻力或终端速度的独立模拟，本页结果不能当作阻力模型结果。">This page computes only the ideal free-fall / vertical downward throw: default g = 9.8 m/s², ignoring air resistance, air density, frontal area and drag coefficient. Real objects (feathers, paper, fast-falling bodies) can be strongly affected by drag and need a separate simulation with quadratic drag or terminal velocity; results here are not drag-model results.</div></div>
 <div class="result-box" id="res" data-viz="gauge" data-min="0" data-max="14" data-unit="pH"></div> <div id="calc_1Table"></div> <div id="calc_1Diff"></div> <div id="calc_1Chart"></div> <div id="calc_1Hist"></div>
 
     <div class="tip-box tip-info" style="margin-top:12px;">
@@ -325,7 +318,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"height": "下落高度 h（米）"};
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -366,15 +359,24 @@ const h = parseFloat(document.getElementById('height').value);
   }
 
   const discriminant = v0 * v0 + 2 * g * h;
-  const t = (Math.sqrt(discriminant) - v0) / g;
+  // v0≥0 时 sqrt(v0²+2gh)−v0 会发生大数相消，改用有理化等价式 2h/(sqrt+v0)。
+  let t;
+  if (h === 0) {
+    t = v0 < 0 ? (-2 * v0 / g) : 0;
+  } else if (v0 >= 0) {
+    t = (2 * h) / (Math.sqrt(discriminant) + v0);
+  } else {
+    t = (Math.sqrt(discriminant) - v0) / g;
+  }
   const v = v0 + g * t;
-  const avgV = h / t;
+  const fmtT = function(x){ if(!isFinite(x)) return '—'; if(x===0) return '0.0000'; const ax=Math.abs(x); if(ax<1e-4||ax>=1e8) return x.toExponential(4); return x.toFixed(4); };
+  const avgV = t === 0 ? null : h / t;
 
   const __g3=`
-    <p>落地时间 t：<strong>${t.toFixed(4)}</strong> 秒</p>
-    <p>落地速度 v：<strong>${v.toFixed(4)}</strong> 米/秒</p>
-    <p>平均速度：<strong>${avgV.toFixed(4)}</strong> 米/秒</p>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">由 h = v₀t + ½gt² 推导，假设忽略空气阻力。</p>
+    <p>落地时间 t：<strong>${fmtT(t)}</strong> 秒</p>
+    <p>落地速度 v：<strong>${fmtT(v)}</strong> 米/秒</p>
+    <p>平均速度：<strong>${avgV===null?'—（t=0，平均速度不适用）':fmtT(avgV)+' 米/秒'}</strong></p>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">由 h = v₀t + ½gt² 推导；本页只算理想模型，忽略空气阻力，不代表真实阻力下落。</p>
   `;resEl.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -386,7 +388,6 @@ function resetForm() {
   document.getElementById('height').value = 10;
   document.getElementById('v0').value = 0;
   document.getElementById('gravity').value = 9.8;
-  document.getElementById('airResist').value = 0;
   calc();
 }
 
@@ -514,10 +515,10 @@ function __calc_1Export(){
 }
 function __calc_1Presets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#calc_1Presets',[{label:'默认参数',labelEn:'Default',values:{'height':'10', 'v0':'0', 'gravity':'9.8', 'airResist':'0'}},
-  {'label':'百米高楼坠物','labelEn':'100m drop','values':{'height':'100','v0':'0','gravity':'9.8','airResist':'0'}},
-  {'label':'月球表面落体','labelEn':'Moon surface','values':{'height':'10','v0':'0','gravity':'1.62','airResist':'0'}},
-  {'label':'含空气阻力','labelEn':'With drag','values':{'height':'100','v0':'0','gravity':'9.8','airResist':'1'}}],function(){ calc(); });
+    TBKit.preset.bar('#calc_1Presets',[{label:'默认参数',labelEn:'Default',values:{'height':'10', 'v0':'0', 'gravity':'9.8'}},
+  {'label':'百米高楼坠物','labelEn':'100m drop','values':{'height':'100','v0':'0','gravity':'9.8'}},
+  {'label':'月球表面落体','labelEn':'Moon surface','values':{'height':'10','v0':'0','gravity':'1.62'}},
+],function(){ calc(); });
 }
 var __calc_1_f0=(typeof calc==='function')?calc:null;
 if(__calc_1_f0){

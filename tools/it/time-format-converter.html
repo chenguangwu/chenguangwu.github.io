@@ -107,7 +107,7 @@
     <h2 data-zh="🏋️ 时间格式转换">🏋️ Time Format Convert</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="支持 ISO8601 / Unix / 自定义（YYYY-MM-DD HH:mm:ss）。">Time Format Convert</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入为纯数字时按位数识别时间戳：10 位视为秒（乘以 1000 得毫秒）、13 位视为毫秒、16 位视为微秒（除以 1000 得毫秒）、19 位视为纳秒（除以 1e6 得毫秒）；其余位数提示不支持。YYYY-MM-DD 纯日期按浏览器本地时区 00:00:00 解析，不按 UTC 解释。其他写法交给日期解析，解析结果无效时提示支持的格式。换算输出：本地格式化时间、ISO 8601 字符串、Unix 秒（毫秒时间戳除以 1000 后向下取整）、Unix 毫秒，以及把毫秒时间戳加上 8 × 3600 × 1000 后按 ISO 格式输出、并把日期与时间之间的分隔符和结尾标记替换掉，得到相对北京时间</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">输入为纯数字时可手动选择秒 / 毫秒 / 微秒 / 纳秒单位；自动识别按位数分档：10 位视为秒（乘以 1000 得毫秒）、13 位视为毫秒、16 位视为微秒（除以 1000 得毫秒）、19 位视为纳秒（除以 1e6 得毫秒）；其余位数提示不支持。JavaScript Date 只保存毫秒，亚毫秒部分会被截断。YYYY-MM-DD 纯日期按浏览器本地时区 00:00:00 解析，不按 UTC 解释。其他写法交给日期解析，解析结果无效时提示支持的格式。换算输出：本地格式化时间、ISO 8601 字符串、Unix 秒（毫秒时间戳除以 1000 后向下取整）、Unix 毫秒，以及把毫秒时间戳加上 8 × 3600 × 1000 后按 ISO 格式输出、并把日期与时间之间的分隔符和结尾标记替换掉，得到相对北京时间</div>
   <div class="formula-desc">在多种时间表示格式之间转换。</div>
   <ul class="formula-list">
     <li><b>格式</b>：12/24 小时制、ISO 8601、RFC 2822 与自定义模板。</li>
@@ -121,6 +121,13 @@
     <div class="input-row">
       <label for="inTime">输入时间</label>
       <input type="text" id="inTime" value="1700000000" placeholder="ISO 或 Unix 秒/毫秒" oninput="convertTime()">
+      <select id="tsUnit" onchange="convertTime()" aria-label="时间戳单位">
+        <option value="auto">自动识别</option>
+        <option value="sec">秒</option>
+        <option value="ms">毫秒</option>
+        <option value="us">微秒</option>
+        <option value="ns">纳秒</option>
+      </select>
     </div>
     <div class="toolbar">
       <div id="time_format_converterPresets"></div><button class="btn primary" onclick="convertTime()">转换</button><button class="btn" type="button" onclick="__time_format_converterExport()">导出明细 CSV</button>
@@ -193,20 +200,29 @@
   </div>
 </div>
 <script>
-function parseInput(v) {
-  // 单位判定与 timestamp-converter 的「智能粘贴识别」完全一致：按绝对值的位数分档。
+function parseInput(v, unit) {
+  if (v == null) return null;
+  // 纯数字时间戳：unit 为显式选择（sec/ms/us/ns）时按所选单位换算；auto 按绝对值位数分档。
   // 负号表示 1970 之前的时刻（如 -86400 秒 = 1969-12-31）。
   // 位数落不进任何档位时必须直接报错，不能回落给 Date：new Date('-86400') 会被当成 ISO 年份 -86400。
   const tm = v.match(/^([+-]?)(\d+)$/);
   if (tm) {
     const digits = tm[2].length;
     const big = BigInt(tm[1] + tm[2]);
-    if (digits <= 10) return new Date(Number(big * 1000n));                       // 秒
-    // 11–13 位均按毫秒：2001-09-09 之前的毫秒戳不足 13 位（如 12 位），旧逻辑漏判后交给 Date 解析导致误报
-    if (digits <= 13) return new Date(Number(big));
-    if (digits <= 16) return new Date(Number(big / 1000n));                       // 微秒
-    if (digits <= 19) return new Date(Number(big / 1000000n));                    // 纳秒
-    return null;                                                                  // 20 位以上：超出可表示范围
+    let ms, u;
+    if (unit === 'sec')      { ms = Number(big * 1000n);     u = '秒'; }
+    else if (unit === 'ms')  { ms = Number(big);             u = '毫秒'; }
+    else if (unit === 'us')  { ms = Number(big / 1000n);     u = '微秒'; }
+    else if (unit === 'ns')  { ms = Number(big / 1000000n);  u = '纳秒'; }
+    else {
+      // 11–13 位均按毫秒：2001-09-09 之前的毫秒戳不足 13 位（如 12 位），旧逻辑漏判后交给 Date 解析导致误报
+      if (digits <= 10)      { ms = Number(big * 1000n);    u = '秒'; }
+      else if (digits <= 13) { ms = Number(big);           u = '毫秒'; }
+      else if (digits <= 16) { ms = Number(big / 1000n);    u = '微秒'; }
+      else if (digits <= 19) { ms = Number(big / 1000000n); u = '纳秒'; }
+      else return null; // 20 位以上：超出可表示范围
+    }
+    return { date: new Date(ms), unit: u };
   }
   const dm = v.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (dm) {
@@ -214,17 +230,19 @@ function parseInput(v) {
     if(mo<1||mo>12||da<1||da>31) return null;
     var ld=new Date(0); ld.setFullYear(y,mo-1,da); ld.setHours(0,0,0,0);
     if(ld.getFullYear()!==y||ld.getMonth()!==mo-1||ld.getDate()!==da) return null;
-    return ld;
+    return { date: ld, unit: null };
   }
   const iso= v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ]|$)/);
   if(iso){
     var iy=Number(iso[1]), imo=Number(iso[2]), ida=Number(iso[3]);
     if(imo<1||imo>12||ida<1||ida>31) return null;
-    var probe=new Date(Date.UTC(iy,imo-1,ida));
+    // 显式 setUTCFullYear 校验：Date.UTC(0..99, …) 会把 0–99 年映射到 1900–1999，
+    // 导致合法的 0001 / 0099 年被误拒；setUTCFullYear 保留原始年份，与纯日期路径口径一致。
+    var probe=new Date(0); probe.setUTCFullYear(iy,imo-1,ida);
     if(probe.getUTCFullYear()!==iy||probe.getUTCMonth()!==imo-1||probe.getUTCDate()!==ida) return null;
   }
   const d = new Date(v);
-  return isNaN(d.getTime()) ? null : d;
+  return isNaN(d.getTime()) ? null : { date: d, unit: null };
 }
 
 function fmt(date) {
@@ -234,16 +252,23 @@ function fmt(date) {
 
 function convertTime() {
   const v = (document.getElementById('inTime').value || '').trim();
-  const d = parseInput(v);
-  if (!d || !Number.isFinite(d.getTime())) {
-    const __h0='<p>无法解析时间，请输入合法值：纯数字按位数判定单位（≤10 位秒 / 11–13 位毫秒 / 14–16 位微秒 / 17–19 位纳秒，可带负号表示 1970 年前，20 位以上不支持），或输入 ISO 8601、YYYY-MM-DD 日期。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('out').innerHTML=__h0;
+  const unitSel = document.getElementById('tsUnit');
+  const unit = unitSel ? unitSel.value : 'auto';
+  const parsed = parseInput(v, unit);
+  if (!parsed || !Number.isFinite(parsed.date.getTime())) {
+    const __h0='<p>无法解析时间，请输入合法值：纯数字时间戳可选择秒 / 毫秒 / 微秒 / 纳秒单位（自动识别按位数分档：≤10 位秒 / 11–13 位毫秒 / 14–16 位微秒 / 17–19 位纳秒，可带负号表示 1970 年前，20 位以上不支持），或输入 ISO 8601、YYYY-MM-DD 日期。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('out').innerHTML=__h0;
     return;
   }
 
+  const d = parsed.date;
   const ts = Math.floor(d.getTime() / 1000);
   const ms = d.getTime();
   const out = [];
   if (/^\d{4}-\d{2}-\d{2}$/.test(v)) out.push('<p>解析口径：纯日期按浏览器本地时区 00:00:00 解析，不按 UTC 解释。</p>');
+  if (parsed.unit) {
+    const autoNote = unit === 'auto' ? '（自动识别；位数有歧义时请手动选择单位）' : '';
+    out.push(`<p>采用单位：${parsed.unit}${autoNote}</p>`);
+  }
   out.push(`<p>本地时间：<strong>${fmt(d)}</strong></p>`);
   out.push(`<p>ISO8601：<strong>${d.toISOString()}</strong></p>`);
   out.push(`<p>Unix 秒：<strong>${ts}</strong></p>`);
@@ -421,7 +446,7 @@ else document.addEventListener('DOMContentLoaded', __time_format_converterBoot);
 <div class="dd-example"><div class="dd-ex-title">示例：ISO 与自定义格式互转</div><div class="dd-ex-body">`2023-07-22T04:26:40Z` 可转成 `2023/07/22 04:26:40`、`07-22 04:26` 等自定义格式。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>时间戳是秒还是毫秒？</dt><dd>本工具按位数识别时间戳：10 位视为秒、13 位视为毫秒、16 位视为微秒、19 位视为纳秒；其余位数提示不支持。如果看到 1970 年附近的奇怪日期，多半是时间戳位数与单位不匹配。</dd>
+<dt>时间戳是秒还是毫秒？</dt><dd>可在输入框旁手动选择秒 / 毫秒 / 微秒 / 纳秒单位；自动识别按位数分档：10 位视为秒、13 位视为毫秒、16 位视为微秒、19 位视为纳秒；其余位数提示不支持。如果看到 1970 年附近的奇怪日期，多半是时间戳位数与单位不匹配，手动切到对应单位即可。</dd>
 <dt>时区怎么影响结果？</dt><dd>同一时刻在不同时区显示的「墙钟时间」不同。本工具按浏览器本地时区解析与展示；纯日期按浏览器本地时区 00:00:00 解析，不按 UTC 解释；ISO 8601 一行始终以 UTC 表示。</dd>
 </dl>
 </div>
@@ -436,7 +461,7 @@ else document.addEventListener('DOMContentLoaded', __time_format_converterBoot);
       "name": "时间戳是秒还是毫秒？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "本工具按位数识别时间戳：10 位视为秒、13 位视为毫秒、16 位视为微秒、19 位视为纳秒；其余位数提示不支持。如果看到 1970 年附近的奇怪日期，多半是时间戳位数与单位不匹配。"
+        "text": "可在输入框旁手动选择秒 / 毫秒 / 微秒 / 纳秒单位；自动识别按位数分档：10 位视为秒、13 位视为毫秒、16 位视为微秒、19 位视为纳秒；其余位数提示不支持。如果看到 1970 年附近的奇怪日期，多半是时间戳位数与单位不匹配，手动切到对应单位即可。"
       }
     },
     {

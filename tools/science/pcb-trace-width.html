@@ -389,7 +389,8 @@ function calc(){
   const width_mm=width_mils*0.0254;
   const area_mm2=width_mm*(oz*0.035);
   const rec_mm=Math.ceil(width_mm*10)/10;
-  const rec_mils=Math.ceil(width_mils);
+  // 以 0.1 mm 档位为唯一建议宽度，mils 由同一宽度换算，避免两套独立取整产生不等价建议
+  const rec_mils=(rec_mm/0.0254).toFixed(1);
   const __g1=width_mm.toFixed(3);document.getElementById('resMm').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=width_mils.toFixed(1);document.getElementById('resMils').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=area_mm2.toFixed(4);document.getElementById('resArea').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -400,14 +401,27 @@ function calc(){
   <tr><td>铜箔截面积 (mm²)</td><td style="text-align:right;">${area_mm2.toFixed(4)}</td></tr>
   <tr><td>铜箔截面积 (mils²)</td><td style="text-align:right;">${Area_mils2.toFixed(1)}</td></tr>
   <tr><td>走线位置</td><td style="text-align:right;">${layer==='external'?'外层':'内层'}</td></tr>
-  <tr><td>建议宽度 (向上取整)</td><td style="text-align:right;font-weight:600;color:#2e7d32;">${rec_mm} mm (${rec_mils} mils)</td></tr>
-  <tr><td>50%安全裕量</td><td style="text-align:right;">${(width_mm*1.5).toFixed(3)} mm</td></tr>
+  <tr><td>建议宽度（0.1 mm 向上取整）</td><td style="text-align:right;font-weight:600;color:#2e7d32;">${rec_mm} mm（约 ${rec_mils} mils）</td></tr>
+  <tr><td>原始计算宽度（未取整）</td><td style="text-align:right;">${__ptwFmtW(width_mm)}（${width_mils.toFixed(2)} mils）</td></tr>
+  <tr><td>50% 额外裕量（在原始宽度上加）</td><td style="text-align:right;">${__ptwFmtW(width_mm*1.5)}</td></tr>
   </tbody>`;
   const __g5=dtbl;document.getElementById('detailTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   lastResult={current:I,thickness:oz,temp:dT,layer,width_mm:width_mm.toFixed(4),width_mils:width_mils.toFixed(2),area_mm2:area_mm2.toFixed(4),rec_mm};
   try{ __ptwChart(); }catch(e){}
 }
 
+function __ptwFmtI(a){
+  if(!isFinite(a))return '—';
+  if(a>=1)return a.toFixed(3)+' A';
+  if(a>=1e-3)return (a*1000).toPrecision(4)+' mA';
+  return (a*1e6).toPrecision(3)+' μA';
+}
+function __ptwFmtW(mm){
+  if(!isFinite(mm))return '—';
+  if(mm>=1)return mm.toFixed(4)+' mm';
+  if(mm>=0.001)return (mm*1000).toPrecision(4)+' μm';
+  return (mm*1e6).toPrecision(3)+' nm';
+}
 function __ptwChart(){
   if(typeof TBKit==='undefined') return;
   var I=parseFloat(document.getElementById('current').value);
@@ -424,8 +438,8 @@ function __ptwChart(){
     if(!(iv>0)) continue;
     var am=Math.pow(iv/(k*Math.pow(dT,b)),1/c);
     var wm=am/(oz*1.378)*0.0254;
-    labels.push(iv.toFixed(2)+'A');
-    data.push(parseFloat(wm.toFixed(3)));
+    labels.push(__ptwFmtI(iv));
+    data.push(parseFloat(wm.toPrecision(6)));
   }
   TBKit.chart.line('#ptwChart',{
     title: en?'Required trace width vs current':'所需走线宽度随电流变化',
@@ -439,7 +453,7 @@ function __ptwExport(){
   var oz=parseFloat(document.getElementById('thickness').value);
   var dT=parseFloat(document.getElementById('temp').value);
   var layer=document.querySelector('input[name=layer]:checked').value;
-  if(!I||!oz||!dT){ToolBox.showToast(en?'Please enter current, thickness and temp rise':'请输入电流、铜厚与温升');return;}
+  if(!(I>0)||!(oz>0)||!(dT>0)){ToolBox.showToast(en?'Current, copper weight and temperature rise must all be greater than 0':'电流、铜厚与温升均须大于 0，已取消导出');return;}
   var k=layer==='external'?0.048:0.024;
   var b=0.44,c=0.725;
   var areaMils2=Math.pow(I/(k*Math.pow(dT,b)),1/c);
@@ -447,7 +461,7 @@ function __ptwExport(){
   var widthMm=widthMils*0.0254;
   var areaMm2=widthMm*(oz*0.035);
   var recMm=Math.ceil(widthMm*10)/10;
-  var recMils=Math.ceil(widthMils);
+  var recMils=(Math.ceil(widthMm*10)/10/0.0254).toFixed(1);
   var tb=document.querySelector('#ptwHidden tbody');
   tb.innerHTML='';
   function addRow(p,v,u,n){
@@ -461,7 +475,7 @@ function __ptwExport(){
   addRow(en?'Layer':'走线位置',layer==='external'?(en?'External':'外层'):(en?'Internal':'内层'),'-','k='+k);
   addRow(en?'Required cross-section':'所需截面积',areaMils2.toFixed(1),'mils2',areaMm2.toFixed(4)+' mm2');
   addRow(en?'Calculated width':'计算宽度',widthMm.toFixed(4),'mm',widthMils.toFixed(2)+' mils');
-  addRow(en?'Recommended width':'建议宽度',recMm,'mm',recMils+' mils ('+(en?'rounded up':'向上取整')+')');
+  addRow(en?'Recommended width (0.1 mm up)':'建议宽度（0.1 mm 向上取整）',recMm,'mm',recMils+' mils');
   addRow(en?'50% safety margin':'50% 安全裕量',(widthMm*1.5).toFixed(3),'mm','-');
   TBKit.util.exportTable('#ptwHidden',en?'pcb-trace-width.csv':'PCB走线宽度参数.csv');
 }

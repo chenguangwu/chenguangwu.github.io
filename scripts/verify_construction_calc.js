@@ -155,6 +155,48 @@ const CASES = [
   "ref": "C25 配比与 MIX 表一致：水泥 373、砂 660、石 1177、水 190；15 m³ ⇒ 水泥 5595 kg，JS 浮点 toFixed(2) 得 5.59 吨。"
 },
 {
+  "slug": "construction/calculator-calc-ratio-2",
+  "inputs": { "volume": "" },
+  "expect": ["请输入有效的浇筑方量（大于 0），空值不按 0 处理"],
+  "ref": "新增守卫：方量留空/非正数时清空旧结果与复制文本，旧实现 num() 把空串当 0 仍出表。默认 10m³ 不命中。"
+},
+{
+  "slug": "construction/calculator-calc-ratio-2",
+  "inputs": { "volume": "15", "pCement": "-1" },
+  "expect": ["材料单价须为不小于 0 的有效数值"],
+  "ref": "新增校验：负单价/无效价格标红并报错，不再参与成本计算；旧实现 setInvalid 后仍以 0 计。默认 450 不命中。"
+},
+{
+  "slug": "construction/calculator-calc-ratio-2",
+  "inputs": { "volume": "15", "pSand": "" },
+  "expect": ["价格不完整，未计成本"],
+  "ref": "部分单价留空时仍列出各材料用量，但不计完整成本并提示补齐；旧实现把空单价当 0 算出偏低成本。"
+},
+{
+  "slug": "construction/tax",
+  "inputs": { "vat": "" },
+  "expect": ["请填写全部造价与各项税率，空值不按 0 处理。"],
+  "ref": "新增守卫：任一字段留空时不再按 0 计税并清空结论；旧实现 readInputs 把 NaN 映射 0 仍出税额。默认 9% 不命中。"
+},
+{
+  "slug": "construction/tax",
+  "inputs": { "city": "-1" },
+  "expect": ["各项税率不能为负数，请检查输入。"],
+  "ref": "新增校验：税率为负时报错；旧实现未拦截负税率，可算出负附加税费。默认 7% 不命中。"
+},
+{
+  "slug": "construction/calc-196",
+  "inputs": { "ts": "200" },
+  "expect": ["表面温度 Ts 应低于管道温度 Tw"],
+  "ref": "Ts=Tw=200℃ 时无解，报错并清空旧结果/复制文本；默认 Ts=50 不命中。"
+},
+{
+  "slug": "construction/calc-196",
+  "inputs": { "hours": "-1" },
+  "expect": ["年运行小时不小于 0"],
+  "ref": "新增校验：年运行小时为负时报错；h 与小时数均可按工况输入，旧实现固定 8760h、h=10 不可调。默认 8760 不命中。"
+},
+{
   "slug": "construction/cement-mortar-ratio",
   "inputs": {
     "vol": "4",
@@ -328,8 +370,20 @@ const CASES = [
   "inputs": {
     "wallArea": "30"
   },
-  "expect": ["🧱 隔音棉(岩棉) 50mm | ¥45/m² 📋 隔音板 12mm | ¥65/m² 🧽 吸音海绵 30mm | ¥35/m² 🧶 隔音毡 3mm | ¥55/m² 📦 复合隔音板 25mm | ¥120/m²\n🧱 隔音棉(岩棉) 50mm 1.2m² ¥45/m² 30-40dB 墙体隔断、吊顶 📋 隔音板 12mm 2.88m² ¥65/m² 25-35dB 墙面装饰隔音 🧽 吸音海绵 30mm 0.5m² ¥35/m² 20-30dB 录音棚、机房 🧶 隔音毡 3mm 5m² ¥55/m² 20-28dB 管道、薄墙增厚 📦 复合隔音板 25mm 2.4m² ¥120/m² 35-45dB 隔断墙、KTV\n30\n2\n53 所需数量 (块) 63.6 总面积 (m²) ¥2,862 预估成本 30-40dB 隔音量 材料: 隔音棉(岩棉) (50mm，岩棉隔音棉，防火A级) 墙体面积 30m² × 2层 = 60m² 每块 1.2m²，含5%损耗，共需 53 块 单价参考 ¥45/m²，材料预估成本: ¥2,862 注：价格为参考价，实际价格以当地市场为准。施工人工费未计入。"],
-  "ref": "auto-restore"
+  "expect": ["53 所需数量 (块)", "63.6 总面积 (m²)", "¥2,862 预估成本", "30-40dB 隔音量（参考）", "每块 1.2m²，含 5% 损耗，共需 53 块", "材料: 隔音棉(岩棉) (50mm，岩棉隔音棉，防火A级)"],
+  "ref": "默认岩棉、双层、损耗 5%：净面积 30×2=60m²，÷1.2=50 块，×1.05=52.5→ceil 53 块；实铺 53×1.2=63.6m²；成本 53×1.2×45=¥2,862。损耗率改为可输入（默认 5%），隔音量标注为特定构造/测试条件参考值。"
+},
+{
+  "slug": "construction/soundproof-material",
+  "inputs": { "wallArea": "0" },
+  "expect": ["请填写大于 0 的墙体面积"],
+  "ref": "新增守卫：面积留空/≤0 时清空旧结果与复制文本，不再沿用上一次块数与成本；默认 20m² 不命中。"
+},
+{
+  "slug": "construction/soundproof-material",
+  "inputs": { "waste": "-5" },
+  "expect": ["损耗率须为不小于 0 的百分数"],
+  "ref": "新增校验：损耗率为负或非有限数时报错并清空结果；默认 5% 不命中。"
 },
 {
   "slug": "construction/timber-volume",
@@ -518,6 +572,24 @@ const CASES = [
     "请填写大于 0 的房间面积"
   ],
   "ref": "面积为 0 时清空匹数/制冷需求（ACCLR）；旧实现仍显示 5匹 / 20582W 上一次结果"
+},
+{
+  "slug": "construction/ac-size-guide",
+  "inputs": { "area": "60", "windows": "10" },
+  "expect": ["已超出本表最大机型"],
+  "ref": "超范围守卫：默认客厅 180W/m²、东/西向 ×1.1、10 扇窗 ×1.5，总冷负荷 10800×1.1×1.5=17820W > 表内最大 12000W；旧实现兜底选 5 匹，现改为提示超范围、建议多台组合或专业负荷计算，不再给兜底机型。默认 20m²/1 窗不命中。"
+},
+{
+  "slug": "construction/ac-size-guide",
+  "inputs": { "height": "-1" },
+  "expect": ["层高须为大于 0 的正数"],
+  "ref": "新增校验：层高为负时报错并清空旧结果；旧实现 `height||2.8` 把负值/空值静默回退 2.8m。默认 2.8 不命中。"
+},
+{
+  "slug": "construction/ac-size-guide",
+  "inputs": { "windows": "-1" },
+  "expect": ["窗户数量不能为负数"],
+  "ref": "新增校验：窗户数为负时报错；旧实现 parseInt||0 未拦截负值。默认 1 不命中。"
 },
 {
   "slug": "construction/window-shading",

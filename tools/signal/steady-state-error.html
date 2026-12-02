@@ -93,7 +93,7 @@
       "name": "Kp 越大静差越小？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是，ess=1/(1+Kp) 随 Kp 增大而减小，但过大会引发振荡。"
+        "text": "前提是闭环稳定：ess=1/(1+Kp) 随 Kp 增大而减小；仅凭 Kp 不能判定稳定，Kp 过大或负增益可能引发振荡甚至发散。"
       }
     }
   ]
@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">单位阶跃稳态误差（本页代码口径，0 型系统比例控制）：稳态误差 e_ss=1÷(1+比例增益 Kp)；联动量：误差百分数=e_ss×100（%）、误差倒数=1÷max(e_ss,10⁻¹²)、Kp 占比=Kp÷max(1+Kp,10⁻¹²)、乘积=e_ss×Kp。校验：字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，Kp 越大误差越小并趋近 0，Kp=0 时误差恒为 1。</div>
+      <div class="formula-eq">模型前提：0 型系统、单位负反馈、单位阶跃输入、闭环稳定；稳态误差 e_ss=1÷(1+Kp) 仅在闭环稳定且 1+Kp&gt;0 时才有物理意义。比例增益 Kp 须 ≥0；Kp=−1 时分母为零，Kp&lt;−1 时 1+Kp&lt;0 给出负误差，均不适用；仅凭 Kp 不能判定任意闭环是否稳定，稳定与否须结合开环极点/特征方程。联动量：误差百分数=e_ss×100（%）、误差倒数=1/e_ss、Kp 占比=Kp÷(1+e_ss 的补数 1+Kp)。Kp=0 时误差恒为 1。</div>
       <p class="formula-desc">0 型单位反馈系统在单位阶跃输入下的稳态误差。</p>
     </div>
 
@@ -161,7 +161,8 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>e_ss = 1/(1+K_p)（0 型系统、单位阶跃）。</li>
+        <li>e_ss = 1/(1+K_p)，前提：0 型系统、单位负反馈、单位阶跃、闭环稳定。</li>
+        <li>仅凭 K_p 不能判定闭环稳定；K_p=−1 除零、K_p&lt;−1 出负误差，均不适用。</li>
         <li>K_p=9 时 e_ss=0.1（10%）。</li>
       </ul>
     </div>
@@ -200,7 +201,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么纯比例有静差？</dt><dd>为维持输出需一定误差驱动控制器，零误差则无驱动，故存在稳态偏差。</dd>
-<dt>Kp 越大静差越小？</dt><dd>是，ess=1/(1+Kp) 随 Kp 增大而减小，但过大会引发振荡。</dd>
+<dt>Kp 越大静差越小？</dt><dd>前提是闭环稳定：ess=1/(1+Kp) 随 Kp 增大而减小；仅凭 Kp 不能判定稳定，Kp 过大或负增益可能引发振荡甚至发散。</dd>
 </dl>
 </div>
 </section>
@@ -311,12 +312,13 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['Kp'],["比例增益 K_p"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const Kp = num('Kp');
+            if(!isFinite(Kp)||Kp<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 比例增益 K_p 须 ≥0：K_p=−1 时分母 1+K_p=0，K_p&lt;−1 时给出负误差；负增益一般使闭环不稳定，本页不输出稳态误差结论。</p>');return;}
             const ess = 1 / (1 + Kp);
             const __g2=dataGrid([
                 [ess.toFixed(4), '稳态误差 e_ss'],
                 [(ess * 100).toFixed(2), '误差 (%)'],
-                [(1/Math.max(ess,1e-12)).toFixed(4), '稳态误差倒数'],
-                [(Kp/Math.max(1+Kp,1e-12)).toFixed(6), 'Kp 占比（1 减 ess）'],
+                [(1/ess).toFixed(4), '稳态误差倒数'],
+                [(Kp/(1+Kp)).toFixed(6), 'Kp 占比（1 减 ess）'],
                 [(ess*Kp).toFixed(6), 'ess 与 Kp 乘积']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
@@ -329,16 +331,16 @@ function __steady_state_errorExtras(){
     function __steady_state_errorRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var Kp = num('Kp');
+    if (!isFinite(__steady_state_errorNum('Kp')) || Kp<0) return;
     var ess = 1 / (1 + Kp);
-    if (!isFinite(__steady_state_errorNum('Kp'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#steady_state_errorTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['稳态误差 e_ss', ess.toFixed(4)],
             ['误差 (%)', (ess * 100).toFixed(2)],
-            ['稳态误差倒数', (1/Math.max(ess,1e-12)).toFixed(4)],
-            ['Kp 占比（1 减 ess）', (Kp/Math.max(1+Kp,1e-12)).toFixed(6)],
+            ['稳态误差倒数', (1/ess).toFixed(4)],
+            ['Kp 占比（1 减 ess）', (Kp/(1+Kp)).toFixed(6)],
             ['ess 与 Kp 乘积', (ess*Kp).toFixed(6)],
         ]
     });

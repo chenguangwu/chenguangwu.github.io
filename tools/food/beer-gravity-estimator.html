@@ -146,8 +146,8 @@
     <h2 data-zh="🔮 啤酒原麦汁浓度估算">Beer Gravity Estimator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据麦芽用量、水量和糖化效率，估算原麦汁浓度(OG)、最终浓度(FG)和酒精度(ABV)">Beer Gravity Estimator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">家酿啤酒 OG/FG/酒精度估算（PPG 制）<br>总 gravity points = Σ(麦芽 PPGG × 重量)；GU = 总points × 糖化效率 / 水量(加仑，1L=0.264172gal)<br>原麦汁浓度 OG = 1 + GU/1000<br>最终浓度 FG = OG − (OG−1) × 表观发酵度（表观发酵度 = (OG − FG)/(OG − 1)）<br>酒精度 ABV = (OG − FG) × 131.25；柏拉图度 ≈ (OG−1) × 259 °P</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：(-1 × 616.868 + 1111.14 × og - 630.272 × og × og + 135.997 × og × og × og) ÷ (1)；((og - 1) × 259) ÷ (og × 259 + 0) × 100；1 + (totalPoints × eff ÷ water) × 0.0038">Key formulas: (-1 × 616.868 + 1111.14 × og - 630.272 × og × og + 135.997 × og × og × og) ÷ (1); ((og - 1) × 259) ÷ (og × 259 + 0) × 100; 1 + (totalPoints × eff ÷ water) × 0.0038</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">家酿啤酒 OG/FG/酒精度估算（PPG 制）<br>总 gravity points = Σ(麦芽 PPGG × 重量)；GU = 总points × 糖化效率 / 水量(加仑，1L=0.264172gal)<br>原麦汁浓度 OG = 1 + GU/1000<br>最终浓度 FG = OG − (OG−1) × 表观发酵度（表观发酵度 = (OG − FG)/(OG − 1)）<br>酒精度 ABV = (OG − FG) × 131.25；柏拉图度 °P = −616.868 + 1111.14·OG − 630.272·OG² + 135.997·OG³（ASBC 三次多项式，1.020–1.100 区间与标准表误差约 ±0.1°P；(OG−1)×259 仅为低比重粗估，本工具不采用）</div>
+      <p class="formula-desc" data-zh="核心计算公式：GU = Σ(麦芽 PPG × 重量 kg × 2.20462) × 糖化效率 ÷ 水量(加仑)；OG = 1 + GU/1000；FG = OG − (OG−1) × 表观发酵度；ABV = (OG−FG) × 131.25；柏拉图度 °P = −616.868 + 1111.14·OG − 630.272·OG² + 135.997·OG³（ASBC 三次多项式，1.020–1.100 区间误差约 ±0.1°P）。">Key formulas: GU = Σ(malt PPG × weight kg × 2.20462) × mash efficiency ÷ water (gallons); OG = 1 + GU/1000; FG = OG − (OG−1) × apparent attenuation; ABV = (OG−FG) × 131.25; degrees Plato °P = −616.868 + 1111.14·OG − 630.272·OG² + 135.997·OG³ (ASBC cubic polynomial, error about ±0.1°P in the 1.020–1.100 range).</p>
     </div>
 
     <h3>基础参数</h3>
@@ -358,6 +358,7 @@ var malts = [
 ];
 
 var maltId = 0;
+var __beerLast = null;
 
 function renderMalts() {
   var container = document.getElementById('malt-list');
@@ -407,42 +408,85 @@ function updateMaltType(idx) {
 
 function updateMaltWeight(idx) {
   var inp = document.getElementById('malt-wt-' + idx);
-  malts[idx].weight = parseFloat(inp.value) || 0;
+  var raw = inp.value.trim();
+  malts[idx].wtRaw = raw;
+  malts[idx].weight = parseFloat(raw);
   calc();
 }
 
 function updateCustomPPG(idx) {
   var inp = document.getElementById('malt-ppg-' + idx);
-  malts[idx].ppg = parseFloat(inp.value) || 0;
+  var raw = inp.value.trim();
+  malts[idx].ppgRaw = raw;
+  malts[idx].ppg = parseFloat(raw);
   calc();
 }
 
 function calc() {
-  var water = parseFloat(document.getElementById('water').value) || 0;
-  var eff = (parseFloat(document.getElementById('efficiency').value) || 0) / 100;
-  var atten = (parseFloat(document.getElementById('attenuation').value) || 0) / 100;
-
-  if (water <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的水量</p>';
+  __beerLast = null;
+  var waterRaw = document.getElementById('water').value.trim();
+  var water = parseFloat(waterRaw);
+  if (waterRaw === '' || !isFinite(water) || water <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的水量（L）</p>';
     return;
   }
 
+  var effRaw = document.getElementById('efficiency').value.trim();
+  var eff = parseFloat(effRaw);
+  if (effRaw === '' || !isFinite(eff)) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写糖化效率（%）</p>';
+    return;
+  }
+  if (eff < 30 || eff > 100) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">糖化效率须在 30–100% 之间</p>';
+    return;
+  }
+  eff = eff / 100;
+
+  var attRaw = document.getElementById('attenuation').value.trim();
+  var atten = parseFloat(attRaw);
+  if (attRaw === '' || !isFinite(atten)) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写预计发酵度（%）</p>';
+    return;
+  }
+  if (atten < 50 || atten > 95) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">预计发酵度须在 50–95% 之间</p>';
+    return;
+  }
+  atten = atten / 100;
+
   var totalPoints = 0;
   var details = [];
-  malts.forEach(function(m, idx) {
+  for (var idx = 0; idx < malts.length; idx++) {
+    var m = malts[idx];
+    var wtRaw = (m.wtRaw != null) ? m.wtRaw : String(m.weight);
+    var wt = parseFloat(wtRaw);
+    if (wtRaw === '' || !isFinite(wt) || wt < 0) {
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">第 ' + (idx + 1) + ' 行麦芽用量须为非负数字（kg）</p>';
+      return;
+    }
     var ppg = maltTypes[m.type].ppg;
-    if (ppg === 0) ppg = (m.ppg || 0);
-    var pts = ppg * m.weight * 2.20462; // PPG 为 per(lb·gal)，kg→lb
+    if (ppg === 0) {
+      var pr = (m.ppgRaw != null) ? m.ppgRaw : String(m.ppg == null ? '' : m.ppg);
+      var cp = parseFloat(pr);
+      if (pr === '' || !isFinite(cp) || cp < 0) {
+        document.getElementById('result').innerHTML = '<p style="color:var(--danger);">第 ' + (idx + 1) + ' 行自定义 PPG 须为非负数字</p>';
+        return;
+      }
+      m.ppg = cp;
+      ppg = cp;
+    }
+    var pts = ppg * wt * 2.20462; // PPG 为 per(lb·gal)，kg→lb
     totalPoints += pts;
-    if (m.weight > 0) {
+    if (wt > 0) {
       details.push({
         name: maltTypes[m.type].name,
-        weight: m.weight,
+        weight: wt,
         ppg: ppg,
         points: pts
       });
     }
-  });
+  }
 
   // OG = 1 + (totalPoints * eff / water) * 0.0038
   // PPG system: GU = weight * PPG, then GU / volume(gal) = gravity points
@@ -454,13 +498,12 @@ function calc() {
   var fg = og - (og - 1) * atten;
   var abv = (og - fg) * 131.25;
 
-  // Plato (approximate): Plato ≈ (OG - 1) × 259 / (OG × 259) × 100
-  var plato = ((og - 1) * 259) / (og * 259 + 0) * 100;
-  // Better approximation
-  plato = (-1 * 616.868 + 1111.14 * og - 630.272 * og * og + 135.997 * og * og * og) / (1);
+  // 柏拉图度 °P：ASBC 三次多项式 SG → °P（-616.868 + 1111.14·SG - 630.272·SG² + 135.997·SG³），
+  // 1.020–1.100 区间与 ASBC 标准表误差约 ±0.1°P；(OG−1)×259 仅为低比重粗估，本工具不采用。
+  var plato = -616.868 + 1111.14 * og - 630.272 * og * og + 135.997 * og * og * og;
 
-  // 简化: Plato ≈ (OG-1) * 259
-  plato = (og - 1) * 259;
+  // 保存本次结构化明细（麦芽用量/PPG/贡献点数与 OG/FG/ABV/°P），供导出 CSV 使用
+  __beerLast = { details: details.slice(), totalPoints: totalPoints, water: water, effPct: eff * 100, attenPct: atten * 100, og: og, fg: fg, abv: abv, plato: plato };
 
   var html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">' + og.toFixed(3) + '</div><div class="lbl">原麦汁浓度 (OG)</div></div>';
@@ -647,16 +690,27 @@ function __beer_gravity_estimatorExtras(){
 }
 function __beer_gravity_estimatorExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#beer_gravity_estimatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__beer_gravity_estimatorSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __beer_gravity_estimatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#beer_gravity_estimatorTable','beer-gravity-estimator.csv'); } catch(e){}
+    var en=false;
+    try{ en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+    if(!__beerLast){
+        try{ ToolBox.showToast(en?'Run a calculation first, then export the details.':'请先完成计算，再导出本次明细。'); }catch(e){}
+        return;
+    }
+    var rows=[];
+    rows.push([en?'Malt':'麦芽', en?'Weight (kg)':'用量(kg)', 'PPG', en?'Points':'贡献点数', en?'Share %':'占比']);
+    __beerLast.details.forEach(function(d){
+        var pct=__beerLast.totalPoints>0?(d.points/__beerLast.totalPoints*100):0;
+        rows.push([d.name, d.weight, d.ppg, d.points.toFixed(1), pct.toFixed(1)+'%']);
+    });
+    rows.push([]);
+    rows.push([en?'Water (L)':'水量(L)', __beerLast.water]);
+    rows.push([en?'Mash efficiency (%)':'糖化效率(%)', __beerLast.effPct.toFixed(0)]);
+    rows.push([en?'Attenuation (%)':'发酵度(%)', __beerLast.attenPct.toFixed(0)]);
+    rows.push(['OG', __beerLast.og.toFixed(3)]);
+    rows.push(['FG', __beerLast.fg.toFixed(3)]);
+    rows.push(['ABV', __beerLast.abv.toFixed(1)+'%']);
+    rows.push([en?'Plato (°P)':'柏拉图度(°P)', __beerLast.plato.toFixed(1)]);
+    try { TBKit.util.exportCsv('beer-gravity-estimator.csv', rows); } catch(e){}
 }
 function __beer_gravity_estimatorPresets(){
     if (typeof TBKit === 'undefined') return;

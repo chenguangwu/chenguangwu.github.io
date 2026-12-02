@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入距离 D 与方位角 α（度），求北向与东向增量。">Compute the coordinate increments (ΔN, ΔE) from a distance and a bearing.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">坐标正算：纵坐标增量 ΔN = 平距 D × cos(方位角 α)、横坐标增量 ΔE = D × sin(α)（α 由度 × π ÷ 180 化弧度参与计算）；反算方位角 = atan2(ΔE, ΔN) × 180 ÷ π 化回度；增量平方和 = ΔN² + ΔE²（勾股复算口径）。校验：无强校验，非数输入按 0 兜底。判据：正反算互为逆运算，α = 0° 时只有 ΔN、α = 90° 时只有 ΔE，各项保留 3 位小数。</div>
+      <div class="formula-eq">坐标正算：纵坐标增量 ΔN = 平距 D × cos(方位角 α)、横坐标增量 ΔE = D × sin(α)（α 由度 × π ÷ 180 化弧度参与计算）；由增量反算方位角 = atan2(ΔE, ΔN) × 180 ÷ π 化回度并归一到 0–360°；反方位角 = 反算方位角 ±180° 后归一到 0–360°，与原方向相差 180°；增量平方和 = ΔN² + ΔE²（勾股复算口径）。校验：无强校验，非数输入按 0 兜底。判据：正反算互为逆运算，α = 0° 时只有 ΔN、α = 90° 时只有 ΔE，各项保留 3 位小数。</div>
       <p class="formula-desc">输入距离 D 与方位角 α（度），求北向与东向增量。</p>
     </div>
 
@@ -260,10 +260,13 @@ function calcTool(){
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const D=num('D'),a=num('a')*Math.PI/180;
             const dN=D*Math.cos(a), dE=D*Math.sin(a);
+            let __az=Math.atan2(dE,dN)*180/Math.PI; if(__az<0)__az+=360;
+            const __back=(__az+180)%360;
             const __g1=dataGrid([
                 [dN.toFixed(3),'北向增量 ΔN (米)'],
                 [dE.toFixed(3),'东向增量 ΔE (米)'],
-                [(Math.atan2(dE,dN)*180/Math.PI).toFixed(3), '反算方位角 (度)'],
+                [__az.toFixed(3), '增量反算方位角 (度)'],
+                [__back.toFixed(3), '反方位角 (度)'],
                 [(dN*dN+dE*dE).toFixed(3), '增量平方和']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -275,7 +278,7 @@ calcTool();
 function __boN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __boList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __boL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
-var __boT={'北向增量 ΔN (米)':'North increment ΔN (m)','东向增量 ΔE (米)':'East increment ΔE (m)','反算方位角 (度)':'Back-azimuth (°)','增量平方和':'Sum of squared increments'};
+var __boT={'北向增量 ΔN (米)':'North increment ΔN (m)','东向增量 ΔE (米)':'East increment ΔE (m)','增量反算方位角 (度)':'Azimuth recovered from offsets (°)','反方位角 (度)':'Back-azimuth, 180° opposite (°)','增量平方和':'Sum of squared increments'};
 var __tb_bo_dg=dataGrid;
 dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=rows.map(function(r){return[(typeof r[0]==='string'?(__boT[r[0]]||r[0]):r[0]),(r[1]==null?r[1]:(__boT[r[1]]||r[1]))];});}return __tb_bo_dg(rows);};
 
@@ -289,10 +292,11 @@ function __boExtras(){
         if(!(isFinite(D)&&isFinite(a)&&D>0))return;
         var rad=a*Math.PI/180, dN=D*Math.cos(rad), dE=D*Math.sin(rad);
         var back=Math.atan2(dE,dN)*180/Math.PI; if(back<0)back+=360;
+        var backAz=(back+180)%360;
         TBKit.chart.bar('#boChart',{labels:[__boL('ΔN (north)','ΔN 北向'),__boL('ΔE (east)','ΔE 东向')],series:[{name:__boL('offset (m)','增量 (m)'),data:[dN,dE]}],height:220,title:__boL('Distance-azimuth to increments (D='+D+'m, α='+a+'°)','距离方位角反算增量（D='+D+'m，α='+a+'°）')});
         var rows=__boL(
-            [['distance D (m)',D.toFixed(3)],['azimuth α (°)',a.toFixed(3)],['ΔN (m)',dN.toFixed(3)],['ΔE (m)',dE.toFixed(3)],['back-azimuth (°)',back.toFixed(3)],['ΔN/D',(dN/D).toFixed(4)],['ΔE/D',(dE/D).toFixed(4)]],
-            [['距离 D (m)',D.toFixed(3)],['方位角 α (°)',a.toFixed(3)],['北增量 ΔN (m)',dN.toFixed(3)],['东增量 ΔE (m)',dE.toFixed(3)],['反算方位角 (°)',back.toFixed(3)],['ΔN/D',(dN/D).toFixed(4)],['ΔE/D',(dE/D).toFixed(4)]]);
+            [['distance D (m)',D.toFixed(3)],['azimuth α (°)',a.toFixed(3)],['ΔN (m)',dN.toFixed(3)],['ΔE (m)',dE.toFixed(3)],['azimuth recovered from offsets (°)',back.toFixed(3)],['back-azimuth, 180° opposite (°)',backAz.toFixed(3)],['ΔN/D',(dN/D).toFixed(4)],['ΔE/D',(dE/D).toFixed(4)]],
+            [['距离 D (m)',D.toFixed(3)],['方位角 α (°)',a.toFixed(3)],['北增量 ΔN (m)',dN.toFixed(3)],['东增量 ΔE (m)',dE.toFixed(3)],['增量反算方位角 (°)',back.toFixed(3)],['反方位角 (°)',backAz.toFixed(3)],['ΔN/D',(dN/D).toFixed(4)],['ΔE/D',(dE/D).toFixed(4)]]);
         TBKit.matrix.table('#boTable',{head:__boL(['Metric','Value'],['指标','数值']),rows:rows});
         TBKit.history.record({dN:Number(dN.toFixed(3)),dE:Number(dE.toFixed(3)),D:D,a:a});
         TBKit.util.diffBox('#boDiff',['dN','dE']);

@@ -321,7 +321,7 @@
 <!-- /注意事项区块 -->
 </div>
 
-<div id="gameOverModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.3s ease;">
+<div id="gameOverModal" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.3s ease;">
   <div style="background:var(--card-bg);border-radius:16px;padding:32px;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s ease;">
     <div style="font-size:64px;margin:16px 0;">⏰</div>
     <h2 style="font-size:28px;margin-bottom:8px;">时间到！</h2>
@@ -379,7 +379,7 @@ const wordBanks = {
     {word:'papaya', hint:'橙色果肉的热带水果'}
   ],
   countries: [
-    {word:'china', hint:'世界上人口最多的国家'},
+    {word:'china', hint:'位于东亚，长城与大熊猫的故乡'},
     {word:'japan', hint:'樱花之国，岛国'},
     {word:'korea', hint:'朝鲜半岛上的国家'},
     {word:'france', hint:'埃菲尔铁塔，浪漫之都'},
@@ -390,7 +390,7 @@ const wordBanks = {
     {word:'canada', hint:'枫叶之国，北美国家'},
     {word:'australia', hint:'袋鼠和考拉的家乡'},
     {word:'russia', hint:'世界上面积最大的国家'},
-    {word:'india', hint:'泰姬陵，人口大国'},
+    {word:'india', hint:'泰姬陵所在的南亚国家'},
     {word:'egypt', hint:'金字塔，尼罗河'},
     {word:'mexico', hint:'玛雅文明，仙人掌'},
     {word:'greece', hint:'奥林匹克发源地，神话'}
@@ -434,6 +434,10 @@ const wordBanks = {
 
 let currentCategory = 'animals';
 let currentDifficulty = 'easy';
+// 本局锁定的分类/难度：开局快照，进行中切换只更新「下一局」待选项，不污染本轮题目与战绩标注。
+let sessionCategory = 'animals';
+let sessionDifficulty = 'easy';
+function wsEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
 let currentWord = null;
 let score = 0;
 let round = 0;
@@ -446,7 +450,23 @@ let gameDeadline = 0;
 let timerInterval = null;
 let gameActive = false;
 let submitLocked = false; // 答对后到 nextWord 的 800ms 窗口内锁定提交，防重复计分（FE-N68）
+let pendingTimer = null;  // 待执行的换词计时器（提交/跳过共用）
+let turnToken = 0;        // 局次/题次令牌，旧回调据此作废，避免干扰新题或新局
 let usedWords = [];
+
+function clearPending(){
+  if(pendingTimer){ clearTimeout(pendingTimer); pendingTimer = null; }
+}
+function scheduleNext(delay){
+  clearPending();
+  const token = turnToken;
+  pendingTimer = setTimeout(()=>{
+    pendingTimer = null;
+    if(!gameActive) return;          // 已结束/未开局，旧回调不换词
+    if(token !== turnToken) return;  // 令牌已变（新题/新局），旧回调作废
+    nextWord();
+  }, delay);
+}
 
 function switchTab(tab, btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -458,12 +478,18 @@ function switchTab(tab, btn){
 }
 
 function setCategory(cat, btn){
+  if(gameActive){
+    ToolBox.showToast(wsEn()?'This category applies to the next game':'本局进行中，分类将在新局生效', 'warning');
+  }
   currentCategory = cat;
   document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
 }
 
 function setDifficulty(diff, btn){
+  if(gameActive){
+    ToolBox.showToast(wsEn()?'This difficulty applies to the next game':'本局进行中，难度将在新局生效', 'warning');
+  }
   currentDifficulty = diff;
   document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
   btn.classList.add('active');
@@ -479,7 +505,11 @@ function startGame(){
   timeLeft = 60;
   gameDeadline = Date.now() + 60000;
   gameActive = true;
+  sessionCategory = currentCategory;
+  sessionDifficulty = currentDifficulty;
   usedWords = [];
+  clearPending();
+  turnToken++;
   
   updateStats();
   document.getElementById('hintsUsed').textContent = 0;
@@ -503,6 +533,7 @@ function startGame(){
 function endGame(){
   if(!gameActive) return; // 未开局/已结束不可重复结算，避免写入 0 分空局战绩（FE-N69）
   gameActive = false;
+  clearPending();
   timeLeft = 0;
   document.getElementById('timer').textContent = '0';
   document.getElementById('timeBar').style.width = '0%';
@@ -525,11 +556,11 @@ function closeGameOver(){
 }
 
 function getFilteredWords(){
-  const words = wordBanks[currentCategory];
+  const words = wordBanks[sessionCategory];
   let filtered;
-  if(currentDifficulty === 'easy'){
+  if(sessionDifficulty === 'easy'){
     filtered = words.filter(w=>w.word.length >= 3 && w.word.length <= 5);
-  }else if(currentDifficulty === 'medium'){
+  }else if(sessionDifficulty === 'medium'){
     filtered = words.filter(w=>w.word.length >= 5 && w.word.length <= 7);
   }else{
     filtered = words.filter(w=>w.word.length >= 7 && w.word.length <= 10);
@@ -539,6 +570,8 @@ function getFilteredWords(){
 }
 
 function nextWord(){
+  clearPending();
+  turnToken++;
   submitLocked = false; // 换词后解除提交锁定（FE-N68）
   const available = getFilteredWords();
   if(available.length === 0){
@@ -604,10 +637,8 @@ function submitAnswer(){
     const tiles = document.querySelectorAll('.letter-tile');
     tiles.forEach(t=>t.classList.add('correct-anim'));
     
-    submitLocked = true; // 进入换词窗口，先锁住
-    setTimeout(()=>{
-      nextWord();
-    }, 800);
+    submitLocked = true; // 进入换词窗口，先锁住（提交/跳过统一锁定）
+    scheduleNext(800);
   }else{
     streak = 0;
     document.getElementById('answerInput').classList.add('wrong-anim');
@@ -645,9 +676,11 @@ function showHint(){
 
 function skipWord(){
   if(!gameActive) return;
+  if(submitLocked) return; // 换题过程中统一锁定，连续点击跳过不会排入多个延时换词
   streak = 0;
+  submitLocked = true;
   ToolBox.showToast(`答案是：${currentWord.word}`, 'info');
-  setTimeout(nextWord, 1000);
+  scheduleNext(1000);
 }
 
 function updateStats(){
@@ -679,8 +712,8 @@ function saveScore(){
       date: new Date().toLocaleDateString(),
       score,
       correct: correctCount,
-      category: currentCategory,
-      difficulty: currentDifficulty
+      category: sessionCategory,
+      difficulty: sessionDifficulty
     });
     if(data.recent.length > 10) data.recent.pop();
     

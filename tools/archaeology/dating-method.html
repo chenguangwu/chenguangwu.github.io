@@ -74,7 +74,7 @@
 
 
 <meta name="title-en" content="Archaeological Dating Method Selector">
-<meta name="desc-en" content="Filter dating methods by sample type, target age and sampling impact, compare candidates side by side, and review precision factors, limitations, sources and ra">
+<meta name="desc-en" content="Filter dating methods by sample type, target age and sampling impact; compare candidates and review precision factors, limitations, assumptions and sources.">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/archaeology/dating-method.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/archaeology/dating-method.html">
@@ -161,6 +161,7 @@
         <option value="微破坏取样">微破坏取样</option>
       </select>
     </div>
+    <div class="mc-note" style="margin:-2px 0 10px;">样品类别与年代筛选仅为初步匹配；某件样品是否可送测，还须结合保存状况、污染与层位，咨询测年实验室或考古专业人员后确定。</div>
     <div id="datingCompareBox"></div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__dating_methodExport()">导出明细 CSV</button><button class="btn" type="button" onclick="__datingCompareClear()">清空对比</button></div><div id="list"></div> <div id="dating_methodTable"></div> <div id="dating_methodDiff"></div> <div id="dating_methodChart"></div> <div id="dating_methodHist"></div>
     <div class="info-box"><b>碳-14 年龄与日历年代：</b>¹⁴C 测出的是 BP 年龄（以 1950 年为基准），不是日历年代；必须用适合样品与区域的校准曲线：北半球陆地常用 IntCal20，南半球陆地用 SHCal20，海相样品用 Marine20。报告应给出 cal BP 或 cal BC/AD 及 1σ/2σ 区间，并说明所用曲线版本。</div>
@@ -259,6 +260,9 @@ var DATA=[
 ];
 var GRP_NAME={radiocarbon:'放射性碳',luminescence:'释光类',isotope:'同位素',radiation:'辐射损伤',other:'其他'};
 var GRP_EN={radiocarbon:'Radiocarbon',luminescence:'Luminescence',isotope:'Isotope',radiation:'Radiation damage',other:'Other'};
+// 样品类别多对多映射：同一方法的材料可能跨筛选类别（如裂变径迹用火山矿物、归入火山岩/火山矿物；AAR 用骨/牙/贝壳，归入牙釉/贝壳；古地磁用烧土与沉积岩，跨加热矿物与沉积物）。
+// 映射仅用于初筛，某件样品是否适用还须结合保存状况、污染与层位，由测年实验室或考古专业人员判断。
+var KIND_GROUPS={'有机质':['有机质'],'加热矿物':['加热矿物'],'沉积物':['沉积物'],'火山岩':['火山岩'],'碳酸盐':['碳酸盐'],'牙釉/贝壳':['牙釉/贝壳'],'火山矿物':['火山岩'],'木材':['木材'],'骨/牙/贝壳':['牙釉/贝壳'],'烧土/沉积岩':['加热矿物','沉积物']};
 var __datingCompareNames=[];
 function __dating_methodFilterRows(){
   var kw=document.getElementById('search').value.trim().toLowerCase().replace(/carbon[- ]?14|radiocarbon|c14/g,'碳-14').replace(/碳十四|碳14/g,'碳-14');
@@ -269,7 +273,7 @@ function __dating_methodFilterRows(){
   var inf=document.getElementById('impactFilter').value;
   return DATA.filter(function(d){
     if(gf!=='all'&&d.grp!==gf)return false;
-    if(mf!=='all'&&d.kind!==mf)return false;
+    if(mf!=='all'&&(KIND_GROUPS[d.kind]||[]).indexOf(mf)<0)return false;
     if(inf!=='all'&&d.impact!==inf)return false;
     if(age!=null&&isFinite(age)&&(age<d.ageMin||age>d.ageMax))return false;
     if(kw){var blob=(d.name+d.range+d.material+d.principle+d.precision+d.note+d.kind+d.limits+d.source+(d.nameEn||'')+(d.rangeEn||'')+(d.materialEn||'')+(d.principleEn||'')+(d.precisionEn||'')+(d.noteEn||'')+(d.kindEn||'')+(d.limitsEn||'')+(d.sourceEn||'')).toLowerCase();if(blob.indexOf(kw)<0)return false;}
@@ -498,8 +502,8 @@ function __dating_methodExport(){
         var rows=__dating_methodFilterRows();
         if(!rows.length){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No matching entries to export':'当前筛选无匹配条目，未导出'),'warning'); return; }
         var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||PAGE_EN;
-        var __h=__en?['Name','Category','Age range','Materials','Principle','Precision','Note']:['名称', '类别', '年代范围', '适用材料', '原理', '精度', '备注'];
-        var __f=__en?['nameEn','grp','rangeEn','materialEn','principleEn','precisionEn','noteEn']:['name','grp','range','material','principle','precision','note'];
+        var __h=__en?['Name','Category','Age range','Materials','Principle','Precision','Sampling impact','Limiting factors','Source','Note']:['名称', '类别', '年代范围', '适用材料', '原理', '精度', '取样影响', '精度影响因素', '来源', '备注'];
+        var __f=__en?['nameEn','grp','rangeEn','materialEn','principleEn','precisionEn','impactEn','limitsEn','sourceEn','noteEn']:['name','grp','range','material','principle','precision','impact','limits','source','note'];
         function __esc(v){ v=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; }
         function __val(d,k){ if(k==='grp') return __en?(GRP_EN[d.grp]||d.grp):(GRP_NAME[d.grp]||d.grp); return d[k]||''; }
         var __lines=[__h.map(__esc).join(',')];

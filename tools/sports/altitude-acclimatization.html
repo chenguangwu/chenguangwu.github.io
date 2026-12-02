@@ -166,7 +166,7 @@
     </div>
 
         <div class="formula-box">
-      <div class="formula-title">📐 计算公式 / 原理</div> <div class="formula-eq">日爬升上限：3000m 以下按设定值，3000–5500m 段每日 ≤300m，≥5500m 每日 ≤200m；海拔每跨越 1000m（过 3000m 后）插入 1 个休息日；总进度 = (目标 − 起点) ÷ max(目标 − 起点, 1) × 100%（抵达目标即 100%）</div>
+      <div class="formula-title">📐 计算公式 / 原理</div> <div class="formula-eq">日爬升上限：3000m 以下按设定值，3000–5500m 段每日 ≤300m，≥5500m 每日 ≤200m；休息日按累计爬升触发：自基准海拔（3000m 与起始过夜海拔取较高者）起累计上升每满休息间隔（默认 1000m，可调 200–2000m），在当前过夜海拔插入 1 个休息日；起始海拔已高于 3000m 时默认已在该海拔适应，自起始过夜海拔起算累计上升；总进度 = (目标 − 起点) ÷ max(目标 − 起点, 1) × 100%（抵达目标即 100%）</div>
       <div class="formula-desc">高原适应遵循「爬得慢、睡得低」原则：每日住宿海拔上升建议 ≤ 300–500 m，每累计上升 1000 m 安排 1 天适应；用 Lake Louise 量表（头痛/乏力/头晕/失眠/胃肠）评估急性高原病(AMS)风险等级，评分 ≥ 3 建议下撤。</div>
     </div>
 <div class="input-row">
@@ -174,6 +174,11 @@
         <label for="daily-gain">每日最大上升高度 (米)</label>
         <input type="number" id="daily-gain" value="500" min="1" step="50" oninput="generate()" placeholder="常用 300 / 500 / 800">
         <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">默认 500 米（标准）；300 保守、800 激进。高于区间限额时按 3000/5500 米分段自动截断。</div>
+      </div>
+      <div>
+        <label for="rest-interval">每累计上升多少米安排 1 个休息日 (米)</label>
+        <input type="number" id="rest-interval" value="1000" min="200" max="2000" step="100" oninput="generate()" placeholder="常用 1000">
+        <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">自 3000m（或起始过夜海拔，取较高者）起按实际累计爬升计数；达到该累计升幅后在当前过夜海拔插入休息日。</div>
       </div>
     </div>
 
@@ -207,7 +212,7 @@
       <h4>适应原则</h4>
       <ul>
         <li>海拔超过3000m后，每上升300m增加至少1天适应</li>
-        <li>每上升1000m建议增加1个休息日</li>
+        <li>3000m 以上自基准海拔起每累计上升约 1000m 安排 1 个休息日</li>
         <li>睡觉海拔不应比前一天高超过300-500m</li>
         <li>出现严重头痛、呕吐、意识模糊应立即下撤</li>
       </ul>
@@ -310,6 +315,11 @@ function generate() {
   var dailyRaw = String(document.getElementById('daily-gain').value==null?'':document.getElementById('daily-gain').value).trim();
   var dailyGain = dailyRaw===''?NaN:Number(dailyRaw);
   if(!isFinite(dailyGain)||dailyGain<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger);">每日上升幅度须为大于0的有限数；留空不会自动按 500m 计算。</p>';return;}
+  if(dailyGain<10){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">每日上升幅度至少 10 m；增量过小无法在有限天数内推进到目标海拔，请增大每日上升高度。</p></div>';return;}
+  var restRaw=String(document.getElementById('rest-interval').value==null?'':document.getElementById('rest-interval').value).trim();
+  var restInterval=restRaw===''?NaN:Number(restRaw);
+  if(!isFinite(restInterval)||restInterval<200||restInterval>2000){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">休息间隔须为 200–2000 米之间的有限数（每累计上升多少米安排 1 个休息日）。</p></div>';return;}
+  var MAX_DAYS=365;
 
   if (startAlt < 0 || targetAlt <= startAlt) {
     const __h0='<div class="result-box"><p style="color:var(--danger);">请输入有效的起始和目标海拔（目标海拔需大于起始海拔）</p></div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
@@ -320,26 +330,22 @@ function generate() {
   var currentAlt = startAlt;
   var dayNum = 0;
   var diff = targetAlt - startAlt;
+  // 休息日按累计爬升触发：基准海拔取 3000m 与起始过夜海拔的较高者；
+  // elevSinceRest 记录自上一个休息日（或进入基准海拔）以来的累计上升米数
+  var restBaseline = Math.max(startAlt, 3000);
+  var elevSinceRest = 0;
 
   while (currentAlt < targetAlt) {
+    if(dayNum>=MAX_DAYS){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">每日上升幅度过小，无法在 '+MAX_DAYS+' 天内抵达目标海拔；未生成完整计划，请增大每日上升高度或检查起止海拔。</p></div>';return;}
     dayNum++;
     var prevAlt = currentAlt;
 
     // 按当天起点所在区间起算，跨 3000/5500 当日分段限额
     var gain = dailyGainFor(currentAlt, dailyGain);
 
-    currentAlt = Math.min(currentAlt + gain, targetAlt);
-    var isRest = false;
-
-    // Insert rest days every ~1000m above 3000m
-    if (prevAlt >= 3000) {
-      var prevBlock = Math.floor((prevAlt - 3000) / 1000);
-      var currBlock = Math.floor((currentAlt - 3000) / 1000);
-      if (currBlock > prevBlock && prevAlt < targetAlt) {
-        days.push({ day: dayNum, alt: prevAlt, type: 'rest', note: '休息日 - 适应海拔 ' + prevAlt + 'm' });
-        dayNum++;
-      }
-    }
+    var nextAlt=Math.min(currentAlt + gain, targetAlt);
+    if(!(nextAlt>prevAlt)){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">当前增量无法使海拔严格上升（浮点停滞），未生成完整计划；请增大每日上升高度。</p></div>';return;}
+    currentAlt = nextAlt;
 
     var note = '';
     var actType = 'climb';
@@ -357,6 +363,17 @@ function generate() {
     }
 
     days.push({ day: dayNum, alt: currentAlt, gain: currentAlt - prevAlt, type: actType, note: note });
+
+    // 累计爬升达到休息间隔后，在当前过夜海拔的次日插入休息日（非固定整千点）
+    if (currentAlt > restBaseline) {
+      var gainAbove = Math.max(0, currentAlt - Math.max(prevAlt, restBaseline));
+      elevSinceRest += gainAbove;
+      if (elevSinceRest >= restInterval && currentAlt < targetAlt) {
+        dayNum++;
+        days.push({ day: dayNum, alt: currentAlt, type: 'rest', gain: 0, note: '休息日 - 自基准海拔累计上升约 ' + Math.round(elevSinceRest) + 'm，适应海拔 ' + currentAlt + 'm' });
+        elevSinceRest -= restInterval;
+      }
+    }
   }
 
   // Calculate rest days
@@ -401,7 +418,7 @@ function generate() {
   html += '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">';
   html += '<span>' + startAlt + 'm</span><span>2500m</span><span>3500m</span><span>5500m</span><span>' + targetAlt + 'm</span>';
   html += '</div>';
-  html += '<div class="tip-box tip-warn" style="margin-top:14px;"><strong>安排口径：</strong>表中海拔按<strong>过夜/睡眠海拔</strong>估算；当日攀登最高点应更高，并按计划回撤到表中过夜海拔。跨 3000m / 5500m 的当天先走到门槛，再按更高区间限额增加，不把整日增幅都按低区间处理。本计划是通用演示，<strong>不能替代个人健康评估、既往高原病史筛查、向导与现场安全判断</strong>；出现严重高原反应应立即下降海拔并就医。</div>';
+  html += '<div class="tip-box tip-warn" style="margin-top:14px;"><strong>安排口径：</strong>表中海拔按<strong>过夜/睡眠海拔</strong>估算；当日攀登最高点应更高，并按计划回撤到表中过夜海拔。跨 3000m / 5500m 的当天先走到门槛，再按更高区间限额增加，不把整日增幅都按低区间处理。休息日按自基准海拔起的实际累计爬升触发，而非固定整千海拔点；若你在起始海拔已有数日适应，休息间隔可按个人状态放宽。本计划是通用演示，<strong>不能替代个人健康评估、既往高原病史筛查、向导与现场安全判断</strong>；出现严重高原反应应立即下降海拔并就医。</div>';
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }

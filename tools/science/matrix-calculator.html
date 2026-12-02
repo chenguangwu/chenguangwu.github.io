@@ -507,13 +507,14 @@ function matrixPower(a, power){
   const n = a.length;
   let result = identity(n);
   let base = a.map(r => [...r]);
-  let p = Math.abs(power);
-  while(p>0){
-    if(p%2===1) result = mul(result, base);
+  // 幂次用 BigInt 精确解析与折半，超过 2^53 的奇数指数不会被舍入成偶数。
+  let p = power < 0n ? -power : power;
+  while(p > 0n){
+    if(p & 1n) result = mul(result, base);
     base = mul(base, base);
-    p = Math.floor(p/2);
+    p >>= 1n;
   }
-  if(power<0){
+  if(power < 0n){
     const inv = inverse(result);
     return inv;
   }
@@ -632,11 +633,14 @@ function calculate(){
     saveHistory('rank(A)', n, A, null, null, r);
   } else if(op==='power'){
     const __rawP = document.getElementById('scalar').value.trim();
-    const __pNum = Number(__rawP);
-    if(__rawP !== '' && !Number.isInteger(__pNum)){
+    // 严格整数解析：必须整串匹配可选符号 + 数字，避免 Number 把大奇数舍入成偶数。
+    if(__rawP !== '' && !/^[+-]?\d+$/.test(__rawP)){
       html = '<p style="color:var(--danger);">'+(__matIsEn()?'The exponent must be an integer (decimals and non-numeric values are not accepted)':'幂次必须是整数（不接受小数或非数字）')+'</p>';
     } else {
-    const p = (__rawP === '') ? 1 : __pNum;
+    const p = (__rawP === '') ? 1n : BigInt(__rawP);
+    if(p > 1000000000000000000n || p < -1000000000000000000n){
+      html = '<p style="color:var(--danger);">'+(__matIsEn()?'The exponent magnitude is limited to 10^18 to keep the calculation responsive':'幂次绝对值限制在 10^18 以内，以保证计算及时返回')+'</p>';
+    } else {
     const result = matrixPower(A, p);
     if(!result){
       html = '<p style="color:var(--danger);">'+(__matIsEn()?'A negative exponent requires an invertible matrix; this matrix is singular':'负幂需要可逆矩阵，当前矩阵不可逆')+'</p>';
@@ -647,6 +651,7 @@ function calculate(){
       steps = '<div class="step-line"><strong>'+(__enPw?'Matrix power:':'矩阵幂运算：')+'</strong>'+(__enPw?'Aⁿ = A × A × ... × A (n copies of A)':'Aⁿ = A × A × ... × A（n个A相乘）')+'</div>';
       steps += '<div class="step-line"><strong>'+(__enPw?'Fast method:':'快速方法：')+'</strong>'+(__enPw?'binary exponentiation, O(log n) multiplications':'快速幂算法（二进制分解，O(log n) 次乘法）')+'</div>';
       saveHistory('A^'+p, n, A, null, result, null);
+    }
     }
     }
   }

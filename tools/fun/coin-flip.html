@@ -171,6 +171,7 @@
         <div style="font-size:12px;color:var(--text-muted);">反面</div>
       </div>
     </div>
+    <p id="coinStorageNote" style="display:none;text-align:center;font-size:12px;color:var(--warning,#f59e0b);margin-top:6px;">本地存储不可用，本次统计仅保存在内存中，刷新页面后不会保留。</p>
 <div id="__tbnExtras" style="margin-top:12px"></div>
 
     <div style="text-align:center;margin-bottom:16px;">
@@ -252,8 +253,8 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="随机源">Random source</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="模拟结果应由随机数生成器产生，避免可预测序列">simulated flips need a random generator, not a predictable series</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="NIST SP 800-90A">NIST SP 800-90A</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每次抛掷由浏览器随机数生成器产生，仅用于娱乐与轻量决策，不保证不可预测性">Each flip uses the browser random generator, for casual decisions only; unpredictability is not guaranteed</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="浏览器内置伪随机（非密码学级）">Browser built-in PRNG (non-cryptographic)</td>
         </tr>
       </tbody>
     </table>
@@ -271,24 +272,43 @@
 </div>
 
 <script>
-let heads = parseInt(localStorage.getItem('coinHeads') || '0');
-let tails = parseInt(localStorage.getItem('coinTails') || '0');
-let recent = (function(){try{return JSON.parse(localStorage.getItem('coinRecent') || '[]')}catch(e){try{localStorage.removeItem('coinRecent')}catch(_){}return []}})();
+let _storageOk = true;
+function _readNum(k){ try{ return parseInt(localStorage.getItem(k) || '0', 10) || 0; }catch(e){ _storageOk=false; return 0; } }
+function _readArr(k){ try{ var a=JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a)?a:[]; }catch(e){ _storageOk=false; return []; } }
+let heads = _readNum('coinHeads');
+let tails = _readNum('coinTails');
+let recent = _readArr('coinRecent');
 let isFlipping = false;
+// 在途定时器句柄：重置时清除未触发的动画/连抛回调，旧结果不再回写统计。
+let flipTimer = null;
+let chainTimer = null;
+
+function secureFlip() {
+  // 优先使用浏览器密码学安全随机源；不可用时回退内置伪随机，仅用于娱乐与轻量决策。
+  try {
+    if (typeof crypto !== 'undefined' && crypto && crypto.getRandomValues) {
+      var buf = new Uint8Array(1);
+      crypto.getRandomValues(buf);
+      return buf[0] < 128 ? 'heads' : 'tails';
+    }
+  } catch (e) {}
+  return Math.random() < 0.5 ? 'heads' : 'tails';
+}
 
 function flip() {
   if (isFlipping) return;
   isFlipping = true;
-  
-  const result = Math.random() < 0.5 ? 'heads' : 'tails';
+
+  const result = secureFlip();
   const coin = document.getElementById('coin');
   const btn = document.getElementById('flipBtn');
   
   btn.disabled = true;
   coin.classList.remove('heads', 'tails');
   coin.classList.add('flipping');
-  
-  setTimeout(() => {
+
+  flipTimer = setTimeout(() => {
+    flipTimer = null;
     coin.classList.remove('flipping');
     coin.classList.add(result);
     
@@ -304,9 +324,10 @@ function flip() {
     
     recent.unshift(result === 'heads' ? '正' : '反');
     if (recent.length > 50) recent.pop();
-    
-    saveStats();
-    updateStats();
+
+    // 持久化失败时降级为内存统计：结算与按钮恢复不得被存储异常中断。
+    try{ saveStats(); }catch(e){ _storageOk=false; }
+    try{ updateStats(); }catch(e){}
     btn.disabled = false;
     isFlipping = false;
   }, 1000);
@@ -319,7 +340,7 @@ function flipMultiple() {
     if (count >= 10) return;
     flip();
     count++;
-    setTimeout(doFlip, 1200);
+    chainTimer = setTimeout(doFlip, 1200);
   };
   doFlip();
 }
@@ -336,6 +357,8 @@ function updateStats() {
   document.getElementById('tailsPct').textContent = tailsPct;
   document.getElementById('headsBar').style.width = headsPct + '%';
   document.getElementById('tailsBar').style.width = tailsPct + '%';
+  var note=document.getElementById('coinStorageNote');
+  if(note) note.style.display=_storageOk?'none':'block';
   
   if (recent.length > 0) {
     const __h0=recent.slice(0, 30).map(r =>
@@ -347,15 +370,27 @@ function updateStats() {
 }
 
 function saveStats() {
-  localStorage.setItem('coinHeads', heads);
-  localStorage.setItem('coinTails', tails);
-  localStorage.setItem('coinRecent', JSON.stringify(recent));
+  try {
+    localStorage.setItem('coinHeads', heads);
+    localStorage.setItem('coinTails', tails);
+    localStorage.setItem('coinRecent', JSON.stringify(recent));
+    _storageOk = true;
+  } catch (e) {
+    // 存储不可用：保留内存统计，不抛出、不阻断后续抛掷。
+    _storageOk = false;
+  }
 }
 
 function reset() {
+  // 清除未触发的在途动画与连抛链，旧迟到回调不再结算统计。
+  if (flipTimer !== null) { clearTimeout(flipTimer); flipTimer = null; }
+  if (chainTimer !== null) { clearTimeout(chainTimer); chainTimer = null; }
   heads = 0;
   tails = 0;
   recent = [];
+  isFlipping = false;
+  const btn = document.getElementById('flipBtn');
+  if (btn) btn.disabled = false;
   saveStats();
   updateStats();
   document.getElementById('result').textContent = '点击按钮抛硬币';

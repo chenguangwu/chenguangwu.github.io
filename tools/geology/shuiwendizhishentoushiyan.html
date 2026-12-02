@@ -132,7 +132,7 @@
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="基于 Dupuit 完整井稳定流公式计算含水层渗透系数 K">Analyze aquifer permeability by the Dupuit steady well-flow formula.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">渗透系数（Dupuit 完整井稳定流，本页代码口径，非 K=Q/(A·i) 达西渗流式）：承压完整井 K = Q·ln(R÷r₀) ÷ (2π·M·s)（m/d，M 承压含水层厚）；潜水完整井 K = 2Q·ln(R÷r₀) ÷ (π·(2H−s)·s)（m/d，H 潜水含水层厚、s 降深）；联动量：K(cm/s) = K(m/d) ÷ 86400 × 100、ln(R÷r₀)、单位涌水量 = Q ÷ s（m³/d/m）。校验：Q 为有效数（≥0），s、r₀、M 须&gt;0 且 R&gt;r₀，潜水井另要求 s&lt;H，违者报「请输入有效参数」并标红。判据：透水性分级（按 K，m/d）——&lt;0.01 弱透水、&lt;1 中等透水、&lt;10 强透水、≥10 极强透水。</div>
+      <div class="formula-eq">渗透系数（Dupuit 完整井稳定流，本页代码口径，非 K=Q/(A·i) 达西渗流式）：承压完整井 K = Q·ln(R÷r₀) ÷ (2π·M·s)（m/d，M 承压含水层厚）；潜水完整井 K = Q·ln(R÷r₀) ÷ (π·(2H−s)·s)（H²−h²=(2H−s)s，h=H−s）（m/d，H 潜水含水层厚、s 降深）；联动量：K(cm/s) = K(m/d) ÷ 86400 × 100、ln(R÷r₀)、单位涌水量 = Q ÷ s（m³/d/m）。校验：Q 须&gt;0，s、r₀、M 须&gt;0 且 R&gt;r₀，潜水井另要求 s&lt;H，违者报错并清空上次结果、逐字段标红。公式前提：完整井、稳定流、均质各向同性含水层、Dupuit 假设；非完整井、越流补给或非稳定流须改用其他模型。判据：透水性分级（按 K，m/d）——&lt;0.01 弱透水、&lt;1 中等透水、&lt;10 强透水、≥10 极强透水。</div>
       <p class="formula-desc">基于 Dupuit 完整井稳定流公式计算含水层渗透系数 K</p>
     </div>
 <div class="input-row">
@@ -155,8 +155,8 @@
 </div>
 <div class="toolbar"><button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button><button class="btn" type="button" onclick="copyRes()">📋 复制结果</button><button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button></div>
 <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__shuiwendizhishentoushiyanExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="shuiwendizhishentoushiyanTable"></div> <div id="shuiwendizhishentoushiyanDiff"></div> <div id="shuiwendizhishentoushiyanChart"></div> <div id="shuiwendizhishentoushiyanHist"></div>
-<div class="info-box" id="formulaBox">💡 承压完整井：K = Q·ln(R/r₀)/(2π·M·s)；潜水完整井：K = 2Q·ln(R/r₀)/(π·(2H−s)·s)。</div>
-<div class="tool-notes" style="--tool-accent:#A16207;"><div class="tool-notes-title">⚠️ 注意事项</div><ul><li>适用于完整井稳定流抽水试验</li><li>影响半径 R 可用经验式 R=2s√(HK) 估算</li><li>潜水含水层降深 s 应小于含水层厚度 H</li><li>非完整井或越流补给需采用其他公式</li></ul></div>
+<div class="info-box" id="formulaBox">💡 承压完整井：K = Q·ln(R/r₀)/(2π·M·s)；潜水完整井：K = Q·ln(R/r₀)/(π·(2H−s)·s)。</div>
+<div class="tool-notes" style="--tool-accent:#A16207;"><div class="tool-notes-title">⚠️ 注意事项</div><ul><li>适用于完整井、稳定流、均质各向同性含水层的抽水试验（Dupuit 假设）</li><li>影响半径 R 可用观测孔实测降深反算，经验式 R=2s√(HK) 仅作初估</li><li>潜水含水层降深 s 应小于含水层厚度 H，s 接近 H 时公式失效</li><li>非完整井、越流补给、非稳定流或各向异性含水层需采用其他模型</li></ul></div>
 <div style="margin-top:16px;"><div class="history-header"><h3>🕘 最近计算</h3><button class="btn" type="button" style="padding:6px 12px;font-size:12px;" onclick="clearHistory()">清空</button></div><div class="history-list" id="historyBox"><div class="history-empty">暂无计算记录</div></div></div>
 </div></div>
 <script>
@@ -169,21 +169,21 @@ function calc(){
   var M=parseFloat(document.getElementById('M').value);
   var R=parseFloat(document.getElementById('R').value);
   const __g1=type==='confined'?'含水层厚 M (m)':'含水层厚 H (m)';document.getElementById('mLabel').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=type==='confined'?'💡 承压完整井：K = Q·ln(R/r₀)/(2π·M·s)。':'💡 潜水完整井：K = 2Q·ln(R/r₀)/(π·(2H−s)·s)。';document.getElementById('formulaBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=type==='confined'?'💡 承压完整井：K = Q·ln(R/r₀)/(2π·M·s)。':'💡 潜水完整井：K = Q·ln(R/r₀)/(π·(2H−s)·s)。';document.getElementById('formulaBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   function setInv(el,inv){if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
-  setInv(document.getElementById('Q'),isNaN(Q)||Q<0);
+  setInv(document.getElementById('Q'),isNaN(Q)||Q<=0);
   setInv(document.getElementById('s'),isNaN(s)||s<=0);
   setInv(document.getElementById('r0'),isNaN(r0)||r0<=0);
   setInv(document.getElementById('M'),isNaN(M)||M<=0);
   setInv(document.getElementById('R'),isNaN(R)||R<=r0);
-  if(isNaN(Q)||isNaN(s)||isNaN(r0)||isNaN(M)||isNaN(R)||s<=0||r0<=0||M<=0||R<=r0){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（降深、井半径、含水层厚&gt;0，R&gt;r₀）</div>';return;}
-  if(type==='unconfined'&&s>=M){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">潜水降深 s 必须小于含水层厚度 H</div>';return;}
+  if(isNaN(Q)||isNaN(s)||isNaN(r0)||isNaN(M)||isNaN(R)||Q<=0||s<=0||r0<=0||M<=0||R<=r0){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（流量 Q&gt;0，降深、井半径、含水层厚&gt;0，R&gt;r₀）</div>';return;}
+  if(type==='unconfined'&&s>=M){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">潜水降深 s 必须小于含水层厚度 H</div>';return;}
   var lnRR=Math.log(R/r0);
   var K;
   if(type==='confined'){
     K=Q*lnRR/(2*Math.PI*M*s);
   }else{
-    K=2*Q*lnRR/(Math.PI*(2*M-s)*s);
+    K=Q*lnRR/(Math.PI*(2*M-s)*s);
   }
   var Kd=K; // m/d
   var Kcms=K/86400*100; // cm/s
@@ -403,7 +403,7 @@ else document.addEventListener('DOMContentLoaded', __shuiwendizhishentoushiyanBo
 <li>潜水井：用潜水完整井公式（考虑(2H−s)）求 K</li>
 <li>富水性分级：按 K 值将含水层分为弱/中/强/极强透水，评价导水能力</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">公式：承压完整井 K = Q·ln(R/r₀) / (2π·M·s)；潜水完整井 K = 2Q·ln(R/r₀) / (π·(2H−s)·s)。其中 Q 抽水量(m³/d)、s 降深(m)、r₀ 井半径(m)、M(承压)或 H(潜水) 含水层厚(m)、R 影响半径(m)。cm/s = K(m/d)/86400×100（本地计算，须 R&gt;r₀、s&gt;0）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">公式：承压完整井 K = Q·ln(R/r₀) / (2π·M·s)；潜水完整井 K = Q·ln(R/r₀) / (π·(2H−s)·s)。其中 Q 抽水量(m³/d)、s 降深(m)、r₀ 井半径(m)、M(承压)或 H(潜水) 含水层厚(m)、R 影响半径(m)。cm/s = K(m/d)/86400×100（本地计算，须 R&gt;r₀、s&gt;0）。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：承压完整井 Q=500 m³/d、s=3m、r₀=0.15m、M=20m、R=200m → ln(200/0.15)=7.195，K=500×7.195/(2π×20×3)=9.543 m/d（≈0.01105 cm/s），单位涌水量=Q/s=166.67 m³/d/m，属强透水。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">

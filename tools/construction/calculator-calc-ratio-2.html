@@ -207,31 +207,41 @@ function setInvalid(el,inv){
   if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
-function num(id){
+function readNum(id){
   var el=document.getElementById(id);
-  var v=parseFloat(el.value);
-  setInvalid(el,isNaN(v)||v<0);
-  return isNaN(v)?0:v;
+  var raw=el.value.trim();
+  var v=parseFloat(raw);
+  var bad=raw!==''&&(!isFinite(v)||v<0);
+  setInvalid(el,bad);
+  return {raw:raw,v:v,empty:raw==='',bad:bad};
 }
 function getParams(){
   var grade=document.getElementById('grade').value;
-  var vol=num('volume'),pC=num('pCement'),pS=num('pSand'),pSt=num('pStone');
-  return {grade:grade,vol:vol,pC:pC,pS:pS,pSt:pSt,valid:vol>0};
+  var volR=readNum('volume'),pC=readNum('pCement'),pS=readNum('pSand'),pSt=readNum('pStone');
+  return {grade:grade,vol:volR.v,volBad:volR.bad||volR.empty||!(volR.v>0),
+    pC:pC.v,pS:pS.v,pSt:pSt.v,
+    priceEmpty:pC.empty||pS.empty||pSt.empty,
+    priceBad:pC.bad||pS.bad||pSt.bad,
+    valid:!volR.bad&&!volR.empty&&volR.v>0};
 }
 function calc(){
   var p=getParams();
-  if(!p.valid){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的浇筑方量</p>';return;}
+  function failCR(msg){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';}
+  if(!p.valid){failCR('请输入有效的浇筑方量（大于 0），空值不按 0 处理');return;}
+  if(p.priceBad){failCR('材料单价须为不小于 0 的有效数值；负单价或无效价格已标红，请检查');return;}
   var m=MIX[p.grade];
   var wcr=m.water/m.cement;
   var sr=m.sand/(m.sand+m.stone)*100;
   var tC=m.cement*p.vol,tW=m.water*p.vol,tS=m.sand*p.vol,tSt=m.stone*p.vol;
-  var cost=tC/1000*p.pC+tS/1000*p.pS+tSt/1000*p.pSt;
-  lastResult='混凝土配比计算结果\n强度等级：'+p.grade+'\n浇筑方量：'+p.vol+' m³\n每方用量：水泥'+m.cement+' / 水'+m.water+' / 砂'+m.sand+' / 石'+m.stone+' kg\n水灰比：'+wcr.toFixed(2)+'，砂率：'+sr.toFixed(1)+'%\n总用量：水泥'+tC.toFixed(0)+'kg / 砂'+tS.toFixed(0)+'kg / 石'+tSt.toFixed(0)+'kg / 水'+tW.toFixed(0)+'kg\n材料成本：¥'+cost.toFixed(0);
+  var priceComplete=!p.priceEmpty;
+  var cost=priceComplete? tC/1000*p.pC+tS/1000*p.pS+tSt/1000*p.pSt : NaN;
+  var costText=priceComplete? '¥'+cost.toFixed(0) : '价格不完整，未计成本';
+  lastResult='混凝土配比计算结果\n强度等级：'+p.grade+'\n浇筑方量：'+p.vol+' m³\n每方用量：水泥'+m.cement+' / 水'+m.water+' / 砂'+m.sand+' / 石'+m.stone+' kg\n水灰比：'+wcr.toFixed(2)+'，砂率：'+sr.toFixed(1)+'%\n总用量：水泥'+tC.toFixed(0)+'kg / 砂'+tS.toFixed(0)+'kg / 石'+tSt.toFixed(0)+'kg / 水'+tW.toFixed(0)+'kg\n材料成本：'+costText;
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+wcr.toFixed(2)+'</div><div class="label">水灰比</div></div>'+
     '<div class="data-card"><div class="num">'+sr.toFixed(1)+'%</div><div class="label">砂率</div></div>'+
     '<div class="data-card"><div class="num">'+(tC/1000).toFixed(2)+'</div><div class="label">水泥 (吨)</div></div>'+
-    '<div class="data-card"><div class="num">¥'+cost.toFixed(0)+'</div><div class="label">材料成本</div></div>'+
+    '<div class="data-card"><div class="num">'+costText+'</div><div class="label">材料成本</div></div>'+
     '</div>';
   html+='<table style="margin-top:8px;"><thead><tr><th>材料</th><th>每方用量 (kg)</th><th>总用量 (kg)</th><th>总用量 (吨)</th></tr></thead><tbody>';
   html+='<tr><td>水泥</td><td>'+m.cement+'</td><td>'+tC.toFixed(0)+'</td><td>'+(tC/1000).toFixed(2)+'</td></tr>';
@@ -239,7 +249,11 @@ function calc(){
   html+='<tr><td>砂</td><td>'+m.sand+'</td><td>'+tS.toFixed(0)+'</td><td>'+(tS/1000).toFixed(2)+'</td></tr>';
   html+='<tr><td>石子</td><td>'+m.stone+'</td><td>'+tSt.toFixed(0)+'</td><td>'+(tSt/1000).toFixed(2)+'</td></tr>';
   html+='</tbody></table>';
-  html+='<p style="margin-top:8px;">'+p.grade+' 方量 '+p.vol+'m³，材料成本 <strong style="color:var(--primary);">¥'+cost.toFixed(0)+'</strong>（不含外加剂与人工）。</p>';
+  if(priceComplete){
+    html+='<p style="margin-top:8px;">'+p.grade+' 方量 '+p.vol+'m³，材料成本 <strong style="color:var(--primary);">¥'+cost.toFixed(0)+'</strong>（不含外加剂与人工）。</p>';
+  }else{
+    html+='<p style="margin-top:8px;color:var(--text-muted);">有材料单价留空，已列出各材料用量，但未计算完整材料成本；补齐单价后可估算成本。配比为经验参考值，实际以试验室配合比为准。</p>';
+  }
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){

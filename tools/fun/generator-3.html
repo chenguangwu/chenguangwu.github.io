@@ -245,6 +245,8 @@ function genMaze(w, h) {
       m[y + dy / 2][x + dx / 2] = 0; m[ny][nx] = 0; stack.push([nx, ny]);
     } else stack.pop();
   }
+  // 左墙在起点 (1,1) 同行开入口，右墙在终点同行开出口，保证可从外侧进入并走出。
+  m[1][0] = 0;
   m[h - 2][w - 2] = 0; m[h - 2][w - 1] = 0;
   return m;
 }
@@ -267,20 +269,32 @@ function solveMaze(m) {
   return [];
 }
 function render(m, path) {
+  const h = m.length, w = m[0].length;
   const set = new Set(path.map(p => p.join(',')));
-  return m.map((r, y) => r.map((c, x) => c === 1 ? '█' : (set.has(x + ',' + y) ? '·' : ' ')).join('')).join('\n');
+  return m.map((r, y) => r.map((c, x) => {
+    if (x === 1 && y === 1) return 'S';
+    if (x === w - 2 && y === h - 2) return 'E';
+    return c === 1 ? '█' : (set.has(x + ',' + y) ? '·' : ' ');
+  }).join('')).join('\n');
 }
+function __g3En(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
 function gen() {
   const __cntEl = document.getElementById("cnt");
   const __cntRaw = __cntEl ? String(__cntEl.value).trim() : "";
   if (__cntRaw === "") { const __rc = document.getElementById("res") || document.getElementById("result") || document.getElementById("output"); if (__rc) __rc.innerHTML = '<p style="color:var(--danger)">⚠ 请输入生成数量。</p>'; return; }
   const n = Math.max(1, Math.min(Math.floor(+__cntRaw), 50));
-  let h = '<p style="margin-bottom:8px;">迷宫与求解路径（·为路径）：</p>';
+  const __en3 = __g3En();
+  let h = '<p style="margin-bottom:8px;">' + (__en3 ? 'Maze and solved path — S: start, E: end, ·: path, █: wall:' : '迷宫与求解路径（S 起点，E 终点，· 路径，█ 墙）：') + '</p>';
   for (let i = 1; i <= n; i++) {
     const m = genMaze(15, 11);
     const path = solveMaze(m);
+    // 步数口径：相邻格移动次数 = 路径节点数 − 1（起点计入节点但不计入步数；终点同样为节点）。
+    const steps = path.length > 0 ? path.length - 1 : 0;
+    const stepLabel = __en3
+      ? `Shortest path: ${steps} moves (${steps} adjacent-cell steps; ${path.length} cells including start and end)`
+      : `最短路径 ${steps} 步（相邻格移动 ${steps} 次；路径含起点与终点共 ${path.length} 格）`;
     h += `<div style="padding:8px 0;border-bottom:1px dashed var(--border-color);">
-      <p><strong>#${i} 迷宫</strong>，路径长度 ${path.length} 步</p>
+      <p><strong>#${i} 迷宫</strong>，${stepLabel}</p>
       <pre style="font-family:monospace;line-height:1.2;overflow:auto;">${render(m, path)}</pre>
     </div>`;
   }

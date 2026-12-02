@@ -145,7 +145,7 @@
     <div class="input-row">
       <div>
         <label for="radius">半径 r</label>
-        <input type="number" id="radius" value="5" step="any" min="0" placeholder="输入或留空" oninput="calc()">
+        <input type="number" id="radius" value="" step="any" min="0" placeholder="输入或留空" oninput="calc()">
       </div>
       <div>
         <label for="diameter">直径 d</label>
@@ -216,8 +216,8 @@
     <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
     <ul>
       <li>本工具纯前端运行，数据不会上传到服务器。</li>
-      <li>请至少输入一个有效数值，其余留空即可自动计算。</li>
-      <li>若输入多个量，工具会以半径为优先依据重新计算。</li>
+      <li>请至少输入一个有效数值，其余留空即可自动计算；四个输入框默认全部留空。</li>
+      <li>若同时填写多个量，工具按 半径 → 直径 → 面积 → 周长 的优先级采用其一，并提示被忽略的其余填写项；如需改用另一项，请先清空冲突字段。</li>
     </ul>
   </div>
 
@@ -320,31 +320,45 @@
 <script>
 const PI = Math.PI;
 
+function __calc4Read(id){
+  var el=document.getElementById(id);
+  var t=(el.value||'').trim();
+  if(t==='') return {filled:false, valid:false, v:NaN};
+  var v=parseFloat(t);
+  return {filled:true, valid:isFinite(v)&&v>=0, v:v};
+}
 function calc() {
-  const radius = parseFloat(document.getElementById('radius').value);
-  const diameter = parseFloat(document.getElementById('diameter').value);
-  const area = parseFloat(document.getElementById('area').value);
-  const circumference = parseFloat(document.getElementById('circumference').value);
   const resEl = document.getElementById('res');
-
-  let r;
-  let source = '';
-
-  if (!isNaN(radius) && radius >= 0) {
-    r = radius;
-    source = '半径 r';
-  } else if (!isNaN(diameter) && diameter >= 0) {
-    r = diameter / 2;
-    source = '直径 d';
-  } else if (!isNaN(area) && area >= 0) {
-    r = Math.sqrt(area / PI);
-    source = '面积 S';
-  } else if (!isNaN(circumference) && circumference >= 0) {
-    r = circumference / (2 * PI);
-    source = '周长 C';
-  } else {
+  var F={
+    radius:__calc4Read('radius'),
+    diameter:__calc4Read('diameter'),
+    area:__calc4Read('area'),
+    circumference:__calc4Read('circumference')
+  };
+  var order=[['radius','半径 r'],['diameter','直径 d'],['area','面积 S'],['circumference','周长 C']];
+  var filled=order.filter(function(o){return F[o[0]].filled;});
+  if(!filled.length){
     resEl.innerHTML='<p style="color:var(--text-muted);">请至少输入一个有效数值。</p>';
     return;
+  }
+  var invalid=filled.filter(function(o){return !F[o[0]].valid;});
+  var chosen=order.find(function(o){return F[o[0]].filled&&F[o[0]].valid;});
+  if(!chosen){
+    var bad=invalid.map(function(o){return o[1];}).join('、');
+    resEl.innerHTML='<p style="color:var(--text-muted);">'+bad+' 输入无效：圆的几何量不能为负，也不是有效数字，请检查后重试。</p>';
+    return;
+  }
+  var source=chosen[1], v=F[chosen[0]].v;
+  var r;
+  if(chosen[0]==='radius') r=v;
+  else if(chosen[0]==='diameter') r=v/2;
+  else if(chosen[0]==='area') r=Math.sqrt(v/PI);
+  else r=v/(2*PI);
+
+  var ignored=filled.filter(function(o){return o[0]!==chosen[0];}).map(function(o){return o[1];});
+  var conflictNote='';
+  if(ignored.length){
+    conflictNote='<p style="color:var(--text-muted);margin-top:8px;font-size:12px;">同时填写了 '+ignored.join('、')+'，已按 半径 → 直径 → 面积 → 周长 的优先级采用 '+source+'，其余填写项被忽略；如需以 '+ignored.join('、')+' 为准，请先清空其余字段。</p>';
   }
 
   const d = 2 * r;
@@ -359,6 +373,7 @@ function calc() {
       <div class="data-card"><div class="num">${S.toFixed(4)}</div><div class="label">面积 S</div></div>
       <div class="data-card"><div class="num">${C.toFixed(4)}</div><div class="label">周长 C</div></div>
     </div>
+    ${conflictNote}
   `;resEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -367,7 +382,7 @@ function copyRes() {
 }
 
 function resetForm() {
-  document.getElementById('radius').value = 5;
+  document.getElementById('radius').value = '';
   document.getElementById('diameter').value = '';
   document.getElementById('area').value = '';
   document.getElementById('circumference').value = '';

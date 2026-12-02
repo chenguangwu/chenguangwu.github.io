@@ -234,6 +234,7 @@
       </div>
       <div id="__g2Trend" style="margin:8px 0;"></div>
       <div id="__g2StatsTable"></div>
+      <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;" data-zh="胜率 = 猜中 ÷ (猜中+未猜中)，放弃局不计入分母；仅保留最近 100 局记录。">Win rate = Won ÷ (Won + Lost); gave-up rounds are excluded from the denominator. Only the last 100 games are kept.</p>
       <h4 style="font-size:13px;margin:14px 0 6px;color:var(--text-secondary);">当局猜测明细</h4>
       <div id="__g2GameTable"></div>
     </div>
@@ -292,7 +293,7 @@
     </a>
     <a href="riddle-generator.html" class="related-tool-card">
       <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从题库随机出题或按关键词生成谜语，附答案可切换显示，适合聚会互动与语文趣味，纯前端出题可重复游玩</span></span>
+      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从内置固定题库按分类或关键词筛选后随机抽题，附答案可切换显示，适合聚会互动与语文趣味，纯前端抽题可重…</span></span>
     </a>
     <a href="generator-3.html" class="related-tool-card">
       <span class="rt-icon">🧩</span>
@@ -438,7 +439,7 @@
   }
   function renderHist(){
     var box=$('g2Hist');
-    if(!history.length){ const __h1='<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:13px">还没有猜测，输入第一个组合开始推理吧。</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h1; return; }
+    if(!history.length){ const __h1='<div style="text-align:center;color:var(--text-muted);padding:24px;font-size:13px">'+g2T('还没有猜测，输入第一个组合开始推理吧。','No guesses yet. Enter your first combination to start reasoning.')+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h1; return; }
     var html='';
     history.forEach(function(h,idx){
       html+='<div class="g2-row">'+
@@ -454,7 +455,7 @@
     $('g2Steps').textContent=steps;
     $('g2ModeLabel').textContent=(cfg.len+(cfg.unique?'N':'D')).toUpperCase();
     $('g2Poss').textContent= finished? '—' : candidates.length.toLocaleString();
-    $('g2Chance').textContent= (MAX_STEPS-steps>0)? (MAX_STEPS-steps) : '最后一步';
+    $('g2Chance').textContent= (MAX_STEPS-steps>0)? (MAX_STEPS-steps) : g2T('最后一步','Last move');
   }
 
   /* ============================================================
@@ -495,14 +496,14 @@
    * 6. 提交猜测
    * ========================================================== */
   function submitGuess(){
-    if(finished){ toast('本局已结束，点“新一局”再来'); return; }
+    if(finished){ toast(g2T('本局已结束，点“新一局”再来','This round is over. Tap "New game" to play again.')); return; }
     var raw=currentInput();
-    if(raw.length<cfg.len){ toast('请输入 '+cfg.len+' 位数字'); return; }
+    if(raw.length<cfg.len){ toast(g2T('请输入 '+cfg.len+' 位数字','Enter '+cfg.len+' digits')); return; }
     var g=raw.split('').map(function(x){ return parseInt(x,10); });
     if(cfg.unique){
       var seen={}; var dup=false;
       for(var i=0;i<g.length;i++){ if(seen[g[i]]){dup=true;break;} seen[g[i]]=true; }
-      if(dup){ toast('该模式要求数字不重复'); return; }
+      if(dup){ toast(g2T('该模式要求数字不重复','Digits must not repeat in this mode')); return; }
     }
     var sc=score(g,secret);
     history.push({g:g,a:sc.a,b:sc.b});
@@ -532,17 +533,20 @@
     if(win){
       if(!rec || steps<rec.steps){ rec={steps:steps,won:true}; best[modeKey]=rec; setBest(best); isNewBest=true; }
     }
+    var modeLabel=(cfg.len+(cfg.unique?'N':'D')).toUpperCase();
     if(win){
       box.className='g2-result win';
-      const __h4='<h4 style="font-size:15px;margin-bottom:8px">🎉 推理成功！</h4>'+
-        '<p style="color:var(--text-secondary)">答案就是 <span class="ans">'+ansStr+'</span></p>'+
-        '<p style="margin-top:6px;color:var(--text-secondary)">你用了 <b style="color:var(--success)">'+steps+'</b> 步破解，剩余可能解 '+candidates.length.toLocaleString()+' 个。</p>'+
-        (isNewBest?'<p style="margin-top:6px;color:var(--primary);font-weight:700">🏆 新纪录！这是「'+(cfg.len+(cfg.unique?'N':'D')).toUpperCase()+'」模式的最佳成绩。</p>':'');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h4;
+      var stepsLine=g2T('你用了 <b style="color:var(--success)">'+steps+'</b> 步破解，剩余可能解 '+candidates.length.toLocaleString()+' 个。',
+        'You solved it in <b style="color:var(--success)">'+steps+'</b> move(s), with '+candidates.length.toLocaleString()+' candidate(s) left.');
+      var bestLine=isNewBest? g2T('🏆 新纪录！这是「'+modeLabel+'」模式的最佳成绩。','🏆 New best! This is the best score for the '+modeLabel+' mode.') : '';
+      const __h4='<h4 style="font-size:15px;margin-bottom:8px">'+g2T('🎉 推理成功！','🎉 You cracked it!')+'</h4>'+
+        '<p style="color:var(--text-secondary)">'+g2T('答案就是','The answer is')+' <span class="ans">'+ansStr+'</span></p>'+
+        '<p style="margin-top:6px;color:var(--text-secondary)">'+stepsLine+'</p>'+bestLine;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h4;
     } else {
       box.className='g2-result lose';
-      const __h5='<h4 style="font-size:15px;margin-bottom:8px">💡 步数用尽</h4>'+
-        '<p style="color:var(--text-secondary)">正确答案是 <span class="ans">'+ansStr+'</span></p>'+
-        '<p style="margin-top:6px;color:var(--text-secondary)">下次试试先用组合覆盖更多数字，收窄可能解。</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h5;
+      const __h5='<h4 style="font-size:15px;margin-bottom:8px">'+g2T('💡 步数用尽','💡 Out of moves')+'</h4>'+
+        '<p style="color:var(--text-secondary)">'+g2T('正确答案是','The correct answer is')+' <span class="ans">'+ansStr+'</span></p>'+
+        '<p style="margin-top:6px;color:var(--text-secondary)">'+g2T('下次试试先用组合覆盖更多数字，收窄可能解。','Next time, cover more digits with your first guesses to narrow down the candidates.')+'</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h5;
     }
     renderBestPanel();
     renderStats();
@@ -556,11 +560,11 @@
       var label=(MODES[k].len+(MODES[k].unique?'N':'D')).toUpperCase();
       txt += '<div style="display:flex;justify-content:space-between;padding:3px 0">'+
         '<span>'+label+'</span><b style="color:var(--primary);font-family:ui-monospace,Menlo,monospace">'+
-        (r? (r.won? r.steps+' 步':'未通关') : '—')+'</b></div>';
+        (r? (r.won? r.steps+g2T(' 步',' moves'):g2T('未通关','Lost')) : '—')+'</b></div>';
     });
     const __h6=txt;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){$('g2BestDetail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('g2BestDetail').innerHTML=__h6;
     var rec=best[modeKey];
-    $('g2Best').textContent='最佳：'+(rec? (rec.won? rec.steps+' 步':'—') : '—');
+    $('g2Best').textContent=g2T('最佳：','Best: ')+(rec? (rec.won? rec.steps+g2T(' 步',' moves'):'—') : '—');
   }
 
   /* ============================================================
@@ -580,15 +584,19 @@
     renderHist();
     renderStats();
     setInput('');
-    toast('新一局已生成：'+cfg.len+' 位'+(cfg.unique?'不重复':'可重复'));
+    toast(g2T('新一局已生成：'+cfg.len+' 位（'+(cfg.unique?'不重复':'可重复')+'）','New game: '+cfg.len+' digits ('+(cfg.unique?'no repeats':'repeats allowed')+')'));
+  }
+  // 进行中离开当前局（新一局 / 切模式）前，按放弃归档本局；取消确认则保留进度。
+  function abandonCurrent(){
+    if(!finished && history.length){ __g2RecordGame(false,true); }
   }
   function giveUp(){
-    if(finished){ toast('本局已经结束'); return; }
+    if(finished){ toast(g2T('本局已经结束','This round is already over')); return; }
     finished=true;
     var box=$('g2Result');
     box.className='g2-result lose';
-    const __h8='<h4 style="font-size:15px;margin-bottom:8px">🙈 已放弃</h4>'+
-      '<p style="color:var(--text-secondary)">答案是 <span class="ans">'+secret.join('')+'</span></p>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h8;
+    const __h8='<h4 style="font-size:15px;margin-bottom:8px">'+g2T('🙈 已放弃','🙈 Gave up')+'</h4>'+
+      '<p style="color:var(--text-secondary)">'+g2T('答案是','The answer is')+' <span class="ans">'+secret.join('')+'</span></p>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h8;
     renderStats();
   }
 
@@ -598,7 +606,8 @@
   Array.prototype.forEach.call(document.querySelectorAll('.g2-modes button'),function(btn){
     btn.addEventListener('click',function(){
       if(!finished && history.length){
-        if(!confirm('切换模式会放弃当前这局，确定吗？')) return;
+        if(!confirm(g2T('切换模式会放弃当前这局，确定吗？','Switching mode will abandon the current game. Continue?'))) return;
+        abandonCurrent();
       }
       Array.prototype.forEach.call(document.querySelectorAll('.g2-modes button'),function(b){ b.classList.remove('on'); });
       btn.classList.add('on');
@@ -611,7 +620,13 @@
   $('g2Guess').addEventListener('input',function(){ this.value=this.value.replace(/[^0-9]/g,'').slice(0,cfg.len); paintGuessToSecret(); });
   $('g2Guess').addEventListener('keydown',function(e){ if(e.key==='Enter'){ submitGuess(); } });
   $('g2KpOn').addEventListener('change',toggleKeypad);
-  $('g2New').addEventListener('click',newGame);
+  $('g2New').addEventListener('click',function(){
+    if(!finished && history.length){
+      if(!confirm(g2T('新一局会放弃当前这局，确定吗？','Starting a new game abandons the current one. Continue?'))) return;
+      abandonCurrent();
+    }
+    newGame();
+  });
   $('g2Giveup').addEventListener('click',function(){ giveUp(); });
   $('g2Clear').addEventListener('click',function(){ setInput(''); });
 
@@ -650,7 +665,7 @@
       s.n++;
       if(r.gave) s.gave++; else if(r.win){ s.win++; s.stepsSum+=r.steps; if(s.best==null||r.steps<s.best) s.best=r.steps; } else s.lose++;
     });
-    var head=[g2T('模式','Mode'),g2T('总局数','Games'),g2T('猜中','Won'),g2T('未猜中','Lost'),g2T('放弃','Gave up'),g2T('胜率','Win rate'),g2T('最佳步数','Best steps'),g2T('平均步数','Avg steps')];
+    var head=[g2T('模式','Mode'),g2T('局数(近100)','Games (last 100)'),g2T('猜中','Won'),g2T('未猜中','Lost'),g2T('放弃','Gave up'),g2T('胜率','Win rate'),g2T('最佳步数','Best steps'),g2T('平均步数','Avg steps')];
     var h='<div style="overflow-x:auto;"><table class="tbk-matrix"><thead><tr>'+head.map(function(c){return '<th>'+c+'</th>';}).join('')+'</tr></thead><tbody>';
     ['4n','4d','5n'].forEach(function(k){
       var s=byMode[k];
@@ -748,7 +763,7 @@
 <li>人机对战：设定难度（4/5 位）挑战最少步数破关，记录最佳成绩。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">方法（xAyB 规则）</div><div class="dd-ex-body">答案为 4 位互不相同的数字；你猜 4 位后系统回报「xAyB」：A=数字与位置都正确的个数，B=数字正确但位置错误的个数。例：答案 1234，你猜 1243 → 1 与 2 位置对(2A)，3 与 4 数字对但互换(2B)，即 2A2B。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例（推理演示）</div><div class="dd-ex-body">设答案 5072。第1猜 1234→0A1B（仅 2 数字对但位置错）；第2猜 5678→1A1B（5 位置对、7 数字对位置错）；第3猜 5076→3A0B（5/0/7 全中、6 错）；第4猜 5072→4A0B 猜中。4 步破关。难度越高位越多，候选空间随位数阶乘增长。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（推理演示）</div><div class="dd-ex-body">设答案 5072。第1猜 1234→0A1B（仅 2 数字对但位置错）；第2猜 5678→2A0B（5 与 7 位置都对）；第3猜 5076→3A0B（5/0/7 全中、6 错）；第4猜 5072→4A0B 猜中。4 步破关。难度越高位越多，候选空间随位数阶乘增长。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么有时 A 少但 B 多？</dt><dd>B 表示数字在答案里但放错了列；A+B 才是「命中的数字总数」，据此可固定已定位的数字、只调整 B 类数字的位置。</dd>

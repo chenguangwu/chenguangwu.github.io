@@ -149,13 +149,14 @@ table{margin-top:10px;}
       <input type="text" id="exp" placeholder="例如：20, 20, 20, 20, 20">
       <div class="input-row" style="margin-top:12px;">
         <div><label data-zh="列联表行数 r（拟合优度填 1）" for="rowsIn">Rows r (use 1 for goodness-of-fit)</label><input type="number" id="rowsIn" value="1" min="1" step="1" placeholder="e.g. 2 (2x2)"></div>
+        <div><label data-zh="从样本估计的参数个数 m（仅拟合优度；未估计填 0）" for="estParams">Parameters estimated from the sample m (goodness-of-fit only; 0 if none)</label><input type="number" id="estParams" value="0" min="0" step="1" placeholder="e.g. 2 for mean and sd estimated"></div>
       </div>
-      <p data-zh="拟合优度检验 df = k−1；列联表独立性检验按行数 r 与列数 c=k/r 计 df=(r−1)(c−1)。" style="font-size:12px;color:var(--text-muted);margin-top:6px;">Goodness-of-fit uses df = k−1; a contingency table uses df = (r−1)(c−1), where c = k/r.</p>
+      <p data-zh="拟合优度检验 df = k−1−m（m 为从样本估计的参数个数，未估计填 0）；列联表独立性检验按行数 r 与列数 c=k/r 计 df=(r−1)(c−1)。" style="font-size:12px;color:var(--text-muted);margin-top:6px;">Goodness-of-fit uses df = k−1−m, where m is the number of parameters estimated from the sample (0 if none); a contingency table uses df = (r−1)(c−1), where c = k/r.</p>
     </div>
     <div id="mode1" style="display:none;">
           <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">卡方检验（双模式）：频数模式 χ² = Σ (Oᵢ−Eᵢ)² ÷ Eᵢ、df = k−1，拟合优度期望缺省按总数 ÷ k 均匀、列联表期望缺省按行合计×列合计÷总数；p = 1 − CDF（精确不完全 Gamma 函数 gammp(df/2, χ²/2)，非 Wilson–Hilferty 近似）；p 值模式另给均值 df、方差 2df、标准差 √(2df)。校验：观察频数 ≥2 个，期望非空时个数须与观察相等；χ² ≥0、df ≥1，否则各自报错。判据：p&lt;0.05 拒绝原假设（差异显著），p≥0.05 不拒绝。</div>
+      <div class="formula-eq" data-zh="卡方检验（双模式）：频数模式 χ² = Σ (Oᵢ−Eᵢ)² ÷ Eᵢ、df = k−1，拟合优度期望可留空按总数 ÷ k 均匀、输入期望频数（总和须等于观察总数）或类别概率（总和=1），列联表期望缺省按行合计×列合计÷总数；拟合优度 df = k−1−m（m 为从样本估计的参数个数），列联表 df=(r−1)(c−1)；p = 1 − CDF（精确不完全 Gamma 函数 gammp(df/2, χ²/2)，非 Wilson–Hilferty 近似）；p 值模式另给均值 df、方差 2df、标准差 √(2df)。校验：观察频数 ≥2 个，期望非空时个数须与观察相等且总和匹配（或为总和=1 的概率）；χ² ≥0、df ≥1；期望频数 &lt;5 的类别给出近似可靠性警告。判据：p&lt;0.05 拒绝原假设（差异显著），p≥0.05 不拒绝。">Chi-square test (two modes): in frequency mode χ² = Σ (Oᵢ−Eᵢ)² ÷ Eᵢ, df = k−1; goodness-of-fit expected values may be left blank for uniform total ÷ k, or entered as expected counts (their sum must equal the observed total) or category probabilities (sum = 1). Contingency-table expected values default to row total × column total ÷ grand total; goodness-of-fit df = k−1−m (m = number of parameters estimated from the sample), contingency df = (r−1)(c−1). p = 1 − CDF using the exact incomplete gamma function, not the Wilson–Hilferty approximation; the p-value mode also reports mean df, variance 2df and standard deviation √(2df). Validation: at least two observed frequencies; when expected values are supplied their count must match and their total must match (or be probabilities summing to 1); χ² ≥ 0 and df ≥ 1; categories with E<5 trigger an approximation warning. Decision: p<0.05 rejects the null (significant difference), p≥0.05 does not reject.</div>
       <div class="formula-desc">卡方统计量度量观测频数 O 与期望频数 E 的偏离程度；df 由表格维度决定（拟合优度 df=k−1，独立性检验 df=(r−1)(c−1)），再查卡方分布得 p 值。</div>
     </div>
 <div class="input-row">
@@ -297,6 +298,29 @@ function gammp(a,x){
   }
   if(!ok) return NaN;
   return sum*Math.exp(-x+a*Math.log(x)-logGamma(a));
+}  
+// 正则化不完全 Gamma Q(a,x) 直接算右尾，避免 1−P 在大 χ² 下相消为 0。
+function gammq(a,x){
+  if(x<0||a<=0) return NaN;
+  if(x===0) return 1;
+  if(x<a+1) return 1-gammp(a,x);
+  const FPMIN=1e-300, EPS=1e-15;
+  let b=x+1-a, c=1/FPMIN, d=1/b, h=d, ok=false;
+  for(let i=1;i<500;i++){
+    const an=-i*(i-a);
+    b+=2; d=an*d+b; if(Math.abs(d)<FPMIN) d=FPMIN;
+    c=b+an/c; if(Math.abs(c)<FPMIN) c=FPMIN;
+    d=1/d; const del=d*c; h*=del;
+    if(Math.abs(del-1)<EPS){ ok=true; break; }
+  }
+  if(!ok) return NaN;
+  return Math.exp(-x+a*Math.log(x)-logGamma(a))*h;
+}
+function chiSquareUpper(x,df){
+  if(x<=0) return 1;
+  if(df<=0) return NaN;
+  if(df>=200) return 1-chiSquareNormalCDF(x,df);
+  return gammq(df/2,x/2);
 }
 function chiSquareNormalCDF(x,df){
   const h=2/(9*df);
@@ -342,21 +366,40 @@ function calculate(){
     if(obs.length<2){const __h0='<p style="color:var(--danger)" data-zh="至少需要 2 个观察频数">At least 2 observed frequencies required.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
     let exps=null;
     const total=obs.reduce((a,b)=>a+b,0);
+    if(total<=0){out.innerHTML='<p style="color:var(--danger)">观察频数总和为 0，无法生成期望频数</p>';return;}
     if(expStr){
       const expP=parseNumsStrict(expStr);
-      if(expP.error){out.innerHTML='<p style="color:var(--danger)">期望频数：'+__escHtml(expP.error)+'</p>';return;}
+      if(expP.error){out.innerHTML='<p style="color:var(--danger)">期望值：'+__escHtml(expP.error)+'</p>';return;}
       exps=expP.vals;
-      if(exps.length!==obs.length){const __h1='<p style="color:var(--danger)">观察和期望频数个数必须相等</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;return;}
-      if(exps.some(v=>v<=0)){out.innerHTML='<p style="color:var(--danger)">期望频数必须全部 &gt; 0（否则会除以 0）</p>';return;}
-    } else if(total<=0){
-      out.innerHTML='<p style="color:var(--danger)">观察频数总和为 0，无法生成期望频数</p>';return;
+      if(exps.length!==obs.length){out.innerHTML='<p style="color:var(--danger)">观察和期望值个数必须相等</p>';return;}
+      if(exps.some(v=>v<=0)){out.innerHTML='<p style="color:var(--danger)">期望值必须全部 &gt; 0（否则会除以 0）</p>';return;}
+      const sumExp=exps.reduce((a,b)=>a+b,0);
+      if(exps.every(v=>v<1)&&Math.abs(sumExp-1)<=1e-9){
+        exps=exps.map(v=>v*total); // 概率输入 → 期望频数
+      } else {
+        const tol=Math.max(1e-6,total*1e-9);
+        if(Math.abs(sumExp-total)>tol){
+          out.innerHTML='<p style="color:var(--danger)">期望频数总和 '+fmt(sumExp)+' 与观察总数 '+fmt(total)+' 不一致。请二选一：①输入期望频数，总和须等于观察总数；②输入类别概率（每项 0–1 且总和=1），程序会乘观察总数转成期望频数。</p>';
+          return;
+        }
+      }
     }
     const rowsRaw=String(document.getElementById('rowsIn').value).trim();
     const r=rowsRaw===''?1:Number(rowsRaw);
     if(!Number.isInteger(r)||r<1){out.innerHTML='<p style="color:var(--danger)">'+__t('列联表行数 r 须为 ≥1 的整数（拟合优度填 1）','Rows r must be an integer ≥1 (use 1 for goodness-of-fit)')+'</p>';return;}
+    let est=0;
+    if(r===1){
+      const estRaw=String(document.getElementById('estParams').value||'').trim();
+      est=estRaw===''?0:Number(estRaw);
+      if(!Number.isInteger(est)||est<0||est>obs.length-2){
+        out.innerHTML='<p style="color:var(--danger)">从样本估计的参数个数 m 须为 0 到 k−2 的整数（k='+obs.length+'；m 过大将没有剩余自由度）</p>';
+        return;
+      }
+    }
     let df;
     if(r===1){
-      df=obs.length-1;
+      df=obs.length-1-est;
+      if(df<1){out.innerHTML='<p style="color:var(--danger)">剩余自由度 df = k−1−m < 1，无法进行卡方检验；请减少估计参数个数或增加类别数</p>';return;}
     } else {
       if(obs.length%r!==0||obs.length/r<2){out.innerHTML='<p style="color:var(--danger)">'+__t('观察频数个数 '+obs.length+' 无法按 '+r+' 行 ÷ 每行 ≥2 列 组成列联表','Cannot build a contingency table: '+obs.length+' values cannot be split into '+r+' rows with ≥2 columns each')+'</p>';return;}
       df=(r-1)*(obs.length/r-1);
@@ -390,10 +433,12 @@ function calculate(){
     }
     let chi=0;
     obs.forEach((o,i)=>{chi+=(o-exps[i])**2/exps[i];});
-    const cdf=chiSquareCDF(chi,df);
-    if(!isFinite(cdf)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
-    const p=Math.min(1,Math.max(0,1-cdf));
+    const p=Math.min(1,Math.max(0,chiSquareUpper(chi,df)));
+    if(!isFinite(p)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
+    const cdf=1-p;
+    const lowE=exps.filter(e=>e<5).length;
     let html=`<div class="big-result">χ² = ${fmt(chi)}，p = ${fmt(p)}</div>`;
+    if(lowE) html+=`<div class="step-line" style="color:var(--danger);"><strong>期望频数警告：</strong>有 ${lowE} 个类别 E&lt;5。卡方分布是渐近近似，低期望频数下 p 值可能不稳定；建议合并类别或使用精确检验/Fisher 精确检验复核。</div>`;
     html+=`<div class="stat-grid">
       <div class="stat-card"><div class="v">${fmt(chi)}</div><div class="l">卡方值</div></div>
       <div class="stat-card"><div class="v">${df}</div><div class="l">自由度</div></div>
@@ -419,18 +464,19 @@ function calculate(){
     html+=`<table><tr><th>#</th><th>O</th><th>E</th><th>O−E</th><th>(O−E)²</th><th>(O−E)²/E</th></tr>`;
     obs.forEach((o,i)=>{const d=o-exps[i];html+=`<tr><td>${i+1}</td><td>${fmt(o)}</td><td>${fmt(exps[i])}</td><td>${fmt(d)}</td><td>${fmt(d*d)}</td><td>${fmt(d*d/exps[i])}</td></tr>`;});
     html+=`<tr><td colspan="5"><strong>合计 χ²</strong></td><td><strong>${fmt(chi)}</strong></td></tr></table>`;
-    html+=`<div class="step-line"><strong>${__t('步骤：','Steps:')}</strong>χ² = Σ (O−E)²/E = ${fmt(chi)}，df = ${r>1?'(r−1)(c−1) = ('+(r-1)+')×('+(obs.length/r-1)+') = '+df:'k−1 = '+obs.length+'−1 = '+df}</div>`;
+    html+=`<div class="step-line"><strong>${__t('步骤：','Steps:')}</strong>χ² = Σ (O−E)²/E = ${fmt(chi)}，df = ${r>1?'(r−1)(c−1) = ('+(r-1)+')×('+(obs.length/r-1)+') = '+df:'k−1−m = '+obs.length+'−1−'+est+' = '+df}</div>`;
     html+=`<div class="step-line" style="color:var(--text-muted);">${__t('判定口径：拟合优度检验（r=1）比较观测分布与指定/均匀期望；列联表独立性检验（r≥2）的期望由行合计×列合计÷总数生成，检验两分类变量是否相关。','Model note: goodness-of-fit (r = 1) compares the observed distribution with specified or uniform expected counts; a contingency test (r ≥ 2) derives E from row total × column total ÷ grand total and tests association between two categorical variables.')}</div>`;
     html+=`<div class="step-line"><strong>解读：</strong>${p<0.05?'<span style="color:var(--danger)">p &lt; 0.05，拒绝原假设，观察与期望分布有显著差异</span>':'<span style="color:var(--success)">p ≥ 0.05，不拒绝原假设，观察与期望分布无显著差异</span>'}</div>`;
     const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
   } else {
     const chi=parseFloat(document.getElementById('chiIn').value);
-    const df=parseInt(document.getElementById('dfIn').value);
+    const dfRaw=String(document.getElementById('dfIn').value||'').trim();
+    const df=Number(dfRaw);
     if(isNaN(chi)||chi<0){const __h3='<p style="color:var(--danger)">χ² 必须 ≥ 0</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;return;}
-    if(isNaN(df)||df<1){const __h4='<p style="color:var(--danger)">df 必须 ≥ 1</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;return;}
-    const cdf=chiSquareCDF(chi,df);
-    if(!isFinite(cdf)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
-    const p=Math.min(1,Math.max(0,1-cdf));
+    if(!Number.isInteger(df)||df<1){out.innerHTML='<p style="color:var(--danger)">df 必须为 ≥1 的整数（不支持 2.5 等小数，避免静默截断）</p>';return;}
+    const p=Math.min(1,Math.max(0,chiSquareUpper(chi,df)));
+    if(!isFinite(p)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 数值计算未收敛或结果无效，请降低自由度后重试，或改用统计软件复核。','⚠ The numerical calculation did not converge or produced an invalid result. Try a smaller df or verify with statistical software.')+'</p>';return;}
+    const cdf=1-p;
     const mean=df, variance=2*df, sd=Math.sqrt(2*df);
     let html=`<div class="big-result">p = P(χ² ≥ ${fmt(chi)} | df=${df}) = ${fmt(p)}</div>`;
     html+=`<div class="stat-grid">

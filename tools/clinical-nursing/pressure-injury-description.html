@@ -153,10 +153,12 @@
     <h2 data-zh="🎚️ 压力性损伤(各期)描述生成器">Pressure Injury Description</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="选择压力性损伤分期和部位，自动生成标准化护理记录描述，支持一键复制。">Pressure Injury Description</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">描述生成：按分期取名称 / 外观 / 组织 / 风险模板文案；创面大小 = 长cm × 宽cm，有深度时追加 × 深cm；部位为多选汇总；1 期与深部组织损伤（DTI）不输出渗出液与周围皮肤两项</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">描述生成：按分期取名称 / 外观 / 组织 / 风险模板文案；创面大小 = 长cm × 宽cm，有深度时追加 × 深cm；部位为多选汇总（每条记录只描述一个部位）；1 期与深部组织损伤（DTI）不输出渗出液，周围皮肤仍按实际记录</div>
       <div class="formula-desc tb-bi"><span class="t-zh">选择压力性损伤分期与部位，自动生成标准化护理记录描述文本，支持一键复制归档。1–2 期描述皮肤完整性与缺损深度。</span><span class="t-en">Generate standard nursing description text for a pressure injury stage and site</span></div>
     </div>
     <h3 style="margin-bottom:8px;">选择分期</h3>
+    <input type="hidden" id="presetStage" value="">
+    <input type="hidden" id="presetLoc" value="">
     <div class="stage-tab" id="stageTab">
       <div id="pressure_injury_descriptionPresets"></div>
       <button class="active" data-stage="1" onclick="selectStage('1',this)">1期</button>
@@ -167,16 +169,16 @@
       <button data-stage="unstageable" onclick="selectStage('unstageable',this)">不可分期</button>
       <button data-stage="dti" onclick="selectStage('dti',this)">深部损伤</button>
     </div>
-    <h3 style="margin-bottom:8px;">选择部位（可多选）</h3>
+    <h3 style="margin-bottom:8px;">选择部位（每条记录只描述一个部位；多部位请分别生成）</h3>
     <div class="loc-check" id="locationCheck">
-      <label><input type="checkbox" id="loc0" value="骶尾部">骶尾部</label>
-      <label><input type="checkbox" id="loc1" value="足跟">足跟</label>
-      <label><input type="checkbox" id="loc2" value="坐骨结节">坐骨结节</label>
-      <label><input type="checkbox" id="loc3" value="大转子">大转子</label>
-      <label><input type="checkbox" id="loc4" value="踝部">踝部</label>
-      <label><input type="checkbox" id="loc5" value="肩胛部">肩胛部</label>
-      <label><input type="checkbox" id="loc6" value="枕部">枕部</label>
-      <label><input type="checkbox" id="loc7" value="肘部">肘部</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc0" value="骶尾部">骶尾部</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc1" value="足跟">足跟</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc2" value="坐骨结节">坐骨结节</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc3" value="大转子">大转子</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc4" value="踝部">踝部</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc5" value="肩胛部">肩胛部</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc6" value="枕部">枕部</label>
+      <label><input type="radio" name="pILocation" onchange="generate()" id="loc7" value="肘部">肘部</label>
     </div>
     <div class="input-row">
       <div>
@@ -214,6 +216,14 @@
         </select>
       </div>
     </div>
+    <div id="stageFieldHint" class="formula-desc" style="font-size:12.5px;color:var(--text-muted);margin:4px 0 10px;"></div>
+    <div class="input-row" style="margin-bottom:10px;">
+      <div style="flex:1;">
+        <label for="observedWound">本次实际创面所见（必填，按本次观察填写）</label>
+        <textarea id="observedWound" rows="3" oninput="generate()" placeholder="如：骶尾部 3×2 cm 浅表溃疡，基底红粉色，少量浆液性渗出，周围皮肤完整" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid var(--border);border-radius:8px;font-family:inherit;"></textarea>
+      </div>
+    </div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:0 0 12px;"><input type="checkbox" id="confirmObserved" onchange="generate()" style="margin-top:2px;"> <span>我已核对：以上分期、部位和长宽深为本次实际评估/测量，创面所见为本次实际观察；分期典型特征仅作参考，不冒充实际所见。</span></label>
     <div class="result-box" id="result">
       <div class="desc-output" id="descOutput"></div>
     </div>
@@ -353,6 +363,26 @@ var stages = {
 };
 var currentStage = '1';
 
+function __syncStageFields(){
+  var ex=document.getElementById('exudate');
+  var hint=document.getElementById('stageFieldHint');
+  if(!ex) return;
+  var en=__emrEn();
+  var applies=!(currentStage==='1'||currentStage==='dti');
+  ex.disabled=!applies;
+  ex.setAttribute('aria-disabled',applies?'false':'true');
+  if(!hint) return;
+  if(currentStage==='1'){
+    hint.textContent=en?'Stage 1 has intact skin, so exudate does not apply. The previous selection is retained and will be used again if you switch to a stage that records exudate. Periwound skin is still recorded.':'1 期皮肤完整，渗出液不适用；原选择已保留，切换回可记录渗出液的分期会恢复使用。周围皮肤仍按实际记录。';
+  }else if(currentStage==='dti'){
+    hint.textContent=en?'Deep tissue injury is assessed mainly by colour, temperature and induration. Exudate is recorded only when the skin is denuded; this tool does not split that subtype, so exudate is not output. The previous selection is retained. Periwound skin is still recorded.':'深部组织损伤（DTI）以颜色、温度、硬度为主；只有表皮破损时才记录渗出液，本工具未细分该亚型，故不输出渗出液。原选择已保留；周围皮肤仍按实际记录。';
+  }else{
+    hint.textContent=en?'Exudate and periwound skin are recorded for this stage.':'当前分期可记录渗出液与周围皮肤，选项均可用。';
+  }
+}
+
+__syncStageFields();
+
 function __clearEmr(){
   var el=document.getElementById('descOutput');
   if(el&&el.__emrBox&&el.__emrBox.parentNode){ try{ el.__emrBox.parentNode.removeChild(el.__emrBox); }catch(e){} }
@@ -362,6 +392,7 @@ function __clearEmr(){
 
 function selectStage(stage, btn){
   currentStage = stage;
+  __syncStageFields();
   document.querySelectorAll('#stageTab button').forEach(function(b){ b.classList.remove('active'); });
   // D-N124：回放调用可能无 btn，容错；有 btn 时用 data-stage 精确匹配高亮
   var target = btn || (stage ? document.querySelector('#stageTab button[data-stage="'+stage+'"]') : null);
@@ -378,36 +409,44 @@ function generate(){
   var l = parseFloat(document.getElementById('woundL').value);
   var w = parseFloat(document.getElementById('woundW').value);
   var dVal = document.getElementById('woundD').value;
+  var dState = dVal === '' ? 'unmeasured' : (parseFloat(dVal) === 0 ? 'zero' : 'measured');
   var d = dVal === '' ? 0 : parseFloat(dVal);
   var exudate = document.getElementById('exudate').value;
   var surrounding = document.getElementById('surrounding').value;
+  var observed = (document.getElementById('observedWound').value||'').trim();
+  var confirmed = !!(document.getElementById('confirmObserved')||{}).checked;
   
-  // D-N123：尺寸缺失/非正数时不生成记录，避免出现「0cm × 2cm」这类伪测量值
-  if(!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0){
+  // 尺寸缺失/非正数、未选部位、未填写并确认实际所见时不生成记录，避免模板冒充实际观察
+  if(!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0 || locations.length===0 || observed==='' || !confirmed){
     __EMR_S = null;
     __clearEmr();
-    document.getElementById('descOutput').innerHTML = '<p style="color:var(--danger)">⚠ 请填写有效的创面尺寸：长、宽须 &gt;0 cm，深度可留空或 ≥0 cm。尺寸无效时不生成护理记录，也不可复制。</p>';
+    var msg = (!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0)
+      ? '请填写有效的创面尺寸：长、宽须 >0 cm，深度可留空或 ≥0 cm。'
+      : (locations.length===0 ? '请至少选择一个创面部位。' : (observed==='' ? '请填写本次实际创面所见。' : '请勾选确认以上所见为本次实际观察。'));
+    document.getElementById('descOutput').innerHTML = '<p style="color:var(--danger)">⚠ '+msg+' 未完成前不生成护理记录，也不可复制。</p>';
     return;
   }
   
   var sizeStr = l + 'cm × ' + w + 'cm';
   if(d > 0) sizeStr += ' × ' + d + 'cm';
+  if(dState === 'unmeasured') sizeStr += '（深度未测）';
+  else if(dState === 'zero') sizeStr += '（深度 0 cm）';
   
-  __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, ex:exudate, su:surrounding, loc:locStr};
+  __EMR_S={st:currentStage, nm:s.name, l:l, w:w, d:d, dState:dState, ex:exudate, su:surrounding, loc:locStr, obs:observed};
   var html = '<h3>' + s.name + '</h3>';
   
   html += '<div class="desc-section"><div class="section-title">📍 部位</div><div class="section-content">' + locStr + '</div></div>';
   
   html += '<div class="desc-section"><div class="section-title">📐 创面大小</div><div class="section-content">' + sizeStr + '</div></div>';
   
-  html += '<div class="desc-section"><div class="section-title">👁️ 外观描述</div><div class="section-content">' + s.appearance + '。</div></div>';
+  html += '<div class="desc-section"><div class="section-title">👁️ 本次实际创面所见</div><div class="section-content">' + observed + '</div></div>';
   
-  html += '<div class="desc-section"><div class="section-title">🧬 组织情况</div><div class="section-content">' + s.tissue + '。</div></div>';
+  html += '<div class="desc-section"><div class="section-title">📖 分期典型参考（非本次实际所见）</div><div class="section-content">外观：' + s.appearance + '。组织：' + s.tissue + '。</div></div>';
   
   if(currentStage !== '1' && currentStage !== 'dti'){
     html += '<div class="desc-section"><div class="section-title">💧 渗出液</div><div class="section-content">' + exudate + '。</div></div>';
-    html += '<div class="desc-section"><div class="section-title">🩹 周围皮肤</div><div class="section-content">' + surrounding + '。</div></div>';
   }
+  html += '<div class="desc-section"><div class="section-title">🩹 周围皮肤</div><div class="section-content">' + surrounding + '。</div></div>';
   
   html += '<div class="desc-section"><div class="section-title">⚠️ 风险提示</div><div class="section-content">' + s.risk + '。</div></div>';
   
@@ -415,26 +454,15 @@ function generate(){
 }
 
 function copyDesc(){
-  var s = stages[currentStage];
-  var locations = [];
-  document.querySelectorAll('#locationCheck input:checked').forEach(function(cb){ locations.push(cb.value); });
-  var locStr = locations.length > 0 ? locations.join('、') : '未指定部位';
-  var l = parseFloat(document.getElementById('woundL').value);
-  var w = parseFloat(document.getElementById('woundW').value);
-  var dRaw = document.getElementById('woundD').value;
-  var d = dRaw === '' ? 0 : parseFloat(dRaw);
-  var exudate = document.getElementById('exudate').value;
-  var surrounding = document.getElementById('surrounding').value;
-  
-  if(!isFinite(l) || !isFinite(w) || !isFinite(d) || l <= 0 || w <= 0 || d < 0){
-    if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('长、宽须 >0 cm 才能复制护理记录', 'warning');
-    return;
+  if(!__EMR_S){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('请先选择部位、填写并确认本次实际创面所见后再复制','warning'); return; }
+  var s=stages[__EMR_S.st], x=__EMR_S;
+  var depthText = x.dState==='unmeasured' ? '未测量（未记录）' : (x.d + ' cm' + (x.dState==='zero' ? '（记录值）' : ''));
+  var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + x.loc + '\n大小：' + x.l + '×' + x.w + (x.d>0 ? '×' + x.d : '') + 'cm\n深度：' + depthText + '\n本次实际创面所见：' + x.obs;
+  if(x.st !== '1' && x.st !== 'dti'){
+    text += '\n渗出液：' + x.ex;
   }
-  
-  var text = '压力性损伤护理记录\n分期：' + s.name + '\n部位：' + locStr + '\n大小：' + l + '×' + w + (d>0 ? '×' + d : '') + 'cm\n外观：' + s.appearance + '\n组织：' + s.tissue;
-  if(currentStage !== '1' && currentStage !== 'dti'){
-    text += '\n渗出液：' + exudate + '\n周围皮肤：' + surrounding;
-  }
+  text += '\n周围皮肤：' + x.su;
+  text += '\n分期典型参考（非实际所见）：外观 ' + s.appearance + '；组织 ' + s.tissue + '；风险 ' + s.risk;
   text += '\n记录时间：' + new Date().toLocaleString('zh-CN');
   ToolBox.copyText(text, i18nText('msg404'));
 }
@@ -477,7 +505,11 @@ var __emrData=function(){
   var stEn={'1':'Stage 1 pressure injury','2':'Stage 2 pressure injury','3':'Stage 3 pressure injury','4':'Stage 4 pressure injury','unstageable':'Unstageable pressure injury','dti':'Deep tissue pressure injury'};
   var exEn={'无':'none','少量浆液性':'small amount, serous','中等量浆液性':'moderate amount, serous','大量浆液性':'large amount, serous','脓性':'purulent','血性':'bloody'};
   var suEn={'完好':'intact','红斑':'erythema','浸渍':'maceration','破损':'breakdown'};
-  var sizeZh=s.l+'×'+s.w+(s.d>0?('×'+s.d):'')+'cm', sizeEn=s.l+' x '+s.w+(s.d>0?(' x '+s.d):'')+' cm';
+  var depthZh=s.dState==='unmeasured'?'（深度未测）':(s.dState==='zero'?'（深度 0 cm）':''), depthEn=s.dState==='unmeasured'?' (depth not measured)':(s.dState==='zero'?' (depth recorded as 0 cm)':'');
+  var sizeZh=s.l+'×'+s.w+(s.d>0?('×'+s.d):'')+'cm'+depthZh, sizeEn=s.l+' x '+s.w+(s.d>0?(' x '+s.d):'')+' cm'+depthEn;
+  var locEnMap={'骶尾部':'sacrum','足跟':'heel','坐骨结节':'ischial tuberosity','大转子':'greater trochanter','踝部':'ankle','肩胛部':'scapula','枕部':'occiput','肘部':'elbow'};
+  var siteZh=(s.loc&&s.loc.indexOf('请选择')<0)?s.loc:'未填写（请在记录中补全）';
+  var siteEn=(s.loc&&s.loc.indexOf('请选择')<0)?(locEnMap[s.loc]||s.loc):'not entered (complete in the record)';
   var showEx=(s.st!=='1'&&s.st!=='dti');
   var hz,he;
   if(s.st==='dti'){ hz='深部组织损伤（DTI）表现为皮肤完整或表皮分离、局部持续深红/栗色/紫色：严禁按摩与热敷，立即解除压力并改用高吸收减压敷料；每班观察颜色、温度、硬度与范围变化，若出现破损或水疱按相应分期重新记录，48–72 小时未改善需报创面专科。';
@@ -490,12 +522,14 @@ var __emrData=function(){
     he='Stage 2: partial-thickness loss with a shallow open wound or intact/ruptured serous blister. Protect the wound with a hydrocolloid or foam dressing, do not debride the blister roof, and maintain a moist healing environment; change the dressing every 2-3 days with size measurement, and re-assess offloading and nutrition if no reduction in 2 weeks.'; }
   else { hz=s.st+' 期：全层皮肤缺损，需按渗液量选择敷料（中大量渗液用泡沫/藻酸盐/高吸收敷料，必要时负压引流），并评估是否需要清创；每 2 小时翻身减压、每日评估创面大小与渗液性状，同步纠正营养与贫血。出现感染、深部组织暴露或 2 周无改善应请创面专科/外科会诊。';
     he=stEn[s.st]+': full-thickness loss. Choose the dressing by exudate level (foam, alginate or high-absorbency for moderate to large exudate, negative pressure if indicated) and assess the need for debridement. Reposition every 2 hours, assess wound size and exudate daily, and correct nutrition and anaemia. Refer to wound care or surgery if infection, deep structure exposure or no improvement in 2 weeks.'; }
+  hz='【处置建议待伤口/造口专科评估，非个体医嘱；须结合灌注、焦痂、感染与患者整体情况】'+hz;
+  he='[Treatment suggestions pending wound/ostomy specialist review; not individual orders. Confirm perfusion, eschar, infection and overall patient status] '+he;
   __emrNote({boxId:'descOutput', name:'压力性损伤创面描述', nameEn:'Pressure Injury Wound Description',
-    result:s.nm+' · 创面 '+sizeZh+(showEx?(' · 渗出液 '+s.ex+' · 周围皮肤 '+s.su):''),
-    resultEn:(stEn[s.st]||'Pressure injury')+'; wound '+sizeEn+(showEx?('; exudate '+(exEn[s.ex]||s.ex)+'; surrounding skin '+(suEn[s.su]||s.su)):''),
+    result:'部位：'+siteZh+' · '+s.nm+' · 创面 '+sizeZh+(showEx?(' · 渗出液 '+s.ex):'')+' · 周围皮肤 '+s.su,
+    resultEn:'Site: '+siteEn+'; '+(stEn[s.st]||'Pressure injury')+'; wound '+sizeEn+(showEx?('; exudate '+(exEn[s.ex]||s.ex)):'')+'; surrounding skin '+(suEn[s.su]||s.su),
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'损伤部位：__________。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；1 期与 DTI 不计渗出与周围皮肤（皮肤完整或仅表皮分离）；每次换药重测并注明测量体位与方法。',
-    extraEn:'Injury site: __________. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; Stages 1 and DTI do not require exudate or surrounding-skin entries (skin intact or only epidermal separation); re-measure at each dressing change and note the position and method used.'});
+    extra:'损伤部位：'+siteZh+'。描述口径：分期按 NPUAP/EPUAP 2016 标准；创面尺寸按最长 × 最宽 × 最深记录；深度留空表示未测量，填 0 表示记录为 0（两者不可混同），1 期与 DTI 等不以深度判断时注明；1 期与 DTI 不输出渗出液，周围皮肤仍按实际记录；每次换药重测并注明测量体位与方法。',
+    extraEn:'Injury site: '+siteEn+'. Description rules: staging follows NPUAP/EPUAP 2016; record the longest x widest x deepest dimensions; a blank depth means not measured, 0 means recorded as 0 (these are not interchangeable), and note when depth does not apply (e.g. Stage 1 or DTI); exudate is not output for Stage 1 or DTI while periwound skin is still recorded; re-measure at each dressing change and note the position and method used.'});
 };
 var __emrW0=(typeof generate==='function')?generate:null;
 if(__emrW0){ generate=function(){ try{ return __emrW0.apply(null,arguments); } finally { try{__emrData();}catch(e){} } }; }
@@ -571,7 +605,8 @@ function __pressure_injury_descriptionSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        // 空字符串也是有效快照值：保存空深度后回放必须能清空当前输入
+        out[e.id]=(v==null?'':String(v));
     }
     return out;
 }
@@ -581,7 +616,7 @@ function __pressure_injury_descriptionResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __pressure_injury_descriptionScore(t){
     var s=String(t||'');
@@ -596,12 +631,10 @@ function __pressure_injury_descriptionTime(t){
 function __pressure_injury_descriptionRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间',en?'Stage':'分期'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
-            var row=[__pressure_injury_descriptionTime(it.t)];
+            var row=[__pressure_injury_descriptionTime(it.t),(it.d.__stage||'-')];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -612,18 +645,33 @@ function __pressure_injury_descriptionRender(keys,rk,en){
             try{
                 // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
                 // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
-                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
-                for(var __ci=0;__ci<__cbs.length;__ci++){
-                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                // 回放前把表单恢复为记录态：记录里没有的字段一律清空，避免沿用当前输入
+                var __els=document.querySelectorAll('input[id],select[id],textarea[id]');
+                for(var __ei=0;__ei<__els.length;__ei++){
+                    var __el=__els[__ei], __ty=(__el.type||'').toLowerCase();
+                    if(__ty==='button'||__ty==='submit'||__ty==='hidden') continue;
+                    if(Object.prototype.hasOwnProperty.call(rec,__el.id)) continue;
+                    if(__ty==='checkbox'||__ty==='radio') __el.checked=false; else __el.value='';
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore'||k==='__stage') continue;
+                    if(k===rk||k==='__tbScore'||k==='__stage'||k==='__full') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var __note=document.getElementById('pressure_injury_descriptionReplayNote');
+                if(!rec.__full){
+                    if(!__note){
+                        __note=document.createElement('div');
+                        __note.id='pressure_injury_descriptionReplayNote';
+                        __note.style.cssText='margin-top:6px;font-size:12.5px;color:var(--text-muted);';
+                        var __host=document.getElementById('pressure_injury_descriptionHist');
+                        if(__host&&__host.parentNode) __host.parentNode.insertBefore(__note,__host.nextSibling);
+                    }
+                    __note.textContent='旧记录未保存完整字段：未出现的字段已清空，表示未记录，不代表原始值为 0。';
+                }else if(__note){ __note.remove(); }
                 selectStage(rec.__stage || currentStage); // D-N124：还原记录时的分期，避免无参抛 TypeError 且部位不还原
             }catch(e2){}
             __pressure_injury_description_skip=false;
@@ -664,8 +712,8 @@ function __pressure_injury_descriptionExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__pressure_injury_descriptionScore(res);
     rec.__stage=currentStage; // D-N124：分期单独入记录（不进 keys/CSV 业务列），供回放还原
+    rec.__full=1; // 新记录完整保存空值，回放时不再提示“旧记录”
     TBKit.history.record(rec);
     __pressure_injury_descriptionRender(keys,rk,en);
 }
@@ -684,11 +732,15 @@ function __pressure_injury_descriptionExport(){
 }
 function __pressure_injury_descriptionPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#pressure_injury_descriptionPresets',[{label:'默认参数',labelEn:'Default',values:{woundL:'3', woundW:'2', woundD:'0', exudate:'无', surrounding:'完好'}},{"label":"骶尾 2 期压红","labelEn":"Sacral stage 2 redness","values":{"woundL":"4","woundW":"3","woundD":"0","exudate":"少量浆液性","surrounding":"红斑"}},{"label":"足跟 3 期溃疡","labelEn":"Heel stage 3 ulcer","values":{"woundL":"5","woundW":"4","woundD":"2","exudate":"中等量浆液性","surrounding":"浸渍"}},{"label":"坐骨 4 期深部损伤","labelEn":"Ischial stage 4 deep injury","values":{"woundL":"8","woundW":"6","woundD":"4","exudate":"脓性","surrounding":"破损"}}],function(){ generate(); });
+    TBKit.preset.bar('#pressure_injury_descriptionPresets',[{label:'默认参数',labelEn:'Default',values:{woundL:'3', woundW:'2', woundD:'0', exudate:'无', surrounding:'完好',presetStage:'1',presetLoc:''}},{"label":"骶尾 2 期压红","labelEn":"Sacral stage 2 redness","values":{"woundL":"4","woundW":"3","woundD":"0","exudate":"少量浆液性","surrounding":"红斑",presetStage:'2',presetLoc:'骶尾部'}},{"label":"足跟 3 期溃疡","labelEn":"Heel stage 3 ulcer","values":{"woundL":"5","woundW":"4","woundD":"2","exudate":"中等量浆液性","surrounding":"浸渍",presetStage:'3',presetLoc:'足跟'}},{"label":"坐骨 4 期深部损伤","labelEn":"Ischial stage 4 deep injury","values":{"woundL":"8","woundW":"6","woundD":"4","exudate":"脓性","surrounding":"破损",presetStage:'4',presetLoc:'坐骨结节'}}],function(){ var st=document.getElementById('presetStage').value; var btn=document.querySelector('#stageTab button[data-stage="'+st+'"]'); if(btn&&typeof selectStage==='function') selectStage(st,btn); var loc=document.getElementById('presetLoc').value; document.querySelectorAll('#locationCheck input[type=checkbox]').forEach(function(cb){cb.checked=(loc!==''&&cb.value===loc);}); generate(); });
 }
 var __pressure_injury_description_f0=(typeof selectStage==='function')?selectStage:null;
 if(__pressure_injury_description_f0){
     selectStage=function(){ var __r=__pressure_injury_description_f0.apply(null,arguments); try{ __pressure_injury_descriptionExtras(); }catch(e){} return __r; };
+}
+var __pressure_injury_description_g0=(typeof generate==='function')?generate:null;
+if(__pressure_injury_description_g0){
+    generate=function(){ var __r=__pressure_injury_description_g0.apply(null,arguments); try{ __pressure_injury_descriptionExtras(); }catch(e){} return __r; };
 }
 function __pressure_injury_descriptionBoot(){ try{ __pressure_injury_descriptionPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __pressure_injury_descriptionBoot();

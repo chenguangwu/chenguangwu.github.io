@@ -146,9 +146,9 @@ label{margin-top:10px;}
      <h2 data-zh="📊 统计计算器">📊 Statistics Calculator</h2>
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;" data-zh="描述统计、频数分布、直方图可视化">Compute descriptive statistics, a frequency distribution and a histogram, including sample variance, for data analysis and teaching.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">描述统计（本页代码口径，数据按逗号/空格/换行/分号解析）：x̄=Σx÷n；方差=Σ(x−x̄)²÷(n−1)（样本）或 ÷n（总体）；s=√方差；SE=s÷√n；Q1/Q3 按 (n−1)p 线性插值、IQR=Q3−Q1；偏度、峰度按样本/总体两套公式给出（峰度为超额峰度）。校验：无有效数据提示「请输入数据」，样本类型 n&lt;2 提示「样本方差需要至少 2 个数据」。判据：偏度&gt;0 正偏（右偏）、&lt;0 负偏（左偏）；峰度&gt;0 尖峰、&lt;0 扁峰；直方图自动组数按 Sturges ⌈log₂n+1⌉ 并夹取 [1,50]。</div>
-      <div class="formula-desc">描述统计：均值、样本方差与标准差、极差、中位数与四分位数；样本方差用 n−1（贝塞尔校正）以保证无偏估计，总体方差用 N。</div>
-      <div class="formula-desc">统计量最多保留 3 位小数；小于 0.001 的非零值保留 6 位有效数字，绝对值小于 1e-6 用科学计数法。</div>
+      <div class="formula-eq" data-zh="描述统计（本页代码口径，数据按逗号/空格/换行/分号解析）：x̄=Σx÷n；方差=Σ(x−x̄)²÷(n−1)（样本）或 ÷n（总体）；s=√方差；SE=s÷√n；Q1/Q3 按 (n−1)p 线性插值、IQR=Q3−Q1；偏度、峰度按样本/总体两套公式给出（峰度为超额峰度）。校验：无有效数据提示「请输入数据」，样本类型 n&lt;2 提示「样本方差需要至少 2 个数据」。判据：偏度&gt;0 正偏（右偏）、&lt;0 负偏（左偏）；峰度&gt;0 相对正态尖峰、&lt;0 相对正态扁峰；偏度≈0 或峰度≈0 只表示对应样本矩接近参照值，不能证明对称或正态；直方图自动组数按 Sturges ⌈log₂n+1⌉ 并夹取 [1,50]。">Descriptive statistics (page-code conventions; data separated by commas, spaces, newlines or semicolons): mean x̄=Σx÷n; variance=Σ(x−x̄)²÷(n−1) for a sample or ÷n for a population; s=√variance; SE=s÷√n; Q1/Q3 use (n−1)p linear interpolation and IQR=Q3−Q1; skewness and kurtosis are given for both sample and population (kurtosis is excess kurtosis). Validation: no valid data shows &quot;Please enter data&quot;; sample type with n&lt;2 shows &quot;Sample variance needs at least 2 data points&quot;. Interpretation: skewness&gt;0 right-skewed, &lt;0 left-skewed; kurtosis&gt;0 peak heavier/taller than normal, &lt;0 flatter; skewness≈0 or kurtosis≈0 only means the sample moment is near the reference value, not proof of symmetry or normality. Histogram bin count uses Sturges ⌈log₂n+1⌉ clamped to [1,50].</div>
+      <div class="formula-desc" data-zh="描述统计：均值、样本方差与标准差、极差、中位数与四分位数；样本方差用 n−1（贝塞尔校正）以保证无偏估计，总体方差用 N。">Descriptive statistics: mean, sample variance and standard deviation, range, median and quartiles. Sample variance uses n−1 (Bessel correction) for an unbiased estimate; population variance uses N.</div>
+      <div class="formula-desc" data-zh="统计量最多保留 3 位小数；小于 0.001 的非零值保留 6 位有效数字，绝对值小于 1e-6 用科学计数法。">Statistics keep at most 3 decimals; nonzero values below 0.001 keep 6 significant digits, and absolute values below 1e-6 use scientific notation.</div>
     </div>
 
     <label for="data">输入数据（逗号/空格/换行分隔）</label>
@@ -257,7 +257,16 @@ function fmt(x){
   return x.toLocaleString(undefined,{maximumFractionDigits:3});
 }
 function parseData(str){
-  return str.split(/[,\s\n;]+/).map(s=>s.trim()).filter(s=>s).map(s=>parseFloat(s)).filter(n=>!isNaN(n));
+  var tokens=str.split(/[,\s\n;]+/).map(function(s){return s.trim();}).filter(function(s){return s;});
+  var data=[], bad=[];
+  var re=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+  tokens.forEach(function(t,idx){
+    if(!re.test(t)){ bad.push('第 '+(idx+1)+' 项「'+t+'」'); return; }
+    var v=Number(t);
+    if(!isFinite(v)){ bad.push('第 '+(idx+1)+' 项「'+t+'」（非有限值）'); return; }
+    data.push(v);
+  });
+  return {data:data, bad:bad};
 }
 function mean(a){ return a.reduce((s,x)=>s+x,0)/a.length; }
 function median(a){
@@ -320,6 +329,7 @@ function calcHistogram(data, numBins){
   } else {
     bins = parseInt(numBins);
   }
+  if(!isFinite(bins) || bins<1) bins = Math.ceil(Math.log2(data.length)+1);
   if(bins<1) bins=1;
   if(bins>50) bins=50;
   const range = max-min;
@@ -338,8 +348,10 @@ function calcHistogram(data, numBins){
   return {bins, binWidth, min, max, freq, edges, sorted};
 }
 function calculate(){
-  const data=parseData(document.getElementById('data').value);
+  const parsed=parseData(document.getElementById('data').value);
+  const data=parsed.data;
   const type=document.getElementById('dtype').value;
+  if(parsed.bad.length){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 数据中有无法识别的项：'+parsed.bad.join('、')+'。请逐项输入完整数字（支持 1、-2.5、3e-4），修正后再计算。</p>'; return; }
   if(data.length<1){ const __h0='<p style="color:var(--danger);">请输入数据</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   if(type==='sample' && data.length<2){ const __h1='<p style="color:var(--danger);">样本方差需要至少 2 个数据</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1; return; }
   const n=data.length;
@@ -367,23 +379,28 @@ function calculate(){
   html+='<div class="stat-card"><div class="name">总和 (sum)</div><div class="val">'+fmt(sum)+'</div></div>';
   html+='<div class="stat-card"><div class="name">Q1 / Q3</div><div class="val">'+fmt(q1)+' / '+fmt(q3)+'</div></div>';
   html+='<div class="stat-card"><div class="name">四分位距 (IQR)</div><div class="val">'+fmt(iqr)+'</div></div>';
-  html+='<div class="stat-card"><div class="name">偏度 (skewness)</div><div class="val">'+fmt(skew)+'</div></div>';
-  html+='<div class="stat-card"><div class="name">峰度 (kurtosis)</div><div class="val">'+fmt(kurt)+'</div></div>';
+  html+='<div class="stat-card"><div class="name">偏度 (skewness)</div><div class="val">'+(isFinite(skew)?fmt(skew):'不适用')+'</div></div>';
+  html+='<div class="stat-card"><div class="name">峰度 (kurtosis)</div><div class="val">'+(isFinite(kurt)?fmt(kurt):'不适用')+'</div></div>';
   html+='</div>';
   html+='<p style="margin-top:12px;"><strong>计算步骤：</strong></p>';
   html+='<div class="step-line">Σx = '+data.map(fmt).join(' + ')+' = '+fmt(sum)+'</div>';
   html+='<div class="step-line">均值 x̄ = Σx / n = '+fmt(sum)+' / '+n+' = '+fmt(mn)+'</div>';
   html+='<div class="step-line">方差（'+(type==='sample'?'样本':'总体')+'）= Σ(xᵢ − x̄)² / '+(type==='sample'?'(n−1)':'n')+' = '+fmt(v)+'</div>';
   html+='<div class="step-line">标准差 = √方差 = √'+fmt(v)+' = '+fmt(sd)+'</div>';
-  html+='<div class="step-line">偏度 = '+(isFinite(skew)?fmt(skew)+(skew>0?'（正偏/右偏）':skew<0?'（负偏/左偏）':'（对称）'):'—/不适用（方差为 0，样本无偏度）')+'</div>';
-  html+='<div class="step-line">峰度 = '+(isFinite(kurt)?fmt(kurt)+(kurt>0?'（尖峰）':kurt<0?'（扁峰）':'（正态）'):'—/不适用（方差为 0，样本无峰度）')+'</div>';
+  const varZero=!(v>1e-15);
+  const skewWhy=varZero?'方差为 0（所有数据相同），偏度不适用':(type==='sample'&&n<3)?'样本偏度需要至少 3 个数据（当前 n='+n+'）':(n<2)?'偏度需要至少 2 个数据':(isFinite(skew)?'':"数值超出可计算范围");
+  const kurtWhy=varZero?'方差为 0（所有数据相同），峰度不适用':(type==='sample'&&n<4)?'样本超额峰度需要至少 4 个数据（当前 n='+n+'）':(n<2)?'峰度需要至少 2 个数据':(isFinite(kurt)?'':"数值超出可计算范围");
+  html+='<div class="step-line">偏度 = '+(isFinite(skew)?fmt(skew)+(skew>1e-12?'（正偏/右偏：右侧尾部较长，仅描述本样本）':skew<-1e-12?'（负偏/左偏：左侧尾部较长，仅描述本样本）':'（≈0：仅表示本样本三阶中心矩为零，不能断定分布对称或正态）'):('—/不适用：'+skewWhy))+'</div>';
+  html+='<div class="step-line">峰度 = '+(isFinite(kurt)?fmt(kurt)+(Math.abs(kurt)<5e-2?'（接近 0：仅表示本样本超额峰度接近正态参照值，不能证明服从正态分布）':kurt>0?'（尖峰：相对正态参照更尖峭/厚尾，不等于正态）':'（扁峰：相对正态参照更平坦，不等于非正态）'):('—/不适用：'+kurtWhy))+'</div>';
+  html+='<div class="step-line">解读边界：偏度/峰度是样本矩描述量，不能单独用于正态性检验；小样本时抽样波动很大，需结合直方图、Q-Q 图或检验方法。</div>';
   if(type==='sample') html+='<div class="step-line">注：样本方差除以 (n−1)='+ (n-1) +'（无偏估计）</div>';
   else html+='<div class="step-line">注：总体方差除以 n = '+n+'</div>';
   saveHistory(data, type, {n, mean:mn, median:md, variance:v, std:sd, skewness:skew, kurtosis:kurt});
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
 }
 function showFreqTable(){
-  const data=parseData(document.getElementById('data').value);
+  const parsed=parseData(document.getElementById('data').value); const data=parsed.data;
+  if(parsed.bad.length){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 数据中有无法识别的项：'+parsed.bad.join('、')+'，已停止分组。</p>'; return; }
   const numBins=document.getElementById('bins').value;
   if(data.length<1){ const __h3='<p style="color:var(--danger);">请输入数据</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3; return; }
   const hist = calcHistogram(data, numBins);
@@ -398,13 +415,16 @@ function showFreqTable(){
     const freq = hist.freq[i];
     const relFreq = (freq/total*100).toFixed(2);
     const cumRelFreq = (cumFreq/total*100).toFixed(2);
-    html += `<tr><td>${i+1}</td><td>[${fmt(hist.edges[i])}, ${fmt(hist.edges[i+1])})</td><td>${freq}</td><td>${relFreq}%</td><td>${cumFreq}</td><td>${cumRelFreq}%</td></tr>`;
+    const closing = (i===hist.bins-1) ? ']' : ')';
+    html += `<tr><td>${i+1}</td><td>[${fmt(hist.edges[i])}, ${fmt(hist.edges[i+1])}${closing}</td><td>${freq}</td><td>${relFreq}%</td><td>${cumFreq}</td><td>${cumRelFreq}%</td></tr>`;
   }
   html+='</tbody></table>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">区间口径：除末组外均为左闭右开 [a, b)；末组为闭区间 [a, b]，包含最大值 '+fmt(hist.max)+'。</p>';
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
 }
 function showHistogram(){
-  const data=parseData(document.getElementById('data').value);
+  const parsed=parseData(document.getElementById('data').value); const data=parsed.data;
+  if(parsed.bad.length){ document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 数据中有无法识别的项：'+parsed.bad.join('、')+'，已停止绘图。</p>'; return; }
   const numBins=document.getElementById('bins').value;
   if(data.length<1){ const __h5='<p style="color:var(--danger);">请输入数据</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h5; return; }
   const hist = calcHistogram(data, numBins);
@@ -498,7 +518,7 @@ function saveHistory(data, type, stats){
   try{
   const history = (function(){try{return JSON.parse(localStorage.getItem('stats_history')||'[]')}catch(e){try{localStorage.removeItem('stats_history')}catch(_){}return []}})();
   const item = {
-    data: data.slice(0,10).join(','),
+    data: data.join(','),
     dataLen: data.length,
     type: type,
     stats: {
@@ -515,6 +535,26 @@ function saveHistory(data, type, stats){
   localStorage.setItem('stats_history', JSON.stringify(history));
   }catch(e){if(window.ToolBox&&ToolBox.toast)ToolBox.toast('历史未保存（存储不可用或空间不足），本次计算结果不受影响','error');}
 }
+function restoreHistory(i){
+  try{
+    const history = JSON.parse(localStorage.getItem('stats_history')||'[]');
+    const h = history[i]; if(!h) return;
+    const arr = String(h.data||'').split(',').map(x=>x.trim()).filter(x=>x!=='');
+    if(arr.length < Number(h.dataLen||0)){ ToolBox.toast('该记录仅存前 10 项，无法恢复完整样本','error'); return; }
+    document.getElementById('data').value = arr.join(', ');
+    document.getElementById('dtype').value = h.type==='sample' ? 'sample' : 'population';
+    calculate();
+    ToolBox.toast('已载入历史样本并复算','success');
+  }catch(e){ ToolBox.toast('载入失败：历史记录不可用','error'); }
+}
+function deleteHistory(i){
+  try{
+    const history = JSON.parse(localStorage.getItem('stats_history')||'[]');
+    history.splice(i,1);
+    localStorage.setItem('stats_history', JSON.stringify(history));
+    showHistory();
+  }catch(e){ ToolBox.toast('删除失败：存储不可用','error'); }
+}
 function showHistory(){
   const history = (function(){try{return JSON.parse(localStorage.getItem('stats_history')||'[]')}catch(e){try{localStorage.removeItem('stats_history')}catch(_){}return []}})();
   if(history.length===0){
@@ -522,13 +562,24 @@ function showHistory(){
     return;
   }
   let html = '<h3 style="margin-bottom:10px;">📜 历史记录</h3>';
-  for(const h of history){
-    const s = h.stats;
+  for(let i=0;i<history.length;i++){
+    const h = history[i], s = h.stats;
+    const arr = String(h.data||'').split(',').map(x=>x.trim()).filter(x=>x!=='');
+    const canRestore = arr.length >= Number(h.dataLen||0) && arr.length>0;
+    const preview = arr.slice(0,10).join(', ');
+    const more = arr.length>10 ? ' …' : '';
+    const legacy = !canRestore ? '<div class="history-detail" style="color:var(--warning,#b45309)">旧记录仅存前 10 项，无法恢复全部样本</div>' : '';
     html += `<div class="history-item">
       <div class="history-title">n=${h.dataLen}, ${h.type==='sample'?'样本':'总体'}</div>
+      <div class="history-detail">样本：${preview}${more}</div>
       <div class="history-detail">均值=${fmt(s.mean)}, 中位数=${fmt(s.median)}, 标准差=${fmt(s.std)}</div>
       <div class="history-detail">偏度=${fmt(s.skewness)}, 峰度=${fmt(s.kurtosis)}</div>
+      ${legacy}
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${h.time}</div>
+      <div class="toolbar" style="margin-top:6px;">
+        <button type="button" class="btn btn-sm" onclick="restoreHistory(${i})"${canRestore?'':' disabled title="旧记录样本不完整"'}>载入并复算</button>
+        <button type="button" class="btn btn-sm" onclick="deleteHistory(${i})">删除此条</button>
+      </div>
     </div>`;
   }
   html += '<div class="toolbar"><button type="button" class="btn" onclick="clearHistory()">清除历史</button></div>';

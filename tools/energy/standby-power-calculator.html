@@ -164,18 +164,22 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="勾选家中的电器并设置数量，计算待机总功耗和关闭待机可节省的电费">Sum the standby consumption of appliances, power multiplied by hours, to reveal the yearly cost of always-on devices.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">待机功耗与电费（本页代码口径，电器表勾选累加）：总待机功率=Σ(勾选电器功率×数量)（W）；日耗电=总功率×日待机时长÷1000（kWh）；月耗电=日耗电×30、年耗电=日耗电×365；年电费=年耗电×电价（元），明细行按同口径逐项列出年费。校验：无勾选项提示「请勾选待机中的电器进行计算」；数量≤0 或未勾选不计入；电价必填（可为 0），空值提示补填，不再套用 0.58 元/kWh。判据：无固定分级，节省金额按全部关闭待机的年电费展示。</div>
+      <div class="formula-eq">待机功耗与电费（本页代码口径，电器表勾选累加）：总待机功率=Σ(勾选电器功率×数量)（W，功率默认为样例典型值，可改为实测值）；日耗电=总功率×日待机时长÷1000（kWh）；月耗电=日耗电×30、年耗电=日耗电×365；全额理论年费=年耗电×电价（元）；估算可省电费=全额理论年费×可完全断电比例（0–100%），明细行按同口径逐项列出全额年费与可省额。校验：无勾选项提示「请勾选待机中的电器进行计算」；数量为 0–20 的非负整数（小数不计入）；电价必填、可为 0，仅要求为不小于 0 的有限数值；待机时长必填、范围 0–24 小时；可断电比例必填、范围 0–100%；实测功率留空沿用样例值，填了须为非负有限值；空值或越界即清除旧结果并提示。判据：无固定分级，可省金额是「对应时段内完全断电」的理论估算，未计入断电后不可用的联网/定时等功能。</div>
       <p class="formula-desc">勾选家中的电器并设置数量，计算待机总功耗和关闭待机可节省的电费</p>
     </div>
 
     <div class="input-row">
       <div>
         <label for="elecPrice">电价 (元/kWh)</label>
-        <input type="number" id="elecPrice" value="0.58" min="0" max="2" step="0.01" oninput="calc()" placeholder="如 0.58（0–2）">
+        <input type="number" id="elecPrice" value="0.58" min="0" step="0.01" oninput="calc()" placeholder="如 0.58（≥0）">
       </div>
       <div>
         <label for="standbyHours">每日待机时长 (小时)</label>
-        <input type="number" id="standbyHours" value="20" min="1" max="24" step="1" oninput="calc()" placeholder="如 20（1–24）">
+        <input type="number" id="standbyHours" value="20" min="0" max="24" step="1" oninput="calc()" placeholder="如 20（0–24）">
+      </div>
+      <div>
+        <label for="offRatio">可完全断电比例 (%)</label>
+        <input type="number" id="offRatio" value="100" min="0" max="100" step="5" oninput="calc()" placeholder="如 100（0–100）">
       </div>
     </div>
 
@@ -192,11 +196,11 @@
     <div class="compare-box">
       <div class="compare-card waste">
         <div class="amount" id="wasteAmount">¥0</div>
-        <div class="desc">每年待机浪费电费</div>
+        <div class="desc">全年待机电费（理论估算）</div>
       </div>
       <div class="compare-card save">
         <div class="amount" id="saveAmount">¥0</div>
-        <div class="desc">关闭待机可节省电费</div>
+        <div class="desc">估算可节省（按可断电比例）</div>
       </div>
     </div>
 
@@ -319,7 +323,7 @@ function buildAppliances() {
     html += '<input type="checkbox" id="chk-' + a.id + '" ' + (a.defaultQty > 0 ? 'checked' : '') + ' onclick="toggleItem(\'' + a.id + '\', event)">';
     html += '<span class="appliance-icon">' + a.icon + '</span>';
     html += '<div class="appliance-info"><span class="appliance-name">' + a.name + '</span>';
-    html += '<span class="appliance-power">待机 ' + a.power + ' W</span></div>';
+    html += '<span class="appliance-power">待机 <input type="number" id="pow-' + a.id + '" value="' + a.power + '" min="0" step="0.1" onclick="event.stopPropagation()" oninput="calc()" style="width:52px;padding:2px;border:1px solid var(--border);border-radius:6px;font-size:11px;" title="样例典型值，可按本机实测功率修改"> W（样例，可改实测）</span></div>';
     html += '<div class="qty-control">';
     html += '<button onclick="adjustQty(\'' + a.id + '\',-1,event)" aria-label="减少">−</button>';
     html += '<input type="number" id="qty-' + a.id + '" value="' + a.defaultQty + '" min="0" max="20" onclick="event.stopPropagation()" oninput="calc()" placeholder="如 ' + a.defaultQty + '（0–20）">';
@@ -378,48 +382,75 @@ function selectAll(state) {
 function calc() {
   var __spEn=false;try{__spEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   var __spPriceRaw=String(document.getElementById('elecPrice').value).trim();
+  var __spHoursRaw=String(document.getElementById('standbyHours').value).trim();
   function __spBad(msg){document.getElementById('wasteAmount').textContent='—';document.getElementById('saveAmount').textContent='—';['standby_power_calculatorTable','standby_power_calculatorDiff','standby_power_calculatorChart'].forEach(function(id){var b=document.getElementById(id);if(b)b.innerHTML='';});document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';}
   if(__spPriceRaw===''){__spBad(__spEn?'Electricity price is required; enter 0 for free electricity':'请填写电价；零电价请显式填 0');return;}
   var __spPrice=Number(__spPriceRaw);
-  if(!Number.isFinite(__spPrice)||__spPrice<0||__spPrice>2){__spBad(__spEn?'Electricity price must be between 0 and 2 CNY/kWh':'电价须在 0–2 元/kWh 之间');return;}
+  if(!Number.isFinite(__spPrice)||__spPrice<0){__spBad(__spEn?'Electricity price must be a non-negative finite number; if it looks unusually large, check the unit or currency first':'电价须为不小于 0 的有限数值；数值异常偏大时请先核对计价单位与币种');return;}
   const price = __spPrice;
-  const hours = parseFloat(document.getElementById('standbyHours').value) || 20;
+  if(__spHoursRaw===''){__spBad(__spEn?'Please enter the daily standby duration (0–24 h); 0 means no standby':'请填写每日待机时长（0–24 小时）；填 0 表示没有待机');return;}
+  var hours=parseFloat(__spHoursRaw);
+  if(!Number.isFinite(hours)||hours<0||hours>24){__spBad(__spEn?'Daily standby duration must be between 0 and 24 hours':'每日待机时长须在 0–24 小时之间');return;}
+  var __spRatioRaw=String(document.getElementById('offRatio').value).trim();
+  if(__spRatioRaw===''){__spBad(__spEn?'Please enter the share that can be fully disconnected (0–100%)':'请填写可完全断电比例（0–100%）');return;}
+  var ratio=Number(__spRatioRaw)/100;
+  if(!Number.isFinite(ratio)||ratio<0||ratio>1){__spBad(__spEn?'Disconnectable share must be between 0 and 100%':'可完全断电比例须在 0–100% 之间');return;}
 
   let totalPower = 0;
   let activeItems = [];
+  let qtyBad = false;
+  let powBad = false;
 
   appliances.forEach(function(a) {
     const chk = document.getElementById('chk-' + a.id);
-    const qty = parseInt(document.getElementById('qty-' + a.id).value) || 0;
-    if (chk.checked && qty > 0) {
-      const power = a.power * qty;
+    const qRaw = String(document.getElementById('qty-' + a.id).value).trim();
+    if (!chk.checked) return;
+    if (qRaw === '') { qtyBad = true; return; }
+    const q = parseFloat(qRaw);
+    if (!Number.isFinite(q) || q < 0 || q > 20 || !Number.isInteger(q)) { qtyBad = true; return; }
+    const pEl=document.getElementById('pow-'+a.id);
+    const pRaw=pEl?String(pEl.value==null?'':pEl.value).trim():'';
+    let pw=a.power;
+    if(pRaw!==''){
+      const pn=Number(pRaw);
+      if(!Number.isFinite(pn)||pn<0){powBad=true;return;}
+      pw=pn;
+    }
+    if (q > 0) {
+      const power = pw * q;
       totalPower += power;
-      activeItems.push({ name: a.name, icon: a.icon, power: a.power, qty: qty, total: power });
+      activeItems.push({ name: a.name, icon: a.icon, power: pw, qty: q, total: power, sample: pRaw==='' });
     }
   });
+
+  if (qtyBad) { __spBad(__spEn?'Each checked appliance quantity must be a non-negative integer between 0 and 20':'已勾选电器的数量须为 0–20 的非负整数，小数请取整'); return; }
+  if (powBad) { __spBad(__spEn?'Measured standby power must be a non-negative finite number':'实测待机功率须为不小于 0 的有限数值；留空则沿用样例典型值'); return; }
 
   const dayKwh = (totalPower * hours) / 1000;
   const monthKwh = dayKwh * 30;
   const yearKwh = dayKwh * 365;
-  const yearCost = yearKwh * price;
-  const monthCost = monthKwh * price;
+  const yearCostFull = yearKwh * price;
+  const yearCost = yearCostFull * ratio;
+  const monthCost = monthKwh * price * ratio;
 
-  const __g2='¥' + yearCost.toFixed(1);document.getElementById('wasteAmount').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2='¥' + yearCostFull.toFixed(1);document.getElementById('wasteAmount').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3='¥' + yearCost.toFixed(1);document.getElementById('saveAmount').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   let html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">' + totalPower.toFixed(1) + '</div><div class="lbl">总待机功率 W</div></div>';
   html += '<div class="stat-card"><div class="val">' + dayKwh.toFixed(3) + '</div><div class="lbl">日耗电 kWh</div></div>';
   html += '<div class="stat-card"><div class="val">' + yearKwh.toFixed(1) + '</div><div class="lbl">年耗电 kWh</div></div>';
-  html += '<div class="stat-card"><div class="val">¥' + yearCost.toFixed(1) + '</div><div class="lbl">年电费</div></div>';
+  html += '<div class="stat-card"><div class="val">¥' + yearCost.toFixed(1) + '</div><div class="lbl">估算可省电费</div></div>';
   html += '</div>';
 
   if (activeItems.length > 0) {
     html += '<h3 style="margin-top:16px;font-size:14px;">电器明细</h3>';
-    html += '<table><thead><tr><th>电器</th><th>单台功率</th><th>数量</th><th>合计功率</th><th>年电费</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>电器</th><th>单台功率</th><th>数量</th><th>合计功率</th><th>全额理论年费</th><th>估算可省</th></tr></thead><tbody>';
     activeItems.forEach(function(it) {
-      const yk = (it.total * hours * 365) / 1000 * price;
-      html += '<tr><td>' + it.icon + ' ' + it.name + '</td><td>' + it.power + ' W</td><td>' + it.qty + '</td><td>' + it.total.toFixed(1) + ' W</td><td>¥' + yk.toFixed(1) + '</td></tr>';
+      const ykFull = (it.total * hours * 365) / 1000 * price;
+      const ykSave = ykFull * ratio;
+      const pwLabel = it.power.toFixed(1) + ' W' + (it.sample ? '（样例）' : '（实测）');
+      html += '<tr><td>' + it.icon + ' ' + it.name + '</td><td>' + pwLabel + '</td><td>' + it.qty + '</td><td>' + it.total.toFixed(1) + ' W</td><td>¥' + ykFull.toFixed(1) + '</td><td>¥' + ykSave.toFixed(1) + '</td></tr>';
     });
     html += '</tbody></table>';
   } else {
@@ -427,8 +458,8 @@ function calc() {
   }
 
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '💡 关闭待机后每年可节省 <strong>¥' + yearCost.toFixed(1) + '</strong> 电费（' + yearKwh.toFixed(1) + ' kWh）。';
-  html += '按月计算可省 <strong>¥' + monthCost.toFixed(1) + '</strong>。建议使用带独立开关的智能插排，一键切断待机电源。</div>';
+  html += '💡 全额理论年费按所选待机时长、样例/实测待机功率估算；按可完全断电比例 ' + Math.round(ratio*100) + '% 折算，估算每年可省 <strong>¥' + yearCost.toFixed(1) + '</strong> 电费（' + (yearKwh*ratio).toFixed(1) + ' kWh），按月可省 <strong>¥' + monthCost.toFixed(1) + '</strong>。';
+  html += '该金额是「对应时段内完全断电」的理论估算，未计入断电后无法使用的功能；路由器、机顶盒、带定时/远程控制的设备断电后可能中断联网或定时任务，请先确认功能需求再断电。样例功率为常见机型典型值，实际待机功率因品牌、型号与工作模式而异，建议以实测为准。</div>';
 
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

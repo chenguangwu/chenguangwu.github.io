@@ -146,7 +146,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="记录恒牙中龋坏（D）、因龋缺失（M）、因龋充填（F）的牙数，评估个体龋病经历。">Record decayed, missing and filled permanent teeth (DMFT).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">龋失补指数 DMFT = 龋坏牙数 + 因龋缺失牙数 + 因龋已充填牙数（恒牙逐牙计数直接求和）。校验：各值 parseInt 非整数按 0 计，无强校验。判据：DMFT ≤4 龋病风险较低、≤10 风险中等、&gt;10 风险较高。</div>
+      <div class="formula-eq">龋失补指数 DMFT = 龋坏牙数 + 因龋缺失牙数 + 因龋已充填牙数（恒牙逐牙计数直接求和）。校验：D/M/F 均须填写 0–32 的非负整数；缺项、小数、负数或 D+M+F 总数 &gt;32 不予计算。判据：DMFT ≤4 龋病风险较低、≤10 风险中等、&gt;10 风险较高。</div>
       <p class="formula-desc">记录恒牙中龋坏（D）、因龋缺失（M）、因龋充填（F）的牙数，评估个体龋病经历。</p>
     </div>
 
@@ -259,17 +259,29 @@ function classify(dmft){
   return {level:'龋病风险较高', cls:'grade-fail'};
 }
 
+const DMFT_LABELS = { d: 'D（龋坏）', m: 'M（缺失）', f: 'F（充填）' };
+
 function calc(explicit){
   const raw = ids.map(id => document.getElementById(id).value.trim());
   if(raw.every(v => v === '')){
     document.getElementById('result').innerHTML = explicit ? '<div class="tip-box tip-error">⚠️ 请填写龋坏（D）、缺失（M）、充填（F）牙数后再计算（填 0 表示该类牙为 0）。</div>' : '';
     return;
   }
-  let total = 0;
-  ids.forEach(id => {
-    const v = parseInt(document.getElementById(id).value, 10);
-    total += isNaN(v) ? 0 : v;
-  });
+  if(raw.some(v => v === '')){
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">⚠️ 请完整填写龋坏（D）、缺失（M）、充填（F）三项牙数；该类为 0 时请填 0，不要留空。</div>';
+    return;
+  }
+  const nums = raw.map(v => /^\d+$/.test(v) ? Number(v) : NaN);
+  const badIdx = nums.findIndex(n => isNaN(n) || n < 0 || n > 32);
+  if(badIdx >= 0){
+    document.getElementById('result').innerHTML = `<div class="tip-box tip-error">⚠️ 「${DMFT_LABELS[ids[badIdx]]}」须为 0–32 的非负整数（不接受小数、负数或超出恒牙总数）。</div>`;
+    return;
+  }
+  const total = nums.reduce((s, n) => s + n, 0);
+  if(total > 32){
+    document.getElementById('result').innerHTML = `<div class="tip-box tip-error">⚠️ D+M+F = ${total} 超过恒牙总数 32，请核对各项牙数。</div>`;
+    return;
+  }
   const c = classify(total);
   saveState();
 

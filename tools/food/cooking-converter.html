@@ -34,8 +34,10 @@
 .swap-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
 .swap-btn:hover{border-color:var(--primary);color:var(--primary);transform:rotate(180deg);}
 .ingredient-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;}
-.ingredient-item{padding:12px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:all 0.15s;}
+.ingredient-item{padding:12px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;transition:all 0.15s;font:inherit;color:var(--text-light);width:100%;}
 .ingredient-item:hover{border-color:var(--primary);color:var(--primary);}
+.ingredient-item.selected{border-color:var(--primary);color:var(--primary);}
+.ingredient-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .ingredient-item .icon{font-size:24px;}
 .ingredient-item .name{font-size:13px;margin-top:4px;font-weight:500;}
 .ingredient-item .weight{font-size:11px;color:var(--text-muted);margin-top:2px;}
@@ -209,8 +211,8 @@
     </div>
 
     <div id="panel-ingredient" style="display:none;">
-      <label>选择食材</label>
-      <div class="ingredient-grid" id="ingredientGrid"></div>
+      <label id="ingredientLabel">选择食材</label>
+      <div class="ingredient-grid" id="ingredientGrid" role="group" aria-labelledby="ingredientLabel"></div>
       
       <div style="margin-top:16px;">
         <div class="input-row">
@@ -241,7 +243,7 @@
           <label for="tempC">摄氏度 (°C)</label>
           <input type="number" id="tempC" value="180" oninput="convertTemp('C')" step="any" placeholder="如 180">
         </div>
-        <button type="button" class="swap-btn" onclick="swapTemp()" aria-label="交换" data-i18n-aria="tool.aria.swap">⇅</button>
+        <div style="align-self:center;color:var(--text-muted);font-size:16px;">=</div>
         <div>
           <label for="tempF">华氏度 (°F)</label>
           <input type="number" id="tempF" oninput="convertTemp('F')" step="any">
@@ -483,7 +485,7 @@ function convertVolume(source){
   const toUnit = document.getElementById('volToUnit').value;
   
   if(source === 'from'){
-    const val = parseFloat(document.getElementById('volFromValue').value);
+    const val = __ckParse(document.getElementById('volFromValue').value);
     if(isNaN(val) || val < 0){
       document.getElementById('volToValue').value = '';
       document.getElementById('volAllResult').innerHTML = '';
@@ -491,10 +493,10 @@ function convertVolume(source){
     }
     const base = val * VOLUME_UNITS[fromUnit].factor;
     const result = base / VOLUME_UNITS[toUnit].factor;
-    document.getElementById('volToValue').value = fmt(result);
+    document.getElementById('volToValue').value = __ckRawNum(result);
     renderAllVolume(val, fromUnit, base);
   } else {
-    const val = parseFloat(document.getElementById('volToValue').value);
+    const val = __ckParse(document.getElementById('volToValue').value);
     if(isNaN(val) || val < 0){
       document.getElementById('volFromValue').value = '';
       document.getElementById('volAllResult').innerHTML = '';
@@ -502,7 +504,7 @@ function convertVolume(source){
     }
     const base = val * VOLUME_UNITS[toUnit].factor;
     const result = base / VOLUME_UNITS[fromUnit].factor;
-    document.getElementById('volFromValue').value = fmt(result);
+    document.getElementById('volFromValue').value = __ckRawNum(result);
     renderAllVolume(result, fromUnit, base);
   }
 }
@@ -536,7 +538,7 @@ function convertWeight(source){
   const toUnit = document.getElementById('weightToUnit').value;
   
   if(source === 'from'){
-    const val = parseFloat(document.getElementById('weightFromValue').value);
+    const val = __ckParse(document.getElementById('weightFromValue').value);
     if(isNaN(val) || val < 0){
       document.getElementById('weightToValue').value = '';
       document.getElementById('weightAllResult').innerHTML = '';
@@ -544,10 +546,10 @@ function convertWeight(source){
     }
     const base = val * WEIGHT_UNITS[fromUnit].factor;
     const result = base / WEIGHT_UNITS[toUnit].factor;
-    document.getElementById('weightToValue').value = fmt(result);
+    document.getElementById('weightToValue').value = __ckRawNum(result);
     renderAllWeight(val, fromUnit, base);
   } else {
-    const val = parseFloat(document.getElementById('weightToValue').value);
+    const val = __ckParse(document.getElementById('weightToValue').value);
     if(isNaN(val) || val < 0){
       document.getElementById('weightFromValue').value = '';
       document.getElementById('weightAllResult').innerHTML = '';
@@ -555,7 +557,7 @@ function convertWeight(source){
     }
     const base = val * WEIGHT_UNITS[toUnit].factor;
     const result = base / WEIGHT_UNITS[fromUnit].factor;
-    document.getElementById('weightFromValue').value = fmt(result);
+    document.getElementById('weightFromValue').value = __ckRawNum(result);
     renderAllWeight(result, fromUnit, base);
   }
 }
@@ -587,18 +589,20 @@ function renderAllWeight(val, fromUnit, baseG){
 function initIngredients(){
   const grid = document.getElementById('ingredientGrid');
   const __h10=INGREDIENTS.map((ing, i) => `
-    <div class="ingredient-item" onclick="selectIngredient(${i})">
-      <div class="icon">${ing.icon}</div>
-      <div class="name">${ing.name}</div>
-      <div class="weight">1杯 ≈ ${ing.cup}g</div>
-    </div>
+    <button type="button" class="ingredient-item" aria-pressed="false" onclick="selectIngredient(${i})">
+      <span class="icon">${ing.icon}</span>
+      <span class="name">${ing.name}</span>
+      <span class="weight">1杯 ≈ ${ing.cup}g</span>
+    </button>
   `).join('');if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h10;
 }
 
 function selectIngredient(idx){
   currentIngredient = INGREDIENTS[idx];
   document.querySelectorAll('.ingredient-item').forEach((el, i) => {
-    el.style.borderColor = i === idx ? 'var(--primary)' : 'var(--border)';
+    const on = i === idx;
+    el.classList.toggle('selected', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   calcIngredient();
 }
@@ -608,7 +612,7 @@ function calcIngredient(){
     document.getElementById('ingResult').innerHTML = (typeof TBKit!=='undefined'&&TBKit.util.isEn()?'<p style="color:var(--text-muted);">Select an ingredient</p>':'<p style="color:var(--text-muted);">请选择食材</p>');
     return;
   }
-  const amount = parseFloat(document.getElementById('ingAmount').value);
+  const amount = __ckParse(document.getElementById('ingAmount').value);
   const unit = document.getElementById('ingUnit').value;
   
   if(isNaN(amount) || amount < 0){
@@ -641,34 +645,35 @@ function calcIngredient(){
   `;if((typeof __h13==='number'&&!isFinite(__h13))||/Infinity/.test(String(__h13))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h13)){document.getElementById('ingResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('ingResult').innerHTML=__h13;
 }
 
+function clearTempDisplay(){
+  document.getElementById('tempMain').textContent = '--';
+  document.getElementById('tempSub').textContent = '--';
+}
+
 function convertTemp(source){
   if(source === 'C'){
-    const c = parseFloat(document.getElementById('tempC').value);
-    if(isNaN(c)){
+    const raw = document.getElementById('tempC').value.trim();
+    const c = __ckParse(raw);
+    if(raw === '' || isNaN(c)){
       document.getElementById('tempF').value = '';
+      clearTempDisplay();
       return;
     }
     const f = c * 9 / 5 + 32;
-    document.getElementById('tempF').value = fmt(f);
+    document.getElementById('tempF').value = __ckRawNum(f);
     updateTempDisplay(c, f);
   } else {
-    const f = parseFloat(document.getElementById('tempF').value);
-    if(isNaN(f)){
+    const raw = document.getElementById('tempF').value.trim();
+    const f = __ckParse(raw);
+    if(raw === '' || isNaN(f)){
       document.getElementById('tempC').value = '';
+      clearTempDisplay();
       return;
     }
     const c = (f - 32) * 5 / 9;
-    document.getElementById('tempC').value = fmt(c);
+    document.getElementById('tempC').value = __ckRawNum(c);
     updateTempDisplay(c, f);
   }
-}
-
-function swapTemp(){
-  const c = document.getElementById('tempC').value;
-  const f = document.getElementById('tempF').value;
-  document.getElementById('tempC').value = f;
-  document.getElementById('tempF').value = c;
-  convertTemp('C');
 }
 
 function updateTempDisplay(c, f){
@@ -700,8 +705,8 @@ function setOvenTemp(c){
 }
 
 function calcPortion(){
-  const origPeople = parseFloat(document.getElementById('origPeople').value);
-  const targetPeople = parseFloat(document.getElementById('targetPeople').value);
+  const origPeople = __ckParse(document.getElementById('origPeople').value);
+  const targetPeople = __ckParse(document.getElementById('targetPeople').value);
   const input = document.getElementById('recipeInput').value;
   
   if(isNaN(origPeople) || isNaN(targetPeople) || origPeople <= 0 || targetPeople <= 0){
@@ -738,7 +743,7 @@ function calcPortion(){
       }
       const newNum = num * ratio;
       html += `<div class="recipe-item">
-        <span>${unit}${name}</span>
+        <span>${unit}${ToolBox.escHtml(name)}</span>
         <span><span class="orig">${fmt(num)} ${unit}</span> → <span class="new">${fmt(newNum)} ${unit}</span></span>
       </div>`;
     } else {
@@ -749,6 +754,11 @@ function calcPortion(){
   html += '</div>';
   const __h16=html;if((typeof __h16==='number'&&!isFinite(__h16))||/Infinity/.test(String(__h16))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h16)){document.getElementById('portionResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('portionResult').innerHTML=__h16;
 }
+
+// 数字输入框只接受无分组符、可解析的数值串；展示文本才走 fmt() 本地化千位分隔
+function __ckRawNum(n){ if(!isFinite(n)) return ''; return String(parseFloat(n.toFixed(6))); }
+// 解析输入时剥离千位逗号（含全角逗号），避免 "1,000" 被 parseFloat 截成 1
+function __ckParse(raw){ var s = String(raw==null?'':raw).trim().replace(/[,，]/g,''); if(s==='') return NaN; return Number(s); }
 
 function fmt(n){
   if(!isFinite(n)) return '--';

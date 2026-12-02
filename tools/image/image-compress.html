@@ -837,11 +837,14 @@ function renderBatch(){
     var dimSame = (item.origW===item.compW && item.origH===item.compH);
     var dimText = dimSame ? item.origW+'×'+item.origH : item.origW+'×'+item.origH+'→'+item.compW+'×'+item.compH;
     var stale = item.stale ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Settings changed; recompressing...':'设置已变更，等待重新压缩')+'</div>' : '';
+    var actualFmt = fmtLabelByMime(item.compType) + (item.compType ? ' ('+item.compType+')' : '');
+    var targetNote = (item.targetKB && item.metTarget===false) ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Target size not reached; lower the max dimension or raise the target.':'未达到目标体积；可降低最大尺寸或放宽目标体积。')+'</div>' : '';
+    var fallbackNote = item.fallbackFrom ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Browser could not encode WebP; PNG was used.':'浏览器无法编码 WebP，已回落 PNG。')+'</div>' : '';
     return '<div class="batch-item">' +
       '<img class="batch-thumb" src="'+item.compUrl+'" alt="'+ToolBox.escHtml(item.name)+'">' +
       '<div class="batch-info">' +
         '<div class="batch-name">'+ToolBox.escHtml(item.name)+'</div>' +
-        '<div class="batch-meta">'+dimText+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+stale+
+        '<div class="batch-meta">'+dimText+' · '+actualFmt+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+stale+targetNote+fallbackNote+
       '</div>' +
       '<div class="batch-saved '+sClass+'">'+sText+'</div>' +
       '<div class="batch-actions">' +
@@ -929,6 +932,13 @@ function __triggerBlobDownload(blob,fname){
   setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 4000);
   return true;
 }
+function __compressOutName(baseName, ext, used){
+  var base = String(baseName||'image').replace(/\.[^.]+$/,'') || 'image';
+  var fname = base + '_compressed.' + ext;
+  if(!used[fname]){ used[fname]=1; return fname; }
+  used[fname]++;
+  return base + '_compressed-' + used[fname] + '.' + ext;
+}
 function downloadItem(id){
   var item = images.find(function(i){ return i.id===id; });
   if(!item || !item.blob){ ToolBox.showToast(__imgEn()?'No compressed image to download':'没有可下载的压缩图片','warning'); return; }
@@ -950,19 +960,21 @@ function downloadAll(){
   var failed = images.filter(function(i){ return i.status==='error'; }).length;
   var pending = images.filter(function(i){ return i.status!=='error' && (i.status==='loading' || (i.status==='ready' && !i.blob) || i.stale); }).length;
   if(!ready.length){ ToolBox.showToast(__imgEn()?'No ready images to download':'没有已就绪、可下载的图片','warning'); return; }
+  var notMet = ready.filter(function(i){ return i.metTarget===false; }).length;
   // 快照：定时器触发期间改参数、删除或清空都不会改变本次要下载的内容和文件名
   var snaps = ready.map(function(item){
     return {blob:item.blob,name:item.name,type:item.compType||'',format:item.compFormat||''};
   });
   var msg = __imgEn()
-    ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+'...')
-    : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+'...');
-  ToolBox.showToast(msg, pending||failed?'warning':'info');
+    ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+(notMet?('; '+notMet+' did not reach the target size'):'')+'...')
+    : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+(notMet?('；'+notMet+' 张未达到目标体积'):'')+'...');
+  ToolBox.showToast(msg, pending||failed||notMet?'warning':'info');
+  var usedNames = {};
   snaps.forEach(function(snap,idx){
     setTimeout(function(){
-      var baseName = String(snap.name||'image').replace(/\.[^.]+$/,'');
       var ext = extForMime(snap.type) || (snap.format?extFor(snap.format):'png');
-      __triggerBlobDownload(snap.blob, baseName+'_compressed.'+ext);
+      var fname = __compressOutName(snap.name, ext, usedNames);
+      __triggerBlobDownload(snap.blob, fname);
     }, idx*500);
   });
 }
@@ -1083,15 +1095,21 @@ function __image_compressRender(keys,rk,en){
         TBKit.history.mount('#image_compressHist',function(rec){
             __image_compress_skip=true;
             try{
+                var restored=[];
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; // 本地文件无法由历史恢复，跳过避免赋值触发安全异常
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
+                    restored.push(k);
                 }
-                downloadItem();
+                if(restored.length){
+                    onSettingsChange(); // 同步界面状态、把旧结果标记过期并防抖触发重压缩；历史不恢复原图、不自动下载
+                    ToolBox.showToast(__imgEn()?'Settings restored from history; the source image cannot be restored, please re-select it.':'已从历史恢复参数；原图无法由历史恢复，如需处理请重新选择图片。','info');
+                }
             }catch(e2){}
             __image_compress_skip=false;
         });

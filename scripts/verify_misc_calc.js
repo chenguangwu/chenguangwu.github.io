@@ -32,7 +32,7 @@ const CASES = [
 {
   "slug": "math/magic-square",
   "inputs": {
-    "order": "8"
+    "order": "9"
   },
   "expect": [
     "369"

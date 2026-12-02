@@ -166,6 +166,10 @@
       <label><input type="checkbox" class="s1" onchange="calc()"> 白细胞减少</label>
     </div>
 
+    <div class="checkbox-row" style="margin-top:8px;">
+      <label><input type="checkbox" id="noneConfirmed" onchange="calc()"> 我已逐项核对：所列条目均无阳性表现（确认无活动）</label>
+    </div>
+
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="calc()">评分评估</button>
       <button type="button" class="btn" onclick="resetForm()">重置</button>
@@ -299,6 +303,15 @@ function calc(){
   var s1Labels=['发热','血小板减少','白细胞减少'];
   var s1Els=document.querySelectorAll('.s1');
   s1Els.forEach(function(el,i){if(el.checked){score+=1;details.push(s1Labels[i]+' → +1');}});
+
+  // 未完成评估守卫：0 分且未明确确认「逐项核对、确无活动」时，不区分未评估与无活动，不下活动度结论
+  var noneConfirmedEl=document.getElementById('noneConfirmed');
+  var noneConfirmed=!!(noneConfirmedEl&&noneConfirmedEl.checked);
+  if(score===0&&!noneConfirmed){
+    document.getElementById('result').innerHTML='<p style="color:var(--warning)">⚠ 尚未完成评估：当前未勾选任何阳性条目，尚不能区分「未逐项核对」与「确无活动」。请逐项核对各条目；若确无阳性表现，请勾选「已逐项核对，确认无活动」后再给出活动度结论。</p>';
+    try{var rb0=document.getElementById('resultRefBar');if(rb0)rb0.innerHTML='';}catch(e){}
+    return;
+  }
 
   var level,color,advice;
   if(score===0){level='无活动';color='#065F46';advice='病情稳定，维持当前治疗方案，定期监测补体和dsDNA抗体。';}
@@ -494,6 +507,8 @@ function applySledaiPreset(kind){
     var els = document.querySelectorAll('.'+p[0]);
     if(els[p[1]]) els[p[1]].checked = true;
   });
+  var nc=document.getElementById('noneConfirmed');
+  if(nc) nc.checked=(kind==='remission');
   if(typeof calc==='function') calc();
 }
 </script>

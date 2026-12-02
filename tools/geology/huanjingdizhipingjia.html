@@ -74,7 +74,28 @@
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "为什么用内梅罗法而非简单平均？", "acceptedAnswer": {"@type": "Answer", "text": "内梅罗法用平方和开方突出最大单项污染（Pmax），避免平均稀释掉突出超标因子，更利于锁定首要污染源，是《环境影响评价技术导则》等常用做法。"}}, {"@type": "Question", "name": "某指标实测值缺失怎么处理？", "acceptedAnswer": {"@type": "Answer", "text": "缺失或标准值≤0 的该指标不参与平均（跳过）。但若关键因子缺失会使 Pmax 失真，结论仅供参考，正式评价应补全监测数据。"}}]}
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "为什么用内梅罗法而非简单平均？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "内梅罗法用平方和开方突出最大单项污染（Pmax），避免平均稀释掉突出超标因子，更利于锁定首要污染源，是《环境影响评价技术导则》等常用做法。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "某指标实测值缺失怎么处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "缺失、非数、负值或标准值≤0 的指标不纳入计算，并逐项列出原因；存在无效行时只给出有效项的参考分级，不输出完整环境质量等级，正式评价应补全监测数据后按介质分别评价。"
+      }
+    }
+  ]
+}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -105,7 +126,7 @@
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入各环境要素实测值与评价标准，采用内梅罗综合指数法计算环境质量综合指数">Assess environmental geology by the Nemerow composite index (water, soil).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">内梅罗综合指数：单项 P_i = 实测值 C_i ÷ 标准值 S_i；平均 Pavg = ΣP_i ÷ 有效项数、最大 Pmax = max P_i；综合指数 P = √((Pmax² + Pavg²) ÷ 2)。校验：逐行实测/标准非数或标准 ≤0 跳过，全部无效报「请至少填写一组有效实测值与标准值（标准值&gt;0）」。判据：P&lt;0.7 Ⅰ级清洁、&lt;1 Ⅱ级轻污染、&lt;2 Ⅲ级中污染、≥2 Ⅳ级重污染。</div>
+      <div class="formula-eq">内梅罗综合指数：单项 P_i = 实测值 C_i ÷ 标准值 S_i；平均 Pavg = ΣP_i ÷ 有效项数、最大 Pmax = max P_i；综合指数 P = √((Pmax² + Pavg²) ÷ 2)。校验：逐行实测值缺失/非数/负值或标准值缺失/≤0 判为无效并逐项提示，无效行不纳入平均；存在无效行时结果仅为有效项的参考分级，不出完整评价等级；全部无效报「请至少填写一组有效实测值与标准值（实测值 ≥0，标准值 &gt;0）」。判据：P&lt;0.7 Ⅰ级清洁、&lt;1 Ⅱ级轻污染、&lt;2 Ⅲ级中污染、≥2 Ⅳ级重污染（跨介质不直接混算）。</div>
       <p class="formula-desc">输入各环境要素实测值与评价标准，采用内梅罗综合指数法计算环境质量综合指数</p>
     </div>
 <div id="indBox"></div>
@@ -150,7 +171,7 @@
       </tbody>
     </table>
   </div>
-</div><div class="tool-notes-title">⚠️ 注意事项</div><ul><li>各指标须使用统一评价标准</li><li>未填写的指标行自动跳过</li><li>P&lt;0.7清洁，0.7-1轻污染，1-2中污染，&gt;2重污染</li><li>实际评价应依据《环境质量标准》系列</li></ul></div>
+</div><div class="tool-notes-title">⚠️ 注意事项</div><ul><li>同一介质内各指标须使用对应标准版本与单位；水质、土壤、噪声不直接跨介质混算</li><li>未填写/无效指标不纳入计算，页面逐项提示原因，指标不完整时不出完整等级</li><li>P&lt;0.7清洁，0.7-1轻污染，1-2中污染，&gt;2重污染（经验分级，仅供参考）</li><li>实际评价应依据对应《环境质量标准》系列并由环境专业人员核验</li></ul></div>
 <div style="margin-top:16px;"><div class="history-header"><h3>🕘 最近计算</h3><button class="btn" type="button" style="padding:6px 12px;font-size:12px;" onclick="clearHistory()">清空</button></div><div class="history-list" id="historyBox"><div class="history-empty">暂无计算记录</div></div></div>
 </div></div>
 <script>
@@ -174,17 +195,22 @@ function buildInd(){
   const __g1=html;box.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function calc(){
-  var items=[];var sum=0,max=0;
+  var items=[];var skipped=[];var sum=0,max=0;
   for(var i=0;i<indicators.length;i++){
-    var c=parseFloat(document.getElementById('c'+i).value);
-    var s=parseFloat(document.getElementById('s'+i).value);
-    if(isNaN(c)||isNaN(s)||s<=0)continue;
+    var ce=document.getElementById('c'+i),se=document.getElementById('s'+i),ne=document.getElementById('n'+i);
+    var cRaw=ce.value.trim(),sRaw=se.value.trim();
+    var c=parseFloat(cRaw),s=parseFloat(sRaw);
+    var nm=ne.value.trim()||('指标'+(i+1));
+    if(cRaw===''&&sRaw===''){skipped.push({name:nm,reason:'实测值与标准值均未填写'});continue;}
+    if(isNaN(c)){skipped.push({name:nm,reason:'实测值非数字'});continue;}
+    if(c<0){skipped.push({name:nm,reason:'实测值不能为负'});continue;}
+    if(isNaN(s)||s<=0){skipped.push({name:nm,reason:'标准值缺失或必须 &gt;0'});continue;}
     var p=c/s;
-    items.push({name:document.getElementById('n'+i).value,c:c,s:s,p:p});
+    items.push({name:nm,c:c,s:s,p:p});
     sum+=p;
     if(p>max)max=p;
   }
-  if(items.length===0){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请至少填写一组有效实测值与标准值（标准值&gt;0）</div>';return;}
+  if(items.length===0){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请至少填写一组有效实测值与标准值（实测值 ≥0，标准值 &gt;0）</div>';return;}
   var avg=sum/items.length;
   var P=Math.sqrt((max*max+avg*avg)/2);
   var grade,level,color;
@@ -192,16 +218,24 @@ function calc(){
   else if(P<1){grade='轻污染';level='Ⅱ级';color='#92400E';}
   else if(P<2){grade='中污染';level='Ⅲ级';color='#B91C1C';}
   else{grade='重污染';level='Ⅳ级';color='#991B1B';}
+  var incomplete=skipped.length>0;
+  var gradeLabel=incomplete?'参考分级（指标不完整）':(level+' '+grade);
+  var warnHtml='';
+  if(incomplete){
+    warnHtml='<div class="info-box" style="margin-top:8px;color:var(--danger);">未纳入 '+skipped.length+' 项：'+skipped.map(function(x){return ToolBox.escHtml(x.name)+'（'+ToolBox.escHtml(x.reason)+'）';}).join('；')+'。以下结果仅基于已录入的 '+items.length+' 项有效指标，不构成完整环境质量评价；补全监测数据后再出正式结论。</div>';
+  }
   var html='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:'+color+';">'+P.toFixed(3)+'</div><div class="label">综合指数 P</div></div>'+
+    '<div class="data-card"><div class="num" style="color:'+color+';">'+P.toFixed(3)+'</div><div class="label">综合指数 P（有效项）</div></div>'+
     '<div class="data-card"><div class="num">'+max.toFixed(3)+'</div><div class="label">最大单项指数</div></div>'+
     '<div class="data-card"><div class="num">'+avg.toFixed(3)+'</div><div class="label">平均单项指数</div></div>'+
     '<div class="data-card"><div class="num">'+items.length+'</div><div class="label">有效指标数</div></div>'+
-    '</div>'+
-    '<div class="info-box" style="margin-top:8px;color:'+color+';">环境质量等级：<strong>'+level+' '+grade+'</strong></div>';
-  lastResult='环境地质评价（内梅罗综合指数）\n';
+    '</div>'+warnHtml+
+    '<div class="info-box" style="margin-top:8px;color:'+color+';">环境质量'+(incomplete?'参考分级':'等级')+'：<strong>'+gradeLabel+'</strong></div>'+
+    '<div class="info-box" style="margin-top:6px;font-size:12px;color:var(--text-muted);">水质、土壤、噪声指标量纲与限值标准不同，跨介质直接套用同一内梅罗分级仅为教学演示；正式评价须按介质分别选用对应标准版本、单位与分级方法，由环境专业人员核验。</div>';
+  lastResult='环境地质评价（内梅罗综合指数，有效项 '+items.length+' 项）\n';
   items.forEach(function(it){lastResult+=it.name+'：Ci='+it.c+' / Si='+it.s+' → Pi='+it.p.toFixed(3)+'\n';});
-  lastResult+='最大单项指数 Pmax = '+max.toFixed(3)+'\n平均单项指数 Pavg = '+avg.toFixed(3)+'\n综合指数 P = '+P.toFixed(3)+'\n环境质量等级：'+level+' '+grade;
+  skipped.forEach(function(x){lastResult+='未纳入：'+x.name+'（'+x.reason+'）\n';});
+  lastResult+='最大单项指数 Pmax = '+max.toFixed(3)+'\n平均单项指数 Pavg = '+avg.toFixed(3)+'\n综合指数 P = '+P.toFixed(3)+'\n环境质量'+(incomplete?'参考分级':'等级')+'：'+gradeLabel;
   const __g3=html;try{ if(typeof P==='number'&&isFinite(P)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:P,unit:'',bands:[{"lo":0,"hi":0.7,"label":{"zh":"清洁","en":"Clean"},"color":"#065F46"},{"lo":0.7,"hi":1,"label":{"zh":"轻污染","en":"Light pollution"},"color":"#92400E"},{"lo":1,"hi":2,"label":{"zh":"中污染","en":"Moderate pollution"},"color":"#B91C1C"},{"lo":2,"hi":null,"label":{"zh":"重污染","en":"Heavy pollution"},"color":"#991B1B"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
@@ -218,7 +252,7 @@ function __geoExport(){
   for(let i=0;i<indicators.length;i++){
     const c=parseFloat(document.getElementById('c'+i).value);
     const s=parseFloat(document.getElementById('s'+i).value);
-    if(isNaN(c)||isNaN(s)||s<=0) continue;
+    if(isNaN(c)||isNaN(s)||s<=0||c<0) continue;
     const p=c/s; items.push({c:c,s:s,p:p}); sum+=p; if(p>max)max=p;
   }
   if(items.length===0){ ToolBox.showToast(i18nText(),'warning'); return; }
@@ -333,7 +367,7 @@ document.addEventListener('DOMContentLoaded',function(){renderHistory();buildInd
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>为什么用内梅罗法而非简单平均？</dt><dd>内梅罗法用平方和开方突出最大单项污染（Pmax），避免平均稀释掉突出超标因子，更利于锁定首要污染源，是《环境影响评价技术导则》等常用做法。</dd>
-<dt>某指标实测值缺失怎么处理？</dt><dd>缺失或标准值≤0 的该指标不参与平均（跳过）。但若关键因子缺失会使 Pmax 失真，结论仅供参考，正式评价应补全监测数据。</dd>
+<dt>某指标实测值缺失怎么处理？</dt><dd>缺失、非数、负值或标准值≤0 的指标不纳入计算，并逐项列出原因；存在无效行时只给出有效项的参考分级，不输出完整环境质量等级，正式评价应补全监测数据后按介质分别评价。</dd>
 </dl>
 </div>
 </section>

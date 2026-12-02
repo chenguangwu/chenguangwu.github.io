@@ -98,6 +98,53 @@ function metronomeStaticChecks() {
   ];
 }
 
+// 第1批：图片取色器放大镜居中、历史恢复清坐标、通用快照口径三项静态回归。
+function imagePickerStaticChecks() {
+  const src = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "image-color-picker.html"), "utf8");
+  return [
+    {
+      name: "IPC 放大镜以选中像素为中心，边缘补透明而非裁剪拉伸",
+      ok: /const SIZE = 5, HALF = 2;/.test(src)
+        && !/canvas\.width - 5/.test(src)
+        && /getImageData\(sx, sy, 1, 1\)/.test(src),
+    },
+    {
+      name: "IPC 恢复历史颜色快照时清理残留取样坐标与放大镜",
+      ok: /function __ipcClearPickPosition\(\)/.test(src)
+        && /__pickPos = null;/.test(src)
+        && /__ipcClearPickPosition\(\);/.test(src),
+    },
+    {
+      name: "IPC 通用快照排除文件/坐标/背景过程控件",
+      ok: /__image_color_pickerSnapSkip=\{fileInput:1,pickBgMode:1,pickCustomBg:1,pickX:1,pickY:1\}/.test(src),
+    },
+  ];
+}
+
+// 第1批：颜色选择器透明度守卫、透明合成分析卡、扩展历史回填重建状态三项静态回归。
+function colorPickerBatch1StaticChecks() {
+  const src = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "color-picker.html"), "utf8");
+  return [
+    {
+      name: "CP 透明度无效/越界纳入统一无效状态并锁复制",
+      ok: /__setColorInputInvalid\(true, badMsg\)/.test(src) && /__setColorInputInvalid\(false, ''\)/.test(src),
+    },
+    {
+      name: "CP 分析卡白/黑底对比度按当前透明度合成到对应背景",
+      ok: /const ow = \[Math\.round\(r\*aF\+255\*\(1-aF\)\)/.test(src)
+        && /const ob = \[Math\.round\(r\*aF\)/.test(src)
+        && /crWhiteW/.test(src) && /crBlackB/.test(src)
+        && !/1\.05 \/ \(luminance \+ 0\.05\)/.test(src)
+        && !/\(luminance \+ 0\.05\) \/ 0\.05/.test(src),
+    },
+    {
+      name: "CP 扩展历史回填从记录重建统一 state 后再 update",
+      ok: /function __colorPickerRestoreState\(rec\)/.test(src)
+        && /__colorPickerRestoreState\(rec\);/.test(src),
+    },
+  ];
+}
+
 // 648 复核失败：DTD 内部子集被整段抽出的约定未覆盖空白压缩；CSV 的 ok 算了却没写进导出。
 function batch202StaticChecks(){
   const out=[];
@@ -113,6 +160,87 @@ function batch202StaticChecks(){
   chk('B202 converter token','tools/image/image-converter.html',['__convertToken','if (__token !== __convertToken)','URL.revokeObjectURL(myUrl); return;','源图透明通道原样保留']);
   chk('B202 photo one-inch preset','tools/design/photo-print-size.html',['id:[296,414,300]','一寸证件照 296×414']);
   return out;
+}
+
+// 第51批：design 五卡静态回归（预设等比 / 占位生命周期 / 汇总导出 / WCAG AAA / 渐变倒序）。
+function designBatch51StaticChecks() {
+  const ifc = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "image-format-converter.html"), "utf8");
+  const grad = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "gradient.html"), "utf8");
+  const cp = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "color-picker.html"), "utf8");
+  return [
+    {
+      name: "IFC 缩略图/头像预设锁定时按原图比例以长边等比缩放",
+      ok: /thumb:\s*\{[^}]*max:300/.test(ifc) && /avatar:\s*\{[^}]*max:200/.test(ifc)
+        && /first\.width \/ first\.height/.test(ifc)
+        && /ratio >= 1\) \{ nw = p\.max; nh = Math\.max\(1, Math\.round\(p\.max \/ ratio\)\)/.test(ifc)
+        && /缩略图 长边300px/.test(ifc) && /头像 长边200px/.test(ifc),
+    },
+    {
+      name: "IFC 追加文件不再用全局代次作废旧占位，按 slot 存活标记取消",
+      ok: /__alive: true/.test(ifc)
+        && (ifc.match(/!slot\.__alive/g) || []).length >= 4
+        && /dead\.__alive = false/.test(ifc)
+        && /state\.files\.forEach\(function\(slot\) \{ slot\.__alive = false; \}\)/.test(ifc)
+        && !/state\.loadGen !== loadGen/.test(ifc),
+    },
+    {
+      name: "IFC 汇总导出选择器带 # 且成功行展示实际编码与回退、未完成行注明待转换",
+      ok: /exportTable\('#__ifcTable'/.test(ifc)
+        && /fmt: r \? \(r\.format \|\| state\.targetFormat\)/.test(ifc)
+        && /r\.fallback/.test(ifc) && /回退自/.test(ifc) && /待转换/.test(ifc),
+    },
+    {
+      name: "GRAD 显式位置按此前最大已指定位置钳制，并导出解析探针",
+      ok: /let maxSpec=out\[0\]\.pos;/.test(grad)
+        && /if\(out\[i\]\.pos<maxSpec\) out\[i\]\.pos=maxSpec;/.test(grad)
+        && /window\.__gradParseProbe = parseGradient;/.test(grad),
+    },
+    {
+      name: "CP 对比度输出 AA/AAA 四档阈值且 FAQ 与结构化数据口径一致",
+      ok: /const aaNormal = ratio >= 4\.5, aaLarge = ratio >= 3, aaaNormal = ratio >= 7, aaaLarge = ratio >= 4\.5;/.test(cp)
+        && /AAA 正常文字（7:1）/.test(cp) && /AAA 大号文字（4.5:1）/.test(cp)
+        && (cp.match(/7:1/g) || []).length >= 2
+        && /AA（正常文字 4\.5:1、大号文字 3:1）与 AAA（正常文字 7:1、大号文字 4\.5:1）/.test(cp),
+    },
+  ];
+}
+
+function designBatch52StaticChecks() {
+  const b64 = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "base64-to-image.html"), "utf8");
+  const fav = fs.readFileSync(path.join(__dirname, "..", "tools", "design", "favicon-generator.html"), "utf8");
+  return [
+    {
+      name: "B64 旧历史所有原文均脱敏，已有摘要不二次摘要",
+      ok: b64.includes("if(/^\\[摘要\\]/.test(__v)) return;")
+        && b64.includes("var __v=d.b64Input;")
+        && !b64.includes("d.b64Input.length>120")
+        && b64.includes("__v.replace(/\\s+/g,'').length"),
+    },
+    {
+      name: "B64 sniffMime 按 UTF-8 BOM 字节 EF BB BF 剥除后再判 SVG",
+      ok: b64.includes("bin.replace(/^\\xEF\\xBB\\xBF/,'')")
+        && b64.includes(".replace(/^\\uFEFF/,'')"),
+    },
+    {
+      name: "FAV 非法 hex 标无效并保留上次有效色，内联提示解除隐藏",
+      ok: fav.includes("const FV_HEX6 = /^#[0-9a-fA-F]{6}$/;")
+        && fav.includes("state.bgValid = valid; if(valid) state.bgColor = v;")
+        && fav.includes("state.fgValid = valid; if(valid) state.fgColor = v;")
+        && fav.includes('id="bgHexErr"') && fav.includes('id="fgHexErr"'),
+    },
+    {
+      name: "FAV 四个导出出口均先过 fvColorReady 守卫",
+      ok: (fav.match(/if\(!fvColorReady\(\)\)/g) || []).length === 4
+        && fav.includes("function fvColorReady()"),
+    },
+    {
+      name: "FAV 256px 可见勾选框默认勾选，初始 state.sizes 由勾选框重建",
+      ok: fav.includes('value="256" checked')
+        && fav.includes("state.sizes = [];")
+        && fav.includes("if(cb.checked) state.sizes.push(parseInt(cb.value, 10));")
+        && fav.includes("sizes: [16, 32, 48, 64, 180, 192, 256]"),
+    },
+  ];
 }
 
 function designRework648StaticChecks() {
@@ -289,9 +417,9 @@ const CASES = [
   },
   {
     slug: "design/image-dpi-converter",
-    inputs: { w1: "960", h1: "540", dpi1: "300" },
-    expect: ["81.28", "45.72", "93.26"],
-    ref: "像素÷DPI×25.4=mm（页面默认单位 mm）：960/300×25.4=81.28、540/300×25.4=45.72；对角线 √(3.2²+1.8²)×25.4=93.26。改用非默认输入锚 mm，避免原英寸 expect 在默认 mm 下永久失配（setUnit 依赖 btn 参数无法在 harness 无参切换）",
+    inputs: { w1: "1200", h1: "800", dpi1: "300" },
+    expect: ["101.60", "67.73", "122.11"],
+    ref: "像素÷DPI×25.4=mm（页面默认单位 mm）：1200/300×25.4=101.60、800/300×25.4=67.73；对角线 √(4²+2.6667²)×25.4=122.11。默认 960×540 不命中，避免原英寸 expect 在默认 mm 下永久失配（setUnit 依赖 btn 参数无法在 harness 无参切换）",
   },
   {
     slug: "design/photo-print-size",
@@ -428,9 +556,9 @@ const CASES = [
   },
   {
     slug: "design/image-dpi-converter",
-    inputs: { w3: "2560", h3: "1440", diag3: "6.1", viewDist3: "30" },
-    expect: ["像素密度参考：482 PPI", "291 PPI"],
-    ref: "第45批口径：PPI 只作像素密度参考，不再按 <150/300 阈值断言整体画质；2560×1440/6.1 英寸 ⇒ 482 PPI，30cm 观看距离 1 角分极限约 3438/(30/2.54)=291 PPI。",
+    inputs: { w3: "3000", h3: "2000", diag3: "6.1", viewDist3: "30" },
+    expect: ["像素密度参考：591 PPI", "291 PPI"],
+    ref: "第45批口径：PPI 只作像素密度参考；3000×2000/6.1 英寸 ⇒ 591 PPI（√(3000²+2000²)/6.1），30cm 观看距离 1 角分极限约 3438/(30/2.54)=291 PPI。默认 2560×1440 不命中。",
   },
   {
     slug: "design/photo-storage-calculator",
@@ -679,6 +807,20 @@ const CASES = [
     expect: ["conic-gradient(from 45deg, #0f172a 0deg 90deg, transparent 90deg 180deg, #0f172a 180deg 270deg, transparent 270deg 360deg)"],
     ref: "菱形图案：修复前 `diamonds` 与 `triangles` 共用同一条 45° 双层 linear-gradient 串（输出完全相同）；"
       + "修复后 `diamonds` 走 conic-gradient 四象限交替（from 45deg 形成菱形平铺）。默认 triangles 不含 `conic-gradient` ⇒ 判别明确。",
+  },
+  {
+    // 第51批：倒序显式位置之前紧邻缺省时，须回退到此前最大已指定位置，不能与 null 比较。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000 80%, #aaa, #fff 20%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GDESC='+p;"],
+    expect: ["GDESC=80,80,80"],
+    ref: "第51批：旧实现先做单调回退时与前一缺省项 null 比较，20% 未回退到 80%，中间项被插值成 50%（80,50,20）。修复后显式位置按此前最大已指定位置 80 钳制，缺省中间项在 80–80 间插值 ⇒ 80,80,80。"
+  },
+  {
+    // 第51批：多个连续缺省项在相邻显式位置间均匀插值（回归正常升序路径）。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000, #aaa, #bbb, #fff 100%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GMID='+p;"],
+    expect: ["GMID=0,33,67,100"],
+    ref: "第51批：首尾缺省分别落 0/100，中间两个缺省项在 0–100 间三等分 ⇒ round(100/3)=33、round(200/3)=67。node 独立复算一致。"
   },
   {
     slug: "design/grid-pattern",
@@ -2011,6 +2153,22 @@ const CASES = [
     "ref": "WCAG 相邻色标对比度：粘贴纯黑(#000000)→纯白(#ffffff)渐变，相对亮度 0 与 1，对比度=(1+0.05)/(0+0.05)=21.00:1。默认 667eea/764ba2 约 1.35:1，输入为空或注入失败即不命中。"
   },
   {
+    // 第1批：未列入黑名单的命名色必须整段拒绝分析，不能忽略该色标只按黑白出对比度。
+    "slug": "design/gradient",
+    "inputs": { "cssCheck": "linear-gradient(#000000, rebeccapurple, #ffffff)" },
+    "clicks": ["checkContrast();document.getElementById('__tbProbe').textContent='GNAM='+document.getElementById('cssCheckResult').textContent;"],
+    "expect": ["存在未识别的色标"],
+    "ref": "第1批：rebeccapurple 不在旧黑名单内，旧正则只提取 #hex、把该命名色忽略并按黑白计算。修复后去除已识别 hex/数字/布局关键词仍残留字母 ⇒ 判未识别并拒绝部分分析。旧实现报告黑白 21.00:1，不含该拒绝提示 ⇒ 强判别。"
+  },
+  {
+    // 第1批：四/八位带 alpha 的 hex 不做透明合成，拒绝部分分析。
+    "slug": "design/gradient",
+    "inputs": { "cssCheck": "linear-gradient(#000000, #0000, #ffffff)" },
+    "clicks": ["checkContrast();document.getElementById('__tbProbe').textContent='GALPHA='+document.getElementById('cssCheckResult').textContent;"],
+    "expect": ["四位/八位 hex 含透明度"],
+    "ref": "第1批：#0000 为四位带 alpha hex，relLum 无法计算；旧实现跳过该对、至少一对成功仍报告黑白 21.00:1。修复后直接拒绝并说明。默认态不含 ⇒ 强判别。"
+  },
+  {
     "slug": "design/grid-pattern",
     "inputs": {
       "bgColor": "abc123测试",
@@ -2912,8 +3070,8 @@ const CASES = [
   },
   {
     slug: "design/bpm-tapper",
-    clicks: ["document.getElementById('bpm').innerHTML='SNAP='+computeBpm([0,900,1800]);"],
-    expect: ["SNAP=66.66666666666667"],
+    clicks: ["document.getElementById('bpm').innerHTML='SNAP='+computeBpm([0,900,1800]).toFixed(4);"],
+    expect: ["SNAP=66.6667"],
     ref: "保留未取整的原始测速：三次点击间隔 900ms ⇒ BPM=60000/900=66.666…，不再按 5 取整。"
        + "旧实现返回 65（round(13.33)×5），新实现直接返回 66.66666666666667；默认 BPM 区不含 SNAP 串。",
   }
@@ -2960,6 +3118,13 @@ const CASES = [
   "clicks": ["canvas={width:10,height:10};ctx={getImageData:function(){return {data:[255,0,0,128]};}};var __el={getBoundingClientRect:function(){return {left:0,top:0,width:10,height:10};}};pickColor({clientX:1,clientY:1},__el);document.getElementById('__tbProbe').textContent='ALPHA hex='+document.getElementById('hex').textContent+' rgb='+document.getElementById('rgb').textContent;"],
   "expect": ["ALPHA hex=#FF7F7F rgb=rgb(255, 127, 127)"],
   "ref": "D-N46 回归锁：预览区为白底（.preview-area background:#fff），50% 透明纯红像素在画面上呈现 rgb(255,127,127)，取色必须与之一致。注入 data=[255,0,0,128] 后按白底合成得 #FF7F7F；旧实现直取 RGB 三通道得 #FF0000（且全透明像素得 #000000）⇒ 强判别。探针仅由 clicks 生成，默认态无该串 ⇒ 零逃生。"
+},
+{
+  // 第1批：通用历史结果文本取实际取出色，不再读预览区图片/缩小提示。
+  slug: "design/image-color-picker",
+  clicks: ["canvas={width:10,height:10};ctx={getImageData:function(){return {data:[255,0,0,128]};}};var __el={getBoundingClientRect:function(){return {left:0,top:0,width:10,height:10};}};pickColor({clientX:1,clientY:1},__el);document.getElementById('__tbProbe').textContent='RES='+__image_color_pickerResText();"],
+  expect: ["RES=#FF7F7F rgb(255, 127, 127) hsl(0, 100%, 75%)"],
+  ref: "第1批：50% 透明纯红按白底合成 #FF7F7F，独立复算 HSL=(0,100%,75%)。ResText 改读 #hex/#rgb/#hsl 实际颜色；旧实现读 #output 预览区文本（图片/缩小提示）⇒ 不含该色值串。",
 },
 // ── B 类：导出失败必须可见（toDataURL/toBlob 抛异常或返回 null 时不得静默）──
 ...[
@@ -3050,6 +3215,24 @@ const CASES = [
   "ref": "失败注入：新建画布的 toDataURL 必抛 Error ⇒ copyDataURL 必须 toast「复制失败：Error」并终止。"
      + "修复前异常裸冒成 pageerror、剪贴板复制提示不执行；默认态无该串 ⇒ 判别明确。",
 },
+{
+  slug: "design/favicon-generator",
+  clicks: ["syncBg('#123');var e=document.getElementById('bgHexErr');document.getElementById('__tbProbe').textContent='BGV:'+state.bgValid+'|'+state.bgColor+'|'+e.hidden;"],
+  expect: ["BGV:false|#4338CA|false"],
+  ref: "第52批·色值：三位短 hex '#123' 非法 ⇒ state.bgValid=false、state.bgColor 保留上次有效 #4338CA（不再静默沿用旧色导出），内联错误提示 hidden=false。默认态 bgValid=true、#4338CA、hidden=true ⇒ 不命中。",
+},
+{
+  slug: "design/favicon-generator",
+  clicks: ["syncBg('#ff0000');var e=document.getElementById('bgHexErr');document.getElementById('__tbProbe').textContent='BGR:'+state.bgValid+'|'+state.bgColor+'|'+e.hidden;"],
+  expect: ["BGR:true|#ff0000|true"],
+  ref: "第52批·色值：恢复六位合法 hex ⇒ bgValid=true、state.bgColor 更新 #ff0000、错误提示重新隐藏。",
+},
+{
+  slug: "design/favicon-generator",
+  clicks: ["syncFg('#zzzzzz');document.getElementById('__tbProbe').textContent='RDY:'+fvColorReady();"],
+  expect: ["RDY:false"],
+  ref: "第52批·色值：前景非法 ⇒ fvColorReady()=false，ZIP/ICO/单张/Data URL 四出口先被守卫拦下。默认两色合法 ⇒ RDY:true 不命中。",
+},
 // ── 零覆盖攻坚：font-pairing（成品 CSS 由 FONT_PAIRS 数据驱动，确定性可复算）──
 {
   "slug": "design/font-pairing",
@@ -3139,6 +3322,29 @@ const CASES = [
   clicks: ["onHexInput();"],
   expect: ["rgb(17, 34, 51)"],
   ref: "D-N32：旧实现 hexToRgb 只接受 3/6 位，8 位 #RRGGBBAA 被判非法、颜色停留默认 #4151e1；修复后支持 8 位并解析 alpha ⇒ rgb(17, 34, 51)。默认态不含 ⇒ 强判别。",
+},
+{
+  // 第1批：透明度输入为空须纳入统一无效状态并锁复制，不能沿用旧 state.a 复制 RGBA/HSLA。
+  slug: "design/color-picker",
+  inputs: { alphaInput: "" },
+  clicks: ["onAlphaInput();document.getElementById('__tbProbe').textContent='ALPHAINV invalid='+__colorInputInvalid+' copyDisabled='+document.getElementById('copyAllBtn').disabled;"],
+  expect: ["ALPHAINV invalid=true copyDisabled=true"],
+  ref: "第1批：透明度为空时 onAlphaInput 必须调 __setColorInputInvalid(true)（__colorInputInvalid=true、复制全部按钮 disabled）。旧实现仅标红返回，RGBA/HSLA 与复制仍用旧 state.a ⇒ invalid=false、copyDisabled=false，不命中。默认透明度 100 合法 ⇒ 不含哨兵。",
+},
+{
+  // 第1批：透明度越界同样置无效。
+  slug: "design/color-picker",
+  inputs: { alphaInput: "150" },
+  clicks: ["onAlphaInput();document.getElementById('__tbProbe').textContent='ALPHAOUT invalid='+__colorInputInvalid;"],
+  expect: ["ALPHAOUT invalid=true"],
+  ref: "第1批：透明度 150% 越界须置无效并锁复制；旧实现标红但不置无效。默认 100 合法 ⇒ 不含。",
+},
+{
+  // 第1批：扩展历史回填须从记录重建统一 state，而不是写回输入后从不变化的 state 重绘。
+  slug: "design/color-picker",
+  clicks: ["state.h=10;state.s=20;state.l=30;state.a=1;__colorPickerRestoreState({rInput:'255',gInput:'0',bInput:'0',alphaInput:'50'});document.getElementById('__tbProbe').textContent='REST h='+Math.round(state.h)+' s='+Math.round(state.s)+' l='+Math.round(state.l)+' a='+state.a;"],
+  expect: ["REST h=0 s=100 l=50 a=0.5"],
+  ref: "第1批：rgb(255,0,0) 独立复算 HSL=(0,100%,50%)，透明度 50% ⇒ a=0.5。旧实现回填输入后直接 update()，从不变化的 state 重绘覆盖输入 ⇒ 仍为旧 10/20/30/1；桩内旧版无该辅助函数 ⇒ 抛错不命中。",
 },
 {
   slug: "design/shadow-generator-advanced",
@@ -3922,7 +4128,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 

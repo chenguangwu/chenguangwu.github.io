@@ -219,12 +219,16 @@
 const masses={H:1.008,He:4.0026,Li:6.94,Be:9.0122,B:10.81,C:12.011,N:14.007,O:15.999,F:18.998,Ne:20.180,Na:22.990,Mg:24.305,Al:26.982,Si:28.085,P:30.974,S:32.06,Cl:35.45,Ar:39.95,K:39.098,Ca:40.078,Sc:44.956,Ti:47.867,V:50.942,Cr:51.996,Mn:54.938,Fe:55.845,Co:58.933,Ni:58.693,Cu:63.546,Zn:65.38,Ga:69.723,Ge:72.630,As:74.922,Se:78.971,Br:79.904,Kr:83.798,Rb:85.468,Sr:87.62,Y:88.906,Zr:91.224,Nb:92.906,Mo:95.95,Tc:98,Ru:101.07,Rh:102.91,Pd:106.42,Ag:107.87,Cd:112.41,In:114.82,Sn:118.71,Sb:121.76,Te:127.60,I:126.90,Xe:131.29,Cs:132.91,Ba:137.33,La:138.91,Ce:140.12,Pr:140.91,Nd:144.24,Pm:145,Sm:150.36,Eu:151.96,Gd:157.25,Tb:158.93,Dy:162.50,Ho:164.93,Er:167.26,Tm:168.93,Yb:173.05,Lu:174.97,Hf:178.49,Ta:180.95,W:183.84,Re:186.21,Os:190.23,Ir:192.22,Pt:195.08,Au:196.97,Hg:200.59,Tl:204.38,Pb:207.2,Bi:208.98,Po:209,At:210,Rn:222,Fr:223,Ra:226,Ac:227,Th:232.04,Pa:231.04,U:238.03,Np:237,Pu:244,Am:243,Cm:247,Bk:247,Cf:251,Es:252,Fm:257,Md:258,No:259,Lr:266,Rf:267,Db:268,Sg:269,Bh:270,Hs:277,Mt:278,Ds:281,Rg:282,Cn:285,Nh:286,Fl:289,Mc:290,Lv:293,Ts:294,Og:294};
 function add(f){document.getElementById('formula').value=f;calc();}
 function parseFormula(s){
+  if(s.length>300) return null;
   s=s.replace(/[·•*]/g,'·').replace(/₀/g,'0').replace(/₁/g,'1').replace(/₂/g,'2').replace(/₃/g,'3').replace(/₄/g,'4').replace(/₅/g,'5').replace(/₆/g,'6').replace(/₇/g,'7').replace(/₈/g,'8').replace(/₉/g,'9');
   const comp={};let bad=false;
+  const MAX_ATOMS=1000000000; // 单元素累计原子数上限，超过即拒绝，避免 Number 静默舍入
   function addComp(src,mult){
     function readCount(num){
-      const n=num?parseInt(num,10):1;
-      if(!isFinite(n)||n<=0){bad=true;return 0;}
+      if(num.length>9){bad=true;return 0;} // H9007199254740993 这类 16 位下标必须拒绝
+      const n=num?Number(num):1;
+      if(!Number.isSafeInteger(n)||n<=0){bad=true;return 0;}
+      if(!Number.isSafeInteger(mult)||mult<=0||mult>MAX_ATOMS/n){bad=true;return 0;}
       return n;
     }
     let i=0;
@@ -260,7 +264,10 @@ function parseFormula(s){
         while(i<src.length&&src[i]>='0'&&src[i]<='9'){num+=src[i];i++;}
         const cnt=readCount(num);
         if(bad)return;
-        comp[el]=(comp[el]||0)+mult*cnt;
+        const add=mult*cnt;
+        const cur=comp[el]||0;
+        if(!Number.isSafeInteger(add)||add>MAX_ATOMS||cur+add>MAX_ATOMS){bad=true;return;}
+        comp[el]=cur+add;
       }else{bad=true;return;}
     }
   }
@@ -304,7 +311,7 @@ function calc(){
     return;
   }
   const comp=parseFormula(f);
-  if(!comp){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：括号不配对或含无法识别字符；空水合段、零/非正整数系数或空括号也会被拒绝</p>';return;}
+  if(!comp){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误或规模超出安全整数范围：括号不配对/含无法识别字符；空水合段、零/非正整数系数、空括号；或化学式超过 300 字符、任一下标超过 9 位、单元素累计原子数超过 10 亿，均会被拒绝，不会对下标做静默舍入。</p>';return;}
   let total=0;let parts=[];let breakdown='';
   if(Object.keys(comp).length===0){document.getElementById('result').innerHTML='<p style="color:#ef5350;text-align:center;padding:16px;">⚠️ 化学式格式有误：元素组成为空</p>';return;}
   for(let el in comp){

@@ -366,8 +366,8 @@
           <input type="hidden" id="wmPosState" value="br">
           <div id="posSection">
             <div class="checkbox-row" style="margin-bottom:10px;">
-              <label><input type="radio" name="posMode" value="grid" checked onchange="onPosModeChange()"> 9 宫格定位</label>
-              <label><input type="radio" name="posMode" value="custom" onchange="onPosModeChange()"> 自定义坐标</label>
+              <label><input type="radio" id="posModeGrid" name="posMode" value="grid" checked onchange="onPosModeChange()"> 9 宫格定位</label>
+              <label><input type="radio" id="posModeCustom" name="posMode" value="custom" onchange="onPosModeChange()"> 自定义坐标</label>
             </div>
             <div id="gridPosWrap">
               <div class="pos-grid" id="posGrid" role="radiogroup" aria-label="水印九宫格位置">
@@ -817,7 +817,8 @@ function __wmBindA11y(){
 }
 
 function onPosModeChange() {
-  var mode = document.querySelector('input[name="posMode"]:checked').value;
+  var checked = document.querySelector('input[name="posMode"]:checked');
+  var mode = checked ? checked.value : 'grid';
   document.getElementById('gridPosWrap').style.display = mode === 'grid' ? 'block' : 'none';
   document.getElementById('customPosWrap').style.display = mode === 'custom' ? 'block' : 'none';
   scheduleRender();
@@ -1342,7 +1343,7 @@ function __image_watermarkSnap(){
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit') continue;
+        if(t==='button'||t==='submit'||t==='file') continue;
         if(t==='hidden' && e.id!=='wmTypeState' && e.id!=='wmPosState') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
@@ -1397,12 +1398,15 @@ function __image_watermarkRender(keys,rk,en){
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; // 本地图片无法由历史恢复，跳过避免安全异常
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                // 恢复平铺/坐标模式后同步可见性与按钮状态，不触发下载。
+                // 回填后同步滑杆/颜色标签与平铺、坐标模式可见性；历史不恢复原图/水印图、不触发下载。
+                document.querySelectorAll('input[type=range]').forEach(function(r){ syncRange(r); });
                 onTileToggle(); onPosModeChange();
                 render();
+                ToolBox.showToast(__wmT('已从历史恢复参数；原图与水印图无法由历史恢复，如需处理请重新选择。','Settings restored from history; source and watermark images cannot be restored, please re-select them.'),'info');
             }catch(e2){}
             __image_watermark_skip=false;
         });
@@ -1425,7 +1429,7 @@ function __image_watermarkExtras(){
     var stateKeys=['wmTypeState','wmPosState'];
     var keys=stateKeys.concat(Object.keys(snap).filter(function(k){return stateKeys.indexOf(k)<0;}));
     if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
+    if(keys.length>24) keys=keys.slice(0,24);
     var res=__image_watermarkResText();
     if(!res) return;
     var en=TBKit.util.isEn();
@@ -1455,7 +1459,7 @@ function __image_watermarkExport(){
         var box=document.querySelector('#image_watermarkTable');
         if(!box||!box.querySelector('tr')){
             var snap=__image_watermarkSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
+            if(keys.length>24) keys=keys.slice(0,24);
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
             __image_watermarkRender(keys,en?'Result':'结果',en);
         }

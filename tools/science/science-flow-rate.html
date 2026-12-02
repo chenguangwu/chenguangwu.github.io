@@ -639,12 +639,14 @@ function calc(){
     const t=parseFloat(document.getElementById('timeFill').value)*parseFloat(document.getElementById('timeUnit').value);
     if(!isFinite(vol)||!isFinite(t)||vol<=0||t<=0){clearFlowResult();return;}
     Q=vol/t;
+    A=null; v=null; // 计时模式未提供管道尺寸，截面积/流速无法由体积与时间确定
     document.getElementById('pipeDiagram').textContent='⏱️ → 💧';
     detail=`
       <div><strong>计算方式：</strong>流量 = 体积 / 时间</div>
       <div><strong>容器体积：</strong>${parseFloat(document.getElementById('volume').value)} ${document.getElementById('volUnit').options[document.getElementById('volUnit').selectedIndex].text}</div>
       <div><strong>充满时间：</strong>${parseFloat(document.getElementById('timeFill').value)} ${document.getElementById('timeUnit').options[document.getElementById('timeUnit').selectedIndex].text}</div>
       <div><strong>平均流量 Q：</strong>${fmtFlow(Q)}</div>
+      <div><strong>管道截面积/流速：</strong>未提供（计时模式只测总体体积流量，未输入管径时无法推算截面积与平均流速）</div>
     `;
   }
   
@@ -668,8 +670,10 @@ function calc(){
   `;
   const __g4=flowUnitsHtml;document.getElementById('flowUnits').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   
-  const __g5=fmtArea(A);document.getElementById('resArea').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6=fmtVel(v);document.getElementById('resVel').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const areaStr=A===null?'未提供':fmtArea(A);
+  const velStr=v===null?'未提供':fmtVel(v);
+  const __g5=areaStr;document.getElementById('resArea').textContent=__g5;
+  const __g6=velStr;document.getElementById('resVel').textContent=__g6;
   
   if(Re!==null&&Re>0){
     let reText=Re>=10000?Re.toFixed(0):Re.toFixed(1);
@@ -699,8 +703,8 @@ function copyResult(){
   if(!lastResult)return;
   const text=`流量计算结果（${lastResult.modeName}）：
 体积流量: ${fmtFlow(lastResult.Q)}
-流速: ${fmtVel(lastResult.v)}
-截面积: ${fmtArea(lastResult.A)}
+流速: ${lastResult.v===null?'未提供（计时模式无管道尺寸）':fmtVel(lastResult.v)}
+截面积: ${lastResult.A===null?'未提供（计时模式无管道尺寸）':fmtArea(lastResult.A)}
 流体性质: ρ=${lastResult.rhoOk?fmtSig(lastResult.rho):'无效'} kg/m³, ν=${lastResult.nuOk?fmtSig(lastResult.nu):'无效'} m²/s（默认水 20 °C；体积流量与流体性质无关）
 质量流量: ${lastResult.massFlow===null?'未计算（密度无效）':(lastResult.massFlow===0?'0 g/s':(lastResult.massFlow>=1?lastResult.massFlow.toFixed(3)+' kg/s':fmtSig(lastResult.massFlow*1000)+' g/s'))}`
   ToolBox.copyText(text);
@@ -718,8 +722,8 @@ function saveHistory(){
     modeName:lastResult.modeName,
     Q_str:fmtFlow(lastResult.Q),
     Q_val:lastResult.Q,
-    A_str:fmtArea(lastResult.A),
-    v_str:fmtVel(lastResult.v),
+    A_str:lastResult.A===null?'未提供':fmtArea(lastResult.A),
+    v_str:lastResult.v===null?'未提供':fmtVel(lastResult.v),
     inputs:inputs,
     time:new Date().toISOString()
   };

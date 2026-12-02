@@ -54,7 +54,7 @@
 
 
 <meta name="title-en" content="Archard Wear Resistance Calculator">
-<meta name="desc-en" content="Algorithm: by Archard equation, first convert HRC to HV by table linear interpolation (20 HRC = 226 HV, 40 HRC = 372 HV, 55 HRC = 560 HV, 68 HRC = 940 HV)…">
+<meta name="desc-en" content="Archard wear chain: HRC is linearly interpolated to HV via the HRC-HV table (20↔226 to 68↔940, out-of-range clamped to endpoints), H = HV × 9.81 (MPa); wear…">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/materials/naimoxingpinggujisuan.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/materials/naimoxingpinggujisuan.html">
@@ -133,7 +133,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="基于 Archard 磨损方程，计算材料在滑动摩擦条件下的磨损率和耐磨等级">Evaluate wear resistance with the Archard wear equation.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">Archard 耐磨链：HRC 查 HRC-HV 表线性插值得 HV（表 20↔226 至 68↔940，越界取端点），H = HV × 9.81（MPa）；磨损系数 K = 1×10⁻⁴ × μ²；比磨损率 Ws = K ÷ H；磨损深度率 = Ws × 接触压力 × 滑速（mm/s），×3600 化 mm/h，1000h 深度 = 深度率 × 3.6×10⁶（mm）。校验：任一参数为 0 或非数报「请输入有效的参数」。判据（Ws）：&lt;10⁻⁶ A 极低磨损、&lt;10⁻⁵ B 低、&lt;10⁻⁴ C 中等、&lt;10⁻³ D 高、≥10⁻³ E 严重；1000h 深度 ≥1mm 红色警告。</div>
+      <div class="formula-eq">Archard 耐磨链：HRC 查 HRC-HV 表线性插值得 HV（表 20↔226 至 68↔940，越界取端点），H = HV × 9.81（MPa）；磨损系数 K = 1×10⁻⁴ × μ²；比磨损率 Ws = K ÷ H（mm³/N·m）。单位推导（长度统一用 mm）：每米滑动距离磨深 hₛ = Ws × P（mm/m，P 为接触压力 N/mm²）；瞬时磨深率 = hₛ × v（mm/s，v 为滑动速度 m/s）；×3600 得 mm/h；×1000 得 1000h 磨深（mm）。校验：任一参数留空、为 0 或非数报「请输入有效的参数」。判据（Ws）：&lt;10⁻⁶ A 极低磨损、&lt;10⁻⁵ B 低、&lt;10⁻⁴ C 中等、&lt;10⁻³ D 高、≥10⁻³ E 严重；1000h 深度 ≥1mm 红色警告。</div>
       <div class="formula-desc">由材料硬度、摩擦系数、接触压力与滑动速度，依据磨损系数与摩擦系数关联的经验简化式综合评估耐磨性。</div>
     </div>
 <div class="input-row">
@@ -149,7 +149,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__naimoxingpinggujisuanExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="naimoxingpinggujisuanTable"></div> <div id="naimoxingpinggujisuanDiff"></div> <div id="naimoxingpinggujisuanChart"></div> <div id="naimoxingpinggujisuanHist"></div>
-    <div class="info-box">💡 Archard 方程：比磨损率 Ws = K ÷ H；磨损深度率 wd = Ws × P × v（K 为磨损系数，H 为硬度 MPa，P 为接触压力，v 为滑动速度）</div>
+    <div class="info-box">💡 Archard 方程与单位链：比磨损率 Ws = K ÷ H；每米滑动距离磨深 hₛ = Ws × P（mm/m）；瞬时磨深率 = hₛ × v（mm/s），再 ×3600 得 mm/h、×1000 得 1000h 磨深（mm）。K 为磨损系数，H 为硬度 MPa，P 为接触压力，v 为滑动速度（m/s）。</div>
 <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -243,7 +243,8 @@ function calc(){
   var H=hv*9.81;
   var K=1e-4*mu*mu;
   var Ws=K/H;
-  var wearDepthPerSec=Ws*P*v;
+  var wearDepthPerMeter=Ws*P;
+  var wearDepthPerSec=wearDepthPerMeter*v;
   var wearDepthPerHour=wearDepthPerSec*3600;
   var wearDepthPer1000h=wearDepthPerHour*1000;
   var wearVolRate=Ws*P*v*3600;
@@ -262,6 +263,7 @@ function calc(){
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:'+gradeColor+';font-size:22px;">'+grade+'</div><div class="label">耐磨等级</div></div>'+
     '<div class="data-card"><div class="num" style="color:#7C3AED;">'+fmtSci(Ws)+'</div><div class="label">比磨损率 Ws (mm³/N·m)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtSci(wearDepthPerMeter)+'</div><div class="label">每米滑动距离磨深 hₛ (mm/m)</div></div>'+
     '<div class="data-card"><div class="num">'+fmtSci(wearDepthPerSec)+'</div><div class="label">磨损深度率 (mm/s)</div></div>'+
     '<div class="data-card"><div class="num">'+wearDepthPerHour.toFixed(4)+'</div><div class="label">磨损深度率 (mm/h)</div></div>'+
     '</div>'+
@@ -283,6 +285,7 @@ function calc(){
     '材料硬度: '+hrc+' HRC → '+hv.toFixed(0)+' HV → '+H.toFixed(0)+' MPa\n'+
     '摩擦系数: '+mu+'\n接触压力: '+P+' MPa\n滑动速度: '+v+' m/s\n'+
     '磨损系数 K: '+fmtSci(K)+'\n比磨损率 Ws: '+fmtSci(Ws)+' mm³/N·m\n'+
+    '每米滑动距离磨深: '+fmtSci(wearDepthPerMeter)+' mm/m\n'+
     '磨损深度率: '+fmtSci(wearDepthPerSec)+' mm/s = '+wearDepthPerHour.toFixed(4)+' mm/h\n'+
     '1000h磨损深度: '+wearDepthPer1000h.toFixed(2)+' mm\n耐磨等级: '+grade;
 }
@@ -524,7 +527,7 @@ else document.addEventListener('DOMContentLoaded', __naimoxingpinggujisuanBoot);
 <li>磨损量预算：算 1000 小时磨损深度，判断是否需要改进</li>
 <li>工况优化：评估降低接触压力或滑动速度的效果</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：按 Archard 方程，先由 HRC 查表线性插值换算 HV（20HRC=226HV、40HRC=372HV、55HRC=560HV、68HRC=940HV），硬度 H = HV×9.81（MPa）；磨损系数 K = 1e-4×μ²；比磨损率 Ws = K/H（mm³/N·m）；磨损深度率 = Ws×接触压力×滑动速度（mm/s），×3600 得 mm/h、×1000 得 1000h 深度。按 Ws 分级：&lt;1e-6 A、&lt;1e-5 B、&lt;1e-4 C、&lt;1e-3 D、否则 E；并按 1000h 深度提示（≥1mm 警告、≥0.1mm 需关注）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：按 Archard 方程，先由 HRC 查表线性插值换算 HV（20HRC=226HV、40HRC=372HV、55HRC=560HV、68HRC=940HV），硬度 H = HV×9.81（MPa）；磨损系数 K = 1e-4×μ²；比磨损率 Ws = K/H（mm³/N·m）。单位链（长度统一 mm）：每米滑动距离磨深 hₛ = Ws×P（mm/m），瞬时磨深率 = hₛ×v（mm/s），×3600 得 mm/h、×1000 得 1000h 深度（mm）。按 Ws 分级：&lt;1e-6 A、&lt;1e-5 B、&lt;1e-4 C、&lt;1e-3 D、否则 E；并按 1000h 深度提示（≥1mm 警告、≥0.1mm 需关注）。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：55HRC（换算 560HV、H=5494MPa）、μ=0.3、接触压力 5MPa、滑动速度 1m/s → K=9.0×10⁻⁶、Ws=1.64×10⁻⁹ mm³/N·m（A 级）、磨损深度率 8.19×10⁻⁹ mm/s，1000h 仅 0.0295mm，判定「耐磨性能优良」。若降到 20HRC（226HV、H=2217MPa）、μ=0.6、压力 20MPa、速度 2m/s → K=3.6×10⁻⁵、Ws=1.62×10⁻⁸，1000h 深度达 2.34mm，触发「磨损严重」警告。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">

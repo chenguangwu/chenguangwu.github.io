@@ -292,7 +292,8 @@ function calc() {
   const cy = (nlf + nrf) * 100 - (nlb + nrb) * 100; // 正=偏前
 
   const lrDiff = Math.abs(leftPct - rightPct);
-  const backFrontRatio = backPct / frontPct;
+  const ratioDefined = frontPct > 0;
+  const backFrontRatio = ratioDefined ? backPct / frontPct : NaN;
 
   let lrGrade, lrColor;
   if (lrDiff < 10) { lrGrade = '左右平衡'; lrColor = 'var(--success)'; }
@@ -300,7 +301,9 @@ function calc() {
   else { lrGrade = '明显失衡'; lrColor = 'var(--danger)'; }
 
   let bfGrade, bfColor;
-  if (backFrontRatio >= 2 && backFrontRatio <= 4) { bfGrade = '前后比理想'; bfColor = 'var(--success)'; }
+  if (!ratioDefined) {
+    bfGrade = '前牙总力为 0，后/前比不可计算'; bfColor = 'var(--text-muted)';
+  } else if (backFrontRatio >= 2 && backFrontRatio <= 4) { bfGrade = '前后比理想'; bfColor = 'var(--success)'; }
   else if (backFrontRatio >= 1.5 && backFrontRatio <= 5) { bfGrade = '前后比可接受'; bfColor = 'var(--warning)'; }
   else { bfGrade = '前后比异常'; bfColor = 'var(--danger)'; }
 
@@ -326,7 +329,7 @@ function calc() {
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="val" style="color:${lrColor};">${lrGrade}</div><div class="lbl">左右差 ${lrDiff.toFixed(1)}%</div></div>
-      <div class="stat-card"><div class="val" style="color:${bfColor};">${backFrontRatio.toFixed(1)}:1</div><div class="lbl">后/前比</div></div>
+      <div class="stat-card"><div class="val" style="color:${bfColor};">${ratioDefined ? backFrontRatio.toFixed(1) + ':1' : '—'}</div><div class="lbl">后/前比</div></div>
       <div class="stat-card"><div class="val" style="color:${centerColor};">${centerGrade}</div><div class="lbl">力中心 ${offset.toFixed(0)}</div></div>
     </div>
     <table>
@@ -345,16 +348,17 @@ function calc() {
 }
 
 function normalize() {
-  let lf = parseFloat(document.getElementById('lf').value) || 0;
-  let rf = parseFloat(document.getElementById('rf').value) || 0;
-  let lb = parseFloat(document.getElementById('lb').value) || 0;
-  let rb = parseFloat(document.getElementById('rb').value) || 0;
-  const total = lf + rf + lb + rb;
+  const ids = ['lf', 'rf', 'lb', 'rb'];
+  const vals = ids.map(id => {
+    const el = document.getElementById(id);
+    const raw = el.value.trim();
+    return { el: el, raw: raw, v: parseFloat(raw) };
+  });
+  const bad = vals.find(x => x.raw === '' || isNaN(x.v) || x.v < 0);
+  if (bad) { ToolBox.showToast('请先在四个象限填写非负数值；未测或为负的区域不能参与归一化。', 'error'); return; }
+  const total = vals.reduce((s, x) => s + x.v, 0);
   if (total === 0) { ToolBox.showToast(i18nText('toast.msg386'), 'error'); return; }
-  document.getElementById('lf').value = (lf / total * 100).toFixed(1);
-  document.getElementById('rf').value = (rf / total * 100).toFixed(1);
-  document.getElementById('lb').value = (lb / total * 100).toFixed(1);
-  document.getElementById('rb').value = (rb / total * 100).toFixed(1);
+  vals.forEach(x => { x.el.value = (x.v / total * 100).toFixed(1); });
   calc();
   ToolBox.showToast(i18nText('toast.msg233'));
 }

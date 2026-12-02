@@ -28,7 +28,7 @@
 <style>
 .coin-big{font-size:80px;text-align:center;margin:16px 0;}
 .streak-display{font-size:32px;text-align:center;font-weight:bold;color:var(--primary);margin:8px 0;}
-.stats-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-top:12px;}
 .stat-box{padding:10px;border:1px solid var(--border);border-radius:8px;text-align:center;background:var(--result-bg);}
 .stat-box .num{font-size:20px;font-weight:bold;color:var(--primary);}
 .stat-box .lbl{font-size:11px;color:var(--text-muted);}
@@ -36,6 +36,7 @@
 .h-dot{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:bold;}
 .h-dot.H{background:#f44336;}
 .h-dot.T{background:#2196f3;}
+.streak-note{font-size:12px;color:var(--text-muted);line-height:1.8;margin:10px 0 0;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -154,14 +155,24 @@
     <div class="history-row" id="history"></div>
     <div class="stats-grid">
       <div class="stat-box"><div class="num" id="total">0</div><div class="lbl">总数</div></div>
-      <div class="stat-box"><div class="num" id="maxStreak">0</div><div class="lbl">最长连胜</div></div>
+      <div class="stat-box"><div class="num" id="maxStreak">0</div><div class="lbl">本局最长</div></div>
+      <div class="stat-box"><div class="num" id="bestEver">0</div><div class="lbl">个人最佳</div></div>
       <div class="stat-box"><div class="num" id="headsPct">—</div><div class="lbl">正面率</div></div>
     </div>
+    <div class="prob-compare" style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <label for="probK" style="font-size:13px;color:var(--text-muted);">连胜长度 k</label>
+      <select id="probK" onchange="renderProbCompare()" style="padding:6px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg,#fff);color:var(--text,#333);">
+        <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+      </select>
+    </div>
+    <div id="probResult" class="streak-note"></div>
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="start()">抛一次</button>
       <button type="button" class="btn" onclick="flip10()">连抛 10 次</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
+      <button type="button" class="btn" onclick="clearHistory()">清除历史记录</button>
     </div>
+    <p class="streak-note">说明：「当前连胜」是本次会话实时值，「本局最长」是本次会话出现过的最高连胜；「个人最佳」跨局保存在本地浏览器。点「重置」只归档本局最长、不清个人最佳；点「清除历史记录」会同时清空持久历史与个人最佳。若浏览器禁用本地存储，个人最佳仅保留在本次会话。</p>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -242,10 +253,19 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-let history,streak,maxStreak,curSide;
+let history,streak,maxStreak,curSide,bestEver;
+var __ctBestKey='coin_toss_best';
+function __ctLoadBest(){
+  try{var v=parseInt(localStorage.getItem(__ctBestKey)||'',10);return isNaN(v)?0:v;}catch(e){return 0;}
+}
+function __ctSaveBest(){
+  try{localStorage.setItem(__ctBestKey,String(bestEver));}catch(e){/* 存储不可用：个人最佳仅留会话内存，不阻断交互 */}
+}
+bestEver=__ctLoadBest();
 
 function start(){flip();}
 function reset(){
+  try{ if(typeof window!=='undefined'&&window.__ctPersistSession)window.__ctPersistSession(); }catch(e){}
   var en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
   history=[];
   streak=0;
@@ -255,9 +275,11 @@ function reset(){
   document.getElementById('streak').textContent=en?'Streak: 0':'连胜：0';
   document.getElementById('total').textContent='0';
   document.getElementById('maxStreak').textContent='0';
+  document.getElementById('bestEver').textContent=bestEver;
   document.getElementById('headsPct').textContent='—';
   document.getElementById('output').textContent=en?'Click "Start" to toss the coin.':'点击"开始"开始抛掷';
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('history').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('history').innerHTML=__h0;
+  renderProbCompare();
 }
 function flip(){
   const en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
@@ -267,6 +289,7 @@ function flip(){
   else if((isHead?'H':'T')===curSide){streak++;}
   else{curSide=isHead?'H':'T';streak=1;}
   if(streak>maxStreak)maxStreak=streak;
+  if(streak>bestEver){bestEver=streak;__ctSaveBest();}
   document.getElementById('coin').textContent=isHead?'👑':'🦅';
   document.getElementById('streak').textContent=en?('Streak: '+streak+' '+(curSide==='H'?'Heads':'Tails')):('连胜：'+streak+' 次 '+(curSide==='H'?'正面':'反面'));
   updateStats();
@@ -280,10 +303,45 @@ function updateStats(){
   const heads=history.filter(x=>x==='H').length;
   document.getElementById('total').textContent=total;
   document.getElementById('maxStreak').textContent=maxStreak;
+  document.getElementById('bestEver').textContent=bestEver;
   document.getElementById('headsPct').textContent=total?Math.round(heads/total*100)+'%':'—';
   const __h1=en?`<p>${total} tosses / Heads ${heads} / Tails ${total-heads} / Current streak ${streak} (${curSide==='H'?'Heads':'Tails'})</p>`:`<p>共 ${total} 次 / 正面 ${heads} / 反面 ${total-heads} / 当前连胜 ${streak}（${curSide==='H'?'正面':'反面'}）</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
   const h=document.getElementById('history');
   const __h2=history.slice(-50).map(x=>`<div class="h-dot ${x}">${x}</div>`).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){h.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}h.innerHTML=__h2;
+  renderProbCompare();
+}
+// 概率对比：选 k，展示「指定一段连续 k 次全正面」的理论概率 (1/2)^k，
+// 以及当前序列中同口径观测（长度 k 的全正面窗口数 / 窗口总数）；
+// 注意区分它与「整段多次抛掷中至少出现一次 k 连正」的概率。
+function renderProbCompare(){
+  const box=document.getElementById('probResult');
+  if(!box) return;
+  const en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
+  const k=parseInt(document.getElementById('probK').value,10)||2;
+  const total=history?history.length:0;
+  const denom=Math.max(0,total-k+1);
+  let headsWindows=0;
+  for(let i=0;i<denom;i++){
+    let all=true;
+    for(let j=0;j<k;j++){ if(history[i+j]!=='H'){all=false;break;} }
+    if(all) headsWindows++;
+  }
+  const theo=Math.pow(0.5,k);
+  const theoPct=(theo*100).toFixed(2);
+  const obsPct=denom>0?(headsWindows/denom*100).toFixed(1)+'%':'—';
+  let html;
+  if(en){
+    html=`<p><strong>Probability comparison (k = ${k})</strong></p>`+
+      `<p>Event: a specified run of ${k} tosses all land heads. Theoretical: (1/2)^${k} = 1/${Math.pow(2,k)} ≈ ${theoPct}%.</p>`+
+      `<p>Observed: all-heads windows ${headsWindows} / ${denom}${denom>0?' ('+obsPct+')':''}.</p>`+
+      `<p>Note: this is the probability of a specified run being all heads; it is NOT the probability of seeing at least one ${k}-heads streak across the whole sequence (the latter grows with more tosses). With few tosses the observed share fluctuates a lot; for a fun demo only.</p>`;
+  } else {
+    html=`<p><strong>概率对比（k = ${k}）</strong></p>`+
+      `<p>事件定义：指定的某一段连续 ${k} 次抛掷全部为正面。理论概率：(1/2)^${k} = 1/${Math.pow(2,k)} ≈ ${theoPct}%。</p>`+
+      `<p>观测：全正面窗口 ${headsWindows} / ${denom}${denom>0?'，占比 '+obsPct:''}。</p>`+
+      `<p>口径提示：该理论概率是「指定一段」全正面的概率；不等于整段多次抛掷中「至少出现一次 ${k} 连正」的概率（后者随总次数增大）。样本很少时观测频率波动很大，仅供趣味演示。</p>`;
+  }
+  box.innerHTML=(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—'));
 }
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
@@ -375,26 +433,32 @@ document.addEventListener('DOMContentLoaded',function(){
 </div>
 <!-- /SEO 介绍区块 -->
 <script>
+var __ctKEY='__tbn_coin_toss_streak';
+function __ctLoadHist(){ var h=[]; try{h=JSON.parse(localStorage.getItem(__ctKEY)||'[]');}catch(e){h=[];} return Array.isArray(h)?h:[]; }
+function __ctSaveHist(h){ try{localStorage.setItem(__ctKEY,JSON.stringify(h));}catch(e){} }
+// 按局归档：一局（会话）结束/重置时，把本局最长连胜存入持久历史；不在每次抛掷时记录。
+function __ctPersistSession(){
+  if(typeof history==='undefined'||!history||!history.length)return;
+  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var h=__ctLoadHist();
+  h.push({t:Date.now(),v:maxStreak,l:EN?'Best streak':'本局最长连胜'});
+  if(h.length>30)h=h.slice(-30);
+  __ctSaveHist(h);
+  var __lbl=EN?'Session best streak':'记录本局最长连胜(次)';
+  if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.record){var __rec={};__rec[__lbl]=maxStreak;TBKit.history.record(__rec);}
+}
+window.__ctPersistSession=__ctPersistSession;
+function clearHistory(){ __ctSaveHist([]); bestEver=0; try{localStorage.removeItem(__ctBestKey);}catch(e){} var __be=document.getElementById('bestEver'); if(__be)__be.textContent='0'; __ects(); }
 var __ects=function(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){return (typeof streak!=='undefined'&&streak>0)?streak:NaN;})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){return (typeof streak!=='undefined'&&streak>0)?streak+' 连胜':'';})();
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var LBL=EN?'Win Streak':'记录连胜长度(次)';
+  var LBL=EN?'Session best streak':'记录本局最长连胜(次)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
           :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
-  var KEY='__tbn_coin_toss_streak';
-  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
-  if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
-  if(hist.length>30)hist=hist.slice(-30);
-  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
-  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+  var hist=__ctLoadHist();
   var host=document.getElementById('__tbnExtras');
   if(!host)return;
-  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'游戏 2 局以上后显示成绩趋势图。')+'</p>';return;}
+  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions; each reset archives that session\'s best streak.':'完成 2 局后显示最长连胜趋势图；点「重置」会把本局最长连胜存入历史。')+'</p>';return;}
   host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
   var labels=hist.map(function(h,i){return '#'+(i+1);});
   if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}

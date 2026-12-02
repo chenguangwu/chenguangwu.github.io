@@ -160,7 +160,7 @@
     <div id="shejiansanbubanjingDiff"></div>
     <div id="shejiansanbubanjingChart"></div>
     <div id="shejiansanbubanjingHist"></div>
-    <div class="info-box">💡 平均弹着点=(x̄,ȳ)；各点到弹着点距离取中位数即 CEP(50%散布半径)；R95 为容纳95%落点的半径；极端散布为任意两点的最大距离；径向标准差 σ=√(Σ(r−平均半径)²/n)。</div>
+    <div class="info-box">💡 平均弹着点=(x̄,ȳ)；各点到弹着点距离取中位数即 CEP(50%散布半径)；R95 为容纳95%落点的半径；极端散布为任意两点的最大距离；径向标准差 σ=√(Σ(r−平均半径)²/n)，仅反映半径方向波动，σ 小不代表落点集中。</div>
     <div class="tool-notes" style="--tool-accent:#B91C1C;">
 <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
@@ -198,6 +198,7 @@
         <li>坐标以靶心为原点，右为 x 正、上为 y 正，单位 cm</li>
         <li>每行一支箭，格式「x,y」，至少 3 支箭方可分析</li>
         <li>CEP 越小代表密集度越高、一致性越好</li>
+        <li>径向标准差 σ 只描述半径方向的波动，σ 小不等于落点集中；整体密集度需结合偏靶距离、横向/竖向散布与极端散布综合判断</li>
         <li>极端散布反映最大离群程度，受异常箭影响大</li>
         <li>本工具纯前端计算，结果供训练参考</li>
       </ul>
@@ -275,13 +276,17 @@ function calc(){
       if(d>extreme)extreme=d;
     }
   }
+  // 弹着点相对靶心的偏移距离（偏靶程度）与横/竖向散布范围
+  var offBull=Math.sqrt(cx*cx+cy*cy);
+  var xRange=Math.max.apply(null,pts.map(function(p){return p.x;}))-Math.min.apply(null,pts.map(function(p){return p.x;}));
+  var yRange=Math.max.apply(null,pts.map(function(p){return p.y;}))-Math.min.apply(null,pts.map(function(p){return p.y;}));
   // 评级(按CEP)
   var grade,gradeCls,advise;
-  if(cep<1){grade='精度极高';gradeCls='grade-excellent';advise='散布极小，一致性卓越，达顶尖竞技水平。';}
-  else if(cep<3){grade='精度优秀';gradeCls='grade-excellent';advise='散布较小，一致性优秀，适合比赛级要求。';}
-  else if(cep<6){grade='精度良好';gradeCls='grade-good';advise='散布良好，一致性较好，可进一步提升动作稳定。';}
-  else if(cep<12){grade='精度一般';gradeCls='grade-pass';advise='散布中等，建议检查瞄准、撒放与姿势一致性。';}
-  else{grade='精度待提升';gradeCls='grade-fail';advise='散布较大，建议强化基础动作与器材调试，减少离群箭。';}
+  if(cep<1){grade='散布很集中';gradeCls='grade-excellent';advise='各箭落点高度集中，组内一致性好；该结论仅限当前靶距与靶面条件，样本量较小时仅供参考，建议同条件下多组对比。';}
+  else if(cep<3){grade='散布较集中';gradeCls='grade-excellent';advise='落点较为集中，一致性较好；跨距离或靶面不可直接用 cm 比较，需先换算角散布（CEP÷靶距）。';}
+  else if(cep<6){grade='散布中等';gradeCls='grade-good';advise='散布中等，建议检查瞄准、撒放与姿势一致性。';}
+  else if(cep<12){grade='散布偏散';gradeCls='grade-pass';advise='落点偏散，建议检查瞄准、撒放与姿势一致性。';}
+  else{grade='散布较散';gradeCls='grade-fail';advise='落点较散，建议强化基础动作与器材调试，减少离群箭。';}
   // 落点表
   var rows=pts.map(function(p,i){
     var r=Math.sqrt((p.x-cx)*(p.x-cx)+(p.y-cy)*(p.y-cy));
@@ -290,16 +295,20 @@ function calc(){
   var tbl=ToolBox.createTable(['箭序','x(cm)','y(cm)','距弹着点(cm)'],rows);
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">('+cx.toFixed(2)+', '+cy.toFixed(2)+')</div><div class="label">平均弹着点 cm</div></div>'+
+    '<div class="data-card"><div class="num">'+offBull.toFixed(2)+'</div><div class="label">弹着点偏离靶心 cm</div></div>'+
     '<div class="data-card"><div class="num">'+cep.toFixed(2)+'</div><div class="label">CEP 散布半径 cm</div></div>'+
-    '<div class="data-card"><div class="num">'+sigma.toFixed(2)+'</div><div class="label">径向标准差 σ</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
+    '<div class="data-card"><div class="num">'+sigma.toFixed(2)+'</div><div class="label">径向标准差 σ（半径方向波动）</div></div>'+
+    '<div class="data-card"><div class="num">'+xRange.toFixed(2)+' / '+yRange.toFixed(2)+'</div><div class="label">横向 / 竖向散布 cm</div></div>'+
     '<div class="data-card"><div class="num">'+r95.toFixed(2)+'</div><div class="label">R95 半径 cm</div></div>'+
     '<div class="data-card"><div class="num">'+extreme.toFixed(2)+'</div><div class="label">极端散布 cm</div></div>'+
     '<div class="data-card"><div class="num">'+meanDist.toFixed(2)+'</div><div class="label">平均半径 cm</div></div>'+
     '</div>'+
-    '<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">精度评级：'+grade+'（'+n+'支箭）</span></div>'+
+    '<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">散布评级：'+grade+'（'+n+'支箭）</span></div>'+
     '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>'+
+    '<div class="info-box" style="margin-top:8px;font-size:13px;">ℹ️ 径向标准差 σ 只反映各箭到质心距离（半径）之间的波动，不衡量落点是否集中：若多支箭均匀落在以质心为圆心的同一圆周上，半径彼此接近，σ 可接近 0，但整体并不聚集。判断整体密集度需结合平均弹着点偏离靶心距离、CEP/R95、横向与竖向散布范围以及极端散布综合看。</div>'+
+    '<div class="info-box" style="margin-top:8px;font-size:13px;">⚠️ 未记录射距、靶面规格与项目，cm 阈值不构成竞技水平评定；少量样本存在不确定性，请在同一条件下做历史对比。</div>'+
     '<div style="margin-top:12px;overflow-x:auto;">'+tbl+'</div>';try{ if(typeof cep==='number'&&isFinite(cep)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:cep,unit:'',bands:[{"lo":0,"hi":1,"label":{"zh":"精度极高","en":"Very high accuracy"},"color":"#065F46"},{"lo":1,"hi":3,"label":{"zh":"精度优秀","en":"Excellent accuracy"},"color":"#84CC16"},{"lo":3,"hi":6,"label":{"zh":"精度良好","en":"Good accuracy"},"color":"#92400E"},{"lo":6,"hi":null,"label":{"zh":"精度一般","en":"Fair accuracy"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='射箭散布半径\n箭数: '+n+'\n平均弹着点: ('+cx.toFixed(2)+', '+cy.toFixed(2)+') cm\nCEP散布半径: '+cep.toFixed(2)+' cm\n径向标准差σ: '+sigma.toFixed(2)+' cm\nR95半径: '+r95.toFixed(2)+' cm\n极端散布: '+extreme.toFixed(2)+' cm\n平均半径: '+meanDist.toFixed(2)+' cm\n评级: '+grade;

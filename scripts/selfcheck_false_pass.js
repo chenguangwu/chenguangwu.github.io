@@ -61,8 +61,16 @@ function extractCases(src) {
   }
   if (end === -1) return null;
   const casesSrc = src.slice(start, end + 1).replace(marker, "[");
-  // eslint-disable-next-line no-eval
-  return eval(casesSrc);
+  try {
+    // eslint-disable-next-line no-eval
+    return eval(casesSrc);
+  } catch (e) {
+    // 模板字面量/正则中的引号仍可能让轻量扫描提前收口；回退到整段切片，由 JS 自己解析。
+    const mainIdx = src.search(/\nasync function main|\nfunction main/);
+    const fallbackEnd = mainIdx > start ? src.lastIndexOf("\n];", mainIdx) : -1;
+    if (fallbackEnd === -1) throw e;
+    return new Function("return " + src.slice(start, fallbackEnd + 3).replace(marker, "["))();
+  }
 }
 
 function hasRealInputs(c) {

@@ -146,7 +146,7 @@
           <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">z = (x̄ − μ₀)/(σ/√n)　t = (x̄ − μ₀)/(s/√n)</div>
-      <div class="formula-desc">按检验类型把统计量换算为 p 值：z 检验查标准正态、t 检验查 t 分布（df=n−1）、卡方检验查 χ² 分布；支持单尾/双尾，p 小于显著性水平即拒绝原假设。</div>
+      <div class="formula-desc">p 值的通用定义是：在原假设 H₀ 成立时，得到与观测统计量同等或更极端结果的概率；“更极端”的方向由所选尾部决定。右尾为统计量 ≥ 观测值，左尾为 ≤ 观测值，双侧为两端等极端区域（双尾 p = 2×较小尾概率，但以观测点所在方向为准，不是任意方向单侧的两倍）。t 检验的自由度由具体模型决定：单样本与配对为 n−1，两独立样本（等方差）为 n₁+n₂−2，Welch 检验用 Satterthwaite 近似；卡方检验 df 由列联表或拟合模型确定。p 小于显著性水平即拒绝原假设。</div>
     </div>
 <div class="input-row">
         <div><label for="z0">Z 统计量</label><input type="number" id="z0" value="1.96" step="any" placeholder="如 1.96"></div>
@@ -187,7 +187,7 @@
   </div>
   <div class="card">
     <h2>📋 P 值含义</h2>
-    <div class="formula-display">p = P(检验统计量 ≥ 观测值 | H₀ 为真)</div>
+    <div class="formula-display">p = P(同等或更极端统计量 | H₀ 为真)</div>
     <div class="info-box">
       <strong>判读：</strong><br>
       • p &lt; α：拒绝原假设 H₀（统计显著）<br>
@@ -278,8 +278,9 @@ function setMode(m){
 function fmt(x){
   if(!isFinite(x)) return '未定义';
   if(x===0) return '0';
-  if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(6);
-  return (Math.round(x*1e10)/1e10).toLocaleString();
+  // 概率/α 用 6 位有效数字；<1e-4 走科学计数，避免 0.0001 被默认 toLocaleString 显示成 0
+  if(Math.abs(x)<1e-4||Math.abs(x)>=1e6) return x.toExponential(4);
+  return Number(x.toPrecision(6)).toLocaleString('en-US',{maximumSignificantDigits:6});
 }
 // erf 级数：|x|≤1 时收敛极快、精度接近双精度（供中央区使用）
 function erfSeries(x){
@@ -457,7 +458,7 @@ function calculate(){
   html+=`<div class="step-line"><strong>步骤 2：</strong>计算 ${distName} 分布的累积概率</div>`;
   html+=`<div class="step-line"><strong>步骤 3：</strong>p 值 = ${fmt(p)}</div>`;
   if(usedApprox) html+=`<div class="step-line" style="color:var(--text-muted);"><strong>${__t('大自由度说明：','Large-df note: ')}</strong>${__t('df ≥ 200 时采用 Wilson–Hilferty 正态近似，误差随 df 增大迅速减小；极端尾部或临界结论请用统计软件复核。','df ≥ 200 uses the Wilson–Hilferty normal approximation; its error shrinks rapidly as df grows. Verify extreme tails or borderline decisions with statistical software.')}</div>`;
-  html+=`<div class="step-line"><strong>步骤 4：</strong>比较 p 与 α = ${alpha}</div>`;
+  html+=`<div class="step-line"><strong>步骤 4：</strong>比较 p 与 α = ${fmt(alpha)}</div>`;
   html+=`<div class="step-line"><strong>结论：</strong>${reject?'<span style="color:var(--danger)">p &lt; α，统计显著，拒绝原假设 H₀</span>':'<span style="color:var(--success)">p ≥ α，不显著，不拒绝原假设 H₀</span>'}</div>`;
   const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;
 }

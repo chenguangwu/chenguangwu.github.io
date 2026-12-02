@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据冰箱容积、能效等级、环境温度估算日耗电量和年电费">Estimate a refrigerator's daily and yearly energy use from its volume, efficiency grade, ambient temperature and electricity price.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">冰箱耗电容积估算法（本页代码口径）：基础耗电=(容积÷100)×0.26（kWh/天）；能效系数 1 级 0.8、2 级 1.0、3 级 1.3；环境温度系数 ≤16℃ 为 0.70、≤22 为 0.85、≤28 为 1.00、≤32 为 1.20、≤38 为 1.45、&gt;38 为 1.70；开门频率系数 低/中/高/极高=0.85/1.0/1.2/1.4；日耗电=基础耗电×能效系数×温度系数×频率系数，年耗电=日耗电×365，年电费=年耗电×电价，月均=年值÷12。校验：容积/温度/电价任一为空时提示补填，不再静默套默认值；电价可为 0（0–2 元/kWh）。判据（省电建议分支）：3 级能效建议换 1/2 级；环境温度 ≥32℃ 建议移至阴凉通风处；日耗电 &gt;1.5 且容积 &lt;500L 建议查门封条与除霜；容积 &gt;600L 建议避免空载；否则耗电正常。</div>
+      <div class="formula-eq">冰箱耗电容积估算法（本页代码口径）：基础耗电=(容积÷100)×0.26（kWh/天）；能效系数 1 级 0.8、2 级 1.0、3 级 1.3；环境温度系数 ≤16℃ 为 0.70、≤22 为 0.85、≤28 为 1.00、≤32 为 1.20、≤38 为 1.45、&gt;38 为 1.70；开门频率系数 低/中/高/极高=0.85/1.0/1.2/1.4；日耗电=基础耗电×能效系数×温度系数×频率系数，年耗电=日耗电×365，年电费=年耗电×电价，月均=年值÷12。若填写「标签/实测日耗电」，则直接以该实测/铭牌值为日耗电基准，不再套用容积×系数模型。上述系数为常见机型的典型估算值，仅用于粗略横向比较，不是某一产品的实测功耗，实际还受型号、存放量、门封条、除霜与开门习惯影响。校验：容积/温度/电价任一为空时提示补填，不再静默套默认值；电价可为 0（0–2 元/kWh）；实测日耗电留空按模型估算，填写须为非负有限值。判据（省电建议分支）：3 级能效建议换 1/2 级；环境温度 ≥32℃ 建议移至阴凉通风处；日耗电 &gt;1.5 且容积 &lt;500L 建议查门封条与除霜；容积 &gt;600L 建议避免空载；否则耗电正常。</div>
       <p class="formula-desc">根据冰箱容积、能效等级、环境温度估算日耗电量和年电费</p>
     </div>
 
@@ -163,6 +163,12 @@
       <div>
         <label for="elecPrice">电价 (元/kWh)</label>
         <input type="number" id="elecPrice" value="0.58" min="0" max="2" step="0.01" oninput="calc()" placeholder="如 0.58（0–2）">
+      </div>
+    </div>
+    <div class="input-row">
+      <div>
+        <label for="measuredKwh">标签/实测日耗电 (kWh/天，选填)</label>
+        <input type="number" id="measuredKwh" value="" min="0" step="0.01" oninput="calc()" placeholder="填了以此为基准，留空按模型估算">
       </div>
     </div>
 
@@ -318,29 +324,47 @@
 <script>
 var currentFreq = 1.0;
 
+function clearFridgeOutput() {
+  var vt = document.getElementById('vizText');
+  if (vt) vt.textContent = '输入参数开始估算';
+  setMeter('dayBar', 0, 3, '0 kWh/天');
+  setMeter('yearBar', 0, 800, '0 kWh/年');
+  setMeter('costBar', 0, 500, '¥0/年');
+  document.getElementById('result').innerHTML = '';
+}
+
 function calc() {
 var __fpEn=false;try{__fpEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['volume','envTemp','elecPrice'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Fill in the required inputs before calculating':'请填写必要的输入参数后再计算')+'</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){clearFridgeOutput();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Fill in the required inputs before calculating':'请填写必要的输入参数后再计算')+'</p>';return;}
   var __fpVolRaw=String(document.getElementById('volume').value).trim();
   var __fpTempRaw=String(document.getElementById('envTemp').value).trim();
-  if(__fpVolRaw===''||__fpTempRaw===''){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Fill in volume and ambient temperature before calculating':'请填写容积和环境温度后再计算')+'</p>';return;}
+  if(__fpVolRaw===''||__fpTempRaw===''){clearFridgeOutput();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Fill in volume and ambient temperature before calculating':'请填写容积和环境温度后再计算')+'</p>';return;}
   const volume=Number(__fpVolRaw);
   const effLevel = parseInt(document.getElementById('efficiency').value);
   const envTemp=Number(__fpTempRaw);
-  if(!Number.isFinite(volume)||volume<=0||!Number.isFinite(envTemp)||envTemp<0||envTemp>60){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Volume must be positive and ambient temperature must be 0–60°C':'容积须为正数，环境温度须在 0–60℃ 之间')+'</p>';return;}
+  if(!Number.isFinite(volume)||volume<=0||!Number.isFinite(envTemp)||envTemp<0||envTemp>60){clearFridgeOutput();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Volume must be positive and ambient temperature must be 0–60°C':'容积须为正数，环境温度须在 0–60℃ 之间')+'</p>';return;}
   var __fpPriceRaw=String(document.getElementById('elecPrice').value).trim();
-  if(__fpPriceRaw===''){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Electricity price is required; enter 0 for free electricity':'请填写电价；零电价请显式填 0')+'</p>';return;}
+  if(__fpPriceRaw===''){clearFridgeOutput();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Electricity price is required; enter 0 for free electricity':'请填写电价；零电价请显式填 0')+'</p>';return;}
   const price=Number(__fpPriceRaw);
-  if(!Number.isFinite(price)||price<0||price>2){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Electricity price must be between 0 and 2 CNY/kWh':'电价须在 0–2 元/kWh 之间')+'</p>';return;}
+  if(!Number.isFinite(price)||price<0||price>2){clearFridgeOutput();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Electricity price must be between 0 and 2 CNY/kWh':'电价须在 0–2 元/kWh 之间')+'</p>';return;}
 
-  const basePer100L = 0.26; // kWh per 100L per day
+  var __fpMeasRaw=String(document.getElementById('measuredKwh').value).trim();
+  var measured=null;
+  if(__fpMeasRaw!==''){
+    measured=Number(__fpMeasRaw);
+    if(!Number.isFinite(measured)||measured<0){clearFridgeOutput();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__fpEn?'Labeled/measured daily consumption must be a non-negative finite number; leave blank to use the model estimate':'标签/实测日耗电须为不小于 0 的有限数值；留空则按模型估算')+'</p>';return;}
+  }
+
+  const basePer100L = 0.26; // kWh per 100L per day（典型估算系数，非某一产品实测值）
   const effFactor = effLevel === 1 ? 0.8 : effLevel === 2 ? 1.0 : 1.3;
   const tempFactor = getTempFactor(envTemp);
 
   const baseDayKwh = (volume / 100) * basePer100L;
-  const dayKwh = baseDayKwh * effFactor * tempFactor * currentFreq;
+  var dayKwh;
+  if(measured!=null){ dayKwh=measured; }
+  else { dayKwh = baseDayKwh * effFactor * tempFactor * currentFreq; }
   const yearKwh = dayKwh * 365;
   const yearCost = yearKwh * price;
   const monthCost = yearCost / 12;
@@ -359,14 +383,19 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   html += '</div>';
 
   html += '<div style="margin-top:12px;font-size:13px;color:var(--text-secondary);line-height:1.8;">';
-  html += '<p>基础耗电 = (' + volume + ' ÷ 100) × 0.26 = <strong>' + baseDayKwh.toFixed(3) + ' kWh/天</strong></p>';
-  html += '<p>能效系数（' + effLevel + '级）= <strong>' + effFactor + '</strong></p>';
-  html += '<p>环境温度系数（' + envTemp + '℃）= <strong>' + tempFactor + '</strong></p>';
-  html += '<p>开门频率系数 = <strong>' + currentFreq + '</strong></p>';
-  html += '<p>实际日耗电 = ' + baseDayKwh.toFixed(3) + ' × ' + effFactor + ' × ' + tempFactor + ' × ' + currentFreq + ' = <strong>' + dayKwh.toFixed(2) + ' kWh/天</strong></p>';
+  if(measured!=null){
+    html += '<p>基准：标签/实测日耗电 = <strong>' + measured.toFixed(2) + ' kWh/天</strong>（优先采用铭牌或实测值，不再套用容积×系数模型）</p>';
+  } else {
+    html += '<p>基础耗电 = (' + volume + ' ÷ 100) × 0.26 = <strong>' + baseDayKwh.toFixed(3) + ' kWh/天</strong></p>';
+    html += '<p>能效系数（' + effLevel + '级）= <strong>' + effFactor + '</strong></p>';
+    html += '<p>环境温度系数（' + envTemp + '℃）= <strong>' + tempFactor + '</strong></p>';
+    html += '<p>开门频率系数 = <strong>' + currentFreq + '</strong></p>';
+    html += '<p>模型估算日耗电 = ' + baseDayKwh.toFixed(3) + ' × ' + effFactor + ' × ' + tempFactor + ' × ' + currentFreq + ' = <strong>' + dayKwh.toFixed(2) + ' kWh/天</strong></p>';
+  }
   html += '<p>年耗电 = ' + dayKwh.toFixed(2) + ' × 365 = <strong>' + yearKwh.toFixed(0) + ' kWh/年</strong></p>';
   html += '<p>年电费 = ' + yearKwh.toFixed(0) + ' × ¥' + price + ' = <strong>¥' + yearCost.toFixed(0) + '</strong></p>';
   html += '</div>';
+  html += '<div class="tip-box tip-warn" style="margin-top:8px;font-size:12px;line-height:1.7;">模型系数（每 100L 每天 0.26 kWh、能效/温度/开门频率修正）为常见机型的典型估算值，用于粗略横向比较，不是某一产品的实测功耗；实际耗电还受品牌型号、存放量、门封条、除霜状态与开门习惯影响。有铭牌标称日耗电或实测数据时，请以上方「标签/实测日耗电」为准。</div>';
 
   const tip = getTip(effLevel, envTemp, dayKwh, volume);
   html += '<div class="tip-box tip-info" style="margin-top:12px;">' + tip + '</div>';
@@ -496,6 +525,7 @@ function __fridge_power_estimatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out['freqFactor']=String(currentFreq);
     return out;
 }
 function __fridge_power_estimatorResText(){
@@ -534,13 +564,15 @@ function __fridge_power_estimatorRender(keys,rk,en){
             __fridge_power_estimator_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='freqFactor') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                var fk=rec.freqFactor;
+                if(fk!=null){var fv=Number(fk);currentFreq=Number.isFinite(fv)&&fv>0?fv:1.0;}
                 calc();
             }catch(e2){}
             __fridge_power_estimator_skip=false;

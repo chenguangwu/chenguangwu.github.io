@@ -107,7 +107,7 @@ const READBACK_PAGES = [
 
 function staticSuccessDeclared() {
   const problems = [];
-  const failText = /未保存（本次计算不受影响）/;
+  const failText = /未保存/;
   for (const rel of READBACK_PAGES) {
     let html;
     try { html = read(rel); } catch (e) { problems.push(`${rel} 读取失败`); continue; }

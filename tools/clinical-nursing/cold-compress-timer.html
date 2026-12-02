@@ -158,7 +158,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据冷敷部位和目的计算安全冷敷时长，提供计时提醒，防止冻伤。每次冷敷后需间隔休息。">Cold Compress Timer</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">安全冷敷时长 = 部位基准时长 × 敏感度系数；一般部位 20 分钟、敏感或儿童部位 10 至 15 分钟；每次冷敷后间歇 30 至 60 分钟，24 小时内不超过 4 至 6 次，期间每 5 分钟检查一次皮肤色泽与感觉。</div>
+      <div class="formula-eq">安全冷敷时长起始参考 = 部位基准时长 × 敏感度系数；一般部位 20 分钟、敏感或儿童部位 10 至 15 分钟；每次冷敷后间歇 30 至 60 分钟，24 小时内不超过 4 至 6 次，期间每 5 分钟检查一次皮肤色泽与感觉。系数、休息间隔与次数均为起始参考，须由专业人员按伤情、循环、感觉与医嘱调整；不是个体治疗方案。</div>
   
 </div>
 
@@ -173,13 +173,18 @@
       <div>
         <div data-tb="preset" data-tb-presets='[{"label":"敏感皮肤冷敷","labelEn":"Sensitive skin","values":{"sensitivity":"sensitive"}},{"label":"糖尿病末梢循环差","labelEn":"Diabetes, poor circulation","values":{"sensitivity":"diabetic"}},{"label":"正常皮肤冷敷","labelEn":"Normal skin","values":{"sensitivity":"normal"}}]'></div>
 <label for="sensitivity">患者皮肤敏感度</label>
-        <select id="sensitivity" onchange="calc()">
+        <select id="sensitivity" onchange="changeSensitivity(this)">
           <option value="normal">正常皮肤</option>
           <option value="sensitive">敏感皮肤</option>
           <option value="diabetic">糖尿病/末梢循环差</option>
           <option value="elderly">老年/皮肤薄</option>
         </select>
       </div>
+    </div>
+    <div class="input-row">
+      <div><label for="orderMinutes">医嘱单次时长（分钟，留空用建议值）</label><input type="number" id="orderMinutes" min="1" max="60" step="1" placeholder="如 10" oninput="calc()"></div>
+      <div><label for="orderRest">医嘱间隔休息（分钟，留空用参考）</label><input type="number" id="orderRest" min="1" max="180" step="1" placeholder="如 45" oninput="calc()"></div>
+      <div><label for="orderMax">医嘱每日次数上限（留空用参考）</label><input type="number" id="orderMax" min="1" max="12" step="1" placeholder="如 4" oninput="calc()"></div>
     </div>
     <div class="timer-display" id="timerDisplay">
       <div class="progress-ring">
@@ -191,15 +196,16 @@
       </div>
       <div class="time" id="timerTime">20:00</div>
       <div class="status" id="timerStatus">就绪</div>
+      <div id="runningPlan" style="font-size:13px;color:var(--text-muted);margin-top:6px;"></div>
       <div class="timer-controls">
         <button type="button" class="btn primary" id="startBtn" onclick="toggleTimer()">▶ 开始冷敷</button>
         <button type="button" class="btn" onclick="resetTimer()">↺ 重置</button>
       </div>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__cold_compress_timerExport()">导出明细 CSV</button></div><div class="result-box" id="result" style="margin-top:12px;">
-      <div class="sensitivity-item"><span>建议单次冷敷时间</span><span class="check" id="coldTime">20分钟</span></div>
-      <div class="sensitivity-item"><span>间隔休息时间</span><span class="check" id="restTime">30分钟</span></div>
-      <div class="sensitivity-item"><span>每日冷敷次数上限</span><span class="check" id="maxTimes">4-6次</span></div>
+      <div class="sensitivity-item"><span>冷敷单次时长（建议/医嘱）</span><span class="check" id="coldTime">20分钟</span></div>
+      <div class="sensitivity-item"><span>间隔休息（参考/医嘱）</span><span class="check" id="restTime">30分钟</span></div>
+      <div class="sensitivity-item"><span>每日次数上限（参考/医嘱）</span><span class="check" id="maxTimes">4-6次</span></div>
       <div class="sensitivity-item"><span>皮肤观察频率</span><span class="check" id="checkFreq">每5分钟</span></div>
     </div> <div id="cold_compress_timerTable"></div> <div id="cold_compress_timerDiff"></div> <div id="cold_compress_timerChart"></div> <div id="cold_compress_timerHist"></div>
     <div class="info-box">
@@ -212,7 +218,7 @@
       <strong>冻伤预防要点：</strong>冰袋外包裹毛巾，避免直接接触皮肤；冷敷时观察皮肤颜色变化（苍白、发紫应立即停止）。
     </div>
     <div class="tip-box tip-warn" style="margin-top:12px;">
-      警告：糖尿病、末梢循环障碍、感觉障碍患者冷敷时间应减半，并增加观察频率。如出现皮肤苍白、麻木、刺痛应立即停止。
+      警告：糖尿病、末梢循环障碍、感觉障碍患者冷敷时间应减半，并增加观察频率；具体时长、间隔与次数须由专业人员按伤情和医嘱调整。雷诺现象、冷球蛋白血症、冷过敏、严重外周血管病等应避免冷敷。如出现皮肤苍白、麻木、刺痛应立即停止。
     </div>
   </div>
 
@@ -289,6 +295,9 @@
       <li>本工具纯前端运行，数据不会上传到服务器</li>
       <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
       <li>计算结果仅供参考，请以实际应用场景为准</li>
+      <li data-zh="浏览器提醒限制：页面切到后台、设备锁屏/休眠或关闭页面时，定时器可能被节流或停止，无法保证在冷敷结束时提醒；回到前台会按结束时间戳立即结算并显示已完成/超时状态。">Browser reminder limits: when the tab is in the background, the device is locked/asleep, or the page is closed, timers may be throttled or stopped, so an alert at the end of cold application is not guaranteed. On returning to the foreground, the remaining time is recalculated from the end timestamp and the completed/overdue state is shown immediately.</li>
+      <li data-zh="本工具不能作为唯一计时依据。临床使用时请同时使用科室计时器、监护仪或人工计时，并在冷敷前后检查皮肤。">Do not use this page as the sole timing reference. In clinical use, also use a ward timer, monitor or manual count, and inspect the skin before and after cold application.</li>
+      <li data-zh="如需浏览器本地通知，须由用户主动授予通知权限；权限被拒绝或设备不支持时不会有系统提醒。">Browser notifications require the user to grant permission; if permission is denied or the device does not support notifications, no system alert will appear.</li>
   </ul>
 </div>
 <!-- /注意事项区块 -->
@@ -312,8 +321,32 @@ var timerInterval = null;
 var totalSeconds = 0;
 var remainingSeconds = 0;
 var isRunning = false;
+var __coldPlan = null;
+var __coldPartEn = {joint:'Joint', muscle:'Muscle', face:'Face', limb:'Limb', postop:'Post-op'};
+var __coldSensEn = {normal:'Normal skin', sensitive:'Sensitive skin', diabetic:'Diabetes / poor circulation', elderly:'Older adult'};
 
+function __coldElapsedSeconds(){ return Math.max(0, Number(totalSeconds||0) - Number(remainingSeconds||0)); }
+function __coldIsPausedRun(){ return !isRunning && remainingSeconds > 0 && __coldElapsedSeconds() > 0; }
+function __coldConfirmReset(what){
+  if(!__coldIsPausedRun()) return true;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var elapsed=__coldElapsedSeconds(), mins=Math.floor(elapsed/60), secs=elapsed%60;
+  var msg=en
+    ? ('The current timer is paused with '+mins+' min '+secs+' s already elapsed. Changing '+what+' will end this cold-compress session and reset the timer. Continue?')
+    : ('当前计时已暂停，已冷敷 '+mins+' 分 '+secs+' 秒。更改'+what+'将结束本次冷敷并重置计时，是否继续？');
+  try{ return window.confirm(msg); }catch(e){ return true; }
+}
+function changeSensitivity(sel){
+  var prev=__coldPlan?__coldPlan.sens:null;
+  if(!__coldConfirmReset('皮肤敏感度')){ if(prev) sel.value=prev; return; }
+  calc();
+}
 function selectPart(part, btn){
+  if(isRunning){
+    try{ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Pause or reset the timer before changing the body site.':'计时运行中不能更换部位，请先暂停或重置。','warning'); }catch(e){}
+    return;
+  }
+  if(!__coldConfirmReset('冷敷部位')) return;
   currentPart = part;
   document.querySelectorAll('.body-part button').forEach(function(b){ b.classList.remove('active'); });
   btn.classList.add('active');
@@ -321,15 +354,33 @@ function selectPart(part, btn){
   calc();
 }
 
+function clampNum(id,min,max){
+  var el=document.getElementById(id); if(!el) return null;
+  var raw=String(el.value||'').trim(); if(raw==='') return null;
+  var v=parseFloat(raw); if(!isFinite(v)||v<=0) return null;
+  return Math.max(min,Math.min(max,v));
+}
 function calc(){
+  var sensSel = document.getElementById('sensitivity');
+  if(isRunning && __coldPlan && sensSel.value !== __coldPlan.sens){
+    sensSel.value = __coldPlan.sens;
+    try{ ToolBox.showToast(__coldPlan.en?'Sensitivity is locked while the timer runs.':'计时运行中已锁定皮肤敏感度。','warning'); }catch(e){}
+  }
   var cfg = partConfig[currentPart];
-  var sens = sensAdjust[document.getElementById('sensitivity').value];
+  var sens = sensAdjust[sensSel.value];
   
-  var coldTime = Math.round(cfg.time * sens.mult);
-  __EMR_S={pt:currentPart,sv:document.getElementById('sensitivity').value,ct:coldTime};
+  var baseTime = Math.round(cfg.time * sens.mult);
+  var orderMinutes=clampNum('orderMinutes',1,60);
+  var orderRest=clampNum('orderRest',1,180);
+  var orderMax=clampNum('orderMax',1,12);
+  var coldTime = orderMinutes==null ? baseTime : Math.round(orderMinutes);
+  var restTime = orderRest==null ? cfg.rest : Math.round(orderRest);
+  var maxTimes = orderMax==null ? cfg.max : Math.round(orderMax);
+  __EMR_S={pt:currentPart,sv:document.getElementById('sensitivity').value,ct:coldTime,rt:restTime,mx:maxTimes,check:sens.check,orderMin:orderMinutes!=null,orderRest:orderRest!=null,orderMax:orderMax!=null};
   const __g1=coldTime + '分钟';document.getElementById('coldTime').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=cfg.rest + '分钟';document.getElementById('restTime').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  const __g3=cfg.max;document.getElementById('maxTimes').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g2=restTime + '分钟';document.getElementById('restTime').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var maxDisplay=String(maxTimes).indexOf('次')>=0?String(maxTimes):String(maxTimes)+'次';
+  const __g3=maxDisplay;document.getElementById('maxTimes').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=sens.check;document.getElementById('checkFreq').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   
   if(!isRunning){
@@ -339,6 +390,12 @@ function calc(){
   }
 }
 
+function __coldPlanText(){
+  var el=document.getElementById('runningPlan'); if(!el) return;
+  if(!__coldPlan){ el.textContent=''; return; }
+  var en=__coldPlan.en;
+  el.textContent=(en?'Current timer plan: ':'本次计时方案：')+(en?(__coldPartEn[__coldPlan.part]||__coldPlan.part):(partConfig[__coldPlan.part]||{}).name||__coldPlan.part)+' · '+(en?(__coldSensEn[__coldPlan.sens]||__coldPlan.sens):({normal:'正常皮肤',sensitive:'敏感皮肤',diabetic:'糖尿病/末梢循环差',elderly:'老年人'}[__coldPlan.sens]||__coldPlan.sens))+' · '+__coldPlan.minutes+(en?' min (sensitivity locked while running)':' 分钟（运行期间锁定敏感度）');
+}
 function toggleTimer(){
   if(isRunning){
     stopTimer();
@@ -351,11 +408,15 @@ var timerEndAt = 0;
 
 function startTimer(){
   if(remainingSeconds <= 0) resetTimer();
+  var sensSel=document.getElementById('sensitivity');
+  __coldPlan={part:currentPart,sens:sensSel.value,minutes:Math.round(totalSeconds/60),en:(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())};
+  sensSel.disabled=true;
+  __coldPlanText();
   isRunning = true;
   // 以结束时间戳为准：后台标签页/锁屏被节流后回来仍按真实经过时间结算
   timerEndAt = Date.now() + remainingSeconds * 1000;
-  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸ Paused":"⏸ 暂停");
-  document.getElementById('timerStatus').textContent = '冷敷中...';
+  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸ Pause":"⏸ 暂停");
+  document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Cooling in progress…':'冷敷中…');
   document.getElementById('timerStatus').style.color = 'var(--primary)';
   
   timerInterval = setInterval(function(){
@@ -363,7 +424,7 @@ function startTimer(){
     
     if(remainingSeconds <= 300 && remainingSeconds > 60){
       document.getElementById('timerTime').className = 'time warning';
-      document.getElementById('timerStatus').textContent = '即将完成，注意观察皮肤';
+      document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Nearly finished — check the skin':'即将完成，注意观察皮肤');
     }
     
     if(remainingSeconds <= 60 && remainingSeconds > 0){
@@ -376,12 +437,13 @@ function startTimer(){
       stopTimer();
       document.getElementById('timerTime').textContent = '00:00';
       document.getElementById('timerTime').className = 'time danger';
-      document.getElementById('timerStatus').textContent = '冷敷完成！请取下冰袋休息';
+      document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Cooling finished — remove the pack and rest':'冷敷完成！请取下冰袋休息');
       document.getElementById('timerStatus').style.color = 'var(--success)';
       ToolBox.showToast(i18nText('toast.msg074'), 'warning');
       if(navigator.vibrate) navigator.vibrate([500,200,500]);
     }
   }, 1000);
+  try{__cold_compress_timerExtras();}catch(e){}
 }
 
 function syncRemaining(){
@@ -397,27 +459,35 @@ function tickTimer(){
 
 function stopTimer(){
   isRunning = false;
+  var sensSel=document.getElementById('sensitivity'); if(sensSel) sensSel.disabled=false;
+  __coldPlanText();
   if(timerEndAt > 0){ syncRemaining(); timerEndAt = 0; }
-  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Continue":"▶ 继续");
+  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Resume":"▶ 继续");
   if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
   if(remainingSeconds > 0){
-    document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Paused":"已暂停");
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var el=__coldElapsedSeconds(), m=Math.floor(el/60), s2=el%60, rm=Math.ceil(remainingSeconds/60);
+    document.getElementById('timerStatus').textContent = en
+      ? ('Paused — '+m+' min '+s2+' s done, '+rm+' min left. Changing body site or sensitivity will reset this session.')
+      : ('已暂停：已冷敷 '+m+' 分 '+s2+' 秒，剩余约 '+rm+' 分。更改部位或敏感度会重置本次计时。');
     document.getElementById('timerStatus').style.color = 'var(--text-muted)';
   }
 }
 
 function resetTimer(){
   stopTimer();
+  __coldPlan=null; __coldPlanText();
   timerEndAt = 0;
   var cfg = partConfig[currentPart];
   var sens = sensAdjust[document.getElementById('sensitivity').value];
   totalSeconds = Math.round(cfg.time * sens.mult) * 60;
   remainingSeconds = totalSeconds;
   document.getElementById('timerTime').className = 'time';
-  document.getElementById('timerStatus').textContent = '就绪';
+  document.getElementById('timerStatus').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Ready':'就绪');
   document.getElementById('timerStatus').style.color = '';
-  document.getElementById('startBtn').textContent = '▶ 开始冷敷';
+  document.getElementById('startBtn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'▶ Start cooling':'▶ 开始冷敷');
   updateDisplay();
+  try{__cold_compress_timerExtras();}catch(e){}
 }
 
 function updateDisplay(){
@@ -466,7 +536,7 @@ function __emrNote(cfg){
 function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText&&window.__EMR_NOTE) ToolBox.copyText(window.__EMR_NOTE,'tool.copy_ok'); }catch(e){} }
 function __emrData(){
   var el=document.getElementById('result'); if(!el) return;
-  var s=__EMR_S||{pt:'joint',sv:'normal',ct:20};
+  var s=__EMR_S||{pt:'joint',sv:'normal',ct:20,rt:30,mx:'4-6次',check:'每5分钟'};
   var cfg=partConfig[s.pt]||partConfig.joint;
   var sens=sensAdjust[s.sv]||sensAdjust.normal;
   var en=__emrEn();
@@ -474,16 +544,16 @@ function __emrData(){
   var sensZh={normal:'皮肤正常',sensitive:'皮肤敏感',diabetic:'糖尿病/感觉减退',elderly:'老年人'}[s.sv]||s.sv;
   var sensEn={normal:'normal skin',sensitive:'sensitive skin',diabetic:'diabetes or reduced sensation',elderly:'older adult'}[s.sv]||s.sv;
   var hz,he;
-  if(s.sv==='diabetic'||s.sv==='sensitive'||s.sv==='elderly'){ hz='皮肤敏感/感觉减退人群：单次冷敷缩短至 '+s.ct+' 分钟，结束后必须间隔 '+cfg.rest+' 分钟并检查皮肤；因痛觉与温度觉迟钝，禁止凭主观感觉延长冷敷，出现苍白、发绀、麻木立即停止。';
-    he='Reduced skin tolerance: limit each cold application to '+s.ct+' minutes, rest '+cfg.rest+' minutes afterwards and inspect the skin. Because pain and temperature sensation may be blunted, never extend the application on subjective comfort; stop at once if pallor, cyanosis or numbness appears.'; }
-  else { hz='皮肤耐受正常：单次冷敷 '+s.ct+' 分钟、间隔 '+cfg.rest+' 分钟，24 小时内不超过 '+cfg.max+'，每次结束后检查皮肤颜色与感觉。';
-    he='Normal skin tolerance: apply cold for '+s.ct+' minutes with a '+cfg.rest+'-minute rest, no more than '+cfg.max+' in 24 hours, checking skin colour and sensation after each application.'; }
+  if(s.sv==='diabetic'||s.sv==='sensitive'||s.sv==='elderly'){ hz='皮肤敏感/感觉减退人群：单次冷敷缩短至 '+s.ct+' 分钟，结束后必须间隔 '+s.rt+' 分钟并检查皮肤；因痛觉与温度觉迟钝，禁止凭主观感觉延长冷敷，出现苍白、发绀、麻木立即停止。数值为起始参考，须由专业人员按伤情和医嘱调整。';
+    he='Reduced skin tolerance: limit each cold application to '+s.ct+' minutes, rest '+s.rt+' minutes afterwards and inspect the skin. Because pain and temperature sensation may be blunted, never extend the application on subjective comfort; stop at once if pallor, cyanosis or numbness appears. These values are starting references and must be adjusted by a professional according to injury and orders.'; }
+  else { hz='皮肤耐受正常：单次冷敷 '+s.ct+' 分钟、间隔 '+s.rt+' 分钟，24 小时内不超过 '+(String(s.mx).indexOf('次')>=0?s.mx:s.mx+' 次')+'，每次结束后检查皮肤颜色与感觉；数值为起始参考，可按医嘱调整。';
+    he='Normal skin tolerance: apply cold for '+s.ct+' minutes with a '+s.rt+'-minute rest, no more than '+String(s.mx).replace('次','')+' times in 24 hours, checking skin colour and sensation after each application; these are starting references and may be adjusted by order.'; }
   __emrNote({boxId:'result', name:'冷敷时长与皮肤安全评估（'+partZh+'）', nameEn:'Cold Application Duration and Skin Safety ('+partEn+')',
-    result:partZh+'冷敷 · 皮肤条件 '+(en?sensEn:sensZh)+' → 单次 '+s.ct+' 分钟 / 间隔 '+cfg.rest+' 分钟 / 每日 '+cfg.max+' / '+sens.check+'检查皮肤',
-    resultEn:partEn+' cold application; skin condition '+sensEn+'; '+s.ct+' minutes per application, '+cfg.rest+' minutes rest, '+cfg.max+' per day, skin check '+sens.check,
+    result:partZh+'冷敷 · 皮肤条件 '+(en?sensEn:sensZh)+' → 单次 '+s.ct+' 分钟 / 间隔 '+s.rt+' 分钟 / 每日 '+(String(s.mx).indexOf('次')>=0?s.mx:s.mx+' 次')+' / '+s.check+'检查皮肤',
+    resultEn:partEn+' cold application; skin condition '+sensEn+'; '+s.ct+' minutes per application, '+s.rt+' minutes rest, '+String(s.mx).replace('次','')+' times per day, skin check '+s.check,
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'计算口径：单次时长 = 部位基准（关节/肌肉/四肢/术后 20 分钟、面部 15 分钟）× 皮肤敏感系数（正常 1.0、敏感与老年 0.7、糖尿病 0.5），四舍五入取整',
-    extraEn:'calculation: base duration by site (20 minutes for joint, muscle, limb and post-operative; 15 minutes for face) times a sensitivity factor (1.0 normal, 0.7 sensitive or older adult, 0.5 diabetes), rounded'});
+    extra:'计算口径：单次时长起始参考 = 部位基准（关节/肌肉/四肢/术后 20 分钟、面部 15 分钟）× 皮肤敏感系数（正常 1.0、敏感与老年 0.7、糖尿病 0.5），四舍五入取整；系数来自操作经验而非个体处方，已按医嘱调整单次/休息/次数时以医嘱值为准。禁忌与需评估情形：雷诺现象、冷球蛋白血症、冷过敏、严重外周血管病、感觉障碍、儿童及不能表达不适者。',
+    extraEn:'calculation: starting reference = site base (20 minutes for joint, muscle, limb and post-operative; 15 for face) times a sensitivity factor (1.0 normal, 0.7 sensitive or older adult, 0.5 diabetes), rounded. The factors are operational references, not an individual prescription; when ordered values for duration, rest or daily limit are entered, they take precedence. Contraindications and cases needing assessment: Raynaud phenomenon, cryoglobulinemia, cold allergy, severe peripheral vascular disease, sensory impairment, children and those unable to report discomfort.'});
 }
 var __EMR_S;
 var __emrW0=(typeof calc==='function')?calc:null;
@@ -559,6 +629,7 @@ function __cold_compress_timerSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.__timerState=isRunning?'running':(remainingSeconds<=0?'ready':(remainingSeconds<totalSeconds?'paused':'ready'));
     return out;
 }
 function __cold_compress_timerResText(){
@@ -582,12 +653,11 @@ function __cold_compress_timerTime(t){
 function __cold_compress_timerRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys.filter(function(k){return k!=='__tbScore'&&k!=='__timerState';})).concat([en?'Timer status':'计时状态',rk]);
         var rows=arr.map(function(it){
             var row=[__cold_compress_timerTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            for(var i=0;i<keys.length;i++){var k=keys[i]; if(k==='__tbScore'||k==='__timerState') continue; var v=it.d[k];row.push(v==null?'':v);}
+            var st=it.d.__timerState; row.push(st?({running:(en?'Running':'计时中'),paused:(en?'Paused':'已暂停'),ready:(en?'Not started / reset':'未开始/已重置')}[st]||st):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -595,7 +665,9 @@ function __cold_compress_timerRender(keys,rk,en){
         TBKit.util.diffBox('#cold_compress_timerDiff');
         TBKit.history.mount('#cold_compress_timerHist',function(rec){
             __cold_compress_timer_skip=true;
+            var __wasRunning=isRunning;
             try{
+                if(__wasRunning) stopTimer();
                 if(rec.__part&&partConfig[rec.__part]){
                     currentPart=rec.__part;
                     document.querySelectorAll('.body-part button').forEach(function(b){b.classList.remove('active');});
@@ -611,6 +683,11 @@ function __cold_compress_timerRender(keys,rk,en){
                     else{e.value=rec[k];}
                 }
                 calc();
+                if(__wasRunning){
+                    resetTimer(); calc();
+                    var __hen=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+                    ToolBox.showToast(__hen?'The running timer was paused and reset to the restored plan. Tap Start to begin this plan.':'已暂停原计时并按回放方案重新设定，请确认方案后点击「开始冷敷」重新计时。','warning');
+                }
             }catch(e2){}
             __cold_compress_timer_skip=false;
         });
@@ -651,7 +728,7 @@ function __cold_compress_timerExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__part=currentPart;
-    rec.__tbScore=__cold_compress_timerScore(res);
+    rec.__timerState=isRunning?'running':(remainingSeconds<=0?'ready':(remainingSeconds<totalSeconds?'paused':'ready'));
     TBKit.history.record(rec);
     __cold_compress_timerRender(keys,rk,en);
 }

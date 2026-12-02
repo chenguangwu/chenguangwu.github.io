@@ -113,7 +113,7 @@
       "name": "能稳定赢 AI 吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "对纯随机 AI 长期均势；对读规律 AI 可用随机化破其预测，但无必胜法。"
+        "text": "电脑每轮从三种手势独立等概率随机，不读取或记忆玩家的出拳规律；长期约 1/3 胜、1/3 平、1/3 负，不存在必胜法。"
       }
     },
     {
@@ -258,13 +258,13 @@
 <ul class="dd-list">
 <li>休闲对战：人机出拳，记分板与连胜记录。</li>
 <li>决策小游戏：纠结时交给随机。</li>
-<li>算法演示：观察 AI 策略（随机/读规律）。</li>
+<li>随机演示：电脑每轮从三种手势等概率独立随机出拳，不记忆玩家规律。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法（胜负规则）</div><div class="dd-ex-body">石头克剪刀、剪刀克布、布克石头；平局重来。AI 纯随机时玩家长期约 1/3 胜、1/3 平、1/3 负（均势）。含计分板与连胜记录。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">玩家连胜 5 把 → 连胜记录 +5；AI 若用「跟打玩家上把」策略，玩家需故意变招破读。石头/剪刀/布循环相克，无绝对优手。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法（胜负规则）</div><div class="dd-ex-body">石头克剪刀、剪刀克布、布克石头；平局重来。电脑每轮独立等概率随机，玩家长期约 1/3 胜、1/3 平、1/3 负（均势）。含计分板与连胜记录。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">玩家连胜 5 把 → 连胜记录 +5；电脑不记录玩家上一手、也不预判出手模式，纯随机出拳。石头/剪刀/布循环相克，无绝对优手。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>能稳定赢 AI 吗？</dt><dd>对纯随机 AI 长期均势；对读规律 AI 可用随机化破其预测，但无必胜法。</dd>
+<dt>能稳定赢 AI 吗？</dt><dd>电脑每轮从三种手势独立等概率随机，不读取或记忆玩家的出拳规律；长期约 1/3 胜、1/3 平、1/3 负，不存在必胜法。</dd>
 <dt>有平局吗？</dt><dd>同手出相同则平，记入平局数不计入连胜。</dd>
 </dl>
 </div>
@@ -320,6 +320,23 @@ let streak = 0;
 let maxStreak = 0;
 let history = [];
 let isPlaying = false;
+// 局次令牌 + 在途句柄：重置/清空战绩时作废旧局，迟到的动画回调不再结算。
+let playSeq = 0;
+let activeInterval = null;
+let activeTimeout = null;
+
+function _abortPlayState(){
+  if (activeInterval !== null) { clearInterval(activeInterval); activeInterval = null; }
+  if (activeTimeout !== null) { clearTimeout(activeTimeout); activeTimeout = null; }
+  isPlaying = false;
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
+  const pEl = document.getElementById('playerHand');
+  const cEl = document.getElementById('cpuHand');
+  if (pEl) pEl.classList.remove('shaking');
+  if (cEl) cEl.classList.remove('shaking');
+}
+
+function rpsEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
 
 function init() {
   const saved = (function(){try{return JSON.parse(localStorage.getItem('rps-score') || 'null')}catch(e){try{localStorage.removeItem('rps-score')}catch(_){}return null}})();
@@ -343,26 +360,34 @@ function switchTab(id, btn) {
 function play(playerChoice) {
   if (isPlaying) return;
   isPlaying = true;
-  
+  const mySeq = playSeq;
+
   document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
-  
+
   const pEl = document.getElementById('playerHand');
   const cEl = document.getElementById('cpuHand');
   const resultEl = document.getElementById('result');
-  
+
   pEl.classList.add('shaking');
   cEl.classList.add('shaking');
   resultEl.textContent = '';
-  
+
   let shakeCount = 0;
-  const shakeInterval = setInterval(() => {
+  activeInterval = setInterval(() => {
     pEl.textContent = Object.values(hands)[shakeCount % 3];
     cEl.textContent = Object.values(hands)[shakeCount % 3];
     shakeCount++;
   }, 100);
-  
-  setTimeout(() => {
-    clearInterval(shakeInterval);
+
+  activeTimeout = setTimeout(() => {
+    activeTimeout = null;
+    // 已被重置/清空战绩作废的旧局次：直接丢弃，不改动记分与历史。
+    if (mySeq !== playSeq) {
+      activeInterval = null;
+      return;
+    }
+    clearInterval(activeInterval);
+    activeInterval = null;
     pEl.classList.remove('shaking');
     cEl.classList.remove('shaking');
     
@@ -384,25 +409,29 @@ function play(playerChoice) {
       (playerChoice === 'paper' && cpuChoice === 'rock')
     ) {
       result = 'win';
-      resultEl.textContent = '🎉 你赢了！';
+      resultEl.textContent = rpsEn() ? '🎉 You win!' : '🎉 你赢了！';
       resultEl.className = 'result-big result-win';
       score.win++;
       streak++;
       maxStreak = Math.max(maxStreak, streak);
     } else {
       result = 'lose';
-      resultEl.textContent = '😢 你输了！';
+      resultEl.textContent = rpsEn() ? '😢 You lose!' : '😢 你输了！';
       resultEl.className = 'result-big result-lose';
       score.lose++;
       streak = 0;
     }
     
-    history.unshift({ player: playerChoice, cpu: cpuChoice, result, time: new Date().toLocaleString('zh-CN') });
+    history.unshift({ player: playerChoice, cpu: cpuChoice, result, time: new Date().toLocaleString(rpsEn() ? 'en-US' : 'zh-CN') });
     history = history.slice(0, 100);
     
     updateScore();
-    saveState();
-    
+    // 持久化失败（禁用/配额不足）不得阻断交互恢复：记录未落库仅提示，按钮与运行状态在任何情况下复位。
+    var saved = saveState();
+    if (!saved) {
+      try { ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Local record could not be saved; this round stays in session only":"本地记录保存失败，本局成绩仅保留在本次会话", 'warning'); } catch (e) {}
+    }
+
     document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
     isPlaying = false;
   }, 800);
@@ -415,10 +444,10 @@ function updateScore() {
   
   const streakEl = document.getElementById('streakInfo');
   if (streak >= 3) {
-    streakEl.textContent = `🔥 ${streak}连胜！最高${maxStreak}连胜`;
+    streakEl.textContent = rpsEn() ? `🔥 ${streak} win streak! Best ${maxStreak}` : `🔥 ${streak}连胜！最高${maxStreak}连胜`;
     streakEl.className = 'streak hot';
   } else if (streak > 0) {
-    streakEl.textContent = `连胜：${streak}`;
+    streakEl.textContent = rpsEn() ? `Win streak: ${streak}` : `连胜：${streak}`;
     streakEl.className = 'streak';
   } else {
     streakEl.textContent = '';
@@ -426,6 +455,8 @@ function updateScore() {
 }
 
 function resetScore() {
+  playSeq++;                 // 作废在途对局回调
+  _abortPlayState();
   score = { win: 0, lose: 0, draw: 0 };
   streak = 0;
   maxStreak = 0;
@@ -440,6 +471,7 @@ function resetScore() {
 }
 
 function renderStats() {
+  const __en = rpsEn();
   const total = score.win + score.lose + score.draw;
   const winRate = total > 0 ? (score.win / total * 100).toFixed(1) : 0;
   
@@ -447,26 +479,26 @@ function renderStats() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;margin-bottom:20px;">
       <div style="text-align:center;padding:16px;background:var(--bg-card);border-radius:12px;">
         <div style="font-size:28px;font-weight:700;">${total}</div>
-        <div style="font-size:12px;color:var(--text-muted);">总场次</div>
+        <div style="font-size:12px;color:var(--text-muted);">${__en?'Total games':'总场次'}</div>
       </div>
       <div style="text-align:center;padding:16px;background:var(--bg-card);border-radius:12px;">
         <div style="font-size:28px;font-weight:700;color:var(--success);">${winRate}%</div>
-        <div style="font-size:12px;color:var(--text-muted);">胜率</div>
+        <div style="font-size:12px;color:var(--text-muted);">${__en?'Win rate':'胜率'}</div>
       </div>
       <div style="text-align:center;padding:16px;background:var(--bg-card);border-radius:12px;">
         <div style="font-size:28px;font-weight:700;color:var(--warning);">${maxStreak}</div>
-        <div style="font-size:12px;color:var(--text-muted);">最高连胜</div>
+        <div style="font-size:12px;color:var(--text-muted);">${__en?'Best streak':'最高连胜'}</div>
       </div>
     </div>
-    <h4>最近记录</h4>
+    <h4>${__en?'Recent records':'最近记录'}</h4>
   `;
   
   if (history.length === 0) {
-    html += '<p style="color:var(--text-muted);text-align:center;padding:20px;">暂无记录</p>';
+    html += `<p style="color:var(--text-muted);text-align:center;padding:20px;">${__en?'No records yet':'暂无记录'}</p>`;
   } else {
     html += '<div style="max-height:300px;overflow-y:auto;">';
     history.slice(0, 30).forEach(h => {
-      const resultText = h.result === 'win' ? '胜' : h.result === 'lose' ? '负' : '平';
+      const resultText = h.result === 'win' ? (__en?'Win':'胜') : h.result === 'lose' ? (__en?'Lose':'负') : (__en?'Draw':'平');
       const resultColor = h.result === 'win' ? '#065F46' : h.result === 'lose' ? '#B91C1C' : '#92400E';
       html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
         <span>${hands[h.player]} vs ${hands[h.cpu]}</span>
@@ -481,6 +513,8 @@ function renderStats() {
 }
 
 function clearHistory() {
+  playSeq++;
+  _abortPlayState();
   score = { win:0, lose:0, draw:0 };
   streak = 0;
   maxStreak = 0;
@@ -492,7 +526,12 @@ function clearHistory() {
 }
 
 function saveState() {
-  localStorage.setItem('rps-score', JSON.stringify({ score, streak, maxStreak, history }));
+  try {
+    localStorage.setItem('rps-score', JSON.stringify({ score, streak, maxStreak, history }));
+    return true;
+  } catch (e) {
+    return false;
+  }
 }
 
 document.addEventListener('keydown', e => {
@@ -576,8 +615,8 @@ var __tbn=function(){
   if(typeof TBKit==='undefined')return;
   var acc=(function(){if(typeof score==='undefined')return NaN;var t=score.win+score.lose+score.draw;if(t<=0)return NaN;return Math.round(score.win/t*1000)/10;})();
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){if(typeof score==='undefined')return '';var t=score.win+score.lose+score.draw;return score.win+'胜/'+score.lose+'负/'+score.draw+'平 · 共'+t+'局';})();
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var lab=(function(){if(typeof score==='undefined')return '';var t=score.win+score.lose+score.draw;return EN?score.win+'W / '+score.lose+'L / '+score.draw+'D · '+t+' games':score.win+'胜/'+score.lose+'负/'+score.draw+'平 · 共'+t+'局';})();
   var LBL=EN?'Win Rate (%)':'记录累计胜率(%)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
           :{hist:'历史记录',sc:'记录值',no:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号"),time:'时间',exp:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Export CSV":"导出 CSV"),file:'history.csv',col:'备注'};

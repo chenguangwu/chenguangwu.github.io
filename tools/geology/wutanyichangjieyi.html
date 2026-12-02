@@ -132,7 +132,7 @@
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入异常幅值、半宽与梯度，结合形态特征推断可能地质体">Qualitatively interpret geophysical anomalies from amplitude.</p>
 <div class="card formula-box">
   <h3>📐 计算公式</h3>
-  <div class="formula-eq">物探异常半定量解译（本页代码口径）：推测埋深≈异常半宽 W÷1.31（m，Peters 半宽法）。分级判据——磁异常幅值 &gt;500nT 高/&gt;100nT 中/其余低，重力幅值 &gt;5mGal 高/&gt;1mGal 中/其余低；范围 W&gt;200m 大/&gt;50m 中/其余小；梯度 &gt;5 陡/&gt;1 中/其余缓；埋深 &gt;150m 深部/&gt;30m 中等/其余浅部。校验：幅值非数字、半宽 ≤0 或梯度 &lt;0 提示「请输入有效幅值、半宽（&gt;0）、梯度（≥0）」。解译按类型联动幅值×范围组合输出矿体/岩基等候选解。</div>
+  <div class="formula-eq">物探异常半定量解译（本页代码口径）：推测埋深≈异常半宽 W÷1.31（m，Peters 半宽法，经验系数 1.31 仅适用于近似等轴、产状简单的磁性体）。分级判据——磁异常幅值 &gt;500nT 高/&gt;100nT 中/其余低，重力幅值 &gt;5mGal 高/&gt;1mGal 中/其余低；范围 W&gt;200m 大/&gt;50m 中/其余小；梯度 &gt;5 陡/&gt;1 中/其余缓；埋深 &gt;150m 深部/&gt;30m 中等/其余浅部。校验：幅值非数字、半宽 ≤0 或梯度 &lt;0 提示「请输入有效幅值、半宽（&gt;0）、梯度（≥0）」。解译按类型联动幅值×范围×梯度组合输出候选解释；异常符号（正/负）参与推断，负异常不作矿体定性；候选解释需结合地质与实测资料核验，不构成定性结论。</div>
   <p class="formula-desc">磁异常幅值 > 500 nT 为高幅值、> 100 nT 中幅值；重力异常 > 5 mGal 为高、> 1 mGal 为中；结合半宽（> 200 m 大范围）与梯度分级判读地质体类型与埋深。</p>
 </div>
 <div class="input-row">
@@ -196,38 +196,51 @@ function calc(){
   setInv(document.getElementById('grad'),isNaN(g)||g<0);
   if(isNaN(amp)||isNaN(w)||isNaN(g)||w<=0||g<0){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效幅值、半宽（&gt;0）、梯度（≥0）</div>';return;}
   var absA=Math.abs(amp);
+  var signInfo=amp>=0?'正异常':'负异常';
   var ampLevel=type==='mag'?(absA>500?'高幅值':absA>100?'中幅值':'低幅值'):(absA>5?'高幅值':absA>1?'中幅值':'低幅值');
   var wLevel=w>200?'大范围':(w>50?'中等范围':'小范围');
   var gLevel=g>5?'陡梯度':(g>1?'中等梯度':'缓梯度');
   var depthEst=w/1.31;
   var depthLevel=depthEst>150?'深部':(depthEst>30?'中等埋深':'浅部');
+  function formParts(){
+    var parts=[ampLevel,wLevel];
+    if(g>5)parts.push(gLevel);
+    return parts.join('+');
+  }
   var interpretations=[];
   if(type==='mag'){
-    if(absA>500&&w<=50){interpretations.push({body:'强磁性浅埋矿体/磁性岩体',conf:'高',reason:'高幅值+小范围+陡梯度，典型浅埋强磁性体'});}
-    if(absA>500&&w>200){interpretations.push({body:'大规模磁性岩基/区域变质带',conf:'中',reason:'高幅值+大范围，反映深部大规模磁性体'});}
-    if(absA>100&&w>50&&w<=200){interpretations.push({body:'中等规模岩脉/接触带',conf:'中',reason:'中幅值+中等范围，常见岩脉或岩体接触带'});}
-    if(absA<=100){interpretations.push({body:'弱磁性异常/背景波动或浅表干扰',conf:'低',reason:'低幅值，可能为浅表干扰或无显著磁性体'});}
-    if(g>5&&w<=50){interpretations.push({body:'板状磁性体/矿脉',conf:'中',reason:'陡梯度+小范围，形态陡变符合板状体特征'});}
+    if(amp<0){
+      interpretations.push({body:'磁性偏低/负磁异常体（可能为退磁岩层或非磁性夹层）',match:'中',reason:'负磁异常反映围岩相对低磁性，不宜直接判为磁性矿体'});
+    }
+    if(absA>500&&w<=50){interpretations.push({body:'强磁性浅埋磁性岩体/矿体候选',match:'高',reason:formParts()+'，形态符合浅埋强磁性体'});}
+    if(absA>500&&w>200){interpretations.push({body:'大规模磁性岩基/区域变质带候选',match:'中',reason:'高幅值+大范围，反映深部大规模磁性体'});}
+    if(absA>100&&w>50&&w<=200){interpretations.push({body:'中等规模岩脉/接触带候选',match:'中',reason:'中幅值+中等范围，常见岩脉或岩体接触带'});}
+    if(absA<=100){interpretations.push({body:'弱磁性异常/背景波动或浅表干扰候选',match:'低',reason:'低幅值，可能为浅表干扰或无显著磁性体'});}
+    if(g>5&&w<=50){interpretations.push({body:'板状磁性体/矿脉候选',match:'中',reason:'陡梯度+小范围，形态陡变符合板状体特征'});}
   }else{
-    if(absA>5&&w>200){interpretations.push({body:'致密大岩基/区域密度异常带',conf:'高',reason:'高幅值+大范围，反映深部高密度体'});}
-    if(absA>5&&w<=50){interpretations.push({body:'致密金属矿体/铬铁矿',conf:'中',reason:'高幅值+小范围，符合致密矿体特征'});}
-    if(absA>1&&w>50&&w<=200){interpretations.push({body:'中等密度岩体/构造破碎带',conf:'中',reason:'中幅值+中等范围，常见岩体或构造带'});}
-    if(absA<=1){interpretations.push({body:'弱密度异常/沉积层起伏',conf:'低',reason:'低幅值，可能为沉积层或构造起伏'});}
+    if(amp<0){
+      interpretations.push({body:'低密度体/沉积凹陷或充填层候选',match:'中',reason:'负重力异常反映相对低密度，不宜直接判为致密矿体'});
+    }
+    if(absA>5&&w>200){interpretations.push({body:'致密大岩基/区域密度异常带候选',match:'中',reason:'高幅值+大范围，反映深部高密度体'});}
+    if(absA>5&&w<=50){interpretations.push({body:'致密高密度体候选（金属矿体/岩体需实测验证）',match:'中',reason:'高幅值+小范围，符合致密体特征'});}
+    if(absA>1&&w>50&&w<=200){interpretations.push({body:'中等密度岩体/构造破碎带候选',match:'中',reason:'中幅值+中等范围，常见岩体或构造带'});}
+    if(absA<=1){interpretations.push({body:'弱密度异常/沉积层起伏候选',match:'低',reason:'低幅值，可能为沉积层或构造起伏'});}
   }
-  if(interpretations.length===0){interpretations.push({body:'综合性异常，需结合地质资料进一步解译',conf:'中',reason:'形态特征介于典型类型之间'});}
+  if(interpretations.length===0){interpretations.push({body:'综合性异常，需结合地质资料进一步解译',match:'中',reason:'形态特征介于典型类型之间'});}
   var interpHtml=interpretations.map(function(it){
-    var color=it.conf==='高'?'#065F46':it.conf==='中'?'#92400E':'#6B7280';
-    return '<div class="data-card"><div class="num" style="font-size:15px;color:'+color+';">'+ToolBox.escHtml(it.body)+'</div><div class="label">'+it.conf+'置信 · '+ToolBox.escHtml(it.reason)+'</div></div>';
+    var color=it.match==='高'?'#065F46':it.match==='中'?'#92400E':'#6B7280';
+    return '<div class="data-card"><div class="num" style="font-size:15px;color:'+color+';">'+ToolBox.escHtml(it.body)+'</div><div class="label">候选解释 · 形态匹配：'+it.match+' · '+ToolBox.escHtml(it.reason)+'</div></div>';
   }).join('');
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+ampLevel+'</div><div class="label">幅值特征</div></div>'+
     '<div class="data-card"><div class="num">'+wLevel+'</div><div class="label">范围特征</div></div>'+
     '<div class="data-card"><div class="num">'+gLevel+'</div><div class="label">梯度特征</div></div>'+
-    '<div class="data-card"><div class="num">'+depthLevel+'</div><div class="label">推测埋深</div></div>'+
+    '<div class="data-card"><div class="num">'+signInfo+'</div><div class="label">异常符号</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:8px;">估算埋深 ≈ '+depthEst.toFixed(1)+' m（Peters 半宽法）</div>'+
+    '<div class="info-box" style="margin-top:8px;">估算埋深 ≈ '+depthEst.toFixed(1)+' m（Peters 半宽法，经验系数 1.31 适用于近似等轴、产状简单的磁性体；重力异常仅作粗略参考）</div>'+
+    '<div class="info-box" style="margin-top:6px;font-size:12px;color:var(--text-muted);">以上均为形态匹配的候选解释，阈值为经验分级，不构成地质体定性或储量结论；异常符号（正/负）须结合目标体与围岩的物性差异判断，最终解释应结合地质、钻井/取样与定量反演核验。</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+interpHtml+'</div>';
-  lastResult='物探异常解译（'+typeN+'）\n异常幅值 A = '+amp+' '+(type==='mag'?'nT':'mGal')+'\n异常半宽 W = '+w+' m\n最大梯度 G = '+g+'\n特征：'+ampLevel+' / '+wLevel+' / '+gLevel+'\n推测埋深 ≈ '+depthEst.toFixed(1)+' m\n\n可能地质体推断：\n'+interpretations.map(function(it){return '· ['+it.conf+'置信] '+it.body+'（'+it.reason+'）';}).join('\n');
+  lastResult='物探异常解译（'+typeN+'）\n异常幅值 A = '+amp+' '+(type==='mag'?'nT':'mGal')+'（'+signInfo+'）\n异常半宽 W = '+w+' m\n最大梯度 G = '+g+'\n特征：'+ampLevel+' / '+wLevel+' / '+gLevel+'\n推测埋深 ≈ '+depthEst.toFixed(1)+' m\n\n候选解释：\n'+interpretations.map(function(it){return ' · [形态匹配:'+it.match+'] '+it.body+'（'+it.reason+'）';}).join('\n');
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}

@@ -143,7 +143,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="各阶段转化率分析，可视化招聘漏斗与环节通过率">Recruitment Funnel</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">招聘漏斗转化：第 i 阶段通过率(%) = 100 × 该阶段人数 ÷ 上一阶段人数（首阶段恒 100%，分母为 0 按 1 兜底）；流失人数 = 上一阶段 − 本阶段、流失率 = 100 − 通过率；整体转化率 = 末阶段 ÷ 首阶段 × 100；平均每招 1 人需筛选简历数 = ⌈首阶段 ÷ 末阶段⌉。校验：无强校验，人数非数按 0 兜底。判据：整体转化率 &lt;2% 提示偏低建议扩渠道、&gt;10% 提示效率良好，另按环节流失率定位「流失最严重」环节给优化建议。</div>
+      <div class="formula-eq">招聘漏斗转化：第 i 阶段通过率(%) = 100 × 该阶段人数 ÷ 上一阶段人数（首阶段恒 100%，分母为 0 时比率记为不可计算）；流失人数 = 上一阶段 − 本阶段、流失率 = 100 − 通过率；整体转化率 = 末阶段 ÷ 首阶段 × 100；平均每招 1 人需筛选简历数 = ⌈首阶段 ÷ 末阶段⌉。校验：人数须为非负整数、不可留空，后一阶段不得多于前一阶段；非法或空值时不计算、不导出，各阶段须来自同一批候选人。判据：整体转化率 &lt;2% 提示偏低建议扩渠道、&gt;10% 提示效率良好，另按环节流失率定位「流失最严重」环节给优化建议。</div>
       <p class="formula-desc">各阶段转化率分析，可视化招聘漏斗与环节通过率</p>
     </div>
 
@@ -301,7 +301,7 @@ function renderStages(){
     var row = document.createElement('div');
     row.className = 'stage-row';
     var nameInp = '<div style="flex:1;"><label>阶段名称</label><input type="text" value="'+ToolBox.escHtml(s.name)+'" oninput="stages['+i+'].name=this.value;calc()" aria-label="阶段名称"></div>';
-    var countInp = '<div style="flex:1;"><label>人数</label><input type="number" value="'+s.count+'" min="0" oninput="stages['+i+'].count=+this.value;calc()" placeholder="如 '+s.count+'" aria-label="人数"></div>';
+    var countInp = '<div style="flex:1;"><label>人数</label><input type="number" value="'+s.count+'" min="0" step="1" oninput="stages['+i+'].count=this.value;calc()" placeholder="如 '+s.count+'" aria-label="人数"></div>';
     var delBtn = stages.length>2?'<button type="button" class="del-btn" onclick="delStage('+i+')" title="删除" aria-label="删除">×</button>':'';
     const __g2=nameInp+countInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
@@ -310,18 +310,24 @@ function renderStages(){
 function addStage(){ stages.push({name:'新阶段',count:0}); renderStages(); calc(); }
 function delStage(i){ if(stages.length<=2)return; stages.splice(i,1); renderStages(); calc(); }
 
-function calc(){
-  var badMsg = '';
+function __rfNum(v){ return Number(String(v==null?'':v).trim()); }
+function __rfValidate(){
   for (var vi = 0; vi < stages.length; vi++) {
-    if (!isFinite(stages[vi].count) || stages[vi].count < 0) {
-      badMsg = '各阶段人数不能为负数，请修正后再计算。';
-      break;
-    }
-    if (vi > 0 && stages[vi].count > stages[vi - 1].count) {
-      badMsg = '后一阶段人数不能多于前一阶段，请检查漏斗数据。';
-      break;
+    var raw = String(stages[vi].count==null?'':stages[vi].count).trim();
+    if(raw==='') return '请填写各阶段人数（不可留空）。';
+    var n = Number(raw);
+    if(!isFinite(n)) return '各阶段人数须为有效数值。';
+    if(n < 0) return '各阶段人数不能为负数，请修正后再计算。';
+    if(!Number.isInteger(n)) return '各阶段人数须为非负整数，不可填写小数。';
+    if(vi > 0){
+      var prev = Number(String(stages[vi-1].count==null?'':stages[vi-1].count).trim());
+      if(n > prev) return '后一阶段人数不能多于前一阶段，请检查漏斗数据。';
     }
   }
+  return '';
+}
+function calc(){
+  var badMsg = __rfValidate();
   if (badMsg) {
     document.getElementById('tipBox').innerHTML = '<div class="tip-box tip-error">' + badMsg + '</div>';
     document.getElementById('funnel').innerHTML = '';
@@ -329,35 +335,36 @@ function calc(){
     document.getElementById('resultTable').innerHTML = '';
     return;
   }
+  var counts = stages.map(function(s){ return Number(String(s.count).trim()); });
   var colors = ['#7C3AED','#8B5CF6','#A78BFA','#FF6B35','#F97316','#00796B','#0D9488','#1D4ED8'];
   var funnel = document.getElementById('funnel');
   var html = '';
-  var maxCount = stages[0].count > 0 ? stages[0].count : 0;
+  var maxCount = counts[0] > 0 ? counts[0] : 0;
   var rows = [];
   var worstStage = '', worstRate = -1;
   for(var i=0;i<stages.length;i++){
-    var prev = i>0 ? stages[i-1].count : 0;
-    var pct = i===0 ? 100 : (prev>0 ? stages[i].count/prev*100 : NaN);
-    var widthPct = maxCount > 0 ? stages[i].count/maxCount*100 : 0;
-    var lost = i===0 ? 0 : (prev-stages[i].count);
+    var prev = i>0 ? counts[i-1] : 0;
+    var cur = counts[i];
+    var pct = i===0 ? 100 : (prev>0 ? cur/prev*100 : NaN);
+    var widthPct = maxCount > 0 ? cur/maxCount*100 : 0;
+    var lost = i===0 ? 0 : (prev-cur);
     var lostPct = i===0 ? 0 : (prev>0 ? 100-pct : NaN);
     var color = colors[i%colors.length];
     html += '<div class="funnel-step">'+
-      '<div class="funnel-bar" style="width:'+(stages[i].count>0?Math.max(widthPct,12):0)+'%;background:'+color+';">'+
-      '<span>'+(stages[i].name||'—')+'</span><span>'+fmt(stages[i].count)+(i>0?(' · '+(isFinite(pct)?pct.toFixed(1)+'%':'—')):'')+'</span>'+
+      '<div class="funnel-bar" style="width:'+(cur>0?Math.max(widthPct,12):0)+'%;background:'+color+';">'+
+      '<span>'+(stages[i].name||'—')+'</span><span>'+fmt(cur)+(i>0?(' · '+(isFinite(pct)?pct.toFixed(1)+'%':'—')):'')+'</span>'+
       '</div>'+
       (i>0 && lost>0?'<div class="funnel-lost">↓ 流失 '+fmt(lost)+' 人（'+(isFinite(lostPct)?lostPct.toFixed(1)+'%':'—')+'）</div>':'')+
       '</div>';
-    rows.push([stages[i].name||'—', fmt(stages[i].count), i===0||!isFinite(pct)?'—':pct.toFixed(2)+'%', i===0||!isFinite(lostPct)?'—':lostPct.toFixed(2)+'%']);
+    rows.push([stages[i].name||'—', fmt(cur), i===0||!isFinite(pct)?'—':pct.toFixed(2)+'%', i===0||!isFinite(lostPct)?'—':lostPct.toFixed(2)+'%']);
     if(i>0 && lostPct>worstRate){ worstRate=lostPct; worstStage=stages[i].name; }
   }
   const __g3=html;funnel.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
-  var first = stages[0].count||0;
-  var last = stages[stages.length-1].count||0;
+  var first = counts[0]||0;
+  var last = counts[counts.length-1]||0;
   var overall = first>0?(last/first*100):NaN;
   var pos = document.getElementById('position').value;
-  // 该分支无自动化用例，原因：verify harness 兜底会无参调用 addStage() 追加 0 人阶段，默认态同样出现 last=0，无法构造有判别力的用例。
   var avgResume = last>0 ? Math.ceil(first/last) : null;
   const __g4='<div class="v">'+(isFinite(overall)?overall.toFixed(2)+'%':'—')+'</div>'+
     '<div class="l" style="font-size:13px;color:var(--text-muted);">'+(pos||'该岗位')+'整体转化率　·　'+fmt(first)+' → '+fmt(last)+'　·　'+(avgResume===null?'成交 0 人，无法估算平均筛选份数':'平均每招 1 人需筛选 '+avgResume+' 份简历')+'</div>';document.getElementById('overallBox').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -370,6 +377,7 @@ function calc(){
   if(worstStage) tip = '“'+worstStage+'”环节流失最严重（流失率 '+worstRate.toFixed(1)+'%，环节通过率 '+(100-worstRate).toFixed(1)+'%），建议重点优化该环节筛选标准或流程。';
   if(overall<2) tip += ' 整体转化率偏低，可考虑扩大招聘渠道或优化雇主品牌。';
   else if(overall>10) tip += ' 整体转化率较高，招聘效率良好。';
+  tip += ' 各阶段人数须来自同一批候选人。';
   const __g6=tip || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter recruitment data to analyze.":"请输入招聘数据进行分析。");tipBox.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -377,22 +385,26 @@ function __rfExport(){
   if(typeof TBKit==='undefined')return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   if(!stages||!stages.length){ToolBox.showToast(en?'No stages':'暂无招聘阶段');return;}
-  var maxCount = stages[0].count > 0 ? stages[0].count : 0;
+  var bad=__rfValidate();
+  if(bad){ ToolBox.showToast(bad); return; }
+  var counts=stages.map(function(s){ return Number(String(s.count).trim()); });
+  var maxCount = counts[0] > 0 ? counts[0] : 0;
   var tb=document.querySelector('#rfHidden tbody');
   tb.innerHTML='';
   for(var i=0;i<stages.length;i++){
-    var prev=i>0?stages[i-1].count:0;
-    var pct=i===0?100:(prev>0?stages[i].count/prev*100:NaN);
+    var prev=i>0?counts[i-1]:0;
+    var cur=counts[i];
+    var pct=i===0?100:(prev>0?cur/prev*100:NaN);
     // 463 复核重做：全零漏斗 0/0 会得 NaN 并把「NaN%」写进导出表；基准为 0 时柱宽一律 0%（与页面柱宽口径一致）。
-    var widthPct=maxCount>0?stages[i].count/maxCount*100:0;
-    var lost=i===0?0:(prev-stages[i].count);
+    var widthPct=maxCount>0?cur/maxCount*100:0;
+    var lost=i===0?0:(prev-cur);
     var lostPct=i===0?0:(prev>0?100-pct:NaN);
     var tr=document.createElement('tr');
-    tr.innerHTML='<td>'+(stages[i].name||'-')+'</td><td>'+stages[i].count+'</td><td>'+(i===0||!isFinite(pct)?'-':pct.toFixed(2)+'%')+'</td><td>'+(i===0||!isFinite(lostPct)?'-':lostPct.toFixed(2)+'%')+'</td><td>'+(i===0?'-':lost)+'</td><td>'+widthPct.toFixed(1)+'%</td>';
+    tr.innerHTML='<td>'+(stages[i].name||'-')+'</td><td>'+cur+'</td><td>'+(i===0||!isFinite(pct)?'-':pct.toFixed(2)+'%')+'</td><td>'+(i===0||!isFinite(lostPct)?'-':lostPct.toFixed(2)+'%')+'</td><td>'+(i===0?'-':lost)+'</td><td>'+widthPct.toFixed(1)+'%</td>';
     tb.appendChild(tr);
   }
-  var first=stages[0].count||0;
-  var last=stages[stages.length-1].count||0;
+  var first=counts[0]||0;
+  var last=counts[counts.length-1]||0;
   var overall=first>0?(last/first*100):NaN;
   var pos=document.getElementById('position').value;
   var tr=document.createElement('tr');

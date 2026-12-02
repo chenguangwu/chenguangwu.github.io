@@ -23,7 +23,7 @@ const CASES = [
   { slug: "geology/dizhiwurandiaochapinggu", inputs: { Cn: "1.2", Bn: "0.2", Sn: "0.5" }, expect: ["2.400"], ref: "单因子污染指数 Pi=Cn/Sn=1.2/0.5=2.400（超標倍数=1.400；Igeo=log₂(1.2/(1.5×0.2))=2.000；默认 Cn=0.6/Sn=0.3 避开）" },
   { slug: "geology/sanweidizhijianmocanshu", inputs: { h: "12", dip: "30", L: "400", S: "250", dens: "2.8" }, expect: ["10.392"], ref: "真厚度 t=h·cos30°=12×0.866025=10.392 m（A=L·S=100000 m²；V=A·t=1039230.48；默认 h=5/dip=25 避开）" },
   { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "confined", Q: "800", s: "4", r0: "0.2", M: "25", R: "300" }, expect: ["9.3115"], ref: "承压完整井 K=Q·ln(R/r₀)/(2π·M·s)=800×ln(1500)/(2π×25×4)=800×7.3133/628.3185=9.3115 m/d（默认 Q=500/M=20 避开）" },
-  { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "unconfined", Q: "600", s: "2.5", r0: "0.2", M: "15", R: "250" }, expect: ["39.6189"], ref: "潜水完整井 K=2Q·ln(R/r₀)/(π(2H−s)·s)=1200×ln(1250)/(π×(30−2.5)×2.5)=1200×7.1309/215.9845=39.6189 m/d（默认 Q=500 避开）" },
+  { slug: "geology/shuiwendizhishentoushiyan", inputs: { type: "unconfined", Q: "600", s: "2.5", r0: "0.2", M: "15", R: "250" }, expect: ["19.8095"], ref: "潜水完整井 K=Q·ln(R/r₀)/(π(2H−s)·s)（H²−h²=(2H−s)s，h=H−s）=600×ln(1250)/(π×(30−2.5)×2.5)=4278.54/215.9845=19.8095 m/d（旧实现多乘系数 2 得 39.6189，已修正；默认 Q=500 避开）" },
   { slug: "geology/hazard", inputs: { slope: "50", height: "60", rain: "120", litho: "5" }, expect: ["4.25"], ref: "危险指数=ss×0.35+sl×0.25+sr×0.25+sh×0.15；slope50→4、height60→4、rain120→4、litho5=5：4×0.35+5×0.25+4×0.25+4×0.15=4.25（Ⅳ级极高危险；默认 slope=35/litho=3 避开）" },
   { slug: "geology/diqiuhuaxueyichangjieshi", inputs: { c: "150", b: "40", sd: "20" }, expect: ["5.500"], ref: "标准化异常值 Z=(C−B)/σ=(150−40)/20=5.500（衬度 Ac=150/40=3.750；默认 c=80/b=30 避开）" },
   { slug: "geology/diqiuwulishujujisuan", inputs: { method: "gravity", rho: "2.5", h: "100" }, expect: ["10.475"], ref: "重力异常 Δg=0.0419·Δρ·h=0.0419×2.5×100=10.475 mGal（g.u.=Δg×10=104.75）" },
@@ -443,7 +443,7 @@ const CASES = [
       "scale": "1"
     },
     "expect": [
-      "距 ≈ 点距 ≈ 816.5 m ，总点数 63 个 ，覆盖 42"
+      "距 ≈ 点距 ≈ 816.5 m ，计划布点 63 个"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"dens\":\"42\",\"cost\":\"42\",\"scale\":\"1\"}，输出区含「距 ≈ 点距 ≈ 816.5 m ，总点数 63 个 ，覆盖 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -506,7 +506,7 @@ const CASES = [
       "type": "unconfined"
     },
     "expect": [
-      "n(R/r₀)/(π·(2H−s)·s)。\n请输入有效参数（降深、井半径、含水层厚&gt;0，R&gt;r₀）\n暂无计算记录"
+      "n(R/r₀)/(π·(2H−s)·s)。\n请输入有效参数（流量 Q&gt;0，降深、井半径、含水层厚&gt;0，R&gt;r₀）\n暂无计算记录"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"Q\":\"42\",\"s\":\"42\",\"r0\":\"42\",\"M\":\"42\",\"R\":\"42\",\"type\":\"unconfined\"}，输出区含「n(R/r₀)/(π·(2H−s)·s)。\n请输入有效参数（降深、井半径、含水层…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -540,6 +540,42 @@ const CASES = [
   "clicks": ["document.querySelectorAll=function(){return [{value:'120'},{value:'85'},{value:'250'}];};calcRQD()"],
   "expect": ["有效岩芯长度阈值必须大于 0；常用 100 mm"],
   "ref": "阈值 0 不按 100 兜底，显式拒绝并说明常用 100 mm；旧 `||100` 会把 0 静默当 100 算出 RQD。默认阈值 100 不含该提示。"
+},
+{
+  "slug": "geology/soil-sample",
+  "inputs": { "area": "0.1", "dens": "4", "cost": "80" },
+  "expect": ["计划布点 1 个", "⌈0.40⌉", "估算成本"],
+  "ref": "取整口径：Nraw=0.1×4=0.40，计划点数 ⌈0.40⌉=1；网格间距=√(1/4)×1000=500.0 m；成本按计划点数 1×80=80 元（旧实现按未取整 0.4×80=32 元，与显示点数不一致）。默认 area=20/dens=4/cost=80 不含 ⌈0.40⌉。"
+},
+{
+  "slug": "geology/analysis-32",
+  "inputs": { "data": "西翼,270,30\n坏行,abc,95" },
+  "expect": ["未采纳行", "倾向、倾角须为数字"],
+  "ref": "无效行不再静默跳过：第二行倾向非数字、倾角 95 超 0–90° 范围，逐行列出原因；有效行不足两行时不出几何结果。默认两行有效产状不含「未采纳行」。"
+},
+{
+  "slug": "geology/wutanyichangjieyi",
+  "inputs": { "atype": "mag", "amp": "800", "width": "40", "grad": "0" },
+  "expect": ["高幅值+小范围，形态符合浅埋强磁性体", "候选解释 · 形态匹配：高"],
+  "ref": "条件一致性：幅值>500、半宽≤50 但梯度 G=0（非陡梯度），理由不得再写「陡梯度」；旧实现理由恒带「陡梯度」。默认 amp=500/width=80/grad=6 不含该串。"
+},
+{
+  "slug": "geology/wutanyichangjieyi",
+  "inputs": { "atype": "mag", "amp": "-800", "width": "40", "grad": "12" },
+  "expect": ["负异常", "磁性偏低/负磁异常体"],
+  "ref": "符号保留：负磁异常不得按强磁性矿体定性，应判为相对低磁性候选并标注负异常；旧实现取绝对值后正负信息丢失。默认 amp=500 为正异常。"
+},
+{
+  "slug": "geology/shuiwendizhishentoushiyan",
+  "inputs": { "type": "confined", "Q": "-100", "s": "3", "r0": "0.15", "M": "20", "R": "200" },
+  "expect": ["请输入有效参数（流量 Q&gt;0", "暂无计算记录"],
+  "ref": "负流量拒绝计算并清空上次结果：旧实现 Q<0 仅标红仍参与 K 计算；现 Q 必须 >0。默认 Q=500 为正流量，不含该错误提示。"
+},
+{
+  "slug": "geology/huanjingdizhipingjia",
+  "inputs": { "c0": "", "s0": "20", "c1": "1.0", "s1": "1.0", "c2": "0.4", "s2": "0.3", "c3": "60", "s3": "90", "c4": "65", "s4": "60" },
+  "expect": ["未纳入 1 项", "参考分级（指标不完整）", "不构成完整环境质量评价"],
+  "ref": "缺测指标不再静默跳过：第 1 行实测值留空，列入未纳入并说明原因；其余 4 项有效，只出有效项参考分级，不出完整环境质量等级。默认 5 行均有效，不含「未纳入 1 项」。"
 }
 ];
 

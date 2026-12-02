@@ -206,6 +206,7 @@
   width: 100%;
   padding-bottom: 50%;
 }
+.map-status{font-size:12px;color:var(--text-muted);padding:6px 2px 0;line-height:1.5;}
 .map-canvas-wrap canvas {
   position: absolute;
   top: 0;
@@ -487,6 +488,7 @@
       <div class="map-header">🗺️ 投影示意</div>
       <div class="map-canvas-wrap">
         <canvas id="map-canvas"></canvas>
+        <div class="map-status" id="mapStatus" role="status">待输入：请输入有效坐标后重新绘制路线</div>
       </div>
     </div>
 
@@ -620,6 +622,7 @@ function swapPoints() {
 }
 
 function clearAll() {
+  clearMapState();
   document.getElementById('lat1').value = '';
   document.getElementById('lon1').value = '';
   document.getElementById('lat2').value = '';
@@ -628,13 +631,13 @@ function clearAll() {
   document.getElementById('result-mile').textContent = '-';
   document.getElementById('result-nm').textContent = '-';
   document.getElementById('bearing-val').textContent = '-';
-  document.getElementById('bearing-dir').textContent = '-';
+  document.getElementById('bearing-dir').textContent = '待输入：请输入有效坐标后显示路线';
   document.getElementById('bearing-needle').style.transform = 'rotate(0deg)';
   document.getElementById('error1').classList.remove('show');
   document.getElementById('error2').classList.remove('show');
   document.getElementById('detail-box').style.display = 'none';
   lastResult = null;
-  clearCanvas();
+  clearMapState();
   ToolBox.showToast(i18nText(), 'info');
 }
 
@@ -729,8 +732,11 @@ function calculate() {
     document.getElementById('result-mile').textContent = '-';
     document.getElementById('result-nm').textContent = '-';
     document.getElementById('bearing-val').textContent = '-';
-    document.getElementById('bearing-dir').textContent = '-';
-    document.getElementById('detail-box').style.display = 'none';
+    document.getElementById('bearing-dir').textContent = '待输入：请输入有效坐标后显示路线';
+    clearMapState();
+    var pendingBox = document.getElementById('detail-box');
+    pendingBox.innerHTML = '<p>待输入：请输入有效坐标后显示路线；路线图与方位指针已清空。</p>';
+    pendingBox.style.display = 'block';
     lastResult = null;
     return;
   }
@@ -805,8 +811,47 @@ function clearCanvas() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 }
 
+// 输入无效时清空上次路线并复位方位指针，画布显示待输入状态
+function clearMapState() {
+  var canvas = document.getElementById('map-canvas');
+  var needle = document.getElementById('bearing-needle');
+  if (needle) needle.style.transform = 'rotate(0deg)';
+  if (!canvas) return;
+  clearCanvas();
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var isDark = document.body.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
+  ctx.fillStyle = isDark ? '#1E293B' : '#F0F9FF';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = isDark ? '#94A3B8' : '#64748B';
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('输入有效坐标后显示路线', W / 2, H / 2);
+  canvas.setAttribute('aria-label', '地图已清空：请输入有效坐标后重新绘制路线');
+  var status = document.getElementById('mapStatus');
+  if (status) status.textContent = '待输入：请输入有效坐标后重新绘制路线';
+}
+
+function __geoGcPoint(lat1, lon1, lat2, lon2, f) {
+  var phi1=lat1*DEG2RAD, lam1=lon1*DEG2RAD, phi2=lat2*DEG2RAD, lam2=lon2*DEG2RAD;
+  var dRad=haversine(lat1,lon1,lat2,lon2)/EARTH_RADIUS_KM;
+  var sinD=Math.sin(dRad), phi, lam;
+  if(sinD<1e-9){
+    phi=phi1+(phi2-phi1)*f; lam=lam1+(lam2-lam1)*f;
+  } else {
+    var A=Math.sin((1-f)*dRad)/sinD, B=Math.sin(f*dRad)/sinD;
+    var x=A*Math.cos(phi1)*Math.cos(lam1)+B*Math.cos(phi2)*Math.cos(lam2);
+    var y=A*Math.cos(phi1)*Math.sin(lam1)+B*Math.cos(phi2)*Math.sin(lam2);
+    var z=A*Math.sin(phi1)+B*Math.sin(phi2);
+    phi=Math.atan2(z,Math.sqrt(x*x+y*y)); lam=Math.atan2(y,x);
+  }
+  return {lat: phi/DEG2RAD, lon: lam/DEG2RAD};
+}
 function drawMap(lat1, lon1, lat2, lon2) {
   var canvas = document.getElementById('map-canvas');
+  var status = document.getElementById('mapStatus');
+  if (status) status.textContent = '已绘制：路线与方位指针来自当前有效坐标';
   var wrap = canvas.parentElement;
   var W = wrap.clientWidth;
   var H = wrap.clientHeight;
@@ -870,47 +915,39 @@ function drawMap(lat1, lon1, lat2, lon2) {
     };
   }
 
-  // 大圆弧线（用多段折线近似）
+  // 球面大圆插值（非经纬度线性插值）
   var pA = toXY(lat1, lon1);
   var pB = toXY(lat2, lon2);
-
-  // 绘制连线
-  var lineGrad = ctx.createLinearGradient(pA.x, pA.y, pB.x, pB.y);
-  lineGrad.addColorStop(0, '#FF6B35');
-  lineGrad.addColorStop(1, '#7C3AED');
-  ctx.strokeStyle = lineGrad;
-  ctx.lineWidth = 2.5;
-  ctx.setLineDash([6, 4]);
-
-  // 分段绘制大圆弧（采样20个点）
-  ctx.beginPath();
-  for (var i = 0; i <= 20; i++) {
-    var f = i / 20;
-    var lat = lat1 + (lat2 - lat1) * f;
-    var lon1r = lon1 * DEG2RAD;
-    var lon2r = lon2 * DEG2RAD;
-    var latr = lat * DEG2RAD;
-    // 插值经度需要考虑大圆路径
-    var lon;
-    if (Math.abs(lon2 - lon1) > 180) {
-      // 走另一侧
-      if (lon1 > lon2) {
-        lon = lon1 + ((lon2 + 360 - lon1) * f);
-      } else {
-        lon = lon1 - ((lon1 + 360 - lon2) * f);
-      }
-    } else {
-      lon = lon1 + (lon2 - lon1) * f;
+  function greatCirclePoints(n){
+    var pts=[], prevLon=null;
+    for(var i=0;i<=n;i++){
+      var g=__geoGcPoint(lat1,lon1,lat2,lon2,i/n);
+      var lonDeg=g.lon;
+      if(prevLon!==null){ while(lonDeg-prevLon>180) lonDeg-=360; while(lonDeg-prevLon<-180) lonDeg+=360; }
+      prevLon=lonDeg;
+      pts.push(toXY(g.lat, lonDeg));
     }
-    var p = toXY(lat, lon);
-    if (i === 0) {
-      ctx.moveTo(p.x, p.y);
-    } else {
-      ctx.lineTo(p.x, p.y);
-    }
+    return pts;
   }
-  ctx.stroke();
+  var gcPts=greatCirclePoints(60);
+  window.__geoPathPoints=gcPts;
+  // 日期变更线处经度连续展开后 x 可能越界；在 -W/0/+W 三个投影副本上各画一遍，跨线两侧自然续接
+  ctx.strokeStyle='#7C3AED';
+  ctx.lineWidth=2.5;
+  ctx.setLineDash([6,4]);
+  for(var shift=-1;shift<=1;shift++){
+    ctx.beginPath();
+    for(var gi=0;gi<gcPts.length;gi++){
+      var gx=gcPts[gi].x+shift*W, gy=gcPts[gi].y;
+      if(gi===0) ctx.moveTo(gx,gy); else ctx.lineTo(gx,gy);
+    }
+    ctx.stroke();
+  }
   ctx.setLineDash([]);
+  var nearAntipodal=(Math.abs(haversine(lat1,lon1,lat2,lon2)/EARTH_RADIUS_KM-Math.PI)<1e-6);
+  if(status) status.textContent = nearAntipodal
+    ? '已绘制：近对跖点大圆路径不唯一，图示取一条球面示意线'
+    : '已绘制：大圆路径球面示意（跨日期变更线自动断开续画）';
 
   // 绘制地点A
   drawPoint(ctx, pA.x, pA.y, '#FF6B35', 'A', isDark);
@@ -974,7 +1011,7 @@ window.addEventListener('resize', function() {
     if (lastResult) {
       drawMap(lastResult.lat1, lastResult.lon1, lastResult.lat2, lastResult.lon2);
     } else {
-      clearCanvas();
+      clearMapState();
     }
   }, 200);
 });

@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入光伏板面积、日照时数、转换效率和系统效率，估算年发电量和经济收益">Estimate annual solar generation from roof area, sunshine hours, module efficiency and system efficiency, with a revenue estimate.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">分布式光伏年发电量（本页代码口径）：年发电量=面积×日均峰值日照×365×转换效率×系统效率（kWh，两个效率均按百分数÷100）；联动量：装机容量=面积×转换效率（kWp）、年收益=年发电量×上网电价、日均/月均=年发电量÷365/÷12、利用小时数=年发电量÷装机容量、25 年累计=年发电量×25。校验：五项均非数字或 &lt;0 提示「请输入有效参数（各值均须 ≥ 0）」并中止。判据：年发电量 ≥5000 高发电量、≥2000 中等、≥500 小型系统、其余微型系统。</div>
+      <div class="formula-eq">分布式光伏年发电量（本页代码口径）：年发电量=面积×日均峰值日照×365×转换效率×系统效率（kWh，两个效率均按百分数÷100）；联动量：装机容量=面积×转换效率（kWp，按标准测试条件 STC 辐照度 1000 W/m²、电池温度 25 ℃ 估算）、年收益=年发电量×上网电价、日均/月均=年发电量÷365/÷12、利用小时数=年发电量÷装机容量（即单位装机年发电量）、25 年累计=年发电量×25（静态示意，未计衰减/运维/停机/电价变化）。校验：面积与电价 ≥0、日均峰值日照 0–24 h/天、两个效率 0–100%，任一非数或越界提示并中止；零值合法（对应零装机/零发电）。判据：不按年发电总量做高/中/小评级（总量受装机规模影响，不能单独说明系统发电表现）；发电表现以单位装机年发电量（利用小时数）衡量；装机容量为 0 时利用小时数标「不适用」，年发电量仍按 0 保留。</div>
       <p class="formula-desc">输入光伏板面积、日照时数、转换效率和系统效率，估算年发电量和经济收益</p>
     </div>
     <div class="input-row">
@@ -157,8 +157,8 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div>
-<div id="resRefBar" style="margin-top:12px"></div> <div id="estimate_areaTable"></div> <div id="estimate_areaDiff"></div> <div id="estimate_areaChart"></div> <div id="estimate_areaHist"></div>
-    <div class="info-box">💡 公式：年发电量 = 面积 × 日均峰值日照 × 365 × 转换效率 × 系统效率；装机容量 = 面积 × 转换效率（kWp）。</div>
+<div id="estimate_areaTable"></div> <div id="estimate_areaDiff"></div> <div id="estimate_areaChart"></div> <div id="estimate_areaHist"></div>
+    <div class="info-box">💡 公式：年发电量 = 面积 × 日均峰值日照 × 365 × 转换效率 × 系统效率；装机容量 = 面积 × 转换效率（kWp），按标准测试条件 STC（辐照度 1000 W/m²、电池温度 25 ℃）估算。</div>
     <div class="tool-notes">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -212,11 +212,14 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
   var area=num('area'),sunHours=num('sunHours'),moduleEff=num('moduleEff'),sysEff=num('sysEff'),price=num('price');
-  var ids=['area','sunHours','moduleEff','sysEff','price'];
-  var ok=true;
-  ids.forEach(function(id){var v=num(id);if(isNaN(v)||v<0){ok=false;}setInvalid(document.getElementById(id),isNaN(v)||v<0);});
-  if(!ok){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-error">请输入有效参数（各值均须 ≥ 0）。</div>';
+  // 范围口径：面积、电价 ≥0；日照 0–24 h/天；两个效率均为 0–100%（效率不可能超过 100%）。零值合法（对应零装机/零发电）。
+  var RANGES={area:[0,null,'光伏板面积'],sunHours:[0,24,'日均峰值日照'],moduleEff:[0,100,'光电转换效率'],sysEff:[0,100,'系统效率'],price:[0,null,'上网电价']};
+  var ids=Object.keys(RANGES);
+  var bad=[];
+  ids.forEach(function(id){var v=num(id);var r=RANGES[id];var invalid=isNaN(v)||v<r[0]||(r[1]!==null&&v>r[1]);setInvalid(document.getElementById(id),invalid);if(invalid)bad.push(r[2]);});
+  if(bad.length){
+    var __en3=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    document.getElementById('res').innerHTML='<div class="tip-box tip-error">'+(__en3?'Enter valid values: area and price ≥ 0; peak sun hours 0–24 h/day; module and system efficiency 0–100%.':'请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。')+'</div>';
     lastResult='';return;
   }
   var mEff=moduleEff/100;
@@ -226,11 +229,9 @@ function calc(){
   var dailyKwh=annualKwh/365;
   var monthlyKwh=annualKwh/12;
   var annualRevenue=annualKwh*price;
-  var grade,cls;
-  if(annualKwh>=5000){grade='高发电量';cls='grade-excellent';}
-  else if(annualKwh>=2000){grade='中等发电量';cls='grade-good';}
-  else if(annualKwh>=500){grade='小型系统';cls='grade-pass';}
-  else{grade='微型系统';cls='grade-pass';}
+  var capacityOK=capacity>0;
+  var hours=capacityOK?(annualKwh/capacity):null;
+  var hoursText=capacityOK?hours.toFixed(0):'不适用';
   lastResult='光伏板面积：'+area+' m²\n装机容量：'+capacity.toFixed(2)+' kWp\n年发电量：'+annualKwh.toFixed(0)+' kWh\n日均发电：'+dailyKwh.toFixed(1)+' kWh\n年收益：'+annualRevenue.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+annualKwh.toFixed(0)+'</div><div class="label">年发电量（kWh）</div></div>'+
@@ -240,10 +241,9 @@ function calc(){
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+dailyKwh.toFixed(1)+'</div><div class="label">日均发电（kWh）</div></div>'+
     '<div class="data-card"><div class="num">'+monthlyKwh.toFixed(0)+'</div><div class="label">月均发电（kWh）</div></div>'+
-    '<div class="data-card"><div class="num">'+(capacity>0?annualKwh/capacity:0).toFixed(0)+'</div><div class="label">利用小时数（h/年）</div></div>'+
+    '<div class="data-card"><div class="num">'+hoursText+'</div><div class="label">利用小时数（h/年）</div></div>'+
     '</div>'+
-    '<div style="margin-top:12px;text-align:center;"><span class="grade-tag '+cls+'" style="font-size:14px;padding:8px 20px;">'+grade+'</span></div>'+
-    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：年等效利用小时数 '+(capacity>0?(annualKwh/capacity).toFixed(0):0)+' h。按 25 年寿命计算，累计发电约 '+(annualKwh*25).toFixed(0)+' kWh，累计收益约 '+(annualRevenue*25).toFixed(0)+' 元。</p>';try{ if(typeof annualKwh==='number'&&isFinite(annualKwh)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:annualKwh,unit:'',bands:[{"lo":5000,"hi":null,"label":{"zh":"高发电量","en":"High yield"},"color":"#065F46"},{"lo":2000,"hi":5000,"label":{"zh":"中等发电量","en":"Medium yield"},"color":"#84CC16"},{"lo":null,"hi":2000,"label":{"zh":"小型系统","en":"Small system"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">提示：年等效利用小时数（单位装机年发电量）'+(capacityOK?hours.toFixed(0)+' h':'不适用（装机容量为 0）')+'。'+((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())?'The 25-year figure is a static illustration at the current annual level only: it ignores annual module degradation, O&amp;M cost, downtime and tariff changes, and is not a real 25-year revenue forecast. Cumulative generation about ':'按当前单年水平静态示意的 25 年累计：未计入组件逐年衰减、运维成本、检修停机与电价变化，不代表实际 25 年收益预测；累计发电约 ')+(annualKwh*25).toFixed(0)+' kWh，'+((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())?'cumulative revenue about ':'累计收益约 ')+(annualRevenue*25).toFixed(0)+' 元。</p>';
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory('年发电 '+annualKwh.toFixed(0)+' kWh / 收益 '+annualRevenue.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), {area:area,sunHours:sunHours,moduleEff:moduleEff,sysEff:sysEff,price:price});
 }
@@ -464,7 +464,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_areaBoot);
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="solar-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
@@ -484,7 +484,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_areaBoot);
     <ul class="intro-features">
       <li>面积法估算年发电量</li>
       <li>自动计算装机容量(kWp)</li>
-      <li>25 年寿命累计收益预测</li>
+      <li>25 年累计静态示意（未计衰减与电价变化）</li>
       <li>年等效利用小时数计算</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>

@@ -238,6 +238,7 @@
 <script>
 const LAUGHS = ['哈哈哈', '嘿嘿嘿', '呵呵呵', '嘎嘎嘎', '嘻嘻嘻', '咯咯咯', '吼吼吼', '噗哈哈哈', '啊哈哈哈', '哇哈哈哈哈'];
 const PATTERNS = ['短促连发', '由低到高', '由高到低', '起伏波浪', '突然爆发后尾音渐弱', '机械重复', '憋笑式', '放肆大笑', '阴险低笑', '抽气式'];
+let laughItems = [];
 function genPattern() {
   const type = LAUGHS[Math.floor(Math.random() * LAUGHS.length)];
   const pattern = PATTERNS[Math.floor(Math.random() * PATTERNS.length)];
@@ -248,13 +249,33 @@ function genPattern() {
   const duration = (0.5 + Math.random() * 2.5).toFixed(1);
   return { seq, pattern, pitch, duration };
 }
+// 把展示的节奏方案映射为合成器可用的音节间隔 / 音高走向 / 音色倾向参数，保证试听与导出音频与列表参数一致。
+function patternRhythm(pattern) {
+  if(/由低到高|上升/.test(pattern)) return {gap:0.28, trend:1};
+  if(/由高到低|下降/.test(pattern)) return {gap:0.28, trend:-1};
+  if(/波浪|起伏/.test(pattern)) return {gap:0.26, trend:0, wave:true};
+  if(/爆发|渐弱/.test(pattern)) return {gap:0.22, trend:0, burst:true};
+  if(/机械|重复/.test(pattern)) return {gap:0.24, trend:0, flat:true};
+  if(/憋笑/.test(pattern)) return {gap:0.32, trend:0, suppressed:true};
+  if(/放肆/.test(pattern)) return {gap:0.2, trend:1, burst:true};
+  if(/阴险|低笑/.test(pattern)) return {gap:0.3, trend:-1, low:true};
+  if(/抽气/.test(pattern)) return {gap:0.34, trend:0, gasp:true};
+  return {gap:0.28, trend:0};
+}
 function gen() {
   const raw = +document.getElementById("cnt").value;
   const n = Math.max(1, Math.min(Math.floor(isFinite(raw) ? raw : 5), 50));
+  laughItems = [];
   let h = '<p style="margin-bottom:8px;">笑声音效合成方案：</p>';
   for (let i = 1; i <= n; i++) {
     const p = genPattern();
-    h += `<p style="padding:4px 0;">${i}. <strong>${p.pattern}</strong>：「${p.seq}」 基频 ${p.pitch}Hz，持续 ${p.duration}s</p>`;
+    p.idx = i;
+    laughItems.push(p);
+    h += `<div style="padding:4px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">`
+      + `<span>${i}. <strong>${p.pattern}</strong>：「${p.seq}」 基频 ${p.pitch}Hz，持续 ${p.duration}s</span>`
+      + `<button type="button" class="btn" style="padding:2px 10px;font-size:12px;" onclick="playLaughItem(${i-1})">🔊 试听</button>`
+      + `<button type="button" class="btn" style="padding:2px 10px;font-size:12px;" onclick="downloadLaughItem(${i-1})">⬇️ 下载</button>`
+      + `</div>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
 }
@@ -262,28 +283,37 @@ gen();
 function _laughParams(){
   var f0=+(document.getElementById('f0sel')||{}).value||330;
   var dur=+(document.getElementById('dursel')||{}).value||1.2;
-  return {f0:f0,dur:dur};
+  return {f0:f0,dur:dur,rhythm:null};
 }
-function _synthLaugh(f0,dur){
+function _synthLaugh(f0,dur,rhythm){
   var OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   if(!OAC) return Promise.reject(new Error('no OfflineAudioContext'));
   var sr=44100,n=Math.max(1,Math.round(sr*dur));
   var ctx=new OAC(1,n,sr);
   var master=ctx.createGain();master.gain.value=0.9;master.connect(ctx.destination);
-  var syl=Math.max(2,Math.round(dur/0.28));
+  var gap=(rhythm&&rhythm.gap)||0.28;
+  var trend=(rhythm&&rhythm.trend)||0;
+  var low=!!(rhythm&&rhythm.low);
+  var suppressed=!!(rhythm&&rhythm.suppressed);
+  var wave=!!(rhythm&&rhythm.wave);
+  var syl=Math.max(2,Math.round(dur/gap));
   for(var i=0;i<syl;i++){
-    var t0=i*0.28,sd=Math.min(0.24,dur-t0);
+    var t0=i*gap,sd=Math.min(gap*0.85,dur-t0);
     if(sd<=0.04) break;
     var osc=ctx.createOscillator();osc.type='sawtooth';
-    var base=f0*(1+0.05*Math.sin(i*1.7));
+    var base=f0*(low?0.75:1);
+    if(trend>0) base*=1+0.12*(i/syl);
+    else if(trend<0) base*=1+0.12*(1-i/syl);
+    else if(wave) base*=1+0.08*Math.sin(i*1.7);
     osc.frequency.setValueAtTime(base,t0);
     osc.frequency.linearRampToValueAtTime(base*1.15,t0+sd);
     var vib=ctx.createOscillator();vib.frequency.value=11;
     var vg=ctx.createGain();vg.gain.value=base*0.07;
     vib.connect(vg);vg.connect(osc.frequency);
     var env=ctx.createGain();
+    var peak=suppressed?0.5:1;
     env.gain.setValueAtTime(0.0001,t0);
-    env.gain.linearRampToValueAtTime(1,t0+0.035);
+    env.gain.linearRampToValueAtTime(peak,t0+0.035);
     env.gain.exponentialRampToValueAtTime(0.001,t0+sd);
     env.connect(master);
     [[700,1],[1200,0.75],[2600,0.45]].forEach(function(fj){
@@ -295,14 +325,28 @@ function _synthLaugh(f0,dur){
   }
   return ctx.startRendering();
 }
+// 单例播放上下文：反复试听复用同一个 AudioContext（suspended 时 resume，不再新建）；
+// 每次播放前停掉并断开上一段音源；页面卸载时 close() 释放资源。
+var __laughCtx=null, __laughSrc=null, __laughCtxCreated=0;
+function _playBuf(buf){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){alert('当前浏览器不支持 Web Audio');return;}
+  if(!__laughCtx){ __laughCtx=new AC(); __laughCtxCreated++; }
+  if(__laughCtx.state==='suspended'){ __laughCtx.resume(); }
+  if(__laughSrc){ try{__laughSrc.onended=null;__laughSrc.stop();__laughSrc.disconnect();}catch(e){} __laughSrc=null; }
+  var src=__laughCtx.createBufferSource();src.buffer=buf;src.connect(__laughCtx.destination);src.start();
+  __laughSrc=src;
+}
+window.addEventListener('pagehide',function(){
+  if(__laughCtx){ try{ if(__laughSrc){__laughSrc.onended=null;try{__laughSrc.stop();}catch(e){}__laughSrc.disconnect();} __laughCtx.close(); }catch(e){} __laughCtx=null; __laughSrc=null; }
+});
 function playLaugh(){
   var p=_laughParams();
-  _synthLaugh(p.f0,p.dur).then(function(buf){
-    var AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC){alert('当前浏览器不支持 Web Audio');return;}
-    var ac=new AC();
-    var src=ac.createBufferSource();src.buffer=buf;src.connect(ac.destination);src.start();
-  }).catch(function(){alert('当前浏览器不支持 Web Audio 合成');});
+  _synthLaugh(p.f0,p.dur,p.rhythm).then(_playBuf).catch(function(){alert('当前浏览器不支持 Web Audio 合成');});
+}
+function playLaughItem(i){
+  var p=laughItems[i]; if(!p) return;
+  _synthLaugh(p.pitch,+p.duration,patternRhythm(p.pattern)).then(_playBuf).catch(function(){alert('当前浏览器不支持 Web Audio 合成');});
 }
 function _wavBlob(buf){
   var len=buf.length,sr=buf.sampleRate,data=buf.getChannelData(0);
@@ -316,13 +360,22 @@ function _wavBlob(buf){
   for(var i=0;i<len;i++){var x=Math.max(-1,Math.min(1,data[i]));dv.setInt16(o,x<0?x*0x8000:x*0x7FFF,true);o+=2;}
   return new Blob([dv],{type:'audio/wav'});
 }
+function _downloadBuf(buf,name){
+  var blob=_wavBlob(buf);
+  var a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+}
 function downloadWav(){
   var p=_laughParams();
-  _synthLaugh(p.f0,p.dur).then(function(buf){
-    var blob=_wavBlob(buf);
-    var a=document.createElement('a');
-    a.href=URL.createObjectURL(blob);a.download='laugh-'+p.f0+'hz.wav';a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  _synthLaugh(p.f0,p.dur,p.rhythm).then(function(buf){
+    _downloadBuf(buf,'laugh-'+p.f0+'hz.wav');
+  }).catch(function(){alert('当前浏览器不支持 OfflineAudioContext');});
+}
+function downloadLaughItem(i){
+  var p=laughItems[i]; if(!p) return;
+  _synthLaugh(p.pitch,+p.duration,patternRhythm(p.pattern)).then(function(buf){
+    _downloadBuf(buf,'laugh-'+p.pitch+'hz-'+p.idx+'.wav');
   }).catch(function(){alert('当前浏览器不支持 OfflineAudioContext');});
 }
 function copyRes() { ToolBox.copyText(document.getElementById("res").innerText); }

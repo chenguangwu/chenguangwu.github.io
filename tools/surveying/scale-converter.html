@@ -144,7 +144,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="地形图比例尺与图上/实际距离的相互换算">Convert between map distance and ground distance using a scale ratio such as 1:1000.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">比例尺双向换算（本页代码口径，N 为比例尺分母）：图上→实地：实地长=图上长（按 cm×1、mm×0.1、m×100 折算成 cm）×N，另换算输出 m 与 km；实地→图上：图上长=实地长（按 m×100、km×100000、cm×1 折算成 cm）÷N，另输出 mm。校验：N 与长度须为有效数值且 N&gt;0，否则清空结果区（无提示文案）。判据：无固定分级，两方向互为逆运算，推导行逐步展示换算过程。</div>
+      <div class="formula-eq">比例尺双向换算（本页代码口径，N 为比例尺分母）：图上→实地：先把图上长按 cm×1、mm×0.1、m×100 折算成厘米，再 ×N 得实地厘米，另换算输出 m 与 km；实地→图上：实地长按 m×100、km×100000、cm×1 折算成厘米后 ÷N，另输出 mm；求比例尺：N = 实地厘米 ÷ 图上厘米，精确比值保留四位小数不取整，另给出四舍五入后的近似整数比例尺。校验：N 与两段长度须为有效数值且均大于 0（负值、0 距离或分母不参与计算），否则提示原因并清空结果区；切换模式时各模式已录入的数值与单位分别保留、切回恢复。判据：无固定分级，两方向互为逆运算，推导行逐步展示单位折算过程。</div>
       <p class="formula-desc">地形图比例尺与图上/实际距离的相互换算</p>
     </div>
     <input type="hidden" id="scMode" value="ra">
@@ -167,7 +167,7 @@
     <div id="scTable"></div>
     <div id="scDiff"></div>
     <div id="scHist"></div>
-    <div class="info-box">公式：实际距离 = 图上距离 × 比例尺分母 N；图上距离 = 实际距离 / N。常用单位：1 km = 1000 m = 100000 cm。</div>
+    <div class="info-box">公式：实际距离 = 图上距离 × 比例尺分母 N；图上距离 = 实际距离 / N。常用单位：1 km = 1000 m = 100000 cm。结果可与上次同模式、同单位的历史记录做对比。</div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -254,6 +254,17 @@
 </div>
 <script>
 var mode='ra';
+var __scCur=null; // 当前结果的规范化数值与单位：{mode,out,outUnit}，供历史同口径对比
+var __scSaved={}; // 各模式已录入的字段值/单位快照，切回时恢复，避免重建表单覆盖输入
+function __scSnapshot(){
+  var cfg=FIELDS[mode]; if(!cfg)return;
+  var snap=__scSaved[mode]||{};
+  cfg.fields.forEach(function(f){
+    var e=document.getElementById(f.id);
+    if(e) snap[f.id]=e.value;
+  });
+  __scSaved[mode]=snap;
+}
 var PRESETS=[500,1000,2000,5000,10000,25000,50000,100000,250000,500000,1000000];
 var FIELDS={
   ra:{title:'已知比例尺与图上距离，求实际距离',titleEn:'Scale and map distance given, find ground distance',fields:[
@@ -276,32 +287,35 @@ var FIELDS={
 function unitToCm(val,unit){return val*{cm:1,mm:0.1,m:100,km:100000}[unit];}
 function cmToUnit(cm,unit){return cm/{cm:1,mm:0.1,m:100,km:100000}[unit];}
 function setMode(m){
+  __scSnapshot();
   mode=m;
   document.querySelectorAll('.tab-btn').forEach(function(b,i){b.classList.toggle('active',['ra','ar','scale'].indexOf(m)===i);});
-  renderPanel();calc();
+  renderPanel();renderPresets();calc();
 }
 function renderPanel(){
   var cfg=FIELDS[mode];
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var saved=__scSaved[mode]||{};
   var html='<p style="font-size:13px;color:var(--text-secondary);margin-bottom:10px;font-weight:600;">'+(__EN?(cfg.titleEn||cfg.title):cfg.title)+'</p><div class="field-grid">';
   cfg.fields.forEach(function(f){
+    var val=saved[f.id]!=null?saved[f.id]:f.val;
     if(f.opts){
-      html+='<div><label for="'+f.id+'">'+(__EN?(f.labelEn||f.label):f.label)+'</label><select id="'+f.id+'" onchange="calc()">'+f.opts.map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>';}).join('')+'</select></div>';
+      html+='<div><label for="'+f.id+'">'+(__EN?(f.labelEn||f.label):f.label)+'</label><select id="'+f.id+'" onchange="__scSnapshot();calc()">'+f.opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div>';
     }else{
-      html+='<div><label for="'+f.id+'">'+(__EN?(f.labelEn||f.label):f.label)+'</label><input type="number" id="'+f.id+'" value="'+f.val+'" step="any" oninput="calc()" placeholder="如 '+f.val+'"></div>';
+      html+='<div><label for="'+f.id+'">'+(__EN?(f.labelEn||f.label):f.label)+'</label><input type="number" id="'+f.id+'" value="'+val+'" step="any" oninput="__scSnapshot();calc()" placeholder="如 '+f.val+'"></div>';
     }
   });
   html+='</div>';
   const __g0=html;document.getElementById('panel').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
-  // set default selected unit
-  cfg.fields.forEach(function(f){if(f.opts&&f.def){document.getElementById(f.id).value=f.def;}});
 }
 function renderPresets(){
-  const __h1=PRESETS.map(function(n){
-    return '<span class="scale-tag" onclick="setN('+n+')">1:'+n.toLocaleString()+'</span>';
-  }).join('');const __g1=PRESETS.map(function(n){
-    return '<span class="scale-tag" onclick="setN('+n+')">1:'+n.toLocaleString()+'</span>';
-  }).join('');document.getElementById('presets').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  var box=document.getElementById('presets');
+  if(!box)return;
+  // 求比例尺模式没有比例尺分母输入框，不适用分母快捷项，避免点击无反馈
+  if(mode==='scale'){box.innerHTML='';return;}
+  const __g1=PRESETS.map(function(n){
+    return '<button type="button" class="scale-tag" onclick="setN('+n+')">1:'+n.toLocaleString()+'</button>';
+  }).join('');box.innerHTML=__g1;
 }
 function setN(n){var el=document.getElementById('n');if(el){el.value=n;calc();}}
 function v(id){return parseFloat(document.getElementById(id).value);}
@@ -309,33 +323,46 @@ function fmt(n){return n.toLocaleString('zh-CN',{maximumFractionDigits:4});}
 function calc(){
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   var grid=document.getElementById('grid'),det=document.getElementById('detail');
+  var CMF={cm:1,mm:0.1,m:100,km:100000};
   if(mode==='ra'){
     var N=v('n'),map=v('map'),unit=document.getElementById('unit').value;
-    if(isNaN(N)||isNaN(map)||N<=0){grid.innerHTML='';det.innerHTML='';return;}
-    var realCm=map*{cm:1,mm:0.1,m:100}[unit]*N;
-    var realM=realCm/100;
+    if(isNaN(N)||isNaN(map)||N<=0||map<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;}
+    var mapCm=map*CMF[unit];
+    var realCm=mapCm*N;
+    var realM=realCm/100, realKm=realM/1000;
+    __scCur={mode:'ra',out:realM,outUnit:'m'};
     const __g5='<div class="result-item"><div class="val">'+fmt(realM)+'</div><div class="lbl">'+(__EN?'Ground distance (m)':'实际距离 m')+'</div></div>'+
-      '<div class="result-item"><div class="val">'+fmt(realM/1000)+'</div><div class="lbl">'+(__EN?'Ground distance (km)':'实际距离 km')+'</div></div>';grid.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-    const __g6=(__EN?'<p>Scale 1:'+fmt(N)+', map ':'<p>比例尺 1:'+fmt(N)+'，图上 ')+map+' '+unit+'</p>'+
-      (__EN?'<p>Ground distance = '+map+' x '+fmt(N)+' = <strong>':'<p>实际距离 = '+map+' × '+fmt(N)+' = <strong>')+fmt(realM)+' m</strong>'+(__EN?' (':'（')+fmt(realM/1000)+' km'+(__EN?')':'）')+'</p>';det.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+      '<div class="result-item"><div class="val">'+fmt(realKm)+'</div><div class="lbl">'+(__EN?'Ground distance (km)':'实际距离 km')+'</div></div>';grid.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    const __g6=(__EN?'<p>Scale 1:'+fmt(N)+', map distance '+map+' '+unit+'</p>':'<p>比例尺 1:'+fmt(N)+'，图上距离 '+map+' '+unit+'</p>')+
+      (__EN?'<p>Map length in cm = '+map+' × '+CMF[unit]+' = '+mapCm.toFixed(2)+' cm</p>':'<p>图上长折算厘米 = '+map+' × '+CMF[unit]+' = '+mapCm.toFixed(2)+' cm</p>')+
+      (__EN?'<p>Ground distance = '+mapCm.toFixed(2)+' cm × '+fmt(N)+' = <strong>'+fmt(realM)+' m</strong> ('+fmt(realKm)+' km)</p>':'<p>实地距离 = '+mapCm.toFixed(2)+' cm × '+fmt(N)+' = <strong>'+fmt(realM)+' m</strong>（'+fmt(realKm)+' km）</p>');det.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }else if(mode==='ar'){
     var N=v('n'),real=v('real'),unit=document.getElementById('unit').value;
-    if(isNaN(N)||isNaN(real)||N<=0){grid.innerHTML='';det.innerHTML='';return;}
-    var realCm=real*{m:100,km:100000,cm:1}[unit];
+    if(isNaN(N)||isNaN(real)||N<=0||real<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;}
+    var realCm=real*CMF[unit];
     var mapCm=realCm/N;
+    __scCur={mode:'ar',out:mapCm,outUnit:'cm'};
     const __g9='<div class="result-item"><div class="val">'+fmt(mapCm)+'</div><div class="lbl">'+(__EN?'Map distance (cm)':'图上距离 cm')+'</div></div>'+
       '<div class="result-item"><div class="val">'+fmt(mapCm*10)+'</div><div class="lbl">'+(__EN?'Map distance (mm)':'图上距离 mm')+'</div></div>';grid.innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
-    const __g10=(__EN?'<p>Scale 1:'+fmt(N)+', ground ':'<p>比例尺 1:'+fmt(N)+'，实际 ')+real+' '+unit+'</p>'+
-      (__EN?'<p>Map distance = '+real+' '+unit+' / '+fmt(N)+' = <strong>':'<p>图上距离 = '+real+' '+unit+' ÷ '+fmt(N)+' = <strong>')+fmt(mapCm)+' cm</strong>'+(__EN?' (':'（')+fmt(mapCm*10)+' mm'+(__EN?')':'）')+'</p>';det.innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
+    const __g10=(__EN?'<p>Scale 1:'+fmt(N)+', ground distance '+real+' '+unit+'</p>':'<p>比例尺 1:'+fmt(N)+'，实际距离 '+real+' '+unit+'</p>')+
+      (__EN?'<p>Ground length in cm = '+real+' × '+CMF[unit]+' = '+realCm.toFixed(2)+' cm</p>':'<p>实地长折算厘米 = '+real+' × '+CMF[unit]+' = '+realCm.toFixed(2)+' cm</p>')+
+      (__EN?'<p>Map distance = '+realCm.toFixed(2)+' cm ÷ '+fmt(N)+' = <strong>'+fmt(mapCm)+' cm</strong> ('+fmt(mapCm*10)+' mm)</p>':'<p>图上距离 = '+realCm.toFixed(2)+' cm ÷ '+fmt(N)+' = <strong>'+fmt(mapCm)+' cm</strong>（'+fmt(mapCm*10)+' mm）</p>');det.innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   }else{
     var map=v('map'),mu=document.getElementById('mu').value,real=v('real'),ru=document.getElementById('ru').value;
-    if(isNaN(map)||isNaN(real)||map<=0){grid.innerHTML='';det.innerHTML='';return;}
+    if(isNaN(map)||isNaN(real)||map<=0||real<=0){
+      __scCur=null;grid.innerHTML='';
+      det.innerHTML=__EN?'<p>⚠ Both map distance and ground distance must be greater than 0; a zero or negative length cannot form a scale.</p>':'<p>⚠ 图上距离与实际距离均须大于 0；0 或负值无法构成比例尺。</p>';
+      return;
+    }
     var mapCm=unitToCm(map,mu),realCm=unitToCm(real,ru);
     var N=realCm/mapCm;
-    const __g13='<div class="result-item"><div class="val">1:'+fmt(Math.round(N))+'</div><div class="lbl">'+(__EN?'Scale':'比例尺')+'</div></div>'+
-      '<div class="result-item"><div class="val">1:'+fmt(N.toFixed(0))+'</div><div class="lbl">'+(__EN?'Approximate scale':'近似比例尺')+'</div></div>';grid.innerHTML=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
+    var Nint=Math.max(1,Math.round(N));
+    __scCur={mode:'scale',out:N,outUnit:'ratio'};
+    const __g13='<div class="result-item"><div class="val">1:'+N.toFixed(4)+'</div><div class="lbl">'+(__EN?'Exact ratio (unrounded)':'精确比值（未取整）')+'</div></div>'+
+      '<div class="result-item"><div class="val">1:'+fmt(Nint)+'</div><div class="lbl">'+(__EN?'Approximate integer scale (rounded)':'近似整数比例尺（四舍五入）')+'</div></div>';grid.innerHTML=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
     const __g14=(__EN?'<p>Map '+map+' '+mu+' = ground '+real+' '+ru+'</p>':'<p>图上 '+map+' '+mu+' = 实际 '+real+' '+ru+'</p>')+
-      (__EN?'<p>Denominator N = '+realCm.toFixed(2)+' / '+mapCm.toFixed(2)+' = <strong>':'<p>比例尺分母 N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>')+fmt(N.toFixed(0))+'</strong>'+(__EN?' (1:':'（1:')+fmt(N.toFixed(0))+(__EN?')':'）')+'</p>';det.innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
+      (__EN?'<p>In cm: '+mapCm.toFixed(2)+' cm vs '+realCm.toFixed(2)+' cm</p>':'<p>统一折算厘米：图上 '+mapCm.toFixed(2)+' cm，实际 '+realCm.toFixed(2)+' cm</p>')+
+      (__EN?'<p>Denominator N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+N.toFixed(4)+'</strong> (unrounded); ≈ 1:'+fmt(Nint)+' (rounded to the nearest integer)</p>':'<p>比例尺分母 N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+N.toFixed(4)+'</strong>（未取整），四舍五入约 1:'+fmt(Nint)+'（近似整数）</p>');det.innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
   }
 }
 function copyResult(){
@@ -351,6 +378,28 @@ function __scL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:
 
 
 function __scExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#scTable','scale-converter.csv');}catch(e){} }
+// 历史对比：只在同模式、同单位口径下比较规范化结果数值；跨模式/跨单位只提示模式切换，不做数值差。
+function __scDiffRender(){
+  var box=document.getElementById('scDiff');
+  if(!box){return;}
+  if(typeof TBKit==='undefined'||!TBKit.history||!TBKit.history.list){box.innerHTML='';return;}
+  var arr=TBKit.history.list();
+  var i0=-1,i1=-1;
+  for(var i=0;i<arr.length;i++){var d=arr[i].d||{};if(typeof d.out!=='undefined'&&d.mode){if(i0<0){i0=i;}else{i1=i;break;}}}
+  if(i0<0||i1<0){box.innerHTML='';return;}
+  var cur=arr[i0].d, prev=arr[i1].d;
+  var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var ml={ra:__EN?'map → ground':'图上→实际',ar:__EN?'ground → map':'实际→图上',scale:__EN?'find scale':'求比例尺'};
+  function wrap(inner){box.innerHTML='<div class="tbk-history"><div class="tbk-history-hd"><span>'+inner+'</span></div></div>';}
+  if(cur.mode!==prev.mode||cur.outUnit!==prev.outUnit){
+    wrap((__EN?'Vs last calculation: mode changed':'与上次计算相比：模式已切换')+'（'+(ml[prev.mode]||prev.mode)+' → '+(ml[cur.mode]||cur.mode)+'）');
+    return;
+  }
+  if(Number(prev.out)===Number(cur.out)){box.innerHTML='';return;}
+  var ul=cur.outUnit==='m'?'m':cur.outUnit==='cm'?'cm':'1:N';
+  var label=cur.outUnit==='ratio'?'N':(__EN?'result':'结果');
+  wrap((__EN?'Vs last calculation: ':'与上次计算相比：')+label+' '+fmt(prev.out)+' → '+fmt(cur.out)+' '+ul);
+}
 var __scPM={ra:{n:500,map:2,unit:'cm'},ar:{n:5000,real:250,unit:'m'},scale:{map:5,mu:'cm',real:50,ru:'m'}};
 function __scExtras(){
     if(typeof TBKit==='undefined')return;
@@ -367,8 +416,8 @@ function __scExtras(){
                                ['1:'+NS[i].toLocaleString(),(NS[i]/100).toFixed(2),(NS[i]/100000).toFixed(4),(NS[i]/10).toFixed(1)]));
         }
         TBKit.matrix.table('#scTable',{head:__scL(['Scale','Ground per 1cm (m)','Ground per 1cm (km)','Ground per 1mm (m)'],['比例尺','图上 1cm → 实地 (m)','图上 1cm → 实地 (km)','图上 1mm → 实地 (m)']),rows:rows});
-        TBKit.history.record({mode:mode,n:(document.getElementById('n')||{}).value||'',map:(document.getElementById('map')||{}).value||'',real:(document.getElementById('real')||{}).value||''});
-        TBKit.util.diffBox('#scDiff',['mode']);
+        TBKit.history.record({mode:mode,n:(document.getElementById('n')||{}).value||'',map:(document.getElementById('map')||{}).value||'',real:(document.getElementById('real')||{}).value||'',out:__scCur?Number(__scCur.out.toFixed(4)):undefined,outUnit:__scCur?__scCur.outUnit:undefined});
+        __scDiffRender();
         TBKit.history.mount('#scHist',function(v){ if(v.mode==null)return;
             try{ setMode(v.mode); }catch(e){}
             ['n','map','real'].forEach(function(k){ var e=document.getElementById(k); if(e&&v[k]) e.value=v[k]; });

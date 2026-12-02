@@ -91,8 +91,8 @@ const CASES = [
     ref: "SF-N124：峰值男优秀阈值 20→16、女 16→13（对齐说明「男16~20/女13~16 为优秀」）。O2pulse=2880/160=18.00，峰值男→优秀（旧实现 18<20 判良好）。注：默认峰值 17.78 亦为优秀，判别器 A/B 均现「氧脉搏评级：优秀」属盲区，阈值改动以源码 220-231 行直接断言 + 本例数值锁定；expect 仅取 18.00（不在默认 17.78 中），不塞逃生 expect。" },
   // ── SF-N125 安静/亚极量阈值分离（V 批修复）──
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "168", hr: "48", phase: "rest", gender: "male", weight: "65" }, // O2pulse=3.50，安静状态
-    expect: ["3.50", "氧脉搏评级：良好"],
-    ref: "SF-N125：安静状态阈值独立为 4/3/2.5（原非峰值与亚极量共用 6/4/2.5）。O2pulse=168/48=3.50，安静状态→良好（旧实现判一般）；默认峰值 17.78→优秀，故「氧脉搏评级：良好」零逃生（A 有且 B 无）。" },
+    expect: ["3.50", "氧脉搏分档：中等(演示)"],
+    ref: "SF-N125 + 本批去临床化：安静状态阈值独立为 4/3/2.5；O2pulse=168/48=3.50，安静状态→中等(演示)。本批起分档标签改为「氧脉搏分档：X(演示)」并标注教学对照、非临床标准；默认峰值 17.78→优秀(演示)，故「中等(演示)」零逃生（A 有且 B 无）。" },
 
   // ── 骑行齿比 ────────────────────────────────────────────────
   {
@@ -335,8 +335,8 @@ const CASES = [
   {
     "slug": "sports/dianjiezhi-diushi-buchong",
     "inputs": { "v0": "2.0", "v1": "50" },
-    "expect": ["2300 mg", "5.85 g", "3.00 L"],
-    "ref": "钠丢失=2.0×50×23=2300mg；食盐=2300/393=5.85g；补液=2.0×1.5=3.00L（默认1.5/40→1380mg/3.51g/2.25L，注入失败即不命中）"
+    "expect": ["2300 mg", "5.85 g", "2.00 L", "出汗量（本次输入）"],
+    "ref": "第7批：钠丢失=2.0×50×23=2300mg；食盐=2300/393=5.85g；出汗量 2.00 L 仅作本次输入回显，不再按 1.5 倍折算补液量、也不再标「补液参考上限」。默认 1.5/40 ⇒ 1380mg/3.51g/1.50L，注入失败即不命中。"
   },
   {
     "slug": "sports/hongxibao-xieyang-shiyingxing",
@@ -488,6 +488,18 @@ const CASES = [
        + "一传加权分 = 80×0.3 = 24.0。默认态为 14/20、9/15、3/10、2/5 ⇒ 70/60/30/40 ⇒ 综合 53（一般）。"
        + "注意：expect 不得写「综合评分/100 70」——「综合评分/100」是页面参数说明区的静态文案，"
        + "与其拼数字会与默认态渲染结果产生歧义（已实测该锚在默认态命中 ⇒ 逃生项）。",
+  },
+  {
+    slug: "sports/rater-34",
+    inputs: { receive: "20", receiveOk: "20", spike: "15", spikeOk: "9", serve: "10", serveOk: "1", block: "5", blockOk: "2" },
+    expect: ["发球直接得分率不足，需加强发球攻击性"],
+    ref: "第7批：发球直接得分 1/10 = 10% < 20% ⇒ 触发偏弱建议，文案按直接得分口径表述。默认态 3/10 = 30% 不触发 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/rater-34",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rater-34.html','utf8');var bad=src.indexOf('发球得分/有效次数')>=0;var ok=!bad&&src.indexOf('发球直接得分次数')>=0&&src.indexOf('ace')>=0;document.getElementById('res').innerHTML+='<div>R34G '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["R34G OK"],
+    ref: "第7批：旧标签「发球得分/有效次数」混用直接得分与有效发球两种口径。现源码统一为发球直接得分次数（ace、对手无法接起的失分），有效发球另作统计不混入本项；旧混口径标签不得残留。"
   },
 
   // ── 马术评分（四维均分 − 罚分×0.5） ──────────────────────────
@@ -785,8 +797,20 @@ const CASES = [
   {
     slug: "sports/convert-29",
     inputs: { kick: "-120", height: "170" },
-    expect: ["踢腿高度必须大于 0 后再计算"],
-    ref: "SF-N88：踢腿高度填 -120。原实现只守身高，负数踢腿直出「柔韧指数 = -70.59」与「踢腿点距头顶 = 290.0 cm」。现 kick<=0 停算提示。默认 120/170 不命中 ⇒ 零逃生。"
+    expect: ["踢腿高度不能为负数"],
+    ref: "SF-N88 / 第7批：踢腿高度填 -120。旧实现只守身高，负数踢腿直出「柔韧指数 = -70.59」与「踢腿点距头顶 = 290.0 cm」。现负数踢腿停算提示；0（腿贴地）按有效初始值记录，不再被 >0 守卫拒绝。默认 120/170 不命中 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/convert-29",
+    inputs: { kick: "0", height: "170" },
+    expect: ["柔韧指数 = 0.00"],
+    ref: "第7批：踢腿高度 0 是合法初始值（腿贴近地面），旧实现 `!(kick>0)` 把 0 一并拒绝。现空串才判未填写，0 正常出比值 0/170×100 = 0.00；默认 120/170 ⇒ 70.59，不含 0.00 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/convert-29",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/convert-29.html','utf8');var bad=src.indexOf('偏硬')>=0||src.indexOf('普通成人多在')>=0||src.indexOf('训练建议：')>=0||src.indexOf('柔韧等级：')>=0;document.getElementById('res').innerHTML+='<div>C29G '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["C29G OK"],
+    ref: "第7批：单次比值缺乏可靠分级来源与适用人群依据，旧页面按 <60/<80/<100 分档给「偏硬/一般/良好/优秀」、每周拉伸频率处方与「普通成人多在 60–80」参考。现源码不再残留等级档、训练频率处方与人群参考；比值只做记录并提示不能单独评估柔韧性。"
   },
   {
     slug: "sports/convert-time",
@@ -853,6 +877,12 @@ const CASES = [
     ref: "SF-N123 专项：杀球总次数 3 < 5（最小样本量门槛，修复前 1 次杀球即判「进攻高效」85.6）⇒ 中止并提示「杀球总次数需 ≥5 才有评定意义」；默认态 total=40 不触发 ⇒ 强判别、零逃生。"
   },
   {
+    slug: "sports/yumaoqiushaqiuxiaolv",
+    inputs: { speed: "300", total: "50", win: "40", err: "5" },
+    expect: ["未失误率（非有效进攻）", "对手接回（未得分未失误）", "5/50", "未失误的回球仍可能被对手轻松化解"],
+    ref: "2026-12-02 第2批：有效率口径纠正为未失误率=1−失误率。50 次/得分 40/失误 5 ⇒ 对手接回 5、未失误率 90.0%；结果须出现「未失误率（非有效进攻）」标签、接回占比卡片与保守打法/回球质量局限提示。默认态结果区初始为空，锚点不命中 ⇒ 强判别。"
+  },
+  {
     slug: "sports/pilaohuifuqushi",
     inputs: { ck: "280", bun: "5.5", hours: "18" },
     expect: ["19 综合疲劳指数"],
@@ -873,8 +903,14 @@ const CASES = [
   {
     slug: "sports/altitude-acclimatization",
     inputs: { "start-alt": "500", "target-alt": "4500" },
-    expect: ["500\n4500\n500\n11 总天数 1 休息日 4000m 总爬升 高风险 风险等级 逐日上升计划 天数 类型 当日海拔 上升幅度 备注 第 1 天 行进 1000m +500m 第 2 天 行进 1500m +500m 第 3 天 行进 2000m +500m 第 4 天 行进 2500m +500m 进入高原区域 第 5 天 行进 3000m +500m 进入高原区域 第 6 天 行进 3300m +300m 进入高原区域 第 7 天 行进 3600m +300m 注意高原反应症状 第 8 天 行进 3900m +300m 注意高原反应症状 第 9 天 休息 3900m - 休息日 - 适应海拔 3900m 第 10 天 行进 4200m +300m 注意高原反应症状 第 11 天 目标 4500m +300m 到达目标海拔 海拔进度 500m 2500m 3500m 5500m 4500m"],
-    ref: "注入非默认(默认 0/5000)：自 500 m 起爬升至 4500 m，日升幅受习服规则约束（含休息日）⇒ 第 9 天行至 3200 m、第 13 天行至 4100 m、第 15 天抵达目标 4500 m。默认态为 19 天行程、第 15 天仍在 4200 m 行进，两条「天数+性质+海拔」三元组均不命中（单锚「第 15 天」会与默认行程字面重合）。"
+    expect: ["第 10 天 休息 4200m", "第 11 天 目标 4500m", "累计上升约 1200m"],
+    ref: "2026-12-02 第2批：休息日改为按自基准海拔(3000m)起的累计爬升触发，不再按固定整千点块。500→4500、日升 500：3000m 以上累计 +300/+300/+300/+300=1200m 后在 4200m 插休息日（第 10 天），第 11 天抵 4500m。默认 0/5000 行程休息日在第 11 天 4200m、目标在第 14 天，「第 10 天休息 / 第 11 天目标」三元组不命中 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "2000", "target-alt": "4200", "daily-gain": "400", "rest-interval": "500" },
+    expect: ["第 5 天 休息 3500m", "累计上升约 500m"],
+    ref: "2026-12-02 第2批：休息间隔可调(默认1000m)，按累计爬升触发。2000→4200、日升 400、间隔 500m：d3 3200、d4 3500(3000m 以上累计 200+300=500≥500)⇒ 第 5 天在 3500m 休息。默认间隔 1000m 行程无「第 5 天休息 3500m」 ⇒ 强判别。"
   },
   {
     slug: "sports/sports-calculator",
@@ -953,6 +989,18 @@ const CASES = [
     ref: "注入非默认(默认 beginner/full/3/strength)：组合标签『每周 5 天 · upper 训练 · 高级』仅本组输入产出。默认态『每周 3 天 · full 训练 · 初级』不命中。"
   },
   {
+    slug: "sports/training-planner",
+    inputs: { level: "advanced", bodyPart: "upper", days: "5", goal: "muscle", sessionTime: "60" },
+    expect: ["单日估算约", "分钟（含热身 8 分钟、放松 5 分钟）", "时长估算假设", "每重复约 4 秒"],
+    ref: "2026-12-02 第2批：单次时长须按动作×组次×单组耗时+组间休息+热身放松估算并展示明细。结果须出现估算时长 pill、每日「N 个动作 · M 组 · 估算约 X 分钟（含热身 8 分钟、放松 5 分钟）」行与时长假设说明。修复前结果区无这些串 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/training-planner",
+    inputs: { level: "beginner", bodyPart: "full", days: "3", goal: "endurance", sessionTime: "15" },
+    expect: ["超出所选 15 分钟"],
+    ref: "2026-12-02 第2批：估算时长超过所选可用时间时必须提示减少动作/组数，并标明所选时长为偏好。beginner/耐力/15 分钟，单组按次数×4 秒+组间休息 37 秒+热身放松 13 分钟估算 ⇒ 单日约 20 分钟 >15，触发超时提示。默认 60 分钟不触发该句 ⇒ 强判别。"
+  },
+  {
     slug: "sports/triathlon-transition",
     inputs: { "swim-time": "25:00", "t1-time": "4:30", "bike-time": "1:10:00", "t2-time": "3:45", "run-time": "1:45:00" },
     expect: ["3:28:15 总时间"],
@@ -965,6 +1013,12 @@ const CASES = [
     ref: "注入非默认 hr,lactate 序列：LT（有氧阈值）插值 ≈ 144 bpm。默认示例数据阈值不同，不命中 144。注意避用『5 数据点数』（默认亦 5 点，撞车）。"
   },
   {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "100,1.0\n120,2.5\n140,1.6\n160,2.8" },
+    expect: ["目标乳酸存在多个交点", "LT 候选交点（3 个）", "建议按规范流程重测", "不据此生成确定的个人训练强度处方"],
+    ref: "2026-12-02 第2批：波动/多交点数据不得出训练处方。序列 1.0→2.5→1.6→2.8 非单调且 2.0mmol/L 被穿越 3 次 ⇒ 质量不合格，列出全部 3 个 LT 候选交点，提示重测/人工判读，不生成 Z1–Z5 处方。默认示例单调单交点，无「候选交点」与重测提示 ⇒ 强判别。"
+  },
+  {
     "slug": "sports/altitude-acclimatization",
     "inputs": {
       "start-alt": "42",
@@ -972,7 +1026,7 @@ const CASES = [
       "daily-gain": "500"
     },
     "expect": [
-      "42\n42\n500\n请输入有效的起始和目标海拔（目标海拔需大于起始海拔）"
+      "请输入有效的起始和目标海拔（目标海拔需大于起始海拔）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"start-alt\":\"42\",\"target-alt\":\"42\",\"daily-gain\":\"500\"}，输出区含「42\n42\n500\n请输入有效的起始和目标海拔（目标海拔需大于起始海拔）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1414,9 +1468,9 @@ const CASES = [
       "prob": "42"
     },
     "expect": [
-      "42\n42\n模拟次数： 42 成功： 19 失败： 23 实际频率： 45.24% 理论概率：42"
+      "42\n42\n模拟次数： 42 成功： 22 失败： 20 实际频率： 52.38% 理论概率：42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"trials\":\"42\",\"prob\":\"42\"}，输出区含「42\n42\n模拟次数： 42 成功： 19 失败： 23 实际频率： 45.24…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"trials\":\"42\",\"prob\":\"42\"}，输出区含「42\n42\n模拟次数： 42 成功： 22 失败： 20 实际频率： 52.38…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。注：第4批起参数编辑不再 oninput 自动重抽，RNG 抽取次数变化，成功数由旧 19 更新为 22（固定种子可重现）。"
   },
   {
     "slug": "sports/sheyangdonglixuebanshi",
@@ -1426,9 +1480,9 @@ const CASES = [
       "t50": "42"
     },
     "expect": [
-      "42\n42\n42\n请填写有效数据（目标VO2须大于安静VO2，时间须大于0）\n暂无计算记录"
+      "42\n42\n42\n输入超出标示范围"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"rest\":\"42\",\"target\":\"42\",\"t50\":\"42\"}，输出区含「42\n42\n42\n请填写有效数据（目标VO2须大于安静VO2，时间须大于0）\n暂…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 rest=42/target=42/t50=42，rest 低于 50、target 低于 100 且不大于安静值，触发统一范围校验 ⇒ 输出「输入超出标示范围」提示；默认态不在范围外 ⇒ 不命中。第6批起三字段按标示范围校验，旧「目标VO2须大于安静VO2」通用文案仅在范围合规但关系不成立时出现。"
   },
   {
     "slug": "sports/shuimianhuifuzhiliang",
@@ -1689,9 +1743,9 @@ const CASES = [
       "goal": "muscle"
     },
     "expect": [
-      "铃飞鸟 3×12 引体向上 4×8-10 杠铃划船 4×8-10 高位下拉 4×10-12 卷腹 4×20 平板支撑 3×60s 俄罗斯转体 4×30 训练建议: 🏔 增肌训练:中等重量 8-12 次,组间休息 60-90 秒,保证训练容"
+      "每周 4 天 · upper 训练 · 中级", "🎯 增肌", "哑铃飞鸟 3×12", "引体向上 4×8-10", "杠铃划船 4×8-10"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"level\":\"intermediate\",\"bodyPart\":\"upper\",\"days\":\"4\",\"goal\":\"muscle\"}，输出区含「铃飞鸟 3×12 引体向上 4×8-10 杠铃划船 4×8-10 高位下拉 4×…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"level\":\"intermediate\",\"bodyPart\":\"upper\",\"days\":\"4\",\"goal\":\"muscle\"}，输出区含「每周 4 天 · upper 训练 · 中级 / 🎯 增肌 / 哑铃飞鸟 3×12 / 引体向上 4×8-10 / 杠铃划船 4×8-10」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。快照锚点已按当前静态动作表刷新。"
   },
   {
     "slug": "sports/tongqibizhifenxi",
@@ -1763,9 +1817,9 @@ const CASES = [
       "err": "42"
     },
     "expect": [
-      "请填写有效数据：杀球总次数、得分、失误均须为非负整数"
+      "得分与失误均不能超过总次数且得分+失误≤总次数"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"speed\":\"42\",\"total\":\"42\",\"win\":\"42\",\"err\":\"42\"}，输出区含「42\n42\n42\n42\n请填写有效数据（得分、失误均不能超过总次数，且得分+失误≤总次数；杀球总次数需 ≥5 才有评定意义）\n暂无计算记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"speed\":\"42\",\"total\":\"42\",\"win\":\"42\",\"err\":\"42\"}，速度低于 50 km/h 且得分+失误 84>总次数 42，输出区为无效输入提示；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "sports/calc-angle-slope",
@@ -1991,6 +2045,21 @@ const CASES = [
     expect: ["第 2 个间期「错误」无效"],
     ref: "旧实现过滤无效值后用 800/900 当相邻点算 RMSSD；现逐项校验并在错误处停止。合法序列 800 820 780 810 790 830 不出现。"
   },
+  {
+    slug: "sports/heart-rate-2",
+    inputs: { rrData: "800,,900,850" },
+    dumpIds: ["res"],
+    expect: ["已跳过 1 个空段/缺失间期", "第 2 段", "邻接关系"],
+    ref: "2026-12-02 第2批：连续逗号不再静默折叠。800,,900,850 第 2 段为空 ⇒ 宽松模式跳过 1 个缺失间期并报位置与邻接关系可能改变；默认连续合法序列无空段提示 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/heart-rate-2",
+    inputs: { rrData: "800,,900" },
+    clicks: ["document.getElementById('strictMode').checked=true;calc();"],
+    dumpIds: ["res"],
+    expect: ["检测到 1 个空段/缺失间期", "严格模式下存在缺失即不出"],
+    ref: "2026-12-02 第2批：严格模式勾选后，存在缺失间期即不给 RMSSD/SDNN 结论。未勾选(宽松)时继续出指标并跳过空段，不含严格模式停算句 ⇒ 强判别。"
+  },
   // ── 第823批：折返跑距离必须为正 ──
   {
     slug: "sports/lingmin-zhefanpao-chengji",
@@ -2035,6 +2104,27 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["不能大于关键分总数 5", "数据无效"],
     ref: "关键分得分 10 > 总数 5 不可能成立；旧 rate(10,5)=200%。现不计算关键分并提示。默认 2/5 不出现。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4", v4: "", v5: "", v6: "14", v7: "11" },
+    dumpIds: ["res"],
+    expect: ["与全场记录 14 得 / 11 失不一致", "有无重复计入或遗漏"],
+    ref: "第7批：默认相持 8/7、发球 5/4 ⇒ 合计 13 得 / 11 失；全场核对填 14 得 / 11 失，得分差 1 提示两环节可能未按互斥回合归类或有重复/遗漏。默认态 v6/v7 留空 ⇒ 不出现核对提示串，零逃生。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4", v4: "", v5: "", v6: "13", v7: "11" },
+    dumpIds: ["res"],
+    expect: ["全场核对一致：两环节合计与全场记录相符"],
+    ref: "第7批：全场 13 得 / 11 失与两环节合计 13/11 相符 ⇒ 核对一致。默认态不填全场 ⇒ 不含该串，零逃生。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4", v4: "", v5: "", v6: "13" },
+    dumpIds: ["res"],
+    expect: ["全场核对仅填写一项"],
+    ref: "第7批：全场核对只填得分未填失分 ⇒ 提示补全，不做核对。默认态 v7 留空且 v6 亦空 ⇒ 不命中，零逃生。"
   },
   {
     slug: "sports/jixianwei-kuai-man-leixingtuice",
@@ -2208,6 +2298,313 @@ const CASES = [
     expect: ["12/29"],
     ref: "第826批：2026-01-01 为周四，所在周周一为 2025-12-29（跨年）。现按本地年月日构造日期，正负时区均不偏移；旧 valueAsDate（UTC 午夜）在负时区会退到 12/28 所在周。"
   },
+
+  // ── 2026-12-01 sports 第1批：样本覆盖 / 零均值 CV / 时间格式 / 整数校验 / 无障碍名称 ──
+  {
+    slug: "sports/rater-34",
+    inputs: { receive: "0", receiveOk: "0", spike: "0", spikeOk: "0", serve: "1", serveOk: "1", block: "0", blockOk: "0" },
+    expect: ["样本覆盖 1/4 项（未记录：一传到位、扣球、拦网）", "样本不全，不计综合评分"],
+    ref: "2026-12-01 第1批：仅发球 1 次成功 1 次、其余三项总次数为 0。旧实现按有效项权重归一仍出综合评分与「优秀」技术水平；现样本不全时只展示已记录项目统计，不出综合评分、技术水平与改进建议。默认态四项均有样本 ⇒ 不含该覆盖提示串，零逃生。"
+  },
+  {
+    slug: "sports/analysis-20",
+    inputs: { shots: "0,0", sys: "10" },
+    expect: ["平均环： 0.00", "样本标准差 SD： 0.000", "未定义（平均环为 0，CV 分母为 0）"],
+    ref: "2026-12-01 第1批：两发均 0 环，均值为 0，CV=SD/均值 分母为 0。旧实现 cv 兜底输出 0.00%，把未定义值误当可比较稳定性指标；现显示「未定义（平均环为 0，CV 分母为 0）」，均值与 SD 仍正常给出。默认 10,9,… 均值非零 ⇒ 不含未定义串，零逃生。"
+  },
+  {
+    slug: "sports/triathlon-transition",
+    inputs: { "swim-time": "30" },
+    expect: ["不接受单个数字或小数"],
+    ref: "2026-12-01 第1批：游泳框标签为「分:秒」，旧解析器把单数字 30 按 30 秒处理，与格式提示歧义。现 ms 段严格要求 m:ss、hms 段严格要求 h:mm:ss，单数字判格式错误并停算。默认示例均为合规分秒 ⇒ 不含该错误串，零逃生。"
+  },
+  {
+    slug: "sports/triathlon-transition",
+    inputs: { "swim-time": "1.5:30" },
+    expect: ["不接受单个数字或小数"],
+    ref: "2026-12-01 第1批：1.5:30 旧解析按 1.5×60+30=120 秒折成 2:00，小数分钟含义不清。现正则只接受整数分:秒，带小数判格式错误。默认态不产生该串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "3", v3: "2.5", v4: "0" },
+    expect: ["每组次数、组数、每周训练天数须为整数"],
+    ref: "2026-12-01 第1批：每周训练天数填 2.5，离散频次旧实现仅查范围即放行并参与周负荷估算。现 v1/v2/v3 须 Number.isInteger，小数走无效输入分支并提示。默认 70/12/3/3/0 均为整数 ⇒ 不含该提示串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "1.5", v3: "3", v4: "0" },
+    expect: ["每组次数、组数、每周训练天数须为整数"],
+    ref: "2026-12-01 第1批：组数填 1.5 同理被拒；组数为离散计数，不支持平均组数。默认整数态不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/rouren-qianqu-cequ-jinbu",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rouren-qianqu-cequ-jinbu.html','utf8');var ok=h.indexOf('aria-label=\"前测前屈 (cm)\"')>=0&&h.indexOf('aria-label=\"后测前屈 (cm)\"')>=0&&h.indexOf('aria-label=\"侧屈\"')<0&&h.indexOf('aria-label=\"前屈\"')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ARIA '+(ok?'OK':'BAD');"],
+    expect: ["ARIA OK"],
+    ref: "2026-12-01 第1批：后测输入 aria-label 旧写「侧屈」、前测写「前屈」，覆盖可见标签导致读屏把两次前屈误认成不同动作。现无障碍名称与可见标签一致：前测前屈 (cm) / 后测前屈 (cm)。harness 桩不建模 aria-label 属性（getAttribute 恒 null），故用源码探针断言两处新名称在位、旧「侧屈/前屈」名称已移除；运行期读屏效果由真机探针覆盖。"
+  },
+
+  // ── 2026-12-01 sports 第2批：范围一致性 / 探索性参考 / 去竞技身份评级 / 全零守卫 ──
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "15", deep: "20", latency: "15", awake: "1" },
+    expect: ["时长 0–14 h"],
+    ref: "2026-12-01 第2批：输入框标示时长 0–14 h，旧校验放到 24。15 h 越界 ⇒ 无效输入并提示时长范围；修复前 15 h 可照常出指数。默认 7.5 h 不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "7.5", deep: "80", latency: "15", awake: "1" },
+    expect: ["深睡比例 0–60%"],
+    ref: "2026-12-01 第2批：深睡比例标示 0–60%，旧校验放到 100。80% 越界 ⇒ 提示深睡比例范围；修复前 80% 仍参与评分。默认 20% 不命中，零逃生。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "7.5", deep: "20", latency: "200", awake: "1" },
+    expect: ["入睡潜伏期 0–120 min"],
+    ref: "2026-12-01 第2批：潜伏期标示 0–120 min，旧校验放到 300。200 min 越界 ⇒ 提示潜伏期范围；修复前 200 min 照常出分。默认 15 min 不命中，零逃生。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    inputs: { dur: "8.5", deep: "26", latency: "8", awake: "0" },
+    expect: ["单晚分数不构成高强度训练或比赛许可"],
+    ref: "2026-12-01 第2批：旧 ≥85 分断言「身体状态佳，可进行高强度训练或比赛」，单晚得分被当成训练/比赛许可。现该档建议明确为探索性参考：指数处于较好参考区间，是否上强度需结合个人基线、身体症状与近期负荷。8.5h/26%/8min/0 醒 ⇒ 指数约 95 落入 ≥85 档；默认 7.5/20/15/1 不命中新提示串。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    inputs: { data: "1,0\n3,0\n5,0" },
+    expect: ["散布评级：散布较集中"],
+    ref: "2026-12-01 第2批：旧 CEP 评级直接给「精度极高/优秀」并下「顶尖竞技水平/比赛级要求」结论，未输入射距、靶面与项目。现只做中性散布描述（三点 CEP=2.0 ⇒ 散布较集中），竞技水平推断移除；旧「精度极高/顶尖竞技水平」串不再出现。默认坐标集不命中该评级串。"
+  },
+  {
+    slug: "sports/yumaoqiushaqiuxiaolv",
+    inputs: { speed: "600", total: "40", win: "12", err: "5" },
+    expect: ["平均杀球速度 50–500 km/h"],
+    ref: "2026-12-01 第2批：速度框标示 50–500 km/h，旧校验只要求 >0，600 仍出评级。现越界 ⇒ 无效输入并提示速度范围；默认 280 不命中，零逃生。"
+  },
+  {
+    slug: "sports/yumaoqiushaqiuxiaolv",
+    inputs: { speed: "320", total: "50", win: "18", err: "7" },
+    expect: ["速度分档：中高速档"],
+    ref: "2026-12-01 第2批：旧速度阈值直接给「顶尖职业/职业级/业余高手」等职业身份标签，无参考来源与测量口径说明。现改为中性速度分档（320 km/h ⇒ 中高速档），不代表职业/业余身份；旧身份标签串移除。默认 280 为中速档，不命中本串。"
+  },
+  {
+    slug: "sports/triathlon-transition",
+    inputs: { "swim-time": "0:00", "t1-time": "0:00", "bike-time": "0:00:00", "t2-time": "0:00", "run-time": "0:00:00" },
+    expect: ["总时长为 0"],
+    ref: "2026-12-01 第2批：五个分段全填 0 时旧实现仍渲染饼图、隐藏零时段行且合计行固定 100%，总时长为零时占比无定义。现总时长 0 停算，提示无可分析成绩、不出占比与图表；合规默认值（26:00 等）不命中该提示。"
+  },
+
+  // ── 2026-12-01 第3批 ──────────────────────────────────────
+  {
+    slug: "sports/yangmaiboxiaolv",
+    inputs: { vo2: "2880", hr: "160", weight: "" },
+    clicks: ["var w=document.getElementById('weight');w.value='';document.getElementById('vo2').value='2880';document.getElementById('hr').value='160';calc();w.value='72';restoreHistory(0);var cleared=w.value==='';var noRel=document.getElementById('res').innerHTML.indexOf('相对氧脉搏')<0;document.getElementById('res').innerHTML+='<div>YMAIW '+(cleared&&noRel?'OK':'BAD w='+w.value+' rel='+noRel)+'</div>';"],
+    expect: ["YMAIW OK"],
+    ref: "2026-12-01 第3批：空体重记录保存后再填体重并恢复，旧实现跳过清空、沿用当前体重 72，重算多出原记录没有的相对氧脉搏，不能还原当时输入与结果。现空体重显式存 null、恢复时显式清空；旧记录 null/'-' 同样清空。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "3000", "target-alt": "3001", "daily-gain": "1e-20" },
+    expect: ["每日上升幅度至少 10 m"],
+    ref: "2026-12-01 第3批：旧校验只要求增量 >0，1e-20 时 3000 加该值浮点仍为 3000，循环条件恒成立可能卡死页面；即使能推进也会生成极多天数。现增量 <10 m 直接拦截，循环另设 365 天上限与严格前进检查，无法推进即停算不出部分计划。默认 0/5000/500 不命中。"
+  },
+  {
+    slug: "sports/altitude-acclimatization",
+    inputs: { "start-alt": "3000", "target-alt": "3010", "daily-gain": "10" },
+    expect: ["3010m"],
+    ref: "2026-12-01 第3批：下限 10 m 为有效增量，3000→3010 单日抵达目标，正常出计划；默认 0/5000 不命中 3010。"
+  },
+  {
+    slug: "sports/time-31",
+    inputs: { total: "6", rounds: "3", rest: "30" },
+    clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('示例节奏档')>=0&&h.indexOf('建议强度')<0&&h.indexOf('不构成经专业验证的强度处方')>=0;document.getElementById('res').innerHTML+='<div>T31 '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["T31 OK"],
+    ref: "2026-12-01 第3批：旧页面未采集能力/状态就给 95%→105%「建议强度」，百分比基准与测量方法无依据，105% 是否可实现取决于基准。现改为可参考的示例节奏档，明示基准为本人回合配速、非经专业验证的强度处方、105% 不代表生理上限，可忽略强度只看时长；旧「建议强度」标签移除。"
+  },
+  {
+    slug: "sports/convert-29",
+    inputs: { kick: "120", height: "170" },
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/convert-29.html','utf8');var bad=src.indexOf('按固定系数换算')>=0||src.indexOf('0.3937')>=0||src.indexOf('2.54')>=0;document.getElementById('res').innerHTML+='<div>C29 '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["C29 OK"],
+    ref: "2026-12-01 第3批：表单只有踢腿高度与身高、计算二者比值，无系数或单位换算入口；旧 meta/FAQ/算例却承诺按固定系数换算厘米与英寸。现搜索摘要、正文、FAQ、结构化数据与深潜数据源全部改为比值口径，源码不再残留系数 0.3937/2.54 与「按固定系数换算」承诺。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "120,0.5\n140,0.8\n160,1.1" },
+    expect: ["训练区间暂不完整", "LT（有氧阈值）、OBLA（4mmol/L）未确定"],
+    ref: "2026-12-01 第3批：两点阈值均未跨越时旧页面仍输出「心率 ≤ — bpm」「— ~ — bpm」「高于 — bpm」占位区间，看似完整结果。现两阈值均缺失时只提示区间不完整与缺失条件，不渲染占位心率区间；默认示例数据两阈值均确定，不命中本串。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "120,0.5\n140,1.6\n160,2.2" },
+    expect: ["Z1 恢复", "其余区间阈值待定"],
+    ref: "2026-12-01 第3批：仅 LT 可插值、OBLA 未达 4mmol/L 时，旧实现仍用占位 — 拼 Z2/Z3/Z4-Z5 区间。现只输出可确定的 Z1 恢复档，其余区间标注阈值待定，不给占位心率。"
+  },
+
+  // ── 2026-12-01 第4批 ──────────────────────────────────────────
+  {
+    slug: "sports/tongqibizhifenxi",
+    inputs: { data: "30,1\n20,1\n40,1\n22,1" },
+    clicks: ["var h=document.getElementById('res').innerHTML;var ok=h.indexOf('最高 VE/VO2（全程）')>=0&&h.indexOf('末级 VE/VO2')>=0&&h.indexOf('40.0')>=0&&h.indexOf('22.0')>=0&&h.indexOf('100.0%')>=0;document.getElementById('res').innerHTML+='<div>TQ '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["TQ OK"],
+    ref: "2026-12-01 第4批：比率 30/20/40/22，旧实现把末级 22 当最高值、回升按 10% 算，漏掉中间峰值 40。现区分全程最高(40.0)、末级(22.0)与最低点后峰值，回升幅度=(40−20)/20=100.0%，并标注口径；回升幅度为描述性指标，不单独构成阈值可靠性结论。"
+  },
+  {
+    slug: "sports/simulator-18",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/simulator-18.html','utf8');var bad=src.indexOf('oninput=\"calc()\"')>=0||src.indexOf('function markStale')<0||src.indexOf('oninput=\"markStale()\"')<0;document.getElementById('res').innerHTML+='<div>SIM '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["SIM OK"],
+    ref: "2026-12-01 第4批：旧实现每次输入 oninput 即重抽随机模拟，逐位编辑多次覆盖前一结果且无法复查。现参数编辑与「模拟」按钮分离：输入框 oninput 只调 markStale() 把旧结果标为待重跑，点击模拟按钮才重新抽样并清除 stale 提示；源码守卫断言（桩内不触发 oninput 事件，真机闭环由探针覆盖）。"
+  },
+  {
+    slug: "sports/yoga-pose-generator",
+    inputs: { difficulty: "beginner", duration: "15", focus: "all" },
+    clicks: ["generate();var ok=Array.isArray(__yogaLastSeq)&&__yogaLastSeq.length>0&&!!__yogaLastSeq[0].phase&&('actualHold' in __yogaLastSeq[0])&&!!__yogaLastSeq[0].name;document.getElementById('result').innerHTML+='<div>YOGA '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["YOGA OK"],
+    ref: "2026-12-01 第4批：旧「导出明细 CSV」读历史表/快照摘要，当前生成序列未入历史时导不出体式明细。现导出直接取自当前有效序列 __yogaLastSeq，逐项编号、阶段、体式、英文名、保持秒数与要点；__yogaLastSeq 在生成成功后落库、空池分支清空。"
+  },
+  {
+    slug: "sports/yoga-pose-generator",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/yoga-pose-generator.html','utf8');var ok=src.indexOf(\"rec['__yogaSeq']\")>=0&&src.indexOf('renderSequence(saved.sequence')>=0&&src.indexOf('__yogaLastMeta')>=0;document.getElementById('result').innerHTML+='<div>Y3G '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["Y3G OK"],
+    ref: "第7批：历史记录必须保存完整体式序列（标识/顺序/保持时间/筛选条件），恢复时按原序列渲染；旧记录无序列快照时才回退按条件重新生成。源码须含 __yogaSeq 快照写入、saved.sequence 还原渲染与 __yogaLastMeta 元数据三处。"
+  },
+  {
+    slug: "sports/training-planner",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8');var bad=src.indexOf('渐进安排')>=0||src.indexOf('progressive loading')>=0;document.getElementById('result')?document.getElementById('result').innerHTML+='<div>TP '+(bad?'BAD':'OK')+'</div>':null;"],
+    expect: ["TP OK"],
+    ref: "2026-12-01 第4批：生成器只从固定动作与分化模板排单周计划，不做多周周期化与减量周，旧搜索摘要/社交/LD 却承诺「渐进安排/progressive loading」。现各语言搜索、分享与结构化文案改为单周动作与组次口径，源码不再残留渐进承诺；sports-body.json intro 同步去除 progressive loading。"
+  },
+  {
+    slug: "sports/calc-length-cutting",
+    inputs: { measured: "1" },
+    expect: ["测量长度须为 3–120 cm"],
+    ref: "2026-12-01 第4批：标示范围 3–120 cm，旧校验只查 >0，1 cm 仍生成贴布长度/锚点/指引。现空值、非有限或越界即停止生成裁剪与贴扎建议并告知允许范围；默认 25 cm 合法不命中本提示。"
+  },
+  {
+    slug: "sports/calc-length-cutting",
+    inputs: { measured: "1000" },
+    expect: ["测量长度须为 3–120 cm"],
+    ref: "2026-12-01 第4批：1000 cm 超出 120 cm 上限，旧实现照常出贴布方案。现越界拦截并提示 3–120 cm 范围。"
+  },
+
+  // ── 2026-12-01 第5批：电解质口径 / 计划导出 / 周计划双语 / 睡眠疲劳历史分离 ──
+  {
+    slug: "sports/dianjiezhi-diushi-buchong",
+    inputs: { v0: "2.0", v1: "60" },
+    expect: ["2760 mg", "7.02 g", "钠丢失量"],
+    ref: "第5批：仅按出汗量与汗钠浓度估算钠损失与食盐当量。钠丢失 = 2.0 L × 60 mmol/L × 23 = 2760 mg；折算食盐 = 2760 ÷ 393 = 7.02 g。默认 1.5/40 ⇒ 1380 mg / 3.51 g，两条均不命中。"
+  },
+  {
+    slug: "sports/dianjiezhi-diushi-buchong",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/dianjiezhi-diushi-buchong.html','utf8');var bad=src.indexOf('补液参考上限')>=0||src.indexOf('不宜超过出汗量')>=0||src.indexOf('补水上限')>=0||src.indexOf('出汗量×1.5')>=0||src.indexOf('出汗量 × 1.5')>=0;document.getElementById('res').innerHTML+='<div>D4G '+(bad?'BAD':'OK')+'</div>';"],
+    expect: ["D4G OK"],
+    ref: "第7批：旧页面公式按「补液≈出汗量×1.5」给固定补液处方，结果卡又把出汗量标为「补液参考上限」、参考表称「补液不宜超过出汗量」，三处互相矛盾。现源码不再残留 1.5 倍补液折算、参考上限/上限行与「不宜超过出汗量」表述；出汗量仅作输入回显，不给出固定补液处方。"
+  },
+  {
+    slug: "sports/training-planner",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8');var bad=h.indexOf('exportTable')>=0||h.indexOf('__tbPlannerPlan')<0||h.indexOf('p.dayPlans.forEach')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TPX '+(bad?'BAD':'OK');"],
+    expect: ["TPX OK"],
+    ref: "第5批：导出必须从当前有效计划 __tbPlannerPlan.dayPlans 按日期/训练重点/动作/组次逐行生成，并附目标与适用条件；旧实现用 exportTable 导出历史摘要表（被截断、可能是此前历史）。源码守卫断言，真机导出由探针覆盖。"
+  },
+  {
+    slug: "sports/sports-schedule",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-schedule.html','utf8');var bad=h.indexOf('templatesEn')<0||h.indexOf('dayNamesEn')<0||h.indexOf('toolbox:langchange')<0||h.indexOf('避免连日大强度')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SCHX '+(bad?'BAD':'OK');"],
+    expect: ["SCHX OK"],
+    ref: "第5批：动态课表需结构化中英文案（templatesEn/dayNamesEn），切语言后监听 toolbox:langchange 重渲染；旧文案承诺「避免连日大强度导致恢复不足」等未经验证的恢复保证，现收回为可调整通用示例。源码守卫断言。"
+  },
+  {
+    slug: "sports/shuimianhuifuzhiliang",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/shuimianhuifuzhiliang.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('function deleteHistory')<0||h.indexOf('__compute(false)')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SLEEPX '+(bad?'BAD':'OK');"],
+    expect: ["SLEEPX OK"],
+    ref: "第5批：实时预览 liveCalc 不写历史，评估按钮 calc 才保存；恢复旧记录走 __compute(false) 不重复入库；每条记录可单独 deleteHistory。旧实现 oninput=calc 即写最近 5 条、逐字修改挤掉有效记录、无单条删除。源码守卫断言。"
+  },
+  {
+    slug: "sports/pilaohuifuqushi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/pilaohuifuqushi.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('onchange=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('function deleteHistory')<0||h.indexOf('__compute(false)')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FATX '+(bad?'BAD':'OK');"],
+    expect: ["FATX OK"],
+    ref: "第5批：同睡眠页——实时预览与历史保存分离，恢复不重复入库，支持单条删除。旧实现输入/性别切换即写历史、无单删。源码守卫断言。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20", "swim-time": "0.1", "body-weight": "50", "stroke-type": "freestyle" },
+    expect: ["<0.1", "固定 MET 粗略估算"],
+    ref: "第6批：短时单趟 0.1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(0.1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。"
+  },
+  {
+    slug: "sports/sheyangdonglixuebanshi",
+    inputs: { rest: "250", target: "2400", t50: "0.1" },
+    expect: ["输入超出标示范围"],
+    ref: "第6批：半时 t50 标示范围 1–300 s，0.1 s 越界；旧实现只校验正数/目标>安静，仍算 τ 并给「响应快速」。现三字段统一有限数 + 标示范围校验，范围外停止生成评级并提示范围。默认 t50=18 在范围内 ⇒ 不命中该提示。"
+  },
+  {
+    slug: "sports/sheyangdonglixuebanshi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sheyangdonglixuebanshi.html','utf8');var bad=h.indexOf('oninput=\"calc()\"')>=0||h.indexOf('function liveCalc')<0||h.indexOf('__compute(false)')<0||h.indexOf('__sheyangdonglixuebanshi_skip=true')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='O2X '+(bad?'BAD':'OK');"],
+    expect: ["O2X OK"],
+    ref: "第6批：实时输入走 liveCalc 只预览不写历史；恢复旧记录置 skip 标志后 __compute(false) 不新建记录；与最近一条相同的输入去重。旧实现 oninput=calc 逐字修改即写最近 5 条、恢复再次入库挤掉有效记录。源码守卫断言，真机闭环由探针覆盖。"
+  },
+  {
+    slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var bad=h.indexOf(')).slice(0, 10)')>=0||h.indexOf('function deleteRecord')<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STDL '+(bad?'BAD':'OK');"],
+    expect: ["STDL OK"],
+    ref: "第6批：旧实现记录列表只 slice(0,10) 渲染，十条以外的错误记录无法找到并单删，只能逐条删新记录或清空全部；现渲染全部记录并保留单条 deleteRecord，删除后汇总/分布/趋势/导出同步基于完整 records。源码守卫断言。"
+  },
+  {
+    slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var bad=h.indexOf('hHr')<0||h.indexOf('r.hr==null')<0||h.indexOf(\"+hrEl.value : null\")<0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STHR '+(bad?'BAD':'OK');"],
+    expect: ["STHR OK"],
+    ref: "第6批：导出 CSV 明细表补平均心率列与 bpm 单位；未填心率存 null、导出行留空，与真实 0 区分；表头按中英文切换。旧实现导出只有日期/类型/时长/距离/热量，已录入心率未进备份。源码守卫断言。"
+  },
+
+  // ── 本批（2026-12-02 sports 第1批）─────────────────────────────
+  // 氧脉搏：固定氧差假设可见 + 分档标注演示、非临床
+  { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "168", hr: "48", phase: "rest", gender: "male", weight: "65" },
+    expect: ["假设 a-vO2diff 5 vol%", "教学演示对照"],
+    ref: "本批：安静状态固定取 a-vO2diff=0.05（5 vol%）反推 SV，SV 卡片须展示该假设值；结果区须出现「教学演示对照、非临床诊断」免责说明。默认峰值态假设为 15 vol%，不含 5 vol% ⇒ 零逃生。" },
+  // 运动统计：示例记录隔离汇总、带标识、可清除
+  { slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var ok=h.indexOf('sample: false')>=0&&h.indexOf('r.sample = true')>=0&&h.indexOf('const real = records.filter')>=0&&h.indexOf('clearSamples')>=0&&h.indexOf('[示例]')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SAMP '+(ok?'OK':'BAD');"],
+    expect: ["SAMP OK"],
+    ref: "本批：预设示例 sample=true，汇总/分布/趋势只统计 real（!r.sample），列表与导出带「示例」标识，按签名去重并提供 clearSamples 清除入口、保留真实记录。源码守卫断言；真机隔离由 Puppeteer 覆盖。" },
+  // 射箭散布：同圆周示例 σ≈0 但不聚集，补偏靶距离与双向散布
+  { slug: "sports/shejiansanbubanjing", inputs: { data: "2,0\n1,1.732\n-1,1.732\n-2,0\n-1,-1.732\n1,-1.732" },
+    expect: ["0.00", "弹着点偏离靶心"],
+    ref: "本批：6 箭均匀落在半径 2 cm 圆周上，质心(0,0)、各箭 d=2 ⇒ 径向标准差 σ=0.00、偏靶距离 0.00；页面须同时给出偏靶距离与横/竖向散布，避免把 σ≈0 误读为聚集。默认坐标集质心非原点、σ≠0 ⇒ 0.00 零逃生。" },
+  // 瑜伽序列：热身/放松为固定段，不参与难度/重点筛选
+  { slug: "sports/yoga-pose-generator", inputs: { difficulty: "beginner", focus: "strength" },
+    clicks: ["var r=document.getElementById('result').innerHTML;var warm=['猫牛式','山式'].every(function(n){return r.indexOf(n)>=0;});var cool=['婴儿式','摊尸式'].every(function(n){return r.indexOf(n)>=0;});var note=r.indexOf('不参与上方难度/重点筛选')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='YOGEX '+(warm&&cool&&note?'OK':'BAD');"],
+    expect: ["YOGEX OK"],
+    ref: "本批：重点选「力量强化」、难度初级时，主体按条件抽取，但热身固定猫牛式/山式、放松固定婴儿式/摊尸式仍出现；结果区须说明热身/放松为固定编排、不参与筛选。" },
+  // 游泳效率：划次口径（单臂/周期）与蹬壁滑行说明
+  { slug: "sports/swimming-stroke-efficiency",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/swimming-stroke-efficiency.html','utf8');var ok=h.indexOf('单臂')>=0&&h.indexOf('完整周期')>=0&&h.indexOf('蹬壁')>=0&&h.indexOf('含滑行')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SWIM '+(ok?'OK':'BAD');"],
+    expect: ["SWIM OK"],
+    ref: "本批：页面须说明自由泳按单臂、蛙/蝶按完整周期计数，蹬壁滑行不计划水但计入趟距，DPS 为含滑行的平均总行进距离；源码守卫断言。" },
+
+  // ── 2026-12-02 sports 第3批：英里换算 / 零点依赖 / MET 热量 / 滞空假设 / 缺失≠0 ──
+  // 1.5 英里 = 1.5×1609.344 = 2414.016 m（旧版误按 2400 m 算配速）
+  { slug: "sports/estimate-tester", inputs: { method: "1", time: "600" },
+    expect: ["2414米", "249秒/km"],
+    ref: "第3批：1.5 英里按 1609.344 m/英里 ⇒ 2414.016 m；600 s 配速 = 600/2414.016×1000 ≈ 249 秒/km。旧版按 2400 m ⇒ 250 秒/km，锚点 249 零逃生。" },
+  // 柔韧近零基线：|前测|<1 cm 百分比不稳定，显示「—」，以厘米变化量为准
+  { slug: "sports/rouren-qianqu-cequ-jinbu", inputs: { v0: "0.1", v1: "1.1" },
+    expect: ["1.00", "0.60", "百分比不稳定"],
+    ref: "第3批：前测 0.1 cm（|A|<1 cm 阈值）→ 后测 1.1 cm，进步 1.00 cm、平均前屈 0.60 cm；百分比分母过小（旧版 1000.00%），现显示「—」并提示百分比不稳定。默认 5/9 ⇒ 300.00%，不含「百分比不稳定」⇒ 零逃生。" },
+  // 周计划热量：MET × 体重 × 时长，典型值 ±20%，不再用模板固定 kcal ÷45 缩放
+  { slug: "sports/sports-schedule", inputs: { goal: "muscle", frequency: "4", duration: "45", weight: "70" },
+    expect: ["1261", "MET × 70 kg"],
+    ref: "第3批：增肌 4 天 × 45 min、70 kg，前 4 个训练日 MET=6/6/7/5 ⇒ 315+315+368+263=1261 kcal；结果区须出现 MET × 体重 × 时长 估算说明与 ±20% 个体差异提示。默认减脂模板不含 1261 ⇒ 零逃生。" },
+  // 纵跳滞空：理想抛体、起跳=落地质心等高假设，t=2√(2h/g)
+  { slug: "sports/baofali-zongtiao-lidingtiaoyuan",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/baofali-zongtiao-lidingtiaoyuan.html','utf8');var ok=h.indexOf('理想抛体')>=0&&h.indexOf('落地质心等高')>=0&&h.indexOf('2√(2h/g)')>=0&&h.indexOf('估算')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BAO '+(ok?'OK':'BAD');"],
+    expect: ["BAO OK"],
+    ref: "第3批：滞空 t=2v0/g=2√(2h/g) 须注明理想抛体、起跳与落地质心等高、忽略空气阻力，落地屈膝/高度不同会偏离，结果为估算值；源码守卫断言。" },
+  // 排球：只填总次数、成功次数留空 ⇒ 录入不完整提示，不得按 0 成功计入
+  { slug: "sports/rater-34", inputs: { receive: "10", receiveOk: "" },
+    expect: ["总次数与成功次数须同时填写", "成功次数未填写"],
+    ref: "第3批：一传总次数 10、成功次数留空 ⇒ 提示两项须同时填写，结果区清空；旧实现 +el.value||0 会按 0/10 出成功率与评分。默认 3/10 已填 ⇒ 不含该提示 ⇒ 零逃生。" },
+  // 排球：明确填 0 成功 ≠ 未记录；未记录项显示「—」不计分母
+  { slug: "sports/rater-34", inputs: { receive: "10", receiveOk: "0" },
+    expect: ["样本覆盖 1/4 项", "未记录：扣球、发球、拦网", "0%"],
+    ref: "第3批：一传 10 次 0 成功为明确零样本 ⇒ 成功率 0% 计入；扣球/发球/拦网留空记缺失、显示「—」、不计分母，汇总「未记录：扣球、发球、拦网」。默认 3/10 四项已填 ⇒ 全样本，不含「未记录」⇒ 零逃生。" },
 
 ];
 

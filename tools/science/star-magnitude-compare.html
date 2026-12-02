@@ -137,11 +137,31 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入两个星等值计算亮度比，或从内置恒星表中选择对比">Compare the brightness of two stars from their magnitudes, or pick objects from a built-in star table, using the 100× per 5-magnitude rule.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">星等-亮度换算（本页代码口径）：星等差 Δm=m₂−m₁；亮度比（星等1÷星等2）=2.512^Δm；反向比=2.512^(−Δm)；较暗者相对亮度=100÷max(两向比)%。校验：两星等任一非数值提示「请输入有效的星等值」并中止。判据：Δm&gt;0 星等 1 更亮、&lt;0 星等 2 更亮、=0 亮度相等；Δm=1 亮度差 2.512 倍、Δm=5 差 100 倍（星等越小越亮），比值≥100 或&lt;0.01 时改按科学计数法显示。</div>
+      <div class="formula-eq">星等-亮度换算（本页代码口径）：星等差 Δm=m₂−m₁；亮度比（星等1÷星等2）=10^(0.4Δm)；反向比=10^(−0.4Δm)；较暗者相对亮度=100÷max(两向比)%。口径：两个星等必须同为视星等或同为绝对星等，且处于同一测光波段与零点；视星等反映实际接收亮度，绝对星等反映归算到 10 pc 的本征亮度，两者不可直接相减。校验：两星等任一非数值提示「请输入有效的星等值」并中止。判据：Δm&gt;0 星等 1 更亮、&lt;0 星等 2 更亮、=0 亮度相等；Δm=1 亮度差约 2.512 倍、Δm=5 精确 100 倍（星等越小越亮），比值≥100 或&lt;0.01 时改按科学计数法显示。</div>
       <div class="formula-desc">输入两个星等值计算亮度比，或从内置恒星表中选择对比</div>
     </div>
 
     <h3>亮度比计算</h3>
+    <div class="input-row">
+      <div>
+        <label for="magMode">星等口径（两者须一致）</label>
+        <select id="magMode" onchange="calcRatio()">
+          <option value="apparent">视星等（实际观测亮度）</option>
+          <option value="absolute">绝对星等（归算到 10 pc 的本征亮度）</option>
+        </select>
+      </div>
+      <div>
+        <label for="magBand">测光波段 / 系统（两者须一致）</label>
+        <select id="magBand" onchange="calcRatio()">
+          <option value="V">V 波段（可见光常用）</option>
+          <option value="B">B 波段（蓝光）</option>
+          <option value="R">R 波段（红光）</option>
+          <option value="J">J 波段（近红外）</option>
+          <option value="H">H 波段（近红外）</option>
+          <option value="K">K 波段（近红外）</option>
+        </select>
+      </div>
+    </div>
     <div class="input-row">
       <div>
         <label for="mag1">星等1 (m1)</label>
@@ -176,6 +196,7 @@
     </div>
 
     <div id="starTableWrap" style="overflow-x:auto;"></div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">表内视星等为 V 波段近似值，绝对星等按距离/消光归算，均为教学参考量级；不同文献的波段零点、消光改正与距离可能带来 0.01–0.1 等差异，跨波段不可直接相减。预设与“设为对比”会切回视星等 + V 波段。</p>
   </div>
 
   <!-- 参考信息 -->
@@ -203,8 +224,8 @@
     </div>
     <div class="ref-card">
       <h4>亮度比公式</h4>
-      <p>亮度比 = 2.512^(m2 - m1)</p>
-      <p>即每相差1个星等，亮度相差约2.512倍</p>
+      <p>亮度比 = 10^(0.4·(m2 − m1))</p>
+      <p>即每相差 1 个星等，亮度相差约 2.512 倍</p>
       <p>相差5个星等，亮度相差正好100倍</p>
       <p>公式来源：诺曼·波格森 (Pogson) 1856年提出的星等标度</p>
     </div>
@@ -324,41 +345,57 @@ const STARS = [
 function calcRatio(){
   const m1 = parseFloat(document.getElementById('mag1').value);
   const m2 = parseFloat(document.getElementById('mag2').value);
+  const magMode = (document.getElementById('magMode')||{}).value || 'apparent';
+  const magBand = (document.getElementById('magBand')||{}).value || 'V';
+  const modeLabel = magMode === 'absolute' ? '绝对星等' : '视星等';
+  const modeNote = magMode === 'absolute'
+    ? '本结果比较的是归算到 10 pc 的本征亮度，不是夜空中的实际视亮度。'
+    : '本结果比较的是实际接收的视亮度，受距离影响，不代表天体本征发光能力。';
 
   if(isNaN(m1) || isNaN(m2)){
     ToolBox.setResult('result', '<p style="color:var(--danger);">请输入有效的星等值</p>');
     return;
   }
 
-  // 亮度比 = 2.512^(m2 - m1)
+  // 精确关系：5 等差 = 100 倍 ⇒ 每等差为 10^(0.4Δm)，约 2.512 倍。
   const deltaM = m2 - m1;
-  const ratio = Math.pow(2.512, deltaM);
-  const ratioInverse = Math.pow(2.512, -deltaM);
+  const log10Ratio = 0.4 * deltaM;
+  const ratio = Math.pow(10, log10Ratio);
+  const ratioInverse = Math.pow(10, -log10Ratio);
+  function fmtRatio(x,lg){
+    if(isFinite(x)&&x!==0){
+      if(x>=1e6||x<1e-4)return x.toExponential(2);
+      if(x>=1)return x.toFixed(2);
+      return x.toFixed(4);
+    }
+    return '10^'+lg.toFixed(2);
+  }
+  const ratioText=fmtRatio(ratio,log10Ratio);
+  const inverseText=fmtRatio(ratioInverse,-log10Ratio);
 
-  // 判断哪个更亮：星等越小越亮，F₁/F₂ = 2.512^(m₂−m₁)
-  // Δm > 0 ⇒ F₁/F₂ = ratio > 1 ⇒ 星等1 更亮（原实现两分支方向写反）
+  // 判断哪个更亮：星等越小越亮，F₁/F₂ = 10^(0.4(m₂−m₁))
   let comparison;
   if(deltaM > 0){
-    comparison = `星等1 (${m1}) 的天体更亮，亮度是星等2的 ${ratio.toFixed(2)} 倍`;
+    comparison = `星等1 (${m1}) 的天体更亮，亮度是星等2的 ${ratioText} 倍`;
   } else if(deltaM < 0){
-    comparison = `星等2 (${m2}) 的天体更亮，亮度是星等1的 ${ratioInverse.toFixed(2)} 倍`;
+    comparison = `星等2 (${m2}) 的天体更亮，亮度是星等1的 ${inverseText} 倍`;
   } else {
     comparison = '两者星等相同，亮度相等';
   }
 
   // 仅按视星等接近筛选“示例恒星”，不据此认定用户输入对应某个具体天体。
-  const star1Matches = STARS.filter(s => Math.abs(s.vmag - m1) < 0.01);
-  const star2Matches = STARS.filter(s => Math.abs(s.vmag - m2) < 0.01);
+  const starMagKey = magMode === 'absolute' ? 'amag' : 'vmag';
+  const star1Matches = magMode === 'apparent' ? STARS.filter(s => Math.abs(s.vmag - m1) < 0.01) : STARS.filter(s => Math.abs(s.amag - m1) < 0.01);
+  const star2Matches = magMode === 'apparent' ? STARS.filter(s => Math.abs(s.vmag - m2) < 0.01) : STARS.filter(s => Math.abs(s.amag - m2) < 0.01);
   const star1Names = star1Matches.map(s => s.name);
   const star2Names = star2Matches.map(s => s.name);
 
-  // 可视化条形图
-  const maxRatio = Math.max(ratio, ratioInverse);
-  // 条形长度代表相对亮度：较亮者固定 100%，较暗者按 1/亮度比 缩短
-  const barWidth1 = deltaM >= 0 ? '100' : (100 / ratioInverse).toFixed(1);
-  const barWidth2 = deltaM <= 0 ? '100' : (100 / ratio).toFixed(1);
-
-  const fmtRatio = (x) => (x >= 100 || x < 0.01) ? x.toExponential(2) : (x >= 1 ? x.toFixed(2) : x.toFixed(3));
+  // 条形长度代表相对亮度：较亮者固定 100%，较暗者按 1/亮度比缩短。
+  const dimRatio = deltaM >= 0 ? ratioInverse : ratio;
+  const dimPct = isFinite(dimRatio) ? (dimRatio*100) : 0;
+  const dimText = (dimPct>0) ? dimPct.toFixed(dimPct<1?4:1)+'%' : '≈0%（下溢，实际仍 >0）';
+  const barWidth1 = deltaM >= 0 ? '100' : (isFinite(dimPct)&&dimPct>0?dimPct.toFixed(3):'0');
+  const barWidth2 = deltaM <= 0 ? '100' : (isFinite(dimPct)&&dimPct>0?dimPct.toFixed(3):'0');
 
   const __g1=`
     <div class="data-grid">
@@ -367,18 +404,19 @@ function calcRatio(){
         <div class="label">星等差 (Δm = m2 - m1)</div>
       </div>
       <div class="data-card">
-        <div class="num">${fmtRatio(ratio)}x</div>
+        <div class="num">${ratioText}x</div>
         <div class="label">亮度比（星等1 ÷ 星等2）</div>
       </div>
       <div class="data-card">
-        <div class="num">${(100 / maxRatio).toFixed(1)}%</div>
+        <div class="num">${dimText}</div>
         <div class="label">较暗者相对亮度</div>
       </div>
     </div>
     <div style="margin-top:16px;">
       <p><strong>结论：</strong>${comparison}</p>
-      ${star1Names.length ? `<p style="color:var(--text-light);">星等1 接近的示例恒星（仅按视星等 ±0.01 筛选，不代表同一对象）：${star1Names.join('、')}</p>` : ''}
-      ${star2Names.length ? `<p style="color:var(--text-light);">星等2 接近的示例恒星（仅按视星等 ±0.01 筛选，不代表同一对象）：${star2Names.join('、')}</p>` : ''}
+      <p style="font-size:12px;color:var(--text-secondary);">比较口径：两者均为<strong>${modeLabel}</strong>，${magBand} 波段、同一测光系统与零点。${modeNote}跨波段、跨测光系统或视星等/绝对星等混用不可直接比较。</p>
+      ${star1Names.length ? `<p style="color:var(--text-light);">${magMode==='absolute'?'星等1 接近的示例恒星（仅按绝对星等 ±0.01 筛选，不代表同一对象）':'星等1 接近的示例恒星（仅按视星等 ±0.01 筛选，不代表同一对象）'}：${star1Names.join('、')}</p>` : ''}
+      ${star2Names.length ? `<p style="color:var(--text-light);">${magMode==='absolute'?'星等2 接近的示例恒星（仅按绝对星等 ±0.01 筛选，不代表同一对象）':'星等2 接近的示例恒星（仅按视星等 ±0.01 筛选，不代表同一对象）'}：${star2Names.join('、')}</p>` : ''}
     </div>
     <div style="margin-top:16px;">
       <h3>📊 亮度可视化</h3>
@@ -393,19 +431,21 @@ function calcRatio(){
       <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">条形长度代表相对亮度（较亮者设为100%）</p>
     </div>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      <strong>公式：</strong>亮度比 = 2.512^(m2 - m1)<br>
-      当 Δm = 1 时，亮度相差 2.512 倍；当 Δm = 5 时，亮度相差 100 倍。
+      <strong>公式：</strong>亮度比 = 10^(0.4·(m2 − m1))<br>
+      当 Δm = 1 时，亮度相差约 2.512 倍；当 Δm = 5 时，精确相差 100 倍。
     </div>
   `;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 
 function presetSiriusVega(){
+  document.getElementById('magMode').value='apparent'; document.getElementById('magBand').value='V';
   document.getElementById('mag1').value = '-1.46';
   document.getElementById('mag2').value = '0.03';
   calcRatio();
 }
 
 function presetSunFullMoon(){
+  document.getElementById('magMode').value='apparent'; document.getElementById('magBand').value='V';
   document.getElementById('mag1').value = '-26.74';
   document.getElementById('mag2').value = '-12.74';
   calcRatio();
@@ -463,6 +503,7 @@ function getSpectralGradeClass(spectral){
 }
 
 function setStarFromTable(idx, which){
+  document.getElementById('magMode').value='apparent'; document.getElementById('magBand').value='V';
   const star = STARS[idx];
   if(which === 1){
     document.getElementById('mag1').value = star.vmag;

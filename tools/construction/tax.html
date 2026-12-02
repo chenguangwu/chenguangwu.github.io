@@ -54,7 +54,7 @@
 
 
 <meta name="title-en" content="Construction VAT &amp; Surcharge Calculator">
-<meta name="desc-en" content="VAT = tax-exclusive cost times VAT rate; urban tax = VAT times urban rate (city 7% / county 5% / other 1%); education surcharge = VAT times 3%; local…">
+<meta name="desc-en" content="Formula: output VAT = tax-exclusive cost times VAT rate; urban / education / local education surcharge = output VAT times respective rate; tax-inclusive cost =…">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/construction/tax.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/construction/tax.html">
@@ -156,7 +156,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__taxExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="taxTable"></div> <div id="taxDiff"></div> <div id="taxChart"></div> <div id="taxHist"></div>
-    <div class="info-box">💡 公式：增值税 = 不含税造价×增值税率；城建税/教育附加/地方教育附加 = 增值税×对应税率；含税造价 = 不含税造价 + 增值税。</div>
+    <div class="info-box">💡 公式：销项增值税 = 不含税造价×增值税率；城建税/教育附加/地方教育附加 = 销项增值税×对应税率；含税造价 = 不含税造价 + 销项增值税。本工具按一般计税估算销项税额，附加税费以销项增值税为基数，未抵扣进项税额、未考虑减免税与地区差异，结果不等同于实际应缴金额；申报口径与减免条件须由税务专业人员核验。</div>
     <div class="tool-notes" style="--tool-accent:#065F46;">
       <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
       <ul>
@@ -174,7 +174,7 @@
 </div>
 <script>
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function fmt(n){return n.toLocaleString('zh-CN',{maximumFractionDigits:2});}
+function fmt(n){if(!isFinite(n))return '—';return Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
   var ids=['base','vat','city','edu','local'];
@@ -183,10 +183,13 @@ function readInputs(){
   o.valid=valid;return o;
 }
 function calc(){
-  if(['base','vat','city','edu','local'].every(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入必要参数后再计算。</p>';return;}
+  var ids=['base','vat','city','edu','local'];
+  if(ids.every(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入必要参数后再计算。</p>';return;}
   var iv=readInputs();
+  if(!iv.valid){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写全部造价与各项税率，空值不按 0 处理。</p>';return;}
   var base=iv.base;
-  if(isNaN(base)||base<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的不含税造价。</p>';return;}
+  if(base<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">不含税造价不能为负数。</p>';return;}
+  if(iv.vat<0||iv.city<0||iv.edu<0||iv.local<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">各项税率不能为负数，请检查输入。</p>';return;}
   var vatAmt=base*iv.vat/100;
   var cityAmt=vatAmt*iv.city/100;
   var eduAmt=vatAmt*iv.edu/100;
@@ -195,7 +198,7 @@ function calc(){
   var taxed=base+vatAmt;
   var totalOut=taxed+surcharge;
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+fmt(vatAmt)+'</div><div class="label">增值税 (元)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(vatAmt)+'</div><div class="label">销项增值税 (元)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(cityAmt)+'</div><div class="label">城建税 (元)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(eduAmt)+'</div><div class="label">教育费附加 (元)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(localAmt)+'</div><div class="label">地方教育附加 (元)</div></div>'+

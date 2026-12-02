@@ -340,6 +340,9 @@ function calc(){
   for(var ik=0;ik<idents.length;ik++){
     if(!MATH_ALLOWED.hasOwnProperty(idents[ik].toLowerCase())){out.innerHTML='<p style="color:var(--danger)">'+__meL('表达式含非法字符（仅支持数字、运算符与函数名）','Expression contains invalid characters (only digits, operators and function names are allowed)')+'</p>';return;}
   }
+  // 校验与求值统一按大小写不敏感处理：先把所有字母标识符规范化为小写，
+  // 再交给 new Function，避免 SIN/PI/E 通过白名单却在求值时因名称未定义报错。
+  var norm=expr.replace(/[A-Za-z]+/g,function(m){return m.toLowerCase();});
   // 拒绝成员访问：小数点只能出现在数字字面量里，其余 "." 即属性/调用链，直接拒绝
   if(expr.replace(/\d*\.?\d+/g,'0').indexOf('.')>=0){out.innerHTML='<p style="color:var(--danger)">'+__meL('表达式含非法字符（仅支持数字、运算符与函数名）','Expression contains invalid characters (only digits, operators and function names are allowed)')+'</p>';return;}
   try{
@@ -348,7 +351,7 @@ function calc(){
        否则页面声明支持的 `7%pi`、`7%sin(1)` 会被误改成 `(7/100)pi` 而语法错误；小数点开头的
        操作数（.5）同样算操作数。歧义写法约定：形如 50%+3 一律按取模 50 % 3 处理，
        需要「百分比加数」请显式写 (50/100)+3。 */
-    var js=expr.replace(/\^/g,'**').replace(/(\d+(?:\.\d+)?|\.\d+)\s*%/g,function(mm,num,off,str){
+    var js=norm.replace(/\^/g,'**').replace(/(\d+(?:\.\d+)?|\.\d+)\s*%/g,function(mm,num,off,str){
       var after=str.slice(off+mm.length).replace(/^\s*/,'');
       var c=after.charAt(0);
       var isPct=!(c && /[0-9A-Za-z.(+\-]/.test(c));

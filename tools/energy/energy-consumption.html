@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据电器功率与运行时长计算耗电量 E = P × t，并折算对应的电费。">Compute energy use E = P x t from appliance power and running time, together with the corresponding electricity cost.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">耗电量 = 功率（W）× 使用时长（小时）÷ 1000，即 1 kWh 相当于 1000 W 运行 1 小时；电费 = 耗电量 × 电价；平均每小时耗电 = 耗电量 ÷ 使用小时数；按 30 天可估算月度电费。</div>
+      <div class="formula-eq">耗电量 = 功率（W）× 使用时长（小时）÷ 1000，即 1 kWh 相当于 1000 W 运行 1 小时；电费 = 耗电量 × 电价；平均每小时耗电 = 耗电量 ÷ 使用小时数（时长为 0 时平均值不可由总量除以时长得到，显示不适用）。使用方式分两种：一次性使用只算本次耗电量与电费，不折算月度费用；每日重复使用时，t 为每日使用时长，月（估算天数 d）耗电量 = 本次耗电量 × d，月电费 = 本次电费 × d（默认按 30 天估算）。</div>
       <p class="formula-desc">E = P × t。</p>
     </div>
 
@@ -142,12 +142,25 @@
         <input type="number" id="p" value="1500" step="100" placeholder="如 1500">
       </div>
       <div>
-        <label for="t">时间 t (h)</label>
+        <label for="t">使用时长 t (h)</label>
         <input type="number" id="t" value="3" step="0.5" placeholder="如 3">
       </div>
       <div>
         <label for="price">电价 (元/kWh)</label>
         <input type="number" id="price" value="0.6" step="0.05" placeholder="如 0.6">
+      </div>
+    </div>
+    <div class="input-row">
+      <div>
+        <label for="mode">使用方式</label>
+        <select id="mode" onchange="calcTool()">
+          <option value="daily">每日重复使用（按估算天数折算）</option>
+          <option value="once">一次性使用（不折算月度费用）</option>
+        </select>
+      </div>
+      <div id="daysWrap">
+        <label for="days">估算天数 d（天）</label>
+        <input type="number" id="days" value="30" min="1" step="1" placeholder="如 30">
       </div>
     </div>
 
@@ -232,30 +245,59 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __ecRaw(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';}
+function __ecCompute(){
+  const p=Number(__ecRaw('p')),t=Number(__ecRaw('t')),pr=Number(__ecRaw('price'));
+  const mode=document.getElementById('mode')?document.getElementById('mode').value:'daily';
+  let days=NaN;
+  if(mode==='daily'){ days=Number(__ecRaw('days')); }
+  const kwh=p*t/1000;
+  const cost=kwh*pr;
+  const avg=t>0?(kwh/t).toFixed(3):null;
+  return {p:p,t:t,pr:pr,mode:mode,days:days,kwh:kwh,cost:cost,avg:avg};
+}
+function __ecRows(c){
+  const rows=[
+    [c.kwh.toFixed(2),'耗电量 (kWh)'],
+    [c.cost.toFixed(2),'电费 (元)'],
+    [c.avg===null?'不适用':c.avg,'平均每小时耗电 (kWh)']
+  ];
+  if(c.mode==='daily'&&isFinite(c.days)){
+    rows.push([(c.kwh*c.days).toFixed(2),'月耗电量 (kWh)']);
+    rows.push([(c.cost*c.days).toFixed(2),'按 '+c.days+' 天估算电费 (元)']);
+  }
+  return rows;
+}
 function calcTool(){
             const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
-            const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-            if(__raw('p')===''||__raw('t')===''||__raw('price')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter power, hours and price before calculating.':'请填写功率、时长与电价后再计算。')+'</p>');return;}
-            const p=Number(__raw('p')),t=Number(__raw('t')),pr=Number(__raw('price'));
+            if(__ecRaw('p')===''||__ecRaw('t')===''||__ecRaw('price')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter power, hours and price before calculating.':'请填写功率、时长与电价后再计算。')+'</p>');return;}
+            const p=Number(__ecRaw('p')),t=Number(__ecRaw('t')),pr=Number(__ecRaw('price'));
             if(!Number.isFinite(p)||!Number.isFinite(t)||!Number.isFinite(pr)||p<0||t<0||pr<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Power, hours and price must be non-negative numbers.':'功率、时长与电价须为不小于 0 的数值。')+'</p>');return;}
-            const kwh=p*t/1000;
-            const __g1=dataGrid([
-                [kwh.toFixed(2),'耗电量 (kWh)'],
-                [(kwh*pr).toFixed(2),'电费 (元)'],
-                [(t>0?kwh/t:0).toFixed(3), '平均每小时耗电 (kWh)'],
-                [(kwh*pr*30).toFixed(2), '按 30 天估算电费 (元)']
-            ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            const mode=document.getElementById('mode').value;
+            const daysWrap=document.getElementById('daysWrap');
+            if(daysWrap) daysWrap.style.display=(mode==='daily')?'':'none';
+            if(mode==='daily'){
+              if(__ecRaw('days')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter the number of estimate days.':'请填写估算天数后再计算。')+'</p>');return;}
+              const days=Number(__ecRaw('days'));
+              if(!Number.isFinite(days)||days<=0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Estimate days must be greater than 0.':'估算天数须大于 0。')+'</p>');return;}
+            }
+            const c=__ecCompute();
+            let note='';
+            if(c.mode==='once'){note='<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">本次按一次性使用计算，未假设每日重复，故不折算月度费用。</p>';}
+            const __g1=dataGrid(__ecRows(c))+note;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('p').value = '1500';
       document.getElementById('t').value = '3';
       document.getElementById('price').value = '0.6';
+      document.getElementById('mode').value = 'daily';
+      document.getElementById('days').value = '30';
       calcTool();}
 calcTool();
 
@@ -263,20 +305,14 @@ function __energy_consumptionNum(id){var e=document.getElementById(id);var v=e?p
 function __energy_consumptionExtras(){
     function __energy_consumptionRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var p=num('p'),t=num('t'),pr=num('price');
-    var kwh=p*t/1000;
     if (!isFinite(__energy_consumptionNum('p')) || !isFinite(__energy_consumptionNum('t')) || !isFinite(__energy_consumptionNum('price'))) return;
+    var c=__ecCompute();
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#energy_consumptionTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['耗电量 (kWh)', kwh.toFixed(2)],
-            ['电费 (元)', (kwh*pr).toFixed(2)],
-            ['平均每小时耗电 (kWh)', (t>0?kwh/t:0).toFixed(3)],
-            ['按 30 天估算电费 (元)', (kwh*pr*30).toFixed(2)],
-        ]
+        rows: __ecRows(c)
     });
-    TBKit.history.record({p:__energy_consumptionRaw('p'), t:__energy_consumptionRaw('t'), price:__energy_consumptionRaw('price'), kwh:kwh});
+    TBKit.history.record({p:__energy_consumptionRaw('p'), t:__energy_consumptionRaw('t'), price:__energy_consumptionRaw('price'), mode:c.mode, days:__energy_consumptionRaw('days'), kwh:c.kwh});
     function __energy_consumptionRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#energy_consumptionHist',function(rec){ __energy_consumptionRestore(rec); calcTool(); });
     TBKit.util.diffBox('#energy_consumptionDiff',['kwh']);

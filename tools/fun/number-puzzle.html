@@ -19,8 +19,9 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .num-cards{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:20px 0;}
-.num-card{width:84px;height:108px;border-radius:14px;background:var(--card-bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--primary);cursor:pointer;transition:all .2s;box-shadow:var(--shadow-sm);user-select:none;}
+.num-card{width:84px;height:108px;border-radius:14px;background:var(--card-bg);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:800;color:var(--primary);cursor:pointer;transition:all .2s;box-shadow:var(--shadow-sm);user-select:none;padding:0;font-family:inherit;}
 .num-card:hover{transform:translateY(-4px);border-color:var(--primary);box-shadow:var(--shadow);}
+.num-card:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .num-card.used{opacity:0.35;transform:scale(0.92);}
 .expr-input{font-family:'SF Mono','Courier New',monospace;font-size:22px;font-weight:700;color:var(--heading);text-align:center;padding:16px;background:var(--result-bg);border:2px solid var(--border);border-radius:12px;margin:12px 0;min-height:24px;letter-spacing:2px;}
 .op-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0;}
@@ -276,6 +277,7 @@ let stats=loadStats();
 let currentNums=[];
 let currentExpr=[];
 let usedIndices=[];
+let settled=false; // 当前题是否已结算过：一题一局，重复检查仅显示结果、不计分
 let mode13=true; // true: 1~13, false: 1~10
 function loadStats(){
   try{return JSON.parse(localStorage.getItem(STORAGE_KEY))||{win:0,total:0,streak:0,best:0};}catch(e){return{win:0,total:0,streak:0,best:0};}
@@ -310,22 +312,42 @@ function newGame(){
   }
   currentExpr=[];
   usedIndices=[];
+  settled=false;
   renderCards();
   renderExpr();
   document.getElementById('resultDisplay').className='result-display result-info';
   document.getElementById('resultDisplay').textContent='用这 4 个数字算出 24！';
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('solutionBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('solutionBox').innerHTML=__h0;
 }
+let focusCard=-1;
 function renderCards(){
   const wrap=document.getElementById('numCards');
-  const __h1=currentNums.map((n,i)=>{
+  wrap.innerHTML='';
+  currentNums.forEach((n,i)=>{
     const used=usedIndices.includes(i);
     const display=n===1?'A':n===11?'J':n===12?'Q':n===13?'K':n;
-    return '<div class="num-card'+(used?' used':'')+'" onclick="useNum('+i+')">'+display+'</div>';
-  }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){wrap.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}wrap.innerHTML=__h1;
+    const b=document.createElement('button');
+    b.type='button';
+    b.className='num-card'+(used?' used':'');
+    b.textContent=display;
+    b.setAttribute('aria-label','数字 '+display);
+    b.setAttribute('aria-pressed',used?'true':'false');
+    b.addEventListener('click',()=>useNum(i));
+    b.addEventListener('keydown',(e)=>{
+      if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();const nb=wrap.children[(i+1)%currentNums.length];if(nb)nb.focus();}
+      else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();const nb=wrap.children[(i+currentNums.length-1)%currentNums.length];if(nb)nb.focus();}
+    });
+    wrap.appendChild(b);
+  });
+  if(focusCard>=0){
+    const t=wrap.children[focusCard];
+    if(t)t.focus();
+    focusCard=-1;
+  }
 }
 function useNum(i){
   if(usedIndices.includes(i))return;
+  focusCard=i;
   usedIndices.push(i);
   currentExpr.push(String(currentNums[i]));
   renderCards();
@@ -404,8 +426,19 @@ function checkAnswer(){
   const exprStr=currentExpr.join('');
   const val=evalExpr(exprStr);
   if(!isFinite(val)){rd.className='result-display result-lose';rd.textContent=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Invalid expression; check brackets and operators":"表达式无效，请检查括号与运算符");return;}
+  const isEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  const correct=Math.abs(val-24)<1e-9;
+  if(settled){
+    // 本题已结算：重复点击只展示结果，不再累计总局数 / 胜场 / 连胜。
+    rd.className=correct?'result-display result-win':'result-display result-lose';
+    rd.textContent=(correct
+      ? (isEn?'Already solved (re-check, no extra points): ':'本题已结算（重复检查不计分）：')+exprStr+' = 24'
+      : (isEn?'Re-check only, no extra points: ':'本题已结算（重复检查不计分）：')+exprStr+' = '+fmtResult(val)+(isEn?' (target 24)':'（目标是 24）'));
+    return;
+  }
+  settled=true;
   stats.total++;
-  if(Math.abs(val-24)<1e-9){
+  if(correct){
     rd.className='result-display result-win';
     rd.textContent='🎉 正确！'+exprStr+' = 24';
     stats.win++;
@@ -498,7 +531,7 @@ setMode(mode13); // 初始化模式并标记当前激活态（FE-N67）
     </a>
     <a href="riddle-generator.html" class="related-tool-card">
       <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从题库随机出题或按关键词生成谜语，附答案可切换显示，适合聚会互动与语文趣味，纯前端出题可重复游玩</span></span>
+      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从内置固定题库按分类或关键词筛选后随机抽题，附答案可切换显示，适合聚会互动与语文趣味，纯前端抽题可重…</span></span>
     </a>
     <a href="generator-3.html" class="related-tool-card">
       <span class="rt-icon">🧩</span>

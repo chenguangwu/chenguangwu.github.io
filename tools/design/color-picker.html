@@ -125,7 +125,7 @@
 <script src="/js/analytics.js" defer></script>
 <!-- TOOLBOX-CLARITY -->
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "屏幕色准吗？", "acceptedAnswer": {"@type": "Answer", "text": "受显示器校色影响，仅作近似参考；印刷以专色为准。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}, {"@type": "Question", "name": "两种色对比度不够会提示吗？", "acceptedAnswer": {"@type": "Answer", "text": "会以当前颜色与所选背景色按 WCAG 算出对比度与 AA/AAA 达标情况，可更换背景反复检查；结果在文字可读性面板显示。"}}, {"@type": "Question", "name": "会保存或上传我的内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "屏幕色准吗？", "acceptedAnswer": {"@type": "Answer", "text": "受显示器校色影响，仅作近似参考；印刷以专色为准。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}, {"@type": "Question", "name": "两种色对比度不够会提示吗？", "acceptedAnswer": {"@type": "Answer", "text": "会以当前颜色与所选背景色按 WCAG 分别判定 AA（正常文字 4.5:1、大号文字 3:1）与 AAA（正常文字 7:1、大号文字 4.5:1）达标情况，可更换背景反复检查；结果在文字可读性面板显示。"}}, {"@type": "Question", "name": "会保存或上传我的内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"}}]}
 </script>
 
 <script src="/js/tool-kit.js" defer></script>
@@ -533,14 +533,30 @@ function update(){
   `).join('');
 
   // 颜色分析
+  // 白/黑底对比度必须按当前透明度把前景合成到对应背景后再算（与下方文字可读性面板口径一致），
+  // 否则全透明色仍会按不透明原色给出 21:1 这类与实际观感不符的结果。
+  const aF = Math.max(0, Math.min(1, Number(state.a)));
+  const ow = [Math.round(r*aF+255*(1-aF)), Math.round(g*aF+255*(1-aF)), Math.round(b*aF+255*(1-aF))];
+  const ob = [Math.round(r*aF), Math.round(g*aF), Math.round(b*aF)];
+  const lumW = getLuminance(ow[0], ow[1], ow[2]);
+  const lumB = getLuminance(ob[0], ob[1], ob[2]);
+  const crWhiteW = 1.05 / (lumW + 0.05);
+  const crBlackB = (lumB + 0.05) / 0.05;
+  const __analysisEn = __colorEditEn();
+  const __alphaNote = aF < 0.999
+    ? `<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);padding:2px 2px 0;">${__analysisEn
+        ? 'Opacity below 100%: white/black-background contrast is computed after compositing the colour over that background at the current opacity; brightness is the opaque primary relative luminance.'
+        : '当前不透明度低于 100%：白/黑底对比度已按该透明度把颜色合成到对应背景后计算；亮度为不透明原色的相对亮度。'}</div>`
+    : '';
   document.getElementById('analysis').innerHTML = `
     <div class="data-grid">
       <div class="data-card"><div class="num" style="font-size:16px;">${colorName}</div><div class="label">颜色名称</div></div>
       <div class="data-card"><div class="num">${(luminance * 100).toFixed(1)}%</div><div class="label">亮度</div></div>
-      <div class="data-card"><div class="num">${(1.05 / (luminance + 0.05)).toFixed(2)}:1</div><div class="label">白底对比度</div></div>
-      <div class="data-card"><div class="num">${((luminance + 0.05) / 0.05).toFixed(2)}:1</div><div class="label">黑底对比度</div></div>
+      <div class="data-card"><div class="num">${crWhiteW.toFixed(2)}:1</div><div class="label">白底对比度</div></div>
+      <div class="data-card"><div class="num">${crBlackB.toFixed(2)}:1</div><div class="label">黑底对比度</div></div>
       <div class="data-card"><div class="num" style="font-size:12px;color:${isLight ? '#000' : '#fff'};background:${isLight ? '#fff' : '#000'};padding:2px 8px;border-radius:4px;">${isLight ? '#000000' : '#FFFFFF'}（${Math.max(pick.crBlack, pick.crWhite).toFixed(2)}:1）</div><div class="label">推荐文字色</div></div>
       <div class="data-card"><div class="num" style="display:flex;align-items:center;justify-content:center;gap:6px;"><span style="display:inline-block;width:14px;height:14px;background:${rgbToHex(255-r, 255-g, 255-b)};border-radius:3px;border:1px solid var(--border);"></span>${rgbToHex(255-r, 255-g, 255-b)}</div><div class="label">RGB 反相色</div></div>
+      ${__alphaNote}
     </div>
   `;
 
@@ -648,14 +664,17 @@ function onRgbInput(){
 function onAlphaInput(){
   const el = document.getElementById('alphaInput');
   const raw = String(el.value).trim();
-  if(raw === ''){ el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)'; return; }
-  const n = Number(raw);
-  if(!Number.isFinite(n) || n < 0 || n > 100){
+  const badMsg = __colorEditEn()
+    ? 'Opacity must be 0–100. Results still show the last valid colour; fix the input before copying.'
+    : '透明度需为 0–100 的数字，下方结果仍是上一次有效颜色；请修正后再复制。';
+  if(raw === '' || !Number.isFinite(Number(raw)) || Number(raw) < 0 || Number(raw) > 100){
     el.setAttribute('aria-invalid', 'true'); el.style.borderColor = 'var(--danger)';
+    __setColorInputInvalid(true, badMsg);
     return;
   }
   el.removeAttribute('aria-invalid'); el.style.borderColor = '';
-  state.a = n / 100;
+  __setColorInputInvalid(false, '');
+  state.a = Number(raw) / 100;
   update();
 }
 function onNativeColorInput(){
@@ -900,8 +919,13 @@ function renderContrast(r, g, b, hex){
   const ratio = (Math.max(foregroundLum, backgroundLum) + .05) / (Math.min(foregroundLum, backgroundLum) + .05);
   const near = Math.abs(ratio-4.5)<0.02 || Math.abs(ratio-3)<0.02 || Math.abs(ratio-7)<0.02;
   const shown = ratio.toFixed(near?3:2);
-  const normal = ratio >= 4.5 ? '通过 AA 正常文字' : '未通过 AA 正常文字';
-  const large = ratio >= 3 ? '通过 AA 大号文字' : '未通过 AA 大号文字';
+  // WCAG 2.x 阈值：AA 正常文字 4.5:1、AA 大号文字 3:1；AAA 正常文字 7:1、AAA 大号文字 4.5:1。
+  const aaNormal = ratio >= 4.5, aaLarge = ratio >= 3, aaaNormal = ratio >= 7, aaaLarge = ratio >= 4.5;
+  const __cpEn = __colorEditEn();
+  const __v = (ok) => __cpEn ? (ok ? 'Pass' : 'Fail') : (ok ? '通过' : '未通过');
+  const verdict = __cpEn
+    ? `${__v(aaNormal)} AA normal text (4.5:1); ${__v(aaLarge)} AA large text (3:1); ${__v(aaaNormal)} AAA normal text (7:1); ${__v(aaaLarge)} AAA large text (4.5:1)`
+    : `${__v(aaNormal)} AA 正常文字（4.5:1）；${__v(aaLarge)} AA 大号文字（3:1）；${__v(aaaNormal)} AAA 正常文字（7:1）；${__v(aaaLarge)} AAA 大号文字（4.5:1）`;
   const foreground = document.getElementById('contrastForeground');
   foreground.style.background = `linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),${bgHex}`;
   // 演示块文字按合成后的实际颜色与黑/白对比取较大者。
@@ -911,7 +935,10 @@ function renderContrast(r, g, b, hex){
   foreground.textContent = hex.toUpperCase() + alphaText;
   foreground.title = `前景 ${hex.toUpperCase()} 以 ${Math.round(a*100)}% 不透明度合成在 ${bgHex} 背景上`;
   document.getElementById('contrastScore').textContent = `${shown}:1`;
-  document.getElementById('contrastResult').textContent = `${normal}；${large}${near?'（阈值按未舍入值判定）':''}。前景按 ${bgHex} 背景合成（不透明度 ${Math.round(a*100)}%）。`;
+  const suffix = __cpEn
+    ? `. Foreground composited over ${bgHex} at ${Math.round(a*100)}% opacity.`
+    : `。前景按 ${bgHex} 背景合成（不透明度 ${Math.round(a*100)}%）。`;
+  document.getElementById('contrastResult').textContent = `${verdict}${near ? (__cpEn ? ' (threshold judged on unrounded value)' : '（阈值按未舍入值判定）') : ''}${suffix}`;
 }
 
 function copyContrastColor(){
@@ -977,6 +1004,31 @@ function __color_pickerTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+// 扩展历史回填：不能只把值写回输入框再 update()——update() 从不变化的 state 重绘会覆盖输入。
+// 需先从记录重建统一的 state（HSL + 透明度），再同步各格式。
+function __colorPickerRestoreState(rec){
+  function num(v){ var n=Number(v); return Number.isFinite(n)?n:NaN; }
+  var rr=num(rec.rInput), gg=num(rec.gInput), bb=num(rec.bInput);
+  if([rr,gg,bb].every(function(x){return x>=0&&x<=255;})){
+    var hs=rgbToHsl(rr,gg,bb,true);
+    state.h=hs[0]; state.s=hs[1]; state.l=hs[2];
+  } else {
+    var hx=hexToRgb(rec.hexInput);
+    if(hx){
+      var hs2=rgbToHsl(hx[0],hx[1],hx[2],true);
+      state.h=hs2[0]; state.s=hs2[1]; state.l=hs2[2];
+    } else {
+      var h=num(rec.hInput), s=num(rec.sInput), l=num(rec.lInput);
+      if([h,s,l].every(Number.isFinite)){
+        state.h=Math.min(360,Math.max(0,h));
+        state.s=Math.min(100,Math.max(0,s));
+        state.l=Math.min(100,Math.max(0,l));
+      }
+    }
+  }
+  var av=num(rec.alphaInput);
+  if(Number.isFinite(av)) state.a=Math.max(0,Math.min(1,av/100));
+}
 function __color_pickerRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
@@ -1002,6 +1054,7 @@ function __color_pickerRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                __colorPickerRestoreState(rec);
                 update();
             }catch(e2){}
             __color_picker_skip=false;
@@ -1105,7 +1158,7 @@ else document.addEventListener('DOMContentLoaded', __color_pickerBoot);
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>屏幕色准吗？</dt><dd>受显示器校色影响，仅作近似参考；印刷以专色为准。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
-<dt>两种色对比度不够会提示吗？</dt><dd>会以当前颜色与所选背景色按 WCAG 算出对比度与 AA/AAA 达标情况，可更换背景反复检查；结果在文字可读性面板显示。</dd>
+<dt>两种色对比度不够会提示吗？</dt><dd>会以当前颜色与所选背景色按 WCAG 分别判定 AA（正常文字 4.5:1、大号文字 3:1）与 AAA（正常文字 7:1、大号文字 4.5:1）达标情况，可更换背景反复检查；结果在文字可读性面板显示。</dd>
 <dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
 </dl>
 </div>

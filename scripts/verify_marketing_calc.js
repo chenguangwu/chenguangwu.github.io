@@ -44,6 +44,18 @@ const CASES = [
     ref: "ctr=500/10000×100=5.00；cvr=50/500×100=10.00；cpc=2000/500=4.00；cpm=2000/10000×1000=200.00",
   },
   {
+    slug: "marketing/marketing-ctr-calculator",
+    inputs: { impressions: "10000", clicks: "0", cost: "500", conversions: "0" },
+    expect: ["点击为 0，单次点击成本无法计算（分母为零）"],
+    ref: "本批卡：有花费但点击为 0 时 CPC 是除零未定义，须显示「—」+原因，禁止 0.00；0 点击是合法输入，不能按空串守卫拦截。",
+  },
+  {
+    slug: "marketing/marketing-ctr-calculator",
+    inputs: { impressions: "10000", clicks: "200", cost: "500", conversions: "0" },
+    expect: ["转化为 0，单次转化成本无法计算（分母为零）"],
+    ref: "本批卡：有花费但转化为 0 时 CPA 是除零未定义，须显示「—」+原因，禁止 0.00；转化 0 合法，CVR 记 0.00% 而非未定义。",
+  },
+  {
     slug: "marketing/marketing-conversion-rate-calculator",
     inputs: { visitors: "1000", conversions: "50", totalCost: "5000", avgOrder: "200" },
     expect: ["5.00", "100.00"],
@@ -51,9 +63,9 @@ const CASES = [
   },
   {
     slug: "marketing/marketing-churn-rate",
-    inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50" },
+    inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50", existingLost: "200" },
     expect: ["20.00", "80.00", "5.00"],
-    ref: "lost=1000+100-900=200；churnRate=200/1000×100=20.00；retention=80.00；lifespan=1/(0.2)=5.00",
+    ref: "cohort 口径：期初客户实际流失 200 ⇒ churn=200/1000×100=20.00；retention=80.00；lifespan=1/0.2=5.00。旧汇总口径（只给期初/期末/新增）无法拆分真实流失，本批已改为净变动展示，故用例必须显式注入 existingLost。"
   },
   {
     slug: "marketing/marketing-roas-calculator",
@@ -378,36 +390,36 @@ const CASES = [
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "50", freeShipThreshold: "99", shippingFee: "12", avgMargin: "40" },
-    expect: ["还差 ¥49.00 包邮", "建议直接支付运费¥12更划算"],
-    ref: '未包邮差额 = 99−50 = ¥49.00；凑单成本 = 49×(1−40%) = ¥29.40 ≥ 运费¥12 ⇒ 直接付运费更划算。',
+    expect: ["还差 ¥49.00 包邮", "消费者口径", "增量毛利 ¥19.60", "免邮凑单对商家更划算"],
+    ref: "差额=99−50=49；商家增量毛利=49×40%=19.60 ≥ 承担运费12 ⇒ 商家口径免邮凑单更划算；消费者额外支付49元买商品，是否值取决于商品价值。两方口径分列，不再用货成本与运费混比。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "80", freeShipThreshold: "99", shippingFee: "8", avgMargin: "50" },
-    expect: ["还差 ¥19.00 包邮", "建议直接支付运费¥8更划算"],
-    ref: '差额 = 99−80 = ¥19.00；凑单成本 = 19×50% = ¥9.50 ≥ 运费¥8 ⇒ 付运费更划算。',
+    expect: ["还差 ¥19.00 包邮", "增量毛利 ¥9.50", "免邮凑单对商家更划算"],
+    ref: "差额=19；增量毛利=19×50%=9.50 ≥ 运费8 ⇒ 商家口径免邮凑单更划算；货成本=19×(1−50%)=9.50 仅作商家侧列示。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "85", freeShipThreshold: "99", shippingFee: "15", avgMargin: "30" },
-    expect: ["还差 ¥14.00 包邮", "建议凑单¥14的商品（商家成本约¥9.80，低于运费¥15）"],
-    ref: '差额 = 99−85 = ¥14.00；凑单成本 = 14×70% = ¥9.80 < 运费¥15 ⇒ 建议凑单。',
+    expect: ["还差 ¥14.00 包邮", "增量毛利 ¥4.20", "直接支付运费"],
+    ref: "差额=14；增量毛利=14×30%=4.20 < 承担运费15 ⇒ 商家更适合让消费者直接付运费；消费者是否凑单按商品价值自行判断。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "90", freeShipThreshold: "99", shippingFee: "25", avgMargin: "10" },
-    expect: ["还差 ¥9.00 包邮", "建议凑单¥9的商品（商家成本约¥8.10，低于运费¥25）"],
-    ref: '差额 = 99−90 = ¥9.00；凑单成本 = 9×90% = ¥8.10 < 运费¥25 ⇒ 建议凑单。',
+    expect: ["还差 ¥9.00 包邮", "增量毛利 ¥0.90", "直接支付运费"],
+    ref: "差额=9；增量毛利=9×10%=0.90 < 承担运费25 ⇒ 直接付运费；旧口径用货成本 8.10 与 25 混比，现改为毛利对运费。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
     name: "包邮门槛计算器",
     inputs: { currentCart: "30", freeShipThreshold: "50", shippingFee: "5", avgMargin: "60" },
-    expect: ["还差 ¥20.00 包邮", "建议直接支付运费¥5更划算"],
-    ref: '阈值改 ¥50：差额 = 50−30 = ¥20.00；凑单成本 = 20×40% = ¥8.00 ≥ 运费¥5 ⇒ 付运费更划算。',
+    expect: ["还差 ¥20.00 包邮", "增量毛利 ¥12.00", "免邮凑单对商家更划算"],
+    ref: "阈值50：差额=20；增量毛利=20×60%=12.00 ≥ 运费5 ⇒ 商家口径免邮凑单更划算。",
   },
   {
     slug: "marketing/marketing-free-shipping-threshold",
@@ -700,8 +712,15 @@ const CASES = [
     slug: "marketing/marketing-roi",
     inputs: { i_principal: "-100" },
     clicks: ["calcInvestment()"],
-    expect: ["⚠ 初始投资与投资期限须大于 0。"],
-    ref: "负本金原实现照样算出终值与负 ROI；现拦截。默认 100000 不出现该提示。"
+    expect: ["⚠ 初始投资须大于 0。"],
+    ref: "负本金原实现照样算出终值与负 ROI；现拦截。默认 100000 不出现该提示。本批卡：本金与期限校验拆分，本金非法提示「初始投资须大于 0」。"
+  },
+  {
+    slug: "marketing/marketing-roi",
+    inputs: { i_principal: "100000" },
+    clicks: ["document.getElementById('i_years').value='';calcInvestment()"],
+    expect: ["投资期限须为大于 0 的有效数字"],
+    ref: "本批卡：投资期限留空不得静默回退为 1 年；空值/0/非法均拦截并提示所用期限缺失。默认 3 年不命中。"
   },
   {
     slug: "marketing/marketing-roi",
@@ -820,16 +839,23 @@ const CASES = [
   },
   {
     "slug": "marketing/estimate-sample-size-confidence",
-    "inputs": {
-      "e": "5",
-      "p": "50",
-      "N": "10000"
-    },
+    "clicks": ["document.getElementById('finitePop').checked=true;toggleN();document.getElementById('N').value='10000';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SSNFPC '+((h.indexOf('264')>=0&&h.indexOf('370')>=0&&h.indexOf('有限总体修正')>=0)?'OK':'BAD');"],
     "expect": [
-      "264 有限总体修正 n",
-      "95% 385 370"
+      "SSNFPC OK"
     ],
-    "ref": "Cochran 公式 n₀ = Z²p(1−p)/e² = 1.645² × 0.5 × 0.5 / 0.05² = 2.706 × 0.25/0.0025 = 0.6765/0.0025 = 270.6 ≈ 271；有限总体修正 n = n₀ /(1 + (n₀−1)/N) = 271/(1 + 270/10000) = 271/1.027 = 263.9 ≈ 264。页面输出 n₀=271、修正 n=264 与独立复算吻合。HTML 默认 N=0（无限总体，不做修正）→ 修正 n 与 271 相同，默认态不产生 264。"
+    "ref": "勾选有限总体 + N=10000：90% n₀=271、FPC=264；95% n₀=385、FPC=370（n=n₀/(1+(n₀−1)/N)，独立复算）。旧实现把 N 当阈值、≥100万静默按无限总体；现须显式勾选开关才启用 FPC。默认态未勾选 ⇒ 探针串不出现。"
+  },
+  {
+    "slug": "marketing/estimate-sample-size-confidence",
+    "inputs": { "e": "5", "p": "50" },
+    "expect": ["按<strong>无限总体</strong>假设估算", "未启用有限总体修正"],
+    "ref": "未勾选有限总体时，结果区必须明示「按无限总体假设估算、未启用 FPC」，不能静默套用无限总体。默认 N 输入框为空、checkbox 未勾 ⇒ 该提示在默认态即存在，锚点取提示语本身。"
+  },
+  {
+    "slug": "marketing/estimate-sample-size-confidence",
+    "clicks": ["document.getElementById('finitePop').checked=true;toggleN();document.getElementById('N').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SSNEMPTY '+(h.indexOf('总体规模 N 须为大于 0 的正整数')>=0?'OK':'BAD');"],
+    "expect": ["SSNEMPTY OK"],
+    "ref": "勾选有限总体但 N 留空 ⇒ 必须拦截并提示 N 为正整数，不得静默回退无限总体。默认态 checkbox 未勾 ⇒ 探针串不出现。"
   },
   {
     "slug": "marketing/marketing-coupon-discount",
@@ -887,14 +913,14 @@ const CASES = [
   {
     "slug": "marketing/marketing-keyword-density",
     "inputs": { "keyword": " Toolbox ", "content": "Toolbox tool 是好工具。toolbox 与 ToolBox 混用，测试密度。" },
-    "expect": ["58.33%", "3 关键词出现次数", "36 总字符数（中英文数字）", "11 中文字数", "8 词数（英文）"],
-    "ref": "注入英文关键词 Toolbox（两侧带空格，页面 trim）+ 中英混排正文。统一字符口径：去空格/标点后总字符 = toolbox(7)+tool(4)+是好工具(4)+toolbox(7)+与(1)+toolbox(7)+混用(2)+测试密度(4) = 36；关键词大小写不敏感、整词匹配出现 3 次（tool 不算命中 toolbox）⇒ 密度 = 3×7/36×100% = 58.33%。旧实现按中文字数作分母得 27.27%，英文关键词在中文正文中被低报，本次一并修正。默认态 content 为空 ⇒ 只输出『请输入内容和关键词』，五条均不命中。"
+    "expect": ["58.33%", "3 关键词出现次数", "36 总字符数（中英文数字）", "11 中文字数", "4 英文单词/数字"],
+    "ref": "注入英文关键词 Toolbox（两侧带空格，页面 trim）+ 中英混排正文。统一字符口径：去空格/标点后总字符 36；关键词大小写不敏感、整词匹配出现 3 次（tool 不算命中 toolbox）⇒ 密度 = 3×7/36×100% = 58.33%。英文单词/数字按 [a-z0-9]+ 独立识别，纯中文不计入；本正文英文片段 toolbox/tool/toolbox/toolbox 共 4 个。默认态 content 为空 ⇒ 只输出『请输入内容和关键词』，五条均不命中。"
   },
   {
     "slug": "marketing/marketing-keyword-density",
     "inputs": { "keyword": "工具", "content": "这是工具文章，介绍工具使用方法与工具选择建议。" },
-    "expect": ["28.57%", "21 中文字数", "21 总字符数（中英文数字）", "2 词数（英文）"],
-    "ref": "中文关键词对照组：去空格/标点后总字符 21，关键词「工具」出现 3 次、每次 2 字 ⇒ 密度 = 3×2/21×100% = 28.57%，中英文统一字符口径后结果不变。正文无英文单词（去标点切分后为中文短串）⇒ 词数（英文）显示 2。默认态 content 为空不产生输出，四条均不命中。"
+    "expect": ["28.57%", "21 中文字数", "21 总字符数（中英文数字）", "0 英文单词/数字"],
+    "ref": "中文关键词对照组：去空格/标点后总字符 21，关键词「工具」出现 3 次、每次 2 字 ⇒ 密度 = 3×2/21×100% = 28.57%。正文无英文字母/数字 ⇒ 英文单词/数字数为 0（旧实现按空白切分会把整段中文算成片段）。默认态 content 为空不产生输出，四条均不命中。"
   },
   {
     "slug": "marketing/xiaohongshu-counter",
@@ -1194,12 +1220,13 @@ const CASES = [
       "startCustomers": "42",
       "endCustomers": "42",
       "newCustomers": "42",
-      "arpu": "42"
+      "arpu": "42",
+      "existingLost": "42"
     },
     "expect": [
-      "数据 期初客户数 42 新增客户数 +42 流失客户数 -42 期末客户数 42 流失率 100.00% 留存率 0"
+      "期初客户流失数（cohort） -42", "流失率 100.00%", "留存率 0"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"startCustomers\":\"42\",\"endCustomers\":\"42\",\"newCustomers\":\"42\",\"arpu\":\"42\"}，输出区含「数据 期初客户数 42 新增客户数 +42 流失客户数 -42 期末客户数 42…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "cohort 口径：期初 42、实际流失 42 ⇒ 流失率 100.00%、留存率 0。旧用例靠「期初+新增−期末」反推流失 42，汇总口径不等同真实流失；现必须显式注入 existingLost，锚点同步换成 cohort 行标签。"
   },
   {
     "slug": "marketing/marketing-ctr-calculator",
@@ -1503,8 +1530,8 @@ const CASES = [
   {
     "slug": "marketing/marketing-conversion-rate-calculator",
     "inputs": { "visitors": "1000", "conversions": "50", "totalCost": "5000", "avgOrder": "0" },
-    "expect": ["ROI -100.0%"],
-    "ref": "客单价明确填 0 ⇒ 收入 0、成本 5000，ROI=-100.0%；旧实现因 revenue>0 条件把 ROI 卡整块隐藏。默认 avgOrder 200 ⇒ 不命中。"
+    "expect": ["客单价为 0 时无法计算转化收入与 ROI"],
+    "ref": "客单价明确填 0 ⇒ 本批口径：0 是合法数字但此处语义无效，必须拦截给原因，不得静默按 0 收入算 ROI=-100%。留空仍视为跳过 ROI 分析。默认 avgOrder 200 ⇒ 不命中。"
   },
   {
     "slug": "marketing/marketing-conversion-rate-calculator",
@@ -1552,8 +1579,135 @@ const CASES = [
   slug: "marketing/marketing-keyword-density",
   clicks: ["calc()"],
   inputs: {"content": "营销工具营销工具营销工具", "keyword": "营销工具"},
-  expect: ["请人工检查是否影响可读性"],
-  ref: "第883批：密度 100% 时旧文案断言「可能被判定为关键词堆砌」，把经验区间说成排名/处罚结论；现改为「高于常见经验区间，请人工检查是否影响可读性」。默认示例密度约 1.7%，不含该判定。"
+  expect: ["人工检查是否存在重复片段", "命中位置与上下文"],
+  ref: "第883批：密度 100% 时旧文案断言「可能被判定为关键词堆砌」，把经验区间说成排名/处罚结论；现改为高于经验参考区间时提示人工检查重复片段与可读性，不做处罚推断。本批补命中位置区块渲染。默认示例密度约 1.7%，不含该判定。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: {"content": "营销工具介绍营销工具的用法。营销工具适合新手。", "keyword": "营销工具"},
+  expect: ["57.14%", "3 关键词出现次数", "命中位置与上下文", "分段分布"],
+  ref: "本批：命中位置/上下文与分段分布渲染。正文去标点总字符 21，关键词出现 3 次、每次 4 字 ⇒ 密度=12/21×100=57.14%；按句读切段后两段分别命中 2、1 次。默认示例不含该上下文区块标题。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: {"content": "工具abc工具 123 混合", "keyword": "工具"},
+  expect: ["2 英文单词/数字"],
+  ref: "本批：英文/数字独立识别，中英紧邻不并成一个片段。abc 与 123 各计 1 个英文/数字片段 ⇒ 共 2；纯中文「工具」不计入。默认态无英文片段 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: { keyword: "C++", content: "C++ 是常用语言，C++ 高效。" },
+  expect: ["2 关键词出现次数"],
+  ref: "本批：含符号关键词按字面匹配。C++ 结尾 + 非单词字符，旧整词 \\b 边界不成立导致 0 命中；现非纯字母数字分支走字面子串，命中 2 次。默认态不含该串 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: { keyword: "中文", content: "这是一段纯中文测试内容，没有任何英文单词。" },
+  expect: ["0 英文单词/数字"],
+  ref: "本批卡1：纯中文正文不计入英文词数；旧正则把中文也并进英文片段导致非 0。中英混合时拉丁词与数字分组单列，中文不计入。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: { keyword: "café", content: "café café" },
+  expect: ["2 英文单词/数字"],
+  ref: "本批卡1：先 NFC 归一，拉丁字母起头、组合标记附着其后；é(U+00E9) 计 1 个拉丁词。两个 café 共 2 个拉丁词。"
+},
+{
+  slug: "marketing/marketing-keyword-density",
+  inputs: { keyword: "hello", content: "hello 世界 world 123" },
+  expect: ["3 英文单词/数字"],
+  ref: "本批卡1：中英混排分列统计；拉丁词 hello、world 各 1，数字组 123 计 1，共 3；中文「世界」不计入英文词数。"
+},
+{
+  slug: "marketing/hashtag-generator",
+  inputs: { text: "减肥" },
+  clicks: ["generate();var t=__hgLastTags.join(' ');var ok=__hgLastTags.length>0&&t.indexOf('共')<0&&t.indexOf(' ')>=0;document.getElementById('__tbProbe').textContent='HGCP '+(ok?'OK':'BAD');"],
+  expect: ["HGCP OK"],
+  ref: "本批卡5：复制结果来自留存标签数组、空格连接；不再读结果容器 textContent，避免相邻标签粘连与「共 N 个标签」数量说明混入剪贴板。"
+},
+{
+  slug: "marketing/tagline-generator",
+  inputs: { brand: "稻香村" },
+  clicks: ["generate();var t=__tgLastLines.join('\\n');var ok=__tgLastLines.length>0&&t.indexOf('候选池')<0&&t.indexOf('\\n')>=0;document.getElementById('__tbProbe').textContent='TGCP '+(ok?'OK':'BAD');"],
+  expect: ["TGCP OK"],
+  ref: "本批卡5：标语按换行连接复制，独立留存结果数组；不再读容器 textContent，避免标语粘连与「候选池：N 条」数量说明混入。"
+},
+// ── 2026-12-02 第2批：费用/客单价校验、漏斗零阶段与整数口径、有限总体开关、流失 cohort 拆分、漏斗空输入拦截 ──
+{
+  slug: "marketing/marketing-conversion-rate-calculator",
+  inputs: { visitors: "1000", conversions: "50", totalCost: "-2000", avgOrder: "200" },
+  expect: ["总花费不能为负数"],
+  ref: "本批卡1：负总花费旧实现参与 CPA/ROI 计算得负成本；现先判有效性再算，拦截给原因，无效结果不进历史。默认花费 5000 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-conversion-rate-calculator",
+  inputs: { visitors: "1000", conversions: "50", totalCost: "0", avgOrder: "200" },
+  expect: ["总花费为 0 时无需计算转化成本"],
+  ref: "本批卡1：明确填 0 与留空不同——0 花费语义上不构成有效成本，须拦截提示留空跳过，不得静默按 0 算 CPA/ROI。默认 5000 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-conversion-rate-calculator",
+  inputs: { visitors: "1000", conversions: "50", totalCost: "5000", avgOrder: "-200" },
+  expect: ["客单价不能为负数"],
+  ref: "本批卡1：负客单价旧实现算出负收入/负 ROI；现拦截。留空仍视为跳过 ROI；默认 299 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-sales-funnel",
+  inputs: { visitors: "10000", leads: "2000.5", qualified: "800", opportunities: "300", customers: "120" },
+  expect: ["非负整数，不允许小数"],
+  ref: "本批卡2：人数口径须为非负整数；旧实现允许小数输入、展示时再取整，口径不一致。现拦截小数并提示。默认态各级均为整数 ⇒ 不命中。"
+},
+{
+  slug: "marketing/marketing-sales-funnel",
+  inputs: { visitors: "10000", leads: "0", qualified: "0", opportunities: "0", customers: "0" },
+  clicks: ["var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SFZERO '+((h.indexOf('上一阶段人数为 0')>=0&&h.indexOf('NaN')<0&&h.indexOf('Infinity')<0)?'OK':'BAD');"],
+  expect: ["SFZERO OK"],
+  ref: "本批卡2：上一阶段为 0 时该级转化率未定义，须显示「—」并给原因，不得输出 0.00%/NaN/Infinity。默认态 5000/2000/800/200 逐级非零 ⇒ 探针串不出现。"
+},
+{
+  slug: "marketing/marketing-churn-rate",
+  inputs: { startCustomers: "1000", endCustomers: "900", newCustomers: "100", arpu: "50" },
+  clicks: ["var h=String(document.getElementById('result').innerHTML);var ok=h.indexOf('总人数净变动（汇总口径，不等同流失）')>=0&&h.indexOf('客户流失率（分母：期初客户数）')<0;document.getElementById('__tbProbe').textContent='CHURNNET '+(ok?'OK':'BAD');"],
+  expect: ["CHURNNET OK"],
+  ref: "本批卡4：只给期初/期末/新增三个汇总数时，无法区分期初客户与新增客户的流失，输出只能标「净变动（不等同流失）」，不得挂流失率/留存率/生命周期结论。填了 existingLost 的 cohort 用例另测 ⇒ 两态互斥。"
+},
+{
+  slug: "marketing/funnel-calculator",
+  clicks: ["steps[1].value='';calc();var h=String(document.getElementById('summary').innerHTML);document.getElementById('__tbProbe').textContent='FNLEMPTY '+(h.indexOf('未填写')>=0&&h.indexOf('留空不等于 0')>=0?'OK':'BAD');"],
+  expect: ["FNLEMPTY OK"],
+  ref: "本批卡5：清空某阶段人数不得回退为 0 参与分析；须单独拦截提示未填写，不生成转化率表。默认五步均有值 ⇒ 探针串不出现。"
+},
+{
+  slug: "marketing/marketing-ab-test-significance",
+  inputs: { visitorsA: "1000.5", conversionsA: "35", visitorsB: "1000", conversionsB: "42" },
+  expect: ["非负整数"],
+  ref: "本批卡1：访客数/转化数须为非负整数，小数输入须拦截提示，不得进入 z 检验。默认整数不命中。"
+},
+{
+  slug: "marketing/marketing-ab-test-significance",
+  inputs: { visitorsA: "50", conversionsA: "1", visitorsB: "50", conversionsB: "2" },
+  expect: ["样本量偏小"],
+  ref: "本批卡1：每组访客 <100 或转化 <5 判为小样本，结果区追加不稳定警告；另附反复查看抬高假阳性的多重比较说明。默认大样本不命中。"
+},
+{
+  slug: "marketing/cpc-calculator",
+  clicks: ["channels.forEach(function(c){c.cvr=0;});calcBudget();var h=String(document.getElementById('budgetResult').innerHTML);document.getElementById('__tbProbe').textContent='CPCZERO '+((h.indexOf('无转化')>=0&&h.indexOf('不可计算')>=0)?'OK':'BAD '+h);"],
+  expect: ["CPCZERO OK"],
+  ref: "本批卡2：渠道 CVR=0 时转化量为 0 属合法输入，CPA 不得显示 ¥0.00；须显示「—（无转化）」并说明 CPA 不可计算。默认有转化不命中。"
+},
+{
+  slug: "marketing/marketing-break-even-roas",
+  inputs: { price: "100", margin: "40", currentRoas: "-2" },
+  clicks: ["calc()"],
+  expect: ["当前 ROAS 不能为负数"],
+  ref: "本批卡3：当前 ROAS 留空按不对比处理；填负值须拦截给原因并清结果，不得被 ||0 静默忽略。默认 3 不命中。"
+},
+{
+  slug: "marketing/marketing-break-even-roas",
+  inputs: { price: "100", margin: "40", targetProfit: "-5" },
+  clicks: ["calc()"],
+  expect: ["目标利润率不能为负数"],
+  ref: "本批卡3：目标利润率填负值同样拦截；空值才视为不计算目标 ROAS。默认 10 不命中。"
 }
 ];
 

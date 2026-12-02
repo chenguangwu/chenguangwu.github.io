@@ -486,9 +486,24 @@ function __parseClockMin(v){
 }
 function __meetingWorkFor(id){
   const w=meetingWork[id]||{start:'09:00',end:'18:00'};
-  const start=__parseClockMin(w.start), end=__parseClockMin(w.end);
-  if(start==null||end==null||start===end) return null;
+  const startRaw=String(w.start==null?'':w.start), endRaw=String(w.end==null?'':w.end);
+  if(startRaw==='') return {error:{kind:'empty-start'}};
+  if(endRaw==='') return {error:{kind:'empty-end'}};
+  const start=__parseClockMin(startRaw), end=__parseClockMin(endRaw);
+  if(start==null||end==null) return {error:{kind:'invalid'}};
+  if(start===end) return {error:{kind:'same'}};
   return {start:start,end:end,duration:(end-start+1440)%1440};
+}
+// 工作时段无效原因提示：区分开始为空、结束为空、格式非法、起止相同，并标明城市与字段。
+function __wcWorkErrorMsg(err, city, en){
+  const kind=err && err.kind;
+  const name=city ? ToolBox.escHtml(__wcCity(city,en)) : '';
+  switch(kind){
+    case 'empty-start': return en ? ` ${name}: start time is empty; fill in the working start.` : ` ${name}：开始时间为空，请填写开始工作时间。`;
+    case 'empty-end': return en ? ` ${name}: end time is empty; fill in the working end.` : ` ${name}：结束时间为空，请填写结束工作时间。`;
+    case 'invalid': return en ? ` ${name}: working time is invalid; use HH:MM (00:00–23:59).` : ` ${name}：工作时间格式无效，请使用 HH:MM（00:00–23:59）。`;
+    default: return en ? ` ${name} has identical start/end; set a valid working range.` : ` ${name} 的开始与结束时间相同，请设置有效工作时段。`;
+  }
 }
 function setMeetingWork(id, field, value){
   if(!meetingWork[id]) meetingWork[id]={start:'09:00',end:'18:00'};
@@ -577,6 +592,13 @@ function __wcLocalToInstant(cityId, dateStr, timeStr){
 function getOffset(cityId, dateStr){
   const mins = getOffsetMinutes(cityId, dateStr);
   return mins == null ? null : mins / 60;
+}
+// 参考日期留空时，取城市 A 当前墙上日历日作为“今天”，与所选时间一起解析为实际时刻。
+function __wcTodayInZone(cityId){
+  if(!cityId) return '';
+  const p = __wcParts(cityId, new Date());
+  if(!p) return '';
+  return `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`;
 }
 
 function formatOffset(offset){
@@ -745,8 +767,9 @@ function calcDiff(){
   const cityAName = __wcCity(ALL_CITIES.find(c => c.id === cityA), __en) || cityA;
   const cityBName = __wcCity(ALL_CITIES.find(c => c.id === cityB), __en) || cityB;
   let instant=null, ambiguousInfo='';
-  if(dateInput && timeInput){
-    const sol=__wcLocalToInstant(cityA,dateInput,timeInput);
+  const sourceDate = dateInput || (timeInput ? __wcTodayInZone(cityA) : '');
+  if(sourceDate && timeInput){
+    const sol=__wcLocalToInstant(cityA,sourceDate,timeInput);
     if(!sol || sol.nonexistent){
       document.getElementById('diffResult').textContent='--';
       document.getElementById('diffLabel').innerHTML='<p style="color:var(--danger)">'+(__en?'This local time does not exist because the clock jumps forward at a DST transition. Choose a time outside the skipped hour.':'该当地时间在夏令时切换中被跳过（时钟前拨），并不存在；请选择跳过区间之外的时间。')+'</p>';
@@ -784,11 +807,10 @@ function calcDiff(){
   if(instant && timeInput){
     const tparts=__wcParts(cityB,instant);
     if(!tparts){ document.getElementById('diffLabel').textContent='--'; return; }
-    const sourceDate=dateInput;
     const dayDiff=Math.round((Date.UTC(tparts.y,tparts.m-1,tparts.d)-Date.UTC(+sourceDate.slice(0,4),+sourceDate.slice(5,7)-1,+sourceDate.slice(8,10)))/86400000);
     const dayStr = dayDiff > 0 ? (__en?` (+${dayDiff} day${dayDiff>1?'s':''})`:`（+${dayDiff}天）`) : dayDiff < 0 ? (__en?` (${dayDiff} days)`:`（${dayDiff}天）`) : '';
     const cmp=(diff===0?(__en?`${cityBName} has the same offset as ${cityAName}`:`${cityBName} 与 ${cityAName} 时差为 0`):(__en?`${cityBName} is ${diff>0?'ahead of':'behind'} ${cityAName} by ${hours} h ${mins} min`:`${cityBName} 比 ${cityAName} ${diff>0?'快':'慢'} ${hours} 小时 ${mins} 分钟`));
-    const label=`${cityAName} ${dateInput} ${timeInput} → ${cityBName} ${tparts.y}-${String(tparts.m).padStart(2,'0')}-${String(tparts.d).padStart(2,'0')} <strong>${String(tparts.h).padStart(2,'0')}:${String(tparts.min).padStart(2,'0')}</strong>${dayStr} · ${cmp}${ambiguousInfo}`;
+    const label=`${cityAName} ${sourceDate} ${timeInput} → ${cityBName} ${tparts.y}-${String(tparts.m).padStart(2,'0')}-${String(tparts.d).padStart(2,'0')} <strong>${String(tparts.h).padStart(2,'0')}:${String(tparts.min).padStart(2,'0')}</strong>${dayStr} · ${cmp}${ambiguousInfo}`;
     document.getElementById('diffLabel').innerHTML=label;
     return;
   }
@@ -805,11 +827,16 @@ function renderMeetingHours(){
   const cities=Array.from(meetingCities).map(id=>ALL_CITIES.find(c=>c.id===id)).filter(Boolean);
   box.innerHTML='<p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">'+(en?'Working hours by city':'各城市工作时段（当地钟表时间）')+'</p>'+cities.map(function(c){
     const w=meetingWork[c.id]||{start:'09:00',end:'18:00'};
+    const wv=__meetingWorkFor(c.id);
+    const errKind=wv.error?wv.error.kind:'';
+    const startBad=errKind==='empty-start'||errKind==='invalid';
+    const endBad=errKind==='empty-end'||errKind==='invalid';
+    const badStyle='border-color:var(--danger);';
     return '<div class="meeting-hours-row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0;">'
       +'<span style="min-width:120px;font-size:13px;">'+ToolBox.escHtml(__wcCity(c,en))+'</span>'
-      +'<input type="time" value="'+w.start+'" aria-label="'+(en?'Start time ':'开始时间 ')+ToolBox.escHtml(__wcCity(c,en))+'" onchange="setMeetingWork(\''+c.id+'\',\'start\',this.value)">'
+      +'<input type="time" value="'+w.start+'"'+(startBad?' aria-invalid="true" style="'+badStyle+'"':'')+' aria-label="'+(en?'Start time ':'开始时间 ')+ToolBox.escHtml(__wcCity(c,en))+'" onchange="setMeetingWork(\''+c.id+'\',\'start\',this.value)">'
       +'<span>—</span>'
-      +'<input type="time" value="'+w.end+'" aria-label="'+(en?'End time ':'结束时间 ')+ToolBox.escHtml(__wcCity(c,en))+'" onchange="setMeetingWork(\''+c.id+'\',\'end\',this.value)">'
+      +'<input type="time" value="'+w.end+'"'+(endBad?' aria-invalid="true" style="'+badStyle+'"':'')+' aria-label="'+(en?'End time ':'结束时间 ')+ToolBox.escHtml(__wcCity(c,en))+'" onchange="setMeetingWork(\''+c.id+'\',\'end\',this.value)">'
       +'</div>';
   }).join('');
 }
@@ -906,9 +933,9 @@ function updateMeetingGrid(){
   cities.forEach(function(city){
     const diff = diffs[city.id];
     const work = __meetingWorkFor(city.id);
-    if(!work){
+    if(work.error){
       hasInvalidWork = true;
-      gridHtml += '<p style="color:var(--danger)">'+ToolBox.escHtml(__wcCity(city,en))+(en?' has identical start/end; set a valid working range.':' 的开始与结束时间相同，请设置有效工作时段。')+'</p>';
+      gridHtml += '<p style="color:var(--danger)">'+__wcWorkErrorMsg(work.error, city, en)+'</p>';
       return;
     }
     const ranges = __splitWorkRange(work.start - diff, work.duration);

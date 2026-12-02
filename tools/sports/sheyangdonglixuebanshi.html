@@ -114,13 +114,13 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入安静 VO2、目标(稳态)VO2 与达到 50% 变化的时间，计算摄氧动力学时间常数 τ、半时及达到各百分比稳态所需时间，评估有氧响应速度。">Enter resting VO2, target (steady-state) VO2 and the time to 50% change to compute the oxygen-uptake kinetics time constant τ, half-time and time to reach each percentage of steady state.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">摄氧量动力学半时程（本页代码口径）：ΔVO2=目标 VO2−安静 VO2；时间常数 τ=半时 t50÷ln2；t63=τ（1−1/e≈63.2%）、t95=τ×ln(1÷0.05)、t99=τ×ln(1÷0.01)。校验：安静 VO2 须大于 0、目标 VO2 须大于安静值、t50 须大于 0，否则提示并中止。判据（τ，秒）：&lt;20 响应快速、&lt;30 响应正常、&lt;40 响应偏慢、其余响应迟缓，各档附对应有氧代谢解读与训练建议。</div>
+      <div class="formula-eq">摄氧量动力学半时程（本页代码口径）：ΔVO2=目标 VO2−安静 VO2；时间常数 τ=半时 t50÷ln2；t63=τ（1−1/e≈63.2%）、t95=τ×ln(1÷0.05)、t99=τ×ln(1÷0.01)。校验：安静 VO2 50–2000、目标 VO2 100–6000 ml/min、半时 t50 1–300 s，目标须大于安静值；范围外或非有限数时提示并中止，不生成评级。判据（τ，秒）：&lt;20 响应快速、&lt;30 响应正常、&lt;40 响应偏慢、其余响应迟缓，各档附对应有氧代谢解读与训练建议。</div>
       <p class="formula-desc">输入安静 VO2、目标(稳态)VO2 与达到 50% 变化的时间，计算摄氧动力学时间常数 τ、半时及达到各百分比稳态所需时间，评估有氧响应速度。</p>
     </div>
     <div class="input-row" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end;">
-      <div><label for="rest">安静 VO2 (ml/min)</label><input type="number" id="rest" value="250" min="50" max="2000" step="5" oninput="calc()" enterkeyhint="done" aria-label="安静摄氧量" placeholder="e.g. 250 (50–2000)"></div>
-      <div><label for="target">目标 VO2 (ml/min)</label><input type="number" id="target" value="2400" min="100" max="6000" step="5" oninput="calc()" enterkeyhint="done" aria-label="目标摄氧量" placeholder="e.g. 2400 (100–6000)"></div>
-      <div><label for="t50">达到50%变化时间 (s)</label><input type="number" id="t50" value="18" min="1" max="300" step="0.5" oninput="calc()" enterkeyhint="done" aria-label="达到50%时间" placeholder="e.g. 18 (1–300)"></div>
+      <div><label for="rest">安静 VO2 (ml/min)</label><input type="number" id="rest" value="250" min="50" max="2000" step="5" oninput="liveCalc()" enterkeyhint="done" aria-label="安静摄氧量" placeholder="e.g. 250 (50–2000)"></div>
+      <div><label for="target">目标 VO2 (ml/min)</label><input type="number" id="target" value="2400" min="100" max="6000" step="5" oninput="liveCalc()" enterkeyhint="done" aria-label="目标摄氧量" placeholder="e.g. 2400 (100–6000)"></div>
+      <div><label for="t50">达到50%变化时间 (s)</label><input type="number" id="t50" value="18" min="1" max="300" step="0.5" oninput="liveCalc()" enterkeyhint="done" aria-label="达到50%时间" placeholder="e.g. 18 (1–300)"></div>
     </div>
     <div class="toolbar">
       <div id="sheyangdonglixuebanshiPresets"></div>
@@ -191,17 +191,23 @@ function getNum(id){return parseFloat(document.getElementById(id).value);}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
   var rest=getNum('rest'),target=getNum('target'),t50=getNum('t50');
-  var valid=!isNaN(rest)&&rest>0&&!isNaN(target)&&target>rest&&!isNaN(t50)&&t50>0;
-  setInvalid(document.getElementById('rest'),isNaN(rest)||rest<=0);
-  setInvalid(document.getElementById('target'),isNaN(target)||target<=rest);
-  setInvalid(document.getElementById('t50'),isNaN(t50)||t50<=0);
-  return {rest:rest,target:target,t50:t50,valid:valid};
+  var finite=!isNaN(rest)&&!isNaN(target)&&!isNaN(t50)&&isFinite(rest)&&isFinite(target)&&isFinite(t50);
+  var inRange=rest>=50&&rest<=2000&&target>=100&&target<=6000&&t50>=1&&t50<=300;
+  var valid=finite&&target>rest&&inRange;
+  setInvalid(document.getElementById('rest'),!finite||rest<50||rest>2000);
+  setInvalid(document.getElementById('target'),!finite||target<=rest||target<100||target>6000);
+  setInvalid(document.getElementById('t50'),!finite||t50<1||t50>300);
+  return {rest:rest,target:target,t50:t50,valid:valid,finite:finite,inRange:inRange};
 }
-function calc(){
+function __compute(shouldSave){
   var __rb=document.getElementById('resRefBar');if(__rb)__rb.innerHTML='';
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">请填写有效数据（目标VO2须大于安静VO2，时间须大于0）</div>';
+    var msg;
+    if(!iv.finite){msg='请填写有效数值（安静 VO2、目标 VO2、半时 t50 均须为有限数）。';}
+    else if(!iv.inRange){msg='输入超出标示范围：安静 VO2 50–2000 ml/min、目标 VO2 100–6000 ml/min、半时 1–300 s；范围外不生成评级。';}
+    else{msg='请填写有效数据（目标VO2须大于安静VO2，时间须大于0）。';}
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">'+msg+'</div>';
     return;
   }
   var delta=iv.target-iv.rest;
@@ -229,8 +235,10 @@ function calc(){
     '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>';try{ if(typeof tau==='number'&&isFinite(tau)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:tau,unit:'s',bands:[{"lo":0,"hi":20,"label":{"zh":"响应快速","en":"Fast response"},"color":"#065F46"},{"lo":20,"hi":30,"label":{"zh":"响应正常","en":"Normal response"},"color":"#84CC16"},{"lo":30,"hi":null,"label":{"zh":"响应偏慢","en":"Slow response"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='摄氧动力学半时\n安静VO2: '+iv.rest.toFixed(0)+' ml/min\n目标VO2: '+iv.target.toFixed(0)+' ml/min\nVO2变化量: '+delta.toFixed(0)+' ml/min\n半时t50: '+iv.t50.toFixed(1)+' s\n时间常数τ: '+tau.toFixed(1)+' s\n达63%: '+t63.toFixed(1)+'s · 达95%: '+t95.toFixed(1)+'s · 达99%: '+t99.toFixed(1)+'s\n评级: '+grade;
-  saveHistory(iv,delta,tau,t63,t95,t99,grade);
+  if(shouldSave){ saveHistory(iv,delta,tau,t63,t95,t99,grade); }
 }
+function calc(){ __compute(true); }
+function liveCalc(){ __compute(false); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(), 'warning');return;}
   ToolBox.copyText(lastResult);
@@ -240,7 +248,7 @@ function resetAll(){
   document.getElementById('target').value=2400;
   document.getElementById('t50').value=18;
   ['rest','target','t50'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();
+  liveCalc();
   ToolBox.showToast(i18nText(), 'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
@@ -248,6 +256,10 @@ function saveHistory(iv,delta,tau,t63,t95,t99,grade){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    if(list.length){
+      var last=list[0];
+      if(String(last.rest)===String(iv.rest)&&String(last.target)===String(iv.target)&&String(last.t50)===String(iv.t50)){ renderHistory(); return; }
+    }
     var now=new Date();
     var item={rest:iv.rest,target:iv.target,t50:iv.t50,delta:delta.toFixed(0),tau:tau.toFixed(1),t63:t63.toFixed(1),t95:t95.toFixed(1),t99:t99.toFixed(1),g:grade,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
@@ -280,7 +292,9 @@ function restoreHistory(idx){
     document.getElementById('rest').value=h.rest;
     document.getElementById('target').value=h.target;
     document.getElementById('t50').value=h.t50;
-    calc();
+    __sheyangdonglixuebanshi_skip=true;
+    __compute(false);
+    __sheyangdonglixuebanshi_skip=false;
     ToolBox.showToast(i18nText(), 'info');
   }catch(e){}
 }
@@ -289,7 +303,7 @@ document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.getElementById('historyBox').addEventListener('click',function(e){var item=e.target.closest('[data-idx]');if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));});
 });
-calc();
+liveCalc();
 
 var __sheyangdonglixuebanshi_last=0,__sheyangdonglixuebanshi_skip=false;
 function __sheyangdonglixuebanshiSnap(){
@@ -409,7 +423,7 @@ function __sheyangdonglixuebanshiPresets(){
     TBKit.preset.bar('#sheyangdonglixuebanshiPresets',[{label:'默认参数',labelEn:'Default',values:{'rest':'250', 'target':'2400', 't50':'18'}},
   {"label":"耐力跑者摄氧提升","labelEn":"Endurance runner VO2 gain","values":{"rest":280,"target":3200,"t50":15}},
   {"label":"康复期低强度方案","labelEn":"Rehab low-intensity plan","values":{"rest":220,"target":1400,"t50":30}},
-  {"label":"精英自行车手","labelEn":"Elite cyclist","values":{"rest":320,"target":4200,"t50":12}}],function(){ calc(); });
+  {"label":"精英自行车手","labelEn":"Elite cyclist","values":{"rest":320,"target":4200,"t50":12}}],function(){ liveCalc(); });
 }
 var __sheyangdonglixuebanshi_f0=(typeof calc==='function')?calc:null;
 if(__sheyangdonglixuebanshi_f0){

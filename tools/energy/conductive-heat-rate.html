@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入导热系数 k、面积 A、温差 ΔT 与厚度 d，求热流率。">Compute steady-state conductive heat flow Q = k A dT over d from thermal conductivity, area, temperature difference and thickness.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">平壁导热：热流率 = k·A·ΔT ÷ d（W）；联动量：热流密度 = 热流率 ÷ A（W/m²）、单位面积热阻 = d ÷ k。校验：k、A、ΔT、d 四项非空守卫。判据：无固定分级，热流率与温差、面积成正比，与壁厚成反比。</div>
+      <div class="formula-eq">平壁导热：热流率 = k·A·ΔT ÷ d（W，ΔT 为有向温差，负号表示热流沿反方向由冷侧向暖侧传递）；联动量：热流密度 = 热流率 ÷ A（W/m²）、单位面积热阻 = d ÷ k。校验：k、A、d 须 >0，ΔT 可为负（代表反向热流），四项非空守卫。判据：无固定分级，热流率与温差、面积成正比，与壁厚成反比；图表纵轴同时覆盖正、负有向热流。</div>
       <p class="formula-desc">输入导热系数 k、面积 A、温差 ΔT 与厚度 d，求热流率。</p>
     </div>
 
@@ -225,7 +225,7 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
@@ -294,11 +294,15 @@ function calcTool(){
               var __ig=__tbInputGuard(['k', 'A', 'dT', 'd'],["导热系数 k (W/(m·K))", "面积 A (米²)", "温差 ΔT (K)", "厚度 d (米)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const k=num('k'),A=num('A'),dT=num('dT'),d=num('d');
             const Qdot=k*A*dT/d;
+            var __dirNote;
+            if(Qdot>0){__dirNote='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">热流方向：由高温侧向低温侧（正向导热）。</p>';}
+            else if(Qdot<0){__dirNote='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">热流为负值：热量沿温差反方向传递（由冷侧向暖侧），图表按有向值绘制，纵轴已覆盖负值区间。</p>';}
+            else{__dirNote='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">热流率为 0：两侧无温差，净热流为零。</p>';}
             const __g2=dataGrid([
                 [Qdot.toFixed(2),'热流率 Q̇ (W)'],
                 [(Qdot/A).toFixed(4), '热流密度 q (W/m²)'],
                 [(d/k).toFixed(5), '单位面积热阻 d/k (m²·K/W)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ])+__dirNote;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('k').value = '0.04';
       document.getElementById('A').value = '10';
@@ -409,7 +413,10 @@ function __chrChart(){
     document.getElementById('chrChart2').innerHTML='';
     return;
   }
-  TBKit.chart.line('#chrChart',{xValues:s.labels.map(Number),title:en?'Heat Flow Rate Q̇ (W) vs Thickness (inverse)':'热流率（W）随厚度反比下降',labels:s.labels,series:[{name:en?'Heat flow rate Q̇ (W)':'热流率 Q̇ (W)',data:s.dQ}]});
+  var qmin=Math.min.apply(null,s.dQ.concat([0]));
+  var qmax=Math.max.apply(null,s.dQ.concat([0]));
+  var qpad=(qmax-qmin)*0.1||1;
+  TBKit.chart.line('#chrChart',{xValues:s.labels.map(Number),min:qmin-qpad,max:qmax+qpad,title:en?'Heat Flow Rate Q̇ (W) vs Thickness (inverse, signed)':'热流率（W，有向）随厚度反比下降',labels:s.labels,series:[{name:en?'Heat flow rate Q̇ (W, signed)':'热流率 Q̇ (W，有向)',data:s.dQ}]});
   TBKit.chart.line('#chrChart2',{xValues:s.labels.map(Number),title:en?'Thermal Resistance d/k (m²·K/W) vs Thickness':'单位面积热阻（m²·K/W）随厚度线性增长',labels:s.labels,series:[{name:en?'Thermal resistance d/k (m²·K/W)':'单位面积热阻 d/k (m²·K/W)',data:s.dR}]});
 }
 

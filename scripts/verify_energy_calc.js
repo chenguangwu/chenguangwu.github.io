@@ -54,8 +54,8 @@ const CASES = [
   {
     slug: "energy/energy-cost",
     inputs: { P: "2500", h: "0", rate: "0.75" },
-    expect: ["用电时长须大于 0，功率与电价不能为负。"],
-    ref: "h=0：旧代码用 (cost/(h||1)) 兜底成 0.000 元/h；新增 h>0 守卫后须提示。默认 h=24 不命中。"
+    expect: ["0.00", "0.000", "不适用"],
+    ref: "第9批零时长：h=0 是合法零值，耗电量与电费均为 0（2500/1000×0×0.75=0），单位时间成本因时长为 0 标「不适用」，不得除零出无穷值；默认 h=24 不命中。"
   },
 
   // ── 电能 E = P×t（kWh） ─────────────────────────────────────────
@@ -72,6 +72,12 @@ const CASES = [
     expect: ["4.500"],
     ref: "E = 1500/1000×3 = 4.500 kWh",
   },
+  {
+    slug: "energy/energy-from-power",
+    inputs: { P: "1000", t: "0" },
+    expect: ["请输入有效的功率", "旧明细已清空"],
+    ref: "t=0 属未运行的非法输入：须报错并清空旧明细表/导出，不得静默按 0 出结果，也不得残留上一次 4.500 kWh 明细。",
+  },
 
   // ── 电池容量 Wh = Ah × V；续航 = Wh / 负载 ────────────────────────
   {
@@ -85,8 +91,8 @@ const CASES = [
   {
     slug: "energy/battery-life",
     inputs: { capacity: "5000", voltage: "3.6", power: "2", efficiency: "90" },
-    expect: ["18.00 Wh", "16.20 Wh", "486 分钟", "中度使用 (100%) 8时 6分", "重度使用 (200%) 4时 3分"],
-    ref: "Wh = 5000×3.6/1000 = 18.00；可用 = 18.00×90% = 16.20；续航 = 16.20/2 = 8.10 h = 486 分钟；中度使用 = usable/p = 8.10 h → 8时 6分（原实现多除以 60，显示成「8分钟」）；重度使用 = 16.20/4 = 4.05 h → 4时 3分",
+    expect: ["18.00 Wh", "16.20 Wh", "486 分钟", "中度使用 (100% · 1.0× 平均功耗)", "2.0 W · 8时 6分", "4.0 W · 4时 3分"],
+    ref: "Wh = 5000×3.6/1000 = 18.00；可用 = 18.00×90% = 16.20；续航 = 16.20/2 = 8.10 h = 486 分钟；中载功率 = 2×1.0 = 2.0 W，时长 8.10 h → 8时 6分；重载功率 = 2×2.0 = 4.0 W，时长 16.20/4 = 4.05 h → 4时 3分；三档按输入平均功耗倍率 0.3/1.0/2.0。",
   },
 
   // ── 卡诺效率 η = 1 − Tc/Th ──────────────────────────────────────
@@ -95,6 +101,12 @@ const CASES = [
     inputs: { Tc: "300", Th: "900" },
     expect: ["66.67 卡诺效率"],
     ref: "η = 1 − 300/900 = 0.666667 → 66.67%",
+  },
+  {
+    slug: "energy/carnot-efficiency",
+    inputs: { Tc: "0", Th: "600" },
+    expect: ["绝对零度", "不适用"],
+    ref: "Tc=0 K 为绝对零度理论极限、不可达：主结果与图表须一致拦截并标不适用，不得按 100% 输出，也不得保留上一次曲线。",
   },
 
   // ── 导热热流率 Q̇ = k·A·ΔT/d ───────────────────────────────────
@@ -109,6 +121,12 @@ const CASES = [
     inputs: { k: "0.04", A: "0.05", dT: "60", d: "0.05" },
     expect: ["2.40"],
     ref: "保温后同面积平板：Q̇ = 0.04×0.05×60/0.05 = 2.40 W",
+  },
+  {
+    slug: "energy/conductive-heat-rate",
+    inputs: { k: "0.04", A: "10", dT: "-20", d: "0.2" },
+    expect: ["-40.00", "由冷侧向暖侧"],
+    ref: "反向温差：Q̇ = 0.04×10×(−20)/0.2 = −40.00 W；结果须标注热流反向，图表纵轴覆盖负值区间，不得把负热流裁到绘图区外。",
   },
 
   // ── 日辐照量 = 峰值 × 等效日照时数 / 1000 ─────────────────────────
@@ -147,6 +165,50 @@ const CASES = [
     expect: ["6.00", "16.7"],
     ref: "回收期 = 45000/7500 = 6.00 年；年回报率 = 7500/45000×100 = 16.7%",
   },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "30000", save: "-6000" },
+    clicks: [
+      "var __cap=[],__tbl=0,__ch=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){__tbl++;}},chart:{line:function(){__ch++;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};" +
+      "var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return [];};" +
+      "calcTool();document.querySelectorAll=__oq;" +
+      "document.getElementById('__tbProbe').textContent='EPBNEG hist='+__cap.length+' tbl='+__tbl+' ch='+__ch;"
+    ],
+    expect: ["EPBNEG hist=0 tbl=0 ch=0"],
+    ref: "第11批负年节约：save=-6000 主结果报错；旧 extras 仅判 isFinite ⇒ 附表生成 -5.00 年/-20.0% 行并写历史。修复后主结果/附表/图表/历史/导出共用 __epbValid 守卫：无效时不调用附表/图表渲染、不记录历史。"
+  },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "-30000", save: "6000" },
+    clicks: [
+      "var __cap=[],__tbl=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){__tbl++;}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};" +
+      "var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return [];};" +
+      "calcTool();document.querySelectorAll=__oq;" +
+      "document.getElementById('__tbProbe').textContent='EPBNEGI hist='+__cap.length+' tbl='+__tbl;"
+    ],
+    expect: ["EPBNEGI hist=0 tbl=0"],
+    ref: "第11批负初投资：inv=-30000 同样拦截，不得生成负回收期附表或写历史。"
+  },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "", save: "6000" },
+    expect: ["请填写「初投资 (元)」后再计算。"],
+    ref: "第11批空值：初投资留空走守卫提示并中止；extras 同口径清空附表、不写历史。"
+  },
+  {
+    slug: "energy/energy-payback",
+    inputs: { inv: "30000", save: "-6000" },
+    clicks: [
+      "var __cap=[],__tbl=0;TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){__tbl++;}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};" +
+      "var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return [];};" +
+      "calcTool();" +
+      "document.getElementById('inv').value='30000';document.getElementById('save').value='6000';calcTool();" +
+      "document.querySelectorAll=__oq;" +
+      "document.getElementById('__tbProbe').textContent='EPBRECV hist='+__cap.length+' tbl='+__tbl;"
+    ],
+    expect: ["EPBRECV hist=1 tbl=1"],
+    ref: "第11批恢复计算：先负节约被拦（无记录、无附表），改回 30000/6000 后须正常渲染附表并记 1 条历史；守卫在有效输入后不得误伤正常计算。"
+  },
 
   // ── 太阳能年发电量 = 面积×日照×365×组件效率×系统效率 ────────────────
   {
@@ -154,6 +216,12 @@ const CASES = [
     inputs: { area: "25", sunHours: "5", moduleEff: "21", sysEff: "75", price: "0.5" },
     expect: ["7186", "19.7"],
     ref: "年发电量 = 25×5×365×0.21×0.75 = 7186 kWh；日均 = 7186/365 = 19.7 kWh",
+  },
+  {
+    slug: "energy/estimate-area",
+    inputs: { area: "0", sunHours: "4", moduleEff: "20", sysEff: "80", price: "0.40" },
+    expect: ["0.00", "不适用"],
+    ref: "第11批零容量：面积 0 ⇒ 装机容量 0.00 kWp、年发电量 0 kWh 保留；利用小时数 = 年发电÷容量分母为 0，须标「不适用」，不得除零出 0 h 或 Infinity。默认 area=30 不命中。"
   },
 
   // ── 燃料费用 = 用量×单价；单位里程费用 = 总费/里程 ──────────────────
@@ -184,6 +252,18 @@ const CASES = [
     expect: ["90000.0", "25000.000", "45000", "3070.5270"],
     ref: "Q = 2000 kg × 45000 kJ/kg = 9×10⁷ kJ = 90000.0 MJ = 25000.000 kWh；热值复算 45000 kJ/kg；折标煤 = 9×10⁷/29307 = 3070.5270 kg",
   },
+  {
+    slug: "energy/fuel-heat-value",
+    inputs: { m: "0", h: "42000" },
+    expect: ["0.0 能量 (MJ)", "0.000 能量 (kWh)", "不适用 热值复算 (kJ/kg)", "0.0000 折标准煤 (kg)"],
+    ref: "第7批零质量：Q=0，MJ/kWh/标煤均为 0；热值复算 Q÷m 分母为 0，须标「不适用」，不得除零出 Infinity/NaN，明细/历史/导出同口径。",
+  },
+  {
+    slug: "energy/fuel-heat-value",
+    inputs: { m: "", h: "42000" },
+    expect: ["燃料质量不能为空"],
+    ref: "第7批空值区分：质量留空须提示不能为空并清空旧明细，不得兜底成 0 出零能量结果；零质量（填 0）走合法零能量分支。",
+  },
 
   // ── 热量 Q = m·c·ΔT ───────────────────────────────────────────
   {
@@ -199,6 +279,12 @@ const CASES = [
     inputs: { heatOutput: "15", copInput: "4" },
     expect: ["3.75"],
     ref: "COP = 15/4 = 3.75",
+  },
+  {
+    slug: "energy/heat-pump-cop",
+    inputs: { heatOutput: "15", copInput: "20", runHours: "1800", elecPrice: "0.58" },
+    expect: ["0.75", "每年多付"],
+    ref: "第7批成本更高：COP=15/20=0.75 低于电锅炉 0.95；热泵年电费 20,880 高于电锅炉 16,484、燃气 16,581，差额为负时须显示「每年多付」并着危险色，不得再以绿色「每年节省」展示负数。",
   },
 
   // ── 焦耳热 P = I²·R ───────────────────────────────────────────
@@ -228,6 +314,19 @@ const CASES = [
     inputs: { capex: "5000000", n: "20", r: "1e-18", om: "100000", e: "1200000" },
     expect: ["0.292", "0.0500"],
     ref: "CE-N10 极小折现率：1e-18 下结果应趋近零折现极限，避免 (1+r) 四舍五入为 1 后分母消减为零。"
+  },
+  {
+    slug: "energy/lcoe",
+    inputs: { capex: "5000000", n: "20", r: "0.06", om: "100000", e: "1200000" },
+    clicks: [
+      "var __calls=[];TBKit={util:{isEn:function(){return false;}},chart:{line:function(host,cfg){__calls.push({host:host,title:cfg.title,names:cfg.series.map(function(s){return s.name;})});}},matrix:{table:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},diffBox:function(){},exportTable:function(){}};" +
+      "__lcoChart();" +
+      "var c1=null,c2=null;__calls.forEach(function(x){if(x.host==='#lcoChart')c1=x;if(x.host==='#lcoChartCrf')c2=x;});" +
+      "var ok=c1&&c1.names.length===1&&/元\\/kWh/.test(c1.names[0])&&c2&&c2.names.length===1&&/无量纲/.test(c2.names[0])&&!/双曲|hyperbolic/i.test(c1.title+' '+c2.title);" +
+      "document.getElementById('__tbProbe').textContent='LCOESPLIT '+(ok?'OK':'BAD '+JSON.stringify(__calls));"
+    ],
+    expect: ["LCOESPLIT OK"],
+    ref: "第11批量纲分离：LCOE（元/kWh）与 CRF（无量纲）必须各自独立成图（#lcoChart / #lcoChartCrf，每图单系列），标题为中性描述，不得再混在同一纵轴，也不得出现「双曲下降/hyperbolic decay」措辞。"
   },
 
   // ── 功率因数 PF = P/S；相位角 φ = acos(PF) ──────────────────────
@@ -279,6 +378,12 @@ const CASES = [
     expect: ["有效输出不能大于能量输入（热效率不可能超过 100%）。"],
     ref: "out>in 时旧代码输出 125.00% 热效率与 -25.00% 损失率；新增物理上限守卫后须提示。默认 300/1000 得 30.00%，不命中。"
   },
+  {
+    slug: "energy/thermal-efficiency",
+    inputs: { out: "0.3", in: "1" },
+    expect: ["30.00 热效率 (%)"],
+    ref: "第7批小输入：η=0.3/1×100=30.00%；图表横轴标签按量程动态取 2 位小数（0.10/0.25/0.40…），避免采样点被 toFixed(0) 压成重复 0/1，刻度区分度由真机复核。",
+  },
 
   // ── 三相功率 P = √3·U·I·cosφ ──────────────────────────────────
   {
@@ -306,8 +411,8 @@ const CASES = [
   {
     slug: "energy/wind-power-estimator",
     inputs: { windSpeed: "10", bladeRadius: "30", airDensity: "1.225", cpValue: "0.35" },
-    expect: ["2827.4", "606.1 kW"],
-    ref: "A = π×30² = 2827.4 m²；P = 0.5×1.225×2827.4334×10³×0.35 = 606131.0 W = 606.1 kW",
+    expect: ["2827.43", "606.1 kW"],
+    ref: "A = π×30² = 2827.43 m²（明细保留两位小数）；P = 0.5×1.225×2827.4334×10³×0.35 = 606131.0 W = 606.1 kW",
   },
 
   // ── 噪声分贝叠加 L = 10·log₁₀(Σ10^(Li/10)) ─────────────────────
@@ -316,6 +421,30 @@ const CASES = [
     inputs: { data: "60,60" },
     expect: ["63.01"],
     ref: "Σ10^(Li/10) = 10^6+10^6 = 2×10^6；L = 10×log₁₀(2×10^6) = 63.01 dB（两个相同声源叠加 +3.01 dB）",
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "50" },
+    expect: ["50.00", "较安静（主观参考）"],
+    ref: "中间区间 [45,60)：旧代码在该分支先访问未赋值的 grade['cls'] 抛 TypeError；单输入 50 不得报错，总声级 50.00 dB，等级为「较安静（主观参考）」。"
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "60,abc" },
+    expect: ["不是数字"],
+    ref: "逐 token 校验：abc 为非法项须逐项提示并中止，不得静默只用 60 出结果。"
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "60abc" },
+    expect: ["不是数字"],
+    ref: "60abc 不得被 parseFloat 截前缀成 60，须判非法并阻止计算。"
+  },
+  {
+    slug: "energy/calculator-calc-4",
+    inputs: { data: "60\n60\n60\n60\n60\n60\n60\n60\n60\n60\n60" },
+    expect: ["70.41", "9.09%", "其余 1 项"],
+    ref: "11 个 60 dB：L=10·log₁₀(11×10^6)=70.41 dB；每项真实能量占比 1/11=9.09%，超过 10 项时其余合并为一行，不再把前 10 项占比硬编码为 0%。"
   },
 
   // ── 阶梯电费 = Σ 各档电量 × 档位电价 ────────────────────────────
@@ -332,6 +461,12 @@ const CASES = [
     inputs: { car_gasoline: "8000", car_electric: "2000", flight: "1500", transit: "2000", electricity: "3000", gas: "150", water: "80", meat: "40", dairy: "25" },
     expect: ["5439"],
     ref: "Σ(用量×因子) = 8000×0.192 + 2000×0.053 + 1500×0.255 + 2000×0.089 + 3000×0.581 + 150×2.04 + 80×0.344 + 40×27 + 25×3.2 = 5439 kg CO₂e",
+  },
+  {
+    slug: "energy/carbon-footprint",
+    inputs: { mode: "household", members: "2", car_gasoline: "8000", car_electric: "2000", flight: "1500", transit: "2000", electricity: "3000", gas: "150", water: "80", meat: "40", dairy: "25" },
+    expect: ["5439", "2720", "人均排放"],
+    ref: "第7批家庭模式：全家合计 5,439 kg ÷ 2 人 = 人均 2,720 kg CO₂e/人，再与 8000/4800 人均基准比较；不得用家庭总量直接对比人均值。",
   },
 
   // ── 水质 TDS 分级（阈值分段判定，非算术） ────────────────────────
@@ -364,14 +499,14 @@ const CASES = [
   {
     slug: "energy/assessor-water-quality",
     inputs: { tds: "1000", temp: "25", purpose: "industrial" },
-    expect: ["高 TDS", "≤1000 mg/L"],
-    ref: "TDS 1000 落在 (500,1000] → 高 TDS；限值参考写明 GB 5749 ≤1000 mg/L。"
+    expect: ["高 TDS", "不输出工业用水合格或超限结论"],
+    ref: "TDS 1000 落在 (500,1000] → 高 TDS（溶解性固体参考）；工业用途不套用 GB 5749 饮用限值，不输出合格/超限结论，限值行替换为非饮用用途说明。"
   },
   {
     slug: "energy/assessor-water-quality",
     inputs: { tds: "1001", temp: "25", purpose: "industrial" },
-    expect: ["超过 TDS 限值"],
-    ref: "TDS 1001 >1000 → 超过限值，不再声称可饮用。"
+    expect: ["很高 TDS", "不输出工业用水合格或超限结论"],
+    ref: "TDS 1001 >1000：工业用途不套用饮用「超过限值」结论，分层标为很高 TDS（溶解性固体参考），并提示须专项检测由专业人员核验。"
   },
   {
     slug: "energy/air-purifier-area",
@@ -381,43 +516,79 @@ const CASES = [
     // 注意：expect 的每一项都必须依赖 recArea（被测点）。不得混入 minArea/maxArea 等
     // 只依赖 factor 本身的项 ——「任一命中即通过」下，那类项会成为逃生通道（已实测）。
     expect: ["66.0", "3.5 次"],
-    ref: "推荐面积 = CADR×factor = 550×0.12 = 66.0 m²；最小 = (0.12−0.03)×550 = 49.5 m²；最大 = (0.12+0.02)×550 = 77.0 m²；换气次数 = 550/(66.0×2.4) = 3.5 次/h",
+    ref: "推荐面积 = CADR×factor = 550×0.12 = 66.0 m²；最小 = (0.12−0.03)×550 = 49.5 m²；最大 = (0.12+0.02)×550 = 77.0 m²；等效循环次数 = 550/(66.0×2.4) = 3.5 次/h",
+  },
+  {
+    slug: "energy/air-purifier-area",
+    "clicks": ["calc();document.getElementById('cadrInput').value='';document.getElementById('factorInput').value='';calc();var vt=document.getElementById('vizText').textContent;var bars=['minBar','recBar','maxBar'].map(function(id){return document.getElementById(id).textContent;}).join('|');document.getElementById('__tbProbe').textContent='APCLR '+((vt==='输入CADR值开始计算'&&bars==='0 m²|0 m²|0 m²')?'OK':'BAD vt='+vt+' bars='+bars);"],
+    "expect": ["APCLR OK"],
+    "ref": "有效计算后清空两项输入：vizText 回占位文案、三条面积 bar 回 0 m²，不得残留上次面积图示与结果。"
+  },
+  {
+    slug: "energy/air-purifier-area",
+    inputs: { cadrInput: "280", roomArea: "20", roomHeight: "2.8", targetAch: "5" },
+    expect: ["建议 CADR ≈ 280", "基本匹配"],
+    ref: "实际空间 20 m²×2.8 m×5 次/h ⇒ 需 CADR=280 m³/h，本机 280（100%）判基本匹配；该比较基于真实房间参数，区别于按反推面积估算的等效循环次数。"
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "2", from: "28", to: "1" },
-    expect: ["2 CH₄（100年） = 56 CO₂"],
-    ref: 'CO₂e = val×GWP_from/GWP_to = 2×28/1 = 56（CH₄ 28 → CO₂ 1，val=2）。r 经 toPrecision(12) 仍为 56，输出行 \'2 28 = 56 1\'（harness 中 selectedOptions[0].text 取选项 value）。'
+    expect: ["2 kg CH₄（100年） = 56 kg CO₂", "IPCC AR5 (2013)，100 年时间尺度"],
+    ref: '第11批：CO₂e = val×GWP_from/GWP_to = 2×28/1 = 56（CH₄ 28 → CO₂ 1，val=2，默认 kg/kg）。结果行带质量单位，并展示系数口径 IPCC AR5 (2013)、100 年时间尺度与各 GWP 值。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "0.5", from: "1", to: "28" },
-    expect: ["0.5 CO₂ = 0.0178571428571 CH₄（100年）"],
-    ref: 'CO₂e = 0.5×1/28 = 0.0178571428571（CO₂ → CH₄，val=0.5）。0.5/28 = 0.0178571428571（toPrecision(12) 后 11 位小数），输出行 \'0.5 1 = 0.0178571428571 28\'。'
+    expect: ["0.5 kg CO₂ = 0.0178571428571 kg CH₄（100年）"],
+    ref: 'CO₂e = 0.5×1/28 = 0.0178571428571（CO₂ → CH₄，val=0.5，kg/kg）。0.5/28 = 0.0178571428571（toPrecision(12)）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "3", from: "265", to: "1" },
-    expect: ["3 N₂O（100年） = 795 CO₂"],
-    ref: 'CO₂e = 3×265/1 = 795（N₂O 265 → CO₂ 1，val=3）。输出行 \'3 265 = 795 1\'。'
+    expect: ["3 kg N₂O（100年） = 795 kg CO₂"],
+    ref: 'CO₂e = 3×265/1 = 795（N₂O 265 → CO₂ 1，val=3，kg/kg）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "10", from: "1", to: "265" },
-    expect: ["10 CO₂ = 0.0377358490566 N₂O（100年）"],
-    ref: 'CO₂e = 10×1/265 = 0.0377358490566（CO₂ → N₂O，val=10）。10/265 = 0.0377358490566（toPrecision(12) 后 13 位小数），输出行 \'10 1 = 0.0377358490566 265\'。'
+    expect: ["10 kg CO₂ = 0.0377358490566 kg N₂O（100年）"],
+    ref: 'CO₂e = 10×1/265 = 0.0377358490566（CO₂ → N₂O，val=10，kg/kg）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "5", from: "28", to: "265" },
-    expect: ["5 CH₄（100年） = 0.528301886792 N₂O（100年）"],
-    ref: 'CO₂e = 5×28/265 = 0.528301886792（CH₄ 28 → N₂O 265，val=5）。140/265 = 0.528301886792（toPrecision(12) 后 12 位小数），输出行 \'5 28 = 0.528301886792 265\'。'
+    expect: ["5 kg CH₄（100年） = 0.528301886792 kg N₂O（100年）"],
+    ref: 'CO₂e = 5×28/265 = 0.528301886792（CH₄ 28 → N₂O 265，val=5，kg/kg）。140/265 = 0.528301886792（toPrecision(12)）。'
   },
   {
     slug: "energy/convert-emission",
     inputs: { val: "0.1", from: "22800", to: "1" },
-    expect: ["0.1 SF₆ = 2280 CO₂"],
-    ref: 'CO₂e = 0.1×22800/1 = 2280（SF₆ 22800 → CO₂ 1，val=0.1）。2280 经 toPrecision(12) 仍为 2280，输出行 \'0.1 22800 = 2280 1\'。'
+    expect: ["0.1 kg SF₆ = 2280 kg CO₂"],
+    ref: 'CO₂e = 0.1×22800/1 = 2280（SF₆ 22800 → CO₂ 1，val=0.1，kg/kg）。'
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "2", from: "28", to: "1" },
+    expect: ["逆运算校验：56 kg CO₂ 折回源单位 = 2 kg CH₄（100年）"],
+    ref: "正向 r=2×28/1=56 kg CO₂；逆运算把 r 折回源单位 r×t/f=56×1/28=2 kg CH₄，须完整展示数量与单位并标注为校验。"
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "1", from: "28", to: "1", fromUnit: "t", toUnit: "kg" },
+    expect: ["1 t CH₄（100年） = 28000 kg CO₂"],
+    ref: "第11批质量单位真换算：1 t = 1000 kg；1 t CH₄ = 1000 kg CH₄ ×28 = 28000 kg CO₂。t→kg 不得按同数值直写。"
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "1", from: "28", to: "1", fromUnit: "t", toUnit: "t" },
+    expect: ["1 t CH₄（100年） = 28 t CO₂"],
+    ref: "t→t 同单位：1 t CH₄ ×28 = 28 t CO₂，质量单位系数 1000 分子分母抵消。"
+  },
+  {
+    slug: "energy/convert-emission",
+    inputs: { val: "2000", from: "1", to: "1", fromUnit: "kg", toUnit: "t" },
+    expect: ["2000 kg CO₂ = 2 t CO₂"],
+    ref: "kg→t：2000 kg ÷1000 = 2 t CO₂；同气体 GWP=1 仅做质量单位换算。"
   },
   // ── §7.4 零用例加固：energy 确定性数值页（注入非默认 + harness 实测锚）──
   {
@@ -445,10 +616,28 @@ const CASES = [
     ref: "算例口径：5.5 kW×4.0 h×80%×365 = 6,424 kWh；初投 5,500×8 = 44,000 元，年收益 6,424×0.4 = ¥2,570 ⇒ 回本 17.1 年"
   },
   {
+    slug: "energy/solar-calculator",
+    inputs: { power: "5000", area: "25", efficiency: "80", price: "0.4", subsidy: "0.05", factor: "0.3" },
+    expect: ["43800 kg CO₂"],
+    ref: "第7批可输入因子：日发电 16 kWh、年 5,840 kWh、25 年 146,000 kWh；按因子 0.3 kg CO₂/kWh ⇒ 43,800 kg 避免排放（默认 0.581 时 84,826 kg）。",
+  },
+  {
+    slug: "energy/solar-calculator",
+    inputs: { power: "5000", factor: "-1" },
+    expect: ["排放因子须为不小于 0"],
+    ref: "第7批负排放因子拦截；因子留空按默认 0.581 计，不得为负进入减排估算。",
+  },
+  {
     slug: "energy/energy-efficiency",
     inputs: { output: "15", input: "4", hours: "150", price: "0.8" },
     expect: ["3.75 COP / 能效比", "600.0 kWh", "958.6 kg CO₂"],
-    ref: "注入非默认(默认 output=10/input=3/hours=100/price=0.6)：能效比 COP = 15/4 = 3.75（效率 375%）；150 小时能耗 = 4×150 = 600.0 kWh ⇒ ¥480.00；相比 100% 效率（15 kWh×150 = 2,250 kWh）节电 1,650.0 kWh ⇒ 折合节碳 958.6 kg CO₂。默认态 3.33/300.0/… 均不命中。"
+    ref: "注入非默认(默认 output=10/input=3/hours=100/price=0.6)：输入为功率 kW，COP = 15/4 = 3.75（效率 375%）；总能耗 = 输入功率 4 kW×150 h = 600.0 kWh ⇒ ¥480.00；相比 100% 效率基准（15 kW×150 h = 2,250 kWh）节电 1,650.0 kWh ⇒ 折合节碳 958.6 kg CO₂。默认态 3.33/300.0/… 均不命中。"
+  },
+  {
+    slug: "energy/energy-efficiency",
+    inputs: { output: "10", input: "3", hours: "0", price: "0.6" },
+    expect: ["0.0 kWh", "¥0.00"],
+    ref: "零运行时间合法（守卫不拦 0）：总能耗 = 输入功率 3 kW×0 h = 0.0 kWh，费用 ¥0.00，基准差值为 0；COP 比值本身仍为 3.33。"
   },
   {
     slug: "energy/energy-calculator",
@@ -464,15 +653,47 @@ const CASES = [
     "ref": "注入非默认(默认 3000/1000/3.7/85/0)：需充入 = 2000×(1−0.2)=1600 mAh；timeHours = 1600/(500×0.9)=3.56 h(3h33m)；电池能量 = 2000×5/1000=10.0 Wh；充电功率 = 500×5/1000=2.5 W；倍率 = 500/2000=0.25C。默认态 11.1 Wh/0.33C/3000 mAh 三项均不命中。"
   },
   {
+    "slug": "energy/estimate-time-current",
+    "inputs": { "capacity": "0", "current": "1000", "voltage": "3.7", "efficiency": "85", "startPct": "0" },
+    "expect": ["「电池容量（mAh）」是本计算的分母，不能为 0。"],
+    "ref": "第5批复核：容量 0 是 C 倍率分母（倍率=电流/容量），旧实现未拦截会出 Infinity 倍率与伪分级；现与零电流、零效率一并按分母拦截。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "clicks": ["calc();document.getElementById('capacity').value='0';calc();var rb=document.getElementById('resRefBar').innerHTML;document.getElementById('__tbProbe').textContent='ETCLEAN '+(rb===''&&lastResult===''?'OK':'BAD');"],
+    "expect": ["ETCLEAN OK"],
+    "ref": "第5批：有效计算后置零容量触发错误守卫，旧倍率标尺图表(resRefBar)与复制结果(lastResult)必须清空，不残留上一次有效输出；历史仅保留已保存记录。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "inputs": { "capacity": "3000", "current": "3020", "voltage": "3.7", "efficiency": "100", "startPct": "0" },
+    "expect": ["1h0m", "11.1 电池能量（Wh）", "1.01C 充电倍率"],
+    "ref": "分钟进位：需充入 3000 mAh，t=3000/(3020×1)=0.9934 h=59.6 min，总分钟四舍五入=60 ⇒ 卡片 1h0m（复制缓存 1 小时 0 分钟），不得出现 0 小时 60 分；Wh=3000×3.7/1000=11.1（卡片 toFixed(1)）；C 倍率=3020/3000=1.01C。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "inputs": { "capacity": "3000", "current": "0", "voltage": "3.7", "efficiency": "85", "startPct": "0" },
+    "expect": ["「充电电流（mA）」是本计算的分母，不能为 0。"],
+    "ref": "零电流作分母拦截，C 倍率不得出现 Infinity；错误态不记录历史。"
+  },
+  {
+    "slug": "energy/estimate-time-current",
+    "clicks": ["calc();document.getElementById('capacity').value='';calc();var tb=document.getElementById('estimate_time_currentTable').innerHTML;var ch=document.getElementById('estimate_time_currentChart').innerHTML;document.getElementById('__tbProbe').textContent='ETCCLR '+((lastResult===''&&tb===''&&ch==='')?'OK':'BAD');"],
+    "expect": ["ETCCLR OK"],
+    "ref": "必填项清空后错误守卫须清旧数据表、趋势图表与复制缓存，不残留上一次有效输出。"
+  },
+  {
     "slug": "energy/air-purifier-area",
     "inputs": {
       "cadrInput": "42",
       "factorInput": "42"
     },
     "expect": [
-      "大空间/办公区\n42\n42\n推荐适用 13 m² 房间\n11 m²\n推荐 13 m²\n13 m²\n11 最小面积 m² 13 推荐面积 m² 13 最大面积 m² 1.4"
+      "推荐适用 13 m² 房间",
+      "13 推荐面积 m²",
+      "1.4 等效循环"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cadrInput\":\"42\",\"factorInput\":\"42\"}，输出区含「大空间/办公区\n42\n42\n推荐适用 13 m² 房间\n11 m²\n推荐 13 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"cadrInput\":\"42\",\"factorInput\":\"42\"}，系数夹取 0.30 ⇒ 推荐面积 42×0.30=12.6→13 m²；等效循环=42/(12.6×2.4)=1.4 次/h；默认态不含 13 m² 推荐值 ⇒ 强判别。"
   },
   {
     "slug": "energy/assessor-water-quality",
@@ -526,9 +747,9 @@ const CASES = [
       "dairy": "42"
     },
     "expect": [
-      " 学生 家庭主妇\n42\n42\n42\n42\n42\n42\n42\n42\n42"
+      " 学生 家庭主妇\n42\npersonal\n3\n42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"car_gasoline\":\"42\",\"car_electric\":\"42\",\"flight\":\"42\",\"transit\":\"42\",\"electricity\":\"42\",\"gas\":\"42\",\"water\":\"42\",\"meat\":\"42\",\"dairy\":\"42\"}，输出区含「 学生 家庭主妇\n42\n42\n42\n42\n42\n42\n42\n42\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"car_gasoline\":\"42\",…9 项均 42}，快照含模式 personal、家庭人数 3 与各 42 用量；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。第7批新增 mode/members 两控件进入快照。"
   },
   {
     "slug": "energy/carnot-efficiency",
@@ -559,9 +780,9 @@ const CASES = [
       "t": "0"
     },
     "expect": [
-      "请输入有效的功率（≥0，W）与时长（>0，h）。"
+      "请输入有效的功率（>0，W）与时长（>0，h）；功率或时长为 0 表示未运行，不参与电量估算，旧明细已清空。"
     ],
-    "ref": "新增校验分支：t=0 时不再用 10⁻⁹ 兜底，直接报错并中止。"
+    "ref": "新增校验分支：t=0 时不再用 10⁻⁹ 兜底，直接报错并清空旧明细表/导出，不得残留上一次结果。"
   },
   {
     "slug": "energy/daily-irradiation",
@@ -570,9 +791,21 @@ const CASES = [
       "t": "4.5"
     },
     "expect": [
-      "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（≥0，h）。"
+      "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（0–24 h/日）。"
     ],
     "ref": "新增校验分支：g=0 时辐照度倒数无意义，直接报错而非输出 Infinity。"
+  },
+  {
+    "slug": "energy/daily-irradiation",
+    "inputs": {
+      "g": "500",
+      "t": "2.25"
+    },
+    "expect": [
+      "1.13",
+      "标准峰值日照时数 PSH"
+    ],
+    "ref": "第5批 PSH 口径：H=500×2.25/1000=1.125→1.13 kWh/m²；标准 PSH（基准 1000 W/m²）=1.13 h，与输入峰值下等效时数 2.25 h 数值不同，二者分列展示，不得混用；仅当 g=1000 时 PSH 与 t 数值相等。"
   },
   {
     "slug": "energy/calculator-calc-4",
@@ -605,9 +838,10 @@ const CASES = [
       "to": "28"
     },
     "expect": [
-      "42\n28\n28\n42 42 CH₄（100年） = 42 CH₄（100年） 科学计数法：4.200000e+1 反向换算 CH₄（100年） → CH₄（100年）：42"
+      "42 kg CH₄（100年） = 42 kg CH₄（100年）",
+      "逆运算校验：42 kg CH₄（100年） 折回源单位 = 42 kg CH₄（100年）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"from\":\"28\",\"to\":\"28\"}，输出区含「42\n28\n28\n42 42 CH₄（100年） = 42 CH₄（100年） …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"val\":\"42\",\"from\":\"28\",\"to\":\"28\"}，同气体互算结果 42 kg CH₄；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。第11批格式：结果带 kg/t 单位与系数口径行。"
   },
   {
     "slug": "energy/calculator-calc-power-usage",
@@ -620,20 +854,31 @@ const CASES = [
       "price3": "42"
     },
     "expect": [
-      "费(元) 第一档 42 42.00 1764.00 第二档 0 42.00 0.00 第三档 0 42.0"
+      "费(元) 第一档 42 42 1764.00 第二档 0 42 0.00 第三档 0 42 0.00"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"usage\":\"42\",\"tier1\":\"42\",\"tier2\":\"42\",\"price1\":\"42\",\"price2\":\"42\",\"price3\":\"42\"}，输出区含「费(元) 第一档 42 42.00 1764.00 第二档 0 42.00 0.…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"usage\":\"42\",\"tier1\":\"42\",\"tier2\":\"42\",\"price1\":\"42\",\"price2\":\"42\",\"price3\":\"42\"}；第12批起明细单价按输入精度回显（不再强制两位小数），42 元/kWh 单价单元格显示 42，费用 42×42=1764.00 元可逐项核对；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/daily-irradiation",
     "inputs": {
       "g": "42",
-      "t": "42"
+      "t": "4.2"
     },
     "expect": [
       "(kWh/m²) 23.809524"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"g\":\"42\",\"t\":\"42\"}，输出区含「(kWh/m²) 23.809524」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"g\":\"42\",\"t\":\"4.2\"}，辐照度倒数 1000/42=23.809524；t=4.2 在 0–24 h/日 合法区间内；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "energy/daily-irradiation",
+    "inputs": {
+      "g": "42",
+      "t": "25"
+    },
+    "expect": [
+      "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（0–24 h/日）。"
+    ],
+    "ref": "第13批：等效满发时数 25 h/日 超过 24 h 物理上界，须拦截标错并中止，不得出辐照量/上限结论；t=24 为合法上界。"
   },
   {
     "slug": "energy/energy-cost",
@@ -796,6 +1041,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"heatOutput\":\"42\",\"copInput\":\"42\",\"coolOutput\":\"42\",\"eerInput\":\"42\",\"runHours\":\"42\",\"elecPrice\":\"42\"}，输出区含「\udd04 热泵 COP=1.00 耗电 1764 kWh | ¥74088 ¥7408…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "energy/heat-pump-cop",
+    "clicks": ["calc();switchMode('eer');var sb=document.getElementById('savingsBox').innerHTML;var cl=document.getElementById('compareList').innerHTML;document.getElementById('__tbProbe').textContent='HPCLEAR '+(sb===''&&cl.indexOf('制冷')>=0?'OK':'BAD');"],
+    "expect": ["HPCLEAR OK"],
+    "ref": "第5批：制热算出节省结论后切制冷模式，savingsBox 必须清空（旧实现 buildCompare 提前 return 未清 savingsBox，制热节省残留在制冷结果旁）；compareList 显示制冷不适用锅炉对比。无效输入分支同样清空对比区与节能结论。"
+  },
+  {
     "slug": "energy/estimate-area",
     "inputs": {
       "area": "42",
@@ -805,9 +1056,9 @@ const CASES = [
       "price": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n113577"
+      "请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"area\":\"42\",\"sunHours\":\"42\",\"moduleEff\":\"42\",\"sysEff\":\"42\",\"price\":\"42\"}，输出区含「暂无计算记录\n42\n42\n42\n42\n42\n113577」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第12批范围校验：日均峰值日照 42 h/天 >24 越界，须拦截并提示，不得继续出装机容量/发电量；效率 42% 在 0–100% 内但日照越界仍整体无效。"
   },
   {
     "slug": "energy/heat-energy-q",
@@ -842,9 +1093,9 @@ const CASES = [
       "days": "42"
     },
     "expect": [
-      "W × 4h) 16.8 kWh · ¥705.60 · 3%"
+      "W × 4h) 16.8 kWh · ¥705.60 · 2%"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"price\":\"42\",\"days\":\"42\"}，输出区含「W × 4h) 16.8 kWh · ¥705.60 · 3%」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"price\":\"42\",\"days\":\"42\"}，电视 16.8 kWh、¥705.60；占比按归一计算并由末项吸收舍入差额：空调 75%、冰箱 23%、电视 2%（合计 100%）；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/power-factor-calc",
@@ -885,14 +1136,15 @@ const CASES = [
     "inputs": {
       "power": "42",
       "area": "42",
-      "efficiency": "42",
-      "price": "42",
-      "subsidy": "42"
+      "efficiency": "80",
+      "price": "0.6",
+      "subsidy": "0.1"
     },
     "expect": [
-      "度发电分布 1月 1 kWh 2月 1 kWh 3月 2 kWh 4月 2 kWh 5月 2 kWh 6月 2 kWh 7月 2 kWh 8月 2 kWh 9月 2 kWh 10月 2 kWh 11 1 kWh 12月 1 kWh"
+      "49 kWh",
+      "9.8 年"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"area\":\"42\",\"efficiency\":\"42\",\"price\":\"42\",\"subsidy\":\"42\"}，输出区含「度发电分布 1月 1 kWh 2月 1 kWh 3月 2 kWh 4月 2 kW…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"area\":\"42\",\"efficiency\":\"80\",\"price\":\"0.6\",\"subsidy\":\"0.1\"}：日发电=42×4.0×0.8/1000=0.1344 kWh，年发电≈49 kWh；年收益=49.056×0.7≈34.34 元，初投 42×8=336 元 ⇒ 回本≈9.8 年。默认态 5840 kWh/15.2 年均不命中。电价/补贴超范围（42）已被守卫拦截，不再进入计算。"
   },
   {
     "slug": "energy/thermal-efficiency",
@@ -923,23 +1175,45 @@ const CASES = [
       "windSpeed": "42",
       "bladeRadius": "42",
       "airDensity": "42",
-      "cpValue": "42"
+      "cpValue": "0.50"
     },
     "expect": [
-      "速 | 实际功率 5112.94 MW\n8622.15 MW 理论功率 5112.94"
+      "8622.15 MW", "4311.08 MW", "理论风功率"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"windSpeed\":\"42\",\"bladeRadius\":\"42\",\"airDensity\":\"42\",\"cpValue\":\"42\"}，输出区含「速 | 实际功率 5112.94 MW\n8622.15 MW 理论功率 5112…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"windSpeed\":\"42\",\"bladeRadius\":\"42\",\"airDensity\":\"42\",\"cpValue\":\"0.50\"}，A=π×42²=5541.77 m²；理论风功率=0.5×42×5541.77×42³=8622.15 MW，估算输出=×0.50=4311.08 MW；Cp 取合法 0.50（超 0.593 已改由卫语句拦截，不再静默截断）；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/standby-power-calculator",
     "inputs": {
-      "elecPrice": "42",
+      "elecPrice": "-1",
       "standbyHours": "20"
     },
     "expect": [
-      "电价须在 0–2 元/kWh 之间"
+      "电价须为不小于 0 的有限数值"
     ],
-    "ref": "非法电价 42 元/kWh 超出 0–2 上限：须显式提示，不得像旧实现那样静默按 0.58 兜底计算；电价 0 合法且正常出结果（真机验证）。"
+    "ref": "第5批：旧实现把电价硬截在 0–2 元/kWh 且无地区依据；现仅要求非负有限值，负电价拦截并提示核对单位/币种。42 元/kWh 不再被硬上限拒绝（真机核对 0/2/2.5 均可算）。"
+  },
+  {
+    "slug": "energy/standby-power-calculator",
+    "inputs": {
+      "elecPrice": "0.58",
+      "standbyHours": "25"
+    },
+    "expect": [
+      "每日待机时长须在 0–24 小时之间"
+    ],
+    "ref": "第5批：时长旧实现 parseFloat(...)||20 兜底，清空/0/负数/>24 均不拦截；现区分空值与零值，0 合法（无待机），越界报错并清空旧结果。"
+  },
+  {
+    "slug": "energy/standby-power-calculator",
+    "inputs": {
+      "elecPrice": "0.58",
+      "standbyHours": "-3"
+    },
+    "expect": [
+      "每日待机时长须在 0–24 小时之间"
+    ],
+    "ref": "第5批：负时长拦截，不得静默按 20 小时计算。"
   },
   {
     "slug": "energy/wind-power-physics",
@@ -956,9 +1230,9 @@ const CASES = [
 ,
 {
   "slug": "energy/solar-calculator",
-  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/' +'tools/energy/solar-calculator.html','utf8');var i=h.indexOf('if (p <= 0)');var s=i>=0?h.slice(i,i+200):'';var ok=s.indexOf(\"getElementById('solarViz').innerHTML=''\")>=0&&s.indexOf(\"getElementById('result').innerHTML=''\")>=0;document.getElementById('__tbProbe').textContent='SOLCLR '+(ok?'OK':'BAD');})();"],
-  "expect": ["SOLCLR OK"],
-  "ref": "第1345批 solar-calculator p<=0 早退原只 showToast，不清 #solarViz/#result(收益卡+月度分布)。"
+  "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/' +'tools/energy/solar-calculator.html','utf8');var ok=h.indexOf('window._selectedCity')>=0&&h.indexOf('cityLabel()')>=0&&h.indexOf(\"' active'\")>=0&&h.indexOf('aria-pressed')>=0;document.getElementById('__tbProbe').textContent='SOLCITY '+(ok?'OK':'BAD');})();"],
+  "expect": ["SOLCITY OK"],
+  "ref": "第3批 solar-calculator：须记录选中城市索引并持续回显城市名，按钮带 active 选中态与 aria-pressed；错误态保留城市选择，不得清空所选城市。"
 }
 ,
 {
@@ -974,7 +1248,332 @@ const CASES = [
 { slug:"energy/air-purifier-area", inputs:{"cadrInput":"","factorInput":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"energy/assessor-water-quality", inputs:{"tds":"","temp":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"energy/fridge-power-estimator", inputs:{"volume":"","envTemp":"","elecPrice":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
-{ slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"25",elecPrice:"0"}, expect:["¥0 年电费","¥0 月均电费"], ref:"零电价合法：450L/25℃/0 元 ⇒ 年耗 342 kWh，年电费与月均均为 ¥0，不得回落 0.58 元/kWh。" }
+{ slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"25",elecPrice:"0"}, expect:["¥0 年电费","¥0 月均电费"], ref:"零电价合法：450L/25℃/0 元 ⇒ 年耗 342 kWh，年电费与月均均为 ¥0，不得回落 0.58 元/kWh。" },
+
+  // ── energy 第1批（2026-12-01）：静风零功率 / 分项与序列校验 / 体积密度 / 一次性与零时长 / 冷却符号 ──
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"0", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40"},
+    expect:["静风", "0.0 W"], ref:"静风 0 m/s 是合法场景：P=0.5·ρ·A·0³=0，理论/实际功率均为 0.0 W，年发电量 0.0 MWh；旧实现 v<=0 一律判无效 ⇒ 不命中。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"-5", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40"},
+    expect:["风速不能为负"], ref:"负风速仍须判无效；提示语区分于静风零功率分支。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40"},
+    expect:["请输入有效风速"], ref:"风速留空须提示重填，不得按默认/0 兜底计算。" },
+
+  { slug:"energy/stats-energy", inputs:{items:"照明,120\n空调,abc"},
+    expect:["以下分项行格式不完整"], ref:"第 2 行数值为非数值 abc，旧实现 parseFloat 截取前缀后静默丢弃；现须列出行号要求修正，不输出总量。" },
+  { slug:"energy/stats-energy", inputs:{items:"照明,-120"},
+    expect:["用量为负"], ref:"负用量不得进入总量/占比/图表，须按错误行拦截。" },
+  { slug:"energy/stats-energy", inputs:{series:"100\n70\n40\n10"},
+    expect:["模型不适用"], ref:"线性外推 next=130−30×5=−20.00 为负：用量不可能为负，须判定模型不适用，不把负值作为下期预测展示。" },
+  { slug:"energy/stats-energy", inputs:{series:"820\n880\n930\n1010\n1080"},
+    expect:["1139.00"], ref:"默认五期最小二乘：b=65/期、a=749，下期=749+65×6=1139.00 kWh。" },
+
+  { slug:"energy/energy-density", inputs:{e:"5000000", m:"20", vol:""},
+    expect:["69.44", "0.0694"], ref:"Wh/kg=E/3600/m=5000000÷3600÷20=69.44；kWh/kg=0.0694（1 kWh=3.6 MJ）。" },
+  { slug:"energy/energy-density", inputs:{e:"3600000", m:"10", vol:"2"},
+    expect:["500.00", "1.8000"], ref:"体积 V=2 L：Wh/L=3600000÷3600÷2=500.00；MJ/L=3.6÷2=1.8000。" },
+  { slug:"energy/energy-density", inputs:{e:"3600000", m:"10", vol:"-1"},
+    expect:["体积须大于 0"], ref:"体积填写时须 >0；留空才跳过体积密度计算。" },
+
+  { slug:"energy/energy-consumption", inputs:{mode:"once", p:"1000", t:"2", price:"0.5"},
+    expect:["2.00", "1.00", "1.000"], ref:"一次性使用：E=1000×2/1000=2.00 kWh，电费=1.00 元，平均=2/2=1.000 kWh/h；不折算月度费用。" },
+  { slug:"energy/energy-consumption", inputs:{mode:"daily", p:"1000", t:"0", price:"0.5", days:"30"},
+    expect:["不适用"], ref:"零时长下平均每小时耗电不可由总量除以时长得到，须显示不适用，不得兜底成 0。" },
+  { slug:"energy/energy-consumption", inputs:{mode:"daily", p:"2000", t:"5", price:"0.8", days:"20"},
+    expect:["160.00", "按 20 天估算电费"], ref:"每日重复：日电费=10.00×0.8=8.00 元，按 20 天估算=160.00 元；天数由输入决定，不再硬编码 30。" },
+
+  { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"-15"},
+    expect:["-125580.00", "放热", "125580.00"], ref:"冷却 ΔT=末温−初温=−15 K：Q=2×4186×(−15)=−125580.00 J（放热），需移除热量 |Q|=125580.00 J。" },
+
+  // ── 第2批 energy：电价/补贴范围校验、错误态清快照、零用电均价、非饮用用途分级 ──
+  { slug:"energy/solar-calculator",
+    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='-0.2';document.getElementById('subsidy').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLPRICE '+(h.indexOf('电价须为大于 0')>=0?'OK':'BAD');"],
+    expect:["SOLPRICE OK"], ref:"电价 ≤0 须提示并中止，不得输出收益/回本结论。" },
+  { slug:"energy/solar-calculator",
+    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='0.5';document.getElementById('subsidy').value='-0.05';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLSUB '+(h.indexOf('补贴须为 0–2')>=0?'OK':'BAD');"],
+    expect:["SOLSUB OK"], ref:"补贴为负须提示并中止；补贴留空按 0 计属合法。" },
+  { slug:"energy/energy-calculator",
+    clicks:["var ids=['cf_electric','cf_gas','cf_km','cf_fuel'];document.getElementById('cf_electric').value='100';calcCarbon();var before=String(carbonResultText||'');ids.forEach(function(id){document.getElementById(id).value='';});calcCarbon();var after=String(carbonResultText||'');document.getElementById('__tbProbe').textContent='ECLEAN '+((before!==''&&after==='')?'OK':'BAD b='+before.slice(0,20)+' a='+after);"],
+    expect:["ECLEAN OK"], ref:"碳足迹子计算器：有效计算后清空全部输入再算，复制快照 carbonResultText 须清空，错误态不得复制上一次结果。" },
+  { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0",tier1:"240",tier2:"400",price1:"0.5",price2:"0.6",price3:"0.8"},
+    expect:["不适用"], ref:"零用电：平均单价分母为 0，标「不适用」，不兜底成 0.0000；档位标签仅描述阶梯，不作能效判断。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"1500",temp:"25",purpose:"agriculture"},
+    expect:["很高 TDS", "不输出灌溉用水合格或超限结论"], ref:"灌溉用途 TDS>1000：不套用饮用水超限结论，分层为很高 TDS（溶解性固体参考），并提示须专项检测核验。" },
+
+  // ── energy 第3批（2026-12-02）：城市名回显与选中态 / 电器名转义与空列表清结果 / 冰箱错误态清图示 / 能效负差值不截断 / 充电电压按模式必填 ──
+  { slug:"energy/solar-calculator",
+    clicks:["loadCity(2);var v=String(document.getElementById('solarViz').innerHTML);document.getElementById('__tbProbe').textContent='SOLNAME '+(v.indexOf('广州')>=0?'OK':'BAD');"],
+    expect:["SOLNAME OK"], ref:"选择广州后 viz 须持续回显所选城市名，不得被年发电行覆盖；按钮选中态同步。" },
+  { slug:"energy/power-consumption",
+    clicks:["appliances=[{name:'<img src=x onerror=alert(1)>',w:100,h:1}];calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='PCEscape '+(h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0?'OK':'BAD');"],
+    expect:["PCEscape OK"], ref:"电器名含标签/引号须转义后渲染：结果 innerHTML 中标签应为 &lt; 转义态，不得出现真实 <img 标签。" },
+  { slug:"energy/power-consumption",
+    clicks:["appliances=[];calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='PCCLR '+(h.indexOf('先添加电器')>=0?'OK':'BAD');"],
+    expect:["PCCLR OK"], ref:"删完全部电器再计算：旧耗电量/电费须清空，仅留添加提示。" },
+  { slug:"energy/fridge-power-estimator",
+    clicks:["document.getElementById('volume').value='450';document.getElementById('envTemp').value='25';document.getElementById('elecPrice').value='0.58';calc();document.getElementById('volume').value='';calc();var vt=document.getElementById('vizText').textContent;var d=document.getElementById('dayBar').textContent;document.getElementById('__tbProbe').textContent='FRGCLR '+(vt.indexOf('输入参数')>=0&&d.indexOf('0 kWh')===0?'OK':'BAD');"],
+    expect:["FRGCLR OK"], ref:"有效计算后清空容积再算：vizText 回到占位提示，三条 meter 回到 0，不得残留上一次数值图示。" },
+  { slug:"energy/energy-efficiency", inputs:{output:"5",input:"10",hours:"100",price:"0.6"},
+    expect:["相比100%效率多耗","500.0 kWh","¥300.00","290.5 kg CO₂"],
+    ref:"COP=0.5<1：基准 5×100=500 kWh，实际能耗 10×100=1000 kWh，差值 −500 kWh 不得截断为 0；多耗 500.0 kWh、多费 ¥300.00、多排 290.5 kg CO₂（500×0.581）。" },
+  { slug:"energy/energy-calculator",
+    inputs:{ch_capacity:"20",ch_cap_unit:"Wh",ch_current:"500",ch_cur_unit:"mA",ch_voltage:""},
+    expect:["请填写大于 0 的电池/充电电压"], ref:"Wh 容量 + mA 电流：电流侧仍需电压换算功率，电压留空须报错，不得静默按 3.7 V 兜底。" },
+  { slug:"energy/energy-calculator",
+    inputs:{ch_capacity:"3000",ch_cap_unit:"mAh",ch_current:"5",ch_cur_unit:"W",ch_voltage:""},
+    expect:["请填写大于 0 的电池/充电电压"], ref:"mAh 容量 + W 功率：容量侧仍需电压换算 Wh，电压留空须报错。" },
+
+  // ── energy 第6批（2026-12-02）：电池续航错误态清图示 / 负载场景功率与基准 / 净化器系数精度同源 / 光伏负值拦截附表历史导出 / 比热示例单位一致 ──
+  { slug:"energy/battery-life",
+    clicks:["calc();document.getElementById('power').value='0';calc();var f=document.getElementById('batteryFill');document.getElementById('__tbProbe').textContent='BLCLR '+((f.style.width==='0%'&&f.textContent==='—')?'OK':'BAD w='+f.style.width+' t='+f.textContent);"],
+    expect:["BLCLR OK"], ref:"有效计算后置零功耗触发错误守卫：旧电量图示填充宽度须重置为 0%、百分比文字回到 —，不得残留上一次结果的图示与百分比。" },
+  { slug:"energy/air-purifier-area", inputs:{cadrInput:"1000", factorInput:"0.123"},
+    expect:["123.0", "0.123"], ref:"推荐面积 = 1000×0.123 = 123.0 m²；系数按输入全精度参与计算，算式展示的系数须为 0.123（不得四舍五入成 0.12 后凑 123）；最小 = 1000×0.093 = 93.0，最大 = 1000×0.143 = 143.0。" },
+  { slug:"energy/solar-panel-power",
+    clicks:["document.getElementById('a').value='20';document.getElementById('g').value='1000';document.getElementById('eta').value='0.2';calcTool();document.getElementById('a').value='-5';calcTool();var h=document.getElementById('result').innerHTML;var t=document.getElementById('solar_panel_powerTable').innerHTML;var clean=t.indexOf('输出功率')<0&&t.indexOf('kW')<0;document.getElementById('__tbProbe').textContent='SPNEG '+((clean&&h.indexOf('不小于 0')>=0)?'OK':'BAD h='+String(h).slice(0,30)+' t='+String(t).slice(0,20));"],
+    expect:["SPNEG OK"], ref:"负面积：主结果报错，旧附表须清空，不得写入历史或允许导出；附表/历史/导出与主计算共用同一套非负校验。" },
+  { slug:"energy/solar-panel-power", inputs:{a:"0", g:"1000", eta:"0.2"},
+    expect:["0.00", "0"], ref:"零面积是合法非负输入：P=0×1000×0.2=0 W，输出 0.00 kW / 0 W，不得按负值拦截。" },
+  { slug:"energy/heat-energy-q", inputs:{m:"2", c:"4186", dT:"80"},
+    expect:["669760.00"], ref:"烧水示例（与页面 J/(kg·K) 单位一致）：Q=2×4186×80=669760.00 J≈669.8 kJ≈0.186 kWh；比热须填 4186 而非 4.186。" }
+  ,
+  // ── 第9批：电池容量换算·零负载 ──────────────────────────────────
+  { slug: "energy/battery-capacity-wh", inputs: { ah: "60", v: "24", load: "0" },
+    expect: ["1440", "不适用"],
+    ref: "第9批零负载：Wh=60×24=1440 照常给出；负载为 0 时续航除零，须标「不适用」（h/min 均不适用），明细/历史/导出不得写入或展示无穷值；默认 load=100 不命中。" },
+  { slug: "energy/battery-capacity-wh", inputs: { ah: "60", v: "24", load: "-5" },
+    expect: ["不能为负"],
+    ref: "第9批：负载（及容量、电压）为负须拦截并清空明细表，不得按负负载出负续航。" },
+
+  // ── 第9批：充电时间·倍率档位适用条件 ──────────────────────────
+  { slug: "energy/estimate-time-current",
+    inputs: { capacity: "3000", current: "3020", voltage: "3.7", efficiency: "100", startPct: "0", maxC: "0.5" },
+    expect: ["超出所填规格上限", "示例档位："],
+    ref: "第9批：C 倍率=3020/3000=1.01C，超过所填规格上限 0.5C 须单独危险提示；档位标签前缀「示例档位：」，仅为参考示例、非安全/适用性评级。" },
+  { slug: "energy/estimate-time-current",
+    inputs: { capacity: "3000", current: "1000", voltage: "3.7", efficiency: "85", startPct: "0" },
+    expect: ["示例档位："],
+    ref: "第9批：默认 0.33C 慢充，档位须带「示例档位：」前缀，不得再把倍率档位当作安全评级展示。" },
+
+  // ── 第9批：光伏历史快照留存输出功率 ────────────────────────────
+  { slug: "energy/solar-panel-power", inputs: { a: "15", g: "900", eta: "0.18" },
+    clicks: ["var __cap=null;globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(r){__cap=r},mount:function(){}}};__solar_panel_powerExtras();document.getElementById('__tbProbe').textContent='SPPP P='+(__cap&&typeof __cap.P==='number'?Math.round(__cap.P):'NA')+' g='+__cap.g+' eta='+__cap.eta+' a='+__cap.a;"],
+    expect: ["SPPP P=2430 g=900 eta=0.18 a=15"],
+    ref: "第9批：历史快照须同时留存面积/辐照/效率全部输入与输出功率 P（15×900×0.18=2430 W），同面积下改变辐照或效率可按功率对比；旧记录缺 P 字段按空兼容。" },
+
+  // ── 第9批：节能方案·非法参数与投资模型 ────────────────────────
+  { slug: "energy/jienengfanganjisuan",
+    inputs: { power: "55", hours: "12", days: "300", saveRate: "120", elecPrice: "0.75", invest: "80000" },
+    expect: ["超出允许范围"],
+    ref: "第9批：节能率 120% 越界（允许 0–100）须拦截并提示，不出节能结论；明细/图表一并清空。" },
+  { slug: "energy/jienengfanganjisuan",
+    inputs: { power: "55", hours: "12", days: "300", saveRate: "0", elecPrice: "0.75", invest: "80000" },
+    expect: ["不适用"],
+    ref: "第9批：节能率 0 ⇒ 年节费 0，回收期与 ROI 分母无意义，须标「不适用」，不得编造回收期/回报率数值。" },
+  { slug: "energy/jienengfanganjisuan",
+    inputs: { power: "55", hours: "12", days: "300", saveRate: "25", elecPrice: "0.75", invest: "-1" },
+    expect: ["超出允许范围"],
+    ref: "第9批：负投资须拦截；投资为负或为 0 时不得出回收期/ROI 结论。" },
+
+  // ── energy 第10批（2026-12-02）：碳足迹种树假设 / 三相零电流零pf / 用电预设时长与零天 / 燃油双情景扫描 ──
+  { slug: "energy/carbon-footprint",
+    expect: ["285 棵 / 年"],
+    ref: "第10批：默认输入合计 5979.8 kgCO₂e，按可调吸收量 21 kg/棵·年 ⇒ ⌈5979.8/21⌉=285 棵；结果须标注仅类比估算、不等同核证抵消。" },
+  { slug: "energy/carbon-footprint", inputs: { treeAbs: "0" },
+    expect: ["未给出有效的年吸收参数，不提供株数结论"],
+    ref: "第10批：吸收量填 0（非空值）不得按 21 兜底出株数；须不给株数结论并提示参数无效。" },
+  { slug: "energy/three-phase-power", inputs: { u: "380", i: "0", pf: "0.9" },
+    expect: ["0.00", "0.00", "0.00"],
+    ref: "第10批：零电流是合法边界：S=√3·380·0=0 ⇒ P=0.00 kW、S=0.00 kVA、|Q|=0.00 kvar，不得按非法输入拦截。" },
+  { slug: "energy/three-phase-power", inputs: { u: "380", i: "100", pf: "0" },
+    expect: ["0.00", "65.82", "65.82"],
+    ref: "第10批：cosφ=0 是合法边界：S=√3×380×100=65.82 kVA，P=0.00 kW，|Q|=65.82 kvar（纯无功，幅值不区分感性/容性）。" },
+  { slug: "energy/three-phase-power", inputs: { u: "380", i: "100", pf: "1.2" },
+    expect: ["功率因数 cosφ 须在 [0,1] 内"],
+    ref: "第10批：pf>1 仍须拦截；零值放行但越界值不得进入计算。" },
+  { slug: "energy/three-phase-power", inputs: { u: "380", i: "", pf: "0.9" },
+    expect: ["请填写线电压、线电流与功率因数后再计算。"],
+    ref: "第10批：空输入与显式零值区分：留空须提示填写，不得兜底成 0 出零功率结果。" },
+  { slug: "energy/power-consumption",
+    clicks: ["addFromPreset('冰箱',150,24);var a=appliances[appliances.length-1];document.getElementById('__tbProbe').textContent='PCHRS h='+a.h+' w='+a.w;"],
+    expect: ["PCHRS h=24 w=150"],
+    ref: "第10批：预设电器须保留各自日使用时长（冰箱 24h），不得统一写成 1h；功率 150W 同步保留。" },
+  { slug: "energy/power-consumption", inputs: { price: "0.6", days: "0" },
+    expect: ["0.0 kWh", "¥0.00", "不适用"],
+    ref: "第10批：天数 0 是合法零值：总耗电=0.0 kWh、总电费 ¥0.00；日均耗电/电费除零标「不适用」，不得出 Infinity/NaN。" },
+  { slug: "energy/power-consumption", inputs: { price: "-0.2", days: "30" },
+    expect: ["电价与天数须为不小于 0"],
+    ref: "第10批：负电价须拦截；空值与零值区分，负值不得进入耗电/电费计算。" },
+  { slug: "energy/fuel-cost",
+    clicks: ["var s=__fucSweep();document.getElementById('__tbProbe').textContent='FCFIX dT='+s.dT.join(',')+' dU='+s.dU.join(',');"],
+    expect: ["FCFIX dT=400,400,400,400,400,400,400"],
+    ref: "第10批：固定总用量情景下总费用不随里程变化（50L×8元=400元 恒定），单位里程费用随里程摊薄；标题/曲线与该假设同源。" },
+  { slug: "energy/fuel-cost",
+    clicks: ["document.getElementById('fmode').value='fixed-rate';var s=__fucSweep();document.getElementById('__tbProbe').textContent='FCRATE dT='+s.dT.join(',')+' dU='+s.dU.join(',');"],
+    expect: ["FCRATE dT=66.67,133.33,233.33,333.33,466.67,600,666.67", "dU=0.667,0.667,0.667,0.667,0.667,0.667,0.667"],
+    ref: "第10批：固定百公里油耗率情景（rate=50/600×100=8.333 L/100km）：总费用随里程线性增长 66.67→666.67 元，单位里程费用恒定 0.667 元/km；横轴按真实里程数值绘制。" },
+
+  // ── energy 第12批（2026-12-02）：热阻/传热系数分图 / 单价精度与年度假设 / 光伏效率日照范围 / 碳足迹负活动量守卫 / 燃料零单价清图 ──
+  { slug: "energy/r-value-insulation",
+    clicks: ["var calls=[];globalThis.TBKit={chart:{line:function(sel){calls.push(sel);}},util:{isEn:function(){return false}}};__rviChart();var s=__rviSweep();document.getElementById('__tbProbe').textContent='RVI '+calls.join(',')+' R='+s.dR.length+' U='+s.dU.length;"],
+    expect: ["RVI #rviChart,#rviChartU R=7 U=7"],
+    ref: "第12批：R（m²·K/W）与 U（W/m²·K）量纲不同，须拆成两张独立单系列图（#rviChart 与 #rviChartU），各自 7 个导热系数扫描点，不得再共用同一纵轴。" },
+  { slug: "energy/calculator-calc-power-usage",
+    inputs: { usage: "350", tier1: "240", tier2: "400", price1: "0.5583", price2: "0.55", price3: "0.80" },
+    expect: ["0.5583", "重复 12 个月"],
+    ref: "第12批：单价 0.5583 按输入精度展示（不得四舍五入成 0.56），明细单价×电量可与费用核对；一档 240×0.5583=133.99 元；年电费估算须写明「每月用电量与电价与当前月份相同、重复 12 个月」的假设。" },
+  { slug: "energy/estimate-area", inputs: { area: "30", sunHours: "4", moduleEff: "120", sysEff: "80", price: "0.40" },
+    expect: ["请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。"],
+    ref: "第12批：组件效率 120% 超过 100% 物理上限，须拦截，不得出装机容量/发电量。" },
+  { slug: "energy/estimate-area", inputs: { area: "30", sunHours: "30", moduleEff: "20", sysEff: "80", price: "0.40" },
+    expect: ["请输入有效参数：光伏板面积、上网电价 ≥ 0；日均峰值日照 0–24 h/天；光电转换效率与系统效率 0–100%。"],
+    ref: "第12批：日均日照 30 h/天 >24 越界，须拦截。" },
+  { slug: "energy/estimate-area", inputs: { area: "10", sunHours: "24", moduleEff: "100", sysEff: "100", price: "0.40" },
+    expect: ["87600"],
+    ref: "第12批边界：效率 100%、日照 24 h/天为合法上界，年发电 = 10×24×365×1.0×1.0 = 87600 kWh，不得被范围校验误伤。" },
+  { slug: "energy/carbon-footprint",
+    clicks: ["['car_gasoline','car_electric','flight','transit','electricity','gas','water','meat','dairy'].forEach(function(k){document.getElementById(k).value='0';});document.getElementById('car_gasoline').value='-100';calc();var h=document.getElementById('result').innerHTML;var t=document.getElementById('carbon_footprintTable').innerHTML;document.getElementById('__tbProbe').textContent='CFNEG '+((h.indexOf('活动量不能为负数')>=0&&t.trim()==='')?'OK':'BAD h='+h.slice(0,20)+' t='+t.slice(0,20));"],
+    expect: ["CFNEG OK"],
+    ref: "第12批：汽油车里程 -100 km/年属负活动量，须提示并清空结论与明细表，不写历史、不允许导出；其余活动量置 0，不得产生负排放/负占比/负数种树结论。" },
+  { slug: "energy/fuel-cost",
+    clicks: ["document.getElementById('price').value='0';calcTool();var s=__fucSweep();document.getElementById('__tbProbe').textContent='FCZERO '+(s?('dT='+s.dT.join(',')+' dU='+s.dU.join(',')):'NULL');"],
+    expect: ["FCZERO dT=0,0,0,0,0,0,0 dU=0,0,0,0,0,0,0"],
+    ref: "第12批：单价 0 是合法边界，两张扫描图须按零费用重绘（总费用与单位里程均为 0），不得保留上一次正单价曲线。" },
+  { slug: "energy/fuel-cost",
+    clicks: ["document.getElementById('q').value='';calcTool();var c1=document.getElementById('fucChart').innerHTML,c2=document.getElementById('fucTotalChart').innerHTML;document.getElementById('__tbProbe').textContent='FCCLR '+((c1===''&&c2==='')?'OK':'BAD');"],
+    expect: ["FCCLR OK"],
+    ref: "第12批：用量清空（无效输入）后两张旧图必须清空，不得继续展示上一次有效输入的曲线；附表与历史同口径守卫。" },
+
+  // ── energy 第13批（2026-12-02）：占比图条宽与百分比同源归一 / 辐照 0–24h 边界 / 累计节费与净省口径拆分 ──
+  { slug: "energy/stats-energy", inputs:{items:"A,60\nB,40"},
+    expect:["60.0%","40.0%","100.00"],
+    ref:"第13批：60/100=60.0%、40/100=40.0%，占比与条宽同源于归一计算（不再按最大分项归一），合计 100.0%。" },
+  { slug: "energy/carbon-footprint",
+    inputs:{car_gasoline:"0",car_electric:"0",flight:"0",transit:"1000",electricity:"100",gas:"0",water:"0",meat:"10",dairy:"0"},
+    expect:["21%","14%","65%"],
+    ref:"第13批：加权后交通 1000×0.089=89、居家 100×0.581=58.1、饮食 10×27=270，合计 417.1 kgCO₂e；占比 21%/14%/65%（末项吸收舍入差额，合计 100%），条宽与占比同源。" },
+  { slug: "energy/power-consumption",
+    clicks:["calc();var h=String(document.getElementById('result').innerHTML);var wp=[...h.matchAll(/bar-fill\" style=\"width:([\\d.]+)%/g)].map(function(m){return +m[1];});var lp=[...h.matchAll(/· (\\d+)%/g)].map(function(m){return +m[1];});var ok=wp.length===lp.length&&wp.length>0&&wp.every(function(w,i){return Math.abs(w-lp[i])<=0.5;});document.getElementById('__tbProbe').textContent='PCSHARE '+(ok?'OK':'BAD w='+wp.join(',')+' l='+lp.join(','));"],
+    expect:["PCSHARE OK"],
+    ref:"第13批：电器分布条宽与百分比标签同源于同一归一占比（容差 0.5%）；默认三电器 360/108/12 kWh，条宽不得再按最大电器归一。" },
+  { slug: "energy/jienengfanganjisuan",
+    inputs:{power:"55",hours:"12",days:"300",saveRate:"25",elecPrice:"0.75",invest:"80000"},
+    expect:["371250","291250","10年累计节费·毛","10年净省·扣投资"],
+    ref:"第13批：年节费 49500×0.75=37125 元；10 年累计节费（毛）371250 元，扣初投资 80000 后 10 年净省 291250 元；两个口径分层命名，不得用同一数字交替指代。" },
+
+  // ── energy 第14批（2026-12-02）：时长/电价空值与负值校验 / 焦耳热无效态清旧明细图表 / 风能空值拦截 / 功率因数补偿反算 / 辐照算例对齐输入 ──
+  { slug:"energy/energy-efficiency", inputs:{output:"10",input:"3",hours:"",price:"0.6"},
+    expect:["运行时长与电价须为不小于 0"], ref:"第14批：时长留空不得按 0 兜底出零能耗结论，须提示补填；空串与显式 0 区分。" },
+  { slug:"energy/energy-efficiency", inputs:{output:"10",input:"3",hours:"100",price:"-0.2"},
+    expect:["运行时长与电价须为不小于 0"], ref:"第14批：负电价拦截，不得进入费用/节碳计算。" },
+  { slug:"energy/energy-efficiency", inputs:{output:"10",input:"3",hours:"0",price:"0"},
+    expect:["0.0 kWh","¥0.00"], ref:"第14批：时长 0、电价 0 均为合法边界：总能耗 3×0=0.0 kWh、费用 ¥0.00，不得被空值守卫误拦。" },
+  { slug:"energy/energy-efficiency",
+    clicks:["calc();document.getElementById('hours').value='';calc();var t=document.getElementById('energy_efficiencyTable').innerHTML;var c=document.getElementById('energy_efficiencyChart').innerHTML;document.getElementById('__tbProbe').textContent='EECLR '+((t===''&&c==='')?'OK':'BAD');"],
+    expect:["EECLR OK"], ref:"第14批：有效计算后清空时长触发守卫，旧数据表与趋势图必须清空，不残留上一次有效输出。" },
+
+  { slug:"energy/joule-heating",
+    clicks:["calcTool();document.getElementById('I').value='';calcTool();var t=document.getElementById('joule_heatingTable').innerHTML;var c=document.getElementById('jhlChart').innerHTML;document.getElementById('__tbProbe').textContent='JHCLR '+((t===''&&c==='')?'OK':'BAD t='+t.slice(0,20)+' c='+c.slice(0,20));"],
+    expect:["JHCLR OK"], ref:"第14批：有效计算后清空电流触发无效守卫，旧明细表与两张扫描图必须清空；导出同口径守卫，不得导出上一次结果。" },
+
+  { slug:"energy/wind-power-physics", inputs:{rho:"1.225",A:"10",v:""},
+    expect:["留空或非数值须重填"], ref:"第14批：风速留空不得静默套 0 出零功率结论，须提示重填。" },
+  { slug:"energy/wind-power-physics", inputs:{rho:"",A:"10",v:"8"},
+    expect:["留空或非数值须重填"], ref:"第14批：空气密度留空同样拦截，不得按默认 1.225 静默计算。" },
+  { slug:"energy/wind-power-physics",
+    clicks:["calcTool();document.getElementById('A').value='';calcTool();var t=document.getElementById('wind_power_physicsTable').innerHTML;var c=document.getElementById('wppChart').innerHTML;document.getElementById('__tbProbe').textContent='WPPCLR '+((t===''&&c==='')?'OK':'BAD');"],
+    expect:["WPPCLR OK"], ref:"第14批：有效计算后清空扫风面积触发守卫，旧附表与扫描图必须清空。" },
+
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"",cpValue:"0.40"},
+    expect:["空气密度须为正数（留空不会采用默认值）"], ref:"第14批：空气密度留空不得静默套 1.225，须提示重填。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"1.225",cpValue:""},
+    expect:["风能利用系数 Cp"], ref:"第14批：Cp 留空不得静默套 0.4，须提示重填。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"-1",cpValue:"0.40"},
+    expect:["空气密度须为正数"], ref:"第14批：负空气密度拦截，不进入功率估算。" },
+
+  { slug:"energy/power-factor-calc", inputs:{p:"80",s:"114.29",u:"380",phase:"3",pf2:"0.95"},
+    expect:["55.33","173.65","127.94","54.3"],
+    ref:"第14批补偿反算：PF₁=80/114.29=0.700；tanφ₁=1.0203、tanφ₂=0.3287，Qc=80×(1.0203−0.3287)=55.33 kvar；I₁=80000/(√3×380×0.700)=173.65 A，I₂=80000/(√3×380×0.95)=127.94 A；线损比=(0.700/0.95)²=54.3%。" },
+  { slug:"energy/power-factor-calc", inputs:{p:"800",s:"1000",u:"380",phase:"3",pf2:"1.2"},
+    expect:["目标功率因数须在 (0,1] 内"], ref:"第14批：目标 PF₂>1 越界拦截，不出补偿容量/电流结论。" },
+  { slug:"energy/power-factor-calc", inputs:{p:"800",s:"1000",u:"",phase:"3",pf2:"0.95"},
+    expect:["线电压须大于 0"], ref:"第14批：线电压留空拦截，不得按默认 380 静默计算补偿电流。" },
+
+  { slug:"energy/daily-irradiation",
+    clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/daily-irradiation.html','utf8');var ok=h.indexOf('组件面积 20')<0&&h.indexOf('4.20 kWh/m²')>=0;document.getElementById('__tbProbe').textContent='DADOC '+(ok?'OK':'BAD');"],
+    expect:["DADOC OK"], ref:"第14批：深度解析算例不得再依赖页面没有的组件面积/效率/损耗输入，改用辐照度×时长可复现口径，并区分辐照量与发电量。" },
+
+  // ── energy 第15批（2026-12-02）：回收期横轴同源 / 待机可断电比例 / 续航舍入一致 / 阶梯电量精度 / 冰箱实测基准与0℃ ──
+  { slug:"energy/energy-payback",
+    clicks:["var s=__epbSweep();document.getElementById('__tbProbe').textContent='EPBSWEEP '+s.labels[0]+'|'+s.labels[5]+'|'+s.dY[0]+'|'+s.dY[5];"],
+    expect:["EPBSWEEP 1,500|9,000|20|3.33"],
+    ref:"第15批：回收期图表横轴须为年节约额（元/年，与 sweep 同源），不得再用回收年限取整做横轴；inv=30000 时扫描点 1500/3000/4500/6000/7500/9000 元/年，对应回收 20/10/6.67/5/4/3.33 年。" },
+  { slug:"energy/standby-power-calculator", inputs:{elecPrice:"0.58",standbyHours:"20"},
+    clicks:["appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});document.getElementById('offRatio').value='50';calc();var w=parseFloat(document.getElementById('wasteAmount').textContent.replace(/[^\\d.]/g,''));var sv=parseFloat(document.getElementById('saveAmount').textContent.replace(/[^\\d.]/g,''));document.getElementById('__tbProbe').textContent='SPDRATIO '+(isFinite(w)&&w>0&&Math.abs(sv/w-0.5)<0.02?'OK':'BAD w='+w+' s='+sv);"],
+    expect:["SPDRATIO OK"],
+    ref:"第15批：可完全断电比例 50% 时，估算可省电费须为全额理论待机电费的一半；全额理论年费与实际可省分两个口径展示，不得把满 24h 待机全部算作可节省。" },
+  { slug:"energy/battery-life",
+    expect:["6时 17分","377 分钟"],
+    ref:"第15批：4000mAh×3.7V×85%÷2W=6.29h=377.4 分钟；先取整总分钟（377）再拆天/时/分，主结果「6时 17分」与总时长「377 分钟」同一舍入口径，不得一处 floor 一处四舍五入。" },
+  { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0.5",tier1:"240",tier2:"400",price1:"0.5",price2:"0.55",price3:"0.8"},
+    expect:["0.5 0.5 0.25"],
+    ref:"第15批：0.5 kWh 小数用电明细不得取整为 0；一档电量单元格保留 0.5 kWh（电量 0.5 × 单价 0.5 = 0.25 元），分段电量之和等于总电量，表格/复制口径一致。" },
+  { slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"25",elecPrice:"0.58",measuredKwh:"1.2"},
+    expect:["438","¥254","标签/实测日耗电"],
+    ref:"第15批：填了标签/实测日耗电 1.2 kWh/天 时直接以实测值为基准，年耗=1.2×365=438 kWh、年电费=438×0.58=¥254，不再套用容积×系数模型；结果区须标明基准来源。" },
+  { slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"0",elecPrice:"0.58"},
+    clicks:["calc();var h=document.getElementById('result').textContent;document.getElementById('__tbProbe').textContent='FRGT0 '+(h.indexOf('环境温度须在')<0&&h.indexOf('请填写')<0?'OK':'BAD');"],
+    expect:["FRGT0 OK"],
+    ref:"第15批复核：0℃ 是合法非负输入，须按 Number 读取并走温度系数 0.70 估算，不得回退成 25℃ 或触发越界守卫。" },
+
+  // ── energy 第16批（2026-12-02）：阶梯小数精度与范围 / 风电 Cp 越界拦截与容量系数 / TDS 负值与 0℃ 守卫 ──
+  { slug:"energy/energy-calculator", inputs:{elec_amount:"240.5"}, clicks:["calcElectricity();"],
+    expect:["0.5","120.28"],
+    ref:"第16批：240.5 度连续区间累进——一档 240×0.50=120.00 元，二档 0.5×0.55=0.275≈0.28 元，合计 120.28 元；二档电量单元格保留 0.5 不取整，三段电量之和等于总电量。" },
+  { slug:"energy/energy-calculator", inputs:{elec_amount:"-5"}, clicks:["calcElectricity();"],
+    expect:["月用电量不能为负"],
+    ref:"第16批：负用电量须拦截，不出分档电量/电费结论。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"1.225",cpValue:"0.60"},
+    expect:["Cp 不能超过贝茨极限 0.593"],
+    ref:"第16批：Cp 0.60 超过 Betz 极限 0.593 须拦截并提示，不得静默截断到 0.593 后出功率结论。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"1.225",cpValue:"0.40",cfValue:"1.5"},
+    expect:["请输入有效的容量系数"],
+    ref:"第16批：容量系数 1.5 越界 (0–1) 须拦截；年发电量按所选容量系数折算，不套固定 30%。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"-5",temp:"20",purpose:"drink"},
+    expect:["TDS 不能为负"],
+    ref:"第16批：负 TDS 拦截并说明原因（非负溶解性固体总量），不归入极低 TDS、不计算负电导率。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"150",temp:"0",purpose:"drink"},
+    expect:["中等 TDS","0°C"],
+    ref:"第16批：0°C 是合法输入，须按 0 显示、不得回退成 20°C；水温仅作记录，不参与 EC≈TDS/0.55 估算。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"150",temp:"-1",purpose:"drink"},
+    expect:["冻结边界"],
+    ref:"第16批：水温低于 0°C 为冻结边界，模型不适用并拦截，不出 TDS 分层结论。" },
+
+  // ── energy 第17批（2026-12-02）：热效率明细共用校验 / 功率因数假设与明细门控 / 续航输入范围与图示 / LCOE 历史留存结果与口径 / 充电零分母与满电边界 ──
+  { slug:"energy/thermal-efficiency", inputs:{out:"-5", in:"1000"},
+    expect:["有效输出不能为负"],
+    ref:"第17批：负有效输出须被主守卫拦截；明细/历史/导出与主结果共用同一物理范围校验，错误参数不写入历史。" },
+  { slug:"energy/thermal-efficiency",
+    clicks:["calcTool();document.getElementById('out').value='1500';document.getElementById('in').value='1000';__thermal_efficiencyExtras();var t=document.getElementById('thermal_efficiencyTable').innerHTML;var h=document.getElementById('thermal_efficiencyHist').innerHTML;document.getElementById('__tbProbe').textContent='TEGATE '+((t.indexOf('热效率')<0&&h==='')?'OK':'BAD t='+t.slice(0,30));"],
+    expect:["TEGATE OK"],
+    ref:"第17批：out>in 时增强明细与历史不得写入；__teValid 复用主计算同一范围校验，导出同样阻断。" },
+  { slug:"energy/power-factor-calc",
+    clicks:["calcTool();document.getElementById('u').value='';__power_factor_calcExtras();var t=document.getElementById('power_factor_calcTable').innerHTML;document.getElementById('__tbProbe').textContent='PFGATE '+((t.indexOf('补偿容量')<0)?'OK':'BAD t='+t.slice(0,30));"],
+    expect:["PFGATE OK"],
+    ref:"第17批：线电压留空时明细/历史/导出共用 __pfcValid 阻断，不写入无效无功与电流结论；无功方向仅凭 P、S 无法判定已在 info-box 注明。" },
+  { slug:"energy/battery-life",
+    clicks:["calc();document.getElementById('efficiency').value='120';calc();var f=document.getElementById('batteryFill');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BLGATE '+((f.style.width==='0%'&&f.textContent==='—'&&r==='')?'OK':'BAD w='+f.style.width+' t='+f.textContent);"],
+    expect:["BLGATE OK"],
+    ref:"第17批：效率 >100% 越界须拦截，清空旧结果与图示，不按默认 85% 兜底；电压/功耗/容量留空或非正同理校验。" },
+  { slug:"energy/lcoe",
+    clicks:["var __rec=null;globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(r){__rec=r},mount:function(){}}};__lcoeExtras();document.getElementById('__tbProbe').textContent='LCOEHIS '+(__rec&&typeof __rec.lcoe==='string'&&typeof __rec.crf==='string'?'OK':'BAD '+JSON.stringify(__rec));"],
+    expect:["LCOEHIS OK"],
+    ref:"第17批：历史记录须留存 LCOE 与 CRF 结果（不再只存初投资），对比以 LCOE 为 diff 基准；新建含投资 / 存量边际两口径与无独立燃料价格项已在 info-box 注明。" },
+  { slug:"energy/estimate-time-current", inputs:{capacity:"3000",current:"1000",voltage:"3.7",efficiency:"85",startPct:"100"},
+    expect:["无需充电"],
+    ref:"第17批：当前电量 100% 为边界情形，需充入容量为 0，须明确「已充满、无需充电」，不输出有限充电时间与倍率档位；旧标尺/表格/图表与复制缓存清空。" },
+  { slug:"energy/estimate-time-current", inputs:{capacity:"3000",current:"1000",voltage:"3.7",efficiency:"0",startPct:"0"},
+    expect:["充电效率（%）」是本计算的分母"],
+    ref:"第17批：零效率作分母拦截，倍率/时长不得出现无穷值；与零电流、零容量同一守卫。" }
 ];
 
 async function main() {

@@ -4992,6 +4992,90 @@ const CASES = [
   inputs: { inputVal: "1e308", fromUnit: "km" },
   expect: ["输入的数值超出可表示范围，请减小数值或改用更小的源单位。"],
   ref: "第962批：1e308 千米转纳米溢出；现按目标单位逐一检查有限性并明确提示。默认输入不含该提示 ⇒ 强判别。"
+},
+// ── life 第1批（2026-12-01）：午夜区分 / 百分比溢出 / 空日期换算 / 重量下溢 / 工作时段无效分类 ──
+{
+  slug: "life/countdown-timer",
+  clicks: ["events=[{id:1,name:'A',date:'2024-06-15',time:'00:00',hasTime:true},{id:2,name:'B',date:'2024-06-15',time:'',hasTime:false},{id:3,name:'C',date:'2024-06-15',time:'00:00'}];var now=new Date('2024-06-15T12:00:00');document.getElementById('__tbProbe').textContent='CDMN '+__cdEventView(events[0],now).label+'|'+__cdEventView(events[1],now).label+'|'+__cdEventView(events[2],now).label;"],
+  expect: ["CDMN 已过|就是今天！🎉|就是今天！🎉"],
+  ref: "第1批：明确选择 00:00 的事件按具体时刻比较，中午查看当天 00:00 应判「已过」；留空时间的仅日期事件按日历日显示「就是今天」；旧记录（无 hasTime 且 00:00）兼容旧口径仍为今天。默认空列表不含 CDMN 探针 ⇒ 零逃生。"
+},
+{
+  slug: "life/percentage-calculator",
+  inputs: { incX: "1e308", incPct: "1000" },
+  clicks: ["calcIncrease();"],
+  expect: ["结果超出可表示范围，请缩小输入数值。"],
+  ref: "第1批：1e308 增加 1000% = 1.1e309 溢出为 Infinity；旧实现 fmt 回退 -- 但说明仍拼 Infinity 计算式。现超范围前置拦截并清除着色。默认 100/15 正常出 115 ⇒ 不命中。"
+},
+{
+  slug: "life/percentage-calculator",
+  inputs: { ofWhatPct: "1e308", ofWhatY: "1000" },
+  clicks: ["calcOfWhat();"],
+  expect: ["结果超出可表示范围，请缩小输入数值。"],
+  ref: "第1批：1e308% × 1000 = 1e311 溢出；旧「X%是多少」分支无有限性检查，结果 -- 但说明仍含 Infinity。现统一拦截。默认 20/200 正常 ⇒ 不命中。"
+},
+{
+  slug: "life/percentage-calculator",
+  inputs: { decX: "1e308", decPct: "-1000" },
+  clicks: ["calcDecrease();"],
+  expect: ["结果超出可表示范围，请缩小输入数值。"],
+  ref: "第1批：减少 −1000% 即增加 10 倍，1e308×11 溢出；旧「减少」分支无有限性检查。现统一拦截并清除旧着色。默认 100/20 正常 ⇒ 不命中。"
+},
+{
+  slug: "life/percentage-calculator",
+  inputs: { chgOld: "1", chgNew: "1e308" },
+  clicks: ["calcChange();"],
+  expect: ["结果超出可表示范围，请缩小输入数值。"],
+  ref: "第1批：1 → 1e308 变化率 = 1e310% 溢出；旧「变化率」分支无有限性检查且残留红绿着色。现拦截并复位颜色。默认 100/120 正常 ⇒ 不命中。"
+},
+{
+  slug: "life/percentage-calculator",
+  inputs: { incX: "100", incPct: "15" },
+  clicks: ["calcIncrease();"],
+  expect: ["100 增加 15% = 115（增加 15）"],
+  ref: "第1批护栏：超范围拦截不误伤正常输入；100 增加 15% = 115、增量 15。默认面板虽同为 100/15，但本用例显式触发 increase 分支并锚定整句说明。"
+},
+{
+  slug: "life/weight-converter",
+  inputs: { inputVal: "1e-322", fromUnit: "mg" },
+  expect: ["低于浏览器可表示的最小正数"],
+  ref: "第1批：1e-322 毫克 × 0.001 = 1e-325 下溢为 0，旧实现把极小非零值当真实零值展示各单位 0；现检测非零输入折算为零并提示数量级过小。默认 1 g 正常 ⇒ 不命中。"
+},
+{
+  slug: "life/weight-converter",
+  inputs: { inputVal: "1.5e2", fromUnit: "g" },
+  expect: ["基准： 150 克", "0.15 千克"],
+  ref: "第1批护栏：普通科学计数法 1.5e2 g = 150 g 正常换算（0.15 kg），证明下溢判断未误伤正常小数/科学计数输入。"
+},
+{
+  slug: "life/world-clock",
+  clicks: ["document.getElementById('diffCityA').innerHTML='<option value=\"Asia/Shanghai\">上海</option>';document.getElementById('diffCityB').innerHTML='<option value=\"Asia/Tokyo\">东京</option>';document.getElementById('diffCityA').value='Asia/Shanghai';document.getElementById('diffCityB').value='Asia/Tokyo';document.getElementById('diffDate').value='2025-03-10';document.getElementById('diffTime').value='09:00';calcDiff();"],
+  expect: ["2025-03-10 09:00", "2025-03-10 10:00"],
+  ref: "第1批：参考日期留空但填了 09:00 时，旧实现忽略所选时间、只按当前时刻偏移，不输出目标当地日期时间；现按注入日期 2025-03-10 与所选时刻解析，上海 09:00 → 东京 10:00，输出城市 B 完整日期时间，锚点不依赖运行时钟。默认时差态不输出该日期时间串 ⇒ 强判别。"
+},
+{
+  slug: "life/world-clock",
+  clicks: ["meetingWork={'Asia/Shanghai':{start:'',end:'18:00'},'America/New_York':{start:'',end:'18:00'},'Europe/London':{start:'',end:'18:00'}};updateMeetingGrid();"],
+  expect: ["开始时间为空"],
+  ref: "第1批：会议开始时间留空，旧实现与「起止相同」共用同一条提示，无法判断缺哪项；现区分空开始并指明字段（开始时间为空）。默认 09:00–18:00 不含该提示 ⇒ 强判别。"
+},
+{
+  slug: "life/world-clock",
+  clicks: ["meetingWork={'Asia/Shanghai':{start:'09:00',end:''},'America/New_York':{start:'09:00',end:''},'Europe/London':{start:'09:00',end:''}};updateMeetingGrid();"],
+  expect: ["结束时间为空"],
+  ref: "第1批：结束时间留空单独提示「结束时间为空」，与空开始、格式非法、起止相同区分开。默认时段完整 ⇒ 不命中。"
+},
+{
+  slug: "life/world-clock",
+  clicks: ["meetingWork={'Asia/Shanghai':{start:'25:00',end:'18:00'},'America/New_York':{start:'25:00',end:'18:00'},'Europe/London':{start:'25:00',end:'18:00'}};updateMeetingGrid();"],
+  expect: ["工作时间格式无效"],
+  ref: "第1批：25:00 不在 00:00–23:59 范围，旧解析为 null 后并入「起止相同」提示；现单列格式无效并要求 HH:MM。默认时段合法 ⇒ 不命中。"
+},
+{
+  slug: "life/world-clock",
+  clicks: ["meetingWork={'Asia/Shanghai':{start:'09:00',end:'09:00'},'America/New_York':{start:'09:00',end:'09:00'},'Europe/London':{start:'09:00',end:'09:00'}};updateMeetingGrid();"],
+  expect: ["开始与结束时间相同"],
+  ref: "第1批：起止相同仍走原有「开始与结束时间相同」提示，与空值/非法分类互不串味。默认时段不同 ⇒ 不命中。"
 }
 ];
 // ---------------------------------------------------------------- main

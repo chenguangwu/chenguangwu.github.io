@@ -91,7 +91,7 @@
       "name": "输入支持什么格式？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "一行一期、共 5 列，用逗号或制表符分隔：期次,GMV,订单数,退款率%,获客成本。退款率按 0–100 的百分数填写（如 3.5 表示 3.5%），超出范围会按边界值处理并提示核对。"
+        "text": "一行一期、共 5 列，用逗号或制表符分隔：期次,GMV,订单数,退款率%,获客成本。GMV、订单数、获客成本须为非负数；退款率按 0–100 的百分数填写（如 3.5 表示 3.5%）。负数、超范围或格式非法的行会逐行标出行号、字段与原因，不会被截断、改写或静默跳过，修正后才参与统计。"
       }
     }
   ]
@@ -175,7 +175,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>能自动生成归因分析或改进项吗？</dt><dd>不能。工具只做环比计算、阈值标记和「改善 / 需关注」的机械判定，不含归因拆解、<a class="term-link" href="/tools/marketing/funnel-calculator.html">漏斗分析</a>或改进建议生成。结论可作为复盘会的输入，具体原因仍需人工排查。</dd>
-<dt>输入支持什么格式？</dt><dd>一行一期、共 5 列，用逗号或制表符分隔：期次,GMV,订单数,退款率%,获客成本。退款率按 0–100 的百分数填写（如 3.5 表示 3.5%），超出范围会按边界值处理并提示核对。</dd>
+<dt>输入支持什么格式？</dt><dd>一行一期、共 5 列，用逗号或制表符分隔：期次,GMV,订单数,退款率%,获客成本。GMV、订单数、获客成本须为非负数；退款率按 0–100 的百分数填写（如 3.5 表示 3.5%）。负数、超范围或格式非法的行会逐行标出行号、字段与原因，不会被截断、改写或静默跳过，修正后才参与统计。</dd>
 </dl>
 </div>
 </section>
@@ -220,19 +220,38 @@
 function calc(){
   var raw=document.getElementById('data').value.split(String.fromCharCode(10)).map(function(s){return s.replace(String.fromCharCode(13),'');}).map(function(s){return s.trim();}).filter(Boolean);
   var rows=[];
-  var refOutOfRange=false;
-  raw.forEach(function(line){
+  var errors=[];
+  var fieldLabels=['GMV','订单数','退款率%','获客成本'];
+  raw.forEach(function(line, idx){
+    var lineNo=idx+1;
     var p=line.split(/[,，\t]/).map(function(x){return x.trim();});
-    if(p.length>=5){
-      var gmv=parseFloat(p[1].replace(/[^0-9.\-]/g,''));
-      var ord=parseFloat(p[2].replace(/[^0-9.\-]/g,''));
-      var ref=parseFloat(p[3].replace(/[^0-9.\-]/g,''));
-      var cac=parseFloat(p[4].replace(/[^0-9.\-]/g,''));
-      if(ref<0||ref>100){refOutOfRange=true;ref=Math.min(100,Math.max(0,ref));}
-      if(![gmv,ord,ref,cac].some(isNaN)) rows.push({name:p[0]||('第'+(rows.length+1)+'期'),gmv:gmv,ord:ord,ref:ref,cac:cac});
+    if(p.length<5){errors.push('第 '+lineNo+' 行列数不足：需 5 列「期次,GMV,订单数,退款率%,获客成本」，当前 '+p.length+' 列');return;}
+    var rawVals=[p[1],p[2],p[3],p[4]];
+    var nums=rawVals.map(function(x){
+      if(x==='')return {v:NaN,empty:true};
+      if(!/^-?\d+(\.\d+)?$/.test(x))return {v:NaN,bad:true};
+      return {v:parseFloat(x)};
+    });
+    var localErr=[];
+    for(var k=0;k<4;k++){
+      if(nums[k].empty) localErr.push('第 '+lineNo+' 行「'+fieldLabels[k]+'」为空');
+      else if(nums[k].bad) localErr.push('第 '+lineNo+' 行「'+fieldLabels[k]+'」格式非法：「'+rawVals[k]+'」');
     }
+    if(localErr.length){errors=errors.concat(localErr);return;}
+    var gmv=nums[0].v,ord=nums[1].v,ref=nums[2].v,cac=nums[3].v;
+    if(gmv<0) errors.push('第 '+lineNo+' 行 GMV 不能为负数：'+rawVals[0]);
+    if(ord<0) errors.push('第 '+lineNo+' 行订单数不能为负数：'+rawVals[1]);
+    if(cac<0) errors.push('第 '+lineNo+' 行获客成本不能为负数：'+rawVals[3]);
+    if(ref<0||ref>100) errors.push('第 '+lineNo+' 行退款率须在 0–100% 之间：当前 '+rawVals[2]);
+    if(errors.length) return;
+    rows.push({name:p[0]||('第'+(rows.length+1)+'期'),gmv:gmv,ord:ord,ref:ref,cac:cac});
   });
   var res=document.getElementById('res');
+  if(!res)return;
+  if(errors.length){
+    res.innerHTML='<p style="color:var(--danger,#B91C1C)">⚠ 输入存在以下问题，请修正后再计算（非法行未参与统计）：</p><ul style="margin:4px 0 0 18px;font-size:13px;line-height:1.8;color:var(--danger,#B91C1C)">'+errors.map(function(x){return '<li>'+ToolBox.escHtml(x)+'</li>';}).join('')+'</ul>';
+    return;
+  }
   if(!rows.length){res.innerHTML='<p>请输入至少一行有效数据（期次,GMV,订单数,退款率%,获客成本）</p>';return;}
   var h='';var prev=null;var risks=[];
   rows.forEach(function(r,i){
@@ -252,8 +271,7 @@ function calc(){
   var last=rows[rows.length-1],first=rows[0];
   var health=(last.gmv>=first.gmv&&last.ref<=first.ref&&last.cac<=first.cac)?'改善':'需关注';
   var riskHtml=risks.length?('<p>风险预警：</p><ul style="margin:4px 0 0 18px;font-size:13px;line-height:1.8;color:var(--text-muted)">'+risks.map(function(x){return '<li>'+ToolBox.escHtml(x)+'</li>';}).join('')+'</ul>'):'<p>风险预警：本期各项指标未见明显异常。</p>';
-  var refWarnHtml=refOutOfRange?'<p style="color:var(--danger,#B91C1C)">⚠️ 退款率应在 0–100% 之间，已按边界值处理，请核对原始数据。</p>':'';
-  const __g2='<p>复盘期数：<strong>'+rows.length+'</strong>　整体结论：<strong style="color:var(--primary)">'+health+'</strong></p><div style="overflow-x:auto"><table><thead><tr><th>期次</th><th>期名</th><th>GMV</th><th>GMV 环比</th><th>订单数</th><th>订单环比</th><th>客单价</th><th>退款率</th><th>获客成本</th></tr></thead><tbody>'+h+'</tbody></table></div><p>平均退款率：<strong>'+avgRef.toFixed(2)+'%</strong>　平均获客成本：<strong>'+avgCac.toFixed(2)+'</strong></p>'+refWarnHtml+riskHtml;res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2='<p>复盘期数：<strong>'+rows.length+'</strong>　整体结论：<strong style="color:var(--primary)">'+health+'</strong></p><div style="overflow-x:auto"><table><thead><tr><th>期次</th><th>期名</th><th>GMV</th><th>GMV 环比</th><th>订单数</th><th>订单环比</th><th>客单价</th><th>退款率</th><th>获客成本</th></tr></thead><tbody>'+h+'</tbody></table></div><p>平均退款率：<strong>'+avgRef.toFixed(2)+'%</strong>　平均获客成本：<strong>'+avgCac.toFixed(2)+'</strong></p>'+riskHtml;res.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function fmtMoney(n){return '¥'+n.toLocaleString('zh-CN');}
 // 此名不得与 common.js 全局 fmtNum 同名（保真模式会重绑，见 be1ead4b9b）

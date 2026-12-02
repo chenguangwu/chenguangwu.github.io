@@ -147,6 +147,8 @@
       <div><label for="lam">导热系数 λ (W/m·K)</label><input type="number" id="lam" value="0.04" step="any" min="0" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="导热系数" placeholder="如 0.04"></div>
       <div><label for="dOut">管道外径 D (mm)</label><input type="number" id="dOut" value="108" step="any" min="1" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="管道外径" placeholder="如 108"></div>
       <div><label for="ts">允许表面温度 Ts (℃)</label><input type="number" id="ts" value="50" step="any" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="允许表面温度" placeholder="如 50"></div>
+      <div><label for="h">表面换热系数 h (W/m²·K)</label><input type="number" id="h" value="10" step="any" min="0.1" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="表面换热系数" placeholder="如 10"></div>
+      <div><label for="hours">年运行小时 (h)</label><input type="number" id="hours" value="8760" step="any" min="0" style="font-size:16px;" oninput="calc()" enterkeyhint="done" aria-label="年运行小时" placeholder="如 8760"></div>
     </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
@@ -154,7 +156,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__calc_196Export()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="calc_196Table"></div> <div id="calc_196Diff"></div> <div id="calc_196Chart"></div> <div id="calc_196Hist"></div>
-    <div class="info-box">💡 稳态热平衡：(Tw−Ts)·2λ/ln(Do/D) = (Ts−Ta)·h·Do；散热损失 q=π·Do·h·(Ts−Ta) (W/m)。表面换热系数 h 取 10 W/m²·K（含对流+辐射）。</div>
+    <div class="info-box">💡 稳态热平衡：(Tw−Ts)·2λ/ln(Do/D) = (Ts−Ta)·h·Do；散热损失 q=π·Do·h·(Ts−Ta) (W/m)。表面换热系数 h 与年运行小时均可按现场工况调整，h 默认 10 W/m²·K（含对流+辐射）。</div>
     <div class="tool-notes" style="--tool-accent:#B23A08;">
       <div class="tool-notes-title">⚠️ 注意事项</div>
       <ul>
@@ -172,23 +174,27 @@
 </div>
 <script>
 var lastResult='';
-var INPUT_IDS=['tw','ta','lam','dOut','ts'];
+var INPUT_IDS=['tw','ta','lam','dOut','ts','h','hours'];
 function num(id){var el=document.getElementById(id);var v=parseFloat(el.value);if(isNaN(v)){el.classList.add('input-error');el.setAttribute('aria-invalid','true');return NaN;}el.classList.remove('input-error');el.removeAttribute('aria-invalid');return v;}
 function getInputs(){var o={};INPUT_IDS.forEach(function(id){o[id]=document.getElementById(id).value;});return o;}
 function setInputs(o){INPUT_IDS.forEach(function(id){if(o[id]!==undefined)document.getElementById(id).value=o[id];});}
 function calc(){
-  var Tw=num('tw'),Ta=num('ta'),lam=num('lam'),Dmm=num('dOut'),Ts=num('ts');
-  if(isNaN(Tw)||isNaN(Ta)||isNaN(lam)||isNaN(Dmm)||isNaN(Ts)||lam<=0||Dmm<=0){
-    document.getElementById('res').innerHTML='<div class="history-empty">请输入有效数值（导热系数、外径需大于 0）</div>';lastResult='';return;
+  var Tw=num('tw'),Ta=num('ta'),lam=num('lam'),Dmm=num('dOut'),Ts=num('ts'),h=num('h'),hours=num('hours');
+  function fail196(msg){document.getElementById('res').innerHTML='<div class="history-empty">'+msg+'</div>';lastResult='';}
+  if(isNaN(Tw)||isNaN(Ta)||isNaN(lam)||isNaN(Dmm)||isNaN(Ts)||isNaN(h)||isNaN(hours)||lam<=0||Dmm<=0||h<=0||hours<0){
+    fail196('请输入有效数值（导热系数、外径、换热系数需大于 0，年运行小时不小于 0）');return;
   }
-  if(Ts>=Tw){document.getElementById('res').innerHTML='<div class="history-empty">表面温度 Ts 应低于管道温度 Tw，请检查输入</div>';lastResult='';return;}
-  if(Ts<=Ta){document.getElementById('res').innerHTML='<div class="history-empty">表面温度 Ts 应高于环境温度 Ta，请检查输入</div>';lastResult='';return;}
-  var h=10; // W/m2K
+  if(Ts>=Tw){fail196('表面温度 Ts 应低于管道温度 Tw，请检查输入');return;}
+  if(Ts<=Ta){fail196('表面温度 Ts 应高于环境温度 Ta，请检查输入');return;}
   var D=Dmm/1000; // m
   // solve (Tw-Ts)*2*lam - (Ts-Ta)*h*Do*ln(Do/D)=0, Do in (D, D+2)
   var A=(Tw-Ts)*2*lam, B=(Ts-Ta)*h;
   function f(Do){return A - B*Do*Math.log(Do/D);}
   var lo=D+1e-4, hi=D+2;
+  // 先检查区间是否包住根：f 在 lo 处应 >0，在 hi 处应 <0，否则根不在可求解区间
+  if(!(f(lo)>0 && f(hi)<0)){
+    fail196('在管外径至 +2 m 的搜索区间内未求得满足目标表面温度的保温厚度；参数可能极端或保温需求过大，请复核输入，必要时由专业人员做保温设计计算。');return;
+  }
   var mid=lo;
   for(var i=0;i<80;i++){
     mid=(lo+hi)/2;
@@ -196,24 +202,28 @@ function calc(){
   }
   var Do=mid;
   var delta=(Do-D)/2*1000; // mm
-  var q=Math.PI*Do*h*(Ts-Ta); // W/m
+  var deltaR=Math.ceil(delta/5)*5; // 圆整至 5mm 倍数
+  var DoR=D+2*deltaR/1000; // 圆整后外径 m
+  var q=Math.PI*Do*h*(Ts-Ta); // W/m，求解点
+  var qR=Math.PI*DoR*h*(Ts-Ta); // 圆整后按目标表面温度估算的散热上限 W/m
   var qNoIns=Math.PI*D*h*(Tw-Ta); // rough bare pipe loss
-  var reduction=(1-q/qNoIns)*100;
+  var reduction=(1-qR/qNoIns)*100;
+  var annualLoss=qR*hours/1000; // kWh/m
   const __g4='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+delta.toFixed(1)+'</div><div class="label">保温层厚度 δ (mm)</div></div>'+
     '<div class="data-card"><div class="num">'+(Do*1000).toFixed(1)+'</div><div class="label">保温后外径 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+q.toFixed(1)+'</div><div class="label">散热损失 q (W/m)</div></div>'+
+    '<div class="data-card"><div class="num">'+qR.toFixed(1)+'</div><div class="label">散热损失 q (W/m，圆整后)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+qNoIns.toFixed(0)+'</div><div class="label">裸管散热损失 (W/m)</div></div>'+
     '<div class="data-card"><div class="num">'+reduction.toFixed(1)+'%</div><div class="label">散热降低率</div></div>'+
-    '<div class="data-card"><div class="num">'+(q*8760/1000).toFixed(0)+'</div><div class="label">年散热损失 (kWh/m)</div></div>'+
+    '<div class="data-card"><div class="num">'+annualLoss.toFixed(0)+'</div><div class="label">年散热损失 (kWh/m，按 '+hours+' h)</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:10px;">📌 厚度 δ 已圆整建议取 '+Math.ceil(delta/5)*5+' mm（向上取整至 5mm 倍数）。h=10 W/m²·K。</div>';document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  lastResult='管道保温层厚度：\nδ = '+delta.toFixed(1)+' mm\n保温外径 = '+(Do*1000).toFixed(1)+' mm\n散热损失 = '+q.toFixed(1)+' W/m\n裸管散热 = '+qNoIns.toFixed(0)+' W/m\n散热降低率 = '+reduction.toFixed(1)+'%';
+    '<div class="info-box" style="margin-top:10px;">📌 厚度 δ 圆整建议取 '+deltaR+' mm（向上取整至 5mm 倍数）；圆整后外径 '+(DoR*1000).toFixed(1)+' mm，散热按目标表面温度估算。h='+h+' W/m²·K，年运行 '+hours+' h；模型为一维稳态导热，未考虑风蚀、潮湿与多层复合，工程设计须由专业人员核验。</div>';document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  lastResult='管道保温层厚度：\nδ = '+delta.toFixed(1)+' mm（圆整 '+deltaR+' mm）\n保温外径 = '+(Do*1000).toFixed(1)+' mm\n散热损失 = '+qR.toFixed(1)+' W/m（圆整后）\n裸管散热 = '+qNoIns.toFixed(0)+' W/m\n散热降低率 = '+reduction.toFixed(1)+'%\n年散热损失 = '+annualLoss.toFixed(0)+' kWh/m（'+hours+' h）';
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
-function resetAll(){document.getElementById('tw').value=200;document.getElementById('ta').value=25;document.getElementById('lam').value=0.04;document.getElementById('dOut').value=108;document.getElementById('ts').value=50;INPUT_IDS.forEach(function(id){var el=document.getElementById(id);el.classList.remove('input-error');el.removeAttribute('aria-invalid');});calc();ToolBox.showToast(i18nText(),'info');}
+function resetAll(){document.getElementById('tw').value=200;document.getElementById('ta').value=25;document.getElementById('lam').value=0.04;document.getElementById('dOut').value=108;document.getElementById('ts').value=50;document.getElementById('h').value=10;document.getElementById('hours').value=8760;INPUT_IDS.forEach(function(id){var el=document.getElementById(id);el.classList.remove('input-error');el.removeAttribute('aria-invalid');});calc();ToolBox.showToast(i18nText(),'info');}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_insulation';}}
 function historySummary(){return 'Tw='+document.getElementById('tw').value+'℃  Ta='+document.getElementById('ta').value+'℃  λ='+document.getElementById('lam').value+'  D='+document.getElementById('dOut').value+'mm';}
 function saveHistory(){if(!lastResult)return;try{var key=historyKey();var list=JSON.parse(localStorage.getItem(key)||'[]');var now=new Date();var item={inputs:getInputs(),summary:historySummary(),result:lastResult.split('\n').slice(1).join(' / '),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};list.unshift(item);if(list.length>8)list=list.slice(0,8);localStorage.setItem(key,JSON.stringify(list));renderHistory();}catch(e){}}

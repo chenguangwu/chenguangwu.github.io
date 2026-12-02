@@ -151,12 +151,27 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算个人/家庭年度碳排放 (kgCO₂e)">Estimate annual personal or household carbon emissions in kgCO2e from electricity, gas, driving, flights and public transport.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">个人年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：无强校验，空值按 0 兜底。判据：按交通/居家/饮食三组汇总占比，对比中国人均 8000kg 与全球 4800kg（低于人均显绿），抵消需种树 = ⌈总量 ÷ 21⌉ 棵（一棵树年吸 21kg CO₂）。</div>
+      <div class="formula-eq">年度碳足迹 = Σ(活动量 × 排放因子)（kgCO₂e）：汽油车 0.192/km、电动车 0.053/km、飞行 0.255/km、公交 0.089/km、用电 0.581/kWh、燃气 2.04/m³、用水 0.344/m³、肉类 27/kg、乳制品 3.2/kg。校验：必填项为空按 0 兜底；各项活动量须为有限非负数，负值或非有限值拦截并清空当前结论与明细，不写入历史、不允许导出；家庭模式须填写 ≥1 的家庭人数。口径：个人模式直接以本人年度用量与人均基准比较；家庭模式先把全家年度合计 ÷ 人数分摊为人均，再与人均基准比较，不在总量口径下直接对比人均值。人均基准为公开统计概数——中国居民人均约 8000 kg/人·年、全球人均约 4800 kg/人·年，来源年份与核算边界不同有差异，仅作量级参考。判据：按交通/居家/饮食三组汇总占比，低于人均基准显绿；种树株数 = ⌈总量 ÷ 每棵树年吸收量⌉ 棵，吸收量默认可调（21 kgCO₂e/棵·年，示意值，随树种、树龄、立地条件与存活年限变化，未计入生长周期与核证流程，仅为类比估算，不等同于经核证的林业碳汇或碳信用抵消，减排优先于抵消）。</div>
       <p class="formula-desc">估算个人/家庭年度碳排放 (kgCO₂e)</p>
     </div>
 
     <p style="font-size:13px;margin-bottom:8px;">场景模板</p>
     <div class="preset-grid" id="presetGrid"></div>
+
+    <div class="category-section">
+      <div class="category-title">👤 统计口径</div>
+      <div class="input-row">
+        <label for="mode">核算对象</label>
+        <select id="mode" onchange="__cfModeChange()">
+          <option value="personal">个人（下列数据为本人年度用量）</option>
+          <option value="household">家庭（下列数据为全家年度合计，按人数分摊到人均后再与人均基准比较）</option>
+        </select>
+      </div>
+      <div class="input-row" id="membersRow" style="display:none;">
+        <label for="members">家庭人数</label>
+        <input type="number" id="members" value="3" min="1" step="1" placeholder="如 3">
+      </div>
+    </div>
 
     <div class="category-section">
       <div class="category-title">🚗 交通出行</div>
@@ -203,6 +218,14 @@
       <div class="input-row">
         <label for="dairy">乳制品 (kg/年)</label>
         <input type="number" id="dairy" value="30" step="5" placeholder="如 30">
+      </div>
+    </div>
+
+    <div class="category-section">
+      <div class="category-title">🌳 抵消假设（仅类比估算）</div>
+      <div class="input-row">
+        <label for="treeAbs">每棵树年吸收 (kgCO₂e/棵·年)</label>
+        <input type="number" id="treeAbs" value="21" min="1" step="1" placeholder="如 21">
       </div>
     </div>
 
@@ -315,6 +338,40 @@ const FACTORS = {
   dairy: 3.2,             // 每 kg
 };
 
+// 活动量字段中文名（错误提示定位用）
+const __CF_LABELS = {
+  car_gasoline: '汽油车里程', car_electric: '电动车里程', flight: '飞机里程', transit: '公交地铁里程',
+  electricity: '电力', gas: '天然气', water: '用水', meat: '肉类', dairy: '乳制品',
+};
+var __cfInvalid = false;
+function __cfRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __cfSetInvalid(id,bad){var e=document.getElementById(id);if(!e)return;if(bad){e.classList.add('input-error');e.setAttribute('aria-invalid','true');}else{e.classList.remove('input-error');e.removeAttribute('aria-invalid');}}
+// 共享有效性守卫：空项按 0 兜底（合法）；非有限值或负值一律无效。返回越界字段中文名数组，空数组即有效。
+function __cfBadFields(){
+  var bad=[];
+  Object.keys(FACTORS).forEach(function(k){
+    var raw=__cfRaw(k);
+    if(raw==='')return;
+    var v=Number(raw);
+    if(!Number.isFinite(v)||v<0) bad.push(__CF_LABELS[k]||k);
+  });
+  return bad;
+}
+function __cfClear(){
+  ['carbon_footprintTable','carbon_footprintDiff','carbon_footprintChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+}
+// 占比与条宽同源于同一归一计算：返回各项占总量的百分比（dec 位小数），舍入差额由末项吸收；总量 ≤0 时全 0。
+function __cfSharePcts(vals, total, dec){
+  vals = Array.isArray(vals) ? vals : [];
+  dec = dec == null ? 0 : dec;
+  if(!isFinite(total)||total<=0) return vals.map(function(){return 0;});
+  var raw=vals.map(function(v){return v/total*100;});
+  var r=raw.map(function(x){return Number(x.toFixed(dec));});
+  var diff=Number((100-r.reduce(function(a,b){return a+b;},0)).toFixed(dec));
+  if(r.length){ r[r.length-1]=Number((r[r.length-1]+diff).toFixed(dec)); }
+  return r;
+}
+
 function renderPresets() {
   const __g1=PRESETS.map((p, i) =>
     `<div class="preset-btn" onclick="loadPreset(${i})">${p.name}</div>`
@@ -332,13 +389,43 @@ function loadPreset(i) {
 
 function reset() {
   document.querySelectorAll('input[type=number]').forEach(el => el.value = 0);
+  var ms=document.getElementById('members'); if(ms) ms.value=3;
+  var sel=document.getElementById('mode'); if(sel) sel.value='personal';
+  var row=document.getElementById('membersRow'); if(row) row.style.display='none';
+  calc();
+}
+
+function __cfModeChange(){
+  var row=document.getElementById('membersRow');
+  var sel=document.getElementById('mode');
+  if(row) row.style.display=(sel&&sel.value==='household')?'':'none';
   calc();
 }
 
 function calc() {
   const __keys0 = Object.keys(FACTORS);
   const __any0 = __keys0.some(function(k){var e=document.getElementById(k);return e && String(e.value==null?'':e.value).trim()!=='';});
+  const modeSel=document.getElementById('mode');
+  const mode=modeSel?modeSel.value:'personal';
+  const membersEl=document.getElementById('members');
+  const membersRaw=membersEl?String(membersEl.value==null?'':membersEl.value).trim():'';
+  const members=membersRaw===''?NaN:parseFloat(membersRaw);
+  if(mode==='household'&&(!isFinite(members)||members<1)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 家庭模式请填写不少于 1 人的家庭人数；人均比较按家庭合计 ÷ 人数分摊。</p>';return;
+  }
   if(!__any0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写至少一项年度活动数据后再计算。</p>';return;}
+  // 负活动量守卫：负值/非有限值不得乘因子参与汇总；清空结论与明细，不写历史、不导出，并标红错误字段。
+  var __bad=__cfBadFields();
+  if(__bad.length){
+    __cfInvalid=true;
+    Object.keys(FACTORS).forEach(function(k){__cfSetInvalid(k,__bad.indexOf(__CF_LABELS[k])>=0);});
+    __cfClear();
+    var __en4=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__en4?'Activity amounts cannot be negative: please enter 0 or a non-negative value for ':'活动量不能为负数：请为「')+__bad.join('、')+(__en4?'. Empty items count as 0.':'」填写 0 或非负数；留空项按 0 计。')+'</p>';
+    return;
+  }
+  __cfInvalid=false;
+  Object.keys(FACTORS).forEach(function(k){__cfSetInvalid(k,false);});
   const data = {};
   let total = 0;
   const breakdown = [];
@@ -350,62 +437,81 @@ function calc() {
     breakdown.push({ k, v, e });
   }
 
-  // 中国人均 ~8吨/年
-  const chinaAvg = 8000;
-  const worldAvg = 4800;
+  // 人均基准（公开统计概数，近年口径；不同来源年份与覆盖范围有差异，仅作量级参考，非法定核算基准）
+  const chinaAvg = 8000; // kg/人·年，中国居民人均概数
+  const worldAvg = 4800; // kg/人·年，全球人均概数
   const target = 2000; // 2030目标
+
+  const perCapita = mode==='household' ? total/members : total;
 
   // 分类
   const traffic = data.car_gasoline + data.car_electric + data.flight + data.transit;
   const home = data.electricity + data.gas + data.water;
   const food = data.meat + data.dairy;
 
-  const max = Math.max(traffic, home, food, 1);
-  const trafficPct = (traffic / total * 100) || 0;
-  const homePct = (home / total * 100) || 0;
-  const foodPct = (food / total * 100) || 0;
+  const __cfShares = __cfSharePcts([traffic, home, food], total, 0);
+  const trafficPct = __cfShares[0];
+  const homePct = __cfShares[1];
+  const foodPct = __cfShares[2];
 
-  // 需种树
-  const trees = Math.ceil(total / 21); // 一棵树年吸21kg CO2
+  // 种树抵消（仅类比估算）：吸收量可编辑；空值/非数/≤0 不给株数结论
+  const absEl = document.getElementById('treeAbs');
+  const absRaw = absEl ? String(absEl.value == null ? '' : absEl.value).trim() : '';
+  const treeAbs = absRaw === '' ? NaN : parseFloat(absRaw);
+  const trees = (isFinite(treeAbs) && treeAbs > 0) ? Math.ceil(total / treeAbs) : null;
 
   const __g2=`
     <h3 style="text-align:center;margin-bottom:12px;">♻️ 碳足迹结果</h3>
 
     <div class="result-block">
-      <div class="result-label">年度总排放</div>
+      <div class="result-label">${mode==='household'?'家庭年度总排放':'年度总排放'}</div>
       <div class="result-value">${total.toFixed(0)} kg CO₂e</div>
     </div>
     <div class="result-block">
       <div class="result-label">约合</div>
       <div class="result-value" style="font-size:14px;">${(total/1000).toFixed(2)} 吨</div>
     </div>
+    ${mode==='household'?`
     <div class="result-block">
-      <div class="result-label">对比中国人均</div>
-      <div class="result-value" style="font-size:14px;color:${total < chinaAvg ? '#065F46' : '#B91C1C'};">${(total/chinaAvg*100).toFixed(0)}%</div>
+      <div class="result-label">人均排放</div>
+      <div class="result-value" style="font-size:14px;">${perCapita.toFixed(0)} kg CO₂e/人（÷ ${members.toFixed(0)} 人）</div>
+    </div>`:''}
+    <div class="result-block">
+      <div class="result-label">对比中国人均${mode==='household'?'（人均口径）':''}</div>
+      <div class="result-value" style="font-size:14px;color:${perCapita < chinaAvg ? '#065F46' : '#B91C1C'};">${(perCapita/chinaAvg*100).toFixed(0)}%</div>
     </div>
     <div class="result-block">
-      <div class="result-label">对比全球人均</div>
-      <div class="result-value" style="font-size:14px;color:${total < worldAvg ? '#065F46' : '#B91C1C'};">${(total/worldAvg*100).toFixed(0)}%</div>
+      <div class="result-label">对比全球人均${mode==='household'?'（人均口径）':''}</div>
+      <div class="result-value" style="font-size:14px;color:${perCapita < worldAvg ? '#065F46' : '#B91C1C'};">${(perCapita/worldAvg*100).toFixed(0)}%</div>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:4px;">
+      基准为公开统计概数：中国居民人均约 8000 kg CO₂e/年、全球人均约 4800 kg CO₂e/年；不同来源的年份、核算边界与覆盖范围有差异，仅作量级参考，不等同于法定排放基准。家庭模式下先按家庭人数分摊到人均，再与上述人均基准比较；本工具仅覆盖交通、居家能源与饮食所列项目，未计入食品供应链、建筑隐含碳、公共服务分摊等其他排放。
     </div>
 
     <h4 style="margin:12px 0 6px;">📊 分类占比</h4>
     <div class="category-section">
       <div style="font-size:12px;margin-bottom:4px;">🚗 交通 (${trafficPct.toFixed(0)}%)</div>
-      <div class="bar"><div class="bar-fill" style="width:${(traffic/max*100).toFixed(0)}%;background:#1D4ED8;">${traffic.toFixed(0)} kg</div></div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(100,Math.max(0,trafficPct)).toFixed(0)}%;background:#1D4ED8;">${traffic.toFixed(0)} kg</div></div>
     </div>
     <div class="category-section">
       <div style="font-size:12px;margin-bottom:4px;">🏠 居家 (${homePct.toFixed(0)}%)</div>
-      <div class="bar"><div class="bar-fill" style="width:${(home/max*100).toFixed(0)}%;background:#92400E;">${home.toFixed(0)} kg</div></div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(100,Math.max(0,homePct)).toFixed(0)}%;background:#92400E;">${home.toFixed(0)} kg</div></div>
     </div>
     <div class="category-section">
       <div style="font-size:12px;margin-bottom:4px;">🍔 饮食 (${foodPct.toFixed(0)}%)</div>
-      <div class="bar"><div class="bar-fill" style="width:${(food/max*100).toFixed(0)}%;background:#B91C1C;">${food.toFixed(0)} kg</div></div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(100,Math.max(0,foodPct)).toFixed(0)}%;background:#B91C1C;">${food.toFixed(0)} kg</div></div>
     </div>
 
+    ${trees===null?`
     <div class="result-block" style="margin-top:12px;background:rgba(16,185,129,0.1);">
-      <div class="result-label">🌳 抵消需种树</div>
+      <div class="result-label">🌳 种树抵消（仅类比估算）</div>
+      <div class="result-value" style="font-size:14px;color:#B91C1C;">未给出有效的年吸收参数，不提供株数结论</div>
+    </div>`:`
+    <div class="result-block" style="margin-top:12px;background:rgba(16,185,129,0.1);">
+      <div class="result-label">🌳 种树抵消（仅类比估算）</div>
       <div class="result-value" style="color:#16a34a;">${trees} 棵 / 年</div>
-    </div>
+      <div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:4px;">按每棵树年吸收 ${treeAbs} kg CO₂e 估算；该因子随树种、树龄、立地条件与存活年限变化，未计入生长周期与核证流程，株数仅为类比参考，不等同于经核证的林业碳汇或碳信用抵消；减排优先于抵消。</div>
+    </div>`}
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -495,6 +601,7 @@ function __carbon_footprintRender(keys,rk,en){
 function __carbon_footprintExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__carbon_footprint_skip) return;
+    if(__cfInvalid){ __cfClear(); return; }
     var snap=__carbon_footprintSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -524,6 +631,7 @@ function __carbon_footprintExtras(){
 }
 function __carbon_footprintExport(){
     if (typeof TBKit === 'undefined') return;
+    if(__cfInvalid){ __cfClear(); return; }
     try{
         var box=document.querySelector('#carbon_footprintTable');
         if(!box||!box.querySelector('tr')){
@@ -575,7 +683,7 @@ else document.addEventListener('DOMContentLoaded', __carbon_footprintBoot);
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="solar-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>

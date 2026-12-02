@@ -81,6 +81,10 @@
     cursor: pointer;
     touch-action: none;
   }
+  #gomokuCanvas:focus-visible {
+    outline: 3px solid var(--primary, #1D4ED8);
+    outline-offset: 2px;
+  }
   .gomoku-controls {
     display: flex;
     justify-content: center;
@@ -293,7 +297,9 @@
 
 
     <div class="gomoku-canvas-wrap">
-      <canvas id="gomokuCanvas" width="600" height="600"></canvas>
+      <canvas id="gomokuCanvas" width="600" height="600" tabindex="0" role="grid" aria-label="五子棋棋盘。用方向键移动光标，回车或空格落子。" aria-describedby="gomoku-kb-help"></canvas>
+      <div id="gomoku-kb-help" class="sr-only">方向键移动选中交叉点，Enter 或空格落子；黑棋先手。</div>
+      <div id="gomoku-announce" class="sr-only" aria-live="polite"></div>
     </div>
 
     <div class="gomoku-controls">
@@ -360,6 +366,7 @@
       <h4><span class="h4-icon">&#128161;</span> 操作提示</h4>
       <ul class="intro-scenes">
         <li>点击棋盘交叉点即可落子</li>
+        <li>键盘：方向键移动光标，Enter 或空格落子</li>
         <li>最后一手用红色方框标记</li>
         <li>悔棋可撤销上一步操作</li>
         <li>人机模式下 AI 自动执白棋</li>
@@ -474,9 +481,18 @@
   var history = [];
   var currentPlayer = BLACK;
   var gameOver = false;
+  var finalResult = null;     // 终局结果：BLACK / WHITE / 0(平局)，对局进行中为 null
   var winLine = null;        // 获胜连线坐标
   var mode = "pvp";          // pvp 或 ai
   var aiThinking = false;
+  var kbR = 7, kbC = 7;      // 键盘光标（行列，初始天元）
+  var announceEl = document.getElementById("gomoku-announce");
+  var COL_LETTERS = "ABCDEFGHIJKLMNO";
+
+  function gEn(){ try{ return typeof TBKit !== "undefined" && TBKit.util.isEn(); }catch(e){ return false; } }
+  function gT(zh, en){ return gEn() ? en : zh; }
+  function posName(r, c){ return COL_LETTERS[c] + (r + 1); }
+  function announce(msg){ if(announceEl) announceEl.textContent = msg; }
 
   // 棋型分数
   var SCORES = {
@@ -500,6 +516,7 @@
     resetBoard();
     draw();
     canvas.addEventListener("click", onCanvasClick);
+    canvas.addEventListener("keydown", onCanvasKeyDown);
     window.addEventListener("resize", function() {
       resizeCanvas();
       draw();
@@ -532,8 +549,11 @@
     history = [];
     currentPlayer = BLACK;
     gameOver = false;
+    finalResult = null;
     winLine = null;
     aiThinking = false;
+    kbR = 7; kbC = 7;
+    syncBoardAria();
     updateStatus();
   }
 
@@ -595,6 +615,17 @@
       var markR = STONE_R * 0.55;
       ctx.beginPath();
       ctx.arc(lx, ly, markR, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // 键盘光标轮廓（仅棋盘聚焦时绘制）
+    if (!gameOver && document.activeElement === canvas) {
+      var kx = PADDING + kbC * CELL;
+      var ky = PADDING + kbR * CELL;
+      ctx.strokeStyle = "rgba(29,78,216,0.9)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(kx, ky, Math.max(STONE_R * 0.85, 4), 0, Math.PI * 2);
       ctx.stroke();
     }
 
@@ -671,12 +702,51 @@
     var row = Math.round((my - PADDING) / CELL);
 
     if (row < 0 || row >= SIZE || col < 0 || col >= SIZE) return;
+    kbR = row; kbC = col;
     if (board[row][col] !== EMPTY) return;
 
     placePiece(row, col);
   }
 
+  function cellStateLabel(r, c) {
+    if (board[r][c] === BLACK) return gT("黑棋", "Black");
+    if (board[r][c] === WHITE) return gT("白棋", "White");
+    return gT("空位", "Empty");
+  }
+
+  function syncBoardAria() {
+    if (gameOver) { canvas.setAttribute("aria-label", gT("游戏结束", "Game over")); return; }
+    var side = currentPlayer === BLACK ? gT("黑棋", "Black") : gT("白棋", "White");
+    canvas.setAttribute("aria-label",
+      gT("五子棋棋盘，", "Gomoku board, ") + side + gT("回合，", " to move, ") +
+      gT("光标 ", "cursor ") + posName(kbR, kbC) + gT("，", ", ") +
+      cellStateLabel(kbR, kbC) + gT("。方向键移动，回车或空格落子。", ". Arrow keys to move; Enter or Space to place."));
+  }
+
+  function onCanvasKeyDown(e) {
+    if (gameOver) return;
+    var D = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (D[e.key]) {
+      e.preventDefault();
+      kbR = Math.max(0, Math.min(SIZE - 1, kbR + D[e.key][0]));
+      kbC = Math.max(0, Math.min(SIZE - 1, kbC + D[e.key][1]));
+      syncBoardAria();
+      announce(posName(kbR, kbC) + "，" + cellStateLabel(kbR, kbC));
+      draw();
+    } else if (e.key === "Enter" || e.key === " " || e.key === "Spacebar") {
+      e.preventDefault();
+      if (aiThinking) return;
+      if (mode === "ai" && currentPlayer === WHITE) return;
+      if (board[kbR][kbC] !== EMPTY) {
+        announce(posName(kbR, kbC) + gT(" 位置已有棋子", " is occupied"));
+        return;
+      }
+      placePiece(kbR, kbC);
+    }
+  }
+
   function placePiece(row, col) {
+    var sideNow = currentPlayer === BLACK ? gT("黑棋", "Black") : gT("白棋", "White");
     board[row][col] = currentPlayer;
     history.push({ row: row, col: col, player: currentPlayer });
     document.getElementById("moveCount").textContent = history.length;
@@ -687,6 +757,7 @@
       winLine = result;
       gameOver = true;
       draw();
+      announce(sideNow + " " + posName(row, col) + gT("，获胜！", " wins!"));
       showResult(currentPlayer);
       return;
     }
@@ -695,12 +766,15 @@
     if (history.length >= SIZE * SIZE) {
       gameOver = true;
       draw();
+      announce(gT("平局", "Draw"));
       showResult(0);
       return;
     }
 
     currentPlayer = currentPlayer === BLACK ? WHITE : BLACK;
     updateStatus();
+    syncBoardAria();
+    announce(sideNow + " " + posName(row, col));
     draw();
 
     // AI 回合
@@ -734,17 +808,20 @@
       board[l2.row][l2.col] = EMPTY;
       currentPlayer = BLACK;
       gameOver = false;
+      finalResult = null;
       winLine = null;
     } else {
       var step = history.pop();
       board[step.row][step.col] = EMPTY;
       currentPlayer = step.player;
       gameOver = false;
+      finalResult = null;
       winLine = null;
     }
 
     document.getElementById("moveCount").textContent = history.length;
     updateStatus();
+    syncBoardAria();
     draw();
     ToolBox.showToast(i18nText('toast.msg238'));
   }
@@ -799,7 +876,12 @@
     if(typeof TBKit==='undefined')return;
     var acc=(function(){return (typeof history!=='undefined'&&history.length)?history.length:NaN;})();
     if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-    var lab=(function(){var w=(typeof currentPlayer!=='undefined'&&typeof BLACK!=='undefined'&&currentPlayer===BLACK)?'黑棋胜':'白棋胜';return (typeof history!=='undefined'?history.length:0)+'手 · '+w;})();
+    // 终局结果以实际终局为准（黑胜 / 白胜 / 平局），不再按当前执棋方误记胜方
+    var resKey,resLabel;
+    if(finalResult===BLACK){ resKey='black'; resLabel=gT('⚫ 黑棋胜','⚫ Black wins'); }
+    else if(finalResult===WHITE){ resKey='white'; resLabel=gT('⚪ 白棋胜','⚪ White wins'); }
+    else { resKey='draw'; resLabel=gT('🤝 平局','🤝 Draw'); }
+    var lab=(typeof history!=='undefined'?history.length:0)+'手 · '+resLabel;
     var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
     var LBL=EN?'Moves per Game':'记录对局手数(手)';
     var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
@@ -808,7 +890,7 @@
     var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
     if(!Array.isArray(hist))hist=[];
     var last=hist[hist.length-1];
-    if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+    if(!last||last.v!==acc||last.result!==resKey||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||'',result:resKey});}
     if(hist.length>30)hist=hist.slice(-30);
     try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
     var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
@@ -828,6 +910,7 @@
   };
 
 function showResult(winner) {
+      finalResult = winner;
       __egm();
     var overlay = document.getElementById("resultOverlay");
     var title = document.getElementById("resultTitle");

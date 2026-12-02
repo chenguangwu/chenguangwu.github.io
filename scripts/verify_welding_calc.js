@@ -264,6 +264,20 @@ async function main() {
 { slug:"welding/energy-cost-1", inputs:{current:"-300",voltage:"24",time:"30",price:"-1",duty:"60",eff:"85"}, expect:["电流、电压须 > 0"], ref:"负电流/负电价旧实现算出负能耗与负成本；新实现要求电流电压>0、时间电价≥0。" },
 { slug:"welding/stress", inputs:{thickness:"-15",length:"300",leg:"6",yield:"235"}, expect:["都必须为有限正数"], ref:"负板厚旧实现得出负角变形并仍评级；新实现要求四项正数，不给结论。" },
 { slug:"welding/stress", inputs:{thickness:"15",length:"0",leg:"6",yield:"235"}, expect:["零或负尺寸没有物理意义"], ref:"零焊缝长度旧实现输出「变形小」误导；新实现要求焊缝长度>0。" },
+// 第1批 2026-12-01 新增守卫与口径回归
+{ slug:"welding/temp-time-6", inputs:{ceMode:"estimate", thickness:"30", ce:"0.45", c:"0.22", mn:"1.6", cr:"0.35", mo:"0.15"}, expect:["183"], ref:"估算模式下以简化式 CEV=0.587 为准：T=100+(0.587−0.5)×500+40=183℃；手动 CEV 0.45 被忽略。旧实现始终用手动 CEV，得 130℃，不命中。" },
+{ slug:"welding/temp-time-6", inputs:{thickness:"20", ce:"0.35", c:"0.22", mn:"1.6", cr:"0.35", mo:"0.15"}, expect:["不一致"], ref:"手动 0.35 与估算 0.587 差 0.237≥0.02，旧实现无冲突提示；新实现提示二者不一致并以手动为准。" },
+{ slug:"welding/temp-time-6", inputs:{thickness:"-5", ce:"0.45"}, expect:["板厚须为有限正值"], ref:"负板厚旧实现按 0 进入薄板修正；新实现拒绝 ≤0 板厚，不出预热结论。" },
+{ slug:"welding/ventilation-protection", inputs:{consume:"2", volume:"500", hours:"8", effective:"4000"}, expect:["风量不足"], ref:"需求 Q=2×0.008×10⁶/2=8000 m³/h，有效 4000，比值 0.50<0.8 ⇒ 风量不足；旧实现按需求 ACH 评级，需求越大反而越好。" },
+{ slug:"welding/ventilation-protection", inputs:{consume:"5", volume:"500", hours:"8"}, expect:["无法判断现场通风是否达标"], ref:"未输入现有有效风量时只给需求风量，不推断现场达标；旧实现直接评通风等级并建议保持现有系统。" },
+{ slug:"welding/energy-cost-1", inputs:{current:"300", voltage:"24", time:"30", price:"1.0", duty:"60", eff:"85", timeMode:"arc"}, expect:["4.235"], ref:"燃弧时间口径：E=Pin×t/60=(7.2/0.85)×30/60=4.235 kWh，空载能耗为 0；旧实现按总时间×持续率折减，得 2.541，不命中。" },
+{ slug:"welding/energy-cost-1", inputs:{current:"200", voltage:"24", time:"30", price:"1.0", duty:"60", eff:"85", idleP:"1.0"}, expect:["0.200"], ref:"自定义空载功率 1.0 kW，空载 12 min ⇒ 空载能耗=1.0×12/60=0.200 kWh；旧实现固定按电弧功率 10% 估算且不可输入。" },
+{ slug:"welding/energy-cost-1", inputs:{current:"200", voltage:"24", time:"30", price:"1.0", duty:"60", eff:"85", idleP:"-1"}, expect:["空载功率须为不小于 0"], ref:"负空载功率旧实现直接计入负空载能耗；新实现拒绝 <0 的空载功率。" },
+{ slug:"welding/calc-1", inputs:{diameter:"3.2", thickness:""}, expect:["板厚须为有限正值"], ref:"板厚留空旧实现按 0 进入薄板修正并显示 0 mm；新实现要求板厚有限正值，不给推荐。" },
+{ slug:"welding/calc-1", inputs:{diameter:"3.2", thickness:"-8"}, expect:["板厚须为有限正值"], ref:"负板厚旧实现仍出推荐电流；新实现拒绝 ≤0 板厚。" },
+{ slug:"welding/calc-1", inputs:{diameter:"5", thickness:"8", voltage:"", speed:"3"}, expect:["电压或焊接速度未填写"], ref:"电压留空旧实现与 0/负数一样仅显示横线、不说明原因；新实现区分未填写并给出原因。" },
+{ slug:"welding/hancaixuanyongtuijian", inputs:{thickness:"0"}, expect:["板厚须为有限正值"], ref:"板厚 0 旧实现仍推荐焊条/直径/电流；新实现要求有限正值。" },
+{ slug:"welding/hancaixuanyongtuijian", inputs:{thickness:"-12"}, expect:["板厚须为有限正值"], ref:"负板厚旧实现按 <4 mm 给 2.5 mm 焊条；新实现拒绝 ≤0 板厚。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

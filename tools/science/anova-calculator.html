@@ -303,11 +303,12 @@ function tukeyCrit(k,df,alpha){
 // 不完全 Beta 函数（连分数）
 function betaI(x,a,b){
   if(x<=0) return 0; if(x>=1) return 1;
-  const lbeta=Math.exp(Math.lgamma(a)+Math.lgamma(b)-Math.lgamma(a+b));
+  // 全程对数域：lbeta 是 log(B(a,b))，绝不能先 exp 再除（大自由度会溢出为 Infinity/NaN）
+  const lbeta=Math.lgamma(a)+Math.lgamma(b)-Math.lgamma(a+b);
   if(x < (a+1)/(a+b+2)){
-    return Math.exp(a*Math.log(x)+b*Math.log(1-x))/a/lbeta * betaCF(x,a,b);
+    return Math.exp(a*Math.log(x)+b*Math.log(1-x)-lbeta-Math.log(a)) * betaCF(x,a,b);
   } else {
-    return 1 - Math.exp(b*Math.log(1-x)+a*Math.log(x))/b/lbeta * betaCF(1-x,b,a);
+    return 1 - Math.exp(b*Math.log(1-x)+a*Math.log(x)-lbeta-Math.log(b)) * betaCF(1-x,b,a);
   }
 }
 function betaCF(x,a,b){
@@ -330,7 +331,7 @@ function betaCF(x,a,b){
   }
   return h;
 }
-Math.lgamma=Math.lgamma||function(x){return Math.log(Math.abs(Math.gamma?Math.gamma(x):Math.exp(logGamma(x))));};
+// 直接使用对数域的 Lanczos 近似；旧实现 Math.log(Math.gamma(x)) 在 a>~170 时 gamma 溢出
 function logGamma(x){
   const g=7;
   const c=[0.99999999999980993,676.5203681218851,-1259.1392167224028,771.32342877765313,-176.61502916214059,12.507343278686905,-0.13857109526572012,9.9843695780195716e-6,1.5056327351493116e-7];
@@ -341,7 +342,7 @@ function logGamma(x){
   for(let i=1;i<g+2;i++) a+=c[i]/(x+i);
   return 0.5*Math.log(2*Math.PI)+(x+0.5)*Math.log(t)-t+Math.log(a);
 }
-if(!Math.lgamma) Math.lgamma=logGamma;
+Math.lgamma=logGamma;
 function __t(zh,en){try{return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())?en:zh;}catch(e){return zh;}}
 function __escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function calculate(){
@@ -381,6 +382,10 @@ function calculate(){
   const msb=ssb/dfB, msw=ssw/dfW;
   const F=msb/msw;
   const p=fUpperP(F, dfB, dfW);
+  if(!isFinite(p)||p<0||p>1){
+    out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ P 值数值计算失败（非有限或超出 [0,1]），已停止显著性结论，请检查数据或改用统计软件复核。','⚠ The P value could not be computed reliably (non-finite or outside [0,1]). The significance conclusion has been withheld; check the data or verify with statistical software.')+'</p>';
+    return;
+  }
   let html=`<div class="big-result">F = ${fmt(F)}，p = ${fmtP(p)}</div>`;
   html+=`<div class="stat-grid">
     <div class="stat-card"><div class="v">${fmt(F)}</div><div class="l">F 统计量</div></div>

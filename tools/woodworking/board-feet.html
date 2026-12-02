@@ -116,7 +116,7 @@
     <h2 data-zh="🧮 板英尺计算">Board Foot Calculator</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">板英尺 BF = 厚(in) × 宽(in) × 长(ft) ÷ 12（1 BF 即 144 立方英寸），总 BF = 单根 × 数量；换算：m³ = 总BF × 0.002359737、ft³ = 总BF ÷ 12、MBF = 总BF ÷ 1000，预估费用 = 总BF × 单价。校验：厚、宽、长均须大于 0，否则提示「请输入有效尺寸」。判据：换算模式另支持 bf/m³/ft³/cm³ 互转（如 ft³×12→BF、m³×35.3147→ft³），单价为 0 时费用不显示。</div>
+      <div class="formula-eq">板英尺 BF = 厚(in) × 宽(in) × 长(ft) ÷ 12（1 BF 即 144 立方英寸），总 BF = 单根 × 数量；换算：m³ = 总BF × 0.002359737、ft³ = 总BF ÷ 12、MBF = 总BF ÷ 1000，预估费用 = 总BF × 单价。校验：厚、宽、长均须大于 0，否则提示「请输入有效尺寸」。判据：换算模式另支持 bf/m³/ft³/cm³ 互转（如 ft³×12→BF、m³×35.3147→ft³），MBF 仅作输出单位，单价留空时不出费用；填 0 显示 $0.00，负值或非数值会清除费用结论。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="板英尺与立方米、立方英尺换算，快速计算木材材积">Board Feet</p>
 
@@ -153,7 +153,7 @@
       </div>
 
       <div class="toolbar">
-        <div id="board_feetPresets"></div><button type="button" class="btn primary" onclick="calcBF()">🧮 计算</button><button class="btn" type="button" onclick="__board_feetExport()">导出明细 CSV</button>
+        <div id="board_feetPresets"></div><button type="button" class="btn primary" onclick="calcBF()">🧮 计算</button><button class="btn" type="button" onclick="__board_feetExport()">导出历史 CSV</button>
         <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
       </div>
 
@@ -220,7 +220,7 @@
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>木材采购与报价：按北美硬木惯例以板英尺（BF）计价，输入厚(英寸)×宽(英寸)×长(英尺)即得单板材积，乘以数量得总材积；单价留空不出费用，填 0 显示零费用，负数会提示并清除费用结论。</li>
-<li>材积<a class="term-link" href="/tools/life/unit-converter.html">单位换算</a>：在板英尺、立方米、立方英尺、立方厘米与 MBF 之间互转；切到换算模式即用当前输入计算，复制与明细导出都针对当前可见模式。</li>
+<li>材积<a class="term-link" href="/tools/life/unit-converter.html">单位换算</a>：在板英尺、立方米、立方英尺、立方厘米与 MBF 之间互转；切到换算模式即用当前输入计算，复制与明细导出都针对当前可见模式；当前模式没有有效结果时，导出与复制会被拒绝并提示，不会带出另一模式或上一次的残留数据。</li>
 <li>成本与库存估算：单价按 BF 计价时直接给出预估费用，便于比价、预算与库存核算；报价口径应确认按标称尺寸还是刨光后尺寸。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">示例：1″×6″×8′ 松木板 10 根</div><div class="dd-ex-body">单根板英尺 = 1 × 6 × 8 ÷ 12 = 4.00 BF；10 根总计 40.00 BF。换算：约 0.0944 m³、3.33 ft³、0.0400 MBF。若单价 $2/BF，预估费用 $80.00。单价留空时只算材积、不显示费用；填 0 时费用为 $0.00；负数会被拒绝并清除费用结论。换算面板的复制/导出按当前模式取数，导出首列为输入值与单位。</div></div>
@@ -272,12 +272,13 @@
 
 <script>
 function $(id){return document.getElementById(id);}
+var __lastBF=null;
 function switchMode(mode,btn){
   document.querySelectorAll('.unit-tab').forEach(function(t){t.classList.remove('active');});
   btn.classList.add('active');
   $('mode-bf').style.display=mode==='bf'?'block':'none';
   $('mode-convert').style.display=mode==='convert'?'block':'none';
-  if(mode==='convert'){ try{ calcConvert(); }catch(e){} }
+  if(mode==='convert'){ try{ calcConvert(); }catch(e){} } else { try{ calcBF(); }catch(e){} }
 }
 function calcBF(){
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
@@ -295,6 +296,7 @@ function calcBF(){
   if(badDim||badQty){
     $('bfGrid').innerHTML='';
     $('bfResult').innerHTML='<p style="color:var(--danger);">'+(en?(badDim?'Enter valid dimensions':'Quantity must be a positive integer'):(badDim?'请输入有效尺寸':'数量须为正整数'))+'</p>';
+    __lastBF=null;
     return;
   }
   var bf=t*w*l/12;
@@ -302,6 +304,7 @@ function calcBF(){
   var m3=totalBF*0.002359737;
   var ft3=totalBF/12;
   var cost=totalBF*p;
+  __lastBF={bf:bf,totalBF:totalBF,m3:m3,ft3:ft3,q:q,t:t,w:w,l:l,p:p,priceBlank:priceBlank,priceBad:priceBad,cost:cost};
   const __h1='<div class="data-card"><div class="num">'+bf.toFixed(2)+'</div><div class="label">单根(BF)</div></div>'+
     '<div class="data-card"><div class="num">'+totalBF.toFixed(2)+'</div><div class="label">总计(BF)</div></div>'+
     '<div class="data-card"><div class="num">'+m3.toFixed(4)+'</div><div class="label">立方米</div></div>'+
@@ -357,20 +360,47 @@ function calcConvert(){
     '<p>立方厘米(cm³)：<strong>'+cm3.toFixed(2)+'</strong></p>'+
     '<p>千板英尺(MBF)：<strong>'+(bf/1000).toFixed(6)+'</strong></p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){$('convertResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('convertResult').innerHTML=__h3;
 }
+function __bfNoResultMsg(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  return en?'No valid result yet; enter valid inputs before exporting or copying.':'当前没有有效结果，请先填写有效输入再导出或复制。';
+}
+function __bfReject(){
+  if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.toast){TBKit.util.toast(__bfNoResultMsg(),'error');}
+}
 function copyResult(){
   var isConvert=$('mode-convert').style.display!=='none';
+  if(isConvert){ if(!__lastConvert){__bfReject();return;} }
+  else{ if(!__lastBF){__bfReject();return;} }
   var text=isConvert?$('convertResult').innerText:$('bfResult').innerText;
   ToolBox.copyText(text, i18nText('msg349'));
 }
 function copyCurrent(){ copyResult(); }
 function exportCurrent(){
-  if(typeof TBKit==='undefined'||!TBKit.exp) return;
+  if(typeof TBKit==='undefined'||!TBKit.util||!TBKit.util.exportCsv){__bfReject();return;}
   var isConvert=$('mode-convert').style.display!=='none';
-  if(isConvert && __lastConvert){
+  if(isConvert){
+    if(!__lastConvert){__bfReject();return;}
     var c=__lastConvert;
-    TBKit.exp.csv('board-feet-convert.csv',[['输入值',c.value,'输入单位',c.from],['板英尺(BF)',c.bf.toFixed(4)],['立方米(m3)',c.m3.toFixed(6)],['立方英尺(ft3)',c.ft3.toFixed(4)],['立方厘米(cm3)',c.cm3.toFixed(2)],['千板英尺(MBF)',(c.bf/1000).toFixed(6)]]);
-  }else{ __board_feetExport(); }
+    TBKit.util.exportCsv('board-feet-convert.csv',[['输入值',c.value,'输入单位',c.from],['板英尺(BF)',c.bf.toFixed(4)],['立方米(m3)',c.m3.toFixed(6)],['立方英尺(ft3)',c.ft3.toFixed(4)],['立方厘米(cm3)',c.cm3.toFixed(2)],['千板英尺(MBF)',(c.bf/1000).toFixed(6)]]);
+  }else{
+    if(!__lastBF){__bfReject();return;}
+    var b=__lastBF;
+    var rows=[['产品厚 (in)',String(b.t)],['产品宽 (in)',String(b.w)],['长度 (ft)',String(b.l)],['数量',String(b.q)]];
+    rows.push(['单根材积 (BF)',b.bf.toFixed(4)]);
+    rows.push(['总材积 (BF)',b.totalBF.toFixed(2)]);
+    rows.push(['立方米 (m3)',b.m3.toFixed(4)]);
+    rows.push(['立方英尺 (ft3)',b.ft3.toFixed(2)]);
+    rows.push(['千板英尺 (MBF)',(b.totalBF/1000).toFixed(4)]);
+    rows.push(['单价 (USD/BF)',b.priceBlank?'未填写':(b.priceBad?'无效':String(b.p))]);
+    if(!b.priceBlank&&!b.priceBad) rows.push(['预估费用 (USD)',b.cost.toFixed(2)]);
+    if(TBKit.util&&TBKit.util.exportCsv){TBKit.util.exportCsv('board-feet-current.csv',rows);}
+    else{
+      var tb=document.getElementById('board_feetTable');
+      if(tb){var h='<thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';for(var i=0;i<rows.length;i++){h+='<tr><td>'+rows[i][0]+'</td><td>'+rows[i][1]+'</td></tr>';}h+='</tbody>';tb.innerHTML=h;TBKit.util.exportTable('#board_feetTable','board-feet-current.csv');}
+    }
+  }
 }
+function __board_feetExportHistory(){ __board_feetExport(); }
 calcBF();
 </script>
 <script>
@@ -550,6 +580,7 @@ function __board_feetExtras(){
 }
 function __board_feetExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__lastBF){ __bfReject(); return; }
     try{
         var box=document.querySelector('#board_feetTable');
         if(!box||!box.querySelector('tr')){

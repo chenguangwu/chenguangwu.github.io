@@ -359,10 +359,19 @@ function renderResistor(){
   }
 }
 
+function __fmtNum2(v){
+  var n=Math.round(v*100)/100;
+  var neg=n<0; n=Math.abs(n);
+  var i=Math.floor(n), f=Math.round((n-i)*100);
+  var is=String(i).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  var fs=f===0?'':('.'+String(f).padStart(2,'0').replace(/0$/,''));
+  return (neg?'-':'')+is+fs;
+}
 function formatResistance(r){
-  if(r>=1e6) return (r/1e6).toLocaleString('zh-CN',{maximumFractionDigits:2})+' MΩ';
-  if(r>=1e3) return (r/1e3).toLocaleString('zh-CN',{maximumFractionDigits:2})+' kΩ';
-  return r.toLocaleString('zh-CN',{maximumFractionDigits:2})+' Ω';
+  if(!isFinite(r)) return '—';
+  if(r>=1e6) return __fmtNum2(r/1e6)+' MΩ';
+  if(r>=1e3) return __fmtNum2(r/1e3)+' kΩ';
+  return __fmtNum2(r)+' Ω';
 }
 
 function calc(){
@@ -404,23 +413,19 @@ function calcReverse(){
   var val = +document.getElementById('revValue').value || 0;
   var tol = +document.getElementById('revTol').value;
   if(val<=0){ document.getElementById('resultBox').innerHTML='<div class="v">—</div><div class="l">请输入有效阻值</div>'; return; }
-  // 确定数量级与有效数字
+  // 跨相邻数量级比较：每个 E24 值都按两种相邻乘数展开，取绝对差最小的候选，
+  // 避免只在当前数量级内比较（如 9.9 Ω 被错配成 9.1 Ω）。
   var exp = Math.floor(Math.log10(val));
-  var base = val/Math.pow(10,exp); // 1~10
-  // 找最接近 E24
-  var best = E24[0], bestDiff = Math.abs(base-best/10);
+  var digits, mulExp, bestDiff=Infinity;
   for(var i=0;i<E24.length;i++){
-    var d = Math.abs(base - E24[i]/10);
-    if(d<bestDiff){ bestDiff=d; best=E24[i]; }
-  }
-  // 根据位数选 4/5 环
-  var digits, mulExp;
-  if(bandCount===4){
-    digits = Math.round(best); // 两位
-    mulExp = exp - 1;
-  } else {
-    digits = best * 10; // 三位有效数字（E24 的 10..91 → 100..910）
-    mulExp = exp - 2;
+    var sig = bandCount===4 ? E24[i] : E24[i]*10; // 两位 / 三位有效数字
+    var kMin = bandCount===4 ? exp-1 : exp-2;
+    var kMax = bandCount===4 ? exp : exp-1;
+    for(var k=kMin;k<=kMax;k++){
+      var cand = sig*Math.pow(10,k);
+      var d = Math.abs(cand-val);
+      if(d<bestDiff){ bestDiff=d; digits=sig; mulExp=k; }
+    }
   }
   if(mulExp<-2 || mulExp>9){
     document.getElementById('resultBox').innerHTML='<div class="v">—</div><div class="l">阻值超出常见色环范围</div>';
@@ -440,7 +445,7 @@ function calcReverse(){
   renderResistor();
   var r = digits * Math.pow(10,mulExp);
   const __g9='<div class="v">'+formatResistance(r)+'</div>'+
-    '<div class="l">最接近 E24 标准值，色环：'+bandColors.map(function(c){return c.name;}).join(' · ')+'</div>';document.getElementById('resultBox').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+    '<div class="l">最接近 E24 标准值，色环：'+bandColors.map(function(c){return c.name;}).join(' · ')+'（对应 '+formatResistance(r)+'）</div>';document.getElementById('resultBox').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
 }
 
 function findColorByValue(v){ for(var i=0;i<COLORS.length;i++){ if(COLORS[i].value===v) return COLORS[i]; } return COLORS[0]; }

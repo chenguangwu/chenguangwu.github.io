@@ -158,6 +158,7 @@ label{margin-top:10px;}
       <option value="6">6D</option>
     </select>
     <div id="inputArea"></div>
+    <div id="dimNote" style="display:none;margin:6px 0;font-size:12px;color:var(--warning,#b45309);"></div>
     <div class="toolbar">
       <div id="vector_magnitudePresets"></div><button type="button" class="btn primary" onclick="calculate()">计算</button><button class="btn" type="button" onclick="__vector_magnitudeExport()">导出明细 CSV</button>
     </div>
@@ -243,10 +244,26 @@ label{margin-top:10px;}
 function build(){
   const d=+document.getElementById('dim').value;
   const labels=['x','y','z','w','v','u'];
+  // 重建前先保留已填分量；升维保留旧分量、新分量默认 0，降维丢弃超出新维度的分量并给出提示。
+  const prev=[];
+  for(let i=0;i<6;i++){ const el=document.getElementById('v'+i); prev[i]=el?el.value:''; }
   let html='<label>向量 v</label><div class="pairs">';
-  for(let i=0;i<d;i++) html+='<div class="pair"><input type="number" id="v'+i+'" value="'+(i===0?3:i===1?4:0)+'" step="any" placeholder="如 '+(i===0?3:i===1?4:0)+'"><span style="color:var(--text-muted);font-size:12px;">'+labels[i]+'</span></div>';
+  for(let i=0;i<d;i++){
+    const def=(i===0?3:i===1?4:0);
+    const val=(prev[i]!==''&&prev[i]!=null)?prev[i]:def;
+    html+='<div class="pair"><input type="number" id="v'+i+'" value="'+val+'" step="any" placeholder="如 '+def+'"><span style="color:var(--text-muted);font-size:12px;">'+labels[i]+'</span></div>';
+  }
   html+='</div>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('inputArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('inputArea').innerHTML=__h0;
+  // 降维丢弃了超出分量时明确提示；重建后按新分量重算，避免结果区残留旧向量结果。
+  const note=document.getElementById('dimNote');
+  if(note){
+    const dropped=prev.slice(d).some(x=>x!==''&&x!=null);
+    const en=/(?:^|[?&])lang=en/i.test(location.search);
+    if(dropped){ note.style.display='block'; note.textContent=en?'Dimension reduced: components beyond the new dimension were dropped.':'已减少维度：超出新维度的分量已丢弃。'; }
+    else note.style.display='none';
+  }
+  calculate();
 }
 function getV(d){
   const v=[]; for(let i=0;i<d;i++){ const x=parseFloat(document.getElementById('v'+i).value); v.push(x); } return v;

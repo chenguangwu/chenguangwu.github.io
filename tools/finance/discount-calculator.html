@@ -125,7 +125,7 @@
       "name": "多级折扣能直接相加吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不能。每级基于上一级结果，用连乘 (1-折1)(1-折2)；直接相加会多算优惠（如 9折+8折≠7折）。"
+        "text": "不能。每级基于上一级结果：各级实付比例（折/10）依次相乘；若用减免比例 r1、r2 表示，实付比例为 (1-r1)(1-r2)。直接相加会多算优惠（如 9 折再 8 折 = 7.2 折，不是 7 折）。"
       }
     },
     {
@@ -233,11 +233,11 @@
 <li>多层级优惠券叠加</li>
 <li>促销力度评估</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">单级折扣</div><div class="dd-ex-body">原价 200、打 8 折：实付 200×0.8 = 160，省 40。<a class="term-link" href="/tools/marketing/marketing-discount-rate.html">折扣率</a>越高省越多；「满减」需先判断是否达门槛。</div></div>
-<div class="dd-example"><div class="dd-ex-title">叠扣注意</div><div class="dd-ex-body">先 9 折再 8 折 = 200×0.9×0.8 = 144，不是简单的 0.7（省 30%），因为第二次基于已折价；用连乘 (1-r1)(1-r2)。</div></div>
+<div class="dd-example"><div class="dd-ex-title">单级折扣</div><div class="dd-ex-body">原价 200、打 8 折：实付 200×0.8 = 160，省 40。<a class="term-link" href="/tools/marketing/marketing-discount-rate.html">折扣率</a>越低（几折数字越小）省得越多；「满减」需先判断是否达门槛。</div></div>
+<div class="dd-example"><div class="dd-ex-title">叠扣注意</div><div class="dd-ex-body">先 9 折再 8 折 = 200×0.9×0.8 = 144，即 7.2 折（省 28%），不是 7 折；第二次基于已折价。各级实付比例（折/10）依次相乘，若 r1、r2 指减免比例，则实付比例为 (1-r1)(1-r2)。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>多级折扣能直接相加吗？</dt><dd>不能。每级基于上一级结果，用连乘 (1-折1)(1-折2)；直接相加会多算优惠（如 9折+8折≠7折）。</dd>
+<dt>多级折扣能直接相加吗？</dt><dd>不能。每级基于上一级结果：各级实付比例（折/10）依次相乘；若用减免比例 r1、r2 表示，实付比例为 (1-r1)(1-r2)。直接相加会多算优惠（如 9 折再 8 折 = 7.2 折，不是 7 折）。</dd>
 <dt>满减和折扣哪个划算？</dt><dd>取决于客单价。满 300 减 50 在低客单不触发、高客单力度有限；<a class="term-link" href="/tools/life/percentage-calculator.html">百分比</a>折扣对任意金额线性生效，需按实际算。</dd>
 </dl>
 </div>
@@ -575,9 +575,11 @@ function __discount_calculatorRender(keys,rk,en){
             try{
                 var legacyMissing = [];
                 var targetMode = rec.__tbMode == null ? null : Number(rec.__tbMode);
+                var restoredDiscounts = null;
                 if(rec.__tbDiscounts != null){
                     var restored = String(rec.__tbDiscounts).split(',').map(function(v){ return Number(v); });
-                    if(restored.length && restored.every(function(v){ return isFinite(v) && v > 0 && v <= 1; })) discounts = restored;
+                    if(restored.length && restored.every(function(v){ return isFinite(v) && v > 0 && v <= 1; })) restoredDiscounts = restored;
+                    else legacyMissing.push('折扣链');
                 } else {
                     legacyMissing.push('折扣链');
                 }
@@ -602,6 +604,12 @@ function __discount_calculatorRender(keys,rk,en){
                     else if(targetMode === 0) renderDiscountChain();
                 } else {
                     legacyMissing.push('模式');
+                }
+                // setMode 会重建输入区并用内存缓存回填，可能覆盖历史折扣链；
+                // 因此必须在重建模式与缓存回填之后，再应用记录中的折扣链并渲染。
+                if(restoredDiscounts){
+                    discounts = restoredDiscounts.slice();
+                    if(targetMode === 0) renderDiscountChain();
                 }
                 // setMode 会重建输入区，必须把恢复值再回填一次到当前模式的控件。
                 for(var k2 in rec){
@@ -683,7 +691,17 @@ function __discount_calculatorPresets(){
     TBKit.preset.bar('#discount_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'price':'100', 'finalPrice':'80', 'discountRate':'8', 'amount':'100', 'taxRate':'13'}},
   {"label":"99 元小件商品","labelEn":"CNY 99 item","values":{"price":"99"}},
   {"label":"398 元服饰鞋包","labelEn":"CNY 398 apparel","values":{"price":"398"}},
-  {"label":"1299 元数码产品","labelEn":"CNY 1299 electronics","values":{"price":"1299"}}],function(){ calc(); });
+  {"label":"1299 元数码产品","labelEn":"CNY 1299 electronics","values":{"price":"1299"}}],function(p){
+      var v = p && p.values;
+      // 场景预设只填原价，仅服务正向模式：在反向/税务模式点击时先切回正向，再把原价填入并同步模式缓存。
+      if(v && v.price != null && v.finalPrice == null){
+        if(currentMode !== 0) setMode(0);
+        var pr = document.getElementById('price');
+        if(pr) pr.value = v.price;
+        modeState[0] = {price: pr ? pr.value : '', discounts: discounts.slice()};
+      }
+      calc();
+    });
 }
 var __discount_calculator_f0=(typeof calc==='function')?calc:null;
 if(__discount_calculator_f0){

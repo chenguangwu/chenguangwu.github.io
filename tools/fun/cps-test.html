@@ -149,7 +149,7 @@
       <div>最佳 CPS：<strong id="best">0</strong></div>
     </div>
     <div class="timer" id="timer">10s</div>
-    <div class="click-area" id="area" onclick="onClick()">点击此处开始</div>
+    <div class="click-area" id="area" role="button" tabindex="0" aria-label="CPS 点击区，回车或空格亦可点击" onclick="onClick()" onkeydown="onAreaKey(event)">点击此处开始</div>
     <div class="result-box" id="output">10 秒内尽可能多地点击</div>
 <div id="__tbnExtras" style="margin-top:12px"></div>
 
@@ -240,16 +240,18 @@
 const DURATION=10;
 function calcCps(clicks,duration){return clicks/duration;}
 function cpsLabel(cps){return cps<5?'慢':cps<8?'一般':cps<11?'不错':cps<14?'很快':'神速 ⚡';}
-let clicks,state,timer,startTime,deadline,best,waitTimer;
+let clicks,state,timer,startTime,deadline,best,waitTimer,round=0;
 function nowMs(){return (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();}
 
 function start(){
   reset();
   state='wait';
+  const myRound=round;
   const a=document.getElementById('area');
   a.className='click-area wait';
   a.textContent='准备...点击开始计时';
   waitTimer=setTimeout(()=>{
+    if(myRound!==round)return; // 新一轮已重置：旧准备回调作废
     state='go';
     clicks=0;
     startTime=nowMs();
@@ -260,8 +262,10 @@ function start(){
   },1500);
 }
 function reset(){
-  if(timer)clearInterval(timer);
-  if(waitTimer)clearTimeout(waitTimer);
+  round++;
+  if(timer){clearInterval(timer);}
+  if(waitTimer){clearTimeout(waitTimer);}
+  timer=null;waitTimer=null;
   state='idle';
   clicks=0;
   document.getElementById('clicks').textContent='0';
@@ -289,6 +293,11 @@ function tick(){
     document.getElementById('timer').textContent='0.0s';
     const __h0=`<p>共 ${clicks} 次 / CPS：<strong>${cps.toFixed(2)}</strong>（${cpsLabel(cps)}）</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
   }
+}
+function onAreaKey(e){
+  e=e||(typeof window!=='undefined'?window.event:null);
+  if(!e||!e.key)return;
+  if(e.key==='Enter'||e.key===' '||e.key==='Spacebar'){e.preventDefault();onClick();}
 }
 function onClick(){
   if(state==='wait'){

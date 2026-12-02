@@ -135,6 +135,9 @@
     <div class="input-row" style="display:block;">
       <div><label for="rrData">R-R 间期序列 (ms)</label>
       <textarea id="rrData" rows="4" placeholder="e.g. 800 812 798 805 820 790 815 808 825 795" aria-label="R-R间期序列，单位毫秒">800 812 798 805 820 790 815 808 825 795 802 818 792 810 800</textarea></div>
+      <div style="margin-top:8px;">
+        <label style="font-size:13px;"><input type="checkbox" id="strictMode" onchange="calc()"> 严格模式：存在空段/缺失间期即不给指标结论</label>
+      </div>
     </div>
     <div class="toolbar">
       <div id="heart_rate_2Presets"></div>
@@ -149,7 +152,7 @@
     <div id="heart_rate_2Diff"></div>
     <div id="heart_rate_2Chart"></div>
     <div id="heart_rate_2Hist"></div>
-    <div class="info-box">💡 SDNN=全部NN间期标准差；RMSSD=相邻NN差值的均方根；pNN50=相邻NN差值&gt;50ms占比；RMSSD越高代表副交感（迷走）张力越强、恢复越好</div>
+    <div class="info-box">💡 SDNN=全部NN间期标准差；RMSSD=相邻NN差值的均方根；pNN50=相邻NN差值&gt;50ms占比；RMSSD越高代表副交感（迷走）张力越强、恢复越好。分隔规则：空格/换行折叠为分隔；连续逗号、连续分号、首尾分隔符视为缺失间期，会显式报出位置与数量，不会静默把不相邻间期拼接为相邻差值。</div>
     <div class="tool-notes" style="--tool-accent:#EC4899;">
 <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
@@ -200,18 +203,33 @@
 
 <script>
 function parseRR(str){
-  str=String(str==null?'':str).trim();
-  if(!str)return {vals:[],error:'请输入 R-R 间期'};
-  var tokens=str.split(/[\s,;\n]+/);
+  str=String(str==null?'':str);
+  if(!str.trim())return {vals:[],missing:0,missingPos:[],error:'请输入 R-R 间期'};
   var vals=[];
+  var missing=0,missingPos=[];
   var numRe=/^(?:\d+(?:\.\d+)?|\.\d+)$/;
-  for(var i=0;i<tokens.length;i++){
-    var tk=tokens[i].trim();
-    if(tk==='')return {vals:[],error:'第 '+(i+1)+' 个间期为空，请补全或删除多余分隔符'};
-    if(!numRe.test(tk)||!isFinite(Number(tk))||Number(tk)<=0)return {vals:[],error:'第 '+(i+1)+' 个间期「'+tk+'」无效：须为完整正数（如 800），不能含字母后缀或缺失'};
-    vals.push(Number(tk));
+  // 先按逗号/分号/换行切分并保留空段（连续分隔符、首尾分隔符即缺失间期）；段内空白折叠为分隔
+  var segParts=str.split(/[,;；\n]/);
+  var tokenIdx=0;
+  for(var s=0;s<segParts.length;s++){
+    var part=segParts[s].trim();
+    if(part===''){
+      missing++;
+      missingPos.push(s+1);
+      continue;
+    }
+    var subs=part.split(/\s+/);
+    for(var k=0;k<subs.length;k++){
+      var tk=subs[k].trim();
+      if(tk==='')continue;
+      tokenIdx++;
+      if(!numRe.test(tk)||!isFinite(Number(tk))||Number(tk)<=0){
+        return {vals:[],missing:missing,missingPos:missingPos,error:'第 '+tokenIdx+' 个间期「'+tk+'」无效：须为完整正数（如 800），不能含字母后缀或缺失'};
+      }
+      vals.push(Number(tk));
+    }
   }
-  return {vals:vals,error:null};
+  return {vals:vals,missing:missing,missingPos:missingPos,error:null};
 }
 function std(arr){
   if(arr.length<2)return 0;
@@ -225,7 +243,14 @@ function calc(){
   var P=parseRR(raw);
   var rr=P.vals;
   var el=document.getElementById('rrData');
+  var strict=document.getElementById('strictMode').checked;
+  var posStr=P.missingPos&&P.missingPos.length?P.missingPos.slice(0,10).join('、'):'';
   if(P.error){el.classList.add('input-error');document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">'+ToolBox.escHtml(P.error)+'</div>';return;}
+  if(P.missing>0&&strict){
+    el.classList.add('input-error');
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">检测到 '+P.missing+' 个空段/缺失间期（分隔位置：第 '+posStr+' 段）；严格模式下存在缺失即不出 RMSSD/SDNN 等指标结论，请补全缺失值或删除多余分隔符后重算。</div>';
+    return;
+  }
   if(rr.length<2){
     el.classList.add('input-error');
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">请输入至少 2 个有效的 R-R 间期（单位 ms）</div>';
@@ -245,6 +270,7 @@ function calc(){
   var sdDiff=std(diffs);
   var meanHR=meanNN>0?(60000/meanNN):0;
   var cvrr=meanNN>0?(sdnn/meanNN*100):0;
+  var missNote=P.missing>0?'<p style="font-size:12px;color:var(--warning);margin-top:6px;">⚠ 已跳过 '+P.missing+' 个空段/缺失间期（分隔位置：第 '+posStr+' 段）；缺失会改变相邻间期的邻接关系，以下指标基于剩余 '+n+' 个间期，仅供参考，建议补全数据后重算。</p>':'';
   // 评级基于 RMSSD（短时记录，成年人粗略参考）
   var grade,gradeCls,advise;
   if(rmssd>=60){grade='优秀';gradeCls='grade-excellent';advise='副交感张力高，恢复良好，可承受高强度训练。';}
@@ -265,6 +291,7 @@ function calc(){
     '</div>'+
     '<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">自主神经恢复：'+grade+'</span> <span style="font-size:12px;color:var(--text-muted);">（基于RMSSD，共'+n+'个间期）</span></div>'+
     '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">数据质量提示：指标仅基于本次连续输入的 '+n+' 个间期；伪差、漏搏、异位搏动、呼吸与记录长度都会影响 RMSSD/SDNN，结果不能用于医疗诊断。</p>'+
+    missNote+
     '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>';try{ if(typeof rmssd==='number'&&isFinite(rmssd)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:rmssd,unit:'',bands:[{"lo":60,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":40,"hi":60,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":20,"hi":40,"label":{"zh":"一般","en":"Fair"},"color":"#92400E"},{"lo":null,"hi":20,"label":{"zh":"偏低","en":"Low"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   saveHistory(n,meanHR,sdnn,rmssd,pnn50);

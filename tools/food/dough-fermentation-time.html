@@ -23,7 +23,7 @@
 .dough-chip:hover{border-color:var(--primary);color:var(--primary);}
 .dough-chip.active{background:var(--gradient-primary);color:#fff;border-color:transparent;}
 .temp-scale{display:flex;gap:2px;margin:8px 0;}
-.temp-scale .ts-bar{flex:1;height:6px;border-radius:3px;}
+.temp-scale .ts-bar{height:6px;border-radius:3px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -140,9 +140,9 @@
 
     <h3>选择面团类型</h3>
     <div class="dough-chips" id="dough-chips">
-      <button class="dough-chip active" onclick="selectDough('bread')">面包</button>
-      <button class="dough-chip" onclick="selectDough('mantou')">馒头</button>
-      <button class="dough-chip" onclick="selectDough('pizza')">披萨</button>
+      <button class="dough-chip active" data-type="bread" onclick="selectDough('bread', this)">面包</button>
+      <button class="dough-chip" data-type="mantou" onclick="selectDough('mantou', this)">馒头</button>
+      <button class="dough-chip" data-type="pizza" onclick="selectDough('pizza', this)">披萨</button>
     </div>
 
     <div class="input-row">
@@ -300,31 +300,63 @@
 <script>
 var currentDough = 'bread';
 
+// 温度色段、刻度边界与指针共用同一 0–45°C 线性映射，避免色段等宽而指针按线性定位造成误读
+var TEMP_MIN = 0, TEMP_MAX = 45;
+var TEMP_SEGMENTS = [
+  { lo: 0,  hi: 10, color: '#1D4ED8', title: '0-10°C' },
+  { lo: 10, hi: 18, color: '#60A5FA', title: '10-18°C' },
+  { lo: 18, hi: 30, color: '#065F46', title: '18-30°C' },
+  { lo: 30, hi: 35, color: '#92400E', title: '30-35°C' },
+  { lo: 35, hi: 45, color: '#B91C1C', title: '35°C+' }
+];
+function __doughPct(t){ return Math.max(0, Math.min(100, (t - TEMP_MIN) / (TEMP_MAX - TEMP_MIN) * 100)); }
+
 var doughBase = {
   bread: { name: '面包', baseTime: 90, baseYeast: 1 },
   mantou: { name: '馒头', baseTime: 60, baseYeast: 1 },
   pizza: { name: '披萨', baseTime: 120, baseYeast: 1 }
 };
 
-function selectDough(type) {
+function selectDough(type, btn) {
+  if (!doughBase[type]) return;
   currentDough = type;
-  document.querySelectorAll('.dough-chip').forEach(function(c) {
+  var chips = document.querySelectorAll('.dough-chip');
+  chips.forEach(function(c) {
     c.classList.remove('active');
   });
-  event.target.classList.add('active');
+  // 显式传入触发按钮；程序调用未传按钮时按 data-type 匹配，不再依赖非标准全局 event。
+  var target = btn || null;
+  if (!target) {
+    chips.forEach(function(c) {
+      if (c.getAttribute('data-type') === type) target = c;
+    });
+  }
+  if (target) target.classList.add('active');
   calc();
 }
 
 function calc() {
-  // 仅空串/NaN 回退默认值；0°C 是页面允许的冷藏温度（input min=0），原样进算，不再被静默改成 25°C
   var rawTemp = document.getElementById('temp').value.trim();
   var rawYeast = document.getElementById('yeast').value.trim();
-  var temp = rawTemp === '' || isNaN(parseFloat(rawTemp)) ? 25 : parseFloat(rawTemp);
-  var yeast = rawYeast === '' || isNaN(parseFloat(rawYeast)) ? 1 : parseFloat(rawYeast);
+  // 空串/未选择单独拦截，不静默回填默认 25°C / 1%；0°C 是合法冷藏温度（input min=0），原样进算
+  if (rawTemp === '' || isNaN(parseFloat(rawTemp))) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写环境温度（°C）。</p>';
+    return;
+  }
+  if (rawYeast === '' || isNaN(parseFloat(rawYeast))) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写酵母用量（%）。</p>';
+    return;
+  }
+  var temp = parseFloat(rawTemp);
+  var yeast = parseFloat(rawYeast);
 
-  // 酵母为 0 时公式除零，属定义域外，显式提示；温度负值同样无效
-  if (temp < 0 || yeast <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效数值</p>';
+  // 模型适用范围：温度 0–45°C、酵母 0.1–5%；定义域外显式提示，不出结论
+  if (temp < 0 || temp > 45) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">环境温度须在 0–45°C 之间；超出该范围时 Q10 经验模型不适用。</p>';
+    return;
+  }
+  if (yeast <= 0 || yeast < 0.1 || yeast > 5) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">酵母用量须在 0.1–5% 之间；酵母为 0 时公式除零，属定义域外。</p>';
     return;
   }
 
@@ -336,14 +368,17 @@ function calc() {
   var yeastFactor = d.baseYeast / yeast;
   var fermentTime = d.baseTime * tempFactor * yeastFactor;
 
-  // 限制合理范围
-  fermentTime = Math.max(15, Math.min(fermentTime, 720));
+  // 模型常用范围 15–720 分钟；超出不静默截断成精确预测，标注为外推估算并说明模型局限
+  var outOfRange = fermentTime < 15 || fermentTime > 720;
 
-  var hours = Math.floor(fermentTime / 60);
-  var mins = Math.round(fermentTime % 60);
+  // 先对总分钟数取整，再拆小时/分钟，避免余数进位后出现「1小时60分钟」
+  var totalMin = Math.round(fermentTime);
+  var hours = Math.floor(totalMin / 60);
+  var mins = totalMin % 60;
   var timeStr = '';
   if (hours > 0) timeStr = hours + '小时' + mins + '分钟';
   else timeStr = mins + '分钟';
+  if (outOfRange) timeStr += '（约，外推值）';
 
   // 温度状态
   var tempStatus = '';
@@ -360,22 +395,28 @@ function calc() {
   html += '<div class="stat-card"><div class="val">' + yeast + '%</div><div class="lbl">酵母用量</div></div>';
   html += '<div class="stat-card"><div class="val"><span class="grade-tag ' + tempClass + '">' + tempStatus + '</span></div><div class="lbl">温度评价</div></div>';
   html += '</div>';
+  if (outOfRange) {
+    html += '<div class="tip-box tip-warn" style="margin-top:12px;">当前输入估算时间已超出本模型 15–720 分钟的常用范围，以上为 Q10 经验式外推值，仅供参考；实际发酵状态请以面团体积、组织与手感为准。</div>';
+  }
 
-  // 温度刻度可视化
+  // 温度刻度可视化：色段宽度、刻度边界、指针共用同一 0–45°C 线性映射
   html += '<div style="margin-top:16px;">';
   html += '<div style="font-size:13px;margin-bottom:6px;">温度区间</div>';
   html += '<div class="temp-scale">';
-  html += '<div class="ts-bar" style="background:#1D4ED8;" title="0-10°C"></div>';
-  html += '<div class="ts-bar" style="background:#60A5FA;" title="10-18°C"></div>';
-  html += '<div class="ts-bar" style="background:#065F46;" title="18-30°C"></div>';
-  html += '<div class="ts-bar" style="background:#92400E;" title="30-35°C"></div>';
-  html += '<div class="ts-bar" style="background:#B91C1C;" title="35°C+"></div>';
+  TEMP_SEGMENTS.forEach(function(seg){
+    var w = (seg.hi - seg.lo) / (TEMP_MAX - TEMP_MIN) * 100;
+    html += '<div class="ts-bar" style="width:' + w.toFixed(2) + '%;background:' + seg.color + ';" title="' + seg.title + '"></div>';
+  });
   html += '</div>';
-  html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">';
-  html += '<span>0°</span><span>10°</span><span>18°</span><span>30°</span><span>35°</span><span>45°</span>';
+  html += '<div style="position:relative;height:16px;margin-top:4px;font-size:10px;color:var(--text-muted);">';
+  [0, 10, 18, 30, 35, 45].forEach(function(b){
+    var p = __doughPct(b);
+    var tx = b === 0 ? '0' : (b === 45 ? '-100%' : '-50%');
+    html += '<span style="position:absolute;left:' + p.toFixed(2) + '%;transform:translateX(' + tx + ');">' + b + '°</span>';
+  });
   html += '</div>';
   // 当前温度标记
-  var tempPct = Math.max(0, Math.min(100, temp / 45 * 100));
+  var tempPct = __doughPct(temp);
   html += '<div style="position:relative;height:20px;margin-top:4px;">';
   html += '<div style="position:absolute;left:' + tempPct + '%;transform:translateX(-50%);font-size:18px;">▲</div>';
   html += '<div style="position:absolute;left:' + tempPct + '%;transform:translateX(-50%);top:16px;font-size:11px;color:var(--primary);font-weight:600;">' + temp + '°C</div>';
@@ -495,6 +536,8 @@ function __dough_fermentation_timeSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 面团类型只存在于变量/按钮组中，快照必须一并记录，否则历史回放会沿用当前类型
+    out['__doughType']=currentDough;
     return out;
 }
 function __dough_fermentation_timeResText(){
@@ -517,6 +560,7 @@ function __dough_fermentation_timeTime(t){
 }
 function __dough_fermentation_timeRender(keys,rk,en){
     try{
+        keys=keys.filter(function(k){return k!=='__doughType';});
         var arr=TBKit.history.list().slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
@@ -534,6 +578,10 @@ function __dough_fermentation_timeRender(keys,rk,en){
             try{
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
+                    if(k==='__doughType'){
+                        if(doughBase[rec[k]]) selectDough(rec[k]);
+                        continue;
+                    }
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();

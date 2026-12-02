@@ -334,6 +334,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
+    var __rb=document.getElementById('ktvRefBar');if(__rb)__rb.innerHTML='';
     var __ig=__tbInputGuard(['preBUN', 'postBUN', 'duration', 'weightLoss', 'postWeight'],["透析前 BUN (mmol/L)", "透析后 BUN (mmol/L)", "透析时间 (分钟)", "体重减少量 (kg)", "透析后体重 (kg)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var preBUN=parseFloat(document.getElementById('preBUN').value)||0;
   var postBUN=parseFloat(document.getElementById('postBUN').value)||0;
@@ -420,15 +421,19 @@ var preBUN=parseFloat(document.getElementById('preBUN').value)||0;
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   // —— S3 参考区间标尺（G06-S3 医疗首选增强）——
+  // 分带与主结论共用同一频次目标 targetKtV：≥目标+0.2 理想、≥目标 达标、目标−0.2~目标 临界、以下 不足
   try{
     if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){
+      var __ktvLo=Math.max(0,targetKtV-0.2);
       var __ktvBands=[
-        {lo:0,hi:1.0,label:{zh:'不足',en:'Low'},color:'#B91C1C'},
-        {lo:1.0,hi:1.2,label:{zh:'临界',en:'Borderline'},color:'#92400E'},
-        {lo:1.2,hi:1.4,label:{zh:'达标',en:'Adequate'},color:'#1D4ED8'},
-        {lo:1.4,hi:null,label:{zh:'理想',en:'Ideal'},color:'#065F46'}
+        {lo:0,hi:__ktvLo,label:{zh:'不足',en:'Low'},color:'#B91C1C'},
+        {lo:__ktvLo,hi:targetKtV,label:{zh:'临界',en:'Borderline'},color:'#92400E'},
+        {lo:targetKtV,hi:targetKtV+0.2,label:{zh:'达标',en:'Adequate'},color:'#1D4ED8'},
+        {lo:targetKtV+0.2,hi:null,label:{zh:'理想',en:'Ideal'},color:'#065F46'}
       ];
-      TBKit.chart.refBar('#ktvRefBar',{value:spKtV,unit:'',min:0,max:2.5,bands:__ktvBands,title:'spKt/V 透析充分性标尺'});
+      var __ktvEn=false;try{__ktvEn=TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();}catch(e0){}
+      var __ktvTitle=__ktvEn?('spKt/V scale ('+freq+' sessions/wk, target ≥'+targetKtV.toFixed(1)+')'):('spKt/V 标尺（每周'+freq+'次，目标≥'+targetKtV.toFixed(1)+'）');
+      TBKit.chart.refBar('#ktvRefBar',{value:spKtV,unit:'',min:0,max:Math.max(2.5,targetKtV+0.5),bands:__ktvBands,title:__ktvTitle});
     }
   }catch(e){}
 }

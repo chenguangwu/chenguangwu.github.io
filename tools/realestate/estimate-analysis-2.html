@@ -133,7 +133,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 计算公式</div>
   <div class="formula-eq">NPV = −I₀ + Σ CF ÷ (1+r)^t + RV ÷ (1+r)^n，内部收益率 IRR 令 NPV = 0</div>
-  <p class="formula-desc" data-zh="把一次性初始投资、逐年净现金流与项目期末残值统一折现到当前时点。净现值大于 0 且内部收益率高于折现率时项目创造价值，两者出现背离（如 NPV 为正而 IRR 偏低）时以 NPV 为准。静态回收期按未折现现金流计算，动态回收期取累计折现值首次覆盖投资额的时点，并在年内线性插值。计算在浏览器本地完成，数据不会上传。"></p>
+  <p class="formula-desc" data-zh="把一次性初始投资、逐年净现金流与项目期末残值统一折现到当前时点。净现值大于 0 且内部收益率高于折现率时项目创造价值，两者出现背离（如 NPV 为正而 IRR 偏低）时以 NPV 为准。静态回收期按未折现现金流计算；动态回收期把期末残值按其终期现值一并计入累计折现现金流，取累计值首次覆盖投资额的时点并在年内线性插值；NPV 恰为 0 时按盈亏平衡处理，不计为负。计算在浏览器本地完成，数据不会上传。"></p>
 </div>
 
 <div class="input-row">
@@ -154,7 +154,7 @@
 </div>
 <div class="input-row">
   <label for="yrs">项目期 n（年）</label>
-  <input type="number" id="yrs" value="10" step="1" min="1" oninput="calc()" placeholder="如 10">
+  <input type="number" id="yrs" value="10" step="1" min="1" max="50" oninput="calc()" placeholder="如 10（1–50 整数年）">
 </div>
 <div class="toolbar"><div id="estimate_analysis_2Presets"></div><button type="button" class="btn primary" onclick="calc()">测算</button><button class="btn" type="button" onclick="__estimate_analysis_2Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyResult()">复制结果</button></div>
 <div class="result-box" id="res"></div> <div id="estimate_analysis_2Table"></div> <div id="estimate_analysis_2Diff"></div> <div id="estimate_analysis_2Chart"></div> <div id="estimate_analysis_2Hist"></div>
@@ -238,14 +238,16 @@
 <script>
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var inv=parseFloat(document.getElementById("inv").value);
-  var cf=parseFloat(document.getElementById("cf").value);
-  var rv=parseFloat(document.getElementById("rv").value);
-  var disc=parseFloat(document.getElementById("disc").value);
-  var yrs=parseInt(document.getElementById("yrs").value,10);
-  if(!isFinite(rv)){rv=0;}
-  if(!(inv>0)||!isFinite(cf)||!(yrs>0)){document.getElementById("res").innerHTML='<p>请填写有效的初始投资额、年净现金流与项目期</p>';return;}
-  if(!isFinite(disc)||disc<0){disc=0;}
+  var invRaw=document.getElementById("inv").value,cfRaw=document.getElementById("cf").value,rvRaw=document.getElementById("rv").value,discRaw=document.getElementById("disc").value,yrsRaw=document.getElementById("yrs").value;
+  var inv=parseFloat(invRaw),cf=parseFloat(cfRaw),rv=parseFloat(rvRaw),disc=parseFloat(discRaw),yrs=parseFloat(yrsRaw);
+  var err='';
+  if(!(inv>0)){err='请填写有效的初始投资额（需大于 0）。';}
+  else if(!isFinite(cf)){err='请填写有效的年净现金流数值。';}
+  else if(!isFinite(rv)){rv=0;}
+  else if(rv<0){err='期末残值不能为负数。';}
+  else if(!isFinite(disc)||disc<0){err='折现率需为不小于 0 的有效数值（0 表示不折现）。';}
+  else if(String(yrsRaw).trim()===''||!isFinite(yrs)||!Number.isInteger(yrs)||yrs<1||yrs>50){err='项目期需为 1–50 之间的整数年，不支持截断或非整数年限。';}
+  if(err){document.getElementById("res").innerHTML='<p style="color:var(--danger);">'+err+'</p>';return;}
   var r=disc/100;
   function npvAt(x){var s=0,i;for(i=1;i<=yrs;i++){s+=cf/Math.pow(1+x,i);}return s+rv/Math.pow(1+x,yrs)-inv;}
   var pv=0,i;
@@ -261,11 +263,17 @@ function calc(){
   }
   var statPay=cf>0?inv/cf:null;
   var dynPay=null,cum=0,prev=0,t;
-  if(cf>0){
-    for(t=1;t<=yrs;t++){prev=cum;cum+=cf/Math.pow(1+r,t);if(cum>=inv){dynPay=(t-1)+(inv-prev)/(cum-prev);break;}}
+  for(t=1;t<=yrs;t++){
+    prev=cum;
+    cum+=cf/Math.pow(1+r,t);
+    if(t===yrs&&rv>0) cum+=pvRv;
+    if(cum>=inv){dynPay=(t-1)+(inv-prev)/(cum-prev);break;}
   }
   var undisc=cf*yrs+rv;
-  var verdict=npv>0?'净现值为正，按该折现率该项目创造价值':'净现值为负，按该折现率该项目不创造价值';
+  var verdict;
+  if(npv>1e-9){verdict='净现值为正，按该折现率该项目创造价值';}
+  else if(npv<-1e-9){verdict='净现值为负，按该折现率该项目不创造价值';}
+  else{verdict='净现值恰为 0，按该折现率项目处于盈亏平衡，未创造超额价值';}
   if(ir!==null){verdict+=ir>r?'，且 IRR 高于折现率，财务上可行':'，但 IRR 低于折现率，财务上不可行';}
   var html='<p>净现值 NPV：<strong style="color:var(--primary);">'+fmt(npv,2)+' 万元</strong></p>'+
     '<p>内部收益率 IRR：<strong>'+irrTxt+'</strong></p>'+

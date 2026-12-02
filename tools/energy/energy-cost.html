@@ -132,8 +132,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入功率 P（瓦）、用电时长 h（小时）与电价，求电费。">Compute electricity cost from power rating, hours of use and the unit tariff, including daily, monthly and yearly totals, plus tiered and peak-valley time-of-use bill comparisons.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">电器电费（本页代码口径，功率 P 为瓦特须先转千瓦）：电费 = P÷1000×h×rate（元，rate 为元/kWh）；联动量：耗电量 = P÷1000×h（kWh）、单位时间成本 = 电费÷h（元/h）。校验：三项输入空值守卫，空值即提示；用电时长须 &gt;0、功率与电价不得为负，否则提示并中止。判据：无固定分级，电费与功率、时长、电价线性相关，功率减半电费即减半。</div>
-      <p class="formula-desc">输入功率 P（瓦）、用电时长 h（小时）与电价，求电费。</p>
+      <div class="formula-eq">电器电费（本页代码口径，功率 P 为瓦特须先转千瓦）：电费 = P÷1000×h×rate（元，rate 为元/kWh）；联动量：耗电量 = P÷1000×h（kWh）、单位时间成本 = 电费÷h（元/h）。校验：三项输入空值守卫，空值即提示；功率与电价不得为负，否则提示并中止。用电时长 h=0 为合法零值：耗电量与电费均为 0，单位时间成本因时长为 0 标「不适用」，不得除零出无穷值。判据：无固定分级，电费与功率、时长、电价线性相关，功率减半电费即减半。</div>
+      <p class="formula-desc">输入功率 P（瓦）、用电时长 h（小时）与电价，求电费；h=0 时电量与电费为 0。</p>
     </div>
 
     <div class="input-row">
@@ -244,12 +244,14 @@ function calcTool(){
             const __raw=id=>{const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
             if(['P','h','rate'].some(id=>__raw(id)==='')){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en0?'Enter power, hours and price before calculating.':'请填写功率、时长、电价后再计算。')+'</p>');return;}
             const P=Number(__raw('P')),h=Number(__raw('h')),rate=Number(__raw('rate'));
-            if(!Number.isFinite(P)||!Number.isFinite(h)||!Number.isFinite(rate)||!(h>0)||P<0||rate<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en0?'Operating hours must be greater than 0; power and price cannot be negative.':'用电时长须大于 0，功率与电价不能为负。')+'</p>');return;}
-            const cost=P/1000*h*rate;
+            if(!Number.isFinite(P)||!Number.isFinite(h)||!Number.isFinite(rate)||P<0||rate<0||h<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en0?'Power, hours and price must be non-negative numbers.':'功率、时长与电价不能为负。')+'</p>');var __ec=document.getElementById('energy_costTable');if(__ec)__ec.innerHTML='';return;}
+            const kwh=P/1000*h;
+            const cost=kwh*rate;
+            const unitCost=h>0?(cost/h).toFixed(3):'不适用';
             const __g1=dataGrid([
                 [cost.toFixed(2),'电费 (元)'],
-                [(P/1000*h).toFixed(3), '耗电量 (kWh)'],
-                [(cost/h).toFixed(3), '单位时间成本 (元/h)']
+                [kwh.toFixed(3), '耗电量 (kWh)'],
+                [unitCost, '单位时间成本 (元/h)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('P').value = '1500';
@@ -263,18 +265,20 @@ function __energy_costExtras(){
     function __energy_costRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var P=num('P'),h=num('h'),rate=num('rate');
-    var cost=P/1000*h*rate;
-    if (!isFinite(__energy_costNum('P')) || !isFinite(__energy_costNum('h')) || !isFinite(__energy_costNum('rate'))) return;
+    if (!isFinite(__energy_costNum('P')) || !isFinite(__energy_costNum('h')) || !isFinite(__energy_costNum('rate')) || P<0||rate<0||h<0) { var __tc=document.getElementById('energy_costTable'); if(__tc)__tc.innerHTML=''; return; }
+    var kwh=P/1000*h;
+    var cost=kwh*rate;
+    var unitCost=h>0?(cost/h).toFixed(3):'不适用';
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#energy_costTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['电费 (元)', cost.toFixed(2)],
-            ['耗电量 (kWh)', (P/1000*h).toFixed(3)],
-            ['单位时间成本 (元/h)', (cost/h).toFixed(3)],
+            ['耗电量 (kWh)', kwh.toFixed(3)],
+            ['单位时间成本 (元/h)', unitCost],
         ]
     });
-    TBKit.history.record({P:__energy_costRaw('P'), h:__energy_costRaw('h'), rate:__energy_costRaw('rate'), cost:cost});
+    TBKit.history.record({P:__energy_costRaw('P'), h:__energy_costRaw('h'), rate:__energy_costRaw('rate'), cost:cost, unitCost:unitCost});
     function __energy_costRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#energy_costHist',function(rec){ __energy_costRestore(rec); calcTool(); });
     TBKit.util.diffBox('#energy_costDiff',['cost']);

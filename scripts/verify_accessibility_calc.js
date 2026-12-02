@@ -153,6 +153,31 @@ const CASES = [
   "clicks": ["supported=true;globalThis.speechSynthesis={getVoices:function(){return [{name:'Only English',lang:'en-US',localService:true}];},speaking:false,paused:false,speak:function(){},cancel:function(){},pause:function(){},resume:function(){}};document.getElementById('langFilter').value='zh';loadVoices();var __n=document.getElementById('voiceNotice').textContent;var __d=document.getElementById('voiceSel').disabled;var __o=document.getElementById('voiceSel').textContent;document.getElementById('langFilter').value='';loadVoices();var __all=document.getElementById('voiceSel').value;document.getElementById('__tbProbe').textContent='VOICEFILTER '+((__n.indexOf('没有匹配')>=0&&__n.indexOf('不再静默回退')>=0&&__d&&__o.indexOf('Only English')<0&&__all==='Only English')?'OK':'BAD '+__n+'/'+__o+'/'+__all);"],
   "expect": ["VOICEFILTER OK"],
   "ref": "无匹配不回退：桩只有 en-US 语音，筛选 zh ⇒ 列表显示“没有匹配的中文（zh）语音”并禁用，提示明确不回退为全部；切回“全部”后才出现 Only English 并可主动选择。旧实现静默 filtered=voices，探针会红。"
+},
+{
+  "slug": "accessibility/voice-synthesis",
+  "inputs": {"rate": "1", "pitch": "0", "vol": "0", "text": "abcde"},
+  "clicks": ["__vsSlider(document.getElementById('pitch'));__vsSlider(document.getElementById('vol'));var s=__vsStat();var rows=__vsRows().map(function(r){return r[0]+'='+r[1];}).join('|');var pv=document.getElementById('pitchVal').textContent;var vv=document.getElementById('volVal').textContent;document.getElementById('__tbProbe').textContent='VSZERO '+((s.pitch===0&&s.vol===0&&s.rate===1&&rows.indexOf('音调=0')>=0&&rows.indexOf('音量=0')>=0&&rows.indexOf('音调=1')<0&&pv==='0'&&vv==='0')?'OK':'BAD '+s.pitch+'/'+s.vol+'/'+rows+'/'+pv+'/'+vv);"],
+  "expect": ["VSZERO OK"],
+  "ref": "零音调/零音量合法：pitch=0、vol=0 不得被 ||1 吞成 1；统计表行与滑块标签均显示 0，默认 1.0 态不含该组合。旧实现 __vsStat 用 parseFloat||1 ⇒ pitch/vol 恒为 1，探针必红。"
+},
+{
+  "slug": "accessibility/ramp-slope",
+  "clicks": ["document.getElementById('height').value='90';document.getElementById('ratio').value='10';document.getElementById('sceneSel').value='resident';calc();document.getElementById('height').value='';calc();var st=__rampSlopeState;var res=__ramp_slopeResText();var r=document.getElementById('result').innerHTML;var ok=st.ok===false&&st.msg===''&&st.segments===1&&res===''&&r.indexOf('请输入有效')>=0&&document.getElementById('grid').innerHTML===''&&document.getElementById('rampSvg').innerHTML==='';document.getElementById('__tbProbe').textContent='RAMPRESET '+(ok?'OK':'BAD '+JSON.stringify(st)+'/'+res+'/'+r);"],
+  "expect": ["RAMPRESET OK"],
+  "ref": "失效后状态链重置：先算 90/1:10/居住区得到旧校核状态，再清空高差 calc ⇒ __rampSlopeState 复位（ok=false、msg 空、segments=1），ResText 返回空串（错误提示不得进导出/历史），grid 与 SVG 清空。旧实现只清界面不清 state、ResText 仍取旧结论 ⇒ 探针红。"
+},
+{
+  "slug": "accessibility/ramp-slope",
+  "clicks": ["document.getElementById('height').value='100000000';document.getElementById('ratio').value='12';calc();var st=__rampSlopeState;var r=document.getElementById('result').innerHTML;var ok=st.ok===false&&st.segments===1&&r.indexOf('请输入有效')>=0&&r.indexOf('1–300')>=0;document.getElementById('__tbProbe').textContent='RAMPRANGE '+(ok?'OK':'BAD '+JSON.stringify(st)+'/'+r);"],
+  "expect": ["RAMPRANGE OK"],
+  "ref": "范围与有限性校验：高差 1e8 超出 1–300 域 ⇒ 判无效、复位状态、不进入分段/绘图，结果区提示有效域范围。旧实现只判正数 ⇒ segments 约百万级、同步追加 SVG，探针红。"
+},
+{
+  "slug": "accessibility/braille-translator",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/accessibility/braille-translator.html','utf8');var fn=src.slice(src.indexOf('function renderAlphaRef'),src.indexOf('renderAlphaRef();'));var ok=fn.indexOf('var dotOrder = [1,4,2,5,3,6]')>=0&&fn.indexOf('dotOrder.length')>=0&&fn.indexOf('for(var i = 1; i <= 6; i++)')<0;document.getElementById('__tbProbe').textContent='BRAILREF '+(ok?'OK':'BAD');"],
+  "expect": ["BRAILREF OK"],
+  "ref": "对照图行列顺序（源码形态，harness 不解析 innerHTML 子节点）：renderAlphaRef 必须复用结果图同一行主序 [1,4,2,5,3,6]（左列 1/2/3，右列 4/5/6），旧的按 1–6 顺序逐格填充循环必须消失。点位映射表正确性由既有 unicode 输出用例（ab/12/1a/A）端到端覆盖。"
 }
 ];
 async function main() {

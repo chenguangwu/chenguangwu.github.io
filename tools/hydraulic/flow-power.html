@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="根据净水头、流量与水轮机效率计算发电功率与年发电量">From net head, diversion flow and turbine/generator efficiencies, compute electrical output and, with annual utilisation hours, estimate annual generation for small hydropower appraisal.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">水力发电双功率口径（本页代码口径）：综合效率 η=η₁÷100×η₂÷100（水轮机×发电机效率）；发电功率 P=9.81×Q×H×η（kW，Q 流量 m³/s、H 净水头 m，含效率）；年发电量 E=P×年利用小时（kWh、折万kWh=E÷10⁴）；马力=P÷735.5；水流功率=9.81×Q×H（kW，不含 η 的独立输出）。校验：任一输入非数字提示「请输入有效的数字参数」，水头/流量/效率 ≤0 提示须大于 0 并中止。判据：年利用小时 &gt;6000 警示核实运行方式；η&lt;0.7 警示综合效率偏低、检查选型。</div>
+      <div class="formula-eq">水力发电双功率口径（本页代码口径）：综合效率 η=η₁÷100×η₂÷100（水轮机×发电机效率）；发电功率 P=9.81×Q×H×η（kW，Q 流量 m³/s、H 净水头 m，含效率）；年发电量 E=P×年利用小时（kWh、折万kWh=E÷10⁴、折 MWh=E÷1000）；公制马力 PS=P÷0.7355（1 PS=0.7355 kW）；水流功率=9.81×Q×H（kW，不含 η 的独立输出）。校验：任一输入非数字或非有限值提示「请输入有效的数字参数」，水头/流量/效率 ≤0 提示须大于 0 并中止；单项效率超过 100% 中止；年利用小时超出 0~8784 h（闰年全年 366×24=8784 h）中止。判据：年利用小时 &gt;6000 警示核实运行方式；η&lt;0.7 警示综合效率偏低、检查选型。</div>
       <p class="formula-desc">根据净水头、流量与水轮机效率计算发电功率与年发电量</p>
     </div>
     <div class="input-row">
@@ -207,12 +207,14 @@ function calc(){
   var h=getId('h'),q=getId('q'),et1=getId('et1'),et2=getId('et2'),hours=getId('hours');
   var resBox=document.getElementById('res');
   var vals={h:h,q:q,et1:et1,et2:et2,hours:hours};
-  for(var k in vals){if(isNaN(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
-  if(h<=0||q<=0||et1<=0||et2<=0||hours<0){resBox.innerHTML='<div class="tip-box tip-error">水头、流量、效率须大于0</div>';lastResult='';return;}
+  for(var k in vals){if(isNaN(vals[k])||!isFinite(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
+  if(h<=0||q<=0||et1<=0||et2<=0){resBox.innerHTML='<div class="tip-box tip-error">水头、流量、效率须大于 0</div>';lastResult='';return;}
+  if(et1>100||et2>100){resBox.innerHTML='<div class="tip-box tip-error">单项效率不得超过 100%</div>';lastResult='';return;}
+  if(hours<0||hours>8784){resBox.innerHTML='<div class="tip-box tip-error">年利用小时须在 0~8784 h 之间（全年最多 366×24=8784 h）</div>';lastResult='';return;}
   var eta=et1/100*et2/100;
   var P=9.81*q*h*eta;
   var E=P*hours;
-  var Pphp=P/735.5;
+  var Pphp=P/0.7355;
   var Ewan=E/1e4;
   var flowPower=1000*9.81*q*h/1000;
   var html='<div class="data-grid">'+
@@ -223,9 +225,9 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+fmt(eta*100,2)+'%</div><div class="label">综合效率</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(Pphp,1)+'</div><div class="label">功率 (马力)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(Pphp,1)+'</div><div class="label">功率 (公制马力 PS)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(flowPower,1)+'</div><div class="label">水流功率 (kW)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(E/1e6,3)+'</div><div class="label">年发电量 (MWh)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(E/1000,3)+'</div><div class="label">年发电量 (MWh)</div></div>'+
     '</div>';
   if(hours>6000){html+='<div class="tip-box tip-warn">年利用小时数 '+fmt(hours,0)+' 偏高，需核实电站运行方式</div>';}
   if(eta<0.7){html+='<div class="tip-box tip-warn">综合效率 '+fmt(eta*100,1)+'% 偏低，建议检查水轮机选型与工况</div>';}
@@ -250,7 +252,8 @@ function saveHistory(){
   if(typeof lastResult==='undefined'||!lastResult) return;
   try{
     var h=getId('h'),q=getId('q'),et1=getId('et1'),et2=getId('et2'),hours=getId('hours');
-    if([h,q,et1,et2,hours].some(isNaN))return;
+    if([h,q,et1,et2,hours].some(function(x){return isNaN(x)||!isFinite(x);}))return;
+    if(h<=0||q<=0||et1<=0||et2<=0||et1>100||et2>100||hours<0||hours>8784)return;
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();

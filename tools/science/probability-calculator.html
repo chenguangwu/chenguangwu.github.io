@@ -148,7 +148,7 @@ label{margin-top:10px;}
      <h2 data-zh="🧮 概率计算器">🧮 Probability Calculator</h2>
     <p style="color:var(--text-muted);font-size:13px;margin-bottom:8px;" data-zh="常见概率分布计算与可视化">Compute event probabilities for common discrete and continuous distributions and visualise the distribution curve.</p>    <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数 CDF 用 expm1 稳定计算、区间概率用 e^(−λa)·(1−e^(−λ(b−a))) 避免尾部相消、逆 CDF 支持 p=0→0 与 p=1→+∞（无有限分位数）；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)；互斥时交为 0，但须先满足 P(A)+P(B)≤1，否则输入与互斥假设冲突并中止计算，并集直接取 P(A)+P(B)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
+      <div class="formula-eq">概率计算（本页代码口径，六模式）：正态 between P(a≤X≤b)=Φ((b−μ)÷σ)−Φ((a−μ)÷σ)（Φ 由 erf 实现，另支持 pdf/cdf/逆 cdf；逆 cdf 用 Acklam 有理逼近 + Halley 校正，输出 10 位小数并回代校验误差）；二项 pmf=C(n,k)·p^k·(1−p)^(n−k)、between=CDF(b)−(a&gt;0 时 CDF(a−1) 否则 0)；泊松 pmf=λ^k·e^(−λ)÷k!；均匀、指数 CDF 用 expm1 稳定计算、区间概率用 e^(−λa)·(1−e^(−λ(b−a))) 避免尾部相消、逆 CDF 支持 p=0→0 与 p=1→+∞（无有限分位数）；基本概率独立时 P(A∩B)=P(A)P(B)、P(A∪B)=P(A)+P(B)−P(A)P(B)；互斥时交为 0，但须先满足 P(A)+P(B)≤1，否则输入与互斥假设冲突并中止计算，并集直接取 P(A)+P(B)。校验：正态 σ&gt;0、逆 cdf 概率∈(0,1)、二项 n≥1 且 p∈[0,1]、泊松 λ≥0、均匀上界&gt;下界、指数 λ&gt;0、基本概率∈[0,1]，否则分项提示并中止；二项/泊松的 n、k 与区间端点按完整数值解析并校验为非负整数，小数或指数写法不会被 parseInt 截断，非法输入直接提示并停止。判据：无固定分级，各分布附 E(X)/Var(X) 卡片——正态 μ,σ²、二项 np,np(1−p)、泊松 λ,λ、均匀 (a+b)÷2,(b−a)²÷12、指数 1÷λ,1÷λ²。</div>
       <div class="formula-desc">正态分布概率按标准正态累积分布 Φ 求区间概率；二项/泊松等分布按各自概率质量函数累加，二项分布在 n 较大时可用正态近似。</div>
     </div>
 
@@ -301,8 +301,33 @@ function normalProb(a, b, mu, sigma){
   return (1-normalSF(zb)) - normalSF(-za);
 }
 
+// Acklam 有理逼近 + 两步 Halley 校正（用本页 normalCDF/normalPDF 回代）
+function normalInvStd(p){
+  const a=[-3.969683028665376e+01,2.209460984245205e+02,-2.759285104469687e+02,1.383577518672690e+02,-3.066479806614716e+01,2.506628277459239e+00];
+  const b=[-5.447609879822406e+01,1.615858368580409e+02,-1.556989798598866e+02,6.680131188771972e+01,-1.328068155288572e+01];
+  const c=[-7.784894002430293e-03,-3.223964580411365e-01,-2.400758277161838e+00,-2.549732539343734e+00,4.374664141464968e+00,2.938163982698783e+00];
+  const d=[7.784695709041462e-03,3.224671290700398e-01,2.445134137142996e+00,3.754408661907416e+00];
+  const pLow=0.02425, pHigh=1-pLow;
+  let x;
+  if(p<pLow){
+    const q=Math.sqrt(-2*Math.log(p));
+    x=(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  } else if(p<=pHigh){
+    const q=p-0.5, r=q*q;
+    x=(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1);
+  } else {
+    const q=Math.sqrt(-2*Math.log(1-p));
+    x=-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1);
+  }
+  for(let i=0;i<2;i++){
+    const e=normalCDF(x,0,1)-p;
+    const u=e/Math.exp(-0.5*x*x)*Math.sqrt(2*Math.PI);
+    x=x-u/(1+x*u/2); // Halley
+  }
+  return x;
+}
 function normalInv(p, mu, sigma){
-  return mu + sigma*Math.SQRT2*erfinv(2*p-1);
+  return mu + sigma*normalInvStd(p);
 }
 
 function binomialPMF(k, n, p){
@@ -561,7 +586,10 @@ function calculate(){
         if(p<=0||p>=1){ html = '<p style="color:var(--danger);">概率必须在 0 ~ 1 之间（不含端点）</p>'; }
         else {
           const x = normalInv(p, mu, sigma);
-          html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'P(X ≤ '+num(x)+') = '+fmt(p), x, 'inv');
+          const cdfBack = normalCDF(x, mu, sigma);
+          const errBack = Math.abs(cdfBack - p);
+          html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'P(X ≤ '+numPrecise(x)+') = '+fmt(p), x, 'inv');
+          html += '<div class="step-line" style="color:var(--text-muted);">回代校验：Φ(('+numPrecise(x)+' − '+num(mu)+') / '+num(sigma)+') = '+cdfBack.toFixed(12)+'，与输入概率之差 '+errBack.toExponential(3)+'；分位数按 Acklam 有理逼近 + Halley 校正计算，结果保留 10 位小数。</div>';
         }
       } else if(type === 'between'){
         const a = parseFloat(document.getElementById('x1').value);
@@ -797,6 +825,12 @@ function num(x){
   if(x===0) return '0';
   if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(6);
   return (Math.round(x*1e10)/1e10).toLocaleString();
+}
+function numPrecise(x){
+  if(!isFinite(x)) return '未定义';
+  if(x===0) return '0';
+  if(Math.abs(x)>=1e6||Math.abs(x)<1e-9) return x.toExponential(6);
+  return String(Number(x.toFixed(10)));
 }
 function fmt(x){
   if(!isFinite(x)) return '未定义';

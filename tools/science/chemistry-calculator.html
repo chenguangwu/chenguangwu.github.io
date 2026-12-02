@@ -384,14 +384,20 @@ function parseFormula(formula){
       }else{bad=true;return;}
     }
   }
-  for(const seg of segments){
+  let firstCoef=1;
+  for(let idx=0;idx<segments.length;idx++){
+    const seg=segments[idx];
     const m=seg.match(/^([0-9]+)([\s\S]*)$/);
     const coef=m?parseInt(m[1],10):1;
     const body=m?m[2]:seg;
     if(!body||!(coef>=1)){bad=true;break;}
-    addComp(body,coef);
+    // 首段前导数字是化学计量系数（表示几个该物质单元），不改变单个单元的摩尔质量；
+    // 结晶水等后续分段的系数才参与组成倍数。
+    if(idx===0) firstCoef=coef;
+    addComp(body,idx===0?1:coef);
     if(bad)break;
   }
+  result.coefficient=firstCoef;
   return bad?null:result;
 }
 
@@ -412,7 +418,7 @@ function calcMolarMass(formula){
       total: mass
     });
   }
-  return {totalMass, detail};
+  return {totalMass, detail, coefficient:parts.coefficient||1};
 }
 
 function renderCategories(){
@@ -585,6 +591,9 @@ function calcMolar(){
   let html = '<div class="molar-result">';
   html += `<div class="molar-mass">M = ${fmt(result.totalMass)} g/mol</div>`;
   html += `<div class="molar-detail">${ToolBox.escHtml(formula)} 的摩尔质量</div></div>`;
+  if(result.coefficient && result.coefficient!==1){
+    html += `<div class="formula-desc" style="margin:8px 0;">化学计量系数 ${result.coefficient} 只表示 ${result.coefficient} 个该物质单元，不参与单个单元的摩尔质量计算。</div>`;
+  }
   html += '<p><strong>组成详情：</strong></p>';
   html += '<table class="table-small"><thead><tr><th>元素</th><th>符号</th><th>个数</th><th>原子量</th><th>质量</th><th>质量分数</th></tr></thead><tbody>';
   for(const d of result.detail){
@@ -673,8 +682,10 @@ function calcConcentration(){
   } else if(type === 'mass_percent'){
     const solute = parseFloat(document.getElementById('concSolute').value);
     const solution = parseFloat(document.getElementById('concSolution').value);
-    if(isNaN(solute)||isNaN(solution)||solution<=0){
-      html = '<p style="color:var(--danger);">请输入有效值</p>';
+    if(!isFinite(solute)||!isFinite(solution)||solution<=0){
+      html = '<p style="color:var(--danger);">请输入有效值：溶质质量与溶液质量须为有限数，溶液质量须大于 0</p>';
+    } else if(solute<0||solute>solution){
+      html = '<p style="color:var(--danger);">溶质质量须在 0 到溶液质量之间（当前 '+fmt(solute)+' g > '+fmt(solution)+' g），否则质量分数会超过 100% 或为负，不符合物理含义</p>';
     } else {
       const w = solute / solution * 100;
       html = '<div class="molar-result">';
@@ -688,6 +699,7 @@ function calcConcentration(){
   const __h17=html;if((typeof __h17==='number'&&!isFinite(__h17))||/Infinity/.test(String(__h17))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h17)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h17;
 }
 
+function __t(zh,en){try{return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())?en:zh;}catch(e){return zh;}}
 function calcPh(){
   const type = document.getElementById('phType').value;
   const val = parseFloat(document.getElementById('phValue').value);
@@ -697,18 +709,23 @@ function calcPh(){
   }
   let html = '';
   const Kw = 1e-14;
+  const pHLike=(type==='ph_to_h'||type==='poh_to_oh'||type==='ph_to_poh');
+  if(!isFinite(val)||(pHLike?(val < -2 || val > 16):(val <= 0))){
+    document.getElementById('output').innerHTML='<p style="color:var(--danger);">'+__t('数值超出支持范围：浓度须为有限正数，pH/pOH 须在 −2–16 之间。','Value out of range: concentration must be a finite positive number; pH/pOH must be within −2–16.')+'</p>';
+    return;
+  }
   if(type === 'h_to_ph'){
     if(val <= 0){
       html = '<p style="color:var(--danger);">浓度必须大于0</p>';
     } else {
       const ph = -Math.log10(val);
       html = renderPhResult(ph, val, Kw);
-      saveHistory('pH计算', {pH:ph, H:val});
+      if(html.indexOf('molar-result')>=0) saveHistory('pH计算', {pH:ph, H:val});
     }
   } else if(type === 'ph_to_h'){
     const h = Math.pow(10, -val);
     html = renderPhResult(val, h, Kw);
-    saveHistory('pH计算', {pH:val, H:h});
+    if(html.indexOf('molar-result')>=0) saveHistory('pH计算', {pH:val, H:h});
   } else if(type === 'oh_to_poh'){
     if(val <= 0){
       html = '<p style="color:var(--danger);">浓度必须大于0</p>';
@@ -717,27 +734,31 @@ function calcPh(){
       const ph = 14 - poh;
       const h = Math.pow(10, -ph);
       html = renderPhResult(ph, h, Kw, val, poh);
-      saveHistory('pOH计算', {pH:ph, OH:val});
+      if(html.indexOf('molar-result')>=0) saveHistory('pOH计算', {pH:ph, OH:val});
     }
   } else if(type === 'poh_to_oh'){
     const oh = Math.pow(10, -val);
     const ph = 14 - val;
     const h = Math.pow(10, -ph);
     html = renderPhResult(ph, h, Kw, oh, val);
-    saveHistory('pOH计算', {pH:ph, OH:oh});
+    if(html.indexOf('molar-result')>=0) saveHistory('pOH计算', {pH:ph, OH:oh});
   } else if(type === 'ph_to_poh'){
     const poh = 14 - val;
     const h = Math.pow(10, -val);
     const oh = Math.pow(10, -poh);
     html = renderPhResult(val, h, Kw, oh, poh);
-    saveHistory('pH-pOH转换', {pH:val, pOH:poh});
+    if(html.indexOf('molar-result')>=0) saveHistory('pH-pOH转换', {pH:val, pOH:poh});
   }
   const __h19=html;if((typeof __h19==='number'&&!isFinite(__h19))||/Infinity/.test(String(__h19))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h19)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h19;
 }
 
 function renderPhResult(ph, h, Kw, oh, poh){
+  if(!isFinite(ph)||!isFinite(h)||h<=0){
+    return '<p style="color:var(--danger);">'+__t('数值超出可可靠计算范围（浮点上下溢），未生成结果。','The value exceeds the reliably computable range (floating-point underflow/overflow); no result was produced.')+'</p>';
+  }
   if(oh === undefined){
     oh = Kw / h;
+    if(!isFinite(oh)||oh<=0) return '<p style="color:var(--danger);">'+__t('氢氧根浓度超出可计算范围，未生成结果。','Hydroxide concentration is outside the computable range; no result was produced.')+'</p>';
     poh = -Math.log10(oh);
   }
   let html = '<div class="molar-result">';
@@ -749,6 +770,9 @@ function renderPhResult(ph, h, Kw, oh, poh){
   html += `<div class="ph-marker" style="left:${pos}%;"></div>`;
   html += '</div>';
   html += '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);"><span>0 强酸</span><span>7 中性</span><span>14 强碱</span></div>';
+  if(ph<0||ph>14){
+    html += '<div class="step-line" style="color:var(--warning);">⚠ 计算值 '+fmt(ph)+' 已超出色标 0–14，指示器停在'+(ph<0?'左端（低于 0）':'右端（高于 14）')+'，不是恰好等于端点；上方数值仍按 10^(−pH) 与 Kw=1.0×10⁻¹⁴（25℃）计算。</div>';
+  }
   html += '<div class="step-line">[H⁺] = '+fmt(h)+' mol/L</div>';
   html += '<div class="step-line">[OH⁻] = '+fmt(oh)+' mol/L</div>';
   html += '<div class="step-line">pOH = '+fmt(poh)+'</div>';

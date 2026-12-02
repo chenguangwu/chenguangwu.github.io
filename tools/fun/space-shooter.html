@@ -289,7 +289,7 @@
         </div>
       </div>
 
-      <canvas id="gameCanvas" width="600" height="700"></canvas>
+      <canvas id="gameCanvas" width="600" height="700" tabindex="0" role="application" aria-label="太空射击游戏区域，方向键移动，空格射击" data-i18n-aria="tool.aria.game_area"></canvas>
 
       <div class="game-controls">
         <button type="button" class="btn primary" id="btnStart" onclick="startGame()">开始游戏</button>
@@ -299,10 +299,10 @@
 
       <div class="mobile-controls">
         <div class="ctrl-row">
-          <button type="button" class="mobile-btn" id="mLeft" ontouchstart="mobileKeyDown('left')" ontouchend="mobileKeyUp('left')" aria-label="向左移动" data-i18n-aria="tool.aria.move_left">◀</button>
+          <button type="button" class="mobile-btn" id="mLeft" ontouchstart="mobileKeyDown('left')" ontouchend="mobileKeyUp('left')" ontouchcancel="mobileKeyUp('left')" aria-label="向左移动" data-i18n-aria="tool.aria.move_left">◀</button>
           <button type="button" class="mobile-btn pause-btn" id="mPause" onclick="togglePause()" aria-label="暂停" data-i18n-aria="tool.aria.pause">⏸</button>
-          <button type="button" class="mobile-btn" id="mRight" ontouchstart="mobileKeyDown('right')" ontouchend="mobileKeyUp('right')" aria-label="向右移动" data-i18n-aria="tool.aria.move_right">▶</button>
-          <button type="button" class="mobile-btn fire-btn" id="mFire" ontouchstart="mobileFireDown()" ontouchend="mobileFireUp()">FIRE</button>
+          <button type="button" class="mobile-btn" id="mRight" ontouchstart="mobileKeyDown('right')" ontouchend="mobileKeyUp('right')" ontouchcancel="mobileKeyUp('right')" aria-label="向右移动" data-i18n-aria="tool.aria.move_right">▶</button>
+          <button type="button" class="mobile-btn fire-btn" id="mFire" ontouchstart="mobileFireDown()" ontouchend="mobileFireUp()" ontouchcancel="mobileFireUp()">FIRE</button>
         </div>
       </div>
     </div>
@@ -483,6 +483,23 @@
   var firePressed = false;
   var fireTimer = 0;
   var fireInterval = 250;
+
+  // 清空全部键盘 / 触控按下状态：切出窗口、页面隐藏、失焦时调用，避免松键事件丢失导致飞机持续移动/射击。
+  function clearInputState() {
+    for (var k in keys) { keys[k] = false; }
+    mobileKeys.left = false;
+    mobileKeys.right = false;
+    mobileKeys.fire = false;
+  }
+
+  // 失焦 / 隐藏出口：清状态并暂停；恢复后需手动开始或继续，沿用旧键位会被清空。
+  function pauseOnInterrupt() {
+    clearInputState();
+    if (gameState === STATE.PLAYING) {
+      gameState = STATE.PAUSED;
+      lastTime = 0;
+    }
+  }
 
   // ============ ENTITIES ============
   var player = null;
@@ -719,7 +736,11 @@
       var e = enemies[i];
       e.y += e.speed * dt * 60;
       e.wobble += e.wobbleSpeed * dt * 60;
-      e.x += Math.sin(e.wobble) * 0.8;
+      // 横向摆动同样按时间步积分（0.8 px/帧 标定 → px/秒），刷新率不同时轨迹一致；
+      // 并把敌机约束在画布内，避免摆动漂移出界。
+      e.x += Math.sin(e.wobble) * 0.8 * dt * 60;
+      if (e.x < e.size) e.x = e.size;
+      if (e.x > W - e.size) e.x = W - e.size;
       if (e.y > H + 30) {
         enemies.splice(i, 1);
         loseLife();
@@ -816,6 +837,7 @@
 
   // ============ COLLISIONS ============
   function checkCollisions() {
+    if (gameState !== STATE.PLAYING) return;
     // Bullets vs enemies
     for (var i = bullets.length - 1; i >= 0; i--) {
       var b = bullets[i];
@@ -1011,6 +1033,9 @@
 
   // ============ GAME LOGIC ============
   function loseLife() {
+    // 终局守卫：同一帧内多架敌机连续触发时，结束逻辑只执行一次，
+    // 不再重复扣命、重复结算写入历史。
+    if (gameState !== STATE.PLAYING) return;
     if (shieldActive) {
       shieldActive = false;
       spawnExplosion(player.x, player.y, '#00796B', 20);
@@ -1068,6 +1093,7 @@
   };
 
 function gameOver() {
+      if (gameState === STATE.GAMEOVER) return;
       __ess();
     try{ if(score>highScore){highScore=score;localStorage.setItem('toolbox_space_shooter_best',String(highScore));} }catch(e){}
     gameState = STATE.GAMEOVER;
@@ -1226,6 +1252,7 @@ function gameOver() {
     gameState = STATE.PLAYING;
     lastTime = 0;
     updateHUD();
+    if (canvas && canvas.focus) canvas.focus();
     document.getElementById('btnStart').textContent = '游戏中...';
     document.getElementById('btnStart').disabled = true;
   };
@@ -1271,8 +1298,19 @@ function gameOver() {
   };
 
   // ============ KEYBOARD EVENTS ============
-  document.addEventListener('keydown', function(e) {
+  // 按键监听只挂在游戏画布上：画布获得焦点时才响应游戏按键，
+  // 不再在 document 上全局截获，避免妨碍正文方向键滚动、输入框光标移动与按钮空格激活。
+  function isControlTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+                 t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' ||
+                 t.tagName === 'A' || t.isContentEditable);
+  }
+
+  canvas.addEventListener('keydown', function(e) {
+    if (isControlTarget(e.target)) return;
+
     keys[e.key] = true;
+
     if (e.key === 'Enter' && gameState === STATE.MENU) {
       window.startGame();
     }
@@ -1283,15 +1321,26 @@ function gameOver() {
       window.restartGame();
       window.startGame();
     }
-    // Prevent scrolling
+    // 方向键与空格仅在画布聚焦、由游戏消费时阻止页面滚动
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].indexOf(e.key) !== -1) {
       e.preventDefault();
     }
   });
 
-  document.addEventListener('keyup', function(e) {
+  canvas.addEventListener('keyup', function(e) {
     keys[e.key] = false;
   });
+
+  // 画布失焦时清空键盘与触控状态并暂停，避免方向 / 射击键卡在按下状态
+  canvas.addEventListener('blur', pauseOnInterrupt);
+
+  // 窗口失焦、页面隐藏（切后台 / 切走标签）、即将卸载三个出口同样清状态并暂停，
+  // 防止在外部松开按键时页面收不到 keyup / touchend，返回后飞机持续移动或射击。
+  window.addEventListener('blur', pauseOnInterrupt);
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) pauseOnInterrupt();
+  });
+  window.addEventListener('pagehide', pauseOnInterrupt);
 
   // ============ TOUCH CONTROLS FOR CANVAS ============
   (function() {
@@ -1345,6 +1394,17 @@ function gameOver() {
           else mobileKeys.fire = true;
         }
       }
+    }, { passive: false });
+
+    // 系统中断手势触发 touchcancel：与 touchend 同路径清空触控方向 / 射击状态，避免挡板 / 飞机继续移动
+    canvas.addEventListener('touchcancel', function(e) {
+      e.preventDefault();
+      mobileKeys.left = false;
+      mobileKeys.right = false;
+      mobileKeys.fire = false;
+      touchLeft = false;
+      touchRight = false;
+      touchFire = false;
     }, { passive: false });
   })();
 

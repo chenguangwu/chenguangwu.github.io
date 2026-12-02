@@ -146,16 +146,16 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按销售额、成交件数与订单数计算件单价、客单价与连带率，辅助门店连带销售分析。">Compute unit price, average order value and attach rate from sales, units sold and orders.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">件单价 = 销售额 ÷ 成交件数（元/件）；客单价 = 销售额 ÷ 订单数（元/单）；连带率 = 成交件数 ÷ 订单数（件/单）；销售额万元 = 销售额 ÷ 10000、十单销售额 = 客单价 × 10。校验：销售额、成交件数、订单数均须 &gt; 0；成交件数 &lt; 订单数时提示「件数不应少于订单数（每单至少 1 件）」，但按实际数据继续计算、不强制拦截（退货场景可能存在）。</div>
-      <p class="formula-desc">本工具按销售额、成交件数与订单数分别计算件单价、客单价与连带率，辅助门店连带销售分析。</p>
+      <div class="formula-eq">件单价 = 销售额 ÷ 成交件数（元/件）；客单价 = 销售额 ÷ 订单数（元/单）；连带率 = 成交件数 ÷ 订单数（件/单）；销售额万元 = 销售额 ÷ 10000、十单销售额 = 客单价 × 10。校验：三项均不得为负；成交件数与订单数按「件/单」口径取非负整数；销售额为 0（免费订单）时件单价、客单价为 0，连带率仍可计算；分母为 0 的对应指标标记「—」不可计算；成交件数 &lt; 订单数时提示并按实际数据继续计算（退货场景可能存在）。</div>
+      <div class="formula-desc">本工具按销售额、成交件数与订单数分别计算件单价、客单价与连带率，辅助门店连带销售分析；最近计算记录仅在主动点击「计算」或回车时写入，相同输入不重复建档。</div>
     </div>
     <div class="input-row">
-      <div><label for="v0">销售额（元）</label><input type="number" id="v0" value="186000" step="any" oninput="calc()" enterkeyhint="done" aria-label="销售额" placeholder="如 186000"></div>
-      <div><label for="v1">成交件数（件）</label><input type="number" id="v1" value="3100" step="any" oninput="calc()" enterkeyhint="done" aria-label="成交件数" placeholder="如 3100"></div>
-      <div><label for="v2">订单数（单）</label><input type="number" id="v2" value="2000" step="any" oninput="calc()" enterkeyhint="done" aria-label="订单数" placeholder="如 2000"></div>
+      <div><label for="v0">销售额（元）</label><input type="number" id="v0" value="186000" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="销售额" placeholder="如 186000"></div>
+      <div><label for="v1">成交件数（件）</label><input type="number" id="v1" value="3100" step="1" min="0" oninput="calc()" enterkeyhint="done" aria-label="成交件数" placeholder="如 3100"></div>
+      <div><label for="v2">订单数（单）</label><input type="number" id="v2" value="2000" step="1" min="0" oninput="calc()" enterkeyhint="done" aria-label="订单数" placeholder="如 2000"></div>
     </div>
     <div class="toolbar">
-      <div id="kedan_jiandanjia_liandailvPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__kedan_jiandanjia_liandailvExport()">导出明细 CSV</button>
+      <div id="kedan_jiandanjia_liandailvPresets"></div><button class="btn primary" type="button" onclick="calc(true)">🧮 计算</button><button class="btn" type="button" onclick="__kedan_jiandanjia_liandailvExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -337,9 +337,11 @@ function copyRes(){
 function resetAll(){
   document.getElementById('v0').value=186000;
   document.getElementById('v1').value=3100;
+  document.getElementById('v2').value=2000;
   setInvalid(document.getElementById('v0'),false);
   setInvalid(document.getElementById('v1'),false);
-  calc();
+  setInvalid(document.getElementById('v2'),false);
+  calc(false,true);
   ToolBox.showToast(i18nText(),'info');
 }
 function swapValues(){
@@ -356,6 +358,7 @@ function saveHistory(a,b,c){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    if(list.length&&Number(list[0].a)===a&&Number(list[0].b)===b&&Number(list[0].c)===c) return;
     var now=new Date();
     var item={a:a,b:b,c:c,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
@@ -384,7 +387,7 @@ function restoreHistory(a,b,c){
   document.getElementById('v0').value=a;
   document.getElementById('v1').value=b;
   if(isFinite(c))document.getElementById('v2').value=c;
-  calc();
+  calc(false,true);
   ToolBox.showToast(i18nText(),'info');
 }
 function clearHistory(){
@@ -393,41 +396,50 @@ function clearHistory(){
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.getElementById('v0').addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();calc();}
+    if(e.key==='Enter'){e.preventDefault();calc(true);}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
   });
   document.getElementById('v1').addEventListener('keydown',function(e){
-    if(e.key==='Enter'){e.preventDefault();calc();}
+    if(e.key==='Enter'){e.preventDefault();calc(true);}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
+  });
+  document.getElementById('v2').addEventListener('keydown',function(e){
+    if(e.key==='Enter'){e.preventDefault();calc(true);}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
   });
 });
 </script>
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
-function calc(){
+function calc(manual, silent){
     var __ig=__tbInputGuard(['v0', 'v1', 'v2'],["销售额（元）", "成交件数", "订单数"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
 var e0=document.getElementById('v0'),e1=document.getElementById('v1'),e2=document.getElementById('v2');
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN,C=e2?parseFloat(e2.value):NaN;
   var box=document.getElementById('res');
   if(!box)return;
   if(!isFinite(A)||!isFinite(B)||!isFinite(C)){box.innerHTML='<div class="info-box">请输入三个有效数值后再计算。</div>';return;}
-  if(A<=0||B<=0||C<=0){
-    box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 销售额、成交件数与订单数均需大于 0（当前输入：销售额 '+A+'、件数 '+B+'、订单数 '+C+'），请修正后重算。</div>';
+  if(A<0||B<0||C<0){
+    box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 销售额、成交件数与订单数均不能为负数（当前输入：销售额 '+A+'、件数 '+B+'、订单数 '+C+'），请修正后重算。</div>';
+    return;
+  }
+  if(!Number.isInteger(B)||!Number.isInteger(C)){
+    box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 成交件数与订单数按「件/单」口径应为非负整数（当前件数 '+B+'、订单数 '+C+'）；若按重量等非整数计量，请先换算为件数口径。</div>';
     return;
   }
   var items=[];
-  var up=A/B, aov=A/C, attach=B/C;
-  items.push([up.toFixed(2), "件单价（元/件）"]);
-  items.push([aov.toFixed(2), "客单价（元/单）"]);
-  items.push([attach.toFixed(2), "连带率（件/单）"]);
+  var up=B>0?A/B:null, aov=C>0?A/C:null, attach=C>0?B/C:null;
+  items.push([up===null?'—':up.toFixed(2), "件单价（元/件）"]);
+  items.push([aov===null?'—':aov.toFixed(2), "客单价（元/单）"]);
+  items.push([attach===null?'—':attach.toFixed(2), "连带率（件/单）"]);
   items.push([(A/10000).toFixed(4), "销售额（万元）"]);
-  items.push([(aov*10).toFixed(2), "十单销售额（元）"]);
+  items.push([aov===null?'—':(aov*10).toFixed(2), "十单销售额（元）"]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+='💡 件单价 = 销售额 ÷ 成交件数；客单价 = 销售额 ÷ 订单数；连带率 = 成交件数 ÷ 订单数。';
   if(B<C)html+='<div class="tip-mini" style="margin-top:8px;color:var(--danger);">⚠ 件数不应少于订单数（每单至少 1 件）；当前件数 '+B+'、订单数 '+C+'，已按实际数据计算，如为退货场景请复核。</div>';
+  if(A===0)html+='<div class="tip-mini" style="margin-top:8px;color:var(--text-muted)">💡 销售额为 0（免费订单）：件单价与客单价为 0，连带率仍按件数 ÷ 订单数计算。</div>';
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B,C);}catch(e){}}
+  if(manual && !silent && typeof saveHistory==='function'){try{saveHistory(A,B,C);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2');
@@ -629,7 +641,7 @@ else document.addEventListener('DOMContentLoaded', __kedan_jiandanjia_liandailvB
     </a>
     <a href="inventory-1.html" class="related-tool-card">
       <span class="rt-icon">🏬</span>
-      <span class="rt-info"><span class="rt-name">库存（预警/补货）自动</span><span class="rt-desc">输入日均销量与补货提前期，自动按需求波动 30% 估算安全库存、再订货点与建议补货点，用于电商库存防…</span></span>
+      <span class="rt-info"><span class="rt-name">库存（预警/补货）自动</span><span class="rt-desc">输入日均销量与补货提前期，按示例 30% 估算安全库存，分层给出提前期平均需求与含安全库存的再订货点…</span></span>
     </a>
   </div>
 </div>

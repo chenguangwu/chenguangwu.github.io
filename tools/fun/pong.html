@@ -523,6 +523,17 @@
   var AI_SPEED = 4.2;
   var AI_ERROR = 15;
 
+  // 速度按「每 60Hz 帧」标定，运行时换算为 px/秒，配合固定时间步长积分，
+  // 保证 60/120/144Hz 屏幕以及掉帧、暂停恢复后球速与挡板速度一致。
+  var BASE_FRAME = 1 / 60;
+  var PADDLE_SPEED_PS = PADDLE_SPEED / BASE_FRAME;
+  var AI_SPEED_PS = AI_SPEED / BASE_FRAME;
+  var BALL_SPEED_INIT_PS = BALL_SPEED_INIT / BASE_FRAME;
+  var BALL_SPEED_INCREMENT_PS = BALL_SPEED_INCREMENT / BASE_FRAME;
+  var BALL_MAX_SPEED_PS = BALL_MAX_SPEED / BASE_FRAME;
+  var FIXED_STEP = 1 / 60;
+  var MAX_FRAME = 0.1;
+
   // ===== DOM =====
   var canvas = document.getElementById('pongCanvas');
   var ctx = canvas.getContext('2d');
@@ -543,16 +554,30 @@
   var animId = null;
   var rallyCount = 0;
   var currentSpeedMul = 1;
+  var lastTime = null;
+  var acc = 0;
 
   var scores = { left: 0, right: 0 };
 
   var leftPaddle = { x: PADDLE_MARGIN, y: CANVAS_H / 2 - PADDLE_H / 2, w: PADDLE_W, h: PADDLE_H, dy: 0 };
   var rightPaddle = { x: CANVAS_W - PADDLE_MARGIN - PADDLE_W, y: CANVAS_H / 2 - PADDLE_H / 2, w: PADDLE_W, h: PADDLE_H, dy: 0 };
 
-  var ball = { x: CANVAS_W / 2, y: CANVAS_H / 2, vx: 0, vy: 0, speed: BALL_SPEED_INIT };
+  var ball = { x: CANVAS_W / 2, y: CANVAS_H / 2, vx: 0, vy: 0, speed: BALL_SPEED_INIT_PS };
 
   var keys = {};
   var aiTargetY = CANVAS_H / 2;
+
+  // 清空挡板方向按键 / 触控状态：失焦、页面隐藏、手势中断时调用，避免松键事件丢失导致挡板持续移动。
+  function clearDirectionKeys() {
+    keys['w'] = false;
+    keys['W'] = false;
+    keys['s'] = false;
+    keys['S'] = false;
+    keys['ArrowUp'] = false;
+    keys['ArrowDown'] = false;
+    leftPaddle.dy = 0;
+    rightPaddle.dy = 0;
+  }
 
   // ===== 工具函数 =====
   function clamp(val, min, max) {
@@ -562,7 +587,7 @@
   function resetBall(direction) {
     ball.x = CANVAS_W / 2;
     ball.y = CANVAS_H / 2;
-    ball.speed = BALL_SPEED_INIT;
+    ball.speed = BALL_SPEED_INIT_PS;
     currentSpeedMul = 1;
     rallyCount = 0;
     var angle = (Math.random() * 0.8 - 0.4);
@@ -596,6 +621,8 @@
     const __h2=paused ? '&#9654; 继续' : '&#9646;&#9646; 暂停';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){btnStart.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}btnStart.innerHTML=__h2;
     if (!paused) {
       canvas.focus();
+      lastTime = null;
+      acc = 0;
       gameLoop();
     }
   };
@@ -612,6 +639,8 @@
     resetBall(Math.random() > 0.5 ? 1 : -1);
     const __h3='&#9654; 开始';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){btnStart.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}btnStart.innerHTML=__h3;
     if (animId) cancelAnimationFrame(animId);
+    lastTime = null;
+    acc = 0;
     draw();
   };
 
@@ -624,7 +653,7 @@
   }
 
   // ===== AI 逻辑 =====
-  function updateAI() {
+  function updateAI(h) {
     // 只在球朝向AI方向时跟踪
     if (ball.vx > 0) {
       // 加入随机误差
@@ -635,7 +664,7 @@
     var diff = aiTargetY - paddleCenter;
 
     if (Math.abs(diff) > 8) {
-      rightPaddle.y += Math.sign(diff) * AI_SPEED;
+      rightPaddle.y += Math.sign(diff) * AI_SPEED_PS * h;
     }
 
     rightPaddle.y = clamp(rightPaddle.y, 0, CANVAS_H - rightPaddle.h);
@@ -654,8 +683,8 @@
 
   function handlePaddleBounce(paddle, direction) {
     rallyCount++;
-    ball.speed = Math.min(BALL_SPEED_INIT + rallyCount * BALL_SPEED_INCREMENT, BALL_MAX_SPEED);
-    currentSpeedMul = ball.speed / BALL_SPEED_INIT;
+    ball.speed = Math.min(BALL_SPEED_INIT_PS + rallyCount * BALL_SPEED_INCREMENT_PS, BALL_MAX_SPEED_PS);
+    currentSpeedMul = ball.speed / BALL_SPEED_INIT_PS;
 
     // 根据击中挡板的位置计算反弹角度
     var hitPos = (ball.y - (paddle.y + paddle.h / 2)) / (paddle.h / 2);
@@ -751,28 +780,29 @@ function endGame() {
   }
 
   // ===== 更新逻辑 =====
-  function update() {
+  function update(h) {
     if (paused || gameOver) return;
 
-    // 左挡板移动（键盘）
-    if (keys['w'] || keys['W']) leftPaddle.dy = -PADDLE_SPEED;
-    else if (keys['s'] || keys['S']) leftPaddle.dy = PADDLE_SPEED;
+    // 左挡板移动（键盘），位移 = 速度(px/秒) × 本步时长
+    var paddleStep = PADDLE_SPEED_PS * h;
+    if (keys['w'] || keys['W']) leftPaddle.dy = -paddleStep;
+    else if (keys['s'] || keys['S']) leftPaddle.dy = paddleStep;
     else leftPaddle.dy = 0;
     leftPaddle.y = clamp(leftPaddle.y + leftPaddle.dy, 0, CANVAS_H - leftPaddle.h);
 
     // 右挡板
     if (mode === '2p') {
-      if (keys['ArrowUp']) rightPaddle.dy = -PADDLE_SPEED;
-      else if (keys['ArrowDown']) rightPaddle.dy = PADDLE_SPEED;
+      if (keys['ArrowUp']) rightPaddle.dy = -paddleStep;
+      else if (keys['ArrowDown']) rightPaddle.dy = paddleStep;
       else rightPaddle.dy = 0;
       rightPaddle.y = clamp(rightPaddle.y + rightPaddle.dy, 0, CANVAS_H - rightPaddle.h);
     } else {
-      updateAI();
+      updateAI(h);
     }
 
     // 球移动
-    ball.x += ball.vx;
-    ball.y += ball.vy;
+    ball.x += ball.vx * h;
+    ball.y += ball.vy * h;
 
     // 上下边界反弹
     if (ball.y - BALL_SIZE / 2 <= 0) {
@@ -916,12 +946,25 @@ function endGame() {
   }
 
   // ===== 游戏循环 =====
-  function gameLoop() {
+  function gameLoop(now) {
     if (paused && !gameOver) {
       draw();
       return;
     }
-    update();
+    // 固定时间步长：物理更新按 1/60 秒子步积分，渲染帧频率不影响速度；
+    // 长帧（切后台回来）增量截断到 MAX_FRAME，避免一帧追太多步。
+    if (lastTime == null) lastTime = now || performance.now();
+    var dt = (now - lastTime) / 1000;
+    lastTime = now || performance.now();
+    if (dt > MAX_FRAME) dt = MAX_FRAME;
+    if (dt < 0) dt = 0;
+    acc += dt;
+    var guard = 0;
+    while (acc >= FIXED_STEP && !paused && !gameOver && guard < 5) {
+      update(FIXED_STEP);
+      acc -= FIXED_STEP;
+      guard++;
+    }
     draw();
     if (!gameOver) {
       animId = requestAnimationFrame(gameLoop);
@@ -929,10 +972,20 @@ function endGame() {
   }
 
   // ===== 键盘事件 =====
-  document.addEventListener('keydown', function(e) {
+  // 按键监听只挂在游戏画布上：画布获得焦点时才响应游戏按键，
+  // 不再在 document 上全局截获，避免妨碍正文方向键滚动、按钮空格激活与输入框输入。
+  function isControlTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+                 t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' ||
+                 t.isContentEditable);
+  }
+
+  canvas.addEventListener('keydown', function(e) {
+    if (isControlTarget(e.target)) return;
+
     keys[e.key] = true;
 
-    // 空格暂停/继续
+    // 空格暂停/继续（仅画布聚焦时）
     if (e.key === ' ' || e.code === 'Space') {
       e.preventDefault();
       if (gameOver) {
@@ -940,17 +993,21 @@ function endGame() {
       } else {
         togglePause();
       }
+      return;
     }
 
-    // 阻止方向键滚动页面
-    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    // 方向键仅在画布聚焦、双人模式下阻止页面滚动；AI 模式不占用方向键
+    if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && mode === '2p') {
       e.preventDefault();
     }
   });
 
-  document.addEventListener('keyup', function(e) {
+  canvas.addEventListener('keyup', function(e) {
     keys[e.key] = false;
   });
+
+  // 画布失焦时清空按键与触控方向状态，避免挡板卡在移动方向
+  canvas.addEventListener('blur', clearDirectionKeys);
 
   // ===== 触控支持 =====
   (function() {
@@ -984,6 +1041,17 @@ function endGame() {
         }
       }
     }, { passive: false });
+
+    // 手势被系统中断（touchcancel）或指针抬起 / 取消时，与 touchend 同路径清空方向状态，
+    // 避免挡板在手指离开后仍沿残留方向继续移动。
+    function releaseTouch(e) {
+      if (e && e.cancelable) e.preventDefault();
+      touchActive = false;
+      clearDirectionKeys();
+    }
+    canvas.addEventListener('touchcancel', releaseTouch, { passive: false });
+    canvas.addEventListener('pointerup', releaseTouch);
+    canvas.addEventListener('pointercancel', releaseTouch);
 
     function handleTouches(touches) {
       var rect = canvas.getBoundingClientRect();
@@ -1031,12 +1099,18 @@ function endGame() {
     }
   })();
 
-  // ===== 窗口失焦自动暂停 =====
-  document.addEventListener('visibilitychange', function() {
+  // ===== 窗口失焦 / 页面隐藏：清方向状态并自动暂停 =====
+  function onHiddenInterrupt() {
+    clearDirectionKeys();
     if (document.hidden && !paused && !gameOver) {
       togglePause();
     }
+  }
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) onHiddenInterrupt();
   });
+  window.addEventListener('blur', clearDirectionKeys);
+  window.addEventListener('pagehide', clearDirectionKeys);
 
   // ===== 说明面板 =====
   window.toggleIntro = function() {

@@ -132,7 +132,7 @@
     
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">二阶系统峰值时间（本页代码口径）：t_p=π÷(ω_n×√(1−ζ²))（s，ω_n 无阻尼固有角频率 rad/s、ζ 阻尼比）；超调量 M_p=e^(−ζπ÷√(1−ζ²))×100（%）。校验：ω_n、ζ 空值即提示并中止。判据：无固定阈值分支，ζ≥1 时根号内非正、结果按 — 兜底显示（过阻尼无超调亦无峰值）。</div>
+      <div class="formula-eq">模型前提：标准二阶单位负反馈系统、闭环稳定、单位阶跃输入；峰值时间公式仅在欠阻尼 0&lt;ζ&lt;1 下成立。t_p=π÷(ω_n×√(1−ζ²))（s，ω_n 无阻尼固有角频率 rad/s、ζ 阻尼比）；超调量 M_p=e^(−ζπ÷√(1−ζ²))×100（%）。状态判定：ζ=0 为无阻尼等幅振荡（首峰 t_p=π/ω_n、超调 100%，不衰减）；0&lt;ζ&lt;1 欠阻尼（振荡衰减）；ζ≥1 为临界/过阻尼，响应无超调、不存在首峰；ζ&lt;0 为负阻尼，响应发散，本公式不适用。ω_n 必须为大于 0 的有限值。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="欠阻尼二阶系统（0<ζ<1）阶跃响应，首次达到峰值的时间 t_p = π/(ωₙ√(1-ζ²))。">Peak Time 2nd</p>
 
@@ -163,7 +163,8 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>t_p = π/(ω_n√(1−ζ²))；超调量 = exp(−ζπ/√(1−ζ²))。</li>
+        <li>t_p = π/(ω_n√(1−ζ²))；超调量 = exp(−ζπ/√(1−ζ²))，仅 0&lt;ζ&lt;1 欠阻尼下成立。</li>
+        <li>模型前提：标准二阶单位负反馈、闭环稳定、单位阶跃；ζ≥1 无首峰，ζ&lt;0 响应发散。</li>
         <li>ω_n=10、ζ=0.1 时 t_p≈0.316 s、超调约 73%。</li>
       </ul>
     </div>
@@ -280,7 +281,7 @@ function __tbInputGuardCore(_ids,_labels){
     }
   }
   // 负值受限项：__N 由真浏览器逐项置 -1 探测得出（质量/体积/年限/样本量等物理量）
-  var __N={"zeta": "阻尼比"};
+  var __N={"wn": "固有角频率 (rad/s)", "zeta": "阻尼比"};
   for(var _n=0;_n<_ids.length;_n++){
     if(!(_ids[_n] in __N)) continue;
     var _ne=document.getElementById(_ids[_n]);
@@ -313,10 +314,16 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['wn', 'zeta'],["固有角频率 (rad/s)", "阻尼比"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const wn = num('wn'), zeta = num('zeta');
-            const tp = Math.PI / (wn * Math.sqrt(1 - zeta * zeta));
+            if(!isFinite(wn)||wn<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 固有角频率 ω_n 必须为大于 0 的有限值。</p>');return;}
+            if(!isFinite(zeta)||zeta<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 阻尼比 ζ 不能为负：负阻尼下闭环响应发散，不存在收敛峰值，本公式不适用。</p>');return;}
+            if(zeta>=1){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ ζ≥1（临界/过阻尼）：阶跃响应无超调、不存在首峰，峰值时间与超调量不适用。</p>');return;}
+            let tp, os, state;
+            if(zeta===0){tp=Math.PI/wn; os=100; state='无阻尼（等幅振荡，超调不衰减）';}
+            else{tp=Math.PI/(wn*Math.sqrt(1-zeta*zeta)); os=Math.exp(-zeta*Math.PI/Math.sqrt(1-zeta*zeta))*100; state='欠阻尼（振荡衰减）';}
             const __g2=dataGrid([
                 [tp.toFixed(4), '峰值时间 t_p (s)'],
-                [(Math.exp(-zeta * Math.PI / Math.sqrt(1 - zeta * zeta)) * 100).toFixed(2), '超调量 (%)']
+                [os.toFixed(2), '超调量 (%)'],
+                [state, '系统状态']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('wn').value = '10';
@@ -329,14 +336,17 @@ function __peak_time_2ndExtras(){
     function __peak_time_2ndRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var wn = num('wn'), zeta = num('zeta');
-    var tp = Math.PI / (wn * Math.sqrt(1 - zeta * zeta));
-    if (!isFinite(__peak_time_2ndNum('wn')) || !isFinite(__peak_time_2ndNum('zeta'))) return;
+    if (!isFinite(__peak_time_2ndNum('wn')) || !isFinite(__peak_time_2ndNum('zeta')) || wn<=0 || zeta<0 || zeta>=1) return;
+    var tp, os, state;
+    if(zeta===0){tp=Math.PI/wn; os=100; state='无阻尼（等幅振荡，超调不衰减）';}
+    else{tp=Math.PI/(wn*Math.sqrt(1-zeta*zeta)); os=Math.exp(-zeta*Math.PI/Math.sqrt(1-zeta*zeta))*100; state='欠阻尼（振荡衰减）';}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#peak_time_2ndTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['峰值时间 t_p (s)', tp.toFixed(4)],
-            ['超调量 (%)', (Math.exp(-zeta * Math.PI / Math.sqrt(1 - zeta * zeta)) * 100).toFixed(2)],
+            ['超调量 (%)', os.toFixed(2)],
+            ['系统状态', state],
         ]
     });
     TBKit.history.record({wn:__peak_time_2ndRaw('wn'), zeta:__peak_time_2ndRaw('zeta'), tp:tp});

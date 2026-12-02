@@ -244,6 +244,18 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "ophthalmology/refraction-error",
+  "inputs": {
+    "s": "-2",
+    "c": "-1",
+    "ax": "0.5"
+  },
+  "expect": [
+    "x 180"
+  ],
+  "ref": "轴位 0.5° 应按 1° 周期归一显示为 180°，不得输出 180.5 或 181 超范围值"
+},
+{
   "slug": "ophthalmology/self-assess-2",
   "inputs": {
     "o1": "1"

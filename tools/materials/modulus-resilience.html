@@ -133,8 +133,8 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">回弹模量：U_r = σ_y² ÷ (2E)（J/m³）；联动卡：kJ/m³ = U_r ÷ 1000、屈服应变 e_y = σ_y ÷ E、MJ/m³ = U_r ÷ 10⁶。校验：σ_y 与 E 两项非空守卫（无分母项），E=0 时除零落 «—»。判据：无固定分级，U_r 随屈服强度平方增长、随弹性模量增大而下降。</div>
-      <p class="formula-desc">材料在弹性范围内单位体积吸收的能量。</p>
+      <div class="formula-eq">回弹能：U_r = σ_y² ÷ (2E)（J/m³）；联动卡：kJ/m³ = U_r ÷ 1000、屈服应变 e_y = σ_y ÷ E、MJ/m³ = U_r ÷ 10⁶。校验：σ_y（取正的幅值）与 E 均须 >0，两项非空且为正值守卫，E=0 时除零落 «—»。判据：无固定分级，U_r 随屈服强度平方增长、随弹性模量增大而下降。模型基于单轴线弹性至屈服点，不代表材料的总断裂韧性。</div>
+      <div class="formula-desc">材料在弹性范围内单位体积吸收的最大弹性能。本公式只计到屈服点的弹性段面积，不含塑性变形能与总断裂韧性；屈服强度按正的幅值输入。</div>
     </div>
 
 
@@ -247,6 +247,7 @@
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __TPL4="<p style=\"color:var(--danger)\">⚠ 「%s」必须为正值（屈服强度取正的幅值）。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['sy', 'E'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -279,6 +280,18 @@ function __tbInputGuardCore(_ids,_labels){
     if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
       if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
       return __TPL2.replace('%s',__D[_ids[_d]]);
+    }
+  }
+  // 正值受限项：屈服强度取正的幅值、弹性模量须 >0
+  var __N={"sy": "屈服强度 (Pa)", "E": "弹性模量 (Pa)"};
+  for(var _n=0;_n<_ids.length;_n++){
+    if(!(_ids[_n] in __N)) continue;
+    var _ne=document.getElementById(_ids[_n]);
+    if(!_ne) continue;
+    var _nv=parseFloat(String(_ne.value==null?'':_ne.value).trim());
+    if(!isNaN(_nv)&&_nv<=0){
+      if(_ne.classList&&_ne.classList.add)_ne.classList.add('input-error');
+      return __TPL4.replace('%s',__N[_ids[_n]]);
     }
   }
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
@@ -323,6 +336,7 @@ function __modulus_resilienceExtras(){
     var sy = num('sy'), E = num('E');
     var Ur = sy * sy / (2 * E);
     if (!isFinite(__modulus_resilienceNum('sy')) || !isFinite(__modulus_resilienceNum('E'))) return;
+    if (!(sy>0 && E>0)) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#modulus_resilienceTable',{
         head: en?['Item','Value']:['项目','数值'],

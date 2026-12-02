@@ -138,13 +138,16 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按净现金流与份额数计算单位份额收益与资本化估值。">Value REITs-type assets by NAV and return from input parameters.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">REITs 单位份额估值（本页代码口径）：单位份额净现金流=年度净现金流 A÷总份额 B（元/份）；按 5% 资本化率的单位估值=(A÷0.05)÷B（元/份）；每百份净现金流=单位份额净现金流×100（元）；另附单位份额收益复核项（A÷B）。校验：两字段经输入守卫必填，且 A、B 须为有限数值，否则提示并中止。判据：无固定分级，资本化率取 5% 时估值为单位净现金流的 20 倍，主结果保留 4 位小数（百份项保留 2 位）。</div>
+      <div class="formula-eq">REITs 单位份额估值（本页代码口径）：单位份额净现金流=年度净现金流 A÷总份额 B（元/份）；单位估值=(A÷资本化率)÷B（元/份）；每百份净现金流=单位份额净现金流×100（元）。校验：两字段必填且为有限数值；总份额 B 必须大于 0（不能为 0 或负数）；资本化率为 0–100% 之间且大于 0 的可调假设。资本化率反映底层资产风险与市场利率，取值须结合物业类型、区位与市场行情；本工具为简化直接资本化，未考虑增长、税费与流动性折价，结果不构成投资建议。</div>
       <p class="formula-desc">输入两个参数，自动计算常用结果</p>
     </div>
     <div class="input-row">
       <div><label for="v0">年度净现金流（元）</label><input type="number" id="v0" value="3600000" step="any" oninput="calc()" enterkeyhint="done" aria-label="收入 (元)" placeholder="如 3600000"></div>
       <div style="display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;"><button class="btn" type="button" onclick="swapValues()" title="互换 A/B" aria-label="互换 A/B" style="padding:10px 12px;">⇄</button></div>
-      <div><label for="v1">总份额（份）</label><input type="number" id="v1" value="2000000" step="any" oninput="calc()" enterkeyhint="done" aria-label="成本 (元)" placeholder="如 2000000"></div>
+      <div><label for="v1">总份额（份）</label><input type="number" id="v1" value="2000000" step="any" oninput="calc()" enterkeyhint="done" aria-label="总份额 (份)" placeholder="如 2000000（须大于 0）"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="cap">资本化率（%）</label><input type="number" id="cap" value="5" min="0.1" max="100" step="0.1" oninput="calc()" enterkeyhint="done" aria-label="资本化率 (%)" placeholder="如 5（0.1–100）"></div>
     </div>
     <div class="toolbar">
       <div id="fangdichan_xintuo_jijinguzhiPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__fangdichan_xintuo_jijinguzhiExport()">导出明细 CSV</button>
@@ -152,7 +155,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="fangdichan_xintuo_jijinguzhiTable"></div> <div id="fangdichan_xintuo_jijinguzhiDiff"></div> <div id="fangdichan_xintuo_jijinguzhiChart"></div> <div id="fangdichan_xintuo_jijinguzhiHist"></div>
-    <div class="info-box">💡 单位份额净现金流 = 年净现金流 ÷ 总份额；按 5% 资本化率的单位估值 = 年净现金流 ÷ 5% ÷ 总份额。</div>
+    <div class="info-box">💡 单位份额净现金流 = 年净现金流 ÷ 总份额；单位估值 = 年净现金流 ÷ 资本化率 ÷ 总份额。资本化率为可调假设，须结合底层资产风险与市场利率取值，本结果未考虑增长、税费与流动性折价，不构成投资建议。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -223,7 +226,7 @@
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"v1": "v1"};
+  var __D={"v1": "总份额（份）"};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -281,7 +284,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"v1": "v1"};
+  var __D={"v1": "总份额（份）"};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -399,27 +402,30 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
 function calc(){
-    var __ig=__tbInputGuard(['v0', 'v1'],["年度净现金流（元）", "总份额（份）"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
-var e0=document.getElementById('v0'),e1=document.getElementById('v1');
-  var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
+    var __ig=__tbInputGuard(['v0', 'v1', 'cap'],["年度净现金流（元）", "总份额（份）", "资本化率（%）"]);if(__ig){const __g6=__ig;ToolBox.setResult("res",(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—')));return;}
+var e0=document.getElementById('v0'),e1=document.getElementById('v1'),ec=document.getElementById('cap');
+  var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN,cap=ec?parseFloat(ec.value):NaN;
   var box=document.getElementById('res');
   if(!box)return;
   if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入两个有效数值后再计算。</div>';return;}
+  if(B<=0){box.innerHTML='<p style="color:var(--danger);">⚠ 总份额必须大于 0，不能为 0 或负数。</p>';return;}
+  if(!isFinite(cap)||cap<=0||cap>100){box.innerHTML='<p style="color:var(--danger);">⚠ 资本化率需为 0.1–100% 之间且大于 0 的数值。</p>';return;}
+  var capR=cap/100;
   var items=[];
   var dps=A/B;
   items.push([dps.toFixed(4), "单位份额净现金流（元/份）"]);
-  items.push([((A/0.05)/B).toFixed(4), "按 5% 资本化率的单位估值（元/份）"]);
+  items.push([((A/capR)/B).toFixed(4), "按 "+cap.toFixed(1)+"% 资本化率的单位估值（元/份）"]);
   items.push([(dps*100).toFixed(2), "每百份净现金流（元）"]);
   items.push([((A/B).toFixed(4)), "单位份额收益复核"]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 单位份额净现金流 = 年净现金流 ÷ 总份额；按 5% 资本化率的单位估值 = 年净现金流 ÷ 5% ÷ 总份额。';
+  html+='💡 单位份额净现金流 = 年净现金流 ÷ 总份额；单位估值 = 年净现金流 ÷ 资本化率 ÷ 总份额。资本化率为可调假设，须结合底层资产风险与市场利率取值，本结果未考虑增长、税费与流动性折价，不构成投资建议。';
   const __g8=html;box.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
 }
 function resetAll(){
-  var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='3600000';if(b)b.value='2000000';calc();
+  var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('cap');
+  if(a)a.value='3600000';if(b)b.value='2000000';if(c)c.value='5';calc();
 }
 try{calc();}catch(e){}
 
@@ -538,10 +544,10 @@ function __fangdichan_xintuo_jijinguzhiExport(){
 }
 function __fangdichan_xintuo_jijinguzhiPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#fangdichan_xintuo_jijinguzhiPresets',[{label:'默认参数',labelEn:'Default',values:{'v0':'3600000', 'v1':'2000000'}},
-  {"label":"核心商办 年净现金流1.2亿","labelEn":"Core office, 120M NOI","values":{"v0":120000000,"v1":80000000}},
-  {"label":"物流仓储 年净现金流4800万","labelEn":"Logistics, 48M NOI","values":{"v0":48000000,"v1":30000000}},
-  {"label":"产业园 年净现金流2500万","labelEn":"Industrial park, 25M NOI","values":{"v0":25000000,"v1":50000000}}],function(){ calc(); });
+    TBKit.preset.bar('#fangdichan_xintuo_jijinguzhiPresets',[{label:'默认参数',labelEn:'Default',values:{'v0':'3600000', 'v1':'2000000', 'cap':'5'}},
+  {"label":"核心商办 年净现金流1.2亿","labelEn":"Core office, 120M NOI","values":{"v0":120000000,"v1":80000000,"cap":5.5}},
+  {"label":"物流仓储 年净现金流4800万","labelEn":"Logistics, 48M NOI","values":{"v0":48000000,"v1":30000000,"cap":6.5}},
+  {"label":"产业园 年净现金流2500万","labelEn":"Industrial park, 25M NOI","values":{"v0":25000000,"v1":50000000,"cap":7}}],function(){ calc(); });
 }
 var __fangdichan_xintuo_jijinguzhi_f0=(typeof calc==='function')?calc:null;
 if(__fangdichan_xintuo_jijinguzhi_f0){
