@@ -34,6 +34,8 @@ textarea{min-height:320px;font-family:'SF Mono','Courier New',monospace;font-siz
 .str{color:var(--success);}
 .num{color:var(--warning);}
 .cmt{color:#9e9e9e;font-style:italic;}
+button.history-item{font-family:inherit;color:var(--text);width:100%;text-align:left;}
+button.history-item:focus-visible{outline:2px solid var(--primary,#1D4ED8);outline-offset:2px;}
 </style>
 
 <meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
@@ -313,6 +315,9 @@ WHERE c = 1`。</div></div>
 
 <script>
 const HISTORY_KEY = 'sql_formatter_history';
+// 当前输出是否与输入/选项一致且可复制；空输入、词法失败、输入或选项变更后置否，避免复制到旧 SQL。
+var __sqlOutValid=false;
+function __sqlInvalidate(){ __sqlOutValid=false; var o=document.getElementById('output'); if(o) o.textContent=''; }
 
 const KEYWORDS = [
   'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'LIKE', 'BETWEEN', 'IS', 'NULL',
@@ -340,7 +345,16 @@ function sqlTokenize(sql, dialect){
   while(i<n){
     var c=sql[i];
     if(/\s/.test(c)){ var j=i+1; while(j<n&&/\s/.test(sql[j]))j++; push('ws',sql.slice(i,j)); i=j; continue; }
-    if((c==='-'&&sql[i+1]==='-') || (c==='#'&&dialect==='mysql')){
+    if(c==='-'&&sql[i+1]==='-'){
+      // MySQL 规则：`--` 后必须紧跟空白或控制字符才算行注释；`1--1` 中的 `--1` 是减负数表达式，不能吞成注释。
+      // 其他方言按 SQL 标准把 `--` 视为到行尾的注释。
+      var afterDash=sql[i+2];
+      var dashComment = dialect==='mysql' ? (afterDash===undefined||/\s/.test(afterDash)) : true;
+      if(dashComment){
+        var e=sql.indexOf('\n',i); if(e<0)e=n; push('comment',sql.slice(i,e)); i=e; continue;
+      }
+    }
+    if(c==='#'&&dialect==='mysql'){
       var e=sql.indexOf('\n',i); if(e<0)e=n; push('comment',sql.slice(i,e)); i=e; continue;
     }
     if(c==='/'&&sql[i+1]==='*'){
@@ -445,7 +459,7 @@ function sqlFormat(sql,dialect,indent,upperCase){
       continue;
     }
     space();
-    out += (t.type==='word' && sqlKeyword(t.text)) ? t.text.toUpperCase() : t.text;
+    out += (t.type==='word' && sqlKeyword(t.text)) ? (upperCase?t.text.toUpperCase():t.text) : t.text;
   }
   return out.replace(/[ \t]+\n/g,'\n').replace(/\n{2,}/g,'\n').trim();
 }
@@ -476,25 +490,27 @@ function sqlMinify(sql,dialect){
 }
 function formatSql() {
   let sql = document.getElementById('input').value;
-  if (!sql.trim()) { ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
+  if (!sql.trim()) { __sqlInvalidate(); ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
   var lexErr=sqlLexError(sql,sqlDialect());
-  if(lexErr){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
+  if(lexErr){ __sqlInvalidate(); ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
   const upperCase = document.getElementById('upperCase').checked;
   const indentOpt = document.getElementById('indentSize').value;
   const indent = indentOpt === 'tab' ? '\t' : ' '.repeat(parseInt(indentOpt));
   const formatted = sqlFormat(sql, sqlDialect(), indent, upperCase);
   document.getElementById('output').textContent = formatted;
+  __sqlOutValid=true;
   addToHistory((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Format':'格式化', sql);
   ToolBox.showToast(i18nText('toast.msg451'), 'success');
 }
 
 function minifySql() {
   let sql = document.getElementById('input').value;
-  if (!sql.trim()) { ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
+  if (!sql.trim()) { __sqlInvalidate(); ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
   var lexErr=sqlLexError(sql,sqlDialect());
-  if(lexErr){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
+  if(lexErr){ __sqlInvalidate(); ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
   const mini = sqlMinify(sql, sqlDialect());
   document.getElementById('output').textContent = mini;
+  __sqlOutValid=true;
   addToHistory((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Minify':'压缩', sql);
   ToolBox.showToast(i18nText('toast.msg095'), 'success');
 }
@@ -513,16 +529,18 @@ INSERT INTO products (name, price, category, stock) VALUES
 
 UPDATE users SET last_login = NOW(), login_count = login_count + 1 
 WHERE id = 123 AND status = 'active';`;
+  __sqlInvalidate();
 }
 
 function copyOutput() {
   const text = document.getElementById('output').textContent;
-  if (text) ToolBox.copyText(text);
+  if (!__sqlOutValid || !text) { ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No valid result to copy':'暂无可复制的有效结果','warning'); return; }
+  ToolBox.copyText(text);
 }
 
 function clearAll() {
   document.getElementById('input').value = '';
-  document.getElementById('output').textContent = '';
+  __sqlInvalidate();
 }
 
 function sqlEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -549,10 +567,14 @@ function renderHistory() {
   el.innerHTML='';
   if(h.length===0){ var empty=document.createElement('div'); empty.className='history-empty'; empty.textContent='暂无历史'; el.appendChild(empty); return; }
   h.forEach(function(x,i){
-    var item=document.createElement('div'); item.className='history-item'; item.onclick=function(){loadH(i);};
+    // 用原生 button 承载历史项：键盘 Enter/Space 可恢复，读屏可读取可访问名称；不再是仅绑定点击的 div。
+    var item=document.createElement('button'); item.type='button'; item.className='history-item';
     var tm=document.createElement('div'); tm.className='time'; tm.textContent=String(x.time)+' · '+String(x.action);
     var sum=document.createElement('div'); sum.className='summary'; sum.style.fontFamily='monospace'; sum.style.fontSize='12px'; sum.textContent=String(x.summary);
-    item.appendChild(tm); item.appendChild(sum); el.appendChild(item);
+    item.appendChild(tm); item.appendChild(sum);
+    item.setAttribute('aria-label', String(x.time)+' · '+String(x.action)+' · '+String(x.summary));
+    item.addEventListener('click',function(){loadH(i);});
+    el.appendChild(item);
   });
 }
 function loadH(i) {
@@ -560,6 +582,7 @@ function loadH(i) {
   if(!h[i]) return;
   if(typeof h[i].text==='string'){
     document.getElementById('input').value=h[i].text;
+    __sqlInvalidate();
   }else{
     ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Legacy entry stored only a summary and cannot be restored; paste the full SQL again.':'旧记录仅保存摘要，无法完整恢复；请重新粘贴完整 SQL');
   }
@@ -567,6 +590,13 @@ function loadH(i) {
 function clearHistory() {
   if (confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear history?":"清空历史？"))) { localStorage.removeItem(HISTORY_KEY); renderHistory(); }
 }
+
+// 输入、方言、大小写或缩进变化时，现有输出与当前输入不再一致，立即失效并清空，避免复制旧 SQL。
+(function(){
+  var inp=document.getElementById('input');
+  if(inp) inp.addEventListener('input',__sqlInvalidate);
+  ['dialect','upperCase','indentSize'].forEach(function(id){ var e=document.getElementById(id); if(e) e.addEventListener('change',__sqlInvalidate); });
+})();
 
 renderHistory();
 </script><script>
@@ -659,6 +689,9 @@ function __sql_formatterRender(keys,rk,en){
 function __sql_formatterExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__sql_formatter_skip) return;
+    // 与本地历史（addToHistory）共用同一开关：未显式勾选「保存完整 SQL」时，不把 SQL 正文或结果摘要写入 TBKit.history。
+    var histCb=document.getElementById('saveSqlHistory');
+    if(histCb && !histCb.checked) return;
     var snap=__sql_formatterSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -708,7 +741,7 @@ function __sql_formatterPresets(){
 }
 var __sql_formatter_f0=(typeof formatSql==='function')?formatSql:null;
 if(__sql_formatter_f0){
-    formatSql=function(){ var __r=__sql_formatter_f0.apply(null,arguments); try{ __sql_formatterExtras(); }catch(e){} return __r; };
+    formatSql=function(){ var __r=__sql_formatter_f0.apply(null,arguments); try{ if(__sqlOutValid) __sql_formatterExtras(); }catch(e){} return __r; };
 }
 function __sql_formatterBoot(){ try{ __sql_formatterPresets(); }catch(e){} try{ formatSql(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __sql_formatterBoot();

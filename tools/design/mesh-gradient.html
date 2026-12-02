@@ -153,8 +153,8 @@
 <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
      <h2 data-zh="🌐 网格渐变">🌐 Mesh Gradient Generator</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">第 i 个色标位置 (x,y) 由预览圆点拖拽决定，默认 x = i ÷ (色数 − 1) × 100%、y = (i % 2) × 80 + 10%；输出 radial-gradient(at x% y%, 色值 0px, transparent 50%) 并按顺序逗号叠加，底色取首色；色数上限 5<br>对比度：L = 0.2126R + 0.7152G + 0.0722B（sRGB 线性化），CR = (L1+0.05)/(L2+0.05)，取叠加文字与各色标的最小值；≥7 AAA、≥4.5 AA、≥3 仅大文本达标</div>
-  <div class="formula-desc">网格渐变由多个径向渐变叠加构成：拖动预览上的圆点调整各色团的位置，改动颜色即时重算；可复制 CSS、下载 800×500 PNG，并用 WCAG 对比度公式校验叠加文字与每个色标的可读性（报告最差的一处）。PNG 用 Canvas 按 farthest-corner 半径近似绘制，与浏览器 CSS 渲染接近但不保证逐像素一致。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">第 i 个色标位置 (x,y) 由预览圆点拖拽决定，默认 x = i ÷ (色数 − 1) × 100%、y = (i % 2) × 80 + 10%；输出 radial-gradient(at x% y%, 色值 0px, transparent 50%) 并按顺序逗号叠加，底色取首色；色数上限 5<br>对比度：L = 0.2126R + 0.7152G + 0.0722B（sRGB 线性化），CR = (L1+0.05)/(L2+0.05)；在 7×7 网格与各色点中心采样合成后的背景色，取叠加文字与采样背景的估算最差比值；有限采样不保证覆盖最坏像素，≥7 AAA、≥4.5 AA、≥3 仅大文本达标</div>
+  <div class="formula-desc">网格渐变由多个径向渐变叠加构成：拖动预览上的圆点调整各色团的位置，改动颜色即时重算；可复制 CSS、下载 800×500 PNG，并用 WCAG 对比度公式在采样点上校验叠加文字与混色背景的可读性（报告估算最差的一处）。PNG 用 Canvas 按 farthest-corner 半径近似绘制，与浏览器 CSS 渲染接近但不保证逐像素一致；对比度为有限采样估算，不能替代逐像素截图分析。</div>
 </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="生成多色网格（mesh）渐变背景，可拖拽色标调整过渡，用于海报、封面与网页英雄区，纯前端预览并导出渐变图片或 CSS。">Build a multi-colour mesh gradient background by dragging colour stops, then export the gradient as an image or CSS.</p>
 
@@ -268,6 +268,10 @@ function renderColors(){
     <button type="button" class="btn danger" style="padding:6px 10px;" onclick="removeColor(${i})" ${colors.length<=2?'disabled':''} aria-label="${__meshEn()?'Remove color '+(i+1):'删除颜色 '+(i+1)}">×</button>
   `).join('');
 }
+function __meshDotLabel(i){
+  const p=pos[i]||[50,50];
+  return (__meshEn()?'Color stop '+(i+1)+': ':'色点 '+(i+1)+'：') + 'X '+p[0]+'%, Y '+p[1]+'%';
+}
 function renderDots(){
   const box=document.getElementById('dots');
   if(!box) return;
@@ -282,7 +286,7 @@ function renderDots(){
     dot.title='拖动调整色团位置；聚焦后可用方向键移动';
     dot.setAttribute('role','button');
     dot.setAttribute('tabindex','0');
-    dot.setAttribute('aria-label', (__meshEn()?'Color stop '+(i+1)+': ':'色点 '+(i+1)+'：') + 'X '+p[0]+'%, Y '+p[1]+'%');
+    dot.setAttribute('aria-label', __meshDotLabel(i));
     dot.addEventListener('keydown',function(ev){
       var step = ev.shiftKey ? 10 : 2, dx = 0, dy = 0;
       if(ev.key==='ArrowLeft') dx=-step; else if(ev.key==='ArrowRight') dx=step;
@@ -293,7 +297,7 @@ function renderDots(){
       var ny=Math.max(0,Math.min(100,(pos[i][1]+dy)));
       pos[i]=[Math.round(nx*10)/10,Math.round(ny*10)/10];
       dot.style.left=pos[i][0]+'%'; dot.style.top=pos[i][1]+'%';
-      dot.setAttribute('aria-label', (__meshEn()?'Color stop '+(i+1)+': ':'色点 '+(i+1)+'：') + 'X '+pos[i][0]+'%, Y '+pos[i][1]+'%');
+      dot.setAttribute('aria-label', __meshDotLabel(i));
       generate(false);
     });
     if(dot.addEventListener) dot.addEventListener('pointerdown',function(ev){
@@ -306,6 +310,7 @@ function renderDots(){
         pos[i]=[Math.round(x*10)/10,Math.round(y*10)/10];
         dot.style.left=pos[i][0]+'%';
         dot.style.top=pos[i][1]+'%';
+        dot.setAttribute('aria-label', __meshDotLabel(i));
         generate(false);
       };
       const up=function(){

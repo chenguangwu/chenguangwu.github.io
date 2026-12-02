@@ -79,13 +79,13 @@ const CASES = [
 
   { slug: "photo/ev",
     inputs: { aperture: "-2.8", shutter: "0.01", iso: "100" },
-    expect: ["「aperture」不能为负值"],
+    expect: ["「光圈 f 值」不能为负值"],
     ref: "975 负光圈守卫：aperture=-2.8 平方后与正值同 EV，修复前掩盖非法输入；默认 2.8 不含该提示。" },
 
   { slug: "photo/field-of-view",
     inputs: { focal: "24", sensor: "36", sensorH: "24" },
-    expect: ["73.7", "53.1"],
-    ref: "水平=2·atan(36/48)×180/π=73.7°；垂直=2·atan(24/48)×180/π=53.1°（默认 50/36/24→39.6/27.0，避开）" },
+    expect: ["73.7", "53.1", "84.1"],
+    ref: "水平=2·atan(36/48)×180/π=73.7°；垂直=2·atan(24/48)×180/π=53.1°；对角=2·atan(√(36²+24²)/48)×180/π≈84.1°（默认 50/36/24→39.6/27.0，避开）" },
 
   { slug: "photo/field-of-view",
     inputs: { focal: "-50", sensor: "36", sensorH: "24" },
@@ -232,8 +232,8 @@ const CASES = [
   {
     slug: "photo/photo-10",
     inputs: { ev_total: "15", step: "3", base: "-2" },
-    expect: ["11 张", "30 EV", "-2 ±15 EV"],
-    ref: "注入非默认(默认 ev_total=12/step=2/base=0)：单侧覆盖 15 EV、步长 3 ⇒ 张数 = 2×⌈15/3⌉+1 = 11 张；实际总覆盖 = 10×3 = 30 EV；档位列表中心基值 −2、范围 ±15 EV。默认态 13 张/26 EV/0 ±12 EV 均不命中。"
+    expect: ["11 张", "30 EV", "-17, -14, -11, -8, -5, -2, 1, 4, 7, 10, 13"],
+    ref: "注入非默认(默认 ev_total=12/step=2/base=0)：单侧覆盖 15 EV、步长 3 ⇒ 张数 = 2×⌈15/3⌉+1 = 11 张；实际总覆盖 = 10×3 = 30 EV；逐张补偿 base+k·step = −2,−5,…,13。默认态 13 张/26 EV 均不命中。"
   },
   {
     slug: "photo/macro-magnification",
@@ -256,7 +256,7 @@ const CASES = [
   {
     slug: "photo/exposure-value",
     inputs: { n: "-2.8", t: "0.125", iso: "100" },
-    expect: ["「aperture」不能为负值"],
+    expect: ["「光圈 f」不能为负值"],
     ref: "975 负光圈守卫：n=-2.8 平方后与正值同 EV，修复前掩盖非法输入；默认 2.8 不含该提示。"
   },
   {
@@ -482,9 +482,9 @@ const CASES = [
       "base": "42"
     },
     "expect": [
-      "EV 档位列表： 42 ±42 EV"
+      "逐张曝光补偿： 0, 42, 84 EV"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"ev_total\":\"42\",\"step\":\"42\",\"base\":\"42\"}，输出区含「EV 档位列表： 42 ±42 EV」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"ev_total\":\"42\",\"step\":\"42\",\"base\":\"42\"}，输出区含「逐张曝光补偿： 0, 42, 84 EV」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "photo/mired",
@@ -505,7 +505,7 @@ const CASES = [
       "focal": "42"
     },
     "expect": [
-      "推荐快门： 0.0150 s 推荐分母： 67"
+      "推荐快门： 0.0150 s 推荐分母： 1/67"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"speed\":\"42\",\"distance\":\"42\",\"focal\":\"42\"}，输出区含「推荐快门： 0.0150 s 推荐分母： 67」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -566,7 +566,7 @@ const CASES = [
       "compression": "42"
     },
     "expect": [
-      "42\n42\n42\n未压缩 MB： 210.29"
+      "42\n42\n42\n未压缩 MiB： 210.29"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"mp\":\"42\",\"depth\":\"42\",\"compression\":\"42\"}，输出区含「42\n42\n42\n未压缩 MB： 210.29」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -725,8 +725,8 @@ const CASES = [
   {
     "slug": "photo/flash-gn",
     "inputs": { "gn": "-40", "dist": "5", "iso": "100" },
-    "expect": ["闪光指数 GN 与距离均须为正数"],
-    "ref": "P-N13 负闪光指数：旧版 gn=-40/dist=5 直接算出「可用光圈 -8.0 f」无意义值（通用守卫只查分母0和iso负值，gn 不在 __N）。现加 gn>0 且 dist>0 显式守卫与中英提示；默认 40/5 不命中。"
+    "expect": ["闪光指数 GN、距离与 ISO 均须为正数"],
+    "ref": "P-N13 负闪光指数：旧版 gn=-40/dist=5 直接算出「可用光圈 -8.0 f」无意义值。现加 gn>0、dist>0、iso>0 显式守卫与中英提示；默认 40/5 不命中。"
   },
   {
     "slug": "photo/flash-gn",
@@ -752,7 +752,17 @@ const CASES = [
     "expect": ["视场角须在 0 到 180 之间"],
     "ref": "P-N14 反解 FOV 越界：旧版 fov=200 时 f2 条件不满足被静默算成 0，显示「0.00 mm」看似合法结果。现越界显示「视场角须在 0 到 180 之间」提示；默认 fov=39.6 命中正常反解不命中本串。"
   },
-{ slug:"photo/golden-hour", inputs:{"lat":"","decl":"","twilightMin":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"photo/golden-hour", inputs:{"lat":"","decl":"","twilightMin":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug: "photo/field-of-view",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo/field-of-view.html','utf8');var ok=h.indexOf('Please fill in')>=0&&h.indexOf('denominator in this calculation')>=0&&h.indexOf('Inputs cannot all be 0')>=0&&h.indexOf('Focal length (mm)')>=0;document.getElementById('__tbProbe').textContent='FOVGB '+(ok?'OK':'BAD');"],
+  expect: ["FOVGB OK"],
+  ref: "FOV 守卫模板与字段名须随语言切换：英文态留空/分母为零/全零分别输出英文提示，字段标签为英文；不得在英文页回退中文「请填写…」。"
+},
+{ slug: "photo/equivalent-focal",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo/equivalent-focal.html','utf8');var ok=h.indexOf('Please fill in')>=0&&h.indexOf('denominator in this calculation')>=0&&h.indexOf('Inputs cannot all be 0')>=0&&h.indexOf('Crop factor')>=0;document.getElementById('__tbProbe').textContent='EFGGB '+(ok?'OK':'BAD');"],
+  expect: ["EFGGB OK"],
+  ref: "等效焦距守卫同样双语化：英文提示与英文标签（Actual focal length / Crop factor / Sensor width）存在。"
+}
 ];
 
 async function main() {

@@ -365,12 +365,20 @@ __pfkOk=false; var __ch=document.getElementById('pfkChart'); if(__ch)__ch.innerH
               var __ig=__tbInputGuard(['C', 'Ka'],["弱酸浓度 (mol/L)", "酸解离常数 Ka"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const C=num('C'), Ka=num('Ka');
             if(!(C>0)||!(Ka>0)){ToolBox.setResult('result','<p class="tip-error">弱酸浓度与 Ka 都必须大于 0。</p>');return;}
-            __pfkOk=true;
             const hApprox=Math.sqrt(Ka*C);
-            const h=(-Ka+Math.sqrt(Ka*Ka+4*Ka*C))/2;
+            // 有理化形式 h = 2KaC/(Ka+√(Ka²+4KaC))，避免 -Ka+√(...) 的相减消减
+            var disc=Ka*Ka+4*Ka*C, s=Math.sqrt(disc);
+            const h=2*Ka*C/(Ka+s);
             const ph=-Math.log10(h);
             const ratio=C/Ka;
             const approxOk=(ratio>=400 && h/C<0.05);
+            if(!(isFinite(h)&&h>0)||!isFinite(ph)){
+              __pfkOk=false; var __chx=document.getElementById('pfkChart'); if(__chx)__chx.innerHTML='';
+              ToolBox.setResult('result','<p class="tip-error">计算结果不是有限正值（可能发生数值消减或浓度过低），明细与历史记录已停止写入，请核对浓度与 Ka。</p>');return;
+            }
+            __pfkOk=true;
+            var boundaryNote='';
+            if(h<1e-7||C<1e-6){ boundaryNote='<p class="tip-error" style="margin-top:8px;">⚠ 浓度过低：本二次方程模型忽略水的自解离，极稀酸溶液实际应接近中性（pH≈7），上述 pH 仅为形式计算，不能作为真实酸度结论。</p>'; }
             const __g2=dataGrid([
                 [h.toExponential(3),'[H⁺] (mol/L，二次方程精确解)'],
                 [hApprox.toExponential(3),'[H⁺] 近似 √(Ka·C) (mol/L)'],
@@ -379,7 +387,7 @@ const C=num('C'), Ka=num('Ka');
                 [(-Math.log10(Ka)).toFixed(3), 'pKa = −lg Ka'],
                 [ratio.toFixed(0), 'C/Ka'],
                 [approxOk?'近似可用（C/Ka≥400 且解离度<5%）':'近似不可靠，已改用二次方程精确解', '弱酸近似适用性']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            ]);ToolBox.setResult('result',boundaryNote+(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('C').value = '0.1';
       document.getElementById('Ka').value = '1.8e-5';
@@ -393,10 +401,11 @@ function __ph_from_kaExtras(){
     if (typeof TBKit === 'undefined') return;
     var C=num('C'), Ka=num('Ka');
     var hApprox=Math.sqrt(Ka*C);
-    var h=(-Ka+Math.sqrt(Ka*Ka+4*Ka*C))/2;
+    var __d=Ka*Ka+4*Ka*C, __s=Math.sqrt(__d);
+    var h=2*Ka*C/(Ka+__s);
     var ph=-Math.log10(h);
     var ratio=C/Ka, approxOk=(ratio>=400 && h/C<0.05);
-    if (!isFinite(__ph_from_kaNum('C')) || !isFinite(__ph_from_kaNum('Ka'))) return;
+    if (!isFinite(__ph_from_kaNum('C')) || !isFinite(__ph_from_kaNum('Ka')) || !(isFinite(h)&&h>0) || !isFinite(ph)) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#ph_from_kaTable',{
         head: en?['Item','Value']:['项目','数值'],

@@ -142,7 +142,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入PDOP值、卫星数、HDOP/VDOP等参数，评估GPS定位精度等级">Assess GPS positioning accuracy from PDOP, HDOP and VDOP values and the number of visible satellites.</p>
     <div class="input-row"><div><label for="pdop">PDOP值</label><input type="number" id="pdop" value="2.5" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 2.5"></div></div>
     <div class="input-row"><div><label for="hdop">HDOP值</label><input type="number" id="hdop" value="1.8" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 1.8"></div></div>
-    <div class="input-row"><div><label for="vdop">VDOP值</label><input type="number" id="vdop" value="2.2" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 2.2"></div></div>
+    <div class="input-row"><div><label for="vdop">VDOP值</label><input type="number" id="vdop" value="1.74" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 1.74"></div></div>
     <div class="input-row"><div><label for="satCount">可见卫星数</label><input type="number" id="satCount" value="8" step="1" style="font-size:16px;" oninput="calc()" placeholder="如 8"></div></div>
     <div class="input-row"><div><label for="uere">UERE用户测距误差 (m)</label><input type="number" id="uere" value="3.0" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 3.0"></div></div>
     <div id="asPresets"></div>
@@ -240,11 +240,17 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __asRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __asFin(id){var t=__asRaw(id);if(t==='')return false;var v=Number(t);return isFinite(v);}
 function calc(){
-  var pdop=+document.getElementById('pdop').value||0;var hdop=+document.getElementById('hdop').value||0;
-  var vdop=+document.getElementById('vdop').value||0;var sc=+document.getElementById('satCount').value||0;
-  var uere=+document.getElementById('uere').value||3;
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var need=['pdop','hdop','vdop','satCount'];
+  for(var _i=0;_i<need.length;_i++){ if(!__asFin(need[_i])){ document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(__EN?'Please fill in PDOP, HDOP, VDOP and visible satellite count with valid numbers before assessment.':'请填写有效的 PDOP、HDOP、VDOP 与可见卫星数后再评估；留空或非数值不出定位结论。')+'</p>'; ['#asChart','#asTable','#asDiff'].forEach(function(s){var e=document.querySelector(s);if(e)e.innerHTML='';}); return; } }
+  var pdop=+document.getElementById('pdop').value;var hdop=+document.getElementById('hdop').value;
+  var vdop=+document.getElementById('vdop').value;var sc=+document.getElementById('satCount').value;
+  var uere=__asFin('uere')?+document.getElementById('uere').value:3;
+  if(!(uere>0))uere=3;
+  if(!(pdop>=0&&hdop>=0&&vdop>=0&&sc>=0)){ document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(__EN?'DOP values and satellite count must be non-negative.':'DOP 值与卫星数须为非负数值。')+'</p>'; return; }
   var calcPdop=Math.sqrt(hdop*hdop+vdop*vdop);
   var hErr=hdop*uere,vErr=vdop*uere,pErr=pdop*uere;
   var grade=__EN?(pdop<=1?'Ideal (special grade)':pdop<=2?'Excellent':pdop<=5?'Good':pdop<=10?'Fair':'Poor'):(pdop<=1?'理想（特级）':pdop<=2?'优秀':pdop<=5?'良好':pdop<=10?'一般':'差');
@@ -258,6 +264,7 @@ function calc(){
   h+='<p>'+(__EN?'Grade: ':'精度等级：')+'<strong style="font-size:22px;color:'+color+';">'+grade+'</strong></p>';
   if(pdop>5)h+='<div class="tip-box tip-warn" style="margin-top:8px;">'+(__EN?'High PDOP — wait for more satellites or use RTK.':'PDOP偏高，建议等待更多卫星或使用RTK。')+'</div>';
   if(sc<5)h+='<div class="tip-box tip-error" style="margin-top:8px;">'+(__EN?'Fewer than 5 satellites — reliable 3D positioning impossible.':'卫星数不足5颗，无法可靠3D定位。')+'</div>';
+  h+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(__EN?'These are model predictions DOP×UERE on an RMS/typical-error scale, not guaranteed actual positioning bounds; real error depends on multipath, atmospheric conditions and receiver quality.':'以上为 DOP×UERE 的模型预测误差（典型/RMS 量级），不是保证的实际定位界限；真实误差还受多路径、大气条件与接收机质量影响。')+'</p>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg045'));}
@@ -292,8 +299,8 @@ function __asPresets(){
     try{
         TBKit.preset.bar('#asPresets',[
             {label:'理想 PDOP≈1',labelEn:'Ideal PDOP~1',values:{pdop:1.2,hdop:0.9,vdop:0.8,satCount:12,uere:3}},
-            {label:'良好 PDOP≈3',labelEn:'Good PDOP~3',values:{pdop:2.5,hdop:1.8,vdop:2.2,satCount:8,uere:3}},
-            {label:'偏差 PDOP≈8',labelEn:'Poor PDOP~8',values:{pdop:8,hdop:6,vdop:5,satCount:4,uere:3}}
+            {label:'良好 PDOP≈2.5',labelEn:'Good PDOP~2.5',values:{pdop:2.5,hdop:1.8,vdop:1.74,satCount:8,uere:3}},
+            {label:'偏差 PDOP≈8',labelEn:'Poor PDOP~8',values:{pdop:8,hdop:6.4,vdop:4.8,satCount:4,uere:3}}
         ],function(){ calc(); });
     }catch(e){}
 }

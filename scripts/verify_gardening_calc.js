@@ -252,6 +252,36 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/lawn-mowing.html','utf8');var labels=document.querySelectorAll('.grass-card').length;var radio=h.indexOf('type=\"radio\" class=\"sr-only\" name=\"grass\"')>=0&&h.indexOf('role=\"radiogroup\"')>=0;selectGrass('kentucky');var detail=String(document.getElementById('detailBox').innerHTML);var ok=labels===8&&radio&&detail.indexOf('高羊茅')>=0;document.getElementById('__tbProbe').textContent='LAWNRAD '+(ok?'OK':'BAD labels='+labels)"],
     "expect": ["LAWNRAD OK"],
     "ref": "草种卡片改为 label 包裹原生 radio 的单选组（role=radiogroup、同 name=grass）：源码 8 个 label.grass-card、radio 控件就位；selectGrass('kentucky') 后详情区显示高羊茅。键盘 Tab 聚焦、方向键切换。旧版为 div+onclick、无 input radio ⇒ labels=0 探针红。"
+  },
+  {
+    "slug": "gardening/garden-layout",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-layout.html','utf8');var cp=h.indexOf('function copyPlan');var dp=h.indexOf('function downloadPlan');var seg=h.slice(cp,dp+120);var ok=h.indexOf('function areaValid')>=0&&seg.indexOf('areaValid()')>=0;document.getElementById('__tbProbe').textContent='LAYOUTGUARD '+(ok?'OK':'BAD')"],
+    "expect": ["LAYOUTGUARD OK"],
+    "ref": "卡「花园布局-空面积仍可复制零面积方案」：复制/下载必须与 calc() 共用面积有效性校验；旧实现 copyPlan/downloadPlan 直接调 buildPlanText()，空值被一元加号转 0 生成零面积零成本方案。源码守卫断言存在 areaValid 且 copy/download 前置校验。"
+  },
+  {
+    "slug": "gardening/compost-calculator",
+    "clicks": ["materials.forEach(function(m){m.weight=0;});calc();var box=document.getElementById('result');document.getElementById('__tbProbe').textContent='COMPOSTEMPTY '+((box.innerHTML.trim()==='')?'OK':'BAD:'+box.innerHTML.slice(0,40))"],
+    "expect": ["COMPOSTEMPTY OK"],
+    "ref": "卡「堆肥无有效材料仍显示旧结果」：所有材料重量为 0/无效时 calc 走空有效材料分支，必须清空 #result 并置 resultValid=false，不能保留上一次配方的混合比与建议。默认材料非空，需注入全 0 才命中空分支。"
+  },
+  {
+    "slug": "gardening/pot-capacity",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pot-capacity.html','utf8');var cp=h.indexOf('function copyResult');var ep=h.indexOf('function __potExport');var seg=h.slice(cp,ep);var ok=h.indexOf('function potInputsValid')>=0&&seg.indexOf('potInputsValid()')>=0&&h.slice(ep,h.indexOf('var en=TBKit',ep)+40).indexOf('potInputsValid()')>=0;document.getElementById('__tbProbe').textContent='POTGUARD '+(ok?'OK':'BAD')"],
+    "expect": ["POTGUARD OK"],
+    "ref": "卡「花盆容量-无效尺寸仍可复制导出」：复制与 CSV 导出必须与 calc() 共用全形状尺寸校验；旧实现只判高度，其他尺寸被 + 转 0 生成零容积零重量结果。源码守卫断言 potInputsValid 被 copyResult 与 __potExport 前置调用。"
+  },
+  {
+    "slug": "gardening/watering-schedule",
+    "clicks": ["document.getElementById('potSize').value='';var copied='';var orig=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyPlan();ToolBox.copyText=orig;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/watering-schedule.html','utf8');var ok=h.indexOf('function planInputsValid')>=0&&h.indexOf('function copyPlan')>=0;document.getElementById('__tbProbe').textContent='WATERGUARD '+((copied===''&&ok)?'OK':'BAD copied='+(copied?'Y':'N'))"],
+    "expect": ["WATERGUARD OK"],
+    "ref": "卡「浇水计划无效输入仍可复制」：盆径为空/非正且植物/季节/环境无效时，calc 清空旧结果，copyPlan 与 savePlan 共用 planInputsValid 前置校验，不得把空盆径生成 0ml 计划复制出去。注入空盆径后 copyText 不得被调用。"
+  },
+  {
+    "slug": "gardening/balcony-sunlight",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/balcony-sunlight.html','utf8');var ok=h.indexOf(\"['dir','floor','season']\")>=0&&h.indexOf(\"addEventListener('change'\")>=0&&h.indexOf('calcTool()')>=0;document.getElementById('__tbProbe').textContent='BSLCHANGE '+(ok?'OK':'BAD')"],
+    "expect": ["BSLCHANGE OK"],
+    "ref": "卡「阳台光照-切换参数后保留旧结果」：朝向/楼层/季节下拉必须绑定 change 实时重算，否则旧结果与旧推荐会被当成新条件结果。源码守卫断言三个控件绑定 change 并回调 calcTool；图表/历史联动由真机复核。"
   }
 ];
 async function main() {

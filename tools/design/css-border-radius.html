@@ -527,7 +527,9 @@ function toggleFavorite(){
     favs.splice(idx, 1);
     ToolBox.showToast(i18nText());
   } else {
-    favs.unshift({radius, name: '我的形状'});
+    // 结构化保存模式与各角数值，避免恢复时把 px 收藏按高级模式百分比输出。
+    var advVals=['tl1','tr1','br1','bl1','tl2','tr2','br2','bl2'].map(function(id){return parseFloat(document.getElementById(id).value)||0;});
+    favs.unshift({mode: currentMode, simple: document.getElementById('allRadius').value, adv: advVals, radius, name: '我的形状'});
     ToolBox.showToast(i18nText('toast.fav_added'));
   }
   saveFavorites(favs);
@@ -571,6 +573,25 @@ function applyPreset(radius){
     document.getElementById('allRadius').value = val;
     updateAll();
   }
+}
+
+function applyFav(i){
+  const f = getFavorites()[i];
+  if(!f) return;
+  if(f.mode === 'simple'){
+    setMode('simple');
+    document.getElementById('allRadius').value = f.simple != null ? f.simple : 20;
+    updateAll();
+    return;
+  }
+  if(f.mode === 'advanced' && Array.isArray(f.adv)){
+    setMode('advanced');
+    const ids=['tl1','tr1','br1','bl1','tl2','tr2','br2','bl2'];
+    f.adv.forEach(function(v,k){ document.getElementById(ids[k]).value = v; });
+    updateRadius();
+    return;
+  }
+  applyPreset(f.radius);  // 旧版字符串记录回退到字符串解析路径
 }
 
 function buildPresetGrid(){
@@ -623,7 +644,7 @@ function renderFavorites(){
   empty.style.display = 'none';
   const __h2=favs.map((f, i) => `
     <div class="preset-item">
-      <button type="button" class="preset-apply" onclick="applyPreset('${f.radius}')" title="${f.name}" aria-label="应用收藏 ${f.name}">
+      <button type="button" class="preset-apply" onclick="applyFav(${i})" title="${f.name}" aria-label="应用收藏 ${f.name}">
         <div class="preset-shape">
           <div class="preset-shape-inner" style="border-radius:${f.radius};"></div>
         </div>

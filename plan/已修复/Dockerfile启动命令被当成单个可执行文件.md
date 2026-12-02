@@ -1,0 +1,16 @@
+# Dockerfile 启动命令被当成单个可执行文件
+
+## 问题
+默认启动命令 `npm start` 被生成为 `CMD ["npm start"]`。Docker exec 格式会将整个字符串当作可执行文件名，容器启动时无法按预期运行 npm。
+
+## 解决方案
+明确命令输入格式，正确生成参数数组或有意使用 shell 形式，处理引号和转义；使用带参数的默认命令验证生成结果。
+
+## 受影响工具路径
+- `tools/it/dockerfile-generator.html`
+
+## 修复记录（2026-12-02）
+- 原问题：默认 `npm start` 生成为 `CMD ["npm start"]`；Docker exec 形式把整个字符串当作可执行文件名，容器无法启动。
+- 修复位点：`tools/it/dockerfile-generator.html`：新增 `parseCmdArgv()`（按空白分词、保留单/双引号内空格），`calcTool()` 用 `JSON.stringify(argv)` 生成 exec 形式数组 `CMD ["npm","start"]`；带引号参数（如 nginx -g 带 daemon off; 引号参数）正确拆为三个 argv。
+- 验证证据：`scripts/verify_it_calc.js` 更新原锚为 `CMD ["gunicorn","app:app"]`，新增 `DFARG=OK` 引号参数用例。
+- 剩余限制：未提供 shell 形式 `CMD npm start` 的切换选项；引号转义仅覆盖成对单/双引号。

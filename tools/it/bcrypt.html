@@ -178,6 +178,8 @@
     </div>
     <div class="result-box" id="result"></div> <div id="bcryptTable"></div> <div id="bcryptDiff"></div> <div id="bcryptChart"></div> <div id="bcryptHist"></div>
     <textarea id="hashOut" readonly style="min-height:80px" placeholder="生成的 Bcrypt 哈希（$2a$10$...）将显示在这里..." aria-label="生成的 Bcrypt 哈希（$2a$10$...）将显示在这里..."></textarea>
+    <label for="hashInput" style="margin-top:8px;display:block;font-size:13px;">粘贴外部哈希校验（可选）</label>
+    <input type="text" id="hashInput" placeholder="粘贴已有 Bcrypt 哈希（$2a$10$...），与上方明文比对" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--border,#E5E7EB);font-family:monospace;font-size:13px;">
     <div class="toolbar">
       <div id="bcryptPresets"></div><button class="btn primary" onclick="genHash()">生成哈希</button><button class="btn" type="button" onclick="__bcryptExport()">导出明细 CSV</button>
       <button class="btn" onclick="verify()">校验哈希</button>
@@ -313,13 +315,16 @@
 </div>
 <script>
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+var __bcryptSeq=0;
 function genHash(){
   var txt=document.getElementById('plain').value;
   var rounds=parseInt(document.getElementById('rounds').value)||10;
   var out=document.getElementById('result');
+  var mySeq=++__bcryptSeq;
   if(!txt){const __h0='<p style="color:var(--warning)">请先输入要哈希的文本</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
   const __h1='<p>⏳ 计算中（'+rounds+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" rounds)... this runs locally in your browser, please wait</p>":" 轮）...此过程在浏览器本地进行，请稍候</p>");if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
   setTimeout(function(){
+    if(mySeq!==__bcryptSeq) return; // 旧任务迟到结果不得覆盖当前输入/结果
     try{
       var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
       var hash=bcrypt.hashSync(txt,rounds);
@@ -331,11 +336,13 @@ function genHash(){
 }
 function verify(){
   var txt=document.getElementById('plain').value;
-  var h=document.getElementById('hashOut').value.trim();
+  var h=((document.getElementById('hashInput')||{}).value||'').trim()||document.getElementById('hashOut').value.trim();
   var out=document.getElementById('result');
+  var mySeq=++__bcryptSeq;
   if(!h){const __h4='<p style="color:var(--warning)">请先生成或粘贴要验证的哈希</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;return;}
   if(!txt){const __h5='<p style="color:var(--warning)">请输入要校验的明文</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h5;return;}
   setTimeout(function(){
+    if(mySeq!==__bcryptSeq) return; // 旧任务迟到结果不得覆盖当前输入/结果
     try{
       var t0=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
       var ok=bcrypt.compareSync(txt,h);

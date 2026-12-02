@@ -319,17 +319,64 @@ function valid(s,min,max){
   }
   return true;
 }
-function fieldDesc(zh,f,min,max,allText){
-  if(f==='*')return allText;
-  if(f.indexOf('*/')===0)return '每 '+f.slice(2)+' '+zh;
-  if(f.indexOf('-')>0){var r=f.split('-');return zh+' '+r[0]+'-'+r[1];}
-  if(f.indexOf(',')>-1)return zh+' '+f.split(',').join('、');
-  return zh+' '+f;
+function pad2(n){ n=Number(n); return isNaN(n)?String(n):(n<10?'0':'')+n; }
+function cronPeriodWords(dom,mon,dow){
+  dom=String(dom==null?'*':dom); mon=String(mon==null?'*':mon); dow=String(dow==null?'*':dow);
+  var dClause=null,wClause=null,mClause=null;
+  if(dom!=='*'){
+    var ds=/^\*\/(\d+)$/.exec(dom);
+    if(ds) dClause='每 '+ds[1]+' 天';
+    else if(dom.indexOf(',')>-1) dClause='日 '+dom.split(',').join('、');
+    else dClause='日 '+dom;
+  }
+  if(mon!=='*'){
+    var ms=/^\*\/(\d+)$/.exec(mon);
+    if(ms) mClause='每 '+ms[1]+' 个月';
+    else if(mon.indexOf(',')>-1) mClause=mon.split(',').join('、')+' 月';
+    else mClause=mon+' 月';
+  }
+  if(dow!=='*'){
+    var ws=/^\*\/(\d+)$/.exec(dow);
+    if(ws) wClause='每 '+ws[1]+' 天（按星期）';
+    else if(dow.indexOf(',')>-1) wClause='周 '+dow.split(',').join('、');
+    else wClause='周 '+dow;
+  }
+  var c=[];
+  if(mClause) c.push(mClause);
+  // Vixie cron：日期与星期同时受限时为「或」关系，命中其一即执行，不能用顿号并列成「且」。
+  if(dClause&&wClause) c.push(dClause+' 或 '+wClause);
+  else if(dClause) c.push(dClause);
+  else if(wClause) c.push(wClause);
+  return c;
+}
+function cronTimeWords(min,hour){
+  min=String(min==null?'*':min); hour=String(hour==null?'*':hour);
+  var ms=/^\*\/(\d+)$/.exec(min), hs=/^\*\/(\d+)$/.exec(hour);
+  if(min==='*'&&hour==='*') return {token:'',words:'每分钟'};
+  if(min==='0'&&hour==='*') return {token:'',words:'每小时整点'};
+  if(hour==='*'){
+    if(ms) return {token:'',words:'每 '+ms[1]+' 分钟'};
+    if(min.indexOf('-')>0){var r=min.split('-');return {token:'',words:'每小时第 '+r[0]+' 到 '+r[1]+' 分'};}
+    if(min.indexOf(',')>-1) return {token:'',words:'每小时第 '+min.split(',').join('、')+' 分'};
+    return {token:'',words:'每小时 '+pad2(min)+' 分'};
+  }
+  if(hs) return {token:'',words:'每 '+hs[1]+' 小时'};
+  var hPart = hour.indexOf('-')>0 ? '每日 '+hour.replace('-',' 至 ')+' 点'
+            : hour.indexOf(',')>-1 ? '每日 '+hour.split(',').join('、')+' 点'
+            : pad2(hour)+' 点';
+  if(min==='0' && hour!=='*' && !/^\d+$/.test(hour)) return {token:'',words:hPart+' 整点'};
+  if(min==='*') return {token:'',words:hPart+' 内每分钟'};
+  if(ms) return {token:'',words:hPart+' 起每 '+ms[1]+' 分钟'};
+  if(min.indexOf('-')>0) return {token:'',words:hPart+' 第 '+min.replace('-',' 到 ')+' 分'};
+  if(min.indexOf(',')>-1) return {token:'',words:hPart+' 第 '+min.split(',').join('、')+' 分'};
+  if(/^\d+$/.test(hour)&&/^\d+$/.test(min)) return {token:pad2(hour)+':'+pad2(min),words:''};
+  return {token:'',words:hPart+' '+pad2(min)+' 分'};
 }
 function build(){
-  var f=[document.getElementById('f_min').value.trim(),document.getElementById('f_hour').value.trim(),
-         document.getElementById('f_dom').value.trim(),document.getElementById('f_mon').value.trim(),
-         document.getElementById('f_dow').value.trim()];
+  var fRaw=[document.getElementById('f_min').value,document.getElementById('f_hour').value,
+         document.getElementById('f_dom').value,document.getElementById('f_mon').value,
+         document.getElementById('f_dow').value];
+  var f=fRaw.map(function(x){return x==null?'*':String(x).trim();});
   var out=document.getElementById('result');
   var bad='',badRange='';
   if(!valid(f[0],0,59)){bad='分钟';badRange='0-59';}
@@ -340,22 +387,14 @@ function build(){
   if(bad){const __h0='<p style="color:var(--danger)">⚠️ '+bad+' 字段超出范围或格式无效（允许 '+badRange+'；支持 *、*/n、a-b、a,b）</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;document.getElementById('cronOut').value='';return;}
   var expr=f.join(' ');
   document.getElementById('cronOut').value=expr;
-  var parts=[
-    fieldDesc('分钟',f[0],0,59,'每分钟'),
-    fieldDesc('小时',f[1],0,23,'每小时'),
-    fieldDesc('日期',f[2],1,31,'每天'),
-    fieldDesc('月份',f[3],1,12,'每月'),
-    fieldDesc('星期',f[4],0,6,'每周')
-  ];
-  var mmTxt=/^\d+$/.test(f[0])?(Number(f[0])<10?'0':'')+Number(f[0]):f[0];
-  var hhTxt=/^\d+$/.test(f[1])?(Number(f[1])<10?'0':'')+Number(f[1]):f[1];
-  var time=hhTxt+':'+mmTxt;
-  var recur=[];
-  if(f[2]!=='*')recur.push('日 '+f[2]);
-  if(f[3]!=='*')recur.push('月 '+f[3]);
-  if(f[4]!=='*')recur.push('周 '+f[4]);
-  var dayDesc=(f[2]==='*'&&f[3]==='*'&&f[4]==='*')?'每天':recur.join('，');
-  var zhTxt=dayDesc+' '+time+' 执行';
+  var period=cronPeriodWords(f[2],f[3],f[4]);
+  var tw=cronTimeWords(f[0],f[1]);
+  var descParts=[];
+  if(period.length) descParts.push(period.join(' '));
+  else if(tw.token) descParts.push('每天');
+  if(tw.token) descParts.push(tw.token);
+  else if(tw.words) descParts.push(tw.words);
+  var zhTxt=descParts.join(' ')+' 执行';
   const __h1='<p>✅ 表达式：<code style="background:rgba(0,0,0,.05);padding:2px 8px;border-radius:6px;">'+escH(expr)+'</code></p><p>中文说明：<strong>'+escH(zhTxt)+'</strong></p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
 }
 function copyCron(){

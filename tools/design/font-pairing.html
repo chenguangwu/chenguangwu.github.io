@@ -507,7 +507,13 @@ function getFavorites(){
 }
 
 function saveFavorites(favs){
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; } catch(e){ return false; }
+  try {
+    var payload = JSON.stringify(favs);
+    localStorage.setItem(FAV_KEY, payload);
+    // 共享存储兜底在配额/权限异常时不抛错而是静默吞掉；回读比对确认写入真正落盘，
+    // 否则误判成功。
+    return localStorage.getItem(FAV_KEY) === payload;
+  } catch(e){ return false; }
 }
 
 function toggleFav(i){
@@ -568,32 +574,25 @@ function renderFavorites(){
 function applyFav(i){
   const favs = getFavorites();
   const f = favs[i];
-  const css = `/* Google Fonts 引入 */
-@import url('https://fonts.googleapis.com/css2?family=${f.title.replace(/ /g, '+')}:wght@${f.titleWeight}&family=${f.body.replace(/ /g, '+')}:wght@${f.bodyWeight}&display=swap');
-
-/* 标题字体（英文在前，中文回退在后） */
-h1, h2, h3, h4, h5, h6 {
-  font-family: ${cjkStack(f.title)};
-  font-weight: ${f.titleWeight};
-}
-
-/* 正文字体（英文在前，中文回退在后） */
-body {
-  font-family: ${cjkStack(f.body)};
-  font-weight: ${f.bodyWeight};
-}`;
-  document.getElementById('cssOutput').value = css;
-  switchTab('css');
   currentPair = f;
+  // 与推荐入口同一套 buildPairCSS，带上当前标题/正文字号，避免导出 CSS 不含字号。
+  document.getElementById('cssOutput').value = buildPairCSS(f);
+  switchTab('css');
 }
 
 function removeFav(i){
   let favs = getFavorites();
+  const removed = favs[i];
   favs.splice(i, 1);
-  saveFavorites(favs);
+  const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(!saveFavorites(favs)){
+    ToolBox.showToast(en?'Could not save favorites: browser storage is unavailable or full. Nothing was changed.':'收藏未保存：浏览器存储不可用或空间不足，本次没有改动。请释放空间后重试。','error');
+    if(removed) favs.splice(i, 0, removed);
+    return;
+  }
   renderFavorites();
   renderFontPairs();
-  ToolBox.showToast(i18nText());
+  ToolBox.showToast(en?'Removed from favorites':'已取消收藏');
 }
 
 function switchTab(tab){

@@ -1189,7 +1189,7 @@ const CASES = [
     slug: "finance/swift-bic-validator",
     inputs: { input: "DEUTDEFF500" },
     expect: ["分支代码： 500"],
-    ref: "BIC 11 位：银行代码 DEUT、国家 DE、位置 FF、分支 500；可独立按 4/2/2/3 分段校验。默认态不同 ⇒ 不命中。",
+    ref: "BIC 11 位：机构代码 DEUT、国家 DE、位置 FF、分支 500；可独立按 4/2/2/3 分段校验。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/dni-validator",
@@ -1368,8 +1368,14 @@ const CASES = [
   {
     slug: "finance/credit-card-bin",
     inputs: { input: "411111" },
-    expect: ["发卡机构： Chase Bank (测试卡)"],
-    ref: "BIN 库查询：`411111` ⇒ 网络 Visa、类型 Credit、国家 US、机构 Chase Bank（测试卡）。默认态不同 ⇒ 不命中。",
+    expect: ["发卡机构： Chase Bank（测试样例）", "测试样例："],
+    ref: "BIN 库查询：`411111` ⇒ 网络 Visa、类型 Credit、国家 US、机构 Chase Bank（测试样例）；测试前缀须标注为测试样例，不作真实发卡信息。默认态不同 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/credit-card-bin",
+    inputs: { input: "631234" },
+    expect: ["BIN： 631234 卡片网络： 未知网络"],
+    ref: "F-N88 扩展：631234 非 UnionPay(62)/Discover(6011/65/644-649)/Maestro(56/57/58/67) 有依据范围，旧 Maestro 兜底裸 `6` 会过度判为 Maestro；修复后无依据前缀显示未知网络。默认 411111 判 Visa ⇒ 不命中。",
   },
   {
     slug: "finance/credit-card-bin",
@@ -1386,14 +1392,32 @@ const CASES = [
   {
     slug: "finance/bic-lookup",
     inputs: { input: "DEUTDEFF500" },
-    expect: ["银行名称： Deutsche Bank (德国)"],
-    ref: "BIC 反查：`DEUTDEFF500` ⇒ 银行代码 DEUT ⇒ Deutsche Bank（德国）、国家 DE、位置 FF、分支 500。默认态不同 ⇒ 不命中。",
+    expect: ["离线库机构： Deutsche Bank (德国)", "机构前缀（4 位，离线库参考）： DEUT"],
+    ref: "BIC 反查：`DEUTDEFF500` ⇒ 机构前缀 DEUT ⇒ Deutsche Bank（德国）、国家 DE、位置 FF、分支 500；前缀仅为离线库参考，不等于完整 BIC 已注册。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/bic-lookup",
     inputs: { input: "Deutsche Bank" },
-    expect: ["按行名检索：DEUTSCHE BANK", "DEUT — Deutsche Bank (德国)"],
+    expect: ["按行名检索：DEUTSCHE BANK", "DEUT — Deutsche Bank (德国)（4 位机构前缀）"],
     ref: "F-N186 反向按行名检索：`Deutsche Bank` 含空格非 BIC 形态 ⇒ 在 BANK_DB 银行名中大小写不敏感命中 DEUT。旧实现取前 4 位 DEUT 命中后因长度 13 报「BIC 长度应为 8 或 11 位」，无检索能力。默认预填 CHASUS33 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/bic-lookup",
+    inputs: { input: "HSBC" },
+    expect: ["HSBC — HSBC (英国)（4 位机构前缀）", "机构前缀（4 位，离线库参考）： HSBC"],
+    ref: "F-N186 单词行名歧义：`HSBC` 纯字母 4 位，既命中代码前缀 HSBC 也是行名检索词；修复后同时展示行名命中与代码解析，不再仅按代码解析。默认预填 CHASUS33 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/bic-lookup",
+    inputs: { input: "CITIBANK" },
+    expect: ["CITI — Citibank (美国)（4 位机构前缀）"],
+    ref: "F-N186 单词行名歧义：`CITIBANK` 纯字母 8 位，行名子串命中前缀 CITI；旧实现只按代码解析取 CITI，无行名命中提示。默认预填 CHASUS33 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/bic-lookup",
+    inputs: { input: "DNBA" },
+    expect: ["机构前缀（4 位，离线库参考）： DNBA", "离线库机构： DNB Bank (挪威)"],
+    ref: "离线库键长度校验：DNB Bank 的四位机构前缀为 DNBA（SWIFT DNBANOKK），旧三位键 DNB 无法被正向命中；修复后四位前缀 DNBA 可命中。默认预填 CHASUS33 ⇒ 不命中。",
   },
   {
     slug: "finance/bic-lookup",
@@ -1554,7 +1578,7 @@ const CASES = [
   {
     slug: "finance/dea-validator",
     inputs: { input: "AB0134623" },
-    expect: ["7 位数字： 0134623 校验和： ✅ 通过 ✅ DEA 号码有效"],
+    expect: ["7 位数字： 0134623 校验和： ✅ 通过 ✅ 格式与校验位通过"],
     ref: "DEA 校验：奇数位 0+3+6=9，偶数位之和 (1+4+2)×2=14，总和 23，校验位为 3。",
   },
   {
@@ -1566,7 +1590,7 @@ const CASES = [
   {
     slug: "finance/dea-validator",
     inputs: { input: "AB1234563" },
-    expect: ["7 位数字： 1234563 校验和： ✅ 通过 ✅ DEA 号码有效"],
+    expect: ["7 位数字： 1234563 校验和： ✅ 通过 ✅ 格式与校验位通过"],
     ref: "DEA 校验：1+3+5+2×(2+4+6)=33，取个位 3；不能对乘积逐位求和。",
   },
   {
@@ -2010,8 +2034,14 @@ const CASES = [
   {
     slug: "finance/bic-validator",
     inputs: { input: "DEUTDEFF500" },
-    expect: ["银行代码： DEUT", "国家代码： DE", "分支代码： 500"],
-    ref: "BIC 11 位 = 银行代码 DEUT + 国家代码 DE + 位置代码 FF + 分支代码 500，格式校验通过。默认态为空输入 ⇒ 不命中。",
+    expect: ["机构代码： DEUT", "国家代码： DE", "分支代码： 500"],
+    ref: "BIC 11 位 = 机构代码 DEUT + 国家代码 DE + 位置代码 FF + 分支代码 500，格式校验通过。默认态为空输入 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/bic-validator",
+    inputs: { input: "ASDFASFA" },
+    expect: ["国家代码： AS ✅", "✅ BIC 代码格式有效"],
+    ref: "跨页一致性：AS（美属萨摩亚，ISO 3166-1 alpha-2）在 bic-lookup 的 ISO 集合内，旧 bic-validator COUNTRY_CODES 缺 AS 被判无效；补齐后 8 位 ASDFASFA 国家码 AS 判有效且格式通过。默认预填 CHASUS33 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
@@ -2886,7 +2916,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： ABC123测试 长度： 8 字符（8 或 11） ❌ 前 4 位必须为字母（银行代码）"
+      "abc123测试\n输入： ABC123测试 长度： 8 字符（8 或 11） ❌ 前 4 位必须为字母（机构代码）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： ABC123测试 长度： 8 字符（8 或 11） ❌…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3888,8 +3918,15 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     "slug": "finance/cagr",
     "inputs": { "start": "100", "end": "-50", "years": "2" },
-    "expect": ["终值必须大于 0"],
+    "expect": ["终值为负数时 CAGR 无定义"],
     "ref": "负终值时 Math.pow(负值, 1/2) = NaN，原实现静默显示「—」；现拦截并说明 CAGR 无定义。默认 100→180 不出现该提示。"
+  },
+  {
+    "slug": "finance/cagr",
+    "inputs": { "start": "100", "end": "0", "years": "1" },
+    "clicks": ["calcTool()"],
+    "expect": ["-100.00", "-1.0000"],
+    "ref": "终值为 0 按公式 g=(0/100)^(1/1)−1=-1 ⇒ CAGR=-100.00%、增长率小数 -1.0000（toFixed 输出 ASCII 负号）。负终值仍拦截，零终值为合法归零情形。"
   },
   {
     "slug": "finance/retirement-calculator",
@@ -4887,9 +4924,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/bic-validator",
     inputs: { input: "DEUT DEFF" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='BICSP '+document.getElementById('input').value+' '+((h.indexOf('长度： 8 字符')>=0&&h.indexOf('银行代码： DEUT')>=0&&h.indexOf('BIC 代码格式有效')>=0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='BICSP '+document.getElementById('input').value+' '+((h.indexOf('长度： 8 字符')>=0&&h.indexOf('机构代码： DEUT')>=0&&h.indexOf('BIC 代码格式有效')>=0)?'OK':'BAD');"],
     expect: ["BICSP DEUT DEFF OK"],
-    ref: "F-N137 防回归锁：标准 4+2+2 空格写法「DEUT DEFF」先 replace(/[\\s-]/g,'') 清洗为 DEUTDEFF(8 位) 后应判格式有效；旧实现只 trim 不清洗 ⇒ 长度变 9 报「长度必须为 8 或 11」。探针 AND 断言长度 8 + 银行代码 + 格式有效三项，绑定原始输入串 ⇒ 默认态不命中。",
+    ref: "F-N137 防回归锁：标准 4+2+2 空格写法「DEUT DEFF」先 replace(/[\\s-]/g,'') 清洗为 DEUTDEFF(8 位) 后应判格式有效；旧实现只 trim 不清洗 ⇒ 长度变 9 报「长度必须为 8 或 11」。探针 AND 断言长度 8 + 机构代码 + 格式有效三项，绑定原始输入串 ⇒ 默认态不命中。",
   },
   {
     slug: "finance/bic-validator",
@@ -5260,7 +5297,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/compound-interest",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var i=h.indexOf('function resetDisplay()');var s=i>=0?h.slice(i,i+520):'';var ok=s.indexOf(\"getElementById('chart')\")>=0&&s.indexOf('getContext')>=0&&s.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='CMPCHART '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var i=h.indexOf('function resetDisplay()');var s=i>=0?h.slice(i,i+900):'';var ok=s.indexOf(\"getElementById('chart')\")>=0&&s.indexOf('getContext')>=0&&s.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='CMPCHART '+(ok?'OK':'BAD');"],
     expect: ["CMPCHART OK"],
     ref: "第1343批 清空残留：原 resetDisplay 清了数值卡与年度表但未擦除 canvas#chart 上旧柱状图（清空路径不触发 drawChart 的 clearRect）；改为清空时判空安全擦除画布。",
   },
@@ -6946,6 +6983,18 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/mortgage-prepayment.html','utf8');var ok=h.indexOf('function __syncMpFromTerms')>=0&&h.indexOf('oninput=\"__syncMpFromTerms()\"')>=0;document.getElementById('__tbProbe').textContent='PREPSYNC '+(ok?'OK':'BAD');"],
     expect: ["PREPSYNC OK"],
     ref: "C片 本金/利率/期数 oninput 仅重算，月供字段保留旧值，结果按旧月供模拟。修复后新增 __syncMpFromTerms()，本金/利率/期数变更时按合同应还月供回填月供字段再计算；月供本身仍可手动覆盖。源码守卫；变更本金/利率/期限后的对照结果真机复核。"
+  },
+  {
+    slug: "finance/compound-interest",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var ok=h.indexOf('var __ae=document.getElementById')>=0&&h.indexOf('Contribution cannot be negative')>=0&&h.indexOf('Rule of 72:')>=0;document.getElementById('__tbProbe').textContent='CMPBILL '+(ok?'OK':'BAD');"],
+    expect: ["CMPBILL OK"],
+    ref: "C片 定投错误/负数提示与 72/115 法则说明为固定中文拼接，英文态无法匹配；清空/修正后旧字段错误残留。修复后错误与法则文案按当前语言生成，resetDisplay 同步清除 annualError 字段错误。源码守卫；不同利率、期初/期末、超限与负定投真机复核。"
+  },
+  {
+    slug: "finance/investment-roi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('aRateRaw')>=0&&h.indexOf('bRateRaw')>=0&&h.indexOf('留空不会按 0% 计算')>=0;document.getElementById('__tbProbe').textContent='ROIEMPTY '+(ok?'OK':'BAD');"],
+    expect: ["ROIEMPTY OK"],
+    ref: "C片 方案对比把空的年化收益率经 parseFloat||0 当零继续输出终值与优劣，无法区分未填与显式 0。修复后 A/B 收益率留空字段级拒绝并清结果，显式 0 仍合法；每年追加为空按可选 0 处理、负数拒绝。源码守卫；两方案空值、真实零值与模式切换真机复核。"
   },
 
 ];

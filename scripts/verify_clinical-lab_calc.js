@@ -254,13 +254,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "p_g": "23"
   },
   "expect": [
-    "慢性肝病/肝硬化图谱",
-    "γ球蛋白23%弥漫性增高(多克隆)",
+    "慢性肝病样数值图谱（形态待确认）",
+    "γ球蛋白升高（形态待判读）",
     "白蛋白 50.0% → 落在 偏低",
     "α2球蛋白 13.0% → 落在 偏高",
     "γ球蛋白 23.0% → 落在 偏高"
   ],
-  "ref": "白蛋白50<57 + γ23>20 + α2 13>11 → 慢性肝病图谱；区带合计50+4+13+10+23=100.0%；参考区间定位（03-70 S3 标尺）：三锚均依赖注入百分比（默认 60/8/19 均为正常带 ⇒ 零交集）"
+  "ref": "白蛋白50<57 + γ23>20 + α2 13>11 → 慢性肝病样数值组合；百分比不足以判定多克隆弥漫增高或 γ 桥，形态待电泳图/IFE 复核。参考区间定位三锚依赖注入百分比（默认均正常带 ⇒ 零交集）"
 },
 {
   "slug": "clinical-lab/electrophoresis-analysis",
@@ -347,6 +347,24 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "CD4绝对值450/μL → 落在 边缘(414–500)"
   ],
   "ref": "CD4/CD8=45/20=2.25 → 正常带；CD4绝对值=2.5×40%×1000×45%=450 → 414–500 边缘带（03-72 S3 标尺；默认态比值 1.60 数值不同、cd4Abs=840 正常带 ⇒ 零交集）"
+},
+{
+  "slug": "clinical-lab/flow-cytometry-ratio",
+  "inputs": {
+    "wbc": "2.5",
+    "lymphPct": "40",
+    "cd3": "70",
+    "cd4": "27.8",
+    "cd8": "10",
+    "cd19": "12",
+    "nk": "15",
+    "treg": "5"
+  },
+  "expect": [
+    "CD4/CD8比值2.78 → 落在 升高",
+    "比值升高"
+  ],
+  "ref": "边界 2.78：主结果、参考卡与标尺统一按右闭升高判读（旧实现主结果归正常、标尺却落升高，边界矛盾）。"
 },
 {
   "slug": "clinical-lab/hba1c-converter",
@@ -855,6 +873,13 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "FIT弱阳性分支 + 年龄75≥45 → 输出「建议直接预约肠镜」（默认阴性分支无此句）"
 },
 {
+  "slug": "clinical-lab/stool-occult-blood",
+  "inputs": {},
+  "clicks": ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/clinical-lab/stool-occult-blood.html','utf8');var ok=h.indexOf('\"化学显色\":\"trace\"')>=0&&h.indexOf(\"hasOwnProperty.call(rec,'化学显色')\")>=0;document.getElementById('__tbProbe').textContent='OBPRESET '+(ok?'OK':'BAD');"],
+  "expect": ["OBPRESET OK"],
+  "ref": "化学法饮食干扰预设必须带化学显色(trace)，不能沿用当前显色；旧稀疏历史回放缺化学显色时复位阴性，避免沿用当前值误判。"
+},
+{
   "slug": "clinical-lab/urinalysis-interpretation",
   "inputs": {
     "ua_leu": "500",
@@ -905,6 +930,17 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "未检测：蛋白质 PRO"
   ],
   "ref": "蛋白空值负向断言：SG/PH 与其余 8 项全部显式置为正常值、仅 PRO 清空 → 判为「未检测」仅 1 项（蛋白质 PRO），notes 为空故走「有 1 项未检测（蛋白质 PRO）…已检测项目未见明显异常组合」；旧实现 pro='' 触发 pro!=='neg' 误报「提示蛋白尿」，新实现 tested('pro') 守卫后不报。判别器清 clicks 回到无注入态（9 项未检测）→ 输出为「有 9 项未检测（白细胞酯酶 LEU、亚硝酸盐 NIT、蛋白质 PRO…）」，两条 expect 均不出现，故无逃生项。"
+},
+{
+  "slug": "clinical-lab/urinalysis-interpretation",
+  "clicks": [
+    "document.getElementById('ua_sg').value='1.015'; document.getElementById('ua_ph').value='6.0'; document.getElementById('ua_leu').value='15'; document.getElementById('ua_nit').value='neg'; document.getElementById('ua_pro').value='neg'; document.getElementById('ua_glu').value='neg'; document.getElementById('ua_ket').value='neg'; document.getElementById('ua_ubg').value='3.2'; document.getElementById('ua_bil').value='neg'; document.getElementById('ua_ery').value='neg'; document.getElementById('ua_vc').value='neg'; interpret();"
+  ],
+  "expect": [
+    "存在单项偏离",
+    "白细胞酯酶 LEU"
+  ],
+  "ref": "单项偏离统一进综合判读：LEU ±(15) 单项判阳性但未达感染组合规则（仅 125/500 或 NIT 阳性提示感染），旧实现 notes 为空仍输出「各项指标在正常范围内」；现综合结论从单项分类聚合，输出「存在单项偏离」而不是全部正常。"
 },
 {
   slug: "clinical-lab/urinalysis-interpretation",
@@ -1026,6 +1062,50 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     inputs: { pt: "50", ptNormal: "12", isi: "1" },
     expect: ["4.17 INR 国际标准化比值"],
     ref: '独立复算：INR=(50/12)^1≈4.17 ⇒ \'4.17 INR 国际标准化比值\'（状态\'高于目标\'）。默认态无 4.17。'
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: {},
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/clinical-lab/coagulation-inr.html','utf8');var g=fs.readFileSync(process.cwd()+'/guides/coagulation-inr-guide.html','utf8');var ix=fs.readFileSync(process.cwd()+'/tools/clinical-lab/index.html','utf8');var bad=[h,g,ix].filter(function(x){return x.indexOf('互转')>=0||x.indexOf('Convert between PT')>=0||x.indexOf('PT/APTT/INR')>=0;});var ok=bad.length===0&&h.indexOf('由 PT、对照 PT 与 ISI 计算 INR')>=0;document.getElementById('__tbProbe').textContent='INRCOPY '+(ok?'OK':'BAD');"],
+    expect: ["INRCOPY OK"],
+    ref: "复核重做：SEO/简介/指南/分类卡宣传 PT/APTT/INR 互转，实际仅 PT↔INR 正反换算与 APTT 比值；临床不成立的互转不添加。页面 meta、index 卡、指南、i18n 源统一为实际功能口径；源码探针断言旧互转表述在三文件均移除。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/coagulation-inr.html','utf8');var ok=h.indexOf('currentTarget=rec.targetSel')>=0&&h.indexOf('buildTargets();')>=0&&h.indexOf('TARGETS.some(function(x){return x.name===rec.targetSel;})')>=0;document.getElementById('__tbProbe').textContent='INRHIST '+(ok?'OK':'BAD');"],
+    expect: ["INRHIST OK"],
+    ref: "历史回放适应症：旧实现只回填隐藏 select 后直接 calc()，currentTarget 与可见按钮不刷新，回放另一适应症后选中项与判读依据不一致。修复在回填后用 TARGETS 校验 rec.targetSel，同步 currentTarget、select 值并重建按钮；源码探针断言该同步分支存在。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "36", ptNormal: "12", isi: "1" },
+    expect: ["3.00 INR 国际标准化比值", "达标 ✓"],
+    ref: "边界复算：INR=(36/12)^1=3.00，目标上限 3.0 应按闭区间判为达标（主结果与标尺一致）；标尺 _refBands 已保留 hiInc，3.00 不再被左闭右开误判为偏高。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "24", ptNormal: "12", isi: "1" },
+    expect: ["2.00 INR 国际标准化比值", "达标 ✓"],
+    ref: "边界复算：INR=(24/12)^1=2.00，目标下限 2.0 闭区间判达标；不与默认态 1.21 混。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "37.2", ptNormal: "12", isi: "1" },
+    expect: ["3.10 INR 国际标准化比值", "高于目标 - 出血风险增加"],
+    ref: "边界复算：INR=(37.2/12)^1=3.10>3.0，判高于目标；确认仅越过上界才告警。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { pt: "", ptNormal: "", isi: "", inrIn: "", aptt: "", apttNormal: "" },
+    expect: ["请至少填齐一组计算所需输入"],
+    ref: "空态：全部清空后不再静默留空，给出缺项提示；旧结果与旧标尺在 calc 开头清空（_rb.innerHTML=''）。空态不判数值 0。"
+  },
+  {
+    slug: "clinical-lab/coagulation-inr",
+    inputs: { inrIn: "2.5", ptNormal: "", isi: "", pt: "" },
+    expect: ["请至少填齐一组计算所需输入"],
+    ref: "反算分支缺对照 PT/ISI 时不再静默：inrIn 有值但 ptN、isi 空 → 提示填齐，不出反算结果。"
   },
   {
     slug: "clinical-lab/blood-gas-analysis",
@@ -1194,6 +1274,20 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     clicks: ["calc()"],
     expect: ["4.00 AST/ALT (De Ritis比值)"],
     ref: 'ALT25/AST100 德Ritis=4.00 明显升高'
+  },
+  {
+    slug: "clinical-lab/biochemistry-ratio",
+    inputs: { alt: "40", ast: "" },
+    clicks: ["calc()"],
+    expect: ["需同时填写 ALT 与 AST"],
+    ref: "清空 AST 后 De Ritis 不再把空值当 0 算出 0 比值；提示该项待补充，不清空也不保留旧判读。默认两项有值不命中。"
+  },
+  {
+    slug: "clinical-lab/biochemistry-ratio",
+    inputs: { bun: "-5", cr: "80" },
+    clicks: ["calc()"],
+    expect: ["需同时填写 BUN 与肌酐"],
+    ref: "BUN 为负不参与 BUN/Cr 计算；缺项/负值走待补充提示，不输出低比值结论。默认 BUN/Cr 有值不命中。"
   },
   {
     slug: "clinical-lab/flow-cytometry-ratio",
@@ -1640,6 +1734,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "ref": "小上限精度：upper=0.014 ng/mL 时测点 0.0139 / 0.0141 须按自适应四位小数分别显示，不能都四舍五入成 0.014 而掩盖低于/高于上限的差异；纵轴顶端同一自适应位数，全零情形不再被 toFixed(1) 显示成 0.0。"
   },
   {
+    "slug": "clinical-lab/cardiac-marker-curve",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/cardiac-marker-curve.html','utf8');var ok=h.indexOf('var __unit=')>=0&&h.indexOf(\"检测值('+__unit+')\")>=0&&h.indexOf('旧记录缺少测点时序')>=0;document.getElementById('__tbProbe').textContent='CMCUNIT '+(ok?'OK':'BAD');"],
+    "expect": ["CMCUNIT OK"],
+    "ref": "导出 CSV 表头/检测值/上限须带当前标志物单位（ng/mL 等，取自 upperUnit）；历史旧记录缺少测点时序时须给出提示，仅恢复标量参数、不静默沿用当前数组冒充完整回放。"
+  },
+  {
     "slug": "clinical-lab/autoantibody-interpretation",
     "inputs": { anaTiter: "1:320", anaPattern: "none", dsdna: "pos", ccp: "neg" },
     "clicks": [
@@ -1697,7 +1797,8 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "第304批：统一 R 因子为权威定义 R=(ALT/ULN)/(ALP/ULN)=(ALT/40)/(ALP/120)（ALT 在分子）。formula-eq 旧写反为 (ALP/ULN)/(ALT/ULN)、info-box 旧写「ALB/ALP」。注入 ALT=200/ALP=100 ⇒ R=6.00；ALT=40/ALP=600 ⇒ R=0.20，两向复算锁定分子分母方向，默认态 R=1.20 不命中；若方向写反两值互换 ⇒ BAD。"
 },
 { slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/semen-analysis.html','utf8');var ok=h.indexOf('PR 32%（等于 32% 参考下限，判为参考内）')>=0&&h.indexOf('PR 32%（低于 32% 参考）')<0;document.getElementById('__tbProbe').textContent='SEMEN32 '+(ok?'OK':'BAD');"], expect:["SEMEN32 OK"], ref:"PR 32% 等于 WHO 第5版参考下限 32%，表与判读均以 <32% 才异常；示例不得写「低于 32%」或同时标活力偏低。" },
-{ slug:"clinical-lab/urinalysis-interpretation", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/urinalysis-interpretation.html','utf8');var ok=h.indexOf('不含镜检 RBC/WBC')>=0&&h.indexOf('干化学与镜检条目')<0;document.getElementById('__tbProbe').textContent='UA11 '+(ok?'OK':'BAD');"], expect:["UA11 OK"], ref:"本工具仅 11 项干化学输入，不含镜检 RBC/WBC；说明不得再承诺「干化学与镜检条目」结构化解释。" }
+{ slug:"clinical-lab/urinalysis-interpretation", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/urinalysis-interpretation.html','utf8');var ok=h.indexOf('不含镜检 RBC/WBC')>=0&&h.indexOf('干化学与镜检条目')<0;document.getElementById('__tbProbe').textContent='UA11 '+(ok?'OK':'BAD');"], expect:["UA11 OK"], ref:"本工具仅 11 项干化学输入，不含镜检 RBC/WBC；说明不得再承诺「干化学与镜检条目」结构化解释。" },
+{ slug:"clinical-lab/flow-cytometry-ratio", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/flow-cytometry-ratio.html','utf8');var ok=h.indexOf('tregOfCd4 = (hasCd4&&hasTreg) ? treg : NaN')>=0&&h.indexOf('ratioZeroDenom')>=0&&h.indexOf('分母为零，比值不可计算')>=0&&h.indexOf('treg / cd4')<0&&h.indexOf('treg/cd4*100')<0;document.getElementById('__tbProbe').textContent='FLOWP3B '+(ok?'OK':'BAD');"], expect:["FLOWP3B OK"], ref:"p3b：Treg 输入即占 CD4 比例，不再二次折算 treg/cd4*100；CD4/CD8 为零走分母为零提示而非『请输入』；单维 CD4/CD8 超 CD3 也触发一致性告警。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -236,11 +236,15 @@ function calc(){
 var __numReq=['colorDiff','compress','flexural','density','absorption'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
   var st=document.getElementById('stoneType').value;
-  var de=+document.getElementById('colorDiff').value||0;
-  var cs=+document.getElementById('compress').value||0;
-  var fs=+document.getElementById('flexural').value||0;
-  var dn=+document.getElementById('density').value||0;
-  var ab=+document.getElementById('absorption').value||0;
+  function __raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+  var miss=[];
+  if(__raw('colorDiff')==='')miss.push('色差 ΔE');
+  if(__raw('compress')==='')miss.push('压缩强度');
+  if(__raw('flexural')==='')miss.push('弯曲强度');
+  if(__raw('density')==='')miss.push('体积密度');
+  if(__raw('absorption')==='')miss.push('吸水率');
+  var hasDe=__raw('colorDiff')!=='',hasCs=__raw('compress')!=='',hasFs=__raw('flexural')!=='',hasDn=__raw('density')!=='',hasAb=__raw('absorption')!=='';
+  var de=hasDe?+__raw('colorDiff'):NaN,cs=hasCs?+__raw('compress'):NaN,fs=hasFs?+__raw('flexural'):NaN,dn=hasDn?+__raw('density'):NaN,ab=hasAb?+__raw('absorption'):NaN;
   var stName={'granite':'花岗石','marble':'大理石','limestone':'石灰石','sandstone':'砂岩'}[st];
   var limits={
     granite:{cs:100,fs:8,dn:2.56,ab:0.60},
@@ -249,35 +253,38 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     sandstone:{cs:70,fs:6.5,dn:2.20,ab:3.00}
   };
   var lim=limits[st];
-  var csPass=cs>=lim.cs,fsPass=fs>=lim.fs,dnPass=dn>=lim.dn,abPass=ab<=lim.ab;
-  var colorPass=de<=2.0,colorGood=de<=1.0;
-  var allPass=csPass&&fsPass&&dnPass&&abPass;
-  var passCount=[csPass,fsPass,dnPass,abPass].filter(function(v){return v;}).length;
+  var csPass=hasCs&&cs>=lim.cs,fsPass=hasFs&&fs>=lim.fs,dnPass=hasDn&&dn>=lim.dn,abPass=hasAb&&ab<=lim.ab;
+  var colorPass=hasDe&&de<=2.0,colorGood=hasDe&&de<=1.0;
+  var allPass=hasCs&&hasFs&&hasDn&&hasAb&&csPass&&fsPass&&dnPass&&abPass;
+  var passCount=[hasCs&&csPass,hasFs&&fsPass,hasDn&&dnPass,hasAb&&abPass].filter(function(v){return v;}).length;
   var grade,color;
-  if(allPass&&colorGood){grade='优等品';color='var(--success)';}
-  else if(allPass&&colorPass){grade='一等品';color='var(--success)';}
-  else if(passCount>=3&&de<=4.0){grade='合格品';color='var(--warning)';}
-  else{grade='不合格品';color='var(--danger)';}
+  if(miss.length){grade='暂不综合评级';color='var(--text-muted)';}
+  else if(allPass&&colorGood){grade='示例：优等品';color='var(--success)';}
+  else if(allPass&&colorPass){grade='示例：一等品';color='var(--success)';}
+  else if(passCount>=3&&de<=4.0){grade='示例：合格品（非各项达标）';color='var(--warning)';}
+  else{grade='示例：不合格品';color='var(--danger)';}
   var html='<p>石材类型：<strong>'+stName+'</strong></p>';
-  html+='<p>检测依据：GB/T 9966、GB/T 18601</p>';
+  html+='<p>参考方法背景：GB/T 9966、GB/T 18601；阈值与评级为本页示例，不是标准符合性判定</p>';
+  if(miss.length)html+='<div class="tip-box" style="margin-top:8px;color:var(--warning);">缺少：'+miss.join('、')+'。以下只列已填项目的初步比较，不输出综合等级或适用工程结论。</div>';
   html+='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">';
-  html+='<tr style="border-bottom:2px solid var(--border);"><th style="text-align:left;padding:6px;">项目</th><th style="text-align:right;padding:6px;">实测值</th><th style="text-align:right;padding:6px;">标准要求</th><th style="text-align:center;padding:6px;">判定</th></tr>';
+  html+='<tr style="border-bottom:2px solid var(--border);"><th style="text-align:left;padding:6px;">项目</th><th style="text-align:right;padding:6px;">实测值</th><th style="text-align:right;padding:6px;">本页示例阈值</th><th style="text-align:center;padding:6px;">判定</th></tr>';
   var rows=[
-    {n:'色差ΔE',v:de,l:'≤2.0(一等)',p:colorPass},
-    {n:'压缩强度',v:cs+'MPa',l:'≥'+lim.cs+'MPa',p:csPass},
-    {n:'弯曲强度',v:fs+'MPa',l:'≥'+lim.fs+'MPa',p:fsPass},
-    {n:'体积密度',v:dn+'g/cm³',l:'≥'+lim.dn,p:dnPass},
-    {n:'吸水率',v:ab+'%',l:'≤'+lim.ab+'%',p:abPass}
+    {n:'色差ΔE',v:hasDe?de:'未填写',l:'≤2.0(一等)',p:hasDe?colorPass:null},
+    {n:'压缩强度',v:hasCs?cs+'MPa':'未填写',l:'≥'+lim.cs+'MPa',p:hasCs?csPass:null},
+    {n:'弯曲强度',v:hasFs?fs+'MPa':'未填写',l:'≥'+lim.fs+'MPa',p:hasFs?fsPass:null},
+    {n:'体积密度',v:hasDn?dn+'g/cm³':'未填写',l:'≥'+lim.dn,p:hasDn?dnPass:null},
+    {n:'吸水率',v:hasAb?ab+'%':'未填写',l:'≤'+lim.ab+'%',p:hasAb?abPass:null}
   ];
   rows.forEach(function(r){
     html+='<tr style="border-bottom:1px solid var(--border);"><td style="padding:6px;">'+r.n+'</td><td style="text-align:right;padding:6px;">'+r.v+'</td><td style="text-align:right;padding:6px;color:var(--text-muted);">'+r.l+'</td><td style="text-align:center;padding:6px;">'+(r.p?'<span style="color:var(--success);">✓</span>':'<span style="color:var(--danger);">✗</span>')+'</td></tr>';
   });
   html+='</table>';
-  html+='<p style="margin-top:12px;">质量等级：<strong style="font-size:22px;color:'+color+';">'+grade+'</strong></p>';
-  if(grade==='不合格品'){
-    html+='<div class="tip-box tip-error" style="margin-top:8px;">多项指标不达标，该石材不合格。主要问题：'+(!csPass?'压缩强度不足 ':'')+(!fsPass?'弯曲强度不足 ':'')+(!dnPass?'密度偏低 ':'')+(!abPass?'吸水率超标 ':'')+(!colorPass?'色差过大 ':'')+'</div>';
+  html+='<p style="margin-top:12px;">评级（示例规则）：<strong style="font-size:22px;color:'+color+';">'+grade+'</strong></p>';
+  if(miss.length){/* 缺项只做已填项比较，不输出合格/适用结论 */}
+  else if(!allPass||!colorPass){
+    html+='<div class="tip-box tip-error" style="margin-top:8px;">存在未达本页示例阈值的项目，不能表述为“各项指标符合”。问题：'+(!csPass?'压缩强度不足 ':'')+(!fsPass?'弯曲强度不足 ':'')+(!dnPass?'密度偏低 ':'')+(!abPass?'吸水率超标 ':'')+(!colorPass?'色差过大 ':'')+'</div>';
   }else{
-    html+='<div class="tip-box tip-success" style="margin-top:8px;">各项指标符合'+grade+'要求，'+(grade==='优等品'?'适用于高档建筑装饰。':'适用于一般建筑装饰工程。')+'</div>';
+    html+='<div class="tip-box tip-success" style="margin-top:8px;">仅在本页示例阈值内四项物理指标与色差均未超限；仍须按产品标准、规格与检验批次复核，不能作为认证或验收结论。</div>';
   }
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -303,7 +310,7 @@ calc();
     </a>
     <a href="detector-40.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>
-      <span class="rt-info"><span class="rt-name">质量（标准/检测/环保）认证</span><span class="rt-desc">涂料质量环保检测工具，输入VOC、甲醛、苯系物、重金属等指标，按GB标准判定涂料环保等级</span></span>
+      <span class="rt-info"><span class="rt-name">质量（标准/检测/环保）认证</span><span class="rt-desc">涂料质量环保检测工具，输入VOC、甲醛、苯系物、重金属等指标，对照本页示例限值给出非认证的示例分档</span></span>
     </a>
     <a href="detector-35.html" class="related-tool-card">
       <span class="rt-icon">⚖️</span>

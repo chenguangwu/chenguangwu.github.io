@@ -257,10 +257,17 @@ function calc(){
   var uCr24=parseFloat(document.getElementById('uCr24').value)||0;
   var uVol=parseFloat(document.getElementById('uVol').value)||0;
   var scr=parseFloat(document.getElementById('scr').value)||0;
-  var bsa=parseFloat(document.getElementById('bsa').value)||0;
+  var bsaRaw=String(document.getElementById('bsa').value||'').trim();
+  var bsa=bsaRaw===''?null:parseFloat(bsaRaw);
 
   if(uCr24<=0||uVol<=0||scr<=0){
     document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效的尿肌酐、尿量和血肌酐数值</p>';
+    ['creatinine_clearanceRefBar','creatinine_clearanceTable','creatinine_clearanceDiff','creatinine_clearanceChart','creatinine_clearanceHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    return;
+  }
+  if(bsa!==null&&(!isFinite(bsa)||bsa<=0||bsa>5)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ 体表面积须为 0–5 m² 之间的有限正数；留空则结果按未校正处理。</p>';
+    ['creatinine_clearanceRefBar','creatinine_clearanceTable','creatinine_clearanceDiff','creatinine_clearanceChart','creatinine_clearanceHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
     return;
   }
 
@@ -276,7 +283,7 @@ function calc(){
 
   // 体表面积校正（标准BSA=1.73）
   var ccrCorrected=ccr;
-  if(bsa>0){
+  if(bsa!==null){
     ccrCorrected=ccr*(1.73/bsa);
   }
 
@@ -290,8 +297,10 @@ function calc(){
 
   var html='<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+ccr.toFixed(1)+'</div><div class="label">Ccr (mL/min)</div></div>';
-  if(bsa>0){
+  if(bsa!==null){
     html+='<div class="data-card"><div class="num" style="color:'+color+';">'+ccrCorrected.toFixed(1)+'</div><div class="label">校正Ccr (1.73m²)</div></div>';
+  }else{
+    html+='<div class="data-card"><div class="num" style="color:var(--text-muted);">未校正</div><div class="label">未填体表面积</div></div>';
   }
   html+='<div class="data-card"><div class="num" style="color:'+color+';font-size:18px;">'+grade+'</div><div class="label">肾功能评估</div></div>';
   html+='</div>';
@@ -300,7 +309,7 @@ function calc(){
   html+='<li>尿肌酐浓度：'+uCrConc.toFixed(2)+' mmol/L ('+(uCrConc*1000).toFixed(0)+' μmol/L)</li>';
   html+='<li>每分钟尿量：'+urineRate.toFixed(2)+' mL/min</li>';
   html+='<li>Ccr = ('+(uCrUmol).toFixed(0)+' × '+urineRate.toFixed(2)+') / '+scr+' = '+ccr.toFixed(1)+' mL/min</li>';
-  if(bsa>0 && bsa!==1.73){
+  if(bsa!==null && bsa!==1.73){
     html+='<li>BSA校正：'+ccr.toFixed(1)+' × (1.73/'+bsa+') = '+ccrCorrected.toFixed(1)+' mL/min</li>';
   }
   html+='</ul></div>';

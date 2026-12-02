@@ -735,6 +735,8 @@ const CASES = [
 },
 
   { slug: "clinical-nursing/assessor-rater-risk", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-rater-risk.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8')+globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=h.split('if(txt==null){var tag=r&&r.querySelector').length-1===3;document.getElementById('__tbProbe').textContent='OUT3 '+(ok?'OK':'BAD');"], expect: ["OUT3 OK"], ref: "复核失败：rater-risk 与强度旧历史仍读当前标签；三页改为有 txt 时只解析快照。" },
+  { slug: "clinical-nursing/assessor-rater-risk", inputs: {}, clicks: ["document.getElementById('res').innerHTML='<span class=grade-tag>当前低</span>';var o=__assessor_rater_riskOutcome('风险等级：高风险总分45/125六项累加跌倒史25诊断15辅助30输液20步态20精神15');document.getElementById('__tbProbe').textContent='OLDV2 '+o.verdict;"], expect: ["OLDV2 高风险"], ref: "复核重做：旧快照等级后紧接明细表文本、无空格句号；旧宽松正则会把表格内容一并当评价。白名单仅命中 Morse 三档，传入快照时不读当前 DOM 标签（当前置为「当前低」）。旧码 verdict=高风险总分45/125… ⇒ 不命中。" },
+  { slug: "clinical-nursing/calc-rater-risk", inputs: {}, clicks: ["document.getElementById('res').innerHTML='<span class=grade-tag>当前低</span>';var o=__calc_rater_riskOutcome('风险等级：极高风险总分6/23六维度全部最低档感知1潮湿1活动1移动1营养1摩擦1');document.getElementById('__tbProbe').textContent='OLDV3 '+o.verdict;"], expect: ["OLDV3 极高风险"], ref: "复核重做：Braden 五档白名单（极高/高/中度/低度/风险较低 + 英文对应），快照等级后紧接明细文本时只取档名；当前 DOM 标签置「当前低」不参与解析。旧宽松正则把明细串入 verdict ⇒ 不命中。" },
   // ---- clinical-nursing 第1批（2026-12-01）：输液输入/滴系数、约束恢复、呼吸器摘要、吸氧方向 ----
   {
     slug: "clinical-nursing/iv-drip-rate",

@@ -350,6 +350,7 @@ function parseSTPDim(id,labelZh,labelEn){
     __genToken++;
     lastDataURL = '';
     setSTPActions(false);
+    __stpClearFallback();
     document.getElementById('exportMetaVal').textContent = '';
     var en = typeof TBKit!=='undefined' && TBKit.util.isEn();
     document.getElementById('preview').textContent = document.getElementById('svgInput').value.trim() ? (en ? 'Convert again' : '请重新转换') : (en ? 'Enter SVG code' : '请输入 SVG 代码');
@@ -369,6 +370,7 @@ function generate(){
   const en = typeof TBKit!=='undefined'&&TBKit.util.isEn();
   const fail = function(msg){
     lastDataURL=''; setSTPActions(false);
+    __stpClearFallback();
     document.getElementById('exportMetaVal').textContent='';
     preview.textContent=msg;
   };
@@ -461,6 +463,7 @@ function downloadPNG(){
   a.download = 'svg-to-png.png';
   a.click();
 }
+function __stpClearFallback(){var old=document.getElementById('stpCopyFallback');if(old)old.remove();}
 function __stpFallbackCopy(text){
   var old=document.getElementById('stpCopyFallback'); if(old) old.remove();
   var ta=document.createElement('textarea');
@@ -473,11 +476,14 @@ function __stpFallbackCopy(text){
 }
 function copyResult(){
   if(!lastDataURL){ alert(__stpT('无内容可复制','Nothing to copy')); return; }
+  // 快照本次发起复制时的 Data URL：异步拒绝/回退前若改了 SVG 或尺寸清空了 lastDataURL，
+  // 回退框仍要能复制发起请求时的那份文本，而不是空串或新结果。
+  var snapshot=lastDataURL;
   var okMsg=function(){ alert(__stpT('已复制 Base64 文本','Copied Base64 text')); };
   try{
     if(!navigator.clipboard||!navigator.clipboard.writeText) throw new Error('no clipboard');
-    navigator.clipboard.writeText(lastDataURL).then(okMsg).catch(function(){ __stpFallbackCopy(lastDataURL); });
-  }catch(e){ __stpFallbackCopy(lastDataURL); }
+    navigator.clipboard.writeText(snapshot).then(okMsg).catch(function(){ __stpFallbackCopy(snapshot); });
+  }catch(e){ __stpFallbackCopy(snapshot); }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');

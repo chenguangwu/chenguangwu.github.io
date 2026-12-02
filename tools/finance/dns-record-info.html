@@ -214,9 +214,9 @@
 <h2>📚 深度解析：DNS 记录类型速查</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>先阅读DNS Record Type Quick Reference的输入说明，使用一组可复现的示例参数运行一次并记录结果。</li>
-<li>只改变一个输入变量重新运行，观察输出变化是否符合工具说明和业务常识。</li>
-<li>正式使用前保留输入参数与结果，方便与原始凭据或专业规则进行复核。</li>
+<li>按分类或关键词检索记录类型，查看用途、区文件示例与解析流程说明。</li>
+<li>对比标准资源记录与服务商专有别名功能（ALIAS/ANAME）的适用范围与差异。</li>
+<li>实际解析请用 dig/nslookup 或在线 DNS 查询服务，核对本速查内容与权威记录是否一致。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">示例：常见 DNS 记录类型</div><div class="dd-ex-body">A 记录返回 IPv4 地址，AAAA 返回 IPv6，MX 指向邮件服务器，CNAME 为别名——纯速查，不做联网解析。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
@@ -279,7 +279,7 @@ const DNS_RECORDS = [
   {type:'SSHFP', name:'SSH 指纹', full:'SSH Fingerprint', cat:'security', desc:'发布 SSH 服务器公钥指纹，客户端可校验服务器真伪', example:'example.com. IN SSHFP 1 1 1234567890abcdef...'},
   {type:'DNSKEY', name:'DNS 密钥', full:'DNS Key', cat:'security', desc:'DNSSEC 使用的公钥，用于验证签名', example:'example.com. IN DNSKEY 256 3 13 1a2b3c...'},
   {type:'RRSIG', name:'资源记录签名', full:'Resource Record Signature', cat:'security', desc:'DNSSEC 对资源记录的数字签名', example:'example.com. IN RRSIG A 13 2 3600 20240101...'},
-  {type:'DS', name:'委托签名', full:'Delegation Signer', cat:'security', desc:'DNSSEC 中父域对子域 KSK 的签名，建立信任链', example:'example.com. IN DS 12345 13 2 1a2b3c...'},
+  {type:'DS', name:'委托签名', full:'Delegation Signer', cat:'security', desc:'DNSSEC 委托签名：父区记录子域 DNSKEY 的摘要（密钥标识、算法、公钥哈希），用于验证子域 DNSKEY 并建立信任链；父区对 DS 记录集另行以 RRSIG 签名，DS 本身不是对子域 KSK 的签名', example:'example.com. IN DS 12345 13 2 1a2b3c...'},
   // 服务记录
   {type:'SRV', name:'服务定位', full:'Service', cat:'service', desc:'指定服务的端口、主机、优先级和权重（如 SIP、XMPP、AD 域控）', example:'_sip._tcp.example.com. IN SRV 10 60 5060 sip.example.com.'},
   {type:'TXT', name:'文本', full:'Text', cat:'service', desc:'存储任意文本，常用于 SPF、DKIM、域验证、ACME 挑战', example:'example.com.    IN  TXT "v=spf1 -all"'},
@@ -289,12 +289,21 @@ const DNS_RECORDS = [
   // 其他记录
   {type:'HINFO', name:'主机信息', full:'Host Information', cat:'other', desc:'记录主机的 CPU/OS 类型（已不常用，泄露信息）', example:'host1.example.com. IN HINFO "x86-64" "Linux"'},
   {type:'LOC', name:'地理位置', full:'Location', cat:'other', desc:'记录资源的地理坐标（经纬度、海拔）', example:'example.com. IN LOC 37 23 30.900 N 121 59 19.000 W 7.00m 100m 100m 2m'},
-  {type:'ALIAS', name:'别名（自动解析）', full:'ALIAS', cat:'other', desc:'类似 CNAME 但可共存于根域，由 DNS 提供商自动展开为 A/AAAA', example:'example.com. IN ALIAS target.example.net.'},
-  {type:'ANAME', name:'A 名称', full:'ANAME', cat:'other', desc:'类似 ALIAS，将域名指向另一域名并自动同步 IP', example:'example.com. IN ANAME example.lb provider.net.'},
+  {type:'ALIAS', name:'别名展平（服务商专有）', full:'ALIAS', cat:'other', desc:'服务商专有别名展平功能，非标准 DNS 资源记录：由提供商将别名自动解析到 A/AAAA，各厂商实现与配置不同，不能跨服务商照搬；示例仅作说明', example:'example.com.  IN  ALIAS  target.example.net.（服务商专有，非标准 RR）'},
+  {type:'ANAME', name:'A 名称（服务商专有）', full:'ANAME', cat:'other', desc:'服务商专有别名记录，非标准 DNS 资源记录：由提供商把域名指向另一域名并同步其 IP，实现依厂商而定，不能跨服务商照搬；示例仅作说明', example:'example.com.  IN  ANAME  aname.lb-provider.net.（服务商专有，非标准 RR）'},
   {type:'APL', name:'地址前缀列表', full:'Address Prefix List', cat:'other', desc:'指定地址范围（CIDR）的列表', example:'example.com. IN APL 1:192.0.2.0/24'},
 ];
 
 let currentCat = 'all';
+
+function __dnsFiltered(){
+  const kw = (document.getElementById('filterInput').value||'').trim().toLowerCase();
+  return DNS_RECORDS.filter(function(r){
+    if(currentCat !== 'all' && r.cat !== currentCat) return false;
+    if(kw && !(r.type.toLowerCase().includes(kw) || r.name.toLowerCase().includes(kw) || r.full.toLowerCase().includes(kw) || r.desc.toLowerCase().includes(kw))) return false;
+    return true;
+  });
+}
 
 function setCategory(cat, btn){
   currentCat = cat;
@@ -304,14 +313,10 @@ function setCategory(cat, btn){
 }
 
 function filterRecords(){
-  const kw = document.getElementById('filterInput').value.trim().toLowerCase();
+  const rows = __dnsFiltered();
   const list = document.getElementById('recordList');
   let html = '';
-  let count = 0;
-  for(const r of DNS_RECORDS){
-    if(currentCat !== 'all' && r.cat !== currentCat) continue;
-    if(kw && !(r.type.toLowerCase().includes(kw) || r.name.toLowerCase().includes(kw) || r.full.toLowerCase().includes(kw) || r.desc.toLowerCase().includes(kw))) continue;
-    count++;
+  for(const r of rows){
     html += `<div class="record-card">`;
     html += `<div class="header">`;
     html += `<span class="type">${r.type}</span>`;
@@ -323,10 +328,11 @@ function filterRecords(){
     html += `<div class="example">${r.example}</div>`;
     html += `</div>`;
   }
-  if(count === 0){
+  if(rows.length === 0){
     html = '<p style="text-align:center;color:var(--text-muted);padding:20px;">未找到匹配的记录类型</p>';
   }
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h0;
+  if(typeof window.__dnsRefreshViews==='function') window.__dnsRefreshViews();
 }
 
 function copyExample(text, btn){
@@ -343,17 +349,7 @@ var __DNS_CAT_EN={basic:'Basic',mail:'Mail',security:'Security',service:'Service
 window.__dnsExport=function(){
   if(typeof TBKit==='undefined')return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-  var kwEl=document.getElementById('filterInput');
-  var kw=kwEl?(kwEl.value||'').trim().toLowerCase():'';
-  var cat=(typeof currentCat==='string'?currentCat:'all');
-  var list=DNS_RECORDS.filter(function(r){
-    if(cat!=='all'&&r.cat!==cat)return false;
-    if(kw){
-      var t=(r.type+' '+r.name+' '+r.full+' '+r.desc).toLowerCase();
-      if(t.indexOf(kw)<0)return false;
-    }
-    return true;
-  });
+  var list=__dnsFiltered();
   if(!list.length){
     if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'No records to export':'没有可导出的记录','info');
     return;
@@ -425,17 +421,17 @@ document.addEventListener('DOMContentLoaded',function(){
     <p>DNS 记录类型速查。纯前端静态工具。如需实际查询 DNS，请使用 dig、nslookup 命令或在线 DNS 查询服务（如 Google DNS、Cloudflare DNS）。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>采用标准金融计算公式</li>
-      <li>支持多种参数灵活配置</li>
-      <li>实时计算，结果即时显示</li>
-      <li>财务数据不上传，安全可靠</li>
+      <li>覆盖 A/AAAA/CNAME/MX/TXT 等常见记录类型的用途与区文件示例</li>
+      <li>按分类与关键词筛选记录类型，明细与图表随筛选同步</li>
+      <li>附浏览器到权威服务器的递归解析流程图解</li>
+      <li>纯前端静态速查，输入数据不上传服务器</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>个人理财与投资规划</li>
-      <li>贷款还款方案计算</li>
-      <li>投资收益分析</li>
-      <li>学习金融知识</li>
+      <li>配置域名解析时查阅各记录类型的用途与写法</li>
+      <li>排查邮件、证书、CDN 等相关 DNS 记录问题</li>
+      <li>区分标准资源记录与服务商专有别名功能（ALIAS/ANAME）</li>
+      <li>学习 DNS 解析流程与常见记录配置</li>
     </ul>
     </div>
 </div>
@@ -452,19 +448,19 @@ document.addEventListener('DOMContentLoaded',function(){
     if(!document.getElementById('dnsChart')) return;
     var en=TBKit.util.isEn();
     var map={},order=[];
-    DNS_RECORDS.forEach(function(r){ if(map[r.cat]==null){map[r.cat]=0;order.push(r.cat);} map[r.cat]++; });
+    __dnsFiltered().forEach(function(r){ if(map[r.cat]==null){map[r.cat]=0;order.push(r.cat);} map[r.cat]++; });
     TBKit.chart.bar('#dnsChart',{
       labels:order.map(function(k){return __dnsCatLabel(k,en);}),
       series:[{name:en?'Records':'记录数',data:order.map(function(k){return map[k];})}],
       height:250,
-      title:en?'DNS record types by category':'各分类 DNS 记录类型数量'
+      title:en?'DNS record types by category (current filter)':'各分类 DNS 记录类型数量（当前筛选）'
     });
   }
   function __dnsTable(){
     if(typeof TBKit==='undefined') return;
     var t=document.getElementById('dnsTbody'); if(!t) return;
     var en=TBKit.util.isEn();
-    var rows=DNS_RECORDS.map(function(r,i){
+    var rows=__dnsFiltered().map(function(r,i){
       var nm=en?(r.full||r.type):(r.name||r.type);
       return '<tr><td>'+(i+1)+'</td><td><strong>'+r.type+'</strong></td><td>'+nm+'</td><td>'+(en?__dnsCatLabel(r.cat,true):__dnsCatLabel(r.cat,false))+'</td><td style="font-family:monospace;font-size:12px;">'+(r.example||'')+'</td></tr>';
     });
@@ -497,6 +493,7 @@ document.addEventListener('DOMContentLoaded',function(){
     });
   }
   function __dnsAll(){try{__dnsChart();}catch(e){}try{__dnsTable();}catch(e){}__dnsFillTabs();}
+  window.__dnsRefreshViews=function(){try{__dnsChart();}catch(e){}try{__dnsTable();}catch(e){}};
   document.addEventListener('DOMContentLoaded',function(){__dnsBindTabs();__dnsAll();});
   document.addEventListener('toolbox:langchange',function(){__dnsAll();});
 })();

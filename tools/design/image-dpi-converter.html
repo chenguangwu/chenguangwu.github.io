@@ -398,8 +398,24 @@ function __dpiValidItem(item){
   if(!item) return false;
   if(item.type==='p2p') return __dpiWhole(+item.w)&&__dpiWhole(+item.h)&&__dpiPos(+item.dpi);
   if(item.type==='phys2p') return __dpiPos(+item.w)&&__dpiPos(+item.h)&&__dpiPos(+item.dpi)&&['mm','cm','inch'].indexOf(item.unit)>=0;
-  if(item.type==='density') return __dpiWhole(+item.w)&&__dpiWhole(+item.h)&&__dpiPos(+item.diag);
+  if(item.type==='density') return __dpiWhole(+item.w)&&__dpiWhole(+item.h)&&__dpiPos(+item.diag)&&__dpiPos(+item.viewDist);
   return false;
+}
+// TBKit 自动历史快照/回填复用同一套校验：小数、空值、负数、零值不入库也不回填。
+function __dpiSnapshotValid(snap){
+  snap=snap||{};
+  function num(v){var n=parseFloat(v);return isFinite(n)&&n>0;}
+  function whole(v){var n=parseFloat(v);return num(n)&&Number.isInteger(n);}
+  if(snap.w1!==undefined||snap.h1!==undefined||snap.dpi1!==undefined){
+    if(!(whole(snap.w1)&&whole(snap.h1)&&num(snap.dpi1))) return false;
+  }
+  if(snap.w2!==undefined||snap.h2!==undefined||snap.dpi2!==undefined){
+    if(!(num(snap.w2)&&num(snap.h2)&&num(snap.dpi2))) return false;
+  }
+  if(snap.w3!==undefined||snap.h3!==undefined||snap.diag3!==undefined){
+    if(!(whole(snap.w3)&&whole(snap.h3)&&num(snap.diag3)&&num(snap.viewDist3))) return false;
+  }
+  return true;
 }
 function __dpiInvalidToast(){ToolBox.showToast(__dpiT('参数无效：像素宽高须为正整数，物理尺寸与 DPI 须为正数','Invalid values: pixel width/height must be positive whole numbers; physical sizes and DPI must be positive'),'error');}
 
@@ -698,6 +714,7 @@ function __image_dpi_converterRender(keys,rk,en){
         TBKit.matrix.table('#image_dpi_converterTable',{head:head,rows:rows});
         TBKit.util.diffBox('#image_dpi_converterDiff');
         TBKit.history.mount('#image_dpi_converterHist',function(rec){
+            if(!__dpiSnapshotValid(rec)) return;
             __image_dpi_converter_skip=true;
             try{
                 for(var k in rec){
@@ -728,6 +745,7 @@ function __image_dpi_converterExtras(){
     var snap=__image_dpi_converterSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
+    if(!__dpiSnapshotValid(snap)) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__image_dpi_converterResText();
     if(!res) return;

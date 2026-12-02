@@ -95,7 +95,7 @@
       "name": "CRC 能检错但不能？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "CRC 检随机错很强，但不抗故意篡改（需密码学哈希）。"
+        "text": "CRC 只能检出随机传输/存储错误，不抗故意篡改；普通无密钥哈希也无法阻止攻击者同时替换数据与摘要。需要防篡改应使用带密钥的认证码（HMAC）或数字签名。"
       }
     },
     {
@@ -229,7 +229,7 @@
 <div class="dd-example"><div class="dd-ex-title">CRC32 &quot;123456789&quot;</div><div class="dd-ex-body">标准 CRC-32（多项式 0x04C11DB7）结果为 `CBF43926`。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>CRC 能检错但不能？</dt><dd>CRC 检随机错很强，但不抗故意篡改（需密码学哈希）。</dd>
+<dt>CRC 能检错但不能？</dt><dd>CRC 只能检出随机传输/存储错误，不抗故意篡改；普通无密钥哈希也无法阻止攻击者同时替换数据与摘要。需要防篡改应使用带密钥的认证码（HMAC）或数字签名。</dd>
 <dt>为什么同样的字符串结果和别处不一样？</dt><dd>CRC 不是单一算法，而是一族参数组合：多项式、初始值、是否反转输入/输出、结果异或值，任一不同结果就不同。常见配置有 CRC-8、CRC-16/MODBUS、CRC-16/CCITT、CRC-32。比对前必须确认全部参数，而不只是算法名。</dd>
 </dl>
 </div>
@@ -366,7 +366,8 @@ function __crcL(en,zh){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util
   try{if(/[?&]lang=en([-_]|&|$)/i.test(location.search))return en;var hl=(document.documentElement.getAttribute('lang')||'').toLowerCase();if(hl.indexOf('en')===0)return en;}catch(e){}return zh;}
 function calcEmpty(){ calc(true); }
 function calc(forceEmpty){
-  const bytes = getInputBytes();
+  // forceEmpty（「计算空输入 CRC」）必须按空字节序列计算，不得沿用当前输入
+  const bytes = forceEmpty ? new Uint8Array(0) : getInputBytes();
   if(bytes === null) return;   // 十六进制格式错误：提示已写入结果区，勿再清空
   if(bytes.length === 0 && forceEmpty !== true){
     document.getElementById('results').innerHTML='<p style="color:var(--text-muted,#6B7280);font-size:13px;">'+__crcL('Input is empty. To compute the CRC of an empty byte sequence, click “Compute empty CRC”.','输入为空。如需计算空字节序列的 CRC，请点击「计算空输入 CRC」。')+'</p>';
@@ -392,11 +393,11 @@ function calc(forceEmpty){
   const customErr=document.getElementById('customError');
   if(customErr) customErr.textContent='';
   if(customOn && customOn.checked){
-    var __gv=function(id,d){ var el=document.getElementById(id); var v=(el&&el.value!==undefined&&el.value!==null&&el.value!=='')?String(el.value):(el&&el.getAttribute?el.getAttribute('value'):null); return (v===undefined||v===null||v==='')?d:String(v); };
-    var gwRaw=__gv('cw','8').trim();
-    var gp=__gv('cp','07').trim();
-    var gi=__gv('ci','00').trim();
-    var gx=__gv('cxo','00').trim();
+    var __gv=function(id){ var el=document.getElementById(id); return (el&&el.value!==undefined&&el.value!==null)?String(el.value).trim():''; };
+    var gwRaw=__gv('cw');
+    var gp=__gv('cp');
+    var gi=__gv('ci');
+    var gx=__gv('cxo');
     var bad=null;
     if(!/^\d+$/.test(gwRaw)) bad=__crcL('width must be an integer from 8 to 64 (decimals and signs are not accepted)','位宽必须是 8–64 的整数（不接受小数、负号或空值）');
     else {
@@ -435,6 +436,7 @@ function copyAll(){
 
 function clearAll(){
   document.getElementById('input').value = '';
+  var ce=document.getElementById('customError'); if(ce) ce.textContent='';
   document.getElementById('results').innerHTML='';
 }
 
@@ -448,6 +450,9 @@ document.addEventListener('DOMContentLoaded',function(){
       this.parentElement.classList.toggle('open');
     });
   });
+  // 声明式预设赋值后同步重算，避免参数/开关已变而结果仍停留在旧模型
+  var box=document.getElementById('crc_calculatorPresets');
+  if(box) box.addEventListener('click',function(){ setTimeout(calc,0); });
 });
 
 var __crc_calculator_last=0,__crc_calculator_skip=false;
@@ -464,9 +469,13 @@ function __crc_calculatorSnap(){
     return out;
 }
 function __crc_calculatorResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    var box=document.getElementById('results');
+    if(!box) return '';
+    var cards=box.querySelectorAll('.crc-card');
+    var t=Array.prototype.map.call(cards,function(c){
+        var n=c.querySelector('.name'), v=c.querySelector('.val');
+        return (n?n.textContent.trim():'')+': '+(v?v.textContent.trim():'');
+    }).join(' | ').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);

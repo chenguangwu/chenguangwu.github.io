@@ -328,6 +328,17 @@ function stSyncPrimaryFields(){
   const map={x:'x',y:'y',blur:'blur',color:'shadowColor'};
   Object.keys(map).forEach(k=>{ const el=document.getElementById(map[k]); if(!el) return; if(k==='color'){ el.value=l.color; } else if(Number.isFinite(l[k])){ el.value=l[k]; } });
 }
+function stSyncLayerRow0(){
+  const box=document.getElementById('stLayerEditor');
+  if(!box) return;
+  const row=box.querySelector('.st-layer-row');
+  if(!row) return;
+  const inputs=row.querySelectorAll('input');
+  if(inputs.length<4) return;
+  const l=stLayers[0];
+  if(l==null) return;
+  inputs[0].value=l.x; inputs[1].value=l.y; inputs[2].value=l.blur; inputs[3].value=l.color;
+}
 function stPreset(name){
   const sets={
     hard:[{x:4,y:4,blur:0,color:'#000000'}],
@@ -340,7 +351,7 @@ function stPreset(name){
   };
   const layers=sets[name];
   if(!layers) return;
-  stLayers=layers.map(l=>({x:l.x,y:l.y,blur:l.blur,color:l.color}));
+  stLayers=layers.map(l=>({x:Math.min(50,Math.max(-50,Number(l.x)||0)),y:Math.min(50,Math.max(-50,Number(l.y)||0)),blur:Math.min(50,Math.max(0,Number(l.blur)||0)),color:l.color}));
   stSyncPrimaryFields();
   stRender();
   generate();
@@ -379,8 +390,9 @@ function generate(){
   // 主控件始终是第 1 层，用户在主控件修改后同步到层列表；其余层由各自输入维护。
   if(!stLayers.length) stLayers.push({x:x,y:y,blur:blur,color:sc});
   stLayers[0]={x:x,y:y,blur:blur,color:sc};
-  const invalid=stLayers.findIndex(l=>![l.x,l.y,l.blur].every(Number.isFinite)||l.blur<0||l.blur>50||!/^#[0-9a-fA-F]{6}$/.test(String(l.color)));
+  const invalid=stLayers.findIndex(l=>![l.x,l.y,l.blur].every(Number.isFinite)||l.x<-50||l.x>50||l.y<-50||l.y>50||l.blur<0||l.blur>50||!/^#[0-9a-fA-F]{6}$/.test(String(l.color)));
   if(invalid>=0){ stClearOutput(); stHintShow('第 '+(invalid+1)+' 层参数无效：偏移须为数字，模糊 0–50，颜色须为六位十六进制。',true); return; }
+  stSyncLayerRow0();
   stHintShow('共 '+stLayers.length+' 层；修改任意一层会实时更新预览与 CSS。',false);
   if(!document.getElementById('stLayerEditor').innerHTML.trim()) stRender();
   const shadow = stLayers.map(l=>`${l.x}px ${l.y}px ${l.blur}px ${l.color}`).join(', ');

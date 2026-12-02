@@ -195,19 +195,19 @@ function smParse(){
     seen[u]=1;units.push(u);
   });
   if(units.length>SM_MAX){errors.push(smT('单位超过 '+SM_MAX+' 个，已停止生成矩阵与关系图；请分批整理，原文仍保留。','More than '+SM_MAX+' units; matrix and graph generation stopped. Split the dataset; your text is kept.'));return {units:units,rels:[],errors:errors,warnings:warnings,blocked:true};}
-  var rels=[],rs=Object.create(null);
+  var rels=[],rs=Object.create(null),rawLines=[];
   rawR.split(/\n/).forEach(function(line,i){
     var t=line.trim();if(!t)return;
     var m=t.split(/\s*(?:>|＞|→)\s*/);
-    if(m.length!==2||!m[0]||!m[1]){errors.push(smT('第 '+(i+1)+' 条关系格式无效，应为“上层 > 下层”。','Relationship on line '+(i+1)+' is invalid; use "upper > lower".'));return;}
+    if(m.length!==2||!m[0]||!m[1]){errors.push(smT('第 '+(i+1)+' 条关系格式无效，应为“上层 > 下层”。','Relationship on line '+(i+1)+' is invalid; use "upper > lower".'));rawLines.push({text:t,status:'invalid'});return;}
     var a=m[0].trim(),b=m[1].trim();
-    if(a===b){errors.push(smT('第 '+(i+1)+' 条关系上下层相同：'+a+'。','Line '+(i+1)+' relates a unit to itself: '+a+'.'));return;}
-    if(!seen[a]||!seen[b]){errors.push(smT('第 '+(i+1)+' 条关系引用了未登记单位：'+(!seen[a]?a:b)+'。','Line '+(i+1)+' references an unlisted unit: '+(!seen[a]?a:b)+'.'));return;}
+    if(a===b){errors.push(smT('第 '+(i+1)+' 条关系上下层相同：'+a+'。','Line '+(i+1)+' relates a unit to itself: '+a+'.'));rawLines.push({text:t,status:'self'});return;}
+    if(!seen[a]||!seen[b]){errors.push(smT('第 '+(i+1)+' 条关系引用了未登记单位：'+(!seen[a]?a:b)+'。','Line '+(i+1)+' references an unlisted unit: '+(!seen[a]?a:b)+'.'));rawLines.push({text:t,status:'unlisted'});return;}
     var key=a+'\u0000'+b;
-    if(rs[key]){warnings.push(smT('第 '+(i+1)+' 条关系重复：'+a+' > '+b+'。','Duplicate relationship on line '+(i+1)+': '+a+' > '+b+'.'));return;}
-    rs[key]=1;rels.push([a,b]);
+    if(rs[key]){warnings.push(smT('第 '+(i+1)+' 条关系重复：'+a+' > '+b+'。','Duplicate relationship on line '+(i+1)+': '+a+' > '+b+'.'));rawLines.push({text:t,status:'dup'});return;}
+    rs[key]=1;rels.push([a,b]);rawLines.push({text:t,status:'valid',a:a,b:b});
   });
-  return {units:units,rels:rels,errors:errors,warnings:warnings,blocked:false};
+  return {units:units,rels:rels,errors:errors,warnings:warnings,blocked:false,rawLines:rawLines};
 }
 function smAdj(units,rels){
   var idx=new Map(),adj=new Map();units.forEach(function(u,i){idx.set(u,i);adj.set(u,[]);});
@@ -320,7 +320,11 @@ function smRenderList(p){
 }
 function smWriteRels(){
   if(window.__smParseHasErrors){alert(smT('关系输入中存在无法解析的行，不能重写原文；请先修正错误。','Unparsable relation lines exist; the source text will not be rewritten. Fix them first.'));return false;}
-  document.getElementById('smRels').value=(window.__smData.rels||[]).map(function(r){return r[0]+' > '+r[1];}).join('\n');return true;
+  var p=window.__smData||{rels:[],rawLines:[]};
+  // 保留重复/格式存疑等未成为有效关系的原始行，避免矩阵编辑把草稿静默清掉
+  var kept=(p.rawLines||[]).filter(function(l){return l.status!=='valid';}).map(function(l){return l.text;});
+  var valid=(p.rels||[]).map(function(r){return r[0]+' > '+r[1];});
+  document.getElementById('smRels').value=kept.concat(valid).join('\n');return true;
 }
 function smRemoveRel(i){if(window.__smParseHasErrors){alert(smT('关系输入中存在无法解析的行，请先修正错误再删除关系。','Fix the unparsable relation lines before removing a relation.'));return;}window.__smData.rels.splice(i,1);smWriteRels();smRender();}
 function smSave(){try{localStorage.setItem(SM_KEY,JSON.stringify({u:document.getElementById('smUnits').value,r:document.getElementById('smRels').value}));}catch(e){}}
@@ -338,11 +342,14 @@ function smSample(){
 }
 function smUndoSample(){if(!SM_UNDO){alert(smT('没有可撤销的载入。','Nothing to undo.'));return;}document.getElementById('smUnits').value=SM_UNDO.u;document.getElementById('smRels').value=SM_UNDO.r;SM_UNDO=null;smUndoBtn();smRender();}
 function smClear(){if(!confirm(smT('确定清空本页输入和本地草稿？','Clear all inputs and the local draft?')))return;document.getElementById('smUnits').value='';document.getElementById('smRels').value='';SM_UNDO=null;smUndoBtn();try{localStorage.removeItem(SM_KEY);}catch(e){}smRender();}
-function smPayload(){var p=window.__smData||{units:[],rels:[]};return {schema:'toolbox-stratigraphic-matrix/v1',units:p.units,relations:p.rels,exportedAt:new Date().toISOString()};}
-function smExportJson(){if(window.__smParseHasErrors){alert(smT('关系输入存在未解析行，已停止导出，避免丢失原文；请先修正错误。','Unparsable relation lines exist; export stopped to avoid losing source text. Fix them first.'));return;}var data=JSON.stringify(smPayload(),null,2);var blob=new Blob([data],{type:'application/json;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stratigraphic-matrix.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
+function smPayload(){var p=window.__smData||{units:[],rels:[],warnings:[]};return {schema:'toolbox-stratigraphic-matrix/v1',units:p.units,relations:p.rels,draftWarnings:p.warnings||[],exportedAt:new Date().toISOString()};}
+function smExportJson(){if(window.__smParseHasErrors){alert(smT('关系输入存在未解析行，已停止导出，避免丢失原文；请先修正错误。','Unparsable relation lines exist; export stopped to avoid losing source text. Fix them first.'));return;}
+  var p=window.__smData||{warnings:[]};
+  if(p.warnings&&p.warnings.length){alert(smT('存在重复等待整理的行；导出仅含去重后的有效关系，原始草稿仍保留在输入框与本地存储中。','Duplicate pending lines exist; only the deduplicated valid relations are exported. The raw draft remains in the text box and local storage.'));}
+  var data=JSON.stringify(smPayload(),null,2);var blob=new Blob([data],{type:'application/json;charset=utf-8'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='stratigraphic-matrix.json';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);}
 function smValidateImport(d){
   var errors=[],units=[],seen=Object.create(null),rels=[],rs=Object.create(null);
-  if(!d||!Array.isArray(d.units)||!Array.isArray(d.relations))return [smT('需包含 units 数组与 relations 数组。','Expected units and relations arrays.')];
+  if(!d||!Array.isArray(d.units)||!Array.isArray(d.relations))return {errors:[smT('需包含 units 数组与 relations 数组。','Expected units and relations arrays.')],units:[],rels:[]};
   if(d.units.length>SM_MAX)errors.push(smT('单位超过 '+SM_MAX+' 个，请拆分后导入。','More than '+SM_MAX+' units; split before importing.'));
   d.units.forEach(function(u,i){
     if(typeof u!=='string'){errors.push(smT('第 '+(i+1)+' 个单位不是字符串。','Unit '+(i+1)+' is not a string.'));return;}

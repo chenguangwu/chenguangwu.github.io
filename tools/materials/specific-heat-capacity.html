@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入质量 m 与比热容 c，求热容。">Compute heat capacity C = m·c from mass and specific heat capacity for heat exchange design and calorimetry.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">热容计算（本页代码口径）：C = m×c（J/K，m 质量 kg、c 比热容 J/(kg·K)）；联动量：kJ/K 口径 = C÷1000、热容倒数 = 1÷max(C,10⁻⁹)（K/J）、比热容 kJ/(kg·K) = C÷max(m×1000,10⁻⁹)（即 c÷1000）。校验：质量或比热容留空即提示，两者均须大于 0；不再按 0 兜底。判据：无固定分级，水的 c=4200 J/(kg·K) 时 2kg 热容 8400 J/K，热容越大升降温越慢。</div>
+      <div class="formula-eq">热容计算（本页代码口径）：C = m×c（J/K，m 质量 kg、c 比热容 J/(kg·K)）；Q = m×c×ΔT（J，ΔT>0 吸热、ΔT<0 放热，页面对负值保留符号）；联动量：kJ/K = C÷1000、热容倒数 = 1÷C（K/J）、比热容 kJ/(kg·K) = c÷1000。校验：质量、比热容与温差必填，质量与比热容须大于 0，温差可为 0 或负值；不使用下限截断，过小结果用科学计数法。假设恒定比热、忽略相变与热损失。判据：无固定分级，水的 c=4200 J/(kg·K) 时 2kg 热容 8400 J/K，热容越大升降温越慢。</div>
       <p class="formula-desc">输入质量 m 与比热容 c，求热容。</p>
     </div>
 
@@ -144,6 +144,10 @@
       <div>
         <label for="c">比热容 c (J/(kg·K))</label>
         <input type="number" id="c" value="4200" step="50" placeholder="如 4200">
+      </div>
+      <div>
+        <label for="dT">温差 ΔT (K，负值为降温)</label>
+        <input type="number" id="dT" value="20" step="1" placeholder="如 20，降温填负值">
       </div>
     </div>
 
@@ -229,11 +233,11 @@
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
-      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">计算器基于 ISO 12944 标准，输入涂层厚度、腐蚀速率、环境等级（C1-C5）与已使用年限，计…</span></span>
+      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">参考 ISO 12944 的环境等级与腐蚀速率量级，按“有效厚度÷厚度损失速率”给出线性示例外推的寿…</span></span>
     </a>
   </div>
 </div>
@@ -244,19 +248,21 @@ function calcTool(){
 var __qEnC=null;function __qEn(){if(__qEnC!==null)return __qEnC;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())return __qEnC=true;}catch(e){}return __qEnC=/[?&]lang=en-US/.test(location.search);}
 function __qRaw(id){var el=document.getElementById(id);return el?String(el.value).trim():'';}
 function __qBad(zh,en){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__qEn()?en:zh)+'</p>');}
-            const __m=__qRaw('m'),__c=__qRaw('c');
-            if(__m===''||__c===''){__qBad('请填写质量与比热容后再计算。','Please enter the mass and specific heat capacity before calculating.');return;}
-            if(!Number.isFinite(Number(__m))||Number(__m)<=0||!Number.isFinite(Number(__c))||Number(__c)<=0){__qBad('质量与比热容均须大于 0。','Mass and specific heat capacity must both be greater than 0.');return;}
-            const m=num('m'),c=num('c');
-            const C=m*c;
+            const __m=__qRaw('m'),__c=__qRaw('c'),__dT=__qRaw('dT');
+            if(__m===''||__c===''||__dT===''){__qBad('请填写质量、比热容与温差后再计算。','Please enter mass, specific heat capacity and temperature change before calculating.');return;}
+            if(!Number.isFinite(Number(__m))||Number(__m)<=0||!Number.isFinite(Number(__c))||Number(__c)<=0||!Number.isFinite(Number(__dT))){__qBad('质量与比热容须大于 0，温差须为有效数值（可正可负）。','Mass and specific heat capacity must be > 0; temperature change must be a valid number (positive or negative).');return;}
+            const m=num('m'),c=num('c'),dT=num('dT');
+            const C=m*c,Q=m*c*dT;
+            const __f=function(v,d){var a=Math.abs(v);return a>0&&a<0.01?v.toExponential(4):v.toFixed(d);};
             const __g1=dataGrid([
-                [C.toFixed(0),'热容 C (J/K)'],
-                [(C/1000).toFixed(4), '热容 C (kJ/K)'],
-                [(1/Math.max(C,1e-9)).toFixed(6), '热容倒数 (K/J)'],
-                [(C/Math.max(m*1000,1e-9)).toFixed(4), '比热容 c (kJ/(kg·K))']
+                [__f(C,2),'热容 C (J/K)'],
+                [__f(C/1000,4), '热容 C (kJ/K)'],
+                [(1/C).toExponential(4), '热容倒数 (K/J)'],
+                [__f(c/1000,4), '比热容 c (kJ/(kg·K))'],
+                [__f(Q,2), '吸热 Q = m·c·ΔT (J)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
-function resetForm(){document.getElementById('m').value = '2';
+function resetForm(){document.getElementById('dT').value = '20';document.getElementById('m').value = '2';
       document.getElementById('c').value = '4200';
       calcTool();}
 calcTool();
@@ -272,13 +278,14 @@ function __specific_heat_capacityExtras(){
     TBKit.matrix.table('#specific_heat_capacityTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['热容 C (J/K)', C.toFixed(0)],
-            ['热容 C (kJ/K)', (C/1000).toFixed(4)],
-            ['热容倒数 (K/J)', (1/Math.max(C,1e-9)).toFixed(6)],
-            ['比热容 c (kJ/(kg·K))', (C/Math.max(m*1000,1e-9)).toFixed(4)],
+            ['热容 C (J/K)', __f(C,2)],
+            ['热容 C (kJ/K)', __f(C/1000,4)],
+            ['热容倒数 (K/J)', (1/C).toExponential(4)],
+            ['比热容 c (kJ/(kg·K))', __f(c/1000,4)],
+            ['吸热 Q = m·c·ΔT (J)', __f(Q,2)],
         ]
     });
-    TBKit.history.record({m:__specific_heat_capacityRaw('m'), c:__specific_heat_capacityRaw('c'), C:C});
+    TBKit.history.record({m:__specific_heat_capacityRaw('m'), c:__specific_heat_capacityRaw('c'), dT:__specific_heat_capacityRaw('dT'), C:C, Q:Q});
     function __specific_heat_capacityRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#specific_heat_capacityHist',function(rec){ __specific_heat_capacityRestore(rec); calcTool(); });
     TBKit.util.diffBox('#specific_heat_capacityDiff',['C']);

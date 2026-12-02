@@ -901,7 +901,7 @@
       var l = numOrNull(b.lo);
       var h = numOrNull(b.hi);
       if (l === null && h === null) return;
-      bands.push({ lo: l, hi: h, label: b.label || '', color: b.color || PALETTE[bands.length % PALETTE.length] });
+      bands.push({ lo: l, hi: h, hiInc: !!b.hiInc, label: b.label || '', color: b.color || PALETTE[bands.length % PALETTE.length] });
     });
     if (!bands.length) return null;
 
@@ -925,7 +925,8 @@
     for (var i = 0; i < bands.length; i++) {
       var bl = bands[i].lo === null ? -Infinity : bands[i].lo;
       var bh = bands[i].hi === null ? Infinity : bands[i].hi;
-      if (v >= bl && v < bh) { hit = i; break; }
+      var okHi = bands[i].hiInc ? v <= bh : v < bh;
+      if (v >= bl && okHi) { hit = i; break; }
     }
     return { value: v, bands: bands, lo0: lo0, hi0: hi0, hit: hit };
   };
@@ -1245,7 +1246,11 @@
       }
       arr = arr.slice(0, 20);
       localStorage.setItem(hkey(), JSON.stringify(arr));
-    } catch (e) {}
+      try { history._lastWriteError = null; } catch (e3) {}
+    } catch (e) {
+      // 不打断既有流程；仅把写入异常挂到非破坏字段，供需要反馈的页面提示历史未持久化。
+      try { history._lastWriteError = e && (e.name || e.message) || 'storage_error'; } catch (e3) {}
+    }
   };
 
   history.last = function () {

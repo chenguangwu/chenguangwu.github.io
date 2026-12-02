@@ -302,7 +302,8 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function __ntGeoRecoverR(a1,an,n){
+function __ntGeoRecoverR(a1,an,n,uf){
+    if(uf) return '—（末项已下溢为 0，无法可靠回算公比）';
     if(n===1) return '不唯一（n=1 时公比任意）';
     if(!isFinite(a1)||!isFinite(an)) return '—';
     if(a1===0) return an===0?'不唯一（首项与末项均为 0，公比任意）':'无实数解（首项为 0、末项非 0）';
@@ -321,13 +322,15 @@ function __ntgCompute(){
  if(ra===''||rr===''||rn==='') return {error:'请填写首项 a₁、公比 r 和项数 n。'};
  if(!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(ra)||!/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(rr)) return {error:'首项和公比必须是有效数值。'};
  if(!/^\d+$/.test(rn)||Number(rn)<1) return {error:'项数 n 必须为正整数（不支持小数、负数或空值）。'};
+ if(BigInt(rn)>9007199254740991n) return {error:'项数 n 必须 ≤ 2⁵³−1（9007199254740991）；更大的整数已超出 JavaScript 安全整数范围，无法保证精确。'};
  const a1=Number(ra), r=Number(rr), n=Number(rn);
  if(!isFinite(a1)||!isFinite(r)) return {error:'首项和公比必须是有限数值。'};
  let an,Sn;
  if(r===1){ an=a1; Sn=a1*n; }
  else { const d=r-1; an=a1*Math.pow(r,n-1); Sn=Math.abs(d)<1e-6?a1*Math.expm1(n*Math.log1p(d))/d:a1*(1-Math.pow(r,n))/(1-r); }
  if(!isFinite(an)||!isFinite(Sn)) return {error:'结果超出可计算范围，请减小项数或公比绝对值。'};
- return {a1,r,n,an,Sn,recover:__ntGeoRecoverR(a1,an,n)};
+ const uf=(a1!==0&&r!==0&&n>1&&an===0);
+ return {a1,r,n,an,Sn,uf,recover:__ntGeoRecoverR(a1,an,n,uf)};
 }
 function calcTool(){
  const g=__ntgCompute(); window.__ntgLast=g;

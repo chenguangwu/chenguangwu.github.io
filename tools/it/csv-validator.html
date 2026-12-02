@@ -48,7 +48,7 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="CSV Validator">
-<meta name="desc-en" content="Verify column counts are consistent, quotes are balanced and fields are non-empty, flagging bad rows">
+<meta name="desc-en" content="Verify column counts are consistent and quotes are balanced, flagging bad rows">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/csv-validator.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/csv-validator.html">
@@ -117,12 +117,12 @@
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#1D4ED8;">
     <h2 data-zh="📊 CSV 校验器">📊 CSV Validator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="CSV 用逗号分隔、引号包裹含逗号的字段。列数不一致或引号未闭合会导致导入失败。本工具逐行解析并报告异常行号，便于清洗数据。">CSV Validator - Verify column counts are consistent, quotes are balanced and fields are non-empty, flagging bad rows. Free, browser-only.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="CSV 用逗号分隔、引号包裹含逗号的字段。列数不一致或引号未闭合会导致导入失败。本工具逐行解析并报告异常行号，便于清洗数据。">CSV Validator - Verify column counts are consistent and quotes are balanced, flagging bad rows. Free, browser-only.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按字符流扫描整份文本：引号内的换行属于字段内容、不切分记录，引号外 CRLF、LF 与单独 CR 均识别为记录分隔；无有效记录时提示请粘贴 CSV。逐记录做引号感知的切分：处于引号内时，连续两个引号转为一个引号字符，遇到单个引号退出引号态；否则遇到引号进入引号态、遇到分隔符切分字段，其余字符累加到当前字段。切分完成后若仍处于引号态则记为「引号未闭合」；否则若字段数与标准列数不同则记为「列数不符」。标准列数取首条记录切分出的字段数，问题位置取该字符所在的物理行列（未闭合引号取引号起始位置）。输出行数、标准列数与问题数（有问题时标红、无问题时标绿），并逐条列出问题行列与描述</div>
   <div class="formula-desc">校验 CSV 文件的格式合法性。</div>
   <ul class="formula-list">
-    <li><b>检查项</b>：列数是否一致、引号是否闭合、闭合后是否有多余字符、分隔符与换行格式是否统一、BOM 标记与必填列缺失。本工具只校验已粘贴/已解码的文本，不检测源文件字符编码（如 GBK）；上传前请在编辑器或导出环节确认编码。</li>
+    <li><b>检查项</b>：列数是否一致、引号是否闭合、闭合后是否有多余字符、分隔符与换行格式是否统一。本工具只校验已粘贴/已解码的文本，不检查字段是否为空，也不检测源文件字符编码（如 GBK）；上传前请在编辑器或导出环节自行确认编码与必填字段。</li>
     <li><b>RFC 4180</b>：字段含分隔符、双引号或换行时必须用双引号包裹，内部双引号写成两个。</li>
     <li><b>常见坑</b>：Excel 导出的 BOM 头、中英文逗号混用、行尾多余分隔符、CRLF 与 LF 混排。</li>
     <li><b>输出</b>：逐行给出错误位置与原因，便于定位修复。</li>
@@ -133,11 +133,11 @@
     <div class="input-row">
       <div>
         <label for="src">粘贴 CSV（首行为表头）</label>
-        <textarea id="src" rows="7" style="width:100%;font-family:monospace;font-size:12.5px;">name,age,city&#10;Alice,30,Beijing&#10;Bob,25,Shanghai&#10;Carol,28</textarea>
+        <textarea id="src" rows="7" style="width:100%;font-family:monospace;font-size:12.5px;" oninput="calcTool()">name,age,city&#10;Alice,30,Beijing&#10;Bob,25,Shanghai&#10;Carol,28</textarea>
       </div>
       <div>
         <label for="sep">分隔符</label>
-        <input type="text" id="sep" value="," style="width:100%;">
+        <input type="text" id="sep" value="," style="width:100%;" oninput="calcTool()">
       </div>
     </div>
     <div class="toolbar">
@@ -280,6 +280,7 @@ function parseCSV(text,sep){
   if(pending||q||afterQuote||fields.length||cur){ endRecord(q); }
   return {records:records,errors:errors};
 }
+var __lastIssues=0;
 function calcTool(){
 var src=document.getElementById('src').value;
 var sep=document.getElementById('sep').value;
@@ -302,6 +303,7 @@ html+='<div class="data-card"><div class="num" style="color:'+(issues.length?'#B
 html+='</div>';
 if(issues.length){html+='<ul style="margin-top:10px;font-size:13px;color:#B91C1C;">'+issues.map(function(x){return '<li>'+escH(x)+'</li>';}).join('')+'</ul>';}
 else html+='<p style="color:#16a34a;margin-top:10px;">✅ 未发现列数/引号问题。</p>';
+__lastIssues=issues.length;
 const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('src').value='name,age,city\nAlice,30,Beijing\nBob,25,Shanghai\nCarol,28';
       document.getElementById('sep').value=',';
@@ -404,7 +406,9 @@ function __csv_validatorExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__csv_validatorScore(res);
+    // 以结构化问题数判定通过与否，不再靠结果文本关键词猜；列数不一致的普通提示不含“错误/失败”也能判未通过。
+    rec.__tbIssues=__lastIssues;
+    rec.__tbScore=(__lastIssues>0?0:1);
     TBKit.history.record(rec);
     __csv_validatorRender(keys,rk,en);
 }
@@ -459,7 +463,7 @@ else document.addEventListener('DOMContentLoaded', __csv_validatorBoot);
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>检查列数一致、引号闭合。</li>
-<li>导入前先校验：确认每行列数一致、引号闭合、编码正确，避免坏数据进库后再逐条排查。</li>
+<li>导入前先校验：确认每行列数一致、引号闭合，避免坏数据进库后再逐条排查；字段是否为空与文件编码需另行确认。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">校验</div><div class="dd-ex-body">某行 3 列其余 2 列 → 报错：列数不一致。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>

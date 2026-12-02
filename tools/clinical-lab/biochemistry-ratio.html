@@ -276,7 +276,7 @@ function calc(){
   ['bio_ratioDeRitisBar','bio_ratioBunCrBar','bio_ratioRBar'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
   var alt=num('alt'), ast=num('ast'), alp=num('alp'), ggt=num('ggt');
   var bun=num('bun'), cr=num('cr'), ua=num('ua'), alb=num('alb');
-  var altUln=num('altUln')||40, alpUln=num('alpUln')||120;
+  var altUln=has('altUln')?num('altUln'):40, alpUln=has('alpUln')?num('alpUln'):120;
   // —— 参考区间定位（S3 标尺）：比值判读（__EN 必须先于首段 html 定义）——
   var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
   function __T(en,zh){return __EN?en:zh;}
@@ -286,7 +286,8 @@ function calc(){
   var html = '<h3 style="margin-bottom:8px;">'+__T('Results','计算结果')+'</h3>';
 
   // De Ritis ratio
-  if(alt>0 && has('ast')){
+  var altP=has('alt')&&isFinite(alt)&&alt>0, astP=has('ast')&&isFinite(ast)&&ast>=0;
+  if(altP&&astP){
     var dr = ast/alt;
     var drTag, drDesc;
     if(dr<0.7){drTag='<span class="tag" style="background:rgba(59,130,246,0.1);color:#1D4ED8;">'+__T('Low','偏低')+'</span>';drDesc=__T('AST/ALT<1 — common in early acute viral hepatitis and infectious mononucleosis.','AST/ALT<1，常见于急性病毒性肝炎早期、传染性单核细胞增多症。');}
@@ -300,11 +301,13 @@ function calc(){
                    {lo:2.0,hi:null,label:{zh:'明显升高',en:'Markedly elevated'},color:'#B91C1C'}];
     var __dr=__hit(dr,__drBands);
     if(__dr) __refHtml+='<li>'+__T('AST/ALT (De Ritis) ','AST/ALT（De Ritis）')+dr.toFixed(2)+__T(' → falls in ',' → 落在 ')+(__EN?__dr.label.en:__dr.label.zh)+__T(' (&lt;0.7 low, 0.7–1.0 normal, 1–2 mildly elevated, &gt;2 markedly elevated)','（&lt;0.7 偏低、0.7–1.0 正常、1–2 轻度升高、&gt;2 明显升高）')+'</li>';
+  } else if(has('alt')||has('ast')){
+    html += '<div class="ratio-result" style="opacity:.7;"><div class="info"><p>'+__T('Complete both ALT and AST (non-negative) before interpreting the De Ritis ratio.','AST/ALT 比值需同时填写 ALT 与 AST（非负数值）；缺项或负值暂不判读，也不保留旧结论。')+'</p></div></div>';
   }
 
   // BUN/Cr ratio (convert: BUN mmol/L to mg/dL = ×2.8; Cr μmol/L to mg/dL = ÷88.4)
   // BUN/Cr (mg/dL ratio): standard clinical ratio
-  if(cr>0 && has('bun')){
+  if(cr>0 && has('bun') && isFinite(bun) && bun>=0){
     var bunMg = bun * 2.8;        // BUN mg/dL
     var crMg = cr / 88.4;         // Cr mg/dL
     var ratio = crMg>0 ? bunMg/crMg : 0;
@@ -318,6 +321,8 @@ function calc(){
                    {lo:20,hi:null,label:{zh:'升高',en:'Elevated'},color:'#B91C1C'}];
     var __bc=__hit(ratio,__bcBands);
     if(__bc) __refHtml+='<li>'+__T('BUN/Cr ','BUN/Cr（美制）')+ratio.toFixed(1)+__T(' → falls in ',' → 落在 ')+(__EN?__bc.label.en:__bc.label.zh)+__T(' (10–20 normal, &gt;20 prerenal azotemia, &lt;10 renal/low protein)','（10–20 正常、&gt;20 提示肾前性氮质血症、&lt;10 提示肾性/低蛋白）')+'</li>';
+  } else if(has('bun')||has('cr')){
+    html += '<div class="ratio-result" style="opacity:.7;"><div class="info"><p>'+__T('Complete both BUN and creatinine (non-negative) before interpreting the BUN/Cr ratio.','BUN/Cr 比值需同时填写 BUN 与肌酐（非负数值）；缺项或负值暂不判读，也不保留旧结论。')+'</p></div></div>';
   }
 
   // GGT/ALT

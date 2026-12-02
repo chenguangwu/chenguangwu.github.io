@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">剪切模量（各向同性线弹性）：G = E ÷ (2×(1+ν))（E 弹性模量 Pa、ν 泊松比）；联动量：体积模量 K = E ÷ (3×(1−2ν))、拉梅常数 λ = E·ν ÷ ((1+ν)(1−2ν))（Pa）。校验：E、ν 两项必填守卫，(1+ν) 与 (1−2ν) 为隐含分母不得为 0。判据：无固定分级，ν 趋近 0.5 时 K 与 λ 急剧增大（近不可压缩极限）。</div>
+      <div class="formula-eq">剪切模量（各向同性线弹性）：G = E ÷ (2×(1+ν))（E 弹性模量 Pa、ν 泊松比）；联动量：体积模量 K = E ÷ (3×(1−2ν))、拉梅常数 λ = E·ν ÷ ((1+ν)(1−2ν))（Pa）。校验：E、ν 两项必填；按各向同性线弹性稳定范围要求 E>0、−1<ν<0.5，ν=−1 或 0.5 会使分母为零，越界时停止计算。判据：无固定分级，ν 趋近 0.5 时 K 与 λ 急剧增大（近不可压缩极限），ν<0 为拉胀材料但仍在 −1<ν<0.5 内。</div>
       <p class="formula-desc">剪切模量与弹性模量、泊松比的关系。</p>
     </div>
 
@@ -231,11 +231,11 @@
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
-      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">计算器基于 ISO 12944 标准，输入涂层厚度、腐蚀速率、环境等级（C1-C5）与已使用年限，计…</span></span>
+      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">参考 ISO 12944 的环境等级与腐蚀速率量级，按“有效厚度÷厚度损失速率”给出线性示例外推的寿…</span></span>
     </a>
   </div>
 </div>
@@ -283,7 +283,7 @@ function __tbInputGuardCore(_ids,_labels){
     }
   }
   // 负值受限项：__N 由真浏览器逐项置 -1 探测得出（质量/体积/年限/样本量等物理量）
-  var __N={"nu": "泊松比 ν"};
+  var __N={}; // ν 允许负值（拉胀材料），由主计算按 −1<ν<0.5 统一校验
   for(var _n=0;_n<_ids.length;_n++){
     if(!(_ids[_n] in __N)) continue;
     var _ne=document.getElementById(_ids[_n]);
@@ -313,9 +313,11 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __ig=__tbInputGuard(['E', 'nu'],["弹性模量 (Pa)", "泊松比 ν"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const E = num('E'), nu = num('nu');
+            if(!(E>0)||!(nu>-1)||!(nu<0.5)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Isotropic linear elasticity requires E > 0 and ν between −1 and 0.5 (exclusive); ν = −1 or 0.5 makes the G/K/λ denominators zero, and out-of-range values are outside this model.':'各向同性线弹性要求 E 大于 0 且 ν 在 −1 到 0.5 之间（不含端点）；ν=−1 或 0.5 会使 G/K/λ 分母为零，越界不在本模型适用范围。')+'</div>');return;}
             const G = E / (2 * (1 + nu));
             const __g2=dataGrid([
                 [G.toExponential(3), '剪切模量 G (Pa)'],
@@ -336,6 +338,7 @@ function __shear_modulusExtras(){
     var E = num('E'), nu = num('nu');
     var G = E / (2 * (1 + nu));
     if (!isFinite(__shear_modulusNum('E')) || !isFinite(__shear_modulusNum('nu'))) return;
+    if (!(E>0)||!(nu>-1)||!(nu<0.5)){var __t=document.getElementById('shear_modulusTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#shear_modulusTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -359,7 +362,7 @@ function __shear_modulusPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#shear_modulusPresets',[
         {label:'默认',labelEn:'Default',values:{E:'200e9', nu:'0.3'}},
-        {label:'示例 2×',labelEn:'Example 2×',values:{E:'400000000000', nu:'0.6'}},
+        {label:'示例 2×',labelEn:'Example 2×',values:{E:'400000000000', nu:'0.45'}},
         {label:'示例 0.5×',labelEn:'Example 0.5×',values:{E:'100000000000', nu:'0.15'}},
     ],function(){ calcTool(); });
 }

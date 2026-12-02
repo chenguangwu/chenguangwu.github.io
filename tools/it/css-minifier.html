@@ -389,11 +389,17 @@ function __cssRestore(src, parts) {
 }
 
 function __cssSelector(s) {
-  return s.replace(/\s+/g, ' ').trim()
+  // 括号内（calc()/var()/媒体与条件表达式）的空白是表达式语义的一部分，先摘出占位，
+  // 只在选择器组合器/逗号层面压缩空白，避免把 calc(100% + 1px) 压成 calc(100%+1px)。
+  var holds = [];
+  var t = String(s).replace(/\([^()]*\)/g, function(m){ holds.push(m); return '\u0001' + (holds.length - 1) + '\u0002'; });
+  t = t.replace(/\s+/g, ' ').trim()
     .replace(/\s*,\s*/g, ',')
     .replace(/\s*>\s*/g, '>')
     .replace(/\s*\+\s*/g, '+')
     .replace(/\s*~\s*/g, '~');
+  t = t.replace(/\u0001(\d+)\u0002/g, function(_, n){ return holds[+n]; });
+  return t;
 }
 
 function __cssShortenColors(value) {
@@ -422,7 +428,8 @@ function __cssDecls(s, keepSemi) {
     // 只对声明值做颜色缩写与零单位缩写；选择器里的 #id、自定义属性、calc/var 内的单位不得误改。
     val = __cssShortenColors(val);
     if (!prop.startsWith('--') && !/calc\(|var\(/i.test(val)) {
-      val = val.replace(/(^|[^0-9.])0(px|em|rem|pt)(?=[;},!\s]|$)/gi, '$10');
+      // 前置边界只允许空白/分隔符/括号/操作符/负号，避免误切标识符（如动画名 slide0px → slide0）。
+      val = val.replace(/(^|[\s,;:(=\-+*/])0(px|em|rem|pt)(?=[;},!\s]|$)/gi, '$10');
     }
     return prop + ':' + val;
   }).join(';');
@@ -706,7 +713,8 @@ function __css_minifierRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                beautify();
+                var __op=rec.__tbOp||'';
+                if(__op==='minify') minify(); else beautify();
             }catch(e2){}
             __css_minifier_skip=false;
         });
@@ -746,6 +754,7 @@ function __css_minifierExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tbOp=__cssLastOp||'';
     rec.__tbScore=__css_minifierScore(res);
     TBKit.history.record(rec);
     __css_minifierRender(keys,rk,en);
@@ -770,9 +779,14 @@ function __css_minifierPresets(){
   {"label":"去空规则","labelEn":"Strip empty","values":{"removeEmpty":"1","indentSize":"4","input":".x{}.y{display:block}"}},
   {"label":"全去","labelEn":"All strip","values":{"removeComments":"1","removeEmpty":"1","indentSize":"tab","input":"/* cm */.z{}.w{margin:0}"}}],function(){ beautify(); });
 }
+var __cssLastOp='';
 var __css_minifier_f0=(typeof beautify==='function')?beautify:null;
 if(__css_minifier_f0){
-    beautify=function(){ var __r=__css_minifier_f0.apply(null,arguments); try{ __css_minifierExtras(); }catch(e){} return __r; };
+    beautify=function(){ __cssLastOp='beautify'; var __r=__css_minifier_f0.apply(null,arguments); try{ __css_minifierExtras(); }catch(e){} return __r; };
+}
+var __css_minifier_f1=(typeof minify==='function')?minify:null;
+if(__css_minifier_f1){
+    minify=function(){ __cssLastOp='minify'; var __r=__css_minifier_f1.apply(null,arguments); try{ __css_minifierExtras(); }catch(e){} return __r; };
 }
 function __css_minifierBoot(){
   try{ __css_minifierPresets(); }catch(e){}

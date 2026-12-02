@@ -310,9 +310,10 @@ function onModelChange(){
 }
 
 function parseDateLocal(v){if(!v)return null;var d=new Date(v+'T00:00:00');return isNaN(d.getTime())?null:d;}
-function addYearsLocal(d,n){var y=d.getFullYear()+n,m=d.getMonth(),day=d.getDate();var first=new Date(y,m,1);var last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last));}
+function addYearsLocal(d,n){if(typeof d==='string')d=parseDateLocal(d);if(!(d instanceof Date)||isNaN(d.getTime())||!Number.isFinite(Number(n))||Number(n)<=0)return null;var months=Math.round(Number(n)*12);var y=d.getFullYear(),m=d.getMonth()+months,day=d.getDate();var target=new Date(y,m,1);var ty=target.getFullYear(),tm=target.getMonth();var last=new Date(ty,tm+1,0).getDate();return new Date(ty,tm,Math.min(day,last));}
 function fmtDateLocal(d){return d?d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'):'—';}
 function calc(){
+  var __cbC=document.getElementById('cbCompare');if(__cbC)__cbC.innerHTML='';var __cbCh=document.getElementById('cbCompareChart');if(__cbCh)__cbCh.innerHTML='';
   window._lastCalc=null;
   const m=getModel();
   const curRaw=String(document.getElementById('curKm').value||'').trim();
@@ -333,6 +334,7 @@ function calc(){
   const lastDate=parseDateLocal(lastDateRaw);
   const yearLimit=yearLimitRaw===''?NaN:Number(yearLimitRaw);
   if(lastDateRaw!==''&&!lastDate){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 上次更换日期无效，请重新选择</p>';return;}
+  if(lastDate){var __todayChk=new Date();__todayChk.setHours(0,0,0,0);if(lastDate>__todayChk){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 上次更换日期不能晚于今天，请核对保养记录</p>';return;}}
   if(yearLimitRaw!==''&&(!Number.isFinite(yearLimit)||yearLimit<=0)){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 厂家年限周期须为正数（年）</p>';return;}
   const custInt=Math.max(1000,parseInt((document.getElementById('customInt')||{}).value||'80000',10)||80000);
   const interval=(m.id==='custom')?custInt:m.interval;
@@ -425,37 +427,41 @@ function __cbRenderCompare(){
   var yearRaw=String(document.getElementById('yearKm').value||'').trim();
   var yearKm=yearRaw===''?NaN:Number(yearRaw);
   var dailyKm=(Number.isFinite(yearKm)&&yearKm>0)?yearKm/365:0;
+  var lastDate=parseDateLocal(String(document.getElementById('lastDate').value||'').trim());
+  var yearLimitRaw=String(document.getElementById('yearLimit').value||'').trim();
+  var yearLimit=yearLimitRaw===''?NaN:Number(yearLimitRaw);
+  var timeKnown=!!(lastDate&&Number.isFinite(yearLimit)&&yearLimit>0);
+  var dueDate=timeKnown?addYearsLocal(lastDate,yearLimit):null;
+  var today=new Date();today.setHours(0,0,0,0);
+  var ageDays=dueDate?Math.round((dueDate-today)/86400000):NaN;
   var selId=document.getElementById('modelSel').value;
   var TYPE_EN={belt:'Timing belt',chain:'Timing chain'};
-  var rows=[];
-  var beltRemain=[];
+  var rows=[];var beltRemain=[];
   var custInt=Math.max(1000,parseInt((document.getElementById('customInt')||{}).value||'80000',10)||80000);
   MODELS.forEach(function(m){
     var typeName=en?TYPE_EN[m.type]:TYPE_NAMES[m.type];
     var iv=(m.id==='custom')?custInt:m.interval;
     var intervalTxt=iv>0?ToolBox.formatNumber(iv)+' km':(en?'Maintenance-free':'免维护');
-    var nextTxt='—',remainTxt='—',daysTxt='—',statusTxt;
+    var nextTxt='—',remainTxt='—',daysTxt='—',ageDueTxt='—',ageLeftTxt='—',statusTxt;
     if(iv>0){
-      var nextDue=lastKm+iv;
-      var remain=Math.max(0,nextDue-curKm);
-      nextTxt=ToolBox.formatNumber(nextDue)+' km';
-      remainTxt=ToolBox.formatNumber(remain)+' km';
+      var nextDue=lastKm+iv,remain=Math.max(0,nextDue-curKm);
+      nextTxt=ToolBox.formatNumber(nextDue)+' km';remainTxt=ToolBox.formatNumber(remain)+' km';
       daysTxt=remain>0?(dailyKm>0?Math.round(remain/dailyKm)+(en?' days':' 天'):'—'):'0';
-      if(remain<=0)statusTxt=en?'Overdue':'已超期';
-      else if(remain<=iv*0.1)statusTxt=en?'Due soon':'即将到期';
-      else statusTxt=en?'OK':'正常';
+      var mileageDue=remain<=0;
+      if(timeKnown){ageDueTxt=fmtDateLocal(dueDate);ageLeftTxt=ageDays>0?(ToolBox.formatNumber(ageDays)+(en?' days':' 天')):(en?'Overdue':'已到期');}
+      if(mileageDue||(timeKnown&&ageDays<=0))statusTxt=en?'Due':'已到期';
+      else if(timeKnown&&remain<=iv*0.1)statusTxt=en?'Due soon':'即将到期';
+      else if(timeKnown)statusTxt=en?'Within mileage and age':'里程与年限均未到';
+      else statusTxt=en?'Mileage only (age not assessed)':'仅里程估算（年限未评估）';
       beltRemain.push({name:m.name,id:m.id,remain:remain,interval:iv});
-    }else{
-      statusTxt=en?'Maintenance-free':'免维护';
-    }
+    }else{statusTxt=en?'Maintenance-free':'免维护';}
     var mark=(m.id===selId)?(en?' ◀ selected':' ◀ 当前选择'):'';
-    rows.push([m.name+mark, typeName, intervalTxt, nextTxt, remainTxt, daysTxt, statusTxt]);
+    rows.push([m.name+mark,typeName,intervalTxt,nextTxt,remainTxt,daysTxt,ageDueTxt,ageLeftTxt,statusTxt]);
   });
   TBKit.matrix.table('#cbCompare',{
-    head: en?['Model','Type','Interval','Next due','Remaining','Days left','Status']:['车型','类型','建议间隔','下次更换里程','剩余里程','预计剩余天数','状态'],
+    head: en?['Model','Type','Interval','Next due (km)','Remaining (km)','Days left','Age due','Age left','Status']:['车型','类型','建议间隔','下次更换里程','剩余里程','预计剩余天数','年限到期日（用户输入）','年限剩余','状态'],
     rows: rows
   });
-  // 皮带车型剩余里程对比图（链条免维护无间隔，不纳入）
   if(beltRemain.length){
     beltRemain.sort(function(a,b){return b.remain-a.remain;});
     TBKit.chart.bar('#cbCompareChart',{
@@ -500,7 +506,9 @@ function renderSaved(){
     if(!isChain){
       const nextDue=(r.lastKm||0)+r.interval;
       const remain=Math.max(0,nextDue-r.curKm);
-      info=`下次更换：${ToolBox.formatNumber(nextDue)}km · 剩余 ${ToolBox.formatNumber(remain)}km`;
+      const ld=parseDateLocal(r.lastDate||'');const yl=Number(r.yearLimit);
+      const dd=ld&&Number.isFinite(yl)&&yl>0?addYearsLocal(ld,yl):null;
+      info=`下次更换：${ToolBox.formatNumber(nextDue)}km · 剩余 ${ToolBox.formatNumber(remain)}km`+(dd?` · 年限到期 ${fmtDateLocal(dd)}`:' · 年限未评估');
     }else{
       info='链条免维护车型';
     }
@@ -522,25 +530,36 @@ function renderSaved(){
 function exportResult(){
   if(!window._lastCalc){ToolBox.showToast(i18nText('toast.needs_calculation'),'error');return;}
   const c=window._lastCalc;
+  const timeKnown=!!(c.lastDate&&Number.isFinite(Number(c.yearLimit))&&Number(c.yearLimit)>0&&c.dueDate);
+  const today=new Date();today.setHours(0,0,0,0);
+  const due=timeKnown?parseDateLocal(c.dueDate):null;
+  const ageDays=due?Math.round((due-today)/86400000):null;
+  const isChain=(c.type==='chain'&&c.interval===0);
   let txt='正时（皮带/链条）更换周期报告\n';
   txt+=`生成时间：${new Date().toLocaleString()}\n\n`;
   txt+=`车型：${c.modelName}\n类型：${TYPE_NAMES[c.type]}\n建议间隔：${c.interval>0?ToolBox.formatNumber(c.interval)+'km':'免维护'}\n\n`;
-  txt+=`当前里程：${ToolBox.formatNumber(c.curKm)}km\n上次更换里程：${ToolBox.formatNumber(c.lastKm)}km\n年均里程：${ToolBox.formatNumber(c.yearKm)}km\n`;
-  if(!(c.type==='chain'&&c.interval===0)){
+  txt+=`当前里程：${ToolBox.formatNumber(c.curKm)}km\n上次更换里程：${ToolBox.formatNumber(c.lastKm)}km\n年均里程：${c.yearKm}km\n`;
+  txt+=`上次更换日期：${c.lastDate||'未填'}\n厂家年限周期：${c.yearLimit?c.yearLimit+' 年（用户输入，非车型资料）':'未填'}\n`;
+  if(!isChain){
     const nextDue=(c.lastKm||0)+c.interval;
     const remain=Math.max(0,nextDue-c.curKm);
-    const days=remain>0?Math.round(remain/(c.yearKm/365)):0;
-    txt+=`\n下次更换里程：${ToolBox.formatNumber(nextDue)}km\n剩余里程：${ToolBox.formatNumber(remain)}km\n预计剩余天数：${days} 天\n`;
-    if(remain<=0)txt+='状态：已超期，请立即更换！\n';
-    else if(remain<=c.interval*0.1)txt+='状态：即将到期\n';
-    else txt+='状态：正常\n';
+    let days='—';
+    if(remain>0&&Number(c.yearKm)>0)days=Math.round(remain/(Number(c.yearKm)/365))+' 天';
+    else if(remain<=0)days='0 天';
+    txt+=`\n下次更换里程：${ToolBox.formatNumber(nextDue)}km\n剩余里程：${ToolBox.formatNumber(remain)}km\n预计剩余天数：${days}\n`;
+    if(timeKnown)txt+=`年限到期日：${c.dueDate}\n年限剩余：${ageDays>0?ageDays+' 天':'已到期'}\n`;
+    else txt+='年限维度：资料不足，未评估（不能据此判断整体正常）\n';
+    const mileageDue=remain<=0,dateDue=timeKnown&&ageDays<=0;
+    if(mileageDue||dateDue)txt+='状态：'+(mileageDue&&dateDue?'里程与年限均已到期，请立即更换！':(mileageDue?'里程已超期，请立即更换！':'年限已到期，请立即更换！'))+'\n';
+    else if(!timeKnown)txt+='状态：仅里程估算，年限未评估\n';
+    else if(remain<=c.interval*0.1)txt+='状态：里程即将到期\n';
+    else txt+='状态：按输入里程与用户年限，尚未到期\n';
   }else{
     txt+='\n状态：链条免维护车型，定期检查即可\n';
   }
   ToolBox.downloadText('正时皮带更换周期报告.txt',txt);
   ToolBox.showToast('toast.export_ok');
 }
-
 function renderDB(){
   let h='<table><thead><tr><th>车型</th><th>类型</th><th>更换里程</th><th>说明</th></tr></thead><tbody>';
   MODELS.filter(m=>m.id!=='custom').forEach(m=>{
@@ -559,7 +578,7 @@ function cbExportCsv(){
   if(typeof TBKit==='undefined'){return;}
   var c=window._lastCalc; if(!c){return;}
   var en=TBKit.util.isEn();
-  var L={type:en?'Type':'类型', interval:en?'Recommended Interval (km)':'建议间隔(km)', cur:en?'Current Mileage (km)':'当前里程(km)', last:en?'Last Replacement (km)':'上次更换里程(km)', year:en?'Annual Mileage (km)':'年均里程(km)', next:en?'Next Due (km)':'下次更换里程', remain:en?'Remaining (km)':'剩余里程(km)', days:en?'Remaining Days':'剩余天数'};
+  var L={type:en?'Type':'类型', interval:en?'Recommended Interval (km)':'建议间隔(km)', cur:en?'Current Mileage (km)':'当前里程(km)', last:en?'Last Replacement (km)':'上次更换里程(km)', year:en?'Annual Mileage (km)':'年均里程(km)', date:en?'Last Replacement Date':'上次更换日期', yl:en?'Age Limit (years, user input)':'年限周期(年,用户输入)', next:en?'Next Due (km)':'下次更换里程', remain:en?'Remaining (km)':'剩余里程(km)', days:en?'Remaining Days':'剩余天数', ageDue:en?'Age Due Date':'年限到期日', ageLeft:en?'Age Remaining':'年限剩余', status:en?'Status':'状态'};
   var tbody=document.querySelector('#cbHidden tbody');if(!tbody){return;}
   tbody.innerHTML='';
   function addRow(k,v){var tr=document.createElement('tr');tr.innerHTML='<td>'+k+'</td><td>'+v+'</td>';tbody.appendChild(tr);}
@@ -568,14 +587,18 @@ function cbExportCsv(){
   addRow(L.cur, c.curKm);
   addRow(L.last, c.lastKm);
   addRow(L.year, Number.isFinite(c.yearKm)?c.yearKm:'—');
+  addRow(L.date, c.lastDate||'—');
+  addRow(L.yl, c.yearLimit||'—');
   if(!(c.type==='chain'&&c.interval===0)){
     var nextDue=(c.lastKm||0)+c.interval;
     var remain=Math.max(0,nextDue-c.curKm);
-    var daily=c.yearKm/365;
-    var days=(c.yearKm>0&&remain>0)?Math.round(remain/daily):'—';
+    var days=(c.yearKm>0&&remain>0)?Math.round(remain/(c.yearKm/365)):'—';
     addRow(L.next, nextDue);
     addRow(L.remain, remain);
     addRow(L.days, days);
+    var ld=parseDateLocal(c.lastDate||'');var yl=Number(c.yearLimit);
+    if(ld&&Number.isFinite(yl)&&yl>0){var dd=addYearsLocal(ld,yl);var left=Math.round((dd-new Date())/86400000);addRow(L.ageDue, fmtDateLocal(dd));addRow(L.ageLeft,left>0?left+' days':(en?'Overdue':'已到期'));}
+    else addRow(L.status, en?'Mileage only (age not assessed)':'仅里程估算（年限未评估）');
   }
   TBKit.util.exportTable('#cbHidden', en?'timing-belt-replacement.csv':'正时更换周期.csv');
 }

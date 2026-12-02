@@ -251,7 +251,7 @@ function __qsRows(st,en){
    return [[__qsFmt(-c/b),en?'Linear root x = −c/b':'一次方程的根 x = −c/b']];
  }
  if(st.kind==='complex'){
-   const re=-b/(2*a),im=Math.sqrt(-st.d)/Math.abs(2*a);
+   const re=-st.B/(2*st.A),im=Math.sqrt(-st.dN)/Math.abs(2*st.A);
    return [[__qsFmt(re)+' + '+__qsFmt(im)+'i',en?'Root x₁ (complex principal)':'根 x₁（复根主值）'],[__qsFmt(re)+' − '+__qsFmt(im)+'i',en?'Root x₂ (conjugate)':'根 x₂（共轭）'],[__qsFmt(st.d),en?'Discriminant Δ':'判别式 Δ']];
  }
  return [[__qsFmt(st.d),en?'Discriminant Δ':'判别式 Δ'],[__qsFmt(st.x1),en?'Root x₁ (stable formula)':'根 x₁（稳定公式）'],[__qsFmt(st.x2),en?'Root x₂ = c/(a·x₁)':'根 x₂ = c/(a·x₁)']];
@@ -261,12 +261,16 @@ function __qsState(){
  for(const id of ids){const e=document.getElementById(id);const raw=e?String(e.value==null?'':e.value).trim():'';if(raw==='')return {error:__qsEn()?'Fill in coefficients a, b and c; a blank is not 0.':'请填写系数 a、b、c；空值不等于 0。'};const x=Number(raw);if(!Number.isFinite(x))return {error:__qsEn()?'Coefficients must be finite numbers.':'系数必须是有限数值。'};v[id]=x;}
  const a=v.a,b=v.b,c=v.c;
  if(a===0)return {a:a,b:b,c:c,kind:'linear'};
- const d=b*b-4*a*c;
- if(d<0)return {a:a,b:b,c:c,d:d,kind:'complex'};
+ // 按系数最大量级归一化，避免极小系数下 b²、4ac 乘积下溢把判别式压成 0
+ const m=Math.max(Math.abs(a),Math.abs(b),Math.abs(c))||1;
+ const A=a/m,B=b/m,C=c/m;
+ const dN=B*B-4*A*C;
+ const dRaw=b*b-4*a*c;
+ if(dN<0)return {a:a,b:b,c:c,d:dRaw,dN:dN,A:A,B:B,kind:'complex'};
  let q,x1,x2;
- if(d===0){q=-0.5*b;x1=q/a;x2=x1;}
- else {const sq=Math.sqrt(d);q=-0.5*(b+(b>=0?sq:-sq));x1=q/a;x2=q===0?0:c/q;}
- return {a:a,b:b,c:c,d:d,x1:x1,x2:x2,kind:'real'};
+ if(dN===0){q=-0.5*B;x1=q/A;x2=x1;}
+ else {const sq=Math.sqrt(dN);q=-0.5*(B+(B>=0?sq:-sq));x1=q/A;x2=q===0?0:C/q;}
+ return {a:a,b:b,c:c,d:dRaw,x1:x1,x2:x2,kind:'real'};
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){

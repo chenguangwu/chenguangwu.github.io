@@ -269,11 +269,17 @@ function __sllState(){
  if(theta<0) theta+=180;
  return {kind:'normal',dx:dx,dy:dy,k:k,theta:theta,near:Math.abs(dx)<1e-9};
 }
+function __sllFmtTheta(st){
+  var dp=st.near?8:4;
+  var t=st.theta.toFixed(dp);
+  if(st.near&&Math.abs(st.theta-90)<1e-6) t=st.theta.toFixed(12);
+  return t+'°';
+}
 function __sllResultText(st){
  const en=__sllEn();
  if(st.kind==='same') return dataGrid([[en?'not unique (points coincide)':'不唯一（两点重合）',en?'slope k':'斜率 k'],[en?'not unique':'不唯一',en?'inclination θ':'倾角 θ']]);
  if(st.kind==='vertical') return dataGrid([[en?'undefined (vertical line)':'不存在（竖直线）',en?'slope k':'斜率 k'],[en?'90.00° (vertical)':'90.00°（竖直线）',en?'inclination θ (0°–180°)':'倾角 θ（0°–180°）']]);
- const rows=[[st.k.toFixed(4),en?'slope k':'斜率 k'],[st.theta.toFixed(st.near?8:4)+'°',en?'inclination θ (0°–180°)':'倾角 θ（0°–180°）']];
+ const rows=[[st.k.toFixed(4),en?'slope k':'斜率 k'],[__sllFmtTheta(st),en?'inclination θ (0°–180°)':'倾角 θ（0°–180°）']];
  if(st.near) rows.push([en?'x difference is extremely small; the slope is highly sensitive to input error, but this is not a vertical line':'横坐标差极小，斜率对输入误差非常敏感；但这仍不是竖直线',en?'precision note':'精度提示']);
  return dataGrid(rows);
 }
@@ -301,7 +307,7 @@ function __slope_lineExtras(){
     if(st.kind==='same') rows=[[en?'not unique (points coincide)':'不唯一（两点重合）',en?'slope k':'斜率 k'],[en?'not unique':'不唯一',en?'inclination θ':'倾角 θ']];
     else if(st.kind==='vertical') rows=[[en?'undefined (vertical line)':'不存在（竖直线）',en?'slope k':'斜率 k'],['90.00°',en?'inclination θ':'倾角 θ']];
     else{
-        rows=[[st.k.toFixed(4),en?'slope k':'斜率 k'],[st.theta.toFixed(st.near?8:4)+'°',en?'inclination θ':'倾角 θ']];
+        rows=[[st.k.toFixed(4),en?'slope k':'斜率 k'],[__sllFmtTheta(st),en?'inclination θ':'倾角 θ']];
         if(st.near) rows.push([en?'x difference is extremely small; slope is sensitive to input error, not vertical':'横坐标差极小，斜率对输入误差敏感，但不是竖直线',en?'precision note':'精度提示']);
     }
     TBKit.matrix.table('#slope_lineTable',{
@@ -374,6 +380,8 @@ else document.addEventListener('DOMContentLoaded', __slope_lineBoot);
 </section>
 <script>
 function __sllSweep(){
+  var st=__sllState();
+  if(st.error) return null;
   var x1=num('x1'), y1=num('y1'), y2=num('y2');
   if(!isFinite(x1)||!isFinite(y1)||!isFinite(y2))return null;
   var labels=[], dK=[], dA=[];
@@ -395,7 +403,8 @@ function __sllSweep(){
 }
 function __sllChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__sllSweep(); if(!s)return;
+  var s=__sllSweep();
+  if(!s){var __cc=document.getElementById('sllChart');if(__cc)__cc.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#sllChart',{title:en?'Slope & Inclination Angle vs x₂ (hyperbolic, undefined at vertical)':'直线斜率与倾角随终点横坐标双曲变化（竖直处无定义断开）',labels:s.labels,series:[{name:en?'Slope k':'斜率 k',data:s.dK},{name:en?'Inclination angle (°)':'倾角 (°)',data:s.dA}]});
 }

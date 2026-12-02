@@ -167,10 +167,10 @@
 
     <label>字符集</label>
     <div class="charset-row" role="radiogroup" aria-label="字符集">
-      <label class="charset-btn active" data-set="detailed"><input type="radio" name="charset" value="detailed" checked onchange="setCharset(this)">详细 10 级<br><code style="font-size:11px;"> .:-=+*#%@</code></label>
-      <label class="charset-btn" data-set="simple"><input type="radio" name="charset" value="simple" onchange="setCharset(this)">简单 5 级<br><code style="font-size:11px;"> .oO@</code></label>
-      <label class="charset-btn" data-set="binary"><input type="radio" name="charset" value="binary" onchange="setCharset(this)">二进制<br><code style="font-size:11px;"> #.</code></label>
-      <label class="charset-btn" data-set="blocks"><input type="radio" name="charset" value="blocks" onchange="setCharset(this)">方块<br><code style="font-size:11px;"> ░▒▓█</code></label>
+      <label class="charset-btn active" data-set="detailed"><input type="radio" id="charset-detailed" name="charset" value="detailed" checked onchange="setCharset(this)">详细 10 级<br><code style="font-size:11px;"> .:-=+*#%@</code></label>
+      <label class="charset-btn" data-set="simple"><input type="radio" id="charset-simple" name="charset" value="simple" onchange="setCharset(this)">简单 5 级<br><code style="font-size:11px;"> .oO@</code></label>
+      <label class="charset-btn" data-set="binary"><input type="radio" id="charset-binary" name="charset" value="binary" onchange="setCharset(this)">二进制<br><code style="font-size:11px;"> #.</code></label>
+      <label class="charset-btn" data-set="blocks"><input type="radio" id="charset-blocks" name="charset" value="blocks" onchange="setCharset(this)">方块<br><code style="font-size:11px;"> ░▒▓█</code></label>
     </div>
 
     <div class="checkbox-row">
@@ -304,6 +304,7 @@ function setCharset(el){
 function toggleBg(){
   const light=document.getElementById('lightBg').checked;
   document.getElementById('output').classList.toggle('light',light);
+  if(img) convert();
 }
 
 // 拖拽
@@ -566,12 +567,21 @@ function __image_to_asciiRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                // 同步字符集单选的 .active 标签与内部 charset 状态：radio 恢复 checked 后，
+                // 标签高亮与内部变量不会随属性自动更新；这里只回挂状态，不触发 convert() 重绘。
+                var __rc=document.querySelector('input[name="charset"]:checked');
+                if(__rc){
+                  var __set=__rc.value;
+                  document.querySelectorAll('.charset-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.set===__set); });
+                  charset=__set;
+                }
                 // D-N57 / 311：参数照常恢复，但只有随记录保存了原图才可重绘结果；
                 // 超限图未保存时明确告知不可回放，禁止拿当前图冒充历史结果。
                 if(rec.__asciiImg){
                     if(typeof window!=='undefined' && window.__asciiRestore) window.__asciiRestore(rec.__asciiImg);
                     else { __asciiHasResult=false; document.getElementById('output').textContent=en?'Saved image is unavailable in this context.':'当前环境无法恢复已保存图片。'; }
                 }else{
+                    __asciiGen++;  // 无图历史：使上一条在途回放的 Image 回调失效，迟到 onload 不能复活字符画
                     __asciiHasResult=false;
                     document.getElementById('output').textContent=en
                         ?'This record has no stored image (source exceeded 64 KB or was not saved). Parameters were restored, but the ASCII result cannot be replayed; upload the original image and run again.'

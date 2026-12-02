@@ -317,6 +317,9 @@ let currentSlide = 0;
 let elapsed = 0;
 let slideElapsed = 0;
 let isRunning = false;
+let finished = false;
+let manualPlan = false;
+let lastTickAt = 0;
 let timerInterval = null;
 let isFullscreen = false;
 
@@ -328,8 +331,9 @@ function init() {
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('tab-' + id).classList.add('active');
-  btn.classList.add('active');
+  const panel=document.getElementById('tab-' + id);
+  if(panel) panel.classList.add('active');
+  if(btn) btn.classList.add('active');
 }
 
 function setSetupError(msg){
@@ -374,24 +378,27 @@ function generateSlides(showError) {
       document.getElementById('slidesList').innerHTML='';
       document.getElementById('totalSlides').textContent='—';
     }
-    return;
+    return false;
   }
   const count=v.count, totalMin=v.totalMin;
   const total = totalMin * 60;
   // BS-N121：每页至少 1 秒，余数优先分给前几页；总时长不足以覆盖页数时明确提示，不生成 0 秒页
   if (total < count) {
-    slides = new Array(count).fill(1);
-    document.getElementById('totalSlides').textContent = count;
-    document.getElementById('slidesList').innerHTML = '<p style="color:var(--danger)">⚠ 总时长不足：' + count + ' 页每页至少 1 秒，共需 ' + Math.ceil(count / 60) + ' 分钟，请增加总时长或减少页数。</p>';
-    return;
+    slides = [];
+    document.getElementById('totalSlides').textContent = '—';
+    document.getElementById('slidesList').innerHTML = '<p style="color:var(--danger)">⚠ 总时长不足：' + count + ' 页每页至少 1 秒，共需 ' + Math.ceil(count / 60) + ' 分钟，请增加总时长或减少页数；当前不能开始计时。</p>';
+    if(showError) setSetupError('总时长不足以分配每页至少 1 秒，请增加总时长或减少页数。');
+    return false;
   }
   const base = Math.floor(total / count);
   const rem = total - base * count;
   slides = [];
   for (let i = 0; i < count; i++) slides.push(base + (i < rem ? 1 : 0));
 
+  manualPlan = false;
   renderSlides();
   document.getElementById('totalSlides').textContent = count;
+  return true;
 }
 
 function renderSlides() {
@@ -399,8 +406,8 @@ function renderSlides() {
   const __h0=slides.map((s, i) => `
     <div class="slide-item">
       <div class="slide-num">${i+1}</div>
-      <input type="number" value="${s}" min="5" max="600" 
-        onchange="updateSlide(${i}, this.value)" style="width:80px;" class="small-input" placeholder="如 ${s}（5–600）">
+      <input type="number" value="${s}" min="1" max="600" 
+        onchange="updateSlide(${i}, this.value)" style="width:80px;" class="small-input" placeholder="如 ${s}（1–600）">
       <span style="color:var(--text-muted);font-size:13px;">秒</span>
       <div style="flex:1;"></div>
       <span class="slide-time">${fmtTime(s)}</span>
@@ -409,8 +416,19 @@ function renderSlides() {
 }
 
 function updateSlide(idx, val) {
-  slides[idx] = Math.max(1, parseInt(val) || 30);
+  const n = parseInt(val, 10);
+  slides[idx] = Number.isFinite(n) ? Math.min(600, Math.max(1, n)) : 1;
+  manualPlan = true;
   renderSlides();
+  syncPlanNotice();
+}
+
+function syncPlanNotice(){
+  const v=parseSetup(false);
+  if(!v || !manualPlan || !slides.length) return;
+  const planned=v.totalMin*60, sum=slides.reduce((a,b)=>a+b,0);
+  if(sum!==planned) setSetupError('手动分配合计 '+sum+' 秒，与总时长 '+planned+' 秒相差 '+(sum-planned>0?'+':'')+(sum-planned)+' 秒；计时与导出将按手动分配执行。');
+  else setSetupError('');
 }
 
 function equalDistribute() {
@@ -418,10 +436,16 @@ function equalDistribute() {
   if(!v) return;
   const count=v.count, totalMin=v.totalMin;
   const total = totalMin * 60;
+  if(total < count){ setSetupError('总时长不足以分配每页至少 1 秒，请增加总时长或减少页数。'); return; }
   const base = Math.floor(total / count);
   const rem = total - base * count;
   slides = slides.map((_, i) => base + (i < rem ? 1 : 0));
+  manualPlan = false;
   renderSlides();
+}
+
+function setStartButtons(text){
+  ['startBtn','bigStartBtn'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent=text;});
 }
 
 function startPresentation() {
@@ -431,10 +455,23 @@ function startPresentation() {
     if(bad) bad.focus();
     return;
   }
-  generateSlides();
+  const planned=v.totalMin*60;
+  if(manualPlan && slides.length===v.count){
+    if(slides.some(function(x){return !Number.isFinite(Number(x))||Number(x)<1;})){setSetupError('手动分配存在无效页时长，请改为 ≥1 秒的整数。');return;}
+    const sum=slides.reduce(function(a,b){return a+Number(b);},0);
+    if(sum<v.count){setSetupError('手动分配合计不足每页至少 1 秒，请调整页时长。');return;}
+    if(sum!==planned) syncPlanNotice();
+  }else if(!generateSlides(true)){
+    return;
+  }
+  clearInterval(timerInterval);
+  isRunning = false;
+  finished = false;
+  lastTickAt = 0;
   currentSlide = 0;
   elapsed = 0;
   slideElapsed = 0;
+  setStartButtons((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'▶️ Start':'▶️ 开始');
   document.getElementById('curSlide').textContent = 1;
   switchTab('running', document.querySelectorAll('.tab-btn')[1]);
   renderRunningSlides();
@@ -453,7 +490,11 @@ function renderRunningSlides() {
 }
 
 function toggleTimer() {
+  if(!slides.length){ setSetupError('当前没有有效计划，请先设置页数与总时长。'); return; }
+  if(finished){ resetTimer(); }
   isRunning = !isRunning;
+  if(isRunning){ lastTickAt = (typeof performance!=='undefined'&&performance.now)?performance.now():Date.now(); }
+  else { clearInterval(timerInterval); }
   const __h2=isRunning ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸️ Pause":"⏸️ 暂停") : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶️ Continue":"▶️ 继续");if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('startBtn').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('startBtn').innerHTML=__h2;
   const __h3=isRunning ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"⏸️ Pause":"⏸️ 暂停") : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶️ Continue":"▶️ 继续");if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('bigStartBtn').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('bigStartBtn').innerHTML=__h3;
   
@@ -465,8 +506,11 @@ function toggleTimer() {
 }
 
 function tick() {
-  elapsed += 100;
-  slideElapsed += 100;
+  const now=(typeof performance!=='undefined'&&performance.now)?performance.now():Date.now();
+  const delta=lastTickAt?Math.max(0,now-lastTickAt):100;
+  lastTickAt=now;
+  elapsed += delta;
+  slideElapsed += delta;
   updateDisplay();
   
   // 每页至少 1 秒，避免旧计划出现 0 秒导致除零（BS-N121）
@@ -527,6 +571,7 @@ function updateDisplay() {
 }
 
 function nextSlide() {
+  if (finished) return;
   if (currentSlide < slides.length - 1) {
     currentSlide++;
     slideElapsed = 0;
@@ -537,6 +582,7 @@ function nextSlide() {
 }
 
 function prevSlide() {
+  if (finished) return;
   if (currentSlide > 0) {
     currentSlide--;
     slideElapsed = 0;
@@ -549,6 +595,8 @@ function prevSlide() {
 function resetTimer() {
   clearInterval(timerInterval);
   isRunning = false;
+  finished = false;
+  lastTickAt = 0;
   currentSlide = 0;
   elapsed = 0;
   slideElapsed = 0;
@@ -563,6 +611,9 @@ function resetTimer() {
 function finish() {
   clearInterval(timerInterval);
   isRunning = false;
+  finished = true;
+  lastTickAt = 0;
+  setStartButtons((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'▶️ Start':'▶️ 开始');
   
   const history = (function(){try{return JSON.parse(localStorage.getItem('pres-history') || '[]')}catch(e){try{localStorage.removeItem('pres-history')}catch(_){}return []}})();
   history.unshift({
@@ -576,6 +627,7 @@ function finish() {
   
   document.getElementById('statusText').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Speech complete! 🎉":"演讲完成！🎉");
   document.getElementById('statusDot').className = 'status-dot green';
+  renderHistory();
   ToolBox.showToast(i18nText('toast.msg505'));
 }
 

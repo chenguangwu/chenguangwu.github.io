@@ -650,22 +650,27 @@ document.addEventListener('toolbox:langchange',function(){try{__rrChart();}catch
     var __bases=[0.10,0.01,0.005,0.001,0.0001].filter(function(b){return b*m.RR<=1;});
     if(m.RR>1&&!__bases.length)__bases=[0.5/m.RR];
     var bA=__bases[0],bB=__bases[1];
-    var nntHi = (bA!=null && m.RR!==1) ? Math.ceil(1 / Math.abs(bA * (m.RR - 1))) : null;
-    var nntLo = (bB!=null && m.RR!==1) ? Math.ceil(1 / Math.abs(bB * (m.RR - 1))) : null;
     var baseWarn;
-    if (nntHi !== null && nntLo !== null){
+    if (m.RR === 1){
+      // RR=1：两组相对风险相等；但不能据此省略绝对风险与基线，绝对水平仍可能不同
+      baseWarn = en ? 'RR = 1 means the two group risks are equal by ratio, but the absolute risk level and baseline still matter: reporting only “RR = 1” does not tell you the actual risk. The NNT/NNH above is computed from the absolute risk difference in this same follow-up window.'
+                    : 'RR = 1 表示两组风险按比例相等；但绝对风险水平与基线仍应报告，只写「RR=1」并不能说明实际风险高低。上方 NNT/NNH 由同一随访期内的绝对风险差算出。';
+    } else if (bA == null){
+      // RR 过大：候选基线乘 RR 都超出 100%，不存在可行假设基线，不能反推暴露组风险或人数指标
+      baseWarn = en ? ('RR = ' + m.RR.toFixed(2) + ' is so large that every candidate baseline × RR exceeds 100%, so no feasible baseline assumption remains. Do not infer the exposed-group risk or an NNT/NNH from this RR alone; the baseline incidence must come from the actual population and follow-up window.')
+                    : ('RR = ' + m.RR.toFixed(2) + ' 过大：候选基线 × RR 均超过 100%，已不存在可行的假设基线。不能仅凭该 RR 反推暴露组风险或人数指标；基线发生率必须取自实际人群与随访期。');
+    } else {
+      var nntHi = Math.ceil(1 / Math.abs(bA * (m.RR - 1)));
+      var nntLo = (bB!=null) ? Math.ceil(1 / Math.abs(bB * (m.RR - 1))) : null;
       baseWarn = en
-        ? ('The same RR = ' + m.RR.toFixed(2) + ' means very different things at feasible baselines: '
+        ? ('The same RR = ' + m.RR.toFixed(2) + ' means very different things at feasible baselines (same follow-up window): '
            + 'with a ' + (bA*100).toFixed(2) + '% baseline, exposed risk is ' + (bA*m.RR*100).toFixed(2) + '% and about 1 in ' + nntHi + ' exposed people is affected; '
            + (bB!=null?('with a ' + (bB*100).toFixed(2) + '% baseline, exposed risk is ' + (bB*m.RR*100).toFixed(2) + '% and about 1 in ' + nntLo + '. '):'')
-           + 'Only use baselines where baseline × RR stays within 0–100%. Never quote RR without the baseline risk.')
-        : ('同样的 RR = ' + m.RR.toFixed(2) + ' 在不同可行基线风险下含义不同：'
+           + 'Only use baselines where baseline × RR stays within 0–100%. Never quote RR without the baseline risk; the per-person figures assume the exposure is causal and refer to this follow-up window.')
+        : ('同样的 RR = ' + m.RR.toFixed(2) + ' 在不同可行基线风险下含义不同（同一随访期内）：'
            + '基线 ' + (bA*100).toFixed(2) + '% 时暴露组风险 ' + (bA*m.RR*100).toFixed(2) + '%，约每 ' + nntHi + ' 个暴露者影响 1 人；'
            + (bB!=null?('基线 ' + (bB*100).toFixed(2) + '% 时暴露组风险 ' + (bB*m.RR*100).toFixed(2) + '%，约每 ' + nntLo + ' 人影响 1 人。'):'')
-           + '基线 × RR 超过 100% 的假设不可用；报告 RR 时必须同时给出可行基线风险。');
-    } else {
-      baseWarn = en ? 'RR = 1 means the two group risks are equal. Absolute risk and baseline still matter: the same RR can sit at very different absolute levels.'
-                    : 'RR = 1 表示两组风险相等；绝对风险与基线仍应报告，相同 RR 可对应完全不同的绝对水平。';
+           + '基线 × RR 超过 100% 的假设不可用；报告 RR 时必须同时给出可行基线风险；人均人数指标以暴露为因果前提、并限于本次随访期。');
     }
     rows += __stRow(en ? 'The same RR, different baselines' : '同 RR 不同基线', baseWarn);
 

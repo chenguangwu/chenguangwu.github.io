@@ -174,6 +174,9 @@
     <div class="info-box" style="margin-top:16px;">
       尿干化学11项：比重(SG)、酸碱度(pH)、白细胞酯酶(LEU)、亚硝酸盐(NIT)、蛋白质(PRO)、葡萄糖(GLU)、酮体(KET)、尿胆原(UBG)、胆红素(BIL)、潜血(ERY/BLD)、维生素C(VC)。阳性结果需结合镜检和临床综合判断。
     </div>
+    <div class="info-box" style="margin-top:8px;">
+      等级后括号内数字为干化学试纸半定量参考量级，不同项目单位与参考区间不同（如蛋白、葡萄糖、潜血等），试纸法、仪器法与镜检结果不可直接混用；请以报告单标注的项目、单位与方法为准，本工具不录入具体浓度。
+    </div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -296,12 +299,18 @@ function classify(it){
 function interpret(){
   var findings = [];
   var untested = [];
+  var classified = {};
   ITEMS.forEach(function(it){
     var r = classify(it);
+    classified[it.key] = r;
     if(r.t==='未检测') untested.push(it.name);
     document.getElementById('int_'+it.key).textContent = r.t;
     document.getElementById('int_'+it.key).className = 'interp '+r.c;
   });
+  var abnormalItems = ITEMS.filter(function(it){
+    var r = classified[it.key];
+    return r && (r.c==='ua-pos' || r.c==='ua-trace');
+  }).map(function(it){ return it.name + '（' + classified[it.key].t + '）'; });
   // clinical interpretation logic
   var notes = [];
   var leu = val('leu'), nit = val('nit'), pro = val('pro'), glu = val('glu'), ket = val('ket'), bil = val('bil'), ubg = val('ubg'), ery = val('ery'), vc = val('vc'), sg = parseFloat(val('sg')), ph = parseFloat(val('ph'));
@@ -343,7 +352,9 @@ function interpret(){
 
   var html = '';
   if(notes.length===0){
-    if(untested.length===0){
+    if(abnormalItems.length>0){
+      html = '<div class="summary-card" style="background:rgba(146,64,14,0.08);border:1px solid rgba(146,64,14,0.25);color:#92400E;">⚠ 存在单项偏离：' + abnormalItems.join('、') + '。尚未达到所列异常组合，建议结合临床症状复查或进一步检查；综合结论以单项判读为准，不判为全部正常。</div>';
+    } else if(untested.length===0){
       html = '<div class="summary-card" style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);color:var(--success);">✓ 各项指标在正常范围内，未发现明显异常组合。建议结合临床症状综合评估。</div>';
     } else {
       html = '<div class="summary-card" style="background:rgba(148,163,184,0.12);border:1px solid rgba(148,163,184,0.35);color:var(--text-muted,#64748b);">⚠ 有 '+untested.length+' 项未检测（'+untested.join('、')+'），未纳入判读；已检测项目未见明显异常组合，请补测或结合临床综合评估。</div>';

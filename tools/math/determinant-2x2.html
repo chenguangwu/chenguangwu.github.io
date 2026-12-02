@@ -251,8 +251,9 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function __det2x2Judge(a,b,c,d,en){
   var ad=a*d, bc=b*c, det=ad-bc;
-  var scale=Math.max(Math.abs(ad),Math.abs(bc),1);
-  var rel=Math.abs(det)/scale;
+  if(!Number.isFinite(det)) return {error:en?'The determinant overflows the floating-point range; reduce the entry magnitudes.':'行列式乘积溢出，超出浮点可表示范围；请减小元素量级。'};
+  var scale=Math.abs(ad)+Math.abs(bc);
+  var rel=scale===0?0:Math.abs(det)/scale;
   var detText=(det!==0&&Math.abs(det)<1e-9)?det.toExponential(4):det.toPrecision(6);
   var kind,viaZh,viaEn,warnZh,warnEn;
   if(det===0){
@@ -277,6 +278,7 @@ function calcTool(){
  const ids=['a','b','c','d'],v={};
  for(const id of ids){const e=document.getElementById(id);if(!e||String(e.value==null?'':e.value).trim()===''){document.getElementById('determinant_2x2Table').innerHTML='';__detValid=false;ToolBox.setResult('result','<p class="tip-error">'+(__det2x2IsEn()?'Fill in all four matrix entries; a blank is not 0.':'请填写矩阵全部四个元素；空值不等于 0。')+'</p>');return;}const x=Number(String(e.value).trim());if(!Number.isFinite(x)){document.getElementById('determinant_2x2Table').innerHTML='';__detValid=false;ToolBox.setResult('result','<p class="tip-error">'+(__det2x2IsEn()?'Entries must be finite numbers.':'矩阵元素必须是有限数值。')+'</p>');return;}v[id]=x;}
  const en=__det2x2IsEn();const j=__det2x2Judge(v.a,v.b,v.c,v.d,en);
+ if(j.error){document.getElementById('determinant_2x2Table').innerHTML='';__detValid=false;ToolBox.setResult('result','<p class="tip-error">'+j.error+'</p>');return;}
  __detValid=true;
  const rows=[[j.detText,en?'Determinant |A|':'行列式 |A|'],[(v.a+v.d).toFixed(3),en?'Trace tr(A) = a + d':'迹 tr(A) = a + d'],[j.viaText,en?'Invertibility':'可逆性判定']];
  if(j.kind!=='regular')rows.push([en?j.warnEn:j.warnZh,en?'Numerical note':'数值说明']);
@@ -298,6 +300,7 @@ function __determinant_2x2Extras(){
     if (!isFinite(__determinant_2x2Num('a')) || !isFinite(__determinant_2x2Num('b')) || !isFinite(__determinant_2x2Num('c')) || !isFinite(__determinant_2x2Num('d'))) return;
     var en=TBKit.util.isEn();
     var __jd2=__det2x2Judge(a,b,c,d,en);
+    if(__jd2.error){var __et=document.getElementById('determinant_2x2Table');if(__et)__et.innerHTML='';return;}
     TBKit.matrix.table('#determinant_2x2Table',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [

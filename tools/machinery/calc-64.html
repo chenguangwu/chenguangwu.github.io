@@ -258,11 +258,24 @@ function setInvalid(el, bad){ if(!el) return; el.classList.toggle('input-error',
 
 function calc(){
   var D = val('basic');
-  var ES = val('holeES'), EI = val('holeEI');
-  var es = val('shaftes'), ei = val('shaftei');
+  function rawNum(id){var el=document.getElementById(id);var r=String(el&&el.value!=null?el.value:'').trim();var n=parseFloat(r);return {raw:r,n:n,missing:r===''||!isFinite(n)};}
+  var ES_r=rawNum('holeES'), EI_r=rawNum('holeEI'), es_r=rawNum('shaftes'), ei_r=rawNum('shaftei');
+  var ES=ES_r.n, EI=EI_r.n, es=es_r.n, ei=ei_r.n;
 
   setInvalid(document.getElementById('basic'), D <= 0);
   if(D <= 0){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的基本尺寸</p>'; return; }
+  if(ES_r.missing||EI_r.missing||es_r.missing||ei_r.missing){
+    setInvalid(document.getElementById('holeES'),ES_r.missing);setInvalid(document.getElementById('holeEI'),EI_r.missing);
+    setInvalid(document.getElementById('shaftes'),es_r.missing);setInvalid(document.getElementById('shaftei'),ei_r.missing);
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写孔、轴的上偏差与下偏差（偏差为空不能按 0 处理）</p>'; return;
+  }
+  if(ES<EI||es<ei){
+    setInvalid(document.getElementById('holeES'),ES<EI);setInvalid(document.getElementById('holeEI'),ES<EI);
+    setInvalid(document.getElementById('shaftes'),es<ei);setInvalid(document.getElementById('shaftei'),es<ei);
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">上偏差不得小于下偏差（孔 ES≥EI，轴 es≥ei）</p>'; return;
+  }
+  setInvalid(document.getElementById('holeES'),false);setInvalid(document.getElementById('holeEI'),false);
+  setInvalid(document.getElementById('shaftes'),false);setInvalid(document.getElementById('shaftei'),false);
 
   // 转换 μm -> mm
   var holeMax = D + ES / 1000;

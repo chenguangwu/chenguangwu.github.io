@@ -279,31 +279,59 @@
 function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
 function setCell(id,v,color){var el=document.getElementById(id);el.textContent=v;el.style.color=color||'';}
+var __pdfSigReq=0;
+// 结构解析：只承认「同一个签名字典对象内同时出现 /ByteRange 与 /Contents」为关联签名；
+// 普通页面内容的 /Contents、注释或不相关对象里孤立出现的 /ByteRange 不能互相佐证。
+function __pdfSigAnalyze(text){
+  if(!text)return{head:false,br:null,ct:null,paired:false,brAny:false,ctAny:false};
+  var head=/^%PDF-\d\.\d/.test(text.slice(0,8));
+  var brRe=/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/;
+  var ctRe=/\/Contents\s*\[?\s*(<[0-9A-Fa-f\s]+>|\d+)\s*\]?/;
+  var brAny=text.match(brRe), ctAny=text.match(ctRe);
+  var paired=null, dictRe=/<<\s*([\s\S]*?)\s*>>/g, m;
+  while((m=dictRe.exec(text))){
+    var br=brRe.exec(m[1]), ct=ctRe.exec(m[1]);
+    if(br&&ct){paired={br:br,ct:ct};break;}
+  }
+  return {head:head, br:paired?paired.br:brAny, ct:paired?paired.ct:ctAny,
+          paired:!!paired, brAny:!!brAny, ctAny:!!ctAny};
+}
+function __pdfSigResetCells(){
+  ['d_head','d_size','d_br','d_ct','d_bytes'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='—';el.style.color='';}});
+}
 function check(){
   var out=document.getElementById('result');
   var f=document.getElementById('file').files[0];
-  if(!f){const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;return;}
+  if(!f){__pdfSigReq++;__pdfSigResetCells();out.innerHTML='';return;}
+  var req=++__pdfSigReq;
+  out.innerHTML='';
   setCell('d_size',fmtSize(f.size));
   var reader=new FileReader();
   reader.onload=function(e){
+    if(req!==__pdfSigReq)return; // 较新文件已选择，旧读取结果不得回写
     var buf=new Uint8Array(e.target.result);
     // IT-N315：%PDF-1.7 的前 8 字节本身已是完整版本号，直接取整段再做严格格式校验。
     var head=String.fromCharCode.apply(null,Array.from(buf.slice(0,8)));
     setCell('d_head',head,/^%PDF-\d\.\d$/.test(head)?'var(--success)':'var(--danger)');
     var text='';
     for(var i=0;i<buf.length;i++)text+=String.fromCharCode(buf[i]);
-    var br=/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/.exec(text);
-    var ct=/\/Contents\s*\[?\s*(<[0-9A-Fa-f\s]+>|\d+)\s*\]?/.exec(text);
+    var a=__pdfSigAnalyze(text);
     // IT-N316：ByteRange = [offset1 len1 offset2 len2]，覆盖长度是两段长度之和，不是后段长度减起点。
-    if(br){var signedBytes=(BigInt(br[2])+BigInt(br[4])).toString();setCell('d_br',br[0].replace(/\s+/g,' '),'var(--success)');setCell('d_bytes',signedBytes+' bytes','var(--success)');}
+    if(a.br){var signedBytes=(BigInt(a.br[2])+BigInt(a.br[4])).toString();setCell('d_br',a.br[0].replace(/\s+/g,' '),'var(--success)');setCell('d_bytes',signedBytes+' bytes','var(--success)');}
     else{setCell('d_br','未找到','var(--danger)');setCell('d_bytes','—');}
-    if(ct){setCell('d_ct','已找到（'+ct[1].replace(/\s+/g,'').length+' hex 字符）','var(--success)');}
+    if(a.ct){setCell('d_ct','已找到（'+a.ct[1].replace(/\s+/g,'').length+' hex 字符）','var(--success)');}
     else{setCell('d_ct','未找到','var(--danger)');}
-    if(br&&ct){
-      const __h1='<p style="color:var(--success)">✅ 检测到数字签名：文件包含 PDF 签名结构（ByteRange + Contents）</p><p style="font-size:12px;color:var(--muted,#6B7280);">注：仅确认签名存在，未做签名有效性/证书链验证</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
+    if(a.paired&&a.head){
+      out.innerHTML='<p style="color:var(--success)">✅ 检测到数字签名：定位到关联签名字典（ByteRange 与 Contents 同属一个签名对象）</p><p style="font-size:12px;color:var(--muted,#6B7280);">注：仅确认签名存在，未做签名有效性/证书链验证</p>';
+    }else if(a.brAny||a.ctAny){
+      out.innerHTML='<p style="color:var(--warning)">⚠️ 仅发现孤立的 /ByteRange 或 /Contents 字节标记，未定位到二者关联的签名字典；不能确认存在数字签名，请用专业 PDF 工具复核。</p>';
     }else{
-      const __h2='<p style="color:var(--warning)">⚠️ 未检测到数字签名（该 PDF 可能未签名）</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
+      out.innerHTML='<p style="color:var(--warning)">⚠️ 未检测到数字签名（该 PDF 可能未签名）</p>';
     }
+  };
+  reader.onerror=function(){
+    if(req!==__pdfSigReq)return;
+    out.innerHTML='<p style="color:var(--danger)">⚠ 文件读取失败，请重新选择 PDF 文件。</p>';
   };
   reader.readAsArrayBuffer(f);
 }

@@ -129,10 +129,10 @@
 
   <div class="card">
     <h2 data-zh="由应力强度因子求断裂韧度">Stress Intensity Factor Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入几何因子 Y、应力 σ、裂纹半长 a，求应力强度因子。">Compute stress intensity factor K_IC = Y·σ·√(πa) from geometry factor, applied stress and crack half-length to assess fracture safety.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入几何因子 Y、应力 σ、裂纹半长 a，求应力强度因子。">Compute stress intensity factor K = Y·σ·√(πa) from geometry factor, applied stress and crack half-length to assess fracture safety.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">K = Y·σ·√(πa)；K≥K_IC 时失稳。 示例 → 约 19.9 MPa√m。</div>
+      <div class="formula-eq">K = Y·σ·√(πa)，本页求施加的应力强度因子 K（不是材料常数 K_IC）。示例 → 约 19.9 MPa√m；可选输入经试验获得的 K_IC 做比值比对，不构成安全性判定。</div>
       <p class="formula-desc">输入几何因子 Y、应力 σ、裂纹半长 a，求应力强度因子。</p>
     </div>
 
@@ -148,6 +148,10 @@
       <div>
         <label for="a">裂纹半长 a (m)</label>
         <input type="number" id="a" value="0.01" step="0.001" placeholder="如 0.01">
+      </div>
+      <div>
+        <label for="KIC">材料断裂韧度 K_IC (MPa√m，可选)</label>
+        <input type="number" id="KIC" value="" step="1" placeholder="如 50；留空仅算 K">
       </div>
     </div>
 
@@ -216,11 +220,11 @@
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
-      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">计算器基于 ISO 12944 标准，输入涂层厚度、腐蚀速率、环境等级（C1-C5）与已使用年限，计…</span></span>
+      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">参考 ISO 12944 的环境等级与腐蚀速率量级，按“有效厚度÷厚度损失速率”给出线性示例外推的寿…</span></span>
     </a>
   </div>
 </div>
@@ -268,7 +272,7 @@ function __tbInputGuardCore(_ids,_labels){
     }
   }
   // 负值受限项：__N 由真浏览器逐项置 -1 探测得出（质量/体积/年限/样本量等物理量）
-  var __N={"a": "裂纹半长 a (m)"};
+  var __N={}; // a/sig 由主计算按 I 型张开裂纹模型统一校验
   for(var _n=0;_n<_ids.length;_n++){
     if(!(_ids[_n] in __N)) continue;
     var _ne=document.getElementById(_ids[_n]);
@@ -298,15 +302,22 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __ig=__tbInputGuard(['Y', 'sig', 'a'],["几何因子 Y", "应力 σ (Pa)", "裂纹半长 a (m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const Y=num('Y'),sig=num('sig'),a=num('a');
+            if(!(Y>0)||!(sig>0)||!(a>0)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'For Mode I, Y, applied tensile stress σ and crack half-length a must all be greater than 0; compressive stress closes the crack and this K model does not apply.':'本页按 I 型张开裂纹计算，几何修正系数 Y、拉应力 σ 与裂纹半长 a 均须大于 0；压应力使裂纹闭合，不适用本模型。')+'</div>');return;}
             const K=Y*sig*Math.sqrt(Math.PI*a);
-            const __g2=dataGrid([
+            var __kicRaw=String(document.getElementById('KIC').value||'').trim();
+            var __kic=__kicRaw===''?null:Number(__kicRaw);
+            if(__kicRaw!==''&&(!isFinite(__kic)||!(__kic>0))){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Optional K_IC must be a finite positive value in MPa√m.':'可选的 K_IC 须为大于 0 的有限数值（MPa√m）。')+'</div>');return;}
+            var __rows=[
                 [(K/1e6).toFixed(2),'应力强度因子 K (MPa√m)'],
-                [(Y*sig).toFixed(0), '远端应力 Y·σ (Pa)'],
-                [Math.sqrt(Math.PI*a).toFixed(5), '几何因子 √(πa) (m^0.5)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [(Y*sig).toFixed(0), '几何修正后的应力项 Y·σ (Pa)'],
+                [Math.sqrt(Math.PI*a).toFixed(5), '长度项 √(πa) (m^0.5)']
+            ];
+            if(__kic!==null){__rows.push([__kic.toFixed(2),'输入的材料 K_IC (MPa√m)']);__rows.push([(K/1e6/__kic).toFixed(3),'K / K_IC']);__rows.push([(K/1e6>=__kic?'达到/超过输入 K_IC（仅供比对）':'低于输入 K_IC（仅供比对）'),'与输入 K_IC 比较']);}
+            const __g2=dataGrid(__rows);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('Y').value = '1.12';
       document.getElementById('sig').value = '100e6';
@@ -321,16 +332,21 @@ function __fracture_toughnessExtras(){
     var Y=num('Y'),sig=num('sig'),a=num('a');
     var K=Y*sig*Math.sqrt(Math.PI*a);
     if (!isFinite(__fracture_toughnessNum('Y')) || !isFinite(__fracture_toughnessNum('sig')) || !isFinite(__fracture_toughnessNum('a'))) return;
+    if(!(Y>0)||!(sig>0)||!(a>0)){var __t=document.getElementById('fracture_toughnessTable');if(__t)__t.innerHTML='';return;}
+    var __kicRaw=__fracture_toughnessRaw('KIC'), __kic=__kicRaw===''?null:Number(__kicRaw);
+    if(__kicRaw!==''&&(!isFinite(__kic)||!(__kic>0))){var __t2=document.getElementById('fracture_toughnessTable');if(__t2)__t2.innerHTML='';return;}
     var en=TBKit.util.isEn();
+    var __rows=[
+            ['应力强度因子 K (MPa√m)', (K/1e6).toFixed(2)],
+            ['几何修正后的应力项 Y·σ (Pa)', (Y*sig).toFixed(0)],
+            ['长度项 √(πa) (m^0.5)', Math.sqrt(Math.PI*a).toFixed(5)],
+        ];
+    if(__kic!==null){__rows.push(['输入的材料 K_IC (MPa√m)',__kic.toFixed(2)]);__rows.push(['K / K_IC',(K/1e6/__kic).toFixed(3)]);__rows.push(['与输入 K_IC 比较',(K/1e6>=__kic?'达到/超过输入 K_IC（仅供比对）':'低于输入 K_IC（仅供比对）')]);}
     TBKit.matrix.table('#fracture_toughnessTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['应力强度因子 K (MPa√m)', (K/1e6).toFixed(2)],
-            ['远端应力 Y·σ (Pa)', (Y*sig).toFixed(0)],
-            ['几何因子 √(πa) (m^0.5)', Math.sqrt(Math.PI*a).toFixed(5)],
-        ]
+        rows: __rows
     });
-    TBKit.history.record({Y:__fracture_toughnessRaw('Y'), sig:__fracture_toughnessRaw('sig'), a:__fracture_toughnessRaw('a'), K:K});
+    TBKit.history.record({Y:__fracture_toughnessRaw('Y'), sig:__fracture_toughnessRaw('sig'), a:__fracture_toughnessRaw('a'), KIC:__fracture_toughnessRaw('KIC'), K:K});
     function __fracture_toughnessRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#fracture_toughnessHist',function(rec){ __fracture_toughnessRestore(rec); calcTool(); });
     TBKit.util.diffBox('#fracture_toughnessDiff',['K']);
@@ -412,7 +428,7 @@ function __ftChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__ftSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#ftChart',{title:en?'Fracture Toughness vs Crack Length (K=Y·σ·√(πa))':'断裂韧性随裂纹长度根号变化（K=Y·σ·√(πa)）',labels:s.labels,series:[{name:en?'K (MPa√m)':'断裂韧性 K (MPa·√m)',data:s.dK}]});
+  TBKit.chart.line('#ftChart',{title:en?'Stress Intensity Factor vs Crack Length (K=Y·σ·√(πa))':'应力强度因子 K 随裂纹长度根号变化（K=Y·σ·√(πa)）',labels:s.labels,series:[{name:en?'K (MPa√m)':'应力强度因子 K (MPa√m)',data:s.dK}]});
 }
 
 function __ftShow(which){

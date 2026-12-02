@@ -33,6 +33,15 @@ const CASES = [
     expect: ["体重须在 30–250 kg 之间"], ref: "体重 300 kg 超出上限 250，须拦截，防止公式外推误差。" },
   { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", snatch: "140", cj: "170", targetBw: "300" },
     expect: ["跨体重预测已关闭"], ref: "目标体重 300 越界，跨体重等效项须关闭并说明，主结果仍可计算。默认 targetBw=81 合法不命中关闭提示。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "f", bw: "59", age: "24", snatch: "95", cj: "118", targetBw: "" },
+    expect: ["153.655", "1.3658"], ref: "P5：2017–2020 IWF 官方女子系数 A=0.783497476、b=153.655。独立复算 W=59：x=log10(153.655/59)=0.41569，coef=10^(0.783497476×0.17280)=1.3658；旧误值 0.783494761/153.601 ⇒ coef 1.3655、b 153.601，两锚均可判别。默认男子 73kg ⇒ 不含 153.655/1.3658。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", age: "200", snatch: "140", cj: "170" },
+    expect: ["年龄须留空或填写 5–100 的整数"], ref: "P5：年龄 200 超出标示 5–100 范围，旧逻辑静默按老将（af 封顶 1.5）出修正分；现须拦截并提示，不输出依赖错误年龄的结论。默认 25 岁合法不命中。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", age: "-5", snatch: "140", cj: "170" },
+    expect: ["年龄须留空或填写 5–100 的整数"], ref: "P5：负年龄旧逻辑按非老将放行；现属非法输入须拦截提示。默认 25 岁合法不命中。" },
+  { slug: "sports/juzhongzongchengji-sinclair-xishu", inputs: { gender: "m", bw: "73", age: "", snatch: "140", cj: "170", targetBw: "100" },
+    clicks: ["resetAll();var v=String(document.getElementById('targetBw').value);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='RST '+(v==='81'?'OK':'BAD:'+v);"],
+    expect: ["RST OK"], ref: "P5：重置须同时恢复目标体重默认 81 kg；旧 resetAll 遗漏 targetBw，改为 100 kg 后重置仍按 100 计算。探针断言重置后 targetBw=81。" },
   { slug: "sports/baofali-zongtiao-lidingtiaoyuan",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/baofali-zongtiao-lidingtiaoyuan.html','utf8');var ok=h.indexOf('½mv₀²/t')>=0&&h.indexOf('未计入蹬伸阶段质心抬升')>=0&&h.indexOf('简化功率')>=0&&h.indexOf('并非完整蹬伸平均功率')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BAOW '+(ok?'OK':'BAD');"],
     expect: ["BAOW OK"], ref: "纵跳页 P=m·g·h/t=½mv₀²/t 须标注为起跳动能÷蹬伸时间的简化指标，未计入蹬伸阶段质心抬升的功，并非完整蹬伸平均功率。源码守卫断言。" },
@@ -44,6 +53,12 @@ const CASES = [
   { slug: "sports/estimate-35", inputs: { pre: "70", post: "69", dur: "60", intake: "0", urine: "2000" },
     expect: ["实际体重已下降", "修正出汗量为 -1000 ml"],
     ref: "第四批 SF-N62：运动后 69 < 运动前 70，体重确实下降；但排尿 2000 mL 使修正出汗量=1−2=−1 kg≤0，旧提示却称「运动后体重不低于运动前」。现按 post/pre 关系给出准确描述并列出修正量。默认态不含 ⇒ 强判别。" },
+  { slug: "sports/estimate-35", inputs: { pre: "72", post: "70.5", dur: "120", intake: "1000", urine: "200" },
+    expect: ["估算出汗量占体重比", "不等于净脱水率"],
+    ref: "P5 卡片8：原「真实脱水(出汗)率」= 估算汗量÷前体重，把总汗量当成净脱水；现正名为「估算出汗量占体重比」并注明不等于净脱水率。独立复算出汗量=1.5+1−0.2=2.3 kg，占比 3.19%；净脱水率=1.5/72=2.08%，两者分列。" },
+  { slug: "sports/estimate-35", inputs: { pre: "70", post: "70", dur: "60", intake: "0", urine: "0" },
+    expect: ["修正出汗量约 0 ml", "不能据此判定完全未出汗"],
+    ref: "P5 卡片10：前后均 70 kg、补液排尿均 0 ⇒ 模型出汗量恰为 0。旧逻辑 ≤0 一律判「数据不自洽」；现零值走中性提示：可能低于称重法精度，不判定完全未出汗，也不主动给补液建议。负值仍走不自洽分支（见 -1000 ml 用例）。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "100", ace: "8", df: "0", firstIn: "60", p1w: "0", p2w: "8", rt: "140", rw: "8", bpFace: "6", bpSave: "4" },
     clicks: ["calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='ACE2 '+(h.indexOf('0.0%</div><div class=\"label\">一发得分率')>=0&&h.indexOf('20.0%</div><div class=\"label\">二发得分率')>=0?'OK':'BAD');"],
     expect: ["ACE2 OK"],
@@ -391,6 +406,24 @@ const CASES = [
     ref: "SWOLF 标准定义 = 划次 + 用时(秒) = 36+40 = 76.0（显示原始值）；评级按每 25m 折算 76/2=38 → 优秀（SF-N29 起由原固定 −12 改为 ÷2）；"
        + "修复前的 /5 会算出 36+8=44.0，并把本例误判为精英",
   },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20.9", "swim-time": "30", "stroke-type": "freestyle" },
+    expect: ["划水次数须为 1–100 的正整数"],
+    ref: "P5 卡片27：划次 20.9 旧被 parseInt 静默截成 20，SWOLF 按 20 算；现整串正整数校验拦截，不截断。默认 20 整数态不命中 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "101", "swim-time": "30", "stroke-type": "freestyle" },
+    expect: ["划水次数须为 1–100 的正整数"],
+    ref: "P5 卡片26：划次 101 超出页面标示上限 100，旧只查 >0 仍出 SWOLF 与评级；现越界拦截。合法 1–100 整数不出现该提示。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20", "swim-time": "601", "stroke-type": "freestyle" },
+    expect: ["游泳时间须为 1–600 秒"],
+    ref: "P5 卡片26：时间 601s 超出标示上限 600，旧只查 >0 仍出结果；现越界拦截。默认 30s 不命中 ⇒ 零逃生。"
+  },
 
   // ── 举重 Sinclair 体重级别（BATCH54：边界原用 < ，73.00 kg 被抬到 81kg 级；
   //    SF-N92：巴黎周期男子级别缺 89kg / 102kg 两级，88 kg 原被误判 96kg 级）──
@@ -693,8 +726,8 @@ const CASES = [
   {
     slug: "sports/estimate-22",
     inputs: { bodyWt: "82", duration: "45", temp: "30" },
-    expect: ["949 预测出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 预测脱水率"],
-    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、脱水率 = 949/82000 = 1.16%。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
+    expect: ["949 估算出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 估算出汗占体重比"],
+    ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、估算出汗占体重比 = 949/82000 = 1.16%（模型估算，非脱水诊断）。P5 卡片12：旧标签「预测出汗量/预测脱水率」已正名。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
   },
   {
     slug: "sports/calc-62",
@@ -1304,7 +1337,7 @@ const CASES = [
       "1950 出汗量 ml",
       "2.87%"
     ],
-    "ref": "自动补强（B类零用例）改写：体重差 −1.5 kg ⇒ 出汗量 = 1500 + 600 − 150 = 1950 ml；出汗率 1.95 kg ÷ 2 h = 0.98 L/h（16 ml/min）；净脱水率 1.5/68 = 2.21%，真实出汗率 2.87%。默认 70/69.2/60/500/0 → 1300 ml、1.86%，两串均不命中 ⇒ 强判别、零逃生。**原断言（注入 42/42/42/42/42 的「实脱水率 0.00%」）已随 SF-N62 同批改写**——前后体重相同 ⇒ 出汗量 0，现直接停算提示。"
+    "ref": "自动补强（B类零用例）改写：体重差 −1.5 kg ⇒ 出汗量 = 1500 + 600 − 150 = 1950 ml；出汗率 1.95 kg ÷ 2 h = 0.98 L/h（16 ml/min）；净脱水率 1.5/68 = 2.21%，估算出汗量占体重比 2.87%。默认 70/69.2/60/500/0 → 1300 ml、1.86%，两串均不命中 ⇒ 强判别、零逃生。**原断言（注入 42/42/42/42/42 的「实脱水率 0.00%」）已随 SF-N62 同批改写**——前后体重相同 ⇒ 出汗量 0，现按零值中性提示处理。"
   },
   {
     "slug": "sports/estimate-tester",
@@ -1344,9 +1377,9 @@ const CASES = [
       "gender": "f"
     },
     "expect": [
-      "ir 总成绩 = 84.0 × 1.7720 = 148.85 kg 老将年龄修正系数 = 1 + 0.0065 × (42 − 35) = 1.0455 老将修正总成绩 = 148.85 × 1.0455 = 155.62"
+      "ir 总成绩 = 84.0 × 1.7726 = 148.90 kg 老将年龄修正系数 = 1 + 0.0065 × (42 − 35) = 1.0455 老将修正总成绩 = 148.90 × 1.0455 = 155.67"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"bw\":\"42\",\"age\":\"42\",\"snatch\":\"42\",\"cj\":\"42\",\"gender\":\"f\"}，输出区含「ir 总成绩 = 84.0 × 1.7720 = 148.85 kg 老将年龄修…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"bw\":\"42\",\"age\":\"42\",\"snatch\":\"42\",\"cj\":\"42\",\"gender\":\"f\"}。P5 系数口径修正后（女子 A=0.783497476、b=153.655）独立复算：coef=1.7726、Sinclair 总成绩 148.90、老将 155.67；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "sports/heart-rate-3",
@@ -1360,6 +1393,13 @@ const CASES = [
       "峰值心率低于 100 bpm"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"hrPeak\":\"42\",\"hr1\":\"42\",\"hr2\":\"42\",\"hr3\":\"42\"}，输入峰值 42 bpm 低于 100，应为「峰值心率低于 100 bpm」提示而非评级；默认态不含该提示 ⇒ 强判别。"
+  },
+  {
+    "slug": "sports/heart-rate-3",
+    inputs: { hrPeak: "999", hr1: "150", hr2: "132", hr3: "118" },
+    dumpIds: ["res"],
+    expect: ["各心率须在 30–230 bpm 之间"],
+    ref: "p5b 卡5：输入框声明上限 230，旧实现只查下限，峰值 999 仍出「优秀」评级。现上下限一并校验，越界停算并清除评级/建议；默认 170/150/132/118 在范围内不出现该提示 ⇒ 强判别。"
   },
   {
     "slug": "sports/lanqiumingzhonglv-lanbanxiaolv",
@@ -1442,7 +1482,7 @@ const CASES = [
   {
     "slug": "sports/rater-motion",
     "inputs": {
-      "n": "42",
+      "n": "5",
       "r1": "42",
       "r2": "42",
       "r3": "42",
@@ -1454,7 +1494,7 @@ const CASES = [
       "42.000s 平均成绩",
       "0.000 标准差(SD)"
     ],
-    "ref": "自动补强（B类零用例）修正（2026-11-05）：页面对 r6–r8 无对应输入框（n 上限实际是 5 个槽位），旧用例的 expect「+15.750 / 248.062500」是桩把不存在的槽位补成空串 `+''=0` 后按 8 次求均值 26.25 得到的结果，属桩产物而非真机行为。判空改为跳过空串后，5×42 ⇒ avg=42.000、SD=0.000；断言改为真机可复现的两项。"
+    "ref": "自动补强（B类零用例）修正（2026-11-05）：本工具固定 5 个成绩槽位，n 校验为 2–5 整数；5×42 ⇒ avg=42.000、SD=0.000。旧用例 n=42 属越界输入，现由「试次次数须为 2–5 的整数」守卫拦截，不再进入计算。"
   },
   {
     "slug": "sports/shejiansanbubanjing",
@@ -1748,9 +1788,21 @@ const CASES = [
       "rest": "42"
     },
     "expect": [
-      "合间歇 (秒) 70:42 含间歇总时长 42"
+      "回合数须为 1–10 的整数"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"total\":\"42\",\"rounds\":\"42\",\"rest\":\"42\"}，输出区含「合间歇 (秒) 70:42 含间歇总时长 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "P5 卡片19：回合数 42 超出页面声明的 1–10 可排程范围，旧实现只校验正整数即逐回合渲染；现上限守卫拦截，不进入时长/间歇计算。默认 3 回合不命中 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/time-31",
+    inputs: { total: "6", rounds: "1", rest: "30" },
+    expect: ["不存在回合间递增"],
+    ref: "P5 卡片18：单回合时排程仅一个 100% 示例节奏档，说明文案不得再称「从首回合 95% 逐回合提升至末回合 105%」。独立复算单回合时长 6:00、无回合间梯度；默认 3 回合不命中该串 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/time-31",
+    inputs: { total: "6", rounds: "1000000", rest: "30" },
+    expect: ["回合数须为 1–10 的整数"],
+    ref: "P5 卡片19：超大回合数（百万级）旧实现会逐回合同步渲染造成卡顿；现 n>10 直接拦截提示，不生成排程行。合法 1–10 整数不出现该提示。"
   },
   {
     "slug": "sports/training-planner",
@@ -1893,6 +1945,37 @@ const CASES = [
     clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc()"],
     expect: ["请至少填写 2 次有效成绩（0 也计为有效成绩）"],
     ref: "空态守卫（2026-11-05）：清空 5 次成绩后旧实现把空串 `+''=0` 当有效成绩，算出 avg=0 / SD=0 / CV=0% 并给出「极稳定 + 动作稳定性良好」结论；现跳过空串、按有效次数不足提示。⚠ 成绩 0（试举失败）仍计为有效成绩。注入 10/12/11/9/14 用例断 15.36% ⇒ 两态互斥。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "3", r1: "10", r2: "11", r3: "10.5", unit: "0" },
+    expect: ["3.89%", "较稳定"],
+    ref: "P5 卡片14：有效 CV 须赋给展示变量。独立复算 mean=10.5，方差=(0.25+0.25+0)/3=0.1667，SD=0.4082，CV=3.89%（≤5 ⇒ 较稳定）。旧实现有效分支未给 cvText 赋值，卡片/表格/复制报告显示 undefined；现统一按百分比 toFixed(2) 输出。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "5", r1: "", r2: "", r3: "", r4: "", r5: "", unit: "0" },
+    clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc();var snap=document.getElementById('res').dataset.copyValue;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='COPY '+(snap===undefined?'OK':'BAD');"],
+    expect: ["COPY OK"],
+    ref: "P5 卡片15：有效计算后清空成绩、有效样本不足两项时，复制缓存须清除；旧实现 copyValue 残留，仍可复制上一次评分。探针断言空态后 dataset.copyValue 不存在。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "3", r1: "", r2: "10", r3: "20", unit: "0" },
+    expect: ["缺测", "15.000", "33.33%"],
+    ref: "P5 卡片16：缺测试次保留原始编号并标注缺测，不被重新编号。独立复算有效成绩 10/20 ⇒ avg=15.000，偏差平方和=25+25=50，方差=25，SD=5.000，CV=5/15×100=33.33%。明细第 1 次显示「—（缺测）」，第 2 次 10、第 3 次 20，不得把 10 标成第 1 次。默认态 10.5/10.3/10.7/10.2/10.6 ⇒ CV 1.77%，三锚均不命中。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "20", r1: "10", r2: "11", r3: "10.5", r4: "", r5: "", unit: "0" },
+    expect: ["试次次数须为 2–5 的整数"],
+    ref: "P5 卡片17：输入框原标注 2–20 但仅 5 个槽位、旧代码 n>8 夹到 8 且找不到 r6 即停止。现 n 越界（20）须拦截并提示，不产出旧结果。合法 2–5 整数不出现该提示。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "8", r1: "10", r2: "11", r3: "10.5", unit: "0" },
+    expect: ["试次次数须为 2–5 的整数"],
+    ref: "P5 卡片17 上边界：n=8 超出实际支持的 5 槽位，同样拦截；旧实现曾按前 8 次循环、缺槽即止。",
   },
 
   // ── N 批：年龄常模失效 / 时间兜底 / 减速峰值功率 ──────────────────
@@ -2106,6 +2189,13 @@ const CASES = [
     expect: ["检测到 1 个空段/缺失间期", "严格模式下存在缺失即不出"],
     ref: "2026-12-02 第2批：严格模式勾选后，存在缺失间期即不给 RMSSD/SDNN 结论。未勾选(宽松)时继续出指标并跳过空段，不含严格模式停算句 ⇒ 强判别。"
   },
+  {
+    slug: "sports/heart-rate-2",
+    inputs: { rrData: "800 900" },
+    dumpIds: ["res"],
+    expect: ["样本不足", "不足以给出恢复结论"],
+    ref: "p5b 卡2：仅 2 个 R-R 间期旧实现仍按 RMSSD 评「优秀」并给训练建议。现 n<5 只展示数学计算并标「样本不足」，不出恢复结论与强度建议；默认 15 个间期不含该提示 ⇒ 强判别。"
+  },
   // ── 第823批：折返跑距离必须为正 ──
   {
     slug: "sports/lingmin-zhefanpao-chengji",
@@ -2173,6 +2263,34 @@ const CASES = [
     ref: "第7批：全场核对只填得分未填失分 ⇒ 提示补全，不做核对。默认态 v7 留空且 v6 亦空 ⇒ 不命中，零逃生。"
   },
   {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "5", v3: "4" },
+    clicks: ["localStorage.removeItem(historyKey());liveCalc();var n1=JSON.parse(localStorage.getItem(historyKey())||'[]').length;calc();var n2=JSON.parse(localStorage.getItem(historyKey())||'[]').length;calc();var n3=JSON.parse(localStorage.getItem(historyKey())||'[]').length;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(n1===0&&n2===1&&n3===1?'OK':'BAD '+n1+'/'+n2+'/'+n3);"],
+    expect: ["HIST OK"],
+    ref: "P5 卡片4：实时输入走 liveCalc→calc(false)，只刷新结果不写历史；显式 calc() 才写入；相同快照去重。探针断言 n1=0（实时未写）、n2=1（首次计算写入）、n3=1（重复快照不二次写入）。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "1.5", v1: "7", v2: "5", v3: "4" },
+    dumpIds: ["res"],
+    expect: ["相持与发球的得分/失分须为 0–200 的非负整数"],
+    ref: "P5 卡片6：相持得分 1.5 属小数回合，须拦截、不参与得分率计算；旧实现只查 0–200 范围放行。默认 8 为整数 ⇒ 不命中。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "-1", v2: "5", v3: "4" },
+    dumpIds: ["res"],
+    expect: ["相持与发球的得分/失分须为 0–200 的非负整数"],
+    ref: "P5 卡片6：失分 -1 为负数，须拦截；不得出现负回合得分率。默认 7 合法 ⇒ 不命中。"
+  },
+  {
+    slug: "sports/pingpangqiu-xiangchi-faqiu-defen",
+    inputs: { v0: "8", v1: "7", v2: "201", v3: "4" },
+    dumpIds: ["res"],
+    expect: ["相持与发球的得分/失分须为 0–200 的非负整数"],
+    ref: "P5 卡片6：发球得分 201 超出 0–200 上限，须拦截。默认 5 合法 ⇒ 不命中。"
+  },
+  {
     slug: "sports/jixianwei-kuai-man-leixingtuice",
     inputs: { v0: "-10", v1: "5" },
     dumpIds: ["res"],
@@ -2192,6 +2310,13 @@ const CASES = [
     dumpIds: ["windResult"],
     expect: ["5.28", "输入风速 m/s"],
     ref: "19 km/h ÷ 3.6 = 5.28 m/s；旧显示蒲福 3 级代表值 3 m/s。默认 20 km/h 不出现 5.28。"
+  },
+  {
+    slug: "sports/sports-reference",
+    inputs: { windSpeed: "50" },
+    dumpIds: ["windResult"],
+    expect: ["四季帐（加固）", "不构成抗风安全保证"],
+    ref: "P5 卡片23：50 km/h 对应蒲福 7 级，参考品类取自风级表「四季帐（加固）」；旧固定上限表把三季帐 ≤50 也判为可推荐，与速查表矛盾。独立核对：50≥50 落 7 级档；输出须含免责说明，不把品类固定风速当安全保证。默认 20 km/h 不命中该品类串。"
   },
   {
     slug: "sports/sports-reference",
@@ -2359,6 +2484,18 @@ const CASES = [
     ref: "2026-12-01 第1批：两发均 0 环，均值为 0，CV=SD/均值 分母为 0。旧实现 cv 兜底输出 0.00%，把未定义值误当可比较稳定性指标；现显示「未定义（平均环为 0，CV 分母为 0）」，均值与 SD 仍正常给出。默认 10,9,… 均值非零 ⇒ 不含未定义串，零逃生。"
   },
   {
+    slug: "sports/analysis-20",
+    inputs: { shots: "10,9,错误,12", sys: "10" },
+    expect: ["不是完整数值", "超出 0~10 范围"],
+    ref: "P5 卡片20：混合非法与越界输入须整块拦截，不进入总环/均值/分级。独立核对：第 3 项「错误」非数值；第 4 项 12 > 满分 10。旧实现 parseFloat 静默丢弃错误项、把 12 纳入统计。默认 10,9,… 合法 ⇒ 不含错误串，零逃生。"
+  },
+  {
+    slug: "sports/analysis-20",
+    inputs: { shots: "9abc,10", sys: "10" },
+    expect: ["第 1 项「9abc」不是完整数值"],
+    ref: "P5 卡片20：数字后缀（9abc）旧被 parseFloat 截成 9 计入；现严格整串数值校验，含后缀即报第 1 项格式问题并停算。默认态不命中 ⇒ 强判别。"
+  },
+  {
     slug: "sports/triathlon-transition",
     inputs: { "swim-time": "30" },
     expect: ["不接受单个数字或小数"],
@@ -2381,6 +2518,18 @@ const CASES = [
     inputs: { v0: "70", v1: "12", v2: "1.5", v3: "3", v4: "0" },
     expect: ["每组次数、组数、每周训练天数须为整数"],
     ref: "2026-12-01 第1批：组数填 1.5 同理被拒；组数为离散计数，不支持平均组数。默认整数态不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "3", v3: "3", v4: "7" },
+    expect: ["已隐藏下周 +10% 加量参考"],
+    ref: "P5 卡片25：疼痛 7/10 >3，高疼痛分支隐藏下周单次/周负荷 +10% 两张卡片，并提示降负荷或暂停、寻求专业评估。独立复算：单次 70×12×3=2520、周负荷 7560；高疼痛态不再出现 2772/8316 加量值。默认 v4=0 低疼痛态保留加量卡片 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rehab-motion.html','utf8');var ok=h.indexOf('旧记录仅保存体重与次数')>=0&&h.indexOf('记录参数不完整')>=0&&h.indexOf('避免混用当前参数')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(ok?'OK':'BAD');"],
+    expect: ["HIST OK"],
+    ref: "P5 卡片24：历史保存/恢复覆盖体重、次数、组数、周频、疼痛评分全部影响结果的输入；旧格式或缺参记录恢复时明确提示缺失项为页面现有值、需核对，不静默混用当前参数；恢复走 calc(false) 不重复写历史。源码探针断言三处提示在位。"
   },
   {
     slug: "sports/rouren-qianqu-cequ-jinbu",
@@ -2426,6 +2575,18 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["精度待提升"],
     ref: "三点质心 (0,0)，d=[20,0,20]、中位数 20 cm ≥12 ⇒ 精度待提升；参考标尺末档 12cm 以上同步标「精度待提升」，旧标尺把 ≥6 全标「精度一般」的失配已修。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    clicks: ["var lines=[];for(var i=0;i<201;i++){lines.push(i+',0');}document.getElementById('data').value=lines.join('\\n');calc();var t=document.getElementById('res').innerHTML;document.getElementById('res').innerHTML+='<div>CAP '+(t.indexOf('超过单次计算上限 200 支')>=0?'OK':'BAD')+'</div>';"],
+    expect: ["CAP OK"],
+    ref: "P5 卡片21：坐标超过 200 支合理规模上限即拦截，避免 O(n²) 逐对比较与大数组 apply 长时间占用主线程；200 支以内正常计算。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    clicks: ["calc();document.getElementById('data').value='1,2';calc();document.getElementById('res').innerHTML+='<div>STALE '+(lastResult===''?'OK':'BAD')+'</div>';"],
+    expect: ["STALE OK"],
+    ref: "P5 卡片22：先成功计算后改录无效坐标（不足 3 支），旧结果与复制缓存须一并清除；复制不得回退到上一次有效指标。合法输入恢复后 lastResult 重新生成。"
   },
   {
     slug: "sports/yumaoqiushaqiuxiaolv",
@@ -2578,9 +2739,9 @@ const CASES = [
   },
   {
     slug: "sports/swimming-stroke-efficiency",
-    inputs: { "stroke-count": "20", "swim-time": "0.1", "body-weight": "50", "stroke-type": "freestyle" },
+    inputs: { "stroke-count": "20", "swim-time": "1", "body-weight": "50", "stroke-type": "freestyle" },
     expect: ["<0.1", "固定 MET 粗略估算"],
-    ref: "第6批：短时单趟 0.1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(0.1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。"
+    ref: "第6批：单趟 1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。（P5 卡片26：时间合法下限 1s，旧 0.1s 越界用例已改为 1s 重算。）"
   },
   {
     slug: "sports/sheyangdonglixuebanshi",

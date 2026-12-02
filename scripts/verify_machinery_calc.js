@@ -673,6 +673,137 @@ const CASES = [
 },
 
   { slug: "machinery/calc-strength", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=h.indexOf('if(txt==null){var tag=r&&r.querySelector')>=0;document.getElementById('__tbProbe').textContent='MS '+(ok?'OK':'BAD');"], expect: ["MS OK"], ref: "复核失败：强度历史旧记录仍读当前 grade-tag；已改为快照优先。" },
+{
+  "slug": "machinery/lifespan-7",
+  "inputs": {"vPress":"5","vSpeed":"1500","vShaft":"50"},
+  "clicks": ["document.getElementById('vTemp').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='SEALEMPTY '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('寿命')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["SEALEMPTY OK"],
+  "ref": "卡「密封寿命-空温度或转速被当作零」：温度/转速留空必须判缺参并中止，不得把空串当 0℃/0rpm 给出寿命评价。注入清空 vTemp；默认样例非空不命中。"
+},
+{
+  "slug": "machinery/thread-recognize",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/thread-recognize.html','utf8');var i=h.indexOf('function calc()');var seg=h.slice(i,h.indexOf('function onModeChange')<0?i+1200:h.indexOf('function onModeChange'));var ok=h.indexOf('25.4/tpi')>=0&&/tpiRaw<=0/.test(h)&&/!tpiStr||isNaN\(tpiRaw\)||tpiRaw<=0/.test(h)&&h.indexOf('isFinite(pitch)')>=0;document.getElementById('__tbProbe').textContent='THREADEMPTY '+(ok?'OK':'BAD')"],
+  "expect": ["THREADEMPTY OK"],
+  "ref": "卡「螺纹识别-空或零牙数导致无限螺距」：TPI 留空/0/负必须先判有限正数再算 25.4/TPI，不得产生 Infinity 螺距继续匹配。源码守卫断言空串/非数/非正牙数拦截且 pitch 有限性校验。"
+},
+{
+  "slug": "machinery/frequency-17",
+  "inputs": {"v_m":"100","v_k":"50000","v_f":"25"},
+  "clicks": ["document.getElementById('v_z').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='FREQEMPTY '+((h.indexOf('请检查输入')>=0&&h.indexOf('传递率')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["FREQEMPTY OK"],
+  "ref": "卡「振动隔振-空阻尼比按零生成结论」：阻尼比留空须判缺参中止，不得当 0 无阻尼生成传递率/隔振结论；合法数值 0 仍可计算。"
+},
+{
+  "slug": "machinery/analysis-lifespan",
+  "inputs": {"rt":"5000","nf":"25","tv":"200"},
+  "clicks": ["document.getElementById('mt').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='RELEMPTY '+((h.indexOf('请填写有效参数')>=0&&h.indexOf('可用度')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["RELEMPTY OK"],
+  "ref": "卡「设备可靠性-未填维修时间显示百分百可用」：累计维修时间留空须判缺参、不算固有可用度，不得把缺失当 0 维修时间输出 100%；显式输入 0 仍合法。"
+},
+{
+  "slug": "machinery/runhuaxitongsheji",
+  "clicks": ["document.getElementById('v_n').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='LUBEMPTY '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('摩擦功率')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["LUBEMPTY OK"],
+  "ref": "卡「润滑系统设计-空转速按零计算」：转速留空须判缺参中止，不得当 0 rpm 输出零摩擦功率/零需油量与润滑方式；显式静止 0 属另一工况，缺失不等于零。"
+},
+{
+  "slug": "machinery/runhuayougenghuanzhouqi",
+  "clicks": ["document.getElementById('vTemp').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='OILTEMPEMPTY '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('换油周期')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["OILTEMPEMPTY OK"],
+  "ref": "卡「润滑油周期-空温度按零度计算」：工作温度留空须判缺参清除结论，不得当 0℃ 用放大 181 倍的温度系数输出换油周期；显式输入 0℃ 仍合法。"
+},
+{
+  "slug": "machinery/calc-89",
+  "clicks": ["document.getElementById('v_n').value='';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='CLUTCHEMPTY '+((h.indexOf('请检查输入')>=0&&h.indexOf('功率')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["CLUTCHEMPTY OK"],
+  "ref": "卡「离合器计算-未填转速按零计算功率」：转速留空须判缺参中止，不得当 0 输出零功率及完整结果；显式静止 0 属另一工况。"
+},
+{
+  "slug": "machinery/bearing",
+  "inputs": {"dVal":"45"},
+  "clicks": ["document.getElementById('nVal').value='0';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='BEARZERO '+((h.indexOf('请输入有效的正数')>=0&&h.indexOf('补脂')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["BEARZERO OK"],
+  "ref": "卡「轴承维护-零转速仍给出有限维护周期」：dn 值模型分母依赖转速，n=0 不适用，须拦截并停止输出补脂/换油周期与维护建议，不得由截断兜底成有限周期。"
+},
+{
+  "slug": "machinery/zhujian-bamoxiedu-sheji",
+  "inputs": {"v0":"60"},
+  "clicks": ["document.getElementById('v1').value='0';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='DRAFTNONPOS '+(((h.indexOf('有效正数')>=0||h.indexOf('不能为 0')>=0)&&h.indexOf('尺寸差')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["DRAFTNONPOS OK"],
+  "ref": "卡「铸件拔模斜度-非正尺寸仍计算结果」：高度/外径须为有限正数；负高度仍出角度、外径 0 放大率除零必须拦截并清除设计结果。"
+},
+{
+  "slug": "machinery/calc-200",
+  "inputs": {"nVal":"1450","eff":"90"},
+  "clicks": ["document.getElementById('pload').value='0';calc();var h=String(document.getElementById('res').innerHTML);var lr=String(lastResult||'');document.getElementById('__tbProbe').textContent='MOTORZERO '+(((h.indexOf('不适用')>=0||h.indexOf('不能为 0')>=0)&&h.indexOf('裕量合适')<0&&lr.indexOf('Infinity')<0)?'OK':'BAD:'+h.slice(0,60))"],
+  "expect": ["MOTORZERO OK"],
+  "ref": "卡「电机选型-零负载仍判定功率裕量合适」：零负载以负载功率为分母的裕量百分比不适用，须单独标示，不得出「裕量合适」结论，复制/历史不得含 Infinity。"
+},
+{
+  "slug": "machinery/calc-strength",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=/d0<0||d0>=d/.test(h)&&h.indexOf('Math.pow(dEff, 3)')>=0;document.getElementById('__tbProbe').textContent='STRENGTH '+((ok)?'OK':'BAD')"],
+  "expect": ["STRENGTH OK"],
+  "ref": "卡「空心轴强度-负内径与键槽处理错误」：源码断言非法内径（负/非数/≥外径）被拦截，且空心轴分支截面系数采用键槽折减后的 dEff（勾选键槽前后结果不同）。"
+},
+{
+  "slug": "machinery/calc-gear",
+  "inputs": {"module":"2","pressure":"20","haCoef":"1","cCoef":"0.25"},
+  "clicks": ["document.getElementById('teeth').value='20.5';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='GEARFRAC '+((h.indexOf('整数')>=0&&h.indexOf('分度圆')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["GEARFRAC OK"],
+  "ref": "卡「齿轮计算-允许小数齿数和异常螺旋角」：齿数须为 ≥4 的整数，20.5 齿拦截不出分度圆直径；另源码校验螺旋角 0°<β≤45°。"
+},
+{
+  "slug": "machinery/xiao-dingwei-lianjie-chicun",
+  "inputs": {"v1":"80"},
+  "clicks": ["document.getElementById('v0').value='-20';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='PINNEG '+((h.indexOf('载荷须大于 0')>=0&&h.indexOf('销钉直径')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["PINNEG OK"],
+  "ref": "卡「销定位连接-负载荷进入开方并保存历史」：负载荷不得进入 sqrt，拦截且不保存历史；合法 0 与未填写分别处理。"
+},
+{
+  "slug": "machinery/torque-3",
+  "inputs": {"vT":"100","vTemp":"0","vWear":"0","vDyn":"0.5","vCond":"1"},
+  "clicks": ["calc();var h=String(document.getElementById('res').innerHTML);var lr=String(lastResult||'');document.getElementById('__tbProbe').textContent='TORQUE '+((h.indexOf('-50.0%')>=0&&h.indexOf('+-')<0&&h.indexOf('补偿率为负')>=0&&lr.indexOf('+-')<0)?'OK':'BAD:'+h.slice(0,60))"],
+  "expect": ["TORQUE OK"],
+  "ref": "卡「扭矩补偿-负补偿率显示双符号且判断正常」：动载 0.5 得总补偿率 -50%，结果与复制不得出现 +-50%，负补偿须给专门解释而非「补偿量正常」。"
+},
+{
+  "slug": "machinery/torque",
+  "clicks": ["document.getElementById('vRatio').value='0.5';calc();saveHistory();document.getElementById('vRatio').value='0.7';calc();restoreHistory(0);document.getElementById('__tbProbe').textContent='TQHIST '+(String(document.getElementById('vRatio').value)==='0.5'?'OK':'BAD:'+document.getElementById('vRatio').value)"],
+  "expect": ["TQHIST OK"],
+  "ref": "卡「螺栓扭矩-历史记录未保存预紧比例」：历史须保存并恢复预紧比例；0.5 保存后改 0.7，恢复应回填 0.5 并重算一致。"
+},
+{
+  "slug": "machinery/strength-34",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/strength-34.html','utf8');var ok=h.split(\"(pass?'≤':'>')\").length-1>=3;document.getElementById('__tbProbe').textContent='STR34 '+(ok?'OK':'BAD')"],
+  "expect": ["STR34 OK"],
+  "ref": "卡「螺栓强度-校核失败公式仍显示小于等于」：拉伸/剪切/联合三处关系符须随 pass 切换 ≤ / >，失败时不得写成较大值 ≤ 较小值。"
+},
+{
+  "slug": "machinery/pressure-flow-5",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/pressure-flow-5.html','utf8');var ok=h.indexOf('oversized')>=0&&h.indexOf('超出表档')>=0&&h.indexOf('DN300')>=0;document.getElementById('__tbProbe').textContent='VALVE '+(ok?'OK':'BAD')"],
+  "expect": ["VALVE OK"],
+  "ref": "卡「阀门选型-需求超出表格仍推荐最大通径」：设计 Cv 超过表内最大档须标记超出表档并提示另查规格，不得默认保留 DN300 作为推荐。"
+},
+{
+  "slug": "machinery/tolerance",
+  "inputs": {"v_d":"50"},
+  "clicks": ["document.getElementById('v_fit').value='H7/xyz6';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='TOLUNK '+((h.indexOf('配合代号')>=0&&h.indexOf('间隙')<0&&h.indexOf('过盈')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["TOLUNK OK"],
+  "ref": "卡「配合公差-未知代号退化为有效公差带」：不支持的轴/孔字母（如 xyz）须拦截提示，不得回退到 h 类默认值生成配合结论。"
+},
+{
+  "slug": "machinery/calc-64",
+  "inputs": {"basic":"50","holeEI":"20","shaftes":"0","shaftei":"-16"},
+  "clicks": ["document.getElementById('holeES').value='-20';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='FITREV '+((h.indexOf('上偏差不得小于下偏差')>=0&&h.indexOf('最大间隙')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["FITREV OK"],
+  "ref": "卡「孔轴配合-偏差上下限倒置仍给出配合类别」：ES<EI（或 es<ei）须拦截，空偏差不得按 0；倒置不得算出负孔公差并给配合类别。"
+},
+{
+  "slug": "machinery/thread-drive",
+  "clicks": ["calc();document.getElementById('v_d2').value='';calc();var ok=!lastResult;document.getElementById('__tbProbe').textContent='TDCOPY '+(ok?'OK':'BAD:'+String(lastResult).slice(0,40))"],
+  "expect": ["TDCOPY OK"],
+  "ref": "卡「螺纹传动-空输入后仍可复制旧结果」：清空必填项后缺项提示分支（含输入守卫）必须清空 lastResult，复制不得带出上次力矩/自锁结论。"
+}
 ];
 
 async function main() {

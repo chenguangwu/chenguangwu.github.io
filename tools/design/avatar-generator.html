@@ -65,7 +65,7 @@
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="Avatar Generator">
-<meta name="desc-en" content="Generate geometric, pixel or gradient avatars at random or from a seed, tweak colours and shapes and download PNG or SVG">
+<meta name="desc-en" content="Generate geometric, pixel or gradient avatars at random or from a seed, tweak colours and shapes; download PNG or copy a Base64 data URL">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/design/avatar-generator.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/design/avatar-generator.html">
@@ -272,9 +272,16 @@ function firstGrapheme(text){
       return first && !first.done ? first.value.segment : '';
     }
   }catch(e){}
-  // 兼容回退：Array.from 至少按码点切分，避免 emoji / 扩展汉字被 UTF-16 代理对截断。
+  // 兼容回退：先按表情簇正则取 ZWJ 家庭序列 / 肤色 / VS16；其余文字取首码点，
+  // 并把紧随其后的组合重音、VS16、肤色修饰挂回首字素，避免被代理对/修饰符拆散截断。
+  var pic=/\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*(?:\u200D\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\uFE0F]*)*/u;
+  var pm=str.match(pic);
+  if(pm) return pm[0];
   var arr=Array.from(str);
-  return arr.length?arr[0]:'';
+  if(!arr.length) return '';
+  var base=arr[0], j=1;
+  while(j<arr.length && /^[\u0300-\u036F\uFE0F\u{1F3FB}-\u{1F3FF}]$/u.test(arr[j])){ base+=arr[j]; j++; }
+  return base;
 }
 function generate(){
   lastURL='';

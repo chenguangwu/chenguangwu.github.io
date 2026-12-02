@@ -282,7 +282,9 @@ function invalidateResult(){
   setActions(false);
 }
 
+let __htmlOp = 'enc';
 function enc(){
+  __htmlOp = 'enc';
   const text = document.getElementById('input').value;
   if(!text){ invalidateResult(); return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text to encode":"请输入要编码的文本")); }
   const mode = document.getElementById('mode').value;
@@ -311,18 +313,25 @@ function enc(){
 // IT-N198：HTML5 legacy 中允许省略分号的常用命名实体（本工具实体表内的子集）。
 // 其余命名实体必须带分号，否则像 AT&T / &notin 这类普通文本会被误改。
 const LEGACY_NO_SEMI = /^(?:amp|lt|gt|quot|nbsp|copy|reg)$/;
+// HTML 字符引用标准：0、越界、代理区 → U+FFFD；C1 控制区 0x80–0x9F 按 legacy 映射表还原字形。
+const __LEGACY_CP1252 = {0x80:'\u20AC',0x82:'\u201A',0x83:'\u0192',0x84:'\u201E',0x85:'\u2026',0x86:'\u2020',0x87:'\u2021',0x88:'\u02C6',0x89:'\u2030',0x8A:'\u0160',0x8B:'\u2039',0x8C:'\u0152',0x8E:'\u017D',0x91:'\u2018',0x92:'\u2019',0x93:'\u201C',0x94:'\u201D',0x95:'\u2022',0x96:'\u2013',0x97:'\u2014',0x98:'\u02DC',0x99:'\u2122',0x9A:'\u0161',0x9B:'\u203A',0x9C:'\u0153',0x9E:'\u017E',0x9F:'\u0178'};
+function decodeCpRef(cp){
+  if(!Number.isFinite(cp) || cp <= 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return '\uFFFD';
+  if(Object.prototype.hasOwnProperty.call(__LEGACY_CP1252, cp)) return __LEGACY_CP1252[cp];
+  return String.fromCodePoint(cp);
+}
 function dec(){
+  __htmlOp = 'dec';
   const text = document.getElementById('input').value;
   if(!text){ invalidateResult(); return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter HTML entity to decode":"请输入要解码的 HTML 实体")); }
   // IT-N196/N197/N198：纯文本「单次扫描」解码。
   // ① 不建 DOM、不把输入交给 innerHTML / DOMParser ⇒ 不会触发外部资源请求；
-  // ② 码点越界（>0x10FFFF）或落在代理区 0xD800–0xDFFF 时原样保留，不抛 RangeError；
+  // ② 0 / 越界 / 代理区按标准替换为 U+FFFD，C1 控制区走 legacy 映射；
   // ③ 单次 replace 保证带分号与无分号写法走同一出口，且不会把解出的 & 二次解码。
-  const fromCp = (cp, raw) => (cp >= 0 && cp <= 0x10FFFF && !(cp >= 0xD800 && cp <= 0xDFFF)) ? String.fromCodePoint(cp) : raw;
   let result = text.replace(/&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z][a-zA-Z0-9]*))(;?)/g,
     function(m, decNum, hexNum, name, semi){
-      if(decNum !== undefined) return fromCp(parseInt(decNum, 10), m);
-      if(hexNum !== undefined) return fromCp(parseInt(hexNum, 16), m);
+      if(decNum !== undefined) return decodeCpRef(parseInt(decNum, 10));
+      if(hexNum !== undefined) return decodeCpRef(parseInt(hexNum, 16));
       const key = '&' + name + ';';
       const hit = Object.prototype.hasOwnProperty.call(REVERSE, key) ? REVERSE[key]
                 : Object.prototype.hasOwnProperty.call(HTML5, name + ';') ? HTML5[name + ';'] : null;
@@ -391,7 +400,8 @@ function __html_entities_encodeResText(){
 }
 function __html_entities_encodeScore(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    // 只认 UI 错误标记（emoji/英文提示），不把解码结果正文里的「错误/失败」等普通中文词误判为失败。
+    if(/[❌⚠]|⚠️|Invalid|Failed|must be|Please enter|Waiting/i.test(s)) return 0;
     return 1;
 }
 function __html_entities_encodeTime(t){
@@ -423,14 +433,15 @@ function __html_entities_encodeRender(keys,rk,en){
                     if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbOp') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                enc();
+                // 按记录时的方向恢复：解码记录不能再走一次编码，避免 &amp;amp; 这类二次转义。
+                (rec.__tbOp === 'dec' ? dec() : enc());
             }catch(e2){}
             __html_entities_encode_skip=false;
         });
@@ -464,12 +475,13 @@ function __html_entities_encodeExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same && String(last.__tbOp)===String(__htmlOp) && String(last[rk])===String(res)) return;
     }
     __html_entities_encode_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tbOp=__htmlOp;
     rec.__tbScore=__html_entities_encodeScore(res);
     TBKit.history.record(rec);
     __html_entities_encodeRender(keys,rk,en);
@@ -489,9 +501,9 @@ function __html_entities_encodeExport(){
 }
 function __html_entities_encodePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#html_entities_encodePresets',[{label:'默认参数',labelEn:'Default',values:{'mode':'named'}},
-  {"label":"命名实体","labelEn":"Named","values":{"mode":"named","input":"<div> & 'test' </div>"}},
-  {"label":"十进制","labelEn":"Decimal","values":{"mode":"decimal","input":"a < b > c & d"}},
+    TBKit.preset.bar('#html_entities_encodePresets',[{label:'默认参数',labelEn:'Default',values:{'mode':'named','all':'0','input':'Tom & Jerry © 你好'}},
+  {"label":"命名实体","labelEn":"Named","values":{"mode":"named","all":"0","input":"<div> & 'test' </div>"}},
+  {"label":"十进制","labelEn":"Decimal","values":{"mode":"decimal","all":"0","input":"a < b > c & d"}},
   {"label":"全部·十六进制","labelEn":"All hex","values":{"mode":"hex","all":"1","input":"<p>hello & world</p>"}}],function(){ enc(); });
 }
 var __html_entities_encode_f0=(typeof enc==='function')?enc:null;

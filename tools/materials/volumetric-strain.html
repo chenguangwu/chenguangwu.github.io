@@ -108,11 +108,11 @@
 
   <div class="card">
     <h2 data-zh="由三向主应变求和体积应变">Volumetric Strain Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入三个正交方向应变，求体积应变。">Compute volumetric strain ε_v = ε_x + ε_y + ε_z from three principal strains for elastic-plastic deformation and soil volume change analysis.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入三个正交主方向的工程应变，按小应变求和或有限变形体积比计算体积应变。">Compute volumetric strain ε_v = ε_x + ε_y + ε_z from three principal strains for elastic-plastic deformation and soil volume change analysis.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">ε_v = ε_x+ε_y+ε_z。 0.01−0.003−0.003 → 0.004。</div>
-      <p class="formula-desc">输入三个正交方向应变，求体积应变。</p>
+      <p class="formula-desc">输入三个正交主方向的工程应变，按小应变求和或有限变形体积比计算体积应变。</p>
     </div>
 
     <div class="input-row">
@@ -130,6 +130,14 @@
       </div>
     </div>
 
+    <div class="input-row">
+      <div><label for="strainMode">应变定义 / 计算模式</label>
+        <select id="strainMode" onchange="calcTool()" style="font-size:16px;">
+          <option value="small">小应变近似：ε_v=ε_x+ε_y+ε_z</option>
+          <option value="finite">有限变形：J=(1+ε_x)(1+ε_y)(1+ε_z)</option>
+        </select>
+      </div>
+    </div>
     <div id="volumetric_strainPresets"></div>
 
     <div class="toolbar">
@@ -212,11 +220,11 @@
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
-      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">计算器基于 ISO 12944 标准，输入涂层厚度、腐蚀速率、环境等级（C1-C5）与已使用年限，计…</span></span>
+      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">参考 ISO 12944 的环境等级与腐蚀速率量级，按“有效厚度÷厚度损失速率”给出线性示例外推的寿…</span></span>
     </a>
   </div>
 </div>
@@ -238,14 +246,20 @@ function calcTool(){
             var __bad=__svReq('ex','ε_x') || __svReq('ey','ε_y') || __svReq('ez','ε_z');
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const ex=num('ex'),ey=num('ey'),ez=num('ez');
-            const ev=ex+ey+ez;
+            const mode=document.getElementById('strainMode').value;
+            if(mode==='finite'&&(ex<=-1||ey<=-1||ez<=-1)){ToolBox.setResult('result','<div class="hint">有限变形模式下各方向工程应变须大于 −1（否则长度比 1+ε ≤ 0 无物理意义）。</div>');return;}
+            const evSmall=ex+ey+ez;
+            const J=(1+ex)*(1+ey)*(1+ez);
+            const evFinite=J-1;
+            const ev=mode==='finite'?evFinite:evSmall;
             const __g1=dataGrid([
-                [ev.toFixed(5),'体积应变 ε_v'],
-                [(ev*100).toFixed(4), '体积变化率 (%)'],
-                [(ev/3).toFixed(6), '平均正应变']
+                [ev.toFixed(5),'体积应变 ε_v（'+(mode==='finite'?'有限变形 J−1':'小应变求和')+'）'],
+                [J.toFixed(6),'体积比 J = V/V₀'],
+                [(evFinite*100).toFixed(4), '有限体积变化率 (%)'],
+                [(evSmall*100).toFixed(4), '小应变近似 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
-function resetForm(){document.getElementById('ex').value = '0.01';
+function resetForm(){document.getElementById('strainMode').value='small';document.getElementById('ex').value = '0.01';
       document.getElementById('ey').value = '-0.003';
       document.getElementById('ez').value = '-0.003';
       calcTool();}
@@ -256,13 +270,15 @@ function __volumetric_strainExtras(){
     function __volumetric_strainRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var ex=num('ex'),ey=num('ey'),ez=num('ez');
-    var ev=ex+ey+ez;
+    var mode=document.getElementById('strainMode')?document.getElementById('strainMode').value:'small';
+    if(mode==='finite'&&(ex<=-1||ey<=-1||ez<=-1)){var tw=document.querySelector('#volumetric_strainTable');if(tw)tw.innerHTML='';return;}
+    var evSmall=ex+ey+ez,J=(1+ex)*(1+ey)*(1+ez),ev=mode==='finite'?J-1:evSmall;
     if (!isFinite(__volumetric_strainNum('ex')) || !isFinite(__volumetric_strainNum('ey')) || !isFinite(__volumetric_strainNum('ez'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#volumetric_strainTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['体积应变 ε_v', ev.toFixed(5)],
+            ['体积应变 ε_v（'+(mode==='finite'?'有限变形 J−1':'小应变求和')+'）', ev.toFixed(5)],
             ['体积变化率 (%)', (ev*100).toFixed(4)],
             ['平均正应变', (ev/3).toFixed(6)],
         ]

@@ -336,7 +336,7 @@
 </div>
 
 <script>
-let state = {h: 234, s: 73, l: 57, a: 1};
+let state = {h: 234, s: 73, l: 57, a: 1, sv: null};
 let history = (function(){try{return JSON.parse(localStorage.getItem('colorHistory') || '[]')}catch(e){try{localStorage.removeItem('colorHistory')}catch(_){}return []}})();
 let harmonyMode = 'analogous';
 
@@ -515,6 +515,7 @@ function update(){
   // 格式列表
   const formats = [
     {label:'HEX', value: hex.toUpperCase()},
+    {label:'HEX8', value: state.a < 1 ? hex.toUpperCase() + Math.round(state.a*255).toString(16).padStart(2,'0').toUpperCase() : hex.toUpperCase()},
     {label:'RGB', value: `rgb(${r}, ${g}, ${b})`},
     {label:'RGBA', value: `rgba(${r}, ${g}, ${b}, ${state.a.toFixed(2)})`},
     {label:'HSL', value: `hsl(${Math.round(state.h)}, ${Math.round(state.s)}%, ${Math.round(state.l)}%)`},
@@ -605,7 +606,7 @@ function onHexInput(){
     if(eight) state.a = parseInt(raw.replace('#','').slice(6,8),16)/255;
     else state.a = 1;
     const [h, s, l] = rgbToHsl(...rgb, true);
-    state.h = h; state.s = s; state.l = l;
+    state.h = h; state.s = s; state.l = l; state.sv = null;
     el.removeAttribute('aria-invalid'); el.style.borderColor=''; el.title='';
     __setColorInputInvalid(false, '');
     update();
@@ -632,7 +633,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     return;
   }
   __setColorInputInvalid(false, '');
-  state.h = h; state.s = s; state.l = l;
+  state.h = h; state.s = s; state.l = l; state.sv = null;
   update();
 }
 
@@ -663,6 +664,7 @@ function onRgbInput(){
   state.h = h;
   state.s = s;
   state.l = l;
+  state.sv = null;
   update();
 }
 
@@ -690,6 +692,7 @@ function onNativeColorInput(){
   state.h = h;
   state.s = s;
   state.l = l;
+  state.sv = null;
   update();
 }
 
@@ -720,7 +723,7 @@ function bindSliderKeys(el, kind){
       if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ state.h = (state.h + step) % 360; }
       else if(e.key === 'ArrowLeft' || e.key === 'ArrowDown'){ state.h = (state.h - step + 360) % 360; }
       else if(e.key === 'Home'){ state.h = 0; }
-      else if(e.key === 'End'){ state.h = 359; }
+      else if(e.key === 'End'){ state.h = 360; }
       else return;
     } else {
       if(e.key === 'ArrowRight' || e.key === 'ArrowUp'){ state.a = Math.min(1, +(state.a + step).toFixed(2)); }
@@ -742,6 +745,9 @@ svPicker.addEventListener('keydown', handleSVKeys);
 function __applyHSV(hsvS, hsvV){
   hsvS = Math.min(100, Math.max(0, hsvS));
   hsvV = Math.min(100, Math.max(0, hsvV));
+  // 缓存原始 HSV：HSL 整数化在近白/近黑处会丢掉饱和度（L 被四舍五入到 100 后反算 S=0），
+  // 键盘连续调饱和度会因此被回退到 0；直接以缓存的 HSV 作为下一次步进基准。
+  state.sv = {s: Math.round(hsvS), v: Math.round(hsvV)};
   // HSV -> HSL
   const l = hsvV * (1 - hsvS/200) / 100;   // fraction 0–1
   const lPct = l * 100;
@@ -751,6 +757,7 @@ function __applyHSV(hsvS, hsvV){
   update();
 }
 function __currentHSV(){
+  if (state.sv) return state.sv;
   const hsvV = state.l + state.s * Math.min(state.l, 100 - state.l) / 100;
   const hsvS = hsvV <= 0 ? 0 : 200 * (1 - state.l / hsvV);
   return {s: Math.round(hsvS), v: Math.round(hsvV)};

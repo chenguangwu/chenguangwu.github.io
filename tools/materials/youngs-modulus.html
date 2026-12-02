@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">杨氏模量（本页代码口径）：E=应力÷应变（Pa，应力 σ 单位 Pa、应变 ε 无量纲）；联动量：E(GPa)=E÷10⁹、应变(%)=应变×100、弹性柔度=1÷E（1/Pa）。校验：两字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，E 与应力成正比、与应变成反比，E 与柔度分别以科学计数法输出。</div>
+      <div class="formula-eq">杨氏模量（本页代码口径）：E=应力÷应变（Pa，应力 σ 单位 Pa、应变 ε 无量纲；同号保证 E 为正）；联动量：E(GPa)=E÷10⁹、应变(%)=应变×100、弹性柔度=1÷E（1/Pa）。校验：两字段必填且为有效数值；应力与应变须非零、同号（拉同正、压同负），异号或任一为零时停止并清明细，不写历史。判据：无固定分级，E 与应力成正比、与应变成反比，E 与柔度分别以科学计数法输出。</div>
       <p class="formula-desc">由应力与应变之比求弹性模量。</p>
     </div>
 
@@ -231,11 +231,11 @@
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
-      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">计算器基于 ISO 12944 标准，输入涂层厚度、腐蚀速率、环境等级（C1-C5）与已使用年限，计…</span></span>
+      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">参考 ISO 12944 的环境等级与腐蚀速率量级，按“有效厚度÷厚度损失速率”给出线性示例外推的寿…</span></span>
     </a>
   </div>
 </div>
@@ -270,7 +270,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"s": "应力 (Pa)", "eps": "应变"};
+  var __D={}; // 零值由主计算按物理意义统一提示
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -288,7 +288,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(false && _allZero) return "";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -300,9 +300,11 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function calcTool(){
               var __ig=__tbInputGuard(['s', 'eps'],["应力 (Pa)", "应变"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const s = num('s'), eps = num('eps');
+            if(!isFinite(s)||!isFinite(eps)||s===0||eps===0||s*eps<=0){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Stress and strain must be non-zero and have the same sign (tension both positive, compression both negative); opposite signs give a negative modulus, and zero stress cannot determine the modulus.':'应力与应变须非零且同号（拉同正、压同负）；异号会得负模量，应力为 0 时无法由比值确定模量。')+'</div>');return;}
             const E = s / eps;
             const __g2=dataGrid([
                 [E.toExponential(3), '弹性模量 E (Pa)'],
@@ -323,6 +325,7 @@ function __youngs_modulusExtras(){
     var s = num('s'), eps = num('eps');
     var E = s / eps;
     if (!isFinite(__youngs_modulusNum('s')) || !isFinite(__youngs_modulusNum('eps'))) return;
+    if (!(s*eps>0)){var __t=document.getElementById('youngs_modulusTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#youngs_modulusTable',{
         head: en?['Item','Value']:['项目','数值'],

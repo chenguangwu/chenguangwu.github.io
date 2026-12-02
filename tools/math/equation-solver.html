@@ -429,12 +429,12 @@ function __eqGauss3(m){
  for(var col=0;col<3&&piv<3;col++){
    var best=piv;for(var r=piv+1;r<3;r++)if(Math.abs(A[r][col])>Math.abs(A[best][col]))best=r;
    var scale=0;for(var r=0;r<3;r++)scale=Math.max(scale,Math.abs(A[r][col]));
-   if(Math.abs(A[best][col])<=eps*Math.max(scale,1))continue;
+   if(scale===0||Math.abs(A[best][col])<=eps*scale)continue;
    var tmp=A[piv];A[piv]=A[best];A[best]=tmp;
    for(var r=piv+1;r<3;r++){var f=A[r][col]/A[piv][col];for(var k=col;k<4;k++)A[r][k]-=f*A[piv][k];}
    piv++;
  }
- function __rank(M,cols){var B=[];for(var i=0;i<M.length;i++)B.push(M[i].slice(0,cols));var rk=0,row=0;for(var c=0;c<cols&&row<B.length;c++){var best=row;for(var i=row+1;i<B.length;i++)if(Math.abs(B[i][c])>Math.abs(B[best][c]))best=i;var sc=0;for(var i=0;i<B.length;i++)sc=Math.max(sc,Math.abs(B[i][c]));if(Math.abs(B[best][c])<=eps*Math.max(sc,1))continue;var tmp=B[row];B[row]=B[best];B[best]=tmp;for(var i=row+1;i<B.length;i++){var f=B[i][c]/B[row][c];for(var k=c;k<cols;k++)B[i][k]-=f*B[row][k];}row++;rk++;}
+ function __rank(M,cols){var B=[];for(var i=0;i<M.length;i++)B.push(M[i].slice(0,cols));var rk=0,row=0;for(var c=0;c<cols&&row<B.length;c++){var best=row;for(var i=row+1;i<B.length;i++)if(Math.abs(B[i][c])>Math.abs(B[best][c]))best=i;var sc=0;for(var i=0;i<B.length;i++)sc=Math.max(sc,Math.abs(B[i][c]));if(sc===0||Math.abs(B[best][c])<=eps*sc)continue;var tmp=B[row];B[row]=B[best];B[best]=tmp;for(var i=row+1;i<B.length;i++){var f=B[i][c]/B[row][c];for(var k=c;k<cols;k++)B[i][k]-=f*B[row][k];}row++;rk++;}
  return rk;}
  rankA=__rank(A,3);rankAug=__rank(A,4);
  if(rankA<3){return {kind:rankAug>rankA?'none':'infinite',rankA:rankA,rankAug:rankAug,eps:eps};}
@@ -449,8 +449,8 @@ function __eqCubicRoots(a,b,c,d){var R=1+Math.max(Math.abs(b/a),Math.abs(c/a),Ma
  crit.sort(function(p,q){return p-q;});
  var bounds=[-R].concat(crit).concat([R]);
  for(var i=0;i<bounds.length-1;i++)bisect(bounds[i],bounds[i+1]);
- for(var j=0;j<crit.length;j++){var q=crit[j],fv=f(q),scale=Math.max(Math.abs(a*q*q*q),Math.abs(b*q*q),Math.abs(c*q),Math.abs(d),1);if(Math.abs(fv)<=1e-9*scale)add(q);}
- for(var i2=0;i2<roots.length;){var r=roots[i2];var sc=Math.max(Math.abs(a*r*r*r),Math.abs(b*r*r),Math.abs(c*r),Math.abs(d),1);if(Math.abs(f(r))>1e-5*sc){roots.splice(i2,1);}else{i2++;}}
+ for(var j=0;j<crit.length;j++){var q=crit[j],fv=f(q),scale=Math.max(Math.abs(a*q*q*q),Math.abs(b*q*q),Math.abs(c*q),Math.abs(d))||1;if(Math.abs(fv)<=1e-9*scale)add(q);}
+ for(var i2=0;i2<roots.length;){var r=roots[i2];var sc=Math.max(Math.abs(a*r*r*r),Math.abs(b*r*r),Math.abs(c*r),Math.abs(d))||1;if(Math.abs(f(r))>1e-5*sc){roots.splice(i2,1);}else{i2++;}}
  roots.sort(function(p,q){return p-q;});return {roots:roots,R:R};
 }
 function solve() {
@@ -546,10 +546,12 @@ function solve() {
         const f=(x)=>{try{return fn({x:x});}catch(e){return NaN;}};
         const roots=[];let fprev=f(xmin),xprev=xmin;
         function add(r){if(Number.isFinite(r)&&!roots.some(q=>Math.abs(q-r)<=Math.max(1e-8,(xmax-xmin)*1e-9)))roots.push(r);}
+        if(Number.isFinite(fprev)&&fprev===0)add(xmin);
         for(let i=1;i<=N;i++){const x=xmin+(xmax-xmin)*i/N,fx=f(x);if(Number.isFinite(fx)){
           if(fx===0)add(x);
-          else if(Number.isFinite(fprev)&&fprev*fx<0){let l=xprev,u=x,fl=fprev;for(let k=0;k<80;k++){const m=(l+u)/2,fm=f(m);if(fm===0||u-l<=Math.max(1e-12,tol)){add(m);break;}if(fl*fm<0)u=m;else{l=m;fl=fm;}}if(!roots.some(q=>Math.abs(q-(l+u)/2)<=Math.max(1e-8,(xmax-xmin)*1e-9)))add((l+u)/2);}
+          else if(Number.isFinite(fprev)&&fprev!==0&&fprev*fx<0){let l=xprev,u=x,fl=fprev;for(let k=0;k<80;k++){const m=(l+u)/2,fm=f(m);if(fm===0||u-l<=Math.max(1e-12,tol)){if(Math.abs(fm)<=tol)add(m);break;}if(fl*fm<0)u=m;else{l=m;fl=fm;}}const rc=(l+u)/2;if(Math.abs(f(rc))<=tol&&!roots.some(q=>Math.abs(q-rc)<=Math.max(1e-8,(xmax-xmin)*1e-9)))add(rc);}
           fprev=fx;xprev=x;}}
+        const fmax=f(xmax);if(Number.isFinite(fmax)&&fmax===0)add(xmax);
         html=`<div class="result-block"><div class="result-label">f(x) = ${ToolBox.escHtml(expr)}</div></div>
         <div class="result-block"><div class="result-label">${en?'Roots found in ['+xmin+', '+xmax+']':'区间 ['+xmin+', '+xmax+'] 内找到的实根'}</div><div class="result-value">${roots.length} ${en?'found':'个'}</div></div>`;
         roots.forEach((r,i)=>{const res=Math.abs(f(r));html+=`<div class="result-block"><div class="result-label">x${i+1}</div><div class="result-value">${__eqFmt(r)}</div></div><div class="result-block"><div class="result-label">${en?'Residual |f(x)|':'残差 |f(x)|'}</div><div class="result-value" style="font-size:14px;">${res.toExponential(3)}</div></div>`;});

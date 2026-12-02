@@ -811,6 +811,7 @@ function getIV(mode, forEncrypt){
 
 async function encrypt(){
   __aes_encryptorLastBytes=0;
+  __aesInvalidatePlain();
   try{
     var mode = document.getElementById('mode').value;
     var keySize = parseInt(document.getElementById('keySize').value, 10);
@@ -895,7 +896,7 @@ async function decrypt(){
     var outputFormat = document.getElementById('outputFormat').value;
     var usePadding = document.getElementById('pkcs7Padding').checked;
 
-    if(!inputText){ __aes_encryptorLastBytes=0; return ToolBox.showToast(i18nText('toast.msg905'), 'error'); }
+    if(!inputText){ __aes_encryptorLastBytes=0; __aesInvalidatePlain(); return ToolBox.showToast(i18nText('toast.msg905'), 'error'); }
 
     document.getElementById('output').value = '';
     noteParam('');
@@ -988,6 +989,7 @@ async function decrypt(){
     ToolBox.showToast(i18nText('toast.msg586'));
   } catch(e){
     __aes_encryptorLastBytes=0;
+    __aesInvalidatePlain();
     document.getElementById('output').value = '';
     noteParam('⚠ ' + e.message);
     ToolBox.showToast('解密失败：' + e.message, 'error');
@@ -1018,6 +1020,13 @@ var currentFile = null;
 // IT-N89：文件原始字节（加密明文源）与解密字节（下载源），与输入框的 Base64 文本分离
 var __aesRawBytes = null;
 var __aesLastPlainBytes = null;
+
+// 开始新运算、解密失败或空输入时，清空上一轮明文残留并隐藏下载入口，避免下载到旧字节
+function __aesInvalidatePlain(){
+  __aesLastPlainBytes = null;
+  var dl = document.getElementById('aesFileDownload');
+  if(dl) dl.style.display = 'none';
+}
 
 // IT-N89：解密成功后显示「下载原文件」入口，按中英态设置标签
 function showFileDownload(){
@@ -1093,6 +1102,7 @@ window.generateSalt = generateSalt;
 window.generateIV = generateIV;
 window.handleFile = handleFile;
 window.downloadDecryptedFile = downloadDecryptedFile;
+window.__aesInvalidatePlain = __aesInvalidatePlain;
 window.encryptCFB = encryptCFB;
 window.decryptCFB = decryptCFB;
 

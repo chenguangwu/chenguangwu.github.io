@@ -32,6 +32,11 @@ const CASES = [
     inputs: { p1: "12", a1: "12", p2: "2", a2: "1", p3: "48", a3: "16" },
     expect: ["CH2O3"],
     ref: "moles=1,2,3→min1→比值1.00,2.00,3.00（原 24/12,4/1,32/16=2,4,2 与默认 40/12.01,6.7/1.008,53.3/16=3.33,6.65,3.33 同为 1:2:1 → 巧合）" },
+{ slug: "chemistry/empirical-formula",
+    inputs: { e1: "C", e2: "H", e3: "O", p1: "12", a1: "12", p2: "2", a2: "1", p3: "0", a3: "16" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/empirical-formula.html','utf8');var ok=h.indexOf('if(ps[ei]<=0) continue')>=0&&h.indexOf('entries[i].sym')>=0&&h.indexOf('pSum<95||pSum>105')>=0;document.getElementById('__tbProbe').textContent='EMPRZERO '+(ok?'OK':'BAD');"],
+    expect: ["EMPRZERO OK"],
+    ref: "零含量组分（质量%=0）不参与摩尔比与化学式：旧实现把原子数 0 的符号也拼进公式；现按活性元素 entries 构建整数比与公式，并对质量百分数合计偏离 100%（±5%）给出提示。" },
 { slug: "chemistry/gas-density",
     inputs: { P: "200", M: "44", T: "300" },
     expect: ["3.5282", "0.003528"],
@@ -40,6 +45,18 @@ const CASES = [
     inputs: { dH: "50", dS: "50", T: "300" },
     expect: ["35.000", "非自发 (ΔG>0)"],
     ref: "ΔS 用 J/(mol·K)：ΔG=50-300*50/1000=35.000>0→非自发" },
+{ slug: "chemistry/gibbs-free-energy",
+    inputs: { dH: "-100", dS: "50", T: "298" },
+    expect: ["-114.900", "无正的转变温度"],
+    ref: "ΔH 与 ΔS 异号：Ttr=-100/50×1000=-2000 K 为负，物理上不存在正转变温度，不得显示 -2000 K 或 +2000 K；ΔG=-100-298×50/1000=-114.900。" },
+{ slug: "chemistry/gibbs-free-energy",
+    inputs: { dH: "100", dS: "50", T: "298" },
+    expect: ["85.100", "2000.0 K"],
+    ref: "同号：ΔG=100-298×50/1000=85.100 非自发；Ttr=100/50×1000=2000.0 K，高于此温自发。" },
+{ slug: "chemistry/gibbs-free-energy",
+    inputs: { dH: "0", dS: "0", T: "298" },
+    expect: ["ΔG 恒为 0（任意温度平衡）"],
+    ref: "ΔH=ΔS=0：ΔG 在任意温度均为 0，转变温度行应显示恒为 0/任意温度平衡，而不是「不存在（ΔS=0）」。" },
 { slug: "chemistry/ideal-gas-volume",
     inputs: { n: "2", P: "150", T: "350" },
     expect: ["350.00 回算温度" ],
@@ -68,6 +85,10 @@ const CASES = [
     inputs: { Kc: "1", T: "298", dn: "1" },
     expect: ["2.445e+1"],
     ref: "K_c=1,T=298,Δn=1：Kp=1×24.457=2.445e1；合法非零仍正常（RT 24.5 与默认同，不可作 expect）" },
+  { slug: "chemistry/kp-kc",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/kp-kc.html','utf8');var ok=h.indexOf('求 Kp（R=8.314')<0&&h.indexOf('Kp↔Kc 互算')<0&&h.indexOf('由 Kc 求 Kp')>=0&&h.indexOf('0.08206')>=0;document.getElementById('__tbProbe').textContent='KPSEO '+(ok?'OK':'BAD');"],
+    expect: ["KPSEO OK"],
+    ref: "SEO/OG/Twitter/LD 描述须与实现一致：仅 Kc→Kp 单向、R=0.08206 L·atm/(mol·K) atm 基准；旧描述的 R=8.314 与「Kp↔Kc 互算」必须移除（FAQ 中按 Pa 取 8.314 的单位说明保留）。" },
 { slug: "chemistry/limiting-reagent",
     inputs: { mA: "10", MA: "40", a: "1", mB: "15", MB: "60", b: "2", MP: "18", c: "1" },
     expect: ["0.2500", "0.2500", "0.1250", "2.250"],
@@ -149,6 +170,13 @@ const CASES = [
     inputs: { pH: "3" },
     expect: ["1.000e-3", "3.000"],
     ref: "[H+]=10^-3=1.000e-3；回算pH=3.000" },
+{ slug: "chemistry/ph-to-h", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/ph-to-h.html','utf8');var ok=h.indexOf('__invalid')>=0&&h.indexOf('if(__invalid){')>=0&&h.indexOf('__tb.innerHTML')>=0&&h.indexOf('不在本页范围')>=0&&h.indexOf('数学上可能')<0;document.getElementById('__tbProbe').textContent='PHCLEAR '+(ok?'OK':'BAD');"], expect:["PHCLEAR OK"], ref:"复核重做：pH 超 0–14 时主结果报错但明细表/旧值未清、仍可导出，且 FAQ 称负 pH 数学可行。修复：extras 用原始值+有限性校验，无效时清空明细表、不写历史；FAQ/LD/deepdive/指南同步为超出范围不代入公式。源码探针断言无效清空分支与旧 FAQ 表述移除。" },
+{ slug: "chemistry/concentration-20", inputs:{ vVal:"100", c1:"5", c2:"10", cs:"20" },
+    expect: ["50.00", "33.33", "150.00"],
+    ref: "独立复算：提浓直接补原液 x=V(c2−c1)/(cs−c2)=100×5/10=50.00 L；恒容置换排/补 D=V(c2−c1)/(cs−c1)=100×5/15=33.33 L（误用直接补加量 50 L 会得 12.5%）；直接补加后容量=150.00 L。默认 200/5/8/100 不命中。" },
+{ slug: "chemistry/concentration-20", inputs:{ vVal:"100", c1:"10", c2:"5", cs:"20" },
+    expect: ["100.00", "50.00", "200.00"],
+    ref: "独立复算：稀释直接补水 x=V(c1−c2)/c2=100×5/5=100.00 L；恒容置换 D=V(c1−c2)/c1=100×5/10=50.00 L；直接补加后容量=200.00 L。" },
   {
     slug: "chemistry/poh-to-ph",
     inputs: { OH: "2.5e-5" },
@@ -358,6 +386,13 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"ms\":\"42\",\"msol\":\"42\"}，输出区含「溶剂质量 (g) 42.0000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "chemistry/mass-percent",
+    "inputs": { "ms": "20", "msol": "10" },
+    "clicks": ["calcTool()"],
+    "expect": ["溶质质量须在 0 至溶液质量之间"],
+    "ref": "守卫：溶质 20 g 超过溶液 10 g 属非法关系，主计算应拒绝并提示质量关系，不得输出 200% 或负溶剂；默认态不含该提示 ⇒ 判别力。"
+  },
+  {
     "slug": "chemistry/mass-fraction",
     "inputs": {
       "ms": "42",
@@ -403,6 +438,14 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n1\":\"42\",\"n2\":\"42\",\"n3\":\"42\"}，输出区含「摩尔分数 (%) 33.33 组分3」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/mole-fraction",
+    inputs: { n1: "0", n2: "1", n3: "1" },
+    expect: ["0.00", "50.00", "50.00", "组分1", "组分2", "组分3"],
+    ref: "零组分保留原始索引标签并显示 0.00%，不被过滤后重编号：n1=0/n2=1/n3=1 ⇒ 组分1 0.00%、组分2 50.00%、组分3 50.00%，总 2.0000。" },
+  { slug: "chemistry/mole-fraction",
+    clicks: ["document.getElementById('n1').value='-1';document.getElementById('n2').value='1';calcTool();document.getElementById('__tbProbe').textContent='MFBAD '+(window.__mfOk===false?'OK':'BAD');"],
+    expect: ["MFBAD OK"],
+    ref: "负组分报错时 __mfOk=false，extras 不写共享历史；不能把无效记录当作有效结果入库。" },
   {
     "slug": "chemistry/molarity",
     "inputs": {
@@ -413,6 +456,12 @@ const CASES = [
       "(mmol/L) 42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"V\":\"42\"}，输出区含「(mmol/L) 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "chemistry/molarity",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/molarity.html','utf8');var ok=h.indexOf('V=0.25 L')>=0&&h.indexOf('V=250 mL，工具输出')<0;document.getElementById('__tbProbe').textContent='MOLUNIT '+(ok?'OK':'BAD');"],
+    "expect": ["MOLUNIT OK"],
+    "ref": "示例体积口径与输入框（L）一致：250 mL 先换算成 0.25 L 再输入，c=0.5/0.25=2.0 mol/L；不再让用户直接填 250 得到 0.002 mol/L。"
   },
   {
     "slug": "chemistry/nernst-equation",
@@ -447,6 +496,10 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"C\":\"42\",\"Ka\":\"42\"}，输出区含「 (mol/L) -1.623 pH 15.623」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
+  { slug: "chemistry/ph-from-ka",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/ph-from-ka.html','utf8');var ok=h.indexOf('2*Ka*C/(Ka+')>=0&&h.indexOf('isFinite(h)&&h>0')>=0&&h.indexOf('明细与历史记录已停止写入')>=0&&h.indexOf('水的自解离')>=0;document.getElementById('__tbProbe').textContent='PHKA '+(ok?'OK':'BAD');"],
+    expect: ["PHKA OK"],
+    ref: "弱酸 pH：① 用有理化式 2KaC/(Ka+√(Ka²+4KaC)) 避免两项相近相减消减；② 结果非有限正值时 __pfkOk=false、不写明细与历史；③ 浓度过低（h<1e-7 或 C<1e-6）注明模型忽略水自解离、极稀酸接近中性 pH≈7。" },
   {
     "slug": "chemistry/ph-to-h",
     "inputs": {
@@ -589,6 +642,37 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/voltage-current-1.html','utf8');var ok=h.indexOf('o.efficiency>=0&&o.efficiency<=100')>=0&&h.indexOf('if(!window.__vc1Valid) return;')>=0;document.getElementById('__tbProbe').textContent='VC1VALID '+(ok?'OK':'BAD');"],
     "expect": ["VC1VALID OK"],
     "ref": "readInputs 校验效率 0–100%、电压非负；无效计算置 __vc1Valid=false，extras 不写共享历史。"
+  },
+  {
+    "slug": "chemistry/ratio-50",
+    "inputs": { v0: "60", v1: "40", v2: "100", v3: "10", v4: "80" },
+    expect: ["66.00", "44.00", "110.00", "8.00", "40.0", "温升可控，自然散热可行"],
+    ref: "独立复算：amtA=100*60/100=60、amtB=40；裕量=100*10%=10，safeA=66、safeB=44、safeTotal=110；放热=100*80=8000 kJ=8.00 MJ，温升=8000/(100*2.0)=40.0℃，≤50 → 自然散热可行。"
+  },
+  {
+    "slug": "chemistry/ratio-50",
+    "inputs": { v0: "60", v1: "40", v2: "100", v3: "10", v4: "" },
+    expect: ["反应热未填写", "未估算温升"],
+    ref: "反应热留空不再按 80 kJ/kg 默认代入：不生成温升卡片与散热结论，只提示补充反应热；结果中也不出现自然散热/温升可控判定。"
+  },
+  {
+    "slug": "chemistry/ratio-50",
+    "inputs": { v0: "60", v1: "40", v2: "100", v3: "-5", v4: "80" },
+    expect: ["安全余量须在 0–100%"],
+    ref: "负安全余量必须被有效性校验阻止，不得生成减少后的安全备量；字段标错与计算校验共用同一非负区间判断。"
+  },
+  {
+    "slug": "chemistry/detector-concentration",
+    "inputs": {},
+    "clicks": ["var fs=globalThis.__tbFs;var names=['detector-concentration','detector-concentration-1','detector-concentration-2'];var bad=[];names.forEach(function(n){var h=fs.readFileSync(process.cwd()+'/tools/chemistry/'+n+'.html','utf8');if(h.indexOf('标准要求')>=0||h.indexOf('符合标准要求')>=0||h.indexOf('标准值依据')>=0||/GB\\/T (6144|5750|9724|19077)/.test(h))bad.push(n);});var ok=bad.length===0;document.getElementById('__tbProbe').textContent='DEMOTHRESH '+(ok?'OK':'BAD '+bad.join(','));"],
+    "expect": ["DEMOTHRESH OK"],
+    "ref": "消毒/切削液/粉体三检测页阈值未经逐条产品-标准-条款核实：表头改「演示参考范围」，结论不再称符合标准要求，子标签去掉未核实的 GB/T 编号，说明注明演示阈值不代表产品合格。源码探针断言三页无残留标准要求/标准值依据/未核实 GB/T 编号。"
+  },
+  {
+    slug:"chemistry/boiling-point-elevation",
+    clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/boiling-point-elevation.html','utf8');var ok=h.indexOf('溶液沸点 = T_b0 + ΔT_b')>=0&&h.indexOf('纯溶剂沸点 T_b0')>=0&&h.indexOf('100 + ΔT_b')<0;document.getElementById('__tbProbe').textContent='BPEP3B '+(ok?'OK':'BAD');"],
+    expect:["BPEP3B OK"],
+    ref:"p3b：公式说明与结果口径统一为输入纯溶剂沸点 T_b0 基准，不再固定写 100°C/以水为基准；压力条件输入仍未提供，判读以 101325 Pa 为参考。"
   }
 
 ];

@@ -151,7 +151,7 @@
       </div>
     </div>
 
-    <h3 style="margin:16px 0 8px;">各企业数据（单位：万元）</h3>
+    <h3 style="margin:16px 0 8px;">各企业数据<span id="compUnit">（单位：万元）</span></h3>
     <div id="comps"></div>
     <div class="toolbar" style="margin-top:8px;">
       <button type="button" class="btn" onclick="addComp()">+ 添加企业</button>
@@ -179,8 +179,8 @@
 <div id="msChart"></div>
 <div class="card" id="msTableCard" style="display:none">
   <h3 id="msTableTitle"></h3>
-  <button type="button" class="tbk-export-btn" data-tgt="">导出 CSV</button>
-<table class="data-table">
+  <button type="button" class="tbk-export-btn" data-tgt="msTable">导出 CSV</button>
+<table class="data-table" id="msTable">
     <thead><tr><th id="msTh0" scope="col"></th><th id="msTh1" scope="col"></th><th id="msTh2" scope="col"></th><th id="msTh3" scope="col"></th><th id="msTh4" scope="col"></th></tr></thead>
     <tbody id="msTbody"></tbody>
   </table>
@@ -192,6 +192,7 @@
   <div class="card">
     <h3>HHI 与市场集中度参考</h3>
     <div id="refTable"></div>
+    <p id="refNote" style="font-size:12px;color:var(--text-muted);margin-top:8px;"></p>
   </div>
 
 <!-- Formula & Standard References -->
@@ -270,14 +271,20 @@ var comps = [
 ];
 var colors = ['#FF6B35','#7C3AED','#00796B','#92400E','#1D4ED8','#B91C1C','#065F46','#EC4899'];
 
+function __msUnit(metric){
+  return ({'销售额':'万元','销量':'件/台','用户数':'人'})[metric]||'';
+}
 function renderComps(){
   var box = document.getElementById('comps');
   box.innerHTML='';
+  var metric=document.getElementById('metric').value, unit=__msUnit(metric);
+  var cu=document.getElementById('compUnit'); if(cu) cu.textContent='（单位：'+unit+'）';
   comps.forEach(function(c, i){
     var row = document.createElement('div');
     row.className = 'comp-row';
     var nameInp = '<div style="flex:1;"><label>企业名称</label><input type="text" value="'+ToolBox.escHtml(c.name)+'" oninput="comps['+i+'].name=this.value;calc()" aria-label="企业名称"></div>';
-    var valInp = '<div style="flex:1;"><label>'+document.getElementById('metric').value+'（万元）</label><input type="number" value="'+c.value+'" min="0" oninput="comps['+i+'].value=+this.value;calc()" placeholder="如 '+c.value+'" aria-label="企业销售额（万元）"></div>';
+    var valTxt=(c.value==null||String(c.value).trim()===''||!isFinite(+c.value))?'':c.value;
+    var valInp = '<div style="flex:1;"><label>'+metric+'（'+unit+'）</label><input type="number" value="'+valTxt+'" min="0" oninput="comps['+i+'].value=this.value.trim().length?Number(this.value):null;calc()" placeholder="如 '+valTxt+'" aria-label="企业'+metric+'（'+unit+'）"></div>';
     var delBtn = comps.length>2 ? '<button type="button" class="del-btn" onclick="delComp('+i+')" title="删除" aria-label="删除">×</button>' : '';
     const __g2=nameInp+valInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
@@ -289,18 +296,31 @@ function delComp(i){ if(comps.length<=2){ToolBox.showToast(i18nText('toast.msg56
 
 function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
+function __msClear(){
+  window.__msValid=false;
+  var pie=document.getElementById('pie'); if(pie&&pie.getContext){pie.getContext('2d').clearRect(0,0,pie.width,pie.height);}
+  var mt=document.getElementById('msTbody'); if(mt) mt.innerHTML='';
+  var mc=document.getElementById('msChart'); if(mc) mc.innerHTML='';
+}
 function calc(){
   var metric = document.getElementById('metric').value;
-  var total = comps.reduce(function(s,c){return s+(+c.value||0);},0);
+  var unit = __msUnit(metric);
+  var cu=document.getElementById('compUnit'); if(cu) cu.textContent='（单位：'+unit+'）';
+  var hasMissing = comps.some(function(c){ return c.value==null||String(c.value).trim()===''||!isFinite(Number(c.value)); });
+  var total = comps.reduce(function(s,c){return s+(Number(c.value)||0);},0);
   // 份额合计必须为正、且不允许负值（负份额会让占比与饼图反转）
-  var hasNeg = comps.some(function(c){ return (+c.value || 0) < 0; });
+  var hasNeg = comps.some(function(c){ return Number(c.value)<0; });
+  if(hasMissing){
+    document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">⚠ 请填写所有企业的'+metric+'；确为 0 请明确输入 0，空白不再按 0 处理。</p>';
+    document.getElementById('hhiBox').innerHTML='';document.getElementById('shareBars').innerHTML='';document.getElementById('resultTable').innerHTML='';__msClear();return;
+  }
   if(total<=0 || hasNeg){
-    var msg = hasNeg ? '份额不能为负数：请检查各企业的'+metric+'输入（当前合计 '+total+' 万元）。'
-                     : '各企业'+metric+'合计须大于 0，当前合计 '+total+' 万元。';
+    var msg = hasNeg ? '份额不能为负数：请检查各企业的'+metric+'输入（当前合计 '+total+' '+unit+'）。'
+                     : '各企业'+metric+'合计须大于 0，当前合计 '+total+' '+unit+'。';
     document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
     document.getElementById('hhiBox').innerHTML='';
     document.getElementById('shareBars').innerHTML='';
-    document.getElementById('resultTable').innerHTML='';
+    document.getElementById('resultTable').innerHTML='';__msClear();
     return;
   }
   var sorted = comps.slice().sort(function(a,b){return b.value-a.value;});
@@ -314,9 +334,10 @@ function calc(){
     document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">请至少填写一家具名企业；「其他」为合并口径，不能单独用于集中度测算。</p>';
     document.getElementById('hhiBox').innerHTML='';
     document.getElementById('shareBars').innerHTML='';
-    document.getElementById('resultTable').innerHTML='';
+    document.getElementById('resultTable').innerHTML='';__msClear();
     return;
   }
+  window.__msValid=true;
   // HHI（份额用百分比平方求和，标准 HHI 用 0-1 比例平方×10000）
   var hhiKnown = named.reduce(function(s,sr){return s+Math.pow(sr.pct,2);},0);
   // CR4 前4名集中度（仅具名企业）
@@ -343,7 +364,7 @@ function calc(){
   var barsHtml = '<h3 style="margin-top:16px;">市场份额</h3>';
   shares.forEach(function(sr, i){
     barsHtml += '<div class="share-bar" style="width:'+Math.max(sr.pct,8)+'%;background:'+colors[i%colors.length]+';">'+
-      sr.name+'　'+sr.pct.toFixed(1)+'%</div>';
+      ToolBox.escHtml(sr.name)+'　'+sr.pct.toFixed(1)+'%</div>';
   });
   const __g4=barsHtml;document.getElementById('shareBars').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
@@ -353,7 +374,7 @@ function calc(){
   });
   rows.push(['—',__tbSt('合计','Total'),total.toLocaleString('zh-CN'),'100%']);
   const __g5=ToolBox.createTable(
-    ['排名','企业',metric+'(万元)','市场份额'], rows);document.getElementById('resultTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    ['排名','企业',metric+'('+unit+')','市场份额'], rows);document.getElementById('resultTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   drawPie(shares);
 
@@ -367,15 +388,17 @@ function calc(){
   else if(hhiKnown<1800) tip = '市场为低度寡占，头部企业有一定优势但竞争仍较充分。';
   else if(hhiKnown<3000) tip = '市场为中度寡占，头部企业话语权较强，需关注差异化竞争。';
   else tip = '市场高度集中，头部企业主导，新进入者门槛高。';
-  if(named[0].pct>50) tip += ' 第一名 '+named[0].name+' 占据 '+named[0].pct.toFixed(1)+'%，处于绝对领先。';
+  if(named[0].pct>50) tip += ' 第一名 '+ToolBox.escHtml(named[0].name)+' 占据 '+named[0].pct.toFixed(1)+'%，处于绝对领先。';
   const __g6=tip;tipBox.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 
 function drawPie(shares){
   var canvas = document.getElementById('pie');
+  if(!canvas||!canvas.getContext)return;
   var ctx = canvas.getContext('2d');
   var cx=120, cy=120, r=100;
   ctx.clearRect(0,0,240,240);
+  if(!shares||!shares.length)return;
   var start = -Math.PI/2;
   shares.forEach(function(sr, i){
     var angle = sr.pct/100*Math.PI*2;
@@ -412,6 +435,7 @@ function buildRef(){
     ['≥ 3000','高度寡占','少数企业主导']
   ];
   const __g7=ToolBox.createTable(['HHI','市场类型','特征'], rows);document.getElementById('refTable').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  var rn=document.getElementById('refNote');if(rn)rn.textContent='说明：1000/1800/3000 为常见描述性分档，并非任何司法辖区的监管认定；仅凭 HHI 也不能直接判定新进入门槛，仍需结合资本、牌照、渠道与客户转换成本评估。';
 }
 
 renderComps();
@@ -546,12 +570,13 @@ function applySharePreset(kind){
   function ms_render(){
     if(typeof TBKit==='undefined'||!TBKit.chart) return;
     if(!document.getElementById('msChart')) return;
+    if(!window.__msValid){var mt0=document.getElementById('msTbody');if(mt0)mt0.innerHTML='';var mc0=document.getElementById('msChart');if(mc0)mc0.innerHTML='';return;}
     var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
     var g=ms_groups();
     TBKit.chart.bar('#msChart',{labels:g.map(function(x){return x.name;}),series:[{name:en?'Share %':'占比%',data:g.map(function(x){return x.pct;})}],height:300,title:en?'Market Share (%)':'市场占比(%)'});
     var t=document.getElementById('msTbody'); if(!t) return;
     var cum=0;
-    t.innerHTML=g.map(function(x,i){ cum+=x.pct; return '<tr><td>'+(i+1)+'</td><td>'+x.name+'</td><td>'+x.val+'</td><td>'+x.pct+'%</td><td>'+Math.round(cum*10)/10+'%</td></tr>'; }).join('');
+    t.innerHTML=g.map(function(x,i){ cum+=x.pct; return '<tr><td>'+(i+1)+'</td><td>'+ToolBox.escHtml(x.name)+'</td><td>'+x.val+'</td><td>'+x.pct+'%</td><td>'+Math.round(cum*10)/10+'%</td></tr>'; }).join('');
     var tt=document.getElementById('msTableTitle'); if(tt) tt.textContent=en?'Share Detail':'占比明细';
     var hs=[['msTh0','#'],['msTh1',en?'Company':'企业'],['msTh2',en?'Value':'数值'],['msTh3',en?'Share':'占比'],['msTh4',en?'Cumulative':'累计']];
     hs.forEach(function(p){var el=document.getElementById(p[0]); if(el) el.textContent=p[1];});

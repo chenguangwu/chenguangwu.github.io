@@ -592,6 +592,8 @@ function addToCompare() {
   data.fuelCost = Math.round(fuelCost);
   data.total = Math.round(total);
   data.perPerson = Math.round(perPerson);
+  data.totalRaw = total;
+  data.perPersonRaw = perPerson;
   data.name = '车辆' + (compareList.length + 1);
   
   compareList.push(data);
@@ -624,6 +626,7 @@ function renderCompare() {
         </div>
         <div class="compare-row">
           <div class="compare-item"><div class="v">¥${item.total}</div><div class="l">总费用</div></div>
+          <div class="compare-item"><div class="v">${item.distance} km</div><div class="l">总里程</div></div>
           <div class="compare-item"><div class="v">${item.fuel}${amountUnit}</div><div class="l">${ev ? '耗电量' : '耗油量'}</div></div>
           <div class="compare-item"><div class="v">¥${item.fuelCost}</div><div class="l">${ev ? '电费' : '油费'}</div></div>
           <div class="compare-item"><div class="v">¥${item.perPerson}</div><div class="l">人均</div></div>
@@ -635,11 +638,17 @@ function renderCompare() {
   });
 
   if (compareList.length >= 2) {
-    const minTotal = Math.min(...compareList.map(c => c.total));
-    const cheapest = compareList.find(c => c.total === minTotal);
+    const sameDistance = compareList.every(c => Number(c.distance) === Number(compareList[0].distance));
+    const samePeople = compareList.every(c => Number(c.people) === Number(compareList[0].people));
+    const minTotalRaw = Math.min(...compareList.map(c => c.totalRaw != null ? c.totalRaw : c.total));
+    const cheapest = compareList.find(c => (c.totalRaw != null ? c.totalRaw : c.total) === minTotalRaw);
+    const conditionNote = (sameDistance && samePeople)
+      ? '同里程、同人数条件下按未舍入总费用比较。'
+      : '各方案里程或人数不一致，以下总额/人均仅按各自条件列出，不能直接判定为同程车辆成本优势。';
     html += `
       <div class="tip-box tip-success" style="margin-top:12px;">
-        ✅ <strong>最省钱方案：</strong>${ToolBox.escHtml(cheapest.name)}，总费用 ¥${cheapest.total}，人均 ¥${cheapest.perPerson}
+        ✅ <strong>总额最低方案：</strong>${ToolBox.escHtml(cheapest.name)}，总费用 ¥${cheapest.total}，人均 ¥${cheapest.perPerson}<br>
+        <span style="font-size:12px;color:var(--text-muted);">${conditionNote}</span>
       </div>
     `;
   }

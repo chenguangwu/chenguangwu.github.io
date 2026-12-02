@@ -329,6 +329,13 @@ const CASES = [
     ref: "EL-J61：英文副标题与权威源改为真实物理量换算，不再虚标分数/等级/页码/字数；旧版三处矛盾。",
   },
   {
+    slug: "edu/edu-unit-converter",
+    inputs: { fromVal: "7" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/edu-unit-converter.html','utf8');var calls=h.split('cancelHistorySave();').length-1;var mountBlock=h.slice(h.indexOf('TBKit.history.mount'));var srcOk=calls>=4&&mountBlock.indexOf(\"cancelHistorySave()\")>=0&&mountBlock.indexOf(\"switchTabByName('calc')\")>=0&&mountBlock.indexOf('try{ convert(true); }')>=0&&mountBlock.indexOf('switchTab();')<0;document.getElementById('__tbProbe').textContent='UNITCLR '+(srcOk?'OK':'BAD calls='+calls);"],
+    expect: ["UNITCLR OK"],
+    ref: "复核重做：清空历史、原生历史回放、共享历史回放三条路径都必须取消 800ms 待保存定时器（旧码仅 convert 静默/清空输入时取消）；共享回放路径取消计时、静默重算并切回转换页，不再无参调 switchTab 命中 tab-undefined。桩内 setTimeout 立即执行，待保存回调不可捕获，故按源码调用点断言：cancelHistorySave() 调用 ≥4 处，mount 回调块内含 cancelHistorySave/convert(true)/switchTabByName 且无裸 switchTab()。旧码调用仅 1 处 ⇒ calls=1 转红。",
+  },
+  {
     slug: "edu/study-planner",
     inputs: { dailyHours: "7" },
     clicks: ["var mk=document.getElementById('dailyHours').value;var t=document.getElementById('statToday').textContent;document.getElementById('__tbProbe').textContent='INIT0 '+(mk==='7'&&String(t).trim()==='0'?'OK':'BAD');"],
@@ -362,6 +369,12 @@ const CASES = [
     clicks: ["var mk=document.getElementById('dailyHours').value;editSubject(0,'数学',0);document.getElementById('__tbProbe').textContent='PROG0 '+(mk==='7'&&data.subjects[0].progress===0?'OK':'BAD');"],
     expect: ["PROG0 OK"],
     ref: "EL-J59：科目进度可设为 0；旧版 parseInt(0)||s.progress 回退到 45。",
+  },
+  {
+    slug: "edu/study-planner",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/study-planner.html','utf8');var seg=h.slice(h.indexOf('var before='),h.indexOf('renderSubjects();renderSubjectOptions()'));var srcOk=seg.indexOf('localStorage.setItem(DATA_KEY,before.data)')>=0&&seg.indexOf('data=JSON.parse(before.data)')>=0;document.getElementById('__tbProbe').textContent='PLANROLLBACK '+(srcOk?'OK':'BAD');"],
+    expect: ["PLANROLLBACK OK"],
+    ref: "复核重做：导入先持久化 DATA_KEY 再写历史；历史写入失败时回滚必须同时恢复持久化 DATA_KEY（旧码只恢复内存 data 与历史键，刷新后主数据仍是导入值）。探针定位 before 快照到渲染之间的 catch 段，断言含 DATA_KEY 回写。旧码缺该行 ⇒ srcOk=false。",
   },
   {
     slug: "edu/study-planner",
@@ -2010,6 +2023,12 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var ok=h.indexOf('function markWrongCorrect')>=0&&h.indexOf('hit.c>=2')>=0&&h.indexOf('function removeCurrentWrong')>=0&&h.indexOf('id=\"removeWrongBtn\"')>=0;document.getElementById('__tbProbe').textContent='FLAGWRONG '+(ok?'OK':'BAD');"],
   expect: ["FLAGWRONG OK"],
   ref: "错题本改存 {n,c}：错题复习答对累计 2 次自动移出，另提供「移除当前错题」按钮；修复前只能清空整本。"
+},
+{
+  slug: "edu/flag-quiz",
+  clicks: ["var origSet=localStorage.setItem.bind(localStorage);localStorage.setItem=function(){};var persisted=saveWrongEntries([{n:'PROBEFLAG',c:0}]);localStorage.setItem=origSet;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/flag-quiz.html','utf8');var srcOk=h.indexOf('localStorage.getItem(WRONG_KEY)!==raw')>=0;document.getElementById('__tbProbe').textContent='FLAGPERS '+((persisted===false&&srcOk)?'OK':'BAD p='+persisted+' s='+srcOk);"],
+  expect: ["FLAGPERS OK"],
+  ref: "复核重做：common.js 存储兜底吞掉配额/权限异常后 setItem 不抛错，旧保存函数照常返回 true，导致已掌握/已移除提示与实际存储不符。模拟吞错（setItem 空实现）后必须回读比对并返回 false；旧码无回读 ⇒ persisted=true 转红。",
 },
 {
   slug: "edu/word-count-pages",

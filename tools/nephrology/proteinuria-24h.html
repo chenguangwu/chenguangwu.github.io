@@ -257,11 +257,17 @@
 function calc(){
   var protRaw=String(document.getElementById('protein24h').value||'').trim();
   var prot=parseFloat(protRaw);
-  var uVol=parseFloat(document.getElementById('uVol').value)||0;
+  var uVolRaw=String(document.getElementById('uVol').value||'').trim();
+  var uVol=uVolRaw===''?null:parseFloat(uVolRaw);
 
   // 空值不得按 0 处理：留空会被判为「正常」，属缺项当正常
   if(protRaw===''||!isFinite(prot)||prot<0||prot>50){
     document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效的 24h 尿蛋白定量（0–50 g/d）；留空不判读，也不按 0 计为正常。</p>';
+    ['resultRefBar','proteinuria_24hTable','proteinuria_24hChart','proteinuria_24hDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+    return;
+  }
+  if(uVol!==null&&(!isFinite(uVol)||uVol<0)){
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 24h 尿量须为非负有限值；请修正后再计算浓度。</p>';
     ['resultRefBar','proteinuria_24hTable','proteinuria_24hChart','proteinuria_24hDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
@@ -284,7 +290,9 @@ function calc(){
 
   var html='<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+prot.toFixed(2)+'</div><div class="label">24h尿蛋白 (g/d)</div></div>';
-  if(uVol>0){
+  if(uVol===null){
+    html+='<div class="data-card"><div class="num" style="color:'+color+';">—</div><div class="label">尿蛋白浓度（未填尿量）</div></div>';
+  }else if(uVol>0){
     var conc=prot*1000/uVol; // g/L → mg/mL → 计算
     html+='<div class="data-card"><div class="num" style="color:'+color+';">'+conc.toFixed(1)+'</div><div class="label">尿蛋白浓度 (g/L)</div></div>';
   }

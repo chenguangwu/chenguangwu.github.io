@@ -369,7 +369,14 @@ function tLit(v){
   if(typeof v==='boolean') return v?'true':'false';
   if(typeof v==='number') return String(v);
   if(v instanceof Array) return '['+v.map(tLit).join(', ')+']';
-  return '"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"';
+  return '"'+String(v)
+    .replace(/\\/g,'\\\\')
+    .replace(/"/g,'\\"')
+    .replace(/\n/g,'\\n')
+    .replace(/\r/g,'\\r')
+    .replace(/\t/g,'\\t')
+    .replace(/\u0008/g,'\\b')
+    .replace(/\u000c/g,'\\f')+'"';
 }
 function tVal(s){
   s=s.trim();
@@ -422,15 +429,20 @@ function tPath(parts){ return parts.map(tKey).join('.'); }
 function dumpTable(t,sort,prefix){
   prefix=prefix||[];
   var out=''; var keys=Object.keys(t); if(sort)keys=keys.slice().sort();
+  // 第一轮：纯标量键。
   for(var i=0;i<keys.length;i++){ var k=keys[i]; var v=t[k];
     if(!(v!==null && typeof v==='object')) out+=tKey(k)+' = '+tLit(v)+'\n'; }
+  // 第二轮：标量数组（必须在子表之前输出，否则重复元素会被后续 [父.子] 表头归到子表）。
+  for(var i=0;i<keys.length;i++){ var k=keys[i]; var v=t[k];
+    if(v instanceof Array && !(v.length && typeof v[0]==='object' && v[0]!==null)) out+=tKey(k)+' = '+tLit(v)+'\n'; }
+  // 第三轮：子表与表数组。
   for(var i=0;i<keys.length;i++){ var k=keys[i]; var v=t[k];
     if(v instanceof Array){
       if(v.length && typeof v[0]==='object' && v[0]!==null){
         // 表数组表头必须带父前缀，否则嵌套的重复元素被提升到根级（回读后父表里没有该键）
         var sub=prefix.concat([k]);
         for(var a=0;a<v.length;a++){ out+='\n[['+tPath(sub)+']]\n'+dumpTable(v[a],sort,sub); }
-      } else { out+=tKey(k)+' = '+tLit(v)+'\n'; }
+      }
     } else if(v!==null && typeof v==='object'){
       var p2=prefix.concat([k]);
       out+='\n['+tPath(p2)+']\n'+dumpTable(v,sort,p2);

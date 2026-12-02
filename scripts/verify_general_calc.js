@@ -942,7 +942,7 @@ const CASES = [
     slug: "textile/strength-color-diff",
     inputs: { L1: "88", L2: "80", a1: "2.5", a2: "-1.5", b1: "-3", b2: "1", tol: "2" },
     clicks: ["calc()"],
-    expect: ["9.80 色差 ΔE 1 灰卡色牢度等级"],
+    expect: ["9.80 色差 ΔE 1 灰卡等级参考（非实测评级）"],
     ref: "ΔL = 80−88 = −8、Δa = −1.5−2.5 = −4、Δb = 1−(−3) = 4，灰色样卡 ΔE = √(8²+4²+4²) = √96 = 9.80；ΔC/ΔH 由色度角差导出，判定阈值 2。全部派生量随注入色值变化。",
   },
   // ---- BATCH240：密封寿命 / 硬度换算 / 冷负荷 / 制动力矩 / 维修工期 / 光刻分辨率 / 变压器选型 ----
@@ -1461,6 +1461,41 @@ const CASES = [
     clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='WX_DUR '+(t.indexOf('负时长不予接受')>=0&&t.indexOf('飘移')<0?'OK':'BAD');"],
     expect: ["WX_DUR OK"],
     ref: "悬停误差：悬停时长纳入非负有限校验，负时长不参与漂移量与精度评定；0 秒为合法输入。"
+  },
+  {
+    slug: "general/rechengxiangwenchapandu",
+    inputs: { amb: "25", eps: "0.95", dist: "10", netd: "", dt: "5" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='RX_EMPTY '+(t.indexOf('留空视为未填写')>=0&&t.indexOf('MRTD')<0?'OK':'BAD');"],
+    expect: ["RX_EMPTY OK"],
+    ref: "热成像温差：NETD 留空判缺失，不按 0 出 MRTD 与分辨力建议；距离/NETD/温差须非负有限，0 为合法输入。"
+  },
+  {
+    slug: "general/air-1",
+    inputs: { pm25: "12", pm10: "30", so2: "10", no2: "20", co: "0.5", o3: "40" },
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/general/air-1.html','utf8');var ok=src.indexOf('var hasPrimary=maxIAQI>50&&primaryKey')>=0&&src.indexOf('primaryValLabel')>=0;document.getElementById('__tbProbe').textContent='AIR_NOPRI '+(ok?'OK':'BAD');"],
+    expect: ["AIR_NOPRI OK"],
+    ref: "空气质量：AQI≤50 无首要污染物时，首要污染物浓度卡片显示「—」且标签不再带单位，不把最高单项浓度误标为首要污染物。"
+  },
+  {
+    slug: "general/turnover-2",
+    inputs: { vStock: "0", vDaily: "10", vLead: "15", vSafety: "7", vCost: "50" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='TO2_ZERO '+(t.indexOf('缺货，周转率不适用')>=0&&t.indexOf('Infinity')<0?'OK':'BAD');"],
+    expect: ["TO2_ZERO OK"],
+    ref: "库存周转：当前库存为 0 属合法缺货，周转率/周转天数标记为不适用并说明原因，不再除零出无穷值；建议库存、再订购点等可算指标继续显示。"
+  },
+  {
+    slug: "general/calc-power-spacing",
+    inputs: { roadW: "12", height: "10", lux: "20", power: "150", efficacy: "120", beamAngle: "180", uf: "0.4", mf: "0.7", layout: "2" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='CPS_ANGLE '+(t.indexOf('0~180°')>=0&&t.indexOf('推荐间距')<0?'OK':'BAD');"],
+    expect: ["CPS_ANGLE OK"],
+    ref: "路灯间距：配光全角限 0~180°，180° 正切趋于无穷、超 180° 得负间距；照度/功率/光效须 >0，利用/维护系数 0~1，避免除零与无意义方案。"
+  },
+  {
+    slug: "general/assessor-20",
+    inputs: { v1: "-1", v2: "15", v3: "100", v4: "" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='AS20_NEG '+(t.indexOf('负值不参与评分')>=0&&t.indexOf('A级')<0?'OK':'BAD');"],
+    expect: ["AS20_NEG OK"],
+    ref: "激光加工评分：精度/热影响/速度须非负有限，负数不触发满分；功率留空显示「—」不按 0 W 记录。"
   },
   {
     slug: "construction/calc-206",
@@ -2574,9 +2609,9 @@ const CASES = [
       "v2": "2"
     },
     "expect": [
-      "≥1.5倍 合格 ❌ 综合判定：不合格 部分项目不符合标准要求，请整改后重新检测"
+      "存在未达到本页示例阈值的项目"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v1\":\"42\",\"v3\":\"42\",\"v2\":\"2\"}，输出区含「≥1.5倍 合格 ❌ 综合判定：不合格 部分项目不符合标准要求，请整改后重新检测」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"v1\":\"42\",\"v3\":\"42\",\"v2\":\"2\"}，输出区含「存在未达到本页示例阈值的项目」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "general/detector-water-pressure",
@@ -2683,7 +2718,7 @@ const CASES = [
       "vColorFast": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n42\n请输入有效参数（纱支>0, 密度>0, 缩水率0~15%, 色牢度0~5级）\n暂无计算记录"
+      "请补全有效参数：经向缩水率须 0–15%"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vWarpNe\":\"42\",\"vWeftNe\":\"42\",\"vWarpD\":\"42\",\"vWeftD\":\"42\",\"vWarpShrink\":\"42\",\"vWeftShrink\":\"42\",\"vColorFast\":\"42\"}，输出区含「请输入有效参数（纱支>0, 密度>0,…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2822,7 +2857,7 @@ const CASES = [
       "v1": "tig"
     },
     "expect": [
-      "220 焊接电流 (A) 13 电弧电压 (V) 2.5 焊接速度 (mm/s) 1.10 热输入 (kJ/mm)",
+      "220 焊接电流 (A) 13 电弧电压 (V) 2.5 焊接速度 (mm/s) 1.10 热输入 (kJ/mm，经验参考)",
       "钨极氩弧焊 (TIG) · 保护气：Ar（纯氩）"
     ],
     "ref": "自动补强（B类零用例）：注入 v0=42 / v1=tig（默认 6 / smaw）⇒ TIG 电流 = min(42×35, 220) = 220 A、电压取 10~15 中值 13 V、速度取 2.5 mm/s ⇒ 热输入 = 220×13/(2.5×1000) = 1.10 kJ/mm；方法卡文案含「钨极氩弧焊 (TIG) · 保护气：Ar（纯氩）」。原锚含旧口径的「热输入偏高」与「暂无计算记录」——新页 1.10 判为「适中」且记录区文案已变，故改为上述强判别串（默认态 smaw/228A 不重合）。"
@@ -2920,7 +2955,7 @@ const CASES = [
       "beamD": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n2.2"
+      "参数须在合理范围：功率/焦距/光束直径＞0，M² 1–10，波长 100–2000 nm。"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"defocus\":\"42\",\"m2\":\"42\",\"focal\":\"42\",\"lambda\":\"42\",\"beamD\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n2.2」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3417,7 +3452,7 @@ const CASES = [
       "v3": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n原料气纯度须大于目标纯度，否则无法配制\n暂无计算记录"
+      "42.00 高纯气量 (Nm³/h)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"v0\":\"42\",\"v1\":\"42\",\"v2\":\"42\",\"v3\":\"42\"}，输出区含「42\n42\n42\n42\n原料气纯度须大于目标纯度，否则无法配制\n暂无计算记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3483,7 +3518,7 @@ const CASES = [
       "mu": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n108619"
+      "摩擦系数 μ 须在 0–1"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"rpm\":\"42\",\"force\":\"42\",\"speed\":\"42\",\"shoulder\":\"42\",\"mu\":\"42\"}，输出区含「42\n42\n42\n42\n42\n108619」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3672,7 +3707,7 @@ const CASES = [
       "tol": "42"
     },
     "expect": [
-      "0 黄蓝差 Δb 0.00 饱和度差 ΔC 0.00 色相差 ΔH 合格 判定（阈值42）\n暂无计算记录"
+      "0.00 色差 ΔE 5 灰卡等级参考（非实测评级）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"L1\":\"42\",\"a1\":\"42\",\"b1\":\"42\",\"L2\":\"42\",\"a2\":\"42\",\"b2\":\"42\",\"tol\":\"42\"}，输出区含「0 黄蓝差 Δb 0.00 饱和度差 ΔC 0.00 色相差 ΔH 合格 判定（…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

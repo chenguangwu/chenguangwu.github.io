@@ -306,20 +306,26 @@ function calcTool(){
 const ps=[num('p1'),num('p2'),num('p3')];
             const as=[num('a1'),num('a2'),num('a3')];
             const syms=['e1','e2','e3'].map(function(id){var v=String(document.getElementById(id).value||'').trim();return v.replace(/[^A-Za-z]/g,'').slice(0,2);});
-            if(syms.some(function(v){return !v;})){ToolBox.setResult('result','<p class="tip-error">请填写三个元素符号（仅字母，1–2 个字符）。</p>');return;}
-            for(var qi=0;qi<3;qi++){if(!(ps[qi]>=0)||!(as[qi]>0)){ToolBox.setResult('result','<p class="tip-error">质量百分数须 ≥0，原子量须 >0。</p>');return;}}
-            const moles=ps.map((p,i)=>p/as[i]);
-            const active=moles.filter(v=>v>0);
-            if(!active.length){ToolBox.setResult('result','<p class="tip-error">至少一个元素的质量百分数须大于 0。</p>');return;}
-            const min=Math.min.apply(null,active);
-            const ratios=moles.map(m=>(m/min));
+            for(var qi=0;qi<3;qi++){if(!(ps[qi]>=0)||!(ps[qi]<=100)||!(as[qi]>0)){ToolBox.setResult('result','<p class="tip-error">质量百分数须在 0–100 之间，原子量须 >0。</p>');return;}}
+            var pSum=ps.reduce(function(s,v){return s+v;},0);
+            var sumWarn='';
+            if(pSum<95||pSum>105){sumWarn='<p class="tip-error" style="margin-bottom:8px;">⚠ 质量百分数合计为 '+pSum.toFixed(1)+'%，未接近 100%（允许 ±5% 测量误差）；以下整数比按相对含量计算，请核对百分比。</p>';}
+            var entries=[];
+            for(var ei=0;ei<3;ei++){
+              if(ps[ei]<=0) continue; // 零含量组分不参与摩尔比与化学式
+              if(!syms[ei]){ToolBox.setResult('result','<p class="tip-error">请为质量百分数大于 0 的元素填写符号（仅字母，1–2 个字符）。</p>');return;}
+              entries.push({sym:syms[ei], p:ps[ei], a:as[ei], m:ps[ei]/as[ei]});
+            }
+            if(!entries.length){ToolBox.setResult('result','<p class="tip-error">至少一个元素的质量百分数须大于 0。</p>');return;}
+            const min=Math.min.apply(null,entries.map(function(e){return e.m;}));
+            const ratios=entries.map(function(e){return e.m/min;});
             var bestK=1,bestErr=1e9,bestInts=null;
             for(var kk=1;kk<=8;kk++){var ints=ratios.map(function(r){return Math.round(r*kk);});var err=Math.max.apply(null,ratios.map(function(r,i){return Math.abs(r*kk-ints[i]);}));if(err<bestErr){bestErr=err;bestK=kk;bestInts=ints;}}
             if(bestErr>0.15){ToolBox.setResult('result','<p class="tip-error">摩尔比不能稳定化为 1–8 倍整数比（最大偏差 '+bestErr.toFixed(3)+'），请核对质量分数与原子量。</p>');return;}
-            const formula=bestInts.map(function(v,i){return syms[i]+(v>1?v:'');}).join('');
-            const grid=ratios.map(function(r,i){return [bestInts[i],syms[i]+' 原子数（实验式）'];});
+            const formula=bestInts.map(function(v,i){return entries[i].sym+(v>1?v:'');}).join('');
+            const grid=ratios.map(function(r,i){return [bestInts[i],entries[i].sym+' 原子数（实验式）'];});
             grid.push([formula,'最简实验式']);
-            const __g2=dataGrid(grid);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+            const __g2=dataGrid(grid);ToolBox.setResult('result',sumWarn+(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('e1').value = 'C';
       document.getElementById('e2').value = 'H';

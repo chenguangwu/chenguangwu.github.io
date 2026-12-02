@@ -469,25 +469,32 @@ function decodeJwt() {
 }
 
 async function generateJwt() {
+  const outEl = document.getElementById('gen-output');
   try {
-    const payload = JSON.parse(document.getElementById('gen-payload').value);
+    const parsed = JSON.parse(document.getElementById('gen-payload').value);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      outEl.value = '';
+      throw new Error('Payload 必须是 JSON 对象（不能是数组、null 或字符串）');
+    }
+    const payload = parsed;
     const alg = document.getElementById('alg').value;
     const secret = document.getElementById('secret').value;
-    
+
     const header = { alg, typ: 'JWT' };
     const headerB64 = base64UrlEncode(JSON.stringify(header));
     const payloadB64 = base64UrlEncode(JSON.stringify(payload));
-    
+
     let signature = '';
     if (alg !== 'none') {
       const sigInput = headerB64 + '.' + payloadB64;
       signature = await hmacSign(alg, sigInput, secret);
     }
-    
+
     const token = headerB64 + '.' + payloadB64 + '.' + signature;
-    document.getElementById('gen-output').value = token;
+    outEl.value = token;
     ToolBox.showToast(i18nText('toast.msg012'), 'success');
   } catch(e) {
+    outEl.value = '';
     ToolBox.showToast('生成失败: ' + e.message, 'danger');
   }
 }

@@ -122,10 +122,10 @@
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按换行切分输入，逐行去首尾空白后只保留以 http 或 https 协议开头的行；一条都没有时提示请每行粘贴一个以协议开头的网址。不自动虚构 lastmod：日期留空时省略该字段，填写时校验 YYYY-MM-DD 的真实日期；逐行用 URL 解析校验 http/https，列出无效行并去重，再生成 url 节点，再拼上 XML 声明与站点地图命名空间声明的根节点。输出网址总数，并对整段 XML 做转义后在代码块中展示</div>
   <div class="formula-desc">生成供搜索引擎抓取的 XML Sitemap。</div>
   <ul class="formula-list">
-    <li><b>字段</b>：每个 URL 含 loc（地址）、lastmod（最后修改）、changefreq（更新频率）、priority（优先级）。</li>
+    <li><b>字段</b>：每个 URL 输出 loc（地址）；可选填 lastmod（最后修改日期），留空则省略。当前版本不提供 changefreq（更新频率）与 priority（优先级）的设置项。</li>
     <li><b>限制</b>：单个 sitemap 最多 5 万条 URL、未压缩不超过 50MB；超出需用 sitemap index 分片。</li>
     <li><b>提交</b>：在 robots.txt 中声明 Sitemap 地址，或通过搜索引擎站长平台提交。</li>
-    <li><b>说明</b>：sitemap 只是抓取线索，不保证收录；priority 仅供搜索引擎参考。</li>
+    <li><b>说明</b>：sitemap 只是抓取线索，不保证收录；changefreq 与 priority 仅为可选提示字段，本工具暂不输出。</li>
   </ul>
 </div>
 
@@ -163,7 +163,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="协议字段">Protocol fields</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="urlset 内每项含 loc，可选 lastmod / changefreq / priority">each url entry has loc plus optional lastmod and priority</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="urlset 内每项含 loc，可选 lastmod；本版本不输出 changefreq / priority">each url entry has loc and an optional lastmod; this version does not output changefreq or priority</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="sitemaps.org protocol">sitemaps.org protocol</td>
         </tr>
         <tr>
@@ -230,7 +230,8 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
+function escH(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+function escXml(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){var html='<div class="result-title">sitemap.xml</div>';
 var rawLines=document.getElementById('urls').value.split(/\n/), urls=[], invalid=[], seen={}, dup=0, hosts={};
@@ -246,8 +247,8 @@ var dateVal=String((document.getElementById('lastmod')||{}).value||'').trim();
 var dateOk=true;
 if(dateVal){ var d=new Date(dateVal+'T00:00:00Z'); dateOk=/^\d{4}-\d{2}-\d{2}$/.test(dateVal)&&!isNaN(d.getTime())&&d.toISOString().slice(0,10)===dateVal; }
 if(!dateOk){ html+='<p style="color:var(--danger)">⚠ lastmod 日期无效，请使用 YYYY-MM-DD 的真实日期。</p>'; document.getElementById('result').innerHTML=html; return; }
-if(!urls.length){html+='<p class="muted">请每行粘贴一个以 http(s):// 开头的 URL。</p>';if(invalid.length)html+='<p style="color:var(--danger)">无效行：'+escH(invalid.slice(0,8).join('；'))+(invalid.length>8?' …':'')+'</p>';const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));return;}
-var body=urls.map(function(u){return '  <url>\n    <loc>'+escH(u)+'</loc>'+(dateVal?'\n    <lastmod>'+dateVal+'</lastmod>':'')+'\n  </url>';}).join('\n');
+if(!urls.length){html+='<p class="muted">请每行粘贴一个以 http(s):// 开头的 URL。</p>';if(invalid.length)html+='<p style="color:var(--danger)">无效行：'+escH(invalid.slice(0,8).join('；'))+(invalid.length>8?' …':'')+'</p>';document.getElementById('result').innerHTML=html;return;}
+var body=urls.map(function(u){return '  <url>\n    <loc>'+escXml(u)+'</loc>'+(dateVal?'\n    <lastmod>'+dateVal+'</lastmod>':'')+'\n  </url>';}).join('\n');
 var xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+body+'\n</urlset>';
 html+='<div class="data-grid"><div class="data-card"><div class="num">'+urls.length+'</div><div class="label">URL 数</div></div></div>';
 html+='<p class="muted">lastmod：'+(dateVal?dateVal+'（仅写到日）':'未填写（输出中省略）')+'</p>';
@@ -255,7 +256,7 @@ if(invalid.length)html+='<p style="color:var(--danger)">⚠ 已跳过 '+invalid.
 if(dup)html+='<p class="muted">已去重 '+dup+' 条重复 URL。</p>';
 if(Object.keys(hosts).length>1)html+='<p class="muted">输入包含 '+Object.keys(hosts).length+' 个不同主机；跨站 URL 会原样写入，请确认它们都属于同一站点。</p>';
 html+='<pre class="code-box" style="white-space:pre;font-size:12px;overflow-x:auto;">'+escH(xml)+'</pre>';
-const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
+document.getElementById('result').innerHTML=html;}
 function resetForm(){document.getElementById('urls').value='https://example.com/\nhttps://example.com/about\nhttps://example.com/contact';
       calcTool();}
 calcTool();

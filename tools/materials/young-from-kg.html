@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入体积模量 K 与剪切模量 G，求弹性模量 E。">Back-calculate Young's modulus E = 9KG/(3K+G) from bulk modulus K and shear modulus G.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">E = 9KG/(3K+G)。 K=166.7,G=76.9 GPa → 约 200 GPa。</div>
+      <div class="formula-eq">E = 9KG/(3K+G)（各向同性线弹性，须 K>0、G>0）；K=166.7、G=76.9 GPa → 约 200 GPa。数值过小时 GPa 以科学计数法显示。</div>
       <p class="formula-desc">输入体积模量 K 与剪切模量 G，求弹性模量 E。</p>
     </div>
 
@@ -229,11 +229,11 @@
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
-      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">计算器基于 ISO 12944 标准，输入涂层厚度、腐蚀速率、环境等级（C1-C5）与已使用年限，计…</span></span>
+      <span class="rt-info"><span class="rt-name">防腐涂层寿命</span><span class="rt-desc">参考 ISO 12944 的环境等级与腐蚀速率量级，按“有效厚度÷厚度损失速率”给出线性示例外推的寿…</span></span>
     </a>
   </div>
 </div>
@@ -298,15 +298,18 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __isEn(){return !!(typeof TBKit!=="undefined"&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+function __fmtG(v){var g=v/1e9;return g>=0.01?g.toFixed(2):g.toExponential(3);}
 function calcTool(){
               var __ig=__tbInputGuard(['K', 'G'],["体积模量 K (Pa)", "剪切模量 G (Pa)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const K=num('K'),G=num('G');
+            if(!(K>0)||!(G>0)){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger);">'+(__isEn()?'Isotropic linear elasticity requires K > 0 and G > 0.':'各向同性线弹性要求体积模量 K>0、剪切模量 G>0。')+'</div>');return;}
             const E=9*K*G/(3*K+G);
             const __g2=dataGrid([
-                [(E/1e9).toFixed(2),'弹性模量 E (GPa)'],
-                [(K/1e9).toFixed(2), '体积模量 K (GPa)'],
-                [(G/1e9).toFixed(2), '剪切模量 G (GPa)'],
-                [(E/Math.max(G,1)).toFixed(4), 'E/G 比值']
+                [__fmtG(E),'弹性模量 E (GPa)'],
+                [__fmtG(K), '体积模量 K (GPa)'],
+                [__fmtG(G), '剪切模量 G (GPa)'],
+                [(E/G).toFixed(4), 'E/G 比值']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('K').value = '166.7e9';
@@ -321,14 +324,15 @@ function __young_from_kgExtras(){
     var K=num('K'),G=num('G');
     var E=9*K*G/(3*K+G);
     if (!isFinite(__young_from_kgNum('K')) || !isFinite(__young_from_kgNum('G'))) return;
+    if (!(K>0)||!(G>0)){var __t=document.getElementById('young_from_kgTable');if(__t)__t.innerHTML='';return;}
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#young_from_kgTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['弹性模量 E (GPa)', (E/1e9).toFixed(2)],
-            ['体积模量 K (GPa)', (K/1e9).toFixed(2)],
-            ['剪切模量 G (GPa)', (G/1e9).toFixed(2)],
-            ['E/G 比值', (E/Math.max(G,1)).toFixed(4)],
+            ['弹性模量 E (GPa)', __fmtG(E)],
+            ['体积模量 K (GPa)', __fmtG(K)],
+            ['剪切模量 G (GPa)', __fmtG(G)],
+            ['E/G 比值', (E/G).toFixed(4)],
         ]
     });
     TBKit.history.record({K:__young_from_kgRaw('K'), G:__young_from_kgRaw('G'), E:E});

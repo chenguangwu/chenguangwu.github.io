@@ -116,7 +116,7 @@
     <div class="input-row">
       <div>
         <label for="fromTz">源时区</label>
-        <select id="fromTz"></select>
+        <select id="fromTz" onchange="convert()"></select>
       </div>
       <div>
         <label for="fromTime">源时间</label>
@@ -275,17 +275,22 @@ const zones = [
 
 function setNow(){
   const now = new Date();
-  // 取本地时间，但格式化为本地输入值
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-  document.getElementById('fromTime').value = local.toISOString().slice(0, 16);
+  const fromTz = document.getElementById('fromTz').value;
+  // 以当前瞬间按所选源时区格式化墙面时间，避免把设备本地时间误按源时区解释
+  const fmt = new Intl.DateTimeFormat('sv-SE',{timeZone:fromTz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  const parts=fmt.formatToParts(now);
+  const g=p=>{const r=parts.find(x=>x.type===p);return r?r.value:'00';};
+  document.getElementById('fromTime').value=`${g('year')}-${g('month')}-${g('day')}T${g('hour')}:${g('minute')}`;
   convert();
 }
 
+var __lastMs=null;
 function convert(){
   const fromTz = document.getElementById('fromTz').value;
   const toTz = document.getElementById('toTz').value;
   const timeStr = document.getElementById('fromTime').value;
   if(!timeStr){
+    var __toTime=document.getElementById('toTime');if(__toTime)__toTime.value='';
     const __h0='<p style="color:var(--danger);">请选择源时间</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
@@ -298,6 +303,7 @@ function convert(){
   const offsetMs = getOffsetMinutes(fromTz, y, m, d, h, min) * 60000;
   const utcMs = Date.UTC(y, m-1, d, h, min) - offsetMs;
   const date = new Date(utcMs);
+  __lastMs = utcMs;
   // 格式化为目标时区
   const formatter = new Intl.DateTimeFormat('zh-CN', {
     timeZone: toTz,
@@ -366,9 +372,12 @@ function swapTz(){
   const tmp = fromSel.value;
   fromSel.value = toSel.value;
   toSel.value = tmp;
-  // 用目标时间作为新源时间
-  const t = document.getElementById('toTime').value;
-  if(t) document.getElementById('fromTime').value = t.replace(/(\d+)\/(\d+)\/(\d+),?\s*(\d+):(\d+)/, '$3-$1-$2T$4:$5').padStart(16, '0');
+  // 用上次计算的同一时刻，按新源时区（旧目标时区）的结构化分量回填，不解析本地化显示文本
+  if(typeof __lastMs === 'number' && __lastMs !== null){
+    const p = tzParts(fromSel.value, __lastMs);
+    const pad = function(n){ return String(n).padStart(2,'0'); };
+    document.getElementById('fromTime').value = `${p.year}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`;
+  }
   convert();
 }
 </script><script>

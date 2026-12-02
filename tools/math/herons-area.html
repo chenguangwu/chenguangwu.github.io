@@ -251,7 +251,9 @@ function __hraState(){
  const v={};for(const id of ['a','b','c']){const x=Number(raw(id));if(!Number.isFinite(x))return {error:__hraEn()?'Side lengths must be finite numbers.':'边长必须是有限数值。'};v[id]=x;}
  if(v.a<=0||v.b<=0||v.c<=0)return {error:__hraEn()?'Side lengths must all be greater than 0.':'三条边长都必须大于 0。'};
  if(!(v.a+v.b>v.c&&v.a+v.c>v.b&&v.b+v.c>v.a))return {error:__hraEn()?('These sides cannot form a triangle: any two sides must sum to more than the third (currently '+v.a+', '+v.b+', '+v.c+').'):('这三条边不能构成三角形：需满足任意两边之和大于第三边（当前 '+v.a+'、'+v.b+'、'+v.c+'）。')};
- var sp=(v.a+v.b+v.c)/2, area=Math.sqrt(sp*(sp-v.a)*(sp-v.b)*(sp-v.c));
+ var sp=(v.a+v.b+v.c)/2;
+ // 对数域求面积，避免四因子连乘在小边长时下溢为 0（面积本身仍在双精度范围内）
+ var area=Math.exp(0.5*(Math.log(sp)+Math.log(sp-v.a)+Math.log(sp-v.b)+Math.log(sp-v.c)));
  return {a:v.a,b:v.b,c:v.c,s:sp,area:area,R:v.a*v.b*v.c/(4*area)};
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
@@ -339,8 +341,7 @@ function __hraSweep(){
   if(hi<=lo)return null;
   for(var k=0;k<8;k++){
     var cv=lo+(hi-lo)*(k+1)/9;
-    var sp=(a+b+cv)/2, val=sp*(sp-a)*(sp-b)*(sp-cv);
-    var A=val>0?Math.sqrt(val):0;
+    var sp=(a+b+cv)/2, A=Math.exp(0.5*(Math.log(sp)+Math.log(sp-a)+Math.log(sp-b)+Math.log(sp-cv)));
     labels.push(__hraFmt(cv));
     dA.push(A);
     dS.push(sp);

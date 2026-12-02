@@ -137,17 +137,18 @@
 <div class="container" role="main">
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="⏲️ 世界时区转换器">World Timezone Converter</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="查看全球主要城市时间，便捷安排跨时区通话">World Timezone Converter - Convert values online for free and instantly.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="查看全球主要城市时间，便捷安排跨时区通话">Check current times across major world cities and schedule cross-timezone calls. Your device local time is the baseline; city offsets follow date-aware IANA time zone rules, including daylight saving.</p>
 
     <div class="input-row">
       <div>
         <label for="localTime">本地时间</label>
-        <input type="time" id="localTime" onchange="updateTime()">
+        <input type="time" id="localTime" onchange="markManual();updateTime()">
       </div>
       <div>
         <label for="localDate">日期</label>
-        <input type="date" id="localDate" onchange="updateTime()">
+        <input type="date" id="localDate" onchange="markManual();updateTime()">
       </div>
+      <button type="button" class="btn" onclick="resetLive()" aria-label="恢复实时时钟">恢复实时</button>
     </div>
 
     <div class="add-row">
@@ -301,7 +302,7 @@ function applyTzPreset(kind){
   var list = TZ_PRESETS[kind];
   if(!list) return;
   selectedCities = list.slice();
-  localStorage.setItem('tz_cities', JSON.stringify(selectedCities));
+  saveCities();
   document.getElementById('citySelect').innerHTML = '<option value="">'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Add a city...':'添加城市...')+'</option>';
   initSelect();
   render();
@@ -337,7 +338,7 @@ function addCity(){
   const c=document.getElementById('citySelect').value;
   if(c&&!selectedCities.includes(c)){
     selectedCities.push(c);
-    localStorage.setItem('tz_cities',JSON.stringify(selectedCities));
+    saveCities();
     const __h0='<option value="">添加城市...</option>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('citySelect').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('citySelect').innerHTML=__h0;
     initSelect();
     render();
@@ -345,10 +346,22 @@ function addCity(){
 }
 function removeCity(c){
   selectedCities=selectedCities.filter(x=>x!==c);
-  localStorage.setItem('tz_cities',JSON.stringify(selectedCities));
+  saveCities();
   const __h1='<option value="">添加城市...</option>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('citySelect').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('citySelect').innerHTML=__h1;
   initSelect();
   render();
+}
+var __tzManual=false;
+function markManual(){ __tzManual=true; }
+function resetLive(){
+  __tzManual=false;
+  document.getElementById('localTime').value='';
+  document.getElementById('localDate').value='';
+  render();
+}
+function saveCities(){
+  try{ localStorage.setItem('tz_cities',JSON.stringify(selectedCities)); }
+  catch(e){ if(window.ToolBox&&typeof ToolBox.showToast==='function') ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Local storage unavailable; this change stays on the current page.':'本地存储不可用，本次更改仅保留在当前页面','warning'); }
 }
 function updateTime(){
   render();
@@ -356,8 +369,14 @@ function updateTime(){
 function render(){
   const localT=document.getElementById('localTime').value;
   const localD=document.getElementById('localDate').value;
+  const hasT=!!localT, hasD=!!localD;
+  const grid=document.getElementById('clockGrid');
+  if(hasT!==hasD){
+    grid.innerHTML='<p style="color:var(--warning);padding:12px;">请补全日期与时间后再换算；清空任一项不会改动另一项。</p>';
+    return;
+  }
   let now;
-  if(localT&&localD){
+  if(hasT&&hasD){
     now=new Date(localD+'T'+localT);
   }else{
     now=new Date();
@@ -365,11 +384,12 @@ function render(){
     document.getElementById('localDate').value=fmtLocalDate(now);
   }
   const localOffset=-now.getTimezoneOffset()/60;
-  const grid=document.getElementById('clockGrid');
   let html='';
+  var usedFallback=false;
   selectedCities.forEach(c=>{
     const data=cities[c];
     const cityOffset=zoneOffset(now,data.tz);
+    if(cityOffset===null) usedFallback=true;
     const diff=(cityOffset===null?data.offset:cityOffset)-localOffset;
     const targetTime=new Date(now.getTime()+diff*3600000);
     // 用副本取各自城市的日历日，避免 setHours 原地改写 targetTime（曾导致所有城市恒显示 00:00）
@@ -387,6 +407,7 @@ function render(){
       <div class="diff">与本地时差 ${diff>=0?'+':''}${diff}小时</div>
     </div>`;
   });
+  if(usedFallback) html+='<p style="grid-column:1/-1;font-size:12px;color:var(--text-muted);">⚠ 部分城市浏览器不支持按时区查询偏移，已按固定偏移估算，夏令时可能不准。</p>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h2;
 }
 initSelect();
@@ -460,8 +481,7 @@ function __tzExport(){
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){__tzExtras();__tzTable();});}else{__tzExtras();__tzTable();}
 setInterval(()=>{
-  const localT=document.getElementById('localTime').value;
-  if(!localT)render();
+  if(!__tzManual) render();
 },60000);
 </script><script>
 // tool-intro折叠交互

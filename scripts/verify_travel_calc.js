@@ -14,6 +14,12 @@ const CASES = [
   "ref": "（2026-09-24 曾判「静态无 input/select/textarea ⇒ 结构性不可注入」，本批次推翻）无静态控件属实，但 tick() 只算 `DURATION-(Date.now()-startTime)/1000` 再写 #time ⇒ 倒推 startTime 即可控制读数，无需 start()（start() 会 setInterval，桩下进程不退出）。硬编码 startTime 前移 15 秒 ⇒ left=15.0 ⇒ #time = 「15.0s」；默认态 #time = 「30s」（reset() 写 DURATION+'s'，无 toFixed）⇒ 两态必然区分。旧锚「30.0s」恰是默认读数，判别力 0，已弃。"
 },
 {
+  "slug": "travel/aim-trainer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/aim-trainer.html','utf8');var ok=h.indexOf('let hits,expired,emptyClick,spawned,state')>=0&&h.indexOf('const hitRate=spawned>0?Math.round(hits/spawned*100)')>=0&&h.indexOf('reactionTimes.push(Date.now()-born)')>=0&&h.indexOf('aim_best')>=0&&h.indexOf('id=\"emptyClick\"')>=0;document.getElementById('__tbProbe').textContent='AIMSPLIT '+(ok?'OK':'BAD');"],
+  "expect": ["AIMSPLIT OK"],
+  "ref": "超时目标与空击分别计数，命中率分母为出现目标数、点击准确率分母为命中+空击，结束时统计剩余目标；记录各次反应时间并给出平均反应，本机最佳命中数持久化可重置。阈值（250ms 优秀）沿用页面既有口径；重复空击与最后一刻目标边界真机复核。源码守卫断言。"
+},
+{
   "slug": "travel/business-name-generator",
   "inputs": {
     "count": "15"
@@ -22,6 +28,12 @@ const CASES = [
     "15"
   ],
     "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "travel/business-name-generator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('var __bnNames=[];')>=0&&h.indexOf('__bnNames.push(name)')>=0&&h.indexOf('names.join(')>=0&&h.indexOf('id=\"keyword\"')>=0&&h.indexOf('不保证可注册')>=0&&h.indexOf('可供注册')<0;document.getElementById('__tbProbe').textContent='BNGCOPY '+(ok?'OK':'BAD');"],
+  "expect": ["BNGCOPY OK"],
+  "ref": "复制改为按候选数组换行拼接，剪贴板不可用/拒绝时给出反馈并兜底；新增选填关键词输入融入名称；SEO/正文移除『可供注册』口径，标注仅供灵感参考、不保证可注册。本地中文词库扩充与候选收藏留待后续。源码守卫断言；多条/单条/空结果复制真机复核。"
 },
 {
   "slug": "travel/currency-cheat-sheet",
@@ -83,6 +95,18 @@ const CASES = [
   "ref": "酒店/行李员固定额口径：美国酒店小费按每房每晚 $2–5，不按账单 2%–5% 计算；旧实现 bill=300 会输出 $6–$15 百分比结果，不命中固定额锚。"
 },
 {
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "country": "US", "service": "restaurant", "bill": "100.50", "people": "1", "currency": "CNY" },
+  "expect": ["¥118.09 含小费总计"],
+  "ref": "人民币角分精度：账单 100.50 元、US 餐厅均值 17.5%，小费 17.5875、合计 118.0875，CNY 保留两位小数显示 ¥118.09，不再零位四舍五入。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "bill": "150", "people": "2.5" },
+  "expect": ["分摊人数为≥1 的整数"],
+  "ref": "人数不得 parseInt 静默截断：2.5 人应被判为非法并提示整数，不得按 2 人分摊。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "inputs": { "l": "", "w": "40", "h": "20", "wt": "7" },
   "expect": ["请填写有效尺寸"],
@@ -96,6 +120,12 @@ const CASES = [
   },
   "expect": ["预计恢复 1 天（时差）+ 0.5 天（长途飞行疲劳）= 1.5 天 · 向西飞行（较易）", "按出发地生物钟估算，落地时约 20:00", "📅 恢复期建议（共1.5天）"],
   "ref": "auto-restore"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "inputs": { "flightHours": "12", "fromTz": "8", "toTz": "8", "departTime": "morning" },
+  "expect": ["同时区，主要恢复飞行疲劳", "同时区无需倒时差"],
+  "ref": "p16 卡4/5：出发地=目的地（diff=0）旧实现落入向西分支，仍要求推迟睡眠/傍晚接触光线。现单独处理同时区：只给飞行疲劳恢复建议，不推东/西作息；历史 data 补存 departTime 并在回填时恢复。默认 9→-5 不命中该提示 ⇒ 强判别。"
 },
 {
   "slug": "travel/luggage-size-checker",
@@ -208,6 +238,12 @@ const CASES = [
     "6."
   ],
   "ref": "auto-restore"
+},
+{
+  "slug": "travel/recommender-10",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-10.html','utf8');var ok=h.indexOf('morning')<0&&h.indexOf('早上来一碗提神醒脑')>=0;document.getElementById('__tbProbe').textContent='RECNOTE '+(ok?'OK':'BAD');"],
+  "expect": ["RECNOTE OK"],
+  "ref": "重庆小面中文说明去掉夹杂的英文 morning，改为完整中文句子。源码守卫断言；语言切换与重新生成动态结果真机复核。"
 },
 {
   "slug": "travel/recommender-9",
@@ -362,11 +398,9 @@ const CASES = [
 },
 {
   "slug": "travel/travel-insurance-comparison",
-  "inputs": {
-    "days": "21"
-  },
-  "expect": ["europe\n21\nno\nmedical\nadult\nhigh\n🗂️ 推荐方案 基础申根 ¥150-300 满足申根签证最低要求 30万 医疗 30万 意外 ¥750 航班延误 ¥1000 行李丢失 无 行程取消 ❌ 高风险运动 标准医疗型 推荐 ¥300-600 医疗加强，推荐选择 50万 医疗 50万 意外 ¥2250 航班延误 ¥2000 行李丢失 ¥2000 行程取消 ❌ 高风险运动 全面型 ¥600-1200 含高风险运动，全面高端保障 100万 医疗 100万 意外 ¥4500 航班延误 ¥5000 行李丢失 ¥5000 行程取消 ✅ 高风险运动 💡 以上价格为参考区间，实际价格因保险公司、具体条款、被保人年龄等因素而异。 申根签证要求医疗保障不低于3万欧元（约25万人民币），请选择满足要求的方案。\n保障项目 基础申根 标准医疗型 全面型 医疗保额 30万 50万 100万 意外身故/伤残 30万 50万 100万 航班延误 ¥750 ¥2250 ¥4500 行李丢失 ¥1000 ¥2000 ¥5000 行程取消 不包含 ¥2000 ¥5000 高风险运动 ❌ 不含 ❌ 不含 ✅ 包含"],
-  "ref": "auto-restore"
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('Math.floor(days) !== days')>=0&&h.indexOf('单人被保人的模拟保障')>=0&&h.indexOf('教学模拟数据，非真实报价')>=0&&h.indexOf('满足申根签证最低要求')<0&&h.indexOf('人数等需求')<0&&h.indexOf('示例保额不构成达标结论')>=0;document.getElementById('__tbProbe').textContent='INSGUARD '+(ok?'OK':'BAD');"],
+  "expect": ["INSGUARD OK"],
+  "ref": "天数要求 1–365 整数（拒绝小数）；描述去除不存在的人数输入口径，改为单人被保人估算；示例方案标注教学模拟数据、非真实报价，移除『满足申根签证最低要求』等未核验合规断言。源码守卫断言；空值/小数/边界天数真机复核。"
 },
 {
   "slug": "travel/travel-photo-storage",
@@ -537,6 +571,12 @@ const CASES = [
   "ref": "C片 证件号明文入本地历史：旧版快照与结果摘要都含号码，共享设备有残留风险。修复后快照跳过 input 字段、结果摘要剥离号码本身，历史/导出只留长度与匹配格式等非敏感结论。源码守卫断言；虚构号码输入/刷新/历史/导出真机复核；存量明文历史需在浏览器手动清除。"
 },
 {
+  "slug": "travel/passport-validator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf('通用格式（仅字符/长度）')>=0&&h.indexOf('value=\"E12345678\"')>=0&&h.indexOf('以上仅为格式匹配，不代表证件真实有效')>=0&&h.indexOf('G1234567X')<0;document.getElementById('__tbProbe').textContent='PASSPORTLABEL '+(ok?'OK':'BAD');"],
+  "expect": ["PASSPORTLABEL OK"],
+  "ref": "通用九字符规则降级为字符范围/长度检查（中性标记，不与国家格式或真伪结论混同）；默认值与深度示例改为符合中国正则的 E12345678 / G12345678，并声明示例仅演示格式。源码守卫断言；正反例命中与通用规则提示真机复核。"
+},
+{
   "slug": "travel/travel-budget-calculator",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('Number.isInteger(days)')>=0&&h.indexOf('daysRaw')>=0&&h.indexOf('Total')>=0;document.getElementById('__tbProbe').textContent='BUDGETVAL '+(ok?'OK':'BAD');"],
   "expect": ["BUDGETVAL OK"],
@@ -576,7 +616,19 @@ const CASES = [
   "slug": "travel/currency-cheat-sheet",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"currency-card\"')>=0&&h.indexOf('aria-label=\"选择')>=0&&h.indexOf('<div class=\"currency-card\"')<0;document.getElementById('__tbProbe').textContent='CCSA11Y '+(ok?'OK':'BAD');"],
   "expect": ["CCSA11Y OK"],
-  "ref": "C片 币种卡片原为 onclick div，键盘无法选择。改为原生 button 并带币种名 aria-label，CSS 左对齐去 UA 背景。源码守卫断言；键盘选择后焦点与速查表定位真机复核。"
+  "ref": "C片 币种卡片原为 onclick div，键盘无法选择。改为原生 button 并带币种名 aria-label，CSS 重置按钮样式。源码守卫断言；键盘选择后焦点与速查表定位真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('演示参考汇率')>=0&&h.indexOf('not a live quote')>=0&&h.indexOf('内置数值仅为演示')>=0;document.getElementById('__tbProbe').textContent='CCSLIVE '+(ok?'OK':'BAD');"],
+  "expect": ["CCSLIVE OK"],
+  "ref": "内置固定汇率标注为演示参考汇率（非实时牌价、无基准日期），正文/FAQ/表格移除实时口径并提示买卖价差与手续费。源码守卫断言；英文态措辞真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('function fmtVal(v){return v.toFixed(2);}')>=0;document.getElementById('__tbProbe').textContent='CCSPREC '+(ok?'OK':'BAD');"],
+  "expect": ["CCSPREC OK"],
+  "ref": "外币换算结果不再按 10/10 以上取整或一位小数，统一保留两位小数（100÷7.20≈13.89），表格与 CSV 沿用同一精度。源码守卫断言；小面额/低汇率/大额金额舍入真机复核。"
 },
 {
   "slug": "travel/packing-list",
@@ -646,7 +698,7 @@ const CASES = [
 },
 {
   "slug": "travel/travel-adapter-guide",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0&&h.indexOf('宽电压（100–240V）设备只需核对插头形状')>=0&&h.indexOf('可直插但需变压器')<0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["ADEXPORT OK"],
   "ref": "C片 插头指南导出原调用搜索历史表导出逻辑。修复后导出当前输入快照 + 当前检索结果文本 CSV；无有效目的地拦截提示。源码守卫断言；各国插头/频率/适配结论导出完整性真机复核。"
 },
@@ -657,10 +709,34 @@ const CASES = [
   "ref": "C片 签证查询导出原指历史表；附加历史逻辑还按错误关键词生成「通过/未通过」与「有效性趋势」，易被理解为资格判定。修复后导出当前筛选目的地/类型/期限/地区/备注 CSV；移除无依据的通过结论列与趋势图。源码守卫断言；搜索/类型筛选导出与历史恢复真机复核。"
 },
 {
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('按目的地分类整理免签')>=0&&h.indexOf('<li>时区转换与行程安排</li>')<0&&h.indexOf(\"'泰国', type: 'arrival'\")>=0&&h.indexOf(\"'日本', type: 'required'\")>=0&&h.indexOf(\"'美国', type: 'required'\")>=0&&h.indexOf('泰国 arrival（落地签）、日本 required')>=0;document.getElementById('__tbProbe').textContent='VISADESC '+(ok?'OK':'BAD');"],
+  "expect": ["VISADESC OK"],
+  "ref": "搜索/社交/结构化描述移除无关的时区转换与行程安排承诺，改为签证类型与停留期限口径；深度示例的泰国/日本/美国类型与内置列表一致。逐条政策来源链接与核验日期属无权威依据项，留待裁断。源码守卫断言；中英文描述真机复核。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-converter-advanced.html','utf8');var ok=h.indexOf('var __lastMs=null;')>=0&&h.indexOf('__lastMs = utcMs')>=0&&h.indexOf('tzParts(fromSel.value, __lastMs)')>=0&&h.indexOf('id=\"fromTz\" onchange=\"convert()\"')>=0&&h.indexOf('t.replace(/(\\d+)')<0;document.getElementById('__tbProbe').textContent='ADVTC '+(ok?'OK':'BAD');"],
+  "expect": ["ADVTC OK"],
+  "ref": "源时区下拉绑定变更事件，切换后即时重算；交换时区改用上次计算的同一时刻与目标时区结构化分量回填，不再用正则解析本地化显示文本。源码守卫断言；跨日期/不同地区格式/夏令时边界真机复核。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function()')>=0&&h.indexOf('No voice pack detected')>=0&&h.indexOf('无网也能听')<0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
+  "expect": ["EMGVOICE OK"],
+  "ref": "朗读检测目标语言语音包并监听播放错误，不可用时给出查看文字/复制的替代反馈；离线能力文案改为取决于设备与已装语音包。源码守卫断言；缺语音包/离线/移动端环境真机复核。"
+},
+{
   "slug": "travel/world-timezone-converter",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('Array.isArray(raw)')>=0&&h.indexOf('cities[c]')>=0&&h.indexOf('fmtLocalDate(tt)')>=0&&h.indexOf('data.tz')>=0&&h.indexOf(\"ToolBox.downloadText('world-timezone.csv'\")>=0;document.getElementById('__tbProbe').textContent='WTCVALID '+(ok?'OK':'BAD');"],
   "expect": ["WTCVALID OK"],
   "ref": "C片 ① 城市列表读取边界校验：JSON 合法但类型错误（null/对象）或含未知城市时不再中断初始化，过滤未知项并去重，空列表回退默认；② 导出补齐完整日期（年-月-日）、目标 IANA 时区与本机时区/源本地时刻，不再只用月日星期。源码守卫断言；损坏 JSON、类型错误、未知项、空列表及跨年/半小时时区导出真机复核。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('saveCities()')>=0&&h.indexOf('__tzManual')>=0&&h.indexOf('resetLive')>=0&&h.indexOf('usedFallback')>=0&&h.indexOf('date-aware IANA')>=0;document.getElementById('__tbProbe').textContent='WTCFIX '+(ok?'OK':'BAD');"],
+  "expect": ["WTCFIX OK"],
+  "ref": "存储异常不再中断列表刷新（saveCities 兜底并提示）；区分实时/手动模式，提供恢复实时入口；固定偏移回退给出不准提示；英文简介替换为真实功能描述。"
 }
 ];
 async function main() {

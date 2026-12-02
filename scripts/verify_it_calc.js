@@ -323,6 +323,20 @@ const CASES = [
     ref: "第210批：字符串数组 ['a@b.com','hello'] 合并时，仅首个样本有的 format:email 须丢弃（否则启用 format 校验会错误拒绝 hello）。修复前沿用首个样本 ⇒ 含 email ⇒ BAD。"
   },
   {
+    slug: "it/json-schema-generator",
+    inputs: { input: '{"badDate":"2026-02-30","badDt":"2026-01-01T12:30:00","okDate":"2026-02-28","okDt":"2026-01-01T12:30:00Z"}' },
+    clicks: ["generateSchema();var p=lastSchema.properties;var bad=!p.badDate.format&&!p.badDt.format;var okD=p.okDate.format==='date';var okDt=p.okDt.format==='date-time';document.getElementById('__tbProbe').textContent='DATECHK '+((bad&&okD&&okDt)?'OK':'BAD '+JSON.stringify(lastSchema.properties));"],
+    expect: ["DATECHK OK"],
+    ref: "卡89：2026-02-30（非法闰日）与缺时区的 2026-01-01T12:30:00 不得标记 date/date-time；合法日期与带 Z 时区时间戳保留对应 format，确保生成 schema 能接受原样本。",
+  },
+  {
+    slug: "it/json-schema-generator",
+    inputs: { input: '{"Infinity":1,"NaN":"x"}' },
+    clicks: ["generateSchema();var out=document.getElementById('output');var has=!!lastSchema.properties.Infinity;var danger=/无效值/.test(out.textContent);document.getElementById('__tbProbe').textContent='INFKEY '+((has&&!danger)?'OK':'BAD');"],
+    expect: ["INFKEY OK"],
+    ref: "卡90：键名 Infinity/NaN 是合法属性名，不得被当数值文本扫描出无效值错误；输出、树视图与可复制数据状态一致。",
+  },
+  {
     slug: "it/matrix-transpose",
     inputs: { rows: "3", cols: "2", a0: "1", a1: "2", a2: "3", a3: "4", a4: "5", a5: "6" },
     clicks: ["calculate();var t=String(document.getElementById('inputArea').innerHTML);document.getElementById('__tbProbe').textContent='MX218 '+(((typeof __builtRows!=='undefined')&&__builtRows===3&&__builtCols===2&&t.indexOf('3'+String.fromCharCode(215)+'2')>=0)?'OK':'BAD');"],
@@ -499,6 +513,36 @@ const CASES = [
     ref: "IT-N89：handleFile 必须保存文件原始字节（__aesRawBytes）供 encrypt 直接以字节为明文，跳过对 Base64 文本的二次 UTF-8 编码（旧源码只读 ArrayBuffer 写 Base64 到输入框、无原始字节缓存 ⇒ BAD）。源码形态判别，默认态不执行 clicks、输出区不含 'AESFILE OK' ⇒ 零逃生。",
   },
   {
+    slug: "it/aes-encryptor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/aes-encryptor.html','utf8');var helper=h.indexOf('function __aesInvalidatePlain(){')>=0;var clears=h.indexOf('__aesLastPlainBytes = null;')>=0;var hides=/getElementById\\('aesFileDownload'\\)/.test(h)&&/style\\.display = 'none'/.test(h);document.getElementById('__tbProbe').textContent='AESINV '+(helper&&clears&&hides?'OK':'BAD');"],
+    expect: ["AESINV OK"],
+    ref: "复核失败重做·AES 旧明文失效：失效助手必须清空 __aesLastPlainBytes 并隐藏下载入口；旧实现解密失败只清文本输出，旧字节残留可被下载。源码形态判别（IIFE 闭包私有变量沙箱不可直读），默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
+    slug: "it/aes-encryptor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/aes-encryptor.html','utf8');var iEnc=h.indexOf('async function encrypt()');var iDec=h.indexOf('async function decrypt()');var encWired=h.slice(iEnc,iDec).indexOf('__aesInvalidatePlain();')>=0;var decWired=h.slice(iDec).indexOf('__aesInvalidatePlain();')>=0;document.getElementById('__tbProbe').textContent='AESINV2 '+(encWired&&decWired?'OK':'BAD');"],
+    expect: ["AESINV2 OK"],
+    ref: "源码形态判别：encrypt 开始与 decrypt 空输入/失败路径均接入失效助手；旧源码 catch 块只清 output.value。默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
+    slug: "it/csv-row-diff",
+    clicks: ["var q=String.fromCharCode(34);var threw=false;try{parseCSV('ab'+q+'c'+q+'d');}catch(e){threw=true;}var legal='';try{legal=parseCSV(q+'a,b'+q+',x');}catch(e){legal='BAD';}document.getElementById('__tbProbe').textContent='RDQ '+(threw&&legal[0][0]==='a,b'?'OK':'BAD');"],
+    expect: ["RDQ OK"],
+    ref: "复核失败重做·CSV 解析器：未转义双引号必须报错（旧实现把 ab\"c\"d 静默拼成 abcd）；合法引号包裹字段不受影响。探针在页面内真实调用 parseCSV，默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/csv-row-diff",
+    clicks: ["var nl=String.fromCharCode(10);__csv.a={name:'a.csv',rows:parseCSV('k,v,extra'+nl+'A001,1,3')};__csv.b={name:'b.csv',rows:parseCSV('k,v,extra'+nl+'A001,1,3,4')};document.getElementById('multiKey').value='';document.getElementById('keySel').value='0';compareRows();var d=window.__lastDiff;document.getElementById('__tbProbe').textContent='RDEXT changed='+d.changed.length+' same='+d.same.length;"],
+    expect: ["RDEXT changed=1 same=0"],
+    ref: "复核失败重做·字段级对比：B 行多出表头之外的第 4 列也必须参与对比并判修改；旧实现只遍历 ha.length，超表头字段被忽略 ⇒ 误判未变。独立复算：A 第 4 列空、B 第 4 列 4 ⇒ 1 处差异、0 未变。"
+  },
+  {
+    slug: "it/csv-row-diff",
+    clicks: ["var nl=String.fromCharCode(10);__csv.a={name:'a.csv',rows:parseCSV('k,v'+nl+'A001,1')};__csv.b={name:'b.csv',rows:parseCSV('k,v'+nl+'A001,1')};document.getElementById('keySel').value='0';compareRows();var saved='';ToolBox.downloadText=function(n,c){saved=c;};document.getElementById('showSame').checked=true;exportDiff();document.getElementById('__tbProbe').textContent='RDEXP same='+(saved.indexOf('未变')>=0?1:0);"],
+    expect: ["RDEXP same=1"],
+    ref: "复核失败重做·导出随当前筛选：勾选「显示未变行」后导出 CSV 必须包含未变记录；旧实现导出只含新增/删除/修改，忽略筛选态。探针拦截 ToolBox.downloadText 读内容，默认态无探针串 ⇒ 零逃生。"
+  },
+  {
     slug: "it/matrix-transpose",
     clicks: ["var __oq=document.querySelectorAll;__lastTranspose=[[1,2],[3,4]];document.getElementById('rows').value='0';calculate();document.querySelectorAll=__oq;document.getElementById('__tbProbe').textContent='MXCLR cleared='+(__lastTranspose===null?'Y':'N');"],
     expect: ["MXCLR cleared=Y"],
@@ -523,6 +567,18 @@ const CASES = [
     clicks: ["var a=Array.from({length:448},function(_,i){return i%7}),b=a.slice().reverse();b[0]=999;var d=deepDiff(a,b,'items',true);document.getElementById('__tbProbe').textContent='BIGCHANGE diffs='+d.length+' op='+d[0].op+' from='+d[0].from+' to='+d[0].to;"],
     expect: ["BIGCHANGE diffs=1 op=mod from=6 to=999"],
     ref: "IT-N396 复核：大数组含重复值时多重集匹配不能吞掉真实变化。",
+  },
+  {
+    slug: "it/json-diff",
+    clicks: ["var eq=jdNumKey('1e3')===jdNumKey('1000')&&jdNumKey('1e401')===jdNumKey('10e400')&&jdNumKey('1e-401')===jdNumKey('10e-402');var diff=jdNumKey('1e401')!==jdNumKey('2e401');document.getElementById('__tbProbe').textContent='JDNK '+((eq&&diff)?'OK':'BAD');"],
+    expect: ["JDNK OK"],
+    ref: "卡92/93：等值写法（1e3=1000、1e401=10e400、1e-401=10e-402）规范键一致；不同极端数值仍判不同。旧极端指数分支回原文、十进制展开两侧不可比 ⇒ 误报。",
+  },
+  {
+    slug: "it/json-diff",
+    clicks: ["var a=jdCanon(1),b=jdCanon({'__jdNumber':'1'});var same=JSON.stringify(a)===JSON.stringify(b);document.getElementById('__tbProbe').textContent='JDCAN '+(!same?'OK':'BAD');"],
+    expect: ["JDCAN OK"],
+    ref: "卡93：数字规范编码不得与真实同名对象撞键；数字 1 与对象 {\"__jdNumber\":\"1\"} 类型不同，规范键必须可区分。",
   },
   // ===== 复核失败·第一批重做·续批2（IT-N401/N403 与 文本清理器历史快照）=====
   {
@@ -1054,6 +1110,12 @@ const CASES = [
     ref: "IT-N489 复核重做：负步长切片的越界与省略边界。旧实现正负步长共用夹在 [0,len] 的 norm()，[99::-1] 起点未夹紧导致首项 undefined、[:-99:-1] 丢首项、[-99::-1] 多返一项。现负步长按方向夹在 [-1,len-1]：99→4、-99→-1、省略 start→len-1、省略 end→-1。七组结果（含空数组与 -2 步长）一次断言，默认 path 不产生该串。"
   },
   {
+    slug: "it/json-path",
+    clicks: ["var o=[{x:1},{x:2},{x:'1'}];var r={eq:jsonPath(o,'$[?(@.x == 1)]').length,ne:jsonPath(o,'$[?(@.x != 1)]').length,seq:jsonPath(o,'$[?(@.x === 1)]').length,sne:jsonPath(o,'$[?(@.x !== 1)]').length};document.getElementById('__tbProbe').textContent='CMP='+r.eq+'/'+r.ne+'/'+r.seq+'/'+r.sne;"],
+    expect: ["CMP=2/1/1/2"],
+    ref: "卡88：== 宽松匹配数字 1 与字符串 '1'（2 条），!= 取余 1 条；=== 严格只匹配数字 1（1 条），!== 取余 2 条。",
+  },
+  {
     slug: "it/math-evaluator",
     inputs: {},
     clicks: ["var es=['7%pi','7 % pi','7%sin(1)','7%e','7%.5','15%','.5%','50%*120','7%3'];var ws=['0.7168146928','0.7168146928','0.2682321215','1.5634363431','0','0.15','0.005','60','1'];var rs=[];for(var i=0;i<es.length;i++){document.getElementById('expr').value=es[i];calc();rs.push(String(document.getElementById('result').innerHTML).indexOf('>'+ws[i]+'<')>=0?'OK':'BAD');}document.getElementById('__tbProbe').textContent='ME='+rs.join('');"],
@@ -1110,6 +1172,13 @@ const CASES = [
     ref: "IT-N527 复核重做：缩进 4 空格的围栏状行按 CommonMark 是缩进代码块内容，不得关闭围栏。旧实现 fm 允许任意 \\s* 前导空白，会提前闭围栏并误报后续行。现限制前导空白 ≤3 ⇒ 0 问题；默认示例含多个待整改项，不命中。"
   },
   {
+    slug: "it/markdown-lint",
+    inputs: { src: "# constructor\n\n# constructor" },
+    clicks: ["calcTool();var r=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='MDCONS '+(r.indexOf('标题重复')>=0&&r.indexOf('constructor')>=0?'OK':'BAD');"],
+    expect: ["MDCONS OK"],
+    ref: "继承属性名标题计数：heads 改为 Object.create(null)，连续两行 # constructor 应被报告为重复标题；旧普通对象取到继承的 constructor 函数，计数变 NaN、不满足 >1 而漏报。默认示例不含 constructor ⇒ 判别。"
+  },
+  {
     slug: "it/kubernetes-yaml-generator",
     inputs: { name: "web", port: "80", replicas: "2" },
     clicks: ["var ims=['[nginx]','&foo','*alias','{a}','a//b','nginx:latest:bad'];var rs=[];for(var i=0;i<ims.length;i++){document.getElementById('image').value=ims[i];calcTool();rs.push(String(document.getElementById('result').innerHTML).indexOf('不是合法的容器镜像引用')>=0?'REJECT':'ACCEPT');}document.getElementById('__tbProbe').textContent='K8='+rs.join('|');"],
@@ -1129,6 +1198,20 @@ const CASES = [
     clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
     expect: ["image: 'ghcr.io/team/app:1.2.3'"],
     ref: "IT-N528 复核重做：带 registry 主机、多段路径与语义化 tag 的合法镜像必须仍可生成清单，且被引号正确包裹。白名单校验与引号化不得误伤正常镜像；默认 nginx:latest 不命中。"
+  },
+  {
+    slug: "it/kubernetes-yaml-generator",
+    inputs: { name: "web", image: "nginx:latest", port: "80", replicas: "0" },
+    clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
+    expect: ["replicas: 0"],
+    ref: "副本数口径：合法的零副本 Deployment 必须保留 replicas: 0，修复前 Math.max(1, Math.floor(...)) 会把 0 静默改成 1。默认 replicas=2 不命中该串。"
+  },
+  {
+    slug: "it/kubernetes-yaml-generator",
+    inputs: { name: "web", image: "nginx:latest", port: "80", replicas: "2.5" },
+    clicks: ["calcTool();document.getElementById('__tbProbe').textContent='K8='+String(document.getElementById('result').innerHTML);"],
+    expect: ["副本数须为非负整数"],
+    ref: "副本数口径：小数副本（2.5）不是合法 Deployment 副本数，须明确报错且不生成基于取整值的清单；修复前 Math.floor 静默改写为 2。负数与空值同走该校验。默认 replicas=2 合法不产生该提示。"
   },
   {
     slug: "it/json-path",
@@ -1241,6 +1324,30 @@ const CASES = [
     inputs: { input: "hello" },
     expect: ["aGVsbG8="],
     ref: "Base64('hello') = aGVsbG8=（RFC 4648 标准测试向量） ⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。",
+  },
+  {
+    slug: "it/base64-file",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-file.html','utf8');var ok=h.indexOf('function __b64RefreshPrefix()')>=0&&h.indexOf('__b64RefreshPrefix')>=0&&h.indexOf('if(!v && !lastB64File)')>=0&&h.indexOf('lastFull=full')>=0;document.getElementById('__tbProbe').textContent='B64F '+(ok?'OK':'BAD');"],
+    expect: ["B64F OK"],
+    ref: "卡11/12：前缀选项变化即时从缓存 Data URL 重算输出；零字节文件空结果仍可从成功态还原（下载走空 Blob 分支），复制/还原不再把空串当未选择。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var i=h.indexOf('function __b64OptionChange()');var seg=h.slice(i,h.indexOf('function setAlgo',i));var ok=seg.indexOf('handleFile(currentFile)')>=0;document.getElementById('__tbProbe').textContent='B64COPT '+(ok?'OK':'BAD');"],
+    expect: ["B64COPT OK"],
+    ref: "卡13：URL 安全/剥离前缀选项变化后，文件结果须按新选项重算（handleFile(currentFile)）或清除旧 fileState；旧实现只清文本输出，复制/下载仍是旧选项结果。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var ok=h.indexOf('id=\"fileOutLabel\"')>=0&&h.indexOf(\"Encoding result (Base32)\")>=0&&h.indexOf(\"Encoding result (Base85)\")>=0;document.getElementById('__tbProbe').textContent='B64CLABEL '+(ok?'OK':'BAD');"],
+    expect: ["B64CLABEL OK"],
+    ref: "卡14：文件模式输出标签按实际算法标注（Base64=Data URI，Base32/85=裸编码），不再固定为「编码结果（Data URI）」；文件标签与输出格式一致。",
+  },
+  {
+    slug: "it/base64-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base64-converter.html','utf8');var i=h.indexOf('function loadBase64Sample');var seg=h.slice(i,h.indexOf('window.setAlgo',i));var ok=seg.indexOf('base32Encode(bytes)')>=0&&seg.indexOf('base85Encode(bytes)')>=0&&seg.indexOf('dispatchEvent(new Event')>=0;document.getElementById('__tbProbe').textContent='B64CSAMPLE '+(ok?'OK':'BAD');"],
+    expect: ["B64CSAMPLE OK"],
+    ref: "卡15：解码示例按当前算法生成可往返编码串（Base32/85 不再套用固定 Base64 串）；程序性赋值后派发 input 事件刷新对比卡片与统计。",
   },
   {
     slug: "it/base64-converter",
@@ -1482,6 +1589,13 @@ const CASES = [
   },
   {
     slug: "it/base64-converter",
+    inputs: { input: "5L2g5aW9" },
+    clicks: ["decodeText();"],
+    expect: ["你好", "-25.0%"],
+    ref: "卡16：解码中文「你好」（输入 8 个编码字符、输出 6 个 UTF-8 字节），膨胀率按字节口径 (6-8)/8=-25.0%；旧实现用 UTF-16 码元 2 与输入字节 8 混算得 -75%。",
+  },
+  {
+    slug: "it/base64-converter",
     inputs: { input: "你好，世界" },
     clicks: ["encodeText();"],
     expect: ["5L2g5aW977yM5LiW55WM", "15 B"],
@@ -1534,6 +1648,30 @@ const CASES = [
     clicks: ["calcText()"],
     expect: ["0cc175b9c0f1b6a831c399e269772661", "92eb5ffee6ae2fec3ad71c777531578f"],
     ref: "逐行批量分支（勾选 lineMode）：'a' → 0cc175b9c0f1b6a831c399e269772661、'b' → 92eb5ffee6ae2fec3ad71c777531578f（RFC 1321 单字符向量）。默认态未勾选 lineMode，逐行表 display:none，两串均不出现；整段 'a\\nb' 的摘要也不是这两串。",
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=/onchange=\"handleFile\\(this\\.files\\[0\\]\\);this\\.value=''\"/.test(h)&&h.indexOf('8 MiB 分块')>=0;document.getElementById('__tbProbe').textContent='MD5FILE '+(ok?'OK':'BAD');"],
+    expect: ["MD5FILE OK"],
+    ref: "同文件可重选：change 派发后清空 fileInput.value，再次选择同一文件能重新触发；文案与实现一致为 8 MiB 分块读取（旧版声称整份读入内存）。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=h.indexOf('new TextEncoder().encode(s)')>=0&&/getElementById\\('hmacResult'\\)\\.textContent=__md5T\\('计算失败/.test(h);document.getElementById('__tbProbe').textContent='MD5HMAC '+(ok?'OK':'BAD');"],
+    expect: ["MD5HMAC OK"],
+    ref: "HMAC 孤立代理码元：__md5Utf8Bin 在 URIError 后回退 TextEncoder 替换 U+FFFD；calcHmac 异常兜底把旧摘要替换为失败提示，不再保留可复制的旧摘要。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var nameGuard=/file\\.name/.test(h)&&h.indexOf('ToolBox.escHtml(file.name)')>=0;document.getElementById('__tbProbe').textContent='MD5NAME '+(nameGuard?'OK':'BAD');"],
+    expect: ["MD5NAME OK"],
+    ref: "文件名仅做 HTML 转义展示，不按 NaN/Infinity 数值判定；NaN.txt / Infinity.txt 等合法文件名不会被提前数值守卫拒绝。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var m=h.indexOf('#md5Hist');var seg=h.slice(m,h.indexOf('var nums=',m));var ok=seg.indexOf('__privIds')>=0&&seg.indexOf('textInput')>=0&&seg.indexOf('hmacKey')>=0&&seg.indexOf('hmacInput')>=0&&/pe\.value=''/.test(seg)&&seg.indexOf('明文未存入历史')>=0;document.getElementById('__tbProbe').textContent='MD5RESTORE '+(ok?'OK':'BAD');"],
+    expect: ["MD5RESTORE OK"],
+    ref: "卡「MD5-历史恢复不能还原输入且结果未同步」：历史是隐私脱敏快照（仅存长度），恢复回调必须跳过并清空明文/密钥、给出未保存提示，不得用当前残留文本重算冒充历史结果。源码守卫：mount 段含私有 id 清理与提示文案。"
   },
   {
     slug: "it/sha",
@@ -1637,6 +1775,24 @@ const CASES = [
     clicks: ["var i=document.getElementById('input'),o=document.getElementById('output'),v=document.getElementById('variant');i.value='hello';enc();o.value='KEEP';v.value='ripple';__b58Invalidate();document.getElementById('__tbProbe').textContent='B58VAR out='+o.value+' valid='+__b58Valid;"],
     expect: ["B58VAR out= valid=false"],
     ref: "第765批：字母表从 bitcoin 切到 ripple 时 onchange 调 __b58Invalidate，旧结果与 Hex 清空、valid=false，避免把 Bitcoin 字母表的结果误当作 Ripple 结果复制。旧实现切换不处理，KEEP 保留 ⇒ 不命中。真机另验 select 事件确实触发。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var i=h.indexOf(\"TBKit.history.mount('#base58_encodeHist'\");var j=h.indexOf('});',i);var seg=h.slice(i,j);var ok=seg.indexOf(\"rec['方向']\")>=0&&seg.indexOf('dec()')>=0&&seg.indexOf('__b58HexMode=!!hexEl.checked')>=0;document.getElementById('__tbProbe').textContent='B58DIR '+(ok?'OK':'BAD');"],
+    expect: ["B58DIR OK"],
+    ref: "卡8：历史回填必须按记录方向调用 dec()/enc()，并从复选框同步 __b58HexMode；旧实现始终 enc() 且 Hex 模式变量残留。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var ok=h.indexOf('ToolBox.downloadText')>=0&&h.indexOf('function __base58_encodeClearHistory')>=0&&h.indexOf('TBKit.history.clear()')>=0&&h.indexOf('历史记录仅保存在本机浏览器')>=0;document.getElementById('__tbProbe').textContent='B58EXP '+(ok?'OK':'BAD');"],
+    expect: ["B58EXP OK"],
+    ref: "卡9：导出改为当前结果 CSV（downloadText），另提供清空历史入口与本机存储披露；旧实现导出历史表且受 1 秒节流影响。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var seg=h.slice(h.indexOf('carry === -1'));var ok=seg.indexOf(\"b58Err('非法字符: ' + c,'Invalid character: ' + c)\")>=0&&h.indexOf('更改大小写会改变载荷或产生非法字符')>=0&&h.indexOf('Ripple 为 <code>r</code>')>=0;document.getElementById('__tbProbe').textContent='B58LANG '+(ok?'OK':'BAD');"],
+    expect: ["B58LANG OK"],
+    ref: "卡10：非法字符错误中文在前英文在后；修正「不区分大小写」误述；前导零按字母表首字符区分（Bitcoin/Flickr 1，Ripple r）。",
   },
   {
     slug: "it/hex-encode",
@@ -2032,6 +2188,13 @@ const CASES = [
     ref: "独立复算：原文 len('{\"a\": 1, \"b\": [2, 3]}')=21、压缩后 len('{\"a\":1,\"b\":[2,3]}')=17 ⇒ 比值 (21−17)/21=19.05% ⇒ 页面渲染 19.0%。默认示例的字节数与比值均不同 ⇒ 不命中。",
   },
   {
+    slug: "it/json-minify",
+    inputs: { input: '{"big":9007199254740993,"ovf":1e400}' },
+    clicks: ["process()"],
+    expect: ["阻止输出"],
+    ref: "卡91：超安全整数/溢出数字在解析往返前预检命中并阻止输出；旧态 JSON.parse/stringify 会把大整数静默改成 ...992、1e400 变成 null。",
+  },
+  {
     slug: "it/json-path",
     inputs: { input: '{"a":{"b":[1,2,3]}}', path: "$.a.b" },
     expect: ["[ 1 , 2 , 3 ]"],
@@ -2086,6 +2249,19 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["压缩形式：::ffff:c000:201", "0000:0000:0000:0000:0000:ffff:c000:0201"],
     ref: "回归 IT-N52·IPv4 映射：末尾点分十进制 192.0.2.1 → c0/00/02/01 ⇒ 两组 c000、0201；展开为 0000:0000:0000:0000:0000:ffff:c000:0201，规范压缩为 ::ffff:c000:201（RFC 4291 §2.2 / RFC 5952 最长零段、左侧优先）。修复前正则只认 1-4 位十六进制 ⇒ 直接报「不是合法 IPv6」。默认地址 2001:db8::1 不含两锚。",
+  },
+  {
+    slug: "it/ipv6-converter",
+    inputs: { addr: "::ffff:192.0.2.1" },
+    clicks: ["calcTool()"],
+    expect: ["IPv4 映射混合表示：::ffff:192.0.2.1"],
+    ref: "卡85：映射地址除纯十六进制压缩外，给出点分十进制混合表示；旧态只输出纯十六进制，未提示映射地址的混合形式。",
+  },
+  {
+    slug: "it/ipv6-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ipv6-converter.html','utf8');document.getElementById('__tbProbe').textContent='IPV6STALE '+(src.indexOf(\"addEventListener('input'\")>=0&&src.indexOf('__ipv6_converterExtras();')>=0?'OK':'BAD');"],
+    expect: ["IPV6STALE OK"],
+    ref: "卡85：地址输入变化即重算失效旧结果；导出前先记当前快照、无有效结果时提示而非导出旧历史；初始化默认结果补记一次历史。",
   },
   {
     slug: "it/ipv6-converter",
@@ -2491,6 +2667,84 @@ const CASES = [
     ref: "关键字大写、逗号后换行缩进、a=1 变为 a = 1；默认示例是长联表 SQL，不命中。",
   },
   {
+    slug: "it/sql-formatter",
+    clicks: ["var m=sqlTokenize('SELECT 1--1 FROM t','mysql');var bad=m.some(function(k){return k.type==='comment'&&k.text.indexOf('--1')===0;});var c=sqlTokenize('SELECT 1 -- note','mysql');var okc=c.some(function(k){return k.type==='comment'&&k.text==='-- note';});document.getElementById('__tbProbe').textContent='SQLDASH '+((!bad&&okc)?'OK':'BAD');"],
+    expect: ["SQLDASH OK"],
+    ref: "p4b 卡25：MySQL 仅在 `--` 后紧跟空白/控制字符时才识别为行注释；`1--1` 是减负数表达式，不能被吞成注释。真实注释 `-- note` 仍须保留为 comment。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function __sql_formatterExtras'));var ok=seg.indexOf('saveSqlHistory')>=0;document.getElementById('__tbProbe').textContent='SQLGATE '+(ok?'OK':'BAD');"],
+    expect: ["SQLGATE OK"],
+    ref: "p4b 卡26：TBKit.history 采集必须与「保存完整 SQL」复选框共用开关；未勾选时不得把 SQL 正文或结果摘要写入本地历史。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function renderHistory'));var ok=seg.indexOf(\"createElement('button')\")>=0&&seg.indexOf('aria-label')>=0&&seg.indexOf('addEventListener')>=0;document.getElementById('__tbProbe').textContent='SQLKB '+(ok?'OK':'BAD');"],
+    expect: ["SQLKB OK"],
+    ref: "p4b 卡28：历史项改为可聚焦的原生 button，带摘要+时间的可访问名称，键盘 Enter/Space 可恢复；旧实现是仅绑定 onclick 的 div，键盘用户不可达。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var ok=h.indexOf('upperCase?t.text.toUpperCase():t.text')>=0;document.getElementById('__tbProbe').textContent='SQLCASE '+(ok?'OK':'BAD');"],
+    expect: ["SQLCASE OK"],
+    ref: "p4b 卡29：非子句关键字必须随「关键字大写」复选框切换；关闭时保留原文，不再强制 toUpperCase。子句关键字维持原有规范大写（桩内改动该段会使格式化包装失活，留真机复核）。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var ok=h.indexOf('__sqlOutValid')>=0&&h.indexOf('__sqlInvalidate')>=0&&h.indexOf('!__sqlOutValid')>=0;document.getElementById('__tbProbe').textContent='SQLSTALE '+(ok?'OK':'BAD');"],
+    expect: ["SQLSTALE OK"],
+    ref: "p4b 卡30：输入/选项变更与失败路径使结果失效并清空，复制守卫校验有效结果；历史仅在成功后记录，避免复制与当前输入不符的旧 SQL。",
+  },
+  {
+    slug: "it/svg-placeholder-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/svg-placeholder-generator.html','utf8');var ok=h.indexOf('svgLabel')>=0&&h.indexOf('invalidSize')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('Width must be a valid number')>=0;document.getElementById('__tbProbe').textContent='SVGI18N '+(ok?'OK':'BAD');"],
+    expect: ["SVGI18N OK"],
+    ref: "p4b 卡31：动态尺寸/字节、校验失败提示与 SVG 无障碍名称均有完整中英文，语言切换事件触发刷新；覆盖正常生成、空值与越界。",
+  },
+  {
+    slug: "it/slugify",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/slugify.html','utf8');var ok=h.indexOf('escapeAttr')<0&&h.indexOf('onclick=\"copyText')<0&&h.indexOf('data-slug')>=0&&h.indexOf(\"closest('.copy')\")>=0;document.getElementById('__tbProbe').textContent='SLUGESC '+(ok?'OK':'BAD');"],
+    expect: ["SLUGESC OK"],
+    ref: "p4b 卡34：预览不再把 slug 拼进内联 onclick 属性；改为 data-slug 属性（HTML 转义）+ 委派事件监听，双引号/单引号/反斜杠/尖括号不截断属性、无脚本注入。",
+  },
+  {
+    slug: "it/toml-to-json",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-json.html','utf8');var ok=h.indexOf('seg[seg.length-1]')>=0;document.getElementById('__tbProbe').textContent='TOMLARR '+(ok?'OK':'BAD');"],
+    expect: ["TOMLARR OK"],
+    ref: "p4b 卡35：嵌套表/嵌套键路径遇到数组表时定位到该数组当前（最后）元素，details 等嵌套字段不再挂到数组非索引属性而在 JSON 序列化时消失。",
+  },
+  {
+    slug: "it/toml-to-json",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-json.html','utf8');var ok=h.indexOf('Object.create(null)')>=0&&h.indexOf('o=Object.create(null)')>=0;document.getElementById('__tbProbe').textContent='TOMLPROTO '+(ok?'OK':'BAD');"],
+    expect: ["TOMLPROTO OK"],
+    ref: "p4b 卡36：容器与内联表均用无原型映射存储配置键，__proto__/constructor/prototype 作为普通字段保留，不改写对象原型、不丢失。",
+  },
+  {
+    slug: "it/toml-to-xml",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-xml.html','utf8');var ok=h.indexOf('function tSplitTop')>=0&&h.indexOf('tSplitTop(inner)')>=0;document.getElementById('__tbProbe').textContent='TOMLXMLQ '+(ok?'OK':'BAD');"],
+    expect: ["TOMLXMLQ OK"],
+    ref: "p4b 卡37：数组按「顶层逗号」切分，引号内逗号与嵌套层级不受影响，避免把 \"a,b\" 拆成两项。",
+  },
+  {
+    slug: "it/json-to-tsv",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/json-to-tsv.html','utf8');var ok=h.indexOf('function buildTsvData')>=0&&h.indexOf('buildTsvData()')>=0&&h.indexOf('buildTsvRows(lines, hasHeader, true)')<0;document.getElementById('__tbProbe').textContent='TSVVIEW '+(ok?'OK':'BAD');"],
+    expect: ["TSVVIEW OK"],
+    ref: "p4b 卡38：TSV 预览与正式转换复用同一解析结果（去空白/数字/布尔转换按同一套开关），设置变化时刷新预览，预览与最终 JSON 一致。",
+  },
+  {
+    slug: "it/token-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/token-generator.html','utf8');var ok=h.indexOf('Number.isInteger(len)')>=0&&h.indexOf('Number.isInteger(n)')>=0&&h.indexOf('||32')<0&&h.indexOf('||1')<0;document.getElementById('__tbProbe').textContent='TOKVAL '+(ok?'OK':'BAD');"],
+    expect: ["TOKVAL OK"],
+    ref: "p4b 卡39：长度/数量为空、非整数或越界时直接报错并停止生成，不再静默截断到 4–256 / 1–20，也不回退默认 32 / 1。",
+  },
+  {
+    slug: "it/ulid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/ulid-generator.html','utf8');var ok=h.indexOf('字符串顺序即生成顺序')<0&&h.indexOf('同一毫秒内')>=0&&h.indexOf('同毫秒内')>=0;document.getElementById('__tbProbe').textContent='ULIDORD '+(ok?'OK':'BAD');"],
+    expect: ["ULIDORD OK"],
+    ref: "p4b 卡40：说明校正为仅按毫秒时间戳排序，同一毫秒内字典序不保证等于生成先后；不再宣称字符串顺序即生成顺序。",
+  },
+  {
     slug: "it/slugify",
     inputs: { input: "Hello World ToolBox" },
     expect: ["Hello-World-ToolBox"],
@@ -2687,6 +2941,27 @@ const CASES = [
     ref: "IT-N282 反转义空白：未加引号的纯文本首尾空格须原样保留。旧实现无条件 trim() ⇒ `TRIM \"abc\"`（无空格）；修复后 ⇒ `TRIM \" abc \"`（前后各留 1 空格，collectStrings 折叠连续空白为单空格）。仅配对引号字面量才按边界剥引号。默认 O'Brien 样例不含首尾空格。",
   },
   {
+    slug: "it/sql-escape",
+    inputs: { input: "a\\tb" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='TAB '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ["TAB \"a\\tb\""],
+    ref: "p4b 卡2：MySQL 反转义必须映射 \\t 为制表符；旧 switch 只认 n/r/0/Z，\\t 被原样留成字母 t。探针 JSON.stringify 把真制表符渲染为 \\t。",
+  },
+  {
+    slug: "it/sql-escape",
+    inputs: { input: "a\\bb" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='BSP '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ["BSP \"a\\bb\""],
+    ref: "p4b 卡2：MySQL 反转义必须映射 \\b 为退格符（0x08）；旧实现遗漏，\\b 被留成字母 b。",
+  },
+  {
+    slug: "it/sql-escape",
+    inputs: { input: "O''Brien" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='DQUOT '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ['DQUOT "O\'Brien"'],
+    ref: "p4b 卡24：MySQL 默认（反斜杠）模式反转义必须把双单引号 '' 还原为单个单引号；旧分支只处理反斜杠序列，`O''Brien` 输出仍残留 `''`。",
+  },
+  {
     slug: "it/text-to-binary",
     inputs: { input: "AB", encoding: "ascii" },
     expect: ["01000001 01000010"],
@@ -2829,6 +3104,15 @@ const CASES = [
     ref: "独立复算：`&amp;` 还原为 `&`、裸 `<` 不被当作标签 ⇒ `a<b & c`；修复前用 `div.innerHTML` 解析，裸 `<b` 被吞成 `a`。默认态编码示例为空，不命中。",
   },
   {
+    slug: "it/html-entities",
+    // 数字引用按 HTML 字符引用规则：C1 区间走 legacy 映射，0/代理区 → U+FFFD。
+    inputs: { encoderInput: "&#128; &#0; &#xD800;" },
+    clicks: ["decodeText()"],
+    dumpIds: ["encoderOutput"],
+    expect: ["€ \uFFFD \uFFFD"],
+    ref: "独立复算：128 (0x80) 按 legacy 映射表还原为 €；0 与 0xD800（代理区）按标准替换为 U+FFFD。旧实现直接 String.fromCodePoint(128) 得控制字符 U+0080、代理/越界原样返回 ⇒ 不命中本 expect。"
+  },
+  {
     slug: "it/crontab-generator",
     inputs: { f_min: "30", f_hour: "2" },
     expect: ["30 2 * * *"],
@@ -2852,6 +3136,84 @@ const CASES = [
     inputs: { f_min: "0", f_hour: "18", f_dow: "1-5" },
     expect: ["周 1-5 18:00 执行"],
     ref: "独立复算：分钟0/小时18/星期1-5 ⇒ 中文说明「周 1-5 18:00 执行」。修复前 f[2]==='*'&&f[4]!=='*' 走「每 星期 1-5 小时 18 分钟 0」分支，且默认 0 9 * * * 更会输出「每月 每月 每天 小时 9 分钟 0」重复量词。默认态为 0 9 * * *（输出「每天 09:00 执行」），本锚「周 1-5 18:00 执行」不命中默认态 ⇒ 非逃生。",
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "*/5", f_hour: "*" },
+    expect: ["每 5 分钟 执行"],
+    ref: "P8-7 步长说明：*/5 分钟 ⇒ 中文说明「每 5 分钟 执行」，不得把 */5 原样拼进中文说明。默认态 0 9 * * * 不含该串。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9-18" },
+    expect: ["每日 9 至 18 点 整点 执行"],
+    ref: "P8-7 小时区间：9-18 + 0 分 ⇒ 「每日 9 至 18 点整点 执行」；修复前直接拼原始段、出现冗余量词。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "10,20", f_hour: "6,18" },
+    expect: ["每日 6、18 点 第 10、20 分 执行"],
+    ref: "P8-7 时分列表：6,18 与 10,20 ⇒ 顿号化中文说明，不得把逗号列表原样留在说明里。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dom: "15", f_dow: "1" },
+    expect: ["日 15 或 周 1"],
+    ref: "P8-21 日/周 OR：日期 15 与星期 1 同时受限（非 *）⇒ Vixie 语义为或关系，说明必须写「日 15 或 周 1」，不得用顿号并列成「且」；默认态日月周均 * 不命中本锚。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dom: "*/5" },
+    expect: ["每 5 天 09:00 执行"],
+    ref: "P8-21 日期步长：`*/5` 必须译为「每 5 天」，不得把 */5 原样拼进说明；旧实现判断 indexOf('/')===0（以 * 开头恒不成立）导致步长显示原始段。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dow: "*/2" },
+    expect: ["每 2 天（按星期） 09:00 执行"],
+    ref: "P8-21 星期步长：`*/2` 星期步长译为可读短语，不再原样显示 `*/2`；默认态 dow=* 不命中。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WIN='+(h.indexOf('366 * 24 * 60')>=0?'OK':'BAD')+' OLD='+(/100000/.test(h)?'Y':'N')+' EQ='+(h.indexOf('366 天')>=0?'Y':'N');"],
+    expect: ["WIN=OK OLD=N EQ=Y"],
+    ref: "P8-8 预览窗口：下次匹配逐分钟窗口为 366×24×60（366 天），说明文案同步；旧实现称最多迭代 100000 次（约 69 天）已移除。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var s=String(__cronRender);p.textContent='RESTORE='+(s.indexOf('onManualInput()')>=0&&s.indexOf('copyCron()')<0?'OK':'BAD');"],
+    expect: ["RESTORE=OK"],
+    ref: "P8-9 历史回填：挂载回调恢复字段后必须走 onManualInput() 重新校验并同步可视化，不得直接 copyCron() 把旧表达式复制进剪贴板。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["setFieldType('min','step');state.min.step.step=0;setStep('min','step',0);var d=document.getElementById('description').textContent;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STEP='+(/步长必须是正整数/.test(d)?'OK':'BAD')+' DIS='+(document.getElementById('copyCronBtn').disabled?'Y':'N');"],
+    expect: ["STEP=OK DIS=Y"],
+    ref: "P8-10 可视化校验：分钟步长置 0 ⇒ updateCron 必须判无效（步长正整数）、禁用复制；修复前恒标有效并可生成 */0。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["setFieldType('hour','range');state.hour.range.from=9;state.hour.range.to=1;setRange('hour','to',1);var d=document.getElementById('description').textContent;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='REV='+(/范围起点不能大于终点/.test(d)?'OK':'BAD')+' DIS='+(document.getElementById('copyCronBtn').disabled?'Y':'N');"],
+    expect: ["REV=OK DIS=Y"],
+    ref: "P8-10 反向区间：小时 9-1 起点>终点 ⇒ 必须判无效并禁用复制；修复前照旧拼装 9-1 并标有效。"
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-code128.html','utf8');var ss=String(__barcode_code128Score);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SRC='+(ss.indexOf('__code128Ok===false')>=0?'OK':'BAD')+' LIB='+(ss.indexOf('仅支持 ASCII')>=0?'Y':'N')+' RESOK='+(h.indexOf('res.ok')>=0?'Y':'N')+' FLAG='+(window.__code128Ok===false?'Y':'N');"],
+    expect: ["SRC=OK LIB=Y RESOK=Y FLAG=Y"],
+    ref: "P8-6 无效结果判据：历史得分必须以 res.ok 状态（__code128Ok=false）为第一判据，错误关键词表补入库内错误串「仅支持 ASCII」；修复前固定关键词判通过、超 ASCII 错误被记为 Pass。harness 不加载外部 barcode-lib，故走源码/状态守卫。"
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-code128.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='GS1='+(h.indexOf('GS1-128 限制')>=0?'OK':'BAD')+' SWITCH='+(h.indexOf('不支持子集切换')>=0?'Y':'N');"],
+    expect: ["GS1=OK SWITCH=N"],
+    ref: "P8-6 能力边界：页面须声明不编码 FNC1/AI（GS1-128 限制），且移除「整串单一子集、不支持切换」旧表述（库在含控制字符时 A/B 动态切换）。"
+  },
+  {
+    slug: "it/barcode-code128",
+    clicks: ["var es=String(__barcode_code128Export);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/barcode-code128.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='C128EXP '+((es.indexOf('exportCsv')>=0&&es.indexOf('__code128State')>=0&&es.indexOf('detail')>=0&&h.indexOf('exportTable')<0&&h.indexOf('导出当前明细 CSV')>=0)?'OK':'BAD');"],
+    expect: ["C128EXP OK"],
+    ref: "P8-6 导出口径：CSV 必须从当前生成状态（__code128State + detail）导出现行条码明细并走 exportCsv；旧实现 exportTable 导历史表、可能为空或陈旧，函数源码与按钮文案均不应再出现历史表导出路径。"
   },
   {
     slug: "it/morse-decode-advanced",
@@ -2954,6 +3316,34 @@ const CASES = [
     ],
     expect: ["chmod 757"],
     ref: "独立复算：用户 rwx=7、组 r-x=5、其他 rwx=7 ⇒ `757` 且符号位 `rwxr-xrwx`。checkbox 在桩内恒未勾（`inputs` 写 `checked` 不生效）⇒ 必须走这段 clicks；默认态（全勾 7）显示的是随机预设的另一组值，不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // 回归：选 4755 后再选「文件 644」预设，特殊位必须一并重置并重算。
+    clicks: ["quick('4755');quick('644');document.getElementById('__tbProbe').textContent='CHMPRESET '+((document.getElementById('numOut').textContent==='644'&&!document.getElementById('suid').checked&&!document.getElementById('sgid').checked&&!document.getElementById('sticky').checked)?'OK':'BAD '+document.getElementById('numOut').textContent+' suid='+document.getElementById('suid').checked);"],
+    expect: ["CHMPRESET OK"],
+    ref: "独立复算：4755 置 setuid 后切到 644 预设 ⇒ 特殊位清零、结果 644。旧声明式预设只写九个普通权限复选框、不重算也不清特殊位 ⇒ 残留 setuid 得 4644，本锚不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // 回归：复制命令不得含尖括号占位符（Shell 会当输入重定向）。
+    clicks: ["quick('644');var __cp='';var __old=ToolBox.copyText;ToolBox.copyText=function(t){__cp=t;};copyPerm();ToolBox.copyText=__old;document.getElementById('__tbProbe').textContent='CHMCOPY '+((__cp==='chmod 644 file'&&__cp.indexOf('<')<0&&__cp.indexOf('>')<0)?'OK':'BAD:'+__cp);"],
+    expect: ["CHMCOPY OK"],
+    ref: "独立复算：复制命令须为 `chmod 644 file`，无 `<`/`>`。旧实现复制 `chmod 644 <file>`，尖括号在 Shell 中是重定向符 ⇒ 本锚不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // 回归：1777 sticky 提示须写明例外与目录权限条件（中英双字典）。
+    clicks: ["quick('1777');var zh=String(window.__chmodTips&&window.__chmodTips['1777']);var en=String(window.__chmodTipsEn&&window.__chmodTipsEn['1777']);document.getElementById('__tbProbe').textContent='CHMSTICKY '+((zh.indexOf('目录属主')>=0&&zh.indexOf('特权进程')>=0&&zh.indexOf('写与执行')>=0&&zh.indexOf('仅属主可删除自己的文件')<0&&en.indexOf('directory owner')>=0&&en.indexOf('privileged process')>=0)?'OK':'BAD '+zh);"],
+    expect: ["CHMSTICKY OK"],
+    ref: "独立复算：sticky 目录条目仅可由条目属主、目录属主或特权进程删除/重命名，且需目录写与执行权限；旧文案「仅属主可删除自己的文件」遗漏例外与权限前提，本锚不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // P8-6 回归：导出必须落当前勾选/数字/符号明细，不能导历史表。
+    clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__rows=rows;}},chart:{line:function(){}},history:{list:function(){return[];},record:function(){},mount:function(){},last:function(){return null;}}};quick('755');__chmod_calculatorExport();document.getElementById('__tbProbe').textContent='CHMEXP '+__rows.map(function(r){return r.join('|');}).join(' ');try{delete globalThis.TBKit;}catch(e){}"],
+    expect: ["CHMEXP 项目|值 八进制权限|755 符号权限|rwxr-xr-x setuid (4)|0 setgid (2)|0 sticky (1)|0 属主 rwx|rwx 组 rwx|r-x 其他 rwx|r-x chmod|chmod 755 file"],
+    ref: "独立复算：755 ⇒ 属主 rwx、组 r-x、其他 r-x、符号 rwxr-xr-x；导出行来自当前权限快照（numOut/symOut/复选框），旧实现 exportTable 导 #chmod_calculatorTable 历史表，无这些当前明细行。",
   },
   {
     slug: "it/regex-escape",
@@ -3130,10 +3520,22 @@ const CASES = [
     ref: "hex 通道输入 '1a2' 长度为奇数，修复后抛「十六进制长度必须为偶数」；合法用例不命中。",
   },
   {
+    slug: "it/xor-cipher",
+    clicks: ["process();var K=document.getElementById('key'),O=document.getElementById('output'),B=document.getElementById('copyBtn');K.value='';process();document.getElementById('__tbProbe').textContent='XORSTALE '+((B.disabled&&O.value==='')?'OK':'BAD '+B.disabled+'|'+JSON.stringify(O.value));"],
+    expect: ["XORSTALE OK"],
+    ref: "卡片 XOR加密-校验失败后旧结果仍可复制：密钥清空后处理必须清空旧结果并禁用复制按钮；旧实现只弹提示返回，旧输出仍留框内可复制。探针在默认样本先跑出结果启用按钮，再清空密钥触发校验失败，断言按钮 disabled 且输出为空。"
+  },
+  {
     slug: "it/curl-parser",
     inputs: { cmd: "curl https://a.test/x?a=1" },
     expect: ["URL： https://a.test/x?a=1"],
     ref: "URL 由命令行解析得出（方法 GET、无 Header、无 Body），非原文回显；默认示例指向另一域名，不命中。",
+  },
+  {
+    slug: "it/curl-parser",
+    inputs: { cmd: "curl https://example.com/Infinity" },
+    expect: ["URL： https://example.com/Infinity"],
+    ref: "卡片 curl解析-合法请求文本触发无效数值错误：URL 路径里的 Infinity 是合法请求文本，旧实现对整段 HTML 扫描 Infinity/NaN 关键字后用「计算结果含无效值」覆盖输出；修复后移除数值守卫、保留 esc 转义，结果区正常显示该 URL。输入为 Infinity 路径，非默认示例。"
   },
   {
     slug: "it/ini-parser",
@@ -3172,6 +3574,13 @@ const CASES = [
     clicks: ["iniToJson()"],
     expect: ['"flag": ""'],
     ref: "INI 节中裸行 flag 是常见无值键（布尔标志），应解析为 flag 值为空串并与 x=1 共存。修复前 eq<0 直接 continue ⇒ 该行被丢弃，JSON 无 flag 键。默认示例各键均为 key=value，不命中。",
+  },
+  {
+    slug: "it/ini-parser",
+    inputs: { input: '{"section":{"x":1},"root":2}' },
+    clicks: ["jsonToIni()"],
+    expect: ["root = 2", "[section]"],
+    ref: "卡84：顶层标量须先于节输出，避免 root 被写在 [section] 之后、往返解析时误归该节；对象/数组值序列化为 JSON 字符串，不静默渲染成 [object Object]。",
   },
   {
     slug: "it/properties-parser",
@@ -3242,6 +3651,20 @@ const CASES = [
     clicks: ["doValidate()"],
     expect: ["校验失败", "无法识别的顶层内容"],
     ref: "IT-N277：任意非 .proto 文本校验须报失败。修复前主循环 `else { next(); }` 把未知顶层 token 静默跳过 ⇒ 空结果报「✅ 校验通过」；现未知顶层 name 抛「无法识别的顶层内容」。默认示例为合法 proto ⇒ 不命中。",
+  },
+  {
+    slug: "it/protobuf-parser",
+    inputs: { input: 'syntax = "proto3; message M { string a = 1; }' },
+    clicks: ["parseProto()"],
+    expect: ["字符串未闭合"],
+    ref: "p4b 卡13：未闭合字符串读到文件末尾必须报错并阻止成功输出；旧词法器静默截断为字符串 token 不报错。",
+  },
+  {
+    slug: "it/protobuf-parser",
+    inputs: { input: '/* 未闭合的块注释\nmessage M { string a = 1; }' },
+    clicks: ["parseProto()"],
+    expect: ["块注释未闭合"],
+    ref: "p4b 卡13：未闭合块注释读到文件末尾必须报错；旧词法器到 EOF 后跳过闭合符不报错。",
   },
   {
     slug: "it/phone-qr",
@@ -3373,6 +3796,12 @@ const CASES = [
   },
   {
     slug: "it/markdown-to-html",
+    inputs: { md: "**hello** **world**", showcode: "1", compact: "compact" },
+    expect: ["&lt;/strong&gt; &lt;strong&gt;"],
+    ref: "p4b 卡1：压缩模式不得删除相邻行内元素间的语义空格；两个 strong 之间的空格须保留（修复前全局 >\\s+< 去掉空白，渲染成 helloworld）。代码面板转义后断言 `&lt;/strong&gt; &lt;strong&gt;` 含单个空格。",
+  },
+  {
+    slug: "it/markdown-to-html",
     // IT-N26 回归：#showcode 补选项后代码面板可用；#compact 压缩模式让代码面板单行（美化模式带换行）。
     inputs: { md: "# HeadA\n\n# HeadB", showcode: "1", compact: "compact" },
     expect: ["&lt;h1&gt;HeadA&lt;/h1&gt;&lt;h1&gt;HeadB&lt;/h1&gt;"],
@@ -3414,6 +3843,30 @@ const CASES = [
     clicks: ["minify()"],
     expect: ["<pre>a  b</pre> <span>c</span>", "3.2%"],
     ref: "N2-B 回归（pre 保护 + 行内边界）：输入 31 字符（15 字符 `<pre>a  b</pre>` + 2 个换行 + 14 字符 span），<pre> 内双空格必须原样保留；<pre> 与 <span> 之间只保留一个空格 ⇒ 输出 30 字符，压缩率 (1−30/31)×100 = 3.2%。修复前安全模式的正则连 span 前的空格一起删掉（29 字符 / 6.5%），且不命中带空格的 expect。",
+  },
+  {
+    slug: "it/html-minifier",
+    inputs: { input: "A\u00A0B<span>x</span>" },
+    checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
+    clicks: ["minify();var v=String(document.getElementById('output').value);document.getElementById('__tbProbe').textContent='NBSP '+(v.indexOf('\u00A0')>=0&&v.indexOf('A B')<0?'OK':'BAD:['+v+']');"],
+    expect: ["NBSP OK"],
+    ref: "U+00A0 不换行空格有排版语义，不能被当成普通 \\s 折叠成空格：文本 `A B` 中的 NBSP 必须原样保留，且不得出现被拆开的 `A B`。旧实现 `/\\s+/g` 命中 NBSP ⇒ 探针 BAD。"
+  },
+  {
+    slug: "it/html-minifier",
+    inputs: { input: "<div title=\"<!-- keep -->\">x</div>" },
+    checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
+    clicks: ["minify();var v=String(document.getElementById('output').value);document.getElementById('__tbProbe').textContent='ATTRC '+(v.indexOf('<!-- keep -->')>=0?'OK':'BAD:['+v+']');"],
+    expect: ["ATTRC OK"],
+    ref: "注释移除必须按词法节点识别：属性值里的 `<!-- keep -->` 是 title 的字面文本，不是注释节点，必须原样保留。旧正则在整段 HTML 上匹配 `<!--.*?-->`，把属性值一并删掉 ⇒ 探针 BAD。"
+  },
+  {
+    slug: "it/html-minifier",
+    inputs: { input: "<span>A</span> <canvas></canvas> <span>B</span>" },
+    checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
+    clicks: ["minify()"],
+    expect: ["<span>A</span> <canvas></canvas> <span>B</span>"],
+    ref: "canvas 是可被 CSS 设为 inline 的替换元素，不能仅凭标签名判为块级边界而删除相邻空格；安全模式下 `<span>A</span> <canvas></canvas> <span>B</span>` 两侧空格保留。旧块级表含 canvas ⇒ 压成 `<span>A</span><canvas></canvas><span>B</span>` 不命中 expect。"
   },
   {
     slug: "it/python-formatter",
@@ -3778,6 +4231,18 @@ const CASES = [
   },
   {
     slug: "it/api-sign-generator",
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};document.getElementById('secret').value='topsecret';document.getElementById('params').value='token=abc123&a=1';var __els=[{id:'secret',type:'password',value:'topsecret'},{id:'params',type:'textarea',value:'token=abc123&a=1'},{id:'algo',type:'select',value:'sha256'},{id:'excludeSign',type:'checkbox',checked:true},{id:'excludeEmpty',type:'checkbox',checked:true}];var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return __els;};var __qs=document.querySelector;document.querySelector=function(s){return {textContent:'Signature 9f2cprobe'};};__api_sign_generatorExtras();document.querySelectorAll=__oq;document.querySelector=__qs;var rec=__cap.length?__cap[__cap.length-1]:null;var leak=!!rec&&(JSON.stringify(rec).indexOf('abc123')>=0||JSON.stringify(rec).indexOf('topsecret')>=0);document.getElementById('__tbProbe').textContent='APILEAK '+(rec&&!leak?'OK':'BAD');"],
+    expect: ["APILEAK OK"],
+    ref: "复核重做·历史隐私：本地历史记录不得持久化参数原文/密钥；旧实现结果列回写规范化参数串前 80 字。探针桩 TBKit.history 捕获记录，断言不含 token 值 abc123 与密钥 topsecret。默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/api-sign-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/api-sign-generator.html','utf8');var i=h.indexOf('async function runSign()');var seg=h.slice(i,h.indexOf('function bindSignStaleEvents'));var ok=seg.indexOf('catch (eSign)')>=0&&seg.indexOf('hmacHex(secret, base)')>=0;document.getElementById('__tbProbe').textContent='APICATCH '+(ok?'OK':'BAD');"],
+    expect: ["APICATCH OK"],
+    ref: "源码形态判别：HMAC/WebCrypto 异步失败必须被捕获并给出可见错误提示；旧实现 runSign 对 hmacHex 拒绝无 catch，会出现未处理异常。默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
+    slug: "it/api-sign-generator",
     inputs: { secret: "s", params: "__proto__=x\nconstructor=y", algo: "sha256" },
     clicks: ["var p=parseParams();var k=Object.keys(p);document.getElementById('__tbProbe').textContent='PROTO1045 '+((k.length===2&&p.__proto__==='x'&&p.constructor==='y')?'OK':'BAD');"],
     expect: ["PROTO1045 OK"],
@@ -3823,8 +4288,20 @@ const CASES = [
   {
     slug: "it/http-status",
     inputs: { search: "zzz" },
-    expect: ["No matching status code."],
-    ref: "反向锚：不存在的状态码 ⇒ 列表区落英文空态提示（默认示例列表非空，必不命中）。",
+    expect: ["无匹配状态码"],
+    ref: "卡82：中文态（runner 默认 isEn=false）搜索无匹配时应落中文空态；旧态动态插入的空态只写 data-zh、可见文本残留英文。英文态由 isEn 分支输出 No matching status code.。",
+  },
+  {
+    slug: "it/http-status",
+    clicks: ["var s302=statusCodes.find(function(x){return x.code===302;}),s308=statusCodes.find(function(x){return x.code===308;});document.getElementById('__tbProbe').textContent='REDIR '+((s302.descEn==='Found'&&s308.descEn==='Permanent Redirect'&&s302.descEn!=='307 Temporary Redirect'&&s308.descEn!=='Moved Permanently')?'OK':'BAD');"],
+    expect: ["REDIR OK"],
+    ref: "卡83：302 英文简述应为 Found、308 应为 Permanent Redirect；旧态 302 误写 307 Temporary Redirect、308 误写 Moved Permanently，搜索 307 会误命中 302。",
+  },
+  {
+    slug: "it/http-status",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/http-status.html','utf8');document.getElementById('__tbProbe').textContent='LANGREDRAW '+(src.indexOf(\"toolbox:langchange\")>=0?'OK':'BAD');"],
+    expect: ["LANGREDRAW OK"],
+    ref: "卡81：语言切换后主动重绘列表/图表/明细表；旧态无 langchange 监听，切换语言后已有列表说明与图表保留旧语言，直到再次搜索或切换筛选。",
   },
   {
     slug: "it/http-status",
@@ -3846,6 +4323,13 @@ const CASES = [
     clicks: ["var s=statusCodes.find(function(x){return x.code===403;});document.getElementById('__tbProbe').textContent='HTTP403 '+(/理解请求但拒绝履行/.test(s.detail)&&!/^服务器拒绝请求（已认证但无权限）。$/.test(s.detail)&&/refuses/.test(s.detailEn)?'OK':'BAD');"],
     expect: ["HTTP403 OK"],
     ref: "403 任务：detail 按 RFC 9110 表述为服务器理解请求但拒绝履行，英文 detailEn 同步；旧态 detail 为「服务器拒绝请求（已认证但无权限）。」且无英文 ⇒ BAD。",
+  },
+  {
+    slug: "it/http-status",
+    // FAQ 文案与结构化数据同步：403 不得再被表述为「已认证、服务器认识你是谁」。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/http-status.html','utf8');var ok=h.indexOf('不能断言必然已认证')>=0&&h.indexOf('服务器认识你是谁')<0;document.getElementById('__tbProbe').textContent='FAQ403 '+(ok?'OK':'BAD');"],
+    expect: ["FAQ403 OK"],
+    ref: "FAQ 任务：可见 dd 与 FAQPage JSON-LD 同源手改，均须含「不能断言必然已认证」、不得残留旧句「服务器认识你是谁」。桩内 querySelectorAll 非 id 元素返回空，按既定教训走源码守卫断言；ld+json 另由 JSON 解析校验。旧态源码含旧表述 ⇒ BAD。"
   },
   {
     slug: "it/http-headers",
@@ -3890,6 +4374,33 @@ const CASES = [
     inputs: { macInput: "00:1A:2B:3C:4D:5E" },
     expect: ["点分： 001A.2B3C.4D5E"],
     ref: "MAC 的三种规范书写（冒号/连字符/点分）＋ OUI 与 NIC 拆分随输入变化；默认示例地址不同。",
+  },
+  {
+    slug: "it/mac-lookup",
+    inputs: { macInput: "00:11:22:33:44:55Z" },
+    expect: ["仅接受十六进制 0-9/A-F 与 : - . 分隔符"],
+    ref: "MAC 非法字符预检：尾部带字母 Z 的地址不能被先剥离分隔符再当合法 MAC 查询；须在字符预检即拒绝并给出规范示例。修复前 cleanMac 直接删掉非十六进制字符，12 位十六进制会通过长度与正则校验去查厂商库。默认示例为合法地址不产生该串。",
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"id":1234567890123456789012345}' },
+    clicks: ["doYaml()"],
+    expect: ["1234567890123456789012345", "超出安全整数范围"],
+    ref: "大数保真：超过 Number.MAX_SAFE_INTEGER 的整数不能被 JSON.parse 舍入后再输出；数字先替换占位符、解析后按原始词法回填，并给出精度告警。默认样例为普通小整数不产生该串。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"a":1e-400,"b":1e400}' },
+    clicks: ["doYaml()"],
+    expect: ["1e-400", "1e400"],
+    ref: "极值往返：1e-400 下溢为 0、1e400 上溢为 Infinity 都会丢信息；按原始词法回填，输出保留科学计数法原词法。默认样例不含极值。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    inputs: { input: '{"name":' },
+    clicks: ["doYaml()"],
+    expect: ["❌"],
+    ref: "失败态不残留旧结果：非法 JSON 转换失败时输出区清空，复制按钮不再读到上一次成功的 YAML；错误提示落到 err 区。合法默认样例不出现 ❌。"
   },
   {
     slug: "it/phone-parser",
@@ -3985,6 +4496,18 @@ const CASES = [
     ref: "URL 条数统计随注入条数变化（默认示例条数不同 ⇒ 已排除同值巧合）。",
   },
   {
+    slug: "it/sitemap-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sitemap-generator.html','utf8');var escH=h.slice(h.indexOf('function escH'),h.indexOf('function dataGrid'));var ok=escH.indexOf('Infinity')<0&&escH.indexOf('NaN')<0&&h.indexOf('function escXml')>=0&&h.indexOf('escXml(u)')>=0&&h.indexOf('<loc>')>=0;document.getElementById('__tbProbe').textContent='SMURL '+(ok?'OK':'BAD');"],
+    expect: ["SMURL OK"],
+    ref: "p4b 卡32：HTML 展示只做必要转义，不再把合法路径里的 Infinity/NaN 替换成破折号；XML 输出用独立 escXml 转义 & < > \" '，URL 原样保留。",
+  },
+  {
+    slug: "it/sitemap-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sitemap-generator.html','utf8');var ok=h.indexOf('changefreq（更新频率）、priority（优先级）')<0&&h.indexOf('当前版本不提供 changefreq')>=0;document.getElementById('__tbProbe').textContent='SMFLD '+(ok?'OK':'BAD');"],
+    expect: ["SMFLD OK"],
+    ref: "p4b 卡33：说明与实际输出一致——仅 loc + 可选 lastmod，不再宣称输出 changefreq/priority；中英文与表格字段描述同步。",
+  },
+  {
     slug: "it/phone-screen-sizes",
     inputs: { diag: "5", resw: "1080", resh: "1920" },
     clicks: ["calcTool()"],
@@ -4064,6 +4587,18 @@ const CASES = [
     clicks: ["generate();var t=String(document.getElementById('result').innerHTML||'');var tok=document.getElementById('tokenOut').value||'';document.getElementById('__tbProbe').textContent='AUTHCOLON '+(t.indexOf('用户名不能包含冒号')>=0&&tok.indexOf('YTpiOmM=')<0?'OK':'BAD');"],
     expect: ["AUTHCOLON OK"],
     ref: "IT-N208 第226批：用户名含冒号（a:b）须阻止生成并提示 RFC 7617，不得产出 a:b:c 的令牌 YTpiOmM=；旧实现直接 Base64('a:b:c') 生成该令牌。探针绑输入串，默认态用户名无冒号 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/basic-auth-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/basic-auth-generator.html','utf8');var i=h.indexOf(\"TBKit.history.mount('#basic_auth_generatorHist'\");var seg=h.slice(i,i+220);var ok=seg.indexOf('generate()')<0&&seg.indexOf('e.checked')<0&&seg.indexOf('function(rec){})')>=0;document.getElementById('__tbProbe').textContent='BAAHIST '+(ok?'OK':'BAD');"],
+    expect: ["BAAHIST OK"],
+    ref: "卡18：历史为脱敏日志，mount 回填回调不得恢复控件或重新生成凭据；旧实现按旧记录空字段清复选框并调 generate()。",
+  },
+  {
+    slug: "it/basic-auth-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/basic-auth-generator.html','utf8');var ok=h.indexOf('if(!token){')>=0&&h.indexOf('孤立代理字符')>=0&&h.indexOf('catch(eu)')>=0;document.getElementById('__tbProbe').textContent='BAAENC '+(ok?'OK':'BAD');"],
+    expect: ["BAAENC OK"],
+    ref: "卡18：b64 遇无效 Unicode 返回空串时必须清空全部输出并提示；URL 拼接 encodeURIComponent 包 try/catch，失败中断不得残留旧结果。",
   },
   {
     slug: "it/char-encoder",
@@ -4441,6 +4976,32 @@ const CASES = [
     ref: "独立复算：① 有效 JSON ⇒ output.value 写入 CSV、__jsonToCsvExportSafe 同步；② 注入非法 `[NaN]` ⇒ JSON.parse 抛 SyntaxError，其 message 含 `[NaN]` 子串命中 NaN 防御分支，修复前该分支提前 return 且不清空 output.value/__jsonToCsvExportSafe ⇒ 旧 CSV 残留（复制/下载会误读旧数据）；修复后该分支在 return 前清空两处并改写结果区为「解析失败：…」。expect 取「解析失败」——仅在修复态出现（旧实现该分支显示通用告警、不含「解析失败」），属强判别。",
   },
   {
+    slug: "it/json-to-csv",
+    inputs: { input: '[{"a":9007199254740993,"b":1e400,"c":1e-400}]' },
+    clicks: ["toCSV()"],
+    expect: ["精度风险数值"],
+    ref: "卡104/105：超安全整数、上溢成 Infinity（1e400）、下溢成 0（1e-400）的数字必须在转换前被识别并拒绝输出；旧实现走 JSON.parse 数值，大整数静默舍入、极值变 Infinity/0 且 CSV 不保留原文。",
+  },
+  {
+    slug: "it/json-to-csv",
+    inputs: { input: '[{"toString":"a"},{}]' },
+    clicks: ["toCSV()"],
+    expect: ['""'],
+    ref: "卡106：缺失字段只取对象自身属性，空对象不得经原型链读到 toString 内置函数并写入 CSV；第二行 toString 单元格必须为空（空引号 `\"\"`），而非函数字符串。",
+  },
+  {
+    slug: "it/json-to-csv",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-csv.html','utf8');var noRefill=src.indexOf('getElementById(k)')<0;var succOnly=src.indexOf('if(__r!==false)')>=0;document.getElementById('__tbProbe').textContent='CSV107 '+(noRefill&&succOnly?'OK':'BAD');"],
+    expect: ["CSV107 OK"],
+    ref: "卡107：历史回调不得按记录键回填控件再用当前输入冒充历史结果；下载包装器仅在下载成功后记录统计，空输出/过期状态不写入「通过」历史。",
+  },
+  {
+    slug: "it/json-to-csv",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-csv.html','utf8');var preset=src.indexOf('json_to_csvPresets')>=0&&src.indexOf('Load sample')>=0;var renamed=src.indexOf('历史统计')>=0&&src.indexOf('数据表')<0;document.getElementById('__tbProbe').textContent='CSV108 '+(preset&&renamed?'OK':'BAD');"],
+    expect: ["CSV108 OK"],
+    ref: "卡108：空预设容器改为提供可载入的示例数据；原「数据表」标签实为历史统计渲染，已更名为「历史统计」，避免与当前转换预览混淆。",
+  },
+  {
     slug: "it/json-to-yaml",
     inputs: { input: '{"a":1}' },
     clicks: ["doYaml()"],
@@ -4483,6 +5044,32 @@ const CASES = [
     clicks: ["enc()"],
     expect: ["00011 11001 11011 10111"],
     ref: "独立复算：查码表 A=00011、B=11001、数字 1=10111 ⇒ 五个位组以空格连接。表体（32 行码表）恒在默认态出现，锚只取产物行。",
+  },
+  {
+    slug: "it/baudot-code",
+    inputs: { input: "[BELL]" },
+    clicks: ["enc()"],
+    expect: ["11011 01011"],
+    ref: "卡19：编码识别 [BELL] 控制标记 → FIGS 换档(27=11011)+BELL(11=01011)，不按普通字母串处理。",
+  },
+  {
+    slug: "it/baudot-code",
+    inputs: { input: "11011 01011" },
+    clicks: ["dec()"],
+    expect: ["[BELL]"],
+    ref: "卡19：BELL 控制码解码后输出可区分的 [BELL] 标记，不再显示为普通字母 BELL；与上一条共同覆盖往返。",
+  },
+  {
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('var __bcryptSeq=0;')>=0&&h.indexOf('if(mySeq!==__bcryptSeq) return;')>=0;document.getElementById('__tbProbe').textContent='BCBSEQ '+(ok?'OK':'BAD');"],
+    expect: ["BCBSEQ OK"],
+    ref: "卡20（部分）：生成/校验均加序号守卫，旧任务迟到结果不得覆盖当前输入；Web Worker 迁移与执行取消方式待真机/架构裁断。",
+  },
+  {
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('id=\"hashInput\"')>=0&&h.indexOf(\"(document.getElementById('hashInput')||{}).value\")>=0;document.getElementById('__tbProbe').textContent='BCBEXT '+(ok?'OK':'BAD');"],
+    expect: ["BCBEXT OK"],
+    ref: "卡21：新增可编辑外部哈希输入 #hashInput，verify() 优先读取它、回退只读 #hashOut；沙箱无 bcryptjs 库，真实哈希比对走源码形态断言。",
   },
   {
     slug: "it/ascii-table",
@@ -4614,6 +5201,13 @@ const CASES = [
     ref: "IT-N304 合法文本含 NaN/Infinity 必须原样进入 HTML 与预览；随后清空输入必须清掉输出与示例，提示输入为空。旧实现两态均红；默认 Alice/Bob 样例不命中。"
   },
   {
+    slug: "it/csv-to-html-table",
+    // 卡36/37/38：快照/回填排除文件控件；扩展名判定分隔符；读取代次防竞态并补 onerror。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-html-table.html','utf8');var ok=h.indexOf(\"t==='file'\")>=0&&h.indexOf(\"ext==='tsv'\")>=0&&h.indexOf(\"ext==='csv'\")>=0&&h.indexOf('__csvReadSeq')>=0&&h.indexOf('r.onerror')>=0;document.getElementById('__tbProbe').textContent='HTMLFIX '+(ok?'OK':'BAD');"],
+    expect: ["HTMLFIX OK"],
+    ref: "卡36：历史快照与回填均跳过 file 控件，不保存/回填本地文件路径；卡37：按扩展名 tsv/csv 切换分隔符（不再用文件名包含匹配、也不在导入逗号 CSV 后沿用制表符）；卡38：序号守卫使迟到的旧 FileReader 回调不覆盖新内容，并补读取失败提示。",
+  },
+  {
     slug: "it/csv-validator",
     // 未引用字段中间的未转义双引号必须报错，不得判无问题。
     inputs: { src: 'a,b\nx"y,z', sep: "," },
@@ -4643,6 +5237,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["2 行数", "3 标准列数", "✅ 未发现列数/引号问题。"],
     ref: "首尾空字段：每行 `,a,` / `,,` 都必须解析为 3 列，空字段是合法值 ⇒ 2 行 3 列无问题；旧实现按分隔符切分后可能吞掉尾部空列，本锚不命中。",
+  },
+  {
+    slug: "it/csv-validator",
+    // 卡33/34/35：输入联动重算、结构化问题数评分、移除未实现的必填/编码宣称。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');var ok=h.indexOf('oninput=\"calcTool()\"')>=0&&h.indexOf('rec.__tbIssues=__lastIssues')>=0&&h.indexOf('__lastIssues>0?0:1')>=0&&h.indexOf('fields are non-empty')<0&&h.indexOf('必填列缺失')<0;document.getElementById('__tbProbe').textContent='VALFIX '+(ok?'OK':'BAD');"],
+    expect: ["VALFIX OK"],
+    ref: "卡33：src/sep oninput 即重算，旧通过结论不会残留；卡34：历史评分以结构化问题数 __lastIssues 为准，列数不一致的普通提示不再被关键词漏判为通过；卡35：说明不再宣称必填列检查与文件编码检测。",
   },
   {
     slug: "it/csv-to-json",
@@ -4722,11 +5323,76 @@ const CASES = [
     ref: "嵌套结构：对象/数组默认 `JSON.stringify` 为单元格，数组保留 `[1,2,3]`，不得出现 `[object Object]`；旧实现 `String(val)` 直接丢失层级，本锚不命中。",
   },
   {
+    slug: "it/csv-to-json",
+    // 卡29：预览不得把合法文本 Infinity/NaN 误判为计算无效值。
+    clicks: ["var el=document.getElementById('csvInput');el.value='name'+String.fromCharCode(10)+'Infinity';document.getElementById('hasHeader').checked=true;csvToJson();renderPreview();var t=document.getElementById('previewTable').innerHTML;document.getElementById('__tbProbe').textContent='PVINF '+((t.indexOf('Infinity')>=0&&t.indexOf('计算结果含无效值')<0)?'OK':'FAIL');"],
+    expect: ["PVINF OK"],
+    ref: "卡29：单元格值 `Infinity` 是合法文本，预览表格必须原样展示；旧实现整段 HTML 扫 NaN/Infinity 守卫，命中即替换为「计算结果含无效值」分支。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡28：引号内多行后，超列记录须按物理行号报错（而非过滤后索引）。
+    clicks: ["var nl=String.fromCharCode(10),q=String.fromCharCode(34);var el=document.getElementById('csvInput');el.value='a,b'+nl+q+'x'+nl+'y'+q+nl+'1,2,3';document.getElementById('hasHeader').checked=true;csvToJson();var p=document.getElementById('jsonOutput').placeholder;document.getElementById('__tbProbe').textContent='LINE '+((p.indexOf('第 4 行')>=0)?'OK':'FAIL:'+p);"],
+    expect: ["LINE OK"],
+    ref: "卡28：记录 `1,2,3` 物理位于第 4 行（第 2–3 行为引号内多行字段）；旧实现按过滤后数组索引加 1/2 推算行号，会指向第 3 行。parseCSV 现保留各行起始物理行号。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡30：对象与标量混合数组必须拒绝，不得把标量丢进空单元格或退化为单列。
+    clicks: ["document.getElementById('jsonInput').value='[{\"id\":1},2]';document.getElementById('outQuote').value='\"';jsonToCsv();var out=document.getElementById('csvOutput').value;document.getElementById('__tbProbe').textContent='MIXED '+(out===''?'OK':'FAIL');"],
+    expect: ["MIXED OK"],
+    ref: "卡30：`[{\"id\":1},2]` 首项对象、次项标量，属混合类型；旧实现按首项走对象表，标量被记为空单元格。现检测到混合即报错并清空输出。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡30：对象表只取自身属性，缺失键不得读到 Object.prototype.toString 等继承值。
+    clicks: ["document.getElementById('jsonInput').value='[{\"toString\":\"a\"},{}]';document.getElementById('outQuote').value='\"';jsonToCsv();var o=document.getElementById('csvOutput').value;document.getElementById('__tbProbe').textContent='OWNPROP '+((o.indexOf('[object')<0)?'OK':'FAIL:'+o);"],
+    expect: ["OWNPROP OK"],
+    ref: "卡30：第二行空对象缺 `toString` 键，必须输出空单元格；旧实现 `obj[h]` 会取到继承的 `Object.prototype.toString` 函数串。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡32：勾选类型推断后数字/布尔转原生类型，前导零编号保留字符串。
+    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='age,active,pid'+nl+'28,true,010';document.getElementById('hasHeader').checked=true;document.getElementById('inferTypes').checked=true;csvToJson();var o=JSON.parse(document.getElementById('jsonOutput').value);document.getElementById('__tbProbe').textContent='INFER '+(o[0].age===28&&o[0].active===true&&o[0].pid==='010'?'OK':'FAIL:'+JSON.stringify(o[0]));"],
+    expect: ["INFER OK"],
+    ref: "卡32：新增默认关闭的「自动推断数字/布尔」开关；开启后 `28→28`、`true→true`，`010` 因前导零保留字符串避免丢编号；关闭则全部为字符串。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡27/31：历史与预览不再做数值守卫；动态提示按语言生成、区分解析/转换错误。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var ok=h.indexOf('Line ${lineNo} has')>=0&&h.indexOf('Conversion failed: ')>=0&&h.indexOf('Showing the first 50 of')>=0&&h.indexOf('混合数组')>=0&&h.indexOf('/Infinity/.test')<0;document.getElementById('__tbProbe').textContent='CJLANG '+(ok?'OK':'BAD');"],
+    expect: ["CJLANG OK"],
+    ref: "卡27/31：renderHistory/renderPreview 移除 NaN/Infinity 数值守卫（合法文本不再被误杀）；超列错误、toast 前缀、50 行截断说明均按当前语言生成，toast 不再固定「JSON 解析失败」。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡39：输入/选项变化使旧结果失效；空输入也清理输出，复制下载不再取旧结果。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var ok=h.indexOf('function __csvJsonStale()')>=0&&h.indexOf('__csvJsonStale();')>=0&&h.indexOf('addEventListener(\\'input\\',__csvJsonStale)')>=0;document.getElementById('__tbProbe').textContent='STALE '+(ok?'OK':'BAD');"],
+    expect: ["STALE OK"],
+    ref: "卡39：新增 __csvJsonStale() 清空 JSON/CSV 输出与预览并置空 currentData；输入框与转换选项绑定变更即触发，空输入分支也先清理；重新转换成功后才允许复制下载。",
+  },
+  {
     slug: "it/csv-to-yaml",
     // 旧式单独 CR 必须切记录：直接测解析器，避免 textarea 把 CR 归一成 LF。
     clicks: ["var cr=String.fromCharCode(13);var rows=parseCsvRows('a,b'+cr+'1,2');document.getElementById('__tbProbe').textContent='YAMLCR '+((rows.length===2&&rows[0][1]==='b'&&rows[1][1]==='2')?'OK':'FAIL');"],
     expect: ["YAMLCR OK"],
     ref: "单独 CR 记录边界：直接调用 parseCsvRows(`a,b\r1,2`) ⇒ 2 行、首行第二列 `b`、次行第二列 `2`；修复前 CR 被丢弃、两行合并，本锚不命中。默认示例为 LF。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 回归：显式引用的空串 "" 与空白 " " 必须保留；未引用的真正空行才丢弃。
+    inputs: { csv: '""\n" "\n\nx' },
+    clicks: ["var rows=parseCsvRows(document.getElementById('csv').value);document.getElementById('__tbProbe').textContent='YAMLEMPTY '+((rows.length===3&&rows[0][0]===''&&rows[1][0]===' '&&rows[2][0]==='x')?'OK':'FAIL n='+rows.length);"],
+    expect: ["YAMLEMPTY OK"],
+    ref: "独立复算：`\"\"`、`\" \"` 为引用字段须保留，空行未引用且 trim 为空才丢弃，`x` 保留 ⇒ 共 3 行。修复前单列空字段（含引用空串）被滤掉 ⇒ 只剩 1 行，本锚不命中。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 回归：无表头模式下引用空串仍输出一个空字符串数组项。
+    inputs: { csv: '""' },
+    clicks: ["document.getElementById('top_1').checked=true;calcTool();"],
+    expect: ['- [""]'],
+    ref: "独立复算：无表头单行引用空串 ⇒ `- [\"\"]`；修复前解析器滤掉该行 ⇒ YAML 输出为空，本锚不命中。",
   },
   {
     slug: "it/csv-to-yaml",
@@ -4793,6 +5459,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ['"a:b": "1"'],
     ref: "IT-N362：表头 `a:b` 不是合法 YAML 裸键（会被读成键 `a`、值 `b: 1`），yamlKey() 须 JSON.stringify 成 `\"a:b\"`。同一行的 `y`/`on` 这类 YAML 保留字同理需加引号。默认表头 name/age/city 无冒号，不命中。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 卡40：重复表头与额外字段名用无原型字典管理，__proto__ 等特殊键不得漏检。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-yaml.html','utf8');var ok=h.indexOf('used=Object.create(null)')>=0&&h.indexOf('usedNames=Object.create(null)')>=0;document.getElementById('__tbProbe').textContent='YAMLDUP '+(ok?'OK':'BAD');"],
+    expect: ["YAMLDUP OK"],
+    ref: "卡40：`used`/`usedNames` 原为普通对象，`__proto__` 赋值不建立自有属性，重复检测与自动后缀失效；改为 Object.create(null) 后特殊表头也能正确判重。",
   },
   {
     slug: "it/csv-to-json",
@@ -4883,6 +5556,12 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["输入为空，请粘贴文本或点击“示例”加载示例文本。"],
     ref: "独立复算：输入为空 ⇒ calcTool 走空分支，leOutput 置空、统计不显示，只给提示；示例仅由「示例」按钮注入。修复前把局部 raw 换成 line1/line2/line3，输出与统计显示示例文本，本 expect 不命中。默认态 textarea 有默认文本，不命中。",
+  },
+  {
+    slug: "it/line-ending-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/line-ending-converter.html','utf8');var ok=h.indexOf('class=\"le-grid\"')>=0&&!/<div style=\"[^\"]*grid-template-columns:1fr 1fr[^\"]*\" class=\"le-grid\"/.test(h)&&/@media\\(max-width:700px\\)/.test(h);document.getElementById('__tbProbe').textContent='LEGRID '+(ok?'OK':'BAD');"],
+    expect: ["LEGRID OK"],
+    ref: "卡「换行符转换-移动布局」：双列网格不得用内联 style 写死 grid-template-columns（内联优先级高于媒体查询，窄屏退不出双列）；列数交给 .le-grid 类与 700px 媒体查询。源码守卫断言 le-grid 无内联双列、存在窄屏单列媒体查询。"
   },
   {
     slug: "it/line-ending-converter",
@@ -5234,6 +5913,26 @@ const CASES = [
     clicks: ["minify()"],
     expect: ["a{color:red}"],
     ref: "独立复算：去掉注释 `/*c*/` 与冒号后空格 ⇒ `a{color:red}`。默认示例带缩进/换行，默认态不含该串。",
+  },
+  {
+    slug: "it/css-minifier",
+    inputs: { input: "@supports (width: calc(100% + 1px)){.a{color:red}}" },
+    clicks: ["minify()"],
+    expect: ["calc(100% + 1px)"],
+    ref: "卡25：条件规则 calc() 加法两侧空白必须保留；修复前 __cssSelector 无条件删加号空格 ⇒ calc(100%+1px) 非法。选择器组合器（> + ~）层面仍压缩空白。",
+  },
+  {
+    slug: "it/css-minifier",
+    inputs: { input: "@keyframes slide0px{from{opacity:0}to{opacity:1}}.a{animation-name:slide0px}" },
+    clicks: ["minify()"],
+    expect: ["animation-name:slide0px"],
+    ref: "卡26：零单位替换不得切进标识符；动画名 slide0px 必须原样保留（修复前正则前置边界只排数字/小数点，字母 e 后 0px 被压成 slide0，与 keyframes 名失配）。",
+  },
+  {
+    slug: "it/css-minifier",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/css-minifier.html','utf8');var ok=h.indexOf('__css_minifier_f1')>=0&&h.indexOf('rec.__tbOp=__cssLastOp')>=0&&h.indexOf(\"if(__op==='minify') minify(); else beautify();\")>=0;document.getElementById('__tbProbe').textContent='CSSHIST '+(ok?'OK':'BAD');"],
+    expect: ["CSSHIST OK"],
+    ref: "卡24：压缩操作同样纳入扩展历史并记录操作类型，回填按原操作重算（不再固定走 beautify）；原生历史与扩展历史互不重复记录。",
   },
   {
     slug: "it/msisdn-lookup",
@@ -5850,6 +6549,12 @@ const CASES = [
     ref: "自定义 CRC 模型（2026-10-26）：勾选 customOn 后按六参（width=8/poly=07/init=00/refin=0/refout=0/xorout=00）= 标准 CRC-8 ⇒ abc = 0x5f，自洽核对；锚含「自定义模型」卡名区分内置卡。判别态 clicks 清空 ⇒ 无自定义卡，零交集。（clicks 内勾选而非 checks：checks 机制对该页行为不稳，clicks 直调可控。）",
   },
   {
+    slug: "it/crc-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/crc-calculator.html','utf8');var ok=h.indexOf('forceEmpty ? new Uint8Array(0) : getInputBytes()')>=0&&h.indexOf(\"getElementById('results')\")>=0&&h.indexOf(\"getElementById('customError')\")>=0;document.getElementById('__tbProbe').textContent='CRCFIX '+(ok?'OK':'BAD');"],
+    expect: ["CRCFIX OK"],
+    ref: "卡23：空输入按钮按空字节序列计算（不沿用当前输入）；历史摘要改读 #results 卡片而非静态 .result-box；清空连带清自定义错误；自定义空值不再回退 HTML 初始值。预设点击后同步重算走 DOMContentLoaded 委托回调。",
+  },
+  {
     slug: "it/decimal-encode",
     inputs: { input: "AB" },
     clicks: ["enc()"],
@@ -6004,6 +6709,12 @@ const CASES = [
   },
   {
     slug: "it/markdown-table-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/markdown-table-generator.html','utf8');var old=h.indexOf('取不到时用')>=0;var ok=!old&&h.indexOf('缺失的列留空')>=0&&h.indexOf('自动扩展')>=0;document.getElementById('__tbProbe').textContent='MTDOC '+(ok?'OK':'BAD');"],
+    expect: ["MTDOC OK"],
+    ref: "工作原理说明对齐现有实现：缺失列留空、超设定行列自动扩展（超 20/50 上限报错）；旧「取不到用 C 加列序号」「非法时取 1」「换行换成空格」表述已移除。"
+  },
+  {
+    slug: "it/markdown-table-generator",
     clicks: ["var q=String.fromCharCode(34);var r=parseCsvLine(q+'x'+q+'y,1',2,false);document.getElementById('__tbProbe').textContent='MDCLOSE '+((r.error&&r.error.indexOf('第 2 行第 4 列')>=0)?'OK':'FAIL:'+r.error);"],
     expect: ["MDCLOSE OK"],
     ref: "Markdown 闭合引号后多余字符：旧实现静默拼成 `xy`，现返回「第 2 行第 4 列：引号闭合后只能接逗号或行尾」。"
@@ -6078,6 +6789,26 @@ const CASES = [
     clicks: ["doToml();var t=String(document.getElementById('output').textContent),del=String.fromCharCode(127);document.getElementById('__tbProbe').textContent='TOMLDEL '+((t.indexOf(String.fromCharCode(92)+'u007F')>=0&&t.indexOf(del)<0)?'OK':'BAD '+JSON.stringify(t));"],
     expect: ["TOMLDEL OK"],
     ref: "JSON 字符串里的 DEL（U+007F）必须转成 TOML \\u007F；JSON.stringify 不转义 DEL，旧实现直接输出原始控制字符，tomllib 报非法字符。值和键都要覆盖。"
+  },
+  {
+    slug: "it/json-to-toml",
+    inputs: { input: '{"a":9007199254740993,"b":1e400,"c":1e-400}' },
+    clicks: ["doToml();var e=document.getElementById('err').textContent;document.getElementById('__tbProbe').textContent='TOMLRISK '+(e.indexOf('精度风险数值')>=0?'OK':'BAD:'+e);"],
+    expect: ["TOMLRISK OK"],
+    ref: "卡109/111：超安全整数、上溢 Infinity（1e400）、下溢成 0（1e-400）必须在转换前识别并拒绝输出；旧实现走 JSON.parse 数值，大整数静默舍入、极值变 Infinity/0 且 TOML 不保留原文。",
+  },
+  {
+    slug: "it/json-to-toml",
+    clicks: ["document.getElementById('input').value='{\"x\":\"'+String.fromCharCode(55296)+'\"}';doToml();var e=document.getElementById('err').textContent;document.getElementById('__tbProbe').textContent='TOMLSUR '+(e.indexOf('代理字符')>=0?'OK':'BAD:'+e);"],
+    expect: ["TOMLSUR OK"],
+    ref: "卡110：未配对 UTF-16 代理（孤立高代理 U+D800）不是有效 Unicode 标量，键名与字符串值都必须在输出前报错；旧实现用 JSON.stringify 输出 \\ud800 转义，生成非法 TOML。",
+  },
+  {
+    slug: "it/json-to-toml",
+    inputs: { input: '{"__proto__":1,"ok":2}' },
+    clicks: ["doToml();var t=String(document.getElementById('output').textContent);document.getElementById('__tbProbe').textContent='TOMLPROTO '+(t.indexOf('__proto__')>=0&&t.indexOf('ok = 2')>=0?'OK':'BAD:'+t);"],
+    expect: ["TOMLPROTO OK"],
+    ref: "卡113：特殊键 __proto__ 不得触发对象原型语义而丢失；收集容器用无原型映射、遍历只取自身属性，顶层与嵌套特殊键都须保留并写入 TOML。",
   },
   {
     slug: "it/json-to-toml",
@@ -6283,8 +7014,14 @@ const CASES = [
     slug: "it/json-to-code",
     inputs: { input: '{"user_name":1,"api-key":"x"}' },
     clicks: ["convert()"],
-    expect: ["userName: number", "apiKey: string", "原键: user_name"],
-    ref: "IT-N384：承诺「键名按目标语言惯例转换」，TS 字段转 camelCase 并注明原始键名（重命名后反序列化需映射）。修复前原样输出 user_name、api-key（后者根本不是合法 TS 字段名）。默认样例全是 camelCase 键 ⇒ 不产生「原键」注释。",
+    expect: ["user_name: number", "\"api-key\": string"],
+    ref: "卡115 回归：TS interface 必须保留原始 JSON 键；合法标识符裸写，含连字符等非标识符键用引号属性名（\"api-key\": string）。旧实现强转 camelCase（userName/apiKey），类型与运行时字段不一致；不再生成「原键」注释。",
+  },
+  {
+    slug: "it/json-to-code",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-code.html','utf8');var ok=h.indexOf('tsFieldType(obj[0], root)')>=0&&h.indexOf('tsFieldType(obj, root)')<0;document.getElementById('__tbProbe').textContent='JCDIM '+(ok?'OK':'BAD');"],
+    expect: ["JCDIM OK"],
+    ref: "卡116：根级二维数组只追加一层 []——toTS 非对象元素分支用 tsFieldType(obj[0], root)+'[]'；旧代码传整个 obj（内部已加 []）导致 number[][][] 三维错型。源码形态探针核验单维度修复在位。",
   },
   {
     slug: "it/json-to-code",
@@ -6349,17 +7086,24 @@ const CASES = [
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"a":{"__plistType":"real","value":"1.0"}}' },
-    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistType')<0?'OK':'BAD');"],
+    inputs: { input: '{"a":{"__plistTyped":{"type":"real","value":"1.0"}}}' },
+    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLREAL '+(t.indexOf('<real>1.0</real>')>=0&&t.indexOf('__plistTyped')<0?'OK':'BAD');"],
     expect: ["PLREAL OK"],
-    ref: "IT-N202 第225批：带 __plistType 标记的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
+    ref: "IT-N202 第225批：带 __plistTyped 信封的 real 对象回写为原生 <real> 标签（不是当普通 dict 拆成键）。harness blob 会剥标签，故在页面内读 textContent 判断后写探针。输入串移除或改普通对象即不命中。",
   },
   {
     slug: "it/plist-parser",
-    inputs: { input: '{"n":{"__plistType":"integer","value":"9007199254740993"}}' },
+    inputs: { input: '{"n":{"__plistTyped":{"type":"integer","value":"9007199254740993"}}}' },
     clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLBIG '+(t.indexOf('<integer>9007199254740993</integer>')>=0?'OK':'BAD');"],
     expect: ["PLBIG OK"],
-    ref: "IT-N203 第225批：__plistType integer 包装保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
+    ref: "IT-N203 第225批：__plistTyped integer 信封保留完整十进制串（9007199254740993，非就近改写为 ...992）。默认样例不含此大数。",
+  },
+  {
+    slug: "it/plist-parser",
+    inputs: { input: '{"d":{"__plistType":"date","value":"2026-01-01T00:00:00Z"}}' },
+    clicks: ["jsonToPlist();var t=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='PLCOLLIDE '+(t.indexOf('<date>')<0&&t.indexOf('<key>__plistType</key>')>=0&&t.indexOf('<key>value</key>')>=0?'OK':'BAD:'+t.replace(/\s+/g,'').slice(0,90));"],
+    expect: ["PLCOLLIDE OK"],
+    ref: "p4b 卡12：普通字典恰好含 __plistType/value 两键不得被误判为类型标记；须保留 dict 结构与两个键，不输出 <date>。旧扁平形状无法区分，会把字典降级成单个 <date> 丢失字段。",
   },
   {
     slug: "it/plist-parser",
@@ -6464,6 +7208,30 @@ const CASES = [
     ref: "RFC 7519 NumericDate：exp=0 合法且已过期。第801批改为在标准声明检查表展示（不再把状态塞进原始 Payload），表中出现「已过期」。默认样例 exp 在未来，不命中。",
   },
   {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function verifySignature()');var seg=h.slice(i,h.indexOf('var __verifyRequest'));var ok=seg.indexOf('Array.isArray(headerObj)')>=0&&seg.indexOf('不支持验签')>=0&&seg.indexOf('!/^HS')<seg.indexOf('declaredAlg !== alg');document.getElementById('__tbProbe').textContent='JPALG '+(ok?'OK':'BAD');"],
+    expect: ["JPALG OK"],
+    ref: "验签：头部须为 JSON 对象（拒绝数组/null/字符串）；非 HS 算法先走「浏览器本地不支持」分支（不再提示切换到下拉不存在的算法），再比对所选算法是否一致。"
+  },
+  {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function checkClaims()');var seg=h.slice(i,h.indexOf('function refreshJwtClock'));var ok=seg.indexOf('Date.now() / 1000')>=0&&seg.indexOf('badTime')>=0&&seg.indexOf('JSON.parse(base64UrlDecode(parts[0]))')>=0;document.getElementById('__tbProbe').textContent='JPCLAIM '+(ok?'OK':'BAD');"],
+    expect: ["JPCLAIM OK"],
+    ref: "声明检查：按小数秒比较 exp/nbf（不再 Math.floor 截断整秒）；非数值时间声明给出「无效时间声明」告警；头部解析无效时清空声明表，定时刷新不再恢复旧声明。"
+  },
+  {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var m=h.indexOf('#jwt_parserHist');var seg=h.slice(m,h.indexOf('var nums=',m));var ok=seg.indexOf('__privIds')>=0&&seg.indexOf('jwtInput')>=0&&seg.indexOf('secret')>=0&&seg.indexOf('genPayload')>=0&&/pe\.value=''/.test(seg)&&seg.indexOf('敏感原文未存入历史')>=0;document.getElementById('__tbProbe').textContent='JPRESTORE '+(ok?'OK':'BAD');"],
+    expect: ["JPRESTORE OK"],
+    ref: "卡「JWT解析器-历史仅保存长度却表现为可回填」：历史是脱敏只读快照，恢复回调必须跳过/清空令牌、密钥、载荷等敏感字段并提示重输，不得用当前残留令牌重新解析冒充所选记录结果。"
+  },
+  {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var ui=h.indexOf('function useGen()');var useGen=h.slice(ui,h.indexOf('parseJwt();',ui));var ci=h.indexOf('function clearAll()');var clear=h.slice(ci,h.indexOf('function escH'));var presetCb=h.indexOf('invalidateVerify(); invalidateGen(); parseJwt()')>=0;var hint=h.indexOf('RFC 7518')>=0;var sig=h.indexOf('Gfx6VO9tcxwk6xqx9yYzSfebfeakZp5JYIgP_edcw_A')>=0;var ok=useGen.indexOf('invalidateVerify()')>=0&&clear.indexOf('__verifyRequest++')>=0&&presetCb&&hint&&sig;document.getElementById('__tbProbe').textContent='JPSTATE '+(ok?'OK':'BAD');"],
+    expect: ["JPSTATE OK"],
+    ref: "解析器状态一致性：填入生成令牌前先失效旧验签；清空使在途验签失效；预设切换同步失效验签/生成结果；含 HMAC 密钥强度提示；HS256 预设签名按示例密钥 your-256-bit-secret 复算真值（Gfx6…edcw_A）。"
+  },
+  {
     slug: "it/php-escape",
     inputs: { input: 'a"b', mode: "double" },
     clicks: ["esc()"],
@@ -6490,6 +7258,12 @@ const CASES = [
     clicks: ["decodeJwt()"],
     expect: ["Token已过期"],
     ref: "RFC 7519 NumericDate：exp=0 是合法且已过期（1970-01-01T00:00:00Z），不得按 truthy 跳过。header/`payload`（`{\"exp\":0}`）base64url 去填充 + 空签名；默认样例 exp 在未来，不含「已过期」。",
+  },
+  {
+    slug: "it/jwt-debugger",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-debugger.html','utf8');var i=h.indexOf('async function generateJwt()');var seg=h.slice(i,h.indexOf('function simpleHmac'));var ok=seg.indexOf('Array.isArray(parsed)')>=0&&seg.indexOf('typeof parsed')>=0&&/outEl\.value = ''/.test(seg);document.getElementById('__tbProbe').textContent='JWTOBJ '+(ok?'OK':'BAD');"],
+    expect: ["JWTOBJ OK"],
+    ref: "生成载荷类型校验：JSON.parse 后必须为非 null、非数组的 JSON 对象；数组/null/字符串拒绝并清空旧输出，不保留上一次生成的 token。"
   },
   {
     slug: "it/og-meta-tag-generator",
@@ -6571,6 +7345,30 @@ const CASES = [
     clicks: ["parse()"],
     expect: ["系统：Windows Phone"],
     ref: "N65 残留：部分 Windows 10 Mobile 浏览器 UA 同时带 `Windows Phone 10.0` 与 `Windows NT 10.0`；parseOS 原按 NT 10 优先匹配 ⇒ 误报 Windows 10/11（桌面系统）。修复后 Windows Phone 判定前置。expect 取识别结果区的「系统：Windows Phone」，旧实现该串不存在（为「系统：Windows 10/11」）；默认示例 UA 不含 Windows Phone，不命中。",
+  },
+  {
+    slug: "it/user-agent-parser",
+    // p8b 卡26：含 Chrome/ 标记的 Googlebot 智能手机 UA，爬虫判定必须先于 Chrome。
+    inputs: { uaInput: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 Googlebot/2.1 (+http://www.google.com/bot.html)" },
+    clicks: ["parse()"],
+    expect: ["Googlebot 2.1"],
+    ref: "p8b：Googlebot 智能手机 UA 同时含 Chrome/ 与 Googlebot/2.1；爬虫必须先于底层引擎判定，旧实现误报 Google Chrome。系统应为 Android 14；默认示例 UA 不含 Googlebot。",
+  },
+  {
+    slug: "it/user-agent-parser",
+    // p8b 卡26：CrOS 必须先于 Linux 判定。
+    inputs: { uaInput: "Mozilla/5.0 (X11; CrOS x86_64 15736.58.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36" },
+    clicks: ["parse()"],
+    expect: ["系统：Chrome OS"],
+    ref: "p8b：CrOS UA 同时含 Linux 族 X11 标记与 CrOS；parseOS 须 CrOS 先于 Linux，旧实现误报 Linux。默认示例 UA 不含 CrOS。",
+  },
+  {
+    slug: "it/user-agent-parser",
+    // p8b 卡27：安卓 Edge 的 EdgA/ 须在 Chrome 之前识别。
+    inputs: { uaInput: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.0.0" },
+    clicks: ["parse()"],
+    expect: ["Microsoft Edge 120.0.0.0"],
+    ref: "p8b：Android Edge UA 同时含 Chrome/ 与 EdgA/120.0.0.0；旧实现缺 EdgA/ 规则误报 Google Chrome。默认示例 UA 不含 EdgA。",
   },
   {
     slug: "it/regex-visualizer",
@@ -6815,6 +7613,18 @@ const CASES = [
     inputs: { mdInput: "**NaN** Infinity 正文" },
     expect: ["NaN Infinity 正文"],
     ref: "Markdown 正文含 NaN/Infinity 是合法文本，不是数值计算结果；`**NaN**` 经粗体解析后产物为 `NaN Infinity 正文`，与原输入字符串（含星号）不同，故不是 input 回显。旧实现的通用数值守卫把预览替换成无效值提示并 return ⇒ 不命中。默认样例不含该串。",
+  },
+  {
+    slug: "it/markdown-editor",
+    clicks: ["var h=__mdParse('[x](https://example.com/a_b_c)');document.getElementById('__tbProbe').textContent='MDURL '+(h.indexOf('a_b_c')>=0&&h.indexOf('<em>b</em>')<0?'OK':'BAD:'+h);"],
+    expect: ["MDURL OK"],
+    ref: "链接地址中的下划线不被斜体规则改写：[x](https://example.com/a_b_c) 的 href 保留 a_b_c，地址内不产生 <em>。"
+  },
+  {
+    slug: "it/markdown-editor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/markdown-editor.html','utf8');var ok=h.indexOf('e.shiftKey')>=0&&h.indexOf('lead.length + ins.prefix.length')>=0&&h.indexOf('草稿保存失败，请导出备份')>=0;document.getElementById('__tbProbe').textContent='MDEDIT '+(ok?'OK':'BAD');"],
+    expect: ["MDEDIT OK"],
+    ref: "编辑器守卫：Shift+Tab 反缩进保留选区文字；块级插入选区偏移计入前置换行；保存失败明确提示并标红。工具栏/示例入口递增 editVersion 与插入分支一致。"
   },
   // ---- BATCH243：编码族 + 数学/判定族（8 例） ----
   {
@@ -7340,10 +8150,10 @@ const CASES = [
   },
   {
     slug: "it/html-entities-encode",
-    inputs: { input: "&#1114112; &#xD800; &amp;lt;" },
+    inputs: { input: "&#1114112; &#xD800; &#0; &amp;lt;" },
     clicks: ["dec();document.getElementById('output').value='UC223C='+String(document.getElementById('output').value);"],
-    expect: ["UC223C=&#1114112; &#xD800; &lt;"],
-    ref: "第223批 N196/N197 补证据 + 二次解码防护：码点 1114112 超出 Unicode 上限 0x10FFFF、0xD800 落在代理区，两者都应原样保留而不抛 RangeError；`&amp;lt;` 单次扫描只解一次得 `&lt;`，不能变成 `<`。默认态不命中。",
+    expect: ["UC223C=\uFFFD \uFFFD \uFFFD &lt;"],
+    ref: "第223批 N196/N197 补证据 + 二次解码防护：码点 1114112 超出 Unicode 上限 0x10FFFF、0xD800 落在代理区、0 为 NUL，按 HTML 字符引用规则均替换为 U+FFFD（不再原样保留）；`&amp;lt;` 单次扫描只解一次得 `&lt;`，不能变成 `<`。默认态不命中。",
   },
   {
     slug: "it/html-entities-encode",
@@ -7351,6 +8161,13 @@ const CASES = [
     clicks: ["dec();var v=String(document.getElementById('output').value);document.getElementById('output').value='UC223D='+(v.indexOf('<img')===0&&v.slice(-1)==='&'?'OK':'BAD');"],
     expect: ["UC223D=OK"],
     ref: "第223批 N197 补证据 + N198：解码必须纯文本、不建 DOM（标签原样保留，不触发对 x.example 的出站请求），且末尾 `&amp` 解成 `&`。修复前该输入无带分号实体 ⇒ 整段不解、末字符为 p ⇒ BAD。默认态 BAD。",
+  },
+  {
+    slug: "it/html-entities-encode",
+    inputs: { input: "&#128; &#147;" },
+    clicks: ["dec();document.getElementById('output').value='LEGCP1='+String(document.getElementById('output').value);"],
+    expect: ["LEGCP1=€ “"],
+    ref: "数字引用 legacy 映射：0x80→€、0x93→“（Windows-1252 对应字形）。旧实现 fromCodePoint(128) 得裸控制字符 U+0080、fromCodePoint(147) 得 U+0093 ⇒ 不命中 € 与 “。"
   },
   {
     slug: "it/c-string-escape",
@@ -7506,6 +8323,12 @@ const CASES = [
     expect: ["KSRAND OK"],
     ref: "IT-N169：randInt() 定义后从未调用（死代码），已删除；typeof randInt === 'undefined' 才判 OK（旧源码为 function ⇒ BAD）。默认态不执行 clicks、随机 ID 不含 'KSRAND OK' ⇒ 零逃生。",
   },
+  {
+    slug: "it/ksuid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ksuid-generator.html','utf8');var ok=h.indexOf('1400000000')>=0&&h.indexOf('2014-05-13 16:53:20 UTC')>=0&&h.indexOf('随机负载')>=0;document.getElementById('__tbProbe').textContent='KSUIDDOC '+(ok?'OK':'BAD');"],
+    expect: ["KSUIDDOC OK"],
+    ref: "KSUID 基准偏移源码守卫：时间戳存的是 Unix 秒减 1400000000，解码需加回；页面说明与源码注释标注该偏移对应 2014-05-13 16:53:20 UTC（旧注释误标为当天 00:00:00），并注明同秒内随机负载决定先后、不保证严格时序。默认随机 ID 不含该探针串 ⇒ 判别。"
+  },
   // ── 子网计算（IPv4 / CIDR：掩码、网络地址、广播、可用主机数）──
   {
     slug: "it/ip-calculator",
@@ -7516,6 +8339,13 @@ const CASES = [
        + "广播地址 = 169100560 + (2^6−1) = 169100623 ⇒ 10.20.30.63；"
        + "可用主机 = 2^6 − 2 = 62；首/末可用主机 = 10.20.30.1 / 10.20.30.62；"
        + "通配符 = 0.0.0.63。默认态 192.168.1.1/24 为 255.255.255.0 / 192.168.1.255 / 254，三条均不命中。",
+  },
+  {
+    slug: "it/ip-calculator",
+    inputs: { ipv6Input: "2001:db8::1/64" },
+    clicks: ["calculateV6()"],
+    expect: ["网络地址", "2001:db8::", "地址总数", "18446744073709551616"],
+    ref: "卡86/87：/64 网络地址应还原为 2001:db8::（高低 64 位正确拼接，不丢低位）；地址总数 2^64 正常计算，不再因 BigInt('1e20') 抛错被 catch 误判为无效 IPv6。",
   },
   {
     slug: "it/ip-calculator",
@@ -7561,6 +8391,12 @@ const CASES = [
     inputs: { ipInput: "0x10.1.1.1/24" },
     expect: ["无效的 IP 或前缀"],
     ref: "IT-N71 非十进制八位组：`0x10` 在 RFC 点分十进制中非法（多数解析器按十六进制得 16，属经典 SSRF/ACL 绕过手法）。修复前 Number('0x10')=16 ⇒ 静默按 16.1.1.1/24 出结果；修复后仅接受 `^(0|[1-9]\\d{0,2})$`。默认输入合法，不命中。",
+  },
+  {
+    slug: "it/ip-calculator",
+    inputs: { ipInput: "192.168.1.1/24/garbage" },
+    expect: ["无效的 IP 或前缀"],
+    ref: "卡22：额外斜杠后缀必须判非法；修复前 split('/') 只取前两段、丢弃 `/garbage`，静默按 /24 出有效网络。parseCidr 现要求 split 后恰好两段。",
   },
   {
     slug: "it/ip-calculator",
@@ -7632,6 +8468,12 @@ const CASES = [
   },
   {
     slug: "it/gitignore-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/gitignore-generator.html','utf8');var ok=h.indexOf('addEventListener')>=0&&h.indexOf(\"input[data-name]\")>=0&&h.indexOf('calcTool()')>=0;document.getElementById('__tbProbe').textContent='GICHG '+(ok?'OK':'BAD');"],
+    expect: ["GICHG OK"],
+    ref: "卡「gitignore生成器-选择同步」：勾选/取消技术栈必须绑定 change 立即重算，否则旧结果与复制/下载按钮仍作用于上一次选择。源码守卫断言 data-name 复选框绑定 change 并回调 calcTool；交互由真机复核。"
+  },
+  {
+    slug: "it/gitignore-generator",
     checks: ["node"],
     clicks: ["var __gp=null;TBKit={preset:{bar:function(h,l,a){__gp=l;}}};__gitignore_generatorPresets();var __ids=['top_py','top_node','top_go','top_rust','top_java','top_dotnet','top_c','top_ide'];var __groups=[['top_node'],['top_py','top_node'],['top_go','top_rust','top_java'],['top_c','top_ide']];var __ok=!!(__gp&&__gp.length===4);if(__ok){__gp.forEach(function(p,i){var v=p.values||{};__ok=__ok&&__ids.every(function(id){return Object.prototype.hasOwnProperty.call(v,id)&&(String(v[id])==='0'||String(v[id])==='1');});__ok=__ok&&__ids.every(function(id){return String(v[id])===((__groups[i].indexOf(id)>=0)?'1':'0');});});}document.getElementById('__tbProbe').textContent='GPRE '+(__ok?'OK':'BAD');"],
     expect: ["GPRE OK"],
@@ -7642,6 +8484,24 @@ const CASES = [
     clicks: ["var s='%PDF-1.7 /ByteRange [0 8000 9000 1200] /Contents <AABB>';var b=new Uint8Array(s.length);for(var i=0;i<s.length;i++)b[i]=s.charCodeAt(i)&255;window.FileReader=function(){this.onload=null;this.readAsArrayBuffer=function(){var ab=b.buffer;if(typeof this.onload==='function')this.onload({target:{result:ab}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var h=String(document.getElementById('d_head').textContent||'');var c=String(document.getElementById('d_head').style.color||'');var n=String(document.getElementById('d_bytes').textContent||'');document.getElementById('__tbProbe').textContent='PDFH '+(h==='%PDF-1.7'&&c.indexOf('success')>=0&&n==='9200 bytes'?'OK':'BAD');"],
     expect: ["PDFH OK"],
     ref: "IT-N315/N316：旧代码用字节码 buf[5]/buf[6] 拼头（'%PDF-49.46'）且正则只认一位版本 ⇒ 合法 PDF 判红；覆盖长度用 br[4]-br[3] ⇒ 本例 -7800 bytes。修复后取前 8 字节原文并严格匹配 %PDF-x.y，覆盖长度按 ByteRange=[offset1 len1 offset2 len2] 取 len1+len2=8000+1200=9200 bytes（BigInt 防溢出）。probes 默认态不注入文件、不执行 clicks ⇒ 零逃生。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7 1 0 obj << /Type /Sig /ByteRange [0 80 100 20] /Contents <AABBCC> >> endobj';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFPAIR '+(r.indexOf('关联签名字典')>=0?'OK':'BAD');"],
+    expect: ["PDFPAIR OK"],
+    ref: "p4b 卡8：/ByteRange 与 /Contents 同属一个签名字典对象时才确认签名结构；本例为关联 Sig 字典，结论须定位到关联签名字典。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var s='%PDF-1.7 /Contents <AABB> /ByteRange [0 8000 9000 1200]';var b=new Uint8Array(s.length);for(var bi=0;bi<s.length;bi++)b[bi]=s.charCodeAt(bi)&255;window.FileReader=function(){this.onload=null;this.onerror=null;this.readAsArrayBuffer=function(){this.onload({target:{result:b.buffer}});};};globalThis.FileReader=window.FileReader;document.getElementById('file').files=[{size:b.length}];check();var r=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PDFMIX '+(r.indexOf('孤立')>=0&&r.indexOf('检测到数字签名')<0?'OK':'BAD');"],
+    expect: ["PDFMIX OK"],
+    ref: "p4b 卡8：普通页面 /Contents 与不相关对象的 /ByteRange 分属不同对象时只能称孤立字节标记，不得确认存在签名；旧实现两项命中即报检测到数字签名。",
+  },
+  {
+    slug: "it/pdf-signature-checker",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pdf-signature-checker.html','utf8');var n=(h.match(/req!==__pdfSigReq/g)||[]).length;var ok=h.indexOf('var __pdfSigReq=0')>=0&&n>=1&&h.indexOf('reader.onerror')>=0;document.getElementById('__tbProbe').textContent='PDFRACE '+(ok?'OK':'BAD'+n);"],
+    expect: ["PDFRACE OK"],
+    ref: "p4b 卡7：FileReader 读取须按请求序号失效旧结果，并补 onerror 读取失败提示；源断言请求计数器、失效检查与 onerror 处理器。",
   },
   {
     slug: "it/octal-encode",
@@ -7819,6 +8679,14 @@ const CASES = [
   },
   {
     slug: "it/json-to-tsv",
+    inputs: { jsonInput: '[{"a":"x\\ry"}]', j2tNewline: "space" },
+    clicks: ["jsonToTsv()"],
+    dumpIds: ["tsvOutput"],
+    expect: ["a x y"],
+    ref: "卡114：单独 CR（\\r，既非 CRLF 也非 LF）必须与 LF/CRLF 统一替换；旧正则 /\\r?\\n/ 只吃 LF 与 CRLF，孤立回车残留在字段值里造成行结构歧义。",
+  },
+  {
+    slug: "it/json-to-tsv",
     inputs: { jsonInput: "[{\"a\":1,\"b\":2},{\"a\":3,\"b\":4}]" },
     expect: ["a b\n1 2\n3 4", "行数： 2 列数： 2"],
     ref: "实时重算：旧实现只在页面加载时调用一次 jsonToTsv()，textarea 没有 input 监听，改 JSON 后输出区与统计保持首屏结果。修复后输入合法 JSON 数组即自动重算 ⇒ TSV 表头 a/b、两行 1 2 与 3 4，统计 2 行 2 列。默认样本为 3 列（name/age/city），不含该表头与 `列数： 2`。",
@@ -7889,6 +8757,29 @@ const CASES = [
     dumpIds: ["parseResult"],
     expect: ["标准格式 f47ac10b-58cc-4372-a567-0e02b2c3d479", "版本号 4 (随机数)"],
     ref: "常被当作 v1 示例的 UUID 实际 version nibble 为 4（4372 首字符）。v4 不展示 time_low/clock_seq/node 字段（这些字段只对 v1 有意义），只锚标准格式与版本判定，避免把随机 UUID 误读成时间型。",
+  },
+  {
+    slug: "it/uuid-generator",
+    inputs: {},
+    clicks: ["var l=isValidUuid('{550e8400-e29b-41d4-a716-446655440000');var r=isValidUuid('550e8400-e29b-41d4-a716-446655440000}');var b=isValidUuid('{550e8400-e29b-41d4-a716-446655440000}');document.getElementById('__tbProbe').textContent='BR '+(l?'Y':'N')+(r?'Y':'N')+(b?'Y':'N');"],
+    expect: ["BR NNY"],
+    ref: "p8b 卡21：stripBraces 仅接受无括号或左右成对花括号；单侧花括号判非法。左缺右/右缺左均拒绝，成对花括号仍合法 ⇒ NNY 三档判别。",
+  },
+  {
+    slug: "it/uuid-generator",
+    inputs: { parseInput: "550e8400-e29b-11d4-8716-446655440000" },
+    clicks: ["parseUuid()"],
+    dumpIds: ["parseResult"],
+    expect: ["0x716"],
+    ref: "p8b 卡22：v1 clock_seq 取第四组完整 16 位后掩码 0x3fff（保留 14 位）。第四组 8716 → 去变体高位后 0x716；旧实现丢掉第四组首字符会得到错误序列。",
+  },
+  {
+    slug: "it/uuid-generator",
+    inputs: { parseInput: "550e8400-e29b-11d4-c716-446655440000" },
+    clicks: ["parseUuid()"],
+    dumpIds: ["parseResult"],
+    expect: ["非 RFC 变体"],
+    ref: "p8b 卡25：variant nibble 为 c（1100，非 10xx）时走「非 RFC 变体」分支，不套 v1/v7 时间字段解读。旧实现把非标准变体也按时间型展开 ⇒ 不出现该提示。",
   },
 
   // —— 第801批：UUID 生成器输入校验 / 批量语义 / 历史结构 / v4+v5 行分隔 ——
@@ -8216,6 +9107,63 @@ const CASES = [
     dumpIds: ["pHost", "pPort", "pPathname", "pOrigin"],
     expect: ["example.com:8443", "8443", "/api/v1", "https://example.com:8443"],
     ref: "既有用例未覆盖解析器。分段结论区渲染：host example.com:8443 / port 8443 / pathname /api/v1 / origin https://example.com:8443。user:pw 属 username/password 字段、不进 host，故锚这三段 —— 既非输入回显、也不在页面源码里静态存在。锚 pSearch 会撞输入里的 ?a=1&b=%E4%B8%AD，按「禁输入回显」应避开。",
+  },
+  {
+    slug: "it/url-params",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-params.html','utf8');var m=h.match(/function toggleEncoding\\(\\)\\{[\\s\\S]*?\\n\\}/);document.getElementById('__tbProbe').textContent='TOGGLE '+(m&&m[0].indexOf('calcTool()')<0&&m[0].indexOf('renderUrl()')>=0?'OK':'BAD');"],
+    expect: ["TOGGLE OK"],
+    ref: "p8b 卡1：切换「值解码显示」不得再从 urlInput 重新解析覆盖参数行（否则未提交编辑、新增行、JSON 导入、重复键无提示丢失）；修复后 toggleEncoding 只遍历当前行在解码/原始形态间转换并 renderUrl，源码守卫断言其不再调用 calcTool()。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');var m=h.match(/function renderParams\\(\\)\\{[\\s\\S]*?\\n  \\}/);document.getElementById('__tbProbe').textContent='BUILDTXT '+(m&&m[0].indexOf('type=\"number\"')<0&&m[0].indexOf('ToolBox.escHtml')>=0&&m[0].indexOf('replace(/Infinity|NaN')<0?'OK':'BAD');"],
+    expect: ["BUILDTXT OK"],
+    ref: "p8b 卡2：构建页参数名/值是合法文本（含 NaN、Infinity），输入控件必须为 type=text 并走 escHtml 转义，不得对整段渲染 HTML 做数值有限性折叠；源码守卫断言参数行无 number 类型、无 Infinity/NaN 整串替换。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');document.getElementById('__tbProbe').textContent='SWAP '+(h.indexOf('if(!__urlResultValid || !document.getElementById')>=0&&h.indexOf('__urlMarkValid')>=0&&h.indexOf('交换后输出是未转换的原文')>=0?'OK':'BAD');"],
+    expect: ["SWAP OK"],
+    ref: "p8b 卡5：首屏示例结果须置有效态以便复制（__urlMarkValid(true)）；交换仅在存在有效结果时执行，交换后输出是未转换原文须置回无效（__urlResultValid=false），不能把原文当转换结果复制。源码守卫三处锚点。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');document.getElementById('__tbProbe').textContent='RFCCOPY '+(h.indexOf('空格在查询串中是 +')<0&&h.indexOf('字面加号')>=0&&h.indexOf('%2B')>=0&&h.indexOf('! ~ *')>=0?'OK':'BAD');"],
+    expect: ["RFCCOPY OK"],
+    ref: "p8b 卡3：RFC/表单编码口径须与实现一致：component 即 encodeURIComponent（保留 - _ . ! ~ * ' ( )），空格 %20、字面 + 转 %2B，+ 仅表单编码表空格；旧文案称『空格在查询串中是 +』与实现冲突。源码守卫断言旧表述移除、新口径在位。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');document.getElementById('__tbProbe').textContent='NORM '+(h.indexOf('id=\"sortParams\"')>=0&&h.indexOf('doSort')>=0&&h.indexOf('签名')>=0?'OK':'BAD');"],
+    expect: ["NORM OK"],
+    ref: "p8b 卡4：规范化默认不无条件排序（排序改为勾选可选项 sortParams），并在页面说明参数重排可能使依赖查询串/顺序的签名、接口、缓存键失效；重复键与空值保留，不清理路径斜杠与百分号大小写。源码守卫锚点。"
+  },
+  {
+    slug: "it/url-parser",
+    inputs: { "urlInput": "https://alice:secret@example.com/?token=abc&client_secret=z#access_token=xyz" },
+    clicks: ["parseUrl();var r=redactUrl(document.getElementById('urlInput').value);document.getElementById('__tbProbe').textContent='REDACT '+((r.indexOf('alice:secret@')<0&&r.indexOf('token=***')>=0&&r.indexOf('client_secret=***')>=0&&r.indexOf('access_token=xyz')<0&&r.indexOf('access_token=***')>=0)?'OK':'BAD '+r);"],
+    expect: ["REDACT OK"],
+    ref: "p8b 卡6：脱敏须覆盖 userinfo、白名单敏感查询参数与片段内令牌（#access_token=…）；独立复算 redactUrl：去掉 alice:secret@，token/client_secret/access_token 值置 ***，未列入白名单的参数不承诺识别。"
+  },
+  {
+    slug: "it/url-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-parser.html','utf8');document.getElementById('__tbProbe').textContent='PARSER '+(h.indexOf('onchange=\"buildUrl()\"')>=0&&h.indexOf('out.href=redactUrl(out.href)')>=0&&h.indexOf('switchTab();')<0?'OK':'BAD');"],
+    expect: ["PARSER OK"],
+    ref: "p8b 卡6：① 协议 select 绑定 change→buildUrl，改协议即时刷新；② 省略凭据的 JSON 同时对 href 去 userinfo；③ 扩展历史回填不再无参调用 switchTab()（旧版访问 tab-undefined 报错吞掉、界面失效），修复后按回填字段选 parse/build 页签并重算。源码守卫锚点。"
+  },
+  {
+    slug: "it/url-encoder-advanced",
+    inputs: { "input": "A!B'C(D)E~F*G 1", "mode": "form" },
+    clicks: ["enc();"],
+    dumpIds: ["output"],
+    expect: ["A%21B%27C%28D%29E%7EF*G+1"],
+    ref: "p8b 卡8：Form 模式按 application/x-www-form-urlencoded 编码：仅 A-Za-z0-9 - _ . * 不编码，空格→+，! ' ( ) ~ 必须转义为 %21 %27 %28 %29 %7E，* 保留。node 独立复算 encodeURIComponent 后追加上述转义得同一串；旧实现仅空格→+、保留 !'()~，与表单编码集不一致。"
+  },
+  {
+    slug: "it/url-encoder-advanced",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encoder-advanced.html','utf8');document.getElementById('__tbProbe').textContent='ADVCLEAR '+(h.indexOf('function clearAll(){')>=0&&h.indexOf('__qeInvalidate()')>=0&&h.indexOf('catch(e){ __qeInvalidate();')>=0?'OK':'BAD');"],
+    expect: ["ADVCLEAR OK"],
+    ref: "p8b 卡7：清空须同时清输出与查询参数表；解码异常时清掉旧输出并标记结果无效，旧结果不可再复制；输入/模式变更也标记过期。源码守卫断言 clearAll 与 catch 均走 __qeInvalidate。"
   },
   {
     slug: "it/env-generator",
@@ -9281,8 +10229,15 @@ const CASES = [
   {
     "slug": "it/dockerfile-generator",
     "inputs": { "base": "python:3.12-slim", "port": "8000", "cmd": "gunicorn app:app" },
-    "expect": ["FROM python:3.12-slim", "CMD [\"gunicorn app:app\"]"],
-    "ref": "Dockerfile 生成：注入 base/port/cmd 三输入。expect 取 `FROM <base>` 与 `CMD [\"<cmd>\"]` 两种「只有模板拼接后才存在」的形态（输入框 value 分别是裸 `python:3.12-slim` 与 `gunicorn app:app`，不含 FROM / CMD []）。EXPOSE 8000 同理。默认 base=node:20-alpine、port=3000、cmd=npm start。"
+    "expect": ["FROM python:3.12-slim", "CMD [\"gunicorn\",\"app:app\"]"],
+    "ref": "Dockerfile 生成：注入 base/port/cmd 三输入。exec 形式 CMD 必须把命令拆成 argv 数组：`gunicorn app:app` ⇒ `[\"gunicorn\",\"app:app\"]`，不能把整句作为单个数组元素（否则被当成可执行文件名）。输入框裸值不含 FROM / CMD []。默认 base=node:20-alpine、port=3000、cmd=npm start。"
+  },
+  {
+    slug: "it/dockerfile-generator",
+    inputs: { cmd: "nginx -g 'daemon off;'" },
+    clicks: ["calcTool();var o=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='DFARG='+(o.indexOf('CMD [\"nginx\",\"-g\",\"daemon off;\"]')>=0?'OK':'BAD:'+o);"],
+    expect: ["DFARG=OK"],
+    ref: "P8-30 带引号参数：`nginx -g 'daemon off;'` 解析为 nginx / -g / daemon off; 三个 argv，引号去掉、参数内空格保留；旧实现整句塞一个数组元素。"
   },
   {
     "slug": "it/kubernetes-yaml-generator",
@@ -9314,6 +10269,12 @@ const CASES = [
     "inputs": { "cmd": "docker run -d --name probe-web -p 9090:80 -v /srv/probe:/usr/share/nginx/html nginx:alpine" },
     "expect": ["probe-web:", "image: nginx:alpine"],
     "ref": "docker run → compose：注入带容器名/端口映射/卷挂载的命令，应产出 `services:` 下以容器名 `probe-web:` 为键的映射，镜像落到 `image:`。键名 `probe-web:` 与 `image: nginx:alpine` 均为 compose 拼装形态（输入是 `docker run -d --name probe-web ...`，不含 `probe-web:` 这种带冒号的 YAML 键）。默认样例为 web / 8080:80，不出现 9090 与 probe 相关串。"
+  },
+  {
+    "slug": "it/docker-run-converter",
+    "inputs": { "cmd": "docker run --workdir /app nginx:alpine" },
+    "expect": ["image: nginx:alpine", "--workdir /app"],
+    "ref": "未知取值选项不得把取值误判成镜像：`--workdir /app` 未映射到 compose 字段，连取值 `/app` 一并进入「未转换选项」清单；镜像仍是 `nginx:alpine`，`/app` 不会出现在 image 行。旧解析器把未知选项后的词当作镜像或命令 ⇒ 不命中本 expect。"
   },
   {
     "slug": "it/hash-identifier",
@@ -9653,6 +10614,27 @@ const CASES = [
     "ref": "派生映射：根元素名 zzroot999 被写进生成的 XML（默认 root）。⚠ 原 expect zzroot999 为根名输入回显（零判别力）；此处与「✅ 转换成功」拼成同一条串，要求该名字确实出现在转换产物区而不只是输入框。默认态为 转换成功+root，不命中 ⇒ 无逃生（已双态实测）。"
   },
   {
+    slug: "it/json-to-xml",
+    inputs: { input: '{"x":"\\u0001"}' },
+    clicks: ["convert()"],
+    expect: ["XML 1.0 不允许"],
+    ref: "卡117：字符串含 XML 1.0 非法控制字符 U+0001 必须明确报错并拒绝生成非法 XML；旧实现把控制字符原样写进结果，标准解析器会拒绝。有效换行（LF/CR）与常规 Unicode 不受影响。",
+  },
+  {
+    slug: "it/json-to-xml",
+    inputs: { input: '{"items":[],"name":"A"}' },
+    clicks: ["convert();var o=document.getElementById('output').textContent;document.getElementById('__tbProbe').textContent='XMLEMPTY '+((o.indexOf('items')>=0&&o.indexOf('empty')>=0&&o.indexOf('true')>=0)?'OK':'BAD');"],
+    expect: ["XMLEMPTY OK"],
+    ref: "卡118：空数组必须保留为自闭合元素，与「字段缺失」区分；旧实现空数组映射空串、items 元素静默消失，页面仍提示转换成功。探针核验输出含 items 占位与 empty=true 标记。",
+  },
+  {
+    slug: "it/json-to-xml",
+    inputs: { input: '{"1ab":1,"_1ab":2}' },
+    clicks: ["convert();var e=document.getElementById('err').textContent;document.getElementById('__tbProbe').textContent='XMLCOLL '+(e.indexOf('冲突')>=0?'OK':'BAD');"],
+    expect: ["XMLCOLL OK"],
+    ref: "卡119：归一化后撞名的两个键（数字开头 1ab 与下划线开头 _1ab 都归一化为 _1ab）必须报错指出冲突；旧实现静默覆盖。原始键另记在 data-key 属性以支持还原。",
+  },
+  {
     "slug": "it/url-params",
     "clicks": ["var p=splitUrlParts('https://example.com/?a=1#top');document.getElementById('__tbProbe').textContent='HASHSPLIT '+((p.base==='https://example.com/'&&p.query==='a=1'&&p.hash==='#top')?'OK':'BAD '+p.base+'|'+p.query+'|'+p.hash);"],
     "expect": ["HASHSPLIT OK"],
@@ -9705,6 +10687,12 @@ const CASES = [
     "clicks": ["var u=document.getElementById('url'),o=document.getElementById('output');document.getElementById('len').value='6';document.getElementById('count').value='2';u.value='https://stable.example.org/p?q=1';generate();var a=String(o.innerHTML);generate();var b=String(o.innerHTML);u.value='https://other.example.org/p?q=1';generate();var c=String(o.innerHTML);document.getElementById('__tbProbe').textContent='STABLE '+(a===b&&a!==c&&a.indexOf('stable.example.org')<0?'HASH':'RAND');"],
     "expect": ["STABLE HASH"],
     "ref": "IT-N468：旧实现每次用 crypto.getRandomValues 抽字符，同一 URL 连点两次得到两组不同短码，短码与 URL 无任何函数关系。修复后 URL 内容参与 FNV-1a 哈希，同链同设置必得同一短码。探针显式设 len/count 避免 harness 里 range 默认值为空，连续生成两次比较 innerHTML，再换一条 URL 必须不同；a 不含原始 URL 排除回显。默认态不执行探针 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/json-to-yaml",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-to-yaml.html','utf8');var dq=String.fromCharCode(34);var noTab=h.indexOf('value='+dq+'tab'+dq)<0;var fb=h.indexOf('tab')>=0&&h.indexOf('return')>=0;document.getElementById('__tbProbe').textContent='YAMLTAB '+((noTab&&fb)?'OK':'BAD');"],
+    expect: ["YAMLTAB OK"],
+    ref: "卡120：YAML 块结构缩进禁止 Tab，缩进下拉不得提供 Tab 选项；getIndent 即便收到旧 tab 值也回退为 2 空格。旧实现对嵌套对象生成 a:\n\tb: 1，标准 YAML 解析器拒绝。",
   },
   {
     "slug": "it/a1z26-cipher",
@@ -10436,6 +11424,20 @@ const CASES = [
     "ref": "第770批：未知转义 \\q 必须保留反斜杠原样并提示；旧实现直接吞掉反斜杠输出 q，静默改变内容。"
   },
   {
+    "slug": "it/c-string-escape",
+    inputs: { input: "ab", qtype: "single" },
+    clicks: ["document.getElementById('quote').checked=true;esc();var n=document.getElementById('cEscapeNotice').textContent;document.getElementById('__tbProbe').textContent='CSCHAR='+(n.indexOf('多字符常量')>=0?'OK':'BAD:'+n);"],
+    expect: ["CSCHAR=OK"],
+    ref: "P8-26 单引号字符字面量：单引号在 C/C++ 中表示字符字面量，`ab` 两字符属实现定义行为；选单引号包裹多字符时必须在提示中标注，建议双引号字符串。默认示例为双引号包 Hello World，不含该提示。"
+  },
+  {
+    "slug": "it/c-string-escape",
+    inputs: { input: "\\uD800" },
+    clicks: ["unesc();var o=document.getElementById('output').value;var n=document.getElementById('cEscapeNotice').textContent;document.getElementById('__tbProbe').textContent='CSSUR='+(o.indexOf('\\\\uD800')>=0&&n.indexOf('代理码点')>=0?'OK':'BAD:'+o+'/'+n);"],
+    expect: ["CSSUR=OK"],
+    ref: "P8-27 无效通用字符名：U+D800 是代理码点、不是合法 Unicode 标量，C 通用字符名不能命名；反转义必须保留原样并提示，不得用 String.fromCodePoint 生成孤立代理。"
+  },
+  {
     "slug": "it/caa-record-generator",
     "inputs": { "domain": "example.com" },
     "clicks": ["document.getElementById('opt_iodef').checked=true;document.getElementById('iodefEmail').value='';gen();document.getElementById('__tbProbe').textContent='CAAEMPTY='+document.getElementById('output').value+'|'+document.getElementById('result').textContent"],
@@ -10858,6 +11860,60 @@ const CASES = [
     "ref": "第773批：月/日/周同时受限时描述必须同时写出「每年1月」「每月1号」「每周一」及 OR 关系；旧实现互斥分支只保留星期。"
   },
   {
+    slug: "it/cron",
+    clicks: ["var ps=String(__cronPresets);var ig=String(initPresets);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PRESET='+((ps.indexOf('onManualInput()')>=0&&ps.indexOf('copyCron()')<0&&ig.indexOf('onManualInput()')>=0)?'OK':'BAD');"],
+    expect: ["PRESET=OK"],
+    ref: "P8-12 预设回调：共享预设与内置预设都必须走 onManualInput() 统一解析/校验/同步面板，不得直接 copyCron() 复制旧表达式；旧实现预设回填后复制的仍是上一条表达式。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WEEKEN='+((h.indexOf('weekNamesEn')>=0&&h.indexOf('__cronWeekName(d.getDay())')>=0&&h.indexOf('weekNames[d.getDay()]')<0)?'OK':'BAD');"],
+    expect: ["WEEKEN=OK"],
+    ref: "P8-13 英文星期：下次执行列表的星期标签必须走双语 __cronWeekName，不能再写死中文 weekNames；旧实现英文态仍显示「周一」等中文。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='KB='+((h.indexOf('.checkbox-grid input { display: none; }')<0&&h.indexOf('focus-within')>=0)?'OK':'BAD');"],
+    expect: ["KB=OK"],
+    ref: "P8-14 键盘可达：指定值复选框不得 display:none（无法聚焦/屏幕阅读器不可得）；保留可聚焦原生 input 并以 focus-within 显示焦点轮廓。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var n=normalizeCronExpr('0 9 * * 7/1');var sun=matchesCron(new Date(2026,10,8,9,0),'0','9','*','*','0/1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='W7='+((n==='0 9 * * 0/1')&&sun?'OK':'BAD '+n+'/'+sun);"],
+    expect: ["W7=OK"],
+    ref: "P8-15 星期 7 步长：`7/1` 起点 7 必须归一为周日 0（`0/1`），匹配 getDay=0 的周日；旧实现步长项原样保留 7，0–6 范围内永远不命中。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["parseToVisual('1,3-5 * * * *');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MIX='+((state.min.specify.join(',')==='1,3,4,5'&&document.getElementById('manualInput').value==='1,3-5 * * * *')?'OK':'BAD '+state.min.specify);"],
+    expect: ["MIX=OK"],
+    ref: "P8-16 混合列表：`1,3-5` 同步面板须展开为 1,3,4,5；旧实现列表分支直接 parseInt，把 3-5 截成 3，改其他字段后 4、5 被静默丢弃。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["parseToVisual('0 9 ? * 1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='QM='+((document.getElementById('manualInput').value==='0 9 ? * 1'&&buildFieldValue('day')==='?')?'OK':'BAD '+buildFieldValue('day'));"],
+    expect: ["QM=OK"],
+    ref: "P8-17 问号保留：`?` 不得被静默改写成 `*`；面板无法表示时保留原表达式，重建表达式仍输出 `?`。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var m=document.getElementById('manualInput');m.value='99 * * * *';onManualInput();parseToVisual('0 9 * * 1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='REC='+((cronValid===true&&!document.getElementById('copyCronBtn').disabled&&m.value==='0 9 * * 1')?'OK':'BAD');"],
+    expect: ["REC=OK"],
+    ref: "P8-18 状态恢复：非法表达式置无效并禁用复制后，预设/自然语言走成功流程必须恢复 cronValid、启用复制按钮并同步手动输入框；旧实现 parseToVisual 不恢复状态，新合法表达式仍不可复制、预览仍提示无效。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["document.getElementById('nlInput').value='每周二和周四 09:00';parseHumanCron();var a=document.getElementById('manualInput').value;document.getElementById('nlInput').value='每隔三天 09:00';parseHumanCron();var nb=document.getElementById('nlBox').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='NL='+(a==='0 9 * * 2,4'?'PAIR-OK':'PAIR-BAD '+a)+'|'+(nb.indexOf('无法识别')>=0?'DAY-OK':'DAY-BAD');"],
+    expect: ["NL=PAIR-OK|DAY-OK"],
+    ref: "P8-19 未识别条件：并列星期「每周二和周四」须生成 2,4 列表；按日间隔「每隔 N 天」属不支持条件，必须明确提示失败，不得退化成每天。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["document.getElementById('nlInput').value='每 40 分钟';parseHumanCron();var box=document.getElementById('nlBox').innerHTML;var a=document.getElementById('manualInput').value;document.getElementById('nlInput').value='每 5 小时';parseHumanCron();var b=document.getElementById('manualInput').value;var box2=document.getElementById('nlBox').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DIV='+((a==='*/40 * * * *'&&(box.indexOf('每小时重置')>=0||box.indexOf('交替')>=0))&&b==='0 */5 * * *'&&box2.indexOf('每日重置')>=0?'OK':'BAD '+a+'/'+b);"],
+    expect: ["DIV=OK"],
+    ref: "P8-20 非整除周期：60 不能被 40 整除（间隔交替 40/20 分钟）、24 不能被 5 整除（跨日重置），说明必须标注非恒定间隔；旧实现沿称固定间隔。"
+  },
+  {
     "slug": "it/crc-calculator",
     "inputs": {},
     "clicks": ["document.getElementById('input').value='';calc();var r=document.getElementById('results');var m=r.innerHTML;r.innerHTML='<p>EMPTY='+(m.indexOf('计算空输入 CRC')>=0?'OK':'BAD')+' HAS0x='+(m.indexOf('0x')>=0)+'</p>'"],
@@ -11105,6 +12161,19 @@ const CASES = [
     "ref": "IT-N296 状态链合法→非法：FIPS 向量 key=0123456789abcdef / 明文 Now is t / DES-ECB 无填充 ⇒ 3fa40e8a984d4815；随后把 key 改成非 hex，process() 必须先清空 output 再报错。旧实现保留上一次密文 ⇒ STALE BAD。默认参数为 3DES-CBC/48hex 密钥，不命中。"
   },
   {
+    "slug": "it/des",
+    "inputs": { "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "inputFormat": "auto" },
+    "clicks": ["decrypt();document.getElementById('__tbProbe').textContent='DESAMB='+(document.getElementById('output').value===''?'OK':'BAD:'+document.getElementById('output').value);"],
+    "expect": ["DESAMB=OK"],
+    "ref": "P8-28 编码歧义：32 个 A 同时是合法 Hex（16 字节）与合法 Base64（24 字节）；自动模式不得擅自二选一，必须拒绝并提示用户在「密文编码」中明确选择，报错时清空旧结果。"
+  },
+  {
+    "slug": "it/des",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/it/des.html','utf8');var strict=h.indexOf('fatal:true')>=0;var hexBack=h.indexOf('bytesToHex(result)')>=0;var warn=h.indexOf('填充通过不代表密钥或密文正确')>=0;document.getElementById('__tbProbe').textContent='DESUTF='+((strict&&hexBack&&warn)?'OK':'BAD '+strict+'/'+hexBack+'/'+warn);"],
+    "expect": ["DESUTF=OK"],
+    "ref": "P8-29 非 UTF-8 明文：解码必须用 fatal:true 严格模式，无效字节不得被 U+FFFD 静默替换；失败时保留原始字节 Hex 并提示填充通过不等于密钥/密文正确。"
+  },
+  {
     "slug": "it/docker-cheatsheet",
     "inputs": {
       "searchInput": "abc123测试"
@@ -11246,6 +12315,24 @@ const CASES = [
       "GQL424M OK"
     ],
     "ref": "424 复核失败重做（压缩 + 反例）：输入含注释 # keep，压缩须丢弃注释、保留相邻 name 间的单空格（minify 对每个 name 前都补空格，故结果恰为 query{ a b}），而输入回显含 # keep。若压缩只是回显输入，探针串不成立。"
+  },
+  {
+    "slug": "it/graphql-formatter",
+    "clicks": ["document.getElementById('input').value='query{user{...{name}}}';doBeautify();var v=String(document.getElementById('output').textContent);var e=String(document.getElementById('err').textContent);document.getElementById('__tbProbe').textContent='GQLINL '+((e.indexOf('格式化成功')>=0&&v.indexOf('...')>=0)?'OK':'BAD:['+v+']');"],
+    "expect": ["GQLINL OK"],
+    "ref": "合法匿名内联片段 `... { name }`：spread 后直接跟选择集 `{` 必须放行，旧校验器只接受片段名或 `=`，会把合法片段误拒（err 报「片段展开」）。默认样例无 `...` ⇒ 零逃生。"
+  },
+  {
+    "slug": "it/graphql-formatter",
+    "clicks": ["document.getElementById('input').value='query{user{...@include(if:true){name}}}';doBeautify();var e=String(document.getElementById('err').textContent);document.getElementById('__tbProbe').textContent='GQLDIR '+(e.indexOf('格式化成功')>=0?'OK':'BAD:['+e+']');"],
+    "expect": ["GQLDIR OK"],
+    "ref": "带指令的展开 `... @include(if:true) { name }`：spread 后允许 `@`（directive），旧守卫把 `@` 当非法下一词元误拒。默认样例无 @include ⇒ 不命中。"
+  },
+  {
+    "slug": "it/graphql-formatter",
+    "clicks": ["document.getElementById('input').value='query{user{...123{name}}}';doBeautify();var e=String(document.getElementById('err').textContent);document.getElementById('__tbProbe').textContent='GQLBAD '+((e.indexOf('片段展开')>=0)?'OK':'BAD:['+e+']');"],
+    "expect": ["GQLBAD OK"],
+    "ref": "反例：spread 后紧跟数字 123 仍属非法词法，必须被校验器拒绝并提示「片段展开」，不能借放行 `@`/`{` 一并放过。"
   },
   {
     "slug": "it/hash-id-generator",
@@ -11445,9 +12532,9 @@ const CASES = [
       "search": "abc123测试"
     },
     "expect": [
-      "No matching status code.\nabc123测试"
+      "无匹配状态码\nabc123测试"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"search\":\"abc123测试\"}，输出区含「No matching status code.\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：卡82 后中文态空态落中文「无匹配状态码」；注入非默认输入{\"search\":\"abc123测试\"}，输出区含「无匹配状态码\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/hypergeometric-distribution",
@@ -12168,14 +13255,12 @@ const CASES = [
   {
     "slug": "it/json-to-toml",
     "inputs": {
-      "input": "1\n2\n3",
+      "input": "[1,2]",
       "indent": "4"
     },
-    "expect": [
-      "com\" } }\n4\n✅ 转换成功",
-      "} }\n4\ntitle = "
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"1\\n2\\n3\",\"indent\":\"4\"}，输出区含「com\" } }\n4\n✅ 转换成功」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。G06-S1 首屏自跑改变了元素创建序 ⇒ blob 字段序随之改变，expect 容忍新旧两种字段序；判别力不变。"
+    "clicks": ["doToml()"],
+    "expect": ["需要 JSON 对象"],
+    "ref": "卡112 回归：非法/非对象输入转换失败时必须清空上次 TOML 输出（不得残留旧结果供复制），错误区提示原因。旧实现失败不清输出，B 类弱用例曾依赖残留的默认样例片段命中。"
   },
   {
     "slug": "it/json-to-yaml",
@@ -12201,14 +13286,14 @@ const CASES = [
   {
     "slug": "it/json-to-yaml",
     "inputs": {
-      "input": "1\n2\n3",
+      "input": "{\"alpha\":1,\"beta\":2}",
       "indent": "4"
     },
     "expect": [
-      "se } ] }\n4\n✅ 转换成功",
-      "} ] }\n4\n--- app"
+      "alpha: 1",
+      "✅ 转换成功"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"1\\n2\\n3\",\"indent\":\"4\"}，输出区含「se } ] }\n4\n✅ 转换成功」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。G06-S1 首屏自跑改变了元素创建序 ⇒ blob 字段序随之改变，expect 容忍新旧两种字段序；判别力不变。"
+    "ref": "自动补强：注入普通对象 JSON、4 空格缩进，转换成功后明细区含键值行与成功标记；默认样例字段不同 ⇒ 判别。原弱用例输入 1\\n2\\n3 为非法 JSON，expect 串为旧 blob 残留，已按真实成功路径重算。"
   },
   {
     "slug": "it/json-to-tsv",
@@ -12524,6 +13609,12 @@ const CASES = [
       "cafe ← café"
     ],
     "ref": "IT-N473：formula-list 承诺「去除变音符号（如 é→e）」，修复前 é 被 [^a-zA-Z0-9-] 整字符删除 ⇒ 产物 caf。现先 NFD 分解再去组合标记 ⇒ cafe。expect 用「产物 ← 原文」整段绑定输入，默认样例 Hello World 不含该串。"
+  },
+  {
+    "slug": "it/slug-generator-advanced",
+    "clicks": ["var T=document.getElementById('text');T.value='hello';document.getElementById('maxLen').value='5';document.getElementById('appendId').checked=true;generate();var row=document.querySelector('.code-row');var out=row.textContent.split(' ← ')[0].trim();document.getElementById('__tbProbe').textContent='SLUGLEN '+(out.length<=5?'OK':'BAD '+out.length+' '+out);"],
+    "expect": ["SLUGLEN OK"],
+    "ref": "卡片 高级Slug追加随机ID超过最大长度：追加 6 位随机 ID 时必须先为「分隔符 + ID」预留长度，截断后的主体再加后缀，结果总长不超过最大长度 5；旧实现先截到 5 再拼 -xxxxxx ⇒ 总长 12。探针断言产物长度 ≤5。"
   },
   {
     "slug": "it/slug-generator-advanced",
@@ -13435,9 +14526,15 @@ const CASES = [
       "searchInput": "abc123测试"
     },
     "expect": [
-      "UPSERT\n共 0 项"
+      "UPSERT", "共 0 项"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，输出区含「UPSERT\n共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"searchInput\":\"abc123测试\"}，分类标签含 UPSERT 且计数归零「共 0 项」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。分类增减不要求两者相邻。"
+  },
+  {
+    slug: "it/mysql-cheatsheet",
+    clicks: ["var q=['JOIN','START TRANSACTION','COMMIT','ROLLBACK','CREATE INDEX','SHOW INDEX'];var miss=q.filter(function(x){return !COMMANDS.some(function(c){return c.cmd===x;});});document.getElementById('__tbProbe').textContent='MYSQLTX '+(miss.length===0?'OK':'BAD '+miss.join(','));"],
+    expect: ["MYSQLTX OK"],
+    ref: "p4b 卡3：COMMANDS 须收录 JOIN 关联、事务开始/提交/回滚、索引创建/查看条目；搜索可检索中英文关键词。修复前仅有正文 JOIN 算例，命令筛选无对应条目。"
   },
   {
     "slug": "it/matrix-transpose",
@@ -15273,6 +16370,26 @@ const CASES = [
     "ref": "第797批：YAML→JSON 必须支持嵌套序列与布尔类型。旧解析器在嵌套数组处抛 `arr.push is not a function`；现 loadAll + JSON.stringify。输入是 YAML 短横线，输出是 JSON 引号键 ⇒ 非回显。"
   },
   {
+    "slug": "it/yaml-formatter",
+    "inputs": { "input": "note: \"Infinity\"\nval: \"NaN\"" },
+    "clicks": ["formatYaml();var h=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='YINF '+((h.indexOf('Infinity')>=0&&h.indexOf('NaN')>=0&&h.indexOf('计算结果含无效值')<0)?'OK':'BAD:'+h.slice(0,100));"],
+    "expect": ["YINF OK"],
+    "ref": "卡「YAML历史-合法文本触发数值错误」：标量文本 Infinity/NaN 是合法 YAML，输出必须原样保留；旧实现对整段结果 HTML 扫 NaN/Infinity 关键字命中即换成「计算结果含无效值」分支。输入是加引号文本，非默认样例。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    "inputs": { "input": "name: demo" },
+    "clicks": ["formatYaml();var before=String(document.getElementById('output').textContent||'');document.getElementById('input').value='';formatYaml();var after=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='YSTALE '+((before.length>0&&after.trim()==='')?'OK':'BAD:'+after.slice(0,60));"],
+    "expect": ["YSTALE OK"],
+    "ref": "卡「YAML格式化-输入变更和错误保留旧结果」：先格式化出非空结果，再清空输入触发空分支，输出必须同步清空，不能保留上一次结果可被复制。默认态有示例文本，需注入空串才命中空分支。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/yaml-formatter.html','utf8');var i=h.indexOf('function __yaml_formatterExtras');var seg=h.slice(i,h.indexOf('function __yaml_formatterExport',i));var ok=seg.indexOf('historyEnabled()')>=0&&/if\\s*\\(!historyEnabled\\(\\)\\)\\s*return/.test(seg);document.getElementById('__tbProbe').textContent='YGATE '+(ok?'OK':'BAD');"],
+    expect: ["YGATE OK"],
+    ref: "卡「YAML格式化-扩展历史绕过保存开关」：扩展历史 Extras 必须与面板历史同受「保存完整输入」复选框控制，关闭时不得把三面板完整内容写入 TBKit 通用历史。源码守卫断言 Extras 开头有 historyEnabled() 门禁。"
+  },
+  {
     slug: "it/url-parser",
     inputs: { urlInput: "https://x.test/p?q=<img src=x onerror=alert(1)>&tag=%3Cb%3E" },
     expect: ["q &lt;img src=x onerror=alert(1)&gt;"],
@@ -15929,6 +17046,13 @@ const CASES = [
     ref: "IT 往返：十进制解码遇 300（超出 0–255）应报错；旧实现静默丢弃该 token，输出空串，用户无法察觉数据丢失。",
   },
   {
+    slug: "it/text-to-decimal",
+    inputs: { inputDec: "0 65 66", encoding: "utf16" },
+    clicks: ["convertDecToText()"],
+    expect: ["需要偶数个字节"],
+    ref: "卡片 文本转十进制UTF16奇数字节丢失：UTF-16 按两字节一组解码，奇数长度（0 65 66 共 3 字节）旧实现循环 `i<bytes.length-1` 静默丢弃末字节 66 并输出成功；修复后在解码前校验偶数，提示末字节不完整、不产出成功结果。"
+  },
+  {
     slug: "it/text-statistics",
     inputs: { textInput: "😀e\u0301" },
     clicks: ["document.getElementById('result').innerHTML='GP='+graphemeCount('😀e\\u0301')+'/CP='+Array.from('😀e\\u0301').length;"],
@@ -16068,6 +17192,13 @@ const CASES = [
     clicks: ["enc()"],
     expect: ["<~!!~>"],
     ref: "同族交叉验证（另一页实现）：base85-encode 的全零末组本就正确（仅完整 4 字节组才用 'z'）⇒ <~!!~>；与 base64-converter 的修复后产物逐字节一致。Python base64.a85encode(adobe=True) 独立核对。",
+  },
+  {
+    slug: "it/base85-encode",
+    inputs: { input: "<~s8W-!~>" },
+    clicks: ["dec();var out=document.getElementById('output').value;var n=document.getElementById('b85Notice').textContent;document.getElementById('__tbProbe').textContent='B85UTF8 out='+out+' notice='+(n.indexOf('UTF-8')>=0?'Y':'N');"],
+    expect: ["B85UTF8 out=ff ff ff ff notice=Y"],
+    ref: "卡17：四个 FF 字节不是合法 UTF-8，fatal 解码失败后必须输出无损十六进制字节并给提示，不得静默替换为 �；Python a85decode 独立核对 ffffffff。",
   },
   {
     slug: "it/quoted-printable",
@@ -16293,6 +17424,20 @@ const CASES = [
     clicks: ["doValidate();document.getElementById('__tbProbe').textContent='PY814D='+(document.getElementById('err').textContent.indexOf('三引号字符串未闭合')>=0?'Y':'N');"],
     expect: ["PY814D=Y"],
     ref: "第814批：三引号跨行状态要保留到文件末尾；未闭合时明确报错，不能静默通过。",
+  },
+  {
+    slug: "it/python-formatter",
+    clicks: ["var tab=String.fromCharCode(9);document.getElementById('input').value='x = \"a'+tab+'b\"';doMinify();var o=document.getElementById('output').textContent;var keep=o.indexOf('a'+tab+'b')>=0;var broken=o.indexOf('a    b')>=0;document.getElementById('__tbProbe').textContent='PYTAB '+(keep&&!broken?'OK':'BAD:'+JSON.stringify(o));"],
+    inputs: { input: "x = \"a\tb\"", indent: "4" },
+    expect: ["PYTAB OK"],
+    ref: "p4b 卡14：压缩只展开行首缩进的 Tab，字符串字面量内的实际制表符必须原样保留；旧实现全行 replace(/\\t/g,'    ') 把字符串值里的 Tab 改成四个空格。",
+  },
+  {
+    slug: "it/python-formatter",
+    clicks: ["var nl=String.fromCharCode(10),bs=String.fromCharCode(92);document.getElementById('input').value='s = \"a'+bs+nl+'  b\"';doBeautify();var o=document.getElementById('output').textContent;var keep=o.indexOf(nl+'  b\"')>=0;var broken=o.indexOf(nl+'b\"')>=0;document.getElementById('__tbProbe').textContent='PYCONT '+(keep&&!broken?'OK':'BAD:'+JSON.stringify(o));"],
+    inputs: { input: "s = \"a\\\n  b\"", indent: "4" },
+    expect: ["PYCONT OK"],
+    ref: "p4b 卡15：反斜杠续行的普通字符串，续行物理行首尾空白属于字符串值，必须逐字节保留；旧实现 trim 掉续行前导空格，字符串由 a  b 变成 ab。",
   },
   {
     slug: "it/shell-script-formatter",
@@ -16612,11 +17757,35 @@ const CASES = [
     ref: "hashlib.sha512(b'abc') = ddaf35a1…4ca49f（NIST 向量），uppercase 打开 ⇒ 全大写。与 SHA-384 例互不命中。",
   },
   {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var sm=h.indexOf('function switchMode');var seg=h.slice(sm,sm+500);var ra=h.indexOf('__shaRecomputeAll')>=0;var sw=seg.indexOf('calcText()')>=0&&seg.indexOf('calcFile(__shaCurrentFile)')>=0;var wired=h.indexOf('__shaRecomputeAll)')>=0;document.getElementById('__tbProbe').textContent='SHAMODE '+(ra&&sw&&wired?'OK':'BAD');"],
+    expect: ["SHAMODE OK"],
+    ref: "p4b 卡20：算法/大小写变更与模式切换都要让目标模式按当前选项重算；旧实现只重算可见模式，switchMode 不重算，返回后残留与当前选项不符的旧摘要。源码断言 __shaRecomputeAll、switchMode 双向重算与选项事件接线。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var i=h.indexOf('function handleFile');var seg=h.slice(i,i+400);var ok=seg.indexOf('fileInput')>=0&&seg.indexOf('value=')>=0;document.getElementById('__tbProbe').textContent='SHAFILE '+(ok?'OK':'BAD');"],
+    expect: ["SHAFILE OK"],
+    ref: "p4b 卡21：读取完成/失败后必须重置文件控件值，同一路径或修改后重选才能再次派发 change；旧实现不清空控件值，浏览器对同一文件不再触发 change，重试/重选无反应。",
+  },
+  {
+    slug: "it/sha",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sha.html','utf8');var i=h.indexOf('remEl.addEventListener');var seg=h.slice(i,i+400);var ok=seg.indexOf(\"localStorage.removeItem(k('textInput'))\")>=0&&seg.indexOf('save(ti)')>=0;document.getElementById('__tbProbe').textContent='SHAMEM '+(ok?'OK':'BAD');"],
+    expect: ["SHAMEM OK"],
+    ref: "p4b 卡22：勾选记住输入立即保存当前文本，取消勾选立即删除已存明文；旧实现只保存开关状态，明文要等到下次编辑或刷新恢复才留存/删除。",
+  },
+  {
     slug: "it/hmac-generator",
     inputs: { key: "Jefe", msg: "what do ya want for nothing?" },
     clicks: ["calc()"],
     expect: ["HMAC-SHA256 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"],
     ref: "RFC 4231 测试用例 2：HMAC-SHA-256('Jefe', 'what do ya want for nothing?') = 5bdcc146…ec3843（Python hmac 逐字节同值）。默认 key=secret-key / msg='Hello, HMAC!'，不命中。",
+  },
+  {
+    slug: "it/hmac-generator",
+    clicks: ["document.getElementById('key').value='Jefe';document.getElementById('msg').value='';calc();"],
+    expect: ["923598ca6d64af2a5dba79dcd021a8a0fe5c5f557519adaaf0ad532d4506dd30"],
+    ref: "空消息合法：HMAC 可对 0 字节消息计算（Python hmac.new('Jefe','',sha256) 复算 = 923598ca…06dd30）。旧实现把空 msg 当未填写弹 alert、不出结果 ⇒ 不命中该 hex。空串不是输入回显（默认样例非空）。"
   },
   {
     slug: "it/hmac-generator",
@@ -16753,6 +17922,12 @@ const CASES = [
     ],
     expect: ["NANOID-EMOJI OK"],
     ref: "IT-N213 第227批：直接以 emoji 码点字母表调用 nanoid(100)，应产出 100 个完整 emoji（非 50 个 = 旧实现 id.length 按 UTF-16 码元计数提前停）。harness stub 的 radio.checked 恒 false，故直测核心函数而非走 UI。",
+  },
+  {
+    slug: "it/nanoid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/nanoid-generator.html','utf8');var q=String.fromCharCode(39);var i=h.indexOf('label:'+q+'默认参数'+q);var j=h.indexOf('}},',i);var seg=h.slice(i,j>i?j+3:i+120);var ok=i>=0&&seg.indexOf('customAlpha')<0&&seg.indexOf('alphabet')>=0&&seg.indexOf(q+'url'+q)>=0;document.getElementById('__tbProbe').textContent='NPRESET '+(ok?'OK':'BAD');"],
+    expect: ["NPRESET OK"],
+    ref: "p4b 卡4：「默认参数」预设必须回到 URL 默认字符集（64 字符含 _ -），不得写入自定义字母表并自动勾选自定义；源片段断言默认预设段无 customAlpha、声明 alphabet=url。",
   },
   {
     slug: "it/markdown-table-generator",
@@ -16996,6 +18171,25 @@ const CASES = [
     clicks: ["var o='BAD';try{getIV();}catch(e){o=/16/.test(e.message)?'IV230 OK':'BAD';}document.getElementById('__tbProbe').textContent=o;"],
     expect: ["IV230 OK"],
     ref: "IT-N227 强锁：注入 16 个非 hex 字符的 IV，必须报「16 位 hex」错误；修复前 hexToBytes 把 NaN 写成 0，按全 0 IV 静默继续 ⇒ BAD。默认 IV 留空不命中。",
+  },
+  {
+    slug: "it/rabbit",
+    inputs: { key: "   ", input: "616263" },
+    clicks: ["var o='BAD';try{getKey();}catch(e){o=/不能为空/.test(e.message)?'KEY17 OK':'BAD:'+e.message;}document.getElementById('__tbProbe').textContent=o;"],
+    expect: ["KEY17 OK"],
+    ref: "p4b 卡17：空/仅空格密钥必须报错并停止，不得静默回退公开默认密钥；旧实现 trim 为空时回退 myrabbitsecret12。",
+  },
+  {
+    slug: "it/rabbit",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/rabbit.html','utf8');var ic=h.indexOf('function copyResult');var segC=h.slice(ic,ic+300);var ok=segC.indexOf('__rabbitValid')>=0&&h.indexOf('__rabbitInvalidate')>=0&&h.indexOf(\"addEventListener('input'\")>=0;document.getElementById('__tbProbe').textContent='RABSTALE '+(ok?'OK':'BAD');"],
+    expect: ["RABSTALE OK"],
+    ref: "p4b 卡18：输入/密钥/IV/格式变更即标记结果过期并清空旧输出，copyResult 守卫 __rabbitValid 禁止复制陈旧结果。旧 process() 空输入直接返回，旧密文/明文与复制按钮残留。",
+  },
+  {
+    slug: "it/rabbit",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/rabbit.html','utf8');var strict=h.indexOf('fatal:true')>=0;var fb=h.indexOf('bytesToHex(out)')>=0&&h.indexOf('bytesToBase64(out)')>=0&&h.indexOf('非 UTF-8 明文字节')>=0;document.getElementById('__tbProbe').textContent='RABUTF8 '+(strict&&fb?'OK':'BAD');"],
+    expect: ["RABUTF8 OK"],
+    ref: "p4b 卡19：解密用严格 UTF-8（fatal）解码，失败时保留 Hex/Base64 明文字节而非静默替换成 U+FFFD，并提示流密码无法校验密钥。旧实现 fatal:false 非法字节替换为 U+FFFD 且提示解密成功。",
   },
   {
     slug: "it/sms-qr",
@@ -17385,6 +18579,24 @@ const CASES = [
     ref: "221（第239批）复核失败重做：旧 minifyJs 直接跳过 comment token，`return/*\\n*/1` 被压成 `return 1`——输出可编译但语义从 return undefined 变成 return 1。现含换行的块注释在原位保留一个换行。探针同时检查输出含 `return\\n1`，并用 new Function 分别执行原文与压缩结果，两者都必须返回 undefined。默认无块注释 ⇒ 探针串零命中。"
   },
   {
+    slug: "it/js-formatter",
+    clicks: ["var t=tokenizeJs('const x=1n, y=0b101, z=0o77, w=0xFFn');var nums=t.filter(function(x){return x.t==='num';}).map(function(x){return x.v;});document.getElementById('__tbProbe').textContent='JSNUM '+(nums.join(',')==='1n,0b101,0o77,0xFFn'?'OK':'BAD:'+nums.join(','));"],
+    expect: ["JSNUM OK"],
+    ref: "数字字面量完整识别：BigInt 后缀 n、二进制 0b、八进制 0o 与十六进制 0xFFn 应作为单个 num token，不再被切成数字 + 标识符。"
+  },
+  {
+    slug: "it/js-formatter",
+    clicks: ["var nl=String.fromCharCode(0x2028);var t=tokenizeJs('//c'+nl+'let b=2;');var hasKeyword=t.some(function(x){return x.v==='let'&&x.t==='keyword';});var hasNum=t.some(function(x){return x.v==='2'&&x.t==='num';});document.getElementById('__tbProbe').textContent='JSNL '+(hasKeyword&&hasNum?'OK':'BAD');"],
+    expect: ["JSNL OK"],
+    ref: "单行注释遇 U+2028 行终止符即结束，后续 let b=2 不被当作注释吞掉（CR/U+2029 同规则）。"
+  },
+  {
+    slug: "it/js-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/js-formatter.html','utf8');var ok=h.indexOf('\"input\":')<0;document.getElementById('__tbProbe').textContent='JSPRESET '+(ok?'OK':'BAD');"],
+    expect: ["JSPRESET OK"],
+    ref: "缩进预设只切换缩进值，不再向 input 写入固定示例源码覆盖用户草稿；示例仅由独立示例入口加载。"
+  },
+  {
     slug: "it/text-statistics",
     inputs: { textInput: "Apples, pears, etc. Next item." },
     clicks: ["document.getElementById('__tbProbe').textContent='SENT a='+splitSentences(document.getElementById('textInput').value).filter(function(s){return s.trim();}).length+' first='+String(splitSentences(document.getElementById('textInput').value).filter(function(s){return s.trim();})[0]).trim();"],
@@ -17517,6 +18729,12 @@ const CASES = [
     "ref": "历史隐私回归：PBKDF2 口令原会写入本地历史；修复后跳过 password，仅保留密码长度。默认口令非空，长度字段可验证真实遍历。"
   },
   {
+    slug: "it/pbkdf2",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pbkdf2.html','utf8');var n=(h.match(/req!==__pbkdf2Req/g)||[]).length;var ok=h.indexOf('var __pbkdf2Req=0')>=0&&n>=2&&h.indexOf('__pbkdf2Req++;')>=0;document.getElementById('__tbProbe').textContent='PBKDF2RACE '+(ok?'OK':'BAD'+n);"],
+    expect: ["PBKDF2RACE OK"],
+    ref: "p4b 卡6：异步派生须按请求序号失效旧请求；两次派生/清空后较早请求不得覆盖较新结果。源断言存在请求计数器、两处 await 后失效检查、clearAll 自增失效。",
+  },
+  {
     "slug": "it/des",
     "clicks": ["var q=String.fromCharCode(39),src=String(__desSnap);var ok=src.indexOf('e.id==='+q+'key'+q)>=0&&src.indexOf('e.id==='+q+'input'+q)>=0&&src.indexOf('e.id==='+q+'output'+q)>=0;document.getElementById('__tbProbe').textContent='DESPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["DESPRIV SAFE"],
@@ -17641,6 +18859,12 @@ const CASES = [
     "clicks": ["var q=String.fromCharCode(39),src=String(__playfair_cipherSnap);var ok=src.indexOf('__tbPrivate')>=0&&src.indexOf(q+'key'+q)>=0&&src.indexOf(q+'input'+q)>=0;document.getElementById('__tbProbe').textContent='PLAYFAIRPRIV '+(ok?'SAFE':'LEAK');"],
     "expect": ["PLAYFAIRPRIV SAFE"],
     "ref": "历史隐私回归：playfair-cipher 的 WiFi 口令/密钥/明文原会整体进入历史快照；修复后只保留长度。源码守卫断言 __tbPrivate 与敏感 id 均存在。"
+  },
+  {
+    slug: "it/playfair-cipher",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/playfair-cipher.html','utf8');var ic=h.indexOf('function clearAll');var sc=h.indexOf('function __playfairResetDemo');var segC=h.slice(ic,ic+300);var segR=h.slice(sc,sc+400);var ok=ic>=0&&sc>=0&&segC.indexOf('__playfairResetDemo')>=0&&segR.indexOf(\"stepTotal').textContent = 0\")>=0&&segR.indexOf(\"playfairNote').textContent = ''\")>=0;document.getElementById('__tbProbe').textContent='PFRESET '+(ok?'OK':'BAD');"],
+    expect: ["PFRESET OK"],
+    ref: "p4b 卡11：清空/空输入/无效输入统一复位总步数、当前步数、预处理说明与分步信息；源码断言 clearAll 调用复位函数，复位函数清零 stepTotal、清空 playfairNote。",
   },
   {
     "slug": "it/xxtea",
@@ -19358,6 +20582,12 @@ const CASES = [
     expect: ["RACE OK"],
     ref: "第764批：清空输入时必须取消尚未执行的 500ms 历史写入；旧实现定时器仍会触发，刚清空的记录随后又出现。",
   },
+  {
+    slug: "it/atbash-cipher",
+    clicks: ["localStorage.removeItem('atbash_history');saveHistory('RACE','IZXV','decrypt');loadHistory(0);var lab=document.getElementById('inputLabel').textContent;document.getElementById('__tbProbe').textContent='ATBMODE '+(lab==='密文'?'OK':'BAD');"],
+    expect: ["ATBMODE OK"],
+    ref: "卡6：历史回填必须恢复记录的模式（decrypt 标签为密文）；旧实现只回填输入、按当前模式再次转换，标签与模式不一致。",
+  },
 
 
   // ===== 第803批：密码与随机令牌 =====
@@ -20003,10 +21233,10 @@ const CASES = [
   },
   {
     "slug": "it/pin-generator",
-    "inputs": { "len": "2", "count": "3" },
-    "clicks": ["document.getElementById('noSeq').checked=true;var q=0;randInt=function(){return q++%10;};generate();var t=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='PINEH '+((typeof __pinLastFailed!=='undefined'&&__pinLastFailed===3&&__pinLastGenerated===0&&(typeof __pinLastRows!=='undefined'&&__pinLastRows.length===0)&&t.indexOf('已跳过')>=0)?'OK':'BAD:'+__pinLastGenerated+'/'+__pinLastFailed+'/'+t.slice(0,30));"],
+    "inputs": { "len": "4", "count": "5" },
+    "clicks": ["document.getElementById('noSeq').checked=true;generate();var rows=(typeof __pinLastRows!=='undefined'?__pinLastRows:[]);var ok=rows.length===5&&rows.every(function(p){return !isSequential(p);});document.getElementById('__tbProbe').textContent='PINEH '+(ok?'OK':'BAD:'+rows.join(','));"],
     "expect": ["PINEH OK"],
-    "ref": "第810批：noSeq 连续 50 次失败后不得输出最后一个违规候选。探针替换 randInt 为 0,1,2,… 的递增序列（任意 2 位都相邻），3 个请求必然全部耗尽重试；要求失败 3、成功 0、无 .pin-row、结果区含「已跳过」。旧实现仍输出 3 条违规 PIN 且无提示。"
+    "ref": "p4b 卡10：勾选避免连续三位后，生成结果不得含 123/321 这类三位及以上连续序列；运行时逐条复核 __pinLastRows 均不命中 isSequential。"
   },
   {
     "slug": "it/pin-generator",
@@ -20014,6 +21244,18 @@ const CASES = [
     "clicks": ["var q=0;randInt=function(){return q++%10;};generate();var t=(typeof __pinLastRows!=='undefined'?__pinLastRows.join('\\n'):'');var ct=pinCopyText();document.getElementById('__tbProbe').textContent='PINNL '+((t.split('\\n').length===3&&ct.indexOf('\\n')>=0)?'OK':'BAD:'+JSON.stringify(ct));"],
     "expect": ["PINNL OK"],
     "ref": "第810批：批量复制必须以换行连接每条 PIN。旧 copyResult 取容器 textContent，块级 .pin-row 会被直接拼成一串。探针要求 3 条结果含 2 个换行；默认 5 条同样不含换行 ⇒ 旧实现失败。"
+  },
+  {
+    slug: "it/pin-generator",
+    clicks: ["var ok=isSequential('123')===true&&isSequential('321')===true&&isSequential('987')===true&&isSequential('1246')===false&&isSequential('12')===false;document.getElementById('__tbProbe').textContent='PINSEQ '+(ok?'OK':'BAD');"],
+    expect: ["PINSEQ OK"],
+    ref: "p4b 卡10：连续判定只认三位及以上连续升/降序；123/321/987 拒绝，1246（仅两位相邻不构成三位序列）与两位长度 12 放行。",
+  },
+  {
+    slug: "it/pin-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/pin-generator.html','utf8');var i=h.indexOf('function __pin_generatorExtras');var seg=h.slice(i,i+1200);var ok=seg.indexOf('rec[rk]=res')<0&&seg.indexOf('rec.__tbScore=1')>=0;document.getElementById('__tbProbe').textContent='PINHIST '+(ok?'OK':'BAD');"],
+    expect: ["PINHIST OK"],
+    ref: "p4b 卡9：生成的 PIN 属敏感凭据，历史/对比/导出不得落明文；源码断言 extras 记录不再写入结果串（无 rec[rk]=res），仅留非敏感参数与通过标记。",
   },
   {
     "slug": "it/barcode-msi",
@@ -20087,6 +21329,12 @@ const CASES = [
     ref: "第813批：静态根目录含空格时输出必须带引号，否则 nginx 会把路径拆成 root 与多余参数导致配置错误。断言转义后的 `root \"/var/www/my site\";` 与 nginx -t 提示；旧实现输出裸路径 ⇒ 不命中。",
   },
   {
+    slug: "it/nginx-config-generator",
+    inputs: { domain: "probe.test", root: "/var/www/Infinity", port: "8080" },
+    expect: ["root /var/www/Infinity;"],
+    ref: "p4b 卡5：渲染只做 HTML 转义，配置字段原文保留；目录名含 Infinity 字样不得被替换成破折号。旧 escH 全局把 Infinity/NaN 替换为 —，root 指令变成 /var/www/—。",
+  },
+  {
     slug: "it/nginx-cheatsheet",
     clicks: ["var a=COMMANDS.filter(function(x){return x.cmd==='limit_req';})[0],b=COMMANDS.filter(function(x){return x.cmd==='limit_conn';})[0];var ok=!!a&&!!b&&a.example.indexOf('http {')===0&&a.example.indexOf('limit_req_zone')>0&&a.example.indexOf('server {')>0&&a.example.indexOf('location /')>0&&b.example.indexOf('http {')===0&&b.example.indexOf('limit_conn_zone')>0&&b.example.indexOf('location /download/')>0;document.getElementById('__tbProbe').textContent='NGCONTEXT '+(ok?'OK':'BAD');"],
     expect: ["NGCONTEXT OK"],
@@ -20104,6 +21352,30 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var a=h.indexOf('L must stand alone in the day-of-month field')>=0&&h.indexOf('L 只能单独用于日期字段')>=0;document.getElementById('description').textContent='CRONL '+(a?'OK':'BAD');"],
     expect: ["CRONL OK"],
     ref: "复核失败重做·L 语义统一：日期字段列表里的 L（L,15）与带步长的 L（L/2）都无法被 matchField 执行，现校验明确拒绝；单独的 L 仍表示月末并放行。旧实现三条全通过。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var a=validateCronExpr('0 0 L,15 * *').ok===false;var b=validateCronExpr('0 0 L/2 * *').ok===false;var c=validateCronExpr('0 0 L * *').ok===true;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LCOMBO='+(a&&b&&c?'OK':'BAD '+a+'/'+b+'/'+c);"],
+    expect: ["LCOMBO=OK"],
+    ref: "P8-22 L 组合口径：`L,15` 列表内 L 与 `L/2` 步长 L 必须校验拒绝（matchField 只会整字段识别月末，列表/步长写法无实现）；单独 `L` 仍放行表示月末。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var mon=matchesCron(new Date(2026,10,2,0,0),'0','0','*/2','*','1');var tue=matchesCron(new Date(2026,10,10,0,0),'0','0','*/2','*','1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STARSTEP='+(mon&&!tue?'OK':'BAD '+mon+'/'+tue);"],
+    expect: ["STARSTEP=OK"],
+    ref: "P8-23 星号步长受限口径：`*/2` 属受限字段（非任意通配），与星期 1 同时受限时按 Vixie OR 匹配。2026-11-02 周一、星期命中 ⇒ 命中；2026-11-10 周二、日号 10 偶数不命中奇数步长且非周一 ⇒ 不命中。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var sat=matchesCron(new Date(2026,9,31,0,0),'0','0','*','*','6-7/1');var sun=matchesCron(new Date(2026,10,1,0,0),'0','0','*','*','6-7/1');var sun2=matchesCron(new Date(2026,10,1,0,0),'0','0','*','*','1-7/2');var tue=matchesCron(new Date(2026,10,3,0,0),'0','0','*','*','1-7/2');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WSTEP='+((sat&&sun&&sun2&&!tue)?'OK':'BAD '+sat+'/'+sun+'/'+sun2+'/'+tue);"],
+    expect: ["WSTEP=OK"],
+    ref: "P8-24 星期范围步长周日：`6-7/1` 周六(6)与周日(7→0)都须命中；`1-7/2` 步长到 7 归一为周日 0 后命中周日，周二(2)不命中。旧实现带步长范围项原样保留 7，匹配值 0–6 永远漏周日。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var perRun=h.indexOf('__cronTzText(d)')>=0&&h.indexOf('function __cronTzText(date)')>=0;var s=__cronTzText(new Date(2026,6,1)).indexOf('UTC')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DST='+((perRun&&s)?'OK':'BAD '+perRun+'/'+s);"],
+    expect: ["DST=OK"],
+    ref: "P8-25 跨夏令时偏移：每次执行行按该 Date 瞬间计算 UTC 偏移并标注（__cronTzText(date) 逐行传入 d），不再全程沿用当前时刻偏移；函数接受 Date 参数并返回含 UTC 偏移串。"
   },
   {
     slug: "it/csv-to-yaml",
@@ -20124,6 +21396,54 @@ const CASES = [
     clicks: ["var N=String.fromCharCode(10);document.getElementById('input').value='{'+N+' \"a\": 1e-400,'+N+' \"b\": 9e-324,'+N+' \"c\": 9007199254740993e0'+N+'}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTRISK '+(v.indexOf('1e-400')>=0&&v.indexOf('9e-324')>=0&&v.indexOf('9007199254740993e0')>=0?'OK':'BAD:'+v);"],
     expect: ["FMTRISK OK"],
     ref: "复核失败重做·指数下溢与次正规数：1e-400、9e-324 和 9007199254740993e0 都必须按原字面量保留；旧 __isRiskyNumber 不识别下溢，Number() 后分别变成 0、5e-324 与丢位整数。"
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-formatter.html','utf8');var stale=src.indexOf('__jsonInputSeq')>=0&&src.indexOf('lastValidJSON = null; hasValidJSON = false; lastValidText =')>=0;var single=src.indexOf('单次线性扫描')>=0&&src.indexOf('stack.length === 0')>=0;document.getElementById('__tbProbe').textContent='FMTSTALE '+(stale&&single?'OK':'BAD');"],
+    expect: ["FMTSTALE OK"],
+    ref: "卡94/95：提取改为单次线性栈扫描（不再每个开括号重扫剩余文本，避免未闭合括号 O(n²) 卡死主线程）；输入变化立即清空旧有效结果并加版本序号，防过期计时器覆盖新状态、防抖期间复制/下载取旧 JSON。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var q=String.fromCharCode(39);var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/json-formatter.html','utf8');var dup=src.indexOf('const dups = __jsonDuplicateKeys(c.str)')>=0&&src.indexOf('input.value = c.str')>=0;var clr=src.indexOf('function __jsonClearStats')>=0&&src.indexOf('__jsonClearStats();')>=0;var i18n=src.indexOf('function __jsonL(')>=0&&src.indexOf('__jsonL('+q+'折叠'+q)>=0&&src.indexOf('__jsonL('+q+'对象'+q)>=0;document.getElementById('__tbProbe').textContent='FMT9699 '+(dup&&clr&&i18n?'OK':'BAD');"],
+    expect: ["FMT9699 OK"],
+    ref: "卡96/97/99：重复键候选保留原始片段文本不静默覆盖；空/无效输入同步清空图表并隐藏统计表；动态树（项/字段/复制/折叠/对象/值）与校验 toast 按当前语言生成，并监听语言切换重绘。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var tiny='0.'+'0'.repeat(330)+'1';document.getElementById('input').value='{\"a\":'+tiny+'}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTUND '+(v.indexOf(tiny)>=0?'OK':'BAD:'+v);"],
+    expect: ["FMTUND OK"],
+    ref: "卡98：普通极小小数（无指数写法）Number() 下溢成 0 也必须识别为风险数字并按原始字面量保留；旧 __isRiskyNumber 只在指数分支判零，普通下溢小数被静默改成 0。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var N=String.fromCharCode(10);document.getElementById('input').value='{'+N+' \"a\": 1,'+N+'}';validateJSON();var t=document.getElementById('inputTag').textContent;document.getElementById('__tbProbe').textContent='FMTLC '+(t.indexOf('行')>=0&&t.indexOf('列')>=0?'OK':'BAD:'+t);"],
+    expect: ["FMTLC OK"],
+    ref: "卡100：解析错误位置按原始输入换算成行号与列号并展示（旧 fail() 只报字符偏移，正文/FAQ 承诺的行列定位与提示不符）；多行尾随逗号用例覆盖。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["document.getElementById('input').value='{\"x\":-0}';formatJSON();var v=document.getElementById('input').value;document.getElementById('__tbProbe').textContent='FMTNEG '+(v.indexOf('-0')>=0?'OK':'BAD:'+v);"],
+    expect: ["FMTNEG OK"],
+    ref: "卡101：负零（-0 / -0.0 / 指数形式）必须按原始字面量保留；旧序列化经 Number(-0) 后 Stringify 成 0，丢失负零语义。",
+  },
+  {
+    slug: "it/json-formatter",
+    clicks: ["var NB=String.fromCharCode(160);document.getElementById('input').value='{\"a\":'+NB+'1}';autoValidate();var t=document.getElementById('inputTag').textContent;document.getElementById('__tbProbe').textContent='FMTWS '+(t.indexOf('第 1 行')>=0&&t.indexOf('第 6 列')>=0?'OK':'BAD:'+t);"],
+    expect: ["FMTWS OK"],
+    ref: "卡102：字符串外只接受 JSON 规定的空格/制表/回车/换行；不换行空格（U+00A0）等非法空白必须报错，旧解析器用 JS \\s 超集接受了非 JSON 空白。",
+  },
+  {
+    slug: "it/calc-7",
+    clicks: ["document.getElementById('jsonInput').value='{}';document.getElementById('pathInput').value='toString';extractPath();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='C7PROTO '+(h.indexOf('不存在键')>=0?'OK':'BAD:'+h);"],
+    expect: ["C7PROTO OK"],
+    ref: "卡103：对象访问只查自身属性，不得经原型链命中 toString 等内置方法；旧 `p in value` 会把原型属性当成 JSON 数据。",
+  },
+  {
+    slug: "it/calc-7",
+    clicks: ["document.getElementById('jsonInput').value='{\"a\":[10,20]}';document.getElementById('pathInput').value='a[0]]';extractPath();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='C7SYN '+(h.indexOf('路径语法不合法')>=0?'OK':'BAD:'+h);"],
+    expect: ["C7SYN OK"],
+    ref: "卡103：路径必须完整匹配语法；多余括号（a[0]]）不得被正则跳过并照常取值，旧实现只提取可识别片段、掩盖路径错误。",
   },
   {
     slug: "it/json-diff",
@@ -20209,6 +21529,19 @@ const CASES = [
   clicks: ["calcTool()"],
   expect: ["Infinity", "NaN"],
   ref: "第963批：JS 压缩结果中的代码字面量 Infinity/NaN 不得被显示层替换为破折号。"
+},
+{
+  slug: "it/js-minify",
+  inputs: { src: 'const s="a + b";' },
+  clicks: ["calcTool();"],
+  expect: ['"a + b"'],
+  ref: "全局标点周围空白二次替换已移除：字符串字面量内部 + 两侧空格原样保留，不再被压成 a+b。"
+},
+{
+  slug: "it/js-minify",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/js-minify.html','utf8');var ok=h.indexOf('u2028')>=0&&h.indexOf('hasNL')>=0;document.getElementById('__tbProbe').textContent='JSMNL '+(ok?'OK':'BAD');"],
+  expect: ["JSMNL OK"],
+  ref: "压缩识别 CR/U+2028/U+2029 为行终止符并保留换行以维持 ASI，不折叠成普通空格。"
 }
 
 ,

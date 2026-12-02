@@ -99,7 +99,7 @@
       "name": "准确率怎么算？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "准确率＝命中数÷（命中＋失误）总数×100；训练固定 30 秒，命中越多间隔越短。"
+        "text": "命中率＝命中数÷出现目标数×100；点击准确率＝命中数÷（命中＋空击）×100；训练固定 30 秒。"
       }
     },
     {
@@ -142,7 +142,8 @@
 
     <div class="stats">
       <div>命中：<strong id="hits">0</strong></div>
-      <div>错过：<strong id="miss">0</strong></div>
+      <div>超时：<strong id="expired">0</strong></div>
+      <div>空击：<strong id="emptyClick">0</strong></div>
       <div>剩余时间：<strong id="time">30s</strong></div>
     </div>
     <div class="field" id="field">点击"开始"开始训练</div>
@@ -181,11 +182,11 @@
 <li>反应速度训练</li>
 <li>30 秒限时挑战</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">30 秒命中 45 次</div><div class="dd-ex-body">30 秒内命中 45、失误 5，总次数 50，准确率 45/50×100=90%；平均单次命中间隔约 0.67 秒，属中上水平。</div></div>
+<div class="dd-example"><div class="dd-ex-title">30 秒命中 45 次</div><div class="dd-ex-body">出现 48 个目标、命中 45、超时 3，命中率 45/48≈94%；空击不计入命中率分母，另算点击准确率。</div></div>
 <div class="dd-example"><div class="dd-ex-title">对比两次训练</div><div class="dd-ex-body">第一次命中 38（准确率 76%）、第二次 45（90%），间隔一周重复可看手稳与注意力提升趋势。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>准确率怎么算？</dt><dd>准确率＝命中数÷（命中＋失误）总数×100；训练固定 30 秒，命中越多间隔越短。</dd>
+<dt>命中率怎么算？</dt><dd>命中率＝命中数÷出现目标数×100；点击准确率＝命中数÷（命中＋空击）×100；训练固定 30 秒。</dd>
 <dt>适合什么场景？</dt><dd>FPS 游戏预热、手部精细动作康复、反应力自评，记录多轮看曲线即可。</dd>
 </dl>
 </div>
@@ -232,12 +233,13 @@
 </div>
 <script>
 const DURATION=30;
-let hits,miss,state,startTime,timer,spawnTimer;
+let hits,expired,emptyClick,spawned,state,startTime,timer,spawnTimer,reactionTimes,bestHits;
+bestHits=parseInt(localStorage.getItem('aim_best')||'0',10)||0;
 
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',reset);else reset();
 function start(){
   reset();
-  hits=0;miss=0;
+  hits=0;expired=0;emptyClick=0;spawned=0;reactionTimes=[];
   state='go';
   startTime=Date.now();
   timer=setInterval(tick,100);
@@ -248,9 +250,10 @@ function reset(){
   if(timer)clearInterval(timer);
   if(spawnTimer)clearInterval(spawnTimer);
   state='idle';
-  hits=0;miss=0;
+  hits=0;expired=0;emptyClick=0;spawned=0;reactionTimes=[];
   document.getElementById('hits').textContent='0';
-  document.getElementById('miss').textContent='0';
+  document.getElementById('expired').textContent='0';
+  document.getElementById('emptyClick').textContent='0';
   document.getElementById('time').textContent=DURATION+'s';
   const __h0='点击"开始"开始训练';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('field').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('field').innerHTML=__h0;
   document.getElementById('output').textContent='30 秒内点击出现的靶子';
@@ -262,9 +265,14 @@ function tick(){
     clearInterval(timer);
     clearInterval(spawnTimer);
     state='done';
-    const total=hits+miss;
-    const acc=total>0?Math.round(hits/total*100):0;
-    const __h1=`<p>时间到！命中 ${hits} / 错过 ${miss} / 准确率 ${acc}%</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
+    const hitRate=spawned>0?Math.round(hits/spawned*100):0;
+    const clickAcc=(hits+emptyClick)>0?Math.round(hits/(hits+emptyClick)*100):0;
+    const avgRT=reactionTimes.length?Math.round(reactionTimes.reduce((a,b)=>a+b,0)/reactionTimes.length):null;
+    if(hits>bestHits){bestHits=hits;try{localStorage.setItem('aim_best',String(bestHits));}catch(e){bestHits=hits;}}
+    let msg=`时间到！命中 ${hits} / 超时 ${expired} / 空击 ${emptyClick}；命中率 ${hitRate}%（命中÷出现 ${spawned}），点击准确率 ${clickAcc}%`;
+    if(avgRT!==null)msg+=`；平均反应 ${avgRT} ms`;
+    msg+=`；本机最佳 ${bestHits} 次`;
+    const __h1=`<p>${msg}</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
     const __h2='🏁 完成';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('field').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('field').innerHTML=__h2;
   }
 }
@@ -273,6 +281,8 @@ function spawn(){
   const f=document.getElementById('field');
   // Limit number of targets
   if(f.querySelectorAll('.target:not(.hit)').length>=3)return;
+  spawned++;
+  const born=Date.now();
   const t=document.createElement('div');
   t.className='target';
   const fw=f.clientWidth,fh=f.clientHeight;
@@ -285,6 +295,7 @@ function spawn(){
     e.stopPropagation();
     if(t.classList.contains('hit'))return;
     t.classList.add('hit');
+    reactionTimes.push(Date.now()-born);
     hits++;
     document.getElementById('hits').textContent=hits;
     setTimeout(()=>t.remove(),200);
@@ -294,16 +305,16 @@ function spawn(){
     if(!t.classList.contains('hit')&&t.parentNode){
       t.remove();
       if(state==='go'){
-        miss++;
-        document.getElementById('miss').textContent=miss;
+        expired++;
+        document.getElementById('expired').textContent=expired;
       }
     }
   },1500);
 }
 document.getElementById('field').addEventListener('click',e=>{
   if(state==='go'&&!e.target.classList.contains('target')){
-    miss++;
-    document.getElementById('miss').textContent=miss;
+    emptyClick++;
+    document.getElementById('emptyClick').textContent=emptyClick;
   }
 });
 function toggleToolTheme(){

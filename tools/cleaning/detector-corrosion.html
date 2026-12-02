@@ -219,7 +219,7 @@
 </div>
 <script>
 
-const stdItems=[{name:"清洗效率",unit:"%",id:"v1",op:">=",threshold:95,stdDesc:"≥95%"},{name:"腐蚀速率",unit:"mm/a",id:"v2",op:"<=",threshold:0.01,stdDesc:"≤0.01mm/a"},{name:"残留物",unit:"mg/dm²",id:"v3",op:"<=",threshold:5,stdDesc:"≤5mg/dm²"}];
+const stdItems=[{name:"清洗效率",nameEn:"Cleaning efficiency",unit:"%",id:"v1",op:">=",threshold:95,stdDesc:"≥95%"},{name:"腐蚀速率",nameEn:"Corrosion rate",unit:"mm/a",id:"v2",op:"<=",threshold:0.01,stdDesc:"≤0.01mm/a"},{name:"残留物",nameEn:"Residue",unit:"mg/dm²",id:"v3",op:"<=",threshold:5,stdDesc:"≤5mg/dm²"}];
 function calc(){
  var allPass=true, anyMissing=false, anyInvalid=false;
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
@@ -427,18 +427,20 @@ function __detector_corrosionExport(){
     var thead=document.createElement('thead'); var tr=document.createElement('tr');
     (en?['Item','Measured','Standard','Verdict']:['检测项目','实测值','标准要求','判定']).forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});
     thead.appendChild(tr); tbl.appendChild(thead); var tbody=document.createElement('tbody');
-    var allPass=true;
+    var allPass=true, anyMissing=false, anyInvalid=false;
     stdItems.forEach(function(item){
       var raw=document.getElementById(item.id).value.trim(), val=Number(raw), state='pass';
-      if(raw===''||!isFinite(val)){state='missing';}
-      else if(val<0||(item.id==='v1'&&val>100)){state='invalid';}
+      if(raw===''||!isFinite(val)){state='missing';anyMissing=true;}
+      else if(val<0||(item.id==='v1'&&val>100)){state='invalid';anyInvalid=true;}
       else { var pass=item.op==='<='?val<=item.threshold:(item.op==='>='?val>=item.threshold:(val>=item.threshold[0]&&val<=item.threshold[1])); state=pass?'pass':'fail'; }
       if(state!=='pass') allPass=false;
       var verdict=state==='pass'?(en?'Pass':'合格'):(state==='missing'?(en?'Not measured':'缺测'):(state==='invalid'?(en?'Invalid':'无效值'):(en?'Fail':'不合格')));
-      var row=[item.name,state==='missing'?'—':val+' '+item.unit,item.stdDesc,verdict];
+      var row=[en?item.nameEn:item.name,state==='missing'?'—':val+' '+item.unit,item.stdDesc,verdict];
       var trr=document.createElement('tr'); row.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);}); tbody.appendChild(trr);
     });
-    var trs=document.createElement('tr'); var td=document.createElement('td'); td.colSpan=4; td.textContent=(en?'Overall: ':'综合判定：')+(allPass?(en?'Pass':'合格'):(en?'Cannot issue pass verdict':'无法出具合格结论')); trs.appendChild(td); tbody.appendChild(trs);
+    var overall=anyMissing||anyInvalid?(en?'Cannot issue pass verdict':'无法出具合格结论'):(allPass?(en?'Pass':'合格'):(en?'Fail':'不合格'));
+    var trs=document.createElement('tr'); var td=document.createElement('td'); td.colSpan=4; td.textContent=(en?'Overall: ':'综合判定：')+overall; trs.appendChild(td); tbody.appendChild(trs);
+    var trNote=document.createElement('tr'); var tdNote=document.createElement('td'); tdNote.colSpan=4; tdNote.textContent=en?'For self-check only; not an acceptance report.':'仅供自检参考，不作为验收依据。'; trNote.appendChild(tdNote); tbody.appendChild(trNote);
     tbl.appendChild(tbody); document.body.appendChild(tbl);
     try{TBKit.util.exportTable('#corrosionHidden',en?'detector-corrosion-detail.csv':'检测明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}
 }

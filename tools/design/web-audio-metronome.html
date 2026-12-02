@@ -156,7 +156,7 @@
 <label for="beatsPer">拍号：</label>
 <select id="beatsPer" onchange="setBeats()"><option value="4">4/4 (常见四四拍)</option><option value="3">3/4 (华尔兹)</option><option value="2">2/4 (二拍子)</option><option value="6">6/8 (八六拍)</option></select>
 <label for="sixEightGroup" style="margin-left:12px;">6/8 分组：</label>
-<select id="sixEightGroup" onchange="renderDots();updateBpmHelp()"><option value="3+3">两组三拍 3+3（第 1、4 拍重/次重音）</option><option value="6">六个等分八分音符</option></select>
+<select id="sixEightGroup" onchange="onGroupChange()"><option value="3+3">两组三拍 3+3（第 1、4 拍重/次重音）</option><option value="6">六个等分八分音符</option></select>
 </div>
 <p id="bpmHelp" style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">BPM 按每拍一个四分音符计；切到 6/8 后按八分音符计，每小节 6 拍。</p>
 <div class="beats" id="beatDots" role="list" aria-label="节拍指示"></div>
@@ -264,6 +264,9 @@
 </div>
 <script>
 let audioCtx=null,isPlaying=false,currentBeat=0,timer=null,bpm=120,beats=4;
+// 视觉高亮回调代次：切拍号/重启/停止时递增，作废已排队但未触发的旧 setTimeout，
+// 避免旧回调在新拍之后覆盖新高亮（音频队列已重排，视觉不得滞后回写旧拍）。
+let visualGen=0;
 // 预排音频时钟：nextNoteTime 为下一拍的绝对音频时刻（秒），scheduledBeat 为已排拍号
 let nextNoteTime=0,scheduledBeat=0;
 // 已预排但尚未响完的振荡器：停止时必须逐个 cancel，否则预排窗口内的声音会在停止后响起。
@@ -311,9 +314,9 @@ function scheduler(){
     const beatIndex=scheduledBeat%beats;
     playClick(beatAccent(beatIndex),nextNoteTime);
     // UI 高亮跟随音频时刻（仅视觉，不参与计时基准）
-    (function(bi,delay){
-      setTimeout(function(){ if(isPlaying){ currentBeat=bi; renderDots(); } }, Math.max(0,delay));
-    })(beatIndex,Math.max(0,(nextNoteTime-audioCtx.currentTime)*1000));
+    (function(bi,delay,g){
+      setTimeout(function(){ if(isPlaying&&g===visualGen){ currentBeat=bi; renderDots(); } }, Math.max(0,delay));
+    })(beatIndex,Math.max(0,(nextNoteTime-audioCtx.currentTime)*1000),visualGen);
     nextNoteTime+=secondsPerBeat;
     scheduledBeat=(scheduledBeat+1)%beats;
   }
@@ -336,6 +339,7 @@ function toggle(){
   initAudio();
   if(isPlaying){
     clearTimeout(timer);isPlaying=false;
+    visualGen++; // 停止时作废待触发的旧视觉回调
     scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
     scheduledNodes.length=0;
     document.getElementById('playBtn').textContent='▶️ 开始';
@@ -345,6 +349,22 @@ function toggle(){
 }
 function setBPM(v){bpm=+v;document.getElementById('bpmDisplay').textContent=bpm;document.getElementById('bpmSlider').value=bpm;}
 function adjustBPM(d){setBPM(Math.max(40,Math.min(240,bpm+d)));}
+function __metRestartScheduling(){
+  if(isPlaying&&audioCtx){
+    clearTimeout(timer);
+    visualGen++; // 作废旧拍排队的视觉高亮回调
+    scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
+    scheduledNodes.length=0;
+    scheduledBeat=0;nextNoteTime=audioCtx.currentTime+0.06;
+    scheduler();
+  }
+}
+function __metBpmUnit(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  return beats===6 ? (en?'BPM (eighth note)':'BPM（八分音符）') : (en?'BPM (quarter note)':'BPM（四分音符）');
+}
+function refreshBpmUnit(){var u=document.getElementById('bpmUnit');if(u)u.textContent=__metBpmUnit();}
+function onGroupChange(){renderDots();updateBpmHelp();__metRestartScheduling();}
 function updateBpmHelp(){
   var h=document.getElementById('bpmHelp');
   if(!h) return;
@@ -355,21 +375,14 @@ function updateBpmHelp(){
 }
 function setBeats(){
   beats=+document.getElementById('beatsPer').value;currentBeat=0;
-  var u=document.getElementById('bpmUnit');
-  if(u) u.textContent=beats===6?'BPM（八分音符）':'BPM（四分音符）';
+  refreshBpmUnit();
   updateBpmHelp();
   // 播放中切换拍号：从下一拍重新起拍，取消已预排的旧拍，避免音频仍按旧拍号继续。
-  if(isPlaying&&audioCtx){
-    clearTimeout(timer);
-    scheduledNodes.slice().forEach(function(o){try{o.stop();}catch(e){}});
-    scheduledNodes.length=0;
-    scheduledBeat=0;nextNoteTime=audioCtx.currentTime+0.06;
-    scheduler();
-  }
+  __metRestartScheduling();
   renderDots();
 }
 function setBeat(i){currentBeat=i;renderDots();}
-document.addEventListener('toolbox:langchange',function(){updateBpmHelp();renderDots();});
+document.addEventListener('toolbox:langchange',function(){updateBpmHelp();renderDots();refreshBpmUnit();});
 var __MET_TERMS=[
   {min:0,max:60,zh:'Largo 广板',en:'Largo (very slow)'},
   {min:60,max:76,zh:'Adagio 柔板',en:'Adagio (slow)'},

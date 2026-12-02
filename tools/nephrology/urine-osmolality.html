@@ -269,20 +269,23 @@
 
 <script>
 function calc(){
-  var uOsm=parseFloat(document.getElementById('uOsm').value)||0;
-  var sOsm=parseFloat(document.getElementById('sOsm').value)||0;
-  var uVol=parseFloat(document.getElementById('uVol').value)||0;
+  function __pnum(t){ t=String(t).trim(); if(t==='')return null; var x=parseFloat(t); return isFinite(x)?x:NaN; }
+  var uOsm=__pnum(document.getElementById('uOsm').value);
+  var sOsm=__pnum(document.getElementById('sOsm').value);
+  var uVol=__pnum(document.getElementById('uVol').value);
   var scenario=document.getElementById('scenario').value;
 
-  if(uOsm<=0||sOsm<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效的渗透压数值</p>';
+  if(uOsm===null||sOsm===null||!isFinite(uOsm)||!isFinite(sOsm)||uOsm<=0||sOsm<=0||(uVol!==null&&(!isFinite(uVol)||uVol<0))){
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效的渗透压数值；尿量不得为负。</p>';
     return;
   }
 
-  // 自由水清除率 CH₂O = V × (1 - Uosm/Sosm)
-  // V单位 mL/min
-  var vMin=uVol/60; // mL/h → mL/min
-  var ch2o=vMin*(1-uOsm/sOsm);
+  // 自由水清除率 CH₂O = V × (1 - Uosm/Sosm)；尿量未填时不计算清除率
+  var ch2o=null;
+  if(uVol!==null){
+    var vMin=uVol/60; // mL/h → mL/min
+    ch2o=vMin*(1-uOsm/sOsm);
+  }
 
   // 尿/血渗透压比值
   var ratio=uOsm/sOsm;
@@ -319,7 +322,7 @@ function calc(){
   var html='<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+uOsm+'</div><div class="label">尿渗透压 (mOsm/kg)</div></div>';
   html+='<div class="data-card"><div class="num">'+ratio.toFixed(2)+'</div><div class="label">尿/血渗比值</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+(ch2o<0?'#065F46':'#1D4ED8')+';">'+ch2o.toFixed(2)+'</div><div class="label">CH₂O (mL/min)</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+(ch2o!==null&&ch2o<0?'#065F46':'#1D4ED8')+';">'+(ch2o===null?'—':ch2o.toFixed(2))+'</div><div class="label">CH₂O (mL/min)</div></div>';
   html+='</div>';
 
   html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;">';
@@ -327,8 +330,8 @@ function calc(){
   html+='</div>';
 
   html+='<div class="ref-card" style="margin-top:12px;"><h4>自由水清除率分析</h4><ul>';
-  html+='<li>CH₂O = '+ch2o.toFixed(2)+' mL/min</li>';
-  html+='<li>'+(ch2o<0?'负值：肾脏在浓缩尿液（抗利尿状态），属正常':'正值：肾脏在稀释尿液（水利尿状态），或浓缩功能受损')+'</li>';
+  html+='<li>CH₂O = '+(ch2o===null?'未计算（未填尿量）':ch2o.toFixed(2)+' mL/min')+'</li>';
+  html+='<li>'+(ch2o===null?'未填尿量，无法据此判断浓缩/稀释方向':ch2o<0?'负值：肾脏在浓缩尿液（抗利尿状态），属正常':ch2o===0?'零值：自由水清除率为零':'正值：肾脏在稀释尿液（水利尿状态），或浓缩功能受损')+'</li>';
   html+='<li>'+ratioDesc+'</li>';
   html+='</ul></div>';
 

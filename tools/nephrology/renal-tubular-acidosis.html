@@ -274,15 +274,18 @@
 
 <script>
 function calc(){
-  var bloodpH=parseFloat(document.getElementById('bloodpH').value)||0;
-  var hco3=parseFloat(document.getElementById('hco3').value)||0;
-  var urinepH=parseFloat(document.getElementById('urinepH').value)||0;
-  var potassium=parseFloat(document.getElementById('potassium').value)||0;
-  var uag=parseFloat(document.getElementById('uag').value)||0;
-  var feHco3=parseFloat(document.getElementById('feHco3').value)||0;
+  function __pnum(t){ t=String(t).trim(); if(t==='')return null; var x=parseFloat(t); return isFinite(x)?x:NaN; }
+  var bloodpH=__pnum(document.getElementById('bloodpH').value);
+  var hco3=__pnum(document.getElementById('hco3').value);
+  var urinepH=__pnum(document.getElementById('urinepH').value);
+  var potassium=__pnum(document.getElementById('potassium').value);
+  var uag=__pnum(document.getElementById('uag').value);
+  var feHco3=__pnum(document.getElementById('feHco3').value);
 
-  if(bloodpH<=0||hco3<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效数值</p>';
+  if(bloodpH===null||hco3===null||!isFinite(bloodpH)||!isFinite(hco3)||bloodpH<=0||hco3<=0||
+     (urinepH!==null&&!isFinite(urinepH))||(potassium!==null&&!isFinite(potassium))||
+     (uag!==null&&!isFinite(uag))||(feHco3!==null&&!isFinite(feHco3))){
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效数值；未填的选填项将记为未检测，不参与分型。</p>';
     return;
   }
 
@@ -297,13 +300,18 @@ function calc(){
 
   // 钾评估
   var kStatus;
-  if(potassium<3.5){kStatus='低钾血症';details.push('血钾='+potassium+' mmol/L → 低钾');}
+  if(potassium===null){kStatus='未检测';details.push('血钾未检测 → 不参与分型');}
+  else if(potassium<3.5){kStatus='低钾血症';details.push('血钾='+potassium+' mmol/L → 低钾');}
   else if(potassium>5.0){kStatus='高钾血症';details.push('血钾='+potassium+' mmol/L → 高钾');}
   else{kStatus='血钾正常';details.push('血钾='+potassium+' mmol/L → 正常范围');}
 
   // 尿阴离子间隙
-  if(uag>0){
+  if(uag===null){
+    details.push('尿阴离子间隙未检测 → 不参与判读');
+  }else if(uag>0){
     details.push('尿阴离子间隙='+uag+'（正值）→ 提示肾性(肾小管不能产NH₄⁺)');
+  }else if(uag===0){
+    details.push('尿阴离子间隙='+uag+'（零值）→ 需结合其他指标');
   }else{
     details.push('尿阴离子间隙='+uag+'（负值）→ 提示肾外丢失(腹泻等)');
   }
@@ -313,13 +321,13 @@ function calc(){
   if(!hasAcidosis){
     type='不支持RTA诊断';color='#065F46';
     desc='目前指标不支持肾小管酸中毒诊断。建议结合临床进一步评估。';
-  }else if(potassium>5.0){
+  }else if(potassium!==null&&potassium>5.0){
     type='IV型 RTA（高钾型）';color='#7C3AED';
     desc='高钾血症+代谢性酸中毒，提示IV型RTA。机制为低醛固酮血症或醛固酮抵抗。常见于糖尿病肾病、肾上腺功能不全、使用螺内酯/ACEI/ARB等药物。治疗：纠正高钾，碳酸氢盐替代，氟氢可的松(低醛固酮者)。';
-  }else if(urinepH>5.5 && hasAcidosis){
+  }else if(urinepH!==null&&urinepH>5.5 && hasAcidosis){
     type='I型 RTA（远端型）';color='#B91C1C';
     desc='代谢性酸中毒时尿pH仍>5.5，提示远端肾小管排H⁺障碍。常伴低钾血症、肾结石/钙化。常见病因：干燥综合征、SLE等自身免疫病，两性霉素B等药物，遗传性疾病。治疗：大剂量碳酸氢盐(1-2 mEq/kg/d)，补钾，纠正低枸橼酸尿。';
-  }else if(feHco3>10 || (urinepH<5.5 && potassium<3.5 && hasAcidosis)){
+  }else if((feHco3!==null&&feHco3>10) || (urinepH!==null&&urinepH<5.5 && potassium!==null&&potassium<3.5 && hasAcidosis)){
     type='II型 RTA（近端型）';color='#92400E';
     desc='FE-HCO₃⁻升高或酸中毒时尿pH可<5.5+低钾，提示近端肾小管重吸收HCO₃⁻障碍。常伴Fanconi综合征(糖尿、氨基酸尿、磷酸盐尿)。常见病因：胱氨酸病、Wilson病、重金属中毒、药物(替诺福韦)。治疗：大剂量碳酸氢盐(10-15 mEq/kg/d)，补钾，噻嗪类利尿剂。';
   }else{
@@ -329,8 +337,8 @@ function calc(){
 
   var html='<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+color+';font-size:16px;">'+type+'</div><div class="label">RTA分型</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+(potassium<3.5||potassium>5.0?'#B91C1C':'#065F46')+';">'+potassium+'</div><div class="label">血钾 (mmol/L) '+kStatus+'</div></div>';
-  html+='<div class="data-card"><div class="num">'+urinepH+'</div><div class="label">尿pH最低值</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+(potassium!==null&&(potassium<3.5||potassium>5.0)?'#B91C1C':'#065F46')+';">'+(potassium===null?'—':potassium)+'</div><div class="label">血钾 (mmol/L) '+kStatus+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+(urinepH===null?'—':urinepH)+'</div><div class="label">尿pH最低值</div></div>';
   html+='</div>';
 
   html+='<div class="ref-card"><h4>评估明细</h4><ul>';
