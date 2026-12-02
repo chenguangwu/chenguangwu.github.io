@@ -2068,9 +2068,9 @@ const CASES = [
   {
     slug: "finance/capm-return",
     inputs: { beta: "1.2", rm: "0.08", obs: "" },
-    clicks: ["document.getElementById('rf').value='';capmCalc();var tb=document.getElementById('capm_returnTable');document.getElementById('__tbProbe').textContent='CAPMEMPTY '+(!__capmValid?'VOK':'VBAD')+' '+((tb&&tb.innerHTML.trim()==='')?'TOK':'TBAD');"],
+    clicks: ["document.getElementById('rf').value='';capmCalc();var tb=document.getElementById('capm_returnTable');document.getElementById('__tbProbe').textContent='CAPMEMPTY '+(!__capmIsValid()?'VOK':'VBAD')+' '+((tb&&tb.innerHTML.trim()==='')?'TOK':'TBAD');"],
     expect: ["CAPMEMPTY VOK TOK"],
-    ref: "空态门禁：Rf 留空（空串，非 0）必须判定无效，__capmValid=false、明细表 #capm_returnTable 清空；旧实现仅在结果区提示文字、包装器仍按非空文本记历史/导出 ⇒ 无效态入历史。探针读 __capmValid 与表格 innerHTML。",
+    ref: "空态门禁：Rf 留空（空串，非 0）必须判定无效，__capmValid=false、明细表 #capm_returnTable 清空；旧实现仅在结果区提示文字、包装器仍按非空文本记历史/导出 ⇒ 无效态入历史。探针经顶层函数 __capmIsValid() 读有效态（私有 var 不导出到 window/harness 全局），并核对表格 innerHTML。",
   },
   {
     slug: "finance/compound-interest",
