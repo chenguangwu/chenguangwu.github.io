@@ -1281,7 +1281,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: { position: "2", duration: "5", bmi: "29", age: "75" },
-    clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('diabetes').checked=true;calc();var n=String(window.__EMR_NOTE||'');document.getElementById('__tbProbe').textContent='AP17 '+((n.indexOf('position Prone')>=0&&n.indexOf('diabetes')>=0&&n.indexOf('chest')>=0&&!/[\\u4e00-\\u9fa5]/.test(n))?'OK':'BAD');"],
+    clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('diabetes').checked=true;calc();var n=String(globalThis.__EMR_NOTE||'');document.getElementById('__tbProbe').textContent='AP17 '+((n.indexOf('position Prone')>=0&&n.indexOf('diabetes')>=0&&n.indexOf('chest')>=0&&!/[\\u4e00-\\u9fa5]/.test(n))?'OK':'BAD');"],
     expect: ["AP17 OK"],
     ref: "英文护理摘要全程英文：体位、受压部位与风险因素使用映射，俯卧位+糖尿病时不再混入中文。"
   },
@@ -1321,6 +1321,24 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/chest-compression-depth.html','utf8');document.getElementById('__tbProbe').textContent='CCH18 '+((h.indexOf('out.__tbState=currentAge')>=0&&h.indexOf('currentAge=rec.__tbState')>=0&&h.indexOf('classList.toggle')>=0)?'OK':'BAD');"],
     expect: ["CCH18 OK"],
     ref: "按压历史回放带年龄组：快照写 __tbState，回放恢复 currentAge 并按年龄重算；旧实现历史只存深度/频率，回放后按当前年龄组误算。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["globalThis.location={search:'?lang=en-US'};try{TBKit.util.isEn=function(){return true;};}catch(e){}calc();var d=String(document.getElementById('depthDesc').textContent);document.getElementById('__tbProbe').textContent='CCENNOTE '+((__ccEn()===true&&d.indexOf('Compression depth')>=0&&d.indexOf('按压')<0)?'OK':'BAD en='+__ccEn()+' d='+d);"],
+    expect: ["CCENNOTE OK"],
+    ref: "中文计算后切英文，英文病历必须全英文：年龄、深度、回弹、手法与说明不得混入中文；旧实现 descEn 存中文说明。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["selectAge('infant');calc();var n=String(globalThis.__EMR_NOTE||'');var h=String((globalThis.__EMR_SUM||{}).hand||'');document.getElementById('__tbProbe').textContent='CCHAND '+((h.indexOf('双拇指')>=0&&n.indexOf('掌根置于胸骨下半段')<0&&n.indexOf('双臂垂直')<0)?'OK':'BAD');"],
+    expect: ["CCHAND OK"],
+    ref: "婴儿摘要不得无条件追加成人掌根/双臂垂直手法；应按所选年龄输出双拇指或两指法。"
+  },
+  {
+    slug: "clinical-nursing/chest-compression-depth",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/chest-compression-depth.html','utf8'));var ok=(h.indexOf('按本工具区间校准报警阈值')<0&&h.indexOf('儿童（1–8 岁）')<0&&h.indexOf('不测量实际按压深度')>=0&&h.indexOf('toolbox:langchange')>=0);document.getElementById('__tbProbe').textContent='CCPROMO '+((ok)?'OK':'BAD');"],
+    expect: ["CCPROMO OK"],
+    ref: "页面不得宣传校准传感器或使用 1–8 岁旧边界；应说明仅参考、不测量，并在语言切换后重算。"
   },
   {
     slug: "clinical-nursing/restraint-duration",
@@ -1583,7 +1601,7 @@ const CASES = [
   {
     slug: "clinical-nursing/suction-pressure",
     inputs: { currentPressure: "60" },
-    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';evaluate(60);var n=String(window.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>SUEN '+((/below the reference range/.test(n)&&!/低于参考范围/.test(n))?'OK':'BAD')+'</div>';"],
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='adult';evaluate(60);var n=String(globalThis.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>SUEN '+((/below the reference range/.test(n)&&!/低于参考范围/.test(n))?'OK':'BAD')+'</div>';"],
     expect: ["SUEN OK"],
     ref: "英文病历状态必须英文：60 mmHg 成人应输出 below the reference range，不得拼接中文 st；旧实现 resultEn 直接拼中文状态。"
   },
@@ -1596,7 +1614,7 @@ const CASES = [
   {
     slug: "clinical-nursing/iv-drip-rate",
     inputs: { volume: "500", hours: "4", minutes: "0", dropFactor: "20" },
-    clicks: ["calc();var n=String(window.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>IVRED '+((n.indexOf('20–30%')<0&&n.indexOf('20-30%')<0&&n.indexOf('不提供统一减速比例')>=0&&n.indexOf('个体化评估')>=0)?'OK':'BAD')+'</div>';"],
+    clicks: ["calc();var n=String(globalThis.__EMR_NOTE||'');document.getElementById('result').innerHTML+='<div>IVRED '+((n.indexOf('20–30%')<0&&n.indexOf('20-30%')<0&&n.indexOf('不提供统一减速比例')>=0&&n.indexOf('个体化评估')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["IVRED OK"],
     ref: "删除未经核实的 20–30% 统一减速比例，改为按处方、药液与患者状况由临床人员个体化评估；中英文摘要一致。"
   },
@@ -1604,7 +1622,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: { position: "2", duration: "6", bmi: "30", age: "75" },
-    clicks: ["calc();var n=String(window.__EMR_NOTE||'');document.getElementById('res').innerHTML+='<div>APOS '+((n.indexOf('胸部')>=0&&n.indexOf('髂前上棘')>=0&&n.indexOf('骶尾')<0&&n.indexOf('手术护理人员确认')>=0)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    clicks: ["calc();var n=String(globalThis.__EMR_NOTE||'');document.getElementById('res').innerHTML+='<div>APOS '+((n.indexOf('胸部')>=0&&n.indexOf('髂前上棘')>=0&&n.indexOf('骶尾')<0&&n.indexOf('手术护理人员确认')>=0)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
     expect: ["APOS OK"],
     ref: "俯卧位高风险摘要必须引用本次实际受压部位（胸部/髂前上棘/膝部/足背），不得固定写骶尾/足跟/枕部；并标明需手术护理人员结合术式确认。"
   },
@@ -1802,7 +1820,7 @@ const CASES = [
   {
     slug: "clinical-nursing/calc-rater-risk",
     inputs: { b1: "1", b2: "1", b3: "1", b4: "1", b5: "1", b6: "1" },
-    clicks: ["document.getElementById('b1').value='1';document.getElementById('b2').value='1';document.getElementById('b3').value='1';document.getElementById('b4').value='1';document.getElementById('b5').value='1';document.getElementById('b6').value='1';__bradenConfirmAll();var n=String(window.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    clicks: ["document.getElementById('b1').value='1';document.getElementById('b2').value='1';document.getElementById('b3').value='1';document.getElementById('b4').value='1';document.getElementById('b5').value='1';document.getElementById('b6').value='1';__bradenConfirmAll();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('Q1 感觉')>=0&&n.indexOf('Q6 摩擦/剪切')>=0&&n.indexOf('6/23')>=0);document.getElementById('result').innerHTML+='<div>BREMIR '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
     expect: ["BREMIR OK"],
     ref: "护理摘要必须含六个维度实际选项与分值，而不只总分/等级；同一总分来自不同维度时接收者可核对依据。"
   },
