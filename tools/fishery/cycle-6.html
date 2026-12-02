@@ -255,20 +255,25 @@ function calcParams(pond) {
   // 清淤判据：底泥 20cm × 干容重 0.35t/m³ × 有机质 5% ≈ 3.5 kg/m²
   var threshold = 3.5;
   // 达到假设负荷所需月数
-  var cycleMonths = monthlyLoad > 0 ? threshold / monthlyLoad : 999;
-  if (cycleMonths > 120) cycleMonths = 120;
+  var cycleRaw = monthlyLoad > 0 ? threshold / monthlyLoad : 999;
+  var over120 = cycleRaw > 120;
+  var cycleMonths = over120 ? 120 : cycleRaw;
   return {
     dailyFeedPerMu: dailyFeedPerMu,
     dailyFeedTotal: dailyFeedTotal,
     monthlyAccum: monthlyAccum,
     monthlyLoad: monthlyLoad,
-    cycleMonths: cycleMonths
+    cycleMonths: cycleMonths,
+    cycleRaw: cycleRaw,
+    over120: over120
   };
 }
 
 function getNextCleanDate(pond) {
+  if (!pond.lastClean) return null;
   var p = calcParams(pond);
-  var lastClean = pond.lastClean ? new Date(pond.lastClean) : new Date(pond.createdAt);
+  var lastClean = new Date(pond.lastClean);
+  if (isNaN(lastClean.getTime())) return null;
   var next = new Date(lastClean);
   // 按天推进（周期不足 1 个月时 Math.round 会取成 0，导致下次清淤=上次日期）
   next.setDate(next.getDate() + Math.max(1, Math.round(p.cycleMonths * 30.44)));
@@ -289,9 +294,12 @@ function __pondExport(){
   ponds.forEach(function(p){
     var cp=calcParams(p);
     var next=getNextCleanDate(p);
-    var days=getDaysUntil(next);
+    var days=next?getDaysUntil(next):null;
+    var cycleTxt=cp.over120?'>120':cp.cycleMonths.toFixed(1);
+    var dateTxt=next?fmtDate(next):'—';
+    var daysTxt=days==null?'—':days;
     var tr=document.createElement('tr');
-    tr.innerHTML='<td>'+ToolBox.escHtml(p.name)+'</td><td>'+p.area+'</td><td>'+p.depth+'</td><td>'+p.density+'</td><td>'+p.feedRate+'</td><td>'+(p.lastClean||'-')+'</td><td>'+cp.monthlyAccum.toFixed(1)+'</td><td>'+cp.monthlyLoad.toFixed(3)+'</td><td>'+cp.cycleMonths.toFixed(1)+'</td><td>'+fmtDate(next)+'</td><td>'+days+'</td>';
+    tr.innerHTML='<td>'+ToolBox.escHtml(p.name)+'</td><td>'+p.area+'</td><td>'+p.depth+'</td><td>'+p.density+'</td><td>'+p.feedRate+'</td><td>'+(p.lastClean||'—')+'</td><td>'+cp.monthlyAccum.toFixed(1)+'</td><td>'+cp.monthlyLoad.toFixed(3)+'</td><td>'+cycleTxt+'</td><td>'+dateTxt+'</td><td>'+daysTxt+'</td>';
     tb.appendChild(tr);
   });
   TBKit.util.exportTable('#pondHidden',en?'pond-theoretical-simulation.csv':'池塘理论模拟.csv');
@@ -315,7 +323,7 @@ function addPond() {
     depth: depth,
     density: density,
     feedRate: feedRate,
-    lastClean: lastClean || todayStr(),
+    lastClean: lastClean || '',
     createdAt: Date.now()
   });
   save();
@@ -353,12 +361,17 @@ function renderPonds() {
   ponds.forEach(function(pond) {
     var p = calcParams(pond);
     var next = getNextCleanDate(pond);
-    var days = getDaysUntil(next);
+    var days = next ? getDaysUntil(next) : null;
     var dayColor = 'var(--text-muted)';
     var __en705=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
     var __tw705 = !!(document.documentElement && (document.documentElement.lang || '').toLowerCase() === 'zh-tw');
     function label705(en, zh, tw) { return __en705 ? en : (__tw705 ? tw : zh); }
-    var dayText = days <= 0 ? label705('Date passed', '已过理论日期', '已過理論日期') : days + (__en705 ? ' days' : ' 天');
+    var cycleText = p.over120
+      ? label705('>120 months (beyond display limit)', '>120 个月（超出展示上限）', '>120 個月（超出顯示上限）')
+      : p.cycleMonths.toFixed(1) + label705(' months', ' 个月', ' 個月');
+    var cleanText = pond.lastClean || label705('Not recorded', '未记录', '未記錄');
+    var dateText = next ? fmtDate(next) : label705('— (cleaning date not recorded)', '—（未记录清淤日期）', '—（未記錄清淤日期）');
+    var dayText = days == null ? '—' : (days <= 0 ? label705('Date passed', '已过理论日期', '已過理論日期') : days + (__en705 ? ' days' : ' 天'));
     html += '<div class="pond-card">';
     html += '<div class="pond-head"><span class="pond-name">🐟 ' + ToolBox.escHtml(pond.name) + '</span></div>';
     html += '<div class="pond-info">';
@@ -373,13 +386,13 @@ function renderPonds() {
     html += '<span>' + label705('Monthly load per area:', '月单位面积负荷：', '月單位面積負荷：') + '<b>' + p.monthlyLoad.toFixed(3) + ' kg/m²</b></span>';
     html += '</div>';
     html += '<div class="pond-info">';
-    html += '<span>' + label705('Last dredged:', '上次清淤：', '上次清淤：') + '<b>' + pond.lastClean + '</b></span>';
-    html += '<span>' + label705('Theoretical cycle (feed residue only):', '理论周期（仅残饵）：', '理論週期（僅殘餌）：') + '<b>' + p.cycleMonths.toFixed(1) + label705(' months', ' 个月', ' 個月') + '</b></span>';
-    html += '<span>' + label705('Theoretical due date (estimate only):', '理论到期日（仅估算）：', '理論到期日（僅估算）：') + '<b>' + fmtDate(next) + '</b></span>';
+    html += '<span>' + label705('Last dredged:', '上次清淤：', '上次清淤：') + '<b>' + cleanText + '</b></span>';
+    html += '<span>' + label705('Theoretical cycle (feed residue only):', '理论周期（仅残饵）：', '理論週期（僅殘餌）：') + '<b>' + cycleText + '</b></span>';
+    html += '<span>' + label705('Theoretical due date (estimate only):', '理论到期日（仅估算）：', '理論到期日（僅估算）：') + '<b>' + dateText + '</b></span>';
     html += '</div>';
     // 705/914 批：简化模型未标定，精确日期只作理论估算，不作为确定性现场建议
     html += '<div style="font-size:12px;color:var(--text-muted);margin:2px 0 0;">' + label705('Theoretical cycle counts feed residue only and is not field-calibrated; the date is an estimate, not a recommended dredging schedule. Actual decisions require field measurements and professional assessment.', '理论周期仅计饲料残饵、未经养殖规范标定，所示日期仅为估算、不作为现场清淤建议；实际决策需结合现场实测和专业评估。', '理論週期僅計飼料殘餌、未經養殖規範標定，所示日期僅為估算、不作為現場清淤建議；實際決策需結合現場實測和專業評估。') + '</div>';
-    html += '<div class="countdown-box"><span class="days" style="color:' + dayColor + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days <= 0 ? label705('Past theoretical estimate', '已超理论估算日期', '已超理論估算日期') : label705('Until theoretical estimate', '距理论估算日期', '距理論估算日期')) + '</span></div>';
+    html += '<div class="countdown-box"><span class="days" style="color:' + dayColor + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days == null ? label705('No recorded cleaning date', '未记录清淤日期', '未記錄清淤日期') : (days <= 0 ? label705('Past theoretical estimate', '已超理论估算日期', '已超理論估算日期') : label705('Until theoretical estimate', '距理论估算日期', '距理論估算日期'))) + '</span></div>';
     html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="markCleaned(' + pond.id + ')">✅ ' + label705('Mark dredged today', '标记今日已清淤', '標記今日已清淤') + '</button> <button class="mini-btn" onclick="delPond(' + pond.id + ')" style="color:var(--danger);">' + label705('Delete', '删除', '刪除') + '</button></div>';
     html += '</div>';
   });
