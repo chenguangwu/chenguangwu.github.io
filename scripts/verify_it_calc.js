@@ -499,6 +499,36 @@ const CASES = [
     ref: "IT-N89：handleFile 必须保存文件原始字节（__aesRawBytes）供 encrypt 直接以字节为明文，跳过对 Base64 文本的二次 UTF-8 编码（旧源码只读 ArrayBuffer 写 Base64 到输入框、无原始字节缓存 ⇒ BAD）。源码形态判别，默认态不执行 clicks、输出区不含 'AESFILE OK' ⇒ 零逃生。",
   },
   {
+    slug: "it/aes-encryptor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/aes-encryptor.html','utf8');var helper=h.indexOf('function __aesInvalidatePlain(){')>=0;var clears=h.indexOf('__aesLastPlainBytes = null;')>=0;var hides=/getElementById\\('aesFileDownload'\\)/.test(h)&&/style\\.display = 'none'/.test(h);document.getElementById('__tbProbe').textContent='AESINV '+(helper&&clears&&hides?'OK':'BAD');"],
+    expect: ["AESINV OK"],
+    ref: "复核失败重做·AES 旧明文失效：失效助手必须清空 __aesLastPlainBytes 并隐藏下载入口；旧实现解密失败只清文本输出，旧字节残留可被下载。源码形态判别（IIFE 闭包私有变量沙箱不可直读），默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
+    slug: "it/aes-encryptor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/aes-encryptor.html','utf8');var iEnc=h.indexOf('async function encrypt()');var iDec=h.indexOf('async function decrypt()');var encWired=h.slice(iEnc,iDec).indexOf('__aesInvalidatePlain();')>=0;var decWired=h.slice(iDec).indexOf('__aesInvalidatePlain();')>=0;document.getElementById('__tbProbe').textContent='AESINV2 '+(encWired&&decWired?'OK':'BAD');"],
+    expect: ["AESINV2 OK"],
+    ref: "源码形态判别：encrypt 开始与 decrypt 空输入/失败路径均接入失效助手；旧源码 catch 块只清 output.value。默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
+    slug: "it/csv-row-diff",
+    clicks: ["var q=String.fromCharCode(34);var threw=false;try{parseCSV('ab'+q+'c'+q+'d');}catch(e){threw=true;}var legal='';try{legal=parseCSV(q+'a,b'+q+',x');}catch(e){legal='BAD';}document.getElementById('__tbProbe').textContent='RDQ '+(threw&&legal[0][0]==='a,b'?'OK':'BAD');"],
+    expect: ["RDQ OK"],
+    ref: "复核失败重做·CSV 解析器：未转义双引号必须报错（旧实现把 ab\"c\"d 静默拼成 abcd）；合法引号包裹字段不受影响。探针在页面内真实调用 parseCSV，默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/csv-row-diff",
+    clicks: ["var nl=String.fromCharCode(10);__csv.a={name:'a.csv',rows:parseCSV('k,v,extra'+nl+'A001,1,3')};__csv.b={name:'b.csv',rows:parseCSV('k,v,extra'+nl+'A001,1,3,4')};document.getElementById('multiKey').value='';document.getElementById('keySel').value='0';compareRows();var d=window.__lastDiff;document.getElementById('__tbProbe').textContent='RDEXT changed='+d.changed.length+' same='+d.same.length;"],
+    expect: ["RDEXT changed=1 same=0"],
+    ref: "复核失败重做·字段级对比：B 行多出表头之外的第 4 列也必须参与对比并判修改；旧实现只遍历 ha.length，超表头字段被忽略 ⇒ 误判未变。独立复算：A 第 4 列空、B 第 4 列 4 ⇒ 1 处差异、0 未变。"
+  },
+  {
+    slug: "it/csv-row-diff",
+    clicks: ["var nl=String.fromCharCode(10);__csv.a={name:'a.csv',rows:parseCSV('k,v'+nl+'A001,1')};__csv.b={name:'b.csv',rows:parseCSV('k,v'+nl+'A001,1')};document.getElementById('keySel').value='0';compareRows();var saved='';ToolBox.downloadText=function(n,c){saved=c;};document.getElementById('showSame').checked=true;exportDiff();document.getElementById('__tbProbe').textContent='RDEXP same='+(saved.indexOf('未变')>=0?1:0);"],
+    expect: ["RDEXP same=1"],
+    ref: "复核失败重做·导出随当前筛选：勾选「显示未变行」后导出 CSV 必须包含未变记录；旧实现导出只含新增/删除/修改，忽略筛选态。探针拦截 ToolBox.downloadText 读内容，默认态无探针串 ⇒ 零逃生。"
+  },
+  {
     slug: "it/matrix-transpose",
     clicks: ["var __oq=document.querySelectorAll;__lastTranspose=[[1,2],[3,4]];document.getElementById('rows').value='0';calculate();document.querySelectorAll=__oq;document.getElementById('__tbProbe').textContent='MXCLR cleared='+(__lastTranspose===null?'Y':'N');"],
     expect: ["MXCLR cleared=Y"],
@@ -3775,6 +3805,18 @@ const CASES = [
     clicks: ["runSign().then(function(){var o=document.getElementById('out').innerHTML;document.getElementById('__tbProbe').textContent='LINE1045 '+((o.indexOf('message=a&amp;b')>=0)?'OK':'BAD');});"],
     expect: ["LINE1045 OK"],
     ref: "第1045批：逐行模式只按首个 = 分割，值中的 & 原样保留；message=a&b 必须形成一条 message=a&b 参数，而不是查询串两段。旧实现只要见到 & 就分段并报错。",
+  },
+  {
+    slug: "it/api-sign-generator",
+    clicks: ["var __cap=[];TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};document.getElementById('secret').value='topsecret';document.getElementById('params').value='token=abc123&a=1';var __els=[{id:'secret',type:'password',value:'topsecret'},{id:'params',type:'textarea',value:'token=abc123&a=1'},{id:'algo',type:'select',value:'sha256'},{id:'excludeSign',type:'checkbox',checked:true},{id:'excludeEmpty',type:'checkbox',checked:true}];var __oq=document.querySelectorAll;document.querySelectorAll=function(s){return __els;};var __qs=document.querySelector;document.querySelector=function(s){return {textContent:'Signature 9f2cprobe'};};__api_sign_generatorExtras();document.querySelectorAll=__oq;document.querySelector=__qs;var rec=__cap.length?__cap[__cap.length-1]:null;var leak=!!rec&&(JSON.stringify(rec).indexOf('abc123')>=0||JSON.stringify(rec).indexOf('topsecret')>=0);document.getElementById('__tbProbe').textContent='APILEAK '+(rec&&!leak?'OK':'BAD');"],
+    expect: ["APILEAK OK"],
+    ref: "复核重做·历史隐私：本地历史记录不得持久化参数原文/密钥；旧实现结果列回写规范化参数串前 80 字。探针桩 TBKit.history 捕获记录，断言不含 token 值 abc123 与密钥 topsecret。默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/api-sign-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/api-sign-generator.html','utf8');var i=h.indexOf('async function runSign()');var seg=h.slice(i,h.indexOf('function bindSignStaleEvents'));var ok=seg.indexOf('catch (eSign)')>=0&&seg.indexOf('hmacHex(secret, base)')>=0;document.getElementById('__tbProbe').textContent='APICATCH '+(ok?'OK':'BAD');"],
+    expect: ["APICATCH OK"],
+    ref: "源码形态判别：HMAC/WebCrypto 异步失败必须被捕获并给出可见错误提示；旧实现 runSign 对 hmacHex 拒绝无 catch，会出现未处理异常。默认态不执行 clicks ⇒ 零逃生。"
   },
   {
     slug: "it/api-sign-generator",
