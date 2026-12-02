@@ -655,6 +655,13 @@ const CASES = [
        + "⚠ 该页默认 w/h 即 1920/1080（与页面默认值相同 ⇒ 判别器会判 all_default 跳过），故必须换非默认输入；且 `3:2` 单独出现会命中 ratios 区的 `3:2 35mm/APS-C` ⇒ 只用连排全串。",
   },
   {
+    slug: "design/photo-aspect-ratio-calculator",
+    inputs: { w: "10000", h: "1" },
+    clicks: ["var pv=document.getElementById('preview');document.getElementById('__tbProbe').textContent='PHOTO '+pv.style.width+'/'+pv.style.height;"],
+    expect: ["200px/0.02px"],
+    ref: "极端比例 10000×1：统一缩放系数 min(200/10000,200/1,1)=0.02 ⇒ 预览 200×0.02 px，保持 10000:1；旧版短边被 Math.max(1,…) 抬成 1px ⇒ 200×1=200:1 失真。"
+  },
+  {
     slug: "design/shutter-speed-calculator",
     inputs: { focal: "200", crop: "1", is: "5" },
     expect: ["1/8"],
