@@ -420,6 +420,7 @@ function __travel_budget_calculatorRender(keys,rk,en){
         }
     }catch(e3){}
 }
+var __travel_budget_calculator_timer=null;
 function __travel_budget_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__travel_budget_calculator_skip) return;
@@ -431,7 +432,12 @@ function __travel_budget_calculatorExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__travel_budget_calculator_last<1000) return;
+    if(now-__travel_budget_calculator_last<1000){
+        // 节流窗口内先不记录，但排一次尾随补录，保证停顿后最后一批有效输入能进入历史
+        if(__travel_budget_calculator_timer) clearTimeout(__travel_budget_calculator_timer);
+        __travel_budget_calculator_timer=setTimeout(function(){ __travel_budget_calculator_timer=null; __travel_budget_calculatorExtras(); }, 1000-(now-__travel_budget_calculator_last));
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -439,7 +445,7 @@ function __travel_budget_calculatorExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk])===String(res)){ __travel_budget_calculator_last=now; return; }
     }
     __travel_budget_calculator_last=now;
     var rec={};

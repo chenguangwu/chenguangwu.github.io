@@ -341,6 +341,11 @@ const MAX_HISTORY = 20;
 
 let compareList = [];
 
+function notifyCompareSaveFailed(){
+  ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Storage unavailable: this comparison stays on this page only and will be lost after reload.':'本地存储不可用，本次对比仅保留在当前页面，刷新后会丢失。'), 'error');
+}
+
+
 function switchTab(tab, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -597,16 +602,25 @@ function addToCompare() {
   data.name = '车辆' + (compareList.length + 1);
   
   compareList.push(data);
-  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) {}
+  var __cmpSaved = true;
+  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) { __cmpSaved = false; }
   const __g11=compareList.length;document.getElementById('compareCount').textContent=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
-  ToolBox.showToast(i18nText() );
+  if(__cmpSaved){
+    ToolBox.showToast(i18nText() );
+  }else{
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Storage unavailable: this comparison stays on this page only and will be lost after reload.':'本地存储不可用，本次对比仅保留在当前页面，刷新后会丢失。'), 'error');
+  }
 }
 
 function renderCompare() {
   const list = document.getElementById('compareList');
-  try {
-    compareList = JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]');
-  } catch(e) { compareList = []; }
+  // 仅首次进入对比页时从本地存储恢复；之后以会话内 compareList 为准，避免存储失败时刚加入的车辆"消失"
+  if (!window.__roadTripCompareLoaded) {
+    try {
+      compareList = JSON.parse(localStorage.getItem(COMPARE_KEY) || '[]');
+    } catch(e) { compareList = []; }
+    window.__roadTripCompareLoaded = true;
+  }
   const __g12=compareList.length;document.getElementById('compareCount').textContent=(typeof __g12==='number'?(isFinite(__g12)?__g12:'—'):String(__g12).replace(/Infinity|NaN/g,'—'));
   
   if (compareList.length === 0) {
@@ -659,13 +673,13 @@ function renderCompare() {
 function updateCompareName(idx, name) {
   if (compareList[idx]) {
     compareList[idx].name = name;
-    try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) {}
+    try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) { notifyCompareSaveFailed(); }
   }
 }
 
 function removeCompare(idx) {
   compareList.splice(idx, 1);
-  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) {}
+  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) { notifyCompareSaveFailed(); }
   renderCompare();
 }
 

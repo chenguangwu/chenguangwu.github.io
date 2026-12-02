@@ -327,6 +327,18 @@ function zoneOffset(date,tz){
 function fmtTime(d){
   return d.toTimeString().slice(0,5);
 }
+// 直接以目标 IANA 时区格式化真实时间戳，避免「先按偏移改时间戳、再按本机时区格式化」在本机跨夏令时切换时二次叠加偏移
+function fmtInZone(date,tz){
+  try{
+    const p=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(date);
+    const g=t=>{const v=p.find(x=>x.type===t);return v?v.value:'';};
+    let hh=g('hour'); if(hh==='24') hh='00';
+    return {hh:hh,mm:g('minute'),y:g('year'),m:g('month'),d:g('day')};
+  }catch(e){ return null; }
+}
+function fmtDateInZone(date,tz){
+  try{ return new Intl.DateTimeFormat('zh-CN',{timeZone:tz,month:'short',day:'numeric',weekday:'short'}).format(date); }catch(e){ return ''; }
+}
 function fmtLocalDate(d){
   const p = n => String(n).padStart(2, '0');
   return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
@@ -391,19 +403,33 @@ function render(){
     const cityOffset=zoneOffset(now,data.tz);
     if(cityOffset===null) usedFallback=true;
     const diff=(cityOffset===null?data.offset:cityOffset)-localOffset;
-    const targetTime=new Date(now.getTime()+diff*3600000);
-    // 用副本取各自城市的日历日，避免 setHours 原地改写 targetTime（曾导致所有城市恒显示 00:00）
-    const dayDiff=Math.round((Date.UTC(targetTime.getFullYear(),targetTime.getMonth(),targetTime.getDate())
-      -Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
-    let dayNote='';
-    if(dayDiff===1)dayNote='明天';
-    else if(dayDiff===-1)dayNote='昨天';
-    else if(dayDiff>0)dayNote=`+${dayDiff}天`;
-    else if(dayDiff<0)dayNote=`${dayDiff}天`;
+    let tstr,dstr,dayNote='';
+    const zoned=cityOffset===null?null:fmtInZone(now,data.tz);
+    if(zoned){
+      // 以目标时区直接格式化真实时间戳（不再叠加偏移后按本机时区呈现）
+      tstr=zoned.hh+':'+zoned.mm;
+      dstr=fmtDateInZone(now,data.tz);
+      const dayDiff=Math.round((Date.UTC(+zoned.y,+zoned.m-1,+zoned.d)
+        -Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+      if(dayDiff===1)dayNote='明天';
+      else if(dayDiff===-1)dayNote='昨天';
+      else if(dayDiff>0)dayNote=`+${dayDiff}天`;
+      else if(dayDiff<0)dayNote=`${dayDiff}天`;
+    }else{
+      // 浏览器不支持该 IANA 时区：退回固定偏移估算
+      const targetTime=new Date(now.getTime()+diff*3600000);
+      tstr=fmtTime(targetTime); dstr=fmtDate(targetTime);
+      const dayDiff=Math.round((Date.UTC(targetTime.getFullYear(),targetTime.getMonth(),targetTime.getDate())
+        -Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+      if(dayDiff===1)dayNote='明天';
+      else if(dayDiff===-1)dayNote='昨天';
+      else if(dayDiff>0)dayNote=`+${dayDiff}天`;
+      else if(dayDiff<0)dayNote=`${dayDiff}天`;
+    }
     html+=`<div class="clock-card">
       <div class="city">${data.flag} ${c} <button onclick="removeCity('${c}')" style="float:right;background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:12px;" aria-label="删除">×</button></div>
-      <div class="time">${fmtTime(targetTime)}</div>
-      <div class="date">${fmtDate(targetTime)} ${dayNote}</div>
+      <div class="time">${tstr}</div>
+      <div class="date">${dstr} ${dayNote}</div>
       <div class="diff">与本地时差 ${diff>=0?'+':''}${diff}小时</div>
     </div>`;
   });
@@ -445,8 +471,9 @@ function __tzTable(){
       var data=cities[c]; if(!data)return;
       var off=zoneOffset(now,data.tz);
       var diff=(off===null?data.offset:off)-localOffset;
-      var tt=new Date(now.getTime()+diff*3600000);
-      rows.push([c,fmtTime(tt),fmtDate(tt),(diff>=0?'+':'')+diff+'小时']);
+      var zoned=off===null?null:fmtInZone(now,data.tz);
+      var tt=zoned?null:new Date(now.getTime()+diff*3600000);
+      rows.push([c,zoned?(zoned.hh+':'+zoned.mm):fmtTime(tt),zoned?fmtDateInZone(now,data.tz):fmtDate(tt),(diff>=0?'+':'')+diff+'小时']);
     });
     var tb=document.getElementById('tzTable'); if(!tb)return;
     var html='<thead><tr><th>'+rows[0].join('</th><th>')+'</th></tr></thead><tbody>';
@@ -472,8 +499,10 @@ function __tzExport(){
     var data=cities[c]; if(!data)return;
     var off=zoneOffset(now,data.tz);
     var diff=(off===null?data.offset:off)-localOffset;
-    var tt=new Date(now.getTime()+diff*3600000);
-    rows.push([c,fmtTime(tt),fmtLocalDate(tt),fmtDate(tt),data.tz,(diff>=0?'+':'')+diff]);
+    var zoned=off===null?null:fmtInZone(now,data.tz);
+    var tt=zoned?null:new Date(now.getTime()+diff*3600000);
+    var fullDate=zoned?(zoned.y+'-'+zoned.m+'-'+zoned.d):fmtLocalDate(tt);
+    rows.push([c,zoned?(zoned.hh+':'+zoned.mm):fmtTime(tt),fullDate,zoned?fmtDateInZone(now,data.tz):fmtDate(tt),data.tz,(diff>=0?'+':'')+diff]);
   });
   var meta='Source local: '+localD+' '+localT+' | Host timezone: '+hostTz;
   var csv=meta+'\n'+rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');

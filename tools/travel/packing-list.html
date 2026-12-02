@@ -638,7 +638,10 @@ function renderList(){
     `;
   });
   
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h0;
+  // 只校验数值字段（数量），不扫描物品名/分类名/拼接 HTML——合法文本 "Infinity"/"NaN" 不应触发错误
+  var __qtyBad = currentData.categories.some(function(cat){ return cat.items.some(function(i){ var q = Number(i.qty); return !isFinite(q) || q <= 0; }); });
+  if(__qtyBad){container.innerHTML='<p style="color:var(--danger)">⚠ 清单中存在无效数量，请检查物品数量是否为有效正数。</p>';return;}
+  container.innerHTML=html;
   
   const remaining = total - checked;
   const percent = total > 0 ? (checked / total * 100) : 0;
@@ -725,7 +728,7 @@ function saveList(){
   try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }catch(e){ history = []; }
   const total = currentData.categories.reduce((s,c) => s + c.items.length, 0);
   const checked = currentData.categories.reduce((s,c) => s + c.items.filter(i=>i.checked).length, 0);
-  history.unshift({
+  history = mergeHistoryEntry(history, {
     name: currentData.tripName,
     date: currentData.tripDate,
     total,
@@ -739,6 +742,16 @@ function saveList(){
     const msg = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Could not save to local storage (storage disabled or quota full); this session's data is kept on screen.":"本地存储不可用（存储被禁用或额度不足），本次清单仅保留在当前页面，刷新后可能丢失。");
     ToolBox.showToast(msg);
   }
+}
+
+// 合并连续编辑：同一行程（名称+日期相同）5 分钟内只更新首条，避免逐键输入把旧行程挤出 10 条历史
+function mergeHistoryEntry(history, entry){
+  var prev = history.length ? history[0] : null;
+  var isSameTrip = !!(prev && prev.name === entry.name && prev.date === entry.date);
+  if(isSameTrip && prev.total === entry.total && prev.checked === entry.checked) return history;
+  if(isSameTrip && (entry.time - (prev.time || 0)) < 300000){ history[0] = entry; return history; }
+  history.unshift(entry);
+  return history;
 }
 
 function loadList(){
@@ -774,12 +787,12 @@ function renderHistory(){
     const __h1='<p style="color:var(--text-muted);font-size:13px;">暂无历史记录</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){div.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}div.innerHTML=__h1;
     return;
   }
-  const __h2=history.map(h => `
+  div.innerHTML = history.map(h => `
     <div class="deduction-item">
       <span>${ToolBox.escHtml(h.name)} ${h.date ? '· ' + ToolBox.escHtml(h.date) : ''}</span>
       <span style="font-size:12px;">${h.checked}/${h.total}项</span>
     </div>
-  `).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){div.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}div.innerHTML=__h2;
+  `).join('');
 }
 
 function clearHistory(){
