@@ -456,28 +456,26 @@ document.addEventListener('DOMContentLoaded',function(){
 
 var __deflection_calc_last=0,__deflection_calc_skip=false;
 function __deflection_calcSnap(){
-    var out={};
-    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
-    for(var i=0;i<els.length;i++){
-        var e=els[i];
-        var t=(e.type||'').toLowerCase();
-        if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+    var out={},ids=['inL','inE','inI','inQ','inP','inLimit'];
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]);
+        if(!e) continue;
+        var v=e.value;
+        if(v!==''&&v!=null) out[ids[i]]=v;
     }
     return out;
 }
 function __deflection_calcResText(){
     var r=document.getElementById('result');
     if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    var t=(r.textContent||r.innerText||String(r.innerHTML||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);
 }
 function __deflection_calcScore(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(/不满足|[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
 }
 function __deflection_calcTime(t){
@@ -488,9 +486,9 @@ function __deflection_calcTime(t){
 function __deflection_calcRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间',en?'Load mode':'荷载模式'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
-            var row=[__deflection_calcTime(it.t)];
+            var row=[__deflection_calcTime(it.t),it.d.__mode==='point'?(en?'Point load':'集中荷载'):(en?'Uniform load':'均布荷载')];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
@@ -502,8 +500,13 @@ function __deflection_calcRender(keys,rk,en){
         TBKit.history.mount('#deflection_calcHist',function(rec){
             __deflection_calc_skip=true;
             try{
+                var m=rec.__mode==='point'?'point':'uniform';
+                calcMode=m;
+                document.querySelectorAll('.mode-tab').forEach(function(b,i){b.classList.toggle('active',(m==='uniform'&&i===0)||(m==='point'&&i===1));});
+                document.getElementById('mode-uniform').style.display=m==='uniform'?'block':'none';
+                document.getElementById('mode-point').style.display=m==='point'?'block':'none';
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__mode'||k==='__ok') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -550,7 +553,9 @@ function __deflection_calcExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__deflection_calcScore(res);
+    rec.__mode=calcMode;
+    rec.__ok=!!(window._lastResult&&window._lastResult.ok);
+    rec.__tbScore=(window._lastResult&&window._lastResult.ok===false)?0:__deflection_calcScore(res);
     TBKit.history.record(rec);
     __deflection_calcRender(keys,rk,en);
 }
