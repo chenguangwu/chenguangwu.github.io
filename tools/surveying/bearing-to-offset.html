@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入距离 D 与方位角 α（度），求北向与东向增量。">Compute the coordinate increments (ΔN, ΔE) from a distance and a bearing.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">坐标正算：纵坐标增量 ΔN = 平距 D × cos(方位角 α)、横坐标增量 ΔE = D × sin(α)（α 由度 × π ÷ 180 化弧度参与计算）；由增量反算方位角 = atan2(ΔE, ΔN) × 180 ÷ π 化回度并归一到 0–360°；反方位角 = 反算方位角 ±180° 后归一到 0–360°，与原方向相差 180°；增量平方和 = ΔN² + ΔE²（勾股复算口径）。校验：无强校验，非数输入按 0 兜底。判据：正反算互为逆运算，α = 0° 时只有 ΔN、α = 90° 时只有 ΔE，各项保留 3 位小数。</div>
+      <div class="formula-eq">坐标正算：纵坐标增量 ΔN = 平距 D × cos(方位角 α)、横坐标增量 ΔE = D × sin(α)（α 由度 × π ÷ 180 化弧度参与计算）；由增量反算方位角 = atan2(ΔE, ΔN) × 180 ÷ π 化回度并归一到 0–360°；反方位角 = 反算方位角 ±180° 后归一到 0–360°，与原方向相差 180°；增量平方和 = ΔN² + ΔE²（勾股复算口径）。校验：留空/非数值先拦截，负距离拒绝；距离为 0 时终点与起点重合，方位角与反方位角未定义，不出确定方向。判据：正反算互为逆运算，α = 0° 时只有 ΔN、α = 90° 时只有 ΔE，各项保留 3 位小数。</div>
       <p class="formula-desc">输入距离 D 与方位角 α（度），求北向与东向增量。</p>
     </div>
 
@@ -259,7 +259,19 @@ function calcTool(){
             var __bad=__svReq('D','距离 D (米)')||__svReq('a','方位角 α (度)');
             if(__bad){ToolBox.setResult('result',__bad);return;}
             const D=num('D'),a=num('a')*Math.PI/180;
+            if(D<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(typeof TBKit!=='undefined'&&TBKit.util.isEn()?'Distance cannot be negative.':'距离不能为负。')+'</p>');return;}
             const dN=D*Math.cos(a), dE=D*Math.sin(a);
+            if(D===0){
+                const __g0=dataGrid([
+                    ['0.000','北向增量 ΔN (米)'],
+                    ['0.000','东向增量 ΔE (米)'],
+                    ['—','增量反算方位角 (度)'],
+                    ['—','反方位角 (度)'],
+                    ['0.000','增量平方和']
+                ]);
+                const __note='<p style="font-size:12px;color:var(--text-muted);margin-top:8px">'+(typeof TBKit!=='undefined'&&TBKit.util.isEn()?'Distance is 0: the endpoint coincides with the start, so the bearing and back-azimuth are undefined (no definite direction).':'距离为 0：终点与起点重合，方位角与反方位角未定义（无确定方向）。')+'</p>';
+                ToolBox.setResult('result',__g0+__note);return;
+            }
             let __az=Math.atan2(dE,dN)*180/Math.PI; if(__az<0)__az+=360;
             const __back=(__az+180)%360;
             const __g1=dataGrid([
