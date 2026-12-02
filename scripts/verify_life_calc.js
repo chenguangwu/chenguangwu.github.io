@@ -5299,6 +5299,30 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/val !== 0 && baseVal === 0/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITUNDER '+(ok?'OK':'BAD');"],
   expect: ["UNITUNDER OK"],
   ref: "C片 极小非零 dBm 转瓦时下溢为 0，isFinite(0) 通过而显示零瓦无精度警告。修复后两侧换算在中间基准值下溢为 0 时按超范围提示，不输出精确零。源码守卫断言；极小 dBm、正常值与双向转换复核。"
+},
+{
+  slug: "life/age-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-calculator.html','utf8');var ok=h.indexOf(\"65 岁（退休）\")<0&&h.indexOf(\"{age:65, label:'65 岁'}\")>=0;document.getElementById('__tbProbe').textContent='AGERETLABEL '+(ok?'OK':'BAD');"],
+  expect: ["AGERETLABEL OK"],
+  ref: "退休里程碑不再把 65 岁固定标为「退休」；退休日期已由所选退休年龄 retireAge 推算，避免与 55/60 选择冲突、不暗示统一法定退休规则。源码守卫断言；不同退休年龄与语言切换复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('.map(function(x){return __wdEsc(x);})')>=0;document.getElementById('__tbProbe').textContent='WDHTML '+(ok?'OK':'BAD');"],
+  expect: ["WDHTML OK"],
+  ref: "节假日/补班日错误提示中的用户原文经 escHtml 转义后再写入 innerHTML，含尖括号/引号的无效输入只作文本展示，不生成元素；行号提示保留。源码守卫断言；无害标记复核。"
+},
+{
+  slug: "life/countdown",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/countdown.html','utf8');var ok=h.indexOf('(^|[^A-Za-z])NaN')<0&&h.indexOf('/Infinity/.test')<0&&h.indexOf('不拼接事件名后再搜 NaN/Infinity')>=0;document.getElementById('__tbProbe').textContent='CDNAME '+(ok?'OK':'BAD');"],
+  expect: ["CDNAME OK"],
+  ref: "只校验日期/时间有效性，不再把事件名拼进结果文本后搜索 NaN/Infinity；事件名为 NaN 或含 Infinity 不会被误判无效，也不会跳过清旧定时器/启动新定时器。源码守卫断言；首次设置、替换目标与刷新复核。"
+},
+{
+  slug: "life/date-difference-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-difference-calculator.html','utf8');var ok=h.indexOf('isNaN(result.getTime())')>=0&&h.indexOf('结果超出可表示日期范围')>=0;document.getElementById('__tbProbe').textContent='DATEOVF '+(ok?'OK':'BAD');"],
+  expect: ["DATEOVF OK"],
+  ref: "日期加减组合算术超出 Date 可表示范围时，最终日期无效即明确提示溢出并清空副结果，不再拼出 NaN 等无意义日期。源码守卫断言；极大天数/年数、可表示边界与恢复正常值复核。"
 }
 ];
 // ---------------------------------------------------------------- main
