@@ -189,7 +189,7 @@
 </div>
 <script>
 var lastResult='', lastSummary='';
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
 function pickModel(pm){
   // 基于 XBD 系列常用电机功率档位推荐
   var std=[5.5,7.5,11,15,18.5,22,30,37,45,55,75,90,110,132,160,200,250,315];
@@ -197,13 +197,19 @@ function pickModel(pm){
   return {p:'>315',model:'XBD-大流量高扬程定制系列'};
 }
 function calc(){
-  var Q=num('flow'), H=num('head'), eff=num('eff'), sf=num('sf');
-  if(Q<=0||H<=0||eff<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">流量、扬程、效率需大于 0。</p>';lastResult='';return;}
+  var fRaw=raw('flow'), hRaw=raw('head'), eRaw=raw('eff'), sRaw=raw('sf');
+  var Q=parseFloat(fRaw), H=parseFloat(hRaw), eff=parseFloat(eRaw), sf=parseFloat(sRaw);
+  var res=document.getElementById('res');
+  function fail(msg){res.innerHTML='<p style="color:var(--danger);">'+msg+'</p>';lastResult='';lastSummary='';return;}
+  if(fRaw===''||hRaw===''||eRaw===''||sRaw===''){fail('请完整填写流量、扬程、泵效率与余量系数。');return;}
+  if(!isFinite(Q)||!isFinite(H)||!isFinite(eff)||!isFinite(sf)||Q<=0||H<=0||eff<=0||sf<=0){fail('流量、扬程、效率与余量系数需为大于 0 的有效数值。');return;}
+  if(eff>100){fail('泵效率须在 0~100% 之间。');return;}
   var eta=eff/100;
   var pShaft=0.00981*Q*H/eta;
   var pMotor=pShaft*sf;
   var model=pickModel(pMotor);
   var qm3h=Q*3.6;
+  var sfNote=(sf<1||sf>1.5)?'<p style="margin-top:6px;font-size:13px;color:var(--danger);">余量系数 '+sf+' 超出常用 1.0~1.5 区间，请复核选型口径。</p>':'';
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+pShaft.toFixed(2)+'</div><div class="label">轴功率 (kW)</div></div>'+
     '<div class="data-card"><div class="num">'+pMotor.toFixed(2)+'</div><div class="label">电机功率 (kW)</div></div>'+
@@ -211,9 +217,9 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+(pMotor*1.341).toFixed(2)+'</div><div class="label">电机功率 (HP)</div></div>'+
-    '<div class="data-card"><div class="num">'+(typeof model.p==='number'?model.p+'':'')+'</div><div class="label">推荐电机档位 (kW)</div></div>'+
+    '<div class="data-card"><div class="num">'+(typeof model.p==='number'?model.p+'':'')+'</div><div class="label">估算电机档位 (kW)</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;">推荐型号：<strong>'+model.model+'</strong>（设计工况 Q='+Q+'L/s, H='+H+'m）</p>';
+    '<p style="margin-top:10px;">估算档位：<strong>'+model.model+'</strong>（设计工况 Q='+Q+'L/s, H='+H+'m；标准档位就近上靠，具体泵型须结合设备性能曲线、额定工况与消防要求由专业人员选定）</p>'+sfNote;
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='消防泵选型计算\n设计流量: '+Q+' L/s ('+qm3h.toFixed(1)+' m³/h)\n设计扬程: '+H+' m\n泵效率: '+eff+'%\n余量系数: '+sf+'\n轴功率: '+pShaft.toFixed(2)+' kW\n电机功率: '+pMotor.toFixed(2)+' kW ('+(pMotor*1.341).toFixed(2)+' HP)\n推荐电机档位: '+(typeof model.p==='number'?model.p+' kW':'')+model.model;
   lastSummary='Q='+Q+'L/s / H='+H+'m → 轴功率'+pShaft.toFixed(2)+'kW / 电机'+pMotor.toFixed(2)+'kW';

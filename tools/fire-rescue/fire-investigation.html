@@ -294,7 +294,11 @@ function calc(){
     document.getElementById('result').innerHTML='<div class="info-box"><strong>请填写过火面积（m²）后再分析。</strong></div>';
     return;
   }
-  var burnArea=parseFloat(burnRaw)||0;
+  var burnArea=parseFloat(burnRaw);
+  if(isNaN(burnArea)||burnArea<0){
+    document.getElementById('result').innerHTML='<div class="info-box"><strong>过火面积须为不小于 0 的有效数值。</strong></div>';
+    return;
+  }
   var btypeNames={'residence':'住宅','commercial':'商业场所','industrial':'工业厂房','vehicle':'车辆','forest':'林地/野外'};
 
   // 起火点判断
@@ -315,20 +319,20 @@ function calc(){
     originAnalysis.push('未勾选足够痕迹线索，建议进一步勘察火场收集痕迹证据。');
   }
 
-  // 起火原因分析
+  // 起火原因分析（线索仅为待核实指示，不直接认定起火原因）
   var causeAnalysis=[];
-  var suspicion='自然/意外';
+  var suspicion='原因未确定（线索待核实）';
   if(document.getElementById('c4').checked||document.getElementById('c3').checked||document.getElementById('c5').checked){
-    suspicion='人为纵火（高度怀疑）';
-    if(document.getElementById('c4').checked)causeAnalysis.push('多个起火点是纵火的强指示，自然火灾通常只有一个起火点。');
-    if(document.getElementById('c3').checked)causeAnalysis.push('可燃液体残留/气味提示使用助燃剂，应采集样品送检。');
-    if(document.getElementById('c5').checked)causeAnalysis.push('异常猛烈燃烧提示可能有助燃剂或大量可燃物。');
+    suspicion='存在疑似助燃/多点起火线索（待物证鉴定）';
+    if(document.getElementById('c4').checked)causeAnalysis.push('多个起火点是需重点排查的可疑指示，自然火灾通常只有一个起火点；须结合现场勘验与物证鉴定核实。');
+    if(document.getElementById('c3').checked)causeAnalysis.push('可燃液体残留/气味提示可能存在助燃剂，应采集样品送检，以检测结果为准。');
+    if(document.getElementById('c5').checked)causeAnalysis.push('异常猛烈燃烧提示可能有助燃剂或大量可燃物，须结合现场条件进一步核实。');
   }else if(document.getElementById('c1').checked){
-    suspicion='电气火灾（可能性较高）';
+    suspicion='存在疑似电气火灾线索（待熔痕鉴定）';
     causeAnalysis.push('电气线路/设备附近起火，应提取导线熔痕进行金相分析，区分一次/二次短路。');
     if(document.getElementById('t4').checked)causeAnalysis.push('金属熔痕附近应重点检查电气设备，提取熔珠送检。');
   }else if(document.getElementById('c2').checked){
-    suspicion='用火不慎（可能性较高）';
+    suspicion='存在疑似用火不慎线索（待现场调查）';
     causeAnalysis.push('明火/取暖设备附近起火，应调查用火情况、设备状态和操作记录。');
   }
 
@@ -364,7 +368,7 @@ function calc(){
   html+='<div class="stat-card"><div class="val">'+btypeNames[btype]+'</div><div class="lbl">建筑类型</div></div>';
   html+='</div>';
 
-  html+='<div style="text-align:center;margin:8px 0;"><span class="grade-tag '+(suspicion.indexOf('纵火')>=0?'grade-fail':suspicion.indexOf('电气')>=0?'grade-pass':'grade-good')+'">'+suspicion+'</span></div>';
+  html+='<div style="text-align:center;margin:8px 0;"><span class="grade-tag '+(suspicion.indexOf('疑似')>=0?'grade-pass':'grade-good')+'">'+suspicion+'</span></div>';
 
   html+='<h3 style="margin:12px 0 8px;">起火点分析</h3>';
   originAnalysis.forEach(function(a){html+='<div class="step-line">'+a+'</div>';});
@@ -379,8 +383,8 @@ function calc(){
   html+='<h3 style="margin:12px 0 8px;">调查清单</h3>';
   html+='<div class="info-box">'+checklist.map(function(c,i){return (i+1)+'. '+c;}).join('<br>')+'</div>';
 
-  if(suspicion.indexOf('纵火')>=0){
-    html+='<div class="tip-box tip-error">检测到纵火特征线索！须立即通知刑侦部门介入，保护现场物证，依法移交处理。</div>';
+  if(suspicion.indexOf('助燃')>=0||suspicion.indexOf('多点')>=0){
+    html+='<div class="tip-box tip-warn">勾选了疑似助燃剂/多起火点等线索：须由具资质火灾调查人员结合物证鉴定、现场勘验与询问笔录独立评估；是否移交刑侦以正式火灾事故认定为准。</div>';
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

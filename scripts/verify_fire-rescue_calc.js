@@ -624,6 +624,11 @@ const CASES = [
 { slug:"fire-rescue/chemical-spill", inputs:{"amount":"","wind":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"fire-rescue/detector-11", inputs:{"rated":"","measured":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"fire-rescue/fire-risk-assessment", inputs:{"height":"","area":"","density":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"fire-rescue/fire-risk-assessment", inputs:{"height":"-5","area":"5000","density":"0.5"}, expect:["高度/密度 ≥0、面积 >0"], ref:"负高度不是“缺测”：旧实现仅拦截三项全空，-5 会按 0 分档出具风险结论；新增有限性/范围守卫必须提示。" },
+{ slug:"fire-rescue/fire-fighting-tactics", inputs:{fireArea:"300",water:"3"}, expect:["推荐战术模式：防御","重点防御：集中有限水量"], ref:"水源不足且原为进攻时，必须先降级为防御再生成部署；旧实现先按进攻生成主攻组，再追加一句改为重点防御，结果自相矛盾。" },
+{ slug:"fire-rescue/power-2", inputs:{flow:"30",head:"60",eff:"75",sf:""}, expect:["请完整填写流量、扬程、泵效率与余量系数。"], ref:"余量系数留空不得按 0 计算并输出 0 kW；旧实现 parseFloat 空值转 0，仅校验 Q/H/eff。" },
+{ slug:"fire-rescue/fire-investigation", inputs:{burnArea:"75"}, checkIds:["c3","c4"], clicks:["calc()"], expect:["存在疑似助燃/多点起火线索（待物证鉴定）","以检测结果为准"], ref:"线索只能提示待核实，不得直接认定纵火：旧实现输出「人为纵火（高度怀疑）」并提示立即移交刑侦；修复后改为疑似线索、以物证鉴定与正式认定为准。" },
+{ slug:"fire-rescue/fire-investigation", inputs:{burnArea:"-1"}, checkIds:["t1"], clicks:["calc()"], expect:["过火面积须为不小于 0 的有效数值。"], ref:"负过火面积不是 0：旧实现 parseFloat(-1)||0 保留 -1 并继续计算；新增范围守卫必须拦截。" },
 { slug:"fire-rescue/rescue-route", inputs:{"floors":"","entrances":"","roadWidth":"","vehicles":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
 ];
 async function main() {

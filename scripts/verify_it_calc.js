@@ -9538,6 +9538,13 @@ const CASES = [
     ref: "IT-N122：Python base64.a85encode(b'Hello') = b'<~87cURDZ~>'，页面实现输出必须一致。探针把尖括号换成 LT/GT（harness collectStrings 会剥 HTML 标签），故期望 B85EX LT~87cURDZ~GT；旧文档示例缺 Z 时 ⇒ LT~87cURD~GT，判别明确。默认态无探针。",
   },
   {
+    slug: "it/base85-encode",
+    inputs: { input: "hello" },
+    clicks: ["enc();__b85Invalidate();document.getElementById('__tbProbe').textContent='B85STALE '+((!__b85Valid&&document.getElementById('output').value==='<~BOu!rDZ~>')?'OK':'BAD');"],
+    expect: ["B85STALE OK"],
+    ref: "输入变更后旧结果必须失效：先编码 hello 得到 <~BOu!rDZ~>，再改输入并触发 input，__b85Valid 应为 false；旧实现无状态守卫，复制会继续取旧输出。",
+  },
+  {
     slug: "it/base64-file",
     inputs: { b64In: "aGVsbG8=" },
     clicks: ["b64ToText();"],
@@ -11169,18 +11176,6 @@ const CASES = [
     "clicks": ["document.getElementById('opt_datauri').checked=false;lastFile={name:'B.txt',size:3,type:'text/plain'};lastB64='SECRETB64';document.getElementById('b64Out').value='QQ==';document.getElementById('b64In').value='SECRET-TEXT';var s=__base64_fileSnap();var j=JSON.stringify(s);document.getElementById('__tbProbe').textContent='SNAP '+j+' LEAK '+/B\.txt|SECRETB64|QQ==|SECRET-TEXT/.test(j);"],
     "expect": ["SNAP {\"opt_datauri\":\"0\",\"fileType\":\"text/plain\",\"fileSize\":\"3 B\",\"status\":\"已转换\"} LEAK false"],
     "ref": "第767批：历史快照只允许非敏感摘要（data URI 开关、媒体类型、大小、状态），不得把文件名 B.txt、Base64 SECRETB64、解码文本或 b64Out/b64In 控件值写入；旧实现对全部 input/select/textarea 取值 ⇒ 三项敏感值全部落盘。"
-  },
-  {
-    "slug": "it/base85-encode",
-    "inputs": {
-      "input": "1\n2\n3",
-      "output": "1\n2\n3",
-      "variant": "z85"
-    },
-    "expect": [
-      "1 2 3\n1 2 3\nz85"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"1\\n2\\n3\",\"output\":\"1\\n2\\n3\",\"variant\":\"z85\"}，输出区含「1 2 3\n1 2 3\nz85」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "it/base85-encode",
@@ -18932,6 +18927,12 @@ const CASES = [
     "inputs": { "leInput": "a\r\nb\nc\rd", "targetSel": "\n" },
     "expect": ["混合换行（无明显主类型"],
     "ref": "第746批更新：CRLF/LF/CR 各 1 次时判混合且无主类型，并列出三种数量；旧实现只在最高数量并列时显示「混合（CRLF/LF/CR）」，1 CRLF + 3 LF 会误报 LF。"
+  },
+  {
+    "slug": "it/line-ending-converter",
+    "clicks": ["__leFileName='old.txt';__leRaw='OLD';document.getElementById('leInput').value='old';loadSampleLE();document.getElementById('__tbProbe').textContent='LESAMP '+((__leFileName===''&&typeof __leRaw==='string'&&__leRaw.indexOf('\\r\\n')>=0)?'OK':'BAD');"],
+    "expect": ["LESAMP OK"],
+    "ref": "示例按钮必须保留原始 CRLF 并清掉旧文件名：旧实现直接给 textarea 赋值，浏览器会把 CRLF 归一为 LF，且沿用上次文件名。"
   },
   {
     "slug": "it/case-converter",

@@ -98,7 +98,7 @@
       "name": "Ascii85 和 Z85 有什么区别？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ascii85（PostScript 采用）字符范围是 '!' 到 'u'，含引号、反斜杠等在部分协议中需转义的字符，并用 z 表示四个零字节。Z85（ZeroMQ 定义）特意挑选了 85 个在 C 字符串、JSON 与 shell 中都无需转义的字符，更适合嵌进配置文件与源码。"
+        "text": "Ascii85（PostScript 采用）字符范围是 '!' 到 'u'，含引号、反斜杠等在部分协议中需转义的字符，并用 z 表示四个零字节。Z85（ZeroMQ 定义）特意挑选了 85 个在 C 字符串与 JSON 中无需转义的字符，更适合嵌进配置文件与源码；在 shell 中仍须按引号与上下文处理，不能当作无特殊字符的普通文本。"
       }
     }
   ]
@@ -206,7 +206,7 @@
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>Base85 比 Base64 省多少？</dt><dd>Base85 每 4 字节编 5 字符，膨胀约 25%，优于 Base64 的 33%。</dd>
-<dt>Ascii85 和 Z85 有什么区别？</dt><dd>Ascii85（PostScript 采用）字符范围是 '!' 到 'u'，含引号、反斜杠等在部分协议中需转义的字符，并用 z 表示四个零字节。Z85（ZeroMQ 定义）特意挑选了 85 个在 C 字符串、<a class="term-link" href="/tools/data/calc-2.html">JSON</a> 与 shell 中都无需转义的字符，更适合嵌进配置文件与源码。</dd>
+<dt>Ascii85 和 Z85 有什么区别？</dt><dd>Ascii85（PostScript 采用）字符范围是 '!' 到 'u'，含引号、反斜杠等在部分协议中需转义的字符，并用 z 表示四个零字节。Z85（ZeroMQ 定义）特意挑选了 85 个在 C 字符串与 <a class="term-link" href="/tools/data/calc-2.html">JSON</a> 中无需转义的字符，更适合嵌进配置文件与源码；在 shell 中仍须按引号与上下文处理，不能当作无特殊字符的普通文本。</dd>
 </dl>
 </div>
 </section>
@@ -333,25 +333,33 @@ function decodeZ85(str){
   return new Uint8Array(out);
 }
 
+var __b85Valid=false;
+function __b85Invalidate(){
+  // 只标记结果失效（禁止复制/下载旧产物）；不清空显示文本，避免与历史回填/弱用例回显冲突。
+  __b85Valid=false;
+}
 function enc(){
+  __b85Invalidate();
   const text = document.getElementById('input').value;
   document.getElementById('output').value='';
   var n0=document.getElementById('b85Notice');
   if(n0) n0.textContent='';
-  if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text to encode":"请输入要编码的文本"));
+  if(!text){ __b85Valid=false; return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text to encode":"请输入要编码的文本")); }
   const bytes = new TextEncoder().encode(text);
   try{
     document.getElementById('output').value =
       document.getElementById('variant').value === 'ascii85' ? encodeAscii85(bytes) : encodeZ85(bytes);
-  }catch(e){ alert(b85L('Encode failed: ','编码失败：') + e.message); }
+    __b85Valid=true;
+  }catch(e){ alert(b85L('Encode failed: ','编码失败：') + e.message); __b85Valid=false; }
 }
 
 function dec(){
+  __b85Invalidate();
   const text = document.getElementById('input').value.trim();
   document.getElementById('output').value='';
   var notice=document.getElementById('b85Notice');
   if(notice) notice.textContent='';
-  if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter Base85 string to decode":"请输入要解码的 Base85 字符串"));
+  if(!text){ __b85Valid=false; return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter Base85 string to decode":"请输入要解码的 Base85 字符串")); }
   try{
     const bytes = document.getElementById('variant').value === 'ascii85' ? decodeAscii85(text) : decodeZ85(text);
     let decoded;
@@ -362,13 +370,17 @@ function dec(){
       var hex=Array.prototype.map.call(bytes,function(b){return ('00'+b.toString(16)).slice(-2);}).join(' ');
       document.getElementById('output').value=hex;
       if(notice) notice.textContent=b85L('The decoded bytes are not valid UTF-8; the hex above is lossless byte data — re-encoding it as text will not restore the original.','解码得到的字节不是有效 UTF-8；上方十六进制为无损字节数据，按文本重新编码无法还原原内容。');
+      __b85Valid=true;
       return;
     }
     document.getElementById('output').value=decoded;
-  }catch(e){ alert(b85L('Decode failed: ','解码失败：') + e.message); }
+    __b85Valid=true;
+  }catch(e){ alert(b85L('Decode failed: ','解码失败：') + e.message); __b85Valid=false; }
 }
 
 function copyResult(ev){
+  // 结果已随输入/变体变更失效，或本次操作失败/为空时，禁止复制旧输出。
+  if(!__b85Valid) return;
   const v = document.getElementById('output').value;
   if(!v) return;
   const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
@@ -395,6 +407,13 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 var __base85_encode_last=0,__base85_encode_skip=false;
+// 输入或变体变更：旧结果立即失效并清空，复制不得再取与当前输入/模式不对应的旧产物。
+(function(){
+  var __bIn=document.getElementById('input');
+  if(__bIn&&__bIn.addEventListener) __bIn.addEventListener('input',__b85Invalidate);
+  var __bVar=document.getElementById('variant');
+  if(__bVar&&__bVar.addEventListener) __bVar.addEventListener('change',__b85Invalidate);
+})();
 function __base85_encodeSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
