@@ -1213,7 +1213,7 @@ const CASES = [
   {
     slug: "finance/dni-validator",
     inputs: { input: "12345678Z" },
-    clicks: ["dniCheck=function(){return false;};validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='DNIFN '+document.getElementById('input').value+' '+(h.indexOf('❌ 校验字母不符，DNI 无效')>=0?'OK':'BAD');"],
+    clicks: ["dniCheck=function(){return false;};validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='DNIFN '+document.getElementById('input').value+' '+(h.indexOf('❌ 校验字母不符')>=0?'OK':'BAD');"],
     expect: ["DNIFN 12345678Z OK"],
     ref: "F-N205 复用锁：把页面顶层 dniCheck 临时替换为恒 false 后，validate() 的最终结论必须随之变 ❌；旧实现在 validate 内另算一遍 `letter === expected`，替换 dniCheck 不产生任何影响 ⇒ 探针 BAD。输入号绑定避免静态逃生。",
   },
@@ -3667,9 +3667,9 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： 123 ⚠️ NPI 必须为 10 位数字（当前 3 位）"
+      "含非法字符"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\n输入： 123 ⚠️ NPI 必须为 10 位数字（当前 3 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "NPI 非法字符：字母/汉字不得被静默剔除后按数字校验；须先区分空输入与非法字符，提示被忽略的非法字符，不再把 abc123测试 剥成 123。默认态不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/nric-validator",
@@ -4709,26 +4709,26 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "BOXA100820HMNERNB7" },
+    inputs: { input: "BOXA100820HMNRRNB2" },
     expect: ["出生日期： 100820（2010-8-20）"],
     ref: "CURP 第 17 位为字母 B 表示 2000 年后出生：年份 = 2000 + 10 = 2010，而非旧的 yy<30 启发式。校验位 7 由 mod-10 加权算得。默认态 1931 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "GARW150820HMNERN58" },
+    inputs: { input: "GARW150820HMNRRN53" },
     expect: ["出生日期： 150820（1915-8-20）"],
     ref: "F-N202 数字同音位锁定：第 17 位为 5（数字）⇒ 1900+15=1915；旧 yy<30 启发式会显示 2015。校验位 8 由 mod-10 加权算得。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "BOXW100820HZZERNA6" },
-    expect: ["州代码： ZZ - 未知 ❌ 未分配/非法州码", "❌ CURP 校验失败"],
+    inputs: { input: "BOXW100820HZZRRNA1" },
+    expect: ["州代码： ZZ - 未知 ❌ 未分配/非法州码", "❌ 格式/校验位未通过"],
     ref: "F-N203 州码白名单：ZZ 不在 RENAPO 州码全集，即使日期 2010-08-20 合法且校验位 6 吻合也必须拒绝；旧实现仅展示「未知」并放行。默认态州码有效 ⇒ 不命中。",
   },
   {
     slug: "finance/curp-validator",
-    inputs: { input: "BOXW310230HMNERNA4" },
-    expect: ["出生日期： 310230（❌ 无效）", "❌ CURP 校验失败"],
+    inputs: { input: "BOXW310230HMNRRNA9" },
+    expect: ["出生日期： 310230（❌ 无效）", "❌ 格式/校验位未通过"],
     ref: "F-N203 日期按各月天数与闰年校验：1931-02-30 不存在，即便校验位 4 吻合也必须拒绝；防止退回 mm<=12&&dd<=31 粗校验。默认态 1931-08-20 ⇒ 不命中。",
   },
   {
@@ -4736,6 +4736,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     inputs: { input: "BOXW310820HMNERNA08" },
     expect: ["长度： 19 字符（应为 18） ❌ 格式不符。应为：18 位 = 4 字母 + 6 数字(YYMMDD) + H/M/X + 2 字母(州) + 3 辅音 + 1 字母数字 + 1 校验位"],
     ref: "F-N201 非法长度也要给结论：默认样例已修为 18 位，但旧失败分支只在 raw.length===18 时追加 ❌，19 位输入只回显长度。锁 19 位输入的完整失败串；默认 18 位合法样例不命中。",
+  },
+  {
+    slug: "finance/curp-validator",
+    inputs: { input: "GARC800101HDFAAN09" },
+    expect: ["❌ 格式不符。应为：18 位 = 4 字母 + 6 数字(YYMMDD) + H/M/X + 2 字母(州) + 3 辅音 + 1 字母数字 + 1 校验位"],
+    ref: "第 14–16 位辅音槽出现元音 A（AAN）必须判格式不符，不能因其余结构通过而给出通过结论；Ñ 属于允许的辅音例外。",
   },
   {
     slug: "finance/tin-validator",
