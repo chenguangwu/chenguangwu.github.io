@@ -541,6 +541,30 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('Number.isInteger(days)')>=0&&h.indexOf('daysRaw')>=0&&h.indexOf('Total')>=0;document.getElementById('__tbProbe').textContent='BUDGETVAL '+(ok?'OK':'BAD');"],
   "expect": ["BUDGETVAL OK"],
   "ref": "C片 空费用/小数人数被当有效输入，且英文态总计仍为中文：旧版 `+value` 把空串转 0，天数/人数/晚数未校验整数；总计标签硬编码中文。修复后空值暂停结论、天数/人数/晚数须为整数、费用允许零与小数；总计标签按语言双语。源码守卫断言；清空/零值/小数人数/越界/恢复输入与英文态重算真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var i=h.indexOf('function saveToHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('rateInput<=0')>=0&&s.indexOf('rate: rateInput')>=0;document.getElementById('__tbProbe').textContent='CCSHIST '+(ok?'OK':'BAD');"],
+  "expect": ["CCSHIST OK"],
+  "ref": "保存历史前复用速查表汇率校验：空值/0/负数/非有限数不写入历史；历史恢复仍可识别并删除无效旧记录。源码守卫断言；空值、零、负数与有效值保存/恢复真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('!isFinite(n) || n <= 0')>=0&&h.indexOf('__ccsBadAmounts')>=0&&h.indexOf('没有可换算的有效金额')>=0;document.getElementById('__tbProbe').textContent='CCSAMT '+(ok?'OK':'BAD');"],
+  "expect": ["CCSAMT OK"],
+  "ref": "自定义金额逐项校验有限正数，非法/负数/零记录为无效片段；全部无效时给出明确提示并禁用导出，不再静默过滤后留空表。源码守卫断言；中英文逗号、小数、空白、非法值与非有限值复核。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var i=h.indexOf('function saveToHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('hoursRaw')>=0&&s.indexOf('!isFinite(hours) || hours <= 0')>=0&&s.indexOf('flightHours: hours')>=0;document.getElementById('__tbProbe').textContent='JLGHRS '+(ok?'OK':'BAD');"],
+  "expect": ["JLGHRS OK"],
+  "ref": "保存历史前复用 calc() 飞行时长校验：空值/非数值/不大于零拒绝落历史并提示原因；仅保存可重现有效计划的完整参数。源码守卫断言；清空、零值、非数值与有效记录恢复真机复核。"
+},
+{
+  "slug": "travel/estimate-15",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/estimate-15.html','utf8');var i=h.indexOf('function saveHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('thP=parseNum(thRaw)')>=0&&s.indexOf('!thP.ok||thP.v<0')>=0;document.getElementById('__tbProbe').textContent='EST15TH '+(ok?'OK':'BAD');"],
+  "expect": ["EST15TH OK"],
+  "ref": "退税估算仅在计算通过校验时落历史：金额/税率/手续费率/汇率及起退点任一无效即不保存；空输入不再经 getV 回退成 0 写入。源码守卫断言；非正数、越界税率、无效起退点与有效记录恢复真机复核。"
 }
 ];
 async function main() {
