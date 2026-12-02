@@ -86,3 +86,17 @@
 ## 复核发现（固定快照 e8a036e0）
 
 - `tools/dentistry/bite-contact.html:350-361` 归一化失败提示未指出具体字段，覆盖前亦未说明改为百分比；`tools/dentistry/orthodontic-force.html:316-321,353-355` 最佳范围文字未按标尺实际区间定位。详见同目录原卡；为静态检查，临床含义需专业核验。
+
+## 修复记录（2026-12-03，p14 复核回迁）
+
+### 原问题
+本批记录 5 页（牙周袋/正畸力/咬合接触/咬合接触零比/DMFT）上一批已修；复核快照 e8a036e0 残留两条：咬合接触归一化提示未指明字段且覆盖前未说明改百分比；正畸力最佳范围标签未按标尺实际区间定位。
+
+### 修复位点
+tools/dentistry/bite-contact.html（归一化字段级提示+按钮百分比说明）、tools/dentistry/orthodontic-force.html（最佳区间标签按连续映射百分位定位）；牙周袋 CAL 钳制复制、DMFT 强校验、咬合接触前牙零比不可计算复核无新增残留。
+
+### 验证证据
+node scripts/verify_dentistry_calc.js 全量 44/44（PPCOPY/OFPIX/BCZERO/BCNORM/DMFT 各探针与正例均保持）。
+
+### 剩余限制
+各分级与最佳力范围阈值沿用页面既有口径，未做指南级复核；本批仅本地提交。
