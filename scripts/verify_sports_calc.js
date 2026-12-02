@@ -527,8 +527,8 @@ const CASES = [
     slug: "sports/assessor-csat",
     inputs: { satisfied: "0", neutral: "0", dissatisfied: "0",
               promoters: "0", passives: "0", detractors: "0" },
-    expect: ["无有效问卷", "无有效样本"],
-    ref: "CSAT=满意/(满意+一般+不满意) 与 NPS 分母均为 0 ⇒ 修复前输出 NaN% / NaN；应给出无有效样本提示。默认 3800/300/100 与 3200/800/200 均非零 ⇒ 两条均不命中。",
+    expect: ["无有效问卷", "无有效样本", "缺测指标：CSAT 问卷、NPS 样本"],
+    ref: "CSAT=满意/(满意+一般+不满意) 与 NPS 分母均为 0 ⇒ 修复前输出 NaN% / NaN；应给出无有效样本提示。缺测时综合建议不得再据零值判「满意度不足/推荐值偏低」，须标注缺测指标、不生成负面或总体结论。默认 3800/300/100 与 3200/800/200 均非零 ⇒ 三条均不命中。",
   },
 
   // ── Cooper 12 分钟跑（每分钟摄氧量原为 vo2max/3.5 且单位标 ml）──
