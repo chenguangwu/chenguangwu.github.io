@@ -158,15 +158,17 @@
     <h3 style="margin:16px 0 8px;">ELISA 靶抗原抗体</h3>
     <div class="input-row">
       <div>
-        <label for="pr3">抗PR3(MPO-ANCA)</label>
+        <label for="pr3">抗PR3(PR3-ANCA)</label>
         <select id="pr3" onchange="calc()">
+          <option value="na">未检测</option>
           <option value="neg" selected>阴性</option>
           <option value="pos">阳性</option>
         </select>
       </div>
       <div>
-        <label for="mpo">抗MPO(PR3-ANCA)</label>
+        <label for="mpo">抗MPO(MPO-ANCA)</label>
         <select id="mpo" onchange="calc()">
+          <option value="na">未检测</option>
           <option value="neg" selected>阴性</option>
           <option value="pos">阳性</option>
         </select>
@@ -312,17 +314,18 @@ function calc(){
   var asthma=document.getElementById('asthma').checked;
 
   // 确定ANCA类型
+  var pr3Done=pr3!=='na', mpoDone=mpo!=='na';
   var ancaType,ancaAntigen,ancaColor;
-  if(pr3==='pos'&&mpo==='neg'){
+  if(pr3==='pos'&&mpo!=='pos'){
     ancaType='PR3-ANCA阳性';ancaAntigen='PR3';ancaColor='#B91C1C';
-  }else if(mpo==='pos'&&pr3==='neg'){
+  }else if(mpo==='pos'&&pr3!=='pos'){
     ancaType='MPO-ANCA阳性';ancaAntigen='MPO';ancaColor='#1D4ED8';
   }else if(pr3==='pos'&&mpo==='pos'){
     ancaType='PR3+MPO双阳性(罕见)';ancaAntigen='PR3+MPO';ancaColor='#8B5CF6';
   }else if(iif==='canca'){
-    ancaType='cANCA阳性(未做/未确认靶抗原)';ancaAntigen='疑似PR3';ancaColor='#92400E';
+    ancaType=(pr3Done&&mpoDone)?'cANCA阳性，PR3/MPO 检测阴性':'cANCA阳性(未做/未确认靶抗原)';ancaAntigen='疑似PR3';ancaColor='#92400E';
   }else if(iif==='panca'){
-    ancaType='pANCA阳性(未做/未确认靶抗原)';ancaAntigen='疑似MPO';ancaColor='#92400E';
+    ancaType=(pr3Done&&mpoDone)?'pANCA阳性，PR3/MPO 检测阴性':'pANCA阳性(未做/未确认靶抗原)';ancaAntigen='疑似MPO';ancaColor='#92400E';
   }else if(iif==='atypical'){
     ancaType='不典型ANCA(aANCA)';ancaAntigen='非MPO/PR3';ancaColor='#92400E';
   }else{
@@ -331,8 +334,9 @@ function calc(){
 
   // 疾病指向
   var dxList=[];
-  if(asthma){
-    dxList.push({name:'EGPA(嗜酸性肉芽肿性多血管炎)',prob:'高度提示',color:'#B91C1C',note:'哮喘+嗜酸性粒细胞增多+ANCA阳性。约40%ANCA阳性(多为MPO-pANCA)。需查外周血嗜酸性粒细胞和肺活检。'});
+  var ancaEvidence=(pr3==='pos'||mpo==='pos'||iif==='canca'||iif==='panca');
+  if(asthma&&ancaEvidence){
+    dxList.push({name:'EGPA(嗜酸性肉芽肿性多血管炎)',prob:'需结合嗜酸计数评估',color:'#92400E',note:'有哮喘表现且 ANCA 有阳性证据；EGPA 还需外周血嗜酸性粒细胞增多等证据，本工具未采集嗜酸计数，建议查血常规嗜酸细胞与肺活检。'});
   }
 
   if(pr3==='pos'){
@@ -349,9 +353,9 @@ function calc(){
 
   if(mpo==='pos'){
     if(renal&&!ent){
-      dxList.push({name:'MPA(显微镜下多血管炎)',prob:'高度提示',color:'#B91C1C',note:'MPO-ANCA/pANCA+肾脏受累(无上呼吸道肉芽肿)=典型MPA。肾脏受累通常最重(坏死性新月体肾炎)。需紧急肾活检和免疫抑制治疗。'});
+      dxList.push({name:'MPA(显微镜下多血管炎)',prob:'高度提示',color:'#B91C1C',note:'MPO-ANCA伴肾脏受累；未提供耳鼻喉肉芽肿信息，需结合临床鉴别 GPA。肾脏受累通常最重(坏死性新月体肾炎)。需紧急肾活检和免疫抑制治疗。'});
     }else if(renal){
-      dxList.push({name:'MPA或GPA(MPO型)',prob:'需鉴别',color:'#92400E',note:'MPO-ANCA伴多系统受累。MPO阳性倾向MPA，但少数GPA也可MPO阳性。'});
+      dxList.push({name:'MPA或GPA(MPO型)',prob:'需鉴别',color:'#92400E',note:'MPO-ANCA伴肾脏及耳鼻喉受累，MPA 与 GPA 均可能，需结合肉芽肿性炎症表现鉴别。'});
     }else{
       dxList.push({name:'ANCA相关血管炎(倾向MPA)',prob:'待评估',color:'#1D4ED8',note:'MPO-ANCA阳性者倾向MPA。需评估肺(肺泡出血)和肾(急进性肾炎)。'});
     }
@@ -361,7 +365,7 @@ function calc(){
     dxList.push({name:'非AAV疾病(需鉴别)',prob:'需评估',color:'#92400E',note:'不典型ANCA常见于炎症性肠病(IBD)、原发性硬化性胆管炎(PSC)、感染、药物(抗甲状腺药/肼屈嗪)等。建议查便常规+潜血、结肠镜、肝功能。'});
   }
 
-  var titerText={low:'低滴度(1:20-1:40)',mid:'中等滴度(1:80-1:160)',high:'高滴度(≥1:320)'}[titer];
+  var titerText=(iif==='neg')?'不适用':{low:'低滴度(1:20-1:40)',mid:'中等滴度(1:80-1:160)',high:'高滴度(≥1:320)'}[titer];
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+ancaColor+';font-size:16px;">'+ancaType+'</div><div class="lbl">ANCA分型</div></div>';
@@ -372,8 +376,8 @@ function calc(){
   // IIF与ELISA一致性
   html+='<div class="ref-card"><h4>检测结果解读</h4><ul>';
   html+='<li>IIF模式：'+({neg:'阴性',canca:'cANCA(胞浆型)',panca:'pANCA(核周型)',atypical:'不典型aANCA'}[iif])+'</li>';
-  html+='<li>抗PR3-ELISA：'+(pr3==='pos'?'阳性':'阴性')+'</li>';
-  html+='<li>抗MPO-ELISA：'+(mpo==='pos'?'阳性':'阴性')+'</li>';
+  html+='<li>抗PR3-ELISA：'+({pos:'阳性',neg:'阴性',na:'未检测'}[pr3])+'</li>';
+  html+='<li>抗MPO-ELISA：'+({pos:'阳性',neg:'阴性',na:'未检测'}[mpo])+'</li>';
   if(iif==='canca'&&mpo==='pos'){
     html+='<li>注意：cANCA+MPO+不一致，需复查确认(可能为非典型pANCA误判或MPO阳性cANCA)</li>';
   }
