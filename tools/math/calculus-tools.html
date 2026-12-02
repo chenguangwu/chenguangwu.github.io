@@ -482,9 +482,10 @@ function root(f, a, b, tol = 1e-6) {
   return (a + b) / 2;
 }
 function integrateAbs(f, a, b, n = 1000) {
-  const h = (b - a) / n;
-  let sum = (Math.abs(safeEval(f, a)) + Math.abs(safeEval(f, b))) / 2;
-  for (let i = 1; i < n; i++) sum += Math.abs(safeEval(f, a + i * h));
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const h = (hi - lo) / n;
+  let sum = (Math.abs(safeEval(f, lo)) + Math.abs(safeEval(f, hi))) / 2;
+  for (let i = 1; i < n; i++) sum += Math.abs(safeEval(f, lo + i * h));
   return sum * h;
 }
 function __calFindRoots(f, a, b, n) {
@@ -496,10 +497,11 @@ function __calFindRoots(f, a, b, n) {
     if (roots.some(function(q){ return Math.abs(q.r - r) <= 1e-7 * Math.max(1, Math.abs(r)); })) return;
     const fr = safeEval(f, r);
     const fl = safeEval(f, r - 1e-6), frr = safeEval(f, r + 1e-6);
-    const scale = Math.max(1, Math.abs(fr));
+    const amp = Math.max(Math.abs(fl), Math.abs(frr), Math.abs(fr), 1e-30);
     const residual = Math.abs(fr);
-    const continuous = isFinite(fl) && isFinite(frr) && Math.abs(fl - fr) <= 1e3 * scale && Math.abs(frr - fr) <= 1e3 * scale;
-    roots.push({ r: r, kind: kind, residual: residual, continuous: continuous });
+    const tol = Math.max(1e-9, 1e-6 * amp);
+    const continuous = isFinite(fl) && isFinite(frr) && Math.abs(fl - fr) <= 1e3 * amp && Math.abs(frr - fr) <= 1e3 * amp;
+    roots.push({ r: r, kind: kind, residual: residual, continuous: continuous, tol: tol });
   };
   let xPrev = a, fPrev = safeEval(f, a);
   for (let i = 1; i <= n; i++) {
@@ -535,7 +537,7 @@ function __calFindRoots(f, a, b, n) {
       if (Math.abs(safeEval(f, cand)) <= Math.max(tol, 1e-6 * Math.max(1, Math.abs(cand)))) addRoot(cand, 'even-minimum');
     }
   }
-  return roots.filter(function(q){ return q.residual <= 1e-4 * Math.max(1, Math.abs(q.r)); });
+  return roots.filter(function(q){ return q.residual <= q.tol; });
 }
 
 function taylor(f, x, order = 5) {

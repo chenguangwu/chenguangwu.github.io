@@ -295,7 +295,15 @@ function __ndErfc(x){
 }
 function __ndPhi(z){ return z>=0 ? 1-0.5*__ndErfc(z/Math.SQRT2) : 0.5*__ndErfc(-z/Math.SQRT2); }
 function __ndTail(z){ return z>=0 ? 0.5*__ndErfc(z/Math.SQRT2) : 1-__ndPhi(z); }
+function __ndNearG(z){
+  // |z|≤0.5 时 Φ(z) 相对 0.5 的增量 g(z)=φ(0)·(z−z³/6+z⁵/40)。
+  // 只在增量 g 上求差、不先回加 0.5，避免两个近 0.5 的 CDF 相减发生灾难性抵消
+  // （σ 极大、端点近 0 时真实概率是可表示的次正规数，回加 0.5 后增量会被 ULP 吞掉）。
+  var c=0.3989422804014327, z2=z*z;
+  return c*z*(1 - z2/6 + z2*z2/40);
+}
 function __ndInterval(z1,z2){
+  if(Math.abs(z1)<=0.5 && Math.abs(z2)<=0.5) return __ndNearG(z2)-__ndNearG(z1);
   // 按所在半轴选择尾概率相减，避免两个接近 1 的 CDF 相减产生消减误差。
   if(z1>=0) return __ndTail(z1)-__ndTail(z2);
   if(z2<=0) return __ndPhi(z2)-__ndPhi(z1);
