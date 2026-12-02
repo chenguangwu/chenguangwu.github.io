@@ -1010,6 +1010,13 @@ const CASES = [
     ref: "C片 明细 CSV 须带各年原始工作量与截断警告：5 年各 5000 合计 25000 > 总工作量 10000，单位折旧 = 9000/10000 = 0.9，前两年各 4500 提满 9000，其后截为 0（overflow）。导出表头含「当年工作量」列、逐行回显 5000，末行备注写明超总量已截封顶；旧导出只有折旧/净值、无工作量列与警告。默认 yearUnits 合计 10000 不超额 ⇒ 不命中备注行。",
   },
   {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "1000", life: "5", totalUnits: "10000", yearUnits: "5000,5000,5000,5000,5000" },
+    clicks: ["var csv='';ToolBox.downloadText=function(n,c){csv=String(c);};exportCSV();var note=csv.split(String.fromCharCode(10)).filter(function(r){return r.indexOf('备注')===0;})[0]||'';var ok=note.split(',').length===2&&note.indexOf('10,000')<0&&note.indexOf('总工作量 10000')>=0;document.getElementById('__tbProbe').textContent='DEPCSVCOL '+(ok?'OK':'BAD '+note);"],
+    expect: ["DEPCSVCOL OK"],
+    ref: "备注行必须保持单个 CSV 字段：总工作量不得用 toLocaleString 写成 10,000（逗号会把备注拆成多列），改为原始 10000；整行按逗号 split 后应恰好 2 列。",
+  },
+  {
     slug: "finance/break-even-calculator",
     inputs: { price: "10", vc: "6", fc: "10000" },
     expect: ["盈亏平衡销量(件,向上取整)", "2500"],
