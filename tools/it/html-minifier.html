@@ -268,7 +268,8 @@ function escapeForRegex(s){return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}
 
 // 块级标签：只在这些标签边界删除多余空白；行内标签（span/a/em/strong…）两侧的单空格必须保留，
 // 否则 `<span>a</span> <span>b</span>` 会被压成 `ab`，可见文本语义被改变。
-var TB_BLOCK_TAGS = /^(?:html|head|body|div|p|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|h[1-6]|section|header|footer|main|article|aside|nav|figure|figcaption|form|fieldset|legend|dl|dt|dd|blockquote|pre|br|hr|address|details|summary|canvas|video|audio|iframe|script|style|meta|link|title|colgroup|col|caption)$/;
+// 注意：canvas/video/audio/iframe 属替换元素，CSS 可将其设为 inline，不应仅凭标签名判为块级边界。
+var TB_BLOCK_TAGS = /^(?:html|head|body|div|p|ul|ol|li|table|thead|tbody|tfoot|tr|td|th|h[1-6]|section|header|footer|main|article|aside|nav|figure|figcaption|form|fieldset|legend|dl|dt|dd|blockquote|pre|br|hr|address|details|summary|script|style|meta|link|title|colgroup|col|caption)$/;
 
 // 只按「标签 / 文本节点」切分：标签内部（含属性值里的连续空格）原样穿过，不参与空白折叠。
 function tbTokenizeHtml(html){
@@ -280,10 +281,11 @@ function tbTokenizeHtml(html){
     // 裸 `<`（非标签起始，如 `a < b`）按普通文本处理
     if(!/[A-Za-z\/!?]/.test(nx)){ text+='<'; i++; continue; }
     flush();
-    var end=-1;
+    var end=-1; var isComment=false;
     if(html.substr(i,4)==='<!--'){
       end=html.indexOf('-->',i+4);
       end=end===-1?html.length:end+3;
+      isComment=true;
     }else{
       var quote='';
       for(var j=i+1;j<html.length;j++){
@@ -297,8 +299,8 @@ function tbTokenizeHtml(html){
     var tag=html.slice(i,end);
     var mm=tag.match(/^<\/?\s*([A-Za-z][A-Za-z0-9:-]*)/);
     tokens.push({
-      type:'tag', value:tag,
-      block:!!(mm&&TB_BLOCK_TAGS.test(mm[1].toLowerCase()))
+      type:isComment?'comment':'tag', value:tag,
+      block:!!(!isComment&&mm&&TB_BLOCK_TAGS.test(mm[1].toLowerCase()))
     });
     i=end;
   }
@@ -309,7 +311,11 @@ function tbTokenizeHtml(html){
 function collapseHtmlWhitespace(html,safeMode){
   var tokens=tbTokenizeHtml(html);
   for(var k=0;k<tokens.length;k++){
-    if(tokens[k].type==='text') tokens[k].value=tokens[k].value.replace(/\s+/g,' ');
+    if(tokens[k].type==='text'){
+      // 仅折叠 HTML 可折叠空白（space/tab/CR/LF/FF/VT）；保留 U+00A0、U+202F 等不换行空格，
+      // 它们在排版上有语义，不能被压成普通空格。
+      tokens[k].value=tokens[k].value.replace(/[ \t\r\n\f\v]+/g,' ');
+    }
   }
   var out='';
   for(var idx=0;idx<tokens.length;idx++){
@@ -350,9 +356,14 @@ function minify(){
     return '\u0000PROTECT'+(protectedBlocks.length-1)+'\u0000';
   });
 
-  // 移除 HTML 注释（保留条件注释）
+  // 移除 HTML 注释（保留条件注释；注释按词法节点识别，不碰属性值内的注释样文本）
   if(removeComments){
-    result=result.replace(/<!--(?!\[if)[\s\S]*?-->/g,'');
+    const toks=tbTokenizeHtml(result);
+    result=toks.filter(t=>{
+      if(t.type!=='comment') return true;
+      // 保留条件注释 <!--[if ...]> 与 <![endif]-->
+      return /^<!--\s*\[if|<!\[endif/i.test(t.value);
+    }).map(t=>t.value).join('');
   }
 
   if(collapseWhitespace){
