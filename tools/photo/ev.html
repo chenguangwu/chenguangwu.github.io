@@ -114,7 +114,7 @@
     <h2 data-zh="📣 曝光值 EV">📣 Exposure Value (EV) Reference</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据光圈、快门、ISO 计算曝光值。">Reference common exposure values (EV) for typical lighting scenes and map them to aperture, shutter speed and ISO combinations.</p>
     <div class="input-row"><label for="aperture">光圈 f 值</label><input type="number" id="aperture" value="2.8" step="any" oninput="calc()" placeholder="如 2.8"></div>
-    <div class="input-row"><label for="shutter">快门时间 s</label><input type="number" id="shutter" value="0.01" step="any" oninput="calc()" placeholder="如 0.01"></div>
+    <div class="input-row"><label for="shutter">快门时间 s</label><input type="text" id="shutter" value="0.01" oninput="calc()" placeholder="如 0.01 或 1/125"></div>
     <div class="input-row"><label for="iso">ISO</label><input type="number" id="iso" value="100" step="any" oninput="calc()" placeholder="如 100"></div>
     <div class="toolbar">
       <div id="evPresets"></div>
@@ -339,14 +339,27 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function parseShutterEv(s){
+  s=String(s==null?'':s).trim();
+  if(s==='')return null;
+  var frac=/^(-?\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(s);
+  if(frac){ var __den=parseFloat(frac[2]); if(!(__den>0))return null; return parseFloat(frac[1])/__den; }
+  if(!/^-?\d+(\.\d+)?$/.test(s))return null;
+  var n=parseFloat(s);
+  return isNaN(n)?null:n;
+}
 function calc(){
     var __ig=__tbInputGuard(['aperture', 'shutter', 'iso'],(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?["Aperture f-number","Shutter speed (s)","ISO"]:["光圈 f 值", "快门时间 s", "ISO"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const aperture = +document.getElementById('aperture').value || 0;
-  const shutter = +document.getElementById('shutter').value || 0;
+  const shutter = parseShutterEv(document.getElementById('shutter').value);
   const iso = +document.getElementById('iso').value || 0;
   const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   if(!isFinite(aperture)||aperture<=0){
     ToolBox.setResult('result', __en?'Aperture f-number must be positive.':'光圈 f 值须为正数。');
+    return;
+  }
+  if(shutter===null||!isFinite(shutter)||shutter<=0){
+    ToolBox.setResult('result', __en?'Shutter speed must be a positive number or a valid fraction such as 1/125.':'快门时间须为正数，或 1/125 这样的有效分数。');
     return;
   }
   let html = '';

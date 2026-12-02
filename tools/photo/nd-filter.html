@@ -291,7 +291,7 @@ function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
-  var _REQ=['base', 'stops', 'target'];
+  var _REQ=['base', 'stops'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
@@ -313,7 +313,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"base": "base", "target": "target"};
+  var __D={"base": "base"};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -323,6 +323,30 @@ function __tbInputGuardCore(_ids,_labels){
       if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
       return __TPL2.replace('%s',__D[_ids[_d]]);
     }
+  }
+  // 基准/目标快门须为正有限数，ND 档数须为有限非负数
+  var __enNd=false;
+  try{ __enNd=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false; }catch(e){}
+  var __POSND=__enNd?'「%s」 must be a positive number greater than 0.':'「%s」必须为大于 0 的正数。';
+  var __NONNEG=__enNd?'「%s」 must not be negative.':'「%s」不能为负数。';
+  for(var _p=0;_p<_ids.length;_p++){
+    if(_ids[_p]==='target') continue;
+    var _pe=document.getElementById(_ids[_p]);
+    if(!_pe) continue;
+    var _praw=String(_pe.value==null?'':_pe.value).trim();
+    if(_praw==='') continue;
+    var _pnum=parseFloat(_praw);
+    if(isNaN(_pnum)||!isFinite(_pnum)) continue;
+    if(_ids[_p]==='stops'){
+      if(_pnum<0){
+        if(_pe.classList&&_pe.classList.add)_pe.classList.add('input-error');
+        return __NONNEG.replace('%s',(_labels&&_labels[_p])||_ids[_p]);
+      }
+    } else if(_pnum<=0){
+      if(_pe.classList&&_pe.classList.add)_pe.classList.add('input-error');
+      return __POSND.replace('%s',(_labels&&_labels[_p])||_ids[_p]);
+    }
+    if(_pe.classList&&_pe.classList.remove)_pe.classList.remove('input-error');
   }
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
   var _nums=[];
@@ -341,6 +365,11 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function fmtMult(v){
+  if(!isFinite(v)) return String(v);
+  return String(Number(v.toPrecision(3)));
+}
+
 function fmtSec(v){
   if(!isFinite(v)) return String(v);
   if(v >= 1) return v.toFixed(2);
@@ -351,16 +380,24 @@ function fmtSec(v){
 
 function calc(){
     var __ig=__tbInputGuard(['base', 'stops', 'target'],["基准快门 秒", "ND 档数", "目标快门 秒"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+const __enNd=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
 const base = +document.getElementById('base').value || 0;
   const stops = +document.getElementById('stops').value || 0;
-  const target = +document.getElementById('target').value || 0;
+  const __tRaw=String(document.getElementById('target').value==null?'':document.getElementById('target').value).trim();
+  const target = __tRaw===''?NaN:+document.getElementById('target').value;
   let html = '';
   const __v0 = (base*Math.pow(2,stops));
   html += `<p>新快门：<strong style="font-size:18px;color:var(--primary);">${fmtSec(__v0)}</strong> s</p>`;
   const __v1 = (Math.pow(2,stops));
-  html += `<p>延长倍数：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(0)}</strong> ×</p>`;
-  const __v2 = (Math.log2(target/base));
-  html += `<p>达标档数：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(1)}</strong> 档</p>`;
+  html += `<p>延长倍数：<strong style="font-size:18px;color:var(--primary);">${fmtMult(__v1)}</strong> ×</p>`;
+  if(__tRaw===''){
+    html += `<p style="color:var(--text-muted);">${__enNd?'Enter a target shutter to compute required stops.':'填写目标快门后可反算所需档数。'}</p>`;
+  } else if(isFinite(target)&&target>0){
+    const __v2 = (Math.log2(target/base));
+    html += `<p>达标档数：<strong style="font-size:18px;color:var(--primary);">${__v2.toFixed(1)}</strong> 档</p>`;
+  } else {
+    html += `<p style="color:var(--danger);">${__enNd?'Target shutter must be a positive number.':'目标快门须为正数，反算档数暂不显示。'}</p>`;
+  }
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
