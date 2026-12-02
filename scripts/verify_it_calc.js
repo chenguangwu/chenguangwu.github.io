@@ -884,6 +884,13 @@ const CASES = [
   {
     slug: "it/team-name-generator",
     inputs: {},
+    clicks: ["generate();var src=String(copyResult);document.getElementById('__tbProbe').textContent='TNCOPY '+((src.indexOf('.code-row')>=0&&src.indexOf('join(')>=0&&src.indexOf('textContent')>=0)?'OK':'BAD');"],
+    expect: ["TNCOPY OK"],
+    ref: "批量队名逐条取 .code-row 文本并用换行连接；旧实现直取容器 textContent，多条名字之间无分隔被拼成一词。",
+  },
+  {
+    slug: "it/team-name-generator",
+    inputs: {},
     clicks: ["var modes=['word','number','symbol'],rs=[];for(var m=0;m<modes.length;m++){document.getElementById('seed').value='x'+m;document.getElementById('domain').value='creative';document.getElementById('style').value='classical';document.getElementById('maxLen').value='6';document.getElementById('suffixMode').value=modes[m];document.getElementById('count').value='30';generate();var ns=String(document.getElementById('output').innerHTML).split('</div>').map(function(s){return s.replace(/<[^>]*>/g,'');}).filter(function(s){return s.length;});rs.push(ns.length===30&&ns.every(function(s){return s.length>0&&s.length<=6;})?'Y':'N');}document.getElementById('__tbProbe').textContent='TNMODE='+rs.join('');"],
     expect: ["TNMODE=YYY"],
     ref: "IT-N549 复核重做：词库、数字、符号三类后缀在短 maxLen=6 下都必须不超限且非空。数字/符号后缀长度固定可保留，词库后缀走可用候选筛选；硬夹保险丝保证任何模式都不会出现空名或 >6 字符。默认态不产生该串。"
@@ -3232,6 +3239,12 @@ const CASES = [
     inputs: { q: "cat" },
     expect: ["共 1 个 emoji（点击复制） 🐱"],
     ref: "关键词 cat 命中的唯一 emoji 及其计数与复制提示组成连续串；默认关键词命中集合不同，不命中。",
+  },
+  {
+    slug: "it/emoji-picker",
+    clicks: ["var src=String(copyEmoji);document.getElementById('__tbProbe').textContent='EMCOPY '+((src.indexOf('!!document.execCommand')>=0&&src.indexOf('复制失败')>=0)?'OK':'BAD');"],
+    expect: ["EMCOPY OK"],
+    ref: "复制结果必须回读 execCommand 返回值并在失败时给出手动复制提示；旧实现忽略返回值与异常，失败仍显示“已复制”。",
   },
   {
     slug: "it/html-minifier",
