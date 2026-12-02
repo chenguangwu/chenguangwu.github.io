@@ -322,19 +322,24 @@ function detectBytes(bytes){
   else if (bytes[0] === 0xFF && bytes[1] === 0xFE){ bom = 'UTF-16LE BOM'; data = bytes.slice(2); }
   else if (bytes[0] === 0xFE && bytes[1] === 0xFF){ bom = 'UTF-16BE BOM'; data = bytes.slice(2); }
 
+  const BOM_ENC = {'UTF-8 BOM':'utf-8','UTF-16LE BOM':'utf-16le','UTF-16BE BOM':'utf-16be'};
   const results = [];
   for (const c of BYTE_DECODERS){
     let text = null;
     try{
       text = new TextDecoder(c.enc, { fatal: true }).decode(new Uint8Array(data));
     }catch(e){ text = null; }
-    if (text === null) results.push({ label: c.label, text: null, score: -Infinity });
-    else results.push({ label: c.label, text: text, score: scoreText(text) });
+    if (text === null) results.push({ label: c.label, enc: c.enc, text: null, score: -Infinity });
+    else results.push({ label: c.label, enc: c.enc, text: text, score: scoreText(text) });
   }
 
   const ok = results.filter(r => r.text !== null).sort((a, b) => b.score - a.score);
-  window.__charsetCandidates = ok.map(function(r){ return {label:r.label, text:r.text}; });
-  window.__charsetCopyText = ok.length ? ok[0].text : '';
+  // BOM 是强证据：把 BOM 标注的编码排在候选与默认复制首位；其余候选仍列出供对照。
+  let bomMatch = null;
+  if (bom && BOM_ENC[bom]) bomMatch = ok.find(r => r.enc === BOM_ENC[bom]) || null;
+  const ordered = bomMatch ? [bomMatch].concat(ok.filter(r => r !== bomMatch)) : ok;
+  window.__charsetCandidates = ordered.map(function(r){ return {label:r.label, text:r.text}; });
+  window.__charsetCopyText = ordered.length ? ordered[0].text : '';
   let html = '<p>输入按十六进制字节串处理：共 ' + data.length + ' 字节' + (bom ? '（识别到 ' + bom + '）' : '') + '。</p>';
   if (!ok.length){
     return html + '<p style="color:var(--danger)">❌ 所有候选编码都无法严格解码，字节序列可能已损坏或不是完整文本。</p>';
@@ -350,8 +355,13 @@ function detectBytes(bytes){
       '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">' + escOut(r.text === null ? '—' : r.text.slice(0, 60)) + '</td></tr>';
   }
   html += '</tbody></table>';
-  const top = ok[0], tie = ok.filter(r => r.score === top.score);
-  if (tie.length > 1){
+  const top = ordered[0], tie = ok.filter(r => r.score === top.score);
+  if (bomMatch){
+    let conf = '';
+    const alt = ok.find(r => r !== bomMatch && r.score > bomMatch.score);
+    if (alt) conf = '；注意：另有候选 ' + escOut(alt.label) + ' 可读性分更高，但 BOM 为强证据，仍以 BOM 标注编码为准，请结合来源复核。';
+    html += '<p>结论：识别到 ' + escOut(bom) + '，按强证据判为 <b>' + escOut(bomMatch.label) + '</b>' + conf + '。</p>';
+  } else if (tie.length > 1){
     html += '<p>结论：' + escOut(tie.map(r => r.label).join(' / ')) + ' 均可严格解码且可读性并列，字节区间重叠，<b>无法仅凭字节区分</b>，请结合语种与数据来源确认。</p>';
   } else {
     html += '<p>结论：最可能为 <b>' + escOut(top.label) + '</b>（可读性分 ' + top.score + '）；仍属概率判断，请结合来源确认。</p>';
@@ -388,9 +398,11 @@ function detect() {
   const p = charProfile(t);
   const profile = '字符构成：中日韩字符 ' + p.cjk + ' · 拉丁字母 ' + p.latin + ' · 替换符 ' + p.repl + ' · 控制字符 ' + p.ctrl;
 
+  // 文本分析结果可能合法包含 NaN/Infinity 字样，不得把输入文本当计算结果做无效值守卫。
   const __h0=`<p>${escOut(extra)}</p>` +
     `<p>修复输出：</p><p>${escOut(fixed === null ? t : fixed)}</p>` +
-    `<p style="font-size:12px;color:var(--text-muted);">${escOut(profile)}</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('out').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('out').innerHTML=__h0;
+    `<p style="font-size:12px;color:var(--text-muted);">${escOut(profile)}</p>`;
+  document.getElementById('out').innerHTML=__h0;
 }
 
 function copyResult() {
