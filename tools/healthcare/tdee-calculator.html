@@ -377,6 +377,15 @@ function calcMacros(calories,weight,goal){
   return {protein,carbs,fat,proteinPerKg,proteinRatio,carbsRatio,fatRatio};
 }
 
+function __tdeeClearResults(){
+  var gc=document.getElementById('goalContent'); if(gc) gc.innerHTML='';
+  var wp=document.getElementById('weightPredContent'); if(wp) wp.innerHTML='';
+  ['calorieChart','macroChart'].forEach(function(id){
+    var c=document.getElementById(id);
+    if(c && c.getContext){ var ctx=c.getContext('2d'); ctx.clearRect(0,0,c.width,c.height); }
+  });
+}
+
 function calc(){
   var errEl=document.getElementById('tdeeError');
   if(errEl) errEl.textContent='';
@@ -389,19 +398,19 @@ function calc(){
   if(!age||!h||!w){
     document.getElementById('tdeeValue').textContent='--';
     if(errEl) errEl.textContent='⚠ 请填写年龄、身高与体重。';
+    __tdeeClearResults();
     return;
   }
   if(age<18||age>120||h<100||h>250||w<20||w>300||(!isNaN(bf)&&(bf<0||bf>70))){
     document.getElementById('tdeeValue').textContent='--';
     if(errEl) errEl.textContent='⚠ 本工具仅适用于 18–120 岁成年人；身高 100–250 cm，体重 20–300 kg；体脂率如填写须在 0–70%。未成年人请使用儿童青少年方法或专业评估。';
+    __tdeeClearResults();
     return;
   }
 
   const bmrResult=calcBMR(age,h,w,bf);
   const bmr=Math.round(bmrResult.value);
   const tdee=Math.round(bmr*act);
-
-  const __g2=tdee;document.getElementById('tdeeValue').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   let targetCal=tdee;
   let rate='';
@@ -414,6 +423,15 @@ function calc(){
   }else{
     rate='维持当前体重';
   }
+
+  if(!isFinite(targetCal)||targetCal<=0){
+    document.getElementById('tdeeValue').textContent='--';
+    if(errEl) errEl.textContent='⚠ 当前估算条件下无法安全给出目标热量，请核对输入或咨询专业评估。';
+    __tdeeClearResults();
+    return;
+  }
+
+  const __g2=tdee;document.getElementById('tdeeValue').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   const macros=calcMacros(targetCal,w,currentGoal);
   updateGoalContent(targetCal,w,macros,currentGoal,rate,tdee);
@@ -573,9 +591,9 @@ function drawMacroChart(macros){
   ctx.clearRect(0,0,w,h);
 
   const items=[
-    {label:'蛋白质',grams:macros.protein,kcal:macros.protein*4,color:'#ef5350'},
-    {label:'碳水化合物',grams:macros.carbs,kcal:macros.carbs*4,color:'#4fc3f7'},
-    {label:'脂肪',grams:macros.fat,kcal:macros.fat*9,color:'#ffca28'}
+    {label:'蛋白质',grams:macros.protein,kcal:macros.protein*4,kpg:4,color:'#ef5350'},
+    {label:'碳水化合物',grams:macros.carbs,kcal:macros.carbs*4,kpg:4,color:'#4fc3f7'},
+    {label:'脂肪',grams:macros.fat,kcal:macros.fat*9,kpg:9,color:'#ffca28'}
   ];
 
   const maxKcal=Math.max(...items.map(i=>i.kcal))*1.1;
@@ -622,7 +640,7 @@ function drawMacroChart(macros){
 
     ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--text-light');
     ctx.fillText(item.label,x+barW/2,h-22);
-    ctx.fillText('×4 kcal/g',x+barW/2,h-8);
+    ctx.fillText('×'+item.kpg+' kcal/g',x+barW/2,h-8);
   });
 }
 
@@ -763,21 +781,32 @@ function switchTab(tab,btn){
   calc();
 }
 
+function localDateStrT(d){ function q(x){return x<10?'0'+x:x;} return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate()); }
+function localTimeStrT(d){ function q(x){return x<10?'0'+x:x;} return q(d.getHours())+':'+q(d.getMinutes()); }
+
 function saveRecord(){
   const age=parseInt(document.getElementById('age').value);
   const h=parseFloat(document.getElementById('height').value);
   const w=parseFloat(document.getElementById('weight').value);
   const bf=parseFloat(document.getElementById('bf').value);
   const act=parseFloat(document.getElementById('act').value);
-  if(!age||!h||!w){
-    ToolBox.showToast(i18nText('toast.msg715'),'warning');
+  const errEl=document.getElementById('tdeeError');
+  const valEl=document.getElementById('tdeeValue');
+  const invalid=!age||!h||!w||age<18||age>120||h<100||h>250||w<20||w>300||(!isNaN(bf)&&(bf<0||bf>70))
+    || (errEl && errEl.textContent) || !valEl || valEl.textContent==='--';
+  if(invalid){
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No valid result to save':'当前没有可保存的有效结果'),'warning');
     return;
   }
   const bmr=calcBMR(age,h,w,bf).value;
   const tdee=Math.round(bmr*act);
+  if(!isFinite(tdee)||tdee<=0){
+    ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No valid result to save':'当前没有可保存的有效结果'),'warning');
+    return;
+  }
   const record={
-    date:new Date().toISOString().split('T')[0],
-    time:new Date().toTimeString().slice(0,5),
+    date:localDateStrT(new Date()),
+    time:localTimeStrT(new Date()),
     age,height:h,weight:w,bodyFat:bf||null,activity:act,
     bmr:Math.round(bmr),tdee,gender,goal:currentGoal
   };
@@ -816,12 +845,17 @@ function __tdee_calculatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    out.gender=gender;
+    out.currentGoal=currentGoal;
     return out;
 }
 function __tdee_calculatorResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    var val=document.getElementById('tdeeValue');
+    var gc=document.getElementById('goalContent');
+    var t='';
+    if(val && val.textContent && val.textContent!=='--') t=val.textContent+' kcal/日';
+    if(gc && gc.textContent) t+=' '+(gc.textContent||'');
+    t=t.replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);
@@ -853,6 +887,14 @@ function __tdee_calculatorRender(keys,rk,en){
         TBKit.history.mount('#tdee_calculatorHist',function(rec){
             __tdee_calculator_skip=true;
             try{
+                if(rec.gender){
+                    gender=rec.gender;
+                    document.querySelectorAll('.gender-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.gender===gender));
+                }
+                if(rec.currentGoal){
+                    currentGoal=rec.currentGoal;
+                    document.querySelectorAll('.goal-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.goal===currentGoal));
+                }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -923,7 +965,14 @@ function __tdee_calculatorPresets(){
     TBKit.preset.bar('#tdee_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'age':'30', 'height':'170', 'weight':'65', 'act':'1.55'}},
   {'label':'久坐男性','labelEn':'Sedentary male','values':{'age':'30','height':'175','weight':'80','act':'1.2'}},
   {'label':'中度活动','labelEn':'Moderate','values':{'age':'28','height':'165','weight':'60','act':'1.55'}},
-  {'label':'高强度','labelEn':'Athlete','values':{'age':'25','height':'180','weight':'75','act':'1.9'}}],function(){ calc(); });
+  {'label':'高强度','labelEn':'Athlete','values':{'age':'25','height':'180','weight':'75','act':'1.9'}}],function(){
+    gender='male';
+    document.querySelectorAll('.gender-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.gender==='male'));
+    currentGoal='maintain';
+    document.querySelectorAll('.goal-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.goal==='maintain'));
+    var bfEl=document.getElementById('bf'); if(bfEl) bfEl.value='';
+    calc();
+  });
 }
 var __tdee_calculator_f0=(typeof calc==='function')?calc:null;
 if(__tdee_calculator_f0){
