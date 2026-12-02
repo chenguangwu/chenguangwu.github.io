@@ -844,6 +844,24 @@ const CASES = [
     ref: "rebeccapurple 不在 rgb/hsl/透明色正则与关键词白名单内，残留词检测应返回 error，不能只取两个 hex 继续输出确定对比度。"
   },
   {
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(red, #000, #fff)');document.getElementById('__tbProbe').textContent='GNAMED '+(g&&g.error?'OK':'BAD');"],
+    expect: ["GNAMED OK"],
+    ref: "命名色 red 在非 hex 黑名单内须直接拒绝分析，不能只对后两个 hex 输出确定对比度。"
+  },
+  {
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#ff000080, #000, #fff)');document.getElementById('__tbProbe').textContent='GALPHA '+(g&&g.error?'OK':'BAD');"],
+    expect: ["GALPHA OK"],
+    ref: "八位 hex 带 alpha 须显式拒绝透明合成分析，不能跳过该色标用剩余色标冒充完整结果。"
+  },
+  {
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(rgb(255,0,0), #000, #fff)');document.getElementById('__tbProbe').textContent='GRGB '+(g&&g.error?'OK':'BAD');"],
+    expect: ["GRGB OK"],
+    ref: "rgb() 函数色在非 hex 过滤名单内须拒绝，不做部分对比度分析。"
+  },
+  {
     slug: "design/grid-pattern",
     inputs: { cellSize: "28", lineWidth: "3", lineColor: "#a855f7", bgColor: "#fef3c7" },
     expect: ["linear-gradient(90deg, #a855f7 3px, transparent 3px); background-size: 28px 28px;"],
@@ -4072,6 +4090,10 @@ const CASES = [
 },
 { slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["Enter Slide count; previous results cleared."], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）：改为逐项校验，首个空项给出明确提示并清空旧结果" },
 { slug:"design/photo-storage-calculator", inputs:{"count":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"design/photo-storage-calculator",
+  clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/photo-storage-calculator.html','utf8');var ok=src.indexOf('__photo_storage_calculatorScore(res)===0')>=0;document.getElementById('__tbProbe').textContent='PHOTOINV '+(ok?'OK':'BAD');"],
+  expect:["PHOTOINV OK"],
+  ref:"拍摄数量为负或小数时结果文本含错误标记；extras 历史采集须在 score=0 时直接 return，不得把错误快照写入共享历史。" },
 
   // 第883批
     {

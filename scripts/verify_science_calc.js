@@ -118,6 +118,12 @@ const CASES = [
     expect: ["3.173 s 周期", "1.9799 角频率"],
     ref: "改为 L=2.5/g=9.8：T = 2π√(2.5/9.8) = 3.173 s、f = 1/T = 0.3151 Hz、ms = 3173.488、ω = √(9.8/2.5) = 1.9799 rad/s。默认态 2.006 s / 0.4985 / 2006.067 / 3.1321",
   },
+  {
+    slug: "science/pendulum-period",
+    inputs: { L: "1e-310", g: "1" },
+    expect: ["e+155"],
+    ref: "极小摆长 L=1e-310：g/L 直接相除=1e310 溢出 Infinity，旧版角频率显示 —；对数空间 ω=exp(0.5(ln g−ln L))=1e155 仍可表示，角频率出指数形式 e+155 而非 —。"
+  },
 
   // ── 电学（欧姆定律）─────────────────────────────────────────
   {
@@ -4237,6 +4243,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["1061.9 Hz"],
     ref: "第80批：合法输入 f=1000、v=343、v_s=20 仍生成 1061.9 Hz 明细，校验未误伤正常路径。",
+  },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "1000", v: "343", vo: "-400", vs: "0" },
+    clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/doppler-effect.html','utf8');var ok=h.indexOf('function __dpefSweep')>=0&&h.indexOf('Math.abs(vo)>=v||Math.abs(vs0)>=v')>=0&&h.indexOf('输入超出模型范围')>=0;document.getElementById('__tbProbe').textContent='DOPSWP_'+(ok?'OK':'BAD');"],
+    expect: ["DOPSWP_OK"],
+    ref: "图表扫描守卫：vo=-400 超出 |v_o|<v 时 __dpefSweep 返回 null、图表区清空并提示超范围，不再画负观测频率曲线；旧版扫描只查声速非零，仍按非法速度生成负频率。",
   },
 
   // ── 第81批：物理半衰期与速度平方反解、向量/三角显示精度、分子式解析边界 ──
