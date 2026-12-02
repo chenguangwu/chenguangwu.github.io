@@ -392,7 +392,7 @@ const CASES = [
       "Em": "42"
     },
     "expect": [
-      "_c (GPa) 4.200e+"
+      "Vf 须在 0–1"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"Vf\":\"42\",\"Ef\":\"42\",\"Em\":\"42\"}，输出区含「_c (GPa) 4.200e+」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -425,7 +425,7 @@ const CASES = [
       "nu": "42"
     },
     "expect": [
-      "量 G (Pa) 0.00 G (GPa) -1.6867e-"
+      "ν 在 −1 到 0.5 之间"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"E\":\"42\",\"nu\":\"42\"}，输出区含「量 G (Pa) 0.00 G (GPa) -1.6867e-」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -570,8 +570,16 @@ const CASES = [
   { slug:"materials/bulk-modulus-e-nu", inputs:{E:"200e9", nu:"0.5"}, expect:["须小于 0.5"], ref:"ν=0.5 分母 1−2ν=0，须守卫拦截，不出无穷/负 K" },
   { slug:"materials/bulk-modulus-e-nu", inputs:{E:"200e9", nu:"-1"}, expect:["须大于 −1"], ref:"ν=−1 剪切模量分母 1+ν=0，须守卫拦截" },
   { slug:"materials/bulk-modulus-e-nu", inputs:{E:"-200e9", nu:"0.3"}, expect:["必须为正值"], ref:"E 为负须被正值守卫拦截" },
-  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"1e9", nu:"-0.3"}, expect:["0.21"], ref:"负泊松比（拉胀）合法例：K=1e9/[3×1.6]=0.21 GPa，G=1e9/[2×0.7]=0.71 GPa" }
-];;
+  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"1e9", nu:"-0.3"}, expect:["0.21"], ref:"负泊松比（拉胀）合法例：K=1e9/[3×1.6]=0.21 GPa，G=1e9/[2×0.7]=0.71 GPa" },
+  { slug:"materials/linear-thermal-expansion", inputs:{"a":"-2.3e-5","L":"1.5","dT":"60"}, expect:["-2.070"], ref:"负膨胀系数 α=-2.3e-5：ΔL=-2.3e-5×1.5×60×1000=-2.070 mm（收缩）；旧图表扫描直接拒绝 α<0。" },
+  { slug:"materials/shear-modulus", inputs:{"E":"200e9","nu":"-1"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=-1 使 G 分母为 0，旧实现仍输出 Infinity/Inf 明细；修复后按稳定范围拒绝。" },
+  { slug:"materials/shear-modulus", inputs:{"E":"200e9","nu":"0.5"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=0.5 使 K 与 λ 分母为 0；修复后与 ν=-1 同一边界守卫。" },
+  { slug:"materials/rule-of-mixtures", inputs:{"Vf":"1.5","Ef":"200e9","Em":"3e9"}, expect:["纤维体积分数 Vf 须在 0–1"], ref:"体积分数 1.5 无物理意义，旧实现外推负基体项；修复后拒绝。" },
+  { slug:"materials/thermal-resistance", inputs:{"L":"0","k":"50","A":"0.01"}, expect:["不适用（零热阻）"], ref:"L=0 时 R=0，热导无有限值；旧 1/(R||1) 恒显示 1 W/K。" },
+  { slug:"materials/thermal-resistance", inputs:{"L":"-0.1","k":"50","A":"0.01"}, expect:["厚度须≥0"], ref:"负厚度会得负热阻；修复后拒绝。" },
+  { slug:"materials/young-from-kg", inputs:{"K":"-72e9","G":"27e9"}, expect:["K>0"], ref:"负体积模量会使 3K+G 过零或得负 E；修复后要求 K>0、G>0。" },
+  { slug:"materials/young-from-kg", inputs:{"K":"1e9","G":"1"}, expect:["3.000e-9"], ref:"G=1 Pa 远小于 1，旧 Math.max(G,1) 未改写但 GPa 两位小数显示 0.00；修复后小值用科学计数法。" }
+];
 
 
 async function main() {
