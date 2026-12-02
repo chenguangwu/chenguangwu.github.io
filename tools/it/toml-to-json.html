@@ -340,7 +340,7 @@ function tVal(s){
   if(s==='false') return false;
   // 内联表 { a = 1, b = "x" }
   if(c0==='{'){
-    var inner=s.slice(1, s.lastIndexOf('}')), o={};
+    var inner=s.slice(1, s.lastIndexOf('}')), o=Object.create(null);
     tSplitTop(inner).forEach(function(p){
       var eq=p.indexOf('=');
       if(eq<0) return;
@@ -395,9 +395,14 @@ function parseToml(text){
       if(!hp.length) lineErr(i, '表头为空');
       var o=root;
       for(var pi=0;pi<hp.length-1;pi++){
-        if(o[hp[pi]]===undefined) o[hp[pi]]=Object.create(null);
-        if(o[hp[pi]]===null||typeof o[hp[pi]]!=='object'||(o[hp[pi]] instanceof Array)) lineErr(i, '表路径与已有值冲突：'+hp[pi]);
-        o=o[hp[pi]];
+        var seg=o[hp[pi]];
+        if(seg===undefined){ seg=Object.create(null); o[hp[pi]]=seg; }
+        if(seg instanceof Array){
+          if(!seg.length) lineErr(i, '数组表为空，无法定位嵌套表：'+hp[pi]);
+          seg=seg[seg.length-1];
+        }
+        if(seg===null||typeof seg!=='object'||seg instanceof Array) lineErr(i, '表路径与已有值冲突：'+hp[pi]);
+        o=seg;
       }
       var leaf=hp[hp.length-1];
       if(isArr){
@@ -426,9 +431,14 @@ function parseToml(text){
     if(!kp.length) lineErr(i, '键名为空');
     var oo=cur;
     for(var j=0;j<kp.length-1;j++){
-      if(oo[kp[j]]===undefined) oo[kp[j]]=Object.create(null);
-      if(oo[kp[j]]===null||typeof oo[kp[j]]!=='object'||(oo[kp[j]] instanceof Array)) lineErr(i, '键路径与已有值冲突：'+kp[j]);
-      oo=oo[kp[j]];
+      var seg=oo[kp[j]];
+      if(seg===undefined){ seg=Object.create(null); oo[kp[j]]=seg; }
+      if(seg instanceof Array){
+        if(!seg.length) lineErr(i, '数组表为空，无法定位嵌套键：'+kp[j]);
+        seg=seg[seg.length-1];
+      }
+      if(seg===null||typeof seg!=='object'||seg instanceof Array) lineErr(i, '键路径与已有值冲突：'+kp[j]);
+      oo=seg;
     }
     var lastKey=kp[kp.length-1];
     if(Object.prototype.hasOwnProperty.call(oo,lastKey)) lineErr(i, '重复键：'+key);

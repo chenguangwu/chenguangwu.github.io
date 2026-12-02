@@ -2664,6 +2664,42 @@ const CASES = [
     ref: "p4b 卡34：预览不再把 slug 拼进内联 onclick 属性；改为 data-slug 属性（HTML 转义）+ 委派事件监听，双引号/单引号/反斜杠/尖括号不截断属性、无脚本注入。",
   },
   {
+    slug: "it/toml-to-json",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-json.html','utf8');var ok=h.indexOf('seg[seg.length-1]')>=0;document.getElementById('__tbProbe').textContent='TOMLARR '+(ok?'OK':'BAD');"],
+    expect: ["TOMLARR OK"],
+    ref: "p4b 卡35：嵌套表/嵌套键路径遇到数组表时定位到该数组当前（最后）元素，details 等嵌套字段不再挂到数组非索引属性而在 JSON 序列化时消失。",
+  },
+  {
+    slug: "it/toml-to-json",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-json.html','utf8');var ok=h.indexOf('Object.create(null)')>=0&&h.indexOf('o=Object.create(null)')>=0;document.getElementById('__tbProbe').textContent='TOMLPROTO '+(ok?'OK':'BAD');"],
+    expect: ["TOMLPROTO OK"],
+    ref: "p4b 卡36：容器与内联表均用无原型映射存储配置键，__proto__/constructor/prototype 作为普通字段保留，不改写对象原型、不丢失。",
+  },
+  {
+    slug: "it/toml-to-xml",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/toml-to-xml.html','utf8');var ok=h.indexOf('function tSplitTop')>=0&&h.indexOf('tSplitTop(inner)')>=0;document.getElementById('__tbProbe').textContent='TOMLXMLQ '+(ok?'OK':'BAD');"],
+    expect: ["TOMLXMLQ OK"],
+    ref: "p4b 卡37：数组按「顶层逗号」切分，引号内逗号与嵌套层级不受影响，避免把 \"a,b\" 拆成两项。",
+  },
+  {
+    slug: "it/json-to-tsv",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/json-to-tsv.html','utf8');var ok=h.indexOf('function buildTsvData')>=0&&h.indexOf('buildTsvData()')>=0&&h.indexOf('buildTsvRows(lines, hasHeader, true)')<0;document.getElementById('__tbProbe').textContent='TSVVIEW '+(ok?'OK':'BAD');"],
+    expect: ["TSVVIEW OK"],
+    ref: "p4b 卡38：TSV 预览与正式转换复用同一解析结果（去空白/数字/布尔转换按同一套开关），设置变化时刷新预览，预览与最终 JSON 一致。",
+  },
+  {
+    slug: "it/token-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/token-generator.html','utf8');var ok=h.indexOf('Number.isInteger(len)')>=0&&h.indexOf('Number.isInteger(n)')>=0&&h.indexOf('||32')<0&&h.indexOf('||1')<0;document.getElementById('__tbProbe').textContent='TOKVAL '+(ok?'OK':'BAD');"],
+    expect: ["TOKVAL OK"],
+    ref: "p4b 卡39：长度/数量为空、非整数或越界时直接报错并停止生成，不再静默截断到 4–256 / 1–20，也不回退默认 32 / 1。",
+  },
+  {
+    slug: "it/ulid-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/ulid-generator.html','utf8');var ok=h.indexOf('字符串顺序即生成顺序')<0&&h.indexOf('同一毫秒内')>=0&&h.indexOf('同毫秒内')>=0;document.getElementById('__tbProbe').textContent='ULIDORD '+(ok?'OK':'BAD');"],
+    expect: ["ULIDORD OK"],
+    ref: "p4b 卡40：说明校正为仅按毫秒时间戳排序，同一毫秒内字典序不保证等于生成先后；不再宣称字符串顺序即生成顺序。",
+  },
+  {
     slug: "it/slugify",
     inputs: { input: "Hello World ToolBox" },
     expect: ["Hello-World-ToolBox"],

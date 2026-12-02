@@ -600,28 +600,13 @@ function tsvToJson() {
     const pretty = document.getElementById('t2jFormat').value === 'pretty';
     const indentStr = document.getElementById('t2jIndent').value;
     const indent = indentStr === 'tab' ? '\t' : parseInt(indentStr);
-    const trim = document.getElementById('t2jTrim').checked;
-    const autoNumber = document.getElementById('t2jNumber').checked;
-    const autoBoolean = document.getElementById('t2jBoolean').checked;
-    
-    const lines = input.replace(/\r/g, '').split('\n').filter(l => l.length > 0);
-    if (lines.length === 0) throw new Error('TSV 数据为空');
-    
-    const built = buildTsvRows(lines, hasHeader, trim);
+
+    const built = buildTsvData();
+    if (!built) throw new Error('TSV 数据为空');
     const keys = built.keys;
     const data = built.data;
     const warnings = built.warnings;
-    data.forEach(row => {
-      keys.forEach(k => {
-        let val = row[k];
-        if (autoNumber && typeof val === 'string' && val !== '' && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(val) && String(Number(val)) === val) {
-          row[k] = Number(val);
-        } else if (autoBoolean && (val === 'true' || val === 'false')) {
-          row[k] = val === 'true';
-        }
-      });
-    });
-    
+
     const output = pretty ? JSON.stringify(data, null, indent) : JSON.stringify(data);
     document.getElementById('jsonOutput').value = output;
     currentData = data;
@@ -654,15 +639,34 @@ function parseJsonData() {
   }
 }
 
+function buildTsvData() {
+  const input = document.getElementById('tsvInput').value;
+  if (!input.trim()) return null;
+  const lines = input.replace(/\r/g, '').split('\n').filter(l => l.length > 0);
+  if (lines.length === 0) return null;
+  const hasHeader = document.getElementById('t2jHeader').value === 'true';
+  const trim = document.getElementById('t2jTrim').checked;
+  const autoNumber = document.getElementById('t2jNumber').checked;
+  const autoBoolean = document.getElementById('t2jBoolean').checked;
+  const built = buildTsvRows(lines, hasHeader, trim);
+  const keys = built.keys, data = built.data;
+  data.forEach(row => {
+    keys.forEach(k => {
+      let val = row[k];
+      if (autoNumber && typeof val === 'string' && val !== '' && /^-?(0|[1-9]\d*)(\.\d+)?$/.test(val) && String(Number(val)) === val) {
+        row[k] = Number(val);
+      } else if (autoBoolean && (val === 'true' || val === 'false')) {
+        row[k] = val === 'true';
+      }
+    });
+  });
+  return { keys: keys, data: data, warnings: built.warnings };
+}
+
 function parseTsvData() {
   try {
-    const input = document.getElementById('tsvInput').value;
-    if (!input.trim()) return null;
-    
-    const lines = input.replace(/\r/g, '').split('\n').filter(l => l.length > 0);
-    if (lines.length === 0) return null;
-    const hasHeader = document.getElementById('t2jHeader').value === 'true';
-    return buildTsvRows(lines, hasHeader, true).data;
+    const built = buildTsvData();
+    return built ? built.data : null;
   } catch(e) {
     return null;
   }
@@ -832,6 +836,13 @@ function downloadJson() {
   }
   ToolBox.downloadText('data.json', val, 'application/json');
 }
+['t2jTrim','t2jNumber','t2jBoolean','t2jHeader'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el) el.addEventListener('change',function(){
+    var tsv=document.getElementById('tsvInput');
+    if(tsv&&tsv.value.trim()){ try{ previewFromTsv(); }catch(e){} }
+  });
+});
 try{ jsonToTsv(); }catch(e){}
 document.getElementById('jsonInput').addEventListener('input', function(){
   const raw = this.value.trim();
