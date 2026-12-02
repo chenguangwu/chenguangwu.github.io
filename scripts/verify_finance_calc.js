@@ -145,6 +145,13 @@ const CASES = [
     ref: "第127批 机制层防回退：旧版 Extras 只包装 calcSimple，定投/方案对比两个真实入口完全不写历史；Snap 全表抓 17 键再截断到 12，bCost/bRate/bAdd 永远进不了历史；Score 恒读 simple 的 cost/years 与 simpleStats。修复后三个入口均包装、快照收窄到活动 tab、Score 按 tab 业务状态判定。harness stub 不支持复杂选择器与真历史，故锁源码级特征 + 注入值 bCost=5000（注入失败回默认值 10000 ⇒ BAD）。"
   },
   {
+    slug: "finance/investment-roi",
+    inputs: {},
+    clicks: ["applyTemplate(0);var r=document.getElementById('return').value;document.getElementById('__tbProbe').textContent='ROITPL '+(r==='115927.41'?'OK':'BAD '+r);"],
+    expect: ["ROITPL OK"],
+    ref: "银行定期模板年化 3%/5 年：终值 = 100000×(1+3%)^5 = 115927.41；旧实现统一按 8% 得 146932.81，与模板描述 3% 不一致。按模板各自收益率参数计算终值。",
+  },
+  {
     slug: "finance/lease-payment-calculator",
     inputs: { downPct: "150" },
     clicks: ["calc();var g=document.getElementById('statGrid'),t=document.getElementById('tableWrap'),r=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='LEASECLR '+((g&&!g.innerHTML)&&(t&&!t.innerHTML)&&r.indexOf('首付比例须在 0–100%')>=0?'OK':'BAD');"],
@@ -1903,6 +1910,13 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["2,982.88", "18,972.98", "4.59%"],
     ref: "车价 200,000 首付 20% ⇒ 贷款 160,000，4.5%/年 60 期 ⇒ 月供 2,982.88、利息合计 18,972.98、利息占比 10.6%，含利息总支出 224,569.12；有效年化 = (1+4.5%/12)^12−1 = **4.59%**，与名义 4.5% 并列。默认态不同 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "200000", downPct: "100", rate: "4.5", years: "5" },
+    clicks: ["calculate();var sr=document.getElementById('scheduleBody').innerHTML;var ir=document.getElementById('interestRatio').textContent;var pie=document.getElementById('pieChart').style.background;document.getElementById('__tbProbe').textContent='CARZERO '+(sr.indexOf('全额首付，无需贷款')>=0&&ir==='--'&&pie.indexOf('#eee')>=0?'OK':'BAD '+ir+' '+pie);"],
+    expect: ["CARZERO OK"],
+    ref: "全额首付（首付 100%）贷款本金与利息均为 0：不绘制有比例含义的圆环（中性 #eee），利息占比置 --，明细区给「无需贷款」中性空态；不再按利息颜色填满圆环。",
   },
   {
     slug: "finance/analysis-risk",
