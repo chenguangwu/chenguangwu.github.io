@@ -286,6 +286,10 @@ async function main() {
 { slug:"welding/temp-10", inputs:{material:"carbon",thickness:"-12",preheat:"100"}, expect:["板厚须为大于 0 的数值"], ref:"负板厚拒绝：旧实现负板厚也照常给出温度区间；现校验板厚 >0。" },
 { slug:"welding/analysis-38", inputs:{cur:"180",volt:"24",spd:"5",pre:"500",eff:"0.8"}, expect:["预热温度须在 0–499 °C"], ref:"500℃ 奇点：旧实现分母为零仍输出 Infinity/负冷却时间；现在 T₀≥500 直接停止结论。" },
 { slug:"welding/analysis-38", inputs:{cur:"180",volt:"24",spd:"5",pre:"20",eff:"0"}, expect:["热效率 η 须在 0–1 之间"], ref:"热效率 0：旧实现静默改为 0.8 并继续判定；现明确拒绝，不篡改输入。" },
+{ slug:"welding/detector-25", inputs:{ndtMethod:"rt",plateThick:"",circDef:"3",stripDef:"8",evalArea:"500"}, expect:["板厚须填写"], ref:"板厚缺失：旧实现 `||1` 默认 1mm，导致长度/板厚比被放大却继续出等级；现要求必填且 >0。" },
+{ slug:"welding/detector-25", inputs:{ndtMethod:"rt",plateThick:"24",circDef:"",stripDef:"8",evalArea:"500"}, expect:["圆形缺陷长径须填写"], ref:"圆形缺陷留空：旧实现按 0 参与阈值比较并可能给出高等级；现区分未填写，无缺陷须显式填 0。" },
+{ slug:"welding/detector-25", inputs:{ndtMethod:"rt",plateThick:"24",circDef:"3",stripDef:"-8",evalArea:"500"}, expect:["条状缺陷长度须填写且为不小于 0"], ref:"负缺陷长度：旧实现 -8 低于所有上限，反而得到高等级；现拒绝负值。" },
+{ slug:"welding/detector-25", inputs:{ndtMethod:"mt",weldType:"fillet",plateThick:"24",circDef:"1",stripDef:"2",evalArea:"500"}, clicks:["calc();var t=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='NDTF '+((t.indexOf('共用同一套简化阈值')>=0&&t.indexOf('示例Ⅰ级')>=0)?'OK':'BAD');"], expect:["NDTF OK"], ref:"角焊缝 MT/PT 不再声称与对接焊缝限值不同：页面实际共用同一套简化阈值，现明确提示不能据此认定实际限值。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });

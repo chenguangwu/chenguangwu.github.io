@@ -104,10 +104,10 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🔍 无损（检测/RT/UT/MT/PT）方法">🔍 Non-Destructive Testing (RT / UT / MT / PT) Methods</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="选择无损检测方法(RT/UT/MT/PT)，输入缺陷参数，按NB/T 47013标准评定焊缝质量等级">Select RT, UT, MT or PT, enter defect parameters and grade weld quality against NB/T 47013.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="选择无损检测方法(RT/UT/MT/PT)，输入缺陷参数，参考 NB/T 47013 思路的简化示例分级，不作为标准验收结论">Select RT, UT, MT or PT, enter defect parameters and grade weld quality against NB/T 47013.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">焊缝缺陷评定（NB/T 47013）：按缺陷长度与评定区长度之比分级，Ⅰ 级不允许条状缺陷，Ⅱ 至 Ⅳ 级按缺陷长度占比与单个缺陷上限判定；圆形缺陷按点数换算，超出 Ⅲ 级即判不合格；RT、UT、MT、PT 各有对应判定表。</div>
+  <div class="formula-eq">本页简化示例分级：按圆形缺陷长径、条状缺陷长度与板厚比给出示例等级，仅供初步参考；未按评定区面积折算、未覆盖缺陷间距/群缺陷，也不等同于 NB/T 47013 的实际验收条款。RT、UT、MT、PT 的实际判定表与合格级别须按适用标准、接头与方法由有资质人员核定。</div>
   
 </div>
 
@@ -185,7 +185,7 @@
 <div class="tool-notes" style="--tool-accent:#B23A08;">
   <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
   <ul>
-      <li>本工具依据NB/T 47013《承压设备无损检测》标准进行焊缝质量等级评定</li>
+      <li>本页为参考 NB/T 47013 思路的简化示例分级，未逐条核对标准条款，不替代标准等级或验收结论</li>
       <li>RT按圆形缺陷和条状缺陷分级；UT按波幅区和指示长度分级；MT/PT按磁痕/痕迹尺寸分级</li>
       <li>Ⅰ级为最高质量，Ⅱ级合格，Ⅲ级有条件合格，Ⅳ级不合格需返修</li>
       <li>实际评定应考虑缺陷间距、群缺陷和综合评级</li>
@@ -201,49 +201,57 @@ var __numReq=['plateThick','circDef','stripDef','evalArea'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
   var m=document.getElementById('ndtMethod').value;
   var wt=document.getElementById('weldType').value;
-  var t=+document.getElementById('plateThick').value||1;
-  var cd=+document.getElementById('circDef').value||0;
-  var sd=+document.getElementById('stripDef').value||0;
-  var ea=+document.getElementById('evalArea').value||500;
+  function __raw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+  function __num(id){var r=__raw(id);return {blank:r==='',val:parseFloat(r)};}
+  var __t=__num('plateThick'),__cd=__num('circDef'),__sd=__num('stripDef'),__ea=__num('evalArea');
+  if(__t.blank||!isFinite(__t.val)||__t.val<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 板厚须填写且为大于 0 的数值（mm）。</p>';return;}
+  if(__cd.blank||!isFinite(__cd.val)||__cd.val<0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 圆形缺陷长径须填写且为不小于 0 的数值（mm）；无圆形缺陷填 0。</p>';return;}
+  if(__sd.blank||!isFinite(__sd.val)||__sd.val<0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 条状缺陷长度须填写且为不小于 0 的数值（mm）；无条状缺陷填 0。</p>';return;}
+  if(__ea.blank||!isFinite(__ea.val)||__ea.val<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 评定区尺寸须填写且为大于 0 的数值（mm²）。</p>';return;}
+  var t=__t.val;
+  var cd=__cd.val;
+  var sd=__sd.val;
+  var ea=__ea.val;
   var mn={'rt':'射线检测(RT)','ut':'超声检测(UT)','mt':'磁粉检测(MT)','pt':'渗透检测(PT)'}[m];
-  var std='NB/T 47013';
+  var std='本页简化示例阈值（参考 NB/T 47013 思路，未逐条核对标准条款）';
   var grade,color,detail;
   var filletSpecial=(wt==='fillet'&&(m==='rt'||m==='ut'));
   if(filletSpecial){
     grade='不适用';color='var(--warning)';detail='角焊缝 RT/UT 不套用 NB/T 47013 对接接头缺陷等级与合格判定，应由具备资质的检测机构按专用工艺评定和验收标准执行。';
   }else if(m==='rt'){
     var ratio=sd/t;
-    if(cd<=2&&sd<=6&&ratio<=0.25){grade='Ⅰ级';color='var(--success)';}
-    else if(cd<=4&&sd<=12&&ratio<=0.5){grade='Ⅱ级';color='var(--success)';}
-    else if(cd<=6&&sd<=20&&ratio<=0.8){grade='Ⅲ级';color='var(--warning)';}
-    else{grade='Ⅳ级';color='var(--danger)';}
-    detail='按'+std+'射线检测，圆形缺陷长径='+cd+'mm，条状缺陷长度='+sd+'mm，长度/板厚比='+(ratio*100).toFixed(1)+'%';
+    if(cd<=2&&sd<=6&&ratio<=0.25){grade='示例Ⅰ级';color='var(--success)';}
+    else if(cd<=4&&sd<=12&&ratio<=0.5){grade='示例Ⅱ级';color='var(--success)';}
+    else if(cd<=6&&sd<=20&&ratio<=0.8){grade='示例Ⅲ级';color='var(--warning)';}
+    else{grade='示例Ⅳ级';color='var(--danger)';}
+    detail='按本页简化阈值（参考'+std+'）射线检测，圆形缺陷长径='+cd+'mm，条状缺陷长度='+sd+'mm，长度/板厚比='+(ratio*100).toFixed(1)+'%';
   }else if(m==='ut'){
-    if(sd<=8&&cd<=3){grade='Ⅰ级';color='var(--success)';}
-    else if(sd<=15&&cd<=6){grade='Ⅱ级';color='var(--success)';}
-    else if(sd<=25&&cd<=10){grade='Ⅲ级';color='var(--warning)';}
-    else{grade='Ⅳ级';color='var(--danger)';}
-    detail='按'+std+'超声检测，最大反射波幅区缺陷指示长度='+sd+'mm';
+    if(sd<=8&&cd<=3){grade='示例Ⅰ级';color='var(--success)';}
+    else if(sd<=15&&cd<=6){grade='示例Ⅱ级';color='var(--success)';}
+    else if(sd<=25&&cd<=10){grade='示例Ⅲ级';color='var(--warning)';}
+    else{grade='示例Ⅳ级';color='var(--danger)';}
+    detail='按本页简化阈值（参考'+std+'）超声检测，最大反射波幅区缺陷指示长度='+sd+'mm';
   }else if(m==='mt'){
-    if(cd<=1.5&&sd<=3){grade='Ⅰ级';color='var(--success)';}
-    else if(cd<=3&&sd<=6){grade='Ⅱ级';color='var(--success)';}
-    else if(cd<=6&&sd<=12){grade='Ⅲ级';color='var(--warning)';}
-    else{grade='Ⅳ级';color='var(--danger)';}
-    detail='按'+std+'磁粉检测，磁痕尺寸：圆形='+cd+'mm，条状='+sd+'mm';
+    if(cd<=1.5&&sd<=3){grade='示例Ⅰ级';color='var(--success)';}
+    else if(cd<=3&&sd<=6){grade='示例Ⅱ级';color='var(--success)';}
+    else if(cd<=6&&sd<=12){grade='示例Ⅲ级';color='var(--warning)';}
+    else{grade='示例Ⅳ级';color='var(--danger)';}
+    detail='按本页简化阈值（参考'+std+'）磁粉检测，磁痕尺寸：圆形='+cd+'mm，条状='+sd+'mm';
   }else{
-    if(cd<=1.5&&sd<=3){grade='Ⅰ级';color='var(--success)';}
-    else if(cd<=3&&sd<=6){grade='Ⅱ级';color='var(--success)';}
-    else if(cd<=6&&sd<=12){grade='Ⅲ级';color='var(--warning)';}
-    else{grade='Ⅳ级';color='var(--danger)';}
-    detail='按'+std+'渗透检测，渗透痕迹尺寸：圆形='+cd+'mm，条状='+sd+'mm';
+    if(cd<=1.5&&sd<=3){grade='示例Ⅰ级';color='var(--success)';}
+    else if(cd<=3&&sd<=6){grade='示例Ⅱ级';color='var(--success)';}
+    else if(cd<=6&&sd<=12){grade='示例Ⅲ级';color='var(--warning)';}
+    else{grade='示例Ⅳ级';color='var(--danger)';}
+    detail='按本页简化阈值（参考'+std+'）渗透检测，渗透痕迹尺寸：圆形='+cd+'mm，条状='+sd+'mm';
   }
-  var pass=grade==='Ⅰ级'||grade==='Ⅱ级';
+  var pass=grade==='示例Ⅰ级'||grade==='示例Ⅱ级';
   var html='<p>检测方法：<strong>'+mn+'</strong></p>';
   html+='<p>焊缝类型：'+(wt==='butt'?'对接焊缝':'角焊缝')+'</p>';
   html+='<p>执行标准：'+std+'</p>';
   html+='<p>板厚：'+t+'mm</p>';
   html+='<p>圆形缺陷长径：'+cd+'mm</p>';
   html+='<p>条状缺陷长度：'+sd+'mm</p>';
+  html+='<p>评定区尺寸：'+ea+' mm²（仅记录，本页简化分级未按面积折算）</p>';
   html+='<p>评定等级：<strong style="font-size:22px;color:'+color+';">'+grade+'</strong></p>';
   html+='<div class="tip-box tip-info" style="margin-top:8px;">'+detail+'</div>';
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
@@ -251,14 +259,14 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   if(wt==='fillet'){
     if(m==='rt'){weldNote=en?'Fillet welds are generally not suited to radiographic testing (RT); the NB/T 47013 RT acceptance tables apply to butt joints. Use MT/PT or a qualified procedure.':'角焊缝通常不宜采用射线检测（RT），NB/T 47013 的 RT 评定表适用于对接接头，建议改用 MT/PT 或按专用工艺评定。';}
     else if(m==='ut'){weldNote=en?'Ultrasonic testing of fillet welds requires a dedicated procedure and reference blocks; the butt-joint acceptance table does not directly apply. MT/PT is preferred.':'角焊缝超声检测需采用专用工艺与对比试块，对接接头的评定表不直接适用，建议优先采用 MT/PT。';}
-    else{weldNote=en?'Fillet welds are graded by surface testing; the trace-size limits differ from those for butt joints.':'角焊缝按表面检测评定，磁痕/渗透痕迹尺寸分级与对接焊缝不同。';}
+    else{weldNote=en?'This page uses one simplified MT/PT threshold set for both butt and fillet welds; actual fillet acceptance limits must be taken from the applicable NB/T 47013 method and joint clauses.':'本页 MT/PT 对对接与角焊缝共用同一套简化阈值，不能据此认定角焊缝实际限值；须按 NB/T 47013 的方法与接头条款由有资质人员评定。';}
   }
   if(weldNote)html+='<div class="tip-box tip-warning" style="margin-top:8px;">'+weldNote+'</div>';
   if(filletSpecial){
     html=html.replace('<p>评定等级：<strong style="font-size:22px;color:'+color+';">'+grade+'</strong></p>','<p>评定结论：<strong style="font-size:22px;color:'+color+';">'+grade+'</strong></p>');
     html+='<div class="tip-box tip-warning" style="margin-top:8px;">本次不判定“合格/返修”：角焊缝 RT/UT 需按专用工艺评定；可改用 MT/PT 表面检测或与设计方确认验收准则。</div>';
   }else{
-    html+='<div class="tip-box '+(pass?'tip-success':'tip-error')+'" style="margin-top:8px;">'+(pass?'该等级在标准允许范围内，焊缝质量合格。':'该等级超出标准允许范围，需返修处理后重新检测。')+'</div>';
+    html+='<div class="tip-box '+(pass?'tip-success':'tip-error')+'" style="margin-top:8px;">'+(pass?'在本页简化示例范围内，可作初步参考；不构成标准等级或验收合格结论。':'超出本页简化示例范围，建议返修/复检；最终以有资质人员按适用标准评定为准。')+'</div>';
   }
   const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
