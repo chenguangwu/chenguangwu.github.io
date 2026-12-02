@@ -1887,10 +1887,10 @@ const CASES = [
       "yData": "1\n2\n3"
     },
     "expect": [
-      "合计（列和） 0 0 2",
-      "平方和（另行展示） 2 2"
+      "合计（列和 / 原始交叉积） 0 0 2",
+      "归一化求和（用于 r） 2 2 2"
     ],
-    "ref": "自动补强（B类零用例）：注入 X=1..3、Y=1..3，偏差列列和均为 0、交叉积合计 2；平方和 2/2 另行展示。默认态不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入 X=1..3、Y=1..3，偏差列列和均为 0、原始交叉积合计 2；归一化 suu/svv/suv=2/2/2 另列。默认态不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/coulomb-force",
@@ -2918,6 +2918,12 @@ const CASES = [
     "ref": "1029 复核重做：-0°30' 与 -0 30 0 的负零在数值比较 deg<0 为假，旧版翻成正 0.5；修复版按字面负号识别为 -0.5，同时 S 后缀仍为 -0.5、空串仍判 null 并拦截计算。默认态不执行 clicks ⇒ 零逃生。"
   },
   {
+    "slug": "science/calc-distance",
+    "clicks": ["var latE=parseCoord('30°E','lat'), lonN=parseCoord('30°N','lon'), latN=parseCoord('30°N','lat'), lonE=parseCoord('30°E','lon');document.getElementById('lat1').value='30°E';document.getElementById('lon1').value='116';document.getElementById('lat2').value='39';document.getElementById('lon2').value='116';calc();var msg=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='COORDHEMI '+((latE===null&&lonN===null&&latN===30&&lonE===30&&msg.indexOf('坐标格式无效')>=0)?'OK':'BAD '+[latE,lonN,latN,lonE].join(','));"],
+    "expect": ["COORDHEMI OK"],
+    "ref": "方向与字段匹配：纬度只接受 N/S、经度只接受 E/W；纬度填 30°E、经度填 30°N 必须判 null 并拦截计算，30°N 纬度、30°E 经度正常解析为 30。默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
     "slug": "science/astronomy-toolkit",
     "inputs": { "mag1": "1.5", "mag2": "1.5" },
     "clicks": ["calcMagnitude()"],
@@ -3262,6 +3268,12 @@ const CASES = [
     inputs: { k: "100", x: "-0.2" },
     expect: ["20.00 N"],
     ref: "负位移：x=−0.2 m ⇒ F=−kx=+20.00 N（指向正方向），大小仍 20.00 N。旧版 F=kx=−20.0 N，方向同样相反。",
+  },
+  {
+    slug: "science/hookes-law",
+    inputs: { k: "1000000000", x: "1" },
+    expect: ["1.00e-9"],
+    ref: "大刚度倒数防舍零：k=1e9 N/m ⇒ 1/k=1e-9 m/N，旧版 toFixed(6) 显示 0.000000；现小于 1e-6 走 toPrecision(3) 指数式 1.00e-9。默认 k=100 ⇒ 不命中。",
   },
   {
     slug: "science/periodic-table",

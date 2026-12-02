@@ -198,7 +198,7 @@
 </div>
 
 <script>
-function parseCoord(v){
+function parseCoord(v, kind){
   v = String(v).trim();
   if(v==='') return null;
   var dmsRe = /^([+-]?\d+(?:\.\d+)?)\s*[°º]\s*(?:(\d+(?:\.\d+)?)\s*['’]\s*)?(?:(\d+(?:\.\d+)?)\s*["”]\s*)?([NSEW])?$/i;
@@ -209,6 +209,8 @@ function parseCoord(v){
     var min = dms[2]===undefined?0:Number(dms[2]);
     var sec = dms[3]===undefined?0:Number(dms[3]);
     var hemi = (dms[4]||'').toUpperCase();
+    if(kind==='lat' && hemi && !/^[NS]$/.test(hemi)) return null;
+    if(kind==='lon' && hemi && !/^[EW]$/.test(hemi)) return null;
     if(!isFinite(deg)||!isFinite(min)||!isFinite(sec)||min<0||min>=60||sec<0||sec>=60) return null;
     var neg = deg<0 || /^-/.test(dms[1]);
     if(hemi==='S'||hemi==='W'){
@@ -239,9 +241,10 @@ function setInvalid(el,invalid){
   if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
+function coordKind(id){return /^lat/.test(id)?'lat':'lon';}
 function getVal(id){
   var el=document.getElementById(id);
-  var v=parseCoord(el.value);
+  var v=parseCoord(el.value, coordKind(id));
   setInvalid(el, v===null);
   return v;
 }
@@ -324,12 +327,12 @@ function swapFmt(){
   ids.forEach(function(id){ document.getElementById(id).type = dms ? 'text' : 'number'; });
   if(dms){
     ids.forEach(function(id){
-      var v=parseCoord(cached[id]);
+      var v=parseCoord(cached[id], coordKind(id));
       if(v!==null) document.getElementById(id).value=decToDms(v);
     });
   } else {
     ids.forEach(function(id){
-      var v=parseCoord(cached[id]);
+      var v=parseCoord(cached[id], coordKind(id));
       if(v!==null) document.getElementById(id).value=v.toFixed(6);
     });
   }
