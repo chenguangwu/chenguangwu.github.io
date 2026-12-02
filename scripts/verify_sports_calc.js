@@ -212,6 +212,12 @@ const CASES = [
   { slug: "sports/sports-calculator", inputs: { "orm-weight": "80", "orm-reps": "36" },
     expect: ["⚠ 次数超出公式适用范围（1RM 估算建议 1–10 次，最多 12 次）"],
     ref: "SF-N57：原 Brzycki 放行到 36 次（分母 37−36=1）⇒ 80kg×36 次给出 2880 kg；37 次时两条公式皆 null，百分比表按 null 相乘全部 0.0 kg 且无报错。现次数 >12 直接停算提示、不生成负荷表。默认 8 次正常出表 ⇒ 零逃生。" },
+  { slug: "sports/sports-calculator", inputs: { "cyc-chainring": "50.9", "cyc-cassette": "11", "cyc-wheel": "2096", "cyc-cadence": "90" },
+    expect: ["牙盘/飞轮齿数须为正整数"],
+    ref: "本卡：齿数语义为整数，50.9 齿不得被 parseInt 截断成 50 后静默计算；拦截并提示齿数须为正整数。默认 50/11 整数不命中。" },
+  { slug: "sports/sports-calculator", inputs: { "orm-weight": "80", "orm-reps": "2.9" },
+    expect: ["重复次数须为正整数"],
+    ref: "本卡：重复次数语义为整数，2.9 次不得被 parseInt 截断成 2；拦截提示次数须为正整数。默认 8 次整数不命中。" },
   { slug: "sports/calc-62", inputs: { ip: "7.9" },
     expect: ["⚠ 投球局数格式无效（当前「7.9」）"],
     ref: "SF-N60：局数小数位只能是 .0/.1/.2（出局数 0/1/2）。原 parseIP 只取小数首位 ⇒ 7.9 被折算成 10 局、ERA 由 88.04 错为 67.50。现格式校验失败即标红停算投手指标。默认 IP=180.0 合法 ⇒ 零逃生。" },
@@ -224,6 +230,9 @@ const CASES = [
   { slug: "sports/estimate-35", inputs: { pre: "70", post: "72", dur: "60", intake: "3000", urine: "0" },
     expect: ["净增重"],
     ref: "SF-N62 复核重做：运动前 70 / 运动后 72 / 饮水 3000ml / 排尿 0 / 60min ⇒ 出汗量 = 70−72+3−0 = +1kg（>0 绕过旧 ≤0 守卫），但净体重差 −2kg ⇒ 净脱水率 −2.86%。原逻辑 dehyPct(−2.86)<3 误判「注意/轻微脱水」并给每小时补液建议；现 netLoss≤0 改判「净增重」、去除误导补水建议。默认 70/69.2/60/500/0 正常出表 ⇒ 零逃生。" },
+  { slug: "sports/analysis-19", inputs: { data: "1,Attack,Success\n2,Attack,Win\n3,Defense,Failure\n4,Defense,Lost" },
+    expect: ["进攻： 2 次，成功 2", "防守： 2 次，成功 0"],
+    ref: "本卡：英文枚举 Attack/Defense、Success/Win/Failure/Lost 须可解析（大小写/空白变体）；进攻 2 次全成功、防守 2 次全失败。旧解析器只接受中文枚举，示例格式整行跳过。" },
   { slug: "sports/analysis-19", inputs: { data: "1,进攻,未成功\n2,进攻,成功\n3,进攻,成功\n4,防守,未成功\n5,防守,成功" },
     expect: ["进攻： 3 次，成功 2 ，成功率 66.67%"],
     ref: "SF-N66：五回合中两处「未成功」不得计成功。原式 `indexOf(\"成\")>=0` 会把未成功判成功（进攻/防守成功率均虚高到 100%）。现先判否定词（失败/失/未/不/否/错/×）再判成功 ⇒ 进攻 3 次仅 2 次成功 = 66.67%、防守 2 次仅 1 次 = 50.00%；表头行另由「回合号须为数字」跳过。默认示例数据（成功/失败/成功）进攻恰为 2 次 1 成功 50.00%，与 3 行版重合，故改用 5 行 66.67% 锚点 ⇒ 零逃生。" },
@@ -240,6 +249,9 @@ const CASES = [
     ref: "SF-N54：三点 (1,0)(3,0)(5,0) ⇒ 质心 (3,0)，d=[2,0,2]、平均半径 1.333。原式 σ=√(Σd²/n)=√(8/3)=1.63（把到质心的均方根半径当作径向标准差）；真径向标准差 √(Σ(d−1.333)²/n)=0.94。默认坐标集不同，不含 0.94 ⇒ 零逃生。" },
 
   // ── SF-N37/N38 睡袋推荐余量与首屏高亮（E 批修复）──
+  { slug: "sports/sleeping-bag-rating", inputs: { "temp-slider": "-40", "temp-input": "-40", "sleeper-type": "normal" },
+    expect: ["无满足目标温标的系列", "最暖参考款（不满足）", "参考型号详情（不满足目标温标）"],
+    ref: "本卡：环境 −40℃、普通型目标 −43℃，无型号下限 ≤ −43℃ ⇒ 不得再标「推荐睡袋/推荐详情」，只给最暖参考款与差距；旧版回退款仍标推荐睡袋并给保温余量。" },
   { slug: "sports/sleeping-bag-rating", inputs: { "temp-slider": "-2", "temp-input": "-2", "sleeper-type": "normal" },
     expect: ["-5°C 目标下限温度 (含3°C余量)", "+3°C 保温余量（环境 − 下限温度）"],
     ref: "SF-N37：普通型原取 targetTemp=temp（零余量），与页内「下限温度低于环境 3-5°C」自相矛盾（5°C 环境推荐下限 5°C 的 +10°C 夏季）。现预留 3°C：环境 −2 ⇒ 目标 −5，推荐 0°C 三季加强（下限 −5 ≤ −5），余量 = −2−(−5) = +3°C。默认 5°C ⇒ 目标 2、推荐 +5°C 三季、余量 +5，两串均不命中 ⇒ 零逃生。首屏参考表高亮一致性（style 内联样式）blob 采不到，由 scripts/_verify_sports_batch_e.mjs 运行期断言。" },
@@ -608,6 +620,13 @@ const CASES = [
   },
   {
     slug: "sports/wangqiudefenlvfenxi",
+    inputs: {},
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/wangqiudefenlvfenxi.html','utf8');var ok=src.indexOf('p1w:iv.p1w')>=0&&src.indexOf('p2w:iv.p2w')>=0&&src.indexOf('rt:isNaN(iv.rt)')>=0&&src.indexOf('h.p1w!==undefined')>=0&&src.indexOf(\"getElementById('p1w')\")>=0&&src.indexOf(\"getElementById('rt')\")>=0;document.getElementById('__tbProbe').textContent='TNHIST '+(ok?'OK':'BAD');"],
+    expect: ["TNHIST OK"],
+    ref: "本卡：历史须保存并恢复一发得分/二发得分/全场总得分/本方得分四字段；旧记录缺字段时不覆盖当前输入。"
+  },
+  {
+    slug: "sports/wangqiudefenlvfenxi",
     inputs: { total: "100", ace: "8", df: "4", firstIn: "65", p1w: "45", p2w: "18", rt: "140", rw: "63", bpFace: "0", bpSave: "0" },
     expect: [
       "— 破发点挽救率",
@@ -647,6 +666,12 @@ const CASES = [
     inputs: { s: "45", b: "100", r: "30" },
     expect: ["合计 175 秒", "三项平均 58.33 秒/项"],
     ref: '去默认化：total=45+100+30=175，三项平均 175/3=58.3333=>58.33，极差 100-30=70。含小值验证边界，默认态 7200 不命中。'
+  },
+  {
+    slug: "sports/convert-time",
+    inputs: { s: "0.4", b: "0.4", r: "0.4", t1: "0.4", t2: "0.4" },
+    expect: ["合计 0 秒"],
+    ref: "本卡：五段各 0.4 秒先四舍五入为整秒 0，合计 0 秒，分段显示与合计一致；旧版分段显示 0 秒而总计按原始 2.0 秒四舍五入为 2 秒。"
   },
   {
     slug: "sports/convert-time",
@@ -769,6 +794,12 @@ const CASES = [
     ref: "注入非默认(默认 500/150/35/5/22/60/5/5/75/180/55)：AVG = 160/600 = .267；OPS = OBP + SLG = .826；ERA = 80×9/(190/3) = 4.00。默认态 (.240 附近 / ERA 4.5 附近) 不命中。"
   },
   {
+    slug: "sports/calc-62",
+    inputs: { ab: "1000", h: "200" },
+    expect: ["-0.043", "-17.7% vs MLB"],
+    ref: "本卡：AVG 0.200 低于 MLB 0.243，绝对差须带负号 -0.043、相对差 -17.7%，方向一致；旧实现绝对值前无负号（显示 0.043，-17.7%）。diff=0.200-0.243=-0.043；pct=-0.043/0.243×100=-17.7%。"
+  },
+  {
     slug: "sports/speed-6",
     inputs: { lunge: "1.8", foot: "1.1", time: "0.4" },
     expect: ["4.50", "9.00", "32.4"],
@@ -793,6 +824,12 @@ const CASES = [
     ref: "注入非默认(默认 6/3/30)：单回合 2:00，含间歇总时长 = 8 + 3×25s = 9:15；回合表展开至第 4 回合。默认态总时长 7:00 且只有 3 回合，两条均不命中。"
   },
   {
+    slug: "sports/time-31",
+    inputs: { total: "1", rounds: "7", rest: "0" },
+    expect: ["第1回合 · 0:09", "第5回合 · 0:08", "前 4 回合各 +1 秒"],
+    ref: "本卡：1 分钟 7 回合 ⇒ 总 60 秒，baseSec=floor(60/7)=8，rem=4；前 4 回合 9 秒、后 3 回合 8 秒，合计 4×9+3×8=60 秒守恒；旧版每回合按 1/7 分钟四舍五入均为 0:09，合计 63 秒。"
+  },
+  {
     slug: "sports/tester-7",
     inputs: { vo2max: "52", atHr: "165", maxHr: "185", age: "32", rhr: "55" },
     expect: ["VO2max=52", "167-185bpm", "155-160bpm"],
@@ -803,6 +840,12 @@ const CASES = [
     inputs: { hrPeak: "178", hr1: "155", hr2: "138", hr3: "120" },
     expect: ["12.9%", "20.0", "67%"],
     ref: "注入非默认(默认 170/150/132/118)：1 分钟下降比例 = (178-155)/178 = 12.9%；前 2 分钟恢复率 = (178-138)/2 = 20.0 bpm/min；3 分钟残余比例 = 120/178 = 67%。默认态 11.8% / 19.0 / 69% 均不命中。"
+  },
+  {
+    slug: "sports/heart-rate-3",
+    inputs: { hrPeak: "170", hr1: "120", hr2: "160", hr3: "130" },
+    expect: ["恢复期曲线并非单调下降", "1→2 分钟 +40", "存在回升波动"],
+    ref: "本卡：峰值 170，1 分钟 120→2 分钟 160（回升 40 bpm）→3 分钟 130；旧版仅凭 3 分钟残余 76% 判「恢复节奏正常」。现检测相邻时点≥5 bpm 回升并提示复测/专业评估，不再据单一比例下定论。默认 150/132/118 单调下降、不含该提示 ⇒ 零逃生。"
   },
 
   // ── J 批 SF-N76/N77/N79 录入越界拦截 ─────────────────────────
@@ -869,6 +912,12 @@ const CASES = [
     inputs: { angle: "179.5" },
     expect: ["夹角 ≥170° 时角度因子已超过 5.7"],
     ref: "SF-N83：夹角手输 179.5°（输入框 max=170 只约束步进按钮，不拦手输）。原实现仅 `cosv<=0.0001`（约 179.99°）才拦，179.5° 仍算出角度因子 114.59、单挂片 1375.1 kN 并渲染「夹角过大」。现 ≥170° 直接停算提示。默认 60° 不命中 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/assessor-risk-2",
+    inputs: {},
+    expect: ["请逐项选择后再评估；未作答不显示风险结论"],
+    ref: "本卡：打开页面各题均未选择，不得按默认最高分直接显示「低风险」；须提示作答后再出结论。"
   },
   {
     slug: "sports/assessor-risk-2",
@@ -1039,9 +1088,9 @@ const CASES = [
   },
   {
     slug: "sports/assessor-risk-2",
-    inputs: { a1: "2", a2: "2", a3: "2", a4: "2" },
+    inputs: { a1: "2", a2: "2", a3: "2", a4: "2", a5: "4", a6: "4", a7: "4", a8: "4" },
     expect: ["4 高风险项数"],
-    ref: "注入非默认(默认 a1-a4=5→0 高风险项)：a1-a4=2（<3 阈值）→ 运动频率/损伤史/热身习惯/柔韧性 4 项高风险。默认态 0 高风险项不命中 4。"
+    ref: "注入非默认(默认 a1-a4=5→0 高风险项)：a1-a4=2（<3 阈值）→ 运动频率/损伤史/热身习惯/柔韧性 4 项高风险；a5-a8=4 合法。默认态 0 高风险项不命中 4。"
   },
   {
     slug: "sports/calc-length-cutting",
@@ -2196,6 +2245,13 @@ const CASES = [
   },
   {
     slug: "sports/taiquandao-hengti-xiapi-defen",
+    inputs: {},
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=src.indexOf(\"aTry:g('aTry')\")>=0&&src.indexOf(\"bHit:g('bHit')\")>=0&&src.indexOf(\"fill('aTry',h.aTry)\")>=0&&src.indexOf(\"fill('bHit',h.bHit)\")>=0&&src.indexOf('data-idx')>=0;document.getElementById('__tbProbe').textContent='TKHIST '+(ok?'OK':'BAD');"],
+    expect: ["TKHIST OK"],
+    ref: "本卡：历史须保存并恢复横踢/下劈的尝试与有效共六项输入；旧记录缺字段不覆盖当前输入，点击记录按索引恢复。"
+  },
+  {
+    slug: "sports/taiquandao-hengti-xiapi-defen",
     inputs: { v0: "6", v1: "4", aTry: "10", aHit: "11", bTry: "8", bHit: "4" },
     dumpIds: ["res"],
     expect: ["有效次数不能超过尝试次数"],
@@ -2511,9 +2567,15 @@ const CASES = [
     ref: "第826批：天数 3.5 旧实现 Math.round 成 4 并生成计划；现要求总时间与天数为整数，非整数直接停算。"
   },
   {
+    slug: "sports/strength-5",
+    inputs: { total: "1", days: "7" },
+    expect: ["周训练总时间不足以分配到所选天数"],
+    ref: "本卡：1 分钟分 7 天、高强度总量 0，旧版仍排出多个高强度/低强度 0 分钟日并称 80/20 极化；现校验每个训练日与高强度日至少 1 分钟，不足即停算提示。"
+  },
+  {
     slug: "sports/sports-calculator",
     inputs: { "cyc-chainring": "50", "cyc-cassette": "11", "cyc-wheel": "0", "cyc-cadence": "90" },
-    expect: ["请输入有效的齿数、轮周长和踏频"],
+    expect: ["牙盘/飞轮齿数须为正整数，轮周长与踏频须为有效正数"],
     ref: "第826批：轮周长填 0 时旧实现 `||2096` 回退默认值并给出速度/齿比；现 0 不再兜底，走无效输入分支。默认 2096 ⇒ 正常出结果、不含错误串。"
   },
   {
