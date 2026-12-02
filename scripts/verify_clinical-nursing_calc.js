@@ -1364,6 +1364,26 @@ const CASES = [
     expect: ["RD18 OK"],
     ref: "病历次数按实际计划：08:00 起约束 2.25 小时、每 2 小时松解，唯一一次松解越过 10:15 结束时刻只计 1 次；旧实现按“松解约束”字样正则计数，会把越界提示也计入。"
   },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    inputs: { startTime: "23:00", totalHours: "4" },
+    clicks: ["calc();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('开始：')>=0&&n.indexOf('首次松解：')>=0&&n.indexOf('结束：')>=0&&/\\d{4}-\\d{2}-\\d{2}/.test(n));document.getElementById('intervalDesc').textContent='RESTDATE '+(ok?'OK':'BAD '+n.slice(0,80));"],
+    expect: ["RESTDATE OK"],
+    ref: "护理摘要必须含开始日期、首次松解日期与结束日期，跨日排程可追溯到具体日期，不能只给时刻。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    inputs: { startTime: "23:00", totalHours: "4" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return false},exportTable:function(){},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};globalThis.ToolBox={escHtml:function(x){return String(x);},copyText:function(){},showToast:function(){}};calc();__restraint_durationExport();var t=String(document.getElementById('restraintScheduleTable').innerHTML);var ok=(t.indexOf('约束类型')>=0&&t.indexOf('手腕约束')>=0&&t.indexOf('松解时间')>=0);document.getElementById('intervalDesc').textContent='RESTEXP '+(ok?'OK':'BAD '+t.slice(0,60));"],
+    expect: ["RESTEXP OK"],
+    ref: "CSV 排程必须包含约束类型列与完整日期时刻；旧导出只有序号/时间/说明，交接时无法确认适用约束类型。"
+  },
+  {
+    slug: "clinical-nursing/restraint-duration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/restraint-duration.html','utf8');var ok=(h.indexOf('toolbox:langchange')>=0&&h.indexOf(\"en?'Restraint type':'约束类型'\")>=0&&h.indexOf('__restraintDateFmt')>=0);document.getElementById('intervalDesc').textContent='RESTLANG '+(ok?'OK':'BAD');"],
+    expect: ["RESTLANG OK"],
+    ref: "切换语言须重算排程与复制 note；导出表头与记录均含约束类型。"
+  },
 
   // ---- clinical-nursing 第19批（2026-12-01）：呼吸器复制/历史、约束检查英文、跌倒预设、胃管校验 ----
   {

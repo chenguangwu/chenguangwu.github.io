@@ -423,6 +423,11 @@ function __emrNote(cfg){
 }
 function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText&&window.__EMR_NOTE) ToolBox.copyText(window.__EMR_NOTE,'tool.copy_ok'); }catch(e){} }
 
+function __restraintDateFmt(ts,en){
+  if(ts==null||!isFinite(Number(ts))) return en?'not recorded':'未记录';
+  var d=new Date(Number(ts)), q=function(x){return (x<10?'0':'')+x;};
+  return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
 /* 门诊记录：抓稳定计算结果（约束类型/间隔/时长/计划松解次数），不抓 new Date() 动态时刻 */
 function __restraintEmr(){
   var __chk=__restraintInputCheck();
@@ -441,6 +446,8 @@ function __restraintEmr(){
     result:(en?('Restraint type: '+tpL[1]+' · Loosen interval: every '+cfg.interval+' hours · Each release: '+cfg.duration+' min · Total restraint: '+totalTxt+' hours · Planned releases: '+cnt):('约束类型：'+tpL[0]+' · 松解间隔：每 '+cfg.interval+' 小时 · 每次松解：'+cfg.duration+' 分钟 · 约束总时长：'+totalTxt+' 小时 · 计划松解 '+cnt+' 次')),
     resultEn:(en?('Restraint type: '+tpL[1]+' · Loosen interval: every '+cfg.interval+' hours · Each release: '+cfg.duration+' min · Total restraint: '+totalTxt+' hours · Planned releases: '+cnt):('约束类型：'+tpL[0]+' · 松解间隔：每 '+cfg.interval+' 小时 · 每次松解：'+cfg.duration+' 分钟 · 约束总时长：'+totalTxt+' 小时 · 计划松解 '+cnt+' 次')),
     noPos:true,
+    extra:(en?('Start: '+__restraintDateFmt(plan.start,en)+'; first release: '+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'; end: '+__restraintDateFmt(plan.end,en)+'. Dates are shown for every scheduled item; cross-day entries are marked in the plan.'):('开始：'+__restraintDateFmt(plan.start,en)+'；首次松解：'+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'；结束：'+__restraintDateFmt(plan.end,en)+'。排程逐条标注日期，跨日条目已标明。')),
+    extraEn:(en?('Start: '+__restraintDateFmt(plan.start,en)+'; first release: '+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'; end: '+__restraintDateFmt(plan.end,en)+'. Dates are shown for every scheduled item; cross-day entries are marked in the plan.'):('开始：'+__restraintDateFmt(plan.start,en)+'；首次松解：'+__restraintDateFmt((plan.schedule&&plan.schedule[0]||{}).t,en)+'；结束：'+__restraintDateFmt(plan.end,en)+'。排程逐条标注日期，跨日条目已标明。')),
     hintZh:'约束病人须按规范定时松解并评估皮肤、末梢血运与肢体活动度，记录松解起止时间；出现皮肤发红、苍白或麻木应立即处理，约束时长与必要性应持续再评估。',
     hintEn:'Restrained patients require scheduled release with skin, distal perfusion and limb-mobility assessment, and release timing should be recorded. Address redness, pallor or numbness promptly and reassess the need for continued restraint.'
   });
@@ -658,7 +665,8 @@ function __restraint_durationExport(){
         function fmt(ts){ if(ts==null) return ''; var d=new Date(ts); function q(x){return (x<10?'0':'')+x;} return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
         var host=document.getElementById('restraintScheduleTable');
         if(!host) return;
-        host.innerHTML='<table><thead><tr><th>'+(en?'No.':'序号')+'</th><th>'+(en?'Release time':'松解时间')+'</th><th>'+(en?'Expected resume / end':'预计恢复/结束')+'</th><th>'+(en?'Note':'说明')+'</th></tr></thead><tbody>'+rows.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+fmt(x.t)+'</td><td>'+fmt(x.r)+'</td><td>'+ToolBox.escHtml(x.note)+'</td></tr>';}).join('')+'</tbody></table>';
+        var tcfg=typeConfig[currentType]||{name:'',nameEn:''};
+        host.innerHTML='<table><thead><tr><th>'+(en?'No.':'序号')+'</th><th>'+(en?'Restraint type':'约束类型')+'</th><th>'+(en?'Release time':'松解时间')+'</th><th>'+(en?'Expected resume / end':'预计恢复/结束')+'</th><th>'+(en?'Note':'说明')+'</th></tr></thead><tbody>'+rows.map(function(x,i){return '<tr><td>'+(i+1)+'</td><td>'+(en?tcfg.nameEn:tcfg.name)+'</td><td>'+fmt(x.t)+'</td><td>'+fmt(x.r)+'</td><td>'+ToolBox.escHtml(x.note)+'</td></tr>';}).join('')+'</tbody></table>';
         TBKit.util.exportTable('#restraintScheduleTable table',(en?'restraint-release-schedule':'约束松解排程')+'.csv');
     }catch(e){}
 }
@@ -673,6 +681,7 @@ var __restraint_duration_f0=(typeof calc==='function')?calc:null;
 if(__restraint_duration_f0){
     calc=function(){ var __r=__restraint_duration_f0.apply(null,arguments); try{ __restraint_durationExtras(); }catch(e){} return __r; };
 }
+window.addEventListener('toolbox:langchange', function(){ try{calc();}catch(e){} });
 function __restraint_durationBoot(){ try{ __restraint_durationPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __restraint_durationBoot();
 else document.addEventListener('DOMContentLoaded', __restraint_durationBoot);
