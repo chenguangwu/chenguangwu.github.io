@@ -57,3 +57,4 @@
 
 - 文本空格：`tools/design/svg-minifier.html:300-303,318-323` 不保护命名空间前缀文本，启用空白压缩时合法输入 `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:text><s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan></s:text></s:svg>` 的词间空格被删除。
 - CDATA：`tools/design/svg-minifier.html:300-306,325-328` 对输入 `<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg"><s:text><![CDATA[a<!--b--><text>]]></s:text><text>X</text></svg>` 先将 CDATA 内字面 `<text>` 跨越后续节点保护，导致完整 CDATA 无法匹配保护；启用移除注释时随后删除其中的 `<!--b-->`。
+- 占位符：启用移除注释并输入 `<svg xmlns="http://www.w3.org/2000/svg"><desc>___TB_PRE<!--x-->SERVE_0___</desc><text xml:space="preserve">A  B</text></svg>`，`tools/design/svg-minifier.html:293-306,325-327` 仅检查原始输入，移除注释后 desc 拼出占位符；倒序恢复时将其也替换为 text 节点，改变结构。上述为静态推导，未实测。
