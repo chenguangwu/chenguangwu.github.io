@@ -1578,6 +1578,13 @@ const CASES = [
     ref: "概念口径（2026-11-16）：注入输入 2 mSv ⇒ 0.002 Sv（2÷1000），旧文案把 Sv 说成「Gy×组织权重」。页面固定追加的 w_R=1 说明在纯默认快照也出现（逃生），已剔除，只保留由注入值决定的换算锚；w_R 适用范围由静态内容门禁覆盖。"
   },
   {
+    slug: "life/radiation-converter",
+    inputs: { inputVal: "2", radType: "custom", radWeight: "0" },
+    clicks: ["convert()"],
+    expect: ["自定义辐射权重因子须为大于 0 的有限数值"],
+    ref: "本卡：选自定义类型但权重为 0（空/负同理）须提示自定义权重无效，不得复用「未选择辐射类型」文案。"
+  },
+  {
     slug: "life/ring-size-converter",
     inputs: { inputVal: "50" },
     expect: ["中国港码： 10"],
