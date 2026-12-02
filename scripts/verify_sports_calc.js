@@ -406,6 +406,24 @@ const CASES = [
     ref: "SWOLF 标准定义 = 划次 + 用时(秒) = 36+40 = 76.0（显示原始值）；评级按每 25m 折算 76/2=38 → 优秀（SF-N29 起由原固定 −12 改为 ÷2）；"
        + "修复前的 /5 会算出 36+8=44.0，并把本例误判为精英",
   },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20.9", "swim-time": "30", "stroke-type": "freestyle" },
+    expect: ["划水次数须为 1–100 的正整数"],
+    ref: "P5 卡片27：划次 20.9 旧被 parseInt 静默截成 20，SWOLF 按 20 算；现整串正整数校验拦截，不截断。默认 20 整数态不命中 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "101", "swim-time": "30", "stroke-type": "freestyle" },
+    expect: ["划水次数须为 1–100 的正整数"],
+    ref: "P5 卡片26：划次 101 超出页面标示上限 100，旧只查 >0 仍出 SWOLF 与评级；现越界拦截。合法 1–100 整数不出现该提示。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20", "swim-time": "601", "stroke-type": "freestyle" },
+    expect: ["游泳时间须为 1–600 秒"],
+    ref: "P5 卡片26：时间 601s 超出标示上限 600，旧只查 >0 仍出结果；现越界拦截。默认 30s 不命中 ⇒ 零逃生。"
+  },
 
   // ── 举重 Sinclair 体重级别（BATCH54：边界原用 < ，73.00 kg 被抬到 81kg 级；
   //    SF-N92：巴黎周期男子级别缺 89kg / 102kg 两级，88 kg 原被误判 96kg 级）──
@@ -2707,9 +2725,9 @@ const CASES = [
   },
   {
     slug: "sports/swimming-stroke-efficiency",
-    inputs: { "stroke-count": "20", "swim-time": "0.1", "body-weight": "50", "stroke-type": "freestyle" },
+    inputs: { "stroke-count": "20", "swim-time": "1", "body-weight": "50", "stroke-type": "freestyle" },
     expect: ["<0.1", "固定 MET 粗略估算"],
-    ref: "第6批：短时单趟 0.1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(0.1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。"
+    ref: "第6批：单趟 1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。（P5 卡片26：时间合法下限 1s，旧 0.1s 越界用例已改为 1s 重算。）"
   },
   {
     slug: "sports/sheyangdonglixuebanshi",
