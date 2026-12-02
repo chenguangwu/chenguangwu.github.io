@@ -16,3 +16,10 @@
 - 受影响工具：`tools/it/barcode-upc.html`
 - 待裁断事项：编辑后旧图可下载；复制提示文本；CSV 历史表；补校验位与左右编码结构说明待核对。UPC-A 结构与规则需对照标准澄清。
 - 处置说明：本批未改源码；`node scripts/verify_it_calc.js` 基线 2884/2922 保持。
+
+### 二次修复（2026-12-03）
+
+- **被修条目**：生成后更改数字，旧画布仍可下载；`copyResult()` 复制整个输出文本，初始提示/错误信息也会被复制，剪贴板失败无反馈。
+- **改动位置**：`tools/it/barcode-upc.html` 新增 `__upcValid` 与 `invalidateUpc()`，输入框 `oninput` 清空结果；`generate()` 成功置有效码、失败清空；`copyResult()` 仅复制 `__upcValid`，剪贴板失败给出反馈。
+- **验证方式**：`node scripts/verify_it_calc.js` → barcode-upc 6/6，全量 2884/2922；静态核对编辑输入后旧画布失效、复制不含提示文本。
+- **仍保留裁断**：CSV 导出历史表范围与 1s 节流遗漏快速生成；UPC-A 左右编码结构、补校验位说明需对照 GS1 标准澄清。

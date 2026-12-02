@@ -14,3 +14,10 @@
 - 受影响工具：`tools/it/url-encode.html`
 - 待裁断事项：ResText 折叠空白截 80 字后，用截断串长度当实际输出长度。长度口径应以原文为准；计数需覆盖多空格/换行/Unicode 核验。
 - 处置说明：本批未改源码；`node scripts/verify_it_calc.js` 基线 2884/2922 保持。
+
+### 二次修复（2026-12-03）
+
+- **被修条目**：摘要先折叠空白、截取前 80 字符，再用截断串长度充当实际输出长度，长结果被误报为 80 字符。
+- **改动位置**：`tools/it/url-encode.html` 新增 `__url_encodeRawLen()` 读取未折叠/未截断的原始输出长度，`__url_encodeExtras()` 结论中的字符数改用该原始长度。
+- **验证方式**：`node scripts/verify_it_calc.js` → url-encode 28/28，全量 2884/2922；静态核对长度取自原始输出而非截断摘要。
+- **仍保留裁断**：多空格/换行/Unicode 字符计数口径需真机核验。

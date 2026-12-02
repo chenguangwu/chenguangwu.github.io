@@ -418,16 +418,21 @@ function initPresets() {
 }
 
 function applyPreset(i) {
-  const p = presets[i];
+  const p = (typeof i === 'object' && i) ? i : presets[i];
+  if (!p) return;
   document.getElementById('pattern').value = p.pattern;
   document.getElementById('flags').value = p.flags;
+  document.getElementById('replaceWith').value = p.replaceWith != null ? p.replaceWith : (document.getElementById('replaceWith').value);
+  if (p.testText != null) document.getElementById('testText').value = p.testText;
   syncFlagButtons();
   switchTab('match');
   testRegex();
   // 预设改了表达式/标志，替换通道的旧结果与可复制状态必须一并失效并重算，不能留在替换页被误认为新结果。
   __rxInvalidate('replace');
   doReplace();
-  ToolBox.showToast('已应用预设: ' + p.name);
+  const __rxEn = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
+  const pLabel = p.name || (__rxEn && p.labelEn) || p.label;
+  ToolBox.showToast((__rxEn ? 'Preset applied: ' : '已应用预设: ') + pLabel);
 }
 
 function toggleFlag(btn){
@@ -535,6 +540,8 @@ function testRegex(){
   
   if(!pattern){
     __rxInvalidate('test');
+    __rxInvalidate('replace');
+    setReplaceState('idle','');
     __rxLastMatches = []; __rxLastTruncated = false;
     const __en0 = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     const __h1='<span style="color:var(--text-muted);">'+escapeHtml(__en0?'Enter a regular expression':'请输入正则表达式')+'</span>';resultDiv.innerHTML=__h1;
@@ -1005,7 +1012,7 @@ function __regexPresets(){
     TBKit.preset.bar('#regexPresets',[{label:'默认参数',labelEn:'Default',values:{'pattern':'\\d+', 'flags':'g', 'replaceWith':'[$&]'}},
   {"label":"数字替换N","labelEn":"Digits→N","values":{"pattern":"[0-9]+","flags":"g","replaceWith":"N","testText":"abc 123 def 456"}},
   {"label":"小写替换X","labelEn":"Lower→X","values":{"pattern":"[a-z]+","flags":"g","replaceWith":"X","testText":"Hello World 123"}},
-  {"label":"空白转连字符","labelEn":"Space→-","values":{"pattern":"\\s+","flags":"g","replaceWith":"-","testText":"a   b    c"}}],function(){ applyPreset(); });
+  {"label":"空白转连字符","labelEn":"Space→-","values":{"pattern":"\\s+","flags":"g","replaceWith":"-","testText":"a   b    c"}}],function(p){ applyPreset(p); });
 }
 var __regex_f0=(typeof applyPreset==='function')?applyPreset:null;
 if(__regex_f0){

@@ -144,7 +144,7 @@ canvas{background:#fff;border:6px solid #fff;border-radius:8px;box-shadow:var(--
 </div>
 
     <label for="data">数字（11 或 12 位，不足自动补校验位）</label>
-    <input type="text" id="data" value="03600029145" maxlength="12" style="margin-bottom:12px;">
+    <input type="text" id="data" value="03600029145" maxlength="12" style="margin-bottom:12px;" oninput="invalidateUpc()">
     <div class="toolbar">
       <div id="barcode_upcPresets"></div><button type="button" class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="downloadBarcodePNG()">下载 PNG</button><button class="btn" type="button" onclick="__barcode_upcExport()">导出明细 CSV</button>
       <button type="button" class="btn success" onclick="copyResult()">复制</button>
@@ -283,11 +283,18 @@ function downloadBarcodePNG(){
   a.click();
   if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast('PNG 已下载','success');
 }
+var __upcValid='';
+function invalidateUpc(){
+  __upcValid='';
+  document.getElementById('output').innerHTML='';
+}
+
 function generate(){
   const input=document.getElementById('data').value;
   const out=document.getElementById('output');
   const built=buildUPC(input);
   if(built.error){
+    __upcValid='';
     const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     const msg=en
       ? {empty:'Enter 11 or 12 digits (UPC-A).',nonDigit:'Input contains non-digits; use digits only.',length:'UPC-A requires 11 or 12 digits.',check:'Check digit is wrong; the 12th digit should be '+built.expect+'.'}
@@ -295,6 +302,7 @@ function generate(){
     out.innerHTML='<p style="color:var(--danger)">⚠ '+(msg[built.error]||(en?'Invalid input':'输入无效'))+'</p>';
     return;
   }
+  __upcValid=built.d;
   const canvas=drawBarcode(built.bits,built.d);
   const __h0='<div class="bar-wrap"></div><div class="bar-text">'+built.d+'</div>';
   out.innerHTML=__h0;
@@ -302,8 +310,9 @@ function generate(){
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function copyResult(){
-  const text = document.getElementById('output').textContent || document.getElementById('output').innerText;
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制")));
+  const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied":"已复制";
+  if(!__upcValid){ alert((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No valid barcode to copy":"暂无有效条码可复制"); return; }
+  navigator.clipboard.writeText(__upcValid).then(() => alert(en)).catch(() => alert((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy failed":"复制失败"));
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
