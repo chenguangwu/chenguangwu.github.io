@@ -447,6 +447,8 @@ function __food_pairingSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 已选食材保存在独立 Set 中，表单快照采不到；历史必须一并记录食材标识，否则回放无法复现原分析
+    out.__paSelected=Array.from(selected).join('|');
     return out;
 }
 function __food_pairingResText(){
@@ -485,14 +487,20 @@ function __food_pairingRender(keys,rk,en){
             __food_pairing_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__paSelected') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                // 先恢复已选食材集合（按稳定标识校验），再重绘按钮与已选清单，最后按恢复后的食材重新分析
+                selected=new Set();
+                var savedSel=rec.__paSelected;
+                if(savedSel){String(savedSel).split('|').forEach(function(n){ if(n&&allNames.indexOf(n)>=0) selected.add(n); });}
                 filterIngredients();
+                renderSelected();
+                analyze();
             }catch(e2){}
             __food_pairing_skip=false;
         });
@@ -555,6 +563,10 @@ function __food_pairingPresets(){
 var __food_pairing_f0=(typeof filterIngredients==='function')?filterIngredients:null;
 if(__food_pairing_f0){
     filterIngredients=function(){ var __r=__food_pairing_f0.apply(null,arguments); try{ __food_pairingExtras(); }catch(e){} return __r; };
+}
+var __food_pairing_f1=(typeof analyze==='function')?analyze:null;
+if(__food_pairing_f1){
+    analyze=function(){ var __r=__food_pairing_f1.apply(null,arguments); try{ __food_pairingExtras(); }catch(e){} return __r; };
 }
 function __food_pairingBoot(){ try{ __food_pairingPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __food_pairingBoot();

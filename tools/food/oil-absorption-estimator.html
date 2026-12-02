@@ -150,7 +150,7 @@
     <h2 data-zh="🍳 油炸食品吸油率估算">Oil Absorption Estimator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算油炸食品吸油量和热量增加，根据食材类型、重量、时间和油温计算">Oil Absorption Estimator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">油炸吸油率估算模型<br>温度系数 = 1 + |油温 − 最佳油温| ÷ 50 × 0.3（偏离 50°C 吸油 +30%）<br>时间系数 = 1 + max(0, 油炸时间 − 5min) ÷ 5 × 0.2<br>吸油率 = 食材基准吸油率 × 温度系数 × 时间系数<br>吸油量(g) = 食材重量(g) × 吸油率 ÷ 100<br>油脂热量(kcal) = 吸油量(g) × 9；总热量 = 食材热量 + 油脂热量</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">油炸吸油率估算模型<br>温度系数 = 1 + |油温 − 最佳油温| ÷ 50 × 0.3（偏离 50°C 吸油 +30%）<br>时间系数 = 1 + max(0, 油炸时间 − 5min) ÷ 5 × 0.2<br>吸油率 = 食材基准吸油率 × 温度系数 × 时间系数<br>吸油量(g) = 食材重量(g) × 吸油率 ÷ 100<br>失水重量(g) = 食材重量(g) × 失水率 ÷ 100；成品重量 ≈ 食材重量 − 失水重量 + 吸油量<br>油脂热量(kcal) = 吸油量(g) × 9；总热量 = 食材热量 + 油脂热量</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：1 + max(0, (time - baseTime) ÷ baseTime) × 0.2；(f.baseCal × weight ÷ 100) + oilCal；1 + (tempDiff ÷ 50) × 0.3">Key formulas: 1 + max(0, (time - baseTime) ÷ baseTime) × 0.2; (f.baseCal × weight ÷ 100) + oilCal; 1 + (tempDiff ÷ 50) × 0.3</p>
     </div>
 
@@ -169,6 +169,11 @@
       <label for="temp">油温 (°C)</label>
       <input type="number" id="temp" value="180" min="100" max="250" step="5" oninput="calc()" placeholder="如 180（100–250）">
       <div id="temp-rec" style="font-size:12px;color:var(--text-muted);margin-top:4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"></div>
+    </div>
+    <div class="input-row">
+      <label for="lossPct">估算失水率 (%)</label>
+      <input type="number" id="lossPct" value="15" min="0" max="40" step="1" oninput="calc()" placeholder="如 15（0–40，经验估算）">
+      <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">失水率为油炸过程中水分蒸发/沥出的经验估算（非实测），可按食材含水量与工艺调整；成品重量 = 生料重量 − 失水重量 + 吸油量。</div>
     </div>
 
     <div class="toolbar">
@@ -278,8 +283,8 @@
 <li>减油健康控制</li>
 <li>工艺吸油对比</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">吸油量 ≈ 食材重 × 吸油率（经验5%–25%）；热量增加 ≈ 吸油量 × 9 kcal/g（油约9 kcal/g）。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">土豆200 g、吸油率15% → 吸油30 g，热量增加约 30 × 9 = 270 kcal。</div></div>
+<div class="dd-example"><div class="dd-ex-title">公式</div><div class="dd-ex-body">吸油量 ≈ 食材重 × 吸油率（经验5%–25%）；失水重量 ≈ 食材重 × 失水率（经验估算）；成品重量 ≈ 生料重量 − 失水重量 + 吸油量；热量增加 ≈ 吸油量 × 9 kcal/g（油约9 kcal/g）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">土豆200 g、失水率15%、吸油率15% → 失水约30 g、吸油30 g，成品约 200 − 30 + 30 = 200 g；热量增加约 30 × 9 = 270 kcal。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>如何减少吸油？</dt><dd>高温快炸使表面快速定型、裹浆适中、炸后沥干，都可降低吸油率。</dd>
@@ -401,9 +406,15 @@ function calc() {
   var weight = parseFloat(document.getElementById('weight').value) || 0;
   var time = parseFloat(document.getElementById('time').value) || 0;
   var temp = parseFloat(document.getElementById('temp').value) || 0;
+  var lossRaw = String(document.getElementById('lossPct').value).trim();
+  var lossPct = parseFloat(lossRaw);
 
   if (weight <= 0 || time <= 0 || temp <= 0) {
     document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效数值</p>';
+    return;
+  }
+  if (lossRaw === '' || !isFinite(lossPct) || lossPct < 0 || lossPct > 40) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的估算失水率（0–40%）。</p>';
     return;
   }
 
@@ -423,7 +434,9 @@ function calc() {
   var origCal = f.baseCal * weight / 100;
   var calIncrease = totalCal - origCal;
 
-  var finalWeight = weight + oilWeight;
+  // 失水平衡：成品 ≈ 生料 − 失水 + 吸油；失水率为经验估算，非实测
+  var lossWeight = weight * lossPct / 100;
+  var finalWeight = weight - lossWeight + oilWeight;
 
   // 油温提示
   var tempTip = '';
@@ -436,6 +449,8 @@ function calc() {
   var html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">' + oilRate.toFixed(1) + '%</div><div class="lbl">估算吸油率</div></div>';
   html += '<div class="stat-card"><div class="val">' + oilWeight.toFixed(0) + 'g</div><div class="lbl">吸油量</div></div>';
+  html += '<div class="stat-card"><div class="val">' + lossWeight.toFixed(0) + 'g</div><div class="lbl">估算失水重量</div></div>';
+  html += '<div class="stat-card"><div class="val">' + finalWeight.toFixed(0) + 'g</div><div class="lbl">成品重量（估算）</div></div>';
   html += '<div class="stat-card"><div class="val">' + oilCal.toFixed(0) + '</div><div class="lbl">油脂热量 (kcal)</div></div>';
   html += '<div class="stat-card"><div class="val">' + totalCal.toFixed(0) + '</div><div class="lbl">总热量 (kcal)</div></div>';
   html += '</div>';
@@ -444,7 +459,9 @@ function calc() {
   html += '原始食材：<strong>' + origCal.toFixed(0) + ' kcal</strong> → 油炸后：<strong>' + totalCal.toFixed(0) + ' kcal</strong>';
   html += '（增加 <strong style="color:var(--danger);">' + calIncrease.toFixed(0) + ' kcal</strong>，涨幅 ' + (origCal > 0 ? (calIncrease / origCal * 100).toFixed(0) : 0) + '%）</p>';
 
-  html += '<p style="font-size:13px;margin-top:6px;">油炸后总重量：约 <strong>' + finalWeight.toFixed(0) + 'g</strong></p>';
+  html += '<p style="font-size:13px;margin-top:6px;">成品重量：约 <strong>' + finalWeight.toFixed(0) + 'g</strong>（生料 ' + weight.toFixed(0) + ' g − 失水 ' + lossWeight.toFixed(0) + ' g + 吸油 ' + oilWeight.toFixed(0) + ' g；失水率为经验估算，非实测）</p>';
+  var calPer100 = finalWeight > 0 ? totalCal / finalWeight * 100 : 0;
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">热量按生料重量加吸油估算；成品每 100 g 约 ' + calPer100.toFixed(0) + ' kcal（失水与吸油均为经验值，仅供参考）。</p>';
 
   html += tempTip;
 
@@ -456,6 +473,7 @@ function resetAll() {
   document.getElementById('weight').value = 500;
   document.getElementById('time').value = 5;
   document.getElementById('temp').value = 180;
+  document.getElementById('lossPct').value = 15;
   renderChips();
   calc();
 }

@@ -1207,6 +1207,91 @@ const CASES = [
   ],
   expect: ["SYRUPTAB OK"],
   ref: "第14批·输入方式选中语义：页签补 role=tablist/tab/tabpanel、aria-selected、aria-controls；运行时切到 SG 校验 currentInput 模式，源码锚确认语义属性齐全。"
+},
+
+// food 第15批 2026-12-02
+{
+  slug: "food/food-calculator",
+  clicks: [
+    "document.getElementById('coffeePowder').value='';calcCoffee();"
+    +"var e1=['coffeeWaterVal','coffeeYieldVal','coffeeTimeVal','coffeeKcalVal'].map(function(id){return document.getElementById(id).textContent;});"
+    +"var emptyOk=e1.every(function(v){return v==='—';})&&__coffeeSnapshot===null;"
+    +"document.getElementById('coffeePowder').value='0';calcCoffee();"
+    +"var zeroOk=__coffeeSnapshot===null&&document.getElementById('coffeeYieldVal').textContent==='—';"
+    +"document.getElementById('coffeePowder').value='-5';calcCoffee();"
+    +"var negOk=__coffeeSnapshot===null;"
+    +"document.getElementById('coffeePowder').value='18';calcCoffee();"
+    +"var restoreOk=__coffeeSnapshot!==null&&document.getElementById('coffeeYieldVal').textContent==='~243';"
+    +"document.getElementById('__tbProbe').textContent='COFFEEEMPTY '+((emptyOk&&zeroOk&&negOk&&restoreOk)?'OK':'BAD e='+emptyOk+' z='+zeroOk+' n='+negOk+' r='+restoreOk);"
+  ],
+  expect: ["COFFEEEMPTY OK"],
+  ref: "第15批·咖啡空态回归：粉量留空/0/负数均置结果区「—」、快照 null、不出 0ml 冲煮结果；恢复 18g 后复现 270ml/~243ml。空态守卫判空串与非正数，0 不按有效粉量处理。"
+},
+{
+  slug: "food/food-pairing",
+  clicks: [
+    "toggle('番茄');toggle('鸡蛋');analyze();"
+    +"var snap=__food_pairingSnap();"
+    +"var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-pairing.html','utf8');"
+    +"var srcOk=/out\\.__paSelected=Array\\.from\\(selected\\)/.test(h)&&/rec\\.__paSelected/.test(h)&&/renderSelected\\(\\);\\s*analyze\\(\\)/.test(h)&&/analyze=function\\(\\)/.test(h);"
+    +"var rtOk=snap.__paSelected==='番茄|鸡蛋'||snap.__paSelected==='鸡蛋|番茄';"
+    +"document.getElementById('__tbProbe').textContent='PAIRSNAP '+((srcOk&&rtOk)?'OK':'BAD snap='+snap.__paSelected+' src='+srcOk);"
+  ],
+  expect: ["PAIRSNAP OK"],
+  ref: "第15批·历史快照存所选食材：快照 __paSelected 记录选中食材标识（Set 顺序不固定），回放先按标识恢复选中态、重绘按钮与已选清单再 analyze 重算；记录钩子同时挂分析动作，不再只绑搜索过滤。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  inputs: { "weight": "500", "time": "5", "temp": "180", "lossPct": "20" },
+  expect: ["估算失水重量", "100", "475"],
+  ref: "第15批·成品重量按失水折算：土豆 500g、失水率 20% ⇒ 失水 100g；吸油率 15% ⇒ 吸油 75g；成品 ≈ 500 − 100 + 75 = 475g（旧实现成品=500+75=575g，未扣失水）。失水率为空/越界拦截由源码锚覆盖。"
+},
+{
+  slug: "food/oil-absorption-estimator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');"
+    +"var seg=h.slice(h.indexOf('function calc()'));"
+    +"var srcOk=seg.indexOf('lossRaw')>=0&&seg.indexOf('lossWeight')>=0&&/finalWeight = weight - lossWeight \\+ oilWeight/.test(seg)&&seg.indexOf('lossRaw === \\'\\'')>=0&&seg.indexOf('lossPct < 0')>=0;"
+    +"document.getElementById('__tbProbe').textContent='OILLOSS '+((srcOk)?'OK':'BAD src='+srcOk);"
+  ],
+  expect: ["OILLOSS OK"],
+  ref: "第15批·源码锚：失水率按空串/0–40% 校验（0 为合法值），失水平衡 成品=生料−失水+吸油；热量另标成品每 100g 口径，不直接沿用生料重量。"
+},
+{
+  slug: "food/convert-20",
+  inputs: { "amount": "600", "totalW": "500" },
+  clicks: ["calc();"],
+  expect: ["不能超过菜品总重"],
+  ref: "第15批·用量超总重拦截：辣椒 600g > 菜品总重 500g 时明确拦截并说明「辣椒是菜品的一部分，总重应包含辣椒在内」，不按比例算出比原料更辣的混合辣度；字段级标红。默认态 20/500 不命中。"
+},
+{
+  slug: "food/convert-20",
+  inputs: { "variety": "0", "target": "5000" },
+  clicks: ["calc();"],
+  expect: ["不计算最大用量"],
+  ref: "第15批·零辣度边界：甜椒（0 SHU）不贡献辣味，目标 5000 SHU 下不再给出「最大用量 0.0 g」，改为说明用量不受辣度上限约束；0 辣度是合法 0 档，不按未填写处理。"
+},
+{
+  slug: "food/convert-20",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/convert-20.html','utf8');"
+    +"var seg=h.slice(h.indexOf('function __c20Mark'),h.indexOf('function copyRes'));"
+    +"var srcOk=/amount>totalW/.test(seg)&&/base>0/.test(seg)&&seg.indexOf('__c20Mark')>=0;"
+    +"document.getElementById('__tbProbe').textContent='CON20SRC '+((srcOk)?'OK':'BAD src='+srcOk);"
+  ],
+  expect: ["CON20SRC OK"],
+  ref: "第15批·源码锚：用量>总重分支字段标红拦截；零辣度（base=0）走单独说明分支，最大用量/稀释倍数仅在 base>0 时计算。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');"
+    +"var stale=h.indexOf('标准表对应')<0&&h.indexOf('校正至 20°C 后查表')<0;"
+    +"var fresh=h.indexOf('经验多项式')>=0&&h.indexOf('未做温度校正')>=0&&h.indexOf('未查标准密度表')>=0&&h.indexOf('20°C 参考温度')>=0;"
+    +"document.getElementById('__tbProbe').textContent='SYRREF '+((stale&&fresh)?'OK':'BAD stale='+stale+' fresh='+fresh);"
+  ],
+  expect: ["SYRREF OK"],
+  ref: "第15批·引据对齐实现：删除「按标准密度表对应」「读数校正至 20°C 后查表」等未实现口径；改为经验多项式近似、20°C 参考温度、本工具未做温度校正且未查表；源码锚确认旧宣称已移除。"
 }
 ];
 async function main() {
