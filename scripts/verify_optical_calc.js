@@ -157,8 +157,14 @@ const CASES = [
   {
     slug: "optical/convergence-near-point",
     inputs: { pd: "66", distance: "35", npc: "10" },
-    expect: ["18.9", "37.7"],
-    ref: "注入非默认(默认 62/40/8)：集合需求 = PD(cm)/距离(m) 每眼 = 6.6/0.35 = 18.9Δ，双眼总集合 37.7Δ。默认态 15.5/31.0 均不命中。"
+    expect: ["18.9", "9.4"],
+    ref: "集合需求 = PD(cm)/距离(m) = 6.6/0.35 = 18.9Δ 即双眼总集合量（公式已含双眼内转，不再 ×2）；折合每眼 18.9/2 = 9.4Δ。旧实现把总集合再翻倍输出 37.7Δ。默认态 15.5/7.7 不命中。"
+  },
+  {
+    slug: "optical/convergence-near-point",
+    inputs: { pd: "60", distance: "100" },
+    expect: ["6.0 总集合量(双眼Δ)", "3.0 单眼集合(Δ)"],
+    ref: "卡内算例：PD=60mm、距离 100cm ⇒ 双眼总集合 6.0Δ、单眼 3.0Δ；旧实现总集合翻倍为 12.0Δ。"
   },
   {
     slug: "optical/polarized-axis",
@@ -179,6 +185,12 @@ const CASES = [
     ref: "注入非默认(默认 2.00/30/19)：下加 +2.50D ⇒ 通道长度 14 mm，近用区中心距下缘 8.0 mm，所需最低镜圈高度 = 22 + 8.0 − 3 = 27.0 mm。⚠️ Add 2.00 与 2.50 落在同一通道档位（均 14 mm），裸值「14 通道长度」在默认态一样会命中 ⇒ 改锚最低镜圈高度 27.0 与带标签的瞳高串；评价文案随 Add 档位漂移，不锚。"
   },
   {
+    slug: "optical/progressive-corridor",
+    inputs: { add: "2.00", bHeight: "20", pupilH: "25" },
+    expect: ["瞳高 25mm 不能超过镜圈高度 20mm"],
+    ref: "瞳高域校验：瞳孔中心到下缘的距离不能大于镜圈高度（须在镜圈内）；旧实现 ph>bH 仍按装配高度充足出结果。"
+  },
+  {
     slug: "optical/f-number",
     inputs: { f: "135", D: "50" },
     expect: ["2.7 光圈数", "1963.4954", "2.8659"],
@@ -189,6 +201,18 @@ const CASES = [
     inputs: { fo: "10", fe: "20", L: "170", D: "260" },
     expect: ["221", "17.0", "13.0"],
     ref: "注入非默认(默认 4/25/160/250)：物镜放大率 = L/f₀ = 170/10 = 17.0×；目镜放大率 = D/fₑ = 260/20 = 13.0×；总放大率 = 17.0×13.0 = 221×。默认态 40.0/10.0/400 均不命中。"
+  },
+  {
+    slug: "optical/microscope-magnification",
+    inputs: { fo: "-4", fe: "25", L: "160", D: "250" },
+    expect: ["物镜/目镜焦距须为正值"],
+    "ref": "负焦距拒绝：本模型焦距取正，负物镜/目镜焦距不参与放大率计算；旧实现负焦距照算负放大率。"
+  },
+  {
+    slug: "optical/microscope-magnification",
+    inputs: { fo: "4", fe: "25", L: "-160", D: "250" },
+    expect: ["光学筒长 L 须大于 0"],
+    "ref": "筒长/明视距离为正量：L≤0 或 D≤0 拒绝，不生成不合理倍数；附表/历史共用校验。"
   },
   {
     slug: "optical/checker-stress",
@@ -231,6 +255,12 @@ const CASES = [
     ref: "注入 f=500(默认 1000)：P = 1/(f/1000) = 1/0.5 = 2.00 D；屈光度百分度 P×100 = 200.0000。默认态 f=1000 ⇒ 1.00 D / 100.0000，两锚均不命中。⚠️ harness 第3步兜底会把辅助函数 __tbInputGuard / dataGrid 无参调用(页面模板函数，设计上需传参)，产生 benign errs(不影响 ok)；calcTool 主链正常渲染结果。"
   },
   {
+    slug: "optical/lens-power-diopter",
+    inputs: { f: "-500" },
+    expect: ["-2.00 D", "-0.500000"],
+    ref: "带符号倒数：f=−500mm ⇒ P=−2.00 D（凹透镜/发散），焦距 1/P=−0.500000 m 保留负号；旧实现取 |P| 倒数，负屈光度得到正焦距。"
+  },
+  {
     "slug": "optical/aca-ratio",
     "inputs": {
       "nearPhoria": "42",
@@ -245,6 +275,19 @@ const CASES = [
       ") 无镜片隐斜： 42Δ （外隐斜） 加42D后隐斜： 42Δ （外"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"nearPhoria\":\"42\",\"nearPhoriaLens\":\"42\",\"lens\":\"42\",\"pd\":\"42\",\"distancePhoria\":\"42\",\"nearPhoriaC\":\"42\",\"nearDist\":\"42\"}，输出区含「) 无镜片隐斜： 42Δ （外隐斜） 加42D后隐斜： 42Δ （外」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/aca-ratio",
+    "inputs": { nearPhoria: "2", nearPhoriaLens: "", lens: "4" },
+    "expect": ["请填写梯度法必填项：加镜后近距隐斜"],
+    "ref": "梯度法缺项守卫：加镜后隐斜留空不再按 0 参与 (隐斜差)/镜片度 计算，逐项点名必填；显式输入的 0 隐斜仍合法。"
+  },
+  {
+    "slug": "optical/aca-ratio",
+    "clicks": ["setMethod('calc');calc();"],
+    "inputs": { pd: "42", distancePhoria: "42", nearPhoriaC: "", nearDist: "42" },
+    "expect": ["请填写计算法必填项：近距隐斜"],
+    "ref": "计算法缺项守卫：近距隐斜留空不再按 0 代入 AC/A=PD+(近−远)/调节需求；按模式逐项校验必填，瞳距/近距须大于 0。"
   },
   {
     "slug": "optical/accommodation-amplitude",
@@ -484,9 +527,15 @@ const CASES = [
       "R2": "42"
     },
     "expect": [
-      "42\n42\n42\n—"
+      "∞（焦距无穷远）", "0.0000"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"R1\":\"42\",\"R2\":\"42\"}，输出区含「42\n42\n42\n—」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：n=42、R₁=R₂=42 ⇒ 1/R₁−1/R₂=0，零光焦度边界；现显式展示焦距无穷远、光焦度 0.0000 并说明平行出射，旧实现倒数除零落 «—» 兜底。"
+  },
+  {
+    slug: "optical/lens-maker",
+    inputs: { n: "1", R1: "150", R2: "-150" },
+    expect: ["∞（焦距无穷远）", "零光焦度"],
+    ref: "n=1（真空/等效平板）⇒ n−1=0，光焦度为零、焦距无穷远；与 R₁=R₂ 同属零光焦度边界，须显式标注而非 «—»。"
   },
   {
     "slug": "optical/lens-power-diopter",
@@ -835,7 +884,7 @@ const CASES = [
 {
   "slug": "optical/progressive-corridor",
   "clicks": [
-    "(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/progressive-corridor.html','utf8');var i=h.indexOf('function calc(){');var g=i>=0?h.slice(i,i+1400):'';var ok=g.indexOf('__addRaw')>=0&&g.indexOf('__bhRaw')>=0&&g.indexOf('__phRaw')>=0&&g.indexOf('bH<=0')>=0&&g.indexOf('ph<=0')>=0&&g.indexOf('请输入有效的下加光')>=0&&g.indexOf('|| 1.5')<0;document.getElementById('__tbProbe').textContent='PCGUARD '+(ok?'OK':'BAD');})();"
+    "(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/progressive-corridor.html','utf8');var i=h.indexOf('function calc(){');var g=i>=0?h.slice(i,i+1400):'';var ok=g.indexOf('__addRaw')>=0&&g.indexOf('__bhRaw')>=0&&g.indexOf('__phRaw')>=0&&g.indexOf('bH<=0')>=0&&g.indexOf('ph<=0')>=0&&g.indexOf('ph>bH')>=0&&g.indexOf('请输入有效的下加光')>=0&&g.indexOf('|| 1.5')<0;document.getElementById('__tbProbe').textContent='PCGUARD '+(ok?'OK':'BAD');})();"
   ],
   "expect": [
     "PCGUARD OK"

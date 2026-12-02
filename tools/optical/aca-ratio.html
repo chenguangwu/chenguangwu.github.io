@@ -343,6 +343,8 @@ function setMethod(m, btn){
   calc();
 }
 
+function __acaRaw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
+function __acaMissing(ids,labels){for(var i=0;i<ids.length;i++){if(__acaRaw(ids[i])==='')return labels[i];}return null;}
 function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['nearPhoria','nearPhoriaLens','lens','pd','distancePhoria','nearPhoriaC','nearDist'];
@@ -351,9 +353,11 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var html = '';
   var aca;
   if(method === 'gradient'){
-    var nPhoria = parseFloat(document.getElementById('nearPhoria').value) || 0;
-    var nPhoriaLens = parseFloat(document.getElementById('nearPhoriaLens').value) || 0;
-    var lens = parseFloat(document.getElementById('lens').value) || 0;
+    var gMiss=__acaMissing(['nearPhoria','nearPhoriaLens','lens'],['近距隐斜','加镜后近距隐斜','试验镜片']);
+    if(gMiss){ToolBox.setResult('result','<p style="color:var(--danger);">请填写梯度法必填项：'+gMiss+'。</p>');return;}
+    var nPhoria = parseFloat(document.getElementById('nearPhoria').value);
+    var nPhoriaLens = parseFloat(document.getElementById('nearPhoriaLens').value);
+    var lens = parseFloat(document.getElementById('lens').value);
     if(lens === 0){ ToolBox.setResult('result', '<p style="color:var(--danger);">镜片度数不能为0</p>'); return; }
     // Gradient method: AC/A = (phoria_with_lens - phoria_without) / lens_power
     // Note: with -2.00D lens, accommodation increases, more convergence (more eso = more negative phoria)
@@ -368,10 +372,14 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     html += '<p>AC/A = ('+nPhoriaLens+' − '+nPhoria+') / '+Math.abs(lens)+' = <strong>'+aca.toFixed(2)+' Δ/D</strong></p>';
     html += '</div>';
   } else {
-    var pd = parseFloat(document.getElementById('pd').value) || 0;
-    var dPhoria = parseFloat(document.getElementById('distancePhoria').value) || 0;
-    var nPhoria = parseFloat(document.getElementById('nearPhoriaC').value) || 0;
-    var nDist = parseFloat(document.getElementById('nearDist').value) || 40;
+    var cMiss=__acaMissing(['pd','distancePhoria','nearPhoriaC','nearDist'],['瞳距 PD','远距隐斜','近距隐斜','近距注视距离']);
+    if(cMiss){ToolBox.setResult('result','<p style="color:var(--danger);">请填写计算法必填项：'+cMiss+'。</p>');return;}
+    var pd = parseFloat(document.getElementById('pd').value);
+    var dPhoria = parseFloat(document.getElementById('distancePhoria').value);
+    var nPhoria = parseFloat(document.getElementById('nearPhoriaC').value);
+    var nDist = parseFloat(document.getElementById('nearDist').value);
+    if(pd<=0){ToolBox.setResult('result','<p style="color:var(--danger);">瞳距 PD 须大于 0。</p>');return;}
+    if(nDist<=0){ToolBox.setResult('result','<p style="color:var(--danger);">近距注视距离须大于 0。</p>');return;}
     var pdCm = pd / 10;
     var accomDemand = 100 / nDist;
     // Calculated method: AC/A = IPD + (near - distance)/accommodation_demand
