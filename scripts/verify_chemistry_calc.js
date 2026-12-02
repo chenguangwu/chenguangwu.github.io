@@ -92,6 +92,10 @@ const CASES = [
     inputs: { n: "0.5", ms: "0.2" },
     expect: ["2.5000", "2500.00"],
     ref: "b=0.5/0.2=2.5000 mol/kg；mmol=2500.00" },
+{ slug: "chemistry/molality",
+    inputs: { n: "-1", ms: "-1" },
+    expect: ["物质的量须 ≥0，溶剂质量须 >0"],
+    ref: "n=-1 mol、ms=-1 kg 不得算出正 1 mol/kg；主结果拦截并提示，附表与共享历史不写入无效记录。默认 1/0.5 不命中。" },
 { slug: "chemistry/molarity",
     inputs: { n: "0.25", V: "0.5" },
     expect: ["0.5000 摩尔浓度" ],
@@ -179,6 +183,14 @@ const CASES = [
     inputs: { cA: "0.01", mA: "2", cB: "0.02", mB: "1" },
     expect: ["2.000e-6", "1.414e-3"],
     ref: "Ksp=0.01^2*0.02=2.000e-6；s=sqrt=1.414e-3" },
+{ slug: "chemistry/solubility-product",
+    inputs: { cA: "1e200", mA: "2", cB: "1", mB: "1", kspRef: "1" },
+    expect: ["超出可计算数量级"],
+    ref: "Q=(1e200)^2·1=1e400 上溢；非法上溢结果不得参与 Q/Ksp 对照或写入历史。默认有限输入不命中。" },
+{ slug: "chemistry/solubility-product",
+    inputs: { cA: "5e-6", mA: "0.5", cB: "5e-6", mB: "0.5" },
+    expect: ["计量指数须为 ≥1 的整数"],
+    ref: "计量系数 0.5 非正整数，拒绝参与运算；预设示例已改为整数指数。默认 mA=mB=1 不命中。" },
 { slug: "chemistry/solution-dilution",
     inputs: { C1: "2", V1: "100", C2: "0.5" },
     expect: ["300.00"],
@@ -565,6 +577,18 @@ const CASES = [
     "inputs": { "ms": "100", "mt": "100" },
     "expect": ["100.00 质量分数 w (%)", "0.00 溶剂质量 (g)"],
     "ref": "边界纯溶质：ms=mt=100 ⇒ w=100.00%、溶剂=0.00 g；100% 为合法边界。默认 20/100 不命中。"
+  },
+  {
+    "slug": "chemistry/voltage-current-1",
+    "inputs": { current: "2", voltage: "6", time: "30", material: "cu", equiv: "0.0003294", area: "50", density: "8.96", efficiency: "200" },
+    "expect": ["电流效率须在 0–100%"],
+    "ref": "电流效率 200% 超出 0–100% 被 readInputs 拒绝，不得按 2 倍效率算出沉积量；共享历史由 __vc1Valid 门控不写入。默认效率 95 不命中。"
+  },
+  {
+    "slug": "chemistry/voltage-current-1",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/voltage-current-1.html','utf8');var ok=h.indexOf('o.efficiency>=0&&o.efficiency<=100')>=0&&h.indexOf('if(!window.__vc1Valid) return;')>=0;document.getElementById('__tbProbe').textContent='VC1VALID '+(ok?'OK':'BAD');"],
+    "expect": ["VC1VALID OK"],
+    "ref": "readInputs 校验效率 0–100%、电压非负；无效计算置 __vc1Valid=false，extras 不写共享历史。"
   }
 
 ];

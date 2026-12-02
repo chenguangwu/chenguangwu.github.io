@@ -353,6 +353,18 @@ const CASES = [
   },
   {
     slug: "science/density-physics",
+    inputs: { m: "0", V: "1" },
+    expect: ["未定义（ρ=0）"],
+    ref: "m=0、V=1 ⇒ ρ=0，比容 1/ρ 无定义，主结果标「未定义（ρ=0）」，不得用 1e-12 兜底绘出有限比容。默认 m=2/V=0.001 不命中。"
+  },
+  {
+    slug: "science/density-physics",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/density-physics.html','utf8');var ok=h.indexOf('m>0 ? Math.round(vk/m')>=0&&h.indexOf('Math.max(m,1e-12)')<0;document.getElementById('__tbProbe').textContent='DNPHNULL '+(ok?'OK':'BAD');"],
+    expect: ["DNPHNULL OK"],
+    ref: "扫掠图表比容序列在 m=0 时推 null（图表跳过），不再用 Math.max(m,1e-12) 把零密度绘成有限比容；极小正质量按原值计算。"
+  },
+  {
+    slug: "science/density-physics",
     inputs: { m: "1.5", V: "0.0006" },
     expect: ["156.070", "2.500000"],
     ref: "ρ=2500 kg/m³ → lb/ft³ = 2500×0.062428 = 156.070（新增卡片，替代原无意义的 V/ρ「m⁶/kg」）；g/cm³ = 2500/1000 = 2.5 → 2.500000",
