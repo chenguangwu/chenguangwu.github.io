@@ -11,3 +11,10 @@
 ## 受影响工具路径
 
 - `tools/it/hmac-generator.html`（输入事件与 `calc`）
+
+## 修复记录（2026-12-02）
+
+- **原问题**：空消息被当作未填写弹 alert；交互输入时反复弹窗，打断操作。
+- **修复位点**：`tools/it/hmac-generator.html` `calc()` 允许空消息（`TextEncoder` 编码 0 字节合法）；密钥仍为必填，但校验失败/编码错误改为写入非阻塞 `#hmacNotice` 提示，不再 `alert()` 弹窗。
+- **验证证据**：新增空消息用例，HMAC-SHA256(`Jefe`, `""`) = `923598ca6d64af2a5dba79dcd021a8a0fe5c5f557519adaaf0ad532d4506dd30`（node crypto 复算一致）。
+- **剩余限制**：notice 文案按 `TBKit.util.isEn()` 分支硬编码，未进第三层 i18n 字典；密钥为空仍属必填（未放开空密钥）。
