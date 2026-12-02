@@ -213,6 +213,9 @@
 var lastResult='';
 function fmt(n,d){d=d==null?3:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
+function channelParamsValid(b,h,m,s,n){
+  return isFinite(b)&&isFinite(h)&&isFinite(m)&&isFinite(s)&&isFinite(n)&&b>0&&h>0&&m>=0&&s>=0&&n>0;
+}
 function calc(){
   var b=getId('b'),h=getId('h'),m=getId('m'),s=getId('s'),n=getId('n');
   var resBox=document.getElementById('res');
@@ -222,9 +225,7 @@ function calc(){
   if(err.length){
     resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;
   }
-  if(b<=0||h<=0||n<=0){resBox.innerHTML='<div class="tip-box tip-error">底宽、水深、糙率必须大于 0</div>';lastResult='';return;}
-  if(s<0){resBox.innerHTML='<div class="tip-box tip-error">底坡不能为负值</div>';lastResult='';return;}
-  if(m<0){resBox.innerHTML='<div class="tip-box tip-error">边坡系数不能为负值</div>';lastResult='';return;}
+  if(!channelParamsValid(b,h,m,s,n)){resBox.innerHTML='<div class="tip-box tip-error">底宽、水深、糙率须大于 0，边坡系数与底坡须 ≥0；无效参数不会保存到历史。</div>';lastResult='';return;}
   var i=s/1000;
   var A=(b+m*h)*h;
   var P=b+2*h*Math.sqrt(1+m*m);
@@ -271,7 +272,7 @@ function saveHistory(){
   if(typeof lastResult==='undefined'||!lastResult) return;
   try{
     var b=getId('b'),h=getId('h'),m=getId('m'),s=getId('s'),n=getId('n');
-    if([b,h,m,s,n].some(isNaN))return;
+    if(!channelParamsValid(b,h,m,s,n))return;
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
@@ -298,6 +299,7 @@ function restoreHistory(idx){
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var h=list[idx];if(!h)return;
+    if(!channelParamsValid(h.b,h.h,h.m,h.s,h.n)){ToolBox.showToast('该历史记录参数无效（负边坡/负底坡或非正宽深糙率），已跳过','warning');return;}
     document.getElementById('b').value=h.b;
     document.getElementById('h').value=h.h;
     document.getElementById('m').value=h.m;
