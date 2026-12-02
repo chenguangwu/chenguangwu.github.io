@@ -712,8 +712,15 @@ const CASES = [
     slug: "marketing/marketing-roi",
     inputs: { i_principal: "-100" },
     clicks: ["calcInvestment()"],
-    expect: ["⚠ 初始投资与投资期限须大于 0。"],
-    ref: "负本金原实现照样算出终值与负 ROI；现拦截。默认 100000 不出现该提示。"
+    expect: ["⚠ 初始投资须大于 0。"],
+    ref: "负本金原实现照样算出终值与负 ROI；现拦截。默认 100000 不出现该提示。本批卡：本金与期限校验拆分，本金非法提示「初始投资须大于 0」。"
+  },
+  {
+    slug: "marketing/marketing-roi",
+    inputs: { i_principal: "100000" },
+    clicks: ["document.getElementById('i_years').value='';calcInvestment()"],
+    expect: ["投资期限须为大于 0 的有效数字"],
+    ref: "本批卡：投资期限留空不得静默回退为 1 年；空值/0/非法均拦截并提示所用期限缺失。默认 3 年不命中。"
   },
   {
     slug: "marketing/marketing-roi",
@@ -1669,6 +1676,38 @@ const CASES = [
   clicks: ["steps[1].value='';calc();var h=String(document.getElementById('summary').innerHTML);document.getElementById('__tbProbe').textContent='FNLEMPTY '+(h.indexOf('未填写')>=0&&h.indexOf('留空不等于 0')>=0?'OK':'BAD');"],
   expect: ["FNLEMPTY OK"],
   ref: "本批卡5：清空某阶段人数不得回退为 0 参与分析；须单独拦截提示未填写，不生成转化率表。默认五步均有值 ⇒ 探针串不出现。"
+},
+{
+  slug: "marketing/marketing-ab-test-significance",
+  inputs: { visitorsA: "1000.5", conversionsA: "35", visitorsB: "1000", conversionsB: "42" },
+  expect: ["非负整数"],
+  ref: "本批卡1：访客数/转化数须为非负整数，小数输入须拦截提示，不得进入 z 检验。默认整数不命中。"
+},
+{
+  slug: "marketing/marketing-ab-test-significance",
+  inputs: { visitorsA: "50", conversionsA: "1", visitorsB: "50", conversionsB: "2" },
+  expect: ["样本量偏小"],
+  ref: "本批卡1：每组访客 <100 或转化 <5 判为小样本，结果区追加不稳定警告；另附反复查看抬高假阳性的多重比较说明。默认大样本不命中。"
+},
+{
+  slug: "marketing/cpc-calculator",
+  clicks: ["channels.forEach(function(c){c.cvr=0;});calcBudget();var h=String(document.getElementById('budgetResult').innerHTML);document.getElementById('__tbProbe').textContent='CPCZERO '+((h.indexOf('无转化')>=0&&h.indexOf('不可计算')>=0)?'OK':'BAD '+h);"],
+  expect: ["CPCZERO OK"],
+  ref: "本批卡2：渠道 CVR=0 时转化量为 0 属合法输入，CPA 不得显示 ¥0.00；须显示「—（无转化）」并说明 CPA 不可计算。默认有转化不命中。"
+},
+{
+  slug: "marketing/marketing-break-even-roas",
+  inputs: { price: "100", margin: "40", currentRoas: "-2" },
+  clicks: ["calc()"],
+  expect: ["当前 ROAS 不能为负数"],
+  ref: "本批卡3：当前 ROAS 留空按不对比处理；填负值须拦截给原因并清结果，不得被 ||0 静默忽略。默认 3 不命中。"
+},
+{
+  slug: "marketing/marketing-break-even-roas",
+  inputs: { price: "100", margin: "40", targetProfit: "-5" },
+  clicks: ["calc()"],
+  expect: ["目标利润率不能为负数"],
+  ref: "本批卡3：目标利润率填负值同样拦截；空值才视为不计算目标 ROAS。默认 10 不命中。"
 }
 ];
 
