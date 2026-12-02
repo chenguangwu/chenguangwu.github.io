@@ -92,3 +92,7 @@
 - 活动度工具只在零分时阻止未确认的全无状态：`tools/rheumatology/sledai.html:301-318`、`tools/rheumatology/bvas.html:366-368`、`tools/rheumatology/essdai.html:411-413` 仍可在部分项目未评估时给出非零分级，未满足原卡逐项完整性要求。详见同目录原卡；临床结论需专业核验。
 - 痛风尿酸空值分支 `tools/rheumatology/gout-uric-acid.html:261-264` 未清理已有派生容器，详见同目录原卡；临床结论仍需专业核验。
 - 白塞病页面 `tools/rheumatology/behcet-hla.html:325-332,345-351` 对疑诊直接给出疾病分型和治疗建议，尚未区分已确诊患者与分类参考，详见同目录原卡；分类前提与治疗内容需专业核验。
+
+## 再次复核失败（静态）
+
+- 第 2 项：`tools/rheumatology/itp-immune.html:198`–`207` 的固定表仍称血小板 ≥100 为“无风险/无需治疗”，未标注严重出血例外；`:329`–`337` 对颅内或消化道出血给极高或高风险，二者在高血小板伴严重出血时相互矛盾。未运行代码，医学分层需专业核验。
