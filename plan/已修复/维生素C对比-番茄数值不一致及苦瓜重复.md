@@ -11,10 +11,17 @@
 ## 受影响工具路径
 
 - `tools/food/vitamin-c-compare.html`
-
 ## 修复记录（2026-12-02，p3i）
 
-- **位点**：`tools/food/vitamin-c-compare.html` —— foods 数据数组（去重 + 番茄 vc 口径）。
-- **改动**：删除重复的第二条「苦瓜」；番茄 vc 19→14，与 formula-eq / FAQ 的 14 mg/100g 口径统一。
-- **验证证据**：`scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
-- **剩余限制**：内置食物 VC 数值为常见食物参考值，生熟状态与可食部口径未逐项核验数据来源（另列待裁断）。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/food/vitamin-c-compare.html` —— foods 数据数组（去重 + 番茄 vc 口径）。
+- 删除重复的第二条「苦瓜」；番茄 vc 19→14，与 formula-eq / FAQ 的 14 mg/100g 口径统一。
+
+### 验证证据
+- `scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
+
+### 剩余限制
+- 内置食物 VC 数值为常见食物参考值，生熟状态与可食部口径未逐项核验数据来源（另列待裁断）。

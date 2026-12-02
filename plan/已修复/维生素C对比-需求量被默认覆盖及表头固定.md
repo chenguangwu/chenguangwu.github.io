@@ -11,10 +11,17 @@
 ## 受影响的工具路径
 
 - `tools/food/vitamin-c-compare.html`
-
 ## 修复记录（2026-12-02，p3i）
 
-- **位点**：`tools/food/vitamin-c-compare.html` —— compare() dailyNeed 守卫；所需量表头动态化。
-- **改动**：compare() 增加 dailyNeed 守卫：空 / NaN / ≤ 0 报错，不再 `||100` 静默兜底；表头由硬编码「满足100mg所需」改为随实际 daily 值动态显示「满足{daily}mg所需」。
-- **验证证据**：`scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
-- **剩余限制**：历史恢复丢失食材选择、导出明细为截断历史另列待裁断。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/food/vitamin-c-compare.html` —— compare() dailyNeed 守卫；所需量表头动态化。
+- compare() 增加 dailyNeed 守卫：空 / NaN / ≤ 0 报错，不再 `||100` 静默兜底；表头由硬编码「满足100mg所需」改为随实际 daily 值动态显示「满足{daily}mg所需」。
+
+### 验证证据
+- `scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
+
+### 剩余限制
+- 历史恢复丢失食材选择、导出明细为截断历史另列待裁断。

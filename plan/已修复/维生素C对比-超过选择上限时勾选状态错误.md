@@ -11,10 +11,17 @@
 ## 受影响工具路径
 
 - `tools/food/vitamin-c-compare.html`
-
 ## 修复记录（2026-12-02，p3i）
 
-- **位点**：`tools/food/vitamin-c-compare.html` —— toggleFood 达 5 项上限分支。
-- **改动**：选满 5 项时点第 6 个复选框，上限分支在提示后调用 renderList() 回滚勾选状态；旧实现直接 return，复选框保持勾选但 selected 数组未加入，界面与内部不一致。
-- **验证证据**：`scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
-- **剩余限制**：选择后键盘焦点丢失另列待裁断。
+### 原问题
+（原卡未记录，待补）
+
+### 修复位点
+- `tools/food/vitamin-c-compare.html` —— toggleFood 达 5 项上限分支。
+- 选满 5 项时点第 6 个复选框，上限分支在提示后调用 renderList() 回滚勾选状态；旧实现直接 return，复选框保持勾选但 selected 数组未加入，界面与内部不一致。
+
+### 验证证据
+- `scripts/verify_food_calc.js` 175/175、`verify_food-processing_calc.js` 31/31、`verify_food-testing_calc.js` 42/42 全绿；本卡对应守卫 / 格式化 / 转义在源码层落地。
+
+### 剩余限制
+- 选择后键盘焦点丢失另列待裁断。
