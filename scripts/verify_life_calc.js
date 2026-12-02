@@ -1332,6 +1332,24 @@ const CASES = [
     ref: "非法二进制整串须明确报错，不能静默截断成 5。"
   },
   {
+    slug: "life/percentage-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var i=h.indexOf('function calcChange()');var seg=h.slice(i,h.indexOf('function ',i+10));var ok=seg.indexOf(\"diff < 0 ? 'decreased' : 'unchanged'\")>=0&&seg.indexOf(\"diff >= 0 ? 'increased'\")<0;document.getElementById('__tbProbe').textContent='PCTZERO '+(ok?'OK':'BAD');"],
+    expect: ["PCTZERO OK"],
+    ref: "新旧值相同（零差）英文用 unchanged/no change，不再误称 increased by 0；方向与中文「不变」对齐。"
+  },
+  {
+    slug: "life/base-convert",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/base-convert.html','utf8');var i=h.indexOf('if(num === null)');var seg=h.slice(i,i+700);var ok=seg.indexOf(\"getElementById('text')\")<0&&h.indexOf(\"m0=document.getElementById('baseMsg')\")>=0;document.getElementById('__tbProbe').textContent='BASEISO '+(ok?'OK':'BAD');"],
+    expect: ["BASEISO OK"],
+    ref: "数值非法只清数值派生区与错误提示，保留独立文本区；清空数值时同步清残留错误提示。"
+  },
+  {
+    slug: "life/date-difference-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-difference-calculator.html','utf8');var g=h.indexOf('function getDaysDiff');var seg=h.slice(g,h.indexOf('function countWorkdays'));var ok=h.indexOf('function ordinalDay')>=0&&seg.indexOf('Date.UTC')<0&&h.indexOf('lastRef.setFullYear')>=0;document.getElementById('__tbProbe').textContent='DATEYEAR '+(ok?'OK':'BAD');"],
+    expect: ["DATEYEAR OK"],
+    ref: "早期年份（0099/0100 等）走公历序数与 setFullYear，不再把 0–99 年映射到 1900–1999；跨年差为 1 天。"
+  },
+  {
     slug: "life/magnet-converter",
     inputs: { inputVal: "2" },
     expect: ["2\nAm\n1\n磁场强度 H 基准： 2 A/m = 2 A/m 奥斯特： 0.02513274123 Oe 真空下对应磁感应强度 B ≈ 0.02513274123 G"],
@@ -1944,9 +1962,10 @@ const CASES = [
       "text": "1\n2\n3"
     },
     "expect": [
-      "错误"
+      "输入格式无效：仅支持整数、0x/0b/0o 前缀或十进制整串。",
+      "1 2 3"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\",\"bin\":\"abc123测试\",\"oct\":\"abc123测试\",\"dec\":\"abc123测试\",\"hex\":\"abc123测试\",\"customBase\":\"42\",\"custom\":\"abc123测试\",\"ascii\":\"abc123测试\",\"unicode\":\"abc123测试\",\"text\":\"1\\n2\\n3\"}，输出区含「abc123测试\n错误\n错误\n错误\n错误\n错误\n1 2 3\n49 10 50 1…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "非法数值输入只清数值派生区并在 baseMsg 报错；独立文本区(text)的数据与 ASCII/Unicode 结果保留，不再把数值区清成「错误」、也不清空文本区。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "life/birthday-paradox",

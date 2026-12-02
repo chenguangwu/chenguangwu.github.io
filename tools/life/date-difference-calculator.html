@@ -421,18 +421,28 @@ function fmtLocalDate(d){
 function addMonthsClamped(d, delta){
   if(!(d instanceof Date) || isNaN(d.getTime())) return new Date(NaN);
   const day = d.getDate();
-  const target = new Date(d.getFullYear(), d.getMonth() + delta, 1);
-  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  // 用 setFullYear 保留完整年份，避免 new Date(y,…) 把 0–99 年映射到 1900–1999。
+  const target = new Date(2000,0,1,0,0,0,0);
+  target.setFullYear(d.getFullYear(), d.getMonth() + delta, 1);
+  const lastRef = new Date(2000,0,1,0,0,0,0);
+  lastRef.setFullYear(target.getFullYear(), target.getMonth() + 1, 0);
+  const last = lastRef.getDate();
   target.setDate(Math.min(day, last));
   return target;
 }
 
+// 公历日序数（proleptic Gregorian），避开 Date.UTC(y,…) 把 0–99 年映射到 1900–1999，也不受夏令时影响。
+function ordinalDay(y, m, d){
+  const a = Math.floor((14 - m) / 12);
+  const yy = y + 4800 - a;
+  const mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy + Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
 function getDaysDiff(start, end){
   if(!(start instanceof Date) || !(end instanceof Date) || isNaN(start.getTime()) || isNaN(end.getTime())) return NaN;
-  // 用本地年月日的 UTC 零点做差，避开夏令时 23/25 小时日导致的 floor 偏差
-  const a = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
-  const b = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
-  return Math.floor((b - a) / (1000 * 60 * 60 * 24));
+  const a = ordinalDay(start.getFullYear(), start.getMonth() + 1, start.getDate());
+  const b = ordinalDay(end.getFullYear(), end.getMonth() + 1, end.getDate());
+  return b - a;
 }
 
 function countWorkdays(start, end){
