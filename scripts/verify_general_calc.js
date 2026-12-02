@@ -1315,7 +1315,7 @@ const CASES = [
     slug: "general/zhiliangyanshouchouyang",
     inputs: { v0: "2000", v1: "50", v2: "2", v3: "1.9", v4: "1.0" },
     clicks: ["calc()"],
-    expect: ["计数项须为非负整数"],
+    expect: ["不合格数须为非负整数"],
     ref: "d=1.9 为小数；旧版 parseInt 静默截成 1 仍出批次结论。现计数项校验非负整数，小数/负数/空值中止并清空旧结论。",
   },
   {
