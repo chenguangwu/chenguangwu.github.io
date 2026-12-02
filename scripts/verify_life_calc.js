@@ -5148,6 +5148,30 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/weight-converter.html','utf8');var ok=h.indexOf('function unitName(k)')>=0&&h.indexOf('Weight must be non-negative')>=0&&h.indexOf('namesEn')>=0;document.getElementById('__tbProbe').textContent='WEIGHTBIL '+(ok?'OK':'BAD');"],
   expect: ["WEIGHTBIL OK"],
   ref: "C片 英文结果单位与负数提示残留中文：names 表仅中文，结果行输出毫克/克/千克等中文单位，负数提示硬编码中文。修复后加英文符号名表与 unitName() 按语言选取，负数错误双语化。源码守卫断言；各源/目标单位、有效与无效输入、切语言重渲真机复核。"
+},
+{
+  slug: "life/magnet-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/magnet-converter.html','utf8');var ok=h.indexOf('T:1')>=0&&h.indexOf(\"value=\\\"T\\\"\")>=0&&h.indexOf(\"Bnames = {T:'特斯拉'\")>=0;document.getElementById('__tbProbe').textContent='MAGT '+(ok?'OK':'BAD');"],
+  expect: ["MAGT OK"],
+  ref: "C片 磁场换算缺特斯拉输入单位：B 类因子/名称/符号与下拉补 T（1 T=10000 G=1000 mT），接入现有 B 类换算。源码守卫断言；1 T 反向换算、预设与导出复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('nm: 1e-9')>=0&&h.indexOf('1 纳米')>=0;document.getElementById('__tbProbe').textContent='LENNM '+(ok?'OK':'BAD');"],
+  expect: ["LENNM OK"],
+  ref: "C片 纳米缺尺度感知：感知模块独立系数表 F 漏 nm，选纳米时参照被清空。修复后 F 补 nm:1e-9，并补原子直径量级纳米参照对象。源码守卫断言；纳米与其他单位切换真机复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var i=h.indexOf('function updateAll(');var s=h.slice(i,i+500);var ok=s.indexOf('!isFinite(f)||!isFinite(k)')>=0;document.getElementById('__tbProbe').textContent='TEMPOVF '+(ok?'OK':'BAD');"],
+  expect: ["TEMPOVF OK"],
+  ref: "C片 派生单位溢出未提示：旧版只查摄氏基准有限性，1e308°C 时华氏/兰氏为 Infinity 仍落内部结果。修复后任一派生结果非有限即按无效输入处理，不落历史/不可复制导出。源码守卫断言；边界、溢出与恢复正常输入复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var sh=h.indexOf('function saveHistory(');var ch=h.indexOf('function clearHistory(');var ss=h.indexOf('function saveHistoryStorage(');var ok=h.slice(sh,sh+700).indexOf('i18nText()')<0&&h.slice(ch,ch+300).indexOf('i18nText()')<0&&h.slice(ss,ss+200).indexOf('return true')>=0;document.getElementById('__tbProbe').textContent='UNITHIST '+(ok?'OK':'BAD');"],
+  expect: ["UNITHIST OK"],
+  ref: "C片 保存/清空历史缺反馈：旧版空调用 i18nText() 返回空串，气泡不显示；存储失败也无区分。修复后保存/清空给双语成功提示，saveHistoryStorage 返回成败，失败弹错误提示。源码守卫断言；保存、清空、空历史与存储不可用真机复核。"
 }
 ];
 // ---------------------------------------------------------------- main
