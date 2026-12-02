@@ -1265,6 +1265,34 @@ const CASES = [
     ref: "卡BIN 识别：4111… 为 Visa（长度 16 校验通过）。默认样例不同 ⇒ 不命中。",
   },
   {
+    slug: "finance/credit-card-type",
+    inputs: { input: "6222021234567890123" },
+    clicks: ["var b=detect('6222021234567890123');document.getElementById('__tbProbe').textContent='CP62 '+b.name;"],
+    expect: ["CP62 UnionPay"],
+    ref: "62 开头应识别为银联 UnionPay；旧 Maestro 宽规则 `6\\d*` 排在 Discover/UnionPay 前会把 62 误判 Maestro。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "6011111111111117" },
+    clicks: ["var b=detect('6011111111111117');document.getElementById('__tbProbe').textContent='CP6011 '+b.name;"],
+    expect: ["CP6011 Discover"],
+    ref: "6011 开头应识别 Discover，不能被 Maestro 60 前缀宽规则抢先。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "6511111111111117" },
+    clicks: ["var b=detect('6511111111111117');document.getElementById('__tbProbe').textContent='CP65 '+b.name;"],
+    expect: ["CP65 Discover"],
+    ref: "65 开头应识别 Discover；旧 Maestro `6\\d*` 宽规则会误判 Maestro。",
+  },
+  {
+    slug: "finance/credit-card-type",
+    inputs: { input: "5020123456789012" },
+    clicks: ["var b=detect('5020123456789012');document.getElementById('__tbProbe').textContent='CP50 '+b.name;"],
+    expect: ["CP50 Maestro"],
+    ref: "50 前缀识别 Maestro；旧规则 `50` 分支不带 `\\d*`，仅匹配恰好两位 50，完整号 5020… 不命中。",
+  },
+  {
     slug: "finance/currency-symbol",
     inputs: { searchInput: "USD" },
     clicks: ["showDetail()"],
@@ -2471,7 +2499,7 @@ const CASES = [
     slug: "finance/credit-card-validator",
     inputs: { cardInput: "4532015112830360" },
     clicks: ["validate()"],
-    expect: ["Luhn 校验： ❌ 未通过", "❌ Luhn 校验失败，卡号无效"],
+    expect: ["Luhn 校验： ❌ 未通过", "❌ Luhn 校验位未通过（离线格式检查，不代表卡片真实状态）"],
     ref: "卡号校验**反例**（Visa 号 4532 0151 1283 0360，末位把原校验位 6 改成 0）：页面输出「卡号格式化： 4532 0151 1283 0360 / 卡组织识别： Visa / 长度校验： ✅ 当前 16 位」但「Luhn 校验： ❌ 未通过」。本页默认态卡号为空 ⇒ 只显示「请在上方输入卡号以开始校验」，绝不可能出现否定结论 ⇒ 这是一条**零成本的廉价判别**。与既有 `credit-card-luhn` 正例（4532015112830366 通过）互为镜像。",
   },
   {
@@ -4344,6 +4372,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/installment-real-rate",
+    inputs: { P: "12000", n: "12", r: "100" },
+    clicks: ["calcTool()"],
+    expect: ["未求解", "不展示截断年化与倍数结论"],
+    ref: "求根超界：主结果利率三列必须显示「未求解」，不把边界附近的月利率/年化/EAR 当准确结果，也不出「相差不大/倍数」确定结论；仅保留超界警告与下界说明。",
+  },
+  {
+    slug: "finance/installment-real-rate",
     inputs: { P: "24000", n: "24", r: "1.2" },
     clicks: ["calcTool()"],
     expect: ["第 0 期 +24,000.00（收到分期本金）", "第 1–24 期 −1,288.00（支付还款）"],
@@ -5002,6 +5037,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["showCompare()"],
     expect: ["两种方案总支出相同"],
     ref: "第934批：零利率 + 零手续费时最低还款 10 期还清、分期 12 期，总支出均 10000；差额小于 0.01 元时不再固定说最低还款更省钱。默认 0.05%/0.75% ⇒ 不命中。",
+  },
+  {
+    slug: "finance/credit-card-interest",
+    inputs: { billAmount: "10000", dailyRate: "0.05", billDay: "10", dueDay: "30", repayType: "installment", installmentFee: "100", installmentMonths: "12" },
+    clicks: ["calc()"],
+    expect: ["未求解", "超出求解区间上限 100%"],
+    ref: "分期 IRR 求根超界：本金 10000、12 期、每期费率 100%，每期还款 10,833.33，月利率 100% 处 PV 仍高于本金 ⇒ 真实根越出 [0,1]；年化两列须显示「未求解」并给超界提示，不把边界附近截断值当精确利率。",
   },
   {
     slug: "finance/credit-card-interest",

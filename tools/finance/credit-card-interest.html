@@ -448,15 +448,20 @@ function calc() {
     var totalFee = feePerMonth * instMonths;
     var totalPaid = bill + totalFee;
 
+    function pvInst(i){ return i<=0 ? monthlyPayment*instMonths : monthlyPayment*(1-Math.pow(1+i,-instMonths))/i; }
     var lo = 0, hi = 1.0;
     for (var k = 0; k < 80; k++) {
       var mid = (lo + hi) / 2;
-      var pvMid = monthlyPayment * (1 - Math.pow(1 + mid, -instMonths)) / mid;
-      if (pvMid > bill) lo = mid; else hi = mid;
+      if (pvInst(mid) > bill) lo = mid; else hi = mid;
     }
     var irrMonthly = (lo + hi) / 2;
-    var annualRate = ((Math.pow(1 + irrMonthly, 12) - 1) * 100).toFixed(2);
-    var nominalAnnual = (irrMonthly * 12 * 100).toFixed(2);
+    var residualInst = Math.abs(pvInst(irrMonthly) - bill);
+    var tolInst = Math.max(0.01, Math.abs(bill) * 1e-6);
+    var beyondInst = pvInst(1.0) > bill + tolInst;
+    var edgeInst = irrMonthly >= 1.0 - 1e-9;
+    var instConverged = !beyondInst && !edgeInst && residualInst <= tolInst;
+    var annualRate = instConverged ? ((Math.pow(1 + irrMonthly, 12) - 1) * 100).toFixed(2) : '未求解';
+    var nominalAnnual = instConverged ? (irrMonthly * 12 * 100).toFixed(2) : '未求解';
 
     for (var m = 1; m <= instMonths; m++) {
       var remainPrincipal = bill - principalPerMonth * m;
@@ -475,9 +480,12 @@ function calc() {
     html += '<div class="stat-card"><div class="val">' + fmt(monthlyPayment) + '</div><div class="lbl">每期还款</div></div>';
     html += '<div class="stat-card"><div class="val" style="color:var(--danger);">' + fmt(totalFee) + '</div><div class="lbl">手续费总额</div></div>';
     html += '<div class="stat-card"><div class="val">' + instMonths + '</div><div class="lbl">分期期数</div></div>';
-    html += '<div class="stat-card"><div class="val">' + nominalAnnual + '%</div><div class="lbl">' + __ccTx('实际年化（单利近似 ×12）', 'Nominal annual (simple ×12)') + '</div></div>';
-    html += '<div class="stat-card"><div class="val">' + annualRate + '%</div><div class="lbl">' + __ccTx('对照：按月复利有效年化（非本模拟口径）', 'Reference: effective annual with monthly compounding (not this simulation)') + '</div></div>';
+    html += '<div class="stat-card"><div class="val">' + nominalAnnual + (instConverged ? '%' : '') + '</div><div class="lbl">' + __ccTx('实际年化（单利近似 ×12）', 'Nominal annual (simple ×12)') + '</div></div>';
+    html += '<div class="stat-card"><div class="val">' + annualRate + (instConverged ? '%' : '') + '</div><div class="lbl">' + __ccTx('对照：按月复利有效年化（非本模拟口径）', 'Reference: effective annual with monthly compounding (not this simulation)') + '</div></div>';
     html += '</div>';
+    if (!instConverged) {
+      html += '<p style="color:var(--danger);">⚠️ ' + __ccTx('真实月利率超出求解区间上限 100% 或未收敛，年化不展示截断值，仅为下界以外的估算；实际资金成本可能更高。', 'The true monthly rate exceeds the 100% solver range or did not converge; annualized figures are withheld instead of showing a truncated estimate, and the real cost may be higher.') + '</p>';
+    }
     html += '<p>总支出：<strong style="color:var(--primary);font-size:18px;">' + fmt(totalPaid) + '</strong> 元</p>';
 
     renderSchedule(schedule);
