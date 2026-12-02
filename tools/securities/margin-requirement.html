@@ -297,11 +297,12 @@ function calcTool(){
               var __ig=__tbInputGuard(['eq', 'pos'],["账户权益 (元)", "持仓市值 (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const eq=num('eq'),pos=num('pos');
             /* 权益为 0/负 ⇒ 比例与杠杆无定义（不得用 1e-9 兜底成 1e14 倍）；权益≥持仓 ⇒ 无借入，借入资金记 0 */
+            function clearMgrChart(){var e=document.getElementById('mgrChart');if(e)e.innerHTML='';}
             if(!(eq>0)){
-                ToolBox.setResult('result','<p class="tip-error">⚠ 账户权益须大于 0（当前输入 '+eq+'）：权益为 0 或为负时保证金比例、杠杆倍数均无定义。</p>');return;
+                ToolBox.setResult('result','<p class="tip-error">⚠ 账户权益须大于 0（当前输入 '+eq+'）：权益为 0 或为负时保证金比例、杠杆倍数均无定义。</p>');clearMgrChart();return;
             }
             if(!(eq<=pos)){
-                ToolBox.setResult('result','<p class="tip-error">⚠ 账户权益不能高于持仓市值（当前 权益 '+eq+' / 持仓 '+pos+'）：这种情况属于无杠杆或超额保证金，请把持仓市值填成不低于权益的金额。</p>');return;
+                ToolBox.setResult('result','<p class="tip-error">⚠ 账户权益不能高于持仓市值（当前 权益 '+eq+' / 持仓 '+pos+'）：这种情况属于无杠杆或超额保证金，请把持仓市值填成不低于权益的金额。</p>');clearMgrChart();return;
             }
             const mr=eq/pos*100;
             const borrow=pos-eq;
@@ -407,13 +408,17 @@ function __mgrSweep(){
   var eq=num('eq');
   if(!isFinite(eq)||eq<=0)return null;
   var labels=[], dM=[], dL=[];
+  var pos=num('pos');
   var ps=[20000,40000,60000,80000,100000,150000,200000,300000];
   for(var k=0;k<ps.length;k++){
-    var pv=ps[k], mr=eq/pv*100;
+    var pv=ps[k];
+    if(!(pv>=eq)) continue; // 仅保留主模型合法区间（持仓市值 ≥ 权益），超额权益情景不入图
+    var mr=eq/pv*100;
     labels.push((pv/10000).toFixed(1));
     dM.push(Math.round(mr*100)/100);
     dL.push(Math.round(pv/eq*1000)/1000);
   }
+  if(!labels.length) return null;
   return {labels:labels,dM:dM,dL:dL};
 }
 function __mgrChart(){

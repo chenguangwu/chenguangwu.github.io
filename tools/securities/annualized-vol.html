@@ -231,14 +231,20 @@
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function clearAvAux(){
+  ['annualized_volTable','annualized_volDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
+            var __raw=document.getElementById('sd').value.trim();
+            if(__raw===''){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写日波动率。</p>');clearAvAux();return;}
             const sd=num('sd');
-            if(sd<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 日波动率不能为负。</p>');var __t=document.getElementById('annualized_volTable');if(__t)__t.innerHTML='';return;}
+            if(!isFinite(sd)||sd<0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 日波动率不能为负。</p>');clearAvAux();return;}
             const sa=sd*Math.sqrt(252);
+            const recip=sa!==0?1/sa:null;
             const __g1=dataGrid([
                 [(sa*100).toFixed(2),'年化波动率 (%)'],
                 [(sd*100).toFixed(4), '日波动率 (%)'],
-                [(1/Math.max(sa,1e-12)).toFixed(6), '年化波动率倒数'],
+                [recip==null?'—':recip.toFixed(6), '年化波动率倒数'],
                 [(sd*Math.sqrt(52)*100).toFixed(4), '周波动率折算 (%)'],
                 [(sd*Math.sqrt(12)*100).toFixed(4), '月波动率折算 (%)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
@@ -253,14 +259,15 @@ function __annualized_volExtras(){
     if (typeof TBKit === 'undefined') return;
     var sd=num('sd');
     var sa=sd*Math.sqrt(252);
-    if (!isFinite(__annualized_volNum('sd'))) return;
+    if (!isFinite(__annualized_volNum('sd')) || sd<0) { clearAvAux(); return; }
+    var recip=sa!==0?1/sa:null;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#annualized_volTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['年化波动率 (%)', (sa*100).toFixed(2)],
             ['日波动率 (%)', (sd*100).toFixed(4)],
-            ['年化波动率倒数', (1/Math.max(sa,1e-12)).toFixed(6)],
+            ['年化波动率倒数', recip==null?'—':recip.toFixed(6)],
             ['周波动率折算 (%)', (sd*Math.sqrt(52)*100).toFixed(4)],
             ['月波动率折算 (%)', (sd*Math.sqrt(12)*100).toFixed(4)],
         ]
