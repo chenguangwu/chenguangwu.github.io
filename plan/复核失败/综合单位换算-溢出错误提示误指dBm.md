@@ -16,3 +16,7 @@
 - 修复位点：`tools/life/unit-converter.html` `convertFrom()` 计算 `__isDbm`（所选单位 special==='dbm'）并预生成 `__nfMsg`：仅 dBm 类别用 dBm 提示，其余分类给通用「数值超出可表示范围」双语提示；两侧非有限分支统一改用 `__nfMsg`。
 - 验证证据：`scripts/verify_life_calc.js` 新增 UNITNF 守卫断言原因分流变量与通用超范围文案；全量 life 735/735。
 - 剩余限制：两侧输入、不同分类与恢复正常输入真机复核。
+
+## 复核失败证据（静态）
+
+- `tools/life/unit-converter.html:844-848` 只要任一单位是 dBm，就将所有非有限结果归因于非正功率或除零；`:783-785` 对正的 4000 dBm 求 10 的 397 次方会溢出，`:888-890` 仍使用该提示，未按原卡要求区分数值溢出。此为静态推导，未运行页面。
