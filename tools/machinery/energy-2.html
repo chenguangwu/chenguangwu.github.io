@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入转动惯量、制动前后转速及制动时间，计算制动扭矩、能耗与平均功率">Compute braking energy and heat dissipation from mass, speed and deceleration.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">旋转体制动能耗（本页代码口径）：ω = 2π×n÷60（rad/s，n 转速 r/min）；制动能耗 ΔE = ½×J×(ω₁²−ω₂²)（J）；联动量：扭矩 T = J×(ω₁−ω₂)÷t（N·m）、平均功率 P = ΔE÷t（W）、角加速度 α = (ω₂−ω₁)÷t（rad/s²），输出均取绝对值。校验：J&gt;0、n₁/n₂≥0、t&gt;0，否则报「转动惯量须大于0，制动时间须大于0」。判据：n₁≥n₂ 判「制动过程」（绿标），反之「加速过程」（黄标）。</div>
+      <div class="formula-eq">旋转体制动能耗（本页代码口径）：ω = 2π×n÷60（rad/s，n 转速 r/min）；制动能耗 ΔE = ½×J×(ω₁²−ω₂²)（J）；联动量：扭矩 T = J×(ω₁−ω₂)÷t（N·m）、平均功率 P = ΔE÷t（W）、角加速度 α = (ω₂−ω₁)÷t（rad/s²），幅值取绝对值，方向按工况标注。校验：J&gt;0、n₁/n₂≥0、t&gt;0，否则报「转动惯量须大于0，制动时间须大于0」。判据：n₁&gt;n₂ 制动（耗散能量/制动扭矩），n₁&lt;n₂ 加速（输入能量/驱动扭矩），n₁=n₂ 恒速（无加减速能量）。</div>
       <p class="formula-desc">输入转动惯量、制动前后转速及制动时间，计算制动扭矩、能耗与平均功率</p>
     </div>
     <div class="input-row">
@@ -226,16 +226,25 @@ function calc(){
   var J=iv.J,n1=iv.n1,n2=iv.n2,t=iv.t;
   var w1=2*Math.PI*n1/60;   // rad/s
   var w2=2*Math.PI*n2/60;
-  var dE=0.5*J*(w1*w1-w2*w2);  // 能耗 J
-  var T=J*(w1-w2)/t;            // 制动扭矩 N·m
+  var dE=0.5*J*(w1*w1-w2*w2);  // 能耗 J（制动为正耗散，加速为负即需输入）
+  var T=J*(w1-w2)/t;            // 扭矩 N·m（制动为正，加速为负）
   var P=dE/t;                   // 平均功率 W
   var alpha=(w2-w1)/t;          // 角加速度 rad/s²
-  var isBrake=n1>=n2;
-  var status=isBrake?'<span style="color:var(--success);">制动过程</span>':'<span style="color:var(--warning);">加速过程</span>';
+  var dirT,dirE,dirP,status;
+  if(n1>n2){
+    dirT='制动扭矩';dirE='制动耗散能量';dirP='平均制动功率';
+    status='<span style="color:var(--success);">制动过程：转速下降，能量被耗散为热</span>';
+  }else if(n1<n2){
+    dirT='驱动扭矩';dirE='加速输入能量';dirP='平均输入功率';
+    status='<span style="color:var(--warning);">加速过程：转速上升，需由外部输入能量与驱动扭矩</span>';
+  }else{
+    dirT='惯性扭矩';dirE='加减速能量';dirP='平均功率';
+    status='<span style="color:var(--text-muted);">恒速过程：转速不变，无需加减速能量与扭矩</span>';
+  }
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+Math.abs(T).toFixed(2)+'</div><div class="label">制动扭矩 (N·m)</div></div>'+
-    '<div class="data-card"><div class="num">'+Math.abs(dE/1000).toFixed(2)+'</div><div class="label">制动能耗 (kJ)</div></div>'+
-    '<div class="data-card"><div class="num">'+Math.abs(P/1000).toFixed(2)+'</div><div class="label">平均功率 (kW)</div></div>'+
+    '<div class="data-card"><div class="num">'+Math.abs(T).toFixed(2)+'</div><div class="label">'+dirT+' (N·m)</div></div>'+
+    '<div class="data-card"><div class="num">'+Math.abs(dE/1000).toFixed(2)+'</div><div class="label">'+dirE+' (kJ)</div></div>'+
+    '<div class="data-card"><div class="num">'+Math.abs(P/1000).toFixed(2)+'</div><div class="label">'+dirP+' (kW)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+w1.toFixed(2)+'</div><div class="label">初角速度 ω₁ (rad/s)</div></div>'+
@@ -243,7 +252,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+Math.abs(alpha).toFixed(2)+'</div><div class="label">角加速度 (rad/s²)</div></div>'+
     '</div>'+
     '<p style="margin-top:10px;font-size:13px;">'+status+'</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='转动惯量:'+J+'kg·m², n1='+n1+'r/min, n2='+n2+'r/min, t='+t+'s\n制动扭矩:'+Math.abs(T).toFixed(2)+'N·m, 制动能耗:'+Math.abs(dE/1000).toFixed(2)+'kJ, 平均功率:'+Math.abs(P/1000).toFixed(2)+'kW\n角加速度:'+Math.abs(alpha).toFixed(2)+'rad/s²';
+  lastResult='转动惯量:'+J+'kg·m², n1='+n1+'r/min, n2='+n2+'r/min, t='+t+'s\n'+dirT+':'+Math.abs(T).toFixed(2)+'N·m, '+dirE+':'+Math.abs(dE/1000).toFixed(2)+'kJ, '+dirP+':'+Math.abs(P/1000).toFixed(2)+'kW\n角加速度:'+Math.abs(alpha).toFixed(2)+'rad/s²';
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
