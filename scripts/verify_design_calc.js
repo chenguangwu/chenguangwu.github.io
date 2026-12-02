@@ -959,6 +959,24 @@ const CASES = [
     ref: "#f00 的 20% 倒序回退到前一显式位 60%；#fff 缺省在 60–60 之间落 60%；末位 80% 不变 ⇒ 60,60,60,80。旧实现与紧邻 null 比较导致 20% 不回退、白色被插成 40%（60,40,20,80）。"
   },
   {
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000 80.5%, #aaa, #fff 20%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GDDEC='+p;"],
+    expect: ["GDDEC=80.5,80.5,80.5"],
+    ref: "小数位置：80.5% 必须被识别为显式位置，20% 回退到 80.5，中间缺省落 80.5；旧正则只认整数，80.5 被当缺省后分配成 0/10/20。"
+  },
+  {
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000,,#fff)');document.getElementById('__tbProbe').textContent='GEMPTY '+(g&&g.error?'OK':'BAD');"],
+    expect: ["GEMPTY OK"],
+    ref: "空色标 linear-gradient(#000,,#fff) 必须报错，不得忽略空段后按黑白两色继续输出对比度。"
+  },
+  {
+    slug: "design/gradient",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/gradient.html','utf8');var ok=(h.indexOf('stopHex')>=0&&h.indexOf('stopPosNum')>=0&&h.indexOf('__gradDrop')>=0&&h.indexOf('undoGradient')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('checkContrast();')>=0);document.getElementById('__tbProbe').textContent='GUI '+((ok)?'OK':'BAD');"],
+    expect: ["GUI OK"],
+    ref: "色标行必须支持十六进制直输、位置数字直输、拖动排序与撤销；语言切换后需重算渐变与对比度。"
+  },
+  {
     // 复核卡：未列入过滤名单的命名色（rebeccapurple）须按残留词识别拒绝部分对比度分析。
     slug: "design/gradient",
     clicks: ["var g=__gradParseProbe('linear-gradient(#000, rebeccapurple, #fff)');document.getElementById('__tbProbe').textContent='GNAME '+(g&&g.error?'OK':'BAD');"],

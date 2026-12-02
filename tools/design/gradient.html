@@ -168,6 +168,7 @@
     
     <div class="toolbar">
       <button type="button" class="btn primary" id="addStopBtn" onclick="addColorStop()">+ 添加颜色</button>
+      <button type="button" class="btn" id="undoStopBtn" onclick="undoGradient()">↶ 撤销上一步</button>
       <button type="button" class="btn success" onclick="copyCSS(event)">复制 CSS</button>
       <button type="button" class="btn" onclick="randomGradient()">随机渐变</button>
     </div>
@@ -318,13 +319,31 @@ const presetNames = [
 ];
 
 function __gradientEn(){return /(^|-)(en)(-|$)/i.test(document.documentElement.lang||'') || /[?&]lang=en/i.test(location.search);}
+var __gradHistory=[];
+function __gradPush(){ try{ __gradHistory.push(JSON.stringify(stops)); if(__gradHistory.length>30) __gradHistory.shift(); }catch(e){} }
+function undoGradient(){
+  if(!__gradHistory.length) return;
+  try{ stops=JSON.parse(__gradHistory.pop()); }catch(e){ return; }
+  renderStops(); updateGradient();
+}
+function __gradDragStart(ev,i){ try{ ev.dataTransfer.setData('text/plain',String(i)); ev.dataTransfer.effectAllowed='move'; }catch(e){} }
+function __gradDrop(ev,i){
+  ev.preventDefault();
+  var from=parseInt(ev.dataTransfer.getData('text/plain'),10);
+  if(!isFinite(from)||from===i||from<0||from>=stops.length)return;
+  __gradPush();
+  var moved=stops.splice(from,1)[0]; stops.splice(i,0,moved);
+  renderStops(i); updateGradient();
+}
 function renderStops(focusIndex){
   const container = document.getElementById('colorStops');
   const en = __gradientEn();
   const __h0=stops.map((stop, i) => `
-    <div class="color-stop">
+    <div class="color-stop" draggable="true" ondragstart="__gradDragStart(event,${i})" ondragover="event.preventDefault()" ondrop="__gradDrop(event,${i})" title="${en?'Drag to reorder':'拖动排序'}">
       <input type="color" id="stopColor${i}" value="${stop.color}" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' colour':' 颜色'}" oninput="updateColor(${i}, this.value)">
-      <input type="range" id="stopPos${i}" min="0" max="100" value="${stop.pos}" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' position':' 位置（百分比）'}" aria-valuetext="${stop.pos}%" oninput="updatePos(${i}, this.value)">
+      <input type="text" class="stop-hex" id="stopHex${i}" value="${stop.color}" spellcheck="false" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' hex value':' 十六进制色值'}" onchange="updateColorText(${i}, this.value)">
+      <input type="range" id="stopPos${i}" min="0" max="100" step="0.1" value="${stop.pos}" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' position':' 位置（百分比）'}" aria-valuetext="${stop.pos}%" oninput="updatePos(${i}, this.value)">
+      <input type="number" class="stop-posnum" id="stopPosNum${i}" min="0" max="100" step="0.1" value="${stop.pos}" aria-label="${en?'Colour stop ':'色标 '}${i+1}${en?' numeric position':' 位置数字'}" onchange="updatePosNumber(${i}, this.value)">
       <span class="pos" aria-hidden="true">${stop.pos}%</span>
       <button type="button" class="btn danger" onclick="removeStop(${i})" ${stops.length <= 2 ? 'disabled' : ''} aria-label="${en?'Delete colour stop ':'删除色标 '}${i+1}">×</button>
     </div>
@@ -334,18 +353,46 @@ function renderStops(focusIndex){
 
 function updateColor(i, color){
   stops[i].color = color;
+  const hex=document.getElementById('stopHex'+i); if(hex) hex.value=color;
+  updateGradient();
+}
+function updateColorText(i, value){
+  var v=String(value||'').trim();
+  var box=document.getElementById('stopHex'+i);
+  if(!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(v)){
+    if(box){box.setAttribute('aria-invalid','true');box.style.borderColor='var(--danger)';}
+    if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(__gradientEn()?'Enter a 3- or 6-digit hex colour, e.g. #ff8800':'请输入 3 或 6 位十六进制色值，如 #ff8800','warning');
+    return;
+  }
+  if(box){box.removeAttribute('aria-invalid');box.style.borderColor='';}
+  __gradPush();
+  stops[i].color=v.toLowerCase();
+  const color=document.getElementById('stopColor'+i); if(color) color.value=stops[i].color;
   updateGradient();
 }
 
 function updatePos(i, pos){
-  stops[i].pos = parseInt(pos);
+  stops[i].pos = parseFloat(pos);
   document.querySelectorAll('.color-stop .pos')[i].textContent = pos + '%';
   const range=document.getElementById('stopPos'+i);
   if(range) range.setAttribute('aria-valuetext', pos + '%');
+  const num=document.getElementById('stopPosNum'+i); if(num) num.value=pos;
+  updateGradient();
+}
+function updatePosNumber(i, value){
+  var n=parseFloat(value);
+  if(!isFinite(n)) n=stops[i].pos;
+  n=Math.max(0,Math.min(100,n));
+  __gradPush();
+  stops[i].pos=n;
+  const range=document.getElementById('stopPos'+i); if(range){range.value=n;range.setAttribute('aria-valuetext',n+'%');}
+  const num=document.getElementById('stopPosNum'+i); if(num) num.value=n;
+  const lbl=document.querySelectorAll('.color-stop .pos')[i]; if(lbl) lbl.textContent=n+'%';
   updateGradient();
 }
 
 function addColorStop(){
+  __gradPush();
   const sorted=[...stops].sort((a,b)=>a.pos-b.pos);
   let bestGap=-1,newPos=50;
   for(let i=0;i<sorted.length-1;i++){
@@ -360,6 +407,7 @@ function addColorStop(){
 
 function removeStop(i){
   if(stops.length <= 2) return;
+  __gradPush();
   stops.splice(i, 1);
   renderStops(Math.min(i, stops.length-1));
   updateGradient();
@@ -453,10 +501,10 @@ function parseGradient(css){
   const angleMatch=css.match(/(?:from\s+|)(\d+)deg/);
   const angle=angleMatch?parseInt(angleMatch[1]):135;
   const body=css.slice(css.indexOf('(')+1, css.lastIndexOf(')'));
-  const re=/(#[0-9a-fA-F]{3,8})\s*(\d{1,3}%)?/g;
+  const re=/(#[0-9a-fA-F]{3,8})\s*(\d{1,3}(?:\.\d+)?%)?/g;
   const found=[];
   let m;
-  while((m=re.exec(body))!==null){found.push({color:m[1],pos:m[2]?parseInt(m[2]):null});}
+  while((m=re.exec(body))!==null){found.push({color:m[1],pos:m[2]?parseFloat(m[2]):null});}
   if(!found.length)return null;
   const __gEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
   // 四/八位 hex 带 alpha：本工具不做透明合成，直接拒绝分析，避免按不透明三通道误算。
@@ -469,6 +517,9 @@ function parseGradient(css){
   }
   // 残留色标识别：去掉已识别的 3/6 位 hex、位置/角度数字与渐变布局关键词后，
   // 若仍留有字母/函数残留（未列入黑名单的命名色、rgb/hsl 等），判为无法识别并拒绝部分分析。
+  if(body.split(',').some(function(seg){return seg.trim()==='';})){
+    return {error:__gEn?'Empty colour stop: each comma-separated segment must contain one colour.':'存在空色标：每个逗号分隔段都必须包含一个颜色。'};
+  }
   let leftover=body
     .replace(/#[0-9a-fA-F]{6}\b/g,' ').replace(/#[0-9a-fA-F]{3}\b/g,' ')
     .replace(/\d+(\.\d+)?%/g,' ').replace(/\d+deg/g,' ').replace(/\d+/g,' ')
@@ -497,7 +548,7 @@ function parseGradient(css){
     if(out[i].pos!=null) continue;
     let j=i; while(j<n&&out[j].pos==null) j++;
     const prev=out[i-1].pos, next=out[j].pos, count=j-i+1;
-    for(let k=0;k<count;k++) out[i+k].pos=Math.round(prev+(next-prev)*(k+1)/count);
+    for(let k=0;k<count;k++){ var val=prev+(next-prev)*(k+1)/count; out[i+k].pos=(Math.abs(val-prev)<1e-9?prev:Math.round(val)); }
     i=j-1;
   }
   return {type:type,angle:angle,stops:out};
@@ -580,6 +631,8 @@ document.addEventListener('toolbox:langchange', function(){
     renderStops();
     var list=document.getElementById('presetList');
     if(list){ list.innerHTML=''; initPresets(); }
+    updateGradient();
+    var chk=document.getElementById('cssCheck'); if(chk&&chk.value.trim()) checkContrast();
   }, 320);
 });
 </script><script>
