@@ -329,41 +329,43 @@ function applyPerfPreset(kind){
   renderDims(); renderEmps(); calc();
 }
 
-function calc(){
-  var normMethod = document.getElementById('normMethod').value;
+var __perfSnapshot={valid:false,rows:null,results:null};
+
+function __perfValidate(){
   var wBad=dims.some(function(d){var w=parseFloat(String(d.weight).trim());return String(d.weight).trim()===''||!isFinite(w)||w<0;});
-  if(wBad){document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ 各维度权重须填写 ≥0 的有效数值，空值不按 0 处理，请修正后再计算。</p>';return;}
+  if(wBad){return '各维度权重须填写 ≥0 的有效数值，空值不按 0 处理，请修正后再计算。';}
   var exRaw=String(document.getElementById('excellentPct').value).trim(), failRaw=String(document.getElementById('failPct').value).trim();
   var exPct=parseFloat(exRaw), failPct=parseFloat(failRaw);
-  if(exRaw===''||failRaw===''||!isFinite(exPct)||!isFinite(failPct)||exPct<0||exPct>100||failPct<0||failPct>100){document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ 优秀/不合格比例须为 0–100 之间的有效数值，请修正后再计算。</p>';return;}
-  var wSumRaw = dims.reduce(function(s,d){return s+parseFloat(d.weight);},0);
-  var wSum = wSumRaw>0 ? wSumRaw : 1;
-  // 权重合计必须为 100%：不等于 100 时按比例归一（结果仍可算），但必须明确提示差值
-  var weightWarn = Math.abs(wSumRaw-100)>0.01
-    ? '<p style="color:var(--warning);margin:0 0 8px;"><span>⚠ 权重合计 </span>' + wSumRaw.toFixed(1) + '<span>%，与 100% 相差 </span>' + (wSumRaw-100).toFixed(1) + '<span>%，已按比例归一后计算。</span></p>'
-    : '';
-
-  // 分数越界拦截：保存原始输入，越界/空值直接拒绝，不做静默钳制
+  if(exRaw===''||failRaw===''||!isFinite(exPct)||!isFinite(failPct)||exPct<0||exPct>100||failPct<0||failPct>100){return '优秀/不合格比例须为 0–100 之间的有效数值，请修正后再计算。';}
   for(var bi=0;bi<emps.length;bi++){
     for(var bj=0;bj<dims.length;bj++){
       var bv=emps[bi].scores[bj];
       if(bv===''||!isFinite(+bv)||+bv<0||+bv>100){
-        document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ 评分须填写 0–100 之间的数值（当前输入：'+(bv===''?'空值':ToolBox.escHtml(String(bv)))+'），请修正后再计算。</p>';
-        return;
+        return '评分须填写 0–100 之间的数值（当前输入：'+(bv===''?'空值':ToolBox.escHtml(String(bv)))+'），请修正后再计算。';
       }
     }
   }
+  return null;
+}
 
-  // 计算原始加权分
+function __perfBuild(){
+  var normMethod = document.getElementById('normMethod').value;
+  var exPct = parseFloat(String(document.getElementById('excellentPct').value).trim());
+  var failPct = parseFloat(String(document.getElementById('failPct').value).trim());
+  var wSumRaw = dims.reduce(function(s,d){return s+parseFloat(d.weight);},0);
+  var wSum = wSumRaw>0 ? wSumRaw : 1;
+  var weightWarn = Math.abs(wSumRaw-100)>0.01
+    ? '<p style="color:var(--warning);margin:0 0 8px;"><span>⚠ 权重合计 </span>' + wSumRaw.toFixed(1) + '<span>%，与 100% 相差 </span>' + (wSumRaw-100).toFixed(1) + '<span>%，已按比例归一后计算。</span></p>'
+    : '';
+
   var results = emps.map(function(e){
     var raw = 0;
     dims.forEach(function(d, j){
-      raw += (e.scores[j]||0) * ((+d.weight||0)/wSum);
+      raw += (+e.scores[j]) * ((+d.weight||0)/wSum);
     });
     return {name:e.name||'未命名', raw:raw, scores:e.scores};
   });
 
-  // 归一化
   var raws = results.map(function(r){return r.raw;});
   var min = Math.min.apply(null, raws);
   var max = Math.max.apply(null, raws);
@@ -375,13 +377,12 @@ function calc(){
       r.score = max>min?((r.raw-min)/(max-min)*100):50;
     } else if(normMethod==='zscore'){
       var z = (r.raw-mean)/std;
-      r.score = Math.max(0, Math.min(100, 50+z*16.67)); // 映射到0-100
+      r.score = Math.max(0, Math.min(100, 50+z*16.67));
     } else {
       r.score = r.raw;
     }
   });
 
-  // 排名
   results.sort(function(a,b){return b.score-a.score;});
   var n = results.length;
   var exCount = Math.round(n*exPct/100);
@@ -390,13 +391,11 @@ function calc(){
   var rows = [];
   results.forEach(function(r, idx){
     var rank = idx+1;
-    var grade, gradeClass;
-    if(rank<=exCount){ grade='优秀'; gradeClass='grade-excellent'; }
-    else if(rank>n-failCount){ grade='不合格'; gradeClass='grade-fail'; }
-    else if(r.score>=85){ grade='良好'; gradeClass='grade-good'; }
-    else { grade='合格'; gradeClass='grade-pass'; }
-    // createTable 会转义单元内容（生产实现），故此处只能放纯文本：
-    // 若放 <span class="rank-badge"> 会被原样显示成标签字面量。
+    var grade;
+    if(rank<=exCount){ grade='优秀'; }
+    else if(rank>n-failCount){ grade='不合格'; }
+    else if(r.score>=85){ grade='良好'; }
+    else { grade='合格'; }
     rows.push([
       String(rank),
       r.name,
@@ -405,43 +404,33 @@ function calc(){
       grade
     ]);
   });
-  const __g5=weightWarn + ToolBox.createTable(
-    ['排名','姓名','原始加权分','归一化得分','等级'], rows);document.getElementById('resultTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  return {weightWarn:weightWarn, rows:rows, results:results};
+}
+
+function calc(){
+  var err=__perfValidate();
+  if(err){
+    __perfSnapshot={valid:false,rows:null,results:null};
+    document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ '+err+'</p>';
+    return;
+  }
+  var comp=__perfBuild();
+  __perfSnapshot={valid:true,rows:comp.rows,results:comp.results};
+  const __g5=comp.weightWarn + ToolBox.createTable(
+    ['排名','姓名','原始加权分','归一化得分','等级'], comp.rows);document.getElementById('resultTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 
 function __perfExport(){
   if(typeof TBKit==='undefined') return;
+  if(!__perfSnapshot.valid||!__perfSnapshot.rows){
+    if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(TBKit.util.isEn()?'No valid result to export; please fix the scores first.':'当前无有效结果可导出，请先修正评分数据。','warning');
+    return;
+  }
   var en = TBKit.util.isEn();
-  var normMethod = document.getElementById('normMethod').value;
-  var exPct = +document.getElementById('excellentPct').value||0;
-  var failPct = +document.getElementById('failPct').value||0;
-  var wSum = dims.reduce(function(s,d){return s+(+d.weight||0);},0);
-  if(wSum<=0) wSum=1;
-  var results = emps.map(function(e){
-    var raw=0;
-    dims.forEach(function(d,j){ raw += (e.scores[j]||0)*((+d.weight||0)/wSum); });
-    return {name:e.name||'未命名', raw:raw, scores:e.scores};
-  });
-  var raws = results.map(function(r){return r.raw;});
-  var mn=Math.min.apply(null,raws), mx=Math.max.apply(null,raws);
-  var mean=raws.reduce(function(a,b){return a+b;},0)/raws.length;
-  var std=Math.sqrt(raws.reduce(function(s,v){return s+Math.pow(v-mean,2);},0)/raws.length)||1;
-  results.forEach(function(r){
-    if(normMethod==='minmax'){ r.score = mx>mn?((r.raw-mn)/(mx-mn)*100):50; }
-    else if(normMethod==='zscore'){ var z=(r.raw-mean)/std; r.score=Math.max(0,Math.min(100,50+z*16.67)); }
-    else { r.score=r.raw; }
-  });
-  results.sort(function(a,b){return b.score-a.score;});
-  var n=results.length, exCount=Math.round(n*exPct/100), failCount=Math.round(n*failPct/100);
   var tbody = document.querySelector('#perfHidden tbody');
   tbody.innerHTML='';
-  results.forEach(function(r,idx){
-    var rank=idx+1, grade;
-    if(rank<=exCount){ grade='优秀'; }
-    else if(rank>n-failCount){ grade='不合格'; }
-    else if(r.score>=85){ grade='良好'; }
-    else { grade='合格'; }
-    tbody.innerHTML += '<tr><td>'+rank+'</td><td>'+ToolBox.escHtml(r.name)+'</td><td>'+r.raw.toFixed(1)+'</td><td>'+r.score.toFixed(1)+'</td><td>'+grade+'</td></tr>';
+  __perfSnapshot.rows.forEach(function(row){
+    tbody.innerHTML += '<tr><td>'+row[0]+'</td><td>'+ToolBox.escHtml(row[1])+'</td><td>'+row[2]+'</td><td>'+row[3]+'</td><td>'+row[4]+'</td></tr>';
   });
   TBKit.util.exportTable('#perfHidden', en?'performance-score.csv':'绩效考核明细.csv');
 }
