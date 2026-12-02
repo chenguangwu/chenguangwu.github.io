@@ -210,11 +210,11 @@
   <div class="related-tools-grid">
     <a href="fft-resolution.html" class="related-tool-card">
       <span class="rt-icon">📡</span>
-      <span class="rt-info"><span class="rt-name">FFT 频率分辨率计算器</span><span class="rt-desc">输入采样率与 FFT 点数 N，按 Δf = fs / N 计算频率分辨率，用于频谱分析中判断可分辨…</span></span>
+      <span class="rt-info"><span class="rt-name">FFT 频率分辨率计算器</span><span class="rt-desc">输入采样率、FFT 长度与实际采样点数，按 Δf = fs / N_fft 计算栅格间隔，并给出观测…</span></span>
     </a>
     <a href="pll-lock-range.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">PLL 锁定范围计算器</span><span class="rt-desc">输入压控振荡器增益 Kv 与控制电压范围，按 Δf = Kv·V_max 计算 PLL 锁定（频率牵…</span></span>
+      <span class="rt-info"><span class="rt-name">VCO 理想调谐范围计算器</span><span class="rt-desc">输入压控振荡器增益 Kv 与控制电压上下限，计算理想 VCO 调谐频率区间；…</span></span>
     </a>
     <a href="pwm-average.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
@@ -300,6 +300,7 @@ function calcTool(){
 const T = num('T');
             if(!isFinite(T)||T<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 周期 T 须为有限正数；0 或负值不能定义基频</p>');return;}
             const f0 = 1 / T;
+            if(!isFinite(f0)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 周期过小，基频超出可表示范围；请输入更大的周期</p>');return;}
             const __g2=dataGrid([
                 [f0.toFixed(2), '基频 f₀ (Hz)'],
                 [(1 / f0).toFixed(4), '周期 T (s)'],
@@ -318,8 +319,12 @@ function __fourier_baseExtras(){
     if (typeof TBKit === 'undefined') return;
     var T = num('T');
     var f0 = 1 / T;
-    if (!isFinite(__fourier_baseNum('T'))) return;
     var en=TBKit.util.isEn();
+    var Tv=__fourier_baseNum('T');
+    if (!isFinite(Tv) || Tv <= 0 || !isFinite(f0)) {
+        TBKit.matrix.table('#fourier_baseTable',{head: en?['Item','Value']:['项目','数值'],rows:[['—', en?'No valid input: period must be a finite positive number within range':'无有效输入：周期须为可表示范围内的有限正数']]});
+        return;
+    }
     TBKit.matrix.table('#fourier_baseTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [

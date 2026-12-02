@@ -214,11 +214,11 @@
   <div class="related-tools-grid">
     <a href="fft-resolution.html" class="related-tool-card">
       <span class="rt-icon">📡</span>
-      <span class="rt-info"><span class="rt-name">FFT 频率分辨率计算器</span><span class="rt-desc">输入采样率与 FFT 点数 N，按 Δf = fs / N 计算频率分辨率，用于频谱分析中判断可分辨…</span></span>
+      <span class="rt-info"><span class="rt-name">FFT 频率分辨率计算器</span><span class="rt-desc">输入采样率、FFT 长度与实际采样点数，按 Δf = fs / N_fft 计算栅格间隔，并给出观测…</span></span>
     </a>
     <a href="pll-lock-range.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">PLL 锁定范围计算器</span><span class="rt-desc">输入压控振荡器增益 Kv 与控制电压范围，按 Δf = Kv·V_max 计算 PLL 锁定（频率牵…</span></span>
+      <span class="rt-info"><span class="rt-name">VCO 理想调谐范围计算器</span><span class="rt-desc">输入压控振荡器增益 Kv 与控制电压上下限，计算理想 VCO 调谐频率区间；…</span></span>
     </a>
     <a href="pwm-average.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>
@@ -303,7 +303,10 @@ function calcTool(){
 const R = num('R'), C = num('C');
             if(String(document.getElementById('R').value||'').trim()===''||String(document.getElementById('C').value||'').trim()===''){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 请填写电阻 R 与电容 C</p>');return;}
             if(!isFinite(R)||!isFinite(C)||R<=0||C<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 电阻 R 与电容 C 须为有限正数；负值或 0 不参与计算</p>');return;}
-            const fc = 1 / (2 * Math.PI * R * C);
+            const tau = R * C;
+            if(!isFinite(tau) || tau <= 0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 电阻与电容的乘积超出可表示范围；请调整量级后重算</p>');return;}
+            const fc = 1 / (2 * Math.PI * tau);
+            if(!isFinite(fc)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 时间常数过小，截止频率超出可表示范围；请增大 RC</p>');return;}
             const __g2=dataGrid([
                 [fc.toFixed(2), '截止频率 f_c (Hz)'],
                 [(fc / 1000).toFixed(4), 'f_c (kHz)'],
@@ -321,16 +324,20 @@ function __rc_cutoffExtras(){
     function __rc_cutoffRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var R = num('R'), C = num('C');
-    var fc = 1 / (2 * Math.PI * R * C);
-    if (!isFinite(__rc_cutoffNum('R')) || !isFinite(__rc_cutoffNum('C'))) return;
+    var tau = R * C;
+    var fc = 1 / (2 * Math.PI * tau);
     var en=TBKit.util.isEn();
+    if (!isFinite(__rc_cutoffNum('R')) || !isFinite(__rc_cutoffNum('C')) || tau <= 0 || !isFinite(tau) || !isFinite(fc)) {
+        TBKit.matrix.table('#rc_cutoffTable',{head: en?['Item','Value']:['项目','数值'],rows:[['—', en?'No valid input: R and C must be finite, positive and within range':'无有效输入：R、C 须为可表示范围内的有限正数']]});
+        return;
+    }
     TBKit.matrix.table('#rc_cutoffTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['截止频率 f_c (Hz)', fc.toFixed(2)],
             ['f_c (kHz)', (fc / 1000).toFixed(4)],
-            ['时间常数 tau = RC (s)', (R*C).toExponential(4)],
-            ['上升时间 t_r = 2.2 tau (s，10%–90%，理想一阶)', (2.2*R*C).toExponential(4)],
+            ['时间常数 tau = RC (s)', tau.toExponential(4)],
+            ['上升时间 t_r = 2.2 tau (s，10%–90%，理想一阶)', (2.2*tau).toExponential(4)],
         ]
     });
     TBKit.history.record({R:__rc_cutoffRaw('R'), C:__rc_cutoffRaw('C'), fc:fc});
