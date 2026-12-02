@@ -1011,8 +1011,9 @@ function initPresets() {
 function __cronFmtDate(d){
   return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0') + ' ' + String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
 }
-function __cronTzText(){
-  let tz = 'local', off = -new Date().getTimezoneOffset();
+function __cronTzText(date){
+  const ref = date instanceof Date ? date : new Date();
+  let tz = 'local', off = -ref.getTimezoneOffset();
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'local'; } catch(e){}
   const sign = off >= 0 ? '+' : '-';
   const ah = Math.floor(Math.abs(off)/60), am = Math.abs(off)%60;
@@ -1058,7 +1059,7 @@ function updateNextTimes() {
     return;
   }
   const rows = nextTimes.map(d =>
-    `<li>${__cronFmtDate(d)}<span class="wd">${__cronWeekName(d.getDay())}</span></li>`
+    `<li>${__cronFmtDate(d)}<span class="wd">${__cronWeekName(d.getDay())}</span> <span class="tz">${__cronTzText(d)}</span></li>`
   ).join('');
   ul.innerHTML = rows;
   if (rangeEl && nextTimes.length < 10) {
@@ -1084,7 +1085,7 @@ function matchesCron(date, min, hour, day, month, week) {
 
 function matchField(value, field, min, max, dateObj) {
   if (field === '*' || field === '?') return true;
-  
+
   if (field === 'L') {
     if (dateObj) {
       const lastDay = new Date(dateObj.getFullYear(), dateObj.getMonth()+1, 0).getDate();
@@ -1092,7 +1093,11 @@ function matchField(value, field, min, max, dateObj) {
     }
     return false;
   }
-  
+
+  // 星期字段允许 0–7，7 表示周日；匹配前统一归到 0。
+  const week = max === 6;
+  const w7 = n => (week && n === 7) ? 0 : n;
+
   for (const part of field.split(',')) {
     if (part.includes('/')) {
       const slash = part.split('/');
@@ -1101,14 +1106,21 @@ function matchField(value, field, min, max, dateObj) {
       if (base === '*') { start = min; end = max; }
       else if (base.includes('-')) { const [s,e] = base.split('-').map(n => parseInt(n)); start = s; end = e; }
       else { start = parseInt(base); end = max; }
-      if (step && value >= start && value <= end && (value - start) % step === 0) return true;
-    } 
+      if (!step) continue;
+      for (let x = start; x <= end; x += step) {
+        if (w7(x) === value) return true;
+      }
+    }
     else if (part.includes('-')) {
       const [s, e] = part.split('-').map(n => parseInt(n));
-      if (value >= s && value <= e) return true;
-    } 
+      if (week) {
+        for (let x = s; x <= e; x++) { if (w7(x) === value) return true; }
+      } else if (value >= s && value <= e) {
+        return true;
+      }
+    }
     else {
-      const n = parseInt(part);
+      const n = w7(parseInt(part));
       if (!isNaN(n) && n === value) return true;
     }
   }

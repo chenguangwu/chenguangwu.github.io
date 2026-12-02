@@ -2902,6 +2902,24 @@ const CASES = [
     ref: "P8-7 时分列表：6,18 与 10,20 ⇒ 顿号化中文说明，不得把逗号列表原样留在说明里。"
   },
   {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dom: "15", f_dow: "1" },
+    expect: ["日 15 或 周 1"],
+    ref: "P8-21 日/周 OR：日期 15 与星期 1 同时受限（非 *）⇒ Vixie 语义为或关系，说明必须写「日 15 或 周 1」，不得用顿号并列成「且」；默认态日月周均 * 不命中本锚。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dom: "*/5" },
+    expect: ["每 5 天 09:00 执行"],
+    ref: "P8-21 日期步长：`*/5` 必须译为「每 5 天」，不得把 */5 原样拼进说明；旧实现判断 indexOf('/')===0（以 * 开头恒不成立）导致步长显示原始段。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dow: "*/2" },
+    expect: ["每 2 天（按星期） 09:00 执行"],
+    ref: "P8-21 星期步长：`*/2` 星期步长译为可读短语，不再原样显示 `*/2`；默认态 dow=* 不命中。"
+  },
+  {
     slug: "it/cron",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WIN='+(h.indexOf('366 * 24 * 60')>=0?'OK':'BAD')+' OLD='+(/100000/.test(h)?'Y':'N')+' EQ='+(h.indexOf('366 天')>=0?'Y':'N');"],
     expect: ["WIN=OK OLD=N EQ=Y"],
@@ -20304,6 +20322,30 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var a=h.indexOf('L must stand alone in the day-of-month field')>=0&&h.indexOf('L 只能单独用于日期字段')>=0;document.getElementById('description').textContent='CRONL '+(a?'OK':'BAD');"],
     expect: ["CRONL OK"],
     ref: "复核失败重做·L 语义统一：日期字段列表里的 L（L,15）与带步长的 L（L/2）都无法被 matchField 执行，现校验明确拒绝；单独的 L 仍表示月末并放行。旧实现三条全通过。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var a=validateCronExpr('0 0 L,15 * *').ok===false;var b=validateCronExpr('0 0 L/2 * *').ok===false;var c=validateCronExpr('0 0 L * *').ok===true;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LCOMBO='+(a&&b&&c?'OK':'BAD '+a+'/'+b+'/'+c);"],
+    expect: ["LCOMBO=OK"],
+    ref: "P8-22 L 组合口径：`L,15` 列表内 L 与 `L/2` 步长 L 必须校验拒绝（matchField 只会整字段识别月末，列表/步长写法无实现）；单独 `L` 仍放行表示月末。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var mon=matchesCron(new Date(2026,10,2,0,0),'0','0','*/2','*','1');var tue=matchesCron(new Date(2026,10,10,0,0),'0','0','*/2','*','1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STARSTEP='+(mon&&!tue?'OK':'BAD '+mon+'/'+tue);"],
+    expect: ["STARSTEP=OK"],
+    ref: "P8-23 星号步长受限口径：`*/2` 属受限字段（非任意通配），与星期 1 同时受限时按 Vixie OR 匹配。2026-11-02 周一、星期命中 ⇒ 命中；2026-11-10 周二、日号 10 偶数不命中奇数步长且非周一 ⇒ 不命中。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var sat=matchesCron(new Date(2026,9,31,0,0),'0','0','*','*','6-7/1');var sun=matchesCron(new Date(2026,10,1,0,0),'0','0','*','*','6-7/1');var sun2=matchesCron(new Date(2026,10,1,0,0),'0','0','*','*','1-7/2');var tue=matchesCron(new Date(2026,10,3,0,0),'0','0','*','*','1-7/2');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WSTEP='+((sat&&sun&&sun2&&!tue)?'OK':'BAD '+sat+'/'+sun+'/'+sun2+'/'+tue);"],
+    expect: ["WSTEP=OK"],
+    ref: "P8-24 星期范围步长周日：`6-7/1` 周六(6)与周日(7→0)都须命中；`1-7/2` 步长到 7 归一为周日 0 后命中周日，周二(2)不命中。旧实现带步长范围项原样保留 7，匹配值 0–6 永远漏周日。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var perRun=h.indexOf('__cronTzText(d)')>=0&&h.indexOf('function __cronTzText(date)')>=0;var s=__cronTzText(new Date(2026,6,1)).indexOf('UTC')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DST='+((perRun&&s)?'OK':'BAD '+perRun+'/'+s);"],
+    expect: ["DST=OK"],
+    ref: "P8-25 跨夏令时偏移：每次执行行按该 Date 瞬间计算 UTC 偏移并标注（__cronTzText(date) 逐行传入 d），不再全程沿用当前时刻偏移；函数接受 Date 参数并返回含 UTC 偏移串。"
   },
   {
     slug: "it/csv-to-yaml",

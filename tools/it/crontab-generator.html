@@ -322,20 +322,31 @@ function valid(s,min,max){
 function pad2(n){ n=Number(n); return isNaN(n)?String(n):(n<10?'0':'')+n; }
 function cronPeriodWords(dom,mon,dow){
   dom=String(dom==null?'*':dom); mon=String(mon==null?'*':mon); dow=String(dow==null?'*':dow);
-  var c=[];
+  var dClause=null,wClause=null,mClause=null;
   if(dom!=='*'){
-    if(dom.indexOf(',')>-1) c.push('日 '+dom.split(',').join('、'));
-    else if(dom.indexOf('/')===0) c.push('每 '+dom.split('/')[1]+' 天');
-    else c.push('日 '+dom);
+    var ds=/^\*\/(\d+)$/.exec(dom);
+    if(ds) dClause='每 '+ds[1]+' 天';
+    else if(dom.indexOf(',')>-1) dClause='日 '+dom.split(',').join('、');
+    else dClause='日 '+dom;
   }
   if(mon!=='*'){
-    if(mon.indexOf(',')>-1) c.push(mon.split(',').join('、')+' 月');
-    else c.push(mon+' 月');
+    var ms=/^\*\/(\d+)$/.exec(mon);
+    if(ms) mClause='每 '+ms[1]+' 个月';
+    else if(mon.indexOf(',')>-1) mClause=mon.split(',').join('、')+' 月';
+    else mClause=mon+' 月';
   }
   if(dow!=='*'){
-    if(dow.indexOf(',')>-1) c.push('周 '+dow.split(',').join('、'));
-    else c.push('周 '+dow);
+    var ws=/^\*\/(\d+)$/.exec(dow);
+    if(ws) wClause='每 '+ws[1]+' 天（按星期）';
+    else if(dow.indexOf(',')>-1) wClause='周 '+dow.split(',').join('、');
+    else wClause='周 '+dow;
   }
+  var c=[];
+  if(mClause) c.push(mClause);
+  // Vixie cron：日期与星期同时受限时为「或」关系，命中其一即执行，不能用顿号并列成「且」。
+  if(dClause&&wClause) c.push(dClause+' 或 '+wClause);
+  else if(dClause) c.push(dClause);
+  else if(wClause) c.push(wClause);
   return c;
 }
 function cronTimeWords(min,hour){
