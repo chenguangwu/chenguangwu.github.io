@@ -153,7 +153,7 @@ README.md</textarea>
     <div class="result-box" id="result"></div> <div id="ascii_tree_generatorTable"></div> <div id="ascii_tree_generatorDiff"></div> <div id="ascii_tree_generatorChart"></div> <div id="ascii_tree_generatorHist"></div>
     <textarea id="output" readonly style="min-height:220px;font-family:'SF Mono','Courier New',monospace;font-size:12.5px;" placeholder="生成的 ASCII 目录树将显示在这里..." aria-label="生成的 ASCII 目录树将显示在这里..."></textarea>
     <div class="toolbar">
-      <div id="ascii_tree_generatorPresets"></div><button class="btn primary" onclick="build()">生成</button><button class="btn" type="button" onclick="__ascii_tree_generatorExport()">导出明细 CSV</button>
+      <div id="ascii_tree_generatorPresets"></div><button class="btn primary" onclick="build()">生成</button><button class="btn" type="button" onclick="__ascii_tree_generatorExport()">导出当前目录树 TXT</button><button class="btn" type="button" onclick="__ascii_tree_generatorExportHistory()">导出历史明细 CSV</button>
       <button class="btn" onclick="copyOut()">复制</button>
     </div>
   </div>
@@ -377,7 +377,7 @@ function build(){
     (conflicts.length?'<p style="color:var(--danger);font-size:12px;">⚠ 同名项目同时出现文件与目录：'+escH(conflicts.slice(0,5).join('、'))+(conflicts.length>5?' 等':'')+'；已按目录渲染。</p>':'');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
 }
 
-var __ascii_tree_generator_last=0,__ascii_tree_generator_skip=false;
+var __ascii_tree_generator_last=0,__ascii_tree_generator_skip=false,__ascii_tree_generator_timer=null;
 function __ascii_tree_generatorSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -458,7 +458,12 @@ function __ascii_tree_generatorExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__ascii_tree_generator_last<1000) return;
+    var wait=1000-(now-__ascii_tree_generator_last);
+    if(wait>0){
+        if(__ascii_tree_generator_timer) clearTimeout(__ascii_tree_generator_timer);
+        __ascii_tree_generator_timer=setTimeout(function(){__ascii_tree_generator_timer=null;__ascii_tree_generatorExtras();},wait+20);
+        return;
+    }
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -469,6 +474,7 @@ function __ascii_tree_generatorExtras(){
         if(same&&String(last[rk])===String(res)) return;
     }
     __ascii_tree_generator_last=now;
+    if(__ascii_tree_generator_timer){clearTimeout(__ascii_tree_generator_timer);__ascii_tree_generator_timer=null;}
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
@@ -477,6 +483,22 @@ function __ascii_tree_generatorExtras(){
     __ascii_tree_generatorRender(keys,rk,en);
 }
 function __ascii_tree_generatorExport(){
+    var out=document.getElementById('output');
+    var text=out?String(out.value||''):'';
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    if(!text.trim()){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Generate a tree first, then export.':'请先生成目录树，再导出。','warning');
+        return;
+    }
+    try{
+        if(!window.ToolBox||typeof ToolBox.downloadText!=='function') throw new Error('download unavailable');
+        ToolBox.downloadText('ascii-tree.txt',text);
+        if(ToolBox.showToast) ToolBox.showToast(en?'Directory tree exported.':'当前目录树已导出（保留缩进与换行）。','success');
+    }catch(e){
+        if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed.':'导出失败，请重试。','error');
+    }
+}
+function __ascii_tree_generatorExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#ascii_tree_generatorTable');
@@ -486,7 +508,7 @@ function __ascii_tree_generatorExport(){
             __ascii_tree_generatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#ascii_tree_generatorTable','ascii-tree-generator.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#ascii_tree_generatorTable','ascii-tree-history.csv'); } catch(e){}
 }
 function __ascii_tree_generatorPresets(){
     if (typeof TBKit === 'undefined') return;

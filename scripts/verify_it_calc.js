@@ -22050,6 +22050,18 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('noteConflict(p)')>=0&&h.indexOf('TBKit.preset.bar')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TREEX '+(ok?'OK':'BAD');"],
     expect: ["TREEX OK"],
     ref: "本批：路径模式先文件后出现同名子路径（a 然后 a/b）也调用 noteConflict 报同名冲突，与相反顺序对称；预设栏由空函数改为真实路径/缩进树预设。源码守卫断言；自动识别对「无斜杠 + 单行偶然前导空格」的歧义、历史节流与 CSV 导出当前树未在本批收口（需手动选路径列表模式规避）。"
+  },
+  {
+    slug: "it/ascii-tree-generator",
+    clicks: ["window.__cap=null;window.ToolBox=window.ToolBox||{};window.ToolBox.downloadText=function(f,c){window.__cap=[f,c];};document.getElementById('paths').value='a'+String.fromCharCode(10)+'  b';build();__ascii_tree_generatorExport();var c=window.__cap;var ok=c&&c[0]==='ascii-tree.txt'&&String(c[1]).indexOf('a')>=0&&String(c[1]).indexOf(String.fromCharCode(10))>=0;document.getElementById('__tbProbe').textContent='TREEEXP '+(ok?'OK':'BAD');"],
+    expect: ["TREEEXP OK"],
+    ref: "导出当前目录树必须取 #output.value 原文（保留缩进/换行）并下载 ascii-tree.txt，而不是历史明细表。",
+  },
+  {
+    slug: "it/ascii-tree-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('__ascii_tree_generator_timer=setTimeout')>=0&&h.indexOf('__ascii_tree_generatorExtras();},wait+20')>=0&&h.indexOf('ascii-tree-history.csv')>=0;document.getElementById('__tbProbe').textContent='TREEDEB '+(ok?'OK':'BAD');"],
+    expect: ["TREEDEB OK"],
+    ref: "历史一秒节流必须带尾随补录（setTimeout 重新调用 Extras），保证连续输入停止后的最后一次树进入历史；历史 CSV 与当前 TXT 分离命名。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

@@ -37,3 +37,10 @@
 
 ### 二次修复（2026-12-03）
 - **结论（二次复核 2026-12-03，p11 收尾批）**：本卡 it 子项经核现源码，剩余条目属算法递推/下溢与大数精度、抽样与性能、隐私快照重构与回填重算、Worker/异步时序、转义方言与字符簇处理、文案/资料来源与标准规范、导出为历史摘要，或需真机/浏览器核验；不在可安全机械落地范围，既有守卫已确认，未改源码，原「待专业裁断」文本保留备查。
+
+### 三次修复（2026-12-03，当前树导出与尾随历史）
+- 导出拆分：按钮改为「导出当前目录树 TXT」+「导出历史明细 CSV」。
+  - `__ascii_tree_generatorExport()` 直接下载 `#output.value` 原文为 `ascii-tree.txt`，保留缩进/换行；空树提示，不再把历史表当当前树。
+  - 原历史导出保留为 `__ascii_tree_generatorExportHistory()`，文件名 `ascii-tree-history.csv`。
+- 历史一秒节流补尾随：新增 `__ascii_tree_generator_timer`，在节流窗口内安排 `setTimeout(..., wait+20)` 重新调用 Extras；连续输入停止后最后一次树会补录，记录后清理定时器。
+- 验证：`node scripts/verify_it_calc.js it/ascii-tree-generator` 17/17；新增 TREEEXP（当前树 TXT 内容/换行）与 TREEDEB（尾随补录/历史文件名）守卫；英文词典补两条按钮译文；`_en_i18n_probe --check it/ascii-tree-generator` 0 残留；`_test_static.py` 通过。
