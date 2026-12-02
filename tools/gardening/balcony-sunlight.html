@@ -323,9 +323,9 @@ function calcTool(){const dir=document.getElementById('dir').value||'south', flo
    html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
      '西向阳台夏季注意遮阴防灼伤；楼层越低光照越弱（参考值 ±1 小时）。结果供选花参考。</div>';
    const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
-function resetForm(){document.getElementById('dir').selectedIndex=0;
-      document.getElementById('floor').selectedIndex=0;
-      document.getElementById('season').selectedIndex=0;
+function resetForm(){document.getElementById('dir').value='south';
+      document.getElementById('floor').value='mid';
+      document.getElementById('season').value='spring';
       calcTool();}
 calcTool();
 ['dir','floor','season'].forEach(function(id){
@@ -367,7 +367,22 @@ function __balcony_sunlightExtras(){
 }
 function __balcony_sunlightExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#balcony_sunlightTable','balcony-sunlight.csv'); } catch(e){}
+    var dir=document.getElementById('dir').value||'south', floor=document.getElementById('floor').value||'mid', season=document.getElementById('season').value||'spring';
+    var sunTab={south:{spring:6,summer:8,autumn:6,winter:4},east:{spring:4,summer:5,autumn:3.5,winter:3},west:{spring:4,summer:6,autumn:4,winter:2.5},north:{spring:1,summer:1.5,autumn:0.5,winter:0}};
+    var sunMap=sunTab[dir]||sunTab.south;
+    var sun=Number.isFinite(sunMap[season])?sunMap[season]:4;
+    var floorAdj={low:-1,mid:0,high:0.5}[floor]||0;
+    var hours=Math.max(0,sun+floorAdj);
+    var dirName={south:'南向',east:'东向',west:'西向',north:'北向'}[dir]||'南向';
+    var floorName={low:'低层',mid:'中层',high:'高层'}[floor]||'中层';
+    var seasonName={spring:'春',summer:'夏',autumn:'秋',winter:'冬'}[season]||'春';
+    var type='',rec='';
+    if(hours>=6){ type='全日照'; rec='月季、茉莉、三角梅、蓝雪花、多肉、向日葵'; }
+    else if(hours>=4){ type='半日照'; rec='长寿花、天竺葵、绣球（遮午）、薄荷、矮牵牛'; }
+    else if(hours>=2){ type='散射光'; rec='绿萝、吊兰、龟背竹、发财树、文竹、常春藤'; }
+    else { type='耐阴'; rec='虎皮兰、一叶兰、蕨类、竹芋、白掌'; }
+    var rows=[['朝向','楼层','季节','每日直射光照(小时)','光照类型','推荐植物'],[dirName,floorName,seasonName,hours.toFixed(1),type,rec]];
+    try { TBKit.util.exportCsv('balcony-sunlight.csv', rows); } catch(e){}
 }
 function __balcony_sunlightPresets(){
     if (typeof TBKit === 'undefined') return;
