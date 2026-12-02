@@ -133,7 +133,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 计算公式</div>
   <div class="formula-eq">本期变化量 = 本期累计变形 − 上期累计变形；平均变化速率 = 末期累计变形 ÷ 监测期数；预警按绝对值判据：|累计变形| ≥ 预警阈值 或 |单期变化| ≥ 速率阈值，正向（增大/上升）与负向（减小/下沉）变形同等比较（含恰好等于阈值的情形，按输入精度比较、不以显示舍入为准）；最大单期变化按绝对值取，并标注方向。</div>
-  <div class="formula-desc" data-zh="变形监测用两个判据：一是「累计变形量」是否触及控制阈值（按绝对值，下沉等负向变形与增大同等计入），二是「单期变化速率」是否突变（按绝对值比较）。平均值只能反映整体快慢，实际预警更依赖单期速率——某期突然加速往往是失稳前兆，即使累计量尚未超标也应加密监测。首期变化量以 0 为起点计算。阈值须为非负有效数值；无法解析的行会在结果区点名提示并跳过，合法零值正常参与计算。所有计算在浏览器本地完成，数据不上传。"></div>
+  <div class="formula-desc" data-zh="变形监测用两个判据：一是「累计变形量」是否触及控制阈值（按绝对值，下沉等负向变形与增大同等计入），二是「单期变化速率」是否突变（按绝对值比较）。平均值只能反映整体快慢，实际预警更依赖单期速率——某期突然加速往往是失稳前兆，即使累计量尚未超标也应加密监测。首期变化量以 0 为起点计算。阈值须为非负有效数值；存在无法解析或带杂字符的数据行时暂停预警计算并点名出错行，待修正后统一计算，合法零值与负值正常参与计算。所有计算在浏览器本地完成，数据不上传。"></div>
 </div>
 
 <label for="data">每行输入「周期,累计变形量(mm)」，如：第1期,2.1</label>
@@ -236,7 +236,7 @@
       <li>本工具纯前端运行，数据不会上传到服务器</li>
       <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
       <li>计算结果仅供参考，请以实际应用场景为准</li>
-      <li>判定按达到控制值即预警：累计变形或单期变化量与阈值相等时同样判为达到阈值；比较基于原始输入值与绝对值（下沉/减小等负向变形按 |Δ| 计入），不以页面显示的两位小数舍入结果为准。阈值须为非负数值；无法解析的行会在结果区点名跳过。正式报警限值与分级以项目监测方案及 JGJ 8-2016 为准</li>
+      <li>判定按达到控制值即预警：累计变形或单期变化量与阈值相等时同样判为达到阈值；比较基于原始输入值与绝对值（下沉/减小等负向变形按 |Δ| 计入），不以页面显示的两位小数舍入结果为准。阈值须为非负数值；存在无法解析或带杂字符的数据行时暂停预警计算并点名出错行。正式报警限值与分级以项目监测方案及 JGJ 8-2016 为准</li>
   </ul>
 </div>
 <!-- /注意事项区块 -->
@@ -255,14 +255,16 @@ if(!isFinite(thr)||!isFinite(vr)||thr<0||vr<0){
   document.getElementById("res").innerHTML=__EN?'<p style="color:var(--danger)">Thresholds must be non-negative valid numbers.</p>':'<p style="color:var(--danger)">阈值须为非负有效数值，请检查后再计算。</p>';return;
 }
 var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-var arr=[],skipped=[];
+var arr=[],bad=[];
 lines.forEach(function(ln){
 var p=ln.split(/[,，\t ]+/);
-var name=p[0]||"",v=parseFloat(p[1]);
-if(isNaN(v)){skipped.push(ln);return;}
-arr.push({name:name,v:v});
+var name=p[0]||"",raw=p[1];
+if(p.length<2||raw==null||String(raw).trim()===''){bad.push(ln+'：'+(__EN?'missing value':'缺少数值'));return;}
+if(!__acStrictNum(raw)){bad.push(ln+'：'+(__EN?'not a valid number (text after digits is not accepted)':'非有效数值（不接受数字后带杂字符）'));return;}
+arr.push({name:name,v:Number(String(raw).trim())});
 });
-if(!arr.length){document.getElementById("res").innerHTML=__EN?'<p>Enter one "cycle,cumulative deformation (mm)" per line</p>':'<p>请按「周期,累计变形量(mm)」逐行输入</p>';return;}
+if(bad.length){__acClearAux();document.getElementById("res").innerHTML=__EN?'<p style="color:var(--danger)">Invalid line(s), calculation paused. Please fix: '+bad.join('；')+'</p>':'<p style="color:var(--danger)">存在无效数据行，已暂停预警计算，请修正：'+bad.join('；')+'</p>';return;}
+if(!arr.length){__acClearAux();document.getElementById("res").innerHTML=__EN?'<p>Enter one "cycle,cumulative deformation (mm)" per line</p>':'<p>请按「周期,累计变形量(mm)」逐行输入</p>';return;}
 var rows='',prev=0,maxAbs=0,maxD=0,maxN="—",sum=0;
 arr.forEach(function(o,i){
 var d=o.v-prev; prev=o.v; sum+=d;
@@ -278,7 +280,6 @@ const __g2=(__EN?'<p>Cycles: <strong>':'<p>监测期数：<strong>')+n+'</strong
 (__EN?'<p>Max per-cycle change: <strong>':'<p>最大单期变化（按绝对值）：<strong>')+maxD.toFixed(2)+(__EN?'</strong> mm ('+maxN+', '+dirTxt+', rate threshold '+vr+' mm/cycle)</p>':'</strong> mm（'+maxN+'，'+dirTxt+'，速率阈值 '+vr+' mm/期）</p>')+
 (__EN?'<p>Average rate: <strong>':'<p>平均变化速率：<strong>')+avg.toFixed(2)+(__EN?'</strong> mm/cycle</p>':'</strong> mm/期</p>')+
 (__EN?'<p>Warning: <strong>':'<p>预警判定：<strong>')+(overT?(__EN?'Cumulative deformation reaches the control limit - intensify monitoring and take control measures':'累计变形已达到/超过控制阈值，需加密监测并采取控制措施'):(__EN?'Cumulative deformation below control limit':'累计变形未达到控制阈值'))+'</strong>'+(__EN?'; ':'；')+(maxAbs>=vr?(__EN?'Per-cycle rate reaches the limit in some cycles':'存在单期速率达到/超标段'):(__EN?'All per-cycle rates within threshold':'各期变化速率均在阈值内'))+'</p>'+
-(skipped.length?(__EN?'<p style="color:var(--warning)">Skipped unparsable line(s): '+skipped.join('；')+'</p>':'<p style="color:var(--warning)">已跳过无法解析的行：'+skipped.join('；')+'</p>'):'')+
 (__EN?'<table><thead><tr><th>Cycle</th><th>Cumulative (mm)</th><th>Change (mm)</th><th>Rate check</th></tr></thead><tbody>':'<table><thead><tr><th>周期</th><th>累计变形(mm)</th><th>本期变化(mm)</th><th>速率判定</th></tr></thead><tbody>')+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
@@ -286,24 +287,27 @@ calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerT
 function __acN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __acList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __acL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+function __acStrictNum(raw){var t=String(raw==null?'':raw).trim();if(t==='')return false;if(!/^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/.test(t))return false;var v=Number(t);return isFinite(v);}
+function __acClearAux(){['#acChart','#acTable','#acDiff'].forEach(function(s){var e=document.querySelector(s);if(e)e.innerHTML='';});}
 
 
 function __acExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#acTable','deformation-cycles.csv');}catch(e){} }
 function __acReadData(){
     var lines=document.getElementById('data').value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-    var arr=[];
+    var arr=[],bad=[];
     lines.forEach(function(ln){
         var p=ln.split(/[,，\t ]+/);
-        var name=p[0]||"",v=parseFloat(p[1]);
-        if(!isNaN(v))arr.push({name:name,v:v});
+        var name=p[0]||"",raw=p[1];
+        if(p.length<2||raw==null||String(raw).trim()===''||!__acStrictNum(raw)){bad.push(ln);return;}
+        arr.push({name:name,v:Number(String(raw).trim())});
     });
-    return arr;
+    return {arr:arr,bad:bad};
 }
 function __acExtras(){
     if(typeof TBKit==='undefined')return;
     try{
-        var arr=__acReadData();
-        if(!arr.length)return;
+        var rd=__acReadData(),arr=rd.arr;
+        if(rd.bad.length||!arr.length){__acClearAux();return;}
         var thr=__acN('thr'), vr=__acN('vr');
         var labs=[],cum=[],chg=[],prev=0;
         arr.forEach(function(o){ labs.push(o.name); cum.push(Number(o.v.toFixed(2))); chg.push(Number((o.v-prev).toFixed(2))); prev=o.v; });
