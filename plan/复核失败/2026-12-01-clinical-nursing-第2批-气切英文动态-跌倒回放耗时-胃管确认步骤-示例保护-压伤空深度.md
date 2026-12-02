@@ -66,3 +66,7 @@
 ## 复核补充证据
 
 - `tools/clinical-nursing/fall-emergency-flow.html:499-506,552-563` 旧记录无耗时回放时没有清空 pausedElapsed，导出仍可能带入之前会话耗时；`tools/clinical-nursing/cycle-7.html:408-415` 仅检查患者和备注，已有开始时间会被示例覆盖；`tools/clinical-nursing/gastric-tube-depth.html:236,266,495` 部分护理说明仍将听气过水声列为位置验证方式，与不能单独确认的提示矛盾。临床结论须专业核验。
+
+## 静态复核失败补充
+
+- `tools/clinical-nursing/tracheostomy-dressing.html:293-319` 动态计划仅在计算时按当时语言生成，语言切换后没有重算，未满足原卡重新渲染的要求。
