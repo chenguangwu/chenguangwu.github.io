@@ -1393,6 +1393,41 @@ const CASES = [
     ref: "污水跌水井：负坡度按反坡拦截，不输出跌水高度与设施建议；管径须为正、标高与坡度须为有限值。"
   },
   {
+    slug: "general/lifespan-5",
+    inputs: { vTemp: "", vHum: "60", vPh: "7", vUv: "0", vMat: "polymer" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='L5EMPTY '+(t.indexOf('留空视为未填写')>=0?'OK':'BAD');"],
+    expect: ["L5EMPTY OK"],
+    ref: "材料稳定性：温度留空判缺失并停止评估，不按 0℃ 参与寿命/等级推算；0 温度为合法输入，与空值区分。"
+  },
+  {
+    slug: "general/lifespan-10",
+    inputs: { vMat: "copper", vTemp: "80", vLoad: "", vCorr: "2", vHours: "4000" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='L10EMPTY '+(t.indexOf('留空视为未填写')>=0&&t.indexOf('综合等级')<0?'OK':'BAD');"],
+    expect: ["L10EMPTY OK"],
+    ref: "可回收材料评估：工作载荷留空判缺失，不按 0 MPa 出材料等级与建议；0 载荷为合法输入。"
+  },
+  {
+    slug: "general/lifespan-corrosion",
+    inputs: { vRate: "0.08", vThick: "2", vAllow: "1", vUsed: "", vEnv: "3" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='LCEMPTY '+(t.indexOf('留空视为未填写')>=0?'OK':'BAD');"],
+    expect: ["LCEMPTY OK"],
+    ref: "腐蚀寿命：已用年限留空判缺失，不按 0 出剩余寿命与更换建议；0 已用年限为合法输入。"
+  },
+  {
+    slug: "general/tester-maintenance",
+    inputs: { v3: "", v4: "12000", v1: "2", v2: "2" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='TMEMPTY '+(t.indexOf('留空视为未填写')>=0?'OK':'BAD');"],
+    expect: ["TMEMPTY OK"],
+    ref: "设备保养计划：使用年限留空判缺失，不生成保养计划；0 年为合法输入，负数与非有限值一并拒绝。"
+  },
+  {
+    slug: "general/gravity",
+    inputs: { w1: "650", x1: "20", w2: "500", x2: "80", w3: "", x3: "-120", w4: "0", x4: "0", cwPos: "-150" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='GRAVEMPTY '+(t.indexOf('留空视为未填写')>=0?'OK':'BAD');"],
+    expect: ["GRAVEMPTY OK"],
+    ref: "云台重心：配重重量留空判缺失，不输出重心与平衡建议；各重量须非负、力臂为有限值、配重位置非 0。"
+  },
+  {
     slug: "construction/calc-206",
     inputs: { qVal: "4", wVal: "0.5", aVal: "1.5", hStep: "1.6", muVal: "1.5", hVal: "30" },
     expect: ["26.85 立杆轴力 N (kN)", "175 长细比 λ", "0.314 风弯矩 Mw (kN·m)", "0.71 安全系数 K"],
@@ -3054,7 +3089,7 @@ const CASES = [
       "vMat": "rubber"
     },
     "expect": [
-      "42\n42\n42\n42\nrubber\n请输入有效参数（温度-20~100℃, 湿度0~100%, pH 0~14）\n暂无计算记录"
+      "42\n42\n42\n42\nrubber\n请填写完整参数（温度-20~100℃, 湿度0~100%, pH 0~14, UV≥0）"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vTemp\":\"42\",\"vHum\":\"42\",\"vPh\":\"42\",\"vUv\":\"42\",\"vMat\":\"rubber\"}，输出区含「42\n42\n42\n42\nrubber\n请输入有效参数（温度-20~100℃, 湿…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3068,7 +3103,7 @@ const CASES = [
       "vEnv": "2"
     },
     "expect": [
-      "42\n42\n42\n42\n2\n请输入有效参数（腐蚀速率>0, 壁厚>0, 腐蚀裕量\n暂无计算记录"
+      "42\n42\n42\n42\n2\n请填写完整参数（腐蚀速率>0, 壁厚>0, 腐蚀裕量\n暂无计算记录"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vRate\":\"42\",\"vThick\":\"42\",\"vAllow\":\"42\",\"vUsed\":\"42\",\"vEnv\":\"2\"}，输出区含「42\n42\n42\n42\n2\n请输入有效参数（腐蚀速率>0, 壁厚>0, 腐蚀裕量…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

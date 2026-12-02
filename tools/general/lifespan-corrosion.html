@@ -206,19 +206,20 @@
 <script>
 var lastResult='';
 var envNames={'1':'常规大气','2':'工业大气','3':'海洋大气','4':'化学介质'};
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function num(id){var raw=document.getElementById(id).value;if(raw.trim()==='')return null;var v=parseFloat(raw);return isNaN(v)?null:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
   var rate=num('vRate'),thick=num('vThick'),allow=num('vAllow'),used=num('vUsed');
-  setInvalid(document.getElementById('vRate'),rate<=0);
-  setInvalid(document.getElementById('vThick'),thick<=0);
-  setInvalid(document.getElementById('vAllow'),allow<0||allow>=thick);
-  setInvalid(document.getElementById('vUsed'),used<0);
-  return {rate:rate,thick:thick,allow:allow,used:used,env:document.getElementById('vEnv').value,valid:rate>0&&thick>0&&allow>=0&&allow<thick&&used>=0};
+  var missing=rate===null||thick===null||allow===null||used===null;
+  setInvalid(document.getElementById('vRate'),missing||rate<=0);
+  setInvalid(document.getElementById('vThick'),missing||thick<=0);
+  setInvalid(document.getElementById('vAllow'),missing||allow<0||allow>=thick);
+  setInvalid(document.getElementById('vUsed'),missing||used<0);
+  return {rate:rate,thick:thick,allow:allow,used:used,env:document.getElementById('vEnv').value,valid:!missing&&rate>0&&thick>0&&allow>=0&&allow<thick&&used>=0};
 }
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（腐蚀速率>0, 壁厚>0, 腐蚀裕量<壁厚, 已用年限≥0）</div>';lastResult='';return;}
+  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请填写完整参数（腐蚀速率>0, 壁厚>0, 腐蚀裕量<壁厚, 已用年限≥0）；留空视为未填写，0 裕量/0 已用年限为合法输入</div>';lastResult='';return;}
   var rate=iv.rate,thick=iv.thick,allow=iv.allow,used=iv.used;
   var envMult=[1,1.5,2.5,4][parseInt(iv.env)-1]||1;
   var adjRate=rate*envMult; // 环境修正后腐蚀速率

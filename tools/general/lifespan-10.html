@@ -214,7 +214,7 @@
 
 <script>
 var lastResult='';
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function num(id){var raw=document.getElementById(id).value;if(raw.trim()==='')return null;var v=parseFloat(raw);return isNaN(v)?null:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 var matData={
   'steel':{name:'碳钢',recycleRate:0.92,regenQuality:0.85,economy:0.9,baseLife:15,maxTemp:400,maxLoad:200,corrResist:0.3},
@@ -227,15 +227,16 @@ var matData={
 };
 function readInputs(){
   var t=num('vTemp'),load=num('vLoad'),hours=num('vHours');
-  setInvalid(document.getElementById('vTemp'),t<-50||t>1000);
-  setInvalid(document.getElementById('vLoad'),load<0);
-  setInvalid(document.getElementById('vHours'),hours<=0||hours>8760);
-  return {t:t,load:load,hours:hours,corr:parseInt(document.getElementById('vCorr').value),mat:document.getElementById('vMat').value,valid:t>=-50&&t<=1000&&load>=0&&hours>0&&hours<=8760};
+  var missing=t===null||load===null||hours===null;
+  setInvalid(document.getElementById('vTemp'),missing||t<-50||t>1000);
+  setInvalid(document.getElementById('vLoad'),missing||load<0);
+  setInvalid(document.getElementById('vHours'),missing||hours<=0||hours>8760);
+  return {t:t,load:load,hours:hours,corr:parseInt(document.getElementById('vCorr').value),mat:document.getElementById('vMat').value,valid:!missing&&t>=-50&&t<=1000&&load>=0&&hours>0&&hours<=8760};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（温度-50~1000℃, 载荷≥0, 0<年使用时间≤8760h）</div>';
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请填写完整参数（温度-50~1000℃, 载荷≥0, 0&lt;年使用时间≤8760h）；留空视为未填写，0 温度/0 载荷为合法输入</div>';
     lastResult='';return;
   }
   var t=iv.t,load=iv.load,hours=iv.hours,corr=iv.corr;
