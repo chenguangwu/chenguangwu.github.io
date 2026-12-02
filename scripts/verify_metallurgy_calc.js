@@ -212,6 +212,27 @@ const CASES = [
   "ref": "12-N154/N155 图表载体漏扫：主结果已修圆管/槽钢，但 TBKIT-INJECT 的 __spwChart() 无 tube 分支（旧版全 0）且槽钢仍用 (a+b−2t)×t×0.00785×1.05。stub TBKit.chart.line 捕获 series 数据，a=20 索引 3：圆管 π×3×17×0.00785=1.258、槽钢 (20+20−6)×3×0.00785=0.801；旧版得 0 与 0.594 ⇒ SPWCH tc 红。默认态不执行 clicks、无该探针 ⇒ 零逃生。"
 },
 {
+  "slug": "metallurgy/steel-calc-1",
+  "inputs": {"hf":"8","lw":"200","V":"20","M":"2","ffw":"160","N":""},
+  "clicks": ["calcWeld()"],
+  "expect": ["未填写的荷载 N 按 0 参与计算", "待确认"],
+  "ref": "N 留空区别于明确 0：结果必须提示 N 按 0 参与，且即使应力比合格也只标“待确认”，不再直接给“满足”。"
+},
+{
+  "slug": "metallurgy/steel-calc-1",
+  "inputs": {"hf":"8","lw":"200","N":"50","V":"20","M":"2","ffw":"160","betaF":"0"},
+  "clicks": ["calcWeld()"],
+  "expect": ["βf 必须为大于 0 的数值"],
+  "ref": "βf 显式填 0 不再静默回落 1.22，必须拒绝计算；留空仍按默认 1.22。"
+},
+{
+  "slug": "metallurgy/steel-calc-1",
+  "inputs": {"hf":"8","lw":"200","N":"50","V":"20","M":"-8","ffw":"160"},
+  "clicks": ["calcWeld()"],
+  "expect": ["258.93", "N/A−M/W=-169.64"],
+  "ref": "负弯矩与轴力在另一端叠加：N/A+M/W=-169.64、N/A−M/W=258.93，控制边缘取绝对值较大的 258.93；旧实现只算一端会按 169.64 低估应力。"
+},
+{
   "slug": "metallurgy/analysis-34",
   "inputs": {
     "data": "0.62,0.64,0.61,0.65,0.63,0.60",
