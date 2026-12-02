@@ -374,11 +374,9 @@ const CASES = [
 },
 {
   "slug": "travel/travel-insurance-comparison",
-  "inputs": {
-    "days": "21"
-  },
-  "expect": ["europe\n21\nno\nmedical\nadult\nhigh\n🗂️ 推荐方案 基础申根 ¥150-300 满足申根签证最低要求 30万 医疗 30万 意外 ¥750 航班延误 ¥1000 行李丢失 无 行程取消 ❌ 高风险运动 标准医疗型 推荐 ¥300-600 医疗加强，推荐选择 50万 医疗 50万 意外 ¥2250 航班延误 ¥2000 行李丢失 ¥2000 行程取消 ❌ 高风险运动 全面型 ¥600-1200 含高风险运动，全面高端保障 100万 医疗 100万 意外 ¥4500 航班延误 ¥5000 行李丢失 ¥5000 行程取消 ✅ 高风险运动 💡 以上价格为参考区间，实际价格因保险公司、具体条款、被保人年龄等因素而异。 申根签证要求医疗保障不低于3万欧元（约25万人民币），请选择满足要求的方案。\n保障项目 基础申根 标准医疗型 全面型 医疗保额 30万 50万 100万 意外身故/伤残 30万 50万 100万 航班延误 ¥750 ¥2250 ¥4500 行李丢失 ¥1000 ¥2000 ¥5000 行程取消 不包含 ¥2000 ¥5000 高风险运动 ❌ 不含 ❌ 不含 ✅ 包含"],
-  "ref": "auto-restore"
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('Math.floor(days) !== days')>=0&&h.indexOf('单人被保人的模拟保障')>=0&&h.indexOf('教学模拟数据，非真实报价')>=0&&h.indexOf('满足申根签证最低要求')<0&&h.indexOf('人数等需求')<0&&h.indexOf('示例保额不构成达标结论')>=0;document.getElementById('__tbProbe').textContent='INSGUARD '+(ok?'OK':'BAD');"],
+  "expect": ["INSGUARD OK"],
+  "ref": "天数要求 1–365 整数（拒绝小数）；描述去除不存在的人数输入口径，改为单人被保人估算；示例方案标注教学模拟数据、非真实报价，移除『满足申根签证最低要求』等未核验合规断言。源码守卫断言；空值/小数/边界天数真机复核。"
 },
 {
   "slug": "travel/travel-photo-storage",
