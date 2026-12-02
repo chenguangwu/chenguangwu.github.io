@@ -13210,17 +13210,15 @@ const CASES = [
   },
   {
     "slug": "it/otp-generator",
-    "inputs": {
-      "secret": "abc123测试",
-      "step": "42",
-      "counter": "42",
-      "digits": "8"
-    },
-    "expect": [
-      "abc123测试\n42\n42\n8\n82374974 30 秒后刷新",
-      "8\nabc123测试\n42\n42\n82374974 30 秒后刷新"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"secret\":\"abc123测试\",\"step\":\"42\",\"counter\":\"42\",\"digits\":\"8\"}，输出区含「abc123测试\n42\n42\n8\n82374974 30 秒后刷新」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。G06-S1 首屏自跑改变了元素创建序 ⇒ blob 字段序随之改变，expect 容忍新旧两种字段序；判别力不变。"
+    "clicks": ["var r=base32Validate('abc123测试');var p=document.getElementById('__tbProbe');p.textContent='OTPBADCHAR '+((!r.ok&&r.pos===4&&r.ch==='1')?'OK':'BAD:'+JSON.stringify(r));"],
+    "expect": ["OTPBADCHAR OK"],
+    "ref": "第4批：密钥逐字符校验，非法字符必须点名位置与字符并停止生成。旧实现 base32Decode 先把所有非 A-Z/2-7 字符静默删掉再解码，错误密钥仍出码。探针喂 abc123测试（第 4 位 '1' 非法，2–7 之外），断言 !ok 且 pos=4、ch='1' ⇒ OTPBADCHAR OK；默认态不执行探针 ⇒ 零逃生。"
+  },
+  {
+    "slug": "it/otp-generator",
+    "clicks": ["var r=base32Validate('ABC');var p=document.getElementById('__tbProbe');p.textContent='OTPBADLEN '+((!r.ok&&r.badLen===true&&r.len===3)?'OK':'BAD:'+JSON.stringify(r));"],
+    "expect": ["OTPBADLEN OK"],
+    "ref": "第4批：Base32 长度按 RFC 4648 余数（0/2/4/5/7）校验，ABC 长度 3 余数 3 不合法，须拒绝并报长度，不静默出码。探针断言 badLen 且 len=3 ⇒ OTPBADLEN OK；默认态无探针串 ⇒ 零逃生。"
   },
   {
     "slug": "it/password-strength",
@@ -20262,6 +20260,44 @@ const CASES = [
     clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='POIBIG '+(o.indexOf('λ 较大')>=0&&o.indexOf('NaN')<0&&o.indexOf('Infinity')<0?'OK':'BAD '+o.slice(0,120));"],
     expect: ["POIBIG OK"],
     ref: "第3批：λ=300 超过精确递推稳定区间，PMF 走对数域、累积概率走正态近似（连续性修正），页面明示近似口径；不得逐项组合数循环卡死，也不得出现 NaN/Infinity。默认 λ=3 不触发近似分支 ⇒ 零逃生。",
+  },
+  // ===== 第4批：it 批次收口（番茄钟/短链/希尔/动态口令/文本清理） =====
+  {
+    slug: "it/hill-cipher",
+    inputs: { key: "9007199254740993,3,2,5", input: "HELP" },
+    clicks: ["enc();var e=document.getElementById('output').value;document.getElementById('input').value='JIST';dec();var d=document.getElementById('output').value;document.getElementById('__tbProbe').textContent='HILLBIG '+((e==='JIST'&&d==='HELP')?'OK':'BAD e='+e+' d='+d);"],
+    expect: ["HILLBIG OK"],
+    ref: "第4批·大整数精度：9007199254740993 对 26 取模真值为 7（BigInt 直算）；旧实现转 Number 舍入成 …992 后求模得 6。密钥归一化为 [7,3,2,5]，HELP 加密得 JIST，JIST 解密回 HELP 往返一致。旧 double 舍入密钥 [6,3,2,5] 加密得 CIHT，与 JIST 不同 ⇒ 判别力成立；默认态不执行探针 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/text-cleaner",
+    clicks: ["document.getElementById('input-text').value='1 < 2 && 3 > 2';document.getElementById('opt-strip-html').checked=true;executeClean();var v=document.getElementById('output-text').value;document.getElementById('__tbProbe').textContent='CMPKEEP '+(v.indexOf('1 < 2 && 3 > 2')>=0?'OK':'BAD '+v);"],
+    expect: ["CMPKEEP OK"],
+    ref: "第4批·误删普通尖括号：去标签只识别 `<标签名 …>` 形态；比较式 `1 < 2 && 3 > 2` 不是标签，必须原样保留。旧正则 `/<[^>]*>/g` 会把 `< 2 && 3 >` 整段删掉 ⇒ 不命中；默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/text-cleaner",
+    clicks: ["document.getElementById('input-text').value='<p>hello</p> <3 爱心';document.getElementById('opt-strip-html').checked=true;executeClean();var v=document.getElementById('output-text').value;document.getElementById('__tbProbe').textContent='TAGSTRIP '+((v.indexOf('hello')>=0&&v.indexOf('<3')>=0&&v.indexOf('<p>')<0)?'OK':'BAD '+v);"],
+    expect: ["TAGSTRIP OK"],
+    ref: "第4批：真实标签 `<p>…</p>` 被移除、普通尖括号表情 `<3` 保留；两者同场对照，证明规则按标签名首字母判别而非宽泛删尖括号。旧正则会把 `<3` 一并删掉 ⇒ 不命中；默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/text-cleaner",
+    clicks: ["document.getElementById('input-text').value='<a title=\"x > y\">hi</a>';document.getElementById('opt-strip-html').checked=true;executeClean();var v=document.getElementById('output-text').value;document.getElementById('__tbProbe').textContent='ATTRGT '+(v.trim()==='hi'?'OK':'BAD '+v);"],
+    expect: ["ATTRGT OK"],
+    ref: "第4批：属性引号值内允许出现 `>`（title=\"x > y\"），标签整体正确移除，正文 hi 保留；旧 `[^>]*` 遇属性内首个 > 即截断，会残留 ` y\">hi` 碎片 ⇒ 不命中；默认态无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/pomodoro",
+    clicks: ["var cs=String(completeSession),tk=String(tick),pt=String(pauseTimer);var ok=cs.indexOf('hiddenMs')>=0&&cs.indexOf('targetMs')>=0&&cs.indexOf('elapsedMs - hiddenMs')>=0&&tk.indexOf('hiddenMs')>=0;document.getElementById('__tbProbe').textContent='PMCAP '+(ok?'OK':'BAD');"],
+    expect: ["PMCAP OK"],
+    ref: "第4批·后台恢复时长虚增：落账有效时长 = min(活动时长 − 后台挂钟 hiddenMs, 本轮目标 targetMs)，后台/休眠时间不计入专注且封顶目标时长；tick/pause 同样剔除 hiddenMs。源码守卫断言三处口径齐备；计时行为由真机复核，桩内不推进定时器 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/tiny-url",
+    clicks: ["generate();var out=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='TURLNOTE '+(out.indexOf('本地模拟')>=0||out.indexOf('Local simulation')>=0?'OK':'BAD '+out.slice(0,120));"],
+    expect: ["TURLNOTE OK"],
+    ref: "第4批·可用性说明：生成结果必须明示「本地模拟、未注册短链服务、不能公开访问或分享」，避免用户误以为短链可分享。旧结果区只有短链 + 原始 URL，无该声明 ⇒ 不命中；默认态 boot 已自跑一次，探针串依赖本批新增声明 ⇒ 零逃生。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
