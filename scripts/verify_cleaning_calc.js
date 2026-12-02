@@ -186,6 +186,12 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('c.type=tid')>=0&&src.indexOf('c.usage=uid')>=0&&src.indexOf('l.type=tid')>=0;document.getElementById('__tbProbe').textContent='CARPEdit '+(ok?'OK':'BAD');"],
   expect: ["CARPEdit OK"],
   ref: "地毯编辑可改名称/材质/使用强度；维护记录编辑可改类型（日期/面积/备注保留），改后参与周期重算。"
+},
+  {
+  slug: "cleaning/dilution-ratio",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/dilution-ratio.html','utf8');var ok=src.indexOf('卫生间消毒（示例比例，非消毒效力承诺）')>=0&&src.indexOf('餐具浸泡（示例比例，非消毒效力承诺）')>=0&&src.indexOf('消毒效果不能仅凭体积比判断')>=0;document.getElementById('__tbProbe').textContent='DILP3B '+(ok?'OK':'BAD');"],
+  expect: ["DILP3B OK"],
+  ref: "p3b：参考区两条消毒用途比例明确标为示例、非消毒效力承诺，并注明须按标签有效成分浓度/目标浓度/接触时间配置；按标签浓度驱动消毒用量的重构仍留后续。"
 }
 ];
 async function main() {
