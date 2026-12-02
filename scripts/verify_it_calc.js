@@ -3003,6 +3003,24 @@ const CASES = [
     ref: "P8-7 时分列表：6,18 与 10,20 ⇒ 顿号化中文说明，不得把逗号列表原样留在说明里。"
   },
   {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dom: "15", f_dow: "1" },
+    expect: ["日 15 或 周 1"],
+    ref: "P8-21 日/周 OR：日期 15 与星期 1 同时受限（非 *）⇒ Vixie 语义为或关系，说明必须写「日 15 或 周 1」，不得用顿号并列成「且」；默认态日月周均 * 不命中本锚。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dom: "*/5" },
+    expect: ["每 5 天 09:00 执行"],
+    ref: "P8-21 日期步长：`*/5` 必须译为「每 5 天」，不得把 */5 原样拼进说明；旧实现判断 indexOf('/')===0（以 * 开头恒不成立）导致步长显示原始段。"
+  },
+  {
+    slug: "it/crontab-generator",
+    inputs: { f_min: "0", f_hour: "9", f_dow: "*/2" },
+    expect: ["每 2 天（按星期） 09:00 执行"],
+    ref: "P8-21 星期步长：`*/2` 星期步长译为可读短语，不再原样显示 `*/2`；默认态 dow=* 不命中。"
+  },
+  {
     slug: "it/cron",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WIN='+(h.indexOf('366 * 24 * 60')>=0?'OK':'BAD')+' OLD='+(/100000/.test(h)?'Y':'N')+' EQ='+(h.indexOf('366 天')>=0?'Y':'N');"],
     expect: ["WIN=OK OLD=N EQ=Y"],
@@ -9694,8 +9712,15 @@ const CASES = [
   {
     "slug": "it/dockerfile-generator",
     "inputs": { "base": "python:3.12-slim", "port": "8000", "cmd": "gunicorn app:app" },
-    "expect": ["FROM python:3.12-slim", "CMD [\"gunicorn app:app\"]"],
-    "ref": "Dockerfile 生成：注入 base/port/cmd 三输入。expect 取 `FROM <base>` 与 `CMD [\"<cmd>\"]` 两种「只有模板拼接后才存在」的形态（输入框 value 分别是裸 `python:3.12-slim` 与 `gunicorn app:app`，不含 FROM / CMD []）。EXPOSE 8000 同理。默认 base=node:20-alpine、port=3000、cmd=npm start。"
+    "expect": ["FROM python:3.12-slim", "CMD [\"gunicorn\",\"app:app\"]"],
+    "ref": "Dockerfile 生成：注入 base/port/cmd 三输入。exec 形式 CMD 必须把命令拆成 argv 数组：`gunicorn app:app` ⇒ `[\"gunicorn\",\"app:app\"]`，不能把整句作为单个数组元素（否则被当成可执行文件名）。输入框裸值不含 FROM / CMD []。默认 base=node:20-alpine、port=3000、cmd=npm start。"
+  },
+  {
+    slug: "it/dockerfile-generator",
+    inputs: { cmd: "nginx -g 'daemon off;'" },
+    clicks: ["calcTool();var o=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='DFARG='+(o.indexOf('CMD [\"nginx\",\"-g\",\"daemon off;\"]')>=0?'OK':'BAD:'+o);"],
+    expect: ["DFARG=OK"],
+    ref: "P8-30 带引号参数：`nginx -g 'daemon off;'` 解析为 nginx / -g / daemon off; 三个 argv，引号去掉、参数内空格保留；旧实现整句塞一个数组元素。"
   },
   {
     "slug": "it/kubernetes-yaml-generator",
@@ -10849,6 +10874,20 @@ const CASES = [
     "ref": "第770批：未知转义 \\q 必须保留反斜杠原样并提示；旧实现直接吞掉反斜杠输出 q，静默改变内容。"
   },
   {
+    "slug": "it/c-string-escape",
+    inputs: { input: "ab", qtype: "single" },
+    clicks: ["document.getElementById('quote').checked=true;esc();var n=document.getElementById('cEscapeNotice').textContent;document.getElementById('__tbProbe').textContent='CSCHAR='+(n.indexOf('多字符常量')>=0?'OK':'BAD:'+n);"],
+    expect: ["CSCHAR=OK"],
+    ref: "P8-26 单引号字符字面量：单引号在 C/C++ 中表示字符字面量，`ab` 两字符属实现定义行为；选单引号包裹多字符时必须在提示中标注，建议双引号字符串。默认示例为双引号包 Hello World，不含该提示。"
+  },
+  {
+    "slug": "it/c-string-escape",
+    inputs: { input: "\\uD800" },
+    clicks: ["unesc();var o=document.getElementById('output').value;var n=document.getElementById('cEscapeNotice').textContent;document.getElementById('__tbProbe').textContent='CSSUR='+(o.indexOf('\\\\uD800')>=0&&n.indexOf('代理码点')>=0?'OK':'BAD:'+o+'/'+n);"],
+    expect: ["CSSUR=OK"],
+    ref: "P8-27 无效通用字符名：U+D800 是代理码点、不是合法 Unicode 标量，C 通用字符名不能命名；反转义必须保留原样并提示，不得用 String.fromCodePoint 生成孤立代理。"
+  },
+  {
     "slug": "it/caa-record-generator",
     "inputs": { "domain": "example.com" },
     "clicks": ["document.getElementById('opt_iodef').checked=true;document.getElementById('iodefEmail').value='';gen();document.getElementById('__tbProbe').textContent='CAAEMPTY='+document.getElementById('output').value+'|'+document.getElementById('result').textContent"],
@@ -11271,6 +11310,60 @@ const CASES = [
     "ref": "第773批：月/日/周同时受限时描述必须同时写出「每年1月」「每月1号」「每周一」及 OR 关系；旧实现互斥分支只保留星期。"
   },
   {
+    slug: "it/cron",
+    clicks: ["var ps=String(__cronPresets);var ig=String(initPresets);var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='PRESET='+((ps.indexOf('onManualInput()')>=0&&ps.indexOf('copyCron()')<0&&ig.indexOf('onManualInput()')>=0)?'OK':'BAD');"],
+    expect: ["PRESET=OK"],
+    ref: "P8-12 预设回调：共享预设与内置预设都必须走 onManualInput() 统一解析/校验/同步面板，不得直接 copyCron() 复制旧表达式；旧实现预设回填后复制的仍是上一条表达式。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WEEKEN='+((h.indexOf('weekNamesEn')>=0&&h.indexOf('__cronWeekName(d.getDay())')>=0&&h.indexOf('weekNames[d.getDay()]')<0)?'OK':'BAD');"],
+    expect: ["WEEKEN=OK"],
+    ref: "P8-13 英文星期：下次执行列表的星期标签必须走双语 __cronWeekName，不能再写死中文 weekNames；旧实现英文态仍显示「周一」等中文。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='KB='+((h.indexOf('.checkbox-grid input { display: none; }')<0&&h.indexOf('focus-within')>=0)?'OK':'BAD');"],
+    expect: ["KB=OK"],
+    ref: "P8-14 键盘可达：指定值复选框不得 display:none（无法聚焦/屏幕阅读器不可得）；保留可聚焦原生 input 并以 focus-within 显示焦点轮廓。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var n=normalizeCronExpr('0 9 * * 7/1');var sun=matchesCron(new Date(2026,10,8,9,0),'0','9','*','*','0/1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='W7='+((n==='0 9 * * 0/1')&&sun?'OK':'BAD '+n+'/'+sun);"],
+    expect: ["W7=OK"],
+    ref: "P8-15 星期 7 步长：`7/1` 起点 7 必须归一为周日 0（`0/1`），匹配 getDay=0 的周日；旧实现步长项原样保留 7，0–6 范围内永远不命中。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["parseToVisual('1,3-5 * * * *');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MIX='+((state.min.specify.join(',')==='1,3,4,5'&&document.getElementById('manualInput').value==='1,3-5 * * * *')?'OK':'BAD '+state.min.specify);"],
+    expect: ["MIX=OK"],
+    ref: "P8-16 混合列表：`1,3-5` 同步面板须展开为 1,3,4,5；旧实现列表分支直接 parseInt，把 3-5 截成 3，改其他字段后 4、5 被静默丢弃。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["parseToVisual('0 9 ? * 1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='QM='+((document.getElementById('manualInput').value==='0 9 ? * 1'&&buildFieldValue('day')==='?')?'OK':'BAD '+buildFieldValue('day'));"],
+    expect: ["QM=OK"],
+    ref: "P8-17 问号保留：`?` 不得被静默改写成 `*`；面板无法表示时保留原表达式，重建表达式仍输出 `?`。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var m=document.getElementById('manualInput');m.value='99 * * * *';onManualInput();parseToVisual('0 9 * * 1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='REC='+((cronValid===true&&!document.getElementById('copyCronBtn').disabled&&m.value==='0 9 * * 1')?'OK':'BAD');"],
+    expect: ["REC=OK"],
+    ref: "P8-18 状态恢复：非法表达式置无效并禁用复制后，预设/自然语言走成功流程必须恢复 cronValid、启用复制按钮并同步手动输入框；旧实现 parseToVisual 不恢复状态，新合法表达式仍不可复制、预览仍提示无效。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["document.getElementById('nlInput').value='每周二和周四 09:00';parseHumanCron();var a=document.getElementById('manualInput').value;document.getElementById('nlInput').value='每隔三天 09:00';parseHumanCron();var nb=document.getElementById('nlBox').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='NL='+(a==='0 9 * * 2,4'?'PAIR-OK':'PAIR-BAD '+a)+'|'+(nb.indexOf('无法识别')>=0?'DAY-OK':'DAY-BAD');"],
+    expect: ["NL=PAIR-OK|DAY-OK"],
+    ref: "P8-19 未识别条件：并列星期「每周二和周四」须生成 2,4 列表；按日间隔「每隔 N 天」属不支持条件，必须明确提示失败，不得退化成每天。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["document.getElementById('nlInput').value='每 40 分钟';parseHumanCron();var box=document.getElementById('nlBox').innerHTML;var a=document.getElementById('manualInput').value;document.getElementById('nlInput').value='每 5 小时';parseHumanCron();var b=document.getElementById('manualInput').value;var box2=document.getElementById('nlBox').innerHTML;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DIV='+((a==='*/40 * * * *'&&(box.indexOf('每小时重置')>=0||box.indexOf('交替')>=0))&&b==='0 */5 * * *'&&box2.indexOf('每日重置')>=0?'OK':'BAD '+a+'/'+b);"],
+    expect: ["DIV=OK"],
+    ref: "P8-20 非整除周期：60 不能被 40 整除（间隔交替 40/20 分钟）、24 不能被 5 整除（跨日重置），说明必须标注非恒定间隔；旧实现沿称固定间隔。"
+  },
+  {
     "slug": "it/crc-calculator",
     "inputs": {},
     "clicks": ["document.getElementById('input').value='';calc();var r=document.getElementById('results');var m=r.innerHTML;r.innerHTML='<p>EMPTY='+(m.indexOf('计算空输入 CRC')>=0?'OK':'BAD')+' HAS0x='+(m.indexOf('0x')>=0)+'</p>'"],
@@ -11516,6 +11609,19 @@ const CASES = [
     "clicks": ["encrypt();var before=document.getElementById('output').value;document.getElementById('key').value='not-hex-key';encrypt();var after=document.getElementById('output').value;document.getElementById('__tbProbe').textContent='STALE '+(before==='3fa40e8a984d4815'&&after===''?'OK':'BAD:'+before+'/'+after);"],
     "expect": ["STALE OK"],
     "ref": "IT-N296 状态链合法→非法：FIPS 向量 key=0123456789abcdef / 明文 Now is t / DES-ECB 无填充 ⇒ 3fa40e8a984d4815；随后把 key 改成非 hex，process() 必须先清空 output 再报错。旧实现保留上一次密文 ⇒ STALE BAD。默认参数为 3DES-CBC/48hex 密钥，不命中。"
+  },
+  {
+    "slug": "it/des",
+    "inputs": { "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", "inputFormat": "auto" },
+    "clicks": ["decrypt();document.getElementById('__tbProbe').textContent='DESAMB='+(document.getElementById('output').value===''?'OK':'BAD:'+document.getElementById('output').value);"],
+    "expect": ["DESAMB=OK"],
+    "ref": "P8-28 编码歧义：32 个 A 同时是合法 Hex（16 字节）与合法 Base64（24 字节）；自动模式不得擅自二选一，必须拒绝并提示用户在「密文编码」中明确选择，报错时清空旧结果。"
+  },
+  {
+    "slug": "it/des",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/it/des.html','utf8');var strict=h.indexOf('fatal:true')>=0;var hexBack=h.indexOf('bytesToHex(result)')>=0;var warn=h.indexOf('填充通过不代表密钥或密文正确')>=0;document.getElementById('__tbProbe').textContent='DESUTF='+((strict&&hexBack&&warn)?'OK':'BAD '+strict+'/'+hexBack+'/'+warn);"],
+    "expect": ["DESUTF=OK"],
+    "ref": "P8-29 非 UTF-8 明文：解码必须用 fatal:true 严格模式，无效字节不得被 U+FFFD 静默替换；失败时保留原始字节 Hex 并提示填充通过不等于密钥/密文正确。"
   },
   {
     "slug": "it/docker-cheatsheet",
@@ -20530,6 +20636,30 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var a=h.indexOf('L must stand alone in the day-of-month field')>=0&&h.indexOf('L 只能单独用于日期字段')>=0;document.getElementById('description').textContent='CRONL '+(a?'OK':'BAD');"],
     expect: ["CRONL OK"],
     ref: "复核失败重做·L 语义统一：日期字段列表里的 L（L,15）与带步长的 L（L/2）都无法被 matchField 执行，现校验明确拒绝；单独的 L 仍表示月末并放行。旧实现三条全通过。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var a=validateCronExpr('0 0 L,15 * *').ok===false;var b=validateCronExpr('0 0 L/2 * *').ok===false;var c=validateCronExpr('0 0 L * *').ok===true;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LCOMBO='+(a&&b&&c?'OK':'BAD '+a+'/'+b+'/'+c);"],
+    expect: ["LCOMBO=OK"],
+    ref: "P8-22 L 组合口径：`L,15` 列表内 L 与 `L/2` 步长 L 必须校验拒绝（matchField 只会整字段识别月末，列表/步长写法无实现）；单独 `L` 仍放行表示月末。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var mon=matchesCron(new Date(2026,10,2,0,0),'0','0','*/2','*','1');var tue=matchesCron(new Date(2026,10,10,0,0),'0','0','*/2','*','1');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STARSTEP='+(mon&&!tue?'OK':'BAD '+mon+'/'+tue);"],
+    expect: ["STARSTEP=OK"],
+    ref: "P8-23 星号步长受限口径：`*/2` 属受限字段（非任意通配），与星期 1 同时受限时按 Vixie OR 匹配。2026-11-02 周一、星期命中 ⇒ 命中；2026-11-10 周二、日号 10 偶数不命中奇数步长且非周一 ⇒ 不命中。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var sat=matchesCron(new Date(2026,9,31,0,0),'0','0','*','*','6-7/1');var sun=matchesCron(new Date(2026,10,1,0,0),'0','0','*','*','6-7/1');var sun2=matchesCron(new Date(2026,10,1,0,0),'0','0','*','*','1-7/2');var tue=matchesCron(new Date(2026,10,3,0,0),'0','0','*','*','1-7/2');var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='WSTEP='+((sat&&sun&&sun2&&!tue)?'OK':'BAD '+sat+'/'+sun+'/'+sun2+'/'+tue);"],
+    expect: ["WSTEP=OK"],
+    ref: "P8-24 星期范围步长周日：`6-7/1` 周六(6)与周日(7→0)都须命中；`1-7/2` 步长到 7 归一为周日 0 后命中周日，周二(2)不命中。旧实现带步长范围项原样保留 7，匹配值 0–6 永远漏周日。"
+  },
+  {
+    slug: "it/cron",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/cron.html','utf8');var perRun=h.indexOf('__cronTzText(d)')>=0&&h.indexOf('function __cronTzText(date)')>=0;var s=__cronTzText(new Date(2026,6,1)).indexOf('UTC')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DST='+((perRun&&s)?'OK':'BAD '+perRun+'/'+s);"],
+    expect: ["DST=OK"],
+    ref: "P8-25 跨夏令时偏移：每次执行行按该 Date 瞬间计算 UTC 偏移并标注（__cronTzText(date) 逐行传入 d），不再全程沿用当前时刻偏移；函数接受 Date 参数并返回含 UTC 偏移串。"
   },
   {
     slug: "it/csv-to-yaml",

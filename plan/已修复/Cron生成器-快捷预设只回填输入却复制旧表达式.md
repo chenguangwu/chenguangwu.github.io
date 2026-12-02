@@ -10,3 +10,9 @@
 ## 建议及验证
 
 应用预设后走统一解析和校验流程，同步显示、可视化面板和预览；复制应由明确的复制操作触发。验证各预设、无效输入后恢复以及剪贴板内容。
+
+## 修复记录（2026-12-02）
+
+- 修复位点：`tools/it/cron.html` 共享预设 `__cronPresets` 回调由 `copyCron()` 改为 `onManualInput()`；内置预设 `initPresets` 点击先回填 `manualInput` 再走 `onManualInput()` 统一解析/校验/同步面板，移除空参 `i18nText()` 弹窗。
+- 验证证据：verify 新增 PRESET 源码守卫（两入口均调 `onManualInput()`、无 `copyCron()`）；cron 30/30 通过。
+- 剩余限制：剪贴板仍只由显式「复制表达式」按钮触发；预设面板真机点击待复核。
