@@ -122,7 +122,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 
 
 <div class="formula-box"><h2 data-zh="📐 计算公式">📐 Formula</h2>
-<div class="formula-desc" data-zh="安全剩余年限 = 参考安全年限 − 已用年限；维修后可用年限 = min(维修后预计年限, 安全剩余年限)；安全剩余年限为 0 时不计算维修年均成本，先专业检查；维修年均成本 = 维修报价 ÷ 维修后可用年限；新机年均成本 = 新机价格 ÷ 新机寿命 − 每年电费节省；建议按安全风险优先，再比较两者年均成本。">Remaining safe life = reference safe life − used years; post-repair usable life = min(repair life, remaining safe life, or repair life if already past the limit); repair annual cost = repair quote ÷ post-repair usable life; new annual cost = new price ÷ new-machine life − annual electricity savings. Safety risk takes priority, then annual costs are compared.</div>
+<div class="formula-desc" data-zh="安全剩余年限 = 参考安全年限 − 已用年限；维修后可用年限 = min(维修后预计年限, 安全剩余年限)；安全剩余年限为 0 时不计算维修年均成本，先专业检查；维修年均成本 = 维修报价 ÷ 维修后可用年限；新机年均成本 = 新机价格 ÷ 新机寿命 − 每年电费节省；建议按安全风险优先，再比较两者年均成本。">Remaining safe life = reference safe life − used years; post-repair usable life = min(repair life, remaining safe life); when remaining safe life is 0, repair annual cost is not calculated and a professional inspection comes first. Repair annual cost = repair quote ÷ post-repair usable life; new annual cost = new price ÷ new-machine life − annual electricity savings. Safety risk takes priority, then annual costs are compared.</div>
 </div>
 
 <div class="card">
@@ -179,7 +179,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 <div class="card"><h2 data-zh="📌 计算说明">📌 Notes</h2>
 <ul>
 <li data-zh="安全剩余年限按行业标准与厂商说明的参考上限计算，不是强制报废线；超期后应重点检查电源线、插头、接地与漏电保护。">Remaining safe life uses common industry and maker reference limits, not a mandatory scrap date; after the limit, check cords, plugs, grounding and residual-current protection.</li>
-<li data-zh="维修后可用年限取维修预计年限与安全剩余年限的较小值；安全剩余年限为 0 时改为“先专业检查”，不再输出维修年均成本与成本结论。">Post-repair life takes the smaller of repair life and remaining safe life; past the limit it is not discounted further but raises the risk level.</li>
+<li data-zh="维修后可用年限取维修预计年限与安全剩余年限的较小值；安全剩余年限为 0 时改为“先专业检查”，不再输出维修年均成本与成本结论。">Post-repair life takes the smaller of repair life and remaining safe life; when remaining safe life is 0, the entry switches to “inspect first”, and no repair annual cost or cost-based verdict is output.</li>
 <li data-zh="新机每年省电费只填新机相对旧机每年少付的电费，没有实测数据可填 0，避免把总电费误填成节省。">Enter only the annual electricity saved by the new machine versus the old one; use 0 without measurements and do not enter the total bill.</li>
 <li data-zh="结果为决策与预算参考，不替代厂商检修、专业电工或燃气安检判断；出现漏电、冒烟、燃气报警应立即停用。">Results are decision and budget references, not a substitute for maker service, an electrician or a gas safety check. Stop use immediately if there is leakage, smoke or a gas alarm.</li>
 </ul></div>
@@ -236,6 +236,7 @@ function inputError(){
   if(blankCore())return en?'Enter appliance type, age, repair quote, new price, new life and post-repair life before calculating.':'请填写家电类型、已用年限、维修报价、新机价格、新机寿命与维修后可用年限后再计算。';
   const d=calcData();
   if(d.age<0||d.repair<0||d.newPrice<=0||d.newLife<=0||d.repairLife<=0)return en?'Age and repair quote cannot be negative; new price, new life and post-repair life must be greater than 0.':'已用年限与维修报价不能为负；新机价格、新机寿命与维修后可用年限需大于 0。';
+  if(d.saving<0)return en?'Annual electricity saving cannot be negative.':'新机每年省电费不能为负。';
   return '';
 }
 function calcTool(save){
@@ -271,7 +272,10 @@ function exportCSV(){
     [en?'Remaining safe life':'安全剩余年限',d.remaining.toFixed(1),en?'years':'年'],
     [en?'Repair quote':'维修报价',d.repair,en?'CNY':'元'],
     [en?'New price':'新机价格',d.newPrice,en?'CNY':'元'],
-    [en?'Post-repair life':'维修后可用年限',d.expired?'0 (inspect first)':d.post.toFixed(1),en?'years':'年'],
+    [en?'New-machine life':'新机预计寿命',d.newLife,en?'years':'年'],
+    [en?'Annual electricity saving':'每年省电费',d.saving,en?'CNY/year':'元/年'],
+    [en?'Fault and safety signs':'故障与安全迹象',({none:en?'No abnormal signs':'无异常',sometimes:en?'Occasional noise, tripping or odor':'偶发异响/跳闸/异味',obvious:en?'Leakage, smoke or gas alarm':'漏电、冒烟、燃气报警'})[d.risk],''],
+    [en?'Post-repair life':'维修后可用年限',d.expired?(en?'0 (inspect first)':'0（先检查）'):d.post.toFixed(1),en?'years':'年'],
     [en?'Repair annual cost':'维修年均成本',d.repairAnnual===null?'N/A':d.repairAnnual.toFixed(0),en?'CNY/year':'元/年'],
     [en?'New annual cost':'新机年均成本',d.newAnnual.toFixed(0),en?'CNY/year':'元/年'],
     [en?'Verdict':'建议',statusText(d.verdict,en),'']
