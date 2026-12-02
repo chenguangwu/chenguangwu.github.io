@@ -515,7 +515,7 @@ function __tumor_marker_doublingResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __tumor_marker_doublingScore(t){
     var s=String(t||'');
@@ -530,12 +530,15 @@ function __tumor_marker_doublingTime(t){
 function __tumor_marker_doublingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        // 列取全部历史记录键的并集，避免先按日期记录、后按天数记录时旧记录缺日期列
+        var unionKeys=keys.slice();
+        arr.forEach(function(it){for(var k in it.d){if(k===rk||k==='__tbScore')continue;if(unionKeys.indexOf(k)<0)unionKeys.push(k);}});
+        var head=[en?'Time':'时间'].concat(unionKeys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__tumor_marker_doublingTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<unionKeys.length;i++){var v=it.d[unionKeys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Valid':'计算有效'):(en?'Invalid':'输入无效')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -544,6 +547,13 @@ function __tumor_marker_doublingRender(keys,rk,en){
         TBKit.history.mount('#tumor_marker_doublingHist',function(rec){
             __tumor_marker_doubling_skip=true;
             try{
+                // 先清空全部 tracked 输入，再回填本记录存在的字段，避免旧间隔/旧日期残留在未记录字段上
+                var allE=document.querySelectorAll('input[id],select[id],textarea[id]');
+                for(var a=0;a<allE.length;a++){
+                    var ae=allE[a],at=(ae.type||'').toLowerCase();
+                    if(at==='button'||at==='submit'||at==='hidden') continue;
+                    if(at==='checkbox'||at==='radio'){ae.checked=false;}else{ae.value='';}
+                }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
