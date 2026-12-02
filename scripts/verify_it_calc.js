@@ -5559,6 +5559,12 @@ const CASES = [
   },
   {
     slug: "it/line-ending-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/line-ending-converter.html','utf8');var ok=h.indexOf('class=\"le-grid\"')>=0&&!/<div style=\"[^\"]*grid-template-columns:1fr 1fr[^\"]*\" class=\"le-grid\"/.test(h)&&/@media\\(max-width:700px\\)/.test(h);document.getElementById('__tbProbe').textContent='LEGRID '+(ok?'OK':'BAD');"],
+    expect: ["LEGRID OK"],
+    ref: "卡「换行符转换-移动布局」：双列网格不得用内联 style 写死 grid-template-columns（内联优先级高于媒体查询，窄屏退不出双列）；列数交给 .le-grid 类与 700px 媒体查询。源码守卫断言 le-grid 无内联双列、存在窄屏单列媒体查询。"
+  },
+  {
+    slug: "it/line-ending-converter",
     // IT-N21 附带：清空后可视化区必须回到等待态。
     clicks: ["clearLe();document.getElementById('leInput').value='sentinel-text'"],
     expect: ["（等待输入）"],
@@ -8459,6 +8465,12 @@ const CASES = [
     clicks: ["document.querySelectorAll=function(){return [{checked:true,value:'node'},{checked:false,value:'py'},{checked:false,value:'go'},{checked:false,value:'rust'},{checked:false,value:'java'},{checked:false,value:'dotnet'},{checked:false,value:'c'},{checked:false,value:'ide'}];};escH=function(s){return String(s==null?'':s);};var __cap=[];TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},preset:{bar:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}}};calcTool();var st=String((document.getElementById('result').getAttribute&&document.getElementById('result').getAttribute('data-stats'))||'');__gitignore_generator_last=0;__gitignore_generatorExtras();var rules=__cap.length?__cap[__cap.length-1].__rules:null;var rs=String(__cap.length?__cap[__cap.length-1]['结果']||'':'');document.getElementById('__tbProbe').textContent='GISTAT '+((/^1\\|\\d+$/.test(st)&&Number.isInteger(rules)&&/个技术栈/.test(rs))?'OK':'BAD');"],
     expect: ["GISTAT OK"],
     ref: "IT-N272：历史「结果」列旧版取 textContent slice(0,80) 只剩截断的 .gitignore 头，图表 parseFloat 截断文本恒 NaN。修复后 calcTool 写 result[data-stats]=栈数|规则数，ResText 返回「N 个技术栈 · M 条规则」短摘要，Extras 存 rec.__rules 供图表画规则条数趋势。注入只勾 node，断言 data-stats 形态 + __rules 整数 + 摘要含「个技术栈」；默认态无历史记录、探针串不出现 ⇒ 零逃生。",
+  },
+  {
+    slug: "it/gitignore-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/gitignore-generator.html','utf8');var ok=h.indexOf('addEventListener')>=0&&h.indexOf(\"input[data-name]\")>=0&&h.indexOf('calcTool()')>=0;document.getElementById('__tbProbe').textContent='GICHG '+(ok?'OK':'BAD');"],
+    expect: ["GICHG OK"],
+    ref: "卡「gitignore生成器-选择同步」：勾选/取消技术栈必须绑定 change 立即重算，否则旧结果与复制/下载按钮仍作用于上一次选择。源码守卫断言 data-name 复选框绑定 change 并回调 calcTool；交互由真机复核。"
   },
   {
     slug: "it/gitignore-generator",
