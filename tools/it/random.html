@@ -100,7 +100,7 @@ label{font-size:14px;color:#666;display:block;margin-bottom:6px;font-weight:500;
 <!-- TOOLBOX-I18N-SCRIPT -->
 
 <meta name="title-en" content="Random Integer Generator">
-<meta name="desc-en" content="Generate random integer or decimal sequences with a range, count and optional seed">
+<meta name="desc-en" content="Generate random integer or decimal sequences with a range and count">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/random.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/random.html">
@@ -131,7 +131,7 @@ label{font-size:14px;color:#666;display:block;margin-bottom:6px;font-weight:500;
       "name": "真随机吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "为密码学安全伪随机，统计上均匀不可预测。"
+        "text": "本页使用浏览器普通随机源 Math.random()，统计上近似均匀，但可被预测，不适合口令、令牌、密钥等安全场景。"
       }
     },
     {
@@ -139,7 +139,7 @@ label{font-size:14px;color:#666;display:block;margin-bottom:6px;font-weight:500;
       "name": "为什么每次结果都不同，有时却一样？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "若用的是真随机/密码学随机源，每次都不同；若用了带种子的伪随机算法，同一种子会得到完全相同的序列——这恰恰是「可复现」的用途（如测试固定用例）。需要可复现时显式设定种子，需要不可预测时绝不能用固定种子。"
+        "text": "普通抽样每次结果通常不同；同一区间内也可能重复出现相同值。本页未提供种子输入，结果不可复现；安全场景请改用加密安全随机数生成器（CSPRNG）。"
       }
     }
   ]
@@ -276,11 +276,11 @@ label{font-size:14px;color:#666;display:block;margin-bottom:6px;font-weight:500;
 <li>生成<a class="term-link" href="/tools/it/uniform-distribution.html">均匀分布</a>的随机整数/浮点。</li>
 <li>给演示或抽样生成数据：设定范围与数量后批量产出，用于测试分页、排序或图表渲染。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">[1,100] 均匀整数 → 如 42；用密码学安全随机源。</div></div>
+<div class="dd-example"><div class="dd-ex-title">生成</div><div class="dd-ex-body">[1,100] 均匀整数 → 如 42；使用浏览器普通随机源 Math.random()。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>真随机吗？</dt><dd>为密码学安全伪随机，统计上均匀不可预测。</dd>
-<dt>为什么每次结果都不同，有时却一样？</dt><dd>若用的是真随机/密码学随机源，每次都不同；若用了带种子的伪随机算法，同一种子会得到完全相同的序列——这恰恰是「可复现」的用途（如测试固定用例）。需要可复现时显式设定种子，需要不可预测时绝不能用固定种子。</dd>
+<dt>真随机吗？</dt><dd>本页使用浏览器普通随机源 Math.random()，统计上近似均匀，但可被预测，不适合口令、令牌、密钥等安全场景。</dd>
+<dt>为什么每次结果都不同，有时却一样？</dt><dd>普通抽样每次结果通常不同；同一区间内也可能重复出现相同值。本页未提供种子输入，结果不可复现；安全场景请改用加密安全随机数生成器（CSPRNG）。</dd>
 </dl>
 </div>
 </section>
@@ -398,6 +398,14 @@ function showRandomError(msg) {
   grid.innerHTML = '<p style="color:var(--danger);margin:0;">⚠ ' + randomEscape(msg) + '</p>';
 }
 
+function __decimalGridBounds(min, max, scale) {
+  var lo = Math.ceil(min * scale - 1e-7), hi = Math.floor(max * scale + 1e-7);
+  // 剔除越界网格点：换算后的网格值必须落在用户闭区间内（留 1e-12 浮点余量），
+  // 避免容差把区间外的网格点（如 0.00000000000001 区间内最近的 0）纳入抽样。
+  while (lo <= hi && lo / scale < min - 1e-12) lo++;
+  while (lo <= hi && hi / scale > max + 1e-12) hi--;
+  return { lo: lo, hi: hi };
+}
 function generateRandom(min, max, isInteger) {
   // 保留旧入口：整数模式只返回 [ceil(min), floor(max)] 内的整数
   if (isInteger) {
@@ -406,9 +414,9 @@ function generateRandom(min, max, isInteger) {
     return randomInt(lo, hi);
   }
   const scale = 1e6;
-  const lo = Math.ceil(min * scale - 1e-7), hi = Math.floor(max * scale + 1e-7);
-  if (hi < lo) return NaN;
-  return parseFloat((randomInt(lo, hi) / scale).toFixed(6));
+  const b = __decimalGridBounds(min, max, scale);
+  if (b.hi < b.lo) return NaN;
+  return parseFloat((randomInt(b.lo, b.hi) / scale).toFixed(6));
 }
 
 function generateNumbers() {
@@ -442,8 +450,9 @@ function generateNumbers() {
   }
 
   // 小数固定 6 位精度：先把范围映射到 1e-6 的整数网格，再在网格内抽样，
-  // 这样舍入不会越过用户给定的边界。
-  const lo = Math.ceil(min * scale - 1e-7), hi = Math.floor(max * scale + 1e-7);
+  // 这样舍入不会越过用户给定的边界；越界网格点已在边界计算时剔除。
+  const gb = __decimalGridBounds(min, max, scale);
+  const lo = gb.lo, hi = gb.hi;
   if (hi < lo) { showRandomError(randomMsg('该范围内没有 6 位小数精度的可表示值，请调整范围或精度', 'No value at 6-decimal precision exists in this range; adjust the range or precision')); return false; }
   const capacity = hi - lo + 1;
   if (!Number.isSafeInteger(lo) || !Number.isSafeInteger(hi) || !Number.isSafeInteger(capacity)) { showRandomError(randomMsg('小数端点或 6 位精度网格超出安全整数，无法可靠抽样', 'Decimal endpoints or the 6-decimal grid exceed the safe-integer range and cannot be sampled reliably')); return false; }

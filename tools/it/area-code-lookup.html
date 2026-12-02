@@ -135,7 +135,7 @@
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🗺️ 美国区号查询">🗺️ Area Code Lookup</h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">先剔除全部非数字；11 位且首位为 1 时剥离 NANP 国家码 +1；区号取前 3 位 NPA，按首位 2–9、排除 N11 服务码 / N99 保留码 / Reserved 非地理码校验后查表得地区；完整 10 位号码再校验 NXX 结构并按 (NPA) NXX-XXXX 格式化，区号未收录时只给结构结论、不判标准有效；仅输入 3 位时同样先过 NPA 规则再判区号有效性</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">仅接受数字与空格、+、-、(、)、. 等指定格式字符（其余字符报错），再提取数字；11 位且首位为 1 时剥离 NANP 国家码 +1；区号取前 3 位 NPA，按首位 2–9、排除 N11 服务码 / N99 保留码 / Reserved 非地理码校验后查表得地区；完整 10 位号码再校验 NXX 结构并按 (NPA) NXX-XXXX 格式化，区号未收录时只给结构结论、不判标准有效；仅输入 3 位时同样先过 NPA 规则再判区号有效性</div>
   <div class="formula-desc">按北美编号计划（NANP）规则，用区号反查所属州/城市并校验号码格式。</div>
   <ul class="formula-list">
     <li><b>结构</b>：NANP 号码为 NPA-NXX-XXXX 共 10 位，NPA 即 3 位区号。</li>
@@ -375,7 +375,13 @@ function validate(){
     put(`<p style="color:var(--danger)">${L('❌ 加号只能出现在号码开头（如 +1 212…）','❌ A plus sign may only appear at the start (e.g. +1 212…)')}</p>`);
     return;
   }
+  // 前导 + 表示国际号码：本工具仅解析 NANP（+1），其余国家码前缀直接拒绝，不静默剥 + 当本地号。
+  const __plusPrefix=mainRaw.trim().startsWith('+');
   let digits=mainRaw.replace(/\D/g,'');
+  if(__plusPrefix && !(digits.length===11&&digits.charAt(0)==='1')){
+    put(`<p style="color:var(--danger)">${L('❌ 加号前缀表示国际号码；本工具仅解析 NANP（+1）号码，请使用 +1 212… 格式，或去掉加号按本地号码输入','❌ A leading + denotes an international number; this tool only parses NANP (+1) numbers. Use the +1 212… format, or drop the plus sign to enter a local number.')}</p>`);
+    return;
+  }
   // IT-N419：11 位且首位 1 ⇒ 必为 NANP 国家码（本地号首位为 2–9），剥离后按 10 位解析
   let stripped=false;
   if(digits.length===11&&digits.charAt(0)==='1'){ digits=digits.substring(1); stripped=true; }
