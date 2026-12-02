@@ -1358,6 +1358,41 @@ const CASES = [
     ref: "ISO 286：φ80 落 50~80 段，IT7=30μm、IT6=19μm；H 孔 EI=0 ⇒ ES=+30μm ⇒ 80.0000~80.0300；k 轴基本偏差 ei=+2μm ⇒ es=+21μm ⇒ 80.0020~80.0210；ES−ei=28μm=最大间隙，EI−es=−21μm=最大过盈 ⇒ 过渡配合。"
   },
   {
+    slug: "general/calc-203",
+    inputs: { dVal: "50", fitCode: "H7/p6" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='C203_INT '+(t.indexOf('最大过盈 0.0420')>=0&&t.indexOf('最小过盈 0.0010')>=0&&t.indexOf('过盈配合')>=0?'OK':'BAD');"],
+    expect: ["C203_INT OK"],
+    ref: "纯过盈配合复核：φ50 落 ≤50 段，IT7=25μm、IT6=16μm；H 孔 EI=0、ES=25μm；p 轴 ei=26μm、es=42μm。最大过盈 = es−EI=42μm=0.0420 mm（孔最小/轴最大），最小过盈 = ei−ES=1μm=0.0010 mm（孔最大/轴最小）；旧代码把两者标签颠倒。"
+  },
+  {
+    slug: "general/lifespan-wear-2",
+    inputs: { vRate: "0.05", vAllow: "1.5", vHours: "16", vUsed: "" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='LWS2EMPTY '+(t.indexOf('已运行时间留空视为未填写')>=0&&lastResult===''?'OK':'BAD');"],
+    expect: ["LWS2EMPTY OK"],
+    ref: "磨损寿命：已运行时间留空判为缺失，不按 0 参与剩余寿命推算、不出结论；0 小时为合法输入，与空值区分。"
+  },
+  {
+    slug: "general/detector-water-pressure",
+    inputs: { v1: "100", v2: "30", v3: "-1" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='DWP_RANGE '+(t.indexOf('气密性泄漏率须在 0–100%')>=0&&t.indexOf('综合判定')<0?'OK':'BAD');"],
+    expect: ["DWP_RANGE OK"],
+    ref: "水压检测：负泄漏率先按物理范围（0–100%）拦截，不进入阈值比较，不出综合合格/不合格结论。"
+  },
+  {
+    slug: "general/jiguangrongfuhoudujisuan",
+    inputs: { flow: "15", speed: "480", power: "2000", spot: "3", eff: "", rho: "7.85", overlap: "30" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='JRC_EMPTY '+(t.indexOf('请填写完整参数')>=0?'OK':'BAD');"],
+    expect: ["JRC_EMPTY OK"],
+    ref: "激光熔覆厚度：送粉效率留空判缺失并停止计算，不按零出结果；搭接率边界统一为 0–90%。"
+  },
+  {
+    slug: "general/checker-2",
+    inputs: { up_inv: "52.5", dn_inv: "50.0", drop_dn: "400", pipe_slope: "-3", actual_l: "40" },
+    clicks: ["calcDrop();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='CK2_NEG '+(t.indexOf('负坡属反坡')>=0?'OK':'BAD');"],
+    expect: ["CK2_NEG OK"],
+    ref: "污水跌水井：负坡度按反坡拦截，不输出跌水高度与设施建议；管径须为正、标高与坡度须为有限值。"
+  },
+  {
     slug: "construction/calc-206",
     inputs: { qVal: "4", wVal: "0.5", aVal: "1.5", hStep: "1.6", muVal: "1.5", hVal: "30" },
     expect: ["26.85 立杆轴力 N (kN)", "175 长细比 λ", "0.314 风弯矩 Mw (kN·m)", "0.71 安全系数 K"],
