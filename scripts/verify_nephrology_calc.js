@@ -111,15 +111,16 @@ const CASES = [
   "slug": "nephrology/hematuria-source",
   "inputs": {
     "rbcCount": "50",
-    "dysmorphic": "113",
+    "dysmorphic": "80",
     "g1": "8",
     "protein": "1.2"
   },
   "expect": [
-    "畸变红细胞113%"
+    "畸变红细胞80%"
   ],
-  "ref": "auto-restore"
+  "ref": "auto-restore；百分比须在 0–100% 内"
 },
+{ slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"","g1":"8","protein":"1.2"}, expect:["畸变红细胞未检测 → 不计分"], ref:"缺项按未检测处理，不被当作 0% 阴性证据" },
 {
   "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
   "inputs": {
@@ -310,7 +311,7 @@ const CASES = [
 {
   "slug": "nephrology/vascular-calcification",
   "inputs": {
-    "l1a": "4",
+    "l1a": "3",
     "l1p": "0",
     "l2a": "2",
     "l2p": "1",
