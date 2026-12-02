@@ -180,11 +180,13 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
     </div>
 
     <div class="preset-row" style="display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px;align-items:center;">
-      <span style="font-size:13px;color:var(--text-muted);">常见场景预设：</span>
+      <span style="font-size:13px;color:var(--text-muted);">常见场景预设（示例数据，不计入下方汇总）：</span>
       <button type="button" class="btn ghost" onclick="applySportPreset('run')">跑步周</button>
       <button type="button" class="btn ghost" onclick="applySportPreset('cycle')">骑行日</button>
       <button type="button" class="btn ghost" onclick="applySportPreset('mix')">混合训练</button>
+      <button type="button" class="btn ghost" id="clearSamplesBtn" onclick="clearSamples()" style="display:none;">清除全部示例</button>
     </div>
+    <div class="info-box" id="sampleNotice" style="margin:6px 0 0;font-size:12px;display:none;"></div>
 
     <div class="summary-grid">
       <div class="summary-card"><div class="v" id="sTotal">0</div><div class="l">总记录数</div></div>
@@ -321,7 +323,7 @@ function addRecord() {
     return;
   }
 
-  records.unshift({ id: nextRecordId(), sport, minutes, distance, cal, hr, date });
+  records.unshift({ id: nextRecordId(), sport, minutes, distance, cal, hr, date, sample: false });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
   document.getElementById('aMinutes').value = '';
   document.getElementById('aDistance').value = '';
@@ -350,18 +352,33 @@ function clearAll() {
 }
 
 function render() {
-  // 汇总
-  const totalCals = records.reduce((s, r) => s + (r.cal || 0), 0);
-  const totalMins = records.reduce((s, r) => s + (r.minutes || 0), 0);
-  const totalDist = records.reduce((s, r) => s + (r.distance || 0), 0);
-  document.getElementById('sTotal').textContent = records.length;
+  // 示例记录隔离：汇总、类型分布与趋势只统计真实记录（sample !== true）
+  const real = records.filter(r => !r.sample);
+  const sampleCount = records.length - real.length;
+  const sampleNotice = document.getElementById('sampleNotice');
+  const clearSamplesBtn = document.getElementById('clearSamplesBtn');
+  if (sampleNotice) {
+    if (sampleCount > 0) {
+      sampleNotice.style.display = '';
+      sampleNotice.textContent = 'ℹ 列表中含 ' + sampleCount + ' 条示例数据（带「示例」标记），不计入上方汇总与趋势；可逐条删除或点「清除全部示例」。';
+    } else {
+      sampleNotice.style.display = 'none';
+    }
+  }
+  if (clearSamplesBtn) clearSamplesBtn.style.display = sampleCount > 0 ? '' : 'none';
+
+  // 汇总（仅真实记录）
+  const totalCals = real.reduce((s, r) => s + (r.cal || 0), 0);
+  const totalMins = real.reduce((s, r) => s + (r.minutes || 0), 0);
+  const totalDist = real.reduce((s, r) => s + (r.distance || 0), 0);
+  document.getElementById('sTotal').textContent = real.length;
   document.getElementById('sCals').textContent = totalCals;
   document.getElementById('sMins').textContent = totalMins;
   document.getElementById('sDist').textContent = totalDist.toFixed(1);
 
-  // 运动类型分布
+  // 运动类型分布（仅真实记录）
   const sportMap = {};
-  records.forEach(r => { sportMap[r.sport] = (sportMap[r.sport] || 0) + (r.minutes || 0); });
+  real.forEach(r => { sportMap[r.sport] = (sportMap[r.sport] || 0) + (r.minutes || 0); });
   const chart = document.getElementById('sportChart');
   if (Object.keys(sportMap).length === 0) {
     const __h0='<div class="empty-state">' + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No workout data yet — add one to get started 👆':'还没有运动数据,快添加一条吧 👆') + '</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){chart.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}chart.innerHTML=__h0;
@@ -382,8 +399,8 @@ function render() {
   if (recent.length === 0) {
     const __h2='<div class="empty-state">' + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No records yet':'暂无记录') + '</div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h2;
   } else {
-    const __h3=recent.map(r => `<div class="record-item">
-      <div class="sport">${r.sport}<div class="meta">${r.date} · ${r.minutes}min${r.distance ? ' · ' + r.distance + 'km' : ''}${(r.hr != null ? ' · ' + r.hr + 'bpm' : '')}</div></div>
+    const __h3=recent.map(r => `<div class="record-item"${r.sample ? ' style="opacity:.6;"' : ''}>
+      <div class="sport">${r.sample ? '<span style="font-size:10px;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;padding:0 5px;margin-right:4px;">示例</span>' : ''}${r.sport}<div class="meta">${r.date} · ${r.minutes}min${r.distance ? ' · ' + r.distance + 'km' : ''}${(r.hr != null ? ' · ' + r.hr + 'bpm' : '')}${r.sample ? ' · 演示数据' : ''}</div></div>
       <div class="cal">${r.cal || '-'} kcal</div>
       <button type="button" class="btn" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="deleteRecord(${r.id},${records.indexOf(r)})">删</button>
     </div>`).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;
@@ -396,7 +413,7 @@ function render() {
   if (trendBox) {
     const winEl = document.getElementById('maWindow');
     const win = Math.max(2, parseInt((winEl && winEl.value) || '7', 10) || 7);
-    const asc = records.slice().reverse().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+    const asc = real.slice().reverse().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
     const pacePts = [], hrPts = [];
     asc.forEach(r => {
       const d = +r.distance || 0, m = +r.minutes || 0;
@@ -461,13 +478,28 @@ function applySportPreset(kind){
       {sport:'跑步',minutes:35,distance:6,cal:360,hr:150,date:'2026-10-18'}
     ];
   } else return;
-  /* SF-N109：原实现 `records=[预设]` 直接覆盖内存且不落盘 —— 用户此前保存的历史在下次
-     「添加记录」（会整体写回 localStorage）时被永久覆盖。现改为「追加示例记录 + 立即持久化」，
-     历史不再丢失，示例行可逐条删除。 */
-  preset.forEach(r => { r.id = nextRecordId(); records.unshift(r); });
+  /* 示例记录隔离：sample=true，不计入汇总/趋势，列表与导出带「示例」标识；按签名去重，
+     重复加载同一预设不再追加；真实记录始终保留。 */
+  var existingSig=new Set(records.filter(r=>r.sample).map(r=>[r.sport,r.minutes,r.distance,r.cal,r.hr,r.date].join('|')));
+  var added=0;
+  preset.forEach(r => {
+    var sig=[r.sport,r.minutes,r.distance,r.cal,r.hr,r.date].join('|');
+    if(existingSig.has(sig)) return;
+    r.id = nextRecordId(); r.sample = true;
+    records.unshift(r); existingSig.add(sig); added++;
+  });
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }catch(e){}
   render();
-  try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast('已追加 '+preset.length+' 条示例记录（历史记录保留，可逐条删除）');} }catch(e){}
+  var msg = added>0 ? ('已追加 '+added+' 条示例记录（示例不计入汇总，可逐条删除或点「清除全部示例」）') : '该场景示例已在列表中，未重复添加';
+  try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast(msg);} }catch(e){}
+}
+function clearSamples(){
+  var n=records.filter(r=>r.sample).length;
+  if(n===0) return;
+  records=records.filter(r=>!r.sample);
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(records)); }catch(e){}
+  render();
+  try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast('已清除 '+n+' 条示例记录，真实记录保留');} }catch(e){}
 }
 document.getElementById('aDate').valueAsDate = new Date();
 render();
@@ -481,10 +513,10 @@ function __ssExtras(){
     if(!tbl) return;
     if(!records || records.length === 0){ tbl.innerHTML=''; tbl.style.display='none'; return; }
     var en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-    var hDate=en?'Date':'日期', hSport=en?'Type':'类型', hMin=en?'Duration(min)':'时长(min)', hDist=en?'Distance(km)':'距离(km)', hCal=en?'Calories(kcal)':'卡路里(kcal)', hHr=en?'Avg HR(bpm)':'平均心率(bpm)';
-    var html = '<thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hDate+'</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hSport+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hMin+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hDist+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hCal+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hHr+'</th></tr></thead><tbody>';
+    var hDate=en?'Date':'日期', hSport=en?'Type':'类型', hMin=en?'Duration(min)':'时长(min)', hDist=en?'Distance(km)':'距离(km)', hCal=en?'Calories(kcal)':'卡路里(kcal)', hHr=en?'Avg HR(bpm)':'平均心率(bpm)', hSample=en?'Sample':'示例';
+    var html = '<thead><tr><th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hDate+'</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hSport+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hMin+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hDist+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hCal+'</th><th style="text-align:right;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hHr+'</th><th style="text-align:left;padding:6px 8px;border-bottom:2px solid var(--border-color,#e8ecf1);">'+hSample+'</th></tr></thead><tbody>';
     records.forEach(function(r){
-      html += '<tr><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);">'+ (r.date||'') +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);">'+ (r.sport||'') +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.minutes||0) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.distance||0) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.cal||0) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.hr==null?'':r.hr) +'</td></tr>';
+      html += '<tr><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);">'+ (r.date||'') +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);">'+ (r.sample?'[示例] ':'') +(r.sport||'') +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.minutes||0) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.distance||0) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.cal||0) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);text-align:right;font-variant-numeric:tabular-nums;">'+ (r.hr==null?'':r.hr) +'</td><td style="padding:6px 8px;border-bottom:1px solid var(--bg-hover,#f0f0f0);">'+ (r.sample?'示例':'') +'</td></tr>';
     });
     html += '</tbody>';
     tbl.innerHTML = html;
