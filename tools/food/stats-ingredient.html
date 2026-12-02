@@ -131,10 +131,20 @@
     <h2 data-zh="🥗 膳食纤维摄入统计（内置食材库）">Dietary Fiber Intake Tracker</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按食材与用量累加膳食纤维，对照每日推荐量">Enter each food with its amount (g); the built-in library accumulates dietary fiber and compares against the daily recommended intake.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">膳食纤维摄入统计<br>单项纤维(g) = 食材用量(g) ÷ 100 × 每百克纤维含量(g)<br>总膳食纤维 = Σ 各食材纤维；未收录食材跳过并列示<br>占推荐量比 = 总纤维 ÷ 成人每日推荐量(25g) × 100%<br>口径：内置库值均为每 100 g 可食部——谷物/豆类/籽实为干重，蔬果薯为生重，全麦面包为成品标签值；烹调吸水后熟重的每百克含量会改变，不可直接套用库值；可在每行第三列填写营养标签上的每百克纤维(g) 自定义计算。</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">膳食纤维摄入统计<br>单项纤维(g) = 食材用量(g) ÷ 100 × 每百克纤维含量(g)<br>总膳食纤维 = Σ 各食材纤维；未收录食材跳过并列示<br>占推荐量比 = 总纤维 ÷ 采用目标(成人参考 25 或 30 g/天，或自定义) × 100%，目标为成人一般参考区间、非个体处方<br>口径：内置库值均为每 100 g 可食部——谷物/豆类/籽实为干重，蔬果薯为生重，全麦面包为成品标签值；烹调吸水后熟重的每百克含量会改变，不可直接套用库值；可在每行第三列填写营养标签上的每百克纤维(g) 自定义计算。</div>
   <p style="font-size:13px;line-height:1.8;color:var(--text-muted);">单项纤维 = 用量(g) ÷ 100 × 每100g纤维含量；总纤维 = Σ 各项纤维。成人每日膳食纤维推荐摄入 25–30 g，结果按此对照占比。库值参考 USDA FoodData Central 与《中国食物成分表》常见食材，为每 100 g 可食部、生重/干重口径（如燕麦 10、苹果 2.4、西兰花 2.6、黑豆 8.7）；若输入的是熟重或吸水后的重量，请先换算到同口径，或用第三列按营养标签自定义数值，占比结论仅在同口径下可比。</p>
 </div>
 
+<label for="fiberTarget">推荐目标（成人一般参考区间 25–30 g/天，非个体医疗处方）</label>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 10px;">
+  <select id="fiberTarget" onchange="__fibTargetToggle();calc()" style="padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text);">
+    <option value="25" selected>成人参考下限 25 g/天</option>
+    <option value="30">成人参考上限 30 g/天</option>
+    <option value="custom">自定义目标…</option>
+  </select>
+  <input type="number" id="fiberCustom" min="0" step="0.5" style="display:none;width:120px;padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text);" oninput="calc()" placeholder="自定义 g/天" aria-label="自定义 g/天">
+  <span style="font-size:12px;color:var(--text-muted);">参考量来自 IOM DRI（2005）成人适宜摄入量区间；孕妇、乳母、老人、儿童及疾病人群需求不同，本工具结果非医疗建议。</span>
+</div>
 <label for="data">每行输入「食材名,用量(g)」，可附第三列「每百克纤维(g)」按标签自定义，如：燕麦,50 或 黑麦面包,80,6.5</label>
 <textarea id="data" rows="4" oninput="calc()" placeholder="如：燕麦,50 苹果,150 西兰花,100；自定义：黑麦面包,80,6.5">燕麦,50
 苹果,150
@@ -230,6 +240,24 @@ var FIBER_LIB={"燕麦":10.0,"燕麦片":10.0,"苹果":2.4,"香蕉":2.6,"西兰�
 // 库值口径：dry=干重（干燥谷物/豆类/籽实），fresh=生重·可食部，bread=成品标签值
 var FIBER_BASIS={"燕麦":"干重","燕麦片":"干重","糙米":"干重","黑豆":"干重","绿豆":"干重","杏仁":"干重","奇亚籽":"干重","全麦面包":"成品标签","苹果":"生重·可食部","香蕉":"生重·可食部","西兰花":"生重·可食部","胡萝卜":"生重·可食部","红薯":"生重·可食部","菠菜":"生重·可食部","梨":"生重·可食部","玉米":"生重·可食部","土豆":"生重·可食部","牛油果":"生重·可食部"};
 var FIBER_RDA=25;
+// 推荐目标：默认成人参考下限 25 g/天；可选上限 30 g/天或用户自定义；参考区间非个体处方
+function __fibTargetToggle(){
+  var sel=document.getElementById('fiberTarget');
+  var cust=document.getElementById('fiberCustom');
+  if(!sel||!cust) return;
+  cust.style.display=sel.value==='custom'?'':'none';
+}
+function __fibRda(){
+  var sel=document.getElementById('fiberTarget');
+  var cust=document.getElementById('fiberCustom');
+  if(sel&&sel.value==='custom'){
+    var s=String(cust&&cust.value!=null?cust.value:'').trim();
+    var v=parseFloat(s);
+    if(s===''||!isFinite(v)||v<=0) return null;
+    return v;
+  }
+  return sel&&sel.value?parseFloat(sel.value):FIBER_RDA;
+}
 var FIBER_BASIS_EN={"干重":"Dry weight","生重·可食部":"Raw, edible portion","成品标签":"Packaged label","自定义标签值":"Custom label value"};
 // 中英文别名/俗称 → 库内规范名；英文与别名大小写不敏感
 var FIBER_ALIAS={
@@ -290,13 +318,23 @@ function calc(){
     return h;
   }
   if(!rows.length){__fibLast=null;document.getElementById("res").innerHTML='<p>请输入「食材名,用量(g)」每行一条，如：燕麦,50</p>'+notesHtml();return;}
-  var pct=total/FIBER_RDA*100;
-  __fibLast={rows:rows.map(function(r){return {name:r.name,g:r.g,fib:r.fib,basis:r.basis};}),total:total,pct:pct,unknown:unknown.slice(),invalid:invalid.slice()};
+  var rda=__fibRda();
+  if(rda===null||!isFinite(rda)||rda<=0){
+    __fibLast=null;
+    document.getElementById("res").innerHTML='<p style="color:var(--danger)">自定义推荐目标须为大于 0 的数字（g/天），暂不出占比结论。</p>'+notesHtml();
+    return;
+  }
+  var pct=total/rda*100;
+  var targetLabel=rda===25?(en?'Share of adult recommendation (25 g/day)':'占成人推荐量(25 g/天)')
+    :rda===30?(en?'Share of adult upper reference (30 g/day)':'占成人参考上限(30 g/天)')
+    :(en?'Share of custom target ('+rda+' g/day)':'占自定义目标('+rda+' g/天)');
+  __fibLast={rows:rows.map(function(r){return {name:r.name,g:r.g,fib:r.fib,basis:r.basis};}),total:total,pct:pct,rda:rda,unknown:unknown.slice(),invalid:invalid.slice()};
   var html='<table><thead><tr><th>'+(en?'Food':'食材')+'</th><th>'+(en?'Amount (g)':'用量(g)')+'</th><th>'+(en?'Fiber (g)':'纤维(g)')+'</th><th>'+(en?'Basis / Source':'口径/来源')+'</th></tr></thead><tbody>';
   rows.forEach(function(r){html+='<tr><td>'+esc(r.name)+'</td><td>'+r.g+'</td><td><strong>'+r.fib.toFixed(2)+'</strong></td><td style="font-size:12px;color:var(--text-muted);">'+esc(r.basis)+'</td></tr>';});
   html+='</tbody></table>';
   html+='<p>'+(en?'Total dietary fiber':'总膳食纤维')+'：<strong>'+total.toFixed(2)+' g</strong></p>';
-  html+='<p>'+(en?'Share of adult recommendation (25 g/day)':'占成人推荐量(25 g/天)')+'：<strong>'+pct.toFixed(2)+'%</strong></p>';
+  html+='<p>'+targetLabel+'：<strong>'+pct.toFixed(2)+'%</strong></p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'The 25–30 g/day range is a general adult reference (IOM DRI 2005), not an individual medical prescription; pregnant/lactating women, the elderly, children and people with illness should follow a clinician or dietitian.':'25–30 g/天为成人一般参考区间（IOM DRI 2005），不是个体医疗处方；孕妇/乳母、老人、儿童及疾病人群请遵医嘱或咨询营养师。')+'</p>';
   html+='<p style="font-size:12px;color:var(--text-muted);">'+(en?'Basis: library values are per 100 g edible portion (raw weight for fresh produce, dry weight for grains/legumes/seeds, packaged label for bread). Convert cooked or rehydrated foods to the same basis first, or enter a custom per-100g value in the third column; the share is comparable only within the same basis.':'口径说明：库值为每 100 g 可食部的生重/干重（面包为成品标签值）；熟重或吸水后食材请先换算到同口径，或用第三列按营养标签自定义，占比仅在同口径下可比。')+'</p>';
   html+=notesHtml();
   const __g2=html;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -493,7 +531,7 @@ function __stats_ingredientExport(){
     });
     rows.push([]);
     rows.push([en?'Total dietary fiber (g)':'总膳食纤维(g)',__fibLast.total.toFixed(2)]);
-    rows.push([en?'Share of 25 g/day (%)':'占推荐量(25 g/天)(%)',__fibLast.pct.toFixed(2)+'%']);
+    rows.push([en?('Share of target ('+(__fibLast.rda||25)+' g/day) (%)'):('占推荐量('+(__fibLast.rda||25)+' g/天)(%)'),__fibLast.pct.toFixed(2)+'%']);
     if(__fibLast.unknown.length) rows.push([en?'Not in library (skipped)':'未收录食材（已跳过）',__fibLast.unknown.join('、')]);
     if(__fibLast.invalid.length) rows.push([en?'Invalid rows (skipped)':'无效行（已跳过）',__fibLast.invalid.map(function(x){return x.name;}).join('、')]);
     try { TBKit.util.exportCsv('stats-ingredient.csv', rows); } catch(e){}
