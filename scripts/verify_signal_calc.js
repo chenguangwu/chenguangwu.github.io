@@ -405,6 +405,9 @@ const CASES = [
 ,
 { slug:"signal/snr-db", inputs:{ps:"1e300",pn:"1e-300"}, clicks:["calcTool()"], expect:["6000.000 信噪比 SNR (dB)","10^600.0000（超出双精度显示范围）","1.000e+300 幅值比","690.7755 SNR (Np"], ref:"极端比值溢出：用对数差计算，SNR 6000 dB、Np 690.7755，功率比标为 10^600 超出浮点范围，幅值比 1e300，不再输出 Infinity/—。" }
 
+,
+{ slug:"signal/fft-resolution", inputs:{fs:"1000",N:"1024",Ns:"1024"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/fft-resolution.html','utf8');var ok=h.indexOf('判断可分辨的最小频率间隔')<0&&h.indexOf('分辨率是谱线间隔')<0&&h.indexOf('不等于真实可分辨的最小频差')>=0;document.getElementById('__tbProbe').textContent='FFTDOC '+((ok)?'OK':'BAD');"], expect:["FFTDOC OK"], ref:"文案须统一为栅格间隔：删除“可分辨最小频率间隔/分辨率是谱线间隔”，FAQ 明说 Δf 不等于真实可分辨最小频差。" }
+
 ];
 
 async function main() {
