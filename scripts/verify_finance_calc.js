@@ -275,6 +275,12 @@ const CASES = [
     ref: "第1批：历史快照只收集有 id 的控件，旧版两个提前还款方式单选无 id ⇒ 恢复时被清空，calcPrepay 读 `:checked` 为 null 抛错被回调吞掉，提前还款结果不重算；且回填 repayMethod 后未同步气球贷区域。修复后单选带 id 入快照、恢复时兜底选中缩短期限、按还款方式同步 balloonBox 显隐；第二条记录显式存 reducePayment='1' 时恢复为减少月供。探针锁：balloon 记录恢复后气球贷区域展开（ok1）、reducePayment 记录恢复后减少月供选中（ok2）；两个单选 id 存在于静态 HTML（ok3 源码守卫）。harness 的 querySelector(':checked') 读 checkedByName、与元素 checked 未联动，兜底「无选中项时回退缩短期限」由真机复核；快照内是否落新 id 亦由真机覆盖。默认态不执行 clicks ⇒ 零逃生。"
   },
   {
+    slug: "finance/loan-amortization",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var i=h.indexOf('function togglePrepay()');var s=h.slice(i,i+600);var ok=s.indexOf('__laRestoreOriginal()')>=0&&s.indexOf('originalScheduleData.length')>=0;document.getElementById('__tbProbe').textContent='LACLOSE '+(ok?'OK':'BAD');"],
+    expect: ["LACLOSE OK"],
+    ref: "C片 关闭提前还款面板即取消模拟：旧版 togglePrepay 仅隐藏卡片，scheduleData/表格/图表/CSV 仍是提前还款计划。修复后关闭分支在有原始计划时调 __laRestoreOriginal() 恢复原始计划并清空 prepayResult。源码守卫断言；关闭→重开→改主参数→CSV 全链路由真机复核。"
+  },
+  {
     slug: "finance/housing-fund-loan",
     inputs: { balance: "-8", housePrice: "300" },
     expect: ["⚠ 输入不能为负数：账户余额 -8 万元。请更正后再计算，无效输入不展示额度依据与还款明细。"],
@@ -350,6 +356,12 @@ const CASES = [
     clicks: ["var __cap=null;TBKit={util:{isEn:function(){return false;},exportTable:function(s,n){__cap={sel:s,name:n};},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},export:{csv:function(){}}};ToolBox={showToast:function(){},formatNumber:function(v){return String(v);},setResult:function(){},copyText:function(){},downloadText:function(){}};__taxExport();var t=String(document.getElementById('taxResultTable').innerHTML);document.getElementById('__tbProbe').textContent='TAXEXP '+(t.indexOf('单独计税·全年个税合计')>=0&&t.indexOf('专项附加扣除明细合计')>=0&&t.indexOf('当前生效的专项附加扣除')>=0?'OK':'OLD');"],
     expect: ["TAXEXP OK"],
     ref: "第123批 F-N108 个税导出 CSV 补全：旧版 __taxExport 只写工资 7 行，不含奖金两方案/全年合计与 7 项扣除明细。修复后 #taxResultTable 追加这些行，探针读取导出表内容判定。默认态不执行 clicks、无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    clicks: ["var src=String(renderBonus);var ok=src.indexOf(\"better !== 'same'\")>=0;document.getElementById('__tbProbe').textContent='TAXSAME '+(ok?'OK':'BAD');"],
+    expect: ["TAXSAME OK"],
+    ref: "C片 两方案税额相同（better==='same'）时不得附加「你选择的方式多缴 ¥0.00」：守卫须 better!=='same' 且手选非最优才出多缴提示。旧条件 mode!=='auto'&&mode!==better，same 时手选 separate/merge 仍命中。源码守卫断言；真实相同税额场景需按个税表独立复算，留真机复核。"
   },
   {
     "slug": "finance/npv-calculator",
