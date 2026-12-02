@@ -31,3 +31,12 @@
 ## 补充复核发现（固定快照 e8a036e0）
 
 - 气切换药回放 `tools/clinical-nursing/tracheostomy-dressing.html:515-533` 未恢复历史计划日期，`:309-321` 以当天重新生成；跨日时与原记录不一致，详见同目录原卡。临床计划需专业核验。
+
+## 归档说明（2026-12-03，p14 复核回迁）
+
+**状态：待专业裁断，未改源码**
+
+- 受影响工具：`tools/clinical-nursing/ostomy-bag-timing.html`、`tools/clinical-nursing/cold-compress-timer.html`、`tools/clinical-nursing/tracheostomy-dressing.html`
+- 待裁断事项：本卡涉及工程/业务/临床或统计模型口径、阈值与适用范围、自定义评分权重、药物或方案决策、未知态三态、运行时三语翻译、历史/导出语义或功能扩展；源码内无可自证的权威依据，按规则不臆造标准值，未改页面代码与第三层字典。
+- 边界说明：本卡所属工具为 clinical-nursing，按任务边界该行业由主库主进程负责；本批仅静态归档，未读取、未改动其源码与字典。
+- 处置说明：2026-12-03 p14 复核回迁归档，保留原问题描述备查；待对应专业/产品核定依据、适用范围与边界后再动源码。
