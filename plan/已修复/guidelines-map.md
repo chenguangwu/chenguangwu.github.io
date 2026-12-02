@@ -54,3 +54,14 @@
 | `tools/psychiatry/panSS-schizophrenia.html` | PANSS（Kay 1987, Schizophr Bull 13:261-276；30 项、阳性 7/阴性 7/一般精神病理 16、满分 210） | 无 | PANSS 仍为现行精神分裂症症状量表；总分分档为页面自述 |
 | `tools/psychiatry/rater-23.html` | LSAS（Liebowitz 1987, Mod Probl Pharmacopsychiatry 22:141-173；24 项、恐惧+回避、满分 144） | 无 | LSAS 仍为现行社交焦虑量表；分级切点为页面自述 |
 | `tools/pulmonology/wells-pe.html` | Wells 肺栓塞评分（Wells 2000, Ann Intern Med 132:459-465；三档 <2/2–6/≥7） | 无 | Wells 三档分层仍为现行 PE 临床概率评估 |
+
+## 归档说明（2026-12-03，p16 根目录单卡）
+
+**状态：待专业裁断，未改源码。**
+
+### 涉及文件
+- `tools/cardiology/hypertension-jnc.html`
+
+### 待裁断事项
+页面仍引用 JNC-7（2003）血压分级，现行推荐为 2017 ACC/AHA 高血压指南及《中国高血压防治指南（2024 修订版）》；临床指南版本替换需专业口径核对，本轮未改源码。本卡本身为版本台账参考文档。
+
