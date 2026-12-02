@@ -179,7 +179,7 @@
         <label for="scr">血清肌酐 Scr</label>
         <div style="display:flex;gap:6px;">
           <input type="number" id="scr" placeholder="如：120" step="0.1" min="0" style="flex:1;" aria-label="血清肌酐 Scr">
-          <select id="scrUnit" style="width:90px;" aria-label="血清肌酐单位">
+          <select id="scrUnit" onchange="__convertScrUnit()" style="width:90px;" aria-label="血清肌酐单位">
             <option value="umol" selected>µmol/L</option>
             <option value="mgdl">mg/dL</option>
           </select>
@@ -193,7 +193,7 @@
         <label>尿白蛋白/肌酐比 ACR</label>
         <div style="display:flex;gap:6px;">
           <input type="number" id="acr" placeholder="如：30" step="0.1" min="0" style="flex:1;" aria-label="尿白蛋白/肌酐比值">
-          <select id="acrUnit" style="width:90px;" aria-label="ACR 单位">
+          <select id="acrUnit" onchange="__convertAcrUnit()" style="width:90px;" aria-label="ACR 单位">
             <option value="mgg" selected>mg/g</option>
             <option value="mgmmol">mg/mmol</option>
           </select>
@@ -374,6 +374,25 @@
 <script>
 var KEY = 'tb_ckd_patients';
 
+function __ckdClearDerived(){
+  var ra=document.getElementById('resultArea'); if(ra) ra.innerHTML='';
+  var ch=document.getElementById('ckdChart'); if(ch) ch.innerHTML='';
+}
+function __convertScrUnit(){
+  var inp=document.getElementById('scr'); var v=parseFloat(inp.value);
+  if(!isFinite(v)) return;
+  var sel=document.getElementById('scrUnit');
+  inp.value = sel.value==='mgdl' ? (v/88.4) : (v*88.4);
+  __ckdClearDerived();
+}
+function __convertAcrUnit(){
+  var inp=document.getElementById('acr'); var v=parseFloat(inp.value);
+  if(!isFinite(v)) return;
+  var sel=document.getElementById('acrUnit');
+  inp.value = sel.value==='mgmmol' ? (v/8.84) : (v*8.84);
+  __ckdClearDerived();
+}
+
 // CKD-EPI 2021 (race-free) creatinine-based formula
 function calcEGFRCr(scrMgDl, age, isFemale){
   var kappa = isFemale ? 0.7 : 0.9;
@@ -495,8 +514,8 @@ function calculate(){
   var acr = parseFloat(document.getElementById('acr').value);
   var acrUnit = document.getElementById('acrUnit').value;
 
-  if(!age || isNaN(age) || age < 18){ ToolBox.showToast(i18nText(),'warning'); return; }
-  if(isNaN(scr) || !isFinite(scr) || scr <= 0){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  if(!age || isNaN(age) || age < 18){ __ckdClearDerived(); ToolBox.showToast(i18nText(),'warning'); return; }
+  if(isNaN(scr) || !isFinite(scr) || scr <= 0){ __ckdClearDerived(); ToolBox.showToast(i18nText(), 'warning'); return; }
 
   // Convert Scr to mg/dL
   var scrMgDl = scrUnit === 'umol' ? scr / 88.4 : scr;
@@ -685,13 +704,18 @@ function loadPatient(id){
   try { patients = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e){}
   var p = patients.find(function(x){ return x.id === id; });
   if(!p) return;
+  // 先清空全部字段与单位，避免缺失项沿用上一条记录的值（0 与未检测区分）
+  ['patientName','patientAge','scr','scys','acr'].forEach(function(fid){ document.getElementById(fid).value=''; });
+  document.getElementById('patientSex').value='male';
+  document.getElementById('scrUnit').value='umol';
+  document.getElementById('acrUnit').value='mgg';
   document.getElementById('patientName').value = p.name;
   document.getElementById('patientAge').value = p.age;
-  document.getElementById('patientSex').value = p.sex;
+  document.getElementById('patientSex').value = p.sex || 'male';
   document.getElementById('scr').value = p.scr;
   document.getElementById('scrUnit').value = p.scrUnit;
-  if(p.scys) document.getElementById('scys').value = p.scys;
-  if(p.acr !== null){
+  if(p.scys !== null && p.scys !== undefined) document.getElementById('scys').value = p.scys;
+  if(p.acr !== null && p.acr !== undefined){
     document.getElementById('acr').value = p.acr;
     document.getElementById('acrUnit').value = p.acrUnit;
   }
