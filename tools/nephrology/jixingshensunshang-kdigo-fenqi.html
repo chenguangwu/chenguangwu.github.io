@@ -134,7 +134,7 @@
 <!-- TOOLBOX-POLISH -->
 
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">KDIGO AKI 分期<br>肌酐倍数 = 当前肌酐 / 基线肌酐；Δ = 当前 − 基线<br>肌酐标准：倍数 ≥3 或 当前 ≥353.6 μmol/L → 3 期；倍数 ≥2.0 → 2 期；倍数 ≥1.5 或 Δ ≥26.5 μmol/L → 1 期<br>尿量标准：r = 尿量/(体重×时长)；r6 &lt;0.5 mL/kg/h → 1 期；r12 &lt;0.5 → 2 期；r24 &lt;0.3 或无尿 → 3 期<br>最终分期 = max(肌酐期, 尿量期)；已行 RRT 直接判 3 期</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">KDIGO AKI 分期<br>肌酐倍数 = 当前肌酐 / 基线肌酐；Δ = 当前 − 基线<br>肌酐标准：倍数 ≥3 或 当前 ≥353.6 μmol/L → 3 期；倍数 ≥2.0 → 2 期；倍数 ≥1.5 或 Δ ≥26.5 μmol/L → 1 期<br>尿量标准：r = 尿量/(体重×时长)；r6 &lt;0.5 mL/kg/h → 1 期；r12 &lt;0.5 → 2 期；r24 &lt;0.3 或无尿 → 3 期<br>最终分期 = max(肌酐期, 尿量期)；本次 AKI 新启动 RRT 直接判 3 期（既往维持性透析不据此判 3 期）</div>
   <p class="formula-desc">依据 KDIGO 2012 AKI 指南，满足任一即诊断：48h 内血肌酐（Scr）上升 ≥0.3 mg/dL；或 7d 内 Scr 升至基线 1.5 倍以上；或尿量 ＜0.5 mL/kg/h 持续 6h。分期取最重：<b>1 期</b>=Scr 1.5–1.9× 或升≥0.3；<b>2 期</b>=Scr 2.0–2.9×；<b>3 期</b>=Scr ≥3.0× 或 ≥4.0 mg/dL 或尿量＜0.3 持续 24h/无尿 12h。</p>
   <ul class="formula-list">
     <li>无基线 Scr 时用人群估算公式反推（如基于 eGFR）。</li>
@@ -181,11 +181,12 @@
         <input type="number" id="uo24" value="" step="1" min="0" oninput="calc()" enterkeyhint="done" placeholder="选填">
       </div>
       <div>
-        <label for="rrt">是否已开始肾脏替代治疗(RRT)</label>
+        <label for="rrt">肾脏替代治疗(RRT)状态</label>
         <select id="rrt" onchange="calc()">
           <option value="">请选择…</option>
           <option value="no">否</option>
-          <option value="yes">是</option>
+          <option value="yes">是（本次 AKI 新启动 RRT）</option>
+          <option value="maintenance">既往维持性透析（非本次 AKI 启动）</option>
         </select>
       </div>
     </div>
@@ -271,40 +272,49 @@
 </div>
 <script>
 function calc(){
-  var base=parseFloat(document.getElementById('baseline').value);
-  var cur=parseFloat(document.getElementById('current').value);
-  var w=parseFloat(document.getElementById('weight').value);
+  var baseStr=document.getElementById('baseline').value.trim();
+  var curStr=document.getElementById('current').value.trim();
+  var wStr=document.getElementById('weight').value.trim();
+  var base=parseFloat(baseStr);
+  var cur=parseFloat(curStr);
+  var w=parseFloat(wStr);
   var uo6Str=document.getElementById('uo6').value,uo6=uo6Str===''?null:parseFloat(uo6Str);
   var uo12Str=document.getElementById('uo12').value,uo12=uo12Str===''?null:parseFloat(uo12Str);
   var uo24Str=document.getElementById('uo24').value,uo24=uo24Str===''?null:parseFloat(uo24Str);
   var hoursStr=document.getElementById('hours').value,hours=hoursStr===''?null:parseFloat(hoursStr);
-  var rrt=document.getElementById('rrt').value==='yes';
+  var rrtVal=document.getElementById('rrt').value;
+  var rrtNew=rrtVal==='yes';
+  var rrtMaint=rrtVal==='maintenance';
   var elB=document.getElementById('baseline'),elC=document.getElementById('current');
-  if(document.getElementById('rrt').value===''){
-    document.getElementById('res').innerHTML='<div class="tip-box tip-info tb-guard">请选择是否已开始肾脏替代（RRT）。未开始 RRT 时还需填写基线血肌酐与当前血肌酐。</div>';
+  if(rrtVal===''){
+    document.getElementById('res').innerHTML='<div class="tip-box tip-info tb-guard">请选择肾脏替代治疗(RRT)状态；未开始 RRT 时还需填写基线血肌酐与当前血肌酐。</div>';
     return;
   }
-  // RRT 是独立 3 期标准：即使基线肌酐、当前肌酐或体重缺失，也应直接判 3 期。
-  if(!rrt){
-    if(isNaN(base)||base<=0){elB.classList.add('input-error');document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效基线肌酐</p>';return;}
+  // 仅对「已填但非法」的值报错；空值不算非法，缺失项按未评估处理，不阻断另一项独立评估。
+  if(!rrtNew){
+    if(baseStr!==''&&(isNaN(base)||base<=0)){elB.classList.add('input-error');document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效基线肌酐</p>';return;}
     elB.classList.remove('input-error');
-    if(isNaN(cur)||cur<=0){elC.classList.add('input-error');document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效当前肌酐</p>';return;}
+    if(curStr!==''&&(isNaN(cur)||cur<=0)){elC.classList.add('input-error');document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效当前肌酐</p>';return;}
     elC.classList.remove('input-error');
   }
-  if(!rrt && hours!==null && (isNaN(hours)||hours<0)){document.getElementById('hours').classList.add('input-error');document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的基线采血距当前时间（小时）</p>';return;}
+  if(!rrtNew&&hours!==null&&(isNaN(hours)||hours<0)){document.getElementById('hours').classList.add('input-error');document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的基线采血距当前时间（小时）</p>';return;}
   document.getElementById('hours').classList.remove('input-error');
-  if(!rrt){
-    if(isNaN(w)||w<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">体重须为大于 0 的有效数值，否则无法按 mL/kg/h 判尿量分期。</p>';return;}
-    if((uo6!==null&&(!isFinite(uo6)||uo6<0))||(uo12!==null&&(!isFinite(uo12)||uo12<0))||(uo24!==null&&(!isFinite(uo24)||uo24<0))){document.getElementById('res').innerHTML='<p style="color:var(--danger);">各时段尿量不能为负，请检查尿量输入。</p>';return;}
-  }
+  if(wStr!==''&&(isNaN(w)||w<=0)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">体重须为大于 0 的有效数值，否则无法按 mL/kg/h 判尿量分期。</p>';return;}
+  if((uo6!==null&&(!isFinite(uo6)||uo6<0))||(uo12!==null&&(!isFinite(uo12)||uo12<0))||(uo24!==null&&(!isFinite(uo24)||uo24<0))){document.getElementById('res').innerHTML='<p style="color:var(--danger);">各时段尿量不能为负，请检查尿量输入。</p>';return;}
   var ratio=(isFinite(base)&&isFinite(cur)&&base>0)?cur/base:null;
   var delta=(isFinite(base)&&isFinite(cur))?cur-base:null;
   var crStage=0, crReason='肌酐未达时间窗内标准', crUnknown=false, crWindow='', crAssessed=false;
-  if(rrt){crStage=3;crReason='已开始肾脏替代治疗（RRT），直接判为 3 期';}
-  else if(!isFinite(base)||!isFinite(cur)){crUnknown=true;crWindow='缺失';crReason='未提供有效基线/当前肌酐，无法按肌酐确认 AKI';}
-  else if(hours===null){crUnknown=true;crWindow='缺失';crReason='未提供基线采血距当前时间：无法判断 48 小时 / 7 天时间窗，不能仅凭肌酐确认 AKI';}
-  else if(hours>168){crUnknown=true;crWindow='超出7天';crReason='距基线 '+hours+' 小时已超过 7 天，肌酐变化不满足 KDIGO 时间窗，不能据此确认 AKI';}
-  else {
+  if(rrtNew){
+    crStage=3;crReason='已开始肾脏替代治疗（RRT，本次 AKI 新启动），直接判为 3 期';
+  }else if(rrtMaint){
+    crReason='既往维持性透析，不属于本次 AKI 新启动 RRT，不能据此判为 3 期；肌酐与尿量标准另行评估。';
+  }else if(!isFinite(base)||!isFinite(cur)){
+    crUnknown=true;crWindow='缺失';crReason='未提供有效基线/当前肌酐，无法按肌酐确认 AKI';
+  }else if(hours===null){
+    crUnknown=true;crWindow='缺失';crReason='未提供基线采血距当前时间：无法判断 48 小时 / 7 天时间窗，不能仅凭肌酐确认 AKI';
+  }else if(hours>168){
+    crUnknown=true;crWindow='超出7天';crReason='距基线 '+hours+' 小时已超过 7 天，肌酐变化不满足 KDIGO 时间窗，不能据此确认 AKI';
+  }else {
     crAssessed=true;
     // 先确认 AKI：7 天内升至基线 1.5 倍，或 48 小时内升高 ≥26.5 μmol/L。
     // 只有确认 AKI 后，才应用 3 期绝对阈值 ≥353.6；稳定的高基线不是 AKI。
@@ -326,7 +336,8 @@ function calc(){
     uoAssessed=true;
     if(uo6!==null){var r6=uo6/(w*6); if(r6<0.5&&uoStage<1){uoStage=1;uoReason='近6h尿量 '+uo6+'mL（'+r6.toFixed(2)+' mL/kg/h，&lt;0.5 持续6-12h）→ 1 期';}}
     if(uo12!==null){var r12=uo12/(w*12); if(r12<0.5&&uoStage<2){uoStage=2;uoReason='近12h尿量 '+uo12+'mL（'+r12.toFixed(2)+' mL/kg/h，&lt;0.5 持续≥12h）→ 2 期';}}
-    if(uo24!==null){var r24=uo24/(w*24); if(r24<0.3&&uoStage<3){uoStage=3;uoReason='近24h尿量 '+uo24+'mL（'+r24.toFixed(3)+' mL/kg/h，&lt;0.3 持续≥24h）→ 3 期';} if(uo24<50&&uo24>=0&&uo12!==null&&uo12<50){uoStage=3;uoReason='无尿 ≥12h（尿量 '+uo24+'mL/24h）→ 3 期';}}
+    if(uo12!==null&&uo12===0&&uoStage<3){uoStage=3;uoReason='近12小时尿量 0 mL（无尿 ≥12h；需确认观察连续完整）→ 3 期';}
+    if(uo24!==null){var r24=uo24/(w*24); if(r24<0.3&&uoStage<3){uoStage=3;uoReason='近24h尿量 '+uo24+'mL（'+r24.toFixed(3)+' mL/kg/h，&lt;0.3 持续≥24h）→ 3 期';} if(uo24===0&&uo12===0){uoStage=3;uoReason='近12/24小时尿量均为 0 mL（无尿 ≥12h；需确认观察连续完整）→ 3 期';}}
   }else{
     uoReason='尿量或体重未提供：无法判断尿量分期';
   }
@@ -489,8 +500,8 @@ function __jixingshensunshang_kdigo_fenqiExport(){
 function __jixingshensunshang_kdigo_fenqiPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#jixingshensunshang_kdigo_fenqiPresets',[{label:'默认参数',labelEn:'Default',values:{'baseline':'80', 'current':'180', 'weight':'70', 'rrt':'no'}},
-  {"label":"AKI 1 期","labelEn":"AKI stage 1","values":{"baseline":80,"current":130,"weight":70,"uo6":40,"uo12":90,"uo24":200,"rrt":"no"}},
-  {"label":"AKI 2 期 少尿","labelEn":"AKI stage 2 oliguria","values":{"baseline":80,"current":200,"weight":70,"uo6":20,"uo12":45,"uo24":95,"rrt":"no"}},
+  {"label":"AKI 1 期","labelEn":"AKI stage 1","values":{"baseline":80,"current":130,"weight":70,"hours":"24","rrt":"no"}},
+  {"label":"AKI 2 期","labelEn":"AKI stage 2","values":{"baseline":80,"current":200,"weight":70,"hours":"24","rrt":"no"}},
   {"label":"AKI 3 期 无尿需 RRT","labelEn":"AKI stage 3 anuria on RRT","values":{"baseline":80,"current":400,"weight":70,"uo6":0,"uo12":5,"uo24":10,"rrt":"yes"}}],function(){ calc(); });
 }
 var __jixingshensunshang_kdigo_fenqi_f0=(typeof calc==='function')?calc:null;

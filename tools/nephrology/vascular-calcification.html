@@ -134,7 +134,7 @@
     <h2 data-zh="🩺 血管钙化（腹部X线）评分器">Vascular Calcification</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">Kauppila 总分 = L1–L4 四个腰椎节段前壁 + 后壁共 8 个位点评分之和（每位点 0–3 分，超界按 0–3 截断），总分范围 0–24，各节段小计 = 前壁 + 后壁（满分 6）。校验：无强校验，缺省按 0 分计。判据：总分 0 无钙化（每年复查）、&gt;0 且 &lt;8 轻-中度钙化（控制 CKD-MBD）、≥8 重度钙化（非含钙磷结合剂并评估冠脉 CT/PWV）；血磷目标总分 ≥8 放宽至 1.13–1.45，否则 &lt;1.78 mmol/L。</div>
+      <div class="formula-eq">Kauppila 总分 = L1–L4 四个腰椎节段前壁 + 后壁共 8 个位点评分之和（每位点 0–3 分），总分范围 0–24，各节段小计 = 前壁 + 后壁（满分 6）。校验：每位点须为 0–3 的整数；越界、小数或非整数直接提示修正，不截断、不按 0 计；任一缺项时不汇总总分与分级，8 项全部完成后才出完整结果。判据：总分 0 无钙化、&gt;0 且 &lt;8 轻-中度钙化、≥8 重度钙化。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于腹部侧位X线平片腹主动脉钙化(AAC)的 Kauppila 评分系统">Vascular Calcification</p>
 
@@ -313,14 +313,27 @@ function calc(){
     document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请逐节段完成影像判读；全部留空不得记为 0 分“无钙化”。</p>';
     return;
   }
+  if(missing>0){
+    var done=ids.length-missing;
+    var htmlMiss='<p style="color:var(--text-muted);">已完成 '+done+'/'+ids.length+' 个位点判读；尚有 '+missing+' 项未评，暂不汇总总分、分级与风险结论。请补齐全部 8 个位点后再生成完整结果。</p>';
+    htmlMiss+='<div class="ref-card" style="margin-top:12px;"><h4>各节段评分明细</h4><table>';
+    htmlMiss+='<thead><tr><th>节段</th><th>前壁</th><th>后壁</th><th>小计</th></tr></thead><tbody>';
+    for(var m=0;m<4;m++){
+      var am=levels[m*2],bm=levels[m*2+1];
+      htmlMiss+='<tr><td>L'+(m+1)+'</td><td>'+(am===null?'—':am)+'</td><td>'+(bm===null?'—':bm)+'</td><td>'+((am===null||bm===null)?'—/6':(am+bm)+'/6')+'</td></tr>';
+    }
+    htmlMiss+='</tbody></table></div>';
+    document.getElementById('result').innerHTML=htmlMiss;
+    return;
+  }
 
   var total=0;
-  for(var i=0;i<levels.length;i++){ if(levels[i]!==null) total+=levels[i]; }
+  for(var i=0;i<levels.length;i++){ total+=levels[i]; }
 
   // 每个节段分数（前+后）
   var segScores=[];
   for(var i=0;i<4;i++){
-    segScores.push((levels[i*2]||0)+(levels[i*2+1]||0));
+    segScores.push(levels[i*2]+levels[i*2+1]);
   }
 
   var grade,color,desc;
@@ -379,7 +392,7 @@ function calc(){
 
 function clearAll(){
   var ids=['l1a','l1p','l2a','l2p','l3a','l3p','l4a','l4p'];
-  ids.forEach(function(id){document.getElementById(id).value=0;});
+  ids.forEach(function(id){document.getElementById(id).value='';});
   calc();
 }
 

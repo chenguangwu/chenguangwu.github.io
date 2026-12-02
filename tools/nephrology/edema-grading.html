@@ -115,11 +115,11 @@
     <div class="input-row">
       <div>
         <label for="depth">凹陷深度 (mm)</label>
-        <input type="number" id="depth" oninput="calc()" placeholder="如 4">
+        <input type="number" id="depth" min="0" step="any" oninput="calc()" placeholder="如 4">
       </div>
       <div>
         <label for="recovery">凹陷恢复时间 (秒)</label>
-        <input type="number" id="recovery" oninput="calc()" placeholder="如 30">
+        <input type="number" id="recovery" min="0" step="any" oninput="calc()" placeholder="如 30">
       </div>
     </div>
 
@@ -257,14 +257,29 @@
 <script>
 function calc(){
   var en=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;
-  var depth=parseFloat(document.getElementById('depth').value);
-  var recovery=parseFloat(document.getElementById('recovery').value);
+  var depthRaw=document.getElementById('depth').value.trim();
+  var recoveryRaw=document.getElementById('recovery').value.trim();
   var location=document.getElementById('location').value;
   var bilateral=document.getElementById('bilateral').value;
+  var depth=parseFloat(depthRaw);
+  var recovery=parseFloat(recoveryRaw);
 
-  if(location===''||bilateral===''||!isFinite(depth)||!isFinite(recovery)||depth<0||recovery<0){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">请选择水肿部位与是否对称，并填写凹陷深度与恢复时间。</div>';
+  function guard(msg){
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+msg+'</div>';
     ['resultRefBar','edema_gradingTable','edema_gradingChart','edema_gradingDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
+  }
+
+  if(depthRaw===''||!isFinite(depth)||depth<0){
+    guard(en?'Please enter a valid non-negative pit depth (mm).':'请填写有效的非负凹陷深度（mm）。');
+    return;
+  }
+  var zero=depth===0;
+  if(!zero&&(location===''||bilateral==='')){
+    guard(en?'Please select the edema site and whether it is bilateral.':'请选择水肿部位与是否双侧对称。');
+    return;
+  }
+  if(recoveryRaw!==''&&(!isFinite(recovery)||recovery<0)){
+    guard(en?'Recovery time must be a non-negative number of seconds.':'恢复时间须为非负秒数。');
     return;
   }
 
@@ -274,15 +289,17 @@ function calc(){
   var color=score>=4?'#B91C1C':score>=3?'#92400E':'#1D4ED8';
   var desc=en?'This grade uses pit depth only; recovery time is recorded separately.':'此分级仅按凹陷深度；恢复时间单独记录，不用于计算分级。';
 
-  var locName={
-    ankle:'下肢/踝部',tibia:'胫前',sacral:'骶尾部',
-    face:'面部/眼睑',abdomen:'腹壁',generalized:'全身性'
-  }[location];
+  var locMap={
+    ankle:['下肢/踝部','Leg/ankle'],tibia:['胫前','Pretibial'],sacral:['骶尾部','Sacral'],
+    face:['面部/眼睑','Face/eyelid'],abdomen:['腹壁','Abdomen'],generalized:['全身性','Generalized']
+  };
+  var locName=location===''?(en?'Not recorded':'未记录'):locMap[location][en?1:0];
+  var bilName=bilateral===''?(en?'Not recorded':'未记录'):bilateral==='no'?(en?'unilateral/asymmetric':'单侧/不对称'):(en?'bilateral/symmetric':'双侧对称');
+  var recName=recoveryRaw===''?(en?'Not recorded':'未记录'):recovery+'s';
 
-  if(en) locName={ankle:'Leg/ankle',tibia:'Pretibial',sacral:'Sacral',face:'Face/eyelid',abdomen:'Abdomen',generalized:'Generalized'}[location];
   var html='<div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+depth+' mm</div><div class="label">'+(en?'Pit depth':'凹陷深度')+'</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+recovery+'s</div><div class="label">'+(en?'Recovery time':'恢复时间')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+color+';">'+recName+'</div><div class="label">'+(en?'Recovery time':'恢复时间')+'</div></div>';
   html+='<div class="data-card"><div class="num" style="color:'+color+';font-size:18px;">'+grade+'</div><div class="label">'+(en?'Depth grade':'水肿分级')+'</div></div>';
   html+='</div>';
 
@@ -290,7 +307,7 @@ function calc(){
   html+='<strong>'+grade+'</strong><br>'+desc;
   html+='</div>';
 
-  html+='<div class="ref-card"><p>'+(en?'Location: ':'部位：')+locName+'；'+(bilateral==='no'?(en?'unilateral/asymmetric':'单侧/不对称'):(en?'bilateral/symmetric':'双侧对称'))+(en?'. This result cannot determine the cause or guide medication; clinical assessment is needed.':'。结果不能确定病因或指导用药，请结合临床评估。')+'</p></div>';
+  html+='<div class="ref-card"><p>'+(en?'Location: ':'部位：')+locName+'；'+bilName+(en?'. This result cannot determine the cause or guide medication; clinical assessment is needed.':'。结果不能确定病因或指导用药，请结合临床评估。')+'</p></div>';
 
   const __g2=html;try{if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){TBKit.chart.refBar('#resultRefBar',{value:score,unit:'',min:0,max:4,bands:[{lo:0,hi:0.5,label:{zh:'0',en:'0'},color:'#065F46'},{lo:0.5,hi:1,label:{zh:'½+',en:'½+'},color:'#065F46'},{lo:1,hi:2,label:{zh:'1+',en:'1+'},color:'#1D4ED8'},{lo:2,hi:3,label:{zh:'2+',en:'2+'},color:'#1D4ED8'},{lo:3,hi:4,label:{zh:'3+',en:'3+'},color:'#92400E'},{lo:4,hi:null,label:{zh:'4+',en:'4+'},color:'#B91C1C'}],title:en?'Depth grade':'深度分级'});}}catch(e){}
   document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -387,6 +404,7 @@ function __edema_gradingSnap(){
 function __edema_gradingResText(){
     var r=document.getElementById('result');
     if(!r) return '';
+    if(r.querySelector('.tb-guard')) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
@@ -405,12 +423,17 @@ function __edema_gradingTime(t){
 function __edema_gradingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var locMap={ankle:['下肢/踝部','Leg/ankle'],tibia:['胫前','Pretibial'],sacral:['骶尾部','Sacral'],face:['面部/眼睑','Face/eyelid'],abdomen:['腹壁','Abdomen'],generalized:['全身性','Generalized']};
+        function disp(key,v){
+            if(v==null||v==='') return '';
+            if(key==='location'&&locMap[v]) return locMap[v][en?1:0];
+            if(key==='bilateral') return v==='yes'?(en?'bilateral/symmetric':'双侧对称'):v==='no'?(en?'unilateral/asymmetric':'单侧/不对称'):v;
+            return v;
+        }
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__edema_gradingTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            for(var i=0;i<keys.length;i++){row.push(disp(keys[i],it.d[keys[i]]));}
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
