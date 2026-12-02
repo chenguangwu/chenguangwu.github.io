@@ -129,6 +129,18 @@ const CASES = [
     ref: "第12批：窄交会角 A=10° 触发形状敏感度提示。b=420·sin40°/sin10°=1554.700；cot10°=5.67，1″=4.848×10⁻⁶ rad，相对影响 ≈5.67×4.848×10⁻⁶×10⁵=2.75×10⁻⁵；提示须量化余切放大与 1″ 相对误差，并说明狭长/近共线三角形不可用于交会。默认 100/45/60（C=75°）不触发告警 ⇒ 强判别。"
   },
   {
+    slug: "surveying/triangulation-side",
+    inputs: { a: "100", A: "100", B: "100" },
+    expect: ["三角形成立条件"],
+    ref: "本卡：A+B=200°≥180° 三角形不成立，主计算须拒绝并清空附属图表，不得按退化三角形出负边长/除零结果；默认 100/45/60 合法不含该错误 ⇒ 强判别。"
+  },
+  {
+    slug: "surveying/triangulation-side",
+    inputs: { a: "-100", A: "45", B: "60" },
+    expect: ["边长 a 须为正数"],
+    ref: "本卡：边长为负须拒绝；负边长不参与正弦定理求解。默认 a=100 合法不含该错误 ⇒ 强判别。"
+  },
+  {
     slug: "surveying/bearing-from-coordinates",
     inputs: { dN: "100", dE: "" },
     expect: ["请分别填写北增量"],
@@ -214,6 +226,18 @@ const CASES = [
     inputs: { A1: "10", Am: "20", A2: "30", L: "60" },
     expect: ["1200.00"],
     ref: "棱台公式 V=L/6·(A1+4Am+A2)=60/6×(10+80+30)=1200.00 m³（默认 10/15/20/50 避开）",
+  },
+  {
+    slug: "surveying/prismoidal-volume",
+    inputs: { A1: "-5", Am: "15", A2: "20", L: "50" },
+    expect: ["断面面积不得为负"],
+    ref: "本卡：负断面积须拒绝，不得得出无实际意义的体积；面积允许 0 但不得为负，间距 L 须为正。默认 10/15/20/50 合法不含该错误 ⇒ 强判别。"
+  },
+  {
+    slug: "surveying/prismoidal-volume",
+    inputs: { A1: "10", Am: "15", A2: "20", L: "0" },
+    expect: ["间距 L 须为正数"],
+    ref: "本卡：间距为 0 触发除零/退化，须拒绝；默认 L=50 合法不含该错误 ⇒ 强判别。"
   },
   {
     slug: "surveying/grade-angle",
@@ -1113,6 +1137,7 @@ const CASES = [
   { slug: "surveying/area-calc", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-calc.html','utf8');var ok=h.indexOf('var __acaValid=false')>=0&&h.indexOf('if(!__acaValid)')>=0&&h.indexOf('当前结果无效')>=0&&h.indexOf(\"indexOf('至少')\")<0;document.getElementById('__tbProbe').textContent='ACOPY '+(ok?'OK':'BAD');"], expect: ["ACOPY OK"], ref: "复制守卫按结果有效性（__acaValid）判断，不再依赖提示文案前缀「至少」；坐标不全/退化时复制被拦截并弹中英文原因。源码断言，真实剪贴板交互由真机覆盖。" },
   { slug: "surveying/coordinate-distance-2d", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-distance-2d.html','utf8');var ok=h.indexOf('假东距')>=0&&h.indexOf('高程归算')>=0&&h.indexOf('本工具仅计算坐标平面距离')>=0&&h.indexOf('近似式')>=0;document.getElementById('__tbProbe').textContent='D2DRED '+(ok?'OK':'BAD');"], expect: ["D2DRED OK"], ref: "投影比例改正行须标明：近似式、ym 相对中央子午线（减假东距 500 km、去带号）、单位一致、不含高程归算；本工具只算坐标平面距离，不执行改化。依据 GB 50026-2020 投影变形控制与控制网归算通则。" },
   { slug: "surveying/area-25", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-25.html','utf8');var ok=h.indexOf('户型尺寸')<0&&h.indexOf('分户界址')<0&&h.indexOf('套内公摊面积计算器')>=0&&h.indexOf('不替代正式房产测绘与产权登记')>=0;document.getElementById('__tbProbe').textContent='A25SEO '+(ok?'OK':'BAD');"], expect: ["A25SEO OK"], ref: "SEO 口径收口：页面不再承诺按户型尺寸/分户界址测绘或辅助产权产籍；标题/简介/摘要/结构化数据改为套内+公摊面积核算，并注明结果依赖用户提供面积、不替代正式测绘与登记。" },
+  { slug: "surveying/area-25", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-25.html','utf8');var old=h.indexOf(\"A='+h.a\")<0;var zh=h.indexOf(\"公摊 '+h.b\")>=0;var en=h.indexOf(\"Usable '+h.a\")>=0;var act=h.indexOf(\"__a5L('Restore','恢复')\")>=0;document.getElementById('__tbProbe').textContent='A25HIST '+(old&&zh&&en&&act?'OK':'BAD');"], expect: ["A25HIST OK"], ref: "本卡：历史条目不再用含糊代号 A=/B=，改为带 m² 单位的业务字段（套内/公摊，English: Usable/Shared），恢复操作标签双语并加可访问名；探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。" },
 
   { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('Math.abs(Number((step).toFixed(__d))-step)')>=0&&h.indexOf('Math.ceil(-Math.log10(step))')<0;document.getElementById('__tbProbe').textContent='GID '+(ok?'OK':'BAD');"], expect: ["GID OK"], ref: "复核失败：L=5 步长 0.25 只留 1 位、L=30 步长 1.5 留 0 位；改为按步长能否精确表示循环选小数位。" },
   { slug: "surveying/grade-intersection-elev", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/grade-intersection-elev.html','utf8');var ok=h.indexOf('竖曲线上任一点高程')>=0&&h.indexOf('高程是相对哪里的？')>=0&&h.indexOf('1.2500 m')>=0&&h.indexOf('−0.5625 m')>=0&&h.indexOf('107.6')<0&&h.indexOf('x=380')<0&&h.indexOf('两坡度线求交点')<0;document.getElementById('__tbProbe').textContent='GIDELEV '+(ok?'OK':'BAD');"], expect: ["GIDELEV OK"], ref: "第7批：深度解析须围绕实际竖曲线计算（g1/g2/L/x → y），凸/凹两算例 1.2500 m 与 −0.5625 m；旧纵坡交点算例（起点 100 m、300 m 处 110 m、交点 x=380、高程 107.6 m，页面无此输入）已删除。" },
@@ -1252,6 +1277,7 @@ const CASES = [
   { slug: "surveying/area-coordinates", inputs: { xs: "1000000000,1000000001,1000000001,1000000000", ys: "1000000000,1000000000,1000000001,1000000001" }, expect: ["1.00"], ref: "第11批：1 m² 正方形置于 1×10⁹ 大坐标处，直接对绝对坐标做鞋带乘积相减浮点消减为 0 m²；先平移到首点局部原点后求和，面积稳定得 1.00 m²。默认 100×100 正方形 10000.00 不命中。" },
   { slug: "surveying/subtense-distance", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/subtense-distance.html','utf8');var ok=h.indexOf('ΔD/D ≈ Δφ/sin φ')>=0&&h.indexOf('视差角越大精度越低')<0&&h.indexOf('Δphi/phi; accuracy drops')<0&&h.indexOf('D=c÷[2·tan(θ/2)]')>=0&&h.indexOf('c/tan(θ)')<0;document.getElementById('__tbProbe').textContent='STACC '+(ok?'OK':'BAD');"], expect: ["STACC OK"], ref: "第11批：测角绝对误差 Δφ 固定时，D=b/[2tan(φ/2)] 微分得 ΔD/D≈Δφ/sin φ，φ 越大相对误差越小（旧写「视差角越大精度越低」方向错误）；附 1″ 测角在 2000/1000/500 m 的 0.49%/0.24%/0.12% 示例；meta 公式口径统一为 D=c÷[2·tan(θ/2)]。" },
   { slug: "surveying/prismoidal-volume", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/prismoidal-volume.html','utf8');var ok=h.indexOf('中断面法(辛普森)断面体积估算')>=0&&h.indexOf('辛普森估算 V (米³)')>=0&&h.indexOf('不是几何棱台公式')>=0&&h.indexOf('间距中点')>=0&&h.indexOf('棱台体积 V (米³)')<0&&h.indexOf('棱台体积(辛普森)计算器')<0;document.getElementById('__tbProbe').textContent='PVNAME '+(ok?'OK':'BAD');"], expect: ["PVNAME OK"], ref: "第11批：页面由「棱台体积」改称中断面法（辛普森）断面体积估算；注明 A_m 须在间距中点、断面垂直同一测线、面积沿线二次变化，三任意面积不保证构成几何棱台，结果为数值积分估算。URL 保持不变。" },
+  { slug: "surveying/prismoidal-volume", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/prismoidal-volume.html','utf8');var dp=h.indexOf('var dp=L<1?2:(L<10?1:0)')>=0;var noRound0=h.indexOf('ll.toFixed(0)')<0;document.getElementById('__tbProbe').textContent='PVAXIS '+(dp&&noRound0?'OK':'BAD');"], expect: ["PVAXIS OK"], ref: "本卡：体积-间距曲线横轴标签按 L 大小自适应小数位（L<1 两位、L<10 一位、否则整数），不再 toFixed(0) 把 0.2/0.4 m 等小间距采样点取整；数据仍基于未取整的 ll 计算。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。" },
 ];
 
 async function main() {
