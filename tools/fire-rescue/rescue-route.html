@@ -279,15 +279,17 @@
 
 <script>
 function calc(){
-// NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
+// NUMCLR：必要输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['floors','entrances','roadWidth','vehicles'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+var __missing=__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';});
+if(__missing){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
   var scene=document.getElementById('scene').value;
-  var floors=parseInt(document.getElementById('floors').value)||1;
-  var entrances=parseInt(document.getElementById('entrances').value)||1;
+  var floors=parseInt(document.getElementById('floors').value);
+  var entrances=parseInt(document.getElementById('entrances').value);
   var hasElevator=document.getElementById('elevator').value==='1';
-  var roadWidth=parseFloat(document.getElementById('roadWidth').value)||0;
-  var vehicles=parseInt(document.getElementById('vehicles').value)||1;
+  var roadWidth=parseFloat(document.getElementById('roadWidth').value);
+  var vehicles=parseInt(document.getElementById('vehicles').value);
+  if(!Number.isInteger(floors)||floors<1||!Number.isInteger(entrances)||entrances<1||isNaN(roadWidth)||roadWidth<0||!Number.isInteger(vehicles)||vehicles<1){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 层数、出入口数、车辆数需为正整数，道路宽度需为不小于 0 的数值。</p>';return;}
 
   var sceneNames={'building':'建筑火灾','highrise':'高层建筑火灾','underground':'地下空间火灾','industrial':'工业厂房火灾','chemical':'化学品事故','traffic':'交通事故救援'};
   var routes=[];
@@ -296,19 +298,23 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   if(scene==='building'||scene==='highrise'){
     routes.push({name:'主攻路线',detail:'经主入口 → 疏散楼梯/消防电梯 → 着火层下层 → 水带铺设至着火层'});
-    routes.push({name:'辅助进攻路线',detail:'经备用出入口 → 侧翼楼梯 → 着火层上层 → 形成上下夹击'});
+    if(entrances>=2){
+      routes.push({name:'辅助进攻路线',detail:'经备用出入口 → 侧翼楼梯 → 着火层上层 → 形成上下夹击'});
+    }else{
+      checks.push('仅 1 个可用出入口：备用出入口与侧翼楼梯位置待现场确认，暂不生成上下夹击的辅助进攻路线。');
+    }
     routes.push({name:'疏散路线',detail:'经安全出口 → 疏散楼梯（远离火点）→ 首层室外安全区'});
     routes.push({name:'供水路线',detail:'消防车停靠消防水池/室外消火栓 → 水泵接合器 → 竖管供水'});
     if(floors>=10&&!hasElevator)warnings.push('高层无消防电梯，兵力投送将严重影响效率，建议增配人员轮换。');
     if(floors>=10)checks.push('设置中转供水层（建议每3~5层设1个中转点）');
   }
   if(scene==='underground'){
-    routes.push({name:'主攻路线',detail:'经主出入口 → 正压送风方向 → 逐步推进至着火区域'});
-    routes.push({name:'排烟路线',detail:'利用排烟口/通风井 → 机械排烟 → 保持进攻通道清晰'});
+    routes.push({name:'主攻路线',detail:'经主出入口 → 沿导向绳逐步推进至着火区域（送风方向待现场确认）'});
+    routes.push({name:'排烟路线',detail:'利用排烟口/通风井 → 机械排烟 → 尽量保持进攻通道清晰'});
     routes.push({name:'搜救路线',detail:'沿墙壁导向线搜索 → 标记已搜索区域 → 逐步深入'});
     routes.push({name:'撤退路线',detail:'保持进攻路线畅通，设安全员监控烟气变化'});
     warnings.push('地下空间易迷失方向，必须佩戴导向绳/热成像仪，保持通信联络。');
-    checks.push('强制正压送风，确保进攻通道无烟');
+    checks.push('现场核实是否具备正压送风/机械排烟条件；具备时组织送风排烟，保持进攻通道烟气可控，不能保证完全无烟。');
   }
   if(scene==='industrial'){
     routes.push({name:'主攻路线',detail:'上风向部署 → 经安全门进入 → 大流量泡沫/水炮压制'});

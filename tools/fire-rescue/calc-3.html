@@ -127,7 +127,7 @@
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
   <div class="formula-eq">行走时间 = 疏散距离 ÷ 行走速度；通过时间 = 人数 ÷ (单位宽度流量 × 有效宽度)；RSET = 行走 + 通过 + 预动作时间</div>
-  <p class="formula-desc" data-zh="本工具用于单位与格式换算，换算因子依据国际单位制(SI)及相关标准定义，结果保留输入精度；纯前端本地处理。 工具名称：疏散时间计算 - 消防救援在线工具。">Estimate body fat percentage by the US Navy formula.</p>
+  <p class="formula-desc" data-zh="本工具按人员流动模型估算行走时间、出口通过时间与 RSET；预动作时间可选（缺省按 0），不能为负。纯前端本地处理，结果不替代专项 ASET/RSET 评估。">Estimates walking time, exit passage time and RSET from a simplified crowd-flow model; pre-movement time is optional (defaults to 0) and cannot be negative. Runs locally; results do not replace a formal ASET/RSET assessment.</p>
 </div>
 
     <p style='font-size:13px;color:var(--text-muted);margin-bottom:16px;'>按人员流动模型，根据疏散人数、出口宽度、通行能力、行走速度和距离，估算行走时间与通过时间。</p>
@@ -277,19 +277,21 @@
 <script>
 (function(){
   const KEY = 'tb_evac_time';
-  function get(id){ return parseFloat(ToolBox.$(id).value) || 0; }
+  function raw(id){ return ToolBox.$(id).value.trim(); }
+  function numOrNull(id){ var v=raw(id); if(v==='') return null; var x=parseFloat(v); return isNaN(x)?null:x; }
   function calculate(){
-    const people = get('people');
-    const width = get('width');
-    const flow = get('flow');
-    const speed = get('speed');
-    const distance = get('distance');
-    const pre = get('preTime');
+    const people = numOrNull('people');
+    const width = numOrNull('width');
+    const flow = numOrNull('flow');
+    const speed = numOrNull('speed');
+    const distance = numOrNull('distance');
+    const preRaw = raw('preTime');
     const el = ToolBox.$('result');
-    if(people <= 0 || width <= 0 || flow <= 0 || speed <= 0 || distance < 0){
-      const __h0='<p style="color:var(--danger)">请输入有效正数。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
-      return;
-    }
+    function fail(msg){ const __h0='<p style="color:var(--danger)">'+msg+'</p>'; el.innerHTML=__h0; return; }
+    if(people===null||width===null||flow===null||speed===null||distance===null){ fail('请完整填写人数、出口宽度、通行能力、行走速度与行走距离。'); return; }
+    if(people <= 0 || width <= 0 || flow <= 0 || speed <= 0 || distance < 0){ fail('人数、宽度、通行能力、速度需为正数，行走距离不能为负。'); return; }
+    let pre = 0;
+    if(preRaw !== ''){ pre = parseFloat(preRaw); if(isNaN(pre)||pre<0){ fail('预动作时间不能为负。'); return; } }
     const tWalk = distance / speed;
     const tPass = people / (flow * width);
     const tTotal = tWalk + tPass;
@@ -312,16 +314,18 @@
         flow: ToolBox.$('flow').value,
         speed: ToolBox.$('speed').value,
         distance: ToolBox.$('distance').value,
-        pre: ToolBox.$('preTime').value
+        preTime: ToolBox.$('preTime').value
       }));
     }catch(e){}
   }
   function load(){
     try{
       const data = JSON.parse(localStorage.getItem(KEY) || '{}');
-      ['people','width','flow','speed','distance','preTime'].forEach(function(id){
+      ['people','width','flow','speed','distance'].forEach(function(id){
         if(data[id] !== undefined) ToolBox.$(id).value = data[id];
       });
+      if(data.preTime !== undefined) ToolBox.$('preTime').value = data.preTime;
+      else if(data.pre !== undefined) ToolBox.$('preTime').value = data.pre;
     }catch(e){}
   }
   document.addEventListener('DOMContentLoaded', function(){
@@ -355,7 +359,7 @@ function __evacExport(){
     var speed=parseFloat(ToolBox.$('speed').value)||0;
     var distance=parseFloat(ToolBox.$('distance').value)||0;
     var pre=parseFloat(ToolBox.$('preTime').value)||0;
-    if(people<=0||width<=0||flow<=0||speed<=0||distance<0) return;
+    if(people<=0||width<=0||flow<=0||speed<=0||distance<0||pre<0) return;
     var tWalk=distance/speed;
     var tPass=people/(flow*width);
     var tTotal=tWalk+tPass;
