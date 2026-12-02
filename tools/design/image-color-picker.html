@@ -455,7 +455,7 @@ function __applyPick(x, y){
   if(alphaEl) alphaEl.textContent = (a * 100).toFixed(1) + '%' + (a === 0 ? (en ? ' (fully transparent; RGB unreliable)' : '（全透明，原始 RGB 不可可靠恢复）') : '');
   __pickInfo(x, y);
   __pickZoom(x, y);
-  __ipcAddHistory(hex, r, g, b, hsl, x, y);
+  __ipcAddHistory(hex, r, g, b, hsl, x, y, a, data[0], data[1], data[2]);
   return true;
 }
 function __pickAt(x, y){ return __applyPick(x, y); }
@@ -514,12 +514,14 @@ function __ipcTime(t){
   function q(x){ return (x<10?'0':'')+x; }
   return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes())+':'+q(d.getSeconds());
 }
-function __ipcAddHistory(hex, r, g, b, hsl, x, y){
+function __ipcAddHistory(hex, r, g, b, hsl, x, y, alpha, rr, rg, rb){
   try{
     var arr = __ipcLoadHistory();
     // 连续取到同一颜色不重复记（方向键在同一纯色区移动时尤其明显）
-    if(arr.length && arr[0].hex === hex) return;
-    arr.unshift({ hex: hex, r: r, g: g, b: b, h: hsl.h, s: hsl.s, l: hsl.l, x: x, y: y, t: Date.now() });
+    if(arr.length && arr[0].hex === hex && arr[0].alpha === alpha) return;
+    arr.unshift({ hex: hex, r: r, g: g, b: b, h: hsl.h, s: hsl.s, l: hsl.l, x: x, y: y,
+      alpha: (typeof alpha === 'number' && isFinite(alpha)) ? alpha : 1,
+      rr: rr, rg: rg, rb: rb, t: Date.now() });
     __ipcSaveHistory(arr);
     __ipcRenderHistory();
   }catch(e){}
@@ -547,7 +549,7 @@ function __ipcRenderHistory(){
     return '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;">'
       + '<span onclick="__ipcHistoryAction(' + i + ',&quot;copy&quot;)" title="' + it.hex + '" style="width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:' + it.hex + ';flex:0 0 auto;cursor:pointer;"></span>'
       + '<div style="flex:1 1 220px;min-width:180px;font-size:13px;line-height:1.6;"><strong>' + it.hex + '</strong>'
-      + '<div style="font-size:11.5px;color:var(--text-muted);">rgb(' + it.r + ', ' + it.g + ', ' + it.b + ') · ' + hsl + ' · x=' + it.x + ', y=' + it.y + ' · ' + __ipcTime(it.t) + '</div></div>'
+      + '<div style="font-size:11.5px;color:var(--text-muted);">rgb(' + it.r + ', ' + it.g + ', ' + it.b + ') · ' + hsl + (typeof it.alpha === 'number' ? ' · α=' + (it.alpha * 100).toFixed(1) + '%' : '') + ' · x=' + it.x + ', y=' + it.y + ' · ' + __ipcTime(it.t) + '</div></div>'
       + '<button type="button" class="btn" style="font-size:12px;padding:3px 9px;" onclick="__ipcHistoryAction(' + i + ',&quot;restore&quot;)">' + (en?'Restore':'恢复') + '</button>'
       + '<button type="button" class="btn" style="font-size:12px;padding:3px 9px;" onclick="__ipcHistoryAction(' + i + ',&quot;copy&quot;)">' + (en?'Copy':'复制') + '</button>'
       + '<button type="button" class="btn" style="font-size:12px;padding:3px 9px;" onclick="__ipcHistoryAction(' + i + ',&quot;remove&quot;)">' + (en?'Delete':'删除') + '</button>'
@@ -592,8 +594,16 @@ function __ipcHistoryAction(i, action){
     document.getElementById('hex').textContent = it.hex;
     document.getElementById('rgb').textContent = 'rgb(' + it.r + ', ' + it.g + ', ' + it.b + ')';
     document.getElementById('hsl').textContent = 'hsl(' + it.h + ', ' + it.s + '%, ' + it.l + '%)';
-    var rg = document.getElementById('rgba'); if(rg) rg.textContent = '—（历史仅存合成色）';
-    var al = document.getElementById('alpha'); if(al) al.textContent = '—';
+    var rg = document.getElementById('rgba');
+    if(rg){
+      if(typeof it.alpha === 'number' && it.rr != null){ rg.textContent = 'rgba(' + it.rr + ', ' + it.rg + ', ' + it.rb + ', ' + it.alpha.toFixed(3) + ')'; }
+      else { rg.textContent = '—（历史仅存合成色）'; }
+    }
+    var al = document.getElementById('alpha');
+    if(al){
+      if(typeof it.alpha === 'number'){ al.textContent = (it.alpha * 100).toFixed(1) + '%' + (it.alpha === 0 ? (en ? ' (fully transparent; RGB unreliable)' : '（全透明，原始 RGB 不可可靠恢复）') : ''); }
+      else { al.textContent = '—'; }
+    }
     ToolBox.showToast(en?'Restored '+it.hex:'已恢复 '+it.hex, 'success');
   }
 }
@@ -606,9 +616,10 @@ function __ipcExportHistory(){
   var arr = __ipcLoadHistory();
   var en = __ipcIsEn();
   if(!arr.length){ ToolBox.showToast(en?'No history to export':'暂无历史可导出','warning'); return; }
-  var lines = ['HEX,R,G,B,H,S,L,X,Y,Time'];
+  var lines = ['HEX,R,G,B,H,S,L,Alpha,X,Y,Time'];
   arr.forEach(function(it){
-    lines.push([it.hex, it.r, it.g, it.b, it.h, it.s, it.l, it.x, it.y, __ipcTime(it.t)].join(','));
+    var alpha = (typeof it.alpha === 'number') ? it.alpha.toFixed(3) : '';
+    lines.push([it.hex, it.r, it.g, it.b, it.h, it.s, it.l, alpha, it.x, it.y, __ipcTime(it.t)].join(','));
   });
   var blob = new Blob(['\ufeff' + lines.join('\r\n')], {type:'text/csv;charset=utf-8'});
   var url = URL.createObjectURL(blob);
