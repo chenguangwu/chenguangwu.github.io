@@ -6982,6 +6982,12 @@ const CASES = [
     ref: "RFC 7519 NumericDate：exp=0 是合法且已过期（1970-01-01T00:00:00Z），不得按 truthy 跳过。header/`payload`（`{\"exp\":0}`）base64url 去填充 + 空签名；默认样例 exp 在未来，不含「已过期」。",
   },
   {
+    slug: "it/jwt-debugger",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-debugger.html','utf8');var i=h.indexOf('async function generateJwt()');var seg=h.slice(i,h.indexOf('function simpleHmac'));var ok=seg.indexOf('Array.isArray(parsed)')>=0&&seg.indexOf('typeof parsed')>=0&&/outEl\.value = ''/.test(seg);document.getElementById('__tbProbe').textContent='JWTOBJ '+(ok?'OK':'BAD');"],
+    expect: ["JWTOBJ OK"],
+    ref: "生成载荷类型校验：JSON.parse 后必须为非 null、非数组的 JSON 对象；数组/null/字符串拒绝并清空旧输出，不保留上一次生成的 token。"
+  },
+  {
     slug: "it/og-meta-tag-generator",
     inputs: { f_title: "T", f_desc: "D", f_url: "https://e.com/", f_site: "S", f_type: "website" },
     clicks: ["build()"],
