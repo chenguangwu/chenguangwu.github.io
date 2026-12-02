@@ -4909,6 +4909,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "F-N130 防回归锁：1234567890 校验和 210 mod 11 = 1（应为 0），源 ISBN-10 非法 ⇒ 结果区不得生成对应 ISBN-13。默认 978 前缀走 13 位分支不命中。源码 HEAD 已修，本锁防未来把「对应 ISBN-13」无条件输出的退化。",
   },
   {
+    slug: "finance/isbn-validator",
+    inputs: { isbnInput: "9780306406158" },
+    clicks: ["validate()"],
+    expect: ["源 ISBN-13 校验未通过，不生成对应 ISBN-10"],
+    ref: "ISBN-13 反例：有效号 9780306406157 末位改为 8，校验位不匹配；源 ISBN-13 非法时不得生成对应 ISBN-10，两个入口判断须一致。",
+  },
+  {
     slug: "finance/iban-validator",
     inputs: { ibanInput: "ZZ121234567890" },
     expect: ["国家代码未收录，仅完成数学校验，不能判定有效"],
