@@ -34,6 +34,12 @@ const CASES = [
   },
   {
     slug: "life/parking-fee",
+    inputs: { hours: "0.5", rate: "10", free: "1", cap: "0", firstHours: "1", firstFee: "10" },
+    expect: ["0.00"],
+    ref: "免费时长内（停 0.5h、免 1h，计费时长 0）：旧实现只要配置了首段一口价仍无条件加收 10 元；现仅在有正计费时长时计首段费，全额免费 ⇒ 0.00，不出现首段一口价。",
+  },
+  {
+    slug: "life/parking-fee",
     inputs: { hours: "36", rate: "10", free: "0", cap: "60" },
     expect: ["120.00", "封顶已生效", "第 2 日"],
     ref: "LF-N10 跨 2 个计费日（未填开始时间 ⇒ 每 24h 一日）：第 1 日 24h × 10 = 240 → 封顶 60；"
@@ -1396,6 +1402,12 @@ const CASES = [
     inputs: { inputVal: "10" },
     expect: ["0.001 pct"],
     ref: 'base=v ppm; pct=base/10000'
+  },
+  {
+    slug: "life/concentration-converter",
+    inputs: { inputVal: "150", fromUnit: "pct" },
+    expect: ["质量/体积分数不能超过 100%"],
+    ref: "百分比口径输入 150%：质量/体积分数超过 100% 无物理意义；旧实现仅拒负数、按比例外推（150%→1500000 ppm），现拦截提示。默认 ppm 口径不命中 ⇒ 强判别。"
   },
   {
     slug: "life/concentration-converter",
@@ -2766,6 +2778,20 @@ const CASES = [
        + "现同步复位为提示语并禁用复制按钮。默认 200 g 正常出结果、不含该提示 ⇒ 强判别。",
   },
 
+  {
+    slug: "life/candle-burn-time",
+    clicks: ["document.getElementById('dailyHours').value='';calc();"],
+    expect: ["每天使用小时数须为 0.1–24 之间的数值"],
+    ref: "清空每日使用时长：旧实现空值静默按 4 小时计算；现空值判非法并停算提示。默认 4 h 正常出结果 ⇒ 强判别。",
+  },
+
+  {
+    slug: "life/candle-burn-time",
+    inputs: { dailyHours: "0.01" },
+    expect: ["每天使用小时数须为 0.1–24 之间的数值"],
+    ref: "0.01 h 低于下限 0.1：旧守卫仅 ≤0 即放行；现 <0.1 判越界并停算。",
+  },
+
   // ── 长度换算：交换单位真正互换（LF-N50）────────────────────────
   {
     slug: "life/length-converter",
@@ -2997,6 +3023,13 @@ const CASES = [
     expect: ["PARSE=2024-02-29"],
     ref: "同上：周期提醒的下次日期基于本地闰日解析，2 月 29 日往返不偏移；旧 UTC 解析在负时区回退一天。"
        + "默认提醒列表不含 PARSE 串。",
+  },
+
+  {
+    slug: "life/reminder-cycle",
+    clicks: ["applyApplPreset('hood');var v=document.getElementById('applType').value;document.getElementById('__tbProbe').textContent='REMPRESET '+(v==='range_hood'?'OK':'BAD');"],
+    expect: ["REMPRESET OK"],
+    ref: "油烟机预设：旧实现按中文类型名匹配 option.value，而 value 存的是类型 ID（range_hood），预设无法选中对应类型；现直接按 ID 填值 ⇒ applType=range_hood。默认态无探针串。",
   },
 
   // ── 日期差（闰日跨年：本地年月日构造 + 含开始日）────────────────
