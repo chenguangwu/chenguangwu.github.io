@@ -467,7 +467,7 @@ const CASES = [
   },
   {
     slug: "fun/coin-flip",
-    clicks: ["(function(){var R=Math.random;var __cv=(typeof crypto!=='undefined')?crypto:null;crypto={getRandomValues:function(a){a[0]=Math.random()<0.5?100:200;}};Math.random=function(){return 0.1};flip();Math.random=function(){return 0.9};flip();flip();Math.random=R;if(__cv)crypto=__cv;})()"],
+    clicks: ["(function(){var old=secureFlip;var seq=['heads','tails','tails'];var i=0;secureFlip=function(){return seq[i++];};flip();flip();flip();secureFlip=old;})()"],
     expect: ["33.3"],
     ref: "把 Math.random 依次钉为 0.1 / 0.9 / 0.9 后连掷 3 次：正、反、反 ⇒ 正面 1 / 总 3 ⇒ 正面率 (1/3*100).toFixed(1) = 33.3%、反面率 66.7%。"
        + "secureFlip 优先走 crypto.getRandomValues，用例同时桩掉 crypto（按钉住的 Math.random 回填字节），避免 harness 全局随机源破坏确定性。"

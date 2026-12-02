@@ -35,6 +35,23 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "woodworking/board-feet",
+  "inputs": {
+    "thicknessIn": "1",
+    "widthIn": "6",
+    "lengthFt": "8",
+    "quantity": "2",
+    "price": "2"
+  },
+  "clicks": [
+    "calcBF();document.getElementById('thicknessIn').value='0';calcBF();document.getElementById('__tbProbe').textContent='BFINVALID '+(__lastBF===null?'OK':'BAD');"
+  ],
+  "expect": [
+    "BFINVALID OK"
+  ],
+  "ref": "无效尺寸必须清空 __lastBF，防止导出当前明细时带出上一次有效结果"
+},
+{
   "slug": "woodworking/moisture-content",
   "inputs": {
     "wetWeight": "180",
@@ -193,7 +210,7 @@ const CASES = [
 {
   slug:"woodworking/board-feet",
   inputs:{convertValue:"100",fromUnit:"bf"},
-  clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));calcConvert();var rows=null,name='';globalThis.TBKit={util:{isEn:function(){return false;}},export:{csv:function(n,r){name=n;rows=r;}}};exportCurrent();var ok=name==='board-feet-convert.csv'&&rows&&rows[1][1].indexOf('100.0000')>=0;document.getElementById('__tbProbe').textContent='BFEXPC '+(ok?'OK':'BAD '+name+'|'+(rows?JSON.stringify(rows):'norows'));"],
+  clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));calcConvert();var rows=null,name='';globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){name=n;rows=r;}}};exportCurrent();var ok=name==='board-feet-convert.csv'&&rows&&rows[1][1].indexOf('100.0000')>=0;document.getElementById('__tbProbe').textContent='BFEXPC '+(ok?'OK':'BAD '+name+'|'+(rows?JSON.stringify(rows):'norows'));"],
   expect:["BFEXPC OK"],
   ref:"换算有效：100 BF 导出换算 CSV（板英尺 100.0000），不回退板英尺模式历史表。"
 },
@@ -230,7 +247,7 @@ async function main() {
       if (r.ok) { pass++; }
       else {
         fails.push(c.slug);
-        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        console.log("❌ " + c.slug + " [" + String(c.ref||"").slice(0,60) + "]  " + (r.why || "no expect match"));
         if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
         if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
       }

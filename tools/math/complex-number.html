@@ -291,8 +291,8 @@ function cxDiv(a,b){
   return cx((ar*br+ai*bi)/d,(ai*br-ar*bi)/d);
 }
 function cxConj(a){return cx(a.re,-a.im);}
-function cxAbs(a){return Math.sqrt(a.re*a.re+a.im*a.im);}
-function cxArg(a){return Math.atan2(a.im,a.re);}
+function cxAbs(a){return Math.hypot(a.re,a.im);}
+function cxArg(a){if(a.re===0&&a.im===0)return null;return Math.atan2(a.im,a.re);}
 function fmtIm(v){
   if(v===0)return '';
   if(v===1)return 'i';
@@ -311,28 +311,33 @@ function fmt(v){
   return parseFloat(v.toFixed(6)).toString();
 }
 function fmtAngle(rad){
+  if(rad==null)return '未定义 (undefined)';
   const deg=rad*180/Math.PI;
   return fmt(rad)+' rad ('+fmt(deg)+'°)';
 }
 function getA(){return cx(parseFloat(document.getElementById('aRe').value)||0,parseFloat(document.getElementById('aIm').value)||0);}
 function getB(){return cx(parseFloat(document.getElementById('bRe').value)||0,parseFloat(document.getElementById('bIm').value)||0);}
+var currentOp='';
 function recalc(){
   const a=getA(),b=getB();
   const __h0='|A|='+fmt(cxAbs(a))+'，θ='+fmtAngle(cxArg(a));if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('aPolar').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('aPolar').innerHTML=__h0;
   const __h1='|B|='+fmt(cxAbs(b))+'，θ='+fmtAngle(cxArg(b));if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('bPolar').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('bPolar').innerHTML=__h1;
   drawPlane(a,b);
+  if(currentOp){doOp(currentOp);}
 }
 function doOp(op){
   const out=document.getElementById('output');
   const a=getA(),b=getB();
-  let result,label;
+  let result=null,label=null;
   if(op==='add'){result=cxAdd(a,b);label='A + B';}
   else if(op==='sub'){result=cxSub(a,b);label='A − B';}
   else if(op==='mul'){result=cxMul(a,b);label='A × B';}
   else if(op==='div'){result=cxDiv(a,b);label='A ÷ B';if(!result){const __h2=err(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Division by zero: B = 0":"除零错误：B = 0"));if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;return;}}
   else if(op==='conjA'){result=cxConj(a);label='共轭 Ā';}
-  else if(op==='absA'){const __h3='<div class="cx-display">|A| = √('+fmt(a.re)+'² + '+fmt(a.im)+'²) = '+fmt(cxAbs(a))+'</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;return;}
+  else if(op==='absA'){currentOp='absA';const __h3='<div class="cx-display">|A| = √('+fmt(a.re)+'² + '+fmt(a.im)+'²) = '+fmt(cxAbs(a))+'</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;return;}
   else if(op==='pow2A'){result=cxMul(a,a);label='A²';}
+  if(!label){out.innerHTML='';return;}
+  currentOp=op;
   const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const __h4='<div class="cx-display">'+label+' = '+fmtCx(result)+'</div>'+
     '<div class="polar-display">'+(__en?'Polar: ':'极坐标：')+'r = '+fmt(cxAbs(result))+(__en?', θ = ':'，θ = ')+fmtAngle(cxArg(result))+'</div>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h4;
@@ -508,7 +513,9 @@ function __complex_numberRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                doOp();
+                var op=rec.__op;
+                if(!op){var t=String(rec[rk]||'');var maps=[['A + B','add'],['A − B','sub'],['A × B','mul'],['A ÷ B','div'],['共轭 Ā','conjA'],['A²','pow2A'],['B²','pow2B']];for(var mi=0;mi<maps.length;mi++){if(t.indexOf(maps[mi][0])===0){op=maps[mi][1];break;}}}
+                doOp(op||'');
             }catch(e2){}
             __complex_number_skip=false;
         });
@@ -548,6 +555,7 @@ function __complex_numberExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__op=currentOp;
     rec.__tbScore=__complex_numberScore(res);
     TBKit.history.record(rec);
     __complex_numberRender(keys,rk,en);
@@ -570,7 +578,7 @@ function __complex_numberPresets(){
     TBKit.preset.bar('#complex_numberPresets',[{label:'默认参数',labelEn:'Default',values:{'aRe':'3', 'aIm':'4', 'bRe':'1', 'bIm':'-2'}},
   {"label":"(3+4i)×(1−2i)","labelEn":"(3+4i)x(1-2i)","values":{"aRe":"3","aIm":"4","bRe":"1","bIm":"-2"}},
   {"label":"(5−2i)×(3+3i)","labelEn":"(5-2i)x(3+3i)","values":{"aRe":"5","aIm":"-2","bRe":"3","bIm":"3"}},
-  {"label":"(0+1i)×(0−1i) 得实数","labelEn":"i x (-i) real","values":{"aRe":"0","aIm":"1","bRe":"0","bIm":"-1"}}],function(){ doOp('mul'); });
+  {"label":"(0+1i)×(0−1i) 得实数","labelEn":"i x (-i) real","values":{"aRe":"0","aIm":"1","bRe":"0","bIm":"-1"}}],function(){ recalc(); doOp('mul'); });
 }
 var __complex_number_f0=(typeof doOp==='function')?doOp:null;
 if(__complex_number_f0){
