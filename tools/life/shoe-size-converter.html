@@ -329,15 +329,21 @@ function convert(){
     const __h1='<p style="color:var(--danger);">输入值无效</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
     return;
   }
-  const kids = group === 'child' || mm < 200;
+  // 成人美码/英码公式在脚长 ≤200 mm 时会得出 0 或负码（如 200 mm → 美男 0、英码 -1），
+  // 该边界一并归入儿童/小脚范围，美码/英码标「不适用」，仅保留中国码/欧盟码近似对照。
+  const kids = group === 'child' || mm <= 200;
   let html = `<p>基准脚长：<strong>${fmt(mm)} mm</strong>${kids?'（儿童 / 小脚范围）':''}</p>`;
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   Object.keys(labels).forEach(k => {
     if(k !== type){
-      if(kids && (k === 'us_m' || k === 'us_w' || k === 'uk')){
+      const out = fromMm(mm, k);
+      const isAdultUSUK = (k === 'us_m' || k === 'us_w' || k === 'uk');
+      // 成人美码/英码公式得出 0 或负码时同样标「不适用」，避免把非正尺码当成可用对照。
+      const nonPos = isAdultUSUK && isFinite(out) && out <= 0;
+      if((kids && isAdultUSUK) || nonPos){
         html += `<p>${labels[k]}：<strong style="color:var(--warning);">${__en?'Not applicable — use the brand kids\' size chart':'不适用——请查品牌儿童尺码表'}</strong></p>`;
       } else {
-        html += `<p>${labels[k]}：<strong>${fmt(fromMm(mm, k))}</strong></p>`;
+        html += `<p>${labels[k]}：<strong>${fmt(out)}</strong></p>`;
       }
     }
   });

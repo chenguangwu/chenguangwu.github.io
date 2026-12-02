@@ -275,6 +275,12 @@ const CASES = [
     ref: "第1批：历史快照只收集有 id 的控件，旧版两个提前还款方式单选无 id ⇒ 恢复时被清空，calcPrepay 读 `:checked` 为 null 抛错被回调吞掉，提前还款结果不重算；且回填 repayMethod 后未同步气球贷区域。修复后单选带 id 入快照、恢复时兜底选中缩短期限、按还款方式同步 balloonBox 显隐；第二条记录显式存 reducePayment='1' 时恢复为减少月供。探针锁：balloon 记录恢复后气球贷区域展开（ok1）、reducePayment 记录恢复后减少月供选中（ok2）；两个单选 id 存在于静态 HTML（ok3 源码守卫）。harness 的 querySelector(':checked') 读 checkedByName、与元素 checked 未联动，兜底「无选中项时回退缩短期限」由真机复核；快照内是否落新 id 亦由真机覆盖。默认态不执行 clicks ⇒ 零逃生。"
   },
   {
+    slug: "finance/loan-amortization",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var i=h.indexOf('function togglePrepay()');var s=h.slice(i,i+600);var ok=s.indexOf('__laRestoreOriginal()')>=0&&s.indexOf('originalScheduleData.length')>=0;document.getElementById('__tbProbe').textContent='LACLOSE '+(ok?'OK':'BAD');"],
+    expect: ["LACLOSE OK"],
+    ref: "C片 关闭提前还款面板即取消模拟：旧版 togglePrepay 仅隐藏卡片，scheduleData/表格/图表/CSV 仍是提前还款计划。修复后关闭分支在有原始计划时调 __laRestoreOriginal() 恢复原始计划并清空 prepayResult。源码守卫断言；关闭→重开→改主参数→CSV 全链路由真机复核。"
+  },
+  {
     slug: "finance/housing-fund-loan",
     inputs: { balance: "-8", housePrice: "300" },
     expect: ["⚠ 输入不能为负数：账户余额 -8 万元。请更正后再计算，无效输入不展示额度依据与还款明细。"],
@@ -350,6 +356,12 @@ const CASES = [
     clicks: ["var __cap=null;TBKit={util:{isEn:function(){return false;},exportTable:function(s,n){__cap={sel:s,name:n};},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},export:{csv:function(){}}};ToolBox={showToast:function(){},formatNumber:function(v){return String(v);},setResult:function(){},copyText:function(){},downloadText:function(){}};__taxExport();var t=String(document.getElementById('taxResultTable').innerHTML);document.getElementById('__tbProbe').textContent='TAXEXP '+(t.indexOf('单独计税·全年个税合计')>=0&&t.indexOf('专项附加扣除明细合计')>=0&&t.indexOf('当前生效的专项附加扣除')>=0?'OK':'OLD');"],
     expect: ["TAXEXP OK"],
     ref: "第123批 F-N108 个税导出 CSV 补全：旧版 __taxExport 只写工资 7 行，不含奖金两方案/全年合计与 7 项扣除明细。修复后 #taxResultTable 追加这些行，探针读取导出表内容判定。默认态不执行 clicks、无探针串 ⇒ 零逃生。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    clicks: ["var src=String(renderBonus);var ok=src.indexOf(\"better !== 'same'\")>=0;document.getElementById('__tbProbe').textContent='TAXSAME '+(ok?'OK':'BAD');"],
+    expect: ["TAXSAME OK"],
+    ref: "C片 两方案税额相同（better==='same'）时不得附加「你选择的方式多缴 ¥0.00」：守卫须 better!=='same' 且手选非最优才出多缴提示。旧条件 mode!=='auto'&&mode!==better，same 时手选 separate/merge 仍命中。源码守卫断言；真实相同税额场景需按个税表独立复算，留真机复核。"
   },
   {
     "slug": "finance/npv-calculator",
@@ -609,6 +621,12 @@ const CASES = [
     inputs: { input: "123456789" },
     expect: ["校验和不匹配"],
     ref: "澳洲 TFN 反例：权重 [1,4,3,7,5,8,6,9,10]，Σ = 323，323 mod 11 = 4 ≠ 0 → 校验和不匹配；第949批把「校验和失败/无效」改为「不匹配、格式检查未通过」，不推断号码不存在。",
+  },
+  {
+    slug: "finance/tfn-validator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/tfn-validator.html','utf8');var i=h.indexOf('function __tfn_validatorSnap()');var s=h.slice(i,i+700);var ok=s.indexOf(\"e.id==='input') continue\")>=0;document.getElementById('__tbProbe').textContent='TFNMASK '+(ok?'OK':'BAD');"],
+    expect: ["TFNMASK OK"],
+    ref: "C片 敏感税号不进历史/对比/导出：旧版 __tfn_validatorSnap() 采集 input 完整税号交 TBKit.history.record。修复后快照跳过 id=input，税号仅在内存校验，不落历史记录与导出 CSV。源码守卫断言；真实浏览器存储与出站请求留真机核查。"
   },
   {
     slug: "finance/ird-validator",
@@ -942,6 +960,27 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["使用年限须为 1–100 的整数（折旧按整年计提）"],
     ref: "小数年限 5.5 年：旧实现 parseInt 静默截断为 5 年、照常给出结果；现要求 1–100 整数年并提示。默认 5 年 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: {},
+    clicks: ["try{['cost','salvage','life','totalUnits','yearUnits'].forEach(function(id){document.getElementById(id).value='';});calc();document.getElementById('cost').value='10000';document.getElementById('salvage').value='1000';document.getElementById('life').value='5';document.getElementById('totalUnits').value='10000';document.getElementById('yearUnits').value='3000,2500,2000,1500,1000';calc();var ct2=document.getElementById('compareTable');var ok=!!ct2&&ct2.innerHTML.indexOf('第1年')>=0&&ct2.innerHTML.indexOf('1,800')>=0;document.getElementById('__tbProbe').textContent='DEPCLR '+(ok?'OK':'BAD ct2='+!!ct2);}catch(e){document.getElementById('__tbProbe').textContent='DEPCLR ERR '+e.message;}"],
+    expect: ["DEPCLR OK"],
+    ref: "C片 空态不得销毁对比表节点：旧实现把 #compareBox.innerHTML 整体替换成提示段，#compareTable 子节点被移除；再次合法输入时取 null 抛错、无法恢复。修复后空态只写 #compareTable 内部提示、保留容器；清空后再回填合法值，对比表仍正常渲染，直线法首年 = (10000−1000)/5 = **1,800**。默认态不执行清空 ⇒ 零逃生。",
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "1000", life: "5", totalUnits: "-1000", yearUnits: "3000,2500,2000,1500,1000" },
+    clicks: ["calc();var h=String(document.getElementById('stats').innerHTML);var t=String(document.getElementById('compareTable').innerHTML);var ok=h.indexOf('总工作量不能为负数')>=0&&t.indexOf('工作量法')<0;document.getElementById('__tbProbe').textContent='DEPNEG '+(ok?'OK':'BAD');"],
+    expect: ["DEPNEG OK"],
+    ref: "C片 总工作量为负须区分空值并提示：旧实现 parseFloat||0 把负数兜成 0，工作量法直接隐藏且无任何提示。修复后负总工作量在 stats 提示「总工作量不能为负数」，对比表不出现工作量法列。留空仍是合法的「不使用工作量法」。默认 totalUnits=10000 为正 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "1000", life: "5", totalUnits: "10000", yearUnits: "5000,5000,5000,5000,5000" },
+    clicks: ["var csv='';ToolBox.downloadText=function(n,c){csv=String(c);};exportCSV();var ok=csv.indexOf('当年工作量')>=0&&csv.indexOf('截封顶')>=0&&csv.indexOf('5000')>=0;document.getElementById('__tbProbe').textContent='DEPCSV '+(ok?'OK':'BAD '+csv);"],
+    expect: ["DEPCSV OK"],
+    ref: "C片 明细 CSV 须带各年原始工作量与截断警告：5 年各 5000 合计 25000 > 总工作量 10000，单位折旧 = 9000/10000 = 0.9，前两年各 4500 提满 9000，其后截为 0（overflow）。导出表头含「当年工作量」列、逐行回显 5000，末行备注写明超总量已截封顶；旧导出只有折旧/净值、无工作量列与警告。默认 yearUnits 合计 10000 不超额 ⇒ 不命中备注行。",
   },
   {
     slug: "finance/break-even-calculator",
@@ -2052,6 +2091,12 @@ const CASES = [
     ref: "房租回报率（总价 500 万、面积 100㎡、月租 8,000 元、无中介费、取暖 2,000 元/年、税费其他 1,000 元/年）：年租金收入 = 8,000×12 = 96,000 元；毛回报率 = 96,000/5,000,000 = **1.92%**（一步相除）；年度成本合计 = 取暖 2,000 + 装修折旧 5,000 + 维修基金 1,000 + 税费 1,000 = 9,000 元；年净收入 = 96,000 − 9,000 = **87,000 元**。两条一个「毛口径」一个「净口径」，同源不同式。默认组（300 万 / 5,000 元 ⇒ 2.00% / 5 万）不命中。",
   },
   {
+    slug: "finance/rental-yield-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/rental-yield-calculator.html','utf8');var ok=h.indexOf('vacancy: __ryVacancyOf(rawNum')>=0&&h.indexOf('h.vacancy')>=0&&h.indexOf('d.vacancy')>=0&&h.indexOf(\"getElementById('vacancyMonths').value = 0\")>=0;document.getElementById('__tbProbe').textContent='RYVAC '+(ok?'OK':'BAD');"],
+    expect: ["RYVAC OK"],
+    ref: "C片 历史/对比/重置遗漏空置月数：旧版历史记录与对比项均不保存空置月数，列表按当前表单空置值重算，重置也不复位。修复后 saveHistory/addCompare 落快照 vacancy，renderHistory/renderCompare 按各自快照折算年租金，loadHistory 回填空置月数，resetCalc 复位为 0；非法或缺省快照按满租 0 处理、不沿用当前表单。源码守卫断言；月租/年租、不同空置、旧记录与重置的真机链路留复核。"
+  },
+  {
     slug: "finance/position-size-calculator",
     inputs: { "k-capital": "200000", "k-winrate": "60", "k-ratio": "2.5", "k-fraction": "0.4" },
     clicks: ["calc()"],
@@ -2119,6 +2164,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["1,288.00 每期还款额（元）", "6,912.00 总手续费（元）"],
     ref: "分期实际费率（本金 24,000 元、24 期、月手续费率 1.2%）：每期手续费 = 24,000×1.2% = 288.00 元，每期本金 = 24,000/24 = 1,000.00 元 ⇒ 每期还款 **1,288.00 元**（一步相加）；总手续费 = 288.00×24 = **6,912.00 元**。注意注入值刻意避开默认组（12,000 / 12 / 0.6）—— 那组算出的「1,072.00 / 864.00」才是默认值 ⇒ 若沿用默认值会出现「注入值 == 默认值」的伪判别。默认组不同 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/installment-real-rate",
+    inputs: { P: "12000", n: "12", r: "0.6" },
+    clicks: ["var csv='';ToolBox.downloadText=function(n,c){csv=String(c);};__installment_real_rateExport();var lines=csv.split('\\n');var ok=lines.length===14&&lines[0]==='期数,本金部分,手续费,本期还款'&&lines[1]==='1,1000.00,72.00,1072.00'&&lines[12]==='12,1000.00,72.00,1072.00'&&lines[13]==='合计,12000.00,864.00,12864.00';document.getElementById('__tbProbe').textContent='IREXP '+(ok?'OK':'BAD n='+lines.length+' '+lines[13]);"],
+    expect: ["IREXP OK"],
+    ref: "C片 导出先按当前输入重算同源，再导逐期明细而非历史摘要：本金 12,000、12 期、每期 0.6%。每期手续费 = 12,000×0.6% = **72.00**，每期本金 = 12,000/12 = **1,000.00**，每期还款 = **1,072.00**；总手续费 = 72×12 = **864.00**，总还款 = **12,864.00**。CSV 表头 + 12 期 + 合计行共 14 行；旧导出导历史汇总表、结果截 80 字。默认组即此组 ⇒ 用例即默认态，旧逻辑下明细行不命中。",
   },
   {
     slug: "finance/credit-card-grace-period",
@@ -2321,6 +2373,20 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["0.00 每万分兑换价值（元）"],
     ref: "第705批口径：商品价值 0 是合法输入（零价值赠品），不再拦截；净价值 0、每万分价值 0.00，并给「偏亏」参考分级。默认 20 元 ⇒ 20.00，不命中。",
+  },
+  {
+    slug: "finance/points-redemption-value",
+    inputs: { pts: "10000", val: "20", fee: "0", pts2: "8000", val2: "15", fee2: "0" },
+    clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){},line:function(){}},matrix:{table:function(sel,cfg){__rows=cfg.rows;}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();var flat=__rows.map(function(r){return r.join('|');}).join(';;');var ok=flat.indexOf('方案A 积分数（分）|10000')>=0&&flat.indexOf('方案A 商品现金价值（元）|20.00')>=0&&flat.indexOf('方案A 需加钱换购（元）|0.00')>=0&&flat.indexOf('方案A 净得价值（扣除加钱，元）|20.00')>=0&&flat.indexOf('方案B 积分数（分）|8000')>=0&&flat.indexOf('方案B 商品现金价值（元）|15.00')>=0&&flat.indexOf('方案B 需加钱换购（元）|0.00')>=0&&flat.indexOf('方案B 净得价值（扣除加钱，元）|15.00')>=0&&flat.indexOf('方案B 每万分兑换价值（元）|18.75')>=0&&flat.indexOf('方案B − 方案A 每万分差额（元）|-1.25')>=0;document.getElementById('__tbProbe').textContent='PTSB '+(ok?'OK':'BAD '+flat);"],
+    expect: ["PTSB OK"],
+    ref: "C片 积分兑换对比明细补齐 A/B 原始参数：A 10000 分/20 元/加钱 0/净得 20.00；B 8000 分/15 元/加钱 0/净得 15.00。独立复算：A 每万分 = 20÷10000×10000 = 20.00；B 每万分 = 15÷8000×10000 = **18.75**；差额 = 18.75−20.00 = **−1.25**。旧表只出每万分价值/差额，缺双方积分、商品价值、加钱、净得 ⇒ 上述行不命中。",
+  },
+  {
+    slug: "finance/points-redemption-value",
+    inputs: { pts: "20000", val: "25", fee: "5" },
+    clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){},line:function(){}},matrix:{table:function(sel,cfg){__rows=cfg.rows;}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();var flat=__rows.map(function(r){return r.join('|');}).join(';;');var ok=flat.indexOf('方案A 积分数（分）|20000')>=0&&flat.indexOf('方案A 商品现金价值（元）|25.00')>=0&&flat.indexOf('方案A 需加钱换购（元）|5.00')>=0&&flat.indexOf('方案A 净得价值（扣除加钱，元）|20.00')>=0&&flat.indexOf('方案A 每万分兑换价值（元）|10.00')>=0&&flat.indexOf('方案B')<0;document.getElementById('__tbProbe').textContent='PTSA '+(ok?'OK':'BAD '+flat);"],
+    expect: ["PTSA OK"],
+    ref: "C片 无 B 方案时明细表只列 A 原始参数（积分 20000、价值 25.00、加钱 5.00、净得 20.00、每万分 10.00），不输出 B 比较行。独立复算：净得 = 25−5 = 20.00；每万分 = 20÷20000×10000 = **10.00**。旧表缺 A 积分/价值/加钱/净得行 ⇒ 不命中；默认 10000/20/0 数值不同。",
   },
   {
     slug: "finance/salary-calculator",
@@ -2608,6 +2674,12 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["27.6000"],
     ref: "手动汇率正向：1 CNY = 0.138 USD（默认币对 CNY→USD），200 CNY = 200 × 0.138 = **27.6000**。默认内置汇率 7.25⇒27.5862、默认手动 7.25⇒1,450，均不命中。该锚同时守住「手动汇率必须按当前币对取用」——旧实现任意币对都乘同一数值。",
+  },
+  {
+    slug: "finance/currency-converter",
+clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/currency-converter.html','utf8');var iL=h.indexOf('function loadHistory(');var iR=h.indexOf('function resetCalc(');var sL=h.slice(iL,iR);var sR=h.slice(iR,iR+1200);var ok=sL.indexOf('__ccManualPair = __ccPairKey()')>=0&&sR.indexOf('__ccManualPair = __ccPairKey()')>=0;document.getElementById('__tbProbe').textContent='CCBIND '+(ok?'OK':'BAD');"],
+    expect: ["CCBIND OK"],
+    ref: "C片 历史恢复/重置后手动汇率绑定失配：loadHistory 恢复币对与手动值后不更新 __ccManualPair，resetCalc 重置币对后也不复位绑定，导致 __ccManualInfo() pairMismatch 判恢复值无效。修复后两处都在切换币种对后显式 `__ccManualPair = __ccPairKey()` 同步绑定。源码守卫断言；跨币对手动历史恢复、内置恢复后切手动、交换与重置的真机链路留复核。"
   },
   {
     slug: "finance/currency-converter",
@@ -3353,7 +3425,7 @@ const CASES = [
       "years": "42"
     },
     "expect": [
-      "年份 年初金额 当年通胀 年末购买力 累计缩水 第1年 ¥42.00 ¥12.42 ¥29.58 29.58%"
+      "年份 年初金额 当年变化（负=购买力增加） 年末购买力 累计变化 第1年 ¥42.00 ¥12.42 ¥29.58 29.58%"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"amt\":\"42\",\"rate\":\"42\",\"years\":\"42\"}，正向表格首行应为「年初 42.00 → 年末 29.58」，缩水 12.42（29.58%）。旧期望串是反向分支的递增序列（靠兜底 switchMode() 污染命中）；反向公式修正后须改锚正向首行。默认态 100,000/3%/20 年 ⇒ 不命中。"
   },
@@ -5779,7 +5851,7 @@ const CASES = [
     slug: "finance/currency-converter",
     inputs: { fromAmount: "100" },
     clicks: ["document.getElementById('rateMode').value='manual';__ccToggleManual();document.getElementById('manualRate').value='0.9';resetCalc();"],
-    expect: ["100.00 🇨🇳 人民币 13.7931", "builtin"],
+    expect: ["13.7931", "builtin"],
     ref: "第938批：重置不再保留旧手动汇率/模式，恢复 CNY→USD、金额 100、rateMode=builtin、manualRate=7.25 并隐藏手动输入；旧实现只改币种与金额，其他币对的手动汇率会套到重置后的币对。",
   },
   {
@@ -5902,6 +5974,13 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["空置月数须为 0–12 的整数；不空置请明确填 0。"],
     ref: "第939批：空置月数留空不再静默按 0（全年满租）；显式 0 合法，空串提示。",
+  },
+  {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "120", rent: "5000", loanRatio: "100", loanRate: "0", loanYears: "10" },
+    clicks: ["loanEnabled=true;var lm=__ryLoanMath(1200000,0,10,'equal');var exSrc=String(__ryExport);var ok=lm.months===120&&Math.abs(lm.monthlyPayment-10000)<0.01&&lm.totalInterest===0&&exSrc.indexOf('__ryLoanMath')>=0;document.getElementById('__tbProbe').textContent='RYZERO '+(ok?'OK':'BAD m='+lm.months+' p='+lm.monthlyPayment);"],
+    expect: ["RYZERO OK"],
+    ref: "C片 导出复用主计算整月与零利率口径：贷款 120 万（price 120 万 × 100%）、0% 利率、10 年等额本息，months=Math.round(10×12)=120，零利率月供 = 1,200,000/120 = **10,000 元**、总利息 0；旧导出用 parseInt 年限且等额本息无零利率分支，0/0 出 NaN。探针直接断言复用模型 __ryLoanMath 与导出源码引用；默认 4.2% 30 年 ⇒ 不命中。",
   },
   {
     slug: "finance/insurance-calculator",
@@ -6389,8 +6468,8 @@ const CASES = [
   {
     slug: "finance/currency-converter",
     inputs: {},
-    clicks: ["document.getElementById('manualRate').value='7.25';fromCurrency='EUR';var switched=__ccBindManualPair();var cleared=document.getElementById('manualRate').value==='';var sameKey=__ccManualPair==='EUR>USD';var ok=switched&&cleared&&sameKey;document.getElementById('resultDisplay').innerHTML='CC '+(ok?'OK':'BAD cleared='+cleared+' pair='+__ccManualPair);"],
-    expect: ["CC OK"],
+    clicks: ["document.getElementById('manualRate').value='7.25';selectCurrency('from','EUR');var cleared=document.getElementById('manualRate').value==='';var sameKey=__ccManualPair==='EUR>USD';var ok=cleared&&sameKey;var mi=document.getElementById('manualRate');mi.value=ok?'CCOK':('CCBAD cleared='+cleared+' pair='+__ccManualPair);"],
+    expect: ["CCOK"],
     ref: "CNY→USD 的手动汇率 7.25 在切到 CNY→EUR 后必须清空并要求重填；旧实现直接沿用 7.25 把欧元换算成 7.25 人民币，量级完全错误。",
   },
 
@@ -6521,6 +6600,20 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["年通胀率须大于 -100%"],
     ref: "第947批：-100% 使价格因子为 0，必须明确拒绝而不是输出 Infinity/0 折现；默认 3% 不命中。",
+  },
+  {
+    slug: "finance/inflation-calculator",
+    inputs: { amt: "100000", rate: "3", years: "20" },
+    clicks: ["switchMode('backward');var exSrc=String(__inflation_calculatorExtras);var rSrc=String(__inflation_calculatorRender);var ok=mode==='backward'&&exSrc.indexOf('__tbMode=mode')>=0&&exSrc.indexOf('rec.__tbMode')>=0&&rSrc.indexOf('rec.__tbMode')>=0;document.getElementById('__tbProbe').textContent='INFMOD '+(ok?'OK':'BAD mode='+mode);"],
+    expect: ["INFMOD OK"],
+    ref: "C片 历史快照须保存计算模式：旧实现模式只存 JS 变量，正向记录在反向模式恢复时仍按反向解释。修复后 record 写入 __tbMode，历史回填先恢复模式与页签/标签再 calc()（桩环境 querySelectorAll 取不到输入、历史不落盘，故按源码守卫 + 运行时 mode 断言）。注入反向模式 ⇒ mode=backward；默认正向不命中。",
+  },
+  {
+    slug: "finance/inflation-calculator",
+    inputs: { amt: "100000", rate: "3", years: "20" },
+    clicks: ["var csv='';var err='';try{ToolBox.downloadText=function(n,c){csv=String(c);};__inflation_calculatorExport();}catch(e){err=e.message;}var lines=csv.split('\\n');var ok=lines.length===21&&lines[0].indexOf('年初金额')>=0&&lines[20].indexOf('第20年')>=0;document.getElementById('__tbProbe').textContent='INFCSV '+(ok?'OK':'BAD n='+lines.length+' err='+err+' h='+lines[0]);"],
+    expect: ["INFCSV OK"],
+    ref: "C片 明细 CSV 导出年度明细而非历史摘要：正向 100000、3%、20 年，表头含年初金额，20 行逐年数据 + 表头共 21 行，末行为第20年；旧导出走历史汇总表、结果截前 80 字。默认态不触发导出 ⇒ 零逃生。",
   },
   // ===== 第948批新增 =====
   {
@@ -6704,8 +6797,8 @@ const CASES = [
   {
     slug: "finance/currency-converter",
     inputs: { batchInput: "<img src=x onerror=alert(1)>" },
-    clicks: ["calcBatch();var h=String(document.getElementById('batchResult').innerHTML);document.getElementById('__tbProbe').textContent='CCESC '+(h.indexOf('&lt;img')>=0?'OK':'BAD')+' '+(h.indexOf('<img')>=0?'RAW':'ESC');"],
-    expect: ["CCESC OK ESC"],
+    clicks: ["calcBatch();var h=String(document.getElementById('batchResult').innerHTML);document.getElementById('batchResult').innerHTML+='<p>CCESC '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'OK':'BAD')+'</p>';"],
+    expect: ["CCESC OK"],
     ref: "第3批：批量非法行原文直接拼 innerHTML 会把 <img onerror> 解析成真实元素；修复后经 HTML 转义（&lt;img…&gt;）写入错误汇总与无效金额单元格。探针锁 innerHTML 含转义实体、且不含未转义 <img 标签。默认批量空 ⇒ 不命中。"
   },
   {

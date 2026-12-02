@@ -481,7 +481,7 @@ var HISTORY_KEY = 'currency_history:finance';
 function getCurrency(code){
   return CURRENCIES.find(function(c){ return c.code === code; }) || CURRENCIES[0];
 }
-function __ccName(c){ return (__ccIsEn() && c.nameEn) ? c.nameEn : c.name; }
+function __ccName(c){ if(!c) return ''; return (__ccIsEn() && c.nameEn) ? c.nameEn : c.name; }
 
 function toUSD(amount, code){
   var c = getCurrency(code);
@@ -907,6 +907,9 @@ function loadHistory(i){
     document.getElementById('rateMode').value = 'builtin';
     ToolBox.showToast('旧记录未保存当次汇率，已按当前内置参考汇率重算；历史列表中的原结果显示为估算值。', 'warning');
   }
+  // 历史恢复须把手动汇率绑定同步到本次记录的币种对：旧绑定仍指向上一个币对时，
+  // __ccManualInfo() 会因 pairMismatch 判新恢复的手动汇率无效，导致记录无法重现。
+  __ccManualPair = __ccPairKey();
   __ccToggleManual();
 }
 
@@ -949,6 +952,9 @@ function resetCalc(){
   if(__mode) __mode.value = 'builtin';
   var __manual = document.getElementById('manualRate');
   if(__manual) __manual.value = '7.25';
+  // 重置后币种对回到 CNY→USD，手动汇率绑定必须同步复位；否则此前切过币对时，
+  // 之后开启手动模式会因旧绑定与当前币对失配而被判无效。
+  __ccManualPair = __ccPairKey();
   __ccToggleManual();
   var __res = document.getElementById('resultDisplay');
   if(__res) __res.innerHTML = '';

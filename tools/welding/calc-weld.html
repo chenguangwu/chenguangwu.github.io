@@ -285,18 +285,26 @@ function val(id){ var v = parseFloat(document.getElementById(id).value); return 
 function setInvalid(el, bad){ if(!el) return; el.classList.toggle('input-error', bad); }
 
 function calc(){
-    var __ig=__tbInputGuard(['plateThk', 'weldSize', 'weldLen', 'load', 'sb'],["板厚 t (mm)", "焊脚尺寸 K (mm)", "焊缝长度 L (mm)", "施加载荷 F (kN)", "焊缝抗拉强度 σb (MPa)"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-var type = document.querySelector('input[name="weldType"]:checked').value;
+  var type = document.querySelector('input[name="weldType"]:checked').value;
   var t = val('plateThk'), K = val('weldSize'), L = val('weldLen'), F = val('load') * 1000; // N
   var mat = document.getElementById('weldMat').value;
   var sb = mat === 'custom' ? val('sb') : MATS[mat];
+  var loadRaw = document.getElementById('load').value.trim();
 
   document.getElementById('customMat').style.display = mat === 'custom' ? '' : 'none';
   document.getElementById('weldSizeWrap').style.display = type === 'spot' ? 'none' : '';
 
-  setInvalid(document.getElementById('plateThk'), t <= 0);
-  setInvalid(document.getElementById('weldLen'), L <= 0);
-  if(t <= 0 || L <= 0){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效参数</p>'; return; }
+  setInvalid(document.getElementById('plateThk'), !(t > 0));
+  setInvalid(document.getElementById('weldLen'), !(L > 0));
+  setInvalid(document.getElementById('load'), loadRaw === '' || !(val('load') >= 0));
+  if(type !== 'spot') setInvalid(document.getElementById('weldSize'), !(K > 0));
+  if(mat === 'custom') setInvalid(document.getElementById('sb'), !(sb > 0));
+
+  if(!(t > 0) || !(L > 0)){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">板厚与焊缝长度须为大于 0 的数值。</p>'; return; }
+  if(loadRaw === ''){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写施加载荷 F（可填 0，但不可留空）。</p>'; return; }
+  if(!(val('load') >= 0)){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">施加载荷 F 须为不小于 0 的数值；负值须说明方向，本页按拉力/剪力幅值校核。</p>'; return; }
+  if(type !== 'spot' && !(K > 0)){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">焊脚尺寸 K 须为大于 0 的数值（mm）。</p>'; return; }
+  if(!(sb > 0)){ document.getElementById('res').innerHTML='<p style="color:var(--danger);">焊缝抗拉强度 σb 须为大于 0 的数值（MPa）；自定义材料不能留空或填 0。</p>'; return; }
 
   var fmt = function(n){ return n.toFixed(2); };
   var tauAllow = 0.4 * sb; // 许用剪应力
@@ -324,7 +332,7 @@ var type = document.querySelector('input[name="weldType"]:checked').value;
     } else if(K > 1.2 * t){
       html += '<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 焊脚 K=' + fmt(K) + 'mm 大于板厚 ' + fmt(1.2*t) + 'mm，过大易烧穿。</div>';
     } else {
-      html += '<div class="tip-box tip-success" style="margin-top:12px;">✓ 焊脚尺寸在合理范围（0.7t ~ t）。</div>';
+      html += '<div class="tip-box tip-success" style="margin-top:12px;">✓ 焊脚尺寸在常规推荐范围（0.7t ~ 1.2t；工艺上常取 0.7t ~ t）。</div>';
     }
 
   } else if(type === 'butt'){
@@ -340,14 +348,17 @@ var type = document.querySelector('input[name="weldType"]:checked').value;
     html += '<div class="data-card"><div class="num">' + fmt(sigma) + '</div><div class="label">拉应力 σ (MPa)</div></div>';
     html += '<div class="data-card"><div class="num">' + fmt(Fallow/1000) + '</div><div class="label">许用载荷 (kN)</div></div>';
     html += '</div>';
-    html += '<div class="tip-box tip-info" style="margin-top:12px;">ℹ️ 全熔透对接焊缝按母材等强计算，许用拉应力 [σ]≈0.6σb。</div>';
+    html += '<div class="tip-box tip-info" style="margin-top:12px;">ℹ️ 全熔透对接焊缝按母材等强、静载受拉计算，许用拉应力 [σ]=0.6σb；未计焊缝缺陷、疲劳、弯矩与应力集中。</div>';
 
   } else {
     // 点焊
     var spotDia = 5 * Math.sqrt(t); // 推荐焊点直径 mm
     var spotsPerArea = L / (4 * spotDia); // 沿长度可布点数（间距4d）
     var nSpots = Math.floor(spotsPerArea);
-    if(nSpots < 1) nSpots = 1;
+    if(nSpots < 1){
+      document.getElementById('res').innerHTML='<p style="color:var(--danger);">焊缝长度 '+fmt(L)+' mm 不足以按 4d='+fmt(4*spotDia)+' mm 点距布置 1 个焊点，不能给出承载结论；请加长搭接或改焊接方案。</p>';
+      return;
+    }
     var spotArea = Math.PI * spotDia * spotDia / 4; // 单点面积
     var tauPerSpot = F / (nSpots * spotArea); // 每点剪应力
     var FallowSpot = tauAllow * nSpots * spotArea;
@@ -363,7 +374,7 @@ var type = document.querySelector('input[name="weldType"]:checked').value;
     html += '<div class="data-card"><div class="num">' + fmt(FallowSpot/1000) + '</div><div class="label">许用载荷 (kN)</div></div>';
     html += '<div class="data-card"><div class="num">' + fmt(4*spotDia) + '</div><div class="label">推荐点距 (mm)</div></div>';
     html += '</div>';
-    html += '<div class="tip-box tip-info" style="margin-top:12px;">ℹ️ 推荐焊点直径 d=5√t，点距≈4d。适用于薄板搭接（t≤3mm）。</div>';
+    html += '<div class="tip-box tip-info" style="margin-top:12px;">ℹ️ 推荐焊点直径 d=5√t、点距≈4d，按沿长度均布估算；未校核边距、搭接宽度、电极与分流。仅适用于薄板搭接（t≤3mm）的静载粗估。</div>';
   }
 
   // 应力校核
@@ -378,6 +389,7 @@ var type = document.querySelector('input[name="weldType"]:checked').value;
     var ratio = stress / allowStress * 100;
     html += '<div class="tip-box tip-success" style="margin-top:8px;">✓ ' + stressName + ' ' + fmt(stress) + ' MPa ≤ 许用值 ' + fmt(allowStress) + ' MPa（利用率 ' + fmt(ratio) + '%）。</div>';
   }
+  html += '<div class="tip-box tip-info" style="margin-top:8px;">本页为静载简化校核：许用剪应力取 0.4σb、对接拉应力取 0.6σb，假定全熔透/等强、载荷沿焊缝均布且无弯矩；未考虑疲劳、动载、焊缝缺陷、应力集中与具体规范分项系数。结果不能替代结构计算书与专业人员审核。</div>';
 
   const __g3=html;document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

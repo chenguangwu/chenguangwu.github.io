@@ -118,6 +118,12 @@ const CASES = [
     expect: ["3.173 s 周期", "1.9799 角频率"],
     ref: "改为 L=2.5/g=9.8：T = 2π√(2.5/9.8) = 3.173 s、f = 1/T = 0.3151 Hz、ms = 3173.488、ω = √(9.8/2.5) = 1.9799 rad/s。默认态 2.006 s / 0.4985 / 2006.067 / 3.1321",
   },
+  {
+    slug: "science/pendulum-period",
+    inputs: { L: "1e-310", g: "1" },
+    expect: ["e+155"],
+    ref: "极小摆长 L=1e-310：g/L 直接相除=1e310 溢出 Infinity，旧版角频率显示 —；对数空间 ω=exp(0.5(ln g−ln L))=1e155 仍可表示，角频率出指数形式 e+155 而非 —。"
+  },
 
   // ── 电学（欧姆定律）─────────────────────────────────────────
   {
@@ -4238,6 +4244,13 @@ const CASES = [
     expect: ["1061.9 Hz"],
     ref: "第80批：合法输入 f=1000、v=343、v_s=20 仍生成 1061.9 Hz 明细，校验未误伤正常路径。",
   },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "1000", v: "343", vo: "-400", vs: "0" },
+    clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/doppler-effect.html','utf8');var ok=h.indexOf('function __dpefSweep')>=0&&h.indexOf('Math.abs(vo)>=v||Math.abs(vs0)>=v')>=0&&h.indexOf('输入超出模型范围')>=0;document.getElementById('__tbProbe').textContent='DOPSWP_'+(ok?'OK':'BAD');"],
+    expect: ["DOPSWP_OK"],
+    ref: "图表扫描守卫：vo=-400 超出 |v_o|<v 时 __dpefSweep 返回 null、图表区清空并提示超范围，不再画负观测频率曲线；旧版扫描只查声速非零，仍按非法速度生成负频率。",
+  },
 
   // ── 第81批：物理半衰期与速度平方反解、向量/三角显示精度、分子式解析边界 ──
   {
@@ -5224,6 +5237,32 @@ const CASES = [
     clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='100000';document.getElementById('utmNorthing').value='4418504';convertUTMToLatLon();document.getElementById('utmNorthing').value='ASTRZONE_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('常规 UTM 分带为第 49 带')>=0?'OK':'BAD');"],
     expect: ["ASTRZONE_OK"],
     ref: "天文工具箱跨带提示：第 50 带东移 100000 m 反算约 113.5°E，常规分带第 49 带；现提示跨带变形而非静默输出。旧版无提示 ⇒ ASTRZONE_BAD。",
+  },
+
+  // ── 复核失败重做：概率分布历史计数参数 / CDF 大样本下溢 / 旧图失效 ──
+  {
+    slug: "science/probability-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/probability-calculator.html','utf8');var ok=h.indexOf('bHist.k1')>=0&&h.indexOf('bHist.k = k1R.v')>=0&&h.indexOf('pHist.k1')>=0&&h.indexOf('pHist.k = k1R.v')>=0&&h.indexOf('nHist.x1')>=0&&h.indexOf('uHist.x1')>=0;document.getElementById('mu').value='PROBHIST_'+(ok?'OK':'BAD');"],
+    expect: ["PROBHIST_OK"],
+    ref: "历史记录必须保存计数/端点：二项存 k（或 k1/k2）、泊松存 k（或 k1/k2），正态/均匀区间存 x1/x2；旧版只存 n/p/type 或 λ/type，历史无法核对原始计数。源码守卫断言六个字段分支均写入 saveHistory。",
+  },
+  {
+    slug: "science/probability-calculator",
+    clicks: ["selectDist('binomial');document.getElementById('n').value='2000';document.getElementById('p').value='0.5';document.getElementById('k1').value='1000';document.getElementById('calcType').value='cdf';calculate();"],
+    expect: ["P(X ≤ 1000) = 50.891951%"],
+    ref: "二项 n=2000、p=0.5、k=1000：对称分布中位数附近 CDF=0.5089195（独立复算 0.5089195056），百分数 50.891951%；旧版首项 0.5^2000 下溢为 0，递推恒 0 ⇒ CDF 误报 0%。现以众数为中心对数空间起步递推。",
+  },
+  {
+    slug: "science/probability-calculator",
+    clicks: ["selectDist('poisson');document.getElementById('lambda').value='1000';document.getElementById('k1').value='1000';document.getElementById('calcType').value='cdf';calculate();"],
+    expect: ["P(X ≤ 1000) = 50.840937%"],
+    ref: "泊松 λ=1000、k=1000：中位数附近 CDF=0.5084094（独立复算 0.5084093672），百分数 50.840937%；旧版首项 exp(−1000) 下溢为 0 ⇒ CDF 误报 0。现以众数为中心对数空间起步递推。",
+  },
+  {
+    slug: "science/probability-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/probability-calculator.html','utf8');var ok=h.indexOf('invalidatePlot')>=0&&h.indexOf(\"getElementById('distCanvas')\")>=0&&h.indexOf('n 过大（>2000）')>=0&&h.indexOf('分布图省略')>=0;document.getElementById('mu').value='PROBPLOT_'+(ok?'OK':'BAD');"],
+    expect: ["PROBPLOT_OK"],
+    ref: "分布图守卫：① 参数输入变化后旧图按新参数重绘、无效时清空旧图（invalidatePlot 绑定 input/change）；② 二项 n>2000、泊松幅度过大时省略分布图，避免 O(n²) PMF 循环阻塞主线程。源码守卫断言两处守卫存在。",
   }
 ];
 

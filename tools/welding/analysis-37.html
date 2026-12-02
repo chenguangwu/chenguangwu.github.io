@@ -214,33 +214,43 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __a37esc(v){return String(v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function calc(){
-var lines=document.getElementById("data").value.split("\n").map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-var arr=[];
-lines.forEach(function(ln){
-var p=ln.split(/[,，\t ]+/);
-if(p.length<2)return;
-var v=parseFloat(p[1]);
-if(isNaN(v))return;
-arr.push({name:p[0],v:v});
+var raw=document.getElementById("data").value.split("\n");
+var arr=[],errors=[],seen={};
+raw.forEach(function(line,idx){
+  var ln=line.trim(); if(!ln)return;
+  var p=ln.split(/[,，\t]/).map(function(x){return x.trim();});
+  if(p.length<2||!p[0]){errors.push('第 '+(idx+1)+' 行：须为「缺陷类型,数量」两列');return;}
+  var q=p[1];
+  if(!/^\d+$/.test(q)){errors.push('第 '+(idx+1)+' 行：数量“'+q+'”须为非负整数（不接受小数、负数或尾随字符）');return;}
+  var v=parseInt(q,10);
+  var name=p[0];
+  if(seen[name]){seen[name].v+=v;}else{seen[name]={name:name,v:v};arr.push(seen[name]);}
 });
+if(errors.length){
+  document.getElementById("res").innerHTML='<div class="tip-box tip-warn"><b>输入有误，未计算：</b><ul><li>'+errors.map(__a37esc).join('</li><li>')+'</li></ul><p style="margin:6px 0 0;">请修正后重试；空白行会被忽略，重复名称会自动合并。</p></div>';
+  return;
+}
 if(!arr.length){document.getElementById("res").innerHTML='<p>请输入至少一行「缺陷类型,数量」</p>';return;}
 arr.sort(function(a,b){return b.v-a.v;});
 var tot=0;
 arr.forEach(function(o){tot+=o.v;});
+if(tot<=0){document.getElementById("res").innerHTML='<div class="tip-box tip-warn">缺陷总数为 0，无法计算占比；请至少填写一条大于 0 的数量。</div>';return;}
 var cum=0,aCount=0,rows='';
 arr.forEach(function(o){
-cum+=o.v;
 var p=tot>0?o.v/tot*100:0;
-var cp=tot>0?cum/tot*100:0;
-if(cp<=80.0001)aCount++;
-rows+='<tr><td>'+o.name+'</td><td>'+o.v+'</td><td>'+p.toFixed(2)+'%</td><td>'+cp.toFixed(2)+'%</td></tr>';
+var cp=tot>0?(cum+o.v)/tot*100:0;
+// 帕累托口径：从高到低累加，包含首次使累计占比达到/跨过 80% 的类别
+if(cum/tot*100 < 80-1e-9) aCount++;
+cum+=o.v;
+rows+='<tr><td>'+__a37esc(o.name)+'</td><td>'+o.v+'</td><td>'+p.toFixed(2)+'%</td><td>'+cp.toFixed(2)+'%</td></tr>';
 });
 var top=arr[0];
 const __g2='<p>缺陷总数：<strong>'+tot+'</strong>　缺陷种类：<strong>'+arr.length+'</strong></p>'+
-'<p>首要缺陷：<strong>'+top.name+'</strong>　占比 <strong style="color:var(--primary);">'+(tot>0?(top.v/tot*100).toFixed(2):'0.00')+'%</strong></p>'+
-'<p>A 类（主要缺陷）：<strong>'+aCount+' 项</strong>（累计占比 ≤80%）</p>'+
-'<p style="font-size:13px;color:var(--text-muted);">按数量降序做帕累托排列，累计占比 80% 以内的类型为 A 类主要缺陷，应优先整改。</p>'+
+'<p>首要缺陷：<strong>'+__a37esc(top.name)+'</strong>　占比 <strong style="color:var(--primary);">'+(tot>0?(top.v/tot*100).toFixed(2):'0.00')+'%</strong></p>'+
+'<p>A 类（主要缺陷）：<strong>'+aCount+' 项</strong>（累计占比达 80% 即止，含首次跨过 80% 的类别）</p>'+
+'<p style="font-size:13px;color:var(--text-muted);">按数量降序排列，累计占比首次达到/跨过 80% 前的类别（含该类别）为 A 类主要缺陷，应优先整改；同名类别自动合并计数。</p>'+
 '<table><thead><tr><th>缺陷类型</th><th>数量</th><th>占比</th><th>累计占比</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();
@@ -263,7 +273,7 @@ function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
     </a>
     <a href="flow-ratio.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">保护气体配比计算</span><span class="rt-desc">选择 MIG/MAG 或 TIG 焊接方法，输入喷嘴直径、总流量与 Ar/CO₂ 混合比例，计算各组…</span></span>
+      <span class="rt-info"><span class="rt-name">保护气体配比计算</span><span class="rt-desc">选择 MIG/MAG 或 TIG，输入喷嘴直径、总流量与 Ar/CO₂ 比例，拆分各组分流量并按示例…</span></span>
     </a>
     <a href="hancaixuanyongtuijian.html" class="related-tool-card">
       <span class="rt-icon">🛡️</span>
@@ -275,7 +285,7 @@ function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
     </a>
     <a href="wps-hanjiegongyiguichengbianzhi.html" class="related-tool-card">
       <span class="rt-icon">🔥</span>
-      <span class="rt-info"><span class="rt-name">WPS 焊接工艺规程编制</span><span class="rt-desc">输入焊接方法、母材、焊接参数等，计算热输入并自动生成焊接工艺规程（WPS）摘要卡片，用于焊接工艺评定…</span></span>
+      <span class="rt-info"><span class="rt-name">WPS 焊接工艺规程编制</span><span class="rt-desc">输入焊接方法、母材与焊接参数，计算电弧热输入并生成待补充、待审核的 WPS 摘要草稿；</span></span>
     </a>
     <a href="temp-10.html" class="related-tool-card">
       <span class="rt-icon">🌡️</span>

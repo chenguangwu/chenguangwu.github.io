@@ -266,6 +266,12 @@ const CASES = [
   "ref": "门诊记录：checks 注入 input[name=grade]:checked ⇒ value=5，evaluate() 读选中项后 REC 捕获分级，输出「MMT 5 级（正常）· 正常肌力比例 100%」。默认态 evaluate() 读不到选中项直接 return、不产生 note ⇒ 零交集。"
 },
 {
+  "slug": "rehabilitation/mmt-grading",
+  "checks": ["2"],
+  "expect": ["MMT 2 级（差）· 正常肌力比例 25%"],
+  "ref": "2 级百分比统一为 25%，与 FAQ 和结构化 FAQ 一致；旧数据为 30%，会与说明冲突。"
+},
+{
   "slug": "rehabilitation/nine-hole-peg",
   "inputs": {
     "gender": "female",

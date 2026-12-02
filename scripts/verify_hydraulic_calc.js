@@ -51,6 +51,50 @@ const CASES = [
     ref: "v=1.2、D=0.6、L=30（λ=0.025、Σζ=1.5 保持默认） → 速度水头 v²/2g=1.44/19.62=0.0734 m；h_f=λ(L/D)·v²/2g=0.025×(30/0.6)×0.0734=0.0917 m；h_j=1.5×0.0734=0.1101 m；总损失 0.2018 m。默认态 v=2.0/D=1.0/L=50 → 0.2548/0.3058/0.5607，三条均不命中。原用例注入 v0/v1 为页面不存在的老 id（现为 v/D/L/lam/zeta/margin），注入无效且 v0=2.0、v1=50 恰等于默认值 ⇒ 三项全是默认态字面值；已改真实 id 与非默认值。",
   },
   {
+    slug: "hydraulic/continuity-pipe",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/continuity-pipe.html','utf8');var head=h.slice(0,h.indexOf('</head>'));var ok=head.indexOf('不可压缩')>=0&&head.indexOf('A₁v₁ = A₂v₂')>=0&&head.indexOf('变径管按流量守恒求各段流速。')<0;document.getElementById('res').innerHTML=ok?'CCPIPE OK':'CCPIPE BAD';"],
+    expect: ["CCPIPE OK"],
+    ref: "旧摘要先写「按 A₁v₁=A₂v₂ 求变径后流速」又重复「变径管按流量守恒求各段流速」；修复后合并为一条，并补满管、单相、不可压缩适用前提。默认页仍含重复句 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/flow-rate",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/flow-rate.html','utf8');var ok=h.indexOf('tabbtn-pipe')>=0&&h.indexOf('tabbtn-channel')>=0&&h.indexOf('aria-selected')>=0&&h.indexOf('<div class=mode-tab active')<0;document.getElementById('result').innerHTML=ok?'FTRATE OK':'FTRATE BAD';"],
+    expect: ["FTRATE OK"],
+    ref: "管道/明渠切换旧为无焦点、无按键、无 aria-selected 的 div；修复后改为原生 button + role=tab + aria-selected/aria-controls，键盘可 Tab/Enter/Space 切换。源码守卫锁标签与选中语义。",
+  },
+  {
+    slug: "hydraulic/flow-pipeline",
+    inputs: { q: "20", v: "1", L: "1000", n: "0.013", local: "10" },
+    expect: ["5046", "没有可直接推荐的单一标准管径", "双管/多管并联"],
+    ref: "Q=20 m³/s、v=1 m/s ⇒ 理论 D=√(4×20/π)=5.046 m=5046 mm，超过内置最大 3000 mm；旧实现回退 3000 mm 并仍标「推荐标准管径」，实际流速 2.83 m/s 不满足目标。修复后明确无单一内置规格、建议更大规格/多管并联，不再给 3000 推荐。默认 Q=2/v=1.5 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/qudao-buchong-buyu-liusu",
+    inputs: { R: "0.8", S: "0.0005", n: "0.025", vmax: "0.2", vmin: "1.5" },
+    expect: ["不冲流速 vmax 不能小于不淤流速 vmin"],
+    ref: "不冲上限 0.2 小于不淤下限 1.5 属矛盾阈值；旧实现仍给单一冲淤判断。修复后拒绝并提示先修正顺序。默认 1.5/0.3 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/qudao-buchong-buyu-liusu",
+    inputs: {},
+    expect: ["落在输入阈值区间（参考）", "适用条件与使用边界", "回水、变坡、非均匀流"],
+    ref: "曼宁公式 S 应为能量坡度，仅在近似均匀流时可用渠底比降代替；默认 R=0.8、S=0.0005、n=0.025 得 v=0.7708 m/s，落在输入阈值区间，但结果须标为参考并给出回水/变坡/非均匀流不适用提示。旧实现直接输出「不冲不淤满足」且无适用条件说明 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/shenliu-jinrunxian-weizhi",
+    inputs: { H: "8", L: "40", K: "1" },
+    expect: ["未计坝基渗漏", "适用条件与使用边界"],
+    ref: "不透水地基假设下，本页单宽渗流量只估算坝体渗流，不能乘坝长称作「坝基总渗漏」；结果须显式标注未计坝基渗漏、排水棱体/心墙/斜墙与三维绕坝渗流。旧实现只在深度解析误称坝基总渗漏且无边界提示 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/yuji-nisha-kurongsunshi",
+    inputs: { Ws: "20", gamma: "1", V: "100", years: "10" },
+    expect: ["潜在淤积总量（万 m³，线性外推）", "200.00", "实际库容占用（万 m³，≤V）", "100.00", "100.00%", "评估年限已超过淤满年限"],
+    ref: "淤满年限 V÷年淤积 =100÷20=5 年，评估 10 年已超期：线性外推潜在淤积 200 万 m³，但实际库容占用 ≤V=100 万 m³，损失率封顶 100%（旧实现直接 200%，与剩余 0 并列自相矛盾）。默认 20/1.35/1000/50 未淤满且损失 74.07% ⇒ 不命中超期提示与 100% 封顶。",
+  },
+  {
     slug: "hydraulic/yuji-nisha-kurongsunshi",
     inputs: { Ws: "18", gamma: "1.5", V: "900", years: "40" },
     expect: ["12.00", "480.00", "53.33%", "75.0"],
@@ -1257,7 +1301,46 @@ const CASES = [
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"q\":\"42\",\"p\":\"42\",\"eta\":\"42\",\"dt\":\"42\",\"k\":\"42\",\"vm\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n系统效率应在 0~1 之间\n暂无设计记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
-{ slug:"hydraulic/assessor-22", inputs:{"flow":"","oldFlow":"","uses":"","duration":"","people":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{
+    slug: "hydraulic/assessor-33",
+    inputs: { qt: "100", qa: "120", tt: "80", ta: "90" },
+    clicks: ["calcEff();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["实际流量 qa 不能大于理论流量 qt"],
+    ref: "容积效率定义 qa/qt，内泄漏只会让实际流量小于理论流量；qa=120、qt=100 得 120% 效率并判「良好」属物理不可能。修复后拦截并提示核对定义。默认 100/92 ⇒ 92% 正常，不命中。",
+  },
+  {
+    slug: "hydraulic/assessor-33",
+    inputs: { rc_m: "1000", rc_h: "1", rc_t: "1", rc_eta: "50" },
+    clicks: ["calcRec();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["下降势能 Ep (J)", "单次可回收能量 Ep×ηr (J)", "4905"],
+    ref: "m=1000kg、h=1m ⇒ Ep=9810 J；回收率 50% ⇒ 单次可回收能量 4905 J，不能把势能本身当作已回收能量。旧实现只显示 9810 J 并称「每次下降回收能量」⇒ 不命中 4905。",
+  },
+  {
+    slug: "hydraulic/assessor-33",
+    inputs: { rc_m: "1000", rc_h: "2", rc_t: "5", rc_eta: "120" },
+    clicks: ["calcRec();document.getElementById('qt').value=document.getElementById('res').innerHTML;"],
+    expect: ["请输入有效数据"],
+    ref: "回收率 120% 超出物理范围，旧实现会给出超过势能的回收功率；修复后按无效数据处理，不产生评价。默认 65% 正常 ⇒ 不命中异常提示。",
+  },
+  {
+    slug: "hydraulic/calc-power-2",
+    inputs: { q: "10", dt: "5", rho: "1000", c: "4.186", targetP: "-50" },
+    expect: ["目标功率不能为负数"],
+    ref: "目标功率为负时旧实现 targetP>0?…:0 静默显示需水量 0，掩盖无效输入；修复后明确拒绝负目标功率。默认 50 kW 正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/assessor-22",
+    inputs: { flow: "0.12", oldFlow: "0.20", uses: "50", duration: "30", people: "0" },
+    expect: ["使用人数」须为大于 0"],
+    ref: "使用人数 0 旧实现 !people 回退 1，把缺失/非法值当单人估算，人均节水量被放大；修复后拒绝 0 并提示。默认 4 人正常 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/assessor-22",
+    inputs: { flow: "-0.12", oldFlow: "0.20", uses: "50", duration: "30", people: "4" },
+    expect: ["实测流量/单次用水量」须为大于 0"],
+    ref: "负流量旧实现直接参与分级，可能落入一级并输出负用水量；修复后拒绝负值。默认正流量 ⇒ 不命中。",
+  },
+  { slug:"hydraulic/assessor-22", inputs:{"flow":"","oldFlow":"","uses":"","duration":"","people":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
 ];
 
 // ---------------------------------------------------------------- main

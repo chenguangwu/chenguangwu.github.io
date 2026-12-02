@@ -112,6 +112,14 @@ const CASES = [
     inputs: { x: "0.3", Pt: "100" },
     expect: ["30.00", "70.00"],
     ref: "Pi=0.3*100=30.00；其余=70.00" },
+{ slug: "chemistry/pressure-flow-6",
+    inputs: { v0: "99.9", v1: "99.9", v2: "0", v3: "100" },
+    expect: ["100.00", "0.00"],
+    ref: "原料气纯度等于目标纯度（单用原料气边界解）：纯气=100、稀释气=0。旧版 cr<=ct 直接拒绝该单气解。" },
+{ slug: "chemistry/pressure-flow-6",
+    inputs: { v0: "99.9", v1: "90", v2: "0", v3: "100" },
+    expect: ["低于目标"],
+    ref: "原料纯度 90% 低于目标 99.9%，稀释只会进一步降低纯度，必须拒绝并清结果，不得输出配气量。" },
 { slug: "chemistry/standard-curve",
     inputs: { pairs: "0,0.002\n1,0.518\n2,1.031\n4,2.064", y0: "2.58", dil: "1" },
     expect: ["0.515400", "5.0023", "外推"],
@@ -139,10 +147,26 @@ const CASES = [
     inputs: { rP: "2", rN: "1", pP: "4", pN: "2", K: "5" },
     expect: ["8.0000", "逆向进行 (Q>K)"],
     ref: "Q=4^2/2^1=8.0000>K=5→逆向进行" },
+{ slug: "chemistry/reaction-quotient",
+    inputs: { rP: "-1", rN: "0.5", pP: "0.5", pN: "1", K: "2" },
+    expect: ["反应物浓度须 >0"],
+    ref: "负反应物浓度 ⇒ Q=0.5^1/(-1)^0.5=NaN，旧版落入「已达平衡」并写明细/历史；现先校验 rP>0、rN>0、pN>0、K>0，非法即提示、不出方向结论。" },
+{ slug: "chemistry/reaction-quotient",
+    inputs: { rP: "1", rN: "1", pP: "0.5", pN: "0", K: "2" },
+    expect: ["两个系数须 >0"],
+    ref: "生成物系数 pN=0 非法：化学计量系数须为正；旧版 pN≥0 被接受。现拒绝并提示，不生成明细与历史。" },
+{ slug: "chemistry/reaction-quotient",
+    inputs: { rP: "1", rN: "1", pP: "1", pN: "1", K: "1" },
+    expect: ["1.0000", "已达平衡"],
+    ref: "Q=1^1/1^1=1=K ⇒ 已达平衡；正常平衡算例，与非法 NaN 分支区分。" },
 { slug: "chemistry/resistivity-from-r",
     inputs: { R: "10", A: "2", L: "5" },
     expect: ["4.000e-6", "2.500e+5"],
     ref: "ρ=10*(2e-6)/5=4.000e-7 Ω·m；κ=2.500e5 S/m" },
+{ slug: "chemistry/resistivity-from-r",
+    inputs: { R: "-10", A: "-1", L: "1" },
+    expect: ["都须大于 0"],
+    ref: "负电阻 −10 Ω、负截面积 −1 mm² 非法：旧版通过非零守卫后正值检查只清主结果，旧明细仍可导出、历史仍写入；现主结果报错同时清空明细表，增强路径非法即清表、不写历史。" },
 { slug: "chemistry/solubility-product",
     inputs: { cA: "0.01", mA: "2", cB: "0.02", mB: "1" },
     expect: ["2.000e-6", "1.414e-3"],
@@ -492,6 +516,30 @@ const CASES = [
       "0.0000 沸点升高 ΔT_b (°C)"
     ],
     "ref": "显式 0 合法：m=0（纯溶剂）时 ΔTb=0.512×0×1=0.0000、溶液沸点 100.0000，增幅 0.0%；证明判空只看空字符串。默认 m=1 得 0.5120 ⇒ 不命中。"
+  },
+  {
+    "slug": "chemistry/mass-to-moles",
+    "inputs": { "m": "0", "M": "18.015" },
+    "expect": ["0.0000 物质的量 n (mol)"],
+    "ref": "显式 0 g 合法：质量 m 是分子，0 g ⇒ n=0/18.015=0.0000 mol；旧守卫把 m 当分母置零拒绝。摩尔质量复算因 n=0 显示「—」。默认 m=18 ⇒ 0.9992，不命中。"
+  },
+  {
+    "slug": "chemistry/mass-fraction",
+    "inputs": { "ms": "20", "mt": "10" },
+    "expect": ["溶质质量须在 0 与总质量之间"],
+    "ref": "溶质 20 g > 总质量 10 g 非法：旧版算出 200%、溶剂 −10 g 并写历史；现拦截并提示溶质须在 0 与总质量之间，不出 200%/负值溶剂。默认 20/100 不命中该提示。"
+  },
+  {
+    "slug": "chemistry/mass-fraction",
+    "inputs": { "ms": "0", "mt": "100" },
+    "expect": ["0.00 质量分数 w (%)", "100.00 溶剂质量 (g)"],
+    "ref": "边界零溶质：ms=0、mt=100 ⇒ w=0.00%、溶剂=100.00 g；零溶质为合法边界，不被当作非法输入。默认 20/100 不命中。"
+  },
+  {
+    "slug": "chemistry/mass-fraction",
+    "inputs": { "ms": "100", "mt": "100" },
+    "expect": ["100.00 质量分数 w (%)", "0.00 溶剂质量 (g)"],
+    "ref": "边界纯溶质：ms=mt=100 ⇒ w=100.00%、溶剂=0.00 g；100% 为合法边界。默认 20/100 不命中。"
   }
 
 ];

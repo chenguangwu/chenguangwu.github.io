@@ -528,7 +528,7 @@ function update(){
     <div class="format-row">
       <span class="label">${f.label}</span>
       <span class="value">${f.value}</span>
-      <button type="button" class="btn success copy" onclick="copySwatch(this, '${f.value.replace(/'/g, "\\'")}')">复制</button>
+      <button type="button" class="btn success copy" ${__colorInputInvalid?'disabled aria-disabled="true"':''} onclick="copySwatch(this, '${f.value.replace(/'/g, "\\'")}')">复制</button>
     </div>
   `).join('');
 
@@ -542,6 +542,11 @@ function update(){
   const lumB = getLuminance(ob[0], ob[1], ob[2]);
   const crWhiteW = 1.05 / (lumW + 0.05);
   const crBlackB = (lumB + 0.05) / 0.05;
+  // 半透明时推荐文字色也按合成到白/黑底后的对比度择优，不用不透明原色亮度。
+  const pickComp = aF < 0.999
+    ? { color: crBlackB >= crWhiteW ? '#FFFFFF' : '#000000', crBlack: crBlackB, crWhite: crWhiteW }
+    : pick;
+  const recHex = (pickComp.color === '#000' || pickComp.color === '#000000') ? '#000000' : '#FFFFFF';
   const __analysisEn = __colorEditEn();
   const __alphaNote = aF < 0.999
     ? `<div style="grid-column:1/-1;font-size:12px;color:var(--text-muted);padding:2px 2px 0;">${__analysisEn
@@ -554,7 +559,7 @@ function update(){
       <div class="data-card"><div class="num">${(luminance * 100).toFixed(1)}%</div><div class="label">亮度</div></div>
       <div class="data-card"><div class="num">${crWhiteW.toFixed(2)}:1</div><div class="label">白底对比度</div></div>
       <div class="data-card"><div class="num">${crBlackB.toFixed(2)}:1</div><div class="label">黑底对比度</div></div>
-      <div class="data-card"><div class="num" style="font-size:12px;color:${isLight ? '#000' : '#fff'};background:${isLight ? '#fff' : '#000'};padding:2px 8px;border-radius:4px;">${isLight ? '#000000' : '#FFFFFF'}（${Math.max(pick.crBlack, pick.crWhite).toFixed(2)}:1）</div><div class="label">推荐文字色</div></div>
+      <div class="data-card"><div class="num" style="font-size:12px;color:${recHex === '#000000' ? '#000' : '#fff'};background:${recHex === '#000000' ? '#fff' : '#000'};padding:2px 8px;border-radius:4px;">${recHex}（${Math.max(pickComp.crBlack, pickComp.crWhite).toFixed(2)}:1）</div><div class="label">推荐文字色</div></div>
       <div class="data-card"><div class="num" style="display:flex;align-items:center;justify-content:center;gap:6px;"><span style="display:inline-block;width:14px;height:14px;background:${rgbToHex(255-r, 255-g, 255-b)};border-radius:3px;border:1px solid var(--border);"></span>${rgbToHex(255-r, 255-g, 255-b)}</div><div class="label">RGB 反相色</div></div>
       ${__alphaNote}
     </div>
@@ -822,7 +827,8 @@ function useEyeDropper(){
 function saveHistory(){
   const [r,g,b]=hslToRgb(state.h,state.s,state.l);
   const hex=rgbToHex(r,g,b);
-  const color=state.a<1?`rgba(${r}, ${g}, ${b}, ${state.a.toFixed(2)})`:hex;
+  // 历史按 8 位 HEX 保存 alpha 字节（0–255），不用 toFixed(2) 的小数透明度，避免 128/255 被舍成 0.50 后还原失真。
+  const color=state.a<1?hex+Math.round(state.a*255).toString(16).padStart(2,'0'):hex;
   history = history.filter(c => c !== color);
   history.unshift(color);
   if(history.length > 24) history = history.slice(0, 24);
@@ -863,6 +869,10 @@ function loadHistoryColor(color){
 }
 
 function copySwatch(btn, text){
+  if(__colorInputInvalid){
+    ToolBox.showToast(__colorEditEn()?'Fix the invalid colour input before copying':'请先修正无效的颜色输入再复制','warning');
+    return;
+  }
   ToolBox.copyText(text, i18nText());
   const old = btn.textContent;
   btn.textContent = '✅';

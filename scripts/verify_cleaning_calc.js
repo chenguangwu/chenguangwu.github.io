@@ -122,10 +122,40 @@ const CASES = [
   ref: "第883批：任务名/备注含「NaN」等合法文字时旧文本指纹守卫会误报；现列表内容全部转义后直接渲染，不再按 HTML 文本判断计算错误。"
 },
   {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('var TASK_EN')>=0&&src.indexOf('var USAGE_EN')>=0&&src.indexOf('var URG_LABEL_EN')>=0&&src.indexOf('TYPE_FACTOR[c.type].en')>=0&&src.indexOf('No record')>=0;document.getElementById('__tbProbe').textContent='CARPEXP '+(ok?'OK':'BAD');"],
+  expect: ["CARPEXP OK"],
+  ref: "英文导出 CSV：材质/使用强度/任务/状态须走英文映射，未记录上次完成不得填起始日期。旧版材质恒出中文、任务出内部 taskId、状态出中文、无记录填 start。"
+},
+  {
+  slug: "cleaning/appliance-cycle",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('var __old = records[id]')>=0&&src.indexOf('records[id] = __old')>=0&&src.indexOf('var __backup = records')>=0&&src.indexOf('records = __backup')>=0;document.getElementById('__tbProbe').textContent='APPLSAVE '+(ok?'OK':'BAD');"],
+  expect: ["APPLSAVE OK"],
+  ref: "记录/重置在 localStorage 写入失败时须回滚到改动前内存状态，不能保留已变更的 records 让后续操作读到未持久化数据。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('var __backup=logs.slice()')>=0&&src.indexOf('logs=__backup')>=0&&src.indexOf('typeLabel')>=0;document.getElementById('__tbProbe').textContent='LOGDEL '+(ok?'OK':'BAD');"],
+  expect: ["LOGDEL OK"],
+  ref: "删除维护记录的确认框须展示地毯/类型/日期；保存失败回滚 logs，不能先从内存移除且不恢复。"
+},
+  {
   slug: "cleaning/staff-schedule",
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');document.getElementById('__tbProbe').textContent='STAFFNAME '+((src.indexOf('staffList')>=0&&src.indexOf('listHtml')>=0)?'OK':'BAD');"],
   expect: ["STAFFNAME OK"],
   ref: "第883批：员工姓名/班次备注含「NaN」等文字时旧守卫误报；现排班表与员工列表按已转义 HTML 直接渲染，名称不再触发非有限数错误。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["logs=[{id:1,carpetName:'T',typeName:'清洁',date:'2026-12-02',area:0,note:'无'}];renderLogList();var h=document.getElementById('logList').innerHTML;document.getElementById('__tbProbe').textContent='AREAZERO '+(h.indexOf('<td>0</td>')>=0?'OK':'BAD');"],
+  expect: ["AREAZERO OK"],
+  ref: "合法零面积必须显示 0：新增/编辑两条路径都把面积存为数值 0，列表渲染区分占位「-」与数值 0；旧版编辑路径存数值 0 后被 `l.area||'-'` 显示成「-」，与新增路径存字符串「0」不一致。"
+},
+  {
+  slug: "cleaning/staff-schedule",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=src.indexOf('var head=en?')>=0&&src.indexOf('周一')>=0&&src.indexOf('周工时')>=0;document.getElementById('__tbProbe').textContent='STAFFEXP '+(ok?'OK':'BAD');"],
+  expect: ["STAFFEXP OK"],
+  ref: "导出明细 CSV 双语表头：旧版 head 只在英文分支赋值，中文态 head.forEach 抛未定义中断导出；现 head 初始化即含中文表头（人员/面积/周一~周日/工作日数/周工时），导出当前人员、面积、逐日班次与工时。"
 }
 ];
 async function main() {

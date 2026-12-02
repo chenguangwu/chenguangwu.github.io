@@ -272,19 +272,29 @@ function updateInputs() {
   document.getElementById('t').disabled = type === 'fillet';
 }
 
+function __weldNum(id){
+  var el=document.getElementById(id), raw=(el&&el.value!=null)?String(el.value).trim():'';
+  return {blank:raw==='', v:raw===''?0:parseFloat(raw)};
+}
 function calcWeld() {
   const type = document.getElementById('weldType').value;
   const hf = parseFloat(document.getElementById('hf').value) || 0;
   const lw = parseFloat(document.getElementById('lw').value) || 0;
-  const N = (parseFloat(document.getElementById('N').value) || 0) * 1000;
-  const V = (parseFloat(document.getElementById('V').value) || 0) * 1000;
-  const M = (parseFloat(document.getElementById('M').value) || 0) * 1e6;
+  const nIn = __weldNum('N'), vIn = __weldNum('V'), mIn = __weldNum('M');
+  const N = nIn.v * 1000;
+  const V = vIn.v * 1000;
+  const M = mIn.v * 1e6;
   const ffw = parseFloat(document.getElementById('ffw').value) || 0;
-  const betaF = parseFloat(document.getElementById('betaF').value) || 1.22;
+  const betaRaw = String(document.getElementById('betaF').value||'').trim();
+  const betaF = betaRaw===''?1.22:parseFloat(betaRaw);
   const t = parseFloat(document.getElementById('t').value) || 0;
 
   if (lw <= 0 || ffw <= 0) {
     ToolBox.setResult('result', '<p class="tip-error">请输入有效的焊缝参数。</p>');
+    return;
+  }
+  if ((betaRaw!=='' && (!isFinite(betaF) || betaF<=0))) {
+    ToolBox.setResult('result', '<p class="tip-error">βf 必须为大于 0 的数值。</p>');
     return;
   }
 
@@ -293,11 +303,12 @@ function calcWeld() {
     if (hf <= 0) { ToolBox.setResult('result', '<p class="tip-error">请输入焊脚尺寸。</p>'); return; }
     const he = 0.7 * hf;
     const A = he * lw;
-    const sigmaF = N / A;
     const tauFV = V / A;
     const W = he * lw * lw / 6;
-    const sigmaFM = M / W;
-    const sigmaTotal = sigmaF + sigmaFM;
+    const sigmaN = N / A, sigmaM = M / W;
+    const sigma1 = sigmaN + sigmaM, sigma2 = sigmaN - sigmaM;
+    const sigmaAbs = Math.max(Math.abs(sigma1), Math.abs(sigma2));
+    const sigmaTotal = sigmaAbs;
     const combined = Math.sqrt(Math.pow(sigmaTotal / betaF, 2) + Math.pow(tauFV, 2));
     const ratio = combined / ffw;
     const status = ratio <= 1
@@ -307,21 +318,26 @@ function calcWeld() {
     html = `
       <div class="data-grid">
         <div class="data-card"><div class="num">${he.toFixed(2)}</div><div class="label">有效厚度 he（mm）</div></div>
-        <div class="data-card"><div class="num">${sigmaTotal.toFixed(2)}</div><div class="label">正应力 σf（N/mm²）</div></div>
+        <div class="data-card"><div class="num">${sigmaTotal.toFixed(2)}</div><div class="label">控制边缘正应力 σf（N/mm²）</div></div>
         <div class="data-card"><div class="num">${tauFV.toFixed(2)}</div><div class="label">剪应力 τf（N/mm²）</div></div>
         <div class="data-card"><div class="num">${combined.toFixed(2)}</div><div class="label">复合应力（N/mm²）</div></div>
         <div class="data-card"><div class="num">${ffw.toFixed(0)}</div><div class="label">设计强度 ffw</div></div>
         <div class="data-card"><div class="num">${(ratio*100).toFixed(1)}%</div><div class="label">应力比</div></div>
       </div>
+      <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">两端边缘正应力：N/A+M/W=${sigma1.toFixed(2)}、N/A−M/W=${sigma2.toFixed(2)}，取绝对值较大者验算。</p>
       <p style="margin-top:12px;font-size:14px;">验算结果：${status}</p>
     `;
   } else {
     if (t <= 0) { ToolBox.setResult('result', '<p class="tip-error">请输入对接焊缝板厚。</p>'); return; }
     const A = t * lw;
     const W = t * lw * lw / 6;
-    const sigma = N / A + M / W;
     const tau = V / A;
-    const equiv = Math.sqrt(sigma * sigma + 3 * tau * tau);
+    const sigmaN = N / A, sigmaM = M / W;
+    const sigma1 = sigmaN + sigmaM, sigma2 = sigmaN - sigmaM;
+    const eq1 = Math.sqrt(sigma1*sigma1 + 3*tau*tau);
+    const eq2 = Math.sqrt(sigma2*sigma2 + 3*tau*tau);
+    const sigma = Math.max(Math.abs(sigma1), Math.abs(sigma2));
+    const equiv = Math.max(eq1, eq2);
     const ratio = equiv / ffw;
     const status = ratio <= 1
       ? '<span class="grade-tag grade-excellent">满足</span>'
@@ -329,16 +345,32 @@ function calcWeld() {
 
     html = `
       <div class="data-grid">
-        <div class="data-card"><div class="num">${sigma.toFixed(2)}</div><div class="label">正应力 σ（N/mm²）</div></div>
+        <div class="data-card"><div class="num">${sigma.toFixed(2)}</div><div class="label">控制边缘正应力 σ（N/mm²）</div></div>
         <div class="data-card"><div class="num">${tau.toFixed(2)}</div><div class="label">剪应力 τ（N/mm²）</div></div>
-        <div class="data-card"><div class="num">${equiv.toFixed(2)}</div><div class="label">折算应力（N/mm²）</div></div>
+        <div class="data-card"><div class="num">${equiv.toFixed(2)}</div><div class="label">控制边缘折算应力（N/mm²）</div></div>
         <div class="data-card"><div class="num">${ffw.toFixed(0)}</div><div class="label">设计强度</div></div>
         <div class="data-card"><div class="num">${(ratio*100).toFixed(1)}%</div><div class="label">应力比</div></div>
       </div>
+      <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">两端边缘正应力：N/A+M/W=${sigma1.toFixed(2)}、N/A−M/W=${sigma2.toFixed(2)}，分别计算折算应力后取较大者。</p>
       <p style="margin-top:12px;font-size:14px;">验算结果：${status}</p>
     `;
   }
+  const blanks=[];
+  if(nIn.blank) blanks.push('N'); if(vIn.blank) blanks.push('V'); if(mIn.blank) blanks.push('M');
+  if(blanks.length){
+    html += '<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 未填写的荷载 '+blanks.join('、')+' 按 0 参与计算。仅在确认该方向确无荷载时使用；否则请补填后重新验算。</div>';
+    if(html.indexOf('grade-tag grade-excellent')>=0){
+      html=html.replace('<span class="grade-tag grade-excellent">满足</span>','<span class="grade-tag grade-warning">待确认</span>');
+    }
+  }
   const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+}
+function __steel_calc_1Stale(){
+  if(__steel_calc_1_skip) return;
+  var r=document.getElementById('result');
+  if(r && r.innerHTML && !/请输入有效的焊缝参数|输入已变化/.test(r.innerHTML)){
+    r.innerHTML='<p style="color:var(--text-muted);">输入已变化，请重新点击计算。</p>';
+  }
 }
 
 function resetForm() {
@@ -357,6 +389,7 @@ function resetForm() {
 
 updateInputs();
 calcWeld();
+Array.prototype.forEach.call(document.querySelectorAll('input,select'),function(el){el.addEventListener('input',__steel_calc_1Stale);el.addEventListener('change',__steel_calc_1Stale);});
 
 var __steel_calc_1_last=0,__steel_calc_1_skip=false;
 function __steel_calc_1Snap(){
@@ -374,14 +407,14 @@ function __steel_calc_1Snap(){
 function __steel_calc_1ResText(){
     var r=document.getElementById('result');
     if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    var t=(r.textContent||r.innerText||String(r.innerHTML||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);
 }
 function __steel_calc_1Score(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(/[❌]|⚠️|⚠|不满足|待确认|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
 }
 function __steel_calc_1Time(t){
@@ -414,6 +447,7 @@ function __steel_calc_1Render(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                updateInputs();
                 calcWeld();
             }catch(e2){}
             __steel_calc_1_skip=false;

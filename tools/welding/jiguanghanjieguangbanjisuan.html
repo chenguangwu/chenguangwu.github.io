@@ -207,8 +207,11 @@ function readInputs(){
 function calc(){
   var iv=readInputs();
   var P=iv.power,z=iv.defocus,M2=iv.m2,f=iv.focal,lambda=iv.lambda/1e6/*mm*/,D=iv.beamD;
-  if(P<=0||M2<1||f<=0||lambda<=0||D<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效参数（M²≥1，功率/焦距/波长/光束直径＞0）。</p>';return;
+  if(!iv.valid){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">激光功率、离焦量、光束质量、焦距、波长与入射光束直径均须填写；离焦量请显式填 0，不能留空。</p>';return;
+  }
+  if(P<=0||M2<1||M2>10||f<=0||iv.lambda<100||iv.lambda>2000||D<=0){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">参数须在合理范围：功率/焦距/光束直径＞0，M² 1–10，波长 100–2000 nm。</p>';return;
   }
   var d0=4*lambda*f/(Math.PI*D); // mm 衍射极限焦点直径
   var d=M2*d0; // mm 实际焦点直径
@@ -218,7 +221,7 @@ function calc(){
   var area=Math.PI*Math.pow(dz/2,2); // mm²
   var pd=P/area; // W/mm²
   var pdCM=pd*100; // W/cm² (1mm²=0.01cm²，W/mm²×100=W/cm²)
-  var mode = pdCM>1e6?'深熔焊（匙孔）':(pdCM>1e4?'热传导焊':'功率密度不足');
+  var mode = pdCM>1e6?'理论倾向：深熔（匙孔）':(pdCM>1e4?'理论倾向：热传导':'功率密度偏低');
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+(d*1000).toFixed(1)+'</div><div class="label">焦点光斑直径 (μm)</div></div>'+
     '<div class="data-card"><div class="num">'+(dz*1000).toFixed(1)+'</div><div class="label">离焦光斑直径 (μm)</div></div>'+
@@ -226,9 +229,9 @@ function calc(){
     '<div class="data-card"><div class="num">'+pdCM.toExponential(2)+'</div><div class="label">功率密度 (W/cm²)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+mode+'</div><div class="label">焊接模式判定</div></div>'+
+    '<div class="data-card"><div class="num">'+mode+'</div><div class="label">功率密度区间提示（非实际模式判定）</div></div>'+
     '<div class="data-card"><div class="num">'+pd.toFixed(1)+'</div><div class="label">功率密度 (W/mm²)</div></div>'+
-    '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    '</div>'+'<div class="info-box" style="margin-top:10px;">按理想高斯光束传播计算：d₀=4λf/(πD)、d=M²d₀、z_R=πw₀²/λ；未计像差、截断比、光学系统透过率与实际光束分布，结果偏理想。模式仅按 10⁴/10⁶ W/cm² 固定阈值提示，未考虑材料吸收率、波长、焊接速度、保护气与工件状态，不能替代试焊与工艺评定。</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){var text=document.getElementById('res').innerText;if(!text||text.trim()===''){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(text);}
 function resetAll(){
@@ -452,7 +455,7 @@ else document.addEventListener('DOMContentLoaded', __jiguanghanjieguangbanjisuan
     </a>
     <a href="flow-ratio.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">保护气体配比计算</span><span class="rt-desc">选择 MIG/MAG 或 TIG 焊接方法，输入喷嘴直径、总流量与 Ar/CO₂ 混合比例，计算各组…</span></span>
+      <span class="rt-info"><span class="rt-name">保护气体配比计算</span><span class="rt-desc">选择 MIG/MAG 或 TIG，输入喷嘴直径、总流量与 Ar/CO₂ 比例，拆分各组分流量并按示例…</span></span>
     </a>
     <a href="hancaixuanyongtuijian.html" class="related-tool-card">
       <span class="rt-icon">🛡️</span>
@@ -460,7 +463,7 @@ else document.addEventListener('DOMContentLoaded', __jiguanghanjieguangbanjisuan
     </a>
     <a href="weld-strength.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">角焊缝强度计算</span><span class="rt-desc">由焊缝尺寸与作用力计算角焊缝的平均剪应力。角钢与钢板角焊缝连接，按受力求所需焊脚尺寸 a。</span></span>
+      <span class="rt-info"><span class="rt-name">角焊缝强度计算</span><span class="rt-desc">由焊缝尺寸与作用力计算角焊缝的平均剪应力。</span></span>
     </a>
     <a href="energy-cost-1.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>

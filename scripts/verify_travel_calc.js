@@ -505,6 +505,24 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/international-tip-calculator.html','utf8');var i=h.indexOf('function __international_tip_calculatorPresets');var seg=i>=0?h.slice(i,i+700):'';var ok=seg.indexOf('USD')>=0&&seg.indexOf(String.fromCharCode(36))<0;document.getElementById('__tbProbe').textContent='TIPPRESET '+(ok?'OK':'BAD');"],
   "expect": ["TIPPRESET OK"],
   "ref": "第218批·默认预设 currency:'$' 非合法 option 修复：默认预设改为 USD，与下拉 option 对齐；旧值会把币种清空并回退无符号 ⇒ BAD。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('导出速查表 CSV')>=0&&h.indexOf('土查表')<0;document.getElementById('__tbProbe').textContent='CCSBTN '+(ok?'OK':'BAD');"],
+  "expect": ["CCSBTN OK"],
+  "ref": "C片 导出按钮中文错字：旧版写成「导出土查表 CSV」，改为「导出速查表 CSV」。源码守卫断言；简/繁/英态与无障碍名称复核。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf(\"lastLabel='距返回还有'\")>=0&&h.indexOf('lastVal=Math.round((endD-nowD)')>=0&&h.indexOf('天前结束')>=0;document.getElementById('__tbProbe').textContent='TRIPDAYS '+(ok?'OK':'BAD');"],
+  "expect": ["TRIPDAYS OK"],
+  "ref": "C片 行程进行中误显负数天前结束：末格旧版按 untilStart 是否非负二选一，进行中取 sinceEnd=now-end（负值）标「天前结束」。修复后分未出发/进行中/已结束三态取值，进行中显示距返回剩余天数。源码守卫断言；出发前/首日/中途/返回日/结束后真机复核。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-lookup.html','utf8');var ok=h.indexOf('setInterval(validate,30000)')>=0&&h.indexOf('visibilitychange')>=0&&h.indexOf('clearInterval(window.__tzTimer)')>=0;document.getElementById('__tbProbe').textContent='TZREFRESH '+(ok?'OK':'BAD');"],
+  "expect": ["TZREFRESH OK"],
+  "ref": "C片 当前时间未自动刷新：validate() 仅取一次当前时间，长时间打开停留旧时刻。修复后有匹配结果每 30 秒重算刷新，页面隐藏停表、回前台立即刷新。源码守卫断言；多结果时间展示与定时刷新真机复核。"
 }
 ];
 async function main() {

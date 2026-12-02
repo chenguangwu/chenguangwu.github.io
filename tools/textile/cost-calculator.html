@@ -143,7 +143,7 @@
     <h2 data-zh="💰 面料成本计算器">Fabric Cost Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="面料/成衣成本核算、用料计算、加工费估算">Cost Calculator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">服装成本核算与定价<br>面料成本/件 = 面料单价 × 单件用料 × (1 + 损耗率)<br>单件总成本 = 面料 + 辅料 + 加工费 + 其他费用<br>建议零售价 = 总成本 / (1 − 利润率)；单件利润 = 售价 − 总成本<br>订单汇总：总成本/总营收/总利润 = 单件 × 订单数量<br>单件净面料重量 = 用料 × 门幅(m) × 克重（g）<br>整件估算重量 = 净面料重量 × (1 + 损耗率) + 其他部件重量（非实测）</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">服装成本核算与定价<br>面料成本/件 = 面料单价 × 单件用料 × (1 + 损耗率)<br>单件总成本 = 面料 + 辅料 + 加工费 + 其他费用<br>建议零售价 = 总成本 / (1 − 利润率)；单件利润 = 售价 − 总成本<br>订单汇总：总成本/总营收/总利润 = 单件 × 订单数量<br>单件净面料重量 = 用料 × 门幅(m) × 克重（g）<br>含损耗估重 = 净面料重量 × (1 + 损耗率) + 其他部件重量；该值含裁剪边角等废料，不等于成衣净重，包装/物流应另按实测成品净重核对</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：fu×fabricWeightM2×gsm÷1000；totalCostPer÷(1-pm÷100)；fp×fu×(1+w÷100)">Key formulas: fu×fabricWeightM2×gsm÷1000; totalCostPer÷(1-pm÷100); fp×fu×(1+w÷100)</p>
     </div>
 
@@ -372,6 +372,8 @@ if(!Number.isFinite(fp)||!Number.isFinite(fu)||!Number.isFinite(fw)||!Number.isF
 const fabricCostPer=fp*fu*(1+w/100);const totalCostPer=fabricCostPer+ac+lc+oc;
 if(!(totalCostPer>0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 单件总成本为 0，成本占比与利润率均无意义，请至少填写一项成本</p>';window._lastCalc=null;return;}
 const sellPrice=totalCostPer/(1-pm/100);const profitPer=sellPrice-totalCostPer;const totalCost=totalCostPer*qty;const totalRevenue=sellPrice*qty;const totalProfit=profitPer*qty;const fabricWeightM2=fw/100;const fabricWeightPer=fu*fabricWeightM2*gsm;const fabricWeightGross=fabricWeightPer*(1+w/100);const garmentWeight=fabricWeightGross+ow;
+const __derived=[fabricCostPer,totalCostPer,sellPrice,profitPer,totalCost,totalRevenue,totalProfit,fabricWeightPer,fabricWeightGross,garmentWeight];
+if(!__derived.every(Number.isFinite)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 输入数值过大，成本/售价/利润/重量计算溢出为无穷大，请减小面料价格、用量或订单数量后重试</p>';window._lastCalc=null;return;}
 let html=`<div class="cost-summary"><div class="cost-big">¥${sellPrice.toFixed(2)}</div><div class="cost-label">建议零售价（利润率${pm}%）</div></div>`;
 html+=`<div class="cost-grid">
   <div class="cost-item"><div class="lbl">面料成本</div><div class="val">¥${fabricCostPer.toFixed(2)}</div><div class="pct">${((fabricCostPer/totalCostPer)*100).toFixed(0)}%</div></div>
@@ -385,15 +387,15 @@ html+=`<div class="breakdown">
   <div class="breakdown-item"><span>辅料费（拉链/纽扣/线等）</span><span>¥${ac.toFixed(2)}</span></div>
   <div class="breakdown-item"><span>加工费（裁剪/缝制/整烫）</span><span>¥${lc.toFixed(2)}</span></div>
   <div class="breakdown-item"><span>其他费用（包装/管理/运输）</span><span>¥${oc.toFixed(2)}</span></div>
-  <div class="breakdown-item"><span>净面料重量（按用料×门幅×克重）</span><span>${fabricWeightPer.toFixed(1)} g</span></div><div class="breakdown-item"><span>面料重量（含${w}%损耗）</span><span>${fabricWeightGross.toFixed(1)} g</span></div><div class="breakdown-item"><span>其他部件重量</span><span>${ow.toFixed(1)} g</span></div><div class="breakdown-item"><span>整件估算重量（非实测）</span><span>${garmentWeight.toFixed(1)} g</span></div><div class="breakdown-item" style="font-weight:700;border-top:2px solid var(--border);padding-top:10px;"><span>合计成本</span><span style="color:var(--primary);">¥${totalCostPer.toFixed(2)}</span></div>
+  <div class="breakdown-item"><span>净面料重量（按用料×门幅×克重）</span><span>${fabricWeightPer.toFixed(1)} g</span></div><div class="breakdown-item"><span>采购面料估重（含${w}%损耗，含裁剪边角）</span><span>${fabricWeightGross.toFixed(1)} g</span></div><div class="breakdown-item"><span>其他部件重量</span><span>${ow.toFixed(1)} g</span></div><div class="breakdown-item"><span>含损耗估重（废料未剔除，非成衣净重）</span><span>${garmentWeight.toFixed(1)} g</span></div><div class="breakdown-item" style="font-weight:700;border-top:2px solid var(--border);padding-top:10px;"><span>合计成本</span><span style="color:var(--primary);">¥${totalCostPer.toFixed(2)}</span></div>
   <div class="breakdown-item"><span>单件利润</span><span style="color:#22c55e;font-weight:600;">+¥${profitPer.toFixed(2)}</span></div>
 </div>`;
 html+=`<div style="margin-top:12px;padding:12px;background:var(--result-bg);border-radius:8px;"><h4 style="font-size:14px;margin-bottom:8px;">📦 ${qty}件订单汇总</h4>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;font-size:13px;text-align:center;">
-    <div><div style="color:var(--text-muted);font-size:11px;">总成本</div><div style="font-weight:600;">¥${totalCost.toLocaleString(undefined,{maximumFractionDigits:0})}</div></div>
-    <div><div style="color:var(--text-muted);font-size:11px;">总营收</div><div style="font-weight:600;">¥${totalRevenue.toLocaleString(undefined,{maximumFractionDigits:0})}</div></div>
-    <div><div style="color:var(--text-muted);font-size:11px;">总利润</div><div style="font-weight:600;color:#22c55e;">¥${totalProfit.toLocaleString(undefined,{maximumFractionDigits:0})}</div></div>
-    <div><div style="color:var(--text-muted);font-size:11px;">整件估算重量</div><div style="font-weight:600;">${garmentWeight.toFixed(0)}g</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">总成本</div><div style="font-weight:600;">¥${totalCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">总营收</div><div style="font-weight:600;">¥${totalRevenue.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">总利润</div><div style="font-weight:600;color:#22c55e;">¥${totalProfit.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">含损耗估重（非成衣净重）</div><div style="font-weight:600;">${garmentWeight.toFixed(0)}g</div></div>
   </div>
 </div>`;
 const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

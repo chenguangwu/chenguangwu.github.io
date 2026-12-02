@@ -147,7 +147,7 @@
       <div><label for="pieces">样片总面积 (m²)</label><input type="number" id="pieces" value="12" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="样片总面积" placeholder="如 12"></div>
     </div>
     <div class="toolbar">
-      <div id="cutting_1Presets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__cutting_1Export()">导出明细 CSV</button>
+      <div id="cutting_1Presets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🧮 计算</button><button class="btn" type="button" onclick="__cutting_1Export()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -203,6 +203,7 @@
 <script>
 var lastResult='';
 var _historyCache=[];
+var __pendingSave=false;
 function getVal(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
 function setInvalid(id,bad){var el=document.getElementById(id);if(!el)return;if(bad){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function grade(r){
@@ -214,8 +215,8 @@ function grade(r){
 function calc(){
   var width=getVal('width'),length=getVal('length'),pieces=getVal('pieces');
   setInvalid('width',width===null);setInvalid('length',length===null);setInvalid('pieces',pieces===null);
-  if(width===null||length===null||pieces===null){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
-  if(width<=0||length<=0||pieces<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">幅宽与排料长度须大于 0</p>';return;}
+  if(width===null||length===null||pieces===null){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
+  if(width<=0||length<=0||pieces<0){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">幅宽与排料长度须大于 0</p>';return;}
   var fabricArea=width/100*length;
   var rate=fabricArea>0?pieces/fabricArea*100:0;
   if(rate>100){
@@ -235,8 +236,9 @@ function calc(){
     '<p style="margin-top:8px;">利用率评级：<span class="grade-tag '+g.c+'">'+g.t+'</span></p>'+'<p style="font-size:12px;color:var(--text-muted);">面积比例只说明面积是否够用，不能证明裁片在几何上可排入；实际排料仍受单片宽度、方向、间距与对条对格限制。</p>'+
     '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">幅宽 '+width.toFixed(0)+'cm、排料 '+length.toFixed(1)+'m，面料面积 '+fabricArea.toFixed(2)+' m²；样片占 '+pieces.toFixed(2)+' m²，利用率 <strong>'+rate.toFixed(1)+'%</strong>，损耗 <strong>'+waste.toFixed(1)+'%</strong>。</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   var data={width:width,length:length,pieces:pieces};
-  saveHistory('利用率 '+rate.toFixed(1)+'% / 损耗 '+waste.toFixed(1)+'%',data);
+  if(__pendingSave){ __pendingSave=false; saveHistory('利用率 '+rate.toFixed(1)+'% / 损耗 '+waste.toFixed(1)+'%',data); }
 }
+function confirmCalc(){ __pendingSave=true; calc(); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}
   ToolBox.copyText(lastResult);
@@ -254,6 +256,12 @@ function saveHistory(summary,data){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    var __last=list[0];
+    if(__last&&__last.summary===summary){
+      var __same=true;
+      for(var __k in data){ if(String(__last.data[__k])!==String(data[__k])){__same=false;break;} }
+      if(__same) return;
+    }
     var now=new Date();
     list.unshift({summary:summary,data:data,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})});
     if(list.length>8)list=list.slice(0,8);
@@ -288,7 +296,7 @@ document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.querySelectorAll('input').forEach(function(input){
     input.addEventListener('keydown',function(e){
-      if(e.key==='Enter'){e.preventDefault();calc();}
+      if(e.key==='Enter'){e.preventDefault();confirmCalc();}
       if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();copyRes();}
     });
   });
@@ -413,7 +421,7 @@ function __cutting_1Presets(){
     TBKit.preset.bar('#cutting_1Presets',[{label:'默认参数',labelEn:'Default',values:{'width':'150', 'length':'10', 'pieces':'12'}},
   {"label":"宽幅床品套裁","labelEn":"Wide-width bedding","values":{"width":280,"length":20,"pieces":30}},
   {"label":"窄幅童装套裁","labelEn":"Narrow-width kidswear","values":{"width":110,"length":8,"pieces":18}},
-  {"label":"常规衬衫排料","labelEn":"Shirt marker plan","values":{"width":150,"length":12,"pieces":16}}],function(){ calc(); });
+  {"label":"常规衬衫排料","labelEn":"Shirt marker plan","values":{"width":150,"length":12,"pieces":16}}],function(){ confirmCalc(); });
 }
 var __cutting_1_f0=(typeof calc==='function')?calc:null;
 if(__cutting_1_f0){

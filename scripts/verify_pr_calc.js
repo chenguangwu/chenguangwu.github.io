@@ -130,6 +130,20 @@ const CASES = [
 },
 {
   "slug": "pr/risk-assessment",
+  "inputs": {"riskName":"X","riskProb":"2.5","riskImpact":"3"},
+  "clicks": ["addRisk();document.getElementById('__tbProbe').textContent='ADDZZ '+risks.length;"],
+  "expect": ["ADDZZ 0"],
+  "ref": "概率 2.5 不是 1–5 整数，必须拒绝添加；旧实现会截断/接受小数，风险进入汇总却不出现在整数矩阵。"
+},
+{
+  "slug": "pr/risk-assessment",
+  "inputs": {"riskName":"X","riskProb":"","riskImpact":"3"},
+  "clicks": ["addRisk();document.getElementById('__tbProbe').textContent='ADDBLANK '+risks.length;"],
+  "expect": ["ADDBLANK 0"],
+  "ref": "概率留空不再静默变成 3，必须提示并拒绝添加，避免用户未填概率却得到默认中风险。"
+},
+{
+  "slug": "pr/risk-assessment",
   "inputs": {
     "riskName": "供应链中断",
     "riskProb": "4",

@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="根据材料厚度和焊接方法，计算推荐电流、电压、速度和热输入">Set welding parameters by material thickness and process (SMAW/TIG/MIG).</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">焊接电流 I = round(min(板厚 × 方法系数, 方法上限))（SMAW 38 A/mm、上限 260 A；TIG 35 A/mm、上限 220 A；MIG/MAG 55 A/mm、上限 350 A）——厚板靠开坡口多道焊，电流不随厚度线性外推；电流范围 = 0.85~1.15×I；电弧电压取方法区间中值（SMAW 20~24、TIG 10~15、MIG 20~28 V），焊接速度同理（各取区间中值，mm/s）；热输入 = I×U ÷ (焊接速度×1000)（kJ/mm）。熔敷率分工艺：SMAW = I×0.0085×0.85；MIG/MAG 按送丝速度×焊丝截面积×密度×0.85；TIG 取手工填丝典型值 0.4 kg/h。校验：板厚非数或 ≤0 提示「材料厚度须大于0」。判据：热输入 &lt;0.5 偏低可能未焊透、&gt;2.5 偏高注意热影响区、其余适中；层数 = ceil(板厚÷4)。</div>
+      <div class="formula-eq">焊接电流 I = round(min(板厚 × 方法系数, 方法上限))（SMAW 38 A/mm、上限 260 A；TIG 35 A/mm、上限 220 A；MIG/MAG 55 A/mm、上限 350 A）——厚板靠开坡口多道焊，电流不随厚度线性外推；电流范围 = 0.85~1.15×I；电弧电压取方法区间中值（SMAW 20~24、TIG 10~15、MIG 20~28 V），焊接速度同理（各取区间中值，mm/s）；热输入 = I×U ÷ (焊接速度×1000)（kJ/mm）。熔敷率分工艺：SMAW = I×0.0085×0.85；MIG/MAG 按送丝速度×焊丝截面积×密度×0.85；TIG 取手工填丝典型值 0.4 kg/h。修正：母材（碳钢1.0/不锈钢0.9/铝0.8）×位置（平1.0/横0.9/立0.8/仰0.75）；层数 = ceil(板厚÷(角接5或对接4))；MIG/MAG 熔敷率按送丝速度（1000–20000 mm/min）与母材密度。判据：按母材参考区间（碳钢0.5–2.5、不锈钢0.5–2.0、铝0.3–1.5 kJ/mm）标“低于/区间内/高于”，仅为经验参考、非合格判定。</div>
       <div class="formula-desc">依据材料厚度与焊接方法推荐焊接电流、电压、速度与热输入等工艺参数，给出工艺窗口与注意事项。</div>
     </div>
 <div class="input-row">
@@ -148,6 +148,22 @@
         <option value="tig">钨极氩弧焊 (TIG)</option>
         <option value="gmaw">熔化极气体保护焊 (MIG/MAG)</option>
       </select></div>
+      <div><label for="mat">母材</label><select id="mat" style="font-size:16px" onchange="calc()" aria-label="母材">
+        <option value="carbon" selected>碳钢/低合金钢</option>
+        <option value="stainless">不锈钢</option>
+        <option value="aluminum">铝合金</option>
+      </select></div>
+      <div><label for="pos">焊接位置</label><select id="pos" style="font-size:16px" onchange="calc()" aria-label="焊接位置">
+        <option value="flat" selected>平焊 PA</option>
+        <option value="horizontal">横焊 PC</option>
+        <option value="vertical">立焊 PF</option>
+        <option value="overhead">仰焊 PE</option>
+      </select></div>
+      <div><label for="joint">接头形式</label><select id="joint" style="font-size:16px" onchange="calc()" aria-label="接头形式">
+        <option value="butt" selected>对接（含坡口）</option>
+        <option value="fillet">角接/搭接</option>
+      </select></div>
+      <div><label for="feed">送丝速度（mm/min，仅 MIG/MAG）</label><input type="number" id="feed" value="6000" min="1000" max="20000" step="100" style="font-size:16px" oninput="calc()" aria-label="送丝速度" placeholder="如 6000"></div>
     </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
@@ -208,38 +224,47 @@ function readInputs(){
   var th=parseFloat(document.getElementById('v0').value);
   var method=document.getElementById('v1').value;
   setInvalid(document.getElementById('v0'),isNaN(th)||th<=0);
-  return {th:isNaN(th)?0:th,method:method,valid:!isNaN(th)&&th>0};
+  return {th:isNaN(th)?0:th,method:method,valid:!isNaN(th)&&th>0&&th<=50};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：材料厚度须大于0</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">材料厚度须在 0.5–50 mm；当前值缺失或超出范围。</p>';
     lastResult='';
     return;
   }
+  var mat=document.getElementById('mat').value,pos=document.getElementById('pos').value,joint=document.getElementById('joint').value;
+  var feed=parseFloat(document.getElementById('feed').value);
+  if(iv.method==='gmaw'&&(!isFinite(feed)||feed<1000||feed>20000)){document.getElementById('res').innerHTML='<p style="color:var(--danger);">MIG/MAG 送丝速度须在 1000–20000 mm/min；其他方法可忽略此项。</p>';return;}
   var methodData={
-    smaw:{name:'手工电弧焊 (SMAW)',currentFactor:38,currentCap:260,voltageMin:20,voltageMax:24,speedMin:3,speedMax:5,wireDia:function(t){return t<4?2.5:t<8?3.2:t<14?4.0:5.0;},gas:''},
-    tig:{name:'钨极氩弧焊 (TIG)',currentFactor:35,currentCap:220,voltageMin:10,voltageMax:15,speedMin:2,speedMax:3,wireDia:function(t){return t<3?1.6:t<6?2.0:2.4;},gas:'Ar（纯氩）'},
-    gmaw:{name:'熔化极气体保护焊 (MIG/MAG)',currentFactor:55,currentCap:350,voltageMin:20,voltageMax:28,speedMin:4,speedMax:6,wireDia:function(t){return t<3?0.8:t<8?1.0:t<15?1.2:1.6;},gas:'Ar+CO₂（混合气）'}
+    smaw:{name:'手工电弧焊 (SMAW)',currentFactor:38,currentCap:260,voltageMin:20,voltageMax:24,speedMin:3,speedMax:5,wireDia:function(t){return t<4?2.5:t<8?3.2:t<14?4.0:5.0;}},
+    tig:{name:'钨极氩弧焊 (TIG)',currentFactor:35,currentCap:220,voltageMin:10,voltageMax:15,speedMin:2,speedMax:3,wireDia:function(t){return t<3?1.6:t<6?2.0:2.4;}},
+    gmaw:{name:'熔化极气体保护焊 (MIG/MAG)',currentFactor:55,currentCap:350,voltageMin:20,voltageMax:28,speedMin:4,speedMax:6,wireDia:function(t){return t<3?0.8:t<8?1.0:t<15?1.2:1.6;}}
   };
-  var md=methodData[iv.method];
-  var current=Math.round(Math.min(iv.th*md.currentFactor,md.currentCap));
+  var matData={
+    carbon:{label:'碳钢/低合金钢',curK:1.0,den:7.85,heatLo:0.5,heatHi:2.5,gasG:'Ar+CO₂（混合气，按母材/焊丝选定比例）',gasT:'Ar（纯氩）'},
+    stainless:{label:'不锈钢',curK:0.9,den:7.9,heatLo:0.5,heatHi:2.0,gasG:'Ar+CO₂(低CO₂)或 Ar+O₂（按焊丝要求）',gasT:'Ar（纯氩）'},
+    aluminum:{label:'铝合金',curK:0.8,den:2.7,heatLo:0.3,heatHi:1.5,gasG:'Ar（纯氩）',gasT:'Ar（纯氩）'}
+  };
+  var posData={flat:{label:'平焊 PA',k:1.0},horizontal:{label:'横焊 PC',k:0.9},vertical:{label:'立焊 PF',k:0.8},overhead:{label:'仰焊 PE',k:0.75}};
+  var md=methodData[iv.method],mt=matData[mat],pd=posData[pos];
+  var gas=iv.method==='smaw'?'':(iv.method==='tig'?mt.gasT:mt.gasG);
+  var current=Math.round(Math.min(iv.th*md.currentFactor*mt.curK*pd.k,md.currentCap));
   var voltage=(md.voltageMin+md.voltageMax)/2;
   var speed=(md.speedMin+md.speedMax)/2;
   var heatInput=current*voltage/(speed*1000);
   var wireDia=md.wireDia(iv.th);
-  var passes=Math.ceil(iv.th/4);
+  var passes=Math.ceil(iv.th/(joint==='fillet'?5:4));
   var depRate;
   if(iv.method==='smaw'){
     depRate=current*0.0085*0.85;
   }else if(iv.method==='gmaw'){
     var wireArea=Math.PI*wireDia*wireDia/4; // mm²
-    var feed=wireDia<=1.0?6000:4500;        // mm/min
-    depRate=wireArea*feed*7.85/1000*60/1000*0.85; // kg/h
+    depRate=wireArea*feed*mt.den/1000*60/1000*0.85; // kg/h
   }else{
     depRate=0.4; // 手工填丝 TIG 典型 0.3–0.8 kg/h
   }
-  var heatNote=heatInput<0.5?'热输入偏低，可能未焊透':heatInput>2.5?'热输入偏高，注意热影响区':'热输入适中';
+  var heatNote=heatInput<mt.heatLo?('热输入低于'+mt.label+'参考下限 '+mt.heatLo+' kJ/mm，可能未焊透'):(heatInput>mt.heatHi?('热输入高于'+mt.label+'参考上限 '+mt.heatHi+' kJ/mm，注意热影响区'):('热输入在'+mt.label+'参考区间 '+mt.heatLo+'–'+mt.heatHi+' kJ/mm 内（经验参考，非合格判定）'));
   var currentRange=Math.round(current*0.85)+'~'+Math.round(current*1.15);
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+current+'</div><div class="label">焊接电流 (A)</div></div>'+
@@ -247,7 +272,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+speed.toFixed(1)+'</div><div class="label">焊接速度 (mm/s)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+heatInput.toFixed(2)+'</div><div class="label">热输入 (kJ/mm)</div></div>'+
+    '<div class="data-card"><div class="num">'+heatInput.toFixed(2)+'</div><div class="label">热输入 (kJ/mm，经验参考)</div></div>'+
     '<div class="data-card"><div class="num">'+currentRange+'</div><div class="label">电流范围 (A)</div></div>'+
     '<div class="data-card"><div class="num">'+passes+'</div><div class="label">焊接层数</div></div>'+
     '</div>'+
@@ -256,9 +281,9 @@ function calc(){
     '<div class="data-card"><div class="num">'+depRate.toFixed(2)+'</div><div class="label">熔敷率 (kg/h)</div></div>'+
     '<div class="data-card"><div class="num">'+(md.voltageMin)+'~'+md.voltageMax+'</div><div class="label">电压范围 (V)</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:10px;">📋 '+md.name+(md.gas?(' · 保护气：'+md.gas):'')+'</div>'+
-    '<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">'+heatNote+'</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='焊接工艺参数\n材料厚度: '+iv.th+' mm\n焊接方法: '+md.name+'\n---\n焊接电流: '+current+' A (范围 '+currentRange+')\n电弧电压: '+voltage.toFixed(0)+' V ('+md.voltageMin+'~'+md.voltageMax+')\n焊接速度: '+speed.toFixed(1)+' mm/s\n热输入: '+heatInput.toFixed(2)+' kJ/mm\n焊接层数: '+passes+' 层\n焊材直径: '+wireDia+' mm\n熔敷率: '+depRate.toFixed(2)+' kg/h\n'+(md.gas?('保护气: '+md.gas+'\n'):'')+heatNote;
+    '<div class="info-box" style="margin-top:10px;">📋 '+md.name+' · 母材：'+mt.label+' · '+pd.label+' · '+((joint==='fillet')?'角接/搭接':'对接')+(gas?(' · 保护气：'+gas):'')+'</div>'+
+    '<div style="margin-top:8px;font-size:13px;color:var(--text-muted);">'+heatNote+'</div>'+'<div class="tip-box tip-info" style="margin-top:8px;">本页按板厚×方法系数、母材/位置修正与固定电压/速度中值估算，熔敷率按焊材截面积×送丝速度×密度×0.85。未计坡口形状、道间温度、保护气流量、设备特性、焊工操作与接头拘束；所有数值仅为初选起点，须由适用 WPS/PQR 与试焊确认。</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  lastResult='焊接工艺参数（经验参考）\n材料厚度: '+iv.th+' mm\n焊接方法: '+md.name+'\n母材: '+mt.label+'\n位置: '+pd.label+' / '+((joint==='fillet')?'角接/搭接':'对接')+'\n---\n焊接电流: '+current+' A (范围 '+currentRange+')\n电弧电压: '+voltage.toFixed(0)+' V ('+md.voltageMin+'~'+md.voltageMax+')\n焊接速度: '+speed.toFixed(1)+' mm/s\n热输入: '+heatInput.toFixed(2)+' kJ/mm（参考区间 '+mt.heatLo+'–'+mt.heatHi+'）\n焊接层数: '+passes+' 层\n焊材直径: '+wireDia+' mm\n熔敷率: '+depRate.toFixed(2)+' kg/h\n'+(gas?('保护气: '+gas+'\n'):'')+heatNote;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
@@ -512,7 +537,7 @@ else document.addEventListener('DOMContentLoaded', __hanjiegongyicanshuBoot);
     </a>
     <a href="flow-ratio.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">保护气体配比计算</span><span class="rt-desc">选择 MIG/MAG 或 TIG 焊接方法，输入喷嘴直径、总流量与 Ar/CO₂ 混合比例，计算各组…</span></span>
+      <span class="rt-info"><span class="rt-name">保护气体配比计算</span><span class="rt-desc">选择 MIG/MAG 或 TIG，输入喷嘴直径、总流量与 Ar/CO₂ 比例，拆分各组分流量并按示例…</span></span>
     </a>
     <a href="hancaixuanyongtuijian.html" class="related-tool-card">
       <span class="rt-icon">🛡️</span>
@@ -524,7 +549,7 @@ else document.addEventListener('DOMContentLoaded', __hanjiegongyicanshuBoot);
     </a>
     <a href="wps-hanjiegongyiguichengbianzhi.html" class="related-tool-card">
       <span class="rt-icon">🔥</span>
-      <span class="rt-info"><span class="rt-name">WPS 焊接工艺规程编制</span><span class="rt-desc">输入焊接方法、母材、焊接参数等，计算热输入并自动生成焊接工艺规程（WPS）摘要卡片，用于焊接工艺评定…</span></span>
+      <span class="rt-info"><span class="rt-name">WPS 焊接工艺规程编制</span><span class="rt-desc">输入焊接方法、母材与焊接参数，计算电弧热输入并生成待补充、待审核的 WPS 摘要草稿；</span></span>
     </a>
   </div>
 </div>

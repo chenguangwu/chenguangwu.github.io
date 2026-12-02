@@ -11,6 +11,12 @@ const CASES = [
     ref: "EI = 32.5e9×0.08 = 2.6e9；q = 60 kN/m = 60000 N/m；f = 5×60000×30⁴/(384×2.6e9) = 0.243389 m → 243.389 mm；[f] = 30/600 = 0.05 m → 50.00 mm；挠跨比 = 30/0.243389 = 123.3 → 1/123 ⇒ 校核不通过（默认 12.821 mm / 1/1560 为通过）。**判定词「不满足/满足要求」一律不作 expect**（二值判读词）。" },
   // 原为 all_default 弱用例 + expect「单桩承担」是标签片段（逃生项）。
   // up = πd、Ap = πd²/4、侧阻 = up×Σ(qsi×li)、端阻 = qp×Ap、Ra = 侧阻+端阻、桩数 = ceil(N/Ra)。
+  { slug: "bridge/deflection-calc", inputs: {"inL":"20","inE":"32.5","inI":"0.15","inQ":"300","inLimit":"400"},
+    clicks: ["__deflection_calc_last=0;var cap=null;TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(r){cap=r;},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};calc();__deflection_calcExtras();document.getElementById('__tbProbe').textContent='BRSCORE '+((cap&&cap.__tbScore===0&&cap.__mode==='uniform')?'OK':'BAD '+JSON.stringify(cap));"],
+    expect: ["BRSCORE OK"], ref: "超限评分：q=300 kN/m 时挠度约 128 mm > L/400=50 mm，历史 __tbScore 必须按真实 ok 记 0；旧实现只看截取文案，缺「不满足」识别会标通过。" },
+  { slug: "bridge/deflection-calc", inputs: {"inL":"20","inE":"32.5","inI":"0.15","inQ":"30","inP":"200","inLimit":"400"},
+    clicks: ["__deflection_calc_last=0;var cb=null;TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(el,f){cb=f;}},matrix:{table:function(){}},chart:{line:function(){}}};calc();__deflection_calcExtras();cb({__mode:'point',inL:'20',inE:'32.5',inI:'0.15',inP:'200',inQ:'30',inLimit:'400'});var r=document.getElementById('result');document.getElementById('__tbProbe').textContent='BRMODE '+((calcMode==='point'&&r.innerHTML.indexOf('集中荷载 P：')>=0)?'OK':'BAD '+calcMode+'|'+r.innerHTML.slice(0,80));"],
+    expect: ["BRMODE OK"], ref: "历史恢复荷载模式：回放 __mode:point 记录必须把 calcMode 切回 point 并按集中荷载重算，不能沿用当前均布模式。" },
   { slug: "bridge/foundation-calc", inputs: {"inD":"1.5","inL":"30","inQp":"1500","inQs1":"50","inL1":"8","inQs2":"70","inL2":"10","inQs3":"90","inN":"20000"},
     expect: ["单桩承载力经验估算值 Ra： 12923.7 kN", "总侧阻力： 10273.0 kN（侧阻合计 2180.0 kPa·m）", "需要桩数（初步）： 2 根（单桩承担 10000.0 kN）"],
     ref: "up = π×1.5 = 4.712 m；Ap = π×1.5²/4 = 1.7671 m²；侧阻区间和 = 50×8 + 70×10 + 90×(30−8−10) = 400+700+1080 = 2180 kPa·m；总侧阻 = 4.712×2180 = 10273.0 kN；端阻 = 1500×1.7671 = 2650.7 kN；Ra = 12923.7 kN；桩数 = ceil(20000/12923.7) = 2 根，单桩承担 10000.0 kN。（默认 d=1.2/L=25 得 Ra=6823.5、侧阻 5466.4，均失配）" },
