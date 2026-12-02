@@ -1320,8 +1320,15 @@ const CASES = [
     slug: "finance/vcard-qr",
     inputs: { fn: "Zhang", ln: "San", org: "ACME", title: "Eng", tel: "13800138000", email: "a@b.com", url: "https://a.com" },
     clicks: ["generate()"],
-    expect: ["FN:ZhangSan"],
-    ref: "vCard 3.0 文本：姓/名写入 `N:San;Zhang;;;`，字段名用大写驼峰（`FN`/`ORG`/`TEL`/`EMAIL`/`URL`），电话带 `;TYPE=CELL`。产物与输入形态不同 ⇒ 天然非回显。默认态不同 ⇒ 不命中。",
+    expect: ["FN:ZhangSan", "N:Zhang;San;;;"],
+    ref: "vCard 3.0 文本：N 字段顺序为 姓;名;;;（N:Zhang;San;;;），FN 为姓名拼接；字段名用大写驼峰（FN/ORG/TEL/EMAIL/URL），电话带 ;TYPE=CELL。产物与输入形态不同 ⇒ 天然非回显。默认态不同 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/vcard-qr",
+    inputs: { fn: "Doe;Jr", ln: "A,B", org: "ACME", title: "Eng", tel: "13800138000", email: "a@b.com", url: "https://a.com" },
+    clicks: ["var bs=String.fromCharCode(92);var t=buildVcard();var needle='N:Doe'+bs+';Jr;A'+bs+',B;;;';document.getElementById('__tbProbe').textContent='VCESC '+(t.indexOf(needle)>=0?'OK':'BAD');"],
+    expect: ["VCESC OK"],
+    ref: "vCard 转义：姓含分号、名含逗号须按 RFC 2426 转义为 \\; 与 \\,，避免分号改变 N 字段结构、逗号被解析为分隔符；未转义时探针 BAD。",
   },
   {
     slug: "finance/vcard-qr",
@@ -2538,6 +2545,13 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["¥17,699.12", "= 20,000.00 ÷ 1.13 = ¥17,699.12"],
     ref: "单一模式（价税分离）：不含税 = 价税合计 ÷ (1 + 13%) = 20,000 ÷ 1.13 = **17,699.12**，页面公式行原样回显该算式，两条同源不同式（一条是结果、一条是算式）。默认组（10,000 / 9%）⇒ 不含税 9,174.31，且公式行写的是 ÷ 1.09，两条都不命中。",
+  },
+  {
+    slug: "finance/invoice-generator",
+    inputs: { "s-total": "1000", customTax: "1.5" },
+    clicks: ["calc()"],
+    expect: ["税率： 1.5%", "= 1,000.00 ÷ 1.015 = ¥985.22"],
+    ref: "小数税率口径：1.5% 除数 = 1 + 1.5/100 = 1.015，不含税 = 1000 ÷ 1.015 = 985.22；旧实现 toFixed(0) 把税率显示成 2%、除数拼 1.02，公式与实算不一致。",
   },
   {
     slug: "finance/invoice-generator",
