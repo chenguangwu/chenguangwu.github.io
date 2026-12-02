@@ -315,6 +315,9 @@ WHERE c = 1`。</div></div>
 
 <script>
 const HISTORY_KEY = 'sql_formatter_history';
+// 当前输出是否与输入/选项一致且可复制；空输入、词法失败、输入或选项变更后置否，避免复制到旧 SQL。
+var __sqlOutValid=false;
+function __sqlInvalidate(){ __sqlOutValid=false; var o=document.getElementById('output'); if(o) o.textContent=''; }
 
 const KEYWORDS = [
   'SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'NOT', 'IN', 'LIKE', 'BETWEEN', 'IS', 'NULL',
@@ -456,7 +459,7 @@ function sqlFormat(sql,dialect,indent,upperCase){
       continue;
     }
     space();
-    out += (t.type==='word' && sqlKeyword(t.text)) ? t.text.toUpperCase() : t.text;
+    out += (t.type==='word' && sqlKeyword(t.text)) ? (upperCase?t.text.toUpperCase():t.text) : t.text;
   }
   return out.replace(/[ \t]+\n/g,'\n').replace(/\n{2,}/g,'\n').trim();
 }
@@ -487,25 +490,27 @@ function sqlMinify(sql,dialect){
 }
 function formatSql() {
   let sql = document.getElementById('input').value;
-  if (!sql.trim()) { ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
+  if (!sql.trim()) { __sqlInvalidate(); ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
   var lexErr=sqlLexError(sql,sqlDialect());
-  if(lexErr){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
+  if(lexErr){ __sqlInvalidate(); ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
   const upperCase = document.getElementById('upperCase').checked;
   const indentOpt = document.getElementById('indentSize').value;
   const indent = indentOpt === 'tab' ? '\t' : ' '.repeat(parseInt(indentOpt));
   const formatted = sqlFormat(sql, sqlDialect(), indent, upperCase);
   document.getElementById('output').textContent = formatted;
+  __sqlOutValid=true;
   addToHistory((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Format':'格式化', sql);
   ToolBox.showToast(i18nText('toast.msg451'), 'success');
 }
 
 function minifySql() {
   let sql = document.getElementById('input').value;
-  if (!sql.trim()) { ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
+  if (!sql.trim()) { __sqlInvalidate(); ToolBox.showToast(i18nText('toast.msg760'), 'warning'); return; }
   var lexErr=sqlLexError(sql,sqlDialect());
-  if(lexErr){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
+  if(lexErr){ __sqlInvalidate(); ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?('Cannot parse SQL: unclosed '+lexErr):('SQL 词法无法识别：未闭合的 '+lexErr)); return; }
   const mini = sqlMinify(sql, sqlDialect());
   document.getElementById('output').textContent = mini;
+  __sqlOutValid=true;
   addToHistory((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Minify':'压缩', sql);
   ToolBox.showToast(i18nText('toast.msg095'), 'success');
 }
@@ -524,16 +529,18 @@ INSERT INTO products (name, price, category, stock) VALUES
 
 UPDATE users SET last_login = NOW(), login_count = login_count + 1 
 WHERE id = 123 AND status = 'active';`;
+  __sqlInvalidate();
 }
 
 function copyOutput() {
   const text = document.getElementById('output').textContent;
-  if (text) ToolBox.copyText(text);
+  if (!__sqlOutValid || !text) { ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No valid result to copy':'暂无可复制的有效结果','warning'); return; }
+  ToolBox.copyText(text);
 }
 
 function clearAll() {
   document.getElementById('input').value = '';
-  document.getElementById('output').textContent = '';
+  __sqlInvalidate();
 }
 
 function sqlEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -575,6 +582,7 @@ function loadH(i) {
   if(!h[i]) return;
   if(typeof h[i].text==='string'){
     document.getElementById('input').value=h[i].text;
+    __sqlInvalidate();
   }else{
     ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Legacy entry stored only a summary and cannot be restored; paste the full SQL again.':'旧记录仅保存摘要，无法完整恢复；请重新粘贴完整 SQL');
   }
@@ -582,6 +590,13 @@ function loadH(i) {
 function clearHistory() {
   if (confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear history?":"清空历史？"))) { localStorage.removeItem(HISTORY_KEY); renderHistory(); }
 }
+
+// 输入、方言、大小写或缩进变化时，现有输出与当前输入不再一致，立即失效并清空，避免复制旧 SQL。
+(function(){
+  var inp=document.getElementById('input');
+  if(inp) inp.addEventListener('input',__sqlInvalidate);
+  ['dialect','upperCase','indentSize'].forEach(function(id){ var e=document.getElementById(id); if(e) e.addEventListener('change',__sqlInvalidate); });
+})();
 
 renderHistory();
 </script><script>
@@ -726,7 +741,7 @@ function __sql_formatterPresets(){
 }
 var __sql_formatter_f0=(typeof formatSql==='function')?formatSql:null;
 if(__sql_formatter_f0){
-    formatSql=function(){ var __r=__sql_formatter_f0.apply(null,arguments); try{ __sql_formatterExtras(); }catch(e){} return __r; };
+    formatSql=function(){ var __r=__sql_formatter_f0.apply(null,arguments); try{ if(__sqlOutValid) __sql_formatterExtras(); }catch(e){} return __r; };
 }
 function __sql_formatterBoot(){ try{ __sql_formatterPresets(); }catch(e){} try{ formatSql(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __sql_formatterBoot();
