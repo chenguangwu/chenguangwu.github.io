@@ -1579,8 +1579,12 @@ const CASES = [
   { slug:"hydraulic/spillway-calc", inputs:{"inL":"20","inH":"3","inM":"-0.5","inEps":"0.95","inSigma":"1"}, expect:["须≥0","已停止计算"], ref:"负流量系数会得到负泄量，旧实现只判 falsy；修复后按物理范围拒绝并清除旧值。" },
   { slug:"hydraulic/shenliu-jinrunxian-weizhi", inputs:{"H":"8","L":"40","K":"1"}, expect:["4.000 m","8.000 m"], ref:"x 从上游起算：y(0.25L)=8√0.25=4.000 m，y(L)=8.000 m；旧实现用 √(1−x/L) 得 6.928/0，坐标反向。" },
   { slug:"hydraulic/calc-54", inputs:{"g":"20","bw":"4","hg":"5","h":"-5","f":"0.1","hw":"0"}, expect:["上游水深","不小于0"], ref:"负水深平方后变正压力，必须拒绝；默认 h 为正不命中。" },
-  { slug:"hydraulic/calc-54", inputs:{"g":"20","bw":"4","hg":"5","h":"10","f":"0.1","hw":"0"}, expect:["超过闸高","不能沿用本页结果"], ref:"h=10>hg=5 为超顶溢流，压力图形不再覆盖全闸；旧实现直接用 h² 高估水压力。" }
-];;;;;;;;;;;;
+  { slug:"hydraulic/calc-54", inputs:{"g":"20","bw":"4","hg":"5","h":"10","f":"0.1","hw":"0"}, expect:["超过闸高","不能沿用本页结果"], ref:"h=10>hg=5 为超顶溢流，压力图形不再覆盖全闸；旧实现直接用 h² 高估水压力。" },
+  { slug:"hydraulic/pressure-drop", inputs:{"P":"1.6","D":"200","sigma":"137","add":"1.5"}, expect:["取整参考壁厚","非标准规格"], ref:"0.5 mm 档只是计算取整值，不能称标准规格；实际可采购壁厚须按选定标准/厂家规格表核定。" },
+  { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"-1","wtol":"2"}, expect:["最优含水量不小于0","允许偏差"], ref:"最优含水量为负值无物理意义；旧实现允许并参与 ±2% 判定。修复后拒绝并说明容差范围。" },
+  { slug:"hydraulic/density-4", inputs:{"rdDesign":"1.75","rdWet":"2.05","w":"12.5","kDesign":"98","wop":"13","wtol":"0"}, expect:["超出±0.0%","偏湿"], ref:"允许偏差=0 时 Δw=-0.5% 必超差；旧实现固定 ±2% 会误判合格。容差改为项目可输入。" },
+  { slug:"hydraulic/detector-22", inputs:{"iso4":"250000","iso6":"32000","iso14":"4000"}, expect:["16/13/9","换算每 mL"], ref:"输入按每 100 mL，ISO 代码表按每 mL：2500/320/40 → 16/13/9；旧实现直接用 250000 查表得 21/19/16，等级严重偏高。" }
+];;;;;;;;;;;;;
 
 // ---------------------------------------------------------------- main
 async function main() {
