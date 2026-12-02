@@ -256,10 +256,10 @@ function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i
 function renderSpecies(){const __g1=SPECIES.map(function(s,i){return '<div class="species-btn '+(i===curSpecies?'active':'')+'" onclick="selectSpecies('+i+')">'+s.icon+'<br>'+s.name+'</div>';}).join('');$('speciesGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function selectSpecies(i){curSpecies=i;$('growthPerYear').value=SPECIES[i].growth;renderSpecies();calc();}
 function calc(){
-var dbh=Number(String($('dbh').value).trim());var h=Number(String($('height').value).trim());var g=Number(String($('growthPerYear').value).trim());var seed=Number(String($('seedlingAge').value).trim());var adj=$('considerSite').checked?1.15:1.0;
+var dbh=Number(String($('dbh').value).trim());var h=Number(String($('height').value).trim());var g=Number(String($('growthPerYear').value).trim());var seedRaw=$('seedlingAge').value.trim();var seed=Number(seedRaw);var adj=$('considerSite').checked?1.15:1.0;
 if(!isFinite(dbh)||dbh<=0){$('result').innerHTML='<div class="error">请输入有效胸径</div>';$('chartWrap').style.display='none';return;}
 if(!isFinite(g)||g<=0){$('result').innerHTML='<div class="error">请输入大于 0 的年均胸径生长量</div>';$('chartWrap').style.display='none';return;}
-if(!isFinite(seed)||seed<0||!Number.isInteger(seed)){$('result').innerHTML='<div class="error">苗龄须为 ≥0 的整数</div>';$('chartWrap').style.display='none';return;}
+if(seedRaw===''||!isFinite(seed)||seed<0||!Number.isInteger(seed)){$('result').innerHTML='<div class="error">苗龄须为 ≥0 的整数</div>';$('chartWrap').style.display='none';return;}
 // 地位级修正作用于生长量：好地生长更快，同胸径树龄更小（adj>1 使估算值减小）
 var gEff=g*adj;
 var ageSimple=Math.round(dbh/gEff+seed);var ageLow=Math.round(dbh/(gEff*1.3)+seed);var ageHigh=Math.round(dbh/(gEff*0.7)+seed);
@@ -280,11 +280,11 @@ var W=cv.width,H=cv.height;var en=/^en/i.test(document.documentElement.lang||'')
 ctx.strokeStyle=resolveCanvasColor('var(--border)','#E5E7EB');ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(pad.left,pad.top);ctx.lineTo(pad.left,pad.top+ch);ctx.lineTo(pad.left+cw,pad.top+ch);ctx.stroke();
 var years=Math.max(age+10,30);var maxD=dbh*1.5;
 ctx.strokeStyle=resolveCanvasColor('var(--primary)','#FF6B35');ctx.lineWidth=2;ctx.beginPath();
-for(var y=0;y<=years;y++){var d=g*(y+seed);if(d>maxD)break;var x=pad.left+cw*y/years;var yy=pad.top+ch-ch*d/maxD;if(y===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
+for(var A=0;A<=years;A++){var py=Math.max(0,A-seed);var d=g*py;if(d>maxD)break;var x=pad.left+cw*A/years;var yy=pad.top+ch-ch*d/maxD;if(A===0)ctx.moveTo(x,yy);else ctx.lineTo(x,yy);}
 ctx.stroke();
 ctx.fillStyle='#B23A08';ctx.beginPath();ctx.arc(pad.left+cw*age/years,pad.top+ch-ch*dbh/maxD,6,0,Math.PI*2);ctx.fill();
 ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(en?'Tree age (yr)':'树龄(年)',pad.left+cw/2,H-8);
-window.__tbRedraw=function(){drawChart(age,dbh,g);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
+window.__tbRedraw=function(){drawChart(age,dbh,g,seed);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
 function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),species:SPECIES[curSpecies].name,si:curSpecies,dbh:$('dbh').value,h:$('height').value,g:$('growthPerYear').value,seed:$('seedlingAge').value,site:$('considerSite').checked};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
