@@ -12,3 +12,19 @@
 
 - **已修**：formatYaml/minifyYaml/validateYaml 的空输入与 catch 分支、yamlToJson/jsonToYaml 的空输入分支均清空对应输出元素，不再保留上一次结果可被复制/下载。新增 YSTALE 探针（先出非空结果再清空输入，断言输出已清空）。yaml-formatter 定向 15/15 通过。
 - **未修（留待下批）**：① 验证成功提示与可复制转换输出的区域分离（目前验证提示仍写进同一 output 框）；② 加载示例/历史回填时旧结果失效；③ 输入或选项变更时标记结果过期、禁用复制的联动。
+
+---
+
+## 修复记录（2026-12-03，p14 常规桶）
+
+### 原问题
+空输入/解析失败不清 `output`，旧结果仍可复制。
+
+### 修复位点
+现源码已满足，证据位置：format/minify/validate 的空输入与 catch 分支、yamlToJson/jsonToYaml 空输入分支均清空对应输出元素（YSTALE 探针，yaml-formatter 定向 15/15）。
+
+### 验证证据
+`node scripts/verify_it_calc.js` 2884/2922 基线保持。
+
+### 剩余限制
+验证提示与可复制转换输出的区域未分离；示例/历史回填旧结果失效；输入/选项变更标记过期与禁用复制联动未收口。
