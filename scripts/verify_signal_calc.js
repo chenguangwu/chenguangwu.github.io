@@ -387,6 +387,10 @@ const CASES = [
   // damping-ratio：负阻尼/零刚度拒绝，c=0 无阻尼合法
   { slug: "signal/damping-ratio", inputs: { c: "-1", k: "100", m: "1" }, clicks: ["calcTool()"], expect: ["阻尼系数 c 不能为负"], ref: "负阻尼拒绝：系统不稳定、响应发散；c=0 为无阻尼合法。" },
   { slug: "signal/damping-ratio", inputs: { c: "2", k: "0", m: "1" }, clicks: ["calcTool()"], expect: ["不能为 0"], ref: "k=0 拒绝：临界阻尼系数 2√(km)=0，ζ 落入 NaN 不得误判临界阻尼。" },
+  { slug: "signal/damping-ratio", inputs: { c: "0", k: "1e-200", m: "1e-200" }, clicks: ["calcTool()"], expect: ["乘积超出可表示范围", "无有效输入"], ref: "k×m 下溢为 0 时不得把 0/0=NaN 当作过阻尼；必须提示超出可表示范围并清空补充表。" },
+  { slug: "signal/damping-ratio", inputs: { c: "1e308", k: "1", m: "1e-308" }, clicks: ["calcTool()"], expect: ["阻尼比超出可表示范围", "无有效输入"], ref: "极小 k×m 使 ζ 上溢为 Infinity 时必须拒绝，不得把无穷阻尼当作有效过阻尼。" },
+  { slug: "signal/natural-frequency-2nd", inputs: { k: "1e308", m: "1e-308" }, clicks: ["calcTool()"], expect: ["比值超出可表示范围", "无有效输入"], ref: "k÷m 上溢为 Infinity 时固有频率无有限值，补充表不得输出 Infinity 或记录历史。" },
+  { slug: "signal/natural-frequency-2nd", inputs: { k: "1e-308", m: "1e308" }, clicks: ["calcTool()"], expect: ["比值超出可表示范围", "无有效输入"], ref: "k÷m 下溢为 0 时 ωn=0、周期无定义，必须拒绝而非输出 0 频率。" },
   { slug: "signal/damping-ratio", inputs: { c: "0", k: "100", m: "1" }, clicks: ["calcTool()"], expect: ["0.0000 阻尼比", "无阻尼（等幅振荡）"], ref: "c=0 合法：ζ=0 无阻尼等幅振荡，状态不得落入临界/欠阻尼。" },
   // fft-resolution：负采样率/非整数点数拒绝
   { slug: "signal/fft-resolution", inputs: { fs: "-1", N: "1024" }, clicks: ["calcTool()"], expect: ["采样率 f_s 必须为大于 0"], ref: "负采样率拒绝。" },
