@@ -236,6 +236,10 @@ const CASES = [
   ref:"选项守卫：0.33 选项必须标注为基准倍率、不含“三分之一”措辞，且表单说明给出 30mm→12mm→4mm 算例。"
 }
 
+,
+{ slug:"woodworking/board-feet", clicks:["document.getElementById('thicknessIn').value='1e308';document.getElementById('widthIn').value='6';document.getElementById('lengthFt').value='8';document.getElementById('quantity').value='1';calcBF();var ok=(__lastBF===null);document.getElementById('__tbProbe').textContent='BFOVER '+((ok)?'OK':'BAD '+JSON.stringify(__lastBF));"], expect:["BFOVER OK"], ref:"尺寸溢出时必须清空当前结果快照，复制与导出不得输出 Infinity。" },
+{ slug:"woodworking/board-feet", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/woodworking/board-feet.html','utf8');var d=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=(d.indexOf('MBF 仅作输出单位')>=0&&d.indexOf('与 MBF 之间互转')<0);document.getElementById('__tbProbe').textContent='BFMBF '+((ok)?'OK':'BAD');"], expect:["BFMBF OK"], ref:"MBF 仅作输出单位，深解不得再宣称 MBF 可参与输入互转。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
