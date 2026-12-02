@@ -283,10 +283,21 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __frValidate(v,L,g){
+  if(L<=0) return '「特征长度 L (m)」必须为正数（> 0）。';
+  if(g<=0) return '「重力加速度 g (m/s²)」必须为正数（> 0）。';
+  if(v<0) return '「流速 v (m/s)」不能为负值。';
+  return '';
+}
+function __frClear(){
+  ['froude_numberTable','froude_numberHist','froude_numberDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['v', 'L', 'g'],["流速 v (m/s)", "特征长度 L (m)", "重力加速度 g (m/s²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['v', 'L', 'g'],["流速 v (m/s)", "特征长度 L (m)", "重力加速度 g (m/s²)"]);if(__ig){__frClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const v=num('v'),L=num('L'),g=num('g');
+            var __rv=__frValidate(v,L,g);
+            if(__rv){__frClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__rv+'</p>');return;}
             const Fr=v/Math.sqrt(g*L);
             const __g2=dataGrid([
                 [Fr.toFixed(3),'弗劳德数 Fr'],
@@ -305,8 +316,9 @@ function __froude_numberExtras(){
     function __froude_numberRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var v=num('v'),L=num('L'),g=num('g');
+    // 与主计算共用范围校验：非法时清空旧明细、历史与对比，不记录历史。
+    if (!isFinite(__froude_numberNum('v')) || !isFinite(__froude_numberNum('L')) || !isFinite(__froude_numberNum('g')) || __frValidate(v,L,g)) { __frClear(); return; }
     var Fr=v/Math.sqrt(g*L);
-    if (!isFinite(__froude_numberNum('v')) || !isFinite(__froude_numberNum('L')) || !isFinite(__froude_numberNum('g'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#froude_numberTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -394,7 +406,9 @@ function __frnSweep(){
 }
 function __frnChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__frnSweep(); if(!s)return;
+  var c=document.getElementById('frnChart');
+  var s=__frnSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#frnChart',{title:en?'Froude Number vs Velocity (Fr=1 critical line)':'弗劳德数随流速线性上升（Fr=1 临界分界）',labels:s.labels,series:[{name:en?'Froude number Fr':'弗劳德数 Fr',data:s.dF},{name:en?'Critical velocity √(gL) (m/s)':'临界流速 √(gL) (m/s)',data:s.dC}]});
 }

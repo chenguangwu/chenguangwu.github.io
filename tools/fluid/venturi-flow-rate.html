@@ -301,11 +301,24 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 
+function __vfrValidateRange(A1,A2,dP,rho){
+  if(A1<=0) return '「入口面积 A₁ (m²)」必须为正数（> 0）。';
+  if(A2<=0) return '「喉部面积 A₂ (m²)」必须为正数（> 0）。';
+  if(rho<=0) return '「密度 ρ (kg/m³)」必须为正数（> 0）。';
+  if(dP<0) return '「压差 ΔP (Pa)」不能为负值。';
+  if(A2>A1) return '喉部面积 A₂ 必须小于入口面积 A₁（缩颈段）。';
+  return '';
+}
+function __vfrClear(){
+  ['venturi_flow_rateTable','venturi_flow_rateHist','venturi_flow_rateDiff','vfrChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['A1', 'A2', 'dP', 'rho'],["入口面积 A₁ (m²)", "喉部面积 A₂ (m²)", "压差 ΔP (Pa)", "密度 ρ (kg/m³)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['A1', 'A2', 'dP', 'rho'],["入口面积 A₁ (m²)", "喉部面积 A₂ (m²)", "压差 ΔP (Pa)", "密度 ρ (kg/m³)"]);if(__ig){__vfrClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const A1=num('A1'),A2=num('A2'),dP=num('dP'),rho=num('rho');
+            var __rv=__vfrValidateRange(A1,A2,dP,rho);
+            if(__rv){__vfrClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__rv+'</p>');return;}
             const Q=A2*Math.sqrt(2*dP/(rho*(1-Math.pow(A2/A1,2))));
             const __g2=dataGrid([
                 [Q.toFixed(5),'体积流量 Q (m³/s)']
@@ -323,8 +336,9 @@ function __venturi_flow_rateExtras(){
     function __venturi_flow_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var A1=num('A1'),A2=num('A2'),dP=num('dP'),rho=num('rho');
+    // 与主计算共用范围校验：非法输入时清空旧明细、历史与对比，不记录历史，避免导出错误结果。
+    if (!isFinite(__venturi_flow_rateNum('A1')) || !isFinite(__venturi_flow_rateNum('A2')) || !isFinite(__venturi_flow_rateNum('dP')) || !isFinite(__venturi_flow_rateNum('rho')) || __vfrValidateRange(A1,A2,dP,rho)) { __vfrClear(); return; }
     var Q=A2*Math.sqrt(2*dP/(rho*(1-Math.pow(A2/A1,2))));
-    if (!isFinite(__venturi_flow_rateNum('A1')) || !isFinite(__venturi_flow_rateNum('A2')) || !isFinite(__venturi_flow_rateNum('dP')) || !isFinite(__venturi_flow_rateNum('rho'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#venturi_flow_rateTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -412,7 +426,9 @@ function __vfrSweep(){
 }
 function __vfrChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__vfrSweep(); if(!s)return;
+  var c=document.getElementById('vfrChart');
+  var s=__vfrSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#vfrChart',{title:en?'Venturi Flow Rate vs Pressure Drop (square-root law)':'文丘里流量随压差平方根增长',labels:s.labels,series:[{name:en?'Flow rate Q (×10⁻⁶ m³/s)':'流量 Q (×10⁻⁶ m³/s)',data:s.dQ},{name:en?'Throat velocity (m/s)':'喉部流速 (m/s)',data:s.dB}]});
 }

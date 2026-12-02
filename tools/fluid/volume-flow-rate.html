@@ -133,7 +133,7 @@
 
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">体积流量公式：Q = A * v，A 为过流断面面积、v 为断面平均流速；Q 单位 m3/s，乘 1000 得 L/s、乘 3600 得 m3/h；由流量与流速也可反求断面面积 A = Q/v。</div>
+      <div class="formula-eq">体积流量公式：Q = A * v，A 为过流断面面积（必须为正）、v 为断面平均有向流速（负值表示反向流动）；Q 单位 m3/s，乘 1000 得 L/s、乘 3600 得 m3/h；由流量与流速也可反求断面面积 A = Q/v（v=0 时不可反求）。</div>
       <p class="formula-desc">截面积与流速之积。</p>
     </div>
 
@@ -223,14 +223,29 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __vfrRaw(id){var e=document.getElementById(id);if(!e)return NaN;var raw=String(e.value==null?'':e.value).trim();if(raw==='')return NaN;var n=parseFloat(raw);return isFinite(n)?n:NaN;}
+function __vfrValidate(){
+  var a=__vfrRaw('a'), v=__vfrRaw('v');
+  if(isNaN(a)) return '请填写「截面积 A (m²)」后再计算。';
+  if(isNaN(v)) return '请填写「流速 v (m/s)」后再计算。';
+  if(a<=0) return '「截面积 A (m²)」必须为正数（> 0）。';
+  return '';
+}
+function __vfrClear(){
+  ['volume_flow_rateTable','volume_flow_rateHist','volume_flow_rateDiff','vofChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const a = num('a'), v = num('v');
+            var __msg=__vfrValidate();
+            if(__msg){__vfrClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__msg+'</p>');return;}
+            const a = __vfrRaw('a'), v = __vfrRaw('v');
             const Q = a * v;
+            // 反算面积 A=Q/v：v=0 时除法无定义，标「—」，不得用 1 代替分母伪造数值。
+            const __areaTxt = (v===0) ? '—' : (Q/v).toFixed(4);
             const __g1=dataGrid([
                 [Q.toFixed(3), '流量 Q (m³/s)'],
                 [(Q * 1000).toFixed(1), 'Q (L/s)'],
-                [(Q/(v||1)).toFixed(4), '断面面积复算 (m2)'],
+                [__areaTxt, '断面面积复算 (m2)'],
                 [(Q*3600).toFixed(2), 'Q (m3/h)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -243,16 +258,19 @@ function __volume_flow_rateNum(id){var e=document.getElementById(id);var v=e?par
 function __volume_flow_rateExtras(){
     function __volume_flow_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var a = num('a'), v = num('v');
+    // 与主计算共用同一套校验：非法/空输入时清空旧明细、历史与对比，不记录历史，避免 CSV 导出上一次有效结果。
+    var __msg=__vfrValidate();
+    if(__msg){__vfrClear();return;}
+    var a = __vfrRaw('a'), v = __vfrRaw('v');
     var Q = a * v;
-    if (!isFinite(__volume_flow_rateNum('a')) || !isFinite(__volume_flow_rateNum('v'))) return;
     var en=TBKit.util.isEn();
+    var __areaTxt = (v===0) ? '—' : (Q/v).toFixed(4);
     TBKit.matrix.table('#volume_flow_rateTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['流量 Q (m³/s)', Q.toFixed(3)],
             ['Q (L/s)', (Q * 1000).toFixed(1)],
-            ['断面面积复算 (m2)', (Q/(v||1)).toFixed(4)],
+            ['断面面积复算 (m2)', __areaTxt],
             ['Q (m3/h)', (Q*3600).toFixed(2)],
         ]
     });
@@ -320,23 +338,25 @@ else document.addEventListener('DOMContentLoaded', __volume_flow_rateBoot);
 </section>
 <script>
 function __vofSweep(){
-  var a=num('a');
-  if(!isFinite(a)||a<=0)return null;
-  var labels=[], dQ=[], dH=[];
+  var a=__vfrRaw('a');
+  if(isNaN(a)||a<=0)return null;
+  var labels=[], dQ=[];
   var vs=[0.5,1,1.5,2,3,4,5,6];
   for(var k=0;k<vs.length;k++){
     var vv=vs[k], Q=a*vv;
     labels.push(vv.toFixed(1));
     dQ.push(Math.round(Q*1000*100)/100);
-    dH.push(Math.round(Q*3600*100)/100);
   }
-  return {labels:labels,dQ:dQ,dH:dH};
+  return {labels:labels,dQ:dQ};
 }
 function __vofChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__vofSweep(); if(!s)return;
+  var c=document.getElementById('vofChart');
+  var s=__vofSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#vofChart',{title:en?'Volume Flow Rate vs Velocity (linear dual scale)':'体积流量随流速线性增长',labels:s.labels,series:[{name:en?'Flow rate Q (L/s)':'流量 Q (L/s)',data:s.dQ},{name:en?'Flow rate Q (m³/h)':'流量 Q (m³/h)',data:s.dH}]});
+  // 统一以 L/s 单刻度绘图；不同单位只是换算，不再画两条共轴序列。
+  TBKit.chart.line('#vofChart',{title:en?'Volume Flow Rate vs Velocity':'体积流量随流速线性增长',labels:s.labels,series:[{name:en?'Flow rate Q (L/s)':'流量 Q (L/s)',data:s.dQ}]});
 }
 
 function __vofShow(which){

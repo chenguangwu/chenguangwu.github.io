@@ -132,17 +132,17 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入当地压力 p、饱和蒸气压 p_v、密度 ρ、流速 v，求空化数。">Compute the cavitation number from local pressure p, saturation vapour pressure p_v, fluid density ρ and flow speed v to judge cavitation and erosion risk in pumps, propellers and other hydraulic machinery.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">空化数（空化相似准则数）：σ = (当地压力 p − 蒸气压 p_v) ÷ (0.5 × 密度 ρ × 流速 v²)；联动卡：空化余压 = p − p_v、动压 = 0.5ρv²。校验：p、p_v、ρ、v 四项非空合法数值守卫。判据：代码无临界 σ 阈值分级，σ 越小越接近空化状态。</div>
+      <div class="formula-eq">空化数（空化相似准则数）：σ = (当地压力 p − 蒸气压 p_v) ÷ (0.5 × 密度 ρ × 流速 v²)；联动卡：空化余压 = p − p_v、动压 = 0.5ρv²。p 与 p_v 必须采用同一压力基准（本页按绝对压力计）；若手头是表压，需先加大气压（约 101325 Pa）折算为绝压，基准混用会使 σ 大幅偏离。校验：p、p_v、ρ、v 四项非空合法数值守卫，ρ 为正、v 非零非负。判据：代码无临界 σ 阈值分级，σ 越小越接近空化状态。</div>
       <p class="formula-desc">输入当地压力 p、饱和蒸气压 p_v、密度 ρ、流速 v，求空化数。</p>
     </div>
 
     <div class="input-row">
       <div>
-        <label for="p">当地压力 p (Pa)</label>
+        <label for="p">当地压力 p (绝压, Pa)</label>
         <input type="number" id="p" value="101325" step="100" placeholder="如 101325" oninput="calcTool()">
       </div>
       <div>
-        <label for="pv">蒸气压 p_v (Pa)</label>
+        <label for="pv">蒸气压 p_v (绝压, Pa)</label>
         <input type="number" id="pv" value="2339" step="50" placeholder="如 2339" oninput="calcTool()">
       </div>
       <div>
@@ -289,10 +289,21 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __cavValidateRange(p,pv,rho,v){
+  if(rho<=0) return '「密度 ρ (kg/m³)」必须为正数（> 0）。';
+  if(v<0) return '「流速 v (m/s)」不能为负值。';
+  if(v===0) return '「流速 v (m/s)」是本计算的分母，不能为 0。';
+  return '';
+}
+function __cavClear(){
+  ['cavitation_numberTable','cavitation_numberHist','cavitation_numberDiff','cavChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['p', 'pv', 'rho', 'v'],["当地压力 p (Pa)", "蒸气压 p_v (Pa)", "密度 ρ (kg/m³)", "流速 v (m/s)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['p', 'pv', 'rho', 'v'],["当地压力 p (绝压, Pa)", "蒸气压 p_v (绝压, Pa)", "密度 ρ (kg/m³)", "流速 v (m/s)"]);if(__ig){__cavClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const p=num('p'),pv=num('pv'),rho=num('rho'),v=num('v');
+            var __rv=__cavValidateRange(p,pv,rho,v);
+            if(__rv){__cavClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__rv+'</p>');return;}
             const sig=(p-pv)/(0.5*rho*v*v);
             const __g2=dataGrid([
                 [sig.toFixed(3),'空化数 σ'],
@@ -312,8 +323,9 @@ function __cavitation_numberExtras(){
     function __cavitation_numberRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var p=num('p'),pv=num('pv'),rho=num('rho'),v=num('v');
+    // 与主计算共用有限性 + 分母 + 密度校验：非法时清空旧明细、历史与对比，不记录历史，避免 Infinity/NaN 进入明细与导出。
+    if (!isFinite(__cavitation_numberNum('p')) || !isFinite(__cavitation_numberNum('pv')) || !isFinite(__cavitation_numberNum('rho')) || !isFinite(__cavitation_numberNum('v')) || __cavValidateRange(p,pv,rho,v)) { __cavClear(); return; }
     var sig=(p-pv)/(0.5*rho*v*v);
-    if (!isFinite(__cavitation_numberNum('p')) || !isFinite(__cavitation_numberNum('pv')) || !isFinite(__cavitation_numberNum('rho')) || !isFinite(__cavitation_numberNum('v'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#cavitation_numberTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -402,7 +414,9 @@ function __cavSweep(){
 }
 function __cavChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__cavSweep(); if(!s)return;
+  var c=document.getElementById('cavChart');
+  var s=__cavSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#cavChart',{title:en?'Cavitation Number vs Velocity (inverse-square vs quadratic)':'空化数随流速反平方下降',labels:s.labels,series:[{name:en?'Cavitation number σ':'空化数 σ',data:s.dS},{name:en?'Dynamic pressure ½ρv² (Pa)':'动压 ½ρv² (Pa)',data:s.dQ}]});
 }

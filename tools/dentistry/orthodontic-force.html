@@ -315,10 +315,17 @@ function calc() {
   const pressure = force / rsa;
   // 力的相对位置：0→软下限映射到 0–50%，软下限→软上限映射到 50–100%，两段在 softMin 处连续（均为 50%）
   const softMin = r.soft[0], softMax = r.soft[1];
+  function __ofPct(f){
+    if (f <= softMin) return softMin > 0 ? (f / softMin) * 50 : 0;
+    return 50 + ((f - softMin) / (softMax - softMin)) * 50;
+  }
   let pct;
   if (force <= softMin) pct = softMin > 0 ? (force / softMin) * 50 : 0;
   else pct = 50 + ((force - softMin) / (softMax - softMin)) * 50;
   pct = Math.min(100, Math.max(0, pct));
+  const pctMin = Math.min(100, Math.max(0, __ofPct(r.min)));
+  const pctMax = Math.min(100, Math.max(0, __ofPct(r.max)));
+  const bestMid = (pctMin + pctMax) / 2;
 
   let grade, color, advice;
   if (force >= r.min && force <= r.max) {
@@ -351,8 +358,10 @@ function calc() {
       <div style="font-size:17px;font-weight:600;color:${color};margin-top:6px;">${grade}</div>
     </div>
     <div class="force-bar"><div class="force-marker" style="left:${pct}%;"></div></div>
-    <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
-      <span>0</span><span>最佳 ${r.min}-${r.max}g</span><span>过大</span>
+    <div style="position:relative;height:16px;margin-top:2px;font-size:10px;color:var(--text-muted);">
+      <span style="position:absolute;left:0;">0</span>
+      <span style="position:absolute;left:${bestMid}%;transform:translateX(-50%);white-space:nowrap;">最佳 ${r.min}-${r.max}g</span>
+      <span style="position:absolute;right:0;">过大</span>
     </div>
     <div class="stat-grid" style="margin-top:12px;">
       <div class="stat-card"><div class="val">${r.min}-${r.max}</div><div class="lbl">最佳力范围 (g)</div></div>

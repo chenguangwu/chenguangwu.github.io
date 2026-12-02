@@ -267,7 +267,7 @@ function __tbInputGuardCore(_ids,_labels){
     }
   }
   // 负值受限项：__N 由真浏览器逐项置 -1 探测得出（质量/体积/年限/样本量等物理量）
-  var __N={"R": "水力半径 R (m)", "S": "底坡 S"};
+  var __N={"n": "糙率 n", "R": "水力半径 R (m)", "S": "底坡 S"};
   for(var _n=0;_n<_ids.length;_n++){
     if(!(_ids[_n] in __N)) continue;
     var _ne=document.getElementById(_ids[_n]);
@@ -318,8 +318,12 @@ function __manning_velocityExtras(){
     function __manning_velocityRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var n = num('n'), R = num('R'), S = num('S');
+    // 与主计算共用范围校验：n>0、R≥0、S≥0；非法时清空旧明细、历史与对比，不记录历史。
+    if (!isFinite(__manning_velocityNum('n')) || !isFinite(__manning_velocityNum('R')) || !isFinite(__manning_velocityNum('S')) || n<=0 || R<0 || S<0) {
+      ['manning_velocityTable','manning_velocityHist','manning_velocityDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+      return;
+    }
     var v = (1 / n) * Math.pow(R, 2/3) * Math.sqrt(S);
-    if (!isFinite(__manning_velocityNum('n')) || !isFinite(__manning_velocityNum('R')) || !isFinite(__manning_velocityNum('S'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#manning_velocityTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -407,7 +411,9 @@ function __mavSweep(){
 }
 function __mavChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__mavSweep(); if(!s)return;
+  var c=document.getElementById('mavChart');
+  var s=__mavSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#mavChart',{title:en?'Manning Velocity vs Hydraulic Radius (power 2/3)':'曼宁流速随水力半径幂律上升（指数 2/3）',labels:s.labels,series:[{name:en?'Velocity v (m/s)':'流速 v (m/s)',data:s.dV},{name:en?'Chezy coefficient C':'Chezy 系数 C',data:s.dC}]});
 }

@@ -279,10 +279,20 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __ptValidate(dP,rho){
+  if(rho<=0) return '「密度 ρ (kg/m³)」必须为正数（> 0）。';
+  if(dP<0) return '「动压差 ΔP (Pa)」不能为负值。';
+  return '';
+}
+function __ptClear(){
+  ['pitot_velocityTable','pitot_velocityHist','pitot_velocityDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['dP', 'rho'],["动压差 ΔP (Pa)", "密度 ρ (kg/m³)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['dP', 'rho'],["动压差 ΔP (Pa)", "密度 ρ (kg/m³)"]);if(__ig){__ptClear();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const dP=num('dP'),rho=num('rho');
+            var __rv=__ptValidate(dP,rho);
+            if(__rv){__ptClear();ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+__rv+'</p>');return;}
             const v=Math.sqrt(2*dP/rho);
             const __g2=dataGrid([
                 [v.toFixed(2),'流速 v (m/s)'],
@@ -301,8 +311,9 @@ function __pitot_velocityExtras(){
     function __pitot_velocityRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var dP=num('dP'),rho=num('rho');
+    // 与主计算共用范围校验：非法时清空旧明细、历史与对比，不记录历史。
+    if (!isFinite(__pitot_velocityNum('dP')) || !isFinite(__pitot_velocityNum('rho')) || __ptValidate(dP,rho)) { __ptClear(); return; }
     var v=Math.sqrt(2*dP/rho);
-    if (!isFinite(__pitot_velocityNum('dP')) || !isFinite(__pitot_velocityNum('rho'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#pitot_velocityTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -391,7 +402,9 @@ function __ptvSweep(){
 }
 function __ptvChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__ptvSweep(); if(!s)return;
+  var c=document.getElementById('ptvChart');
+  var s=__ptvSweep();
+  if(!s){if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#ptvChart',{title:en?'Pitot Velocity vs Dynamic Pressure (square-root / linear dual)':'皮托管流速随动压平方根上升',labels:s.labels,series:[{name:en?'Velocity v (m/s)':'流速 v (m/s)',data:s.dV},{name:en?'Dynamic pressure (Pa)':'动压 (Pa)',data:s.dQ}]});
 }
