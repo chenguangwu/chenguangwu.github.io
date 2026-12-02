@@ -35,7 +35,7 @@ window.INDUSTRY_INFO = {
   'surveying'            : { name: '测绘工程', icon: '📐', hot: 472497 },
   'geometry'             : { name: '几何', icon: '📐', hot: 465392 },
   'signal'               : { name: '信号系统', icon: '📡', hot: 462772 },
-  'energy'               : { name: '能源电力', icon: '⚡', hot: 461902 },
+  'energy'               : { name: '能源电力', icon: '⚡', hot: 461906 },
   'quantum'              : { name: '量子物理', icon: '⚛️', hot: 461570 },
   'thermodynamics'       : { name: '热力学', icon: '🌡️', hot: 451584 },
   'economics'            : { name: '经济学', icon: '📊', hot: 446508 },
