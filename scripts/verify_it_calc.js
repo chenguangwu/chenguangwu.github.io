@@ -4608,6 +4608,12 @@ const CASES = [
     ref: "卡20（部分）：生成/校验均加序号守卫，旧任务迟到结果不得覆盖当前输入；Web Worker 迁移与执行取消方式待真机/架构裁断。",
   },
   {
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('id=\"hashInput\"')>=0&&h.indexOf(\"(document.getElementById('hashInput')||{}).value\")>=0;document.getElementById('__tbProbe').textContent='BCBEXT '+(ok?'OK':'BAD');"],
+    expect: ["BCBEXT OK"],
+    ref: "卡21：新增可编辑外部哈希输入 #hashInput，verify() 优先读取它、回退只读 #hashOut；沙箱无 bcryptjs 库，真实哈希比对走源码形态断言。",
+  },
+  {
     slug: "it/ascii-table",
     inputs: { search: "zzz" },
     expect: ["No matching entries."],
@@ -4737,6 +4743,13 @@ const CASES = [
     ref: "IT-N304 合法文本含 NaN/Infinity 必须原样进入 HTML 与预览；随后清空输入必须清掉输出与示例，提示输入为空。旧实现两态均红；默认 Alice/Bob 样例不命中。"
   },
   {
+    slug: "it/csv-to-html-table",
+    // 卡36/37/38：快照/回填排除文件控件；扩展名判定分隔符；读取代次防竞态并补 onerror。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-html-table.html','utf8');var ok=h.indexOf(\"t==='file'\")>=0&&h.indexOf(\"ext==='tsv'\")>=0&&h.indexOf(\"ext==='csv'\")>=0&&h.indexOf('__csvReadSeq')>=0&&h.indexOf('r.onerror')>=0;document.getElementById('__tbProbe').textContent='HTMLFIX '+(ok?'OK':'BAD');"],
+    expect: ["HTMLFIX OK"],
+    ref: "卡36：历史快照与回填均跳过 file 控件，不保存/回填本地文件路径；卡37：按扩展名 tsv/csv 切换分隔符（不再用文件名包含匹配、也不在导入逗号 CSV 后沿用制表符）；卡38：序号守卫使迟到的旧 FileReader 回调不覆盖新内容，并补读取失败提示。",
+  },
+  {
     slug: "it/csv-validator",
     // 未引用字段中间的未转义双引号必须报错，不得判无问题。
     inputs: { src: 'a,b\nx"y,z', sep: "," },
@@ -4766,6 +4779,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["2 行数", "3 标准列数", "✅ 未发现列数/引号问题。"],
     ref: "首尾空字段：每行 `,a,` / `,,` 都必须解析为 3 列，空字段是合法值 ⇒ 2 行 3 列无问题；旧实现按分隔符切分后可能吞掉尾部空列，本锚不命中。",
+  },
+  {
+    slug: "it/csv-validator",
+    // 卡33/34/35：输入联动重算、结构化问题数评分、移除未实现的必填/编码宣称。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');var ok=h.indexOf('oninput=\"calcTool()\"')>=0&&h.indexOf('rec.__tbIssues=__lastIssues')>=0&&h.indexOf('__lastIssues>0?0:1')>=0&&h.indexOf('fields are non-empty')<0&&h.indexOf('必填列缺失')<0;document.getElementById('__tbProbe').textContent='VALFIX '+(ok?'OK':'BAD');"],
+    expect: ["VALFIX OK"],
+    ref: "卡33：src/sep oninput 即重算，旧通过结论不会残留；卡34：历史评分以结构化问题数 __lastIssues 为准，列数不一致的普通提示不再被关键词漏判为通过；卡35：说明不再宣称必填列检查与文件编码检测。",
   },
   {
     slug: "it/csv-to-json",
@@ -4845,6 +4865,55 @@ const CASES = [
     ref: "嵌套结构：对象/数组默认 `JSON.stringify` 为单元格，数组保留 `[1,2,3]`，不得出现 `[object Object]`；旧实现 `String(val)` 直接丢失层级，本锚不命中。",
   },
   {
+    slug: "it/csv-to-json",
+    // 卡29：预览不得把合法文本 Infinity/NaN 误判为计算无效值。
+    clicks: ["var el=document.getElementById('csvInput');el.value='name'+String.fromCharCode(10)+'Infinity';document.getElementById('hasHeader').checked=true;csvToJson();renderPreview();var t=document.getElementById('previewTable').innerHTML;document.getElementById('__tbProbe').textContent='PVINF '+((t.indexOf('Infinity')>=0&&t.indexOf('计算结果含无效值')<0)?'OK':'FAIL');"],
+    expect: ["PVINF OK"],
+    ref: "卡29：单元格值 `Infinity` 是合法文本，预览表格必须原样展示；旧实现整段 HTML 扫 NaN/Infinity 守卫，命中即替换为「计算结果含无效值」分支。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡28：引号内多行后，超列记录须按物理行号报错（而非过滤后索引）。
+    clicks: ["var nl=String.fromCharCode(10),q=String.fromCharCode(34);var el=document.getElementById('csvInput');el.value='a,b'+nl+q+'x'+nl+'y'+q+nl+'1,2,3';document.getElementById('hasHeader').checked=true;csvToJson();var p=document.getElementById('jsonOutput').placeholder;document.getElementById('__tbProbe').textContent='LINE '+((p.indexOf('第 4 行')>=0)?'OK':'FAIL:'+p);"],
+    expect: ["LINE OK"],
+    ref: "卡28：记录 `1,2,3` 物理位于第 4 行（第 2–3 行为引号内多行字段）；旧实现按过滤后数组索引加 1/2 推算行号，会指向第 3 行。parseCSV 现保留各行起始物理行号。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡30：对象与标量混合数组必须拒绝，不得把标量丢进空单元格或退化为单列。
+    clicks: ["document.getElementById('jsonInput').value='[{\"id\":1},2]';document.getElementById('outQuote').value='\"';jsonToCsv();var out=document.getElementById('csvOutput').value;document.getElementById('__tbProbe').textContent='MIXED '+(out===''?'OK':'FAIL');"],
+    expect: ["MIXED OK"],
+    ref: "卡30：`[{\"id\":1},2]` 首项对象、次项标量，属混合类型；旧实现按首项走对象表，标量被记为空单元格。现检测到混合即报错并清空输出。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡30：对象表只取自身属性，缺失键不得读到 Object.prototype.toString 等继承值。
+    clicks: ["document.getElementById('jsonInput').value='[{\"toString\":\"a\"},{}]';document.getElementById('outQuote').value='\"';jsonToCsv();var o=document.getElementById('csvOutput').value;document.getElementById('__tbProbe').textContent='OWNPROP '+((o.indexOf('[object')<0)?'OK':'FAIL:'+o);"],
+    expect: ["OWNPROP OK"],
+    ref: "卡30：第二行空对象缺 `toString` 键，必须输出空单元格；旧实现 `obj[h]` 会取到继承的 `Object.prototype.toString` 函数串。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡32：勾选类型推断后数字/布尔转原生类型，前导零编号保留字符串。
+    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='age,active,pid'+nl+'28,true,010';document.getElementById('hasHeader').checked=true;document.getElementById('inferTypes').checked=true;csvToJson();var o=JSON.parse(document.getElementById('jsonOutput').value);document.getElementById('__tbProbe').textContent='INFER '+(o[0].age===28&&o[0].active===true&&o[0].pid==='010'?'OK':'FAIL:'+JSON.stringify(o[0]));"],
+    expect: ["INFER OK"],
+    ref: "卡32：新增默认关闭的「自动推断数字/布尔」开关；开启后 `28→28`、`true→true`，`010` 因前导零保留字符串避免丢编号；关闭则全部为字符串。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡27/31：历史与预览不再做数值守卫；动态提示按语言生成、区分解析/转换错误。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var ok=h.indexOf('Line ${lineNo} has')>=0&&h.indexOf('Conversion failed: ')>=0&&h.indexOf('Showing the first 50 of')>=0&&h.indexOf('混合数组')>=0&&h.indexOf('/Infinity/.test')<0;document.getElementById('__tbProbe').textContent='CJLANG '+(ok?'OK':'BAD');"],
+    expect: ["CJLANG OK"],
+    ref: "卡27/31：renderHistory/renderPreview 移除 NaN/Infinity 数值守卫（合法文本不再被误杀）；超列错误、toast 前缀、50 行截断说明均按当前语言生成，toast 不再固定「JSON 解析失败」。",
+  },
+  {
+    slug: "it/csv-to-json",
+    // 卡39：输入/选项变化使旧结果失效；空输入也清理输出，复制下载不再取旧结果。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var ok=h.indexOf('function __csvJsonStale()')>=0&&h.indexOf('__csvJsonStale();')>=0&&h.indexOf('addEventListener(\\'input\\',__csvJsonStale)')>=0;document.getElementById('__tbProbe').textContent='STALE '+(ok?'OK':'BAD');"],
+    expect: ["STALE OK"],
+    ref: "卡39：新增 __csvJsonStale() 清空 JSON/CSV 输出与预览并置空 currentData；输入框与转换选项绑定变更即触发，空输入分支也先清理；重新转换成功后才允许复制下载。",
+  },
+  {
     slug: "it/csv-to-yaml",
     // 旧式单独 CR 必须切记录：直接测解析器，避免 textarea 把 CR 归一成 LF。
     clicks: ["var cr=String.fromCharCode(13);var rows=parseCsvRows('a,b'+cr+'1,2');document.getElementById('__tbProbe').textContent='YAMLCR '+((rows.length===2&&rows[0][1]==='b'&&rows[1][1]==='2')?'OK':'FAIL');"],
@@ -4916,6 +4985,13 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ['"a:b": "1"'],
     ref: "IT-N362：表头 `a:b` 不是合法 YAML 裸键（会被读成键 `a`、值 `b: 1`），yamlKey() 须 JSON.stringify 成 `\"a:b\"`。同一行的 `y`/`on` 这类 YAML 保留字同理需加引号。默认表头 name/age/city 无冒号，不命中。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 卡40：重复表头与额外字段名用无原型字典管理，__proto__ 等特殊键不得漏检。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-yaml.html','utf8');var ok=h.indexOf('used=Object.create(null)')>=0&&h.indexOf('usedNames=Object.create(null)')>=0;document.getElementById('__tbProbe').textContent='YAMLDUP '+(ok?'OK':'BAD');"],
+    expect: ["YAMLDUP OK"],
+    ref: "卡40：`used`/`usedNames` 原为普通对象，`__proto__` 赋值不建立自有属性，重复检测与自动后缀失效；改为 Object.create(null) 后特殊表头也能正确判重。",
   },
   {
     slug: "it/csv-to-json",
@@ -5357,6 +5433,26 @@ const CASES = [
     clicks: ["minify()"],
     expect: ["a{color:red}"],
     ref: "独立复算：去掉注释 `/*c*/` 与冒号后空格 ⇒ `a{color:red}`。默认示例带缩进/换行，默认态不含该串。",
+  },
+  {
+    slug: "it/css-minifier",
+    inputs: { input: "@supports (width: calc(100% + 1px)){.a{color:red}}" },
+    clicks: ["minify()"],
+    expect: ["calc(100% + 1px)"],
+    ref: "卡25：条件规则 calc() 加法两侧空白必须保留；修复前 __cssSelector 无条件删加号空格 ⇒ calc(100%+1px) 非法。选择器组合器（> + ~）层面仍压缩空白。",
+  },
+  {
+    slug: "it/css-minifier",
+    inputs: { input: "@keyframes slide0px{from{opacity:0}to{opacity:1}}.a{animation-name:slide0px}" },
+    clicks: ["minify()"],
+    expect: ["animation-name:slide0px"],
+    ref: "卡26：零单位替换不得切进标识符；动画名 slide0px 必须原样保留（修复前正则前置边界只排数字/小数点，字母 e 后 0px 被压成 slide0，与 keyframes 名失配）。",
+  },
+  {
+    slug: "it/css-minifier",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/css-minifier.html','utf8');var ok=h.indexOf('__css_minifier_f1')>=0&&h.indexOf('rec.__tbOp=__cssLastOp')>=0&&h.indexOf(\"if(__op==='minify') minify(); else beautify();\")>=0;document.getElementById('__tbProbe').textContent='CSSHIST '+(ok?'OK':'BAD');"],
+    expect: ["CSSHIST OK"],
+    ref: "卡24：压缩操作同样纳入扩展历史并记录操作类型，回填按原操作重算（不再固定走 beautify）；原生历史与扩展历史互不重复记录。",
   },
   {
     slug: "it/msisdn-lookup",
@@ -5971,6 +6067,12 @@ const CASES = [
     clicks: ["document.getElementById('customOn').checked=true; calc();"],
     expect: ["自定义模型 (width=8, poly=0x07) 0x5f"],
     ref: "自定义 CRC 模型（2026-10-26）：勾选 customOn 后按六参（width=8/poly=07/init=00/refin=0/refout=0/xorout=00）= 标准 CRC-8 ⇒ abc = 0x5f，自洽核对；锚含「自定义模型」卡名区分内置卡。判别态 clicks 清空 ⇒ 无自定义卡，零交集。（clicks 内勾选而非 checks：checks 机制对该页行为不稳，clicks 直调可控。）",
+  },
+  {
+    slug: "it/crc-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/crc-calculator.html','utf8');var ok=h.indexOf('forceEmpty ? new Uint8Array(0) : getInputBytes()')>=0&&h.indexOf(\"getElementById('results')\")>=0&&h.indexOf(\"getElementById('customError')\")>=0;document.getElementById('__tbProbe').textContent='CRCFIX '+(ok?'OK':'BAD');"],
+    expect: ["CRCFIX OK"],
+    ref: "卡23：空输入按钮按空字节序列计算（不沿用当前输入）；历史摘要改读 #results 卡片而非静态 .result-box；清空连带清自定义错误；自定义空值不再回退 HTML 初始值。预设点击后同步重算走 DOMContentLoaded 委托回调。",
   },
   {
     slug: "it/decimal-encode",
@@ -7684,6 +7786,12 @@ const CASES = [
     inputs: { ipInput: "0x10.1.1.1/24" },
     expect: ["无效的 IP 或前缀"],
     ref: "IT-N71 非十进制八位组：`0x10` 在 RFC 点分十进制中非法（多数解析器按十六进制得 16，属经典 SSRF/ACL 绕过手法）。修复前 Number('0x10')=16 ⇒ 静默按 16.1.1.1/24 出结果；修复后仅接受 `^(0|[1-9]\\d{0,2})$`。默认输入合法，不命中。",
+  },
+  {
+    slug: "it/ip-calculator",
+    inputs: { ipInput: "192.168.1.1/24/garbage" },
+    expect: ["无效的 IP 或前缀"],
+    ref: "卡22：额外斜杠后缀必须判非法；修复前 split('/') 只取前两段、丢弃 `/garbage`，静默按 /24 出有效网络。parseCidr 现要求 split 后恰好两段。",
   },
   {
     slug: "it/ip-calculator",
