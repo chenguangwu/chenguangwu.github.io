@@ -4203,6 +4203,18 @@ const CASES = [
   expect: ["PNGGEN INC CLEAR=Y GUARD=Y SNAP=Y"],
   ref: "D-N332 PNG 转 SVG 异步旧结果复活：修复后新增 __pngGen，__pngInvalidate() 递增代次并清 lastSVG/svgCode/preview；generate 的 FileReader.onload 与 Image.onload 双层均以 myGen !== __pngGen 丢弃过期回调，快照跳过 type=file。注意 generate 被历史包装器(__png_to_svgExtras)重新赋值，故守卫判别取原始函数 __png_to_svg_f0。断言代次+1(INC)、缓存清空(CLEAR)、双层守卫(GUARD)、快照 file 跳过(SNAP)。旧实现无 __pngGen/__pngInvalidate ⇒ clicks 抛错 ⇒ 零逃生。",
 },
+{
+  slug: "design/png-to-svg",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/png-to-svg.html','utf8');var bad=/描摹或嵌入|无损与|边缘描摹|可缩放下载|不失真/.test(h);var ok=h.indexOf('像素块')>=0;document.getElementById('__tbProbe').textContent='PNGCOPY '+((!bad&&ok)?'OK':'BAD');"],
+  expect: ["PNGCOPY OK"],
+  ref: "第39批复核：meta/FAQ/示例不得再宣称描摹、嵌入、无损缩放；正文须为像素块近似口径。旧版含「描摹或嵌入/无损/边缘描摹/可缩放下载/不失真」⇒ BAD。",
+},
+{
+  slug: "design/signature-pad",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/signature-pad.html','utf8');var grow=h.indexOf('function __spGrowBase')>=0&&h.indexOf('__spGrowBase(pos)')>=0;document.getElementById('__tbProbe').textContent='SPBASE '+(grow?'OK':'BAD');"],
+  expect: ["SPBASE OK"],
+  ref: "第39批复核：基准坐标框须随新笔画外扩（__spGrowBase），比例切回时已落笔画点不超出基准框而被裁剪；旧版基准固定为首笔画布，高画布内新点切回后被裁。桩不渲染 canvas，几何路径以源码位点断言。",
+},
 // 第311批：头像生成器历史回放闭环
 {
   slug: "design/avatar-generator",
