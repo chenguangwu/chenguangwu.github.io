@@ -147,7 +147,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">水库泥沙淤积库容损失（本页代码口径）：年淤积体积=Ws÷γ（万 m³，Ws 年入库沙量 万t、γ 淤积物干容重 t/m³）；累计淤积=年淤积×years（万 m³，years 评估年限）；库容损失率=累计÷V×100%（V 总库容 万 m³）；年均损失率=年淤积÷V×100%；淤满年限=V÷年淤积（年）；剩余有效库容=max(V−累计,0)（万 m³）。校验：Ws、γ、V、years 四项必填且均须大于 0（γ 为分母），否则提示并中止。参考档：淤满年限≥50 淤积较慢；20–50 中等，可进一步论证排沙可行性；&lt;20 较快，需结合泥沙与调度资料专项论证。该档位为非规范经验分级，不能直接决定工程措施。</div>
-      <p class="formula-desc">泥沙淤积直接侵占有效库容；按 50 年设计年限累计后可量化库容损失率，用于判断是否需要设置排沙设施或调整运行方式。总库容按 1000 万 m³ 计。</p>
+      <p class="formula-desc">泥沙淤积侵占库容；按评估年限与截留率累计可量化总库容损失率，用于判断是否需要进一步论证排沙设施或调整运行方式。V 输入为总库容，结果不区分有效库容与死库容。</p>
     </div>
     <div class="input-row">
       <div><label for="Ws">年入库沙量 (万 t)</label><input type="number" id="Ws" value="20" step="any" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 20"></div>
@@ -157,13 +157,16 @@
       <div><label for="V">总库容 V (万 m³)</label><input type="number" id="V" value="1000" step="any" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 1000"></div>
       <div><label for="years">评估年限 (年)</label><input type="number" id="years" value="50" step="1" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 50"></div>
     </div>
+    <div class="input-row">
+      <div><label for="eta">泥沙截留率 η (%)</label><input type="number" id="eta" value="100" step="1" min="0" max="100" oninput="calcTool()" enterkeyhint="done" placeholder="100 表示完全截留"></div>
+    </div>
     <div class="toolbar">
       <div id="yuji_nisha_kurongsunshiPresets"></div><button class="btn primary" type="button" onclick="calcTool()">🧮 计算</button><button class="btn" type="button" onclick="__yuji_nisha_kurongsunshiExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="result-box" id="res"></div> <div id="yuji_nisha_kurongsunshiTable"></div> <div id="yuji_nisha_kurongsunshiDiff"></div> <div id="yuji_nisha_kurongsunshiChart"></div> <div id="yuji_nisha_kurongsunshiHist"></div>
-    <div class="info-box">💡 年淤积体积（万 m³）= 年入库沙量 ÷ 干容重；库容损失率 = 50 年累计 ÷ 总库容（按 1000 万 m³）× 100%。</div>
+    <div class="info-box">💡 年淤积体积（万 m³）= 年入库沙量 ÷ 干容重；库容损失率 = 计入截留后的累计淤积 ÷ 输入的总库容 V × 100%。</div>
 <div class="tool-notes" style="--tool-accent:#B23A08;">
 <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
@@ -230,14 +233,15 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 
 function __yjCalc(){
-  var Ws=num('Ws'),gamma=num('gamma'),V=num('V'),years=num('years');
-  var annual=Ws/gamma;
+  var Ws=num('Ws'),gamma=num('gamma'),V=num('V'),years=num('years'),eta=num('eta');
+  var potential=Ws/gamma;
+  var annual=potential*eta/100;
   var cum=annual*years;
   // 线性外推的 cum 只是「潜在淤积总量」，实际库容占用不可能超过总库容 V。
   // 损失率按 min(cum,V) 计算，避免出现 200% 损失率与剩余 0 并列的自相矛盾结果。
   var occupied=Math.min(cum,V);
   var full=V/annual;
-  return {Ws:Ws,gamma:gamma,V:V,years:years,annual:annual,cum:cum,occupied:occupied,over:cum>V,overYears:years>full,rate:occupied/V*100,arate:annual/V*100,full:full,remain:Math.max(V-cum,0)};
+  return {Ws:Ws,gamma:gamma,V:V,years:years,eta:eta,potential:potential,annual:annual,cum:cum,occupied:occupied,over:cum>V,overYears:years>full,rate:occupied/V*100,arate:annual/V*100,full:full,remain:Math.max(V-cum,0)};
 }
 function __yjVerdict(full){
   // 仅按理论淤满年限给出经验参考档，不是规范分级、也不能直接作为工程措施依据。
@@ -246,20 +250,23 @@ function __yjVerdict(full){
   return '参考档：淤积较快（不足 20 年），需结合泥沙与调度资料专项论证';
 }
 function calcTool(){
-  var __ig=__tbInputGuard(['Ws','gamma','V','years'],["年入库沙量 (万 t)","淤积物干容重 γ (t/m³)","总库容 V (万 m³)","评估年限 (年)"]);
+  var __ig=__tbInputGuard(['Ws','gamma','V','years','eta'],["年入库沙量 (万 t)","淤积物干容重 γ (t/m³)","总库容 V (万 m³)","评估年限 (年)","泥沙截留率 η (%)"]);
   if(__ig){ToolBox.setResult('res',__ig);document.getElementById('yuji_nisha_kurongsunshiTable').innerHTML='';document.getElementById('yuji_nisha_kurongsunshiDiff').innerHTML='';document.getElementById('yuji_nisha_kurongsunshiChart').innerHTML='';return false;}
   var r=__yjCalc();
+  if(!(r.eta>=0&&r.eta<=100)){ToolBox.setResult('res','<div class="tip-box tip-error">泥沙截留率 η 须在 0–100% 之间；100% 表示入库泥沙全部滞留。</div>');return false;}
   ToolBox.setResult('res',dataGrid([
-    [r.annual.toFixed(2),'年淤积体积 Ws÷γ（万 m³）'],
+    [r.potential.toFixed(2),'潜在年淤积体积 Ws÷γ（万 m³，η=100 时全部入库沙量）'],
+    [r.eta.toFixed(1)+'%','泥沙截留率 η（简化参数）'],
+    [r.annual.toFixed(2),'计入截留后的年淤积体积（万 m³）'],
     [r.cum.toFixed(2),'潜在淤积总量（万 m³，线性外推）'],
     [r.occupied.toFixed(2),'实际库容占用（万 m³，≤V）'],
     [r.rate.toFixed(2)+'%','库容损失率（占用÷V，≤100%）'],
     [r.arate.toFixed(2)+'%','年均库容损失率'],
     [r.full.toFixed(1),'淤满年限 V÷年淤积（年）'],
-    [r.remain.toFixed(2),'剩余有效库容（万 m³）max(V−累计,0)'],
+    [r.remain.toFixed(2),'剩余总库容（万 m³）max(V−累计,0；未扣死库容）'],
     [__yjVerdict(r.full),'淤积程度参考档（非规范分级）'],
     [(r.overYears?'评估年限已超过淤满年限，线性外推仅作示意；实际淤积速率会随库容减小而下降':'评估年限未超过淤满年限，线性外推可作初步估算'),'模型适用性提示'],
-    ['模型未计排沙、泥沙截留与库容曲线变化；上述档位与排沙提示不能替代泥沙观测、库容复核和专业论证','工程使用提示']
+    ['η 为简化截留参数，模型未计排沙过程、粒径分选与库容曲线变化；V 为总库容，剩余量不等于有效库容；档位与排沙提示不能替代泥沙观测、库容复核和专业论证','工程使用提示']
   ]));
 }
 function resetAll(){
@@ -267,6 +274,7 @@ function resetAll(){
   document.getElementById('gamma').value='1.35';
   document.getElementById('V').value='1000';
   document.getElementById('years').value='50';
+  document.getElementById('eta').value='100';
   calcTool();
 }
 calcTool();
@@ -275,7 +283,7 @@ function __yuji_nisha_kurongsunshiNum(id){var e=document.getElementById(id);var 
 function __yuji_nisha_kurongsunshiRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value):'';}
 function __yuji_nisha_kurongsunshiChartDraw(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var V=__yuji_nisha_kurongsunshiNum('V'),annual=__yuji_nisha_kurongsunshiNum('Ws')/__yuji_nisha_kurongsunshiNum('gamma'),years=__yuji_nisha_kurongsunshiNum('years');
+  var V=__yuji_nisha_kurongsunshiNum('V'),annual=__yuji_nisha_kurongsunshiNum('Ws')/__yuji_nisha_kurongsunshiNum('gamma')*__yuji_nisha_kurongsunshiNum('eta')/100,years=__yuji_nisha_kurongsunshiNum('years');
   if(!(V>0)||!(annual>0)||!(years>0))return;
   var en=TBKit.util.isEn();
   var labels=[],cum=[],rem=[];
@@ -286,7 +294,7 @@ function __yuji_nisha_kurongsunshiChartDraw(){
     cum.push(Math.round(c*100)/100);
     rem.push(Math.round(Math.max(V-c,0)*100)/100);
   }
-  TBKit.chart.line('#yuji_nisha_kurongsunshiChart',{title:en?'Storage occupied & remaining vs years':'库容占用与剩余有效库容随年限变化',labels:labels,series:[{name:en?'Occupied (万 m³)':'库容占用 (万 m³)',data:cum},{name:en?'Remaining (万 m³)':'剩余有效库容 (万 m³)',data:rem}]});
+  TBKit.chart.line('#yuji_nisha_kurongsunshiChart',{title:en?'Storage occupied & remaining vs years':'库容占用与剩余总库容随年限变化',labels:labels,series:[{name:en?'Occupied (万 m³)':'库容占用 (万 m³)',data:cum},{name:en?'Remaining (万 m³)':'剩余总库容 (万 m³)',data:rem}]});
 }
 function __yuji_nisha_kurongsunshiExtras(){
   if (typeof TBKit === 'undefined') return;
@@ -296,19 +304,21 @@ function __yuji_nisha_kurongsunshiExtras(){
   TBKit.matrix.table('#yuji_nisha_kurongsunshiTable',{
     head: en?['Item','Value']:['项目','数值'],
     rows: [
-      ['年淤积体积 Ws÷γ（万 m³）', r.annual.toFixed(2)],
+      ['潜在年淤积体积 Ws÷γ（万 m³）', r.potential.toFixed(2)],
+      ['泥沙截留率 η', r.eta.toFixed(1)+'%'],
+      ['计入截留后的年淤积体积（万 m³）', r.annual.toFixed(2)],
       ['潜在淤积总量（万 m³，线性外推）', r.cum.toFixed(2)],
       ['实际库容占用（万 m³，≤V）', r.occupied.toFixed(2)],
       ['库容损失率（占用÷V，≤100%）', r.rate.toFixed(2)+'%'],
       ['年均库容损失率', r.arate.toFixed(2)+'%'],
       ['淤满年限 V÷年淤积（年）', r.full.toFixed(1)],
-      ['剩余有效库容（万 m³）max(V−累计,0)', r.remain.toFixed(2)],
+      ['剩余总库容（万 m³）max(V−累计,0；未扣死库容）', r.remain.toFixed(2)],
       ['淤积程度参考档（非规范分级）', __yjVerdict(r.full)],
       ['模型适用性', r.overYears?'评估年限已超过淤满年限，线性外推仅作示意':'评估年限未超过淤满年限，线性外推可作初步估算'],
-      ['工程使用提示', '模型未计排沙、泥沙截留与库容曲线变化；档位与排沙提示不能替代泥沙观测、库容复核和专业论证']
+      ['工程使用提示', 'η 为简化截留参数，未计排沙过程、粒径分选与库容曲线变化；V 为总库容，剩余量不等于有效库容；档位与排沙提示不能替代泥沙观测、库容复核和专业论证']
     ]
   });
-  TBKit.history.record({Ws:__yuji_nisha_kurongsunshiRaw('Ws'),gamma:__yuji_nisha_kurongsunshiRaw('gamma'),V:__yuji_nisha_kurongsunshiRaw('V'),years:__yuji_nisha_kurongsunshiRaw('years'),cum:r.cum},1000);
+  TBKit.history.record({Ws:__yuji_nisha_kurongsunshiRaw('Ws'),gamma:__yuji_nisha_kurongsunshiRaw('gamma'),V:__yuji_nisha_kurongsunshiRaw('V'),years:__yuji_nisha_kurongsunshiRaw('years'),eta:__yuji_nisha_kurongsunshiRaw('eta'),cum:r.cum},1000);
   function __yuji_nisha_kurongsunshiRestore(rec){for(var k in rec){if(k==='cum')continue;var e=document.getElementById(k);if(e)e.value=rec[k];}}
   TBKit.history.mount('#yuji_nisha_kurongsunshiHist',function(rec){ __yuji_nisha_kurongsunshiRestore(rec); calcTool(); });
   TBKit.util.diffBox('#yuji_nisha_kurongsunshiDiff',['cum']);

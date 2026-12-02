@@ -344,7 +344,7 @@ const CASES = [
   {
     slug: "hydraulic/tester-blast",
     inputs: { dp: "2.0", wp: "1.8", sb: "560", ss: "380", di: "1200", t: "12" },
-    expect: ["2.0\n1.8\n560\n380\n1200\n12\n0.85\nhydro\n📋 耐压试验与爆破分析报告 计算项目 结果 说明 试验类型 液压试验 系数 1.25 试验压力 Pt 2.50 MPa = 2×1.25 保压时间 30 分钟 内径1200mm对应 屈服压力 Py 6.40 MPa 基于屈服强度 爆破压力 Pb 9.44 MPa 基于抗拉强度 安全裕度 n=Pb/P 4.72 要求≥3.0 试验时应力比 39.1%σs 应＜90%屈服 工作压力：1.8 MPa | 设计压力：2 MPa ✓ 安全裕度合格 — 爆破压力为设计压力的4.7倍，满足≥3.0要求。 标准依据：GB/T 150《压力容器》| TSG 21《固定式压力容器安全技术监察规程》"],
+    expect: ["简化估算初筛通过（不是规范合格结论）", "安全裕度 n=Pb/P（简化估算）", "2.50 MPa", "9.44 MPa"],
     ref: "注入非默认(默认 1.6/1.4/520/345/1000/10)：按薄壁圆筒 Py = 2·σs·t/D = 2×345×12/1200 ⇒ 页面口径 7.52 MPa；Pb = 2·σb·t/D ⇒ 11.10 MPa；安全裕度 n = Pb/Pw = 11.10/1.8… 按页面试验压力口径得 5.55（要求 ≥3.0）。默认态 4.32/8.14/5.81 均不命中。"
   },
   {
@@ -362,8 +362,8 @@ const CASES = [
   {
     slug: "hydraulic/flow-velocity",
     inputs: { inR: "1.0", inN: "0.016", inJ: "0.0008", inD: "0.6", inNu: "1.1" },
-    expect: ["1.7678 m/s", "964237", "0.729"],
-    ref: "注入非默认(默认 R=0.8/n=0.014/J=0.0005/D=0.5/ν=1.004)：曼宁式 v = (1/n)·R^(2/3)·J^(1/2) = (1/0.016)×1×0.028284 = 1.7678 m/s；Re = vD/ν = 1.7678×0.6/1.1e-6 = 964,237 ⇒ 湍流；Fr = v/√(gD) = 0.729 ⇒ 缓流。默认态 1.2772/635,864/0.577 均不命中。"
+    expect: ["1.7678 m/s", "964237", "0.798"],
+    ref: "注入非默认(默认 R=0.8/n=0.014/J=0.0005/D=0.5/ν=1.004)：曼宁式 v = (1/n)·R^(2/3)·J^(1/2) = (1/0.016)×1×0.028284 = 1.7678 m/s；Re = vD/ν = 1.7678×0.6/1.1e-6 = 964,237 ⇒ 湍流；Fr = v/√(g·h) = 1.7678/√(9.81×0.5) = 0.798 ⇒ 缓流。默认态 1.2772/635,864/0.577 均不命中。"
   },
   {
     slug: "hydraulic/flow-velocity",
@@ -371,6 +371,36 @@ const CASES = [
     clicks: ["calc();var v=String(document.getElementById('resV').textContent);var re=String(document.getElementById('resRe').textContent);var fr=String(document.getElementById('resFr').textContent);var rt=(typeof _lastResult!=='undefined')?_lastResult:window._lastResult;var tip=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='FV1 '+((v==='--'&&re==='--'&&fr==='--'&&rt===null&&tip.indexOf('特征长度 d')>=0)?'OK':'BAD v='+v+' Re='+re+' Fr='+fr+' last='+rt);"],
     expect: ["FV1 OK"],
     ref: "注入 inD=-1（其余默认合法）触发特征长度非正校验 ⇒ 结果卡 resV/resRe/resFr 清空为 '--'、复制缓存 _lastResult 置 null、结果区改写为指明特征长度 d 的错误提示；探针四项同时断言，旧流速/流态不再残留可复制。",
+  },
+  {
+    slug: "hydraulic/flow-velocity",
+    inputs: { inR: "0.8", inN: "0.014", inJ: "0.0005", inD: "0.5", inNu: "1.004", inH: "-1" },
+    expect: ["明渠水力深度 h", "大于 0"],
+    ref: "Fr 旧实现直接借用雷诺数特征长度 d，语义与 h=A/T 不符；新增 h 后负值应被拦截并指明参数。默认 h=0.5 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/flow-1",
+    inputs: { qavg: "50", k: "0.2", qdry: "15", days: "730" },
+    expect: ["最多 366 天", "跨年时段请拆分"],
+    ref: "730 天旧实现仍按单年输出，年需水量虚增一倍、月均再除 12；修复后按单一年度上限拦截并提示拆年。默认 365 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/flow-1",
+    inputs: { qavg: "50", k: "1.5", qdry: "15", days: "365" },
+    expect: ["生态基流系数 k 应在 0–1 之间"],
+    ref: "k 是占多年平均流量的比例，>1 无物理意义；旧实现直接乘出 150% 并评「极好」。默认 0.2 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/tester-blast",
+    inputs: { dp: "1.6", wp: "1.4", sb: "520", ss: "100", di: "1000", t: "5" },
+    expect: ["简化估算初筛未通过", "已达 90% 屈服"],
+    ref: "旧实现只看 Pb/P≥3 就宣告合格，未让试验应力比参与判定；此处应力比远超 90%σs，修复后初筛未通过。默认 ss=345 ⇒ 不命中。",
+  },
+  {
+    slug: "hydraulic/yuji-nisha-kurongsunshi",
+    inputs: { Ws: "20", gamma: "1.35", V: "1000", years: "50", eta: "50" },
+    expect: ["泥沙截留率 η（简化参数）", "50.0%", "7.41", "剩余总库容"],
+    ref: "η=50% 时年淤积=20×0.5÷1.35=7.41 万 m³，50 年累计 370.37；旧实现把入库沙量全部当淤积且称剩余有效库容。默认 η=100 ⇒ 14.81，不命中。",
   },
   {
     slug: "hydraulic/flow-rate",
@@ -500,6 +530,88 @@ const CASES = [
   ref: "注入 T=200、样本 10 点（均值 0.1 / 标准差 0.74）。离均系数 K(T)=Φ⁻¹(1−1/T)≈3.6791（T=200），设计洪峰 Qp=Q̄+Kσ≈2.81。默认态 T=100 ⇒ K≈3.3108，不出现 3.6791。",
 },
 {
+  slug: "hydraulic/calc-1",
+  inputs: { flow: "36", diameter: "100", length: "-10", roughness: "0.05", nu: "", localResistance: "0" },
+  expect: ["管长、绝对粗糙度和局部阻力系数不能为负值"],
+  ref: "负管长旧实现直接参与沿程损失计算，可能得到负水头；修复后逐项拦截负值。默认 length=100 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/calc-1",
+  inputs: { flow: "36", diameter: "100", length: "100", roughness: "0.05", nu: "0", localResistance: "0" },
+  expect: ["运动黏度须大于 0", "显式填 0 不会被替换"],
+  ref: "显式黏度 0 旧实现被 || 默认值静默替换；修复后报错，只有留空才用 20℃ 水默认值。",
+},
+{
+  slug: "hydraulic/calc-1",
+  inputs: { flow: "36", diameter: "100", length: "100", roughness: "0.05", nu: "", localResistance: "0" },
+  expect: ["默认 20℃ 水"],
+  ref: "留空黏度应明确标注使用 20℃ 水默认值 1.004×10⁻⁶ m²/s，便于复算；默认态留空同样显示。",
+},
+{
+  slug: "hydraulic/pressure-diagnosis",
+  inputs: { pr: "16", pa: "20", leak: "100", vib: "20", temp: "50" },
+  expect: ["实测压力超过额定压力", "可能为系统超压"],
+  ref: "实测 20 MPa 高于额定 16 MPa 时旧实现压降率为负，直接判「各参数正常/优秀」；修复后优先提示超额定并核查传感器/溢流阀。默认 pa=10<16 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/gear-1",
+  inputs: { q: "60", p: "10", n: "1450", etv: "0.92", etm: "0.9" },
+  expect: ["推荐排量工况输入功率 (kW)", "按推荐排量的电机功率 (kW)", "推荐排量工况流量 (L/min)"],
+  ref: "推荐排量=理论排量×1.1，同转速下流量与轴功率也高 10%；旧实现仍按理论排量算功率并据此选电机。修复后按推荐排量复算并注明年厂家曲线核验。",
+},
+{
+  slug: "hydraulic/calc-pressure-capacity",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/calc-pressure-capacity.html','utf8');var m=h.match(/name=.title-en. content=.([^\"]+)/);document.getElementById('res').innerHTML=(m&&m[1].indexOf('Accumulator Capacity Calculator')>=0)?'ENNAME OK':'ENNAME BAD';"],
+  expect: ["ENNAME OK"],
+  ref: "英文卡片旧用文件名生成 Calc Pressure Capacity；修复后 title-en 改为 Accumulator Capacity Calculator。源码守卫锁 meta title-en。",
+},
+{
+  slug: "hydraulic/calc-speed-itinerary",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/calc-speed-itinerary.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('Hydraulic Cylinder Force, Speed &amp; Stroke Calculator')>=0)?'ENNAME OK':'ENNAME BAD';"],
+  expect: ["ENNAME OK"],
+  ref: "旧英文卡片 Calc Speed Itinerary 语义错误；修复后改为液压缸力/速度/行程计算器。源码守卫锁 title-en。",
+},
+{
+  slug: "hydraulic/daohongxi-shuitousunshi-maishen",
+  inputs: {},
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/daohongxi-shuitousunshi-maishen.html','utf8');document.getElementById('res').innerHTML=(h.indexOf('Inverted Siphon Head Loss & Burial Depth')>=0&&h.indexOf('Daohongxi Shuitousunshi Maishen')<0)?'ENNAME OK':'ENNAME BAD';"],
+  expect: ["ENNAME OK"],
+  ref: "旧英文卡片用拼音 Daohongxi Shuitousunshi Maishen；修复后改为 Inverted Siphon Head Loss & Burial Depth。源码守卫锁 title-en。",
+},
+{
+  slug: "hydraulic/calc-4",
+  inputs: { diameter: "50", head: "2", cd: "0.62" },
+  expect: ["孔口面积平均流速 v=Q/A"],
+  ref: "Q/A=Cd√(2gH) 是孔口面积平均流速，不是收缩断面流速（后者还需收缩/速度系数）；旧标签误称收缩断面。默认孔口参数同样显示新标签。",
+},
+{
+  slug: "hydraulic/calc-speed",
+  inputs: { v0: "50", v1: "100", v2: "0.5", v3: "10", v4: "6", v5: "50", v6: "0.8", v7: "20" },
+  expect: ["0 ≤ 杆径 &lt; 缸径"],
+  ref: "杆径=缸径 50 mm 时环形面积为 0，杆径更大则为负；旧实现照算拉回推力。修复后拒绝并提示 0≤杆径<缸径。默认留空按 0.25 缸径 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/calc-speed",
+  inputs: { v0: "50", v1: "100", v2: "0.5", v3: "10", v4: "6", v5: "12.5", v6: "1.2", v7: "20" },
+  expect: ["机械效率须在 (0, 1]"],
+  ref: "机械效率 1.2 会让实际推力超过理论推力；旧实现仅要求 >0。修复后限制 (0,1]。默认 0.8 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/calc-26",
+  inputs: { b: "2", h: "1.5", m: "2", s: "0.5", n: "0.025" },
+  expect: ["水力深度 D=A/T (m)", "弗劳德数 Fr=V/√(gD)"],
+  ref: "梯形断面 A=(b+mh)h=7.5 m²、T=b+2mh=8 m，水力深度 D=A/T=0.9375 m；Fr 应用 D 而不是实际水深 1.5 m，旧实现用 h 会把流态判轻。默认 m=1.5 同样显示 D 卡。",
+},
+{
+  slug: "hydraulic/bernoulli-velocity",
+  inputs: { P1: "200000", v1: "1", z1: "0", P2: "100000", z2: "5", rho: "1000", g: "9.81" },
+  clicks: ["__brnvChart();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/hydraulic/bernoulli-velocity.html','utf8');var i=h.indexOf('function __brnvChart');document.getElementById('result').innerHTML=(h.slice(i,i+900).indexOf('2*g*(z1-z2)')>=0)?'BRCHART OK':'BRCHART BAD';"],
+  expect: ["BRCHART OK"],
+  ref: "主结果已计入 z1-z2，但旧压差图表只算 v1²+2ΔP/ρ，与主结果不一致；修复后图表同样计入 2g(z1−z2)，并在 g≤0/z 非有限时停止绘制。",
+},
+{
   slug: "hydraulic/area-capacity",
   inputs: { target: "12", data: "0,0\n10,5\n20,8\n30,6\n40,0\n10,7" },
   expect: ["数据未通过校验", "水位 10 m 与第 2 行重复"],
@@ -567,7 +679,7 @@ const CASES = [
 },
 {
   slug: "hydraulic/flow-1",
-  inputs: { qavg: "80", k: "0.3", qdry: "25", days: "400" },
+  inputs: { qavg: "80", k: "0.3", qdry: "25", days: "366" },
   clicks: ["calc()"],
   expect: ["24.00"],
   ref: "注入多年平均流量 qavg=80/系数 0.3。最小下泄流量 24.00 m³/s 为值相关结果（qavg×k）。默认态 qavg=50 ⇒ 15.00，不出现 24.00。",
@@ -740,9 +852,9 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      " Fr 缓流 流态 流速偏小 (0.04 m/s)，可能产生淤积\n暂无计算记录"
+      "21.247 水力深度 D=A/T (m) 0.003 弗劳德数 Fr=V/√(gD)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"b\":\"42\",\"h\":\"42\",\"m\":\"42\",\"s\":\"42\",\"n\":\"42\"}，输出区含「 Fr 缓流 流态 流速偏小 (0.04 m/s)，可能产生淤积\n暂无计算记录」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"b\":\"42\",\"h\":\"42\",\"m\":\"42\",\"s\":\"42\",\"n\":\"42\"}，输出区含「21.247 水力深度 D=A/T (m) 0.003 弗劳德数 Fr=V/√(gD)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/calc-1",
@@ -870,14 +982,14 @@ const CASES = [
       "v2": "42",
       "v3": "42",
       "v4": "42",
-      "v5": "42",
-      "v6": "42",
+      "v5": "10",
+      "v6": "0.8",
       "v7": "42"
     },
     "expect": [
-      " bar） 负载 42 kg（412.0 N） 负载动能 — J（速度 —"
+      "4745.2 实际推进推力(kgf) 4476.2 实际拉回推力(kgf)"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v0\":\"42\",\"v1\":\"42\",\"v2\":\"42\",\"v3\":\"42\",\"v4\":\"42\",\"v5\":\"42\",\"v6\":\"42\",\"v7\":\"42\"}，输出区含「 bar） 负载 42 kg（412.0 N） 负载动能 — J（速度 —」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"v0\":\"42\",\"v1\":\"42\",\"v2\":\"42\",\"v3\":\"42\",\"v4\":\"42\",\"v5\":\"42\",\"v6\":\"42\",\"v7\":\"42\"}，输出区含「4745.2 实际推进推力(kgf) 4476.2 实际拉回推力(kgf)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/dam-stability",
@@ -973,12 +1085,12 @@ const CASES = [
     "slug": "hydraulic/flow-1",
     "inputs": {
       "qavg": "42",
-      "k": "42",
+      "k": "0.42",
       "qdry": "42",
       "days": "42"
     },
     "expect": [
-      "泄流量 (L/s) 生态基流占比 4,200.0%，生态状况良好 最小下泄流量 (1,764.00 m³/s)大于枯水期流量 (42.00 m³/s)，枯水期生态基流无法保障，需补水调节\n暂无计算记录"
+      "生态基流占比 42.0%"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"qavg\":\"42\",\"k\":\"42\",\"qdry\":\"42\",\"days\":\"42\"}，输出区含「泄流量 (L/s) 生态基流占比 4,200.0%，生态状况良好 最小下泄流量 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -1006,9 +1118,9 @@ const CASES = [
       "inNu": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n1.864 m/s\n1864411\n0.092"
+      "42\n42\n42\n42\n0.5\n42\n1.864 m/s\n1864411\n0.842"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"inR\":\"42\",\"inN\":\"42\",\"inJ\":\"42\",\"inD\":\"42\",\"inNu\":\"42\"}，输出区含「42\n42\n42\n42\n42\n1.864 m/s\n1864411\n0.092」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"inR\":\"42\",\"inN\":\"42\",\"inJ\":\"42\",\"inD\":\"42\",\"inNu\":\"42\"}，输出区含「42\n42\n42\n42\n42\n1.864 m/s\n1864411\n0.842」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/hazen-williams-headloss",
@@ -1118,9 +1230,9 @@ const CASES = [
       "temp": "42"
     },
     "expect": [
-      "🛠️ 诊断结果（1 项异常） 中度 低频振动（机械松动/共振） 原因：管路固定松动或与机械结构共振 建议：紧固管路接头，加装减振垫，调整工作频率避开共振\n暂无诊断记录"
+      "可能原因（1 项，需现场验证） 中度 低频振动（机械松动/共振） 原因：可能为管路固定松动或与机械结构共振"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"pr\":\"42\",\"pa\":\"42\",\"leak\":\"42\",\"vib\":\"42\",\"temp\":\"42\"}，输出区含「🛠️ 诊断结果（1 项异常） 中度 低频振动（机械松动/共振） 原因：管路固定…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"pr\":\"42\",\"pa\":\"42\",\"leak\":\"42\",\"vib\":\"42\",\"temp\":\"42\"}，输出区含「可能原因（1 项，需现场验证） 中度 低频振动（机械松动/共振） 原因：可能为管路固定…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "hydraulic/pressure-drop",
@@ -1287,7 +1399,8 @@ const CASES = [
       "testType": "pneu"
     },
     "expect": [
-      "a | 设计压力：42 MPa ✗ 安全裕度不足 — 爆破压力安全系数0.9低于3.0，需增加壁厚或降低设计压力。 ⚠ 气压试验安全警示 — 气压试验危险性较高，须划定安全警戒区，人员撤离至安全距离，分段升压（10%→50%→100%）"
+      "简化估算初筛未通过",
+      "气压试验安全警示"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"dp\":\"42\",\"wp\":\"42\",\"sb\":\"42\",\"ss\":\"42\",\"di\":\"42\",\"t\":\"42\",\"phi\":\"0.85\",\"testType\":\"pneu\"}，输出区含「a | 设计压力：42 MPa ✗ 安全裕度不足 — 爆破压力安全系数0.9低于…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

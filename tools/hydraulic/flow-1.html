@@ -147,7 +147,7 @@
       <div><label for="qdry">枯水期流量 Q枯 (m³/s)</label><input type="number" id="qdry" value="15" step="any" enterkeyhint="done" placeholder="如 15"></div>
     </div>
     <div class="input-row">
-      <div><label for="days">年利用天数 (d)</label><input type="number" id="days" value="365" step="any" enterkeyhint="done" placeholder="如 365"></div>
+      <div><label for="days">年利用天数 (d，1–366)</label><input type="number" id="days" value="365" step="any" enterkeyhint="done" placeholder="如 365"></div>
     </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🔢 计算</button>
@@ -204,9 +204,12 @@ function calc(){
   var vals={qavg:qavg,k:k,qdry:qdry,days:days};
   for(var key in vals){if(isNaN(vals[key])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
   if(qavg<=0||k<=0||days<=0){resBox.innerHTML='<div class="tip-box tip-error">流量、系数、天数须大于 0</div>';lastResult='';return;}
+  if(k>1){resBox.innerHTML='<div class="tip-box tip-error">生态基流系数 k 应在 0–1 之间（占多年平均流量的比例）</div>';lastResult='';return;}
+  if(days>366){resBox.innerHTML='<div class="tip-box tip-error">年利用天数按单一年度计，最多 366 天（闰年）；跨年时段请拆分为逐年计算。</div>';lastResult='';return;}
+  if(days!==Math.round(days)){resBox.innerHTML='<div class="tip-box tip-error">年利用天数须为整数天，不支持小数日折算。</div>';lastResult='';return;}
   var Qmin=k*qavg;
   var Wyear=Qmin*86400*days;
-  var Wmonth=Wyear/12;
+  var Wmonth=Qmin*86400*30.4375; // 典型月 30.44 d，不随年利用天数缩放
   var Wday=Qmin*86400;
   var dryRatio=qdry>0?Qmin/qdry*100:0;
   var tennantPct=k*100;
@@ -220,7 +223,7 @@ function calc(){
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+fmt(Qmin,2)+'</div><div class="label">最小下泄流量 (m³/s)</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(Wyear/1e8,4)+'</div><div class="label">年生态需水量 (亿m³)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmt(Wmonth/1e4,1)+'</div><div class="label">月生态需水量 (万m³)</div></div>'+
+    '<div class="data-card"><div class="num">'+fmt(Wmonth/1e4,1)+'</div><div class="label">典型月生态需水量（30.44 d，万m³）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(Wday/1e4,1)+'</div><div class="label">日生态需水量 (万m³)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
@@ -234,7 +237,7 @@ function calc(){
   if(qdry>0&&Qmin>qdry){html+='<div class="tip-box tip-error">最小下泄流量 ('+fmt(Qmin,2)+' m³/s)大于枯水期流量 ('+fmt(qdry,2)+' m³/s)，枯水期生态基流无法保障，需补水调节</div>';}
   const __g3=html;try{ if(typeof tennantPct==='number'&&isFinite(tennantPct)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:tennantPct,unit:'',bands:[{"lo":60,"hi":null,"label":{"zh":"极好","en":"Excellent"},"color":"#065F46"},{"lo":40,"hi":60,"label":{"zh":"好","en":"Good"},"color":"#84CC16"},{"lo":30,"hi":40,"label":{"zh":"较好","en":"Fair"},"color":"#92400E"},{"lo":20,"hi":30,"label":{"zh":"一般","en":"Fair"},"color":"#F97316"},{"lo":10,"hi":20,"label":{"zh":"较差","en":"Poor"},"color":"#B91C1C"},{"lo":null,"hi":10,"label":{"zh":"最差（严重不足）","en":"Worst (severely short)"},"color":"#8B5CF6"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   resBox.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  lastResult='生态最小下泄流量计算\n最小下泄流量 = '+fmt(Qmin,2)+' m³/s\n年生态需水量 = '+fmt(Wyear/1e8,4)+' 亿m³\n月生态需水量 = '+fmt(Wmonth/1e4,1)+' 万m³\n占多年平均 = '+fmt(tennantPct,1)+'%\nTennant评价：'+level;
+  lastResult='生态最小下泄流量计算（单一年度，'+days+' 天）\n最小下泄流量 = '+fmt(Qmin,2)+' m³/s\n年生态需水量 = '+fmt(Wyear/1e8,4)+' 亿m³\n典型月生态需水量（30.44 d） = '+fmt(Wmonth/1e4,1)+' 万m³\n占多年平均 = '+fmt(tennantPct,1)+'%\nTennant评价：'+level;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
