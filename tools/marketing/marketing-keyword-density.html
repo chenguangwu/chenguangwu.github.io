@@ -278,9 +278,11 @@ function __kdMatches(content, keyword, keyNorm){
     }
   }else{
     var needle=raw, pos=hay.indexOf(needle);
+    var lac=/[A-Za-z]/.test(raw);
     while(pos!==-1){
       var a2=lm.map[pos], b2=lm.map[pos+needle.length-1];
-      if(a2&&b2) hits.push({index:a2.start, length:b2.end-a2.start});
+      var preChar=pos>0?content[pos-1]:'', postChar=content[pos+needle.length]||'';
+      if(a2&&b2&&(!lac||(!/[A-Za-z0-9]/.test(preChar||'')&&!/[A-Za-z0-9]/.test(postChar||'')))) hits.push({index:a2.start, length:b2.end-a2.start});
       pos=hay.indexOf(needle, pos+needle.length);
     }
   }
@@ -309,6 +311,16 @@ function __kdSegments(content, hits){
   }).filter(function(s){return s.count>0;})
   .sort(function(a,b){return b.count-a.count;})
   .slice(0,5);
+}
+
+function __kdJump(el){
+  var ta=document.getElementById('content');
+  if(!ta) return;
+  var start=parseInt(el.getAttribute('data-start'),10);
+  var len=parseInt(el.getAttribute('data-len'),10);
+  if(!isFinite(start)||!isFinite(len)) return;
+  ta.focus();
+  if(ta.setSelectionRange) ta.setSelectionRange(start,start+len);
 }
 
 function calc(){
@@ -356,7 +368,7 @@ function calc(){
 
   var MAX_HITS=20;
   var hitItems=hits.slice(0,MAX_HITS).map(function(h,i){
-    return '<li><span class="kd-hit-no">'+(i+1)+'.</span> <span class="kd-hit-ctx">'+__kdCtx(content,h.index,h.length)+'</span></li>';
+    return '<li><button type="button" class="kd-hit-jump" style="border:0;background:none;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;" data-start="'+h.index+'" data-len="'+h.length+'" onclick="__kdJump(this)" title="'+(en?'Select this match in the text':'在原文中选中该处')+'"><span class="kd-hit-no">'+(i+1)+'. @'+h.index+'</span><span class="kd-hit-ctx">'+__kdCtx(content,h.index,h.length)+'</span></button></li>';
   }).join('');
   var extra=hits.length>MAX_HITS?'<li>'+(en?'… and '+(hits.length-MAX_HITS)+' more (showing first '+MAX_HITS+')':'… 其余 '+(hits.length-MAX_HITS)+' 处略（最多展示 '+MAX_HITS+' 处）')+'</li>':'';
   var segStats=__kdSegments(content,hits);
@@ -523,7 +535,10 @@ function __marketing_keyword_densityExtras(){
     if (__marketing_keyword_density_skip) return;
     // 隐私默认：不自动持久化正文与关键词；仅当用户勾选本机历史开关后才记录
     var opt=document.getElementById('kdPersistHist');
-    if(!opt||!opt.checked) return;
+    if(!opt||!opt.checked){
+        if(__kdHistTimer){ clearTimeout(__kdHistTimer); __kdHistTimer=null; }
+        return;
+    }
     // 尾随保存：快速连续输入后停留，末次状态才入历史，避免 1 秒节流遗漏最终输入
     if(__kdHistTimer) clearTimeout(__kdHistTimer);
     __kdHistTimer=setTimeout(function(){__kdHistTimer=null;__marketing_keyword_densityPersist();},800);

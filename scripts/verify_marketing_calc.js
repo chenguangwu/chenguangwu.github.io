@@ -1734,6 +1734,11 @@ const CASES = [
   ref: "批量基础链接带签名参数时须显示重签名提醒，与单条模式一致。"
 }
 
+,
+{ slug:"marketing/marketing-keyword-density", inputs:{keyword:"C++",content:"C++foo"}, expect:["0 关键词出现次数"], ref:"含符号关键词须有词边界：C++ 后紧跟字母的 C++foo 不计命中，避免把更长标识符的前缀误算。" },
+{ slug:"marketing/marketing-keyword-density", inputs:{keyword:"营销工具",content:"营销工具介绍营销工具的用法。"}, clicks:["calc();var h=__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-keyword-density.html','utf8');var ok=h.indexOf('kd-hit-jump')>=0&&h.indexOf('__kdJump(this)')>=0&&h.indexOf('setSelectionRange(start,start+len)')>=0;document.getElementById('__tbProbe').textContent='KDJUMP '+((ok)?'OK':'BAD');"], expect:["KDJUMP OK"], ref:"命中位置须可点击跳转：首处命中渲染为按钮并携带原文偏移，点击后在 textarea 选中该片段。" },
+{ slug:"marketing/marketing-keyword-density", inputs:{keyword:"工具",content:"工具"}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/marketing/marketing-keyword-density.html','utf8');var ok=h.indexOf('if(!opt||!opt.checked){')>=0&&h.indexOf('clearTimeout(__kdHistTimer); __kdHistTimer=null;')>=0;document.getElementById('__tbProbe').textContent='KDHCANCEL '+((ok)?'OK':'BAD');"], expect:["KDHCANCEL OK"], ref:"取消勾选本机保存后必须撤销已排队的尾随保存计时器，否则正文仍会写入历史。" }
+
 ];
 
 async function main() {
