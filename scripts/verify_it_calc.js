@@ -2622,6 +2622,24 @@ const CASES = [
     ref: "关键字大写、逗号后换行缩进、a=1 变为 a = 1；默认示例是长联表 SQL，不命中。",
   },
   {
+    slug: "it/sql-formatter",
+    clicks: ["var m=sqlTokenize('SELECT 1--1 FROM t','mysql');var bad=m.some(function(k){return k.type==='comment'&&k.text.indexOf('--1')===0;});var c=sqlTokenize('SELECT 1 -- note','mysql');var okc=c.some(function(k){return k.type==='comment'&&k.text==='-- note';});document.getElementById('__tbProbe').textContent='SQLDASH '+((!bad&&okc)?'OK':'BAD');"],
+    expect: ["SQLDASH OK"],
+    ref: "p4b 卡25：MySQL 仅在 `--` 后紧跟空白/控制字符时才识别为行注释；`1--1` 是减负数表达式，不能被吞成注释。真实注释 `-- note` 仍须保留为 comment。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function __sql_formatterExtras'));var ok=seg.indexOf('saveSqlHistory')>=0;document.getElementById('__tbProbe').textContent='SQLGATE '+(ok?'OK':'BAD');"],
+    expect: ["SQLGATE OK"],
+    ref: "p4b 卡26：TBKit.history 采集必须与「保存完整 SQL」复选框共用开关；未勾选时不得把 SQL 正文或结果摘要写入本地历史。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function renderHistory'));var ok=seg.indexOf(\"createElement('button')\")>=0&&seg.indexOf('aria-label')>=0&&seg.indexOf('addEventListener')>=0;document.getElementById('__tbProbe').textContent='SQLKB '+(ok?'OK':'BAD');"],
+    expect: ["SQLKB OK"],
+    ref: "p4b 卡28：历史项改为可聚焦的原生 button，带摘要+时间的可访问名称，键盘 Enter/Space 可恢复；旧实现是仅绑定 onclick 的 div，键盘用户不可达。",
+  },
+  {
     slug: "it/slugify",
     inputs: { input: "Hello World ToolBox" },
     expect: ["Hello-World-ToolBox"],
@@ -2830,6 +2848,13 @@ const CASES = [
     clicks: ["unesc();document.getElementById('__tbProbe').textContent='BSP '+JSON.stringify(document.getElementById('output').value);"],
     expect: ["BSP \"a\\bb\""],
     ref: "p4b 卡2：MySQL 反转义必须映射 \\b 为退格符（0x08）；旧实现遗漏，\\b 被留成字母 b。",
+  },
+  {
+    slug: "it/sql-escape",
+    inputs: { input: "O''Brien" },
+    clicks: ["unesc();document.getElementById('__tbProbe').textContent='DQUOT '+JSON.stringify(document.getElementById('output').value);"],
+    expect: ['DQUOT "O\'Brien"'],
+    ref: "p4b 卡24：MySQL 默认（反斜杠）模式反转义必须把双单引号 '' 还原为单个单引号；旧分支只处理反斜杠序列，`O''Brien` 输出仍残留 `''`。",
   },
   {
     slug: "it/text-to-binary",
