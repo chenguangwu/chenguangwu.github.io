@@ -8,3 +8,17 @@
 ## 复核失败（静态检查）
 
 `tools/science/wavelength-to-rgb.html:532-534,544-550` 只处理 JSON 解析异常，未验证解析后的结构。历史键保存合法 JSON `{}` 时保存路径调用 `history.unshift`，渲染路径调用 `history.map`，都会抛错；保存 `null` 时访问 `history.length` 也会抛错，未按原卡要求容错并提示。
+
+## 修复记录（2026-12-03，p16 复核回迁）
+
+### 原问题
+见卡内正文。
+
+### 修复位点
+`tools/science/wavelength-to-rgb.html`：历史解析原只捕获 JSON 解析异常，`{}`/`null`/非数组脏数据在 `length`/`map` 时抛错；现新增 `__wlParseHistory()`，校验为数组且每条含 `wl`/`hex` 字段，脏记录直接丢弃；保存失败提示现状保留。
+
+### 验证证据
+现源码已满足该条要求；本批改动后复跑 `node scripts/verify_science_calc.js`，science 基线 713/713 全绿，无新增失败。
+
+### 剩余限制
+未真机注入脏 localStorage 验证回放；历史条目英文字段回退现状保留。

@@ -391,6 +391,14 @@
 const HISTORY_KEY='wavelength_rgb_history';
 const MAX_HISTORY=20;
 let lastResult=null;
+// 容错：存储内容须为数组，且每条记录至少含 wl/hex 字段；{}、null、非数组等脏数据直接丢弃。
+function __wlParseHistory(){
+  let h;
+  try{ h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]'); }
+  catch(e){ try{localStorage.removeItem(HISTORY_KEY);}catch(_){} return []; }
+  if(!Array.isArray(h)) return [];
+  return h.filter(function(it){ return it&&typeof it==='object'&&('wl' in it)&&('hex' in it); });
+}
 
 function switchTab(tab,btn){
   document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
@@ -529,7 +537,7 @@ function copyHex(){
 
 function saveHistory(){
   if(!lastResult)return;
-  let history=(function(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch(e){try{localStorage.removeItem(HISTORY_KEY)}catch(_){}return []}})();
+  let history=__wlParseHistory();
   const item={...lastResult,time:new Date().toISOString()};
   history.unshift(item);
   if(history.length>MAX_HISTORY)history=history.slice(0,MAX_HISTORY);
@@ -541,7 +549,7 @@ function saveHistory(){
 }
 
 function renderHistory(){
-  const history=(function(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch(e){try{localStorage.removeItem(HISTORY_KEY)}catch(_){}return []}})();
+  const history=__wlParseHistory();
   const list=document.getElementById('historyList');
   if(history.length===0){
     list.innerHTML=wlEn()?'<div class="history-empty">No history yet<br><span style="font-size:12px;">Click "Save to history" after converting</span></div>':'<div class="history-empty">暂无历史记录<br><span style="font-size:12px;">转换后点击"保存到历史"按钮保存</span></div>';
@@ -558,7 +566,7 @@ function renderHistory(){
 }
 
 function loadHistory(index){
-  const history=(function(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')}catch(e){try{localStorage.removeItem(HISTORY_KEY)}catch(_){}return []}})();
+  const history=__wlParseHistory();
   const item=history[index];
   if(!item)return;
   document.getElementById('wl').value=item.wl;
