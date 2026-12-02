@@ -856,6 +856,8 @@ function convertFrom(source){
     if(isNaN(val)){
       document.getElementById('toValue').value = '';
       document.getElementById('convertMsg').textContent = '';
+      // 清空/失效输入时同步清掉精度缓存，避免交换单位时把旧结果重新填回。
+      __unitRaw.from=''; __unitRaw.to=''; lastEditedRaw='';
       return;
     }
     // 倒数单位（km/L、mpg）与 L/100km 成反比，0 会得到 Infinity、负值得负油耗，均无物理意义
@@ -875,6 +877,12 @@ function convertFrom(source){
       result = convertTemp(val, fromUnit, toUnit);
     } else {
       const baseVal = unitToBase(cat, fromUnit, val);
+      // 非零输入在中间基准值下溢为 0 时不得当作精确零输出（如极小 dBm 转瓦）。
+      if(val !== 0 && baseVal === 0){
+        document.getElementById('toValue').value = '';
+        document.getElementById('convertMsg').textContent = __nfMsg;
+        return;
+      }
       result = unitFromBase(cat, toUnit, baseVal);
     }
     if(!isFinite(result)){
@@ -891,6 +899,7 @@ function convertFrom(source){
     if(isNaN(val)){
       document.getElementById('fromValue').value = '';
       document.getElementById('convertMsg').textContent = '';
+      __unitRaw.from=''; __unitRaw.to=''; lastEditedRaw='';
       return;
     }
     if((cat.units[fromUnit].reciprocal || cat.units[toUnit].reciprocal) && val <= 0){
@@ -909,6 +918,11 @@ function convertFrom(source){
       result = convertTemp(val, toUnit, fromUnit);
     } else {
       const baseVal = unitToBase(cat, toUnit, val);
+      if(val !== 0 && baseVal === 0){
+        document.getElementById('fromValue').value = '';
+        document.getElementById('convertMsg').textContent = __nfMsg;
+        return;
+      }
       result = unitFromBase(cat, fromUnit, baseVal);
     }
     if(!isFinite(result)){

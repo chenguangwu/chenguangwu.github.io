@@ -5262,6 +5262,24 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var ok=h.indexOf('const diff = h.newVal - h.oldVal')>=0&&h.indexOf(\"r >= 0 ? '增加'\")<0;document.getElementById('__tbProbe').textContent='PCTDIR '+(ok?'OK':'BAD');"],
   expect: ["PCTDIR OK"],
   ref: "C片 历史快照按变化率符号判断增减，负基数下比率符号与数值方向相反（旧 −100 新 −50 主结果称增加、历史却写减少）。修复后历史方向按绝对变化 new−old 判断，与主结果共用口径，变化率单独展示。源码守卫断言；负/正/零基数与语言切换复核。"
+},
+{
+  slug: "life/generator-price",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/generator-price.html','utf8');var ok=h.indexOf('pendingZero')>=0&&h.indexOf(\"g[0] === '0' || pendingZero\")>=0;document.getElementById('__tbProbe').textContent='CNZERO '+(ok?'OK':'BAD');"],
+  expect: ["CNZERO OK"],
+  ref: "C片 人民币大写跨全零组缺零：100,001,000 旧输出「壹亿壹仟元整」，跨过万位零组未补零。修复后记录跳过的全零组，下一非零组前补「零」。源码守卫断言；跨万/亿、全零组及元角分边界复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/__unitRaw.from=''; __unitRaw.to=''; lastEditedRaw='';/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITCACHE '+(ok?'OK':'BAD');"],
+  expect: ["UNITCACHE OK"],
+  ref: "C片 清空/失效输入只清对侧显示值，未清精度缓存，交换单位时旧数值重新填回。修复后两侧 isNaN 分支同步清空 __unitRaw 与 lastEditedRaw。源码守卫断言；双向清空、无效输入、交换及重新输入复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/val !== 0 && baseVal === 0/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITUNDER '+(ok?'OK':'BAD');"],
+  expect: ["UNITUNDER OK"],
+  ref: "C片 极小非零 dBm 转瓦时下溢为 0，isFinite(0) 通过而显示零瓦无精度警告。修复后两侧换算在中间基准值下溢为 0 时按超范围提示，不输出精确零。源码守卫断言；极小 dBm、正常值与双向转换复核。"
 }
 ];
 // ---------------------------------------------------------------- main
