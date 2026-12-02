@@ -39,3 +39,7 @@
 - 本次为静态复核，未运行项目代码或作验收结论。
 
 - 补充复核：`guides/gastric-tube-depth-guide.html:7,14,16,25,74,76` 及 `i18n/guides/gastric-tube-depth-guide.json:5` 仍承诺提升置管成功率与安全性，与本卡指南同步记录不符。临床措辞须专业核验。
+
+## 静态复核失败补充
+
+`tools/clinical-nursing/barthel-index.html:188-192,399` 页面静态说明仍将 0–20 分称为所有 ADL 完全依赖，与动态结果及原卡避免推断所有项目均为零的要求矛盾。临床表述须专业核验。
