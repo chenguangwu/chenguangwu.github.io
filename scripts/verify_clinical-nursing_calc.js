@@ -4,6 +4,13 @@ const { runCase } = require("./verify_it_calc.js");
 const CASES = [
 {
   "slug": "clinical-nursing/assessor-pressure-risk",
+  "inputs": { "position": "1", "duration": "2", "bmi": "22", "age": "50" },
+  "clicks": ["calc()"],
+  "expect": ["请先核对合并症（未勾选下列项即明确无）"],
+  "ref": "未核对合并症时不得把默认未勾选当作明确无；必须由用户确认后才生成风险等级与病历。"
+},
+{
+  "slug": "clinical-nursing/assessor-pressure-risk",
   "inputs": {
     "position": "5",
     "duration": "5",
@@ -11,9 +18,11 @@ const CASES = [
     "age": "78"
   },
   "checkIds": [
+    "comorbidReviewed",
     "diabetes",
     "edema"
   ],
+  "clicks": ["calc()"],
   "expect": [
     "【手术体位相关压力性损伤风险评估】 结果：体位 头低脚高位 · 手术时长 5 h · BMI 17 · 年龄 78 岁 → 风险评分 18 分，分级：高风险",
     "风险因素：头低脚高位压力集中、手术时长&gt;4h（5h）"
@@ -29,6 +38,7 @@ const CASES = [
     "age": "50"
   },
   "clicks": ["__bradenConfirmAll()"],
+  "checkIds": ["comorbidReviewed"],
   "expect": [
     "BMI 须在 10–60 之间"
   ],
@@ -711,12 +721,16 @@ const CASES = [
 {
   "slug": "clinical-nursing/assessor-pressure-risk",
   "inputs": { "position": "1", "duration": "1", "bmi": "27.9", "age": "50" },
+  "checkIds": ["comorbidReviewed"],
+  "clicks": ["calc()"],
   "expect": ["风险评分 1 分"],
   "ref": "F-BMI28 下界：BMI 27.9 不计肥胖分；仰卧位 1 分 ⇒ 总分 1。"
 },
 {
   "slug": "clinical-nursing/assessor-pressure-risk",
   "inputs": { "position": "1", "duration": "1", "bmi": "28", "age": "50" },
+  "checkIds": ["comorbidReviewed"],
+  "clicks": ["calc()"],
   "expect": ["风险评分 3 分"],
   "ref": "F-BMI28 切点：中国成人肥胖 BMI≥28，恰好 28 应加 2 分；仰卧位 1+2=3。旧实现 >28 漏计。"
 },
@@ -928,6 +942,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: { position: "1", duration: "2", bmi: "22", age: "50" },
+    checkIds: ["comorbidReviewed"],
     clicks: ["globalThis.TBKit={chart:{refBar:function(sel){document.querySelector(sel).innerHTML='OLDBAR';}},util:{isEn:function(){return false},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}}};calc();document.getElementById('bmi').value='0';calc();var b=document.getElementById('resRefBar');document.getElementById('res').innerHTML+='<div>BARCLEAR '+((b&&b.innerHTML==='')?'OK':'BAD')+'</div>';"],
     expect: ["BARCLEAR OK", "BMI 须在 10–60 之间"],
     ref: "无效输入清除旧标尺：有效评估先画风险刻度，改成 BMI 0 再评估时必须清空标尺，避免旧患者刻度与错误提示并存。"
@@ -1185,6 +1200,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: {},
+    checkIds: ["comorbidReviewed"],
     clicks: ["['position','duration','bmi','age'].forEach(function(id){document.getElementById(id).value='';});calc();"],
     expect: ["请选择有效手术体位", "手术时长须为 0–24 小时"],
     ref: "默认不生成患者结论：体位、时长、BMI、年龄初始为空，未确认前只提示补全，不输出风险评分与病历。"
@@ -1324,6 +1340,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: { position: "2", duration: "5", bmi: "29", age: "75" },
+    checkIds: ["comorbidReviewed"],
     clicks: ["globalThis.location={search:'?lang=en-US'};document.getElementById('diabetes').checked=true;calc();var n=String(globalThis.__EMR_NOTE||'');document.getElementById('__tbProbe').textContent='AP17 '+((n.indexOf('position Prone')>=0&&n.indexOf('diabetes')>=0&&n.indexOf('chest')>=0&&!/[\\u4e00-\\u9fa5]/.test(n))?'OK':'BAD');"],
     expect: ["AP17 OK"],
     ref: "英文护理摘要全程英文：体位、受压部位与风险因素使用映射，俯卧位+糖尿病时不再混入中文。"
@@ -1805,6 +1822,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: { position: "2", duration: "6", bmi: "30", age: "75" },
+    checkIds: ["comorbidReviewed"],
     clicks: ["calc();var n=String(globalThis.__EMR_NOTE||'');document.getElementById('res').innerHTML+='<div>APOS '+((n.indexOf('胸部')>=0&&n.indexOf('髂前上棘')>=0&&n.indexOf('骶尾')<0&&n.indexOf('手术护理人员确认')>=0)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
     expect: ["APOS OK"],
     ref: "俯卧位高风险摘要必须引用本次实际受压部位（胸部/髂前上棘/膝部/足背），不得固定写骶尾/足跟/枕部；并标明需手术护理人员结合术式确认。"
@@ -1858,6 +1876,7 @@ const CASES = [
   {
     slug: "clinical-nursing/assessor-pressure-risk",
     inputs: { position: "1", duration: "1", bmi: "28", age: "18" },
+    checkIds: ["comorbidReviewed"],
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/assessor-pressure-risk.html','utf8');var ok=(h.indexOf('≥28:+2')>=0&&h.indexOf('bmi>=28')>=0&&h.indexOf('不对应某一注册量表')>=0);document.getElementById('result').innerHTML+='<div>ABMI '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["ABMI OK"],
     ref: "BMI 28 边界：代码按 ≥28 加 2 分，公式说明同步写 ≥28；并声明非注册量表、阈值须机构核实。旧说明写 >28，边界与实现不一致。"

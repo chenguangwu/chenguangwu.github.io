@@ -151,7 +151,7 @@
 
 <div class="input-row"><div><label for="position">手术体位</label><select id="position" style="font-size:16px;"><option value="">请选择手术体位</option><option value="1">仰卧位</option><option value="2">俯卧位</option><option value="3">侧卧位</option><option value="4">截石位</option><option value="5">头低脚高位</option></select></div><div><label for="duration">预计手术时长（小时）</label><input type="number" id="duration" value="" step="0.5" style="font-size:16px;" placeholder="如 3（卧床/约束时长）"></div></div>
 <div class="input-row"><div><label for="bmi">患者 BMI</label><input type="number" id="bmi" value="" step="0.1" style="font-size:16px;" placeholder="如 22（14–40）"></div><div><label for="age">年龄</label><input type="number" id="age" value="" style="font-size:16px;" placeholder="如 55（18–100）"></div></div>
-<div class="checkbox-row"><label><input type="checkbox" id="diabetes"> 糖尿病</label><label><input type="checkbox" id="edema"> 水肿</label><label><input type="checkbox" id="incontinence"> 大小便失禁</label><label><input type="checkbox" id="anesthesia"> 全身麻醉</label><label><input type="checkbox" id="lowbp"> 低血压</label></div>
+<div class="checkbox-row"><label><input type="checkbox" id="comorbidReviewed"> 已核对合并症（未勾选下列项表示明确无）</label><label><input type="checkbox" id="diabetes"> 糖尿病</label><label><input type="checkbox" id="edema"> 水肿</label><label><input type="checkbox" id="incontinence"> 大小便失禁</label><label><input type="checkbox" id="anesthesia"> 全身麻醉</label><label><input type="checkbox" id="lowbp"> 低血压</label></div>
 <div class="toolbar"><div id="assessor_pressure_riskPresets"></div><button type="button" class="btn primary" onclick="calc()">评估压力点风险</button><button class="btn" type="button" id="apExportBtn" onclick="__assessor_pressure_riskExport()">导出明细 CSV</button><button type="button" class="btn" id="apCopyBtn" disabled onclick="ToolBox.copyFromElement('res','tool.copy_ok')">复制结果</button></div>
 <div class="result-box" id="res"></div>
 <div id="resRefBar" style="margin-top:12px"></div> <div id="assessor_pressure_riskTable"></div> <div id="assessor_pressure_riskDiff"></div> <div id="assessor_pressure_riskChart"></div> <div id="assessor_pressure_riskHist"></div>
@@ -237,7 +237,7 @@
 <script>
 function __apSetButtons(on){['apCopyBtn','apExportBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!on;});}
 function __apInvalidate(){ window.__EMR_SUM=null; var r=document.getElementById('res'); if(r) r.innerHTML='<div class="tip-box tip-warn tb-guard">⚠ 输入已更改，旧结果已失效；请重新点击“评估压力点风险”。</div>'; var rb=document.getElementById('resRefBar'); if(rb) rb.innerHTML=''; __apSetButtons(false); }
-function __apBind(){ ['position','duration','bmi','age','diabetes','edema','incontinence','anesthesia','lowbp'].forEach(function(id){var e=document.getElementById(id);if(!e)return;e.addEventListener('input',__apInvalidate);e.addEventListener('change',__apInvalidate);}); __apSetButtons(false); }
+function __apBind(){ ['position','duration','bmi','age','comorbidReviewed','diabetes','edema','incontinence','anesthesia','lowbp'].forEach(function(id){var e=document.getElementById(id);if(!e)return;e.addEventListener('input',__apInvalidate);e.addEventListener('change',__apInvalidate);}); __apSetButtons(false); }
 function posScoreReady(p){return p>=1&&p<=5;}
 function calc(){
   __apSetButtons(false);
@@ -254,6 +254,7 @@ function calc(){
   if(!isFinite(dur)||dur<=0||dur>24)bad.push('手术时长须为 0–24 小时');
   if(!isFinite(bmi)||bmi<10||bmi>60)bad.push('BMI 须在 10–60 之间');
   if(!isFinite(age)||age<0||age>120)bad.push('年龄须在 0–120 岁之间');
+  if(!document.getElementById('comorbidReviewed').checked)bad.push('请先核对合并症（未勾选下列项即明确无）');
   if(bad.length){
     window.__EMR_SUM=null;
     var rb=document.getElementById('resRefBar'); if(rb) rb.innerHTML='';
@@ -282,7 +283,7 @@ function calc(){
   if(score>=10){status='高风险';statusEn='High risk';color='var(--danger)';tip='error';advice='压力性损伤高风险，必须采取预防措施：使用减压床垫、每2小时调整体位（术中可行时）、骨突处贴减压敷料、保持皮肤干燥。';adviceEn='High pressure-injury risk: use a pressure-redistribution mattress, reposition every 2 hours when feasible intraoperatively, apply prophylactic dressings over bony prominences, and keep skin clean and dry.';}
   else if(score>=6){status='中风险';statusEn='Moderate risk';color='var(--warning)';tip='warn';advice='压力性损伤中风险，建议使用减压垫、保护骨突部位、术中注意体位垫放置、术后及时检查皮肤。';adviceEn='Moderate pressure-injury risk: use pressure-relieving pads, protect bony prominences, position gel supports correctly, and inspect skin promptly after surgery.';}
   else{status='低风险';statusEn='Low risk';color='var(--success)';tip='success';advice='压力性损伤低风险，常规护理即可，注意观察皮肤变化。';adviceEn='Low pressure-injury risk: routine care is sufficient; observe skin changes.';}
-  window.__EMR_SUM={pos:posNames[pos-1],posEn:posNamesEn[pos-1],dur:dur,bmi:bmi,age:age,score:score,fac:factors.slice(0),facEn:factorsEn.slice(0),pp:pp.join('、'),ppEn:ppEn.join(', '),st:status,stEn:statusEn};
+  window.__EMR_SUM={comorbidReviewed:true,pos:posNames[pos-1],posEn:posNamesEn[pos-1],dur:dur,bmi:bmi,age:age,score:score,fac:factors.slice(0),facEn:factorsEn.slice(0),pp:pp.join('、'),ppEn:ppEn.join(', '),st:status,stEn:statusEn};
   var h='<div class="stat-grid"><div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">'+(en?'Risk score':'风险评分')+'</div></div></div>';
   h+='<p>'+(en?'Risk level: ':'风险等级：')+'<span class="grade-tag" style="background:'+color+'20;color:'+color+';">'+(en?statusEn:status)+'</span></p>';
   h+='<p><strong>'+(en?'Key pressure points: ':'重点受压部位：')+'</strong>'+(en?ppEn.join(', '):pp.join('、'))+'</p>';
