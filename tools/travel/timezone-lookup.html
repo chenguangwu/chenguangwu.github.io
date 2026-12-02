@@ -306,13 +306,25 @@ function validate(){
   const out = document.getElementById('output');
   if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   let results = [];
+  let lookupState = '';   // 'native'=浏览器支持的自定义 IANA；'iana-invalid'=像 IANA 但浏览器不认；'city'=城市/关键字搜索
   if(TIMEZONES[raw]){
     results.push({key:raw, ...TIMEZONES[raw]});
   } else {
-    for(const key in TIMEZONES){
-      const t = TIMEZONES[key];
-      if(t.cn.includes(raw) || t.city.includes(raw) || key.toLowerCase().includes(raw.toLowerCase())){
-        results.push({key, ...t});
+    // 先尝试把输入当作 IANA 标识交给浏览器时区规则验证（支持未收录进内置表的时区，如 Asia/Urumqi）
+    let nativeOk = false;
+    if(/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(raw)){
+      try{ new Intl.DateTimeFormat('en-US',{timeZone:raw}); nativeOk = true; }catch(e){ nativeOk = false; }
+    }
+    if(nativeOk){
+      lookupState = 'native';
+      results.push({key:raw, cn:'浏览器支持的自定义时区', city:raw.split('/').pop().replace(/_/g,' '), cc:'—', offset:null, offsets:'—', custom:true});
+    } else {
+      lookupState = raw.indexOf('/') >= 0 ? 'iana-invalid' : 'city';
+      for(const key in TIMEZONES){
+        const t = TIMEZONES[key];
+        if(t.cn.includes(raw) || t.city.includes(raw) || key.toLowerCase().includes(raw.toLowerCase())){
+          results.push({key, ...t});
+        }
       }
     }
   }
@@ -344,8 +356,13 @@ function tzNow(tz, now){
 
   let html = `<p data-zh="输入：${ToolBox.escHtml(raw)}">Time Zone Query</p>`;
   if(results.length === 0){
-    html += `<p style="color:var(--danger);">❌ 未找到匹配的时区</p>`;
-    html += `<p style="color:var(--text-muted);font-size:12px;">支持：IANA 时区名（如 Asia/Shanghai、Europe/London）或城市名</p>`;
+    if(lookupState === 'iana-invalid'){
+      html += `<p style="color:var(--danger);">❌ 该 IANA 标识当前浏览器无法识别</p>`;
+      html += `<p style="color:var(--text-muted);font-size:12px;">这表示浏览器/系统不支持该标识或拼写有误，<strong>不等于时区不存在</strong>。可改用内置常用城市名查询，或在浏览器时区配置为最新 IANA 数据库的环境重试。</p>`;
+    } else {
+      html += `<p style="color:var(--danger);">❌ 未收录该城市/关键字</p>`;
+      html += `<p style="color:var(--text-muted);font-size:12px;">内置城市表覆盖约 80 个主要城市；也可直接输入 IANA 标识（如 Asia/Urumqi、Europe/London），浏览器支持的标识会被直接查询。</p>`;
+    }
   } else if(results.length === 1){
     const r = results[0];
     const now = new Date();
@@ -354,7 +371,7 @@ function tzNow(tz, now){
     html += `<p><strong>名称：</strong>${r.cn}</p>`;
     html += `<p><strong>代表城市：</strong>${r.city}</p>`;
     html += `<p><strong>国家代码：</strong>${r.cc}</p>`;
-    html += `<p><strong>当前 UTC 偏移：</strong>${live.label}（标准偏移 ${r.offsets}；已按当前日期计算夏令时）</p>`;
+    html += `<p><strong>当前 UTC 偏移：</strong>${live.label}${r.custom?'（按当前日期由浏览器时区规则计算）':'（标准偏移 '+r.offsets+'；已按当前日期计算夏令时）'}</p>`;
     html += `<p><strong>当前时间：</strong>${live.time}（${live.abbr || r.key}）</p>`;
     html += `<p style="color:var(--success);">✅ 找到 1 个匹配</p>`;
   } else {
