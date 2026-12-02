@@ -134,7 +134,7 @@
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">燃油掺配混合特性（本页代码口径，混合热值按密度加权即质量基准）：占比 fa = ra÷(ra+rb)、fb = rb÷(ra+rb)；混合密度 = fa×da+fb×db（kg/m³）；混合热值 = (fa×da×ha+fb×db×hb)÷混合密度（MJ/kg，非简单 Σ(比例×热值)）；能量密度 = 混合密度×混合热值÷1000（GJ/m³）；kcal/kg = 混合热值×1000÷4.184。校验：两比例须 ≥0 且不同时为 0，两密度与两热值均须 &gt;0，否则报「请检查输入」。判据：无固定分级，另输出较 A 油的密度与热值差值供对比。</div>
-      <div class="formula-desc">基于燃油掺配模型：混合密度与热值由各组分比例、密度与热值加权平均得到；用于混油配方设计与燃烧性能预估。</div>
+      <div class="formula-desc">基于燃油掺配模型：输入比例按体积份数计（假设体积可加、忽略掺混体积收缩），混合密度由体积加权，混合热值再经密度换算为质量基准加权；用于混油配方设计与燃烧性能预估。密度与热值应取同一测量温度下的数值。</div>
     </div>
 <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"燃油A比例(%)70·燃油A密度(kg/m³)840·燃油…","labelEn":"v0=70 · v1=840 · v2=42.7 · v3=30 · v4=9…","values":{"v0":"70","v1":"840","v2":"42.7","v3":"30","v4":"950","v5":"40.5"}}]'></div>
@@ -213,12 +213,12 @@ function readInputs(){
     var v=parseFloat(document.getElementById(id).value);
     setInvalid(document.getElementById(id),isNaN(v)||v<0);
   });
-  return {ra:isNaN(ra)?0:ra,da:isNaN(da)?0:da,ha:isNaN(ha)?0:ha,rb:isNaN(rb)?0:rb,db:isNaN(db)?0:db,hb:isNaN(hb)?0:hb,valid:!isNaN(ra)&&ra>=0&&!isNaN(rb)&&rb>=0&&(ra+rb)>0&&!isNaN(da)&&da>0&&!isNaN(db)&&db>0&&!isNaN(ha)&&ha>0&&!isNaN(hb)&&hb>0};
+  return {ra:isNaN(ra)?0:ra,da:isNaN(da)?0:da,ha:isNaN(ha)?0:ha,rb:isNaN(rb)?0:rb,db:isNaN(db)?0:db,hb:isNaN(hb)?0:hb,valid:!isNaN(ra)&&ra>=0&&ra<=100&&!isNaN(rb)&&rb>=0&&rb<=100&&(ra+rb)>0&&!isNaN(da)&&da>0&&!isNaN(db)&&db>0&&!isNaN(ha)&&ha>0&&!isNaN(hb)&&hb>0};
 }
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：密度和热值须大于0，比例不能同时为0</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查输入：密度和热值须大于 0，比例须在 0–100 之间且不能同时为 0</p>';
     lastResult='';
     return;
   }
@@ -229,6 +229,7 @@ function calc(){
   var energyDensity=mixDensity*mixHV/1000;
   var diffD=mixDensity-iv.da;
   var diffHV=mixHV-iv.ha;
+  var normNote=(Math.abs(sum-100)>1e-9)?'<div class="info-box" style="margin-top:8px;">两比例合计 '+sum+'%（非 100%），已按份数归一化，实际占比以「A/B 实际占比」为准。</div>':'';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+mixDensity.toFixed(1)+'</div><div class="label">混合密度 (kg/m³)</div></div>'+
     '<div class="data-card"><div class="num">'+mixHV.toFixed(2)+'</div><div class="label">混合热值 (MJ/kg)</div></div>'+
@@ -239,6 +240,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+energyDensity.toFixed(2)+'</div><div class="label">能量密度 (GJ/m³)</div></div>'+
     '<div class="data-card"><div class="num">'+(mixHV*1000/4.184).toFixed(0)+'</div><div class="label">热值 (kcal/kg)</div></div>'+
     '</div>'+
+    normNote+
     '<div class="info-box" style="margin-top:10px;">📊 较A油：密度 '+diffD.toFixed(1)+' kg/m³，热值 '+diffHV.toFixed(2)+' MJ/kg</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   lastResult='燃油掺配比例计算\nA: '+iv.ra+'% 密度'+iv.da+'kg/m³ 热值'+iv.ha+'MJ/kg\nB: '+iv.rb+'% 密度'+iv.db+'kg/m³ 热值'+iv.hb+'MJ/kg\n---\n混合密度: '+mixDensity.toFixed(1)+' kg/m³\n混合热值: '+mixHV.toFixed(2)+' MJ/kg\nA实际占比: '+(fa*100).toFixed(1)+'%\nB实际占比: '+(fb*100).toFixed(1)+'%\n能量密度: '+energyDensity.toFixed(2)+' GJ/m³\n热值: '+(mixHV*1000/4.184).toFixed(0)+' kcal/kg';
 }
