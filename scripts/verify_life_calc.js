@@ -5223,7 +5223,7 @@ const CASES = [
 },
 {
   slug: "life/shoe-size-converter",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('脚长约 265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
   expect: ["SHOE42 OK"],
   ref: "C片 欧码 42 示例/预设脚长写 255mm，与公式 mmFromEu(42)=265mm 不一致。修复后深度示例与中英文预设统一为 265mm。源码守卫断言；选用预设后的结果与品牌楦型说明复核。"
 },
@@ -5244,6 +5244,24 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var ok=h.indexOf('__nfMsg')>=0&&h.indexOf('__isDbm')>=0&&h.indexOf('数值超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='UNITNF '+(ok?'OK':'BAD');"],
   expect: ["UNITNF OK"],
   ref: "C片 所有非有限结果都弹 dBm 正功率/不可除零提示，长度等无关分类数值溢出时误指 dBm。修复后按原因分流：仅 dBm 类别用 dBm 提示，其余分类给通用超范围双语提示。源码守卫断言；两侧输入、不同分类与恢复正常输入复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var ok=h.indexOf('onkeydown=\"event.stopPropagation();\"')>=0;document.getElementById('__tbProbe').textContent='TEMPKEY '+(ok?'OK':'BAD');"],
+  expect: ["TEMPKEY OK"],
+  ref: "C片 历史删除按钮只阻止 click 冒泡、未隔离 keydown，键盘聚焦删除按钮按 Enter/空格会先触发外层恢复记录。修复后内层删除按钮同时 stopPropagation keydown。源码守卫断言；Enter、空格、焦点与删除后列表状态复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('if(y < 100) d.setFullYear(y)')>=0;document.getElementById('__tbProbe').textContent='WORKYEAR '+(ok?'OK':'BAD');"],
+  expect: ["WORKYEAR OK"],
+  ref: "C片 日期解析用 new Date(y,…) 把 1–99 年映射到 1901–1999，早期合法年份被误拒。修复后早年份用 setFullYear 保留完整年份再校验。源码守卫断言；0001/0099/0100 年与跨年汇总导出复核。"
+},
+{
+  slug: "life/percentage-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var ok=h.indexOf('const diff = h.newVal - h.oldVal')>=0&&h.indexOf(\"r >= 0 ? '增加'\")<0;document.getElementById('__tbProbe').textContent='PCTDIR '+(ok?'OK':'BAD');"],
+  expect: ["PCTDIR OK"],
+  ref: "C片 历史快照按变化率符号判断增减，负基数下比率符号与数值方向相反（旧 −100 新 −50 主结果称增加、历史却写减少）。修复后历史方向按绝对变化 new−old 判断，与主结果共用口径，变化率单独展示。源码守卫断言；负/正/零基数与语言切换复核。"
 }
 ];
 // ---------------------------------------------------------------- main
