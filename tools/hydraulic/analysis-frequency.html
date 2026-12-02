@@ -299,9 +299,13 @@ function __tbInputGuardCore(_ids,_labels){
 
 function calc(){
     var __ig=__tbInputGuard(['data', 'T'],["data", "设计重现期 T（年）"]);if(__ig){const __g1=__ig;ToolBox.setResult("res",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const raw=document.getElementById("data").value.split(/[,\n\s]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
-  const T=parseFloat(document.getElementById("T").value)||100;
+const parts=document.getElementById("data").value.split(/[,\n\s]+/).map(s=>s.trim()).filter(Boolean);
+  const bad=parts.filter(s=>!/^[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?$/.test(s)||!isFinite(Number(s)));
+  if(bad.length){document.getElementById("res").innerHTML='<p style="color:var(--danger)">样本含非法数值：'+bad.slice(0,5).join('、')+'。只接受纯数字，带单位/汉字/尾随字符的项不会被静默丢弃，请修正后重算。</p>';return;}
+  const raw=parts.map(Number);
   if(raw.length<2){document.getElementById("res").innerHTML='<p>请至少输入两组年最大值</p>';return;}
+  const T=parseFloat(document.getElementById("T").value);
+  if(!isFinite(T)||T<=1){document.getElementById("res").innerHTML='<p style="color:var(--danger)">重现期 T 须为大于 1 的有限数值（如 100 表示 100 年一遇）；T≤1 时对数无定义，不能计算。</p>';return;}
   const n=raw.length,mean=raw.reduce((a,b)=>a+b,0)/n;
   const sigma=Math.sqrt(raw.reduce((a,b)=>a+(b-mean)**2,0)/(n-1));
   const K=-(Math.sqrt(6)/Math.PI)*(0.5772+Math.log(-Math.log(1-1/T)));
