@@ -165,9 +165,15 @@ const CASES = [
 {
   "slug": "gardening/recommender",
   "inputs": {},
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var ok=h.indexOf('exportCsv(')>=0&&h.indexOf('__recommenderRows.push(r)')>=0&&h.indexOf('exportTable(')<0;document.getElementById('__tbProbe').textContent='RCEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var ok=h.indexOf('exportCsv(')>=0&&h.indexOf('__recommenderRows.push(')>=0&&h.indexOf('exportTable(')<0;document.getElementById('__tbProbe').textContent='RCEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["RCEXPORT OK"],
   "ref": "本卡：导出明细按当前结果的结构化行（植物/季节/天气/盆土/频次/提示）走 exportCsv；不再导出历史表 #recommenderTable；无结果时守卫提示，不写空 CSV。"
+},
+{
+  "slug": "gardening/recommender",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/recommender.html','utf8');var save=h.indexOf('rec.__rows=JSON.stringify(__recommenderRows')>=0;var restore=h.indexOf('Array.isArray(restoredRows)')>=0&&h.indexOf('__recommenderRenderRows(restoredRows)')>=0;document.getElementById('__tbProbe').textContent='RCRESTORE '+(save&&restore?'OK':'BAD')"],
+  "expect": ["RCRESTORE OK"],
+  "ref": "历史记录保存结构化行 __rows；恢复历史优先还原已存行并直接渲染，不再调 gen() 随机重生成；无 __rows 的旧记录才回退 gen()。探针核验保存与恢复两处位点。"
 },
 {
   "slug": "gardening/soil-ph",
@@ -275,6 +281,12 @@ const CASES = [
     "ref": "介绍/特点/场景不得宣称页面不支持的计算功能，结构化类别不得标 DeveloperApplication；探针断言四类旧承诺串已清除且 applicationCategory 为 LifestyleApplication。"
   },
   {
+    "slug": "gardening/garden-calendar",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-calendar.html','utf8');var bad=['辨证','Diagnosis Records','tcm-history.csv'];var clean=bad.every(function(s){return h.indexOf(s)<0;});var ok=clean&&h.indexOf('garden-calendar-history.csv')>=0&&h.indexOf('月历浏览记录')>=0;document.getElementById('__tbProbe').textContent='CALHIST '+(ok?'OK':'BAD')"],
+    "expect": ["CALHIST OK"],
+    "ref": "历史模块不得沿用中医域标题/英文名/文件名；探针断言 辨证/Diagnosis Records/tcm-history.csv 已清除，且新文件名 garden-calendar-history.csv 与中文标题在位。"
+  },
+  {
     "slug": "gardening/compost-calculator",
     "clicks": ["calc();materials[0].weight=99;updateMaterial(0,'weight','99');var box=document.getElementById('result');var stale=box.querySelector('.stale-notice')!=null;var copied='';var origCopy=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyResult();ToolBox.copyText=origCopy;document.getElementById('__tbProbe').textContent='STALE '+(stale&&copied===''?'OK':'BAD copied='+copied.slice(0,30))"],
     "expect": ["STALE OK"],
@@ -291,6 +303,12 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/lawn-mowing.html','utf8');var labels=document.querySelectorAll('.grass-card').length;var radio=h.indexOf('type=\"radio\" class=\"sr-only\" name=\"grass\"')>=0&&h.indexOf('role=\"radiogroup\"')>=0;selectGrass('kentucky');var detail=String(document.getElementById('detailBox').innerHTML);var ok=labels===8&&radio&&detail.indexOf('高羊茅')>=0;document.getElementById('__tbProbe').textContent='LAWNRAD '+(ok?'OK':'BAD labels='+labels)"],
     "expect": ["LAWNRAD OK"],
     "ref": "草种卡片改为 label 包裹原生 radio 的单选组（role=radiogroup、同 name=grass）：源码 8 个 label.grass-card、radio 控件就位；selectGrass('kentucky') 后详情区显示高羊茅。键盘 Tab 聚焦、方向键切换。旧版为 div+onclick、无 input radio ⇒ labels=0 探针红。"
+  },
+  {
+    "slug": "gardening/lawn-mowing",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/lawn-mowing.html','utf8');var sel=h.indexOf('id=\"season\" onchange=\"renderGrassGrid();renderDetail();\"')>=0;var mount=h.indexOf('renderGrassGrid();')>=0;var ok=sel&&mount;document.getElementById('__tbProbe').textContent='LAWNSEASON '+(ok?'OK':'BAD')"],
+    "expect": ["LAWNSEASON OK"],
+    "ref": "季节切换/历史恢复/预设必须同步刷新草种卡片高度（renderGrassGrid）与详情（renderDetail）；旧版 onchange 与恢复回调只调 renderDetail，卡片留旧季节高度。探针核验下拉 onchange 与 renderGrassGrid 调用位点。"
   },
   {
     "slug": "gardening/garden-layout",
@@ -321,6 +339,12 @@ const CASES = [
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pot-capacity.html','utf8');var cp=h.indexOf('function copyResult');var ep=h.indexOf('function __potExport');var seg=h.slice(cp,ep);var ok=h.indexOf('function potInputsValid')>=0&&seg.indexOf('potInputsValid()')>=0&&h.slice(ep,h.indexOf('var en=TBKit',ep)+40).indexOf('potInputsValid()')>=0;document.getElementById('__tbProbe').textContent='POTGUARD '+(ok?'OK':'BAD')"],
     "expect": ["POTGUARD OK"],
     "ref": "卡「花盆容量-无效尺寸仍可复制导出」：复制与 CSV 导出必须与 calc() 共用全形状尺寸校验；旧实现只判高度，其他尺寸被 + 转 0 生成零容积零重量结果。源码守卫断言 potInputsValid 被 copyResult 与 __potExport 前置调用。"
+  },
+  {
+    "slug": "gardening/pot-capacity",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pot-capacity.html','utf8');var btns=(h.match(/<button[^>]*shape-btn[^>]*>/g)||[]).length===4;var pressed=h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-pressed=\"false\"')>=0;var group=h.indexOf('role=\"radiogroup\"')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='POTKEYBD '+(btns&&pressed&&group&&focus?'OK':'BAD')"],
+    "expect": ["POTKEYBD OK"],
+    "ref": "盆形选项由裸 div 改为 button + aria-pressed，容器 role=radiogroup，selectShape 同步 pressed 状态并补 focus-visible；探针核验 4 个按钮、pressed 真/假、radiogroup 与焦点样式。"
   },
   {
     "slug": "gardening/watering-schedule",

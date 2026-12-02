@@ -235,16 +235,20 @@ function recommend() {
   return { plant, season, weather, soil, freq, tips };
 }
 var __recommenderRows=[];
+function __recommenderRenderRows(rows){
+  let h = '<p style="margin-bottom:8px;">浇水频次推荐：</p>';
+  rows.forEach(function(r,i){
+    h += `<p style="padding:4px 0;">${i+1}. <strong>${r.plant}</strong> | ${r.season}·${r.weather}·${r.soil} → 建议${r.freq}，${r.tips}</p>`;
+  });
+  document.getElementById("res").innerHTML=h;
+}
 function gen() {
   const n = Math.min(+document.getElementById("cnt").value || 5, 50);
   __recommenderRows=[];
-  let h = '<p style="margin-bottom:8px;">浇水频次推荐：</p>';
   for (let i = 1; i <= n; i++) {
-    const r = recommend();
-    __recommenderRows.push(r);
-    h += `<p style="padding:4px 0;">${i}. <strong>${r.plant}</strong> | ${r.season}·${r.weather}·${r.soil} → 建议${r.freq}，${r.tips}</p>`;
+    __recommenderRows.push(recommend());
   }
-  const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
+  __recommenderRenderRows(__recommenderRows);
 }
 gen();
 function copyRes() { ToolBox.copyText(document.getElementById("res").innerText); }
@@ -372,14 +376,21 @@ function __recommenderRender(keys,rk,en){
             __recommender_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__rows') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                gen();
+                var restoredRows=null;
+                try{ restoredRows=rec.__rows?JSON.parse(rec.__rows):null; }catch(e3){ restoredRows=null; }
+                if(Array.isArray(restoredRows)&&restoredRows.length){
+                    __recommenderRows=restoredRows;
+                    __recommenderRenderRows(restoredRows);
+                } else {
+                    gen();
+                }
             }catch(e2){}
             __recommender_skip=false;
         });
@@ -420,6 +431,7 @@ function __recommenderExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__recommenderScore(res);
+    try{ rec.__rows=JSON.stringify(__recommenderRows||[]); }catch(e){}
     TBKit.history.record(rec);
     __recommenderRender(keys,rk,en);
 }
