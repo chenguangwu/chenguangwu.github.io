@@ -347,8 +347,11 @@ function calcDir(){
   }
   if(meanArr.length===0){const __h0=(__EN?'<p style="color:var(--danger);">Enter valid face left/right readings</p>':'<p style="color:var(--danger);">请输入有效的盘左/盘右读数</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('dirRes').innerHTML=(__EN?'<p style="color:var(--danger)">⚠ Result contains invalid values - check that inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');return;}document.getElementById('dirRes').innerHTML=__h0;return;}
   var mFinal=mean(meanArr);
+  var insufficientDir=meanArr.length<2;
   var sd=stdDev(meanArr)*3600; // 秒
   var se=sd/Math.sqrt(meanArr.length);
+  var sdTxt=insufficientDir?'—':sd.toFixed(2)+'″';
+  var seTxt=insufficientDir?'—':se.toFixed(2)+'″';
   // 2C 互差
   var c2Range=c2Arr.length?Math.max.apply(null,c2Arr)-Math.min.apply(null,c2Arr):0;
   // 限差：方向法 2C互差一般为 仪器精度×... 经验取 2C互差限差 = prec*8 秒（DJ6约18"，DJ2约13"）这里用 prec 相关
@@ -357,13 +360,17 @@ function calcDir(){
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+toDMS(mFinal)+'</div><div class="label">'+(__EN?'Mean direction (adjusted)':'方向均值（平差角）')+'</div></div>'+
     '<div class="data-card"><div class="num">'+toSrv(mFinal)+'</div><div class="label">'+(__EN?'Survey format':'测量格式')+'</div></div>'+
-    '<div class="data-card"><div class="num">'+sd.toFixed(2)+'″</div><div class="label">'+(__EN?'Std dev s':'标准差 s')+'</div></div>'+
-    '<div class="data-card"><div class="num">'+se.toFixed(2)+'″</div><div class="label">'+(__EN?'Std error SE':'标准误差 SE')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+sdTxt+'</div><div class="label">'+(__EN?'Std dev s':'标准差 s')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+seTxt+'</div><div class="label">'+(__EN?'Std error SE':'标准误差 SE')+'</div></div>'+
     '</div>'+
     (__EN?'<h3 style="margin-top:14px;">📋 Per-set computation</h3>':'<h3 style="margin-top:14px;">📋 各测回计算</h3>')+
     ToolBox.createTable(__EN?['Set','Face left','Face right','Mean direction','2C']:['测回','盘左','盘右','方向均值','2C'], rows);
+  if(insufficientDir){
+    html+='<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">'+(__EN?'Only one valid set: sample std dev, SE and 2C discrepancy require at least two sets; no pass/fail grade is given.':'有效测回仅 1 组：样本标准差、标准误差与 2C 互差须至少 2 组观测方可评定，暂不给出合格结论。')+'</p>';
+  } else {
   var c2Grade = c2Range<=tol2C?'grade-good':'grade-fail';
   html+=(__EN?'<p style="margin-top:8px;font-size:13px;">2C discrepancy <strong>':'<p style="margin-top:8px;font-size:13px;">2C 互差 <strong>')+c2Range.toFixed(1)+'″</strong>'+(__EN?' (emp. ref. limit ':'（经验参考限差 ')+tol2C.toFixed(0)+'″'+(__EN?')<span class="grade-tag '+c2Grade+'">':'）<span class="grade-tag '+c2Grade+'">')+(c2Range<=tol2C?(__EN?'Ref. pass':'参考合格'):(__EN?'Ref. out of limit':'参考超限'))+'</span></p>';
+  }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('dirRes').innerHTML=(__EN?'<p style="color:var(--danger)">⚠ Result contains invalid values - check that inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');return;}document.getElementById('dirRes').innerHTML=__h1;
 }
 // 复测法
@@ -380,8 +387,11 @@ function calcRep(){
   }
   if(vals.length===0){const __h2=(__EN?'<p style="color:var(--danger);">Enter valid angle readings</p>':'<p style="color:var(--danger);">请输入有效的角度读数</p>');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('repRes').innerHTML=(__EN?'<p style="color:var(--danger)">⚠ Result contains invalid values - check that inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');return;}document.getElementById('repRes').innerHTML=__h2;return;}
   var m=mean(vals);
+  var insufficientRep=vals.length<2;
   var sd=stdDev(vals)*3600;
   var se=sd/Math.sqrt(vals.length);
+  var sdTxt=insufficientRep?'—':sd.toFixed(2)+'″';
+  var seTxt=insufficientRep?'—':se.toFixed(2)+'″';
   // 复测法读数误差降低：理论标准误差 = prec*sqrt(2)/n （读数误差除以n）
   var readErr=prec*Math.SQRT2/n;
   // 残差
@@ -397,13 +407,17 @@ function calcRep(){
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+toDMS(m)+'</div><div class="label">'+(__EN?'Mean direction (adjusted)':'角度均值（平差角）')+'</div></div>'+
     '<div class="data-card"><div class="num">'+toSrv(m)+'</div><div class="label">'+(__EN?'Survey format':'测量格式')+'</div></div>'+
-    '<div class="data-card"><div class="num">'+sd.toFixed(2)+'″</div><div class="label">'+(__EN?'Std dev s':'标准差 s')+'</div></div>'+
-    '<div class="data-card"><div class="num">'+se.toFixed(2)+'″</div><div class="label">'+(__EN?'Std error SE':'标准误差 SE')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+sdTxt+'</div><div class="label">'+(__EN?'Std dev s':'标准差 s')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+seTxt+'</div><div class="label">'+(__EN?'Std error SE':'标准误差 SE')+'</div></div>'+
     '</div>'+
     (__EN?'<h3 style="margin-top:14px;">📋 Per-observation residuals</h3>':'<h3 style="margin-top:14px;">📋 各次观测残差</h3>')+
     ToolBox.createTable(__EN?['No.','Angle','Survey format','Residual']:['次序','角度','测量格式','残差'], rows);
+  if(insufficientRep){
+    html+='<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">'+(__EN?'Only one valid reading: sample std dev, SE and observation range require at least two readings; no pass/fail grade is given.':'有效读数仅 1 次：样本标准差、标准误差与观测较差须至少 2 次观测方可评定，暂不给出合格结论。')+'</p>';
+  } else {
   var grade = range<=tolDiff?'grade-good':'grade-fail';
   html+=(__EN?'<p style="margin-top:8px;font-size:13px;">Observation range <strong>':'<p style="margin-top:8px;font-size:13px;">观测值较差 <strong>')+range.toFixed(1)+'″</strong>'+(__EN?' (emp. ref. limit ':'（经验参考限差 ')+tolDiff.toFixed(1)+'″'+(__EN?')<span class="grade-tag '+grade+'">':'）<span class="grade-tag '+grade+'">')+(range<=tolDiff?(__EN?'Ref. pass':'参考合格'):(__EN?'Ref. out of limit':'参考超限'))+'</span></p>';
+  }
   html+=(__EN?'<p style="font-size:12px;color:var(--text-muted);">Repetitions: ':'<p style="font-size:12px;color:var(--text-muted);">复测 ')+n+(__EN?', theoretical reading-error SE ≈ ':' 次，读数误差理论标准误差 ≈ ')+readErr.toFixed(2)+'″'+(__EN?' (instrument precision ':'（仪器精度 ')+prec+'″)</p>';
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('repRes').innerHTML=(__EN?'<p style="color:var(--danger)">⚠ Result contains invalid values - check that inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');return;}document.getElementById('repRes').innerHTML=__h3;
 }
