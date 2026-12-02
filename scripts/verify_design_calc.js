@@ -3425,6 +3425,12 @@ const CASES = [
   expect: ["RDY:false"],
   ref: "第52批·色值：前景非法 ⇒ fvColorReady()=false，ZIP/ICO/单张/Data URL 四出口先被守卫拦下。默认两色合法 ⇒ RDY:true 不命中。",
 },
+{
+  slug: "design/favicon-generator",
+  clicks: ["state.shape='square';render();var sq=document.getElementById('browserFavicon').style.borderRadius;state.shape='circle';render();var ci=document.getElementById('browserFavicon').style.borderRadius;state.shape='rounded';render();var rd=document.getElementById('browserFavicon').style.borderRadius;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-generator.html','utf8');var logo=h.indexOf('从现有 logo 派生图标')<0&&h.indexOf('上传方形 logo')<0;document.getElementById('__tbProbe').textContent='FVSHARE sq='+sq+' circle='+ci+' rounded='+rd+' noLogo='+(logo?'Y':'N');"],
+  expect: ["FVSHARE sq=0 circle=50% rounded=3px noLogo=Y"],
+  ref: "第34批复核：标签页预览圆角必须随形状联动——方形 0（不裁角）、圆形 50%、圆角方形 3px；旧实现 CSS 固定 3px 把方形图标四角裁掉。正文使用场景不得再称「从现有 logo 派生 / 上传方形 logo」（页面无图片上传与 logo 绘制逻辑）。探针直接改 state.shape 触发 render 并读内联 borderRadius。",
+},
 // ── 零覆盖攻坚：font-pairing（成品 CSS 由 FONT_PAIRS 数据驱动，确定性可复算）──
 {
   "slug": "design/font-pairing",
@@ -4195,6 +4201,13 @@ const CASES = [
   clicks: ["var s=String(generate),d=String(downloadImg),k=String(__b64CurrentOK);var mime=s.indexOf('__B64_MIME_OK')>=0;var dom=s.indexOf('createElement(')>=0&&s.indexOf('appendChild')>=0&&s.indexOf('im.src')>=0;var gen=s.split('myGen !== __b64Gen').length-1>=2;var ok=d.indexOf('__b64CurrentOK')>=0&&k.indexOf('__b64ValidInput')>=0;document.getElementById('__tbProbe').textContent='B64SAFE '+(mime?'M':'-')+(dom?'D':'-')+(gen?'G':'-')+(ok?'K':'-');"],
   expect: ["B64SAFE MDGK"],
   ref: "D-N319 Base64 无效图片仍记录历史（入口收口）：修复后 generate() 用 __B64_MIME_OK 校验 data MIME 与纯 Base64 字符集，成功解码后以 createElement('img')+appendChild+im.src 插图（用户输入永不进 innerHTML）、myGen !== __b64Gen 双层守卫 + 输入一致性校验后才记历史；downloadImg/copyResult 经 __b64CurrentOK() 拦截输入变更后的旧图下载/复制。断言白名单(M)、DOM 插图(D)、代次守卫(G)、下载拦截(K)。旧实现无白名单/守卫/拦截 ⇒ 不命中。",
+},
+// 第33批复核：旧历史残留完整 Data URL / 短纯 Base64 必须被收束为摘要
+{
+  slug: "design/base64-to-image",
+  clicks: ["localStorage.setItem('tbk_hist_',JSON.stringify([{d:{b64Input:'QUJDREVGQUJDREVGQUJDREVG',dataUrlOut:'data:image/png;base64,AAAA'}}]));__b64SanitizeLegacy();var arr=JSON.parse(localStorage.getItem('tbk_hist_')||'[]');var d=arr[0]&&arr[0].d||{};document.getElementById('__tbProbe').textContent='B64LEG dataOut='+(!('dataUrlOut' in d)?'Y':'N')+' short='+(/^\\[摘要\\]/.test(d.b64Input||'')?'Y':'N');"],
+  expect: ["B64LEG dataOut=Y short=Y"],
+  ref: "第33批复核：__b64Fingerprint 必须在 __b64SanitizeLegacy() 调用前定义（函数声明同脚本提升，源码顺序已核验）；旧记录的完整 dataUrlOut 字段删除，短纯 Base64（≤120 字符、非 data: 开头）同样收束为 [摘要]，不受长度门槛豁免。探针桩 location.pathname 为空 ⇒ 历史键 tbk_hist_。",
 },
 // 第333批：像素画绘制及时记录历史
 {
