@@ -396,21 +396,14 @@ const CASES = [
   { slug: "signal/fourier-base", inputs: { T: "-1" }, expect: ["周期 T 须为有限正数"], ref: "负周期无物理意义，必须拒绝，不能输出负频率。" },
   { slug: "signal/fourier-base", inputs: { T: "1000" }, expect: ["0.0010 基频", "倒角频率 1/ω", "1.591549e+2"], ref: "长周期 1000 s：f0=0.001 Hz，1/ω=T/(2π)=159.154943 s；不得用 1e-9 钳制分母。" },
   { slug: "signal/rc-cutoff", inputs: { R: "-1000", C: "1e-6" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "负电阻不能参与 RC 公式，两个负值也不得产生貌似有效的正截止频率。" },
-  { slug: "signal/rc-cutoff", inputs: { R: "1000", C: "0" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "电容为 0 时截止频率无定义，必须拒绝而非输出无穷占位。" }
-
-,
+  { slug: "signal/rc-cutoff", inputs: { R: "1000", C: "0" }, expect: ["电阻 R 与电容 C 须为有限正数"], ref: "电容为 0 时截止频率无定义，必须拒绝而非输出无穷占位。" },
 { slug:"signal/pwm-average", inputs:{D:"110",Vcc:"5"}, clicks:["calcTool();var name='';globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n){name=n;},exportTable:function(){name='HISTORY';}}};__pwm_averageExport();var ok=(__pwmLast===null&&name==='');document.getElementById('__tbProbe').textContent='PWM110 '+((ok)?'OK':'BAD '+name);"], expect:["PWM110 OK"], ref:"占空比 110% 越界时包装器不得再用旧值生成补充表或历史，也不得导出历史表。" },
-{ slug:"signal/pwm-average", inputs:{D:"50",Vcc:"0"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/pwm-average.html','utf8');var ok=(__pwmLast&&__pwmLast.Vcc===0&&__pwmLast.Vavg===0&&h.indexOf('不适用（供电为 0）')>=0&&h.indexOf('Vavg / Vcc * 100')>=0);document.getElementById('__tbProbe').textContent='PWMZERO '+((ok)?'OK':'BAD');"], expect:["PWMZERO OK"], ref:"供电 0 V 合法：平均值/有效值为 0，等效占空比显示不适用，不得出现 NaN/Infinity。" }
-
-,
-{ slug:"signal/snr-db", inputs:{ps:"1e300",pn:"1e-300"}, clicks:["calcTool()"], expect:["6000.000 信噪比 SNR (dB)","10^600.0000（超出双精度显示范围）","1.000e+300 幅值比","690.7755 SNR (Np"], ref:"极端比值溢出：用对数差计算，SNR 6000 dB、Np 690.7755，功率比标为 10^600 超出浮点范围，幅值比 1e300，不再输出 Infinity/—。" }
-
-,
-{ slug:"signal/fft-resolution", inputs:{fs:"1000",N:"1024",Ns:"1024"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/fft-resolution.html','utf8');var ok=h.indexOf('判断可分辨的最小频率间隔')<0&&h.indexOf('分辨率是谱线间隔')<0&&h.indexOf('不等于真实可分辨的最小频差')>=0;document.getElementById('__tbProbe').textContent='FFTDOC '+((ok)?'OK':'BAD');"], expect:["FFTDOC OK"], ref:"文案须统一为栅格间隔：删除“可分辨最小频率间隔/分辨率是谱线间隔”，FAQ 明说 Δf 不等于真实可分辨最小频差。" }
-
-,
+{ slug:"signal/pwm-average", inputs:{D:"50",Vcc:"0"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/pwm-average.html','utf8');var ok=(__pwmLast&&__pwmLast.Vcc===0&&__pwmLast.Vavg===0&&h.indexOf('不适用（供电为 0）')>=0&&h.indexOf('Vavg / Vcc * 100')>=0);document.getElementById('__tbProbe').textContent='PWMZERO '+((ok)?'OK':'BAD');"], expect:["PWMZERO OK"], ref:"供电 0 V 合法：平均值/有效值为 0，等效占空比显示不适用，不得出现 NaN/Infinity。" },
+{ slug:"signal/snr-db", inputs:{ps:"1e300",pn:"1e-300"}, clicks:["calcTool()"], expect:["6000.000 信噪比 SNR (dB)","10^600.0000（超出双精度显示范围）","1.000e+300 幅值比","690.7755 SNR (Np"], ref:"极端比值溢出：用对数差计算，SNR 6000 dB、Np 690.7755，功率比标为 10^600 超出浮点范围，幅值比 1e300，不再输出 Infinity/—。" },
+{ slug:"signal/fft-resolution", inputs:{fs:"1000",N:"1024",Ns:"1024"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/fft-resolution.html','utf8');var ok=h.indexOf('判断可分辨的最小频率间隔')<0&&h.indexOf('分辨率是谱线间隔')<0&&h.indexOf('不等于真实可分辨的最小频差')>=0;document.getElementById('__tbProbe').textContent='FFTDOC '+((ok)?'OK':'BAD');"], expect:["FFTDOC OK"], ref:"文案须统一为栅格间隔：删除“可分辨最小频率间隔/分辨率是谱线间隔”，FAQ 明说 Δf 不等于真实可分辨最小频差。" },
 { slug:"signal/nyquist-rate", inputs:{fmax:"20000"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/nyquist-rate.html','utf8');var ok=h.indexOf('f_s ≥ 2·f_max')<0&&h.indexOf('无混叠所需的最低采样率')<0&&h.indexOf('理论临界采样率 f_s=2·f_max')>=0&&h.indexOf('留抗混叠余量')>=0;document.getElementById('__tbProbe').textContent='NYQDOC '+((ok)?'OK':'BAD');"], expect:["NYQDOC OK"], ref:"简介与描述不得再把 f_s≥2fmax 写成无混叠充分条件；应标出理论临界、严格带限与抗混叠余量。" },
 { slug:"signal/nyquist-rate", inputs:{fmax:"-1"}, clicks:["calcTool()"], expect:["最高频率必须为大于 0 的有限值"], ref:"负频率拒绝，不产生负采样率/负采样间隔。" },
+{ slug:"signal/pll-lock-range", inputs:{Kv:"2e6",Vmin:"0",Vcenter:"2.5",Vmax:"8"}, clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/pll-lock-range.html','utf8');var ok=h.indexOf('可跟踪的频率跨度')<0&&h.indexOf('对比不同 Kv 的锁定能力')<0&&h.indexOf('Kv 大可锁范围宽')<0&&h.indexOf('不等于 PLL 锁定或捕获范围')>=0&&h.indexOf('分频比、噪声与动态入锁条件')>=0;document.getElementById('__tbProbe').textContent='PLLDOC '+((ok)?'OK':'BAD');"], expect:["PLLDOC OK"], ref:"深度解析不得把理想调谐跨度称为锁定能力；Kv 结论须限定鉴相器、环路滤波、分频、噪声与动态入锁条件。" }
 
 ];
 
