@@ -441,6 +441,40 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "第305批复核失败重做：阴性对照输入框明确提示「无扩增填0」且默认 value=0，但原 interpretQual() 用 `neg>0` 判已填，导致合法的阴性 0 被当成未填、质控永远「未完成」；同时 neg=0 还会误触「阴性对照扩增=污染」。修复后按原始串判空、阴性 0 视为已填且不算污染，阳性仍须 >0。用例清空阴性对照（默认 0）要求质控未完成，绑定新提示文案中的「≥0，0 表示无扩增」；默认态阴性 0/阳性 22 得「质控正常」不含该串 ⇒ 强判别。JSDOM 真机另验 5/5（阴性0正常、阴性5污染、阴性空未完成、阳性空未完成、阳性0未扩增）。"
 },
 {
+  // 卡片：质控未完成/不合格时定性侧不得再出阴阳性分级
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "inputs": { "ctSample": "25", "ctNeg": "", "ctPos": "22" },
+  "clicks": ["interpretQual();"],
+  "expect": ["质控未完成：请填写阴性对照 Ct"],
+  "ref": "阴性对照留空属质控未完成，定性结果须置为不可判定并在门控处提前返回，不再输出高/低拷贝分级；旧实现把空值按 0 视为已填，仅警告后仍出阳性。"
+},
+{
+  // 卡片：定量曲线同样受质控门控，对照不合格不出浓度
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "inputs": { "ctNeg": "20", "ctPos": "22", "unknownCt": "26" },
+  "clicks": ["calcQuant();"],
+  "expect": ["质控不合格或未完成"],
+  "ref": "阴性对照 Ct=20（<cutoff 40）判扩增污染，定量函数须读取质控并阻断未知样本浓度输出；旧实现定量不看对照，用默认标准品仍出浓度。"
+},
+{
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/pcr-ct-interpretation.html','utf8');var ok=h.indexOf('interpretQual(); calcQuant();')>=0;document.getElementById('__tbProbe').textContent='PCRPRESET '+(ok?'OK':'BAD');"],
+  "expect": ["PCRPRESET OK"],
+  "ref": "预设回调必须同时重算定性与定量：TBKit.preset.bar 静默写值不触发 input 事件，旧回调只调 calcQuant()，切换灰区/阴性预设后定性结果残留旧值。"
+},
+{
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/pcr-ct-interpretation.html','utf8');var ok=h.indexOf('__hasStd')>=0&&h.indexOf(\"e.value=(rec[k]==null?'':rec[k])\")>=0&&h.indexOf('未保存标准品测点快照')>=0;document.getElementById('__tbProbe').textContent='PCRHIST '+(ok?'OK':'BAD');"],
+  "expect": ["PCRHIST OK"],
+  "ref": "历史回放：有 __stdJson 才重建标准品数组；缺失快照时清空当前测点并提示不可完整恢复，不用当前其他测点重算；未记录的控件须还原空值而非保留旧值。"
+},
+{
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/pcr-ct-interpretation.html','utf8');var ok=h.indexOf('var r2=sst>0?1-sse/sst:0')>=0&&h.indexOf('var extrap=(logConc<xmin||logConc>xmax)')>=0&&h.indexOf('至少覆盖 3 个不同浓度')>=0;document.getElementById('__tbProbe').textContent='PCRFIT '+(ok?'OK':'BAD');"],
+  "expect": ["PCRFIT OK"],
+  "ref": "标准曲线须实测 R²（非固定 1）、要求 ≥3 个不同浓度、斜率/效率门控，并对落在覆盖范围外的未知 Ct 标注外推；拟合不可靠不出定量值。"
+},
+{
   "slug": "clinical-lab/semen-analysis",
   "inputs": {
     "volume": "1.0",
