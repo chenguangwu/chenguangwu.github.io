@@ -625,6 +625,30 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('exportTable(#travel_budget_calculatorTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-budget-calculator.csv'\")>=0;document.getElementById('__tbProbe').textContent='BDEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["BDEXPORT OK"],
   "ref": "C片 旅行预算导出原指向历史表，历史为空或与当前不同步时导出内容不反映当前计划。修复后导出当前输入快照 + 当前预算分项/合计文本 CSV；空态明确提示不生成误导明细。源码守卫断言；各费用分项、占比、总额与人数天数导出真机复核。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-lookup.html','utf8');var ok=h.indexOf('exportTable(#timezone_lookupTable')<0&&h.indexOf(\"ToolBox.downloadText('timezone-lookup.csv'\")>=0;document.getElementById('__tbProbe').textContent='TZEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["TZEXPORT OK"],
+  "ref": "C片 时区查询导出原指向历史记录表。修复后导出当前输入快照 + 当前查询结果文本 CSV（downloadText），无有效结果拦截提示。源码守卫断言；城市/时区查询导出完整性真机复核。"
+},
+{
+  "slug": "travel/travel-photo-storage",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-photo-storage.html','utf8');var ok=h.indexOf('exportTable(#travel_photo_storageTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-photo-storage.csv'\")>=0;document.getElementById('__tbProbe').textContent='PHEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PHEXPORT OK"],
+  "ref": "C片 照片存储导出原指向历史表。修复后导出当前输入快照 + 当前容量/照片数结果文本 CSV；空态拦截提示。源码守卫断言；照片数量、容量单位与分项结果导出真机复核。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('exportTable(#packing_listTable')<0&&h.indexOf(\"ToolBox.downloadText('packing-list.csv'\")>=0&&h.indexOf('cat.items.forEach')>=0;document.getElementById('__tbProbe').textContent='PKEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PKEXPORT OK"],
+  "ref": "C片 清单导出原指向历史表，不含当前物品明细。修复后按 currentData 逐分类导出物品名/数量/已打包状态 CSV；无有效清单拦截提示。源码守卫断言；连续增删勾选后导出与中英文态真机复核。"
+},
+{
+  "slug": "travel/travel-adapter-guide",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["ADEXPORT OK"],
+  "ref": "C片 插头指南导出原调用搜索历史表导出逻辑。修复后导出当前输入快照 + 当前检索结果文本 CSV；无有效目的地拦截提示。源码守卫断言；各国插头/频率/适配结论导出完整性真机复核。"
 }
 ];
 async function main() {
