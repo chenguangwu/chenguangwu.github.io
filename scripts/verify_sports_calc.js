@@ -1384,9 +1384,10 @@ const CASES = [
       "opporeb": "42"
     },
     "expect": [
-      "有效 eFG% (+0.970，+183.0%) 1.389 真实 TS% (+0.814，+141.5%) 168 得分 PTS\n42\n42\n42\n42\n84 总篮板 TRB 100.0"
+      "1.500 有效 eFG% (+0.970 百分点，+183.0%) 1.389 真实 TS% (+0.814 百分点，+141.5%) 168 得分 PTS",
+      "84 总篮板 TRB 100.0%"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"fgm\":\"42\",\"fga\":\"42\",\"tpm\":\"42\",\"tpa\":\"42\",\"ftm\":\"42\",\"fta\":\"42\",\"oreb\":\"42\",\"dreb\":\"42\",\"min\":\"42\",\"ast\":\"42\",\"stl\":\"42\",\"blk\":\"42\",\"to\":\"42\",\"pf\":\"42\",\"tmtrb\":\"42\",\"opptrb\":\"42\",\"oppdreb\":\"42\",\"opporeb\":\"42\"}，输出区含「有效 eFG% (+0.970，+183.0%) 1.389 真实 TS% (+…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"fgm\":\"42\",\"fga\":\"42\",\"tpm\":\"42\",\"tpa\":\"42\",\"ftm\":\"42\",\"fta\":\"42\",\"oreb\":\"42\",\"dreb\":\"42\",\"min\":\"42\",\"ast\":\"42\",\"stl\":\"42\",\"blk\":\"42\",\"to\":\"42\",\"pf\":\"42\",\"tmtrb\":\"42\",\"opptrb\":\"42\",\"oppdreb\":\"42\",\"opporeb\":\"42\"}，输出区含 eFG%/TS% 与 168 得分、84 总篮板；差值标签口径为「百分点」（差值带符号）。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "sports/rater-34",
@@ -1908,6 +1909,13 @@ const CASES = [
     ref: "SF-N91 反向档：年龄 75、时长 35 s ⇒ ≥30 s 判「绝对时长良好」；默认态（30 s/40 岁 ⇒ 平衡优秀）与跌倒风险档均不含该串 ⇒ 强判别。",
   },
   {
+    slug: "sports/pingheng-biyandanjiao-shichang",
+    inputs: { v0: "-1", v1: "50" },
+    dumpIds: ["res"],
+    expect: ["站立时长不能为负数"],
+    ref: "站立时长 -1 s 为负数，须拦截；0 s 是合法输入（立即失衡），不得按未填写或负数处理。"
+  },
+  {
     slug: "sports/estimate-tester",
     inputs: { method: "1", time: "0" },
     expect: ["1.5 英里跑时间需大于 0 秒"],
@@ -1924,6 +1932,13 @@ const CASES = [
     inputs: { v0: "15", v1: "5", t: "2", m: "80" },
     expect: ["-6000.0", "减速（制动）段合力与速度反向"],
     ref: "SF-N104：v0=15→v1=5 为减速，a=−5.00 m/s²、F=−400.0 N；修复前峰值功率取 F×末速 = −400×5 = −2000.0（比初速处 −6000.0 还小，峰值判反）。现取高速端 = −400×15 = −6000.0，并补减速说明。默认 0/8/3/70 为加速段、无负值 ⇒ 两串均不命中。",
+  },
+  {
+    slug: "sports/speed-5",
+    inputs: { v0: "6", v1: "6", t: "2", m: "70" },
+    dumpIds: ["res"],
+    expect: ["匀速过程", "合力为零"],
+    ref: "v0=v1=6 ⇒ a=0（|a|≤1e-9）须判匀速过程、合力为零；旧逻辑 a>=0 一律标「加速过程」，零加速度被误判为加速。"
   },
 
   // ── O 批：0 睡眠保底分 / 负值控球率 / 零分母比较 ──────────────────
@@ -2053,6 +2068,20 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["有效次数不能超过尝试次数"],
     ref: "有效 11 > 尝试 10 不可能成立，必须停算；默认 6/10 合法，不出现该句。"
+  },
+  {
+    slug: "sports/taiquandao-hengti-xiapi-defen",
+    inputs: { v0: "-1", v1: "4" },
+    dumpIds: ["res"],
+    expect: ["两个得分须为非负有效数值"],
+    ref: "横踢得分 -1 为负数，须拦截并提示非负；旧任务称得分未阻止负值，现源码 A<0||B<0 已守卫，回归锁定。"
+  },
+  {
+    slug: "sports/taiquandao-hengti-xiapi-defen",
+    inputs: { v0: "0", v1: "0" },
+    dumpIds: ["res"],
+    expect: ["总分", "0.0"],
+    ref: "明确填 0 得分是合法输入（立即得 0 分），不得按未填写处理；总分 0.0、平均分 0.0、分差 0.0。"
   },
   // ── 第823批：HRV 非法间期不跨点拼接 ──
   {
@@ -2388,8 +2417,15 @@ const CASES = [
   {
     slug: "sports/shejiansanbubanjing",
     inputs: { data: "1,0\n3,0\n5,0" },
-    expect: ["散布评级：散布较集中"],
-    ref: "2026-12-01 第2批：旧 CEP 评级直接给「精度极高/优秀」并下「顶尖竞技水平/比赛级要求」结论，未输入射距、靶面与项目。现只做中性散布描述（三点 CEP=2.0 ⇒ 散布较集中），竞技水平推断移除；旧「精度极高/顶尖竞技水平」串不再出现。默认坐标集不命中该评级串。"
+    expect: ["散布评级：精度优秀"],
+    ref: "三点 CEP=2.0 cm 落在 [1,3) 档 ⇒ 精度优秀；评级标签与参考区间标尺、公式判据统一为 极高/优秀/良好/一般/待提升 五档（阈值 1/3/6/12 cm），未输入射距靶面不下竞技水平结论。默认坐标集不命中该评级串。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    inputs: { data: "-20,0\n0,0\n20,0" },
+    dumpIds: ["res"],
+    expect: ["精度待提升"],
+    ref: "三点质心 (0,0)，d=[20,0,20]、中位数 20 cm ≥12 ⇒ 精度待提升；参考标尺末档 12cm 以上同步标「精度待提升」，旧标尺把 ≥6 全标「精度一般」的失配已修。"
   },
   {
     slug: "sports/yumaoqiushaqiuxiaolv",
@@ -2581,6 +2617,10 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var ok=h.indexOf('sample: false')>=0&&h.indexOf('r.sample = true')>=0&&h.indexOf('const real = records.filter')>=0&&h.indexOf('clearSamples')>=0&&h.indexOf('[示例]')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SAMP '+(ok?'OK':'BAD');"],
     expect: ["SAMP OK"],
     ref: "本批：预设示例 sample=true，汇总/分布/趋势只统计 real（!r.sample），列表与导出带「示例」标识，按签名去重并提供 clearSamples 清除入口、保留真实记录。源码守卫断言；真机隔离由 Puppeteer 覆盖。" },
+  { slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var wrap=h.indexOf('render = function(){ __ssF0(); __ssExtras(); };');var init=wrap>=0?h.indexOf('render();',wrap):-1;var bad=wrap<0||init<0||init<wrap;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SSINIT '+(bad?'BAD':'OK');"],
+    expect: ["SSINIT OK"],
+    ref: "本批：首屏 render() 必须在包装层（__ssF0+__ssExtras）定义之后再调用，否则已有本地记录时明细表首屏为空、导出读空表；旧实现包装前先调了一次原始 render。源码顺序守卫断言。" },
   // 射箭散布：同圆周示例 σ≈0 但不聚集，补偏靶距离与双向散布
   { slug: "sports/shejiansanbubanjing", inputs: { data: "2,0\n1,1.732\n-1,1.732\n-2,0\n-1,-1.732\n1,-1.732" },
     expect: ["0.00", "弹着点偏离靶心"],
