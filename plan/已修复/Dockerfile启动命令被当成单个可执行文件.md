@@ -8,9 +8,16 @@
 
 ## 受影响工具路径
 - `tools/it/dockerfile-generator.html`
-
 ## 修复记录（2026-12-02）
-- 原问题：默认 `npm start` 生成为 `CMD ["npm start"]`；Docker exec 形式把整个字符串当作可执行文件名，容器无法启动。
-- 修复位点：`tools/it/dockerfile-generator.html`：新增 `parseCmdArgv()`（按空白分词、保留单/双引号内空格），`calcTool()` 用 `JSON.stringify(argv)` 生成 exec 形式数组 `CMD ["npm","start"]`；带引号参数（如 nginx -g 带 daemon off; 引号参数）正确拆为三个 argv。
-- 验证证据：`scripts/verify_it_calc.js` 更新原锚为 `CMD ["gunicorn","app:app"]`，新增 `DFARG=OK` 引号参数用例。
-- 剩余限制：未提供 shell 形式 `CMD npm start` 的切换选项；引号转义仅覆盖成对单/双引号。
+
+### 原问题
+- 默认 `npm start` 生成为 `CMD ["npm start"]`；Docker exec 形式把整个字符串当作可执行文件名，容器无法启动。
+
+### 修复位点
+- `tools/it/dockerfile-generator.html`：新增 `parseCmdArgv()`（按空白分词、保留单/双引号内空格），`calcTool()` 用 `JSON.stringify(argv)` 生成 exec 形式数组 `CMD ["npm","start"]`；带引号参数（如 nginx -g 带 daemon off; 引号参数）正确拆为三个 argv。
+
+### 验证证据
+- `scripts/verify_it_calc.js` 更新原锚为 `CMD ["gunicorn","app:app"]`，新增 `DFARG=OK` 引号参数用例。
+
+### 剩余限制
+- 未提供 shell 形式 `CMD npm start` 的切换选项；引号转义仅覆盖成对单/双引号。

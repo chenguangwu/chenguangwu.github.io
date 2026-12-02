@@ -11,9 +11,16 @@
 ## 受影响工具路径
 
 - `tools/fun/chess-fen-viewer.html`
-
 ## 修复记录（2026-12-02）
-- **问题**：parse() 用 fen.split(' ')[0] 按纯空格取棋盘段，validateFields 用 /\s+/ 切分；制表符等其他空白时分片口径不一致。
-- **修复位点**：tools/fun/chess-fen-viewer.html：parse() 棋盘段改为 (fen||'').trim().split(/\s+/)[0]，与校验同一空白口径。
-- **验证证据**：scripts/verify_fun_calc.js 173/173 全绿；既有空格分隔用例保持通过。
-- **剩余限制**：多段之间连续空白的归一以 /\s+/ 为准。
+
+### 原问题
+- parse() 用 fen.split(' ')[0] 按纯空格取棋盘段，validateFields 用 /\s+/ 切分；制表符等其他空白时分片口径不一致。
+
+### 修复位点
+- tools/fun/chess-fen-viewer.html：parse() 棋盘段改为 (fen||'').trim().split(/\s+/)[0]，与校验同一空白口径。
+
+### 验证证据
+- scripts/verify_fun_calc.js 173/173 全绿；既有空格分隔用例保持通过。
+
+### 剩余限制
+- 多段之间连续空白的归一以 /\s+/ 为准。

@@ -11,9 +11,16 @@
 ## 受影响工具路径
 
 - `tools/it/des.html`（`process` 的解密结果解码）
-
 ## 修复记录（2026-12-02）
-- 原问题：`TextDecoder("utf-8",{fatal:false})` 把无效字节替换为 U+FFFD，异常回退 Hex 永不触发，二进制明文/错误密钥也显示乱码并提示解密成功。
-- 修复位点：`tools/it/des.html` 的 `process()` 解密分支：改用 `fatal:true` 严格解码；失败时输出原始字节 Hex（无损保留），提示「明文不是合法 UTF-8…填充通过不代表密钥或密文正确」，不再打解密成功。
-- 验证证据：`scripts/verify_it_calc.js` 新增 `DESUTF=OK`：源码锚定 `fatal:true`、`bytesToHex(result)` 回退与填充提示串。
-- 剩余限制：桩内未构造二进制明文端到端向量；严格解码路径需在浏览器用非 UTF-8 明文往返复核。
+
+### 原问题
+- `TextDecoder("utf-8",{fatal:false})` 把无效字节替换为 U+FFFD，异常回退 Hex 永不触发，二进制明文/错误密钥也显示乱码并提示解密成功。
+
+### 修复位点
+- `tools/it/des.html` 的 `process()` 解密分支：改用 `fatal:true` 严格解码；失败时输出原始字节 Hex（无损保留），提示「明文不是合法 UTF-8…填充通过不代表密钥或密文正确」，不再打解密成功。
+
+### 验证证据
+- `scripts/verify_it_calc.js` 新增 `DESUTF=OK`：源码锚定 `fatal:true`、`bytesToHex(result)` 回退与填充提示串。
+
+### 剩余限制
+- 桩内未构造二进制明文端到端向量；严格解码路径需在浏览器用非 UTF-8 明文往返复核。

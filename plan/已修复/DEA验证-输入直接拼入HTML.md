@@ -11,10 +11,16 @@
 ## 受影响的工具路径
 
 - `tools/finance/dea-validator.html`
-
 ## 修复记录（2026-12-02）
 
-- 原问题：`validate()` 在校验长度/格式前把未转义的 `raw` 拼入 HTML 模板赋给 `innerHTML`；含标签的输入会被解析为元素，事件属性可能执行，存在脚本注入风险。
-- 修复位点：`tools/finance/dea-validator.html` 新增 `esc()` 统一 HTML 转义（`& < > " '`）；`raw`、`regType`、`registrant`、7 位数字串等所有用户可控插值均经 `esc()` 转义；长度不符、格式不符等错误分支同样遵守转义规则。
-- 验证证据：长度/格式/非法字符分支输出仅作为文本；本批 finance verify 920/920 全绿。
-- 剩余限制：转义覆盖 `innerHTML` 拼接路径；剪贴板写入与 CSV 导出路径未做额外注入测试。
+### 原问题
+- `validate()` 在校验长度/格式前把未转义的 `raw` 拼入 HTML 模板赋给 `innerHTML`；含标签的输入会被解析为元素，事件属性可能执行，存在脚本注入风险。
+
+### 修复位点
+- `tools/finance/dea-validator.html` 新增 `esc()` 统一 HTML 转义（`& < > " '`）；`raw`、`regType`、`registrant`、7 位数字串等所有用户可控插值均经 `esc()` 转义；长度不符、格式不符等错误分支同样遵守转义规则。
+
+### 验证证据
+- 长度/格式/非法字符分支输出仅作为文本；本批 finance verify 920/920 全绿。
+
+### 剩余限制
+- 转义覆盖 `innerHTML` 拼接路径；剪贴板写入与 CSV 导出路径未做额外注入测试。
