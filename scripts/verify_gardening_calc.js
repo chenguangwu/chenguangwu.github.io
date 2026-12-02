@@ -79,6 +79,12 @@ const CASES = [
   "ref": "auto-restore（去默认化：注入无匹配关键词 zzz → 过滤结果为空；回退空词则列出全部工具，不产此串）"
 },
 {
+  "slug": "gardening/garden-tools",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-tools.html','utf8');var noFixed=h.indexOf('收录 24')<0;var dyn=h.indexOf('id=\"toolTotal\"')>=0&&h.indexOf('TOOLS.length')>=0;document.getElementById('__tbProbe').textContent='TOOLCOUNT '+(noFixed&&dyn?'OK':'BAD')"],
+  "expect": ["TOOLCOUNT OK"],
+  "ref": "收录总数由数据动态生成（toolTotal 文本 = TOOLS.length），不再写死 24；探针断言固定 24 文案已移除且动态计数位点存在。"
+},
+{
   "slug": "gardening/pest-identifier",
   "inputs": {
     "searchInput": "zzz"
@@ -87,6 +93,18 @@ const CASES = [
     "未找到匹配的病虫害，请调整筛选条件"
   ],
   "ref": "auto-restore（去默认化：注入无匹配关键词 zzz → 过滤结果为空；回退空词则列出全部病虫害，不产此串）"
+},
+{
+  "slug": "gardening/pest-identifier",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pest-identifier.html','utf8');var csv=h.indexOf('TBKit.util.exportCsv(')>=0;var noHist=h.indexOf(\"exportTable('#pest_identifierTable'\")<0;var filt=h.indexOf('function __pestFiltered()')>=0;var guard=h.indexOf('items.length')>=0;document.getElementById('__tbProbe').textContent='PESTEXPORT '+(csv&&noHist&&filt&&guard?'OK':'BAD')"],
+  "expect": ["PESTEXPORT OK"],
+  "ref": "导出明细必须按当前筛选列表生成结构化 CSV（名称/类型/部位/症状/寄主/症状/预防/治疗），不再导出历史表 #pest_identifierTable；空结果弹提示不写空表。探针核验 exportCsv 在位、旧 exportTable 历史表导出已移除、过滤函数与空值守卫存在。"
+},
+{
+  "slug": "gardening/pest-identifier",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pest-identifier.html','utf8');var chips=(h.match(/<button[^>]*class=\"chip\"/g)||[]).length>=15;var item=h.indexOf('button type=\"button\" class=\"pest-item')>=0;var pressed=h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-pressed=\"false\"')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='PESTKEYBD '+(chips&&item&&pressed&&focus?'OK':'BAD')"],
+  "expect": ["PESTKEYBD OK"],
+  "ref": "三组筛选 chips 与结果条目由裸 span/div 改为 button + aria-pressed，补按钮字体/颜色重置与 focus-visible；探针核验 chip 按钮数≥15、条目按钮、pressed 真/假与焦点样式。"
 },
 {
   "slug": "gardening/plant-calendar",
@@ -137,6 +155,18 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-care.html','utf8');var chip=h.indexOf('button type=\"button\" class=\"chip')>=0&&h.indexOf('aria-pressed=')>=0;var item=h.indexOf('button type=\"button\" class=\"plant-item')>=0;var focus=h.indexOf('focus-visible')>=0;document.getElementById('__tbProbe').textContent='PCKEYBD '+(chip&&item&&focus?'OK':'BAD');"],
   "expect": ["PCKEYBD OK"],
   "ref": "本卡：类别/光照/难度筛选 chips 与植物条目由裸 span/div 改为可聚焦 button，带 aria-pressed 选中态与可见焦点；键盘 Enter/Space 可激活筛选与详情。"
+},
+{
+  "slug": "gardening/plant-care",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-care.html','utf8');var snap=h.indexOf(\"out['__cat']=currentCat\")>=0&&h.indexOf(\"out['__plant']=currentPlant?currentPlant.name:''\")>=0;var restore=h.indexOf('rec.__cat!==undefined')>=0&&h.indexOf('renderDetail()')>=0;document.getElementById('__tbProbe').textContent='PCHIST '+(snap&&restore?'OK':'BAD')"],
+  "expect": ["PCHIST OK"],
+  "ref": "历史快照补存类别/光照/难度/选中植物标识；恢复历史还原筛选态与选中植物后重绘列表与详情。探针核验快照写入与恢复还原两处位点。"
+},
+{
+  "slug": "gardening/plant-care",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/plant-care.html','utf8');var ok=h.indexOf('!items.some(p=>p===currentPlant)')>=0&&h.indexOf('renderDetail()')>=0;document.getElementById('__tbProbe').textContent='PCCLEAR '+(ok?'OK':'BAD')"],
+  "expect": ["PCCLEAR OK"],
+  "ref": "筛选/搜索变化后，若当前选中植物不在新结果集内，清除 currentPlant 并刷新详情，不残留旧植物详情与复制按钮。探针核验存在结果集判定与详情刷新位点。"
 },
 {
   "slug": "gardening/pot-capacity",
