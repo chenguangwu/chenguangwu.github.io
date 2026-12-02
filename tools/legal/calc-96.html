@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按合同总额与约定违约金比例计算违约金金额与占合同额比重，用于违约责任预估。">Estimate contract breach liability and liquidated damages using the agreed daily rate, capped at 30% of actual loss under the Civil Code.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">违约金 = 合同总额 A × 违约金比例 B ÷ 100；占合同总额比重 = B%；守约方净得 = A − 违约金。校验：A、B 任一非有限数值提示「请输入两个有效数值后再计算」。判据：违约金、占比、净得三卡联动展示，比例 B 越高违约金越多、净得越少。</div>
+      <div class="formula-eq">违约金 = 合同总额 A × 违约金比例 B ÷ 100；占合同总额比重 = B%。仅按约定比例估算违约金，不推算守约方净得（付款方向、实际履行与损失情况未输入）。校验：A、B 须为不小于 0 的有效数值，否则提示重新填写。</div>
       <p class="formula-desc">违约金通常以合同总额的一定比例约定（民法典支持但过高可请求调减）：违约金=合同总额×比例%，再除以合同总额得占比，便于判断约定是否合理。</p>
     </div>
     <div class="input-row">
@@ -296,11 +296,10 @@ function calc(){
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
   var box=document.getElementById('res');
   if(!box)return;
-  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">'+c96L('请输入两个有效数值后再计算。','Please enter two valid numbers to calculate.')+'</div>';return;}
+  if(!isFinite(A)||!isFinite(B)||A<0||B<0){box.innerHTML='<div class="info-box">'+c96L('请输入不小于 0 的有效金额与比例后再计算。','Please enter valid non-negative amount and rate.')+'</div>';return;}
   var items=[];
   items.push([(A*B/100).toFixed(2), c96L("违约金金额（元）","Liquidated damages (CNY)")]);
   items.push([(B).toFixed(2)+"%", c96L("占合同总额比重","Share of contract total")]);
-  items.push([(A - A*B/100).toFixed(2), c96L("违约后守约方净得（元）","Non-breaching party net (CNY)")]);
 
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+=c96L('💡 违约金 = 合同总额 × 违约金比例%；占比 = 违约金 ÷ 合同总额。','💡 Damages = contract total × penalty rate%; share = damages ÷ contract total.');
@@ -438,14 +437,13 @@ function c96Extras(){
   try{
     var A=parseFloat(document.getElementById('v0').value),B=parseFloat(document.getElementById('v1').value);
     if(isNaN(A)||isNaN(B)){var a=document.getElementById('c96Chart'),b=document.getElementById('c96Table');if(a)a.innerHTML='';if(b)b.innerHTML='';return;}
-    var penalty=A*B/100, net=A-penalty;
-    TBKit.chart.bar('#c96Chart',{height:230,labels:[c96L('合同总额','Contract amount'),c96L('违约金','Penalty'),c96L('守约方净得','Net to non-breaching')],series:[{name:c96L('金额（元）','Amount (CNY)'),data:[A,penalty,net],color:'#6366F1'}],title:c96L('违约金构成（元）','Penalty composition (CNY)')});
+    var penalty=A*B/100;
+    TBKit.chart.bar('#c96Chart',{height:230,labels:[c96L('合同总额','Contract amount'),c96L('违约金','Penalty')],series:[{name:c96L('金额（元）','Amount (CNY)'),data:[A,penalty],color:'#6366F1'}],title:c96L('违约金构成（元）','Penalty composition (CNY)')});
     TBKit.matrix.table('#c96Table',{head:[c96L('项目','Item'),c96L('内容','Value')],rows:[
       [c96L('合同总额','Contract amount'),'¥'+A.toFixed(2)],
       [c96L('违约金比例','Penalty rate'),B+'%'],
       [c96L('违约金金额','Penalty amount'),'¥'+penalty.toFixed(2)],
-      [c96L('占合同总额比重','Share of contract'),B+'%'],
-      [c96L('守约方净得','Net to non-breaching'),'¥'+net.toFixed(2)]
+      [c96L('占合同总额比重','Share of contract'),B+'%']
     ]});
     TBKit.history.record({[c96L('合同总额','Contract amount')]:A,[c96L('违约金比例','Penalty rate')]:B,[c96L('违约金金额','Penalty amount')]:Math.round(penalty*100)/100});
   }catch(e){}

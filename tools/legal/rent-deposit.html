@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="常见租房押金扣减情形及法律依据参考">Estimate how much of a rental deposit should be returned and the lawful deduction limits in a tenancy dispute.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">租房押金估额与扣减（本页代码口径，固定估额）：押金总额=月租×押付月数；合法可扣=欠缴租金勾选+月租+房屋损坏勾选 500+提前退租勾选+月租+其他合法扣减；违法扣减=退房清洁费勾选 200+正常损耗勾选 1000；应退还=max(0, 押金总额−合法可扣)。校验：无强校验，空值按 0 兜底，结果含无效值时提示检查输入。判据：各勾选项附对应判读——损坏按折旧后价值而非全新价赔偿、提前退租违约金一般不超 1–2 个月租金、正常损耗与无约定清洁费不得扣减押金。</div>
+      <div class="formula-eq">押金总额=月租×押付月数；应退还=max(0, 押金总额−已填写的其他扣减金额)。各勾选项目仅列示为“房东主张事项”，实际可扣金额须凭合同约定、折旧与凭证核定，工具不套用固定金额。校验：月租与其他扣减须为不小于 0 的有效数值，否则提示重新填写。判据：损坏按折旧后价值而非全新价赔偿、提前退租违约金一般不超 1–2 个月租金、正常损耗与无约定清洁费不得扣减押金。</div>
       <p class="formula-desc">常见租房押金扣减情形及法律依据参考</p>
     </div>
     
@@ -283,36 +283,41 @@ function calculate(){
   // LEGALCLR：核心金额/年限留空时不得输出 0 元结论
   var __lgReq=['monthlyRent'];
   if(__lgReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写月租金</p>';return;}
-  const rent = parseFloat(document.getElementById('monthlyRent').value) || 0;
+  const rentRaw=String(document.getElementById('monthlyRent').value).trim();
+  const rent=rentRaw===''?NaN:Number(rentRaw);
   const months = parseInt(document.getElementById('depositMonths').value);
+  const __odRaw=String(document.getElementById('otherDeduction').value).trim();
+  const otherDeduction=__odRaw===''?0:Number(__odRaw);
+  if(!Number.isFinite(rent)||rent<0||!Number.isInteger(months)||months<1||!Number.isFinite(otherDeduction)||otherDeduction<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写不小于 0 的有效租金与扣减金额。</p>';return;}
   const totalDeposit = rent * months;
-  const otherDeduction = parseFloat(document.getElementById('otherDeduction').value) || 0;
-  
+
   let legalDeductions = 0;
   let illegalDeductions = 0;
   let advice = [];
-  
+  let claimedItems = [];
+
+  // 各勾选项目仅作为“房东主张事项”列示，实际可扣金额须凭合同约定与凭证核定，本工具不套用固定金额。
   if(document.querySelector('.deduction[value="unpaidRent"]').checked){
-    legalDeductions += rent;
-    advice.push(rdL('欠缴租金可从押金扣除，建议核对实际欠缴金额','Unpaid rent may be deducted from the deposit; verify the actual amount owed'));
+    claimedItems.push(rdL('欠缴租金','unpaid rent'));
+    advice.push(rdL('欠缴租金可从押金扣除，实际欠缴金额以账单与合同约定为准，建议核对证据','Unpaid rent may be deducted from the deposit; the actual amount owed should be verified against bills and the contract'));
   }
   if(document.querySelector('.deduction[value="damage"]').checked){
-    legalDeductions += 500;
+    claimedItems.push(rdL('房屋/物品损坏','property damage'));
     advice.push(rdL('房屋损坏需提供证据证明是承租人原因造成，且应按折旧后价值赔偿，不是全新价格','Property damage requires proof it was caused by the tenant, and compensation should be based on depreciated value, not full replacement cost'));
   }
   if(document.querySelector('.deduction[value="cleaning"]').checked){
-    illegalDeductions += 200;
+    claimedItems.push(rdL('清洁费','cleaning fee'));
     advice.push(rdL('清洁费无约定一般不应由租客承担，日常清洁是租客义务但退房时不应收取额外清洁费（除非合同明确约定且房屋确实异常脏乱）','Cleaning fees without a contract clause generally should not be charged to the tenant; routine cleaning is the tenant\'s duty, but an extra move-out fee is not allowed unless clearly agreed and the unit is genuinely filthy'));
   }
   if(document.querySelector('.deduction[value="normalWear"]').checked){
-    illegalDeductions += 1000;
+    claimedItems.push(rdL('正常使用损耗','normal wear and tear'));
     advice.push(rdL('正常使用损耗（墙面轻微痕迹、地板正常磨损、家电老化等）不得扣减押金，这是出租方应承担的折旧成本','Normal wear and tear (minor wall marks, normal floor wear, appliance ageing) must not be deducted; this depreciation cost is borne by the landlord'));
   }
   if(document.querySelector('.deduction[value="earlyTerm"]').checked){
-    legalDeductions += rent;
+    claimedItems.push(rdL('提前退租违约金','early-termination penalty'));
     advice.push(rdL('提前退租违约金看合同约定，约定过高可请求法院调整（一般不超过1-2个月租金）','Early-termination penalty depends on the contract; if excessive, a court may reduce it (usually up to 1-2 months\' rent)'));
   }
-  
+
   legalDeductions += otherDeduction;
   
   const shouldRefund = totalDeposit - legalDeductions;
@@ -336,10 +341,11 @@ function calculate(){
   
   __rdD = {totalDeposit:totalDeposit, months:months, rent:rent, legalDeductions:legalDeductions, illegalDeductions:Math.max(0, illegalDeductions), shouldRefund:Math.max(0, shouldRefund), adviceCount:advice.length};
   let html = `<p>${rdL('押金总额：','Total deposit:')}<strong>${ToolBox.formatNumber(totalDeposit)}</strong> ${rdL('元（','CNY (')}${months}${rdL('个月租金）',' months\' rent)')}</p>`;
-  html += `<p>${rdL('合法可扣金额（估算）：','Lawful deductions (est.):')}${ToolBox.formatNumber(legalDeductions)} ${rdL('元','CNY')}</p>`;
-  html += `<p>${rdL('违法扣减金额（估算）：','Unlawful deductions (est.):')}${ToolBox.formatNumber(Math.max(0, illegalDeductions))} ${rdL('元','CNY')}</p>`;
+  html += `<p>${rdL('已填写的其他扣减金额：','Other deduction entered:')}${ToolBox.formatNumber(legalDeductions)} ${rdL('元','CNY')}</p>`;
+  if(claimedItems.length>0){html += `<p style="font-size:13px;color:var(--text-muted);">${rdL('已主张待凭证核定事项：','Claimed items pending proof:')}${claimedItems.join('、')}</p>`;}
   html += `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`;
-  html += `<p>${rdL('应退还金额：','Amount refundable:')}<strong style="color:var(--primary);font-size:18px;">${ToolBox.formatNumber(Math.max(0, shouldRefund))}</strong> ${rdL('元','CNY')}</p>`;
+  html += `<p>${rdL('按已填写金额估算应退还：','Estimated refund on entered amounts:')}<strong style="color:var(--primary);font-size:18px;">${ToolBox.formatNumber(Math.max(0, shouldRefund))}</strong> ${rdL('元','CNY')}</p>`;
+  html += `<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${rdL('注：勾选项目未填入实际争议金额，估算未将其计入；最终可扣金额须结合合同约定、折旧与凭证由双方协商或裁判确定。','Note: checked items without an entered disputed amount are not included; final deductions depend on the contract, depreciation and evidence.')}</p>`;
   
   if(advice.length > 0){
     html += `<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">`;
