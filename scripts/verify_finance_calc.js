@@ -5260,7 +5260,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/compound-interest",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var i=h.indexOf('function resetDisplay()');var s=i>=0?h.slice(i,i+520):'';var ok=s.indexOf(\"getElementById('chart')\")>=0&&s.indexOf('getContext')>=0&&s.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='CMPCHART '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var i=h.indexOf('function resetDisplay()');var s=i>=0?h.slice(i,i+900):'';var ok=s.indexOf(\"getElementById('chart')\")>=0&&s.indexOf('getContext')>=0&&s.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='CMPCHART '+(ok?'OK':'BAD');"],
     expect: ["CMPCHART OK"],
     ref: "第1343批 清空残留：原 resetDisplay 清了数值卡与年度表但未擦除 canvas#chart 上旧柱状图（清空路径不触发 drawChart 的 clearRect）；改为清空时判空安全擦除画布。",
   },
@@ -6946,6 +6946,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/mortgage-prepayment.html','utf8');var ok=h.indexOf('function __syncMpFromTerms')>=0&&h.indexOf('oninput=\"__syncMpFromTerms()\"')>=0;document.getElementById('__tbProbe').textContent='PREPSYNC '+(ok?'OK':'BAD');"],
     expect: ["PREPSYNC OK"],
     ref: "C片 本金/利率/期数 oninput 仅重算，月供字段保留旧值，结果按旧月供模拟。修复后新增 __syncMpFromTerms()，本金/利率/期数变更时按合同应还月供回填月供字段再计算；月供本身仍可手动覆盖。源码守卫；变更本金/利率/期限后的对照结果真机复核。"
+  },
+  {
+    slug: "finance/compound-interest",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/compound-interest.html','utf8');var ok=h.indexOf('var __ae=document.getElementById')>=0&&h.indexOf('Contribution cannot be negative')>=0&&h.indexOf('Rule of 72:')>=0;document.getElementById('__tbProbe').textContent='CMPBILL '+(ok?'OK':'BAD');"],
+    expect: ["CMPBILL OK"],
+    ref: "C片 定投错误/负数提示与 72/115 法则说明为固定中文拼接，英文态无法匹配；清空/修正后旧字段错误残留。修复后错误与法则文案按当前语言生成，resetDisplay 同步清除 annualError 字段错误。源码守卫；不同利率、期初/期末、超限与负定投真机复核。"
   },
 
 ];
