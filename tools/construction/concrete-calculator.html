@@ -272,11 +272,13 @@ var p=$('part').value;var part=PARTS[p];
 var L=parseFloat($('length').value)||0,W=parseFloat($('width').value)||0,H=parseFloat($('height').value)||0;
 var loss=parseFloat($('loss').value)||0;var includeRebar=$('includeRebar').checked;var includeForm=$('includeForm').checked;
 if(L<=0||W<=0||H<=0){$('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">请输入有效尺寸</p>';$('chartWrap').style.display='none';return;}
+if(!isFinite(loss)||loss<0||loss>15){$('result').innerHTML='<p style="color:var(--danger);">⚠ 损耗系数须为 0–15% 之间的有效数值。</p>';$('chartWrap').style.display='none';return;}
 var vol=L*W*H;var volReal=vol*(1+loss/100);
 var m=MIX[currentGrade];
 var cement=volReal*m.cement/1000;var sand=volReal*m.sand/1000;var stone=volReal*m.stone/1000;var water=volReal*m.water/1000;
 var rebar=includeRebar?(volReal*part.rebar/1000):0;
 var formArea=includeForm?vol*part.form:0;
+var barTot=cement+sand+stone+water+rebar;
 const __g4='<h3 style="text-align:center;margin-bottom:12px;">🧮 '+currentGrade+' '+part.name+' 计算结果</h3>'+
 '<div class="data-grid">'+
 '<div class="data-card"><div class="num">'+vol.toFixed(2)+'</div><div class="label">净体积(m³)</div></div>'+
@@ -285,11 +287,11 @@ const __g4='<h3 style="text-align:center;margin-bottom:12px;">🧮 '+currentGrad
 '<div class="data-card"><div class="num">'+(sand+stone).toFixed(1)+'</div><div class="label">砂石总量(吨)</div></div>'+
 '</div>'+
 '<div class="ref-card" style="margin-top:12px;"><h4>📦 材料明细</h4>'+
-'<div class="bar-row"><div class="bar-lbl">水泥</div><div class="bar-bg"><div class="bar-fill" style="width:'+(cement/(cement+sand+stone)*100)+'%">'+cement.toFixed(1)+'吨</div></div></div>'+
-'<div class="bar-row"><div class="bar-lbl">砂</div><div class="bar-bg"><div class="bar-fill" style="width:'+(sand/(cement+sand+stone)*100)+'%;background:#92400E">'+sand.toFixed(1)+'吨</div></div></div>'+
-'<div class="bar-row"><div class="bar-lbl">石子</div><div class="bar-bg"><div class="bar-fill" style="width:'+(stone/(cement+sand+stone)*100)+'%;background:#4caf50">'+stone.toFixed(1)+'吨</div></div></div>'+
-'<div class="bar-row"><div class="bar-lbl">水</div><div class="bar-bg"><div class="bar-fill" style="width:'+(water/(cement+sand+stone)*100)+'%;background:#2196f3">'+water.toFixed(1)+'吨</div></div></div>'+
-(includeRebar?'<div class="bar-row"><div class="bar-lbl">钢筋</div><div class="bar-bg"><div class="bar-fill" style="width:'+(rebar/(cement+sand+stone)*100)+'%;background:#9c27b0">'+rebar.toFixed(2)+'吨</div></div></div>':'')+
+'<div class="bar-row"><div class="bar-lbl">水泥</div><div class="bar-bg"><div class="bar-fill" style="width:'+(cement/barTot*100)+'%">'+cement.toFixed(1)+'吨</div></div></div>'+
+'<div class="bar-row"><div class="bar-lbl">砂</div><div class="bar-bg"><div class="bar-fill" style="width:'+(sand/barTot*100)+'%;background:#92400E">'+sand.toFixed(1)+'吨</div></div></div>'+
+'<div class="bar-row"><div class="bar-lbl">石子</div><div class="bar-bg"><div class="bar-fill" style="width:'+(stone/barTot*100)+'%;background:#4caf50">'+stone.toFixed(1)+'吨</div></div></div>'+
+'<div class="bar-row"><div class="bar-lbl">水</div><div class="bar-bg"><div class="bar-fill" style="width:'+(water/barTot*100)+'%;background:#2196f3">'+water.toFixed(1)+'吨</div></div></div>'+
+(includeRebar?'<div class="bar-row"><div class="bar-lbl">钢筋</div><div class="bar-bg"><div class="bar-fill" style="width:'+(rebar/barTot*100)+'%;background:#9c27b0">'+rebar.toFixed(2)+'吨</div></div></div>':'')+
 '</div>'+
 (includeForm?'<div class="tip-box tip-info" style="margin-top:12px;">📐 模板接触面积约 <strong>'+formArea.toFixed(1)+'</strong> m²</div>':'');$('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(cement,sand,stone,water,rebar);
@@ -308,10 +310,15 @@ ctx.font='11px sans-serif';ctx.textAlign='left';var ly=pad.top;vals.forEach(func
 window.__tbRedraw=function(){if(typeof calc==='function')calc();};
 if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),grade:currentGrade,part:PARTS[$('part').value].name,vol:(parseFloat($('length').value)||0)*(parseFloat($('width').value)||0)*(parseFloat($('height').value)||0)};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
+function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),grade:currentGrade,part:$('part').value,name:PARTS[$('part').value].name,length:$('length').value,width:$('width').value,height:$('height').value,loss:$('loss').value,includeRebar:$('includeRebar').checked,includeForm:$('includeForm').checked,vol:(parseFloat($('length').value)||0)*(parseFloat($('width').value)||0)*(parseFloat($('height').value)||0)};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
-function renderHistory(){var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">暂无历史</div>';return;}const __g6=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+r.grade+' '+r.part+'</div><div class="detail">'+r.vol.toFixed(2)+'m³</div></div>';}).join('');$('historyList').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));}
-function loadHistory(i){switchTab('calc');calc();}
+function renderHistory(){var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">暂无历史</div>';return;}const __g6=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+r.grade+' '+(r.name||r.part)+'</div><div class="detail">'+(r.vol||0).toFixed(2)+'m³</div></div>';}).join('');$('historyList').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));}
+function loadHistory(i){var h=getHistory();var r=h[i];if(!r)return;switchTab('calc');
+if(r.grade&&MIX[r.grade])currentGrade=r.grade;
+if(r.part&&PARTS[r.part])$('part').value=r.part;
+if(r.length!=null)$('length').value=r.length;if(r.width!=null)$('width').value=r.width;if(r.height!=null)$('height').value=r.height;if(r.loss!=null)$('loss').value=r.loss;
+$('includeRebar').checked=!!r.includeRebar;$('includeForm').checked=r.includeForm!==false;
+renderGrades();calc();}
 function clearHistory(){if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear?":"清空?"))){localStorage.removeItem(HK);renderHistory();}}
 function resetForm(){currentGrade='C30';renderGrades();$('part').value='slab';applyPart();$('length').value=10;$('width').value=5;$('loss').value=3;$('includeRebar').checked=false;$('includeForm').checked=true;calc();}
 window.addEventListener('resize',function(){if($('chartWrap').style.display!=='none')calc();});
