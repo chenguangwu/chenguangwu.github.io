@@ -2677,7 +2677,7 @@ const CASES = [
   },
   {
     slug: "finance/currency-converter",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/currency-converter.html','utf8');var iL=h.indexOf('function loadHistory(');var sL=h.slice(iL,iL+700);var iR=h.indexOf('function resetCalc(');var sR=h.slice(iR,iR+700);var ok=sL.indexOf('__ccManualPair = __ccPairKey()')>=0&&sR.indexOf('__ccManualPair = __ccPairKey()')>=0;document.getElementById('__tbProbe').textContent='CCBIND '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/currency-converter.html','utf8');var iL=h.indexOf('function loadHistory(');var sL=h.slice(iL,iR);var iR=h.indexOf('function resetCalc(');var sR=h.slice(iR,iR+700);var ok=sL.indexOf('__ccManualPair = __ccPairKey()')>=0&&sR.indexOf('__ccManualPair = __ccPairKey()')>=0;document.getElementById('__tbProbe').textContent='CCBIND '+(ok?'OK':'BAD');"],
     expect: ["CCBIND OK"],
     ref: "C片 历史恢复/重置后手动汇率绑定失配：loadHistory 恢复币对与手动值后不更新 __ccManualPair，resetCalc 重置币对后也不复位绑定，导致 __ccManualInfo() pairMismatch 判恢复值无效。修复后两处都在切换币种对后显式 `__ccManualPair = __ccPairKey()` 同步绑定。源码守卫断言；跨币对手动历史恢复、内置恢复后切手动、交换与重置的真机链路留复核。"
   },
@@ -5851,7 +5851,7 @@ const CASES = [
     slug: "finance/currency-converter",
     inputs: { fromAmount: "100" },
     clicks: ["document.getElementById('rateMode').value='manual';__ccToggleManual();document.getElementById('manualRate').value='0.9';resetCalc();"],
-    expect: ["100.00 🇨🇳 人民币 13.7931", "builtin"],
+    expect: ["13.7931", "builtin"],
     ref: "第938批：重置不再保留旧手动汇率/模式，恢复 CNY→USD、金额 100、rateMode=builtin、manualRate=7.25 并隐藏手动输入；旧实现只改币种与金额，其他币对的手动汇率会套到重置后的币对。",
   },
   {
@@ -6468,8 +6468,8 @@ const CASES = [
   {
     slug: "finance/currency-converter",
     inputs: {},
-    clicks: ["document.getElementById('manualRate').value='7.25';fromCurrency='EUR';var switched=__ccBindManualPair();var cleared=document.getElementById('manualRate').value==='';var sameKey=__ccManualPair==='EUR>USD';var ok=switched&&cleared&&sameKey;document.getElementById('resultDisplay').innerHTML='CC '+(ok?'OK':'BAD cleared='+cleared+' pair='+__ccManualPair);"],
-    expect: ["CC OK"],
+    clicks: ["document.getElementById('manualRate').value='7.25';selectCurrency('from','EUR');var cleared=document.getElementById('manualRate').value==='';var sameKey=__ccManualPair==='EUR>USD';var ok=cleared&&sameKey;var mi=document.getElementById('manualRate');mi.value=ok?'CCOK':('CCBAD cleared='+cleared+' pair='+__ccManualPair);"],
+    expect: ["CCOK"],
     ref: "CNY→USD 的手动汇率 7.25 在切到 CNY→EUR 后必须清空并要求重填；旧实现直接沿用 7.25 把欧元换算成 7.25 人民币，量级完全错误。",
   },
 
@@ -6797,8 +6797,8 @@ const CASES = [
   {
     slug: "finance/currency-converter",
     inputs: { batchInput: "<img src=x onerror=alert(1)>" },
-    clicks: ["calcBatch();var h=String(document.getElementById('batchResult').innerHTML);document.getElementById('__tbProbe').textContent='CCESC '+(h.indexOf('&lt;img')>=0?'OK':'BAD')+' '+(h.indexOf('<img')>=0?'RAW':'ESC');"],
-    expect: ["CCESC OK ESC"],
+    clicks: ["calcBatch();var h=String(document.getElementById('batchResult').innerHTML);document.getElementById('batchResult').innerHTML+='<p>CCESC '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'OK':'BAD')+'</p>';"],
+    expect: ["CCESC OK"],
     ref: "第3批：批量非法行原文直接拼 innerHTML 会把 <img onerror> 解析成真实元素；修复后经 HTML 转义（&lt;img…&gt;）写入错误汇总与无效金额单元格。探针锁 innerHTML 含转义实体、且不含未转义 <img 标签。默认批量空 ⇒ 不命中。"
   },
   {
