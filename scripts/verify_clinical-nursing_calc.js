@@ -761,6 +761,12 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/iv-drip-rate",
+    clicks: ["var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/iv-drip-rate.html','utf8'));var ok=src.indexOf('不同品牌/型号可能不同')>=0&&src.indexOf('普通输液器：20滴/mL')<0;document.getElementById('__tbProbe').textContent='IVDF '+((ok)?'OK':'BAD');"],
+    expect: ["IVDF OK"],
+    ref: "滴系数说明不得把普通/精密/儿科/微滴管固定对应 20/15/10/60；必须改为常见标称示例并以包装标称为准。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
     inputs: { volume: "420", hours: "1", minutes: "0", dropFactor: "custom" },
     clicks: ["calc();document.getElementById('dropFactorCustom').value='42';calc()"],
     expect: ["294", "420.0"],
