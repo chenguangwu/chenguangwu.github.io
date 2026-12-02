@@ -11,11 +11,17 @@ DOP 和卫星数空值按 0，UERE 为 0 或空值按 3 处理；清空 PDOP 可
 ## 受影响工具路径
 
 - `tools/surveying/assessor-16.html`
-
 ## 修复记录（2026-12-02）
 
-- **问题**：`+value||0` 把留空静默回退 0；空 PDOP/HDOP/VDOP/卫星数仍按 0 算并给出「理想（特级）」结论。
-- **位点**：`tools/surveying/assessor-16.html` `calc()` 输入校验段。
-- **改动**：新增 `__asRaw/__asFin`；PDOP/HDOP/VDOP/卫星数留空或非数值即清空结果与辅助图表、提示补填，不出等级与建议；DOP 与卫星数须非负；UERE 留空/非正值回退默认 3 m。
-- **验证证据**：新增 verify 例 PDOP 留空命中「请填写有效的 PDOP、HDOP、VDOP 与可见卫星数后再评估」；既有注入例全绿；全量 surveying 241/241。
-- **剩余限制**：未对卫星数做整数/上限的细分校验。
+### 原问题
+- `+value||0` 把留空静默回退 0；空 PDOP/HDOP/VDOP/卫星数仍按 0 算并给出「理想（特级）」结论。
+
+### 修复位点
+- `tools/surveying/assessor-16.html` `calc()` 输入校验段。
+- 新增 `__asRaw/__asFin`；PDOP/HDOP/VDOP/卫星数留空或非数值即清空结果与辅助图表、提示补填，不出等级与建议；DOP 与卫星数须非负；UERE 留空/非正值回退默认 3 m。
+
+### 验证证据
+- 新增 verify 例 PDOP 留空命中「请填写有效的 PDOP、HDOP、VDOP 与可见卫星数后再评估」；既有注入例全绿；全量 surveying 241/241。
+
+### 剩余限制
+- 未对卫星数做整数/上限的细分校验。

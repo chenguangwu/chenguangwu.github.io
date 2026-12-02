@@ -9,10 +9,16 @@
 ## 解决方案及验证
 
 在语言切换后重绘列表和图表，并保留筛选、搜索及展开状态。验证加载后切换语言、无匹配状态、图表和导出语言的一致性。
-
 ## 修复记录（2026-12-02）
 
-- **问题**：状态码卡片、分类图表与明细表只在初始化、搜索或分类筛选时重绘，页面无语言切换事件监听；切语言后已有列表说明与图表保留旧语言，直到再次搜索/筛选。
-- **修复位点**：`tools/it/http-status.html` 新增 `document.addEventListener('toolbox:langchange', function(){ renderList(); })`；`renderList` 包装器已串联 `__httpExtras()` 重绘图表与明细表，重绘时保留当前筛选与搜索状态。
-- **验证证据**：`scripts/verify_it_calc.js` 新增源码形态用例 `LANGREDRAW`（断言页面含 `toolbox:langchange` 监听）；`it/http-status` 套件 8/8 通过。
-- **剩余限制**：浏览器真实中/英/繁切换后的图表、明细表与导出 CSV 语言一致性待真机复核。
+### 原问题
+- 状态码卡片、分类图表与明细表只在初始化、搜索或分类筛选时重绘，页面无语言切换事件监听；切语言后已有列表说明与图表保留旧语言，直到再次搜索/筛选。
+
+### 修复位点
+- `tools/it/http-status.html` 新增 `document.addEventListener('toolbox:langchange', function(){ renderList(); })`；`renderList` 包装器已串联 `__httpExtras()` 重绘图表与明细表，重绘时保留当前筛选与搜索状态。
+
+### 验证证据
+- `scripts/verify_it_calc.js` 新增源码形态用例 `LANGREDRAW`（断言页面含 `toolbox:langchange` 监听）；`it/http-status` 套件 8/8 通过。
+
+### 剩余限制
+- 浏览器真实中/英/繁切换后的图表、明细表与导出 CSV 语言一致性待真机复核。
