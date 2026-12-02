@@ -237,12 +237,20 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function missingFields(fields){var m=[];for(var i=0;i<fields.length;i++){var e=document.getElementById(fields[i][0]);if(e&&String(e.value).trim()==='')m.push(fields[i][1]);}return m;}
+function __oplRead(){
+  var ne=document.getElementById('n'), le=document.getElementById('L');
+  var ns=ne?String(ne.value).trim():''; var ls=le?String(le.value).trim():'';
+  if(ns===''||ls==='') return {ok:false,msg:'请填写：折射率 n、几何路程 L。'};
+  var n=parseFloat(ns), L=parseFloat(ls);
+  if(!isFinite(n)||!isFinite(L)) return {ok:false,msg:'请输入有限数值。'};
+  if(n<1) return {ok:false,msg:'折射率 n 需 ≥1（真空为 1，介质折射率均大于 1）。'};
+  if(L<0) return {ok:false,msg:'几何路程 L 不能为负数。'};
+  return {ok:true,n:n,L:L};
+}
 function calcTool(){
-            const miss=missingFields([['n','折射率 n'],['L','几何路程 L']]);
-            if(miss.length){ToolBox.setResult('result','<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
-            const n=num('n'), L=num('L');
-            if(n<1){ToolBox.setResult('result','<p class="tip-error">折射率 n 需 ≥1（真空为 1，介质折射率均大于 1）。</p>');return;}
-            if(L<0){ToolBox.setResult('result','<p class="tip-error">几何路程 L 不能为负数。</p>');return;}
+            var v=__oplRead();
+            if(!v.ok){ToolBox.setResult('result','<p class="tip-error">'+v.msg+'</p>');var tt=document.getElementById('optical_path_lengthTable');if(tt)tt.innerHTML='';return;}
+            const n=v.n, L=v.L;
             const op = n*L;
             const __g1=dataGrid([ [op.toFixed(1)+' mm', '光程 = n·L'],
                 [(n*L/1000).toFixed(6), '光程 (m)'],
@@ -259,9 +267,11 @@ function __optical_path_lengthNum(id){var e=document.getElementById(id);var v=e?
 function __optical_path_lengthExtras(){
     function __optical_path_lengthRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var n=num('n'), L=num('L');
+    var v=__oplRead();
+    var tt=document.getElementById('optical_path_lengthTable');
+    if(!v.ok){ if(tt)tt.innerHTML=''; return; }
+    var n=v.n, L=v.L;
     var op = n*L;
-    if (!isFinite(__optical_path_lengthNum('n')) || !isFinite(__optical_path_lengthNum('L'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#optical_path_lengthTable',{
         head: en?['Item','Value']:['项目','数值'],

@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入物距与焦距，按 1/f = 1/u + 1/v 计算像距与放大率，并判断实像/虚像。">Use the Gaussian thin-lens formula to find image distance, magnification, or focal length.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">1/f = 1/u + 1/v（实物距 u>0，凸透镜 f>0）。像距 v>0 为实像（屏可接收），v&lt;0 为虚像（放大镜成像，屏不可接收）。</div>
+      <div class="formula-eq">1/f = 1/u + 1/v。本页采用实物距 u&gt;0、凸透镜 f&gt;0 的约定；负物距（虚物）未纳入本计算。像距 v&gt;0 为实像（屏可接收），v&lt;0 为虚像（放大镜成像，屏不可接收）。</div>
       <p class="formula-desc">输入物距与焦距，按 1/f = 1/u + 1/v 计算像距与放大率，并判断实像/虚像。</p>
     </div>
 
@@ -264,7 +264,7 @@ function __tbInputGuardCore(_ids,_labels){
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"u": "物距 u (mm)"};
+  var __D={"u": "物距 u (mm)", "f": "焦距 f (mm)"};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -297,6 +297,9 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['u', 'f'],["物距 u (mm)", "焦距 f (mm)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const u=num('u'), f=num('f');
+            if(!isFinite(u)||!isFinite(f)){ToolBox.setResult('result','<p style="color:var(--danger);">请输入有限数值。</p>');return;}
+            if(u===0){ToolBox.setResult('result','<p style="color:var(--danger);">物距 u 不能为 0。</p>');return;}
+            if(f===0){ToolBox.setResult('result','<p style="color:var(--danger);">焦距 f 不能为 0：零焦距无焦平面，无法由高斯公式成像。</p>');return;}
             const denom = 1/f - 1/u;
             let v, m, real;
             if (Math.abs(denom) < 1e-9) {
@@ -319,16 +322,25 @@ function __thin_lens_imagingNum(id){var e=document.getElementById(id);var v=e?pa
 function __thin_lens_imagingExtras(){
     function __thin_lens_imagingRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var u=num('u'), f=num('f');
+    var u=__thin_lens_imagingNum('u'), f=__thin_lens_imagingNum('f');
+    var tt=document.getElementById('thin_lens_imagingTable');
+    if(!isFinite(u)||!isFinite(f)||u===0||f===0){ if(tt)tt.innerHTML=''; return; }
     var denom = 1/f - 1/u;
-    var v, m, real;
-    if (!isFinite(__thin_lens_imagingNum('u')) || !isFinite(__thin_lens_imagingNum('f'))) return;
+    var v, m, real, rows;
+    if (Math.abs(denom) < 1e-9) {
+        rows=[['提示','平行光，像在无穷远（物距等于焦距）']];
+    } else {
+        v = 1/denom; m = -v/u; real = v>0;
+        rows=[
+            ['像距 v', v.toFixed(2)+' mm（v>0 实像 / v<0 虚像）'],
+            ['放大率 m = -v/u', m.toFixed(3)],
+            ['成像性质', (real?'实像':'虚像')+(m<0?'（倒立）':'（正立）')]
+        ];
+    }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#thin_lens_imagingTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['提示', '平行光，像在无穷远'],
-        ]
+        rows: rows
     });
     TBKit.history.record({u:__thin_lens_imagingRaw('u'), f:__thin_lens_imagingRaw('f'), denom:denom});
     function __thin_lens_imagingRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}

@@ -24,6 +24,20 @@ const CASES = [
     ref: "平均 A=18.5−0.30×48=4.10；调节需求=100/30=3.33；保留 1/3=1.37；可用=2.73；Add=max(0,3.33−2.73)=0.60→量化0.25D=0.50D",
   },
   {
+    slug: "optical/anti-fatigue-design",
+    clicks: ["mode='advanced';calc();"],
+    inputs: { ampMeasured: "5.0", nearPhoria: "-4", nra: "", pra: "-2.50", workDistA: "40" },
+    expect: ["请完整填写 NRA 正相对调节"],
+    ref: "专业模式逐项必填：单项调节幅度/NRA/PRA/隐斜/工作距离缺失不得转零或回退 40cm 仍出 ADD 建议；显式输入的 0 仍合法。"
+  },
+  {
+    slug: "optical/anti-fatigue-design",
+    clicks: ["mode='advanced';calc();"],
+    inputs: { ampMeasured: "5.0", nearPhoria: "-4", nra: "2.00", pra: "-2.50", workDistA: "0" },
+    expect: ["工作距离须大于 0"],
+    ref: "专业模式工作距离域校验：距离 ≤0 使调节需求无定义，不得回退默认 40cm 出建议。"
+  },
+  {
     slug: "optical/pupil-height",
     inputs: { pupilToBottom: "18", frameB: "30" },
     expect: ["60"],
@@ -95,10 +109,22 @@ const CASES = [
     ref: "注入非默认(默认 650/50/10)：束腰半径 w₀ = 4λf/(πD) = 4×532e-9×0.08/(π×0.008) = 6.77 µm；瑞利长度 = πw₀²/λ = 2.7095e-4 m；远场发散角 = λ/(πw₀) = 2.5000e-2 rad。默认态 4.14/… 不同。"
   },
   {
+    slug: "optical/gaussian-beam-waist",
+    inputs: { lam: "650", f: "50", D: "-1" },
+    expect: ["均须大于 0"],
+    ref: "非正参数拒绝：入射光束直径 D≤0（波长/焦距同理）会算出负束腰；旧实现只查缺项。"
+  },
+  {
     slug: "optical/blue-light-filter",
     inputs: { cutoff: "450", steepness: "14" },
     expect: ["61.1%", "71.5%"],
     ref: "注入非默认(默认 430/10)：截止 450nm、陡度 14 ⇒ 有害蓝光(415-455nm)阻隔率 61.1%，有益蓝光(465-495nm)保留率 71.5%。默认态两项均不同。"
+  },
+  {
+    slug: "optical/blue-light-filter",
+    inputs: { cutoff: "560", steepness: "10" },
+    expect: ["截止波长须在 380–500 nm"],
+    ref: "上限越界拒绝：cutoff=560>500，模型未标定区间外波长，不得静默按边界计算。"
   },
   {
     slug: "optical/thin-lens-imaging",
@@ -125,6 +151,18 @@ const CASES = [
     ref: "注入非默认(默认 300/200)：f = R/2 = 150.0 mm；1/v = 1/f − 1/u ⇒ 像距 v = 225.00 mm。⚠️ 默认态 R=200 ⇒ f=100.0、v=150.00、m=−0.500 —— 裸值 150 与 −0.500 会与注入态的焦距离散值字面重合，故必须用「150.0 mm 焦距」完整标签串，且不可选 m。"
   },
   {
+    slug: "optical/mirror-imaging",
+    inputs: { u: "100", R: "200" },
+    expect: ["像趋于无穷远", "焦点处不成有限像"],
+    ref: "焦点边界：u=f=100mm 时 1/f−1/u=0，像趋于无穷远、反射光平行；旧实现倒数除零被兜底成 «—» 且仍标虚像。"
+  },
+  {
+    slug: "optical/mirror-imaging",
+    inputs: { u: "300", R: "0" },
+    expect: ["曲率半径 R 不能为 0"],
+    ref: "零曲率半径拒绝：R=0 使 f=0、v 无定义；物距 u≤0 同样拒绝，不生成误导性像距/实虚像判定。"
+  },
+  {
     slug: "optical/critical-angle",
     inputs: { n1: "1.49", n2: "1.33" },
     expect: ["63.20", "1.1203", "10.738"],
@@ -149,6 +187,24 @@ const CASES = [
     ref: "注入非默认(默认 120/180/40/20/680/80/18000)：单副成本 455 元 ⇒ 毛利 425 元、毛利率 48.30%；月毛利 51,000 元、减固定成本 24,000 后营业利润 27,000 元（净利率 25.57%）；盈亏平衡销量 = 24000/425 = 56.47 副。默认态 47.50%/… 不同。"
   },
   {
+    slug: "optical/report-cost-profit-1",
+    inputs: { lens: "150", frame: "", proc: "55", misc: "30", price: "880", qty: "120", fixed: "24000" },
+    expect: ["请完整填写镜架成本"],
+    ref: "缺项拒绝：成本/售价/固定费用/销量缺失不得按零代入生成虚假利润；真实零（如配材 0）仍合法。"
+  },
+  {
+    slug: "optical/report-cost-profit-1",
+    inputs: { lens: "150", frame: "220", proc: "55", misc: "30", price: "880", qty: "8.5", fixed: "24000" },
+    expect: ["月销量须为整数"],
+    ref: "销量非整数拒绝：月销量以副为单位须为非负整数；负数销量同样拒绝。"
+  },
+  {
+    slug: "optical/report-cost-profit-1",
+    inputs: { lens: "-10", frame: "220", proc: "55", misc: "30", price: "880", qty: "120", fixed: "24000" },
+    expect: ["不能为负数"],
+    ref: "负金额拒绝：成本、售价、固定费用不允许负数，避免负成本虚增毛利。"
+  },
+  {
     slug: "optical/frame-tilt",
     inputs: { tilt: "12", pd: "66", pupilHeight: "26" },
     expect: ["32.0", "前倾角： 12.0°"],
@@ -157,8 +213,14 @@ const CASES = [
   {
     slug: "optical/convergence-near-point",
     inputs: { pd: "66", distance: "35", npc: "10" },
-    expect: ["18.9", "37.7"],
-    ref: "注入非默认(默认 62/40/8)：集合需求 = PD(cm)/距离(m) 每眼 = 6.6/0.35 = 18.9Δ，双眼总集合 37.7Δ。默认态 15.5/31.0 均不命中。"
+    expect: ["18.9", "9.4"],
+    ref: "集合需求 = PD(cm)/距离(m) = 6.6/0.35 = 18.9Δ 即双眼总集合量（公式已含双眼内转，不再 ×2）；折合每眼 18.9/2 = 9.4Δ。旧实现把总集合再翻倍输出 37.7Δ。默认态 15.5/7.7 不命中。"
+  },
+  {
+    slug: "optical/convergence-near-point",
+    inputs: { pd: "60", distance: "100" },
+    expect: ["6.0 总集合量(双眼Δ)", "3.0 单眼集合(Δ)"],
+    ref: "卡内算例：PD=60mm、距离 100cm ⇒ 双眼总集合 6.0Δ、单眼 3.0Δ；旧实现总集合翻倍为 12.0Δ。"
   },
   {
     slug: "optical/polarized-axis",
@@ -179,6 +241,12 @@ const CASES = [
     ref: "注入非默认(默认 2.00/30/19)：下加 +2.50D ⇒ 通道长度 14 mm，近用区中心距下缘 8.0 mm，所需最低镜圈高度 = 22 + 8.0 − 3 = 27.0 mm。⚠️ Add 2.00 与 2.50 落在同一通道档位（均 14 mm），裸值「14 通道长度」在默认态一样会命中 ⇒ 改锚最低镜圈高度 27.0 与带标签的瞳高串；评价文案随 Add 档位漂移，不锚。"
   },
   {
+    slug: "optical/progressive-corridor",
+    inputs: { add: "2.00", bHeight: "20", pupilH: "25" },
+    expect: ["瞳高 25mm 不能超过镜圈高度 20mm"],
+    ref: "瞳高域校验：瞳孔中心到下缘的距离不能大于镜圈高度（须在镜圈内）；旧实现 ph>bH 仍按装配高度充足出结果。"
+  },
+  {
     slug: "optical/f-number",
     inputs: { f: "135", D: "50" },
     expect: ["2.7 光圈数", "1963.4954", "2.8659"],
@@ -191,6 +259,18 @@ const CASES = [
     ref: "注入非默认(默认 4/25/160/250)：物镜放大率 = L/f₀ = 170/10 = 17.0×；目镜放大率 = D/fₑ = 260/20 = 13.0×；总放大率 = 17.0×13.0 = 221×。默认态 40.0/10.0/400 均不命中。"
   },
   {
+    slug: "optical/microscope-magnification",
+    inputs: { fo: "-4", fe: "25", L: "160", D: "250" },
+    expect: ["物镜/目镜焦距须为正值"],
+    "ref": "负焦距拒绝：本模型焦距取正，负物镜/目镜焦距不参与放大率计算；旧实现负焦距照算负放大率。"
+  },
+  {
+    slug: "optical/microscope-magnification",
+    inputs: { fo: "4", fe: "25", L: "-160", D: "250" },
+    expect: ["光学筒长 L 须大于 0"],
+    "ref": "筒长/明视距离为正量：L≤0 或 D≤0 拒绝，不生成不合理倍数；附表/历史共用校验。"
+  },
+  {
     slug: "optical/checker-stress",
     inputs: { f_value: "18.5", fringe: "4.5", thickness: "12" },
     expect: ["6.94 MPa", "2475 光程差"],
@@ -198,6 +278,7 @@ const CASES = [
   },
   {"slug": "optical/tinted-lens", "inputs": {"density": "60", "baseVlt": "88"}, "clicks": ["selectTint('g15');"], "expect": ["30.2% 可见光透射比 VLT 69.8% 遮光率 染色颜色： G15飞行员绿 染色浓度： 60% 基础透光率： 88% ，颜色系数： 79%", "最终VLT = 88 × 0.40 × 0.86 = 30.2%"], "ref": "独立复算：G15飞行员绿 baseVlt = 0.79；密度因子 = (100−60)/100 = 0.40；最终 VLT = 88 × 0.40 × 0.79 ÷ 92 × 100 = 30.226 ⇒ 30.2%，遮光率 = 100 − 30.2 = 69.8%；注意页面「最终VLT」串里的第三项是 colorFactor/0.92 = 0.79/0.92 = 0.86（归一化显示），实际乘的是 0.79 —— 锚同时锁住 79% 与 30.2%，二者不一致才说明公式被改。默认态（gray / 25% / 92%）为 63.7% / 36.3% / 颜色系数 85%，四锚均不命中。颜色靠顶层 currentTint + selectTint(key) 切换，clicks 驱动。 不锚「分类：N 类」——判别器回退 inputs 但保留 clicks，颜色仍是注入色，分类落在同一档 ⇒ 恒命中。"},
   {"slug": "optical/tinted-lens", "inputs": {"density": "30", "baseVlt": "95"}, "clicks": ["selectTint('blue');"], "expect": ["56.4% 可见光透射比 VLT 43.6% 遮光率 染色颜色： 蓝色 染色浓度： 30% 基础透光率： 95% ，颜色系数： 78%", "最终VLT = 95 × 0.70 × 0.85 = 56.4%"], "ref": "独立复算：蓝色 baseVlt = 0.78；密度因子 = (100−30)/100 = 0.70；最终 VLT = 95 × 0.70 × 0.78 ÷ 92 × 100 = 56.38 ⇒ 56.4%，遮光率 43.6%；归一化显示 0.78/0.92 = 0.85。与上一例互为对照：换颜色系数（0.79→0.78）、换密度（60→30）、换基础透光率（88→95），并跨 1/2 类分界。默认态不命中。 不锚「分类：N 类」——判别器回退 inputs 但保留 clicks，颜色仍是注入色，分类落在同一档 ⇒ 恒命中。"},
+  {"slug": "optical/tinted-lens", "inputs": {"density": "0", "baseVlt": "88"}, "expect": ["88.0% 可见光透射比", "未染色，等于基础透光率"], "ref": "零浓度一致性：density=0 为未染色，最终 VLT 必须等于基础透光率 88%，不再乘颜色系数；旧实现仍乘系数使结果偏低。"},
 
   // ── §7.4 零用例加固 · optical 余 4 页（探针实测取锚）────
   {
@@ -231,6 +312,12 @@ const CASES = [
     ref: "注入 f=500(默认 1000)：P = 1/(f/1000) = 1/0.5 = 2.00 D；屈光度百分度 P×100 = 200.0000。默认态 f=1000 ⇒ 1.00 D / 100.0000，两锚均不命中。⚠️ harness 第3步兜底会把辅助函数 __tbInputGuard / dataGrid 无参调用(页面模板函数，设计上需传参)，产生 benign errs(不影响 ok)；calcTool 主链正常渲染结果。"
   },
   {
+    slug: "optical/lens-power-diopter",
+    inputs: { f: "-500" },
+    expect: ["-2.00 D", "-0.500000"],
+    ref: "带符号倒数：f=−500mm ⇒ P=−2.00 D（凹透镜/发散），焦距 1/P=−0.500000 m 保留负号；旧实现取 |P| 倒数，负屈光度得到正焦距。"
+  },
+  {
     "slug": "optical/aca-ratio",
     "inputs": {
       "nearPhoria": "42",
@@ -245,6 +332,19 @@ const CASES = [
       ") 无镜片隐斜： 42Δ （外隐斜） 加42D后隐斜： 42Δ （外"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"nearPhoria\":\"42\",\"nearPhoriaLens\":\"42\",\"lens\":\"42\",\"pd\":\"42\",\"distancePhoria\":\"42\",\"nearPhoriaC\":\"42\",\"nearDist\":\"42\"}，输出区含「) 无镜片隐斜： 42Δ （外隐斜） 加42D后隐斜： 42Δ （外」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/aca-ratio",
+    "inputs": { nearPhoria: "2", nearPhoriaLens: "", lens: "4" },
+    "expect": ["请填写梯度法必填项：加镜后近距隐斜"],
+    "ref": "梯度法缺项守卫：加镜后隐斜留空不再按 0 参与 (隐斜差)/镜片度 计算，逐项点名必填；显式输入的 0 隐斜仍合法。"
+  },
+  {
+    "slug": "optical/aca-ratio",
+    "clicks": ["setMethod('calc');calc();"],
+    "inputs": { pd: "42", distancePhoria: "42", nearPhoriaC: "", nearDist: "42" },
+    "expect": ["请填写计算法必填项：近距隐斜"],
+    "ref": "计算法缺项守卫：近距隐斜留空不再按 0 代入 AC/A=PD+(近−远)/调节需求；按模式逐项校验必填，瞳距/近距须大于 0。"
   },
   {
     "slug": "optical/accommodation-amplitude",
@@ -280,9 +380,9 @@ const CASES = [
       "steepness": "42"
     },
     "expect": [
-      "450nm透射比 有害蓝光阻隔率偏低(0.5%)，建议增大截止波长(≥440nm)或提高陡度。\n90 400 96 410 99 420 100 430 100 440 100 450 100 460 100 470 100 480 100"
+      "截止波长须在 380–500 nm 范围内"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"cutoff\":\"42\",\"steepness\":\"42\"}，输出区含「450nm透射比 有害蓝光阻隔率偏低(0.5%)，建议增大截止波长(≥440nm…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "越界拒绝：cutoff=42 低于 380nm，旧实现静默钳到 380 边界继续出阻隔率；现显式报区间错误并清空光谱，输入框保留原值提示用户修正。"
   },
   {
     "slug": "optical/coating-design",
@@ -394,9 +494,27 @@ const CASES = [
       "lam": "42"
     },
     "expect": [
-      "42\n42\n42\n该级次不存在（sinθ>1）"
+      "42\n42\n42\n该级次不存在（|sinθ|>1）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"d\":\"42\",\"m\":\"42\",\"lam\":\"42\"}，输出区含「42\n42\n42\n该级次不存在（sinθ>1）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"d\":\"42\",\"m\":\"42\",\"lam\":\"42\"}，s=mλ/d=42>1 ⇒ 该级次不存在；按绝对值判无解，负级次侧同样判断。默认态不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/diffraction-grating",
+    "inputs": { d: "1000", m: "-3", lam: "500" },
+    "expect": ["该级次不存在（|sinθ|>1）"],
+    "ref": "负级次无解判断：m=−3、λ=500nm、d=1000nm ⇒ sinθ=−1.5，旧实现只判 s>1，负侧 asin(−1.5)=NaN 误显示；现按 |sinθ|>1 判无解。"
+  },
+  {
+    "slug": "optical/diffraction-grating",
+    "inputs": { d: "1000", m: "1.5", lam: "500" },
+    "expect": ["衍射级次 m 须为整数"],
+    "ref": "级次须为整数（0、±1、±2…）；非整数 m 拒绝，不参与 sinθ 计算。"
+  },
+  {
+    "slug": "optical/diffraction-grating",
+    "inputs": { d: "0", m: "1", lam: "500" },
+    "expect": ["光栅常数 d (nm)」是本计算的分母，不能为 0"],
+    "ref": "光栅常数 d、波长 λ 均须为正；d=0 由分母守卫拦截，λ≤0 由求解器拒绝，避免除零/负波长伪结果。"
   },
   {
     "slug": "optical/f-number",
@@ -466,9 +584,15 @@ const CASES = [
       "R2": "42"
     },
     "expect": [
-      "42\n42\n42\n—"
+      "∞（焦距无穷远）", "0.0000"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"R1\":\"42\",\"R2\":\"42\"}，输出区含「42\n42\n42\n—」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：n=42、R₁=R₂=42 ⇒ 1/R₁−1/R₂=0，零光焦度边界；现显式展示焦距无穷远、光焦度 0.0000 并说明平行出射，旧实现倒数除零落 «—» 兜底。"
+  },
+  {
+    slug: "optical/lens-maker",
+    inputs: { n: "1", R1: "150", R2: "-150" },
+    expect: ["∞（焦距无穷远）", "零光焦度"],
+    ref: "n=1（真空/等效平板）⇒ n−1=0，光焦度为零、焦距无穷远；与 R₁=R₂ 同属零光焦度边界，须显式标注而非 «—»。"
   },
   {
     "slug": "optical/lens-power-diopter",
@@ -526,6 +650,24 @@ const CASES = [
       "反推半角 (°) 789.80590 NA 平方 1.4945"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"theta\":\"42\"}，输出区含「反推半角 (°) 789.80590 NA 平方 1.4945」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/numerical-aperture",
+    "inputs": { n: "1.5", theta: "120" },
+    "expect": ["孔径半角 θ 须在 0–90°"],
+    "ref": "半角域校验：θ>90° 反算存在歧义，现按 0–90° 拒绝；旧实现 sin120 照算并由 asin 钳制出有限角。"
+  },
+  {
+    "slug": "optical/numerical-aperture",
+    "inputs": { n: "0.8", theta: "30" },
+    "expect": ["介质折射率 n 需 ≥1"],
+    "ref": "折射率域校验：介质折射率恒 ≥1（真空为 1），n=0.8 无物理意义，现拒绝。"
+  },
+  {
+    "slug": "optical/numerical-aperture",
+    "inputs": { n: "1.5", theta: "0" },
+    "expect": ["NA=0，无定义"],
+    "ref": "零孔径：NA=0 时 n/NA 比值不再用 1e-9 兜底出巨大有限值，标注无定义；半角反推为 0°。"
   },
   {
     "slug": "optical/peripheral-defocus",
@@ -598,6 +740,18 @@ const CASES = [
       "0mm ，可产生 42.00Δ BO 棱镜。 棱镜度较大(42Δ)，移心量偏多，建议直接加工棱镜以保证光学质量。\n42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"prism\":\"42\",\"decent\":\"42\",\"base\":\"BO\"}，输出区含「0mm ，可产生 42.00Δ BO 棱镜。 棱镜度较大(42Δ)，移心量偏多，…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/prism-decentration",
+    "inputs": { power: "-4", prism: "-2", base: "BI" },
+    "expect": ["棱镜度 P 为非负幅值"],
+    "ref": "棱镜度为非负幅值：负棱镜度不再静默取绝对值，直接拒绝并提示改用基底方向选择；旧实现 Math.abs(-2)=2 照常出移心结果。"
+  },
+  {
+    "slug": "optical/prism-decentration",
+    "inputs": { power: "-4", prism: "0", base: "BI" },
+    "expect": ["无需移心，无基底方向"],
+    "ref": "零棱镜：P=0 时不再给出具体基底方向，标注无方向/无需移心；旧实现仍按默认 BI 输出基底方向卡片。"
   },
   {
     "slug": "optical/progressive-corridor",
@@ -685,6 +839,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"u\":\"42\",\"f\":\"42\"}，输出区含「42\n42\n平行光，像在无穷远 提示」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "optical/thin-lens-imaging",
+    "inputs": { u: "300", f: "0" },
+    "expect": ["焦距 f (mm)」是本计算的分母，不能为 0"],
+    "ref": "零焦距守卫：f=0 作分母会产生伪装成有效结果的零像距/放大率；现前置判零并拒绝。附表/历史共用同一校验，非法时清空附表、不写历史。"
+  },
+  {
     "slug": "optical/optical-path-length",
     "inputs": {
       "n": "",
@@ -705,6 +865,12 @@ const CASES = [
       "折射率 n 需 ≥1"
     ],
     "ref": "非法域：介质折射率恒 ≥1（真空为 1），n=0.5 无物理意义，旧实现照算光程 50.0 与增量 -0.500000；现直接拒绝。默认 n=1.5 ⇒ 不命中。"
+  },
+  {
+    "slug": "optical/optical-path-length",
+    "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/optical-path-length.html','utf8');var i=h.indexOf('function __optical_path_lengthExtras');var g=h.slice(i,i+700);var ok=g.indexOf('__oplRead')>=0&&g.indexOf('tt.innerHTML')>=0&&h.indexOf('TBKit.history.record({n:')>=0;document.getElementById('__tbProbe').textContent='OPLTBL '+(ok?'OK':'BAD');})();"],
+    "expect": ["OPLTBL OK"],
+    "ref": "附表/历史与主结果共用 __oplRead 严格校验：非法或清空时清空过期附表、不写历史记录；校验通过才 table 渲染并 history.record。"
   },
   {
     "slug": "optical/driving-lens",
@@ -775,7 +941,7 @@ const CASES = [
 {
   "slug": "optical/progressive-corridor",
   "clicks": [
-    "(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/progressive-corridor.html','utf8');var i=h.indexOf('function calc(){');var g=i>=0?h.slice(i,i+1400):'';var ok=g.indexOf('__addRaw')>=0&&g.indexOf('__bhRaw')>=0&&g.indexOf('__phRaw')>=0&&g.indexOf('bH<=0')>=0&&g.indexOf('ph<=0')>=0&&g.indexOf('请输入有效的下加光')>=0&&g.indexOf('|| 1.5')<0;document.getElementById('__tbProbe').textContent='PCGUARD '+(ok?'OK':'BAD');})();"
+    "(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/progressive-corridor.html','utf8');var i=h.indexOf('function calc(){');var g=i>=0?h.slice(i,i+1400):'';var ok=g.indexOf('__addRaw')>=0&&g.indexOf('__bhRaw')>=0&&g.indexOf('__phRaw')>=0&&g.indexOf('bH<=0')>=0&&g.indexOf('ph<=0')>=0&&g.indexOf('ph>bH')>=0&&g.indexOf('请输入有效的下加光')>=0&&g.indexOf('|| 1.5')<0;document.getElementById('__tbProbe').textContent='PCGUARD '+(ok?'OK':'BAD');})();"
   ],
   "expect": [
     "PCGUARD OK"
