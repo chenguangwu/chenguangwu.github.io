@@ -485,6 +485,8 @@
   var winLine = null;        // 获胜连线坐标
   var mode = "pvp";          // pvp 或 ai
   var aiThinking = false;
+  var aiTimer = null;
+  var gameSeq = 0;           // 局次令牌：重开/切模式后旧 AI 回调作废
   var kbR = 7, kbC = 7;      // 键盘光标（行列，初始天元）
   var announceEl = document.getElementById("gomoku-announce");
   var COL_LETTERS = "ABCDEFGHIJKLMNO";
@@ -552,6 +554,8 @@
     finalResult = null;
     winLine = null;
     aiThinking = false;
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    gameSeq++;
     kbR = 7; kbC = 7;
     syncBoardAria();
     updateStatus();
@@ -780,7 +784,8 @@
     // AI 回合
     if (mode === "ai" && currentPlayer === WHITE && !gameOver) {
       aiThinking = true;
-      setTimeout(aiMove, 150);
+      var seq = gameSeq;
+      aiTimer = setTimeout(function(){ aiTimer=null; if (gameSeq !== seq) return; aiMove(); }, 150);
     }
   }
 
@@ -793,6 +798,9 @@
       }
       return;
     }
+
+    if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+    aiThinking = false;
 
     // AI 模式撤销两步
     if (mode === "ai" && history.length >= 2 && !gameOver) {
