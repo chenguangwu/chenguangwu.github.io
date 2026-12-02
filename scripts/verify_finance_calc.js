@@ -4401,8 +4401,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/loan-comparison",
     inputs: {"a-principal":"0","a-rate":"5","a-months":"12","b-principal":"50000","b-rate":"4.8","b-months":"24","c-principal":"80000","c-rate":"4.6","c-months":"36"},
-    expect: ["⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较", "月供最低： B 方案"],
-    ref: "F-N1：方案 A 本金 0 ⇒ 月供恒 0，必须标记无效并排除比较；仅 B、C 参与，B 月供 2189.09 最低；本金/期数不同须提示不可仅按月供判优。默认三方案本金 100000、均有效 ⇒ 不命中无效提示。",
+    expect: ["⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较", "总利息不具可比性"],
+    ref: "F-N1：方案 A 本金 0 ⇒ 月供恒 0，必须标记无效并排除比较；仅 B、C 参与。本金/期数不同时不标注月供/总利息最低，仅并列金额并提示总利息不具可比性。默认三方案本金 100000、均有效 ⇒ 不命中无效提示。",
   },
   {
     slug: "finance/loan-comparison",
@@ -5428,8 +5428,8 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     "slug": "finance/loan-comparison",
     "inputs": { "a-principal": "100000", "a-rate": "4", "a-months": "60", "b-principal": "100000", "b-rate": "4", "b-months": "120" },
-    "expect": ["月供最低： B 方案", "总利息最低： A 方案", "仅反映月现金流，不代表总成本最低"],
-    "ref": "不同期数排名口径：B 期数更长月供更低，但总利息更高；旧实现把月供最少标成绿色「月供最少」，容易被当成最优。修复后同时给出月供最低与总利息最低，并明确前者不代表总成本。"
+    "expect": ["总利息不具可比性", "每万元利息"],
+    "ref": "不同期数排名口径：本金相同但期限不同，旧实现分别标注月供最低与总利息最低易被当成最优；现改为仅并列各方案金额与每万元利息，明确总利息不具可比性、不做优劣推荐。"
   },
   {
     "slug": "finance/loan-comparison",
@@ -5517,6 +5517,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["calc();swapCurrencies();document.getElementById('__tbProbe').textContent='CCSWAP '+document.getElementById('manualRate').value+' '+document.getElementById('toAmount').value;"],
     expect: ["CCSWAP 0.142857142857 14.2857"],
     ref: "手动汇率 1 CNY=7 USD，交换后 1 USD=1/7 CNY；100 USD ⇒ 14.2857 CNY。交换只换币种不取倒数会把 100 USD 算成 700 CNY。",
+  },
+  {
+    slug: "finance/currency-converter",
+    inputs: { rateMode: "manual", manualRate: "7.25", presetFromCurrency: "USD", presetToCurrency: "CNY", presetBatchFromCurrency: "CNY", presetBatchToCurrency: "USD", batchInput: "100" },
+    clicks: ["__ccApplyPresetCurrencies();calcBatch();var s=__ccBatchSnapshot;document.getElementById('__tbProbe').textContent='CCBATCH '+s.source+' '+s.manualDirection+' '+Number(s.manualRateUsed).toPrecision(6);"],
+    expect: ["CCBATCH manual reverse 0.137931"],
+    ref: "单笔手动 USD→CNY 7.25，批量选逆向 CNY→USD：批量实际按倒数 1/7.25 换算，来源必须标手动（逆向），有效汇率 0.137931；旧实现仅同向匹配才标手动，逆向批量被误标内置静态参考值。",
   },
   {
     slug: "finance/currency-converter",

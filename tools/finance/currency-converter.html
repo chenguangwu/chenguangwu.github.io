@@ -968,16 +968,22 @@ function __ccBuildBatchSnapshot(){
   if(!lines.length) return {empty:true,lines:[],rows:[],errors:[],from:batchFromCurrency,to:batchToCurrency};
   var mi = __ccManualInfo();
   if (mi.active && !mi.valid) return {invalid:true,error:__ccManualError(),lines:lines,rows:[],errors:parsed.errors,from:batchFromCurrency,to:batchToCurrency};
-  var manualForBatch = mi.active && mi.valid && batchFromCurrency === fromCurrency && batchToCurrency === toCurrency;
+  // 手动汇率对单笔币种对的正向与逆向都生效：正向按 m、逆向按倒数 1/m；
+  // 批量币种对与单笔同向或反向匹配时，批量实际都采用手动汇率（而非内置表）。
+  var fwdMatch = batchFromCurrency===fromCurrency && batchToCurrency===toCurrency;
+  var revMatch = batchFromCurrency===toCurrency && batchToCurrency===fromCurrency;
+  var manualForBatch = mi.active && mi.valid && (fwdMatch || revMatch);
   var fromC = getCurrency(batchFromCurrency), toC = getCurrency(batchToCurrency);
   var rows = parsed.rows.map(function(amt){
     var result = amt === null ? null : convert(amt, batchFromCurrency, batchToCurrency);
     return {amount:amt,result:result};
   });
+  var manualRateUsed = manualForBatch ? (fwdMatch ? mi.value : 1/mi.value) : null;
   return {
     empty:false, lines:lines, rows:rows, errors:parsed.errors,
     from:batchFromCurrency, to:batchToCurrency, fromC:fromC, toC:toC,
-    source:manualForBatch?'manual':'builtin', manualRate:manualForBatch?mi.value:null
+    source:manualForBatch?'manual':'builtin', manualRate:manualForBatch?mi.value:null,
+    manualRateUsed:manualRateUsed, manualDirection:manualForBatch?(fwdMatch?'forward':'reverse'):null
   };
 }
 function calcBatch(){
@@ -987,9 +993,16 @@ function calcBatch(){
   if(snap.empty){ host.innerHTML='<div class="empty-history">请输入金额</div>'; return; }
   if(snap.invalid){ host.innerHTML='<div class="empty-history" style="color:var(--danger)">' + snap.error + '</div>'; return; }
   var en=__ccIsEn();
-  var sourceText=en
-    ? (snap.source==='manual'?'Manual rate (same pair as single converter)':'Built-in static reference (2025-07); manual rate applies only when this batch pair matches the single converter pair')
-    : (snap.source==='manual'?'手动汇率（批量币种对与单笔当前币种对一致）':'内置静态参考值（2025-07）；手动汇率仅在批量币种对与单笔当前币种对一致时生效');
+  var sourceText;
+  if(snap.source==='manual'){
+    if(snap.manualDirection==='reverse'){
+      sourceText=en?'Manual rate (reverse pair; converted by reciprocal 1/m)':'手动汇率（逆向币种对，按倒数 1/m 换算）';
+    }else{
+      sourceText=en?'Manual rate (same pair, forward)':'手动汇率（同向币种对，1 FROM = m TO）';
+    }
+  }else{
+    sourceText=en?'Built-in static reference (2025-07); manual rate applies only when this batch pair matches the single converter pair':'内置静态参考值（2025-07）；手动汇率仅在批量币种对与单笔当前币种对一致（含逆向）时生效';
+  }
   var html = '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">'+ (en?'Rate source: ':'汇率来源：') + sourceText + '</div>';
   html += '<table><thead><tr><th>' + (en?'No.':'序号') + '</th><th>' + snap.fromC.code + '</th><th>' + snap.toC.code + '</th></tr></thead><tbody>';
   if(snap.errors.length){
@@ -1023,7 +1036,7 @@ function exportBatchCSV(){
   snap.rows.forEach(function(row, i){
     csv += (i+1) + ',' + row.amount + ',' + (isFinite(row.result)?row.result.toFixed(4):'') + '\n';
   });
-  csv += '# ' + (en?'Rate source: ':'汇率来源：') + (snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）')) + '\n';
+  csv += '# ' + (en?'Rate source: ':'汇率来源：') + (snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）')) + (snap.source==='manual' ? ('；' + (en?'effective rate ':'有效汇率 ') + Number(snap.manualRateUsed).toPrecision(12)) : '') + '\n';
   ToolBox.downloadText((en?'currency_conversion_':'货币换算_') + snap.from + '_' + snap.to + '_' + Date.now() + '.csv', csv, 'text/csv');
   ToolBox.showToast(i18nText('toast.msg005'));
 }
@@ -1040,7 +1053,7 @@ function copyBatchResult(){
   snap.rows.forEach(function(row, i){
     text += (i+1) + '\t' + row.amount + '\t' + (isFinite(row.result)?row.result.toFixed(4):'') + '\n';
   });
-  text += (en?'Rate source: ':'汇率来源：') + (snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）')) + '\n';
+  text += (en?'Rate source: ':'汇率来源：') + (snap.source==='manual'?(en?'manual rate':'手动汇率'):(en?'built-in static reference (2025-07)':'内置静态参考值（2025-07）')) + (snap.source==='manual' ? ('；' + (en?'effective rate ':'有效汇率 ') + Number(snap.manualRateUsed).toPrecision(12)) : '') + '\n';
   ToolBox.copyText(text, i18nText());
 }
 
