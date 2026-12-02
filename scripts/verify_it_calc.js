@@ -4608,6 +4608,12 @@ const CASES = [
     ref: "卡20（部分）：生成/校验均加序号守卫，旧任务迟到结果不得覆盖当前输入；Web Worker 迁移与执行取消方式待真机/架构裁断。",
   },
   {
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('id=\"hashInput\"')>=0&&h.indexOf(\"(document.getElementById('hashInput')||{}).value\")>=0;document.getElementById('__tbProbe').textContent='BCBEXT '+(ok?'OK':'BAD');"],
+    expect: ["BCBEXT OK"],
+    ref: "卡21：新增可编辑外部哈希输入 #hashInput，verify() 优先读取它、回退只读 #hashOut；沙箱无 bcryptjs 库，真实哈希比对走源码形态断言。",
+  },
+  {
     slug: "it/ascii-table",
     inputs: { search: "zzz" },
     expect: ["No matching entries."],
@@ -5359,6 +5365,26 @@ const CASES = [
     ref: "独立复算：去掉注释 `/*c*/` 与冒号后空格 ⇒ `a{color:red}`。默认示例带缩进/换行，默认态不含该串。",
   },
   {
+    slug: "it/css-minifier",
+    inputs: { input: "@supports (width: calc(100% + 1px)){.a{color:red}}" },
+    clicks: ["minify()"],
+    expect: ["calc(100% + 1px)"],
+    ref: "卡25：条件规则 calc() 加法两侧空白必须保留；修复前 __cssSelector 无条件删加号空格 ⇒ calc(100%+1px) 非法。选择器组合器（> + ~）层面仍压缩空白。",
+  },
+  {
+    slug: "it/css-minifier",
+    inputs: { input: "@keyframes slide0px{from{opacity:0}to{opacity:1}}.a{animation-name:slide0px}" },
+    clicks: ["minify()"],
+    expect: ["animation-name:slide0px"],
+    ref: "卡26：零单位替换不得切进标识符；动画名 slide0px 必须原样保留（修复前正则前置边界只排数字/小数点，字母 e 后 0px 被压成 slide0，与 keyframes 名失配）。",
+  },
+  {
+    slug: "it/css-minifier",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/css-minifier.html','utf8');var ok=h.indexOf('__css_minifier_f1')>=0&&h.indexOf('rec.__tbOp=__cssLastOp')>=0&&h.indexOf(\"if(__op==='minify') minify(); else beautify();\")>=0;document.getElementById('__tbProbe').textContent='CSSHIST '+(ok?'OK':'BAD');"],
+    expect: ["CSSHIST OK"],
+    ref: "卡24：压缩操作同样纳入扩展历史并记录操作类型，回填按原操作重算（不再固定走 beautify）；原生历史与扩展历史互不重复记录。",
+  },
+  {
     slug: "it/msisdn-lookup",
     inputs: { input: "112" },
     expect: ["E.164 格式： +112"],
@@ -5971,6 +5997,12 @@ const CASES = [
     clicks: ["document.getElementById('customOn').checked=true; calc();"],
     expect: ["自定义模型 (width=8, poly=0x07) 0x5f"],
     ref: "自定义 CRC 模型（2026-10-26）：勾选 customOn 后按六参（width=8/poly=07/init=00/refin=0/refout=0/xorout=00）= 标准 CRC-8 ⇒ abc = 0x5f，自洽核对；锚含「自定义模型」卡名区分内置卡。判别态 clicks 清空 ⇒ 无自定义卡，零交集。（clicks 内勾选而非 checks：checks 机制对该页行为不稳，clicks 直调可控。）",
+  },
+  {
+    slug: "it/crc-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/crc-calculator.html','utf8');var ok=h.indexOf('forceEmpty ? new Uint8Array(0) : getInputBytes()')>=0&&h.indexOf(\"getElementById('results')\")>=0&&h.indexOf(\"getElementById('customError')\")>=0;document.getElementById('__tbProbe').textContent='CRCFIX '+(ok?'OK':'BAD');"],
+    expect: ["CRCFIX OK"],
+    ref: "卡23：空输入按钮按空字节序列计算（不沿用当前输入）；历史摘要改读 #results 卡片而非静态 .result-box；清空连带清自定义错误；自定义空值不再回退 HTML 初始值。预设点击后同步重算走 DOMContentLoaded 委托回调。",
   },
   {
     slug: "it/decimal-encode",
@@ -7684,6 +7716,12 @@ const CASES = [
     inputs: { ipInput: "0x10.1.1.1/24" },
     expect: ["无效的 IP 或前缀"],
     ref: "IT-N71 非十进制八位组：`0x10` 在 RFC 点分十进制中非法（多数解析器按十六进制得 16，属经典 SSRF/ACL 绕过手法）。修复前 Number('0x10')=16 ⇒ 静默按 16.1.1.1/24 出结果；修复后仅接受 `^(0|[1-9]\\d{0,2})$`。默认输入合法，不命中。",
+  },
+  {
+    slug: "it/ip-calculator",
+    inputs: { ipInput: "192.168.1.1/24/garbage" },
+    expect: ["无效的 IP 或前缀"],
+    ref: "卡22：额外斜杠后缀必须判非法；修复前 split('/') 只取前两段、丢弃 `/garbage`，静默按 /24 出有效网络。parseCidr 现要求 split 后恰好两段。",
   },
   {
     slug: "it/ip-calculator",
