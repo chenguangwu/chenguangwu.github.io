@@ -36,3 +36,5 @@
 
 - `tools/clinical-nursing/assessor-rater-risk.html:283-294` 可复制摘要仅有空白评估日期而无实际评估时间，未满足原卡要求。临床内容须专业核验。
 - 本次为静态复核，未运行项目代码或作验收结论。
+
+- 补充复核：`tools/clinical-nursing/assessor-rater-risk.html:145-152` 中英文首段简介仍分别为“Morse评分”和“Assessor Rater Risk”，未满足原卡对简介内容的要求。

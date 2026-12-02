@@ -37,3 +37,5 @@
 
 - `tools/clinical-nursing/barthel-index.html:394-404` 英文态评分结果仍写中文等级及说明，例如满分显示“完全自理”，与英文动态承诺不符。量表内容须专业核验。
 - 本次为静态复核，未运行项目代码或作验收结论。
+
+- 补充复核：`guides/gastric-tube-depth-guide.html:7,14,16,25,74,76` 及 `i18n/guides/gastric-tube-depth-guide.json:5` 仍承诺提升置管成功率与安全性，与本卡指南同步记录不符。临床措辞须专业核验。
