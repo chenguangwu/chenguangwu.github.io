@@ -2281,6 +2281,13 @@ const CASES = [
   },
   {
     slug: "sports/sports-reference",
+    inputs: { windSpeed: "50" },
+    dumpIds: ["windResult"],
+    expect: ["四季帐（加固）", "不构成抗风安全保证"],
+    ref: "P5 卡片23：50 km/h 对应蒲福 7 级，参考品类取自风级表「四季帐（加固）」；旧固定上限表把三季帐 ≤50 也判为可推荐，与速查表矛盾。独立核对：50≥50 落 7 级档；输出须含免责说明，不把品类固定风速当安全保证。默认 20 km/h 不命中该品类串。"
+  },
+  {
+    slug: "sports/sports-reference",
     inputs: { diveDepth: "0" },
     dumpIds: ["diveResult"],
     expect: ["1.00atm", "保守查表深度", "10m"],
@@ -2479,6 +2486,18 @@ const CASES = [
     inputs: { v0: "70", v1: "12", v2: "1.5", v3: "3", v4: "0" },
     expect: ["每组次数、组数、每周训练天数须为整数"],
     ref: "2026-12-01 第1批：组数填 1.5 同理被拒；组数为离散计数，不支持平均组数。默认整数态不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "3", v3: "3", v4: "7" },
+    expect: ["已隐藏下周 +10% 加量参考"],
+    ref: "P5 卡片25：疼痛 7/10 >3，高疼痛分支隐藏下周单次/周负荷 +10% 两张卡片，并提示降负荷或暂停、寻求专业评估。独立复算：单次 70×12×3=2520、周负荷 7560；高疼痛态不再出现 2772/8316 加量值。默认 v4=0 低疼痛态保留加量卡片 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rehab-motion.html','utf8');var ok=h.indexOf('旧记录仅保存体重与次数')>=0&&h.indexOf('记录参数不完整')>=0&&h.indexOf('避免混用当前参数')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(ok?'OK':'BAD');"],
+    expect: ["HIST OK"],
+    ref: "P5 卡片24：历史保存/恢复覆盖体重、次数、组数、周频、疼痛评分全部影响结果的输入；旧格式或缺参记录恢复时明确提示缺失项为页面现有值、需核对，不静默混用当前参数；恢复走 calc(false) 不重复写历史。源码探针断言三处提示在位。"
   },
   {
     slug: "sports/rouren-qianqu-cequ-jinbu",

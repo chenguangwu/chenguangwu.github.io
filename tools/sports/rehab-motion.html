@@ -267,15 +267,22 @@ function renderHistory(){
 function restoreHistory(idx){
   var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
   var item=list[idx];if(!item)return;
+  var labelMap={v0:'体重',v1:'每组次数',v2:'组数',v3:'每周天数',v4:'疼痛评分'};
+  var needed=['v0','v1','v2','v3','v4'];
   if(item.values){
-    ['v0','v1','v2','v3','v4','v5'].forEach(function(id){var el=document.getElementById(id);if(el&&item.values[id]!==undefined)el.value=item.values[id];});
+    var missing=needed.filter(function(k){return item.values[k]===undefined;});
+    needed.forEach(function(id){var el=document.getElementById(id);if(el&&item.values[id]!==undefined)el.value=item.values[id];});
     calc(false);
-    ToolBox.showToast(i18nText(), 'info');
+    if(missing.length){
+      ToolBox.showToast('记录参数不完整：'+missing.map(function(k){return labelMap[k];}).join('、')+' 未随记录保存，当前为页面现有值，请核对后再计算，避免混用当前参数', 'warning');
+    }else{
+      ToolBox.showToast(i18nText(), 'info');
+    }
   }else{
     document.getElementById('v0').value=item.a;
     document.getElementById('v1').value=item.b;
     calc(false);
-    ToolBox.showToast('旧记录不完整，仅恢复相持得分与失分；请重新填写其余项', 'warning');
+    ToolBox.showToast('旧记录仅保存体重与次数；组数、每周天数、疼痛评分未随记录保存，当前为页面现有值，请核对后再计算，避免混用当前参数', 'warning');
   }
 }
 function clearHistory(){
@@ -319,17 +326,25 @@ function calc(save){
   var weekly=single*D;
   var nextSingle=single*1.1;
   var nextWeekly=weekly*1.1;
-  var painText=P>3?(P+'/10 — 超过 3/10，建议降低负荷或暂停，必要时咨询康复医师'):(P+'/10 — 在可接受范围，若次日加重仍需降负荷');
+  var highPain=P>3;
+  var painText=highPain?(P+'/10 — 超过 3/10，建议降低负荷或暂停，必要时咨询康复医师'):(P+'/10 — 在可接受范围，若次日加重仍需降负荷');
 
   var items=[
     [(R*3).toFixed(0)+' s','单组时长'],
     [single.toFixed(0)+' kg·次','单次负荷'],
-    [weekly.toFixed(0)+' kg·次','每周负荷'],
-    [nextSingle.toFixed(0)+' kg·次','下周单次参考(+10%)'],
-    [nextWeekly.toFixed(0)+' kg·次','下周周负荷(+10%)']
+    [weekly.toFixed(0)+' kg·次','每周负荷']
   ];
+  if(!highPain){
+    items.push([nextSingle.toFixed(0)+' kg·次','下周单次参考(+10%)']);
+    items.push([nextWeekly.toFixed(0)+' kg·次','下周周负荷(+10%)']);
+  }
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='<p style="font-size:13px;color:var(--text-muted);margin-top:10px;">疼痛评分：'+painText+'</p>';
+  if(highPain){
+    html+='<p style="font-size:13px;color:var(--danger);margin-top:10px;">疼痛评分 '+painText+'。已隐藏下周 +10% 加量参考：高疼痛状态下不要继续加量，建议降低负荷或暂停训练，并寻求康复医师/治疗师评估。</p>';
+  }else{
+    html+='<p style="font-size:13px;color:var(--text-muted);margin-top:10px;">疼痛评分：'+painText+'</p>';
+    html+='<p style="font-size:12px;color:var(--text-light);margin-top:6px;">下周 +10% 仅为算术参考模型，需结合疼痛、肿胀与个人状况调整，不替代康复处方。</p>';
+  }
   html+='<div class="info-box" style="margin-top:10px;">负荷为算术估算（体重×次数×组数），不是康复处方；术后、急性损伤或疼痛持续加重请由康复医师/治疗师评估。</div>';
   const __g7=html;box.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   if(save!==false&&typeof saveHistory==='function'){try{saveHistory(snapshotInputs());}catch(e){}}
