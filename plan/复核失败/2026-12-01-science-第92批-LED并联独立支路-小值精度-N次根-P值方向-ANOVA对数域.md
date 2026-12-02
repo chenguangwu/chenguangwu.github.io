@@ -23,3 +23,7 @@
 - `setConfig(cfg,btn)` 需要第二个 `btn` 参数；verify 桩里传 `{classList:{add(){},remove(){}}}` 即可，不能直接改顶层 `let config`（桩作用域看不到页面词法变量）。
 - `ToolBox.copyText` 在真机测试里可临时替换为捕获函数，验证复制文本，不要依赖剪贴板。
 - LED 页面 `getVf` 在 select 值为空时回退到 `option[selected]`，只影响无头桩首屏，不影响自定义空值报错路径。
+
+## 复核发现（固定快照 e8a036e0）
+
+- `tools/science/p-value-calculator.html:113,228` FAQ 和结构化数据仍无条件称双侧 p 值是单侧两倍；`tools/science/led-resistor-calculator.html:613,735,761` 并联理想均流的复制及导出仍标“实际工作电流”。详见同目录原卡；统计及工程结论需专业核验。
