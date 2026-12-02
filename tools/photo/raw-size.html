@@ -137,6 +137,9 @@
     <div class="input-row"><label for="mp">像素 百万</label><input type="number" id="mp" value="24" step="any" oninput="calc()" placeholder="如 24"></div>
     <div class="input-row"><label for="bit">位深 bit</label><input type="number" id="bit" value="14" step="any" oninput="calc()" placeholder="如 14"></div>
     <div class="input-row"><label for="fps">帧率 fps</label><input type="number" id="fps" value="10" step="any" oninput="calc()" placeholder="如 10"></div>
+    <div class="input-row"><label for="ratio">压缩比（1 = 未压缩）</label><input type="number" id="ratio" value="1" step="any" oninput="calc()" placeholder="如 1.2"></div>
+    <div class="input-row"><label for="count">预计照片张数（选填）</label><input type="number" id="count" step="any" oninput="calc()" placeholder="如 200"></div>
+    <div class="input-row"><label for="cardMB">存储卡容量 MB（选填）</label><input type="number" id="cardMB" step="any" oninput="calc()" placeholder="如 64000"></div>
     <div class="toolbar">
       <div id="raw_sizePresets"></div>
       <button class="btn primary" onclick="calc()">计算</button>
@@ -288,15 +291,33 @@ function calc(){
   const mp = +document.getElementById('mp').value || 0;
   const bit = +document.getElementById('bit').value || 0;
   const fps = +document.getElementById('fps').value || 0;
-  if(!isFinite(mp)||mp<=0||!isFinite(bit)||bit<=0||!isFinite(fps)||fps<=0){
-    ToolBox.setResult('result', __en?'Pixels, bit depth and frame rate must be positive.':'像素、位深与帧率均须为正数。');
+  const ratioEl=document.getElementById('ratio');
+  const ratioRaw=ratioEl?String(ratioEl.value).trim():'';
+  const ratio=ratioRaw===''?1:parseFloat(ratioRaw);
+  if(!isFinite(mp)||mp<=0||!isFinite(bit)||bit<=0||!isFinite(fps)||fps<=0||!isFinite(ratio)||ratio<=0){
+    ToolBox.setResult('result', __en?'Pixels, bit depth, frame rate and compression ratio must be positive.':'像素、位深与帧率均须为正数（压缩比也须大于 0）。');
     return;
   }
   let html = '';
   const __v0 = (mp*1e6*bit/8/1e6);
   html += `<p>RAW MB：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> MB</p>`;
   const __v1 = ((mp*1e6*bit/8/1e6)*fps*60/1000);
-  html += `<p>${__en?('Per minute @ '+fps+' fps GB'):('分钟@'+fps+'帧 GB')}：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> GB</p>`;
+  html += `<p>${__en?('Per minute @ '+fps+' fps GB (theoretical)'):('分钟@'+fps+'帧 GB（理论上限）')}：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> GB</p>`;
+  const compMB=__v0/ratio;
+  html += `<p>${__en?'Estimated size after compression':'按压缩比估算单张'}：<strong style="font-size:18px;color:var(--primary);">${compMB.toFixed(1)}</strong> MB</p>`;
+  var countEl=document.getElementById('count');
+  var countRaw=countEl?String(countEl.value).trim():'';
+  var count=countRaw===''?NaN:parseFloat(countRaw);
+  if(isFinite(count)&&count>0){
+    html += `<p>${__en?'Total for planned shots':'预计张数总占用'}：<strong style="font-size:18px;color:var(--primary);">${(compMB*count/1000).toFixed(2)}</strong> GB</p>`;
+  }
+  var cardEl=document.getElementById('cardMB');
+  var cardRaw=cardEl?String(cardEl.value).trim():'';
+  var cardMB=cardRaw===''?NaN:parseFloat(cardRaw);
+  if(isFinite(cardMB)&&cardMB>0){
+    html += `<p>${__en?'Estimated shots on card':'存储卡可拍张数（估算）'}：<strong style="font-size:18px;color:var(--primary);">${Math.floor(cardMB/compMB)}</strong></p>`;
+  }
+  html += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${__en?'The estimate covers pixel data only; it excludes metadata, embedded thumbnails and other overhead, and continuous-shooting capacity is also limited by buffer and card write speed.':'本估算仅含像素数据，不含元数据、内嵌缩略图等开销；连续拍摄容量还受缓存与存储卡写入速度限制。'}</p>`;
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
