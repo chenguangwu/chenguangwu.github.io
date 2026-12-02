@@ -305,12 +305,29 @@ function calcTool(){
               var __t=document.getElementById('minor_head_lossTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['K', 'v', 'g'],["局部阻力系数 K", "流速 v (m/s)", "重力加速度 g (m/s²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const K=num('K'), v=num('v'), g=num('g');
+            var fitRaw=String(document.getElementById('fitList').value||'').trim();
+            var fits=[], fitErr='';
+            if(fitRaw){
+              fitRaw.split(/\n+/).forEach(function(line,idx){
+                line=line.trim(); if(!line)return;
+                var parts=line.split(/[，,]+/).map(function(x){return x.trim();});
+                if(parts.length<3){fitErr='第 '+(idx+1)+' 行须为「名称,ζ,数量」';return;}
+                var z=Number(parts[1]), cnt=Number(parts[2]);
+                if(!isFinite(z)||z<0||!isFinite(cnt)||cnt<0||Math.floor(cnt)!==cnt){fitErr='第 '+(idx+1)+' 行 ζ 须 ≥0、数量须为非负整数';return;}
+                fits.push({name:parts[0]||('管件'+(idx+1)),z:z,n:cnt});
+              });
+              if(fitErr){var __bad2=document.getElementById('minor_head_lossTable');if(__bad2)__bad2.innerHTML='';ToolBox.setResult('result','<p style="color:var(--danger)">'+fitErr+'</p>');return;}
+            }
+            var Ksum=fits.reduce(function(a,f){return a+f.z*f.n;},0);
             if(!(K>=0 && v>=0 && g>0)){var __bad=document.getElementById('minor_head_lossTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Loss coefficient and velocity must be ≥ 0; gravity must be greater than 0.</p>':'<p style="color:var(--danger)">局部阻力系数和流速须不小于 0，重力加速度须大于 0。</p>'));return;}
             const hL = K*v*v/(2*g);
-            const __g2=dataGrid([ [hL.toFixed(3)+' m', '局部水头损失 h_L = K·v²/(2g)'],
+            const hFit = Ksum*v*v/(2*g);
+            var rows=[[hL.toFixed(3)+' m', '单个系数局部水头损失 h_L = K·v²/(2g)'],
                 [(v*v/(2*g)).toFixed(3), '速度水头 (m)'],
-                [(hL*9.81).toFixed(3), '压力换算 (kPa, 水)']
-            ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
+                [(hL*9.81).toFixed(3), '单个系数压力换算 (kPa, 水)']];
+            fits.forEach(function(f){rows.push([(f.z*f.n*v*v/(2*g)).toFixed(3)+' m', f.name+'：ζ='+f.z+' × '+f.n+' 件']);});
+            if(fits.length)rows.push([hFit.toFixed(3)+' m','管件组合合计 Σ(ζ×数量)·v²/(2g)'],['—','适用前提：同径、恒定流、各管件间距足够；紧邻组合需实验修正。ζ 来源须记录/复核。']);
+            const __g2=dataGrid(rows);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('K').value = 0.5;
       document.getElementById('v').value = 3;
@@ -326,15 +343,18 @@ function __minor_head_lossExtras(){
     var hL = K*v*v/(2*g);
     if (!(K>=0) || !(v>=0) || !(g>0) || !isFinite(__minor_head_lossNum('K')) || !isFinite(__minor_head_lossNum('v')) || !isFinite(__minor_head_lossNum('g'))) return;
     var en=TBKit.util.isEn();
-    TBKit.matrix.table('#minor_head_lossTable',{
+    var fitNow=String(document.getElementById('fitList').value||'').trim();
+    if(!fitNow){
+      TBKit.matrix.table('#minor_head_lossTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['局部水头损失 h_L = K·v²/(2g)', hL.toFixed(3)+' m'],
             ['速度水头 (m)', (v*v/(2*g)).toFixed(3)],
             ['压力换算 (kPa, 水)', (hL*9.81).toFixed(3)],
         ]
-    });
-    TBKit.history.record({K:__minor_head_lossRaw('K'), v:__minor_head_lossRaw('v'), g:__minor_head_lossRaw('g'), hL:hL});
+      });
+    }
+    TBKit.history.record({K:__minor_head_lossRaw('K'), v:__minor_head_lossRaw('v'), g:__minor_head_lossRaw('g'), fitList:__minor_head_lossRaw('fitList'), hL:hL});
     function __minor_head_lossRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#minor_head_lossHist',function(rec){ __minor_head_lossRestore(rec); calcTool(); });
     TBKit.util.diffBox('#minor_head_lossDiff',['hL']);
