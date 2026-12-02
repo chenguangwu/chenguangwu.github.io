@@ -1305,11 +1305,58 @@ const CASES = [
   {
     slug: "fun/anagram-game",
     clicks: [
-      "newRound();found.add('listen');score=5;document.getElementById('foundList').textContent='STALE';document.getElementById('answer').value='stale';newRound();var ok=document.getElementById('answer').value===''&&document.getElementById('foundList').textContent===''&&found.size===0&&score===0;document.getElementById('__tbProbe').textContent='ANAGRND '+(ok?'OK':'BAD ans='+JSON.stringify(document.getElementById('answer').value)+' list='+JSON.stringify(document.getElementById('foundList').textContent)+' size='+found.size);"
+      "newRound();found.add('listen');score=5;document.getElementById('foundList').textContent='STALE';document.getElementById('answer').value='stale';newRound();var stale=document.getElementById('foundList').textContent;var ok=document.getElementById('answer').value===''&&stale.indexOf('STALE')<0&&stale.indexOf('LISTEN')<0&&found.size===0&&score===0;document.getElementById('__tbProbe').textContent='ANAGRND '+(ok?'OK':'BAD ans='+JSON.stringify(document.getElementById('answer').value)+' list='+JSON.stringify(stale)+' size='+found.size);"
     ],
     expect: ["ANAGRND OK"],
-    ref: "第13批·新一轮清空回归锁：人为塞入旧词/旧输入/旧分数后再 newRound()，输入框、已找列表必须清空，found 集合与 score 归零；"
-       + "旧实现 newRound 只重置 found/score，不清输入框与 foundList ⇒ 旧词残留可再次得分 ⇒ BAD。"
+    ref: "第13批·新一轮清空回归锁：人为塞入旧词/旧输入/旧分数后再 newRound()，输入框必须清空，found 集合与 score 归零，已找列表不得残留旧词或旧分数；新一轮允许显示 0/总数 的进度，故只断言无 STALE/LISTEN 残留。旧实现 newRound 只重置 found/score，不清输入框与 foundList ⇒ 旧词残留可再次得分 ⇒ BAD。"
+  },
+
+  // ── 第14批：字母拼词 可控提示不泄答案 + 揭晓剩余 ──────────────
+  {
+    slug: "fun/anagram-game",
+    clicks: [
+      "newRound();hint();var hb=document.getElementById('hintBox').textContent;var leaked=curValid.some(function(w){return hb.indexOf(w.toUpperCase())>=0;});reveal();var rb=document.getElementById('hintBox').textContent;var allListed=curValid.every(function(w){return rb.indexOf(w.toUpperCase())>=0;});var ok=hb.length>0&&!leaked&&allListed;document.getElementById('__tbProbe').textContent='ANAHINT '+(ok?'OK':'BAD leaked='+leaked+' all='+allListed);"
+    ],
+    expect: ["ANAHINT OK"],
+    ref: "第14批·提示/揭晓回归锁：hint() 只暴露一个待找词的首字母与词长，hintBox 不得出现任何完整有效词；reveal() 列出全部尚未找到的有效词。found 为空时 allListed 应对全部 curValid 成立。默认未开局 hintBox 为空，不命中本锚。"
+  },
+
+  // ── 第14批：相关性分析按索引成对排除非法项 ────────────────────
+  {
+    slug: "fun/stats-3",
+    inputs: { px: "1,bad,3", py: "1,2,bad" },
+    expect: ["请至少输入 2 组一一对应", "已按位置排除"],
+    ref: "第14批·错配回归锁：两侧各自过滤非法项会把 1,3 与 1,2 错位配对成 2 组并算出相关系数；修复后按同一索引成对排除，i1 掌长非法、i2 身高非法各丢一对，仅剩 (1,1) 一组 ⇒ 提示至少 2 组并说明已排除 2 项。默认 5 组线性数据不出现该提示。"
+  },
+
+  // ── 第14批：记忆翻牌 洗牌按新局重置计时与步数 ─────────────────
+  {
+    slug: "fun/memory-game",
+    clicks: [
+      "seconds=42;moves=7;matched=difficulties[currentDiff].pairs;gameStarted=true;startTimer();shuffleCards();var ok=seconds===0&&moves===0&&matched===0&&gameStarted===false&&timerInterval===null&&document.getElementById('timer').textContent==='00:00';document.getElementById('__tbProbe').textContent='MGSHUF '+(ok?'OK':'BAD s='+seconds+' m='+moves+' matched='+matched+' gs='+gameStarted+' ti='+document.getElementById('timer').textContent);"
+    ],
+    expect: ["MGSHUF OK"],
+    ref: "第14批·洗牌重置回归锁：模拟一局进行中（42 秒、7 步、已配对满、计时中）点洗牌，必须按新局停止并清空计时器、秒数、步数、配对数与锁定态，计时显示回 00:00，下一次翻牌才重新计时；旧实现洗牌不清计时/状态 ⇒ 第二局沿用旧秒数且不再计时。"
+  },
+
+  // ── 第14批：迷宫 左墙入口 + S/E 起终点标识 ──────────────────
+  {
+    slug: "fun/generator-3",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/generator-3.html','utf8'));var ok=src.indexOf('m[1][0] = 0')>=0&&src.indexOf(\"return 'S'\")>=0&&src.indexOf(\"return 'E'\")>=0&&src.indexOf('S 起点')>=0;var m=genMaze(15,11);var path=solveMaze(m);var txt=render(m,path);var ok2=txt.indexOf('S')>=0&&txt.indexOf('E')>=0&&path.length>0&&m[1][0]===0;document.getElementById('__tbProbe').textContent='MAZEIO '+((ok&&ok2)?'OK':'BAD src='+ok+' rt='+ok2);"
+    ],
+    expect: ["MAZEIO OK"],
+    ref: "第14批·迷宫入口/标识回归锁：源码在起点同行左墙开入口 m[1][0]=0，render 以 S 标起点、E 标终点并附图例；运行时生成的迷宫必须含 S/E、BFS 路径非空、左墙入口打通。steps=path.length-1 口径不得回退（见 MAZESTEP 用例）。"
+  },
+
+  // ── 第14批：太空射击 按键监听收窄到画布 ───────────────────────
+  {
+    slug: "fun/space-shooter",
+    clicks: [
+      "var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/space-shooter.html','utf8'));var ok=src.indexOf(\"canvas.addEventListener('keydown'\")>=0&&src.indexOf(\"canvas.addEventListener('keyup'\")>=0&&src.indexOf(\"document.addEventListener('keydown'\")<0&&src.indexOf(\"document.addEventListener('keyup'\")<0&&src.indexOf('isControlTarget')>=0&&src.indexOf('tabindex=\"0\"')>=0;document.getElementById('__tbProbe').textContent='SSSCOPE '+(ok?'OK':'BAD');"
+    ],
+    expect: ["SSSCOPE OK"],
+    ref: "第14批·按键作用域回归锁：方向键/空格监听只挂在带 tabindex 的画布上，复用 isControlTarget 守卫放行 INPUT/SELECT/TEXTAREA/BUTTON/A/可编辑区；document 上不再有全局 keydown/keyup 截获，避免妨碍正文滚动、输入框光标与按钮空格激活。"
   },
 ];
 async function main() {

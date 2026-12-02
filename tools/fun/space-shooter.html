@@ -289,7 +289,7 @@
         </div>
       </div>
 
-      <canvas id="gameCanvas" width="600" height="700"></canvas>
+      <canvas id="gameCanvas" width="600" height="700" tabindex="0" role="application" aria-label="太空射击游戏区域，方向键移动，空格射击" data-i18n-aria="tool.aria.game_area"></canvas>
 
       <div class="game-controls">
         <button type="button" class="btn primary" id="btnStart" onclick="startGame()">开始游戏</button>
@@ -1235,6 +1235,7 @@ function gameOver() {
     gameState = STATE.PLAYING;
     lastTime = 0;
     updateHUD();
+    if (canvas && canvas.focus) canvas.focus();
     document.getElementById('btnStart').textContent = '游戏中...';
     document.getElementById('btnStart').disabled = true;
   };
@@ -1280,8 +1281,19 @@ function gameOver() {
   };
 
   // ============ KEYBOARD EVENTS ============
-  document.addEventListener('keydown', function(e) {
+  // 按键监听只挂在游戏画布上：画布获得焦点时才响应游戏按键，
+  // 不再在 document 上全局截获，避免妨碍正文方向键滚动、输入框光标移动与按钮空格激活。
+  function isControlTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+                 t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' ||
+                 t.tagName === 'A' || t.isContentEditable);
+  }
+
+  canvas.addEventListener('keydown', function(e) {
+    if (isControlTarget(e.target)) return;
+
     keys[e.key] = true;
+
     if (e.key === 'Enter' && gameState === STATE.MENU) {
       window.startGame();
     }
@@ -1292,14 +1304,19 @@ function gameOver() {
       window.restartGame();
       window.startGame();
     }
-    // Prevent scrolling
+    // 方向键与空格仅在画布聚焦、由游戏消费时阻止页面滚动
     if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].indexOf(e.key) !== -1) {
       e.preventDefault();
     }
   });
 
-  document.addEventListener('keyup', function(e) {
+  canvas.addEventListener('keyup', function(e) {
     keys[e.key] = false;
+  });
+
+  // 画布失焦时清空按键状态，避免方向 / 射击键卡在按下状态
+  canvas.addEventListener('blur', function() {
+    for (var k in keys) { keys[k] = false; }
   });
 
   // ============ TOUCH CONTROLS FOR CANVAS ============

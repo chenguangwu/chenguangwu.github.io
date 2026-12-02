@@ -518,6 +518,7 @@ var LANG_REGISTRY = [
       'tool.aria.move_left': 'Move left',
       'tool.aria.move_right': 'Move right',
       'tool.aria.pause': 'Pause',
+      'tool.aria.game_area': 'Space shooter play area: arrow keys to move, space to shoot',
       'tool.aria.increase': 'Increase',
       'tool.aria.minus': 'Minus',
       'tool.aria.multiply': 'Multiply',
