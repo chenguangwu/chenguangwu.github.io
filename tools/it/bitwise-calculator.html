@@ -136,7 +136,7 @@
   <ul class="formula-list">
     <li><b>运算</b>：AND <code>&amp;</code>、OR <code>|</code>、XOR <code>^</code>、NOT <code>~</code>、左移 <code>&lt;&lt;</code>、右移 <code>&gt;&gt;</code>、无符号右移 <code>&gt;&gt;&gt;</code>。</li>
     <li><b>位宽</b>：JS 位运算按 32 位有符号补码处理，超出 32 位会被截断，须注意溢出。</li>
-    <li><b>性质</b>：<code>~x = −x − 1</code>；<code>&gt;&gt;</code> 保留符号位，<code>&gt;&gt;&gt;</code> 高位补 0。</li>
+    <li><b>性质</b>：<code>~x = −x − 1</code>；<code>&gt;&gt;</code> 保留符号位，<code>&gt;&gt;&gt;</code> 高位补 0；左移在 32 位内截断，溢出高位丢弃，不恒等于乘 2<sup>n</sup>，移位数按低 5 位掩码。</li>
     <li><b>常用法</b>：取位 <code>(v &amp; mask) &gt;&gt; shift</code>、置位 <code>v | (1 &lt;&lt; k)</code>、清位 <code>v &amp; ~(1 &lt;&lt; k)</code>。</li>
   </ul>
 </div>
@@ -326,7 +326,7 @@ function calc(){
   var out=document.getElementById('result');
   var bits=document.getElementById('bitsOut');
   if(op==='NOT'){if(vaBig===null){const __h0='<p style="color:var(--danger)">请输入数值 A</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0;const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){bits.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}bits.innerHTML=__h1;return;}}
-  else if(vaBig===null||vbBig===null){const __h2='<p style="color:var(--danger)">请输入完整合法的数值（支持 255 / 0xff / 0b1111 / 0o17，可见 12abc、0b102、小数均不接受）：A「'+String(document.getElementById('a').value)+'」B「'+String(document.getElementById('b').value)+'」</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){bits.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}bits.innerHTML=__h3;return;}
+  else if(vaBig===null||vbBig===null){const __h2='<p style="color:var(--danger)">请输入完整合法的数值（支持 255 / 0xff / 0b1111 / 0o17，可见 12abc、0b102、小数均不接受）：A「'+escH(String(document.getElementById('a').value))+'」B「'+escH(String(document.getElementById('b').value))+'」</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){bits.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}bits.innerHTML=__h3;return;}
   var rBig;
   var sh=(op==='NOT')?0:Number(vbBig & 31n);
   switch(op){
@@ -471,8 +471,31 @@ function __bitwise_calculatorExtras(){
     TBKit.history.record(rec);
     __bitwise_calculatorRender(keys,rk,en);
 }
+function __bitwiseRows(){
+    var rows=[];
+    var resEl=document.getElementById('resVal');
+    var res=resEl?String(resEl.textContent||'').trim():'';
+    if(!res) return rows;
+    var a=String(document.getElementById('a').value||'');
+    var b=String(document.getElementById('b').value||'');
+    var op=document.getElementById('op').value;
+    var bits=String(document.getElementById('bitsOut').textContent||'').trim();
+    rows.push(['字段','取值']);
+    rows.push(['A',a]);
+    rows.push(['运算',op]);
+    rows.push(['B',b]);
+    rows.push(['结果',res]);
+    if(bits) rows.push(['位模式',bits]);
+    return rows;
+}
 function __bitwise_calculatorExport(){
     if (typeof TBKit === 'undefined') return;
+    // 明细导出以当前操作数与位结果为准；历史快照表仅在无当前结果时回退导出，文件名区分。
+    var rows=__bitwiseRows();
+    if(rows.length){
+      try{ TBKit.util.exportCsv('bitwise-calculator.csv', rows); }catch(e){}
+      return;
+    }
     try{
         var box=document.querySelector('#bitwise_calculatorTable');
         if(!box||!box.querySelector('tr')){
@@ -482,11 +505,11 @@ function __bitwise_calculatorExport(){
             __bitwise_calculatorRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#bitwise_calculatorTable','bitwise-calculator.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#bitwise_calculatorTable','bitwise-calculator-history.csv'); } catch(e){}
 }
 function __bitwise_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#bitwise_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'op':'AND'}},
+    TBKit.preset.bar('#bitwise_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'a':'255','b':'15','op':'AND'}},
   {'label':'OR','labelEn':'OR','values':{'a':'255','b':'15','op':'OR'}},
   {'label':'XOR','labelEn':'XOR','values':{'a':'170','b':'85','op':'XOR'}},
   {'label':'左移','labelEn':'SHL','values':{'a':'8','b':'2','op':'SHL'}}],function(){ calc(); });

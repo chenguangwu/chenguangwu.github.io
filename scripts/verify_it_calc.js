@@ -1711,6 +1711,18 @@ const CASES = [
   },
   {
     slug: "it/caesar-cipher",
+    clicks: ["var src=String(__caesar_cipherExtras);var gi=src.indexOf('__cipherHistoryEnabled()');var ri=src.indexOf('.record(');document.getElementById('__tbProbe').textContent='CAEX '+((gi>=0&&ri>gi)?'OK':'BAD');"],
+    expect: ["CAEX OK"],
+    ref: "第二套共享历史入口 `__caesar_cipherExtras` 同样必须在 record 前检查“本机保留历史”开关；默认关闭时不得绕过原生定时器写入明文/密文。",
+  },
+  {
+    slug: "it/caesar-cipher",
+    clicks: ["setMode('decrypt');document.getElementById('shift').value='3';renderGrid();var h=String(document.getElementById('cipherGrid').innerHTML);document.getElementById('__tbProbe').textContent='CAGRD '+(h.indexOf('enc\">X')>=0?'OK':'BAD')"],
+    expect: ["CAGRD OK"],
+    ref: "解密方向映射取反：shift=3 解密时字母 A 对应回退位 X（A→X），旧 renderGrid 固定按加密正向 A→D，图示与实际解密方向相反。",
+  },
+  {
+    slug: "it/caesar-cipher",
     inputs: { input: "abc", shift: "1" },
     expect: ["bcd"],
     ref: "凯撒位移 1：a→b、b→c、c→d",
@@ -1803,6 +1815,27 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["4294967290 （有符号 -6） = 0xFFFFFFFA"],
     ref: "复核失败重做·NOT 不依赖 B：NOT 只输入 A=5 时旧实现仍执行 `vbBig & 31n`，B 为空（null）触发 BigInt 类型异常、无结果。修复后 NOT 分支不读取 B，按 32 位无符号输出 ~5 = 4294967290；默认 a=b=0/AND 不命中。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    inputs: { a: "12", b: "10", op: "AND" },
+    clicks: ["document.getElementById('a').value='<img src=x onerror=alert(1)>';document.getElementById('b').value='zzz';calc();var h=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='BWXSS '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'OK':'BAD');"],
+    expect: ["BWXSS OK"],
+    ref: "非法操作数原样拼 innerHTML 可注入事件属性；修复后错误提示中的 A/B 经 escH 转义，结果区只出现 `&lt;img` 转义文本，不解析为 `<img>` 节点。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    inputs: { a: "170", b: "85", op: "XOR" },
+    clicks: ["var src=String(__bitwise_calculatorPresets);document.getElementById('__tbProbe').textContent='BWDEF '+((src.indexOf(\"'a':'255'\")>=0&&src.indexOf(\"'b':'15'\")>=0)?'OK':'BAD');"],
+    expect: ["BWDEF OK"],
+    ref: "“默认参数”预设必须同时重置 A/B 到初始 255/15，不能只切运算为 AND 而保留上一次 XOR 的 170/85。",
+  },
+  {
+    slug: "it/bitwise-calculator",
+    inputs: { a: "12", b: "10", op: "AND" },
+    clicks: ["var rs=String(__bitwiseRows);var es=String(__bitwise_calculatorExport);var ok=rs.indexOf('resVal')>=0&&rs.indexOf(\"'结果'\")>=0&&es.indexOf('__bitwiseRows()')>=0&&es.indexOf('bitwise-calculator-history.csv')>=0;document.getElementById('__tbProbe').textContent='BWROW '+(ok?'OK':'BAD');"],
+    expect: ["BWROW OK"],
+    ref: "明细导出以当前操作数 A/运算/B 与当前位结果为准成行；历史快照表仅在无当前结果时回退导出，文件名区分 bitwise-calculator-history.csv。",
   },
   {
     slug: "it/binary-to-text",
