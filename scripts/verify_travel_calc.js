@@ -110,6 +110,12 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "travel/jet-lag-recovery",
+  "inputs": { "flightHours": "12", "fromTz": "8", "toTz": "8", "departTime": "morning" },
+  "expect": ["同时区，主要恢复飞行疲劳", "同时区无需倒时差"],
+  "ref": "p16 卡4/5：出发地=目的地（diff=0）旧实现落入向西分支，仍要求推迟睡眠/傍晚接触光线。现单独处理同时区：只给飞行疲劳恢复建议，不推东/西作息；历史 data 补存 departTime 并在回填时恢复。默认 9→-5 不命中该提示 ⇒ 强判别。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "inputs": {
     "l": "83",

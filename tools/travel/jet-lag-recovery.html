@@ -398,13 +398,14 @@ function calc() {
     return;
   }
   const diff = to - from;
-  
+  const sameTz = diff === 0;
+
   const adaptMultiplier = { fast: 0.7, normal: 1, slow: 1.4 };
   const mult = adaptMultiplier[adaptLevel] || 1;
-  
+
   const daysEast = Math.ceil(Math.abs(diff) / 1.5 * mult);
   const daysWest = Math.ceil(Math.abs(diff) / 2 * mult);
-  const baseDays = diff > 0 ? daysEast : daysWest;
+  const baseDays = sameTz ? 0 : (diff > 0 ? daysEast : daysWest);
   // 长途飞行本身带来疲劳：超过 8 小时后每多 6 小时加 0.5 天，最多加 2 天。
   const flightPenalty = Math.min(2, Math.ceil(Math.max(0, hours - 8) / 6) * 0.5);
   const recoveryDays = baseDays + flightPenalty;
@@ -421,7 +422,9 @@ function calc() {
   let html = '';
   
   html += `<div class="day-card depart"><div class="title">✈️ 出发前 3 天</div><div class="tips">`;
-  if (diff > 0) {
+  if (sameTz) {
+    html += `• 同时区旅行无需调整生物钟，重点是保证出发前睡眠充足<br>• 按日常作息即可，不必提前或推迟入睡时间<br>• 长途飞行前避免饮酒、咖啡因过量，备好饮水`;
+  } else if (diff > 0) {
     html += `• 每天提前1-2小时睡觉和起床<br>• 早上多接触自然光，晚上避免蓝光（手机、电脑）<br>• 适当调整用餐时间提前<br>• 可以开始尝试按目的地时间安排作息`;
   } else {
     html += `• 每天推迟1-2小时睡觉和起床<br>• 傍晚多接触光线，早上避免强光<br>• 适当调整用餐时间推迟<br>• 晚上可以适当做些轻度活动推迟困倦`;
@@ -437,7 +440,9 @@ function calc() {
   </div></div>`;
 
   html += `<div class="day-card arrive"><div class="title">🌅 到达后第一天</div><div class="tips">`;
-  if (diff > 0) {
+  if (sameTz) {
+    html += `• 同时区无需倒时差，按日常节律休息即可<br>• 若感疲劳，可短时小睡但避免打乱夜间睡眠<br>• 保持规律饮食与补水，缓解长途飞行疲劳`;
+  } else if (diff > 0) {
     html += `• 到达后立即按当地时间作息，不要补觉<br>• 白天多晒太阳，帮助生物钟提前<br>• 如感到困倦可小睡但不超过20分钟<br>• 晚上10点后入睡，早上7-8点起床<br>• 避免在下午饮用含咖啡因饮料`;
   } else {
     html += `• 到达后即使累也要撑到当地晚上再睡<br>• 下午和傍晚多接触光线，推迟睡意<br>• 白天可小睡但不要超过1小时<br>• 晚上11点左右入睡，早上自然醒<br>• 早餐时间设定闹钟，帮助建立节律`;
@@ -445,8 +450,8 @@ function calc() {
   html += `</div></div>`;
 
   html += `<div class="day-card arrive"><div class="title">📅 恢复期建议（共${recoveryDays}天）</div><div class="tips">
-    • 一般跨越 ${Math.abs(diff)} 个时区需要约 ${recoveryDays} 天完全恢复（含长途飞行 ${hours} 小时带来的疲劳）<br>
-    • 每天调整约 ${diff > 0 ? '1-1.5小时' : '1.5-2小时'} 是比较舒适的节奏<br>
+    • ${sameTz ? '同时区无需跨越时区，恢复主要针对长途飞行疲劳' : `一般跨越 ${Math.abs(diff)} 个时区需要约 ${recoveryDays} 天完全恢复`}（含长途飞行 ${hours} 小时带来的疲劳）<br>
+    • ${sameTz ? '保持规律作息与睡眠即可，无需按向东/向西方向调整生物钟' : `每天调整约 ${diff > 0 ? '1-1.5小时' : '1.5-2小时'} 是比较舒适的节奏`}<br>
     • 褪黑素在睡前服用可能有助于调整（请遵医嘱）<br>
     • 避免使用安眠药，可能影响深度睡眠质量<br>
     • 到达后前几天避免安排重要会议或剧烈运动<br>
@@ -461,12 +466,18 @@ function renderTimeline() {
   const to = +document.getElementById('toTz').value;
   const adaptLevel = document.getElementById('adaptLevel').value;
   const diff = to - from;
+  const sameTz = diff === 0;
   const direction = diff > 0 ? 'east' : 'west';
-  
+
   const adaptMultiplier = { fast: 0.7, normal: 1, slow: 1.4 };
   const mult = adaptMultiplier[adaptLevel] || 1;
-  const days = Math.ceil(Math.abs(diff) / (diff > 0 ? 1.5 : 2) * mult);
-  
+  const days = sameTz ? 0 : Math.ceil(Math.abs(diff) / (diff > 0 ? 1.5 : 2) * mult);
+
+  if (sameTz) {
+    const __g0='<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-time">第 0 天（出发日）</div><div>建议起床：07:00 &nbsp;|&nbsp; 建议入睡：23:00</div><div style="color:var(--text-light);margin-top:2px;">同时区无需倒时差，按日常作息恢复飞行疲劳即可</div></div></div>';
+    document.getElementById('timelineResult').innerHTML=__g0;
+    return;
+  }
   let html = '';
   for (let i = 0; i <= Math.min(days, 7); i++) {
     const shift = direction === 'east' ? -Math.round((i / days) * diff) : Math.round((i / days) * Math.abs(diff));
@@ -506,6 +517,7 @@ function saveToHistory() {
     toTz: document.getElementById('toTz').value,
     flightHours: hours,
     adaptLevel: document.getElementById('adaptLevel').value,
+    departTime: document.getElementById('departTime').value,
     time: Date.now()
   };
 
@@ -562,6 +574,7 @@ function loadHistory(idx) {
     document.getElementById('toTz').value = item.toTz;
     document.getElementById('flightHours').value = item.flightHours;
     document.getElementById('adaptLevel').value = item.adaptLevel;
+    if(item.departTime!=null) document.getElementById('departTime').value = item.departTime;
     calc();
     document.querySelectorAll('.tab-btn')[0].click();
     ToolBox.showToast(i18nText() );
