@@ -11,3 +11,5 @@
   - 输出标签加 `id="fileOutLabel"`；`handleFile()` 成功后按算法标注：Base64 →「编码结果（Data URI）」，Base32 →「编码结果（Base32）」，Base85 →「编码结果（Base85）」（中英文走既有 `__b64L` 运行时切换）。
 - **验证证据**：`node scripts/verify_it_calc.js base64-converter` 42/42 通过；`B64CLABEL` 断言标签 id 与 Base32/Base85 动态标签文案同时存在。
 - **剩余限制**：① 文件模式仍只提供编码入口，未补文件解码流程（能力缺口，非本批可在沙箱闭环）；② meta description / og / WebApplication 描述仍含「文件编解码」字样，属构建期从数据源刷新的 SEO 文案，需另改 `i18n/tools/` 对应数据源后构建，本批未动；③ 三种算法与二进制内容的文件输出格式待真机复核。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

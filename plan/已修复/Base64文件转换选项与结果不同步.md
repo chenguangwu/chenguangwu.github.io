@@ -21,3 +21,5 @@
   - 复选框 `onchange` 绑定 `__b64RefreshPrefix()`，选项变化即时刷新输出。
 - **验证证据**：`node scripts/verify_it_calc.js base64-file` 18/18 通过；`B64F` 断言 `__b64RefreshPrefix` 函数与复选框联动、`lastFull=full` 缓存同时存在。
 - **剩余限制**：读取过程中切换选项的竞态由既有 `fileReadSeq` 序号回调守卫；真机切换前后的输出一致性未在沙箱实测。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->

@@ -14,3 +14,5 @@
   3. `__base58_encodeExport()` 改为导出**当前结果** CSV（方向/字母表/输入/输出/字节 Hex，经 `ToolBox.downloadText` 下载），不再读取历史表、不受历史节流影响。
 - **验证证据**：`node scripts/verify_it_calc.js base58-encode` 10/10 通过；新增 `B58EXP` 断言含 `ToolBox.downloadText`、`__base58_encodeClearHistory`、`TBKit.history.clear()` 与披露文案 ⇒ OK。
 - **剩余限制**：未新增「敏感输入不记录」的独立 opt-in 开关（沿用公共 `TBKit.history` 组件，与站内心智一致）；真机 CSV 下载文件内容、本机存储可见性未在沙箱实测；不推断任何数据上传。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
