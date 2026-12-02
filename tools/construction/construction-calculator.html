@@ -657,16 +657,17 @@ function calcPaint() {
 
 /* ====== 2. 地板铺设 ====== */
 function calcFloor() {
-  var area = getVal('floorArea', 0);
-  var flen = getVal('floorLen', 0);
-  var fwid = getVal('floorWid', 0);
-  var waste = getVal('floorWaste', 5) / 100;
-  var ppp = getVal('floorPpPack', 1);
+  var area = getVal('floorArea', NaN);
+  var flen = getVal('floorLen', NaN);
+  var fwid = getVal('floorWid', NaN);
+  var wasteRaw = getVal('floorWaste', NaN);
+  var ppp = getVal('floorPpPack', NaN);
 
-  if (area <= 0 || flen <= 0 || fwid <= 0) {
-    const __h3='<p style="color:var(--danger);">请填写有效的参数</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('floorResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('floorResult').innerHTML=__h3;
+  if (![area,flen,fwid,wasteRaw,ppp].every(isFinite) || area <= 0 || flen <= 0 || fwid <= 0 || wasteRaw < 0 || ppp < 1 || !Number.isInteger(ppp)) {
+    const __h3='<p style="color:var(--danger);">请填写有效的参数：面积/尺寸大于 0，损耗率非负，每包片数为 ≥1 整数</p>';document.getElementById('floorResult').innerHTML=__h3;
     return;
   }
+  var waste = wasteRaw / 100;
 
   var singleArea = (flen / 1000) * (fwid / 1000);
   var baseCount = area / singleArea;
@@ -691,15 +692,16 @@ function calcFloor() {
 
 /* ====== 3. 瓷砖铺贴 ====== */
 function calcTile() {
-  var area = getVal('tileArea', 0);
-  var tlen = getVal('tileLen', 0);
-  var twid = getVal('tileWid', 0);
-  var waste = getVal('tileWaste', 10) / 100;
+  var area = getVal('tileArea', NaN);
+  var tlen = getVal('tileLen', NaN);
+  var twid = getVal('tileWid', NaN);
+  var wasteRaw = getVal('tileWaste', NaN);
 
-  if (area <= 0 || tlen <= 0 || twid <= 0) {
-    const __h5='<p style="color:var(--danger);">请填写有效的参数</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('tileResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tileResult').innerHTML=__h5;
+  if (![area,tlen,twid,wasteRaw].every(isFinite) || area <= 0 || tlen <= 0 || twid <= 0 || wasteRaw < 0) {
+    const __h5='<p style="color:var(--danger);">请填写有效的参数：面积/尺寸大于 0，损耗率非负</p>';document.getElementById('tileResult').innerHTML=__h5;
     return;
   }
+  var waste = wasteRaw / 100;
 
   var singleArea = (tlen / 1000) * (twid / 1000);
   var baseCount = area / singleArea;
@@ -778,8 +780,8 @@ function calcElectric() {
   var power = getVal('elecPower', 0);
   var volt = getVal('elecVolt', 220);
 
-  if (power <= 0 || volt <= 0) {
-    const __h9='<p style="color:var(--danger);">请填写有效的参数</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('electricResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('electricResult').innerHTML=__h9;
+  if (![power,volt].every(isFinite) || power <= 0 || volt <= 0) {
+    const __h9='<p style="color:var(--danger);">请填写有效的参数</p>';document.getElementById('electricResult').innerHTML=__h9;
     return;
   }
 
@@ -788,7 +790,8 @@ function calcElectric() {
 
   // 标准断路器规格
   var breakerSizes = [6, 10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
-  var selectedBreaker = breakerSizes[breakerSizes.length - 1];
+  var overBreaker = recBreaker > breakerSizes[breakerSizes.length - 1];
+  var selectedBreaker = overBreaker ? null : breakerSizes[breakerSizes.length - 1];
   for (var i = 0; i < breakerSizes.length; i++) {
     if (breakerSizes[i] >= recBreaker) {
       selectedBreaker = breakerSizes[i];
@@ -816,14 +819,14 @@ function calcElectric() {
 
   const __h10='<div class="result-summary">' +
       '<div class="rs-item"><div class="rs-val">' + fmt(current, 2) + '</div><div class="rs-lbl">工作电流 (A)</div></div>' +
-      '<div class="rs-item"><div class="rs-val">' + selectedBreaker + 'A</div><div class="rs-lbl">推荐断路器</div></div>' +
+      '<div class="rs-item"><div class="rs-val">' + (overBreaker ? '超规格' : selectedBreaker + 'A') + '</div><div class="rs-lbl">推荐断路器</div></div>' +
       '<div class="rs-item"><div class="rs-val"><span class="grade-tag ' + dangerClass + '">' + dangerLevel + '</span></div><div class="rs-lbl">负载等级</div></div>' +
     '</div>' +
     '<table class="result-table"><tbody>' +
       '<tr><td>电器功率</td><td>' + ToolBox.formatNumber(power, 0) + ' W（' + fmt(power / 1000, 2) + ' kW）</td></tr>' +
       '<tr><td>电压</td><td>' + volt + ' V</td></tr>' +
       '<tr><td>工作电流</td><td>' + fmt(current, 2) + ' A</td></tr>' +
-      '<tr><td>推荐断路器</td><td>' + selectedBreaker + 'A</td></tr>' +
+      '<tr><td>推荐断路器</td><td>' + (overBreaker ? '已超出本表最大 125A 规格，建议分回路或由专业电工核算' : selectedBreaker + 'A') + '</td></tr>' +
       '<tr><td>推荐线径</td><td>' + wireRecommend + '</td></tr>' +
     '</tbody></table>' +
     '<div class="formula-box" style="margin-top:10px;">' +
