@@ -84,8 +84,8 @@ const CASES = [
 
   { slug: "photo/field-of-view",
     inputs: { focal: "24", sensor: "36", sensorH: "24" },
-    expect: ["73.7", "53.1"],
-    ref: "水平=2·atan(36/48)×180/π=73.7°；垂直=2·atan(24/48)×180/π=53.1°（默认 50/36/24→39.6/27.0，避开）" },
+    expect: ["73.7", "53.1", "84.1"],
+    ref: "水平=2·atan(36/48)×180/π=73.7°；垂直=2·atan(24/48)×180/π=53.1°；对角=2·atan(√(36²+24²)/48)×180/π≈84.1°（默认 50/36/24→39.6/27.0，避开）" },
 
   { slug: "photo/field-of-view",
     inputs: { focal: "-50", sensor: "36", sensorH: "24" },
