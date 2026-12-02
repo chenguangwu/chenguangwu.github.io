@@ -20657,6 +20657,24 @@ const CASES = [
     clicks: ["generate();var out=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='TURLNOTE '+(out.indexOf('本地模拟')>=0||out.indexOf('Local simulation')>=0?'OK':'BAD '+out.slice(0,120));"],
     expect: ["TURLNOTE OK"],
     ref: "第4批·可用性说明：生成结果必须明示「本地模拟、未注册短链服务、不能公开访问或分享」，避免用户误以为短链可分享。旧结果区只有短链 + 原始 URL，无该声明 ⇒ 不命中；默认态 boot 已自跑一次，探针串依赖本批新增声明 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/text-to-ascii",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-to-ascii.html','utf8');var ok=h.indexOf('bin, c]')>=0&&h.indexOf('r[4]')>=0&&h.indexOf('raw')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TTACSV '+(ok?'OK':'BAD');"],
+    expect: ["TTACSV OK"],
+    ref: "本批：缓存行第 5 列存原始字符 c，CSV 导出字符列用 r[4] 原始空格（而非展示标签 ·(空格)）；源码守卫断言，导出往返由真机复核。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');var ok=h.indexOf('range = [')>=0&&h.indexOf('row.children[1]')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='URLRNG '+(ok?'OK':'BAD');"],
+    expect: ["URLRNG OK"],
+    ref: "本批：ASCII 表筛选支持十进制区间（如 65-90），按第二列十进制码点 inclusive 匹配、自动交换倒序并夹到 0–127；非区间仍走子串匹配。源码守卫断言。"
+  },
+  {
+    slug: "it/ascii-tree-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('noteConflict(p)')>=0&&h.indexOf('TBKit.preset.bar')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TREEX '+(ok?'OK':'BAD');"],
+    expect: ["TREEX OK"],
+    ref: "本批：路径模式先文件后出现同名子路径（a 然后 a/b）也调用 noteConflict 报同名冲突，与相反顺序对称；预设栏由空函数改为真实路径/缩进树预设。源码守卫断言；自动识别对「无斜杠 + 单行偶然前导空格」的歧义、历史节流与 CSV 导出当前树未在本批收口（需手动选路径列表模式规避）。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
