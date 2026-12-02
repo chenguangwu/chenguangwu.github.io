@@ -59,3 +59,7 @@
 - 统计 `<select id="bins">` 无 `2` 选项，直接赋值 `'2'` 得空串，`parseInt('')` 为 `NaN`，`new Array(NaN)` 抛 `Invalid array length`。已加兜底。
 - 英文探针不只看运行时残留：新增 `<label>/<option>` 与公式长文本也要同步 `i18n/tools/en/science/astronomy-toolkit.json` 的 `map`，改完必须重跑 `_build.py`。
 - 分数位数上限不能只比 `10^30` 大小：`10^30` 本身是 31 位且不 `>` 上限，必须按去掉符号后的字符长度判。
+
+## 复核发现（固定快照 e8a036e0）
+
+- `tools/science/prime-number.html:291-302,398,411` 大列表计算仍同步且不可中断；`tools/science/statistics-calculator.html:335-346,418-422` 全相同值时最大值落入首组，说明却称末组包含最大值。详见同目录原卡；本次为静态检查。
