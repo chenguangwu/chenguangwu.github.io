@@ -186,7 +186,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="anti_ccpPresets"></div><button type="button" class="btn primary" onclick="calc()">评估临床意义</button><button class="btn" type="button" onclick="__anti_ccpExport()">导出明细 CSV</button>
+      <div id="anti_ccpPresets"></div><button type="button" class="btn primary" onclick="calc()">评估临床意义</button><button class="btn" type="button" onclick="__anti_ccpExport()">导出历史 CSV</button><button class="btn" type="button" onclick="__anti_ccpExportCurrent()">导出当前结果 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
 
@@ -539,16 +539,25 @@ function __anti_ccpTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __anti_ccpAllKeys(arr,current){
+    var seen={},out=[];
+    function add(k){if(!k||k==='结果'||k==='Result'||k==='__result'||k==='__tbScore')return;if(!seen[k]){seen[k]=1;out.push(k);}}
+    (current||[]).forEach(add);
+    (arr||[]).forEach(function(it){if(it&&it.d)for(var k in it.d)add(k);});
+    return out;
+}
 function __anti_ccpRender(keys,rk,en){
     try{
         var arr=TBKit.history.list();
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var allKeys=__anti_ccpAllKeys(arr,keys);
+        var head=[en?'Time':'时间'].concat(allKeys).concat([en?'Verdict':'结论',en?'Result':'结果']);
         var rows=arr.map(function(it){
             var row=[__anti_ccpTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            for(var i=0;i<allKeys.length;i++){var v=it.d[allKeys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d.__result!=null?it.d.__result:(it.d['结果']!=null?it.d['结果']:it.d['Result']);
+            row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#anti_ccpTable',{head:head,rows:rows});
@@ -608,6 +617,7 @@ function __anti_ccpExtras(){
     __anti_ccp_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__result=res;
     rec[rk]=res;
     rec.__tbScore=__anti_ccpScore(res);
     TBKit.history.record(rec);
@@ -623,9 +633,21 @@ function __anti_ccpExport(){
             __anti_ccpRender(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#anti_ccpTable','anti-ccp.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#anti_ccpTable','ant-i-ccp-history.csv'); } catch(e){}
 }
-function __anti_ccpPresets(){
+function __anti_ccpExportCurrent(){
+    if(typeof TBKit==='undefined')return;
+    var snap=__anti_ccpSnap(), keys=Object.keys(snap);
+    var res=__anti_ccpResText();
+    if(!keys.length||!res){ToolBox.showToast('暂无有效当前结果可导出','error');return;}
+    var en=TBKit.util.isEn();
+    function q(v){var t=String(v==null?'':v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+    var lines=[(en?'Field':'字段')+','+(en?'Value':'值')];
+    lines.push(q(en?'Time':'时间')+','+q(__anti_ccpTime(Date.now())));
+    keys.forEach(function(k){lines.push(q(k)+','+q(snap[k]));});
+    lines.push(q(en?'Result':'结论')+','+q(res));
+    ToolBox.downloadText('ant-i-ccp-current.csv',lines.join('\n'));
+}function __anti_ccpPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#anti_ccpPresets',[{label:'默认参数',labelEn:'Default',values:{'ccp':'120', 'rf':'45', 'ana':'neg', 'duration':'early', 'crp':'12', 'esr':'28'}},
   {"label":"典型RA·高滴度·已侵蚀","labelEn":"Typical RA eroded","values":{"ccp":"180","rf":"120","ana":"high","morning":true,"smalljoint":true,"symmetric":true,"erosion":true,"swelling":true,"duration":"established","crp":"25","esr":"45"}},

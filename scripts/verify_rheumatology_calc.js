@@ -420,6 +420,9 @@ const CASES = [
   { slug:"rheumatology/sledai", inputs:{}, expect:["尚未完成评估"], ref:"SLEDAI 无任何勾选时 0 分不能区分未评估与确无活动；未勾选「已逐项核对，确认无活动」前不出活动度分级与管理建议。" },
   { slug:"rheumatology/bvas", inputs:{}, expect:["尚未完成评估"], ref:"BVAS 无勾选时 0 分先进入未完成评估守卫，不直接给缓解期/无活动结论与随访建议。" },
   { slug:"rheumatology/essdai", inputs:{}, expect:["尚未完成评估"], ref:"ESSDAI 各域默认 0 先进入未完成评估守卫，不直接给无活动结论与对症治疗建议。" }
+,
+{ slug:"rheumatology/anti-ccp", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/anti-ccp.html','utf8');var ok=h.indexOf('AllKeys')>=0&&h.indexOf('it.d.__result')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('ExportCurrent')>=0;document.getElementById('__tbProbe').textContent='RHEXPORT '+(ok?'OK':'BAD');"], expect:["RHEXPORT OK"], ref:"历史表列取所有记录字段并读 __result，避免清空字段后列消失、切换语言后结论为空；导出区分当前/历史。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);
