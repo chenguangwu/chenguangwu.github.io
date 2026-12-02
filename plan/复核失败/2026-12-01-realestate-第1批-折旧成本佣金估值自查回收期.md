@@ -66,3 +66,7 @@
 - assessor-41 保留了严重档旧结论串与四档标签，未改动既有分级语义；如需进一步软化严重档措辞，留待后续批次。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、zh-tw/）留未暂存，未纳入本批提交。
+
+## 静态复核补充
+
+- `tools/realestate/price-discount-1.html:178` 的参考表称净回款等于成交价减折扣、佣金及税费；`:141,441-450` 的实际口径是实售价已扣折扣、再扣佣金，且未扣税费。输入输出和假设说明仍相互矛盾。
