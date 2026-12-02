@@ -214,6 +214,7 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
+  if(!Array.isArray(_ids)) return '';
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
@@ -238,8 +239,8 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"v_f": "v_f"};
+  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母；载荷 F 是分子（应力=F/面积），允许 0
+  var __D={};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -291,7 +292,7 @@ function readInputs(){
   setInvalid(document.getElementById('v_tau'),tau<=0);
   setInvalid(document.getElementById('v_sigc'),sigc<=0);
   setInvalid(document.getElementById('v_sigt'),sigt<=0);
-  var valid=d>0&&t>0&&n>=1&&n==Math.floor(n)&&m>=1&&m<=4&&m==Math.floor(m)&&nrow>=1&&nrow<=n&&w>nrow*d&&f>=0&&tau>0&&sigc>0&&sigt>0;
+  var valid=d>0&&t>0&&n>=1&&n==Math.floor(n)&&m>=1&&m<=4&&m==Math.floor(m)&&nrow>=1&&nrow<=n&&nrow==Math.floor(nrow)&&w>nrow*d&&f>=0&&tau>0&&sigc>0&&sigt>0;
   return {d:d,t:t,n:n,m:m,nrow:nrow,w:w,f:f*1000,tau:tau,sigc:sigc,sigt:sigt,valid:valid};
 }
 function calc(){
@@ -315,10 +316,11 @@ var iv=readInputs();
   var F_min=Math.min(F_shear,F_bear,F_tear);
   var F_solid=iv.sigt*w*t;        // 整板破坏力 N
   var eta=F_min/F_solid*100;       // 铆缝效率 %
-  // 安全裕度
-  var sf_tau=iv.tau/tau;
-  var sf_sigc=iv.sigc/sigc;
-  var sf_sigt=iv.sigt/sigt;
+  // 安全裕度（零载荷时应力为 0，裕度无定义，显示 —）
+  var sf_tau=tau>0?iv.tau/tau:null;
+  var sf_sigc=sigc>0?iv.sigc/sigc:null;
+  var sf_sigt=sigt>0?iv.sigt/sigt:null;
+  var __sf=function(x){return x===null?'—':x.toFixed(2);};
   var grade = eta>=80 ? 'excellent' : (eta>=60 ? 'good' : (eta>=40 ? 'pass' : 'fail'));
   var gradeText = eta>=80 ? '优良' : (eta>=60 ? '合格' : (eta>=40 ? '偏低' : '不合格'));
   var gradeColor = eta>=80 ? '#065F46' : (eta>=60 ? '#1D4ED8' : (eta>=40 ? '#D97706' : '#B91C1C'));
@@ -332,9 +334,9 @@ var iv=readInputs();
     '<div class="data-card"><div class="num">'+(F_min/1000).toFixed(2)+'</div><div class="label">最小承载力 (kN)</div></div>'+
     '<div class="data-card"><div class="num" style="color:'+gradeColor+';">'+gradeText+'</div><div class="label">强度评价</div></div>'+
     '</div>'+
-    '<p style="margin-top:10px;font-size:13px;">安全裕度：剪切 '+sf_tau.toFixed(2)+' | 挤压 '+sf_sigc.toFixed(2)+' | 撕裂 '+sf_sigt.toFixed(2)+'</p>'+
+    '<p style="margin-top:10px;font-size:13px;">安全裕度：剪切 '+__sf(sf_tau)+' | 挤压 '+__sf(sf_sigc)+' | 撕裂 '+__sf(sf_sigt)+'</p>'+
     '<p style="font-size:13px;color:var(--text-muted);">破坏模式：'+(F_min===F_shear?'剪切控制':(F_min===F_bear?'挤压控制':'撕裂控制'))+'</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  lastResult='铆钉直径:'+d+'mm, 板厚:'+t+'mm, 铆钉数:'+n+', 板宽:'+w+'mm, 载荷:'+(F/1000)+'kN\n剪切应力:'+tau.toFixed(2)+'MPa, 挤压应力:'+sigc.toFixed(2)+'MPa, 撕裂应力:'+sigt.toFixed(2)+'MPa\n铆缝效率:'+eta.toFixed(1)+'%, 最小承载力:'+(F_min/1000).toFixed(2)+'kN, 评价:'+gradeText;
+  lastResult='铆钉直径:'+d+'mm, 板厚:'+t+'mm, 铆钉数:'+n+', 剪切面数:'+m+', 每排铆钉数:'+nrow+', 板宽:'+w+'mm, 载荷:'+(F/1000)+'kN\n剪切应力:'+tau.toFixed(2)+'MPa, 挤压应力:'+sigc.toFixed(2)+'MPa, 撕裂应力:'+sigt.toFixed(2)+'MPa\n许用应力:['+iv.tau+','+iv.sigc+','+iv.sigt+']MPa, 铆缝效率:'+eta.toFixed(1)+'%, 最小承载力:'+(F_min/1000).toFixed(2)+'kN, 评价:'+gradeText;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
@@ -349,7 +351,9 @@ function resetAll(){
   document.getElementById('v_tau').value=90;
   document.getElementById('v_sigc').value=210;
   document.getElementById('v_sigt').value=140;
-  ['v_d','v_t','v_n','v_w','v_f','v_tau','v_sigc','v_sigt'].forEach(function(id){setInvalid(document.getElementById(id),false);});
+  document.getElementById('v_m').value=1;
+  document.getElementById('v_nr').value='';
+  ['v_d','v_t','v_n','v_m','v_nr','v_w','v_f','v_tau','v_sigc','v_sigt'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();ToolBox.showToast(i18nText(),'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_rivet';}}
@@ -360,7 +364,7 @@ function saveHistory(){
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={d:iv.d,t:iv.t,n:iv.n,w:iv.w,f:iv.f/1000,tau:iv.tau,sigc:iv.sigc,sigt:iv.sigt,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={d:iv.d,t:iv.t,n:iv.n,m:iv.m,nrow:iv.nrow,w:iv.w,f:iv.f/1000,tau:iv.tau,sigc:iv.sigc,sigt:iv.sigt,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);if(list.length>8)list=list.slice(0,8);
     localStorage.setItem(key,JSON.stringify(list));renderHistory();
   }catch(e){}
@@ -374,7 +378,7 @@ function renderHistory(){
     list.forEach(function(h,i){
       html+='<div class="history-item" onclick="restoreHistory('+i+')">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div>'+
-        '<div class="summary">d='+h.d+'mm t='+h.t+'mm n='+h.n+' W='+h.w+'mm F='+h.f+'kN</div></div>'+
+        '<div class="summary">d='+h.d+'mm t='+h.t+'mm n='+h.n+' m='+(h.m==null?'—':h.m)+(h.nrow!=null?' 每排='+h.nrow:'')+' W='+h.w+'mm F='+h.f+'kN</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     const __g5=html;box.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
@@ -392,6 +396,8 @@ function restoreHistory(idx){
     document.getElementById('v_tau').value=h.tau;
     document.getElementById('v_sigc').value=h.sigc;
     document.getElementById('v_sigt').value=h.sigt;
+    if(h.m!=null) document.getElementById('v_m').value=h.m;
+    document.getElementById('v_nr').value=(h.nrow==null?'':h.nrow);
     calc();ToolBox.showToast(i18nText(),'info');
   }catch(e){}
 }

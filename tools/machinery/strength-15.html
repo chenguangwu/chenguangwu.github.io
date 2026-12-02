@@ -254,9 +254,16 @@ function calc(){
   var chainNo=CHAIN[ci].no;
   var safety=F>0?CHAIN[ci].brk*1000/F:Infinity;
   var i=z2/z1;                             // 传动比
-  var a0=40*p;                             // 推荐中心距 mm
-  var Lp=2*a0/p+(z1+z2)/2+Math.pow((z2-z1)/(2*Math.PI),2)*p/a0;  // 链节数
-  Lp=Math.round(Lp);
+  var a0=40*p;                             // 初选中心距 mm
+  var LpRaw=2*a0/p+(z1+z2)/2+Math.pow((z2-z1)/(2*Math.PI),2)*p/a0;  // 理论链节数
+  var Lp=Math.round(LpRaw);
+  if(Lp%2!==0)Lp++;                        // 链节数取偶数
+  // 按选定偶数链节数反算实际中心距：2a/p + B·p/a = Lp−(z1+z2)/2，B=((z2−z1)/2π)²
+  var A=Lp-(z1+z2)/2;
+  var B=Math.pow((z2-z1)/(2*Math.PI),2);
+  var disc=Math.pow(A*p,2)-8*B*p*p;
+  var aAct=disc>=0?(A*p+Math.sqrt(disc))/4:NaN;
+  var aDev=isFinite(aAct)?aAct-a0:NaN;      // 实际中心距相对初选的偏差 mm
   var vStatus=v<=0.6?'<span style="color:var(--warning);">低速</span>':v<=12?'<span style="color:var(--success);">中速</span>':'<span style="color:var(--danger);">高速</span>';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+p.toFixed(2)+'</div><div class="label">推荐节距 p (mm)</div></div>'+
@@ -266,12 +273,14 @@ function calc(){
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+F.toFixed(0)+'</div><div class="label">有效圆周力 (N)</div></div>'+
     '<div class="data-card"><div class="num">'+i.toFixed(3)+'</div><div class="label">传动比 i</div></div>'+
-    '<div class="data-card"><div class="num">'+a0.toFixed(0)+'</div><div class="label">推荐中心距 (mm)</div></div>'+
+    '<div class="data-card"><div class="num">'+a0.toFixed(0)+'</div><div class="label">初选中心距 (mm)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+Lp+'</div><div class="label">链节数 Lp</div></div>'+
+    '<div class="data-card"><div class="num">'+(isFinite(aAct)?aAct.toFixed(0):'—')+'</div><div class="label">实际中心距 (mm)</div></div>'+
+    '<div class="data-card"><div class="num">'+(isFinite(aDev)?(aDev>=0?'+':'')+aDev.toFixed(0):'—')+'</div><div class="label">距初选偏差 (mm)</div></div>'+
     '<div class="data-card"><div class="num">'+vStatus+'</div><div class="label">链速评价</div></div>'+
-    '<div class="data-card"><div class="num">'+(Lp%2===0?'偶数':'<span style="color:var(--warning);">奇数</span>')+'</div><div class="label">链节奇偶</div></div>'+
+    '<div class="data-card"><div class="num">偶数</div><div class="label">链节奇偶</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+(isFinite(safety)?safety.toFixed(1):'—')+'</div><div class="label">静强度安全系数（≥4 合格）</div></div>'+
@@ -279,7 +288,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+(safety>=4?'合格':'不足')+'</div><div class="label">静强度判定</div></div>'+
     '</div>'+
     '<div class="info-box" style="margin-top:10px;">📌 选型先按小链轮转速取初始节距，再按静强度安全系数 ≥4 逐档加粗；本页只做静强度校核，疲劳寿命仍须按 GB/T 1243 功率曲线与链轮齿数修正。</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='功率:'+P+'kW, n1='+n1+'r/min, z1='+z1+', z2='+z2+'\n推荐节距:'+p.toFixed(2)+'mm 链号:'+chainNo+' 链速:'+v.toFixed(3)+'m/s\n圆周力:'+F.toFixed(0)+'N 静强度安全系数:'+(isFinite(safety)?safety.toFixed(1):'—')+' 传动比:'+i.toFixed(3)+' 推荐中心距:'+a0.toFixed(0)+'mm 链节数:'+Lp;
+  lastResult='功率:'+P+'kW, n1='+n1+'r/min, z1='+z1+', z2='+z2+'\n推荐节距:'+p.toFixed(2)+'mm 链号:'+chainNo+' 链速:'+v.toFixed(3)+'m/s\n圆周力:'+F.toFixed(0)+'N 静强度安全系数:'+(isFinite(safety)?safety.toFixed(1):'—')+' 传动比:'+i.toFixed(3)+' 初选中心距:'+a0.toFixed(0)+'mm 实际中心距:'+(isFinite(aAct)?aAct.toFixed(0):'—')+'mm 链节数:'+Lp;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
