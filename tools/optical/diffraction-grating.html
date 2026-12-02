@@ -298,14 +298,27 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __gratingSolve(d,m,lam){
+  if(!isFinite(d)||!isFinite(m)||!isFinite(lam)) return {ok:false,msg:'请输入有限数值。'};
+  if(d<=0) return {ok:false,msg:'光栅常数 d 须大于 0。'};
+  if(lam<=0) return {ok:false,msg:'波长 λ 须大于 0。'};
+  if(!Number.isInteger(m)) return {ok:false,msg:'衍射级次 m 须为整数（0、±1、±2…）。'};
+  var s=m*lam/d, sa=Math.abs(s), out, firstOut;
+  if(sa>1+1e-6) out='该级次不存在（|sinθ|>1）';
+  else if(Math.abs(sa-1)<=1e-6) out='90.00°（临界，sinθ=±1）';
+  else out=(Math.asin(s)*180/Math.PI).toFixed(2)+' °';
+  var s1=lam/d;
+  firstOut=Math.abs(s1)>1+1e-6?'一级次不存在（|sinθ|>1）':(Math.abs(s1-1)<=1e-6?'90.00°（临界）':(Math.asin(s1)*180/Math.PI).toFixed(2)+' °');
+  return {ok:true,s:s,out:out,firstOut:firstOut};
+}
 function calcTool(){
               var __ig=__tbInputGuard(['d', 'm', 'lam'],["光栅常数 d (nm)", "衍射级次 m", "波长 λ (nm)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const d=num('d'), m=num('m'), lam=num('lam');
-            const s = m*lam/d;
-            let out = s>1 ? '该级次不存在（sinθ>1）' : (Math.asin(s)*180/Math.PI).toFixed(2)+' °';
-            const __g2=dataGrid([ [out, '衍射角 θ (d·sinθ=mλ)'],
-                [(s).toFixed(5), 'sinθ 值'],
-                [(Math.asin(Math.min(lam/d,1))*180/Math.PI).toFixed(2)+' °', '一级衍射角（对比）']
+            var sol=__gratingSolve(d,m,lam);
+            if(!sol.ok){ToolBox.setResult('result','<p style="color:var(--danger);">'+sol.msg+'</p>');return;}
+            const __g2=dataGrid([ [sol.out, '衍射角 θ (d·sinθ=mλ)'],
+                [(sol.s).toFixed(5), 'sinθ 值'],
+                [sol.firstOut, '一级衍射角（对比）']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('d').value = 1000;
@@ -319,19 +332,19 @@ function __diffraction_gratingExtras(){
     function __diffraction_gratingRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var d=num('d'), m=num('m'), lam=num('lam');
-    var s = m*lam/d;
-    var out = s>1 ? '该级次不存在（sinθ>1）' : (Math.asin(s)*180/Math.PI).toFixed(2)+' °';
-    if (!isFinite(__diffraction_gratingNum('d')) || !isFinite(__diffraction_gratingNum('m')) || !isFinite(__diffraction_gratingNum('lam'))) return;
+    var tt=document.getElementById('diffraction_gratingTable');
+    var sol=__gratingSolve(d,m,lam);
+    if(!sol.ok){ if(tt)tt.innerHTML=''; return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#diffraction_gratingTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['衍射角 θ (d·sinθ=mλ)', out],
-            ['sinθ 值', (s).toFixed(5)],
-            ['一级衍射角（对比）', (Math.asin(Math.min(lam/d,1))*180/Math.PI).toFixed(2)+' °'],
+            ['衍射角 θ (d·sinθ=mλ)', sol.out],
+            ['sinθ 值', (sol.s).toFixed(5)],
+            ['一级衍射角（对比）', sol.firstOut],
         ]
     });
-    TBKit.history.record({d:__diffraction_gratingRaw('d'), m:__diffraction_gratingRaw('m'), lam:__diffraction_gratingRaw('lam'), s:s});
+    TBKit.history.record({d:__diffraction_gratingRaw('d'), m:__diffraction_gratingRaw('m'), lam:__diffraction_gratingRaw('lam'), s:sol.s});
     function __diffraction_gratingRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#diffraction_gratingHist',function(rec){ __diffraction_gratingRestore(rec); calcTool(); });
     TBKit.util.diffBox('#diffraction_gratingDiff',['s']);

@@ -394,9 +394,27 @@ const CASES = [
       "lam": "42"
     },
     "expect": [
-      "42\n42\n42\n该级次不存在（sinθ>1）"
+      "42\n42\n42\n该级次不存在（|sinθ|>1）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"d\":\"42\",\"m\":\"42\",\"lam\":\"42\"}，输出区含「42\n42\n42\n该级次不存在（sinθ>1）」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"d\":\"42\",\"m\":\"42\",\"lam\":\"42\"}，s=mλ/d=42>1 ⇒ 该级次不存在；按绝对值判无解，负级次侧同样判断。默认态不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/diffraction-grating",
+    "inputs": { d: "1000", m: "-3", lam: "500" },
+    "expect": ["该级次不存在（|sinθ|>1）"],
+    "ref": "负级次无解判断：m=−3、λ=500nm、d=1000nm ⇒ sinθ=−1.5，旧实现只判 s>1，负侧 asin(−1.5)=NaN 误显示；现按 |sinθ|>1 判无解。"
+  },
+  {
+    "slug": "optical/diffraction-grating",
+    "inputs": { d: "1000", m: "1.5", lam: "500" },
+    "expect": ["衍射级次 m 须为整数"],
+    "ref": "级次须为整数（0、±1、±2…）；非整数 m 拒绝，不参与 sinθ 计算。"
+  },
+  {
+    "slug": "optical/diffraction-grating",
+    "inputs": { d: "0", m: "1", lam: "500" },
+    "expect": ["光栅常数 d (nm)」是本计算的分母，不能为 0"],
+    "ref": "光栅常数 d、波长 λ 均须为正；d=0 由分母守卫拦截，λ≤0 由求解器拒绝，避免除零/负波长伪结果。"
   },
   {
     "slug": "optical/f-number",
@@ -528,6 +546,24 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"theta\":\"42\"}，输出区含「反推半角 (°) 789.80590 NA 平方 1.4945」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "optical/numerical-aperture",
+    "inputs": { n: "1.5", theta: "120" },
+    "expect": ["孔径半角 θ 须在 0–90°"],
+    "ref": "半角域校验：θ>90° 反算存在歧义，现按 0–90° 拒绝；旧实现 sin120 照算并由 asin 钳制出有限角。"
+  },
+  {
+    "slug": "optical/numerical-aperture",
+    "inputs": { n: "0.8", theta: "30" },
+    "expect": ["介质折射率 n 需 ≥1"],
+    "ref": "折射率域校验：介质折射率恒 ≥1（真空为 1），n=0.8 无物理意义，现拒绝。"
+  },
+  {
+    "slug": "optical/numerical-aperture",
+    "inputs": { n: "1.5", theta: "0" },
+    "expect": ["NA=0，无定义"],
+    "ref": "零孔径：NA=0 时 n/NA 比值不再用 1e-9 兜底出巨大有限值，标注无定义；半角反推为 0°。"
+  },
+  {
     "slug": "optical/peripheral-defocus",
     "inputs": {
       "central": "42",
@@ -598,6 +634,18 @@ const CASES = [
       "0mm ，可产生 42.00Δ BO 棱镜。 棱镜度较大(42Δ)，移心量偏多，建议直接加工棱镜以保证光学质量。\n42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"prism\":\"42\",\"decent\":\"42\",\"base\":\"BO\"}，输出区含「0mm ，可产生 42.00Δ BO 棱镜。 棱镜度较大(42Δ)，移心量偏多，…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "optical/prism-decentration",
+    "inputs": { power: "-4", prism: "-2", base: "BI" },
+    "expect": ["棱镜度 P 为非负幅值"],
+    "ref": "棱镜度为非负幅值：负棱镜度不再静默取绝对值，直接拒绝并提示改用基底方向选择；旧实现 Math.abs(-2)=2 照常出移心结果。"
+  },
+  {
+    "slug": "optical/prism-decentration",
+    "inputs": { power: "-4", prism: "0", base: "BI" },
+    "expect": ["无需移心，无基底方向"],
+    "ref": "零棱镜：P=0 时不再给出具体基底方向，标注无方向/无需移心；旧实现仍按默认 BI 输出基底方向卡片。"
   },
   {
     "slug": "optical/progressive-corridor",
@@ -685,6 +733,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"u\":\"42\",\"f\":\"42\"}，输出区含「42\n42\n平行光，像在无穷远 提示」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "optical/thin-lens-imaging",
+    "inputs": { u: "300", f: "0" },
+    "expect": ["焦距 f (mm)」是本计算的分母，不能为 0"],
+    "ref": "零焦距守卫：f=0 作分母会产生伪装成有效结果的零像距/放大率；现前置判零并拒绝。附表/历史共用同一校验，非法时清空附表、不写历史。"
+  },
+  {
     "slug": "optical/optical-path-length",
     "inputs": {
       "n": "",
@@ -705,6 +759,12 @@ const CASES = [
       "折射率 n 需 ≥1"
     ],
     "ref": "非法域：介质折射率恒 ≥1（真空为 1），n=0.5 无物理意义，旧实现照算光程 50.0 与增量 -0.500000；现直接拒绝。默认 n=1.5 ⇒ 不命中。"
+  },
+  {
+    "slug": "optical/optical-path-length",
+    "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/optical/optical-path-length.html','utf8');var i=h.indexOf('function __optical_path_lengthExtras');var g=h.slice(i,i+700);var ok=g.indexOf('__oplRead')>=0&&g.indexOf('tt.innerHTML')>=0&&h.indexOf('TBKit.history.record({n:')>=0;document.getElementById('__tbProbe').textContent='OPLTBL '+(ok?'OK':'BAD');})();"],
+    "expect": ["OPLTBL OK"],
+    "ref": "附表/历史与主结果共用 __oplRead 严格校验：非法或清空时清空过期附表、不写历史记录；校验通过才 table 渲染并 history.record。"
   },
   {
     "slug": "optical/driving-lens",
