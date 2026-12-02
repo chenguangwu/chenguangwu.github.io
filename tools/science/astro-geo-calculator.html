@@ -810,16 +810,16 @@ function calcHumidity() {
   var pressureRaw = String((document.getElementById('hum-pressure')||{}).value||'').trim();
   var pressure = pressureRaw === '' ? 1013.25 : Number(pressureRaw);
   if (!isFinite(tDry) || !isFinite(tWet) || !isFinite(pressure)) {
-    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">请输入有效的干球温度、湿球温度与当地气压。</p>'; return;
+    __agError('hum-result','请输入有效的干球温度、湿球温度与当地气压。','Enter a valid dry-bulb temperature, wet-bulb temperature and local pressure.'); return;
   }
   if (tDry < -10 || tDry > 50 || tWet < -10 || tWet > 50) {
-    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">该经验公式适用范围为 -10~50 ℃；超出范围请改用专业湿度表或查表法。</p>'; return;
+    __agError('hum-result','该经验公式适用范围为 -10~50 ℃；超出范围请改用专业湿度表或查表法。','This empirical formula applies from -10 to 50 °C; outside this range use a professional hygrometer or lookup table.'); return;
   }
   if (pressure < 500 || pressure > 1100) {
-    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">当地气压须在 500~1100 hPa 之间；超出该范围时干湿球系数不再适用。</p>'; return;
+    __agError('hum-result','当地气压须在 500~1100 hPa 之间；超出该范围时干湿球系数不再适用。','Local pressure must be between 500 and 1100 hPa; outside this range the wet-and-dry-bulb coefficient no longer applies.'); return;
   }
   if (tWet > tDry) {
-    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">湿球温度不能高于干球温度；该组合不可能产生有效湿度读数。</p>'; return;
+    __agError('hum-result','湿球温度不能高于干球温度；该组合不可能产生有效湿度读数。','Wet-bulb temperature cannot exceed dry-bulb temperature; this combination cannot yield a valid humidity reading.'); return;
   }
 
   // 简化公式：RH ≈ 100 - (干球-湿球) × 5
@@ -839,7 +839,12 @@ function calcHumidity() {
   // 对于通风干湿球：e = e_wet - A * P * (T_dry - T_wet), A ≈ 0.000662
   var eActual2 = eWet - 0.000662 * pressure * (tDry - tWet);
   if (eActual2 <= 0) {
-    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">无效干湿球组合：在 ' + pressure.toFixed(2) + ' hPa 下，湿球温度 ' + tWet.toFixed(1) + ' ℃ 与干球 ' + tDry.toFixed(1) + ' ℃ 的温差超过该公式的饱和极限，实际水汽压为负。请检查湿球读数、通风条件或改用专业湿度计，不能按 0% 处理。</p>';
+    var __agNeg = __agT(
+      '无效干湿球组合：在 ' + pressure.toFixed(2) + ' hPa 下，湿球温度 ' + tWet.toFixed(1) + ' ℃ 与干球 ' + tDry.toFixed(1) + ' ℃ 的温差超过该公式的饱和极限，实际水汽压为负。请检查湿球读数、通风条件或改用专业湿度计，不能按 0% 处理。',
+      'Invalid wet-and-dry-bulb combination: at ' + pressure.toFixed(2) + ' hPa, the gap between wet bulb ' + tWet.toFixed(1) + ' °C and dry bulb ' + tDry.toFixed(1) + ' °C exceeds the saturation limit of this formula; actual vapor pressure is negative. Check the wet-bulb reading and ventilation, or use a professional hygrometer; do not treat this as 0%.'
+    );
+    document.getElementById('hum-result').innerHTML = '<p style="color:var(--danger)">⚠ ' + __agNeg + '</p>';
+    if (typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(__agNeg,'error');
     return;
   }
   var rhPrecise = (eActual2 / eDry) * 100;
