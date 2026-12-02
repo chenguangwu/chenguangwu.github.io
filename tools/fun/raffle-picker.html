@@ -178,7 +178,7 @@
     <div class="winners-list" id="history"></div>
     <div class="toolbar">
       <div id="raffle_pickerPresets"></div>
-      <button type="button" class="btn primary" onclick="start()">开始抽取</button>
+      <button type="button" class="btn primary" id="btnStart" onclick="start()">开始抽取</button>
       <button class="btn" type="button" onclick="__raffle_pickerExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
     </div>
@@ -263,7 +263,15 @@
 </div>
 <script>
 let spinning;
+let rollingTimer=null; // 在途滚动动画定时器句柄：同一时刻只允许一组，reset/重抽/结束时统一清理
 let currentSnap=null; // 本次抽取冻结的不可变快照：名单/人数/种子，动画期间改表单不影响本次结果与历史记录
+function clearRollingTimer(){ if(rollingTimer!==null){ clearInterval(rollingTimer); rollingTimer=null; } }
+// 抽取结束（成功 / 异常）后统一解锁：复位闩锁、清在途句柄、解冻表单、恢复开始按钮
+function unlockRaffle(){
+  clearRollingTimer();
+  spinning=false; currentSnap=null; setFormLocked(false);
+  var b=document.getElementById('btnStart'); if(b) b.disabled=false;
+}
 function setFormLocked(lock){
   ['entries','count','seed'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=lock;});
 }
@@ -356,12 +364,12 @@ function pickAndShow(a,b,c){
     if(!secureCrypto()){
       document.getElementById('winner').textContent='⚠ 当前浏览器不支持安全随机数';
       document.getElementById('output').innerHTML='<p style="color:var(--danger)">当前浏览器不支持 Web Crypto 安全随机数，无法进行不可预测的抽取（也不会静默回落 Math.random）；请升级浏览器后重试，或填写种子进入可复现模式。</p>';
-      spinning=false; currentSnap=null; setFormLocked(false);
+      unlockRaffle();
       return;
     }
     winners=rafflePickIndexesSecure(list,n);
   }
-  if(!winners){document.getElementById('winner').textContent='⚠ 安全随机不可用';spinning=false;currentSnap=null;setFormLocked(false);return;}
+  if(!winners){document.getElementById('winner').textContent='⚠ 安全随机不可用';unlockRaffle();return;}
   document.getElementById('winner').textContent=winners.join('  🎉  ');
   const safe=winners.map(escH).join('、');
   const modeText=userSeed?('用户种子模式：<code>'+escH(userSeed)+'</code>（可复现，因此结果可由种子预测；同名单 + 同人数 + 同种子复算一致）'):'随机方式：Web Crypto 安全随机（不生成可复算种子）';
@@ -370,11 +378,15 @@ function pickAndShow(a,b,c){
   const h=document.getElementById('history');
   const now=new Date().toLocaleTimeString();
   h.innerHTML=`<div>[${now}] ${safe} · ${userSeed?'种子 '+escH(userSeed):'安全随机'} · ${list.length} 人/${n} 人</div>`+h.innerHTML;
+  clearRollingTimer();
   spinning=false; currentSnap=snap; setFormLocked(false);
+  var __b0=document.getElementById('btnStart'); if(__b0) __b0.disabled=false;
   __raffle_picker_skip=false;
   if(typeof __raffle_pickerExtras==='function'){try{__raffle_pickerExtras();}catch(e){}}
 }
 function start(){
+  // 抽取闩锁：滚动动画进行中重复点击直接忽略，杜绝多组定时器并发各自写历史、互相解锁
+  if(spinning||rollingTimer) return;
   __raffle_picker_skip=true;
   const list=uniqueNames(document.getElementById('entries').value.split('\n').map(s=>s.trim()).filter(Boolean));
   if(list.length<2){alert(rfT('至少需要 2 位不同参与者','At least 2 distinct participants are required'));return;}
@@ -391,22 +403,23 @@ function start(){
   // 冻结本次抽取的不可变快照：滚动动画与结束后的历史记录都基于这份快照，动画期间改表单不会污染本次结果
   currentSnap={list:list,n:n,seed:seed};
   setFormLocked(true);
+  const __b1=document.getElementById('btnStart'); if(__b1) __b1.disabled=true;
   const w=document.getElementById('winner');
   w.textContent='🎲 抽取中...';
   spinning=true;
   let cycles=0;
-  const interval=setInterval(()=>{
+  rollingTimer=setInterval(()=>{
     w.textContent=currentSnap.list[Math.floor(Math.random()*currentSnap.list.length)];
     cycles++;
     if(cycles>=20){
-      clearInterval(interval);
+      clearRollingTimer();
       pickAndShow(currentSnap);
     }
   },80);
 }
 function reset(){
-  if(spinning)return;
-  currentSnap=null; setFormLocked(false);
+  // 重置即便在抽取动画中也生效：先清在途定时器与闩锁，再复位表单与展示，避免旧句柄稍后回写结果/历史
+  unlockRaffle();
   document.getElementById('winner').textContent='—';
   document.getElementById('output').textContent='点击"开始"开始抽取';
   const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('history').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('history').innerHTML=__h2;
