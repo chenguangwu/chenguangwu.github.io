@@ -1458,7 +1458,49 @@ const CASES = [
   { slug: "energy/jienengfanganjisuan",
     inputs:{power:"55",hours:"12",days:"300",saveRate:"25",elecPrice:"0.75",invest:"80000"},
     expect:["371250","291250","10年累计节费·毛","10年净省·扣投资"],
-    ref:"第13批：年节费 49500×0.75=37125 元；10 年累计节费（毛）371250 元，扣初投资 80000 后 10 年净省 291250 元；两个口径分层命名，不得用同一数字交替指代。" }
+    ref:"第13批：年节费 49500×0.75=37125 元；10 年累计节费（毛）371250 元，扣初投资 80000 后 10 年净省 291250 元；两个口径分层命名，不得用同一数字交替指代。" },
+
+  // ── energy 第14批（2026-12-02）：时长/电价空值与负值校验 / 焦耳热无效态清旧明细图表 / 风能空值拦截 / 功率因数补偿反算 / 辐照算例对齐输入 ──
+  { slug:"energy/energy-efficiency", inputs:{output:"10",input:"3",hours:"",price:"0.6"},
+    expect:["运行时长与电价须为不小于 0"], ref:"第14批：时长留空不得按 0 兜底出零能耗结论，须提示补填；空串与显式 0 区分。" },
+  { slug:"energy/energy-efficiency", inputs:{output:"10",input:"3",hours:"100",price:"-0.2"},
+    expect:["运行时长与电价须为不小于 0"], ref:"第14批：负电价拦截，不得进入费用/节碳计算。" },
+  { slug:"energy/energy-efficiency", inputs:{output:"10",input:"3",hours:"0",price:"0"},
+    expect:["0.0 kWh","¥0.00"], ref:"第14批：时长 0、电价 0 均为合法边界：总能耗 3×0=0.0 kWh、费用 ¥0.00，不得被空值守卫误拦。" },
+  { slug:"energy/energy-efficiency",
+    clicks:["calc();document.getElementById('hours').value='';calc();var t=document.getElementById('energy_efficiencyTable').innerHTML;var c=document.getElementById('energy_efficiencyChart').innerHTML;document.getElementById('__tbProbe').textContent='EECLR '+((t===''&&c==='')?'OK':'BAD');"],
+    expect:["EECLR OK"], ref:"第14批：有效计算后清空时长触发守卫，旧数据表与趋势图必须清空，不残留上一次有效输出。" },
+
+  { slug:"energy/joule-heating",
+    clicks:["calcTool();document.getElementById('I').value='';calcTool();var t=document.getElementById('joule_heatingTable').innerHTML;var c=document.getElementById('jhlChart').innerHTML;document.getElementById('__tbProbe').textContent='JHCLR '+((t===''&&c==='')?'OK':'BAD t='+t.slice(0,20)+' c='+c.slice(0,20));"],
+    expect:["JHCLR OK"], ref:"第14批：有效计算后清空电流触发无效守卫，旧明细表与两张扫描图必须清空；导出同口径守卫，不得导出上一次结果。" },
+
+  { slug:"energy/wind-power-physics", inputs:{rho:"1.225",A:"10",v:""},
+    expect:["留空或非数值须重填"], ref:"第14批：风速留空不得静默套 0 出零功率结论，须提示重填。" },
+  { slug:"energy/wind-power-physics", inputs:{rho:"",A:"10",v:"8"},
+    expect:["留空或非数值须重填"], ref:"第14批：空气密度留空同样拦截，不得按默认 1.225 静默计算。" },
+  { slug:"energy/wind-power-physics",
+    clicks:["calcTool();document.getElementById('A').value='';calcTool();var t=document.getElementById('wind_power_physicsTable').innerHTML;var c=document.getElementById('wppChart').innerHTML;document.getElementById('__tbProbe').textContent='WPPCLR '+((t===''&&c==='')?'OK':'BAD');"],
+    expect:["WPPCLR OK"], ref:"第14批：有效计算后清空扫风面积触发守卫，旧附表与扫描图必须清空。" },
+
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"",cpValue:"0.40"},
+    expect:["空气密度须为正数（留空不会采用默认值）"], ref:"第14批：空气密度留空不得静默套 1.225，须提示重填。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"1.225",cpValue:""},
+    expect:["风能利用系数 Cp"], ref:"第14批：Cp 留空不得静默套 0.4，须提示重填。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"-1",cpValue:"0.40"},
+    expect:["空气密度须为正数"], ref:"第14批：负空气密度拦截，不进入功率估算。" },
+
+  { slug:"energy/power-factor-calc", inputs:{p:"80",s:"114.29",u:"380",phase:"3",pf2:"0.95"},
+    expect:["55.33","173.65","127.94","54.3"],
+    ref:"第14批补偿反算：PF₁=80/114.29=0.700；tanφ₁=1.0203、tanφ₂=0.3287，Qc=80×(1.0203−0.3287)=55.33 kvar；I₁=80000/(√3×380×0.700)=173.65 A，I₂=80000/(√3×380×0.95)=127.94 A；线损比=(0.700/0.95)²=54.3%。" },
+  { slug:"energy/power-factor-calc", inputs:{p:"800",s:"1000",u:"380",phase:"3",pf2:"1.2"},
+    expect:["目标功率因数须在 (0,1] 内"], ref:"第14批：目标 PF₂>1 越界拦截，不出补偿容量/电流结论。" },
+  { slug:"energy/power-factor-calc", inputs:{p:"800",s:"1000",u:"",phase:"3",pf2:"0.95"},
+    expect:["线电压须大于 0"], ref:"第14批：线电压留空拦截，不得按默认 380 静默计算补偿电流。" },
+
+  { slug:"energy/daily-irradiation",
+    clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/daily-irradiation.html','utf8');var ok=h.indexOf('组件面积 20')<0&&h.indexOf('4.20 kWh/m²')>=0;document.getElementById('__tbProbe').textContent='DADOC '+(ok?'OK':'BAD');"],
+    expect:["DADOC OK"], ref:"第14批：深度解析算例不得再依赖页面没有的组件面积/效率/损耗输入，改用辐照度×时长可复现口径，并区分辐照量与发电量。" }
 ];
 
 async function main() {

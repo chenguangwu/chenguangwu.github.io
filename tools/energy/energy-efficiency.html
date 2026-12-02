@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算设备能效比（COP）">Compute the instantaneous COP ratio from output and input power at one operating condition, and estimate the running cost; EER/SEER seasonal ratings are not calculated here.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">能效比与节电测算（本页代码口径）：输入为输出/输入功率（kW），COP=输出功率÷输入功率（倍），效率=COP×100（%）；联动量：总能耗=输入功率×运行小时（kW×h=kWh）、总费用=总能耗×电价；相对 100% 效率基准的差值=输出功率×小时−总能耗（正为节电、负为多耗，不截断为 0），节费/多费=差值绝对值×电价，节碳/多排=差值绝对值×0.581（kgCO₂，排放系数 0.581 kg CO₂/kWh，电网平均口径估算）。校验：输出或输入功率 ≤0 报错中止（小时、电价允许 0）。本工具仅计算同一工况下的瞬时能效比 COP；EER 为额定单点制冷能效比、SEER 为季节加权能效比，须按标准工况与季节运行数据测算，本工具不计算。判据（COP 八级）：≥5 A+++ / ≥4 A++ / ≥3.5 A+ / ≥3 A / ≥2.5 B / ≥2 C / ≥1.5 D / 其余 E，该分级为按 COP 区间给出的自定义参考等级，不是认证能效等级。</div>
+      <div class="formula-eq">能效比与节电测算（本页代码口径）：输入为输出/输入功率（kW），COP=输出功率÷输入功率（倍），效率=COP×100（%）；联动量：总能耗=输入功率×运行小时（kW×h=kWh）、总费用=总能耗×电价；相对 100% 效率基准的差值=输出功率×小时−总能耗（正为节电、负为多耗，不截断为 0），节费/多费=差值绝对值×电价，节碳/多排=差值绝对值×0.581（kgCO₂，排放系数 0.581 kg CO₂/kWh，电网平均口径估算）。校验：输出/输入功率须 >0，留空、非有限数或 ≤0 报错中止；运行时长与电价须为 ≥0 的有限数值，留空或负值提示重填，0 为合法边界（0 小时＝不运行、0 元/kWh＝免电费）。本工具仅计算同一工况下的瞬时能效比 COP；EER 为额定单点制冷能效比、SEER 为季节加权能效比，须按标准工况与季节运行数据测算，本工具不计算。判据（COP 八级）：≥5 A+++ / ≥4 A++ / ≥3.5 A+ / ≥3 A / ≥2.5 B / ≥2 C / ≥1.5 D / 其余 E，该分级为按 COP 区间给出的自定义参考等级，不是认证能效等级。</div>
       <p class="formula-desc">计算设备能效比（COP）</p>
     </div>
 
@@ -265,12 +265,22 @@ function getGrade(cop) {
   return { g: 'E', c: '#B91C1C' };
 }
 
+function __eeRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __eeClear(){['energy_efficiencyTable','energy_efficiencyDiff','energy_efficiencyChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
 function calc() {
-  const out = +document.getElementById('output').value || 0;
-  const inp = +document.getElementById('input').value || 0;
-  const hours = +document.getElementById('hours').value || 0;
-  const price = +document.getElementById('price').value || 0;
-  if (out <= 0 || inp <= 0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的输出/输入数值</p>'; ToolBox.showToast(i18nText(), 'error'); return; } // EFFCLR
+  var outR=__eeRaw('output'), inR=__eeRaw('input'), hR=__eeRaw('hours'), pR=__eeRaw('price');
+  var out=Number(outR), inp=Number(inR), hours=Number(hR), price=Number(pR);
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  if(outR===''||inR===''||!Number.isFinite(out)||!Number.isFinite(inp)||out<=0||inp<=0){
+    __eeClear();
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__en?'Please enter output and input power greater than 0.':'请填写大于 0 的输出/输入数值')+'</p>';
+    ToolBox.showToast(i18nText(), 'error'); return;
+  }
+  if(hR===''||pR===''||!Number.isFinite(hours)||!Number.isFinite(price)||hours<0||price<0){
+    __eeClear();
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__en?'Run hours and price must be valid non-negative numbers (0 means no operation / free electricity); please fill in blank fields.':'运行时长与电价须为不小于 0 的有效数值：留空须补填，负值无效；填 0 表示不运行或免电费，可正常计算。')+'</p>';
+    return;
+  } // EFFCLR
 
   const cop = out / inp;
   const efficiency = cop * 100; // 简化百分比

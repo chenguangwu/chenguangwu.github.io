@@ -225,10 +225,19 @@
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __wppRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __wppValid(){
+  var rhoR=__wppRaw('rho'), AR=__wppRaw('A'), vR=__wppRaw('v');
+  if(rhoR===''||AR===''||vR==='')return false;
+  var rho=Number(rhoR),A=Number(AR),v=Number(vR);
+  if(!Number.isFinite(rho)||!Number.isFinite(A)||!Number.isFinite(v))return false;
+  return rho>0&&A>0&&v>=0;
+}
+function __wppClear(){['wind_power_physicsTable','wind_power_physicsDiff','wppChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
+            if(!__wppValid()){__wppClear();var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Air density and swept area must be greater than 0, and wind speed cannot be negative. Blank or non-numeric fields must be re-entered.':'空气密度与扫风面积须大于 0，风速不能为负。留空或非数值须重填。')+'</p>');return;}
             const rho=num('rho'),A=num('A'),v=num('v');
-            if(!(rho>0&&A>0)||v<0){var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Air density and swept area must be greater than 0, and wind speed cannot be negative.':'空气密度与扫风面积须大于 0，风速不能为负。')+'</p>');return;}
             const P=0.5*rho*A*v*v*v;
             const __g1=dataGrid([
                 [P.toFixed(2),'风能功率 P (W)'],
@@ -248,7 +257,7 @@ function __wind_power_physicsExtras(){
     if (typeof TBKit === 'undefined') return;
     var rho=num('rho'),A=num('A'),v=num('v');
     var P=0.5*rho*A*v*v*v;
-    if (!isFinite(__wind_power_physicsNum('rho')) || !isFinite(__wind_power_physicsNum('A')) || !isFinite(__wind_power_physicsNum('v'))) return;
+    if(!__wppValid()){ __wppClear(); return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#wind_power_physicsTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -265,6 +274,7 @@ function __wind_power_physicsExtras(){
 }
 function __wind_power_physicsExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__wppValid()){ __wppClear(); return; }
     try { TBKit.util.exportTable('#wind_power_physicsTable','wind-power-physics.csv'); } catch(e){}
 }
 function __wind_power_physicsPresets(){
@@ -322,6 +332,7 @@ else document.addEventListener('DOMContentLoaded', __wind_power_physicsBoot);
 </section>
 <script>
 function __wppSweep(){
+  if(!__wppValid())return null;
   var rho=num('rho'), A=num('A');
   if(!isFinite(rho)||!isFinite(A)||rho<=0||A<=0)return null;
   var labels=[],dP=[],dQ=[];
@@ -336,7 +347,7 @@ function __wppSweep(){
 }
 function __wppChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__wppSweep(); if(!s)return;
+  var s=__wppSweep(); if(!s){var __h=document.getElementById('wppChart');if(__h)__h.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#wppChart',{xValues:s.labels.map(Number),title:en?'Wind power vs wind speed (P ∝ v³)':'风能功率随风速变化（P ∝ v³）',labels:s.labels,series:[{name:en?'Wind power P (kW)':'风能功率 P (kW)',data:s.dP.map(function(x){return Math.round(x/10)/100;})}]});
 }
