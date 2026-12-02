@@ -1358,6 +1358,46 @@ const CASES = [
     expect: ["SSSCOPE OK"],
     ref: "第14批·按键作用域回归锁：方向键/空格监听只挂在带 tabindex 的画布上，复用 isControlTarget 守卫放行 INPUT/SELECT/TEXTAREA/BUTTON/A/可编辑区；document 上不再有全局 keydown/keyup 截获，避免妨碍正文滚动、输入框光标与按钮空格激活。"
   },
+
+  // ── 第15批·1a2b 算例 5072 vs 5678 应为 2A0B ──────────────────
+  {
+    slug: "fun/1a2b-guess",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('5678→2A0B（5 与 7 位置都对）')>=0&&h.indexOf('5678→1A1B')<0&&h.indexOf('7 数字对位置错')<0;document.getElementById('__tbProbe').textContent='G2EX '+(ok?'OK':'BAD');"],
+    expect: ["G2EX OK"],
+    ref: "第15批·算例反馈回归锁：答案 5072、猜 5678 时 5 与 7 均位置正确，按页面 score() 实跑为 2A0B；旧正文误写 1A1B 并称 7 错位。源码锚定新算例串且旧 1A1B/错位表述不残留。"
+  },
+
+  // ── 第15批·每日谜语英文题库 ──────────────────────────────────
+  {
+    slug: "fun/daily-riddle",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));var ok=src.indexOf('var RIDDLES_EN')>=0&&src.indexOf('What has hands but cannot clap?')>=0&&src.indexOf('function sourceBank()')>=0&&src.indexOf('langTag')>=0;document.getElementById('__tbProbe').textContent='DRBANK '+(ok?'OK':'BAD');"],
+    expect: ["DRBANK OK"],
+    ref: "第15批·英文题库回归锁：英文态须有独立英文题库 RIDDLES_EN（谜面/答案/解析均英文，不依赖汉字构形），sourceBank 按界面语言取池，日期+难度+语言做种子保证同日同题；旧实现仅中文题库，英文态直接呈现中文谜面。"
+  },
+
+  // ── 第15批·每日谜语看答案后不计分 ────────────────────────────
+  {
+    slug: "fun/daily-riddle",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));var ok=src.indexOf('state.voided[key]=true')>=0&&src.indexOf('voided: isVoid')>=0&&src.indexOf('var isVoid = voidedToday')>=0&&src.indexOf('gained = isVoid? 0')>=0&&src.indexOf('if(h.voided) return;')>=0;document.getElementById('__tbProbe').textContent='DRVOID '+(ok?'OK':'BAD');"],
+    expect: ["DRVOID OK"],
+    ref: "第15批·揭晓作废回归锁：点「揭晓答案」写入 state.voided 标记，快照与历史均带 voided；提交分支 isVoid 时 gained=0、不推进连击、不计入战绩统计；旧实现答错看答案后重新输入仍得分并推进连击。"
+  },
+
+  // ── 第15批·序列记忆数字键作答 ────────────────────────────────
+  {
+    slug: "fun/sequence-memory",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/sequence-memory.html','utf8'));var ok=src.indexOf(\"document.addEventListener('keydown'\")>=0&&src.indexOf('Numpad')>=0&&src.indexOf('userClick(n)')>=0&&src.indexOf('aria-keyshortcuts')>=0&&src.indexOf('kbdHint')>=0&&src.indexOf('e.repeat')>=0;document.getElementById('__tbProbe').textContent='SEQKEY '+(ok?'OK':'BAD');"],
+    expect: ["SEQKEY OK"],
+    ref: "第15批·键盘数字回归锁：答题阶段主键盘 Digit0-9 与小键盘 Numpad0-9 复用同一 userClick 判定；忽略按键重复与表单聚焦态，pad 带 aria-keyshortcuts 与键位说明 kbdHint。旧实现只能点屏幕按钮，桌面键盘无法输入。"
+  },
+
+  // ── 第15批·谜语生成器描述收窄到真实能力 ──────────────────────
+  {
+    slug: "fun/riddle-generator",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/riddle-generator.html','utf8'));var over=src.indexOf('按关键词生成谜语')>=0||src.indexOf('词库加模板')>=0||src.indexOf('标注或淘汰')>=0||src.indexOf('模板组合生成')>=0;var ok=!over&&src.indexOf('筛选后随机抽题')>=0&&src.indexOf('no automatic disambiguation')>=0;document.getElementById('__tbProbe').textContent='RGCLAIM '+(ok?'OK':'BAD over='+over);"],
+    expect: ["RGCLAIM OK"],
+    ref: "第15批·描述超功能回归锁：页面实为固定题库按分类/关键词筛选后随机抽取，不做模板组合与自动消歧；搜索描述、正文、引据表与深度解析收窄口径，旧的『按关键词生成谜语/词库加模板组合生成/标注或淘汰多解』宣称不得残留。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);
