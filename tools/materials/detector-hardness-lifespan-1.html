@@ -173,8 +173,8 @@
 <li>抛丸效率：硬度与磨耗关系清理能力与消耗</li>
 <li>结果用途：三项全落在示例范围仅表示示例比对通过，不能用于验收</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">逐项判定：硬度 58~65HRC、磨耗量≤0.05g、使用寿命≥1000h；三项均满足为合格。硬度定清理力、磨耗量定自身损耗。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">硬度 60HRC（区间✓）、磨耗 0.03g（≤0.05 ✓）、寿命 1200h（≥1000 ✓）：三项全合格 → 合格。若磨耗升到 0.08g 则不合格，自身损耗过快。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">逐项判定：硬度 58~65HRC、磨耗量≤0.05g、使用寿命≥1000h；三项均在本页示例阈值内只标“示例比对通过”，不是标准合格结论。硬度定清理力、磨耗量定自身损耗。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">硬度 60HRC（区间✓）、磨耗 0.03g（≤0.05 ✓）、寿命 1200h（≥1000 ✓）：三项均在内 → 页面标“示例比对通过”。若磨耗升到 0.08g 则标“超出本页示例阈值”，仍须按适用标准复核。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>硬度 58~65HRC 为何是区间？</dt><dd>过高易碎裂、过低清理力不足；58~65HRC 为铸钢/钢丝切丸常用工作硬度窗口，须平衡韧性与耐磨。</dd>
@@ -221,27 +221,31 @@
 
 const stdItems=[{name:"硬度",unit:"HRC",id:"v1",op:"range",threshold:[58,65],stdDesc:"58~65HRC"},{name:"磨耗量",unit:"g",id:"v2",op:"<=",threshold:0.05,stdDesc:"≤0.05g"},{name:"使用寿命",unit:"h",id:"v3",op:">=",threshold:1000,stdDesc:"≥1000h"}];
 function calc(){
- var allPass=true;
+ var missing=0,invalid=0,allPass=true;
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
  html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">本页示例阈值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
  stdItems.forEach(function(item){
-  var val=parseFloat(document.getElementById(item.id).value)||0;
-  var pass=false;
-  if(item.op==="<="){pass=val<=item.threshold;}
-  else if(item.op===">="){pass=val>=item.threshold;}
-  else if(item.op==="range"){pass=val>=item.threshold[0]&&val<=item.threshold[1];}
-  if(!pass){allPass=false;}
-  var pc=pass?"var(--success)":"var(--danger)";var pt=pass?"合格":"不合格";
-  html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+val+' '+item.unit+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
+  var el=document.getElementById(item.id);var raw=el?String(el.value).trim():'';
+  var known=raw!=='',val=known?parseFloat(raw):NaN,valid=known&&isFinite(val)&&val>=0;
+  var pass=false,pc='var(--text-muted)',pt='待填写';
+  if(!known){missing++;}
+  else if(!valid){invalid++;pc='var(--danger)';pt='无效（须非负数值）';}
+  else if(item.op==='<='){pass=val<=item.threshold;pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';}
+  else if(item.op==='>='){pass=val>=item.threshold;pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';}
+  else if(item.op==='range'){pass=val>=item.threshold[0]&&val<=item.threshold[1];pc=pass?'var(--success)':'var(--danger)';pt=pass?'在内':'超出';}
+  if(!pass)allPass=false;
+  html+='<tr><td style="padding:8px;border:1px solid var(--border);">'+item.name+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+(known?(valid?val+' '+item.unit:'—'):'未填写')+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);">'+item.stdDesc+'</td><td style="padding:8px;text-align:center;border:1px solid var(--border);color:'+pc+';font-weight:600;">'+pt+'</td></tr>';
  });
  html+='</table>';
- var oc=allPass?"var(--success)":"var(--danger)";
- __dhlLastPass=allPass;
- var ot=allPass?"✅ 综合判定：合格":"❌ 综合判定：不合格";
+ var complete=(missing===0&&invalid===0);
+ var oc=(complete&&allPass)?'var(--success)':(missing>0||invalid>0)?'var(--warning)':'var(--danger)';
+ __dhlLastPass=(complete&&allPass);
+ var ot=complete?(allPass?'✅ 示例比对通过（非验收结论）':'❌ 至少一项超出本页示例阈值'):'⚠ 待补充：'+(missing?missing+' 项未填写':'')+(missing&&invalid?'，':'')+(invalid?invalid+' 项数值无效':'')+'，暂不作综合判定';
  html+='<p style="font-size:18px;font-weight:700;color:'+oc+';text-align:center;padding:12px;background:var(--result-bg);border-radius:8px;">'+ot+'</p>';
- if(allPass){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">所有检测项目均在本页示例阈值内，结果仅供自检，不作为验收依据</p>';}
- else{html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">部分项目超出本页示例阈值，请按适用标准复核并整改后重新检测</p>';}
- const __g1=html;document.getElementById("res").innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+ if(complete&&allPass){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">三项均在本页示例阈值内；这是示例自检，不是标准判定或验收结论。</p>';}
+ else if(complete){html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">至少一项超出本页示例阈值；请按适用标准复核试验条件，不能直接据此换料或判废。</p>';}
+ else{html+='<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">未填写不按 0 处理；请补齐三项实测值后再查看综合结果。</p>';}
+ document.getElementById("res").innerHTML=html;
 }
 function copyReport(){ToolBox.copyText(document.getElementById("res").innerText, i18nText('msg457'));}
 function resetForm(){

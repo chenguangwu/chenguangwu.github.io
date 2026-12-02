@@ -526,9 +526,9 @@ const CASES = [
       "ez": "42"
     },
     "expect": [
-      "积变化率 (%) 42.000000 平均正应变"
+      "12600.0000"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"ex\":\"42\",\"ey\":\"42\",\"ez\":\"42\"}，输出区含「积变化率 (%) 42.000000 平均正应变」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"ex\":\"42\",\"ey\":\"42\",\"ez\":\"42\"}，输出区含「12600.0000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "materials/young-from-kg",
@@ -586,8 +586,8 @@ const CASES = [
   { slug:"materials/elastic-energy-density", inputs:{"sig":"200e6","E":"-200e9"}, expect:["弹性模量 E 须为有限正数"], ref:"负模量旧实现输出负能量 -100 kJ/m3 并写历史；修复后拒绝。" },
   { slug:"materials/elastic-energy-density", inputs:{"sig":"0","E":"200e9"}, expect:["0.0"], ref:"零应力是合法输入：u=0，主结果应显示 0 而非空。" },
   { slug:"materials/elastic-energy-density", inputs:{"sig":"-200e6","E":"200e9"}, expect:["100.0"], ref:"压缩应力平方后与拉伸同值：u=100 kJ/m3，旧扫描因 sig<=0 不出图。" },
-  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"50","v2":"0.03","v3":"1200"}, expect:["综合判定：不合格","硬度","不合格"], ref:"硬度 50HRC 低于 58，单项失败必须传导到综合判定；旧历史按截断文本猜结论会误判通过。" },
-  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["综合判定：合格"], ref:"三项均在示例阈值内时综合判定合格。" },
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"50","v2":"0.03","v3":"1200"}, expect:["至少一项超出本页示例阈值","硬度","超出"], ref:"硬度 50HRC 低于 58，单项失败必须传导到综合结论；本页只标示例超出，不写标准不合格。" },
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["示例比对通过"], ref:"三项均在内只标示例比对通过，不是标准合格结论。" },
   { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"65"}, expect:["综合评分","示例评分（非实测、非认证）"], ref:"合法工况仍输出示例评分，但结论已降级为非实测、非认证。" },
   { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"150"}, expect:["超出范围"], ref:"湿度 150% 超出 0–100，旧实现仍生成评分与选材建议；修复后拒绝。" },
   { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"","v2":"65"}, expect:["超出范围"], ref:"空温度旧 getNum 转 0 后仍评分；修复后提示填写。" },
@@ -644,8 +644,23 @@ const CASES = [
   { slug:"materials/naimoxingpinggujisuan", inputs:{"v0":"55","v1":"0.3","v2":"5","v3":"1","vK":""}, expect:["演示估算"], ref:"留空时才回退演示式，并明确标注未标定。" },
   { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"100","L":"-0.05"}, expect:["必须为有限正值"], ref:"负厚度不得产生负热阻并写入明细。" },
   { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"-100","L":"0.05"}, expect:["-1000.0"], ref:"ΔT=T_hot−T_cold 为负时热流应为负，表示反向；不得取绝对值。" },
-  { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"0","L":"0.05"}, expect:["0.0"], ref:"零温差是合法工况，热流为零而非报错。" }
+  { slug:"materials/fourier-conduction", inputs:{"k":"50","A":"0.01","dT":"0","L":"0.05"}, expect:["0.0"], ref:"零温差是合法工况，热流为零而非报错。" },
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"-0.01","v3":"1200"}, expect:["无效（须非负数值）","暂不作综合判定"], ref:"负磨耗量无物理意义；不得按阈值判合格，也不得给综合结论。" },
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0","v3":"1200"}, expect:["示例比对通过"], ref:"磨耗量 0 是合法实测值，三项均在内只标示例比对通过，不写标准合格。" },
+  { slug:"materials/tensile-force-area", inputs:{"s":"250e6","A":"0"}, expect:["不适用（A=0）"], ref:"零面积时主载荷为 0 是数学边界，应力复算未定义，不得按 A||1 伪造 0 Pa。" },
+  { slug:"materials/tensile-force-area", inputs:{"s":"250e6","A":"-1e-4"}, expect:["截面积不能为负"], ref:"负面积无物理意义；工程截面应为正面积。" },
+  { slug:"materials/specific-weight", inputs:{"rho":"7850","g":"1"}, expect:["7850.0"], ref:"g 改为 1 m/s² 时 γ=7850 N/m³，证明重力加速度参与计算而非固定 9.81。" },
+  { slug:"materials/specific-weight", inputs:{"rho":"7850","g":"0"}, expect:["请填写重力加速度"], ref:"g=0 不合法，应拒绝而非输出零重度。" },
+  { slug:"materials/poisson-lateral", inputs:{"nu":"0.3","el":"-0.001"}, expect:["0.000300"], ref:"纵向压缩 el=-0.001 时横向应变 = -0.3×(-0.001)=+0.000300；图表扫描不得再要求 el>0。" },
+  { slug:"materials/poisson-ratio-calc", inputs:{"el":"-0.003","ea":"-0.01"}, expect:["-0.300"], ref:"压缩数据 ea=-0.01、el=-0.003 回算 ν=-0.300，符号与拉伸工况相反但合法。" },
+  { slug:"materials/poisson-ratio-calc", inputs:{"el":"-0.003","ea":"0"}, expect:["不能为 0"], ref:"ea=0 时 ν 无定义；不得在明细或历史生成 Infinity。" },
+  { slug:"materials/lifespan-25", inputs:{"vCool":"10","vDT":"300","vC":"100000","vBeta":"-0.6","vMat":"aluminum"}, expect:["C、β 尚未确认","不得用于工程寿命决策"], ref:"切换材料不会自动改变 C/β；未确认时必须给出警示。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"600","hvUnit":"HV","procType":"rough","workMat":"steel"}, expect:["钢（用户选择）","砂轮额定速度"], ref:"用户选择材质后应显示选择结果；伪“磨料硬度校验”应移除，改为查砂轮铭牌。" },
+  { slug:"materials/detector-hardness-lifespan", inputs:{"v1":"20","v2":"8","v3":"2500"}, expect:["三项均在本页参考阈值内","不是标准判定"], ref:"三项均在参考阈值内只标参考比对通过，不再称标准合格。" },
+  { slug:"materials/detector-hardness-lifespan", inputs:{"v1":"20","v2":"-1","v3":"2500"}, expect:["无效（须非负数值）","暂不作综合判定"], ref:"负莫氏硬度无意义；不得按 0 处理或给综合结论。" }
 ];
+;
+;
 ;
 ;
 ;
