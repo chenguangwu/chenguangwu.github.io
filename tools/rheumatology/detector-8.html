@@ -215,16 +215,26 @@
 </div>
 <script>
 function calc(){
-// RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
-var __rhReq=['screen','confirm','aptt'];
-if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写筛查/确证比值与 aPTT</p>';return;}
+// RHEMCLR：核心检验值留空/零/负/非有限值时不得给出阴阳性结论，也不以示例对照值补齐
+var __rhReq=['screen','confirm','normal','aptt','apttNormal'];
+function __rhClearStale(){
+  var tb=document.getElementById('detector_8Table'); if(tb) tb.innerHTML='';
+  var ch=document.getElementById('detector_8Chart'); if(ch) ch.innerHTML='';
+}
+for(var __ri=0;__ri<__rhReq.length;__ri++){
+  var __re=document.getElementById(__rhReq[__ri]);
+  var __raw=__re?String(__re.value).trim():'';
+  if(__raw===''){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写筛查/确认时间、正常对照与 aPTT 及对照</p>';__rhClearStale();return;}
+  var __n=Number(__raw);
+  if(!isFinite(__n)||__n<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 检验时间必须为大于 0 的有限数值，缺失/零/负值不足以判读</p>';__rhClearStale();return;}
+}
 
-  var screen=+document.getElementById('screen').value||0;
-  var confirm=+document.getElementById('confirm').value||1;
-  var normal=+document.getElementById('normal').value||35;
+  var screen=+document.getElementById('screen').value;
+  var confirm=+document.getElementById('confirm').value;
+  var normal=+document.getElementById('normal').value;
   var mixing=document.getElementById('mixing').value;
-  var aptt=+document.getElementById('aptt').value||0;
-  var apttNormal=+document.getElementById('apttNormal').value||32;
+  var aptt=+document.getElementById('aptt').value;
+  var apttNormal=+document.getElementById('apttNormal').value;
 
   var ratio=screen/confirm;
   var normalizedRatio=(screen/normal)/(confirm/normal);
@@ -419,7 +429,7 @@ function __detector_8ResText(){
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^(等待输入|请输入文本|请填写|检验时间必须|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);
 }
 function __detector_8Score(t){
