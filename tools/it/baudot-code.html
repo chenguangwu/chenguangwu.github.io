@@ -262,23 +262,39 @@ function enc(){
   let mode = 'LTRS';
   const codes = [];
   const dropped = [];
-  for(const ch0 of raw){
-    // 只把 ASCII 小写字母转大写；其余字符按原样查表，避免 ß→SS、ﬀ→FF 等 Unicode 大写展开绕过“不支持字符”检查。
-    const ch = (ch0 >= 'a' && ch0 <= 'z') ? ch0.toUpperCase() : ch0;
-    if(LTRS_REV[ch] !== undefined){
-      if(mode !== 'LTRS'){ codes.push(SHIFT_LTRS); mode = 'LTRS'; }
-      codes.push(LTRS_REV[ch]);
-    } else if(FIGS_REV[ch] !== undefined){
-      if(mode !== 'FIGS'){ codes.push(SHIFT_FIGS); mode = 'FIGS'; }
-      codes.push(FIGS_REV[ch]);
-    } else if(ch === '\n' || ch === '\r' || ch === ' '){
-      const idx = LTRS_REV[ch];
-      if(idx !== undefined){
+  function pushPlain(s){
+    for(const ch0 of s){
+      // 只把 ASCII 小写字母转大写；其余字符按原样查表，避免 ß→SS、ﬀ→FF 等 Unicode 大写展开绕过“不支持字符”检查。
+      const ch = (ch0 >= 'a' && ch0 <= 'z') ? ch0.toUpperCase() : ch0;
+      if(LTRS_REV[ch] !== undefined){
         if(mode !== 'LTRS'){ codes.push(SHIFT_LTRS); mode = 'LTRS'; }
-        codes.push(idx);
-      }
-    } else dropped.push(ch);
+        codes.push(LTRS_REV[ch]);
+      } else if(FIGS_REV[ch] !== undefined){
+        if(mode !== 'FIGS'){ codes.push(SHIFT_FIGS); mode = 'FIGS'; }
+        codes.push(FIGS_REV[ch]);
+      } else if(ch === '\n' || ch === '\r' || ch === ' '){
+        const idx = LTRS_REV[ch];
+        if(idx !== undefined){
+          if(mode !== 'LTRS'){ codes.push(SHIFT_LTRS); mode = 'LTRS'; }
+          codes.push(idx);
+        }
+      } else dropped.push(ch);
+    }
   }
+  // 方括号控制标记（[WRU]/[BELL]/[FIGS]/[LTRS]/[NUL]）作为控制码直接映射，避免与普通字母串混淆，支持无损往返。
+  const ctrlMap={WRU:9,BELL:11};
+  const tokenRe=/\[(WRU|BELL|FIGS|LTRS|NUL)\]/g;
+  let last=0, m;
+  while((m=tokenRe.exec(raw))!==null){
+    if(m.index>last) pushPlain(raw.slice(last,m.index));
+    const c=m[1];
+    if(c==='FIGS'){ codes.push(SHIFT_FIGS); mode='FIGS'; }
+    else if(c==='LTRS'){ codes.push(SHIFT_LTRS); mode='LTRS'; }
+    else if(c==='NUL'){ codes.push(0); }
+    else { if(mode!=='FIGS'){ codes.push(SHIFT_FIGS); mode='FIGS'; } codes.push(ctrlMap[c]); }
+    last=m.index+m[0].length;
+  }
+  if(last<raw.length) pushPlain(raw.slice(last));
   if(dropped.length){
     const list = Array.from(new Set(dropped)).map(function(c){
       const cp = c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0');
@@ -332,10 +348,12 @@ function dec(){
   let mode = 'LTRS';
   let result = '';
   for(const code of codes){
-    if(code === SHIFT_FIGS){ mode = 'FIGS'; continue; }
-    if(code === SHIFT_LTRS){ mode = 'LTRS'; continue; }
+    if(code === SHIFT_FIGS){ mode = 'FIGS'; result += '[FIGS]'; continue; }
+    if(code === SHIFT_LTRS){ mode = 'LTRS'; result += '[LTRS]'; continue; }
     const ch = mode === 'LTRS' ? LTRS[code] : FIGS[code];
-    if(ch && ch !== '\0') result += ch;
+    if(!ch || ch === '\0'){ result += '[NUL]'; continue; }
+    if(ch === 'WRU' || ch === 'BELL'){ result += '[' + ch + ']'; continue; }
+    result += ch;
   }
   output.value = result;
 }

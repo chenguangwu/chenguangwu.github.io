@@ -166,7 +166,8 @@
     <textarea id="input" placeholder="输入要编码的文本或要解码的 Base85 字符串...">Hello</textarea>
 
     <label style="margin-top:16px;" for="output">输出结果</label>
-    <textarea id="output" placeholder="结果将显示在这里..." readonly></textarea> <div id="base85_encodeTable"></div> <div id="base85_encodeDiff"></div> <div id="base85_encodeChart"></div> <div id="base85_encodeHist"></div>
+    <textarea id="output" placeholder="结果将显示在这里..." readonly></textarea>
+    <div id="b85Notice" class="formula-desc" style="margin:8px 0;color:var(--text-light);"></div> <div id="base85_encodeTable"></div> <div id="base85_encodeDiff"></div> <div id="base85_encodeChart"></div> <div id="base85_encodeHist"></div>
   </div>
 
   <div class="card">
@@ -347,9 +348,21 @@ function dec(){
   const text = document.getElementById('input').value.trim();
   if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter Base85 string to decode":"请输入要解码的 Base85 字符串"));
   document.getElementById('output').value='';
+  var notice=document.getElementById('b85Notice');
+  if(notice) notice.textContent='';
   try{
     const bytes = document.getElementById('variant').value === 'ascii85' ? decodeAscii85(text) : decodeZ85(text);
-    document.getElementById('output').value = new TextDecoder().decode(bytes);
+    let decoded;
+    try{
+      decoded = new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    }catch(u8e){
+      // 非合法 UTF-8：不静默替换为 �，改输出无损十六进制字节并明确提示不可按文本往返。
+      var hex=Array.prototype.map.call(bytes,function(b){return ('00'+b.toString(16)).slice(-2);}).join(' ');
+      document.getElementById('output').value=hex;
+      if(notice) notice.textContent=b85L('The decoded bytes are not valid UTF-8; the hex above is lossless byte data — re-encoding it as text will not restore the original.','解码得到的字节不是有效 UTF-8；上方十六进制为无损字节数据，按文本重新编码无法还原原内容。');
+      return;
+    }
+    document.getElementById('output').value=decoded;
   }catch(e){ alert(b85L('Decode failed: ','解码失败：') + e.message); }
 }
 

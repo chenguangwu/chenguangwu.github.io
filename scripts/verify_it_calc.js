@@ -1536,6 +1536,13 @@ const CASES = [
   },
   {
     slug: "it/base64-converter",
+    inputs: { input: "5L2g5aW9" },
+    clicks: ["decodeText();"],
+    expect: ["你好", "-25.0%"],
+    ref: "卡16：解码中文「你好」（输入 8 个编码字符、输出 6 个 UTF-8 字节），膨胀率按字节口径 (6-8)/8=-25.0%；旧实现用 UTF-16 码元 2 与输入字节 8 混算得 -75%。",
+  },
+  {
+    slug: "it/base64-converter",
     inputs: { input: "你好，世界" },
     clicks: ["encodeText();"],
     expect: ["5L2g5aW977yM5LiW55WM", "15 B"],
@@ -4150,6 +4157,18 @@ const CASES = [
     ref: "IT-N208 第226批：用户名含冒号（a:b）须阻止生成并提示 RFC 7617，不得产出 a:b:c 的令牌 YTpiOmM=；旧实现直接 Base64('a:b:c') 生成该令牌。探针绑输入串，默认态用户名无冒号 ⇒ 零逃生。",
   },
   {
+    slug: "it/basic-auth-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/basic-auth-generator.html','utf8');var i=h.indexOf(\"TBKit.history.mount('#basic_auth_generatorHist'\");var seg=h.slice(i,i+220);var ok=seg.indexOf('generate()')<0&&seg.indexOf('e.checked')<0&&seg.indexOf('function(rec){})')>=0;document.getElementById('__tbProbe').textContent='BAAHIST '+(ok?'OK':'BAD');"],
+    expect: ["BAAHIST OK"],
+    ref: "卡18：历史为脱敏日志，mount 回填回调不得恢复控件或重新生成凭据；旧实现按旧记录空字段清复选框并调 generate()。",
+  },
+  {
+    slug: "it/basic-auth-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/basic-auth-generator.html','utf8');var ok=h.indexOf('if(!token){')>=0&&h.indexOf('孤立代理字符')>=0&&h.indexOf('catch(eu)')>=0;document.getElementById('__tbProbe').textContent='BAAENC '+(ok?'OK':'BAD');"],
+    expect: ["BAAENC OK"],
+    ref: "卡18：b64 遇无效 Unicode 返回空串时必须清空全部输出并提示；URL 拼接 encodeURIComponent 包 try/catch，失败中断不得残留旧结果。",
+  },
+  {
     slug: "it/char-encoder",
     inputs: { input: " …—" },
     expect: ["常用 HTML 实体 &nbsp;&hellip;&mdash;"],
@@ -4567,6 +4586,26 @@ const CASES = [
     clicks: ["enc()"],
     expect: ["00011 11001 11011 10111"],
     ref: "独立复算：查码表 A=00011、B=11001、数字 1=10111 ⇒ 五个位组以空格连接。表体（32 行码表）恒在默认态出现，锚只取产物行。",
+  },
+  {
+    slug: "it/baudot-code",
+    inputs: { input: "[BELL]" },
+    clicks: ["enc()"],
+    expect: ["11011 01011"],
+    ref: "卡19：编码识别 [BELL] 控制标记 → FIGS 换档(27=11011)+BELL(11=01011)，不按普通字母串处理。",
+  },
+  {
+    slug: "it/baudot-code",
+    inputs: { input: "11011 01011" },
+    clicks: ["dec()"],
+    expect: ["[BELL]"],
+    ref: "卡19：BELL 控制码解码后输出可区分的 [BELL] 标记，不再显示为普通字母 BELL；与上一条共同覆盖往返。",
+  },
+  {
+    slug: "it/bcrypt",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/bcrypt.html','utf8');var ok=h.indexOf('var __bcryptSeq=0;')>=0&&h.indexOf('if(mySeq!==__bcryptSeq) return;')>=0;document.getElementById('__tbProbe').textContent='BCBSEQ '+(ok?'OK':'BAD');"],
+    expect: ["BCBSEQ OK"],
+    ref: "卡20（部分）：生成/校验均加序号守卫，旧任务迟到结果不得覆盖当前输入；Web Worker 迁移与执行取消方式待真机/架构裁断。",
   },
   {
     slug: "it/ascii-table",
@@ -16152,6 +16191,13 @@ const CASES = [
     clicks: ["enc()"],
     expect: ["<~!!~>"],
     ref: "同族交叉验证（另一页实现）：base85-encode 的全零末组本就正确（仅完整 4 字节组才用 'z'）⇒ <~!!~>；与 base64-converter 的修复后产物逐字节一致。Python base64.a85encode(adobe=True) 独立核对。",
+  },
+  {
+    slug: "it/base85-encode",
+    inputs: { input: "<~s8W-!~>" },
+    clicks: ["dec();var out=document.getElementById('output').value;var n=document.getElementById('b85Notice').textContent;document.getElementById('__tbProbe').textContent='B85UTF8 out='+out+' notice='+(n.indexOf('UTF-8')>=0?'Y':'N');"],
+    expect: ["B85UTF8 out=ff ff ff ff notice=Y"],
+    ref: "卡17：四个 FF 字节不是合法 UTF-8，fatal 解码失败后必须输出无损十六进制字节并给提示，不得静默替换为 �；Python a85decode 独立核对 ffffffff。",
   },
   {
     slug: "it/quoted-printable",

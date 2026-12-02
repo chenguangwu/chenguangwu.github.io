@@ -124,7 +124,6 @@
 <div class="tbk-tabbar" role="tablist">
   <button type="button" class="tbk-tab" data-pane="res">结果</button>
   <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
-  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
   <button type="button" class="tbk-tab" data-pane="his">历史</button>
 </div>
 <div class="card">
@@ -163,7 +162,7 @@
       </div>
     </div>
     <div class="toolbar" style="margin-top:12px;">
-      <div id="basic_auth_generatorPresets"></div><button class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__basic_auth_generatorExport()">导出明细 CSV</button>
+      <div id="basic_auth_generatorPresets"></div><button class="btn primary" onclick="generate()">生成</button><button class="btn" type="button" onclick="__basic_auth_generatorExport()">导出脱敏历史 CSV</button>
       <button class="btn" onclick="copyField('headerOut')">复制请求头</button>
       <button class="btn" onclick="copyField('tokenOut')">复制令牌</button>
     </div>
@@ -329,8 +328,18 @@ function generate(){
     return;
   }
   var token=b64(user+':'+pass);
+  if(!token){
+    clear();
+    out.innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Could not encode the credentials: invalid Unicode (lone surrogate).':'凭据无法编码：含无效 Unicode（孤立代理字符）。')+'</p>';
+    return;
+  }
   document.getElementById('headerOut').value='Authorization: Basic '+token;
-  document.getElementById('urlOut').value=showUrl?('https://'+encodeURIComponent(user)+':'+encodeURIComponent(pass)+'@example.com/'):'';
+  var urlOut='';
+  if(showUrl){
+    try{ urlOut='https://'+encodeURIComponent(user)+':'+encodeURIComponent(pass)+'@example.com/'; }
+    catch(eu){ urlOut=''; }
+  }
+  document.getElementById('urlOut').value=urlOut;
   document.getElementById('tokenOut').value=token;
   var html='<p>✅ '+(en?'Basic credentials generated (token ':'已生成 Basic 认证信息（令牌 ')+token.length+(en?' characters)':' 字符）')+'</p>';
   if(!pass){
@@ -384,21 +393,9 @@ function __basic_auth_generatorRender(keys,rk,en){
         });
         TBKit.matrix.table('#basic_auth_generatorTable',{head:head,rows:rows});
         TBKit.util.diffBox('#basic_auth_generatorDiff');
-        TBKit.history.mount('#basic_auth_generatorHist',function(rec){
-            __basic_auth_generator_skip=true;
-            try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                generate();
-            }catch(e2){}
-            __basic_auth_generator_skip=false;
-        });
+        // 历史为脱敏日志：只存令牌长度等摘要，不含用户名/密码/令牌，不提供回填；
+        // 点击历史条目不恢复凭据、也不重新生成，避免用户误以为得到旧记录对应的 Authorization。
+        TBKit.history.mount('#basic_auth_generatorHist',function(rec){});
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
             var v=parseFloat(arr[j].d.__tbScore);

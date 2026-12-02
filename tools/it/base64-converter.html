@@ -361,6 +361,7 @@
 <script>
 (function(){
   var currentAlgo = 'base64';
+  var __b64LastDir = 'encode';
   var HISTORY_KEY = 'base64_history';
   var MAX_HISTORY = 10;
 
@@ -442,14 +443,26 @@
     var inLen = input ? input.length : 0;
     var outLen = output ? output.length : 0;
     var inBytes = input ? getByteLength(input) : 0;
+    var outBytes = output ? getByteLength(output) : 0;
     document.getElementById('statInLen').textContent = inLen;
     document.getElementById('statOutLen').textContent = outLen;
     document.getElementById('statInSize').textContent = formatSize(inBytes);
-    if(inBytes > 0 && outLen > 0){
-      var ratio = ((outLen - inBytes) / inBytes * 100).toFixed(1);
-      document.getElementById('statRatio').textContent = (ratio >= 0 ? '+' : '') + ratio + '%';
+    if(__b64LastDir === 'decode'){
+      // 解码口径：输出 UTF-8 字节数 vs 输入编码字符数（编码输入为 ASCII），避免用 UTF-16 码元与字节混算。
+      if(inLen > 0 && outBytes > 0){
+        var ratioD = ((outBytes - inLen) / inLen * 100).toFixed(1);
+        document.getElementById('statRatio').textContent = (ratioD >= 0 ? '+' : '') + ratioD + '%';
+      } else {
+        document.getElementById('statRatio').textContent = '-';
+      }
     } else {
-      document.getElementById('statRatio').textContent = '-';
+      // 编码口径：输出编码字符数 vs 输入 UTF-8 字节数。
+      if(inBytes > 0 && outLen > 0){
+        var ratio = ((outLen - inBytes) / inBytes * 100).toFixed(1);
+        document.getElementById('statRatio').textContent = (ratio >= 0 ? '+' : '') + ratio + '%';
+      } else {
+        document.getElementById('statRatio').textContent = '-';
+      }
     }
   }
 
@@ -803,6 +816,7 @@
 
   function encodeText(){
     var input = document.getElementById('input').value;
+    __b64LastDir = 'encode';
     __b64ClearOutput();
     if(!input){ onInputChange(); return ToolBox.showToast(i18nText('toast.msg903'), 'warning'); }
     var urlSafe = document.getElementById('urlSafe').checked;
@@ -820,6 +834,7 @@
 
   function decodeText(){
     var input = document.getElementById('input').value.trim();
+    __b64LastDir = 'decode';
     __b64ClearOutput();
     if(!input){ onInputChange(); return ToolBox.showToast(i18nText('toast.msg906'), 'warning'); }
     var urlSafe = document.getElementById('urlSafe').checked;
