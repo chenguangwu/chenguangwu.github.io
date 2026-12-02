@@ -209,18 +209,19 @@ function setInvalid(el,invalid){
 }
 function readInt(id){
   var el=document.getElementById(id);
-  var raw=String(el.value==null?'':el.value).trim();
-  if(raw===''){setInvalid(el,false);return {v:0,bad:false,empty:true};}
+  var raw=(el.value||'').trim();
+  if(raw===''){setInvalid(el,true);return {v:0,ok:false};}
   var v=Number(raw);
-  var bad=!Number.isFinite(v)||!Number.isInteger(v)||v<0;
-  setInvalid(el,bad);
-  return {v:bad?0:v,bad:bad,empty:false};
+  if(!isFinite(v)||v<0||Math.floor(v)!==v){setInvalid(el,true);return {v:0,ok:false};}
+  setInvalid(el,false);return {v:v,ok:true};
 }
-function getNum(id){
+function readNum(id){
   var el=document.getElementById(id);
-  var v=parseFloat(el.value);
-  setInvalid(el,isNaN(v)||v<=0);
-  return isNaN(v)?0:v;
+  var raw=(el.value||'').trim();
+  if(raw===''){setInvalid(el,true);return {v:0,ok:false};}
+  var v=Number(raw);
+  if(!isFinite(v)||v<=0||v>100){setInvalid(el,true);return {v:0,ok:false};}
+  setInvalid(el,false);return {v:v,ok:true};
 }
 function binomialPAccept(n,Ac,p){
   if(p<=0)return 1.0;
@@ -250,15 +251,14 @@ function findProducerRisk(n,Ac,aql){
   return 1-binomialPAccept(n,Ac,aql);
 }
 function calc(){
-  var gN=readInt('v0'),gn=readInt('v1'),gAc=readInt('v2'),gd=readInt('v3');
-  var aqlPct=getNum('v4');
-  var intBad=[gN,gn,gAc,gd].some(function(x){return x.bad||x.empty;});
-  if(intBad||!isFinite(aqlPct)||aqlPct<=0){
+  var N=readInt('v0'),n=readInt('v1'),Ac=readInt('v2'),d=readInt('v3');
+  var aqlPct=readNum('v4');
+  if(!N.ok||!n.ok||!Ac.ok||!d.ok||!aqlPct.ok){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效参数：批量/样本/判定数/不合格数须为非负整数，AQL 须在 0.01–100 之间</p>';
     lastResult='';
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写批量 N、样本 n、判定数 Ac、不合格数 d 与有效 AQL；计数项须为非负整数，不能为空、负数或小数。</p>';
     return;
   }
-  var N=gN.v,n=gn.v,Ac=gAc.v,d=gd.v;
+  N=N.v;n=n.v;Ac=Ac.v;d=d.v;aqlPct=aqlPct.v;
   if(n>N){
     setInvalid(document.getElementById('v1'),true);
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">样本数 n 不能大于批量 N</p>';
