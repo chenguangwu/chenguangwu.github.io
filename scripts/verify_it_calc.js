@@ -1668,6 +1668,12 @@ const CASES = [
     ref: "文件名仅做 HTML 转义展示，不按 NaN/Infinity 数值判定；NaN.txt / Infinity.txt 等合法文件名不会被提前数值守卫拒绝。"
   },
   {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var m=h.indexOf('#md5Hist');var seg=h.slice(m,h.indexOf('var nums=',m));var ok=seg.indexOf('__privIds')>=0&&seg.indexOf('textInput')>=0&&seg.indexOf('hmacKey')>=0&&seg.indexOf('hmacInput')>=0&&/pe\.value=''/.test(seg)&&seg.indexOf('明文未存入历史')>=0;document.getElementById('__tbProbe').textContent='MD5RESTORE '+(ok?'OK':'BAD');"],
+    expect: ["MD5RESTORE OK"],
+    ref: "卡「MD5-历史恢复不能还原输入且结果未同步」：历史是隐私脱敏快照（仅存长度），恢复回调必须跳过并清空明文/密钥、给出未保存提示，不得用当前残留文本重算冒充历史结果。源码守卫：mount 段含私有 id 清理与提示文案。"
+  },
+  {
     slug: "it/sha",
     inputs: { textInput: "hello" },
     checks: ["sha-256"],
@@ -7206,6 +7212,12 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var i=h.indexOf('function checkClaims()');var seg=h.slice(i,h.indexOf('function refreshJwtClock'));var ok=seg.indexOf('Date.now() / 1000')>=0&&seg.indexOf('badTime')>=0&&seg.indexOf('JSON.parse(base64UrlDecode(parts[0]))')>=0;document.getElementById('__tbProbe').textContent='JPCLAIM '+(ok?'OK':'BAD');"],
     expect: ["JPCLAIM OK"],
     ref: "声明检查：按小数秒比较 exp/nbf（不再 Math.floor 截断整秒）；非数值时间声明给出「无效时间声明」告警；头部解析无效时清空声明表，定时刷新不再恢复旧声明。"
+  },
+  {
+    slug: "it/jwt-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/jwt-parser.html','utf8');var m=h.indexOf('#jwt_parserHist');var seg=h.slice(m,h.indexOf('var nums=',m));var ok=seg.indexOf('__privIds')>=0&&seg.indexOf('jwtInput')>=0&&seg.indexOf('secret')>=0&&seg.indexOf('genPayload')>=0&&/pe\.value=''/.test(seg)&&seg.indexOf('敏感原文未存入历史')>=0;document.getElementById('__tbProbe').textContent='JPRESTORE '+(ok?'OK':'BAD');"],
+    expect: ["JPRESTORE OK"],
+    ref: "卡「JWT解析器-历史仅保存长度却表现为可回填」：历史是脱敏只读快照，恢复回调必须跳过/清空令牌、密钥、载荷等敏感字段并提示重输，不得用当前残留令牌重新解析冒充所选记录结果。"
   },
   {
     slug: "it/jwt-parser",
@@ -16344,6 +16356,13 @@ const CASES = [
     "clicks": ["yamlToJson();var h=String(document.getElementById('json-output').textContent||'');document.getElementById('__tbProbe').textContent='Y2J '+((h.indexOf('\"items\"')>=0&&h.indexOf('\"one\"')>=0&&h.indexOf('\"ok\": true')>=0)?'OK':'BAD:'+h.slice(0,110));"],
     "expect": ["Y2J OK"],
     "ref": "第797批：YAML→JSON 必须支持嵌套序列与布尔类型。旧解析器在嵌套数组处抛 `arr.push is not a function`；现 loadAll + JSON.stringify。输入是 YAML 短横线，输出是 JSON 引号键 ⇒ 非回显。"
+  },
+  {
+    "slug": "it/yaml-formatter",
+    "inputs": { "input": "note: \"Infinity\"\nval: \"NaN\"" },
+    "clicks": ["formatYaml();var h=String(document.getElementById('output').textContent||'');document.getElementById('__tbProbe').textContent='YINF '+((h.indexOf('Infinity')>=0&&h.indexOf('NaN')>=0&&h.indexOf('计算结果含无效值')<0)?'OK':'BAD:'+h.slice(0,100));"],
+    "expect": ["YINF OK"],
+    "ref": "卡「YAML历史-合法文本触发数值错误」：标量文本 Infinity/NaN 是合法 YAML，输出必须原样保留；旧实现对整段结果 HTML 扫 NaN/Infinity 关键字命中即换成「计算结果含无效值」分支。输入是加引号文本，非默认样例。"
   },
   {
     slug: "it/url-parser",
