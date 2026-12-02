@@ -2986,6 +2986,27 @@ const CASES = [
     ref: "独立复算：用户 rwx=7、组 r-x=5、其他 rwx=7 ⇒ `757` 且符号位 `rwxr-xrwx`。checkbox 在桩内恒未勾（`inputs` 写 `checked` 不生效）⇒ 必须走这段 clicks；默认态（全勾 7）显示的是随机预设的另一组值，不命中。",
   },
   {
+    slug: "it/chmod-calculator",
+    // 回归：选 4755 后再选「文件 644」预设，特殊位必须一并重置并重算。
+    clicks: ["quick('4755');quick('644');document.getElementById('__tbProbe').textContent='CHMPRESET '+((document.getElementById('numOut').textContent==='644'&&!document.getElementById('suid').checked&&!document.getElementById('sgid').checked&&!document.getElementById('sticky').checked)?'OK':'BAD '+document.getElementById('numOut').textContent+' suid='+document.getElementById('suid').checked);"],
+    expect: ["CHMPRESET OK"],
+    ref: "独立复算：4755 置 setuid 后切到 644 预设 ⇒ 特殊位清零、结果 644。旧声明式预设只写九个普通权限复选框、不重算也不清特殊位 ⇒ 残留 setuid 得 4644，本锚不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // 回归：复制命令不得含尖括号占位符（Shell 会当输入重定向）。
+    clicks: ["quick('644');var __cp='';var __old=ToolBox.copyText;ToolBox.copyText=function(t){__cp=t;};copyPerm();ToolBox.copyText=__old;document.getElementById('__tbProbe').textContent='CHMCOPY '+((__cp==='chmod 644 file'&&__cp.indexOf('<')<0&&__cp.indexOf('>')<0)?'OK':'BAD:'+__cp);"],
+    expect: ["CHMCOPY OK"],
+    ref: "独立复算：复制命令须为 `chmod 644 file`，无 `<`/`>`。旧实现复制 `chmod 644 <file>`，尖括号在 Shell 中是重定向符 ⇒ 本锚不命中。",
+  },
+  {
+    slug: "it/chmod-calculator",
+    // 回归：1777 sticky 提示须写明例外与目录权限条件（中英双字典）。
+    clicks: ["quick('1777');var zh=String(window.__chmodTips&&window.__chmodTips['1777']);var en=String(window.__chmodTipsEn&&window.__chmodTipsEn['1777']);document.getElementById('__tbProbe').textContent='CHMSTICKY '+((zh.indexOf('目录属主')>=0&&zh.indexOf('特权进程')>=0&&zh.indexOf('写与执行')>=0&&zh.indexOf('仅属主可删除自己的文件')<0&&en.indexOf('directory owner')>=0&&en.indexOf('privileged process')>=0)?'OK':'BAD '+zh);"],
+    expect: ["CHMSTICKY OK"],
+    ref: "独立复算：sticky 目录条目仅可由条目属主、目录属主或特权进程删除/重命名，且需目录写与执行权限；旧文案「仅属主可删除自己的文件」遗漏例外与权限前提，本锚不命中。",
+  },
+  {
     slug: "it/regex-escape",
     inputs: { input: "a.b*c" },
     clicks: ["esc()"],
@@ -4769,6 +4790,22 @@ const CASES = [
     clicks: ["var cr=String.fromCharCode(13);var rows=parseCsvRows('a,b'+cr+'1,2');document.getElementById('__tbProbe').textContent='YAMLCR '+((rows.length===2&&rows[0][1]==='b'&&rows[1][1]==='2')?'OK':'FAIL');"],
     expect: ["YAMLCR OK"],
     ref: "单独 CR 记录边界：直接调用 parseCsvRows(`a,b\r1,2`) ⇒ 2 行、首行第二列 `b`、次行第二列 `2`；修复前 CR 被丢弃、两行合并，本锚不命中。默认示例为 LF。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 回归：显式引用的空串 "" 与空白 " " 必须保留；未引用的真正空行才丢弃。
+    inputs: { csv: '""\n" "\n\nx' },
+    clicks: ["var rows=parseCsvRows(document.getElementById('csv').value);document.getElementById('__tbProbe').textContent='YAMLEMPTY '+((rows.length===3&&rows[0][0]===''&&rows[1][0]===' '&&rows[2][0]==='x')?'OK':'FAIL n='+rows.length);"],
+    expect: ["YAMLEMPTY OK"],
+    ref: "独立复算：`\"\"`、`\" \"` 为引用字段须保留，空行未引用且 trim 为空才丢弃，`x` 保留 ⇒ 共 3 行。修复前单列空字段（含引用空串）被滤掉 ⇒ 只剩 1 行，本锚不命中。",
+  },
+  {
+    slug: "it/csv-to-yaml",
+    // 回归：无表头模式下引用空串仍输出一个空字符串数组项。
+    inputs: { csv: '""' },
+    clicks: ["document.getElementById('top_1').checked=true;calcTool();"],
+    expect: ['- [""]'],
+    ref: "独立复算：无表头单行引用空串 ⇒ `- [\"\"]`；修复前解析器滤掉该行 ⇒ YAML 输出为空，本锚不命中。",
   },
   {
     slug: "it/csv-to-yaml",
