@@ -354,6 +354,7 @@ function getPrefLabel(val) {
 
 function __spEn(){ try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
 
+var __soupOk=false;
 function calc() {
   var en = __spEn();
   var volRaw = String(document.getElementById('soupVol').value).trim();
@@ -367,6 +368,7 @@ function calc() {
   const __g3=getPrefLabel(sourPref);document.getElementById('sour-pref-val').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   if (volRaw === '' || !isFinite(vol) || vol <= 0) {
+    __soupOk=false;
     document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + (en?'Please enter a valid soup volume.':'请输入有效的汤量') + '</p>';
     return;
   }
@@ -377,11 +379,21 @@ function calc() {
 
   var existingRaw = String(document.getElementById('existingSalt').value).trim();
   var existingSalt = parseFloat(existingRaw);
-  if (!isFinite(existingSalt) || existingSalt < 0) existingSalt = 0;
+  if (existingRaw !== '' && (!isFinite(existingSalt) || existingSalt < 0)) {
+    __soupOk=false;
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + (en?'Existing salt must be a non-negative number; leave empty if unknown.':'原汤已有食盐需为非负数；未知请留空。') + '</p>';
+    return;
+  }
+  if (existingRaw === '') existingSalt = 0;
 
   var servingsRaw = String(document.getElementById('servings').value).trim();
   var servings = parseFloat(servingsRaw);
   var hasServings = servingsRaw !== '' && isFinite(servings) && servings >= 1;
+  if (servingsRaw !== '' && !hasServings) {
+    __soupOk=false;
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + (en?'Servings must be a number ≥ 1; leave empty for whole-pot basis.':'份数需为不小于 1 的数值；留空则只按整锅估算。') + '</p>';
+    return;
+  }
 
   var rules = tasteRules[currentTaste];
   // 应用偏好调整
@@ -458,6 +470,7 @@ function calc() {
       + '</div>';
   }
 
+  __soupOk=true;
   const __g5=html;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -537,6 +550,7 @@ function __soup_ratio_optimizerSnap(){
     return out;
 }
 function __soup_ratio_optimizerResText(){
+    if(!__soupOk) return '';
     var r=document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
