@@ -268,12 +268,26 @@ function getM(r,c){
   return {m:m,raws:raws};
 }
 function escHTML(v){ return String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-// 对称判定：安全整数内按数值比较（1 与 1.0 视为相等）；超出安全整数范围按原始字符串精确比较，
-// 避免两个不同的超大整数被 IEEE-754 折成同一数值而误判对称。
+// 对称判定：按十进制规范形式比较（符号 + 去前导/尾随零的数字串 + 指数），
+// 避免 0.5/0.50 这类不同书写被字符串比较误判不等，也避免 1.00000000000000001 被
+// IEEE-754 舍入成 1 而误判相等；超长/不可解析时回退原始字符串精确比较。
+function __decCanon(s){
+  var str=String(s==null?'':s).trim().toLowerCase();
+  if(str===''||str.length>60) return null;
+  var m=str.match(/^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?$/);
+  if(!m) return null;
+  var sign=m[1]==='-'?-1:1;
+  var intg=(m[2]||'0').replace(/^0+/,'')||'0', frac=(m[3]||'').replace(/0+$/,''), exp=m[4]?parseInt(m[4],10):0;
+  if(!isFinite(exp)) return null;
+  var digits=(intg+frac).replace(/^0+/,'')||'0';
+  if(digits==='0') sign=1;
+  var e=exp+(intg.length-1)-frac.length;
+  return {sign:sign,digits:digits,exp:e};
+}
 function sameCell(x,y){
+  var cx=__decCanon(x), cy=__decCanon(y);
+  if(cx&&cy) return cx.sign===cy.sign&&cx.digits===cy.digits&&cx.exp===cy.exp;
   var sx=String(x==null?'':x).trim(), sy=String(y==null?'':y).trim();
-  var nx=Number(sx), ny=Number(sy);
-  if(Number.isFinite(nx)&&Number.isFinite(ny)&&Number.isSafeInteger(nx)&&Number.isSafeInteger(ny)) return nx===ny;
   return sx===sy;
 }
 function fmt(x){

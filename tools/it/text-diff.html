@@ -826,8 +826,18 @@ function buildUnifiedPatch() {
   currentDiff.forEach(chunk => {
     if (chunk.type === 'same') {
       const v = chunk.oldValue != null ? chunk.oldValue : (chunk.newValue || '');
-      const bothLast = chunk.oldIndex === oldLast && chunk.newIndex === newLast;
-      out += line(' ', v, bothLast, currentFinalNewline.old && currentFinalNewline.new);
+      const isOldLast = chunk.oldIndex === oldLast;
+      const isNewLast = chunk.newIndex === newLast;
+      if (isOldLast && isNewLast) {
+        out += line(' ', v, true, currentFinalNewline.old && currentFinalNewline.new);
+      } else if (isOldLast) {
+        // 该相同行只在旧文件末尾：旧侧无尾换行须单独标注，新侧后续还有行、不带旧侧标记。
+        out += line(' ', v, true, currentFinalNewline.old);
+      } else if (isNewLast) {
+        out += line(' ', v, true, currentFinalNewline.new);
+      } else {
+        out += line(' ', v, false, true);
+      }
     } else if (chunk.type === 'add') {
       out += line('+', chunk.newValue || '', chunk.newIndex === newLast, currentFinalNewline.new);
     } else if (chunk.type === 'remove') {
