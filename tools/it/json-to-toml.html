@@ -285,8 +285,51 @@ function tomlInferDates(){
   return !!(e&&e.checked);
 }
 function tomlQuote(v){
+  if(__tomlLoneSurrogate(v)) throw new Error('字符串含未配对代理字符，无法输出合法 TOML');
   // JSON.stringify 已转义 U+0000–U+001F；TOML 还禁止 DEL（U+007F），需单独补成 \u007F。
   return JSON.stringify(String(v)).replace(/\u007F/g, '\\u007F');
+}
+// 未配对 UTF-16 代理（孤立高/低代理）不是有效 Unicode 标量，TOML 不允许其转义。
+function __tomlLoneSurrogate(s){
+  if(typeof s !== 'string') return false;
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c>=0xD800&&c<=0xDBFF){
+      if(i+1>=s.length||!(s.charCodeAt(i+1)>=0xDC00&&s.charCodeAt(i+1)<=0xDFFF)) return true;
+      i++;
+    }else if(c>=0xDC00&&c<=0xDFFF){
+      return true;
+    }
+  }
+  return false;
+}
+// 扫描字符串外数字字面量：超安全整数、上溢 Infinity、下溢成 0 均无法无损写入 TOML。
+function __tomlRiskyNumbers(raw){
+  if(!raw) return [];
+  var risky=[], seg='', i=0, n=raw.length, inStr=false, esc=false;
+  function flushSeg(){
+    if(seg){
+      var re=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g, m;
+      while((m=re.exec(seg))!==null){
+        var lit=m[0], num=Number(lit);
+        var sig=lit.replace(/^-/,'').replace(/[eE].*$/,'').replace('.','').replace(/^0+/,'').replace(/0+$/,'');
+        var plainInt=!/[eE.]/.test(lit);
+        if(!isFinite(num)||(num===0&&sig)||(plainInt&&!Number.isSafeInteger(num))) risky.push(lit);
+      }
+      seg='';
+    }
+  }
+  for(;i<n;i++){
+    var c=raw[i];
+    if(inStr){
+      if(esc){esc=false;}else if(c==='\\'){esc=true;}else if(c==='"'){inStr=false;}
+      continue;
+    }
+    if(c==='"'){flushSeg();inStr=true;continue;}
+    seg+=c;
+  }
+  flushSeg();
+  return risky;
 }
 function tomlVal(v){
   if(v === null) throw new Error('TOML 没有 null 类型：请先移除该字段或改为空字符串 / 0');
@@ -305,17 +348,20 @@ function tomlVal(v){
   return JSON.stringify(String(v));
 }
 function tomlKey(k){
+  if(__tomlLoneSurrogate(k)) throw new Error('键名含未配对代理字符，无法输出合法 TOML');
   return /^[A-Za-z0-9_-]+$/.test(k) ? k : tomlQuote(k);
 }
 // IT-N200：缩进下拉真正参与输出。depth 只影响排版，不改变 TOML 语义。
 function toToml(v, prefix, depth, unit){
+  if(v == null || typeof v !== 'object') return '';
   prefix = prefix || '';
   depth = depth || 0;
   if(unit === undefined) unit = getIndent();
   const pad = unit.repeat(depth);
   let s = '';
-  const scalar = {}, tables = {};
-  for(const k in v){
+  const scalar = Object.create(null), tables = Object.create(null);
+  for(const k of Object.keys(v)){
+    if(!Object.prototype.hasOwnProperty.call(v,k)) continue;
     const val = v[k];
     if(val && typeof val === 'object' && !Array.isArray(val)){ tables[k] = val; }
     else if(Array.isArray(val) && val.length && val.every(x => x && typeof x === 'object' && !Array.isArray(x))){ tables[k] = val; }
@@ -332,24 +378,32 @@ function toToml(v, prefix, depth, unit){
   }
   return s;
 }
+function __tomlCheckRaw(raw){
+  var risky=__tomlRiskyNumbers(raw);
+  if(risky.length) throw new Error('输入含精度风险数值（'+risky.slice(0,5).join('、')+'）：大整数舍入、上溢 Infinity 或下溢为 0，无法无损写入 TOML');
+}
 function doToml(){
   setErr('');
   try{
-    const data = JSON.parse(document.getElementById('input').value);
+    const raw=document.getElementById('input').value;
+    const data = JSON.parse(raw);
     if(typeof data !== 'object' || Array.isArray(data) || data === null) throw new Error('需要 JSON 对象');
+    __tomlCheckRaw(raw);
     setOut(toToml(data).trim());
     setErr('✅ 转换成功');
-  }catch(e){ setErr('❌ ' + e.message); }
+  }catch(e){ setOut(''); setErr('❌ ' + e.message); }
 }
 function doMinToml(){
   setErr('');
   try{
-    const data = JSON.parse(document.getElementById('input').value);
+    const raw=document.getElementById('input').value;
+    const data = JSON.parse(raw);
     if(typeof data !== 'object' || Array.isArray(data) || data === null) throw new Error('需要 JSON 对象');
+    __tomlCheckRaw(raw);
     const min = toToml(data).split('\n').filter(l => l.trim()).join('\n');
     setOut(min);
     setErr('✅ 压缩转换');
-  }catch(e){ setErr('❌ ' + e.message); }
+  }catch(e){ setOut(''); setErr('❌ ' + e.message); }
 }
 function doValidate(){ doToml(); }
 // IT-N200：删掉重复注入的一组同名函数（后者会静默覆盖前者），只留一份；成功态给绿色 ok 类
