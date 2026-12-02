@@ -338,7 +338,8 @@ const CASES = [
   "clicks": ["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/fermentation-time.html','utf8');var ok=src.indexOf('Lower estimate (−10%)')>=0&&src.indexOf('Upper estimate (+10%)')>=0&&src.indexOf('示意下沿')<0&&src.indexOf('示意上沿')<0;document.getElementById('__tbProbe').textContent='FT '+(ok?'OK':'BAD');"],
   "expect": ["FT OK"],
   "ref": "英文动态范围标签直接输出 Lower/Upper estimate，不依赖一次性静态翻译；源码不得残留中文示意下沿/上沿。"
-}
+},
+{ slug:"baking/mold-volume", clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/baking/mold-volume.html','utf8');var ok=src.indexOf('function __mvApply(i){')>=0&&src.indexOf(\"captureDims('from'); captureDims('to');\")>=0&&src.indexOf('__mvPresetUndo={')>=0&&src.indexOf('depthMode')>=0&&src.indexOf('按实际深度面糊量')>=0;document.getElementById('__tbProbe').textContent='MOLDP3B '+(ok?'OK':'BAD');"], expect:["MOLDP3B OK"], ref:"p3b：顶部场景预设套用前同样捕获两侧草稿并建撤销快照；实际深度模式下结果提示/复制/CSV 标注按深度口径分流，不再统称 65% 假设填充。" }
 
 ];
 async function main() {

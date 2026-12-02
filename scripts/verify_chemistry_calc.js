@@ -660,6 +660,12 @@ const CASES = [
     "clicks": ["var fs=globalThis.__tbFs;var names=['detector-concentration','detector-concentration-1','detector-concentration-2'];var bad=[];names.forEach(function(n){var h=fs.readFileSync(process.cwd()+'/tools/chemistry/'+n+'.html','utf8');if(h.indexOf('标准要求')>=0||h.indexOf('符合标准要求')>=0||h.indexOf('标准值依据')>=0||/GB\\/T (6144|5750|9724|19077)/.test(h))bad.push(n);});var ok=bad.length===0;document.getElementById('__tbProbe').textContent='DEMOTHRESH '+(ok?'OK':'BAD '+bad.join(','));"],
     "expect": ["DEMOTHRESH OK"],
     "ref": "消毒/切削液/粉体三检测页阈值未经逐条产品-标准-条款核实：表头改「演示参考范围」，结论不再称符合标准要求，子标签去掉未核实的 GB/T 编号，说明注明演示阈值不代表产品合格。源码探针断言三页无残留标准要求/标准值依据/未核实 GB/T 编号。"
+  },
+  {
+    slug:"chemistry/boiling-point-elevation",
+    clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/boiling-point-elevation.html','utf8');var ok=h.indexOf('溶液沸点 = T_b0 + ΔT_b')>=0&&h.indexOf('纯溶剂沸点 T_b0')>=0&&h.indexOf('100 + ΔT_b')<0;document.getElementById('__tbProbe').textContent='BPEP3B '+(ok?'OK':'BAD');"],
+    expect:["BPEP3B OK"],
+    ref:"p3b：公式说明与结果口径统一为输入纯溶剂沸点 T_b0 基准，不再固定写 100°C/以水为基准；压力条件输入仍未提供，判读以 101325 Pa 为参考。"
   }
 
 ];

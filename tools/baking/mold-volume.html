@@ -444,10 +444,13 @@ function calc(){
   var en=false;
   try{en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?!!TBKit.util.isEn():false;}catch(e){}
   if(!en){try{en=((document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0)||/(?:^|[?&])lang=en/i.test(location.search));}catch(e){}}
+  var basisTip = depthMode
+    ? (en?'Based on the actual batter depth and base area of both molds.':'按两侧实际面糊深度与底面积计算。')
+    : (en?'Volume-ratio estimate at the same fill ratio, not the same batter depth; enter both depths for a depth-based amount.':'按相同填充比例的容积比估算，不等同相同填充深度；需要按实际深度计算请在下方填写两侧面糊深度。');
   if(ratio>1.1){
-    html+=en?'<div class="tip-box tip-info">📈 Target mold is larger; use '+ (ratio*100).toFixed(0)+'% of the original batter (+'+((ratio-1)*100).toFixed(0)+'%). This is a volume-ratio estimate at the same fill ratio, not the same batter depth; enter both depths for a depth-based amount.</div>':'<div class="tip-box tip-info">📈 目标模具更大，需调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>（即增加 <strong>'+((ratio-1)*100).toFixed(0)+'%</strong>）；该比例按相同填充比例的容积比估算，不等同相同填充深度；需要按实际深度计算请在下方填写两侧面糊深度。</div>';
+    html+='<div class="tip-box tip-info">📈 '+(en?'Target mold is larger; use '+ (ratio*100).toFixed(0)+'% of the original batter (+'+((ratio-1)*100).toFixed(0)+'%). ':'目标模具更大，需调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>（即增加 <strong>'+((ratio-1)*100).toFixed(0)+'%</strong>）；')+basisTip+'</div>';
   }else if(ratio<0.9){
-    html+=en?'<div class="tip-box tip-warn">📉 Target mold is smaller; use '+ (ratio*100).toFixed(0)+'% of the original batter, This is a volume-ratio estimate at the same fill ratio, not the same batter depth.</div>':'<div class="tip-box tip-warn">📉 目标模具更小，需调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>；该比例按相同填充比例的容积比估算，不等同相同填充深度；需要按实际深度计算请在下方填写两侧面糊深度。</div>';
+    html+='<div class="tip-box tip-warn">📉 '+(en?'Target mold is smaller; use '+ (ratio*100).toFixed(0)+'% of the original batter. ':'目标模具更小，需调整至原配方的 <strong>'+(ratio*100).toFixed(0)+'%</strong>；')+basisTip+'</div>';
   }else{
     html+=en?'<div class="tip-box tip-success">✅ Volumes are close. If the batter depth is also similar, the original recipe can be used; otherwise adjust by the actual depth or target fill weight, not by volume alone.</div>':'<div class="tip-box tip-success">✅ 两个模具容积接近；若面糊填充深度也相近可按原配方，否则请按实际深度或目标面糊重量调整，不能只凭容积直接判定不调整。</div>';
   }
@@ -459,7 +462,8 @@ function copyScale(){
   if(!__mvState.ok){document.getElementById('scaleResult').innerHTML='<p style="color:var(--text-muted);text-align:center;">当前没有有效缩放比例可复制，请先修正模具尺寸。</p>';return;}
   var st=__mvState;
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-  ToolBox.copyText(en?('Mold volume '+fmtLocal(st.fromVol)+' ml : '+fmtLocal(st.toVol)+' ml; scale ×'+st.ratio.toFixed(2)):('模具容积比 '+fmtLocal(st.fromVol)+'ml : '+fmtLocal(st.toVol)+'ml，缩放比例 ×'+st.ratio.toFixed(2)));
+  var copyHead = st.depthMode ? (en?'Depth-based batter amount':'按实际深度面糊量') : (en?'Mold volume ratio':'模具容积比');
+  ToolBox.copyText(en?(copyHead+' '+fmtLocal(st.fromVol)+' ml : '+fmtLocal(st.toVol)+' ml; scale ×'+st.ratio.toFixed(2)):(copyHead+' '+fmtLocal(st.fromVol)+'ml : '+fmtLocal(st.toVol)+'ml，缩放比例 ×'+st.ratio.toFixed(2)));
 }
 
 function __mvExport(){
@@ -483,7 +487,9 @@ function __mvExport(){
       rows.push([en?'Scale ratio':'面糊缩放比例','× '+ratio.toFixed(2),note]);
       rows.push([en?'Source volume (ml)':'原模具容积 (ml)','',fmtLocal(fromVol)]);
       rows.push([en?'Target volume (ml)':'目标模具容积 (ml)','',fmtLocal(toVol)]);
-      rows.push([en?'Fill at 65% assumption (ml)':'按 65% 假设填充量 (ml)','65% × '+fmtLocal(toVol),fmtLocal(fillVol)]);
+      var fillLabel = __mvState.depthMode ? (en?'Batter at actual depth (ml)':'按实际深度面糊量 (ml)') : (en?'Fill at 65% assumption (ml)':'按 65% 假设填充量 (ml)');
+      var fillBasis = __mvState.depthMode ? (en?'Actual depth × base area':'实际深度 × 底面积') : ('65% × '+fmtLocal(toVol));
+      rows.push([fillLabel,fillBasis,fmtLocal(fillVol)]);
     }else{
       rows.push([en?'Note':'提示','',en?'Enter valid mold dimensions':'请输入有效的模具尺寸']);
     }
@@ -614,6 +620,9 @@ var __MV_SCEN=[
 function __mvApply(i){
   var p=__MV_SCEN[i];
   if(!p) return;
+  // 与手写预设一致：套用顶部场景预设前先捕获两侧草稿并建撤销快照，避免覆盖未保存的自定义尺寸。
+  captureDims('from'); captureDims('to');
+  __mvPresetUndo={shapes:{from:shapes.from,to:shapes.to},draft:JSON.parse(JSON.stringify(shapeDraft)),heights:JSON.parse(JSON.stringify(heightDraft))};
   ['from','to'].forEach(function(side){
     shapes[side]=p[side].shape;
     var box=document.getElementById(side+'Shapes');

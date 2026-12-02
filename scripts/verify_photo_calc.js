@@ -79,7 +79,7 @@ const CASES = [
 
   { slug: "photo/ev",
     inputs: { aperture: "-2.8", shutter: "0.01", iso: "100" },
-    expect: ["「aperture」不能为负值"],
+    expect: ["「光圈 f 值」不能为负值"],
     ref: "975 负光圈守卫：aperture=-2.8 平方后与正值同 EV，修复前掩盖非法输入；默认 2.8 不含该提示。" },
 
   { slug: "photo/field-of-view",
@@ -256,7 +256,7 @@ const CASES = [
   {
     slug: "photo/exposure-value",
     inputs: { n: "-2.8", t: "0.125", iso: "100" },
-    expect: ["「aperture」不能为负值"],
+    expect: ["「光圈 f」不能为负值"],
     ref: "975 负光圈守卫：n=-2.8 平方后与正值同 EV，修复前掩盖非法输入；默认 2.8 不含该提示。"
   },
   {
