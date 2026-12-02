@@ -10,3 +10,9 @@
 ## 建议及验证
 
 为解析结果、错误、变体及版本说明提供一致的语言资源，并随语言切换重绘当前结果。验证英文下有效 v1/v4/v5/v7、NIL、非法输入和切换语言后的状态；同时检查繁体。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：parseUuid() 动态结果全部双语化：uuidEn() + T(zh,en) 包裹变体名/版本名/字段标签/附加说明/NIL-是/否。
+- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。

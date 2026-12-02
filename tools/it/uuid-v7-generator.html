@@ -286,11 +286,17 @@ function gen(){
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('results').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('results').innerHTML=__h0;
   document.querySelectorAll('#results button').forEach((btn, i) => {
     btn.onclick = () => {
-      const code = btn.previousElementSibling.previousElementSibling || btn.previousElementSibling;
       const codes = document.querySelectorAll('#results code');
-      navigator.clipboard.writeText(codes[i].textContent).then(() => {
-        btn.textContent = '✅'; setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy":"复制"), 1500);
-      });
+      const t = codes[i] ? codes[i].textContent : '';
+      const en = typeof TBKit!=='undefined'&&TBKit.util.isEn();
+      const done = () => { btn.textContent = '✅'; setTimeout(() => btn.textContent = en ? 'Copy' : '复制', 1500); };
+      if(typeof ToolBox!=='undefined'&&typeof ToolBox.copyText==='function'){
+        Promise.resolve(ToolBox.copyText(t)).then(done).catch(()=>{});
+      }else if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(done).catch(()=>{ btn.textContent = en ? 'Failed' : '失败'; });
+      }else{
+        btn.textContent = en ? 'Failed' : '失败';
+      }
     };
   });
 }
@@ -299,7 +305,15 @@ function copyAll(){
   const codes = document.querySelectorAll('#results code');
   if(!codes.length) return;
   const text = Array.from(codes).map(c => c.textContent).join('\n');
-  navigator.clipboard.writeText(text).then(() => alert('已复制 ' + codes.length + ' 个 UUID'));
+  const en = typeof TBKit!=='undefined'&&TBKit.util.isEn();
+  const msg = en ? `Copied ${codes.length} UUID(s)` : `已复制 ${codes.length} 个 UUID`;
+  if(typeof ToolBox!=='undefined'&&typeof ToolBox.copyText==='function'){
+    ToolBox.copyText(text, msg);
+  }else if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>alert(msg)).catch(()=>alert(en?'Copy failed':'复制失败'));
+  }else{
+    alert(en?'Clipboard unavailable':'剪贴板不可用，请手动选择复制');
+  }
 }
 
 function clearAll(){

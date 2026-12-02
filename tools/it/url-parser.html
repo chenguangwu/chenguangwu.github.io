@@ -7,7 +7,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=dev,industry=it,icon=🔗,bg=#e0ffe0">
-<meta name="description" content="输入一个 URL 即自动拆解出协议、域名、路径、锚点与查询参数，参数以可视化列表呈现并支持编辑增删，最后一键重新拼装为标准 URL，便于调试链接">
+<meta name="description" content="输入一个 URL 自动拆解出协议、域名、端口、路径、查询参数与锚点，各字段可单独复制；构建页可独立填写协议、域名、端口、路径与参数，一键拼装为标准 URL，便于调试链接">
 <meta name="keywords" content="URL解析器,URL解析器在线,在线URL解析器,开发工具,IT开发,在线工具,免费工具,ToolBox">
 <meta name="robots" content="index,follow">
 <link rel="canonical" href="https://chenguangwu.github.io/tools/it/url-parser.html">
@@ -152,7 +152,7 @@
 
     <div id="tab-build" class="tab-content">
       <div class="input-row">
-        <div><label for="b-protocol">协议</label><select id="b-protocol"><option value="https:">https://</option><option value="http:">http://</option><option value="ftp:">ftp://</option><option value="ws:">ws://</option><option value="wss:">wss://</option></select></div>
+        <div><label for="b-protocol">协议</label><select id="b-protocol" onchange="buildUrl()"><option value="https:">https://</option><option value="http:">http://</option><option value="ftp:">ftp://</option><option value="ws:">ws://</option><option value="wss:">wss://</option></select></div>
         <div style="flex:2;"><label for="b-hostname">域名</label><input type="text" id="b-hostname" placeholder="www.example.com" oninput="buildUrl()"></div>
         <div><label for="b-port">端口</label><input type="number" id="b-port" placeholder="8080" oninput="buildUrl()"></div>
       </div>
@@ -248,10 +248,10 @@
 <li>拆出协议、主机、路径、查询、锚点。</li>
 <li>核对重定向规则：把 URL 拆开看清协议、主机、端口、路径与查询，确认规则匹配的是哪一部分。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">解析</div><div class="dd-ex-body">`https://ex.com:443/p?a=1&amp;b=2#top` → protocol=https, host=ex.com, port=443, path=/p, query=a=1&amp;b=2, hash=top。</div></div>
+<div class="dd-example"><div class="dd-ex-title">解析</div><div class="dd-ex-body">`https://ex.com:8080/p?a=1&amp;b=2#top` → protocol=https, host=ex.com:8080, port=8080, path=/p, query=a=1&amp;b=2, hash=top。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>默认端口要显示吗？</dt><dd>解析会保留显式端口；默认端口(80/443)常省略。</dd>
+<dt>默认端口要显示吗？</dt><dd>浏览器 URL API 会把 http:80、https:443 这类默认端口规范化为空，结构化的端口字段常显示为空；非默认端口（如 8080、8443）原样保留，完整 href 仍保留你输入的形态。</dd>
 <dt>为什么解析不出查询参数？</dt><dd>常见原因：查询串里有未编码的 #（会被当作片段标识符，其后内容不属于查询）、多个 ? 导致切分错误，或参数值里含 &amp; 却未编码。另外相对 URL 需先基于一个基准 URL 解析，直接解析会缺少协议与主机部分。</dd>
 </dl>
 </div>
@@ -410,7 +410,11 @@ function copyJson(){
   if(!parsed.href){ToolBox.showToast(en?'Parse a valid URL first':'请先解析有效 URL','warning');return;}
   const withCred=document.getElementById('optIncludeCreds')&&document.getElementById('optIncludeCreds').checked;
   const out=Object.assign({},parsed);
-  if(!withCred){delete out.username;delete out.password;}
+  if(!withCred){
+    delete out.username;delete out.password;
+    // href/origin 中仍可能携带 userinfo，省略凭据时一并去掉，避免完整地址回显 alice:secret@
+    out.href=redactUrl(out.href);
+  }
   ToolBox.copyText(JSON.stringify(out, null, 2), withCred ? (en?'JSON copied (includes username/password)':'JSON已复制（含用户名/密码）') : (en?'JSON copied (username/password omitted)':'JSON已复制（已省略用户名/密码）'));
 }
 function loadExample(){
@@ -482,9 +486,19 @@ function redactUrl(urlStr){
   try{
     const u=new URL(urlStr);
     u.username=''; u.password='';
-    const sensitive=/^(token|access_token|refresh_token|id_token|key|api_key|apikey|secret|password|passwd|pwd|sig|signature|auth|authorization|session|sessionid|code)$/i;
+    const sensitive=/^(token|access_token|refresh_token|id_token|auth_token|key|api_key|apikey|access_key|accesskey|secret|client_secret|api_secret|secret_key|password|passwd|pwd|sig|signature|auth|authorization|bearer|session|sessionid|code)$/i;
     const entries=[]; u.searchParams.forEach((v,k)=>entries.push([k,sensitive.test(k)?'***':v]));
     u.search=''; entries.forEach(([k,v])=>u.searchParams.append(k,v));
+    // 片段中也可能带令牌（如 #access_token=secret），同样按敏感键掩码；未列入白名单的参数无法识别，仍保持原样。
+    if(u.hash && u.hash.length>1){
+      const hp=u.hash.slice(1).split('&').map(function(seg){
+        const i=seg.indexOf('=');
+        if(i<0) return seg;
+        const k=seg.slice(0,i);
+        return sensitive.test(k)?k+'=***':seg;
+      });
+      u.hash=hp.join('&');
+    }
     return u.href;
   }catch(e){
     return String(urlStr).replace(/\/\/[^@/]+@/,'//');
@@ -574,7 +588,14 @@ function __url_parserSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        if(v!==''&&v!=null){
+            // 扩展自动快照不得绕过「保存完整地址」选项：未勾选时同样脱敏，避免把含凭据/令牌的原始 URL 写进本地历史
+            if(e.id==='urlInput'){
+                var fullOpt=document.getElementById('saveFullUrl')&&document.getElementById('saveFullUrl').checked;
+                if(!fullOpt){ try{ v=redactUrl(String(v)); }catch(e4){ v=String(v).replace(/\/\/[^@/]+@/,'//'); } }
+            }
+            out[e.id]=v;
+        }
     }
     return out;
 }
@@ -582,6 +603,8 @@ function __url_parserResText(){
     var r=document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    // 结果回显里可能带用户名/密码，进入扩展历史前先去掉 userinfo
+    t=t.replace(/\/\/[^/\s:@]+:[^/\s:@]+@/,'//');
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
     return t.slice(0,80);
@@ -621,7 +644,11 @@ function __url_parserRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                switchTab();
+                var hasBuild=false;
+                for(var k2 in rec){ if(String(k2).indexOf('b-')===0){hasBuild=true;break;} }
+                var btns=document.querySelectorAll('.tab-btn');
+                if(hasBuild){ switchTab('build',btns[1]); buildUrl(); }
+                else { switchTab('parse',btns[0]); parseUrl(); }
             }catch(e2){}
             __url_parser_skip=false;
         });
@@ -736,7 +763,7 @@ else document.addEventListener('DOMContentLoaded', __url_parserBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p data-zh="输入一个 URL 即自动拆解出协议、域名、路径、锚点与查询参数，参数以可视化列表呈现并支持编辑增删，最后一键重新拼装为标准 URL，便于调试链接">输入一个 URL 即自动拆解出协议、域名、路径、锚点与查询参数，参数以可视化列表呈现并支持编辑增删，最后一键重新拼装为标准 URL，便于调试链接</p>
+    <p data-zh="输入一个 URL 自动拆解出协议、域名、端口、路径、查询参数与锚点，各字段可单独复制；构建页可独立填写协议、域名、端口、路径与参数，一键拼装为标准 URL，便于调试链接">输入一个 URL 自动拆解出协议、域名、端口、路径、查询参数与锚点，各字段可单独复制；构建页可独立填写协议、域名、端口、路径与参数，一键拼装为标准 URL，便于调试链接</p>
     
       </div>
 </div>
@@ -751,7 +778,7 @@ else document.addEventListener('DOMContentLoaded', __url_parserBoot);
       "name": "默认端口要显示吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "解析会保留显式端口；默认端口(80/443)常省略。"
+        "text": "浏览器 URL API 会把 http:80、https:443 这类默认端口规范化为空，结构化的端口字段常显示为空；非默认端口（如 8080、8443）原样保留，完整 href 仍保留你输入的形态。"
       }
     },
     {

@@ -27,7 +27,8 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .tabs{display:flex;gap:4px;margin-bottom:16px;border-bottom:2px solid var(--border);padding-bottom:0;}
-.tab{padding:10px 18px;cursor:pointer;border-radius:8px 8px 0 0;font-size:14px;color:var(--text-light);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;}
+.tab{padding:10px 18px;cursor:pointer;border-radius:8px 8px 0 0;font-size:14px;color:var(--text-light);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;background:none;font:inherit;}
+.tab:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
 .tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
 .tab:hover{color:var(--primary);}
 .tab-content{display:none;}
@@ -163,7 +164,7 @@
   <ul class="formula-list">
     <li><b>格式</b>：128 位，标准表示为 8-4-4-4-12 共 36 个字符的十六进制串。</li>
     <li><b>v4</b>：完全随机生成（其中 122 位为随机位），最常用。</li>
-    <li><b>v1</b>：基于时间戳与随机节点，具备时间顺序性；随机节点按 RFC 9562 置组播位，不读取真实 MAC，但仍会暴露生成时间。</li>
+    <li><b>v1</b>：基于时间戳与随机节点，含生成时间信息；但标准字符串把时间戳低 32 位 time_low 排在最前，跨该字段回绕（约每 429.5 秒）或时钟回拨时，按字符串/字节字典序并不保证按生成时间递增，不宜直接当作数据库字典序递增 ID；随机节点按 RFC 9562 置组播位，不读取真实 MAC，但仍会暴露生成时间。</li>
     <li><b>v5</b>：基于命名空间与名称做 SHA-1 哈希，同一输入恒定得到同一 UUID。</li>
     <li><b>v7</b>：前 48 位写入 Unix 毫秒时间戳，其余为随机数；时间戳前缀有序，但同毫秒内不保证生成顺序，也不暴露 MAC 地址。</li>
     <li><b>BigInt</b>：v1 的 100ns 时间戳约为 1.4×10¹⁷，已超过 JS 安全整数上限，须用 BigInt 取位；同一毫秒内以 100ns 序号补足时序性。</li>
@@ -171,10 +172,10 @@
 </div>
 
     
-    <div class="tabs">
-      <div class="tab active" onclick="switchTab('generate')">生成 UUID</div>
-      <div class="tab" onclick="switchTab('parse')">解析 UUID</div>
-      <div class="tab" onclick="switchTab('history')">历史记录</div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="generate" role="tab" aria-selected="true" tabindex="0" onclick="switchTab('generate',this)" onkeydown="tabKey(event,'generate',this)">生成 UUID</button>
+      <button type="button" class="tab" data-tab="parse" role="tab" aria-selected="false" tabindex="0" onclick="switchTab('parse',this)" onkeydown="tabKey(event,'parse',this)">解析 UUID</button>
+      <button type="button" class="tab" data-tab="history" role="tab" aria-selected="false" tabindex="0" onclick="switchTab('history',this)" onkeydown="tabKey(event,'history',this)">历史记录</button>
     </div>
 
     <div id="tab-generate" class="tab-content active">
@@ -349,18 +350,33 @@
 const HISTORY_KEY = 'uuid_generator_history';
 const MAX_HISTORY = 50;
 
-function switchTab(tab) {
-  var ev = (typeof event !== 'undefined') ? event : null;
-  if (ev && ev.target) ev.target.classList.add('active');
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+function switchTab(tab, btn) {
+  // 先清除旧选中态，再按目标标签设置按钮与面板的 active，避免添加后被全量移除而失去高亮。
+  document.querySelectorAll('.tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected','false'); });
   document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  var target = btn || document.querySelector('.tab[data-tab="' + tab + '"]');
+  if (target) { target.classList.add('active'); target.setAttribute('aria-selected','true'); }
   document.getElementById('tab-' + tab).classList.add('active');
   if (tab === 'history') renderHistory();
 }
 
-document.getElementById('version').addEventListener('change', function() {
-  document.getElementById('v5-options').style.display = this.value === 'v5' ? 'flex' : 'none';
-});
+function tabKey(ev, tab, btn) {
+  if (!ev) return;
+  if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); switchTab(tab, btn); }
+  else if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+    var idx = tabs.indexOf(btn);
+    if (idx < 0) return;
+    var next = ev.key === 'ArrowRight' ? (idx + 1) % tabs.length : (idx - 1 + tabs.length) % tabs.length;
+    tabs[next].focus();
+    switchTab(tabs[next].dataset.tab, tabs[next]);
+  }
+}
+
+function syncV5Panel(){
+  document.getElementById('v5-options').style.display = document.getElementById('version').value === 'v5' ? 'flex' : 'none';
+}
+document.getElementById('version').addEventListener('change', syncV5Panel);
 
 function secureCrypto(){return (typeof crypto!=='undefined'&&crypto&&crypto.getRandomValues)?crypto:((typeof window!=='undefined'&&window.crypto&&window.crypto.getRandomValues)?window.crypto:null);}
 function generateUuidV4() {
@@ -619,14 +635,22 @@ function clearResult() {
 // IT-N409：校验与生成必须用同一个规范化结果，且只接受两种合法书写：
 // 8-4-4-4-12 连字符形式，或 32 位连续十六进制。旧实现先删掉所有 '-' 再数 32 位 hex，
 // 于是连字符错位（6ba7b810----9dad…）也被接受；首尾空格虽在入口 trim 过，生成时又取了未 trim 的原值。
+function stripBraces(uuid){
+  let s = String(uuid == null ? '' : uuid).trim();
+  const hasL = s.startsWith('{'), hasR = s.endsWith('}');
+  if (hasL !== hasR) return null; // 单侧花括号不合法
+  if (hasL && hasR) s = s.slice(1, -1);
+  return s;
+}
 function isValidUuid(uuid) {
-  const s = String(uuid == null ? '' : uuid).trim().replace(/^\{/, '').replace(/\}$/, '');
+  const s = stripBraces(uuid);
+  if (s === null) return false;
   return /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(s)
       || /^[0-9a-fA-F]{32}$/.test(s);
 }
 
 function normalizeUuid(uuid) {
-  const clean = String(uuid == null ? '' : uuid).trim().replace(/^\{/, '').replace(/\}$/, '').replace(/-/g, '').toLowerCase();
+  const clean = (stripBraces(uuid) || '').replace(/-/g, '').toLowerCase();
   return `${clean.slice(0,8)}-${clean.slice(8,12)}-${clean.slice(12,16)}-${clean.slice(16,20)}-${clean.slice(20,32)}`;
 }
 
@@ -640,68 +664,81 @@ function parseUuid() {
   }
   
   if (!isValidUuid(input)) {
-    const __h4=`<div class="info-box" style="background:#ffebee;border-color:#ef9a9a;color:#c62828;">无效的 UUID 格式</div>`;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){resultDiv.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultDiv.innerHTML=__h4;
+    const msg = uuidEn() ? 'Invalid UUID format' : '无效的 UUID 格式';
+    resultDiv.innerHTML=`<div class="info-box" style="background:#ffebee;border-color:#ef9a9a;color:#c62828;">${msg}</div>`;
     return;
   }
-  
+
+  const en = uuidEn();
+  const T = (zh, enTxt) => en ? enTxt : zh;
+
   const normalized = normalizeUuid(input);
   const parts = normalized.split('-');
   const version = parseInt(parts[2][0], 16);
   const variant = parseInt(parts[3][0], 16);
-  
-  let variantName = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知");
-  if (variant < 8) variantName = 'NCS 兼容（v0.x）';
-  else if (variant < 12) variantName = 'RFC 4122（标准）';
-  else if (variant < 14) variantName = 'Microsoft 兼容';
-  else variantName = '保留';
-  
-  let versionName = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown":"未知");
-  if (version === 1) versionName = '基于时间';
-  else if (version === 2) versionName = 'DCE 安全';
-  else if (version === 3) versionName = 'MD5 哈希';
-  else if (version === 4) versionName = '随机数';
-  else if (version === 5) versionName = 'SHA-1 哈希';
-  else if (version === 7) versionName = '时间有序随机';
-  
+
+  let variantName = T('未知', 'Unknown');
+  if (variant < 8) variantName = T('NCS 兼容（v0.x）', 'NCS compatible (v0.x)');
+  else if (variant < 12) variantName = T('RFC 4122（标准）', 'RFC 4122 (standard)');
+  else if (variant < 14) variantName = T('Microsoft 兼容', 'Microsoft compatible');
+  else variantName = T('保留', 'Reserved');
+
+  let versionName = T('未知', 'Unknown');
+  if (version === 1) versionName = T('基于时间', 'Time-based');
+  else if (version === 2) versionName = T('DCE 安全', 'DCE Security');
+  else if (version === 3) versionName = T('MD5 哈希', 'MD5 hash');
+  else if (version === 4) versionName = T('随机数', 'Random');
+  else if (version === 5) versionName = T('SHA-1 哈希', 'SHA-1 hash');
+  else if (version === 7) versionName = T('时间有序随机', 'Time-ordered random');
+
   const nilUuid = '00000000-0000-0000-0000-000000000000';
   const maxUuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff';
+  const variantRfc = variant >= 8 && variant < 12; // RFC 4122/9562 变体为 10xx
+  const knownVersions = {1:1,2:1,3:1,4:1,5:1,7:1};
   var extra = '';
   if (normalized === nilUuid) {
-    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>NIL UUID：</strong>全零标识，不代表时间、随机数或节点，无版本语义。</p></div>';
+    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>NIL UUID：</strong>' + T('全零标识，不代表时间、随机数或节点，无版本语义。','The all-zero identifier; carries no time, random node, or version semantics.') + '</p></div>';
   } else if (normalized === maxUuid) {
-    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>MAX UUID：</strong>全 F 标识（RFC 9562 保留），无版本语义。</p></div>';
+    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>MAX UUID：</strong>' + T('全 F 标识（RFC 9562 保留），无版本语义。','The all-F identifier (reserved by RFC 9562); carries no version semantics.') + '</p></div>';
+  } else if (!variantRfc) {
+    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>' + T('非 RFC 变体：','Non-RFC variant: ') + '</strong>' + T('不按 v1/v7 时间字段解读，版本位含义以该变体规范为准。','do not interpret v1/v7 time fields; the version-bit meaning follows that variant\'s specification.') + '</p></div>';
   } else if (version === 1) {
     var ticks = (BigInt('0x' + parts[2].slice(1) + parts[1] + parts[0]) * 1n) - 122192928000000000n;
     var ms = ticks / 10000n;
     var date = new Date(Number(ms));
     var node = parts[4];
+    var clockSeq = parseInt(parts[3], 16) & 0x3fff;
+    var dateStr = isFinite(date.getTime()) ? date.toISOString() : T('无法解析','unparseable');
     extra = '<div class="result-box" style="margin-top:12px;">'
-      + '<p><strong>v1 时间字段：</strong>time_low=' + parts[0] + '，time_mid=' + parts[1] + '，time_hi=' + parts[2].slice(1) + '</p>'
-      + '<p><strong>生成时间：</strong>' + (isFinite(date.getTime()) ? date.toISOString() : '无法解析') + '</p>'
-      + '<p><strong>clock_seq：</strong>' + parts[3].slice(1) + '（高 2 位为变体）</p>'
-      + '<p><strong>node：</strong>' + node + '（最低位为 1 表示随机节点/组播位，不读取真实 MAC）</p>'
+      + '<p><strong>' + T('v1 时间字段','v1 time fields') + '：</strong>time_low=' + parts[0] + '，time_mid=' + parts[1] + '，time_hi=' + parts[2].slice(1) + '</p>'
+      + '<p><strong>' + T('生成时间','Generated time') + '：</strong>' + dateStr + '</p>'
+      + '<p><strong>clock_seq：</strong>0x' + clockSeq.toString(16).padStart(3,'0') + T('（14 位；第四组首字符高 2 位为变体）',' (14 bits; the top 2 bits of the first hex digit are the variant)') + '</p>'
+      + '<p><strong>node：</strong>' + node + T('（最低位为 1 表示随机节点/组播位，不读取真实 MAC）',' (least significant bit 1 means random node/multicast bit; no real MAC is read)') + '</p>'
       + '</div>';
   } else if (version === 7) {
     var ms7 = parseInt(parts[0].slice(0, 8) + parts[1], 16);
     var d7 = new Date(ms7);
+    var d7Str = isFinite(d7.getTime()) ? d7.toISOString() : T('无法解析','unparseable');
     extra = '<div class="result-box" style="margin-top:12px;">'
-      + '<p><strong>v7 毫秒时间戳：</strong>' + ms7 + '（' + (isFinite(d7.getTime()) ? d7.toISOString() : '无法解析') + '）</p>'
-      + '<p><strong>随机位：</strong>第 7 字节低 4 位、第 9 字节低 6 位及后续 62 位；同毫秒内不保证生成顺序。</p>'
+      + '<p><strong>' + T('v7 毫秒时间戳','v7 millisecond timestamp') + '：</strong>' + ms7 + '（' + d7Str + '）</p>'
+      + '<p><strong>' + T('随机位','Random bits') + '：</strong>' + T('rand_a 为第 7 字节低 4 位与第 8 字节共 12 位；rand_b 为第 9 字节低 6 位与后续 7 字节共 62 位；同毫秒内不保证生成顺序。','rand_a is the low 4 bits of byte 7 plus all 8 bits of byte 8 (12 bits); rand_b is the low 6 bits of byte 9 plus the following 7 bytes (62 bits); order within the same millisecond is not guaranteed.') + '</p>'
       + '</div>';
   } else if (version === 4) {
-    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>v4 随机 UUID：</strong>除版本号与变体位外均为随机数，没有 time_low/clock_seq/node 语义。</p></div>';
+    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>v4 ' + T('随机 UUID','random UUID') + '：</strong>' + T('除版本号与变体位外均为随机数，没有 time_low/clock_seq/node 语义。','All bits except version and variant are random; no time_low/clock_seq/node semantics.') + '</p></div>';
+  } else if (knownVersions[version]) {
+    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>v' + version + ' ' + T('已知版本：','known version: ') + '</strong>' + T('本工具仅展示标准格式与版本/变体，不展开该版本的字段语义。','this tool shows only the standard format and version/variant; field semantics for this version are not expanded.') + '</p></div>';
   } else {
-    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>未知/保留版本：</strong>仅展示标准格式与原始字节，不能按 v1 字段解读。</p></div>';
+    extra = '<div class="result-box" style="margin-top:12px;"><p><strong>' + T('未知/保留版本','Unknown/reserved version') + '：</strong>' + T('仅展示标准格式与原始字节，不能按 v1 字段解读。','Only the standard format and raw bytes are shown; do not interpret as v1 fields.') + '</p></div>';
   }
 
   const __h5=`
     <div class="parse-grid">
-      <div class="parse-card"><div class="lbl">标准格式</div><div class="val">${normalized}</div></div>
-      <div class="parse-card"><div class="lbl">无分隔符</div><div class="val">${normalized.replace(/-/g, '')}</div></div>
-      <div class="parse-card"><div class="lbl">大写格式</div><div class="val">${normalized.toUpperCase()}</div></div>
-      <div class="parse-card"><div class="lbl">版本号</div><div class="val">${version} (${versionName})</div></div>
-      <div class="parse-card"><div class="lbl">变体</div><div class="val">${variantName}</div></div>
-      <div class="parse-card"><div class="lbl">NIL UUID</div><div class="val" style="font-size:12px;">${normalized === nilUuid ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是") : '否'}</div></div>
+      <div class="parse-card"><div class="lbl">${T('标准格式','Standard format')}</div><div class="val">${normalized}</div></div>
+      <div class="parse-card"><div class="lbl">${T('无分隔符','No separators')}</div><div class="val">${normalized.replace(/-/g, '')}</div></div>
+      <div class="parse-card"><div class="lbl">${T('大写格式','Uppercase')}</div><div class="val">${normalized.toUpperCase()}</div></div>
+      <div class="parse-card"><div class="lbl">${T('版本号','Version')}</div><div class="val">${(normalized===nilUuid||normalized===maxUuid) ? '—' : version + ' (' + versionName + ')'}</div></div>
+      <div class="parse-card"><div class="lbl">${T('变体','Variant')}</div><div class="val">${variantName}</div></div>
+      <div class="parse-card"><div class="lbl">NIL UUID</div><div class="val" style="font-size:12px;">${normalized === nilUuid ? T('是','Yes') : T('否','No')}</div></div>
     </div>` + extra;
   resultDiv.innerHTML = __h5;
 }
@@ -768,9 +805,13 @@ document.addEventListener('DOMContentLoaded',function(){
 var __uuid_generator_last=0,__uuid_generator_skip=false;
 function __uuid_generatorSnap(){
     var out={};
+    // 不进通用历史：v5 名称、命名空间等输入参数，以及只读输出里的完整 UUID 列表，
+    // 避免名称与批量结果在未明确提示的情况下写入本地通用历史。
+    var __private={name:1,namespace:1,output:1,parseInput:1};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
+        if(__private[e.id]) continue;
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
@@ -779,13 +820,8 @@ function __uuid_generatorSnap(){
     return out;
 }
 function __uuid_generatorResText(){
-    var r=document.getElementById('output');
-    if(!r) return '';
-    var isField=r.tagName==='INPUT'||r.tagName==='TEXTAREA'||r.tagName==='SELECT';
-    var t=((isField?r.value:r.textContent)||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    // 不把生成的完整 UUID 列表写入通用历史结果列（随机结果不可重现，且属批量输出）。
+    return '';
 }
 function __uuid_generatorScore(t){
     var s=String(t||'');
@@ -828,7 +864,9 @@ function __uuid_generatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                downloadAll();
+                syncV5Panel();
+                // 历史回填只恢复参数显示，不自动下载内存里的旧结果：随机 UUID 无法按参数重现，
+                // 避免界面参数已变却下载到另一批 lastUuids。
             }catch(e2){}
             __uuid_generator_skip=false;
         });
@@ -890,7 +928,7 @@ function __uuid_generatorPresets(){
     TBKit.preset.bar('#uuid_generatorPresets',[{label:'默认参数',labelEn:'Default',values:{'version':'v4', 'count':'1', 'namespace':'6ba7b810-9dad-11d1-80b4-00c04fd430c8', 'name':'example.com'}},
   {"label":"v4 随机10个","labelEn":"v4 random ×10","values":{"version":"v4","count":"10","uppercase":false,"noSeparator":false,"withBrackets":false}},
   {"label":"v5 命名空间","labelEn":"v5 namespace","values":{"version":"v5","count":"1","namespace":"6ba7b810-9dad-11d1-80b4-00c04fd430c8","name":"example.com","uppercase":true}},
-  {"label":"v1 无分隔大写","labelEn":"v1 no-sep upper","values":{"version":"v1","count":"5","uppercase":true,"noSeparator":true,"withBrackets":false}}],function(){ generateUuid(); });
+  {"label":"v1 无分隔大写","labelEn":"v1 no-sep upper","values":{"version":"v1","count":"5","uppercase":true,"noSeparator":true,"withBrackets":false}}],function(){ syncV5Panel(); generateUuid(); });
 }
 var __uuid_generator_f0=(typeof downloadAll==='function')?downloadAll:null;
 if(__uuid_generator_f0){

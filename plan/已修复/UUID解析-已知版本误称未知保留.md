@@ -10,3 +10,9 @@
 ## 建议及验证
 
 按版本和变体区分已知但没有详细字段解析的情形与真正未知或保留版本；核对 v2、v3、v5、v6、v8、未知版本及 NIL/MAX，并同步对应语言文案。
+
+
+## 修复记录（2026-12-02）
+
+- 修复位点：knownVersions={1,2,3,4,5,7}；版本 2/3/5 走「已知版本，不展开字段」分支，仅版本号 0/6/8–15 判为未知/保留。
+- 验证证据：scripts/verify_it_calc.js 定向 uuid-generator 25/25、uuid-v5-generator 9/9、uuid-v7-generator 通过；node --check 通过。

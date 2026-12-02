@@ -152,7 +152,7 @@
       <div style="flex:1;"></div>
       <label style="margin:0;font-size:13px;">
         模式
-        <select id="mode" style="padding:6px 10px;font-size:13px;">
+        <select id="mode" style="padding:6px 10px;font-size:13px;" onchange="__qeInvalidate()">
           <option value="uri">encodeURIComponent</option>
           <option value="full">encodeURI</option>
           <option value="form">application/x-www-form-urlencoded</option>
@@ -162,7 +162,7 @@
     </div>
 
     <label for="input">输入</label>
-    <textarea id="input" placeholder="输入要编码/解码的 URL 或文本...">https://example.com/search?q=你好 世界</textarea>
+    <textarea id="input" placeholder="输入要编码/解码的 URL 或文本..." oninput="__qeInvalidate()">https://example.com/search?q=你好 世界</textarea>
 
     <label style="margin-top:16px;" for="output">输出结果</label>
     <textarea id="output" placeholder="结果将显示在这里..." readonly></textarea>
@@ -174,8 +174,8 @@
     <div class="result-box">
       <p><strong>encodeURIComponent</strong>: 编码所有特殊字符（除 A-Za-z0-9-_.!~*'()）</p>
       <p><strong>encodeURI</strong>: 保留 URL 结构字符 (:/?#[]@!$&'()*+,;=)</p>
-      <p><strong>Form</strong>: 表单提交，空格 → +</p>
-      <p><strong>Query</strong>: 与 Form 类似，用于查询字符串</p>
+      <p><strong>Form</strong>: 按 application/x-www-form-urlencoded 序列化，空格 → +，除 A-Za-z0-9 - _ . * 外均编码（! ' ( ) ~ 转义为 %21 %27 %28 %29 %7E）</p>
+      <p><strong>Query</strong>: 逐键值对按 Form 规则编码，保留 &amp; 与 = 的参数分隔结构</p>
     </div>
   </div>
 
@@ -256,6 +256,19 @@
 </div>
 
 <script>
+var __qeValid=false;
+function __qeInvalidate(){
+  __qeValid=false;
+  var o=document.getElementById('output'); if(o) o.value='';
+  var b=document.getElementById('queryDecoded'); if(b) b.innerHTML='';
+}
+// application/x-www-form-urlencoded 百分号编码集：仅 A-Za-z0-9 - _ . * 不编码，空格写 +；! ' ( ) ~ 必须转义。
+function __qeFormEnc(s){
+  return encodeURIComponent(String(s==null?'':s))
+    .replace(/%20/g,'+')
+    .replace(/!/g,'%21').replace(/'/g,'%27')
+    .replace(/\(/g,'%28').replace(/\)/g,'%29').replace(/~/g,'%7E');
+}
 function enc(){
   const text = document.getElementById('input').value;
   if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text to encode":"请输入要编码的文本"));
@@ -264,14 +277,15 @@ function enc(){
   switch(mode){
     case 'uri': result = encodeURIComponent(text); break;
     case 'full': result = encodeURI(text); break;
-    case 'form': result = encodeURIComponent(text).replace(/%20/g,'+'); break;
+    case 'form': result = __qeFormEnc(text); break;
     case 'query': result = text.split('&').map(kv => {
       const idx = kv.indexOf('=');
-      if(idx === -1) return encodeURIComponent(kv);
-      return encodeURIComponent(kv.substring(0,idx)) + '=' + encodeURIComponent(kv.substring(idx+1));
-    }).join('&').replace(/%20/g,'+'); break;
+      if(idx === -1) return __qeFormEnc(kv);
+      return __qeFormEnc(kv.substring(0,idx)) + '=' + __qeFormEnc(kv.substring(idx+1));
+    }).join('&'); break;
   }
   document.getElementById('output').value = result;
+  __qeValid=true;
   __qeRender(null);
 }
 
@@ -311,13 +325,14 @@ function dec(){
         break;
     }
     document.getElementById('output').value = result;
+    __qeValid=true;
     __qeRender(queryRows);
-  }catch(e){ __qeRender(null); alert('解码失败：' + e.message); }
+  }catch(e){ __qeInvalidate(); alert('解码失败：' + e.message); }
 }
 
 function copyResult(ev){
   const v = document.getElementById('output').value;
-  if(!v) return;
+  if(!__qeValid || !v) return;
   const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
   navigator.clipboard.writeText(v).then(() => {
     if(btn){ btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"✅ Copied":"✅ 已复制"); setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy result":"复制结果"), 1500); }
@@ -325,8 +340,8 @@ function copyResult(ev){
 }
 
 function clearAll(){
+  __qeInvalidate();
   document.getElementById('input').value = '';
-  document.getElementById('output').value = '';
 }
 </script><script>
 // tool-intro折叠交互
