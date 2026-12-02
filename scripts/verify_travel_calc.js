@@ -576,7 +576,19 @@ const CASES = [
   "slug": "travel/currency-cheat-sheet",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"currency-card\"')>=0&&h.indexOf('aria-label=\"选择')>=0&&h.indexOf('<div class=\"currency-card\"')<0;document.getElementById('__tbProbe').textContent='CCSA11Y '+(ok?'OK':'BAD');"],
   "expect": ["CCSA11Y OK"],
-  "ref": "C片 币种卡片原为 onclick div，键盘无法选择。改为原生 button 并带币种名 aria-label，CSS 左对齐去 UA 背景。源码守卫断言；键盘选择后焦点与速查表定位真机复核。"
+  "ref": "C片 币种卡片原为 onclick div，键盘无法选择。改为原生 button 并带币种名 aria-label，CSS 重置按钮样式。源码守卫断言；键盘选择后焦点与速查表定位真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('演示参考汇率')>=0&&h.indexOf('not a live quote')>=0&&h.indexOf('内置数值仅为演示')>=0;document.getElementById('__tbProbe').textContent='CCSLIVE '+(ok?'OK':'BAD');"],
+  "expect": ["CCSLIVE OK"],
+  "ref": "内置固定汇率标注为演示参考汇率（非实时牌价、无基准日期），正文/FAQ/表格移除实时口径并提示买卖价差与手续费。源码守卫断言；英文态措辞真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('function fmtVal(v){return v.toFixed(2);}')>=0;document.getElementById('__tbProbe').textContent='CCSPREC '+(ok?'OK':'BAD');"],
+  "expect": ["CCSPREC OK"],
+  "ref": "外币换算结果不再按 10/10 以上取整或一位小数，统一保留两位小数（100÷7.20≈13.89），表格与 CSV 沿用同一精度。源码守卫断言；小面额/低汇率/大额金额舍入真机复核。"
 },
 {
   "slug": "travel/packing-list",
@@ -661,6 +673,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('Array.isArray(raw)')>=0&&h.indexOf('cities[c]')>=0&&h.indexOf('fmtLocalDate(tt)')>=0&&h.indexOf('data.tz')>=0&&h.indexOf(\"ToolBox.downloadText('world-timezone.csv'\")>=0;document.getElementById('__tbProbe').textContent='WTCVALID '+(ok?'OK':'BAD');"],
   "expect": ["WTCVALID OK"],
   "ref": "C片 ① 城市列表读取边界校验：JSON 合法但类型错误（null/对象）或含未知城市时不再中断初始化，过滤未知项并去重，空列表回退默认；② 导出补齐完整日期（年-月-日）、目标 IANA 时区与本机时区/源本地时刻，不再只用月日星期。源码守卫断言；损坏 JSON、类型错误、未知项、空列表及跨年/半小时时区导出真机复核。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('saveCities()')>=0&&h.indexOf('__tzManual')>=0&&h.indexOf('resetLive')>=0&&h.indexOf('usedFallback')>=0&&h.indexOf('date-aware IANA')>=0;document.getElementById('__tbProbe').textContent='WTCFIX '+(ok?'OK':'BAD');"],
+  "expect": ["WTCFIX OK"],
+  "ref": "存储异常不再中断列表刷新（saveCities 兜底并提示）；区分实时/手动模式，提供恢复实时入口；固定偏移回退给出不准提示；英文简介替换为真实功能描述。"
 }
 ];
 async function main() {
