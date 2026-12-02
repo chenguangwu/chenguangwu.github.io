@@ -135,7 +135,7 @@
      <h2 data-zh="🔮 能耗（统计/预测）仪表">🔮 Energy Consumption Dashboard</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="录入分项能耗做占比统计，并按历史序列用最小二乘线性趋势预测下一期用量。">Break down consumption by category, then forecast the next period with a least-squares trend.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 统计口径与预测方法</div> <div class="formula-eq">分项统计：按每行「名称,数值」解析；每行须为完整、非负的数值，格式损坏、截取前缀或负用量行会列出行号并要求修正，不静默忽略；总计 = 各分项数值之和；按数值降序排列；某分项占比 = 该分项数值 ÷ 总计 × 100%；条形宽度 = 该分项数值 ÷ 最大分项数值 × 100%（总计为 0 时占比与宽度均取 0）。趋势预测用一元线性回归：以行序序号 t = 1…n 为自变量（空行跳过、各期按等间隔编号），累计 Σt、Σy、Σt²、Σt·y，斜率 b = (n·Σt·y − Σt·Σy) ÷ (n·Σt² − (Σt)²)（分母为 0 时取 0），截距 a = (Σy − b·Σt) ÷ n，下期预测值 = a + b × (n + 1)；均值 = Σy ÷ n；趋势判据 b &gt; 0.01 上升、b &lt; −0.01 下降、否则基本持平；外推结果为负时判定线性模型不适用，不输出负预测值。历史少于两期时不做预测。</div>
+  <div class="formula-title">📐 统计口径与预测方法</div> <div class="formula-eq">分项统计：按每行「名称,数值」解析；每行须为完整、非负的数值，格式损坏、截取前缀或负用量行会列出行号并要求修正，不静默忽略；总计 = 各分项数值之和；按数值降序排列；某分项占比 = 该分项数值 ÷ 总计 × 100%；条形宽度与百分比标签同源于该归一占比（宽度 = 占比 × 100%，钳在 0–100%），舍入差额由末项吸收，使展示占比合计为 100.0%；总计为 0 时占比与宽度均取 0 并提示暂无占比数据。趋势预测用一元线性回归：以行序序号 t = 1…n 为自变量（空行跳过、各期按等间隔编号），累计 Σt、Σy、Σt²、Σt·y，斜率 b = (n·Σt·y − Σt·Σy) ÷ (n·Σt² − (Σt)²)（分母为 0 时取 0），截距 a = (Σy − b·Σt) ÷ n，下期预测值 = a + b × (n + 1)；均值 = Σy ÷ n；趋势判据 b &gt; 0.01 上升、b &lt; −0.01 下降、否则基本持平；外推结果为负时判定线性模型不适用，不输出负预测值。历史少于两期时不做预测。</div>
   <div class="formula-desc">分项统计：对每个用能分项求和，计算各分项占总能耗的比例（占比 = 分项 ÷ 总量 × 100%），并按用量降序排列，便于识别主要耗能环节。<br>趋势预测：对历史总量序列按时间 t=1,2,…,n 做最小二乘线性拟合 y=a+b·t，其中 b=(nΣty−ΣtΣy)/(nΣt²−(Σt)²)、a=(Σy−bΣt)/n，下一期预测值 = a+b·(n+1)。斜率 b 表示每期平均变化量，用于判断能耗上升或下降趋势。</div>
 </div>
 
@@ -265,6 +265,17 @@ function __errHtml(errors, label){
   (errors||[]).forEach(function(e){ h+='<li>第 '+e.line+' 行：'+ToolBox.escHtml(e.text)+'</li>'; });
   return h+'</ul>';
 }
+function __statsSharePcts(vals, dec){
+  vals = Array.isArray(vals) ? vals : [];
+  dec = dec == null ? 1 : dec;
+  var tot=vals.reduce(function(a,b){return a+b;},0);
+  if(!isFinite(tot)||tot<=0) return vals.map(function(){return 0;});
+  var raw=vals.map(function(v){return v/tot*100;});
+  var r=raw.map(function(x){return Number(x.toFixed(dec));});
+  var diff=Number((100-r.reduce(function(a,b){return a+b;},0)).toFixed(dec));
+  if(r.length){ r[r.length-1]=Number((r[r.length-1]+diff).toFixed(dec)); }
+  return r;
+}
 function calcItems(){
   var parsed=parseItems();
   var el=document.getElementById("res");
@@ -274,7 +285,7 @@ function calcItems(){
   }
   var items=parsed.items;
   if(!items.length){el.innerHTML='<p>请输入每行「名称,数值」</p>';return;}
-  var tot=items.reduce(function(a,b){return a+b.val;},0);var srt=items.slice().sort(function(a,b){return b.val-a.val;});var max=srt[0].val||1;var rows="",bars="";srt.forEach(function(o){var pct=tot?((o.val/tot)*100):0;var w=tot?(o.val/max*100):0;rows+='<tr><td>'+ToolBox.escHtml(o.name)+'</td><td>'+o.val.toFixed(2)+'</td><td>'+pct.toFixed(1)+'%</td></tr>';bars+='<div style="display:flex;align-items:center;gap:8px;margin:4px 0;"><span style="width:6em;font-size:12px;">'+ToolBox.escHtml(o.name)+'</span><span style="flex:1;background:var(--bg-hover,#f0f0f0);border-radius:4px;overflow:hidden;"><span style="display:block;height:14px;width:'+w.toFixed(1)+'%;background:var(--primary);"></span></span><span style="font-size:12px;min-width:3.5em;text-align:right;">'+pct.toFixed(1)+'%</span></div>';});const __g2='<p>能耗总计：<strong style="color:var(--primary);font-size:1.15em;">'+tot.toFixed(2)+'</strong>；分项数：<strong>'+items.length+'</strong></p><table class="ref-table"><thead><tr><th>分项</th><th>用量</th><th>占比</th></tr></thead><tbody>'+rows+'</tbody></table><p style="margin-top:10px;">消耗占比图：</p>'+bars;el.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
+  var tot=items.reduce(function(a,b){return a+b.val;},0);var srt=items.slice().sort(function(a,b){return b.val-a.val;});var shares=__statsSharePcts(srt.map(function(o){return o.val;}),1);var rows="",bars="";srt.forEach(function(o,idx){var pct=Math.min(100,Math.max(0,shares[idx]));var w=pct;rows+='<tr><td>'+ToolBox.escHtml(o.name)+'</td><td>'+o.val.toFixed(2)+'</td><td>'+pct.toFixed(1)+'%</td></tr>';bars+='<div style="display:flex;align-items:center;gap:8px;margin:4px 0;"><span style="width:6em;font-size:12px;">'+ToolBox.escHtml(o.name)+'</span><span style="flex:1;background:var(--bg-hover,#f0f0f0);border-radius:4px;overflow:hidden;"><span style="display:block;height:14px;width:'+w.toFixed(1)+'%;background:var(--primary);"></span></span><span style="font-size:12px;min-width:3.5em;text-align:right;">'+pct.toFixed(1)+'%</span></div>';});const __g2='<p>能耗总计：<strong style="color:var(--primary);font-size:1.15em;">'+tot.toFixed(2)+'</strong>；分项数：<strong>'+items.length+'</strong></p><table class="ref-table"><thead><tr><th>分项</th><th>用量</th><th>占比</th></tr></thead><tbody>'+rows+'</tbody></table><p style="margin-top:10px;">消耗占比图：</p>'+bars+(tot<=0?'<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">分项用量合计为 0，暂无占比数据。</p>':'');el.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
 function calcForecast(){
   var parsed=parseSeries();var el=document.getElementById("forecast");
   if(parsed.errors.length){

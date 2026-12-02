@@ -153,7 +153,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算家用电器耗电量和电费">Compute total household electricity use and the resulting bill from appliance power, daily hours, days and the tariff.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">家庭用电估算（本页代码口径，电器列表逐项累加）：每电器日耗电=功率 W×日均时长 h÷1000（kWh）；期间耗电=日耗电×天数；电费=耗电×电价（元）；汇总总耗电与总电费，日均=÷天数，各电器占比=该项耗电÷总耗电×100（%）并以分布条形图展示。校验：电器列表为空即提示先添加电器；电价、天数、功率、时长须为合法数值且非负，时长合理区间 0–24 h、天数 0–366；天数为 0 时总量与总电费为 0，日均耗电/电费标「不适用」，不做除零。判据：无固定分级，电价按元/kWh 输入，各电器占比之和恒为 100%。</div>
+      <div class="formula-eq">家庭用电估算（本页代码口径，电器列表逐项累加）：每电器日耗电=功率 W×日均时长 h÷1000（kWh）；期间耗电=日耗电×天数；电费=耗电×电价（元）；汇总总耗电与总电费，日均=÷天数，各电器占比=该项耗电÷总耗电×100（%），分布条形图条宽与占比同源于该归一计算（总量为 0 时条宽与占比均为 0）。校验：电器列表为空即提示先添加电器；电价、天数、功率、时长须为合法数值且非负，时长合理区间 0–24 h、天数 0–366；天数为 0 时总量与总电费为 0，日均耗电/电费标「不适用」，不做除零。判据：无固定分级，电价按元/kWh 输入，各电器占比之和恒为 100%。</div>
       <p class="formula-desc">计算家用电器耗电量和电费</p>
     </div>
 
@@ -299,6 +299,18 @@ function esc(s){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+// 占比与条宽同源于同一归一计算：返回各项耗电占总耗电的百分比（dec 位小数），舍入差额由末项吸收；总量 ≤0 时全 0。
+function __pcSharePcts(vals, total, dec){
+  vals = Array.isArray(vals) ? vals : [];
+  dec = dec == null ? 0 : dec;
+  if(!isFinite(total)||total<=0) return vals.map(function(){return 0;});
+  var raw=vals.map(function(v){return v/total*100;});
+  var r=raw.map(function(x){return Number(x.toFixed(dec));});
+  var diff=Number((100-r.reduce(function(a,b){return a+b;},0)).toFixed(dec));
+  if(r.length){ r[r.length-1]=Number((r[r.length-1]+diff).toFixed(dec)); }
+  return r;
+}
+
 function renderList() {
   const html = appliances.map((a, i) => `
     <div class="appliance-row">
@@ -354,7 +366,7 @@ function calc() {
   const dailyCostTxt = days>0 ? (totalCost/days).toFixed(2) : '不适用';
   const dailyKwhTxt = days>0 ? (totalKwh/days).toFixed(1) : '不适用';
 
-  const maxKwh = Math.max(...list.map(l => l.kwh), 1);
+  const __pcShares = __pcSharePcts(list.map(l => l.kwh), totalKwh, 0);
   const colors = ['#1D4ED8', '#065F46', '#92400E', '#B91C1C', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#a855f7'];
 
   const __g3=`
@@ -379,8 +391,8 @@ function calc() {
 
     <h4 style="margin:12px 0 6px;">📊 电器分布</h4>
     ${list.map((l, i) => {
-      const pct = (l.kwh / totalKwh * 100) || 0;
-      const barPct = (l.kwh / maxKwh * 100);
+      const pct = Math.min(100, Math.max(0, __pcShares[i] || 0));
+      const barPct = pct;
       return `
         <div style="font-size:11px;display:flex;justify-content:space-between;">
           <span>${esc(l.name)} (${l.w}W × ${l.h}h)</span>

@@ -360,6 +360,17 @@ function __cfBadFields(){
 function __cfClear(){
   ['carbon_footprintTable','carbon_footprintDiff','carbon_footprintChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
 }
+// 占比与条宽同源于同一归一计算：返回各项占总量的百分比（dec 位小数），舍入差额由末项吸收；总量 ≤0 时全 0。
+function __cfSharePcts(vals, total, dec){
+  vals = Array.isArray(vals) ? vals : [];
+  dec = dec == null ? 0 : dec;
+  if(!isFinite(total)||total<=0) return vals.map(function(){return 0;});
+  var raw=vals.map(function(v){return v/total*100;});
+  var r=raw.map(function(x){return Number(x.toFixed(dec));});
+  var diff=Number((100-r.reduce(function(a,b){return a+b;},0)).toFixed(dec));
+  if(r.length){ r[r.length-1]=Number((r[r.length-1]+diff).toFixed(dec)); }
+  return r;
+}
 
 function renderPresets() {
   const __g1=PRESETS.map((p, i) =>
@@ -438,10 +449,10 @@ function calc() {
   const home = data.electricity + data.gas + data.water;
   const food = data.meat + data.dairy;
 
-  const max = Math.max(traffic, home, food, 1);
-  const trafficPct = (traffic / total * 100) || 0;
-  const homePct = (home / total * 100) || 0;
-  const foodPct = (food / total * 100) || 0;
+  const __cfShares = __cfSharePcts([traffic, home, food], total, 0);
+  const trafficPct = __cfShares[0];
+  const homePct = __cfShares[1];
+  const foodPct = __cfShares[2];
 
   // 种树抵消（仅类比估算）：吸收量可编辑；空值/非数/≤0 不给株数结论
   const absEl = document.getElementById('treeAbs');
@@ -480,15 +491,15 @@ function calc() {
     <h4 style="margin:12px 0 6px;">📊 分类占比</h4>
     <div class="category-section">
       <div style="font-size:12px;margin-bottom:4px;">🚗 交通 (${trafficPct.toFixed(0)}%)</div>
-      <div class="bar"><div class="bar-fill" style="width:${(traffic/max*100).toFixed(0)}%;background:#1D4ED8;">${traffic.toFixed(0)} kg</div></div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(100,Math.max(0,trafficPct)).toFixed(0)}%;background:#1D4ED8;">${traffic.toFixed(0)} kg</div></div>
     </div>
     <div class="category-section">
       <div style="font-size:12px;margin-bottom:4px;">🏠 居家 (${homePct.toFixed(0)}%)</div>
-      <div class="bar"><div class="bar-fill" style="width:${(home/max*100).toFixed(0)}%;background:#92400E;">${home.toFixed(0)} kg</div></div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(100,Math.max(0,homePct)).toFixed(0)}%;background:#92400E;">${home.toFixed(0)} kg</div></div>
     </div>
     <div class="category-section">
       <div style="font-size:12px;margin-bottom:4px;">🍔 饮食 (${foodPct.toFixed(0)}%)</div>
-      <div class="bar"><div class="bar-fill" style="width:${(food/max*100).toFixed(0)}%;background:#B91C1C;">${food.toFixed(0)} kg</div></div>
+      <div class="bar"><div class="bar-fill" style="width:${Math.min(100,Math.max(0,foodPct)).toFixed(0)}%;background:#B91C1C;">${food.toFixed(0)} kg</div></div>
     </div>
 
     ${trees===null?`
