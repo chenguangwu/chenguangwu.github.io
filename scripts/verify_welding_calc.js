@@ -321,6 +321,11 @@ async function main() {
 { slug:"welding/hanjiezidonghuapinggu", inputs:{output:"10000",seamlen:"0.5",mansec:"120",labor:"50",robotcost:"0",workdays:"250",dailyhours:"8"}, expect:["投资为 0 时不存在“回收期”"], ref:"零投资：旧实现 payback=0 直接落入 <2 年“强烈推荐”；现明确无回收期、不给推荐等级。" },
 { slug:"welding/hanjiezidonghuapinggu", inputs:{output:"10000",seamlen:"0.5",mansec:"3600",labor:"50",robotcost:"30",workdays:"100",dailyhours:"8"}, expect:["产能不匹配，需复核", "超出可用产能"], ref:"产能超出：机器人年工时 4000h，可用 100×8=800h，利用率 500%；旧实现仍按回收期给等级，现优先标产能不匹配并提示回收期被低估。" },
 { slug:"welding/hanjiezidonghuapinggu", inputs:{output:"1000",seamlen:"0.5",mansec:"120",labor:"10",robotcost:"30",workdays:"250",dailyhours:"8"}, expect:["年节省≤0，投资无法回收"], ref:"无节省：人工 333 元、机器人运行 6080 元，年节省为负；旧实现 payback=∞ 仍给“需谨慎评估”，现明确不存在有意义回收期。" },
+{ slug:"welding/analysis-37", inputs:{data:"气孔,90\n夹渣,10"}, expect:["A 类（主要缺陷）： 1 项"], ref:"90/10 边界：旧实现只计累计≤80 的行，首项已 90% 得 A 类 0 项；现含首次跨过 80% 的类别，A 类 1 项（气孔）。" },
+{ slug:"welding/analysis-37", inputs:{data:"气孔,-5"}, expect:["数量“-5”须为非负整数", "输入有误，未计算"], ref:"负数量：旧 parseFloat 接受 -5 并计入总数；现严格拒绝并报告行号，整表不计算。" },
+{ slug:"welding/analysis-37", inputs:{data:"气孔,12abc"}, expect:["数量“12abc”须为非负整数"], ref:"尾随字符：旧 parseFloat('12abc')=12 静默接受；现要求纯非负整数。" },
+{ slug:"welding/analysis-37", inputs:{data:"气孔,10\n气孔,5"}, expect:["缺陷总数： 15", "缺陷种类： 1"], ref:"重复类别：旧实现按两行分别统计得 2 种；现同名合并计数，总数 15、种类 1。" },
+{ slug:"welding/analysis-37", inputs:{data:"<img src=x onerror=alert(1)>,10"}, clicks:["calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='PARXSS '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0)?'OK':'BAD');"], expect:["PARXSS OK"], ref:"名称注入：旧实现把缺陷名直接拼进 HTML，可执行标签；现统一转义为文本，表格与首位缺陷名均安全。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
