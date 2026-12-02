@@ -32,6 +32,8 @@ const CASES = [
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { oreb: "50", dreb: "0", tmtrb: "1", opptrb: "1" }, expect: ["个人总篮板不能超过球队总篮板"], ref: "p4j：个人篮板 50 > 球队总篮板 1 属矛盾数据，原仍算出 2500% 篮板占比；现跨字段拦截并清空篮板面板与明细。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "4", fga: "10", tpm: "0", tpa: "0", ftm: "0", fta: "0" },
     expect: ["-0.065 百分点"], ref: "命中率 0.400 低于基准 0.465，差值须保留负号（-0.065 百分点、-14.0%），不得取绝对值显示 0.065。默认 8/18=0.444 不命中 -0.065。" },
+  { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "" },
+    expect: ["请先填写核心统计：投篮命中"], ref: "投篮命中留空判未填写，不按 0 计入命中率/得分/GameScore；旧版空值解析为 0 后仍出 0 命中率与评分。其余核心字段为页面默认值 ⇒ 仅投篮命中缺失。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "0" },
     expect: ["体重须留空或填写大于 0 的有限正值"], ref: "体重填 0 属无效输入，须提示并阻止输出，不得静默省略相对氧脉搏。默认 65 合法不命中。" },
   { slug: "sports/yangmaiboxiaolv", inputs: { vo2: "2800", hr: "160", weight: "" },
@@ -761,6 +763,12 @@ const CASES = [
     inputs: { bodyWt: "82", duration: "45", temp: "30" },
     expect: ["949 估算出汗量 (mL)", "1.27 出汗率 (L/h)", "1.16% 估算出汗占体重比"],
     ref: "注入非默认(默认 70/60/25)：出汗量 = 949 mL、出汗率 = 949/45×60 = 1.27 L/h、估算出汗占体重比 = 949/82000 = 1.16%（模型估算，非脱水诊断）。P5 卡片12：旧标签「预测出汗量/预测脱水率」已正名。默认态配比不同，三条均不命中；不整段锚页面文本，该页历史区默认即有记录，「暂无计算记录」空状态恒不出现。"
+  },
+  {
+    slug: "sports/estimate-22",
+    inputs: { bodyWt: "70", duration: "10", temp: "20" },
+    expect: ["运动中次数（单次）"],
+    ref: "运动 10 分钟短于 15 分钟只安排单次补水，旧标签仍固定标「每15–20min」；现按实际时长与次数显示单次，不套固定间隔。"
   },
   {
     slug: "sports/calc-62",
@@ -2214,6 +2222,14 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["总分", "0.0"],
     ref: "明确填 0 得分是合法输入（立即得 0 分），不得按未填写处理；总分 0.0、平均分 0.0、分差 0.0。"
+  },
+  {
+    slug: "sports/taiquandao-hengti-xiapi-defen",
+    inputs: { v0: "6", v1: "4", aTry: "20", aHit: "12", bTry: "10", bHit: "5" },
+    clicks: ["swapValues()"],
+    dumpIds: ["res"],
+    expect: ["50.0%", "60.0%"],
+    ref: "互换应交换两组完整技术记录：横踢 20/12=60%、下劈 10/5=50%，互换后横踢变为 10/5=50.0%、下劈变为 20/12=60.0%；旧版只交换得分、次数留在原侧，成功率与动作错位。"
   },
   // ── 第823批：HRV 非法间期不跨点拼接 ──
   {
