@@ -235,6 +235,8 @@ function calc(){
   ids.forEach(function(id){setInvalid(document.getElementById(id),num(id)===null||num(id)<=0);});
   if([bore,stroke,P,load,port,eff].some(function(x){return x===null||x<=0;})){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效参数（均需 &gt; 0）</p>';return;}
   if(eff>1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">机械效率须在 (0, 1] 之间，不能大于 100%。</p>';return;}
+  if(cush!==null&&cush<0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">缓冲长度不能为负；留空按默认 20 mm 估算，输入 0 表示无气垫缓冲。</p>';return;}
+  var cushEff=cush===null?20:cush;
   if(rodIn!==null&&(rodIn<0||rodIn>=bore)){setInvalid(document.getElementById('v5'),true);document.getElementById('res').innerHTML='<p style="color:var(--danger);">活塞杆直径须满足 0 ≤ 杆径 &lt; 缸径；相等会使环形面积为零，大于则面积为负。</p>';return;}
   setInvalid(document.getElementById('v5'),false);
   var rod=rodIn===null?bore*0.25:rodIn;
@@ -270,7 +272,7 @@ function calc(){
   var KEret=0.5*load*Math.pow(v_ret/1000,2);
   var KE=Math.max(KEpush,KEret);
   var KEgov=KEpush>=KEret?'推进':'拉回';
-  var cushM=(cush||20)/1000;
+  var cushM=cushEff/1000;
   var Ecush=Aext*cushM*0.3e6; // J 估算
   var cushOK=Ecush>=KE;
   const __g2='<div class="data-grid">'+
@@ -291,7 +293,7 @@ function calc(){
       '<tr><td>排气口估算流量</td><td>'+Q.toFixed(0)+' L/min（供气 '+Pbar.toFixed(1)+' bar）</td></tr>'+
       '<tr><td>负载</td><td>'+load+' kg（'+loadN.toFixed(1)+' N）</td></tr>'+
       '<tr><td>末端动能（分别核算）</td><td>推进 '+KEpush.toFixed(2)+' J（'+v_ext.toFixed(0)+' mm/s）；拉回 '+KEret.toFixed(2)+' J（'+v_ret.toFixed(0)+' mm/s）；按较大值 '+KE.toFixed(2)+' J（'+KEgov+'）校核</td></tr>'+
-      '<tr><td>缓冲吸收能力(估)</td><td>'+Ecush.toFixed(2)+' J（缓冲长 '+(cush||20)+'mm）</td></tr>'+
+      '<tr><td>缓冲吸收能力(估)</td><td>'+Ecush.toFixed(2)+' J（缓冲长 '+cushEff+'mm'+(cush===null?'，缺省默认':'')+'）</td></tr>'+
     '</tbody></table>'+
     '<div class="tip-box '+(pushOK?'tip-success':'tip-error')+'" style="margin-top:10px;">'+
       (pushOK?'推力满足：实际推进推力 '+(Fact_ext/g).toFixed(1)+'kgf ≥ 负载 '+load+'kg。':'推力不足：实际推进推力 '+(Fact_ext/g).toFixed(1)+'kgf < 负载 '+load+'kg，需增大缸径或提高气压。')+
