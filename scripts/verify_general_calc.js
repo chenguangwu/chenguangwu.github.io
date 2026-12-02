@@ -45,6 +45,12 @@ const CASES = [
     ref: "y 全部相同（方差为 0）时 Pearson 相关系数未定义；旧版把 r² 置 1、r 置 1。现单独标注未定义，不再给出 1 的相关系数。",
   },
   {
+    slug: "general/calculator-calc-10",
+    inputs: { data: "1000000000,1\n1000000001,2\n1000000002,3" },
+    expect: ["1 斜率 a"],
+    ref: "大偏移消差回归：x 为 1e9 级等间距三点、y 斜率应为 1；中心化离差算法避免 nΣx²−(Σx)² 浮点消差为 0，旧实现误判「所有 x 相同」。",
+  },
+  {
     slug: "chemistry/calc-ratio-2",
     inputs: { v0: "30", v1: "1", v2: "5" },
     expect: ["166.7 mL 原液用量", "1 : 30 稀释配比"],

@@ -214,18 +214,18 @@ function calc(){
   var n=pts.length;
   if(parsed.bad>0){res.innerHTML='<p style="color:var(--danger);">存在无法解析的数据行：每行须为两个有限数值（x,y），不能含字母或额外内容；请核对后重试。</p>';return;}
   if(n<2){res.innerHTML='<p style="color:var(--danger);">至少需要2组有效数据点（格式 x,y）</p>';return;}
-  var sx=0,sy=0,sxy=0,sx2=0,sy2=0;
-  pts.forEach(function(p){sx+=p[0];sy+=p[1];sxy+=p[0]*p[1];sx2+=p[0]*p[0];sy2+=p[1]*p[1];});
-  var denom=n*sx2-sx*sx;
-  if(denom===0){res.innerHTML='<p style="color:var(--danger);">所有x值相同，无法拟合直线</p>';return;}
-  var a=(n*sxy-sx*sy)/denom;
-  var b=(sy-a*sx)/n;
-  var denom2=n*sy2-sy*sy;
-  var yConst=denom2===0;
-  var r2=yConst?NaN:(n*sxy-sx*sy)*(n*sxy-sx*sy)/(denom*denom2);
-  var r=yConst?NaN:Math.sqrt(Math.abs(r2))*(a>=0?1:-1);
-  // mean
+  var sx=0,sy=0;
+  pts.forEach(function(p){sx+=p[0];sy+=p[1];});
   var mx=sx/n,my=sy/n;
+  // 均值中心化离差平方和与协方差，避免 nΣx²−(Σx)² 在大偏移/小间距下浮点消差为 0
+  var Sxx=0,Sxy=0,Syy=0;
+  pts.forEach(function(p){var dx=p[0]-mx,dy=p[1]-my;Sxx+=dx*dx;Sxy+=dx*dy;Syy+=dy*dy;});
+  if(Sxx===0){res.innerHTML='<p style="color:var(--danger);">所有x值相同，无法拟合直线</p>';return;}
+  var a=Sxy/Sxx;
+  var b=my-a*mx;
+  var yConst=Syy===0;
+  var r2=yConst?NaN:Sxy*Sxy/(Sxx*Syy);
+  var r=yConst?NaN:Math.sqrt(Math.abs(r2))*(a>=0?1:-1);
   // predicted for first and last x to show line
   var minX=Math.min.apply(null,pts.map(function(p){return p[0];}));
   var maxX=Math.max.apply(null,pts.map(function(p){return p[0];}));
