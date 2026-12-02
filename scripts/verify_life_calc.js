@@ -725,7 +725,7 @@ const CASES = [
   {
     slug: "life/length-converter",
     inputs: { inputVal: "175", fromUnit: "cm" },
-    expect: ["基准： 175 厘米 = 1.75 米 1,750,000,000 纳米 1,750 毫米"],
+    expect: ["基准： 175 厘米 = 1.75 米 1,750,000,000 纳米 1,750,000 微米 1,750 毫米"],
     ref: '修复判别：175cm 换算后毫米应为 1750（旧模板拼成 175000 → 实际: 1750）；锚定基准行与首个结果行紧邻形态，旧输出在中间插入 175000 故不命中'
   },
   {
@@ -3624,9 +3624,9 @@ const CASES = [
   },
   {
     slug: "life/temperature-converter",
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');document.getElementById('__tbProbe').textContent='TEMPEXP '+((src.indexOf('var exact=_lastExact, source=_lastSource')>=0&&src.indexOf('toPrecision(12)')>=0&&src.indexOf('fx(source.value)')>=0)?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');document.getElementById('__tbProbe').textContent='TEMPEXP '+((src.indexOf('var exact=_lastExact, source=_lastSource')>=0&&src.indexOf('toPrecision(12)')>=0&&src.indexOf('String(source.value)')>=0)?'OK':'BAD');"],
     expect: ["TEMPEXP OK"],
-    ref: "第907批：导出原读取显示用两位小数再反算；现用 _lastExact 内部精确值、fx(toPrecision(12)) 并单列原始输入。"
+    ref: "第907批：导出原读取显示用两位小数再反算；现用 _lastExact 内部精确值、派生值 fx(toPrecision(12))，源输入按录入原值保留直接导出。"
   },
   {
     slug: "life/generator-price",
@@ -5172,6 +5172,18 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var sh=h.indexOf('function saveHistory(');var ch=h.indexOf('function clearHistory(');var ss=h.indexOf('function saveHistoryStorage(');var ok=h.slice(sh,sh+700).indexOf('i18nText()')<0&&h.slice(ch,ch+300).indexOf('i18nText()')<0&&h.slice(ss,ss+200).indexOf('return true')>=0;document.getElementById('__tbProbe').textContent='UNITHIST '+(ok?'OK':'BAD');"],
   expect: ["UNITHIST OK"],
   ref: "C片 保存/清空历史缺反馈：旧版空调用 i18nText() 返回空串，气泡不显示；存储失败也无区分。修复后保存/清空给双语成功提示，saveHistoryStorage 返回成败，失败弹错误提示。源码守卫断言；保存、清空、空历史与存储不可用真机复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('um: 1e-6')>=0&&h.indexOf(\"value=\\\"um\\\"\")>=0&&h.indexOf('um\": 1e-6')>=0;document.getElementById('__tbProbe').textContent='LENUM '+(ok?'OK':'BAD');"],
+  expect: ["LENUM OK"],
+  ref: "C片 结果说明声称支持微米但控件无微米：factors/names/双下拉/感知表补 μm（1e-6 m）全路径支持。源码守卫断言；微米与其他单位换算、导出及语言态复核。"
+},
+{
+  slug: "life/age-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-calculator.html','utf8');var i=h.indexOf('if(years < retireAge)');var s=h.slice(i,i+600);var ok=s.indexOf('retireDate.getFullYear() - now.getFullYear()')>=0&&s.indexOf('retireAge - years - 1')<0;document.getElementById('__tbProbe').textContent='AGERET '+(ok?'OK':'BAD');"],
+  expect: ["AGERET OK"],
+  ref: "C片 退休倒计时整月边界少算一年一月：旧版用 retireAge-years-1 与 12-months-1 反推，刚满 30 岁距 60 岁误显 29 年 11 月。修复后直接按退休目标日期减当前时刻分解剩余整年/整月。源码守卫断言；整年整月、生日时刻前后、月末与闰日复核。"
 }
 ];
 // ---------------------------------------------------------------- main
