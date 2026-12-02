@@ -1537,6 +1537,12 @@ const CASES = [
   },
   {
     slug: "life/radiation-converter",
+    inputs: { inputVal: "2", radType: "custom", radWeight: "0" },
+    expect: ["自定义辐射权重因子须为大于 0 的有限数值"],
+    ref: "选自定义权重但填 0：旧实现与「未选类型」共用提示「未选择辐射类型」，未指出权重无效；现区分两类，自定义权重非法时提示填写大于 0 的有效 w_R。默认空类型仍为「未选择辐射类型」 ⇒ 强判别。"
+  },
+  {
+    slug: "life/radiation-converter",
     inputs: { inputVal: "2" },
     expect: ["基准： 2 mSv (当量剂量) = 0.002 Sv", "希沃特 (当量剂量)： 0.002 Sv", "未选择辐射类型"],
     ref: 'v=2 from=Gy: 毫戈=2/0.001=2000 mGy'
