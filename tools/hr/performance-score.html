@@ -329,6 +329,17 @@ function applyPerfPreset(kind){
   renderDims(); renderEmps(); calc();
 }
 
+function __perfValidate(){
+  for(var bi=0;bi<emps.length;bi++){
+    for(var bj=0;bj<dims.length;bj++){
+      var bv=emps[bi].scores[bj];
+      if(bv===''||!isFinite(+bv)||+bv<0||+bv>100){
+        return (emps[bi].name||'未命名')+' / '+(dims[bj].name||('维度 '+(bj+1)))+'：评分须填写 0–100 之间的数值（当前输入：'+(bv===''?'空值':String(bv))+'）';
+      }
+    }
+  }
+  return '';
+}
 function calc(){
   var normMethod = document.getElementById('normMethod').value;
   var exPct = +document.getElementById('excellentPct').value||0;
@@ -340,15 +351,11 @@ function calc(){
     ? '<p style="color:var(--warning);margin:0 0 8px;"><span>⚠ 权重合计 </span>' + wSumRaw.toFixed(1) + '<span>%，与 100% 相差 </span>' + (wSumRaw-100).toFixed(1) + '<span>%，已按比例归一后计算。</span></p>'
     : '';
 
-  // 分数越界拦截：保存原始输入，越界/空值直接拒绝，不做静默钳制
-  for(var bi=0;bi<emps.length;bi++){
-    for(var bj=0;bj<dims.length;bj++){
-      var bv=emps[bi].scores[bj];
-      if(bv===''||!isFinite(+bv)||+bv<0||+bv>100){
-        document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ 评分须填写 0–100 之间的数值（当前输入：'+(bv===''?'空值':ToolBox.escHtml(String(bv)))+'），请修正后再计算。</p>';
-        return;
-      }
-    }
+  // 分数越界拦截：页面与导出共用同一校验，空值/越界不得按 0 参与计算
+  var badScore=__perfValidate();
+  if(badScore){
+    document.getElementById('resultTable').innerHTML='<p style="color:var(--danger);">⚠ '+ToolBox.escHtml(badScore)+'，请修正后再计算。</p>';
+    return;
   }
 
   // 计算原始加权分
@@ -409,6 +416,12 @@ function calc(){
 function __perfExport(){
   if(typeof TBKit==='undefined') return;
   var en = TBKit.util.isEn();
+  var badScore=__perfValidate();
+  if(badScore){
+    var hidden=document.querySelector('#perfHidden tbody'); if(hidden) hidden.innerHTML='';
+    ToolBox.showToast((en?'Fix score first: ':'请先修正评分：')+badScore,'error');
+    return;
+  }
   var normMethod = document.getElementById('normMethod').value;
   var exPct = +document.getElementById('excellentPct').value||0;
   var failPct = +document.getElementById('failPct').value||0;
