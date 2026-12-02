@@ -155,6 +155,10 @@
         </select>
       </div>
     </div>
+    <div class="input-row">
+      <div><label for="pUnit">压力输入口径</label><select id="pUnit" onchange="calc()"><option value="abs" selected>绝对压力 (MPa abs)</option><option value="gauge">表压 (MPa gauge)</option></select></div>
+      <div><label for="patm">当地大气压 (MPa)</label><input type="number" id="patm" value="0.1013" step="any" oninput="calc()" placeholder="标准 0.1013"></div>
+    </div>
     <div class="toolbar">
       <button class="btn primary" type="button" onclick="calc();saveHistory()">🧮 计算</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
@@ -201,10 +205,10 @@
     <div class="tool-notes" style="--tool-accent:#0EA5E9;">
       <div class="tool-notes-title">⚠️ 注意事项</div>
       <ul>
-        <li>充气压力 P₀ 一般取 0.6~0.9 倍最低工作压力 P₁</li>
+        <li>充气压力 P₀ 一般取最低工作压力 P₁ 的 60%~90%（二者同口径；计算使用绝压）</li>
         <li>等温过程适用于补油保压（动作时间>1min），绝热适用于快速动作（<1min）</li>
         <li>实际选型应留 10%~20% 余量，并校核疲劳寿命</li>
-        <li>压力单位为 MPa，容积单位为 L</li>
+        <li>压力默认按绝压输入；如表压请切换口径并设当地大气压（标准 0.1013 MPa），计算统一换算为绝压。容积单位为 L</li>
       </ul>
     </div>
     <div style="margin-top:16px;">
@@ -219,10 +223,15 @@ var lastResult='';
 function fmt(n,d){d=d==null?2:d;return Number(n).toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function getId(id){return parseFloat(document.getElementById(id).value);}
 function calc(){
-  var p0=getId('p0'),p1=getId('p1'),p2=getId('p2'),dv=getId('dv');
-  var proc=document.getElementById('proc').value;
   var resBox=document.getElementById('res');
-  var vals={p0:p0,p1:p1,p2:p2,dv:dv};
+  var p0in=getId('p0'),p1in=getId('p1'),p2in=getId('p2'),dv=getId('dv');
+  var unit=document.getElementById('pUnit').value;
+  var patm=getId('patm');
+  if(!isFinite(patm)||patm<=0){resBox.innerHTML='<div class="tip-box tip-error">大气压须为大于 0 的有限值（标准值 0.1013 MPa）</div>';lastResult='';return;}
+  var add=unit==='gauge'?patm:0;
+  var p0=p0in+add,p1=p1in+add,p2=p2in+add;
+  var proc=document.getElementById('proc').value;
+  var vals={p0:p0in,p1:p1in,p2:p2in,dv:dv};
   for(var k in vals){if(isNaN(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
   if(p0<=0||p1<=0||p2<=0||dv<=0){resBox.innerHTML='<div class="tip-box tip-error">压力与排油量须大于 0</div>';lastResult='';return;}
   if(p0>=p1){resBox.innerHTML='<div class="tip-box tip-error">充气压力 P₀ 应小于最低工作压力 P₁</div>';lastResult='';return;}
@@ -238,6 +247,7 @@ function calc(){
   }
   var Vrec=V0*1.15;
   var ratioP0P1=(p0/p1).toFixed(3);
+  var unitName=unit==='gauge'?'表压':'绝压';
   var effUtil=(dv/V0*100).toFixed(1);
   var p0p1ratio=(p0/p1*100).toFixed(1);
   var html='<div class="data-grid">'+
@@ -251,11 +261,12 @@ function calc(){
     '<div class="data-card"><div class="num">'+p0p1ratio+'%</div><div class="label">P₀占P₁比例</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(p2/p1,2)+'</div><div class="label">P₂/P₁ 比值</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:14px;">'+procName+'</div><div class="label">计算过程</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:14px;">'+unitName+'→绝压</div><div class="label">压力口径（'+ (unit==='gauge'?'+'+patm+' MPa':'原值') +'）</div></div>'+
     '</div>';
   if(p0/p1>0.9){html+='<div class="tip-box tip-warn">P₀/P₁ = '+p0p1ratio+'% 偏高（建议 60%~90%），有效排油量偏小</div>';}
   if(p0/p1<0.6){html+='<div class="tip-box tip-warn">P₀/P₁ = '+p0p1ratio+'% 偏低，可能影响蓄能器寿命</div>';}
   const __g5=html;resBox.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  lastResult='蓄能器容量计算（'+procName+'）\n理论容积 V₀ = '+fmt(V0,2)+' L\n推荐容积 = '+fmt(Vrec,2)+' L（含15%余量）\n所需排油量 = '+fmt(dv,2)+' L\n有效利用率 = '+effUtil+'%\nP₀/P₁ = '+ratioP0P1;
+  lastResult='蓄能器容量计算（'+procName+'，'+unitName+'输入'+(unit==='gauge'?'，已加大气压 '+patm+' MPa':'')+'）\n理论容积 V₀ = '+fmt(V0,2)+' L\n推荐容积 = '+fmt(Vrec,2)+' L（含15%余量）\n所需排油量 = '+fmt(dv,2)+' L\n有效利用率 = '+effUtil+'%\nP₀/P₁ = '+ratioP0P1;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}

@@ -2133,6 +2133,20 @@ const CASES = [
     ref: "独立复算：λ^k=2³=8、e^(−2)=0.13534、k!=6 ⇒ P=8×0.13534/6=0.180（页面渲染 0.18），分步区同时给出 λ 3 = 8。默认 λ/k 与注入值不同 ⇒ 不命中。",
   },
   {
+    slug: "it/poisson-distribution",
+    inputs: { lambda: "", k: "2" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='POZMSG '+((o.indexOf('λ 必须')>=0&&o.indexOf('must be')<0)?'OK':'BAD:'+o);"],
+    expect: ["POZMSG OK"],
+    ref: "λ 为空（无效）时动态提示按当前语言输出；默认中文态应显示「λ 必须 > 0」，不残留英文 must be。",
+  },
+  {
+    slug: "it/poisson-distribution",
+    inputs: { lambda: "3", k: "" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='POZKMSG '+((o.indexOf('非负整数')>=0&&o.indexOf('non-negative')<0)?'OK':'BAD:'+o);"],
+    expect: ["POZKMSG OK"],
+    ref: "k 为空/非整数时中文态提示「非负整数」，不残留英文。",
+  },
+  {
     slug: "it/numeronym-generator",
     inputs: { input: "global navigation" },
     expect: ["navigation → n8n"],
@@ -2345,6 +2359,12 @@ const CASES = [
     clicks: ["truncate()"],
     expect: ["请输入有效的保留数量"],
     ref: "独立复算：0 不是正整数 ⇒ 明确提示；修复前被 `||0` 吞成 0 后仍输出省略符。默认态 limit=20，不命中。",
+  },
+  {
+    slug: "it/text-truncate",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-truncate.html','utf8');var ok=src.indexOf(\"Intl.Segmenter\")>=0&&src.indexOf('grapheme')>=0&&src.indexOf('字素簇')>=0&&src.indexOf('回退到码点')>=0;document.getElementById('__tbProbe').textContent='TRCLUST '+(ok?'OK':'BAD');"],
+    expect: ["TRCLUST OK"],
+    ref: "说明与实现一致：字符/字节模式均先走字素簇（Intl.Segmenter），不支持时回退码点；页面文案需同时写明字素簇口径与回退差异，不再宣称一律按码点计数。",
   },
   {
     slug: "it/text-statistics",
@@ -2571,6 +2591,21 @@ const CASES = [
     inputs: { textA: "abc", textB: "xabc", compareMode: "char", tokenMode: "char" },
     expect: ["逐字符 · 差异合计 7 字符"],
     ref: "IT-N367：char 走等长逐位对比 —— 3 位全部错位（A 侧 3 差异）+ B 侧多出的首/尾字符，合计 7；与 full 的 1 构成强判别，证明「比较模式」真的改变了对齐口径。默认 compareMode=full，不命中。",
+  },
+  {
+    slug: "it/text-similarity",
+    inputs: { textB: "x" },
+    inputs: { textB: "x" },
+    clicks: ["var ta=document.getElementById('textA');ta.value='a'.repeat(20001);var tb=document.getElementById('textB');tb.value='x';calculate();var rb=document.getElementById('resultBox');var hidden=rb&&rb.style.display==='none';rb.innerHTML='SIMLONG '+(hidden?'OK':'BAD h='+(hidden?'1':'0'));"],
+    expect: ["SIMLONG OK"],
+    ref: "单侧超长（>20000 码点）配短文本时，旧乘积阈值放行；新逻辑按单侧长度与矩阵格数双重拦截，隐藏旧结果、不进 levenshtein/LCS。",
+  },
+  {
+    slug: "it/text-similarity",
+    inputs: { textA: "   ", textB: "hello world" },
+    clicks: ["document.getElementById('textA').value='   ';document.getElementById('textB').value='hello world';calculate();var rb=document.getElementById('resultBox');var hidden=rb&&rb.style.display==='none';rb.innerHTML='SIMEMPTY '+(hidden?'OK':'BAD h='+(hidden?'1':'0'));"],
+    expect: ["SIMEMPTY OK"],
+    ref: "单侧为纯空白/空串时走快速路径直接清空结果，不进入分词向量与编辑距离计算。",
   },
   {
     slug: "it/text-dedupe-sort",
@@ -3645,6 +3680,20 @@ const CASES = [
   },
   {
     slug: "it/exponential-distribution",
+    inputs: { lambda: "", x: "3" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='EXPZMSG '+((o.indexOf('λ 必须')>=0&&o.indexOf('must be')<0)?'OK':'BAD:'+o);"],
+    expect: ["EXPZMSG OK"],
+    ref: "λ 为空（无效）时动态提示中文态显示「λ 必须 > 0」，不残留英文 must be。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "2", x: "" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='EXPXMSG '+((o.indexOf('x 必须')>=0&&o.indexOf('≥ 0')>=0)?'OK':'BAD:'+o);"],
+    expect: ["EXPXMSG OK"],
+    ref: "x 为空（无效）时中文态提示「x 必须 ≥ 0」。",
+  },
+  {
+    slug: "it/exponential-distribution",
     inputs: { lambda: "1", x: "1e-20" },
     clicks: ["calculate();var h=String(document.getElementById('output').innerHTML||'');document.getElementById('__tbProbe').textContent='EXPM1 '+(h.indexOf('e-20')>=0?'OK':'BAD');"],
     expect: ["EXPM1 OK"],
@@ -4458,6 +4507,24 @@ const CASES = [
     clicks: ["showDetail(65);copyAsciiCode(65);document.getElementById('detail').getAttribute('data-copied')"],
     expect: ["65"],
     ref: "第762批：查看详情与复制已拆分为两个操作；点击卡片只渲染详情，必须再调 copyAsciiCode(65) 才会写入 data-copied=65 并复制。旧实现点击即自动复制，无法只查看不复制。",
+  },
+  {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(66);document.getElementById('search').value='65';render();var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='STALEDET '+(d.trim()===''?'OK':'BAD:'+d.slice(0,30));"],
+    expect: ["STALEDET OK"],
+    ref: "搜索结果变化后，已不在当前网格中的旧详情应被清空，避免查询 65 仍挂着 66 的详情；历史快照同时记录 selectedCode，恢复时重新选中对应码位。",
+  },
+  {
+    slug: "it/ascii-table",
+    clicks: ["var g=document.getElementById('grid');function has(c){return g.innerHTML.indexOf('>'+c+'<')>=0;}document.getElementById('search').value='A';render();var up65=has(65),up97=has(97);document.getElementById('search').value='a';render();var lo97=has(97),lo65=has(65);document.getElementById('search').value=' ';render();var sp32=has(32);document.getElementById('__tbProbe').textContent='CASE '+(up65&&!up97&&lo97&&!lo65&&sp32?'OK':'BAD up65='+up65+' up97='+up97+' lo97='+lo97+' lo65='+lo65+' sp32='+sp32);"],
+    expect: ["CASE OK"],
+    ref: "字符搜索保留大小写：A 只命中 65 不命中 97，a 只命中 97 不命中 65；空格作为有效字符命中码位 32，不被 trim 当作空条件显示全部。",
+  },
+  {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(128);var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='C1NOTE '+((d.indexOf('C1')>=0&&d.indexOf('兼容规则')>=0&&d.indexOf('U+0080')>=0)?'OK':'BAD');"],
+    expect: ["C1NOTE OK"],
+    ref: "C1 控制字符（128–159）详情须提示 HTML 数字字符引用按兼容规则可能映射到其他字符，并非无损对应 U+0080 等控制码位；可打印字符不挂该提示。",
   },
   {
     slug: "it/ascii-tree-generator",
@@ -6309,6 +6376,12 @@ const CASES = [
     ref: "字形点阵：每个字母按 5×5 粗体点阵展开成 `8` 序列（A 为 8888，B 为 88888…），字母被替换成点阵故非回显。默认样例文本不同。",
   },
   {
+    slug: "it/ascii-art",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-art.html','utf8');var gw=src.indexOf('Math.max(...glyph.map')>=0&&src.indexOf('padEnd(gw)')>=0;document.getElementById('__tbProbe').textContent='ALIGNPAD '+(gw?'OK':'BAD');"],
+    expect: ["ALIGNPAD OK"],
+    ref: "每个字形各行补齐到该字形最大宽度（padEnd），避免 N 这类行宽 7/8 不一的字模导致后续字符起始列随行错位。",
+  },
+  {
     slug: "it/box-shadow-generator",
     inputs: { x: "10", y: "20", blur: "5", spread: "2" },
     clicks: ["copyCss()"],
@@ -7605,9 +7678,9 @@ const CASES = [
   },
   {
     slug: "it/generator-16",
-    clicks: ["globalThis.crypto={getRandomValues:function(a){for(var i=0;i<a.length;i++)a[i]=(i*17+3)&255;return a;}};document.getElementById('cnt').value='20';gen();var t=String(document.getElementById('res').innerHTML||'').replace(/<[^>]*>/g,'');var lines=t.split('\\n').map(function(s){return s.trim();}).filter(Boolean);var keys=lines.map(function(s){return s.split('=')[0];});var seen={};keys.forEach(function(k){seen[k]=1;});var sec=lines.filter(function(s){return /^(JWT_SECRET|SESSION_SECRET|OPENAI_API_KEY|STRIPE_SECRET_KEY)/.test(s);});var ok=lines.length===20&&Object.keys(seen).length===20&&keys.some(function(k){return /_[2-9]$/.test(k);})&&sec.length>0&&sec.every(function(s){return !/change-me|random-secret-string|sk-xxxxxxxx/.test(s)&&/[0-9a-f]{48}/.test(s);});document.getElementById('__tbProbe').textContent='ENVGEN '+(ok?'OK':'BAD');"],
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/generator-16.html','utf8');var appRandom=src.indexOf(\"key==='JWT_SECRET'||key==='SESSION_SECRET') return randomHex\")>=0;var thirdPlaceholder=src.indexOf(\"key==='OPENAI_API_KEY') return 'sk-\")>=0&&src.indexOf(\"key==='STRIPE_SECRET_KEY') return 'sk_test_\")>=0&&src.indexOf(\"randomHex(24)\")<src.indexOf(\"OPENAI_API_KEY\");document.getElementById('__tbProbe').textContent='ENVGEN '+(appRandom&&thirdPlaceholder?'OK':'BAD app='+appRandom+' third='+thirdPlaceholder);"],
     expect: ["ENVGEN OK"],
-    ref: "IT-N322：旧实现 15 个固定键取模轮转，N=20 时 uniq 仅 16，且 JWT_SECRET 恒为 change-me-in-production（假工具）。修复后超 15 条追加 _2/_3 唯一后缀，密钥类字段用 Web Crypto 随机 hex 且每次不同。捕获确定性 crypto 桩生成 20 行，断言键全唯一、有后缀、密钥非占位符且为 48+ 位 hex；默认 N=5 不触发后缀、默认态不执行 clicks ⇒ 零逃生。",
+    ref: "应用自身密钥（JWT/会话）保留 Web Crypto 随机 hex；第三方 OpenAI/Stripe 凭证只返回 sk-xxx 占位符，不再拼接看似真实却无效的随机串。",
   },
   {
     slug: "it/gamertag-generator",
@@ -20584,6 +20657,24 @@ const CASES = [
     clicks: ["generate();var out=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='TURLNOTE '+(out.indexOf('本地模拟')>=0||out.indexOf('Local simulation')>=0?'OK':'BAD '+out.slice(0,120));"],
     expect: ["TURLNOTE OK"],
     ref: "第4批·可用性说明：生成结果必须明示「本地模拟、未注册短链服务、不能公开访问或分享」，避免用户误以为短链可分享。旧结果区只有短链 + 原始 URL，无该声明 ⇒ 不命中；默认态 boot 已自跑一次，探针串依赖本批新增声明 ⇒ 零逃生。"
+  },
+  {
+    slug: "it/text-to-ascii",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-to-ascii.html','utf8');var ok=h.indexOf('bin, c]')>=0&&h.indexOf('r[4]')>=0&&h.indexOf('raw')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TTACSV '+(ok?'OK':'BAD');"],
+    expect: ["TTACSV OK"],
+    ref: "本批：缓存行第 5 列存原始字符 c，CSV 导出字符列用 r[4] 原始空格（而非展示标签 ·(空格)）；源码守卫断言，导出往返由真机复核。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');var ok=h.indexOf('range = [')>=0&&h.indexOf('row.children[1]')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='URLRNG '+(ok?'OK':'BAD');"],
+    expect: ["URLRNG OK"],
+    ref: "本批：ASCII 表筛选支持十进制区间（如 65-90），按第二列十进制码点 inclusive 匹配、自动交换倒序并夹到 0–127；非区间仍走子串匹配。源码守卫断言。"
+  },
+  {
+    slug: "it/ascii-tree-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-tree-generator.html','utf8');var ok=h.indexOf('noteConflict(p)')>=0&&h.indexOf('TBKit.preset.bar')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TREEX '+(ok?'OK':'BAD');"],
+    expect: ["TREEX OK"],
+    ref: "本批：路径模式先文件后出现同名子路径（a 然后 a/b）也调用 noteConflict 报同名冲突，与相反顺序对称；预设栏由空函数改为真实路径/缩进树预设。源码守卫断言；自动识别对「无斜杠 + 单行偶然前导空格」的歧义、历史节流与 CSV 导出当前树未在本批收口（需手动选路径列表模式规避）。"
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

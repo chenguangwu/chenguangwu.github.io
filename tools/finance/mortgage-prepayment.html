@@ -147,11 +147,11 @@
 </div>
 
     <div class="input-row">
-      <div><label for="principal">贷款金额（元）</label><input id="principal" type="number" value="500000" oninput="calc()" placeholder="如 500000"></div>
-      <div><label for="rate">年利率（%）</label><input id="rate" type="number" value="4.5" step="any" oninput="calc()" placeholder="如 4.5"></div>
+      <div><label for="principal">贷款金额（元）</label><input id="principal" type="number" value="500000" oninput="__syncMpFromTerms()" placeholder="如 500000"></div>
+      <div><label for="rate">年利率（%）</label><input id="rate" type="number" value="4.5" step="any" oninput="__syncMpFromTerms()" placeholder="如 4.5"></div>
     </div>
     <div class="input-row">
-      <div><label for="months">剩余月数</label><input id="months" type="number" value="240" oninput="calc()" placeholder="如 240"></div>
+      <div><label for="months">剩余月数</label><input id="months" type="number" value="240" oninput="__syncMpFromTerms()" placeholder="如 240"></div>
       <div><label for="monthly">每月还款（元）</label><input id="monthly" type="number" step="any" value="3163.25" oninput="calc()" placeholder="如 3163.25"></div>
     </div>
     <div class="input-row">
@@ -264,6 +264,18 @@ function amortizeExact(p, r, pmt, cap) {
   return bal > 0.005 ? { invalid: 'term' } : { months: n, total: total, interest: total - p };
 }
 
+function __syncMpFromTerms(){
+  var p=parseFloat(document.getElementById('principal').value)||0;
+  var annualRaw=parseFloat(document.getElementById('rate').value);
+  var annual=isFinite(annualRaw)?annualRaw/100:0;
+  var monthsRaw=Number(String(document.getElementById('months').value).trim());
+  var months=isFinite(monthsRaw)?monthsRaw:0;
+  if(p>0&&months>0){
+    var mp=monthlyPayment(p,annual,months);
+    if(isFinite(mp)&&mp>0){ document.getElementById('monthly').value=mp.toFixed(2); }
+  }
+  calc();
+}
 function calc() {
   const pEl = document.getElementById('principal');
   const rateEl = document.getElementById('rate');
@@ -692,7 +704,7 @@ else document.addEventListener('DOMContentLoaded', __mortgage_prepaymentBoot);
     var rows = document.getElementById('__charMpRows');
     var bar = document.getElementById('__charMpBar');
     var badge = document.getElementById('__charMpBadge');
-    if (!(d.p > 0) || !(d.annual > 0) || !(d.months > 0) || !(d.mp > 0)) {
+    if (!(d.p > 0) || !isFinite(d.annual) || d.annual < 0 || !(d.months > 0) || !(d.mp > 0)) {
       box.textContent = en ? 'Enter loan principal, rate, term and monthly payment.' : '请输入贷款本金、利率、期限与月供。';
       rows.innerHTML = ''; bar.innerHTML = ''; badge.textContent = '';
       return;
@@ -706,7 +718,7 @@ else document.addEventListener('DOMContentLoaded', __mortgage_prepaymentBoot);
     var badgeTxt = en ? 'Early repayment' : '提前还款';
     var valTxt = en
       ? 'Next payment estimate: interest ' + (firstInterest).toFixed(2) + ', principal ' + (firstPrincipal).toFixed(2) + '; interest is ' + (firstIntRatio * 100).toFixed(1) + '% of the payment.'
-      : '下一期估算：利息 ' + firstInterest.toFixed(2) + ' 元，本金 ' + firstPrincipal.toFixed(2) + ' 元；利息占月供 ' + (firstIntRatio * 100).toFixed(1) + '%。';
+      : '下一期估算（按提前还款前余额，未扣除本次提前还款额）：利息 ' + firstInterest.toFixed(2) + ' 元，本金 ' + firstPrincipal.toFixed(2) + ' 元；利息占月供 ' + (firstIntRatio * 100).toFixed(1) + '%。';
     var html = '';
     html += __finRow(
       en ? 'Next-month interest estimate' : '下一期利息估算',

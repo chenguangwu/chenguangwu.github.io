@@ -224,15 +224,16 @@ function calc(){
   var resBox=document.getElementById('res');
   var vals={p:p,t:t,v:v};
   for(var k in vals){if(isNaN(vals[k])||!isFinite(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
-  if(p<0||t<-50){resBox.innerHTML='<div class="tip-box tip-error">参数不合理</div>';lastResult='';return;}
+  if(p<0||t<-60){resBox.innerHTML='<div class="tip-box tip-error">压力不能为负；温度低于 -60°C 超出本工具材料范围</div>';lastResult='';return;}
   if(v<0){resBox.innerHTML='<div class="tip-box tip-error">运动速度为速度大小，不得为负；填 0 表示静止工况</div>';lastResult='';return;}
   // 材料选择
-  var mat,matRange,tempOK=true;
-  if(medium==='phosphate'){mat='FKM 氟橡胶';matRange='-20~200℃';if(t>200)tempOK=false;}
-  else if(t>120&&t<=200){mat='FKM 氟橡胶';matRange='-20~200℃';}
-  else if(t<-30){mat='低温型 FKM/硅橡胶';matRange='-60~200℃';if(t<-60)tempOK=false;}
-  else if(medium==='water'||medium==='emul'){mat='PU 聚氨酯（优选）/ NBR';matRange='-30~80℃';if(t>80){mat='FKM 氟橡胶';matRange='-20~200℃';}}
-  else{mat='NBR 丁腈橡胶（经济）/ PU 聚氨酯（耐磨）';matRange='-30~120℃（NBR）/-30~80℃（PU）';if(t>120){mat='FKM 氟橡胶';matRange='-20~200℃';}}
+  var mat,matRange,tempOK=true,matMin=-30,matMax=120,tempNote='';
+  if(medium==='phosphate'){mat='FKM 氟橡胶';matRange='-20~200℃';matMin=-20;matMax=200;}
+  else if(t>120&&t<=200){mat='FKM 氟橡胶';matRange='-20~200℃';matMin=-20;matMax=200;}
+  else if(t<-30){mat='低温型 FKM/硅橡胶';matRange='-60~200℃';matMin=-60;matMax=200;}
+  else if(medium==='water'||medium==='emul'){mat='PU 聚氨酯（优选）/ NBR';matRange='-30~80℃';matMin=-30;matMax=80;if(t>80){mat='FKM 氟橡胶';matRange='-20~200℃';matMin=-20;matMax=200;}}
+  else{mat='NBR 丁腈橡胶（经济）/ PU 聚氨酯（耐磨）';matRange='-30~120℃（NBR）/-30~80℃（PU）';matMin=-30;matMax=120;if(t>120){mat='FKM 氟橡胶';matRange='-20~200℃';matMin=-20;matMax=200;}}
+  if(t<matMin||t>matMax){tempOK=false;tempNote='工作温度 '+fmt(t,0)+'℃ 超出所选材料 '+matRange+' 的上下限。';}
   // 型式选择
   var sealType,sealReason;
   if(pos==='static'){
@@ -247,6 +248,7 @@ function calc(){
     else if(p<=40){sealType='格莱圈（泛塞封）/ 斯特封';sealReason='高压往复推荐格莱圈或斯特封，耐压耐磨损';}
     else{sealType='串联组合密封（格莱圈+挡圈+导向环）';sealReason='超高压需组合密封，含导向环防偏磨';}
   }
+  if(!tempOK){mat='超出耐温范围，需专业复核';sealType='无确定推荐';sealReason='温度越界时不能按常规材料给出确定选型，需改用 PTFE/特种密封并由专业人员复核。';}
   // 寿命估算
   var baseLife=10000;
   var lifeFactor=1;
@@ -267,8 +269,8 @@ function calc(){
     '<div class="data-card"><div class="num" style="font-size:13px;">'+sealType+'</div><div class="label">推荐密封型式</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(estLife,0)+'</div><div class="label">估算寿命 (h)</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:12px;">选型理由：'+sealReason+'<br>介质相容性：'+mediumName+' 对应推荐 '+mat+'</div>';
-  if(!tempOK){html+='<div class="tip-box tip-error">工作温度超出材料耐温范围，请选择更耐高温的材料（如聚四氟乙烯 PTFE）</div>';}
+    '<div class="info-box" style="margin-top:12px;">选型理由：'+sealReason+'<br>介质相容性：'+mediumName+' 仅作材料族提示；具体牌号须按厂家介质相容表复核'+'</div>';
+  if(!tempOK){html+='<div class="tip-box tip-error">'+tempNote+' 本页不输出确定选型；可考虑 PTFE/特种密封，但须由专业人员按介质相容性与温度复核。</div>';}
   else if(estLife<5000){html+='<div class="tip-box tip-warn">估算寿命 '+fmt(estLife,0)+' h 较短（'+lifeLevel+'），工况恶劣，建议加强润滑与过滤，定期检查更换</div>';}
   else{html+='<div class="tip-box tip-success">估算寿命 '+fmt(estLife,0)+' h，'+lifeLevel+'，定期维护可延长使用寿命</div>';}
   html+='<div class="data-grid" style="margin-top:8px;">'+

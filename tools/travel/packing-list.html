@@ -43,12 +43,12 @@
 .category-header .cat-count{font-size:12px;color:var(--text-muted);}
 .item-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px;}
 .item-row:last-child{border-bottom:none;}
-.item-row .checkbox{width:18px;height:18px;border:2px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all 0.15s;}
+.item-row .checkbox{width:18px;height:18px;border:2px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font:inherit;background:none;padding:0;transition:all 0.15s;}
 .item-row .checkbox.checked{background:var(--primary);border-color:var(--primary);color:#fff;font-size:12px;}
 .item-row .item-name{flex:1;}
 .item-row .item-name.checked{text-decoration:line-through;color:var(--text-muted);}
 .item-row .item-qty{width:60px;text-align:center;font-size:12px;color:var(--text-muted);}
-.item-row .delete-btn{opacity:0;color:var(--danger);cursor:pointer;padding:4px;font-size:12px;transition:opacity 0.15s;}
+.item-row .delete-btn{opacity:0;color:var(--danger);cursor:pointer;padding:4px;font:inherit;font-size:12px;background:none;border:none;line-height:1;transition:opacity 0.15s;}
 .item-row:hover .delete-btn{opacity:1;}
 .add-item-row{display:flex;gap:8px;margin-top:8px;}
 .add-item-row input{flex:1;padding:8px 10px;font-size:13px;}
@@ -624,10 +624,10 @@ function renderList(){
         </div>
         ${cat.items.map((item, itemIdx) => `
           <div class="item-row">
-            <div class="checkbox ${item.checked ? 'checked' : ''}" onclick="toggleItem(${catIdx}, ${itemIdx})">${item.checked ? '✓' : ''}</div>
+            <button type="button" class="checkbox ${item.checked ? 'checked' : ''}" aria-pressed="${item.checked}" aria-label="切换 ${ToolBox.escHtml(item.name)}" onclick="toggleItem(${catIdx}, ${itemIdx})">${item.checked ? '✓' : ''}</button>
             <span class="item-name ${item.checked ? 'checked' : ''}">${ToolBox.escHtml(item.name)}</span>
             <span class="item-qty">×${item.qty}</span>
-            <span class="delete-btn" onclick="deleteItem(${catIdx}, ${itemIdx})">✕</span>
+            <button type="button" class="delete-btn" aria-label="删除 ${ToolBox.escHtml(item.name)}" onclick="deleteItem(${catIdx}, ${itemIdx})">✕</button>
           </div>
         `).join('')}
         <div class="add-item-row">
@@ -716,12 +716,13 @@ function saveList(){
   if(!currentData) return;
   currentData.tripName = document.getElementById('tripName').value;
   currentData.tripDate = document.getElementById('tripDate').value;
+  let persisted = true;
   try{
     localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
-  }catch(e){}
-  
+  }catch(e){ persisted = false; }
+
   let history = [];
-  try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }catch(e){}
+  try{ history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); }catch(e){ history = []; }
   const total = currentData.categories.reduce((s,c) => s + c.items.length, 0);
   const checked = currentData.categories.reduce((s,c) => s + c.items.filter(i=>i.checked).length, 0);
   history.unshift({
@@ -732,8 +733,12 @@ function saveList(){
     time: Date.now()
   });
   history = history.slice(0, 10);
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }catch(e){ /* 历史写入失败不阻断清单操作 */ }
   renderHistory();
+  if(!persisted){
+    const msg = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Could not save to local storage (storage disabled or quota full); this session's data is kept on screen.":"本地存储不可用（存储被禁用或额度不足），本次清单仅保留在当前页面，刷新后可能丢失。");
+    ToolBox.showToast(msg);
+  }
 }
 
 function loadList(){
@@ -899,17 +904,20 @@ function __packing_listExtras(){
     __packing_listRender(keys,rk,en);
 }
 function __packing_listExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#packing_listTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__packing_listSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __packing_listRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#packing_listTable','packing-list.csv'); } catch(e){}
+    if(!currentData){
+        var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current checklist to export.':'当前没有可导出的有效清单。';
+        if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
+        return;
+    }
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var rows=[[en?'Category':'分类',en?'Item':'物品',en?'Qty':'数量',en?'Packed':'已打包']];
+    currentData.categories.forEach(function(cat){
+        cat.items.forEach(function(item){
+            rows.push([cat.name,item.name,item.qty,item.checked?(en?'Yes':'是'):(en?'No':'否')]);
+        });
+    });
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('packing-list.csv',csv,'text/csv;charset=utf-8');}
 }
 function __packing_listPresets(){
     if (typeof TBKit === 'undefined') return;

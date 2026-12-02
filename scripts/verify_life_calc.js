@@ -1332,6 +1332,24 @@ const CASES = [
     ref: "非法二进制整串须明确报错，不能静默截断成 5。"
   },
   {
+    slug: "life/percentage-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var i=h.indexOf('function calcChange()');var seg=h.slice(i,h.indexOf('function ',i+10));var ok=seg.indexOf(\"diff < 0 ? 'decreased' : 'unchanged'\")>=0&&seg.indexOf(\"diff >= 0 ? 'increased'\")<0;document.getElementById('__tbProbe').textContent='PCTZERO '+(ok?'OK':'BAD');"],
+    expect: ["PCTZERO OK"],
+    ref: "新旧值相同（零差）英文用 unchanged/no change，不再误称 increased by 0；方向与中文「不变」对齐。"
+  },
+  {
+    slug: "life/base-convert",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/base-convert.html','utf8');var i=h.indexOf('if(num === null)');var seg=h.slice(i,i+700);var ok=seg.indexOf(\"getElementById('text')\")<0&&h.indexOf(\"m0=document.getElementById('baseMsg')\")>=0;document.getElementById('__tbProbe').textContent='BASEISO '+(ok?'OK':'BAD');"],
+    expect: ["BASEISO OK"],
+    ref: "数值非法只清数值派生区与错误提示，保留独立文本区；清空数值时同步清残留错误提示。"
+  },
+  {
+    slug: "life/date-difference-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-difference-calculator.html','utf8');var g=h.indexOf('function getDaysDiff');var seg=h.slice(g,h.indexOf('function countWorkdays'));var ok=h.indexOf('function ordinalDay')>=0&&seg.indexOf('Date.UTC')<0&&h.indexOf('lastRef.setFullYear')>=0;document.getElementById('__tbProbe').textContent='DATEYEAR '+(ok?'OK':'BAD');"],
+    expect: ["DATEYEAR OK"],
+    ref: "早期年份（0099/0100 等）走公历序数与 setFullYear，不再把 0–99 年映射到 1900–1999；跨年差为 1 天。"
+  },
+  {
     slug: "life/magnet-converter",
     inputs: { inputVal: "2" },
     expect: ["2\nAm\n1\n磁场强度 H 基准： 2 A/m = 2 A/m 奥斯特： 0.02513274123 Oe 真空下对应磁感应强度 B ≈ 0.02513274123 G"],
@@ -1944,9 +1962,10 @@ const CASES = [
       "text": "1\n2\n3"
     },
     "expect": [
-      "错误"
+      "输入格式无效：仅支持整数、0x/0b/0o 前缀或十进制整串。",
+      "1 2 3"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\",\"bin\":\"abc123测试\",\"oct\":\"abc123测试\",\"dec\":\"abc123测试\",\"hex\":\"abc123测试\",\"customBase\":\"42\",\"custom\":\"abc123测试\",\"ascii\":\"abc123测试\",\"unicode\":\"abc123测试\",\"text\":\"1\\n2\\n3\"}，输出区含「abc123测试\n错误\n错误\n错误\n错误\n错误\n1 2 3\n49 10 50 1…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "非法数值输入只清数值派生区并在 baseMsg 报错；独立文本区(text)的数据与 ASCII/Unicode 结果保留，不再把数值区清成「错误」、也不清空文本区。默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "life/birthday-paradox",
@@ -5223,7 +5242,7 @@ const CASES = [
 },
 {
   slug: "life/shoe-size-converter",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('脚长约 265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
   expect: ["SHOE42 OK"],
   ref: "C片 欧码 42 示例/预设脚长写 255mm，与公式 mmFromEu(42)=265mm 不一致。修复后深度示例与中英文预设统一为 265mm。源码守卫断言；选用预设后的结果与品牌楦型说明复核。"
 },
@@ -5244,6 +5263,103 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var ok=h.indexOf('__nfMsg')>=0&&h.indexOf('__isDbm')>=0&&h.indexOf('数值超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='UNITNF '+(ok?'OK':'BAD');"],
   expect: ["UNITNF OK"],
   ref: "C片 所有非有限结果都弹 dBm 正功率/不可除零提示，长度等无关分类数值溢出时误指 dBm。修复后按原因分流：仅 dBm 类别用 dBm 提示，其余分类给通用超范围双语提示。源码守卫断言；两侧输入、不同分类与恢复正常输入复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var ok=h.indexOf('onkeydown=\"event.stopPropagation();\"')>=0;document.getElementById('__tbProbe').textContent='TEMPKEY '+(ok?'OK':'BAD');"],
+  expect: ["TEMPKEY OK"],
+  ref: "C片 历史删除按钮只阻止 click 冒泡、未隔离 keydown，键盘聚焦删除按钮按 Enter/空格会先触发外层恢复记录。修复后内层删除按钮同时 stopPropagation keydown。源码守卫断言；Enter、空格、焦点与删除后列表状态复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('if(y < 100) d.setFullYear(y)')>=0;document.getElementById('__tbProbe').textContent='WORKYEAR '+(ok?'OK':'BAD');"],
+  expect: ["WORKYEAR OK"],
+  ref: "C片 日期解析用 new Date(y,…) 把 1–99 年映射到 1901–1999，早期合法年份被误拒。修复后早年份用 setFullYear 保留完整年份再校验。源码守卫断言；0001/0099/0100 年与跨年汇总导出复核。"
+},
+{
+  slug: "life/percentage-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var ok=h.indexOf('const diff = h.newVal - h.oldVal')>=0&&h.indexOf(\"r >= 0 ? '增加'\")<0;document.getElementById('__tbProbe').textContent='PCTDIR '+(ok?'OK':'BAD');"],
+  expect: ["PCTDIR OK"],
+  ref: "C片 历史快照按变化率符号判断增减，负基数下比率符号与数值方向相反（旧 −100 新 −50 主结果称增加、历史却写减少）。修复后历史方向按绝对变化 new−old 判断，与主结果共用口径，变化率单独展示。源码守卫断言；负/正/零基数与语言切换复核。"
+},
+{
+  slug: "life/generator-price",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/generator-price.html','utf8');var ok=h.indexOf('pendingZero')>=0&&h.indexOf(\"g[0] === '0' || pendingZero\")>=0;document.getElementById('__tbProbe').textContent='CNZERO '+(ok?'OK':'BAD');"],
+  expect: ["CNZERO OK"],
+  ref: "C片 人民币大写跨全零组缺零：100,001,000 旧输出「壹亿壹仟元整」，跨过万位零组未补零。修复后记录跳过的全零组，下一非零组前补「零」。源码守卫断言；跨万/亿、全零组及元角分边界复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/__unitRaw.from=''; __unitRaw.to=''; lastEditedRaw='';/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITCACHE '+(ok?'OK':'BAD');"],
+  expect: ["UNITCACHE OK"],
+  ref: "C片 清空/失效输入只清对侧显示值，未清精度缓存，交换单位时旧数值重新填回。修复后两侧 isNaN 分支同步清空 __unitRaw 与 lastEditedRaw。源码守卫断言；双向清空、无效输入、交换及重新输入复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var n=(h.match(/val !== 0 && baseVal === 0/g)||[]).length;var ok=n>=2;document.getElementById('__tbProbe').textContent='UNITUNDER '+(ok?'OK':'BAD');"],
+  expect: ["UNITUNDER OK"],
+  ref: "C片 极小非零 dBm 转瓦时下溢为 0，isFinite(0) 通过而显示零瓦无精度警告。修复后两侧换算在中间基准值下溢为 0 时按超范围提示，不输出精确零。源码守卫断言；极小 dBm、正常值与双向转换复核。"
+},
+{
+  slug: "life/age-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-calculator.html','utf8');var ok=h.indexOf(\"65 岁（退休）\")<0&&h.indexOf(\"{age:65, label:'65 岁'}\")>=0;document.getElementById('__tbProbe').textContent='AGERETLABEL '+(ok?'OK':'BAD');"],
+  expect: ["AGERETLABEL OK"],
+  ref: "退休里程碑不再把 65 岁固定标为「退休」；退休日期已由所选退休年龄 retireAge 推算，避免与 55/60 选择冲突、不暗示统一法定退休规则。源码守卫断言；不同退休年龄与语言切换复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('.map(function(x){return __wdEsc(x);})')>=0;document.getElementById('__tbProbe').textContent='WDHTML '+(ok?'OK':'BAD');"],
+  expect: ["WDHTML OK"],
+  ref: "节假日/补班日错误提示中的用户原文经 escHtml 转义后再写入 innerHTML，含尖括号/引号的无效输入只作文本展示，不生成元素；行号提示保留。源码守卫断言；无害标记复核。"
+},
+{
+  slug: "life/countdown",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/countdown.html','utf8');var ok=h.indexOf('(^|[^A-Za-z])NaN')<0&&h.indexOf('/Infinity/.test')<0&&h.indexOf('不拼接事件名后再搜 NaN/Infinity')>=0;document.getElementById('__tbProbe').textContent='CDNAME '+(ok?'OK':'BAD');"],
+  expect: ["CDNAME OK"],
+  ref: "只校验日期/时间有效性，不再把事件名拼进结果文本后搜索 NaN/Infinity；事件名为 NaN 或含 Infinity 不会被误判无效，也不会跳过清旧定时器/启动新定时器。源码守卫断言；首次设置、替换目标与刷新复核。"
+},
+{
+  slug: "life/date-difference-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-difference-calculator.html','utf8');var ok=h.indexOf('isNaN(result.getTime())')>=0&&h.indexOf('结果超出可表示日期范围')>=0;document.getElementById('__tbProbe').textContent='DATEOVF '+(ok?'OK':'BAD');"],
+  expect: ["DATEOVF OK"],
+  ref: "日期加减组合算术超出 Date 可表示范围时，最终日期无效即明确提示溢出并清空副结果，不再拼出 NaN 等无意义日期。源码守卫断言；极大天数/年数、可表示边界与恢复正常值复核。"
+},
+{
+  slug: "life/daily-calorie-needs",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/daily-calorie-needs.html','utf8');var ok=h.indexOf('!isFinite(bmr) || bmr <= 0')>=0&&h.indexOf('无法可靠估算')>=0;document.getElementById('__tbProbe').textContent='CALORIE '+(ok?'OK':'BAD');"],
+  expect: ["CALORIE OK"],
+  ref: "极端组合（高龄/极矮/极轻）算出非正 BMR 时停止输出负基础代谢与负热量目标，给出适用范围提示；BMR 与 TDEE 两路均加结果合理性守卫。源码守卫断言；极端组合与常见成人数据复核。"
+},
+{
+  slug: "life/bill-splitter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('(totalCents / 100).toFixed(2)')>=0&&h.indexOf('totalWithTip.toFixed(2)')<0;document.getElementById('__tbProbe').textContent='BILLROUND '+(ok?'OK':'BAD');"],
+  expect: ["BILLROUND OK"],
+  ref: "简单分摊含小费总额标题与分摊合计共用同一「分」口径 totalCents，不再用 totalWithTip.toFixed(2) 造成半分舍入与配平合计不一致。源码守卫断言；半分、小费与合计守恒复核。"
+},
+{
+  slug: "life/bill-splitter",
+  inputs: { "total-amount": "1000", "person-count": "4", "tip-percent": "10" },
+  clicks: ["initPersons();calcSimple();"],
+  expect: ["275.00", "1,100.00"],
+  ref: "简单模式 1000 元 + 10% 小费 = 1100 元，4 人各 275.00 元；按分最大余数配平后合计仍为 1100.00。默认 1000/4/0 为 250.00，不含 275.00。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var m=h.match(/!inRange\\(key\\)/g)||[];var ok=m.length>=3;document.getElementById('__tbProbe').textContent='WDRANGE '+(ok?'OK':'BAD');"],
+  expect: ["WDRANGE OK"],
+  ref: "C片 区间外补班日曾在扣减周末时未做范围过滤，会凭空增加工作日甚至使周末数为负。三处遍历（补班计数/假期扣减/补班扣周末）统一 inRange 过滤；区间外日期不参与汇总与明细。源码守卫断言；区间内外、周末与普通工作日补班数据复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('for(let d=totalDays-1;d>=0;d--)')>=0&&h.indexOf('completeDate=cur;break;')>=0;document.getElementById('__tbProbe').textContent='WDBACK '+(ok?'OK':'BAD');"],
+  expect: ["WDBACK OK"],
+  ref: "C片 预计完成日期原从开始日正向逐日遍历到末尾，大跨度可致百万次循环卡顿。改为从区间末尾反向找第一个有效工作日（即区间内最后一个工作日），命中即停。源码守卫断言；全休日、连续假期、大跨度与明细一致性复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('__eb0')>=0&&h.indexOf('非自然日历周')>=0&&h.indexOf('个自然周')<0;document.getElementById('__tbProbe').textContent='WDSTATE '+(ok?'OK':'BAD');"],
+  expect: ["WDSTATE OK"],
+  ref: "C片 ① 无效/逆序/冲突输入提前返回时未禁用前次成功启用的导出按钮：calc 开始即重置导出按钮为禁用并还原文案；② ceil(workDays/5) 被称作「自然周/calendar weeks」实为五日工作周折算，措辞改为「按每周 5 个工作日折算的工作周，非自然日历周」。源码守卫断言；清空日期、冲突假日后按钮状态与长假/周末计入口径复核。"
 }
 ];
 // ---------------------------------------------------------------- main

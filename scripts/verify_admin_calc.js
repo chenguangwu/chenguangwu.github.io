@@ -158,6 +158,7 @@ const CASES = [
 
 ,{ slug:"admin/meeting-conflict", inputs:{}, clicks:["events=[{name:'缺结束',start:'09:00',end:''},{name:'Infinity 项目',start:'09:00',end:'10:00'}];renderList();render();__mcExtras();__mcTable();document.getElementById('__tbProbe').textContent=document.getElementById('eventList').textContent+'|'+document.getElementById('conflictResult').textContent+'|'+document.getElementById('stats').textContent+'|'+document.getElementById('mcTbody').textContent+'|'+document.getElementById('mcChart').textContent;"], expect:["未检测：缺少开始或结束时间","Infinity 项目","09:00-10:00"], forbidden:["00:00 - 10:00","计算结果含无效值","缺结束"], ref:"无效日程不得在明细/图表显示 00:00 与 600 分钟；含 Infinity/NaN 的日程名称不能触发数值守卫，图表只纳入有效日程，表格显示未检测原因。" }
 ,{ slug:"admin/meeting-conflict", inputs:{}, clicks:["events=[{name:'缺结束',start:'09:00',end:''}];renderList();render();document.getElementById('__tbProbe').textContent=document.getElementById('stats').textContent+'|'+document.getElementById('timeline').textContent;"], expect:["暂无","暂无日程"], forbidden:["00:00-24:00"], ref:"全部日程无效时时间范围必须显示暂无，不能回退到 00:00-24:00 被误解为覆盖全天。" }
+,{ slug:"admin/meeting-conflict", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/admin/meeting-conflict.html','utf8');var ok=h.indexOf('!e.start||!e.end')>=0&&h.indexOf('未检测：')>=0;document.getElementById('__tbProbe').textContent='MCSTART '+(ok?'OK':'BAD');"], expect:["MCSTART OK"], ref:"缺少开始或结束时间均在 detect 判为未检测，明细无效行显示原因与「—」；空开始/结束不得经 toMin 回退 00:00 并计 600 分钟。" }
 
 ];
 async function main() {

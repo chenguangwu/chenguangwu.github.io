@@ -222,6 +222,7 @@
     <div style="margin-top:8px;font-size:13px;">
       <span data-zh="专项附加扣除明细合计：">Itemized deductions total: </span><strong id="sdTotal">¥0.00</strong><span data-zh=" 元/月（大病医疗按年填入后自动摊到月）"> CNY/month</span>
       <button type="button" class="btn" style="margin-left:8px;" data-zh="⬇️ 填入上方「专项附加扣除」" onclick="__sdApply()">⬇️ Apply to deduction</button>
+      <span id="sdError" style="color:var(--danger);font-size:12px;margin-left:8px;"></span>
     </div>
 
     <div class="tax-result">
@@ -405,11 +406,13 @@ function __sdIds(){ return ['sd1','sd2','sd3','sd4','sd5','sd6','sd7']; }
 function __sdFmt(n){ return '¥' + (Math.round(n * 100) / 100).toLocaleString('zh-CN', {maximumFractionDigits: 2, minimumFractionDigits: 2}); }
 function __sdAudit(){
   var v = {};
+  var invalid = [];
   __sdIds().forEach(function(id){
     var el = document.getElementById(id);
-    var x = el ? (parseFloat(el.value) || 0) : 0;
-    if (x < 0) x = 0;                       // 负值按 0 兜底（与公式框口径一致）
-    v[id] = x;
+    var raw = el ? el.value.trim() : '';
+    var x = el ? parseFloat(el.value) : NaN;
+    if (raw === '' || !isFinite(x) || x < 0){ invalid.push(id); v[id] = 0; }
+    else v[id] = x;
   });
   // 大病医疗：字段收「已核定年度可扣除额」（医保内自付超 15000 元部分、80000 元/年封顶），本页只做封顶摊月，不拿医疗总费用倒算
   var illnessRaw = v.sd4;
@@ -423,7 +426,7 @@ function __sdAudit(){
   var housingUsed = housingExclusive ? (loan >= rent ? 'loan' : 'rent') : '';
   var sum = v.sd1 + v.sd2 + v.sd3 + illnessMonthly + housing + v.sd7;
   return {
-    sum: sum, v: v, illnessRaw: illnessRaw, illness: illness, illnessMonthly: illnessMonthly,
+    sum: sum, v: v, invalid: invalid, illnessRaw: illnessRaw, illness: illness, illnessMonthly: illnessMonthly,
     illnessCap: illnessCap, loan: loan, rent: rent, housing: housing,
     housingExclusive: housingExclusive, housingUsed: housingUsed
   };
@@ -432,10 +435,22 @@ function __sdSum(){
   var a = __sdAudit();
   var out = document.getElementById('sdTotal');
   if (out) out.textContent = __sdFmt(a.sum);
+  var err = document.getElementById('sdError');
+  if (err){
+    var en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    err.textContent = a.invalid.length
+      ? (en ? 'Some deduction items are invalid (negative or non-numeric); the total is not applied until corrected.' : '有扣除项为负数或非数字，修正前不会把该合计填入专项附加扣除。')
+      : '';
+  }
   return a.sum;
 }
 function __sdApply(){
-  var s = __sdSum();
+  var a = __sdAudit();
+  if (a.invalid.length){
+    __sdSum();
+    return;
+  }
+  var s = a.sum;
   var el = document.getElementById('special');
   if (el){ el.value = Math.round(s * 100) / 100; }
   __sdAppliedSum = Math.round(s * 100) / 100;

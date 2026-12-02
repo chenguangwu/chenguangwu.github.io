@@ -353,6 +353,18 @@ const CASES = [
   },
   {
     slug: "science/density-physics",
+    inputs: { m: "0", V: "1" },
+    expect: ["未定义（ρ=0）"],
+    ref: "m=0、V=1 ⇒ ρ=0，比容 1/ρ 无定义，主结果标「未定义（ρ=0）」，不得用 1e-12 兜底绘出有限比容。默认 m=2/V=0.001 不命中。"
+  },
+  {
+    slug: "science/density-physics",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/density-physics.html','utf8');var ok=h.indexOf('m>0 ? Math.round(vk/m')>=0&&h.indexOf('Math.max(m,1e-12)')<0;document.getElementById('__tbProbe').textContent='DNPHNULL '+(ok?'OK':'BAD');"],
+    expect: ["DNPHNULL OK"],
+    ref: "扫掠图表比容序列在 m=0 时推 null（图表跳过），不再用 Math.max(m,1e-12) 把零密度绘成有限比容；极小正质量按原值计算。"
+  },
+  {
+    slug: "science/density-physics",
     inputs: { m: "1.5", V: "0.0006" },
     expect: ["156.070", "2.500000"],
     ref: "ρ=2500 kg/m³ → lb/ft³ = 2500×0.062428 = 156.070（新增卡片，替代原无意义的 V/ρ「m⁶/kg」）；g/cm³ = 2500/1000 = 2.5 → 2.500000",
@@ -773,6 +785,13 @@ const CASES = [
     expect: ["「物质的量 n（mol）」必须大于 0。"],
     ref: "第70批：求压强时负 n 与负 T 相乘可得正压强；现逐项校验 n/V/T/P 必须为正（T 另要求开尔文绝对温度），负值组合在进入乘法前即拒绝。默认标准条件不命中。"
   },
+  {
+    slug: "science/calc-2",
+    inputs: { solveFor: "P", V: "0.000001", n: "1", T: "300", gasR: "8.314" },
+    clicks: ["calc();"],
+    expect: ["求解压强超出约 10 MPa"],
+    ref: "求压强：n=1、T=300 K、V=1e-6 m³ ⇒ P≈2.4942×10⁹ Pa，超过约 10 MPa 常用上限；求解出的高压结果必须给理想气体近似失效提示，不能只对已知量做范围校验。"
+  },
 
   // ---- BATCH252：经典力学 / 电磁 / 周期族（8 例，全部「手算可复算」） ----
   // 【判据】这一族几乎全是「公式 + 单位量」直算，且页面默认参数各不相同 ⇒ 首轮 8 例里 7 例直接过，
@@ -866,6 +885,12 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var seg=h.slice(h.indexOf('id=\"dividerDiagram\"'),h.indexOf('Vout 为 R2'));var i1=seg.indexOf('Vin'),i2=seg.indexOf('[ R1 ]'),i3=seg.indexOf('Vout'),i4=seg.indexOf('[ R2 ]'),i5=seg.indexOf('GND');document.getElementById('voutDesired').value='VD_DIAG_'+((i1>=0&&i1<i2&&i2<i3&&i3<i4&&i4<i5&&seg.indexOf('┬── R1')<0)?'OK':'BAD');"],
     expect: ["VD_DIAG_OK"],
     ref: "示意图连接关系：正确拓扑是 Vin—R1—Vout—R2—GND 串联、Vout 取 R2 对 GND 电压；旧字符图把 Vin/Vout 画在 R2 两端且 Vout 直连 GND，与 Vout=Vin·R2/(R1+R2) 矛盾。探针按文本顺序断言 Vin→R1→Vout→R2→GND 且无旧并联双竖线；默认态无该标记。"
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/voltage-divider-calculator.html','utf8');var ok=h.indexOf('r1:Number(R1.toPrecision(6))')>=0&&h.indexOf('r2:Number(R2.toPrecision(6))')>=0&&h.indexOf('Math.round(R1)')<0;document.getElementById('__tbProbe').textContent='VDHIST '+(ok?'OK':'BAD');"],
+    expect: ["VDHIST OK"],
+    ref: "历史快照的 R1/R2 保留 6 位有效数字，不再 Math.round 把 0.1/0.2 Ω 抹成 0；回放恢复后电阻仍为正值，重算与原历史一致。"
   },
   {
     slug: "science/led-resistor-calculator",
@@ -1138,6 +1163,20 @@ const CASES = [
     clicks: ["document.getElementById('lat1').value='100';document.getElementById('lon1').value='0';document.getElementById('lat2').value='0';document.getElementById('lon2').value='0';calculate();var e=document.getElementById('error1');var t=String(e.textContent||'');var s=!!(e.classList&&e.classList.contains&&e.classList.contains('show'));document.getElementById('lat1').value='GEOERR_'+(t.indexOf('纬度范围应为 -90 ~ 90')>=0&&s?'OK':'BAD');"],
     expect: ["GEOERR_OK"],
     ref: "SMS-97 清账（同组错误容器）：lat1=100 非法、lon1=0 合法。旧版 validateInput 每次先 error1.classList.remove('show')，后校验的 lon1 把 lat1 的错误提示抹掉（文本仍在但不可见）；现按字段保存错误并聚合渲染，纬度越界提示保持可见。探针同时断言文本与 show 状态，旧版 ⇒ GEOERR_BAD，零逃生。",
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: { lat1: "90", lon1: "0", lat2: "90", lon2: "90" },
+    clicks: ["calculate()"],
+    expect: ["两点重合：方位无唯一解"],
+    ref: "北极点 (90°,0°) 与 (90°,90°) 按球面坐标为同一点：重合判定须识别极点（经度任意），不得仍给普通方位；旧实现要求经纬度均一致，极点同点未被识别。"
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('__tbProbe').textContent='DIR '+(bearingDirection(45).indexOf('东北 (NE)')>=0&&bearingDirection(67.5).indexOf('东北偏东 (ENE)')>=0?'OK':'BAD');"],
+    expect: ["DIR OK"],
+    ref: "16 方位边界校对：45°→东北 (NE)、67.5°→东北偏东 (ENE)，中文名称、英文缩写与角度一一对应，不得错位成东北偏北/东北偏东。"
   },
   {
     slug: "science/pi-digits",

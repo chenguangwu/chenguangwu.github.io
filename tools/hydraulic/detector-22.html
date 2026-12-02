@@ -140,8 +140,8 @@
       <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">ISO 4406 标准采用三个粒径范围（≥4μm/≥6μm/≥14μm）的颗粒数确定等级代码，格式如 22/18/13</p>
           <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">ISO 4406：对 ≥4μm(c)、≥6μm(c)、≥14μm(c) 三档颗粒数分别查代码表得 c4/c6/c14，输出「c4/c6/c14」；NAS 1638：按 5-15、15-25、25-50、50-100、＞100μm 五档颗粒数逐档查表得等级，取各档最高级别为最终 NAS 等级</div>
-      <div class="formula-desc">油液清洁度按两种标准判定。ISO 4406 采用累加计数：对三个粒径档（≥4μm(c)、≥6μm(c)、≥14μm(c)）各自查代码表（颗粒数落在某区间即得对应代码），以「4/6/14」形式输出，通常以 ≥6μm 代码为主判定适用场合；NAS 1638 则按五个粒径区间分别查限值表，取最差（最高）一级作为系统清洁度等级。等级越低越清洁，伺服系统一般要求 ISO ≤16 级。</div>
+      <div class="formula-eq">ISO 4406：输入为每 100 mL 颗粒数，先除以 100 换算为每 mL，再对 ≥4μm(c)、≥6μm(c)、≥14μm(c) 三档分别查代码表得 c4/c6/c14，输出「c4/c6/c14」；NAS 1638：按 5-15、15-25、25-50、50-100、＞100μm 五档颗粒数逐档查表得等级，取各档最高级别为最终 NAS 等级</div>
+      <div class="formula-desc">油液清洁度按两种标准判定。ISO 4406 代码表以每 mL 计数为基准（本页输入按每 100 mL，判定前除以 100）；采用累加计数：对三个粒径档（≥4μm(c)、≥6μm(c)、≥14μm(c)）各自查代码表（颗粒数落在某区间即得对应代码），以「4/6/14」形式输出，通常以 ≥6μm 代码为主判定适用场合；NAS 1638 则按五个粒径区间分别查限值表，取最差（最高）一级作为系统清洁度等级。等级越低越清洁，伺服系统一般要求 ISO ≤16 级。</div>
     </div>
 <div class="input-row">
         <div><div data-tb="preset" data-tb-presets='[{"label":"≥4μm(c)颗粒数（个/100mL）250000·≥6μ…","labelEn":"iso4=250000 · iso6=32000 · iso14=4000 ·…","values":{"iso4":"250000","iso6":"32000","iso14":"4000","nas1":"80000","nas2":"14000","nas3":"2280","nas4":"400","nas5":"60"}}]'></div>
@@ -255,6 +255,7 @@ var ISO_RANGES=[
   {code:5,min:1.5,max:3},
   {code:4,min:0.75,max:1.5}
 ];
+function fmtPerMl(v){return (Math.round(v*100)/100).toLocaleString('zh-CN',{maximumFractionDigits:2});}
 function getISOCode(count){
   if(count<=0) return 0;
   for(var i=0;i<ISO_RANGES.length;i++){
@@ -289,9 +290,11 @@ function calcISO(){
     const __h0='<p style="color:var(--danger);">请输入有效数据：三个累计计数须为有限非负数，且 ≥4μm ≥ ≥6μm ≥ ≥14μm（累计计数随粒径增大不可能增加）</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){const __h0='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;return;}document.getElementById('res').innerHTML=__h0;
     return;
   }
-  var code4=getISOCode(c4);
-  var code6=getISOCode(c6);
-  var code14=getISOCode(c14);
+  /* 输入为每 100 mL 颗粒数；ISO 4406 代码表按每 mL 计数，判定前除以 100 */
+  var p4=c4/100,p6=c6/100,p14=c14/100;
+  var code4=getISOCode(p4);
+  var code6=getISOCode(p6);
+  var code14=getISOCode(p14);
   var isoStr=code4+'/'+code6+'/'+code14;
   /* 以≥6μm代码为主判定等级 */
   var mainCode=code6;
@@ -305,10 +308,10 @@ function calcISO(){
   var html='<p>ISO 4406 清洁度等级：<strong style="font-size:28px;color:'+color+';">'+isoStr+'</strong></p>';
   html+='<p>清洁度评价：<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+Math.min(mainCode/28*100,100)+'%;background:'+color+';"></div></div>';
-  html+='<table style="margin-top:10px;"><thead><tr><th>粒径</th><th>颗粒数</th><th>代码</th></tr></thead><tbody>';
-  html+='<tr><td>≥4μm(c)</td><td>'+c4.toLocaleString()+'</td><td>'+code4+'</td></tr>';
-  html+='<tr><td>≥6μm(c)</td><td>'+c6.toLocaleString()+'</td><td>'+code6+'</td></tr>';
-  html+='<tr><td>≥14μm(c)</td><td>'+c14.toLocaleString()+'</td><td>'+code14+'</td></tr>';
+  html+='<table style="margin-top:10px;"><thead><tr><th>粒径</th><th>颗粒数（个/100mL）</th><th>换算每 mL</th><th>代码</th></tr></thead><tbody>';
+  html+='<tr><td>≥4μm(c)</td><td>'+c4.toLocaleString()+'</td><td>'+fmtPerMl(p4)+'</td><td>'+code4+'</td></tr>';
+  html+='<tr><td>≥6μm(c)</td><td>'+c6.toLocaleString()+'</td><td>'+fmtPerMl(p6)+'</td><td>'+code6+'</td></tr>';
+  html+='<tr><td>≥14μm(c)</td><td>'+c14.toLocaleString()+'</td><td>'+fmtPerMl(p14)+'</td><td>'+code14+'</td></tr>';
   html+='</tbody></table>';
   html+='<table style="margin-top:8px;"><thead><tr><th>系统类型</th><th>要求等级</th><th>判定</th></tr></thead><tbody>';
   var apps=[
@@ -323,7 +326,7 @@ function calcISO(){
     html+='<tr><td>'+a.name+'</td><td>'+a.req+'</td><td style="color:'+(pass?'var(--success)':'var(--danger)')+';">'+(pass?'符合':'不符合')+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<p style="font-size:12px;color:var(--text-muted);">系统适用性按 ISO 三档代码逐项全部满足判定，不只看 ≥6μm 单档。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">单位换算：输入为每 100 mL 颗粒数，ISO 4406 代码表按每 mL 计数，判定前已将输入除以 100；系统适用性按三档代码逐项全部满足判定，不只看 ≥6μm 单档。</p>';
   html+='<div class="tip-box '+(mainCode<=18?'tip-success':mainCode<=21?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>专业建议：</strong>'+advice+'</div>';
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){const __h1='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h1;return;}document.getElementById('res').innerHTML=__h1;
 }
@@ -343,29 +346,32 @@ function calcNAS(){
   /* 计算各粒径的NAS等级，取最高 */
   var sizeGrades=[];
   var maxGrade=0;
+  var nasOver=false;
   counts.forEach(function(c,idx){
-    var g=12;
+    var g=12,over=false;
     for(var i=0;i<NAS_TABLE.length;i++){
       if(c<=NAS_TABLE[i].limits[idx]){g=NAS_TABLE[i].grade;break;}
     }
+    if(c>NAS_TABLE[NAS_TABLE.length-1].limits[idx]){over=true;nasOver=true;}
     if(g>maxGrade) maxGrade=g;
-    sizeGrades.push({label:labels[idx],count:c,grade:g,limit:NAS_TABLE[g]?NAS_TABLE[g].limits[idx]:'>上限'});
+    sizeGrades.push({label:labels[idx],count:c,grade:g,limit:NAS_TABLE[g]?NAS_TABLE[g].limits[idx]:'超出表范围',over:over});
   });
   var level,color,advice;
-  if(maxGrade<=4){level='超清洁';color='var(--success)';advice='清洁度极高，适用于航空液压、精密伺服系统。';}
+  if(nasOver){level='超出 NAS 0–12 表范围';color='var(--danger)';advice='颗粒数已超出 NAS 1638 表最脏一级，须立即换油、排查污染源并按设备制造商要求处理。';}
+  else if(maxGrade<=4){level='超清洁';color='var(--success)';advice='清洁度极高，适用于航空液压、精密伺服系统。';}
   else if(maxGrade<=6){level='很清洁';color='var(--success)';advice='适用于伺服阀、比例阀等精密液压系统。';}
   else if(maxGrade<=8){level='清洁';color='#1D4ED8';advice='适用于一般液压系统。';}
   else if(maxGrade<=9){level='一般';color='var(--warning)';advice='适用于低压系统，建议加强过滤。';}
   else{level='偏高';color='var(--danger)';advice='污染偏高，需更换油液或加强过滤。';}
-  var html='<p>NAS 1638 清洁度等级：<strong style="font-size:28px;color:'+color+';">NAS '+maxGrade+'</strong></p>';
+  var html='<p>NAS 1638 清洁度等级：<strong style="font-size:28px;color:'+color+';">'+(nasOver?'超出 NAS 0–12 表范围（≥NAS 12）':'NAS '+maxGrade)+'</strong></p>';
   html+='<p>清洁度评价：<strong style="color:'+color+';">'+level+'</strong></p>';
   html+='<div class="progress-bar" style="margin:8px 0;"><div class="progress-fill" style="width:'+(maxGrade/12*100)+'%;background:'+color+';"></div></div>';
   html+='<table style="margin-top:10px;"><thead><tr><th>粒径范围</th><th>实测颗粒数</th><th>NAS等级</th><th>等级上限</th></tr></thead><tbody>';
   sizeGrades.forEach(function(s){
-    html+='<tr'+(s.grade===maxGrade?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+s.label+'</td><td>'+s.count.toLocaleString()+'</td><td>'+s.grade+'</td><td>'+s.limit+'</td></tr>';
+    html+='<tr'+(s.grade===maxGrade?' style="background:var(--bg-active);font-weight:600;"':'')+'><td>'+s.label+'</td><td>'+s.count.toLocaleString()+'</td><td>'+(s.over?'超上限':s.grade)+'</td><td>'+s.limit+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">注：NAS等级取各粒径范围中最高等级作为油液总体清洁度等级。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">注：NAS等级取各粒径范围中最高等级；颗粒数超过 NAS 0–12 表中最脏一级限值时明确显示「超出表范围」，不再截断为 NAS 12。参考目标来自通用设备建议，具体须以设备制造商要求为准。</p>';
   html+='<div class="tip-box '+(maxGrade<=7?'tip-success':maxGrade<=9?'tip-warn':'tip-error')+'" style="margin-top:10px;"><strong>专业建议：</strong>'+advice+'</div>';
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){const __h3='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h3;return;}document.getElementById('res').innerHTML=__h3;
 }

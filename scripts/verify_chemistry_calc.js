@@ -92,6 +92,10 @@ const CASES = [
     inputs: { n: "0.5", ms: "0.2" },
     expect: ["2.5000", "2500.00"],
     ref: "b=0.5/0.2=2.5000 mol/kg；mmol=2500.00" },
+{ slug: "chemistry/molality",
+    inputs: { n: "-1", ms: "-1" },
+    expect: ["物质的量须 ≥0，溶剂质量须 >0"],
+    ref: "n=-1 mol、ms=-1 kg 不得算出正 1 mol/kg；主结果拦截并提示，附表与共享历史不写入无效记录。默认 1/0.5 不命中。" },
 { slug: "chemistry/molarity",
     inputs: { n: "0.25", V: "0.5" },
     expect: ["0.5000 摩尔浓度" ],
@@ -108,10 +112,18 @@ const CASES = [
     inputs: { n: "0.5", z: "2", V: "0.25" },
     expect: ["4.0000", "4.0000"],
     ref: "N=0.5*2/0.25=4.0000" },
+{ slug: "chemistry/normality",
+    clicks: ["document.getElementById('n').value='1';document.getElementById('z').value='-2';document.getElementById('V').value='-1';calcTool();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+    expect: ["当量数 z 须 >0"],
+    ref: "负当量因子 z=-2、负体积 V=-1 必须拦截：旧实现裸 return 不更新结果、增强路径仍算 2 eq/L 并写历史；新实现主逻辑给出错误提示，增强路径清空明细表且不写历史。" },
 { slug: "chemistry/partial-pressure",
     inputs: { x: "0.3", Pt: "100" },
     expect: ["30.00", "70.00"],
     ref: "Pi=0.3*100=30.00；其余=70.00" },
+{ slug: "chemistry/partial-pressure",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/partial-pressure.html','utf8');var ok=h.indexOf('x0<0||x0>1')>=0&&h.indexOf('总压绝压')>=0;document.getElementById('__tbProbe').textContent='PPRG '+(ok?'OK':'BAD');"],
+    expect: ["PPRG OK"],
+    ref: "图表扫描与主结果同口径排除摩尔分数>1；总压标签/守卫标注为绝对压强，避免把表压或 >100% 组成当作有效输入。" },
 { slug: "chemistry/pressure-flow-6",
     inputs: { v0: "99.9", v1: "99.9", v2: "0", v3: "100" },
     expect: ["100.00", "0.00"],
@@ -171,6 +183,14 @@ const CASES = [
     inputs: { cA: "0.01", mA: "2", cB: "0.02", mB: "1" },
     expect: ["2.000e-6", "1.414e-3"],
     ref: "Ksp=0.01^2*0.02=2.000e-6；s=sqrt=1.414e-3" },
+{ slug: "chemistry/solubility-product",
+    inputs: { cA: "1e200", mA: "2", cB: "1", mB: "1", kspRef: "1" },
+    expect: ["超出可计算数量级"],
+    ref: "Q=(1e200)^2·1=1e400 上溢；非法上溢结果不得参与 Q/Ksp 对照或写入历史。默认有限输入不命中。" },
+{ slug: "chemistry/solubility-product",
+    inputs: { cA: "5e-6", mA: "0.5", cB: "5e-6", mB: "0.5" },
+    expect: ["计量指数须为 ≥1 的整数"],
+    ref: "计量系数 0.5 非正整数，拒绝参与运算；预设示例已改为整数指数。默认 mA=mB=1 不命中。" },
 { slug: "chemistry/solution-dilution",
     inputs: { C1: "2", V1: "100", C2: "0.5" },
     expect: ["300.00"],
@@ -300,6 +320,11 @@ const CASES = [
       "42\n42\n42\n349.188"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"P\":\"42\",\"T\":\"42\"}，输出区含「42\n42\n42\n349.188」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  { slug: "chemistry/ideal-gas-volume",
+    inputs: { n: "0", P: "101.325", T: "273.15" },
+    expect: ["0.000", "n=0 时无定义"],
+    ref: "零物质的量为合法输入：前向 V=nRT/P=0 L，不得被零分母守卫阻断；回算温度因 n=0 无定义，显示「—」并标注。"
   },
   {
     "slug": "chemistry/limiting-reagent",
@@ -552,6 +577,18 @@ const CASES = [
     "inputs": { "ms": "100", "mt": "100" },
     "expect": ["100.00 质量分数 w (%)", "0.00 溶剂质量 (g)"],
     "ref": "边界纯溶质：ms=mt=100 ⇒ w=100.00%、溶剂=0.00 g；100% 为合法边界。默认 20/100 不命中。"
+  },
+  {
+    "slug": "chemistry/voltage-current-1",
+    "inputs": { current: "2", voltage: "6", time: "30", material: "cu", equiv: "0.0003294", area: "50", density: "8.96", efficiency: "200" },
+    "expect": ["电流效率须在 0–100%"],
+    "ref": "电流效率 200% 超出 0–100% 被 readInputs 拒绝，不得按 2 倍效率算出沉积量；共享历史由 __vc1Valid 门控不写入。默认效率 95 不命中。"
+  },
+  {
+    "slug": "chemistry/voltage-current-1",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/voltage-current-1.html','utf8');var ok=h.indexOf('o.efficiency>=0&&o.efficiency<=100')>=0&&h.indexOf('if(!window.__vc1Valid) return;')>=0;document.getElementById('__tbProbe').textContent='VC1VALID '+(ok?'OK':'BAD');"],
+    "expect": ["VC1VALID OK"],
+    "ref": "readInputs 校验效率 0–100%、电压非负；无效计算置 __vc1Valid=false，extras 不写共享历史。"
   }
 
 ];

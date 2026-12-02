@@ -233,11 +233,19 @@ const stdItems=[{name:"滴点",unit:"℃",id:"v1",op:">=",threshold:180,stdDesc:
 function calc(){
  var __empty=stdItems.some(function(it){var e=document.getElementById(it.id);return !e||String(e.value).trim()==='';});
  if(__empty){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写全部检测项目后再判定；空值不等于 0。</p>';return;}
+ var parsed=stdItems.map(function(it){return {it:it,raw:parseFloat(document.getElementById(it.id).value)};});
+ var bad=[];
+ parsed.forEach(function(p){
+  if(!isFinite(p.raw)){bad.push(p.it.name);return;}
+  if(p.it.id==='v3'&&[1,2,3,4].indexOf(p.raw)<0){bad.push(p.it.name);}
+  if(p.it.id==='v1'&&p.raw<0){bad.push(p.it.name);}
+ });
+ if(bad.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">下列指标超出本页有效范围：'+bad.join('、')+'；腐蚀等级须为 1~4 级，不据此出合格结论</p>';return;}
  var allPass=true;
  var html='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">';
  html+='<tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;border:1px solid var(--border);">检测项目</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">实测值</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">标准要求</th><th style="padding:8px;text-align:center;border:1px solid var(--border);">判定</th></tr>';
  stdItems.forEach(function(item){
-  var val=parseFloat(document.getElementById(item.id).value)||0;
+  var val=parsed.find(function(p){return p.it===item;}).raw;
   var pass=false;
   if(item.op==="<="){pass=val<=item.threshold;}
   else if(item.op===">="){pass=val>=item.threshold;}

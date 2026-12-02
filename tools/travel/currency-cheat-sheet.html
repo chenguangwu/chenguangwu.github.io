@@ -30,7 +30,7 @@
 .cheat-item{padding:10px;text-align:center;background:var(--result-bg);border-radius:8px;border:1px solid var(--border);}
 .cheat-item .local{font-size:16px;font-weight:700;color:var(--primary);}
 .cheat-item .rmb{font-size:12px;color:var(--text-muted);margin-top:2px;}
-.currency-card{padding:12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:all 0.15s;}
+.currency-card{padding:12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer;font:inherit;text-align:left;background:var(--card-bg);width:100%;transition:all 0.15s;}
 .currency-card:hover{border-color:var(--primary);background:var(--result-bg);}
 .currency-card .flag{font-size:28px;}
 .currency-card .info{flex:1;}
@@ -428,12 +428,23 @@ document.getElementById('amountType').addEventListener('change', function() {
   gen();
 });
 
+let __ccsBadAmounts = [];
 function getAmounts() {
   const type = document.getElementById('amountType').value;
   if (type === 'small') return [1, 5, 10, 20, 50, 100];
   if (type === 'large') return [100, 200, 500, 1000, 2000, 5000];
   if (type === 'custom') {
-    return document.getElementById('customAmounts').value.split(',').map(Number).filter(n => !isNaN(n) && n > 0);
+    // 逐项校验：非有限数、0、负数一律排除并记录片段；空白项忽略，不在结果里静默丢失。
+    const parts = document.getElementById('customAmounts').value.split(',');
+    const nums = []; const bad = [];
+    parts.forEach(function(p){
+      const t = p.trim();
+      if(t === '') return;
+      const n = Number(t);
+      if(!isFinite(n) || n <= 0) bad.push(t); else nums.push(n);
+    });
+    __ccsBadAmounts = bad;
+    return nums;
   }
   return [10, 50, 100, 200, 500, 1000];
 }
@@ -449,7 +460,16 @@ function gen() {
   }
   const amounts = getAmounts();
   const rmbAmounts = amounts;
-  
+
+  if(!amounts.length){
+    var __en0=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+    var msg0 = __en0 ? 'No valid amount: enter numbers greater than 0; invalid/negative/zero entries were excluded.'
+                     : '没有可换算的有效金额：请输入大于 0 的数值，非法项、负数与零已排除。';
+    if(__ccsBadAmounts.length) msg0 += '（未参与：' + __ccsBadAmounts.slice(0,5).join('、') + '）';
+    document.getElementById('sheet').innerHTML='<p style="color:var(--danger)">'+msg0+'</p>';
+    return;
+  }
+
   let html = '';
   
   if (!isSwapped) {
@@ -499,14 +519,14 @@ function searchCurrencies() {
   let html = '';
   filtered.forEach(c => {
     html += `
-      <div class="currency-card" onclick="selectCurrency('${c.code}')">
+      <button type="button" class="currency-card" onclick="selectCurrency('${c.code}')" aria-label="选择 ${c.name} ${c.code}">
         <div class="flag">${c.flag}</div>
         <div class="info">
           <div class="name">${c.name} <span style="font-size:12px;color:var(--text-muted);">${c.code}</span></div>
           <div class="code">符号: ${c.symbol}</div>
         </div>
         <div class="rate">¥${c.rate.toFixed(c.rate < 1 ? 4 : 2)}</div>
-      </div>
+      </button>
     `;
   });
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('currencyList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('currencyList').innerHTML=__h1;
@@ -526,14 +546,22 @@ function selectCurrency(code) {
 
 function saveToHistory() {
   const sel = document.getElementById('currency').value.split(',');
+  // 保存前复用速查表的汇率有效性校验：空值/0/负数/非有限数不写入历史。
+  const rateRaw = document.getElementById('rate').value.trim();
+  const rateInput = rateRaw===''?NaN:parseFloat(rateRaw);
+  if(!isFinite(rateInput)||rateInput<=0){
+    var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+    ToolBox.showToast(__en?'Please enter a valid rate (> 0)':'请输入大于 0 的有效汇率后再保存','error');
+    return;
+  }
   const data = {
     code: sel[0],
     name: sel[4],
     flag: sel[2],
-    rate: +document.getElementById('rate').value,
+    rate: rateInput,
     time: Date.now()
   };
-  
+
   try {
     const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
     history.unshift(data);

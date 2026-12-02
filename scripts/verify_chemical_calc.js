@@ -311,6 +311,20 @@ const CASES = [
 }
 ,
 {
+  "slug": "chemical/mixture-ratio",
+  "clicks": ["cur='dilute';renderModes();renderParams();document.getElementById('c1').value='95';document.getElementById('v1').value='500';document.getElementById('c2').value='0';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["目标浓度须大于 0"],
+  "ref": "稀释目标浓度为 0 无法靠加溶剂达到，不得除零得无穷大；c2=0 被拦截并提示目标浓度须大于 0。"
+}
+,
+{
+  "slug": "chemical/mixture-ratio",
+  "clicks": ["cur='alcohol';renderModes();renderParams();document.getElementById('al1').value='150';document.getElementById('v1').value='500';document.getElementById('al2').value='120';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
+  "expect": ["0–100%"],
+  "ref": "酒精原/目标体积分数超出 0–100% 必须拦截；150%/120% 不得给出加水量方案。"
+}
+,
+{
   "slug": "chemical/molar-mass",
   "clicks": ["document.getElementById('formula').value='CuSO4·5H2O';document.getElementById('mass').value='249.685';calc();document.getElementById('__tbProbe').textContent=document.getElementById('result').innerHTML"],
   "expect": ["249.682 g/mol", "Cu × 1", "H × 10"],
@@ -369,6 +383,18 @@ const CASES = [
   "clicks": ["document.getElementById('v5').value='';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
   "expect": ["粗糙度 ε 须为 ≥0"],
   "ref": "粗糙度留空应拒绝计算而不是默认 0；0 本身合法（光滑管）。"
+},
+{
+  "slug": "chemical/calc-pipeline-pressure-drop",
+  "inputs": { "v0": "200", "v1": "100", "v2": "1.5", "v3": "1000", "v4": "0.001", "v5": "-1" },
+  "expect": ["粗糙度 ε 须为 ≥0"],
+  "ref": "粗糙度 -1 为非法负输入：主结果拒绝并提示，且共享历史 extras 由 __pdpValid 门控不写入该无效记录。默认 v5=0.045 不命中。"
+},
+{
+  "slug": "chemical/calc-pipeline-pressure-drop",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/calc-pipeline-pressure-drop.html','utf8');var ok=h.indexOf('window.__pdpValid=false')>=0&&h.indexOf('if(!window.__pdpValid) return;')>=0;document.getElementById('__tbProbe').textContent='PDPVALID '+(ok?'OK':'BAD');"],
+  "expect": ["PDPVALID OK"],
+  "ref": "无效输入（含负/空粗糙度）置 __pdpValid=false，共享历史 extras 直接返回，不把错误提示记录为通过；有效计算后置 true。"
 },
 {
   "slug": "chemical/convert-capacity-tank",

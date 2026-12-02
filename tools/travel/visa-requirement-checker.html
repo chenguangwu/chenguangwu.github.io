@@ -423,6 +423,7 @@ function render(list) {
   }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h1;
 }
 
+var __visaCurrentList=[];
 function filter() {
   const q = document.getElementById('search').value.trim().toLowerCase();
   let list = countries;
@@ -432,6 +433,7 @@ function filter() {
   if (q) {
     list = list.filter(c => c.name.toLowerCase().includes(q) || c.region.toLowerCase().includes(q));
   }
+  __visaCurrentList=list;
   render(list);
 }
 
@@ -554,12 +556,10 @@ function __visa_requirement_checkerTime(t){
 function __visa_requirement_checkerRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__visa_requirement_checkerTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -580,14 +580,6 @@ function __visa_requirement_checkerRender(keys,rk,en){
             }catch(e2){}
             __visa_requirement_checker_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__visa_requirement_checkerTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#visa_requirement_checkerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __visa_requirement_checkerExtras(){
@@ -621,17 +613,20 @@ function __visa_requirement_checkerExtras(){
     __visa_requirement_checkerRender(keys,rk,en);
 }
 function __visa_requirement_checkerExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#visa_requirement_checkerTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__visa_requirement_checkerSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __visa_requirement_checkerRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#visa_requirement_checkerTable','visa-requirement-checker.csv'); } catch(e){}
+    var list=__visaCurrentList||[];
+    if(!list.length){
+        var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No matching destination to export.':'当前没有可导出的匹配目的地。';
+        if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
+        return;
+    }
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var rows=[[en?'Destination':'目的地',en?'Visa type':'签证类型',en?'Stay':'期限',en?'Region':'地区',en?'Notes':'备注']];
+    list.forEach(function(c){
+        var t=typeInfo[c.type]||{};
+        rows.push([c.name,t.text||'',c.days==null?'':c.days,c.region||'',c.note||'']);
+    });
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('visa-requirement-checker.csv',csv,'text/csv;charset=utf-8');}
 }
 function __visa_requirement_checkerPresets(){
     if (typeof TBKit === 'undefined') return;

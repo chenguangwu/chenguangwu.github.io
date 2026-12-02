@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由入口断面、流速与出口断面，按 A₁v₁ = A₂v₂ 求变径后流速。">Apply A1v1 = A2v2 to find the velocity after a pipe diameter change from the inlet area/velocity and the outlet area.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">管道连续性方程（不可压缩一维流，本页主输出为出口流速）：v₂ = A₁·v₁ ÷ A₂（m/s）；联动量：流量 Q = A₁·v₁（m³/s，沿程不变）、面积比 = A₁ ÷ (A₂||1)（A₂ 为 0 时分母按 1 兜底）。校验：入口断面 A₁、入口流速 v₁、出口断面 A₂ 三项必填守卫。判据：无固定分级，断面缩小则流速按面积反比放大（A₁&gt;A₂ 时 v₂&gt;v₁），变径前后质量流量守恒。</div>
+      <div class="formula-eq">管道连续性方程（不可压缩一维流，本页主输出为出口流速）：v₂ = A₁·v₁ ÷ A₂（m/s）；联动量：流量 Q = A₁·v₁（m³/s，沿程不变）、面积比 = A₁ ÷ (A₂||1)（A₂ 为 0 时分母按 1 兜底）。校验：入口与出口断面须>0；入口流速须为有限数值，可为负（负号表示反向流），0 为合法零流速。面积比不再用 A₂||1 兜底。判据：无固定分级，断面缩小则流速按面积反比放大（A₁&gt;A₂ 时 v₂&gt;v₁），变径前后质量流量守恒。</div>
       <p class="formula-desc">由入口断面、流速与出口断面，按 A₁v₁ = A₂v₂ 求变径后流速。</p>
     </div>
 
@@ -305,11 +305,11 @@ function calcTool(){
               var __t=document.getElementById('continuity_pipeTable');if(__t)__t.innerHTML='';
               var __ig=__tbInputGuard(['A1', 'v1', 'A2'],["入口断面 A₁ (m²)", "入口流速 v₁ (m/s)", "出口断面 A₂ (m²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const A1=num('A1'), v1=num('v1'), A2=num('A2');
-            if(!(A1>0 && v1>=0 && A2>0)){var __bad=document.getElementById('continuity_pipeTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Inlet and outlet areas must be greater than 0; inlet velocity must be ≥ 0.</p>':'<p style="color:var(--danger)">入口与出口断面须大于 0，入口流速须不小于 0。</p>'));return;}
+            if(!(A1>0 && A2>0) || !isFinite(v1)){var __bad=document.getElementById('continuity_pipeTable');if(__bad)__bad.innerHTML='';ToolBox.setResult('result',(__hydEn()?'<p style="color:var(--danger)">Inlet and outlet areas must be greater than 0. Inlet velocity may be negative for reverse flow.</p>':'<p style="color:var(--danger)">入口与出口断面须大于 0；入口流速可为负，表示与正方向相反的反向流，0 为合法静止/无流。</p>'));return;}
             const v2 = A1*v1/A2;
-            const __g2=dataGrid([ [v2.toFixed(2)+' m/s', '出口流速 v₂ = A₁v₁/A₂'],
+            const __g2=dataGrid([ [v2.toFixed(2)+' m/s', '出口流速 v₂ = A₁v₁/A₂（负值表示反向流）'],
                 [(A1*v1).toFixed(4), '流量 Q (m3/s)'],
-                [(A1/(A2||1)).toFixed(4), '面积比 A1/A2']
+                [(A1/A2).toFixed(4), '面积比 A1/A2']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('A1').value = 0.1;
@@ -329,9 +329,9 @@ function __continuity_pipeExtras(){
     TBKit.matrix.table('#continuity_pipeTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['出口流速 v₂ = A₁v₁/A₂', v2.toFixed(2)+' m/s'],
+            ['出口流速 v₂ = A₁v₁/A₂（负值表示反向流）', v2.toFixed(2)+' m/s'],
             ['流量 Q (m3/s)', (A1*v1).toFixed(4)],
-            ['面积比 A1/A2', (A1/(A2||1)).toFixed(4)],
+            ['面积比 A1/A2', (A1/A2).toFixed(4)],
         ]
     });
     TBKit.history.record({A1:__continuity_pipeRaw('A1'), v1:__continuity_pipeRaw('v1'), A2:__continuity_pipeRaw('A2'), v2:v2});

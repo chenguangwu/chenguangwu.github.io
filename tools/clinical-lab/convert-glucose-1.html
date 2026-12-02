@@ -173,7 +173,7 @@
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
 <li>用 HbA1c 估算平均血糖，与家用血糖仪（mg/dL 或 mmol/L）的日常读数做趋势对照。</li>
-<li>把外文指南里的 eAG 阈值（如 154 mg/dL ≈ 8.6 mmol/L）换算成本地报告单位理解。</li>
+<li>由 HbA1c 估算的 eAG 同时给出 mg/dL 与 mmol/L 两个数值，便于对照不同报告口径（本页不做 mg/dL↔mmol/L 的直接换算）。</li>
 <li>糖尿病随访时统一 HbA1c 与平均血糖的表述。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">HbA1c 7.0% 的估算示例</div><div class="dd-ex-body">eAG = 28.7 × 7.0 − 46.7 = 154.2 mg/dL ≈ 8.57 mmol/L，对应一般成人 HbA1c 控制目标 7.0%。本页只做 HbA1c → eAG，不提供 mg/dL 直接输入，也不做 mg/dL↔mmol/L 的双向换算。</div></div>
@@ -325,7 +325,7 @@ function __convert_glucose_1ResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __convert_glucose_1Score(t){
     var s=String(t||'');
@@ -345,7 +345,7 @@ function __convert_glucose_1Render(keys,rk,en){
             var row=[__convert_glucose_1Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Valid':'计算有效'):(en?'Invalid':'输入无效')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -417,7 +417,8 @@ function __convert_glucose_1Export(){
     var thead=document.createElement('thead'); var tr=document.createElement('tr'); head.forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);}); thead.appendChild(tr); tbl.appendChild(thead);
     var mg=28.7*a1c-46.7, mmol=mg/18;
     var cut=en?(a1c<5.7?'Normal range':a1c<6.5?'Prediabetes range':'At diagnostic cut-point (needs confirmation)'):(a1c<5.7?'正常范围':a1c<6.5?'糖尿病前期范围':'达到诊断切点（需确认）');
-    var rows=[[en?'HbA1c':'HbA1c',a1c.toFixed(1)+' %',cut],[en?'eAG':'平均血糖 eAG',mg.toFixed(1)+' mg/dL',(en?'Estimated mean glucose':'估算平均血糖')],[en?'eAG':'平均血糖 eAG',mmol.toFixed(2)+' mmol/L',en?'Estimated mean glucose':'估算平均血糖']];
+    var note=en?'eAG is an estimate, not a diagnostic test; diagnosis requires repeat testing and clinical review. Anemia, hemoglobinopathy and dialysis can make HbA1c unreliable.':'eAG 为估算平均血糖，不能用于诊断；诊断需重复检测并结合临床判断。贫血、血红蛋白病、透析等可使 HbA1c 失真。';
+    var rows=[[en?'HbA1c':'HbA1c',raw+' %',cut],[en?'eAG':'平均血糖 eAG',mg.toFixed(1)+' mg/dL',(en?'Estimated mean glucose':'估算平均血糖')],[en?'eAG':'平均血糖 eAG',mmol.toFixed(2)+' mmol/L',en?'Estimated mean glucose':'估算平均血糖'],[en?'Note':'说明','',note]];
     var tb=document.createElement('tbody'); rows.forEach(function(r){var trr=document.createElement('tr');r.forEach(function(v){var td=document.createElement('td');td.textContent=v;trr.appendChild(td);});tb.appendChild(trr);}); tbl.appendChild(tb);
     document.body.appendChild(tbl);
     try{TBKit.util.exportTable('#gluHidden',en?'hba1c-estimated-average-glucose.csv':'HbA1c估算平均血糖明细.csv');}finally{if(tbl.parentNode)tbl.parentNode.removeChild(tbl);}

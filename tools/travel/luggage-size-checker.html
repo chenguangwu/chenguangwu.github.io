@@ -31,7 +31,7 @@
 .airline-card.fail{border-left:4px solid #ef5350;background:rgba(244,67,54,0.08);}
 .airline-card.warn{border-left:4px solid #ffa726;background:rgba(255,152,0,0.08);}
 .baggage-type-tabs{display:flex;gap:0;margin-bottom:12px;border-bottom:2px solid var(--border);}
-.baggage-tab{padding:10px 16px;cursor:pointer;font-size:13px;color:var(--text-light);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;}
+.baggage-tab{padding:10px 16px;cursor:pointer;font:inherit;font-size:13px;color:var(--text-light);background:none;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;}
 .baggage-tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
 .baggage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin:12px 0;}
 .baggage-item{padding:12px;background:var(--result-bg);border-radius:8px;text-align:center;border:1px solid var(--border);}
@@ -39,7 +39,7 @@
 .baggage-item .name{font-size:13px;font-weight:600;color:var(--heading);}
 .baggage-item .size{font-size:11px;color:var(--text-muted);margin-top:2px;}
 .filter-row{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
-.filter-chip{padding:6px 12px;border-radius:20px;border:1px solid var(--border);font-size:12px;cursor:pointer;background:var(--card-bg);color:var(--text-light);}
+.filter-chip{padding:6px 12px;border-radius:20px;border:1px solid var(--border);font:inherit;font-size:12px;cursor:pointer;background:var(--card-bg);color:var(--text-light);}
 .filter-chip.active{background:var(--primary);color:#fff;border-color:var(--primary);}
 </style>
 
@@ -158,8 +158,8 @@
 
     <div id="tab-check" class="tab-content active">
       <div class="baggage-type-tabs">
-        <div class="baggage-tab active" onclick="setBaggageType('cabin',this)">👜 随身行李</div>
-        <div class="baggage-tab" onclick="setBaggageType('checkin',this)">🧳 托运行李</div>
+        <button type="button" class="baggage-tab active" onclick="setBaggageType('cabin',this)">👜 随身行李</button>
+        <button type="button" class="baggage-tab" onclick="setBaggageType('checkin',this)">🧳 托运行李</button>
       </div>
 
       <div class="input-row">
@@ -180,10 +180,10 @@
 
       <div class="filter-row">
         <span style="font-size:13px;color:var(--text-light);padding:6px 0;">筛选：</span>
-        <span class="filter-chip active" onclick="filterAirlines('all',this)">全部</span>
-        <span class="filter-chip" onclick="filterAirlines('domestic',this)">国内航司</span>
-        <span class="filter-chip" onclick="filterAirlines('international',this)">国际航司</span>
-        <span class="filter-chip" onclick="filterAirlines('lcc',this)">廉航</span>
+        <button type="button" class="filter-chip active" onclick="filterAirlines('all',this)">全部</button>
+        <button type="button" class="filter-chip" onclick="filterAirlines('domestic',this)">国内航司</button>
+        <button type="button" class="filter-chip" onclick="filterAirlines('international',this)">国际航司</button>
+        <button type="button" class="filter-chip" onclick="filterAirlines('lcc',this)">廉航</button>
       </div>
 
       <div id="results"></div>
@@ -718,17 +718,20 @@ function __luggage_size_checkerExtras(){
     __luggage_size_checkerRender(keys,rk,en);
 }
 function __luggage_size_checkerExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#luggage_size_checkerTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__luggage_size_checkerSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __luggage_size_checkerRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#luggage_size_checkerTable','luggage-size-checker.csv'); } catch(e){}
+    var snap=__luggage_size_checkerSnap();
+    var resEl=document.getElementById('summary')||document.getElementById('results');
+    var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
+    if(Object.keys(snap).length===0||!resText){
+        var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current result to export.':'当前没有可导出的有效判定结果，请先填写尺寸与重量。';
+        if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
+        return;
+    }
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var rows=[[en?'Field':'项目',en?'Value':'值']];
+    Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
+    rows.push([en?'Current result':'当前判定',resText]);
+    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('luggage-size-checker.csv',csv,'text/csv;charset=utf-8');}
 }
 function __luggage_size_checkerPresets(){
     if (typeof TBKit === 'undefined') return;

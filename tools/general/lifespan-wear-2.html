@@ -211,19 +211,21 @@ var typeData={
   fatigue:{factor:1.2,name:'疲劳磨损'},
   corrosive:{factor:1.5,name:'腐蚀磨损'}
 };
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function num(id){var el=document.getElementById(id);var t=(el.value||'').trim();if(t==='')return null;var v=parseFloat(t);return isNaN(v)?null:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
   var rate=num('vRate'),allow=num('vAllow'),hours=num('vHours'),used=num('vUsed');
-  setInvalid(document.getElementById('vRate'),rate<=0);
-  setInvalid(document.getElementById('vAllow'),allow<=0);
-  setInvalid(document.getElementById('vHours'),hours<=0||hours>24);
-  setInvalid(document.getElementById('vUsed'),used<0);
-  return {rate:rate,allow:allow,hours:hours,used:used,type:document.getElementById('vType').value,valid:rate>0&&allow>0&&hours>0&&hours<=24&&used>=0};
+  var missing=function(v){return v===null||!Number.isFinite(v);};
+  setInvalid(document.getElementById('vRate'),missing(rate)||rate<=0);
+  setInvalid(document.getElementById('vAllow'),missing(allow)||allow<=0);
+  setInvalid(document.getElementById('vHours'),missing(hours)||hours<=0||hours>24);
+  setInvalid(document.getElementById('vUsed'),missing(used)||used<0);
+  var valid=!missing(rate)&&!missing(allow)&&!missing(hours)&&!missing(used)&&rate>0&&allow>0&&hours>0&&hours<=24&&used>=0;
+  return {rate:rate,allow:allow,hours:hours,used:used,type:document.getElementById('vType').value,valid:valid};
 }
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（磨损率>0, 允许磨损>0, 0<运行时间≤24, 已用≥0）</div>';lastResult='';return;}
+  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（磨损率>0, 允许磨损>0, 0<运行时间≤24, 已用≥0；已运行时间留空视为未填写，0 小时为合法输入）</div>';lastResult='';return;}
   var rate=iv.rate,allow=iv.allow,hours=iv.hours,used=iv.used;
   var td=typeData[iv.type];
   // 运行时间折算系数

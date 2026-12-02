@@ -301,7 +301,7 @@ function build(){
   var hasGlyph=lines.some(function(l){return /^[ \t]*(?:[│|├└`]|\+--|--\s)/.test(l);});
   var anyIndent=lines.some(function(l){return /^[ \t]/.test(l);});
   var anySlash=lines.some(function(l){return l.trim().indexOf('/')!==-1;});
-  // 自动识别：树形前缀优先；整份输入都有缩进且不含 / 才按缩进树。单行前导空格不会改变路径列表的解析方式。
+  // 自动识别：树形前缀优先；存在缩进行且不含 / 才按缩进树。含 / 时首尾空白按路径列表忽略。
   var indentMode = mode==='indent' || (mode==='auto' && (hasGlyph || (anyIndent && !anySlash)));
   if(indentMode){
     var parsed=lines.map(function(l){
@@ -346,7 +346,7 @@ function build(){
         if(!node.has(p)) node.set(p,{_file:isFile,_children:new Map()});
         else {
           var ex=node.get(p);
-          if(!isFile&&ex._file)ex._file=false;   // N505：同一节点先被当文件、后又出现子路径 ⇒ 改判目录
+          if(!isFile&&ex._file){ex._file=false;noteConflict(p);}   // N505：同一节点先被当文件、后又出现子路径 ⇒ 改判目录并报同名冲突
           else if(isFile&&!ex._file)noteConflict(p);
         }
         if(!isFile) node=node.get(p)._children;
@@ -492,6 +492,10 @@ function __ascii_tree_generatorExport(){
 }
 function __ascii_tree_generatorPresets(){
     if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#ascii_tree_generatorPresets',[
+      {label:'路径列表示例',labelEn:'Path list',values:{inputMode:'path',paths:'src/index.js\nsrc/components/Button.js\nsrc/utils/format.js\nREADME.md'}},
+      {label:'缩进树示例',labelEn:'Indent tree',values:{inputMode:'indent',paths:'src/\n├── index.js\n├── components/\n│   └── Button.js\n└── utils/\n    └── format.js\nREADME.md'}}
+    ],function(){ build(); });
 }
 var __ascii_tree_generator_f0=(typeof build==='function')?build:null;
 if(__ascii_tree_generator_f0){

@@ -210,6 +210,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
 },
 {
   "slug": "clinical-lab/convert-glucose-1",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/convert-glucose-1.html','utf8');var ok=h.indexOf('return t.slice(0,80)')<0&&h.indexOf('计算有效')>=0&&h.indexOf(\"raw+' %'\")>=0&&h.indexOf('不能用于诊断')>=0;document.getElementById('__tbProbe').textContent='GLUHIST '+(ok?'OK':'BAD');"],
+  "expect": ["GLUHIST OK"],
+  "ref": "历史结果不再截断前 80 字；结论列区分「计算有效/输入无效」而非通过/未通过；CSV 保留原始 HbA1c 精度并附估算限制与适用条件免责说明。"
+},
+{
+  "slug": "clinical-lab/convert-glucose-1",
   "inputs": {
     "a1c": "5.5"
   },
@@ -372,6 +378,19 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "复查日期移除：不再按 12/6/3 个月用 setMonth 推算确定日期，也不再保留检查日期输入框；只给参考间隔，并注明是否复查及间隔由医生结合诊断、治疗变化与个体目标确定。"
 },
 {
+  "slug": "clinical-lab/hba1c-converter",
+  "inputs": { "val1": "8.0" },
+  "clicks": ["setMode('glu');convert();"],
+  "expect": ["估算 HbA1c", "（估算）", "不能替代化验结果"],
+  "ref": "血糖反算 HbA1c 为估算值：eAG 8.0 mmol/L → HbA1c≈6.6%；结果须标注「估算」并附不能替代化验结果的免责说明，stat 切点判定加「（估算）」，不得直接给诊断/达标结论。"
+},
+{
+  "slug": "clinical-lab/hba1c-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/hba1c-converter.html','utf8');var ok=h.indexOf('if(m!==undefined) mode=m')>=0&&h.indexOf('糖尿病·达标')<0&&h.indexOf(\"document.getElementById('val1').value='';\")>=0;document.getElementById('__tbProbe').textContent='A1CFIX '+(ok?'OK':'BAD');"],
+  "expect": ["A1CFIX OK"],
+  "ref": "回放历史无参 setMode 不改写已恢复模式；清空右侧输入时同步清空左侧反算值；标尺档位去除「糖尿病·达标」诊断达标措辞。"
+},
+{
   "slug": "clinical-lab/pcr-ct-interpretation",
   "inputs": {
     "ctSample": "32",
@@ -441,6 +460,40 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "第305批复核失败重做：阴性对照输入框明确提示「无扩增填0」且默认 value=0，但原 interpretQual() 用 `neg>0` 判已填，导致合法的阴性 0 被当成未填、质控永远「未完成」；同时 neg=0 还会误触「阴性对照扩增=污染」。修复后按原始串判空、阴性 0 视为已填且不算污染，阳性仍须 >0。用例清空阴性对照（默认 0）要求质控未完成，绑定新提示文案中的「≥0，0 表示无扩增」；默认态阴性 0/阳性 22 得「质控正常」不含该串 ⇒ 强判别。JSDOM 真机另验 5/5（阴性0正常、阴性5污染、阴性空未完成、阳性空未完成、阳性0未扩增）。"
 },
 {
+  // 卡片：质控未完成/不合格时定性侧不得再出阴阳性分级
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "inputs": { "ctSample": "25", "ctNeg": "", "ctPos": "22" },
+  "clicks": ["interpretQual();"],
+  "expect": ["质控未完成：请填写阴性对照 Ct"],
+  "ref": "阴性对照留空属质控未完成，定性结果须置为不可判定并在门控处提前返回，不再输出高/低拷贝分级；旧实现把空值按 0 视为已填，仅警告后仍出阳性。"
+},
+{
+  // 卡片：定量曲线同样受质控门控，对照不合格不出浓度
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "inputs": { "ctNeg": "20", "ctPos": "22", "unknownCt": "26" },
+  "clicks": ["calcQuant();"],
+  "expect": ["质控不合格或未完成"],
+  "ref": "阴性对照 Ct=20（<cutoff 40）判扩增污染，定量函数须读取质控并阻断未知样本浓度输出；旧实现定量不看对照，用默认标准品仍出浓度。"
+},
+{
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/pcr-ct-interpretation.html','utf8');var ok=h.indexOf('interpretQual(); calcQuant();')>=0;document.getElementById('__tbProbe').textContent='PCRPRESET '+(ok?'OK':'BAD');"],
+  "expect": ["PCRPRESET OK"],
+  "ref": "预设回调必须同时重算定性与定量：TBKit.preset.bar 静默写值不触发 input 事件，旧回调只调 calcQuant()，切换灰区/阴性预设后定性结果残留旧值。"
+},
+{
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/pcr-ct-interpretation.html','utf8');var ok=h.indexOf('__hasStd')>=0&&h.indexOf(\"e.value=(rec[k]==null?'':rec[k])\")>=0&&h.indexOf('未保存标准品测点快照')>=0;document.getElementById('__tbProbe').textContent='PCRHIST '+(ok?'OK':'BAD');"],
+  "expect": ["PCRHIST OK"],
+  "ref": "历史回放：有 __stdJson 才重建标准品数组；缺失快照时清空当前测点并提示不可完整恢复，不用当前其他测点重算；未记录的控件须还原空值而非保留旧值。"
+},
+{
+  "slug": "clinical-lab/pcr-ct-interpretation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/pcr-ct-interpretation.html','utf8');var ok=h.indexOf('var r2=sst>0?1-sse/sst:0')>=0&&h.indexOf('var extrap=(logConc<xmin||logConc>xmax)')>=0&&h.indexOf('至少覆盖 3 个不同浓度')>=0;document.getElementById('__tbProbe').textContent='PCRFIT '+(ok?'OK':'BAD');"],
+  "expect": ["PCRFIT OK"],
+  "ref": "标准曲线须实测 R²（非固定 1）、要求 ≥3 个不同浓度、斜率/效率门控，并对落在覆盖范围外的未知 Ct 标注外推；拟合不可靠不出定量值。"
+},
+{
   "slug": "clinical-lab/semen-analysis",
   "inputs": {
     "volume": "1.0",
@@ -473,6 +526,7 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "expect": ["无精子症（需离心沉淀复检确认）"],
   "ref": "L-N39 边界：浓度 0 时提示无精子症，但必须注明「需离心沉淀复检确认」（单次未见精子不能直接确诊）；TMSC=0 ⇒ 生育力受损。默认浓度 60 不命中。"
 },
+{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/semen-analysis.html','utf8');var ok=h.indexOf(\"['semen_concBar','semen_prBar','semen_analysisRefBar']\")>=0;document.getElementById('__tbProbe').textContent='SEMBAR '+(ok?'OK':'BAD');"], expect:["SEMBAR OK"], ref:"无效/缺项分支清空真实浓度与 PR 标尺宿主 semen_concBar、semen_prBar；旧实现只清不存在的 semen_analysisRefBar，旧标尺残留。" },
 {
   "slug": "clinical-lab/thyroid-function-model",
   "inputs": {
@@ -720,6 +774,35 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "导出 CSV 的隐藏表每行追加 Standard=CLSI M100、Version=2023 两列；修复前仅 5 列（无标准/版本）。默认态不调用 __bpExport ⇒ 哨兵串不存在；判别器清 clicks ⇒ 零交集。"
 },
 {
+  // 卡片：单一测值不得在未勾选教学同值时被汇总/图表当成多药实测
+  "slug": "clinical-lab/mic-breakpoint",
+  "inputs": { "bacteria": "gn", "micVal": "4" },
+  "clicks": ["renderDrugs();"],
+  "expect": ["仅当前所选药物"],
+  "ref": "compareAll 未勾选时汇总卡只统计当前所选药物，文案标注「仅当前所选药物」，不得显示多药 S/I/R 计数；勾选教学框才按同值假设遍历全部药物。"
+},
+{
+  // 卡片：≤ 上限跨折点不得反推 R；≥ 下限跨折点不得反推 S
+  "slug": "clinical-lab/mic-breakpoint",
+  "clicks": [
+    "var le=__bpJudge(__bpMicCheck('≤8'),1,8);var ge=__bpJudge(__bpMicCheck('≥1'),1,8);var leS=__bpJudge(__bpMicCheck('≤0.25'),0.25,1);document.getElementById('__tbProbe').textContent='INEQ '+((le.code==='?'&&le.text.indexOf('无法排除耐药')>=0)&&(ge.code==='?'&&ge.text.indexOf('无法排除敏感')>=0)&&leS.code==='S'?'OK':'BAD le='+le.code+' ge='+ge.code+' leS='+leS.code);"
+  ],
+  "expect": ["INEQ OK"],
+  "ref": "头孢曲松 S≤1/R≥8：≤8 上限跨区间只能判未判定、不得据上限输出 R；≥1 下限跨区间只能判未判定、不得据下限输出 S。≤0.25 落在 S 侧仍判 S。保守口径：不等式仅在其指向的一侧折点满足时才出确定性结论。"
+},
+{
+  "slug": "clinical-lab/mic-breakpoint",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/mic-breakpoint.html','utf8');var ok=h.indexOf('__bpJudge(__chk,d.s,d.r)')>=0&&h.indexOf('if(mic<=d.s)')<0&&h.indexOf('__cmpAll')>=0;document.getElementById('__tbProbe').textContent='BPCHART '+(ok?'OK':'BAD');"],
+  "expect": ["BPCHART OK"],
+  "ref": "图表统计须与主表同口径：未勾选教学同值时只统计所选药物，并走 __bpJudge 判读（含不等式/单侧折点），不得再用原始数值 mic<=d.s 遍历全部双侧折点药物。"
+},
+{
+  "slug": "clinical-lab/mic-breakpoint",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/mic-breakpoint.html','utf8');var a=h.indexOf('id=\"bpHidden\"');var b=h.indexOf('</thead>',a);var th=h.slice(a,b);var n=th.split('<th ').length-1;var ok=th.indexOf('Bacteria')>=0&&th.indexOf('Selected')>=0&&th.indexOf('Drug')>=0&&th.indexOf('MIC (mcg/mL)')>=0&&n===10;document.getElementById('__tbProbe').textContent='BPEXPORT '+(ok?'OK':'BAD nth='+n);"],
+  "expect": ["BPEXPORT OK"],
+  "ref": "导出隐藏表表头与 10 个数据列对齐：细菌类型、所选、药物、S、R、I 区间、判定、MIC 测值(μg/mL)、标准、版本；修复前表头 7 列且首列 Drug 错位对应菌群代码，测值无表头与单位列。"
+},
+{
   "slug": "clinical-lab/parasite-egg-id",
   "inputs": {
     "search": "吸虫"
@@ -824,6 +907,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "蛋白空值负向断言：SG/PH 与其余 8 项全部显式置为正常值、仅 PRO 清空 → 判为「未检测」仅 1 项（蛋白质 PRO），notes 为空故走「有 1 项未检测（蛋白质 PRO）…已检测项目未见明显异常组合」；旧实现 pro='' 触发 pro!=='neg' 误报「提示蛋白尿」，新实现 tested('pro') 守卫后不报。判别器清 clicks 回到无注入态（9 项未检测）→ 输出为「有 9 项未检测（白细胞酯酶 LEU、亚硝酸盐 NIT、蛋白质 PRO…）」，两条 expect 均不出现，故无逃生项。"
 },
 {
+  slug: "clinical-lab/urinalysis-interpretation",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/urinalysis-interpretation.html','utf8');var ok=h.indexOf('g=abnormal?sel.selectedIndex:0')>=0&&h.indexOf('sel.selectedIndex>0?sel.selectedIndex:0')<0&&h.indexOf('function loadSample()')>=0;document.getElementById('__tbProbe').textContent='UACHART '+(ok?'OK':'BAD');"],
+  expect: ["UACHART OK"],
+  ref: "图表异常计数改走 classify 类别（ua-pos/ua-trace），未检测/阴性正常项 g=0，不再用 selectedIndex>0 把正常选项误计异常；并存在载入示例按钮。"
+},
+{
   "slug": "clinical-lab/urine-sediment-atlas",
   "inputs": {
     "search": "细胞"
@@ -832,6 +921,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
     "提示肾小管坏死，见于急性肾小管坏死(ATN)、重金属中毒、肾移植排斥反应 草酸钙结晶"
   ],
   "ref": "检索「细胞」命中11条（含sig含「红细胞」的草酸钙结晶）；肾小管上皮细胞管型与草酸钙结晶在结果列表相邻（全量列表中二者相隔3条）→ 该跨卡片串仅在过滤态出现"
+},
+{
+  slug: "clinical-lab/urine-sediment-atlas",
+  clicks: ["setCat('cast');var btns=[].slice.call(document.querySelectorAll('.sed-filter'));var on=btns.filter(function(b){return b.getAttribute('aria-pressed')==='true';}).map(function(b){return b.getAttribute('data-cat');}).join(',');document.getElementById('__tbProbe').textContent='SED '+(on==='cast'?'OK':'BAD');"],
+  expect: ["SED OK"],
+  ref: "切换到「管型」分类后，仅 cast 按钮 aria-pressed=true，其余（全部/结晶/细胞/其他）同步取消选中；旧 setCat 只改 currentCat 不刷新按钮公开状态，「全部」仍标选中。"
 },
 {
   "slug": "clinical-lab/vaginal-discharge-grading",
@@ -1243,6 +1338,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   },
   {
     slug: "clinical-lab/thyroid-function-model",
+    inputs: { tsh: "4.2", ft3: "5.0", ft4: "14", tt3: "1.5", tt4: "100", tpo: "0" },
+    expect: ["TSH 4.2 mIU/L → 落在 偏高"],
+    ref: '边界一致：TSH 恰为上限 4.2 mIU/L，表格 flag 与标尺 __hit 均按左闭右开（v>=hi 判偏高），不再表格判正常、标尺判偏高；FT3/FT4 取正常值不干扰。'
+  },
+  {
+    slug: "clinical-lab/thyroid-function-model",
     inputs: { tsh: "0.05", ft3: "10", ft4: "30", tt3: "1.5", tt4: "100", tpo: "0" },
     expect: ["原发性甲状腺功能亢进症", "TSH 0.05 mIU/L → 落在 偏低"],
     ref: 'TSH 0.05<0.27（低）+ FT3 10>6.8、FT4 30>22（高）→ 原发甲亢（无TPO阳性）；03-71 标尺锚（tsh 非默认）'
@@ -1386,6 +1487,12 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
       "无效态标尺已清空=true"
     ],
     "ref": "L-N8 无效分支清旧标尺：先渲染 DT 标尺，再把 v1 置空触发无效分支（早退不再渲染）；修复前早退不清标尺 ⇒ 「无效态标尺已清空=false」。判别器清 clicks ⇒ 默认有效输入 + 无桩写入 + 无哨兵串。"
+  },
+  {
+    "slug": "clinical-lab/tumor-marker-doubling",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/tumor-marker-doubling.html','utf8');var ok=h.indexOf('return t.slice(0,80)')<0&&h.indexOf('计算有效')>=0&&h.indexOf('unionKeys')>=0&&h.indexOf('先清空全部 tracked')>=0;document.getElementById('__tbProbe').textContent='TUMHIST '+(ok?'OK':'BAD');"],
+    "expect": ["TUMHIST OK"],
+    "ref": "历史结果不截断前 80 字；结论列区分计算有效/输入无效；表格列取全部历史记录键并集；回放前清空未记录字段，避免旧间隔/旧日期残留覆盖恢复值。"
   },
   {
     "slug": "clinical-lab/coagulation-inr",

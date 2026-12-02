@@ -257,14 +257,15 @@
 var NBA={FG:0.465,P3:0.360,FT:0.770,EFG:0.530,TS:0.575};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function opt(id){var raw=String(document.getElementById(id).value).trim();if(raw==='')return null;var v=parseFloat(raw);return isFinite(v)?v:NaN;}
+function rawVal(id){var el=document.getElementById(id);var r=String(el&&el.value||'').trim();if(r==='')return null;var v=parseFloat(r);return isFinite(v)?v:NaN;}
 function pct3(x){return isNaN(x)||!isFinite(x)?'–':x.toFixed(3).replace(/^0/,'');}
 function num3(x){return isNaN(x)||!isFinite(x)?'–':x.toFixed(3);}
 function cmp(val,mlb,betterLow){
   if(isNaN(val)||!isFinite(val))return '';
   var diff=val-mlb,better=betterLow?diff<0:diff>0;
-  var pct=diff/mlb*100,sign=diff>0?'+':'';
+  var pct=diff/mlb*100,sign=diff>0?'+':(diff<0?'-':'');
   var col=better?'var(--success)':'var(--danger)';
-  return '<span style="color:'+col+';font-size:11px;">('+sign+(Math.abs(diff)).toFixed(3)+'，'+(pct>0?'+':'')+pct.toFixed(1)+'%)</span>';
+  return '<span style="color:'+col+';font-size:11px;">('+sign+Math.abs(diff).toFixed(3)+' 百分点，'+(pct>0?'+':'')+pct.toFixed(1)+'%)</span>';
 }
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
@@ -273,6 +274,15 @@ function calc(){
   if([fgm,fga,tpm,tpa,ftm,fta,oreb,dreb,min].some(function(v){return v<0;})){
     document.getElementById('shooting').innerHTML='<p style="color:var(--danger)">⚠ 统计数据不能为负数。</p>';
     document.getElementById('rebounds').innerHTML='';document.getElementById('detail').innerHTML='';return;
+  }
+  // 单场次数须为非负整数（上场分钟可保留小数）；命中/出手/篮板/助攻/抢断/盖帽/失误/犯规等不接受半次。
+  var countIds=['fgm','fga','tpm','tpa','ftm','fta','oreb','dreb','ast','stl','blk','to','pf','tmtrb','opptrb','oppdreb','opporeb'];
+  var badCount=countIds.some(function(id){var v=rawVal(id);return v!==null&&(isNaN(v)||v<0||!Number.isInteger(v));});
+  if(badCount){
+    document.getElementById('shooting').innerHTML='<p style="color:var(--danger)">⚠ 单场次数须为非负整数（上场分钟可保留小数）：命中、出手、篮板、助攻、抢断、盖帽、失误、犯规等不接受小数，请核对录入。</p>';
+    var _rb0=document.getElementById('rebounds');if(_rb0)_rb0.innerHTML='';
+    var _dt0=document.getElementById('detail');if(_dt0)_dt0.innerHTML='';
+    return;
   }
   // SF-N34/N35：命中数不可大于对应出手数（投篮/三分/罚球），且三分命中≤投篮命中、三分出手≤投篮出手，否则 FG%/eFG%/TS% 突破 100%、评级虚高
   // SF-N35 复核重做：两分命中（总命中−三分命中）不得超过两分出手（总出手−三分出手）。
