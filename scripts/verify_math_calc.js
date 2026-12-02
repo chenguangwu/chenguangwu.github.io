@@ -33,10 +33,11 @@ const CASES = [
   { slug: "math/fibonacci-n", inputs: { n: "79" }, expect: ["14,472,334,024,676,221"], ref: "第61批：F(79)=14472334024676221 已超 2⁵³；旧 Number 版本会舍入成 14,472,334,024,676,220。BigInt 精确输出 14,472,334,024,676,221。" },
   { slug: "math/fibonacci-n", inputs: { n: "0" }, expect: ["无定义（F(0)=0）"], ref: "第61批：F(0)=0，后继比值 b/a 与 ln F(n) 均无定义；旧实现用 a||1 与 max(a,1) 兜底成 1 和 0。" },
 
-  { slug: "math/factorial-calc", inputs: { n: "12" }, expect: ["4.7900e+8"], ref: "12!=479001600=4.7900e+8（科学计数法；默认 n=10 避开）" },
-  { slug: "math/factorial-calc", inputs: { n: "23" }, expect: ["25,852,016,738,884,976,640,000", "2.5852e+22"], ref: "第61批：23!=25852016738884976640000 已超 2⁵³；BigInt 精确千分位，科学计数 2.5852e+22，旧 Number 末位会舍入。" },
+  { slug: "math/factorial-calc", inputs: { n: "12" }, expect: ["4.790e+8"], ref: "12!=479001600，四位有效数字科学计数 4.790e+8（默认 n=10 避开）" },
+  { slug: "math/factorial-calc", inputs: { n: "11" }, expect: ["3.992e+7"], ref: "复核：11!=39916800，四位有效数字舍入 3.992e+7；旧实现截断得 3.9916e+7（五位且未舍入）。" },
+  { slug: "math/factorial-calc", inputs: { n: "23" }, expect: ["25,852,016,738,884,976,640,000", "2.585e+22"], ref: "第61批：23!=25852016738884976640000 已超 2⁵³；BigInt 精确千分位，四位有效科学计数 2.585e+22。" },
 
-  { slug: "math/factorial-calc", inputs: { n: "0" }, clicks: ["calcTool()"], expect: ["1.0000e+0"], ref: "0!=1（约定）：科学计数 1.0000e+0；n=0 时几何平均 (0!)^(1/0) 未定义，页面显式标 '—'（旧实现被 ||1 替换成 1.0000）。默认 n=10 ⇒ 3.6288e+6，不命中。" },
+  { slug: "math/factorial-calc", inputs: { n: "0" }, clicks: ["calcTool()"], expect: ["1.000e+0"], ref: "0!=1（约定）：科学计数 1.000e+0；n=0 时几何平均 (0!)^(1/0) 未定义，页面显式标 '—'。默认 n=10 ⇒ 3.629e+6，不命中。" },
   { slug: "math/combination", inputs: { n: "12", r: "5" }, expect: ["792"], ref: "C(12,5)=792（默认 10,3→120 避开）" },
   { slug: "math/permutation", inputs: { n: "9", r: "4" }, expect: ["3,024"], ref: "P(9,4)=9×8×7×6=3024（千分位 3,024；默认 10,3→720 避开）" },
   { slug: "math/root-calc", inputs: { x: "27" }, expect: ["3.000000"], ref: "∛27=3.000000（√27=5.196152；默认 x=2 避开）" },
@@ -54,7 +55,8 @@ const CASES = [
   { slug: "math/modulo-calc", inputs: { a: "0", b: "5" }, expect: ["无定义（a = 0）", "0.0000"], ref: "第60批：a=0 时 b/a 无定义，不再输出 max(0,1e-9) 造成的 5,000,000,000 级巨数。" },
   { slug: "math/exponent-solve", inputs: { a: "0.5", b: "8" }, expect: ["-3.0000", "4.3281", "0.5000"], ref: "第60批：x=ln8/ln0.5=-3；比值 x/ln(a)=(-3)/(-0.693147)=4.3281，不再把 0<a<1 的对数替换成 1e-12；反推底数 8^(-1/3)=0.5。" },
   { slug: "math/exponent-solve", inputs: { a: "3", b: "1" }, expect: ["0.0000", "不唯一（b=1"], ref: "第60批：b=1 ⇒ x=0，反推底数 b^(1/x) 不唯一（任意 a≠1 都成立），不再显示 1.0000 的伪唯一答案。" },
-  { slug: "math/exponent-solve", inputs: { a: "1.0000000000005", b: "2" }, expect: ["129699.58", "2.0000e+0"], ref: "第64批：a−1=5e-13 是合法近 1 底数，log1p=5.0004445e-13，x=ln2/分母=1,386,171,129,699.5825；旧阈值误判 a=1 拒绝。" },
+  { slug: "math/exponent-solve", inputs: { a: "1.0000000000005", b: "2" }, expect: ["129699.58", "2.0000e+0", "精度提示"], ref: "第64批：a−1=5e-13 是合法近 1 底数，log1p=5.0004445e-13，x=ln2/分母=1,386,171,129,699.5825；旧阈值误判 a=1 拒绝。复核补充：近 1 底数须输出浮点精度受限提示。" },
+  { slug: "math/exponent-solve", inputs: { a: "1e-20", b: "2" }, expect: ["-0.0151", "2.0000e+0"], ref: "复核：a=1e-20 是合法小底数；旧 log1p(a−1) 因 a−1 舍入为 −1 得 −Infinity，x=−0、回代 1。按 |a−1|<0.5 分流：远离 1 用 Math.log(a)，x=ln2/ln(1e-20)=−0.0151，回代 a^x=2。" },
   { slug: "math/exponent-solve", inputs: { a: "1", b: "1.0000000000005" }, expect: ["a 不能恰好等于 1"], ref: "第64批：只有 a 恰等于 1 才拒绝，文案明确「恰好」；b 是否近 1 不再影响 a 的判定。" },
 
 
@@ -62,6 +64,8 @@ const CASES = [
   { slug: "math/law-of-cosines", inputs: { a: "5", b: "7", C: "60" }, expect: ["6.245"], ref: "c=√(a²+b²−2ab·cosC)=√(25+49−70×0.5)=√39=6.245（默认 3,4,90° 避开）" },
   { slug: "math/complex-number", inputs: { aRe: "1e-200", aIm: "0", bRe: "1e-200", bIm: "0" }, clicks: ["doOp('div')"], expect: ["A ÷ B = 1", "r = 1"], ref: "第65批：1e-200 ÷ 1e-200 = 1；旧 d=b.re²+b.im² 下溢为 0 误报除零。缩放除法 m=1e-200、br=1、D=1。" },
   { slug: "math/complex-number", inputs: { aRe: "0", aIm: "1e-13", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["1.0000e-13i"], ref: "第65批：微小非零虚部 1e-13 曾被 |v|<1e-12 省略显示为 0；现仅精确 0 省略，非零用科学计数。" },
+  { slug: "math/complex-number", inputs: { aRe: "0", aIm: "-1e-13", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["−1.0000e-13i"], ref: "复核：纯虚负数 −1e-13i，fmtIm 不得在科学计数自带负号前再前置负号（旧输出 −-1.0000e-13i 双重负号）。" },
+  { slug: "math/complex-number", inputs: { aRe: "1", aIm: "0", bRe: "1e-200", bIm: "0" }, clicks: ["doOp('div')"], expect: ["1.0000e+200", "r = 1.0000e+200"], ref: "复核：1 ÷ 1e-200 = 1e200 为有限商；模长走 Math.hypot 不上溢，结果与极坐标 r 均应正常展示，不再被 Infinity 检查整体判无效。" },
   { slug: "math/complex-number", inputs: { aRe: "1", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('div')"], expect: ["除零错误：B = 0"], ref: "第65批：除数实虚部都恰为 0 才报除零，不再依赖平方和 d===0，避免极小非零误判。" },
   { slug: "math/complex-number", inputs: { aRe: "2", aIm: "3", bRe: "1", bIm: "1" }, clicks: ["doOp('add');document.getElementById('aRe').value='7';recalc();"], expect: ["A + B = 8 + 4i"], ref: "结果同步：已选 A+B 后修改实部，recalc 必须按新输入重算，旧结果 3+4i 不得残留。" },
   { slug: "math/complex-number", inputs: { aRe: "1e200", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('absA')"], expect: ["1.0000e+200"], ref: "稳定模长：Math.hypot 避免 re² 上溢，1e200 的模应为 1e200，旧 sqrt(re²+im²) 会溢出。" },
