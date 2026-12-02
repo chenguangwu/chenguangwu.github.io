@@ -223,6 +223,11 @@ const CASES = [
 
   { slug: "pr/analysis-6", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/analysis-6.html','utf8');var ok=h.indexOf('无法处理否定（如「不好」）')<0&&h.indexOf('支持有限的前置否定')>=0&&h.indexOf('双重否定')>=0;document.getElementById('__tbProbe').textContent='PRNEG '+(ok?'OK':'BAD');"], expect: ["PRNEG OK"], ref: "复核失败：FAQ 称不能处理否定，但页面已做词前 3 字否定翻转；改为有限前置否定并说明双重否定/反讽局限。" }
 
+,
+{ slug:"pr/risk-assessment", inputs:{riskName:"NaN",riskProb:"4",riskImpact:"5"}, clicks:["addRisk()"], expect:["NaN","平均风险值： 20.0"], ref:"风险名合法为 NaN 时不得命中整段 HTML 的 NaN 守卫；只校验概率/影响数值，名称原样转义展示。" },
+{ slug:"pr/risk-assessment", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/risk-assessment.html','utf8');var ok=h.indexOf('else{addRisk();}')<0&&h.indexOf('该历史记录不含风险清单快照')>=0;document.getElementById('__tbProbe').textContent='PRHISTRG '+(ok?'OK':'BAD');"], expect:["PRHISTRG OK"], ref:"旧历史无 __risks 快照时不得调用 addRisk() 产生添加副作用，应提示无法回放。" },
+{ slug:"pr/risk-assessment", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/pr/risk-assessment.html','utf8');var ok=h.indexOf('预设只填表单，不自动添加')>=0&&h.indexOf('},function(){ addRisk(); })')<0;document.getElementById('__tbProbe').textContent='PRPRESET '+(ok?'OK':'BAD');"], expect:["PRPRESET OK"], ref:"预设只填表单不自动添加风险，并清空责任人/措施/日期，避免沿用旧值。" }
+
 ];
 async function main() {
   const only = process.argv.slice(2);

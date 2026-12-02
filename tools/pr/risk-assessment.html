@@ -272,7 +272,7 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-var risks=[];try{var __rv=JSON.parse(localStorage.getItem('tb_risk_assessment')||'[]');if(Array.isArray(__rv))risks=__rv;}catch(e){}
+var risks=[];try{var __rv=JSON.parse(localStorage.getItem('tb_risk_assessment')||'[]');if(Array.isArray(__rv))risks=__rv.filter(function(r){return r&&String(r.name||'').trim()&&Number.isInteger(r.prob)&&r.prob>=1&&r.prob<=5&&Number.isInteger(r.impact)&&r.impact>=1&&r.impact<=5;});}catch(e){}
 var undoRisks=null,lastSaveOk=true;
 function saveRisks(){try{localStorage.setItem('tb_risk_assessment',JSON.stringify(risks));lastSaveOk=true;}catch(e){lastSaveOk=false;}return lastSaveOk;}
 function undoRiskOverwrite(){if(undoRisks){risks=undoRisks;undoRisks=null;saveRisks();render();}}
@@ -306,6 +306,19 @@ function exportRiskCsv(){
 function removeRisk(id){
   risks=risks.filter(function(r){return r.id!==id;});
   saveRisks();render();
+}
+function showMatrixRisks(p,im){
+  var box=document.getElementById('matrixDetail');
+  if(!box){
+    box=document.createElement('div');box.id='matrixDetail';box.setAttribute('aria-live','polite');
+    box.style.cssText='margin-top:10px;padding:10px;border:1px solid var(--border,#e5e7eb);border-radius:8px;font-size:13px;';
+    var ma=document.getElementById('matrixArea');if(ma&&ma.parentNode)ma.parentNode.insertBefore(box,ma.nextSibling);
+  }
+  var arr=risks.filter(function(r){return r.prob===p&&r.impact===im;});
+  if(!arr.length){box.innerHTML='<p style="margin:0;color:var(--text-muted);">概率 '+p+' × 影响 '+im+' 格内暂无风险项。</p>';return;}
+  box.innerHTML='<p style="margin:0 0 6px;font-weight:600;">概率 '+p+' × 影响 '+im+'：'+arr.length+' 项</p>'+arr.map(function(r){
+    return '<p style="margin:4px 0;">'+ToolBox.escHtml(r.name)+' · 责任人：'+ToolBox.escHtml(r.owner||'未填')+' · 措施：'+ToolBox.escHtml(r.measure||'未填')+'</p>';
+  }).join('');
 }
 
 function clearRisks(){
@@ -395,14 +408,14 @@ function render(){
         bg='background:'+level.color+'20;';
       }
       var cellTitle=cellRisks.map(function(r){return String(r.name||'');}).join(', ').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-      matrixHTML+='<td class="matrix-cell'+(cellRisks.length>0?' has-risk':'')+'" style="'+bg+'color:'+level.color+';" title="'+cellTitle+'">';
+      matrixHTML+='<td class="matrix-cell'+(cellRisks.length>0?' has-risk':'')+'" style="'+bg+'color:'+level.color+';" title="'+cellTitle+'"'+(cellRisks.length>0?' role="button" tabindex="0" onclick="showMatrixRisks('+p+','+im+')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();showMatrixRisks('+p+','+im+');}"':'')+'>';
       matrixHTML+=cellRisks.length>0?cellRisks.length:'-';
       matrixHTML+='</td>';
     }
     matrixHTML+='</tr>';
   }
   matrixHTML+='</tbody></table><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">数字表示该格内的风险数量，点击单元格可查看</p>';
-  const __h1=matrixHTML;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('matrixArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('matrixArea').innerHTML=__h1;
+  const __h1=matrixHTML;document.getElementById('matrixArea').innerHTML=__h1;
 
   // 风险清单（按风险值降序）
   var sorted=risks.slice().sort(function(a,b){return (b.prob*b.impact)-(a.prob*a.impact);});
@@ -418,7 +431,7 @@ function render(){
         '<span style="font-size:11px;color:var(--text-muted);">责任人：'+ToolBox.escHtml(r.owner||'未填')+'｜措施：'+ToolBox.escHtml(r.measure||'未填')+'｜复评：'+ToolBox.escHtml(r.review||'未填')+'</span>'+
         '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="removeRisk('+r.id+')">删除</button>'+
       '</div>';
-    }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('riskList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('riskList').innerHTML=__h2;
+    }).join('');document.getElementById('riskList').innerHTML=__h2;
 }
 
 render();
@@ -553,7 +566,7 @@ function __risk_assessmentRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                if(Array.isArray(rec.__risks)){risks=rec.__risks.slice();saveRisks();render();}else{addRisk();}
+                if(Array.isArray(rec.__risks)){risks=rec.__risks.slice();saveRisks();render();}else{ToolBox.showToast('该历史记录不含风险清单快照，无法回放，请重新录入','error');}
             }catch(e2){}
             __risk_assessment_skip=false;
         });
@@ -611,10 +624,10 @@ function __risk_assessmentExport(){
 }
 function __risk_assessmentPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#risk_assessmentPresets',[{label:'默认参数',labelEn:'Default',values:{'riskProb':'3', 'riskImpact':'3'}},
-  {"label":"产品质量质疑·高频高危","labelEn":"Product Quality · High Prob & Impact","values":{"riskName":"产品质量质疑","riskProb":"4","riskImpact":"5"}},
-  {"label":"高管言论争议·中频高危","labelEn":"Executive Remark · Medium Prob High Impact","values":{"riskName":"高管言论争议","riskProb":"3","riskImpact":"4"}},
-  {"label":"供应链交付延迟·低频低危","labelEn":"Supply Delay · Low Prob & Impact","values":{"riskName":"供应链交付延迟","riskProb":"2","riskImpact":"2"}}],function(){ addRisk(); });
+    TBKit.preset.bar('#risk_assessmentPresets',[{label:'默认参数',labelEn:'Default',values:{'riskProb':'3','riskImpact':'3','riskOwner':'','riskMeasure':'','riskReview':''}},
+  {"label":"产品质量质疑·高频高危","labelEn":"Product Quality · High Prob & Impact","values":{"riskName":"产品质量质疑","riskProb":"4","riskImpact":"5","riskOwner":"","riskMeasure":"","riskReview":""}},
+  {"label":"高管言论争议·中频高危","labelEn":"Executive Remark · Medium Prob High Impact","values":{"riskName":"高管言论争议","riskProb":"3","riskImpact":"4","riskOwner":"","riskMeasure":"","riskReview":""}},
+  {"label":"供应链交付延迟·低频低危","labelEn":"Supply Delay · Low Prob & Impact","values":{"riskName":"供应链交付延迟","riskProb":"2","riskImpact":"2","riskOwner":"","riskMeasure":"","riskReview":""}}],function(){ /* 预设只填表单，不自动添加；避免沿用旧责任人/措施/日期 */ });
 }
 var __risk_assessment_f0=(typeof addRisk==='function')?addRisk:null;
 if(__risk_assessment_f0){
