@@ -224,12 +224,12 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(a,b,m,sd,n){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,m:m,sd:sd,n:n,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -243,8 +243,8 @@ function renderHistory(){
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
-    list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
+    list.forEach(function(h,idx){
+      html+='<div class="history-item" onclick="restoreHistory('+idx+')">'+
         '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
@@ -252,11 +252,25 @@ function renderHistory(){
     const __g3=html;box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
-  document.getElementById('v0').value=a;
-  document.getElementById('v1').value=b;
-  calc();
-  ToolBox.showToast(i18nText(),'info');
+function restoreHistory(idx){
+  try{
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    var h=list[idx];
+    if(!h)return;
+    document.getElementById('v0').value=h.a;
+    document.getElementById('v1').value=h.b;
+    var complete=(h.m!==undefined&&h.sd!==undefined&&h.n!==undefined);
+    if(complete){
+      document.getElementById('v2').value=h.m;
+      document.getElementById('v3').value=h.sd;
+      document.getElementById('v4').value=h.n;
+    }else{
+      // 旧记录缺平均分/标准差/人数：清空对应项，不混用当前输入重算旧结果
+      ['v2','v3','v4'].forEach(function(id){document.getElementById(id).value='';});
+      ToolBox.showToast('旧记录参数不全（缺平均分/标准差/人数），已清空对应项，请补齐后重新计算。','warning');
+    }
+    calc();
+  }catch(e){}
 }
 function clearHistory(){
   try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}
@@ -305,7 +319,7 @@ function calc(){
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+=en?'💡 Normalized score = score ÷ team top × 100 (capped at 100); relative gap = (top − score) ÷ top. Percentile and rank use the normal CDF from z score under a normal-distribution assumption; when standard deviation is 0 they are not estimated. The rank is a rough estimate from summary data, not a true multi-person ranking.':'💡 归一化得分 = 本人 ÷ 团队最高 × 100（上限 100）；相对差距 = (最高 − 本人) ÷ 最高。百分位与名次由 z 分数按正态分布假设估算，标准差为 0 时不估算；名次为汇总数据下的粗略估计，并非多人明细真实排序。';
   const __g7=html;box.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory(A,B,M,SD,N);}catch(e){}}
 }
 function normCdf(z){
   var x=Math.abs(z)/Math.SQRT2;

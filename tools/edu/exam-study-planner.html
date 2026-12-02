@@ -576,7 +576,23 @@ function importPlanJSON(input) {
       if (!data || data.version !== 1 || !Array.isArray(data.tasks) || typeof data.stats !== 'object' || data.stats === null) {
         throw new Error('invalid backup');
       }
-      const tasks = data.tasks.filter(t => t && typeof t.content === 'string' && Number.isFinite(Number(t.minutes)));
+      const rawList=data.tasks.filter(t => t && typeof t.content === 'string' && Number.isFinite(Number(t.minutes)));
+      const seenIds={};
+      const tasks=rawList.map(function(t,i){
+        let id=Number.isInteger(t.id)?t.id:(Date.now()+i);
+        if(seenIds[id]){id=Date.now()+i;}
+        seenIds[id]=1;
+        return {
+          id:id,
+          subject:(typeof t.subject==='string'&&t.subject?t.subject:'未分类').slice(0,20),
+          content:String(t.content).trim().slice(0,2000),
+          priority:['high','med','low'].includes(t.priority)?t.priority:'med',
+          minutes:Math.max(5,Math.min(480,Math.floor(Number(t.minutes)))),
+          done:!!t.done,
+          createdAt:typeof t.createdAt==='string'?t.createdAt:new Date().toISOString(),
+          completedAt:t.completedAt||null
+        };
+      });
       const stats = { pomoCount: Math.max(0, Number(data.stats.pomoCount) || 0), focusMinutes: Math.max(0, Number(data.stats.focusMinutes) || 0) };
       const en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
       if (!confirm(en ? `Replace current plan with ${tasks.length} tasks and pomodoro stats from the backup?` : `将用备份覆盖当前计划：${tasks.length} 个任务及番茄钟统计，是否继续？`)) {
@@ -614,15 +630,16 @@ function renderTasks() {
     ? '<div class="empty">还没有任务，添加一个开始学习吧 ✨</div>'
     : tasks.map(t => {
         const priClass = t.priority === 'high' ? 'priority-high' : t.priority === 'med' ? 'priority-med' : 'priority-low';
+        const tid=Number.isInteger(t.id)?t.id:0;
         return `<div class="task-item ${priClass} ${t.done ? 'completed' : ''}">
-          <input type="checkbox" class="check" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})">
+          <input type="checkbox" class="check" ${t.done ? 'checked' : ''} onchange="toggleTask(${tid})">
           <div class="name">
             <span class="subject-pill">${escapeHtml(t.subject)}</span>
             ${escapeHtml(t.content)}
             <span class="meta">· ${t.minutes}分钟</span>
           </div>
           <div class="actions">
-            <button class="del" onclick="deleteTask(${t.id})">删除</button>
+            <button class="del" onclick="deleteTask(${tid})">删除</button>
           </div>
         </div>`;
       }).join('');
@@ -691,12 +708,14 @@ function togglePomo() {
     pomo.deadline = null;
     document.getElementById('pomo-btn').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"▶ Continue":"▶ 继续");
   } else {
-    const v=validatePomoInputs();
-    if(!v) return;
-    pomo.focusMin=v.focusMin;
-    pomo.breakMin=v.breakMin;
-    pomo.target=v.target;
-    if(!pomoStarted || pomo.mode==='done') resetPomo();
+    if(!pomoStarted || pomo.mode==='done'){
+      const v=validatePomoInputs();
+      if(!v) return;
+      pomo.focusMin=v.focusMin;
+      pomo.breakMin=v.breakMin;
+      pomo.target=v.target;
+      resetPomo();
+    }
     pomoStarted = true;
     pomo.running = true;
     if(pomo.remaining<=0) pomo.remaining=pomo.focusMin*60;

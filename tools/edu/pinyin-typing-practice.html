@@ -302,6 +302,7 @@ let errors = 0;
 let startTime = null;
 let timerInterval = null;
 let finished = false;
+let __ptSnapshot = null;
 
 function normalizePinyin(s){
   return String(s || '').toLowerCase().replace(/[^a-z]/g, '');
@@ -346,6 +347,7 @@ function resetTyping() {
   letterErrors = 0;
   startTime = null;
   finished = false;
+  __ptSnapshot = null;
   if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
 
   buildPinyin(currentText);
@@ -490,6 +492,8 @@ function finishTyping() {
   const history = (function(){try{return JSON.parse(localStorage.getItem('typing-history') || '[]')}catch(e){try{localStorage.removeItem('typing-history')}catch(_){}return []}})();
   history.unshift({ speed, accuracy: acc, time: new Date().toLocaleString('zh-CN') });
   localStorage.setItem('typing-history', JSON.stringify(history.slice(0, 30)));
+  __ptSnapshot = { elapsedSec: elapsedRaw, speed: speed, acc: acc, typed: currentIndex, err: errors };
+  try{ __ptExtras(); }catch(e){}
 }
 
 var __ptType = 'poem';
@@ -515,10 +519,16 @@ function __ptHist(){
 function __ptExtras(){
   if(typeof TBKit==='undefined')return;
   var en=__ptIsEn();
-  var total=currentText.length, typed=currentIndex, err=errors;
-  var acc = typed>0 ? Math.round((typed-err)/typed*100) : 100;
-  var elapsed = startTime ? (Date.now()-startTime)/1000/60 : 0;
-  var speed = elapsed>0 ? Math.round((typed-err)/elapsed) : 0;
+  var total=currentText.length, typed, err, acc, elapsed, speed;
+  if(__ptSnapshot){
+    typed=__ptSnapshot.typed; err=__ptSnapshot.err; acc=__ptSnapshot.acc;
+    elapsed=__ptSnapshot.elapsedSec/60; speed=__ptSnapshot.speed;
+  }else{
+    typed=currentIndex; err=errors;
+    acc = typed>0 ? Math.round((typed-err)/typed*100) : 100;
+    elapsed = startTime ? (Date.now()-startTime)/1000/60 : 0;
+    speed = elapsed>0 ? Math.round((typed-err)/elapsed) : 0;
+  }
   if(!isFinite(speed)) speed=0;
   var t=document.getElementById('ptTable');
   if(t){
@@ -561,10 +571,16 @@ function __ptExtras(){
 function __ptExport(){
   if(typeof TBKit==='undefined')return;
   var en=__ptIsEn();
-  var total=currentText.length, typed=currentIndex, err=errors;
-  var acc = typed>0 ? Math.round((typed-err)/typed*100) : 100;
-  var elapsed = startTime ? (Date.now()-startTime)/1000/60 : 0;
-  var speed = elapsed>0 ? Math.round((typed-err)/elapsed) : 0;
+  var total=currentText.length, typed, err, acc, elapsed, speed;
+  if(__ptSnapshot){
+    typed=__ptSnapshot.typed; err=__ptSnapshot.err; acc=__ptSnapshot.acc;
+    elapsed=__ptSnapshot.elapsedSec/60; speed=__ptSnapshot.speed;
+  }else{
+    typed=currentIndex; err=errors;
+    acc = typed>0 ? Math.round((typed-err)/typed*100) : 100;
+    elapsed = startTime ? (Date.now()-startTime)/1000/60 : 0;
+    speed = elapsed>0 ? Math.round((typed-err)/elapsed) : 0;
+  }
   if(!isFinite(speed)) speed=0;
   var rows=[];
   rows.push(en?['Item','Value']:['项目','结果']);

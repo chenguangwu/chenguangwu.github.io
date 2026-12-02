@@ -267,41 +267,63 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function fmtMoney(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function calcTool(){const sRaw=document.getElementById('start').value;
-   const eRaw=document.getElementById('end').value;
-   const years=Math.floor(num('years'));
-   if(!sRaw||!eRaw){ToolBox.setResult('result','<p class="tip-error">请选择有效的日期。</p>');return;}
-   const s=new Date(sRaw), e=new Date(eRaw);
-   if(isNaN(s.getTime())||isNaN(e.getTime())||e<s){ToolBox.setResult('result','<p class="tip-error">日期无效或截止日早于入职日。</p>');return;}
-   const annual = years<1?0 : years<10?5 : years<20?10 : 15;
-   if(annual===0){ToolBox.setResult('result','<p class="tip-error">累计工龄不足 1 年，不享受带薪年假（按法规）。</p>');return;}
-   const yearStart=new Date(e.getFullYear(),0,1);
-   const startEff= s>yearStart ? s : yearStart;   // 当年实际在职起点
-   const totalDays=365;   // 《企业职工带薪年休假实施办法》第5/12条固定按 365 天折算，闰年不按 366
-   const worked=(e-startEff)/86400000+1;
-   const days=annual*worked/totalDays;
-   const rounded=Math.floor(days*2)/2;
-   let html=dataGrid([
-     [annual+' 天','应享年假基数'],
-     [Math.round(worked)+' 天','当年在职天数'],
-     [totalDays+' 天','法定折算分母（固定 365 天）'],
-     [rounded+' 天','折算应休年假'],
-     [days.toFixed(2)+' 天','折算精确值']
-   ]);
-   html += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">按《职工带薪年休假条例》：累计工龄 1–9 年 5 天、10–19 年 10 天、≥20 年 15 天。当年折算 = 基数 × 当年在职天数 ÷ 365（法规固定 365 天，闰年不按 366）；本页按 0.5 天最小单位取整（法定为不足 1 整天不享受，单位制度可更优）。具体以单位制度为准。</p>';
+function __alpParseDate(str){
+  if(str==null) return null;
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str).trim());
+  if(!m) return null;
+  var d=new Date(+m[1], +m[2]-1, +m[3]);
+  return isNaN(d.getTime())?null:d;
+}
+var __alpSnapshot={valid:false};
+function __alpCompute(){
+  const sRaw=document.getElementById('start').value;
+  const eRaw=document.getElementById('end').value;
+  const yearsRaw=String(document.getElementById('years').value).trim();
+  if(!sRaw||!eRaw) return {error:'请选择入职日期与折算截止日期。'};
+  if(yearsRaw==='') return {error:'请填写累计工龄后再折算（空值不按 0 处理）。'};
+  const yearsV=parseFloat(yearsRaw);
+  if(!isFinite(yearsV)||yearsV<0) return {error:'累计工龄须为非负有效数字。'};
+  const s=__alpParseDate(sRaw), e=__alpParseDate(eRaw);
+  if(!s||!e||e<s) return {error:'日期无效或截止日早于入职日。'};
+  const years=Math.floor(yearsV);
+  const annual = years<1?0 : years<10?5 : years<20?10 : 15;
+  if(annual===0) return {error:'累计工龄不足 1 年，不享受带薪年假（按法规）。'};
+  const yearStart=new Date(e.getFullYear(),0,1);
+  const startEff= s>yearStart ? s : yearStart;
+  const totalDays=365;
+  const worked=Math.max(0, Math.round((e-startEff)/86400000)+1);
+  const days=annual*worked/totalDays;
+  const rounded=Math.floor(days*2)/2;
+  return {annual:annual,worked:worked,days:days,rounded:rounded,years:years};
+}
+function calcTool(){
+  const c=__alpCompute();
+  if(c.error){
+    __alpSnapshot={valid:false};
+    ToolBox.setResult('result','<p class="tip-error">'+c.error+'</p>');
+    return;
+  }
+  __alpSnapshot={valid:true,annual:c.annual,worked:c.worked,days:c.days,rounded:c.rounded};
+  const totalDays=365;
+  let html=dataGrid([
+    [c.annual+' 天','应享年假基数'],
+    [Math.round(c.worked)+' 天','当年在职天数'],
+    [totalDays+' 天','法定折算分母（固定 365 天）'],
+    [c.rounded+' 天','折算应休年假'],
+    [c.days.toFixed(2)+' 天','折算精确值']
+  ]);
+  html += '<p style="font-size:13px;color:var(--text-muted);margin-top:8px;">按《职工带薪年休假条例》：累计工龄 1–9 年 5 天、10–19 年 10 天、≥20 年 15 天。当年折算 = 基数 × 当年在职天数 ÷ 365（法规固定 365 天，闰年不按 366）；本页按 0.5 天最小单位取整（法定为不足 1 整天不享受，单位制度可更优）。折算口径：按当年自然日历天数计算，含入职日与截止日首尾两天，不按月数折算；跨年度区间按截止日所在年度的在职天数计。具体以单位制度为准。</p>';
+  html += '<div style="margin-top:12px;font-size:13px;"><b>累计工龄与年假天数对照</b></div>'+
+    '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
+    '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">累计工龄</th>'+
+    '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">年假天数</th>'+
+    '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">法规依据</th></tr>'+
+    '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">1–9 年</td><td style="border:1px solid #d1d5db;padding:5px 8px;">5 天</td><td style="border:1px solid #d1d5db;padding:5px 8px;">条例第三条</td></tr>'+
+    '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">10–19 年</td><td style="border:1px solid #d1d5db;padding:5px 8px;">10 天</td><td style="border:1px solid #d1d5db;padding:5px 8px;">条例第三条</td></tr>'+
+    '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">≥20 年</td><td style="border:1px solid #d1d5db;padding:5px 8px;">15 天</td><td style="border:1px solid #d1d5db;padding:5px 8px;">条例第三条</td></tr>'+
+    '</table>';
+  const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
 
-   // 工龄-年假天数对照表
-   html += '<div style="margin-top:12px;font-size:13px;"><b>累计工龄与年假天数对照</b></div>'+
-     '<table class="csv-prev" style="margin-top:6px;border-collapse:collapse;width:100%;font-size:12.5px;">'+
-     '<tr><th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">累计工龄</th>'+
-     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">年假天数</th>'+
-     '<th style="border:1px solid #d1d5db;padding:5px 8px;background:#f3f4f6;">法规依据</th></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">1–9 年</td><td style="border:1px solid #d1d5db;padding:5px 8px;">5 天</td><td style="border:1px solid #d1d5db;padding:5px 8px;">条例第三条</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">10–19 年</td><td style="border:1px solid #d1d5db;padding:5px 8px;">10 天</td><td style="border:1px solid #d1d5db;padding:5px 8px;">条例第三条</td></tr>'+
-     '<tr><td style="border:1px solid #d1d5db;padding:5px 8px;">≥20 年</td><td style="border:1px solid #d1d5db;padding:5px 8px;">15 天</td><td style="border:1px solid #d1d5db;padding:5px 8px;">条例第三条</td></tr>'+
-     '</table>';
- 
-   const __g2=html;ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));}
 function resetForm(){document.getElementById('start').value='2026-03-15';
       document.getElementById('years').value='5';
       document.getElementById('end').value='2026-12-31';
@@ -312,36 +334,30 @@ function __annual_leave_prorateNum(id){var e=document.getElementById(id);var v=e
 function __annual_leave_prorateExtras(){
     function __annual_leave_prorateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var sRaw=document.getElementById('start').value;
-    var eRaw=document.getElementById('end').value;
-    var years=Math.floor(num('years'));
-    var s=new Date(sRaw), e=new Date(eRaw);
-    var annual = years<1?0 : years<10?5 : years<20?10 : 15;
-    var yearStart=new Date(e.getFullYear(),0,1);
-    var startEff= s>yearStart ? s : yearStart;   // 当年实际在职起点
-    var totalDays=365;   // 法规固定 365 天，闰年不按 366
-    var worked=(e-startEff)/86400000+1;
-    var days=annual*worked/totalDays;
-    var rounded=Math.floor(days*2)/2;
-    if (!isFinite(__annual_leave_prorateNum('years')) || !__annual_leave_prorateRaw('start') || !__annual_leave_prorateRaw('end')) return;
+    var c=__alpCompute();
+    if(c.error) return;   // 复用主计算校验：工龄空/负、日期无效、截止早于入职均不写数据表与历史
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#annual_leave_prorateTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['应享年假基数', annual+' 天'],
-            ['当年在职天数', Math.round(worked)+' 天'],
-            ['法定折算分母（固定 365 天）', totalDays+' 天'],
-            ['折算应休年假', rounded+' 天'],
-            ['折算精确值', days.toFixed(2)+' 天'],
+            ['应享年假基数', c.annual+' 天'],
+            ['当年在职天数', Math.round(c.worked)+' 天'],
+            ['法定折算分母（固定 365 天）', '365 天'],
+            ['折算应休年假', c.rounded+' 天'],
+            ['折算精确值', c.days.toFixed(2)+' 天'],
         ]
     });
-    TBKit.history.record({years:__annual_leave_prorateRaw('years'), start:__annual_leave_prorateRaw('start'), end:__annual_leave_prorateRaw('end'), sRaw:sRaw});
+    TBKit.history.record({years:__annual_leave_prorateRaw('years'), start:__annual_leave_prorateRaw('start'), end:__annual_leave_prorateRaw('end'), sRaw:__annual_leave_prorateRaw('start')});
     function __annual_leave_prorateRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#annual_leave_prorateHist',function(rec){ __annual_leave_prorateRestore(rec); calcTool(); });
     TBKit.util.diffBox('#annual_leave_prorateDiff',['sRaw']);
 }
 function __annual_leave_prorateExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__alpSnapshot.valid){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(TBKit.util.isEn()?'No valid result to export; please check dates and years of service first.':'当前无有效结果可导出，请先核对入职/截止日期与累计工龄。','warning');
+        return;
+    }
     try { TBKit.util.exportTable('#annual_leave_prorateTable','annual-leave-prorate.csv'); } catch(e){}
 }
 function __annual_leave_proratePresets(){

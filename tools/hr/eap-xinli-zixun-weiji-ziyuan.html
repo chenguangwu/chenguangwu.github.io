@@ -301,23 +301,35 @@ document.addEventListener('DOMContentLoaded',function(){
 </script>
 <script>
 /* 真实业务计算逻辑（页内独占，覆盖通用两参脚本） */
-function calc(){
+var __eapSnap={valid:false};
+function __eapCompute(){
   var e0=document.getElementById('v0'),e1=document.getElementById('v1');
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
+  if(!isFinite(A)||!isFinite(B)) return {error:'请输入两个有效数值后再计算。'};
+  if(A<=0||Math.floor(A)!==A||B<0||B>100) return {error:'⚠ 员工规模须为正整数，需求强度须在 0–100 之间。'};
+  var tier=A>=500&&B>=60?"全面型":(A>=200||B>=40?"标准型":"基础型");
+  var pkg=A>=500&&B>=60?3:A>=200||B>=40?2:1;
+  var cfg=tier==="全面型"?"个体咨询 + 24 小时危机响应 + 管理者培训":(tier==="标准型"?"个体咨询 + 危机转介通道":"心理宣导 + 自助资源");
+  return {valid:true,A:A,B:B,tier:tier,pkg:pkg,cfg:cfg,ruleVer:'阈值规则 v1'};
+}
+function calc(){
   var box=document.getElementById('res');
   if(!box)return;
-  if(!isFinite(A)||!isFinite(B)){box.innerHTML='<div class="info-box">请输入两个有效数值后再计算。</div>';return;}
-  if(A<=0||Math.floor(A)!==A||B<0||B>100){box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 员工规模须为正整数，需求强度须在 0–100 之间。</div>';return;}
+  var c=__eapCompute();
+  if(c.error){
+    __eapSnap={valid:false};
+    box.innerHTML='<div class="info-box"'+(c.error.indexOf('⚠')===0?' style="color:var(--danger)"':'')+'>'+c.error+'</div>';
+    return;
+  }
+  __eapSnap={valid:true,tier:c.tier,pkg:c.pkg,cfg:c.cfg,ruleVer:c.ruleVer};
   var items=[];
-  var tier=A>=500&&B>=60?"全面型":(A>=200||B>=40?"标准型":"基础型");
-  var cfg=tier==="全面型"?"个体咨询 + 24 小时危机响应 + 管理者培训":(tier==="标准型"?"个体咨询 + 危机转介通道":"心理宣导 + 自助资源");
-  items.push([tier, "EAP 档位建议"]);
-  items.push([((A>=500&&B>=60?3:A>=200||B>=40?2:1))+" 类服务包", "服务包"]);
-  items.push([cfg, "建议配置（静态建议项）"]);
+  items.push([c.tier, "EAP 档位建议"]);
+  items.push([c.pkg+" 类服务包", "服务包"]);
+  items.push([c.cfg, "建议配置（静态建议项）"]);
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
-  html+='💡 判定阈值：规模≥500 且 强度≥60 → 全面型；规模≥200 或 强度≥40 → 标准型；其余为基础型。';
+  html+='💡 判定阈值：规模≥500 且 强度≥60 → 全面型；规模≥200 或 强度≥40 → 标准型；其余为基础型。本结果为按当前输入与内置阈值给出的分级建议，不构成专业审核或审批结论。';
   const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory(c.A,c.B);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1');
@@ -359,12 +371,17 @@ function __eap_xinli_zixun_weiji_ziyuanTime(t){
 function __eap_xinli_zixun_weiji_ziyuanRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var extraHead=en?['Tier','Package','Configuration','Rule version']:['档位','服务包','配置建议','规则版本'];
+        var head=[en?'Time':'时间'].concat(keys).concat(extraHead).concat([en?'Status':'状态',rk]);
         var rows=arr.map(function(it){
             var row=[__eap_xinli_zixun_weiji_ziyuanTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            row.push(it.d.__tier==null?'':it.d.__tier);
+            row.push(it.d.__pkg==null?'':it.d.__pkg);
+            row.push(it.d.__cfg==null?'':it.d.__cfg);
+            row.push(it.d.__ruleVer==null?'':it.d.__ruleVer);
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Valid':'输入有效'):(en?'Invalid':'输入无效')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -403,6 +420,8 @@ function __eap_xinli_zixun_weiji_ziyuanExtras(){
     if(!keys.length) return;
     var res=__eap_xinli_zixun_weiji_ziyuanResText();
     if(!res) return;
+    var c=__eapCompute();
+    if(c.error) return;   // 复用主计算校验：无效输入不写数据表、不记历史
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -420,6 +439,7 @@ function __eap_xinli_zixun_weiji_ziyuanExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tier=c.tier; rec.__pkg=c.pkg; rec.__cfg=c.cfg; rec.__ruleVer=c.ruleVer;
     rec.__tbScore=__eap_xinli_zixun_weiji_ziyuanScore(res);
     TBKit.history.record(rec);
     __eap_xinli_zixun_weiji_ziyuanRender(keys,rk,en);

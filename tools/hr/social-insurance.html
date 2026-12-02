@@ -219,7 +219,7 @@
 <li>调基或跨统筹区转移时，重新测算单位和个人月缴总额。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">基数 10000、常用比例</div><div class="dd-ex-body">个人：养老 8%=800、医疗 2%=200、失业 0.5%=50、公积金 12%=1200 → 合计 2250；单位养老 16%=1600、医疗 9%=900 等，比例可自定义。</div></div>
-<div class="dd-example"><div class="dd-ex-title">基数 20000 封顶校验</div><div class="dd-ex-body">若当地上限为社平 3 倍，超基数部分按上限计，工具自动提示封顶。</div></div>
+<div class="dd-example"><div class="dd-ex-title">基数与比例需自行核实</div><div class="dd-ex-body">本工具按你填写的缴费基数与各险种比例计算，不内置当地社平工资、年度上下限或封顶判断；缴费基数与比例请按当地年度社保/公积金政策核实后录入，实际缴费以经办机构核定为准。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>比例是全国统一的吗？</dt><dd>养老/失业/工伤等全国有基准区间，医疗与公积金由统筹区自定，工具比例可手动改以贴合当地政策。</dd>
@@ -309,9 +309,9 @@ function renderIns(){
     var row = document.createElement('div');
     row.className = 'ins-row';
     const __g2='<div class="ins-name">'+it.name+'</div>'+
-      '<input type="number" value="'+it.er+'" min="0" step="0.1" oninput="insItems['+i+'].er=+this.value;calc()" placeholder="如 '+it.er+'" aria-label="单位缴费比例（%）">'+
+      '<input type="number" value="'+it.er+'" min="0" step="0.1" oninput="insItems['+i+'].er=this.value;calc()" placeholder="如 '+it.er+'" aria-label="单位缴费比例（%）">'+
       '<div class="rate-lbl">%</div>'+
-      '<input type="number" value="'+it.ee+'" min="0" step="0.1" oninput="insItems['+i+'].ee=+this.value;calc()" placeholder="如 '+it.ee+'" aria-label="个人缴费比例（%）">';row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+      '<input type="number" value="'+it.ee+'" min="0" step="0.1" oninput="insItems['+i+'].ee=this.value;calc()" placeholder="如 '+it.ee+'" aria-label="个人缴费比例（%）">';row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
   });
 }
@@ -319,13 +319,30 @@ function renderIns(){
 function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
 function calc(){
-  var base = +document.getElementById('base').value || 0;
-  if(base<=0){ document.getElementById('totalVal').textContent='—'; document.getElementById('totalLbl').textContent=''; document.getElementById('splitBox').innerHTML=''; document.getElementById('detailTable').innerHTML=''; return; }
+  var baseRaw=document.getElementById('base').value.trim();
+  var salaryRaw=document.getElementById('salary').value.trim();
+  var base=parseFloat(baseRaw), salary=parseFloat(salaryRaw);
+  var chartBox=document.getElementById('siChart');
+  function __clearOut(){
+    document.getElementById('totalVal').textContent='—';
+    document.getElementById('totalLbl').textContent='';
+    document.getElementById('splitBox').innerHTML='';
+    document.getElementById('detailTable').innerHTML='';
+    if(chartBox) chartBox.innerHTML='';
+  }
+  if(baseRaw===''||!isFinite(base)||base<=0){ __clearOut(); return; }
+  if(salaryRaw===''||!isFinite(salary)||salary<0){ __clearOut(); document.getElementById('totalLbl').textContent='⚠ 请填写有效的税前月薪（≥0）与缴费基数后再计算，缺失或负数不作为有效结果。'; return; }
+  var rateBad=false;
+  insItems.forEach(function(it){
+    var er=parseFloat(it.er), ee=parseFloat(it.ee);
+    if(!isFinite(er)||!isFinite(ee)||er<0||ee<0) rateBad=true;
+  });
+  if(rateBad){ __clearOut(); document.getElementById('totalLbl').textContent='⚠ 各险种单位/个人比例须为 ≥0 的有效数字，请核对后再计算。'; return; }
   var erTotal=0, eeTotal=0;
   var rows = [];
   insItems.forEach(function(it){
-    var er = base*it.er/100;
-    var ee = base*it.ee/100;
+    var er = base*parseFloat(it.er)/100;
+    var ee = base*parseFloat(it.ee)/100;
     erTotal+=er; eeTotal+=ee;
     rows.push([it.name, it.er+'%', fmt(er)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), it.ee+'%', fmt(ee)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), fmt(er+ee)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")]);
   });
@@ -337,7 +354,7 @@ function calc(){
   const __g5='单位 '+fmt(erTotal)+' ('+erPct+'%) + 个人 '+fmt(eeTotal)+' ('+eePct+'%)　·　基数 '+fmt(base)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");document.getElementById('totalLbl').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   const __g6='<div class="split-card"><h4>🏢 单位缴纳</h4><div style="font-size:24px;font-weight:700;color:#7C3AED;">'+fmt(erTotal)+' 元</div><div style="font-size:12px;color:var(--text-muted);">占基数 '+erPct+'%</div></div>'+
-    '<div class="split-card"><h4>👤 个人缴纳</h4><div style="font-size:24px;font-weight:700;color:#FF6B35;">'+fmt(eeTotal)+' 元</div><div style="font-size:12px;color:var(--text-muted);">占基数 '+eePct+'%，扣除个人五险一金后（未计个税）约 '+fmt((+document.getElementById('salary').value||0)-eeTotal)+' 元</div></div>';document.getElementById('splitBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    '<div class="split-card"><h4>👤 个人缴纳</h4><div style="font-size:24px;font-weight:700;color:#FF6B35;">'+fmt(eeTotal)+' 元</div><div style="font-size:12px;color:var(--text-muted);">占基数 '+eePct+'%，扣除个人五险一金后（未计个税）约 '+fmt(salary-eeTotal)+' 元</div></div>';document.getElementById('splitBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
   rows.push([__tbSt('合计','Total'),'—',fmt(erTotal)+__tbSt(' 元',' CNY'),'—',fmt(eeTotal)+__tbSt(' 元',' CNY'),fmt(grand)+__tbSt(' 元',' CNY')]);
   const __g7=ToolBox.createTable(
@@ -355,9 +372,11 @@ calc();
 
 function __siExport(){
   if(typeof TBKit==='undefined')return;
-  var base=+document.getElementById('base').value||0;
-  var salary=+document.getElementById('salary').value||0;
-  if(base<=0){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid contribution base first":"请先输入有效的缴费基数")); return; }
+  var baseRaw=document.getElementById('base').value.trim();
+  var salaryRaw=document.getElementById('salary').value.trim();
+  var base=parseFloat(baseRaw), salary=parseFloat(salaryRaw);
+  var rateBad=insItems.some(function(it){var er=parseFloat(it.er),ee=parseFloat(it.ee);return !isFinite(er)||!isFinite(ee)||er<0||ee<0;});
+  if(baseRaw===''||!isFinite(base)||base<=0||salaryRaw===''||!isFinite(salary)||salary<0||rateBad){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter valid salary, base and rates before exporting":"请先填写有效的月薪、缴费基数与险种比例后再导出")); return; }
   var en=TBKit.util.isEn();
   var enMap={'养老保险':'Pension','医疗保险':'Medical','失业保险':'Unemployment','工伤保险':'Work Injury','生育保险':'Maternity','住房公积金':'Housing Fund'};
   var thLabels=en?['Item','Employer Rate (%)','Employer Amount','Employee Rate (%)','Employee Amount','Subtotal']:['险种','单位比例','单位金额','个人比例','个人金额','小计'];
@@ -376,7 +395,7 @@ function __siExport(){
     tbody.appendChild(tr);
   });
   var tr1=document.createElement('tr');
-  ['Total','—',erTotal.toFixed(2),'—',eeTotal.toFixed(2),(erTotal+eeTotal).toFixed(2)].forEach(function(v){
+  [en?'Total':'合计','—',erTotal.toFixed(2),'—',eeTotal.toFixed(2),(erTotal+eeTotal).toFixed(2)].forEach(function(v){
     var td=document.createElement('td'); td.textContent=v; tr1.appendChild(td);
   });
   tbody.appendChild(tr1);
@@ -391,8 +410,9 @@ function __siExport(){
 
 function __siExtras(){
   if(typeof TBKit==='undefined') return;
-  var base=+document.getElementById('base').value||0;
-  if(base<=0) return;
+  var base=parseFloat(document.getElementById('base').value.trim());
+  var chartBox=document.getElementById('siChart');
+  if(!isFinite(base)||base<=0){ if(chartBox) chartBox.innerHTML=''; return; }
   var en=TBKit.util.isEn();
   var enMap={'养老保险':'Pension','医疗保险':'Medical','失业保险':'Unemployment','工伤保险':'Work Injury','生育保险':'Maternity','住房公积金':'Housing Fund'};
   var labels=[],erData=[],eeData=[];
@@ -457,7 +477,7 @@ else {try{calc();}catch(e){}}
     <ul class="intro-features">
       <li>操作简单，一键完成</li>
       <li>纯前端处理，数据不上传</li>
-      <li>支持批量操作</li>
+      <li>单组基数与比例试算</li>
       <li>结果可复制或下载</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>

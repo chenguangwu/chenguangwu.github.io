@@ -352,12 +352,12 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(a,b,c){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,c:c,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -371,20 +371,31 @@ function renderHistory(){
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
-    list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
+    list.forEach(function(h,idx){
+      html+='<div class="history-item" onclick="restoreHistory('+idx+')">'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+' &nbsp; C='+(h.c==null?'—':h.c)+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
-  document.getElementById('v0').value=a;
-  document.getElementById('v1').value=b;
-  calc();
-  ToolBox.showToast(i18nText(),'info');
+function restoreHistory(idx){
+  try{
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    var h=list[idx];
+    if(!h)return;
+    document.getElementById('v0').value=h.a;
+    document.getElementById('v1').value=h.b;
+    if(h.c!==undefined&&h.c!==null){
+      document.getElementById('v2').value=h.c;
+    }else{
+      // 旧记录缺员工当前薪酬：清空该项，不沿用当前输入重算旧结果
+      document.getElementById('v2').value='';
+      ToolBox.showToast('旧记录未保存员工当前薪酬，已清空该项，请补齐后重新计算。','warning');
+    }
+    calc();
+  }catch(e){}
 }
 function clearHistory(){
   try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}
@@ -414,30 +425,36 @@ function calc(){
   if(A<=0){box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 薪酬中位值需大于 0。</div>';return;}
   if(B<0||B>=100){box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 带宽幅度需在 0–100% 之间（不含 100）。</div>';return;}
   if(C<0){box.innerHTML='<div class="info-box" style="color:var(--danger)">⚠ 员工当前薪酬不能为负。</div>';return;}
-  var lo=A*(1-B/100), hi=A*(1+B/100), band=hi-lo, ratio=hi/lo;
+  var lo=A*(1-B/100), hi=A*(1+B/100), band=hi-lo, ratio=lo>0?hi/lo:NaN;
   var p25=A*(1-B/200), p75=A*(1+B/200);
   var compa=C/A*100;
-  var pos=(C-lo)/(hi-lo)*100;
+  var zeroBand=(B===0);
+  var pos=zeroBand?null:(C-lo)/(hi-lo)*100;
   var verdict, color;
   if(compa<80){verdict='低于中位 80%（偏低）';color='#FF6B35';}
   else if(compa<=120){verdict='处于中位 ±20% 正常区间';color='#065F46';}
   else {verdict='高于中位 120%（偏高）';color='#FF6B35';}
-  var outOfRange=C>hi?'已超上限，需按超带宽审批':(C<lo?'低于下限，需按低于下限审批':'在带宽区间内');
+  var outOfRange;
+  if(zeroBand){
+    outOfRange=C>A?'高于唯一带宽值（'+A.toFixed(2)+'）':(C<A?'低于唯一带宽值（'+A.toFixed(2)+'）':'等于唯一带宽值（'+A.toFixed(2)+'）');
+  }else{
+    outOfRange=C>hi?'已超上限，需按超带宽审批':(C<lo?'低于下限，需按低于下限审批':'在带宽区间内');
+  }
   var items=[
     [(lo).toFixed(2),'薪酬下限（元）'],
     [(hi).toFixed(2),'薪酬上限（元）'],
     [(band).toFixed(2),'带宽绝对值（元）'],
-    [ratio.toFixed(3),'带宽比（上限/下限）'],
+    [isFinite(ratio)?ratio.toFixed(3):'—','带宽比（上限/下限）'],
     [p25.toFixed(2),'P25 近似（元）'],
     [p75.toFixed(2),'P75 近似（元）'],
     [compa.toFixed(1)+'%','Compa-ratio（当前/中位）'],
-    [pos.toFixed(1)+'%','区间位置（当前所处位置）']
+    [pos===null?'不可计算（零带宽）':pos.toFixed(1)+'%','区间位置（当前所处位置）']
   ];
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+='<p>判读：<strong style="color:'+color+'">'+verdict+'</strong>；'+outOfRange+'。</p>';
-  html+='<p style="font-size:12px;color:var(--text-muted);">P25/P75 为按均匀分布对半带宽的近似值；Compa-ratio 以中位值为锚，区间位置以带宽上下限为锚。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);">P25/P75 为按均匀分布对半带宽的近似值；Compa-ratio 以中位值为锚，区间位置以带宽上下限为锚。带宽幅度为 0 时上下限重合，区间位置不可计算，仅按当前薪酬与唯一值比较。</p>';
   box.innerHTML=html;
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory(A,B,C);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1'),c=document.getElementById('v2');
