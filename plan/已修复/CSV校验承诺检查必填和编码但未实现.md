@@ -9,3 +9,5 @@
   - 深度解析场景条目、`i18n/tools/it.json` intro、英文词典 `en/it/csv-validator.json` 同步纠偏。
 - **验证证据**：`scripts/verify_it_calc.js` 用例 `VALFIX` 断言页面源码不含 `fields are non-empty` 与「必填列缺失」；JSON 数据源均通过 `JSON.parse` 校验；套件 13/13 通过。
 - **剩余限制**：可配置必填列检查、文件导入编码识别属未实现功能，未在本批补齐，仅做口径纠偏。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
