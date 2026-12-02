@@ -587,7 +587,7 @@
     <div id="alphaBgSection" style="display:none;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--result-bg);">
       <label for="alphaBg" style="font-size:13px;font-weight:600;">透明区域填充色（JPEG / 24 位 BMP）</label>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:13px;">
-        <input type="color" id="alphaBg" value="#ffffff" aria-label="透明区域填充色">
+        <input type="color" id="alphaBg" value="#ffffff" onchange="invalidateResults()" aria-label="透明区域填充色">
         <span style="color:var(--text-muted);">JPEG 与 24 位 BMP 不含 alpha 通道；透明/半透明像素会先与该背景色合成，导出后无法再恢复透明度。</span>
       </div>
     </div>
@@ -1183,12 +1183,13 @@ window.__svgFileBlocked=__svgFileBlocked;
     // 下载按钮由 onConverted 在拿到第一张成功结果时开放；这里只负责完成汇总提示。
     if (settled >= state.files.length) {
       var fallback = state.results.filter(function(r){ return r && r.fallback; }).length;
-      if (failed) {
-        ToolBox.showToast(__ifcT('转换完成：成功 ' + done + ' 个，失败 ' + failed + ' 个。可下载成功项或对失败项单张重试。',
-          'Conversion finished: ' + done + ' succeeded, ' + failed + ' failed. Download the successful ones or retry each failure.'), 'warning');
-      } else if (fallback) {
-        ToolBox.showToast(__ifcT('转换完成，但 ' + fallback + ' 个文件的编码被浏览器回退为其他格式（扩展名已按实际 MIME 修正）。请打开文件列表查看实际格式，改选支持的格式后重试。',
-          'Conversion finished, but ' + fallback + ' file(s) fell back to another format because the browser cannot encode the selected one. Check the actual format in the list and retry with a supported format.'), 'warning');
+      var msgParts = [];
+      if (failed) msgParts.push(__ifcT('转换完成：成功 ' + done + ' 个，失败 ' + failed + ' 个。可下载成功项或对失败项单张重试。',
+          'Conversion finished: ' + done + ' succeeded, ' + failed + ' failed. Download the successful ones or retry each failure.'));
+      if (fallback) msgParts.push(__ifcT('转换完成，但 ' + fallback + ' 个文件的编码被浏览器回退为其他格式（扩展名已按实际 MIME 修正）。请打开文件列表查看实际格式，改选支持的格式后重试。',
+          'Conversion finished, but ' + fallback + ' file(s) fell back to another format because the browser cannot encode the selected one. Check the actual format in the list and retry with a supported format.'));
+      if (msgParts.length) {
+        ToolBox.showToast(msgParts.join(' '), 'warning');
       } else if (done) {
         ToolBox.showToast(i18nText('toast.msg069'), 'success');
       }
