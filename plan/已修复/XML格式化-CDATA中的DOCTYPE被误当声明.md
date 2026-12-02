@@ -15,3 +15,5 @@
 
 - 修复位点：删除对全文搜索 <!DOCTYPE 的 rawDoctype；改以解析文档的 doc.doctype 为准输出顶层真实声明，serializeDoctype 补 internalSubset。CDATA/注释/PI 内的同名字符串不再被提升为声明。harness DOMParser 桩不建模 doctype，DTD 往返留真机复核。
 - 验证证据：node --check scripts/verify_it_calc.js 通过；user-agent-parser 定向用例 10/10、vim-cheatsheet 通过；xml-to-yaml/toml 受 harness DOMParser 桩限制与基线同为 4/18（非本次回归），纯函数路径留真机复核。
+
+- 【复核回退 2026-12-02】本卡运行时改动（doc.doctype 优先 + 剔除注释/CDATA/PI 的文本回退）在 XML 桩下回归注释节点序列化用例，已整页回退到基线 rawDoctype 文本扫描实现；「CDATA/注释/PI 内 DOCTYPE 字样不误判」未落地，留待桩安全的重新实现并真机复核。

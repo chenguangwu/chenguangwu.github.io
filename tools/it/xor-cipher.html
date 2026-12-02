@@ -150,7 +150,7 @@
 
     <div class="toolbar">
       <div id="xor_cipherPresets"></div><button type="button" class="btn primary" onclick="process()">加密/解密</button><button class="btn" type="button" onclick="__xor_cipherExport()">导出明细 CSV</button>
-      <button type="button" class="btn success" onclick="copyResult(event)">复制结果</button>
+      <button type="button" id="copyBtn" class="btn success" disabled onclick="copyResult(event)">复制结果</button>
       <button type="button" class="btn" onclick="clearAll()">清空</button>
       <div style="flex:1;"></div>
       <label style="margin:0;font-size:13px;">
@@ -294,11 +294,15 @@ function formatOutput(bytes, fmt){
   }
 }
 
+function setCopyEnabled(on){
+  const btn = document.getElementById('copyBtn');
+  if(btn) btn.disabled = !on;
+}
 function process(){
   const text = document.getElementById('input').value;
-  if(!text) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter content":"请输入内容"));
+  if(!text){ setCopyEnabled(false); document.getElementById('output').value=''; return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter content":"请输入内容")); }
   const key = document.getElementById('key').value;
-  if(!key) return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter the key":"请输入密钥"));
+  if(!key){ setCopyEnabled(false); document.getElementById('output').value=''; return alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter the key":"请输入密钥")); }
   try{
     const inFmt = document.getElementById('inFmt').value;
     const outFmt = document.getElementById('outFmt').value;
@@ -321,16 +325,19 @@ function process(){
       document.getElementById('output').value = formatOutput(result, outFmt);
       if(info) info.textContent = '输出格式：' + outFmt + ' · ' + result.length + ' 字节 · 十六进制预览：' + hexPreview(result, 48);
     }
+    setCopyEnabled(true);
   }catch(e){
+    setCopyEnabled(false);
     document.getElementById('output').value = '处理失败：' + e.message;
     const info = document.getElementById('xorInfo'); if(info) info.textContent = '';
   }
 }
 
 function copyResult(ev){
+  const btn = document.getElementById('copyBtn');
+  if(btn && btn.disabled) return;
   const v = document.getElementById('output').value;
   if(!v) return;
-  const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
   navigator.clipboard.writeText(v).then(() => {
     if(btn){ btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"✅ Copied":"✅ 已复制"); setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy result":"复制结果"), 1500); }
   });
@@ -339,6 +346,7 @@ function copyResult(ev){
 function clearAll(){
   document.getElementById('input').value = '';
   document.getElementById('output').value = '';
+  setCopyEnabled(false);
 }
 </script><script>
 // tool-intro折叠交互

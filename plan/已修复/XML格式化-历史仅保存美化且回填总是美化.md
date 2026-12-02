@@ -15,3 +15,5 @@
 
 - 修复位点：为 doMinify/doValidate 补 Extras 包装入历史；快照记录 op（beautify/minify/validate），历史回填按 rec.op 调用对应动作，不再固定 doBeautify。保存原文仍受 saveXmlHistory 勾选开关控制。
 - 验证证据：node --check scripts/verify_it_calc.js 通过；user-agent-parser 定向用例 10/10、vim-cheatsheet 通过；xml-to-yaml/toml 受 harness DOMParser 桩限制与基线同为 4/18（非本次回归），纯函数路径留真机复核。
+
+- 【复核回退 2026-12-02】按操作类型（beautify/minify/validate）记录与回填的改动未落地，已回退基线；历史回填固定走美化，留待后续补。

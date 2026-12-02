@@ -3514,10 +3514,22 @@ const CASES = [
     ref: "hex 通道输入 '1a2' 长度为奇数，修复后抛「十六进制长度必须为偶数」；合法用例不命中。",
   },
   {
+    slug: "it/xor-cipher",
+    clicks: ["process();var K=document.getElementById('key'),O=document.getElementById('output'),B=document.getElementById('copyBtn');K.value='';process();document.getElementById('__tbProbe').textContent='XORSTALE '+((B.disabled&&O.value==='')?'OK':'BAD '+B.disabled+'|'+JSON.stringify(O.value));"],
+    expect: ["XORSTALE OK"],
+    ref: "卡片 XOR加密-校验失败后旧结果仍可复制：密钥清空后处理必须清空旧结果并禁用复制按钮；旧实现只弹提示返回，旧输出仍留框内可复制。探针在默认样本先跑出结果启用按钮，再清空密钥触发校验失败，断言按钮 disabled 且输出为空。"
+  },
+  {
     slug: "it/curl-parser",
     inputs: { cmd: "curl https://a.test/x?a=1" },
     expect: ["URL： https://a.test/x?a=1"],
     ref: "URL 由命令行解析得出（方法 GET、无 Header、无 Body），非原文回显；默认示例指向另一域名，不命中。",
+  },
+  {
+    slug: "it/curl-parser",
+    inputs: { cmd: "curl https://example.com/Infinity" },
+    expect: ["URL： https://example.com/Infinity"],
+    ref: "卡片 curl解析-合法请求文本触发无效数值错误：URL 路径里的 Infinity 是合法请求文本，旧实现对整段 HTML 扫描 Infinity/NaN 关键字后用「计算结果含无效值」覆盖输出；修复后移除数值守卫、保留 esc 转义，结果区正常显示该 URL。输入为 Infinity 路径，非默认示例。"
   },
   {
     slug: "it/ini-parser",
@@ -13576,6 +13588,12 @@ const CASES = [
   },
   {
     "slug": "it/slug-generator-advanced",
+    "clicks": ["var T=document.getElementById('text');T.value='hello';document.getElementById('maxLen').value='5';document.getElementById('appendId').checked=true;generate();var row=document.querySelector('.code-row');var out=row.textContent.split(' ← ')[0].trim();document.getElementById('__tbProbe').textContent='SLUGLEN '+(out.length<=5?'OK':'BAD '+out.length+' '+out);"],
+    "expect": ["SLUGLEN OK"],
+    "ref": "卡片 高级Slug追加随机ID超过最大长度：追加 6 位随机 ID 时必须先为「分隔符 + ID」预留长度，截断后的主体再加后缀，结果总长不超过最大长度 5；旧实现先截到 5 再拼 -xxxxxx ⇒ 总长 12。探针断言产物长度 ≤5。"
+  },
+  {
+    "slug": "it/slug-generator-advanced",
     "inputs": {
       "text": "naïve résumé",
       "sep": "-"
@@ -16982,6 +17000,13 @@ const CASES = [
     clicks: ["convertDecToText()"],
     expect: ["非法十进制值"],
     ref: "IT 往返：十进制解码遇 300（超出 0–255）应报错；旧实现静默丢弃该 token，输出空串，用户无法察觉数据丢失。",
+  },
+  {
+    slug: "it/text-to-decimal",
+    inputs: { inputDec: "0 65 66", encoding: "utf16" },
+    clicks: ["convertDecToText()"],
+    expect: ["需要偶数个字节"],
+    ref: "卡片 文本转十进制UTF16奇数字节丢失：UTF-16 按两字节一组解码，奇数长度（0 65 66 共 3 字节）旧实现循环 `i<bytes.length-1` 静默丢弃末字节 66 并输出成功；修复后在解码前校验偶数，提示末字节不完整、不产出成功结果。"
   },
   {
     slug: "it/text-statistics",
