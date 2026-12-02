@@ -402,16 +402,29 @@ function autoValidate() {
   }
 }
 
+function __jsonClearStats(){
+  var ch = document.getElementById('jsonChart');
+  if(ch) ch.innerHTML = '';
+  var t = document.getElementById('jsonTable');
+  if(t){
+    t.style.display = 'none';
+    var tb = t.querySelector('tbody');
+    if(tb) tb.innerHTML = '';
+  }
+}
+
 function renderEmpty() {
   treeCopyValues = [];
   viewJson.textContent = __jsonEn() ? 'Waiting for input...' : '等待输入...';
   document.getElementById('resultStat').textContent = '';
+  __jsonClearStats();
 }
 
 function renderInvalid(message) {
   treeCopyValues = [];
   viewJson.innerHTML = '<p style="color:var(--danger);margin:0;">' + (__jsonEn() ? '❌ Current input is invalid; no result generated.' : '❌ 当前输入无效，未生成结果。') + '</p>';
   document.getElementById('resultStat').textContent = '';
+  __jsonClearStats();
   inputTag.textContent = '❌ ' + String(message || '').substring(0, 60);
   inputTag.className = 'tag';
   inputTag.style.background = 'rgba(239,68,68,0.10)';
@@ -420,6 +433,14 @@ function renderInvalid(message) {
 
 function __jsonEn() {
   return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) || /lang=en-US/i.test(location.search);
+}
+function __jsonL(zh, en){ return __jsonEn() ? en : zh; }
+function __jsonLineCol(text, pos){
+  var before = String(text).slice(0, pos);
+  var line = (before.match(/\n/g) || []).length + 1;
+  var lastNl = before.lastIndexOf('\n');
+  var col = pos - lastNl;
+  return { line: line, col: col };
 }
 
 function __jsonDuplicateKeys(text) {
@@ -525,8 +546,9 @@ function __isRiskyNumber(raw){
   if(/[eE]/.test(raw)){
     const exp = parseInt(raw.replace(/^.*[eE]/, ''), 10);
     if(Number.isFinite(exp) && exp < -308) return true;
-    if(num === 0 && significant) return true;
   }
+  // 非零下溢成 0（含普通极小小数与指数写法，负值同样覆盖）
+  if(num === 0 && significant) return true;
   const plainInt = !/[eE.]/.test(raw);
   if(plainInt) return !Number.isSafeInteger(num);
   if(Number.isInteger(num) && !Number.isSafeInteger(num)) return true;
@@ -536,8 +558,11 @@ function __isRiskyNumber(raw){
 function __parseJsonPreserve(text){
   let i = 0;
   const n = text.length;
-  function fail(msg){ throw new SyntaxError(msg + (__jsonEn() ? ' at position ' : '，位置 ') + i); }
-  function ws(){ while(i < n && /\s/.test(text[i])) i++; }
+  function fail(msg){
+    var lc = __jsonLineCol(text, i);
+    throw new SyntaxError(msg + (__jsonEn() ? ' at line ' + lc.line + ', column ' + lc.col : '，第 ' + lc.line + ' 行，第 ' + lc.col + ' 列'));
+  }
+  function ws(){ while(i < n && (text[i]===' '||text[i]==='\t'||text[i]==='\r'||text[i]==='\n')) i++; }
   function readString(){
     const start = i;
     i++;
@@ -557,7 +582,8 @@ function __parseJsonPreserve(text){
     if(!m) fail('Invalid number');
     const raw = m[0];
     i += raw.length;
-    return __isRiskyNumber(raw) ? new JsonNumber(raw) : Number(raw);
+    const isNegZero = /^-0(?:\.0+)?(?:[eE][+-]?0+)?$/.test(raw);
+    return (__isRiskyNumber(raw) || isNegZero) ? new JsonNumber(raw) : Number(raw);
   }
   function parseValue(){
     ws();
@@ -681,16 +707,16 @@ function storeTreeCopy(value) {
 
 function treeToken(text, cssClass, copyValue, label) {
   const id = storeTreeCopy(copyValue);
-  return `<button type="button" class="tree-token ${cssClass}" onclick="copyTreePart(${id}, '${label}')" title="点击复制${label}">${text}<span class="tree-copy-mark" aria-hidden="true">⧉</span></button>`;
+  return `<button type="button" class="tree-token ${cssClass}" onclick="copyTreePart(${id}, '${label}')" title="${__jsonEn() ? 'Copy ' : '点击复制'}${label}">${text}<span class="tree-copy-mark" aria-hidden="true">⧉</span></button>`;
 }
 
 function renderValue(val) {
-  if (__isJsonNumber(val)) return treeToken(escapeHtml(val.raw), 'tree-number', val.raw, __jsonEn() ? 'high-precision number' : '高精度数字');
-  if (val === null) return treeToken('null', 'tree-null', 'null', '值');
-  if (typeof val === 'string') return treeToken(`&quot;${escapeHtml(val)}&quot;`, 'tree-string', val, '值');
-  if (typeof val === 'number') return treeToken(String(val), 'tree-number', val, '值');
-  if (typeof val === 'boolean') return treeToken(String(val), 'tree-boolean', val, '值');
-  return treeToken(escapeHtml(String(val)), '', String(val), '值');
+  if (__isJsonNumber(val)) return treeToken(escapeHtml(val.raw), 'tree-number', val.raw, __jsonL('高精度数字','high-precision number'));
+  if (val === null) return treeToken('null', 'tree-null', 'null', __jsonL('值','value'));
+  if (typeof val === 'string') return treeToken(`&quot;${escapeHtml(val)}&quot;`, 'tree-string', val, __jsonL('值','value'));
+  if (typeof val === 'number') return treeToken(String(val), 'tree-number', val, __jsonL('值','value'));
+  if (typeof val === 'boolean') return treeToken(String(val), 'tree-boolean', val, __jsonL('值','value'));
+  return treeToken(escapeHtml(String(val)), '', String(val), __jsonL('值','value'));
 }
 
 function escapeHtml(s) {
@@ -714,7 +740,7 @@ function copyTreePart(index, label) {
   if (value == null) return;
   const text = (typeof value === 'object' && value.__lazy) ? __jsonStringify(value.__lazy, getIndent()) : String(value);
   ToolBox.copyText(text);
-  ToolBox.showToast(`已复制${label}`);
+  ToolBox.showToast(__jsonEn() ? ('Copied ' + label) : (`已复制${label}`));
 }
 
 const __JSON_TREE_LINE_LIMIT = 3000;
@@ -726,7 +752,7 @@ function renderTree(value, level = 0, key = null, ctx = null) {
   ctx.lines++;
   const hasKey = key !== null;
   const prefix = hasKey
-    ? `${treeToken(`&quot;${escapeHtml(key)}&quot;`, 'tree-key', key, '键')}<span>: </span>`
+    ? `${treeToken(`&quot;${escapeHtml(key)}&quot;`, 'tree-key', key, __jsonL('键','key'))}<span>: </span>`
     : '';
   const isCollection = value !== null && typeof value === 'object' && !__isJsonNumber(value);
   if (!isCollection) {
@@ -738,11 +764,11 @@ function renderTree(value, level = 0, key = null, ctx = null) {
   const id = `tree_${Math.random().toString(36).slice(2, 11)}`;
   const open = isArray ? '[' : '{';
   const close = isArray ? ']' : '}';
-  const countLabel = `${entries.length} ${isArray ? '项' : '字段'}`;
+  const countLabel = `${entries.length} ${isArray ? __jsonL('项','item(s)') : __jsonL('字段','field(s)')}`;
   let html = `<div class="tree-line" style="--tree-level:${level}">`;
-  html += `<button type="button" class="tree-toggle" onclick="toggleTree('${id}', this)" aria-label="折叠">▼</button>${prefix}`;
+  html += `<button type="button" class="tree-toggle" onclick="toggleTree('${id}', this)" aria-label="${__jsonL('折叠','Collapse')}">▼</button>${prefix}`;
   html += `<span class="tree-bracket">${open}</span><span class="tree-count">${countLabel}</span>`;
-  html += treeToken('复制', 'tree-container-copy', {__lazy:value}, isArray ? '数组' : '对象');
+  html += treeToken(__jsonL('复制','Copy'), 'tree-container-copy', {__lazy:value}, isArray ? __jsonL('数组','Array') : __jsonL('对象','Object'));
   if (level >= __JSON_TREE_DEPTH_LIMIT) {
     ctx.depthCut = true;
     html += `</div><div class="tree-line" style="--tree-level:${level + 1}"><span class="tree-spacer"></span><span class="tree-count">${__jsonEn() ? '… deeper levels hidden; copy this node for the full content' : '… 更深层级已省略；点击“复制”可获取完整内容'}</span></div>`;
@@ -874,11 +900,12 @@ function validateJSON() {
   try {
     const obj = __jsonParseChecked(input.value);
     __setValidJSON(obj, input.value);
-    const type = __isJsonNumber(obj) ? '高精度数字' : Array.isArray(obj) ? '数组' : obj === null ? '空值' : typeof obj === 'object' ? '对象' : typeof obj;
+    const type = __isJsonNumber(obj) ? __jsonL('高精度数字','high-precision number') : Array.isArray(obj) ? __jsonL('数组','Array') : obj === null ? __jsonL('空值','Null') : typeof obj === 'object' ? __jsonL('对象','Object') : typeof obj;
     const size = __jsonStringify(obj, 0).length;
     renderOutput();
-    ToolBox.showToast(`✅ 有效 | ${type} | ${size.toLocaleString()} 字符`);
+    ToolBox.showToast(__jsonEn() ? `✅ Valid | ${type} | ${size.toLocaleString()} chars` : `✅ 有效 | ${type} | ${size.toLocaleString()} 字符`);
   } catch(e) {
+    renderInvalid(e.message);
     ToolBox.showToast('❌ ' + e.message);
   }
 }
@@ -992,7 +1019,14 @@ function applyExtractCandidate(index){
   const c = __extractCandidates[index];
   if(!c) return;
   __extractUndoTarget = input.value;
-  input.value = __jsonStringify(c.obj, getIndent());
+  const dups = __jsonDuplicateKeys(c.str);
+  if(dups.length){
+    // 重复键候选：保留原始片段文本（不序列化已被覆盖的对象），交由校验流程提示重复键
+    input.value = c.str;
+    ToolBox.showToast((__jsonEn() ? '⚠ ' : '⚠ 检测到 ') + dups.length + (__jsonEn() ? ' duplicate key(s); source kept as-is, formatting keeps the last value' : ' 个重复键，已保留原始片段；格式化将保留最后一个值'), 'warning');
+  } else {
+    input.value = __jsonStringify(c.obj, getIndent());
+  }
   __hideExtractPanel();
   const btn = document.getElementById('extractUndoBtn');
   if(btn) btn.style.display = '';
@@ -1127,6 +1161,9 @@ document.addEventListener('DOMContentLoaded',function(){
       this.parentElement.classList.toggle('open');
     });
   });
+});
+document.addEventListener('toolbox:langchange',function(){
+  if(typeof autoValidate==='function') autoValidate();
 });
 </script>
 <!-- SEO 介绍区块 -->
