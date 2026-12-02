@@ -321,6 +321,8 @@ function calc(){
   const startStr = document.getElementById('startDate').value;
   const endStr = document.getElementById('endDate').value;
   __workdayCurrentDetail=null;
+  var __eb0=document.getElementById('exportDetailBtn');
+  if(__eb0){__eb0.disabled=true;__eb0.textContent=((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Export current daily detail CSV':'导出当前明细 CSV');}
   if(!startStr || !endStr){
     document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">请选择日期</p>';
     return;
@@ -383,6 +385,7 @@ function calc(){
     if((skipSat && dow === 6) || (skipSun && dow === 0)) weekends--;
   });
   makeupDays.forEach(function(key){
+    if(!inRange(key)) return;
     const dow = parseLocalDate(key).getDay();
     if((skipSat && dow === 6) || (skipSun && dow === 0)) weekends--;
   });
@@ -409,21 +412,21 @@ function calc(){
     exportBtn.disabled=!__workdayCurrentDetail;
     exportBtn.textContent=__workdayCurrentDetail?(en?'Export current daily detail CSV':'导出当前明细 CSV'):(en?'Span too large: daily export unavailable':'范围过大，暂不可导出逐日明细');
   }
-  let completeDate=null, counted=0;
+  let completeDate=null;
   if(workDays>0){
-    for(let d=0;d<totalDays;d++){
+    for(let d=totalDays-1;d>=0;d--){
       const cur=new Date(start.getFullYear(),start.getMonth(),start.getDate()+d);
       const key=fmtLocalDate(cur),dow=cur.getDay();
       let isWork;
       if(makeupDays.has(key)) isWork=true;
       else if(holidays.has(key)) isWork=false;
       else isWork=!((skipSat&&dow===6)||(skipSun&&dow===0));
-      if(isWork){counted++;if(counted===workDays){completeDate=cur;break;}}
+      if(isWork){completeDate=cur;break;}
     }
   }
   const completeText=completeDate
-    ? (en?'<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">Estimated completion date under the current weekend/holiday/make-up rules: <strong>'+(completeDate.getMonth()+1)+'/'+completeDate.getDate()+'/'+completeDate.getFullYear()+'</strong> ('+Math.ceil(workDays/5)+' calendar weeks)</p>'
-      :'<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">按当前周末/假期/调休规则折算，预计完成日期为 <strong>'+completeDate.getFullYear()+'年'+(completeDate.getMonth()+1)+'月'+completeDate.getDate()+'日</strong>（自然跨度 '+totalDays+' 天，约 '+Math.ceil(workDays/5)+' 个自然周）</p>')
+    ? (en?'<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">Estimated completion date under the current weekend/holiday/make-up rules: <strong>'+(completeDate.getMonth()+1)+'/'+completeDate.getDate()+'/'+completeDate.getFullYear()+'</strong> (natural span '+totalDays+' days; ~'+Math.ceil(workDays/5)+' five-day workweeks, not calendar weeks)</p>'
+      :'<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">按当前周末/假期/调休规则折算，区间内最后一个工作日为 <strong>'+completeDate.getFullYear()+'年'+(completeDate.getMonth()+1)+'月'+completeDate.getDate()+'日</strong>（自然跨度 '+totalDays+' 天；按每周 5 个工作日折算约 '+Math.ceil(workDays/5)+' 个工作周，非自然日历周）</p>')
     : (en?'<p style="margin-top:8px;font-size:12px;color:var(--warning);">The selected range contains no workday after exclusions, so no completion date can be estimated.</p>'
       :'<p style="margin-top:8px;font-size:12px;color:var(--warning);">按当前排除规则，所选区间内没有工作日，无法折算预计完成日期。</p>');
   const __g3=`

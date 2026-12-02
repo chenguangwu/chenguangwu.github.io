@@ -5341,6 +5341,24 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('五成双')<0&&h.indexOf('四舍六入')<0&&h.indexOf('可设免单人')<0&&h.indexOf('最大余数法')>=0;document.getElementById('__tbProbe').textContent='BILLDOC '+(ok?'OK':'BAD');"],
   expect: ["BILLDOC OK"],
   ref: "修约说明与实现对齐：实际为四舍五入到分 + 最大余数配平，不再声称五成双；免单口径改为逐项模式不勾选即不参与，简单模式份数须大于 0，不设独立免单档位。源码守卫断言；中英文态与逐项/简单模式复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var m=h.match(/!inRange\\(key\\)/g)||[];var ok=m.length>=3;document.getElementById('__tbProbe').textContent='WDRANGE '+(ok?'OK':'BAD');"],
+  expect: ["WDRANGE OK"],
+  ref: "C片 区间外补班日曾在扣减周末时未做范围过滤，会凭空增加工作日甚至使周末数为负。三处遍历（补班计数/假期扣减/补班扣周末）统一 inRange 过滤；区间外日期不参与汇总与明细。源码守卫断言；区间内外、周末与普通工作日补班数据复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('for(let d=totalDays-1;d>=0;d--)')>=0&&h.indexOf('completeDate=cur;break;')>=0;document.getElementById('__tbProbe').textContent='WDBACK '+(ok?'OK':'BAD');"],
+  expect: ["WDBACK OK"],
+  ref: "C片 预计完成日期原从开始日正向逐日遍历到末尾，大跨度可致百万次循环卡顿。改为从区间末尾反向找第一个有效工作日（即区间内最后一个工作日），命中即停。源码守卫断言；全休日、连续假期、大跨度与明细一致性复核。"
+},
+{
+  slug: "life/workday-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/workday-calculator.html','utf8');var ok=h.indexOf('__eb0')>=0&&h.indexOf('非自然日历周')>=0&&h.indexOf('个自然周')<0;document.getElementById('__tbProbe').textContent='WDSTATE '+(ok?'OK':'BAD');"],
+  expect: ["WDSTATE OK"],
+  ref: "C片 ① 无效/逆序/冲突输入提前返回时未禁用前次成功启用的导出按钮：calc 开始即重置导出按钮为禁用并还原文案；② ceil(workDays/5) 被称作「自然周/calendar weeks」实为五日工作周折算，措辞改为「按每周 5 个工作日折算的工作周，非自然日历周」。源码守卫断言；清空日期、冲突假日后按钮状态与长假/周末计入口径复核。"
 }
 ];
 // ---------------------------------------------------------------- main
