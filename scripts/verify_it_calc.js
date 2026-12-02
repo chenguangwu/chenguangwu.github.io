@@ -1172,6 +1172,13 @@ const CASES = [
     ref: "IT-N527 复核重做：缩进 4 空格的围栏状行按 CommonMark 是缩进代码块内容，不得关闭围栏。旧实现 fm 允许任意 \\s* 前导空白，会提前闭围栏并误报后续行。现限制前导空白 ≤3 ⇒ 0 问题；默认示例含多个待整改项，不命中。"
   },
   {
+    slug: "it/markdown-lint",
+    inputs: { src: "# constructor\n\n# constructor" },
+    clicks: ["calcTool();var r=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='MDCONS '+(r.indexOf('标题重复')>=0&&r.indexOf('constructor')>=0?'OK':'BAD');"],
+    expect: ["MDCONS OK"],
+    ref: "继承属性名标题计数：heads 改为 Object.create(null)，连续两行 # constructor 应被报告为重复标题；旧普通对象取到继承的 constructor 函数，计数变 NaN、不满足 >1 而漏报。默认示例不含 constructor ⇒ 判别。"
+  },
+  {
     slug: "it/kubernetes-yaml-generator",
     inputs: { name: "web", port: "80", replicas: "2" },
     clicks: ["var ims=['[nginx]','&foo','*alias','{a}','a//b','nginx:latest:bad'];var rs=[];for(var i=0;i<ims.length;i++){document.getElementById('image').value=ims[i];calcTool();rs.push(String(document.getElementById('result').innerHTML).indexOf('不是合法的容器镜像引用')>=0?'REJECT':'ACCEPT');}document.getElementById('__tbProbe').textContent='K8='+rs.join('|');"],
@@ -1641,6 +1648,24 @@ const CASES = [
     clicks: ["calcText()"],
     expect: ["0cc175b9c0f1b6a831c399e269772661", "92eb5ffee6ae2fec3ad71c777531578f"],
     ref: "逐行批量分支（勾选 lineMode）：'a' → 0cc175b9c0f1b6a831c399e269772661、'b' → 92eb5ffee6ae2fec3ad71c777531578f（RFC 1321 单字符向量）。默认态未勾选 lineMode，逐行表 display:none，两串均不出现；整段 'a\\nb' 的摘要也不是这两串。",
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=/onchange=\"handleFile\\(this\\.files\\[0\\]\\);this\\.value=''\"/.test(h)&&h.indexOf('8 MiB 分块')>=0;document.getElementById('__tbProbe').textContent='MD5FILE '+(ok?'OK':'BAD');"],
+    expect: ["MD5FILE OK"],
+    ref: "同文件可重选：change 派发后清空 fileInput.value，再次选择同一文件能重新触发；文案与实现一致为 8 MiB 分块读取（旧版声称整份读入内存）。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var ok=h.indexOf('new TextEncoder().encode(s)')>=0&&/getElementById\\('hmacResult'\\)\\.textContent=__md5T\\('计算失败/.test(h);document.getElementById('__tbProbe').textContent='MD5HMAC '+(ok?'OK':'BAD');"],
+    expect: ["MD5HMAC OK"],
+    ref: "HMAC 孤立代理码元：__md5Utf8Bin 在 URIError 后回退 TextEncoder 替换 U+FFFD；calcHmac 异常兜底把旧摘要替换为失败提示，不再保留可复制的旧摘要。"
+  },
+  {
+    slug: "it/md5",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/md5.html','utf8');var nameGuard=/file\\.name/.test(h)&&h.indexOf('ToolBox.escHtml(file.name)')>=0;document.getElementById('__tbProbe').textContent='MD5NAME '+(nameGuard?'OK':'BAD');"],
+    expect: ["MD5NAME OK"],
+    ref: "文件名仅做 HTML 转义展示，不按 NaN/Infinity 数值判定；NaN.txt / Infinity.txt 等合法文件名不会被提前数值守卫拒绝。"
   },
   {
     slug: "it/sha",
