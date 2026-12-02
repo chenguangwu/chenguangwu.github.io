@@ -174,7 +174,7 @@
 
     <div class="mm-split">
       <div class="mm-pane">
-        <label for="editor">Markdown 编辑区<span class="hint">Tab 增加层级 / Shift+Tab 减少</span></label>
+        <label for="editor">Markdown 编辑区<span class="hint">Tab 增加层级 / Shift+Tab 减少</span><span id="mmSaveState" class="hint" role="status"></span></label>
         <textarea id="editor" placeholder="# 主题&#10;## 分支一&#10;- 子节点&#10;## 分支二" spellcheck="false"></textarea>
       </div>
       <div class="mm-pane">
@@ -372,7 +372,14 @@
     return zh;
   }
   var mmSnap = null;
+  var __mmFallback = false;
   var btnUndo = document.getElementById("btnUndo");
+  function mmSetSaveState(ok){
+    var el = document.getElementById("mmSaveState");
+    if (!el) return;
+    if (ok) { el.textContent = ""; el.style.color = ""; }
+    else { el.textContent = mmMsg("草稿未能保存到本地（存储不可用或空间不足），内容仅在当前页面有效", "Draft could not be saved locally (storage unavailable or full); it lasts only in this tab."); el.style.color = "var(--danger)"; }
+  }
   function mmUpdateUndo(){
     if (!btnUndo) return;
     btnUndo.style.display = mmSnap ? "" : "none";
@@ -383,9 +390,10 @@
     mmUpdateUndo();
   }
   function mmSaveNow(){
-    try { localStorage.setItem(STORAGE_KEY, editor.value); } catch(e){}
+    try { localStorage.setItem(STORAGE_KEY, editor.value); mmSetSaveState(true); } catch(e){ mmSetSaveState(false); }
   }
   function mmRepaint(){
+    if (__mmFallback && typeof __mmPaint === "function") { __mmPaint(); return; }
     if (window.markmap && typeof render === "function") { render(); }
     else if (typeof __mmPaint === "function") { __mmPaint(); }
   }
@@ -420,6 +428,7 @@
 
   // 校验 markmap 库是否加载成功
   if (!window.markmap || !window.markmap.Markmap || !window.markmap.Transformer) {
+    __mmFallback = true;
     const __h0='<div class="mm-error">思维导图库加载失败，请检查网络连接后刷新页面重试。</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){mmWrap.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}mmWrap.innerHTML=__h0;
     // 降级渲染：CDN 被墙 / 离线时库不可用，若只留一句报错页面对用户毫无价值。
     // 这里用纯 JS 把 Markdown 大纲渲染成嵌套 <ul>，并保持输入实时刷新（Tab 缩进等
@@ -429,9 +438,11 @@
         .replace(/&/g, "&amp;").replace(/</g, "&lt;")
         .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     };
-    var __mmIsEn = /^en/i.test((document.documentElement && document.documentElement.lang) || "") ||
-      /[?&]lang=en/i.test((window.location && window.location.search) || "");
-    var __mmOutline = function(md){
+    var __mmIsEnNow = function(){
+      return /^en/i.test((document.documentElement && document.documentElement.lang) || "") ||
+        /[?&]lang=en/i.test((window.location && window.location.search) || "");
+    };
+    var __mmOutline = function(md, en){
       var nodes = [];
       var cur = 0;
       String(md || "").split(/\r?\n/).forEach(function(line){
@@ -446,9 +457,9 @@
       });
       var html = '<div class="mm-fallback">';
       html += '<p class="mm-fallback-note" data-zh="思维导图库未加载，已降级为纯文本大纲（仍可继续编辑）。">' +
-        (__mmIsEn ? "Mindmap library failed to load; showing a plain outline instead." : "思维导图库未加载，已降级为纯文本大纲（仍可继续编辑）。") + '</p>';
+        (en ? "Mindmap library failed to load; showing a plain outline instead." : "思维导图库未加载，已降级为纯文本大纲（仍可继续编辑）。") + '</p>';
       html += '<div class="mm-fallback-meta" data-zh="大纲节点：' + nodes.length + '">' +
-        (__mmIsEn ? "Outline nodes: " : "大纲节点：") + nodes.length + '</div>';
+        (en ? "Outline nodes: " : "大纲节点：") + nodes.length + '</div>';
       if (nodes.length) {
         html += '<ul class="mm-fallback-list">';
         var depth = 0, prev = 0;
@@ -468,10 +479,15 @@
     var __mmSaved = null;
     try { __mmSaved = localStorage.getItem(STORAGE_KEY); } catch(e){}
     if (__mmSaved !== null) editor.value = __mmSaved;
-    var __mmPaint = function(){ mmWrap.innerHTML = __h0 + __mmOutline(editor.value); };
-    var __mmSave = function(){ try { localStorage.setItem(STORAGE_KEY, editor.value); } catch(e){} };
+    var __mmPaint = function(){
+      var en = __mmIsEnNow();
+      var err = '<div class="mm-error">' + (en ? 'The mindmap library failed to load; check your connection and reload.' : '思维导图库加载失败，请检查网络连接后刷新页面重试。') + '</div>';
+      mmWrap.innerHTML = err + __mmOutline(editor.value, en);
+    };
+    var __mmSave = function(){ try { localStorage.setItem(STORAGE_KEY, editor.value); mmSetSaveState(true); } catch(e){ mmSetSaveState(false); } };
     __mmPaint();
     editor.addEventListener("input", function(){ __mmPaint(); __mmSave(); });
+    document.addEventListener('toolbox:langchange', __mmPaint);
     ['btnSvg','btnPng','btnFit','btnFitInner'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=true;});
     var __mmBind = function(id, fn){
       var b = document.getElementById(id);
@@ -496,6 +512,8 @@
       ToolBox.copyText(editor.value, i18nText('toast.copy_success'));
     });
     window.__mmApplyPreset = function(p){
+      if (!mmConfirmOverwrite('sample')) return;
+      mmTakeSnapshot();
       var md = (mmIsEn() && p && p.mdEn) ? p.mdEn : ((p && p.md) || "");
       editor.value = md;
       __mmPaint(); __mmSave(); mmUpdateUndo();
@@ -560,7 +578,7 @@
 
   var renderDebounced = ToolBox.debounce(render, 300);
   var saveDebounced = ToolBox.debounce(function(){
-    try { localStorage.setItem(STORAGE_KEY, editor.value); } catch(e){}
+    try { localStorage.setItem(STORAGE_KEY, editor.value); mmSetSaveState(true); } catch(e){ mmSetSaveState(false); }
   }, 500);
 
   /* 导出版本固定：导出前先按捕获的编辑器内容同步渲染一版，收集图片 / 适应画布 /
@@ -661,6 +679,8 @@
 
   // 场景预设：按当前语言取对应 Markdown 内容（由预设条回调触发）。
   window.__mmApplyPreset = function(p){
+    if (!mmConfirmOverwrite('sample')) return;
+    mmTakeSnapshot();
     var md = (mmIsEn() && p && p.mdEn) ? p.mdEn : ((p && p.md) || "");
     editor.value = md;
     render();
@@ -905,7 +925,7 @@
     meeting:{label:'\ud83d\udccb \u4f1a\u8bae\u7eaa\u8981',labelEn:'Meeting notes',md:"# 项目周会纪要\n## 会议信息\n- 时间：本周五 14:00\n- 参会：产品 / 设计 / 前端 / 后端\n## 议题讨论\n### 需求评审\n- 结论：同意 V1.2 需求范围\n- 待确认：第三方登录排期\n### 体验问题\n- 首屏加载偏慢，需拆分资源\n## 行动项\n- 产品：更新 PRD 并同步全员\n- 前端：拆分首屏资源加载\n- 后端：提供登录接口时间表",mdEn:"# Weekly Project Meeting Notes\n## Meeting Info\n- Time: This Friday 14:00\n- Attendees: Product / Design / Frontend / Backend\n## Agenda\n### Requirements Review\n- Decision: V1.2 scope approved\n- To confirm: third-party login schedule\n### Experience Issues\n- Slow first paint; split assets\n## Action Items\n- Product: update PRD and sync everyone\n- Frontend: split first-load assets\n- Backend: provide login API timeline"},
     reading:{label:'\ud83d\udcda \u8bfb\u4e66\u7b14\u8bb0',labelEn:'Reading notes',md:"# 《认知觉醒》读书笔记\n## 核心观点\n- 元认知：审视自己的思考过程\n- 舒适区边缘：成长发生在拉伸区\n## 金句摘录\n- 焦虑的根源是想同时做很多事，又想立即看到效果\n## 行动计划\n- 每日晨间日记 10 分钟\n- 用清单法拆解复杂任务",mdEn:"# Notes on Cognitive Awakening\n## Key Ideas\n- Metacognition: review your own thinking process\n- Edge of the comfort zone: growth happens in the stretch zone\n## Highlights\n- Anxiety comes from wanting to do many things at once and seeing results immediately\n## Action Plan\n- 10-minute morning journal daily\n- Break complex tasks into checklists"},
     project:{label:'\ud83c\udfaf \u9879\u76ee\u8ba1\u5212',labelEn:'Project plan',md:"# 新版官网改版计划\n## 阶段一 · 调研\n- 用户访谈 8 人\n- 竞品分析 3 家\n## 阶段二 · 设计\n- 信息架构梳理\n- 视觉规范输出\n## 阶段三 · 开发\n- 组件库搭建\n- 页面开发与联调\n## 里程碑\n- 10/20 设计评审\n- 11/10 提测",mdEn:"# New Website Redesign Plan\n## Phase 1 · Research\n- 8 user interviews\n- 3 competitor analyses\n## Phase 2 · Design\n- Information architecture\n- Visual spec output\n## Phase 3 · Development\n- Component library\n- Page development and integration\n## Milestones\n- 10/20 design review\n- 11/10 test handoff"},
-    weekly:{label:'\ud83d\udcc4 \u5de5\u4f5c\u5468\u62a5',labelEn:'Weekly report',md:"# 第 42 周工作周报\n## 本周完成\n- 搜索模块\\u62fc音容错上线\n- \\u4fee\\u590d 3 \\u4e2a P1 \\u7ea7\\u7f3a\\u9677\n## \\u6570\\u636e\\u53d8\\u5316\n- \\u8df3\\u51fa\\u7387\\u4e0b\\u964d 4.2%\n## \\u4e0b\\u5468\\u8ba1\\u5212\n- \\u5de5\\u5177\\u9875 A \\u7ea7\\u7387\\u63d0\\u5347\\u81f3 75%\n- \\u542f\\u52a8\\u82f1\\u6587 i18n \\u62bd\\u68c0\n## \\u98ce\\u9669\\u4e0e\\u963b\\u585e\n- \\u7b2c\\u4e09\\u65b9\\u63a5\\u53e3\\u6587\\u6863\\u5ef6\\u8fdf",mdEn:"# Week 42 Weekly Report\n## Completed This Week\n- Pinyin tolerance for the search module shipped\n- Fixed 3 P1 bugs\n## Data Changes\n- Bounce rate down 4.2%\n## Next Week Plan\n- Raise A-grade tool pages to 75%\n- Start English i18n spot check\n## Risks and Blockers\n- Third-party API documentation delayed"},
+    weekly:{label:'\ud83d\udcc4 \u5de5\u4f5c\u5468\u62a5',labelEn:'Weekly report',md:"# 第 42 周工作周报\n## 本周完成\n- 搜索模块拼音容错上线\n- 修复 3 个 P1 级缺陷\n## 数据变化\n- 跳出率下降 4.2%\n## 下周计划\n- 工具页 A 级率提升至 75%\n- 启动英文 i18n 抽检\n## 风险与阻塞\n- 第三方接口文档延迟",mdEn:"# Week 42 Weekly Report\n## Completed This Week\n- Pinyin tolerance for the search module shipped\n- Fixed 3 P1 bugs\n## Data Changes\n- Bounce rate down 4.2%\n## Next Week Plan\n- Raise A-grade tool pages to 75%\n- Start English i18n spot check\n## Risks and Blockers\n- Third-party API documentation delayed"},
     brainstorm:{label:'\ud83d\udca1 \u5934\u8111\u98ce\u66b4',labelEn:'Brainstorm',md:"# 新产品头脑风暴\n## 目标用户\n- 需要快速处理表格的运营\n## 痛点\n- 重复格式整理耗时\n- 跨表数据比对困难\n## 创意方向\n- 模板化一键美化\n- 自然语言查询表格\n## 筛选标准\n- 实现成本低\n- 两周内可上线验证",mdEn:"# New Product Brainstorm\n## Target Users\n- Operators who process spreadsheets quickly\n## Pain Points\n- Repetitive formatting takes time\n- Cross-sheet comparison is hard\n## Creative Directions\n- One-click templated formatting\n- Natural language spreadsheet queries\n## Selection Criteria\n- Low implementation cost\n- Validatable within two weeks"},
   };
   var MM_TEMPLATES=Object.keys(MM_TPLP).map(function(k){var o=MM_TPLP[k];return {label:o.label,labelEn:o.labelEn,md:o.md,mdEn:o.mdEn,values:{editor:''}};});

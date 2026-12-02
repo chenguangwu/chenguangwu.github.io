@@ -157,7 +157,7 @@
     </div>
     <div class="xfr-panel" id="xfrPaneList" data-xfr-panel="list">
       <div class="xfr-controls">
-        <input id="keyword" type="search" placeholder="搜索：VLOOKUP / 查找 / 条件计数" oninput="render()" aria-label="搜索函数名或用途关键词" autocomplete="off">
+        <input id="keyword" type="search" placeholder="搜索：VLOOKUP / 查找 / 条件计数" data-no-persist aria-label="搜索函数名或用途关键词" autocomplete="off">
         <button class="btn" type="button" id="xfrClear">清除</button>
       </div>
       <div class="xfr-cats" id="xfrCats" role="group" aria-label="按分类筛选"></div>
@@ -234,6 +234,16 @@
 <script>
 (function(){
   'use strict';
+  // 搜索词按隐私承诺不持久化：清理本页历史遗留的搜索字段持久化键，收藏键不受影响。
+  try{
+    var __pf=location.pathname||'';
+    for(var __ki=localStorage.length-1;__ki>=0;__ki--){
+      var __k=localStorage.key(__ki);
+      if(__k&&(__k.indexOf('tb_ux_'+__pf)===0||__k.indexOf('tb_uxp_'+__pf)===0)&&__k.indexOf('#keyword')>=0){
+        localStorage.removeItem(__k);
+      }
+    }
+  }catch(e){}
   var DATA = [
     {name:'SUM', cat:['汇总','Math'], syntax:'=SUM(number1,[number2],...)',
      desc:['对一组数字求和，可引用连续区域或多个参数。','Adds a group of numbers from a range or multiple arguments.'],
@@ -243,13 +253,13 @@
      alias:['求和','加总','total']},
     {name:'SUMIF', cat:['汇总','Math'], syntax:'=SUMIF(range, criteria, [sum_range])',
      desc:['按一个条件对区域求和；省略 sum_range 时对 range 本身求和。','Sums a range that meets one condition; sum_range defaults to range.'],
-     example:'=SUMIF(A2:A5,"East",C2:C5)', data:['A2:A5 地区为 East、West、East、North','A2:A5 are East, West, East, North'],
+     example:'=SUMIF(A2:A5,"East",C2:C5)', data:['A2:A5 地区为 East、West、East、North；B2:B5 月份为 Jan、Feb、Feb、Jan；C2:C5 销售额为 300、200、400、500','A2:A5 are East, West, East, North; B2:B5 are Jan, Feb, Feb, Jan; C2:C5 are 300, 200, 400, 500'],
      result:['700','700'], version:['所有版本','All versions'],
      note:['条件文本要加引号；通配符 * 和 ? 可用于部分匹配。','Quote text criteria; * and ? work as wildcards.'],
      alias:['条件求和','conditional sum']},
     {name:'SUMIFS', cat:['汇总','Math'], syntax:'=SUMIFS(sum_range, criteria_range1, criteria1, [criteria_range2, criteria2],...)',
      desc:['多个条件同时满足时求和，条件之间是“且”的关系。','Sums values when all conditions are met (logical AND).'],
-     example:'=SUMIFS(C2:C5,A2:A5,"East",B2:B5,"Jan")', data:['A 地区、B 月份、C 销售额；East/Jan 对应 300','A region, B month, C sales; East/Jan is 300'],
+     example:'=SUMIFS(C2:C5,A2:A5,"East",B2:B5,"Jan")', data:['A 地区、B 月份、C 销售额依次为 East/Jan/300、West/Feb/200、East/Feb/400、North/Jan/500；East 且 Jan 对应 300','A region, B month, C sales are East/Jan/300, West/Feb/200, East/Feb/400, North/Jan/500; East and Jan is 300'],
      result:['300','300'], version:['所有版本','All versions'],
      note:['sum_range 与条件区域的行数必须一致，否则结果可能错位。','All ranges must have the same row count.'],
      alias:['多条件求和','multi condition sum']},
@@ -285,7 +295,7 @@
      alias:['条件计数','conditional count','condition count']},
     {name:'COUNTIFS', cat:['统计','Statistical'], syntax:'=COUNTIFS(criteria_range1, criteria1, [criteria_range2, criteria2],...)',
      desc:['统计同时满足多个条件的单元格数量。','Counts cells that meet multiple conditions.'],
-     example:'=COUNTIFS(A2:A5,"East",B2:B5,"Jan")', data:['East/Jan 只有第 1 行同时满足','Only row 1 is East and Jan'],
+     example:'=COUNTIFS(A2:A5,"East",B2:B5,"Jan")', data:['A/B/C 依次为 East/Jan/300、West/Feb/200、East/Feb/400、North/Jan/500；East 且 Jan 只有第 1 行','Rows are East/Jan/300, West/Feb/200, East/Feb/400, North/Jan/500; only row 1 is East and Jan'],
      result:['1','1'], version:['所有版本','All versions'],
      note:['条件区域大小必须一致；文本条件不区分大小写。','All criteria ranges must be the same size; text is case-insensitive.'],
      alias:['多条件计数','multi condition count']},
@@ -315,31 +325,31 @@
      alias:['与','全部条件','all conditions']},
     {name:'VLOOKUP', cat:['查找','Lookup'], syntax:'=VLOOKUP(lookup_value, table_array, col_index_num, [range_lookup])',
      desc:['在表格首列查找值，返回同一行指定列的内容。','Looks up a value in the first column and returns a column from the same row.'],
-     example:'=VLOOKUP("A003",A2:C5,2,FALSE)', data:['A2:C5：A003 / 王芳 / 400','A2:C5: A003 / Wang Fang / 400'],
+     example:'=VLOOKUP("A003",A2:C5,2,FALSE)', data:['A2:A5 为 A001、A002、A003、A004；B2:B5 为 张伟、李娜、王芳、赵磊；C2:C5 为 300、200、400、500','A2:A5 are A001, A002, A003, A004; B2:B5 are Zhang Wei, Li Na, Wang Fang, Zhao Lei; C2:C5 are 300, 200, 400, 500'],
      result:['王芳','Wang Fang'], version:['所有版本','All versions'],
      note:['精确匹配用 FALSE；查找值必须在表格首列，且列号从 1 开始数。','Use FALSE for exact match; the key must be in the first column.'],
      alias:['纵向查找','vertical lookup']},
     {name:'XLOOKUP', cat:['查找','Lookup'], syntax:'=XLOOKUP(lookup_value, lookup_array, return_array, [if_not_found], [match_mode], [search_mode])',
      desc:['在任意方向查找并返回对应值，默认精确匹配，可指定未找到提示。','Looks in any direction and returns a match; exact match by default.'],
-     example:'=XLOOKUP("A003",A2:A5,B2:B5,"Not found")', data:['A2:A5 为 A001–A004，B2:B5 为对应姓名','A2:A5 are A001–A004; B2:B5 hold names'],
+     example:'=XLOOKUP("A003",A2:A5,B2:B5,"Not found")', data:['A2:A5 为 A001、A002、A003、A004；B2:B5 为 张伟、李娜、王芳、赵磊','A2:A5 are A001, A002, A003, A004; B2:B5 are Zhang Wei, Li Na, Wang Fang, Zhao Lei'],
      result:['王芳','Wang Fang'], version:['Microsoft 365 / Excel 2021+','Microsoft 365 / Excel 2021+'],
      note:['旧版没有此函数，可用 INDEX+MATCH 或 VLOOKUP 替代。','Not available in older versions; use INDEX+MATCH or VLOOKUP.'],
      alias:['查找','查找函数','lookup']},
     {name:'INDEX', cat:['查找','Lookup'], syntax:'=INDEX(array, row_num, [column_num])',
      desc:['按行号和列号返回区域中的单元格值。','Returns a cell value by row and column position.'],
-     example:'=INDEX(B2:B5,3)', data:['B2:B5 第 3 个是 王芳','The third value in B2:B5 is Wang Fang'],
+     example:'=INDEX(B2:B5,3)', data:['B2:B5 为 张伟、李娜、王芳、赵磊，第 3 个是 王芳','B2:B5 are Zhang Wei, Li Na, Wang Fang, Zhao Lei; the third value is Wang Fang'],
      result:['王芳','Wang Fang'], version:['所有版本','All versions'],
      note:['行号从区域第一行开始数，不是工作表行号。','Row numbers start at 1 within the range, not the sheet row.'],
      alias:['索引','位置取值']},
     {name:'MATCH', cat:['查找','Lookup'], syntax:'=MATCH(lookup_value, lookup_array, [match_type])',
      desc:['返回查找值在区域中的相对位置，常与 INDEX 组合。','Returns the relative position of a value, often used with INDEX.'],
-     example:'=MATCH("A003",A2:A5,0)', data:['A2:A5 中 A003 位于第 3 个','A003 is the third item in A2:A5'],
+     example:'=MATCH("A003",A2:A5,0)', data:['A2:A5 为 A001、A002、A003、A004，A003 位于第 3 个','A2:A5 are A001, A002, A003, A004; A003 is the third item'],
      result:['3','3'], version:['所有版本','All versions'],
      note:['0 表示精确匹配；1 或 -1 需要先排序。','0 means exact match; 1 or -1 requires sorted data.'],
      alias:['匹配','位置','position']},
     {name:'FILTER', cat:['动态数组','Dynamic array'], syntax:'=FILTER(array, include, [if_empty])',
      desc:['按条件筛选区域并返回多行结果，结果会自动溢出。','Filters rows by a condition and spills the matching rows.'],
-     example:'=FILTER(A2:C5,C2:C5>300)', data:['C2:C5 为 300、200、400、500；返回 400 和 500 两行','C2:C5 are 300, 200, 400, 500; rows 400 and 500 are returned'],
+     example:'=FILTER(A2:C5,C2:C5>300)', data:['A/B/C 依次为 East/Jan/300、West/Feb/200、East/Feb/400、North/Jan/500；C2:C5>300 返回第 3、4 行','Rows are East/Jan/300, West/Feb/200, East/Feb/400, North/Jan/500; C2:C5>300 returns rows 3 and 4'],
      result:['East / Feb / 400；North / Jan / 500','East / Feb / 400; North / Jan / 500'], version:['Microsoft 365 / Excel 2021+','Microsoft 365 / Excel 2021+'],
      note:['需要动态数组支持；结果下方要有空白区域，否则会显示 #SPILL!。','Requires dynamic arrays; leave blank cells below or you get #SPILL!.'],
      alias:['筛选','动态筛选','dynamic filter']},
@@ -400,15 +410,38 @@
   ];
 
   var ALL_ZH='全部', ALL_EN='All';
-  var FAV_KEY='xfr_favorites_v1';
-  var favs=[];
-  try{ var saved=JSON.parse(localStorage.getItem(FAV_KEY)||'[]'); if(Array.isArray(saved)) favs=saved; }catch(e){}
-  function isFav(i){ return favs.indexOf(i)>=0; }
-  function saveFavs(){ try{ localStorage.setItem(FAV_KEY, JSON.stringify(favs)); }catch(e){} }
-  function toggleFav(i){
-    var at=favs.indexOf(i);
-    if(at>=0) favs.splice(at,1); else favs.push(i);
-    saveFavs(); render(); renderFav();
+  var FAV_KEY='xfr_favorites_v2';
+  var favs=[]; // 收藏存稳定函数名，不存数组下标，避免条目顺序调整后错指到其他公式。
+  function favIdx(name){ return DATA.findIndex(function(d){return d.name===name;}); }
+  function isFavName(name){ return favs.indexOf(name)>=0; }
+  try{
+    var raw=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');
+    if(Array.isArray(raw)) favs=raw.filter(function(x){return typeof x==='string';});
+    var old=JSON.parse(localStorage.getItem('xfr_favorites_v1')||'[]');
+    if(Array.isArray(old)&&old.length){
+      old.forEach(function(i){ var d=DATA[i]; if(d&&favs.indexOf(d.name)<0) favs.push(d.name); });
+      try{ localStorage.removeItem('xfr_favorites_v1'); }catch(e){}
+    }
+  }catch(e){}
+  function saveFavs(){ try{ localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; }catch(e){ return false; } }
+  function toggleFav(i, btn){
+    var item=DATA[i]; if(!item) return;
+    var name=item.name; var at=favs.indexOf(name);
+    if(at>=0) favs.splice(at,1); else favs.push(name);
+    var ok=saveFavs();
+    if(!ok){
+      // 持久化失败：回退本次内存变更并提示，不宣称已保存到本机。
+      if(at>=0) favs.push(name); else favs.splice(at,1);
+      notify(L('收藏未能保存到本地（存储不可用或空间不足），本次会话内有效','Favorite could not be saved locally (storage unavailable or full); it lasts only this session.'));
+      return;
+    }
+    render(); renderFav();
+    if(btn){
+      var host=document.getElementById('xfrFavList');
+      var nb=host&&host.querySelector('[data-fav="'+i+'"]');
+      if(!nb){ host=document.getElementById('list'); nb=host&&host.querySelector('[data-fav="'+i+'"]'); }
+      if(nb) nb.focus();
+    }
   }
   var state={cat:ALL_ZH};
   var input=document.getElementById('keyword');
@@ -443,6 +476,7 @@
   function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function makeItem(item,idx){
     var cat=esc(field(item,'cat')), ver=esc(field(item,'version'));
+    var fav=isFavName(item.name);
     return '<div class="formula-item" data-name="'+esc(item.name)+'">'
       + '<h4>'+esc(item.name)+' <span class="cat-pill">'+cat+'</span> <span class="ver-pill">'+ver+'</span></h4>'
       + '<code class="xfr-syntax">'+esc(item.syntax)+'</code>'
@@ -452,22 +486,28 @@
       + '<p>'+L('示例数据：','Sample data: ')+esc(field(item,'data'))+'</p>'
       + '<p class="xfr-result">'+L('预期结果：','Expected result: ')+esc(field(item,'result'))+'</p></div>'
       + '<p class="xfr-note">'+esc(field(item,'note'))+'</p>'
-      + '<div class="xfr-actions"><button type="button" data-copy="syntax" data-i="'+idx+'">'+L('复制语法模板','Copy syntax')+'</button>'
-      + '<button type="button" data-copy="example" data-i="'+idx+'">'+L('复制示例公式','Copy example')+'</button>'
-      + '<button type="button" class="xfr-fav" data-fav="'+idx+'" aria-pressed="'+(isFav(idx)?'true':'false')+'">'+(isFav(idx)?'★ '+L('已收藏','Saved'):'☆ '+L('收藏','Save'))+'</button></div>'
+      + '<div class="xfr-actions"><button type="button" data-copy="syntax" data-i="'+idx+'" aria-label="'+esc(item.name)+': '+L('复制语法模板','Copy syntax')+'">'+L('复制语法模板','Copy syntax')+'</button>'
+      + '<button type="button" data-copy="example" data-i="'+idx+'" aria-label="'+esc(item.name)+': '+L('复制示例公式','Copy example')+'">'+L('复制示例公式','Copy example')+'</button>'
+      + '<button type="button" class="xfr-fav" data-fav="'+idx+'" aria-pressed="'+(fav?'true':'false')+'" aria-label="'+esc(item.name)+': '+(fav?L('取消收藏','Remove from favorites'):L('收藏','Save to favorites'))+'">'+(fav?'★ '+L('已收藏','Saved'):'☆ '+L('收藏','Save'))+'</button></div>'
       + '</div>';
   }
   function renderCats(){
     if(!catsBox) return;
+    var wasFocused = !!(catsBox && typeof catsBox.contains === 'function' && catsBox.contains(document.activeElement));
+    var prevCat = state.cat;
     catsBox.innerHTML='';
     var cats=[ALL_ZH];
     DATA.forEach(function(x){ if(cats.indexOf(x.cat[0])<0) cats.push(x.cat[0]); });
     cats.forEach(function(c){
-      var b=document.createElement('button'); b.type='button'; b.className='xfr-chip'+(state.cat===c?' active':''); b.setAttribute('data-cat',c);
+      var b=document.createElement('button'); b.type='button'; b.className='xfr-chip'+(state.cat===c?' active':''); b.setAttribute('data-cat',c); b.setAttribute('aria-pressed',state.cat===c?'true':'false');
       var label=c===ALL_ZH?L(ALL_ZH,ALL_EN):(function(){for(var i=0;i<DATA.length;i++){if(DATA[i].cat[0]===c)return field(DATA[i],'cat');}return c;})();
       b.textContent=label;
       catsBox.appendChild(b);
     });
+    if(wasFocused){
+      var ab=catsBox.querySelector('[data-cat="'+prevCat+'"]')||catsBox.querySelector('.active');
+      if(ab) ab.focus();
+    }
   }
   function render(){
     if(!list) return;
@@ -498,7 +538,8 @@
   function renderFav(){
     var host=document.getElementById('xfrFavList'); if(!host) return;
     if(!favs.length){ host.innerHTML='<div class="xfr-fav-empty">'+L('还没有收藏。在「公式速查」里点 ☆ 即可把常用公式存到本机。','No saved formulas yet. Tap ☆ in the formula list to keep one on this device.')+'</div>'; return; }
-    host.innerHTML=favs.filter(function(i){return !!DATA[i];}).map(function(i){return makeItem(DATA[i],i);}).join('');
+    var items=favs.map(function(n){return DATA[favIdx(n)];}).filter(Boolean);
+    host.innerHTML=items.map(function(d){return makeItem(d,favIdx(d.name));}).join('');
   }
   function showPane(name){
     document.querySelectorAll('[data-xfr-pane]').forEach(function(b){
@@ -562,7 +603,7 @@
   if(catsBox) catsBox.addEventListener('click',function(e){ var b=e.target.closest&&e.target.closest('[data-cat]'); if(b) selectCat(b.getAttribute('data-cat')); });
   function onListClick(e){
     var fb=e.target.closest&&e.target.closest('[data-fav]');
-    if(fb){ toggleFav(parseInt(fb.getAttribute('data-fav'),10)); return; }
+    if(fb){ toggleFav(parseInt(fb.getAttribute('data-fav'),10), fb); return; }
     var b=e.target.closest&&e.target.closest('[data-copy]'); if(!b) return;
     var item=DATA[parseInt(b.getAttribute('data-i'),10)]; if(!item) return;
     var kind=b.getAttribute('data-copy'); var text=kind==='example'?item.example:item.syntax;

@@ -12,3 +12,17 @@
 历史回调直接回填 `rangeInput` 等字段，却没有调用 `updateRangePreview()` 或 `invalidateExtraction()`。例如选择另一页码范围生成结果后，再恢复有不同 `rangeInput` 的历史记录，输入框可能已变化而范围预览、可下载 PDF 和 CSV 快照仍是之前的页码。可视化历史包含的“提取页码”不是 DOM 控件 id，回调也不会恢复 `selectedPages`；原文件本身不能从历史重建。
 
 建议展平选项改变或历史导致选择变化时立即清除旧结果；恢复后校验当前文件和页码、刷新预览，不能恢复源文件或可视化选择时明确提示。验证勾选切换、不同范围历史和跨文件恢复。
+
+## 修复记录（2026-12-03）
+
+### 原问题
+展平复选框没有 change 监听器使旧提取失效：先勾选展平完成提取再取消勾选，下载按钮仍指向前一已展平文件；历史回填只修改字段，未刷新范围预览或使旧结果失效，回填不同页码范围后预览、可下载 PDF 与 CSV 快照仍是旧页码。
+
+### 修复位点
+`tools/office/pdf-split.html`：`#flattenForms` 增加 `change` 监听调用 `invalidateExtraction()`；历史回填回调在写入字段后调用 `updateRangePreview()` 刷新范围预览并 `invalidateExtraction()` 清除旧结果，回填不触发下载（沿用 IT-D36 守卫）。
+
+### 验证证据
+- 语法检查通过；`node scripts/verify_office_calc.js` 19/19 无回归（历史回填 `downloadResult` 仍为 0；改页码范围旧结果失效用例仍命中）。
+
+### 剩余限制
+- 历史无法重建源文件与可视化勾选页；跨文件恢复时仅清空结果并提示，未自动重新解析。
