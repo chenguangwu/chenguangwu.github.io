@@ -133,8 +133,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入设备功率、运行时间与节能率，计算年节电量、节约电费、碳减排及节能改造投资回收期。">Estimate annual energy savings from power, runtime and saving rate.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">W = P×t×d；ΔW = W×η/100；节费 = ΔW×c；碳减排 = ΔW×f（排放因子，默认 0.785 kgCO₂/kWh，可按本地区最新因子修改）；回收期 = I/年节费（仅在投资 I&gt;0 且年节费&gt;0 时可算，否则标不适用）</div>
-      <div class="formula-desc">年用电量 W 由功率 P、日均运行 t 与年运行天数 d 计算；按节能率 η 得年节电量 ΔW，乘以电价 c 得年节约电费，乘以所填排放因子 f 得碳减排；静态简单回收期 = 改造投资 I / 年节约电费，未计资金时间价值。</div>
+      <div class="formula-eq">W = P×t×d；ΔW = W×η/100；节费 = ΔW×c；碳减排 = ΔW×f（排放因子，默认 0.785 kgCO₂/kWh，可按本地区最新因子修改）；回收期 = I/年节费（仅在投资 I&gt;0 且年节费&gt;0 时可算，否则标不适用）；10年累计节费（毛）= 年节费×10；10年净省（扣初投资）= 累计节费 − I；10年 ROI =（累计节费 − I）/I×100</div>
+      <div class="formula-desc">年用电量 W 由功率 P、日均运行 t 与年运行天数 d 计算；按节能率 η 得年节电量 ΔW，乘以电价 c 得年节约电费，乘以所填排放因子 f 得碳减排；静态简单回收期 = 改造投资 I / 年节约电费；10 年累计节费为未扣初投资的毛额，10 年净省 = 累计节费 − 初投资 I；未计资金时间价值、维护费用与电价波动。</div>
     </div>
 <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"当前功率P(kW)55·日均运行时间t(h)12·年运行天…","labelEn":"power=55 · hours=12 · days=300 · saveRa…","values":{"power":"55","hours":"12","days":"300","saveRate":"25","elecPrice":"0.75","invest":"80000"}},{"label":"小规模","labelEn":"Small scale","values":{"power":"27.5"}},{"label":"大规模","labelEn":"Large scale","values":{"power":"82.5"}},{"label":"极端工况","labelEn":"Extreme case","values":{"power":"110"}}]'></div>
@@ -156,7 +156,7 @@
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__jienengfanganjisuanExport()">导出明细 CSV</button></div><div class="result-box" id="res"></div> <div id="jienengfanganjisuanTable"></div> <div id="jienengfanganjisuanDiff"></div> <div id="jienengfanganjisuanChart"></div> <div id="jienengfanganjisuanHist"></div>
-    <div class="info-box">💡 公式：年用电量 W = P×t×d (kWh)；年节电量 ΔW = W×η/100；年节约电费 = ΔW×c；碳减排 = ΔW×f（f 为所填排放因子，默认 0.785 kgCO₂/kWh）；静态回收期 = I / 年节约电费 (年)，年节费或投资为 0 时不适用。</div>
+    <div class="info-box">💡 公式：年用电量 W = P×t×d (kWh)；年节电量 ΔW = W×η/100；年节约电费 = ΔW×c；碳减排 = ΔW×f（f 为所填排放因子，默认 0.785 kgCO₂/kWh）；静态回收期 = I / 年节约电费 (年)，年节费或投资为 0 时不适用；10 年累计节费为毛额，10 年净省 = 累计节费 − 初投资 I，本模型未计维护费用与资金时间价值。</div>
     <div class="tool-notes" style="--tool-accent:#065F46;">
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -249,7 +249,8 @@ function calc(){
   var paybackStr=isFinite(payback)?payback.toFixed(2)+' 年':'不适用';
   var monthPayback=isFinite(payback)?payback*12:NaN;
   var monthStr=isFinite(monthPayback)?monthPayback.toFixed(0)+' 月':'—';
-  var year10Save=saveMoney*10; // 10年节约
+  var year10Save=saveMoney*10; // 10年累计节约电费（毛，未扣初投资）
+  var year10Net=saveMoney*10-I; // 10年净省（扣除初投资 I 后）
   var roi=(I>0&&hasSaving)?((saveMoney*10-I)/I*100):NaN;
   var roiStr=isFinite(roi)?roi.toFixed(1)+'%':'不适用';
   var newPower=P*(1-eta/100); // 改造后功率
@@ -269,12 +270,13 @@ function calc(){
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+yearKwh.toFixed(0)+'</div><div class="label">改造前年用电 (kWh)</div></div>'+
     '<div class="data-card"><div class="num">'+carbonTon.toFixed(2)+'</div><div class="label">年碳减排 (tCO₂)</div></div>'+
-    '<div class="data-card"><div class="num">¥'+year10Save.toFixed(0)+'</div><div class="label">10年节约电费 (元)</div></div>'+
+    '<div class="data-card"><div class="num">¥'+year10Save.toFixed(0)+'</div><div class="label">10年累计节费·毛 (元)</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:16px;"><span class="grade-tag '+gradeCls+'">'+grade+'</span></div><div class="label">节能评级</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+monthStr+'</div><div class="label">回收期 (月)</div></div>'+
     '<div class="data-card"><div class="num">'+roiStr+'</div><div class="label">10年投资回报率</div></div>'+
+    '<div class="data-card"><div class="num">¥'+year10Net.toFixed(0)+'</div><div class="label">10年净省·扣投资 (元)</div></div>'+
     '<div class="data-card"><div class="num">'+(saveKwh/1000).toFixed(1)+'</div><div class="label">年节电量 (MWh)</div></div>'+
     '<div class="data-card"><div class="num">'+(P-newPower).toFixed(1)+'</div><div class="label">功率下降量 (kW)</div></div>'+
     '</div>'+
@@ -517,8 +519,8 @@ else document.addEventListener('DOMContentLoaded', __jienengfanganjisuanBoot);
 <li><a class="term-link" href="/tools/finance/investment-calculator.html">投资回报</a>论证：算 10 年净收益与 <a class="term-link" href="/tools/marketing/marketing-roi.html">ROI</a>，支撑方案比选</li>
 <li>碳排核算：按节电量折算 CO₂ 减排量，用于 ESG 报表</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：年用电量 = 功率×日运行小时×年运行天数；年节电量 = 年用电量×节能率/100；年节约电费 = 年节电量×电价；碳减排 = 年节电量×排放因子 f（默认 0.785 kgCO₂/kWh，可按地区修改）；静态回收期 = 投资/年节约电费（年），月数 = 回收期×12；10 年净省 = 年节约电费×10；10 年 ROI =（年节约电费×10 − 投资）/投资×100；改造后功率 = 功率×(1−节能率/100)。投资为 0、年节费为 0 或节能率/电价为 0 时，回收期与 ROI 标「不适用」，不编造数值；回收期 &lt;1 极佳、&lt;2 优秀、&lt;3 良好、&lt;5 一般、否则偏长（仅在可回收时评级）。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：55kW 设备、日运行 12h、年运行 300 天、节能率 25%、电价 0.75 元、投资 80000 元 → 年用电 198000kWh、年节电 49500kWh、年省 37125 元、碳减排 38857.5kg（38.86 吨）、回收期 2.15 年（25.9 个月）、10 年净省 371250 元、ROI 364.06%、改造后功率 41.25kW，评级「良好」。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：年用电量 = 功率×日运行小时×年运行天数；年节电量 = 年用电量×节能率/100；年节约电费 = 年节电量×电价；碳减排 = 年节电量×排放因子 f（默认 0.785 kgCO₂/kWh，可按地区修改）；静态回收期 = 投资/年节约电费（年），月数 = 回收期×12；10 年累计节费（毛）= 年节约电费×10；10 年净省（扣初投资）= 累计节费 − 投资 I；10 年 ROI =（累计节费 − 投资）/投资×100；改造后功率 = 功率×(1−节能率/100)。投资为 0、年节费为 0 或节能率/电价为 0 时，回收期与 ROI 标「不适用」，不编造数值；回收期 &lt;1 极佳、&lt;2 优秀、&lt;3 良好、&lt;5 一般、否则偏长（仅在可回收时评级）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：55kW 设备、日运行 12h、年运行 300 天、节能率 25%、电价 0.75 元、投资 80000 元 → 年用电 198000kWh、年节电 49500kWh、年省 37125 元、碳减排 38857.5kg（38.86 吨）、回收期 2.15 年（25.9 个月）、10 年累计节费 371250 元，扣初投资 80000 元后 10 年净省 291250 元、ROI 364.06%、改造后功率 41.25kW，评级「良好」。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>碳减排系数 0.785 从哪来？</dt><dd>按全国电网平均排放因子约 0.785 kgCO₂/kWh 估算；使用绿电或区域电网差异较大时，应替换为本地区最新公布因子。</dd>

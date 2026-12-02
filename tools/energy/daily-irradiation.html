@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-i18n="energy.daily-irradiation.intro" data-i18n-fb="日辐照量在线计算器，输入峰值辐照度与等效日照时数求得每日接收太阳能，用于光伏收益与系统设计评估，纯前端运行。">Compute daily solar irradiation from peak irradiance and equivalent sunshine hours, for photovoltaic sizing and yield estimates.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">日辐照量：日辐照量 H = 峰值辐照度 G × 等效满发时长 t_equiv ÷ 1000（kWh/m²，因 W/m²×h=Wh/m²）；联动量：辐照总量 = G × t_equiv（Wh/m²）、24h 理论上限 = G×24 ÷ 1000（假设全天恒定辐照，实际夜间为 0，仅作上限参考）、辐照度倒数 = 1000 ÷ G（m²/kW）。口径区分：t_equiv 是以输入峰值 G 为基准的等效满发小时数；标准峰值日照时数 PSH = H ÷ 1 kW/m² = H（kWh/m²·日），仅当输入峰值 G=1000 W/m² 时 PSH 与 t_equiv 数值相等，G≠1000 时二者不可混用。校验：峰值辐照度须 &gt;0、时数须 ≥0 且为有效数值，空值或非数直接报错并中止。判据：无固定分级。</div>
+      <div class="formula-eq">日辐照量：日辐照量 H = 峰值辐照度 G × 等效满发时长 t_equiv ÷ 1000（kWh/m²，因 W/m²×h=Wh/m²）；联动量：辐照总量 = G × t_equiv（Wh/m²）、峰值持续 24h 的假设上限 = G×24 ÷ 1000（假设所输峰值全天恒定持续 24 小时；实际夜间为 0，云量、倾角与大气均有折减，该值只是这一假设下的数学上界，不是对任意辐照情况成立的实际预测）、辐照度倒数 = 1000 ÷ G（m²/kW）。口径区分：t_equiv 是以输入峰值 G 为基准的等效满发小时数；标准峰值日照时数 PSH = H ÷ 1 kW/m² = H（kWh/m²·日），仅当输入峰值 G=1000 W/m² 时 PSH 与 t_equiv 数值相等，G≠1000 时二者不可混用。校验：峰值辐照度须 &gt;0、等效满发时数须在 0–24 h/日 且为有效数值，空值、非数或越界直接报错并中止。判据：无固定分级。</div>
       <p class="formula-desc">H = G_peak × t_equiv。</p>
     </div>
 
@@ -142,8 +142,8 @@
         <input type="number" id="g" value="1000" step="50" placeholder="如 1000">
       </div>
       <div>
-        <label for="t">等效满发时长 (h，按输入峰值)</label>
-        <input type="number" id="t" value="4.5" step="0.5" placeholder="如 4.5">
+        <label for="t">等效满发时长 (h/日，按输入峰值，0–24)</label>
+        <input type="number" id="t" value="4.5" step="0.5" min="0" max="24" placeholder="如 4.5">
       </div>
     </div>
 
@@ -222,15 +222,15 @@
 </div>
 <script>
 function num(id){const el=document.getElementById(id);const v=el?parseFloat(el.value):NaN;return isFinite(v)?v:NaN;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){rows=Array.isArray(rows)?rows:[];let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             const g=num('g'),t=num('t');
-            if(!(g>0)||!(t>=0)){ToolBox.setResult('result','<p class="tip-error">请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（≥0，h）。</p>');return;}
+            if(!(g>0)||!(t>=0)||!(t<=24)){ToolBox.setResult('result','<p class="tip-error">请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（0–24 h/日）。</p>');return;}
             const __g1=dataGrid([
                 [(g*t/1000).toFixed(2),'日辐照量 H (kWh/m²·日)'],
                 [(g*t).toFixed(2), '辐照总量 (Wh/m²)'],
                 [(g*t/1000).toFixed(2), '标准峰值日照时数 PSH (h，基准 1000 W/m²)'],
-                [(g*24/1000).toFixed(4), '24h 理论上限 (kWh/m²)'],
+                [(g*24/1000).toFixed(4), '峰值持续 24h 的假设上限 (kWh/m²)'],
                 [(1000/g).toFixed(6), '辐照度倒数 (m²/kW)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -252,7 +252,7 @@ function __daily_irradiationExtras(){
             ['日辐照量 H (kWh/m²·日)', (g*t/1000).toFixed(2)],
             ['辐照总量 (Wh/m²)', (g*t).toFixed(2)],
             ['标准峰值日照时数 PSH (h，基准 1000 W/m²)', (g*t/1000).toFixed(2)],
-            ['24h 理论上限 (kWh/m²)', (g*24/1000).toFixed(4)],
+            ['峰值持续 24h 的假设上限 (kWh/m²)', (g*24/1000).toFixed(4)],
             ['辐照度倒数 (m²/kW)', (1000/g).toFixed(6)],
         ]
     });
@@ -335,7 +335,7 @@ function __daiChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__daiSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#daiChart',{xValues:s.labels.map(Number),title:en?'Daily Irradiation vs Sunshine Hours (linear + 24h ref)':'日辐照量随日照时数线性增长',labels:s.labels,series:[{name:en?'Daily irradiation (kWh/m²)':'日辐照量 (kWh/m²)',data:s.dH},{name:en?'24h equivalent (kWh/m²)':'24 小时折算 (kWh/m²)',data:s.dF}]});
+  TBKit.chart.line('#daiChart',{xValues:s.labels.map(Number),title:en?'Daily Irradiation vs Sunshine Hours (linear + 24h constant-peak assumption)':'日辐照量随日照时数线性增长',labels:s.labels,series:[{name:en?'Daily irradiation (kWh/m²)':'日辐照量 (kWh/m²)',data:s.dH},{name:en?'24h constant-peak assumption (kWh/m²)':'峰值持续 24h 假设值 (kWh/m²)',data:s.dF}]});
 }
 
 function __daiShow(which){

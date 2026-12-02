@@ -791,7 +791,7 @@ const CASES = [
       "t": "4.5"
     },
     "expect": [
-      "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（≥0，h）。"
+      "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（0–24 h/日）。"
     ],
     "ref": "新增校验分支：g=0 时辐照度倒数无意义，直接报错而非输出 Infinity。"
   },
@@ -862,12 +862,23 @@ const CASES = [
     "slug": "energy/daily-irradiation",
     "inputs": {
       "g": "42",
-      "t": "42"
+      "t": "4.2"
     },
     "expect": [
       "(kWh/m²) 23.809524"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"g\":\"42\",\"t\":\"42\"}，输出区含「(kWh/m²) 23.809524」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"g\":\"42\",\"t\":\"4.2\"}，辐照度倒数 1000/42=23.809524；t=4.2 在 0–24 h/日 合法区间内；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "energy/daily-irradiation",
+    "inputs": {
+      "g": "42",
+      "t": "25"
+    },
+    "expect": [
+      "请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（0–24 h/日）。"
+    ],
+    "ref": "第13批：等效满发时数 25 h/日 超过 24 h 物理上界，须拦截标错并中止，不得出辐照量/上限结论；t=24 为合法上界。"
   },
   {
     "slug": "energy/energy-cost",
@@ -1082,9 +1093,9 @@ const CASES = [
       "days": "42"
     },
     "expect": [
-      "W × 4h) 16.8 kWh · ¥705.60 · 3%"
+      "W × 4h) 16.8 kWh · ¥705.60 · 2%"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"price\":\"42\",\"days\":\"42\"}，输出区含「W × 4h) 16.8 kWh · ¥705.60 · 3%」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"price\":\"42\",\"days\":\"42\"}，电视 16.8 kWh、¥705.60；占比按归一计算并由末项吸收舍入差额：空调 75%、冰箱 23%、电视 2%（合计 100%）；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/power-factor-calc",
@@ -1430,7 +1441,24 @@ const CASES = [
   { slug: "energy/fuel-cost",
     clicks: ["document.getElementById('q').value='';calcTool();var c1=document.getElementById('fucChart').innerHTML,c2=document.getElementById('fucTotalChart').innerHTML;document.getElementById('__tbProbe').textContent='FCCLR '+((c1===''&&c2==='')?'OK':'BAD');"],
     expect: ["FCCLR OK"],
-    ref: "第12批：用量清空（无效输入）后两张旧图必须清空，不得继续展示上一次有效输入的曲线；附表与历史同口径守卫。" }
+    ref: "第12批：用量清空（无效输入）后两张旧图必须清空，不得继续展示上一次有效输入的曲线；附表与历史同口径守卫。" },
+
+  // ── energy 第13批（2026-12-02）：占比图条宽与百分比同源归一 / 辐照 0–24h 边界 / 累计节费与净省口径拆分 ──
+  { slug: "energy/stats-energy", inputs:{items:"A,60\nB,40"},
+    expect:["60.0%","40.0%","100.00"],
+    ref:"第13批：60/100=60.0%、40/100=40.0%，占比与条宽同源于归一计算（不再按最大分项归一），合计 100.0%。" },
+  { slug: "energy/carbon-footprint",
+    inputs:{car_gasoline:"0",car_electric:"0",flight:"0",transit:"1000",electricity:"100",gas:"0",water:"0",meat:"10",dairy:"0"},
+    expect:["21%","14%","65%"],
+    ref:"第13批：加权后交通 1000×0.089=89、居家 100×0.581=58.1、饮食 10×27=270，合计 417.1 kgCO₂e；占比 21%/14%/65%（末项吸收舍入差额，合计 100%），条宽与占比同源。" },
+  { slug: "energy/power-consumption",
+    clicks:["calc();var h=String(document.getElementById('result').innerHTML);var wp=[...h.matchAll(/bar-fill\" style=\"width:([\\d.]+)%/g)].map(function(m){return +m[1];});var lp=[...h.matchAll(/· (\\d+)%/g)].map(function(m){return +m[1];});var ok=wp.length===lp.length&&wp.length>0&&wp.every(function(w,i){return Math.abs(w-lp[i])<=0.5;});document.getElementById('__tbProbe').textContent='PCSHARE '+(ok?'OK':'BAD w='+wp.join(',')+' l='+lp.join(','));"],
+    expect:["PCSHARE OK"],
+    ref:"第13批：电器分布条宽与百分比标签同源于同一归一占比（容差 0.5%）；默认三电器 360/108/12 kWh，条宽不得再按最大电器归一。" },
+  { slug: "energy/jienengfanganjisuan",
+    inputs:{power:"55",hours:"12",days:"300",saveRate:"25",elecPrice:"0.75",invest:"80000"},
+    expect:["371250","291250","10年累计节费·毛","10年净省·扣投资"],
+    ref:"第13批：年节费 49500×0.75=37125 元；10 年累计节费（毛）371250 元，扣初投资 80000 后 10 年净省 291250 元；两个口径分层命名，不得用同一数字交替指代。" }
 ];
 
 async function main() {
