@@ -78,6 +78,30 @@ const CASES = [
   "ref": "2026-11-09 复核失败重做（涂料负门窗扣减）：原 getDeduct 用 +el.value||0 短路，门数 -1/面积2 ⇒ dc*da = -2 负扣减反增净面积（82→84）。修复后 getDeduct 校验非负，负值时返回 {ok:false,msg:'门窗数量与面积均须为非负数值（不能为空或负数）。'}，calc() 在 !deductRaw.ok 分支显示 ⚠ 提示并将 total-area/net-area/total-paint/total-buckets/total-cost 置「—」后 return。注入 door-count=-1 ⇒ 仅错误态出现该提示串，默认态（door-count 默认正数）不出现 ⇒ 强判别、零逃生。"
 },
 {
+  "slug": "home/paint-calculator",
+  "inputs": { "coats": "6" },
+  "expect": ["遍数须为 1–5 的整数"],
+  "ref": "涂刷遍数越界（>5）须拒绝并提示，不得静默按 6 遍计算。"
+},
+{
+  "slug": "home/paint-calculator",
+  "inputs": { "door-count": "1.5" },
+  "expect": ["门窗数量须为非负整数"],
+  "ref": "门窗数量只校验非负时小数被接受；现须为非负整数。"
+},
+{
+  "slug": "home/paint-calculator",
+  "inputs": { "door-count": "30", "door-area": "2" },
+  "expect": ["扣减总面积超过涂刷面毛面积"],
+  "ref": "扣减 30×2=60 m² 超过默认毛面积 52 m²，旧实现 Math.max(...,0) 静默净面积 0、用量成本 0；现须报错并清空结论。"
+},
+{
+  "slug": "home/paint-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/paint-calculator.html','utf8');var ex=h.indexOf('function exportResult');var cs=h.indexOf('function __paintExport');var exSeg=h.slice(ex,h.indexOf('function escapeHtml'));var csSeg=h.slice(cs,h.indexOf('var __paint_f0'));var ok=exSeg.indexOf('净涂刷面积')>=0&&exSeg.indexOf('门:')>=0&&csSeg.indexOf('net-area')>=0&&csSeg.indexOf('win-count')>=0;document.getElementById('__tbProbe').textContent='PAINTEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PAINTEXPORT OK"],
+  "ref": "文本与 CSV 导出均须保留门窗输入、扣减、净面积、参数与结果；面积保留原始输入精度，不再固定一位小数。"
+},
+{
   "slug": "home/renovation-budget",
   "clicks": [
     "localStorage.setItem('home_budget_items',JSON.stringify([{id:1,name:'瓷砖',price:8000,qty:12},{id:2,name:'地板',price:6000,qty:10}]));renderItems();calc()"
@@ -434,6 +458,18 @@ const CASES = [
   "ref": "显式 0 是合法的免费/赠品滤芯价格，必须正常算出零成本，不得被空态守卫误伤。"
 },
 {
+  "slug": "home/water-filter-lifespan",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/water-filter-lifespan.html','utf8');var ok=h.indexOf('d.daysCap<30')>=0&&h.indexOf('daily>d.daysCap/30')<0;var r=document.getElementById('maxMonths');document.getElementById('__tbProbe').textContent='WFDAYS '+(ok?'OK':'BAD');"],
+  "expect": ["WFDAYS OK"],
+  "ref": "复核：「不足一月」必须按容量可用天数 daysCap<30 判断（量纲为天），旧版 daily>daysCap/30 把日用水量与天数混比，153 天/日耗 20L 误报一月内耗尽。"
+},
+{
+  "slug": "home/water-filter-lifespan",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/water-filter-lifespan.html','utf8');var i=h.indexOf('function resetForm');var seg=i>=0?h.slice(i,i+300):'';var ok=seg.indexOf('maxMonths')>=0&&seg.indexOf('value=12')>=0;document.getElementById('__tbProbe').textContent='WFRST '+(ok?'OK':'BAD');"],
+  "expect": ["WFRST OK"],
+  "ref": "复核：重置必须一并复位厂家最长使用月数 maxMonths；旧版漏重置，选过 6 个月预设后重置时间上限仍残留。"
+},
+{
   "slug": "home/renovation-budget",
   "clicks": ["try{localStorage.setItem('home_budget_items',JSON.stringify([{id:1,name:'旧草稿',price:100,qty:1}]));}catch(e){}var o=window.confirm;window.confirm=function(){return true;};applyBudgetPreset('basic');window.confirm=o;var b=document.getElementById('undoPresetBtn');var ok=b&&!b.disabled&&getItems().length>1;restoreSnapshot();var back=getItems().length===1&&getItems()[0].name==='旧草稿';document.getElementById('__tbProbe').textContent='RENUNDO '+(ok&&back?'OK':'BAD ok='+ok+' back='+back);"],
   "expect": ["RENUNDO OK"],
@@ -450,6 +486,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/renovation-budget.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"del\" aria-label=\"删除')>=0&&h.indexOf('undoPresetBtn')>=0&&h.indexOf('本工具不设预算上限')>=0&&h.indexOf('能设预算上限、跟踪实际支出吗？')>=0;document.getElementById('__tbProbe').textContent='RENA11Y '+(ok?'OK':'BAD');"],
   "expect": ["RENA11Y OK"],
   "ref": "删除控件须为带项目名 aria-label 的真实 button；文案统一声明不设预算上限、不跟踪实际支出，并保留撤销入口。"
+},
+{
+  "slug": "home/renovation-budget",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/renovation-budget.html','utf8');var ai=h.indexOf('function addItem');var seg=h.slice(ai,h.indexOf('function delItem'));var qtyOk=seg.indexOf('!isFinite(qty)||qty<=0')>=0;var inv=h.indexOf('markUndo(null)')>=0;var cnt=h.split('markUndo(null)').length-1;document.getElementById('__tbProbe').textContent='RENQTY '+(qtyOk&&inv&&cnt>=4?'OK':'BAD qty='+qtyOk+' inv='+cnt);"],
+  "expect": ["RENQTY OK"],
+  "ref": "复核：新增项目数量空值/0/负数必须拒绝不写入（旧 `+v||1` 静默兜底、负数真值保留）；新增/删除/编辑/清空任一改动后模板撤销快照即失效，撤销不得覆盖其后的新改动。"
 },
 {
   "slug": "home/washer-capacity",
