@@ -287,6 +287,8 @@ function __calc_concentrationSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 计算模式只保存在变量中，快照必须一并记录，否则历史回放会沿用当前模式套用另一公式
+    out.__tbMode=m;
     return out;
 }
 function __calc_concentrationResText(){
@@ -309,6 +311,7 @@ function __calc_concentrationTime(t){
 }
 function __calc_concentrationRender(keys,rk,en){
     try{
+        keys=keys.filter(function(k){return k!=='__tbMode';});
         var arr=TBKit.history.list().slice(0,10);
         var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
@@ -324,8 +327,12 @@ function __calc_concentrationRender(keys,rk,en){
         TBKit.history.mount('#calc_concentrationHist',function(rec){
             __calc_concentration_skip=true;
             try{
+                // 先切回保存时的计算模式并同步标签/选中态，再回填输入框并重算；否则沿用当前模式套用另一公式
+                var savedMode=rec.__tbMode||'part';
+                var btn=document.querySelector('.tabs .tab-btn[data-mode="'+savedMode+'"]');
+                if(btn) switchMode(savedMode,btn);
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbMode') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();

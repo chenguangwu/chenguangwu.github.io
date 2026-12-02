@@ -1133,6 +1133,80 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/dough-fermentation-time.html','utf8');var seg=h.slice(h.indexOf('function calc()'));var noDefault=/temp\\s*\\?\\s*25\\s*:/.test(seg)||/yeast\\s*\\?\\s*1\\s*:/.test(seg);var noClamp=seg.indexOf('Math.max(15')<0&&seg.indexOf('Math.min(fermentTime')<0;var guards=seg.indexOf(\"rawTemp === ''\")>=0&&seg.indexOf(\"rawYeast === ''\")>=0&&seg.indexOf('totalMin')>=0&&seg.indexOf('outOfRange')>=0;document.getElementById('__tbProbe').textContent='DOUGHSRC '+((!noDefault&&noClamp&&guards)?'OK':'BAD def='+noDefault+' clamp='+noClamp+' guards='+guards);"],
   expect: ["DOUGHSRC OK"],
   ref: "第13批·源码锚：移除 temp||25 / yeast||1 静默默认与 15–720 静默钳制；空串单独拦截，超范围标外推；先对总分钟数取整再拆小时/分钟，消除「1小时60分钟」。"
+},
+{
+  slug: "food/recipe-generator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/recipe-generator.html','utf8');"
+    +"var db=h.slice(h.indexOf('const recipeDB'),h.indexOf('const EN_RECIPE'));"
+    +"var en=h.slice(h.indexOf('const EN_RECIPE'),h.indexOf('const ingMap'));"
+    +"var dbIds=(db.match(/r_[a-z_]+/g)||[]);"
+    +"var enIds=(en.match(/r_[a-z_]+/g)||[]);"
+    +"var miss=dbIds.filter(function(x){return enIds.indexOf(x)<0;});"
+    +"var lookup=h.indexOf('EN_RECIPE[recipe.id]')>=0;"
+    +"var eggRice=(db.match(/name: '蛋炒饭'/g)||[]).length;"
+    +"var ok=dbIds.length===24&&miss.length===0&&lookup&&eggRice===2;"
+    +"document.getElementById('__tbProbe').textContent='RECIPEID '+(ok?'OK':'BAD n='+dbIds.length+' miss='+miss.length+' lookup='+lookup+' rice='+eggRice);"
+  ],
+  expect: ["RECIPEID OK"],
+  ref: "第14批·同名菜谱英文配料错配：配方加稳定 id，EN_RECIPE 改 id 键；24 个配方 id 与英文译文一一对应，查找走 recipe.id；蛋炒饭两条同名不同配方各有独立译文。"
+},
+{
+  slug: "food/food-calorie-counter",
+  clicks: [
+    "addFood('主食类',0);addFood('蛋白质类',1);render();"
+    +"var html=String(document.getElementById('totals').innerHTML||'');"
+    +"var ok=/35g/.test(html)&&/>4g</.test(html)&&/42g/.test(html)&&html.indexOf('蛋白质')>=0&&!/0\\.2/.test(html)&&!/0\\.3/.test(html);"
+    +"document.getElementById('__tbProbe').textContent='FCMACRO '+(ok?'OK':'BAD '+html);"
+  ],
+  expect: ["FCMACRO OK"],
+  ref: "第14批·宏量按组成汇总：米饭(蛋白3.9/脂0.5/碳42.0)+鸡胸肉(蛋白31/脂3.6/碳0) ⇒ 蛋白35g、脂肪4g、碳水42g；不再按 20/30/50 固定比例反推。默认态 totals 为 0，注入失败不命中。"
+},
+{
+  slug: "food/food-calorie-counter",
+  clicks: [
+    "addFood('零食饮料',0);render();"
+    +"var html=String(document.getElementById('totals').innerHTML||'');"
+    +"var ok=html.indexOf('—')>=0&&html.indexOf('无组成数据')>=0;"
+    +"document.getElementById('__tbProbe').textContent='FCUNK '+(ok?'OK':'BAD '+html);"
+  ],
+  expect: ["FCUNK OK"],
+  ref: "第14批·缺组成数据显示未知：薯片等加工食品未收录 p/f/c，宏量卡片显示「—」并标注无组成数据，不以固定比例估算。"
+},
+{
+  slug: "food/calc-concentration",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/calc-concentration.html','utf8');"
+    +"var snap=h.slice(h.indexOf('function __calc_concentrationSnap'),h.indexOf('function __calc_concentrationRender'));"
+    +"var rest=h.slice(h.indexOf('TBKit.history.mount'));"
+    +"var srcOk=/out\\.__tbMode\\s*=\\s*m/.test(snap)&&/switchMode\\(savedMode/.test(rest)&&/k===\\'__tbMode\\'/.test(rest);"
+    +"switchMode('percent',document.querySelector('[data-mode=percent]'));"
+    +"var rtOk=(typeof m!=='undefined'&&m==='percent');"
+    +"document.getElementById('__tbProbe').textContent='CONCMODE '+((srcOk&&rtOk)?'OK':'BAD src='+srcOk+' m='+m);"
+  ],
+  expect: ["CONCMODE OK"],
+  ref: "第14批·历史恢复遗漏模式：快照记录 __tbMode，回放先 switchMode 切回保存模式并同步标签，再回填输入重算；源码锚 + 运行时切到 percent 校验 m。"
+},
+{
+  slug: "food/nutrition-calculator",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/nutrition-calculator.html','utf8');"
+    +"var srcOk=/totalCal \\+= it\\.cal \\* factor/.test(h)&&h.indexOf('总热量 = Σ 记录的每 100g 热量')>=0&&!/热量 = 蛋白×4/.test(h);"
+    +"document.getElementById('__tbProbe').textContent='NUTCALC '+(srcOk?'OK':'BAD');"
+  ],
+  expect: ["NUTCALC OK"],
+  ref: "第14批·分类页热量描述不符：总热量按记录的每100g热量×克数汇总（it.cal*factor），4/9/4 系数仅用于宏量供能占比；源码锚确认不再把 Atwater 折算写成总热量公式。"
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: [
+    "switchInput('sg');var rtOk=(typeof currentInput!=='undefined'&&currentInput==='sg');"
+    +"var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');"
+    +"var srcOk=/role=\"tablist\"/.test(h)&&/aria-controls=\"panel-sg\"/.test(h)&&/role=\"tabpanel\"/.test(h)&&/aria-selected/.test(h);"
+    +"document.getElementById('__tbProbe').textContent='SYRUPTAB '+((rtOk&&srcOk)?'OK':'BAD rt='+rtOk+' src='+srcOk);"
+  ],
+  expect: ["SYRUPTAB OK"],
+  ref: "第14批·输入方式选中语义：页签补 role=tablist/tab/tabpanel、aria-selected、aria-controls；运行时切到 SG 校验 currentInput 模式，源码锚确认语义属性齐全。"
 }
 ];
 async function main() {
