@@ -1797,6 +1797,26 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "4" },
+    clicks: ["selectDevice('venturi');document.getElementById('venturiValve').value='24';calc();var cap='';var old=ToolBox.copyText;ToolBox.copyText=function(x){cap=x;};copyResult();ToolBox.copyText=old;var ok=(cap.indexOf('与常用阀值表推荐 2 L/min 不同')>=0&&cap.indexOf('FiO₂ 约')>=0&&cap.indexOf('估算参考')>=0);document.getElementById('result').innerHTML+='<div>OXYCOPY '+((ok)?'OK':'BAD '+cap.slice(0,60))+'</div>';"],
+    expect: ["OXYCOPY OK"],
+    ref: "文丘里 24% 阀、手动 4 L/min 与常用表 2 L/min 不同时，复制摘要必须带该差异并标明 FiO₂ 为估算参考，不能只写数值。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    inputs: { flowRate: "4" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};selectDevice('venturi');document.getElementById('venturiValve').value='24';calc();var n=String(globalThis.__EMR_NOTE||'');var ok=(n.indexOf('differs from the common table value 2 L/min')>=0&&n.indexOf('estimated FiO2')>=0&&n.indexOf('与常用阀值表')<0);document.getElementById('result').innerHTML+='<div>OXYEN '+((ok)?'OK':'BAD '+n.slice(0,80))+'</div>';"],
+    expect: ["OXYEN OK"],
+    ref: "英文病历摘要必须包含文丘里实际设备标称流量与常用表差异，并标注 estimated FiO2，不能夹中文。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/oxygen-concentration.html','utf8');var ok=(h.indexOf('toolbox:langchange')>=0&&h.indexOf('目标 SpO2 92–96% 下回推')<0&&h.indexOf('Basis: ')>=0&&h.indexOf('window.__EMR_SUM.desc')>=0);document.getElementById('result').innerHTML+='<div>OXYLANG '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["OXYLANG OK"],
+    ref: "切换语言须重算动态描述；复制与病历均引用同一依据文本，且删除目标 SpO2 回推宣传。"
+  },
+  {
+    slug: "clinical-nursing/oxygen-concentration",
     inputs: { flowRate: "2" },
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/oxygen-concentration.html','utf8');var ok=(h.indexOf('PaO₂ 需血气实测')>=0&&h.indexOf('pao2:Math.round')<0&&h.indexOf('不提供 PaO₂ 估算')>=0&&h.indexOf('估算 PaO₂ 约')<0);document.getElementById('result').innerHTML+='<div>OPAO '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["OPAO OK"],
