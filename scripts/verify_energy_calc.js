@@ -1175,12 +1175,12 @@ const CASES = [
       "windSpeed": "42",
       "bladeRadius": "42",
       "airDensity": "42",
-      "cpValue": "42"
+      "cpValue": "0.50"
     },
     "expect": [
-      "速 | 实际功率 5112.94 MW\n8622.15 MW 理论功率 5112.94"
+      "8622.15 MW", "4311.08 MW", "理论风功率"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"windSpeed\":\"42\",\"bladeRadius\":\"42\",\"airDensity\":\"42\",\"cpValue\":\"42\"}，输出区含「速 | 实际功率 5112.94 MW\n8622.15 MW 理论功率 5112…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"windSpeed\":\"42\",\"bladeRadius\":\"42\",\"airDensity\":\"42\",\"cpValue\":\"0.50\"}，A=π×42²=5541.77 m²；理论风功率=0.5×42×5541.77×42³=8622.15 MW，估算输出=×0.50=4311.08 MW；Cp 取合法 0.50（超 0.593 已改由卫语句拦截，不再静默截断）；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/standby-power-calculator",
@@ -1523,7 +1523,30 @@ const CASES = [
   { slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"0",elecPrice:"0.58"},
     clicks:["calc();var h=document.getElementById('result').textContent;document.getElementById('__tbProbe').textContent='FRGT0 '+(h.indexOf('环境温度须在')<0&&h.indexOf('请填写')<0?'OK':'BAD');"],
     expect:["FRGT0 OK"],
-    ref:"第15批复核：0℃ 是合法非负输入，须按 Number 读取并走温度系数 0.70 估算，不得回退成 25℃ 或触发越界守卫。" }
+    ref:"第15批复核：0℃ 是合法非负输入，须按 Number 读取并走温度系数 0.70 估算，不得回退成 25℃ 或触发越界守卫。" },
+
+  // ── energy 第16批（2026-12-02）：阶梯小数精度与范围 / 风电 Cp 越界拦截与容量系数 / TDS 负值与 0℃ 守卫 ──
+  { slug:"energy/energy-calculator", inputs:{elec_amount:"240.5"}, clicks:["calcElectricity();"],
+    expect:["0.5","120.28"],
+    ref:"第16批：240.5 度连续区间累进——一档 240×0.50=120.00 元，二档 0.5×0.55=0.275≈0.28 元，合计 120.28 元；二档电量单元格保留 0.5 不取整，三段电量之和等于总电量。" },
+  { slug:"energy/energy-calculator", inputs:{elec_amount:"-5"}, clicks:["calcElectricity();"],
+    expect:["月用电量不能为负"],
+    ref:"第16批：负用电量须拦截，不出分档电量/电费结论。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"1.225",cpValue:"0.60"},
+    expect:["Cp 不能超过贝茨极限 0.593"],
+    ref:"第16批：Cp 0.60 超过 Betz 极限 0.593 须拦截并提示，不得静默截断到 0.593 后出功率结论。" },
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"12",bladeRadius:"40",airDensity:"1.225",cpValue:"0.40",cfValue:"1.5"},
+    expect:["请输入有效的容量系数"],
+    ref:"第16批：容量系数 1.5 越界 (0–1) 须拦截；年发电量按所选容量系数折算，不套固定 30%。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"-5",temp:"20",purpose:"drink"},
+    expect:["TDS 不能为负"],
+    ref:"第16批：负 TDS 拦截并说明原因（非负溶解性固体总量），不归入极低 TDS、不计算负电导率。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"150",temp:"0",purpose:"drink"},
+    expect:["中等 TDS","0°C"],
+    ref:"第16批：0°C 是合法输入，须按 0 显示、不得回退成 20°C；水温仅作记录，不参与 EC≈TDS/0.55 估算。" },
+  { slug:"energy/assessor-water-quality", inputs:{tds:"150",temp:"-1",purpose:"drink"},
+    expect:["冻结边界"],
+    ref:"第16批：水温低于 0°C 为冻结边界，模型不适用并拦截，不出 TDS 分层结论。" }
 ];
 
 async function main() {
