@@ -223,11 +223,12 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+var __a23Ok=false;
 function calc(){
 var raw=document.getElementById("data").value.split("\n");
 var stdRaw=String(document.getElementById("std").value==null?'':document.getElementById("std").value).trim();
 var std=Number(stdRaw);
-if(stdRaw===''||!isFinite(std)||std<=0){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 判定标准（日照间距系数）需为大于 0 的数值，已停止计算。</p>';return;}
+if(stdRaw===''||!isFinite(std)||std<=0){__a23Ok=false;document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 判定标准（日照间距系数）需为大于 0 的数值，已停止计算。</p>';return;}
 var arr=[],skipped=[],errors=[],numRe=/^\d+(?:\.\d+)?(?:m)?$/i;
 raw.forEach(function(ln,idx){
  if(!ln.trim()) return;
@@ -240,13 +241,16 @@ raw.forEach(function(ln,idx){
  if(!numRe.test(ds)){ errors.push('第 '+lineNo+' 行间距“'+ds+'”格式无效（只允许数字，可带 m，不能有尾随文字）'); return; }
  var h=parseFloat(hs.replace(/m$/i,'')), d=parseFloat(ds.replace(/m$/i,''));
  if(!isFinite(h)||!isFinite(d)||h<=0||d<=0){ errors.push('第 '+lineNo+' 行楼高/间距需为正数'); return; }
- arr.push({name:nm,h:h,d:d,k:d/h});
+ var k=d/h;
+ if(!isFinite(k)){ errors.push('第 '+lineNo+' 行间距系数超出可计算范围，请核对楼高与间距'); return; }
+ arr.push({name:nm,h:h,d:d,k:k});
 });
 if(errors.length){
+ __a23Ok=false;
  document.getElementById("res").innerHTML='<p style="color:var(--danger)">以下行未通过完整字段校验，已停止汇总，请修正后重试：</p><ul>'+errors.map(function(e){return '<li>'+ToolBox.escHtml(e)+'</li>';}).join('')+'</ul>';
  return;
 }
-if(!arr.length){document.getElementById("res").innerHTML='<p>请输入至少一行「楼栋,楼高(m),间距(m)」</p>';return;}
+if(!arr.length){__a23Ok=false;document.getElementById("res").innerHTML='<p>请输入至少一行「楼栋,楼高(m),间距(m)」</p>';return;}
 var sum=0,ok=0,rows='';
 function fmtNum(x){if(!isFinite(x))return '—';return Number(x.toPrecision(10)).toString();}
 arr.forEach(function(o){
@@ -257,14 +261,17 @@ rows+='<tr><td>'+ToolBox.escHtml(o.name)+'</td><td>'+o.h.toFixed(2)+'</td><td>'+
 var n=arr.length,mean=sum/n;
 var ks=arr.map(function(o){return o.k;}).sort(function(a,b){return a-b;});
 var rng=ks[n-1]-ks[0];
-const __g2='<p>楼栋数：<strong>'+n+'</strong>　判定标准（日照间距系数）：<strong>'+fmtNum(std)+'</strong></p>'+
+__a23Ok=true;
+let __g2='<p>楼栋数：<strong>'+n+'</strong>　判定标准（日照间距系数）：<strong>'+fmtNum(std)+'</strong></p>'+
 '<p>平均间距系数：<strong style="color:var(--primary);">'+mean.toFixed(4)+'</strong></p>'+
 '<p>最高：<strong>'+ks[n-1].toFixed(4)+'</strong>　最低：<strong>'+ks[0].toFixed(4)+'</strong>　极差：<strong>'+rng.toFixed(4)+'</strong></p>'+
 '<p>达标：<strong>'+ok+'</strong> 栋，达标率 <strong>'+(ok/n*100).toFixed(2)+'%</strong></p>'+
 '<p>间距评价：<strong>'+(ok===n?'全部达标':(ok/n>=0.6?'多数达标，个别楼栋间距偏窄':'间距普遍偏窄，需复核日照') )+'</strong></p>'+
 (skipped.length?'<p style="color:var(--danger)">已跳过 '+skipped.length+' 行：'+skipped.join('；')+'</p>':'')+
 '<p style="font-size:13px;color:var(--text-muted);">间距系数 = 相邻建筑间距 ÷ 建筑高度，是住宅日照与视距控制的常用指标；具体限值以当地规划技术规定为准。</p>'+
-'<table><thead><tr><th>楼栋</th><th>楼高 m</th><th>间距 m</th><th>间距系数</th><th>判定</th></tr></thead><tbody>'+rows+'</tbody></table>';document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+'<table><thead><tr><th>楼栋</th><th>楼高 m</th><th>间距 m</th><th>间距系数</th><th>判定</th></tr></thead><tbody>'+rows+'</tbody></table>';
+__a23Ok=true;
+document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();
 function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}
@@ -357,6 +364,7 @@ function __analysis_23Snap(){
     return out;
 }
 function __analysis_23ResText(){
+    if(!__a23Ok) return '';
     var r=document.getElementById('res');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
