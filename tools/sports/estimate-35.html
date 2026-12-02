@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="通过运动前后称重法估算出汗速率、脱水程度与建议补液量">Enter pre- and post-exercise body weight and duration to estimate sweat rate and dehydration percentage by the weighing method, with recommended fluid replacement for endurance training and racing.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">运动出汗率估算（本页代码口径，含补液/排尿修正）：出汗量 = 运动前体重−运动后体重+补液÷1000−排尿÷1000（kg）；出汗率 = 出汗量÷(时长÷60)（L/h）；净脱水率 = (前−后)÷前×100（%）、真实脱水率 = 出汗量÷前×100（%）；建议补液 = 出汗率×1000（mL/h）。校验：前/后体重与时长须为有效正数，否则报「请输入有效数据」；补液/排尿按 0 兜底。判据：按净脱水率分级——|Δ|&lt;2% 良好（绿）、&lt;3% 注意（黄）、&lt;5% 警告（橙）、≥5% 危险（红，热射病风险）。</div>
+      <div class="formula-eq">运动出汗率估算（本页代码口径，含补液/排尿修正）：出汗量 = 运动前体重−运动后体重+补液÷1000−排尿÷1000（kg）；出汗率 = 出汗量÷(时长÷60)（L/h）；净脱水率 = (前−后)÷前×100（%）；估算出汗量占体重比 = 出汗量÷前×100（%，为模型估算汗量占比，不等于净脱水率）；建议补液 = 出汗率×1000（mL/h）。校验：前/后体重与时长须为有效正数，否则报「请输入有效数据」；补液/排尿按 0 兜底。判据：按净脱水率分级——|Δ|&lt;2% 良好（绿）、&lt;3% 注意（黄）、&lt;5% 警告（橙）、≥5% 危险（红，热射病风险）。</div>
       <p class="formula-desc">仅按运动前后体重变化估算出汗率与脱水百分比，不诊断热射病、不生成个体补液处方；出现头晕、停止出汗或意识异常请立即停止运动并就医。</p>
     </div>
 
@@ -220,7 +220,7 @@
       <div class="tool-notes-title">⚙️ 使用说明</div>
       <ul>
         <li>建议在相同条件下重复 2–3 次取平均，提高准确性</li>
-        <li>补液建议：每 15–20 分钟补充出汗量的 1/4，少量多次</li>
+        <li>补液建议：按每小时出汗率估算，每 15–20 分钟补充每小时出汗量的 1/4–1/3，少量多次（按小时汗量折算，非整次运动总汗量）</li>
         <li>长时间运动 (>1h) 建议补充含电解质的运动饮料</li>
         <li>纯前端运行，数据不会上传到服务器</li>
       </ul>
@@ -276,8 +276,10 @@ function calc(){
   // 负补液建议（如「每小时约 −5000 ml」），且负脱水率永远落入「良好/注意」档，等于把增重误判成水合良好。
   // 此时数据本身不可用于出汗率估算（多为补液/称重记录错误），直接停算提示。
   var sweatKgRaw=pre-post+intake/1000-urine/1000;
-  if(sweatKgRaw<=0){
-    // SF-N62 复核重做：错误说明必须与实际体重变化一致。修正出汗量≤0 既可能来自运动后增重，
+  var netLossRaw=pre-post;
+  var EPS=1e-9;
+  if(sweatKgRaw<-EPS){
+    // SF-N62 复核重做：错误说明必须与实际体重变化一致。修正出汗量为负既可能来自运动后增重，
     // 也可能来自「体重确实下降、但排尿/补液记录不自洽」，不能一律说「运动后体重不低于运动前」。
     var wtDesc=(post>pre)
       ? '运动后体重（'+post+' kg）不低于运动前（'+pre+' kg）'
@@ -286,6 +288,12 @@ function calc(){
     document.getElementById('summary').innerHTML='';
     document.getElementById('detail').innerHTML='<p style="color:var(--danger)">⚠ '+wtDesc+'；计入补液('+intake+' ml)与排尿('+urine+' ml)后，修正出汗量为 '+(sweatKgRaw*1000).toFixed(0)+' ml（≤0），数据不自洽，无法据此估算出汗率。请逐项核对补液量、排尿量与两次称重（同一衣物、擦干身体）。本次不给出出汗率与补液建议。</p>';
     setInvalid(document.getElementById('post'),true);
+    return;
+  }
+  if(Math.abs(sweatKgRaw)<=EPS){
+    // 修正出汗量≈0：不等于「完全未出汗」，可能低于称重法精度；按中性提示处理，不判数据矛盾。
+    document.getElementById('summary').innerHTML='';
+    document.getElementById('detail').innerHTML='<p style="color:var(--warning)">ℹ️ 计入补液('+intake+' ml)与排尿('+urine+' ml)后，修正出汗量约 0 ml（'+(sweatKgRaw*1000).toFixed(2)+' ml）。该结果可能低于称重法精度：两次称重差会被衣物、擦干程度、膀胱充盈与呼吸/代谢失水等误差掩盖，不能据此判定完全未出汗。本次净体重变化 '+(netLossRaw>=0?'-':'+')+Math.abs(netLossRaw).toFixed(2)+' kg；建议在相同条件下重复 2–3 次取平均。本次不给出每小时补液建议。</p>';
     return;
   }
   var sweatKg=sweatKgRaw;
@@ -315,7 +323,7 @@ function calc(){
   html+='<p>运动前后体重差：<strong>'+wtChange+'</strong></p>';
   html+='<p>计入补液('+intake+'ml)与排尿('+urine+'ml)后，实际出汗量：<strong>'+(sweatKg*1000).toFixed(0)+' ml</strong>（'+sweatKg.toFixed(3)+' kg）</p>';
   html+='<p>出汗速率：<strong>'+sweatRate.toFixed(2)+' L/h</strong>（'+(sweatRate*1000/60).toFixed(0)+' ml/min）</p>';
-  html+='<p>净脱水率：<strong>'+dehyPct.toFixed(2)+'%</strong> | 真实脱水(出汗)率：'+trueDehyPct.toFixed(2)+'%</p>';
+  html+='<p>净脱水率：<strong>'+dehyPct.toFixed(2)+'%</strong> | 估算出汗量占体重比：'+trueDehyPct.toFixed(2)+'%（模型估算汗量占比，不等于净脱水率）</p>';
   html+='<div class="bar-row" style="margin-top:10px;"><div class="bar-lbl">脱水程度</div>'+
     '<div class="bar-bg"><div class="bar-fill" style="width:'+Math.min(100,dehyPct/8*100)+'%;background:'+zoneColor+';">'+dehyPct.toFixed(1)+'%</div></div>'+
     '<div style="width:60px;text-align:right;color:'+zoneColor+';font-weight:600;">'+zone+'</div></div>';
