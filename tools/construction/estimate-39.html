@@ -177,7 +177,7 @@
 </div>
 
 <script>
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function num(id){var el=document.getElementById(id);var t=String(el&&el.value==null?'':el.value).trim();if(t==='')return NaN;var v=parseFloat(t);return isNaN(v)?NaN:v;}
 function setIv(el,iv){
   if(!el)return;
   if(iv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}
@@ -187,16 +187,25 @@ function fmt(n){return Math.round(n).toLocaleString('zh-CN');}
 function calc(){
   var area=num('area'),reserve=num('reserve');
   var p1=num('p1'),p2=num('p2'),p3=num('p3'),p4=num('p4'),p5=num('p5');
-  var elArea=document.getElementById('area');
-  setIv(elArea,area<=0);
+  var res=document.getElementById('res');
+  var priceIds=['p1','p2','p3','p4','p5'];
+  var bad='';
+  if(!isFinite(area)||area<=0) bad='建筑面积必须大于 0';
+  else if(!priceIds.some(function(k){var v=num(k);return isFinite(v)&&v>0;})) bad='请至少填写一项大于 0 的分项单价';
+  else if([p1,p2,p3,p4,p5].some(function(v){return !isFinite(v)||v<0;})) bad='分项单价须为不小于 0 的有效数值';
+  else if(!isFinite(reserve)||reserve<0) bad='不可预见费率须为不小于 0 的有效数值';
+  if(bad){
+    ['area','reserve'].concat(priceIds).forEach(function(k){var e=document.getElementById(k);if(e)setIv(e,true);});
+    res.innerHTML='<p style="color:var(--danger);">⚠ '+bad+'</p>';
+    return;
+  }
   var c1=area*p1,c2=area*p2,c3=area*p3,c4=area*p4,c5=area*p5;
   var base=c1+c2+c3+c4+c5;
   var reserveFee=base*(reserve/100);
   var total=base+reserveFee;
-  var unitCost=area>0?total/area:0;
-  var res=document.getElementById('res');
-  if(area<=0){
-    res.innerHTML='<p style="color:var(--danger);">建筑面积必须大于 0</p>';
+  var unitCost=total/area;
+  if(base<=0||!isFinite(total)){
+    res.innerHTML='<p style="color:var(--danger);">⚠ 分项造价合计为 0，请核对单价输入。</p>';
     return;
   }
   const __g2='<table style="margin-bottom:8px;">'+
