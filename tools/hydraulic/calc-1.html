@@ -140,7 +140,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据达西-魏斯巴赫公式计算圆管流速、雷诺数、沿程阻力及压降，适用于常温清水。">Compute pipe flow velocity and pressure drop (Darcy-Weisbach).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">流速 v = (流量÷3600) ÷ (πD²÷4)（流量先由 m³/h 化 m³/s、管径由 mm 化 m）；雷诺数 Re = v×D÷ν；沿程损失 hf = λ×(L÷D)×(v²÷2g)、局部损失 hj = ζ×(v²÷2g)，总压降 ΔP(kPa) = (hf+hj)×9.81。校验：流量或管径 ≤0 提示「请输入有效的流量和管径」。判据：λ 分流态取值——Re &lt;2300 层流 64/Re、&lt;4000 过渡流 0.3164/Re^0.25、紊流且相对粗糙度 &gt;0 时按 Colebrook 式迭代求解。</div>
+      <div class="formula-eq">流速 v = (流量÷3600) ÷ (πD²÷4)（流量先由 m³/h 化 m³/s、管径由 mm 化 m）；雷诺数 Re = v×D÷ν；沿程损失 hf = λ×(L÷D)×(v²÷2g)、局部损失 hj = ζ×(v²÷2g)，总压降 ΔP(kPa) = (hf+hj)×9.81。校验：流量、管径、管长、粗糙度、局部阻力必填且非负（流量/管径 >0）；运动黏度留空用 20℃ 水默认、显式 0 报错；任一项非有限即中止。判据：λ 分流态取值——Re &lt;2300 层流 64/Re、&lt;4000 过渡流 0.3164/Re^0.25、紊流且相对粗糙度 &gt;0 时按 Colebrook 式迭代求解。</div>
       <p class="formula-desc">根据达西-魏斯巴赫公式计算圆管流速、雷诺数、沿程阻力及压降，适用于常温清水。</p>
     </div>
 
@@ -276,15 +276,26 @@ function colebrook(re, relativeRoughness) {
 }
 
 function calcHydraulic() {
-  const Q_m3h = parseFloat(document.getElementById('flow').value) || 0;
-  const D_mm = parseFloat(document.getElementById('diameter').value) || 0;
-  const L_m = parseFloat(document.getElementById('length').value) || 0;
-  const rough_mm = parseFloat(document.getElementById('roughness').value) || 0;
-  const nu = parseFloat(document.getElementById('nu').value) || 1.004e-6;
-  const zeta = parseFloat(document.getElementById('localResistance').value) || 0;
+  function raw(id){return String(document.getElementById(id).value).trim();}
+  const Q_m3h = Number(raw('flow'));
+  const D_mm = Number(raw('diameter'));
+  const L_m = Number(raw('length'));
+  const rough_mm = Number(raw('roughness'));
+  const nuRaw = raw('nu');
+  const nu = nuRaw===''?1.004e-6:Number(nuRaw);
+  const zeta = Number(raw('localResistance'));
+  if(raw('flow')===''||raw('diameter')===''||raw('length')===''||raw('roughness')===''||raw('localResistance')===''){
+    ToolBox.setResult('result','<p class="tip-error">流量、管径、管长、绝对粗糙度和局部阻力系数均须填写；局部阻力为 0 请明确填 0。</p>');return;
+  }
+  if(!isFinite(Q_m3h)||!isFinite(D_mm)||!isFinite(L_m)||!isFinite(rough_mm)||!isFinite(nu)||!isFinite(zeta)){
+    ToolBox.setResult('result','<p class="tip-error">存在非数字或非有限值，请逐项检查输入。</p>');return;
+  }
+  if(L_m<0||rough_mm<0||zeta<0){ToolBox.setResult('result','<p class="tip-error">管长、绝对粗糙度和局部阻力系数不能为负值；无局部损失请填 0。</p>');return;}
+  if(nuRaw!==''&&nu<=0){ToolBox.setResult('result','<p class="tip-error">运动黏度须大于 0；留空才使用 20℃ 水默认值 1.004×10⁻⁶ m²/s，显式填 0 不会被替换。</p>');return;}
+  const nuNote = nuRaw===''?'（默认 20℃ 水 1.004×10⁻⁶ m²/s）':'';
 
   if (Q_m3h <= 0 || D_mm <= 0) {
-    ToolBox.setResult('result','<p class="tip-error">请输入有效的流量和管径。</p>');
+    ToolBox.setResult('result','<p class="tip-error">请输入有效的流量和管径（均须大于 0）。</p>');
     return;
   }
 
@@ -320,7 +331,7 @@ function calcHydraulic() {
   const html = `
     <div class="data-grid">
       <div class="data-card"><div class="num">${v.toFixed(3)}</div><div class="label">流速 v（m/s）</div></div>
-      <div class="data-card"><div class="num">${ToolBox.formatNumber(Re, 0)}</div><div class="label">雷诺数 Re</div></div>
+      <div class="data-card"><div class="num">${ToolBox.formatNumber(Re, 0)}</div><div class="label">雷诺数 Re${nuNote}</div></div>
       <div class="data-card"><div class="num">${lambda.toFixed(5)}</div><div class="label">摩擦系数 λ</div></div>
       <div class="data-card"><div class="num">${flowRegime}</div><div class="label">流态</div></div>
       <div class="data-card"><div class="num">${hf.toFixed(3)}</div><div class="label">沿程损失 hf（m）</div></div>
