@@ -265,7 +265,7 @@ function readInputs(){
     firstInCount:firstInCount,secondCount:secondCount,hasRt:hasRt,hasRw:hasRw,
     valid:errs.length===0,errs:errs};
 }
-function calc(){
+function calc(persist){
   var iv=readInputs();
   if(!iv.valid){
     document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);background:rgba(239,68,68,.08);border-color:rgba(239,68,68,.25);">请填写有效数据：'+iv.errs.join('；')+'</div>';
@@ -314,7 +314,7 @@ function calc(){
     '<div style="margin-top:10px;"><span class="grade-tag '+gradeCls+'">发球表现：'+grade+'</span></div>'+
     '<div class="info-box" style="margin-top:10px;">📌 '+advise+'</div>';try{ if(typeof efficiency==='number'&&isFinite(efficiency)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:efficiency,unit:'',bands:[{"lo":75,"hi":null,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":60,"hi":75,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":null,"hi":60,"label":{"zh":"一般","en":"Fair"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  saveHistory(iv,aceRate,dfRate,bpSaveRate,efficiency);
+  if(persist!==false){saveHistory(iv,aceRate,dfRate,bpSaveRate,efficiency);}
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
@@ -333,7 +333,7 @@ function resetAll(){
   document.getElementById('bpFace').value=6;
   document.getElementById('bpSave').value=4;
   ['total','ace','df','firstIn','p1w','p2w','rt','rw','bpFace','bpSave'].forEach(function(id){setInvalid(document.getElementById(id),false);});
-  calc();
+  calc(false);
   ToolBox.showToast(i18nText(), 'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
@@ -342,7 +342,7 @@ function saveHistory(iv,aceRate,dfRate,bpSaveRate,efficiency){
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={t:iv.total,ace:iv.ace,df:iv.df,fi:iv.fi,bf:iv.bf,bs:iv.bs,p1w:iv.p1w,p2w:iv.p2w,rt:isNaN(iv.rt)?'':iv.rt,rw:isNaN(iv.rw)?'':iv.rw,ar:aceRate.toFixed(1),dr:dfRate.toFixed(1),bp:(bpSaveRate===null?'—':bpSaveRate.toFixed(0)),ef:efficiency.toFixed(1),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={t:iv.total,ace:iv.ace,df:iv.df,fi:iv.fi,bf:iv.bf,bs:iv.bs,p1w:iv.p1w,p2w:iv.p2w,rt:iv.rt,rw:iv.rw,ar:aceRate.toFixed(1),dr:dfRate.toFixed(1),bp:(bpSaveRate===null?'—':bpSaveRate.toFixed(0)),ef:efficiency.toFixed(1),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -376,13 +376,12 @@ function restoreHistory(idx){
     document.getElementById('firstIn').value=h.fi;
     document.getElementById('bpFace').value=h.bf;
     document.getElementById('bpSave').value=h.bs;
-    // 兼容旧记录：缺失的发球分区/全场得分字段不覆盖当前输入
-    if(h.p1w!==undefined)document.getElementById('p1w').value=h.p1w;
-    if(h.p2w!==undefined)document.getElementById('p2w').value=h.p2w;
-    if(h.rt!==undefined)document.getElementById('rt').value=h.rt;
-    if(h.rw!==undefined)document.getElementById('rw').value=h.rw;
-    calc();
-    ToolBox.showToast(i18nText(), 'info');
+    function setOpt(id,val){var e=document.getElementById(id);if(e){e.value=(val==null?'':val);}}
+    setOpt('p1w',h.p1w);setOpt('p2w',h.p2w);setOpt('rt',h.rt);setOpt('rw',h.rw);
+    var incomplete=(h.p1w==null||h.p2w==null);
+    calc(false);
+    if(incomplete){ToolBox.showToast('该旧记录缺一发/二发得分字段，已还原可恢复项，未沿用当前得分作为旧对局数据。','warning');}
+    else{ToolBox.showToast(i18nText(), 'info');}
   }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}}
@@ -390,7 +389,7 @@ document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.getElementById('historyBox').addEventListener('click',function(e){var item=e.target.closest('[data-idx]');if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));});
 });
-calc();
+calc(false);
 
 var __wangqiudefenlvfenxi_last=0,__wangqiudefenlvfenxi_skip=false;
 function __wangqiudefenlvfenxiSnap(){
@@ -448,7 +447,7 @@ function __wangqiudefenlvfenxiRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                calc(false);
             }catch(e2){}
             __wangqiudefenlvfenxi_skip=false;
         });

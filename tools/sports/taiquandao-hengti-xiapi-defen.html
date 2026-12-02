@@ -230,13 +230,12 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(){
+function saveHistory(a,b,at,ah,bt,bh){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var g=function(id){return document.getElementById(id).value;};
-    var item={v0:g('v0'),v1:g('v1'),aTry:g('aTry'),aHit:g('aHit'),bTry:g('bTry'),bHit:g('bHit'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={a:a,b:b,at:at,ah:ah,bt:bt,bh:bh,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -250,35 +249,29 @@ function renderHistory(){
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
-    list.forEach(function(h,idx){
-      html+='<div class="history-item" data-idx="'+idx+'">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">横踢 '+h.v0+' &nbsp; 下劈 '+h.v1+'</div></div>'+
+    list.forEach(function(h){
+      html+='<div class="history-item" onclick="restoreHistory(['+[h.a,h.b,h.at,h.ah,h.bt,h.bh].join(',')+'])">'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
     const __g3=html;box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(idx){
-  try{
-    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    var h=list[idx];if(!h)return;
-    var fill=function(id,val){if(val!==undefined)document.getElementById(id).value=val;};
-    fill('v0',h.v0);fill('v1',h.v1);fill('aTry',h.aTry);fill('aHit',h.aHit);fill('bTry',h.bTry);fill('bHit',h.bHit);
-    calc();
-    ToolBox.showToast(i18nText(), 'info');
-  }catch(e){}
+function restoreHistory(arr){
+  arr=arr||[];
+  var ids=['v0','v1','aTry','aHit','bTry','bHit'];
+  ids.forEach(function(id,i){var e=document.getElementById(id);if(e&&arr[i]!=null)e.value=arr[i];});
+  var incomplete=(arr[2]==null||arr[3]==null||arr[4]==null||arr[5]==null);
+  calc(false);
+  if(incomplete){ToolBox.showToast('该旧记录次数字段不完整，仅还原得分；未将当前次数当作旧比赛数据。','warning');}
+  else{ToolBox.showToast(i18nText(), 'info');}
 }
 function clearHistory(){
   try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
-  var hb=document.getElementById('historyBox');
-  if(hb)hb.addEventListener('click',function(e){
-    var item=e.target.closest('[data-idx]');
-    if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
-  });
   document.getElementById('v0').addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();calc();}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
@@ -298,7 +291,7 @@ function readCount(id,label){
   if(!isFinite(v)||v<0||Math.floor(v)!==v)return {err:'「'+label+'」须为非负整数（当前 '+raw+'）'};
   return {v:v};
 }
-function calc(){
+function calc(persist){
   var e0=document.getElementById('v0'),e1=document.getElementById('v1');
   var A=e0?parseFloat(e0.value):NaN,B=e1?parseFloat(e1.value):NaN;
   var box=document.getElementById('res');
@@ -328,13 +321,13 @@ function calc(){
     '</tbody></table>';
   html+='💡 总分 = 横踢 + 下劈；平均分 = 总分 ÷ 2；成功率 = 有效次数 ÷ 尝试次数；尝试占比 = 该技术尝试 ÷ 总尝试。尝试为 0 时成功率显示「—」，不按 0 计。';
   const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory();}catch(e){}}
+  if(persist!==false&&typeof saveHistory==='function'){try{saveHistory(A,B,at.v,ah.v,bt.v,bh.v);}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1');
-  if(a)a.value='6';if(b)b.value='4';calc();
+  if(a)a.value='6';if(b)b.value='4';calc(false);
 }
-try{calc();}catch(e){}
+try{calc(false);}catch(e){}
 
 var __taiquandao_hengti_xiapi_defen_last=0,__taiquandao_hengti_xiapi_defen_skip=false;
 function __taiquandao_hengti_xiapi_defenSnap(){
@@ -392,7 +385,7 @@ function __taiquandao_hengti_xiapi_defenRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                calc(false);
             }catch(e2){}
             __taiquandao_hengti_xiapi_defen_skip=false;
         });
