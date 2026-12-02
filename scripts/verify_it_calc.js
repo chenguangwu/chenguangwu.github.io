@@ -1669,6 +1669,24 @@ const CASES = [
     ref: "第765批：字母表从 bitcoin 切到 ripple 时 onchange 调 __b58Invalidate，旧结果与 Hex 清空、valid=false，避免把 Bitcoin 字母表的结果误当作 Ripple 结果复制。旧实现切换不处理，KEEP 保留 ⇒ 不命中。真机另验 select 事件确实触发。",
   },
   {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var i=h.indexOf(\"TBKit.history.mount('#base58_encodeHist'\");var j=h.indexOf('});',i);var seg=h.slice(i,j);var ok=seg.indexOf(\"rec['方向']\")>=0&&seg.indexOf('dec()')>=0&&seg.indexOf('__b58HexMode=!!hexEl.checked')>=0;document.getElementById('__tbProbe').textContent='B58DIR '+(ok?'OK':'BAD');"],
+    expect: ["B58DIR OK"],
+    ref: "卡8：历史回填必须按记录方向调用 dec()/enc()，并从复选框同步 __b58HexMode；旧实现始终 enc() 且 Hex 模式变量残留。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var ok=h.indexOf('ToolBox.downloadText')>=0&&h.indexOf('function __base58_encodeClearHistory')>=0&&h.indexOf('TBKit.history.clear()')>=0&&h.indexOf('历史记录仅保存在本机浏览器')>=0;document.getElementById('__tbProbe').textContent='B58EXP '+(ok?'OK':'BAD');"],
+    expect: ["B58EXP OK"],
+    ref: "卡9：导出改为当前结果 CSV（downloadText），另提供清空历史入口与本机存储披露；旧实现导出历史表且受 1 秒节流影响。",
+  },
+  {
+    slug: "it/base58-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/base58-encode.html','utf8');var seg=h.slice(h.indexOf('carry === -1'));var ok=seg.indexOf(\"b58Err('非法字符: ' + c,'Invalid character: ' + c)\")>=0&&h.indexOf('更改大小写会改变载荷或产生非法字符')>=0&&h.indexOf('Ripple 为 <code>r</code>')>=0;document.getElementById('__tbProbe').textContent='B58LANG '+(ok?'OK':'BAD');"],
+    expect: ["B58LANG OK"],
+    ref: "卡10：非法字符错误中文在前英文在后；修正「不区分大小写」误述；前导零按字母表首字符区分（Bitcoin/Flickr 1，Ripple r）。",
+  },
+  {
     slug: "it/hex-encode",
     inputs: { input: "hello" },
     expect: ["68656c6c6f", "68656C6C6F"],
@@ -19399,6 +19417,12 @@ const CASES = [
     clicks: ["cancelHistory();localStorage.removeItem('atbash_history');window.__cb=null;var st=window.setTimeout,ct=window.clearTimeout;window.setTimeout=function(fn){window.__cb=fn;return 1;};window.clearTimeout=function(){window.__cb=null;};__atbash_cipherScheduleHistory('RACE','RACE','encrypt');clearAll();var ok=(window.__cb===null);window.setTimeout=st;window.clearTimeout=ct;document.getElementById('input').value='RACE '+(ok?'OK':'BAD');"],
     expect: ["RACE OK"],
     ref: "第764批：清空输入时必须取消尚未执行的 500ms 历史写入；旧实现定时器仍会触发，刚清空的记录随后又出现。",
+  },
+  {
+    slug: "it/atbash-cipher",
+    clicks: ["localStorage.removeItem('atbash_history');saveHistory('RACE','IZXV','decrypt');loadHistory(0);var lab=document.getElementById('inputLabel').textContent;document.getElementById('__tbProbe').textContent='ATBMODE '+(lab==='密文'?'OK':'BAD');"],
+    expect: ["ATBMODE OK"],
+    ref: "卡6：历史回填必须恢复记录的模式（decrypt 标签为密文）；旧实现只回填输入、按当前模式再次转换，标签与模式不一致。",
   },
 
 
