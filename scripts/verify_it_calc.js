@@ -1714,6 +1714,18 @@ const CASES = [
     ref: "format(255,'X') = FF",
   },
   {
+    slug: "it/integer-base-converter",
+    clicks: ["document.getElementById('num').value='ff';document.getElementById('fromBase').value='16';document.getElementById('toBase').value='10';convert();var ok1=__integer_base_converterOk;document.getElementById('num').value='1g';convert();var ok2=__integer_base_converterOk;document.getElementById('__tbProbe').textContent='IBSCORE '+((ok1&&!ok2)?'OK':'BAD');"],
+    expect: ["IBSCORE OK"],
+    ref: "历史结论必须用明确成功状态判定：合法输入 ok=true，非法数字 ok=false；旧实现按错误文本关键词打分，toBigInt 报错含“有效”不含“无效”会被记为通过。",
+  },
+  {
+    slug: "it/integer-base-converter",
+    clicks: ["var es=String(__integer_base_converterExport); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/integer-base-converter.html','utf8'); document.getElementById('__tbProbe').textContent='IBEXPORT '+((es.indexOf('r32')>=0&&es.indexOf('exportCsv')>=0&&ds.indexOf('Base32 (32)')<0&&ds.indexOf('32 进制')>=0)?'OK':'BAD');"],
+    expect: ["IBEXPORT OK"],
+    ref: "导出从当前六个进制结果生成；32/36 为位置记数整数进制，标签不得与 RFC 4648 字节 Base32 编码混淆。",
+  },
+  {
     slug: "it/number-base-converter",
     inputs: { inputValue: "1000", inputBase: "10" },
     expect: ["3E8"],
@@ -2329,6 +2341,12 @@ const CASES = [
     ref: "独立复算：b64(\"Hi there 42\")=\"SGkgdGhlcmUgNDI=\"（16 字符），与页面「输出 16 字符」自洽。踩坑：mode=base64 不是合法选项。",
   },
   {
+    slug: "it/string-obfuscator",
+    clicks: ["document.getElementById('input').value='a\\u0301b';document.getElementById('mode').value='rev';obfuscate();var out=document.getElementById('output').value;var src=String(__segClusters);document.getElementById('__tbProbe').textContent='OBREV '+((out==='b'+'a\\u0301'&&src.indexOf('Segmenter')>=0)?'OK':'BAD');"],
+    expect: ["OBREV OK"],
+    ref: "反转按可见字符簇：组合附加符号必须跟随主体字母，不能被拆到另一侧；Intl.Segmenter 不可用时回退码点数组。",
+  },
+  {
     slug: "it/toml-to-json",
     // 锚空输入兜底分支。该页曾因 `document.getElementById('sort')` 取到 null（排序复选框实际 id 为 top_1）
     // 在加载即抛 TypeError、整页无输出（jsdom 已验证，2026-09-26 修正为 id=\"sort\"）。
@@ -2633,6 +2651,18 @@ const CASES = [
     inputs: { inputText: "don't O'Reilly myVar iPhone" },
     expect: ["Don't O'Reilly MyVar IPhone"],
     ref: "独立复算：4 个空白分词分别首字符大写、其余字符保持不变 ⇒ `Don't O'Reilly MyVar IPhone`；修复前 `\\b\\w`/`\\B\\w` 会把撇号后的 t 大写（`Don'T`）并把词内大写压低（`Myvar` / `Iphone`）。默认示例不含这些词，不命中。",
+  },
+  {
+    slug: "it/case-converter",
+    clicks: ["document.getElementById('inputText').value='Hello';convert();var ok1=__case_converterOk;document.getElementById('inputText').value='';convert();var ok2=__case_converterOk;document.getElementById('__tbProbe').textContent='CCSCORE '+((ok1&&!ok2)?'OK':'BAD');"],
+    expect: ["CCSCORE OK"],
+    ref: "历史结论按明确转换状态判定：非空 ok=true、空 ok=false；旧实现按结果文本关键词打分，结果含“错误/失败”字样或等待文案会误判通过/未通过。",
+  },
+  {
+    slug: "it/case-converter",
+    clicks: ["var ts=String(tokenize); var es=String(__case_converterExport); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/case-converter.html','utf8'); document.getElementById('__tbProbe').textContent='CCEXPORT '+((ts.indexOf('\\p{M}')>=0&&es.indexOf('conversions')>=0&&es.indexOf('exportCsv')>=0&&ds.indexOf('.tbk-preset-btn')>=0)?'OK':'BAD');"],
+    expect: ["CCEXPORT OK"],
+    ref: "命名分词保留 Unicode 组合标记（\\p{M}）；导出从当前 11 种结果生成；声明式预设点击后走 convert 重算。",
   },
   {
     slug: "it/url-encoder-advanced",

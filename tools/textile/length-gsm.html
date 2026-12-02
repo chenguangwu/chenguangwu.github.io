@@ -150,7 +150,7 @@
       <div><label for="cpc">纵密 横列/cm</label><input type="number" id="cpc" value="20" step="any" min="0" oninput="calc()" enterkeyhint="done" aria-label="纵密" placeholder="如 20"></div>
     </div>
     <div class="toolbar">
-      <div id="length_gsmPresets"></div><button class="btn primary" type="button" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__length_gsmExport()">导出明细 CSV</button>
+      <div id="length_gsmPresets"></div><button class="btn primary" type="button" onclick="confirmCalc()">🧮 计算</button><button class="btn" type="button" onclick="__length_gsmExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
     </div>
@@ -205,6 +205,7 @@
 
 <script>
 var lastResult='';
+var __lgPending=false;
 var _historyCache=[];
 function getVal(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?null:v;}
 function setInvalid(id,bad){var el=document.getElementById(id);if(!el)return;if(bad){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
@@ -241,8 +242,9 @@ function calc(){
     '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">该区间仅按克重量级划分（针织面料参考，不同织物类型差异较大），不代表面料手感；手感还与纱线种类、组织结构、后整理等有关，无法由当前输入直接判断。</p>'+
     '<p style="font-size:13px;color:var(--text-light);margin-top:6px;">线圈长度 <strong>'+loopLen.toFixed(2)+' mm</strong>，纱线 <strong>'+tex+' tex</strong>，横密 <strong>'+wpc+'</strong>，纵密 <strong>'+cpc+'</strong>，计算克重 <strong>'+gsm.toFixed(1)+' g/m²</strong>。</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   var data={loopLen:loopLen,tex:tex,wpc:wpc,cpc:cpc};
-  saveHistory('GSM '+gsm.toFixed(1)+' g/m² / '+g,data);
+  if(__lgPending){__lgPending=false;saveHistory('GSM '+gsm.toFixed(1)+' g/m² / '+g,data);}
 }
+function confirmCalc(){__lgPending=true;calc();}
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}
   ToolBox.copyText(lastResult);
@@ -295,7 +297,7 @@ document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
   document.querySelectorAll('input').forEach(function(input){
     input.addEventListener('keydown',function(e){
-      if(e.key==='Enter'){e.preventDefault();calc();}
+      if(e.key==='Enter'){e.preventDefault();confirmCalc();}
       if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();copyRes();}
     });
   });
@@ -420,7 +422,7 @@ function __length_gsmPresets(){
     TBKit.preset.bar('#length_gsmPresets',[{label:'默认参数',labelEn:'Default',values:{'loopLen':'3.0', 'tex':'15', 'wpc':'15', 'cpc':'20'}},
   {"label":"棉毛罗纹","labelEn":"Cotton rib","values":{"loopLen":2.4,"tex":18,"wpc":18,"cpc":24}},
   {"label":"单面汗布","labelEn":"Single jersey","values":{"loopLen":3.2,"tex":14,"wpc":15,"cpc":20}},
-  {"label":"厚毛圈布","labelEn":"Heavy terry","values":{"loopLen":4.2,"tex":20,"wpc":12,"cpc":16}}],function(){ calc(); });
+  {"label":"厚毛圈布","labelEn":"Heavy terry","values":{"loopLen":4.2,"tex":20,"wpc":12,"cpc":16}}],function(){ confirmCalc(); });
 }
 var __length_gsm_f0=(typeof calc==='function')?calc:null;
 if(__length_gsm_f0){

@@ -357,13 +357,19 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
 {
   "slug": "clinical-lab/hba1c-converter",
   "inputs": {
-    "val1": "9.4",
-    "testDate": "2024-01-15"
+    "val1": "9.4"
   },
   "expect": [
-    "下次复查：2024-04-15（参考间隔 3 个月（非医嘱）"
+    "建议复查间隔：3 个月"
   ],
-  "ref": "随访计划生成器铺开（03-53）：HbA1c 9.4 ≥7.0 → 未达标 → 间隔 3 个月；2024-01-15 +3 个月 = 2024-04-15。默认 testDate 空 ⇒ 该 li 不渲染，零交集；EN 走 __T（Next check: … recheck in 3 months）。"
+  "ref": "HbA1c 9.4 ≥7.0 → 参考间隔 3 个月。本工具只给参考间隔，不按检查日期推算具体复查日；日期需医生结合诊断/治疗变化/个体目标确定。旧版 testDate +3 个月算出 2024-04-15 确定日期，已移除。"
+},
+{
+  "slug": "clinical-lab/hba1c-converter",
+  "inputs": { "val1": "7.0" },
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/hba1c-converter.html','utf8');var ok=h.indexOf('setMonth')<0&&h.indexOf('id=\"testDate\"')<0&&h.indexOf('建议复查间隔')>=0;document.getElementById('__tbProbe').textContent='A1CDATE '+(ok?'OK':'BAD');"],
+  "expect": ["A1CDATE OK"],
+  "ref": "复查日期移除：不再按 12/6/3 个月用 setMonth 推算确定日期，也不再保留检查日期输入框；只给参考间隔，并注明是否复查及间隔由医生结合诊断、治疗变化与个体目标确定。"
 },
 {
   "slug": "clinical-lab/pcr-ct-interpretation",

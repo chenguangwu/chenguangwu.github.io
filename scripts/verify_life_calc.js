@@ -5094,6 +5094,60 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/world-clock.html','utf8');var ok=h.indexOf('Math.abs(dayDiff)>1')>=0;document.getElementById('__tbProbe').textContent='WCDAY '+(ok?'OK':'BAD');"],
   expect: ["WCDAY OK"],
   ref: "C片 英文跨日提示：负向英文分支旧版恒用 days，-1 天未按单数 day；修复后负向与正向一致按 Math.abs(dayDiff)>1 处理单复数。中文分支保留全角括号与「天」。源码守卫断言；前一天/后一天/同日与语言切换真机复核。"
+},
+{
+  slug: "life/percentage-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/percentage-calculator.html','utf8');var snap=h.indexOf('function buildHistorySnapshot(');var sSnap=h.slice(snap,h.indexOf('function saveHistory('));var lab=h.indexOf('function historyLabel(');var sLab=h.slice(lab,lab+500);var ok=sSnap.indexOf('item.resultLabel')<0&&sLab.indexOf('h.resultLabel')<0;document.getElementById('__tbProbe').textContent='PCTLANG '+(ok?'OK':'BAD');"],
+  expect: ["PCTLANG OK"],
+  ref: "C片 历史描述随语言切换：旧版快照把当前语言的 resultLabel 落库，historyLabel 优先原样返回，切语言后历史描述不翻译。修复后快照只存结构化输入、不再固化 resultLabel，historyLabel 按当前语言由数值实时重算；旧记录缺 type 时走 legacy 降级。源码守卫断言；两语五模式保存后切换的真机链路留复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var i=h.indexOf('function switchCategory(');var s=h.slice(i,i+600);var ok=s.indexOf(\"lastEditedSide = 'from'\")>=0&&s.indexOf(\"lastEditedRaw = document.getElementById('fromValue').value\")>=0;document.getElementById('__tbProbe').textContent='UNITCAT '+(ok?'OK':'BAD');"],
+  expect: ["UNITCAT OK"],
+  ref: "C片 切换分类后编辑方向状态不一致：旧版 switchCategory 固定从左侧重算，却不同步 lastEditedSide/lastEditedRaw，残留上一分类右侧值，后续改单位/精度会按旧方向回写覆盖左侧。修复后切换分类把编辑方向与原始值同步到当前左侧。源码守卫断言；先编辑右侧再切分类、改左右单位与精度、空输入场景真机复核。"
+},
+{
+  slug: "life/age-in-days",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-in-days.html','utf8');var i=h.indexOf('let m = now.getMonth()');var s=h.slice(i,i+500);var ok=s.indexOf('if(m < 0){ m += 12; }')>=0&&s.indexOf('y--')<0;document.getElementById('__tbProbe').textContent='AGEYEAR '+(ok?'OK':'BAD');"],
+  expect: ["AGEYEAR OK"],
+  ref: "C片 生日未到周岁重复扣减：选 base 周年日前已按今年生日未到扣过一次 y，月差为负时旧版又 y--，2000-05-20 出生、2025-04-20 算成 23 岁 11 月（应为 24 岁 11 月）。修复后月差为负只补 12 个月、不再减周岁。源码守卫断言；生日前/当天/之后/跨年/闰日真机复核。"
+},
+{
+  slug: "life/ring-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/ring-size-converter.html','utf8');var ok=h.indexOf(\"__ringEn?'diameter':'直径'\")>=0&&h.indexOf('__ringEn')>=0;document.getElementById('__tbProbe').textContent='RINGDIA '+(ok?'OK':'BAD');"],
+  expect: ["RINGDIA OK"],
+  ref: "C片 英文结果直径未翻译：结果首行括号内「直径」在英文态仍显示中文。修复后首行内周长/直径标签按 TBKit.util.isEn() 双语输出。源码守卫断言；英文初始换算、重新换算、无效输入真机复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var i=h.indexOf('function saveRecord(');var s=h.slice(i,h.indexOf('function loadHistory('));var ok=s.indexOf('catch(e)')>=0&&s.indexOf('catch(e)')>=0&&h.indexOf('function delHistory')>=0&&h.indexOf('localStorage.removeItem')>=0;var cnt=s.split('catch(e)').length-1;document.getElementById('__tbProbe').textContent='TEMPSTOR '+(cnt>=2?'OK':'BAD');"],
+  expect: ["TEMPSTOR OK"],
+  ref: "C片 本地记录保存/删除失败缺提示：saveRecord/delHistory/clearHistory 直调 localStorage 未捕获存储受限或容量异常，失败时无反馈。修复后三处写入/清空均 try/catch 并弹失败提示，删除/清空失败不更新列表。源码守卫断言；受限存储环境、正常保存删除与重载真机复核。"
+},
+{
+  slug: "life/shoe-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('mm <= 200')>=0&&h.indexOf('nonPos')>=0;document.getElementById('__tbProbe').textContent='SHOEEDGE '+(ok?'OK':'BAD');"],
+  expect: ["SHOEEDGE OK"],
+  ref: "C片 成人码边界产生非正尺码：旧版仅 mm<200 隐藏成人美/英码，恰好 200 mm 仍输出美男 0、英码 -1。修复后阈值改为 ≤200，并对美码/英码结果 ≤0 一律标「不适用」，仅保留中国码/欧盟码近似对照。源码守卫断言；200 mm 附近、正常成人脚长与各输入制式真机复核。"
+},
+{
+  slug: "life/phone-lookup",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/phone-lookup.html','utf8');var ok=h.indexOf(\"'371':'郑州 / 开封'\")>=0&&h.indexOf(\"'531':'济南'\")>=0&&h.indexOf(\"'371':'济南'\")<0;document.getElementById('__tbProbe').textContent='PHONEAREA '+(ok?'OK':'BAD');"],
+  expect: ["PHONEAREA OK"],
+  ref: "C片 离线区号表 0371 误标济南、缺济南 0531。0371 为郑州/开封共用、0531 为济南；修正表项并补录 531。源码守卫断言；0371/0531 与未知区号真机复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var i=h.indexOf('function invalidateTemp(');var s=h.slice(i,i+900);var ok=s.indexOf(\"tempIsEn()?'No valid result\")>=0;document.getElementById('__tbProbe').textContent='TEMPINV '+(ok?'OK':'BAD');"],
+  expect: ["TEMPINV OK"],
+  ref: "C片 英文无效输入提示残留中文：invalidateTemp() 体感结果区固定写中文「无有效结果，请修正输入。」。修复后按 tempIsEn() 双语生成。源码守卫断言；清空、低于绝对零度、恢复有效输入与语言切换真机复核。"
+},
+{
+  slug: "life/weight-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/weight-converter.html','utf8');var ok=h.indexOf('function unitName(k)')>=0&&h.indexOf('Weight must be non-negative')>=0&&h.indexOf('namesEn')>=0;document.getElementById('__tbProbe').textContent='WEIGHTBIL '+(ok?'OK':'BAD');"],
+  expect: ["WEIGHTBIL OK"],
+  ref: "C片 英文结果单位与负数提示残留中文：names 表仅中文，结果行输出毫克/克/千克等中文单位，负数提示硬编码中文。修复后加英文符号名表与 unitName() 按语言选取，负数错误双语化。源码守卫断言；各源/目标单位、有效与无效输入、切语言重渲真机复核。"
 }
 ];
 // ---------------------------------------------------------------- main
