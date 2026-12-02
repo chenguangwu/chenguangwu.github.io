@@ -127,7 +127,7 @@
     <h2 data-zh="🖥️ 环境变量生成器（.env格式）">🖥️ Env Generator (.env format)</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按分组键与占位值生成 .env 环境变量文件，用于本地开发。">Generate .env environment variable files with grouped keys and placeholder values for local development.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">生成条数保证在 1 到 50 之间（非法时取 5）。把内置环境变量键名随机打乱后按条数取用；超过 15 条时重复键名追加 _2、_3 等唯一后缀；JWT/API/会话密钥用 Web Crypto 生成随机 hex，其余为非机密示例值，逐条按「键 = 值」拼成 .env 片段</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">生成条数保证在 1 到 50 之间（非法时取 5）。把内置环境变量键名随机打乱后按条数取用；超过 15 条时重复键名追加 _2、_3 等唯一后缀；JWT/会话等应用自身密钥用 Web Crypto 生成随机 hex；OpenAI/Stripe 等第三方凭证只给清晰占位符，需从对应服务控制台获取；其余为非机密示例值，逐条按「键 = 值」拼成 .env 片段</div>
   <div class="formula-desc">生成 .env 格式的环境变量配置。</div>
   <ul class="formula-list">
     <li><b>格式</b>：每行 <code>KEY=VALUE</code>，支持 <code>#</code> 注释与引号包裹的值。</li>
@@ -231,8 +231,8 @@ const ENV_KEYS = [
   ['SMTP_PORT', '587'],
   ['AWS_REGION', 'us-east-1'],
   ['S3_BUCKET', 'my-bucket'],
-  ['OPENAI_API_KEY', 'sk-xxxxxxxx'],
-  ['STRIPE_SECRET_KEY', 'sk_test_xxxxxxxx'],
+  ['OPENAI_API_KEY', 'sk-xxxxxxxxxxxxxxxxxxxxxxxx'],
+  ['STRIPE_SECRET_KEY', 'sk_test_xxxxxxxxxxxxxxxxxxxxxxxx'],
   ['SESSION_SECRET', 'random-secret-string'],
   ['CACHE_TTL', '3600']
 ];
@@ -243,10 +243,12 @@ function randomHex(bytes){
   return Array.from(a, x => x.toString(16).padStart(2,'0')).join('');
 }
 function envValue(key, fallback){
-  // IT-N322：密钥类字段必须真随机，不能输出 change-me-in-production 这类固定占位符。
+  // IT-N322：应用自身密钥（JWT/会话）必须真随机，不能输出 change-me-in-production 这类固定占位符。
   if(key==='JWT_SECRET'||key==='SESSION_SECRET') return randomHex(32);
-  if(key==='OPENAI_API_KEY') return 'sk-'+randomHex(24);
-  if(key==='STRIPE_SECRET_KEY') return 'sk_test_'+randomHex(24);
+  // 第三方服务凭证（OpenAI/Stripe）只能生成清晰占位符：它们由服务方签发，本地随机串不是有效密钥，
+  // 做成看似真实的 `sk-xxxx` 随机串会误导用户直接接入；真实密钥需从对应控制台获取并妥善保管。
+  if(key==='OPENAI_API_KEY') return 'sk-xxxxxxxxxxxxxxxxxxxxxxxx';
+  if(key==='STRIPE_SECRET_KEY') return 'sk_test_xxxxxxxxxxxxxxxxxxxxxxxx';
   return fallback;
 }
 function gen() {

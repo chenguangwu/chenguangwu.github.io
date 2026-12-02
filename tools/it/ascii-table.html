@@ -151,7 +151,7 @@
   </ul>
 </div>
 
-    <div data-tb="preset" data-tb-presets='[{"label": "示例：65 (A)", "labelEn": "Sample: 65 (A)", "values": {"search": "65"}}]'></div>
+    <div id="ascii_tablePresets" data-tb="preset" data-tb-presets='[{"label": "示例：65 (A)", "labelEn": "Sample: 65 (A)", "values": {"search": "65"}}]'></div>
 <input type="text" id="search" placeholder="输入十进制/十六进制/字符查询..." oninput="render()" style="margin-bottom:12px;" aria-label="输入十进制/十六进制/字符查询...">
     <div class="cat-tabs">
       <button class="active" onclick="setCat('all', this)">全部</button>
@@ -260,6 +260,7 @@
 <script>
 const CTRL_NAMES = ['NUL','SOH','STX','ETX','EOT','ENQ','ACK','BEL','BS','HT','LF','VT','FF','CR','SO','SI','DLE','DC1','DC2','DC3','DC4','NAK','SYN','ETB','CAN','EM','SUB','ESC','FS','GS','RS','US'];
 let currentCat = 'all';
+let selectedCode = null;
 function setCat(c, btn){
   currentCat = c;
   document.querySelectorAll('.cat-tabs button').forEach(b => b.classList.remove('active'));
@@ -277,6 +278,7 @@ function render(){
   const [start, end] = getRange();
   const grid = document.getElementById('grid');
   let html = '';
+  const matched = new Set();
   for(let i = start; i < end; i++){
     if(currentCat === 'ctrl' && i >= 32 && i < 127) continue; // 控制字符分类只含 0-31 与 DEL=127
     const ch = String.fromCharCode(i);
@@ -288,11 +290,18 @@ function render(){
       const matches = String(dec).includes(q) || hex.toLowerCase().includes(q) || ch.toLowerCase() === q || (i < 32 && CTRL_NAMES[i].toLowerCase().includes(q)) || (i === 127 && 'del'.includes(q));
       if(!matches) continue;
     }
+    matched.add(i);
     html += `<button type="button" class="ascii-card" onclick="showDetail(${i})" aria-label="${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?('View character '+escapeHtml(display)+' details, decimal '+dec):('查看字符 '+escapeHtml(display)+' 详情，十进制 '+dec)}">
       <span class="ch">${escapeHtml(display)}</span>
       <span class="dec">${dec}</span>
       <span class="hex">${hex}</span>
     </button>`;
+  }
+  // 搜索/分类变化后，若所选码位已不在当前网格中，清掉旧详情，避免详情与查询错配。
+  if(selectedCode != null && !matched.has(selectedCode)){
+    selectedCode = null;
+    const dEl = document.getElementById('detail');
+    if(dEl) dEl.innerHTML = '';
   }
   const __h0=html || '<p style="color:var(--text-muted);" data-zh="无匹配项">No matching entries.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
 }
@@ -303,6 +312,7 @@ function urlEncodeChar(code){
   catch(e) { return '%' + code.toString(16).toUpperCase().padStart(2,'0'); }
 }
 function showDetail(code){
+  selectedCode = code;
   const ch = String.fromCharCode(code);
   const ctrlName = code < 32 ? CTRL_NAMES[code] : code === 127 ? 'DEL' : '—';
   const display = code < 32 || code === 127 ? ctrlName : (ch === ' ' ? '空格' : ch);
@@ -365,6 +375,7 @@ function __ascii_tableSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    if(selectedCode!=null) out.selectedCode=selectedCode;
     return out;
 }
 function __ascii_tableResText(){
@@ -403,7 +414,7 @@ function __ascii_tableRender(keys,rk,en){
             __ascii_table_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='selectedCode') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -411,6 +422,7 @@ function __ascii_tableRender(keys,rk,en){
                     else{e.value=rec[k];}
                 }
                 render();
+                if(rec.selectedCode!=null&&rec.selectedCode!==''){ showDetail(Number(rec.selectedCode)); }
             }catch(e2){}
             __ascii_table_skip=false;
         });
@@ -468,7 +480,11 @@ function __ascii_tableExport(){
     try { TBKit.util.exportTable('#ascii_tableTable','ascii-table.csv'); } catch(e){}
 }
 function __ascii_tablePresets(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !TBKit.preset || !TBKit.preset.bar) return;
+    // 声明式挂载不带回调，预设只写入输入框、不刷新网格；这里显式挂一遍并在应用后回调 render()。
+    TBKit.preset.bar('#ascii_tablePresets', [
+      { label: '示例：65 (A)', labelEn: 'Sample: 65 (A)', values: { search: '65' } }
+    ], function(){ render(); });
 }
 var __ascii_table_f0=(typeof render==='function')?render:null;
 if(__ascii_table_f0){

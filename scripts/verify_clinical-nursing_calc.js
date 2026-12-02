@@ -1011,6 +1011,18 @@ const CASES = [
     ref: "首屏说明补全：必须说明双向换算、鼻导管低流量适用条件，以及面罩/高流量/文丘里和危重患者不能直接套用。"
   },
   {
+    slug: "clinical-nursing/convert-flow-concentration",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/convert-flow-concentration.html','utf8');var ok=h.indexOf('自评/筛查量表')<0&&h.indexOf('Self-report/screening scale')<0&&h.indexOf('结果仅供临床沟通参考，不作为诊断依据')>=0;document.getElementById('__tbProbe').textContent='NURSEDX '+(ok?'OK':'BAD');"],
+    expect: ["NURSEDX OK"],
+    ref: "氧流量换算属计算/操作辅助，摘要不得误称「自评/筛查量表」；改为中性「结果仅供临床沟通参考，不作为诊断依据」。"
+  },
+  {
+    slug: "clinical-nursing/calc-rater-risk",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/calc-rater-risk.html','utf8');var ok=h.indexOf('__scaleDirty=true; __bradenIds.forEach')>=0;document.getElementById('__tbProbe').textContent='PRESETDIRTY '+(ok?'OK':'BAD');"],
+    expect: ["PRESETDIRTY OK"],
+    ref: "Braden 预设回调先置 dirty 并标记各维度 touched 再 calc，避免静默填充后仍提示「当前为默认评分」且不写入历史。"
+  },
+  {
     slug: "clinical-nursing/pressure-injury-description",
     inputs: { woundL: "5", woundW: "4", woundD: "2", exudate: "中等量浆液性", surrounding: "浸渍" },
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pressure-injury-description.html','utf8');document.getElementById('descOutput').innerHTML+='<div>PPRESET '+((h.indexOf('presetStage')>=0&&h.indexOf('cb.value===loc')>=0&&h.indexOf('selectStage(st,btn)')>=0)?'OK':'BAD')+'</div>';"],

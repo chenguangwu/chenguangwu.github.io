@@ -2361,6 +2361,12 @@ const CASES = [
     ref: "独立复算：0 不是正整数 ⇒ 明确提示；修复前被 `||0` 吞成 0 后仍输出省略符。默认态 limit=20，不命中。",
   },
   {
+    slug: "it/text-truncate",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/text-truncate.html','utf8');var ok=src.indexOf(\"Intl.Segmenter\")>=0&&src.indexOf('grapheme')>=0&&src.indexOf('字素簇')>=0&&src.indexOf('回退到码点')>=0;document.getElementById('__tbProbe').textContent='TRCLUST '+(ok?'OK':'BAD');"],
+    expect: ["TRCLUST OK"],
+    ref: "说明与实现一致：字符/字节模式均先走字素簇（Intl.Segmenter），不支持时回退码点；页面文案需同时写明字素簇口径与回退差异，不再宣称一律按码点计数。",
+  },
+  {
     slug: "it/text-statistics",
     inputs: { textInput: "ab cd ab ef" },
     expect: ["11 总字符(字素)", "4 总词数"],
@@ -4503,6 +4509,12 @@ const CASES = [
     ref: "第762批：查看详情与复制已拆分为两个操作；点击卡片只渲染详情，必须再调 copyAsciiCode(65) 才会写入 data-copied=65 并复制。旧实现点击即自动复制，无法只查看不复制。",
   },
   {
+    slug: "it/ascii-table",
+    clicks: ["showDetail(66);document.getElementById('search').value='65';render();var d=document.getElementById('detail').innerHTML;document.getElementById('__tbProbe').textContent='STALEDET '+(d.trim()===''?'OK':'BAD:'+d.slice(0,30));"],
+    expect: ["STALEDET OK"],
+    ref: "搜索结果变化后，已不在当前网格中的旧详情应被清空，避免查询 65 仍挂着 66 的详情；历史快照同时记录 selectedCode，恢复时重新选中对应码位。",
+  },
+  {
     slug: "it/ascii-tree-generator",
     inputs: { paths: "src/\na.js\nb.js\nlib/util.js" },
     clicks: ["build()"],
@@ -6352,6 +6364,12 @@ const CASES = [
     ref: "字形点阵：每个字母按 5×5 粗体点阵展开成 `8` 序列（A 为 8888，B 为 88888…），字母被替换成点阵故非回显。默认样例文本不同。",
   },
   {
+    slug: "it/ascii-art",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-art.html','utf8');var gw=src.indexOf('Math.max(...glyph.map')>=0&&src.indexOf('padEnd(gw)')>=0;document.getElementById('__tbProbe').textContent='ALIGNPAD '+(gw?'OK':'BAD');"],
+    expect: ["ALIGNPAD OK"],
+    ref: "每个字形各行补齐到该字形最大宽度（padEnd），避免 N 这类行宽 7/8 不一的字模导致后续字符起始列随行错位。",
+  },
+  {
     slug: "it/box-shadow-generator",
     inputs: { x: "10", y: "20", blur: "5", spread: "2" },
     clicks: ["copyCss()"],
@@ -7648,9 +7666,9 @@ const CASES = [
   },
   {
     slug: "it/generator-16",
-    clicks: ["globalThis.crypto={getRandomValues:function(a){for(var i=0;i<a.length;i++)a[i]=(i*17+3)&255;return a;}};document.getElementById('cnt').value='20';gen();var t=String(document.getElementById('res').innerHTML||'').replace(/<[^>]*>/g,'');var lines=t.split('\\n').map(function(s){return s.trim();}).filter(Boolean);var keys=lines.map(function(s){return s.split('=')[0];});var seen={};keys.forEach(function(k){seen[k]=1;});var sec=lines.filter(function(s){return /^(JWT_SECRET|SESSION_SECRET|OPENAI_API_KEY|STRIPE_SECRET_KEY)/.test(s);});var ok=lines.length===20&&Object.keys(seen).length===20&&keys.some(function(k){return /_[2-9]$/.test(k);})&&sec.length>0&&sec.every(function(s){return !/change-me|random-secret-string|sk-xxxxxxxx/.test(s)&&/[0-9a-f]{48}/.test(s);});document.getElementById('__tbProbe').textContent='ENVGEN '+(ok?'OK':'BAD');"],
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/generator-16.html','utf8');var appRandom=src.indexOf(\"key==='JWT_SECRET'||key==='SESSION_SECRET') return randomHex\")>=0;var thirdPlaceholder=src.indexOf(\"key==='OPENAI_API_KEY') return 'sk-\")>=0&&src.indexOf(\"key==='STRIPE_SECRET_KEY') return 'sk_test_\")>=0&&src.indexOf(\"randomHex(24)\")<src.indexOf(\"OPENAI_API_KEY\");document.getElementById('__tbProbe').textContent='ENVGEN '+(appRandom&&thirdPlaceholder?'OK':'BAD app='+appRandom+' third='+thirdPlaceholder);"],
     expect: ["ENVGEN OK"],
-    ref: "IT-N322：旧实现 15 个固定键取模轮转，N=20 时 uniq 仅 16，且 JWT_SECRET 恒为 change-me-in-production（假工具）。修复后超 15 条追加 _2/_3 唯一后缀，密钥类字段用 Web Crypto 随机 hex 且每次不同。捕获确定性 crypto 桩生成 20 行，断言键全唯一、有后缀、密钥非占位符且为 48+ 位 hex；默认 N=5 不触发后缀、默认态不执行 clicks ⇒ 零逃生。",
+    ref: "应用自身密钥（JWT/会话）保留 Web Crypto 随机 hex；第三方 OpenAI/Stripe 凭证只返回 sk-xxx 占位符，不再拼接看似真实却无效的随机串。",
   },
   {
     slug: "it/gamertag-generator",

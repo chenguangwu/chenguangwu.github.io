@@ -14,3 +14,12 @@
 ## 本次复核失败（当前源码）
 
 `tools/clinical-lab/mic-breakpoint.html:399-414` 英文汇总无论是否启用教学同值比较均称多药 tested，且显示数值而非带不等号的原始测值。教学假设可被误认为多药实测，未满足原卡分开教学与实测的要求。临床判读规则需专业审核。
+
+## 修复记录（2026-12-02）
+
+- 问题：未勾选教学同值时图表仍遍历全部双侧折点药物、按原始数值统计 S/I/R；导出隐藏表表头 7 列与数据行 10 列错位，首列 Drug 对应菌群代码，测值无表头与单位列。
+- 位点：`tools/clinical-lab/mic-breakpoint.html`
+  - `__bpChartDraw()` 改为与主表同口径：仅「教学同值」勾选或当前所选药物纳入统计，走 `__bpJudge` 判读（含不等式/单侧折点），不再用 `mic<=d.s` 原始数值遍历全部药物；图表标题标注教学假设（非实测）或仅所选药物。
+  - 隐藏表表头扩为 10 列：Bacteria / Selected / Drug / S(≤μg/mL) / R(≥μg/mL) / I Range / Interpretation / MIC(μg/mL) / Standard / Version，与导出数据行逐列对齐。
+- 验证：`scripts/verify_clinical-lab_calc.js` 新增仅所选药物汇总用例、BPCHART（统计走 judge 且按作用域过滤）、BPEXPORT（表头 10 列与字段）静态守卫；套件 180/180。
+- 剩余限制：教学同值假设仍由显式勾选框隔离；导出未含感染部位/具体菌株明细；临床判读仍需微生物专业人员审核。
