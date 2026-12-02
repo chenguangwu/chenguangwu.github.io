@@ -830,6 +830,20 @@ const CASES = [
     ref: "第51批：首尾缺省分别落 0/100，中间两个缺省项在 0–100 间三等分 ⇒ round(100/3)=33、round(200/3)=67。node 独立复算一致。"
   },
   {
+    // 复核卡：缺省项夹在两个显式位置之间时，倒序显式项回退到前一最大已指定位置，缺省项在相邻显式位间插值。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000 60%, #fff, #f00 20%, #00f 80%)');var p=(g&&g.stops||[]).map(function(s){return s.pos;}).join(',');document.getElementById('__tbProbe').textContent='GORDER='+p;"],
+    expect: ["GORDER=60,60,60,80"],
+    ref: "#f00 的 20% 倒序回退到前一显式位 60%；#fff 缺省在 60–60 之间落 60%；末位 80% 不变 ⇒ 60,60,60,80。旧实现与紧邻 null 比较导致 20% 不回退、白色被插成 40%（60,40,20,80）。"
+  },
+  {
+    // 复核卡：未列入过滤名单的命名色（rebeccapurple）须按残留词识别拒绝部分对比度分析。
+    slug: "design/gradient",
+    clicks: ["var g=__gradParseProbe('linear-gradient(#000, rebeccapurple, #fff)');document.getElementById('__tbProbe').textContent='GNAME '+(g&&g.error?'OK':'BAD');"],
+    expect: ["GNAME OK"],
+    ref: "rebeccapurple 不在 rgb/hsl/透明色正则与关键词白名单内，残留词检测应返回 error，不能只取两个 hex 继续输出确定对比度。"
+  },
+  {
     slug: "design/grid-pattern",
     inputs: { cellSize: "28", lineWidth: "3", lineColor: "#a855f7", bgColor: "#fef3c7" },
     expect: ["linear-gradient(90deg, #a855f7 3px, transparent 3px); background-size: 28px 28px;"],
