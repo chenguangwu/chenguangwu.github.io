@@ -1546,7 +1546,34 @@ const CASES = [
     ref:"第16批：0°C 是合法输入，须按 0 显示、不得回退成 20°C；水温仅作记录，不参与 EC≈TDS/0.55 估算。" },
   { slug:"energy/assessor-water-quality", inputs:{tds:"150",temp:"-1",purpose:"drink"},
     expect:["冻结边界"],
-    ref:"第16批：水温低于 0°C 为冻结边界，模型不适用并拦截，不出 TDS 分层结论。" }
+    ref:"第16批：水温低于 0°C 为冻结边界，模型不适用并拦截，不出 TDS 分层结论。" },
+
+  // ── energy 第17批（2026-12-02）：热效率明细共用校验 / 功率因数假设与明细门控 / 续航输入范围与图示 / LCOE 历史留存结果与口径 / 充电零分母与满电边界 ──
+  { slug:"energy/thermal-efficiency", inputs:{out:"-5", in:"1000"},
+    expect:["有效输出不能为负"],
+    ref:"第17批：负有效输出须被主守卫拦截；明细/历史/导出与主结果共用同一物理范围校验，错误参数不写入历史。" },
+  { slug:"energy/thermal-efficiency",
+    clicks:["calcTool();document.getElementById('out').value='1500';document.getElementById('in').value='1000';__thermal_efficiencyExtras();var t=document.getElementById('thermal_efficiencyTable').innerHTML;var h=document.getElementById('thermal_efficiencyHist').innerHTML;document.getElementById('__tbProbe').textContent='TEGATE '+((t.indexOf('热效率')<0&&h==='')?'OK':'BAD t='+t.slice(0,30));"],
+    expect:["TEGATE OK"],
+    ref:"第17批：out>in 时增强明细与历史不得写入；__teValid 复用主计算同一范围校验，导出同样阻断。" },
+  { slug:"energy/power-factor-calc",
+    clicks:["calcTool();document.getElementById('u').value='';__power_factor_calcExtras();var t=document.getElementById('power_factor_calcTable').innerHTML;document.getElementById('__tbProbe').textContent='PFGATE '+((t.indexOf('补偿容量')<0)?'OK':'BAD t='+t.slice(0,30));"],
+    expect:["PFGATE OK"],
+    ref:"第17批：线电压留空时明细/历史/导出共用 __pfcValid 阻断，不写入无效无功与电流结论；无功方向仅凭 P、S 无法判定已在 info-box 注明。" },
+  { slug:"energy/battery-life",
+    clicks:["calc();document.getElementById('efficiency').value='120';calc();var f=document.getElementById('batteryFill');var r=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BLGATE '+((f.style.width==='0%'&&f.textContent==='—'&&r==='')?'OK':'BAD w='+f.style.width+' t='+f.textContent);"],
+    expect:["BLGATE OK"],
+    ref:"第17批：效率 >100% 越界须拦截，清空旧结果与图示，不按默认 85% 兜底；电压/功耗/容量留空或非正同理校验。" },
+  { slug:"energy/lcoe",
+    clicks:["var __rec=null;globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},matrix:{table:function(){}},history:{record:function(r){__rec=r},mount:function(){}}};__lcoeExtras();document.getElementById('__tbProbe').textContent='LCOEHIS '+(__rec&&typeof __rec.lcoe==='string'&&typeof __rec.crf==='string'?'OK':'BAD '+JSON.stringify(__rec));"],
+    expect:["LCOEHIS OK"],
+    ref:"第17批：历史记录须留存 LCOE 与 CRF 结果（不再只存初投资），对比以 LCOE 为 diff 基准；新建含投资 / 存量边际两口径与无独立燃料价格项已在 info-box 注明。" },
+  { slug:"energy/estimate-time-current", inputs:{capacity:"3000",current:"1000",voltage:"3.7",efficiency:"85",startPct:"100"},
+    expect:["无需充电"],
+    ref:"第17批：当前电量 100% 为边界情形，需充入容量为 0，须明确「已充满、无需充电」，不输出有限充电时间与倍率档位；旧标尺/表格/图表与复制缓存清空。" },
+  { slug:"energy/estimate-time-current", inputs:{capacity:"3000",current:"1000",voltage:"3.7",efficiency:"0",startPct:"0"},
+    expect:["充电效率（%）」是本计算的分母"],
+    ref:"第17批：零效率作分母拦截，倍率/时长不得出现无穷值；与零电流、零容量同一守卫。" }
 ];
 
 async function main() {
