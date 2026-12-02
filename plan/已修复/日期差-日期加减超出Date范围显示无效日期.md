@@ -9,10 +9,16 @@
 ## 解决方案及验证
 
 对组合算术与最终日期做安全和有效范围检查，溢出时清除旧结果并提示；覆盖极大天数、年数、可表示边界和重新输入正常值。
-
 ## 修复记录（2026-12-02）
 
-- 原问题：`calcAddSub()` 只校验年/月/周/天为非负安全整数，未校验组合算术是否超出 Date 可表示范围；极大天数 `setDate` 得到无效日期后仍拼接年月日星期，形成 NaN 等无意义结果。
-- 修复位点：`tools/life/date-difference-calculator.html` `calcAddSub()` 在 `setDate` 后检查 `isNaN(result.getTime())`，溢出时明确提示「结果超出可表示日期范围」并清空副结果，不再拼无效日期。
-- 验证证据：`scripts/verify_life_calc.js` 新增 DATEOVF 守卫断言存在最终日期有效性检查与溢出提示；全量 life 748/748。
-- 剩余限制：极大天数/年数、可表示边界与恢复正常值真机复核。
+### 原问题
+- `calcAddSub()` 只校验年/月/周/天为非负安全整数，未校验组合算术是否超出 Date 可表示范围；极大天数 `setDate` 得到无效日期后仍拼接年月日星期，形成 NaN 等无意义结果。
+
+### 修复位点
+- `tools/life/date-difference-calculator.html` `calcAddSub()` 在 `setDate` 后检查 `isNaN(result.getTime())`，溢出时明确提示「结果超出可表示日期范围」并清空副结果，不再拼无效日期。
+
+### 验证证据
+- `scripts/verify_life_calc.js` 新增 DATEOVF 守卫断言存在最终日期有效性检查与溢出提示；全量 life 748/748。
+
+### 剩余限制
+- 极大天数/年数、可表示边界与恢复正常值真机复核。
