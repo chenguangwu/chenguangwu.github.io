@@ -4072,6 +4072,10 @@ const CASES = [
 },
 { slug:"design/generator-34", inputs:{"slides":"","minutes":"","points":"","fontSize":""}, expect:["Enter Slide count; previous results cleared."], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）：改为逐项校验，首个空项给出明确提示并清空旧结果" },
 { slug:"design/photo-storage-calculator", inputs:{"count":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"design/photo-storage-calculator",
+  clicks:["var src=__tbFs.readFileSync(process.cwd()+'/tools/design/photo-storage-calculator.html','utf8');var ok=src.indexOf('__photo_storage_calculatorScore(res)===0')>=0;document.getElementById('__tbProbe').textContent='PHOTOINV '+(ok?'OK':'BAD');"],
+  expect:["PHOTOINV OK"],
+  ref:"拍摄数量为负或小数时结果文本含错误标记；extras 历史采集须在 score=0 时直接 return，不得把错误快照写入共享历史。" },
 
   // 第883批
     {

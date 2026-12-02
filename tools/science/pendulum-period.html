@@ -305,11 +305,15 @@ function calcTool(){
               var __ig=__tbInputGuard(['L', 'g'],["摆长 L (m)", "重力加速度 g (m/s²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const L=num('L'), g=num('g');
             if(L<=0||g<=0){ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ 摆长 L 与重力加速度 g 必须大于 0。</div>');return;}
-            const T = 2*Math.PI*Math.sqrt(L/g);
+            // 对数空间求 sqrt(g/L)：极小 L 时 g/L 直接相除会溢出到 Infinity，
+            // 而 ω=sqrt(g/L)、T=2π/ω 在该量级仍可表示。
+            const lnRatio = Math.log(g) - Math.log(L);
+            const omega = Math.exp(0.5 * lnRatio);
+            const T = isFinite(omega) ? 2 * Math.PI / omega : Infinity;
             const __g2=dataGrid([ [__pdFmt(T,3)+' s', '周期 T = 2π√(L/g)'],
                 [__pdFmt(1/T,4), '频率 f (Hz)'],
                 [__pdFmt(T*1000,3), '周期 (ms)'],
-                [__pdFmt(Math.sqrt(g/L),4), '角频率 ω (rad/s)']
+                [__pdFmt(omega,4), '角频率 ω (rad/s)']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('L').value = 1;
@@ -323,7 +327,9 @@ function __pendulum_periodExtras(){
     if (typeof TBKit === 'undefined') return;
     var L=num('L'), g=num('g');
     if (L<=0 || g<=0) return;
-    var T = 2*Math.PI*Math.sqrt(L/g);
+    var __lnR=Math.log(g)-Math.log(L);
+    var __omega=Math.exp(0.5*__lnR);
+    var T = isFinite(__omega) ? 2*Math.PI/__omega : Infinity;
     if (!isFinite(__pendulum_periodNum('L')) || !isFinite(__pendulum_periodNum('g'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#pendulum_periodTable',{
@@ -332,7 +338,7 @@ function __pendulum_periodExtras(){
             ['周期 T = 2π√(L/g)', __pdFmt(T,3)+' s'],
             ['频率 f (Hz)', __pdFmt(1/T,4)],
             ['周期 (ms)', __pdFmt(T*1000,3)],
-            ['角频率 ω (rad/s)', __pdFmt(Math.sqrt(g/L),4)],
+            ['角频率 ω (rad/s)', __pdFmt(__omega,4)],
         ]
     });
     TBKit.history.record({L:__pendulum_periodRaw('L'), g:__pendulum_periodRaw('g'), T:T});
