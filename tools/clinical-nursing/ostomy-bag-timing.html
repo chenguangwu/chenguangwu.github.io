@@ -373,7 +373,9 @@ function calc(){
   var baseStatus = document.getElementById('baseStatus').value;
   var lastChangeStr = document.getElementById('lastChange').value;
   var checkRatio = parseFloat(document.getElementById('checkRatio').value) || 70;
-  window.__OSTOMY_TIME_INVALID=false;
+  var lastParsed = lastChangeStr ? new Date(lastChangeStr) : null;
+  var futureTime = !!(lastParsed && !isNaN(lastParsed.getTime()) && lastParsed.getTime() > Date.now() + 1000);
+  window.__OSTOMY_TIME_INVALID=futureTime;
 
   var baseInterval = baseIntervals[stomaType][outputType];
   var adjust = baseStatusAdjust[baseStatus];
@@ -408,7 +410,8 @@ function calc(){
     cdBox.style.display = 'block';
     cdText.textContent = en ? 'Change now' : '立即更换';
     cdText.style.color = 'var(--danger)';
-    warnInfo.textContent = en ? 'Baseplate eroded or leaking: change the pouch now; no future countdown or next-change estimate.' : '底盘已侵蚀或已渗漏：现在立即更换，不再给出未来倒计时或预计下次更换时间。';
+    warnInfo.textContent = (en ? 'Baseplate eroded or leaking: change the pouch now; no future countdown or next-change estimate.' : '底盘已侵蚀或已渗漏：现在立即更换，不再给出未来倒计时或预计下次更换时间。')
+      + (futureTime ? (en ? ' The entered last-change time is in the future; it is not an actual change and the plan cannot be copied until corrected.' : ' 所填上次更换时间晚于当前，不能视为实际更换；改为实际时间前不可复制计划。') : '');
     warnInfo.style.color = 'var(--danger)';
   } else if(lastChangeStr && interval > 0){
     var last = new Date(lastChangeStr);
@@ -417,7 +420,7 @@ function calc(){
       cdText.textContent = '—';
       warnInfo.textContent = en ? '⚠ Invalid last-change time; please choose it again' : '⚠ 上次更换时间无效，请重新选择';
       warnInfo.style.color = 'var(--danger)';
-    } else if(last.getTime() > Date.now() + 60000){
+    } else if(futureTime){
       window.__OSTOMY_TIME_INVALID=true;
       cdBox.style.display = 'block';
       cdText.textContent = '—';
@@ -500,7 +503,7 @@ function __ostomyEmr(){
   var bsMap={intact:['完好','Intact'],slight:['底盘翘起','Baseplate lifting'],erosion:['底盘侵蚀','Baseplate eroded'],leak:['已渗漏','Leaking']};
   var wlMap={intact:['正常更换周期','routine change cycle'],slight:['建议尽快更换（底盘已翘起）','change soon (baseplate lifting)'],erosion:['建议立即更换（底盘已侵蚀）','change immediately (baseplate eroded)'],leak:['必须立即更换（已渗漏）','must change immediately (leaking)']};
   var stL=stMap[stoma]||[stoma,stoma], otL=otMap[out]||[out,out], bsL=bsMap[status]||[status,status], wlL=wlMap[status]||['',''];
-  var ivTxt2 = ivTxt==='立即' ? (en?'immediately':'立即') : (ivTxt + (en?' days':' 天'));
+  var ivTxt2 = (ivTxt==='立即'||ivTxt==='Now') ? (en?'immediately':'立即') : (ivTxt + (en?' days':' 天'));
   __emrNote({
     boxId:'result',
     name:'造口袋更换计划',
@@ -537,7 +540,7 @@ function copyResult(){
     }
   }
   var text = en
-    ? ('Ostomy pouch change recommendation\nStoma type: ' + stomaName + '\nOutput: ' + outputName + '\nBaseplate status: ' + baseName + '\nLast change: ' + (lastStr || 'not recorded') + '\nRecommended interval: ' + (interval==='Now'||interval==='立即'?'immediately':interval+' days') + '\nExpected next change: ' + eta + '\nAlert: ' + warn + '\nGenerated: ' + new Date().toLocaleString('en-US'))
+    ? ('Ostomy pouch change recommendation\nStoma type: ' + stomaName + '\nOutput: ' + outputName + '\nBaseplate status: ' + baseName + '\nLast change: ' + (lastStr || 'not recorded') + '\nRecommended interval: ' + (interval==='Now'||interval==='立即'?'immediately':interval+' days') + '\nExpected next change: ' + eta + '\nCheck reminder: ' + checkRatio + '% of interval (user setting; not a leakage prediction)' + '\nAlert: ' + warn + '\nGenerated: ' + new Date().toLocaleString('en-US'))
     : ('造口袋更换建议\n造口类型：' + stomaName + '\n排泄物：' + outputName + '\n底盘状态：' + baseName + '\n上次更换：' + (lastStr || '未记录') + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预计下次更换：' + eta + '\n检查提醒节点：间隔 ' + checkRatio + '%（用户设置，非渗漏预测）' + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg438'));
 }
@@ -608,6 +611,7 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 var __ostomy_bag_timing_last=0,__ostomy_bag_timing_skip=false,__ostomy_bag_timing_timer=null,__ostomy_bag_timing_pending=null;
+var __OSTOMY_KEYS=['stomaType','outputType','lastChange','baseStatus','checkRatio'];
 function __ostomy_bag_timingSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -641,7 +645,8 @@ function __ostomy_bag_timingTime(t){
 function __ostomy_bag_timingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
+        var labels={stomaType:en?'Stoma':'造口类型',outputType:en?'Output':'排泄物',lastChange:en?'Last change':'上次更换',baseStatus:en?'Baseplate':'底盘状态',checkRatio:en?'Check %':'检查比例'};
+        var head=[en?'Time':'时间'].concat(keys.map(function(k){return labels[k]||k;})).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__ostomy_bag_timingTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
@@ -687,7 +692,7 @@ function __ostomy_bag_timingExtras(){
     if (typeof TBKit === 'undefined' || window.__OSTOMY_SILENT_TICK) return;
     if (__ostomy_bag_timing_skip) return;
     var snap=__ostomy_bag_timingSnap();
-    var keys=Object.keys(snap);
+    var keys=__OSTOMY_KEYS.filter(function(k){return document.getElementById(k);});
     if(!keys.length) return;
     var res=__ostomy_bag_timingResText();
     if(!res) return;
@@ -702,8 +707,15 @@ function __ostomy_bag_timingExtras(){
     },550);
 }
 
+function __ostomy_bag_timingFlush(){
+    if(!__ostomy_bag_timing_timer) return;
+    clearTimeout(__ostomy_bag_timing_timer); __ostomy_bag_timing_timer=null;
+    var p=__ostomy_bag_timing_pending; __ostomy_bag_timing_pending=null;
+    if(p){ try{ __ostomy_bag_timingCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+}
 function __ostomy_bag_timingExport(){
     if (typeof TBKit === 'undefined') return;
+    __ostomy_bag_timingFlush();
     try{
         var box=document.querySelector('#ostomy_bag_timingTable');
         if(!box||!box.querySelector('tr')){

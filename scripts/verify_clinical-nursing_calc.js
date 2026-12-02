@@ -1546,6 +1546,24 @@ const CASES = [
     ref: "造口历史保存完整结果文本并去掉通过/未通过与有效性趋势结论；旧实现截前 80 字并按错误关键词打通过标签，导出缺预警。"
   },
   {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var d=new Date(Date.now()+3600000);var q=function(x){return (x<10?'0':'')+x;};document.getElementById('lastChange').value=d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+'T'+q(d.getHours())+':'+q(d.getMinutes());document.getElementById('baseStatus').value='erosion';calc();var warn=String(document.getElementById('warnInfo').textContent);var got='';var old=ToolBox.showToast;ToolBox.showToast=function(m){got=m;};copyResult();ToolBox.showToast=old;document.getElementById('result').innerHTML+='<div>OSTFUT '+((globalThis.__OSTOMY_TIME_INVALID===true&&warn.indexOf('晚于当前')>=0&&got.indexOf('晚于当前')>=0)?'OK':'BAD '+warn.slice(0,50)+'/'+got)+'</div>';"],
+    expect: ["OSTFUT OK"],
+    ref: "未来更换时间不得当作实际更换：即使底盘侵蚀进入立即更换分支，也必须标记时间无效、提示暂停并阻止复制。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');var ok=(h.indexOf('Check reminder:')>=0&&h.indexOf('% of interval')>=0&&h.indexOf('not a leakage prediction')>=0);document.getElementById('result').innerHTML+='<div>OSTENCOPY '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["OSTENCOPY OK"],
+    ref: "英文复制必须包含所选检查比例并声明非渗漏预测；旧英文复制只写 Alert，漏掉 checkRatio 与限制说明。"
+  },
+  {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');var ok=(h.indexOf('__OSTOMY_KEYS')>=0&&h.indexOf('__ostomy_bag_timingFlush')>=0&&h.indexOf('Last change')>=0);document.getElementById('result').innerHTML+='<div>OSTCOLS '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["OSTCOLS OK"],
+    ref: "历史表与导出使用固定字段列（含上次更换），并在导出前冲刷 550ms 待保存快照；旧实现按当前快照动态列，清空字段后旧记录漏列。"
+  },
+  {
     slug: "clinical-nursing/cvc-maintenance",
     inputs: { lumens: "2", flushType: "saline", cathVol: "5", extraFlush: "-1" },
     clicks: ["calc();var neg=window.__EMR_SUM;var ntxt=document.getElementById('cvcInvalid').textContent;document.getElementById('extraFlush').value='0';calc();var zero=window.__EMR_SUM;document.getElementById('cathVol').value='25';calc();var over=window.__EMR_SUM;var otxt=document.getElementById('cvcInvalid').textContent;document.getElementById('cathVol').value='5';calc();var good=window.__EMR_SUM;document.getElementById('result').innerHTML+='<div>CVCV '+((!neg&&/附加冲管量/.test(ntxt)&&zero&&zero.ex===0&&!over&&/导管标称容积/.test(otxt)&&good)?'OK':'BAD '+JSON.stringify({n:!!neg,z:!!zero,o:!!over,g:!!good}))+'</div>';"],
