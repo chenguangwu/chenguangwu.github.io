@@ -68,3 +68,7 @@
 - 各守卫提示串为运行时按 `TBKit.util.isEn()` 双语内联，第三层字典另补了主要可见文案；未逐条穷举报错短词。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、zh-tw/）留未暂存，未纳入本批提交。
+
+## 本次静态复核（2026-12-02）
+
+二手房估价原卡要求可解释的逐项修正，`tools/realestate/assessor-second-hand.html:144,192` 起的装修选项标“+5%精装修”但实际值为 2，计算按 2% 调整。三个案例均为 4、其他调整为 0 时结果单价 4.08，而非按所选 5% 得到 4.20。估价口径需专业核验。
