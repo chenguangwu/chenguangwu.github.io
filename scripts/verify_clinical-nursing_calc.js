@@ -774,6 +774,13 @@ const CASES = [
     ref: "呼吸暂停场景：旧版落入转运通气分支且场景名回退为 apnea；现单独生成「呼吸暂停通气」摘要，使用婴儿 20-30 次/分并提示先确认无自主呼吸、核对现场评估与医嘱。"
   },
   {
+    slug: "clinical-nursing/reminder-time-1",
+    inputs: { coldDur: "20", restDur: "45", checkDur: "5" },
+    clicks: ["startSession();document.getElementById('restDur').value='25';state.remainSec=0;state.phase=PHASE.COLD;onPhaseEnd();var d=document.getElementById('result');d.innerHTML+='<div>RMREST '+((state.phase===PHASE.REST&&state.totalSec===2700&&document.getElementById('restDur').disabled)?'OK':'BAD')+'</div>';"],
+    expect: ["RMREST OK"],
+    ref: "启动时锁定 45 分钟休息方案；运行中改成 25 分钟（预览报错）到期仍按启动快照 45 分钟休息，不静默截断为 30。"
+  },
+  {
     slug: "clinical-nursing/cycle-7",
     inputs: {},
     clicks: ["active={patient:'测试患者',type:'约束带',startTs:Date.now()-3*3600*1000,alarmed:true,warned:true};renderActive();updateLiveTimer();var b=document.getElementById('activeCard').querySelector('.alarm-banner');document.getElementById('startInput').value='CYCLEALERT_'+(b?'OK':'BAD');"],

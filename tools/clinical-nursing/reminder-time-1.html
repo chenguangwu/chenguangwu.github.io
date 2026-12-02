@@ -363,7 +363,8 @@ var state = {
   lastTickTs: 0,
   checkInterval: 0,
   nextCheckAt: 0,
-  pendingCheck: false
+  pendingCheck: false,
+  plan: null
 };
 
 var RING_CIRC = 2 * Math.PI * 90; // ~565.49
@@ -417,7 +418,7 @@ function __previewPlan(){
 
 function saveTimerState(){
   try{
-    if(state.running) localStorage.setItem('tb_cold_timer_state', JSON.stringify({phase:state.phase,running:state.running,paused:state.paused,totalSec:state.totalSec,remainSec:state.remainSec,startTime:state.startTime,lastTickTs:state.lastTickTs,checkInterval:state.checkInterval,nextCheckAt:state.nextCheckAt,pendingCheck:state.pendingCheck}));
+    if(state.running) localStorage.setItem('tb_cold_timer_state', JSON.stringify({plan:state.plan,phase:state.phase,running:state.running,paused:state.paused,totalSec:state.totalSec,remainSec:state.remainSec,startTime:state.startTime,lastTickTs:state.lastTickTs,checkInterval:state.checkInterval,nextCheckAt:state.nextCheckAt,pendingCheck:state.pendingCheck}));
     else localStorage.removeItem('tb_cold_timer_state');
   }catch(e){}
 }
@@ -425,9 +426,10 @@ function restoreTimerState(){
   try{
     var d=JSON.parse(localStorage.getItem('tb_cold_timer_state')||'null');
     if(!d||!d.running) return;
-    state.phase=d.phase; state.running=true; state.paused=d.paused; state.totalSec=d.totalSec; state.remainSec=d.remainSec; state.startTime=d.startTime; state.checkInterval=d.checkInterval; state.nextCheckAt=d.nextCheckAt; state.pendingCheck=d.pendingCheck;
+    state.plan=d.plan||null;state.phase=d.phase; state.running=true; state.paused=d.paused; state.totalSec=d.totalSec; state.remainSec=d.remainSec; state.startTime=d.startTime; state.checkInterval=d.checkInterval; state.nextCheckAt=d.nextCheckAt; state.pendingCheck=d.pendingCheck;
     state.lastTickTs=d.lastTickTs||Date.now();
     if(!state.paused){ var el=Math.floor((Date.now()-state.lastTickTs)/1000); if(el>0){ state.remainSec=Math.max(0,state.remainSec-el); state.lastTickTs+=el*1000; } }
+    __lockPlanInputs(true);
     showButtons(); updateTimerDisplay(); startTicker();
     showAlert('tip-warn','⏱ 已恢复上次计时','检测到未结束的冷敷计时，已按真实时间恢复；后台/休眠期间的提醒可能已延迟，请核对实际经过时间。');
   }catch(e){}
@@ -491,6 +493,9 @@ function speakAlert(msg){
   } catch(e){}
 }
 
+function __lockPlanInputs(lock){
+  ['coldDur','restDur','checkDur'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=!!lock;});
+}
 function startSession(){
   if(state.running){
     ToolBox.showToast(i18nText('toast.msg342'), 'warning');
@@ -499,6 +504,7 @@ function startSession(){
   var p=__readPlan();
   if(!p.ok){ __previewPlan(); ToolBox.showToast(p.msg,'error'); return; }
   var coldMin=p.cold, restMin=p.rest, checkMin=p.check;
+  state.plan={cold:coldMin,rest:restMin,check:checkMin};__lockPlanInputs(true);
 
   state.phase = PHASE.COLD;
   state.running = true;
@@ -555,9 +561,9 @@ function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText
 function __reminderEmr(){
   var en=__emrEn();
   function clamp(v,mn,mx,d){ var n=parseInt(v,10); if(isNaN(n)) n=d; return Math.max(mn,Math.min(mx,n)); }
-  var cold=clamp(document.getElementById('coldDur').value,5,20,20);
-  var rest=clamp(document.getElementById('restDur').value,30,120,30);
-  var chk=clamp(document.getElementById('checkDur').value,2,15,5);
+  var cold=(state.running&&state.plan)?state.plan.cold:clamp(document.getElementById('coldDur').value,5,20,20);
+  var rest=(state.running&&state.plan)?state.plan.rest:clamp(document.getElementById('restDur').value,30,120,30);
+  var chk=(state.running&&state.plan)?state.plan.check:clamp(document.getElementById('checkDur').value,2,15,5);
   var area=(typeof selectedArea!=='undefined'&&selectedArea)?selectedArea:'额头';
   var areaEn={'额头':'Forehead','面部':'Face','颈部':'Neck','肩部':'Shoulder','肘关节':'Elbow','腕关节':'Wrist','膝关节':'Knee','踝关节':'Ankle','腰部':'Lumbar','其他':'Other'};
   var aEn=areaEn[area]||area;
@@ -623,7 +629,7 @@ function onPhaseEnd(){
     // 冷敷结束，记录一次会话
     logSession('冷敷');
     // 进入休息阶段
-    var restMin = clampInt(document.getElementById('restDur').value, 30, 120, 30);
+    var restMin = state.plan ? state.plan.rest : clampInt(document.getElementById('restDur').value, 30, 120, 30);
     state.phase = PHASE.REST;
     state.totalSec = restMin * 60;
     state.remainSec = state.totalSec;
@@ -638,6 +644,7 @@ function onPhaseEnd(){
     state.phase = PHASE.DONE;
     state.running = false;
     if(state.ticker){ clearInterval(state.ticker); state.ticker = null; }
+    __lockPlanInputs(false);
     beep(3);
     speakAlert('休息结束，可以进行下一次冷敷');
     showAlert('tip-info', '✅ 休息结束', '休息阶段已完成，如需继续冷敷请重新开始。');
@@ -685,12 +692,14 @@ function stopSession(){
   state.running = false;
   state.paused = false;
   state.phase = PHASE.IDLE;
+  __lockPlanInputs(false);
   resetTimer();
   showButtons();
   ToolBox.showToast(i18nText('toast.msg296'));
 }
 
 function resetTimer(){
+  __lockPlanInputs(false);
   var coldMin = clampInt(document.getElementById('coldDur').value, 5, 20, 20);
   state.phase = PHASE.IDLE;
   state.totalSec = coldMin * 60;
