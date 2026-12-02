@@ -704,6 +704,12 @@ const CASES = [
   },
   {
     slug: "sports/climbing-grade-converter",
+    inputs: { "grade-input": "V1" },
+    expect: ["5.10c / 5.10d"],
+    ref: "本卡：V1 同时映射 5.10c（level 10）与 5.10d（level 11）两行，旧版只取首行遗漏 5.10d；现收集全部对应并以范围展示。"
+  },
+  {
+    slug: "sports/climbing-grade-converter",
     inputs: { "grade-input": "V2" },
     expect: ["难度等级指数: 12 / 31", "YDS 5.11a"],
     ref: '注入 V2：匹配 vgrade=V2 行（level 12，进阶档）；对应 YDS=5.11a、法式=6a、英式=6a、UIAA=VII-。默认态 V8（level 23）不命中。'
@@ -1385,20 +1391,19 @@ const CASES = [
   {
     "slug": "sports/calculator-calc-time",
     "inputs": {
-      "customDist": "42",
-      "th": "42",
-      "tm": "42",
-      "ts": "42",
-      "pm": "42",
-      "ps": "42",
-      "negSplit": "42",
-      "elev": "42",
-      "distance": "10"
+      "distance": "custom",
+      "customDist": "8",
+      "th": "0",
+      "tm": "48",
+      "ts": "0",
+      "negSplit": "10",
+      "elev": "0"
     },
     "expect": [
-      "10 km 7:09:09 24:53/km 终点 10.000 km 7:09:09 42:55/km"
+      "终点 8.000 km",
+      "5:24/km"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"customDist\":\"42\",\"th\":\"42\",\"tm\":\"42\",\"ts\":\"42\",\"pm\":\"42\",\"ps\":\"42\",\"negSplit\":\"42\",\"elev\":\"42\",\"distance\":\"10\"}，输出区含「段配速 1 km 1:00:56 60:56/km 5 km 5:04:42 6…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "本卡：8 km 用时 48 min=2880s，基础配速 360s=6:00/km；负分段 10% ⇒ 后半 p2=360×0.9=324s=5:24/km；最近里程点 5 km，终点段 5→8 应按后半配速 5:24/km 计算（旧版终点行总显示全程平均 6:00/km）。"
   },
   {
     "slug": "sports/convert-29",
@@ -1748,15 +1753,15 @@ const CASES = [
   {
     "slug": "sports/sports-schedule",
     "inputs": {
-      "startDate": "abc123测试",
+      "startDate": "",
       "goal": "muscle",
       "frequency": "4",
       "duration": "45"
     },
     "expect": [
-      "周日 6/16 肩+核心 45min"
+      "请选择起始日期后再生成计划"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"startDate\":\"abc123测试\",\"goal\":\"muscle\",\"frequency\":\"4\",\"duration\":\"45\"}，输出区含「 周日 6/16 全身循环 45min · 300 kcal 中等强度训练\n4\n…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "本卡：清空起始日期后不得静默使用当天日期生成；须提示选择日期并停止生成。页面初始化会显式填入今天，仅用户清空后触发守卫。"
   },
   {
     "slug": "sports/sports-reference",
@@ -2616,8 +2621,8 @@ const CASES = [
   {
     slug: "sports/sports-schedule",
     inputs: { startDate: "2026-01-01", goal: "weight_loss" },
-    expect: ["12/29"],
-    ref: "第826批：2026-01-01 为周四，所在周周一为 2025-12-29（跨年）。现按本地年月日构造日期，正负时区均不偏移；旧 valueAsDate（UTC 午夜）在负时区会退到 12/28 所在周。"
+    expect: ["1/1"],
+    ref: "本卡：按所选日期连续生成七天，不再回退到所在周周一；2026-01-01 为周四，首列日期应为 1/1（旧版回退周一显示 12/29）。"
   },
 
   // ── 2026-12-01 sports 第1批：样本覆盖 / 零均值 CV / 时间格式 / 整数校验 / 无障碍名称 ──

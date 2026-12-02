@@ -376,18 +376,13 @@ function convert() {
   var inputVal = document.getElementById('grade-input').value;
   if (!inputVal) return;
 
-  // Find matching row(s) - use the first match for level
-  var matchedLevel = null;
-  for (var i = 0; i < GRADE_TABLE.length; i++) {
-    if (GRADE_TABLE[i][currentSys] === inputVal) {
-      matchedLevel = GRADE_TABLE[i].level;
-      break;
-    }
-  }
-  if (matchedLevel === null) {
+  // 收集所有匹配行（同一等级可能对应多行，如 V1 ↔ 5.10c/5.10d）
+  var matches=GRADE_TABLE.filter(function(r){return r[currentSys]===inputVal;});
+  if (!matches.length) {
     const __h1='<div class="result-box"><p style="color:var(--danger);">无法识别该等级</p></div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
     return;
   }
+  var matchedLevel=matches[0].level;
 
   var diffInfo = getDifficultyInfo(matchedLevel);
 
@@ -411,10 +406,10 @@ function convert() {
   html += '<div class="data-grid">';
   systems.forEach(function(sys) {
     if (sys.key === currentSys) return;
-    var val = findEquivalent(matchedLevel, sys.key);
+    var vals=equivalents(matches,sys.key);
     html += '<div class="result-grade">';
     html += '<div class="rg-name">' + sys.name + '</div>';
-    html += '<div class="rg-val">' + (val || '-') + '</div>';
+    html += '<div class="rg-val">' + (vals.length?vals.join(' / '):'—（无可靠对应）') + '</div>';
     html += '<div class="rg-desc">' + sys.desc + '</div>';
     html += '</div>';
   });
@@ -438,23 +433,11 @@ function convert() {
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
 
-function findEquivalent(level, sysKey) {
-  // Find exact match first
-  for (var i = 0; i < GRADE_TABLE.length; i++) {
-    if (GRADE_TABLE[i].level === level && GRADE_TABLE[i][sysKey]) {
-      return GRADE_TABLE[i][sysKey];
-    }
-  }
-  // Find nearest
-  var closest = null;
-  var minDiff = Infinity;
-  for (var i = 0; i < GRADE_TABLE.length; i++) {
-    if (GRADE_TABLE[i][sysKey]) {
-      var diff = Math.abs(GRADE_TABLE[i].level - level);
-      if (diff < minDiff) { minDiff = diff; closest = GRADE_TABLE[i][sysKey]; }
-    }
-  }
-  return closest;
+function equivalents(matches, sysKey) {
+  // 收集匹配行在目标体系下的全部取值并去重；无可靠对应时返回空数组（不回退邻近等级）
+  var out=[];
+  matches.forEach(function(r){var v=r[sysKey];if(v&&out.indexOf(v)<0)out.push(v);});
+  return out;
 }
 
 function copyResult() {
@@ -481,21 +464,9 @@ document.addEventListener('DOMContentLoaded', function() {
 <div class="related-tools" data-related-tools="1">
   <h3 class="related-tools-title">🔗 相关工具</h3>
   <div class="related-tools-grid">
-    <a href="../health/breath-timer.html" class="related-tool-card">
-      <span class="rt-icon">🫁</span>
-      <span class="rt-info"><span class="rt-name">呼吸计时器</span><span class="rt-desc">提供 4-7-8 呼吸法、箱式呼吸、平静呼吸等多种引导模式，按设定节奏提示吸气、屏息与呼气，帮助缓解…</span></span>
-    </a>
     <a href="../accessibility/voice-synthesis.html" class="related-tool-card">
       <span class="rt-icon">♿</span>
       <span class="rt-info"><span class="rt-name">语音合成</span><span class="rt-desc">使用浏览器报告为本地服务的语音朗读文字，动态状态与字数随界面语言显示；</span></span>
-    </a>
-    <a href="../health/rehab-timer.html" class="related-tool-card">
-      <span class="rt-icon">🦿</span>
-      <span class="rt-info"><span class="rt-name">康复训练计时器</span><span class="rt-desc">支持自定义训练项目、组数和休息时间，记录每日康复训练的计时打卡与连续坚持天数，帮助患者建立规律康复习…</span></span>
-    </a>
-    <a href="../health/stretch-generator.html" class="related-tool-card">
-      <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">拉伸动作生成器</span><span class="rt-desc">选择身体部位与训练时长，一键生成随机拉伸方案，每次动作组合各不相同，让日常拉伸锻炼更有趣味、覆盖更全…</span></span>
     </a>
     <a href="yoga-pose-generator.html" class="related-tool-card">
       <span class="rt-icon">🎲</span>
@@ -517,17 +488,17 @@ document.addEventListener('DOMContentLoaded', function() {
     <p data-zh="攀岩难度等级互转，支持 V 级抱石、YDS、法式、英式等主流系统对照(V0入门至V16顶级)，便于跨体系交流训练">攀岩难度等级互转，支持 V 级抱石、YDS、法式、英式等主流系统对照(V0入门至V16顶级)，便于跨体系交流训练</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
-      <li>基于权威健康标准计算</li>
-      <li>支持多种参数输入</li>
-      <li>提供详细的健康参考建议</li>
-      <li>健康数据不上传，隐私安全</li>
+      <li>支持 V 级抱石、YDS、法式、英式、UIAA 多体系对照</li>
+      <li>同一等级的多个对应结果一并展示为范围</li>
+      <li>体系间为近似对照，不做精确等价</li>
+      <li>纯本地计算，数据不上传，隐私安全</li>
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>日常健康监测与管理</li>
-      <li>健身计划制定参考</li>
-      <li>体检报告解读辅助</li>
-      <li>健康知识学习</li>
+      <li>跨体系交流与选线参考</li>
+      <li>攀岩训练记录与难度定级</li>
+      <li>不同地区/赛场定级对照</li>
+      <li>学习各攀岩难度等级体系</li>
     </ul>
     </div>
 </div>

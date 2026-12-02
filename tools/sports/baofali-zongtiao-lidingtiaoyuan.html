@@ -156,7 +156,7 @@
     </div>
     <div class="toolbar">
       <div id="baofali_zongtiao_lidingtiaoyuanPresets"></div>
-      <button class="btn primary" type="button" onclick="calc()">⚖️ 计算</button>
+      <button class="btn primary" type="button" onclick="saveAndCalc()">⚖️ 计算</button>
       <button class="btn" type="button" onclick="__baofali_zongtiao_lidingtiaoyuanExport()">导出明细 CSV</button>
       <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
       <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
@@ -240,6 +240,8 @@ function saveHistory(vals){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||"[]");
+    var dup=list.some(function(x){var v=x.vals||[x.a,x.b];return v.join(",")===vals.join(",");});
+    if(dup)return;
     var now=new Date();
     var item={vals:vals,time:now.toLocaleString("zh-CN",{hour:"2-digit",minute:"2-digit",second:"2-digit"})};
     list.unshift(item);
@@ -308,8 +310,9 @@ function calc(persist){
   var html='<div class="data-grid">'+items.map(function(it){return '<div class="data-card"><div class="num">'+it[0]+'</div><div class="label">'+it[1]+'</div></div>';}).join('')+'</div>';
   html+='💡 高度 h = v0²/(2g)；滞空 t = 2v0/g = 2√(2h/g)。滞空按理想抛体、起跳与落地质心等高、忽略空气阻力估算；落地屈膝或落地高度不同会使实测值偏离。简化功率 P = m·g·h/t = ½m·v₀²/t（起跳动能÷蹬伸时间）：该量未计入蹬伸阶段质心抬升所做的功，只是把起跳离地动能按蹬伸时间折算的简化指标，并非完整蹬伸平均功率，也不是测力台峰值功率；估算完整蹬伸功率还需蹬伸位移或力-速度数据。';
   box.innerHTML=html;
-  if(persist!==false&&typeof saveHistory==="function"){try{saveHistory(vals);}catch(e){}}
+  __lastVals=vals;
 }
+function saveAndCalc(){calc();if(__lastVals&&__lastVals.every(isFinite)){try{saveHistory(__lastVals);}catch(e){}}}
 function resetAll(){
   var d={v0:"3",v1:"9.8",v2:"70",v3:"0.25"};
   Object.keys(d).forEach(function(k){var e=document.getElementById(k);if(e){e.value=d[k];setInvalid(e,false);}});
