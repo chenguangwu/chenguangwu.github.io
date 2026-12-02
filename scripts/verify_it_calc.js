@@ -2133,6 +2133,20 @@ const CASES = [
     ref: "独立复算：λ^k=2³=8、e^(−2)=0.13534、k!=6 ⇒ P=8×0.13534/6=0.180（页面渲染 0.18），分步区同时给出 λ 3 = 8。默认 λ/k 与注入值不同 ⇒ 不命中。",
   },
   {
+    slug: "it/poisson-distribution",
+    inputs: { lambda: "", k: "2" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='POZMSG '+((o.indexOf('λ 必须')>=0&&o.indexOf('must be')<0)?'OK':'BAD:'+o);"],
+    expect: ["POZMSG OK"],
+    ref: "λ 为空（无效）时动态提示按当前语言输出；默认中文态应显示「λ 必须 > 0」，不残留英文 must be。",
+  },
+  {
+    slug: "it/poisson-distribution",
+    inputs: { lambda: "3", k: "" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='POZKMSG '+((o.indexOf('非负整数')>=0&&o.indexOf('non-negative')<0)?'OK':'BAD:'+o);"],
+    expect: ["POZKMSG OK"],
+    ref: "k 为空/非整数时中文态提示「非负整数」，不残留英文。",
+  },
+  {
     slug: "it/numeronym-generator",
     inputs: { input: "global navigation" },
     expect: ["navigation → n8n"],
@@ -2571,6 +2585,21 @@ const CASES = [
     inputs: { textA: "abc", textB: "xabc", compareMode: "char", tokenMode: "char" },
     expect: ["逐字符 · 差异合计 7 字符"],
     ref: "IT-N367：char 走等长逐位对比 —— 3 位全部错位（A 侧 3 差异）+ B 侧多出的首/尾字符，合计 7；与 full 的 1 构成强判别，证明「比较模式」真的改变了对齐口径。默认 compareMode=full，不命中。",
+  },
+  {
+    slug: "it/text-similarity",
+    inputs: { textB: "x" },
+    inputs: { textB: "x" },
+    clicks: ["var ta=document.getElementById('textA');ta.value='a'.repeat(20001);var tb=document.getElementById('textB');tb.value='x';calculate();var rb=document.getElementById('resultBox');var hidden=rb&&rb.style.display==='none';rb.innerHTML='SIMLONG '+(hidden?'OK':'BAD h='+(hidden?'1':'0'));"],
+    expect: ["SIMLONG OK"],
+    ref: "单侧超长（>20000 码点）配短文本时，旧乘积阈值放行；新逻辑按单侧长度与矩阵格数双重拦截，隐藏旧结果、不进 levenshtein/LCS。",
+  },
+  {
+    slug: "it/text-similarity",
+    inputs: { textA: "   ", textB: "hello world" },
+    clicks: ["document.getElementById('textA').value='   ';document.getElementById('textB').value='hello world';calculate();var rb=document.getElementById('resultBox');var hidden=rb&&rb.style.display==='none';rb.innerHTML='SIMEMPTY '+(hidden?'OK':'BAD h='+(hidden?'1':'0'));"],
+    expect: ["SIMEMPTY OK"],
+    ref: "单侧为纯空白/空串时走快速路径直接清空结果，不进入分词向量与编辑距离计算。",
   },
   {
     slug: "it/text-dedupe-sort",
@@ -3642,6 +3671,20 @@ const CASES = [
     clicks: ["calculate()"],
     expect: ["P(X ≤ 1) = 0.865"],
     ref: "指数分布 CDF F(1)=1−e⁻²=0.8647 ⇒ 0.865；默认参数不同，不命中。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "", x: "3" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='EXPZMSG '+((o.indexOf('λ 必须')>=0&&o.indexOf('must be')<0)?'OK':'BAD:'+o);"],
+    expect: ["EXPZMSG OK"],
+    ref: "λ 为空（无效）时动态提示中文态显示「λ 必须 > 0」，不残留英文 must be。",
+  },
+  {
+    slug: "it/exponential-distribution",
+    inputs: { lambda: "2", x: "" },
+    clicks: ["calculate();var o=document.getElementById('output').innerHTML;document.getElementById('__tbProbe').textContent='EXPXMSG '+((o.indexOf('x 必须')>=0&&o.indexOf('≥ 0')>=0)?'OK':'BAD:'+o);"],
+    expect: ["EXPXMSG OK"],
+    ref: "x 为空（无效）时中文态提示「x 必须 ≥ 0」。",
   },
   {
     slug: "it/exponential-distribution",
