@@ -385,6 +385,18 @@ const CASES = [
   "ref": "粗糙度留空应拒绝计算而不是默认 0；0 本身合法（光滑管）。"
 },
 {
+  "slug": "chemical/calc-pipeline-pressure-drop",
+  "inputs": { "v0": "200", "v1": "100", "v2": "1.5", "v3": "1000", "v4": "0.001", "v5": "-1" },
+  "expect": ["粗糙度 ε 须为 ≥0"],
+  "ref": "粗糙度 -1 为非法负输入：主结果拒绝并提示，且共享历史 extras 由 __pdpValid 门控不写入该无效记录。默认 v5=0.045 不命中。"
+},
+{
+  "slug": "chemical/calc-pipeline-pressure-drop",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/calc-pipeline-pressure-drop.html','utf8');var ok=h.indexOf('window.__pdpValid=false')>=0&&h.indexOf('if(!window.__pdpValid) return;')>=0;document.getElementById('__tbProbe').textContent='PDPVALID '+(ok?'OK':'BAD');"],
+  "expect": ["PDPVALID OK"],
+  "ref": "无效输入（含负/空粗糙度）置 __pdpValid=false，共享历史 extras 直接返回，不把错误提示记录为通过；有效计算后置 true。"
+},
+{
   "slug": "chemical/convert-capacity-tank",
   "clicks": ["document.getElementById('type').value='hcyl';document.getElementById('d').value='2';document.getElementById('L').value='8';document.getElementById('h').value='1';calc();document.getElementById('__tbProbe').textContent=document.getElementById('res').innerHTML"],
   "expect": ["当前液位附近每米液深增量", "27.7"],
