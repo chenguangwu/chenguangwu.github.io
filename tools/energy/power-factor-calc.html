@@ -136,6 +136,8 @@
       <p class="formula-desc">PF = P / S = cos φ。</p>
     </div>
 
+    <div class="info-box" data-zh="适用假设：按正弦稳态线性负载模型，忽略谐波与暂态；仅凭 P、S 只能确定无功大小 |Q|=√(S²−P²) 与相角绝对值 |φ|，无法判断无功是感性还是容性方向。">Assumptions: sinusoidal steady-state linear load, harmonics and transients ignored. P and S determine only the reactive-power magnitude |Q|=√(S²−P²) and |φ|; the inductive/capacitive direction cannot be determined from P and S alone.</div>
+
     <div class="input-row">
       <div>
         <label for="p">有功功率 P (kW)</label>
@@ -356,12 +358,22 @@ function resetForm(){document.getElementById('p').value = '800';
 calcTool();
 
 function __power_factor_calcNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __pfcValid(){
+    var p=num('p'),s=num('s');
+    if(!(p>0&&s>0&&p<=s)) return false;
+    var uR=__pfcRaw('u'), pf2R=__pfcRaw('pf2');
+    if(uR===''||pf2R==='') return false;
+    var u=Number(uR), pf2=Number(pf2R);
+    if(!Number.isFinite(u)||u<=0) return false;
+    if(!Number.isFinite(pf2)||pf2<=0||pf2>1) return false;
+    return true;
+}
 function __power_factor_calcExtras(){
     function __power_factor_calcRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if(!__pfcValid()){__pfcClear();return;}
     var p=num('p'),s=num('s');
     var pf=p/s;
-    if (!isFinite(__power_factor_calcNum('p')) || !isFinite(__power_factor_calcNum('s'))) { __pfcClear(); return; }
     var q=Math.sqrt(s*s-p*p);
     var u=Number(__pfcRaw('u')), pf2=Number(__pfcRaw('pf2'));
     var phaseSel=document.getElementById('phase'); var phase=phaseSel?phaseSel.value:'3';
@@ -391,8 +403,7 @@ function __power_factor_calcExtras(){
 }
 function __power_factor_calcExport(){
     if (typeof TBKit === 'undefined') return;
-    var p=num('p'),s=num('s');
-    if(!(p>0&&s>0&&p<=s)){ __pfcClear(); return; }
+    if(!__pfcValid()){ __pfcClear(); return; }
     try { TBKit.util.exportTable('#power_factor_calcTable','power-factor-calc.csv'); } catch(e){}
 }
 function __power_factor_calcPresets(){
