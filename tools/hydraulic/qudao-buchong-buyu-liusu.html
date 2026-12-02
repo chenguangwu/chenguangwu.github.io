@@ -146,12 +146,12 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="按谢才公式计算渠道断面平均流速，并与不冲流速、不淤流速参考值对比（n 取 0.025）。">Estimate the reasonable non-scouring and non-silting velocity range for a canal from section geometry and roughness, for open-channel design and scour/silt checks.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">渠道不冲不淤流速校核（本页代码口径）：v=(1÷n)×R^(2÷3)×√S（m/s，R 水力半径 m、S 渠底比降、n 糙率，vmax 不冲流速、vmin 不淤流速 m/s）。校验：R、S、n、vmax、vmin 五项必填且均须大于 0（n、vmin 为分母），否则提示并中止。判据：v&gt;vmax 为冲刷风险（放缓比降或衬砌护面）；v&lt;vmin 为淤积风险（加大比降或缩窄断面）；vmin≤v≤vmax 为不冲不淤满足。</div>
-      <p class="formula-desc">谢才—曼宁公式是明渠流速的标准算式；由水力半径与渠底比降求平均流速后，与不淤流速 0.30 m/s、不冲流速 1.50 m/s 两个参考值相比，判断渠道是否处于不冲不淤区间。</p>
+      <div class="formula-eq">渠道不冲不淤流速校核（本页代码口径）：v=(1÷n)×R^(2÷3)×√S（m/s，R 水力半径 m、S 渠底比降、n 糙率，vmax 不冲流速、vmin 不淤流速 m/s）。校验：R、S、n、vmax、vmin 五项必填且均须大于 0（n、vmin 为分母），否则提示并中止。适用条件：曼宁公式的 S 应为能量坡度，仅在近似均匀流时可用渠底比降代替；回水、变坡、非均匀流或断面沿程变化时须改用相应水力学方法。判据：v&gt;vmax 高于输入不冲流速（参考）；v&lt;vmin 低于输入不淤流速（参考）；vmin≤v≤vmax 仅表示落在输入阈值区间，不是完整工程校核结论。</div>
+      <p class="formula-desc">谢才—曼宁公式用于明渠均匀流近似：S 取能量坡度，只有在近似均匀流条件下才可用渠底比降代替。算出的平均流速再与用户输入的不淤/不冲参考流速比较；阈值需按渠材、泥沙与工况确定，本页不替代设计复核。</p>
     </div>
     <div class="input-row">
       <div><label for="R">水力半径 R (m)</label><input type="number" id="R" value="0.8" step="any" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 0.8"></div>
-      <div><label for="S">渠底比降 S</label><input type="number" id="S" value="0.0005" step="any" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 0.0005"></div>
+      <div><label for="S">能量坡度 S（均匀流可近似取渠底比降）</label><input type="number" id="S" value="0.0005" step="any" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 0.0005"></div>
       <div><label for="n">糙率 n</label><input type="number" id="n" value="0.025" step="0.001" min="0" oninput="calcTool()" enterkeyhint="done" placeholder="如 0.025"></div>
     </div>
     <div class="input-row">
@@ -231,12 +231,12 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 
 function __qdVerdict(v,vmax,vmin){
-  if(v>vmax) return '冲刷风险：放缓比降或衬砌护面';
-  if(v<vmin) return '淤积风险：加大比降或缩窄断面';
-  return '不冲不淤满足';
+  if(v>vmax) return '高于输入不冲流速（参考）：需复核冲刷风险';
+  if(v<vmin) return '低于输入不淤流速（参考）：需复核淤积风险';
+  return '落在输入阈值区间（参考），不等于完整工程校核';
 }
 function calcTool(){
-  var __ig=__tbInputGuard(['R','S','n','vmax','vmin'],["水力半径 R (m)","渠底比降 S","糙率 n","不冲流速 vmax (m/s)","不淤流速 vmin (m/s)"]);
+  var __ig=__tbInputGuard(['R','S','n','vmax','vmin'],["水力半径 R (m)","能量坡度 S（均匀流可近似取渠底比降）","糙率 n","不冲流速 vmax (m/s)","不淤流速 vmin (m/s)"]);
   if(__ig){ToolBox.setResult('res',__ig);document.getElementById('qudao_buchong_buyu_liusuTable').innerHTML='';document.getElementById('qudao_buchong_buyu_liusuDiff').innerHTML='';document.getElementById('qudao_buchong_buyu_liusuChart').innerHTML='';return false;}
   var R=num('R'),S=num('S'),n=num('n'),vmax=num('vmax'),vmin=num('vmin');
   var v=(1/n)*Math.pow(R,2/3)*Math.sqrt(S);
@@ -244,7 +244,8 @@ function calcTool(){
     [v.toFixed(4)+' m/s','断面平均流速 v=(1/n)R^(2/3)√S'],
     [(v/vmin).toFixed(2),'相对不淤倍数 v/vmin'],
     [(v/vmax).toFixed(3),'相对不冲倍数 v/vmax'],
-    [__qdVerdict(v,vmax,vmin),'冲淤判定']
+    [__qdVerdict(v,vmax,vmin),'与输入阈值比较（参考）'],
+    ['曼宁公式采用能量坡度并近似均匀流；回水、变坡、非均匀流或断面沿程变化时，不能直接用渠底比降替代能量坡度，也不代表完整的水力/泥沙工程校核','适用条件与使用边界']
   ]));
 }
 function resetAll(){
@@ -403,7 +404,7 @@ document.addEventListener('toolbox:langchange',function(){try{ __qudao_buchong_b
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p>输入渠道断面与糙率，估算不冲不淤的合理流速区间，用于明渠设计与防冲刷/防淤积校核参考。</p>
+    <p>输入渠道断面与糙率，按曼宁均匀流近似估算平均流速并与输入的不冲/不淤参考阈值比较，用于明渠初步校核；不替代完整水力学与泥沙论证。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>纯前端处理，数据不上传服务器</li>
