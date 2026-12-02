@@ -96,3 +96,7 @@
 - `i18n/tools/en/surveying/calc-1.json`
 - `i18n/tools/en/surveying/scale-converter.json`
 - `i18n/tools/content_deepdive.json`（analysis-cycle 深度解析公式口径）
+
+## 复核发现（固定快照 e8a036e0）
+
+- `tools/surveying/analysis-cycle.html:258-262,297` 接受 `-3x` 等非法后缀作为数值；`tools/surveying/scale-converter.html:258-305` 缺少正反算“带入结果”入口。详见同目录原卡；本次静态检查，工程判据须专业核验。
