@@ -17,3 +17,24 @@
 - `tools/ai/augmentation-multiplier.html:115,264-269`、`tools/ai/best-epoch.html:115,265-269`、`tools/ai/attention-head-dim.html:116,264-271`：公式仍声称空值按 0 或无强校验，实际要求必填并校验。
 - `tools/ai/attention-flops.html:163-167,269-273` 及 `i18n/tools/content_deepdive.json:12342-12349`：深度算例仍用 2S²d 加投影项，而实际只算 4S²d；S=d=1024 时单层分别约 6.4×10⁹ 与 4.295×10⁹ FLOPs。
 - 仅静态核对，未运行页面。
+
+## 修复记录（2026-12-02）
+
+### 原问题
+1. steps-per-epoch：指南算例仍按 ⌈50000/64⌉=782 步（未除 GPU 数），代码为全局批量 ⌈N/(batch×GPU)⌉=196 步/轮。
+2. epoch-time：页面 desc/指南仍按步数÷吞吐、每步 50ms 模型；代码为逐轮 ceil 后×轮数、补齐样本量÷吞吐(样本/秒)。
+3. augmentation-multiplier / best-epoch / attention-head-dim：公式仍称无强校验、空值按 0 兜底；实际必填并校验整数/非负。
+4. attention-flops：深度算例混入页面未计算的投影项（2S²d+4Sd²≈6.4×10⁹）；代码只算自注意力 4S²d。
+
+### 修复位点
+- `guides/steps-per-epoch-guide.html` + guide json：示例改全局批量 256、196 步/轮。
+- `tools/ai/epoch-time.html` desc、`guides/epoch-time-guide.html` meta 与算例、guide json：改补齐样本量÷吞吐口径；新例 10000/32/3 轮/800 样本/s → 313 步/轮、939 步、补齐 30048 样本≈37.6s（node 复算 30048/800/3600≈0.01043h）。
+- 三页 formula-eq 校验口径改为拒绝计算；同步 `i18n/tools/en/ai/{augmentation-multiplier,best-epoch,attention-head-dim}.json`。
+- `tools/ai/attention-flops.html` 场景条目与算例、`content_deepdive.json`、en dict：去掉投影项，单层 4·S²·d，S=d=1024≈4.30×10⁹ FLOPs，12 层≈5.15×10¹⁰（node 复算 4×1024²×1024=4.295e9，×12=5.154e10）。
+
+### 验证证据
+- ai verify：calc 154/154；STEPGUIDE/EPOCHDOC/VALDOC/FLOPSDOC 源码探针 OK。
+- 改动 JSON 全部 JSON.parse 通过。
+
+### 剩余限制
+- epoch-time 并行效率系数（0.7–0.9）仍为经验提示，未接入计算；多卡加速比未建模。
