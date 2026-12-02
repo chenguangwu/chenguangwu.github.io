@@ -227,6 +227,7 @@ const CASES = [
 { slug:"property/energy", clicks:["document.getElementById('multiMode').value='ratio';collectMulti=function(){return [{name:'A',areaRaw:'1',area:1,ratioRaw:'50',ratio:50},{name:'B',areaRaw:'1',area:1,ratioRaw:'50.000000001',ratio:50.000000001}]};calcMulti();var t=document.getElementById('multiRes').innerHTML;document.getElementById('__tbProbe').textContent='ENRDEC9 '+((t.indexOf('最多 2 位小数')>=0)?'OK':'BAD');"], expect:["ENRDEC9 OK"], ref:"50.000000001% 明确超出两位小数，虽与 50 的浮点差在 1e-6 内也必须拒绝，不得归一化后按 50/50 分摊。" },
 { slug:"property/energy", clicks:["document.getElementById('multiMode').value='ratio';collectMulti=function(){return [{name:'A',areaRaw:'1',area:1,ratioRaw:'33.33',ratio:33.33},{name:'B',areaRaw:'1',area:1,ratioRaw:'33.33',ratio:33.33},{name:'C',areaRaw:'1',area:1,ratioRaw:'33.34',ratio:33.34}]};calcMulti();var t=document.getElementById('multiRes');document.getElementById('__tbProbe').textContent='ENRLEGAL '+((t.querySelectorAll('tbody tr').length===3&&t.innerHTML.indexOf('最多 2 位小数')<0)?'OK':'BAD');"], expect:["ENRLEGAL OK"], ref:"合法两位小数 33.33+33.33+33.34=100.00 必须放行，按分精确分配且差额为 0。" },
 { slug:"property/report-manager", inputs:{data:"A,,1000,2000"}, expect:["字段数 4 个","应为 3 个"], forbidden:["收入合计： 1000.00"], ref:"连续逗号必须保留空字段并报字段数错误，不能把金额左移后继续生成报表。" },
+{ slug:"property/report-manager", inputs:{data:"A, 1000, 2000"}, expect:["收入合计： 1000.00","支出合计： 2000.00"], ref:"明确分隔符后的空格属字段内部空白，金额字段 trim 后应接受；不得因空格拒绝合法行。" },
 {
   "slug": "property/shared-area",
   "inputs": {
