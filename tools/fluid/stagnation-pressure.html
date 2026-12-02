@@ -256,10 +256,12 @@ function calcTool(){
             var __ig=__tbInputGuard(['p','rho','v'],['静压 p (Pa)','密度 ρ (kg/m³)','流速 v (m/s)']);if(__ig){__tbClear(['stagnation_pressureTable','stpChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const p=num('p'),rho=num('rho'),v=num('v');
             const p0=p+0.5*rho*v*v;
+            // 驻点压比 p0/p 以静压 p 为分母：p=0 时比值无定义，标「—」，不得用 1 代替分母伪造有限压比。
+            const __ratioTxt=(p===0)?'—':(p0/p).toFixed(4);
             const __g1=dataGrid([
                 [p0.toFixed(1),'驻点压力 p₀ (Pa)'],
                 [(0.5*rho*v*v).toFixed(1), '动压 q (Pa)'],
-                [(p0/(p||1)).toFixed(4), '驻点压比 p0/p']
+                [__ratioTxt, '驻点压比 p0/p']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('p').value = '101325';
@@ -281,7 +283,7 @@ function __stagnation_pressureExtras(){
         rows: [
             ['驻点压力 p₀ (Pa)', p0.toFixed(1)],
             ['动压 q (Pa)', (0.5*rho*v*v).toFixed(1)],
-            ['驻点压比 p0/p', (p0/(p||1)).toFixed(4)],
+            ['驻点压比 p0/p', (p===0)?'—':(p0/p).toFixed(4)],
         ]
     });
     TBKit.history.record({p:__stagnation_pressureRaw('p'), rho:__stagnation_pressureRaw('rho'), v:__stagnation_pressureRaw('v'), p0:p0});
@@ -356,7 +358,7 @@ function __stpSweep(){
     var vv=vs[k], p0=p+0.5*rho*vv*vv;
     labels.push(vv.toFixed(0));
     dP.push(Math.round(p0/1000*1000)/1000);
-    dR.push(Math.round(p0/p*10000)/10000);
+    dR.push(p===0?null:Math.round(p0/p*10000)/10000);
   }
   return {labels:labels,dP:dP,dR:dR};
 }
