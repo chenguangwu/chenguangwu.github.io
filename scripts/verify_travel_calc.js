@@ -14,6 +14,12 @@ const CASES = [
   "ref": "（2026-09-24 曾判「静态无 input/select/textarea ⇒ 结构性不可注入」，本批次推翻）无静态控件属实，但 tick() 只算 `DURATION-(Date.now()-startTime)/1000` 再写 #time ⇒ 倒推 startTime 即可控制读数，无需 start()（start() 会 setInterval，桩下进程不退出）。硬编码 startTime 前移 15 秒 ⇒ left=15.0 ⇒ #time = 「15.0s」；默认态 #time = 「30s」（reset() 写 DURATION+'s'，无 toFixed）⇒ 两态必然区分。旧锚「30.0s」恰是默认读数，判别力 0，已弃。"
 },
 {
+  "slug": "travel/aim-trainer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/aim-trainer.html','utf8');var ok=h.indexOf('let hits,expired,emptyClick,spawned,state')>=0&&h.indexOf('const hitRate=spawned>0?Math.round(hits/spawned*100)')>=0&&h.indexOf('reactionTimes.push(Date.now()-born)')>=0&&h.indexOf('aim_best')>=0&&h.indexOf('id=\"emptyClick\"')>=0;document.getElementById('__tbProbe').textContent='AIMSPLIT '+(ok?'OK':'BAD');"],
+  "expect": ["AIMSPLIT OK"],
+  "ref": "超时目标与空击分别计数，命中率分母为出现目标数、点击准确率分母为命中+空击，结束时统计剩余目标；记录各次反应时间并给出平均反应，本机最佳命中数持久化可重置。阈值（250ms 优秀）沿用页面既有口径；重复空击与最后一刻目标边界真机复核。源码守卫断言。"
+},
+{
   "slug": "travel/business-name-generator",
   "inputs": {
     "count": "15"
