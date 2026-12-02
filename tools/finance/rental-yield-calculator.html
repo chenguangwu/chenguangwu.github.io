@@ -849,6 +849,34 @@ function clearCompare(){
 }
 
 function __ryIsEn(){ return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+// 与主计算同口径的贷款月供模型：年限按整月换算（四舍五入），零利率单独分支；供 calc 与导出复用。
+function __ryLoanMath(loanAmount, loanRatePct, loanYears, loanType){
+  var monthlyRate=loanRatePct/100/12;
+  var months=Math.round(loanYears*12);
+  var out={monthlyPayment:0,firstPayment:0,lastPayment:0,avgPayment:0,paymentStep:0,totalInterest:0,months:months,monthlyRate:monthlyRate};
+  if(loanAmount<=0) return out;
+  if(monthlyRate===0){
+    out.monthlyPayment=loanAmount/months;
+    out.firstPayment=out.lastPayment=out.avgPayment=out.monthlyPayment;
+    out.paymentStep=0; out.totalInterest=0;
+    return out;
+  }
+  if(loanType==='equal'){
+    out.monthlyPayment=loanAmount*monthlyRate*Math.pow(1+monthlyRate,months)/(Math.pow(1+monthlyRate,months)-1);
+    out.firstPayment=out.lastPayment=out.avgPayment=out.monthlyPayment;
+    out.paymentStep=0;
+    out.totalInterest=out.monthlyPayment*months-loanAmount;
+  } else {
+    var principalPart=loanAmount/months;
+    out.firstPayment=principalPart+loanAmount*monthlyRate;
+    out.lastPayment=principalPart+principalPart*monthlyRate;
+    out.paymentStep=loanAmount*monthlyRate/months;
+    out.avgPayment=(out.firstPayment+out.lastPayment)/2;
+    out.monthlyPayment=out.firstPayment;
+    out.totalInterest=(months+1)*loanAmount*monthlyRate/2;
+  }
+  return out;
+}
 function __ryExport(){
   if(typeof TBKit==='undefined')return;
   var price=(parseFloat(document.getElementById('price').value)||0)*10000;
@@ -870,26 +898,32 @@ function __ryExport(){
   var grossYield=yearlyRent/price*100;
   var netYield=netYearlyIncome/price*100;
   var paybackYears=netYield>0?(price/netYearlyIncome):Infinity;
-  var monthlyPayment=0,cashFlow=netMonthlyIncome,loanAmount=0;
+  var monthlyPayment=0,cashFlow=netMonthlyIncome,loanAmount=0,loanType='equal';
   if(loanEnabled){
-    var loanRatio=parseFloat(document.getElementById('loanRatio').value)||0;
-    var loanRate=(parseFloat(document.getElementById('loanRate').value)||0)/100;
-    var loanYears=parseInt(document.getElementById('loanYears').value)||30;
-    var loanType=document.getElementById('loanType').value;
+    var lrRaw=String(document.getElementById('loanRatio').value==null?'':document.getElementById('loanRatio').value).trim();
+    var loanRatio=lrRaw===''?NaN:parseFloat(lrRaw);
+    var lrateRaw=String(document.getElementById('loanRate').value==null?'':document.getElementById('loanRate').value).trim();
+    var loanRatePct=lrateRaw===''?NaN:parseFloat(lrateRaw);
+    var lyRaw=String(document.getElementById('loanYears').value==null?'':document.getElementById('loanYears').value).trim();
+    var loanYears=lyRaw===''?NaN:parseFloat(lyRaw);
+    loanType=document.getElementById('loanType').value;
+    if(!isFinite(loanRatio)||loanRatio<0||loanRatio>100){ ToolBox.showToast('贷款比例应在 0–100% 之间，导出已阻止','warning'); return; }
+    if(!isFinite(loanRatePct)||loanRatePct<0){ ToolBox.showToast('贷款年利率不能为负数，导出已阻止','warning'); return; }
+    if(!isFinite(loanYears)||loanYears<=0){ ToolBox.showToast('贷款年限必须大于 0，导出已阻止','warning'); return; }
     loanAmount=price*loanRatio/100;
-    var mr=loanRate/12, months=loanYears*12;
-    if(loanType==='equal'){ monthlyPayment=loanAmount*mr*Math.pow(1+mr,months)/(Math.pow(1+mr,months)-1); }
-    else { monthlyPayment=loanAmount/months+loanAmount*mr; }
+    var lm=__ryLoanMath(loanAmount,loanRatePct,loanYears,loanType);
+    if(lm.months<1){ ToolBox.showToast('贷款年限按整月换算后不足 1 个月，导出已阻止','warning'); return; }
+    monthlyPayment=lm.monthlyPayment;
     cashFlow=netMonthlyIncome-monthlyPayment;
   }
   var en=__ryIsEn();
   var rows=[];
   if(en){
     rows=[['Total price',ToolBox.formatNumber(price,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Area',area+' m²'],['Monthly rent',ToolBox.formatNumber(monthlyRent,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Yearly rent',ToolBox.formatNumber(yearlyRent,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Yearly expense',ToolBox.formatNumber(yearlyExpense,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Yearly net income',ToolBox.formatNumber(netYearlyIncome,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Gross yield',grossYield.toFixed(2)+'%'],['Net yield',netYield.toFixed(2)+'%'],['Payback period',(isFinite(paybackYears)?paybackYears.toFixed(1)+' 年':'∞')]];
-    if(loanEnabled){rows.push(['Monthly payment',ToolBox.formatNumber(monthlyPayment,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Cash flow after payment',ToolBox.formatNumber(cashFlow,0)+' 元/月'],['Loan amount',ToolBox.formatNumber(loanAmount/10000,0)+' 万']);}
+    if(loanEnabled){rows.push([loanType==='principal'?'First-month payment':'Monthly payment',ToolBox.formatNumber(monthlyPayment,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['Cash flow after payment',ToolBox.formatNumber(cashFlow,0)+' 元/月'],['Loan amount',ToolBox.formatNumber(loanAmount/10000,0)+' 万']);}
   } else {
     rows=[['总价',ToolBox.formatNumber(price,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['面积',area+' m²'],['月租金',ToolBox.formatNumber(monthlyRent,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['年租金',ToolBox.formatNumber(yearlyRent,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['年总支出',ToolBox.formatNumber(yearlyExpense,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['年净收入',ToolBox.formatNumber(netYearlyIncome,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['毛回报率',grossYield.toFixed(2)+'%'],['净回报率',netYield.toFixed(2)+'%'],['投资回收期',(isFinite(paybackYears)?paybackYears.toFixed(1)+' 年':'∞')]];
-    if(loanEnabled){rows.push(['月供',ToolBox.formatNumber(monthlyPayment,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['月供后现金流',ToolBox.formatNumber(cashFlow,0)+' 元/月'],['贷款金额',ToolBox.formatNumber(loanAmount/10000,0)+' 万']);}
+    if(loanEnabled){rows.push([loanType==='principal'?'首月月供':'月供',ToolBox.formatNumber(monthlyPayment,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")],['月供后现金流',ToolBox.formatNumber(cashFlow,0)+' 元/月'],['贷款金额',ToolBox.formatNumber(loanAmount/10000,0)+' 万']);}
   }
   var t=document.getElementById('ryTable'); if(!t)return;
   var tb=t.querySelector('tbody'); tb.innerHTML='';

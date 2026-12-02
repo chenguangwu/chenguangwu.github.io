@@ -3388,7 +3388,7 @@ const CASES = [
       "years": "42"
     },
     "expect": [
-      "年份 年初金额 当年通胀 年末购买力 累计缩水 第1年 ¥42.00 ¥12.42 ¥29.58 29.58%"
+      "年份 年初金额 当年变化（负=购买力增加） 年末购买力 累计变化 第1年 ¥42.00 ¥12.42 ¥29.58 29.58%"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"amt\":\"42\",\"rate\":\"42\",\"years\":\"42\"}，正向表格首行应为「年初 42.00 → 年末 29.58」，缩水 12.42（29.58%）。旧期望串是反向分支的递增序列（靠兜底 switchMode() 污染命中）；反向公式修正后须改锚正向首行。默认态 100,000/3%/20 年 ⇒ 不命中。"
   },
@@ -5939,6 +5939,13 @@ const CASES = [
     ref: "第939批：空置月数留空不再静默按 0（全年满租）；显式 0 合法，空串提示。",
   },
   {
+    slug: "finance/rental-yield-calculator",
+    inputs: { price: "120", rent: "5000", loanRatio: "100", loanRate: "0", loanYears: "10" },
+    clicks: ["loanEnabled=true;var lm=__ryLoanMath(1200000,0,10,'equal');var exSrc=String(__ryExport);var ok=lm.months===120&&Math.abs(lm.monthlyPayment-10000)<0.01&&lm.totalInterest===0&&exSrc.indexOf('__ryLoanMath')>=0;document.getElementById('__tbProbe').textContent='RYZERO '+(ok?'OK':'BAD m='+lm.months+' p='+lm.monthlyPayment);"],
+    expect: ["RYZERO OK"],
+    ref: "C片 导出复用主计算整月与零利率口径：贷款 120 万（price 120 万 × 100%）、0% 利率、10 年等额本息，months=Math.round(10×12)=120，零利率月供 = 1,200,000/120 = **10,000 元**、总利息 0；旧导出用 parseInt 年限且等额本息无零利率分支，0/0 出 NaN。探针直接断言复用模型 __ryLoanMath 与导出源码引用；默认 4.2% 30 年 ⇒ 不命中。",
+  },
+  {
     slug: "finance/insurance-calculator",
     inputs: { lv_age: "60", lv_retire: "60", lv_income: "20", lv_growth: "3", lv_consume: "30", lv_discount: "5" },
     clicks: ["switchMethod('life-value');calc();"],
@@ -6556,6 +6563,20 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["年通胀率须大于 -100%"],
     ref: "第947批：-100% 使价格因子为 0，必须明确拒绝而不是输出 Infinity/0 折现；默认 3% 不命中。",
+  },
+  {
+    slug: "finance/inflation-calculator",
+    inputs: { amt: "100000", rate: "3", years: "20" },
+    clicks: ["switchMode('backward');var exSrc=String(__inflation_calculatorExtras);var rSrc=String(__inflation_calculatorRender);var ok=mode==='backward'&&exSrc.indexOf('__tbMode=mode')>=0&&exSrc.indexOf('rec.__tbMode')>=0&&rSrc.indexOf('rec.__tbMode')>=0;document.getElementById('__tbProbe').textContent='INFMOD '+(ok?'OK':'BAD mode='+mode);"],
+    expect: ["INFMOD OK"],
+    ref: "C片 历史快照须保存计算模式：旧实现模式只存 JS 变量，正向记录在反向模式恢复时仍按反向解释。修复后 record 写入 __tbMode，历史回填先恢复模式与页签/标签再 calc()（桩环境 querySelectorAll 取不到输入、历史不落盘，故按源码守卫 + 运行时 mode 断言）。注入反向模式 ⇒ mode=backward；默认正向不命中。",
+  },
+  {
+    slug: "finance/inflation-calculator",
+    inputs: { amt: "100000", rate: "3", years: "20" },
+    clicks: ["var csv='';var err='';try{ToolBox.downloadText=function(n,c){csv=String(c);};__inflation_calculatorExport();}catch(e){err=e.message;}var lines=csv.split('\\n');var ok=lines.length===21&&lines[0].indexOf('年初金额')>=0&&lines[20].indexOf('第20年')>=0;document.getElementById('__tbProbe').textContent='INFCSV '+(ok?'OK':'BAD n='+lines.length+' err='+err+' h='+lines[0]);"],
+    expect: ["INFCSV OK"],
+    ref: "C片 明细 CSV 导出年度明细而非历史摘要：正向 100000、3%、20 年，表头含年初金额，20 行逐年数据 + 表头共 21 行，末行为第20年；旧导出走历史汇总表、结果截前 80 字。默认态不触发导出 ⇒ 零逃生。",
   },
   // ===== 第948批新增 =====
   {
