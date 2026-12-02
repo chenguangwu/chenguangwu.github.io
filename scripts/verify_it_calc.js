@@ -8852,6 +8852,63 @@ const CASES = [
     ref: "既有用例未覆盖解析器。分段结论区渲染：host example.com:8443 / port 8443 / pathname /api/v1 / origin https://example.com:8443。user:pw 属 username/password 字段、不进 host，故锚这三段 —— 既非输入回显、也不在页面源码里静态存在。锚 pSearch 会撞输入里的 ?a=1&b=%E4%B8%AD，按「禁输入回显」应避开。",
   },
   {
+    slug: "it/url-params",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-params.html','utf8');var m=h.match(/function toggleEncoding\\(\\)\\{[\\s\\S]*?\\n\\}/);document.getElementById('__tbProbe').textContent='TOGGLE '+(m&&m[0].indexOf('calcTool()')<0&&m[0].indexOf('renderUrl()')>=0?'OK':'BAD');"],
+    expect: ["TOGGLE OK"],
+    ref: "p8b 卡1：切换「值解码显示」不得再从 urlInput 重新解析覆盖参数行（否则未提交编辑、新增行、JSON 导入、重复键无提示丢失）；修复后 toggleEncoding 只遍历当前行在解码/原始形态间转换并 renderUrl，源码守卫断言其不再调用 calcTool()。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');var m=h.match(/function renderParams\\(\\)\\{[\\s\\S]*?\\n  \\}/);document.getElementById('__tbProbe').textContent='BUILDTXT '+(m&&m[0].indexOf('type=\"number\"')<0&&m[0].indexOf('ToolBox.escHtml')>=0&&m[0].indexOf('replace(/Infinity|NaN')<0?'OK':'BAD');"],
+    expect: ["BUILDTXT OK"],
+    ref: "p8b 卡2：构建页参数名/值是合法文本（含 NaN、Infinity），输入控件必须为 type=text 并走 escHtml 转义，不得对整段渲染 HTML 做数值有限性折叠；源码守卫断言参数行无 number 类型、无 Infinity/NaN 整串替换。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');document.getElementById('__tbProbe').textContent='SWAP '+(h.indexOf('if(!__urlResultValid || !document.getElementById')>=0&&h.indexOf('__urlMarkValid')>=0&&h.indexOf('交换后输出是未转换的原文')>=0?'OK':'BAD');"],
+    expect: ["SWAP OK"],
+    ref: "p8b 卡5：首屏示例结果须置有效态以便复制（__urlMarkValid(true)）；交换仅在存在有效结果时执行，交换后输出是未转换原文须置回无效（__urlResultValid=false），不能把原文当转换结果复制。源码守卫三处锚点。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');document.getElementById('__tbProbe').textContent='RFCCOPY '+(h.indexOf('空格在查询串中是 +')<0&&h.indexOf('字面加号')>=0&&h.indexOf('%2B')>=0&&h.indexOf('! ~ *')>=0?'OK':'BAD');"],
+    expect: ["RFCCOPY OK"],
+    ref: "p8b 卡3：RFC/表单编码口径须与实现一致：component 即 encodeURIComponent（保留 - _ . ! ~ * ' ( )），空格 %20、字面 + 转 %2B，+ 仅表单编码表空格；旧文案称『空格在查询串中是 +』与实现冲突。源码守卫断言旧表述移除、新口径在位。"
+  },
+  {
+    slug: "it/url-encode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encode.html','utf8');document.getElementById('__tbProbe').textContent='NORM '+(h.indexOf('id=\"sortParams\"')>=0&&h.indexOf('doSort')>=0&&h.indexOf('签名')>=0?'OK':'BAD');"],
+    expect: ["NORM OK"],
+    ref: "p8b 卡4：规范化默认不无条件排序（排序改为勾选可选项 sortParams），并在页面说明参数重排可能使依赖查询串/顺序的签名、接口、缓存键失效；重复键与空值保留，不清理路径斜杠与百分号大小写。源码守卫锚点。"
+  },
+  {
+    slug: "it/url-parser",
+    inputs: { "urlInput": "https://alice:secret@example.com/?token=abc&client_secret=z#access_token=xyz" },
+    clicks: ["parseUrl();var r=redactUrl(document.getElementById('urlInput').value);document.getElementById('__tbProbe').textContent='REDACT '+((r.indexOf('alice:secret@')<0&&r.indexOf('token=***')>=0&&r.indexOf('client_secret=***')>=0&&r.indexOf('access_token=xyz')<0&&r.indexOf('access_token=***')>=0)?'OK':'BAD '+r);"],
+    expect: ["REDACT OK"],
+    ref: "p8b 卡6：脱敏须覆盖 userinfo、白名单敏感查询参数与片段内令牌（#access_token=…）；独立复算 redactUrl：去掉 alice:secret@，token/client_secret/access_token 值置 ***，未列入白名单的参数不承诺识别。"
+  },
+  {
+    slug: "it/url-parser",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-parser.html','utf8');document.getElementById('__tbProbe').textContent='PARSER '+(h.indexOf('onchange=\"buildUrl()\"')>=0&&h.indexOf('out.href=redactUrl(out.href)')>=0&&h.indexOf('switchTab();')<0?'OK':'BAD');"],
+    expect: ["PARSER OK"],
+    ref: "p8b 卡6：① 协议 select 绑定 change→buildUrl，改协议即时刷新；② 省略凭据的 JSON 同时对 href 去 userinfo；③ 扩展历史回填不再无参调用 switchTab()（旧版访问 tab-undefined 报错吞掉、界面失效），修复后按回填字段选 parse/build 页签并重算。源码守卫锚点。"
+  },
+  {
+    slug: "it/url-encoder-advanced",
+    inputs: { "input": "A!B'C(D)E~F*G 1", "mode": "form" },
+    clicks: ["enc();"],
+    dumpIds: ["output"],
+    expect: ["A%21B%27C%28D%29E%7EF*G+1"],
+    ref: "p8b 卡8：Form 模式按 application/x-www-form-urlencoded 编码：仅 A-Za-z0-9 - _ . * 不编码，空格→+，! ' ( ) ~ 必须转义为 %21 %27 %28 %29 %7E，* 保留。node 独立复算 encodeURIComponent 后追加上述转义得同一串；旧实现仅空格→+、保留 !'()~，与表单编码集不一致。"
+  },
+  {
+    slug: "it/url-encoder-advanced",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/url-encoder-advanced.html','utf8');document.getElementById('__tbProbe').textContent='ADVCLEAR '+(h.indexOf('function clearAll(){')>=0&&h.indexOf('__qeInvalidate()')>=0&&h.indexOf('catch(e){ __qeInvalidate();')>=0?'OK':'BAD');"],
+    expect: ["ADVCLEAR OK"],
+    ref: "p8b 卡7：清空须同时清输出与查询参数表；解码异常时清掉旧输出并标记结果无效，旧结果不可再复制；输入/模式变更也标记过期。源码守卫断言 clearAll 与 catch 均走 __qeInvalidate。"
+  },
+  {
     slug: "it/env-generator",
     inputs: {},
     clicks: ["document.getElementById('formatSelect').value='env';document.getElementById('keyInput').value='APP_ENV';document.getElementById('valInput').value='production';document.getElementById('typeInput').value='string';addVariable();"],

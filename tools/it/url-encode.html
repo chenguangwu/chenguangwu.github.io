@@ -148,7 +148,7 @@
 
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">component 模式用 encodeURIComponent / decodeURIComponent，uri 模式用 encodeURI / decodeURI；查询串按参数表拼接，解析时按 &amp; 与 = 切分后逐段解码。字节变化率 = (输出字节数 − 输入字节数) ÷ 输入字节数 × 100%；字符数与 UTF-8 字节数分列展示；体积显示 &lt; 1024 显示 B、&lt; 1 MB 显示 KB、否则 MB；ASCII 表支持按行号区间筛选（如 65-90）展示</div>
-  <div class="formula-desc">按 RFC 3986 做百分号编码（percent-encoding）：非保留字符（字母数字 - _ . ~）不编码，其余转成 <b>%XX</b>（UTF-8 多字节逐字节，如中文“中”→ %E4%B8%AD）。Encode 用于放入 URL，Decode 反向还原。</div>
+  <div class="formula-desc">本工具区分两种编码模式：<b>component</b> 模式用浏览器原生 encodeURIComponent，不编码字母数字与 <code>- _ . ! ~ * ' ( )</code>，其余转成 <b>%XX</b>；<b>uri</b> 模式用 encodeURI，额外保留 <code>; / ? : @ &amp; = + $ , #</code> 等结构符。需注意 JS 原生实现与严格 RFC 3986 略有差异：RFC 非保留字符仅含字母数字与 <code>- _ . ~</code>，而 <code>! ' ( ) *</code> 在 encodeURIComponent 下不会被转义。多字节字符按 UTF-8 逐字节编码（如中文“中”→ %E4%B8%AD）。Encode 用于放入 URL，Decode 反向还原。</div>
   <ul class="formula-list">
     <li>encodeURIComponent 编码范围广，适合参数值；encodeURI 保留 / ? # 等结构符。</li>
     <li>纯前端转换，数据不上传。</li>
@@ -190,7 +190,9 @@
         <button type="button" class="btn" onclick="swapIO()">⇅ 交换</button>
         <button type="button" class="btn warning" onclick="normalizeUrl()">规范化</button>
         <button type="button" class="btn" onclick="clearAll()">清空</button>
+        <label style="margin-left:8px;"><input type="checkbox" id="sortParams"> 规范化时按参数名排序</label>
       </div>
+      <p class="tip-mini" style="color:var(--text-muted);font-size:13px;margin:4px 0 10px;">规范化会把主机名转小写并去掉 http:80 / https:443 默认端口；若勾选排序，查询参数顺序会被重排，依赖原始查询串或参数顺序的签名、接口、缓存键可能因此失效。重复参数与空值予以保留；本工具不清理路径多余斜杠，也不规范化百分号编码的大小写。</p>
 
       <label>输出结果</label>
       <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__url_encodeExport()">导出明细 CSV</button></div><textarea id="output" placeholder="结果将显示在这里..." readonly aria-label="结果将显示在这里..."></textarea> <div id="url_encodeTable"></div> <div id="url_encodeDiff"></div> <div id="url_encodeChart"></div> <div id="url_encodeHist"></div>
@@ -314,8 +316,8 @@
 <div class="dd-example"><div class="dd-ex-title">编码 &quot;a b&amp;c=1&quot;</div><div class="dd-ex-body">输入 `a b&amp;c=1` → 输出 `a%20b%26c%3D1`（空格→%20、&amp;→%26、=→%3D）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>加号 + 和 %20 一样吗？</dt><dd>在 application/x-www-form-urlencoded 中 + 表示空格，但查询串里建议统一用 %20。</dd>
-<dt>哪些字符必须编码？</dt><dd>按 RFC 3986，URL 分为保留字符（: / ? # [ ] @ ! $ &amp; ' ( ) * + , ; =）与非保留字符（字母数字与 - . _ ~）。查询参数值中的保留字符必须编码，否则会被当作结构分隔符解析；非 ASCII 字符需先按 UTF-8 编码再逐字节百分号转义。空格在查询串中是 +，在路径中应是 %20。</dd>
+<dt>加号 + 和 %20 一样吗？</dt><dd>不一样。<code>+</code> 表示空格仅出现在 application/x-www-form-urlencoded（表单提交）约定中；按 RFC 3986 的 URI 查询串，空格应写 <code>%20</code>，而字面加号需转义为 <code>%2B</code>。本工具勾选「空格编码为 +」时才按表单约定处理。</dd>
+<dt>哪些字符必须编码？</dt><dd>按 RFC 3986，URL 结构字符（: / ? # [ ] @ ! $ &amp; ' ( ) * + , ; =）在参数值中必须编码，否则会被当作分隔符；非保留字符为字母数字与 - . _ ~；非 ASCII 先按 UTF-8 编码再逐字节百分号转义。空格在 URI 中应编码为 %20；<code>+</code> 仅在表单编码约定下表示空格，作为字面加号时应编码为 %2B。</dd>
 </dl>
 </div>
 </section>
@@ -568,11 +570,13 @@
          (url.protocol === 'https:' && url.port === '443')){
         url.port = '';
       }
-      var params = Array.from(url.searchParams.entries()).sort(function(a,b){
-        return a[0].localeCompare(b[0]);
-      });
+      var entries = Array.from(url.searchParams.entries());
+      var doSort = document.getElementById('sortParams') && document.getElementById('sortParams').checked;
+      if(doSort){
+        entries.sort(function(a,b){ return a[0].localeCompare(b[0]); });
+      }
       url.search = '';
-      params.forEach(function(p){ url.searchParams.append(p[0], p[1]); });
+      entries.forEach(function(p){ url.searchParams.append(p[0], p[1]); });
       var result = url.toString();
       document.getElementById('output').value = result;
       __urlResultValid = true;
@@ -591,12 +595,16 @@
   }
 
   function swapIO(){
+    if(!__urlResultValid || !document.getElementById('output').value){
+      return ToolBox.showToast(__urlEn()?'Run encode or decode first':'请先执行编码或解码，当前无有效结果','warning');
+    }
     var input = document.getElementById('input');
     var output = document.getElementById('output');
     var tmp = input.value;
     input.value = output.value;
     output.value = tmp;
-    __urlResultValid = !!output.value;
+    // 交换后输出是未转换的原文，不能当作有效结果复制
+    __urlResultValid = false;
     onInputChange();
   }
 
@@ -816,6 +824,7 @@
   window.decodeUrl = decodeUrl;
   window.normalizeUrl = normalizeUrl;
   window.copyOutput = copyOutput;
+  window.__urlMarkValid = function(v){ __urlResultValid = !!v; };
   window.swapIO = swapIO;
   window.clearAll = clearAll;
   window.addParam = addParam;
@@ -1009,6 +1018,7 @@ function __url_encodeFirstRender(){
     var result;
     try{ result = encodeURIComponent(inp.value.trim()); }catch(e){ return; }
     out.value = result;
+    if(window.__urlMarkValid) window.__urlMarkValid(true);
     onInputChange();
   }catch(e){}
 }
@@ -1074,7 +1084,7 @@ else document.addEventListener('DOMContentLoaded', __url_encodeBoot);
       "name": "加号 + 和 %20 一样吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "在 application/x-www-form-urlencoded 中 + 表示空格，但查询串里建议统一用 %20。"
+        "text": "不一样。+ 表示空格仅出现在 application/x-www-form-urlencoded（表单提交）约定中；按 RFC 3986 的 URI 查询串，空格应写 %20，而字面加号需转义为 %2B。本工具勾选「空格编码为 +」时才按表单约定处理。"
       }
     },
     {
@@ -1082,7 +1092,7 @@ else document.addEventListener('DOMContentLoaded', __url_encodeBoot);
       "name": "哪些字符必须编码？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "按 RFC 3986，URL 分为保留字符（: / ? # [ ] @ ! $ & ' ( ) * + , ; =）与非保留字符（字母数字与 - . _ ~）。查询参数值中的保留字符必须编码，否则会被当作结构分隔符解析；非 ASCII 字符需先按 UTF-8 编码再逐字节百分号转义。空格在查询串中是 +，在路径中应是 %20。"
+        "text": "按 RFC 3986，URL 结构字符（: / ? # [ ] @ ! $ & ' ( ) * + , ; =）在参数值中必须编码，否则会被当作分隔符；非保留字符为字母数字与 - . _ ~；非 ASCII 先按 UTF-8 编码再逐字节百分号转义。空格在 URI 中应编码为 %20；+ 仅在表单编码约定下表示空格，作为字面加号时应编码为 %2B。"
       }
     }
   ]

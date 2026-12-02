@@ -29,3 +29,13 @@
 ## 默认端口 FAQ 与 URL API 规范化不一致
 
 示例和 FAQ 称显式 `:443` 保留（约 251–255、749–755 行），但 `new URL` 会将 HTTPS 默认端口规范化为空，结果依赖 `url.port`（约 335–342 行）。建议说明默认端口省略与原始输入可能不同，核验 http:80、https:443、非默认端口及结构化 FAQ。
+
+---
+
+## 修复记录（2026-12-02）
+
+**修复位点**：tools/it/url-parser.html：① copyJson 省略凭据时除删除 username/password 外，`out.href=redactUrl(out.href)` 去掉完整地址中的 userinfo；② `redactUrl()` 扩充敏感参数别名（client_secret/access_key/accesskey/secret_key/api_secret/auth_token/bearer 等），并掩码片段内令牌（#access_token=…）；③ 扩展自动快照对 urlInput 未勾选「保存完整地址」时同样走 redactUrl，结果回显先去 userinfo；④ 扩展历史回填按回填字段选 parse/build 页签并重算，不再无参 `switchTab()`；⑤ 协议 select 绑定 `onchange="buildUrl()"`；⑥ 简介/meta 去掉「解析参数可编辑增删后重装」的不实承诺，区分解析复制与独立构建；⑦ FAQ/示例纠正默认端口口径（URL API 规范化 80/443 为空，非默认端口保留）。
+
+**验证证据**：verify_it_calc.js `REDACT OK`（redactUrl 去 userinfo、三处敏感键/片段置 ***）与 `PARSER OK`（onchange 绑定、href 脱敏、无 `switchTab();` 裸调用）。定向验证通过。
+
+**剩余限制**：未列入白名单的参数名/片段键无法识别为密钥，默认记录仍可能残留其值；解析结果与构建页之间未做一键导入，仅文案如实区分。
