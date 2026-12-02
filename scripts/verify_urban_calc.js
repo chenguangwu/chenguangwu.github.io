@@ -180,6 +180,26 @@ const CASES = [
   "clicks": ["calcFloor();"],
   "expect": ["可用于楼层的高度 ≤0"],
   "ref": "限高 1.0 < 0.6+1.2=1.8 ⇒ 可用于楼层高度为负，必须停止输出。"
+},
+{
+  "slug": "urban/calc-spacing",
+  "inputs": {},
+  "clicks": ["document.getElementById('__tbProbe').textContent='DOY '+dayOfYear('2024-12-22')+'|'+dayOfYear('2023-12-22');"],
+  "expect": ["DOY 357|356"],
+  "ref": "日序必须按 UTC 日历字段计算：2024-12-22 为闰年第 357 天、2023-12-22 为第 356 天，不能因本地时区少算一天。"
+},
+{
+  "slug": "urban/calc-spacing",
+  "inputs": {},
+  "clicks": ["document.getElementById('__tbProbe').textContent='AZ '+azimuthSouth(0,23.45,0,66.55).toFixed(1)+'|'+azimuthSouth(40,-23.45,0,26.55).toFixed(1);"],
+  "expect": ["AZ -180.0|0.0"],
+  "ref": "赤道夏至正午太阳在北侧应得 ±180°，北纬 40° 冬至正午应得 0°（正南）；asin 旧式会丢失象限。"
+},
+{
+  "slug": "urban/calc-spacing",
+  "inputs": { "height": "30", "lat": "0", "date": "2024-06-21", "hours": "2" },
+  "expect": ["不适用（太阳在北侧）", "北向投影不适用于南向立面"],
+  "ref": "赤道夏至边缘时刻太阳位于东—西线以北，北向投影不适用于南向立面，不能给出负间距或冒充有效结果。"
 }
 
 ];

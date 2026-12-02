@@ -224,8 +224,11 @@ function setInvalid(el,invalid){
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 function dayOfYear(dateStr){
-  var d=new Date(dateStr);
-  var start=new Date(d.getFullYear(),0,0);
+  var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr||''));
+  if(!m) return NaN;
+  var y=+m[1],mo=+m[2],day=+m[3];
+  var d=Date.UTC(y,mo-1,day);
+  var start=Date.UTC(y,0,0);
   return Math.floor((d-start)/86400000);
 }
 // 太阳赤纬（度）
@@ -237,8 +240,11 @@ function altitude(phi, delta, h){
 }
 // 方位角偏离正南（度，正=西）
 function azimuthSouth(phi, delta, h, alt){
-  var cA=Math.cos(delta*D2R)*Math.sin(h*D2R)/Math.cos(alt*D2R);
-  return Math.asin(Math.max(-1,Math.min(1,cA)))*R2D;
+  // 先算从正北顺时针的方位，再换算为「正南 0°、向西为正」并保留象限（±180°），不能用 asin 截断到 ±90°
+  var sinA=Math.cos(delta*D2R)*Math.sin(h*D2R)/Math.cos(alt*D2R);
+  var cosA=(Math.sin(delta*D2R)-Math.sin(phi*D2R)*Math.sin(alt*D2R))/(Math.cos(phi*D2R)*Math.cos(alt*D2R));
+  var north=Math.atan2(Math.max(-1,Math.min(1,sinA)),Math.max(-1,Math.min(1,cosA)))*R2D;
+  return ((north-180+540)%360)-180;
 }
 function calc(){
   var en=PAGE_EN?true:false;
@@ -278,13 +284,14 @@ function calc(){
   // 简单日照间距 D=H/tan(altC)
   var dSimple = altC>0.01 ? H/Math.tan(altC*D2R) : Infinity;
   // 考虑方位角的北向投影 D=H*cos(az)/tan(altC)
-  var dAz = altC>0.01 ? H*Math.cos(azC*D2R)/Math.tan(altC*D2R) : Infinity;
+  var azNorth = Math.abs(azC)>90;
+  var dAz = (altC>0.01 && !azNorth) ? H*Math.cos(azC*D2R)/Math.tan(altC*D2R) : Infinity;
   // 正午阴影长度
   var shadowNoon = altNoon>0 ? H/Math.tan(altNoon*D2R) : Infinity;
   // 日照间距系数
   var coefSimple = altC>0.01 ? 1/Math.tan(altC*D2R) : Infinity;
 
-  var dateLabel=new Date(dateStr).toLocaleDateString('zh-CN',{month:'long',day:'numeric'});
+  var dateLabel=new Date(dateStr+'T00:00:00Z').toLocaleDateString('zh-CN',{timeZone:'UTC',month:'long',day:'numeric'});
 
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+delta.toFixed(2)+'°</div><div class="label">太阳赤纬 δ</div></div>'+
@@ -294,13 +301,13 @@ function calc(){
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+(isFinite(dSimple)?dSimple.toFixed(2):'不可形成有限间距')+'</div><div class="label">最小日照间距 (m)</div></div>'+
-    '<div class="data-card"><div class="num">'+(isFinite(dAz)?dAz.toFixed(2):'不可形成有限间距')+'</div><div class="label">方位修正间距 (m)</div></div>'+
+    '<div class="data-card"><div class="num">'+(isFinite(dAz)?dAz.toFixed(2):(azNorth?'不适用（太阳在北侧）':'不可形成有限间距'))+'</div><div class="label">方位修正间距 (m)</div></div>'+
     '<div class="data-card"><div class="num">'+(isFinite(coefSimple)?coefSimple.toFixed(3):'∞')+'</div><div class="label">日照间距系数</div></div>'+
     '<div class="data-card"><div class="num">'+altC.toFixed(2)+'°</div><div class="label">边缘高度角</div></div>'+
     '</div>'+
     (en?'<p style="margin-top:10px;font-size:13px;color:var(--text-light);">📅 '+dateLabel+' (latitude '+phi+'°N), target daylight '+T+' h: ensuring '+(T/2)+' h either side of noon gives a minimum spacing of about <strong>'+(isFinite(dSimple)?dSimple.toFixed(2):(en?'no finite spacing':'∞'))+' m</strong> (spacing coefficient '+(isFinite(coefSimple)?coefSimple.toFixed(3):'∞')+').</p>':'<p style="margin-top:10px;font-size:13px;color:var(--text-light);">📅 '+dateLabel+'（北纬 '+phi+'°），目标日照 '+T+' 小时：保证正午前后各 '+(T/2)+' 小时日照，所需最小间距约 <strong>'+(isFinite(dSimple)?dSimple.toFixed(2):(en?'no finite spacing':'∞'))+' m</strong>（间距系数 '+(isFinite(coefSimple)?coefSimple.toFixed(3):(en?'∞':'∞'))+'）。</p>')+
     (en?'<p style="font-size:12px;color:var(--text-muted);">⏰ Sunrise '+sunrise.toFixed(2)+' / sunset '+sunset.toFixed(2)+' (solar time)</p>':'<p style="font-size:12px;color:var(--text-muted);">⏰ 日出 '+sunrise.toFixed(2)+' 时 / 日落 '+sunset.toFixed(2)+' 时（太阳时）</p>')+
-    '<p style="font-size:12px;color:var(--text-muted);">'+(en?'The model assumes symmetry about noon, a due-south facade, a ground-level target point, one building height and no other obstructions; the northward projection applies only to a south-facing facade. Window height, facade orientation, terrain and neighboring buildings need separate correction, and the result is not a statutory daylight-compliance conclusion.':'模型按正午前后对称、正南朝向、地面目标点、单一建筑高度与无其他遮挡估算；北向投影只适用于南向立面，目标窗台高度、建筑朝向、地形与相邻建筑需另行修正，结果不构成法定日照合规结论。')+'</p>'+((atDayLength&&altC<=0.01)||!isFinite(dSimple)?'<p style="color:var(--warning);">⚠ '+(en?'The target equals the theoretical day length, the edge solar altitude is near 0 and the formula cannot produce a finite spacing; adjust the target or use professional daylight analysis.':'目标时长等于当日理论日长，边缘太阳高度角接近 0，公式无法形成有限间距；实际项目应调整目标或采用专业日照分析。')+'</p>':'');
+    '<p style="font-size:12px;color:var(--text-muted);">'+(en?'The model assumes symmetry about noon, a due-south facade, a ground-level target point, one building height and no other obstructions; the northward projection applies only when the sun stays south of the east-west line. Window height, facade orientation, terrain and neighboring buildings need separate correction, and the result is not a statutory daylight-compliance conclusion.':'模型按正午前后对称、正南朝向、地面目标点、单一建筑高度与无其他遮挡估算；北向投影只在太阳位于东—西线以南时适用，目标窗台高度、建筑朝向、地形与相邻建筑需另行修正，结果不构成法定日照合规结论。')+'</p>'+ (azNorth?'<p style="color:var(--warning);">⚠ '+(en?'The sun is north of the east-west line at the edge hour; the northward projection is not applicable to a south-facing facade, so only the unprojected spacing is shown.':'边缘时刻太阳位于东—西线以北，北向投影不适用于南向立面，因此仅显示未投影间距。')+'</p>':'')+((atDayLength&&altC<=0.01)||!isFinite(dSimple)?'<p style="color:var(--warning);">⚠ '+(en?'The target equals the theoretical day length, the edge solar altitude is near 0 and the formula cannot produce a finite spacing; adjust the target or use professional daylight analysis.':'目标时长等于当日理论日长，边缘太阳高度角接近 0，公式无法形成有限间距；实际项目应调整目标或采用专业日照分析。')+'</p>':'');
 
   // 逐时阴影长度表（太阳时 8~16 或日出日落范围内）
   var rows=[];
@@ -313,7 +320,8 @@ function calc(){
     var az=azimuthSouth(phi,delta,h,alt);
     var L=H/Math.tan(alt*D2R);
     var Ln=H*Math.cos(az*D2R)/Math.tan(alt*D2R);
-    var azStr = az>=0 ? (en?'W ':'西 ')+az.toFixed(1)+'°' : (en?'E ':'东 ')+Math.abs(az).toFixed(1)+'°';
+    var azAbs=Math.abs(az);
+    var azStr = azAbs<=90 ? (az>=0 ? (en?'W ':'西 ')+azAbs.toFixed(1)+'°' : (en?'E ':'东 ')+azAbs.toFixed(1)+'°') : (az>=0 ? (en?'NW ':'北偏西 ')+(180-azAbs).toFixed(1)+'°' : (en?'NE ':'北偏东 ')+(180-azAbs).toFixed(1)+'°');
     rows.push([hr+':00', alt.toFixed(2)+'°', azStr, L.toFixed(2)+' m', Ln.toFixed(2)+' m']);
   }
   if(rows.length){
