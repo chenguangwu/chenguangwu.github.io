@@ -5323,6 +5323,24 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-difference-calculator.html','utf8');var ok=h.indexOf('isNaN(result.getTime())')>=0&&h.indexOf('结果超出可表示日期范围')>=0;document.getElementById('__tbProbe').textContent='DATEOVF '+(ok?'OK':'BAD');"],
   expect: ["DATEOVF OK"],
   ref: "日期加减组合算术超出 Date 可表示范围时，最终日期无效即明确提示溢出并清空副结果，不再拼出 NaN 等无意义日期。源码守卫断言；极大天数/年数、可表示边界与恢复正常值复核。"
+},
+{
+  slug: "life/daily-calorie-needs",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/daily-calorie-needs.html','utf8');var ok=h.indexOf('!isFinite(bmr) || bmr <= 0')>=0&&h.indexOf('无法可靠估算')>=0;document.getElementById('__tbProbe').textContent='CALORIE '+(ok?'OK':'BAD');"],
+  expect: ["CALORIE OK"],
+  ref: "极端组合（高龄/极矮/极轻）算出非正 BMR 时停止输出负基础代谢与负热量目标，给出适用范围提示；BMR 与 TDEE 两路均加结果合理性守卫。源码守卫断言；极端组合与常见成人数据复核。"
+},
+{
+  slug: "life/bill-splitter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('(totalCents / 100).toFixed(2)')>=0&&h.indexOf('totalWithTip.toFixed(2)')<0;document.getElementById('__tbProbe').textContent='BILLROUND '+(ok?'OK':'BAD');"],
+  expect: ["BILLROUND OK"],
+  ref: "简单分摊含小费总额标题与分摊合计共用同一「分」口径 totalCents，不再用 totalWithTip.toFixed(2) 造成半分舍入与配平合计不一致。源码守卫断言；半分、小费与合计守恒复核。"
+},
+{
+  slug: "life/bill-splitter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('五成双')<0&&h.indexOf('四舍六入')<0&&h.indexOf('可设免单人')<0&&h.indexOf('最大余数法')>=0;document.getElementById('__tbProbe').textContent='BILLDOC '+(ok?'OK':'BAD');"],
+  expect: ["BILLDOC OK"],
+  ref: "修约说明与实现对齐：实际为四舍五入到分 + 最大余数配平，不再声称五成双；免单口径改为逐项模式不勾选即不参与，简单模式份数须大于 0，不设独立免单档位。源码守卫断言；中英文态与逐项/简单模式复核。"
 }
 ];
 // ---------------------------------------------------------------- main
