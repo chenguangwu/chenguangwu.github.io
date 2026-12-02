@@ -725,7 +725,7 @@ const CASES = [
   {
     slug: "life/length-converter",
     inputs: { inputVal: "175", fromUnit: "cm" },
-    expect: ["基准： 175 厘米 = 1.75 米 1,750,000,000 纳米 1,750 毫米"],
+    expect: ["基准： 175 厘米 = 1.75 米 1,750,000,000 纳米 1,750,000 微米 1,750 毫米"],
     ref: '修复判别：175cm 换算后毫米应为 1750（旧模板拼成 175000 → 实际: 1750）；锚定基准行与首个结果行紧邻形态，旧输出在中间插入 175000 故不命中'
   },
   {
@@ -3624,9 +3624,9 @@ const CASES = [
   },
   {
     slug: "life/temperature-converter",
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');document.getElementById('__tbProbe').textContent='TEMPEXP '+((src.indexOf('var exact=_lastExact, source=_lastSource')>=0&&src.indexOf('toPrecision(12)')>=0&&src.indexOf('fx(source.value)')>=0)?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');document.getElementById('__tbProbe').textContent='TEMPEXP '+((src.indexOf('var exact=_lastExact, source=_lastSource')>=0&&src.indexOf('toPrecision(12)')>=0&&src.indexOf('String(source.value)')>=0)?'OK':'BAD');"],
     expect: ["TEMPEXP OK"],
-    ref: "第907批：导出原读取显示用两位小数再反算；现用 _lastExact 内部精确值、fx(toPrecision(12)) 并单列原始输入。"
+    ref: "第907批：导出原读取显示用两位小数再反算；现用 _lastExact 内部精确值、派生值 fx(toPrecision(12))，源输入按录入原值保留直接导出。"
   },
   {
     slug: "life/generator-price",
@@ -3677,7 +3677,7 @@ const CASES = [
   },
   {
     slug: "life/length-converter",
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');document.getElementById('__tbProbe').textContent='LENZ '+((src.indexOf('Zero length is not compared')>=0&&src.indexOf('else if(v===0)')>=0&&src.indexOf('ratio>=0.1&&ratio<=10')>=0)?'OK':'BAD');"],
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');document.getElementById('__tbProbe').textContent='LENZ '+((src.indexOf('Zero length is not compared')>=0&&src.indexOf('else if(v===0)')>=0&&src.indexOf('ratio>=0.5&&ratio<=2')>=0)?'OK':'BAD');"],
     expect: ["LENZ OK"],
     ref: "第908批：0 长度不再匹配银行卡厚度，零值单独说明；远离参照时改显示最近参照倍数，仅 0.1–10 倍内使用约等号。"
   },
@@ -4990,8 +4990,8 @@ const CASES = [
 {
   slug: "life/length-converter",
   inputs: { inputVal: "1e308", fromUnit: "km" },
-  expect: ["输入的数值超出可表示范围，请减小数值或改用更小的源单位。"],
-  ref: "第962批：1e308 千米转纳米溢出；现按目标单位逐一检查有限性并明确提示。默认输入不含该提示 ⇒ 强判别。"
+  expect: ["超出可表示精度（上溢或下溢）"],
+  ref: "第962批：1e308 千米转纳米溢出；现按目标单位逐一检查有限性并拦截上溢/下溢为 0，明确提示。默认输入不含该提示 ⇒ 强判别。"
 },
 // ── life 第1批（2026-12-01）：午夜区分 / 百分比溢出 / 空日期换算 / 重量下溢 / 工作时段无效分类 ──
 {
@@ -5148,6 +5148,102 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/weight-converter.html','utf8');var ok=h.indexOf('function unitName(k)')>=0&&h.indexOf('Weight must be non-negative')>=0&&h.indexOf('namesEn')>=0;document.getElementById('__tbProbe').textContent='WEIGHTBIL '+(ok?'OK':'BAD');"],
   expect: ["WEIGHTBIL OK"],
   ref: "C片 英文结果单位与负数提示残留中文：names 表仅中文，结果行输出毫克/克/千克等中文单位，负数提示硬编码中文。修复后加英文符号名表与 unitName() 按语言选取，负数错误双语化。源码守卫断言；各源/目标单位、有效与无效输入、切语言重渲真机复核。"
+},
+{
+  slug: "life/magnet-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/magnet-converter.html','utf8');var ok=h.indexOf('T:1')>=0&&h.indexOf(\"value=\\\"T\\\"\")>=0&&h.indexOf(\"Bnames = {T:'特斯拉'\")>=0;document.getElementById('__tbProbe').textContent='MAGT '+(ok?'OK':'BAD');"],
+  expect: ["MAGT OK"],
+  ref: "C片 磁场换算缺特斯拉输入单位：B 类因子/名称/符号与下拉补 T（1 T=10000 G=1000 mT），接入现有 B 类换算。源码守卫断言；1 T 反向换算、预设与导出复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('nm: 1e-9')>=0&&h.indexOf('1 纳米')>=0;document.getElementById('__tbProbe').textContent='LENNM '+(ok?'OK':'BAD');"],
+  expect: ["LENNM OK"],
+  ref: "C片 纳米缺尺度感知：感知模块独立系数表 F 漏 nm，选纳米时参照被清空。修复后 F 补 nm:1e-9，并补原子直径量级纳米参照对象。源码守卫断言；纳米与其他单位切换真机复核。"
+},
+{
+  slug: "life/temperature-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/temperature-converter.html','utf8');var i=h.indexOf('function updateAll(');var s=h.slice(i,i+500);var ok=s.indexOf('!isFinite(f)||!isFinite(k)')>=0;document.getElementById('__tbProbe').textContent='TEMPOVF '+(ok?'OK':'BAD');"],
+  expect: ["TEMPOVF OK"],
+  ref: "C片 派生单位溢出未提示：旧版只查摄氏基准有限性，1e308°C 时华氏/兰氏为 Infinity 仍落内部结果。修复后任一派生结果非有限即按无效输入处理，不落历史/不可复制导出。源码守卫断言；边界、溢出与恢复正常输入复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var sh=h.indexOf('function saveHistory(');var ch=h.indexOf('function clearHistory(');var ss=h.indexOf('function saveHistoryStorage(');var ok=h.slice(sh,sh+700).indexOf('i18nText()')<0&&h.slice(ch,ch+300).indexOf('i18nText()')<0&&h.slice(ss,ss+200).indexOf('return true')>=0;document.getElementById('__tbProbe').textContent='UNITHIST '+(ok?'OK':'BAD');"],
+  expect: ["UNITHIST OK"],
+  ref: "C片 保存/清空历史缺反馈：旧版空调用 i18nText() 返回空串，气泡不显示；存储失败也无区分。修复后保存/清空给双语成功提示，saveHistoryStorage 返回成败，失败弹错误提示。源码守卫断言；保存、清空、空历史与存储不可用真机复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('um: 1e-6')>=0&&h.indexOf(\"value=\\\"um\\\"\")>=0&&h.indexOf('um\": 1e-6')>=0;document.getElementById('__tbProbe').textContent='LENUM '+(ok?'OK':'BAD');"],
+  expect: ["LENUM OK"],
+  ref: "C片 结果说明声称支持微米但控件无微米：factors/names/双下拉/感知表补 μm（1e-6 m）全路径支持。源码守卫断言；微米与其他单位换算、导出及语言态复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('ratio>=0.5&&ratio<=2')>=0&&h.indexOf('ratio>=0.1&&ratio<=10')<0;document.getElementById('__tbProbe').textContent='LENSENSE '+(ok?'OK':'BAD');"],
+  expect: ["LENSENSE OK"],
+  ref: "C片 尺度感知把十倍差距写成近似相等：旧版比值 0.1–10 即标「≈」。修复后仅 0.5–2 倍用近似等号，其余按最近参照并标注倍数/分数。源码守卫断言；临界比值、参照中点、极大极小与正负零复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('v !== 0 && meters === 0')>=0&&h.indexOf('meters !== 0 && factors[k] !== 0 && meters / factors[k] === 0')>=0;document.getElementById('__tbProbe').textContent='LENUNDER '+(ok?'OK':'BAD');"],
+  expect: ["LENUNDER OK"],
+  ref: "C片 极小非零值中间换算下溢成零：旧版只查 Infinity，非零输入浮点下溢为 0 仍显示。修复后换算同时拦截乘法/除法下溢为 0，超精度给提示。源码守卫断言；同单位、极小非零、科学计数法、零值与导出复核。"
+},
+{
+  slug: "life/length-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/length-converter.html','utf8');var ok=h.indexOf('String(raw * factors[from] / factors[to])')>=0&&h.indexOf('fmt(raw * factors[from] / factors[to])')<0;document.getElementById('__tbProbe').textContent='LENSWAP '+(ok?'OK':'BAD');"],
+  expect: ["LENSWAP OK"],
+  ref: "C片 交换单位时把截断后的格式化结果写回输入，多次往返损失原值。修复后交换写回浮点全精度原值，不经 fmt() 有效数字截断。源码守卫断言；大数、小数与多次往返复核。"
+},
+{
+  slug: "life/flow-rate-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/flow-rate-converter.html','utf8');var ok=h.indexOf(\"Enter a valid number.</p>\")>=0;document.getElementById('__tbProbe').textContent='FLOEMPTY '+(ok?'OK':'BAD');"],
+  expect: ["FLOEMPTY OK"],
+  ref: "C片 流量换算英文态空值/非法输入仍硬编码中文「请输入有效数值」。修复后 isNaN 分支按当前语言渲染双语空值错误。源码守卫断言；切换语言、空输入与恢复输入复核。"
+},
+{
+  slug: "life/data-rate-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/data-rate-converter.html','utf8');var ok=h.indexOf('ratio>=0.5&&ratio<=2')>=0&&h.indexOf('Math.abs(base)>=best.v')>=0&&h.indexOf(\"1/'+fmt(times)\")>=0;document.getElementById('__tbProbe').textContent='DRDIR '+(ok?'OK':'BAD');"],
+  expect: ["DRDIR OK"],
+  ref: "C片 参照倍数方向：旧版近似阈值 0.1–10 过宽，小于参照时须明确「输入为参照的 1/N、参照约为输入的 N 倍」，不可写成输入是参照的 N 倍。修复后阈值收紧到 0.5–2，并保留按大小区分比较主体的双语分支。源码守卫断言；大于、小于、接近三种情形复核。"
+},
+{
+  slug: "life/weight-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/weight-converter.html','utf8');var ok=h.indexOf('__tgtOverflow')>=0&&h.indexOf('!isFinite(base/factors[k])')>=0;document.getElementById('__tbProbe').textContent='WTEXP '+(ok?'OK':'BAD');"],
+  expect: ["WTEXP OK"],
+  ref: "C片 重量换算溢出时导出仍下载含占位 -- 的明细 CSV。修复后导出与主换算共用有效性判断：基准或任一目标上溢/下溢时弹提示、不生成占位明细。源码守卫断言；基准溢出、仅目标溢出、正常大数与空值复核。"
+},
+{
+  slug: "life/age-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/age-calculator.html','utf8');var i=h.indexOf('if(years < retireAge)');var s=h.slice(i,i+600);var ok=s.indexOf('retireDate.getFullYear() - now.getFullYear()')>=0&&s.indexOf('retireAge - years - 1')<0;document.getElementById('__tbProbe').textContent='AGERET '+(ok?'OK':'BAD');"],
+  expect: ["AGERET OK"],
+  ref: "C片 退休倒计时整月边界少算一年一月：旧版用 retireAge-years-1 与 12-months-1 反推，刚满 30 岁距 60 岁误显 29 年 11 月。修复后直接按退休目标日期减当前时刻分解剩余整年/整月。源码守卫断言；整年整月、生日时刻前后、月末与闰日复核。"
+},
+{
+  slug: "life/shoe-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/shoe-size-converter.html','utf8');var ok=h.indexOf('about 265mm foot')>=0&&h.indexOf('脚长约 265 mm')>=0&&h.indexOf('255mm')<0&&h.indexOf('255 mm')<0;document.getElementById('__tbProbe').textContent='SHOE42 '+(ok?'OK':'BAD');"],
+  expect: ["SHOE42 OK"],
+  ref: "C片 欧码 42 示例/预设脚长写 255mm，与公式 mmFromEu(42)=265mm 不一致。修复后深度示例与中英文预设统一为 265mm。源码守卫断言；选用预设后的结果与品牌楦型说明复核。"
+},
+{
+  slug: "life/bill-splitter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('rawAmt !== \\'\\'')>=0;document.getElementById('__tbProbe').textContent='AANEG '+(ok?'OK':'BAD');"],
+  expect: ["AANEG OK"],
+  ref: "C片 逐项高级分摊判断行是否有内容只看名称/参与人，漏掉金额；空名无参与人但金额为负的行被静默忽略。修复后 hasContent 纳入金额非空，有内容的负金额触发无效金额提示。源码守卫断言；空白行、合法零元行与负金额行复核。"
+},
+{
+  slug: "life/reminder-cycle",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/reminder-cycle.html','utf8');var ok=h.indexOf('var effCycle')>=0&&h.indexOf('Number(i.appl.cycle) > 0 ? Number(i.appl.cycle) : i.type.cycle')>=0;document.getElementById('__tbProbe').textContent='REMCYC '+(ok?'OK':'BAD');"],
+  expect: ["REMCYC OK"],
+  ref: "C片 导出 CSV 与 ICS 说明误用类型默认周期，未复用计算下次日期时实际生效的自定义周期。修复后两处导出均取 effCycle（自定义优先，否则类型推荐）。源码守卫断言；修改周期、恢复默认与中英文导出复核。"
+},
+{
+  slug: "life/unit-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/unit-converter.html','utf8');var ok=h.indexOf('__nfMsg')>=0&&h.indexOf('__isDbm')>=0&&h.indexOf('数值超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='UNITNF '+(ok?'OK':'BAD');"],
+  expect: ["UNITNF OK"],
+  ref: "C片 所有非有限结果都弹 dBm 正功率/不可除零提示，长度等无关分类数值溢出时误指 dBm。修复后按原因分流：仅 dBm 类别用 dBm 提示，其余分类给通用超范围双语提示。源码守卫断言；两侧输入、不同分类与恢复正常输入复核。"
 }
 ];
 // ---------------------------------------------------------------- main

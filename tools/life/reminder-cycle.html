@@ -511,7 +511,9 @@ function __applExport(){
   rows.push(en?['Appliance','Type','Cycle (days)','Last clean','Next clean','Days left','Status']
               :['家电','类型','推荐周期(天)','上次清洁','下次清洁','剩余天数','状态']);
   __applSorted().forEach(function(i){
-    rows.push([i.appl.name, en?(APPL_TYPE_EN[i.type.id]||i.type.name):i.type.name, String(i.type.cycle),
+    // 导出周期复用计算下次日期时实际生效的周期：自定义 appl.cycle 优先，否则用类型推荐周期。
+    var effCycle = Number(i.appl.cycle) > 0 ? Number(i.appl.cycle) : i.type.cycle;
+    rows.push([i.appl.name, en?(APPL_TYPE_EN[i.type.id]||i.type.name):i.type.name, String(effCycle),
                i.appl.lastClean, fmtDate(i.next), String(i.days), __applStatusLabel(i.urgency)]);
   });
   try{ TBKit.util.exportCsv('appliance-clean-plan.csv', rows); }catch(e){}
@@ -533,7 +535,8 @@ function __applExportICS(){
     var dayAfter=new Date(i.next.getFullYear(),i.next.getMonth(),i.next.getDate()+1);
     var end=__icsDate(dayAfter);
     var title=(en?'Clean ':'清洁 ')+i.appl.name;
-    var desc=(en?'Type: ':'类型：')+(en?(APPL_TYPE_EN[i.type.id]||i.type.name):i.type.name)+(en?'; cycle ':'；周期 ')+i.type.cycle+(en?' days':' 天');
+    var effCycle=Number(i.appl.cycle)>0?Number(i.appl.cycle):i.type.cycle;
+    var desc=(en?'Type: ':'类型：')+(en?(APPL_TYPE_EN[i.type.id]||i.type.name):i.type.name)+(en?'; cycle ':'；周期 ')+effCycle+(en?' days':' 天');
     lines.push('BEGIN:VEVENT');
     lines.push('UID:appl-'+i.appl.id+'-'+next+'@chenguangwu.github.io');
     lines.push('DTSTAMP:'+stamp);
