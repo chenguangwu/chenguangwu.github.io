@@ -45,3 +45,6 @@
 - 密度参考区间（陶器 1.6–2.4 g/cm³）保留为干燥致密材质量级对照，未新增具体材质阈值；超出量级对照的材质判断一律提示实测 + 专业评估。
 - 未跑全量 `scripts/run_gates.py`，未 `git push`，未合并 master。
 - 构建产物（sitemap.xml、sitemap_lastmod.json、sw.js、json/*.json、js/industry-info.js、tools/archaeology/index.html、zh-tw/）留未暂存，未纳入本批提交。
+
+## 复核失败（静态）
+- 遗物测量：`tools/archaeology/artifact-measurement.html:13,16,123,126,183,372` 仍宣称按考古测量规范记录并生成标准记录；`:225` 虽声明不构成特定标准或行业规范合规声明，但未给出支持前述宣称的可核查规范版本和条款，原卡所要求的依据或宣称调整尚未落实完整。文物保护及测量结论仍需专业核验。
