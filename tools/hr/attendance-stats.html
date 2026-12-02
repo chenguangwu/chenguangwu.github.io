@@ -157,7 +157,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="逐人统计出勤率、应扣款、加班费与全勤奖">Batch attendance rate, deductions, overtime pay and full-attendance bonus</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">出勤率 = 实际出勤天数 ÷ 应出勤天数 × 100%，实际出勤 = max(应出勤 − 旷工 − 请假, 0)（负值截 0，加班不参与计算）；应扣 = 迟到次数×迟到单价 + 早退次数×早退单价 + 旷工天数×旷工单价；加班费 = 加班小时 × 加班单价；全勤奖：无迟到/早退/旷工/请假才发放。校验：应出勤天数缺省按 1、各项扣款与单价缺省按 0 兜底，负数输入按 0 处理。判据：出勤率 ≥95 优秀、≥85 良好、≥75 合格、其余异常；有迟到/早退/旷工/请假任一记录者不得评「优秀」（封顶良好），按员工逐行评级并汇总迟到/早退/旷工/请假/加班/扣款/全勤奖/加班费。</div>
+      <div class="formula-eq">出勤率 = 实际出勤天数 ÷ 应出勤天数 × 100%，实际出勤 = max(应出勤 − 旷工 − 请假, 0)（负值截 0，加班不参与计算）；应扣 = 迟到次数×迟到单价 + 早退次数×早退单价 + 旷工天数×旷工单价；加班费 = 加班小时 × 加班单价；全勤奖：无迟到/早退/旷工/请假才发放。校验：应出勤天数须 ≥1（空值或 0 不参与计算）；各项扣款与单价缺省按 0 兜底；员工字段为负数时按 0 处理并在结果上方给出提示；旷工与请假合计超过应出勤天数时提示核对。判据：出勤率 ≥95 优秀、≥85 良好、≥75 合格、其余异常；有迟到/早退/旷工/请假任一记录者不得评「优秀」（封顶良好），按员工逐行评级并汇总迟到/早退/旷工/请假/加班/扣款/全勤奖/加班费。</div>
       <p class="formula-desc">按员工逐人统计出勤率、应扣款、加班费与全勤奖，并汇总迟到/早退/旷工/请假与费用合计。</p>
     </div>
 
@@ -292,20 +292,32 @@ function addEmp(){ emps.push({name:'新员工', late:0, early:0, absent:0, leave
 function delEmp(i){ emps.splice(i,1); renderEmps(); calc(); }
 
 function calc(){
-  var workDays = +document.getElementById('workDays').value || 1;
-  var lateFine = +document.getElementById('lateFine').value || 0;
-  var earlyFine = +document.getElementById('earlyFine').value || 0;
-  var absentFine = +document.getElementById('absentFine').value || 0;
-  var fullBonus = +document.getElementById('fullBonus').value || 0;
-  var otRate = +document.getElementById('otRate').value || 0;
+  var wdRaw = document.getElementById('workDays').value.trim();
+  var workDays = parseFloat(wdRaw);
+  var summaryEl=document.getElementById('summary'), tableEl=document.getElementById('resultTable');
+  if(wdRaw==='' || !isFinite(workDays) || workDays<1){
+    summaryEl.innerHTML='';
+    tableEl.innerHTML='<p class="tip-error">请填写 ≥1 的有效应出勤天数后再统计；0 或空值无法计算出勤率。</p>';
+    return;
+  }
+  var lateFine = Math.max(parseFloat(document.getElementById('lateFine').value)||0,0);
+  var earlyFine = Math.max(parseFloat(document.getElementById('earlyFine').value)||0,0);
+  var absentFine = Math.max(parseFloat(document.getElementById('absentFine').value)||0,0);
+  var fullBonus = Math.max(parseFloat(document.getElementById('fullBonus').value)||0,0);
+  var otRate = Math.max(parseFloat(document.getElementById('otRate').value)||0,0);
 
-  var rows = [], totalLate=0, totalEarly=0, totalAbsent=0, totalLeave=0, totalFine=0, totalOt=0, totalOtPay=0, fullCount=0, totalBonus=0;
+  var rows = [], warnings=[], totalLate=0, totalEarly=0, totalAbsent=0, totalLeave=0, totalFine=0, totalOt=0, totalOtPay=0, fullCount=0, totalBonus=0;
   emps.forEach(function(e){
-    // 负数输入按 0 处理，避免旷工/请假为负时出勤率超 100%、扣款反向增加
-    e.late=Math.max(parseFloat(e.late)||0,0);
-    e.early=Math.max(parseFloat(e.early)||0,0);
-    e.absent=Math.max(parseFloat(e.absent)||0,0);
-    e.leave=Math.max(parseFloat(e.leave)||0,0);
+    // 负数输入不静默改写：记录提示后按 0 参与计算，避免出勤率超 100%、扣款反向增加
+    ['late','early','absent','leave','ot'].forEach(function(k){
+      var v=parseFloat(e[k]);
+      if(!isFinite(v)) v=0;
+      if(v<0){ v=0; warnings.push('员工「'+(e.name||'未命名')+'」的'+({late:'迟到次数',early:'早退次数',absent:'旷工天数',leave:'请假天数',ot:'加班小时'}[k])+'为负数，已按 0 处理，请核对。'); }
+      e[k]=v;
+    });
+    if(e.absent+e.leave>workDays){
+      warnings.push('员工「'+(e.name||'未命名')+'」旷工与请假合计超过应出勤天数（'+workDays+' 天），请核对考勤记录。');
+    }
     var actualDays = workDays - e.absent - e.leave;
     if(actualDays<0) actualDays=0;
     var rate = workDays>0?(actualDays/workDays*100):0;
@@ -333,7 +345,8 @@ function calc(){
     if(isFull) fullCount++;
   });
 
-  const __g3=sCard('员工数', emps.length)+
+  var warnHtml = warnings.length ? '<p class="tip-error" style="margin:6px 0;">' + warnings.map(ToolBox.escHtml).join('<br>') + '</p>' : '';
+  const __g3=warnHtml+sCard('员工数', emps.length)+
     sCard('迟到合计', totalLate+' 次')+
     sCard('早退合计', totalEarly+' 次')+
     sCard('旷工合计', totalAbsent+' 天')+
