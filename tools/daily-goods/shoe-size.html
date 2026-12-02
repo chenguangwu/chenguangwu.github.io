@@ -256,8 +256,10 @@
 
 <script>
 var __shoe_size_valid=false;
+var __shoe_size_current=null;
 function __shoe_sizeInvalidate(){
   __shoe_size_valid=false;
+  __shoe_size_current=null;
   var t=document.getElementById('shoe_sizeTable');if(t)t.innerHTML='';
   var d=document.getElementById('shoe_sizeDiff');if(d)d.innerHTML='';
   var c=document.getElementById('shoe_sizeChart');if(c)c.innerHTML='';
@@ -292,6 +294,7 @@ function calc(){
   html += '<div class="tip-box tip-info" style="margin-top:8px;">'+(en?'These formula estimates are not brand sizes or purchase recommendations. Check the specific brand and shoe model size chart.':'以上仅为经验估算，不是品牌尺码或购买建议；请查具体品牌及鞋款的尺码表。')+'</div>';
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   __shoe_size_valid=true;
+  __shoe_size_current={len:len,cm:cm,gender:gender,cn:cn,eu:eu,usM:usM,usW:usW,uk:uk,us:us};
 }
 
 function __shoe_sizeInvalidMsg(){
@@ -488,15 +491,21 @@ function __shoe_sizeExport(){
         return;
     }
     if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    var c=__shoe_size_current;
+    if(!c) return;
+    var tmp=document.createElement('table');
+    tmp.id='shoe_sizeExportTable'; tmp.style.display='none';
+    document.body.appendChild(tmp);
     try{
-        var box=document.querySelector('#shoe_sizeTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__shoe_sizeSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __shoe_sizeRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#shoe_sizeTable','shoe-size.csv'); } catch(e){}
+        TBKit.matrix.table('#shoe_sizeExportTable',{
+            head:en?['Foot length (mm)','Gender','CN','EU','US men','US women','UK','Note']:['脚长(mm)','款式','中国码 CN','欧盟码 EU','美码 US 男','美码 US 女','英码 UK','说明'],
+            rows:[[c.len,(c.gender==='w'?(en?'Women':'女款'):(en?'Men':'男款')),c.cn.toFixed(1),c.eu,c.usM,c.usW,c.uk,en?'Formula estimate only; check the brand size chart.':'仅经验估算，请查品牌尺码表']]
+        });
+        TBKit.util.exportTable('#shoe_sizeExportTable','shoe-size.csv');
+    }catch(e){
+        if(window.ToolBox&&typeof ToolBox.showToast==='function')ToolBox.showToast(en?'Export failed':'导出失败','error');
+    }finally{ if(tmp.parentNode)tmp.parentNode.removeChild(tmp); }
 }
 function __shoe_sizePresets(){
     if (typeof TBKit === 'undefined') return;
