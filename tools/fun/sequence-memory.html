@@ -147,7 +147,8 @@
 
     <div class="status" id="status">点击"开始"按钮开始</div>
     <div class="seq-display" id="display">—</div>
-    <div class="input-pad" id="pad"></div>
+    <div class="input-pad" id="pad" aria-keyshortcuts="0 1 2 3 4 5 6 7 8 9"></div>
+    <div class="status" id="kbdHint" style="margin-top:8px"></div>
     <div class="result-box" id="output">记住数字序列并按顺序输入</div>
 <div id="__tbnExtras" style="margin-top:12px"></div>
 
@@ -248,9 +249,12 @@ function buildPad(){
     const b=document.createElement('button');
     b.className='key';
     b.textContent=i;
+    b.setAttribute('aria-label', __memEn()?('Digit '+i):('数字 '+i));
     b.onclick=()=>userClick(i);
     p.appendChild(b);
   }
+  var kh=document.getElementById('kbdHint');
+  if(kh) kh.textContent=__memEn()?'You can also press the digit keys 0–9 on the main keyboard or numpad':'也可直接按主键盘或小键盘数字键 0–9 作答';
 }
 function start(){
   reset();
@@ -317,6 +321,19 @@ function userClick(n){
     document.getElementById('status').textContent=__memEn()?'Failed!':'失败！';
   }
 }
+// 主键盘 / 小键盘数字键作答，与按钮点击走同一判定函数 userClick；忽略按键重复与表单聚焦态
+document.addEventListener('keydown',function(e){
+  if(!accepting) return;
+  if(e.repeat) return;
+  var t=e.target;
+  if(t && (t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable)) return;
+  var n=null;
+  if(/^[0-9]$/.test(e.key)){ n=parseInt(e.key,10); }
+  else if(/^Numpad([0-9])$/.test(e.code)){ n=parseInt(e.code.slice(6),10); }
+  if(n===null||isNaN(n)) return;
+  e.preventDefault();
+  userClick(n);
+});
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
   if(cur==='dark'){
