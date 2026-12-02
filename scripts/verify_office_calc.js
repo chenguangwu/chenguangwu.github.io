@@ -42,6 +42,29 @@ function mindmapStaticChecks() {
       ok: /var lead = lineText\.match\(\/\^ \{1,2\}\/\)/.test(src)
         && /mmReplaceRange\("", lineStart, lineStart \+ remove/.test(src),
     },
+    {
+      // 卡片3：导出固定编辑器版本——捕获内容后同步渲染，克隆前校验版本号与内容未变，
+      // 导出锁在 finally 释放，避免快速输入后图片清单/适应画布/克隆取自新旧两版。
+      name: "思维导图导出固定版本：同步渲染、变更中止、finally 释放导出锁",
+      ok: /var exportVersion = 0/.test(src) && /var exporting = false/.test(src)
+        && /function renderMd\(/.test(src)
+        && /token !== exportVersion \|\| editor\.value !== sourceMd/.test(src)
+        && /finally \{ exporting = false; \}/.test(src),
+    },
+    {
+      // 卡片4：默认示例与五个场景模板各备中英文内容，按当前语言取；语言切换不重写已有草稿。
+      name: "思维导图示例与场景模板中英文双份并按当前语言选择",
+      ok: /SAMPLE_ZH\s*=/.test(src) && /SAMPLE_EN\s*=/.test(src)
+        && /function currentSample\(\)/.test(src)
+        && /mdEn:/.test(src) && /window\.__mmApplyPreset/.test(src),
+    },
+    {
+      // 卡片5：快照后再有编辑，恢复前必须确认；恢复前内容保留为新快照，可再撤回，不一次丢光。
+      name: "思维导图恢复前检测后续编辑并确认，保留恢复前内容可再撤回",
+      ok: /current !== prev/.test(src)
+        && /Restoring the previous version will overwrite/.test(src)
+        && /mmSnap = \(current !== prev\) \? \{ code: current \} : null/.test(src),
+    },
   ];
 }
 const XFR_PATH = path.join(__dirname, "..", "tools", "office", "excel-formula-reference.html");
@@ -98,6 +121,21 @@ function flowchartStaticChecks() {
       ok: /indentMode\.checked = false/.test(src)
         && /e\.key !== 'Tab' \|\| !indentMode\.checked/.test(src)
         && /e\.key === 'Escape' && indentMode\.checked/.test(src),
+    },
+    {
+      // 卡片1：页面是 Mermaid 文本编辑，不得在标题/SEO/分享/LD 中承诺「拖拽节点与连线」绘图。
+      name: "流程图标题与描述不再承诺拖拽节点连线（改为 Mermaid 文本编辑口径）",
+      ok: !/拖拽节点与连线/.test(src) && !/draggable nodes/i.test(src)
+        && /Mermaid 文本代码/.test(src),
+    },
+    {
+      // 卡片2：七类图表各备中英文示例，初始化/切类型/加载示例时按当前语言取，不覆盖已有草稿。
+      name: "流程图七类示例中英文双份并按当前语言选择",
+      ok: /EXAMPLES_ZH\s*=/.test(src) && /EXAMPLES_EN\s*=/.test(src)
+        && /function currentExamples\(\)/.test(src)
+        && ["flowchart", "sequence", "gantt", "class", "state", "er", "pie"].every(function (t) {
+          return new RegExp("\\b" + t + ":").test(src);
+        }),
     },
     {
       // toBlob 在部分浏览器会同步抛异常（画布超限/被安全策略拒绝），必须包 try/catch，
@@ -330,6 +368,16 @@ const CASES = [
     "TOAST:导出失败：TypeError"
   ],
   "ref": "PNG 失败分支 ②（注入 canvas.toBlob=null，即浏览器未实现/被安全策略禁用）：try 内抛 TypeError，catch 必须用 e.name || e.message 拼提示 ⇒ 文案恰为「导出失败：TypeError」。若回归成只用 e.message，则出现「canvas.toBlob is not a function」而不匹配本串。"
+},
+{
+  "slug": "office/mindmap",
+  "markmapStub": true,
+  "inputs": {},
+  "clicks": [
+    "window.confirm=function(){return true;};var ed=document.getElementById('editor');document.getElementById('btnSample').fire('click');var snapBase=ed.value;ed.value='EDITED_AFTER_SNAPSHOT';window.confirm=function(){return false;};document.getElementById('btnUndo').fire('click');var cancelled=(ed.value==='EDITED_AFTER_SNAPSHOT');window.confirm=function(){return true;};document.getElementById('btnUndo').fire('click');var restored=(ed.value===snapBase);var keptUndo=document.getElementById('btnUndo').style.display!=='none';document.getElementById('__tbProbe').textContent='MMRESTORE '+cancelled+'|'+restored+'|'+keptUndo;",
+  ],
+  "expect": ["MMRESTORE true|true|true"],
+  "ref": "卡片5：快照后再编辑，恢复前若有后续编辑必须先确认——confirm=false 时中止且内容不变（cancelled=true）；confirm=true 后恢复到快照内容（restored=true），且恢复前内容保留为新快照、撤销入口仍在（keptUndo=true）。旧实现无确认、恢复后清空快照 ⇒ cancelled=false、keptUndo=false，必失配。"
 },
 {
   "slug": "office/mindmap",

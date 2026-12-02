@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="依据奈奎斯特抽样定理，给定带宽 B 与调制阶数 M，求无码间干扰条件下的最大比特率。">Bit Rate Nyquist</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">奈奎斯特最大码元速率 R_max = 2 × 带宽B(Hz) × log₂(电平数M)（bps，无噪理想信道上限）；另输出每赫兹码率 2log₂M、每符号比特数 log₂M 与频带利用率倒数 B ÷ max(R, 1e−9)。校验：带宽 B 与电平数 M 均为必填有效数值（必填校验壳拦截空值/非数）。判据：M 越大单符号携带比特越多，R_max 随 log₂M 仅对数增长，需靠带宽才能线性提升。</div>
+      <div class="formula-eq">模型前提：无噪声、理想带限低通信道、无码间串扰（未考虑信噪比，区别于香农容量）。码元速率（波特率）上限 R_s = 2B（baud，符号/秒）；比特率 R_b = R_s × log₂M = 2B·log₂M（bps）。每符号比特数 = log₂M；非 2 的幂电平数的 log₂M 为理论值，实际等电平调制通常取 2 的幂。校验：带宽 B 须为大于 0 的有限值；电平数 M 须为不小于 2 的整数。M 越大每符号携带比特越多，R_b 随 log₂M 仅对数增长，线性提升主要靠带宽。</div>
       <p class="formula-desc">输入带宽 B 与每个符号的电平数 M，求最大无码间串扰码率。</p>
     </div>
 
@@ -163,8 +163,8 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>R_max = 2B·log2(M)。</li>
-        <li>B=3000,M=4 → 12000 bps。</li>
+        <li>码元速率 R_s = 2B（baud）；比特率 R_b = R_s·log₂M（bps）。</li>
+        <li>B=3000 Hz、M=4：R_s=6000 baud，R_b=12000 bps。</li>
       </ul>
     </div>
   </div>
@@ -197,8 +197,8 @@
 <li>带宽 B 与每符号电平数 M 对容量的影响。</li>
 <li>对比不同调制阶数下的比特率。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">B=3000Hz、M=4</div><div class="dd-ex-body">R = 2 × 3000 × log2(4) = 6000 × 2 = 12000 bps = 12 kbps；M 升到 16 则 R 翻倍到 24 kbps。</div></div>
-<div class="dd-example"><div class="dd-ex-title">二进制情形</div><div class="dd-ex-body">若 M=2，则 R = 2B×1 = 6000 bps，电平数翻倍使速率翻倍（奈奎斯特极限内）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">B=3000Hz、M=4</div><div class="dd-ex-body">码元速率 R_s=2×3000=6000 baud；比特率 R_b=6000×log2(4)=6000×2=12000 bps=12 kbps；M 升到 16（每符号 4 bit）则 R_b=24 kbps。</div></div>
+<div class="dd-example"><div class="dd-ex-title">二进制情形</div><div class="dd-ex-body">若 M=2，每符号 1 bit，R_s=2B=6000 baud，R_b=6000 bps；码元速率不变，比特率随每符号比特数增长。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>这是香农容量吗？</dt><dd>不是，这是奈奎斯特无码间速率上限（理想信道），未考虑信噪比；香农容量另含 SNR 项。</dd>
@@ -313,12 +313,15 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['B', 'M'],["带宽 B (Hz)", "电平数 M"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const B=num('B'),M=num('M');
-            const R=2*B*Math.log2(M);
+            if(!isFinite(B)||B<=0){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 带宽 B 必须为大于 0 的有限值。</p>');return;}
+            if(!isFinite(M)||M<2||Number.isInteger(M)===false){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 电平数 M 必须为不小于 2 的整数（非 2 的幂时每符号比特数仅为理论值）。</p>');return;}
+            const Rs=2*B, R=Rs*Math.log2(M);
             const __g2=dataGrid([
-                [R.toFixed(0),'最大码率 R_max (bps)'],
+                [Rs.toFixed(0),'码元速率 R_s (baud)'],
+                [R.toFixed(0),'最大比特率 R_b (bps)'],
                 [(2*Math.log2(M)).toFixed(2), '每赫兹码率 (bps/Hz)'],
                 [(Math.log2(M)).toFixed(4), '每符号比特数'],
-                [(B/Math.max(R,1e-9)).toFixed(6), '带宽与码率比']
+                [(B/R).toFixed(6), '带宽与码率比']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('B').value = '3000';
@@ -331,16 +334,17 @@ function __bit_rate_nyquistExtras(){
     function __bit_rate_nyquistRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var B=num('B'),M=num('M');
-    var R=2*B*Math.log2(M);
-    if (!isFinite(__bit_rate_nyquistNum('B')) || !isFinite(__bit_rate_nyquistNum('M'))) return;
+    if (!isFinite(__bit_rate_nyquistNum('B')) || !isFinite(__bit_rate_nyquistNum('M')) || B<=0 || M<2 || !Number.isInteger(M)) return;
+    var Rs=2*B, R=Rs*Math.log2(M);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#bit_rate_nyquistTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['最大码率 R_max (bps)', R.toFixed(0)],
+            ['码元速率 R_s (baud)', Rs.toFixed(0)],
+            ['最大比特率 R_b (bps)', R.toFixed(0)],
             ['每赫兹码率 (bps/Hz)', (2*Math.log2(M)).toFixed(2)],
             ['每符号比特数', (Math.log2(M)).toFixed(4)],
-            ['带宽与码率比', (B/Math.max(R,1e-9)).toFixed(6)],
+            ['带宽与码率比', (B/R).toFixed(6)],
         ]
     });
     TBKit.history.record({B:__bit_rate_nyquistRaw('B'), M:__bit_rate_nyquistRaw('M'), R:R});

@@ -338,6 +338,7 @@
       <div><div style="font-size:24px;font-weight:700;color:var(--primary);" id="finalMoves">0</div><div style="font-size:12px;color:var(--text-muted);">步数</div></div>
     </div>
     <p id="newRecord" style="color:var(--success);font-weight:600;display:none;">🏆 新纪录！</p>
+    <p id="saveFailed" style="color:#92400e;font-size:13px;display:none;"></p>
     <div class="toolbar" style="margin-top:16px;margin-bottom:0;">
       <button type="button" class="btn primary" onclick="startGame()">再玩一次</button>
       <button type="button" class="btn" onclick="closeWin()">关闭</button>
@@ -372,6 +373,7 @@ let timerInterval = null;
 let matchTimeout = null;
 let seconds = 0;
 let gameStarted = false;
+function mgEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){} return document.documentElement.getAttribute('lang')==='en-US'; }
 
 function switchTab(tab, btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -419,21 +421,31 @@ function startGame(){
   
   renderGrid();
   updateStats();
+  updateTimerDisplay();
   updateBestScore();
   closeWin();
+  // 同步清空结算弹窗残留的上一局用时 / 步数 / 新纪录标记，避免新局重开后弹窗复用旧末值
+  document.getElementById('finalTime').textContent='00:00';
+  document.getElementById('finalMoves').textContent='0';
+  document.getElementById('newRecord').style.display='none';
 }
 
 function shuffleCards(){
-  if(!gameStarted) return;
+  // 洗牌按新局处理：统一重置计时、步数、匹配数与锁定状态，
+  // 计时器停止并清零显示，下一次翻牌时再启动；避免通关后洗牌沿用旧秒数、不再计时。
   clearTimeout(matchTimeout);
   matchTimeout = null;
+  stopTimer();
+  seconds = 0;
+  moves = 0;
+  matched = 0;
+  flipped = [];
+  lock = false;
+  gameStarted = false;
   shuffleArray(cards);
   renderGrid();
-  flipped = [];
-  matched = 0;
-  moves = 0;
-  lock = false;
   updateStats();
+  updateTimerDisplay();
 }
 
 function shuffleArray(arr){
@@ -454,8 +466,12 @@ function renderGrid(){
     card.className = 'card-tile';
     card.dataset.i = i;
     card.dataset.emoji = emoji;
+    card.tabIndex = 0;
+    card.setAttribute('role','button');
+    card.setAttribute('aria-label', mgEn()?('Row '+(Math.floor(i/diff.cols)+1)+' Column '+((i%diff.cols)+1)+' card'):('第 '+(Math.floor(i/diff.cols)+1)+' 行第 '+((i%diff.cols)+1)+' 列卡片'));
     const __h1='<div class="front">?</div><div class="back">' + emoji + '</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){card.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}card.innerHTML=__h1;
     card.onclick = ()=>flipCard(i, card);
+    card.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); flipCard(i, card); } };
     grid.appendChild(card);
   });
 }
@@ -500,6 +516,8 @@ function checkMatch(){
 }
 
 function startTimer(){
+  // 计时只启动一次：已有定时器时不重复建 interval，避免一局多表叠加。
+  if(timerInterval) return;
   timerInterval = setInterval(()=>{
     seconds++;
     updateTimerDisplay();
@@ -507,10 +525,8 @@ function startTimer(){
 }
 
 function stopTimer(){
-  if(timerInterval){
-    clearInterval(timerInterval);
-    timerInterval = null;
-  }
+  if(timerInterval){ clearInterval(timerInterval); }
+  timerInterval = null;
 }
 
 function updateTimerDisplay(){
@@ -537,12 +553,18 @@ function getBestScore(diff){
 }
 
 function setBestScore(diff, time, moves){
-  const current = getBestScore(diff);
+  let current = null;
+  try{ current = getBestScore(diff); }catch(e){ current = null; }
   if(!current || moves < current.moves || (moves === current.moves && time < current.time)){
-    localStorage.setItem('memory_best_' + diff, JSON.stringify({time, moves}));
-    return true;
+    try{
+      localStorage.setItem('memory_best_' + diff, JSON.stringify({time, moves}));
+      return { record: true, saved: true };
+    }catch(e){
+      // 存储被禁用/配额满：本次成绩不落库，但不得中断通关流程
+      return { record: false, saved: false };
+    }
   }
-  return false;
+  return { record: false, saved: true };
 }
 
 function updateBestScoresDisplay(){
@@ -558,7 +580,7 @@ function updateBestScoresDisplay(){
 
 function clearBestScores(){
   ['easy','medium','hard','expert'].forEach(diff=>{
-    localStorage.removeItem('memory_best_' + diff);
+    try{ localStorage.removeItem('memory_best_' + diff); }catch(e){}
   });
   updateBestScoresDisplay();
   updateBestScore();
@@ -566,12 +588,22 @@ function clearBestScores(){
 }
 
 function showWin(){
-  const isNewRecord = setBestScore(currentDiff, seconds, moves);
+  const res = setBestScore(currentDiff, seconds, moves);
+  const isNewRecord = res.record;
   const mins = Math.floor(seconds/60).toString().padStart(2,'0');
   const secs = (seconds%60).toString().padStart(2,'0');
   document.getElementById('finalTime').textContent = mins + ':' + secs;
   document.getElementById('finalMoves').textContent = moves;
   document.getElementById('newRecord').style.display = isNewRecord ? 'block' : 'none';
+  const sf = document.getElementById('saveFailed');
+  if(!res.saved){
+    if(sf){
+      sf.textContent = mgEn() ? 'Best record could not be saved: local storage is unavailable. This result is shown for this session only.' : '最佳记录未能保存（本地存储不可用），本次成绩仅在本局展示。';
+      sf.style.display = 'block';
+    }
+  }else if(sf){
+    sf.style.display = 'none';
+  }
   document.getElementById('winOverlay').style.display = 'flex';
   updateBestScore();
 }

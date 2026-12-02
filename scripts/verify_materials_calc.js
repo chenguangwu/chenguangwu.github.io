@@ -220,13 +220,13 @@ const CASES = [
   {
     "slug": "materials/bulk-modulus-e-nu",
     "inputs": {
-      "E": "42",
-      "nu": "42"
+      "E": "42e9",
+      "nu": "0.3"
     },
     "expect": [
-      " E (GPa) -83.0"
+      "35.00"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"E\":\"42\",\"nu\":\"42\"}，输出区含「 E (GPa) -83.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "合法复算：K=42e9/[3×(1−0.6)]=35.00 GPa；修复后 ν=42 越界已被守卫拦截，不再出负模量。"
   },
   {
     "slug": "materials/bulk-modulus",
@@ -554,7 +554,23 @@ const CASES = [
   },
 { slug:"materials/detector-35", inputs:{"strength":"","flexural":""}, expect:["请填写抗压强度与抗折强度"], ref:"核心检测值留空不得给出合格/优秀评级（DETCLR）" },
 { slug:"materials/detector-40", inputs:{"voc":"","hcho":"","pb":"","benzene":""}, expect:["请填写VOC、甲醛、铅与苯系物检出值"], ref:"核心检测值留空不得给出合格/优秀评级（DETCLR）" },
-{ slug:"materials/detector-strength-color-diff", inputs:{"colorDiff":"","compress":"","flexural":"","density":"","absorption":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+{ slug:"materials/detector-strength-color-diff", inputs:{"colorDiff":"","compress":"","flexural":"","density":"","absorption":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+
+  // ---- 2026-12-01 materials 第1批新增 ----
+  { slug:"materials/detector-35", inputs:{matType:"concrete", strength:"42.5", flexural:"7.5"}, expect:["优等品"], ref:"混凝土限值 30.0/4.0，两项达标且 42.5≥30.0×1.3=39.0 → 优等品" },
+  { slug:"materials/detector-35", inputs:{matType:"brick", strength:"12", flexural:"3.2"}, expect:["不合格品"], ref:"烧结砖抗压 12<15.0 不达标 → 不合格品（抗折 3.2≥3.0 达标不改变判定）" },
+  { slug:"materials/detector-35", inputs:{matType:"concrete", strength:"42.5", flexural:"7.5", density:"2400", absorption:"6.5"}, expect:["参考项，未纳入分级判定"], ref:"密度/吸水率为参考项单列，不参与分级，结果须标注参考项" },
+  { slug:"materials/naimoxingpinggujisuan", inputs:{v0:"20", v1:"0.6", v2:"20", v3:"2"}, expect:["2.34","1.62×10⁻8"], ref:"20HRC→226HV→H=2217.1MPa，K=3.6e-5，Ws=1.6238e-8 mm³/N·m；1000h 深度 2.3382→2.34 mm（node 实跑；fmtSci 指数位为普通数字）" },
+  { slug:"materials/naimoxingpinggujisuan", inputs:{v0:"55", v1:"0.3", v2:"5", v3:"0"}, expect:["请输入有效的参数"], ref:"滑速为 0 须进空态守卫，不出深度结果" },
+  { slug:"materials/hooke-strain", inputs:{s:"-100e6", E:"200e9"}, expect:["-0.00050","-0.050"], ref:"压缩示例 ε=-100e6/200e9=-0.00050（-0.050%），E 保持 200GPa 不变" },
+  { slug:"materials/hooke-strain", inputs:{s:"120e6", E:"70e9"}, expect:["0.00171"], ref:"铝合金对照 E=70GPa：ε=120e6/70e9=0.00171" },
+  { slug:"materials/hooke-strain", inputs:{s:"0", E:"200e9"}, expect:["0.00000"], ref:"零应力示例 ε=0 为合法输入，不得被全零守卫拦截（E 非零）" },
+  { slug:"materials/modulus-resilience", inputs:{sy:"-250e6", E:"200e9"}, expect:["必须为正值"], ref:"负屈服强度须被正值守卫拦截，不得平方后输出看似正常的能量" },
+  { slug:"materials/modulus-resilience", inputs:{sy:"250e6", E:"0"}, expect:["不能为 0"], ref:"E=0 除零落兜底提示" },
+  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"200e9", nu:"0.5"}, expect:["须小于 0.5"], ref:"ν=0.5 分母 1−2ν=0，须守卫拦截，不出无穷/负 K" },
+  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"200e9", nu:"-1"}, expect:["须大于 −1"], ref:"ν=−1 剪切模量分母 1+ν=0，须守卫拦截" },
+  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"-200e9", nu:"0.3"}, expect:["必须为正值"], ref:"E 为负须被正值守卫拦截" },
+  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"1e9", nu:"-0.3"}, expect:["0.21"], ref:"负泊松比（拉胀）合法例：K=1e9/[3×1.6]=0.21 GPa，G=1e9/[2×0.7]=0.71 GPa" },
 ];
 
 

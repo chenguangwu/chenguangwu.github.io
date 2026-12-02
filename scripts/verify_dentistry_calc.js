@@ -360,6 +360,58 @@ const CASES = [
   "clicks": ["var q=String.fromCharCode(39);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/dentistry/periodontal-pocket.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/dentistry/periodontal-pocket.json','utf8');var ok=h.indexOf('exportCsv('+q+'periodontal-pocket-sites.csv'+q+',rows)')>=0&&h.indexOf('exportTable(')<0&&h.indexOf('临床附着丧失 CAL (mm)')>=0&&dd.indexOf('轻度 CAL 1~2mm')<0&&dd.indexOf('正常 0–1mm、轻度 2–3mm、中度 4–5mm、重度 ≥6mm')>=0&&en.indexOf('simplified CAL grading')>=0;document.getElementById('__tbProbe').textContent='CALGRADE '+(ok?'OK':'BAD');"],
   "expect": ["CALGRADE OK"],
   "ref": "12-N122/N123：FAQ 分档由旧「轻度1~2/中度3~4」改为与代码、表格、引据一致的简化 CAL 分档（0–1/2–3/4–5/≥6）；导出由 TBKit 历史表改为已记录位点的「PD/GM/CAL/简化分档」CSV，无位点时提示先添加。旧版旧 FAQ 与 exportTable 命中 ⇒ 变红；默认态不产生该哨兵，零逃生。"
+},
+{
+  "slug": "dentistry/periodontal-pocket",
+  "inputs": { "pd": "2", "gmcej": "-3" },
+  "clicks": ["var got='';var old=ToolBox.copyText;ToolBox.copyText=function(t){got=String(t);};try{copyResult();}catch(e){}ToolBox.copyText=old;document.getElementById('__tbProbe').textContent='PPCOPY '+((got.indexOf('CAL=0.0mm')>=0&&got.indexOf('-1.0')<0)?'OK':'BAD '+got);"],
+  "expect": ["PPCOPY OK"],
+  "ref": "PD=2、龈缘距离=-3：原始和=-1，页面 CAL 按 0 计；复制必须复用同一校验与钳制结果，输出 CAL=0.0mm，不得输出原始和 -1.0mm。"
+},
+{
+  "slug": "dentistry/periodontal-pocket",
+  "inputs": { "pd": "-1", "gmcej": "2" },
+  "expect": ["PD 不能为负值"],
+  "ref": "PD=-1 为非法输入：结果区给出明确提示，不出 CAL 数值与分级结论；复制/加记录走同一校验。"
+},
+{
+  "slug": "dentistry/orthodontic-force",
+  "inputs": { "force": "20", "movement": "tipping", "tooth": "incisor", "rsa": "" },
+  "clicks": ["var h1=document.getElementById('result').innerHTML;var m1=/left:([0-9.]+)%/.exec(h1);var e=document.getElementById('force');e.value='21';calc();var h2=document.getElementById('result').innerHTML;var m2=/left:([0-9.]+)%/.exec(h2);var p1=parseFloat(m1[1]),p2=parseFloat(m2[1]);document.getElementById('__tbProbe').textContent='OFPIX '+((Math.abs(p1-50)<0.01&&p2>p1&&p2<51.5)?'OK':'BAD '+p1+'/'+p2);"],
+  "expect": ["OFPIX OK"],
+  "ref": "倾斜移动软下限 20g：旧映射 20g 指针 12.5%、刚过 20 跳到约 50%；修复后两段在 softMin 连续，20g=50%，21g≈50.83% 仅微增，不发生临界点跳变。"
+},
+{
+  "slug": "dentistry/bite-contact",
+  "inputs": { "lf": "0", "rf": "0", "lb": "30", "rb": "20" },
+  "clicks": ["var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='BCZERO '+((h.indexOf('后/前比不可计算')>=0&&h.indexOf('前后比异常')<0)?'OK':'BAD');"],
+  "expect": ["BCZERO OK"],
+  "ref": "左右前牙均 0、后牙有值：后/前比分母为 0 不可计算，页面须说明不可计算且不基于无定义比值给「前后比异常」结论；四象限百分比分布保留。"
+},
+{
+  "slug": "dentistry/bite-contact",
+  "inputs": { "lf": "", "rf": "25", "lb": "25", "rb": "25" },
+  "clicks": ["var old=ToolBox.showToast;var msg='';ToolBox.showToast=function(m){msg=String(m);};normalize();ToolBox.showToast=old;var lf=document.getElementById('lf').value;document.getElementById('__tbProbe').textContent='BCNORM '+((msg.indexOf('非负数值')>=0&&lf==='')?'OK':'BAD '+lf+'/'+msg);"],
+  "expect": ["BCNORM OK"],
+  "ref": "左前留空时点归一化：旧实现 parseFloat||0 把空值当 0 并覆盖输入；修复后归一化前做与主计算一致的完整性/非负校验，失败时保留原值并提示，真实 0 仍可参与归一化。"
+},
+{
+  "slug": "dentistry/calc-1",
+  "inputs": { "d": "1", "m": "", "f": "" },
+  "expect": ["请完整填写"],
+  "ref": "仅填 D=1：旧实现其余空项按 0 累加直接出 DMFT 1；修复后要求三项均明确填写（0 表示该类为零），留空即提示，不出结论。"
+},
+{
+  "slug": "dentistry/calc-1",
+  "inputs": { "d": "1.9", "m": "0", "f": "0" },
+  "expect": ["非负整数"],
+  "ref": "D=1.9：旧 parseInt 截断为 1；修复后小数判非法，提示须为 0–32 非负整数，不出 DMFT 数值与分级。"
+},
+{
+  "slug": "dentistry/calc-1",
+  "inputs": { "d": "30", "m": "3", "f": "0" },
+  "expect": ["超过恒牙总数 32"],
+  "ref": "D+M+F=33>32：总数超过恒牙总数，提示核对各项牙数，不输出风险分级结论。"
 }
 
 ];

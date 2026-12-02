@@ -30,6 +30,7 @@
 .city-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
 .city-btn { padding:8px 4px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px; cursor:pointer; text-align:center; font-size:12px; }
 .city-btn:hover { background:var(--bg-hover); }
+.city-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
 .result-block { background:var(--bg-card); padding:12px; border-radius:8px; margin-bottom:8px; }
 .result-label { font-size:11px; color:var(--text-muted); }
 .result-value { font-size:18px; color:var(--primary); font-weight:bold; }
@@ -150,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算光伏系统发电量和收益">Estimate annual photovoltaic generation and payback from installed power, area, efficiency, electricity tariff and subsidy.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">光伏发电与收益估算（本页代码口径，按峰值日照小时）：日发电量=装机功率 P(W)×峰值日照小时×系统效率÷1000（kWh），峰值日照小时按城市选择、缺省 4.0h——面积输入仅作记录展示、不参与发电计算；月/年发电=日发电×30/×365；年收益=年发电×(电价+补贴)；安装成本=P×8（按 8 元/W）；回本年限=成本÷年收益；25 年总发电减排按 0.581kg CO₂/kWh 折算，月度分布乘季节因子再×0.85。校验：功率≤0 提示「请先输入功率」并中止。判据：无固定分级，收益随电价与补贴线性增加。</div>
+      <div class="formula-eq">光伏发电与收益估算（本页代码口径，按峰值日照小时）：日发电量=装机功率 P(W)×峰值日照小时×系统效率÷1000（kWh），峰值日照小时按城市选择、缺省 4.0h——面积输入仅作记录展示、不参与发电计算；月/年发电=日发电×30/×365；年收益=年发电×(电价+补贴)；安装成本=P×8（按 8 元/W）；回本年限=成本÷年收益；25 年避免排放=25 年总发电×可输入电网排放因子（默认 0.581 kg CO₂/kWh 示例值，需按所在地区与年份的官方因子替换；仅计发电替代电量对应的避免排放，未含组件制造/运输/报废等上游全生命周期排放，也未扣除弃光限电与组件逐年衰减），月度分布乘季节因子再×0.85。校验：功率≤0、电价≤0、补贴为负或超出 0–2 元/kWh、效率超出 50–100%、排放因子为负均提示并中止；年收益≤0 时不展示负回本年限，标注「计算期内未回本」。判据：无固定分级，收益随电价与补贴线性增加。</div>
       <p class="formula-desc">估算光伏系统发电量和收益</p>
     </div>
 
@@ -176,6 +177,10 @@
     <div class="input-row">
       <label for="subsidy">补贴 (元/kWh)</label>
       <input type="number" id="subsidy" value="0.05" step="0.01" placeholder="如 0.05">
+    </div>
+    <div class="input-row">
+      <label for="factor">电网排放因子 (kg CO₂/kWh)</label>
+      <input type="number" id="factor" value="0.581" step="0.001" min="0" placeholder="如 0.581（示例值，按地区/年份替换）">
     </div>
 
     <div class="toolbar">
@@ -281,32 +286,68 @@ const CITIES = [
   { name: '昆明', h: 4.8 },
 ];
 
+window._selectedCity = -1;
+window._selectedSunHours = 4.0;
+
+function cityLabel() {
+  if (window._selectedCity >= 0) {
+    const c = CITIES[window._selectedCity];
+    return c.name + '（' + c.h + ' 小时峰值日照）';
+  }
+  return '未选择城市（按默认 4.0 h 估算）';
+}
+
 function renderCities() {
-  const __g1=CITIES.map((c, i) =>
-    `<div class="city-btn" onclick="loadCity(${i})">${c.name}<br><span style="font-size:10px;color:var(--text-muted);">${c.h}h</span></div>`
-  ).join('');document.getElementById('cityGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const html = CITIES.map((c, i) => {
+    const active = i === window._selectedCity ? ' active' : '';
+    const pressed = i === window._selectedCity ? 'true' : 'false';
+    return '<div class="city-btn' + active + '" role="button" aria-pressed="' + pressed + '" onclick="loadCity(' + i + ')">' + c.name + '<br><span style="font-size:10px;color:var(--text-muted);">' + c.h + 'h</span></div>';
+  }).join('');
+  document.getElementById('cityGrid').innerHTML = html;
 }
 
 function loadCity(i) {
-  // 存储到 data 属性以便读取
+  window._selectedCity = i;
   window._selectedSunHours = CITIES[i].h;
-  const __g2=`
-    <div style="font-size:48px;">☀️</div>
-    <div style="font-size:11px;color:#92400e;">已选: ${CITIES[i].name} (${CITIES[i].h} 小时峰值日照)</div>
-  `;document.getElementById('solarViz').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  renderCities();
+  document.getElementById('solarViz').innerHTML =
+    '<div style="font-size:48px;">☀️</div>' +
+    '<div style="font-size:11px;color:#92400e;">已选: ' + cityLabel() + '</div>';
   calc();
 }
 
 function calc() {
-  const p = +document.getElementById('power').value || 0;
-  const a = +document.getElementById('area').value || 0;
-  const eff = (+document.getElementById('efficiency').value || 80) / 100;
-  const price = +document.getElementById('price').value || 0;
-  const subsidy = +document.getElementById('subsidy').value || 0;
+  const powerRaw = String(document.getElementById('power').value==null?'':document.getElementById('power').value).trim();
+  const areaRaw = String(document.getElementById('area').value==null?'':document.getElementById('area').value).trim();
+  const effRaw = String(document.getElementById('efficiency').value==null?'':document.getElementById('efficiency').value).trim();
+  const priceRaw = String(document.getElementById('price').value==null?'':document.getElementById('price').value).trim();
+  const subsidyRaw = String(document.getElementById('subsidy').value==null?'':document.getElementById('subsidy').value).trim();
+  const factorRaw = String(document.getElementById('factor').value==null?'':document.getElementById('factor').value).trim();
+
+  const p = parseFloat(powerRaw);
+  const a = areaRaw === '' ? 0 : parseFloat(areaRaw);
+  const effNum = effRaw === '' ? 80 : parseFloat(effRaw);
+  const price = parseFloat(priceRaw);
+  const subsidy = subsidyRaw === '' ? 0 : parseFloat(subsidyRaw);
+  const factor = factorRaw === '' ? 0.581 : parseFloat(factorRaw);
 
   // 默认峰值日照小时数
   const sunHours = window._selectedSunHours || 4.0;
-  if (p <= 0) { document.getElementById('solarViz').innerHTML=''; document.getElementById('result').innerHTML=''; ToolBox.showToast(i18nText('toast.msg813'), 'error'); return; }
+
+  function solarInvalid(msg){
+    document.getElementById('solarViz').innerHTML =
+      '<div style="font-size:48px;">☀️</div>' +
+      '<div style="font-size:11px;color:#92400e;">' + cityLabel() + '</div>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
+  }
+
+  if (powerRaw==='' || !isFinite(p) || p <= 0) { solarInvalid(i18nText('toast.msg813')); return; }
+  if (priceRaw==='' || !isFinite(price) || price <= 0) { solarInvalid('电价须为大于 0 的数值（元/kWh），请检查后再计算'); return; }
+  if (!isFinite(subsidy) || subsidy < 0 || subsidy > 2) { solarInvalid('补贴须为 0–2 元/kWh 之间的数值（留空按 0 元/kWh 计）'); return; }
+  if (!isFinite(effNum) || effNum < 50 || effNum > 100) { solarInvalid('系统效率须在 50–100% 之间'); return; }
+  if (!isFinite(a) || a < 0) { solarInvalid('面积不能为负数'); return; }
+  if (!isFinite(factor) || factor < 0) { solarInvalid('电网排放因子须为不小于 0 的数值（kg CO₂/kWh）'); return; }
+  const eff = effNum / 100;
 
   // 日发电量
   const dailyKwh = p * sunHours * eff / 1000;
@@ -319,15 +360,15 @@ function calc() {
 
   // 回本周期 (假设 8 元/W 安装成本)
   const installCost = p * 8;
-  const paybackYears = installCost / yearlyIncome;
+  const paybackYears = yearlyIncome > 0 ? installCost / yearlyIncome : NaN;
 
   // 25年总收益
   const lifetimeKwh = yearlyKwh * 25;
   const lifetimeIncome = yearlyIncome * 25;
   const totalProfit = lifetimeIncome - installCost;
 
-  // CO2 减排
-  const co2 = lifetimeKwh * 0.581;
+  // CO2 避免排放估算（按可输入的电网排放因子）
+  const co2 = lifetimeKwh * factor;
 
   // 月度发电分布 (季节性)
   const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月12月'.slice(0,2)];
@@ -340,6 +381,7 @@ function calc() {
 
   const __g3=`
     <div style="font-size:48px;">☀️</div>
+    <div style="font-size:11px;color:#92400e;">${cityLabel()}</div>
     <div style="font-size:11px;color:#92400e;">年发电 ${yearlyKwh.toFixed(0)} kWh · 峰值 ${sunHours}h</div>
   `;document.getElementById('solarViz').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
@@ -374,15 +416,18 @@ function calc() {
     </div>
     <div class="result-block">
       <div class="result-label">回本周期</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">${paybackYears.toFixed(1)} 年</div>
+      <div class="result-value" style="font-size:14px;color:${isFinite(paybackYears)?'var(--success)':'var(--text-muted)'};">${isFinite(paybackYears)?paybackYears.toFixed(1)+' 年':'计算期内未回本'}</div>
     </div>
     <div class="result-block">
       <div class="result-label">25年总收益</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">¥ ${totalProfit.toFixed(0)}</div>
+      <div class="result-value" style="font-size:14px;color:${totalProfit>=0?'var(--success)':'var(--danger)'};">¥ ${totalProfit.toFixed(0)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">25年减排</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">${co2.toFixed(0)} kg CO₂</div>
+      <div class="result-label">25年减排（避免排放估算）</div>
+      <div class="result-value" style="font-size:14px;color:var(--success);">${co2.toFixed(0)} kg CO₂（因子 ${factor.toFixed(3)}）</div>
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:4px;">
+      按所填电网因子估算；0.581 为示例值，实际请按所在地区与年份的官方电网排放因子替换。本估算仅计光伏发电替代电网电量对应的避免排放，未计入组件制造、运输、安装与报废等上游全生命周期排放，也未扣除弃光限电与组件逐年衰减；25 年发电量未做衰减折减，结果为粗略示意，不等同于核证减排量。
     </div>
 
     <h4 style="margin:12px 0 6px;">📅 月度发电分布</h4>
@@ -561,7 +606,7 @@ else document.addEventListener('DOMContentLoaded', __solar_calculatorBoot);
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="estimate-area.html" class="related-tool-card">
       <span class="rt-icon">⚡</span>

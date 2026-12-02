@@ -134,14 +134,13 @@
 <div class="card">
     <h2 data-zh="📋 CHADS₂-VASc 评分">📋 CHADS2-VASc Stroke Risk Score</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="房颤患者卒中风险评估评分。">Total the congestive heart failure, hypertension, age, diabetes, stroke, vascular disease and sex items to obtain the annual stroke risk and anticoagulation hint.</p>
-    <div class="input-row"><label for="c">充血性心衰 1=有</label><input type="number" id="c" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
-    <div class="input-row"><label for="h">高血压 1=有</label><input type="number" id="h" value="1" step="1" oninput="calc()" placeholder="如 1"></div>
-    <div class="input-row"><label for="a">年龄≥75岁 1=有</label><input type="number" id="a" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
-    <div class="input-row"><label for="d">糖尿病 1=有</label><input type="number" id="d" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
-    <div class="input-row"><label for="s">既往卒中/TIA 1=有</label><input type="number" id="s" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
-    <div class="input-row"><label for="v">血管疾病 1=有</label><input type="number" id="v" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
-    <div class="input-row"><label for="age65">年龄65-74 1=是</label><input type="number" id="age65" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
-    <div class="input-row"><label for="sex_f">女性 1=是</label><input type="number" id="sex_f" value="0" step="1" oninput="calc()" placeholder="如 0"></div>
+    <div class="input-row"><label for="c">充血性心衰</label><select id="c" onchange="calc()"><option value="0">否</option><option value="1">是</option></select></div>
+    <div class="input-row"><label for="h">高血压</label><select id="h" onchange="calc()"><option value="0">否</option><option value="1" selected>是</option></select></div>
+    <div class="input-row"><label for="ageBand">年龄分组（三档互斥）</label><select id="ageBand" onchange="calc()"><option value="0" selected>&lt;65 岁</option><option value="1">65–74 岁</option><option value="2">≥75 岁</option></select></div>
+    <div class="input-row"><label for="d">糖尿病</label><select id="d" onchange="calc()"><option value="0">否</option><option value="1">是</option></select></div>
+    <div class="input-row"><label for="s">既往卒中/TIA</label><select id="s" onchange="calc()"><option value="0">否</option><option value="1">是</option></select></div>
+    <div class="input-row"><label for="v">血管疾病</label><select id="v" onchange="calc()"><option value="0">否</option><option value="1">是</option></select></div>
+    <div class="input-row"><label for="sex_f">女性</label><select id="sex_f" onchange="calc()"><option value="0">否</option><option value="1">是</option></select></div>
     <div class="toolbar">
       <div id="chads_vascPresets"></div>
       <button class="btn primary" onclick="calc()">计算</button>
@@ -156,7 +155,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">C/H/D 各 1 分；A（年龄≥75）2 分；S（既往卒中/血栓）2 分；V/年龄65-74/女性各 1 分</div>
+    <div class="formula-eq">C/H/D 各 1 分；年龄三档互斥：≥75 计 2 分、65–74 计 1 分、&lt;65 不计分；S（既往卒中/血栓）2 分；V/女性各 1 分</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">用于房颤抗凝决策参考。</p>
   </div>
 </div>
@@ -223,23 +222,23 @@
 </div>
 <script>
 function calc(){
-  const c = +document.getElementById('c').value || 0;
-  const h = +document.getElementById('h').value || 0;
-  const a = +document.getElementById('a').value || 0;
-  const d = +document.getElementById('d').value || 0;
-  const s = +document.getElementById('s').value || 0;
-  const v = +document.getElementById('v').value || 0;
-  const age65 = +document.getElementById('age65').value || 0;
-  const sex_f = +document.getElementById('sex_f').value || 0;
-  const _raw=['c','h','a','d','s','v','age65','sex_f'].map(id=>document.getElementById(id).value);
-  if(_raw.some(v=>String(v).trim()===''||!isFinite(+v))){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请逐项填写危险因素分值（0/1/2）后再判读。</p>';
+  const binIds=['c','h','d','s','v','sex_f'];
+  const vals={};
+  for(const id of binIds){ vals[id]=document.getElementById(id).value; }
+  vals.ageBand=document.getElementById('ageBand').value;
+  let invalid=false;
+  for(const id of binIds){ if(vals[id]!=='0'&&vals[id]!=='1'){invalid=true;break;} }
+  if(!invalid && ['0','1','2'].indexOf(vals.ageBand)<0) invalid=true;
+  if(invalid){
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请逐项选择危险因素与年龄分组后再判读。</p>';
     return;
   }
+  const c=+vals.c,h=+vals.h,d=+vals.d,s=+vals.s,v=+vals.v,sex_f=+vals.sex_f;
+  const agePts=vals.ageBand==='2'?2:(vals.ageBand==='1'?1:0);
   let html = '';
-  const __v0 = (c+h+a*2+d+s*2+v+age65+sex_f);
+  const __v0 = (c+h+d+s*2+v+sex_f+agePts);
   html += `<p>评分：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(0)}</strong> 分</p>`;
-  const __v1 = ((()=>{const score=c+h+a*2+d+s*2+v+age65+sex_f;return score===0?"低危":(score===1?"低中危":(score===2?"中危":"高危"));})());
+  const __v1 = ((()=>{const score=c+h+d+s*2+v+sex_f+agePts;return score===0?"低危":(score===1?"低中危":(score===2?"中危":"高危"));})());
   html += `<p>风险分层：<strong style="font-size:18px;color:var(--primary);">${__v1}</strong> </p>`;
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -368,10 +367,10 @@ function __chads_vascExport(){
 }
 function __chads_vascPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#chads_vascPresets',[{label:'默认参数',labelEn:'Default',values:{c:'0', h:'1', a:'0', d:'0', s:'0', v:'0', age65:'0', sex_f:'0'}},
-  {'label':'低风险','labelEn':'Low Risk','values':{'c':'0','h':'0','a':'0','d':'0','s':'0','v':'0','age65':'0','sex_f':'0'}},
-  {'label':'中风险','labelEn':'Mid Risk','values':{'c':'0','h':'1','a':'0','d':'0','s':'0','v':'0','age65':'1','sex_f':'1'}},
-  {'label':'高风险','labelEn':'High Risk','values':{'c':'1','h':'1','a':'1','d':'1','s':'1','v':'1','age65':'0','sex_f':'0'}}],function(){ calc(); });
+    TBKit.preset.bar('#chads_vascPresets',[{label:'默认参数',labelEn:'Default',values:{c:'0', h:'1', d:'0', s:'0', v:'0', sex_f:'0', ageBand:'0'}},
+  {'label':'低风险','labelEn':'Low Risk','values':{'c':'0','h':'0','d':'0','s':'0','v':'0','sex_f':'0','ageBand':'0'}},
+  {'label':'中风险','labelEn':'Mid Risk','values':{'c':'0','h':'1','d':'0','s':'0','v':'0','sex_f':'1','ageBand':'1'}},
+  {'label':'高风险','labelEn':'High Risk','values':{'c':'1','h':'1','d':'1','s':'1','v':'1','sex_f':'0','ageBand':'2'}}],function(){ calc(); });
 }
 var __chads_vasc_f0=(typeof calc==='function')?calc:null;
 if(__chads_vasc_f0){
@@ -407,7 +406,7 @@ else document.addEventListener('DOMContentLoaded', __chads_vascBoot);
 <li>风险沟通：把&quot;危险因素&quot;翻译成具体分值，便于医患讨论</li>
 <li>随访参考：评分升高（如新发高血压）提示重新评估</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：充血性心衰 1 + 高血压 1 + 年龄≥75 计 2（65–74 计 1）+ 糖尿病 1 + 卒中/TIA 史 2 + 血管病 1 + 女性 1；总分 0 低危、1 低中危、2 中危、≥3 高危。要求各项取 0/1（年龄按档）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：充血性心衰 1 + 高血压 1 + 年龄≥75 计 2（65–74 计 1、&lt;65 不计分）+ 糖尿病 1 + 卒中/TIA 史 2 + 血管病 1 + 女性 1；总分 0 低危、1 低中危、2 中危、≥3 高危。危险因素由是/否下拉选择；年龄三档互斥，不得同时属于两个年龄段。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例1（仅高血压）：评分 = 1 → 低中危（可权衡抗凝或阿司匹林）。例2（心衰+高血压+年龄≥65+女性）：评分 = 1+1+1+1 = 4 → 高危，建议抗凝。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">

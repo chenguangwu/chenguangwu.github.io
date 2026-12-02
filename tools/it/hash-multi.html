@@ -340,6 +340,14 @@ function toHex(buf){
 }
 var lastHashPairs=[];
 var __hmGen=0;
+function __hmSafeErr(e){try{return String((e&&e.message)||e||'unknown');}catch(_){return 'unknown';}}
+function __hmMarkFail(label,reason){
+  for(var p=0;p<lastHashPairs.length;p++){
+    if(lastHashPairs[p].label===label){lastHashPairs[p].value='';lastHashPairs[p].state='fail';lastHashPairs[p].reason=reason;}
+  }
+  var target=document.getElementById('outBox').querySelector('[data-hash-label="'+label+'"]');
+  if(target){target.innerHTML='<span style="color:var(--danger)">'+reason+'</span>';}
+}
 function calc(){
   var __myGen=++__hmGen;
   var text=document.getElementById('input').value;
@@ -347,49 +355,71 @@ function calc(){
   var box=document.getElementById('outBox');
   var out=document.getElementById('result');
   lastHashPairs=[];
-  if(!text){
-    var en = !!(window.I18n && window.I18n.get && window.I18n.get() === 'en-US');
-    box.innerHTML='<p style="color:var(--text-muted);padding:12px 14px;">' + (en ? 'Enter text to hash' : '请输入要计算哈希的文本') + '</p>';
-    out.innerHTML='';
-    return;
-  }
+  // 空字符串是合法输入（MD5("")、SHA-1("")、SHA-256("") 均有标准摘要），仅「未选算法」时汇总为 0 种。
   var items=[];
-  function push(label,hash){
-    if(upper)hash=String(hash).toUpperCase();
-    lastHashPairs.push({label:String(label),value:String(hash)});
+  function push(label,hash,state,reason){
+    state=state||'ok';reason=reason||'';
+    if(state==='ok'&&upper)hash=String(hash).toUpperCase();
+    lastHashPairs.push({label:String(label),value:String(hash),state:state,reason:reason});
+    var disp=state==='fail'?'<span style="color:var(--danger)">'+reason+'</span>':String(hash);
     items.push('<div style="background:var(--bg,#FFFAF7);border:1px solid var(--border,#E5E7EB);border-radius:12px;padding:12px 14px;">'+
       '<div style="font-size:12px;color:var(--muted,#6B7280);margin-bottom:4px;">'+label+'</div>'+
-      '<div data-hash-label="'+label+'" style="font-family:monospace;font-size:13.5px;word-break:break-all;">'+hash+' <button class="btn" style="padding:1px 10px;font-size:12px;float:right;margin-left:6px;" onclick="copyItem(this)">'+(__hmEn()?'Copy':'复制')+'</button></div></div>');
+      '<div data-hash-label="'+label+'" style="font-family:monospace;font-size:13.5px;word-break:break-all;"><span data-hash-value>'+disp+'</span> <button class="btn" style="padding:1px 10px;font-size:12px;float:right;margin-left:6px;" onclick="copyItem(this)">'+(__hmEn()?'Copy':'复制')+'</button></div></div>');
   }
-  var selected=0;
-  if(document.getElementById('al_md5').checked){push('MD5',md5(text));selected++;}
-  if(document.getElementById('al_sha1').checked){push('SHA-1','—');selected++;}
-  if(document.getElementById('al_sha256').checked){push('SHA-256','—');selected++;}
-  if(document.getElementById('al_sha512').checked){push('SHA-512','—');selected++;}
-  if(document.getElementById('al_crc32').checked){push('CRC32',('00000000'+crc32(text).toString(16)).slice(-8));selected++;}
-  const __h2=items.join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h2;
-  // SHA 系列走异步 crypto.subtle
+  function renderSummary(){
+    var ok=0,fail=0;
+    lastHashPairs.forEach(function(x){if(x.state==='ok')ok++;else if(x.state==='fail')fail++;});
+    var en=__hmEn();
+    var head=en?'✅ Computed ':'✅ 已计算 ';
+    var unit=en?' algorithm(s)':' 种算法';
+    var chars=en?' characters':' 字符';
+    var html='<p>'+head+'<strong>'+ok+'</strong>'+unit+'（'+text.length+chars+'）</p>';
+    if(text==='')html+='<p style="color:var(--text-muted);">'+(en?'Empty string: results below are the standard digests of an empty input.':'空字符串：以下结果为空输入文本的标准摘要。')+'</p>';
+    if(fail>0)html+='<p style="color:var(--danger)">'+(en?fail+' algorithm(s) failed or are unavailable, see details above.':fail+' 种算法失败或不可用，详见上方说明。')+'</p>';
+    out.innerHTML=html;
+  }
+  var subtleAvail=!!(window.crypto&&crypto.subtle&&typeof crypto.subtle.digest==='function');
   var jobs=[];
-  if(document.getElementById('al_sha1').checked)jobs.push(['SHA-1','SHA-1']);
-  if(document.getElementById('al_sha256').checked)jobs.push(['SHA-256','SHA-256']);
-  if(document.getElementById('al_sha512').checked)jobs.push(['SHA-512','SHA-512']);
-  if(jobs.length&&window.crypto&&crypto.subtle){
+  function shaEntry(label,algo){
+    if(!subtleAvail){
+      push(label,'','fail',__hmEn()?'Unavailable: this environment does not provide SubtleCrypto':'不可用：当前环境未提供 SubtleCrypto');
+    }else{
+      push(label,'—','computing');
+      jobs.push([label,algo]);
+    }
+  }
+  if(document.getElementById('al_md5').checked){push('MD5',md5(text));}
+  if(document.getElementById('al_sha1').checked){shaEntry('SHA-1','SHA-1');}
+  if(document.getElementById('al_sha256').checked){shaEntry('SHA-256','SHA-256');}
+  if(document.getElementById('al_sha512').checked){shaEntry('SHA-512','SHA-512');}
+  if(document.getElementById('al_crc32').checked){push('CRC32',('00000000'+crc32(text).toString(16)).slice(-8));}
+  const __h2=items.join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h2;
+  if(jobs.length){
     var enc=new TextEncoder().encode(text);
-    Promise.all(jobs.map(function(j){return crypto.subtle.digest(j[1],enc).then(function(buf){return [j[0],toHex(buf)];});})).then(function(res){
+    Promise.all(jobs.map(function(j){
+      return crypto.subtle.digest(j[1],enc)
+        .then(function(buf){return {label:j[0],ok:true,hex:toHex(buf)};})
+        .catch(function(e){return {label:j[0],ok:false,err:e};});
+    })).then(function(res){
       // 计算代次校验：期间用户又改了输入并触发新的 calc() 时，丢弃这批过期结果，
       // 避免旧请求后完成覆盖新输入的摘要（历史与 DOM 双写都要防）。
       if(__myGen!==__hmGen) return;
       res.forEach(function(r){
-        var v=upper?r[1].toUpperCase():r[1];
-        for(var p=0;p<lastHashPairs.length;p++){
-          if(lastHashPairs[p].label===r[0]){lastHashPairs[p].value=v;break;}
+        if(r.ok){
+          var v=upper?r.hex.toUpperCase():r.hex;
+          for(var p=0;p<lastHashPairs.length;p++){
+            if(lastHashPairs[p].label===r.label){lastHashPairs[p].value=v;lastHashPairs[p].state='ok';break;}
+          }
+          var target=box.querySelector('[data-hash-label="'+r.label+'"] [data-hash-value]');
+          if(target){target.textContent=v;}
+        }else{
+          __hmMarkFail(r.label,__hmEn()?('Digest failed: '+__hmSafeErr(r.err)):('摘要计算失败：'+__hmSafeErr(r.err)));
         }
-        var target=box.querySelector('[data-hash-label="'+r[0]+'"]');
-        if(target){target.firstChild.textContent=v;}
       });
-    }).catch(function(){});
+      renderSummary();
+    });
   }
-  const __h3='<p>✅ 已计算 <strong>'+selected+'</strong> 种算法（'+text.length+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" characters)</p>":" 字符）</p>");if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;
+  renderSummary();
 }
 // N68：SHA 系列走 crypto.subtle 异步计算，占位符「—」在结果就绪前已经渲染并可点复制。
 // 原实现照单全收，用户会把「—」当成摘要复制走（粘到校验字段里才发现在排查一个假的哈希）。
@@ -407,17 +437,23 @@ function __hmPending(v){
   return !t || t==='—' || t==='--' || t==='-' ;
 }
 function copyItem(btn){
-  var v=String(btn.parentNode.childNodes[0].nodeValue||'').trim();
-  if(__hmPending(v)){
+  var label=btn.parentNode.getAttribute('data-hash-label');
+  var rec=null;
+  for(var p=0;p<lastHashPairs.length;p++){if(lastHashPairs[p].label===label){rec=lastHashPairs[p];break;}}
+  if(!rec||rec.state==='computing'){
     if(ToolBox.showToast) ToolBox.showToast(__hmEn()?'Hash is still being computed, please wait a moment':'摘要尚未计算完成，请稍候再复制','error');
     return;
   }
-  ToolBox.copyText(v);
+  if(rec.state==='fail'){
+    if(ToolBox.showToast) ToolBox.showToast(rec.reason||(__hmEn()?'Hash unavailable':'摘要不可用'),'error');
+    return;
+  }
+  ToolBox.copyText(rec.value);
   if(ToolBox.showToast)ToolBox.showToast(i18nText());
 }
 function copyAll(){
   if(!lastHashPairs.length){if(ToolBox.showToast)ToolBox.showToast(i18nText());return;}
-  var ready=lastHashPairs.filter(function(it){return !__hmPending(it.value);});
+  var ready=lastHashPairs.filter(function(it){return it.state==='ok';});
   var pending=lastHashPairs.length-ready.length;
   if(!ready.length){
     if(ToolBox.showToast) ToolBox.showToast(__hmEn()?'No hash is ready yet, please wait a moment':'还没有计算完成的摘要，请稍候再复制','error');

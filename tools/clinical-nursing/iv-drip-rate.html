@@ -151,13 +151,17 @@
       <div>
         <label for="dropFactor">滴系数 (滴/mL)</label>
         <select id="dropFactor" onchange="calc()">
-          <option value="20">20 滴/mL（普通输液器）</option>
-          <option value="15">15 滴/mL（精密输液器）</option>
-          <option value="10">10 滴/mL（儿科输液器）</option>
-          <option value="60">60 滴/mL（微滴管）</option>
+          <option value="20">20 滴/mL（常见重力输液器，须核对包装）</option>
+          <option value="15">15 滴/mL（部分精密输液器，须核对包装）</option>
+          <option value="10">10 滴/mL（部分儿科输液器，须核对包装）</option>
+          <option value="60">60 滴/mL（微滴管，须核对包装）</option>
+          <option value="custom">其他（按实际包装标称填写）</option>
         </select>
+        <input type="number" id="dropFactorCustom" min="1" max="100" step="1" placeholder="包装标称滴系数（1–100 滴/mL）" style="display:none;margin-top:6px;" oninput="calc()" aria-label="包装标称滴系数（1–100 滴/mL）">
+        <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">滴系数以实际输液器包装标称值为准；同类名称的不同产品可能不同，不能仅凭类别推断。</p>
       </div>
     </div>
+    <p id="dripError" style="display:none;color:var(--danger);font-size:13px;margin:8px 0;"></p>
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__iv_drip_rateExport()">导出明细 CSV</button></div>
     <div class="result-box" id="result">
       <div class="calc-result">
@@ -171,6 +175,7 @@
         <div class="result-card"><div class="num" id="totalDrops">10000</div><div class="lbl">总滴数</div></div>
         <div class="result-card"><div class="num" id="perSecond">0.7</div><div class="lbl">每秒滴数</div></div>
       </div>
+      <p id="lowRateNote" style="display:none;font-size:12.5px;color:var(--danger);margin:10px 0 0;line-height:1.7;"></p>
     </div>
     <div id="iv_drip_rateTable"></div>
     <div id="iv_drip_rateDiff"></div>
@@ -272,42 +277,82 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function calc(){
-  var volume = parseFloat(document.getElementById('volume').value) || 0;
-  var hours = parseFloat(document.getElementById('hours').value) || 0;
-  var minutes = parseFloat(document.getElementById('minutes').value) || 0;
-  var dropFactor = parseFloat(document.getElementById('dropFactor').value) || 20;
-  
-  var totalMinutes = hours * 60 + minutes;
-  if(totalMinutes <= 0){
-    window.__EMR_SUM=null;
-    document.getElementById('dripRate').textContent = '--';
-    document.getElementById('pumpRate').textContent = '--';
-    document.getElementById('totalMin').textContent = '--';
-    document.getElementById('totalDrops').textContent = '--';
-    document.getElementById('perSecond').textContent = '--';
-    return;
+function __dripInvalid(msg){
+  window.__EMR_SUM=null;
+  ['dripRate','pumpRate','totalMin','totalDrops','perSecond'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--';});
+  var err=document.getElementById('dripError');
+  if(err){err.textContent=msg;err.style.display='';}
+  var box=document.getElementById('emrBox');if(box)box.remove();
+  window.__EMR_NOTE=null;
+}
+function __dripDropFactor(){
+  var sel=document.getElementById('dropFactor');
+  if(sel.value==='custom'){
+    var raw=(document.getElementById('dropFactorCustom').value||'').trim();
+    var df=parseFloat(raw);
+    if(raw===''||!isFinite(df)||df<1||df>100) return null;
+    return df;
   }
-  
-  var dripRate = (volume * dropFactor) / totalMinutes;
-  var pumpRate = (volume / totalMinutes) * 60;
-  var totalDrops = volume * dropFactor;
-  var perSecond = dripRate / 60;
-  
+  var v=parseFloat(sel.value);
+  return (isFinite(v)&&v>=1&&v<=100)?v:null;
+}
+
+function __ivFmtRate(v){
+  if(!isFinite(v)) return '—';
+  if(v>0 && v<1) return v.toFixed(2);
+  if(v<10) return v.toFixed(1);
+  return String(Math.round(v));
+}
+function __ivFmtPerSec(v){
+  if(!isFinite(v)) return '—';
+  if(v>0 && v<0.1) return v.toFixed(3);
+  return v.toFixed(2);
+}
+
+function calc(){
+  var en=__emrEn();
+  var volRaw=(document.getElementById('volume').value||'').trim();
+  var hRaw=(document.getElementById('hours').value||'').trim();
+  var mRaw=(document.getElementById('minutes').value||'').trim();
+  var err=document.getElementById('dripError');
+  if(err){err.style.display='none';err.textContent='';}
+  var custom=document.getElementById('dropFactorCustom');
+  if(custom) custom.style.display=(document.getElementById('dropFactor').value==='custom')?'':'none';
+  var volume=parseFloat(volRaw), hours=hRaw===''?0:parseFloat(hRaw), minutes=mRaw===''?0:parseFloat(mRaw);
+  if(volRaw===''){__dripInvalid('请输入输液总量（mL），不能留空。');return;}
+  if(!isFinite(volume)||volume<=0){__dripInvalid('输液总量须大于 0 mL。');return;}
+  if(hRaw===''&&mRaw===''){__dripInvalid('请输入输液时间：小时或分钟至少填写一项。');return;}
+  if((hRaw!==''&&(!isFinite(hours)||hours<0))||(mRaw!==''&&(!isFinite(minutes)||minutes<0))){__dripInvalid('输液时间不能为负数。');return;}
+  if(minutes>59){__dripInvalid('分钟请填 0–59；更长时间请换算到小时。');return;}
+  var dropFactor=__dripDropFactor();
+  if(dropFactor===null){__dripInvalid('请选择或填写 1–100 之间的滴系数（以包装标称为准）。');return;}
+  var totalMinutes=hours*60+minutes;
+  if(totalMinutes<=0){__dripInvalid('总输液时间须大于 0 分钟。');return;}
+  var dripRate=(volume*dropFactor)/totalMinutes, pumpRate=(volume/totalMinutes)*60;
+  var totalDrops=volume*dropFactor, perSecond=dripRate/60;
   window.__EMR_SUM={vol:volume,h:hours,m:minutes,df:dropFactor,tm:totalMinutes,dr:dripRate,pr:pumpRate,td:totalDrops,ps:perSecond};
-  const __g5=Math.round(dripRate);document.getElementById('dripRate').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g5=__ivFmtRate(dripRate);document.getElementById('dripRate').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6=pumpRate.toFixed(1);document.getElementById('pumpRate').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   const __g7=Math.round(totalMinutes);document.getElementById('totalMin').textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   const __g8=Math.round(totalDrops).toLocaleString('zh-CN');document.getElementById('totalDrops').textContent=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
-  const __g9=perSecond.toFixed(1);document.getElementById('perSecond').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  const __g9=__ivFmtPerSec(perSecond);document.getElementById('perSecond').textContent=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
+  var low=document.getElementById('lowRateNote');
+  if(low){ if(dripRate>0 && dripRate<1){ low.style.display='block'; low.textContent=(en?'Estimated average drip rate is below 1 drop/min; gravity infusion cannot deliver this precisely. Use a volumetric or syringe pump per order and verify against the device/manufacturer instructions.':'估算平均滴速低于 1 滴/分；重力滴注无法精确实现该流速，应按医嘱改用输液泵/微量泵，并核对设备与说明书要求。'); } else { low.style.display='none'; low.textContent=''; } }
 }
 
 function copyResult(){
+  var en=__emrEn();
+  if(!window.__EMR_SUM){ToolBox.showToast(en?'Please complete valid volume, time and drop factor first.':'请先填写有效的输液总量、时间与滴系数。','warning');return;}
+  var s=window.__EMR_SUM;
+  if(document.getElementById('dripRate').textContent==='—'||document.getElementById('pumpRate').textContent==='—'){ToolBox.showToast(en?'Result is invalid; correct the inputs before copying.':'结果无效，请先修正输入再复制。','warning');return;}
   var dripRate = document.getElementById('dripRate').textContent;
   var pumpRate = document.getElementById('pumpRate').textContent;
   var dropFactor = document.getElementById('dropFactor').value;
   var volume = document.getElementById('volume').value;
-  var text = '静脉输液滴速计算\n输液总量：' + volume + 'mL\n滴系数：' + dropFactor + '滴/mL\n滴速：' + dripRate + '滴/分\n输液泵流速：' + pumpRate + 'mL/h\n计算时间：' + new Date().toLocaleString('zh-CN');
+  var mins=Math.round(s.tm), hh=Math.floor(mins/60), mm=mins%60;
+  var text = en
+    ? ('IV drip rate calculation\nVolume: ' + volume + ' mL\nInfusion time: ' + hh + ' h ' + mm + ' min (' + mins + ' min)\nDrop factor: ' + dropFactor + ' drops/mL\nDrip rate: ' + dripRate + ' drops/min\nPump rate: ' + pumpRate + ' mL/h\nGenerated: ' + new Date().toLocaleString('en-US'))
+    : ('静脉输液滴速计算\n输液总量：' + volume + 'mL\n输注时间：' + hh + ' 小时 ' + mm + ' 分（共 ' + mins + ' 分钟）\n滴系数：' + dropFactor + '滴/mL\n滴速：' + dripRate + '滴/分\n输液泵流速：' + pumpRate + 'mL/h\n计算时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg600'));
 }
 
@@ -347,30 +392,24 @@ function __emrData(){
   var el=document.getElementById('result'); if(!el) return;
   var s=window.__EMR_SUM;
   if(!s){
-    __emrNote({name:'静脉输液滴速推算', nameEn:'IV Infusion Drop Rate Calculation',
-      result:'参数不完整：液体总量与输注时间（小时或分钟）未填写完整，本次未生成滴速结果，也不沿用上一次记录。',
-      resultEn:'Incomplete parameters: the volume and infusion time (hours or minutes) are not fully entered, so no drip rate was generated and the previous result was not reused.',
-      noPos:true,
-      hintZh:'参数不完整时不沿用上一次滴速；补全输液总量与时间后再核对滴速与泵速。',
-      hintEn:'No previous drip rate is reused while parameters are incomplete; complete the volume and time, then re-check the drip rate and pump rate.',
-      extra:'滴速 = 总量×滴系数 / 分钟数；偏快/偏慢按泵速 mL/h 判定（>180 mL/h 偏快、<60 mL/h 偏慢），不随滴系数变化',
-      extraEn:'drop rate = volume x drop factor / minutes; fast/slow is judged by pump rate in mL/h (>180 fast, <60 slow), independent of the drop factor'});
+    window.__EMR_NOTE=null;
+    var oldBox=document.getElementById('emrBox'); if(oldBox) oldBox.remove();
     return;
   }
   var en=__emrEn();
   var hz,he;
-  if(s.pr>180){ hz='泵速偏快（>180 mL/h，约合 20 滴/mL 输液器 60 滴/分以上）：核对医嘱与总量，老年、婴幼儿及心肾功能不全者应减慢；警惕急性肺水肿（气促、咳粉红色泡沫痰、肺部湿啰音）。';
-    he='Pump rate above 180 mL/h: verify the order and total volume; slow down in older adults, infants and patients with cardiac or renal impairment; watch for pulmonary oedema.'; }
-  else if(s.pr<60){ hz='泵速偏慢（<60 mL/h，约合 20 滴/mL 输液器不足 20 滴/分）：检查有无管路折叠、穿刺处渗漏、回血堵塞或输液泵报警，必要时重新评估血管通路。';
-    he='Pump rate below 60 mL/h: check for kinked tubing, leakage, occlusion or pump alarm; reassess vascular access if needed.'; }
-  else { hz='当前 '+s.dr+' 滴/分、泵速 '+s.pr.toFixed(0)+' mL/h 在常规范围（60–180 mL/h）：滴系数 20 时约合 20–60 滴/分、滴系数 60 时约合 60–180 滴/分，请核对实际使用型号；每 30–60 分钟巡视滴速、穿刺点与剩余量。';
-    he='Current '+s.dr+' drops/min and pump rate '+s.pr.toFixed(0)+' mL/h are within the usual range (60-180 mL/h): about 20-60 drops/min with a 20 drops/mL set and 60-180 drops/min with a 60 drops/mL set; verify which set is in use and check rate, puncture site and remaining volume every 30-60 minutes.'; }
+  if(s.pr>180){ hz='泵速较高（>180 mL/h）：不能仅凭固定速度判定异常或要求减慢；请与处方速度、药物浓度、患者年龄及心肾功能核对，若处方即为该速度则按医嘱执行，并警惕气促、粉红色泡沫痰等容量负荷表现。';
+    he='Pump rate above 180 mL/h: a fixed rate alone does not establish an abnormality or mandate slowing. Compare with the prescribed rate, drug concentration, age and cardiac/renal function; if prescribed, follow the order and watch for volume-overload signs.'; }
+  else if(s.pr<60){ hz='泵速较低（<60 mL/h）：不能仅凭速度判定堵塞或异常；请先核对处方速度，再检查管路折叠、穿刺处渗漏、回血、泵报警与通路通畅，按机构流程处理。';
+    he='Pump rate below 60 mL/h: a fixed rate alone does not establish occlusion. Compare with the prescribed rate, then check tubing, leakage, blood return, pump alarms and patency per institutional policy.'; }
+  else { hz='当前计算值为 '+s.dr+' 滴/分、泵速 '+s.pr.toFixed(1)+' mL/h；固定 60–180 mL/h 不能作为正常/异常判定线，请与处方速度核对，并按机构要求巡视滴速、穿刺点与剩余量。';
+    he='Calculated values are '+s.dr+' drops/min and '+s.pr.toFixed(1)+' mL/h; a fixed 60-180 mL/h band is not a normal/abnormal threshold. Compare with the prescribed rate and perform checks per institutional policy.'; }
   __emrNote({name:'静脉输液滴速推算', nameEn:'IV Infusion Drop Rate Calculation',
-    result:'总量 '+s.vol+' mL / 滴系数 '+s.df+' 滴/mL，输注时间 '+Math.floor(s.tm/60)+' 小时 '+(s.tm%60)+' 分（共 '+Math.round(s.tm)+' 分钟）→ 滴速 '+Math.round(s.dr)+' 滴/分、输液泵 '+s.pr.toFixed(1)+' mL/h、总滴数 '+Math.round(s.td).toLocaleString('zh-CN')+' 滴（每秒约 '+s.ps.toFixed(1)+' 滴）',
-    resultEn:'volume '+s.vol+' mL, drop factor '+s.df+' drops/mL, over '+Math.round(s.tm)+' minutes -> '+Math.round(s.dr)+' drops/min, pump '+s.pr.toFixed(1)+' mL/h, total '+Math.round(s.td)+' drops',
+    result:'总量 '+s.vol+' mL / 滴系数 '+s.df+' 滴/mL，输注时间 '+Math.floor(s.tm/60)+' 小时 '+(s.tm%60)+' 分（共 '+Math.round(s.tm)+' 分钟）→ 滴速 '+__ivFmtRate(s.dr)+' 滴/分、输液泵 '+s.pr.toFixed(1)+' mL/h、总滴数 '+Math.round(s.td).toLocaleString('zh-CN')+' 滴（每秒约 '+__ivFmtPerSec(s.ps)+' 滴）',
+    resultEn:'volume '+s.vol+' mL, drop factor '+s.df+' drops/mL, over '+Math.round(s.tm)+' minutes -> '+__ivFmtRate(s.dr)+' drops/min, pump '+s.pr.toFixed(1)+' mL/h, total '+Math.round(s.td)+' drops',
     noPos:true, hintZh:hz, hintEn:he,
-    extra:'泵速与滴速换算按「滴速 = 总量×滴系数 / 分钟数」；儿童、老年、心肺功能不全者建议按医嘱减速 20–30%',
-    extraEn:'drop rate = volume x drop factor / minutes; consider a 20-30% reduction in children, older adults and cardiopulmonary impairment'});
+    extra:'泵速与滴速换算按「滴速 = 总量×滴系数 / 分钟数」；儿童、老年、心肺功能不全者的速度须由临床人员依据处方、药液要求与患者状况个体化评估，本页不提供统一减速比例',
+    extraEn:'drop rate = volume x drop factor / minutes; for children, older adults and cardiopulmonary impairment, the rate must be individualized by clinicians from the prescription, product requirements and patient condition; this page does not provide a fixed reduction percentage'});
 }
 
 var __emrW0=(typeof calc==='function')?calc:null;
@@ -421,9 +460,9 @@ try{ __emrData(); }catch(e){}
     <h4><span class="h4-icon">📝</span>工具简介</h4>
     <p>按总量时间与滴系数换算滴速，辅助重力输液与微泵参数设定。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
-    <ul class="intro-features"><li>滴速换算公式</li><li>限速反算</li><li>控速药品上限</li></ul>
+    <ul class="intro-features"><li>滴速换算公式</li><li>总滴数换算</li><li>分钟/小时时间换算</li></ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
-    <ul class="intro-scenes"><li>常规 500 ml/6h 滴速</li><li>老年或心肾限速</li><li>输血或钾盐控速</li></ul>
+    <ul class="intro-scenes"><li>常规 500 ml/6h 滴速</li><li>按医嘱时长换算滴速</li><li>核对输液泵 mL/h</li></ul>
     </div>
 </div>
 <!-- /SEO 介绍区块 -->
@@ -439,7 +478,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __iv_drip_rate_last=0,__iv_drip_rate_skip=false;
+var __iv_drip_rate_last=0,__iv_drip_rate_skip=false,__iv_drip_rate_timer=null,__iv_drip_rate_pending=null;
 function __iv_drip_rateSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -453,12 +492,20 @@ function __iv_drip_rateSnap(){
     return out;
 }
 function __iv_drip_rateResText(){
+    var s=window.__EMR_SUM;
+    if(s){
+        var mins=Math.round(s.tm), hh=Math.floor(mins/60), mm=mins%60;
+        var en=false; try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e0){}; if(!en){try{en=/lang=en-US/i.test(location.search);}catch(e1){}}
+        return en
+          ? ('Volume '+s.vol+' mL; infusion '+hh+' h '+mm+' min ('+mins+' min); drop factor '+s.df+' drops/mL; '+__ivFmtRate(s.dr)+' drops/min; pump '+s.pr.toFixed(1)+' mL/h; total '+Math.round(s.td)+' drops; about '+__ivFmtPerSec(s.ps)+' drops/s')
+          : ('总量 '+s.vol+' mL；输注时间 '+hh+' 小时 '+mm+' 分（'+mins+' 分钟）；滴系数 '+s.df+' 滴/mL；滴速 '+__ivFmtRate(s.dr)+' 滴/分；泵速 '+s.pr.toFixed(1)+' mL/h；总滴数 '+Math.round(s.td)+' 滴；每秒约 '+__ivFmtPerSec(s.ps)+' 滴');
+    }
     var r=document.getElementById('result');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __iv_drip_rateScore(t){
     var s=String(t||'');
@@ -473,12 +520,10 @@ function __iv_drip_rateTime(t){
 function __iv_drip_rateRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__iv_drip_rateTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -501,13 +546,30 @@ function __iv_drip_rateRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
+            var v=parseFloat(arr[j].d['volume']);
             if(isFinite(v)){nums.push(v);labels.push(__iv_drip_rateTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#iv_drip_rateChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#iv_drip_rateChart',{labels:labels,series:[{name:en?'Volume (mL)':'计算总量 (mL)',data:nums}]});
         }
     }catch(e3){}
+}
+function __iv_drip_rateCommit(snap,keys,res,en,rk){
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+
+    TBKit.history.record(rec);
+    __iv_drip_rateRender(keys,rk,en);
 }
 function __iv_drip_rateExtras(){
     if (typeof TBKit === 'undefined') return;
@@ -520,27 +582,18 @@ function __iv_drip_rateExtras(){
     if(!res) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__iv_drip_rate_last<1000) return;
-    var last=null;
-    try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
-    __iv_drip_rate_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__tbScore=__iv_drip_rateScore(res);
-    TBKit.history.record(rec);
-    __iv_drip_rateRender(keys,rk,en);
+    __iv_drip_rate_pending={snap:snap,keys:keys,res:res,en:en,rk:rk};
+    if(__iv_drip_rate_timer) clearTimeout(__iv_drip_rate_timer);
+    __iv_drip_rate_timer=setTimeout(function(){
+        __iv_drip_rate_timer=null;
+        var p=__iv_drip_rate_pending; __iv_drip_rate_pending=null;
+        if(p){ try{ __iv_drip_rateCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+    },550);
 }
+
 function __iv_drip_rateExport(){
     if (typeof TBKit === 'undefined') return;
+    if (!window.__EMR_SUM){ alert(__emrEn()?'No valid result to export.':'当前没有可导出的有效结果，请先补全参数。'); return; }
     try{
         var box=document.querySelector('#iv_drip_rateTable');
         if(!box||!box.querySelector('tr')){
@@ -554,7 +607,7 @@ function __iv_drip_rateExport(){
 }
 function __iv_drip_ratePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#iv_drip_ratePresets',[{label:'默认参数',labelEn:'Default',values:{volume:'500', hours:'4', minutes:'0', dropFactor:'20'}},{"label":"小规模","labelEn":"Small scale","values":{"volume":"250"}},{"label":"大规模","labelEn":"Large scale","values":{"volume":"750"}},{"label":"极端工况","labelEn":"Extreme case","values":{"volume":"1000"}}],function(){ calc(); });
+    TBKit.preset.bar('#iv_drip_ratePresets',[{label:'默认参数',labelEn:'Default',values:{volume:'500', hours:'4', minutes:'0', dropFactor:'20'}},{"label":"小规模示例 250 mL / 2 h","labelEn":"Small-scale example: 250 mL / 2 h","values":{"volume":"250","hours":"2","minutes":"0","dropFactor":"20"}},{"label":"大规模示例 750 mL / 6 h","labelEn":"Large-scale example: 750 mL / 6 h","values":{"volume":"750","hours":"6","minutes":"0","dropFactor":"20"}},{"label":"极端工况示例 1000 mL / 8 h","labelEn":"Extreme-case example: 1000 mL / 8 h","values":{"volume":"1000","hours":"8","minutes":"0","dropFactor":"20"}}],function(){ calc(); });
 }
 var __iv_drip_rate_f0=(typeof calc==='function')?calc:null;
 if(__iv_drip_rate_f0){

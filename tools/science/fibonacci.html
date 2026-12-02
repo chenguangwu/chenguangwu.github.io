@@ -362,26 +362,31 @@ function run(){
 
   const t0 = performance.now();
   if(currentMode === 0){
-    const seq = fibSeq(n);
+    const renderN = Math.min(n, 500);
+    const seq = fibSeq(renderN);
+    if(n > renderN) seq[renderN - 1] = fibN(n);
     const t1 = performance.now();
     const __h2=`F(1) 到 F(${n})`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h2;
     big.className = 'big-result';
     const maxV = seq[seq.length - 1];
     const maxStr = maxV.toString();
-    // 比例可视化：用对数尺度
-    const logMax = Number(maxV.toString().length);
+    // 条形宽度按「位数 ÷ 最大位数」归一化：小项（F(1)=F(2)=1）也稳定显示，
+    // 不再使用 log10(末项)，避免 N=2 时 log=0 产生 Infinity%、N=3 时超过 100%。
+    const maxLen = Math.max(1, maxStr.length);
     let html = `<div class="stat-row"><div class="stat-item"><div class="v">${(t1-t0).toFixed(2)} ms</div><div class="l">耗时</div></div><div class="stat-item"><div class="v">${maxStr.length}</div><div class="l">末项位数</div></div><div class="stat-item"><div class="v">${maxStr.length > 60 ? maxStr.slice(0,30)+'...'+maxStr.slice(-30) : maxStr}</div><div class="l">F(${n})</div></div></div>`;
-    // 可视化列表（仅前 200 项绘制条形）
-    const showBars = seq.length <= 200;
-    const logBase = seq.length > 1 ? Math.log10(Number(seq[seq.length-1].toString())) : 1;
+    // 列表最多渲染前 500 项；N 很大时 F(n) 由快速倍增单独计算，不逐项生成 10 万个大整数。
+    const showBars = seq.length <= 500;
     html += `<div class="seq-list" style="margin-top:12px;">`;
     for(let i = 0; i < seq.length; i++){
       const v = seq[i].toString();
       const len = v.length;
-      const pct = showBars ? Math.max(2, (len / logBase) * 100) : 0;
-      html += `<div class="seq-item"><span class="idx">F(${i+1})</span>${showBars ? `<div class="bar" style="width:${pct}%"></div>` : ''}<span class="val">${v.length > 50 ? v.slice(0,25)+'...'+v.slice(-25) : v}</span></div>`;
+      const pct = Math.min(100, Math.max(2, (len / maxLen) * 100));
+      html += `<div class="seq-item"><span class="idx">F(${i+1})</span><div class="bar" style="width:${pct}%"></div><span class="val">${v.length > 50 ? v.slice(0,25)+'...'+v.slice(-25) : v}</span></div>`;
     }
     html += '</div>';
+    if(n > seq.length){
+      html += `<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">共 ${n} 项，列表仅渲染前 ${seq.length} 项（条形宽度按位数相对最大项归一化）；F(${n}) 用快速倍增单独计算并显示在上方，未逐项生成全部 ${n} 个大整数，以避免页面卡顿。</p>`;
+    }
     const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h3;
   } else {
     const v = fibN(n);

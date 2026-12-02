@@ -134,7 +134,7 @@
     <h2 data-zh="📦 纸箱外箱尺寸计算">Shipping Carton Dimensions Calculator</h2>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">外箱尺寸 = Math.ceil(产品内尺寸 + 2×(缓冲厚度 + 纸板厚度))，长宽高三向同式各加 2×(缓冲+纸板) 并向上取整。<br>产品外接包络体积 = 内长×内宽×内高 ÷ 1e9（非长方体按外接盒计，不等于实际产品体积）。<br>外箱外体积 = 外长×外宽×外高 ÷ 1e9。<br>包络体积占比 = 产品外接包络体积 ÷ 外箱外体积 × 100%（分母含纸板与缓冲，不能直接当箱内装载率）。<br>可选装载利用率：产品实际体积 ÷ 箱内可用体积 × 100%；箱内可用体积留空时按 (内长+2×缓冲)×(内宽+2×缓冲)×(内高+2×缓冲) 估算，不含纸板。<br>校验：产品内长/宽/高须 >0；缓冲厚度、纸板厚度须 ≥0；可选体积填写时须 >0。</div>
+      <div class="formula-eq">外箱尺寸 = Math.ceil(产品内尺寸 + 2×(缓冲厚度 + 纸板厚度))，长宽高三向同式各加 2×(缓冲+纸板) 并向上取整。<br>产品外接包络体积 = 内长×内宽×内高 ÷ 1e9（非长方体按外接盒计，不等于实际产品体积）。<br>外箱外体积 = 外长×外宽×外高 ÷ 1e9。<br>包络体积占比 = 产品外接包络体积 ÷ 外箱外体积 × 100%（分母含纸板与缓冲，不能直接当箱内装载率）。<br>可选装载利用率：产品实际体积 ÷ 箱内可用体积 × 100%；箱内可用体积留空时按 (内长+2×缓冲)×(内宽+2×缓冲)×(内高+2×缓冲) 估算（含缓冲层、不含纸板，属内腔总体积口径，不等于扣除缓冲后的净装载空间）。本工具为简化几何估算，不含多件排列、体积重与运输规范校核。<br>校验：产品内长/宽/高须 >0；缓冲厚度、纸板厚度须 ≥0；可选体积填写时须 >0。</div>
     </div>
     <p style='font-size:13px;color:var(--text-muted);margin-bottom:16px;' data-zh="根据产品内尺寸、缓冲材料厚度和纸板厚度，计算纸箱外箱尺寸、包络体积占比与可选装载利用率。">Compute outer carton dimensions for packaging.</p>
     <div class='input-row'>
@@ -256,6 +256,7 @@
     if(badL || badW || badH || badPad || badBoard || badActual || badUsable){
       el.innerHTML='<p style="color:var(--danger)">'+ (__pkgEn() ? '⚠ Enter valid values: product inner length, width and height must be positive; cushioning and board thickness must be non-negative; optional volumes must be positive.' : '⚠ 请输入有效数值：产品内长、内宽、内高须为正数，缓冲厚度与纸板厚度须为非负数；可选体积填写时须为正数。') +'</p>';
       const tb=document.getElementById('cartonTable');if(tb)tb.innerHTML='';
+      el.style.opacity='1';el.removeAttribute('aria-busy');
       return;
     }
 
@@ -280,19 +281,20 @@
       '<p>' + (en ? 'Envelope volume share: ' : '包络体积占比：') + '<strong>' + ToolBox.formatNumber(envelopePct, 1) + '</strong> %' + (en ? ' (product envelope ÷ outer carton volume, including board and cushioning)' : '（产品外接包络 ÷ 外箱外体积，含纸板与缓冲）') + '</p>';
     if(hasActual){
       html += '<p>' + (en ? 'Actual product volume: ' : '产品实际体积：') + '<strong>' + ToolBox.formatNumber(actualVol, 3) + '</strong> L</p>';
-      html += '<p>' + (usableIsInput ? (en ? 'Usable inner volume (entered): ' : '箱内可用体积（输入）：') : (en ? 'Usable inner volume (estimated from cavity): ' : '箱内可用体积（按内腔尺寸估算）：')) + '<strong>' + ToolBox.formatNumber(usableL, 3) + '</strong> L</p>';
-      html += '<p>' + (en ? 'Loading volume utilization: ' : '装载体积利用率：') + '<strong>' + ToolBox.formatNumber(loadPct, 1) + '</strong> %' + (en ? ' (actual product volume ÷ usable inner volume)' : '（产品实际体积 ÷ 箱内可用体积）') + '</p>';
+      html += '<p>' + (usableIsInput ? (en ? 'Usable inner volume (entered): ' : '箱内可用体积（输入）：') : (en ? 'Usable inner volume (cavity incl. cushioning, estimated): ' : '箱内可用体积（按内腔含缓冲层估算）：')) + '<strong>' + ToolBox.formatNumber(usableL, 3) + '</strong> L</p>';
+      html += '<p>' + (en ? 'Loading volume utilization: ' : '装载体积利用率：') + '<strong>' + ToolBox.formatNumber(loadPct, 1) + '</strong> %' + (en ? ' (actual product volume ÷ cavity volume; cushioning still occupies part of it)' : '（产品实际体积 ÷ 内腔总体积；缓冲层仍占据其中空间）') + '</p>';
       if(loadPct > 100){
         html += '<div class="tip-box tip-warn">' + (en ? 'Loading utilization exceeds 100%: the actual product volume is larger than the usable inner volume. Check the product volume or usable space.' : '装载体积利用率超过 100%：产品实际体积大于箱内可用体积，请核对产品体积或箱内可用空间。') + '</div>';
       }
     } else {
-      html += '<p style="font-size:13px;color:var(--text-muted);">' + (en ? 'Enter the actual product volume to also compute loading utilization (leave the denominator blank to estimate from the cavity).' : '填写“产品实际体积”后，可另算装载体积利用率（分母留空则按内腔尺寸估算）。') + '</p>';
+      html += '<p style="font-size:13px;color:var(--text-muted);">' + (en ? 'Enter the actual product volume to also compute loading utilization; leaving the denominator blank uses the cavity volume including cushioning, not net product space.' : '填写“产品实际体积”后，可另算装载体积利用率；分母留空时按含缓冲层的内腔总体积估算，并非扣除缓冲后的净装载空间。') + '</p>';
     }
     if(envelopePct > 100){
       html += '<div class="tip-box tip-warn">' + (en ? 'Envelope volume share exceeds 100%: the carton is smaller than the product bounding box. Check inner dimensions and allowances.' : '包络体积占比超过 100%：外箱尺寸小于产品外接包络，请检查内尺寸与加放量。') + '</div>';
     }
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">'+ (en ? '⚠ Result contains an invalid value. Check that inputs are valid positive numbers.' : '⚠ 计算结果含无效值，请检查输入是否为有效正数。') +'</p>';return;}el.innerHTML=__h1;
     __carton_valid=true;
+    el.style.opacity='1';el.removeAttribute('aria-busy');
     save();
   }
   function copyResult(){
@@ -325,6 +327,11 @@
     load();
     calculate();
     ['inL','inW','inH','pad','board','actualVol','usableVol'].forEach(function(id){
+      ToolBox.$(id).addEventListener('input', function(){
+        __carton_valid=false;
+        var r=ToolBox.$('result');
+        if(r){r.style.opacity='0.55';r.setAttribute('aria-busy','true');}
+      });
       ToolBox.$(id).addEventListener('input', ToolBox.debounce(calculate, 300));
     });
   });
@@ -447,16 +454,16 @@ function __ctChartDraw(){
     var ids=['inL','inW','inH'];
     for(i=0;i<ids.length;i++){
       v=parseFloat(document.getElementById(ids[i]).value);
-      if(!isFinite(v)||v<=0) return;
+      if(!isFinite(v)||v<=0){host.innerHTML='';return;}
       inner.push(v);
     }
     var pad=parseFloat(document.getElementById('pad').value);
     var board=parseFloat(document.getElementById('board').value);
-    if(!isFinite(pad)||!isFinite(board)||pad<0||board<0) return;
+    if(!isFinite(pad)||!isFinite(board)||pad<0||board<0){host.innerHTML='';return;}
     var add=2*(pad+board);
     var outer=inner.map(function(x){return Math.ceil(x+add);});
     var en=TBKit.util.isEn();
-    TBKit.chart.bar(host,{labels:en?['L','W','H']:['长','宽','高'],series:[{name:en?'Inner (mm)':'内尺寸 (mm)',data:inner},{name:en?'Outer (mm)':'外尺寸 (mm)',data:outer}],title:(en?'Inner vs outer size (per-side add ':'内外尺寸对比（单边加放 ')+add+' mm'+(en?')':'）')});
+    TBKit.chart.bar(host,{labels:en?['L','W','H']:['长','宽','高'],series:[{name:en?'Inner (mm)':'内尺寸 (mm)',data:inner},{name:en?'Outer (mm)':'外尺寸 (mm)',data:outer}],title:(en?'Inner vs outer size (total add ':'内外尺寸对比（两侧合计加放 ')+add+' mm'+(en?')':'）')});
   }catch(e){}
 }
 (function(){

@@ -47,6 +47,27 @@ const CASES = [
   "ref": "clicks 直调 setLang('ja') 切到日文短语表（推翻旧 ref 误判）：默认渲染英文表（blob 无日文串），注入后渲染「こんにちは kon-ni-chi-wa」等日文短语；「kon-ni-chi-wa」为日文态独有锚点（已双态核验默认态无此串）。原 ref 错判 setLang 为 DESTRUCTIVE 前缀被兜底排除，实测 clicks 通道可正常触发。"
 },
 {
+  "slug": "travel/emergency-phrasebook",
+  "inputs": {},
+  "clicks": [ "setLang('ko');" ],
+  "expect": [ "알레르기가 있어요" ],
+  "ref": "覆盖对齐：韩语原表缺「我过敏」条目；统一关键场景清单补齐后，韩语态应渲染过敏短语「알레르기가 있어요」。旧韩语表不含该串即不命中。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "inputs": {},
+  "clicks": [ "setLang('es');" ],
+  "expect": [ "He perdido mi pasaporte", "Llame a una ambulancia" ],
+  "ref": "覆盖对齐：西语原表缺「我丢了护照」「叫救护车」；补齐后西语态应同时渲染护照与救护车短语。旧西语表不含这两串即不命中。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "inputs": {},
+  "clicks": [ "setScene('medical');" ],
+  "expect": [ "我过敏", "我需要医生", "叫救护车" ],
+  "ref": "场景筛选：切到医疗场景后仅展示医疗类条目（就医/救护车/过敏），三条中文场景锚点都应出现；日常类「你好」不在医疗列表内。"
+},
+{
   "slug": "travel/international-tip-calculator",
   "inputs": {
     "bill": "150",
@@ -124,7 +145,39 @@ const CASES = [
     "中国国航 CA ✅ 符合要求",
     "三边和 170cm 超过上限 158cm"
   ],
-  "ref": "100×40×30cm、7kg 选托运行李：三边和=170 > 158+1 ⇒ 国泰（三边和口径）不符合并列出超限项；国航托运为 100×60×40cm 逐边口径，100≤101、40≤61、30≤41、7≤20 ⇒ 符合，证明逐边（最长边）判定仍保留。锚点「CX ❌ 不符合 托运 三边和158cm」与「CA ✅ 符合」均只在托运态成立，随身态不命中，避免输入事件阶段误判通过。"
+  "ref": "100×40×30cm、7kg 选托运行李：三边和=170 > 158 ⇒ 国泰（三边和口径）不符合并列出超限项；国航托运为 100×60×40cm 逐边口径，100≤100、40≤60、30≤40、7≤20 ⇒ 符合，证明逐边（最长边）判定仍保留。锚点「CX ❌ 不符合 托运 三边和158cm」与「CA ✅ 符合」均只在托运态成立，随身态不命中，避免输入事件阶段误判通过。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "inputs": { "l": "40", "w": "100", "h": "40", "wt": "7" },
+  "clicks": [ "currentType='checkin';check();" ],
+  "expect": [ "中国国航 CA ✅ 符合要求" ],
+  "ref": "可旋转边长：输入 40×100×40，国航托运限值 100×60×40；旧实现按输入长宽高固定顺序比较，宽 100 > 61 判不符合；新实现两边都按从长到短排序后逐一匹配（100≤100、40≤60、40≤40）判符合。锚点「CA ✅ 符合」只在旋转排序后成立。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "inputs": { "l": "111", "w": "40", "h": "8", "wt": "7" },
+  "clicks": [ "currentType='checkin';check();" ],
+  "expect": [ "三边和 159cm 接近上限 158cm" ],
+  "ref": "严格判定不另加容差：三边和=159 已超国泰限值 158（旧实现 +1cm 容差会把 159 判通过）；159 在限值 +3cm 内标「接近上限」预警。锚点含「159cm 接近上限 158cm」，旧通过态不输出超限项。"
+},
+{
+  "slug": "travel/estimate-15",
+  "inputs": { "v0": "500", "v1": "10", "v2": "3", "v3": "7.8", "v4": "" },
+  "expect": [ "未校核", "未填写起退点，无法校核退税资格" ],
+  "ref": "起退点留空记为未校核：旧实现空阈值 `>0?amt>=threshold:true` 把空值当 0 ⇒ 恒判达标；新实现阈值未填时资格显示「未校核」并提示无法校核资格，金额仍按比例估算。锚点「未校核」+ 提示句只在留空态成立。"
+},
+{
+  "slug": "travel/estimate-15",
+  "inputs": { "v0": "300", "v1": "10", "v2": "3", "v3": "7.8", "v4": "500" },
+  "expect": [ "未达标", "购物金额未达起退点 500" ],
+  "ref": "低于起退点：300 < 500 ⇒ 未达标、不予退税；锚点「未达标」与「未达起退点 500」只在未达标分支输出。"
+},
+{
+  "slug": "travel/estimate-15",
+  "inputs": { "v0": "500", "v1": "-5", "v2": "3", "v3": "7.8", "v4": "" },
+  "expect": [ "退税率需为 0–100 之间的数字" ],
+  "ref": "税率口径：退税率 -5 不在 0–100 区间，应拦截提示，不参与退税估算；旧实现负数税率直接代入乘法。"
 },
 {
   "slug": "travel/packing-list",
@@ -205,6 +258,24 @@ const CASES = [
     "45.0kWh"
   ],
   "ref": "EV 对比卡单位回归：纯电方案 300km×15kWh/100km ⇒ 45.0kWh，原 compare 卡固定渲染 `${item.fuel}L` / 「耗油量」/「油费」/「百公里油耗」，把电量与油量混用。修复后按 item.carType 输出 kWh、耗电量、电费、百公里电耗；旧实现不含「耗电量」「45.0kWh」即不命中。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "", "consumption": "8", "price": "7.5", "tolls": "0", "people": "2" },
+  "expect": ["请填写有效的总距离（大于 0 的数字）。"],
+  "ref": "空值防守：总距离留空时不得按 0 计算并出总费用，应提示填写有效距离；旧实现 `+value||0` 把空里程当 0，结果栏出 ¥0，不命中该错误锚。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "100", "consumption": "8", "price": "-1", "tolls": "0", "people": "2" },
+  "expect": ["油价/电价不能为负数，请检查输入。"],
+  "ref": "负值防守：油价为负时拦截并提示，不参与费用合计；旧实现负数直接代入乘法，不命中该错误锚。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "100", "consumption": "8", "price": "7.5", "tolls": "0", "people": "1.5" },
+  "expect": ["乘车人数须为不小于 1 的正整数。"],
+  "ref": "人数口径：乘车人数须为正整数，1.5 人应拦截；旧实现 `+value||1` 把非整数当 1.5 直接分摊，不命中该错误锚。"
 },
 {
   "slug": "travel/timezone-lookup",
@@ -318,6 +389,24 @@ const CASES = [
     "需提前办理签证，有3年/5年多次往返\n🏯 东亚"
   ],
   "ref": "去默认化（原 expect「持有效美/日/澳等签证可免7天」是默认全量 54 国列表里菲律宾那行的静态数据，注入失败仍命中 → 逃生项）：注入 search=日本，filter() 把列表收敛到日本一行，输出「日本 需签证 东亚 需提前办理签证，有3年/5年多次往返」紧邻下方地区统计「🏯 东亚 2个国家/地区」；该「备注\\n统计」相邻串只在过滤后成立（默认态日本行后面紧跟的是「韩国 需签证」），注入失败即不命中。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "inputs": { "search": "菲律宾" },
+  "expect": [ "菲律宾", "有条件免签" ],
+  "ref": "分类纠偏：菲律宾持美/日/澳等特定签证才可免 7 天，属有条件免签而非普通免签；旧数据 type=free 计入免签统计并打免签徽章。过滤后该行徽章应为「有条件免签」。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "inputs": { "search": "尼泊尔" },
+  "expect": [ "尼泊尔", "落地签" ],
+  "ref": "分类纠偏：尼泊尔为免费落地签，仍需抵达口岸走落地签流程，不等于普通免签；旧数据 type=free。过滤后徽章应为「落地签」。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "inputs": { "search": "俄罗斯" },
+  "expect": [ "俄罗斯", "有条件免签" ],
+  "ref": "分类纠偏：俄罗斯仅指定旅游团队可免签 15 天，个人行仍需签证，属有条件免签；旧数据 type=free。过滤后徽章应为「有条件免签」。"
 },
 {
   "slug": "travel/world-timezone-converter",

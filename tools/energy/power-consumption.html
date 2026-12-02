@@ -153,7 +153,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算家用电器耗电量和电费">Compute total household electricity use and the resulting bill from appliance power, daily hours, days and the tariff.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">家庭用电估算（本页代码口径，电器列表逐项累加）：每电器日耗电=功率 W×日均时长 h÷1000（kWh）；期间耗电=日耗电×天数；电费=耗电×电价（元）；汇总总耗电与总电费，日均=÷天数，各电器占比=该项耗电÷总耗电×100（%）并以分布条形图展示。校验：电器列表为空即提示先添加电器；天数空值按 1 兜底。判据：无固定分级，电价按元/kWh 输入，各电器占比之和恒为 100%。</div>
+      <div class="formula-eq">家庭用电估算（本页代码口径，电器列表逐项累加）：每电器日耗电=功率 W×日均时长 h÷1000（kWh）；期间耗电=日耗电×天数；电费=耗电×电价（元）；汇总总耗电与总电费，日均=÷天数，各电器占比=该项耗电÷总耗电×100（%），分布条形图条宽与占比同源于该归一计算（总量为 0 时条宽与占比均为 0）。校验：电器列表为空即提示先添加电器；电价、天数、功率、时长须为合法数值且非负，时长合理区间 0–24 h、天数 0–366；天数为 0 时总量与总电费为 0，日均耗电/电费标「不适用」，不做除零。判据：无固定分级，电价按元/kWh 输入，各电器占比之和恒为 100%。</div>
       <p class="formula-desc">计算家用电器耗电量和电费</p>
     </div>
 
@@ -170,11 +170,11 @@
 
     <div class="input-row">
       <label for="price">电价 (元/kWh)</label>
-      <input type="number" id="price" value="0.6" step="0.01" placeholder="如 0.6">
+      <input type="number" id="price" value="0.6" step="0.01" min="0" placeholder="如 0.6">
     </div>
     <div class="input-row">
       <label for="days">天数</label>
-      <input type="number" id="days" value="30" step="1" placeholder="如 30">
+      <input type="number" id="days" value="30" step="1" min="0" max="366" placeholder="如 30">
     </div>
 
     <div class="toolbar">
@@ -264,16 +264,16 @@
 </div>
 <script>
 const PRESETS = [
-  { name: '空调', w: 1500 },
-  { name: '冰箱', w: 150 },
-  { name: '电视', w: 100 },
-  { name: '洗衣机', w: 500 },
-  { name: '电热水器', w: 2000 },
-  { name: '微波炉', w: 1000 },
-  { name: '电饭煲', w: 800 },
-  { name: 'LED灯', w: 30 },
-  { name: '电脑', w: 300 },
-  { name: '电风扇', w: 50 },
+  { name: '空调', w: 1500, h: 8 },
+  { name: '冰箱', w: 150, h: 24 },
+  { name: '电视', w: 100, h: 4 },
+  { name: '洗衣机', w: 500, h: 1 },
+  { name: '电热水器', w: 2000, h: 1 },
+  { name: '微波炉', w: 1000, h: 0.5 },
+  { name: '电饭煲', w: 800, h: 1 },
+  { name: 'LED灯', w: 30, h: 5 },
+  { name: '电脑', w: 300, h: 6 },
+  { name: '电风扇', w: 50, h: 4 },
 ];
 
 let appliances = [
@@ -284,21 +284,39 @@ let appliances = [
 
 function renderPresets() {
   const __g1=PRESETS.map((p, i) =>
-    `<div class="preset-btn" onclick="addFromPreset('${p.name}', ${p.w})">${p.name}<br><span style="font-size:10px;color:var(--text-muted);">${p.w}W</span></div>`
+    `<div class="preset-btn" onclick="addFromPreset('${p.name}', ${p.w}, ${p.h})">${p.name}<br><span style="font-size:10px;color:var(--text-muted);">${p.w}W × ${p.h}h</span></div>`
   ).join('');document.getElementById('presetGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
-function addFromPreset(name, w) {
-  appliances.push({ name, w, h: 1 });
+function addFromPreset(name, w, h) {
+  appliances.push({ name, w, h: (h==null?1:h) });
   renderList();
+}
+
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// 占比与条宽同源于同一归一计算：返回各项耗电占总耗电的百分比（dec 位小数），舍入差额由末项吸收；总量 ≤0 时全 0。
+function __pcSharePcts(vals, total, dec){
+  vals = Array.isArray(vals) ? vals : [];
+  dec = dec == null ? 0 : dec;
+  if(!isFinite(total)||total<=0) return vals.map(function(){return 0;});
+  var raw=vals.map(function(v){return v/total*100;});
+  var r=raw.map(function(x){return Number(x.toFixed(dec));});
+  var diff=Number((100-r.reduce(function(a,b){return a+b;},0)).toFixed(dec));
+  if(r.length){ r[r.length-1]=Number((r[r.length-1]+diff).toFixed(dec)); }
+  return r;
 }
 
 function renderList() {
   const html = appliances.map((a, i) => `
     <div class="appliance-row">
-      <input type="text" value="${a.name}" onchange="appliances[${i}].name=this.value">
-      <input type="number" value="${a.w}" onchange="appliances[${i}].w=+this.value" placeholder="如 ${a.w}">
-      <input type="number" value="${a.h}" step="0.1" onchange="appliances[${i}].h=+this.value" placeholder="如 ${a.h}">
+      <input type="text" value="${esc(a.name)}" onchange="appliances[${i}].name=this.value">
+      <input type="number" value="${a.w}" min="0" step="10" onchange="appliances[${i}].w=+this.value" placeholder="如 ${a.w}">
+      <input type="number" value="${a.h}" step="0.1" min="0" max="24" onchange="appliances[${i}].h=+this.value" placeholder="如 ${a.h}">
       <button onclick="removeApp(${i})" aria-label="删除">×</button>
     </div>
   `).join('');
@@ -313,15 +331,27 @@ function addAppliance() {
 function removeApp(i) {
   appliances.splice(i, 1);
   renderList();
+  if (appliances.length === 0) {
+    document.getElementById('result').innerHTML = '<p style="text-align:center;color:var(--text-muted);">👆 先添加电器后再计算</p>';
+  }
 }
 
 function calc() {
-  if (appliances.length === 0) { ToolBox.showToast(i18nText('toast.msg645'), 'error'); return; }
+  if (appliances.length === 0) {
+    ToolBox.showToast(i18nText('toast.msg645'), 'error');
+    document.getElementById('result').innerHTML = '<p style="text-align:center;color:var(--text-muted);">👆 先添加电器后再计算</p>';
+    return;
+  }
   var __pe=document.getElementById('price'), __de=document.getElementById('days');
   var __pr=__pe?String(__pe.value==null?'':__pe.value).trim():'', __dr=__de?String(__de.value==null?'':__de.value).trim():'';
   if(__pr===''||__dr===''){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(document.documentElement.lang==='en-US'?'Please fill in the tariff and the number of days before calculating.':'请填写「电价」与「天数」后再计算。')+'</p>';return;}
-  const price = +document.getElementById('price').value || 0;
-  const days = +document.getElementById('days').value || 1;
+  const price = parseFloat(__pr), days = parseFloat(__dr);
+  const __en=document.documentElement.lang==='en-US';
+  if(!isFinite(price)||price<0||!isFinite(days)||days<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__en?'Tariff and days must be numbers ≥ 0; daily hours per appliance must be within 0–24.':'电价与天数须为不小于 0 的数值；单电器日使用时长合理区间为 0–24 小时。')+'</p>';return;}
+  for(let ai=0;ai<appliances.length;ai++){
+    const aw=parseFloat(appliances[ai].w), ah=parseFloat(appliances[ai].h);
+    if(!isFinite(aw)||aw<0||!isFinite(ah)||ah<0||ah>24){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__en?'Appliance power must be ≥ 0 W and daily hours within 0–24.':'各电器功率须 ≥ 0 W，日使用时长须在 0–24 小时之间。')+'</p>';return;}
+  }
 
   let totalKwh = 0;
   let totalCost = 0;
@@ -333,8 +363,10 @@ function calc() {
     totalCost += cost;
     return { ...a, kwh, cost };
   });
+  const dailyCostTxt = days>0 ? (totalCost/days).toFixed(2) : '不适用';
+  const dailyKwhTxt = days>0 ? (totalKwh/days).toFixed(1) : '不适用';
 
-  const maxKwh = Math.max(...list.map(l => l.kwh), 1);
+  const __pcShares = __pcSharePcts(list.map(l => l.kwh), totalKwh, 0);
   const colors = ['#1D4ED8', '#065F46', '#92400E', '#B91C1C', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#a855f7'];
 
   const __g3=`
@@ -350,20 +382,20 @@ function calc() {
     </div>
     <div class="result-block">
       <div class="result-label">日均电费</div>
-      <div class="result-value" style="font-size:14px;">¥ ${(totalCost/days).toFixed(2)}</div>
+      <div class="result-value" style="font-size:14px;">${dailyCostTxt==='不适用'?'不适用':'¥ '+dailyCostTxt}</div>
     </div>
     <div class="result-block">
       <div class="result-label">日均耗电</div>
-      <div class="result-value" style="font-size:14px;">${(totalKwh/days).toFixed(1)} kWh</div>
+      <div class="result-value" style="font-size:14px;">${dailyKwhTxt==='不适用'?'不适用':dailyKwhTxt+' kWh'}</div>
     </div>
 
     <h4 style="margin:12px 0 6px;">📊 电器分布</h4>
     ${list.map((l, i) => {
-      const pct = (l.kwh / totalKwh * 100) || 0;
-      const barPct = (l.kwh / maxKwh * 100);
+      const pct = Math.min(100, Math.max(0, __pcShares[i] || 0));
+      const barPct = pct;
       return `
         <div style="font-size:11px;display:flex;justify-content:space-between;">
-          <span>${l.name} (${l.w}W × ${l.h}h)</span>
+          <span>${esc(l.name)} (${l.w}W × ${l.h}h)</span>
           <span>${l.kwh.toFixed(1)} kWh · ¥${l.cost.toFixed(2)} · ${pct.toFixed(0)}%</span>
         </div>
         <div class="bar"><div class="bar-fill" style="width:${barPct}%;background:${colors[i % colors.length]};"></div></div>
@@ -539,7 +571,7 @@ else document.addEventListener('DOMContentLoaded', __power_consumptionBoot);
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="solar-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>

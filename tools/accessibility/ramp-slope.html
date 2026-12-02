@@ -306,9 +306,11 @@ function clearRampOutput(){
 function calc(){
   var H = parseFloat(document.getElementById('height').value); // cm
   var X = parseFloat(document.getElementById('ratio').value);
-  if(!H || !X || H <= 0 || X <= 0){
+  // 有效域：有限正数，且高差 1–300 cm、坡度比 2–50；越界/非有限一律按无效处理，并重置上一次的校核状态
+  if(!isFinite(H) || !isFinite(X) || H <= 0 || X <= 0 || H > 300 || X > 50){
     clearRampOutput();
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的高差与坡度比（均须大于 0）；上一次的提示、示意图、卡片和结果明细已清除。</p>';
+    __rampSlopeState = {ok:false, msg:'', segments:1, platformCount:0, segHorizontal:0, footprintM:0};
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的高差与坡度比（高差 1–300 cm、坡度比 1:X 中 X 为 2–50，均须为有限正数）；上一次的提示、示意图、卡片和结果明细已清除。</p>';
     return;
   }
 
@@ -355,7 +357,11 @@ function calc(){
   const __g2=(ok ? '✅ 已校核项通过：' : '⚠️ ') + msg +
     (platformCount > 0 ? '；需分为 ' + segments + ' 段，设 ' + platformCount + ' 处休息平台（每处深度≥1.5m），直线方案整体水平占用约 ' + footprintM.toFixed(2) + ' m（含平台，不含出入口平台）' : '');document.getElementById('tipBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<p>高差 H：<strong>' + H + ' cm</strong> ｜ 坡度比 <strong>1 : ' + X + '</strong></p>';
+  var verdict = ok
+    ? '✅ 已校核项通过：所选坡度档位与单段高差在本页限值内。'
+    : '⚠️ 不满足本页限值：所选坡度档位或单段高差超出本页初筛范围，不能据此判定坡道合规。';
+  var html = '<p style="font-weight:600;">' + verdict + '</p>';
+  html += '<p>高差 H：<strong>' + H + ' cm</strong> ｜ 坡度比 <strong>1 : ' + X + '</strong></p>';
   html += '<p>水平长度 L：<strong>' + (horizontal / 100).toFixed(2) + ' m</strong>（' + horizontal.toFixed(0) + ' cm）</p>';
   html += '<p>坡道实际长度（斜长）：<strong>' + (slopeLength / 100).toFixed(2) + ' m</strong></p>';
   html += '<p>坡度：<strong>' + pct.toFixed(2) + '%</strong>（约 ' + angle.toFixed(2) + '°）</p>';
@@ -383,7 +389,7 @@ function svgEl(tag, attrs){
 }
 
 function drawRamp(H, horizM, slopeM, segments, platformCount, footprintM){
-  if(!isFinite(H)||!isFinite(horizM)||!isFinite(footprintM)) return;
+  if(!isFinite(H)||!isFinite(horizM)||!isFinite(footprintM)||H<=0||horizM<=0) return;
   var svg = document.getElementById('rampSvg');
   svg.innerHTML='';
   var maxW = 460, maxH = 140;
@@ -392,14 +398,17 @@ function drawRamp(H, horizM, slopeM, segments, platformCount, footprintM){
   var baseY = y0 + H * sx;
   // 地面基线
   svg.appendChild(svgEl('line', { x1:x0-10, y1:baseY, x2:x0 + footprintM*sx + 20, y2:baseY, stroke:'#9CA3AF', 'stroke-width':1.5 }));
+  // 示意图分段有界：最多绘制 12 段，超出只画首尾示意，避免极端输入下同步追加大量 SVG 元素
+  var drawSegs = Math.min(Math.max(1,segments), 12);
+  var drawPlats = Math.min(Math.max(0,platformCount), drawSegs - 1);
   var x = x0, y = baseY;
-  var segW = (horizM / Math.max(1,segments)) * sx;
-  var segH = (H / Math.max(1,segments)) * sx;
+  var segW = (horizM / drawSegs) * sx;
+  var segH = (H / drawSegs) * sx;
   var platW = 1.5 * sx;
-  for(var i=0;i<segments;i++){
+  for(var i=0;i<drawSegs;i++){
     svg.appendChild(svgEl('line', { x1:x, y1:y, x2:x+segW, y2:y-segH, stroke:'#FF6B35', 'stroke-width':4 }));
     x += segW; y -= segH;
-    if(i < platformCount){
+    if(i < drawPlats){
       svg.appendChild(svgEl('rect', { x:x, y:y, width:platW, height:6, fill:'#7C3AED', opacity:0.75 }));
       svg.appendChild(svgEl('text', { x:x+platW/2, y:y-5, 'text-anchor':'middle', 'font-size':10, fill:'#7C3AED' })).textContent = '平台';
       x += platW;
@@ -508,9 +517,11 @@ function __ramp_slopeResText(){
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^(等待输入|请输入文本|请输入有效|Waiting for input|Please enter text|Please enter)/.test(t)) return '';
     var tip=document.getElementById('tipBox');
     var tt=tip?(tip.textContent||'').replace(/\s+/g,' ').trim():'';
+    // 无效输入的错误提示不得作为“当前方案”进入导出或历史记录
+    if(/请输入有效|无效|Invalid|Failed|must be/i.test(tt)) return '';
     return ((tt?tt+' ':'')+t).slice(0,160);
 }
 function __ramp_slopeScore(t){

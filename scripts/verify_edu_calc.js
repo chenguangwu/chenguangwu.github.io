@@ -3455,6 +3455,36 @@ const CASES = [
     expect: ["JL43F:OK"],
     ref: "L43-6：保存/删除/清空历史捕获存储异常并明确失败，成功提示非空且说明仅本机保存。",
   },
+
+  // ── 教育收尾批：GPA 历史口径（未完成课不计入）/ 恢复跨学期重映射与模式 UI ──
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["localStorage.removeItem(HISTORY_KEY);semesters[0].courses=[{name:'数学',credit:3,grade:'A',score:92},{name:'',credit:3,grade:'B',score:83},{name:'英语',credit:3,grade:null,score:null}];saveSemester();var h=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')[0];var ok=h.courseCount===1&&h.draftCount===2&&h.gpa==='4.00'&&h.credits==='3.0';document.getElementById('__tbProbe').textContent='EDUHIST '+(ok?'OK':'BAD cc='+h.courseCount+' dc='+h.draftCount+' g='+h.gpa+' cr='+h.credits);"],
+    expect: ["EDUHIST OK"],
+    ref: "收尾批-1：保存学期只把 courseValid 的课程计入 GPA/学分/课程数；缺名、缺等级的课作为草稿保留（draftCount=2），不按 F(0) 计入。有效课 A 3 学分 ⇒ GPA 4.00、学分 3.0、课程数 1。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('const valid = sem.courses.filter(courseValid)')>=0&&h.indexOf('draftCount')>=0&&h.indexOf('courseCount: valid.length')>=0&&h.indexOf('if(c.credit > 0)')<0;document.getElementById('__tbProbe').textContent='EDUHISTST '+(ok?'OK':'BAD');"],
+    expect: ["EDUHISTST OK"],
+    ref: "收尾批-1（静态）：保存口径复用 courseValid 过滤，旧的 `credit>0 即计入` 分支移除；草稿数独立记录，历史课程数为有效课数。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var stage='init';try{globalThis.confirm=function(){return true;};localStorage.removeItem(HISTORY_KEY);currentSystem='4.0';inputMode='grade';semesters=[{name:'第一学期',autoName:true,n:1,courses:[{name:'高数',credit:3,grade:'A',score:96}]},{name:'第二学期',autoName:true,n:2,courses:[{name:'英语',credit:3,grade:'A',score:96}]}];writeHistory([{name:'4.3记录',gpa:'4.30',credits:'3.0',system:'4.3',inputMode:'score',courseCount:1,draftCount:0,courses:[{name:'物理',credit:3,grade:'A+',score:96,gradeMissing:false}],timestamp:Date.now()}]);stage='restore';restoreHistory(0);stage='assert';var other=semesters[1].courses[0];var ok=currentSystem==='4.3'&&other.grade==='A+'&&inputMode==='score';document.getElementById('__tbProbe').textContent='EDUREST '+(ok?'OK':'BAD sys='+currentSystem+' g='+other.grade+' mode='+inputMode);}catch(e){document.getElementById('__tbProbe').textContent='EDUREST ERR '+stage+': '+e.message;}"],
+    expect: ["EDUREST OK"],
+    ref: "收尾批-2：恢复 4.3 制历史后，另一学期 96 分按新制重映射为 A+（4.3），不再保留旧制 A 按 4.0 计入；输入模式切到百分制。按钮 active/aria-checked 同步由静态探针 EDURESTST 锁定，桩 DOM 不建模 class 选择器，真机复核。",
+  },
+  {
+    slug: "edu/gpa-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/gpa-calculator.html','utf8');var ok=h.indexOf('remapAllCourses();')>=0&&h.indexOf('setInputMode(mode,modeTarget)')>=0&&h.indexOf('inputMode=item.inputMode')<0;document.getElementById('__tbProbe').textContent='EDURESTST '+(ok?'OK':'BAD');"],
+    expect: ["EDURESTST OK"],
+    ref: "收尾批-2（静态）：恢复历史走 changeSystem 同款 remapAllCourses 跨学期重映射；输入模式通过 setInputMode 同步按钮态，不再直接改写 inputMode。",
+  },
   {
     slug: "edu/calc-2",
     inputs: {},

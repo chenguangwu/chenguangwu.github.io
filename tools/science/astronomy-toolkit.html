@@ -160,7 +160,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="月相查询 / 星等亮度对比 / 陨石撞击坑估算 / 经纬度与UTM转换 / 极昼极夜判断 / 观测条件评估">Moon phase lookup, magnitude brightness comparison, impact crater estimation, lat/lon to UTM conversion, polar day/night check and observing-condition assessment.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">月龄 = 距基准朔的天数 mod 29.53（照明度按 8 段线性插值 0–100%）；亮度比 = 2.512^(m2 − m1)；撞击动能 E = ½mv²（m = (4/3)π(d/2)³ρ）；观测评分 = 月相分(0–40) + (10 − Bortle)÷9×60。校验：两星等须为有效数值；撞击坑 5 项输入（直径、速度、陨星密度、入射角、地面密度）任一为空或 ≤0 不计算。判据：坑径 &lt;1m 小型、&lt;1000m 中型、&lt;100km 大型、否则巨型；总分 ≥80 优秀、≥55 良好、≥30 一般、其余差。</div>
+      <div class="formula-eq">月龄 = 距基准朔的天数 mod 29.53（照明度按 8 段线性插值 0–100%）；亮度比 = 10^(0.4(m2 − m1))；撞击动能 E = ½mv²（m = (4/3)π(d/2)³ρ）；观测评分 = 月相分(0–40，月亮已落下按 40、未知按 20) + (10 − Bortle)÷9×60 + 云量修正(晴 0、少云 −12、阴 −30)，并显示不确定项警告与目标差异说明。校验：两星等须为有效数值；撞击坑 5 项输入（直径、速度、陨星密度、入射角、地面密度）任一为空或 ≤0 不计算。判据：坑径 &lt;1m 小型、&lt;1000m 中型、&lt;100km 大型、否则巨型；总分 ≥80 优秀、≥55 良好、≥30 一般、其余差。</div>
       <div class="formula-desc">月相查询 / 星等亮度对比 / 陨石撞击坑估算 / 经纬度与UTM转换 / 极昼极夜判断 / 观测条件评估</div>
     </div>
 
@@ -227,7 +227,7 @@
       </div>
       <div class="result-box" id="magResult">
         <p>请输入两个星等数值，计算它们的亮度比。</p>
-        <p style="font-size:12px;color:var(--text-muted);">公式：亮度比 = 2.512^(m2 - m1)，星等越小越亮。</p>
+        <p style="font-size:12px;color:var(--text-muted);">公式：亮度比 A/B = 10^(0.4(m2 − m1))，星等越小越亮；A/B&lt;1 表示 B 更亮。</p>
       </div> <div id="astronomy_toolkitTable"></div> <div id="astronomy_toolkitDiff"></div> <div id="astronomy_toolkitChart"></div> <div id="astronomy_toolkitHist"></div>
 
       <h3 style="margin-top:20px;">常见天体视星等参考表</h3>
@@ -409,6 +409,7 @@
       <div class="ref-card" style="margin-top:12px;">
         <h4>极昼极夜原理</h4>
         <p>极昼和极夜发生在纬度高于 66.5°（北极圈/南极圈）的区域。当太阳直射点到达北回归线（23.5°N，夏至）时，北极圈内出现极昼，南极圈内出现极夜。太阳赤纬 = 23.5° × sin(2π × (N-81)/365)，其中 N 为年内天数。</p>
+        <p>白夜与极昼不是同一现象：白夜是夏季夜间太阳落到地平线以下后，天空仍因民用暮光（太阳高度高于 −6°）而不完全变暗，太阳本身仍会落下；极昼则是太阳整日不落。按太阳中心几何高度估算，午夜太阳高度约为 |纬度| + 23.44° − 90°，因此白夜边界约在 60.6° 以上，赤道与中低纬不会出现白夜。大气折射与太阳视直径会使实际边界略有偏移。</p>
       </div>
     </div>
 
@@ -423,6 +424,31 @@
             <option value="quarter">上弦月/下弦月</option>
             <option value="gibbous">盈凸月/亏凸月</option>
             <option value="full">满月（强月光）</option>
+          </select>
+        </div>
+        <div>
+          <label for="obsMoonAbove">月亮是否在地平线上</label>
+          <select id="obsMoonAbove" onchange="evaluateObservation()">
+            <option value="above">在地平线上（有月光）</option>
+            <option value="below">已落下（无月光）</option>
+            <option value="unknown">不确定</option>
+          </select>
+        </div>
+        <div>
+          <label for="obsCloud">云量 / 透明度</label>
+          <select id="obsCloud" onchange="evaluateObservation()">
+            <option value="clear">晴朗透明</option>
+            <option value="partly">少云/轻霾</option>
+            <option value="overcast">阴天/厚云</option>
+            <option value="unknown">不确定</option>
+          </select>
+        </div>
+        <div>
+          <label for="obsTarget">观测目标</label>
+          <select id="obsTarget" onchange="evaluateObservation()">
+            <option value="deep">深空天体（星云/星团/银河）</option>
+            <option value="planet">行星/月球/亮星</option>
+            <option value="wide">广域/流星雨</option>
           </select>
         </div>
         <div>
@@ -779,17 +805,24 @@ function calcMagnitude() {
     const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter a valid magnitude value.</p>":"<p>请输入有效的星等数值。</p>");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h0;
     return;
   }
-  var ratio = Math.pow(2.512, m2 - m1);
+  // A/B = 10^(0.4(m2−m1))。若 B 更亮，A/B<1；结论必须改用较亮/较暗的正比值，
+  // 不能把 A/B 的小数直接说成「B 比 A 亮 0.01 倍」。
+  var ratio = Math.pow(10, 0.4 * (m2 - m1));
   var ratioStr = ratio >= 1000000 ? ratio.toExponential(4) : ToolBox.formatNumber(ratio, 2);
+  var brightRatio = Math.pow(10, 0.4 * Math.abs(m2 - m1));
+  var brightStr = brightRatio >= 1000000 ? brightRatio.toExponential(4) : ToolBox.formatNumber(brightRatio, 2);
   var __enMag = (typeof TBKit!=='undefined' && TBKit.util.isEn());
   // 星等相等时 ratio=1、无「谁更亮」，旧版拼出「即天体 一样亮 比 A 亮 1.00 倍」自相矛盾（SMS-71）
   var concl = (m1 === m2)
     ? (__enMag ? '<p>Both objects have the same magnitude and equal brightness (ratio 1.00).</p>'
                : '<p>两天体星等相同，亮度相等（比值 1.00）。</p>')
-    : '<p>即天体 <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> 比' + (m1 < m2 ? ' B' : ' A') + ' 亮 <strong>' + ratioStr + '</strong> 倍</p>';
+    : (__enMag
+        ? '<p>Object <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> is about <strong>' + brightStr + '</strong>× brighter than object ' + (m1 < m2 ? 'B' : 'A') + '.</p>'
+        : '<p>即天体 <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> 比天体 ' + (m1 < m2 ? 'B' : 'A') + ' 亮约 <strong>' + brightStr + '</strong> 倍</p>');
 
   const __h1='<p>星等 A = <strong>' + m1.toFixed(2) + '</strong>，星等 B = <strong>' + m2.toFixed(2) + '</strong></p>' +
-    '<p>亮度比（A/B）= 2.512<sup>(' + m2.toFixed(2) + ' - ' + m1.toFixed(2) + ')</sup> = <strong>' + ratioStr + '</strong></p>' + concl;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h1;
+    '<p>亮度比（A/B）= 10<sup>(0.4×(' + m2.toFixed(2) + ' - ' + m1.toFixed(2) + '))</sup> = <strong>' + ratioStr + '</strong></p>' +
+    '<p style="font-size:12px;color:var(--text-secondary);">方向约定：A/B>1 表示 A 更亮；A/B<1 时用其倒数单独表述较亮天体，避免把「A 是 B 的 0.01 倍」误读成「B 只比 A 亮 0.01 倍」。</p>' + concl;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h1;
 }
 
 // ===== 3. Meteor Crater Estimation =====
@@ -923,7 +956,7 @@ function latLonToUTM(lat, lon) {
 }
 
 function utmToLatLon(zone, easting, northing, isNorth) {
-  var lon0 = (zone - 1) * 6 - 180 + 3;
+  var lon0 = degToRad((zone - 1) * 6 - 180 + 3); // 中央经线须用弧度参与级数，否则反算经度会放大 57.3 倍
   var x = easting - 500000;
   var y = isNorth ? northing : (northing - 10000000);
 
@@ -1018,10 +1051,13 @@ function convertUTMToLatLon() {
 
   var latDir = result.lat >= 0 ? 'N' : 'S';
   var lonDir = result.lon >= 0 ? 'E' : 'W';
+  var standardZone=__utmZoneFor(result.lat,result.lon);
+  var enZone=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var zoneNote=standardZone!==zone?(enZone?'<p style="color:var(--warning);">The standard UTM zone for this point is '+standardZone+', but zone '+zone+' was used: this is a cross-zone projection, and distortion grows with distance from the central meridian. Prefer the standard zone unless you have a specific reason.</p>':'<p style="color:var(--warning);">该点常规 UTM 分带为第 '+standardZone+' 带，当前按第 '+zone+' 带反算：属于跨带投影，离中央经线越远变形越大；无特殊要求时建议改用常规分带。</p>'):'';
 
   const __h9='<p><strong>纬度</strong>：' + Math.abs(result.lat).toFixed(6) + '° ' + latDir + '</p>' +
     '<p><strong>经度</strong>：' + Math.abs(result.lon).toFixed(6) + '° ' + lonDir + '</p>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">十进制：' + result.lat.toFixed(6) + ', ' + result.lon.toFixed(6) + '</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('utmReverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmReverseResult').innerHTML=__h9;
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">十进制：' + result.lat.toFixed(6) + ', ' + result.lon.toFixed(6) + '</p>' + zoneNote;if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('utmReverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmReverseResult').innerHTML=__h9;
 
   // Auto-fill forward conversion fields
   document.getElementById('latInput').value = result.lat.toFixed(6);
@@ -1042,9 +1078,29 @@ function calcPolar() {
 
   if (absLat < 66.5) {
     var distToCircle = (66.5 - absLat).toFixed(1);
-    const __h11='<p>纬度 <strong>' + lat.toFixed(1) + '°</strong>（' + hemisphere + '）距离' + pole + '（66.5°）<strong>' + distToCircle + '°</strong>，</p>' +
-      '<p>该纬度 <strong>不会</strong> 出现极昼和极夜现象。</p>' +
-      '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">但在夏至/冬至前后会有"白夜"现象（太阳不完全落下地平线，天空不完全变暗），纬度越高白夜持续时间越长。</p>';if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){document.getElementById('polarResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('polarResult').innerHTML=__h11;
+    var enPolar = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var summerName = lat >= 0 ? '夏至' : '冬至';
+    var summerNameEn = lat >= 0 ? 'June solstice' : 'December solstice';
+    // 午夜太阳高度（太阳中心、几何口径）：h_mid = |lat| + 23.44° − 90°。
+    // 白夜采用民用暮光口径：午夜太阳仍高于 −6°，天空整夜不完全变暗。
+    var maxMidAlt = absLat + 23.44 - 90;
+    var whiteNight = maxMidAlt > -6;
+    var whiteText;
+    if (whiteNight) {
+      whiteText = enPolar
+        ? '<p><strong>White nights are possible</strong> around the '+summerNameEn+': the midnight solar altitude is about '+maxMidAlt.toFixed(1)+'°, above the civil-twilight threshold of −6°, so the sky never becomes fully dark. The Sun still sets; this is not polar day.</p>'
+        : '<p><strong>可能出现白夜</strong>：'+summerName+'前后午夜太阳中心高度约 '+maxMidAlt.toFixed(1)+'°，高于民用暮光阈值 −6°，天空整夜不完全变暗；太阳仍会落下，因此不等于极昼。</p>';
+    } else {
+      whiteText = enPolar
+        ? '<p><strong>White nights do not occur</strong> at this latitude: the highest midnight solar altitude around the '+summerNameEn+' is about '+maxMidAlt.toFixed(1)+'°, below −6°, so a full civil night still occurs.</p>'
+        : '<p><strong>不会出现白夜</strong>：'+summerName+'前后午夜太阳中心高度最高约 '+maxMidAlt.toFixed(1)+'°，低于 −6°，仍有完整的民用黑夜。</p>';
+    }
+    var whiteAssumption = enPolar
+      ? '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Definition used: white night means civil twilight lasts all night (midnight solar altitude above −6°). Solar altitude is geometric, using the solar centre and ignoring atmospheric refraction and the solar disc; refraction shifts the real boundary slightly toward lower latitudes. Polar day/polar night use the conventional 66.5° circle; white night is a twilight phenomenon, not the Sun failing to set.</p>'
+      : '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">采用口径：白夜指民用暮光持续整夜（午夜太阳高度高于 −6°），太阳仍会落下；极昼才是太阳不落。太阳高度按太阳中心几何位置近似，忽略大气折射与太阳视直径，折射会使实际白夜边界略向低纬移动。极昼/极夜沿用常用 66.5° 极圈口径。</p>';
+    const __h11='<p>'+ (enPolar?'Latitude ':'纬度 ') + '<strong>' + lat.toFixed(1) + '°</strong>' + (enPolar?' ('+(lat>=0?'N':'S')+') is ':'（'+hemisphere+'）距离'+pole+'（66.5°）') + '<strong>' + distToCircle + '°</strong>' + (enPolar?' from the polar circle.':'。') +'</p>' +
+      '<p>'+ (enPolar?'This latitude has <strong>no polar day or polar night</strong>.':'该纬度 <strong>不会</strong> 出现极昼和极夜现象。') +'</p>' +
+      whiteText + whiteAssumption;if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){document.getElementById('polarResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('polarResult').innerHTML=__h11;
     return;
   }
 
@@ -1136,6 +1192,9 @@ function calcPolar() {
 function evaluateObservation() {
   var moonPhase = document.getElementById('obsMoonPhase').value;
   var bortle = parseInt(document.getElementById('obsBortle').value);
+  var moonAbove = document.getElementById('obsMoonAbove').value;
+  var cloud = document.getElementById('obsCloud').value;
+  var target = document.getElementById('obsTarget').value;
 
   // Score system: 0-100
   // Moon score (0-40)
@@ -1149,25 +1208,27 @@ function evaluateObservation() {
     full: '月光最强，不适合天文观测和摄影'
   };
 
-  var moonScore = moonScores[moonPhase];
+  var uncertain = (moonAbove === 'unknown' || cloud === 'unknown');
+  var moonScore = moonAbove === 'below' ? 40 : (moonAbove === 'unknown' ? 20 : moonScores[moonPhase]);
+  var cloudAdj = cloud === 'clear' ? 0 : cloud === 'partly' ? -12 : cloud === 'overcast' ? -30 : 0;
   // Bortle score (0-60): invert - lower Bortle = higher score
   var bortleScore = Math.max(0, (10 - bortle) / 9 * 60);
 
-  var totalScore = Math.round(moonScore + bortleScore);
+  var totalScore = Math.max(0, Math.min(100, Math.round(moonScore + bortleScore + cloudAdj)));
 
   var grade, gradeClass, gradeDesc;
   if (totalScore >= 80) {
     grade = '优秀'; gradeClass = 'grade-excellent';
-    gradeDesc = '极佳的天文观测条件！适合所有类型的天文观测和深空摄影。';
+    gradeDesc = '在已知月相、月亮地平线状态与光污染下条件很好；仍需结合实际云量、透明度和视宁度确认。';
   } else if (totalScore >= 55) {
     grade = '良好'; gradeClass = 'grade-good';
-    gradeDesc = '良好的观测条件，适合大部分天文观测活动。';
+    gradeDesc = '在已知条件下条件良好；深空目标仍受月光方向与低空透明度影响。';
   } else if (totalScore >= 30) {
     grade = '一般'; gradeClass = 'grade-pass';
-    gradeDesc = '观测条件一般，可以观测明亮天体。';
+    gradeDesc = '已知条件一般，亮天体更可行；深空目标需更暗天空与无月时段。';
   } else {
     grade = '差'; gradeClass = 'grade-fail';
-    gradeDesc = '观测条件不佳，建议等待更好的时机。';
+    gradeDesc = '已知条件不佳，建议换时间、换目标或前往更暗地点。';
   }
 
   // Observation suggestions
@@ -1206,16 +1267,24 @@ function evaluateObservation() {
     scoreBars += '<div class="seg' + (filled ? ' filled' : '') + '"></div>';
   }
 
+  var targetNote = target === 'deep'
+    ? '深空目标对月光、云量和光污染最敏感；满月在地平线上时，暗弱星云/星系基本不可用。'
+    : target === 'planet'
+      ? '行星、月球和亮星受月光影响较小，主要受云量、透明度和视宁度限制。'
+      : '广域与流星雨更依赖无月黑暗天空和低云量，月光会显著降低可见流星数。';
+  var unknownNote = uncertain ? '<p style="color:var(--warning,#b45309);font-size:13px;">月亮地平线状态或云量标记为不确定，本评分仅按已知项估算，不能据此得出确定性结论。</p>' : '';
   var html =
     '<div class="obs-card" style="margin-bottom:16px;">' +
-    '<h4>观测条件评分：' +
-    '<span class="grade-tag ' + gradeClass + '">' + grade + ' (' + totalScore + '/100)</span></h4>' +
+    '<h4>简化参考评分：' +
+    '<span class="grade-tag ' + gradeClass + '">' + grade + ' (' + totalScore + '/100' + (uncertain?'，仅已知项':'') + ')</span></h4>' +
     '<div class="obs-score-bar">' + scoreBars + '</div>' +
-    '<p>' + gradeDesc + '</p></div>' +
+    '<p>' + gradeDesc + '</p>' + unknownNote +
+    '<p style="font-size:13px;color:var(--text-secondary);">口径：月相 + 月亮地平线状态 + Bortle 光污染 + 已知云量；不包含实时天气、透明度、视宁度与目标高度，不作为确定性观测结论。</p>' +
+    '<p style="font-size:13px;color:var(--text-secondary);"><strong>目标差异：</strong>' + targetNote + '</p></div>' +
 
     '<div class="obs-card">' +
     '<h4>月相影响</h4>' +
-    '<p>当前选择：<strong>' + moonLabels[moonPhase] + '</strong>（月相得分 ' + moonScore + '/40）</p>' +
+    '<p>当前选择：<strong>' + moonLabels[moonPhase] + '</strong>（' + (moonAbove==='below'?'月亮已落下，按无月光计 40/40':moonAbove==='unknown'?'地平线状态未知，暂按 20/40':'月相得分 ' + moonScore + '/40') + '）</p>' +
     '<p style="font-size:13px;color:var(--text-secondary);">' + moonTips[moonPhase] + '</p></div>' +
 
     '<div class="obs-card">' +

@@ -137,7 +137,7 @@
     <div class="input-row"><label for="volume">饮酒量 mL</label><input type="number" id="volume" value="350" step="any" oninput="calc()" placeholder="如 350"></div>
     <div class="input-row"><label for="abv">酒精度 %</label><input type="number" id="abv" value="5" step="any" oninput="calc()" placeholder="如 5"></div>
     <div class="input-row"><label for="weight">体重 kg</label><input type="number" id="weight" value="70" step="any" oninput="calc()" placeholder="如 70"></div>
-    <div class="input-row"><label for="sex">性别 1男/2女</label><input type="number" id="sex" value="1" step="1" oninput="calc()" placeholder="如 1"></div>
+    <div class="input-row"><label for="sex">性别</label><select id="sex" onchange="calc()"><option value="1" selected>男</option><option value="2">女</option></select></div>
     <div class="input-row"><label for="hours">饮酒后小时</label><input type="number" id="hours" value="2" step="any" oninput="calc()" placeholder="如 2"></div>
     <div class="toolbar">
       <div id="bac_calculatorPresets"></div>
@@ -278,14 +278,21 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['volume', 'abv', 'weight', 'sex', 'hours'],["饮酒量 mL", "酒精度 %", "体重 kg", "性别 1男/2女", "饮酒后小时"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const volume = +document.getElementById('volume').value || 0;
-  const abv = +document.getElementById('abv').value || 0;
-  const weight = +document.getElementById('weight').value || 0;
-  const sex = +document.getElementById('sex').value || 0;
-  const hours = +document.getElementById('hours').value || 0;
+    var __ig=__tbInputGuard(['volume', 'abv', 'weight', 'sex', 'hours'],["饮酒量 mL", "酒精度 %", "体重 kg", "性别", "饮酒后小时"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+const volume = +document.getElementById('volume').value;
+  const abv = +document.getElementById('abv').value;
+  const weight = +document.getElementById('weight').value;
+  const sex = document.getElementById('sex').value;
+  const hours = +document.getElementById('hours').value;
+  let __msg='';
+  if(!isFinite(volume)||volume<0){__msg='⚠ 饮酒量不能为负。';}
+  else if(!isFinite(abv)||abv<0||abv>100){__msg='⚠ 酒精度须在 0–100% 之间。';}
+  else if(!isFinite(weight)||weight<=0){__msg='⚠ 体重须为正数。';}
+  else if(sex!=='1'&&sex!=='2'){__msg='⚠ 请选择合法性别。';}
+  else if(!isFinite(hours)||hours<0){__msg='⚠ 饮酒时长不能为负。';}
+  if(__msg){const result=document.getElementById('result');result.innerHTML='<p style="color:var(--danger)">'+__msg+'</p>';return;}
   let html = '';
-  const __v = (Math.max(0,(volume*abv/100*0.789)/( (sex===1?0.68:0.55)*weight )/10 - 0.015*hours));
+  const __v = (Math.max(0,(volume*abv/100*0.789)/( (sex==='1'?0.68:0.55)*weight )/10 - 0.015*hours));
   html += `<p>BAC：<strong style="font-size:18px;color:var(--primary);">${__v.toFixed(3)}</strong> g/100mL</p>`;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -416,7 +423,7 @@ function __bac_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#bac_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{volume:'350', abv:'5', weight:'70', sex:'1', hours:'2'}},
   {'label':'啤酒男性','labelEn':'Beer Male','values':{'volume':'500','abv':'5','weight':'70','sex':'1','hours':'2'}},
-  {'label':'白酒女性','labelEn':'Spirit Female','values':{'volume':'100','abv':'52','weight':'55','sex':'0','hours':'3'}},
+  {'label':'白酒女性','labelEn':'Spirit Female','values':{'volume':'100','abv':'52','weight':'55','sex':'2','hours':'3'}},
   {'label':'红酒男性','labelEn':'Wine Male','values':{'volume':'200','abv':'13','weight':'80','sex':'1','hours':'1'}}],function(){ calc(); });
 }
 var __bac_calculator_f0=(typeof calc==='function')?calc:null;
@@ -453,7 +460,7 @@ else document.addEventListener('DOMContentLoaded', __bac_calculatorBoot);
 <li>健康教育：直观看到代谢随时间下降，理解&quot;隔夜酒&quot;风险</li>
 <li>安全边界：提示个体差异大，结果仅供意识参考</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：BAC = max(0, 饮酒量(mL)×酒精度×0.789 ÷ (分布系数 r×体重kg) − 0.015×时长h)；男 r=0.68、女 r=0.55，0.789 为乙醇密度，0.015 为代谢率 g/100mL/h。要求各值≥0。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：BAC = max(0, 饮酒量(mL)×酒精度×0.789 ÷ (分布系数 r×体重kg) − 0.015×时长h)；男 r=0.68、女 r=0.55，0.789 为乙醇密度，0.015 为代谢率 g/100mL/h。输入校验：饮酒量与时长非负、酒精度 0–100%、体重为正；性别限选男/女，非法输入即停止并清空结果。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例1（350mL×5%×70kg 男、2h）：(350×0.05×0.789)/(0.68×70) − 0.03 = 0.260 g/100mL（远超驾驶标准 0.02）。例2（500mL×4%×60kg 女、3h）：(500×0.04×0.789)/(0.55×60) − 0.045 = 0.433 g/100mL。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">

@@ -142,11 +142,11 @@
 <div class="formula-eq">销售漏斗：各阶段转化率 = 下一阶段人数 ÷ 上一阶段人数 × 100%；整体转化率 = 成交数 ÷ 访客数；据此定位流失最大的环节。</div></div>
 
     <div data-tb="preset" data-tb-presets='[{"label":"访客/曝光数100000·线索数（留资/咨询）5000·合…","labelEn":"visitors=100000 · leads=5000 · qualifie…","values":{"visitors":"100000","leads":"5000","qualified":"2000","opportunities":"800","customers":"200"}}]'></div>
-<label for="visitors">访客/曝光数</label><input type="number" id="visitors" value="100000" oninput="calc()" placeholder="如 100000">
-<label style="margin-top:12px;" for="leads">线索数（留资/咨询）</label><input type="number" id="leads" value="5000" oninput="calc()" placeholder="如 5000">
-<label style="margin-top:12px;" for="qualified">合格线索数（MQL/SQL）</label><input type="number" id="qualified" value="2000" oninput="calc()" placeholder="如 2000">
-<label style="margin-top:12px;" for="opportunities">商机/报价数</label><input type="number" id="opportunities" value="800" oninput="calc()" placeholder="如 800">
-<label style="margin-top:12px;" for="customers">成交客户数</label><input type="number" id="customers" value="200" oninput="calc()" placeholder="如 200">
+<label for="visitors">访客/曝光数</label><input type="number" id="visitors" value="100000" min="0" step="1" oninput="calc()" placeholder="如 100000">
+<label style="margin-top:12px;" for="leads">线索数（留资/咨询）</label><input type="number" id="leads" value="5000" min="0" step="1" oninput="calc()" placeholder="如 5000">
+<label style="margin-top:12px;" for="qualified">合格线索数（MQL/SQL）</label><input type="number" id="qualified" value="2000" min="0" step="1" oninput="calc()" placeholder="如 2000">
+<label style="margin-top:12px;" for="opportunities">商机/报价数</label><input type="number" id="opportunities" value="800" min="0" step="1" oninput="calc()" placeholder="如 800">
+<label style="margin-top:12px;" for="customers">成交客户数</label><input type="number" id="customers" value="200" min="0" step="1" oninput="calc()" placeholder="如 200">
 
     <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__marketing_sales_funnelExport()">导出明细 CSV</button></div>
     <div class="result-box" id="result"></div>
@@ -258,18 +258,7 @@ function __tbInputGuardCore(_ids,_labels){
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
-  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"leads": "leads", "qualified": "qualified", "opportunities": "opportunities"};
-  for(var _d=0;_d<_ids.length;_d++){
-    if(!(_ids[_d] in __D)) continue;
-    var _de=document.getElementById(_ids[_d]);
-    if(!_de) continue;
-    if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
-    if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
-      if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
-      return __TPL2.replace('%s',__D[_ids[_d]]);
-    }
-  }
+  // 人数为 0 是合法输入：上一阶段为 0 时该级转化率在 calc() 中标为不可计算（—），不在此判死刑。
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
   var _nums=[];
   for(var _z=0;_z<_vals.length;_z++){ if(typeof _vals[_z]==='number'&&!isNaN(_vals[_z])) _nums.push(_vals[_z]); }
@@ -288,23 +277,29 @@ function __tbInputGuardCore(_ids,_labels){
 
 function calc(){
     var __ig=__tbInputGuard(['visitors', 'leads', 'qualified', 'opportunities', 'customers'],["访客/曝光数", "线索数（留资/咨询）", "合格线索数（MQL/SQL）", "商机/报价数", "成交客户数"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const visitors = parseFloat(document.getElementById('visitors').value);
-  const leads = parseFloat(document.getElementById('leads').value);
-  const qualified = parseFloat(document.getElementById('qualified').value);
-  const opps = parseFloat(document.getElementById('opportunities').value);
-  const customers = parseFloat(document.getElementById('customers').value);
+  const ids=['visitors', 'leads', 'qualified', 'opportunities', 'customers'];
+  const stageNums = ids.map(function(id){return parseFloat(document.getElementById(id).value);});
   const r = document.getElementById('result');
-  if(isNaN(visitors)||visitors<=0){
-    r.innerHTML='<p>请输入访客数</p>';
-    return;
-  }
-  const stageNums = [visitors, leads, qualified, opps, customers];
   const en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   const stageNames = en
     ? ['Visitors/Impressions','Leads','Qualified leads','Opportunities','Closed customers']
     : ['访客/曝光','线索','合格线索','商机','成交客户'];
-  if(stageNums.some(n => !isFinite(n) || n < 0)){
-    r.innerHTML='<p style="color:var(--danger);">'+(en?'Every stage count must be a number no less than 0. Please check the inputs.':'各环节人数须为不小于 0 的数字，请核对输入。')+'</p>';
+  for(let i=0;i<stageNums.length;i++){
+    if(isNaN(stageNums[i])||!isFinite(stageNums[i])){
+      r.innerHTML='<p style="color:var(--danger);">'+(en?'Every stage count must be a valid number. Please check the inputs.':'各环节人数须为有效数字，请核对输入。')+'</p>';
+      return;
+    }
+    if(stageNums[i]<0){
+      r.innerHTML='<p style="color:var(--danger);">'+(en?'Every stage count must be a number no less than 0. Please check the inputs.':'各环节人数不能为负数，请核对输入。')+'</p>';
+      return;
+    }
+    if(!Number.isInteger(stageNums[i])){
+      r.innerHTML='<p style="color:var(--danger);">'+(en?'Stage counts must be non-negative integers; decimals are not allowed. Please check the inputs.':'各环节人数须为非负整数，不允许小数，请核对输入。')+'</p>';
+      return;
+    }
+  }
+  if(stageNums[0]<=0){
+    r.innerHTML='<p style="color:var(--danger);">'+(en?'The visitors/impressions count must be greater than 0.':'访客/曝光数须大于 0。')+'</p>';
     return;
   }
   for(let i=1;i<stageNums.length;i++){
@@ -316,24 +311,37 @@ const visitors = parseFloat(document.getElementById('visitors').value);
     }
   }
   const stages = [
-    {name:'访客/曝光', num:visitors, color:'#4338CA'},
-    {name:'线索', num:leads, color:'#764ba2'},
-    {name:'合格线索', num:qualified, color:'#f093fb'},
-    {name:'商机', num:opps, color:'#BE123C'},
-    {name:'成交客户', num:customers, color:'#4caf50'}
+    {name:'访客/曝光', num:stageNums[0], color:'#4338CA'},
+    {name:'线索', num:stageNums[1], color:'#764ba2'},
+    {name:'合格线索', num:stageNums[2], color:'#f093fb'},
+    {name:'商机', num:stageNums[3], color:'#BE123C'},
+    {name:'成交客户', num:stageNums[4], color:'#4caf50'}
   ];
   let html = '<div style="margin:12px 0;">';
+  const undefinedStages = [];
   stages.forEach((s,i) => {
-    const pct = (s.num/visitors)*100;
-    const prevPct = i > 0 ? (s.num/stages[i-1].num)*100 : 100;
+    const pct = (s.num/stageNums[0])*100;
+    let prevPct = null;
+    if(i>0){
+      if(stages[i-1].num===0){ prevPct = null; undefinedStages.push(stageNames[i]); }
+      else { prevPct = (s.num/stages[i-1].num)*100; }
+    }
+    const rateTxt = i===0
+      ? pct.toFixed(1)+'%'
+      : (prevPct===null ? '—' : prevPct.toFixed(1)+'%');
     html += `<div class="bar-row">
       <div class="bar-lbl">${s.name}</div>
       <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(pct,100)}%;background:${s.color};">${ToolBox.formatNumber(s.num,0)}</div></div>
-      <div style="width:100px;text-align:right;font-size:12px;color:var(--text-muted);">${i>0?'转化率:':''} ${i>0?prevPct.toFixed(1)+'%':pct.toFixed(1)+'%'}</div>
+      <div style="width:100px;text-align:right;font-size:12px;color:var(--text-muted);">${i>0?'转化率:':''} ${rateTxt}</div>
     </div>`;
   });
   html += '</div>';
-  const overallRate = (customers/visitors)*100;
+  const overallRate = (stageNums[4]/stageNums[0])*100;
+  if(undefinedStages.length){
+    html += '<p style="color:var(--warning);font-size:13px;margin:0 0 8px;">⚠ '+(en
+      ? 'The previous stage of “'+undefinedStages.join('、')+'” has 0 people, so its stage conversion rate is undefined and shown as “—”.'
+      : '「'+undefinedStages.join('、')+'」的上一阶段人数为 0，该级转化率不可计算，已显示「—」。')+'</p>';
+  }
   html += `<p style="margin-top:8px;"><strong>整体转化率：${overallRate.toFixed(3)}%</strong>（访客 → 客户）</p>`;
   const __g3=html;r.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 

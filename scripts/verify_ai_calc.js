@@ -79,6 +79,24 @@ const CASES = [
     ref: "e³=20.085537, e¹=2.718282, e^0.5=1.648721, e^0.2=1.221403；Σ=25.673943；"
        + "P1=20.085537/25.673943×100=78.23（原 z1=2 与页面默认 2.0 相同 → 逃生项）",
   },
+  {
+    slug: "ai/softmax",
+    inputs: { z1: "3", z2: "1", z3: "1", z4: "1", temp: "0" },
+    expect: ["100.00", "0.00", "T=0 极限"],
+    ref: "T=0 按极限 argmax：唯一最大 logit 类别 100%，其余 0%；主结果与附加明细同一口径。",
+  },
+  {
+    slug: "ai/softmax",
+    inputs: { z1: "1", z2: "1", z3: "", z4: "", temp: "-1" },
+    expect: ["温度 T 必须大于 0"],
+    ref: "负温度无效，应给守卫提示，不得静默夹到 0.01。",
+  },
+  {
+    slug: "ai/softmax",
+    inputs: { z1: "1", z2: "1", z3: "", z4: "" },
+    expect: ["36.55", "13.45"],
+    ref: "留空 logit 按 0：z=[1,1,0,0]，es=[1,1,e^-1,e^-1]，Σ=2.7358；P1=36.55%、P3=13.45%。",
+  },
 
   // ── Cohen's Kappa ──────────────────────────────────────────
   {
@@ -154,6 +172,18 @@ const CASES = [
     inputs: { a1: "0", a2: "0", a3: "0", b1: "1", b2: "2", b3: "3" },
     expect: ["零向量的模为 0"],
     ref: "零向量模为 0 ⇒ 余弦相似度无定义（修复前输出 NaN），应给出零向量提示",
+  },
+  {
+    slug: "ai/cosine-similarity",
+    inputs: { a1: "1e200", a2: "0", a3: "0", b1: "1e200", b2: "0", b3: "0" },
+    expect: ["1.0000"],
+    ref: "超大分量先按最大绝对值缩放归一，避免直接平方溢出；同向向量相似度仍为 1.0000。",
+  },
+  {
+    slug: "ai/cosine-similarity",
+    inputs: { a1: "1", a2: "0", a3: "0", b1: "0", b2: "1", b3: "0" },
+    expect: ["0.0000"],
+    ref: "正交向量 cos=0；与零向量「无定义」提示区分开。",
   },
 
   // ── 归一化（max=min 守卫）──────────────────────────────────
@@ -1413,6 +1443,8 @@ const HOST_CASES = [
   { slug: "ai/ai-text-summarizer", kind: "summarizer" },
   { slug: "ai/ai-text-summarizer", kind: "keywords" },
   { slug: "ai/ai-code-review", kind: "codeReview" },
+  { slug: "ai/softmax", kind: "softmax" },
+  { slug: "ai/cosine-similarity", kind: "cosine" },
 
 
 ];
@@ -1444,7 +1476,7 @@ function installTBKit(win, state) {
       },
       diffBox: () => null,
     },
-    chart: { bar: chart, pie: chart, gauge: chart, line: chart },
+    chart: { bar: chart, pie: chart, gauge: chart, line: chart, scatter: chart },
     matrix: {
       table: (sel, o) => {
         const el = q(sel);
@@ -1600,6 +1632,79 @@ async function runCodeReviewCase() {
   const before = state.history.length;
   win.review(); win.review();
   if (state.history.length !== before) return { ok: false, why: "审查页连续重算新增历史 " + (state.history.length - before) + " 条" };
+  // 历史只存统计摘要，不保存源码片段
+  const last = state.history[state.history.length - 1];
+  if (last && Object.prototype.hasOwnProperty.call(last, "code")) return { ok: false, why: "历史仍保存源码片段" };
+  // 表格 / 图表与本次审查结果同源
+  const issueCount = doc.getElementById("result").querySelectorAll(".issue-item").length;
+  const tableText = doc.getElementById("crTable").textContent;
+  if (!tableText.includes("问题总数" + issueCount)) return { ok: false, why: "表格问题总数与结果区不一致" };
+  if (!doc.getElementById("aicrChart").textContent.trim()) return { ok: false, why: "图表未随审查结果渲染" };
+  // eval 修复建议不得再把 Function 构造器当作替代
+  const fixText = doc.getElementById("result").textContent;
+  if (/或使用 Function 构造器/.test(fixText)) return { ok: false, why: "eval 建议仍推荐 Function 构造器" };
+  // 清空代码后表格 / 图表 / 差值同步清空
+  win.clearCode();
+  if (doc.getElementById("crTable").textContent.trim()) return { ok: false, why: "清空代码后表格未刷新" };
+  if (doc.getElementById("aicrChart").textContent.trim()) return { ok: false, why: "清空代码后图表未刷新" };
+  return { ok: true };
+}
+
+async function runSoftmaxHostCase() {
+  const state = { history: [], exportCalls: 0, exported: false, mountCb: null };
+  const dom = makeDom("ai/softmax", { state, notify: [] });
+  const win = dom.window;
+  await domReady(win);
+  const doc = win.document;
+  if (typeof win.calc !== "function") return { ok: false, why: "缺少 calc()" };
+  for (const [id, v] of Object.entries({ z1: "2", z2: "1", z3: "0.5", z4: "0.2", temp: "2" })) doc.getElementById(id).value = v;
+  win.calc();
+  const last = state.history[state.history.length - 1];
+  for (const k of ["z1", "z2", "z3", "z4", "T", "p1", "p2", "p3", "p4"]) {
+    if (!last || last[k] == null) return { ok: false, why: "历史未保存参数 " + k };
+  }
+  if (typeof state.mountCb === "function" && state.history.length) {
+    state.mountCb(state.history[0]);
+    if (String(doc.getElementById("z1").value) !== String(last.z1)) return { ok: false, why: "历史回填未恢复 z1" };
+  }
+  // 负温度：主结果给守卫，表格 / 图表不得残留旧明细
+  doc.getElementById("temp").value = "-1";
+  win.calc();
+  if (!doc.getElementById("result").textContent.includes("温度 T 必须大于 0")) return { ok: false, why: "负温度未给守卫提示" };
+  if (doc.getElementById("smTable").textContent.trim()) return { ok: false, why: "无效温度下表格残留旧明细" };
+  if (doc.getElementById("smChart").textContent.trim()) return { ok: false, why: "无效温度下图表残留旧值" };
+  return { ok: true };
+}
+
+async function runCosineHostCase() {
+  const state = { history: [], exportCalls: 0, exported: false, mountCb: null };
+  const dom = makeDom("ai/cosine-similarity", { state, notify: [] });
+  const win = dom.window;
+  await domReady(win);
+  const doc = win.document;
+  if (typeof win.calc !== "function") return { ok: false, why: "缺少 calc()" };
+  for (const [id, v] of Object.entries({ a1: "3", a2: "4", a3: "0", b1: "0", b2: "5", b3: "12" })) doc.getElementById(id).value = v;
+  win.calc();
+  const last = state.history[state.history.length - 1];
+  for (const k of ["a1", "a2", "a3", "b1", "b2", "b3", "sim"]) {
+    if (!last || last[k] == null) return { ok: false, why: "历史未保存参数 " + k };
+  }
+  if (typeof state.mountCb === "function" && state.history.length) {
+    state.mountCb(state.history[0]);
+    if (String(doc.getElementById("a1").value) !== String(last.a1)) return { ok: false, why: "历史回填未恢复 a1" };
+  }
+  // 零向量：不写历史，且表格 / 图表不得残留旧明细
+  const before = state.history.length;
+  doc.getElementById("a1").value = "0"; doc.getElementById("a2").value = "0"; doc.getElementById("a3").value = "0";
+  win.calc();
+  if (state.history.length !== before) return { ok: false, why: "零向量仍写入历史" };
+  if (doc.getElementById("csTable").textContent.trim()) return { ok: false, why: "零向量下表格残留旧明细" };
+  if (doc.getElementById("csChart").textContent.trim()) return { ok: false, why: "零向量下图表残留旧值" };
+  // 超大分量稳定计算
+  doc.getElementById("a1").value = "1e200"; doc.getElementById("a2").value = "0"; doc.getElementById("a3").value = "0";
+  doc.getElementById("b1").value = "1e200"; doc.getElementById("b2").value = "0"; doc.getElementById("b3").value = "0";
+  win.calc();
+  if (!doc.getElementById("result").textContent.includes("1.0000")) return { ok: false, why: "超大分量未稳定计算" };
   return { ok: true };
 }
 
@@ -1690,6 +1795,8 @@ async function main() {
       const r = h.kind === "codeReview" ? await runCodeReviewCase()
         : h.kind === "summarizer" ? await runSummarizerHostCase()
         : h.kind === "keywords" ? await runKeywordsCase()
+        : h.kind === "softmax" ? await runSoftmaxHostCase()
+        : h.kind === "cosine" ? await runCosineHostCase()
         : await runTokenHostCase(h);
       if (r.ok) hostPass++;
       else { hostFails.push(h.slug); console.log("❌ DOM " + h.slug + "  " + r.why); }

@@ -62,6 +62,10 @@
 }
 .switch-track {
   width: 80px;
+  padding: 0;
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
   height: 40px;
   border-radius: 20px;
   cursor: pointer;
@@ -431,16 +435,12 @@
     <div class="switch-panel" id="switchPanel">
       <div class="input-switch" id="switchA">
         <span class="switch-label">输入 A</span>
-        <div class="switch-track" onclick="toggleInput('A')">
-          <div class="switch-thumb"></div>
-        </div>
+        <button type="button" class="switch-track" id="trackA" aria-pressed="false" aria-label="Input A: current 0. Press Space or Enter to toggle." onclick="toggleInput('A')"><span class="switch-thumb"></span></button>
         <span class="switch-value" id="valA">0</span>
       </div>
       <div class="input-switch" id="switchB">
         <span class="switch-label">输入 B</span>
-        <div class="switch-track" onclick="toggleInput('B')">
-          <div class="switch-thumb"></div>
-        </div>
+        <button type="button" class="switch-track" id="trackB" aria-pressed="false" aria-label="Input B: current 0. Press Space or Enter to toggle." onclick="toggleInput('B')"><span class="switch-thumb"></span></button>
         <span class="switch-value" id="valB">0</span>
       </div>
     </div>
@@ -842,6 +842,36 @@ let currentGate = 'AND';
 let inputA = 0;
 let inputB = 0;
 let comboGates = []; // 多门组合的链
+let comboWireA = []; // 每级 A 输入来源：OUT=上一级输出 / A=原始 A / B=原始 B
+let comboWireB = []; // 每级 B 输入来源；单输入门忽略
+function __lgDefaultWireA(i){ return i === 0 ? 'A' : 'OUT'; }
+function __lgDefaultWireB(i){ return i === 0 ? 'B' : 'A'; }
+function __lgEnsureWires(){
+  for(var i=0;i<comboGates.length;i++){
+    if(comboWireA[i]!=='OUT'&&comboWireA[i]!=='A'&&comboWireA[i]!=='B') comboWireA[i]=__lgDefaultWireA(i);
+    if(comboWireB[i]!=='OUT'&&comboWireB[i]!=='A'&&comboWireB[i]!=='B') comboWireB[i]=__lgDefaultWireB(i);
+  }
+  comboWireA.length=comboGates.length;
+  comboWireB.length=comboGates.length;
+}
+function __lgResolveWire(src, a, b, prev){
+  if(src==='A') return a;
+  if(src==='B') return b;
+  return prev==null ? a : prev;
+}
+function __lgEvalChain(a, b){
+  __lgEnsureWires();
+  var prev=null, steps=[];
+  for(var i=0;i<comboGates.length;i++){
+    var gate=GATES[comboGates[i]];
+    var va=__lgResolveWire(comboWireA[i], a, b, prev);
+    var vb=__lgResolveWire(comboWireB[i], a, b, prev);
+    var out=gate.inputs===1 ? gate.fn(va) : gate.fn(va,vb);
+    steps.push({gate:comboGates[i], a:va, b:gate.inputs===1?'-':vb, out:out, wa:comboWireA[i], wb:gate.inputs===1?'-':comboWireB[i]});
+    prev=out;
+  }
+  return {out:prev, steps:steps};
+}
 
 // ===== 初始化 =====
 function init() {
@@ -862,14 +892,29 @@ function selectGate(type) {
 
   // 单输入门隐藏 B 开关
   const switchB = document.getElementById('switchB');
+  const trackB = document.getElementById('trackB');
   if (gate.inputs === 1) {
     switchB.style.visibility = 'hidden';
     switchB.style.opacity = '0.3';
     switchB.style.pointerEvents = 'none';
+    switchB.setAttribute('aria-hidden', 'true');
+    if(trackB){
+      trackB.disabled = true;
+      trackB.setAttribute('tabindex', '-1');
+      if(document.activeElement === trackB){
+        const trackA = document.getElementById('trackA');
+        if(trackA) trackA.focus();
+      }
+    }
   } else {
     switchB.style.visibility = 'visible';
     switchB.style.opacity = '1';
     switchB.style.pointerEvents = 'auto';
+    switchB.removeAttribute('aria-hidden');
+    if(trackB){
+      trackB.disabled = false;
+      trackB.removeAttribute('tabindex');
+    }
   }
 
   // 更新门信息高亮
@@ -884,20 +929,25 @@ function selectGate(type) {
 }
 
 // ===== 切换输入 =====
-function toggleInput(which) {
-  if (which === 'A') {
-    inputA = inputA ^ 1;
-    const track = document.querySelector('#switchA .switch-track');
-    const val = document.getElementById('valA');
-    track.classList.toggle('on', inputA === 1);
-    val.textContent = inputA;
-  } else {
-    inputB = inputB ^ 1;
-    const track = document.querySelector('#switchB .switch-track');
-    const val = document.getElementById('valB');
-    track.classList.toggle('on', inputB === 1);
-    val.textContent = inputB;
+function __lgSyncSwitch(which){
+  const val = which === 'A' ? inputA : inputB;
+  const track = document.getElementById('track' + which);
+  const out = document.getElementById('val' + which);
+  if(track){
+    track.classList.toggle('on', val === 1);
+    track.setAttribute('aria-pressed', val === 1 ? 'true' : 'false');
+    track.setAttribute('aria-label', (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) ? ('Input ' + which + ': current ' + val + '. Press Space or Enter to toggle.') : ('输入 ' + which + '：当前 ' + val + '，按空格或回车切换'));
   }
+  if(out) out.textContent = String(val);
+}
+function toggleInput(which) {
+  if (which === 'A') inputA = inputA ^ 1;
+  else {
+    const btn = document.getElementById('trackB');
+    if(btn && btn.disabled) return; // 单输入门 B 不可用
+    inputB = inputB ^ 1;
+  }
+  __lgSyncSwitch(which);
   updateOutput();
   updateCombo();
 }
@@ -983,6 +1033,7 @@ function highlightTruthTable() {
   const rows = document.querySelectorAll('.truth-table tbody tr');
 
   rows.forEach(tr => {
+    if (!tr.dataset.row) return; // 组合链新增的真值表没有单门 data-row，跳过
     const data = tr.dataset.row.split(',').map(Number);
     let match = false;
     if (gate.inputs === 1) {
@@ -1013,10 +1064,8 @@ function renderGateInfo() {
 function resetInputs() {
   inputA = 0;
   inputB = 0;
-  document.querySelector('#switchA .switch-track').classList.remove('on');
-  document.querySelector('#switchB .switch-track').classList.remove('on');
-  document.getElementById('valA').textContent = '0';
-  document.getElementById('valB').textContent = '0';
+  __lgSyncSwitch('A');
+  __lgSyncSwitch('B');
   updateOutput();
   updateCombo();
   __lgSave(); // 重置也必须写回存储，否则刷新会从 localStorage 恢复旧开关
@@ -1070,23 +1119,34 @@ function addComboGate() {
     return;
   }
   comboGates.push(selectedComboGate);
+  comboWireA.push(__lgDefaultWireA(comboGates.length-1));
+  comboWireB.push(__lgDefaultWireB(comboGates.length-1));
   updateCombo();
   ToolBox.showToast(`已添加 ${selectedComboGate} 门`);
 }
 
 function removeComboGate(index) {
   comboGates.splice(index, 1);
+  comboWireA.splice(index, 1);
+  comboWireB.splice(index, 1);
+  __lgEnsureWires();
+  updateCombo();
+}
+function setComboWire(index, which, src){
+  if(which==='A') comboWireA[index]=src; else comboWireB[index]=src;
   updateCombo();
 }
 
 function clearCombo() {
   comboGates = [];
+  comboWireA = [];
+  comboWireB = [];
   updateCombo();
   gateToast(gateText(null, '组合已清空'));
 }
 
 function updateCombo() {
-  // 更新输入显示
+  __lgEnsureWires();
   document.getElementById('comboA').textContent = inputA;
   document.getElementById('comboB').textContent = inputB;
 
@@ -1094,56 +1154,54 @@ function updateCombo() {
   const resultDiv = document.getElementById('comboResult');
 
   if (comboGates.length === 0) {
-    const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){display.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}display.innerHTML=__h4;
+    display.innerHTML = '';
     resultDiv.style.display = 'none';
     return;
   }
 
-  // 计算组合输出
-  let valA = inputA, valB = inputB;
-  let currentOutput = 0;
-  const steps = [];
+  var ev = __lgEvalChain(inputA, inputB);
+  var currentOutput = ev.out;
+  var steps = ev.steps;
+  var en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var srcLabel = function(v){
+    if(v==='OUT') return en?'previous output':'上一级输出';
+    if(v==='A') return en?'input A':'原始 A';
+    if(v==='B') return en?'input B':'原始 B';
+    return v;
+  };
+  var opts = function(sel){
+    return [['OUT',en?'previous output':'上一级输出'],['A',en?'input A':'原始 A'],['B',en?'input B':'原始 B']].map(function(p){
+      return '<option value="'+p[0]+'"'+(sel===p[0]?' selected':'')+'>'+p[1]+'</option>';
+    }).join('');
+  };
 
-  comboGates.forEach((gateType, i) => {
-    const gate = GATES[gateType];
-    let out;
-    if (gate.inputs === 1) {
-      out = gate.fn(valA);
-      steps.push({ gate: gateType, a: valA, b: '-', out });
-      // 单输出门的输出作为下一级的两个输入
-      valA = out;
-      valB = out;
-    } else {
-      out = gate.fn(valA, valB);
-      steps.push({ gate: gateType, a: valA, b: valB, out });
-      valA = out;
-      valB = inputA; // 第二路保持原始 A
-    }
-    currentOutput = out;
-  });
-
-  // 渲染组合链
   let html = '';
   comboGates.forEach((gateType, i) => {
     const step = steps[i];
-    if (i === 0) {
-      html += `<div class="combo-arrow">&#10132;</div>`;
-    }
+    if (i === 0) html += `<div class="combo-arrow">&#10132;</div>`;
     html += `<div class="combo-chip${i === comboGates.length - 1 ? ' active' : ''}">
-      ${gateType}(${step.a}${GATES[gateType].inputs === 1 ? '' : ',' + step.b}) = ${step.out}
-      <span class="remove-chip" onclick="removeComboGate(${i})">&times;</span>
+      <div style="font-weight:600;">${gateType}(${step.a}${GATES[gateType].inputs === 1 ? '' : ',' + step.b}) = ${step.out}</div>
+      <div style="margin-top:4px;font-size:11px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <span>A←<select onchange="setComboWire(${i},'A',this.value)">${opts(comboWireA[i])}</select></span>
+        ${GATES[gateType].inputs === 1 ? '' : `<span>B←<select onchange="setComboWire(${i},'B',this.value)">${opts(comboWireB[i])}</select></span>`}
+        <span class="remove-chip" onclick="removeComboGate(${i})">&times;</span>
+      </div>
     </div>`;
-    if (i < comboGates.length - 1) {
-      html += `<div class="combo-arrow">&#10132;</div>`;
-    }
+    if (i < comboGates.length - 1) html += `<div class="combo-arrow">&#10132;</div>`;
   });
-  const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){display.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}display.innerHTML=__h5;
+  display.innerHTML = html;
+
+  let truth = '<div style="margin-top:12px;overflow-x:auto;"><table class="truth-table" style="font-size:12px;"><thead><tr><th>A</th><th>B</th><th>组合输出</th></tr></thead><tbody>';
+  [[0,0],[0,1],[1,0],[1,1]].forEach(function(ab){
+    var r = __lgEvalChain(ab[0], ab[1]).out;
+    truth += '<tr><td>'+ab[0]+'</td><td>'+ab[1]+'</td><td>'+r+'</td></tr>';
+  });
+  truth += '</tbody></table><p style="font-size:11px;color:var(--text-muted);">整条电路真值表：按当前连线来源逐一计算 A、B 的 4 种输入组合。</p></div>';
+  display.innerHTML += truth;
 
   resultDiv.style.display = 'block';
-  const outEl = document.getElementById('comboOutputValue');
-  const __h6=`最终输出 = <span style="color:var(--primary);font-size:18px;">${currentOutput}</span>`;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){outEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}outEl.innerHTML=__h6;
+  document.getElementById('comboOutputValue').innerHTML = (en?'Final output = ':'最终输出 = ') + '<span style="color:var(--primary);font-size:18px;">'+currentOutput+'</span>';
 }
-
 window.__truthExport=function(){
   if(typeof TBKit==='undefined')return;
   var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
@@ -1166,13 +1224,14 @@ var LG_PRESETS = {
   nand_not: { zh: 'NAND→NOT 链', en: 'NAND→NOT chain', chain: ['NAND', 'NOT'], a: 1, b: 0, noteZh: 'A=1,B=0：与非后再取反，终值 0', noteEn: 'A=1,B=0: NAND then NOT, final 0' },
   nor_nor: { zh: 'NOR→NOR 链', en: 'NOR→NOR chain', chain: ['NOR', 'NOR'], a: 1, b: 1, noteZh: 'A=1,B=1：或非两级串联，终值 0', noteEn: 'A=1,B=1: two NORs in series, final 0' },
   buffer2: { zh: 'BUFFER→BUFFER 链', en: 'BUFFER→BUFFER chain', chain: ['BUFFER', 'BUFFER'], a: 1, b: 0, noteZh: 'A=1,B=0：缓冲器不改变电平，终值 1', noteEn: 'A=1,B=0: buffers keep the level, final 1' },
-  xor_and: { zh: 'XOR→AND 链', en: 'XOR→AND chain', chain: ['XOR', 'AND'], a: 1, b: 0, noteZh: 'A=1,B=0：异或后再与，终值 1', noteEn: 'A=1,B=0: XOR then AND, final 1' }
+  xor_and: { zh: 'XOR→AND 链', en: 'XOR→AND chain', chain: ['XOR', 'AND'], a: 1, b: 0, noteZh: 'A=1,B=0：异或后再与，终值 1', noteEn: 'A=1,B=0: XOR then AND, final 1' },
+  not_xor: { zh: 'NOT→XOR(B 接原始 B)', en: 'NOT→XOR (B from input B)', chain: ['NOT', 'XOR'], wiresA: ['A','OUT'], wiresB: ['-','B'], a: 1, b: 1, noteZh: 'A=1,B=1：A 取反后与原始 B 异或，终值 1（旧版第二路固定接原始 A ⇒ 恒 0）', noteEn: 'A=1,B=1: NOT(A) XOR original B = 1 (old fixed second input to A ⇒ always 0)' }
 };
 var LG_CKEY = 'logicGateCombo';
 function __lgT2(zh, en) { return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? en : zh; }
 var __lgStorageWarned=false;
 function __lgSave() {
-  try { localStorage.setItem(LG_CKEY, JSON.stringify({ gates: comboGates.slice(), a: inputA, b: inputB })); }
+  try { localStorage.setItem(LG_CKEY, JSON.stringify({ gates: comboGates.slice(), wireA: comboWireA.slice(), wireB: comboWireB.slice(), a: inputA, b: inputB })); }
   catch (e) {
     if(!__lgStorageWarned){__lgStorageWarned=true;try{gateToast(gateText(null,'本地存储不可用，本次状态不会被保存'),'warn');}catch(_e){}}
   }
@@ -1183,6 +1242,9 @@ function __lgRestore() {
     var s = JSON.parse(raw);
     if (!s || !Array.isArray(s.gates)) return;
     comboGates = s.gates.filter(function (g) { return GATES[g]; }).slice(0, 6);
+    comboWireA = Array.isArray(s.wireA) ? s.wireA.slice(0, comboGates.length) : [];
+    comboWireB = Array.isArray(s.wireB) ? s.wireB.slice(0, comboGates.length) : [];
+    __lgEnsureWires();
     inputA = s.a === 1 ? 1 : 0;
     inputB = s.b === 1 ? 1 : 0;
     __lgSyncUI();
@@ -1204,6 +1266,9 @@ function __lgSyncUI() {
 function __lgApply(key) {
   var p = LG_PRESETS[key]; if (!p) return;
   comboGates = p.chain.slice();
+  comboWireA = p.wiresA ? p.wiresA.slice() : [];
+  comboWireB = p.wiresB ? p.wiresB.slice() : [];
+  __lgEnsureWires();
   inputA = p.a; inputB = p.b;
   __lgSave();
   __lgSyncUI();
@@ -1222,7 +1287,8 @@ function __lgPresets() {
       { label: '⛓️ ' + LG_PRESETS.nand_not.zh, labelEn: '⛓️ ' + LG_PRESETS.nand_not.en, values: { lgPresetSel: 'nand_not' } },
       { label: '⛓️ ' + LG_PRESETS.nor_nor.zh, labelEn: '⛓️ ' + LG_PRESETS.nor_nor.en, values: { lgPresetSel: 'nor_nor' } },
       { label: '⛓️ ' + LG_PRESETS.buffer2.zh, labelEn: '⛓️ ' + LG_PRESETS.buffer2.en, values: { lgPresetSel: 'buffer2' } },
-      { label: '⛓️ ' + LG_PRESETS.xor_and.zh, labelEn: '⛓️ ' + LG_PRESETS.xor_and.en, values: { lgPresetSel: 'xor_and' } }
+      { label: '⛓️ ' + LG_PRESETS.xor_and.zh, labelEn: '⛓️ ' + LG_PRESETS.xor_and.en, values: { lgPresetSel: 'xor_and' } },
+      { label: '⛓️ ' + LG_PRESETS.not_xor.zh, labelEn: '⛓️ ' + LG_PRESETS.not_xor.en, values: { lgPresetSel: 'not_xor' } }
     ], function () { var v = document.getElementById('lgPresetSel').value; __lgApply(v); });
   }
 }
@@ -1231,6 +1297,8 @@ __lgRestore();
 window.addEventListener('toolbox:langchange', function () { try { __lgPresets(); } catch (e) {} });
 // 启动
 init();
+__lgSyncSwitch('A');
+__lgSyncSwitch('B');
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){

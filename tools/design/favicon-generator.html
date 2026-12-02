@@ -39,6 +39,7 @@
 .color-row{display:flex;gap:8px;align-items:center;}
 .color-row input[type="color"]{width:48px;height:42px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;padding:2px;}
 .color-row input[type="text"]{flex:1;}
+.color-err{font-size:11px;color:var(--danger);margin:4px 0 0;}
 .shape-tabs{display:flex;gap:6px;}
 .shape-tab{position:relative;flex:1;padding:9px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer;text-align:center;font-size:13px;font-weight:500;}
 .shape-tab input,.size-chip input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
@@ -195,6 +196,7 @@
             <input type="color" id="bgColor" value="#4338CA" aria-label="背景色选择器">
             <input type="text" id="bgHex" value="#4338CA" oninput="syncBg(this.value)" aria-label="背景色">
           </div>
+          <p class="color-err" id="bgHexErr" hidden></p>
         </div>
 
         <div class="control-group">
@@ -203,6 +205,7 @@
             <input type="color" id="fgColor" value="#ffffff" aria-label="字体颜色选择器">
             <input type="text" id="fgHex" value="#ffffff" oninput="syncFg(this.value)" aria-label="前景色">
           </div>
+          <p class="color-err" id="fgHexErr" hidden></p>
         </div>
 
         <div class="control-group">
@@ -229,6 +232,7 @@
             <label class="size-chip" title="可选高分辨率 PNG"><input type="checkbox" name="fvSize" value="128"><span class="size-num">128</span><span class="size-px">px</span></label>
             <label class="size-chip active" title="Apple Touch / iOS 主屏"><input type="checkbox" name="fvSize" value="180" checked><span class="size-num">180</span><span class="size-px">px</span></label>
             <label class="size-chip active" title="Android / PWA manifest"><input type="checkbox" name="fvSize" value="192" checked><span class="size-num">192</span><span class="size-px">px</span></label>
+            <label class="size-chip active" title="高清主图标 / ICO 最大目录项"><input type="checkbox" name="fvSize" value="256" checked><span class="size-num">256</span><span class="size-px">px</span></label>
             <label class="size-chip" title="PWA 启动图 / 应用图标"><input type="checkbox" name="fvSize" value="512"><span class="size-num">512</span><span class="size-px">px</span></label>
           </div>
         </div>
@@ -389,6 +393,8 @@ let state = {
   shape: 'square',
   bgColor: '#4338CA',
   fgColor: '#ffffff',
+  bgValid: true,
+  fgValid: true,
   fontSize: 140,
   fontWeight: 'bold',
   sizes: [16, 32, 48, 64, 180, 192, 256]
@@ -496,20 +502,28 @@ function render(){
   sp.querySelectorAll('canvas').forEach(function(c){ try{ draw(c, parseInt(c.dataset.size)); }catch(e){} });
 }
 
-function syncBg(v){
-  if(/^#[0-9a-fA-F]{6}$/.test(v)){
-    state.bgColor = v;
-    document.getElementById('bgColor').value = v;
-    render();
+const FV_HEX6 = /^#[0-9a-fA-F]{6}$/;
+function fvApplyColor(kind, v){
+  const hexId = kind==='bg' ? 'bgHex' : 'fgHex';
+  const pickId = kind==='bg' ? 'bgColor' : 'fgColor';
+  const errId = kind==='bg' ? 'bgHexErr' : 'fgHexErr';
+  const errEl = document.getElementById(errId);
+  const valid = FV_HEX6.test(String(v||''));
+  if(kind==='bg'){ state.bgValid = valid; if(valid) state.bgColor = v; }
+  else { state.fgValid = valid; if(valid) state.fgColor = v; }
+  if(errEl){
+    errEl.hidden = valid;
+    if(!valid) errEl.textContent = fvMsg('颜色无效：需为六位十六进制（如 #4338CA），已暂保留上一次有效颜色','Invalid colour: use six-digit hex (e.g. #4338CA); the last valid colour is kept');
   }
+  if(valid) document.getElementById(pickId).value = v;
+  render();
 }
-
-function syncFg(v){
-  if(/^#[0-9a-fA-F]{6}$/.test(v)){
-    state.fgColor = v;
-    document.getElementById('fgColor').value = v;
-    render();
-  }
+function syncBg(v){ fvApplyColor('bg', v); }
+function syncFg(v){ fvApplyColor('fg', v); }
+function fvColorReady(){
+  if(state.bgValid && state.fgValid) return true;
+  favToast(fvMsg('颜色无效：请先修正背景 / 前景色，导出仍使用上一次有效颜色','Invalid colour: fix the background / foreground colour first; exports keep the last valid colour'));
+  return false;
 }
 
 // 监听输入
@@ -525,11 +539,15 @@ document.getElementById('textInput').addEventListener('input', e => {
 });
 document.getElementById('bgColor').addEventListener('input', e => {
   state.bgColor = e.target.value;
+  state.bgValid = true;
+  var __be = document.getElementById('bgHexErr'); if(__be) __be.hidden = true;
   document.getElementById('bgHex').value = e.target.value;
   render();
 });
 document.getElementById('fgColor').addEventListener('input', e => {
   state.fgColor = e.target.value;
+  state.fgValid = true;
+  var __fe = document.getElementById('fgHexErr'); if(__fe) __fe.hidden = true;
   document.getElementById('fgHex').value = e.target.value;
   render();
 });
@@ -608,6 +626,7 @@ function downloadCanvas(size, filename, silent, design){
 }
 
 function downloadSingle(size){
+  if(!fvColorReady()) return Promise.resolve();
   return downloadCanvas(size, 'favicon-' + size + 'x' + size + '.png');
 }
 
@@ -671,6 +690,7 @@ async function buildZip(files){
 }
 
 async function downloadAll(){
+  if(!fvColorReady()) return;
   if(state.sizes.length === 0){
     favToast(i18nText('toast.msg741'));
     return;
@@ -729,6 +749,7 @@ async function buildIco(design){
 }
 
 function downloadIco(){
+  if(!fvColorReady()) return Promise.resolve();
   const snap = designSnapshot();
   const sizes = snap.sizes.filter(s => ICO_SIZES.indexOf(s) >= 0);
   if(!sizes.length){
@@ -768,6 +789,7 @@ function showDataUrlFallback(url){
 }
 
 function copyDataURL(){
+  if(!fvColorReady()) return;
   const canvas = makeCanvas(64, state);
   let dataUrl;
   try { dataUrl = canvas.toDataURL('image/png'); }
@@ -799,6 +821,12 @@ function favToast(msg){
   window._toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
 }
 
+// 初始化：以勾选框为准同步内部尺寸集合，保证控件与批量导出 / ICO 目录项完全一致
+state.sizes = [];
+document.querySelectorAll('input[name="fvSize"]').forEach(cb => {
+  if(cb.checked) state.sizes.push(parseInt(cb.value, 10));
+});
+state.sizes.sort((a,b) => a - b);
 render();
 </script><script>
 // tool-intro折叠交互
@@ -911,6 +939,9 @@ document.addEventListener('DOMContentLoaded',function(){
     {label:'中国红',labelEn:'China red',values:{textInput:'中',bgHex:'#B91C1C',fgHex:'#ffffff',fontSize:'140',fontWeight:'bold'}}
   ];
   function fvAfter(){
+    // 预设以 silent 回填、不派发 input 事件；从文本框回填并校验色值，保证预览 / 导出与控件一致
+    fvApplyColor('bg', document.getElementById('bgHex').value);
+    fvApplyColor('fg', document.getElementById('fgHex').value);
     if(typeof window.render==='function'){try{window.render();}catch(e){}}
     else if(typeof render==='function'){try{render();}catch(e){}}
   }

@@ -268,6 +268,13 @@ const CASES = [
     ref: "第24期提前还10万缩期：calcPrepay 必须重建 scheduleData（<360期）并重绘逐年表；旧实现只写 prepayResult、表仍360期 ⇒ BAD。calc 本身会重算并应用提前还款，故只看最终 scheduleData<360，避免把 297 期误判为失败。",
   },
   {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "120000", annualRate: "6", loanYears: "10", repayMethod: "equal" },
+    clicks: ["var pick=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(h,f){pick=f;}},preset:{bar:function(){}}};var fakeBox={textContent:'月供 1,332.25 元'};var oqs=document.querySelector;document.querySelector=function(sel){ if(sel==='.result-box') return fakeBox; return oqs.call(document,sel); };__loan_amortizationSnap=function(){return {loanAmount:'120000'};};__loan_amortizationExtras(true);document.querySelector=oqs;var rec={loanAmount:'120000',annualRate:'6',loanYears:'10',repayMethod:'balloon',balloonMonths:'60',balloonRatio:'50',prepayMonth:'24',prepayAmount:'100000',__tbScore:1,结果:'x'};if(pick)pick(rec);var bb=document.getElementById('balloonBox');var ok1=bb.style.display==='block';var rec2=Object.assign({},rec,{prepayTypeReducePayment:'1',prepayTypeReduceTerm:'0'});if(pick)pick(rec2);var rb=document.getElementById('prepayTypeReduceTerm'),rp=document.getElementById('prepayTypeReducePayment');var ok2=!rb.checked&&rp.checked;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var ok3=h.indexOf('id=\"prepayTypeReduceTerm\"')>=0&&h.indexOf('id=\"prepayTypeReducePayment\"')>=0;document.getElementById('__tbProbe').textContent='LAHIST '+(ok1&&ok2&&ok3?'OK':'BAD '+ok1+'/'+ok2+'/'+ok3);"],
+    expect: ["LAHIST OK"],
+    ref: "第1批：历史快照只收集有 id 的控件，旧版两个提前还款方式单选无 id ⇒ 恢复时被清空，calcPrepay 读 `:checked` 为 null 抛错被回调吞掉，提前还款结果不重算；且回填 repayMethod 后未同步气球贷区域。修复后单选带 id 入快照、恢复时兜底选中缩短期限、按还款方式同步 balloonBox 显隐；第二条记录显式存 reducePayment='1' 时恢复为减少月供。探针锁：balloon 记录恢复后气球贷区域展开（ok1）、reducePayment 记录恢复后减少月供选中（ok2）；两个单选 id 存在于静态 HTML（ok3 源码守卫）。harness 的 querySelector(':checked') 读 checkedByName、与元素 checked 未联动，兜底「无选中项时回退缩短期限」由真机复核；快照内是否落新 id 亦由真机覆盖。默认态不执行 clicks ⇒ 零逃生。"
+  },
+  {
     slug: "finance/housing-fund-loan",
     inputs: { balance: "-8", housePrice: "300" },
     expect: ["⚠ 输入不能为负数：账户余额 -8 万元。请更正后再计算，无效输入不展示额度依据与还款明细。"],
@@ -293,6 +300,13 @@ const CASES = [
     ref: "第121批 F-N95 饼图残留：先按合法参数写入 conic-gradient，再把首付改成 120 触发非法分支，探针读取 #pieChart.style.background。旧版 resetDisplay() 不清饼图 ⇒ KEPT，修复后清空回退 CSS 全灰 ⇒ EMPTY。默认态不执行 clicks、无探针串 ⇒ 零逃生。"
   },
   {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100.1234", rate: "4.2", downPayment: "30" },
+    clicks: ["document.getElementById('calcMode').value='principal';setCalcMode();var v1=document.getElementById('loanAmount').value;document.getElementById('calcMode').value='price';setCalcMode();var v2=document.getElementById('loanAmount').value;document.getElementById('__tbProbe').textContent='MCPREC '+(v1==='70.08638'&&v2==='100.1234'?'OK':'BAD '+v1+'/'+v2);"],
+    expect: ["MCPREC OK"],
+    ref: "第1批：房价 100.1234 万、首付 30% ⇒ 本金 = 100.1234×0.7 = 70.08638 万（700,863.80 元）。旧切换口径万元只保留 4 位（精确到元）⇒ 70.0864 万 = 700,864 元，改动 0.2 元且无提示；修复后保留 6 位小数（1 分 = 1e-6 万元），切回房价仍为 100.1234 万。独立复算：70.08638/0.7 = 100.1234。默认房价 100 ⇒ 不命中。"
+  },
+  {
     slug: "finance/mortgage-prepayment",
     clicks: ["var __cap=null;TBKit={util:{isEn:function(){return false;},exportTable:function(s,n){__cap={sel:s,name:n};},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},export:{csv:function(n,r){__cap={name:n,rows:r};}}};var __og=document.getElementById;document.getElementById=function(id){if(id==='result')return {querySelectorAll:function(){return [{tagName:'P',textContent:'对照方案（不提前还款）'},{tagName:'TR',querySelectorAll:function(){return [{textContent:'对比项'},{textContent:'① 缩短期限（月供不变）'},{textContent:'② 降低月供（期限不变）'}];}}];}};return __og(id);};__mortgage_prepaymentExport();document.getElementById=__og;document.getElementById('__tbProbe').textContent='MPEX '+(__cap&&__cap.name?__cap.name:'NA')+' rows='+(__cap&&__cap.rows?__cap.rows.length:0);"],
     expect: ["MPEX mortgage-prepayment-detail.csv rows=3"],
@@ -316,6 +330,20 @@ const CASES = [
     inputs: { sd2: "2000", special: "0" },
     expect: ["明细合计 ¥2,000.00/月尚未应用"],
     ref: "第123批 F-N109 个税页扣除明细未应用：填了子女教育 2000、上方 special 仍为 0 时，旧版结果区只显示「明细合计 ¥2,000.00」却按 0 扣税，两个口径并排无说明。修复后明确写出「尚未应用」及当前真正生效的 ¥0.00/月。默认 7 项全 0 时按设计不提示（避免首屏误报）⇒ 该串不出现，强判别。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    inputs: { sd2: "2000" },
+    clicks: ["__sdApply();document.getElementById('sd2').value='0';__sdSum();calculate();var bb=String(document.getElementById('bonusBox').innerHTML);var sp=String(document.getElementById('special').value);document.getElementById('__tbProbe').textContent='TAXSTALE '+(bb.indexOf('明细已修改但未重新填入')>=0&&bb.indexOf('¥2,000.00')>=0&&bb.indexOf('¥0.00/月')>=0&&sp==='2000'?'OK':'BAD');"],
+    expect: ["TAXSTALE OK"],
+    ref: "第1批：先把子女教育 2000 点「填入上方」写入 special 并记录 __sdAppliedSum=2000，再把明细改回 0。旧实现仅当明细非空才比对，全 0 时 __sdAny=false 抑制提示，主表仍按 2000 扣税且无状态反馈；修复后只要上次填入值与当前明细合计不一致即提示「明细已修改但未重新填入」，并列明上次填入 ¥2,000.00/月与当前合计 ¥0.00/月，special 仍为 2000（不自动改主表）。默认七项全 0 不触发 ⇒ 强判别。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    inputs: { sd2: "2000" },
+    clicks: ["__sdApply();document.getElementById('sd2').value='0';__sdSum();calculate();__sdApply();calculate();var bb=String(document.getElementById('bonusBox').innerHTML);var sp=String(document.getElementById('special').value);document.getElementById('__tbProbe').textContent='TAXREAPP '+(bb.indexOf('明细已修改但未重新填入')<0&&sp==='0'?'OK':'BAD');"],
+    expect: ["TAXREAPP OK"],
+    ref: "第1批：stale 后再次点「填入上方」，special 与记录同步为明细合计 0，未应用提示消失。旧实现无「上次填入值」记录概念，重复填入只写主表；探针锁提示消失且 special=0。默认态无探针串 ⇒ 零逃生。"
   },
   {
     slug: "finance/tax-calculator",
@@ -1757,7 +1785,7 @@ const CASES = [
     inputs: { price: "200000", downPct: "20", rate: "4.5", years: "5" },
     clicks: ["calculate()"],
     expect: ["2,982.88", "18,972.98", "4.59%"],
-    ref: "车价 200,000 首付 20% ⇒ 贷款 160,000，4.5%/年 60 期 ⇒ 月供 2,982.88、利息合计 18,972.98、利息占比 10.6%，落地总价 224,569.12；有效年化 = (1+4.5%/12)^12−1 = **4.59%**，与名义 4.5% 并列。默认态不同 ⇒ 不命中。",
+    ref: "车价 200,000 首付 20% ⇒ 贷款 160,000，4.5%/年 60 期 ⇒ 月供 2,982.88、利息合计 18,972.98、利息占比 10.6%，含利息总支出 224,569.12；有效年化 = (1+4.5%/12)^12−1 = **4.59%**，与名义 4.5% 并列。默认态不同 ⇒ 不命中。",
   },
   {
     slug: "finance/analysis-risk",
@@ -2206,6 +2234,13 @@ const CASES = [
     ref: "F-N63 折价率下界：−10% ⇒ 旧实现输出负回收价 ¥−649.94 并进入复制/导出/历史。修复后字段级拒绝。默认 95% ⇒ 不命中。",
   },
   {
+    slug: "finance/gold-price-calculator",
+    inputs: { goldPrice: "1e308", weightInput: "1e308", discountRate: "100", usdRate: "" },
+    clicks: ["calcAll();var h=String(document.getElementById('priceResult').innerHTML);document.getElementById('__tbProbe').textContent='GOLDOFL '+(h.indexOf('超出可表示范围')>=0&&h.indexOf('¥ 0.00')<0?'OK':'BAD');"],
+    expect: ["GOLDOFL OK"],
+    ref: "第1批：金价与重量均 1e308，纯金当量×基准单价溢出为 Infinity。旧 fmt() 把非有限值静默格式化成 0，下游字符串扫描只查 Infinity/NaN 文本、发现不了 ⇒ 总价显示 ¥0.00；修复后组 HTML 前逐项检查中间量（克重/纯金当量/总价/美元价/回收价），溢出即停止展示并提示缩小输入，结果区不出现 ¥0.00。常规默认金价 600、重量 8 ⇒ 不命中。"
+  },
+  {
     slug: "finance/break-even-calculator",
     inputs: { fc: "150000", price: "60", vc: "35", taxRate: "25" },
     clicks: ["calc()"],
@@ -2218,6 +2253,25 @@ const CASES = [
     clicks: ["discounts=[0.7];calc()"],
     expect: ["¥ 175.00", "7.00 折"],
     ref: "叠加折扣链（原价 250 元；折扣链是页面私有数组 `discounts`，经 clicks 直接置为 [0.7] 再调 calc()）：折后价 = 250×0.7 = **¥ 175.00**，综合折扣率 30.0%，相当于 **7.00 折**。该页折扣输入框是 `renderDiscountChain()` 运行期生成的**无 id 输入框**（oninput 指向 `updateDiscount(i, this.value)`）⇒ `inputs` 注入不到，必须用 clicks 改写页面级数组。首轮试过 `discounts=[0.8]`，恰好等于该页默认折扣 ⇒ 默认态也命中（逃生项），改 0.7 后才有判别力。默认组不命中。",
+  },
+  {
+    slug: "finance/discount-calculator",
+    inputs: { price: "100" },
+    clicks: ["var pick=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(h,f){pick=f;}},preset:{bar:function(){}}};var fakeBox={textContent:'税前 ¥ 80.00 → 税后 ¥ 90.40'};var oqs=document.querySelector;document.querySelector=function(sel){ if(sel==='.result-box') return fakeBox; return oqs.call(document,sel); };__discount_calculatorExtras(true);document.querySelector=oqs;setMode(1);discounts=[0.5];modeState[0]={price:'100',discounts:[0.5]};var rec={__tbMode:'0',__tbDiscounts:'0.8',__tbTaxDir:'add',price:'100'};if(pick)pick(rec);var pr=document.getElementById('price');document.getElementById('__tbProbe').textContent='DISHIST '+(currentMode===0&&discounts.length===1&&Math.abs(discounts[0]-0.8)<1e-9&&pr&&pr.value==='100'?'OK':'BAD m='+currentMode+' d='+discounts.join(',')+' p='+(pr&&pr.value));"],
+    expect: ["DISHIST OK"],
+    ref: "第1批：先在正向存 8 折记录，改成 5 折后切到反向模式（内存缓存 modeState[0] 为 5 折），再恢复 8 折历史。旧回调先把记录折扣链写入 discounts，随后 setMode(0)→restoreModeState(0) 又用内存缓存的 5 折链覆盖，折扣输入无 id 无法二次回填 ⇒ 价格恢复但折扣仍是 5 折。修复后在重建模式与缓存回填之后再应用历史折扣链。harness 桩出非空结果文本使 Extras→Render 注册 history.mount；链输入是运行期 innerHTML 生成、桩内不建真实节点，故断言 discounts 数组与原价，链输入 DOM 由真机覆盖。独立复算：记录 0.8；旧实现残留 0.5。"
+  },
+  {
+    slug: "finance/discount-calculator",
+    clicks: ["var cb=null;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(sel,list,after){cb=after;}}};__discount_calculatorPresets();setMode(1);if(cb)cb({values:{price:'99'}});var pr=document.getElementById('price');document.getElementById('__tbProbe').textContent='DISPRE '+(currentMode===0&&pr&&pr.value==='99'?'OK':'BAD m='+currentMode+' p='+(pr&&pr.value));"],
+    expect: ["DISPRE OK"],
+    ref: "第1批：三个商品价格预设只赋 price，反向/税务模式输入区无该 id，旧赋值器静默跳过却仍标选中并 calc，实际输入与结果不变。修复后场景预设回调先切回正向模式再填入原价并同步模式缓存。探针锁当前模式回 0 且原价 = 99；旧实现停在反向、price 元素不存在 ⇒ BAD。"
+  },
+  {
+    slug: "finance/discount-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/discount-calculator.html','utf8');var ok=h.indexOf('9 折再 8 折 = 7.2 折')>=0&&h.indexOf('(1-折1)(1-折2)')<0&&h.indexOf('用连乘 (1-r1)(1-r2)')<0;document.getElementById('__tbProbe').textContent='DISFORM '+(ok?'OK':'BAD');"],
+    expect: ["DISFORM OK"],
+    ref: "第1批口径核对：9 折 × 8 折 = 0.9×0.8 = 0.72 = 7.2 折，节省 28.0%。旧 FAQ/示例把连乘写成 (1-折1)(1-折2)，在本页「折扣率=实付比例（折/10）」口径下公式错位；修复后区分实付比例连乘与减免比例 (1-r1)(1-r2)。FAQ 正文是无 id 的静态 <dd>，harness collectStrings 不采集静态文本，按既定教训走源码守卫断言：新口径串存在、两条旧错位公式串消失；可见 FAQ 与 FAQPage 结构化数据同口径由真机复核。"
   },
   {
     slug: "finance/mortgage-calculator",
@@ -4562,8 +4616,8 @@ const CASES = [
   {
     slug: "finance/inflation-calculator",
     inputs: { amt: "0", rate: "3", years: "20" },
-    expect: ["「amt」是本计算的分母，不能为 0"],
-    ref: "边界例：当前金额 0 会使购买力变化率 (现值/0−1)×100 无定义，页面已有 __tbInputGuard 分母守卫并显式提示（已拦截，无需改算）。默认态 100,000 元不出现该串。",
+    expect: ["N/A（金额为 0，相对百分比无法计算）", "¥0"],
+    ref: "边界例：金额 0 不再被整体拒绝——购买力/所需金额算得 0 结果；只有需要用金额作分母的相对百分比（购买力变化/现值比例）单独标 N/A，不输出 NaN%。表格累计缩水列同样标 N/A。默认态 100,000 元不出现该 N/A 串。",
   },
   {
     slug: "finance/analysis-risk",
@@ -5156,8 +5210,8 @@ const CASES = [
   {
     "slug": "finance/car-loan-calculator",
     "inputs": { "insYears": "3" },
-    "expect": ["保险合计（3年）", "落地总价（首付+税费+3年保险+车船税+上牌）"],
-    "ref": "保险年数口径：控件可选 1/2/3 年并按年数相乘，旧标题固定写「首年保险」；修复后标签随选择显示 3 年，落地总价说明同步补车船税。"
+    "expect": ["保险合计（3年）", "初期支付（首付+税费+3年保险+车船税+上牌"],
+    "ref": "保险年数口径：控件可选 1/2/3 年并按年数相乘，旧标题固定写「首年保险」；修复后标签随选择显示 3 年，初期支付说明同步补车船税。"
   },
   {
     "slug": "finance/loan-comparison",
@@ -5790,8 +5844,8 @@ const CASES = [
     slug: "finance/car-loan-calculator",
     inputs: { price: "150000", regFee: "", taxRate: "10", vehicleTax: "420", compInsurance: "950", commInsurance: "5000" },
     clicks: ["calculate()"],
-    expect: ["请填写有效的上牌费用（非负数字）；如确为 0 请明确输入 0，留空或负数不会按 0 计入落地总价。"],
-    ref: "第939批：费用字段空值不再 parseFloat||0 静默按 0 计入落地总价；点名字段并清空相关总额。默认上牌费 500 ⇒ 不命中。",
+    expect: ["请填写有效的上牌费用（非负数字）；如确为 0 请明确输入 0，留空或负数不会按 0 计入购车成本。"],
+    ref: "第939批：费用字段空值不再 parseFloat||0 静默按 0 计入购车成本；点名字段并清空相关总额。默认上牌费 500 ⇒ 不命中。",
   },
   {
     slug: "finance/car-loan-calculator",
@@ -6595,6 +6649,162 @@ const CASES = [
     clicks: ["assets=[{id:'OLD',name:'超龄设备',cat:'其他',date:'2025-01-01',cost:10000,salvage:0,life:101,method:'straight'},{id:'NEW',name:'正常设备',cat:'其他',date:'2025-01-01',cost:10000,salvage:0,life:5,method:'straight'}];renderSummary();renderList();document.getElementById('aName').value='新购资产';document.getElementById('aCost').value='2000';document.getElementById('aSalvage').value='0';document.getElementById('aLife').value='5';addAsset();var raw=JSON.parse(localStorage.getItem('tb_assets'));var listHtml=String(document.getElementById('assetList').innerHTML);var sumHtml=String(document.getElementById('summaryGrid').innerHTML);document.getElementById('__tbProbe').textContent='RD3 '+((raw.length===3&&raw.filter(function(a){return a.life===101;}).length===1&&listHtml.indexOf('待修正旧记录')>=0&&sumHtml.indexOf('待修正旧记录')>=0)?'OK':'BAD')+' '+raw.length;"],
     expect: ["RD3 OK 3"],
     ref: "第946批：加载含 101 年旧记录的台账后新增一条资产，save 必须保留全部 3 条（旧记录 1 条 life=101 不丢失），并在列表与汇总区展示「待修正旧记录」；旧实现加载即 filter，新增后 localStorage 只剩 2 条。"
+  },
+
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "", life: "5" },
+    clicks: ["calc()"],
+    expect: ["残值未填写：请填写残值；若预计无残值请填 0"],
+    ref: "第2批：残值留空与明确填 0 必须区分。旧实现 parseFloat('')||0 把留空当 0 参与折旧；现留空判未填写、提示并清空旧结果/图表。原值 10,000、年限 5；默认残值 5,000 不命中该提示。"
+  },
+  {
+    slug: "finance/depreciation-calculator",
+    inputs: { cost: "10000", salvage: "0", life: "5" },
+    clicks: ["calc()"],
+    expect: ["2,000 直线法首年折旧"],
+    ref: "第2批：明确填 0 是合法无残值输入，不得被留空守卫误拒。可折旧总额 10,000、5 年直线 ⇒ 年折旧 (10000−0)/5 = 2,000（fmt 最多两位小数，整数不补 .00）；旧口径留空/填 0 都按 0，无法区分；默认残值 1,000 时首年 1,800 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/investment-roi",
+    inputs: { cost: "", return: "13000", years: "2", unit: "year", discount: "5" },
+    clicks: ["calcSimple()"],
+    expect: ["请填写成本；留空不计算"],
+    ref: "第2批：简单 ROI 成本留空属无效输入，除替换数字结果外必须清空对应画布，避免旧曲线与错误提示同屏。旧分支只写提示即 return，未清 simpleChart；harness 断言提示出现，画布清空由真机复核。默认成本 10,000 不命中。"
+  },
+  {
+    slug: "finance/investment-roi",
+    inputs: { monthly: "1000", annualRate: "5", period: "" },
+    clicks: ["calcRegular()"],
+    expect: ["请填写期限；留空不计算"],
+    ref: "第2批：定投期限留空属无效输入，须清空 regularChart 旧曲线。旧分支只写提示即 return，未清画布；harness 断言提示出现，画布清空由真机复核。默认期限 10 年不命中。"
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "150000", downPct: "30", rate: "5.5", years: "3", taxRate: "10", regFee: "500", vehicleTax: "420", compInsurance: "950", commInsurance: "5000", insYears: "2" },
+    clicks: ["calculate()"],
+    expect: ["保险合计（2 年）", "车船税（2 年）", "初期支付", "车辆全价+税费保险上牌（不含贷款利息）", "含利息总支出", "11,900.00", "840.00"],
+    ref: "第2批：多年保险/车船税按所选年数叠加并注明覆盖年数，不再笼统称「落地总价」。保险 (950+5000)×2=11,900.00、车船税 420×2=840.00；结果分初期支付 / 车辆全价+费用（不含利息）/ 含利息总支出三档。独立复算：购置税 150000/1.13×10%=13,274.34。默认 1 年保险 ⇒ 不命中「2 年」标签。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "1200", annualRate: "0", loanYears: "1" },
+    clicks: ["calc();document.getElementById('prepayMonth').value='1';document.getElementById('prepayAmount').value='500';calcPrepay();document.getElementById('prepayAmount').value='0';calcPrepay();"],
+    expect: ["提前还款金额须大于 0", "1,100.00"],
+    ref: "第2批：先算一笔有效提前还款（1200 元、0%、12 期，第 1 期后还 500），再把提前还款金额改为 0，须拒绝并提示「大于 0」，同时把表格/图表/导出口径恢复为原始 12 期计划（首期后余额 1,100.00，而非残留提前还款后的 600.00）。旧实现无效分支直接 return，表格仍挂上次方案。无提前还款行、图表/导出一致性由真机复核。"
+  },
+  {
+    slug: "finance/compound-interest",
+    inputs: { principal: "0", rate: "5", years: "10", annual: "0" },
+    clicks: ["calc();var fv=document.getElementById('totalFV').textContent;var inv=document.getElementById('totalInvested').textContent;var bad=/NaN|Infinity/.test(fv+inv);document.getElementById('__tbProbe').textContent='CMPZERO '+((!bad&&fv==='0'&&inv==='0')?'OK':'BAD '+fv+'/'+inv);"],
+    expect: ["CMPZERO OK"],
+    ref: "第2批：本金 0、定投 0 仍是合法输入，drawChart 纵轴 range 在 maxVal=minVal=0 时兜底为 1，曲线退化为 0 基线，不得出现 NaN 坐标；总资产/累计投入均为 0（fmtShort 小于 1000 走 toFixed(0)，输出「0」而非「0.00」）。旧实现以 (maxVal−minVal) 作分母，全零时所有曲线坐标为 NaN。默认本金 10,000 ⇒ 不命中。"
+  },
+  // ===== 第3批新增 =====
+  {
+    slug: "finance/currency-converter",
+    inputs: { batchInput: "<img src=x onerror=alert(1)>" },
+    clicks: ["calcBatch();var h=String(document.getElementById('batchResult').innerHTML);document.getElementById('__tbProbe').textContent='CCESC '+(h.indexOf('&lt;img')>=0?'OK':'BAD')+' '+(h.indexOf('<img')>=0?'RAW':'ESC');"],
+    expect: ["CCESC OK ESC"],
+    ref: "第3批：批量非法行原文直接拼 innerHTML 会把 <img onerror> 解析成真实元素；修复后经 HTML 转义（&lt;img…&gt;）写入错误汇总与无效金额单元格。探针锁 innerHTML 含转义实体、且不含未转义 <img 标签。默认批量空 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/salary-calculator",
+    inputs: { salary: "-5000", threshold: "5000", monthsPerYear: "12" },
+    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='-5000';calculate();var b=String(d('salaryBaseNote').innerHTML),a=d('afterTaxAmount').textContent;d('__tbProbe').textContent='SALNEG '+(b.indexOf('「工资」须为 ≥0')>=0&&a==='--'?'OK':'BAD');"],
+    expect: ["SALNEG OK"],
+    ref: "第3批：负工资金额旧实现 getNum()||0 静默按 0 或负值透传，负扣款抬高税后收入；修复后金额字段须 ≥0（合法 0 保留），负额点名字段并清空主结果/累计结果。探针锁拒绝提示与结果清空；默认月薪 20000 为正常结果 ⇒ BAD ⇒ 强判别。"
+  },
+  {
+    slug: "finance/salary-calculator",
+    inputs: { salary: "20000", pensionRate: "60", threshold: "5000", monthsPerYear: "12" },
+    clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('pensionRate').value='60';calculate();var b=String(d('salaryBaseNote').innerHTML),a=d('afterTaxAmount').textContent;d('__tbProbe').textContent='SALRATE '+(b.indexOf('养老保险比例」须在 0–50%')>=0&&a==='--'?'OK':'BAD');"],
+    expect: ["SALRATE OK"],
+    ref: "第3批：养老保险比例 60% 属非法区间（社保个人缴费比例实务上限远低于此），旧实现直接 /100 参与计算；修复后六个比例字段限 0–50%，越界点名提示并清空结果。默认 8% ⇒ 不命中。"
+  },
+  {
+    slug: "finance/investment-roi",
+    inputs: { aCost: "1000", aRate: "10", aYears: "5", aAdd: "100", bCost: "1000", bRate: "10", bYears: "5", bAdd: "100" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};switchTab('compare');calcCompare();var h=String(document.getElementById('compareStats').innerHTML);document.getElementById('__tbProbe').textContent='ROIBASIS '+(h.indexOf('Total outlay = initial cost + yearly top-up')>=0&&h.indexOf('A: 5 times, B: 5 times')>=0?'OK':'BAD');"],
+    expect: ["ROIBASIS OK"],
+    ref: "第3批：对比模型累计投入 = 初始成本 + 每年追加 × 实际次数（5 次）；旧英文口径却写 Total outlay is cost only，与追加现金流冲突。修复后英文说明与中文一致，写明总投入含初始投资与实际追加次数金额。默认追加 0 ⇒ 英文句不含 top-up 次数表述 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "-1", annualRate: "4.9", loanYears: "30" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};document.getElementById('loanAmount').value='-1';calc();var h=String(document.getElementById('resultBox').innerHTML);document.getElementById('__tbProbe').textContent='AMORTEN '+(h.indexOf('Loan principal must be > 0')>=0&&h.indexOf('贷款金额须')<0?'OK':'BAD');"],
+    expect: ["AMORTEN OK"],
+    ref: "第3批：金额/利率/年限越界提示旧版硬编码中文，英文态残留；修复后经 __laTx 按当前语言生成完整英文句子。探针锁英文提示出现、中文模板串消失。默认合法 100 万 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "1000000", annualRate: "4.9", loanYears: "30", prepayMonth: "30.5", prepayAmount: "10000" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};document.getElementById('prepayCard').style.display='block';calc();document.getElementById('prepayMonth').value='30.5';calcPrepay();var h=String(document.getElementById('prepayResult').innerHTML);document.getElementById('__tbProbe').textContent='AMORTPP '+(h.indexOf('decimals are not accepted')>=0&&h.indexOf('不支持小数')<0?'OK':'BAD');"],
+    expect: ["AMORTPP OK"],
+    ref: "第3批：提前还款期数填小数时旧版提示为中文模板（当前「30.5」），英文态残留；修复后越界/空值提示按当前语言双语。探针锁英文小数提示出现、中文串消失。默认整数期数 ⇒ 不命中。"
+  },
+  // ===== 第4批新增 =====
+  {
+    slug: "finance/loan-comparison",
+    clicks: ["var m=pmt(1000000000000,1.32e-9,1);document.getElementById('__tbProbe').textContent='LCSTAB '+(Math.abs(m-1000000000001.10)<1?'OK':'BAD');"],
+    expect: ["LCSTAB OK"],
+    ref: "第4批：1 万亿元、1 期、年利率 1.32e-9% 属极低正利率；旧分母 1-exp(-x) 浮点消减得月供 999,991,842,976.90（偏低约 81.5 亿），稳定式 -expm1(-x) 得 1,000,000,000,001.10。桩内直接调用全局 pmt() 锁稳定月供；默认 10 万/4.8%/36 期月供 2,988.09 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/break-even-calculator",
+    inputs: { fc: "100", price: "10", vc: "5", qty: "10" },
+    clicks: ["scenarios=[];addScenario();var t=String(document.getElementById('scenarioCompare').innerHTML);document.getElementById('__tbProbe').textContent='BESCEN '+(t.indexOf('-100.00%')>=0?'OK':'BAD');"],
+    expect: ["BESCEN OK"],
+    ref: "第4批：F=100、P=10、V=5 ⇒ 单位边际贡献 5、BEP=20 件；预计 10 件 ⇒ 安全边际率 (10−20)/10 = -100.00%。旧对比表把负比率截成 0%，与主结果 -100% 矛盾；修复后场景对比沿用带符号负值，不截断。默认 100000/50/30/8000 为正边际 ⇒ 不命中 -100%。"
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "100", years: "30" },
+    clicks: ["calculate();var before=document.getElementById('scheduleBody').innerHTML;exportCSV();var after=document.getElementById('scheduleBody').innerHTML;document.getElementById('__tbProbe').textContent='MORTCSV '+(after.indexOf('无法形成有效还款计划')>=0&&after.indexOf('阻止导出')>=0?'OK':'BAD');"],
+    expect: ["MORTCSV OK"],
+    ref: "第4批：本金 100 万、年利率 100%、30 年等额本息，buildSchedule 按分舍入后无法形成有效分期返回 {error}；旧 exportCSV 未查 built.error 直接 built.schedule.forEach 抛异常。修复后导出前检查 error，写出明确提示并阻止下载、不抛错。默认 4.2% 为有效方案 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/tax-calculator",
+    inputs: { bonus: "36001", bonusMode: "merge" },
+    clicks: ["var z=__bonusDeadZones()[0];document.getElementById('bonus').value=Math.floor((z.low+z.high)/2);document.getElementById('bonusMode').value='merge';calculate();var h=document.getElementById('bonusBox').innerHTML;document.getElementById('__tbProbe').textContent='TAXZONE '+(h.indexOf('不适用')>=0&&h.indexOf('雷区（单独计税）')<0?'OK':'BAD');"],
+    expect: ["TAXZONE OK"],
+    ref: "第4批：奖金落在单独计税雷区时，旧版不论所选方案都红色提示「到手反而更少」；并入综合所得时该雷区不等同所选方案结果。修复后雷区警示仅在采用/择优到单独计税时红色展示；并入方案改为中性「不适用」说明。默认无奖金 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "100000", downPct: "0", rate: "1e-15", years: "3" },
+    clicks: ["calculate();var mp=document.getElementById('monthlyPay').textContent;document.getElementById('__tbProbe').textContent='CARPMT '+((mp!=='--'&&/2,777\.78/.test(mp))?'OK '+mp:'BAD '+mp);"],
+    expect: ["CARPMT OK 2,777.78"],
+    ref: "第5批：本金 100,000、年利率 1e-15%、36 期，旧等额本息 factor=(1+r)^36≈1、factor−1 浮点舍入为 0 ⇒ 月供除零成 Infinity，被有限性守卫拦成 '--'。修复后用 log1p/expm1 稳定式，极小正利率极限即本金/期数 ≈ 2,777.78（四舍五入到分）。默认 4.5% 月供不同 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "150000", downPct: "30", rate: "5.5", years: "3", compInsurance: "1e308", commInsurance: "1e308" },
+    clicks: ["calculate();var v=__car_loan_calculator_valid;var b=document.getElementById('scheduleBody').innerHTML;document.getElementById('__tbProbe').textContent='CAROVF '+((v===false&&b.indexOf('溢出')>=0)?'OK':'BAD v='+v+'/'+b.indexOf('溢出'));"],
+    expect: ["CAROVF OK"],
+    ref: "第5批：交强险、商业保险各 1e308 均为有限非负输入，但相加×年数溢出为 Infinity；旧版只校验输入本身，合计格式化 '--' 仍把结果标记有效、可导出。修复后对税费/保险合计/初期支付/全价/总支出逐项校验有限性，溢出时清空展示、写出溢出提示并保持 valid=false 阻止导出。默认保险 950/5000 合法 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "10000", rate: "0.000001", years: "30", downPayment: "0" },
+    clicks: ["setMethod('equal-principal');var b=buildSchedule(1e8,1e-8,30,'equal-principal');var ti=Math.round(b.totalInterest*100)/100;document.getElementById('__tbProbe').textContent='MCLOWRATE '+(Math.abs(ti-15.01)<0.01?'OK '+ti:'BAD '+ti);"],
+    expect: ["MCLOWRATE OK 15.01"],
+    ref: "第5批：1 亿元、年利率 0.000001%（年率 1e-8）、30 年等额本金。旧实现月利率 <1e-9 阈值截成 0 ⇒ 页面利息 0；保留可表示正利率后逐期利息合计 ≈15.01 元（四舍五入到分）。本息分支同时改 log1p/expm1 稳定式。默认 4.2% 利息量级不同 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/loan-amortization",
+    inputs: { loanAmount: "1200", annualRate: "0", loanYears: "1", prepayMonth: "1", prepayAmount: "2000" },
+    clicks: ["originalScheduleData=[];for(var k=1;k<=12;k++){originalScheduleData.push({month:k,payment:100,principal:100,interest:0,balance:Math.max(0,1200-100*k)});}scheduleData=originalScheduleData.map(function(r){return Object.assign({},r);});calcPrepay();var h=document.getElementById('prepayResult').innerHTML;var ok=h.indexOf('实际偿还本金')>=0&&h.indexOf('1,100.00')>=0&&h.indexOf('超额部分 900.00')>=0;document.getElementById('__tbProbe').textContent='LAOVER '+(ok?'OK':'BAD');"],
+    expect: ["LAOVER OK"],
+    ref: "第5批：1200 元零利率 1 年，第 1 期后余额 1100 元，输入提前还款 2000 元；明细行实际只记 1100 元，旧结果文案却显示输入 2000 元并标全部结清。修复后结果区分列「输入金额 2000」「实际偿还本金 1100（结清）」，并提示超额 900 元不计入还款。默认 100000 提前还款 ⇒ 不命中。"
+  },
+  {
+    slug: "finance/dca-calculator",
+    inputs: { monthly: "0", initial: "0", years: "10", rate: "8" },
+    clicks: ["calc();var ch=document.getElementById('dca_calculatorChart');var r=document.getElementById('res').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/dca-calculator.html','utf8');var z=h.indexOf('Number(__mRaw)===0&&Number(__iRaw)===0');var seg=h.slice(z,z+900);var ok=r.indexOf('均为 0')>=0&&(!ch||!ch.innerHTML)&&seg.indexOf('clearRect')>=0;document.getElementById('__tbProbe').textContent='DCACHART '+(ok?'OK':'BAD');"],
+    expect: ["DCACHART OK"],
+    ref: "第5批：初始本金与每月定投双零时，旧版清空统计卡/明细表/容器 innerHTML 后返回，却未清空 #chart 画布，上一次有效曲线像素残留。修复后双零分支与拒绝分支一致调用 clearRect 清空画布。注入双零命中提示与空容器；默认月投 1000 合法 ⇒ 不命中。"
   },
 
 ];

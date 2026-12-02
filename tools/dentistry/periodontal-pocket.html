@@ -277,15 +277,41 @@ CAL = PD + (龈缘至CEJ距离)<br>
 <script>
 let sites = [];
 
+function __ppRead() {
+  const pdEl = document.getElementById('pd');
+  const gmEl = document.getElementById('gmcej');
+  return {
+    pdEl: pdEl, gmEl: gmEl,
+    pd: parseFloat(pdEl.value), gmcej: parseFloat(gmEl.value),
+    pdRaw: pdEl.value.trim(), gmRaw: gmEl.value.trim()
+  };
+}
+
+function __ppValidate(v) {
+  if (v.pdRaw === '' || v.gmRaw === '' || isNaN(v.pd) || isNaN(v.gmcej)) {
+    return '请输入有效数值（PD 与龈缘至 CEJ 距离均需填写）。';
+  }
+  if (v.pd < 0) return '探诊深度 PD 不能为负值，请核对。';
+  if (v.pd > 15) return '探诊深度 PD 超出常见范围（0–15 mm），请核对。';
+  if (v.gmcej < -5 || v.gmcej > 10) return '龈缘至 CEJ 距离超出常见范围（-5 ~ 10 mm），请核对。';
+  return '';
+}
+
+function __ppCompute() {
+  const v = __ppRead();
+  const err = __ppValidate(v);
+  if (err) return { err: err, pd: v.pd, gmcej: v.gmcej };
+  const rawCal = v.pd + v.gmcej;
+  return { err: '', pd: v.pd, gmcej: v.gmcej, rawCal: rawCal, cal: Math.max(0, rawCal) };
+}
+
 function calc() {
-  const pd = parseFloat(document.getElementById('pd').value);
-  const gmcej = parseFloat(document.getElementById('gmcej').value);
-  if (isNaN(pd) || isNaN(gmcej) || pd < 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效数值（PD ≥ 0）。</p>';
+  const v = __ppCompute();
+  if (v.err) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + v.err + '</p>';
     return;
   }
-  const rawCal = pd + gmcej;
-  const cal = Math.max(0, rawCal);
+  const pd = v.pd, gmcej = v.gmcej, rawCal = v.rawCal, cal = v.cal;
   let grade, color, desc;
   if (cal <= 1) { grade = '正常'; color = '#4caf50'; desc = rawCal < 0 ? '龈缘位于 CEJ 冠方（假性袋），无临床附着丧失，CAL 按 0 计' : '无明显附着丧失，牙周组织健康'; }
   else if (cal < 4) { grade = '轻度'; color = '#92400E'; desc = '轻度附着丧失（CAL 2–3 mm），建议基础治疗与定期维护'; }
@@ -318,11 +344,9 @@ function calc() {
 }
 
 function addSite() {
-  const pd = parseFloat(document.getElementById('pd').value);
-  const gmcej = parseFloat(document.getElementById('gmcej').value);
-  if (isNaN(pd) || isNaN(gmcej) || pd < 0) { ToolBox.showToast(i18nText('toast.msg690'), 'error'); return; }
-  const cal = Math.max(0, pd + gmcej);
-  sites.push({ pd, gmcej, cal });
+  const v = __ppCompute();
+  if (v.err) { ToolBox.showToast(i18nText('toast.msg690'), 'error'); return; }
+  sites.push({ pd: v.pd, gmcej: v.gmcej, cal: v.cal });
   renderSites();
   __periodontal_pocketSaveSites();
   ToolBox.showToast(i18nText('toast.msg172'));
@@ -375,11 +399,9 @@ function renderSites() {
 }
 
 function copyResult() {
-  const pd = parseFloat(document.getElementById('pd').value);
-  const gmcej = parseFloat(document.getElementById('gmcej').value);
-  if (isNaN(pd) || isNaN(gmcej)) { ToolBox.showToast(i18nText('toast.msg676'), 'error'); return; }
-  const cal = pd + gmcej;
-  ToolBox.copyText(`PD=${pd}mm, 龈缘至CEJ=${gmcej}mm, CAL=${cal.toFixed(1)}mm`, i18nText('toast.msg544'));
+  const v = __ppCompute();
+  if (v.err) { ToolBox.showToast(i18nText('toast.msg676'), 'error'); return; }
+  ToolBox.copyText(`PD=${v.pd}mm, 龈缘至CEJ=${v.gmcej}mm, CAL=${v.cal.toFixed(1)}mm`, i18nText('toast.msg544'));
 }
 
 calc();

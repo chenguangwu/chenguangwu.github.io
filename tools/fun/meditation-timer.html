@@ -287,7 +287,7 @@
     </a>
     <a href="riddle-generator.html" class="related-tool-card">
       <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从题库随机出题或按关键词生成谜语，附答案可切换显示，适合聚会互动与语文趣味，纯前端出题可重复游玩</span></span>
+      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从内置固定题库按分类或关键词筛选后随机抽题，附答案可切换显示，适合聚会互动与语文趣味，纯前端抽题可重…</span></span>
     </a>
   </div>
 </div>
@@ -394,9 +394,29 @@ function __meditation_timerPresets(){
     ],function(){ calcTool(); });
 }
 /* ===== 实时冥想计时（修复名不副实：原仅生成静态计划，无倒计时/提示音） ===== */
-var mtmTotalMs=0, mtmEndTs=0, mtmRemainMs=0, mtmRunning=false, mtmTimerId=null, mtmSegCount=0, mtmSegMs=0, mtmLastBell=0, mtmAudioCtx=null;
+var mtmTotalMs=0, mtmEndTs=0, mtmRemainMs=0, mtmRunning=false, mtmTimerId=null, mtmSegCount=0, mtmSegMs=0, mtmLastBell=0, mtmAudioCtx=null, mtmDone=false;
+function mtmEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){} return /[?&]lang=en/i.test(location.search) || /^en/i.test((document.documentElement&&document.documentElement.lang)||''); }
+function mtmText(zh,en){ return mtmEn()?en:zh; }
+function mtmSegLabel(no,total){ return mtmEn()?('Segment '+no+' / '+total):('第 '+no+' / '+total+' 段'); }
 function mtmParseDur(){var d=Math.floor(num('dur'));if(!isFinite(d)||d<=0)d=10;return d;}
 function mtmParseSeg(){var s=Math.floor(num('seg'));if(!isFinite(s)||s<=0)s=2;return s;}
+function mtmRawVal(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+// 全新一局启动前与计划区共用同一套输入校验：空串/非数字/零/负一律拦截，
+// 不得静默套默认时长启动；只有用户主动点「默认」预设才套用默认值。
+function mtmValidateStart(){
+  var dRaw=mtmRawVal('dur'), sRaw=mtmRawVal('seg');
+  var d=parseFloat(dRaw), s=parseFloat(sRaw);
+  var st=document.getElementById('mtmStatus');
+  if(dRaw===''||!isFinite(d)||d<=0){
+    if(st)st.textContent=mtmText('请输入有效的冥想总时长（正整数分钟）','Enter a valid total duration (positive whole minutes)');
+    return false;
+  }
+  if(sRaw===''||!isFinite(s)||s<=0){
+    if(st)st.textContent=mtmText('请输入有效的间隔提醒（正整数分钟）','Enter a valid interval (positive whole minutes)');
+    return false;
+  }
+  return true;
+}
 function mtmFmt(ms){ms=Math.max(0,ms);var t=Math.round(ms/1000);var m=Math.floor(t/60),s=t%60;return (m<10?'0':'')+m+':'+(s<10?'0':'')+s;}
 function mtmEnsureAudio(){
   if(mtmAudioCtx)return mtmAudioCtx;
@@ -424,7 +444,7 @@ function mtmTick(){
   var clock=document.getElementById('mtmClock'); if(clock)clock.textContent=mtmFmt(rem);
   if(mtmSegCount>0){
     var segNo=Math.min(mtmSegCount, Math.floor((mtmTotalMs-rem)/(mtmSegMs||mtmTotalMs))+1);
-    var lbl=document.getElementById('mtmSegLabel'); if(lbl)lbl.textContent='第 '+segNo+' / '+mtmSegCount+' 段';
+    var lbl=document.getElementById('mtmSegLabel'); if(lbl)lbl.textContent=mtmSegLabel(segNo, mtmSegCount);
   }
   // 按「实际已过时间 ÷ 设定段长」计算段边界：暂停/继续不会错过原段末；
   // 结束 tick（rem<=0）不再触发段提示，避免与结束钟同时响。
@@ -435,19 +455,25 @@ function mtmTick(){
   }
   if(rem<=0){ mtmFinish(); }
 }
+function mtmSetInputsLocked(lock){
+  ['dur','seg','style'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=!!lock;});
+}
 function mtmStart(){
   if(mtmRunning)return;
   if(mtmRemainMs<=0){
+    if(!mtmValidateStart())return;
     mtmTotalMs=mtmParseDur()*60000;
     mtmSegCount=Math.max(1,Math.ceil(mtmParseDur()/mtmParseSeg()));
+    mtmSegMs=mtmParseSeg()*60000;   // 段长只在全新一局开局时读取设定；暂停后继续沿用本局段长
     mtmRemainMs=mtmTotalMs;
     mtmLastBell=0;   // 仅全新一局重置响铃进度；暂停后继续须保留，避免错过原段末
+    mtmDone=false;
+    mtmSetInputsLocked(true);       // 计时进行中/暂停期间锁定时长与间隔，避免中途改参数导致段数与提醒进度不一致
   }
-  mtmSegMs=mtmParseSeg()*60000;   // 用设定段长，不再按 总时长/段数 均分
   mtmEndTs=Date.now()+mtmRemainMs;
   mtmRunning=true;
   var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus');
-  if(sb){sb.disabled=true;} if(pb){pb.disabled=false;} if(st){st.textContent='冥想进行中…保持觉察，回到呼吸';}
+  if(sb){sb.disabled=true;} if(pb){pb.disabled=false;} if(st){st.textContent=mtmText('冥想进行中…保持觉察，回到呼吸','Meditating… stay aware, return to your breath');}
   var ac=mtmEnsureAudio(); if(ac&&ac.state==='suspended'){try{ac.resume();}catch(e){}}
   mtmTick();
   mtmTimerId=setInterval(mtmTick,250);
@@ -457,27 +483,30 @@ function mtmPause(){
   mtmRemainMs=Math.max(0,mtmEndTs-Date.now());
   mtmRunning=false; if(mtmTimerId){clearInterval(mtmTimerId);mtmTimerId=null;}
   var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus');
-  if(sb){sb.disabled=false;sb.textContent='继续';} if(pb){pb.disabled=true;} if(st){st.textContent='已暂停';}
+  if(sb){sb.disabled=false;sb.textContent=mtmText('继续','Resume');} if(pb){pb.disabled=true;} if(st){st.textContent=mtmText('已暂停','Paused');}
 }
 function mtmReset(){
   mtmRunning=false; if(mtmTimerId){clearInterval(mtmTimerId);mtmTimerId=null;}
-  mtmRemainMs=0; mtmLastBell=0;
+  mtmRemainMs=0; mtmLastBell=0; mtmDone=false;
+  mtmSetInputsLocked(false);
   var d=mtmParseDur(), sg=mtmParseSeg();
   var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus'),
       clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel');
-  if(sb){sb.disabled=false;sb.textContent='开始';} if(pb){pb.disabled=true;}
+  if(sb){sb.disabled=false;sb.textContent=mtmText('开始','Start');} if(pb){pb.disabled=true;}
   if(clk)clk.textContent=mtmFmt(d*60000);
-  if(lbl)lbl.textContent='第 1 / '+Math.max(1,Math.ceil(d/sg))+' 段';
-  if(st)st.textContent='设置好时长后点击「开始」';
+  if(lbl)lbl.textContent=mtmSegLabel(1,Math.max(1,Math.ceil(d/sg)));
+  if(st)st.textContent=mtmText('设置好时长后点击「开始」','Set a duration and click Start');
 }
 function mtmFinish(){
   mtmRunning=false; if(mtmTimerId){clearInterval(mtmTimerId);mtmTimerId=null;}
+  mtmSetInputsLocked(false);
   var clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel'),
       sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus');
   if(clk)clk.textContent='00:00';
-  if(lbl)lbl.textContent='练习完成';
-  if(sb){sb.disabled=false;sb.textContent='开始';} if(pb){pb.disabled=true;}
-  if(st)st.textContent='🎉 本次冥想完成，记得记录感受';
+  if(lbl)lbl.textContent=mtmText('练习完成','Session complete');
+  if(sb){sb.disabled=false;sb.textContent=mtmText('开始','Start');} if(pb){pb.disabled=true;}
+  if(st)st.textContent=mtmText('🎉 本次冥想完成，记得记录感受','🎉 Session complete — note how you felt');
+  mtmDone=true;
   mtmChime(false);
   try{
     var recs=JSON.parse(localStorage.getItem('__mtm_sessions')||'[]'); if(!Array.isArray(recs))recs=[];
@@ -487,6 +516,23 @@ function mtmFinish(){
   }catch(e){}
   mtmRemainMs=0;
 }
+function mtmRenderLang(){
+  var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus'), lbl=document.getElementById('mtmSegLabel');
+  if(mtmDone){
+    if(lbl)lbl.textContent=mtmText('练习完成','Session complete');
+    if(st)st.textContent=mtmText('🎉 本次冥想完成，记得记录感受','🎉 Session complete — note how you felt');
+    if(sb)sb.textContent=mtmText('开始','Start');
+    return;
+  }
+  if(mtmRunning){ if(st)st.textContent=mtmText('冥想进行中…保持觉察，回到呼吸','Meditating… stay aware, return to your breath'); }
+  else if(mtmRemainMs>0){ if(st)st.textContent=mtmText('已暂停','Paused'); if(sb)sb.textContent=mtmText('继续','Resume'); }
+  else { if(st)st.textContent=mtmText('设置好时长后点击「开始」','Set a duration and click Start'); if(sb)sb.textContent=mtmText('开始','Start'); }
+  if(lbl && mtmSegCount>0 && mtmRemainMs>0){
+    var segNo=Math.min(mtmSegCount, Math.floor((mtmTotalMs-mtmRemainMs)/(mtmSegMs||mtmTotalMs))+1);
+    lbl.textContent=mtmSegLabel(segNo, mtmSegCount);
+  }
+}
+document.addEventListener('toolbox:langchange', function(){ try{ mtmRenderLang(); }catch(e){} });
 
 var __tb_fn0 = calcTool;
 calcTool = function(){ __tb_fn0(); try{ __meditation_timerExtras(); }catch(e){} };

@@ -143,9 +143,9 @@
     <h2 data-zh="🌱 日常节水量">🌱 Daily Water Saving Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算节水措施下的累计节水量。">Estimate cumulative water saved by efficient fixtures and habits in homes and public buildings.</p>
     <div class="input-row"><label for="perCapita">人均日用水 L</label><input type="number" id="perCapita" value="150" step="any" oninput="calc()" placeholder="如 150"></div>
-    <div class="input-row"><label for="people">人数</label><input type="number" id="people" value="4" step="any" oninput="calc()" placeholder="如 4"></div>
-    <div class="input-row"><label for="days">天数</label><input type="number" id="days" value="30" step="any" oninput="calc()" placeholder="如 30"></div>
-    <div class="input-row"><label for="reduce">节水比例 %</label><input type="number" id="reduce" value="20" step="any" oninput="calc()" placeholder="如 20"></div>
+    <div class="input-row"><label for="people">人数（整数）</label><input type="number" id="people" value="4" min="0" step="1" oninput="calc()" placeholder="如 4"></div>
+    <div class="input-row"><label for="days">天数</label><input type="number" id="days" value="30" min="0" step="any" oninput="calc()" placeholder="如 30"></div>
+    <div class="input-row"><label for="reduce">节水比例 %（0–100）</label><input type="number" id="reduce" value="20" min="0" max="100" step="any" oninput="calc()" placeholder="如 20"></div>
     <div class="toolbar">
       <div id="water_savingPresets"></div><button class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__water_savingExport()">导出明细 CSV</button>
       <button class="btn" onclick="copyResult()">复制结果</button>
@@ -224,23 +224,23 @@
     </a>
     <a href="aqi.html" class="related-tool-card">
       <span class="rt-icon">🌱</span>
-      <span class="rt-info"><span class="rt-name">AQI 健康等级</span><span class="rt-desc">根据空气质量指数给出健康影响等级与活动建议，辅助污染天出行与防护决策</span></span>
+      <span class="rt-info"><span class="rt-name">AQI 健康等级</span><span class="rt-desc">根据空气质量指数给出健康影响等级、敏感人群分类与活动时长建议，辅助污染天出行与防护决策；</span></span>
     </a>
     <a href="eco-11.html" class="related-tool-card">
       <span class="rt-icon">🌱</span>
-      <span class="rt-info"><span class="rt-name">交通拥堵碳排</span><span class="rt-desc">输入拥堵里程与车型油耗，估算怠速与低速行驶产生的额外燃油消耗与碳排放，用于拥堵治理环境效益评估</span></span>
+      <span class="rt-info"><span class="rt-name">交通拥堵碳排</span><span class="rt-desc">按拥堵车辆数、平均延误时长、怠速油耗与年拥堵天数，以汽油怠速近似（2.31 kgCO₂/L）估算单次…</span></span>
     </a>
     <a href="water-footprint.html" class="related-tool-card">
       <span class="rt-icon">🌱</span>
-      <span class="rt-info"><span class="rt-name">产品水足迹</span><span class="rt-desc">输入产品种类与产量，估算其虚拟水消耗量（常远高于直接用水），用于产品水足迹与供应链用水评估</span></span>
+      <span class="rt-info"><span class="rt-name">产品水足迹</span><span class="rt-desc">按牛肉、棉衬衫、咖啡数量及自定义单位耗水估算虚拟水总量（L/m³），系数为公开数据库全球平均值、非企…</span></span>
     </a>
     <a href="eco-10.html" class="related-tool-card">
       <span class="rt-icon">🔮</span>
-      <span class="rt-info"><span class="rt-name">光伏减排估算</span><span class="rt-desc">输入光伏年发电量，按等效植树（每棵年吸收 18kg CO₂）估算减排的二氧化碳量，用于绿电环境效益展…</span></span>
+      <span class="rt-info"><span class="rt-name">光伏减排估算</span><span class="rt-desc">输入装机容量、年等效满发小时与电网排放因子，先估算年发电量与年 CO₂ 减排量，再按每棵年吸收 18…</span></span>
     </a>
     <a href="eco-9.html" class="related-tool-card">
       <span class="rt-icon">📏</span>
-      <span class="rt-info"><span class="rt-name">噪声衰减距离</span><span class="rt-desc">输入声源声压级与距离，按自由场模型估算点声源随距离的声压级衰减（dB），用于噪声环评与厂界预测</span></span>
+      <span class="rt-info"><span class="rt-name">噪声衰减距离</span><span class="rt-desc">输入声源声压级与距离，按自由场模型估算点声源随距离的声压级衰减（dB / dB(A)，计权类型随源级…</span></span>
     </a>
   </div>
 </div>
@@ -250,10 +250,14 @@ function calc(){
   var __req=['perCapita','people','days','reduce'];
   if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写人均用水、人数、天数、节水率</p>';return;}
 
-  const perCapita = +document.getElementById('perCapita').value || 0;
-  const people = +document.getElementById('people').value || 0;
-  const days = +document.getElementById('days').value || 0;
-  const reduce = +document.getElementById('reduce').value || 0;
+  const perCapita = +document.getElementById('perCapita').value;
+  const people = +document.getElementById('people').value;
+  const days = +document.getElementById('days').value;
+  const reduce = +document.getElementById('reduce').value;
+  if (!isFinite(perCapita) || !isFinite(people) || !isFinite(days) || !isFinite(reduce)) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请输入有效数值</p>'; return; }
+  if (perCapita < 0 || days < 0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 人均用水与天数不能为负值</p>'; return; }
+  if (people < 0 || !Number.isInteger(people)) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 人数须为不小于 0 的整数</p>'; return; }
+  if (reduce < 0 || reduce > 100) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 节水比例须在 0–100% 之间</p>'; return; }
   let html = '';
   const __v0 = (perCapita*people*days*reduce/100);
   html += `<p>节约水量：<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> L</p>`;

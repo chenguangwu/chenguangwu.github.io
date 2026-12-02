@@ -238,7 +238,7 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
@@ -365,6 +365,8 @@ else document.addEventListener('DOMContentLoaded', __r_value_insulationBoot);
 <button type="button" class="tab-btn" data-pane="table">📋 数据表</button>
 </div>
 <div id="rviChart" style="margin-top:8px;"></div>
+<div id="rviChartU" style="margin-top:8px;"></div>
+<p id="rviChartNote" style="margin-top:6px;font-size:12px;color:var(--text-muted);">扫描不同导热系数 k（厚度 d 按当前输入保持不变）；R（m²·K/W）与 U（W/(m²·K)）量纲不同，分两张图独立展示，U 仅为该单层 R 的倒数，未计入内外表面换热阻。</p>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>
 .deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
@@ -415,16 +417,20 @@ function __rviSweep(){
 }
 function __rviChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__rviSweep(); if(!s)return;
+  var s=__rviSweep();
+  var c1=document.getElementById('rviChart'), c2=document.getElementById('rviChartU'), note=document.getElementById('rviChartNote');
+  if(!s){if(c1)c1.innerHTML='';if(c2)c2.innerHTML='';if(note)note.style.display='none';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#rviChart',{xValues:s.labels.map(Number),title:en?'Thermal Resistance vs Conductivity (inverse mirror)':'热阻随导热系数反比下降',labels:s.labels,series:[{name:en?'Thermal resistance R (m²·K/W)':'热阻 R (m²·K/W)',data:s.dR},{name:en?'Heat transfer coeff. U (W/m²·K)':'传热系数 U (W/m²·K)',data:s.dU}]});
+  // 量纲分离：R（m²·K/W）与 U（W/(m²·K)）各自独立成图，避免混在同一纵轴上直接比较数值大小。
+  TBKit.chart.line('#rviChart',{xValues:s.labels.map(Number),title:en?'Thermal resistance R vs conductivity (thickness held fixed)':'热阻 R 随导热系数变化（厚度 d 保持当前输入）',labels:s.labels,series:[{name:en?'Thermal resistance R (m²·K/W)':'热阻 R (m²·K/W)',data:s.dR}]});
+  TBKit.chart.line('#rviChartU',{xValues:s.labels.map(Number),title:en?'Heat transfer coeff. U = 1/R of this single layer vs conductivity':'传热系数 U=1/R（仅本单层倒数）随导热系数变化',labels:s.labels,series:[{name:en?'Heat transfer coeff. U (W/m²·K)':'传热系数 U (W/m²·K)',data:s.dU}]});
 }
 
 function __rviShow(which){
-  var c=document.getElementById('rviChart'), t=document.getElementById('r_value_insulationTable');
+  var c=document.getElementById('rviChart'), c2=document.getElementById('rviChartU'), note=document.getElementById('rviChartNote'), t=document.getElementById('r_value_insulationTable');
   if(!c||!t)return;
-  if(which==='table'){c.style.display='none';t.style.display='';}
-  else{c.style.display='';t.style.display='none';}
+  if(which==='table'){c.style.display='none';if(c2)c2.style.display='none';if(note)note.style.display='none';t.style.display='';}
+  else{c.style.display='';if(c2)c2.style.display='';if(note)note.style.display='';t.style.display='none';}
 }
 function __rviTabInit(){
   var btns=document.querySelectorAll('.rvi-tabs .tab-btn');

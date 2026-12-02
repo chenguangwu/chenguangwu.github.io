@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="排开流体重量等于浮力。">Compute the buoyant force acting on an immersed or floating body from the density of the displaced fluid and the displaced volume using F = ρ·g·V, for ships, buoys and submerged structures.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">浮力 F_b = ρ_f × g × V（阿基米德原理，ρ_f 为液体密度、V 为排开体积、g 为重力加速度）；另输出排开液体质量 = ρ_f×V（kg，×1000 折算克数）。校验：无强校验，数值缺省按 0。判据：浮力与排开体积和液体密度均成正比，数值上等于排开液体所受的重力。</div>
+      <div class="formula-eq">浮力 F_b = ρ_f × g × V（阿基米德原理，ρ_f 为液体密度、V 为排开体积、g 为重力加速度）；另输出排开液体质量 = ρ_f×V（kg，×1000 折算克数）。校验：ρ_f 与 g 必须为正、V 非负，空值/负值拦截并清空结果与历史。判据：浮力与排开体积和液体密度均成正比，数值上等于排开液体所受的重力。</div>
       <p class="formula-desc">排开流体重量等于浮力。</p>
     </div>
 
@@ -295,11 +295,13 @@
 <script>
 function __tbInputGuard(_ids,_labels){
   var __r=__tbInputGuardCore(_ids,_labels);
-  if(__r){var __t=document.getElementById('buoyancy_forceTable');if(__t)__t.innerHTML='';}
+  if(__r){var __t=document.getElementById('buoyancy_forceTable');if(__t)__t.innerHTML='';var __c=document.getElementById('buoyancy_forceChart');if(__c)__c.innerHTML='';var __l=document.getElementById('buoyancy_forceLiquids');if(__l)__l.innerHTML='';}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
+  var __TPL4="「%s」必须为正数（> 0）。";
+  var __TPL3="「%s」不能为负值。";
   var _firstBad=-1;
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
@@ -312,6 +314,28 @@ function __tbInputGuardCore(_ids,_labels){
     var _fe=document.getElementById(_ids[_firstBad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __TPL.replace('%s',_lbl);
+  }
+  var __P={"rho": "流体密度 ρ_f (kg/m³)", "g": "重力加速度 g (m/s²)"};
+  var __NN={"V": "排开体积 V (m³)"};
+  for(var _p=0;_p<_ids.length;_p++){
+    if(!(_ids[_p] in __P)) continue;
+    var __pe=document.getElementById(_ids[_p]);
+    if(!__pe) continue;
+    var __pv=parseFloat(String(__pe.value==null?'':__pe.value).trim());
+    if(!isNaN(__pv)&&__pv<=0){
+      if(__pe.classList&&__pe.classList.add)__pe.classList.add('input-error');
+      return __TPL4.replace('%s',__P[_ids[_p]]);
+    }
+  }
+  for(var _n=0;_n<_ids.length;_n++){
+    if(!(_ids[_n] in __NN)) continue;
+    var __ne=document.getElementById(_ids[_n]);
+    if(!__ne) continue;
+    var __nv=parseFloat(String(__ne.value==null?'':__ne.value).trim());
+    if(!isNaN(__nv)&&__nv<0){
+      if(__ne.classList&&__ne.classList.add)__ne.classList.add('input-error');
+      return __TPL3.replace('%s',__NN[_ids[_n]]);
+    }
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -343,6 +367,7 @@ function __buoyancy_forceExtras(){
     if (typeof TBKit === 'undefined') return;
     var rho = num('rho'), V = num('V'), g = num('g');
     if (!isFinite(__buoyancy_forceNum('rho')) || !isFinite(__buoyancy_forceNum('V')) || !isFinite(__buoyancy_forceNum('g'))) return;
+    if (rho<=0 || g<=0 || V<0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#buoyancy_forceTable',{
         head: en?['Item','Value']:['项目','数值'],

@@ -4,7 +4,7 @@ const { runCase } = require("./verify_it_calc.js");
 
 const CASES = [
   { slug: "signal/bandwidth-q", inputs: { f0: "2000", Q: "50" }, expect: ["40.000 带宽"], ref: "Δf=f0/Q=2000/50=40" },
-  { slug: "signal/bit-rate-nyquist", inputs: { B: "4000", M: "32" }, expect: ["40000 最大码率", "10.00 每赫兹码率", "5.0000 每符号比特数"], ref: "R_max=2B·log₂(M)=2×4000×log₂(32)=40000 bps；每赫兹码率=R/B=2log₂M=10 bps/Hz（原实现误用 R/2=20000）；每符号比特数=log₂32=5" },
+  { slug: "signal/bit-rate-nyquist", inputs: { B: "4000", M: "32" }, expect: ["8000 码元速率", "40000 最大比特率", "10.00 每赫兹码率", "5.0000 每符号比特数"], ref: "R_s=2B=8000 baud；R_b=2B·log₂(M)=2×4000×5=40000 bps；每赫兹码率=2log₂M=10 bps/Hz；每符号比特数=log₂32=5" },
   { slug: "signal/carrier-freq", inputs: { fu: "1300", fl: "800" }, expect: ["1050.000 载波频率"], ref: "f_c=(fu+fl)/2=(1300+800)/2=1050（原 1200/800 中点与默认 1010/990 相同 → 逃生项）" },
   { slug: "signal/cascade-gain-db", inputs: { g1: "12", g2: "18", g3: "6" }, expect: ["36.000 总增益"], ref: "12+18+6=36dB" },
   { slug: "signal/damping-ratio", inputs: { c: "4", k: "100", m: "1" }, expect: ["0.2000 阻尼比"], ref: "ζ=c/(2√(km))=4/(2√100)=0.2" },
@@ -12,7 +12,7 @@ const CASES = [
   { slug: "signal/db-voltage-ratio", inputs: { v1: "25", v2: "0.5" }, expect: ["33.979 分贝值"], ref: "去默认化：L=20·log₁₀(v1/v2)=20·log₁₀(50)=33.979 dB；电压比 50.0000、反推电压比 50.0000、反推功率比 2500.0000。默认 10/1 得 20.000 dB" },
   { slug: "signal/duty-cycle", inputs: { ton: "3", T: "10" }, expect: ["30.00 占空比"], ref: "D=ton/T×100=3/10×100=30%" },
   { slug: "signal/energy-discrete", inputs: { s: "2 3 -2 1" }, expect: ["18.000 信号能量"], ref: "去默认化：E=Σx²=4+9+4+1=18.000；N=4、平均功率 E/N=4.5000、RMS=√4.5=2.1213。默认 1 2 3 -1 得 15.000" },
-  { slug: "signal/fft-resolution", inputs: { fs: "8000", N: "1024" }, expect: ["7.8125 频率分辨率"], ref: "Δf=fs/N=8000/1024=7.8125" },
+  { slug: "signal/fft-resolution", inputs: { fs: "8000", N: "1024" }, expect: ["7.8125 FFT 栅格间隔"], ref: "Δf=fs/N=8000/1024=7.8125（栅格间隔，非真实分辨力）" },
   { slug: "signal/first-order-rise",
     inputs: { tau: "" },
     expect: ["请填写时间常数 τ（须大于 0）后再计算。"],
@@ -142,9 +142,9 @@ const CASES = [
       "N": "42"
     },
     "expect": [
-      "42\n42\n1.0000"
+      "1.0000 FFT 栅格间隔"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"fs\":\"42\",\"N\":\"42\"}，输出区含「42\n42\n1.0000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "注入 fs=42,N=42：df=42/42=1.0000 Hz；默认态 df≈0.9766，可判别。"
   },
   {
     "slug": "signal/first-order-rise",
@@ -217,10 +217,11 @@ const CASES = [
       "wn": "42",
       "zeta": "42"
     },
+    "clicks": ["calcTool()"],
     "expect": [
-      " t_p (s) — 超调量 (%)"
+      "ζ≥1（临界/过阻尼）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"wn\":\"42\",\"zeta\":\"42\"}，输出区含「 t_p (s) — 超调量 (%)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "ζ=42≥1：临界/过阻尼无超调、无首峰，结果标为不适用，不再出占位 — 兜底行。"
   },
   {
     "slug": "signal/nyquist-rate",
@@ -352,6 +353,44 @@ const CASES = [
   { slug: "signal/db-power-ratio", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/db-power-ratio.html','utf8');var ok=h.indexOf('10 lg(P₁/P₂)')>=0&&h.indexOf('10 lg(P₂/P₁)')<0;document.getElementById('__tbProbe').textContent='DBP '+(ok?'OK':'BAD');"], expect: ["DBP OK"], ref: "复核失败：公式表写 P₂/P₁ 与计算 P₁/P₂ 符号相反；统一为 P₁/P₂。" },
 
   { slug: "signal/mod-index-fm", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/signal/mod-index-fm.html','utf8');var ok=h.indexOf('页面校验会直接拒绝负频偏')>=0&&h.indexOf('β=−5.000')<0;document.getElementById('__tbProbe').textContent='FM '+(ok?'OK':'BAD');"], expect: ["FM OK"], ref: "复核失败：误用说明仍称负频偏会直算 −5；改为明确拒绝且不输出。" },
+
+  // ---- 2026-12-02 signal 第1批：零值/负值守卫、负无穷增益、微小噪声边界 ----
+  { slug: "signal/mod-index-am", inputs: { am: "0", ac: "5" }, clicks: ["calcTool()"], expect: ["0.000 调制指数 m", "不适用", "0.00%"], ref: "m=0 边界：m=0/5=0.000，倒数 1/m 不适用（不得替换成巨大有限数），边带占比 0²/(2+0)=0.00%。" },
+  { slug: "signal/snr-db", inputs: { ps: "100", pn: "1e-9" }, clicks: ["calcTool()"], expect: ["110.000 信噪比 SNR (dB)", "12.6642 SNR (Np", "316227.7660 幅值比"], ref: "微小正噪声：功率比 1e11，SNR=10·log10(1e11)=110.000 dB；幅值比 √1e11=316227.7660；Np=0.5·ln(1e11)=12.6642（按同阻抗幅度比定义）。" },
+  { slug: "signal/snr-db", inputs: { ps: "10", pn: "0" }, clicks: ["calcTool()"], expect: ["噪声功率 Pn", "不能为 0"], ref: "零噪声边界：Pn=0 作分母被守卫拦截，不输出有限伪值（等价于无穷大 SNR，不在本页展开有限结果）。" },
+  { slug: "signal/snr-db", inputs: { ps: "-5", pn: "1" }, clicks: ["calcTool()"], expect: ["不能为负值"], ref: "负信号功率守卫：功率须为正，负值被拒绝。" },
+  { slug: "signal/nyquist-rate", inputs: { fmax: "0" }, clicks: ["calcTool()"], expect: ["最高频率必须为大于 0 的有限值"], ref: "零频率守卫：fmax=0 不产生无穷采样间隔占位，明确提示须为大于 0 的有限值。" },
+  { slug: "signal/nyquist-rate", inputs: { fmax: "-100" }, clicks: ["calcTool()"], expect: ["最高频率必须为大于 0 的有限值"], ref: "负频率守卫：fmax 为负时拒绝，不产生负采样率/负采样间隔。" },
+  { slug: "signal/gain-db", inputs: { vout: "0", vin: "1" }, clicks: ["calcTool()"], expect: ["−∞", "0.0000 功率比（等阻抗假设）"], ref: "零输出：V_out=0 时 G=20·log10(0)=−∞（输出被完全抑制），电压比/功率比按等阻抗假设为 0；不再把输出幅度误判为分母拦截。" },
+  { slug: "signal/gain-db", inputs: { vout: "-2", vin: "1" }, clicks: ["calcTool()"], expect: ["输入幅度必须大于 0，输出幅度应为非负值"], ref: "负输出守卫：幅度量不使用负值，负 V_out 被拒绝；vin>0、vout≥0。" },
+  { slug: "signal/sine-rms", inputs: { Vpk: "0" }, clicks: ["calcTool()"], expect: ["0.0000 有效值", "未定义（0/0）", "0.0000 峰峰值"], ref: "零幅度合法：V_rms=0、V_pp=0、半波平均=0；平方比 0/0 标为未定义（不再当分母拦截）。" },
+  { slug: "signal/sine-rms", inputs: { Vpk: "-5" }, clicks: ["calcTool()"], expect: ["峰值幅度应为非负值"], ref: "负峰值守卫：幅度非负，负峰应取绝对值输入；不得输出负有效值/负峰峰值。" },
+
+  // ---- 2026-12-02 signal 第1批：模型约束/术语/参数范围守卫 ----
+  // peak-time-2nd：ζ=0 无阻尼、ζ<0 与负 ωn 拒绝、ζ≥1 不适用
+  { slug: "signal/peak-time-2nd", inputs: { wn: "10", zeta: "0" }, clicks: ["calcTool()"], expect: ["0.3142 峰值时间", "无阻尼（等幅振荡，超调不衰减）"], ref: "无阻尼：tp=π/ωn=π/10=0.3142 s，超调 100% 不衰减；不得套用欠阻尼指数超调公式。" },
+  { slug: "signal/peak-time-2nd", inputs: { wn: "10", zeta: "-0.2" }, clicks: ["calcTool()"], expect: ["不能为负值"], ref: "负阻尼拒绝：响应发散，不存在收敛峰值，本公式不适用。" },
+  { slug: "signal/peak-time-2nd", inputs: { wn: "-5", zeta: "0.3" }, clicks: ["calcTool()"], expect: ["不能为负值"], ref: "负固有角频率拒绝：ωn 必须为大于 0 的有限值，不允许产生负时间。" },
+  // steady-state-error：Kp≤-1 / 负增益拒绝，去除分母钳制
+  { slug: "signal/steady-state-error", inputs: { Kp: "-1" }, clicks: ["calcTool()"], expect: ["不能为负值"], ref: "Kp=-1 分母 1+Kp=0，除零拒绝；Kp<0 一般使闭环不稳定，不出稳态误差结论。" },
+  { slug: "signal/steady-state-error", inputs: { Kp: "-5" }, clicks: ["calcTool()"], expect: ["不能为负值"], ref: "Kp=-5：1+Kp<0 给出负误差，拒绝；不再用 1e-12 钳制倒数伪装有限值。" },
+  // pll-lock-range：电压上下限顺序非法拒绝
+  { slug: "signal/pll-lock-range", inputs: { Kv: "1e6", Vmin: "2", Vcenter: "1", Vmax: "5" }, clicks: ["calcTool()"], expect: ["0≤V_min≤V_center≤V_max"], ref: "Vmin>Vcenter 顺序非法：拒绝并提示合法区间，不产生非对称负跨度。" },
+  // bit-rate-nyquist：带宽/电平数边界、码元 vs 比特
+  { slug: "signal/bit-rate-nyquist", inputs: { B: "-100", M: "4" }, clicks: ["calcTool()"], expect: ["带宽 B 必须为大于 0"], ref: "负带宽拒绝：带宽须为有限正数。" },
+  { slug: "signal/bit-rate-nyquist", inputs: { B: "3000", M: "1" }, clicks: ["calcTool()"], expect: ["电平数 M 必须为不小于 2 的整数"], ref: "M=1 不合法：log2(1)=0 无信息携带，拒绝。" },
+  { slug: "signal/bit-rate-nyquist", inputs: { B: "3000", M: "3.5" }, clicks: ["calcTool()"], expect: ["电平数 M 必须为不小于 2 的整数"], ref: "非整数电平拒绝：等电平调制 M 须为整数；非 2 的幂 log2M 仅为理论值。" },
+  { slug: "signal/bit-rate-nyquist", inputs: { B: "3000", M: "2" }, clicks: ["calcTool()"], expect: ["6000 码元速率", "6000 最大比特率"], ref: "二进制：R_s=2B=6000 baud，R_b=6000×1=6000 bps；码元速率与比特率分列。" },
+  // natural-frequency-2nd：负/零刚度质量拒绝
+  { slug: "signal/natural-frequency-2nd", inputs: { k: "-100", m: "-1" }, clicks: ["calcTool()"], expect: ["必须为大于 0"], ref: "双负不得开出正频率：k、m 须为有限正数，负刚度/负质量无物理意义。" },
+  { slug: "signal/natural-frequency-2nd", inputs: { k: "0", m: "1" }, clicks: ["calcTool()"], expect: ["不能为 0"], ref: "k=0 拒绝：不再除零出占位；刚度、质量均须大于 0。" },
+  // damping-ratio：负阻尼/零刚度拒绝，c=0 无阻尼合法
+  { slug: "signal/damping-ratio", inputs: { c: "-1", k: "100", m: "1" }, clicks: ["calcTool()"], expect: ["阻尼系数 c 不能为负"], ref: "负阻尼拒绝：系统不稳定、响应发散；c=0 为无阻尼合法。" },
+  { slug: "signal/damping-ratio", inputs: { c: "2", k: "0", m: "1" }, clicks: ["calcTool()"], expect: ["不能为 0"], ref: "k=0 拒绝：临界阻尼系数 2√(km)=0，ζ 落入 NaN 不得误判临界阻尼。" },
+  { slug: "signal/damping-ratio", inputs: { c: "0", k: "100", m: "1" }, clicks: ["calcTool()"], expect: ["0.0000 阻尼比", "无阻尼（等幅振荡）"], ref: "c=0 合法：ζ=0 无阻尼等幅振荡，状态不得落入临界/欠阻尼。" },
+  // fft-resolution：负采样率/非整数点数拒绝
+  { slug: "signal/fft-resolution", inputs: { fs: "-1", N: "1024" }, clicks: ["calcTool()"], expect: ["采样率 f_s 必须为大于 0"], ref: "负采样率拒绝。" },
+  { slug: "signal/fft-resolution", inputs: { fs: "1000", N: "3.5" }, clicks: ["calcTool()"], expect: ["必须为正整数"], ref: "FFT 长度须为正整数；补零长度与实际采样点数分别校验。" },
 ];
 
 async function main() {

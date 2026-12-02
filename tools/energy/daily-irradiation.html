@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-i18n="energy.daily-irradiation.intro" data-i18n-fb="日辐照量在线计算器，输入峰值辐照度与等效日照时数求得每日接收太阳能，用于光伏收益与系统设计评估，纯前端运行。">Compute daily solar irradiation from peak irradiance and equivalent sunshine hours, for photovoltaic sizing and yield estimates.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">日辐照量：日辐照量 = 峰值辐照度 × 等效日照时数 ÷ 1000（kWh/m²，因 W/m²×h=Wh/m²）；联动量：辐照总量 = 峰值 × 时数（Wh/m²）、24h 理论上限 = 峰值×24 ÷ 1000（假设全天恒定辐照，实际夜间为 0，仅作上限参考）、辐照度倒数 = 1000 ÷ 峰值（m²/kW）。校验：峰值辐照度须 >0、时数须 ≥0 且为有效数值，空值或非数直接报错并中止。判据：无固定分级，kWh/m² 数值上即峰值日照时数（PSH）口径。</div>
+      <div class="formula-eq">日辐照量：日辐照量 H = 峰值辐照度 G × 等效满发时长 t_equiv ÷ 1000（kWh/m²，因 W/m²×h=Wh/m²）；联动量：辐照总量 = G × t_equiv（Wh/m²）、峰值持续 24h 的假设上限 = G×24 ÷ 1000（假设所输峰值全天恒定持续 24 小时；实际夜间为 0，云量、倾角与大气均有折减，该值只是这一假设下的数学上界，不是对任意辐照情况成立的实际预测）、辐照度倒数 = 1000 ÷ G（m²/kW）。口径区分：t_equiv 是以输入峰值 G 为基准的等效满发小时数；标准峰值日照时数 PSH = H ÷ 1 kW/m² = H（kWh/m²·日），仅当输入峰值 G=1000 W/m² 时 PSH 与 t_equiv 数值相等，G≠1000 时二者不可混用。校验：峰值辐照度须 &gt;0、等效满发时数须在 0–24 h/日 且为有效数值，空值、非数或越界直接报错并中止。判据：无固定分级。</div>
       <p class="formula-desc">H = G_peak × t_equiv。</p>
     </div>
 
@@ -142,8 +142,8 @@
         <input type="number" id="g" value="1000" step="50" placeholder="如 1000">
       </div>
       <div>
-        <label for="t">等效满发时长 (h)</label>
-        <input type="number" id="t" value="4.5" step="0.5" placeholder="如 4.5">
+        <label for="t">等效满发时长 (h/日，按输入峰值，0–24)</label>
+        <input type="number" id="t" value="4.5" step="0.5" min="0" max="24" placeholder="如 4.5">
       </div>
     </div>
 
@@ -216,20 +216,21 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
 <script>
 function num(id){const el=document.getElementById(id);const v=el?parseFloat(el.value):NaN;return isFinite(v)?v:NaN;}
-function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function dataGrid(rows){rows=Array.isArray(rows)?rows:[];let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
             const g=num('g'),t=num('t');
-            if(!(g>0)||!(t>=0)){ToolBox.setResult('result','<p class="tip-error">请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（≥0，h）。</p>');return;}
+            if(!(g>0)||!(t>=0)||!(t<=24)){ToolBox.setResult('result','<p class="tip-error">请输入有效的峰值辐照度（>0，W/m²）与等效日照时数（0–24 h/日）。</p>');return;}
             const __g1=dataGrid([
-                [(g*t/1000).toFixed(2),'日辐照量 (kWh/m²)'],
+                [(g*t/1000).toFixed(2),'日辐照量 H (kWh/m²·日)'],
                 [(g*t).toFixed(2), '辐照总量 (Wh/m²)'],
-                [(g*24/1000).toFixed(4), '24h 理论上限 (kWh/m²)'],
+                [(g*t/1000).toFixed(2), '标准峰值日照时数 PSH (h，基准 1000 W/m²)'],
+                [(g*24/1000).toFixed(4), '峰值持续 24h 的假设上限 (kWh/m²)'],
                 [(1000/g).toFixed(6), '辐照度倒数 (m²/kW)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -248,9 +249,10 @@ function __daily_irradiationExtras(){
     TBKit.matrix.table('#daily_irradiationTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['日辐照量 (kWh/m²)', (g*t/1000).toFixed(2)],
+            ['日辐照量 H (kWh/m²·日)', (g*t/1000).toFixed(2)],
             ['辐照总量 (Wh/m²)', (g*t).toFixed(2)],
-            ['24h 理论上限 (kWh/m²)', (g*24/1000).toFixed(4)],
+            ['标准峰值日照时数 PSH (h，基准 1000 W/m²)', (g*t/1000).toFixed(2)],
+            ['峰值持续 24h 的假设上限 (kWh/m²)', (g*24/1000).toFixed(4)],
             ['辐照度倒数 (m²/kW)', (1000/g).toFixed(6)],
         ]
     });
@@ -307,7 +309,7 @@ else document.addEventListener('DOMContentLoaded', __daily_irradiationBoot);
 <li>对比不同朝向/倾角支架下的斜面辐照增益，优化阵列布置。</li>
 <li>离网光伏系统设计时匹配蓄<a class="term-link" href="/tools/energy/battery-capacity-wh.html">电池容量</a>与日均发电。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">某地屋顶光伏辐照估算</div><div class="dd-ex-body">输入：月均峰值日照 4.2 h/日、组件面积 20 m²、效率 21%、系统损耗 15%：日均发电量≈20×4.2×0.21×0.85≈15.0 kWh/日，年发电约 5475 kWh。提示：实际受遮挡、积灰与温度系数影响，取 0.8 左右性能比更稳妥。</div></div>
+<div class="dd-example"><div class="dd-ex-title">峰值辐照与等效时长算例</div><div class="dd-ex-body">输入峰值辐照度 1000 W/m²、等效满发时长 4.2 h/日：日辐照量 H=1000×4.2÷1000=4.20 kWh/m²·日，辐照总量 4200 Wh/m²。注意：本工具只计算单位面积接收的辐照量，不等于发电量；估算发电量还需组件面积、组件效率与系统损耗等额外假设，可前往「<a class="term-link" href="/tools/energy/solar-calculator.html">太阳能发电计算</a>」工具衔接测算。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>峰值日照时数和实际日照时间一样吗？</dt><dd>不一样。峰值日照时数是把全天辐照折算成标准 1 kW/m² 下的等效小时数，通常远小于白昼时长，是光伏容量测算的核心输入。</dd>
@@ -333,7 +335,7 @@ function __daiChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__daiSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#daiChart',{xValues:s.labels.map(Number),title:en?'Daily Irradiation vs Sunshine Hours (linear + 24h ref)':'日辐照量随日照时数线性增长',labels:s.labels,series:[{name:en?'Daily irradiation (kWh/m²)':'日辐照量 (kWh/m²)',data:s.dH},{name:en?'24h equivalent (kWh/m²)':'24 小时折算 (kWh/m²)',data:s.dF}]});
+  TBKit.chart.line('#daiChart',{xValues:s.labels.map(Number),title:en?'Daily Irradiation vs Sunshine Hours (linear + 24h constant-peak assumption)':'日辐照量随日照时数线性增长',labels:s.labels,series:[{name:en?'Daily irradiation (kWh/m²)':'日辐照量 (kWh/m²)',data:s.dH},{name:en?'24h constant-peak assumption (kWh/m²)':'峰值持续 24h 假设值 (kWh/m²)',data:s.dF}]});
 }
 
 function __daiShow(which){

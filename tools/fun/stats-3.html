@@ -230,13 +230,25 @@
 <script>
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  const norm=s=>s.replace(/，/g,',').split(/[,\n\s]+/).map(x=>parseFloat(x.trim())).filter(v=>!isNaN(v));
-  const xs=norm(document.getElementById("px").value);
-  const ys=norm(document.getElementById("py").value);
-  if(xs.length!==ys.length){document.getElementById("res").innerHTML='<p>两组数据数量不一致：掌长 '+xs.length+' 个、身高 '+ys.length+' 个，请补齐或删减后再算</p>';return;}
-  const n=xs.length;
-  if(n<2){document.getElementById("res").innerHTML='<p>请至少输入 2 组一一对应的掌长与身高</p>';return;}
-  const X=xs.slice(0,n),Y=ys.slice(0,n);
+  // 按原始位置解析为数值（非法/空记 NaN），再按同一索引成对配对：
+  // 任一侧缺失或非法的整对排除，避免两侧各自过滤后行数错位导致错配。
+  const parseTokens=s=>s.replace(/，/g,',').split(/[,\n\s]+/).map(x=>{const t=x.trim();return t===''?NaN:parseFloat(t);});
+  const rawX=parseTokens(document.getElementById("px").value);
+  const rawY=parseTokens(document.getElementById("py").value);
+  const maxLen=Math.max(rawX.length,rawY.length);
+  const pairs=[]; let dropped=0;
+  for(let i=0;i<maxLen;i++){
+    const x=rawX[i], y=rawY[i];
+    if(isNaN(x)||isNaN(y)){ dropped++; continue; }
+    pairs.push([x,y]);
+  }
+  const n=pairs.length;
+  if(n<2){
+    const tip=dropped>0?`；已按位置排除 ${dropped} 项缺失或非法数据`:'；请补齐或删减后再算';
+    document.getElementById("res").innerHTML='<p>请至少输入 2 组一一对应的掌长与身高'+tip+'</p>';
+    return;
+  }
+  const X=pairs.map(p=>p[0]),Y=pairs.map(p=>p[1]);
   const mx=X.reduce((a,b)=>a+b,0)/n,my=Y.reduce((a,b)=>a+b,0)/n;
   let sxy=0,sxx=0,syy=0;
   for(let i=0;i<n;i++){const dx=X[i]-mx,dy=Y[i]-my;sxy+=dx*dy;sxx+=dx*dx;syy+=dy*dy;}
@@ -245,12 +257,13 @@ function calc(){
   const b=sxy/sxx,a=my-b*mx;
   const ar=Math.abs(r);
   const lv=ar>=0.8?'强线性相关':(ar>=0.5?'中等线性相关':(ar>=0.3?'弱线性相关':'几乎无线性相关'));
+  const dropNote=dropped>0?`<p style="margin-top:8px;font-size:13px;color:var(--text-muted);">ℹ 已按位置排除 ${dropped} 项缺失或非法数据，以下结果基于 ${n} 组成对有效样本。</p>`:'';
   const __g3=`<p>有效样本数：<strong>${n}</strong> 组</p>`+
     `<p>掌长均值：<strong>${fmt(mx)}</strong> cm　·　身高均值：<strong>${fmt(my)}</strong> cm</p>`+
     `<p>皮尔逊相关系数 r：<strong style="color:var(--primary);">${r.toFixed(4)}</strong></p>`+
     `<p>决定系数 R²：<strong>${r2.toFixed(4)}</strong>（可解释变异 ${fmt(r2*100,1)}%）</p>`+
     `<p>回归方程：身高 = <strong>${a.toFixed(2)} + ${b.toFixed(2)} × 掌长</strong></p>`+
-    `<p>相关强度判定：<strong>${lv}</strong></p>`+
+    `<p>相关强度判定：<strong>${lv}</strong></p>`+dropNote+
     (n<4?`<p style="margin-top:8px;padding:8px 10px;border-radius:6px;background:rgba(239,68,68,0.08);font-size:13px;line-height:1.7;">⚠ 样本量仅 ${n} 组：样本很少时（n=2 且掌长和身高都有差异，r 必然为 ±1）r 可能接近 ±1，不能代表总体相关或显著性，也不能说明因果；请增加样本后再判断。</p>`:'');document.getElementById("res").innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 calc();

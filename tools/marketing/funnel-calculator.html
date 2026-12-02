@@ -376,6 +376,14 @@ function switchTab(tab){
   if(tab==='history') renderHistory();
 }
 
+function parseStepCount(raw){
+  var t=String(raw==null?'':raw).trim();
+  if(t==='') return {empty:true, num:NaN, invalid:false};
+  var n=parseFloat(t);
+  if(!isFinite(n)||n<0) return {empty:false, num:n, invalid:true};
+  return {empty:false, num:n, invalid:false};
+}
+
 function renderEditor(){
   const el = document.getElementById('stepsEditor');
   let html = '';
@@ -384,7 +392,7 @@ function renderEditor(){
       <div class="step-row">
         <span class="step-num">${i+1}</span>
         <input type="text" value="${ToolBox.escHtml(s.name)}" onchange="updateStep(${i},'name',this.value)" placeholder="步骤名称" aria-label="步骤名称">
-        <input type="number" value="${s.value}" onchange="updateStep(${i},'value',parseFloat(this.value)||0)" placeholder=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Quantity":"数量")>
+        <input type="number" value="${s.value==null?'':s.value}" onchange="updateStep(${i},'value',this.value)" min="0" step="1" placeholder=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Quantity":"数量")>
         <button type="button" class="btn del-btn danger" onclick="removeStep(${i})" ${steps.length<=2?'disabled style="opacity:0.5;cursor:not-allowed;"':''} aria-label="删除">×</button>
       </div>
     `;
@@ -394,7 +402,7 @@ function renderEditor(){
 }
 
 function addStep(){
-  steps.push({name:'步骤'+(steps.length+1), value:0});
+  steps.push({name:'步骤'+(steps.length+1), value:''});
   renderEditor();
 }
 
@@ -420,27 +428,45 @@ function applyTemplate(name){
 
 function calc(){
   if(steps.length<2) return;
-  const first = parseFloat(steps[0].value)||0;
-  const last = parseFloat(steps[steps.length-1].value)||0;
+  const parsed = steps.map(s=>parseStepCount(s.value));
+  const missing = [], invalid = [];
+  parsed.forEach((p,i)=>{ if(p.empty) missing.push(i+1); else if(p.invalid) invalid.push(i+1); });
+  const blocked = missing.length>0 || invalid.length>0;
+  const first = (!parsed[0].empty && !parsed[0].invalid) ? parsed[0].num : NaN;
+  const last = (!parsed[parsed.length-1].empty && !parsed[parsed.length-1].invalid) ? parsed[parsed.length-1].num : NaN;
   // prev<=0 时环比不可计算，统一返回 null，三个出口都显示「—」
-  const rateOf = (prev, val) => prev>0 ? (val/prev)*100 : null;
+  const rateOf = (prev, val) => (isFinite(prev)&&prev>0&&isFinite(val)) ? (val/prev)*100 : null;
+
+  let warn = '';
+  if(missing.length){
+    warn += '<p style="color:var(--danger);font-size:13px;margin:0 0 8px;">⚠ 第 ' + missing.join('、') + ' 级人数未填写：留空不等于 0，请填写全部阶段人数后再生成分析。</p>';
+  }
+  if(invalid.length){
+    warn += '<p style="color:var(--danger);font-size:13px;margin:0 0 8px;">⚠ 第 ' + invalid.join('、') + ' 级人数不是有效的非负数字，请核对输入。</p>';
+  }
+
+  if(blocked){
+    document.getElementById('summary').innerHTML = warn;
+    document.getElementById('funnelVisual').innerHTML = '';
+    return;
+  }
+
   const overallRate = rateOf(first, last);
 
   let maxVal = 0;
-  steps.forEach(s=>{ maxVal = Math.max(maxVal, parseFloat(s.value)||0); });
+  parsed.forEach(p=>{ maxVal = Math.max(maxVal, p.num); });
 
   const zeroSteps = [], growthSteps = [];
   let maxLost = 0, maxLostIdx = -1;
-  steps.forEach((s,i)=>{
+  parsed.forEach((p,i)=>{
     if(i===0) return;
-    const val = parseFloat(s.value)||0;
-    const prevVal = parseFloat(steps[i-1].value)||0;
+    const val = p.num;
+    const prevVal = parsed[i-1].num;
     if(prevVal<=0){ zeroSteps.push(i+1); return; }
     if(val>prevVal) growthSteps.push(i+1);
     const lost = prevVal - val;
     if(lost>maxLost){ maxLost = lost; maxLostIdx = i; }
   });
-  let warn = '';
   if(zeroSteps.length){
     warn += '<p style="color:var(--warning);font-size:13px;margin:0 0 8px;">⚠ 第 ' + zeroSteps.join('、') + ' 级的上一级人数为 0，环比转化率无法计算，已显示「—」。</p>';
   }
@@ -449,7 +475,7 @@ function calc(){
   }
   let topLost = '';
   if(maxLostIdx > 0 && maxLost > 0){
-    const r = rateOf(parseFloat(steps[maxLostIdx-1].value)||0, parseFloat(steps[maxLostIdx].value)||0);
+    const r = rateOf(parsed[maxLostIdx-1].num, parsed[maxLostIdx].num);
     topLost = '<p style="font-size:13px;margin:0 0 8px;color:var(--text-light);">最大流失：<strong>' + ToolBox.escHtml(steps[maxLostIdx-1].name) + ' → ' + ToolBox.escHtml(steps[maxLostIdx].name) + '</strong>，流失 ' + ToolBox.formatNumber(maxLost,0) + ' 人（环比 ' + (r===null?'—':r.toFixed(1)+'%') + '）</p>';
   }
 
@@ -463,16 +489,16 @@ function calc(){
   `;
 
   summaryHtml += '<table style="margin-top:12px;"><thead><tr><th>步骤</th><th>人数</th><th>环比转化率</th><th>流失人数</th><th>总体转化率</th></tr></thead><tbody>';
-  steps.forEach((s,i)=>{
-    const val = parseFloat(s.value)||0;
-    const prevVal = i>0 ? parseFloat(steps[i-1].value)||0 : 0;
+  parsed.forEach((p,i)=>{
+    const val = p.num;
+    const prevVal = i>0 ? parsed[i-1].num : 0;
     const stepRate = i>0 ? rateOf(prevVal, val) : null;
     const totalRate = rateOf(first, val);
     const lost = i>0 && prevVal>0 ? prevVal-val : null;
     const isTop = i===maxLostIdx && maxLost>0;
     summaryHtml += `
       <tr${isTop?' style="background:#fff3e0;"':''}>
-        <td><strong>${ToolBox.escHtml(s.name)}</strong></td>
+        <td><strong>${ToolBox.escHtml(steps[i].name)}</strong></td>
         <td>${ToolBox.formatNumber(val,0)}</td>
         <td><span class="funnel-rate-tag ${i===0?'':(stepRate!==null&&stepRate>=50?'':'down')}">${i===0?'--':(stepRate===null?'—':stepRate.toFixed(2)+'%')}</span></td>
         <td>${lost===null?'—':ToolBox.formatNumber(lost,0)}</td>
@@ -484,14 +510,14 @@ function calc(){
   const __g2=summaryHtml;document.getElementById('summary').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   let visualHtml = '';
-  steps.forEach((s,i)=>{
-    const val = parseFloat(s.value)||0;
+  parsed.forEach((p,i)=>{
+    const val = p.num;
     const width = maxVal>0 ? (val/maxVal)*100 : 0;
-    const prevVal = i>0 ? parseFloat(steps[i-1].value)||0 : 0;
+    const prevVal = i>0 ? parsed[i-1].num : 0;
     const stepRate = i>0 ? rateOf(prevVal, val) : null;
     visualHtml += `
       <div class="funnel-step" style="width:${Math.max(width,25)}%">
-        <span class="step-name">${ToolBox.escHtml(s.name)}</span>
+        <span class="step-name">${ToolBox.escHtml(steps[i].name)}</span>
         <span class="step-value">${ToolBox.formatNumber(val,0)}</span>
       </div>
       <div class="funnel-meta">
@@ -504,10 +530,13 @@ function calc(){
 }
 
 function saveHistory(){
+  const parsed = steps.map(s=>parseStepCount(s.value));
+  if(parsed.some(p=>p.empty||p.invalid)){ ToolBox.showToast(i18nText(),'error'); return; }
+  const first=parsed[0].num, last=parsed[parsed.length-1].num;
   const data = {
     name: steps.map(s=>s.name).join('→'),
     steps: JSON.parse(JSON.stringify(steps)),
-    overall: steps.length>=2 && steps[0].value>0 ? ((steps[steps.length-1].value/steps[0].value)*100).toFixed(2)+'%' : '--',
+    overall: first>0 ? ((last/first)*100).toFixed(2)+'%' : '--',
     timestamp: Date.now()
   };
   let history = [];
@@ -574,17 +603,19 @@ function clearHistory(){
 }
 
 function exportFunnel(){
+  const parsed = steps.map(s=>parseStepCount(s.value));
+  if(parsed.some(p=>p.empty||p.invalid)){ ToolBox.showToast(i18nText(),'warning'); return; }
   let csv = '步骤,人数,环比转化率,流失人数,总体转化率\n';
   const cell = v => { let t = String(v==null?'':v); if(/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g,'""') + '"' : t; };
-  const first = parseFloat(steps[0].value)||0;
+  const first = parsed[0].num;
   const rateOf = (prev, val) => prev>0 ? (val/prev)*100 : null;
-  steps.forEach((s,i)=>{
-    const val = parseFloat(s.value)||0;
-    const prevVal = i>0 ? parseFloat(steps[i-1].value)||0 : 0;
+  parsed.forEach((p,i)=>{
+    const val = p.num;
+    const prevVal = i>0 ? parsed[i-1].num : 0;
     const stepRate = i>0 ? rateOf(prevVal, val) : null;
     const totalRate = rateOf(first, val);
     const lost = i>0 && prevVal>0 ? prevVal-val : null;
-    csv += `${cell(s.name)},${val},${i===0?'--':(stepRate===null?'—':stepRate.toFixed(2)+'%')},${lost===null?'—':lost},${totalRate===null?'—':totalRate.toFixed(2)+'%'}\n`;
+    csv += `${cell(steps[i].name)},${val},${i===0?'--':(stepRate===null?'—':stepRate.toFixed(2)+'%')},${lost===null?'—':lost},${totalRate===null?'—':totalRate.toFixed(2)+'%'}\n`;
   });
   ToolBox.downloadText('funnel_analysis.csv', csv, 'text/csv');
 }
@@ -672,13 +703,16 @@ function __fnChartDraw(){
     if(typeof steps==='undefined'||!steps||steps.length<2) return;
     var en=TBKit.util.isEn();
     var labels=[],vals=[];
+    var blocked=false;
     steps.forEach(function(s,i){
-      var v=parseFloat(s.value)||0;
-      vals.push(v);
+      var pp=parseStepCount(s.value);
+      if(pp.empty||pp.invalid){blocked=true;}
+      vals.push(pp.empty||pp.invalid?null:pp.num);
       var nm=String(s.name||'');
       if(en&&/[一-鿿]/.test(nm)) labels.push('S'+(i+1));
       else labels.push(nm||('S'+(i+1)));
     });
+    if(blocked){host.innerHTML='';return;}
     TBKit.chart.bar(host,{labels:labels,series:[{name:en?'Count':'人数',data:vals}],title:en?'Funnel stage counts':'漏斗各层人数'});
   }catch(e){}
 }

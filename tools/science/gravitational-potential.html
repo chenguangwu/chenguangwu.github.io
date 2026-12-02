@@ -143,7 +143,11 @@
       </div>
       <div>
         <label for="h">高度 h (m)</label>
-        <input type="number" id="h" value="5" step="0.5" min="0" placeholder="如 5">
+        <input type="number" id="h" value="5" step="0.5" placeholder="如 5">
+      </div>
+      <div>
+        <label for="h2">末高度 h₂ (m，可选)</label>
+        <input type="number" id="h2" value="" step="0.5">
       </div>
     </div>
 
@@ -259,6 +263,17 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
             var __ig=__tbInputGuard(['m','g','h'],['质量 m (kg)','重力加速度 g (m/s²)','高度 h (m)']);if(__ig){__tbClear(['gravitational_potentialTable','gvptChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const m=num('m'), g=num('g'), h=num('h');
+            const h2raw=document.getElementById('h2').value.trim();
+            let h2=null;
+            if(h2raw!==''){
+              h2=parseFloat(h2raw);
+              if(!isFinite(h2)){
+                window.__gravitational_potentialValid=false;
+                __tbClear(['gravitational_potentialTable','gvptChart','gravitational_potentialDiff','gravitational_potentialHist']);
+                ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 末高度 h₂ 必须是有限数值；留空表示只计算单点势能。</p>');
+                return;
+              }
+            }
             if(m<0||g<0){
               window.__gravitational_potentialValid=false;
               __tbClear(['gravitational_potentialTable','gvptChart','gravitational_potentialDiff','gravitational_potentialHist']);
@@ -268,14 +283,25 @@ function calcTool(){
             }
             window.__gravitational_potentialValid=true;
             const U = m*g*h;
-            const ref=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?(h<0?'Height h < 0: below the reference plane h = 0.':'Reference plane: h = 0.'):(h<0?'高度 h < 0：低于参考面 h=0。':'参考面约定：h=0。');
-            const __g1=dataGrid([ [U.toFixed(1)+' J', '重力势能 E_p = mgh'],
-                [(U/1e6).toFixed(4), '重力势能 (MJ)'],
-            ])+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+ref+'</p>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
+            const enG=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+            const ref=(h<0?'高度 h < 0：低于参考面 h=0。':'参考面约定：h=0。');
+            let rows=[[U.toFixed(1)+' J', '单点势能 E_p = mgh'],
+                [(U/1e6).toFixed(4), '单点势能 (MJ)']];
+            let note=ref;
+            if(h2!==null){
+              const U2=m*g*h2, dU=m*g*(h2-h);
+              rows=[[U.toFixed(1)+' J', '起始势能 E_p1 = mgh₁'],
+                [U2.toFixed(1)+' J', '末势能 E_p2 = mgh₂'],
+                [dU.toFixed(1)+' J', '高度差势能变化 ΔE_p = mg(h₂−h₁)'],
+                [(dU/1e6).toFixed(4), 'ΔE_p (MJ)']];
+              note='ΔE_p 有符号：h₂ 高于 h₁ 时为正（势能增加），h₂ 低于 h₁ 时为负（势能减少），同高度为 0；零势能面仍取 h=0。';
+            }
+            const __g1=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+note+'</p>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = 10;
       document.getElementById('g').value = 9.81;
       document.getElementById('h').value = 5;
+      document.getElementById('h2').value = '';
       calcTool();}
 calcTool();
 
@@ -287,16 +313,23 @@ function __gravitational_potentialExtras(){
     var m=num('m'), g=num('g'), h=num('h');
     if(!(m>=0)||!(g>=0)){__tbClear(['gravitational_potentialTable','gvptChart','gravitational_potentialDiff']);return;}
     var U = m*g*h;
+    var h2raw=String(__gravitational_potentialRaw('h2')).trim(), h2=null, dU=null;
+    if(h2raw!==''){h2=parseFloat(h2raw); if(!isFinite(h2)) return; dU=m*g*(h2-h);}
     if (!isFinite(__gravitational_potentialNum('m')) || !isFinite(__gravitational_potentialNum('g')) || !isFinite(__gravitational_potentialNum('h'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#gravitational_potentialTable',{
         head: en?['Item','Value']:['项目','数值'],
-        rows: [
-            ['重力势能 E_p = mgh', U.toFixed(1)+' J'],
-            ['重力势能 (MJ)', (U/1e6).toFixed(4)],
+        rows: h2===null ? [
+            ['单点势能 E_p = mgh', U.toFixed(1)+' J'],
+            ['单点势能 (MJ)', (U/1e6).toFixed(4)],
+        ] : [
+            ['起始势能 E_p1 = mgh₁', U.toFixed(1)+' J'],
+            ['末势能 E_p2 = mgh₂', (m*g*h2).toFixed(1)+' J'],
+            ['势能变化 ΔE_p = mg(h₂−h₁)', dU.toFixed(1)+' J'],
+            ['ΔE_p (MJ)', (dU/1e6).toFixed(4)],
         ]
     });
-    TBKit.history.record({m:__gravitational_potentialRaw('m'), g:__gravitational_potentialRaw('g'), h:__gravitational_potentialRaw('h'), U:U});
+    TBKit.history.record({m:__gravitational_potentialRaw('m'), g:__gravitational_potentialRaw('g'), h:__gravitational_potentialRaw('h'), h2:__gravitational_potentialRaw('h2'), U:U});
     function __gravitational_potentialRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#gravitational_potentialHist',function(rec){ __gravitational_potentialRestore(rec); calcTool(); });
     TBKit.util.diffBox('#gravitational_potentialDiff',['U']);

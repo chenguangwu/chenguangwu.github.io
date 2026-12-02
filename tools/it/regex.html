@@ -161,7 +161,7 @@
   <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2>🔍 <span data-i18n="it.regex.title" data-i18n-fb="正则表达式测试工具">Regex Tester</span></h2>
 <div class="formula-box">
-  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用 new RegExp(表达式, 修饰符) 编译后匹配：带 g 时循环调用 exec 收集全部结果，遇到零宽匹配（match.index 等于 lastIndex）时手动把 lastIndex 加一以防死循环，匹配数超过 1000 条提前终止；不带 g 时只取首个匹配。统计：匹配数即收集条数，捕获组数 = 首个匹配长度 − 1，耗时 = performance.now 结束值 − 起始值（毫秒，保留两位）；表达式为空时不执行匹配并清零统计</div>
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">用 new RegExp(表达式, 修饰符) 编译后匹配：带 g 时循环调用 exec 收集全部结果，遇到零宽匹配（match.index 等于 lastIndex）时手动把 lastIndex 加一以防死循环，匹配数超过 1000 条提前终止；明细列表最多展示前 100 条、高亮最多覆盖前 500 条，引擎收集与复制上限为 1000 条；不带 g 时只取首个匹配。统计：匹配数即收集条数，捕获组数 = 首个匹配长度 − 1；端到端耗时 = 主线程 performance.now 起止差（含 Worker 创建、消息传递与主线程调度，不是纯正则引擎耗时），Worker 内的匹配计算耗时另列；单次测量受设备与线程调度影响，不能直接作为表达式性能基准；表达式为空时不执行匹配并清零统计</div>
   <div class="formula-desc">正则表达式测试工具：匹配、提取与替换。</div>
   <ul class="formula-list">
     <li><b>元字符</b>：<code>.</code> <code>*</code> <code>+</code> <code>?</code> <code>^</code> <code>$</code> <code>[]</code> <code>()</code> <code>|</code> <code>\d</code> <code>\w</code> <code>\s</code>。</li>
@@ -171,7 +171,7 @@
   </ul>
 </div>
 
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-i18n="it.regex.intro" data-i18n-fb="实时匹配与分组高亮，助你调试正则表达式。">Test and debug regular expressions with live matching and group highlighting.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-i18n="it.regex.intro" data-i18n-fb="实时匹配，逐条列出捕获组，助你调试正则表达式。">Test and debug regular expressions with live matching; capture groups are listed per match.</p>
     
     <label>正则表达式</label>
     <div class="input-row" style="align-items:center;">
@@ -208,7 +208,8 @@ IP: 192.168.1.1, 10.0.0.255
       <div class="stats-bar" id="statsBar" style="margin-top:12px;">
         <span>匹配数: <strong id="matchCount">0</strong></span>
         <span>分组数: <strong id="groupCount">0</strong></span>
-        <span>执行时间: <strong id="execTime">0</strong>ms</span>
+        <span>端到端耗时: <strong id="execTime">0</strong>ms</span>
+        <span>匹配计算: <strong id="workTime">0</strong>ms（Worker 内）</span>
       </div>
 
       <div class="toolbar" style="margin-bottom:12px;">
@@ -229,9 +230,9 @@ IP: 192.168.1.1, 10.0.0.255
       <div class="toolbar" style="margin:8px 0;align-items:center;">
         <label style="font-size:12px;color:var(--text-muted);margin:0;display:flex;align-items:center;gap:6px;"><input type="checkbox" id="regexSaveText" style="width:auto;margin:0;"><span data-zh="历史记录保存测试文本（默认关闭，可能含日志或凭据）">Save test text in history (off by default; may contain logs or credentials)</span></label>
         <button class="btn" type="button" onclick="__regexClearHistory()" data-zh="清除历史记录">Clear history</button>
-        <button class="btn" type="button" onclick="__regexExport()" data-zh="导出明细 CSV">Export CSV</button>
+        <button class="btn" type="button" onclick="__regexExport()" data-zh="导出匹配 CSV">Export matches CSV</button>
       </div>
-      <div style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px;" data-zh="历史记录仅保存在本机；默认只保存表达式、标志和结果摘要，测试文本默认不保存。导出 CSV 会包含历史表中的字段。">History is stored locally. By default only the pattern, flags and result summary are saved; test text is not saved unless enabled. CSV export includes the fields shown in the history table.</div><div id="matchResult" style="font-size:13px;color:var(--text-muted);">输入正则后将自动匹配...</div> <div id="regexTable"></div> <div id="regexDiff"></div> <div id="regexChart"></div> <div id="regexHist"></div>
+      <div style="font-size:12px;color:var(--text-muted);margin:-4px 0 10px;" data-zh="历史记录仅保存在本机；默认只保存表达式、标志和结果摘要，测试文本默认不保存。导出 CSV 优先导出当前匹配明细（序号 / 匹配 / 分组 / 位置），无匹配时回退历史摘要表。">History is stored locally. By default only the pattern, flags and result summary are saved; test text is not saved unless enabled. The CSV export first writes the current match list (# / match / groups / index), falling back to the history summary table when there are no matches.</div><div id="matchResult" style="font-size:13px;color:var(--text-muted);">输入正则后将自动匹配...</div> <div id="regexTable"></div> <div id="regexDiff"></div> <div id="regexChart"></div> <div id="regexHist"></div>
       
       <label style="margin-top:16px;">高亮显示</label>
       <div id="highlight-output">高亮结果将显示在这里...</div>
@@ -428,6 +429,9 @@ function applyPreset(i) {
   document.getElementById('tab-match').classList.add('active');
   document.getElementById('tab-presets').classList.remove('active');
   testRegex();
+  // 预设改了表达式/标志，替换通道的旧结果与可复制状态必须一并失效并重算，不能留在替换页被误认为新结果。
+  __rxInvalidate('replace');
+  doReplace();
   ToolBox.showToast('已应用预设: ' + p.name);
 }
 
@@ -488,6 +492,9 @@ function getRxWorkerSrc(){
 
 // 每次请求递增对应通道的版本号；旧 Worker 回包时版本已过期则丢弃，避免覆盖新输入。
 const __rxSeq = Object.create(null);
+// 最近一次成功匹配的快照，供「导出匹配 CSV」逐项导出（区别于历史摘要表）。
+var __rxLastMatches = [];
+var __rxLastTruncated = false;
 function __rxNext(key){ __rxSeq[key] = (__rxSeq[key] || 0) + 1; return __rxSeq[key]; }
 function __rxInvalidate(key){ __rxSeq[key] = (__rxSeq[key] || 0) + 1; }
 
@@ -532,24 +539,29 @@ function testRegex(){
   
   if(!pattern){
     __rxInvalidate('test');
-    const __h1='<span style="color:var(--text-muted);">请输入正则表达式</span>';resultDiv.innerHTML=__h1;
+    const __en0 = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    const __h1='<span style="color:var(--text-muted);">'+escapeHtml(__en0?'Enter a regular expression':'请输入正则表达式')+'</span>';resultDiv.innerHTML=__h1;
     highlightDiv.textContent = text || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Highlighted results will appear here...":"高亮结果将显示在这里...");
     document.getElementById('matchCount').textContent = '0';
     document.getElementById('groupCount').textContent = '0';
     document.getElementById('execTime').textContent = '0';
+    document.getElementById('workTime').textContent = '0';
     return;
   }
   
   runRegexGuarded({mode:'test', pattern:pattern, flags:flags, text:text, global:flags.includes('g')}, function(res){
     if(!res.ok){
+      const __en1 = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
       const msg = res.err === '__timeout__'
-        ? '⏱ 正则执行超过 ' + RX_TIMEOUT_MS + 'ms 已强制中止：该表达式可能触发灾难性回溯，请改写表达式或缩短文本后重试。'
-        : '正则错误: ' + res.err;
+        ? (__en1 ? '⏱ Regex execution exceeded ' + RX_TIMEOUT_MS + 'ms and was aborted: this expression may cause catastrophic backtracking; rewrite the expression or shorten the text and retry.' : '⏱ 正则执行超过 ' + RX_TIMEOUT_MS + 'ms 已强制中止：该表达式可能触发灾难性回溯，请改写表达式或缩短文本后重试。')
+        : (__en1 ? 'Regex error: ' + res.err : '正则错误: ' + res.err);
+      __rxLastMatches = []; __rxLastTruncated = false;
       resultDiv.innerHTML = '<span style="color:var(--danger);">❌ ' + escapeHtml(msg) + '</span>';
       highlightDiv.textContent = text;
       document.getElementById('matchCount').textContent = '0';
       document.getElementById('groupCount').textContent = '0';
       document.getElementById('execTime').textContent = (performance.now() - t0).toFixed(2);
+      document.getElementById('workTime').textContent = '—';
       return;
     }
     const matches = res.matches.map(function(x){
@@ -558,46 +570,62 @@ function testRegex(){
       arr.groups = (x.n && Object.keys(x.n).length) ? x.n : undefined;
       return arr;
     });
-    
+    __rxLastMatches = matches;
+    __rxLastTruncated = res.truncated;
+
     const t1 = performance.now();
     document.getElementById('execTime').textContent = (t1 - t0).toFixed(2);
+    document.getElementById('workTime').textContent = (res.workMs != null) ? res.workMs : '—';
     
     if(matches.length === 0){
-      const __h2='<span style="color:var(--text-muted);">未匹配到任何内容</span>';resultDiv.innerHTML=__h2;
+      __rxLastMatches = []; __rxLastTruncated = false;
+      const __en2 = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+      const __h2='<span style="color:var(--text-muted);">'+escapeHtml(__en2?'No match found':'未匹配到任何内容')+'</span>';resultDiv.innerHTML=__h2;
       const __h3=escapeHtml(text);highlightDiv.innerHTML=__h3;
       document.getElementById('matchCount').textContent = '0';
       document.getElementById('groupCount').textContent = '0';
       return;
     }
-    
+
     document.getElementById('matchCount').textContent = res.truncated ? ('≥' + (matches.length + 1)) : String(matches.length);
     document.getElementById('groupCount').textContent = matches[0] ? matches[0].length - 1 : 0;
-    
+
+    const __en3 = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    const emptyGrp = __en3 ? '(empty)' : '(空)';
     let html = res.truncated
-      ? `<p style="margin-bottom:8px;">⚠ 共匹配<strong style="color:var(--primary);">至少 ${matches.length + 1}</strong> 处；仅展示并高亮前 ${matches.length} 条，复制/导出同样只覆盖这 ${matches.length} 条</p>`
-      : `<p style="margin-bottom:8px;">✅ 共匹配 <strong style="color:var(--primary);">${matches.length}</strong> 处</p>`;
+      ? (__en3
+          ? `<p style="margin-bottom:8px;">⚠ At least <strong style="color:var(--primary);">${matches.length + 1}</strong> matches; the detail list shows the first 100, highlighting covers the first 500, and copy/CSV include only the first 1000 collected.</p>`
+          : `<p style="margin-bottom:8px;">⚠ 共匹配<strong style="color:var(--primary);">至少 ${matches.length + 1}</strong> 处；明细列出前 100 条，高亮覆盖前 500 条，复制与 CSV 仅含已收集的前 1000 条</p>`)
+      : (__en3
+          ? `<p style="margin-bottom:8px;">✅ <strong style="color:var(--primary);">${matches.length}</strong> match${matches.length===1?'':'es'} found</p>`
+          : `<p style="margin-bottom:8px;">✅ 共匹配 <strong style="color:var(--primary);">${matches.length}</strong> 处</p>`);
     matches.slice(0, 100).forEach((m, i) => {
       const location = getLineColumn(text, m.index);
       html += `<div class="match-item"><span class="group">#${i+1}</span> <mark>${escapeHtml(m[0])}</mark>`;
       if(m.length > 1){
-        html += '<br><span style="color:var(--text-muted);font-size:11px;">分组: </span>';
+        html += '<br><span style="color:var(--text-muted);font-size:11px;">' + (__en3 ? 'Groups: ' : '分组: ') + '</span>';
         for(let j=1;j<m.length;j++){
-          html += `<span class="group">[${j}]</span>${escapeHtml(m[j] || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"(empty)":"(空)"))} `;
+          html += `<span class="group">[${j}]</span>${escapeHtml(m[j] || emptyGrp)} `;
         }
       }
       if (m.groups && Object.keys(m.groups).length) {
-        html += '<br><span style="color:var(--text-muted);font-size:11px;">命名分组: </span>';
+        html += '<br><span style="color:var(--text-muted);font-size:11px;">' + (__en3 ? 'Named groups: ' : '命名分组: ') + '</span>';
         Object.entries(m.groups).forEach(([name, value]) => {
-          html += `<span class="group">${escapeHtml(name)}</span>${escapeHtml(value || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"(empty)":"(空)"))} `;
+          html += `<span class="group">${escapeHtml(name)}</span>${escapeHtml(value || emptyGrp)} `;
         });
       }
-      html += `<span style="color:var(--text-muted);font-size:11px;margin-left:8px;">位置: ${m.index}（第 ${location.line} 行，第 ${location.column} 列）</span></div>`;
+      const loc = __en3
+        ? `Position: ${m.index} (line ${location.line}, column ${location.column})`
+        : `位置: ${m.index}（第 ${location.line} 行，第 ${location.column} 列）`;
+      html += `<span style="color:var(--text-muted);font-size:11px;margin-left:8px;">${escapeHtml(loc)}</span></div>`;
     });
     if (matches.length > 100) {
-      html += `<p style="text-align:center;color:var(--text-muted);font-size:12px;margin-top:8px;">明细仅列出前 100 条${res.truncated ? '（总数至少 1001，已截断）' : '，共 ' + matches.length + ' 条'}</p>`;
+      html += `<p style="text-align:center;color:var(--text-muted);font-size:12px;margin-top:8px;">` + (__en3
+        ? `Detail list shows only the first 100${res.truncated ? ' (at least 1001 total, truncated)' : ', ' + matches.length + ' in total'}`
+        : `明细仅列出前 100 条${res.truncated ? '（总数至少 1001，已截断）' : '，共 ' + matches.length + ' 条'}`) + `</p>`;
     }
     const __h4=html;resultDiv.innerHTML=__h4;
-    
+
     let highlighted = '';
     let lastEnd = 0;
     matches.slice(0, 500).forEach(m => {
@@ -607,7 +635,9 @@ function testRegex(){
     });
     highlighted += escapeHtml(text.substring(lastEnd));
     if (matches.length > 500) {
-      highlighted += `<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">高亮仅展示前 500 条${res.truncated ? '（总数至少 1001，已截断）' : ''}，当前共 ${matches.length} 条</p>`;
+      highlighted += `<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">` + (__en3
+        ? `Highlight covers only the first 500${res.truncated ? ' (at least 1001 total, truncated)' : ''}; ${matches.length} matches in total`
+        : `高亮仅展示前 500 条${res.truncated ? '（总数至少 1001，已截断）' : ''}，当前共 ${matches.length} 条`) + `</p>`;
     }
     const __h5=highlighted;highlightDiv.innerHTML=__h5;
   }, 'test');
@@ -638,10 +668,11 @@ function doReplace() {
   
   origLenEl.textContent = text.length;
   
-  if (!pattern || !text) {
+  // 空测试文本是合法输入：JS 正则可在空串上匹配（如 ^/$/零宽断言），只对表达式缺失单独拦截。
+  if (!pattern) {
     __rxInvalidate('replace');
     setReplaceState('idle', '');
-    outputEl.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a regex and test text":"请输入正则表达式和测试文本");
+    outputEl.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a regex":"请输入正则表达式");
     countEl.textContent = '0';
     newLenEl.textContent = '0';
     return;
@@ -651,9 +682,10 @@ function doReplace() {
   // IT-N254：尊重用户 flags，不再强制补 g——匹配页只取首个时替换页也应只替首个
   runRegexGuarded({mode:'replace', pattern:pattern, flags:flags, text:text, repl:replaceWith}, function(res){
     if(!res.ok){
+      const __enR = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
       const msg = res.err === '__timeout__'
-        ? '⏱ 正则执行超过 ' + RX_TIMEOUT_MS + 'ms 已强制中止：该表达式可能触发灾难性回溯，请改写表达式或缩短文本后重试。'
-        : '正则错误: ' + res.err;
+        ? (__enR ? '⏱ Regex execution exceeded ' + RX_TIMEOUT_MS + 'ms and was aborted: this expression may cause catastrophic backtracking; rewrite the expression or shorten the text and retry.' : '⏱ 正则执行超过 ' + RX_TIMEOUT_MS + 'ms 已强制中止：该表达式可能触发灾难性回溯，请改写表达式或缩短文本后重试。')
+        : (__enR ? 'Regex error: ' + res.err : '正则错误: ' + res.err);
       setReplaceState('error', '');
       outputEl.innerHTML = '<span style="color:var(--danger);">❌ ' + escapeHtml(msg) + '</span>';
       countEl.textContent = '0';
@@ -662,6 +694,13 @@ function doReplace() {
     }
     countEl.textContent = res.count;
     newLenEl.textContent = res.result.length;
+    if (res.count === 0) {
+      // 零匹配不得判为成功：否则预设/表达式切换后旧结果与可复制状态不会失效，原文被当作替换产物回填。
+      setReplaceState('idle', '');
+      const __zeroEn = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn());
+      outputEl.innerHTML = '<span style="color:var(--text-muted);">' + escapeHtml(__zeroEn ? 'No match in the text' : '测试文本中没有可匹配的内容') + '</span>';
+      return;
+    }
     setReplaceState('success', res.result);
     const __h7=escapeHtml(res.result);outputEl.innerHTML=__h7;
   }, 'replace');
@@ -770,6 +809,7 @@ function downloadReplaceResult() {
 function clearAll(){
   __rxInvalidate('test');
   __rxInvalidate('replace');
+  __rxInvalidate('copy');
   setReplaceState('idle', '');
   document.getElementById('pattern').value = '';
   document.getElementById('testText').value = '';
@@ -827,6 +867,21 @@ function __regexClearHistory(){
 }
 function __regexResText(){
     var r=document.getElementById('matchResult');
+    var saveText=false;
+    var opt=document.getElementById('regexSaveText');
+    if(opt) saveText=!!opt.checked;
+    // 未勾选「历史记录保存测试文本」时，结果摘要只存不含原文/捕获组的结构化统计，
+    // 不从匹配明细里取命中片段（明细含被命中的原文与分组，可能含日志或凭据）。
+    if(!saveText){
+        var mc=document.getElementById('matchCount');
+        var gc=document.getElementById('groupCount');
+        var cnt=mc?(mc.textContent||'').trim():'';
+        var grp=gc?(gc.textContent||'').trim():'';
+        var body=r?(r.textContent||''):'';
+        if(/❌|失败|错误|Invalid|Failed|error/i.test(body)) return 'match failed';
+        if(cnt===''||cnt==='0') return 'no match';
+        return 'matches='+cnt+', groups='+grp;
+    }
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -868,7 +923,10 @@ function __regexRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                applyPreset();
+                // 回填后直接同步标志按钮并按回填值重跑匹配/替换；不再走需要预设索引的预设入口，
+                // 否则取预设项为空抛错且被空 catch 吞掉，按钮状态与当前结果停留在回填前。
+                syncFlagButtons();
+                onPatternChange();
             }catch(e2){}
             __regex_skip=false;
         });
@@ -912,8 +970,29 @@ function __regexExtras(){
     TBKit.history.record(rec);
     __regexRender(keys,rk,en);
 }
+function __regexCsvCell(s){
+    return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+}
 function __regexExport(){
     if (typeof TBKit === 'undefined') return;
+    // 优先导出当前匹配明细（逐项 CSV）；无匹配快照时回退导出历史摘要表。
+    var snaps = __rxLastMatches || [];
+    if (snaps.length) {
+        var groupCount = 0;
+        snaps.forEach(function(m){ groupCount = Math.max(groupCount, m.length - 1); });
+        var header = ['#', 'Match'];
+        for (var g = 1; g <= groupCount; g++) header.push('Group ' + g);
+        header.push('Index');
+        var rows = [header.map(__regexCsvCell).join(',')];
+        snaps.forEach(function(m, i){
+            var row = [String(i + 1), m[0]];
+            for (var g2 = 1; g2 <= groupCount; g2++) row.push(m[g2] == null ? '' : m[g2]);
+            row.push(String(m.index));
+            rows.push(row.map(__regexCsvCell).join(','));
+        });
+        try { ToolBox.downloadText('regex-matches.csv', rows.join('\r\n')); } catch(e){}
+        return;
+    }
     try{
         var box=document.querySelector('#regexTable');
         if(!box||!box.querySelector('tr')){
@@ -943,6 +1022,7 @@ else document.addEventListener('DOMContentLoaded', __regexBoot);
 <script type="text/js-worker" id="rx-worker-src">
 self.onmessage = function(e){
   var d = e.data, o;
+  var w0 = performance.now();
   try {
     var re = new RegExp(d.pattern, d.flags);
     if (d.mode === 'test') {
@@ -984,6 +1064,7 @@ self.onmessage = function(e){
   } catch (err) {
     o = { ok: false, err: String((err && err.message) || err) };
   }
+  if (o && typeof o === 'object' && o.ok) { o.workMs = +(performance.now() - w0).toFixed(2); }
   postMessage(o);
 };
 </script>

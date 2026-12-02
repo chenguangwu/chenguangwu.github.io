@@ -364,14 +364,39 @@ const CASES = [
   {
     slug: "health/pregnancy-due-date",
     clicks: ["var d=new Date(Date.now()+86400000);document.getElementById('lmpDate').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');calcDueDate('lmp')"],
-    expect: ["所选日期晚于今天，当前孕周不能为负"],
-    ref: "D-N78 未来日期：LMP 设为明天，旧实现输出「-1+...」负孕周与「还有 N 天」混乱文案；修复后直接提示核对日期。默认空日期不产生该串。"
+    expect: ["该日期晚于今天，属于计划中的日期", "当前孕周与孕期阶段暂不适用"],
+    ref: "未来日期：LMP 设为明天，旧实现先减 14 天回推 LMP 后仍可能输出当前孕周；修复后按用户输入日期直接判定为计划预测，只给预估预产期，不出当前孕周/阶段/发育周卡。"
+  },
+  {
+    slug: "health/pregnancy-due-date",
+    clicks: ["selectMethod('ovulation');var d=new Date(Date.now()+86400000);document.getElementById('ovulationDate').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');calcDueDate('ovulation')"],
+    expect: ["属于计划中的日期", "当前孕周与孕期阶段暂不适用", "也不代表已经妊娠"],
+    ref: "未来排卵日：旧实现由排卵日减 14 天回推 LMP，明天排卵日回推的 LMP 仍在过去，会错误输出当前孕周与阶段；修复后直接核对排卵日本身，未来日期走计划预测视图。"
+  },
+  {
+    slug: "health/pregnancy-due-date",
+    clicks: ["selectMethod('ivf');var d=new Date(Date.now()+86400000);document.getElementById('ivfDate').value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');calcDueDate('ivf')"],
+    expect: ["属于计划中的日期", "当前孕周与孕期阶段暂不适用"],
+    ref: "未来移植日：同样直接核对移植日期，未来 IVF 日期不输出当前孕周，仅给提前估算的预产期。"
+  },
+  {
+    slug: "health/pregnancy-due-date",
+    inputs: { fetalWeek: "30", bpd: "8", fl: "6" },
+    clicks: ["document.getElementById('lmpDate').value='';calcDueDate('lmp')"],
+    expect: ["6126 g 估算体重"],
+    ref: "胎儿体重结果独立：先按 BPD 8/FL 6 得 6126 g（公式 round((1.07×8³+0.3×6³)×10)），再清空 LMP 日期触发预产期错误；旧 clearPreg 会连带清空胎儿体重结果，修复后体重结果保持不被抹除。"
   },
   {
     slug: "health/sleep-cycle-calculator",
     inputs: { wakeTime: "06:30", fallAsleep: "20" },
     expect: ["06:30 起床"],
     ref: "注入非默认(默认 wakeTime=07:00/fallAsleep=15→07:00 起床)：起床 06:30、入睡潜伏期 20 分钟 ⇒ 推荐入睡 21:10(6周期)/22:40(5周期)/00:10(4周期)。锚『06:30 起床』仅本输入产出，默认态 07:00 不命中（页面含 __tbInputGuard，typeof 判断后调用守卫，harness 可正常产出）。"
+  },
+  {
+    slug: "health/sleep-cycle-calculator",
+    clicks: ["var s=JSON.stringify(__sleep_cycle_calculatorSnap());document.getElementById('__tbProbe').textContent='SLEEPMODE '+((s.indexOf('__tbMode')>=0&&typeof fillNowSleepTime==='function')?'OK':'BAD');"],
+    expect: ["SLEEPMODE OK"],
+    ref: "历史快照保存模式：快照须含 __tbMode，且存在主动填充当前时刻的 fillNowSleepTime；旧快照只采集输入框、模式丢失，回填后按当前模式重算。"
   },
   {
     slug: "health/wound-healing-time",

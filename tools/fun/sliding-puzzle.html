@@ -54,6 +54,7 @@
 .stat-item .lbl{font-size:11px;color:var(--text-muted);margin-top:2px;}
 .board-wrap{position:relative;width:100%;max-width:420px;aspect-ratio:1/1;}
 .board{display:grid;gap:6px;width:100%;height:100%;padding:10px;background:var(--border);border-radius:16px;user-select:none;-webkit-user-select:none;}
+.board:focus{outline:2px solid var(--primary);outline-offset:2px;}
 .board.animating{pointer-events:none;}
 .tile{
   display:flex;align-items:center;justify-content:center;
@@ -287,7 +288,7 @@
 
       <!-- 操作提示 -->
       <div class="controls-hint">
-        点击或方向键移动方块 &middot; 将数字按顺序排列即可获胜
+        点击棋盘后用方向键移动方块 &middot; 将数字按顺序排列即可获胜
       </div>
 
       <!-- 对局统计（功能增强） -->
@@ -460,14 +461,20 @@
   let emptyIdx = 0;
   let moves = 0;
   let timer = null;
+  let winTimer = null;
+  let solveTimer = null;   // 自动还原演示的待执行回调句柄
+  let solveToken = 0;      // 局次/题次令牌：新局或换尺寸/模式后旧演示回调据此作废
   let startTime = 0;
   let elapsed = 0;
   let playing = false;
   let won = false;
   let shuffleHistory = [];
+  let playerHistory = [];
   let customImage = null;
   let defaultImageLoaded = false;
   let defaultImgSrc = null;
+  let defaultImgCache = {};   // 按网格尺寸缓存默认图 dataURL：切换尺寸时默认图须按新尺寸重切，旧尺寸数字图不得复用
+  let usingDefault = false;   // 当前图片是否来自默认图（用户上传后置 false，换尺寸时保留自定义图）
   let canvas = null;
 
   // ===== DOM =====
@@ -484,12 +491,20 @@
   function init() {
     updateBestDisplay();
     startGame();
-    document.addEventListener("keydown", handleKeydown);
+    // 方向键只挂在棋盘上：棋盘聚焦时才响应游戏按键；焦点在滑块/按钮/输入框上时放行，不拦截控件操作与页面滚动。
+    boardEl.addEventListener("keydown", handleKeydown);
     boardEl.addEventListener("click", handleClick);
+  }
+
+  function isControlTarget(t) {
+    return t && (t.tagName === "INPUT" || t.tagName === "SELECT" ||
+                 t.tagName === "TEXTAREA" || t.tagName === "BUTTON" ||
+                 t.tagName === "A" || t.isContentEditable);
   }
 
   // ===== 模式与大小切换 =====
   window.setMode = function(m) {
+    cancelSolve();
     mode = m;
     document.querySelectorAll(".mode-tab").forEach(function(t) {
       t.classList.toggle("active", t.dataset.mode === m);
@@ -502,11 +517,16 @@
   };
 
   window.setSize = function(s) {
+    cancelSolve();
     gridSize = s;
     document.querySelectorAll(".size-tab").forEach(function(t) {
       t.classList.toggle("active", +t.dataset.size === s);
     });
     updateBestDisplay();
+    // 图片模式下：用户上传的自定义图保留；默认图按新尺寸重建/取对应尺寸缓存，避免旧尺寸数字图被切到新网格错位。
+    if (mode === "image" && usingDefault) {
+      useDefaultImage();
+    }
     startGame();
   };
 
@@ -526,6 +546,7 @@
     }
     const reader = new FileReader();
     reader.onload = function(ev) {
+      usingDefault = false;
       loadImage(ev.target.result);
       imgPreview.src = ev.target.result;
       imgPreview.style.display = "block";
@@ -550,12 +571,15 @@
   }
 
   window.useDefaultImage = function() {
-    if (defaultImgSrc) {
-      loadImage(defaultImgSrc);
+    const cached = defaultImgCache[gridSize];
+    if (cached) {
+      defaultImgSrc = cached;
+      usingDefault = true;
+      loadImage(cached);
       imgPreview.style.display = "none";
       return;
     }
-    // 生成默认渐变图片
+    // 生成默认渐变图片（按当前 gridSize 排布数字网格）
     canvas = document.createElement("canvas");
     canvas.width = 400;
     canvas.height = 400;
@@ -588,7 +612,9 @@
       __spExportFail("导出失败：" + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")));
       return;
     }
+    defaultImgCache[gridSize] = defaultImgSrc;
     defaultImageLoaded = true;
+    usingDefault = true;
     loadImage(defaultImgSrc);
     imgPreview.style.display = "none";
   };
@@ -618,6 +644,7 @@
     board = createSolvedBoard();
     emptyIdx = board.indexOf(0);
     shuffleHistory = [];
+    playerHistory = [];
     let lastMove = -1;
 
     for (let s = 0; s < steps; s++) {
@@ -656,6 +683,12 @@
 
   function stopTimer() {
     if (timer) { clearInterval(timer); timer = null; }
+  }
+
+  // 终止尚未播完的自动还原演示：清空待执行回调并递增令牌，旧链路后续步骤不得再改新棋盘。
+  function cancelSolve() {
+    if (solveTimer) { clearTimeout(solveTimer); solveTimer = null; }
+    solveToken++;
   }
 
   function resetTimer() {
@@ -769,7 +802,8 @@
     const neighbors = getNeighbors(emptyIdx);
     if (neighbors.indexOf(idx) === -1) return;
 
-    // 执行移动
+    // 执行移动（记录手动步骤，供自动还原先撤销回打乱后的状态）
+    playerHistory.push({ prevEmpty: emptyIdx, tile: idx });
     board[emptyIdx] = board[idx];
     board[idx] = 0;
     emptyIdx = idx;
@@ -798,6 +832,7 @@
 
   function handleKeydown(e) {
     if (won || !playing) return;
+    if (isControlTarget(e.target)) return;
     // 方向键：移动空格方向
     const eRow = Math.floor(emptyIdx / gridSize);
     const eCol = emptyIdx % gridSize;
@@ -832,6 +867,9 @@
     const isRecord = saveBest(moves, elapsed);
     updateBestDisplay();
 
+    // 固化当局成绩快照：弹窗延迟创建期间若开新局，不再读取被重置的步数与时间。
+    const snap = { moves: moves, elapsed: elapsed };
+
     // 方块弹跳动画
     const tiles = boardEl.querySelectorAll(".tile:not(.tile-empty)");
     tiles.forEach(function(t, i) {
@@ -840,21 +878,24 @@
       }, i * 60);
     });
 
-    // 弹窗
-    setTimeout(function() {
-      showWinModal(isRecord);
+    // 弹窗：句柄登记，新局可取消等待中的回调。
+    if (winTimer) clearTimeout(winTimer);
+    winTimer = setTimeout(function() {
+      winTimer = null;
+      showWinModal(isRecord, snap);
     }, tiles.length * 60 + 300);
   }
 
-  function showWinModal(isRecord) {
+  function showWinModal(isRecord, snap) {
+    snap = snap || { moves: moves, elapsed: elapsed };
     const overlay = document.createElement("div");
     overlay.className = "win-overlay";
     const __h1='<div class="win-modal">' +
         '<h2>' + spT('🎉 拼图完成！','🎉 Puzzle solved!') + '</h2>' +
         '<div class="win-emoji">🧩</div>' +
         '<div class="win-stats">' +
-          spT('步数：','Moves: ') + '<strong>' + moves + '</strong>' + spT(' 步',' moves') + '<br>' +
-          spT('用时：','Time: ') + '<strong>' + formatTime(elapsed) + '</strong><br>' +
+          spT('步数：','Moves: ') + '<strong>' + snap.moves + '</strong>' + spT(' 步',' moves') + '<br>' +
+          spT('用时：','Time: ') + '<strong>' + formatTime(snap.elapsed) + '</strong><br>' +
           (isRecord ? '<span style="color:var(--success);font-weight:600;">' + spT('🏆 新纪录！','🏆 New record!') + '</span>' : "") +
         '</div>' +
         '<div class="toolbar" style="justify-content:center;">' +
@@ -874,20 +915,42 @@
       ToolBox.showToast(i18nText('toast.msg343'), "warning");
       return;
     }
+    cancelSolve();
+    const myToken = solveToken;
     playing = false;
     stopTimer();
 
+    // 1. 先逆序撤销玩家已做的手动移动，回到打乱后的棋盘状态，
+    //    否则打乱逆序路径与当前棋盘不匹配，部分步骤会因不相邻被跳过。
+    for (let k = playerHistory.length - 1; k >= 0; k--) {
+      const m = playerHistory[k];
+      board[emptyIdx] = board[m.prevEmpty];
+      board[m.prevEmpty] = 0;
+      emptyIdx = m.prevEmpty;
+    }
+    playerHistory = [];
+
+    // 2. 回放打乱过程的逆序，逐步还原到初始有序棋盘。
     const reverseSteps = shuffleHistory.slice().reverse();
     let step = 0;
     const delay = Math.max(30, Math.min(200, 3000 / reverseSteps.length));
 
     function doStep() {
+      // 令牌已变（新局/换尺寸/换模式）⇒ 旧演示链路整体作废，不再触碰新棋盘。
+      if (myToken !== solveToken) return;
+      solveTimer = null;
       if (step >= reverseSteps.length) {
-        // 自动还原仅演示解法，不记为胜利：不写最佳、不计入完成局数
-        won = true;
-        playing = false;
-        stopTimer();
-        ToolBox.showToast(spT('演示完成，不计入对局成绩', 'Demo finished — not counted as a win'), 'info');
+        // 仅在确认棋盘已还原后提示演示完成；否则提示未能还原并保持可继续操作。
+        if (isSolved()) {
+          // 自动还原仅演示解法，不记为胜利：不写最佳、不计入完成局数
+          won = true;
+          playing = false;
+          stopTimer();
+          ToolBox.showToast(spT('演示完成，不计入对局成绩', 'Demo finished — not counted as a win'), 'info');
+        } else {
+          playing = true;
+          ToolBox.showToast(spT('未能完全还原，请手动继续', 'Could not fully restore — please continue manually'), 'warning');
+        }
         return;
       }
       const targetIdx = reverseSteps[step];
@@ -899,7 +962,7 @@
         renderBoard();
       }
       step++;
-      setTimeout(doStep, delay);
+      solveTimer = setTimeout(doStep, delay);
     }
 
     doStep();
@@ -907,6 +970,10 @@
 
   // ===== 开始游戏 =====
   window.startGame = function() {
+    // 取消等待中的胜利弹窗回调，避免旧局弹窗出现在新棋盘。
+    if (winTimer) { clearTimeout(winTimer); winTimer = null; }
+    // 终止上一局尚未播完的自动还原演示，旧回调不得移动新棋盘。
+    cancelSolve();
     // 移除可能存在的胜利弹窗
     const overlay = document.querySelector(".win-overlay");
     if (overlay) overlay.remove();

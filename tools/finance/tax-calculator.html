@@ -183,7 +183,7 @@
     <div class="input-row">
       <div>
         <label for="special">专项附加扣除（元）</label>
-        <input type="number" id="special" value="2000" min="0" oninput="calculate()" placeholder="如 2000">
+        <input type="number" id="special" value="2000" min="0" oninput="__sdAppliedSum=null;calculate()" placeholder="如 2000">
       </div>
       <div>
         <label for="threshold">起征点（元）</label>
@@ -400,6 +400,7 @@ function __bonusDeadZones(){
 // 专项附加扣除 7 项明细：合计（大病医疗按年填、80000 元/年封顶后摊到月；房贷利息与租金互斥）
 // F-N19：旧实现 sd4 直接 v/12 无年度上限，sd5/sd6 直加，导致专项附加多扣、税负偏乐观。
 var __SD_ILLNESS_CAP = 80000;   // 大病医疗年度扣除限额（元/年）
+var __sdAppliedSum = null;      // 上次点「填入上方」时记录的明细合计（元/月）；手动改主表后清空
 function __sdIds(){ return ['sd1','sd2','sd3','sd4','sd5','sd6','sd7']; }
 function __sdFmt(n){ return '¥' + (Math.round(n * 100) / 100).toLocaleString('zh-CN', {maximumFractionDigits: 2, minimumFractionDigits: 2}); }
 function __sdAudit(){
@@ -437,6 +438,7 @@ function __sdApply(){
   var s = __sdSum();
   var el = document.getElementById('special');
   if (el){ el.value = Math.round(s * 100) / 100; }
+  __sdAppliedSum = Math.round(s * 100) / 100;
   if (typeof calculate === 'function') calculate();
 }
 
@@ -478,11 +480,20 @@ function renderBonus(taxableIncome){
   var __sdApplied = __sdAppliedEl ? (parseFloat(__sdAppliedEl.value) || 0) : 0;
   var __sdAny = false;
   if (sdA && sdA.v){ for (var __sdk in sdA.v){ if (sdA.v[__sdk] > 0){ __sdAny = true; break; } } }
-  if (__sdAny && Math.abs(sdSum - __sdApplied) > 0.005){
-    sdLine += '<div style="font-size:12px;color:var(--danger);margin-top:4px;">' +
-      (en ? '⚠ Itemized total ' + __sdFmt(sdSum) + '/mo is NOT applied: the tax above still uses ' + __sdFmt(__sdApplied) + '/mo from the deduction field. Click "Apply to deduction" to use the itemized total.'
-          : '⚠ 明细合计 ' + __sdFmt(sdSum) + '/月尚未应用：上方税额仍按「专项附加扣除」' + __sdFmt(__sdApplied) + '/月计算。如需按明细扣除，请点「填入上方」。') +
-      '</div>';
+  // 上次点「填入」后明细被改动（含改回全 0）且未重新填入 ⇒ stale；未填过则沿用 F-N109 的「明细非空且与主表不一致」提示。
+  var __sdStale = false;
+  if (__sdAppliedSum != null){
+    __sdStale = Math.abs(sdSum - __sdAppliedSum) > 0.005;
+  } else if (__sdAny){
+    __sdStale = Math.abs(sdSum - __sdApplied) > 0.005;
+  }
+  if (__sdStale){
+    var __sdMsg = __sdAppliedSum != null
+      ? (en ? '⚠ Itemized details changed but NOT re-applied: the tax above still uses the last applied ' + __sdFmt(__sdAppliedSum) + '/mo (current itemized total ' + __sdFmt(sdSum) + '/mo). Click "Apply to deduction" to refresh.'
+            : '⚠ 明细已修改但未重新填入：上方税额仍按上次填入的 ' + __sdFmt(__sdAppliedSum) + '/月计算（当前明细合计 ' + __sdFmt(sdSum) + '/月）。如需按明细扣除，请点「填入上方」。')
+      : (en ? '⚠ Itemized total ' + __sdFmt(sdSum) + '/mo is NOT applied: the tax above still uses ' + __sdFmt(__sdApplied) + '/mo from the deduction field. Click "Apply to deduction" to use the itemized total.'
+            : '⚠ 明细合计 ' + __sdFmt(sdSum) + '/月尚未应用：上方税额仍按「专项附加扣除」' + __sdFmt(__sdApplied) + '/月计算。如需按明细扣除，请点「填入上方」。');
+    sdLine += '<div style="font-size:12px;color:var(--danger);margin-top:4px;">' + __sdMsg + '</div>';
   }
 
   if (bonus <= 0){
@@ -514,15 +525,25 @@ function renderBonus(taxableIncome){
   }
   var zoneTip = '';
   var zones = __bonusDeadZones();
+  var zhit = null;
   for (var zi = 0; zi < zones.length; zi++){
     var z = zones[zi];
-    if (bonus > z.low && bonus < z.high){
+    if (bonus > z.low && bonus < z.high){ zhit = z; break; }
+  }
+  // 雷区是「单独计税」档位跳变产生的：仅当当前采用/择优采用单独计税时才作为警示；
+  // 并入综合所得（或自动择优到并入）时单独计税雷区不等同所选方案结果，只作不适用说明。
+  if (zhit){
+    var zoneSep = (mode === 'separate') || (mode === 'auto' && better === 'separate');
+    if (zoneSep){
       zoneTip = '<div style="margin-top:8px;font-size:12px;color:var(--danger);">⚠️ ' +
-        (en ? ('Dead zone: a bonus of ' + z.low.toLocaleString('en-US') + '–' + Math.floor(z.high).toLocaleString('en-US') +
-               ' leaves LESS after tax than ' + z.low.toLocaleString('en-US') + '.')
-            : ('雷区：奖金落在 ' + z.low.toLocaleString('zh-CN') + '～' + Math.floor(z.high).toLocaleString('zh-CN') +
-               ' 元区间时，扣税到手反而少于 ' + z.low.toLocaleString('zh-CN') + ' 元。')) + '</div>';
-      break;
+        (en ? ('Dead zone (separate taxation): a bonus of ' + zhit.low.toLocaleString('en-US') + '–' + Math.floor(zhit.high).toLocaleString('en-US') +
+               ' leaves LESS after tax than ' + zhit.low.toLocaleString('en-US') + ' under the separate flat-rate method.')
+            : ('雷区（单独计税）：奖金落在 ' + zhit.low.toLocaleString('zh-CN') + '～' + Math.floor(zhit.high).toLocaleString('zh-CN') +
+               ' 元区间时，按单独计税扣税到手反而少于 ' + zhit.low.toLocaleString('zh-CN') + ' 元。')) + '</div>';
+    } else {
+      zoneTip = '<div style="margin-top:8px;font-size:12px;color:var(--text-muted);">' +
+        (en ? 'The separate-taxation dead zone does not apply to the current merged method.'
+            : '该雷区仅针对单独计税；当前为并入综合所得方案，不适用。') + '</div>';
     }
   }
   var html = '<div style="font-size:13px;font-weight:600;margin-bottom:6px;">' +

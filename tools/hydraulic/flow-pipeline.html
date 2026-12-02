@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="根据设计流量与经济流速计算管径，并按曼宁公式计算沿程水头损失">From design diversion flow and economic velocity, calculate the recommended pipe diameter and estimate friction head loss by Manning, balancing investment and pumping energy.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">引水管道水力计算（本页代码口径）：理论管径 D=√(4×流量÷(π×流速))，再圆整到标准管径并复算流速 v=流量÷(π×D²÷4)（m/s）；沿程水头损失 hf=10.29×糙率²×管长×流量²÷D^5.333（m，经验式）；局部损失=hf×局部占比%；总损失=两者之和，水力坡度=hf÷管长×1000（‰）、损失率=总损失÷管长×100%。校验：任一输入非数字报「请输入有效的数字参数」，流量/流速/管长/糙率 ≤0 报错中止。判据：标准管径流速 &gt;3m/s 偏大可能水锤噪声建议增大管径、&lt;0.5m/s 偏小可能淤积建议减小管径、其间为经济流速范围。</div>
+      <div class="formula-eq">引水管道水力计算（本页代码口径）：理论管径 D=√(4×流量÷(π×流速))，再圆整到标准管径并复算流速 v=流量÷(π×D²÷4)（m/s）；沿程水头损失 hf=10.29×糙率²×管长×流量²÷D^5.333（m，经验式）；局部损失=hf×局部占比%；总损失=两者之和，水力坡度=hf÷管长×1000（‰）、损失率=总损失÷管长×100%。校验：任一输入非数字或非有限值报「请输入有效的数字参数」，流量/流速/管长/糙率 ≤0 报错中止；局部损失占比为负时报错中止，0% 表示不计局部损失。判据：标准管径流速 &gt;3m/s 偏大可能水锤噪声建议增大管径、&lt;0.5m/s 偏小可能淤积建议减小管径、其间为经济流速范围。</div>
       <p class="formula-desc">根据设计流量与经济流速计算管径，并按曼宁公式计算沿程水头损失</p>
     </div>
     <div class="input-row">
@@ -212,8 +212,9 @@ function calc(){
   var q=getId('q'),v=getId('v'),L=getId('L'),n=getId('n'),local=getId('local');
   var resBox=document.getElementById('res');
   var vals={q:q,v:v,L:L,n:n,local:local};
-  for(var k in vals){if(isNaN(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
+  for(var k in vals){if(isNaN(vals[k])||!isFinite(vals[k])){resBox.innerHTML='<div class="tip-box tip-error">请输入有效的数字参数</div>';lastResult='';return;}}
   if(q<=0||v<=0||L<=0||n<=0){resBox.innerHTML='<div class="tip-box tip-error">流量、流速、管长、糙率须大于 0</div>';lastResult='';return;}
+  if(local<0){resBox.innerHTML='<div class="tip-box tip-error">局部损失占比不得为负（填 0 表示不计局部损失）</div>';lastResult='';return;}
   var D=Math.sqrt(4*q/(Math.PI*v));
   var Dmm=D*1000;
   var Dstd=roundD(D);
@@ -259,7 +260,8 @@ function saveHistory(){
   if(typeof lastResult==='undefined'||!lastResult) return;
   try{
     var q=getId('q'),v=getId('v'),L=getId('L'),n=getId('n'),local=getId('local');
-    if([q,v,L,n,local].some(isNaN))return;
+    if([q,v,L,n,local].some(function(x){return isNaN(x)||!isFinite(x);}))return;
+    if(q<=0||v<=0||L<=0||n<=0||local<0)return;
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();

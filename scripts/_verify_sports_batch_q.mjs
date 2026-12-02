@@ -176,7 +176,7 @@ async function loadPage(rel, seedStorage) {
   w.applySportPreset('run');
   pace = chartCalls.filter(c => c.sel === '#paceTrendChart').at(-1);
   check('SF-N110 追加旧预设不改变最近均值', /近 7 条滚动均值\s*5\.00/.test(w.document.getElementById('speedTrend').textContent));
-  check('SF-N110 旧预设排在新日期之前', pace?.opt.labels[0] === '2026-10-15' && pace?.opt.labels.at(-1) === '2026-11-08');
+  check('SF-N110 示例预设不计入趋势图', pace?.opt.labels[0] === '2026-11-01' && pace?.opt.labels.at(-1) === '2026-11-08');
   const recentDates = Array.from(w.document.querySelectorAll('#records .meta'), el => el.textContent.slice(0, 10));
   check('SF-N110 最近记录也按日期从新到旧排列', recentDates[0] === '2026-11-08' && recentDates.at(-1) === '2026-10-15');
   w.close();

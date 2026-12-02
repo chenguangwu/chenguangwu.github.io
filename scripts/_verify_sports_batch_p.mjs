@@ -119,18 +119,18 @@ async function loadPage(rel, seedStorage) {
   w.Date.now = () => 100000;
   w.applySportPreset('run'); w.applySportPreset('run');
   let saved = JSON.parse(w.localStorage.getItem(KEY));
-  check('SF-N109 固定时钟重复预设 ID 唯一', new Set(saved.map(r => r.id)).size === 5);
+  check('SF-N109 固定时钟重复预设 ID 唯一', new Set(saved.map(r => r.id)).size === 3);
   const firstPreset = saved.find(r => r.sport !== '历史');
   w.deleteRecord(firstPreset.id);
   saved = JSON.parse(w.localStorage.getItem(KEY));
-  check('SF-N109 删除预设仅删除一条并保留历史', saved.length === 4 && saved.some(r => r.sport === '历史'));
+  check('SF-N109 删除预设仅删除一条并保留历史', saved.length === 2 && saved.some(r => r.sport === '历史'));
   w.deleteRecord(100001);
   saved = JSON.parse(w.localStorage.getItem(KEY));
-  check('SF-N109 删除历史仅删除一条并保留预设', saved.length === 3 && saved.every(r => r.sport !== '历史'));
+  check('SF-N109 删除历史仅删除一条并保留预设', saved.length === 1 && saved.every(r => r.sport !== '历史'));
   w.document.getElementById('aMinutes').value = '20'; w.addRecord();
   w.document.getElementById('aMinutes').value = '20'; w.addRecord();
   saved = JSON.parse(w.localStorage.getItem(KEY));
-  check('SF-N109 同毫秒连续添加记录仍不碰撞', new Set(saved.map(r => r.id)).size === 5);
+  check('SF-N109 同毫秒连续添加记录仍不碰撞', new Set(saved.map(r => r.id)).size === 3);
   w.close();
 }
 {

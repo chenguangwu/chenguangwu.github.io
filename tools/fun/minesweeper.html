@@ -152,6 +152,11 @@
   .cell:active:not(.revealed):not(.exploded) {
     box-shadow: none;
   }
+  .cell:focus-visible {
+    outline: 2px solid var(--primary, #1D4ED8);
+    outline-offset: 1px;
+    z-index: 1;
+  }
   .cell.revealed {
     background: var(--bg);
     box-shadow: inset 0 1px 3px rgba(0,0,0,0.06);
@@ -448,14 +453,18 @@
 
       <!-- 棋盘 -->
       <div class="board-outer">
-        <div class="board" id="board"></div>
+        <div class="board" id="board" role="grid" aria-label="扫雷棋盘。方向键移动选中格，回车揭开，F 键标记旗帜。"></div>
       </div>
+      <div id="ms-announce" class="sr-only" aria-live="polite"></div>
 
       <!-- 操作提示 -->
       <div class="game-tips">
         <span><span class="tip-key">左键</span> 揭开</span>
         <span><span class="tip-key">右键</span> 标记</span>
         <span><span class="tip-key">长按</span> 移动标记</span>
+        <span><span class="tip-key">方向键</span> 移动</span>
+        <span><span class="tip-key">回车</span> 揭开</span>
+        <span><span class="tip-key">F</span> 标记</span>
       </div>
     </div>
   </div>
@@ -648,8 +657,22 @@
   var firstClick = true;
   var flagCount = 0;
   var revealedCount = 0;
+  var kR = 0, kC = 0; // 键盘焦点（行列）
+  var announceEl = document.getElementById('ms-announce');
+  function announce(msg) { if (announceEl) announceEl.textContent = msg; }
+  function cellLabel(r, c) {
+    var cell = grid[r][c];
+    var pos = '第' + (r + 1) + '行 第' + (c + 1) + '列';
+    if (cell.revealed) return cell.count > 0 ? pos + '，数字 ' + cell.count : pos + '，空白格';
+    if (cell.flagged) return pos + '，已标记旗帜';
+    return pos + '，未揭开';
+  }
   var timerInterval = null;
+  var resultTimer = null;
   var elapsedTime = 0;
+  // 结算快照：在判定胜负的那一刻固化难度与用时，避免延迟回调执行时读到新局的数值。
+  var __rDiff = '';
+  var __rTime = '';
 
   // DOM 引用
   var boardEl = document.getElementById('board');
@@ -673,8 +696,12 @@
     firstClick = true;
     flagCount = 0;
     revealedCount = 0;
+    kR = 0; kC = 0;
     elapsedTime = 0;
     stopTimer();
+    // 新局取消上一局尚未弹出的结算回调，避免旧局弹窗出现在新棋盘上。
+    if (resultTimer) { clearTimeout(resultTimer); resultTimer = null; }
+    closeOverlay();
 
     // 初始化网格
     grid = [];
@@ -752,6 +779,9 @@
         cell.className = 'cell';
         cell.dataset.r = r;
         cell.dataset.c = c;
+        cell.setAttribute('role', 'button');
+        cell.setAttribute('tabindex', (r === kR && c === kC) ? '0' : '-1');
+        cell.setAttribute('aria-label', cellLabel(r, c));
 
         // 鼠标事件
         cell.addEventListener('mousedown', onCellMouseDown);
@@ -773,10 +803,40 @@
     return boardEl.children[r * cols + c];
   }
 
+  // ===== 键盘焦点移动 =====
+  function focusCell(r, c) {
+    var prev = getCellEl(kR, kC);
+    if (prev) prev.setAttribute('tabindex', '-1');
+    kR = Math.max(0, Math.min(rows - 1, r));
+    kC = Math.max(0, Math.min(cols - 1, c));
+    var el = getCellEl(kR, kC);
+    if (el) {
+      el.setAttribute('tabindex', '0');
+      el.focus();
+      el.setAttribute('aria-label', cellLabel(kR, kC));
+    }
+  }
+
+  boardEl.addEventListener('keydown', function(e) {
+    var D = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+    if (D[e.key]) {
+      e.preventDefault();
+      focusCell(kR + D[e.key][0], kC + D[e.key][1]);
+      announce(cellLabel(kR, kC));
+    } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+      e.preventDefault();
+      handleReveal(kR, kC);
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      handleFlag(kR, kC);
+    }
+  });
+
   // ===== 鼠标点击 =====
   function onCellMouseDown(e) {
     e.preventDefault();
     var r = +this.dataset.r, c = +this.dataset.c;
+    kR = r; kC = c;
     if (e.button === 0) {
       // 左键
       handleReveal(r, c);
@@ -873,6 +933,7 @@
     flagCount += cell.flagged ? 1 : -1;
     updateCellDOM(r, c);
     updateMineCount();
+    announce(cell.flagged ? '已标记旗帜，' + cellLabel(r, c) : '已取消标记，' + cellLabel(r, c));
   }
 
   // ===== 更新单个格子 DOM =====
@@ -894,12 +955,17 @@
       el.classList.add('flagged');
       const __h3='&#128681;';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h3; // flag emoji
     }
+    el.setAttribute('aria-label', cellLabel(r, c));
   }
 
   // ===== 踩雷 =====
   function gameOver(hitR, hitC) {
     gameState = 'lost';
     stopTimer();
+    announce('踩雷了，游戏结束');
+    __rDiff = getDiffLabel();
+    __rTime = formatTime(elapsedTime);
+    if (resultTimer) { clearTimeout(resultTimer); resultTimer = null; }
     const __h4='&#128565;';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){faceBtn.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}faceBtn.innerHTML=__h4; // dizzy face
 
     // 标记踩中的地雷
@@ -923,9 +989,10 @@
       }
     }
 
-    // 显示弹窗
-    setTimeout(function() {
-      showOverlay('lost');
+    // 显示弹窗：局次标识守卫，新局已开始则不再弹出旧局结果。
+    resultTimer = setTimeout(function() {
+      resultTimer = null;
+      if (gameState === 'lost') showOverlay('lost');
     }, 500);
   }
 
@@ -935,6 +1002,10 @@
     if (revealedCount >= totalSafe) {
       gameState = 'won';
       stopTimer();
+      announce('恭喜通关！');
+      __rDiff = getDiffLabel();
+      __rTime = formatTime(elapsedTime);
+      if (resultTimer) { clearTimeout(resultTimer); resultTimer = null; }
       const __h8='&#128526;';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){faceBtn.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}faceBtn.innerHTML=__h8; // grinning face
 
       // 自动标记所有地雷
@@ -949,8 +1020,9 @@
       }
       updateMineCount();
 
-      setTimeout(function() {
-        showOverlay('won');
+      resultTimer = setTimeout(function() {
+        resultTimer = null;
+        if (gameState === 'won') showOverlay('won');
       }, 400);
     }
   }
@@ -964,11 +1036,11 @@
     if (result === 'won') {
       const __h9='&#127942;';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){iconEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}iconEl.innerHTML=__h9;
       titleEl.textContent = '恭喜通关！';
-      msgEl.textContent = '难度：' + getDiffLabel() + '  |  用时：' + formatTime(elapsedTime);
+      msgEl.textContent = '难度：' + __rDiff + '  |  用时：' + __rTime;
     } else {
       const __h10='&#128163;';if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){iconEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}iconEl.innerHTML=__h10;
       titleEl.textContent = '踩雷了！';
-      msgEl.textContent = '难度：' + getDiffLabel() + '  |  用时：' + formatTime(elapsedTime);
+      msgEl.textContent = '难度：' + __rDiff + '  |  用时：' + __rTime;
     }
 
     overlay.classList.add('show');

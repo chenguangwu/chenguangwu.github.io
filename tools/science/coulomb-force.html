@@ -125,11 +125,11 @@
 <div class="container" role="main">
   <div class="card">
      <h2 data-zh="库仑定律">Coulomb's Law Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由两电荷量与距离，按 F = k·q₁q₂/r²（k=8.988×10⁹）计算真空中两点电荷间静电力大小。">Compute the electrostatic force between two point charges with F = k·q₁q₂/r² (k = 8.988×10⁹ N·m²/C²) in vacuum.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由两电荷量、距离与相对介电常数，按 F = (k₀/εr)·q₁q₂/r²（k₀=8.988×10⁹，εr=1 为真空）计算均匀线性各向同性介质中两点电荷间静电力大小。">Compute the electrostatic force between two point charges in a uniform linear isotropic medium with F = (k₀/εr)·q₁q₂/r² (k₀ = 8.988×10⁹ N·m²/C²; εr = 1 is vacuum).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">库仑力：F = k·q₁·q₂ ÷ r²（N，k = 8.988×10⁹，电荷以 µC 输入 ×10⁻⁶ 转 C）；联动量：q₁ 在 r 处场强 E = k·q₁ ÷ r²（N/C）、电势能 U = k·q₁·q₂ ÷ r（J）。校验：q₁、q₂、r 三项非空守卫。判据：无固定分级，同号相斥、异号相吸；例 q₁=q₂=1µC、r=0.1 m → 约 0.899 N。</div>
-      <div class="formula-desc">由两电荷量与距离，按 F = k·q₁q₂/r²（k=8.988×10⁹）计算真空中两点电荷间静电力大小。</div>
+      <div class="formula-eq">库仑力：F = k·q₁·q₂ ÷ r²（N），其中 k = k₀/εr、k₀ = 8.988×10⁹ N·m²/C²、εr 为均匀线性各向同性介质的相对介电常数（真空 εr=1）；电荷以 µC 输入 ×10⁻⁶ 转 C。同一介质模型下联动量：q₁ 在 r 处场强 E = k·q₁ ÷ r²（N/C）、电势能 U = k·q₁·q₂ ÷ r（J）。校验：q₁、q₂、r、εr 非空；r>0、εr>0。判据：无固定分级，同号相斥、异号相吸；例 q₁=q₂=1µC、r=0.1 m、εr=1 → 约 0.899 N，εr=2 → 约 0.449 N。</div>
+      <div class="formula-desc">由两电荷量、距离与相对介电常数，按 F = (k₀/εr)·q₁q₂/r²（k₀=8.988×10⁹，εr=1 为真空）计算均匀线性各向同性介质中两点电荷间静电力大小。</div>
     </div>
 
     <div class="input-row">
@@ -144,6 +144,10 @@
       <div>
         <label for="r">距离 r (m)</label>
         <input type="number" id="r" value="0.1" step="0.01" min="0" placeholder="如 0.1">
+      </div>
+      <div>
+        <label for="epsr">相对介电常数 εr（真空 = 1）</label>
+        <input type="number" id="epsr" value="1" step="0.01" min="0.01">
       </div>
     </div>
 
@@ -230,7 +234,7 @@ function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
-  var _REQ=['q1', 'q2', 'r'];
+  var _REQ=['q1', 'q2', 'r', 'epsr'];
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
     if(!_e) continue;
@@ -285,26 +289,34 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function __coulombClearExtra(){['coulomb_forceTable','coulomb_forceDiff','coulomb_forceHist','clfrChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});}
 function calcTool(){
   window.__coulombValid=false;
-  var __ig=__tbInputGuard(['q1', 'q2', 'r'],["电荷 q₁ (µC)", "电荷 q₂ (µC)", "距离 r (m)"]);if(__ig){__coulombClearExtra();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-  const k=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r');
+  var __ig=__tbInputGuard(['q1', 'q2', 'r', 'epsr'],["电荷 q₁ (µC)", "电荷 q₂ (µC)", "距离 r (m)", "相对介电常数 εr"]);if(__ig){__coulombClearExtra();const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  const kBare=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r'), epsr=num('epsr');
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn());
   if(!isFinite(r)||r<=0){
     __coulombClearExtra();
     ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'Distance r must be a finite positive number; r = 0 or negative is undefined.':'距离 r 必须为有限正数；r=0 或负距离无定义。')+'</div>');
     return;
   }
+  if(!isFinite(epsr)||epsr<=0){
+    __coulombClearExtra();
+    ToolBox.setResult('result','<div class="info-box" style="color:var(--danger)">⚠ '+(en?'Relative permittivity εr must be a finite positive number; εr = 1 is vacuum.':'相对介电常数 εr 必须为有限正数；真空取 εr = 1。')+'</div>');
+    return;
+  }
   window.__coulombValid=true;
+  const k=kBare/epsr;
   const F = Math.abs(k*q1*q2/(r*r));
             const dir = (q1*q2===0) ? (en?'Zero charge → no force':'含零电荷 → 无静电力') : (q1*q2>0 ? (en?'Like charges → repel':'同号电荷 → 相互排斥') : (en?'Opposite charges → attract':'异号电荷 → 相互吸引'));
-            const __g2=dataGrid([ [F.toFixed(4)+' N', en?'Force magnitude F = k·|q₁q₂|/r²':'静电力大小 F = k·|q₁q₂|/r²'],
+            const __g2=dataGrid([ [F.toFixed(4)+' N', en?'Force magnitude F = k·|q₁q₂|/r² with k = k₀/εr':'静电力大小 F = k·|q₁q₂|/r²（k = k₀/εr）'],
                 [Math.abs(k*q1/(r*r)).toFixed(4), en?'Field magnitude E at r (N/C)':'q1 在 r 处场强大小 E (N/C)'],
                 [(k*q1*q2/r).toFixed(4), en?'Potential energy U (J)':'电势能 U (J)'],
-                [dir, en?'Interaction direction':'相互作用方向']
+                [dir, en?'Interaction direction':'相互作用方向'],
+                [String(epsr), en?'Relative permittivity εr (1 = vacuum)':'相对介电常数 εr（1=真空）']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('q1').value = 1;
       document.getElementById('q2').value = 1;
       document.getElementById('r').value = 0.1;
+      document.getElementById('epsr').value = 1;
       calcTool();}
 calcTool();
 
@@ -312,7 +324,9 @@ function __coulomb_forceNum(id){var e=document.getElementById(id);var v=e?parseF
 function __coulomb_forceExtras(){
     function __coulomb_forceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var k=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r');
+    var kBare=8.988e9, q1=num('q1')*1e-6, q2=num('q2')*1e-6, r=num('r'), epsr=num('epsr');
+    if(!isFinite(epsr)||epsr<=0) return;
+    var k=kBare/epsr;
     var F = Math.abs(k*q1*q2/(r*r));
     if (window.__coulombValid===false) return;
     if (!isFinite(__coulomb_forceNum('q1')) || !isFinite(__coulomb_forceNum('q2')) || !isFinite(__coulomb_forceNum('r'))) return;
@@ -325,7 +339,7 @@ function __coulomb_forceExtras(){
             [en?'Potential energy U (J)':'电势能 U (J)', (k*q1*q2/r).toFixed(4)],
         ]
     });
-    TBKit.history.record({q1:__coulomb_forceRaw('q1'), q2:__coulomb_forceRaw('q2'), r:__coulomb_forceRaw('r'), k:k});
+    TBKit.history.record({q1:__coulomb_forceRaw('q1'), q2:__coulomb_forceRaw('q2'), r:__coulomb_forceRaw('r'), epsr:__coulomb_forceRaw('epsr'), k:k});
     function __coulomb_forceRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#coulomb_forceHist',function(rec){ __coulomb_forceRestore(rec); calcTool(); });
     TBKit.util.diffBox('#coulomb_forceDiff',['k']);

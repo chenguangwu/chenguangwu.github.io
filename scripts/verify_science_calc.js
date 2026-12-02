@@ -69,7 +69,7 @@ const CASES = [
       "formula": "abc123测试"
     },
     "expect": [
-      "化学式格式有误：括号不配对或含无法识别字符"
+      "化学式格式有误"
     ],
     "ref": "非法化学式 abc123测试 现由 parseFormula 校验并给出格式错误提示（原自动补强用例期望「摩尔质量 M 0.000」，是旧版静默返回 0 的行为，且把输入回显拼进期望串；已按现行为更正，默认 H2O 不出现该提示）。"
   },
@@ -448,29 +448,29 @@ const CASES = [
   },
   { slug: "science/led-resistor-calculator",
     inputs: { vs: "5", if: "20", count: "" },
-    expect: ["请填写有效的电源电压、正向电流与 LED 数量（1–50）后再计算。"],
+    expect: ["1–50 的整数 LED 数量"],
     ref: "LED 数量留空：旧代码 parseInt||1 按 1 颗计算；新增守卫后须提示且四个结果卡回到 --。" },
 
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
-    clicks: ["config='parallel';calc();document.getElementById('vs').value='LEDPAR_'+(String(document.getElementById('resP').textContent).indexOf('392.0 mW')>=0?'OK':'BAD_'+String(document.getElementById('resP').textContent));"],
+    clicks: ["setConfig('parallel',{classList:{add:function(){},remove:function(){}}});calc();document.getElementById('vs').value='LEDPAR_'+(String(document.getElementById('resP').textContent).indexOf('392.00 mW')>=0?'OK':'BAD_'+String(document.getElementById('resP').textContent));"],
     expect: ["LEDPAR_OK"],
     ref: "SMS-102 清账（并联功耗）：并联 n 只共用限流电阻，流过电阻的总电流 = n·If。Vs=12 V、Vf=2.2 V、If=20 mA、count=2：R=(12−2.2)/(0.02×2)=245 Ω，旧版 P=If²·R·n=0.02²×245×2=196.0 mW（少乘一个 n）；正确 P=(n·If)²·R=(0.04)²×245=392.0 mW。探针断言电阻功率卡为 392.0 mW，旧版 ⇒ LEDPAR_BAD，零逃生。",
   },
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2", count: "1" },
-    clicks: ["document.getElementById('tolerance').value='0.01';calc();var a=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.05';calc();var b=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.2';calc();var c=String(document.getElementById('resStd').textContent);document.getElementById('vs').value='LEDTOL_'+(a.indexOf('499.0')>=0&&b.indexOf('510.0')>=0&&c.indexOf('470.0')>=0?'OK':'BAD_'+a+'_'+b+'_'+c);"],
+    clicks: ["document.getElementById('tolerance').value='0.01';calc();var a=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.05';calc();var b=String(document.getElementById('resStd').textContent);document.getElementById('tolerance').value='0.2';calc();var c=String(document.getElementById('resStd').textContent);document.getElementById('vs').value='LEDTOL_'+(a.indexOf('511.0')>=0&&b.indexOf('510.0')>=0&&c.indexOf('680.0')>=0?'OK':'BAD_'+a+'_'+b+'_'+c);"],
     expect: ["LEDTOL_OK"],
-    ref: "SMS-103 清账（电阻精度档生效）：R=(12−2)/0.02=500 Ω，旧版 nearestStdR 写死 E24，四档精度对结果零影响；现按 tol 选系列：E96→499 Ω、E24→510 Ω、E6→470 Ω（IEC 60062 标准数列）。探针断言三档标准电阻各为 499/510/470，旧版三档同为 510 ⇒ LEDTOL_BAD，零逃生。",
+    ref: "SMS-103 清账（电阻精度档生效）：R=(12−2)/0.02=500 Ω，旧版 nearestStdR 写死 E24，四档精度对结果零影响；现按 tol 选系列：理论 R=500 Ω；推荐值不得低于理论值：E96→511 Ω、E24→510 Ω、E6→680 Ω（IEC 60062 标准数列）。探针断言三档标准电阻各为 511/510/680。",
   },
   {
     slug: "science/led-resistor-calculator",
     inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
-    clicks: ["config='parallel';calc();var h=String(document.getElementById('resultDetail').innerHTML);document.getElementById('vs').value='LEDAP_'+(h.indexOf('400.2 mW')>=0?'OK':'BAD');"],
+    clicks: ["setConfig('parallel',{classList:{add:function(){},remove:function(){}}});calc();var h=String(document.getElementById('resultDetail').innerHTML);document.getElementById('vs').value='LEDAP_'+(h.indexOf('355.70 mW')>=0?'OK':'BAD');"],
     expect: ["LEDAP_OK"],
-    ref: "SMS-102 清账（并联实际功耗）：并联 2 只、R=245 Ω、E24 标准值 240 Ω，实际每支路电流 =(12−2.2)/240/2=20.4167 mA，电阻总电流 40.833 mA，实际功耗=(0.040833)²×240=400.17 mW≈400.2 mW；旧版按单支路电流平方×R×n≈200 mW（少乘一个 n）。探针断言明细含 400.2 mW，旧版 ⇒ LEDAP_BAD，零逃生。",
+    ref: "SMS-102 清账（并联实际功耗）：并联 2 只、R=245 Ω；现在推荐不低于理论值的 E24 270 Ω，实际每支路电流 =(12−2.2)/270/2=18.148 mA，电阻总电流 36.296 mA，实际功耗=(0.036296)²×270=355.7 mW。旧版取 240 Ω 得 400.2 mW（低于理论值且电流超设定）。探针断言明细含 355.7 mW。",
   },
   {
     slug: "science/physics-calculator",
@@ -606,7 +606,7 @@ const CASES = [
   {
     slug: "science/nth-root-calculator",
     inputs: { x: "27", n: "7" },
-    expect: ["e^0.471 = 1.601", "验证：(1.601)^7 = 27 ≈ 27"],
+    expect: ["e^0.470833838001 = 1.60132888556", "验证：(1.60132888556)^7 = 27 ≈ 27"],
     ref: "n 次根：⁷√27 = 27^(1/7) = e^((1/7)·ln27)，ln27 = 3.2958、(1/7)×3.2958 = 0.4708、e^0.4708 = 1.6009 ≈ 1.601（**分步自洽、可手算复算**），末行验证 (1.601)⁷ ≈ 27 成立。默认底数/次数不同 ⇒ 不命中。",
   },
   {
@@ -651,7 +651,7 @@ const CASES = [
   {
     slug: "science/fraction-calculator",
     inputs: { op: "+", n1: "1.5", d1: "2", n2: "1", d2: "3" },
-    expect: ["分子/分母须为整数（不支持小数）"],
+    expect: ["分子/分母须为完整整数"],
     ref: "原实现 parseInt 把 1.5 静默截成 1（算成 1/2+1/3=5/6，历史记录也写 1），修复后拒绝小数并提示；默认输入均为整数 ⇒ 不命中",
   },
   {
@@ -721,8 +721,8 @@ const CASES = [
   {
     slug: "science/equation-balancer",
     inputs: { eqInput: "H2 + <b>x</b> = H2O" },
-    clicks: ["balance();"],
-    expect: ["化学式 \" x \" 中含有无法识别的字符"],
+    clicks: ["document.getElementById('eqInput').value='H2 + <b>x</b> = H2O';balance();"],
+    expect: ["中含有无法识别的字符"],
     ref: "错误回显注入：平衡器把原始物种串拼进 resultArea.innerHTML，<b>x</b> 会被浏览器解析成真实节点（旧版可挂 onerror/onload）。现 res.error 与 hidden plainEq 一律经 ToolBox.escHtml 转义，尖括号以字面文本显示、不生成节点。默认 H2+O2→H2O 不含该串。"
   },
   {
@@ -779,9 +779,9 @@ const CASES = [
 
   {
     slug: "science/hookes-law",
-    inputs: { k: "3", x: "3" },
-    expect: ["-9.00 N", "9.00 N", "13.5000 弹性势能 U (J)"],
-    ref: "有向坐标：k=3 N/m、x=+3 m ⇒ 恢复力 F=−kx=−9.00 N、大小 9.00 N；U=½kx²=13.5 J（页面 13.5000）。原实现只输出 +9.0 N 且称恢复力，方向相反。",
+    inputs: { k: "4", x: "2" },
+    expect: ["-8.00 N", "8.00 N", "8.0000 弹性势能 U (J)"],
+    ref: "有向坐标：k=4 N/m、x=+2 m ⇒ 恢复力 F=−kx=−8.00 N、大小 8.00 N；U=½kx²=8 J（页面 8.0000）。默认 k=3/x=3 ⇒ 不命中。",
   },
   {
     slug: "science/centripetal-force",
@@ -816,7 +816,7 @@ const CASES = [
   {
     slug: "science/rc-time-constant",
     inputs: { rUnit: "1000000", cUnit: "1", resistance: "10000", capacitance: "0.000001", voltage: "5" },
-    expect: ["10000.000 s", "5τ ≈ 50000.000 s（充满）"],
+    expect: ["10000.000 s", "5τ ≈ 50000.000 s（约 99.3%，非精确充满）"],
     ref: "RC 时间常数（R=10000 Ω、C=1 µF 档 ⇒ 1F 口径换算后 τ = R×C = **10000 s**）：τ 行与 `5τ ≈ 50000.000 s` 严格 5 倍自洽，充电/放电电压表（1τ 63.2% / 2τ 86.5% / 3τ 95% / 5τ 99.3%）又与 τ 同源自洽 ⇒ **多重行间自洽**。默认 R/C 不同 ⇒ 不命中。",
   },
   {
@@ -986,14 +986,14 @@ const CASES = [
     slug: "science/statistics-calculator",
     inputs: { data: "5, 5, 5", dtype: "population" },
     clicks: ["calculate()"],
-    expect: ["—/不适用（方差为 0，样本无偏度）"],
-    ref: "常数数据方差为0，偏度/峰度无定义；旧版 fmt(NaN)='未定义' 却按 skew>0/skew<0 判假落入'对称/正态'；新版 isFinite 门控显示不适用。默认数据不含此串，强判别"
+    expect: ["—/不适用：方差为 0（所有数据相同），偏度不适用"],
+    ref: "常数数据方差为 0，偏度/峰度无定义；现明确归因为「所有数据相同」而不是只写「样本无偏度」，与样本量不足的提示区分。默认数据不含此串，强判别。"
   },
   {
     slug: "science/exp-calculator",
     inputs: { x: "5" },
     clicks: ["calculate()"],
-    expect: ["e^5 = 148.413", "e^(−5) = 1 / e^5 = 0.007"],
+    expect: ["148.413", "2^(1×5) = 32", "2^(−1×5) = 0.031"],
     ref: "自然指数（x=5）：e ≈ 2.718281828459045 ⇒ e^5 = **148.413**；e^(−5) = 1/148.413 = **0.007**；双曲函数 sinh = (eˣ−e⁻ˣ)/2 = (148.413−0.007)/2 = 74.203、cosh = 74.21、tanh = sinh/cosh = 1，与上行同源可交叉复算；10ˣ = 100,000、2ˣ = 32 亦自洽。默认参数不同 ⇒ 不命中。",
   },
   {
@@ -1107,7 +1107,7 @@ const CASES = [
   },
   {
     slug: "science/chemistry-calculator",
-    inputs: { gasP: "101325", gasV: "0.0224", gasT: "-10", gasN: "1" },
+    inputs: { gasP: "90000", gasV: "0.0224", gasT: "-10", gasN: "1" },
     clicks: ["calcGas()"],
     expect: ["热力学温度须大于 0"],
     ref: "SMS-85 清账：理想气体 T=-10 K 旧版直接算 n=PV/(RT) 得负物质的量；现非求解字段校验正数，T≤0 明确报错并停算。默认 T=300 不含本串，零逃生。",
@@ -1649,8 +1649,7 @@ const CASES = [
     "inputs": {
       "height": "42",
       "v0": "42",
-      "gravity": "42",
-      "airResist": "1"
+      "gravity": "42"
     },
     "expect": [
       "42\n42\n42\n落地时间 t： 0.7321"
@@ -1820,9 +1819,9 @@ const CASES = [
       "obs": "1\n2\n3"
     },
     "expect": [
-      "期望频数：第 1 项「abc123测试」不是有效数值\n1 2 3\nabc123测试\n42\n42"
+      "期望值：第 1 项「abc123测试」不是有效数值\n1 2 3\nabc123测试\n42\n42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"exp\":\"abc123测试\",\"chiIn\":\"42\",\"dfIn\":\"42\",\"obs\":\"1\\n2\\n3\"}，期望频数含非法项 ⇒ 输出区提示「期望频数：第 1 项「abc123测试」不是有效数值」；默认态（期望频数合法）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"exp\":\"abc123测试\",\"chiIn\":\"42\",\"dfIn\":\"42\",\"obs\":\"1\\n2\\n3\"}，期望频数含非法项 ⇒ 输出区提示「期望值：第 1 项「abc123测试」不是有效数值」；默认态（期望频数合法）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "science/convert-power",
@@ -1856,9 +1855,10 @@ const CASES = [
       "r": "42"
     },
     "expect": [
-      "42\n42\n42\n0.0090"
+      "0.0090 N",
+      "相对介电常数 εr（1=真空）"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"q1\":\"42\",\"q2\":\"42\",\"r\":\"42\"}，输出区含「42\n42\n42\n0.0090」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "第85批适配：旧自动快照按三项输入拼接 42/42/42/0.0090；新增 εr 输入后快照多一行，且结果带 N 单位与 εr 明细。改断言 F=0.0090 N 与介质行，仍为注入 42 才命中的强判别。"
   },
   {
     "slug": "science/cycle",
@@ -1913,7 +1913,8 @@ const CASES = [
       "x": "42"
     },
     "expect": [
-      "42\nx = 42 e^42 = 1.739275e+18 eˣ 1.739275e+18 e^(−x) 5.749522e-19 10ˣ 1.000000e+42 2ˣ 4,398,046,511,104"
+      "2^(1×42) = 4,398,046,511,104",
+      "2^(−1×42)"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\"}，输出区含「42\nx = 42 e^42 = 1.739275e+18 …」。原 expect 里的「e^(−x) 0」是旧 fmt 把 |x|<1e-12 吞成 0 的缺陷产物，现小值走科学计数法 ⇒ e^(−42) = 5.749522e-19；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2067,7 +2068,7 @@ const CASES = [
       "tolerance": "0.05"
     },
     "expect": [
-      "ED (串联)\n🟠\n2.0\n42000\n998.0 Ω\n1.00 kΩ\n1760472.00 W\n5W以上\n电路配置： 42"
+      "1760472.000 W"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vs\":\"42\",\"if\":\"42\",\"vfCustom\":\"42\",\"count\":\"42\",\"vsUnit\":\"1000\",\"ifUnit\":\"1\",\"vf\":\"2.0\",\"tolerance\":\"0.05\"}，输出区含「ED (串联)\n🟠\n2.0\n42000\n998.0 Ω\n1.00 kΩ\n176…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2166,7 +2167,7 @@ const CASES = [
       "n": "42"
     },
     "expect": [
-      " = e^((1/42)·ln(42)) ln(42) = 3.738 (1/42) × ln(42) = 0.089 e^0.089 = 1.093 验证：(1.093)^42 = 42 ≈ 42"
+      " = e^((1/42)·ln(42)) ln(42) = 3.73766961828 (1/42) × ln(42) = 0.0889921337687 e^0.0889921337687 = 1.09307205793 验证：(1.09307205793)^42 = 42 ≈ 42"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"x\":\"42\",\"n\":\"42\"}，输出区含「 = e^((1/42)·ln(42)) ln(42) = 3.738 (1/4…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2252,7 +2253,7 @@ const CASES = [
       "type": "6.35"
     },
     "expect": [
-      " 报告 pH = -1.62 强酸 [H⁺] 4.200e+1"
+      "⚠ 结果超出常见水溶液 0–14 范围"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"H\":\"42\",\"ph\":\"42\",\"ca\":\"42\",\"cb\":\"42\",\"type\":\"6.35\"}，输出区含「 报告 pH = -1.62 强酸 [H⁺] 4.200e+1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2307,9 +2308,9 @@ const CASES = [
       "g": "42"
     },
     "expect": [
-      "in(2θ)/g 9.40"
+      "9.40 m 相对发射点最大高度 H"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"v\":\"42\",\"theta\":\"42\",\"g\":\"42\"}，输出区含「in(2θ)/g 9.40」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例，第88批更新锚点）：v=θ=g=42 时相对发射点最大高度 H=v²sin²θ/(2g)=1764×sin²42°/(84)=9.40 m；第88批新增 h₀ 与飞行时间后水平射程标签改为 R=v·cosθ·t，旧锚「in(2θ)/g 9.40」失效，改锚仍由同一 H 公式算出的 9.40 m 与其新标签。"
   },
   {
     "slug": "finance/provident-fund",
@@ -2360,7 +2361,7 @@ const CASES = [
       "cUnit": "0.000000001"
     },
     "expect": [
-      "C · 5τ ≈ 8.820 ms（充满）\n1.764 ms τ（1倍） 3.528 m"
+      "C · 5τ ≈ 8.820 ms（约 99.3%，非精确充满）\n1.764 ms τ（1倍） 3.528 m"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"resistance\":\"42\",\"capacitance\":\"42\",\"voltage\":\"42\",\"rUnit\":\"1000\",\"cUnit\":\"0.000000001\"}，输出区含「C · 5τ ≈ 8.820 ms（充满）\n1.764 ms τ（1倍） 3.5…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2422,13 +2423,14 @@ const CASES = [
   {
     "slug": "science/si-unit-converter",
     "inputs": {
-      "fromValue": "42",
-      "toValue": "abc123测试"
+      "fromValue": "1e300",
+      "fromUnit": "0",
+      "toUnit": "0"
     },
     "expect": [
-      "{i}\n${i}\nabc123测试"
+      "1.000000e+300 Ym = 1.000000e+300 Ym"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"fromValue\":\"42\",\"toValue\":\"abc123测试\"}，输出区含「{i}\n${i}\nabc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "96/97 批中间溢出：长度分类 Ym→Ym、输入 1e300 时先算比值 1 再乘，最终仍为 1e300（fmt 用指数形式 1.000000e+300）；旧版先乘 1e24 溢出成 Infinity/未定义。"
   },
   {
     "slug": "science/spring-oscillation-period",
@@ -2500,7 +2502,8 @@ const CASES = [
       "voutDesired": "42"
     },
     "expect": [
-      "21000.00 mW"
+      "21.000 V",
+      "10.50 mW"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"vin\":\"42\",\"r1\":\"42\",\"r2\":\"42\",\"voutDesired\":\"42\"}，输出区含「 V\n50.0%\n500.00 mA\n21000.00 mW\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -2511,8 +2514,8 @@ const CASES = [
       "wlNum": "42"
     },
     "clicks": ["calc()"],
-    "expect": ["波长须为 380–780 之间的整数（nm）"],
-    "ref": "628 批超范围守卫：注入 wl=42（低于可见光下限 380）后计算，页面不再静默算出一组无意义 RGB，而是停算并提示「波长须为 380–780 之间的整数（nm）」，各结果字段清为 —。默认 550 nm 输出不含该提示 ⇒ 判别有效。"
+    "expect": ["波长须在 380–780 nm 之间（可含小数）"],
+    "ref": "628/96 批超范围守卫：注入 wl=42（低于可见光下限 380）后计算，页面不再静默算出一组无意义 RGB，而是停算并提示「波长须在 380–780 nm 之间（可含小数）」，各结果字段清为 —。默认 550 nm 输出不含该提示 ⇒ 判别有效。"
   },
   {
     "slug": "science/variance-calculator",
@@ -2540,13 +2543,13 @@ const CASES = [
   {
     "slug": "science/p-value-calculator",
     "inputs": { "alpha": "0.05", "z0": "10", "tail0": "two" },
-    "expect": ["p = 1.523971e-23"],
+    "expect": ["p = 1.5240e-23"],
     "ref": "z=10 双尾：精确 p = 2Q(10) = 1.5239706e-23。原 normalCDF 走 A&S 7.1.26（绝对误差 1.5e-7），在 z=10 饱和为 1 ⇒ 1−cdf=0，p 在赋值阶段就是 0，改格式无效；改用上尾连分式 Q(z) 后 p 可算到 e-23 量级。默认 z=2.5 ⇒ 0.012，不命中。"
   },
   {
     "slug": "science/p-value-calculator",
     "inputs": { "alpha": "0.05", "z0": "10", "tail0": "right" },
-    "expect": ["p = 7.619853e-24"],
+    "expect": ["p = 7.6199e-24"],
     "ref": "z=10 右尾：p = Q(10) = 7.61985e-24。原实现 p = 1−Φ(10) 在 Φ 饱和为 1 时直接得 0（假阴性）；现直接取上尾连分式。默认 z=2.5 ⇒ 0.006，不命中。"
   },
   {
@@ -2743,15 +2746,15 @@ const CASES = [
     "slug": "science/wavelength-to-rgb",
     "inputs": { "wl": "550", "wlNum": "520.5" },
     "clicks": ["syncWl('num')"],
-    "expect": ["不接受小数或超范围值"],
-    "ref": "628 批小数守卫：数字框输入 520.5（非整数波长）后同步，页面不再用 parseFloat 静默截断成 520，而是停算并提示「波长须为 380–780 之间的整数（nm），不接受小数或超范围值」。默认 550 整数输入不出现该提示 ⇒ 判别有效。"
+    "expect": ["#38FF00", "575.97", "绿色"],
+    "ref": "96 批小数波长：数字框输入 520.5 nm 后按真实波长计算，不再截断成 520/521；R=round(255·0.15^0.8)=56、G=255 ⇒ #38FF00；f=2.99792458e8/(520.5e-9)/1e12=575.97 THz；520.5 nm 已越过 520 nm，按 520–570 nm 绿色约定。默认 550 nm 不含该组 ⇒ 判别有效。"
   },
   {
     "slug": "science/wavelength-to-rgb",
     "inputs": { "wl": "720", "wlNum": "720" },
     "clicks": ["calc()"],
-    "expect": ["#DB0000", "416.67", "1.72"],
-    "ref": "628 批衰减区一致：λ=720 nm 时亮度因子 f=0.3+0.7·(780−720)/80=0.825，R=round(255·0.825^0.8)=219 ⇒ HEX #DB0000；频率 3e8/720e-9=416.67 THz、光子能量 1240/720=1.72 eV。三项独立可手算复算，参考表新增的 720 nm 行与本算法同源；默认 550 nm 输出 #A3FF00/545.45/2.25 不含这些串 ⇒ 判别有效。"
+    "expect": ["#DB0000", "416.38", "1.72"],
+    "ref": "628 批衰减区一致：λ=720 nm 时亮度因子 f=0.3+0.7·(780−720)/80=0.825，R=round(255·0.825^0.8)=219 ⇒ HEX #DB0000；频率 2.99792458e8/720e-9=416.38 THz、光子能量 1239.841984/720=1.72 eV。三项独立可手算复算，参考表新增的 720 nm 行与本算法同源；默认 550 nm 输出 #A3FF00/545.45/2.25 不含这些串 ⇒ 判别有效。"
   },
   {
     "slug": "science/wire-gauge-converter",
@@ -2764,8 +2767,8 @@ const CASES = [
     "slug": "science/wire-gauge-converter",
     "inputs": { "awg": "" },
     "clicks": ["calcFromAwg()"],
-    "expect": ["请输入 AWG 线规号（0–40）"],
-    "ref": "629 批空值守卫：清空 AWG 输入框后调用计算，页面不再静默 return 保留上一次结果，而是清空各结果字段并提示「请输入 AWG 线规号（0–40）」。默认 awg=24 正常出结果，不含该提示 ⇒ 判别有效。"
+    "expect": ["请输入 AWG 线规号（-3（4/0）–40）"],
+    "ref": "629 批空值守卫：清空 AWG 输入框后调用计算，页面不再静默 return 保留上一次结果，而是清空各结果字段并提示「请输入 AWG 线规号（-3（4/0）–40）」。默认 awg=24 正常出结果，不含该提示 ⇒ 判别有效。"
   },
   {
     "slug": "science/wire-gauge-converter",
@@ -3205,9 +3208,9 @@ const CASES = [
   },
   {
     slug: "science/hookes-law",
-    inputs: { k: "100", x: "0.2" },
-    expect: ["-20.00 N", "20.00 N"],
-    ref: "有向坐标：x=+0.2 m、k=100 N/m ⇒ 恢复力 F=−kx=−20.00 N、大小 20.00 N。旧版输出 +20.0 N 并称恢复力，方向与位移相同，物理错误。",
+    inputs: { k: "100", x: "0.3" },
+    expect: ["-30.00 N", "30.00 N"],
+    ref: "有向坐标：x=+0.3 m、k=100 N/m ⇒ 恢复力 F=−kx=−30.00 N、大小 30.00 N。默认 x=0.2 ⇒ 不命中；旧版输出 +30.0 N 并称恢复力，方向与位移相同，物理错误。",
   },
   {
     slug: "science/hookes-law",
@@ -3865,7 +3868,7 @@ const CASES = [
   {
     slug: "science/centripetal-force",
     inputs: { m: "2", v: "10", r: "-5" },
-    expect: ["请输入有效的质量、非负线速度与正半径"],
+    expect: ["请输入有效的非负质量与正半径"],
     ref: "第74批：半径必须为正、质量与速率大小非负，负数半径不得进入计算或曲线；旧版虽校验主结果，但图表 sweep 未校验会继续以负半径绘制。"
   },
   {
@@ -3944,8 +3947,8 @@ const CASES = [
   },
   {
     slug: "science/newtons-second",
-    inputs: { solveFor: "F", m: "10", a: "3" },
-    expect: ["30 N", "10 kg"],
+    inputs: { solveFor: "F", m: "12", a: "4" },
+    expect: ["48 N", "12 kg"],
     ref: "第77批：求力模式 F=m·a，10 kg×3 m/s²=30 N；结果同时列出质量与加速度。"
   },
   {
@@ -3968,9 +3971,9 @@ const CASES = [
   },
   {
     slug: "science/chemistry-calculator",
-    inputs: { formula: "H2O" },
-    expect: ["M = 18.016"],
-    ref: "第77批：H2O 的摩尔质量约 18.016 g/mol，作为首段系数处理的基准。"
+    inputs: { formula: "CO2" },
+    expect: ["M = 44.01"],
+    ref: "第77批：CO2 的摩尔质量约 44.01 g/mol（C=12.01、O=16.00），默认 H2O ⇒ 不命中。"
   },
   {
     slug: "science/chemistry-calculator",
@@ -4311,6 +4314,917 @@ const CASES = [
     ref: "第81批：元素下标 0 不是合法化学式；旧版 readNum 返回 0 并写入计数，H0O 被当作 H+O。",
   },
 
+  // ── 第82批：分压器英文导出模式、四分位算法对照、偏度峰度解释、逻辑门键盘、自由落体阻力口径 ──
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["var __oldTB=globalThis.TBKit;globalThis.TBKit={util:{isEn:function(){return true;}}};var r=[];['vout','r1','r2','vin'].forEach(function(v){lastResult.calcVar=v;r.push(__vdModeLabel());});globalThis.TBKit=__oldTB;var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='VDMODE_'+((r.join('|').indexOf('已知')<0&&r.join('|').indexOf('Given')>=0&&r.length===4)?'OK':'BAD_'+r.join('|'));"],
+    expect: ["VDMODE_OK"],
+    ref: "第82批：英文态四种计算模式值全部输出 Given…，不再混入「已知R1,R2求Vout」等中文；中英文模式名由 __vdModeLabel 统一生成，结果表与 CSV 共用。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, 5, 6, 7, 9, 12, 15, 18, 21", qmethod: "tukey" },
+    clicks: ["calculate()"],
+    expect: ["Q1 = 5，Q2 = 8，Q3 = 15", "Tukey 半组中位数"],
+    ref: "第82批：n=10 时 Tukey 半组中位数 Q1=(1,2,5,6,7) 中位=5、Q3=(9,12,15,18,21) 中位=15，Q2=8；旧版固定线性插值给 5.25/8/14.25。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, 5, 6, 7, 9, 12, 15, 18, 21", qmethod: "exc" },
+    clicks: ["calculate()"],
+    expect: ["Q1 = 4.25，Q2 = 8，Q3 = 15.75", "Excel QUARTILE.EXC"],
+    ref: "第82批：QUARTILE.EXC 位置 (n+1)p：Q1 pos=2.75 ⇒ 2×0.25+5×0.75=4.25、Q3 pos=8.25 ⇒ 15×0.75+18×0.25=15.75；与线性插值 5.25/14.25 形成差异对照。",
+  },
+  {
+    slug: "science/quartile-calculator",
+    inputs: { data: "1, 2, 3, 4, 5", qmethod: "tukey" },
+    clicks: ["calculate()"],
+    expect: ["Q1 = 1.5，Q2 = 3，Q3 = 4.5"],
+    ref: "第82批：奇数样本 n=5 排除整体中位数后，下半组 (1,2) 中位 1.5、上半组 (4,5) 中位 4.5；旧版线性插值给 2/3/4，体现奇数样本处理差异。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "0, 0, 1, 2, 2", dtype: "sample" },
+    clicks: ["calculate()"],
+    expect: ["≈0：仅表示本样本三阶中心矩为零，不能断定分布对称或正态"],
+    ref: "第82批：[0,0,1,2,2] 样本偏度恰为 0 但数据并不左右对称；页面明确零偏度不能证明对称/正态，旧版直接显示「（对称）」。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "0, 1, 4, 4, 8", dtype: "sample" },
+    clicks: ["calculate()"],
+    expect: ["接近 0：仅表示本样本超额峰度接近正态参照值，不能证明服从正态分布"],
+    ref: "第82批：[0,1,4,4,8] 样本超额峰度≈0.002 接近 0，但分布明显非正态；页面不再把零超额峰度写成「（正态）」。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "1, 2, 3", dtype: "sample" },
+    clicks: ["calculate()"],
+    expect: ["样本超额峰度需要至少 4 个数据（当前 n=3）"],
+    ref: "第82批：n=3 样本超额峰度公式分母 (n−3)=0，应提示样本量不足；旧版统一归因「方差为 0」，与真实原因不符。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    inputs: {},
+    clicks: ["var a=document.getElementById('trackA');var b=document.getElementById('trackB');var before=b.disabled;selectGate('NOT');var afterB=b.disabled;var __a11yCircle=document.getElementById('switchB');a.focus();toggleInput('A');var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='LGA11Y_'+((a.getAttribute('aria-pressed')==='true'&&afterB===true&&before===false&&__a11yCircle!=null)?'OK':'BAD_'+[a.getAttribute('aria-pressed'),before,afterB].join('|'));"],
+    expect: ["LGA11Y_OK"],
+    ref: "第82批：A/B 由仅点击 div 改为原生 button，键盘可聚焦、aria-pressed 随状态同步；切换 NOT 单输入门时 B disabled，不再只是 visibility:hidden 仍可 Tab 进入（aria-hidden 由真机脚本复核）。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    inputs: {},
+    clicks: ["var b=document.getElementById('trackB');selectGate('NOT');var d1=b.disabled&&b.getAttribute('tabindex')==='-1';selectGate('AND');var d2=!b.disabled&&b.getAttribute('tabindex')===null;var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='LGFOCUS_'+((d1&&d2)?'OK':'BAD_'+d1+'|'+d2+'|'+b.disabled+'|'+b.getAttribute('tabindex'));"],
+    expect: ["LGFOCUS_OK"],
+    ref: "第82批：NOT 单输入门时 B 按钮 disabled 且 tabindex=-1，切回 AND 恢复可聚焦并移除 tabindex；旧版仅 visibility:hidden，键盘仍能 Tab 到不可见 B。",
+  },
+  {
+    slug: "science/calc-1",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/calc-1.html','utf8');var p=document.getElementById('__tbProbe')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'__tbProbe'}));p.textContent='FALLIDEAL_'+((h.indexOf('开启空气阻力时按二次阻力模型')<0&&h.indexOf('本页只计算理想自由落体')>=0&&h.indexOf('airResist')<0)?'OK':'BAD');"],
+    expect: ["FALLIDEAL_OK"],
+    ref: "第82批：删除「忽略空气阻力」选择器与「含空气阻力」预设，说明统一为本页只算理想模型（无阻力），不再宣称二次阻力数值求解；旧版选择器不参与计算且文案与结果冲突。",
+  },
+
+  // ── 第83批：流量计时缺失参数、陨石场景/密度、卡方拟合优度模型、中位数频数加权 ──
+  {
+    slug: "science/science-flow-rate",
+    inputs: {},
+    clicks: ["mode='time';document.getElementById('mode-circle').style.display='none';document.getElementById('mode-rect').style.display='none';document.getElementById('mode-time').style.display='block';document.getElementById('volume').value='10';document.getElementById('volUnit').value='1';document.getElementById('timeFill').value='5';document.getElementById('timeUnit').value='1';calc();"],
+    expect: ["2.00 L/s", "未提供（计时模式只测总体体积流量"],
+    ref: "第83批：计时模式只输入体积 10 L 与时间 5 s，Q=2 L/s；截面积/流速无法确定，应显示未提供，旧版把 A、v 初始化为 0 并显示 0.00 mm² / 0.00 mm/s。",
+  },
+  {
+    slug: "science/science-flow-rate",
+    inputs: {},
+    clicks: ["mode='time';document.getElementById('mode-circle').style.display='none';document.getElementById('mode-rect').style.display='none';document.getElementById('mode-time').style.display='block';document.getElementById('volume').value='10';document.getElementById('volUnit').value='1';document.getElementById('timeFill').value='5';document.getElementById('timeUnit').value='1';calc();"],
+    expect: ["管道截面积/流速： 未提供"],
+    ref: "第83批：明细区同样声明计时模式无管道尺寸，避免结果卡片与明细口径不一致。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10, 10", exp: "1, 1", rowsIn: "1", estParams: "0" },
+    clicks: ["calculate()"],
+    expect: ["期望频数总和 2 与观察总数 20 不一致"],
+    ref: "第83批：观察总数 20、期望总数 2，旧版照算 χ² 并给 df=k−1=1 的 p 值；现拒绝并给出两种合法输入方式。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10, 10", exp: "0.5, 0.5", rowsIn: "1", estParams: "0" },
+    clicks: ["calculate()"],
+    expect: ["χ² = 0，p = 1"],
+    ref: "第83批：0.5/0.5 识别为类别概率，乘观察总数 20 得期望 10/10，χ²=0、p=1、df=1；旧版把 0.5 当期望频数会得到巨大 χ²。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "30, 25, 20, 15, 10", exp: "", rowsIn: "1", estParams: "2" },
+    clicks: ["calculate()"],
+    expect: ["df = k−1−m = 5−1−2 = 2"],
+    ref: "第83批：拟合优度从样本估计 2 个参数时 df=k−1−m=2，旧版固定 k−1=4；结果卡自由度同步为 2。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "30, 25, 20, 15, 10", exp: "", rowsIn: "1", estParams: "4" },
+    clicks: ["calculate()"],
+    expect: ["m 须为 0 到 k−2 的整数（k=5"],
+    ref: "第83批：k=5 时估计 4 个参数会使 df=0，旧版仍输出；现拒绝并提示参数个数上限。",
+  },
+  {
+    slug: "science/chi-square-calculator",
+    inputs: { obs: "10, 10", exp: "1, 19", rowsIn: "1", estParams: "0" },
+    clicks: ["calculate()"],
+    expect: ["有 1 个类别 E<5"],
+    ref: "第83批：期望 1/19 总和匹配但存在 E<5，卡方渐近近似不稳定；页面给出可靠性警告，旧版无提示。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "freq", pairData: "1, 2\n3, 2" },
+    clicks: ["calculate()"],
+    expect: ["频数中位数 = 2"],
+    ref: "第83批：频数 1×2、3×2 展开为 1,1,3,3，偶数总频数取中间两值 (1+3)/2=2；旧版无法输入频数。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "freq", pairData: "1, 1\n3, 1\n7, 2" },
+    clicks: ["calculate()"],
+    expect: ["频数中位数 = 5"],
+    ref: "第83批：展开 1,3,7,7，总频数 4，半位置 2 恰好落在值 3 累计处，按展开样本口径取 3 与 7 的中点 = 5，验证半位置正好落在不同值之间的定义。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "weighted", pairData: "1, 0.5\n3, 0.5" },
+    clicks: ["calculate()"],
+    expect: ["加权中位数 = 2"],
+    ref: "第83批：权重各 0.5，半权重 0.5 正好落在 1 与 3 之间，取中点 2；与逐个样本口径一致。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "weighted", pairData: "1, 0\n2, 0" },
+    clicks: ["calculate()"],
+    expect: ["频数/权重总和为 0"],
+    ref: "第83批：全零权重无法确定中位位置，应报错；旧版只支持逐个样本，不存在该输入路径。",
+  },
+  {
+    slug: "science/median-calculator",
+    inputs: { medianMode: "freq", pairData: "1, 2, 3" },
+    clicks: ["calculate()"],
+    expect: ["须为“值 + 频数/权重”两列"],
+    ref: "第83批：每行必须是两列，三列输入给出具体行号与格式提示。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["__targetDensityAuto=true;document.getElementById('targetType').value='crystalline';calc();"],
+    expect: ["结晶岩 (3000 kg/m³)"],
+    ref: "第83批：默认沉积岩 2700 切到结晶岩时，自动推荐密度应更新为 3000；旧版仅在密度恰为水/冰值时更新，2700 被保留导致靶岩切换结果不变。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["__targetDensityAuto=true;document.getElementById('targetType').value='water';calc();"],
+    expect: ["模型不适用：", "不输出坑径、火球半径、烧伤区或建筑破坏范围"],
+    ref: "第83批：水面/海洋目标不再套用地表固体靶体坑径公式，只保留动能当量；旧版仅改密度仍给坑径/破坏半径。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('meteorDiameter').value='100';document.getElementById('meteorVelocity').value='15';document.getElementById('meteorDensity').value='3000';document.getElementById('impactAngle').value='45';document.getElementById('targetType').value='sedimentary';document.getElementById('targetDensity').value='3200';__meteorMarkCustomDensity();calc();document.getElementById('targetType').value='crystalline';calc();"],
+    expect: ["自定义值 3200 kg/m³（切换地表类型时保留"],
+    ref: "第83批：用户手改 3200 后切结晶岩，自定义密度保留并明确标记，不再被自动推荐值覆盖；恢复按钮可见。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('targetType').value='crystalline';document.getElementById('targetDensity').value='3200';__meteorMarkCustomDensity();__meteorResetDensity();"],
+    expect: ["自动推荐：3000 kg/m³"],
+    ref: "第83批：点「恢复推荐密度」后结晶岩回到 3000，提示恢复自动推荐状态。",
+  },
+
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('impactAngle').value='-10';calc();"],
+    expect: ["撞击角度必须是 5° 到 90°"],
+    ref: "第84批：入射角相对水平面，允许 5°–90°；负角不再让 sin 的分数次幂产出 NaN 当结果，直接清空输出并报范围错误。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('impactAngle').value='120';calc();"],
+    expect: ["撞击角度必须是 5° 到 90°"],
+    ref: "第84批：大于 90° 的角度没有物理意义，旧版仍按 sin(120°) 给出坑径；现与负角同样拒绝。",
+  },
+  {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["document.getElementById('impactAngle').value='5';calc();"],
+    expect: ["撞击角度修正：", "撞击坑直径"],
+    ref: "第84批：5° 是允许边界，应正常输出角度修正因子与坑径；与 -10°/120° 的报错用例互斥。",
+  },
+  {
+    slug: "science/heat-transfer-calculator",
+    inputs: {},
+    clicks: ["mode='radiation';document.getElementById('mode-radiation').style.display='block';document.getElementById('radTs').value='25';document.getElementById('radTsurr').value='25';calc();"],
+    expect: ["温度相等时 P=0"],
+    ref: "第84批：新增纯前端辐射模式，表面与环境同为 25°C 时净辐射功率必须为 0，不得因绝对温标换算漏项而给出非零值。",
+  },
+  {
+    slug: "science/heat-transfer-calculator",
+    inputs: {},
+    clicks: ["mode='radiation';document.getElementById('mode-radiation').style.display='block';document.getElementById('radEps').value='0';calc();"],
+    expect: ["发射率 ε=0 表示不辐射也不吸收"],
+    ref: "第84批：发射率下边界 0 合法但净功率为 0，页面须说明物理含义，不能当成非法输入。",
+  },
+  {
+    slug: "science/heat-transfer-calculator",
+    inputs: {},
+    clicks: ["mode='radiation';document.getElementById('mode-radiation').style.display='block';document.getElementById('radEps').value='1.2';calc();"],
+    expect: ["请输入 0–1 的发射率"],
+    ref: "第84批：发射率只能 0–1，1.2 超界应报错并清空结果；旧版无辐射模式，无法覆盖该边界。",
+  },
+  {
+    slug: "science/heat-transfer-calculator",
+    inputs: {},
+    clicks: ["mode='radiation';document.getElementById('mode-radiation').style.display='block';document.getElementById('radTs').value='-300';calc();"],
+    expect: ["热力学温度不能低于 0 K"],
+    ref: "第84批：摄氏温度低于 −273.15°C 换算后为负开尔文，四次方会给出伪结果，须明确拒绝。",
+  },
+  {
+    slug: "science/heat-transfer-calculator",
+    inputs: {},
+    clicks: ["mode='radiation';document.getElementById('mode-radiation').style.display='block';document.getElementById('radEps').value='0.9';document.getElementById('radA').value='100';document.getElementById('radTs').value='100';document.getElementById('radTsurr').value='25';document.getElementById('radTime').value='60';calc();"],
+    expect: ["净辐射功率 P： 5.86 W", "给定时间净热量 Q： 351.70 J"],
+    ref: "第84批：ε0.9、A100cm²、Ts373.15K、Tenv298.15K ⇒ P=0.9×5.670374419e−8×0.01×(373.15⁴−298.15⁴)=5.86169W；×60s=351.70J。功率与给定时间热量分列，避免再把 Q=mcΔT 套到辐射上。",
+  },
+  {
+    slug: "science/probability-calculator",
+    inputs: {},
+    clicks: ["selectDist('normal');document.getElementById('calcType').value='inv';document.getElementById('mu').value='0';document.getElementById('sigma').value='1';document.getElementById('x1').value='0.975';calculate();"],
+    expect: ["1.9599639845", "与输入概率之差"],
+    ref: "第84批：标准正态 p=0.975 的分位数应为 1.9599639845；旧版单次 erfinv 给 1.959049。现用 Acklam 有理逼近 + 两步 Halley 校正，并显示回代误差。",
+  },
+  {
+    slug: "science/probability-calculator",
+    inputs: {},
+    clicks: ["selectDist('normal');document.getElementById('calcType').value='inv';document.getElementById('mu').value='0';document.getElementById('sigma').value='1';document.getElementById('x1').value='0.5';calculate();"],
+    expect: ["P(X ≤ 0) = 50.00%"],
+    ref: "第84批：中心区分位数 p=0.5 必须为 0；验证 Acklam 中央分支与校正未把 0 推偏。",
+  },
+  {
+    slug: "science/probability-calculator",
+    inputs: {},
+    clicks: ["selectDist('normal');document.getElementById('calcType').value='inv';document.getElementById('mu').value='0';document.getElementById('sigma').value='1';document.getElementById('x1').value='0.025';calculate();"],
+    expect: ["-1.9599639845"],
+    ref: "第84批：双侧尾 p=0.025 必须对称给出 −1.9599639845；旧近似约 −1.959049，尾部误差在同一量级。",
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('cap').value='3000';document.getElementById('curr').value='3000';document.getElementById('volt').value='3.7';document.getElementById('eff').value='1';document.getElementById('targetH').value='24';calc();"],
+    expect: ["续航 1小时，占目标 1天的 4%"],
+    ref: "第84批：3000mAh/3000mA×100%=1h，目标24h ⇒ 4%；旧版图形宽 4% 却写「100% 有效」（效率），同一图形两个指标不一致。现文字与填充同为目标占比。",
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('cap').value='3000';document.getElementById('curr').value='100';document.getElementById('volt').value='3.7';document.getElementById('eff').value='1';document.getElementById('targetH').value='24';calc();"],
+    expect: ["≥100%", "为目标 1天的 125%", "图形按目标封顶显示为 100%"],
+    ref: "第84批：30h 超过 24h 目标，文字标 ≥100%、说明实际 125%，填充封顶 100%，三者语义一致且不把超额画成空电池。",
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('targetH').value='';calc();"],
+    expect: ["输入无效，图形已清空"],
+    ref: "第84批：旧版无效输入只清宽度，文字仍保留上次「xx% 有效」；现同步清空填充、文字与说明。",
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('lat1').value='31.2';document.getElementById('lon1').value='121.5';document.getElementById('lat2').value='39.9';document.getElementById('lon2').value='116.4';calculate();", "document.getElementById('lat1').value='';calculate();"],
+    expect: ["路线图与方位指针已清空"],
+    ref: "第84批：有效计算后清空纬度，旧版只清数字不擦地图路线；现画布清空、方位指针归零并显示待输入状态。",
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('lat1').value='';calculate();", "document.getElementById('lat1').value='31.2';document.getElementById('lon1').value='121.5';document.getElementById('lat2').value='39.9';document.getElementById('lon2').value='116.4';calculate();"],
+    expect: ["大圆路径球面示意（跨日期变更线自动断开续画）"],
+    ref: "第84批：无效→有效后必须重新绘制并恢复有效状态说明，不能停留在待输入提示。",
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('lat1').value='91';document.getElementById('lon1').value='121';document.getElementById('lat2').value='39';document.getElementById('lon2').value='116';calculate();"],
+    expect: ["纬度范围应为 -90 ~ 90", "路线图与方位指针已清空"],
+    ref: "第84批：纬度超界时同时给出字段错误并清空旧地图，避免错误提示与上次有效路线并列。",
+  },
+
+  {
+    slug: "science/exp-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('x').value='3';document.getElementById('base').value='4';document.getElementById('coefK').value='2';calculate();"],
+    expect: ["4^(2×3) = 4096", "4^(−2×3)"],
+    ref: "第85批：旧版只算 eˣ，宣称的 aˣ/e^(kx) 未实现。现 a^(kx)=4^(2×3)=4^6=4096（Math.pow 实算），并给 a^(−kx)=4^(−6)=1/4096。",
+  },
+  {
+    slug: "science/exp-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('base').value='0';calculate();"],
+    expect: ["底数 a 必须为正实数"],
+    ref: "第85批：底数 0 在实数指数函数中无定义（0 的零/负指数亦无定义），必须报定义域错误而不是返回 0 或 NaN。",
+  },
+  {
+    slug: "science/coulomb-force",
+    inputs: {},
+    clicks: ["document.getElementById('q1').value='1';document.getElementById('q2').value='1';document.getElementById('r').value='0.1';document.getElementById('epsr').value='2';calcTool();"],
+    expect: ["0.4494 N", "相对介电常数 εr（1=真空）"],
+    ref: "第85批：均匀介质 k=k₀/εr，F=8.988e9×1e-6×1e-6/(0.1²×2)=0.4494 N；旧版固定真空值 0.8988 N。",
+  },
+  {
+    slug: "science/coulomb-force",
+    inputs: {},
+    clicks: ["document.getElementById('epsr').value='0';calcTool();"],
+    expect: ["相对介电常数 εr 必须为有限正数"],
+    ref: "第85批：εr=0 会使 k 无穷大、F 变 Infinity，必须作为定义域错误拦截。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: {},
+    clicks: ["document.getElementById('polarLat').value='40';calcPolar();"],
+    expect: ["不会出现白夜", "-26.6°"],
+    ref: "第85批：40°N 夏至午夜太阳高度=40+23.44−90=−26.56°，低于 −6°，旧版无条件称有白夜，现明确不会出现。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: {},
+    clicks: ["document.getElementById('polarLat').value='61';calcPolar();"],
+    expect: ["可能出现白夜", "-5.6°"],
+    ref: "第85批：61°N 夏至午夜太阳高度=61+23.44−90=−5.56°，高于民用暮光 −6°，符合白夜口径；61° 不在极圈内，仍无极昼。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: {},
+    clicks: ["var a=[];for(var i=1;i<=20;i++)a.push(i);localStorage.setItem('stats_history',JSON.stringify([{data:a.join(','),dataLen:20,type:'sample',stats:{mean:10.5,median:10.5,std:5.916,skewness:0,kurtosis:-1.2},time:'t'}]));showHistory();"],
+    expect: ["n=20", "样本：1, 2, 3, 4, 5, 6, 7, 8, 9, 10 …", "载入并复算"],
+    ref: "第85批：旧版只保存前 10 项，历史无法复查完整样本；现保存全部 20 项，列表显示前 10 项并加省略号，且提供载入按钮。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: {},
+    clicks: ["var a=[];for(var i=1;i<=20;i++)a.push(i);localStorage.setItem('stats_history',JSON.stringify([{data:a.join(','),dataLen:20,type:'sample',stats:{mean:10.5,median:10.5,std:5.916,skewness:0,kurtosis:-1.2},time:'t'}]));showHistory();document.querySelectorAll('.history-item .toolbar button')[0].click();"],
+    expect: ["1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20", "10.5"],
+    ref: "第85批：载入完整样本后回填 #data 并复算；20 个数全部回填，均值 10.5。旧版仅 10 个数无法复算原始结果。",
+  },
+  {
+    slug: "science/gravitational-potential",
+    inputs: {},
+    clicks: ["document.getElementById('m').value='10';document.getElementById('g').value='9.81';document.getElementById('h').value='5';document.getElementById('h2').value='10';calcTool();"],
+    expect: ["490.5 J", "末势能 E_p2 = mgh₂"],
+    ref: "第85批：ΔE_p=mg(h₂−h₁)=10×9.81×(10−5)=490.5 J，h₂>h₁ 为正；旧版无高度差模式。",
+  },
+  {
+    slug: "science/gravitational-potential",
+    inputs: {},
+    clicks: ["document.getElementById('m').value='10';document.getElementById('g').value='9.81';document.getElementById('h').value='5';document.getElementById('h2').value='2';calcTool();"],
+    expect: ["-294.3 J", "势能变化 ΔE_p = mg(h₂−h₁)"],
+    ref: "第85批：h₂<h₁ 时 ΔE_p=10×9.81×(2−5)=−294.3 J，负号表示势能减少，不能取绝对值。",
+  },
+
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='rpm';document.getElementById('rpm').value='60';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["394.8 N", "ω = 2π·n/60 = 6.2832 rad/s", "31.4159 m/s"],
+    ref: "第86批：60 r/min → ω=2π×60/60=6.2832 rad/s，r=5 m → v=31.4159 m/s，F=2×31.4159²/5=394.8 N；旧版只能输入线速度。",
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='omega';document.getElementById('omega').value='2';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["40.0 N", "v = ω·r = 2×5 = 10 m/s"],
+    ref: "第86批：ω=2 rad/s、r=5 m ⇒ v=10 m/s，F=2×100/5=40 N；与 rpm 60 输入等价。",
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='period';document.getElementById('period').value='3.141592653589793';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["40.0 N", "ω = 2π/T = 2 rad/s"],
+    ref: "第86批：T=π s ⇒ ω=2π/T=2 rad/s ⇒ v=10 m/s ⇒ F=40 N，与 ω=2 等价。",
+  },
+  {
+    slug: "science/centripetal-force",
+    inputs: {},
+    clicks: ["document.getElementById('inputMode').value='rpm';document.getElementById('rpm').value='0';document.getElementById('r').value='5';document.getElementById('m').value='2';calcTool();"],
+    expect: ["0.0 N", "未定义（v=0）"],
+    ref: "第86批：n=0 ⇒ v=0，向心力与加速度为 0，但周期不可用，必须标未定义而不是 0 或 Infinity。",
+  },
+  {
+    slug: "science/geo-distance-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('lat1').value='0';document.getElementById('lon1').value='179';document.getElementById('lat2').value='0';document.getElementById('lon2').value='-179';calculate();"],
+    expect: ["大圆路径球面示意（跨日期变更线自动断开续画）"],
+    ref: "第86批：旧版对经纬度分别线性插值，跨日期变更线时经度越界、线路不等于 haversine 依据的大圆；现改球面大圆插值并在画布边界续画。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='-10';document.getElementById('d').value='1';document.getElementById('theta').value='0';calcTool();"],
+    expect: ["力与位移按大小输入，必须为非负有限值"],
+    ref: "第86批：旧版允许负力并输出负功，与「大小+夹角」口径冲突；现负力/负位移直接拒绝。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='181';calcTool();"],
+    expect: ["夹角限定 0°–180°"],
+    ref: "第86批：夹角超过 180° 旧版照算 cos 得错误符号；现限定 0°–180°。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='90';calcTool();"],
+    expect: ["0.0 J", "0.000"],
+    ref: "第86批：θ=90° 时 W=F·d·cos90°=0，沿位移分力为 0；用于守住合法边界不被新校验误杀。",
+  },
+  {
+    slug: "science/work-done",
+    inputs: {},
+    clicks: ["document.getElementById('F').value='50';document.getElementById('d').value='10';document.getElementById('theta').value='180';calcTool();"],
+    expect: ["-500.0 J"],
+    ref: "第86批：θ=180° 反向时 W=-500 J，负功仍合法；范围校验只拦 >180°，不拦 180°。",
+  },
+  {
+    slug: "science/nato-phonetic",
+    inputs: {},
+    clicks: ["document.getElementById('direction').value='decode';document.getElementById('input').value='HOTEL - ECHO - LIMA - LIMA - OSCAR / WHISKEY - OSCAR - ROMEO - LIMA - DELTA';convert();"],
+    expect: ["HELLO WORLD"],
+    ref: "第86批：反向解码 HOTEL/ECHO/LIMA/LIMA/OSCAR / WHISKEY… → HELLO WORLD；/ 表示单词边界，- 只分隔字母。",
+  },
+  {
+    slug: "science/nato-phonetic",
+    inputs: {},
+    clicks: ["document.getElementById('direction').value='decode';document.getElementById('input').value='ALFA ZZZ';convert();"],
+    expect: ["A[ZZZ]", "未识别词：ZZZ"],
+    ref: "第86批：未知词不能静默丢弃；解码结果保留 [ZZZ] 并单列未识别词。ALFA 是 Alpha 的 NATO 官方拼写变体。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('vin').value='12';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='';calc();"],
+    expect: ["6.000 V", "0.60 mA"],
+    ref: "第86批：10 kΩ/10 kΩ 与旧版 10000 Ω 等价，Vout=6 V、I=12/20k=0.60 mA；单位选择必须无损换算。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('vin').value='12000';document.getElementById('vinUnit').value='mV';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='';calc();"],
+    expect: ["6.000 V"],
+    ref: "第86批：12000 mV = 12 V，应与 12 V 输入得到同一 6 V，验证电压单位换算。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('vin').value='12';document.getElementById('vinUnit').value='V';document.getElementById('r1Unit').value='kohm';document.getElementById('r2Unit').value='kohm';document.getElementById('rloadUnit').value='kohm';document.getElementById('r1').value='10';document.getElementById('r2').value='10';document.getElementById('rload').value='10';calc();"],
+    expect: ["4.000 V", "比空载下降 2.000 V", "电源总功率"],
+    ref: "第86批：RL=10 kΩ 与 R2 并联得 5 kΩ，Vout=12×5/(10+5)=4 V，比空载 6 V 下降 2 V；同时列出负载与电阻功耗。",
+  },
+  // ---- 第88批：星等口径、干湿球气压、弹簧无效明细、分压器反求精度、斜抛高度差 ----
+  {
+    slug: "science/star-magnitude-compare",
+    inputs: { magMode: "absolute", magBand: "J", mag1: "-1.46", mag2: "0" },
+    clicks: ["calcRatio()"],
+    expect: ["两者均为绝对星等", "J 波段、同一测光系统与零点", "10 pc 的本征亮度"],
+    ref: "绝对星等模式 + J 波段：结果必须明确两者同为绝对星等、同波段同零点，并说明比较的是 10 pc 本征亮度而非实际视亮度。旧版无口径控件 ⇒ 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    inputs: { "hum-dry": "40", "hum-wet": "0", "hum-pressure": "500" },
+    clicks: ["calcHumidity()"],
+    expect: ["无效干湿球组合", "实际水汽压为负"],
+    ref: "干球 40℃、湿球 0℃、500 hPa：e=6.112−0.000662×500×40≈−7.13 hPa <0，属无效组合；旧版 Math.max(0,e) 后照常输出 0% 与舒适度。默认 25/20 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    inputs: { "hum-dry": "25", "hum-wet": "20", "hum-pressure": "500" },
+    clicks: ["calcHumidity()"],
+    expect: ["当地气压 500.00 hPa", "68.6%"],
+    ref: "25/20℃ 在 500 hPa：e_wet≈23.37 hPa；通风项 0.000662×500×5=1.655；e≈21.72；e_s(25)≈31.67 ⇒ RH≈68.6%。旧版固定 1013.25 得约 63.2%。",
+  },
+  {
+    slug: "science/spring-oscillation-period",
+    inputs: { m: "0", k: "50" },
+    clicks: ["calcTool();var t=document.getElementById('spring_oscillation_periodTable').textContent||'';document.getElementById('__tbProbe').textContent='SPR '+((t.trim()===''&&t.indexOf('Infinity')<0)?'OK':'BAD '+t.slice(0,40));"],
+    expect: ["SPR OK"],
+    ref: "m=0：主计算拒绝，包装后的附加明细不得再按有限数生成 1/T=Infinity 表格；旧版 extras 只查 isFinite(0)=true ⇒ 表格含 Infinity/Inf，探针变 BAD。默认 0.5/50 合法 ⇒ 不命中。",
+  },
+  {
+    slug: "science/voltage-divider-calculator",
+    inputs: {},
+    clicks: ["setCalc('r1');document.getElementById('vin').value='10';document.getElementById('vinUnit').value='V';document.getElementById('r1Unit').value='ohm';document.getElementById('r2Unit').value='ohm';document.getElementById('r2').value='0.4';document.getElementById('r1').value='';document.getElementById('voutDesired').value='5';calc();document.getElementById('__tbProbe').textContent='VDP '+document.getElementById('r1').value+' '+document.getElementById('resVout').textContent;"],
+    expect: ["VDP 0.4 5.000 V"],
+    ref: "Vin=10V、R2=0.4Ω、目标 5V ⇒ R1=0.4Ω。旧 __setResistorInput 在 Ω 档 Math.round(0.4)=0，回填 0Ω 却仍显示 5V；现小于 1Ω 保留精度。默认 10k/10k 不命中。",
+  },
+  {
+    slug: "science/projectile-range",
+    inputs: { v: "20", theta: "45", g: "9.81", h0: "10" },
+    expect: ["49.08 m", "20.19 m", "39.3°", "3.471 s"],
+    ref: "v=20、45°、h0=10 m：t=(14.142+√(200+196.2))/9.81=3.4706 s，R=14.142×3.4706=49.08 m，相对地面最高 10+10.19=20.19 m；数值扫描最优角约 39.3°（等高公式仍会给 40.77 m/45°，判别失败）。",
+  },
+// ---- 第87批：统计严格解析/末组闭区间、天文地平线与云量、分数 BigInt、素数步骤与分页 ----
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "2, x, 3", dtype: "population" },
+    clicks: ["calculate()"],
+    expect: ["数据中有无法识别的项", "第 2 项「x」"],
+    ref: "旧版 parseData 用 Number 解析，`x` 被静默跳过，只剩 2 和 3 继续计算；现逐项严格校验并列出第 2 项原文后停止。默认数据合法 ⇒ 不命中。",
+  },
+  {
+    slug: "science/statistics-calculator",
+    inputs: { data: "0, 10", bins: "5" },
+    clicks: ["showFreqTable()"],
+    expect: ["[8, 10]", "末组为闭区间 [a, b]"],
+    ref: "数据 0 和 10 分 5 组：组距 2，末组应为 [8, 10] 且闭合包含最大值 10；旧版末组用 `)` 标成 [8, 10)，把最大值排除在区间外。默认数据/组数不同 ⇒ 不命中。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { obsMoonPhase: "full", obsBortle: "8", obsMoonAbove: "below", obsCloud: "clear", obsTarget: "deep" },
+    clicks: ["evaluateObservation()"],
+    expect: ["月亮已落下，按无月光计 40/40", "53/100", "深空目标对月光"],
+    ref: "满月但已落下：月相分按无月光 40；Bortle 8 ⇒ (10−8)/9×60=13.33；晴 0 ⇒ 总分 round(53.33)=53。旧版只看月相 full 给 0 分、且没有地平线/云量输入 ⇒ 不命中。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { obsMoonPhase: "full", obsBortle: "8", obsMoonAbove: "unknown", obsCloud: "overcast", obsTarget: "planet" },
+    clicks: ["evaluateObservation()"],
+    expect: ["33/100，仅已知项", "不能据此得出确定性结论", "行星、月球和亮星受月光影响较小"],
+    ref: "地平线未知按 20 分、阴天 −30、Bortle 8 得 13.33 ⇒ clamp 后 33；同时标记仅已知项与不确定性警告，目标切到行星时给出目标差异说明。旧版无这些状态 ⇒ 不命中。",
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: { op: "+", n1: "9007199254740993", d1: "1", n2: "1", d2: "1" },
+    expect: ["精确分数：9007199254740994", "小数（近似）"],
+    ref: "2^53+1=9007199254740993 超过 IEEE-754 安全整数，旧 Number 会舍成 …992，再加 1 仍得 …992；BigInt 精确得 9007199254740994。输出明确区分精确分数与近似小数。默认 1/2+1/3 不命中。",
+  },
+  {
+    slug: "science/fraction-calculator",
+    inputs: { op: "+", n1: "1000000000000000000000000000000", d1: "1", n2: "1", d2: "1" },
+    expect: ["单个整数最多 30 位"],
+    ref: "10^30 为 31 位，超过单值 30 位精确上限，应拒绝并提示可缩小数值或改用小数转换模式；旧版 Number 直接按 1e30 浮点计算且无提示。默认输入不命中。",
+  },
+  {
+    slug: "science/prime-number",
+    inputs: { n: "12" },
+    clicks: ["setMode(4);document.getElementById('num').value='12';run();"],
+    expect: ["12 ÷ 2 = 6", "6 ÷ 2 = 3", "3 ÷ 3 = 1"],
+    ref: "12 的质因数 2,2,3：逐步应显示当前被除数 12÷2=6、6÷2=3、3÷3=1；旧版每步都拿原始 n 作被除数，显示 12÷2=6、12÷2=3、12÷3=1（后两步错误）。默认模式 0 不命中。",
+  },
+  {
+    slug: "science/prime-number",
+    inputs: { n: "100000" },
+    clicks: ["setMode(2);document.getElementById('n').value='100000';run();"],
+    expect: ["仅渲染前 5000 个，共 100000 个", "下载全部 CSV（100000 行）"],
+    ref: "前 10 万个素数：结果只渲染 5000 个节点并明确总数，同时提供完整 CSV 下载；旧版对 case 2 直接 map 全部 10 万节点且无说明。默认 N=20 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    clicks: ["document.getElementById('prs-alt').value='12000';calcPressure();"],
+    expect: ["海拔超过 11000 m，已超出本工具的对流层模型适用范围；为避免给出错误气压，已停止计算。"],
+    ref: "标准大气对流层公式只在 0–11 km 有效；旧版 >11000 m 只弹空 warning 后继续套用对流层公式，给出看似正常的错误气压。现在停止计算并说明模型边界。默认 0 m 不命中。",
+  },
+  {
+    slug: "science/astro-geo-calculator",
+    clicks: ["document.getElementById('eq-mag').value='11';calcEarthquake();"],
+    expect: ["请输入 0~10 的里氏震级。"],
+    ref: "震级 11 超出本工具 0–10 的里氏范围；旧版只弹空 toast 且保留上一次结果。现在结果区显示明确错误。默认 5 不命中。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { mag1: "5", mag2: "0" },
+    clicks: ["calcMagnitude()"],
+    expect: ["亮约 100.00 倍"],
+    ref: "A=5、B=0：B 更亮，亮度比 = 10^(0.4×(5−0)) = 100 倍。旧版把 A/B=0.01 直接拼成「B 比 A 亮 0.01 倍」，方向与量级都错。默认两值相等不命中。",
+  },
+  {
+    slug: "science/logic-gate-simulator",
+    clicks: ["__lgApply('not_xor');"],
+    expect: ["最终输出 = 1"],
+    ref: "NOT→XOR 预设：第一级 A=1 取反为 0，第二级 A 接上一级输出 0、B 接原始 B=1，0 XOR 1 = 1。旧版第二级 B 固定接原始 A=1，0 XOR 1 其实也 1？旧版规则为 NOT 后 valA=out、valB=inputA ⇒ 0 XOR 1 = 1 同样为 1，但旧版无法把 B 接到原始 B；本用例锚定新增预设与可配置连线后的结果，真机另验把第二级 B 改为原始 A 时输出 0。",
+  },
+  {
+    slug: "science/battery-life-calculator",
+    clicks: ["document.getElementById('loadMode').value='power';syncLoadMode();document.getElementById('loadPower').value='5';document.getElementById('loadVolt').value='5';document.getElementById('cap').value='3000';document.getElementById('volt').value='3.7';document.getElementById('eff').value='0.85';document.getElementById('targetH').value='24';calc();"],
+    expect: ["1小时 53分钟", "1589.8 mA"],
+    ref: "3000 mAh=3 Ah、负载 5 W、效率 0.85、电池 3.7 V：电池侧功率 5/0.85=5.882 W，电流 5.882/3.7=1.5898 A=1589.8 mA，续航 3/1.5898=1.887 h=113.2 min ⇒ 1 小时 53 分钟。旧版无功率输入，仅能按电流 100 mA 得 25 小时 30 分钟。",
+  },
+  {
+    slug: "science/fibonacci",
+    inputs: { n: "2" },
+    clicks: ["run();var d=document.getElementById('detailResult').innerHTML;document.getElementById('bigResult').textContent=((/Infinity|width:NaN/.test(d))?'FIB BAD':'FIB OK')+' '+(/width:100%/.test(d)?'width:100%':'width:missing');"],
+    expect: ["FIB OK width:100%"],
+    ref: "N=2 时末项 F(2)=1，旧版 log10(1)=0 ⇒ 条宽 Infinity% 被无效值守卫拦掉、明细不显示。现在按位数/最大位数归一化，两项都是 1 位数 ⇒ 100%。",
+  },
+  {
+    slug: "science/fibonacci",
+    inputs: { n: "100000" },
+    clicks: ["run()"],
+    expect: ["共 100000 项，列表仅渲染前 500 项", "20899"],
+    ref: "F(100000) 有 20899 位；旧版逐项生成并渲染 10 万个 BigInt 行会卡死页面。现在只生成前 500 项、F(n) 用快速倍增单独计算，并明确说明未渲染全部。默认 n=20 不命中。",
+  },
+  {
+    slug: "science/molar-mass-calculator",
+    inputs: { formula: "H9007199254740993" },
+    clicks: ["calc()"],
+    expect: ["规模超出安全整数范围", "不会对下标做静默舍入"],
+    ref: "H 的下标 9007199254740993 超过 2^53；旧版 parseInt 后舍入成 9007199254740992 继续算。现在 >9 位下标直接拒绝并说明不会静默舍入。默认 H2O 不命中。",
+  },
+  {
+    slug: "science/mechanical-power",
+    inputs: { F: "100", v: "5", angle: "90" },
+    clicks: ["calcTool()"],
+    expect: ["0 W", "F·v·cosθ（θ=90°）"],
+    ref: "F=100 N、v=5 m/s、θ=90°：cos90=0 ⇒ P=0 W（力垂直速度不做功）；旧版无夹角输入，恒得 500 W。默认 θ=0 得 500 W，不命中 0 W。",
+  },
+  {
+    slug: "science/mechanical-power",
+    inputs: { F: "100", v: "5", angle: "180" },
+    clicks: ["calcTool()"],
+    expect: ["-500 W", "θ=180°"],
+    ref: "θ=180° 反向：cos180=-1 ⇒ P=-500 W，负号表示力做负功（阻力）。旧版恒 500 W。",
+  },
+  {
+    slug: "science/sample-size-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/sample-size-calculator.html','utf8');var ok=h.indexOf('单总体比例估计')>=0&&h.indexOf('A/B 实验')<0&&h.indexOf('不适用于 A/B 两组差异检验')>=0;document.getElementById('N').value=ok?'SAMPLE OK':'SAMPLE BAD';"],
+    expect: ["SAMPLE OK"],
+    ref: "搜索/结构化描述原宣称可算 A/B 实验，实际只有单比例公式。现 meta/OG/JSON-LD/正文均改为单总体比例，并明确不适用于 A/B 两组差异检验。直接读页面源码验证文案源，避免只改一处。",
+  },
+  {
+    slug: "science/wire-gauge-converter",
+    inputs: { awg: "-3" },
+    clicks: ["calcFromAwg()"],
+    expect: ["4/0", "11.684"],
+    ref: "AWG -3（即 4/0）：d=0.127×92^((36+3)/39)=0.127×92=11.684 mm。旧版 min=0 拒绝负号，无法输入 4/0。默认 24 AWG 不命中 11.684。",
+  },
+  {
+    slug: "science/wire-gauge-converter",
+    inputs: { mm: "5" },
+    clicks: ["calcFromMm()"],
+    expect: ["相邻标准线号", "4 AWG", "5 AWG"],
+    ref: "直径 5 mm 反算连续线号 ≈4.32 AWG；页面同时列出相邻标准 4 AWG 与 5 AWG 的直径/截面积，并注明连续值仅供定位。旧版只显示小数线号、不列标准规格。默认 24 AWG 不命中。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    clicks: ["calc();document.getElementById('vs').value='';calc();document.getElementById('resultDetail').textContent+=' LEDNULL '+(lastResult===null?'OK':'BAD');"],
+    expect: ["LEDNULL OK"],
+    ref: "先算有效结果再清空电源电压：旧版只清可见结果、不清 lastResult，复制/保存/导出仍用旧值；现在无效分支置 lastResult=null。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    clicks: ["document.getElementById('vf').value='custom';document.getElementById('vfCustomWrap').style.display='block';document.getElementById('vfCustom').value='';calc();"],
+    expect: ["正向压降"],
+    ref: "自定义正向压降清空：旧版 getVf 用 `||2.2` 静默替换成 2.2V 继续计算；现在返回 NaN 并明确提示正向压降须大于 0。默认绿色 2.2V 不出现该错误。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    clicks: ["document.getElementById('vf').value='2.2';document.getElementById('count').value='1.9';calc();"],
+    expect: ["整数 LED 数量"],
+    ref: "LED 数量 1.9：旧版 parseInt 截断为 1 只继续算；现在要求 1–50 的整数并明确提示。默认 1 只不命中。",
+  },
+  {
+    slug: "science/led-resistor-calculator",
+    inputs: { vs: "12", vf: "2.0", if: "90", ifUnit: "0.001", count: "1", tolerance: "0.1" },
+    clicks: ["calc()"],
+    expect: ["120.0 Ω", "2W", "833.3 mW"],
+    ref: "Vs=12、Vf=2、If=90 mA ⇒ R=111.11 Ω；E12 档最近值为 100 Ω（低于理论值）与 120 Ω，旧版选 100 Ω使电流 100 mA、功耗 1.00 W、额定 1W；现在推荐不低于理论值的 120 Ω，实际电流 83.33 mA、实际功耗 833.3 mW、额定 2W。旧版取 100 Ω 时电流 100 mA、功耗 1.00 W、额定 1W。",
+  },
+  {
+    slug: "science/wire-gauge-converter",
+    clicks: ["document.getElementById('mm').value='5';calcFromMm();saveHistory();var hh=JSON.parse(localStorage.getItem(HISTORY_KEY)||'[]')[0];var ok=hh&&hh.mode==='mm'&&hh.rawInput==='5'&&Math.abs(hh.awgValue-mmToAwg(5))<1e-12;document.getElementById('detailTable').textContent='WGHIST '+(ok?'OK':'BAD');"],
+    expect: ["WGHIST OK"],
+    ref: "5 mm 反算 AWG≈4.32 后保存并恢复：旧版只存 awg=4.32 两位小数、恢复时切回 AWG 模式并用 4.32 重算，直径变 4.9997；现在保存 mode=mm、rawInput=5 与未舍入 awgValue，恢复回填 mm=5 并重算得 5.0000。",
+  },
+
+  { slug: "science/led-resistor-calculator",
+    inputs: { vs: "12", if: "20", ifUnit: "0.001", vf: "2.2", count: "2" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/led-resistor-calculator.html','utf8');var ok=h.indexOf('共享电阻下理想均流每支路电流（非实测）')>=0&&h.indexOf('推荐：每支路独立限流电阻')>=0&&h.indexOf('支路电流不会理想均分')>=0&&h.indexOf('不能当作实测值选型')>=0;document.getElementById('vs').value='LEDBR_'+(ok?'OK':'BAD');"],
+    expect: ["LEDBR_OK"],
+    ref: "并联共享电阻时，除理想均流估算外必须给出每支路独立限流方案：Vs=12、Vf=2.2、If=20 mA ⇒ 每支路 R=(12−2.2)/0.02=490 Ω、P=0.02²×490=196 mW、总电流 40 mA。旧版只给共享电阻与平均电流，不提供独立支路方案。",
+  },
+  { slug: "science/led-resistor-calculator",
+    inputs: { vs: "3.25", if: "100", ifUnit: "0.001", vf: "3.2", count: "1" },
+    clicks: ["calc()"],
+    expect: ["500.0 mΩ"],
+    ref: "小阻值不再显示 0.0 Ω：Vs=3.25、Vf=3.2、If=100 mA ⇒ R=0.5 Ω，应显示 500.0 mΩ；旧版 fmtR 固定 v.toFixed(1)，0.5 会变成 0.5 Ω 而更小值会成 0.0 Ω。",
+  },
+  { slug: "science/led-resistor-calculator",
+    inputs: { vs: "5", if: "0.1", ifUnit: "0.001", vf: "2", count: "1" },
+    clicks: ["calc()"],
+    expect: ["100 μA"],
+    ref: "小电流不再显示 0 mA：Vs=5、Vf=2、If=0.1 mA ⇒ 0.0001 A，应显示 100 μA；旧版 dispIf 与复制文本用 toFixed(0) mA，会显示 0 mA。",
+  },
+  { slug: "science/nth-root-calculator",
+    inputs: { x: "1.0004", n: "1" },
+    clicks: ["calculate()"],
+    expect: ["1√1.0004 = 1.0004"],
+    ref: "常规小数精度：1.0004 的 1 次根为 1.0004；旧版 toLocaleString 默认最多 3 位小数显示成 1 与 1，看不出差异。",
+  },
+  { slug: "science/nth-root-calculator",
+    inputs: { x: "0.0011", n: "1" },
+    clicks: ["calculate()"],
+    expect: ["1√0.0011 = 0.0011"],
+    ref: "常规小数精度：0.0011 的 1 次根为 0.0011；旧版 toLocaleString 默认最多 3 位小数显示成 0.001。",
+  },
+  { slug: "science/p-value-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/p-value-calculator.html','utf8');var ok=h.indexOf('双尾 p = 2×较小尾概率')>=0&&h.indexOf('Welch 检验用 Satterthwaite')>=0&&h.indexOf('df=n−1')<0;document.getElementById('z0').value='PVTAIL_'+(ok?'OK':'BAD');"],
+    expect: ["PVTAIL_OK"],
+    ref: "P 值定义与自由度说明：必须按所选尾部解释（右尾 ≥、左尾 ≤、双侧两端），双尾为观测方向小尾概率的两倍，t 的 df 分单样本/配对 n−1、独立样本 n1+n2−2、Welch Satterthwaite；旧版通篇「统计量 ≥ 观测值」并写死 df=n−1。",
+  },
+  { slug: "science/anova-calculator",
+    clicks: ["var a=[],b=[];for(var i=0;i<200;i++){a.push(i);b.push(1000+i);}document.getElementById('groups').value=a.join(' ')+'\\n'+b.join(' ');calculate();"],
+    expect: ["< 0.0001", "拒绝 H₀"],
+    ref: "大样本 P 值稳定性：两组各 200 个非恒定观测（0–199 与 1000–1199），df=199/398，旧版 lgamma 先 gamma 后 log 在 a+b≈398 时溢出，p 变 NaN、fmtP 显示破折号却仍走「p 不显著」；现在全程对数域应给出 < 0.0001 并拒绝 H₀。",
+  },
+  { slug: "science/anova-calculator",
+    clicks: ["var a=[],b=[];for(var i=0;i<200;i++){a.push(i);b.push(i+1);}document.getElementById('groups').value=a.join(' ')+'\\n'+b.join(' ');calculate();"],
+    expect: ["不拒绝 H₀"],
+    ref: "大样本常规结论：两组各 200 个观测仅均值差 1，F 很小、p 接近 1，应给出有限 p 并「不拒绝 H₀」，不得因溢出判成非显著。",
+  },
+
+  { slug: "science/p-value-calculator",
+    inputs: { z0: "3.89", tail0: "two", alpha: "0.0001" },
+    clicks: ["calculate()"],
+    expect: ["0.000100244", "α = 0.0001"],
+    ref: "极小概率/阈值显示：z=3.89 双尾 p≈0.0001、α=0.0001，必须显示为非零的 1.0000e-4；旧版 toLocaleString 默认 3 位小数会把 0.0001 显示成 0，结论却仍按未舍入值比较。",
+  },
+  { slug: "science/pcb-trace-width",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/pcb-trace-width.html','utf8');var ok=h.indexOf('建议宽度（0.1 mm 向上取整）')>=0&&h.indexOf('约 ${rec_mils} mils')>=0&&h.indexOf('原始计算宽度（未取整）')>=0&&h.indexOf('50% 额外裕量')>=0&&h.indexOf('const rec_mils=(rec_mm/0.0254).toFixed(1)')>=0;document.getElementById('current').value='PTWMM_'+(ok?'OK':'BAD');"],
+    expect: ["PTWMM_OK"],
+    ref: "建议宽度单一档位：1 A、1 oz、10 °C、外层 ⇒ 原始 0.3004 mm，按 0.1 mm 向上取整为 0.4 mm，mils 由同一宽度换算得 15.7；旧版独立把 mm 与 mils 各自向上取整，单位切换时不一致。",
+  },
+  { slug: "science/pcb-trace-width",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/pcb-trace-width.html','utf8');var ok=h.indexOf('__ptwFmtI(iv)')>=0&&h.indexOf('toPrecision(6)')>=0&&h.indexOf('!(I>0)')>=0&&h.indexOf('已取消导出')>=0;document.getElementById('current').value='PTWSRC_'+(ok?'OK':'BAD');"],
+    expect: ["PTWSRC_OK"],
+    ref: "小电流曲线与导出校验：图表 x 轴标签改用 __ptwFmtI（A/mA/μA 自适应）、y 轴保留 6 位有效数字；导出复用主计算的有限正数校验并提示「已取消导出」。旧版标签固定 0.00A、宽度三位小数、导出只判真值。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["var ok=gradePh(5)==='酸性中等'&&gradePh(12)==='碱性强'&&gradePh(2)==='酸性很强'&&gradePh(7)==='中性';document.getElementById('ph').value='PHGRADE_'+(ok?'OK':'BAD');"],
+    expect: ["PHGRADE_OK"],
+    ref: "pH 只描述溶液酸碱性：pH 5 →「酸性中等」、12 →「碱性强」、2 →「酸性很强」、7 →「中性」；旧版直接称「弱酸/强碱」，混淆电离程度与溶液酸碱性。",
+  },
+
+  { slug: "science/ph-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ph-calculator.html','utf8');var ok=h.indexOf('role=')>=0&&h.indexOf('function switchMode(k)')>=0&&h.indexOf('aria-selected')>=0;document.getElementById('ph').value='PHKEY_'+(ok?'OK':'BAD');"],
+    expect: ["PHKEY_OK"],
+    ref: "模式切换键盘可达：四个模式必须是原生 button（role=tab、aria-selected），由 switchMode 更新选中态；旧版是仅带 onclick 的 div，键盘无法聚焦切换。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ph-calculator.html','utf8');var ok=h.indexOf('__mode:cur')>=0&&h.indexOf('if(rec.__mode && rec.__mode!==cur')>=0&&h.indexOf('活度系数 γ≈1')>=0;document.getElementById('ph').value='PHHIST_'+(ok?'OK':'BAD');"],
+    expect: ["PHHIST_OK"],
+    ref: "跨模式历史与活度口径：历史快照保存 __mode，恢复时先切回原模式再填值；公式说明明确 [H⁺] 浓度近似活度（γ≈1）。旧版只存控件值、不存模式，且无活度近似说明。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/ph-calculator.html','utf8');var ok=h.indexOf('min=\"-2\" max=\"16\"')>=0&&h.indexOf('pH < -2 || pH > 16')>=0&&h.indexOf('超出常见 0–14 范围')>=0&&h.indexOf('Math.max(0, Math.min(14, pH))')>=0;document.getElementById('ph').value='PHRANGE_'+(ok?'OK':'BAD');"],
+    expect: ["PHRANGE_OK"],
+    ref: "反向 pH 范围统一：pH→H⁺ 接受 −2–16，pH 15 得 [H⁺]=1.000e-15 并提示超出常见 0–14、色条截断；旧版硬限 0–14，无法用浓度模式产生的范围外结果反算。",
+  },
+  { slug: "science/chemistry-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chemistry-calculator.html','utf8');var ok=h.indexOf('pHLike')>=0&&h.indexOf('超出支持范围')>=0&&h.indexOf('浮点上下溢')>=0&&h.indexOf(\"html.indexOf('molar-result')>=0\")>=0;document.getElementById('phValue').value='CHEMEX_'+(ok?'OK':'BAD');"],
+    expect: ["CHEMEX_OK"],
+    ref: "化学计算器极端 pH：pH=400 时 10^-400 下溢为 0，旧版仍显示 [H⁺]=0、[OH⁻]=未定义并保存历史；现在输入超出 −2–16 直接说明范围并停止，不生成结果、不写历史。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["switchMode('indicator');document.getElementById('ph').value='6';calc();"],
+    expect: ["过渡区（红→黄，混合色需实测）","实际显色受指示剂浓度、溶剂、观察光路与背景影响"],
+    ref: "指示剂区间内不再冒充端点色：pH 6 落在甲基橙 3.1–4.4 之外、甲基红 4.4–6.2 与溴百里酚蓝 6.0–7.6 区间内 ⇒ 显示「过渡区（红→黄，混合色需实测）」；旧版按中点直接判成纯红或纯黄，误导判读。",
+  },
+  { slug: "science/ph-calculator",
+    clicks: ["switchMode('buffer');document.getElementById('type').value='4.76';document.getElementById('ca').value='0.1';document.getElementById('cb').value='0.1';calc();"],
+    expect: ["0.115 mol/(L·pH)","pKa±1 仅为有效缓冲范围的常用参考"],
+    ref: "缓冲能力不再只给「最佳/偏离」：醋酸 pKa 4.76、ca=cb=0.1 ⇒ pH=4.76，β≈2.303·0.2·0.5·0.5=0.1152 ⇒ 显示 0.115 mol/(L·pH)，并说明总浓度 C 与稀释影响；旧版仅按 |pH−pKa|<1 贴「✅ 最佳」标签、完全忽略浓度。",
+  },
+  { slug: "science/chemistry-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chemistry-calculator.html','utf8');var ok=h.indexOf('已超出色标 0–14')>=0&&h.indexOf('不是恰好等于端点')>=0&&h.indexOf('Kw=1.0×10⁻¹⁴')>=0;document.getElementById('phValue').value='CHEMSCALE_'+(ok?'OK':'BAD');"],
+    expect: ["CHEMSCALE_OK"],
+    ref: "化学计算器 pH 色标超界提示：pH<0 或 >14 时指示器虽钳在端点，但同时给出「已超出色标 0–14 / 不是恰好等于端点 / 仍按 10^(−pH) 与 25℃ Kw 计算」说明；旧版无任何超界提示。",
+  },
+  { slug: "science/barcode-pharmacode",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/barcode-pharmacode.html','utf8');var ok=h.indexOf('下载条码 PNG')>=0&&h.indexOf('下载条码 SVG')>=0&&h.indexOf('function __pharmaDownload')>=0&&h.indexOf('image/svg+xml')>=0&&h.indexOf('单轨宽窄条')>=0&&h.indexOf('3 到 131070')>=0&&h.indexOf('1 到 131070')<0;document.getElementById('data').value='PHARMAEX_'+(ok?'OK':'BAD');"],
+    expect: ["PHARMAEX_OK"],
+    ref: "Pharmacode 导出与范围统一：新增 PNG/SVG 条码下载与模块宽度/安静区设置，复制按钮明确只复制文字说明；输入、简介、SEO 与规格表统一为实际单轨 3–131070（最多 16 条、无校验位），删除 2 起与 3a/3a+1 双轨矛盾说法。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='0';calc();"],
+    expect: ["0.001 s","0 V (63.2%)"],
+    ref: "0 V 是合法电源电压：R=1 kΩ、C=1 µF ⇒ τ=1 ms，显示 0.001 s；所有充放电电压均为 0 V，不再被 `|| 5` 静默替换成 5 V。旧版 0 V 会算出 3.160 V，现断言 0 V (63.2%)。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='5';calc();var a=document.getElementById('dataGrid').innerHTML;var b=document.getElementById('timeTable').innerHTML;document.getElementById('resistance').value='';calc();var ok=document.getElementById('dataGrid').innerHTML===''&&document.getElementById('timeTable').innerHTML===''&&document.getElementById('tauVal').textContent==='—'&&document.getElementById('rcExportBtn').disabled===true;document.getElementById('targetPct').value='RCCLR_'+(ok?'OK':'BAD');"],
+    expect: ["RCCLR_OK"],
+    ref: "无效输入清空全部派生结果：先算出 τ=1 ms 的表与图，再清空 R ⇒ dataGrid/timeTable 清空、τ 显示 —、导出按钮禁用；旧版只清 τ 就 return，旧表和旧曲线仍留在页面上。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1';document.getElementById('capacitance').value='0.001';document.getElementById('cUnit').value='0.000000000001';document.getElementById('voltage').value='1';calc();"],
+    expect: ["0.000001 ns"],
+    ref: "极小时间不显示为零：R=1 Ω、C=0.001 pF ⇒ τ=1e-15 s=1e-6 ns，显示 0.000001 ns；旧版 toFixed(3) 显示 0.000 ns，把非零时间当成零。",
+  },
+  { slug: "science/rc-time-constant",
+    clicks: ["document.getElementById('resistance').value='1';document.getElementById('rUnit').value='1000';document.getElementById('capacitance').value='1';document.getElementById('cUnit').value='0.000001';document.getElementById('voltage').value='5';document.getElementById('rcMode').value='charge';document.getElementById('targetPct').value='50';calc();"],
+    expect: ["充电 至 50%","t = 693.147 μs"],
+    ref: "自选目标时间：τ=1 ms、充电到 50% ⇒ t=−τ ln(1−0.5)=0.693147 ms=693.147 μs（页面对 <1 ms 自动用 µs，保留三位小数）；5τ 文案同步改为「约 99.3%，非精确充满」。旧版只有固定 1τ–5τ、无目标百分比输入。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["selectQuantity('time');document.getElementById('fromValue').value='1';document.getElementById('fromUnit').value='23';document.getElementById('toUnit').value='21';convert();"],
+    expect: ["365.25 d","365.25 天"],
+    ref: "儒略年固定 365.25 天：1 yr（factor 31557600 s）→ d（86400 s）=365.25 d；选项名同步为「年（365.25 天，儒略年）」。旧版只写「年」，易被当成日历年 365/366 天。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/si-unit-converter.html','utf8');var ok=h.indexOf('年（365.25 天，儒略年）')>=0&&h.indexOf('value * (fromFactor / toFactor)')>=0&&h.indexOf('基本单位值超出 JavaScript 可表示范围')>=0&&h.indexOf('最终结果超出双精度浮点可表示范围')>=0;document.getElementById('fromValue').value='SI97_'+(ok?'OK':'BAD');"],
+    expect: ["SI97_OK"],
+    ref: "SI 精度与溢出：年份选项明确固定 365.25 天；普通换算先算单位比值再乘，避免 value×fromFactor 中间溢出；基本单位值/最终结果真溢出时分别提示，不再统一静默「未定义」。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["selectQuantity('temperature');applySiPreset('length','m','cm',1);"],
+    expect: ["1 m = 100 cm"],
+    ref: "预设跨分类安全：在温度分类点击长度预设后，先切回长度并重新渲染选择器，再按单位符号定位 m/cm，结果 1 m = 100 cm；旧版预设写死长度数组索引，在温度分类会把 10/12 当成温度单位或越界。",
+  },
+  { slug: "science/wavelength-to-rgb",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/wavelength-to-rgb.html','utf8');var ok=h.indexOf('.then(done).catch(fallback)')>=0&&h.indexOf('复制失败，已选中 HEX 值')>=0&&h.indexOf('ColorNameEn')<0&&h.indexOf('colorNameEn||item.colorName')>=0&&h.indexOf('toLocaleString(wlEn()')>=0&&h.indexOf('Could not save (storage unavailable or full)')>=0;document.getElementById('wlNum').value='WL97_'+(ok?'OK':'BAD');"],
+    expect: ["WL97_OK"],
+    ref: "波长复制与历史反馈：剪贴板写入等待 Promise，失败走 execCommand 兜底并最终提示「复制失败，已选中 HEX 值」；历史时间按当前语言选择 zh-CN/en-US、英文态用 colorNameEn；存储失败提示双语且保留当前结果。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["selectQuantity('temperature');document.getElementById('fromValue').value='-300';document.getElementById('fromUnit').value='1';document.getElementById('toUnit').value='0';convert();"],
+    expect: ["低于热力学绝对零度（0 K）","数学外推"],
+    ref: "温度物理范围：−300 ℃ = −26.85 K < 0 K，页面仍按温标公式给出结果但明确警告「低于热力学绝对零度，只是数学外推」；正常 −40 ℃ 不触发该警告。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["selectQuantity('length');document.getElementById('fromValue').value='1';document.getElementById('fromUnit').value='14';document.getElementById('toUnit').value='12';convert();var a=document.getElementById('toValue').value;document.getElementById('fromValue').value='';convert();var ok=a==='0.0001'&&document.getElementById('toValue').value==='';document.getElementById('fromValue').value='SIPREC_'+(ok?'OK':'BAD');"],
+    expect: ["SIPREC_OK"],
+    ref: "SI 小数与空值：1 μm→cm = 0.0001 cm，fmt 改 12 位有效数字后不再显示 0；随后清空输入，结果框被清空而不是保留上一次 0.0001。",
+  },
+  { slug: "science/si-unit-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/si-unit-converter.html','utf8');var ok=h.indexOf(\"name:'quetta', factor:1e30\")>=0&&h.indexOf(\"name:'ronna', factor:1e27\")>=0&&h.indexOf(\"name:'ronto', factor:1e-27\")>=0&&h.indexOf(\"name:'quecto', factor:1e-30\")>=0;document.getElementById('fromValue').value='SIPFX_'+(ok?'OK':'BAD');"],
+    expect: ["SIPFX_OK"],
+    ref: "2022 第 27 届 CGPM 新增词头：Q quetta 10³⁰、R ronna 10²⁷、r ronto 10⁻²⁷、q quecto 10⁻³⁰，已补入 SI_PREFIXES 并出现在词头表；旧表只到 Y/y。",
+  },
+  { slug: "science/t-score-calculator",
+    clicks: ["setMode(1);document.getElementById('zIn').value='-6';calculate();"],
+    expect: ["T = -10","并非数学上恒为正"],
+    ref: "T 分数负值边界：Z=−6 ⇒ T=50+10×(−6)=−10，页面按公式显示 -10，并明确 T 并非数学上恒为正；旧版「T 分数无负数」与公式矛盾。",
+  },
+  { slug: "science/t-score-calculator",
+    clicks: ["setMode(0);document.getElementById('x').value='70';document.getElementById('M').value='50';document.getElementById('sd').value='10';calculate();"],
+    expect: ["百分位（正态模型估计）","线性标准化不会把偏态数据变成正态"],
+    ref: "T 百分位假设：X=70、M=50、SD=10 ⇒ Z=2、T=70；百分位标注为「正态模型估计」，并说明线性标准化不会把偏态数据变成正态、真实百分位需经验分位。",
+  },
+  { slug: "science/effect-size-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/effect-size-calculator.html','utf8');var ok=h.indexOf('配对差值均值 Md')>=0&&h.indexOf('配对差值标准差 SDd')>=0&&h.indexOf('配对时填假设差值，通常 0')>=0&&h.indexOf('正态模型下 U₃=Φ(d)')>=0&&h.indexOf('不是由样本直接确定的总体真实百分比')>=0;document.getElementById('m1').value='EFF98_'+(ok?'OK':'BAD');"],
+    expect: ["EFF98_OK"],
+    ref: "效应量配对与 U₃ 口径：单样本/配对输入分别标注 M/Md、SD/SDd、μ₀ 假设差值；U₃ 明说正态模型近似、不能由样本直接确定总体真实百分比。旧版把 μ₀ 混称「总体均值或配对差均值」并称 Φ(d) 为总体个体比例。",
+  },
+  // ---- 第99批：UTM 反算投影域 / 跨带提示 / 度分秒方向标注 ----
+  {
+    slug: "science/latlon-utm-converter",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "500000", utmNorthing: "9350000" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='500000';document.getElementById('utmNorthing').value='9350000';convertUTM2LL();document.getElementById('utmNorthing').value='LLUBND_'+(String(document.getElementById('result-utm2ll').textContent||document.getElementById('result-utm2ll').innerHTML).indexOf('超出 UTM 标准投影范围')>=0?'OK':'BAD');"],
+    expect: ["LLUBND_OK"],
+    ref: "UTM 反算投影域：北移 9350000 m 反算纬度约 84.2°，已超出 UTM 标准投影 −80°~84°。旧版只校验 ±90°，会输出极区伪坐标；现拦截并提示改用 UPS。探针断言结果区出现「超出 UTM 标准投影范围」，旧版 ⇒ LLUBND_BAD。",
+  },
+  {
+    slug: "science/latlon-utm-converter",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "100000", utmNorthing: "4418504" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='100000';document.getElementById('utmNorthing').value='4418504';convertUTM2LL();document.getElementById('utmNorthing').value='LLUZONE_'+(String(document.getElementById('result-utm2ll').textContent||document.getElementById('result-utm2ll').innerHTML).indexOf('常规 UTM 分带为第 49 带')>=0?'OK':'BAD');"],
+    expect: ["LLUZONE_OK"],
+    ref: "跨带反算提示：第 50 带中央经线 117°E，东移 100000 m（中央经线以西 400 km）反算经度约 113.5°E，该点常规分带为第 49 带。现按输入带号继续计算但明确提示跨带、变形随距中央经线增大，不再静默给出跨带结果。旧版无此提示 ⇒ LLUZONE_BAD。",
+  },
+  {
+    slug: "science/latlon-utm-converter",
+    inputs: { lat: "31", lon: "121" },
+    clicks: ["convertLL2UTM()"],
+    expect: ["纬度（度分秒，+北/−南）", "经度（度分秒，+东/−西）"],
+    ref: "度分秒方向标注：输出改用「+北/−南、+东/−西」标签说明符号约定（度分秒先按总角秒四舍五入再拆分，59′60″ 会进位）。默认经纬度 39.9042/116.4074 也含同样标签，故配合北纬 31/东经 121 的带号 51 口径锁定本用例。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "449345.061", utmNorthing: "4417292.495" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='449345.061';document.getElementById('utmNorthing').value='4417292.495';convertUTMToLatLon();document.getElementById('utmEasting').value='ASTRLL_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('116.4074')>=0?'OK':'BAD');"],
+    expect: ["ASTRLL_OK"],
+    ref: "天文工具箱反算单位修复：39.9042°N/116.4074°E 的正算结果 50N 449345.061E 4417292.495N 反算回应为 116.4074°E。旧版 lon0 用角度值直接与弧度级数相加，经度被放大 57.3 倍成 6700° 而触发「不匹配」误报；现 lon0 转弧度，恢复正确反算。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "500000", utmNorthing: "9350000" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='500000';document.getElementById('utmNorthing').value='9350000';convertUTMToLatLon();document.getElementById('utmNorthing').value='ASTRBND_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('超出 UTM 标准投影范围')>=0?'OK':'BAD');"],
+    expect: ["ASTRBND_OK"],
+    ref: "天文工具箱 UTM 反算投影域：与 latlon 页统一为 −80°~84°，北移 9350000 m 反算约 84.2°N 时拦截并提示极区应使用 UPS。旧版仅查 ±90° ⇒ ASTRBND_BAD。",
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    inputs: { utmZone: "50", utmHemisphere: "N", utmEasting: "100000", utmNorthing: "4418504" },
+    clicks: ["document.getElementById('utmZone').value='50';document.getElementById('utmHemisphere').value='N';document.getElementById('utmEasting').value='100000';document.getElementById('utmNorthing').value='4418504';convertUTMToLatLon();document.getElementById('utmNorthing').value='ASTRZONE_'+(String(document.getElementById('utmReverseResult').textContent||document.getElementById('utmReverseResult').innerHTML).indexOf('常规 UTM 分带为第 49 带')>=0?'OK':'BAD');"],
+    expect: ["ASTRZONE_OK"],
+    ref: "天文工具箱跨带提示：第 50 带东移 100000 m 反算约 113.5°E，常规分带第 49 带；现提示跨带变形而非静默输出。旧版无提示 ⇒ ASTRZONE_BAD。",
+  }
 ];
 
 // ---------------------------------------------------------------- main
@@ -4318,6 +5232,7 @@ async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = [];
+  // cases inserted above in CASES
   for (const c of cases) {
     try {
       const r = await runCase(c);

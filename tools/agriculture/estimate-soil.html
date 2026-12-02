@@ -7,11 +7,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="toolbox" content="cat=calculator,industry=agriculture,icon=📋,bg=#e8f5e9">
-<meta name="description" content="连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。综合连作年数、前茬寄主一致性、土传病害史评分。">
+<meta name="description" content="连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。按连作年限、初始密度、年增长率与阈值密度四项输入，经指数模型折算障碍指数。">
 <title>连作障碍指数（土壤病原菌积累）估算 - 免费在线农业种植工具</title>
 <link rel="canonical" href="https://chenguangwu.github.io/tools/agriculture/estimate-soil.html">
 <meta property="og:title" content="连作障碍指数（土壤病原菌积累）估算 - 免费在线农业种植工具">
-<meta property="og:description" content="连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。综合连作年数、前茬寄主一致性、土传病害史评分。">
+<meta property="og:description" content="连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。按连作年限、初始密度、年增长率与阈值密度四项输入，经指数模型折算障碍指数。">
 <meta property="og:url" content="https://chenguangwu.github.io/tools/agriculture/estimate-soil.html">
 <meta name="twitter:card" content="summary">
 <link rel="stylesheet" href="../../css/common.css">
@@ -28,10 +28,10 @@
 <meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
     <meta property="og:type" content="website">
     <meta name="twitter:title" content="连作障碍指数（土壤病原菌积累）估算 - 免费在线农业种植工具">
-    <meta name="twitter:description" content="连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。综合连作年数、前茬寄主一致性、土传病害史评分。">
+    <meta name="twitter:description" content="连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。按连作年限、初始密度、年增长率与阈值密度四项输入，经指数模型折算障碍指数。">
 <!-- TOOLBOX-WEBAPP-LD -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"连作障碍指数（土壤病原菌积累）估算","url":"https://chenguangwu.github.io/tools/agriculture/estimate-soil.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。综合连作年数、前茬寄主一致性、土传病害史评分。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"连作障碍指数（土壤病原菌积累）估算","url":"https://chenguangwu.github.io/tools/agriculture/estimate-soil.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"连作障碍指数（土壤病原菌积累）估算是一款免费的在线农业种植工具，基于连作年限与病原菌年增长率，估算土壤病原菌积累程度与连作障碍风险等级。按连作年限、初始密度、年增长率与阈值密度四项输入，经指数模型折算障碍指数。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
 </script>
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
@@ -179,11 +179,19 @@ function calc(){
   }
   var current=iv.init*Math.pow(1+iv.rate/100,iv.years);
   var index=iv.threshold>0?(current/iv.threshold*100):0;
+  var fold=iv.init>0?current/iv.init:0;
+  if(!isFinite(current)||!isFinite(index)||!isFinite(fold)){
+    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">参数过大，计算结果超出数值可表示范围，无法给出可靠风险判定；请减小连作年限或年增长率后重试。</p>';
+    var rbO=document.getElementById('resRefBar');if(rbO)rbO.innerHTML='';lastResult='';return;
+  }
+  if(current===0&&iv.init>0){
+    document.getElementById('res').innerHTML='<p style="color:var(--text-muted);">结果已下溢至接近 0，不代表土壤绝对无风险；请降低衰减幅度或核对参数后再评估。</p>';
+    var rbU=document.getElementById('resRefBar');if(rbU)rbU.innerHTML='';lastResult='';return;
+  }
   var level,color,advice;
   if(index<30){level='安全';color='#065F46';advice='可继续连作，注意常规监测';}
-  else if(index<=60){level='预警';color='#92400E';advice='建议轮作倒茬或土壤消毒处理';}
+  else if(index<60){level='预警';color='#92400E';advice='建议轮作倒茬或土壤消毒处理';}
   else{level='严重';color='#B91C1C';advice='强烈建议轮作、生物熏蒸或更换抗性品种';}
-  var fold=iv.init>0?current/iv.init:0;
   lastResult='连作年限: '+iv.years+' 年\n当前病原菌密度: '+fmtCFU(current)+' CFU/g\n积累倍数: '+fold.toFixed(2)+' 倍\n连作障碍指数: '+index.toFixed(1)+'\n风险等级: '+level+'\n建议: '+advice;
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num" style="color:'+color+';">'+index.toFixed(1)+'</div><div class="label">连作障碍指数</div></div>'+
@@ -217,6 +225,7 @@ function saveHistory(){
     var now=new Date();
     var current=iv.init*Math.pow(1+iv.rate/100,iv.years);
     var index=iv.threshold>0?(current/iv.threshold*100):0;
+    if(!isFinite(current)||!isFinite(index)||(current===0&&iv.init>0))return;
     var item={d:{years:iv.years,init:iv.init,rate:iv.rate,threshold:iv.threshold},time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),summary:'连作'+iv.years+'年 → 指数 '+index.toFixed(1)};
     list.unshift(item);
     if(list.length>8)list=list.slice(0,8);
@@ -285,7 +294,7 @@ function __estimate_soilResText(){
 }
 function __estimate_soilScore(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting|无法给出|下溢|可表示范围/i.test(s)) return 0;
     return 1;
 }
 function __estimate_soilTime(t){
@@ -441,14 +450,14 @@ else document.addEventListener('DOMContentLoaded', __estimate_soilBoot);
 <h2>📚 深度解析：连作障碍指数（病原菌积累）估算</h2>
 <h3>💡 常见使用场景</h3>
 <ul class="dd-list">
-<li>综合连作年数、前茬寄主一致性、土传病害史评分。</li>
+<li>按连作年限、初始密度、年增长率与阈值密度四项输入，经指数模型折算障碍指数。</li>
 <li>指数高提示自毒与病原基数累积。</li>
 <li>用于土壤处理决策（消毒/轮作/嫁接）。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">黄瓜设施连作</div><div class="dd-ex-body">连作 5 年、年年同科、枯萎病史阳性，三项加权得指数 75/100。建议下茬嫁接到黑籽南瓜砧木（抗枯萎）并夏季太阳能消毒 20 天，或休茬种葱蒜抑线虫。</div></div>
+<div class="dd-example"><div class="dd-ex-title">设施黄瓜连作算例</div><div class="dd-ex-body">连作 5 年、初始密度 1000 CFU/g、年增长率 20%、阈值密度 5000 CFU/g：当前密度 ≈ 2488 CFU/g，障碍指数 ≈ 49.8，处于预警区间，建议轮作倒茬或土壤消毒；下茬可嫁接抗枯萎砧木并夏季太阳能消毒 20 天，或休茬种葱蒜抑线虫。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>病原菌积累为什么难发现？</dt><dd>多存在于土壤与残体，地表看不出，发病才显症且已晚。靠连作年限与前茬记录预判比靠肉眼更可靠。</dd>
+<dt>病原菌积累为什么难发现？</dt><dd>多存在于土壤与残体，地表看不出，发病才显症且已晚。按年限与密度参数预判比靠肉眼更可靠。</dd>
 <dt>太阳能消毒怎么操作？</dt><dd>盛夏灌透水、覆透明膜密闭 2~4 周，利用积温杀灭表层病原与杂草种子。成本低的物理法，但依赖高温季。</dd>
 </dl>
 </div>
@@ -512,7 +521,7 @@ else document.addEventListener('DOMContentLoaded', __estimate_soilBoot);
       "name": "病原菌积累为什么难发现？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "多存在于土壤与残体，地表看不出，发病才显症且已晚。靠连作年限与前茬记录预判比靠肉眼更可靠。"
+        "text": "多存在于土壤与残体，地表看不出，发病才显症且已晚。按年限与密度参数预判比靠肉眼更可靠。"
       }
     },
     {

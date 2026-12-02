@@ -233,9 +233,9 @@ const CASES = [
     "base": "12000"
   },
   "expect": [
-    "7,212 元"
+    "7,212.00 元"
   ],
-  "ref": "缴费基数 12000：单位 37.6%=4512、个人 22.5%=2700，合计 7212 元（默认基数 10000 得 6010 元）"
+  "ref": "缴费基数 12000：单位 37.6%=4512.00、个人 22.5%=2700.00，合计 7212.00 元（页面/复制/导出统一两位小数；默认基数 10000 得 6,010.00 元）"
 },
 {
   "slug": "hr/analysis-29",
@@ -307,7 +307,7 @@ const CASES = [
 },
 {
   "slug": "hr/recruitment-funnel",
-  "clicks": ["var s=String(__rfExport);var needle='widthPct=maxCount>0?stages[i].count/maxCount*100:0';document.getElementById('__tbProbe').textContent='F463HR '+(s.indexOf(needle)>=0?'OK':'BAD');"],
+  "clicks": ["var s=String(__rfExport);var needle='widthPct=maxCount>0?cur/maxCount*100:0';document.getElementById('__tbProbe').textContent='F463HR '+(s.indexOf(needle)>=0?'OK':'BAD');"],
   "expect": ["F463HR OK"],
   "ref": "第463批复核失败重做：__rfExport() 全零漏斗时 maxCount=0，原 `stages[i].count/maxCount*100` 得 0/0=NaN，导出表 Width 列写「NaN%」（页面柱宽早已按 0 处理，仅导出遗漏）。修复为 `maxCount>0 ? count/maxCount*100 : 0`，全零导出 0.0%、非零仍按基准比例。真机 JSDOM 另验 8/8（全零无 NaN、比例正确）。用例锁源码守卫存在，判别器注入失败（守卫回退）时探针变 BAD。"
 },
@@ -456,6 +456,66 @@ const CASES = [
     clicks: ["var __rec=null,__mount=null;if(typeof TBKit==='undefined'){globalThis.TBKit={};}TBKit.util=TBKit.util||{};TBKit.util.isEn=function(){return false;};TBKit.util.diffBox=TBKit.util.diffBox||function(){};TBKit.history=TBKit.history||{};TBKit.history.last=function(){return null;};TBKit.history.list=function(){return [];};TBKit.history.record=function(r){__rec=r;};TBKit.history.mount=function(sel,fn){__mount=fn;};TBKit.matrix=TBKit.matrix||{};TBKit.matrix.table=function(){};function __fv(id,v){document.getElementById(id).value=v;}__fv('c1name','渠道A');__fv('c1cost','100');__fv('c1resume','20');__fv('c1interview','10');__fv('c1offer','5');__fv('c1hire','2');__fv('c2name','渠道B');__fv('c2cost','80');__fv('c2resume','10');__fv('c2interview','5');__fv('c2offer','3');__fv('c2hire','1');__fv('c3name','渠道C');__fv('c3cost','60');__fv('c3resume','8');__fv('c3interview','4');__fv('c3offer','2');__fv('c3hire','1');__stats_funnel_recruitResText=function(){return 'TESTRES';};__stats_funnel_recruit_last=0;try{__stats_funnel_recruitExtras();}catch(e){}var n=__rec?Object.keys(__rec).filter(function(k){return FUNNEL_KEYS.indexOf(k)>=0;}).length:0;var savedC3=__rec&&__rec.c3hire, savedN=n;document.getElementById('c3name').value='当前C';document.getElementById('c3hire').value='9';if(__mount){__mount({c1name:'旧A',c1cost:'10',c1resume:'5',c1interview:'3',c1offer:'2',c1hire:'1'});}var restored=document.getElementById('c1name').value==='旧A'&&document.getElementById('c3name').value===''&&document.getElementById('c3hire').value==='';document.getElementById('__tbProbe').textContent='FUNNEL '+(savedC3==='1'&&savedN===18&&restored?'OK':'BAD n='+savedN+' c3='+savedC3+' restored='+restored);"],
     expect: ["FUNNEL OK"],
     ref: "第827批：三组渠道 18 字段全部写入历史（旧实现 slice(0,12) 丢掉第三组）。探针校验记录字段数 18 且 c3hire=1（非默认 5）；默认态不执行 clicks ⇒ 零逃生。并校验不完整旧记录恢复前清空 18 字段、仅回填已有键（c3 不再混入当前值）。"
+  },
+  {
+    slug: "hr/tracking-hours",
+    clicks: ["var t=new Date(Date.now()+1*86400000);document.getElementById('deadline').value=t.toISOString().slice(0,10);calc();"],
+    expect: ["需每天补训 ≥", "截止前合计完成 50 学时"],
+    ref: "剩余 ≤7 天按日均补训：默认 5 人缺口合计 50 学时（45/38/20/40/12，要求 40），1 天内截止须给出每日补训量并明确合计完成量；旧实现一律按周均 ceil(缺口÷周数)，1 天缺口被摊成周速率。"
+  },
+  {
+    slug: "hr/tracking-hours",
+    clicks: ["var t=new Date(Date.now()-2*86400000);document.getElementById('deadline').value=t.toISOString().slice(0,10);calc();"],
+    expect: ["已逾期"],
+    ref: "截止日早于今天须显示「已逾期 N 天」；旧实现 daysLeft<=0 统一显示「N 天前」，当天附近会出现「0 天前」歧义。"
+  },
+  {
+    slug: "hr/tracking-hours",
+    clicks: ["var t=new Date(Date.now()+90*86400000);document.getElementById('deadline').value=t.toISOString().slice(0,10);calc();"],
+    expect: ["建议每周补训 ≥", "日均约"],
+    ref: "剩余 >7 天按周均并附日均参考：90 天窗口下输出周均学时与日均约值；旧实现无日均、周数兜底至少 1。"
+  },
+  {
+    slug: "hr/performance-ranking",
+    inputs: { v0: "95", v1: "90", v2: "80", v3: "8", v4: "20" },
+    expect: ["团队最高分不能低于本人得分"],
+    ref: "本人 95 > 最高 90：旧实现归一化截到 100 且「与最高分差」出现负值；现拦截并提示核对最高分。默认 80/100 不命中。"
+  },
+  {
+    slug: "hr/performance-ranking",
+    inputs: { v0: "80", v1: "90", v2: "95", v3: "8", v4: "20" },
+    expect: ["团队平均分不能高于团队最高分"],
+    ref: "平均分 95 > 最高 90 数据自相矛盾；旧实现照算 z 分数；现拦截。默认 82/100 不命中。"
+  },
+  {
+    slug: "hr/performance-ranking",
+    inputs: { v0: "80", v1: "100", v2: "82", v3: "8", v4: "6.5" },
+    expect: ["团队人数须为不小于 1 的正整数"],
+    ref: "团队人数 6.5 为小数：旧实现接受小数并在名次输出四舍五入；现要求正整数。默认 30 不命中。"
+  },
+  {
+    slug: "hr/social-insurance",
+    clicks: ["var s=String(__siExport);var zh=s.indexOf('扣除个人五险一金后（未计个税）')>=0;var en=s.indexOf('After employee contributions (before tax)')>=0;var head=s.indexOf('险种')>=0&&s.indexOf('Employer Rate (%)')>=0;var old=s.indexOf('Net Salary')<0;document.getElementById('__tbProbe').textContent='SI '+(zh&&en&&head&&old?'OK':'BAD zh='+zh+' en='+en+' head='+head+' old='+old);"],
+    expect: ["SI OK"],
+    ref: "源码守卫：导出表头按当前语言生成（险种/Employer Rate 双语标签）、末行标明「扣除个人五险一金后（未计个税）」/英文 before tax，旧固定 Net Salary 串已移除；真实 CSV 标签由 Puppeteer 真机核验。旧实现中文导出也用英文表头，末行固定标 Net Salary（实际只扣个人五险一金、未扣个税）。"
+  },
+  {
+    slug: "hr/recruitment-funnel",
+    clicks: ["stages[1].count=20.5;calc();"],
+    expect: ["各阶段人数须为非负整数，不可填写小数。"],
+    ref: "人数填 20.5：旧实现按未舍入值算转化率、页面 Math.round 显示人数，展示与比率口径不一致；现拦截小数。默认漏斗均为整数 ⇒ 不命中。"
+  },
+  {
+    slug: "hr/recruitment-funnel",
+    clicks: ["stages[1].count='';calc();"],
+    expect: ["请填写各阶段人数（不可留空）。"],
+    ref: "清空人数旧实现 `+this.value` 直接变 0 参与计算；现按空值拦截，不当作 0。默认态不出现该提示。"
+  },
+  {
+    slug: "hr/recruitment-funnel",
+    clicks: ["var __called=0;if(typeof TBKit==='undefined'){globalThis.TBKit={};}TBKit.util=TBKit.util||{};TBKit.util.isEn=function(){return false;};TBKit.util.exportTable=function(){__called++;};stages[1].count=-5;__rfExport();document.getElementById('__tbProbe').textContent='RFBLOCK '+(__called===0?'OK':'BAD '+__called);"],
+    expect: ["RFBLOCK OK"],
+    ref: "非法（负人数）状态下导出不得生成 CSV：旧导出独立读取阶段数据、不复用计算校验，错误状态仍导出含负流失/负人数的表；现导出前复用同一校验并拦截。"
   }
 ];
 async function main() {

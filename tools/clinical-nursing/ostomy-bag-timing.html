@@ -155,7 +155,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据造口类型、排泄物性状和底盘粘贴状态，计算造口袋更换间隔和渗漏预警时间。">Ostomy Bag Timing</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">更换间隔 = 底板基准天数 × 底盘状态系数（完好 1.0、边缘翘起 0.5、侵蚀 0.3、已渗漏 0）；基准天数：结肠造口成形便 7 天、半成形 5 天、稀便 4 天，回肠造口成形便 5 天、半成形 4 天、稀便 3 天，尿路造口尿液 7 天；渗漏预警时间 = 更换间隔 × 0.7，自上次更换时刻起算提前提醒。</div>
+      <div class="formula-eq">更换间隔 = 底板基准天数 × 底盘状态系数（完好 1.0、边缘翘起 0.5、侵蚀 0.3、已渗漏 0）；基准天数：结肠造口成形便 7 天、半成形 5 天、稀便 4 天，回肠造口成形便 5 天、半成形 4 天、稀便 3 天，尿路造口尿液 7 天；检查提醒节点 = 更换间隔 × 用户选择比例（默认 70%），自上次更换时刻起算；它只是可调整的检查提醒，不是渗漏预测，也不代表实际渗漏概率。</div>
   
 </div>
 
@@ -183,6 +183,8 @@
       <div>
         <label for="lastChange">上次更换时间</label>
         <input type="datetime-local" id="lastChange" onchange="calc()">
+        <button type="button" class="btn" style="margin-top:6px;font-size:12px;" onclick="fillLastChangeNow()" data-zh="填入当前时间（示例）">Fill current time (example)</button>
+        <p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;" data-zh="实际更换时间不明时请先核实并留空，不要默认以打开页面时间代替。">If the actual change time is unknown, verify it first and leave this blank; do not use the time the page was opened as a substitute.</p>
       </div>
     </div>
     <div class="input-row">
@@ -193,6 +195,15 @@
           <option value="slight">边缘轻微翘起</option>
           <option value="erosion">底盘被侵蚀变色</option>
           <option value="leak">已出现渗漏</option>
+        </select>
+      </div>
+      <div>
+        <label for="checkRatio">检查提醒节点（占更换间隔，非渗漏预测）</label>
+        <select id="checkRatio" onchange="calc()">
+          <option value="50">间隔 50%</option>
+          <option value="60">间隔 60%</option>
+          <option value="70" selected>间隔 70%（默认）</option>
+          <option value="80">间隔 80%</option>
         </select>
       </div>
     </div>
@@ -320,10 +331,10 @@ var baseIntervals = {
 };
 
 var baseStatusAdjust = {
-  intact: { mult:1.0, msg:'正常更换周期' },
-  slight: { mult:0.5, msg:'建议尽快更换（底盘已翘起）' },
-  erosion: { mult:0.3, msg:'建议立即更换（底盘已侵蚀）' },
-  leak: { mult:0, msg:'必须立即更换（已渗漏）' }
+  intact: { mult:1.0, msg:'正常更换周期', msgEn:'Routine change cycle' },
+  slight: { mult:0.5, msg:'建议尽快更换（底盘已翘起）', msgEn:'Change soon (baseplate lifting)' },
+  erosion: { mult:0.3, msg:'建议立即更换（底盘已侵蚀）', msgEn:'Change immediately (baseplate eroded)' },
+  leak: { mult:0, msg:'必须立即更换（已渗漏）', msgEn:'Must change immediately (leaking)' }
 };
 
 var allowedOutputs = {
@@ -356,31 +367,34 @@ function fmtDT(d){
 
 function calc(){
   syncOutputOptions();
+  var en=__emrEn();
   var stomaType = document.getElementById('stomaType').value;
   var outputType = document.getElementById('outputType').value;
   var baseStatus = document.getElementById('baseStatus').value;
   var lastChangeStr = document.getElementById('lastChange').value;
+  var checkRatio = parseFloat(document.getElementById('checkRatio').value) || 70;
+  window.__OSTOMY_TIME_INVALID=false;
 
   var baseInterval = baseIntervals[stomaType][outputType];
   var adjust = baseStatusAdjust[baseStatus];
-  var interval = Math.max(0, Math.round(baseInterval * adjust.mult));
+  var interval = (baseStatus === 'erosion' || baseStatus === 'leak') ? 0 : Math.max(1, Math.round(baseInterval * adjust.mult));
   
-  const __g1=interval === 0 ? '立即' : interval;document.getElementById('interval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=interval === 0 ? '' : '天';document.querySelector('.calc-result .big-unit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g1=interval === 0 ? (en?'Now':'立即') : interval;document.getElementById('interval').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g2=interval === 0 ? '' : (en?(interval===1?'day':'days'):'天');document.querySelector('.calc-result .big-unit').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   
   var warnEl = document.getElementById('warnLevel');
   if(baseStatus === 'leak'){
     warnEl.className = 'warn-level warn-high';
-    warnEl.textContent = '必须立即更换！';
+    warnEl.textContent = en ? 'Must change immediately!' : '必须立即更换！';
   } else if(baseStatus === 'erosion'){
     warnEl.className = 'warn-level warn-high';
-    const __g4=adjust.msg;warnEl.textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    const __g4=en?adjust.msgEn:adjust.msg;warnEl.textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   } else if(baseStatus === 'slight'){
     warnEl.className = 'warn-level warn-medium';
-    const __g5=adjust.msg;warnEl.textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    const __g5=en?adjust.msgEn:adjust.msg;warnEl.textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else {
     warnEl.className = 'warn-level warn-low';
-    const __g6=adjust.msg;warnEl.textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    const __g6=en?adjust.msgEn:adjust.msg;warnEl.textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }
   
   var cdBox = document.getElementById('countdownBox');
@@ -390,16 +404,28 @@ function calc(){
   cdText.style.color = '';
   warnInfo.textContent = '';
   warnInfo.style.color = 'var(--text-light)';
-  if(lastChangeStr && interval > 0){
+  if(interval === 0){
+    cdBox.style.display = 'block';
+    cdText.textContent = en ? 'Change now' : '立即更换';
+    cdText.style.color = 'var(--danger)';
+    warnInfo.textContent = en ? 'Baseplate eroded or leaking: change the pouch now; no future countdown or next-change estimate.' : '底盘已侵蚀或已渗漏：现在立即更换，不再给出未来倒计时或预计下次更换时间。';
+    warnInfo.style.color = 'var(--danger)';
+  } else if(lastChangeStr && interval > 0){
     var last = new Date(lastChangeStr);
     if(isNaN(last.getTime())){
       cdBox.style.display = 'block';
       cdText.textContent = '—';
-      warnInfo.textContent = '⚠ 上次更换时间无效，请重新选择';
+      warnInfo.textContent = en ? '⚠ Invalid last-change time; please choose it again' : '⚠ 上次更换时间无效，请重新选择';
+      warnInfo.style.color = 'var(--danger)';
+    } else if(last.getTime() > Date.now() + 60000){
+      window.__OSTOMY_TIME_INVALID=true;
+      cdBox.style.display = 'block';
+      cdText.textContent = '—';
+      warnInfo.textContent = en ? '⚠ Last-change time is later than now. This is a future/planned time, not an actual change; countdown and next-change estimate are paused. Enter the actual last change.' : '⚠ 上次更换时间晚于当前时间，这是未来计划时间而非实际更换；倒计时与预计下次更换已暂停，请填写实际上次更换时间。';
       warnInfo.style.color = 'var(--danger)';
     } else {
       var next = new Date(last.getTime() + interval * 86400000);
-      var warnAt = new Date(last.getTime() + interval * 0.7 * 86400000);
+      var warnAt = new Date(last.getTime() + interval * (checkRatio/100) * 86400000);
       var now = new Date();
       var diff = next - now;
       var warnDiff = warnAt - now;
@@ -407,16 +433,20 @@ function calc(){
       if(diff > 0){
         var days = Math.floor(diff / 86400000);
         var hours = Math.floor((diff % 86400000) / 3600000);
-        const __g7=days + '天 ' + hours + '小时';cdText.textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+        const __g7=days + (en?' day(s) ':'天 ') + hours + (en?' hour(s)':'小时');cdText.textContent=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
       } else {
-        cdText.textContent = '已超期，请立即更换';
+        cdText.textContent = en ? 'Overdue — change now' : '已超期，请立即更换';
         cdText.style.color = 'var(--danger)';
       }
       if(warnDiff > 0){
         var wHours = Math.max(1, Math.floor(warnDiff / 3600000));
-        warnInfo.textContent = '预计渗漏预警：' + fmtDT(warnAt) + '（间隔的 70%，距预警约 ' + wHours + ' 小时）';
+        warnInfo.textContent = en
+          ? ('Planned check reminder (not a leakage prediction): ' + fmtDT(warnAt) + ' (' + checkRatio + '% of interval, about ' + wHours + ' h away)')
+          : ('计划检查提醒（非渗漏预测）：' + fmtDT(warnAt) + '（间隔的 ' + checkRatio + '%，距提醒约 ' + wHours + ' 小时）');
       } else {
-        warnInfo.textContent = '⚠ 已进入渗漏预警期（预警点 ' + fmtDT(warnAt) + '），请检查底盘边缘与周围皮肤';
+        warnInfo.textContent = en
+          ? ('⚠ Planned check point reached (' + fmtDT(warnAt) + '); inspect baseplate edges and peristomal skin. This is not a leakage prediction')
+          : ('⚠ 已到计划检查节点（' + fmtDT(warnAt) + '），请检查底盘边缘与周围皮肤；这只是检查提醒，不是渗漏预测');
         warnInfo.style.color = 'var(--danger)';
       }
     }
@@ -464,6 +494,7 @@ function __ostomyEmr(){
   var ot=document.getElementById('outputType'); var out=ot?ot.value:'';
   var bs=document.getElementById('baseStatus'); var status=bs?bs.value:'';
   var ivEl=document.getElementById('interval'); var ivTxt=ivEl?ivEl.textContent:'';
+  var checkRatio=parseFloat(document.getElementById('checkRatio').value)||70;
   var stMap={colostomy:['结肠造口','Colostomy'],ileostomy:['回肠造口','Ileostomy'],urostomy:['尿路造口','Urostomy']};
   var otMap={formed:['成形便','Formed stool'],semi:['半成形便','Semi-formed stool'],liquid:['稀便','Liquid stool'],urine:['尿液','Urine']};
   var bsMap={intact:['完好','Intact'],slight:['底盘翘起','Baseplate lifting'],erosion:['底盘侵蚀','Baseplate eroded'],leak:['已渗漏','Leaking']};
@@ -474,8 +505,8 @@ function __ostomyEmr(){
     boxId:'result',
     name:'造口袋更换计划',
     nameEn:'Ostomy pouch change plan',
-    result:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 预警：'+wlL[0])),
-    resultEn:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 预警：'+wlL[0])),
+    result:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Check reminder: '+checkRatio+'% of interval (not a leakage prediction) · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 检查提醒节点：间隔 '+checkRatio+'%（非渗漏预测） · 预警：'+wlL[0])),
+    resultEn:(en?('Stoma: '+stL[1]+' · Output: '+otL[1]+' · Status: '+bsL[1]+' · Recommended interval: '+ivTxt2+' · Check reminder: '+checkRatio+'% of interval (not a leakage prediction) · Alert: '+wlL[1]):('造口类型：'+stL[0]+' · 内容物：'+otL[0]+' · 当前状态：'+bsL[0]+' · 建议更换间隔：'+ivTxt2+' · 检查提醒节点：间隔 '+checkRatio+'%（非渗漏预测） · 预警：'+wlL[0])),
     noPos:true,
     hintZh:'造口袋更换计划依据造口类型、内容物性状与底盘状态估算，实际频次以造口专科护理评估为准；出现渗漏、异味或周围皮肤破损应立即更换。',
     hintEn:'Ostomy change interval is estimated from stoma type, output consistency and baseplate status; follow stoma-care specialist assessment. Change immediately on leakage, odour or peristomal skin breakdown.'
@@ -483,18 +514,37 @@ function __ostomyEmr(){
 }
 
 function copyResult(){
+  var en=__emrEn();
+  if(window.__OSTOMY_TIME_INVALID){ ToolBox.showToast(en?'Last-change time is later than now; correct it before copying the plan.':'上次更换时间晚于当前时间，请先改为实际时间再复制计划。','warning'); return; }
   var stomaType = document.getElementById('stomaType');
   var stomaName = stomaType.options[stomaType.selectedIndex].text;
+  var outputType = document.getElementById('outputType');
+  var outputName = outputType.options[outputType.selectedIndex].text;
+  var baseType = document.getElementById('baseStatus');
+  var baseName = baseType.options[baseType.selectedIndex].text;
   var interval = document.getElementById('interval').textContent;
   var warn = document.getElementById('warnLevel').textContent;
-  var text = '造口袋更换建议\n造口类型：' + stomaName + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN');
+  var lastStr = document.getElementById('lastChange').value;
+  var checkRatio = parseFloat(document.getElementById('checkRatio').value) || 70;
+  var eta = (en ? 'not calculable (invalid last-change time)' : '无法计算（上次更换时间无效）');
+  if(interval==='Now'||interval==='立即'){
+    eta = en ? 'immediately' : '立即更换';
+  } else {
+    var iv = parseFloat(interval);
+    var last = new Date(lastStr);
+    if(isFinite(iv) && !isNaN(last.getTime())){
+      eta = new Date(last.getTime() + iv*86400000).toLocaleString(en?'en-US':'zh-CN');
+    }
+  }
+  var text = en
+    ? ('Ostomy pouch change recommendation\nStoma type: ' + stomaName + '\nOutput: ' + outputName + '\nBaseplate status: ' + baseName + '\nLast change: ' + (lastStr || 'not recorded') + '\nRecommended interval: ' + (interval==='Now'||interval==='立即'?'immediately':interval+' days') + '\nExpected next change: ' + eta + '\nAlert: ' + warn + '\nGenerated: ' + new Date().toLocaleString('en-US'))
+    : ('造口袋更换建议\n造口类型：' + stomaName + '\n排泄物：' + outputName + '\n底盘状态：' + baseName + '\n上次更换：' + (lastStr || '未记录') + '\n建议更换间隔：' + (interval==='立即'?'立即更换':interval+'天') + '\n预计下次更换：' + eta + '\n检查提醒节点：间隔 ' + checkRatio + '%（用户设置，非渗漏预测）' + '\n预警状态：' + warn + '\n生成时间：' + new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg438'));
 }
 
-var now = new Date();
-now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-document.getElementById('lastChange').value = now.toISOString().slice(0,16);
+function fillLastChangeNow(){var now=new Date();var q=function(x){return (x<10?'0':'')+x;};document.getElementById('lastChange').value=now.getFullYear()+'-'+q(now.getMonth()+1)+'-'+q(now.getDate())+'T'+q(now.getHours())+':'+q(now.getMinutes());calc();}
 calc();
+window.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -557,7 +607,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __ostomy_bag_timing_last=0,__ostomy_bag_timing_skip=false;
+var __ostomy_bag_timing_last=0,__ostomy_bag_timing_skip=false,__ostomy_bag_timing_timer=null,__ostomy_bag_timing_pending=null;
 function __ostomy_bag_timingSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -576,7 +626,7 @@ function __ostomy_bag_timingResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    return t;
 }
 function __ostomy_bag_timingScore(t){
     var s=String(t||'');
@@ -591,12 +641,10 @@ function __ostomy_bag_timingTime(t){
 function __ostomy_bag_timingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__ostomy_bag_timingTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -617,29 +665,9 @@ function __ostomy_bag_timingRender(keys,rk,en){
             }catch(e2){}
             __ostomy_bag_timing_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__ostomy_bag_timingTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#ostomy_bag_timingChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
-function __ostomy_bag_timingExtras(){
-    if (typeof TBKit === 'undefined') return;
-    if (__ostomy_bag_timing_skip) return;
-    var snap=__ostomy_bag_timingSnap();
-    var keys=Object.keys(snap);
-    if(!keys.length) return;
-    if(keys.length>12) keys=keys.slice(0,12);
-    var res=__ostomy_bag_timingResText();
-    if(!res) return;
-    var en=TBKit.util.isEn();
-    var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__ostomy_bag_timing_last<1000) return;
+function __ostomy_bag_timingCommit(snap,keys,res,en,rk){
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
@@ -649,14 +677,32 @@ function __ostomy_bag_timingExtras(){
         }
         if(same&&String(last[rk])===String(res)) return;
     }
-    __ostomy_bag_timing_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__ostomy_bag_timingScore(res);
     TBKit.history.record(rec);
     __ostomy_bag_timingRender(keys,rk,en);
 }
+function __ostomy_bag_timingExtras(){
+    if (typeof TBKit === 'undefined' || window.__OSTOMY_SILENT_TICK) return;
+    if (__ostomy_bag_timing_skip) return;
+    var snap=__ostomy_bag_timingSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    if(keys.length>12) keys=keys.slice(0,12);
+    var res=__ostomy_bag_timingResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    __ostomy_bag_timing_pending={snap:snap,keys:keys,res:res,en:en,rk:rk};
+    if(__ostomy_bag_timing_timer) clearTimeout(__ostomy_bag_timing_timer);
+    __ostomy_bag_timing_timer=setTimeout(function(){
+        __ostomy_bag_timing_timer=null;
+        var p=__ostomy_bag_timing_pending; __ostomy_bag_timing_pending=null;
+        if(p){ try{ __ostomy_bag_timingCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+    },550);
+}
+
 function __ostomy_bag_timingExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -681,7 +727,20 @@ var __ostomy_bag_timing_f0=(typeof calc==='function')?calc:null;
 if(__ostomy_bag_timing_f0){
     calc=function(){ var __r=__ostomy_bag_timing_f0.apply(null,arguments); try{ __ostomy_bag_timingExtras(); }catch(e){} return __r; };
 }
-function __ostomy_bag_timingBoot(){ try{ __ostomy_bag_timingPresets(); }catch(e){} }
+var __ostomyTimer=null;
+function __ostomyTimerTick(){
+  try{
+    if(document.visibilityState==='hidden') return;
+    window.__OSTOMY_SILENT_TICK=true;
+    try{ calc(); }finally{ window.__OSTOMY_SILENT_TICK=false; }
+  }catch(e){ window.__OSTOMY_SILENT_TICK=false; }
+}
+function __ostomyTimerStart(){
+  if(__ostomyTimer) return;
+  __ostomyTimer=setInterval(__ostomyTimerTick,30000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) __ostomyTimerTick(); });
+}
+function __ostomy_bag_timingBoot(){ try{ __ostomy_bag_timingPresets(); }catch(e){} __ostomyTimerStart(); }
 if (document.readyState && document.readyState !== 'loading') __ostomy_bag_timingBoot();
 else document.addEventListener('DOMContentLoaded', __ostomy_bag_timingBoot);
 </script>

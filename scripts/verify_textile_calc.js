@@ -87,6 +87,30 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "textile/convert-48",
+  "inputs": { "val": "180", "from": "d" },
+  "expect": ["tex 20.00", "旦尼尔 180.00", "dtex 200.00"],
+  "ref": "第1批 旦尼尔输入：D=180 → tex=180/9=20.00，dtex=200.00，Ne=29.5、Nm=50.0（双向经 tex 换算）"
+},
+{
+  "slug": "textile/convert-48",
+  "inputs": { "val": "200", "from": "dtex" },
+  "expect": ["tex 20.00", "dtex 200.00"],
+  "ref": "第1批 dtex 输入：200 dtex → tex=200/10=20.00，D=180.00"
+},
+{
+  "slug": "textile/convert-48",
+  "clicks": ["document.getElementById('val').value='';calc();document.getElementById('__tbProbe').textContent='C48INV '+((String(document.getElementById('res').innerHTML||'').indexOf('请输入有效正数')>=0)?'OK':'BAD');"],
+  "expect": ["C48INV OK"],
+  "ref": "第1批 空值/无效态：清空输入不得按 0 换算，提示有效正数；不再走 ||0 兜底。"
+},
+{
+  "slug": "textile/convert-48",
+  "clicks": ["calc();document.getElementById('__tbProbe').textContent='C48CP '+(typeof __convert_48Copy==='function'&&String(document.getElementById('res').innerHTML||'').indexOf('tex 20.00')>=0?'OK':'BAD');"],
+  "expect": ["C48CP OK"],
+  "ref": "第1批 复制当前结果：__convert_48Copy 可读当前结果区完整文本（默认 20 tex → tex 20.00），区别于面向历史表的导出 CSV。"
+},
+{
   "slug": "textile/convert-yarn",
   "inputs": { "val": "30", "from": "ne" },
   "expect": ["英支 Ne = 30.00", "公支 Nm = 50.80", "旦尼尔 D = 177.15", "特克斯 tex = 19.68"],
@@ -395,7 +419,13 @@ const CASES = [
 { slug:"textile/cost-calculator", clicks:["['fabricPrice','fabricUsage','fabricWidth','gsm','accessoryCost','laborCost','orderQty','profitMargin','wastage','otherCost'].forEach(function(id){document.getElementById('id');});document.getElementById('fabricPrice').value='35';document.getElementById('fabricUsage').value='1.5';document.getElementById('accessoryCost').value='0';document.getElementById('laborCost').value='0';document.getElementById('otherCost').value='0';document.getElementById('wastage').value='0';document.getElementById('orderQty').value='0';document.getElementById('profitMargin').value='30';document.getElementById('fabricWidth').value='150';document.getElementById('gsm').value='200';calc();document.getElementById('__tbProbe').textContent='C861B '+document.getElementById('result').innerText;"], expect:["C861B","订单数量须为不小于 1 的整数"], ref:"#861 服装成本：订单数量 0 不再静默替换为 1，提示且不输出 1 件汇总。" },
 { slug:"textile/cost-calculator", clicks:["['fabricPrice','fabricUsage','fabricWidth','gsm','accessoryCost','laborCost','orderQty','profitMargin','wastage','otherCost'].forEach(function(id){document.getElementById('id');});['fabricPrice','fabricUsage','gsm','accessoryCost','laborCost','otherCost','wastage'].forEach(function(id){document.getElementById(id).value='0';});document.getElementById('fabricWidth').value='150';document.getElementById('orderQty').value='500';document.getElementById('profitMargin').value='30';calc();document.getElementById('__tbProbe').textContent='C861C '+document.getElementById('result').innerText;"], expect:["C861C","单件总成本为 0","无意义"], ref:"#861 服装成本：零成本时旧实现成本占比 0/0 显示 NaN；现提示总成本为 0 且不输出占比。" },
 { slug:"textile/calc-gsm", clicks:["currentTab='yarn';document.getElementById('yWarpCount').value='40';document.getElementById('yWeftCount').value='40';document.getElementById('yEPC').value='25';document.getElementById('yPPC').value='22';document.getElementById('yWarpCrimp').value='';document.getElementById('yWeftCrimp').value='4';document.getElementById('yFabricWidth').value='150';calcYarn();document.getElementById('__tbProbe').textContent='G861 '+document.getElementById('yRes').innerText;"], expect:["G861","经向缩率须填写 0–100%","已清除旧结果"], ref:"#861 织物克重：纱支推算的空缩率旧实现按 0 计算；现区分缺失与合法 0，提示且清结果。" },
-{ slug:"textile/calc-gsm", clicks:["currentTab='yarn';document.getElementById('yWarpCount').value='40';document.getElementById('yWeftCount').value='40';document.getElementById('yEPC').value='25';document.getElementById('yPPC').value='22';document.getElementById('yWarpCrimp').value='5';document.getElementById('yWeftCrimp').value='-200';document.getElementById('yFabricWidth').value='150';calcYarn();document.getElementById('__tbProbe').textContent='G861B '+document.getElementById('yRes').innerText;"], expect:["G861B","纬向缩率须填写 0–100%"], ref:"#861 织物克重：纬向缩率 -200% 旧实现代入负值可产负克重；现范围校验拦截。" }
+{ slug:"textile/calc-gsm", clicks:["currentTab='yarn';document.getElementById('yWarpCount').value='40';document.getElementById('yWeftCount').value='40';document.getElementById('yEPC').value='25';document.getElementById('yPPC').value='22';document.getElementById('yWarpCrimp').value='5';document.getElementById('yWeftCrimp').value='-200';document.getElementById('yFabricWidth').value='150';calcYarn();document.getElementById('__tbProbe').textContent='G861B '+document.getElementById('yRes').innerText;"], expect:["G861B","纬向缩率须填写 0–100%"], ref:"#861 织物克重：纬向缩率 -200% 旧实现代入负值可产负克重；现范围校验拦截。" },
+{ slug:"textile/pattern-calculator", inputs:{fabricWidth:"150",fabricLength:"70",seamAllowance:"0"}, clicks:["calc();var h=String(document.getElementById('result').innerHTML||'');document.getElementById('__tbProbe').textContent='PATA '+(h.indexOf('未排入不能直接证明尺寸不足')>=0?'OK':'BAD')+' '+(h.indexOf('99.0%')>=0?'R':'X');"], expect:["PATA OK","未排入不能直接证明尺寸不足","99.0%"], ref:"第1批 排料：面积比 99.0%≤100% 且领片贪心未排入，提示不能直接证明尺寸不足（逐行贪心/不回填空隙/不枚举顺序）；旧文案把未排入一概判为尺寸不足。" },
+{ slug:"textile/pattern-calculator", inputs:{fabricWidth:"150",fabricLength:"20",seamAllowance:"0"}, expect:["面积比已超过 100%","346.7%"], ref:"第1批 排料：面积比 346.7%>100%，可判定面积必然不足，需加长面料/调幅宽；与 ≤100% 贪心分支区分。" },
+{ slug:"textile/cost-calculator", clicks:["document.getElementById('fabricPrice').value='35';document.getElementById('fabricUsage').value='1.5';document.getElementById('fabricWidth').value='150';document.getElementById('gsm').value='200';document.getElementById('accessoryCost').value='5';document.getElementById('laborCost').value='30';document.getElementById('orderQty').value='500';document.getElementById('profitMargin').value='30';document.getElementById('wastage').value='5';document.getElementById('otherCost').value='3';document.getElementById('otherWeight').value='0';calc();saveRecord();var n=new Date();var p2=function(x){return String(x).padStart(2,'0');};var td=n.getFullYear()+'-'+p2(n.getMonth()+1)+'-'+p2(n.getDate());var r=JSON.parse(localStorage.getItem('textile_cost_history')||'[]')[0];var ok=r&&r.date===td&&/^\\d{2}:\\d{2}$/.test(r.time);document.getElementById('__tbProbe').textContent='CSTZ '+(ok?'OK':'BAD '+(r&&r.date)+' '+(r&&r.time));"], expect:["CSTZ OK"], ref:"第1批 成本历史：date/time 取自同一本地 now（getFullYear/Month/Date + getHours/Minutes），不再 date 走 UTC toISOString、time 走本地 toTimeString 造成跨午夜不一致；记录日期=本地今日、时间 HH:MM。" },
+{ slug:"textile/length-gsm", clicks:["calc();var h=String(document.getElementById('res').innerHTML||'');var bad=h.indexOf('面料手感')>=0||h.indexOf('grade-excellent')>=0||h.indexOf('grade-fail')>=0;var ok=!bad&&h.indexOf('克重区间参考')>=0&&h.indexOf('中等量级')>=0&&h.indexOf('135.0')>=0;document.getElementById('__tbProbe').textContent='LGSM '+(ok?'OK':'BAD');"], expect:["LGSM OK","克重区间参考","中等量级"], ref:"第1批 针织克重：默认 3.0mm/15tex/15×20 → 135.0 g/m² 归中等量级；输出为中性克重区间参考，不再按克重推断手感（无面料手感/优劣分级标签）。" },
+{ slug:"textile/fabric-1", inputs:{vShrink:"0"}, expect:["110.0","60.0","50.0"], ref:"第1批 面料克重：零织缩合法（不被当未填写）；20tex/300、20tex/250 → 经 60.0、纬 50.0、总 110.0 g/m²。" },
+{ slug:"textile/fabric-1", clicks:["document.getElementById('vShrink').value='';calc();document.getElementById('__tbProbe').textContent='F1E '+(String(document.getElementById('res').innerHTML||'').indexOf('请填写织缩率')>=0?'OK':'BAD');"], expect:["F1E OK","请填写织缩率"], ref:"第1批 面料克重：织缩留空区分于实测 0，提示填写（按零估算填 0），不得按零织缩静默出克重。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

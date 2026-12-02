@@ -251,11 +251,12 @@ function __bfQuadrant(dN,dE){
   return dN>0?(dE>0?'第一象限 NE':'第四象限 NW'):(dE>0?'第二象限 SE':'第三象限 SW');
 }
 function calcTool(){
+var __bfEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
 // NUMCLR2：全部数值输入为空时不输出 0 与象限结论
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写坐标增量后再计算</p>';return;}
+if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__bfEn?'Fill in the coordinate increments before calculating.':'请填写坐标增量后再计算')+'</p>';return;}
             const dN=num('dN'),dE=num('dE');
-            if(String(document.getElementById('dN').value).trim()===''||String(document.getElementById('dE').value).trim()===''||!isFinite(dN)||!isFinite(dE)){ToolBox.setResult('result','<p style="color:var(--danger)">请分别填写北增量 ΔN 与东增量 ΔE（0 是合法值，不能留空）；任一为空即不计算。</p>');return;}
+            if(String(document.getElementById('dN').value).trim()===''||String(document.getElementById('dE').value).trim()===''||!isFinite(dN)||!isFinite(dE)){ToolBox.setResult('result','<p style="color:var(--danger)">'+(__bfEn?'Fill in the northing increment ΔN and easting increment ΔE separately (0 is a valid value and cannot be left blank); the calculation stops if either is empty.':'请分别填写北增量 ΔN 与东增量 ΔE（0 是合法值，不能留空）；任一为空即不计算。')+'</p>');return;}
             let a=Math.atan2(dE,dN)*180/Math.PI;
             if(a<0)a+=360;
             const same=(dN===0&&dE===0);
@@ -275,18 +276,21 @@ calcTool();
 function __bfN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __bfList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
 function __bfL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
-var __bfT={'方位角 α (°)':'Azimuth α (°)','两点距离 (同坐标单位)':'Distance between points','第一象限':'Quadrant I','第四象限':'Quadrant IV','第二象限':'Quadrant II','第三象限':'Quadrant III','坐标增量象限':'Increment quadrant'};
+var __bfT={'方位角 α (°)':'Azimuth α (°)','两点距离 (同坐标单位)':'Distance between points','坐标增量方位/象限':'Increment bearing / quadrant','未定义（重合点）':'Undefined (coincident point)','重合点（方向未定义）':'Coincident point (direction undefined)','正北轴线（ΔE=0）':'North axis (ΔE=0)','正南轴线（ΔE=0）':'South axis (ΔE=0)','正东轴线（ΔN=0）':'East axis (ΔN=0)','正西轴线（ΔN=0）':'West axis (ΔN=0)','第一象限 NE':'Quadrant I NE','第四象限 NW':'Quadrant IV NW','第二象限 SE':'Quadrant II SE','第三象限 SW':'Quadrant III SW'};
 var __tb_bf_dg=dataGrid;
 dataGrid=function(rows){if(typeof TBKit!=='undefined'&&TBKit.util.isEn()){rows=rows.map(function(r){return[(typeof r[0]==='string'?(__bfT[r[0]]||r[0]):r[0]),(r[1]==null?r[1]:(__bfT[r[1]]||r[1]))];});}return __tb_bf_dg(rows);};
 
 
 
 function __bfExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#bfTable','bearing-from-coordinates.csv');}catch(e){} }
+function __bfClearPanels(){['bfChart','bfTable','bfDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
 function __bfExtras(){
     if(typeof TBKit==='undefined')return;
     try{
+        var dNRaw=document.getElementById('dN')?String(document.getElementById('dN').value==null?'':document.getElementById('dN').value).trim():'',
+            dERaw=document.getElementById('dE')?String(document.getElementById('dE').value==null?'':document.getElementById('dE').value).trim():'';
         var dN=__bfN('dN'), dE=__bfN('dE');
-        if(!(dN||dE))return;
+        if(dNRaw===''||dERaw===''||!isFinite(dN)||!isFinite(dE)||(dN===0&&dE===0)){__bfClearPanels();return;}
         var az=Math.atan2(dE,dN)*180/Math.PI; if(az<0)az+=360;
         var d=Math.sqrt(dN*dN+dE*dE);
         var q=__bfQuadrant(dN,dE).replace('第一象限','Quadrant I').replace('第二象限','Quadrant II').replace('第三象限','Quadrant III').replace('第四象限','Quadrant IV').replace('重合点（方向未定义）','Coincident point (direction undefined)').replace('正北轴线（ΔE=0）','North axis (ΔE=0)').replace('正南轴线（ΔE=0）','South axis (ΔE=0)').replace('正东轴线（ΔN=0）','East axis (ΔN=0)').replace('正西轴线（ΔN=0）','West axis (ΔN=0)');

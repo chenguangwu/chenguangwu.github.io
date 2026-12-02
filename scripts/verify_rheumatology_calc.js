@@ -210,10 +210,11 @@ const CASES = [
   "inputs": {
     "age": "young"
   },
+  "checkIds": ["oral", "genital", "eye"],
   "expect": [
     "早发(＜25岁)(+1)"
   ],
-  "ref": "age=young(<25岁早发型) ⇒ calc() 严重程度 +1，severityFactors 渲染「早发(＜25岁)(+1)」、严重程度评分 = 1。⚠ 原注入 middle 恰为页面 select 默认选中项、原 expect「middle」只是 select 值回显 ⇒ 默认态同样命中（真逃生），故改注入非默认年龄段并锚结果区派生串。默认态「无高危因素 严重程度评分 = 0」，不含早发因子。"
+  "ref": "ICBD：口腔+2、生殖器+2、眼+2 = 6 ≥4 符合诊断；severity：眼 +3、早发 +1 = 4 → 中型，severityFactors 渲染「早发(＜25岁)(+1)」。⚠ 未达疑诊线（score<2）时严重程度不予评估，该因子不再渲染，故必须勾选三项达到诊断线。"
 },
 {
   "slug": "rheumatology/bvas",
@@ -397,8 +398,23 @@ const CASES = [
   ref: "同一输入改为 1:1 混合未纠正 ⇒ 提示抑制物、三步法全符合 ⇒ LA 阳性；与纠正态互斥，验证判读分支。"
 },
 
-  { slug: "rheumatology/bvas", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('1–14 轻中')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0&&h.indexOf('甲泼尼龙冲击')<0&&h.indexOf('随访提示')>=0;document.getElementById('__tbProbe').textContent='BVASTXT '+(ok?'OK':'BAD');"], expect: ["BVASTXT OK"], ref: "复核失败：FAQ 保留 1–14/≥15 旧分级，范围表和计算建议直接给激素/免疫抑制剂方案；统一为 0/1–5/6–15/>15 并移除以分数推药。" }
+  { slug: "rheumatology/bvas", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('1–14 轻中')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0&&h.indexOf('甲泼尼龙冲击')<0&&h.indexOf('随访提示')>=0;document.getElementById('__tbProbe').textContent='BVASTXT '+(ok?'OK':'BAD');"], expect: ["BVASTXT OK"], ref: "复核失败：FAQ 保留 1–14/≥15 旧分级，范围表和计算建议直接给激素/免疫抑制剂方案；统一为 0/1–5/6–15/>15 并移除以分数推药。" },
 
+  // 本批（2026-12-01 第1批）新增守卫与分层断言
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"-1"}, expect:["血尿酸数值无效"], ref:"尿酸负值不得参与 ua<target 达标判断；-1 落入 60–900 μmol/L 范围守卫，提示无效并清空派生图表，不再判已达标。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"0"}, expect:["血尿酸数值无效"], ref:"0 视为无效检验值（合法区间 60–900 μmol/L），不得据此判达标。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"9999"}, expect:["血尿酸数值无效"], ref:"超出 60–900 μmol/L 上限的极大值被判无效，不生成建议。" },
+
+  { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["cns"], expect:["极高风险"], ref:"颅内出血无论血小板计数均为急症：plt=60（≥50）勾选颅内出血，风险标签仍为极高风险，与紧急治疗分支一致；旧实现按血小板阈值仍显示低风险。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["gi"], expect:["高风险"], ref:"消化道出血为重度出血，独立于血小板阈值提升风险标签：plt=60 勾选消化道出血 → 高风险（旧实现仍为低风险）。" },
+
+  { slug:"rheumatology/lupus-anticoagulant", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/lupus-anticoagulant.html','utf8');var bad=h.indexOf('[dResult,dResult,sResult,sResult]')>=0;var ok=!bad&&h.indexOf('laLevelColor')>=0;document.getElementById('__tbProbe').textContent='LACOL '+(ok?'OK':'BAD');"], expect:["LACOL OK"], ref:"总体颜色按最高等级 level→色值映射（阴性/弱/中/强四档）；旧实现 [dResult,dResult,sResult,sResult][laLevel] 在 dRVVT 阳性、SCT 阴性时会取到阴性 SCT 颜色。" },
+
+  { slug:"rheumatology/behcet-hla", inputs:{}, expect:["暂不评估","信息不足：ICBD 未达疑诊标准"], ref:"ICBD=0、诊断栏显示暂不符合标准时，严重程度不予评估，不再固定输出「轻型白塞病」及治疗方案；勾选口腔/生殖器/眼达诊断线后才分型。" },
+
+  { slug:"rheumatology/sledai", inputs:{}, expect:["尚未完成评估"], ref:"SLEDAI 无任何勾选时 0 分不能区分未评估与确无活动；未勾选「已逐项核对，确认无活动」前不出活动度分级与管理建议。" },
+  { slug:"rheumatology/bvas", inputs:{}, expect:["尚未完成评估"], ref:"BVAS 无勾选时 0 分先进入未完成评估守卫，不直接给缓解期/无活动结论与随访建议。" },
+  { slug:"rheumatology/essdai", inputs:{}, expect:["尚未完成评估"], ref:"ESSDAI 各域默认 0 先进入未完成评估守卫，不直接给无活动结论与对症治疗建议。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -131,8 +131,8 @@
     <h2 data-zh="💰 成本（核算/控制/毛利）分析">Dish Cost &amp; Gross Margin Analysis</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="核算/控制/毛利">Dish cost accounting and gross margin analysis.</p>
 <div class="formula-box">
-  <div class="formula-title">📐 计算公式</div> <div class="formula-eq">总成本 = 主料成本 + 辅料成本 + 调味成本 + 其他成本；毛利 = 售价 − 总成本；毛利率 = 毛利 ÷ 售价 × 100%；成本率 = 总成本 ÷ 售价 × 100%；目标毛利率对应建议售价 = 总成本 ÷ (1 − 目标毛利率 ÷ 100)，目标毛利率 ≥ 100% 时无解置 0；售价须大于 0</div>
-  <p class="formula-desc">总成本=主料+辅料+调料+其他成本；毛利=售价−总成本；毛利率=毛利÷售价；成本率=总成本÷售价；建议售价=总成本÷(1−目标毛利率)。</p>
+  <div class="formula-title">📐 计算公式</div> <div class="formula-eq">总成本 = 主料成本 + 辅料成本 + 调味成本 + 其他成本；毛利 = 售价 − 总成本；毛利率 = 毛利 ÷ 售价 × 100%；成本率 = 总成本 ÷ 售价 × 100%；目标毛利率对应建议售价 = 总成本 ÷ (1 − 目标毛利率 ÷ 100)；售价须大于 0，各成本须为不小于 0 的数字（留空视为未填写，0 为合法值）；目标毛利率 ≥ 100% 时正成本下不存在有限建议售价，不生成 0 元建议价</div>
+  <p class="formula-desc">总成本=主料+辅料+调料+其他成本；毛利=售价−总成本；毛利率=毛利÷售价；成本率=总成本÷售价；建议售价=总成本÷(1−目标毛利率)，目标毛利率须低于 100%。</p>
 </div>
 
 <div class="input-row">
@@ -239,8 +239,38 @@
 </div>
 <script>
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
-function calc(){var price=num('price'),mainC=num('mainC'),auxC=num('auxC'),seaC=num('seaC'),otherC=num('otherC'),target=num('target');if(price<=0){document.getElementById('res').innerHTML='<p>菜品售价需大于 0。</p>';return;}var totalC=mainC+auxC+seaC+otherC;var gross=price-totalC;var gmRate=gross/price*100;var costRate=totalC/price*100;var suggest=target<100?totalC/(1-target/100):0;var html='<p>总成本：<strong>'+fmt(totalC)+' 元</strong></p><p>毛利：<strong style="color:var(--primary);">'+fmt(gross)+' 元</strong></p><p>毛利率：<strong>'+fmt(gmRate)+'%</strong></p><p>成本率：<strong>'+fmt(costRate)+'%</strong></p><p>目标毛利率 '+fmt(target)+'% 对应建议售价：<strong>'+fmt(suggest)+' 元</strong></p>';const __g1=html;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+// 区分空值与合法 0：留空返回 null（未填写），非有限数返回 NaN，0 作为合法值返回
+function __costRaw(id){var s=String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim().replace(/[,，]/g,'');if(s==='')return null;var n=Number(s);return isFinite(n)?n:NaN;}
+function calc(){
+  var res=document.getElementById('res');
+  function err(msg){res.innerHTML='<p style="color:var(--danger);">'+msg+'</p>';}
+  var price=__costRaw('price');
+  var mainC=__costRaw('mainC'),auxC=__costRaw('auxC'),seaC=__costRaw('seaC'),otherC=__costRaw('otherC');
+  var target=__costRaw('target');
+  if(price===null||isNaN(price)||price<=0){err('菜品售价需大于 0。');return;}
+  var costRows=[['主料成本',mainC],['辅料成本',auxC],['调料成本',seaC],['其他成本',otherC]];
+  for(var i=0;i<costRows.length;i++){
+    var label=costRows[i][0],c=costRows[i][1];
+    if(c===null){err('请填写'+label+'（无该项可填 0）。');return;}
+    if(isNaN(c)||c<0){err(label+'须为不小于 0 的数字。');return;}
+  }
+  if(target===null||isNaN(target)||target<0){err('请填写有效的目标毛利率（0–100%）。');return;}
+  var totalC=mainC+auxC+seaC+otherC;
+  var gross=price-totalC;
+  var gmRate=gross/price*100;
+  var costRate=totalC/price*100;
+  var html='<p>总成本：<strong>'+fmt(totalC)+' 元</strong></p>'
+    +'<p>毛利：<strong style="color:var(--primary);">'+fmt(gross)+' 元</strong></p>'
+    +'<p>毛利率：<strong>'+fmt(gmRate)+'%</strong></p>'
+    +'<p>成本率：<strong>'+fmt(costRate)+'%</strong></p>';
+  if(target>=100){
+    html+='<p>目标毛利率 '+fmt(target)+'%：成本率需为 0，正成本下不存在有限建议售价；请把目标毛利率降到 100% 以下。</p>';
+  } else {
+    var suggest=totalC/(1-target/100);
+    html+='<p>目标毛利率 '+fmt(target)+'% 对应建议售价：<strong>'+fmt(suggest)+' 元</strong></p>';
+  }
+  const __g1=html;res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
 calc();
 function copyResult(){ToolBox.copyText(document.getElementById('res').innerText);}
 </script>

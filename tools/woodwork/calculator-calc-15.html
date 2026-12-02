@@ -107,8 +107,8 @@
     <h2 data-zh="🪵 榫头尺寸计算器">🪵 Tenon Dimension Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入工件厚度、宽度、榫厚比例与榫头类型，按木工标准比例计算各部位尺寸与榫眼深度。">Enter stock thickness, width, tenon-thickness ratio and tenon type to compute each dimension and mortise depth using standard woodworking proportions.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">榫接合尺寸计算<br>榫厚 = 比例 × 工件厚度 T；单边榫肩 = (T − 榫厚) ÷ 2<br>榫长 = 1.5 × T；贯通榫取 max(1.5×T, 接合件厚度 + 3 mm)，即至少穿出 3 mm<br>榫宽 = 工件宽 − 2 × 端部榫肩；双榫再均分并扣除中间榫肩(≈榫厚)<br>榫眼深：暗榫/带肩 = 榫长 + 2 mm 间隙；贯通 = 接合件厚度<br>防扭榫肩高/长 ≈ 榫厚（带肩榫专用）<br>胶接面积：单面单枚 = 榫长 × 榫宽；总胶接面 = 枚数 × 2 面<br>工艺红线：榫眼深 ≤ 接合件厚度（不可贯穿）；底厚 ≥6 mm 为宜；双榫单枚榫宽 ≥ 实际榫厚；榫宽 > 0；端肩留空不按 0 兜底</div>
-      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：tenonCount×2×cheekPer；(W-2×edge-gap)÷2；(T-tt)÷2">Key formulas: tenonCount×2×cheekPer; (W-2×edge-gap)÷2; (T-tt)÷2</p>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">榫接合尺寸计算<br>榫厚 = 比例 × 工件厚度 T；单边榫肩 = (T − 榫厚) ÷ 2<br>榫长 = 1.5 × T；贯通榫取 max(1.5×T, 接合件厚度 + 3 mm)，即至少穿出 3 mm<br>榫宽（单榫）= 工件宽 − 2 × 端部榫肩；双榫单枚榫宽 = (工件宽 − 2 × 端部榫肩 − 中间榫肩) ÷ 2，中间榫肩≈榫厚<br>榫眼深：暗榫/带肩 = 榫长 + 2 mm 间隙；贯通 = 接合件厚度<br>防扭榫肩高/长 ≈ 榫厚（带肩榫专用）<br>胶接面积：榫眼内有效胶接长度 —— 暗榫/带肩/双榫取榫长，贯通榫取接合件厚度 Tr（伸出榫眼部分不计胶接）；单面有效胶接面积 = 有效胶接长度 × 榫宽；总有效胶接面 = 枚数 × 2 面。榫颊总表面积（含伸出段，属几何/外观尺寸）另列，不等于胶接面积；不含侧面、胶缝与实际覆盖率，不能作为强度认证<br>工艺红线：榫眼深 ≤ 接合件厚度（不可贯穿）；底厚 ≥6 mm 为宜；双榫单枚榫宽 ≥ 实际榫厚；榫宽 > 0；端肩留空不按 0 兜底</div>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：tenonCount×2×engagedL×tw；单榫 W−2×edge；双榫单枚 (W−2×edge−gap)÷2；(T-tt)÷2">Key formulas: tenonCount×2×engagedL×tw; single W−2×edge; double per piece (W−2×edge−gap)÷2; (T-tt)÷2</p>
     </div>
     <div class="input-row">
       <div><label for="v0">工件厚度 T（mm）</label><input type="number" id="v0" value="18" step="0.1" min="0" oninput="calc()" enterkeyhint="done" placeholder="如 18"></div>
@@ -159,7 +159,7 @@
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="榫宽">Tenon width</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="榫宽 = 工件宽 − 2 × 端部榫肩">Tenon width = stock width − 2 × end shoulder</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="单榫榫宽 = 工件宽 − 2 × 端部榫肩；双榫单枚 = (工件宽 − 2 × 端部榫肩 − 中间榫肩) ÷ 2">Single tenon width = stock width − 2 × end shoulder; double per piece = (stock width − 2 × end shoulder − middle shoulder) ÷ 2</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Joinery</td>
         </tr>
       </tbody>
@@ -240,10 +240,13 @@ function calc(){
   }
   if(tw<=0){document.getElementById('res').innerHTML='<p style="color:var(--danger);">榫宽 ≤ 0：端部榫肩或中间榫肩过大，请减小端肩/加大工件宽度。</p>';return;}
   if(md>Tr){document.getElementById('res').innerHTML='<p style="color:var(--danger);">榫眼深 '+md.toFixed(1)+' mm 已超过接合件厚度 '+Tr.toFixed(1)+' mm，几何上不可能；请减小榫长、改贯通榫或加厚接合件。</p>';return;}
-  // 胶接面（榫颊面积）
-  var cheekPer=tl*tw; // 单面单枚
-  var cheekTotal=tenonCount*2*cheekPer; // 双面
-  if(type==='haunched'){cheekTotal=2*cheekPer;} // 带肩近似
+  // 胶接面（榫颊面积）：贯通榫伸出榫眼部分不计胶接，有效胶接长度取接合件厚度 Tr
+  var engagedL=type==='through'?Tr:tl;
+  var geoCheekPer=tl*tw; // 单面单枚榫颊几何表面积（含伸出段，外观/尺寸口径）
+  var cheekPer=engagedL*tw; // 单面单枚榫眼内有效胶接面积
+  var geoTotal=tenonCount*2*geoCheekPer; // 双面榫颊总表面积（含伸出段）
+  var cheekTotal=tenonCount*2*cheekPer; // 双面有效胶接面
+  if(type==='haunched'){cheekTotal=2*cheekPer; geoTotal=2*geoCheekPer;} // 带肩近似
   // 榫颊厚度（颊厚=单边榫肩）已在 shoulderEach
   var html='<h3 style="margin-bottom:8px;">'+TYPE_NAME[type]+' 尺寸结果</h3>';
   html+='<div class="data-grid">'+
@@ -256,14 +259,16 @@ function calc(){
     '<tr><td>榫厚</td><td><strong>'+tt.toFixed(2)+' mm</strong></td><td>'+p+'× 厚度 T</td></tr>'+
     '<tr><td>厚度方向单边榫肩</td><td>'+shoulderEach.toFixed(2)+' mm</td><td>(T−榫厚)/2</td></tr>'+
     '<tr><td>榫长</td><td>'+tl.toFixed(2)+' mm</td><td>1.5×T'+(type==='through'?'，已按贯通加长':'')+'</td></tr>'+
-    '<tr><td>榫宽'+(type==='double'?'(单枚)':'')+'</td><td>'+(tw>0?tw.toFixed(2)+' mm':'—')+'</td><td>W−2×端肩'+(type==='double'?'−中间榫肩':'')+'</td></tr>'+
+    '<tr><td>榫宽'+(type==='double'?'(单枚)':'')+'</td><td>'+(tw>0?tw.toFixed(2)+' mm':'—')+'</td><td>'+(type==='double'?'(W−2×端肩−中间榫肩)÷2':'W−2×端肩')+'</td></tr>'+
     '<tr><td>榫眼宽</td><td>'+tt.toFixed(2)+' mm</td><td>= 榫厚</td></tr>'+
     '<tr><td>榫眼深</td><td><strong>'+md.toFixed(2)+' mm</strong></td><td>'+(type==='through'?'= 接合件厚(贯通)':'榫长+2mm 间隙')+'</td></tr>'+
     (type==='through'?'<tr><td>贯通伸出量</td><td>'+protrusion.toFixed(2)+' mm</td><td>榫长−接合件厚</td></tr>':'')+
     (type==='haunched'?'<tr><td>防扭榫肩高</td><td>'+haunchH.toFixed(2)+' mm</td><td>≈ 榫厚，填入槽内</td></tr><tr><td>防扭榫肩长</td><td>'+haunchL.toFixed(2)+' mm</td><td>≈ 榫厚</td></tr>':'')+
     (type==='double'?'<tr><td>中间榫肩宽</td><td>'+tt.toFixed(2)+' mm</td><td>≈ 榫厚</td></tr><tr><td>榫枚数</td><td>'+tenonCount+'</td><td>双榫均分宽度</td></tr>':'')+
-    '<tr><td>单面榫颊面积</td><td>'+(cheekPer/100).toFixed(2)+' cm²</td><td>榫长×榫宽</td></tr>'+
-    '<tr><td>总胶接面(双面)</td><td>'+(cheekTotal/100).toFixed(2)+' cm²</td><td>'+tenonCount+'枚×2面</td></tr>'+
+    '<tr><td>榫眼内有效胶接长度</td><td>'+engagedL.toFixed(2)+' mm</td><td>'+(type==='through'?'贯通榫 = 接合件厚 Tr；伸出段不计胶接':'暗/带肩/双榫 = 榫长')+'</td></tr>'+
+    '<tr><td>单面有效胶接面积</td><td>'+(cheekPer/100).toFixed(2)+' cm²</td><td>有效胶接长度×榫宽</td></tr>'+
+    '<tr><td>总有效胶接面(双面)</td><td>'+(cheekTotal/100).toFixed(2)+' cm²</td><td>'+tenonCount+'枚×2面</td></tr>'+
+    '<tr><td>榫颊总表面积(含伸出段)</td><td>'+(geoTotal/100).toFixed(2)+' cm²</td><td>几何/外观尺寸，非胶接面积</td></tr>'+
   '</tbody></table>';
   // 剖面示意
   html+='<h3 style="margin:14px 0 4px;">榫接合剖面示意（厚度方向）</h3>'+tenonSVG(T,tt,tl,Tr,type);
@@ -271,7 +276,7 @@ function calc(){
   if(warnings.length){
     warnings.forEach(function(w){html+='<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ '+w+'</div>';});
   }else{
-    html+='<div class="tip-box tip-success" style="margin-top:8px;">✅ 几何比例合理，可按此做首件试配。胶接面 '+(cheekTotal/100).toFixed(1)+' cm²；实际强度取决于木材、载荷、胶合与装配，需试件测试，不能仅凭尺寸判定“强度充足”。</div>';
+    html+='<div class="tip-box tip-success" style="margin-top:8px;">✅ 几何比例合理，可按此做首件试配。榫眼内有效胶接面 '+(cheekTotal/100).toFixed(1)+' cm²（贯通榫伸出段未计入）；实际强度取决于木材、载荷、胶合与装配，需试件测试，不能仅凭尺寸判定“强度充足”。</div>';
   }
   if(en){
     html='<h3 style="margin-bottom:8px;">'+TYPE_NAME_EN[type]+' dimensions</h3><div class="data-grid">'+
@@ -283,11 +288,13 @@ function calc(){
       '<tr><td>Tenon thickness</td><td>'+tt.toFixed(2)+' mm</td><td>ratio × T</td></tr>'+
       '<tr><td>Shoulder per side</td><td>'+shoulderEach.toFixed(2)+' mm</td><td>(T − thickness)/2</td></tr>'+
       '<tr><td>Tenon length</td><td>'+tl.toFixed(2)+' mm</td><td>1.5×T'+(type==='through'?', through extension applied':'')+'</td></tr>'+
-      '<tr><td>Tenon width</td><td>'+tw.toFixed(2)+' mm</td><td>W − 2×end shoulder'+(type==='double'?' − middle shoulder':'')+'</td></tr>'+
+      '<tr><td>Tenon width</td><td>'+tw.toFixed(2)+' mm</td><td>'+(type==='double'?'(W − 2×end shoulder − middle shoulder) ÷ 2':'W − 2×end shoulder')+'</td></tr>'+
       '<tr><td>Mortise depth</td><td>'+md.toFixed(2)+' mm</td><td>'+(type==='through'?'= mating thickness':'tenon length + 2 mm')+'</td></tr>'+
       (type==='through'?'<tr><td>Through extension</td><td>'+protrusion.toFixed(2)+' mm</td><td>length − mating thickness</td></tr>':'')+
-      '<tr><td>Single-cheek area</td><td>'+(cheekPer/100).toFixed(2)+' cm²</td><td>length × width</td></tr>'+
+      '<tr><td>Engaged glue length</td><td>'+engagedL.toFixed(2)+' mm</td><td>'+(type==='through'?'through = mating thickness Tr; protrusion excluded':'blind/haunched/double = tenon length')+'</td></tr>'+
+      '<tr><td>Single-face glue area</td><td>'+(cheekPer/100).toFixed(2)+' cm²</td><td>engaged length × tenon width</td></tr>'+
       '<tr><td>Total glue area (both cheeks)</td><td>'+(cheekTotal/100).toFixed(2)+' cm²</td><td>tenons × 2 faces</td></tr>'+
+      '<tr><td>Total cheek surface (incl. protrusion)</td><td>'+(geoTotal/100).toFixed(2)+' cm²</td><td>geometry / appearance only, not glue area</td></tr>'+
       '</tbody></table>'+
       (warnings.length?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠ One or more geometry warnings were triggered; adjust the dimensions before cutting.</div>':'<div class="tip-box tip-success" style="margin-top:8px;">✅ Geometry is consistent for a first test joint. Actual strength depends on wood, load, glue and assembly; verify with a test piece.</div>')+
       '<p style="font-size:12px;color:var(--text-muted);">This is a geometric initial estimate, not a strength or standard certification conclusion.</p>';
@@ -554,7 +561,7 @@ else document.addEventListener('DOMContentLoaded', __calculator_calc_15Boot);
 <li>双榫与贯通榫核对：双榫按实际单枚榫厚检查宽度是否过小；贯通榫至少穿出接合件 3 mm。</li>
 <li>首件试配：先做几何校核，再通过试件测试验证实际强度，不把几何比例当成强度结论。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">双榫示例（T30 / W80 / 比例 0.333 / Tr60 / 端肩 6）</div><div class="dd-ex-body">榫厚 tt = 9.99 mm，单边肩 10.00 mm；榫长 45.00 mm；暗榫眼深 47.00 mm，底厚 13.00 mm；中间肩≈9.99 mm，单枚榫宽 tw = (80 − 2×6 − 9.99)/2 = 29.01 mm（显示 29.0）。双榫预警按实际 tt=9.99 比较，不再误用工件厚度 T=30。若接合件厚 27 mm 的贯通榫，榫长取 max(1.5T, 27+3)=30 mm，伸出 3 mm；端肩留空、tw≤0 或暗榫深超过接合件厚度时停止输出。</div></div>
+<div class="dd-example"><div class="dd-ex-title">双榫示例（T30 / W80 / 比例 0.333 / Tr60 / 端肩 6）</div><div class="dd-ex-body">榫厚 tt = 9.99 mm，单边肩 10.00 mm；榫长 45.00 mm；暗榫眼深 47.00 mm，底厚 13.00 mm；中间肩≈9.99 mm，单枚榫宽 tw = (80 − 2×6 − 9.99)/2 = 29.01 mm（显示 29.0）。双榫预警按实际 tt=9.99 比较，不再误用工件厚度 T=30。若接合件厚 27 mm 的贯通榫，榫长取 max(1.5T, 27+3)=30 mm，伸出 3 mm；胶接面积按接合件厚 27 mm 计，伸出的 3 mm 不计入胶接；端肩留空、tw≤0 或暗榫深超过接合件厚度时停止输出。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>双榫为什么不再用工件厚度判断？</dt><dd>双榫把宽度分成两枚，单枚实际厚度由比例算出（tt≈T/3）。用 T 去比较会把正常双榫误判为过窄；现在用实际 tt 比较单枚榫宽。</dd>

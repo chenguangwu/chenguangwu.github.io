@@ -52,6 +52,7 @@
 .battery-fill.low{background:linear-gradient(90deg,#f44336,#92400E);}
 .battery-fill.medium{background:linear-gradient(90deg,#92400E,#92400E);}
 .battery-text{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:600;font-size:14px;}
+.battery-caption{font-size:12px;color:var(--text-muted);margin:-8px 0 14px;line-height:1.6;}
 @media(max-width:600px){
   .tab-btn{padding:8px 14px;font-size:13px;}
 }
@@ -155,7 +156,7 @@
 </nav>
 <div class="container" role="main">
 <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
- <h2 data-zh="⚡ 电池续航时间计算器">⚡ Battery Life Calculator</h2><div class="formula-box"> <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">续航时间(h) = 电池容量(Ah) ÷ 工作电流(A) × 放电效率；功率(W) = 电压 × 电流 ÷ 1000；电能(Wh) = 容量 × 电压 ÷ 1000</div></div>
+ <h2 data-zh="⚡ 电池续航时间计算器">⚡ Battery Life Calculator</h2><div class="formula-box"> <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">续航时间(h) = 电池容量(Ah) ÷ 工作电流(A) × 放电效率；功率(W) = 电压 × 电流 ÷ 1000；电能(Wh) = 容量 × 电压 ÷ 1000；电池图形填充与文字均表示「估算续航 ÷ 目标时长」，不是电路效率</div></div>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据电池容量和负载电流估算使用时间">Estimate how long a device runs from battery capacity (mAh/Ah), load current or power and circuit efficiency, for power-budget and runtime planning.</p>
 
 <div class="tabs">
@@ -167,6 +168,20 @@
 
 <div id="tab-calc" class="tab-content active">
 <div class="input-row">
+  <div>
+    <label for="loadMode">输入方式</label>
+    <select id="loadMode" onchange="syncLoadMode();calc()">
+      <option value="battery" selected>已知电池侧放电电流</option>
+      <option value="power">已知负载功率（W）</option>
+      <option value="current">已知负载电流（mA/A）</option>
+    </select>
+  </div>
+  <div>
+    <label for="loadVolt">负载/转换器输出电压 (V)</label>
+    <input type="number" id="loadVolt" value="5" step="0.1" min="0" oninput="calc()" placeholder="如 5" aria-label="负载输出电压">
+  </div>
+</div>
+<div class="input-row" id="battCurrentGroup">
   <div>
     <div data-tb="preset" data-tb-presets='[{"label":"电池容量3000·负载电流100·电池电压(V)3.7·电…","labelEn":"cap=3000 · curr=100 · volt=3.7 · capUni…","values":{"cap":"3000","curr":"100","volt":"3.7","capUnit":"1","currUnit":"1","eff":"0.85"}}]'></div>
 <label>电池容量</label>
@@ -189,6 +204,22 @@
     </div>
   </div>
 </div>
+<div class="input-row" id="loadInputGroup" style="display:none;">
+  <div id="loadPowerWrap">
+    <label for="loadPower">负载功率 (W)</label>
+    <input type="number" id="loadPower" value="1" step="0.1" min="0" oninput="calc()" placeholder="如 1">
+  </div>
+  <div id="loadCurrentWrap" style="display:none;">
+    <label for="loadCurr">负载电流</label>
+    <div style="display:flex;gap:6px;">
+      <input type="number" id="loadCurr" value="200" min="0" oninput="calc()" style="flex:1;" placeholder="如 200" aria-label="负载电流">
+      <select id="loadCurrUnit" onchange="calc()" style="width:80px;" aria-label="负载电流单位">
+        <option value="1" selected>mA</option>
+        <option value="1000">A</option>
+      </select>
+    </div>
+  </div>
+</div>
 <div class="input-row">
   <div>
     <label for="volt">电池电压 (V)</label>
@@ -205,17 +236,26 @@
     </select>
   </div>
 </div>
+<div class="input-row">
+  <div>
+    <label for="targetH">目标时长 (h)</label>
+    <input type="number" id="targetH" value="24" min="0.01" step="0.1" oninput="calc()" placeholder="如 24">
+  </div>
+  <div></div>
+</div>
 
 <div class="battery-visual">
-  <div id="batteryFill" class="battery-fill" style="width:100%;"></div>
-  <div class="battery-text" id="batteryText">100%</div>
+  <div id="batteryFill" class="battery-fill" style="width:0%;"></div>
+  <div class="battery-text" id="batteryText">—</div>
 </div>
+<div class="battery-caption" id="batteryCaption">填充宽度与文字均表示「估算续航 ÷ 目标时长」；输入有效参数后显示，续航超过目标时图形封顶 100%，文字标为 ≥100%。</div>
 
 <div class="stat-grid-2">
   <div class="stat-card"><div class="val" id="resTime">--</div><div class="lbl">续航时间</div></div>
-  <div class="stat-card"><div class="val" id="resPower">--</div><div class="lbl">功耗</div></div>
+  <div class="stat-card"><div class="val" id="resPower">--</div><div class="lbl">负载功耗</div></div>
   <div class="stat-card"><div class="val" id="resEnergy">--</div><div class="lbl">电池能量</div></div>
   <div class="stat-card"><div class="val" id="resEff">--</div><div class="lbl">有效容量</div></div>
+  <div class="stat-card"><div class="val" id="resBattI">--</div><div class="lbl">电池侧电流</div></div>
 </div>
 
 <div id="batChart"></div>
@@ -432,14 +472,18 @@ function fmtTime(h){
 }
 
 function clearResults(msg){
-  ['resTime','resPower','resEnergy','resEff'].forEach(id=>{
+  ['resTime','resPower','resEnergy','resEff','resBattI'].forEach(id=>{
     const el=document.getElementById(id);
     if(el) el.textContent='—';
   });
   const tbl=document.getElementById('timeTable');
   if(tbl) tbl.innerHTML='';
   const fill=document.getElementById('batteryFill');
-  if(fill) fill.style.width='0%';
+  if(fill){fill.style.width='0%';fill.className='battery-fill';}
+  const btext=document.getElementById('batteryText');
+  if(btext) btext.textContent='—';
+  const bcap=document.getElementById('batteryCaption');
+  if(bcap) bcap.textContent='输入无效，图形已清空；填充宽度与文字均表示「估算续航 ÷ 目标时长」，请修正参数后重新计算。';
   lastResult=null;
   if(msg&&typeof ToolBox!=='undefined'){
     if(typeof ToolBox.showToast==='function') ToolBox.showToast(msg);
@@ -447,28 +491,75 @@ function clearResults(msg){
   }
 }
 
+function syncLoadMode(){
+  var mode=document.getElementById('loadMode').value;
+  var g=document.getElementById('battCurrentGroup');
+  var lg=document.getElementById('loadInputGroup');
+  var pw=document.getElementById('loadPowerWrap');
+  var cw=document.getElementById('loadCurrentWrap');
+  if(g) g.style.display=(mode==='battery')?'':'none';
+  if(lg) lg.style.display=(mode==='battery')?'none':'';
+  if(pw) pw.style.display=(mode==='power')?'':'none';
+  if(cw) cw.style.display=(mode==='current')?'':'none';
+}
 function calc(){
+  const mode=document.getElementById('loadMode').value;
   const cap=parseFloat(document.getElementById('cap').value)*parseFloat(document.getElementById('capUnit').value);
-  const curr=parseFloat(document.getElementById('curr').value)*parseFloat(document.getElementById('currUnit').value);
   const volt=parseFloat(document.getElementById('volt').value);
   const eff=parseFloat(document.getElementById('eff').value);
-  if(!(cap>0)||!(curr>0)||!(volt>0)){clearResults(__t('电池容量、放电电流与电压均须大于 0','Battery capacity, discharge current and voltage must all be > 0'));return;}
+  const targetH=parseFloat(document.getElementById('targetH').value);
+  if(!(cap>0)||!(volt>0)){clearResults(__t('电池容量与电池电压均须大于 0','Battery capacity and battery voltage must both be > 0'));return;}
   if(!(eff>0)||eff>1){clearResults(__t('效率须在 0–100% 之间','Efficiency must be between 0 and 100%'));return;}
-  const hours=cap/curr*eff;
-  const power=volt*curr/1000;
+  if(!(targetH>0)){clearResults(__t('目标时长须大于 0 小时','Target duration must be > 0 h'));return;}
+  var battCurrentMa=0, loadPower=0, battPower=0, loadVolt=0;
+  if(mode==='battery'){
+    const curr=parseFloat(document.getElementById('curr').value)*parseFloat(document.getElementById('currUnit').value);
+    if(!(curr>0)){clearResults(__t('电池侧放电电流须大于 0','Battery-side discharge current must be > 0'));return;}
+    battCurrentMa=curr;
+    battPower=volt*curr/1000;
+    loadPower=battPower*eff;
+  } else {
+    loadVolt=parseFloat(document.getElementById('loadVolt').value);
+    if(!(loadVolt>0)){clearResults(__t('负载/转换器输出电压须大于 0','Load or converter output voltage must be > 0'));return;}
+    if(mode==='power'){
+      loadPower=parseFloat(document.getElementById('loadPower').value);
+      if(!(loadPower>0)){clearResults(__t('负载功率须大于 0 W','Load power must be > 0 W'));return;}
+    } else {
+      const loadCurr=parseFloat(document.getElementById('loadCurr').value)*parseFloat(document.getElementById('loadCurrUnit').value);
+      if(!(loadCurr>0)){clearResults(__t('负载电流须大于 0','Load current must be > 0'));return;}
+      loadPower=loadVolt*loadCurr/1000;
+    }
+    battPower=loadPower/eff;
+    battCurrentMa=battPower/volt*1000;
+  }
+  // 电流模式沿用「负载电流 × 有效容量」口径；功率/负载电流模式按能量与效率折算，
+  // 电池侧电流已含效率损耗，不能再乘一次 eff（否则 5 W/0.85 会从 1.89 h 缩成 1.60 h）。
+  const hours=(mode==='battery') ? (cap/battCurrentMa*eff) : ((cap*volt/1000)*eff/loadPower);
+  const power=loadPower;
   const energy=cap*volt/1000;
   const effCap=cap*eff;
   const __g1=fmtTime(hours);document.getElementById('resTime').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=fmtQty(power,'W');document.getElementById('resPower').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmtQty(energy,'Wh');document.getElementById('resEnergy').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=fmtQty(effCap,'mAh');document.getElementById('resEff').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  const __g4b=fmtQty(battCurrentMa,'mA');document.getElementById('resBattI').textContent=(typeof __g4b==='number'?(isFinite(__g4b)?__g4b:'—'):String(__g4b).replace(/Infinity|NaN/g,'—'));
   const fill=document.getElementById('batteryFill');
-  const pct=Math.min(100,hours/24*100);
+  const pctRaw=hours/targetH*100;
+  const pct=Math.min(100,pctRaw);
   fill.style.width=pct+'%';
   fill.className='battery-fill';
   if(pct<20)fill.classList.add('low');
   else if(pct<50)fill.classList.add('medium');
-  const __g5=Math.round(eff*100)+'% 有效';document.getElementById('batteryText').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const pctText=pctRaw>=100?'≥100%':Math.round(pctRaw)+'%';
+  document.getElementById('batteryText').textContent=pctText;
+  document.getElementById('batteryCaption').textContent=
+    (pctRaw>=100?'续航 '+fmtTime(hours)+'，为目标 '+fmtTime(targetH)+'的 '+Math.round(pctRaw)+'%；图形按目标封顶显示为 100%。'
+      :'续航 '+fmtTime(hours)+'，占目标 '+fmtTime(targetH)+'的 '+Math.round(pctRaw)+'%。')+
+    ' 该比例是续航与目标时长的比较，不是电路效率；电路效率见「有效容量」。' +
+    (mode==='battery'
+      ? ' 当前按电池侧放电电流直接计算，负载功耗 = 电池电压×电流×效率。'
+      : ' 当前按负载侧'+(mode==='power'?'功率':'电流')+'折算：电池侧电流 = 负载功耗 ÷ 效率 ÷ 电池电压，负载输出电压 '+loadVolt+' V。') +
+    ' 均按恒定负载、标称电压与固定效率估算，实际续航受温度、放电倍率、截止电压与转换器工况影响。';
   let ttbl='<thead><tr><th>电量</th><th>使用时间</th><th>剩余时间</th></tr></thead><tbody>';
   const pcts=[100,90,75,50,25,10,5];
   pcts.forEach(p=>{
@@ -478,7 +569,7 @@ function calc(){
   });
   ttbl+='</tbody>';
   const __g6=ttbl;document.getElementById('timeTable').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  lastResult={cap:document.getElementById('cap').value,capUnit:document.getElementById('capUnit').value,curr:document.getElementById('curr').value,currUnit:document.getElementById('currUnit').value,volt:document.getElementById('volt').value,eff:document.getElementById('eff').value,hours,timeStr:fmtTime(hours),power:fmtQty(power,'W'),energy:fmtQty(energy,'Wh')};
+  lastResult={mode:mode,cap:document.getElementById('cap').value,capUnit:document.getElementById('capUnit').value,curr:document.getElementById('curr').value,currUnit:document.getElementById('currUnit').value,loadPower:document.getElementById('loadPower').value,loadCurr:document.getElementById('loadCurr').value,loadCurrUnit:document.getElementById('loadCurrUnit').value,loadVolt:document.getElementById('loadVolt').value,volt:document.getElementById('volt').value,eff:document.getElementById('eff').value,hours,timeStr:fmtTime(hours),power:fmtQty(power,'W'),energy:fmtQty(energy,'Wh'),battI:fmtQty(battCurrentMa,'mA')};
 }
 
 function saveHistory(){
@@ -508,7 +599,7 @@ function renderHistory(){
     return `<div class="history-item" onclick="loadHistory(${i})">
       <div class="h-time">${time}</div>
       <div class="h-value">${item.timeStr}</div>
-      <div class="h-detail">${item.cap}${capLabel} × ${item.curr}${currLabel} × ${Math.round(item.eff*100)}%效率 | ${item.energy}</div>
+      <div class="h-detail">${item.cap}${capLabel} @ ${item.volt}V × ${Math.round(item.eff*100)}%效率 | ${item.mode==='battery'?('放电 '+item.curr+currLabel):('负载 '+item.power)} | 电池侧 ${item.battI||'--'} | ${item.energy}</div>
     </div>`;
   }).join('');list.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
@@ -523,6 +614,12 @@ function loadHistory(index){
   document.getElementById('currUnit').value=item.currUnit;
   document.getElementById('volt').value=item.volt;
   document.getElementById('eff').value=item.eff;
+  document.getElementById('loadMode').value=item.mode||'battery';
+  if(item.loadPower!=null) document.getElementById('loadPower').value=item.loadPower;
+  if(item.loadCurr!=null) document.getElementById('loadCurr').value=item.loadCurr;
+  if(item.loadCurrUnit!=null) document.getElementById('loadCurrUnit').value=item.loadCurrUnit;
+  if(item.loadVolt!=null) document.getElementById('loadVolt').value=item.loadVolt;
+  syncLoadMode();
   calc();
   document.querySelector('.tab-btn').click();
 }

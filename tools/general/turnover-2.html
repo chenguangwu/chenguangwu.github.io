@@ -91,7 +91,7 @@
       "name": "再订购点和建议库存有什么区别？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "再订购点 = 日均×采购周期，是「触发下单的库存水位」；建议库存 = 日均×(采购周期+安全天数)，是「补货后应达到的目标水位」。前者决定何时下单，后者决定每次补多少，两者配合使用才能既不断供又不积压。"
+        "text": "再订购点 = 日均×(采购周期+安全库存天数)，是含安全缓冲、触发下单的库存水位；建议库存 = 日均×(采购周期+安全天数)，是补货后应达到的目标水位。本简化模型中两者数值相同，分别对应「何时下单」与「补到什么水位」；未考虑在途库存、未完成订单与需求波动。"
       }
     }
   ]
@@ -133,8 +133,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入库存量、日均消耗量与采购周期，计算周转率、周转天数与建议库存量">From stock quantity, average daily consumption and procurement lead time, computes the turnover rate, days of supply and recommended stock level.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">可维持天数 = 当前库存 ÷ 日均消耗；周转次数(次/年) = 年消耗量 ÷ 当前库存；再订购点 = 日均消耗 × 采购周期；建议库存 = 日均消耗 ×（采购周期 + 安全库存天数）</div>
-      <div class="formula-desc">基于材料周转率模型：由当前库存、日均消耗、采购周期与安全库存天数，计算库存可维持天数与周转次数，用于库存管理与采购排程。</div>
+      <div class="formula-eq">可维持天数 = 当前库存 ÷ 日均消耗；周转次数(次/年) = 年消耗量 ÷ 当前库存；再订购点 = 日均消耗 ×（采购周期 + 安全库存天数）；建议库存 = 日均消耗 ×（采购周期 + 安全库存天数）</div>
+      <div class="formula-desc">基于材料周转率模型：由当前库存、日均消耗、采购周期与安全库存天数，计算库存可维持天数、周转次数与含安全缓冲的再订购点；本模型未考虑在途库存、未完成订单与需求波动，用于库存管理与采购排程参考。</div>
     </div>
 <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"当前库存量500·日均消耗量10·采购周期(天)15·安全…","labelEn":"vStock=500 · vDaily=10 · vLead=15 · vSa…","values":{"vStock":"500","vDaily":"10","vLead":"15","vSafety":"7","vCost":"50"}}]'></div>
@@ -158,7 +158,7 @@
     <div id="turnover_2Diff"></div>
     <div id="turnover_2Chart"></div>
     <div id="turnover_2Hist"></div>
-    <div class="info-box">💡 周转率=年消耗/库存；周转天数=365/周转率；建议库存=日均消耗×(采购周期+安全天数)</div>
+    <div class="info-box">💡 周转率=年消耗/库存；周转天数=365/周转率；建议库存=再订购点=日均消耗×(采购周期+安全天数)；模型未计入在途库存与未完成订单</div>
     <!-- Formula & Standard References -->
 <div class="card" id="constRefBox">
   <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
@@ -184,7 +184,8 @@
       <div class="tool-notes-title">⚠️ 注意事项</div>
       <ul>
         <li>周转率越高说明库存利用效率越好，但过低有断供风险</li>
-        <li>建议库存 = 日均消耗 × (采购周期 + 安全库存天数)</li>
+        <li>建议库存 = 日均消耗 × (采购周期 + 安全库存天数)；再订购点同口径计入安全库存缓冲</li>
+        <li>模型未考虑在途库存、未完成订单与需求波动，安全库存天数为 0 时再订购点 = 日均 × 采购周期</li>
         <li>库存资金占用 = 当前库存 × 单位成本</li>
         <li>本工具纯前端运行，数据不会上传到服务器</li>
       </ul>
@@ -280,7 +281,7 @@ var iv=readInputs();
   var stockValue=stock*cost; // 库存资金占用
   var suggValue=suggStock*cost; // 建议库存资金占用
   var daysOfSupply=stock/daily; // 供货保障天数
-  var reorderPoint=daily*lead; // 再订购点
+  var reorderPoint=daily*(lead+safety); // 再订购点（含安全库存缓冲）
   // 评估
   var advice;
   if(turnoverDays>90){advice='库存过高，周转过慢，建议减少采购';}
@@ -293,7 +294,7 @@ var iv=readInputs();
     '<div class="data-card"><div class="num" style="color:#00796B;">'+turnoverRate.toFixed(2)+'</div><div class="label">周转率 (次/年)</div></div>'+
     '<div class="data-card"><div class="num">'+turnoverDays.toFixed(1)+'</div><div class="label">周转天数 (天)</div></div>'+
     '<div class="data-card"><div class="num">'+suggStock.toFixed(0)+'</div><div class="label">建议库存量</div></div>'+
-    '<div class="data-card"><div class="num">'+reorderPoint.toFixed(0)+'</div><div class="label">再订购点</div></div>'+
+    '<div class="data-card"><div class="num">'+reorderPoint.toFixed(0)+'</div><div class="label">再订购点（含安全库存）</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+annualCons.toFixed(0)+'</div><div class="label">年消耗量</div></div>'+
@@ -481,12 +482,12 @@ else document.addEventListener('DOMContentLoaded', __turnover_2Boot);
 <li>补货规划：按采购周期与安全库存算建议库存与再订购点</li>
 <li>资金优化：对比当前与建议库存的资金占用差额</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：年消耗量 = 日均消耗×365；周转率 = 年消耗/当前库存（次/年）；周转天数 = 库存/日均消耗；建议库存 = 日均×(采购周期 + 安全库存天数)；库存差异 = 当前库存 − 建议库存；库存资金占用 = 库存×单位成本；再订购点 = 日均×采购周期。评估：周转天数 &gt;90 库存过高，&gt;60 偏高，&lt;(周期+安全)×0.8 偏低有断供风险，&lt;采购周期 严重不足，否则合理。</div></div>
-<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：库存 500、日耗 10、采购周期 15 天、安全库存 7 天、单价 50 元 → 年耗 3650、周转率 7.30 次/年、周转天数 50.0 天、建议库存 220、过剩 280、占用资金 25000 元（建议占用 11000 元）、再订购点 150，评估「库存水平合理，周转正常」。若库存降到 80 → 周转率 45.63 次/年、周转天数 8.0 天、不足 140、占用 4000 元，评估「库存偏低，有断供风险，建议补货」。若库存升到 1200 → 周转天数 120.0 天、周转率 3.04 次/年、过剩 980、占用 60000 元，提示「库存过高，周转过慢」。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：年消耗量 = 日均消耗×365；周转率 = 年消耗/当前库存（次/年）；周转天数 = 库存/日均消耗；建议库存 = 日均×(采购周期 + 安全库存天数)；库存差异 = 当前库存 − 建议库存；库存资金占用 = 库存×单位成本；再订购点 = 日均×(采购周期+安全库存天数)，含安全缓冲；模型未考虑在途库存与未完成订单。评估：周转天数 &gt;90 库存过高，&gt;60 偏高，&lt;(周期+安全)×0.8 偏低有断供风险，&lt;采购周期 严重不足，否则合理。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例：库存 500、日耗 10、采购周期 15 天、安全库存 7 天、单价 50 元 → 年耗 3650、周转率 7.30 次/年、周转天数 50.0 天、建议库存 220、过剩 280、占用资金 25000 元（建议占用 11000 元）、再订购点 220（含 7 天安全库存），评估「库存水平合理，周转正常」。若库存降到 80 → 周转率 45.63 次/年、周转天数 8.0 天、不足 140、占用 4000 元，评估「库存偏低，有断供风险，建议补货」。若库存升到 1200 → 周转天数 120.0 天、周转率 3.04 次/年、过剩 980、占用 60000 元，提示「库存过高，周转过慢」。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>周转率是越高越好吗？</dt><dd>不是。周转率高说明资金占用少，但过高往往意味着安全库存不足、断供风险上升。合理区间需结合采购提前期与需求波动：本工具用「周转天数是否低于 (采购周期+安全天数)×0.8」作为断供预警线，而不是单纯追求高周转。</dd>
-<dt>再订购点和建议库存有什么区别？</dt><dd>再订购点 = 日均×采购周期，是「触发下单的库存水位」；建议库存 = 日均×(采购周期+安全天数)，是「补货后应达到的目标水位」。前者决定何时下单，后者决定每次补多少，两者配合使用才能既不断供又不积压。</dd>
+<dt>再订购点和建议库存有什么区别？</dt><dd>再订购点 = 日均×(采购周期+安全库存天数)，是含安全缓冲、触发下单的库存水位；建议库存 = 日均×(采购周期+安全天数)，是补货后应达到的目标水位。本简化模型中两者数值相同，分别对应「何时下单」与「补到什么水位」；未考虑在途库存、未完成订单与需求波动。</dd>
 </dl>
 </div>
 </section>

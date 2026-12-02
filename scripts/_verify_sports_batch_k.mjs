@@ -120,7 +120,7 @@ async function loadPage(rel, onKit) {
   const w = await loadPage(rel);
   const doc = w.document;
   const formula = doc.querySelector('.formula-eq').textContent.trim();
-  const info = Array.from(doc.querySelectorAll('.info-box')).find(el => el.textContent.includes('有效率='));
+  const info = Array.from(doc.querySelectorAll('.info-box')).find(el => el.textContent.includes('失误分'));
   const infoText = info.textContent.trim();
   const dict = JSON.parse(read('i18n/tools/en/sports/yumaoqiushaqiuxiaolv.json')).map;
   check('SF-N122 公式明确失误分归一化为 max(0, 100−失误率/20×100)', formula.includes('max(0, 100−失误率/20×100)'));

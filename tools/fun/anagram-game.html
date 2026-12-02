@@ -143,7 +143,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;" data-zh="用所给字母，从内置常用词库中找出尽可能多的英文单词（至少 3 个字母）">Using the given letters, find as many English words as possible from the built-in common word list (at least 3 letters)</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">有效答案 = 内置常用词库中「能由该组字母拼出」的单词（每个字母按给定重数至多使用一次，长度 ≥3）；提交时先校验字母多重数，再校验是否被词库收录；得分 = 命中单词的字母数之和；当命中数等于该字母组的全部有效词数量时通关。页面内置 5 组字母（LISTEN、TRIANGLE、PAINTER、TEACHER、GARDEN）与一份约数百个 3–8 字母的常用词库，不枚举子序列或全排列，生僻词与未收录词不计入。</div>
+      <div class="formula-eq">有效答案 = 内置常用词库中「能由该组字母拼出」的单词（每个字母按给定重数至多使用一次，长度 ≥3）；提交时先校验字母多重数，再校验是否被词库收录；得分 = 命中单词的字母数之和；当命中数等于该字母组的全部有效词数量时通关。页面内置 8 组字母（EARTH、STONE、PAINT、GARDEN、LISTEN、PAINTER、TEACHER、TRIANGLE，按词长分简单/中等/困难三级）与一份约数百个 3–8 字母的常用词库，不枚举子序列或全排列，生僻词与未收录词不计入；「提示」仅给出待找词的首字母与词长，「揭晓剩余」列出尚未找到的有效词。</div>
   
 </div>
 
@@ -157,9 +157,12 @@
     <div id="anagram_gameChart"></div>
     <div id="anagram_gameHist"></div>
     <div class="found-list" id="foundList"></div>
+    <div class="found-list" id="hintBox" style="color:var(--text-muted);"></div>
     <div class="toolbar">
       <div id="anagram_gamePresets"></div>
       <button type="button" class="btn primary" onclick="start()">开始</button>
+      <button type="button" class="btn" onclick="hint()">💡 提示</button>
+      <button type="button" class="btn" onclick="reveal()">👁 揭晓剩余</button>
       <button class="btn" type="button" onclick="__anagram_gameExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="reset()">重置</button>
     </div>
@@ -191,7 +194,7 @@
 <li>英语教学：按长度或字典序排列结果，用于课堂单词拓展与拼写竞赛。</li>
 <li>脑力锻炼：限定时间内尽可能多拼词，记录命中数与最长词。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法（重排规则）</div><div class="dd-ex-body">工具内置 5 组字母（LISTEN、TRIANGLE、PAINTER、TEACHER、GARDEN）与一份常用英文词库（约数百个 3–8 字母常见词）。每轮随机取一组，按「每个字母按给定重数至多使用一次」筛选词库中可拼的单词作为有效答案；玩家提交的单词需同时通过字母校验与词库校验。并非穷举所有英文单词，生僻词与未收录词不会计入。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法（重排规则）</div><div class="dd-ex-body">工具内置 8 组字母（EARTH、STONE、PAINT、GARDEN、LISTEN、PAINTER、TEACHER、TRIANGLE，按词长分简单/中等/困难三级）与一份常用英文词库（约数百个 3–8 字母常见词）。每轮随机取一组（不与上一题重复），按「每个字母按给定重数至多使用一次」筛选词库中可拼的单词作为有效答案；玩家提交的单词需同时通过字母校验与词库校验。「提示」只暴露一个待找词的首字母与词长，「揭晓剩余」列出尚未找到的有效词。并非穷举所有英文单词，生僻词与未收录词不会计入。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例（拼词演示）</div><div class="dd-ex-body">字母组 LISTEN 可拼出内置词库中的 LISTEN、SILENT、ENLIST、TINSEL、INLETS、LINES、TILES、LINE、TILE、SITE、LIST、LINT、NEST、SENT、TIE、SIN 等；词库未收录或字母不匹配的 SLIME、EMITS、ISLET 不会计入。有效词数量取决于该字母组与词库覆盖范围，通常十几个到几十个。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
@@ -243,13 +246,19 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+// 题库按词长分级：easy ≤5 字母、medium 6–7 字母、hard ≥8 字母；
+// 每轮随机抽取时避免与上一题相邻重复。
 const puzzles=[
-  {letters:'listen'},
-  {letters:'triangle'},
-  {letters:'painter'},
-  {letters:'teacher'},
-  {letters:'garden'}
+  {letters:'earth', level:'easy'},
+  {letters:'stone', level:'easy'},
+  {letters:'paint', level:'easy'},
+  {letters:'garden', level:'easy'},
+  {letters:'listen', level:'medium'},
+  {letters:'painter', level:'medium'},
+  {letters:'teacher', level:'medium'},
+  {letters:'triangle', level:'hard'}
 ];
+const LEVEL_LABEL={easy:'简单',medium:'中等',hard:'困难'};
 // 内置常用英文词库（3–8 字母），用于校验玩家提交的单词
 const DICT=('listen silent enlist tinsel inlets lints lines line site sin tin let tie net ten its lie lies nest nets sent sits slit slits list lists lent lens tile tiles isle inlet lint nil nit sit lit ties sine set '+
 'triangle integral relating alerting altering angle angel large regal tangle gelatin rail trail trial train grain rating tear rate late tale tile tire rite air art ear eat tea rat tar tan nag gain inlet entail align angler line nail rent near neat tier lean lane '+
@@ -271,7 +280,10 @@ const DICT=('listen silent enlist tinsel inlets lints lines line site sin tin le
 'good better best bad worse worst big bigger small smaller long longer short shorter '+
 'one two three four five six seven eight nine ten eleven twelve '+
 'monday tuesday wednesday thursday friday saturday sunday').split(/\s+/);
-let cur,curValid,found,score;
+let cur,curValid,found,score,hintsUsed,lastLetters,hintIdx;
+
+function anEn(){ try{ return (typeof TBKit!=='undefined'&&TBKit.util.isEn()) || /[?&]lang=en/i.test(location.search); }catch(e){ return /[?&]lang=en/i.test(location.search); } }
+function anT(zh,en){ return anEn()?en:zh; }
 
 // 判断单词能否由给定字母（含重复字母计数）拼出
 function canSpell(word,letters){
@@ -284,6 +296,17 @@ function canSpell(word,letters){
   return true;
 }
 
+// 由当前局状态统一渲染已找到单词列表；新一轮 / 回填 / 命中后都走同一入口，避免旧词残留
+function renderFound(){
+  const el=document.getElementById('foundList');
+  if(!el) return;
+  const total=curValid?curValid.length:0;
+  if(!found||found.size===0){ el.textContent=total?anT('进度：0 / ','Progress: 0 / ')+total:''; return; }
+  el.textContent=anT('进度：','Progress: ')+found.size+' / '+total+'　'+anT('已找：','Found: ')+[...found].map(w=>w.toUpperCase()).join(', ');
+}
+
+function levelLabel(lv){ return anT(LEVEL_LABEL[lv]||'', LEVEL_LABEL[lv]||''); }
+
 function start(){
   reset();
   newRound();
@@ -292,47 +315,103 @@ function reset(){
   cur=null;
   found=new Set();
   score=0;
+  hintsUsed=0;
+  hintIdx=0;
+  const hb=document.getElementById('hintBox'); if(hb) hb.textContent='';
   document.getElementById('baseWord').textContent='—';
   document.getElementById('answer').value='';
-  document.getElementById('output').textContent='点击"开始"按钮开始';
+  document.getElementById('output').textContent=anT('点击"开始"按钮开始','Click the "Start" button to begin');
   document.getElementById('foundList').textContent='';
 }
+function pickPuzzle(){
+  if(puzzles.length<=1) return puzzles[0];
+  let p=puzzles[Math.floor(Math.random()*puzzles.length)];
+  // 避免相邻两题重复同一字母组
+  let guard=0;
+  while(p.letters===lastLetters && guard<puzzles.length){ p=puzzles[Math.floor(Math.random()*puzzles.length)]; guard++; }
+  return p;
+}
 function newRound(){
-  cur=puzzles[Math.floor(Math.random()*puzzles.length)];
+  cur=pickPuzzle();
+  lastLetters=cur.letters;
   curValid=[...new Set(DICT.filter(w=>w.length>=3&&canSpell(w,cur.letters)))];
   found=new Set();
   score=0;
+  hintsUsed=0;
+  hintIdx=0;
+  document.getElementById('baseWord').textContent=cur.letters.toUpperCase()+'　['+levelLabel(cur.level)+']';
+  document.getElementById('answer').value='';
+  const hb=document.getElementById('hintBox'); if(hb) hb.textContent='';
+  renderFound();
+  const __h0=`<p>${anT('用这些字母造出英文单词（至少 3 个字母，来自内置常用词库）','Make English words from these letters (at least 3 letters, from the built-in list)')}</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
+  document.getElementById('answer').focus();
+}
+// 可控提示：仅给出一个未找到单词的首字母与词长，不泄露完整答案；可连续点击切换下一个待提示词。
+function hint(){
+  if(!cur||!curValid) return;
+  const remain=curValid.filter(w=>!found.has(w));
+  const hb=document.getElementById('hintBox');
+  if(remain.length===0){ if(hb) hb.textContent=anT('所有有效词均已找到','All valid words are found'); return; }
+  if(hintIdx>=remain.length) hintIdx=0;
+  const w=remain[hintIdx++];
+  hintsUsed++;
+  const msg=anT(`提示：以 ${w[0].toUpperCase()} 开头，共 ${w.length} 个字母（已用 ${hintsUsed} 次提示）`,
+                `Hint: starts with ${w[0].toUpperCase()}, ${w.length} letters (${hintsUsed} hint${hintsUsed>1?'s':''} used)`);
+  if(hb) hb.textContent=msg;
+}
+// 结束揭晓：列出当前尚未找到的有效词（不自动计入已找与得分）。
+function reveal(){
+  if(!cur||!curValid) return;
+  const remain=curValid.filter(w=>!found.has(w));
+  const hb=document.getElementById('hintBox');
+  if(remain.length===0){ if(hb) hb.textContent=anT('所有有效词均已找到','All valid words are found'); return; }
+  if(hb) hb.textContent=anT('揭晓剩余答案：','Reveal remaining: ')+remain.map(w=>w.toUpperCase()).sort().join(', ');
+}
+// 历史回填：按记录恢复同一道字母题、已找到单词与得分，不再随机开新题。
+function restoreRound(letters, foundCsv, scoreVal){
+  cur={letters:String(letters||'').toLowerCase()};
+  curValid=[...new Set(DICT.filter(w=>w.length>=3&&canSpell(w,cur.letters)))];
+  found=new Set(String(foundCsv||'').split(',').filter(Boolean));
+  score=Number(scoreVal)||0;
+  hintsUsed=0;
+  hintIdx=0;
   document.getElementById('baseWord').textContent=cur.letters.toUpperCase();
-  const __h0=`<p>用这些字母造出英文单词（至少 3 个字母，来自内置常用词库）</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
+  const hb=document.getElementById('hintBox'); if(hb) hb.textContent='';
+  renderFound();
+  document.getElementById('answer').value='';
   document.getElementById('answer').focus();
 }
 function check(){
   const v=document.getElementById('answer').value.trim().toLowerCase();
   if(!v||!cur)return;
   if(v.length<3){
-    const __h1='<p style="color:var(--danger);">单词至少 3 个字母</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
+    const __h1='<p style="color:var(--danger);">'+anT('单词至少 3 个字母','Word must be at least 3 letters')+'</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
     return;
   }
   if(found.has(v)){
-    const __h2='<p style="color:var(--text-muted);">已经找过这个单词</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
+    const __h2='<p style="color:var(--text-muted);">'+anT('已经找过这个单词','Already found this word')+'</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
     return;
   }
   if(!canSpell(v,cur.letters)){
-    const __h3='<p style="color:var(--danger);">无法由这些字母拼出（请检查字母及重复次数）</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
+    const __h3='<p style="color:var(--danger);">'+anT('无法由这些字母拼出（请检查字母及重复次数）','Cannot be spelled with these letters (check letters and repeats)')+'</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3;
     return;
   }
   if(!curValid.includes(v)){
-    const __h3b='<p style="color:var(--danger);">不在内置词库中，或不是该字母组的常见单词</p>';if((typeof __h3b==='number'&&!isFinite(__h3b))||/Infinity/.test(String(__h3b))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3b)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3b;
+    const __h3b='<p style="color:var(--danger);">'+anT('不在内置词库中，或不是该字母组的常见单词','Not in the built-in list, or not a common word for this letter set')+'</p>';if((typeof __h3b==='number'&&!isFinite(__h3b))||/Infinity/.test(String(__h3b))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3b)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h3b;
     return;
   }
   found.add(v);
   score+=v.length;
-  const __h4=`<p style="color:var(--success);">✅ 找到 ${v.toUpperCase()}（+${v.length} 分），共 ${found.size} 个 / ${score} 分</p>`;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
-  document.getElementById('foundList').textContent='已找：'+[...found].map(w=>w.toUpperCase()).join(', ');
+  const succ=anT(
+    `✅ 找到 ${v.toUpperCase()}（+${v.length} 分），共 ${found.size} / ${curValid.length} 个 / ${score} 分`,
+    `✅ Found ${v.toUpperCase()} (+${v.length} points), ${found.size} / ${curValid.length} total / ${score} points`
+  );
+  const __h4=`<p style="color:var(--success);">${succ}</p>`;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h4;
+  renderFound();
   document.getElementById('answer').value='';
   document.getElementById('answer').focus();
   if(found.size===curValid.length){
-    const __h5='<p>🎉 全部找到！</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h5;
+    const __h5='<p>'+anT('🎉 全部找到！','🎉 All found!')+'</p>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h5;
   }
 }
 document.getElementById('answer').addEventListener('keydown',e=>{if(e.key==='Enter')check();});
@@ -417,14 +496,15 @@ function __anagram_gameRender(keys,rk,en){
             __anagram_game_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='puzzle'||k==='found'||k==='score') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                start();
+                if(rec.puzzle){ restoreRound(rec.puzzle, rec.found||'', rec.score||0); }
+                else{ start(); }
             }catch(e2){}
             __anagram_game_skip=false;
         });
@@ -443,10 +523,13 @@ function __anagram_gameExtras(){
     if (__anagram_game_skip) return;
     var snap=__anagram_gameSnap();
     var keys=Object.keys(snap);
-    if(!keys.length) return;
     if(keys.length>12) keys=keys.slice(0,12);
     var res=__anagram_gameResText();
-    if(!res) return;
+    var puzzle='';try{ puzzle=(typeof cur!=='undefined'&&cur&&cur.letters)?cur.letters:''; }catch(e){}
+    var foundCsv='';try{ foundCsv=(typeof found!=='undefined'&&found&&found.size)?[...found].join(','):''; }catch(e){}
+    var scoreVal=0;try{ scoreVal=(typeof score!=='undefined'&&score)?score:0; }catch(e){}
+    // 正常对局提交后输入框已清空（快照为空），此时以题目/已找词/得分为准仍须落一条历史。
+    if(!res&&!puzzle) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -458,11 +541,14 @@ function __anagram_gameExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk])===String(res)&&String(last.puzzle)===String(puzzle)&&String(last.found)===String(foundCsv)) return;
     }
     __anagram_game_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.puzzle=puzzle;
+    rec.found=foundCsv;
+    rec.score=scoreVal;
     rec[rk]=res;
     rec.__tbScore=__anagram_gameScore(res);
     TBKit.history.record(rec);
@@ -487,6 +573,10 @@ function __anagram_gamePresets(){
 var __anagram_game_f0=(typeof start==='function')?start:null;
 if(__anagram_game_f0){
     start=function(){ var __r=__anagram_game_f0.apply(null,arguments); try{ __anagram_gameExtras(); }catch(e){} return __r; };
+}
+var __anagram_game_c0=(typeof check==='function')?check:null;
+if(__anagram_game_c0){
+    check=function(){ var __r=__anagram_game_c0.apply(null,arguments); try{ __anagram_gameExtras(); }catch(e){} return __r; };
 }
 function __anagram_gameBoot(){ try{ __anagram_gamePresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __anagram_gameBoot();

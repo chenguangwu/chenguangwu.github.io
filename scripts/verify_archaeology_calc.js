@@ -152,6 +152,30 @@ const CASES = [
   "ref": "对比区最多并排 4 种；选中 OSL 与 TL 后生成 2 行 6 列对比表，含取样影响、精度因素与来源。"
 },
 {
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='火山岩';render();"],
+  "expect": ["共 3 种方法", "钾-氩法（K-Ar）", "氩-氩法（⁴⁰Ar/³⁹Ar）", "裂变径迹法"],
+  "ref": "火山岩/火山矿物组多对多映射：K-Ar、Ar-Ar（kind 火山岩）与裂变径迹（kind 火山矿物）均应命中；旧实现 kind 严格相等，裂变径迹被漏掉只返回 2 种。"
+},
+{
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='牙釉/贝壳';render();"],
+  "expect": ["共 2 种方法", "电子自旋共振（ESR）", "氨基酸外消旋（AAR）"],
+  "ref": "牙釉/贝壳组：ESR（kind 牙釉/贝壳）与 AAR（kind 骨/牙/贝壳）均应命中；旧实现严格相等漏掉 AAR，只返回 ESR 1 种。"
+},
+{
+  "slug": "archaeology/dating-method",
+  "clicks": ["document.getElementById('materialFilter').value='加热矿物';render();"],
+  "expect": ["共 2 种方法", "热释光测年（TL）", "古地磁测年"],
+  "ref": "加热矿物组：TL（kind 加热矿物）与古地磁（kind 烧土/沉积岩，跨加热矿物/沉积物两组）均应命中；旧实现严格相等漏掉古地磁。"
+},
+{
+  "slug": "archaeology/dating-method",
+  "clicks": ["var captured=null;globalThis.Blob=function(parts){captured=(parts&&parts.join)?parts.join(''):String(parts);};globalThis.URL=globalThis.URL||{};URL.createObjectURL=function(){return 'blob:test';};URL.revokeObjectURL=function(){};TBKit={util:{isEn:function(){return false;}}};__dating_methodExport();var nl=String.fromCharCode(13,10);var rows=captured?captured.split(nl):[];var ok=captured&&captured.indexOf('取样影响')>=0&&captured.indexOf('精度影响因素')>=0&&captured.indexOf('来源')>=0&&captured.indexOf('Reimer et al. 2020')>=0&&captured.indexOf('破坏性取样')>=0&&rows.length===12;document.getElementById('__tbProbe').textContent='DMEXP '+(ok?'OK':'BAD rows='+rows.length+' '+String(captured).slice(0,160));"],
+  "expect": ["DMEXP OK"],
+  "ref": "CSV 导出按当前筛选输出全部 11 条（+表头共 12 行），表头含取样影响、精度影响因素、来源，与对比表字段一致；旧导出仅名称/类别/范围/材料/原理/精度/备注，缺限制因素与来源。"
+},
+{
   "slug": "archaeology/stratigraphic-matrix",
   "clicks": ["var u=document.getElementById('smUnits'),r=document.getElementById('smRels');u.value='H1\\nH2\\nH3';r.value='H1 > H2\\nH2 > H3';smRender();document.getElementById('__tbProbe').textContent='SM '+document.querySelectorAll('#smMatrix tbody tr').length+'/'+document.querySelectorAll('#smMatrix td.cell-derived').length+'/'+(document.getElementById('smErrors').style.display||'none');"],
   "expect": ["SM 3/1/none"],

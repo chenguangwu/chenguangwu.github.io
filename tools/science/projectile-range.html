@@ -128,8 +128,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由初速度与抛射角，按 R=v²sin(2θ)/g、H=v²sin²θ/(2g) 计算水平射程与最大高度。">Compute horizontal range and maximum height from launch speed and angle with R = v²sin(2θ)/g and H = v²sin²θ/(2g).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">抛体运动（本页代码口径，抛射角先化弧度）：水平射程 R=v²·sin(2θ)÷g（m）；最大高度 H=v²·sin²θ÷(2g)（m）。校验：三字段经输入守卫必填且须为合法数值，否则提示并中止。判据：无固定分级，θ=45° 时射程最大 v²÷g、θ=90° 时射程为 0 且高度最大 v²÷(2g)，互余抛射角射程相等。</div>
-      <div class="formula-desc">由初速度与抛射角，按 R=v²sin(2θ)/g、H=v²sin²θ/(2g) 计算水平射程与最大高度。</div>
+      <div class="formula-eq">抛体运动（本页代码口径，忽略空气阻力）：发射点相对落地点高度 h₀（m，可负）；飞行时间 t=(v·sinθ+√((v·sinθ)²+2g·h₀))÷g；水平射程 R=v·cosθ·t；相对发射点最大高度 H=v²·sin²θ÷(2g)；相对落地面最大高度 H_ground=h₀+H。h₀=0 时退化为 R=v²sin(2θ)/g、H=v²sin²θ/(2g)，且 45° 最远；h₀≠0 时 45° 不再保证最远，结果给出数值扫描最优角。校验：v、g 须大于 0，θ 0–90°，h₀ 有限；判别式 &lt;0 或 H_ground&lt;0 表示落点高于可达最高点，无有效落地解。</div>
+      <div class="formula-desc">由初速度、抛射角与发射点高度差计算水平射程、相对地面/发射点最大高度与飞行时间；忽略空气阻力，45° 仅等高时最远。</div>
     </div>
 
     <div class="input-row">
@@ -144,6 +144,10 @@
       <div>
         <label for="g">重力加速度 g (m/s²)</label>
         <input type="number" id="g" value="9.81" step="0.01" placeholder="如 9.81">
+      </div>
+      <div>
+        <label for="h0">发射点相对落地点高度 h₀ (m)</label>
+        <input type="number" id="h0" value="0" step="0.1" placeholder="0=等高；高处抛出填正，落点更高填负">
       </div>
     </div>
 
@@ -299,6 +303,13 @@ function calcTool(){
   window.__projMainValid=false;
   var __ig=__tbInputGuard(['v', 'theta', 'g'],["初速度 v (m/s)", "抛射角 θ (°)", "重力加速度 g (m/s²)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));__projClearPanels();return;}
   const v=num('v'), g=num('g'), __thRaw=parseFloat(document.getElementById('theta').value);
+  const h0raw=String((document.getElementById('h0')||{}).value||'').trim();
+  const h0=h0raw===''?0:Number(h0raw);
+  if(!isFinite(h0)){
+    __projClearPanels();
+    ToolBox.setResult('result',__t('发射点高度 h₀ 须为有限数值（等高填 0）','Launch height h₀ must be a finite number (0 for level ground)'));
+    return;
+  }
   if(!(v>0)||!(g>0)){
     __projClearPanels();
     ToolBox.setResult('result',__t('初速度 v 与重力加速度 g 必须大于 0（速度取大小，重力按所在天体为正）','Launch speed v and gravity g must be greater than 0 (speed is a magnitude, gravity positive for the body)'));
@@ -309,18 +320,39 @@ function calcTool(){
     ToolBox.setResult('result',__t('抛射角 θ 须在 0–90° 范围内（水平面上的射程公式仅在该区间有物理意义）','Launch angle θ must be between 0–90° (the flat-ground range formula is only physical in this range)'));
     return;
   }
-  window.__projMainValid=true;
   const th=__thRaw*Math.PI/180;
-            const R = v*v*Math.sin(2*th)/g;
-            const H = v*v*Math.sin(th)*Math.sin(th)/(2*g);
+  const vy=v*Math.sin(th), vx=v*Math.cos(th);
+  const disc=vy*vy+2*g*h0;
+  const Hrel=vy*vy/(2*g);
+  const Hground=h0+Hrel;
+  if(disc<0 || Hground<0){
+    __projClearPanels();
+    ToolBox.setResult('result',__t('无有效落地解：落地点高于该初速度与角度可达到的最高点（H_ground='+Hground.toFixed(2)+' m），请增大初速度、调整角度或降低落点高度。','No valid landing solution: the landing level is above the reachable maximum height (H_ground='+Hground.toFixed(2)+' m). Increase speed, change angle, or lower the landing level.'));
+    return;
+  }
+  const tFlight=(vy+Math.sqrt(disc))/g;
+  const R=vx*tFlight;
+  // 高度差不为 0 时，45° 不再恒为最远；用 0.1° 扫描给出当前条件下的数值最优角。
+  let best=45, bestR=-Infinity;
+  for(let a=0;a<=90;a+=0.1){
+    const ar=a*Math.PI/180, avy=v*Math.sin(ar), avx=v*Math.cos(ar), ad=avy*avy+2*g*h0;
+    if(ad<0||h0+avy*avy/(2*g)<0) continue;
+    const at=(avy+Math.sqrt(ad))/g, aR=avx*at;
+    if(aR>bestR){bestR=aR;best=a;}
+  }
+  window.__projMainValid=true;
             const __g2=dataGrid([
-                [R.toFixed(2)+' m', '水平射程 R = v²sin(2θ)/g'],
-                [H.toFixed(2)+' m', '最大高度 H = v²sin²θ/(2g)']
+                [R.toFixed(2)+' m', '水平射程 R = v·cosθ·t'],
+                [Hground.toFixed(2)+' m', '相对落地面最大高度 h₀+H'],
+                [Hrel.toFixed(2)+' m', '相对发射点最大高度 H'],
+                [tFlight.toFixed(3)+' s', '落地飞行时间 t'],
+                [best.toFixed(1)+'°', '当前高度差的数值最优角']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('v').value = 20;
       document.getElementById('theta').value = 45;
       document.getElementById('g').value = 9.81;
+      document.getElementById('h0').value = 0;
       calcTool();}
 calcTool();
 
@@ -332,24 +364,34 @@ function __projectile_rangeExtras(){
     // 不再生成负射程伪明细，也不写入历史/差异。
     var thDeg=__projectile_rangeNum('theta');
     var v=num('v'), th=num('theta')*Math.PI/180, g=num('g');
+    var h0=__projectile_rangeNum('h0'); if(!isFinite(h0)) h0=0;
     if (!isFinite(__projectile_rangeNum('v')) || !isFinite(thDeg) || !isFinite(__projectile_rangeNum('g')) ||
-        !(thDeg>=0&&thDeg<=90) || !(v>0) || !(g>0)){
+        !(thDeg>=0&&thDeg<=90) || !(v>0) || !(g>0) || !isFinite(h0)){
         document.getElementById('projectile_rangeTable').innerHTML='<p style="color:var(--danger)">'+(TBKit.util.isEn()?'Input invalid: detail table and chart cleared.':'⚠ 输入无效，明细表与图表已清空')+'</p>';
         document.getElementById('projectile_rangeDiff').innerHTML='';
         document.getElementById('projectile_rangeHist').innerHTML='';
         return;
     }
-    var R = v*v*Math.sin(2*th)/g;
-    var H = v*v*Math.sin(th)*Math.sin(th)/(2*g);
+    var vy=v*Math.sin(th), vx=v*Math.cos(th), disc=vy*vy+2*g*h0, H=v*v*Math.sin(th)*Math.sin(th)/(2*g);
+    if(disc<0 || h0+H<0){
+        document.getElementById('projectile_rangeTable').innerHTML='<p style="color:var(--danger)">'+(TBKit.util.isEn()?'No valid landing solution: landing level above reachable maximum height.':'无有效落地解：落地点高于可达最高点')+'</p>';
+        document.getElementById('projectile_rangeDiff').innerHTML='';
+        document.getElementById('projectile_rangeHist').innerHTML='';
+        return;
+    }
+    var t=(vy+Math.sqrt(disc))/g, R=vx*t;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#projectile_rangeTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['水平射程 R = v²sin(2θ)/g', R.toFixed(2)+' m'],
-            ['最大高度 H = v²sin²θ/(2g)', H.toFixed(2)+' m'],
+            ['发射点相对落地点高度 h₀', h0.toFixed(2)+' m'],
+            ['水平射程 R = v·cosθ·t', R.toFixed(2)+' m'],
+            ['相对落地面最大高度 h₀+H', (h0+H).toFixed(2)+' m'],
+            ['相对发射点最大高度 H', H.toFixed(2)+' m'],
+            ['落地飞行时间 t', t.toFixed(3)+' s'],
         ]
     });
-    TBKit.history.record({v:__projectile_rangeRaw('v'), theta:__projectile_rangeRaw('theta'), g:__projectile_rangeRaw('g'), R:R});
+    TBKit.history.record({v:__projectile_rangeRaw('v'), theta:__projectile_rangeRaw('theta'), g:__projectile_rangeRaw('g'), h0:__projectile_rangeRaw('h0'), R:R});
     function __projectile_rangeRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#projectile_rangeHist',function(rec){ __projectile_rangeRestore(rec); calcTool(); });
     TBKit.util.diffBox('#projectile_rangeDiff',['R']);

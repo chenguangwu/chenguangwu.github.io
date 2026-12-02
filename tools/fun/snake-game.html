@@ -38,7 +38,7 @@
 .diff-btn.active{border-color:var(--primary);background:var(--primary);color:#fff;}
 .controls-hint{font-size:12px;color:var(--text-muted);text-align:center;}
 .mobile-controls{display:none;grid-template-columns:repeat(3,1fr);gap:8px;max-width:240px;margin-top:8px;}
-.mobile-btn{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;background:var(--card-bg);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;user-select:none;}
+.mobile-btn{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;background:var(--card-bg);font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;user-select:none;padding:0;-webkit-tap-highlight-color:transparent;}
 .mobile-btn:active{background:var(--primary);color:#fff;transform:scale(0.95);}
 .mobile-btn.empty{visibility:hidden;}
 .game-over-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.3s ease;}
@@ -189,18 +189,18 @@
       </div>
 
       <div class="game-container">
-        <canvas id="gameCanvas" width="400" height="400" tabindex="0" aria-label="游戏画布，使用方向键或 WASD 控制"></canvas>
+        <canvas id="gameCanvas" width="400" height="400" tabindex="0" aria-label="游戏画布，使用方向键或 WASD 控制" data-i18n-aria="游戏画布，使用方向键或 WASD 控制"></canvas>
       </div>
 
       <div class="mobile-controls" id="mobileControls">
         <div class="mobile-btn empty"></div>
-        <div class="mobile-btn" ontouchstart="changeDir('up')" onclick="changeDir('up')">⬆️</div>
+        <button type="button" class="mobile-btn" aria-label="向上" data-i18n-aria="向上" onclick="changeDir('up')">⬆️</button>
         <div class="mobile-btn empty"></div>
-        <div class="mobile-btn" ontouchstart="changeDir('left')" onclick="changeDir('left')">⬅️</div>
-        <div class="mobile-btn" ontouchstart="togglePause()" onclick="togglePause()">⏸️</div>
-        <div class="mobile-btn" ontouchstart="changeDir('right')" onclick="changeDir('right')">➡️</div>
+        <button type="button" class="mobile-btn" aria-label="向左" data-i18n-aria="向左" onclick="changeDir('left')">⬅️</button>
+        <button type="button" class="mobile-btn" aria-label="暂停或继续" data-i18n-aria="暂停或继续" onclick="togglePause()">⏸️</button>
+        <button type="button" class="mobile-btn" aria-label="向右" data-i18n-aria="向右" onclick="changeDir('right')">➡️</button>
         <div class="mobile-btn empty"></div>
-        <div class="mobile-btn" ontouchstart="changeDir('down')" onclick="changeDir('down')">⬇️</div>
+        <button type="button" class="mobile-btn" aria-label="向下" data-i18n-aria="向下" onclick="changeDir('down')">⬇️</button>
         <div class="mobile-btn empty"></div>
       </div>
 
@@ -325,9 +325,9 @@
 
 <div id="gameOverOverlay" style="display:none;">
   <div class="game-over-modal">
-    <div class="big-emoji">💀</div>
-    <h2>游戏结束</h2>
-    <p style="color:var(--text-muted);margin-bottom:16px;">再接再厉！</p>
+    <div class="big-emoji" id="goEmoji">💀</div>
+    <h2 id="goTitle">游戏结束</h2>
+    <p id="goSub" style="color:var(--text-muted);margin-bottom:16px;">再接再厉！</p>
     <div style="display:flex;justify-content:space-around;margin:16px 0;">
       <div><div style="font-size:28px;font-weight:700;color:var(--primary);" id="finalScore">0</div><div style="font-size:12px;color:var(--text-muted);">得分</div></div>
       <div><div style="font-size:28px;font-weight:700;color:var(--primary);" id="finalLength">0</div><div style="font-size:12px;color:var(--text-muted);">长度</div></div>
@@ -359,7 +359,8 @@ let currentDiff = 'easy';
 let snake = [];
 let food = {};
 let direction = 'right';
-let nextDirection = 'right';
+// 单输入槽：每 tick 只消费一次；同方向重复忽略、反向拦截，槽内始终只保留最新一次有效转向。
+let pendingDir = 'right';
 let score = 0;
 let gameLoop = null;
 let isPaused = false;
@@ -376,6 +377,8 @@ function switchTab(tab, btn){
   ['game','scores','help'].forEach(t=>{
     document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
   });
+  // 离开游戏面板（排行榜/说明）时自动暂停；返回后由玩家主动继续，避免查看说明期间蛇继续撞墙结束。
+  if(tab!=='game'){ pauseGame(); }
   if(tab==='scores') updateScoresDisplay();
 }
 
@@ -396,7 +399,7 @@ function startGame(){
     {x: 8, y: 10}
   ];
   direction = 'right';
-  nextDirection = 'right';
+  pendingDir = 'right';
   score = 0;
   isPaused = false;
   gameRunning = true;
@@ -411,6 +414,9 @@ function startGame(){
 }
 
 function placeFood(){
+  const total = TILE_COUNT * TILE_COUNT;
+  // 棋盘已被蛇占满：不存在空位，直接判胜利结束，避免随机找空位死循环冻结页面。
+  if(snake.length >= total){ gameOver(true); return; }
   let valid = false;
   while(!valid){
     food = {
@@ -423,9 +429,10 @@ function placeFood(){
 
 function gameStep(){
   if(isPaused) return;
-  
-  direction = nextDirection;
-  
+
+  // 每 tick 只消费一次输入槽：槽内暂存的转向落地后清空，避免一帧连转多步。
+  if(pendingDir){ direction = pendingDir; pendingDir = null; }
+
   const head = {...snake[0]};
   
   switch(direction){
@@ -547,32 +554,71 @@ function draw(){
 
 function changeDir(dir){
   if(!gameRunning) return;
-  
+
   const opposites = {
     up: 'down',
     down: 'up',
     left: 'right',
     right: 'left'
   };
-  
-  if(opposites[dir] !== direction){
-    nextDirection = dir;
-  }
+
+  // 以「槽内待落地转向」为参照：同方向重复按键忽略；相对参照 180° 反向拦截；
+  // 其余写入单槽覆盖旧值，不排队累积。
+  const ref = pendingDir || direction;
+  if(dir === ref) return;
+  if(opposites[dir] === ref) return;
+  pendingDir = dir;
 }
 
-function togglePause(){
-  if(!gameRunning) return;
-  isPaused = !isPaused;
-  document.getElementById('pauseBtn').textContent = isPaused ? '▶️ 继续' : '⏸️ 暂停';
+function pauseGame(){
+  if(!gameRunning || isPaused) return;
+  isPaused = true;
+  document.getElementById('pauseBtn').textContent = '▶️ 继续';
   draw();
 }
+function resumeGame(){
+  if(!gameRunning || !isPaused) return;
+  isPaused = false;
+  document.getElementById('pauseBtn').textContent = '⏸️ 暂停';
+  // 恢复时按当前难度重建步进定时器：后台期间被浏览器节流的旧回调不排队续跑，避免恢复后一帧连跳多步。
+  if(gameLoop) clearInterval(gameLoop);
+  gameLoop = setInterval(gameStep, difficulties[currentDiff].speed);
+  draw();
+}
+function togglePause(){
+  if(!gameRunning) return;
+  if(isPaused){ resumeGame(); } else { pauseGame(); }
+}
 
-function gameOver(){
+// 切到后台标签页（浏览器节流/挂起）时自动暂停；回到前台不自动续跑，由玩家点「继续」恢复。
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden){ pauseGame(); }
+});
+
+function __snText(zh, en){
+  try { if (typeof window.__tbL === 'function') return window.__tbL(en, zh); } catch (e) {}
+  try { if (typeof __tbL === 'function') return __tbL(en, zh); } catch (e) {}
+  if (/[?&]lang=en/i.test(location.search)) return en;
+  var lang = (document.documentElement.lang || '').toLowerCase();
+  return lang.indexOf('en') === 0 ? en : zh;
+}
+
+function gameOver(win){
   gameRunning = false;
   clearInterval(gameLoop);
-  
+
   const isNewRecord = checkHighScore();
-  
+
+  if(win){
+    document.getElementById('goEmoji').textContent = '🏆';
+    document.getElementById('goTitle').textContent = __snText('棋盘填满，你赢了！', 'Board filled — you win!');
+    document.getElementById('goSub').textContent = __snText('恭喜通关！', 'Congratulations!');
+  }else{
+    document.getElementById('goEmoji').textContent = '💀';
+    document.getElementById('goTitle').textContent = __snText('游戏结束', 'Game Over');
+    document.getElementById('goSub').textContent = __snText('再接再厉！', 'Keep trying!');
+  }
+
   document.getElementById('finalScore').textContent = score;
   document.getElementById('finalLength').textContent = snake.length;
   document.getElementById('newRecord').style.display = isNewRecord ? 'block' : 'none';
@@ -631,6 +677,8 @@ document.addEventListener('keydown', (e) => {
   if(!canvas) return;
   if(e.target && e.target.closest && e.target.closest('input,textarea,select,button,a,[contenteditable="true"]')) return;
   if(document.activeElement !== canvas && e.target !== canvas) return;
+  // 长按方向键/空格触发的自动重复一律忽略：转向只认单次按键，暂停不被连发反复切换。
+  if(e.repeat){ e.preventDefault(); return; }
   switch(e.key){
     case 'ArrowUp':
     case 'w':

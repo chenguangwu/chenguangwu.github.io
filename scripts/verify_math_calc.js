@@ -63,6 +63,10 @@ const CASES = [
   { slug: "math/complex-number", inputs: { aRe: "1e-200", aIm: "0", bRe: "1e-200", bIm: "0" }, clicks: ["doOp('div')"], expect: ["A ÷ B = 1", "r = 1"], ref: "第65批：1e-200 ÷ 1e-200 = 1；旧 d=b.re²+b.im² 下溢为 0 误报除零。缩放除法 m=1e-200、br=1、D=1。" },
   { slug: "math/complex-number", inputs: { aRe: "0", aIm: "1e-13", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["1.0000e-13i"], ref: "第65批：微小非零虚部 1e-13 曾被 |v|<1e-12 省略显示为 0；现仅精确 0 省略，非零用科学计数。" },
   { slug: "math/complex-number", inputs: { aRe: "1", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('div')"], expect: ["除零错误：B = 0"], ref: "第65批：除数实虚部都恰为 0 才报除零，不再依赖平方和 d===0，避免极小非零误判。" },
+  { slug: "math/complex-number", inputs: { aRe: "2", aIm: "3", bRe: "1", bIm: "1" }, clicks: ["doOp('add');document.getElementById('aRe').value='7';recalc();"], expect: ["A + B = 8 + 4i"], ref: "结果同步：已选 A+B 后修改实部，recalc 必须按新输入重算，旧结果 3+4i 不得残留。" },
+  { slug: "math/complex-number", inputs: { aRe: "1e200", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('absA')"], expect: ["1.0000e+200"], ref: "稳定模长：Math.hypot 避免 re² 上溢，1e200 的模应为 1e200，旧 sqrt(re²+im²) 会溢出。" },
+  { slug: "math/complex-number", inputs: { aRe: "0", aIm: "0", bRe: "0", bIm: "0" }, clicks: ["doOp('add')"], expect: ["未定义"], ref: "零复数辐角未定义：atan2(0,0) 不得显示为 0°，应标未定义。" },
+  { slug: "math/complex-number", inputs: { aRe: "5", aIm: "-2", bRe: "3", bIm: "3" }, clicks: ["doOp('mul');var snap=__complex_numberSnap();var probe=(__complex_numberExtras.toString().indexOf('__op')>=0);document.getElementById('__tbProbe').textContent='CXOP '+(probe?'OK':'BAD');"], expect: ["CXOP OK"], ref: "历史恢复运算类型：记录必须写入 __op 并在 mount 回调按该运算重算，旧实现无参 doOp() 会抛错。" },
 
   { slug: "math/dot-product", inputs: { ax: "2", ay: "3", az: "4", bx: "5", by: "6", bz: "7" }, expect: ["56.00"], ref: "A·B=2×5+3×6+4×7=10+18+28=56.00（默认 (1,2,3)·(4,5,6)=32.00 避开）" },
   { slug: "math/determinant-2x2", inputs: { a: "3", b: "1", c: "2", d: "5" }, expect: ["13.00"], ref: "|A|=ad−bc=3×5−1×2=13.00（默认 1,2,3,4→−2.00 避开）" },
@@ -89,6 +93,9 @@ const CASES = [
   { slug: "math/prime-check", inputs: { n: "9007199254740993" }, expect: ["必须 ≤ 2⁵³−1"], ref: "第62批：2⁵³+1 超出安全整数范围，直接拒绝而不是按舍入后的 Number 试除。" },
 
   { slug: "math/arithmetic-mean-math", inputs: { xs: "10, 20, 30, 40" }, expect: ["25.0000"], ref: "算术平均=(10+20+30+40)/4=25.0000（默认 1,2,3,4,5→3.0000 避开）" },
+  { slug: "math/arithmetic-mean-math", inputs: { xs: "1abc, 3" }, expect: ["第 1 项「1abc」", "不是有效数字"], ref: "第1批：1abc 带字母后缀，旧 parseFloat 截断成 1 静默忽略；现严格正则定位第 1 项报错，不输出统计结果。" },
+  { slug: "math/arithmetic-mean-math", inputs: { xs: "1,错误,3" }, expect: ["第 2 项「错误」", "不是有效数字"], ref: "第1批：错误项位于第 2 位；旧实现滤除后只按 1、3 算均值 2，现定位报错并停止计算。" },
+  { slug: "math/arithmetic-mean-math", inputs: { xs: "-3, 0, 5, -8, 12, 7, -1" }, expect: ["1.7143", "20.0000"], ref: "第1批：负数是合法输入；和=12、N=7，均值=12/7=1.7143，极差=12−(−8)=20.0000，不得把负值当非法项丢弃。" },
   { slug: "math/multinomial-coefficient", inputs: { n: "8", k1: "4", k2: "2", k3: "2" }, expect: ["420"], ref: "多项式系数=8!/(4!2!2!)=40320/96=420（默认 6,3,2,1→60 避开）" },
   { slug: "math/multinomial-coefficient", inputs: { n: "60", k1: "30", k2: "30", k3: "0" }, expect: ["118,264,581,564,861,424"], ref: "第66批：60!/(30!30!0!)=118264581564861424，精确 BigInt；旧 Number 得 …861472，末位误差。允许 k3=0。" },
   { slug: "math/multinomial-coefficient", inputs: { n: "3.5", k1: "1.5", k2: "1", k3: "1" }, expect: ["必须是非负整数"], ref: "第66批：多项式系数要求计数整数；旧实现只查和与负数，3.5/1.5 也照算。" },
@@ -96,6 +103,14 @@ const CASES = [
 
   { slug: "math/calc-3", inputs: { a: "6", b: "8", c: "" }, expect: ["10.00"], ref: "勾股定理求斜边：c=√(6²+8²)=10.00（默认 3,4→5.00 避开）" },
   { slug: "math/calc-4", inputs: { radius: "7" }, expect: ["153.9380"],     ref: "圆面积=πr²=π×49=153.9380（周长=43.9823；默认 r=5 避开）" },
+  { slug: "math/calc-4", inputs: { diameter: "30" }, expect: ["15.0000", "706.8583", "94.2478"], ref: "第1批：只填直径 d=30 ⇒ r=15，S=π·225=706.8583，C=π·30=94.2478。旧半径默认 5 会吞掉直径输入。" },
+  { slug: "math/calc-4", inputs: { circumference: "100" }, expect: ["15.9155", "795.7747", "100.0000"], ref: "第1批：只填周长 C=100 ⇒ r=100/(2π)=15.9155，d=31.8310，S=πr²=795.7747。" },
+  { slug: "math/calc-4", inputs: { radius: "7", circumference: "100" }, expect: ["43.9823", "被忽略"], ref: "第1批：半径与周长冲突，按优先级采用半径 r=7 ⇒ C=43.9823（不是 100），并提示周长 C 被忽略。" },
+  { slug: "math/calc-4", inputs: { radius: "-3" }, expect: ["输入无效"], ref: "第1批：负值不是有效几何量，提示输入无效，不按 r=3 或 0 计算。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "4", intmode: "int" }, expect: ["-5", "-4"], ref: "第1批：整数解含负整数，P=4 的最分散负因数对为 -4 与 -1，和 -5；旧实现只取正因数对 (2,2) 报 4。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "6", intmode: "posint" }, expect: ["5"], ref: "第1批：正整数因数对 (1,6) 和 7、(2,3) 和 5，最接近 √6 的 (2,3) 最小和=5。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "-4", intmode: "real" }, expect: ["不存在最小值"], ref: "第1批：P<0 实数解两数一正一负，和可趋于负无穷，无下界；不得给出正数最小和。" },
+  { slug: "math/liangshuzhihe-chengjizuida-zuixiao-shuxueti", inputs: { prod: "2000000000", intmode: "int" }, expect: ["超出整数因数搜索范围"], ref: "第1批：P>10⁹ 不再静默截断为 10 亿；整数因数搜索越界时提示并交实数公式解，避免长循环卡死。" },
   {
     slug: "math/law-of-cosines",
     inputs: { a: "7", b: "8", C: "45" },
@@ -281,6 +296,84 @@ const CASES = [
     ref: "注入非默认(默认 a=2/b=3/c=4)：比例式求解 D = b×c/a = 7×9/5 = 12.6 ⇒ 12.600000（6 位小数）；算式串同步变为 5 : 7 = 9 : 12.600000。默认态 3×4/2 = 6.000000，两条均不命中。",
   },
   {
+    slug: "math/calc-2",
+    inputs: { a: "1", b: "0", c: "2", d: "0" },
+    expect: ["比例无意义：分母 B、D 不能为 0。"],
+    ref: "第2批：A=1、B=0、C=2、D=0，两个比值 a/b、c/d 均未定义；旧仅比交叉积 1×0=0×2=0 误判成立，现先拦分母 B、D 为零。",
+  },
+  {
+    slug: "math/calc-2",
+    inputs: { a: "1", b: "2", c: "3", d: "4" },
+    expect: ["不成立"],
+    ref: "第2批：1×4=4，2×3=6，交叉积不等 ⇒ 比例不成立（分母 2、4 非零，走校验分支）。",
+  },
+  {
+    slug: "math/calc-2",
+    inputs: { a: "0", b: "", c: "1", d: "2" },
+    expect: ["无解：求出的分母 B 不能为 0。"],
+    ref: "第2批：缺 B，b=a·d/c=0·2/1=0，分母不能为 0 ⇒ 无解；旧实现直接输出分母 0。",
+  },
+  {
+    slug: "math/calc-2",
+    inputs: { a: "0", b: "", c: "0", d: "5" },
+    expect: ["不定解：等式两边同为 0，B 可取任意非零值。"],
+    ref: "第2批：缺 B，a=0、c=0 ⇒ 0·5=b·0，任意非零 b 都成立，解不唯一 ⇒ 不定解。",
+  },
+  {
+    slug: "math/calc-2",
+    inputs: { a: "", b: "0", c: "2", d: "3" },
+    expect: ["分母 B 不能为 0。"],
+    ref: "第2批：缺 A，已有分母 B=0，比值 A:B 未定义，先拦分母为零再求解。",
+  },
+  {
+    slug: "math/generator-25",
+    inputs: { cnt: "3" },
+    expect: ["生成 3 阶幻方", "15"],
+    ref: "第2批：n=3 奇数合法，幻和 M=3×(9+1)/2=15（node 实跑三行、三列、两对角均为 15）；默认 n=5 ⇒ 幻和 65，不命中。",
+  },
+  {
+    slug: "math/generator-25",
+    inputs: { cnt: "4" },
+    expect: ["本工具仅支持奇数阶，偶数阶暂不支持。"],
+    ref: "第2批：偶数 4 旧实现静默 +1 改成 5；现明确报偶数阶不支持，不改阶、不回写。",
+  },
+  {
+    slug: "math/generator-25",
+    inputs: { cnt: "40" },
+    expect: ["阶数需在 3 到 31 之间。"],
+    ref: "第2批：40 超上限 31，旧实现静默截断为 31；现明确报越界。",
+  },
+  {
+    slug: "math/generator-25",
+    inputs: { cnt: "" },
+    expect: ["请输入阶数 n（3 到 31 之间的奇数）。"],
+    ref: "第2批：留空旧实现回退默认 5 直接生成；现提示必填，不出幻方。",
+  },
+  {
+    slug: "math/magic-square",
+    inputs: { order: "7" },
+    expect: ["175"],
+    ref: "第2批：n=7 奇数合法，幻和 M=7×(49+1)/2=175（node 实跑七行、七列、两对角均 175）；默认 n=5 ⇒ 65，不命中。",
+  },
+  {
+    slug: "math/magic-square",
+    inputs: { order: "4" },
+    expect: ["本工具仅支持奇数阶，偶数阶暂不支持。"],
+    ref: "第2批：偶数 4 旧实现静默改成 5 并回写输入框；现明确报偶数阶不支持，不回写改值。",
+  },
+  {
+    slug: "math/magic-square",
+    inputs: { order: "20" },
+    expect: ["阶数需在 3 到 15 之间。"],
+    ref: "第2批：20 超上限 15，旧实现静默截断为 15；现明确报越界。",
+  },
+  {
+    slug: "math/magic-square",
+    inputs: { order: "5.5" },
+    expect: ["阶数必须是整数。"],
+    ref: "第2批：小数 5.5 旧实现 parseInt 截断成 5；现严格校验整数，不截断。",
+  },
+  {
     "slug": "math/arithmetic-mean-math",
     "inputs": {
       "xs": "42"
@@ -445,6 +538,12 @@ const CASES = [
       "000 指数 x 4.2000e+1"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"a\":\"42\",\"b\":\"42\"}，输出区含「000 指数 x 4.2000e+1」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    "slug": "math/formula-calculator",
+    "clicks": ["searchQuery='geometry';var l=__fcFiltered();var n=0;l.forEach(function(f){if(FC_NAME_EN[f.name])n++;});document.getElementById('__tbProbe').textContent='FCEN '+(l.length>=3&&n===l.length?'OK':'BAD '+l.length+'/'+n);"],
+    "expect": ["FCEN OK"],
+    "ref": "第1批：英文关键词 Geometry 须能命中几何分类（旧只匹配中文名/分类/表达式，英文搜不到）；命中项均有英文名映射，供英文态导出与展示。"
   },
   {
     "slug": "math/formula-calculator",

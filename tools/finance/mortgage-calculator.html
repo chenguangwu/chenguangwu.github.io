@@ -357,6 +357,8 @@ function setMethod(m){
 function __mcTx(zh,en){ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?en:zh; }
 function __mcMode(){ var m=document.getElementById('calcMode'); return m && m.value==='principal' ? 'principal' : 'price'; }
 function __mcRound(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+// 入口切换时万元值保留 6 位小数（1 分 = 1e-6 万元），避免按元（4 位）舍入导致本金/房价在来回切换时被改动。
+function __mcRound6(n){ return Math.round((n + Number.EPSILON) * 1e6) / 1e6; }
 function setCalcMode(){
   var mode=__mcMode();
   var raw=document.getElementById('loanAmount').value;
@@ -367,22 +369,25 @@ function setCalcMode(){
   var input=document.getElementById('loanAmount');
   if(mode==='principal'){
     label.textContent='贷款本金（万元）'; input.placeholder='如 70';
-    if(isFinite(p)&&p>0&&isFinite(down)&&down>=0&&down<100){ input.value=(__mcRound(p*(1-down/100)*100)/100).toString(); }
+    if(isFinite(p)&&p>0&&isFinite(down)&&down>=0&&down<100){ input.value=__mcRound6(p*(1-down/100)).toString(); }
   }else{
     label.textContent='房价（万元）'; input.placeholder='如 100';
-    if(isFinite(p)&&p>0&&isFinite(down)&&down>=0&&down<100){ input.value=(__mcRound(p/(1-down/100)*100)/100).toString(); }
+    if(isFinite(p)&&p>0&&isFinite(down)&&down>=0&&down<100){ input.value=__mcRound6(p/(1-down/100)).toString(); }
   }
   calculate();
 }
 function buildSchedule(amount, annualRate, years, method){
   var months=years*12, monthlyRate=annualRate/12;
-  var payRate=monthlyRate<1e-9?0:monthlyRate;
+  // 保留可表示的正利率（仅精确零利率才走零息分支）；不再用阈值把极小正利率截成零，避免页面利息与逐期/导出明细不一致。
+  var payRate=monthlyRate;
   var schedule=[], totalInterest=0, monthlyPayment=0;
   var balance=__mcRound(amount);
   if(method==='equal-payment'){
-    var mp=payRate===0?amount/months:amount*payRate*Math.pow(1+payRate,months)/(Math.pow(1+payRate,months)-1);
+    var mp;
+    if(payRate===0){ mp=amount/months; }
+    else { var __logPow=months*Math.log1p(payRate); mp=amount*payRate/(-Math.expm1(-__logPow)); }
     mp=__mcRound(mp);
-    if(mp<=0 || (payRate>0 && mp<=__mcRound(balance*payRate))){
+    if(!Number.isFinite(mp) || mp<=0 || (payRate>0 && mp<=__mcRound(balance*payRate))){
       return {error:{method:'equal-payment',payment:mp,base:mp}};
     }
     for(var i=1;i<=months;i++){
@@ -578,6 +583,11 @@ function exportCSV(){
   }
   if(amount <= 0) return;
   const built = buildSchedule(amount, annualRate, years, method);
+  if(built.error){
+    // 与 calculate() 同一套无效分期分支：导出前先检查 error，不直接 forEach 缺失的 schedule 抛异常。
+    resetDisplay(__mcTx('⚠ 当前本金、利率与期限无法形成有效还款计划，已阻止导出；请增大本金、缩短期限或调整利率后重试。', '⚠ The current principal, rate and term cannot form a valid schedule; export is blocked. Increase the principal, shorten the term or adjust the rate and retry.'));
+    return;
+  }
   var en = __mcEn();
   let rows = [en ? ['Payment','Payment amount (CNY)','Principal (CNY)','Interest (CNY)','Balance (CNY)'] : ['期数','月供','本金','利息','剩余本金']];
   built.schedule.forEach(function(s){ rows.push([s.month, s.payment.toFixed(2), s.principal.toFixed(2), s.interest.toFixed(2), s.balance.toFixed(2)]); });

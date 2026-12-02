@@ -154,7 +154,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算热泵的COP（制热能效比）和EER（制冷能效比），对比节能效益">Compute COP and EER for heating and cooling from output and input values, and estimate the running cost over a season.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">热泵能效比（本页代码口径，双模式）：COP=制热量÷输入功率；EER=制冷量÷输入功率；年耗电=输入功率×年运行小时（kWh）；年电费=年耗电×电价（电价空值按 0.58 元/kWh，输入 0 按 0 计）；年制热/制冷量=输出量×小时（kWh）。校验：输出量与输入功率须 &gt;0，否则停算提示；制冷模式不与锅炉制热对比。判据（能效分级，两模式同表）：比值≥3.5 一级能效、≥3.0 二级、≥2.5 三级、&lt;2.5 低能效，大数字按等级着色并附选购建议。</div>
+      <div class="formula-eq">热泵能效比（本页代码口径，双模式）：COP=制热量÷输入功率；EER=制冷量÷输入功率；年耗电=输入功率×年运行小时（kWh）；年电费=年耗电×电价（电价空值按 0.58 元/kWh，输入 0 按 0 计）；年制热/制冷量=输出量×小时（kWh）。校验：输出量与输入功率须 &gt;0，否则停算提示并清空对比区与节能结论；制冷模式不与锅炉制热对比，切换到制冷（或输入无效）时旧的制热节省结论一并清空，不跨模式复用。判据（能效分级，两模式同表）：比值≥3.5 一级能效、≥3.0 二级、≥2.5 三级、&lt;2.5 低能效，大数字按等级着色并附选购建议。</div>
       <p class="formula-desc">计算热泵的COP（制热能效比）和EER（制冷能效比），对比节能效益</p>
     </div>
 
@@ -325,6 +325,8 @@ function calc() {
   if(output <= 0 || input <= 0){
     document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效参数：' + (currentMode === 'cop' ? '制热量' : '制冷量') + '与输入功率均须大于 0。</p>';
     document.getElementById('copValue').textContent = '—';
+    document.getElementById('compareList').innerHTML = '';
+    document.getElementById('savingsBox').innerHTML = '';
     return;
   }
   ratio = output / input;
@@ -375,6 +377,7 @@ function calc() {
 function buildCompare(cop, output, input, hours, price) {
   if(currentMode === 'eer'){
     document.getElementById('compareList').innerHTML = '<p style="font-size:13px;color:var(--text-muted);">制冷模式不适用于锅炉制热对比；EER 反映制冷量与输入功率之比，可与同冷量的电制冷设备对照。</p>';
+    document.getElementById('savingsBox').innerHTML = '';
     return;
   }
   const elecBoilerCop = 0.95;
@@ -409,16 +412,21 @@ function buildCompare(cop, output, input, hours, price) {
 
   const __g5=html;document.getElementById('compareList').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
-  const saveVsElec = elecCost - hpCost;
-  const saveVsGas = gasCost - hpCost;
-  const savePctElec = elecCost > 0 ? (saveVsElec / elecCost * 100) : 0;
-  const savePctGas = gasCost > 0 ? (saveVsGas / gasCost * 100) : 0;
+  function __hpLine(vsName, refCost, hpCost){
+    var diff = refCost - hpCost;
+    var pct = refCost > 0 ? Math.abs(diff)/refCost*100 : 0;
+    var verb, color, amt, pctTxt;
+    if(diff > 0){ verb='每年节省'; color='var(--success)'; amt='¥'+diff.toFixed(0); pctTxt='（节省 '+pct.toFixed(0)+'%）'; }
+    else if(diff < 0){ verb='每年多付'; color='var(--danger)'; amt='¥'+Math.abs(diff).toFixed(0); pctTxt='（增加 '+pct.toFixed(0)+'%）'; }
+    else { verb='每年与对照持平'; color='var(--text-muted)'; amt='¥0'; pctTxt=''; }
+    return '相比<strong>'+vsName+'</strong>，热泵'+verb+' <strong style="color:'+color+';">'+amt+'</strong> '+pctTxt+'；<br>';
+  }
 
   let sHtml = '<h4>💡 节能分析</h4>';
   sHtml += '<p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">';
-  sHtml += '相比<strong>电锅炉</strong>，热泵每年节省 <strong style="color:var(--success);">¥' + saveVsElec.toFixed(0) + '</strong>（节省 ' + savePctElec.toFixed(0) + '%）；<br>';
-  sHtml += '相比<strong>燃气锅炉</strong>，热泵每年节省 <strong style="color:var(--success);">¥' + saveVsGas.toFixed(0) + '</strong>（节省 ' + savePctGas.toFixed(0) + '%）。<br>';
-  sHtml += '<span style="font-size:12px;color:var(--text-muted);">注：燃气费用按等效电价0.9倍估算，实际费用取决于当地气价。</span></p>';
+  sHtml += __hpLine('电锅炉', elecCost, hpCost);
+  sHtml += __hpLine('燃气锅炉', gasCost, hpCost);
+  sHtml += '<span style="font-size:12px;color:var(--text-muted);">注：燃气费用按等效电价0.9倍估算，实际费用取决于当地气价；「多付」表示在相同制热量与相同电价假设下，热泵年电费高于对照锅炉。</span></p>';
   const __g6=sHtml;document.getElementById('savingsBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 

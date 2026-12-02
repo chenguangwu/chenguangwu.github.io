@@ -135,16 +135,18 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🌾 温室气体排放换算（CO₂当量）">🌾 Greenhouse Gas Emission Converter (CO2e)</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="温室气体 CO₂ 当量（CO₂e = 质量 × GWP，IPCC AR5 100年值；同质量下互转）">Convert greenhouse gas masses into CO2 equivalent using global warming potential values for the common gases.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="温室气体 CO₂ 当量（CO₂e = 质量 × GWP；IPCC AR5 100 年值；支持 kg / t 质量单位互转）">Convert greenhouse gas masses into CO2 equivalent using global warming potential values for the common gases; kg / t mass units are supported.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">温室气体当量换算（GWP 系数比）：结果 = 质量 × from系数 ÷ to系数（按 12 位有效数字取整），单位系数即 GWP（CO₂=1、CH₄=28、N₂O=265、SF₆=22800，100 年口径）；联动量：反向换算 = 质量 × to系数 ÷ from系数、系数比 = from系数 ÷ to系数。校验：无强校验，空值按 0 兜底，结果非有限由渲染兜底。判据：无固定分级，语义即 CO₂ 当量 = 质量 × GWP 对基准归一。</div>
+      <div class="formula-eq">温室气体当量换算（GWP 系数比 + 质量单位换算）：先把输入质量按单位折成 kg（1 t = 1000 kg），结果(kg) = 输入质量(kg) × from系数 ÷ to系数，再按目标单位折算回 kg 或 t（按 12 位有效数字取整）。系数口径：IPCC AR5 (2013)、100 年时间尺度，GWP 取值 CO₂=1、CH₄=28、N₂O=265、SF₆=22800；联动量：逆运算校验 = 正向结果按目标单位折回 kg × to系数 ÷ from系数 ÷ 输入单位换算系数（应等于原始输入）、系数比 = from系数 ÷ to系数。校验：数值留空即提示并中止；结果非有限由渲染兜底。判据：无固定分级；折算目标为非 CO₂ 气体时，结果是该气体等效质量，不等同于 CO₂e。</div>
       <p class="formula-desc">CO₂当量</p>
     </div>
 <div class="input-row"><div><label for="val">输入数值</label><input type="number" id="val" value="1" step="any" oninput="calc()" placeholder="如 1"></div>
 </div>
-<div class="input-row"><div><label for="from">从</label><select id="from" onchange="calc()"><option value="1">CO₂</option><option value="28">CH₄（100年）</option><option value="265">N₂O（100年）</option><option value="22800">SF₆</option></select></div>
-<div><label for="to">到</label><select id="to" onchange="calc()"><option value="1">CO₂</option><option value="28">CH₄（100年）</option><option value="265">N₂O（100年）</option><option value="22800">SF₆</option></select></div></div>
+<div class="input-row"><div><label for="from">从气体</label><select id="from" onchange="calc()"><option value="1">CO₂</option><option value="28">CH₄（100年）</option><option value="265">N₂O（100年）</option><option value="22800">SF₆</option></select></div>
+<div><label for="fromUnit">从单位</label><select id="fromUnit" onchange="calc()"><option value="kg">kg</option><option value="t">t</option></select></div>
+<div><label for="to">到气体</label><select id="to" onchange="calc()"><option value="1">CO₂</option><option value="28">CH₄（100年）</option><option value="265">N₂O（100年）</option><option value="22800">SF₆</option></select></div>
+<div><label for="toUnit">到单位</label><select id="toUnit" onchange="calc()"><option value="kg">kg</option><option value="t">t</option></select></div></div>
 <div class="toolbar"><div id="convert_emissionPresets"></div><button type="button" class="btn primary" onclick="calc()">换算</button><button class="btn" type="button" onclick="__convert_emissionExport()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="convert_emissionTable"></div> <div id="convert_emissionDiff"></div> <div id="convert_emissionChart"></div> <div id="convert_emissionHist"></div>
   </div>
@@ -230,7 +232,25 @@ function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['val'];
 if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
-var v=+document.getElementById("val").value||0;var f=+document.getElementById("from").value;var t=+document.getElementById("to").value;var r=v*f/t;var fl=document.getElementById("from").selectedOptions[0].text;var tl=document.getElementById("to").selectedOptions[0].text;r=Number(r.toPrecision(12));const __g1='<p style="font-size:22px;color:var(--primary);"><strong>'+r+'</strong></p><p style="font-size:12px;color:var(--text-muted);">'+v+' '+fl+' = '+r+' '+tl+'</p>'+'<p style="font-size:12px;color:var(--text-muted);">科学计数法：'+r.toExponential(6)+'</p>'+'<p style="font-size:12px;color:var(--text-muted);">反向换算 '+tl+' → '+fl+'：'+Number((v*t/f).toPrecision(10))+'；单位系数比：'+(f/t).toExponential(6)+'</p>';document.getElementById("res").innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}calc();function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}<!-- TOOLBOX-REALIZED -->
+var v=+document.getElementById("val").value||0;var f=+document.getElementById("from").value;var t=+document.getElementById("to").value;
+var fu=document.getElementById("fromUnit").value;var tu=document.getElementById("toUnit").value;
+var fK=fu==='t'?1000:1;var tK=tu==='t'?1000:1;
+var r=v*fK*f/t/tK;r=Number(r.toPrecision(12));
+var fl=document.getElementById("from").selectedOptions[0].text;var tl=document.getElementById("to").selectedOptions[0].text;
+var back=Number((r*tK*t/f/fK).toPrecision(12));
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+var basis=en?'Basis: IPCC AR5 (2013), 100-year time horizon; GWP: CO₂=1, CH₄=28, N₂O=265, SF₆=22800':'系数口径：IPCC AR5 (2013)，100 年时间尺度；GWP：CO₂=1、CH₄=28、N₂O=265、SF₆=22800';
+var note=en?'When the target gas is not CO₂, the result is the equivalent mass of that gas, not a CO₂ equivalent.':'折算目标为非 CO₂ 气体时，结果为该气体的等效质量，不等同于 CO₂e。';
+var invLine=en?('Inverse check: '+r+' '+tu+' '+tl+' back to source unit = '+back+' '+fu+' '+fl+' (should match the input); coefficient ratio: '+(f/t).toExponential(6)):('逆运算校验：'+r+' '+tu+' '+tl+' 折回源单位 = '+back+' '+fu+' '+fl+'（应与输入一致）；系数比：'+(f/t).toExponential(6));
+const __g1='<p style="font-size:22px;color:var(--primary);"><strong>'+r+'</strong> '+tu+' '+tl+'</p>'
++'<p style="font-size:12px;color:var(--text-muted);">'+v+' '+fu+' '+fl+' = '+r+' '+tu+' '+tl+'</p>'
++'<p style="font-size:12px;color:var(--text-muted);">'+basis+'</p>'
++'<p style="font-size:12px;color:var(--text-muted);">'+invLine+'</p>'
++'<p style="font-size:12px;color:var(--text-muted);">'+note+'</p>';
+document.getElementById("res").innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',calc);else calc();
+document.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});
+function copyRes(){ToolBox.copyText(document.getElementById("res").innerText);}<!-- TOOLBOX-REALIZED -->
 
 </script>
 
@@ -259,7 +279,7 @@ var v=+document.getElementById("val").value||0;var f=+document.getElementById("f
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
     <a href="solar-calculator.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>

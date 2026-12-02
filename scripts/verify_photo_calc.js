@@ -25,7 +25,12 @@ const CASES = [
   { slug: "photo/card-capacity",
     inputs: { card: "128", per: "40", jpeg: "8" },
     expect: ["3200", "16000"],
-    ref: "RAW=128×1000/40=3200；JPEG=128×1000/8=16000（默认 64/25/5→2560/12800，避开）" },
+    ref: "RAW=⌊128×1000/40⌋=3200；JPEG=⌊128×1000/8⌋=16000（默认 64/25/5→2560/12800，避开）" },
+
+  { slug: "photo/card-capacity",
+    inputs: { card: "10", per: "7", jpeg: "3" },
+    expect: ["1428", "3333", "2.38"],
+    ref: "取整判别：RAW=⌊10000/7⌋=1428（四舍五入会得 1429）；JPEG=⌊10000/3⌋=3333；连拍分钟=1428÷10÷60=2.38 分（旧实现 /10 只除帧率、未除 60，且 toFixed(0) 取整）" },
 
   { slug: "photo/depth-of-field",
     inputs: { f: "35", n: "8", s: "3", c: "0.03" },
@@ -156,6 +161,16 @@ const CASES = [
     expect: ["13.88"],
     ref: "EV100=log2(11²/(1/250))−log2(200/100)=log2(30250)−1=14.88−1=13.88（默认 f8/1÷125/ISO100→12.97，避开）" },
 
+  { slug: "photo/calc-exposure-aperture",
+    inputs: { aperture: "8", shutter: "1.5", iso: "100" },
+    expect: ["5.42", "1.5 s", "2 s", "1 s – 2 s"],
+    ref: "长快门标准档分离：EV100=log2(64/1.5)=5.42；精确值 1.5 s；最近标准档 2 s，档位介于 1 s – 2 s（旧 fmtShutter 对 ≥1s 直接回显原值，把 1.5 s 当作标准档）" },
+
+  { slug: "photo/calc-exposure-aperture",
+    inputs: { aperture: "8", shutter: "6", iso: "100" },
+    expect: ["3.42", "6.0 s", "8 s", "4 s – 8 s"],
+    ref: "表外长快门：EV100=log2(64/6)=3.42；精确 6.0 s；最近标准档 8 s，档位介于 4 s – 8 s" },
+
   // ---- BATCH52 新增：景深符号 / 无穷远 / 分档口径 ----
   { slug: "photo/photo",
     inputs: { focal: "35", aperture: "8", coc: "0.03", distance: "3" },
@@ -187,8 +202,14 @@ const CASES = [
   {
     slug: "photo/golden-hour",
     inputs: { lat: "40", decl: "15", twilightMin: "90" },
-    expect: ["13.73 h", "1.50 h"],
-    ref: "注入非默认(默认 lat=30/decl=0/twilightMin=60)：按 cos H = −tanφ·tanδ 求日出时角 ⇒ 日照时长 = 2H/15 = 13.73 h；民用晨昏时段 = 2×(额外 90 min)/60 ⇒ 黄金时刻 1.50 h。默认态 12.00 h（赤纬 0 时恒 12 h）与 2.00 h 不命中。"
+    expect: ["13.89 h", "1.50 h"],
+    ref: "注入非默认(默认 lat=30/decl=0/twilightMin=60)：日出日落口径 h0=−0.833°，cos H=(sin h0−sinφ sinδ)/(cosφ cosδ) ⇒ 日照时长 = 2H/15 = 13.89 h；黄金时刻 = 2×90/60 = 1.50 h。默认态 12.13 h（h0 口径赤纬 0）与 1.00 h 不命中。"
+  },
+  {
+    slug: "photo/golden-hour",
+    inputs: { lat: "70", decl: "23.45", twilightMin: "60" },
+    expect: ["24.00 h", "1.00 h"],
+    ref: "极昼边界：cos H ≤ −1 ⇒ 日照 24.00 h；黄金时刻 60/60 = 1.00 h（校验极昼分支不被几何昼长公式误算）"
   },
   {
     slug: "photo/photo-5",
@@ -276,9 +297,10 @@ const CASES = [
       "jpeg": "42"
     },
     "expect": [
-      "42\n42\n42\nRAW 张数： 100"
+      "42\n42\n42\nRAW 张数： 1000",
+      "1.67"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"card\":\"42\",\"per\":\"42\",\"jpeg\":\"42\"}，输出区含「42\n42\n42\nRAW 张数： 100」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"card\":\"42\",\"per\":\"42\",\"jpeg\":\"42\"}，输出区含「42\n42\n42\nRAW 张数： 1000」与连拍分钟 1.67；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
   "slug": "photo/convert-focal",

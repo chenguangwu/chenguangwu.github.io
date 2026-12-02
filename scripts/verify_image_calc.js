@@ -415,6 +415,22 @@ const CASES = [
   "expect": ["BG986:#112233|F:jpeg"],
   "ref": "第987批：JPEG 背景色必须进入压缩参数；注入 #112233 后 getSettings().bg 原样返回（非法值回落 #ffffff），避免 UI 选色与实际 canvas 填充脱节。"
 },
+{
+  "slug": "image/image-compress",
+  "clicks": [
+    "var used={};var n1=__compressOutName('photo.jpg','webp',used);var n2=__compressOutName('photo.png','webp',used);var n3=__compressOutName('photo.jpg','webp',used);document.getElementById('results-card').textContent='DN:'+n1+'|'+n2+'|'+n3;"
+  ],
+  "expect": ["DN:photo_compressed.webp|photo_compressed-2.webp|photo_compressed-3.webp"],
+  "ref": "IMG-B2 批量下载重名去重：同名不同扩展名输出同一格式时，批内第二个起追加 -2/-3 稳定序号，避免浏览器覆盖导致结果与来源对应丢失。旧实现三张同为 photo_compressed.webp ⇒ 零交集。"
+},
+{
+  "slug": "image/image-crop",
+  "clicks": [
+    "var g=window.__cropGeom;var rm=g.rotateMap({x:0,y:0,w:160,h:90},160,90,90,16/9);var b=g.fitCropBox(0,0,1,20,100,100,1,null);document.getElementById('ci-w').textContent='RM:'+rm.mapped.x+','+rm.mapped.y+','+rm.mapped.w+','+rm.mapped.h+'|A:'+Number(rm.aspect).toFixed(4)+'|MIN:'+b.w+','+b.h;"
+  ],
+  "expect": ["RM:0,0,90,160|A:0.5625|MIN:1,20"],
+  "ref": "IMG-B2 旋转比例映射 + 精确小尺寸：锁定 16:9 右转 90°，选区交换为 90×160 且比例同步反转为 9/16=0.5625（旧实现沿用旧 16:9 归一化，高度被压到约 50.6 并谎称选区保留）；自由模式精确输入 1×20 保留 1px（旧实现被 MIN_SIZE=12 静默放大到 12×20）。"
+},
 
   { slug: "image/image-mosaic", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/image/image-mosaic.html','utf8');var ok=h.indexOf('globalCompositeOperation')<0&&h.indexOf('ctx.clearRect')>=0;document.getElementById('__tbProbe').textContent='MOSAIC '+(ok?'OK':'BAD');"], expect: ["MOSAIC OK"], ref: "复核失败：逐块 copy 会清空选区外和先前块；改为先 clearRect 当前块再 source-over 绘制。" }
 
@@ -424,6 +440,8 @@ function batch204StaticChecks(){
   var out=[];
   out.push({name:"B204 platform presets",ok:src.indexOf('setPlatformSize(1242,1660')>=0&&src.indexOf('setPlatformSize(900,383')>=0&&src.indexOf('function setPlatformSize(w,h,label)')>=0});
   var cmp = fs.readFileSync("tools/image/image-compress.html","utf8");
+  var cr = fs.readFileSync("tools/image/image-crop.html","utf8");
+  var wm = fs.readFileSync("tools/image/image-watermark.html","utf8");
   var rc = fs.readFileSync("tools/image/generator-15.html","utf8");
   var rot2 = fs.readFileSync("tools/image/image-rotate.html","utf8");
   out.push({name:"B212 rotate batch and memory",ok:rot2.indexOf("multiple style=")>=0&&rot2.indexOf("downloadBatchZip")>=0&&rot2.indexOf("localStorage.setItem(PREF_KEY")>=0&&rot2.indexOf("id=\"batchBar\"")>=0});
@@ -454,6 +472,16 @@ function batch204StaticChecks(){
   out.push({name:"B986 converter JPEG background",ok:cvr.indexOf('id="convBg"')>=0&&cvr.indexOf('ctx.fillStyle = jpegBg')>=0&&cvr.indexOf('JPEG 背景 ')>=0});
   out.push({name:"B986 compress JPEG background",ok:cmp.indexOf('id="bg-row"')>=0&&cmp.indexOf('id="bgColor"')>=0&&cmp.indexOf('bg:s.bg')>=0&&cmp.indexOf('ctx.fillStyle=(s.bg||')>=0&&cmp.indexOf("(__imgEn()?'JPEG background: '")>=0});
   out.push({name:"B986 resize JPEG background",ok:src.indexOf('id="bgRow"')>=0&&src.indexOf('id="bgColor"')>=0&&src.indexOf('ctx.fillStyle = jpegBg')>=0&&src.indexOf("(__imgEn()?'JPEG background: '")>=0});
+  // 2026-12-01 image 第1批：历史明细/回填/同文件重选、批量回退达标提示、拼图参数恢复联动
+  out.push({name:"IMG-B1 converter history after success only",ok:cvr.indexOf('__convLastResult')>=0&&cvr.indexOf('__convGenComplete')>=0&&cvr.indexOf('__convGenOutputs')>=0&&cvr.indexOf('if(t===\'file\') continue')>=0&&cvr.indexOf('convFmt-')>=0&&cvr.indexOf('convRestoreNotice')>=0&&cvr.indexOf("this.value=''")>=0});
+  out.push({name:"IMG-B1 converter restore does not call handleFile",ok:(function(){var i=cvr.indexOf("TBKit.history.mount");var j=cvr.indexOf('handleFile();',i);return j<0;})()});
+  out.push({name:"IMG-B1 compress batch format/fallback/target",ok:cmp.indexOf('fmtLabelByMime(item.compType)')>=0&&cmp.indexOf('未达到目标体积')>=0&&cmp.indexOf('浏览器无法编码 WebP，已回落 PNG')>=0&&cmp.indexOf('notMet')>=0&&cmp.indexOf('未达到目标体积')>=0});
+  out.push({name:"IMG-B1 collage preset/history updateUI",ok:col.indexOf('function(){ updateUI(); render(); }')>=0&&col.indexOf('updateUI();\n                render();')>=0&&col.indexOf('历史仅恢复参数')>=0});
+  // 2026-12-02 image 第2批：压缩历史回填/批量重名、裁剪旋转比例反转/1px 精确输入、缩放模式锁定快照与就绪守卫、水印定位模式 id 与全参数回放
+  out.push({name:"IMG-B2 compress restore settings + batch rename",ok:cmp.indexOf("if(t==='file') continue")>=0&&cmp.indexOf('onSettingsChange(); // 同步界面状态')>=0&&cmp.indexOf('__compressOutName')>=0&&cmp.indexOf('已从历史恢复参数')>=0});
+  out.push({name:"IMG-B2 crop rotate ratio flip + precise 1px",ok:cr.indexOf('__cropRotateMap')>=0&&cr.indexOf('fitCropBox(x, y, w, h, imgW, imgH, 1, aspect)')>=0&&cr.indexOf('1 / aspect')>=0&&cr.indexOf('锁定比例同步反转')>=0});
+  out.push({name:"IMG-B2 resize snap mode/lock + ready guard",ok:src.indexOf('out.__mode=currentMode')>=0&&src.indexOf('out.__lock=lockAspect')>=0&&src.indexOf('if(!resultReady || !resultBlob) return;')>=0&&src.indexOf("recMode==='percent'")>=0});
+  out.push({name:"IMG-B2 watermark pos mode id + full params",ok:wm.indexOf('id="posModeGrid"')>=0&&wm.indexOf('id="posModeCustom"')>=0&&wm.indexOf("checked ? checked.value : 'grid'")>=0&&wm.indexOf('keys.length>24')>=0&&wm.indexOf("if(t==='file') continue")>=0});
   return out;
 }
 

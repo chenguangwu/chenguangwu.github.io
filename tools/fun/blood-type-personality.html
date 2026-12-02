@@ -150,10 +150,10 @@
 </div>
 
     <div class="tabs" id="bloodTabs">
-      <button type="button" class="tab-btn active" onclick="showBlood('A',this)">A 型</button>
-      <button type="button" class="tab-btn" onclick="showBlood('B',this)">B 型</button>
-      <button type="button" class="tab-btn" onclick="showBlood('O',this)">O 型</button>
-      <button type="button" class="tab-btn" onclick="showBlood('AB',this)">AB 型</button>
+      <button type="button" class="tab-btn active" data-key="A" onclick="showBlood('A',this)">A 型</button>
+      <button type="button" class="tab-btn" data-key="B" onclick="showBlood('B',this)">B 型</button>
+      <button type="button" class="tab-btn" data-key="O" onclick="showBlood('O',this)">O 型</button>
+      <button type="button" class="tab-btn" data-key="AB" onclick="showBlood('AB',this)">AB 型</button>
     </div>
 
     <div id="content"></div>
@@ -314,10 +314,13 @@ var bloods={
   }
 };
 
+var curKey='A';
+
 function showBlood(key,btn){
   document.querySelectorAll('#bloodTabs .tab-btn').forEach(function(b){b.classList.remove('active');});
   if(btn){btn.classList.add('active');}
-  var b=bloods[key];
+  curKey=bloods[key]?key:curKey;
+  var b=bloods[curKey];
   var posHtml=b.pos.map(function(t){return '<span class="trait-tag trait-pos">'+t+'</span>';}).join('');
   var negHtml=b.neg.map(function(t){return '<span class="trait-tag trait-neg">'+t+'</span>';}).join('');
   var compHtml=b.compat.map(function(c){return '<div class="compat-item"><div class="ct">'+c.t+'</div><div class="cd">'+c.d+'</div></div>';}).join('');
@@ -336,14 +339,28 @@ function showBlood(key,btn){
 }
 
 function copyCur(){
-  var v=document.getElementById('content').dataset.cur;
-  if(v){ToolBox.copyText(v,bloods[currentKey()].name+'性格分析');}
+  // 键位独立保存于 curKey（showBlood 按 data-key 写入），不依赖可翻译的按钮可见文字。
+  var b=bloods[curKey]||bloods.A;
+  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  if(!b){ToolBox.showToast(EN?'No content to copy yet':'暂无内容可复制');return;}
+  var L=function(zh,en){return EN?en:zh;};
+  var lines=[];
+  lines.push(b.name);
+  if(b.summary)lines.push(b.summary);
+  if(b.pos&&b.pos.length)lines.push('✅ '+L('优点','Strengths')+'：'+b.pos.join('、'));
+  if(b.neg&&b.neg.length)lines.push('⚠️ '+L('弱点','Weaknesses')+'：'+b.neg.join('、'));
+  if(b.love)lines.push('💕 '+L('恋爱风格','Romance')+'：'+b.love);
+  if(b.work)lines.push('💼 '+L('职业倾向','Career')+'：'+b.work);
+  if(b.compat&&b.compat.length){
+    lines.push('🔗 '+L('人际相性','Compatibility')+'：');
+    b.compat.forEach(function(c){lines.push('· '+c.t+'：'+c.d);});
+  }
+  var text=lines.join('\n').trim();
+  if(!text){ToolBox.showToast(EN?'No content to copy yet':'暂无内容可复制');return;}
+  ToolBox.copyText(text,b.name+L('性格分析',' personality analysis'));
 }
-function currentKey(){
-  var active=document.querySelector('#bloodTabs .tab-btn.active');
-  if(!active){return 'A';}
-  return active.textContent.trim().replace(' 型','');
-}
+// 当前血型键：内部 curKey 独立保存，不依赖可翻译的按钮可见文字。
+function currentKey(){ return curKey; }
 showBlood('A');
 </script>
 <script>

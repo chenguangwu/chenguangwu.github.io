@@ -129,15 +129,15 @@
 </div>
 <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
     <h2 data-zh="🖼️ 调味料配比缩放（批量转换）">Seasoning Ratio Scaler</h2>
-<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="配料配比缩放：新量 = 基准量 × 缩放倍数">Scale seasoning ratios up or down for different batch sizes, keeping the original proportion between ingredients.</p>
+<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="新用量 = 原配方用量 × 批量倍数（目标批量 ÷ 原批量）">New amount = original recipe amount × batch factor (target batch ÷ original batch), keeping the proportion between ingredients.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">调味配比：调味料用量 = 主料重量 × 倍数；合计重量 = 主料 + 调味料；每 100 g 主料对应调味量 = 倍数 × 100；主料占比 = 主料 ÷ 合计 × 100%，调味料占比为其余部分。</div>
+  <div class="formula-eq">缩放后用量 = 原配方用量 × 批量倍数（批量倍数 = 目标批量 ÷ 原批量）；清单内各调味料按同一倍数等比缩放，主料与调料之间的风味比例保持不变；本工具按配方比例换算，不把基准量当作主料、也不单独计算调料合计。</div>
   
 </div>
 
-<div class="input-row"><div><label for="base">基准量 (g)</label><input type="number" id="base" value="10" oninput="calc()" placeholder="如 10"></div></div>
-<div class="input-row"><div><label for="mult">缩放倍数 (×)</label><input type="number" id="mult" value="3" step="0.5" oninput="calc()" placeholder="如 3"></div></div>
+<div class="input-row"><div><label for="base">原配方用量 (g)</label><input type="number" id="base" value="10" oninput="calc()" placeholder="如 10"></div></div>
+<div class="input-row"><div><label for="mult">批量倍数（目标批量 ÷ 原批量）</label><input type="number" id="mult" value="3" step="0.5" oninput="calc()" placeholder="如 3"></div></div>
 <div class="input-row"><div><label for="seasonList">多调料清单（每行「名称 用量g」，可留空）</label><textarea id="seasonList" rows="3" oninput="calc()" placeholder="盐 10&#10;糖 5&#10;生抽 8" data-i18n-ph="tool.ph.seasoning_list" style="width:100%;resize:vertical;"></textarea></div></div>
 <div class="toolbar"><div id="convert_ratio_seasoningPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__convert_ratio_seasoningExport()">导出明细 CSV</button></div>
 <div class="result-box" id="res"></div> <div id="convert_ratio_seasoningTable"></div> <div id="convert_ratio_seasoningDiff"></div> <div id="convert_ratio_seasoningChart"></div> <div id="convert_ratio_seasoningHist"></div></div>
@@ -181,9 +181,37 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function calc(){var base=+document.getElementById('base').value||0;var mult=+document.getElementById('mult').value||0;var out='';if(base<=0||mult<=0){out=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid positive number":"请输入有效正数");}else{var r=base*mult;out='<p style="font-size:22px;color:var(--primary);"><strong>'+r.toFixed(1)+' g</strong></p><p style="font-size:12px;color:var(--text-muted);">'+base+'g × '+mult+' = '+r.toFixed(1)+'g</p><p style="font-size:13px;color:var(--text-muted);">主料 '+base.toFixed(1)+' g ｜ 调味料 '+r.toFixed(1)+' g ｜ 合计 '+(base+r).toFixed(1)+' g ｜ 每 100g 主料配 '+(mult*100).toFixed(1)+' g ｜ 主料占比 '+((base/(base+r))*100).toFixed(2)+' % ｜ 调味占比 '+((r/(base+r))*100).toFixed(2)+' %</p>';}const __g1=out;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));if(typeof r==='number'&&isFinite(r)){const __g2='<p style="font-size:13px;color:var(--text-muted);">换算链：主料 '+base.toFixed(2)+' g ｜ 倍数 '+mult.toFixed(4)+' ｜ 调味料 '+r.toFixed(2)+' g ｜ 合计 '+(base+r).toFixed(2)+' g ｜ 主料占比 '+((base/(base+r))*100).toFixed(2)+' % ｜ 每 100 g 主料需 '+(mult*100).toFixed(2)+' g</p>';document.getElementById('res').innerHTML+=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-var listText=(document.getElementById('seasonList')?document.getElementById('seasonList').value:'').trim();
-if(listText){var rows=[];listText.split('\n').forEach(function(line){var mm=line.trim().match(/^(.+?)\s+([0-9]+(?:\.[0-9]+)?)\s*g?$/);if(mm){rows.push('<li>'+mm[1]+'：原 '+mm[2]+' g → <strong>'+(parseFloat(mm[2])*mult).toFixed(2)+' g</strong></li>');}else if(line.trim()){rows.push('<li style="color:var(--danger)">无法解析：'+line.trim()+'</li>');}});if(rows.length){document.getElementById('res').innerHTML+='<p style="margin-top:8px;"><strong>多调料清单（×'+mult+'）：</strong></p><ul style="margin:4px 0 0;padding-left:20px;font-size:13px;">'+rows.join('')+'</ul>';}}} }calc();
+function calc(){
+  var base=+document.getElementById('base').value||0;
+  var mult=+document.getElementById('mult').value||0;
+  var en=((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false);
+  var out='';
+  var r=0;
+  if(base<=0||mult<=0){
+    out=en?'Enter a valid positive number':'请输入有效正数';
+  }else{
+    r=base*mult;
+    out='<p style="font-size:22px;color:var(--primary);"><strong>'+r.toFixed(1)+' g</strong></p>'
+      +'<p style="font-size:12px;color:var(--text-muted);">'+base+'g × '+mult+' = '+r.toFixed(1)+'g</p>'
+      +'<p style="font-size:13px;color:var(--text-muted);">'+(en?'Batch factor = target batch / original batch = ':'批量倍数 = 目标批量 ÷ 原批量 = ')+mult
+      +(en?'; every seasoning in the list scales by the same factor to keep the flavor balance.':'；清单内各调味料按同一倍数等比缩放，保持风味比例不变。')+'</p>';
+  }
+  document.getElementById('res').innerHTML=String(out).replace(/Infinity|NaN/g,'—');
+  if(typeof r==='number'&&isFinite(r)&&r>0){
+    var listText=(document.getElementById('seasonList')?document.getElementById('seasonList').value:'').trim();
+    if(listText){
+      var rows=[];
+      var esc=function(s){return (typeof ToolBox!=='undefined'&&ToolBox.escHtml)?ToolBox.escHtml(s):String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+      listText.split('\n').forEach(function(line){
+        var mm=line.trim().match(/^(.+?)\s+([0-9]+(?:\.[0-9]+)?)\s*g?$/);
+        if(mm){rows.push('<li>'+esc(mm[1])+'：原 '+mm[2]+' g → <strong>'+(parseFloat(mm[2])*mult).toFixed(2)+' g</strong></li>');}
+        else if(line.trim()){rows.push('<li style="color:var(--danger)">无法解析：'+esc(line.trim())+'</li>');}
+      });
+      if(rows.length){document.getElementById('res').innerHTML+='<p style="margin-top:8px;"><strong>'+(en?'Seasoning list (×'+mult+')':'多调料清单（×'+mult+'）：')+'</strong></p><ul style="margin:4px 0 0;padding-left:20px;font-size:13px;">'+rows.join('')+'</ul>';}
+    }
+  }
+}
+calc();
 <!-- TOOLBOX-REALIZED -->
 </script>
 

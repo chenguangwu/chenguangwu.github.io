@@ -185,7 +185,7 @@ textarea:focus{border-color:#4338CA;}
       <p>QR 码由定位与编码两类图案组成:</p>
       <ul>
         <li><strong>定位图案</strong>:三个角上的 Finder(回字)、Alignment、Timing,用于扫码定位与校正。</li>
-        <li><strong>编码模式</strong>:数字 / 字母数字 / 字节(UTF-8)/ 汉字,自动选最短以省空间。</li>
+        <li><strong>编码模式</strong>:纯数字走数字模式、字母数字子集走字母数字模式，其余按字节(UTF-8)模式；本工具不支持汉字(Kanji)模式，也不做分段混合优化。</li>
         <li><strong>纠错等级</strong> L / M / Q / H 可恢复约 7% / 15% / 25% / 30% 的损毁。</li>
         <li><strong>版本</strong> 1–40 对应模块 21×21 → 177×177;含 Reed-Solomon 纠错与掩码优化。</li>
       </ul>
@@ -339,7 +339,7 @@ textarea:focus{border-color:#4338CA;}
         </tr>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="字符模式">Modes</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="数字 / 字母数字 / 字节 / 汉字模式，按密度择优">numeric, alphanumeric, byte and kanji modes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="纯数字用数字模式、字母数字子集用字母数字模式，其余按字节(UTF-8)；不支持汉字(Kanji)模式与分段混合优化">Numeric for digits, alphanumeric subset for its characters, otherwise byte (UTF-8); no Kanji mode or segmented mixed-mode optimization</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO/IEC 18004">ISO/IEC 18004</td>
         </tr>
       </tbody>
@@ -498,6 +498,9 @@ function __qrSetMode(mode){
 }
 function __qrPayloadEntries(){
   var raw = textInput.value;
+  // 每次解析先重置批量计数/超限标记；单条模式与清空后不得残留上一次批量的超限状态。
+  __qrBatchTotal = 0;
+  __qrBatchOverflow = 0;
   if (raw.length === 0) return [];
   var mode = window.__qrForceMode || (document.getElementById('qrMode') || {}).value || 'single';
   if (mode !== 'batch') return [{text: raw, line: 1}];
@@ -518,6 +521,9 @@ var __qrBatchTotal = 0, __qrBatchOverflow = 0;
 function __qrRenderBatchNote(shown){
   var n=document.getElementById('qrBatchLimitNote');
   if(!n) return;
+  var mode=window.__qrForceMode||(document.getElementById('qrMode')||{}).value||'single';
+  if(mode!=='batch'){ n.style.display='none'; n.textContent=__qrT('批量模式单次最多生成 20 个二维码；当前 0 个非空行，未超出上限。','Batch mode generates at most 20 QR codes per run; currently 0 non-empty line(s), within the limit.'); return; }
+  n.style.display='';
   if(__qrBatchOverflow > 0){
     n.textContent=__qrT('输入共有 '+__qrBatchTotal+' 个非空行，本次只生成前 20 个，另有 '+__qrBatchOverflow+' 个未生成；请分批粘贴或删减到 20 行以内。','The input has '+__qrBatchTotal+' non-empty lines; this run generated the first 20 and left '+__qrBatchOverflow+' ungenerated. Paste in batches or reduce to 20 lines.');
     n.style.color='#B45309';
@@ -827,13 +833,16 @@ document.addEventListener('DOMContentLoaded',function(){
     if(cb&&cb.checked){ localStorage.setItem(OPT,'1'); saveText(); setStatus(qrEn()?'On: text is stored only in this browser; turn it off or use Clear to remove it.':'已开启：正文仅保存在本机；关闭或点击清除可删除。'); }
     else { localStorage.removeItem(OPT); dropText(); setStatus(qrEn()?'Off: QR text is not saved in this browser.':'已关闭：不会在本机保存二维码正文。'); }
   }catch(e){} }
+  var __restoredText=false;
   try{
     if(cb&&ta&&localStorage.getItem(OPT)==='1'){
       cb.checked=true;
-      var v=localStorage.getItem(TEXT); if(v!==null) ta.value=v;
+      var v=localStorage.getItem(TEXT); if(v!==null){ ta.value=v; __restoredText=true; }
       setStatus(qrEn()?'Saved text restored from this browser; clear it on shared devices.':'已恢复本机保存的正文；共用设备请及时清除。');
     }else if(ta){ dropText(); if(cb) cb.checked=false; }
   }catch(e){}
+  // 正文恢复后补跑一次生成：初始 generate() 早于本恢复执行，不补跑则预览/下载仍是初始示例。
+  if(__restoredText&&typeof generate==='function'){ try{ generate(); }catch(e){} }
   if(cb) cb.addEventListener('change', syncPref);
   if(ta) ta.addEventListener('input', function(){ if(cb&&cb.checked) saveText(); });
   window.qrForgetSaved=function(){ try{ localStorage.removeItem(OPT); dropText(); }catch(e){} if(cb) cb.checked=false; setStatus(qrEn()?'Saved text cleared; the current input was not changed.':'本机已保存正文已清除；当前输入框内容未改动。'); };

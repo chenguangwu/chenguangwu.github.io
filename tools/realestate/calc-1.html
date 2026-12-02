@@ -137,7 +137,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="一键对比两种还款方式的月供、总利息与资金压力">Compare equal-installment and equal-principal repayment: monthly payment, total interest and schedule from amount, term and rate.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">房贷还款方式对比：月利率 i = 年利率% ÷ 100 ÷ 12、期数 n = 年限×12；等额本息月供 M = i=0 时 P÷n，否则 P·i·(1+i)ⁿ ÷ ((1+i)ⁿ−1)（总利息 = M×n−P）；等额本金月供 = P÷n + 当月余额×i，余额逐月递减 P÷n、逐月累计得首月/末月与总利息，并列前 12 期趋势表。校验：无强校验，贷款额/利率按 0、年限按 1 兜底；结果非有限值提示「⚠ 计算结果含无效值」。判据：等额本金总利息更低时提示其更省息但首月压力较大，否则提示等额本息月供固定、资金压力更小。</div>
+      <div class="formula-eq">房贷还款方式对比：月利率 i = 年利率% ÷ 100 ÷ 12、期数 n = 年限×12；等额本息月供 M = i=0 时 P÷n，否则 P·i·(1+i)ⁿ ÷ ((1+i)ⁿ−1)（总利息 = M×n−P）；等额本金月供 = P÷n + 当月余额×i，余额逐月递减 P÷n、逐月累计得首月/末月与总利息，并列前 12 期趋势表。校验：贷款金额须大于 0、年利率不得为负（零利率合法，按本金均摊）、期限为 1–30 整数年，缺项逐项提示，不做静默兜底。判据：等额本金总利息更低时提示其更省息但首月压力较大，否则提示等额本息月供固定、资金压力更小。</div>
       <p class="formula-desc">一键对比两种还款方式的月供、总利息与资金压力</p>
     </div>
 
@@ -258,9 +258,21 @@ function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
 function calc(){
   save();
-  const P = parseFloat($('amount').value)||0;
-  const rAnnual = (parseFloat($('rate').value)||0)/100;
-  const years = parseInt($('years').value)||1;
+  function __err(msg){
+    $('compare').querySelector('tbody').innerHTML='';
+    $('trend').querySelector('tbody').innerHTML='';
+    $('res').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
+  }
+  const aRaw=$('amount').value.trim(),rRaw=$('rate').value.trim(),yRaw=$('years').value.trim();
+  if(aRaw==='')return __err('请填写贷款金额');
+  const P = parseFloat(aRaw);
+  if(!isFinite(P)||P<=0) return __err('贷款金额须为大于 0 的有效数值');
+  if(rRaw==='')return __err('请填写年利率（零利率可填 0）');
+  const rAnnual = parseFloat(rRaw)/100;
+  if(!isFinite(rAnnual)||rAnnual<0) return __err('年利率不能为负');
+  if(yRaw==='')return __err('请填写贷款期限');
+  const years = parseInt(yRaw,10);
+  if(!isFinite(years)||!Number.isInteger(years)||years<1||years>30) return __err('贷款期限须为 1–30 的整数年');
   const mRate = rAnnual/12;
   const n = years*12;
   // 等额本息

@@ -180,7 +180,8 @@
         <button type="button" class="btn" onclick="addToCompare()">➕ 添加到对比</button>
       </div>
 
-      <div class="result-hero"><div class="cost" id="totalCost">¥0</div><div style="opacity:0.9;margin-top:4px;">全程总费用</div></div>
+      <div id="calcError" style="color:var(--danger);font-size:13px;margin:8px 0;display:none;"></div>
+      <div class="result-hero"><div class="cost" id="totalCost">—</div><div style="opacity:0.9;margin-top:4px;">全程总费用</div></div>
       
       <div class="stat-grid">
         <div class="stat-card"><div class="val" id="fuelAmount">0L</div><div class="lbl" id="fuelAmountLbl">所需油量</div></div>
@@ -387,14 +388,55 @@ function syncUnitLabels() {
   document.getElementById('fuelCostLbl').textContent = ev ? '电费' : '油费';
 }
 
+function readTripInputs() {
+  const el = {
+    d: document.getElementById('distance'),
+    c: document.getElementById('consumption'),
+    p: document.getElementById('price'),
+    t: document.getElementById('tolls'),
+    people: document.getElementById('people')
+  };
+  const raw = { d: String(el.d.value ?? '').trim(), c: String(el.c.value ?? '').trim(), p: String(el.p.value ?? '').trim(), t: String(el.t.value ?? '').trim(), people: String(el.people.value ?? '').trim() };
+  const num = (s) => { const v = parseFloat(s); return { v, ok: s !== '' && isFinite(v) }; };
+  const d = num(raw.d), c = num(raw.c), p = num(raw.p), toll = num(raw.t), people = num(raw.people);
+  if (!d.ok) return { ok: false, msg: '请填写有效的总距离（大于 0 的数字）。' };
+  if (d.v <= 0) return { ok: false, msg: '总距离须大于 0，请检查里程输入。' };
+  if (!c.ok) return { ok: false, msg: '请填写有效的百公里油耗/电耗（大于等于 0 的数字）。' };
+  if (c.v < 0) return { ok: false, msg: '油耗/电耗不能为负数，请检查输入。' };
+  if (!p.ok) return { ok: false, msg: '请填写有效的油价/电价（大于等于 0 的数字）。' };
+  if (p.v < 0) return { ok: false, msg: '油价/电价不能为负数，请检查输入。' };
+  let tollVal = 0;
+  if (raw.t !== '') {
+    if (!toll.ok) return { ok: false, msg: '通行费需为有效数字（可留空，默认为 0）。' };
+    if (toll.v < 0) return { ok: false, msg: '通行费不能为负数，请检查输入。' };
+    tollVal = toll.v;
+  }
+  if (!people.ok) return { ok: false, msg: '请填写有效的乘车人数（正整数）。' };
+  if (!Number.isInteger(people.v) || people.v < 1) return { ok: false, msg: '乘车人数须为不小于 1 的正整数。' };
+  return { ok: true, d: d.v, c: c.v, p: p.v, t: tollVal, people: people.v };
+}
+
+function clearTripResults() {
+  ['totalCost', 'fuelAmount', 'fuelCost', 'tollCost', 'perPerson', 'perKm', 'perPersonKm'].forEach(function(id) {
+    const e = document.getElementById(id);
+    if (e) e.textContent = '—';
+  });
+}
+
 function calc() {
-  const d = +document.getElementById('distance').value || 0;
-  const c = +document.getElementById('consumption').value || 0;
-  const p = +document.getElementById('price').value || 0;
-  const t = +document.getElementById('tolls').value || 0;
-  const people = +document.getElementById('people').value || 1;
+  const errEl = document.getElementById('calcError');
+  const input = readTripInputs();
+  if (!input.ok) {
+    errEl.style.display = '';
+    errEl.textContent = input.msg;
+    clearTripResults();
+    return;
+  }
+  errEl.style.display = 'none';
+  errEl.textContent = '';
+  const d = input.d, c = input.c, p = input.p, t = input.t, people = input.people;
   const ev = isEV();
-  
+
   const fuel = d * c / 100;
   const fuelCost = fuel * p;
   const total = fuelCost + t;
@@ -413,6 +455,8 @@ function calc() {
 
 function __rtExport(){
   if(typeof TBKit==='undefined') return;
+  var trip=readTripInputs();
+  if(!trip.ok){ToolBox.showToast(trip.msg,'error');return;}
   try{
     var g=function(id){var el=document.getElementById(id);return el?(+el.value||0):0;};
     var carTypeEl=document.getElementById('carType');
@@ -457,6 +501,8 @@ function getCurrentData() {
 }
 
 function saveToHistory() {
+  const trip = readTripInputs();
+  if (!trip.ok) { ToolBox.showToast(trip.msg, 'error'); return; }
   const data = getCurrentData();
   const fuel = data.distance * data.consumption / 100;
   const fuelCost = fuel * data.price;
@@ -534,6 +580,8 @@ function clearHistory() {
 }
 
 function addToCompare() {
+  const trip = readTripInputs();
+  if (!trip.ok) { ToolBox.showToast(trip.msg, 'error'); return; }
   const data = getCurrentData();
   const fuel = data.distance * data.consumption / 100;
   const fuelCost = fuel * data.price;

@@ -222,16 +222,25 @@ function heatGrade(shu){
   return '暴辣';
 }
 
+function __c20Mark(id,on){var e=document.getElementById(id);if(e)e.style.borderColor=on?'var(--danger)':'';}
 function calc(){
   var res=document.getElementById('res');
+  var en=false; try{ en=(TBKit.util&&TBKit.util.isEn())?true:false; }catch(e){}
   var mode=document.getElementById('mode').value;
   var vi=parseInt(document.getElementById('variety').value,10);
   var amount=parseFloat(document.getElementById('amount').value);
   var totalW=parseFloat(document.getElementById('totalW').value);
   var shuIn=parseFloat(document.getElementById('shuIn').value);
   var target=parseFloat(document.getElementById('target').value);
+  __c20Mark('amount',false);__c20Mark('totalW',false);
   if(!isFinite(amount)||amount<0||!isFinite(totalW)||totalW<=0){
-    res.innerHTML='<p style="color:var(--text-muted);">请输入有效的辣椒用量与菜品总重（总重需大于 0）。</p>';
+    __c20Mark('amount',!isFinite(amount)||amount<0);__c20Mark('totalW',!isFinite(totalW)||totalW<=0);
+    res.innerHTML='<p style="color:var(--text-muted);">'+(en?'Enter valid chili amount and total dish weight (weight must be > 0).':'请输入有效的辣椒用量与菜品总重（总重需大于 0）。')+'</p>';
+    return;
+  }
+  if(amount>totalW){
+    __c20Mark('amount',true);__c20Mark('totalW',true);
+    res.innerHTML='<p style="color:var(--danger);">'+(en?'Chili amount ('+amount+' g) cannot exceed the total dish weight ('+totalW+' g): chili is part of the dish, so the total weight must include the chili.':'辣椒用量（'+amount+' g）不能超过菜品总重（'+totalW+' g）：辣椒是菜品的一部分，总重应包含辣椒在内。')+'</p>';
     return;
   }
   var v=VARIETIES[vi];
@@ -250,7 +259,7 @@ function calc(){
   var ppm=base/15;
   var mg=ppm*amount/1000;
   var maxG=(base>0&&isFinite(target)&&target>0)?(target*totalW/base):0;
-  var dil=(isFinite(target)&&target>0)?(dish/target):0;
+  var dil=(base>0&&isFinite(target)&&target>0)?(dish/target):0;
   function item(val,lab){
     return '<div style="padding:10px;border:1px solid var(--border);border-radius:8px;text-align:center;">'
       +'<div style="font-size:18px;font-weight:600;color:var(--primary);">'+val+'</div>'
@@ -263,11 +272,25 @@ function calc(){
   html+=item(fmtN(mg,2),'辣椒素总量（mg）');
   html+='</div>';
   html+='<p style="font-size:14px;line-height:1.9;">辣度等级：'+heatGrade(dish)+'（按菜品辣度判定）</p>';
-  html+='<p style="font-size:14px;line-height:1.9;">品种：'+name+'，公开参考区间 '+lo+' 至 '+hi+' SHU（中值 '+Math.round(base)+'）</p>';
-  if(isFinite(target)&&target>0){
-    html+='<p style="font-size:14px;line-height:1.9;">不超过目标 '+Math.round(target)+' SHU：最大用量 '+fmtN(maxG,1)+' g，当前浓度需稀释 '+fmtN(dil,2)+' 倍</p>';
+  if(mode==='shu'){
+    html+='<p style="font-size:14px;line-height:1.9;">'+(en?'Custom input: ':'自定义输入：')+Math.round(base)+' SHU（'+(en?'entered by you; not a public reference value and not checked against any external variety range':'用户直接输入，非公开参考值，未经外部品种区间校验')+'）</p>';
+  }else{
+    html+='<p style="font-size:14px;line-height:1.9;">'+(en?'Variety: ':'品种：')+name+'，'+(en?'public reference range ':'公开参考区间 ')+lo+' '+(en?'to ':'至 ')+hi+' SHU（'+(en?'midpoint ':'取区间中值 ')+Math.round(base)+(en?' used for estimation; actual values vary by variety, origin and ripeness':' 估算；实际因品种、产地与成熟度而异')+'）</p>';
   }
-  html+='<p style="font-size:12px;line-height:1.8;color:var(--text-muted);">换算口径：1 ppm 辣椒素约等于 15 SHU；菜品辣度按「原料 SHU 乘以用量除以总重」线性稀释估算。SHU 为公开参考范围，因品种、产地与成熟度差异较大，结果仅供参考。</p>';
+  if(isFinite(target)&&target>0){
+    if(base>0){
+      html+='<p style="font-size:14px;line-height:1.9;">不超过目标 '+Math.round(target)+' SHU：最大用量 '+fmtN(maxG,1)+' g，当前浓度需稀释 '+fmtN(dil,2)+' 倍</p>';
+    }else{
+      html+='<p style="font-size:14px;line-height:1.9;">'+(en?'The raw chili has zero heat (0 SHU) and adds no spiciness; its amount is not constrained by the target heat cap.':'原料为零辣度（0 SHU），不贡献辣味；无论用量多少都不会触及目标辣度上限，因此不计算最大用量。')+'</p>';
+    }
+  }
+  html+='<p style="font-size:12px;line-height:1.8;color:var(--text-muted);">'+(en?'Conversion: 1 ppm capsaicin ~ 15 SHU; dish heat is estimated by linear dilution (raw SHU x amount / total weight).'
+        :'换算口径：1 ppm 辣椒素约等于 15 SHU；菜品辣度按「原料 SHU 乘以用量除以总重」线性稀释估算。')
+    +(mode==='shu'
+        ? (en?' The SHU above is your own entered value, not a verified public reference.'
+            : ' 上述 SHU 为用户自填值，并非经外部验证的公开参考值。')
+        : (en?' SHU values are public reference ranges that vary by variety, origin and ripeness; results are for reference only.'
+            : ' SHU 为公开参考范围，因品种、产地与成熟度差异较大，结果仅供参考。'))+'</p>';
   const __g4=html;res.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

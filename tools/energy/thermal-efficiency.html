@@ -53,7 +53,7 @@
 
 
 <meta name="title-en" content="Thermal Efficiency">
-<meta name="desc-en" content="Compute thermal efficiency as useful output divided by energy input, with losses and the fuel cost per unit of useful energy">
+<meta name="desc-en" content="Compute thermal efficiency as useful output divided by energy input, together with the loss rate and lost energy">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/energy/thermal-efficiency.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/energy/thermal-efficiency.html">
@@ -129,7 +129,7 @@
 
   <div class="card">
     <h2 data-zh="输出 / 输入">Thermal Efficiency Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="η = 有效输出 / 能量输入。">Compute thermal efficiency as useful output divided by energy input, with losses and the fuel cost per unit of useful energy.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="η = 有效输出 / 能量输入。">Compute thermal efficiency as useful output divided by energy input, together with the loss rate and lost energy.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">热效率（本页代码口径）：η=有效输出÷能量输入×100（%）；联动量：损失率=(1−输出÷输入)×100、损失能量=输入−输出、效率小数=输出÷输入、输入÷输出倍数=输入÷输出（输出为 0 时显示 —）。校验：两字段经输入守卫必填且须为合法数值；能量输入须 &gt;0、有效输出不得为负且不得大于输入（η 不可能超过 100%），否则提示并中止。判据：无固定分级，η 与损失率互补（合计恒为 100%），η 越接近 100% 能量利用越充分。</div>
@@ -228,7 +228,7 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
@@ -312,11 +312,20 @@ function resetForm(){document.getElementById('out').value = '300';
 calcTool();
 
 function __thermal_efficiencyNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __teRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function __teValid(){
+    var ro=__teRaw('out'), ri=__teRaw('in');
+    if(ro===''||ri==='') return false;
+    var o=parseFloat(ro), i=parseFloat(ri);
+    if(!isFinite(o)||!isFinite(i)) return false;
+    return i>0 && o>=0 && o<=i;
+}
+function __teClear(){['thermal_efficiencyTable','thermal_efficiencyDiff','thermal_efficiencyHist'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
 function __thermal_efficiencyExtras(){
     function __thermal_efficiencyRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if(!__teValid()){__teClear();return;}
     var o=num('out'),i=num('in');
-    if (!isFinite(__thermal_efficiencyNum('out')) || !isFinite(__thermal_efficiencyNum('in'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#thermal_efficiencyTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -335,6 +344,7 @@ function __thermal_efficiencyExtras(){
 }
 function __thermal_efficiencyExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__teValid()){__teClear();return;}
     try { TBKit.util.exportTable('#thermal_efficiencyTable','thermal-efficiency.csv'); } catch(e){}
 }
 function __thermal_efficiencyPresets(){
@@ -395,20 +405,22 @@ function __theSweep(){
   var i=num('in');
   if(!isFinite(i)||i<=0)return null;
   var labels=[],dE=[],dL=[];
+  // 按输入量程动态选标签精度：小输入时保留小数位，避免 0.1/0.25/0.4 kJ 等采样点被 toFixed(0) 压成重复的 0/1
+  var dec = i>=100 ? 0 : i>=10 ? 1 : i>=1 ? 2 : 3;
   var os=[i*0.1,i*0.25,i*0.4,i*0.55,i*0.7,i*0.85,i];
   for(var k=0;k<os.length;k++){
     var ov=os[k];
-    labels.push(ov.toFixed(0));
+    labels.push(ov.toFixed(dec));
     dE.push(Math.round(ov/i*100*100)/100);
     dL.push(Math.round((1-ov/i)*100*100)/100);
   }
-  return {labels:labels,dE:dE,dL:dL};
+  return {labels:labels,dE:dE,dL:dL,dec:dec};
 }
 function __theChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__theSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#theChart',{title:en?'Thermal Efficiency vs Output (linear cross)':'热效率随有效输出线性上升',labels:s.labels,series:[{name:en?'Thermal efficiency (%)':'热效率 (%)',data:s.dE},{name:en?'Loss rate (%)':'损失率 (%)',data:s.dL}]});
+  TBKit.chart.line('#theChart',{title:en?'Thermal Efficiency vs Useful Output (kJ)':'热效率随有效输出 (kJ) 线性上升',labels:s.labels,series:[{name:en?'Thermal efficiency (%)':'热效率 (%)',data:s.dE},{name:en?'Loss rate (%)':'损失率 (%)',data:s.dL}]});
 }
 
 function __theShow(which){

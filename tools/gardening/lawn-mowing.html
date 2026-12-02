@@ -26,9 +26,10 @@
 <script src="../../js/common.js" defer></script>
 <style>
 .grass-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0;}
-.grass-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all 0.2s;}
+.grass-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all 0.2s;display:block;}
 .grass-card:hover{border-color:var(--primary);transform:translateY(-2px);}
 .grass-card.active{border-color:var(--primary);background:rgba(255,107,53,0.06);}
+.grass-card:has(input:focus-visible){outline:2px solid var(--primary);outline-offset:2px;}
 .grass-card .icon{font-size:24px;margin-bottom:4px;}
 .grass-card .name{font-size:13px;font-weight:600;color:var(--heading);}
 .grass-card .height{font-size:12px;color:var(--primary);margin-top:4px;font-weight:600;}
@@ -166,7 +167,7 @@
     </div>
 
     <h3 style="font-size:14px;margin-bottom:8px;">选择草种</h3>
-    <div class="grass-grid" id="grassGrid"></div>
+    <div class="grass-grid" id="grassGrid" role="radiogroup" aria-label="草种"></div>
 
     <div class="toolbar">
       <div id="lawn_mowingPresets"></div><button type="button" class="btn primary" onclick="renderDetail()">显示推荐</button><button class="btn" type="button" onclick="__lawn_mowingExport()">导出明细 CSV</button>
@@ -305,23 +306,30 @@ let selectedGrass = 'bermuda';
 function renderGrassGrid(){
   const grid = document.getElementById('grassGrid');
   const season = document.getElementById('season').value;
-  const __h0=GRASSES.map(g => `
-    <div class="grass-card ${g.id === selectedGrass ? 'active' : ''}" onclick="selectGrass('${g.id}')">
+  const __h0=GRASSES.map(g => {
+    const on=g.id === selectedGrass;
+    return `
+    <label class="grass-card ${on?'active':''}">
+      <input type="radio" class="sr-only" name="grass" value="${g.id}" ${on?'checked':''} onchange="selectGrass('${g.id}')">
       <div class="icon">${g.icon}</div>
       <div class="name">${g.name}</div>
       <div class="height">留高 ${g.heights[season]}cm</div>
-    </div>
-  `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+    </label>`;
+  }).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
 }
 
 function selectGrass(id){
+  if(!GRASSES.some(g=>g.id===id)) return;
   selectedGrass = id;
   renderGrassGrid();
   renderDetail();
+  const r=document.querySelector('input[name="grass"][value="'+id+'"]');
+  if(r && typeof r.focus==='function'){ r.focus(); }
 }
 
 function renderDetail(){
   const grass = GRASSES.find(g => g.id === selectedGrass);
+  if(!grass) return;
   const season = document.getElementById('season').value;
   const h = grass.heights[season];
   const seasonInfo = SEASON_INFO[season];
@@ -356,6 +364,7 @@ function renderDetail(){
 
 function renderSeasonList(){
   const grass = GRASSES.find(g => g.id === selectedGrass);
+  if(!grass) return;
   const currentSeason = document.getElementById('season').value;
   const list = document.getElementById('seasonList');
   const __h2=Object.entries(grass.heights).map(([s, height]) => {

@@ -73,11 +73,11 @@ if (typeof w.onKey !== 'function') {
   w.loadSample();
   await sleep(50);
   const resTxt = (w.document.getElementById('result').textContent || '').replace(/\s+/g, ' ').trim();
-  assert(/累加/.test(resTxt),
-    `点「载入示例文本」应显式提示「已累加到当前统计」；实际结果区=「${resTxt.slice(0, 80)}」`);
+  assert(/不会计入按键统计/.test(resTxt),
+    `点「载入示例文本」应显式提示「仅供预览、不计入统计」；实际结果区=「${resTxt.slice(0, 80)}」`);
   const totalTxt = (w.document.getElementById('totalKeys').textContent || '').trim();
-  assert(/^\d+$/.test(totalTxt) && Number(totalTxt) > 3,
-    `示例应累加到总按键（保留原有累加语义）；实际总按键=${totalTxt}`);
+  assert(/^\d+$/.test(totalTxt) && Number(totalTxt) === 0,
+    `示例文本不得进入按键统计；实际总按键=${totalTxt}`);
   void before;
 }
 

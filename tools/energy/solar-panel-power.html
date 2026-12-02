@@ -187,6 +187,7 @@
       <ul>
         <li>标准测试条件 G=1000 W/m²。</li>
         <li>实际受温度与遮挡影响。</li>
+        <li>历史对比同时留存面积、辐照、效率等输入参数与输出功率，同面积下改变辐照或效率可按功率比较。</li>
       </ul>
     </div>
   </div>
@@ -219,19 +220,27 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __sppClearTable(){var t=document.getElementById('solar_panel_powerTable');if(t)t.innerHTML='';}
+function __sppInvalid(){
+            const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
+            if(__raw('a')===''||__raw('g')===''||__raw('eta')==='') return 'blank';
+            const A=Number(__raw('a')),G=Number(__raw('g')),e=Number(__raw('eta'));
+            if(!Number.isFinite(A)||!Number.isFinite(G)||!Number.isFinite(e)||A<0||G<0||e<0) return 'neg';
+            return '';
+}
 function calcTool(){
             const __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
             const __raw=function(id){const e=document.getElementById(id);return e?String(e.value||'').trim():'';};
-            if(__raw('a')===''||__raw('g')===''||__raw('eta')===''){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Enter area, irradiance and efficiency before calculating.':'请填写面积、辐照度与效率后再计算。')+'</p>');return;}
+            const __bad=__sppInvalid();
+            if(__bad){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__bad==='blank'?(__en?'Enter area, irradiance and efficiency before calculating.':'请填写面积、辐照度与效率后再计算。'):(__en?'Area, irradiance and efficiency must be non-negative numbers.':'面积、辐照度与效率须为不小于 0 的数值。'))+'</p>');__sppClearTable();return;}
             const A=Number(__raw('a')),G=Number(__raw('g')),e=Number(__raw('eta'));
-            if(!Number.isFinite(A)||!Number.isFinite(G)||!Number.isFinite(e)||A<0||G<0||e<0){ToolBox.setResult('result','<p style="color:var(--danger);">'+(__en?'Area, irradiance and efficiency must be non-negative numbers.':'面积、辐照度与效率须为不小于 0 的数值。')+'</p>');return;}
             const P=A*G*e;
             const __g1=dataGrid([
                 [(P/1000).toFixed(2),'输出功率 (kW)'],
@@ -250,9 +259,10 @@ function __solar_panel_powerNum(id){var e=document.getElementById(id);var v=e?pa
 function __solar_panel_powerExtras(){
     function __solar_panel_powerRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    // 与主计算共用同一套非负/有限校验：负值、留空、非数一律不生成附表、不写历史、不导出
+    if (__sppInvalid()) { __sppClearTable(); return; }
     var A=num('a'),G=num('g'),e=num('eta');
     var P=A*G*e;
-    if (!isFinite(__solar_panel_powerNum('a')) || !isFinite(__solar_panel_powerNum('g')) || !isFinite(__solar_panel_powerNum('eta'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#solar_panel_powerTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -263,13 +273,15 @@ function __solar_panel_powerExtras(){
             ['按等效 4 小时日照日发电量 (kWh)', (P*4/1000).toFixed(2)],
         ]
     });
-    TBKit.history.record({a:__solar_panel_powerRaw('a'), g:__solar_panel_powerRaw('g'), eta:__solar_panel_powerRaw('eta'), A:A});
+    // 历史快照同时留存全部关键输入（面积/辐照/效率）与输出功率，便于同面积下改变辐照或效率时按功率对比；兼容旧记录（缺 P 字段按空处理）
+    TBKit.history.record({a:__solar_panel_powerRaw('a'), g:__solar_panel_powerRaw('g'), eta:__solar_panel_powerRaw('eta'), A:A, P:P, Pkw:(P/1000)});
     function __solar_panel_powerRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#solar_panel_powerHist',function(rec){ __solar_panel_powerRestore(rec); calcTool(); });
-    TBKit.util.diffBox('#solar_panel_powerDiff',['A']);
+    TBKit.util.diffBox('#solar_panel_powerDiff',['P']);
 }
 function __solar_panel_powerExport(){
     if (typeof TBKit === 'undefined') return;
+    if (__sppInvalid()) return;
     try { TBKit.util.exportTable('#solar_panel_powerTable','solar-panel-power.csv'); } catch(e){}
 }
 function __solar_panel_powerPresets(){

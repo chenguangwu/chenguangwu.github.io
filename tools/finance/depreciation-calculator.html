@@ -373,14 +373,19 @@ var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('compareBox').innerHTML='<p style="color:var(--text-muted)">请输入参数后查看计算结果。</p>';__depClearChart();return;}
 
   const cost = parseFloat(document.getElementById('cost').value) || 0;
-  const salvage = parseFloat(document.getElementById('salvage').value) || 0;
+  const salvageRaw = String(document.getElementById('salvage').value == null ? '' : document.getElementById('salvage').value).trim();
+  const salvage = salvageRaw === '' ? NaN : parseFloat(salvageRaw);
   const lifeRaw = parseFloat(document.getElementById('life').value);
   const life = isFinite(lifeRaw) ? Math.floor(lifeRaw) : 0;
   const totalUnits = parseFloat(document.getElementById('totalUnits').value) || 0;
 
   // 折旧按整年计提：年限必须是正整数，小数不得静默截断（否则 5.5 年会被当成 5 年）
-  if(cost <= 0 || !isFinite(lifeRaw) || lifeRaw <= 0 || lifeRaw !== life || lifeRaw > 100 || salvage < 0 || salvage >= cost){
-    var msg = (isFinite(lifeRaw) && lifeRaw > 100)
+  // 残值留空 ≠ 明确填 0：留空视为未填写，提示并清空旧结果/图表；填 0 表示无残值，属合法输入。
+  var salvageEmpty = salvageRaw === '';
+  if(cost <= 0 || !isFinite(lifeRaw) || lifeRaw <= 0 || lifeRaw !== life || lifeRaw > 100 || salvageEmpty || !isFinite(salvage) || salvage < 0 || salvage >= cost){
+    var msg = salvageEmpty
+      ? '残值未填写：请填写残值；若预计无残值请填 0，留空不会默认按 0 计算。'
+      : (isFinite(lifeRaw) && lifeRaw > 100)
       ? '使用年限最多支持 100 年（当前输入 ' + lifeRaw + '）；更长年限会生成过多期数并拖慢页面，请拆分或改用年度汇总。'
       : '请检查：原值 > 残值 ≥ 0，使用年限须为 1–100 的整数（折旧按整年计提）';
     document.getElementById('stats').innerHTML='<div class="stat-card"><div class="val" style="font-size:14px;color:var(--danger);">' + msg + '</div></div>';
@@ -540,14 +545,16 @@ function drawChart(straight, ddb, syd, units){
 
 function exportCSV(){
   const cost = parseFloat(document.getElementById('cost').value) || 0;
-  const salvage = parseFloat(document.getElementById('salvage').value) || 0;
+  const salvageRaw = String(document.getElementById('salvage').value == null ? '' : document.getElementById('salvage').value).trim();
+  const salvage = salvageRaw === '' ? NaN : parseFloat(salvageRaw);
   const lifeRaw = parseFloat(document.getElementById('life').value);
   const life = isFinite(lifeRaw) ? Math.floor(lifeRaw) : 0;
   const totalUnits = parseFloat(document.getElementById('totalUnits').value) || 0;
   const yearUnits = parseYearUnits(document.getElementById('yearUnits').value, life);
   // 与页面计算同口径：原值/残值/年限任一非法即拒绝导出，避免导出带负折旧或错误净值。
-  if(cost <= 0 || !isFinite(lifeRaw) || lifeRaw !== life || life <= 0 || lifeRaw > 100 || salvage < 0 || salvage >= cost){
-    ToolBox.showToast('导出已阻止：请确保原值 > 残值 ≥ 0，使用年限为 1–100 的整数（折旧按整年计提）', 'error');
+  // 残值留空按未填写拒绝导出，与页面一致，不默认按 0。
+  if(cost <= 0 || !isFinite(lifeRaw) || lifeRaw !== life || life <= 0 || lifeRaw > 100 || salvageRaw === '' || !isFinite(salvage) || salvage < 0 || salvage >= cost){
+    ToolBox.showToast('导出已阻止：请确保原值 > 残值 ≥ 0（无残值填 0，留空无效），使用年限为 1–100 的整数（折旧按整年计提）', 'error');
     return;
   }
 

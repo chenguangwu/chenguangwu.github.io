@@ -362,8 +362,9 @@ function sampleUniqueRange(lo, hi, count) {
     if (!used.has(v)) { used.add(v); out.push(v); }
   }
   if (out.length < count) {
-    // 碰撞重试有上限，剩余名额按确定顺序补齐；用已检查次数而非仅靠 v++ 推进。
-    let v = lo, steps = 0;
+    // 碰撞重试有上限，剩余名额从随机起点环形补齐，避免固定从下限顺序补齐而偏向小值；
+    // 该兜底仅在极端碰撞下触发，正常随机源下不影响均匀性。
+    let v = randomInt(lo, hi), steps = 0;
     while (out.length < count && steps < capacity) {
       if (!used.has(v)) { used.add(v); out.push(v); }
       v++;
@@ -456,7 +457,8 @@ function displayResults(results) {
   const resultBox = document.getElementById('resultBox');
   const singleResult = document.getElementById('singleResult');
   const numberGrid = document.getElementById('numberGrid');
-  
+  __randomLastResults = results.slice();
+
   resultBox.style.display = 'block';
   
   if (results.length === 1) {
@@ -503,20 +505,41 @@ function generatePercentage() {
   document.getElementById('percentResult').textContent = `${percent}%`;
 }
 
+function __randomCopy(text, btn, onDone) {
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  function done(){
+    if (btn) { btn.textContent = en ? "✅ Copied" : "✅ 已复制"; setTimeout(() => { btn.textContent = en ? "Copy result" : "复制结果"; }, 1500); }
+    if (onDone) onDone();
+  }
+  function fallback(){
+    // Clipboard API 不可用/被拒绝时用隐藏 textarea + execCommand 兜底；仍失败则提示手动复制。
+    try {
+      const ta=document.createElement('textarea');
+      ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      const ok=document.execCommand('copy');
+      document.body.removeChild(ta);
+      if(ok){ done(); return; }
+    } catch(e){}
+    alert(en ? ('Copy failed; please copy manually: ' + text) : ('复制失败，请手动复制：' + text));
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(fallback);
+  } else {
+    fallback();
+  }
+}
+
 function copyResult(ev) {
   const result = document.getElementById('singleResult').textContent;
   if (!result || result === '?') return;
-  
   const btn = (ev && ev.target) ? ev.target.closest('.btn') : null;
-  navigator.clipboard.writeText(result).then(() => {
-    if (btn) { btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"✅ Copied":"✅ 已复制"); setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy result":"复制结果"), 1500); }
-  });
+  __randomCopy(result, btn);
 }
 
 function copySingle(num) {
-  navigator.clipboard.writeText(num.toString()).then(() => {
-    alert(`已复制: ${num}`);
-  });
+  const en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  __randomCopy(num.toString(), null, function(){ alert(en ? ('Copied: ' + num) : ('已复制: ' + num)); });
 }
 
 function clearAll() {
@@ -541,7 +564,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __random_last=0,__random_skip=false;
+var __random_last=0,__random_skip=false,__randomLastResults=[];
 function __randomSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -555,12 +578,9 @@ function __randomSnap(){
     return out;
 }
 function __randomResText(){
-    var r=document.querySelector('.result-box');
-    if(!r) return '';
-    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
-    if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0,80);
+    // 只记录本次真实抽样结果数组，不取结果区说明文字；不做 80 字截断，避免 CSV/历史丢失完整抽样。
+    if(!__randomLastResults || !__randomLastResults.length) return '';
+    return __randomLastResults.join(', ');
 }
 function __randomScore(t){
     var s=String(t||'');
@@ -603,7 +623,14 @@ function __randomRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                generateNumbers();
+                // 回填历史：恢复当时记录的抽样结果展示，不再重新随机抽样；只有再次点「生成随机数」才会新抽样。
+                var saved=rec[rk];
+                if(saved){
+                    var vals=String(saved).split(',').map(function(s){return s.trim();}).filter(Boolean);
+                    displayResults(vals);
+                } else {
+                    generateNumbers();
+                }
             }catch(e2){}
             __random_skip=false;
         });

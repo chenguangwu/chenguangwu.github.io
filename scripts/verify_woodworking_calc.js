@@ -35,6 +35,23 @@ const CASES = [
   "ref": "auto-restore"
 },
 {
+  "slug": "woodworking/board-feet",
+  "inputs": {
+    "thicknessIn": "1",
+    "widthIn": "6",
+    "lengthFt": "8",
+    "quantity": "2",
+    "price": "2"
+  },
+  "clicks": [
+    "calcBF();document.getElementById('thicknessIn').value='0';calcBF();document.getElementById('__tbProbe').textContent='BFINVALID '+(__lastBF===null?'OK':'BAD');"
+  ],
+  "expect": [
+    "BFINVALID OK"
+  ],
+  "ref": "无效尺寸必须清空 __lastBF，防止导出当前明细时带出上一次有效结果"
+},
+{
   "slug": "woodworking/moisture-content",
   "inputs": {
     "wetWeight": "180",
@@ -152,9 +169,71 @@ const CASES = [
 {
   "slug": "woodworking/wood-screws",
   "inputs": {"totalThick":"45","topThick":"15"},
-  "clicks": ["document.getElementById('jointType').value='pocket';recommend();var t=String(document.getElementById('result').innerHTML||'');var ok=t.indexOf('口袋孔选型起点')>=0&&t.indexOf('本页不计算')>=0&&t.indexOf('穿透下层约')<0;document.getElementById('__tbProbe').textContent='WSPOCKET '+(ok?'OK':'BAD');"],
+  "clicks": ["document.getElementById('jointType').value='pocket';recommend();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('口袋孔选型起点')>=0&&t.indexOf('本页不计算')>=0&&t.indexOf('穿透下层约')<0;document.getElementById('__tbProbe').textContent='WSPOCKET '+(ok?'OK':'BAD');"],
   "expect": ["WSPOCKET OK"],
   "ref": "口袋孔：不得再按垂直连接输出“穿透下层约X%”；只给沿斜孔轴线的长度起点，并明示垂直穿透需按夹具/孔角试钻，页面不计算。"
+},
+{
+  slug:"woodworking/mortise-size",
+  inputs:{thickness:"20",width:"80"},
+  clicks:["document.getElementById('jointType').value='mortise';document.getElementById('ratio').value='1';document.getElementById('hardness').value='medium';calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('榫厚： 7 mm')>=0&&t.indexOf('榫宽： 40 mm')>=0&&t.indexOf('两侧肩宽： 20.0 mm')>=0&&t.indexOf('上下颊高： 6.5 mm')>=0;document.getElementById('__tbProbe').textContent='MSCLOSE '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["MSCLOSE OK"],
+  ref:"明榫 t20/w80：榫厚 round(20×0.33)=7，剩余13 两侧各6.5；榫宽 round(80×0.5)=40，剩余40 两侧各20；闭合 7+6.5+6.5=20、40+20+20=80。旧独立 round 得颊高7→合计21 不闭合。"
+},
+{
+  slug:"woodworking/moisture-content",
+  inputs:{wetWeight:"108",dryWeight:"100",targetMc:"8"},
+  clicks:["calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('当前含水率已达到目标')>=0&&t.indexOf('吸湿方向')<0;document.getElementById('__tbProbe').textContent='MCREACH '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["MCREACH OK"],
+  ref:"目标=当前（108/100 → mc 8.00%，目标8%）：应判已达到，不提示吸湿；旧代码 target<mc 二元分支把相等归入吸湿。"
+},
+{
+  slug:"woodworking/moisture-content",
+  inputs:{wetWeight:"120",dryWeight:"100",fsp:"40",woodType:"pine"},
+  clicks:["calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('径向收缩： 1.50%')>=0;document.getElementById('__tbProbe').textContent='MCFSP '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["MCFSP OK"],
+  ref:"FSP=40、松木径向3.0、mc=20：径向=3.0÷40×20=1.50%；旧固定30%说明会推 1.00%。"
+},
+{
+  slug:"woodworking/wood-screws",
+  inputs:{totalThick:"30",topThick:"15"},
+  clicks:["recommend();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('#10 × 24mm')>=0&&t.indexOf('约60%')>=0;document.getElementById('__tbProbe').textContent='WS30 '+(ok?'OK':'BAD')+'|'+t;"],
+  expect:["WS30 OK"],
+  ref:"总厚30/上15/中硬/面板：候选枚举 5mm 长度档，#10×24 咬入9.0mm（约60%）；与指南算例一致，旧规则会向上取整到30mm 并报穿透约100%。"
+},
+{
+  slug:"woodworking/board-feet",
+  clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));document.getElementById('convertValue').value='';calcConvert();var calls=[];globalThis.TBKit={util:{isEn:function(){return false;},toast:function(){calls.push('toast');}},export:{csv:function(n){calls.push('csv:'+n);}}};exportCurrent();copyResult();var ok=calls.length===2&&calls[0]==='toast'&&calls[1]==='toast';document.getElementById('__tbProbe').textContent='BFEXP '+(ok?'OK':'BAD '+calls.join('|'));"],
+  expect:["BFEXP OK"],
+  ref:"换算空值：旧 exportCurrent 在 __lastConvert 为空时回退 __board_feetExport() 导出板英尺模式历史；现换算模式无有效结果时导出与复制均拒绝并提示，不产生 CSV。"
+},
+{
+  slug:"woodworking/board-feet",
+  inputs:{convertValue:"100",fromUnit:"bf"},
+  clicks:["switchMode('convert',document.querySelector('.unit-tab:nth-child(2)'));calcConvert();var rows=null,name='';globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){name=n;rows=r;}}};exportCurrent();var ok=name==='board-feet-convert.csv'&&rows&&rows[1][1].indexOf('100.0000')>=0;document.getElementById('__tbProbe').textContent='BFEXPC '+(ok?'OK':'BAD '+name+'|'+(rows?JSON.stringify(rows):'norows'));"],
+  expect:["BFEXPC OK"],
+  ref:"换算有效：100 BF 导出换算 CSV（板英尺 100.0000），不回退板英尺模式历史表。"
+},
+{
+  slug:"woodworking/board-feet",
+  inputs:{thicknessIn:"0",widthIn:"6",lengthFt:"8",quantity:"10",price:"5"},
+  clicks:["calcBF();var calls=[];globalThis.TBKit={util:{isEn:function(){return false;},toast:function(){calls.push('toast');},exportTable:function(){calls.push('table');}},history:{list:function(){return [];},last:function(){return null;}},matrix:{table:function(){}}};__board_feetExport();var ok=__lastBF===null&&calls.length===1&&calls[0]==='toast';document.getElementById('__tbProbe').textContent='BFBADEXP '+(ok?'OK':'BAD '+calls.join('|')+' lastBF='+__lastBF);"],
+  expect:["BFBADEXP OK"],
+  ref:"板英尺模式无效尺寸：旧 __board_feetExport 直接渲染并导出历史表；现 __lastBF 为 null 时拒绝导出，不调 exportTable。"
+},
+{
+  slug:"woodworking/mortise-size",
+  inputs:{thickness:"30",width:"80"},
+  clicks:["document.getElementById('jointType').value='through';document.getElementById('ratio').value='0.33';document.getElementById('hardness').value='medium';calc();var t=String(document.getElementById('result').innerHTML||'').replace(/<[^>]+>/g,' ');var ok=t.indexOf('榫厚： 4 mm')>=0&&t.indexOf('贯通榫基准 40% × 0.33 倍率')>=0&&t.indexOf('1/3')<0;document.getElementById('__tbProbe').textContent='MSRATIO '+(ok?'OK':'BAD '+t.slice(0,180));"],
+  expect:["MSRATIO OK"],
+  ref:"0.33× 基准：贯通榫板厚30/中硬，标准榫厚12mm，×0.33 → round(30×0.4×0.33×1.0)=4mm；是基准倍率而非板厚1/3（10mm）。"
+},
+{
+  slug:"woodworking/mortise-size",
+  inputs:{},
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/woodworking/mortise-size.html','utf8');var opt=h.match(/<option value=\"0\\.33\">([^<]+)<\\/option>/)[1];var ok=opt.indexOf('基准')>=0&&opt.indexOf('三分之一')<0&&h.indexOf('0.33× 基准后约 4mm')>=0;document.getElementById('__tbProbe').textContent='MSLABEL '+(ok?'OK':'BAD '+opt);"],
+  expect:["MSLABEL OK"],
+  ref:"选项守卫：0.33 选项必须标注为基准倍率、不含“三分之一”措辞，且表单说明给出 30mm→12mm→4mm 算例。"
 }
 
 ];
@@ -168,7 +247,7 @@ async function main() {
       if (r.ok) { pass++; }
       else {
         fails.push(c.slug);
-        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        console.log("❌ " + c.slug + " [" + String(c.ref||"").slice(0,60) + "]  " + (r.why || "no expect match"));
         if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
         if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
       }

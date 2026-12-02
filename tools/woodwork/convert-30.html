@@ -105,7 +105,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="换算木材含水率与收缩率，用于按使用环境修正尺寸。">Convert wood moisture content and shrinkage so dimensions can be adjusted for service conditions.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq" data-zh="有效含水率 = min(含水率, 纤维饱和点 30%)；线干缩率 = (有效初始含水率 − 有效终了含水率) × 收缩系数 k（%，线性近似）。终了含水率更高时结果为负，按吸湿膨胀处理。收缩后尺寸 = 原尺寸 × (1 − 干缩率÷100)，尺寸变化量 = 原尺寸 − 收缩后尺寸；矩形截面面积按两个方向的系数分别计算。校验：含水率 0–200%，k、k₂ 在 (0,1]，原尺寸 ≥0；留空不按 0 兜底。k 参考：弦向 0.2–0.4、径向 0.1–0.2、纵向 0.01–0.02。">Effective moisture = min(moisture, fibre saturation point 30%); linear shrinkage = (effective initial − effective final moisture) × coefficient k (%, linear approximation). A negative result means moisture gain and is treated as expansion. Shrunk size = original × (1 − shrinkage/100); change = original − shrunk size. Rectangular area uses the two direction coefficients separately. Checks: moisture 0–200%, k and k2 in (0,1], original size ≥0; blank fields are not defaulted to 0. k reference: tangential 0.2–0.4, radial 0.1–0.2, longitudinal 0.01–0.02.</div>
+  <div class="formula-eq" data-zh="有效含水率 = min(含水率, 纤维饱和点 30%)；线干缩率 = (有效初始含水率 − 有效终了含水率) × 收缩系数 k（%，线性近似）。终了含水率更高时结果为负，按吸湿膨胀处理。收缩后尺寸 = 原尺寸 × (1 − 干缩率÷100)，尺寸变化量 = 原尺寸 − 收缩后尺寸；截面面积按等边（正方形）假设估算：两方向同取原尺寸，各按自身系数收缩，真实矩形截面两向尺寸不同时应分别计算。校验：含水率 0–200%，k、k₂ 在 (0,1]，原尺寸 ≥0；留空不按 0 兜底。k 参考：弦向 0.2–0.4、径向 0.1–0.2、纵向 0.01–0.02。">Effective moisture = min(moisture, fibre saturation point 30%); linear shrinkage = (effective initial − effective final moisture) × coefficient k (%, linear approximation). A negative result means moisture gain and is treated as expansion. Shrunk size = original × (1 − shrinkage/100); change = original − shrunk size. The section area uses a square (equal-side) assumption: both directions use the original size, each shrunk by its own coefficient; for a real rectangular section with two different dimensions, calculate each direction separately. Checks: moisture 0–200%, k and k2 in (0,1], original size ≥0; blank fields are not defaulted to 0. k reference: tangential 0.2–0.4, radial 0.1–0.2, longitudinal 0.01–0.02.</div>
   <p class="formula-desc">木材自纤维饱和点（约 30%）继续干燥到终了含水率时产生线性收缩；高于纤维饱和点的水分变化不改变尺寸。收缩系数随树种与方向而异（弦向约 0.26、径向约 0.15 %/1%MC）；终了含水率高于初始时按吸湿膨胀输出负收缩。仅供工艺余量初估。</p>
 </div>
 <div class="input-row"><div><label for="mci">初始含水率（%）</label><input type="number" id="mci" value="30" step="any" oninput="calc()" placeholder="如 30"></div>
@@ -219,24 +219,31 @@ if(mci>FSP)note='初始含水率高于纤维饱和点（约 30%）：超出部�
 if(mci>=FSP&&mcf>=FSP)note='初始与终了含水率均高于纤维饱和点：木材尺寸基本不变，按 0 处理。';
 if(delta<0)note=(note?note+' ':'')+'终了含水率高于初始有效含水率：本次为吸湿膨胀，负“收缩”表示尺寸增大。';
 const isExp=delta<0;
+const state=delta>0?'shrink':(delta<0?'expand':'flat');
 let h='<p>纹理方向：'+dirName+'；第一方向 k='+k+'，第二方向 k₂='+k2+'（%/1%MC）</p>';
 h+='<p>有效含水率区间：'+effStart+'% → '+effEnd+'%（纤维饱和点按 '+FSP+'%）</p>';
 var absRate=Math.abs(shrink),absCh=Math.abs(orig-ns),changeWord=delta>0?'收缩':(delta<0?'膨胀':'无变化');
-h+='<p>'+(isExp?'线膨胀率':'线干缩率')+'：<strong>'+absRate.toFixed(2)+' %</strong>（'+(isExp?'尺寸增大':'尺寸减小')+'）</p>';
-h+='<p>'+(isExp?'膨胀后尺寸':'收缩后尺寸')+'（第一方向）：<strong>'+ns.toFixed(2)+' cm</strong></p>';
+var rateLabel=state==='shrink'?'线干缩率':state==='expand'?'线膨胀率':'尺寸变化率';
+var sizeLabel=state==='shrink'?'收缩后尺寸':state==='expand'?'膨胀后尺寸':'当前尺寸';
+var dirWord=state==='shrink'?'尺寸减小':state==='expand'?'尺寸增大':'尺寸不变';
+h+='<p>'+rateLabel+'：<strong>'+absRate.toFixed(2)+' %</strong>（'+dirWord+'）</p>';
+h+='<p>'+sizeLabel+'（第一方向）：<strong>'+ns.toFixed(2)+' cm</strong></p>';
 h+='<p>第二方向尺寸：<strong>'+ns2.toFixed(2)+' cm</strong></p>';
 h+='<p>尺寸变化量：<strong>'+absCh.toFixed(2)+' cm</strong>（'+changeWord+'；带符号值 '+(orig-ns).toFixed(2)+' cm，正=收缩、负=膨胀）</p>';
-h+='<p>矩形截面面积估算：<strong>'+area.toFixed(1)+' cm²</strong>（按两个方向各自收缩）</p>';
+h+='<p>正方形截面面积估算：<strong>'+area.toFixed(1)+' cm²</strong>（等边假设：两方向同取原尺寸，各按自身系数收缩；真实矩形截面两向尺寸不同时应分别计算）</p>';
 if(note)h+='<p style="font-size:12px;color:var(--warning);">⚠ '+note+'</p>';
 h+='<p style="font-size:12px;color:var(--text-muted);">模型为纤维饱和点以下的线性近似；实际干缩随树种、锯切方向、含水率历史与干燥应力变化，仅用于工艺余量初估，不替代实测。</p>';
 if(en){
+  var rateLabelEn=state==='shrink'?'Linear shrinkage':state==='expand'?'Linear expansion':'No dimensional change';
+  var sizeLabelEn=state==='shrink'?'Shrunk size':state==='expand'?'Expanded size':'Current size';
+  var dirWordEn=state==='shrink'?'size decreases':state==='expand'?'size increases':'no change';
   h='<p>Grain direction: '+dirNameEn+'; k₁='+k+', k₂='+k2+' (%/1%MC)</p>'+
     '<p>Effective moisture range: '+effStart+'% → '+effEnd+'% (FSP assumed '+FSP+'%)</p>'+
-    '<p>'+(isExp?'Linear expansion':'Linear shrinkage')+': <strong>'+Math.abs(shrink).toFixed(2)+' %</strong> ('+(isExp?'size increases':'size decreases')+')</p>'+
-    '<p>'+(isExp?'Expanded size':'Shrunk size')+' (first direction): <strong>'+ns.toFixed(2)+' cm</strong></p>'+
+    '<p>'+rateLabelEn+': <strong>'+Math.abs(shrink).toFixed(2)+' %</strong> ('+dirWordEn+')</p>'+
+    '<p>'+sizeLabelEn+' (first direction): <strong>'+ns.toFixed(2)+' cm</strong></p>'+
     '<p>Second-direction size: <strong>'+ns2.toFixed(2)+' cm</strong></p>'+
     '<p>Dimensional change: <strong>'+Math.abs(orig-ns).toFixed(2)+' cm</strong> ('+(delta>0?'shrinkage':(delta<0?'expansion':'no change'))+'; signed '+(orig-ns).toFixed(2)+' cm, positive = shrinkage, negative = expansion)</p>'+
-    '<p>Estimated rectangular cross-section area: <strong>'+area.toFixed(1)+' cm²</strong> (each direction calculated separately)</p>'+
+    '<p>Estimated square cross-section area: <strong>'+area.toFixed(1)+' cm²</strong> (square assumption: both directions use the original size, each shrunk by its own coefficient; for a real rectangular section with two different dimensions, calculate each direction separately)</p>'+
     (note?'<p style="font-size:12px;color:var(--warning);">⚠ '+(mci>=FSP&&mcf>=FSP?'Both moisture contents are above the fibre saturation point, so dimensions are essentially unchanged.':(delta<0?'The final moisture is above the effective initial moisture: this is absorption/expansion; negative shrinkage means a larger size.':'Moisture above the fibre saturation point does not cause shrinkage; the calculation starts from 30%.'))+'</p>':'')+
     '<p style="font-size:12px;color:var(--text-muted);">The model is a linear approximation below the fibre saturation point; actual shrinkage varies with species, grain, moisture history and drying stress. Use it only for an initial process allowance, not as a substitute for measurement.</p>';
 }

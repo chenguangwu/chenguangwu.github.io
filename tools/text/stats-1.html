@@ -222,16 +222,45 @@ function __stats_1Stats(t){t=String(t==null?'':t);
   var total=countGraphemes(t);
   var noSpace=countGraphemes(t.replace(/\s/g,''));
   var cn=(t.match(/\p{Script=Han}/gu)||[]).length;
-  var enWords=(t.match(/[\p{Script=Latin}\p{M}]+(?:['’\-\u2010-\u2013][\p{Script=Latin}\p{M}]+)*/gu)||[]).length;
+  // 卡1：先 NFC 归一；拉丁词必须以拉丁字母起头，组合标记只允许附着在拉丁字母之后；
+  // 独立组合音标、零宽连接符 / 变体选择符不得单独计为拉丁单词。
+  var nf=(t.normalize?t.normalize('NFC'):t);
+  var enWords=(nf.match(/\p{Script=Latin}[\p{Script=Latin}\p{M}]*(?:['’\-\u2010-\u2013]\p{Script=Latin}[\p{Script=Latin}\p{M}]*)*/gu)||[]).length;
   var numGroups=(t.match(/\d+(?:\.\d+)?/g)||[]).length;
   var lines=t===''?[]:t.split(/\r\n|\r|\n/);
   return {total:total,noSpace:noSpace,cn:cn,enWords:enWords,numGroups:numGroups,lineCount:lines.length,nonEmpty:lines.filter(function(l){return l.trim()!=='';}).length,segmented:!!seg};
 }
 function calc(){var t=document.getElementById('text').value;
-if(t===''){document.getElementById('res').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Enter the text to count before counting.</p>":"<p>请输入待统计文本后再统计。</p>");return;}
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+if(t===''){document.getElementById('res').innerHTML=(en?"<p>Enter the text to count before counting.</p>":"<p>请输入待统计文本后再统计。</p>");return;}
 var st=__stats_1Stats(t);
-var html='<p>总字符数（含空白）：<strong>'+fmt(st.total)+'</strong></p><p>总字符数（不含空白）：<strong>'+fmt(st.noSpace)+'</strong></p><p>中文字符数（全部 Han）：<strong style="color:var(--primary);">'+fmt(st.cn)+'</strong></p><p>英文/拉丁单词数：<strong>'+fmt(st.enWords)+'</strong></p><p>数字组数：<strong>'+fmt(st.numGroups)+'</strong></p><p>行数：<strong>'+fmt(st.lineCount)+'</strong></p><p>非空行数：<strong>'+fmt(st.nonEmpty)+'</strong></p>';
-html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">分段口径：'+(st.segmented?'Unicode 字素簇（Intl.Segmenter）':'Unicode 码点（当前浏览器不支持 Intl.Segmenter，emoji 可能按多个码点计）')+'；纯空白文本按实际空白字符统计，不视为空输入。</p>';
+var L=en?{
+  totW:'Total characters (with whitespace): ',
+  totNo:'Total characters (without whitespace): ',
+  cn:'Chinese characters (all Han): ',
+  enW:'English / Latin words: ',
+  num:'Digit groups: ',
+  lines:'Lines: ',
+  nonEmpty:'Non-empty lines: ',
+  basis:'Segmentation basis: ',
+  grap:'Unicode grapheme clusters (Intl.Segmenter)',
+  code:'Unicode code points (Intl.Segmenter is not supported in this browser; emoji may count as multiple code points)',
+  ws:'. Whitespace-only text is counted by actual whitespace characters and is not treated as empty input.'
+}:{
+  totW:'总字符数（含空白）：',
+  totNo:'总字符数（不含空白）：',
+  cn:'中文字符数（全部 Han）：',
+  enW:'英文/拉丁单词数：',
+  num:'数字组数：',
+  lines:'行数：',
+  nonEmpty:'非空行数：',
+  basis:'分段口径：',
+  grap:'Unicode 字素簇（Intl.Segmenter）',
+  code:'Unicode 码点（当前浏览器不支持 Intl.Segmenter，emoji 可能按多个码点计）',
+  ws:'；纯空白文本按实际空白字符统计，不视为空输入。'
+};
+var html='<p>'+L.totW+'<strong>'+fmt(st.total)+'</strong></p><p>'+L.totNo+'<strong>'+fmt(st.noSpace)+'</strong></p><p>'+L.cn+'<strong style="color:var(--primary);">'+fmt(st.cn)+'</strong></p><p>'+L.enW+'<strong>'+fmt(st.enWords)+'</strong></p><p>'+L.num+'<strong>'+fmt(st.numGroups)+'</strong></p><p>'+L.lines+'<strong>'+fmt(st.lineCount)+'</strong></p><p>'+L.nonEmpty+'<strong>'+fmt(st.nonEmpty)+'</strong></p>';
+html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+L.basis+(st.segmented?L.grap:L.code)+L.ws+'</p>';
 document.getElementById('res').innerHTML=html;
 }
 calc();
@@ -328,7 +357,7 @@ function __stats_1ResText(){
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
-    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^(等待输入|请输入文本|请输入待统计文本后再统计|Waiting for input|Please enter text|Enter the text to count before counting)/.test(t)) return '';
     return t.slice(0,80);
 }
 function __stats_1Score(t){
@@ -411,17 +440,39 @@ function __stats_1Extras(){
 }
 function __stats_1Export(){
     if (typeof TBKit === 'undefined') return;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     var t=document.getElementById('text').value;
-    if(t===''){ ToolBox.showToast('请先输入待统计文本', 'error'); return; }
+    if(t===''){ ToolBox.showToast(en?'Enter the text to count first':'请先输入待统计文本', 'error'); return; }
     var st=__stats_1Stats(t);
-    var rows=[['指标','数值'],['总字符数（含空白）',st.total],['总字符数（不含空白）',st.noSpace],['中文字符数（全部 Han）',st.cn],['英文/拉丁单词数',st.enWords],['数字组数',st.numGroups],['行数',st.lineCount],['非空行数',st.nonEmpty],['分段口径',st.segmented?'Unicode 字素簇':'Unicode 码点（无 Intl.Segmenter）']];
+    var rows=en?[
+      ['Metric','Value'],
+      ['Total characters (with whitespace)',st.total],
+      ['Total characters (without whitespace)',st.noSpace],
+      ['Chinese characters (all Han)',st.cn],
+      ['English / Latin words',st.enWords],
+      ['Digit groups',st.numGroups],
+      ['Lines',st.lineCount],
+      ['Non-empty lines',st.nonEmpty],
+      ['Segmentation basis',st.segmented?'Unicode grapheme clusters':'Unicode code points (no Intl.Segmenter)']
+    ]:[
+      ['指标','数值'],
+      ['总字符数（含空白）',st.total],
+      ['总字符数（不含空白）',st.noSpace],
+      ['中文字符数（全部 Han）',st.cn],
+      ['英文/拉丁单词数',st.enWords],
+      ['数字组数',st.numGroups],
+      ['行数',st.lineCount],
+      ['非空行数',st.nonEmpty],
+      ['分段口径',st.segmented?'Unicode 字素簇':'Unicode 码点（无 Intl.Segmenter）']
+    ];
     TBKit.util.exportCsv('stats-1.csv',rows);
 }
 function __stats_1ClearHist(){
     if (typeof TBKit === 'undefined') return;
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     try{ TBKit.history.clear(); }catch(e){}
-    try{ __stats_1Render([], TBKit.util.isEn()?'Result':'结果', TBKit.util.isEn()); }catch(e){}
-    ToolBox.showToast('本地历史已清空');
+    try{ __stats_1Render([], en?'Result':'结果', en); }catch(e){}
+    ToolBox.showToast(en?'Local history cleared':'本地历史已清空');
 }
 function __stats_1Presets(){
     if (typeof TBKit === 'undefined') return;
@@ -430,6 +481,7 @@ var __stats_1_f0=(typeof calc==='function')?calc:null;
 if(__stats_1_f0){
     calc=function(){ var __r=__stats_1_f0.apply(null,arguments); try{ __stats_1Extras(); }catch(e){} return __r; };
 }
+if(!window.__stats_1LangBound){window.__stats_1LangBound=1;window.addEventListener('toolbox:langchange',function(){calc();});}
 function __stats_1Boot(){ try{ __stats_1Presets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __stats_1Boot();
 else document.addEventListener('DOMContentLoaded', __stats_1Boot);

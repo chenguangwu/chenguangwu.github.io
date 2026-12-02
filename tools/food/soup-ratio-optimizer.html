@@ -130,14 +130,33 @@
 
     <h3>选择目标口味</h3>
     <div class="taste-chips" id="taste-chips">
-      <button class="taste-chip active" onclick="selectTaste('light')">清淡</button>
-      <button class="taste-chip" onclick="selectTaste('medium')">适中</button>
-      <button class="taste-chip" onclick="selectTaste('rich')">浓郁</button>
+      <button class="taste-chip active" data-taste="light" onclick="selectTaste('light', this)">清淡</button>
+      <button class="taste-chip" data-taste="medium" onclick="selectTaste('medium', this)">适中</button>
+      <button class="taste-chip" data-taste="rich" onclick="selectTaste('rich', this)">浓郁</button>
     </div>
 
     <div class="input-row">
       <label for="soupVol">汤量 (ml)</label>
       <input type="number" id="soupVol" value="1000" min="100" step="100" oninput="calc()" placeholder="如 1000">
+    </div>
+
+    <div class="input-row" style="align-items:center;">
+      <label style="flex:0 0 auto;">本次调味</label>
+      <span style="display:inline-flex;gap:14px;flex-wrap:wrap;">
+        <label style="display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" id="useSalt" checked onchange="calc()"> 加盐</label>
+        <label style="display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" id="useUmami" checked onchange="calc()"> 加味精</label>
+        <label style="display:inline-flex;gap:6px;align-items:center;"><input type="checkbox" id="useSour" checked onchange="calc()"> 加醋</label>
+      </span>
+    </div>
+
+    <div class="input-row">
+      <label for="existingSalt">原汤已有食盐 (g，没有则填 0)</label>
+      <input type="number" id="existingSalt" value="0" min="0" step="0.5" oninput="calc()" placeholder="如 2">
+    </div>
+
+    <div class="input-row">
+      <label for="servings">预计份数/人数（留空则只按整锅估算，不判断个人摄入）</label>
+      <input type="number" id="servings" placeholder="留空" min="1" step="1" oninput="calc()">
     </div>
 
     <h3>口味偏好微调</h3>
@@ -273,18 +292,18 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配比基准">Ratio basis</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="以水与固体料的重量比定义汤料浓度">Soup concentration is defined by the water to solids mass ratio</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">USDA Agricultural Research Service. FoodData Central, 2019</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="调料用量 = 汤量(ml，近似 g) × 基准调味比例% ×(1+偏好调整)；基准比例为可微调的烹饪经验示例">Seasoning amount = soup volume (ml, approx. g) × base ratio % × (1 + preference adjustment); the base ratios are adjustable cooking examples</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="烹饪经验示例（非强制标准，可按口味与原料调整）">Cooking example (not a mandatory standard; adjust to taste and ingredients)</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="咸度控制">Saltiness control</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="咸度按汤体总重的含盐百分含量控制">Saltiness is controlled by percent salt of total soup mass</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">AOAC International. Official Methods of Analysis, 21st ed., 2019</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="食盐摄入评估">Salt intake check</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="新增食盐 = 汤量 × 含盐基准比例% ×(1+咸度偏好/100)；填写份数时按份数均分，与成人每日 &lt;6 g 建议比较">Added salt = soup volume × base salt ratio % × (1 + saltiness preference/100); when servings are given it is divided per serving and compared with the adult under-6 g daily guideline</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="经验估算；每日 6 g 为膳食建议参考值，非本工具测定结果">Estimate; the 6 g/day figure is a dietary guideline reference, not a measurement by this tool</td>
         </tr>
         <tr>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="浓缩倍数">Concentration factor</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="浓缩倍数 = 浓缩前体积 ÷ 浓缩后体积">Concentration factor = volume before / volume after concentration</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">AOAC International. Official Methods of Analysis, 21st ed., 2019</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="固液比 / 浓缩倍数（本工具未实现）">Solids ratio / concentration factor (not implemented)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="表单未提供固体料重量与浓缩前后体积，故不计算固液比或浓缩倍数">The form has no solids weight or pre/post-concentration volume, so no solids ratio or concentration factor is computed</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="不适用（该功能未提供）">Not applicable (feature not provided)</td>
         </tr>
       </tbody>
     </table>
@@ -309,12 +328,19 @@ var tasteRules = {
   rich: { salt: 1.2, umami: 0.3, sour: 3.0 }
 };
 
-function selectTaste(taste) {
+function selectTaste(taste, btn) {
   currentTaste = taste;
   document.querySelectorAll('.taste-chip').forEach(function(c) {
     c.classList.remove('active');
   });
-  event.target.classList.add('active');
+  // 显式使用传入的按钮；程序调用未传按钮时按 data-taste 兜底匹配，不再依赖全局 event
+  var target = (btn && btn.classList) ? btn : null;
+  if (!target) {
+    document.querySelectorAll('.taste-chip').forEach(function(c) {
+      if (c.getAttribute('data-taste') === taste) target = c;
+    });
+  }
+  if (target) target.classList.add('active');
   calc();
 }
 
@@ -326,8 +352,12 @@ function getPrefLabel(val) {
   return '偏重';
 }
 
+function __spEn(){ try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
+
 function calc() {
-  var vol = parseFloat(document.getElementById('soupVol').value) || 0;
+  var en = __spEn();
+  var volRaw = String(document.getElementById('soupVol').value).trim();
+  var vol = parseFloat(volRaw);
   var saltPref = parseInt(document.getElementById('saltPref').value);
   var umamiPref = parseInt(document.getElementById('umamiPref').value);
   var sourPref = parseInt(document.getElementById('sourPref').value);
@@ -336,10 +366,22 @@ function calc() {
   const __g2=getPrefLabel(umamiPref);document.getElementById('umami-pref-val').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=getPrefLabel(sourPref);document.getElementById('sour-pref-val').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
-  if (vol <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的汤量</p>';
+  if (volRaw === '' || !isFinite(vol) || vol <= 0) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + (en?'Please enter a valid soup volume.':'请输入有效的汤量') + '</p>';
     return;
   }
+
+  var useSalt = document.getElementById('useSalt').checked;
+  var useUmami = document.getElementById('useUmami').checked;
+  var useSour = document.getElementById('useSour').checked;
+
+  var existingRaw = String(document.getElementById('existingSalt').value).trim();
+  var existingSalt = parseFloat(existingRaw);
+  if (!isFinite(existingSalt) || existingSalt < 0) existingSalt = 0;
+
+  var servingsRaw = String(document.getElementById('servings').value).trim();
+  var servings = parseFloat(servingsRaw);
+  var hasServings = servingsRaw !== '' && isFinite(servings) && servings >= 1;
 
   var rules = tasteRules[currentTaste];
   // 应用偏好调整
@@ -347,49 +389,73 @@ function calc() {
   var umamiPct = rules.umami * (1 + umamiPref / 100);
   var sourPct = rules.sour * (1 + sourPref / 100);
 
-  // 汤重近似等于汤量(ml≈g)
+  // 汤重近似等于汤量(ml≈g)；仅被勾选的调料才计入「本次建议新增量」
   var soupWeight = vol;
-  var salt = soupWeight * saltPct / 100;
-  var umami = soupWeight * umamiPct / 100;
-  var sour = soupWeight * sourPct / 100;
+  var saltAdded = useSalt ? soupWeight * saltPct / 100 : 0;
+  var umamiAdded = useUmami ? soupWeight * umamiPct / 100 : 0;
+  var sourAdded = useSour ? soupWeight * sourPct / 100 : 0;
 
+  var noAdd = en ? 'Not added' : '未加';
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + salt.toFixed(1) + 'g</div><div class="lbl">食盐</div></div>';
-  html += '<div class="stat-card"><div class="val">' + umami.toFixed(1) + 'g</div><div class="lbl">味精</div></div>';
-  html += '<div class="stat-card"><div class="val">' + sour.toFixed(0) + 'ml</div><div class="lbl">醋</div></div>';
-  html += '<div class="stat-card"><div class="val">' + vol + 'ml</div><div class="lbl">汤量</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (useSalt ? saltAdded.toFixed(1) + 'g' : noAdd) + '</div><div class="lbl">' + (en?'Salt (added)':'食盐(本次新增)') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (useUmami ? umamiAdded.toFixed(1) + 'g' : noAdd) + '</div><div class="lbl">' + (en?'MSG (added)':'味精(本次新增)') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (useSour ? sourAdded.toFixed(0) + 'ml' : noAdd) + '</div><div class="lbl">' + (en?'Vinegar (added)':'醋(本次新增)') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + vol + 'ml</div><div class="lbl">' + (en?'Soup volume':'汤量') + '</div></div>';
   html += '</div>';
 
-  // 配比比例可视化
-  html += '<h3 style="margin-top:16px;">配比详情</h3>';
-  html += '<div class="bar-row"><span class="bar-lbl">食盐</span>';
-  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(100, saltPct * 50) + '%;">' + saltPct.toFixed(2) + '%</div></div>';
-  html += '<span class="bar-lbl">' + salt.toFixed(1) + 'g</span></div>';
+  // 配比比例可视化：三条各自按本调料配方量程归一（量程见标签），量纲不同（盐/味精 g，醋 ml），不可横向直接比较
+  var saltMax=1.5, umamiMax=0.5, sourMax=3.5;
+  html += '<h3 style="margin-top:16px;">' + (en?'Ratio details':'配比详情') + '</h3>';
+  html += '<div class="bar-row"><span class="bar-lbl">' + (en?'Salt (0–1.5% of weight)':'食盐 · 量程0–1.5%') + '</span>';
+  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + (useSalt ? Math.min(100, saltPct / saltMax * 100) : 0) + '%;">' + (useSalt ? saltPct.toFixed(2) + '%' : '—') + '</div></div>';
+  html += '<span class="bar-lbl">' + (useSalt ? saltAdded.toFixed(1) + 'g' : noAdd) + '</span></div>';
 
-  html += '<div class="bar-row"><span class="bar-lbl">味精</span>';
-  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(100, umamiPct * 100) + '%;">' + umamiPct.toFixed(2) + '%</div></div>';
-  html += '<span class="bar-lbl">' + umami.toFixed(1) + 'g</span></div>';
+  html += '<div class="bar-row"><span class="bar-lbl">' + (en?'MSG (0–0.5% of weight)':'味精 · 量程0–0.5%') + '</span>';
+  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + (useUmami ? Math.min(100, umamiPct / umamiMax * 100) : 0) + '%;">' + (useUmami ? umamiPct.toFixed(2) + '%' : '—') + '</div></div>';
+  html += '<span class="bar-lbl">' + (useUmami ? umamiAdded.toFixed(1) + 'g' : noAdd) + '</span></div>';
 
-  html += '<div class="bar-row"><span class="bar-lbl">醋</span>';
-  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(100, sourPct * 20) + '%;">' + sourPct.toFixed(2) + '%</div></div>';
-  html += '<span class="bar-lbl">' + sour.toFixed(0) + 'ml</span></div>';
+  html += '<div class="bar-row"><span class="bar-lbl">' + (en?'Vinegar (0–3.5% of volume)':'醋 · 量程0–3.5%') + '</span>';
+  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + (useSour ? Math.min(100, sourPct / sourMax * 100) : 0) + '%;">' + (useSour ? sourPct.toFixed(2) + '%' : '—') + '</div></div>';
+  html += '<span class="bar-lbl">' + (useSour ? sourAdded.toFixed(0) + 'ml' : noAdd) + '</span></div>';
+
+  html += '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">'
+    + (en?'Each bar is normalized to its own recipe range; salt/MSG are measured in grams (mass) and vinegar in ml (volume), so bar lengths are not directly comparable across seasonings.'
+          : '三条图各按本调料的配方量程归一；盐、味精按质量（g）计量，醋按体积（ml）计量，量纲不同，条长不能横向直接比较用量。')
+    + '</div>';
 
   // 烹饪建议
-  var tasteName = { light: '清淡', medium: '适中', rich: '浓郁' }[currentTaste];
+  var tasteName = { light: (en?'Light':'清淡'), medium: (en?'Moderate':'适中'), rich: (en?'Rich':'浓郁') }[currentTaste];
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
-  html += '当前口味：<strong>' + tasteName + '</strong>。';
+  html += (en?'Current taste: <strong>':'当前口味：<strong>') + tasteName + '</strong>。';
   if (currentTaste === 'light') {
-    html += '建议选用新鲜食材，减少调味料，突出原汤鲜味。';
+    html += en?' Use fresh ingredients and keep seasonings light.':'建议选用新鲜食材，减少调味料，突出原汤鲜味。';
   } else if (currentTaste === 'medium') {
-    html += '家常调味，咸鲜适中，适合大多数汤品。';
+    html += en?' Home-style seasoning, balanced for most soups.':'家常调味，咸鲜适中，适合大多数汤品。';
   } else {
-    html += '浓郁口味适合酸辣汤、胡辣汤等开胃汤品。';
+    html += en?' Rich taste suits hot-and-sour soup and similar appetizing soups.':'浓郁口味适合酸辣汤、胡辣汤等开胃汤品。';
   }
   html += '</div>';
 
-  // 用量提示
-  if (salt > 6) {
-    html += '<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 食盐用量较高，注意控制钠摄入（成人每日盐摄入建议<6g）</div>';
+  // 食盐摄入评估：区分整锅口径与人均口径；未填份数时不对个人摄入下结论
+  var totalSalt = existingSalt + saltAdded;
+  if (hasServings) {
+    var perPerson = totalSalt / servings;
+    if (perPerson > 6) {
+      html += '<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ '
+        + (en ? 'Per ' + servings + ' serving: about ' + perPerson.toFixed(1) + ' g salt (existing ' + existingSalt.toFixed(1) + ' g + added ' + saltAdded.toFixed(1) + ' g), over the adult daily limit of 6 g. Salt from other foods is not counted.'
+              : '按 ' + servings + ' 份均分，每份约 ' + perPerson.toFixed(1) + ' g 盐（原汤已有 ' + existingSalt.toFixed(1) + ' g + 本次新增 ' + saltAdded.toFixed(1) + ' g），已超过成人每日 <6 g 的建议；其他食物中的盐尚未计入。')
+        + '</div>';
+    } else {
+      html += '<div class="tip-box tip-info" style="margin-top:8px;">'
+        + (en ? 'Per ' + servings + ' serving: about ' + perPerson.toFixed(1) + ' g salt. Salt from other meals still counts; people with hypertension should follow medical advice.'
+              : '按 ' + servings + ' 份均分，每份约 ' + perPerson.toFixed(1) + ' g 盐；其他食物中的盐仍需另行计入，高血压人群宜遵医嘱。')
+        + '</div>';
+    }
+  } else {
+    html += '<div class="tip-box tip-info" style="margin-top:8px;">'
+      + (en ? 'Whole-pot basis only: this recommendation adds ' + saltAdded.toFixed(1) + ' g salt' + (existingSalt > 0 ? ', on top of ' + existingSalt.toFixed(1) + ' g already in the broth' : '') + '. A pot may be shared by several people; do not compare it directly with the personal daily salt limit. Fill in servings to estimate per-person intake.'
+            : '整锅口径：本次建议新增食盐 ' + saltAdded.toFixed(1) + ' g' + (existingSalt > 0 ? '，原汤已有 ' + existingSalt.toFixed(1) + ' g' : '') + '。整锅可多人分享，不能直接与个人每日摄盐上限比较；请填写份数后再估算人均摄入。')
+      + '</div>';
   }
 
   const __g5=html;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
@@ -400,11 +466,17 @@ function resetAll() {
   document.getElementById('saltPref').value = 0;
   document.getElementById('umamiPref').value = 0;
   document.getElementById('sourPref').value = 0;
+  document.getElementById('existingSalt').value = 0;
+  document.getElementById('servings').value = '';
+  document.getElementById('useSalt').checked = true;
+  document.getElementById('useUmami').checked = true;
+  document.getElementById('useSour').checked = true;
   currentTaste = 'light';
   document.querySelectorAll('.taste-chip').forEach(function(c) {
     c.classList.remove('active');
   });
-  document.querySelector('.taste-chip').classList.add('active');
+  var first = document.querySelector('.taste-chip');
+  if (first) first.classList.add('active');
   calc();
 }
 
@@ -460,6 +532,8 @@ function __soup_ratio_optimizerSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!==''&&v!=null) out[e.id]=v;
     }
+    // 口味是独立变量（非表单控件），必须随快照一并保存，否则回放历史时仍按当前口味计算
+    out.__tbTaste=currentTaste;
     return out;
 }
 function __soup_ratio_optimizerResText(){
@@ -497,8 +571,15 @@ function __soup_ratio_optimizerRender(keys,rk,en){
         TBKit.history.mount('#soup_ratio_optimizerHist',function(rec){
             __soup_ratio_optimizer_skip=true;
             try{
+                // 先还原口味变量与按钮选中态，再恢复表单字段，最后统一重算
+                if(rec.__tbTaste&&tasteRules[rec.__tbTaste]){
+                    currentTaste=rec.__tbTaste;
+                    document.querySelectorAll('.taste-chip').forEach(function(c){
+                        c.classList.toggle('active',c.getAttribute('data-taste')===rec.__tbTaste);
+                    });
+                }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbTaste') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -547,7 +628,8 @@ function __soup_ratio_optimizerExtras(){
     rec[rk]=res;
     rec.__tbScore=__soup_ratio_optimizerScore(res);
     TBKit.history.record(rec);
-    __soup_ratio_optimizerRender(keys,rk,en);
+    var dispKeys=keys.filter(function(k){return k!=='__tbTaste';});
+    __soup_ratio_optimizerRender(dispKeys,rk,en);
 }
 function __soup_ratio_optimizerExport(){
     if (typeof TBKit === 'undefined') return;
@@ -556,8 +638,9 @@ function __soup_ratio_optimizerExport(){
         if(!box||!box.querySelector('tr')){
             var snap=__soup_ratio_optimizerSnap(); var keys=Object.keys(snap);
             if(keys.length>12) keys=keys.slice(0,12);
+            var dispKeys=keys.filter(function(k){return k!=='__tbTaste';});
             var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __soup_ratio_optimizerRender(keys,en?'Result':'结果',en);
+            __soup_ratio_optimizerRender(dispKeys,en?'Result':'结果',en);
         }
     }catch(e){}
     try { TBKit.util.exportTable('#soup_ratio_optimizerTable','soup-ratio-optimizer.csv'); } catch(e){}

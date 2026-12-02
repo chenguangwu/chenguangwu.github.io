@@ -132,8 +132,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-i18n="energy.fuel-heat-value.intro" data-i18n-fb="燃料发热量在线计算器，输入燃料质量与低位热值（LHV）求得总能量，支持煤、油、气等多种燃料对比，适合能耗核算，纯前端。">Compute the heat released by a fuel from its mass and lower heating value, and compare fuels by their energy content.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">燃料燃烧放热量（本页代码口径）：Q=质量 m×低位热值 h（h 单位 kJ/kg，Q 单位 kJ）；联动量：兆焦=Q÷1000（MJ）、千瓦时=Q÷3600（kWh）、热值复算=Q÷m（kJ/kg）、折标准煤=Q÷29307（kg，按 29307 kJ/kg）。校验：质量与低位热值均须 &gt;0，否则提示「请输入有效参数」并中止。判据：无固定分级，放热量与质量、热值均线性相关。</div>
-      <p class="formula-desc">Q = m × H。</p>
+      <div class="formula-eq">燃料燃烧放热量（本页代码口径）：Q=质量 m×低位热值 h（h 单位 kJ/kg，Q 单位 kJ）；联动量：兆焦=Q÷1000（MJ）、千瓦时=Q÷3600（kWh）、热值复算=Q÷m（kJ/kg，m=0 时不适用）、折标准煤=Q÷29307（kg，按 29307 kJ/kg）。校验：低位热值 h 须 &gt;0，质量 m 不能为负；m=0 按零质量计算零能量与零标煤；空值须先填写，否则提示并中止并清空旧明细。判据：无固定分级，放热量与质量、热值均线性相关。</div>
+      <div class="formula-desc">Q = m × H；m=0 时 Q=0、热值复算不适用。</div>
     </div>
 
     <div class="input-row">
@@ -228,21 +228,28 @@
     </a>
     <a href="calculator-calc-4.html" class="related-tool-card">
       <span class="rt-icon">🔊</span>
-      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并判断是否超出噪声…</span></span>
+      <span class="rt-info"><span class="rt-name">噪音分贝叠加</span><span class="rt-desc">输入多个声源分贝值（每行一个或用逗号、空格分隔），按对数能量叠加法计算总噪声分贝，并给出安静程度的主…</span></span>
     </a>
   </div>
 </div>
 <script>
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __fhvRaw(id){var e=document.getElementById(id);if(!e)return NaN;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){return e.checked?parseFloat(e.value):NaN;}var s=e.value==null?'':String(e.value).trim();if(s==='')return NaN;var v=parseFloat(s);return isFinite(v)?v:NaN;}
+function __fhvClearDetail(){var tb=document.getElementById('fuel_heat_valueTable');if(tb)tb.innerHTML='';var df=document.getElementById('fuel_heat_valueDiff');if(df)df.innerHTML='';var hs=document.getElementById('fuel_heat_valueHist');if(hs)hs.innerHTML='';}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-            const m=num('m'),h=num('h');
-            if(m<=0||h<=0){ToolBox.setResult('result','<div style="padding:8px;color:var(--text-muted);">⚠ 请输入有效参数：燃料质量与低位热值均须大于 0。</div>');return;}
-            const Q=m*h; // kJ
+            const mRaw=__fhvRaw('m'), hRaw=__fhvRaw('h');
+            function __fhvFail(msg){ToolBox.setResult('result','<div style="padding:8px;color:var(--text-muted);">⚠ '+msg+'</div>');__fhvClearDetail();}
+            if(isNaN(mRaw)){__fhvFail('请输入有效参数：燃料质量不能为空。');return;}
+            if(isNaN(hRaw)){__fhvFail('请输入有效参数：低位热值不能为空。');return;}
+            if(mRaw<0){__fhvFail('请输入有效参数：燃料质量不能为负。');return;}
+            if(hRaw<=0){__fhvFail('请输入有效参数：低位热值须大于 0。');return;}
+            const Q=mRaw*hRaw; // kJ
+            const hc = mRaw===0 ? '不适用' : (Q/mRaw).toFixed(0);
             const __g1=dataGrid([
                 [(Q/1000).toFixed(1),'能量 (MJ)'],
                 [(Q/3600).toFixed(3),'能量 (kWh)'],
-                [(Q/m).toFixed(0), '热值复算 (kJ/kg)'],
+                [hc, '热值复算 (kJ/kg)'],
                 [(Q/29307).toFixed(4), '折标准煤 (kg)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -255,16 +262,17 @@ function __fuel_heat_valueNum(id){var e=document.getElementById(id);var v=e?pars
 function __fuel_heat_valueExtras(){
     function __fuel_heat_valueRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var m=num('m'),h=num('h');
-    if (!(m > 0) || !(h > 0)) return;
+    var m=__fhvRaw('m'),h=__fhvRaw('h');
+    if(isNaN(m)||isNaN(h)||m<0||h<=0){__fhvClearDetail();return;}
     var Q=m*h; // kJ
+    var hc = m===0?'不适用':(Q/m).toFixed(0);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#fuel_heat_valueTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['能量 (MJ)', (Q/1000).toFixed(1)],
             ['能量 (kWh)', (Q/3600).toFixed(3)],
-            ['热值复算 (kJ/kg)', (Q/m).toFixed(0)],
+            ['热值复算 (kJ/kg)', hc],
             ['折标准煤 (kg)', (Q/29307).toFixed(4)],
         ]
     });

@@ -31,8 +31,9 @@
 .mode-btn:hover,.diff-btn:hover{border-color:var(--primary);}
 .mode-btn.active,.diff-btn.active{border-color:var(--primary);background:var(--primary);color:#fff;}
 .board{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:320px;margin:16px auto;position:relative;}
-.cell{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;font-size:48px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--card-bg);color:var(--primary);transition:all 0.15s;user-select:none;position:relative;}
+.cell{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;font-size:48px;font-weight:bold;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--card-bg);color:var(--primary);transition:all 0.15s;user-select:none;position:relative;padding:0;font-family:inherit;}
 .cell:hover:not(.taken):not(.game-over){background:var(--result-bg);transform:scale(1.02);}
+.cell:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
 .cell.taken{cursor:not-allowed;}
 .cell.x{color:var(--danger);}
 .cell.o{color:var(--success);}
@@ -217,7 +218,7 @@
 
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="newGame()">🎮 新游戏</button>
-        <button type="button" class="btn" onclick="undoMove()">↩️ 悔棋</button>
+        <button type="button" class="btn" id="undoBtn" onclick="undoMove()">↩️ 悔棋</button>
         <button type="button" class="btn danger" onclick="resetScores()">🔄 重置分数</button>
       </div>
     </div>
@@ -331,12 +332,14 @@ let board = [];
 let currentPlayer = 'X';
 let gameOver = false;
 let aiTimer = null;
+let aiToken = 0;
 let gameMode = 'pvp';
 let aiDifficulty = 'easy';
 let scores = { x:0, o:0, d:0 };
 let moveHistory = [];
 let gameHistory = [];
 let boardHistory = [];
+let focusCell = -1;
 
 function switchTab(tab, btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
@@ -366,6 +369,7 @@ function setDifficulty(diff, btn){
 function __tttEn(){return /^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);}
 function newGame(){
   if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+  aiToken++;
   board = Array(9).fill('');
   currentPlayer = 'X';
   gameOver = false;
@@ -374,29 +378,42 @@ function newGame(){
   document.getElementById('board').querySelectorAll('.win-line').forEach(el=>el.remove());
   render();
   updateTurnIndicator();
+  syncUndoBtn();
   document.getElementById('output').textContent = (__tttEn()?"Click a cell to start the game":"点击格子开始游戏");
-  
+
   if(gameMode === 'ai' && !document.getElementById('playerFirstChk').checked){
-    aiTimer = setTimeout(aiMove, 500);
+    const token=aiToken;
+    aiTimer = setTimeout(()=>{if(aiToken===token)aiMove();}, 500);
   }
 }
 
 function render(){
   const el = document.getElementById('board');
-  const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
+  el.innerHTML='';
   board.forEach((v,i)=>{
-    const c = document.createElement('div');
+    const c = document.createElement('button');
+    c.type='button';
     c.className = 'cell' + (v ? ' taken ' + v.toLowerCase() : '') + (gameOver ? ' game-over' : '');
+    const row=Math.floor(i/3)+1, col=(i%3)+1;
+    const state=v ? v : (__tttEn()?'Empty':'空');
+    c.setAttribute('aria-label', '第'+row+'行第'+col+'列：'+state);
+    if (v || gameOver) c.disabled = true;
     c.textContent = v;
-    c.onclick = ()=>makeMove(i);
+    c.addEventListener('click', ()=>makeMove(i));
     el.appendChild(c);
   });
+  if(focusCell>=0){
+    const t=el.children[focusCell];
+    if(t&&!t.disabled)t.focus();
+    focusCell=-1;
+  }
 }
 
 function makeMove(i){
   if(gameOver || board[i]) return;
   if(gameMode === 'ai' && currentPlayer === 'O') return;
   
+  focusCell = i;
   board[i] = currentPlayer;
   moveHistory.push(i);
   boardHistory.push([...board]);
@@ -410,31 +427,35 @@ function makeMove(i){
     updateScores();
     const __h1=__tttEn()?('🎉 <strong>' + currentPlayer + '</strong> wins!'):('🎉 <strong>' + currentPlayer + '</strong> 获胜！');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
     addGameHistory(__tttEn()?(currentPlayer + ' win'):(currentPlayer + ' 胜'));
+    syncUndoBtn();
     return;
   }
-  
+
   if(board.every(c=>c)){
     gameOver = true;
     scores.d++;
     updateScores();
     document.getElementById('output').textContent = __tttEn()?"🤝 Draw!":"🤝 平局！";
     addGameHistory(__tttEn()?'Draw':'平局');
+    syncUndoBtn();
     return;
   }
   
   currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
   updateTurnIndicator();
-  
+  syncUndoBtn();
+
   if(gameMode === 'ai' && currentPlayer === 'O'){
     if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
-    aiTimer = setTimeout(aiMove, 400);
+    const token=++aiToken;
+    aiTimer = setTimeout(()=>{if(aiToken===token)aiMove();}, 400);
   }
 }
 
 function aiMove(){
   aiTimer = null;
   if(gameOver) return;
-  
+
   let move;
   if(aiDifficulty === 'easy'){
     move = getRandomMove();
@@ -458,20 +479,23 @@ function aiMove(){
       updateScores();
       const __h2=__tttEn()?('🤖 <strong>O</strong> wins!'):('🤖 <strong>O</strong> 获胜！');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h2;
       addGameHistory('O 胜');
+      syncUndoBtn();
       return;
     }
-    
+
     if(board.every(c=>c)){
       gameOver = true;
       scores.d++;
       updateScores();
       document.getElementById('output').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"🤝 Draw!":"🤝 平局！");
       addGameHistory('平局');
+      syncUndoBtn();
       return;
     }
-    
+
     currentPlayer = 'X';
     updateTurnIndicator();
+    syncUndoBtn();
   }
 }
 
@@ -589,28 +613,41 @@ function resetScores(){
   ToolBox.showToast(i18nText('toast.msg078'));
 }
 
+function syncUndoBtn(){
+  const btn=document.getElementById('undoBtn');
+  if(!btn)return;
+  // AI 思考期（等待 O 落子）与终局、无步可悔时禁用悔棋，避免撤销后旧定时器仍让 O 落子。
+  const thinking = gameMode==='ai' && currentPlayer==='O' && !gameOver;
+  btn.disabled = gameOver || moveHistory.length===0 || thinking;
+}
+
 function undoMove(){
   if(moveHistory.length === 0) return;
   if(gameOver) return;
-  
-  if(gameMode === 'ai' && moveHistory.length >= 2){
-    boardHistory.pop();
-    boardHistory.pop();
-    moveHistory.pop();
-    moveHistory.pop();
+  // 先取消待执行的电脑落子并作废其局次令牌，旧定时器回调不得在悔棋后再落 O。
+  if(aiTimer){clearTimeout(aiTimer);aiTimer=null;}
+  aiToken++;
+
+  if(gameMode === 'ai'){
+    // 上一手若是电脑 O 已落子：连同玩家上一手一并撤销；若电脑尚在思考（上一手为玩家 X）：只撤销这一手。
+    const lastIdx=moveHistory[moveHistory.length-1];
+    const steps=(board[lastIdx]==='O')?2:1;
+    for(let k=0;k<steps && moveHistory.length>0;k++){
+      boardHistory.pop();
+      moveHistory.pop();
+    }
     board = boardHistory.length > 0 ? [...boardHistory[boardHistory.length-1]] : Array(9).fill('');
     currentPlayer = 'X';
-  }else if(gameMode === 'pvp'){
+  }else{
     boardHistory.pop();
     moveHistory.pop();
     board = boardHistory.length > 0 ? [...boardHistory[boardHistory.length-1]] : Array(9).fill('');
     currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
-  }else{
-    return;
   }
-  
+
   render();
   updateTurnIndicator();
+  syncUndoBtn();
   document.getElementById('output').textContent = __tttEn()?'Move undone':'已悔棋';
 }
 

@@ -255,11 +255,17 @@ function calc(){
   }
   if(!vtFound){vtIdx=minIdx;}
   var vtVE=ratios[vtIdx].ve,vtVO2=ratios[vtIdx].vo2,vtR=ratios[vtIdx].r;
-  var maxR=ratios[ratios.length-1].r;
-  var risePct=((maxR-minRatio)/minRatio*100);
+  // 口径区分：全程最高值、末级值、最低点之后的峰值（回升幅度按后者相对最低点计算）
+  var globalMax=ratios[0].r;
+  ratios.forEach(function(r){if(r.r>globalMax)globalMax=r.r;});
+  var endRatio=ratios[ratios.length-1].r;
+  var peakAfter=globalMax;
+  for(var j=minIdx+1;j<ratios.length;j++){if(ratios[j].r>peakAfter)peakAfter=ratios[j].r;}
+  var maxR=globalMax;
+  var risePct=((peakAfter-minRatio)/minRatio*100);
   var grade,gradeCls,advise;
-  if(vtFound&&risePct>15){grade='通气阈清晰';gradeCls='grade-excellent';advise='VE/VO2 出现明显回升拐点，通气阈判定可靠，该强度对应有氧—无氧过渡区。';}
-  else if(vtFound&&risePct>5){grade='通气阈较清晰';gradeCls='grade-good';advise='VE/VO2 有回升趋势，通气阈基本可辨，建议结合主观疲劳感综合判断。';}
+  if(vtFound&&risePct>15){grade='通气阈清晰';gradeCls='grade-excellent';advise='VE/VO2 出现较明显的回升拐点，供参考；回升幅度为描述性指标，不单独构成阈值可靠性结论，判读需结合主观疲劳感与专业测试。';}
+  else if(vtFound&&risePct>5){grade='通气阈较清晰';gradeCls='grade-good';advise='VE/VO2 有回升趋势，基本可辨；建议结合主观疲劳感与复测结果综合判断。';}
   else if(!vtFound){grade='无法判定 VT';gradeCls='grade-pass';advise='VE/VO2 没有「先下降、后回升 5% 以上」的拐点（或最低点在第 1 级），不能据此判定通气阈；建议增加低强度热身点或更高强度测试点。';}else{grade='通气阈不显著';gradeCls='grade-pass';advise='VE/VO2 上升趋势不明显，可能未达到无氧阈强度，建议增加更高强度测试点。';}
   // 构建表格
   var rows=ratios.map(function(r,i){
@@ -269,8 +275,9 @@ function calc(){
   var tbl=ToolBox.createTable(['序号','VE(L/min)','VO2(L/min)','VE/VO2'],rows);
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+minRatio.toFixed(1)+'</div><div class="label">最低 VE/VO2</div></div>'+
-    '<div class="data-card"><div class="num">'+maxR.toFixed(1)+'</div><div class="label">最高 VE/VO2</div></div>'+
-    '<div class="data-card"><div class="num">'+risePct.toFixed(1)+'%</div><div class="label">回升幅度</div></div>'+
+    '<div class="data-card"><div class="num">'+maxR.toFixed(1)+'</div><div class="label">最高 VE/VO2（全程）</div></div>'+
+    '<div class="data-card"><div class="num">'+endRatio.toFixed(1)+'</div><div class="label">末级 VE/VO2</div></div>'+
+    '<div class="data-card"><div class="num">'+risePct.toFixed(1)+'%</div><div class="label">回升幅度（峰值/最低点）</div></div>'+
     '<div class="data-card"><div class="num">'+(vtFound?(vtIdx+1):'—')+'</div><div class="label">通气阈对应级</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+

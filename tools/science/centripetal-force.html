@@ -125,11 +125,11 @@
 <div class="container" role="main">
   <div class="card">
      <h2 data-zh="向心力 F_c">Centripetal Force Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由质量、线速度与曲率半径，按 F = mv²/r 计算匀速圆周运动所需向心力。">Compute the centripetal force needed for uniform circular motion from mass, linear speed and radius with F = mv²/r.</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="由质量、曲率半径与线速度/角速度/转速/周期之一，按 F = mv²/r 计算匀速圆周运动所需向心力，并展示换算步骤。">Compute the centripetal force needed for uniform circular motion from mass, linear speed and radius with F = mv²/r.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">向心力：F = m·v² ÷ r（N）；联动量：千克力口径 = F ÷ 9.80665（kgf）、向心加速度 = v² ÷ r（m/s²）、周期 T = 2πr ÷ v（s）。校验：m、v、r 三项非空守卫，质量、线速度（按速率大小）须非负、半径须为正；若给定有符号切向速度，请先取绝对值再输入。v=0 时向心力与加速度为 0，周期标记为未定义。判据：无固定分级，F 与速度平方成正比、与半径成反比。</div>
-      <div class="formula-desc">由质量、线速度与曲率半径，按 F = mv²/r 计算匀速圆周运动所需向心力。</div>
+      <div class="formula-eq">向心力：F = m·v² ÷ r（N）；已知量可选线速度 v、角速度 ω、转速 n(r/min) 或周期 T，统一换算：ω=2πn/60、v=ωr、T=2π/ω。联动量：千克力 = F/9.80665（kgf）、向心加速度 = v²/r（m/s²）、角速度 = v/r（rad/s）、周期 T=2πr/v（s）。校验：m、所选已知量、r 非空；质量与各速度类量非负，半径与周期为正；v=0 时向心力与加速度为 0，周期标记未定义。判据：无固定分级，F 与速度平方成正比、与半径成反比。</div>
+      <div class="formula-desc">由质量、曲率半径与线速度/角速度/转速/周期之一，按 F = mv²/r 计算匀速圆周运动所需向心力，并展示换算步骤。</div>
     </div>
 
     <div class="input-row">
@@ -138,8 +138,29 @@
         <input type="number" id="m" value="2" step="0.1" min="0" placeholder="如 2">
       </div>
       <div>
+        <label for="inputMode">已知量</label>
+        <select id="inputMode" onchange="syncCentripetalMode();calcTool()">
+          <option value="v">线速度 v (m/s)</option>
+          <option value="omega">角速度 ω (rad/s)</option>
+          <option value="rpm">转速 n (r/min)</option>
+          <option value="period">周期 T (s)</option>
+        </select>
+      </div>
+      <div id="vWrap">
         <label for="v">线速度 v (m/s，速率大小)</label>
         <input type="number" id="v" value="10" step="0.5" min="0" placeholder="如 10">
+      </div>
+      <div id="omegaWrap" style="display:none">
+        <label for="omega">角速度 ω (rad/s)</label>
+        <input type="number" id="omega" value="2" step="0.1" min="0" placeholder="如 2">
+      </div>
+      <div id="rpmWrap" style="display:none">
+        <label for="rpm">转速 n (r/min)</label>
+        <input type="number" id="rpm" value="60" step="1" min="0" placeholder="如 60">
+      </div>
+      <div id="periodWrap" style="display:none">
+        <label for="period">周期 T (s)</label>
+        <input type="number" id="period" value="3.1416" step="0.1" min="0">
       </div>
       <div>
         <label for="r">半径 r (m)</label>
@@ -282,18 +303,44 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?NaN:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function syncCentripetalMode(){
+  var mode=(document.getElementById('inputMode')||{}).value||'v';
+  [['v','v'],['omega','omega'],['rpm','rpm'],['period','period']].forEach(function(pair){
+    var wrap=document.getElementById(pair[1]+'Wrap'); if(wrap) wrap.style.display=(mode===pair[0])?'':'none';
+  });
+}
+function __cpFmt(v){ if(!isFinite(v)) return String(v); var a=Math.abs(v); if(a!==0&&(a<1e-4||a>=1e6)) return v.toExponential(4); return String(parseFloat(v.toFixed(4))); }
+function __cpResolveVelocity(){
+  var mode=(document.getElementById('inputMode')||{}).value||'v';
+  var r=num('r');
+  if(mode==='v') return {v:num('v'), text:'直接输入线速度 v'};
+  if(mode==='omega'){var om=num('omega'); return {v:om*r, text:'v = ω·r = '+__cpFmt(om)+'×'+__cpFmt(r)+' = '+__cpFmt(om*r)+' m/s'};}
+  if(mode==='rpm'){var rpm=num('rpm'), om2=2*Math.PI*rpm/60; return {v:om2*r, text:'ω = 2π·n/60 = '+__cpFmt(om2)+' rad/s，v = ω·r = '+__cpFmt(om2*r)+' m/s'};}
+  var T=num('period');
+  if(!(T>0)) return {v:NaN, text:'周期 T 必须为正；T=0 时角速度不可定义。'};
+  var om3=2*Math.PI/T; return {v:om3*r, text:'ω = 2π/T = '+__cpFmt(om3)+' rad/s，v = ω·r = '+__cpFmt(om3*r)+' m/s'};
+}
 function calcTool(){
-              var __g1='';var __raw={};['m','v','r'].forEach(function(id){var el=document.getElementById(id);__raw[id]=el?String(el.value).trim():'';});
-              if(!__raw.m||!__raw.v||!__raw.r){__g1='请填写质量、线速度和半径';}
-              const m=num('m'), v=num('v'), r=num('r');
-              if(!__g1&&(!isFinite(m)||!isFinite(v)||!isFinite(r)||m<0||v<0||r<=0)){__g1='请输入有效的质量、非负线速度与正半径';}
+              var __g1='';var mode=(document.getElementById('inputMode')||{}).value||'v';
+              var fieldId=(mode==='v'?'v':mode==='omega'?'omega':mode==='rpm'?'rpm':'period');
+              var __raw={};['m',fieldId,'r'].forEach(function(id){var el=document.getElementById(id);__raw[id]=el?String(el.value).trim():'';});
+              if(!__raw.m||!__raw[fieldId]||!__raw.r){__g1='请填写质量、所选已知量（线速度/角速度/转速/周期）和半径';}
+              const m=num('m'), r=num('r');
+              if(!__g1&&(!isFinite(m)||!isFinite(r)||m<0||r<=0)){__g1='请输入有效的非负质量与正半径';}
+              var conv=__cpResolveVelocity();
+              const v=conv.v;
+              if(!__g1&&!isFinite(v)){__g1=conv.text||'所选已知量无效';}
+              if(!__g1&&v<0){__g1='线速度/角速度/转速/周期均不能为负';}
               if(__g1){ToolBox.setResult('result',__g1);return;}
             const F = m*v*v/r;
+            const omega=v/r;
             const T = v>0 ? (2*Math.PI*r/v).toFixed(4)+' s' : '未定义（v=0）';
             const __g2=dataGrid([ [F.toFixed(1)+' N', '向心力 F = mv²/r'],
                 [(m*v*v/r/9.80665).toFixed(4), '向心力 (kgf)'],
                 [(v*v/r).toFixed(4), '向心加速度 v²/r (m/s²)'],
-                [T, '圆周运动周期 T (s)']
+                [omega.toFixed(4)+' rad/s', '角速度 ω = v/r'],
+                [T, '圆周运动周期 T (s)'],
+                [conv.text, '输入换算']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('m').value = 2;
@@ -306,9 +353,10 @@ function __centripetal_forceNum(id){var e=document.getElementById(id);var v=e?pa
 function __centripetal_forceExtras(){
     function __centripetal_forceRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var m=num('m'), v=num('v'), r=num('r');
+    var m=num('m'), r=num('r');
+    var __conv=__cpResolveVelocity(); var v=__conv.v, omega=v/r;
     var F = m*v*v/r;
-    if (!isFinite(__centripetal_forceNum('m')) || !isFinite(__centripetal_forceNum('v')) || !isFinite(__centripetal_forceNum('r')) || m<0 || v<0 || r<=0) return;
+    if (!isFinite(__centripetal_forceNum('m')) || !isFinite(v) || !isFinite(__centripetal_forceNum('r')) || m<0 || v<0 || r<=0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#centripetal_forceTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -316,7 +364,9 @@ function __centripetal_forceExtras(){
             ['向心力 F = mv²/r', F.toFixed(1)+' N'],
             ['向心力 (kgf)', (m*v*v/r/9.80665).toFixed(4)],
             ['向心加速度 v²/r (m/s²)', (v*v/r).toFixed(4)],
+            ['角速度 ω = v/r', omega.toFixed(4)],
             ['圆周运动周期 T (s)', v>0?(2*Math.PI*r/v).toFixed(4):'未定义（v=0）'],
+            ['输入换算', __conv.text],
         ]
     });
     TBKit.history.record({m:__centripetal_forceRaw('m'), v:__centripetal_forceRaw('v'), r:__centripetal_forceRaw('r'), F:F});

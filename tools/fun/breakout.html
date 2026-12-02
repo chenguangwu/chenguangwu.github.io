@@ -170,7 +170,7 @@
 
     <div class="game-wrapper">
       <div class="game-board-area">
-        <canvas id="gameCanvas" width="480" height="560"></canvas>
+        <canvas id="gameCanvas" width="480" height="560" tabindex="0" aria-label="打砖块游戏区域，方向键或 A/D 移动挡板，空格发球或暂停"></canvas>
         <div class="mobile-controls">
           <button type="button" class="mobile-btn" id="btnLeft" ontouchstart="mobileDown('left')" ontouchend="mobileUp('left')" aria-label="向左移动" data-i18n-aria="tool.aria.move_left">◀</button>
           <button type="button" class="mobile-btn" id="btnRight" ontouchstart="mobileDown('right')" ontouchend="mobileUp('right')" aria-label="向右移动" data-i18n-aria="tool.aria.move_right">▶</button>
@@ -887,8 +887,15 @@ function gameOver(){
     }, 1500);
   }
 
-  // 键盘控制
-  document.addEventListener('keydown', function(e){
+  // 按键监听只挂在游戏画布上：画布获得焦点时才响应游戏按键，
+  // 不再在 document 上全局截获，避免妨碍正文方向键滚动、按钮空格激活与输入框输入。
+  function isControlTarget(t){
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+                 t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' ||
+                 t.isContentEditable);
+  }
+  canvas.addEventListener('keydown', function(e){
+    if(isControlTarget(e.target)) return;
     if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A'){ keys.left = true; useMouseControl = false; e.preventDefault(); }
     if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D'){ keys.right = true; useMouseControl = false; e.preventDefault(); }
     if(e.key === ' ' || e.key === 'Spacebar'){
@@ -899,7 +906,8 @@ function gameOver(){
     }
     if(e.key === 'Escape' && state.running){ togglePause(); e.preventDefault(); }
   });
-  document.addEventListener('keyup', function(e){
+  canvas.addEventListener('keyup', function(e){
+    if(isControlTarget(e.target)) return;
     if(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
     if(e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
   });

@@ -138,7 +138,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入基准地价或路线价，并设置年期、期日、容积率、区域与个别因素修正系数，自动计算修正后单位地价与总地价。">From base or route land price with term, date, FAR, zone and specific-factor coefficients compute the adjusted land price.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">基准地价系数修正（本页代码口径）：年期修正系数=(1−1÷(1+r)^t)÷(1−1÷(1+r)^M)，r 按用途取还原利率（住宅 5%、商业 6%、工业 5%、办公 5.5%），M 为法定最高年限（住宅 70/商业 40/工业 50/办公 50 年），t 为剩余年限（超出按 M 封顶）；修正后单位地价=基准地价×年期×期日×容积率×区域×个别×开发程度×其他修正连乘；总地价=单位地价×面积。校验：基准价、面积&gt;0 且年限≥1，否则提示「请输入有效的基准地价、土地面积与使用年限」并中止。判据：无固定分级，另列综合修正系数=修正后÷基准价供复核。</div>
+      <div class="formula-eq">基准地价系数修正（本页代码口径）：年期修正系数=(1−1÷(1+r)^t)÷(1−1÷(1+r)^M)，r 按用途取还原利率（住宅 5%、商业 6%、工业 5%、办公 5.5%），M 为法定最高年限（住宅 70/商业 40/工业 50/办公 50 年），t 为剩余年限，须为 1–M 之间的整数，超出上限或非整数直接提示并不参与计算；修正后单位地价=基准地价×年期×期日×容积率×区域×个别×开发程度×其他修正连乘；总地价=单位地价×面积。校验：基准价、面积&gt;0；各修正系数须为不小于 0 的有效数值，留空或为负均提示对应项目并中止，不按 0 静默代入。判据：无固定分级，另列综合修正系数=修正后÷基准价供复核。</div>
       <p class="formula-desc">输入基准地价或路线价，并设置年期、期日、容积率、区域与个别因素修正系数，自动计算修正后单位地价与总地价。</p>
     </div>
 
@@ -224,15 +224,28 @@
 var HKEY='tb_land_adjust_history';
 var MAX_TERM={residential:70,commercial:40,industrial:50,office:50};
 var R_RATE={residential:0.05,commercial:0.06,industrial:0.05,office:0.055};
-function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function rawNum(id){var el=document.getElementById(id);var s=el?String(el.value==null?'':el.value).trim():'';if(s==='')return NaN;return parseFloat(s);}
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
-  var bp=num('basePrice'),la=num('landArea'),term=Math.round(num('term'));
-  var dateF=num('dateFactor'),plotF=num('plotFactor'),regionF=num('regionFactor'),indF=num('individualFactor'),devF=num('devFactor'),othF=num('otherFactor');
+  var bp=rawNum('basePrice'),la=rawNum('landArea');
+  var dateF=rawNum('dateFactor'),plotF=rawNum('plotFactor'),regionF=rawNum('regionFactor'),indF=rawNum('individualFactor'),devF=rawNum('devFactor'),othF=rawNum('otherFactor');
   var use=document.getElementById('useType').value;
-  if(bp<=0||la<=0||term<1){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的基准地价、土地面积与使用年限。</p>';return;}
   var max=MAX_TERM[use],r=R_RATE[use];
-  term=Math.min(term,max);
+  var err='';
+  if(!isFinite(bp)||bp<=0){err='请输入有效的基准地价（大于 0）。';}
+  else if(!isFinite(la)||la<=0){err='请输入有效的土地面积（大于 0）。';}
+  else{
+    var termEl=document.getElementById('term'),termS=termEl?String(termEl.value==null?'':termEl.value).trim():'';
+    var term=parseFloat(termS);
+    if(termS===''||!isFinite(term)||!Number.isInteger(term)||term<1){err='请输入 1 至 '+max+' 之间的整数使用年限。';}
+    else if(term>max){err='剩余使用年限不能超过该用途法定最高 '+max+' 年。';}
+  }
+  if(!err){
+    var facs=[[dateF,'期日修正系数'],[plotF,'容积率修正系数'],[regionF,'区域因素修正系数'],[indF,'个别因素修正系数'],[devF,'开发程度修正系数'],[othF,'其他修正系数']];
+    for(var fi=0;fi<facs.length;fi++){if(!isFinite(facs[fi][0])||facs[fi][0]<0){err='请填写有效的「'+facs[fi][1]+'」（不小于 0）。';break;}}
+  }
+  if(err){document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+err+'</p>';return;}
+  term=parseInt(String(document.getElementById('term').value).trim(),10);
   // 年期修正系数
   var termF=(1-1/Math.pow(1+r,term))/(1-1/Math.pow(1+r,max));
   var adjusted=bp*termF*dateF*plotF*regionF*indF*devF*othF;

@@ -314,6 +314,33 @@ function factorize(n){
   return factors;
 }
 
+function __primeT(zh,en){ return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn()) ? en : zh; }
+function __primeRenderList(primes, label){
+  window.__primeFullList = {label: label, values: primes};
+  var shown = primes.slice(0, 5000);
+  var html = '<div class="prime-list" style="margin-top:12px;">' + shown.map(function(p){ return '<span class="prime-chip">' + p + '</span>'; }).join('');
+  if(primes.length > 5000) html += '<span class="prime-chip">…</span>';
+  html += '</div>';
+  if(primes.length > 5000){
+    html += '<p style="margin-top:10px;font-size:13px;color:var(--text-secondary);">' + __primeT('列表较长：仅渲染前 5000 个，共 ' + primes.length + ' 个；点击按钮可下载完整 CSV，页面不会一次性生成全部节点。', 'Long list: only the first 5000 of ' + primes.length + ' primes are rendered; download the full CSV instead of generating every node at once.') + '</p>';
+  }
+  html += '<button class="btn" type="button" style="margin-top:8px;" onclick="__primeDownloadList()">' + __primeT('下载全部 CSV（' + primes.length + ' 行）', 'Download full CSV (' + primes.length + ' rows)') + '</button>';
+  return html;
+}
+function __primeDownloadList(){
+  var pack = window.__primeFullList;
+  if(!pack || !pack.values || !pack.values.length) return;
+  var lines = ['index,prime'];
+  for(var i = 0; i < pack.values.length; i++) lines.push((i + 1) + ',' + pack.values[i]);
+  var blob = new Blob([lines.join('\n')], {type: 'text/csv;charset=utf-8'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'primes-' + pack.values.length + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
 function fmtTime(ms){
   if(ms < 1) return ms.toFixed(3) + ' ms';
   if(ms < 1000) return ms.toFixed(2) + ' ms';
@@ -370,10 +397,10 @@ function run(){
       if(isNaN(from) || isNaN(to) || from > to || to > 10000000){ big.textContent = to > 10000000 ? __rangeTooLarge() : ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid range":"请输入有效范围"); const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h4; return; }
       const primes = sieve(to).filter(p => p >= from);
       const t1 = performance.now();
-      big.textContent = `共 ${primes.length} 个素数`;
+      big.textContent = __primeT(`共 ${primes.length} 个素数`, `${primes.length} primes found`);
       big.className = 'big-result';
       let html = `<div class="stat-row"><div class="stat-item"><div class="v">${fmtTime(t1-t0)}</div><div class="l">筛法耗时</div></div><div class="stat-item"><div class="v">${to - from + 1}</div><div class="l">区间总数</div></div><div class="stat-item"><div class="v">${primes.length > 0 ? primes[0] : '-'}</div><div class="l">最小素数</div></div><div class="stat-item"><div class="v">${primes.length > 0 ? primes[primes.length-1] : '-'}</div><div class="l">最大素数</div></div></div>`;
-      html += `<div class="prime-list" style="margin-top:12px;">${primes.slice(0, 5000).map(p => `<span class="prime-chip">${p}</span>`).join('')}${primes.length > 5000 ? '<span class="prime-chip">…</span>' : ''}</div>`;
+      html += __primeRenderList(primes, `区间 ${from}–${to}`);
       const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h5;
       break;
     }
@@ -384,10 +411,10 @@ function run(){
       const primes = sieve(limit).slice(0, n);
       const t1 = performance.now();
       if(primes.length < n){ big.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Increase the range":"请增大范围"); return; }
-      big.textContent = `第 ${n} 个：${primes[n-1]}`;
+      big.textContent = __primeT(`第 ${n} 个：${primes[n-1]}`, `Prime #${n}: ${primes[n-1]}`);
       big.className = 'big-result';
       let html = `<div class="stat-row"><div class="stat-item"><div class="v">${fmtTime(t1-t0)}</div><div class="l">耗时</div></div><div class="stat-item"><div class="v">${primes[n-1]}</div><div class="l">最大值</div></div><div class="stat-item"><div class="v">${primes[0]}</div><div class="l">最小值</div></div></div>`;
-      html += `<div class="prime-list" style="margin-top:12px;">${primes.map(p => `<span class="prime-chip">${p}</span>`).join('')}</div>`;
+      html += __primeRenderList(primes, `前 ${n} 个素数`);
       const __h7=html;if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){detail.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detail.innerHTML=__h7;
       break;
     }
@@ -420,11 +447,12 @@ function run(){
       const __h13=`${n} = <span class="prime-yes">${expr}</span>`;if((typeof __h13==='number'&&!isFinite(__h13))||/Infinity/.test(String(__h13))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h13)){big.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}big.innerHTML=__h13;
       big.className = 'big-result';
       let html = `<div class="stat-row"><div class="stat-item"><div class="v">${fmtTime(t1-t0)}</div><div class="l">耗时</div></div><div class="stat-item"><div class="v">${factors.length}</div><div class="l">质因数个数</div></div><div class="stat-item"><div class="v">${Object.keys(counts).length}</div><div class="l">不同素数</div></div><div class="stat-item"><div class="v">${factors[factors.length-1]}</div><div class="l">最大素因子</div></div></div>`;
-      html += '<div style="margin-top:12px;"><div class="factor-line"><strong>分解过程：</strong></div>';
+      html += '<div style="margin-top:12px;"><div class="factor-line"><strong>'+__primeT('分解过程：','Factorization steps:')+'</strong></div>';
       let cur = n, steps = [];
       for(const f of factors){
-        cur = cur / f;
-        steps.push(`${n} ÷ ${f} = ${cur % 1 === 0 ? cur : cur.toFixed(0)}`);
+        const next = cur / f;
+        steps.push(`${cur} ÷ ${f} = ${next}`);
+        cur = next;
         if(cur === 1) break;
       }
       html += steps.map(s => `<div class="factor-line">${s}</div>`).join('') + '</div>';

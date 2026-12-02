@@ -559,7 +559,7 @@
     </a>
     <a href="riddle-generator.html" class="related-tool-card">
       <span class="rt-icon">✨</span>
-      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从题库随机出题或按关键词生成谜语，附答案可切换显示，适合聚会互动与语文趣味，纯前端出题可重复游玩</span></span>
+      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从内置固定题库按分类或关键词筛选后随机抽题，附答案可切换显示，适合聚会互动与语文趣味，纯前端抽题可重…</span></span>
     </a>
     <a href="generator-3.html" class="related-tool-card">
       <span class="rt-icon">🧩</span>
@@ -635,6 +635,7 @@
   let timerInterval = null;
   let seconds = 0;
   let gameWon = false;
+  let gameSeq = 0; // 局次标识：隔离上一局延迟触发的胜利弹窗回调
   let selectedCard = null; // { source: 'tableau'|'waste'|'foundation', col: number, idx: number, cards: [] }
   let dragState = null; // for drag operations
 
@@ -679,7 +680,7 @@
       waste: waste.map(cloneCard),
       foundations: foundations.map(f => f.map(cloneCard)),
       tableau: tableau.map(col => col.map(cloneCard)),
-      moves, score, seconds
+      moves, score
     };
   }
 
@@ -690,7 +691,6 @@
     tableau = state.tableau;
     moves = state.moves;
     score = state.score;
-    seconds = state.seconds;
     selectedCard = null;
     dragState = null;
     updateUI();
@@ -700,6 +700,7 @@
   function newGame() {
     closeWin();
     stopTimer();
+    gameSeq++; // 使上一局 pending 的胜利弹窗回调失效
     const deck = shuffle(createDeck());
     stock = [];
     waste = [];
@@ -912,6 +913,12 @@
 
   // Undo
   function undo() {
+    if (gameWon) {
+      var __enWon = false;
+      try { __enWon = TBKit.util.isEn(); } catch (e) {}
+      ToolBox.showToast(i18nText('toast.msgWonUndo', __enWon ? 'This round is over; undo is not allowed.' : '本局已结束，无法撤销'), 'info');
+      return;
+    }
     if (moveHistory.length === 0) {
       ToolBox.showToast(i18nText('toast.msg482'), 'info');
       return;
@@ -1016,7 +1023,9 @@ function checkWin() {
     if (foundations.every(f => f.length === 13)) {
       gameWon = true;
       stopTimer();
+      const seq = gameSeq;
       setTimeout(() => {
+        if (gameSeq !== seq) return; // 新局已开始，丢弃上一局的延迟弹窗
         const m = Math.floor(seconds / 60);
         const s = seconds % 60;
         document.getElementById('winMsg').textContent =

@@ -139,7 +139,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">A = ½|Σ(xᵢyᵢ₊₁ − xᵢ₊₁yᵢ)|。</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">A = ½|Σ[x(i)·y(i+1) − x(i+1)·y(i)]|（鞋带公式，顶点按顺序输入、首尾自动闭合）</div>
+      <div class="formula-eq">A = ½|Σ[x(i)·y(i+1) − x(i+1)·y(i)]|（鞋带公式，顶点按顺序输入、首尾自动闭合）；计算前先把各顶点平移到以首点为原点的局部坐标系再求和，避免大坐标小宗地直接对绝对坐标相乘相减时发生浮点消减而面积失真。坐标单位与成果单位一致（米 → 平方米）。</div>
       <p class="formula-desc">A = ½|Σ(xᵢyᵢ₊₁ − xᵢ₊₁yᵢ)|。</p>
     </div>
 
@@ -203,8 +203,9 @@
     <div class="tool-notes">
       <div class="tool-notes-title">📌 计算说明</div>
       <ul>
-        <li>鞋带公式自动闭合多边形。</li>
+        <li>鞋带公式自动闭合多边形；X、Y 列表须等长、一一对应，至少 3 个有效顶点，空项或非数值会被拦截并指出序号。</li>
         <li>1 亩 ≈ 666.67 m²。</li>
+        <li>大坐标（如高斯投影坐标）配小宗地时，先平移到首点局部原点再求和。实测：四点 (1000000000,1000000000)、(1000000001,1000000000)、(1000000001,1000000001)、(1000000000,1000000001) 围成 1 m² 正方形，直接对绝对坐标求和得 0 m²，平移后得 1.00 m²。</li>
       </ul>
     </div>
   </div>
@@ -255,15 +256,70 @@ function __svReq(id,label,minN){
   return '<p style="color:var(--danger)">⚠ '+(en?'Please fill in "'+label+'" before calculating.':'请填写「'+label+'」后再计算。')+'</p>';
 }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __acEn(){return (typeof TBKit!=='undefined'&&TBKit.util.isEn());}
+function __acCross(a,b,c){return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);}
+function __acSegInt(a,b,c,d){
+  var o1=__acCross(c,d,a),o2=__acCross(c,d,b),o3=__acCross(a,b,c),o4=__acCross(a,b,d);
+  var neg=function(v){return v<-1e-9;},pos=function(v){return v>1e-9;};
+  return ((neg(o1)&&pos(o2))||(pos(o1)&&neg(o2)))&&((neg(o3)&&pos(o4))||(pos(o3)&&neg(o4)));
+}
+function __acParseList(raw){
+  var items=String(raw==null?'':raw).split(',');
+  var vals=[];
+  for(var i=0;i<items.length;i++){
+    var t=items[i].trim();
+    if(t==='')return {ok:false, idx:i+1};
+    var v=Number(t);
+    if(!isFinite(v))return {ok:false, idx:i+1};
+    vals.push(v);
+  }
+  return {ok:true, vals:vals};
+}
+function __acValidate(){
+  var en=__acEn();
+  var xp=__acParseList(document.getElementById('xs').value);
+  var yp=__acParseList(document.getElementById('ys').value);
+  var issues=[];
+  if(!xp.ok){issues.push(en?'X coordinate list: item '+xp.idx+' is empty or not a number.':'X 坐标第 '+xp.idx+' 项为空或非数值，请检查。');return {n:0,pts:[],issues:issues,s:0,area:0};}
+  if(!yp.ok){issues.push(en?'Y coordinate list: item '+yp.idx+' is empty or not a number.':'Y 坐标第 '+yp.idx+' 项为空或非数值，请检查。');return {n:0,pts:[],issues:issues,s:0,area:0};}
+  if(xp.vals.length!==yp.vals.length){issues.push(en?'X list has '+xp.vals.length+' item(s) but Y list has '+yp.vals.length+'; every vertex must have one X and one Y.':'X 坐标 '+xp.vals.length+' 项、Y 坐标 '+yp.vals.length+' 项，每个顶点须有一一对应的 X、Y 坐标。');return {n:0,pts:[],issues:issues,s:0,area:0};}
+  var n=xp.vals.length;
+  if(n<3){issues.push(en?'Enter at least 3 valid coordinate pairs.':'请至少输入 3 组有效坐标。');return {n:n,pts:[],issues:issues,s:0,area:0};}
+  var xsRaw=xp.vals, ysRaw=yp.vals;
+  var pts=[];for(var i=0;i<n;i++)pts.push([xsRaw[i],ysRaw[i]]);
+  // 重复顶点（含首尾重复录入）
+  for(var a=0;a<n;a++){for(var b=a+1;b<n;b++){
+    if(Math.abs(pts[a][0]-pts[b][0])<1e-9&&Math.abs(pts[a][1]-pts[b][1])<1e-9){
+      issues.push(en?'Duplicate vertex: point '+(a+1)+' coincides with point '+(b+1)+'; remove the repeated point.':'存在重复顶点：第 '+(a+1)+' 点与第 '+(b+1)+' 点重合，请删除重复点。');
+    }
+  }}
+  var s=0,ox=pts[0][0],oy=pts[0][1];
+  for(var e=0;e<n;e++){var f=(e+1)%n;s+=(pts[e][0]-ox)*(pts[f][1]-oy)-(pts[f][0]-ox)*(pts[e][1]-oy);}
+  var area=Math.abs(s)/2;
+  if(area<=1e-6){issues.push(en?'Degenerate boundary: vertices are collinear or repeated; the shoelace area is 0 and cannot be used as a valid parcel boundary.':'退化边界：顶点共线或重复，鞋带面积为 0，不能作为有效宗地边界。');}
+  // 非相邻边相交 ⇒ 自交多边形
+  for(var i2=0;i2<n;i2++){var j2=(i2+1)%n;
+    for(var k2=i2+2;k2<n;k2++){var l2=(k2+1)%n;
+      if(i2===0&&k2===n-1)continue;
+      if(__acSegInt(pts[i2],pts[j2],pts[k2],pts[l2])){
+        issues.push(en?'Boundary may self-intersect: non-adjacent edges cross; the shoelace area is an algebraic sum of directed areas and cannot be used directly as the parcel area. Check the vertex order.':'边界可能自交：非相邻边相交，鞋带面积是各有向面积的代数和，不能直接作为宗地面积，请检查顶点顺序。');
+        break;
+      }
+    }
+    if(issues.some(function(x){return x.indexOf('自交')>=0||x.indexOf('self-intersect')>=0;}))break;
+  }
+  return {n:n,pts:pts,issues:issues,s:s,area:area};
+}
+function __acRawEmpty(id){var e=document.getElementById(id);return String(e&&e.value==null?'':e.value).trim()==='';}
 function calcTool(){
-            var __bad=__svReq('xs','X 坐标 (逗号分隔)',3)||__svReq('ys','Y 坐标 (逗号分隔)',3);
-            if(__bad){ToolBox.setResult('result',__bad);return;}
-            const xs=document.getElementById('xs').value.split(',').map(Number);
-            const ys=document.getElementById('ys').value.split(',').map(Number);
-            // 与下方明细一致：只取 X/Y 的公共长度，并平移到首点局部坐标
-            const n=Math.min(xs.length,ys.length); if(n<3){ToolBox.setResult('result','<p style="color:var(--danger)">请至少输入 3 组有效坐标。</p>');return;}
-            let s=0; const ox=xs[0],oy=ys[0];
-            for(let i=0;i<n;i++){const j=(i+1)%n;s+=(xs[i]-ox)*(ys[j]-oy)-(xs[j]-ox)*(ys[i]-oy);}
+            var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+            if(__acRawEmpty('xs')||__acRawEmpty('ys')){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+(__EN?'Please enter the X and Y coordinate lists.':'请填写 X、Y 坐标列表后再计算。')+'</p>');return;}
+            var v=__acValidate();
+            if(v.issues.length){
+              var __msg=v.issues.map(function(t){return '<p style="color:var(--danger);margin:4px 0;">⚠ '+t.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</p>';}).join('');
+              ToolBox.setResult('result',__msg);return;
+            }
+            const xs=v.pts.map(function(p){return p[0];}),ys=v.pts.map(function(p){return p[1];}),n=v.n,s=v.s;
             const __g1=dataGrid([
                 [(Math.abs(s)/2).toFixed(2),'面积 (m²)'],
                 [(Math.abs(s)/2/666.67).toFixed(4),'面积 (亩)']
@@ -287,8 +343,10 @@ function __acExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.expo
 function __acExtras(){
     if(typeof TBKit==='undefined')return;
     try{
-        var xs=__acList(document.getElementById('xs').value), ys=__acList(document.getElementById('ys').value);
-        var n=Math.min(xs.length,ys.length);
+        var __v=__acValidate();
+        if(__v.issues.length){['acChart','acTable','acDiff'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});return;}
+        var xs=__v.pts.map(function(p){return p[0];}), ys=__v.pts.map(function(p){return p[1];});
+        var n=__v.n;
         if(n<3)return;
         var s=0,i;
         // 平移到首点局部坐标，避免大坐标小地块的浮点消减
@@ -356,7 +414,7 @@ else document.addEventListener("DOMContentLoaded", __acBoot);
 <li>CAD/RTK 坐标直接代入。</li>
 </ul>
 <div class="dd-example"><div class="dd-ex-title">坐标代入</div><div class="dd-ex-body">已知点 A(0,0) B(120,0) C(120,60) D(0,60) → 面积=120×60=7200 m²=10.8 亩，与鞋带一致。</div></div>
-<div class="dd-example"><div class="dd-ex-title">精度</div><div class="dd-ex-body">坐标法只依赖点位精度，比逐边丈量少累积，故正式面积以坐标法为准。</div></div>
+<div class="dd-example"><div class="dd-ex-title">精度</div><div class="dd-ex-body">坐标法只依赖点位精度，比逐边丈量少累积，故正式面积以坐标法为准。大坐标小宗地先平移到局部原点再做鞋带求和：1 m² 正方形置于 1×10⁹ 坐标处，绝对坐标直接相减会消减为 0 m²，平移后稳定得到 1.00 m²。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>坐标法和鞋带一样？</dt><dd>数学等价，都是多边形有向面积；坐标法便于直接套 RTK 成果。</dd>

@@ -80,7 +80,30 @@
 
 <script src="/js/tool-kit.js" defer></script>
 <!-- TOOLBOX-TOOL-KIT -->
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"补偿角能直接输进机器吗？","acceptedAnswer":{"@type":"Answer","text":"不能。补偿只是试切前的参考调整，不是设备设定指令；实际偏差随锯条、材料、进给与设备状态变化，须按设备手册试切确认。"}},{"@type":"Question","name":"为什么圆锯不显示跑偏量？","acceptedAnswer":{"@type":"Answer","text":"圆锯与斜切锯锯片刚性好，曲线锯的窄条跑偏模型不适用。页面显示“模型未计入”，不表示实际一定无跑偏。"}}]}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "补偿角能直接输进机器吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不能。补偿只是试切前的参考调整，不是设备设定指令；实际偏差随锯条、材料、进给与设备状态变化，须按设备手册试切确认。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么圆锯不显示跑偏量？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "圆锯与斜切锯锯片刚性好，曲线锯的窄条跑偏模型不适用；未填实测跑偏时页面显示“模型未计入”，不代表实际一定无跑偏；若填入试切实测跑偏，则按实测值估算补偿并提示复核。"
+      }
+    }
+  ]
+}
+</script>
 <meta property="og:site_name" content="ToolBox">
 <meta name="theme-color" content="#FF6B35">
 </head>
@@ -285,6 +308,18 @@ var th=num('v0'),t=num('v1'),saw=document.getElementById('v2').value,blade=docum
   var compDeg=bevelLen>0?Math.atan(drift/bevelLen)*180/Math.PI:0; // 补偿角 °
   var reach=v5Raw===''?SAW_REACH[saw]:measReach;
   var reachSource=v5Raw===''?'参考值':'实测';
+  var useMeasured=v6Raw!=='';
+  var compRowZh,compRowEn;
+  if(saw==='jigsaw'){
+    compRowZh='<tr><td>建议补偿角</td><td><strong>+'+compDeg.toFixed(2)+'°</strong></td><td>跑偏使实际角偏小，建议将底板调大 '+compDeg.toFixed(2)+'°</td></tr>';
+    compRowEn='<tr><td>Suggested compensation</td><td>+'+compDeg.toFixed(2)+'°</td><td>estimate only; confirm by test cut</td></tr>';
+  }else if(useMeasured){
+    compRowZh='<tr><td>建议补偿角</td><td><strong>+'+compDeg.toFixed(2)+'°</strong></td><td>按试切实测跑偏 '+measDrift.toFixed(2)+' mm 估算；曲线锯模型未计入，仅供试切复核，不作设备设定保证</td></tr>';
+    compRowEn='<tr><td>Suggested compensation</td><td>+'+compDeg.toFixed(2)+'°</td><td>estimated from test-cut drift '+measDrift.toFixed(2)+' mm; jigsaw model not applied; confirm by another test cut, not a machine guarantee</td></tr>';
+  }else{
+    compRowZh='<tr><td>建议补偿角</td><td>0°</td><td>曲线锯跑偏模型未计入；0° 仅表示未套用模型，不代表实际无跑偏，仍须试切确认</td></tr>';
+    compRowEn='<tr><td>Suggested compensation</td><td>0°</td><td>jigsaw drift model not applied; 0° means the model is not used, not that there is no drift; confirm by test cut</td></tr>';
+  }
   var warnings=[];
   if(bevelLen>reach){warnings.push('刃口行程 '+bevelLen.toFixed(1)+'mm 超过'+SAW_NAME[saw]+'可用切深 '+reach.toFixed(1)+'mm（'+reachSource+'），无法一次切透，请改用更长锯条或分多次切削');}
   if(saw==='jigsaw'&&th>45){warnings.push('大角度斜切（&gt;45°）曲线锯极易跑偏，建议改用圆锯并夹持导轨');}
@@ -303,15 +338,17 @@ var th=num('v0'),t=num('v1'),saw=document.getElementById('v2').value,blade=docum
     '<tr><td>刃口行程（切面长）</td><td>'+bevelLen.toFixed(2)+' mm</td><td>t/cosθ = '+t+'/cos('+th.toFixed(1)+'°)</td></tr>'+
     '<tr><td>'+SAW_NAME[saw]+'可用切深</td><td>'+reach.toFixed(1)+' mm（'+reachSource+'）</td><td>超过则无法一次切透</td></tr>'+
     '<tr><td>锯条跑偏量</td><td>'+drift.toFixed(2)+' mm</td><td>'+driftSource+(v6Raw===''&&saw==='jigsaw'?'：K×锯条系数×行程×sinθ':'')+'</td></tr>'+
-    (saw==='jigsaw'?'<tr><td>建议补偿角</td><td><strong>+'+compDeg.toFixed(2)+'°</strong></td><td>跑偏使实际角偏小，建议将底板调大 '+compDeg.toFixed(2)+'°</td></tr>':'<tr><td>建议补偿角</td><td>0°</td><td>无需补偿</td></tr>')+
+    compRowZh+
   '</tbody></table>';
   // 斜切剖面示意
   html+='<h3 style="margin:14px 0 4px;">斜切剖面示意</h3>'+bevelSVG(t,th,chamferW,bevelLen);
   // 补偿建议
   if(saw==='jigsaw'){
     html+='<div class="tip-box tip-info" style="margin-top:8px;">🔧 曲线锯斜切建议：① 关闭或降低轨道摆动；② 选用'+BLADE_NAME[blade]+'；③ 沿导轨靠山进给，慢速匀速；④ 试切确认后，可参考将底板调大为 '+(th+compDeg).toFixed(2)+'° 以抵消跑偏（'+compDeg.toFixed(2)+'°）；这是估算建议，不是设备设定指令，须按设备手册与试件复核。</div>';
+  }else if(useMeasured){
+    html+='<div class="tip-box tip-info" style="margin-top:8px;">🔧 '+SAW_NAME[saw]+'按试切实测跑偏 '+measDrift.toFixed(2)+' mm 估算补偿角 +'+compDeg.toFixed(2)+'°；曲线锯跑偏模型未计入，实测值来自试件，仅供复核，仍须再次试切确认，不能当作设备设定保证。</div>';
   }else{
-    html+='<div class="tip-box tip-success" style="margin-top:8px;">✅ '+SAW_NAME[saw]+'模型按刚性锯片不计跑偏，可直接按 '+th.toFixed(1)+'° 初设；仍建议试切确认，不能把模型值当作设备保证。注意夹持工件与导轨。</div>';
+    html+='<div class="tip-box tip-success" style="margin-top:8px;">✅ '+SAW_NAME[saw]+'不套用曲线锯跑偏模型，可按 '+th.toFixed(1)+'° 初设；模型未计入不代表实际无跑偏，仍建议试切确认，注意夹持工件与导轨。</div>';
   }
   if(warnings.length){warnings.forEach(function(w){html+='<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ '+w+'</div>';});}
   // 复合斜切/倒角换算表
@@ -332,8 +369,9 @@ var th=num('v0'),t=num('v1'),saw=document.getElementById('v2').value,blade=docum
       '<tr><td>Blade travel</td><td>'+bevelLen.toFixed(2)+' mm</td><td>t/cosθ</td></tr>'+
       '<tr><td>Available depth</td><td>'+reach.toFixed(1)+' mm ('+reachEn+')</td><td>travel beyond this cannot cut through in one pass</td></tr>'+
       '<tr><td>Blade drift</td><td>'+drift.toFixed(2)+' mm</td><td>'+driftEn+'</td></tr>'+
-      '<tr><td>Suggested compensation</td><td>+'+compDeg.toFixed(2)+'°</td><td>estimate only; confirm by test cut</td></tr></tbody></table>'+
+      compRowEn+'</tbody></table>'+
       '<h3 style="margin:14px 0 4px;">Compound miter / bevel table (crown angle S='+S.toFixed(0)+'°)</h3>'+compoundTableEn(S)+
+      (saw!=='jigsaw'?'<div class="tip-box '+(useMeasured?'tip-info':'tip-success')+'" style="margin-top:8px;">'+(useMeasured?'🔧 '+sawEn+': compensation estimated from test-cut drift '+measDrift.toFixed(2)+' mm (+'+compDeg.toFixed(2)+'°); jigsaw model not applied; confirm by another test cut, not a machine guarantee.':'✅ '+sawEn+' does not use the jigsaw drift model; start from '+th.toFixed(1)+'°. "Not modelled" does not mean zero drift; confirm by test cut and clamp the workpiece and guide.')+'</div>':'')+
       (warnings.length?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠ One or more geometry/device warnings were triggered; check travel, angle and machine limits.</div>':'')+
       '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Geometry and empirical drift are kept separate: geometry can be used for layout, while drift/compensation is only an initial estimate. Confirm with the machine manual, a test cut and safety rules; do not set a machine from this page alone.</p>';
   }else{
@@ -412,12 +450,12 @@ function copyRes(){
   ToolBox.copyText(text);
 }
 function resetAll(){
-  var d={v0:30,v1:18,v2:'jigsaw',v3:'standard',v4:45};
+  var d={v0:30,v1:18,v2:'jigsaw',v3:'standard',v4:45,v5:'',v6:''};
   for(var k in d){document.getElementById(k).value=d[k];}
   ['v0','v1','v4'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();ToolBox.showToast(i18nText() ,'info');
 }
-function snap(){var o={};['v0','v1','v2','v3','v4'].forEach(function(id){o[id]=document.getElementById(id).value;});return o;}
+function snap(){var o={};['v0','v1','v2','v3','v4','v5','v6'].forEach(function(id){o[id]=document.getElementById(id).value;});return o;}
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_jigsawangle';}}
 function saveHistory(){
   if(window.__histRestoring)return;
@@ -448,7 +486,7 @@ function restoreHistory(idx){
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var h=list[idx];if(!h)return;
-    window.__histRestoring=true;try{['v0','v1','v2','v3','v4'].forEach(function(id){document.getElementById(id).value=h.s[id];});
+    window.__histRestoring=true;try{['v0','v1','v2','v3','v4','v5','v6'].forEach(function(id){document.getElementById(id).value=(h.s[id]==null?'':h.s[id]);});
     calc();}finally{window.__histRestoring=false;}ToolBox.showToast(i18nText() ,'info');
   }catch(e){}
 }
@@ -512,6 +550,7 @@ function __angle_1Render(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
+                ['v5','v6'].forEach(function(id){var e=document.getElementById(id);if(e)e.value=(rec[id]==null?'':rec[id]);});
                 calc();
             }catch(e2){}
             __angle_1_skip=false;
@@ -615,11 +654,11 @@ else document.addEventListener('DOMContentLoaded', __angle_1Boot);
 <li>设备能力核对：可填实测可用切深与试切跑偏量，优先用实测值；留空才用参考/经验模型。</li>
 <li>复合斜切换算：把冠角与墙角转角换算成锯台斜切角与倒角角，作为试切起点。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">斜切示例（30° / 板厚 18 mm / 曲线锯）</div><div class="dd-ex-body">板面倒角宽 = 18×tan30° = 10.39 mm；刃口行程 = 18/cos30° = 20.78 mm；经验跑偏 = 0.04×1.0×20.78×sin30° ≈ 0.42 mm，补偿角 ≈ atan(0.42/20.78) = 1.15°。若实测可用切深 100 mm、试切跑偏 1 mm，则结果改用实测值；若行程超过实测切深，提示无法一次切透。圆锯/斜切锯不套用曲线锯跑偏模型，显示“模型未计入”。</div></div>
+<div class="dd-example"><div class="dd-ex-title">斜切示例（30° / 板厚 18 mm / 曲线锯）</div><div class="dd-ex-body">板面倒角宽 = 18×tan30° = 10.39 mm；刃口行程 = 18/cos30° = 20.78 mm；经验跑偏 = 0.04×1.0×20.78×sin30° ≈ 0.42 mm，补偿角 ≈ atan(0.42/20.78) = 1.15°。若实测可用切深 100 mm、试切跑偏 1 mm，则结果改用实测值；若行程超过实测切深，提示无法一次切透。圆锯/斜切锯未填实测时显示“模型未计入”；填了试切实测跑偏则按实测估算补偿并提示复核。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>补偿角能直接输进机器吗？</dt><dd>不能。补偿只是试切前的参考调整，不是设备设定指令；实际偏差随锯条、材料、进给与设备状态变化，须按设备手册试切确认。</dd>
-<dt>为什么圆锯不显示跑偏量？</dt><dd>圆锯与斜切锯锯片刚性好，曲线锯的窄条跑偏模型不适用。页面显示“模型未计入”，不表示实际一定无跑偏。</dd>
+<dt>为什么圆锯不显示跑偏量？</dt><dd>圆锯与斜切锯锯片刚性好，曲线锯的窄条跑偏模型不适用；未填实测跑偏时页面显示“模型未计入”，不代表实际一定无跑偏；若填入试切实测跑偏，则按实测值估算补偿并提示复核。</dd>
 </dl>
 </div>
 </section>

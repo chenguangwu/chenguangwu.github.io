@@ -457,7 +457,8 @@ function onVfChange(){
 
 function getVf(){
   const sel=document.getElementById('vf').value;
-  if(sel==='custom')return parseFloat(document.getElementById('vfCustom').value)||2.2;
+  if(sel==='custom')return parseFloat(document.getElementById('vfCustom').value); // 空值/0 返回 NaN，由 calc 报错，不再静默用 2.2V
+  if(sel===''){const opt=document.querySelector('#vf option[selected]');return opt?parseFloat(opt.value):2.2;}
   return parseFloat(sel);
 }
 
@@ -469,31 +470,41 @@ const E_SERIES={
   0.2:[1.0,1.5,2.2,3.3,4.7,6.8]
 };
 
-function nearestStdR(v,tol){
+function nearestStdR(v,tol,notBelow){
   if(v<=0)return 0;
-  let best=Infinity,bestR=v;
+  let best=Infinity,bestR=null;
   const series=E_SERIES[tol]||E_SERIES[0.05];
   for(let decade=-1;decade<9;decade++){
     const mult=Math.pow(10,decade);
     for(const base of series){
       const r=base*mult;
+      if(notBelow && r<v-1e-12) continue; // 推荐标准值不得低于理论阻值，避免电流超过设定
       const diff=Math.abs(r-v);
       if(diff<best){best=diff;bestR=r;}
     }
   }
-  return bestR;
+  return bestR==null?v:bestR;
 }
 
 function fmtR(v){
-  if(v>=1e6)return (v/1e6).toFixed(2)+' MΩ';
-  if(v>=1000)return (v/1000).toFixed(2)+' kΩ';
-  return v.toFixed(1)+' Ω';
+  if(!isFinite(v))return '—';
+  if(v>=1e6)return (v/1e6).toFixed(3)+' MΩ';
+  if(v>=1000)return (v/1000).toFixed(3)+' kΩ';
+  if(v>=1)return v.toFixed(2)+' Ω';
+  return (v*1000).toPrecision(4)+' mΩ'; // 小阻值不再显示成 0.0 Ω
 }
 
 function fmtP(v){
-  if(v>=1)return v.toFixed(2)+' W';
-  if(v>=0.001)return (v*1000).toFixed(1)+' mW';
-  return (v*1e6).toFixed(0)+' μW';
+  if(!isFinite(v))return '—';
+  if(v>=1)return v.toFixed(3)+' W';
+  if(v>=0.001)return (v*1000).toFixed(2)+' mW';
+  return (v*1e6).toPrecision(3)+' μW';
+}
+function fmtI(a){
+  if(!isFinite(a))return '—';
+  if(a>=1)return (a*1000).toFixed(2)+' mA';
+  if(a>=0.001)return (a*1000).toPrecision(4)+' mA';
+  return (a*1e6).toPrecision(3)+' μA';
 }
 
 function getLedName(vf){
@@ -519,17 +530,23 @@ function getLedEmoji(vf){
 }
 
 function calc(){
-  const vs=parseFloat(document.getElementById('vs').value)*parseFloat(document.getElementById('vsUnit').value);
-  const ifVal=parseFloat(document.getElementById('if').value)*parseFloat(document.getElementById('ifUnit').value);
+  const __vsU=parseFloat(document.getElementById('vsUnit').value);
+  const __ifU=parseFloat(document.getElementById('ifUnit').value);
+  const vs=parseFloat(document.getElementById('vs').value)*(isFinite(__vsU)?__vsU:1);
+  const ifVal=parseFloat(document.getElementById('if').value)*(isFinite(__ifU)?__ifU:0.001);
   const vf=getVf();
   const __ledCountRaw=String(document.getElementById('count').value).trim();
-  const count=parseInt(__ledCountRaw);
-  const tol=parseFloat(document.getElementById('tolerance').value);
-  const __ledBad=(!Number.isFinite(vs)||vs<=0||!Number.isFinite(ifVal)||ifVal<=0||!Number.isFinite(vf)||vf<=0||__ledCountRaw===''||!Number.isFinite(count)||count<1||count>50);
+  const count=Number(__ledCountRaw);
+  const __tolRaw=parseFloat(document.getElementById('tolerance').value);
+  const tol=isFinite(__tolRaw)?__tolRaw:0.05;
+  const __ledBad=(!Number.isFinite(vs)||vs<=0||!Number.isFinite(ifVal)||ifVal<=0||!Number.isFinite(vf)||vf<=0||__ledCountRaw===''||!Number.isInteger(count)||count<1||count>50);
   if(__ledBad){
-    var __ledMsg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Please enter a valid supply voltage, forward current and LED count (1–50) before calculating.':'请填写有效的电源电压、正向电流与 LED 数量（1–50）后再计算。';
+    var __ledMsg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())
+      ?'Please enter valid supply voltage, forward current, an integer LED count from 1 to 50, and a positive forward voltage before calculating.'
+      :'请填写有效的电源电压、正向电流、1–50 的整数 LED 数量，以及大于 0 的正向压降后再计算。';
     ['resR','resStd','resP','resPw'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--';});
     var __rd=document.getElementById('resultDetail'); if(__rd)__rd.innerHTML='<p style="color:var(--danger)">'+__ledMsg+'</p>';
+    lastResult=null; // 无效输入后彻底清缓存，复制/保存/导出不再使用旧结果
     return;
   }
   
@@ -550,7 +567,7 @@ function calc(){
   const __g1=count+'个 '+getLedName(vf)+' ('+configName+')';document.getElementById('ledType').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=getLedEmoji(vf);document.getElementById('ledColor').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=vf.toFixed(1);document.getElementById('dispVf').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4=(ifVal*1000).toFixed(0);document.getElementById('dispIf').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  const __g4=fmtI(ifVal);document.getElementById('dispIf').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   
   if(R<=0||vs<totalVf){
     document.getElementById('resR').textContent='⚠️';
@@ -562,9 +579,13 @@ function calc(){
     return;
   }
   
-  const stdR=nearestStdR(R,tol);
-  const stdP=P*1.5;
-  let pwRating='1/4W';
+  const stdR=nearestStdR(R,tol,true);
+  const actualIf=config==='series'?(vs-totalVf)/stdR:(vs-vf)/stdR/count;
+  // 并联时电阻上的总电流为 count·actualIf（每支路电流 × 支路数），功耗按总电流平方计
+  const actualP=config==='series'?actualIf*actualIf*stdR:Math.pow(count*actualIf,2)*stdR;
+  // 额定功率按「推荐标准阻值下的实际功耗」×1.5 选档，而不是理论阻值功耗，避免靠近边界时裕量不足
+  const stdP=actualP*1.5;
+  let pwRating='1/16W';
   if(stdP>5)pwRating='5W以上';
   else if(stdP>2)pwRating='5W';
   else if(stdP>1)pwRating='2W';
@@ -572,29 +593,32 @@ function calc(){
   else if(stdP>0.25)pwRating='1/2W';
   else if(stdP>0.125)pwRating='1/4W';
   else if(stdP>0.0625)pwRating='1/8W';
-  else pwRating='1/16W';
-  
-  const actualIf=config==='series'?(vs-totalVf)/stdR:(vs-vf)/stdR/count;
-  // 并联时电阻上的总电流为 count·actualIf（每支路电流 × 支路数），功耗按总电流平方计
-  const actualP=config==='series'?actualIf*actualIf*stdR:Math.pow(count*actualIf,2)*stdR;
   
   const __g10=fmtR(R);document.getElementById('resR').textContent=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
   const __g11=fmtR(stdR);document.getElementById('resStd').textContent=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
   const __g12=fmtP(P);document.getElementById('resP').textContent=(typeof __g12==='number'?(isFinite(__g12)?__g12:'—'):String(__g12).replace(/Infinity|NaN/g,'—'));
   const __g13=pwRating;document.getElementById('resPw').textContent=(typeof __g13==='number'?(isFinite(__g13)?__g13:'—'):String(__g13).replace(/Infinity|NaN/g,'—'));
   
+  let parallelExtra='';
+  if(config==='parallel'){
+    parallelExtra='<div><strong>推荐：每支路独立限流电阻</strong> '+fmtR((vs-vf)/ifVal)+'（每只，功率 '+fmtP(ifVal*ifVal*((vs-vf)/ifVal))+'，总电流 '+fmtI(ifVal*count)+'）</div>'
+      +'<div style="color:var(--warning);"><strong>⚠ 共享电阻限制：</strong>LED 正向压降与温度存在差异，支路电流不会理想均分；上述每支路电流仅为理想估算，不能当作实测值选型。</div>';
+  }
   const __g14=`
-    <div><strong>电路配置：</strong>${count}个LED ${configName}</div>
+    <div><strong>电路配置：</strong>${count}个LED ${configName}${config==='parallel'?'（共享一只限流电阻）':''}</div>
     <div><strong>总正向压降：</strong>${totalVf.toFixed(2)} V</div>
     <div><strong>电阻压降：</strong>${(vs-totalVf).toFixed(2)} V</div>
     <div><strong>理论电阻值：</strong>${fmtR(R)}</div>
     <div><strong>推荐标准电阻：</strong>${fmtR(stdR)} (±${(tol*100).toFixed(0)}%)</div>
-    <div><strong>实际工作电流：</strong>${(actualIf*1000).toFixed(2)} mA</div>
-    <div><strong>电阻实际功耗：</strong>${fmtP(actualP)}</div>
-    <div><strong>建议电阻额定功率：</strong>${pwRating}（1.5倍裕量）</div>
+    <div><strong>${config==='parallel'?'共享电阻下理想均流每支路电流（非实测）':'实际工作电流'}：</strong>${fmtI(actualIf)}</div>
+    ${parallelExtra}
+    <div><strong>理论阻值功耗：</strong>${fmtP(P)}</div>
+    <div><strong>电阻实际功耗：</strong>${fmtP(actualP)}（按推荐标准阻值）</div>
+    <div><strong>建议电阻额定功率：</strong>${pwRating}（按实际功耗 1.5 倍裕量）</div>
+    ${actualIf>ifVal*1.000001?'<div style="color:var(--warning);"><strong>⚠ 实际电流高于设定：</strong>请核对电阻容差、电源电压上限与 LED 正向压降范围。</div>':''}
   `;document.getElementById('resultDetail').innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
   
-  lastResult={vs,vsUnit:document.getElementById('vsUnit').value,ifVal,ifUnit:document.getElementById('ifUnit').value,vf,count,tol,config,R:fmtR(R),stdR:fmtR(stdR),P:fmtP(P),pwRating,actualIf:(actualIf*1000).toFixed(2)};
+  lastResult={vs,vsUnit:document.getElementById('vsUnit').value,ifVal,ifUnit:document.getElementById('ifUnit').value,vf,count,tol,config,R:fmtR(R),stdR:fmtR(stdR),P:fmtP(P),actualP:fmtP(actualP),pwRating,actualIf:fmtI(actualIf)};
 }
 
 function copyResult(){
@@ -603,7 +627,7 @@ function copyResult(){
 电源电压: ${lastResult.vs}V
 LED数量: ${lastResult.count}个 (${lastResult.config==='series'?'串联':'并联'})
 正向压降: ${lastResult.vf}V
-工作电流: ${(lastResult.ifVal*1000).toFixed(0)}mA
+工作电流: ${fmtI(lastResult.ifVal)}
 所需电阻: ${lastResult.R}
 标准电阻: ${lastResult.stdR}
 电阻功率: ${lastResult.P}
@@ -636,7 +660,7 @@ function renderHistory(){
     return `<div class="history-item" onclick="loadHistory(${i})">
       <div class="h-time">${time}</div>
       <div class="h-value">${item.count}个LED ${item.config==='series'?'串联':'并联'} - ${item.R}</div>
-      <div class="h-detail">Vs=${item.vs}V Vf=${item.vf}V If=${item.actualIf}mA | 标准: ${item.stdR}</div>
+      <div class="h-detail">Vs=${item.vs}V Vf=${item.vf}V If=${item.actualIf} | 标准: ${item.stdR}</div>
     </div>`;
   }).join('');list.innerHTML=(typeof __g16==='number'?(isFinite(__g16)?__g16:'—'):String(__g16).replace(/Infinity|NaN/g,'—'));
 }
@@ -703,12 +727,12 @@ function __ledExtras(){
     [en?'Supply Voltage':'电源电压', lastResult.vs+' V'],
     [en?'LED Count':'LED数量', String(cnt)],
     [en?'Forward Voltage':'正向压降', vf+' V'],
-    [en?'Forward Current':'工作电流', (parseFloat(lastResult.ifVal)*1000).toFixed(0)+' mA'],
+    [en?'Forward Current':'工作电流', fmtI(parseFloat(lastResult.ifVal))],
     [en?'Total Vf':'总正向压降', totalVf.toFixed(2)+' V'],
     [en?'Resistor Drop':'电阻压降', resDrop.toFixed(2)+' V'],
     [en?'Theoretical R':'理论电阻', lastResult.R],
     [en?'Standard R':'标准电阻', lastResult.stdR],
-    [en?'Actual Current':'实际工作电流', lastResult.actualIf+' mA'],
+    [en?'Actual Current':'实际工作电流', lastResult.actualIf],
     [en?'Resistor Power':'电阻功耗', lastResult.P],
     [en?'Suggested Rating':'建议功率', lastResult.pwRating]
   ];
@@ -729,12 +753,12 @@ function __ledExport(){
     [en?'Supply Voltage':'电源电压', lastResult.vs+' V'],
     [en?'LED Count':'LED数量', String(cnt)],
     [en?'Forward Voltage':'正向压降', vf+' V'],
-    [en?'Forward Current':'工作电流', (parseFloat(lastResult.ifVal)*1000).toFixed(0)+' mA'],
+    [en?'Forward Current':'工作电流', fmtI(parseFloat(lastResult.ifVal))],
     [en?'Total Vf':'总正向压降', totalVf.toFixed(2)+' V'],
     [en?'Resistor Drop':'电阻压降', resDrop.toFixed(2)+' V'],
     [en?'Theoretical R':'理论电阻', lastResult.R],
     [en?'Standard R':'标准电阻', lastResult.stdR],
-    [en?'Actual Current':'实际工作电流', lastResult.actualIf+' mA'],
+    [en?'Actual Current':'实际工作电流', lastResult.actualIf],
     [en?'Resistor Power':'电阻功耗', lastResult.P],
     [en?'Suggested Rating':'建议功率', lastResult.pwRating]
   ];

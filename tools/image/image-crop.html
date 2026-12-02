@@ -549,6 +549,22 @@ function clampCropOutput(r, iw, ih){
   return { x: x, y: y, w: w, h: h };
 }
 window.__cropGeom = { fitCropBox: fitCropBox, clampCropOutput: clampCropOutput };
+/* 旋转选区映射纯函数：90/270 交换宽高并把锁定比例同步反转（16:9 ↔ 9:16），
+   180 仅翻转坐标、比例不变。返回映射后的选区与新比例，供 rotateImage 与测试复用。 */
+function __cropRotateMap(oldCrop, oldW, oldH, d, aspect){
+  var mapped = oldCrop;
+  var newAspect = aspect;
+  if(d === 90){
+    mapped = { x: oldH - (oldCrop.y + oldCrop.h), y: oldCrop.x, w: oldCrop.h, h: oldCrop.w };
+  } else if(d === 270){
+    mapped = { x: oldCrop.y, y: oldW - (oldCrop.x + oldCrop.w), w: oldCrop.h, h: oldCrop.w };
+  } else if(d === 180){
+    mapped = { x: oldW - (oldCrop.x + oldCrop.w), y: oldH - (oldCrop.y + oldCrop.h), w: oldCrop.w, h: oldCrop.h };
+  }
+  if((d === 90 || d === 270) && aspect){ newAspect = 1 / aspect; }
+  return { mapped: mapped, aspect: newAspect };
+}
+window.__cropGeom.rotateMap = __cropRotateMap;
 /* 只读测试钩子：供 verify/真机用例读取当前几何，不参与任何运行时分支 */
 window.__cropState = function(){ return { crop: crop ? {x:crop.x,y:crop.y,w:crop.w,h:crop.h} : null, imgW:imgW, imgH:imgH, rotation:rotation, aspect:aspect }; };
 
@@ -940,18 +956,29 @@ function applyCropInputs(){
     if(activeId === 'ci-h'){ w = h * aspect; }
     else { h = w / aspect; }
   }
-  var box = fitCropBox(x, y, w, h, imgW, imgH, MIN_SIZE, aspect);
+  // 精确像素输入允许 1px 起（拖拽交互仍用 MIN_SIZE=12）；只做边界夹取，不再静默放大到 12px
+  var box = fitCropBox(x, y, w, h, imgW, imgH, 1, aspect);
   crop = box;
+  ['x','y','w','h'].forEach(function(k){
+    var el = document.getElementById('ci-'+k);
+    if(el) el.value = box[k];
+  });
   draw(); updatePreview();
 }
 window.applyCropInputs = applyCropInputs;
 
 // ===== 比例 =====
+function __syncAspectButtons(){
+  var btns = document.querySelectorAll('.aspect-btn');
+  for(var i = 0; i < btns.length; i++){
+    var a = btns[i].getAttribute('data-aspect');
+    var match = aspect === null ? a === 'free' : (a !== 'free' && Math.abs(parseFloat(a) - aspect) < 0.001);
+    btns[i].classList.toggle('active', match);
+  }
+}
 function setAspect(a, btn){
   aspect = a;
-  var btns = document.querySelectorAll('.aspect-btn');
-  for(var i = 0; i < btns.length; i++) btns[i].classList.remove('active');
-  if(btn) btn.classList.add('active');
+  __syncAspectButtons();
   if(crop && sourceCanvas){
     // 以当前中心居中调整
     var cx = crop.x + crop.w / 2, cy = crop.y + crop.h / 2;
@@ -978,21 +1005,18 @@ function rotateImage(delta){
   rebuildSource();
   fitImage();
   if(oldCrop){
-    // 把旧选区映射到旋转后的坐标系；90/270 交换宽高，180 翻转坐标。
-    var mapped = oldCrop;
-    if(d === 90){
-      mapped = { x: oldH - (oldCrop.y + oldCrop.h), y: oldCrop.x, w: oldCrop.h, h: oldCrop.w };
-    } else if(d === 270){
-      mapped = { x: oldCrop.y, y: oldW - (oldCrop.x + oldCrop.w), w: oldCrop.h, h: oldCrop.w };
-    } else if(d === 180){
-      mapped = { x: oldW - (oldCrop.x + oldCrop.w), y: oldH - (oldCrop.y + oldCrop.h), w: oldCrop.w, h: oldCrop.h };
-    }
-    crop = fitCropBox(mapped.x, mapped.y, mapped.w, mapped.h, imgW, imgH, MIN_SIZE, aspect);
+    // 把旧选区映射到旋转后的坐标系；90/270 交换宽高，180 翻转坐标；锁定比例随横纵互换同步反转。
+    var rm = __cropRotateMap(oldCrop, oldW, oldH, d, aspect);
+    aspect = rm.aspect;
+    __syncAspectButtons();
+    crop = fitCropBox(rm.mapped.x, rm.mapped.y, rm.mapped.w, rm.mapped.h, imgW, imgH, MIN_SIZE, aspect);
     draw(); updatePreview();
   } else {
     resetCrop();
   }
-  __icToast(rotation === 0 ? '已恢复原向，裁剪框已保留。' : '已旋转 ' + rotation + '°，裁剪框已映射保留。', rotation === 0 ? 'Back to the original orientation; the crop box was kept.' : 'Rotated to ' + rotation + '°; the crop box was mapped and kept.', 'info');
+  var ratioFlipped = (d === 90 || d === 270) && aspect !== null;
+  __icToast(rotation === 0 ? '已恢复原向，裁剪框已保留。' : (ratioFlipped ? '已旋转 ' + rotation + '°，裁剪框已映射保留，锁定比例同步反转。' : '已旋转 ' + rotation + '°，裁剪框已映射保留。'),
+    rotation === 0 ? 'Back to the original orientation; the crop box was kept.' : (ratioFlipped ? 'Rotated to ' + rotation + '°; the crop box was mapped and kept, and the locked aspect was flipped accordingly.' : 'Rotated to ' + rotation + '°; the crop box was mapped and kept.'), 'info');
 }
 window.rotateImage = rotateImage;
 
