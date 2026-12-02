@@ -401,7 +401,9 @@ function syncHueSlider(){
   const slider = document.getElementById('hueSlider');
   const rgb = hexToRgb(baseHex);
   if(!rgb || !slider) return;
-  const [h] = rgbToHsl(...rgb);
+  const [h, s] = rgbToHsl(...rgb);
+  // 灰/白/黑为无彩色，色相无定义；保留滑杆当前值，避免把键盘刚调好的色相回写为 0。
+  if (s === 0) return;
   slider.value = String(Math.round(h) % 360);
 }
 function generatePalette(scheme){
@@ -564,6 +566,11 @@ document.querySelectorAll('.scheme-tab').forEach(tab => {
     document.querySelectorAll('.scheme-tab').forEach(t => t.classList.remove('active'));
     tab.classList.add('active');
     currentScheme = tab.dataset.scheme;
+    // 输入无效/过期时不重建可复制色块：保留旧基色会被误当作当前输入的结果。
+    if (!hexToRgb(baseHex) || paletteStale) {
+      markPaletteStale('HEX 未完成或格式无效（需 #RRGGBB）；下方结果已标记为过期，修正后自动恢复。');
+      return;
+    }
     renderPalette();
   });
 });
@@ -580,7 +587,9 @@ document.getElementById('hueSlider').addEventListener('input', (e) => {
   const rgb = hexToRgb(baseHex);
   if(!rgb || !isFinite(angle)) return;
   const [, s, l] = rgbToHsl(...rgb);
-  baseHex = rgbToHex(...hslToRgb(angle, s, l));
+  // 无彩色（饱和度 0）没有可沿用的饱和度：调色相时取默认 50%，避免转回仍是灰色。
+  const effS = s === 0 ? 50 : s;
+  baseHex = rgbToHex(...hslToRgb(angle, effS, l));
   document.getElementById('baseColor').value = baseHex;
   document.getElementById('hexInput').value = baseHex;
   renderPalette();

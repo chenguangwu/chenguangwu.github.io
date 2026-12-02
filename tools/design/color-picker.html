@@ -336,7 +336,7 @@
 </div>
 
 <script>
-let state = {h: 234, s: 73, l: 57, a: 1};
+let state = {h: 234, s: 73, l: 57, a: 1, sv: null};
 let history = (function(){try{return JSON.parse(localStorage.getItem('colorHistory') || '[]')}catch(e){try{localStorage.removeItem('colorHistory')}catch(_){}return []}})();
 let harmonyMode = 'analogous';
 
@@ -606,7 +606,7 @@ function onHexInput(){
     if(eight) state.a = parseInt(raw.replace('#','').slice(6,8),16)/255;
     else state.a = 1;
     const [h, s, l] = rgbToHsl(...rgb, true);
-    state.h = h; state.s = s; state.l = l;
+    state.h = h; state.s = s; state.l = l; state.sv = null;
     el.removeAttribute('aria-invalid'); el.style.borderColor=''; el.title='';
     __setColorInputInvalid(false, '');
     update();
@@ -633,7 +633,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     return;
   }
   __setColorInputInvalid(false, '');
-  state.h = h; state.s = s; state.l = l;
+  state.h = h; state.s = s; state.l = l; state.sv = null;
   update();
 }
 
@@ -664,6 +664,7 @@ function onRgbInput(){
   state.h = h;
   state.s = s;
   state.l = l;
+  state.sv = null;
   update();
 }
 
@@ -691,6 +692,7 @@ function onNativeColorInput(){
   state.h = h;
   state.s = s;
   state.l = l;
+  state.sv = null;
   update();
 }
 
@@ -743,6 +745,9 @@ svPicker.addEventListener('keydown', handleSVKeys);
 function __applyHSV(hsvS, hsvV){
   hsvS = Math.min(100, Math.max(0, hsvS));
   hsvV = Math.min(100, Math.max(0, hsvV));
+  // 缓存原始 HSV：HSL 整数化在近白/近黑处会丢掉饱和度（L 被四舍五入到 100 后反算 S=0），
+  // 键盘连续调饱和度会因此被回退到 0；直接以缓存的 HSV 作为下一次步进基准。
+  state.sv = {s: Math.round(hsvS), v: Math.round(hsvV)};
   // HSV -> HSL
   const l = hsvV * (1 - hsvS/200) / 100;   // fraction 0–1
   const lPct = l * 100;
@@ -752,6 +757,7 @@ function __applyHSV(hsvS, hsvV){
   update();
 }
 function __currentHSV(){
+  if (state.sv) return state.sv;
   const hsvV = state.l + state.s * Math.min(state.l, 100 - state.l) / 100;
   const hsvS = hsvV <= 0 ? 0 : 200 * (1 - state.l / hsvV);
   return {s: Math.round(hsvS), v: Math.round(hsvV)};

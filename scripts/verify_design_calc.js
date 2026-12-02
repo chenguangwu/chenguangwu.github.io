@@ -393,6 +393,35 @@ function p1Batch61To100StaticChecks() {
   ];
 }
 
+function p1Batch101To117StaticChecks() {
+  const rd = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+  const pe = rd("tools/design/particle-effect-generator.html");
+  const mesh = rd("tools/design/mesh-gradient.html");
+  const cb = rd("js/tools/colorblind-simulator.js");
+  const met = rd("tools/design/web-audio-metronome.html");
+  const pg = rd("tools/design/color-palette-generator.html");
+  const cvd = rd("tools/design/palette-cvd-checker.html");
+  const pal = rd("tools/design/color-palette.html");
+  const pick = rd("tools/design/color-picker.html");
+  const bar = rd("tools/design/progress-bar-generator.html");
+  return [
+    { name: "P1c 参数区预设取消无限寿命并重建粒子", ok: /ilEl\.checked=false/.test(pe) && /particles\.length=0/.test(pe) },
+    { name: "P1c 有限粒子剩余比例不再兜底 20% 下限", ok: !/Math\.max\(0\.2, ratio\)/.test(pe) && /Math\.max\(1, opts\.lifetime \* Math\.min\(1, ratio\)\)/.test(pe) },
+    { name: "P1c 粒子 FAQ 不再承诺 PNG/成品动画代码", ok: !/可导出当前帧 PNG 或动画代码/.test(pe) && /不导出当前帧 PNG 或成品动画代码/.test(pe) },
+    { name: "P1c 网格渐变按采样混色背景算对比度并披露采样限制", ok: /meshCompositeAt\(x,y\)/.test(mesh) && /有限采样/.test(mesh) },
+    { name: "P1c 色盲模拟 reader.onerror 代次守卫与原图回退导出", ok: /reader\.onerror/.test(cb) && /myLoad !== c3LoadSeq/.test(cb) && /S3\.origUrl/.test(cb) },
+    { name: "P1c 节拍器视觉回调代次防旧高亮覆盖", ok: /let visSeq=0/.test(met) && /seq===visSeq/.test(met) && /visSeq\+\+/.test(met) },
+    { name: "P1c 节拍器 6/8 三三分组次重音与八分音符口径", ok: /i===3/.test(met) && /八分音符/.test(met) },
+    { name: "P1c 调色板收藏识别共享层吞掉的写入失败", ok: /delete window\.__tbStorageWriteFailed/.test(pg) && /window\.__tbStorageWriteFailed\) return false/.test(pg) },
+    { name: "P1c CVD 非法项全量列出且过期措辞仅待确认时出现", ok: /rep\.invalid\.map\(pcEsc\)/.test(cvd) && /if \(allowConfirm\) bits\.push/.test(cvd) },
+    { name: "P1c CVD 空结果清掉叠加色块与旧图表", ok: /__ov\) __ov\.innerHTML=''/ .test(cvd) && /__cc\) __cc\.innerHTML=''/ .test(cvd) },
+    { name: "P1c 配色方案灰色调色相保留默认饱和度", ok: /const effS = s === 0 \? 50 : s;/.test(pal) && /if \(s === 0\) return;/.test(pal) },
+    { name: "P1c 配色方案过期时切方案不重建可复制色块", ok: /if \(!hexToRgb\(baseHex\) \|\| paletteStale\)/.test(pal) },
+    { name: "P1c 取色器缓存原始 HSV 防近白饱和度回退为 0", ok: /state\.sv = \{s:/.test(pick) && /if \(state\.sv\) return state\.sv;/.test(pick) && /state\.sv = null/.test(pick) },
+    { name: "P1c 进度条静态条纹不带无限动画且双层背景位置一致", ok: !/^\.progress-striped\{[^}]*animation/.test(bar) && /from\{background-position:0 0, 0 0;\}to\{background-position:20px 0, 0 0;\}/.test(bar) },
+  ];
+}
+
 function p1BatchStaticChecks() {
   const rd = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
   const dots = rd("tools/design/loading-dots.html");
@@ -4637,7 +4666,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks(), p1BatchStaticChecks(), p1Batch61To100StaticChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks(), p1BatchStaticChecks(), p1Batch61To100StaticChecks(), p1Batch101To117StaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 

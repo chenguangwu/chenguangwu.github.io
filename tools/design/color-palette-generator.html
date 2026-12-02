@@ -644,7 +644,14 @@ function getFavorites(){
 }
 
 function saveFavorites(favs){
-  try { localStorage.setItem(FAV_KEY, JSON.stringify(favs)); return true; } catch(e){ return false; }
+  try {
+    // 共享层会把配额/权限异常吞掉并置 __tbStorageWriteFailed；此处据此识别静默失败，
+    // 不能只靠 try/catch（被吞后不抛异常，代码会误判为保存成功）。
+    delete window.__tbStorageWriteFailed;
+    localStorage.setItem(FAV_KEY, JSON.stringify(favs));
+    if (window.__tbStorageWriteFailed) return false;
+    return true;
+  } catch(e){ return false; }
 }
 
 function isFav(){
