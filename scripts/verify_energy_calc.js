@@ -1500,7 +1500,30 @@ const CASES = [
 
   { slug:"energy/daily-irradiation",
     clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/daily-irradiation.html','utf8');var ok=h.indexOf('组件面积 20')<0&&h.indexOf('4.20 kWh/m²')>=0;document.getElementById('__tbProbe').textContent='DADOC '+(ok?'OK':'BAD');"],
-    expect:["DADOC OK"], ref:"第14批：深度解析算例不得再依赖页面没有的组件面积/效率/损耗输入，改用辐照度×时长可复现口径，并区分辐照量与发电量。" }
+    expect:["DADOC OK"], ref:"第14批：深度解析算例不得再依赖页面没有的组件面积/效率/损耗输入，改用辐照度×时长可复现口径，并区分辐照量与发电量。" },
+
+  // ── energy 第15批（2026-12-02）：回收期横轴同源 / 待机可断电比例 / 续航舍入一致 / 阶梯电量精度 / 冰箱实测基准与0℃ ──
+  { slug:"energy/energy-payback",
+    clicks:["var s=__epbSweep();document.getElementById('__tbProbe').textContent='EPBSWEEP '+s.labels[0]+'|'+s.labels[5]+'|'+s.dY[0]+'|'+s.dY[5];"],
+    expect:["EPBSWEEP 1,500|9,000|20|3.33"],
+    ref:"第15批：回收期图表横轴须为年节约额（元/年，与 sweep 同源），不得再用回收年限取整做横轴；inv=30000 时扫描点 1500/3000/4500/6000/7500/9000 元/年，对应回收 20/10/6.67/5/4/3.33 年。" },
+  { slug:"energy/standby-power-calculator", inputs:{elecPrice:"0.58",standbyHours:"20"},
+    clicks:["appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});document.getElementById('offRatio').value='50';calc();var w=parseFloat(document.getElementById('wasteAmount').textContent.replace(/[^\\d.]/g,''));var sv=parseFloat(document.getElementById('saveAmount').textContent.replace(/[^\\d.]/g,''));document.getElementById('__tbProbe').textContent='SPDRATIO '+(isFinite(w)&&w>0&&Math.abs(sv/w-0.5)<0.02?'OK':'BAD w='+w+' s='+sv);"],
+    expect:["SPDRATIO OK"],
+    ref:"第15批：可完全断电比例 50% 时，估算可省电费须为全额理论待机电费的一半；全额理论年费与实际可省分两个口径展示，不得把满 24h 待机全部算作可节省。" },
+  { slug:"energy/battery-life",
+    expect:["6时 17分","377 分钟"],
+    ref:"第15批：4000mAh×3.7V×85%÷2W=6.29h=377.4 分钟；先取整总分钟（377）再拆天/时/分，主结果「6时 17分」与总时长「377 分钟」同一舍入口径，不得一处 floor 一处四舍五入。" },
+  { slug:"energy/calculator-calc-power-usage", inputs:{usage:"0.5",tier1:"240",tier2:"400",price1:"0.5",price2:"0.55",price3:"0.8"},
+    expect:["0.5 0.5 0.25"],
+    ref:"第15批：0.5 kWh 小数用电明细不得取整为 0；一档电量单元格保留 0.5 kWh（电量 0.5 × 单价 0.5 = 0.25 元），分段电量之和等于总电量，表格/复制口径一致。" },
+  { slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"25",elecPrice:"0.58",measuredKwh:"1.2"},
+    expect:["438","¥254","标签/实测日耗电"],
+    ref:"第15批：填了标签/实测日耗电 1.2 kWh/天 时直接以实测值为基准，年耗=1.2×365=438 kWh、年电费=438×0.58=¥254，不再套用容积×系数模型；结果区须标明基准来源。" },
+  { slug:"energy/fridge-power-estimator", inputs:{volume:"450",envTemp:"0",elecPrice:"0.58"},
+    clicks:["calc();var h=document.getElementById('result').textContent;document.getElementById('__tbProbe').textContent='FRGT0 '+(h.indexOf('环境温度须在')<0&&h.indexOf('请填写')<0?'OK':'BAD');"],
+    expect:["FRGT0 OK"],
+    ref:"第15批复核：0℃ 是合法非负输入，须按 Number 读取并走温度系数 0.70 估算，不得回退成 25℃ 或触发越界守卫。" }
 ];
 
 async function main() {
