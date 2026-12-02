@@ -1690,6 +1690,34 @@ const CASES = [
     expect: ["FANCYU OK"],
     ref: "辅助平面回归：草书/黑圈的目标字符是 U+1D5xx 等代理对字符，旧实现用 UTF-16 下标 info.dst[idx] 只取半个代理项致输出损坏；改为 Array.from 后 A→🅐、emoji/中文原样保留，码点长度=3。新增全角映射 Hello1!→Ｈｅｌｌｏ１！，兑现页面承诺。"
   },
+  {
+    slug: "biz/presentation-timer",
+    inputs: { slideCount: "100", totalMin: "1" },
+    clicks: ["startPresentation();var e=document.getElementById('setupError');document.getElementById('__tbProbe').textContent='PT '+((e&&e.textContent.indexOf('总时长不足')>=0)?'BLOCK':'BAD')+'|FIRST '+document.getElementById('bigSlideInfo').textContent;"],
+    expect: ["PT BLOCK", "不能开始计时"],
+    ref: "100 页 × 1 分钟时每页不足 1 秒，必须拒绝启动并显示不足原因，不能把 100 个 1 秒页带入计时。"
+  },
+  {
+    slug: "biz/presentation-timer",
+    inputs: { slideCount: "4", totalMin: "1" },
+    clicks: ["updateSlide(0,'30');startPresentation();document.getElementById('__tbProbe').textContent='PTMAN '+String(document.getElementById('runningSlides').innerHTML).replace(/\\s+/g,' ');"],
+    expect: ["PTMAN", "00:30"],
+    ref: "手动把第 1 页改为 30 秒后启动，计时页必须保留 00:30，不能被均分的 00:15 覆盖。"
+  },
+  {
+    slug: "biz/presentation-timer",
+    inputs: { slideCount: "4", totalMin: "1" },
+    clicks: ["startPresentation();toggleTimer();finish();document.getElementById('__tbProbe').textContent='PTEND '+document.getElementById('bigStartBtn').textContent+'|'+((document.getElementById('histList')||{}).children? 'HIST':'NOHIST');"],
+    expect: ["PTEND ▶️ 开始"],
+    ref: "完成后两个开始按钮必须回到可开始状态并刷新历史，不能仍显示暂停/继续而可再次启动定时器。"
+  },
+  {
+    slug: "biz/presentation-timer",
+    inputs: { slideCount: "4", totalMin: "1" },
+    clicks: ["updateSlide(0,'0');document.getElementById('__tbProbe').textContent='PTMIN '+slides[0]+'|'+document.querySelector('#slidesList input').value;"],
+    expect: ["PTMIN 1"],
+    ref: "单页时长下限统一为 1 秒；输入 0 不得生成 0 秒页，也不得与声明范围矛盾。"
+  },
 
 ];
 
