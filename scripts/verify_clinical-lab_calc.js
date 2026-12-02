@@ -932,6 +932,17 @@ const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis._
   "ref": "蛋白空值负向断言：SG/PH 与其余 8 项全部显式置为正常值、仅 PRO 清空 → 判为「未检测」仅 1 项（蛋白质 PRO），notes 为空故走「有 1 项未检测（蛋白质 PRO）…已检测项目未见明显异常组合」；旧实现 pro='' 触发 pro!=='neg' 误报「提示蛋白尿」，新实现 tested('pro') 守卫后不报。判别器清 clicks 回到无注入态（9 项未检测）→ 输出为「有 9 项未检测（白细胞酯酶 LEU、亚硝酸盐 NIT、蛋白质 PRO…）」，两条 expect 均不出现，故无逃生项。"
 },
 {
+  "slug": "clinical-lab/urinalysis-interpretation",
+  "clicks": [
+    "document.getElementById('ua_sg').value='1.015'; document.getElementById('ua_ph').value='6.0'; document.getElementById('ua_leu').value='15'; document.getElementById('ua_nit').value='neg'; document.getElementById('ua_pro').value='neg'; document.getElementById('ua_glu').value='neg'; document.getElementById('ua_ket').value='neg'; document.getElementById('ua_ubg').value='3.2'; document.getElementById('ua_bil').value='neg'; document.getElementById('ua_ery').value='neg'; document.getElementById('ua_vc').value='neg'; interpret();"
+  ],
+  "expect": [
+    "存在单项偏离",
+    "白细胞酯酶 LEU"
+  ],
+  "ref": "单项偏离统一进综合判读：LEU ±(15) 单项判阳性但未达感染组合规则（仅 125/500 或 NIT 阳性提示感染），旧实现 notes 为空仍输出「各项指标在正常范围内」；现综合结论从单项分类聚合，输出「存在单项偏离」而不是全部正常。"
+},
+{
   slug: "clinical-lab/urinalysis-interpretation",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/urinalysis-interpretation.html','utf8');var ok=h.indexOf('g=abnormal?sel.selectedIndex:0')>=0&&h.indexOf('sel.selectedIndex>0?sel.selectedIndex:0')<0&&h.indexOf('function loadSample()')>=0;document.getElementById('__tbProbe').textContent='UACHART '+(ok?'OK':'BAD');"],
   expect: ["UACHART OK"],
