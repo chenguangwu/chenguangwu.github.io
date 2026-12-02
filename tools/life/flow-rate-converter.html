@@ -288,18 +288,21 @@ function fmt(n){
   return parseFloat(n.toPrecision(10)).toString();
 }
 
+var __flowOk=false;
 function convert(){
   const v = parseFloat(document.getElementById('inputVal').value);
   const from = document.getElementById('fromUnit').value;
   const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   if(isNaN(v)){
-    const __h0=(en?'<p style="color:var(--danger);">Enter a valid number.</p>':'<p style="color:var(--danger);">请输入有效数值</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
+    __flowOk=false;
+    const __h0=(en?'<p style="color:var(--danger);">Enter a valid number.</p>':'<p style="color:var(--danger);">请输入有效数值</p>');document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
   const rho = parseFloat(document.getElementById('density').value);
   let base;
   if(from === 'kgs'){
     if(!isFinite(rho) || rho <= 0){
+      __flowOk=false;
       document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">'+(en?'A density greater than 0 is required to convert kg/s back to volumetric flow.':'以 kg/s 为源单位时，需要填写大于 0 的介质密度才能反算体积流量。')+'</p>';
       return;
     }
@@ -307,7 +310,12 @@ function convert(){
   }else{
     base = v * factors[from];
   }
-  if(!isFinite(base)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">'+(en?'Value is out of range; lower the input or use a larger unit.':'数值超出可计算范围，请降低输入或改用更大单位。')+'</p>';return;}
+  if(!isFinite(base)){__flowOk=false;document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">'+(en?'Value is out of range; lower the input or use a larger unit.':'数值超出可计算范围，请降低输入或改用更大单位。')+'</p>';return;}
+  var __overflow=false;
+  Object.keys(factors).forEach(k => {
+    if(k !== from && !isFinite(base / factors[k])) __overflow=true;
+  });
+  if(__overflow){__flowOk=false;document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">'+(en?'Some converted units are out of range; lower the input.':'部分目标单位换算超出可计算范围，请降低输入数值。')+'</p>';return;}
   let html = `<p>${en?'Base':'基准'}${en?': ':'：'}<strong>${fmt(v)} ${syms[from]}</strong> = <strong>${fmt(base)} L/s</strong></p>`;
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   Object.keys(factors).forEach(k => {
@@ -316,12 +324,12 @@ function convert(){
     }
   });
   if(isFinite(rho) && rho > 0){
-    if(!isFinite(base * rho)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">'+(en?'Mass-flow result is out of range; lower the input or density.':'质量流量换算超出可计算范围，请降低输入或密度。')+'</p>';return;}
+    if(!isFinite(base * rho)){__flowOk=false;document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">'+(en?'Mass-flow result is out of range; lower the input or density.':'质量流量换算超出可计算范围，请降低输入或密度。')+'</p>';return;}
     html += `<p>${en?'Mass flow':'质量流量'}${en?': ':'：'}<strong>${fmt(base * rho)} kg/s</strong>${en?' (density ':'（密度 '}${fmt(rho)} kg/L${en?')':'）'}</p>`;
   }else{
     html += '<p style="color:var(--text-muted);">'+(en?'Mass flow: no valid density entered, so only volumetric units are shown.':'质量流量：未填写有效密度，仅显示体积流量。')+'</p>';
   }
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
+  __flowOk=true;document.getElementById('resultBox').innerHTML=html;
 }
 
 function clearAll(){
@@ -354,6 +362,7 @@ function __flow_rate_converterSnap(){
     return out;
 }
 function __flow_rate_converterResText(){
+    if(!__flowOk) return '';
     var r=document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
