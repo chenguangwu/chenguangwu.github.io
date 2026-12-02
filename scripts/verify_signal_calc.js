@@ -402,6 +402,9 @@ const CASES = [
 { slug:"signal/pwm-average", inputs:{D:"110",Vcc:"5"}, clicks:["calcTool();var name='';globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n){name=n;},exportTable:function(){name='HISTORY';}}};__pwm_averageExport();var ok=(__pwmLast===null&&name==='');document.getElementById('__tbProbe').textContent='PWM110 '+((ok)?'OK':'BAD '+name);"], expect:["PWM110 OK"], ref:"占空比 110% 越界时包装器不得再用旧值生成补充表或历史，也不得导出历史表。" },
 { slug:"signal/pwm-average", inputs:{D:"50",Vcc:"0"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/pwm-average.html','utf8');var ok=(__pwmLast&&__pwmLast.Vcc===0&&__pwmLast.Vavg===0&&h.indexOf('不适用（供电为 0）')>=0&&h.indexOf('Vavg / Vcc * 100')>=0);document.getElementById('__tbProbe').textContent='PWMZERO '+((ok)?'OK':'BAD');"], expect:["PWMZERO OK"], ref:"供电 0 V 合法：平均值/有效值为 0，等效占空比显示不适用，不得出现 NaN/Infinity。" }
 
+,
+{ slug:"signal/snr-db", inputs:{ps:"1e300",pn:"1e-300"}, clicks:["calcTool()"], expect:["6000.000 信噪比 SNR (dB)","10^600.0000（超出双精度显示范围）","1.000e+300 幅值比","690.7755 SNR (Np"], ref:"极端比值溢出：用对数差计算，SNR 6000 dB、Np 690.7755，功率比标为 10^600 超出浮点范围，幅值比 1e300，不再输出 Infinity/—。" }
+
 ];
 
 async function main() {
