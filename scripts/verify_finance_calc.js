@@ -623,6 +623,12 @@ const CASES = [
     ref: "澳洲 TFN 反例：权重 [1,4,3,7,5,8,6,9,10]，Σ = 323，323 mod 11 = 4 ≠ 0 → 校验和不匹配；第949批把「校验和失败/无效」改为「不匹配、格式检查未通过」，不推断号码不存在。",
   },
   {
+    slug: "finance/tfn-validator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/tfn-validator.html','utf8');var i=h.indexOf('function __tfn_validatorSnap()');var s=h.slice(i,i+700);var ok=s.indexOf(\"e.id==='input') continue\")>=0;document.getElementById('__tbProbe').textContent='TFNMASK '+(ok?'OK':'BAD');"],
+    expect: ["TFNMASK OK"],
+    ref: "C片 敏感税号不进历史/对比/导出：旧版 __tfn_validatorSnap() 采集 input 完整税号交 TBKit.history.record。修复后快照跳过 id=input，税号仅在内存校验，不落历史记录与导出 CSV。源码守卫断言；真实浏览器存储与出站请求留真机核查。"
+  },
+  {
     slug: "finance/ird-validator",
     inputs: { input: "123456789" },
     expect: ["输入： 123456789 格式化： 123-456-789 长度： 9 位"],
