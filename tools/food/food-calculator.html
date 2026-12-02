@@ -823,6 +823,7 @@ function calcCalorie() {
   var totalWeight = 0;
   var details = [];
   var hasNeg = false;
+  var invalid = false;
 
   rows.forEach(function(row) {
     var sel = row.querySelector('select');
@@ -830,6 +831,7 @@ function calcCalorie() {
     var customInput = row.querySelector('.cal-custom-kcal');
     var weightRaw = weightInput ? String(weightInput.value).trim() : '';
     var weight = weightRaw === '' ? 0 : parseFloat(weightRaw);
+    if (weightRaw !== '' && (!isFinite(weight) || weight < 0)) { invalid = true; return; }
     if (!isFinite(weight)) weight = 0;
     if (weight < 0) { hasNeg = true; return; }
     var kcalPer100g, name, state, source;
@@ -853,7 +855,7 @@ function calcCalorie() {
     details.push({ name: name, state: state, weight: weight, kcal: kcal, source: source });
   });
 
-  if (hasNeg) {
+  if (invalid || hasNeg) {
     document.getElementById('calorieResult').innerHTML = '<p style="color:var(--danger)">⚠ 食材重量不能为负，请检查各食材录入。</p>';
     return;
   }
@@ -983,11 +985,17 @@ function copyCoffeeResult() {
 
 // ===== 4. 盐度计算 =====
 function calcSalt() {
-  var foodWeight = parseFloat(document.getElementById('saltFoodWeight').value) || 0;
-  var saltWeight = parseFloat(document.getElementById('saltWeight').value) || 0;
+  var foodRaw = String(document.getElementById('saltFoodWeight').value).trim();
+  var saltRaw = String(document.getElementById('saltWeight').value).trim();
+  var foodWeight = foodRaw === '' ? NaN : parseFloat(foodRaw);
+  var saltWeight = saltRaw === '' ? 0 : parseFloat(saltRaw);
 
-  if (foodWeight <= 0) {
-    document.getElementById('saltResult').innerHTML = '<p>请输入食材重量。</p>';
+  if (!isFinite(foodWeight) || foodWeight <= 0) {
+    document.getElementById('saltResult').innerHTML = '<p>请输入有效食材重量（克）。</p>';
+    return;
+  }
+  if (!isFinite(saltWeight) || saltWeight < 0) {
+    document.getElementById('saltResult').innerHTML = '<p>盐重须为非负数字。</p>';
     return;
   }
   if (!isFinite(saltWeight) || saltWeight < 0) {
@@ -1076,7 +1084,7 @@ function removePepperRow(btn) {
 
 function calcPepper() {
   var rows = document.querySelectorAll('#pepperList .pepper-item');
-  var totalMin = 0, totalMax = 0;
+  var totalCount = 0;
   var details = [];
 
   rows.forEach(function(row) {
@@ -1084,17 +1092,15 @@ function calcPepper() {
     var countInput = row.querySelector('input[type="number"]');
     var shuValSpan = row.querySelector('.shu-val');
     var idx = parseInt(sel.value) || 0;
-    var count = parseInt(countInput.value) || 0;
+    var countRaw = countInput ? String(countInput.value).trim() : '';
+    var count = countRaw === '' ? 0 : parseInt(countRaw);
     var pepper = pepperData[idx];
-    var minShu = pepper.shuMin * count;
-    var maxShu = pepper.shuMax * count;
-    totalMin += minShu;
-    totalMax += maxShu;
+    totalCount += count;
 
     var range = pepper.shuMin === pepper.shuMax
       ? pepper.shuMin.toLocaleString()
       : pepper.shuMin.toLocaleString() + ' ~ ' + pepper.shuMax.toLocaleString();
-    shuValSpan.textContent = 'SHU: ' + range + ' x ' + count;
+    shuValSpan.textContent = 'SHU: ' + range + ' × ' + count;
 
     details.push({
       name: pepper.name,
@@ -1103,14 +1109,17 @@ function calcPepper() {
     });
   });
 
-  var avgShu = (totalMin + totalMax) / 2;
-  var levelInfo = getShuLevel(avgShu);
-
   var html = '<div class="stat-grid" style="margin-bottom:12px;">';
-  html += '<div class="stat-card"><div class="val">' + totalMin.toLocaleString() + '</div><div class="lbl">最低总SHU</div></div>';
-  html += '<div class="stat-card"><div class="val">' + totalMax.toLocaleString() + '</div><div class="lbl">最高总SHU</div></div>';
-  html += '<div class="stat-card"><div class="val" style="color:' + levelInfo.color + '">' + escHtml(levelInfo.level) + '</div><div class="lbl">辣度等级</div></div>';
+  html += '<div class="stat-card"><div class="val">' + totalCount + '</div><div class="lbl">辣椒个数合计</div></div>';
   html += '</div>';
+  html += '<p style="font-size:13px;color:var(--text-muted);">SHU 是辣椒的辣度浓度，不能按个数相加。要估算混合物菜品辣度，需录入每种辣椒的用量（g）与菜品总质量（g），按辣椒质量加权稀释；仅给个数时不输出混合物 SHU 或辣度等级。</p>';
+  if (details.length) {
+    html += '<table><thead><tr><th>辣椒品种</th><th>个数</th><th>参考 SHU 区间</th></tr></thead><tbody>';
+    details.forEach(function(d) {
+      html += '<tr><td>' + escHtml(d.name) + '</td><td>' + d.count + '</td><td>' + escHtml(d.range) + '</td></tr>';
+    });
+    html += '</tbody></table>';
+  }
 
   const __h8=html;if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('pepperResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('pepperResult').innerHTML=__h8;
 }

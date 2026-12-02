@@ -647,6 +647,15 @@ function generate() {
     tags: displayTags.slice(), ing: displayIng.slice(), steps: displaySteps.slice()
   };
   const factor = servings / 2;
+  const FR = {'½':0.5,'¼':0.25,'¾':0.75,'⅓':1/3,'⅔':2/3,'⅛':0.125,'⅜':0.375,'⅝':0.625,'⅞':0.875};
+  function parseQ(t){ if(FR[t]!=null) return FR[t]; if(t.indexOf('/')>=0){const p=t.split('/');return +p[0]/+p[1];} return +t; }
+  const FOOD_UNITS = 'g|克|kg|千克|ml|毫升|个|朵|根|块|只|片|勺|把|瓣|颗|粒|鸡蛋|eggs|tomatoes|tomato|mushrooms|peppers|chilies|cloves|scallions|anise|head|box|bowl|stick|onion|potato|potatoes|broccoli|cucumbers|carp|fish|salmon|tofu|rice|beans';
+  function scaleQty(text){
+    return text.replace(new RegExp('(\\d+(?:\\.\\d+)?|\\d+/\\d+|[½¼¾⅓⅔⅛⅜⅝⅞])\\s*(' + FOOD_UNITS + ')','g'), function(m,n,u){
+      const q=parseQ(n); if(!isFinite(q)||q<=0) return m;
+      return (+(q*factor).toFixed(2)) + u;
+    });
+  }
   const out = document.getElementById('recipeOutput');
 
   const __h0=`
@@ -670,12 +679,7 @@ function generate() {
         <h4>🥘 ${en ? 'Ingredients' : '食材'} (${servings} ${en ? 'servings' : '人份'})</h4>
         <ul class="ingredient-list">
           ${displayIng.map(i => {
-            // 自动调整主料克数
-            const adj = i.replace(/(\d+)\s*(g|克|ml|毫升|个|朵|根|块|只|片|勺)/, (m, n, u) => {
-              const num = parseFloat(n);
-              const adjNum = Math.round(num * factor);
-              return adjNum + u;
-            });
+            const adj = scaleQty(i);
             return `<li><span>${adj.split(' ')[0]}</span><span>${adj.split(' ').slice(1).join(' ')}</span></li>`;
           }).join('')}
         </ul>
@@ -684,7 +688,7 @@ function generate() {
       <div class="recipe-section">
         <h4>📝 ${en ? 'Steps' : '做法'}</h4>
         <ol class="step-list">
-          ${displaySteps.map(s => `<li>${s}</li>`).join('')}
+          ${displaySteps.map(s => `<li>${scaleQty(s)}</li>`).join('')}
         </ol>
       </div>
 
