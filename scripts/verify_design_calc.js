@@ -3184,6 +3184,12 @@ const CASES = [
   expect: ["RES=#FF7F7F rgb(255, 127, 127) hsl(0, 100%, 75%)"],
   ref: "第1批：50% 透明纯红按白底合成 #FF7F7F，独立复算 HSL=(0,100%,75%)。ResText 改读 #hex/#rgb/#hsl 实际颜色；旧实现读 #output 预览区文本（图片/缩小提示）⇒ 不含该色值串。",
 },
+{
+  slug: "design/image-color-picker",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-color-picker.html','utf8');var ok=h.indexOf('alpha:')>=0&&h.indexOf('rr: rr')>=0&&h.indexOf('it.rr != null')>=0&&h.indexOf('Alpha,X,Y,Time')>=0;document.getElementById('__tbProbe').textContent='IPCHIST '+(ok?'OK':'BAD');"],
+  expect: ["IPCHIST OK"],
+  ref: "历史记录透明度：取色历史保存 alpha 与原始 RGBA 通道，恢复时回填 rgba/透明度（旧记录无字段回退 ——），CSV 增加 Alpha 列；旧版历史仅存合成色，恢复 RGBA 与透明度显示 ——。"
+},
 // ── B 类：导出失败必须可见（toDataURL/toBlob 抛异常或返回 null 时不得静默）──
 ...[
   {
@@ -4006,6 +4012,12 @@ const CASES = [
   clicks: ["var G=window.__ifcGenProbe;var g0=G();try{invalidateResults();}catch(e){}var g1=G();var iv=String(window.invalidateResults),cv=String(window.convertAll||convertAll);var cache=iv.indexOf('state.gen++')>=0&&iv.indexOf('revokeObjectURL')>=0&&iv.indexOf('downloadAllBtn')>=0;var guard=cv.split('myGen !== state.gen').length-1>=2;document.getElementById('__tbProbe').textContent='IFCGEN '+(g1>g0?'INC':'NO')+' CACHE='+(cache?'Y':'N')+' GUARD='+(guard?'Y':'N');"],
   expect: ["IFCGEN INC CACHE=Y GUARD=Y"],
   ref: "D-N324 异步旧结果复活：修复后 invalidateResults() 无条件 state.gen++、撤销 object URL、清空 results/预览/下载按钮/摘要；convertAll 捕获 myGen=state.gen，BMP 与 canvas.toBlob 回调均以 myGen !== state.gen 丢弃过期结果。用例真实调 invalidateResults() 断言代次递增(INC)，以源码形态断言清缓存(revokeObjectURL/downloadAllBtn)与 toBlob/BMP 双回调守卫≥2 次(GUARD)。旧实现无 gen/守卫 ⇒ 不命中。",
+},
+{
+  slug: "design/image-format-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-format-converter.html','utf8');var ok=h.indexOf('function __ifcHasInFlight')>=0&&h.indexOf('dl.disabled = !hasResult || __ifcHasInFlight()')>=0&&h.indexOf('仍有图片正在转换')>=0&&h.indexOf('reader.readAsDataURL(slot.file)')>=0;document.getElementById('__tbProbe').textContent='IFCDL '+(ok?'OK':'BAD');"],
+  expect: ["IFCDL OK"],
+  ref: "批量下载与重试收口：下载全部在仍有在途（读取/待转换/编码中）项时禁用并拦截提示，不再只快照当时已完成的部分结果；失败项重试先重新 FileReader 读取并解码文件，成功后再进入转换，避免空 img 绘制。",
 },
 // 第332批：PNG 转 SVG 异步旧结果复活
 {

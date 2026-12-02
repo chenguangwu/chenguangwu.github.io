@@ -1194,6 +1194,16 @@ window.__svgFileBlocked=__svgFileBlocked;
       }
     }
   }
+  function __ifcHasInFlight() {
+    for (var i = 0; i < state.status.length; i++) { var s = state.status[i]; if (s !== 'done' && s !== 'error') return true; }
+    return false;
+  }
+  function __ifcRefreshDownloadAll() {
+    var dl = document.getElementById('downloadAllBtn'); if (!dl) return;
+    var hasResult = state.results.some(Boolean);
+    // 仍有在途（读取/待转换/编码中）任务时不开放批量下载，避免只快照到当时已完成的部分结果。
+    dl.disabled = !hasResult || __ifcHasInFlight();
+  }
   window.convertAll = function(onlyIdx) {
     if (state.files.length === 0) {
       ToolBox.showToast(i18nText('tool.file_upload_hint'), 'warning');
@@ -1245,6 +1255,7 @@ window.__svgFileBlocked=__svgFileBlocked;
       state.status[idx] = 'error';
       state.errors[idx] = reason;
       renderFileList(); updateUI();
+      __ifcRefreshDownloadAll();
       ToolBox.showToast(item.name + '：' + reason, 'error');
       settleConversion(gen);
     }
@@ -1310,8 +1321,41 @@ window.__svgFileBlocked=__svgFileBlocked;
   };
 
   window.retryOne = function(idx) {
-    if (!state.files[idx]) return;
-    window.convertAll(idx);
+    var slot = state.files[idx];
+    if (!slot || slot.__alive === false) return;
+    // 读取/解码失败的项 img 仍为空：先重新读取文件并解码，成功后再进入转换；解码失败保持错误态，不再拿空 img 绘制。
+    slot.__loading = true;
+    state.status[idx] = 'loading';
+    delete state.errors[idx];
+    renderFileList(); updateUI();
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      if (state.files[idx] !== slot) return; // 列表已变动，丢弃迟到回调
+      var img = new Image();
+      img.onload = function() {
+        if (state.files[idx] !== slot) return;
+        slot.img = img; slot.width = img.naturalWidth; slot.height = img.naturalHeight; slot.__loading = false;
+        state.status[idx] = 'ready';
+        renderFileList(); updateUI();
+        window.convertAll(idx);
+      };
+      img.onerror = function() {
+        if (state.files[idx] !== slot) return;
+        slot.__loading = false; slot.img = null;
+        state.status[idx] = 'error'; state.errors[idx] = '图片解码失败';
+        renderFileList(); updateUI();
+        ToolBox.showToast(slot.name + '：' + __ifcT('图片解码失败', 'Failed to decode image'), 'error');
+      };
+      img.src = e.target.result;
+    };
+    reader.onerror = function() {
+      if (state.files[idx] !== slot) return;
+      slot.__loading = false;
+      state.status[idx] = 'error'; state.errors[idx] = '文件读取失败';
+      renderFileList(); updateUI();
+      ToolBox.showToast(slot.name + '：' + __ifcT('文件读取失败', 'Failed to read file'), 'error');
+    };
+    reader.readAsDataURL(slot.file);
   };
 
   // 转换完成回调
@@ -1332,8 +1376,7 @@ window.__svgFileBlocked=__svgFileBlocked;
     };
     state.status[idx] = 'done';
     delete state.errors[idx];
-    var dl = document.getElementById('downloadAllBtn');
-    if (dl) dl.disabled = false; // 任一成功项即可批量下载
+    __ifcRefreshDownloadAll(); // 仍有在途项时保持禁用，全部结算后才开放批量下载
     renderFileList();
     updateUI();
     // 先结算批次（含回退汇总），再刷新预览；缺少代次的回调按当前代次结算，避免汇总被吞掉。
@@ -1464,6 +1507,10 @@ window.__svgFileBlocked=__svgFileBlocked;
 
   // ---- 下载全部 ----
   window.downloadAll = function() {
+    if (__ifcHasInFlight()) {
+      ToolBox.showToast(__ifcT('仍有图片正在转换，请等待全部结束后再批量下载成功项。', 'Some images are still converting. Wait until all finish before downloading the successful ones in bulk.'), 'warning');
+      return;
+    }
     var valid = state.results.filter(Boolean);
     if (valid.length === 0) {
       ToolBox.showToast(i18nText('toast.empty_download'), 'warning');
