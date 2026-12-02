@@ -145,6 +145,13 @@ const CASES = [
     ref: "第127批 机制层防回退：旧版 Extras 只包装 calcSimple，定投/方案对比两个真实入口完全不写历史；Snap 全表抓 17 键再截断到 12，bCost/bRate/bAdd 永远进不了历史；Score 恒读 simple 的 cost/years 与 simpleStats。修复后三个入口均包装、快照收窄到活动 tab、Score 按 tab 业务状态判定。harness stub 不支持复杂选择器与真历史，故锁源码级特征 + 注入值 bCost=5000（注入失败回默认值 10000 ⇒ BAD）。"
   },
   {
+    slug: "finance/investment-roi",
+    inputs: {},
+    clicks: ["applyTemplate(0);var r=document.getElementById('return').value;document.getElementById('__tbProbe').textContent='ROITPL '+(r==='115927.41'?'OK':'BAD '+r);"],
+    expect: ["ROITPL OK"],
+    ref: "银行定期模板年化 3%/5 年：终值 = 100000×(1+3%)^5 = 115927.41；旧实现统一按 8% 得 146932.81，与模板描述 3% 不一致。按模板各自收益率参数计算终值。",
+  },
+  {
     slug: "finance/lease-payment-calculator",
     inputs: { downPct: "150" },
     clicks: ["calc();var g=document.getElementById('statGrid'),t=document.getElementById('tableWrap'),r=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='LEASECLR '+((g&&!g.innerHTML)&&(t&&!t.innerHTML)&&r.indexOf('首付比例须在 0–100%')>=0?'OK':'BAD');"],
@@ -1905,6 +1912,13 @@ const CASES = [
     ref: "车价 200,000 首付 20% ⇒ 贷款 160,000，4.5%/年 60 期 ⇒ 月供 2,982.88、利息合计 18,972.98、利息占比 10.6%，含利息总支出 224,569.12；有效年化 = (1+4.5%/12)^12−1 = **4.59%**，与名义 4.5% 并列。默认态不同 ⇒ 不命中。",
   },
   {
+    slug: "finance/car-loan-calculator",
+    inputs: { price: "200000", downPct: "100", rate: "4.5", years: "5" },
+    clicks: ["calculate();var sr=document.getElementById('scheduleBody').innerHTML;var ir=document.getElementById('interestRatio').textContent;var pie=document.getElementById('pieChart').style.background;document.getElementById('__tbProbe').textContent='CARZERO '+(sr.indexOf('全额首付，无需贷款')>=0&&ir==='--'&&pie.indexOf('#eee')>=0?'OK':'BAD '+ir+' '+pie);"],
+    expect: ["CARZERO OK"],
+    ref: "全额首付（首付 100%）贷款本金与利息均为 0：不绘制有比例含义的圆环（中性 #eee），利息占比置 --，明细区给「无需贷款」中性空态；不再按利息颜色填满圆环。",
+  },
+  {
     slug: "finance/analysis-risk",
     inputs: { s: "1000000", v: "600000", f: "100000", i: "50000", t: "25", n: "100000", dec: "2" },
     clicks: ["calc()"],
@@ -2371,6 +2385,13 @@ const CASES = [
   },
   {
     slug: "finance/gold-price-calculator",
+    inputs: { goldPrice: "650", weightInput: "10", discountRate: "100" },
+    clicks: ["switchGTab('purity');document.getElementById('goldPrice').value='600';calcAll();var p=document.getElementById('purityResult').innerHTML;document.getElementById('__tbProbe').textContent='GOLDPUR '+(p.indexOf('450.05')>=0&&p.indexOf('487.55')<0?'OK':'BAD');"],
+    expect: ["GOLDPUR OK"],
+    ref: "纯度对照表在金价变更后须随当前可见表刷新：650→600 后 18K(0.75) 每克 = 600/0.9999×0.75 = 450.05，不应残留旧价 487.55；无效输入时旧纯度表清空。",
+  },
+  {
+    slug: "finance/gold-price-calculator",
     inputs: { goldPrice: "1e308", weightInput: "1e308", discountRate: "100", usdRate: "" },
     clicks: ["calcAll();var h=String(document.getElementById('priceResult').innerHTML);document.getElementById('__tbProbe').textContent='GOLDOFL '+(h.indexOf('超出可表示范围')>=0&&h.indexOf('¥ 0.00')<0?'OK':'BAD');"],
     expect: ["GOLDOFL OK"],
@@ -2471,6 +2492,13 @@ const CASES = [
     clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},chart:{bar:function(){},line:function(){}},matrix:{table:function(sel,cfg){__rows=cfg.rows;}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};calcTool();var flat=__rows.map(function(r){return r.join('|');}).join(';;');var ok=flat.indexOf('方案A 积分数（分）|20000')>=0&&flat.indexOf('方案A 商品现金价值（元）|25.00')>=0&&flat.indexOf('方案A 需加钱换购（元）|5.00')>=0&&flat.indexOf('方案A 净得价值（扣除加钱，元）|20.00')>=0&&flat.indexOf('方案A 每万分兑换价值（元）|10.00')>=0&&flat.indexOf('方案B')<0;document.getElementById('__tbProbe').textContent='PTSA '+(ok?'OK':'BAD '+flat);"],
     expect: ["PTSA OK"],
     ref: "C片 无 B 方案时明细表只列 A 原始参数（积分 20000、价值 25.00、加钱 5.00、净得 20.00、每万分 10.00），不输出 B 比较行。独立复算：净得 = 25−5 = 20.00；每万分 = 20÷20000×10000 = **10.00**。旧表缺 A 积分/价值/加钱/净得行 ⇒ 不命中；默认 10000/20/0 数值不同。",
+  },
+  {
+    slug: "finance/points-redemption-value",
+    inputs: { pts: "10000", val: "20", fee: "0", pts2: "8000", val2: "15", fee2: "0" },
+    clicks: ["resetForm();var c=document.getElementById('pts2').value===''&&document.getElementById('val2').value===''&&document.getElementById('fee2').value==='';document.getElementById('__tbProbe').textContent='PTSR '+(c?'OK':'BAD');"],
+    expect: ["PTSR OK"],
+    ref: "重置必须一并清空方案 B 的积分/价值/加钱，不能只重置 A；历史记录现保存 B 全部输入及空值，恢复时按记录回填，避免残留 B 与当前 A 混合比较。",
   },
   {
     slug: "finance/salary-calculator",
@@ -3173,6 +3201,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "abc123测试\nInput: abc123测试 ❌ 本工具未收录该代码或名称 当前仅维护"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\nInput: abc123测试 ❌ 未找到匹配的货币 支持：I…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    slug: "finance/currency-lookup",
+    inputs: { input: '"><img src=x onerror=alert(1)>' },
+    expect: ["&lt;img src=x onerror=alert(1)&gt;"],
+    ref: "用户输入的引号/标签/事件属性必须转义为纯文本，不得拼入 data-zh 属性或 innerHTML 形成可执行 DOM；注入串以转义形态出现在输出区。",
   },
   {
     "slug": "finance/currency-symbol",
