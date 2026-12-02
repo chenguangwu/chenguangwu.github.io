@@ -12,3 +12,7 @@
 
 - `tools/office/pdf-merge.html`
 - `tools/office/pdf-split.html`
+
+## 复核失败（静态证据）
+
+两页已显示依赖不可用的风险提示（`pdf-merge.html` 562–576 行、`pdf-split.html` 853–867 行），但执行入口未提供该状态下的重试或确认，合并直接进入处理并在依赖缺失时回退空特征（`pdf-merge.html` 807–836 行），提取也直接进入处理并回退特征（`pdf-split.html` 1200–1229 行）。未满足原卡“重试或确认后继续导出”的要求。以上为静态推导，未模拟脚本缺失或检测失败。
