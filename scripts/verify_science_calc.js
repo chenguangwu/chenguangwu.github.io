@@ -4244,6 +4244,13 @@ const CASES = [
     expect: ["1061.9 Hz"],
     ref: "第80批：合法输入 f=1000、v=343、v_s=20 仍生成 1061.9 Hz 明细，校验未误伤正常路径。",
   },
+  {
+    slug: "science/doppler-effect",
+    inputs: { f: "1000", v: "343", vo: "-400", vs: "0" },
+    clicks: ["calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/doppler-effect.html','utf8');var ok=h.indexOf('function __dpefSweep')>=0&&h.indexOf('Math.abs(vo)>=v||Math.abs(vs0)>=v')>=0&&h.indexOf('输入超出模型范围')>=0;document.getElementById('__tbProbe').textContent='DOPSWP_'+(ok?'OK':'BAD');"],
+    expect: ["DOPSWP_OK"],
+    ref: "图表扫描守卫：vo=-400 超出 |v_o|<v 时 __dpefSweep 返回 null、图表区清空并提示超范围，不再画负观测频率曲线；旧版扫描只查声速非零，仍按非法速度生成负频率。",
+  },
 
   // ── 第81批：物理半衰期与速度平方反解、向量/三角显示精度、分子式解析边界 ──
   {

@@ -404,21 +404,24 @@ else document.addEventListener('DOMContentLoaded', __doppler_effectBoot);
 </section>
 <script>
 function __dpefSweep(){
-  var f=num('f'), v=num('v'), vo=num('vo');
-  if(!isFinite(f)||!isFinite(v)||!isFinite(vo)||Math.abs(v)<1e-12)return null;
+  var f=num('f'), v=num('v'), vo=num('vo'), vs0=num('vs');
+  if(!isFinite(f)||!isFinite(v)||!isFinite(vo)||!isFinite(vs0)) return null;
+  if(f<=0||v<=0||Math.abs(vo)>=v||Math.abs(vs0)>=v) return null;
   var labels=[], dF=[], dA=[];
   for(var k=0;k<=10;k++){
     var vs=v*(k/10);
     labels.push((Math.round(vs*100)/100)+'');
-    if(Math.abs(v-vs)<1e-12){ dF.push(null); }
-    else { dF.push(Math.round(f*(v+vo)/(v-vs)*100)/100); }
-    dA.push(Math.round(f*(v+vo)/(v+vs)*100)/100);
+    var denomF=v-vs;
+    if(Math.abs(denomF)<1e-12){ dF.push(null); }
+    else { var fp=f*(v+vo)/denomF; dF.push(isFinite(fp)?Math.round(fp*100)/100:null); }
+    var fa=f*(v+vo)/(v+vs);
+    dA.push(isFinite(fa)?Math.round(fa*100)/100:null);
   }
   return {labels:labels,dF:dF,dA:dA};
 }
 function __dpefChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__dpefSweep(); if(!s)return;
+  var s=__dpefSweep(); if(!s){ var __cc=document.getElementById('dpefChart'); if(__cc)__cc.innerHTML='<p style="color:var(--danger);font-size:13px;">⚠ 输入超出模型范围（源频率/波速须大于 0，且 |v₀|、|v_s| 均须小于波速），未生成图表。</p>'; return; }
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#dpefChart',{title:en?'Observed frequency blows up as source approaches wave speed; receding branch decays':'声源接近波速时观测频率发散断开，远离分支则衰减',labels:s.labels,series:[{name:en?'Approaching frequency (Hz)':'朝向观测频率 (Hz)',data:s.dF},{name:en?'Receding frequency (Hz)':'远离观测频率 (Hz)',data:s.dA}]});
 }
