@@ -570,8 +570,8 @@ const CASES = [
   { slug:"materials/bulk-modulus-e-nu", inputs:{E:"200e9", nu:"0.5"}, expect:["须小于 0.5"], ref:"ν=0.5 分母 1−2ν=0，须守卫拦截，不出无穷/负 K" },
   { slug:"materials/bulk-modulus-e-nu", inputs:{E:"200e9", nu:"-1"}, expect:["须大于 −1"], ref:"ν=−1 剪切模量分母 1+ν=0，须守卫拦截" },
   { slug:"materials/bulk-modulus-e-nu", inputs:{E:"-200e9", nu:"0.3"}, expect:["必须为正值"], ref:"E 为负须被正值守卫拦截" },
-  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"1e9", nu:"-0.3"}, expect:["0.21"], ref:"负泊松比（拉胀）合法例：K=1e9/[3×1.6]=0.21 GPa，G=1e9/[2×0.7]=0.71 GPa" },
-];
+  { slug:"materials/bulk-modulus-e-nu", inputs:{E:"1e9", nu:"-0.3"}, expect:["0.21"], ref:"负泊松比（拉胀）合法例：K=1e9/[3×1.6]=0.21 GPa，G=1e9/[2×0.7]=0.71 GPa" }
+];;
 
 
 async function main() {
