@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PATTERN = re.compile(r"return\s+([A-Za-z_$][\w$]*)\s*\.\s*slice\(\s*0\s*,\s*80\s*\)\s*;")
-REPLACEMENT = r"return \1.slice(0, 2000);\n"
+REPLACEMENT = r"return \1.slice(0, 2000);"
 
 
 def main() -> int:
