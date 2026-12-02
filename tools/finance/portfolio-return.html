@@ -304,24 +304,30 @@ function __portfolioReturnWeighted(assets, normalize){
   });
   return {rp:rp,wSum:wSum,denom:denom,contrib:contrib};
 }
+var __prtValid=false;
 function calcTool(){
             const assets=collectAssets();
+            function __prtFail(msg){              __prtValid=false;
+              var tbl=document.getElementById('portfolio_returnTable'); if(tbl) tbl.innerHTML='';
+              var ch=document.getElementById('portfolio_returnChart'); if(ch) ch.innerHTML='';
+              ToolBox.setResult('result',msg);
+            }
             const miss=[];
             assets.forEach(function(a,i){
                 if(a.wRaw==='') miss.push('资产'+(i+1)+'权重');
                 if(a.rRaw==='') miss.push('资产'+(i+1)+'收益');
             });
-            if(miss.length){ToolBox.setResult('result','<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
+            if(miss.length){__prtFail('<p class="tip-error">请填写：'+miss.join('、')+'。</p>');return;}
             for(var i=0;i<assets.length;i++){
-                if(!isFinite(assets[i].w)||!isFinite(assets[i].r)){ToolBox.setResult('result','<div style="color:var(--danger);">资产'+(i+1)+'的权重或收益不是有效数字，请核对输入。</div>');return;}
-                if(assets[i].w<0){ToolBox.setResult('result','<div style="color:var(--danger);">权重不能为负数，请核对输入。</div>');return;}
+                if(!isFinite(assets[i].w)||!isFinite(assets[i].r)){__prtFail('<div style="color:var(--danger);">资产'+(i+1)+'的权重或收益不是有效数字，请核对输入。</div>');return;}
+                if(assets[i].w<0){__prtFail('<div style="color:var(--danger);">权重不能为负数，请核对输入。</div>');return;}
             }
             let wSum=0;
             assets.forEach(function(a){ wSum+=a.w; });
-            if(wSum<=0){ToolBox.setResult('result','<p class="tip-error">权重合计为 0，请至少给一项资产填写非零权重。</p>');return;}
+            if(wSum<=0){__prtFail('<p class="tip-error">权重合计为 0，请至少给一项资产填写非零权重。</p>');return;}
             const normalize=!!(document.getElementById('normalizeWeights')&&document.getElementById('normalizeWeights').checked);
             if(Math.abs(wSum-100)>0.01&&!normalize){
-                ToolBox.setResult('result','<p class="tip-error">权重合计为 '+wSum.toFixed(2)+'%，不是 100%。剩余 '+(100-wSum).toFixed(2)+'% 对应的资产与收益未定义，不能当作完整组合收益；请补足权重，或勾选「按比例归一化」并明确该假设。</p>');return;
+                __prtFail('<p class="tip-error">权重合计为 '+wSum.toFixed(2)+'%，不是 100%。剩余 '+(100-wSum).toFixed(2)+'% 对应的资产与收益未定义，不能当作完整组合收益；请补足权重，或勾选「按比例归一化」并明确该假设。</p>');return;
             }
             const core=__portfolioReturnWeighted(assets, normalize);
             const rp=core.rp, contrib=core.contrib;
@@ -337,6 +343,7 @@ function calcTool(){
             table+='</tbody></table></div>';
             table+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">收益贡献为各资产对组合预期收益的加权增量，合计 = '+(Math.abs(rp-contrib.reduce(function(a,b){return a+b.c;},0))<1e-9?'组合预期收益':'见组合预期收益')+' '+rp.toFixed(2)+'%。</p>';
             const html=String(__g1)+table;
+            __prtValid=true;
             ToolBox.setResult('result',(typeof html==='number'?(isFinite(html)?html:'—'):String(html).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('n1').value = '资产1';
@@ -353,6 +360,7 @@ calcTool();
 function __portfolio_returnNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __portfolio_returnExtras(){
     if (typeof TBKit === 'undefined') return;
+    if(!__prtValid) return;
     var assets=collectAssets();
     var wSum=0;
     for(var i=0;i<assets.length;i++){
@@ -384,6 +392,7 @@ function __portfolio_returnExtras(){
 }
 function __portfolio_returnExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!__prtValid) return;
     try { TBKit.util.exportTable('#portfolio_returnTable','portfolio-return.csv'); } catch(e){}
 }
 function __portfolio_returnPresets(){
@@ -437,6 +446,7 @@ else document.addEventListener('DOMContentLoaded', __portfolio_returnBoot);
 <script>
 function __prtChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
+  if(!__prtValid)return;
   var r1=num('r1'),r2=num('r2'),w1=num('w1'),w2=num('w2');
   if(!isFinite(r1)||!isFinite(r2)||!isFinite(w1)||!isFinite(w2))return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());

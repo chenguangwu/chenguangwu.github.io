@@ -229,6 +229,13 @@ const CASES = [
     ref: "复核失败重做·超出模拟上限不是负摊还：月供 1876 高于首期利息 1875、本金持续减少，但 1200 期内仍未还清；旧实现返回 null 后统一称负摊还。修复后输出「模拟期数上限，不是负摊还」。默认 3000 月供 167 期还清 ⇒ BAD。",
   },
   {
+    slug: "finance/mortgage-prepayment",
+    inputs: { principal: "500000", rate: "4.5", months: "240", monthly: "3163.25", prepay: "600000" },
+    clicks: ["calc();var t=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='MPFULL '+(t.indexOf('结清全部本金')>=0&&t.indexOf('100000.00')>=0&&t.indexOf('259178.79')>=0&&t.indexOf('违约金')>=0?'OK':'BAD '+t);"],
+    expect: ["MPFULL OK"],
+    ref: "全额结清+超额：提前还款 600,000 ≥ 本金 500,000，须给出结清本金 500000.00、超额 100000.00、对照不提前还款方案后续利息约节省 259178.79 元（基线 amortizeExact 240 期利息），并提示当期利息/违约金/手续费及银行实际结清金额以合同账单为准；旧版只报「已覆盖本金」，不算节省也不说明超额。金额按 toFixed(2) 无千分位。",
+  },
+  {
     slug: "finance/salary-calculator",
     inputs: { salary: "20000" },
     clicks: ["currentMode='monthly';var d=document.getElementById.bind(document);d('salary').value='20000';d('baseSalary').value='0';d('housingBase').value='0';d('monthsPerYear').value='12';d('threshold').value='5000';calculate();var ti=d('totalInsurance').textContent,pa=d('pensionAmount').textContent;d('__tbProbe').textContent='SALZERO '+(String(ti).indexOf('¥0.00')===0&&String(pa).indexOf('¥0.00')===0?'OK':'BAD');"],
@@ -3664,9 +3671,10 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "precision": "42"
     },
     "expect": [
-      "42\n42\n42\n42\n42\n42\n提前还款金额已覆盖本金"
+      "结清全部本金 42.00 元",
+      "38.98"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"principal\":\"42\",\"rate\":\"42\",\"months\":\"42\",\"monthly\":\"42\",\"prepay\":\"42\",\"precision\":\"42\"}，输出区含「42\n42\n42\n42\n42\n42\n提前还款金额已覆盖本金」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"principal\":\"42\",\"rate\":\"42\",\"months\":\"42\",\"monthly\":\"42\",\"prepay\":\"42\",\"precision\":\"42\"}，提前还款 42 覆盖本金 42 ⇒ 全额结清分支：结清本金 42.00、基线后续利息约 38.98 元；旧版只报「提前还款金额已覆盖本金」。默认态不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "finance/msisdn-validator",
@@ -4874,6 +4882,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     inputs: { w1: "0", w2: "0" },
     expect: ["权重合计为 0"],
     ref: "非空但非法：两项权重均为显式 0 时组合无有效权重，旧实现输出「⚠️ 偏差 -100.00%」这类结论；现提示至少给一项非零权重。默认 60/40 ⇒ 不命中。",
+  },
+  {
+    slug: "finance/portfolio-return",
+    inputs: { w1: "60", w2: "40", r1: "12", r2: "8" },
+    clicks: ["calcTool();document.getElementById('w1').value='';calcTool();var tbl=document.getElementById('portfolio_returnTable').innerHTML;var ch=document.getElementById('portfolio_returnChart').innerHTML;var exported=false;if(typeof TBKit!=='undefined'&&TBKit.util){var __exp=TBKit.util.exportTable;TBKit.util.exportTable=function(){exported=true};}__portfolio_returnExport();if(typeof TBKit!=='undefined'&&TBKit.util){TBKit.util.exportTable=__exp;}document.getElementById('__tbProbe').textContent='PRCLR '+(!__prtValid&&tbl===''&&ch===''&&!exported?'OK':'BAD v='+__prtValid+' t='+tbl.length+' c='+ch.length+' e='+exported);"],
+    expect: ["PRCLR OK"],
+    ref: "无效输入后明细表格、对比图表与导出必须同步清空：先算有效方案再留空权重，旧实现表格/图表残留旧值、导出仍可拿到旧方案；现失败分支清表清图并置无效态禁止导出。",
   },
   // ---- F-N224–F-N233 金融贷款族修复批次 · 小批 A（5 例，强判别） ----
   {
@@ -6263,6 +6278,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     ref: "导出复用主计算 0–100% 利率上限：利率 101% 超出范围，导出必须被拦截、不得生成 CSV；旧导出只判非负与有限，101% 仍能落明细。",
   },
   {
+    slug: "finance/mortgage-calculator",
+    inputs: { loanAmount: "100", rate: "100", years: "30", downPayment: "30" },
+    clicks: ["calculate()"],
+    expect: ["无法形成有效分期"],
+    ref: "高利率长期：100 万、年利率 100%、30 年，按分舍入后月供 ≈ 当期利息，本金不递减；buildSchedule 必须返回 error 并提示无法形成有效分期，不得把全部余额塞进首月静默提前结清。",
+  },
+  {
     slug: "finance/tax-calculator",
     inputs: { salary: "8000.01", insurance: "0", special: "0", threshold: "5000" },
     clicks: ["calculate()"],
@@ -7187,6 +7209,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('aRateRaw')>=0&&h.indexOf('bRateRaw')>=0&&h.indexOf('留空不会按 0% 计算')>=0;document.getElementById('__tbProbe').textContent='ROIEMPTY '+(ok?'OK':'BAD');"],
     expect: ["ROIEMPTY OK"],
     ref: "C片 方案对比把空的年化收益率经 parseFloat||0 当零继续输出终值与优劣，无法区分未填与显式 0。修复后 A/B 收益率留空字段级拒绝并清结果，显式 0 仍合法；每年追加为空按可选 0 处理、负数拒绝。源码守卫；两方案空值、真实零值与模式切换真机复核。"
+  },
+  {
+    slug: "finance/investment-roi",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/investment-roi.html','utf8');var ok=h.indexOf('calcSimple(); calcRegular(); calcCompare();')>=0;document.getElementById('__tbProbe').textContent='ROIPRESET '+(ok?'OK':'BAD');"],
+    expect: ["ROIPRESET OK"],
+    ref: "场景预设回填后必须重算简单/定投/对比三个面板：旧回调只切到简单页并 calcSimple()，定投与对比统计卡残留旧结果。现回调对三个面板一致重算。源码断言。"
   },
 
 ];

@@ -318,7 +318,21 @@ function calc() {
 
   let bal = Math.max(0, p - prepay);
   if (bal <= 0) {
-    document.getElementById('result').innerHTML='<p>提前还款金额已覆盖本金</p>';
+    var __ppEn = false;
+    try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) __ppEn = true; } catch(e){}
+    var __ppTx = function(zh, en){ return __ppEn ? en : zh; };
+    var excess = prepay - p;
+    var baseFull = amortizeExact(p, annual, mp);
+    var savedFull = (!baseFull.invalid && Number.isFinite(baseFull.interest)) ? baseFull.interest : null;
+    var html = '<p>' + __ppTx('✅ 本次提前还款已结清全部本金 <strong>' + p.toFixed(2) + '</strong> 元，剩余期数为 0。', '✅ The prepayment settles the full principal of <strong>' + p.toFixed(2) + '</strong> CNY; remaining term is 0.') + '</p>';
+    if (excess > 0.005) {
+      html += '<p>' + __ppTx('超额金额：<strong>' + excess.toFixed(2) + '</strong> 元（超出本金部分，按合同抵扣后续利息或退还，以银行核算为准）。', 'Overpayment: <strong>' + excess.toFixed(2) + '</strong> CNY above principal; it offsets future interest or is refunded per the contract, subject to the bank.') + '</p>';
+    }
+    if (savedFull != null) {
+      html += '<p>' + __ppTx('对照「不提前还款」方案，后续利息约节省 <strong>' + savedFull.toFixed(2) + '</strong> 元。', 'Versus the no-prepayment baseline, future interest saved is about <strong>' + savedFull.toFixed(2) + '</strong> CNY.') + '</p>';
+    }
+    html += '<p style="font-size:12px;color:var(--text-muted);">' + __ppTx('提示：结清当期利息、提前还款违约金/手续费及银行实际结清金额须以贷款合同与银行账单为准，本测算未计入。', 'Note: accrued interest at settlement, any prepayment penalty/fee and the actual payoff amount must follow the loan contract and the bank statement; this estimate does not include them.') + '</p>';
+    document.getElementById('result').innerHTML = html;
     return;
   }
 
