@@ -515,6 +515,12 @@ const CASES = [
       + " ⇒ 对比度 = (1+0.05)/(0.088897+0.05) = 7.5614 → 7.56:1。默认 #1F2937 得 14.68:1",
   },
   {
+    slug: "design/checker",
+    clicks: ["var fg=parseColor('rgb(118.65,118.65,118.65)');var bg=parseColor('#ffffff');var fe=effectiveFg(fg,bg);function rd(v){return Math.max(0,Math.min(255,Math.round(v)));}var fgE={r:rd(fe.r),g:rd(fe.g),b:rd(fe.b),a:1};var bgE={r:rd(bg.r),g:rd(bg.g),b:rd(bg.b),a:1};var ratio=contrastRatio(fgE,bgE);document.getElementById('__tbProbe').textContent='CHK448 ratio='+(ratio.toFixed(2)==='4.48'?'Y':'N')+' aaFail='+(ratio>=4.5?'PASS':'FAIL');"],
+    expect: ["CHK448 ratio=Y aaFail=FAIL"],
+    ref: "第31批复核：CSS legacy rgb() 通道按 8-bit 取整渲染，118.65→119，白底对比度 4.4781:1（<4.5）AA 正常文字应未通过；旧实现按小数通道 4.5004:1 判通过，与预览取整后的色不一致。独立复算：119 灰 L≈0.1845 ⇒ 1.05/0.2345=4.4781。探针直接调页面全局 parseColor/effectiveFg/contrastRatio，桩环境不依赖 innerHTML 回读。",
+  },
+  {
     slug: "design/color-temperature-converter",
     inputs: { temp: "3200" },
     expect: ["#ffb87b", "255,184,123"],
@@ -1155,7 +1161,7 @@ const CASES = [
   {
     slug: "design/gradient-from-color",
     inputs: { baseColor: "#12b886", steps: "7", direction: "135" },
-    expect: ["background: linear-gradient(135deg, #0d825f 0%, #074c37 16.7%, #021510 33.3%, #12b886 50%, #1de9ab 66.7%, #53eebf 83.3%, #89f3d3 100%);"],
+    expect: ["background: linear-gradient(135deg, #021510 0%, #074c37 16.7%, #0d825f 33.3%, #12b886 50%, #1de9ab 66.7%, #53eebf 83.3%, #89f3d3 100%);"],
     ref: "结果区 `#cssOutput` 是「基色固定在 50%、向明暗两端插值」的 HSL 阶梯。锚点必须包含全部 7 个色标：若只锚首尾两色，steps 被改坏（比如页面退化成 5 段）仍会 PASS。百分比分母固定 100/(steps-1)，故 steps=7 ⇒ 0/16.7/33.3/50/66.7/83.3/100。基色 #12b886 必须原样出现在 50%，两端允许抵达纯黑/纯白且不得越过基色明度。\n"
       + "⚠ direction 必须给 option value（数字角度或 `radial`），给中文档位名会走默认分支；steps 的 min/max 是 2~10，给 7 之外的越界值会被页面夹住而不是报错。",
   },
@@ -1308,6 +1314,12 @@ const CASES = [
   },
   {
     slug: "design/toast-generator",
+    clicks: ["generate();var w=document.getElementById('toastContrastWarn').textContent;var css=document.getElementById('cssOutput').value;document.getElementById('__tbProbe').textContent='TOASTFG black='+(css.indexOf('#000000')>=0?'Y':'N')+' darkLabel='+(w.indexOf('深色')>=0?'Y':'N');"],
+    expect: ["TOASTFG black=Y darkLabel=Y"],
+    ref: "第31批复核：默认成功色 #4caf50 自动前景为黑 #000000（黑字对比约 6.38:1），提示语中文态应称「深色」；旧英文分支误按 #111827 判断而称白字，与预览/导出实际黑字不一致。探针读导出 CSS 实际前景色与提示标签，桩环境不依赖 querySelector。",
+  },
+  {
+    slug: "design/toast-generator",
     clicks: ["document.getElementById('toastType').value='warning';applyTypePreset();document.getElementById('__tbProbe').textContent='PRESET339='+document.getElementById('bgColor').value;"],
     expect: ["PRESET339=#92400E"],
     ref: "D-N128 强锁：切换类型仍须把该类型预设色写回取色器；旧码无 applyTypePreset ⇒ ReferenceError 变红。锚为注入类型 warning 对应的预设色，默认 success 为 #4caf50 ⇒ 不命中。",
@@ -1328,6 +1340,12 @@ const CASES = [
     ref: "结果区 `#pcScore` 给出「相邻最小明度差 L*」与评级，`#pcSugg` 给出最严重一对的可访问修正色。注入三色时最小明度差落在前两色上，修正建议同时依赖 pcInput 的两个 hex。默认态（单色 `#22a7a7`）得到的是另一套数值与建议色 ⇒ 双态判别明确。\\n"
       + "⚠ 本页 `#pcMatrix` / `#pcOverlay` 依赖 canvas，harness 内会抛错；只要不把断言锚在 canvas 区即可。\\n"
       + "⚠ 页面脚本里的函数名是 `pcApply` 之类，没有 `apply()`——给 clicks 写 `apply()` 只会报 `apply is not defined`，本例用纯 inputs 触发，不需要 clicks。",
+  },
+  {
+    slug: "design/palette-cvd-checker",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/palette-cvd-checker.html','utf8');var branch=h.indexOf('list.length < 2')>=0;var note=h.indexOf('至少需要 2 种颜色才能比较灰度明度差')>=0;document.getElementById('__tbProbe').textContent='CVD1 branch='+(branch?'Y':'N')+' note='+(note?'Y':'N');"],
+    expect: ["CVD1 branch=Y note=Y"],
+    ref: "第31批复核：单色（仅 1 种有效颜色）不进入灰度明度差评分，不得因 gaps 为空默认 minGap=100 给出 100 分/优秀/转灰度仍可区分；renderGrayScore 必须有 <2 色分支并给出提示。旧实现无该分支 ⇒ 强判别。",
   },
   {
     slug: "design/svg-minifier",
@@ -2336,7 +2354,7 @@ const CASES = [
       "direction": "90"
     },
     "expect": [
-      "gradient(90deg, #0e8f68 0%, #0a674b 12.5%, #063e2d 25%, #021510 37.5%, #12b886 50%, #15d99e 60%"
+      "gradient(90deg, #021510 0%, #063e2d 12.5%, #0a674b 25%, #0e8f68 37.5%, #12b886 50%, #15d99e 60%"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"baseColor\":\"#12b886\",\"steps\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"direction\":\"90\"}，steps 越界被页面夹到 10，输出区含「gradient(90deg, #0e8f68 0%,…#12b886 50%,…」。基色原样出现在 50% 是本批验收点；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -3101,6 +3119,12 @@ const CASES = [
        + "默认 3000px ⇒ 不命中。",
   },
   {
+    slug: "design/image-dpi-converter",
+    clicks: ["var bad=__dpiSnapshotValid({w1:'42.5',h1:'800',dpi1:'300'});var good=__dpiSnapshotValid({w1:'1200',h1:'800',dpi1:'300'});document.getElementById('__tbProbe').textContent='DPI425 bad='+(bad?'Y':'N')+' good='+(good?'Y':'N');"],
+    expect: ["DPI425 bad=N good=Y"],
+    ref: "第31批复核：TBKit 自动历史快照与回填复用专用校验——像素宽高须为正整数，w1=42.5 小数不得入库也不得回填；__dpiSnapshotValid 对小数 p2p 组判否、合法整数组判是。桩环境 querySelectorAll 不枚举输入，故直接构造记录对象调校验函数。",
+  },
+  {
     slug: "design/photo-aspect-ratio-calculator",
     inputs: { w: "" },
     expect: ["Enter valid width and height as positive whole pixels."],
@@ -3214,6 +3238,12 @@ const CASES = [
   "clicks": ["var g=(typeof window!=='undefined'?window.__svgFileBlocked:null)||(typeof __svgFileBlocked==='function'?__svgFileBlocked:null);document.getElementById('__svg_probe').textContent='SVG:'+(g&&g({name:'evil.svg',type:'image/svg+xml'})?'BLOCK':'PASS')+'|PNG:'+(g&&g({name:'ok.png',type:'image/png'})?'BLOCK':'PASS');"],
   "expect": ["SVG:BLOCK|PNG:PASS"],
   "ref": "C1 上传口径（canvas 污染源根除）：SVG（可含 foreignObject/外链）必须被拒收，位图必须放行。由真机负向自证（21/21）配套覆盖。"
+},
+{
+  slug: "design/color-palette-generator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-palette-generator.html','utf8');var clears=h.split('window.__paletteExtracted = []').length-1;var guard=h.indexOf(\"!list.querySelector('p')\")>=0;var kbd=h.indexOf(\"event.key==='Enter'\")>=0&&h.indexOf('applyExtractedPalette')>=0;document.getElementById('__tbProbe').textContent='PALSTALE clears='+clears+' guard='+(guard?'Y':'N')+' kbd='+(kbd?'Y':'N');"],
+  expect: ["PALSTALE clears=5 guard=Y kbd=Y"],
+  ref: "第28批复核回归：读取/解码/绘制/像素/全透明五条失败分支必须清空旧提色数组，语言切换重绘时不得用旧色块覆盖错误提示；langchange 重绘的提取色块保留 Enter/Space 键盘复制。旧实现失败分支不清数组、重绘无键盘处理 ⇒ 强判别。"
 },
 {
   "slug": "design/image-flipper",
@@ -3662,7 +3692,7 @@ const CASES = [
   slug: "design/gradient-from-color",
   inputs: { baseColor: "#12b886", steps: "7", direction: "135" },
   clicks: ["try{generate();}catch(e){};document.getElementById('__svg_probe').textContent='RES:'+__gradient_from_colorResText();"],
-  expect: ["RES:background: linear-gradient(135deg, #0d825f 0%"],
+  expect: ["RES:background: linear-gradient(135deg, #021510 0%"],
   ref: "D-N124：旧 ResText 读空 #output 恒返回 ''，历史/趋势/CSV 全空；修复后改读 #cssOutput.value ⇒ 探针得到含注入方向 135deg 与基色首色标的 CSS 摘要。旧实现只有 RES: ⇒ 强判别。",
 },
 {
