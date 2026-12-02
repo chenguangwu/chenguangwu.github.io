@@ -294,7 +294,8 @@ function calc(){
     '<div class="info-box" style="margin-top:10px;">📌 '+ltNote+'；'+oblaNote+'</div>'+
     '<div class="info-box" style="margin-top:8px;color:'+(qualityBad?'var(--warning)':'inherit')+';">'+adviseIcon+' '+advise+'</div>'+
     zoneHtml;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  saveHistory(pts.length,ltHRstr,oblaHRstr);
+  var dataRaw=document.getElementById('data').value;
+  if(!__restoring)saveHistory(dataRaw,pts.length,ltHRstr,oblaHRstr);
 }
 function copyRes(){
   var text=document.getElementById('res').innerText;
@@ -308,12 +309,15 @@ function resetAll(){
   ToolBox.showToast(i18nText(), 'info');
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
-function saveHistory(n,ltHR,oblaHR){
+var __restoring=false;
+function saveHistory(raw,n,ltHR,oblaHR){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
+    var dup=list.some(function(x){return x.raw===raw;});
+    if(dup)return;
     var now=new Date();
-    var item={n:n,lt:ltHR,ob:oblaHR,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var item={raw:raw,n:n,lt:ltHR,ob:oblaHR,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -337,7 +341,15 @@ function renderHistory(){
     const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(idx){ToolBox.showToast(i18nText(), 'info');}
+function restoreHistory(idx){
+  try{
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    var h=list[idx];if(!h)return;
+    if(h.raw!=null){document.getElementById('data').value=h.raw;}
+    __restoring=true;calc();__restoring=false;
+    ToolBox.showToast(i18nText(),'info');
+  }catch(e){}
+}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
