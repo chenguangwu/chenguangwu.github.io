@@ -2085,6 +2085,12 @@ const CASES = [
     ref: "房租回报率（总价 500 万、面积 100㎡、月租 8,000 元、无中介费、取暖 2,000 元/年、税费其他 1,000 元/年）：年租金收入 = 8,000×12 = 96,000 元；毛回报率 = 96,000/5,000,000 = **1.92%**（一步相除）；年度成本合计 = 取暖 2,000 + 装修折旧 5,000 + 维修基金 1,000 + 税费 1,000 = 9,000 元；年净收入 = 96,000 − 9,000 = **87,000 元**。两条一个「毛口径」一个「净口径」，同源不同式。默认组（300 万 / 5,000 元 ⇒ 2.00% / 5 万）不命中。",
   },
   {
+    slug: "finance/rental-yield-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/rental-yield-calculator.html','utf8');var ok=h.indexOf('vacancy: __ryVacancyOf(rawNum')>=0&&h.indexOf('h.vacancy')>=0&&h.indexOf('d.vacancy')>=0&&h.indexOf(\"getElementById('vacancyMonths').value = 0\")>=0;document.getElementById('__tbProbe').textContent='RYVAC '+(ok?'OK':'BAD');"],
+    expect: ["RYVAC OK"],
+    ref: "C片 历史/对比/重置遗漏空置月数：旧版历史记录与对比项均不保存空置月数，列表按当前表单空置值重算，重置也不复位。修复后 saveHistory/addCompare 落快照 vacancy，renderHistory/renderCompare 按各自快照折算年租金，loadHistory 回填空置月数，resetCalc 复位为 0；非法或缺省快照按满租 0 处理、不沿用当前表单。源码守卫断言；月租/年租、不同空置、旧记录与重置的真机链路留复核。"
+  },
+  {
     slug: "finance/position-size-calculator",
     inputs: { "k-capital": "200000", "k-winrate": "60", "k-ratio": "2.5", "k-fraction": "0.4" },
     clicks: ["calc()"],
@@ -2662,6 +2668,12 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["27.6000"],
     ref: "手动汇率正向：1 CNY = 0.138 USD（默认币对 CNY→USD），200 CNY = 200 × 0.138 = **27.6000**。默认内置汇率 7.25⇒27.5862、默认手动 7.25⇒1,450，均不命中。该锚同时守住「手动汇率必须按当前币对取用」——旧实现任意币对都乘同一数值。",
+  },
+  {
+    slug: "finance/currency-converter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/currency-converter.html','utf8');var iL=h.indexOf('function loadHistory(');var sL=h.slice(iL,iL+700);var iR=h.indexOf('function resetCalc(');var sR=h.slice(iR,iR+700);var ok=sL.indexOf('__ccManualPair = __ccPairKey()')>=0&&sR.indexOf('__ccManualPair = __ccPairKey()')>=0;document.getElementById('__tbProbe').textContent='CCBIND '+(ok?'OK':'BAD');"],
+    expect: ["CCBIND OK"],
+    ref: "C片 历史恢复/重置后手动汇率绑定失配：loadHistory 恢复币对与手动值后不更新 __ccManualPair，resetCalc 重置币对后也不复位绑定，导致 __ccManualInfo() pairMismatch 判恢复值无效。修复后两处都在切换币种对后显式 `__ccManualPair = __ccPairKey()` 同步绑定。源码守卫断言；跨币对手动历史恢复、内置恢复后切手动、交换与重置的真机链路留复核。"
   },
   {
     slug: "finance/currency-converter",
