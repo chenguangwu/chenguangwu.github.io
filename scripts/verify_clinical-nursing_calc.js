@@ -1473,6 +1473,24 @@ const CASES = [
     ref: "吸痰无效输入清记录：无效分支置空 __EMR_S，EMR 生成只读当前状态、缺状态直接移除记录，不再回退成人 150；清空/负数复制也被判定拦截。"
   },
   {
+    slug: "clinical-nursing/suction-pressure",
+    clicks: ["currentAge='adult';document.getElementById('currentKpa').value='10.66';checkPressureKpa();var txt=String(document.getElementById('checkResult').textContent),n=String(globalThis.__EMR_NOTE||'');var ok=(txt.indexOf('偏低')>=0&&n.indexOf('低于参考范围')>=0&&__EMR_S&&__EMR_S.pRaw<80);document.getElementById('result').innerHTML+='<div>SUCKPRE '+((ok)?'OK':'BAD '+txt.slice(0,50))+'</div>';"],
+    expect: ["SUCKPRE OK"],
+    ref: "10.66 kPa≈79.95 mmHg 必须按未取整值判低于 80，页面与病历一致；旧实现先取整 80 判在范围内。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/suction-pressure.html','utf8');var ok=(h.indexOf('out.__tbUnit=__SUCTION_INPUT_UNIT')>=0&&h.indexOf('if(rec.__tbUnit) __SUCTION_INPUT_UNIT=rec.__tbUnit')>=0&&h.indexOf('__EMR_S={p:p,pRaw:pRaw')>=0);document.getElementById('result').innerHTML+='<div>SUCKUNIT '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["SUCKUNIT OK"],
+    ref: "历史快照须保存输入单位并在回放时恢复，避免 kPa 记录被按四舍五入 mmHg 重判。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/suction-pressure.html','utf8');var ok=(h.indexOf('安全范围查询器')<0&&h.indexOf('安全区间')<0&&h.indexOf('保障操作安全')<0&&h.indexOf('Reference range: ')>=0&&h.indexOf('参考范围查询器')>=0);document.getElementById('result').innerHTML+='<div>SUCKREF '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["SUCKREF OK"],
+    ref: "标题、搜索描述、深解与复制均改为参考范围/参考比较，不得再称安全范围或保障操作安全。"
+  },
+  {
     slug: "clinical-nursing/fall-emergency-flow",
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}},history:{record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};renderSteps();"],
     expect: ["Assess the patient immediately", "Call for help"],
