@@ -297,10 +297,10 @@ const CASES = [
     "currentMethod='formula';calc()"
   ],
   "expect": [
-    "鼻尖→剑突直测距离 37 cm + 10 cm（非 NEX）",
-    "预计置入深度 47 cm"
+    "身高 182 cm × 0.25 + 10 cm",
+    "预计置入深度 56 cm"
   ],
-  "ref": "B2 回归：身高公式法有实测 NEX 时应按 NEX+10 计算。旧实现 182×0.2+37=73.4 → 73 cm；修正后 37+10=47 cm。默认态（NEX 测量法）18+25+10=53 cm，零交集。"
+  "ref": "身高 182 与旧默认实测 37 同时存在时，必须按身高公式 182×0.25+10=56 cm，不能让遗留实操值覆盖。默认态 18+25+10=53 cm，零交集。"
 },
 {
   "slug": "clinical-nursing/gastric-tube-depth",
@@ -1594,6 +1594,24 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=(h.indexOf(\"if(height!==null){\")>=0&&h.indexOf(\"used='height'\")>=0&&h.indexOf(\"s.used==='nx'\")>=0&&h.indexOf('id=\"noseXiphoid\" value=\"\"')>=0);document.getElementById('result').innerHTML+='<div>GTFM '+((ok)?'OK':'BAD')+'</div>';"],
     expect: ["GTFM OK"],
     ref: "身高公式法优先用身高：180×0.25+10=55 cm，可选 NEX 43 cm 不得覆盖；旧实现优先 NEX 得 53 cm 却标公式法。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    clicks: ["currentMethod='formula';document.getElementById('height').value='180';document.getElementById('noseXiphoid').value='43';calc();var n=String(globalThis.__EMR_NOTE||'');document.getElementById('depthWarn').textContent=(n.indexOf('身高')>=0&&n.indexOf('× 0.25 + 10 cm')>=0&&n.indexOf('直测距离 43 cm + 10')<0)?'GTUSED OK':'GTUSED BAD';"],
+    expect: ["GTUSED OK"],
+    ref: "身高 180 与直测 43 同时存在时，记录必须标明实际采用身高公式，不能仍写直测 43+10。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    clicks: ["currentMethod='formula';document.getElementById('height').value='180';calc();var before=String(globalThis.__EMR_NOTE||'');document.getElementById('height').value='';document.getElementById('noseXiphoid').value='';calc();var after=String(globalThis.__EMR_NOTE||'');var pre=document.getElementById('emrPre');var ptxt=String(pre&&pre.textContent||'');document.getElementById('result').innerHTML+='<div>GTCLEAR '+((before.length>0&&after===''&&ptxt==='')?'OK':'BAD')+'</div>';"],
+    expect: ["GTCLEAR OK"],
+    ref: "无效或空测量必须清除旧护理记录与复制内容，不能保留上一份可复制记录。"
+  },
+  {
+    slug: "clinical-nursing/gastric-tube-depth",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/gastric-tube-depth.html','utf8');var ok=(h.indexOf('NEX + 10 cm when measured')<0&&h.indexOf('回抽胃液/pH、听气过水声')<0&&h.indexOf('提升置管一次到位率')<0&&h.indexOf('toolbox:langchange')>=0);document.getElementById('result').innerHTML+='<div>GTNAME '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["GTNAME OK"],
+    ref: "直测鼻剑突不得称 NEX，听诊气过水声不得与 pH/影像并列为确认方法，页面不得承诺提升一次到位率。"
   },
   {
     slug: "clinical-nursing/reminder-time-1",
