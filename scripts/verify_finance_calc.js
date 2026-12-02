@@ -6917,6 +6917,24 @@ const CASES = [
     expect: ["SDNEG OK"],
     ref: "C片 专项附加扣除明细负数/非有限值被 __sdAudit 直接按零求和，填入主表无错误提示。修复后审计收集无效字段，合计区显示字段错误，__sdApply 遇无效项阻止把合计填入专项附加扣除；显式零与空值照常处理。源码守卫断言；七项负数、显式零、空值及房贷/租金互斥、大病封顶交互真机复核。"
   },
+  {
+    slug: "finance/credit-card-grace-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/credit-card-grace-period.html','utf8');var ok=h.indexOf('purchase:purchase')>=0&&h.indexOf('g.billCycle.purchase')>=0;document.getElementById('__tbProbe').textContent='CCGRDATE '+(ok?'OK':'BAD');"],
+    expect: ["CCGRDATE OK"],
+    ref: "C片 账单日消费明细把入账所属账单日误标为原消费日。修复后 __ccCycle 单独保存 purchase/posting/stmt/due，示意表消费日期列展示实际消费日并附入账日。源码守卫；当日/次日/隔日入账及跨月跨年真机复核。"
+  },
+  {
+    slug: "finance/credit-card-grace-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/credit-card-grace-period.html','utf8');var ok=h.indexOf('最短免息期对应')>=0&&h.indexOf('g.minLabel')>=0&&h.indexOf('账单日前一天消费')<0;document.getElementById('__tbProbe').textContent='CCGRDELAY '+(ok?'OK':'BAD');"],
+    expect: ["CCGRDELAY OK"],
+    ref: "C片 最短免息期说明静态写死「账单日前一天消费、次日入账」，与可选当日/次日/隔日入账模型冲突。修复后说明引用本次计算的最短消费日 g.minLabel 并注明随入账延迟变化。源码守卫；三种延迟与短月真机复核。"
+  },
+  {
+    slug: "finance/credit-card-grace-period",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/credit-card-grace-period.html','utf8');var ok=h.indexOf('function __ccLabelY')>=0&&h.indexOf('start=__ccDate(now.getFullYear(),now.getMonth(),now.getDate())')>=0&&h.indexOf('label:__ccLabelY(dt)')>=0;document.getElementById('__tbProbe').textContent='CCGRYEAR '+(ok?'OK':'BAD');"],
+    expect: ["CCGRYEAR OK"],
+    ref: "C片 极值扫描从当月 1 日起算且只显示月日，最佳日可能已过或属次年。修复后扫描起点改为今天、极值标签带完整年月日，口径区注明从今天向后约两年。源码守卫；月底、跨年、闰年真机复核。"
+  },
 
 ];
 
