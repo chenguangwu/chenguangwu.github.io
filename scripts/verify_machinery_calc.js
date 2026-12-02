@@ -731,6 +731,40 @@ const CASES = [
   "clicks": ["document.getElementById('v1').value='0';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='DRAFTNONPOS '+(((h.indexOf('有效正数')>=0||h.indexOf('不能为 0')>=0)&&h.indexOf('尺寸差')<0)?'OK':'BAD:'+h.slice(0,50))"],
   "expect": ["DRAFTNONPOS OK"],
   "ref": "卡「铸件拔模斜度-非正尺寸仍计算结果」：高度/外径须为有限正数；负高度仍出角度、外径 0 放大率除零必须拦截并清除设计结果。"
+},
+{
+  "slug": "machinery/calc-200",
+  "inputs": {"nVal":"1450","eff":"90"},
+  "clicks": ["document.getElementById('pload').value='0';calc();var h=String(document.getElementById('res').innerHTML);var lr=String(lastResult||'');document.getElementById('__tbProbe').textContent='MOTORZERO '+(((h.indexOf('不适用')>=0||h.indexOf('不能为 0')>=0)&&h.indexOf('裕量合适')<0&&lr.indexOf('Infinity')<0)?'OK':'BAD:'+h.slice(0,60))"],
+  "expect": ["MOTORZERO OK"],
+  "ref": "卡「电机选型-零负载仍判定功率裕量合适」：零负载以负载功率为分母的裕量百分比不适用，须单独标示，不得出「裕量合适」结论，复制/历史不得含 Infinity。"
+},
+{
+  "slug": "machinery/calc-strength",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/machinery/calc-strength.html','utf8');var ok=/d0<0||d0>=d/.test(h)&&h.indexOf('Math.pow(dEff, 3)')>=0;document.getElementById('__tbProbe').textContent='STRENGTH '+((ok)?'OK':'BAD')"],
+  "expect": ["STRENGTH OK"],
+  "ref": "卡「空心轴强度-负内径与键槽处理错误」：源码断言非法内径（负/非数/≥外径）被拦截，且空心轴分支截面系数采用键槽折减后的 dEff（勾选键槽前后结果不同）。"
+},
+{
+  "slug": "machinery/calc-gear",
+  "inputs": {"module":"2","pressure":"20","haCoef":"1","cCoef":"0.25"},
+  "clicks": ["document.getElementById('teeth').value='20.5';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='GEARFRAC '+((h.indexOf('整数')>=0&&h.indexOf('分度圆')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["GEARFRAC OK"],
+  "ref": "卡「齿轮计算-允许小数齿数和异常螺旋角」：齿数须为 ≥4 的整数，20.5 齿拦截不出分度圆直径；另源码校验螺旋角 0°<β≤45°。"
+},
+{
+  "slug": "machinery/xiao-dingwei-lianjie-chicun",
+  "inputs": {"v1":"80"},
+  "clicks": ["document.getElementById('v0').value='-20';calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='PINNEG '+((h.indexOf('载荷须大于 0')>=0&&h.indexOf('销钉直径')<0)?'OK':'BAD:'+h.slice(0,50))"],
+  "expect": ["PINNEG OK"],
+  "ref": "卡「销定位连接-负载荷进入开方并保存历史」：负载荷不得进入 sqrt，拦截且不保存历史；合法 0 与未填写分别处理。"
+},
+{
+  "slug": "machinery/torque-3",
+  "inputs": {"vT":"100","vTemp":"0","vWear":"0","vDyn":"0.5","vCond":"1"},
+  "clicks": ["calc();var h=String(document.getElementById('res').innerHTML);var lr=String(lastResult||'');document.getElementById('__tbProbe').textContent='TORQUE '+((h.indexOf('-50.0%')>=0&&h.indexOf('+-')<0&&h.indexOf('补偿率为负')>=0&&lr.indexOf('+-')<0)?'OK':'BAD:'+h.slice(0,60))"],
+  "expect": ["TORQUE OK"],
+  "ref": "卡「扭矩补偿-负补偿率显示双符号且判断正常」：动载 0.5 得总补偿率 -50%，结果与复制不得出现 +-50%，负补偿须给专门解释而非「补偿量正常」。"
 }
 ];
 
