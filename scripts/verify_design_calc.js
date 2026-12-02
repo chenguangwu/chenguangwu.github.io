@@ -2319,6 +2319,12 @@ const CASES = [
     "ref": "第1批：#0000 为四位带 alpha hex，relLum 无法计算；旧实现跳过该对、至少一对成功仍报告黑白 21.00:1。修复后直接拒绝并说明。默认态不含 ⇒ 强判别。"
   },
   {
+    slug: "design/gradient",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/gradient.html','utf8');var i=h.indexOf('if(last){');var seg=h.slice(i,i+340);var ok=seg.indexOf('last.__stops')>=0&&seg.indexOf('JSON.stringify(stops)')>=0;document.getElementById('__tbProbe').textContent='GRADDUP '+(ok?'OK':'BAD');"],
+    expect: ["GRADDUP OK"],
+    ref: "第3批复核：历史去重除控件快照与结果前 80 字符外，必须比对 __stops 色标签名；否则改最后一个色标颜色不会另存记录，恢复时旧 __stops 回潮。旧实现去重段不含 __stops 比对 ⇒ BAD。",
+  },
+  {
     "slug": "design/grid-pattern",
     "inputs": {
       "bgColor": "abc123测试",
