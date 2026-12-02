@@ -128,7 +128,7 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 <div class="card">
 <h2 data-zh="🧮 输入参数">🧮 Inputs</h2>
 <div class="input-row">
-<div><label for="type">家电类型</label><select id="type">
+<div><label for="type">家电类型</label><select id="type" onchange="calcTool(false)">
 <option value="fridge">冰箱（10 年）</option>
 <option value="washer">洗衣机（8 年）</option>
 <option value="ac">空调（10 年）</option>
@@ -140,13 +140,13 @@ input,select{width:100%;padding:10px 12px;border:1px solid #d1d5db;border-radius
 <option value="riceCooker">电饭煲（5 年）</option>
 <option value="fan">电风扇（10 年）</option>
 </select></div>
-<div><label for="age">已用年限（年）</label><input type="number" id="age" value="6" min="0" step="0.5"><p class="hint" data-zh="类型括号内为行业/厂商常见的参考使用年限，只用于经济寿命估算，不代表该台设备的安全状态或强制报废线。">The figure in brackets is a common industry/maker reference life, used only for economic-life estimation; it is not a safety diagnosis or a mandatory scrap date for this unit.</p></div>
-<div><label for="repair">维修报价（元）</label><input type="number" id="repair" value="600" min="0" step="10"></div>
-<div><label for="newPrice">新机价格（元）</label><input type="number" id="newPrice" value="3000" min="0" step="10"></div>
-<div><label for="newLife">新机预计寿命（年）</label><input type="number" id="newLife" value="10" min="1" step="1"></div>
-<div><label for="repairLife">维修后预计再用（年）</label><input type="number" id="repairLife" value="4" min="0.5" step="0.5"></div>
-<div><label for="saving">新机每年省电费（元，可选）</label><input type="number" id="saving" value="0" min="0" step="10"><p class="hint" data-zh="没有实测数据可填 0；一级能效与老机型差距大时可按电费账单估算。">Enter 0 if unknown; estimate from bills when the efficiency gap is large.</p></div>
-<div><label for="risk">故障与安全迹象</label><select id="risk">
+<div><label for="age">已用年限（年）</label><input type="number" id="age" value="6" min="0" step="0.5" oninput="calcTool(false)"><p class="hint" data-zh="类型括号内为行业/厂商常见的参考使用年限，只用于经济寿命估算，不代表该台设备的安全状态或强制报废线。">The figure in brackets is a common industry/maker reference life, used only for economic-life estimation; it is not a safety diagnosis or a mandatory scrap date for this unit.</p></div>
+<div><label for="repair">维修报价（元）</label><input type="number" id="repair" value="600" min="0" step="10" oninput="calcTool(false)"></div>
+<div><label for="newPrice">新机价格（元）</label><input type="number" id="newPrice" value="3000" min="0" step="10" oninput="calcTool(false)"></div>
+<div><label for="newLife">新机预计寿命（年）</label><input type="number" id="newLife" value="10" min="1" step="1" oninput="calcTool(false)"></div>
+<div><label for="repairLife">维修后预计再用（年）</label><input type="number" id="repairLife" value="4" min="0.5" step="0.5" oninput="calcTool(false)"></div>
+<div><label for="saving">新机每年省电费（元，可选）</label><input type="number" id="saving" value="0" min="0" step="10" oninput="calcTool(false)"><p class="hint" data-zh="没有实测数据可填 0；一级能效与老机型差距大时可按电费账单估算。">Enter 0 if unknown; estimate from bills when the efficiency gap is large.</p></div>
+<div><label for="risk">故障与安全迹象</label><select id="risk" onchange="calcTool(false)">
 <option value="none">无异常</option>
 <option value="sometimes">偶发异响/跳闸/异味</option>
 <option value="obvious">漏电、冒烟、燃气报警</option>
@@ -229,6 +229,7 @@ const TYPES={
 function blankCore(){return ['type','age','repair','newPrice','newLife','repairLife','risk'].some(id=>{const el=document.getElementById(id);return !el||String(el.value).trim()==='';});}
 function calcData(){const type=document.getElementById('type').value;const t=TYPES[type]||TYPES.fridge;const age=num('age'),repair=num('repair'),newPrice=num('newPrice'),newLife=num('newLife'),repairLife=num('repairLife'),saving=num('saving');const risk=document.getElementById('risk').value;const remaining=Math.max(0,t.life-age);const expired=remaining<=0;const post=expired?0:Math.min(repairLife,remaining);const repairAnnual=post>0?repair/post:null;const newAnnual=newPrice/newLife-saving;const gap=repairAnnual===null?null:repairAnnual-newAnnual;let riskScore=(risk==='obvious'?2:risk==='sometimes'?1:0)+(age>=t.life?2:0)+(t.critical&&risk!=='none'?1:0);let verdict='borderline';if(risk==='obvious'||(t.critical&&age>=t.life)||riskScore>=3){verdict='replace';}else if(expired){verdict='inspect';}else if(repairAnnual<=newAnnual*0.8&&post>=2){verdict='repair';}else if(repairAnnual>=newAnnual*1.2){verdict='replace';}return{expired,type,t,age,repair,newPrice,newLife,repairLife,saving,risk,remaining,post,repairAnnual,newAnnual,gap,riskScore,verdict};}
 function statusText(v,en){return en?({repair:'Repair',borderline:'Borderline',replace:'Replace',inspect:'Safe life used up: inspect first'}[v]):({repair:'维修更划算',borderline:'临界，建议比价',replace:'优先换新',inspect:'参考安全年限已用完，先专业检查'}[v]);}
+function __clearCostChart(){const cv=document.getElementById('costChart');if(!cv)return;const ctx=cv.getContext('2d');if(ctx)ctx.clearRect(0,0,cv.width,cv.height);}
 function drawChart(d){const cv=document.getElementById('costChart');if(!cv)return;const ctx=cv.getContext('2d');if(!ctx)return;const W=cv.width,H=cv.height,en=isEN();ctx.clearRect(0,0,W,H);const pad=46,barW=W-pad*2,base=120,max=Math.max(d.repairAnnual,d.newAnnual,1);ctx.font='12px sans-serif';ctx.fillStyle='#64748b';ctx.fillText(en?'Annual cost comparison':'年均成本对比',pad,24);ctx.fillStyle='#92400E';ctx.fillRect(pad,base-90*((d.repairAnnual||0)/max),barW*0.38,90*(d.repairAnnual/max));ctx.fillStyle='#065F46';ctx.fillRect(pad+barW*0.5,base-90*(Math.max(0,d.newAnnual)/max),barW*0.38,90*(Math.max(0,d.newAnnual)/max));ctx.fillStyle='#334155';ctx.fillText(d.repairAnnual===null?(en?'Repair: N/A (inspect first)':'维修：不适用（先检查）'):(en?'Repair ':'维修 ')+d.repairAnnual.toFixed(0)+(en?'/y':' 元/年'),pad,base+18);ctx.fillText((en?'New ':'新机 ')+d.newAnnual.toFixed(0)+(en?'/y':' 元/年'),pad+barW*0.5,base+18);}
 function applyPreset(type){const m={fridge:['fridge',8,500,3500,10,2,100,'none'],ac:['ac',10,900,3000,10,3,300,'none'],heater:['waterHeater',9,400,1200,8,2,0,'sometimes']};const p=m[type]||m.fridge;document.getElementById('type').value=p[0];document.getElementById('age').value=p[1];document.getElementById('repair').value=p[2];document.getElementById('newPrice').value=p[3];document.getElementById('newLife').value=p[4];document.getElementById('repairLife').value=p[5];document.getElementById('saving').value=p[6];document.getElementById('risk').value=p[7];calcTool(false);}
 function inputError(){
@@ -242,7 +243,7 @@ function inputError(){
 function calcTool(save){
   if(save===undefined)save=true;
   const en=isEN();
-  const err=inputError();if(err){document.getElementById('result').innerHTML='<div class="result-placeholder">'+err+'</div>';return;}
+  const err=inputError();if(err){document.getElementById('result').innerHTML='<div class="result-placeholder">'+err+'</div>';__clearCostChart();return;}
   const d=calcData();
   const rows=[
     [(en?d.t.nameEn:d.t.name),en?'Appliance type':'家电类型'],
