@@ -15,6 +15,7 @@ const CASES = [
   { slug: "sports/stats-11", inputs: { data: "张三,88,2\n李四,90" }, expect: ["格式不明确、未纳入统计；示例：张三,88,2"], ref: "数字附注与成绩歧义不得纳入统计。" },
   { slug: "sports/stats-11", inputs: { data: "张三,,2\n李四,90" }, expect: ["格式不明确、未纳入统计；示例：张三,,2"], ref: "空成绩列不得被后续数字补位。" },
   { slug: "sports/stats-11", inputs: { pass: "" }, expect: ["请输入达标线"], ref: "p4j：达标线留空不得被解析函数兜底为 0（否则全员达标、及格率 100%）；明确填 0 才表示全员达标。" },
+  { slug: "sports/stats-11", inputs: { data: "甲,90\n乙,90\n丙,80", full: "100", pass: "60" }, expect: ["第1名", "第3名"], ref: "p4j：竞赛并列排名，甲乙同为 90 并列第 1、丙 80 为第 3（1,1,3），不再按数组位置给 1、2、3。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rw: "20" }, expect: ["本方全场得分不能少于发球得分"], ref: "全场得分包含发球得分。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "90", rw: "" }, expect: ["全场总得分不能少于总发球分"], ref: "全场总分包含发球总分。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "110", rw: "80" }, expect: ["接发球得分不能超过接发球总分"], ref: "接发球得分不能超过剩余分数。" },
@@ -730,6 +731,12 @@ const CASES = [
     inputs: { kick: "75", height: "150" },
     expect: ["柔韧指数 = 50.00"],
     ref: '去默认化：柔韧指数 = 75/150×100 = 50.00。默认态 70.59 不命中。'
+  },
+  {
+    slug: "sports/convert-29",
+    inputs: { kick: "170", height: "170" },
+    expect: ["踢腿点与头顶齐平（距头顶 0 cm）"],
+    ref: "p4j：踢腿高度等于身高时 diff=0，原仍按「距头顶 0 cm」且被归入超过头顶表述；现区分低于/齐平/高于三态，齐平不称超过头顶。"
   },
 
   // ── §7.4 零用例加固 · sports 确定性数值页（探针实测取锚）────
@@ -2346,6 +2353,8 @@ const CASES = [
     expect: ["夜醒次数为非负整数"],
     ref: "旧实现 2.5 次×3 得 7.5 分扣减；现要求整数。默认 1 次不出现。"
   },
+  { slug: "sports/sports-reference", inputs: { vo2Method: "cooper", vo2Value: "100" }, clicks: ["calcVo2()"], dumpIds: ["vo2Result"], expect: ["无法给出正的 VO2max 估算"], ref: "p4j：Cooper 100m 公式结果为负，旧钳为 0 仍评「差」；现非正结果停算不分级。" },
+  { slug: "sports/sports-reference", inputs: { vo2Method: "1.5mile", vo2Value: "0.1" }, clicks: ["calcVo2()"], dumpIds: ["vo2Result"], expect: ["超出可信范围"], ref: "p4j：1.5 英里用时 0.1 分钟推算 4833.5 ml/kg/min，旧照常评级；现 >90 可信上限拦截不予评级。" },
   {
     slug: "sports/sports-reference",
     inputs: { windSpeed: "19" },
