@@ -133,7 +133,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="计算抓举+挺举总成绩、Sinclair 体重系数与跨体重预测总成绩">Enter snatch and clean-and-jerk results and body weight to compute total, the Sinclair body-weight coefficient and a cross-weight predicted total for weightlifting scoring and comparison.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">举重总成绩与 Sinclair 修正（本页代码口径）：总成绩=抓举+挺举（kg）；Sinclair 系数：体重 ≥b 时取 1，否则 10^(a×(log10(b÷bw))²)，男 a=0.751945030/b=175.508、女 a=0.783494761/b=153.601；Sinclair 总成绩=总成绩×系数；老将（≥35 岁）修正系数=1+0.0065×(年龄−35)，上限 1.5；跨体重等效总成绩 = Sinclair 总成绩 ÷ 目标体重的 Sinclair 系数（逆运算、同等相对实力换算，非增重/减重预测；目标体重留空则跳过）。校验：体重 ≤0、抓举或挺举 &lt;0 提示「请输入有效数据」并中止。判据：按性别对照体重级别表（男 55~+109kg、女 45~+87kg，边界含等于）估算所在级别。</div>
+      <div class="formula-eq">举重总成绩与 Sinclair 修正（本页代码口径）：总成绩=抓举+挺举（kg）；Sinclair 系数：体重 ≥b 时取 1，否则 10^(a×(log10(b÷bw))²)，男 a=0.751945030/b=175.508、女 a=0.783497476/b=153.655；Sinclair 总成绩=总成绩×系数；老将（≥35 岁）修正系数=1+0.0065×(年龄−35)，上限 1.5；跨体重等效总成绩 = Sinclair 总成绩 ÷ 目标体重的 Sinclair 系数（逆运算、同等相对实力换算，非增重/减重预测；目标体重留空则跳过）。校验：体重 ≤0、抓举或挺举 &lt;0 提示「请输入有效数据」并中止。判据：按性别对照体重级别表（男 55~+109kg、女 45~+87kg，边界含等于）估算所在级别。</div>
       <p class="formula-desc">计算抓举+挺举总成绩、Sinclair 体重系数与跨体重预测总成绩</p>
     </div>
 
@@ -223,7 +223,7 @@
       <div class="tool-notes-title">⚙️ 使用说明</div>
       <ul>
         <li>Sinclair 总成绩 = 实际总成绩 × Sinclair 系数，用于跨体重比较</li>
-        <li>体重超过 b（男 175.5kg / 女 153.6kg）时系数为 1.0</li>
+        <li>体重超过 b（男 175.508kg / 女 153.655kg）时系数为 1.0</li>
         <li>老将(≥35岁)额外乘年龄修正系数，模拟折算到 35 岁水平</li>
         <li>纯前端运行，数据不会上传到服务器</li>
       </ul>
@@ -263,7 +263,7 @@
 // Sinclair 系数（2017-2020 周期参考值）
 var SINCLAIR={
   m:{a:0.751945030,b:175.508},
-  f:{a:0.783494761,b:153.601}
+  f:{a:0.783497476,b:153.655}
 };
 function sinclairCoef(gender,bw){
   var k=String(gender||'').toLowerCase();
@@ -279,12 +279,16 @@ function calc(){
   if(gender==='female'||gender==='女'||gender==='女子')gender='f';
   if(gender!=='f')gender='m';
   var bw=parseFloat(document.getElementById('bw').value);
-  var age=parseFloat(document.getElementById('age').value);
+  var ageEl=document.getElementById('age');
+  var ageRaw=ageEl?String(ageEl.value).trim():'';
+  var ageVal=ageRaw===''?NaN:parseFloat(ageRaw);
+  var ageBad=ageRaw!==''&&(!isFinite(ageVal)||!Number.isInteger(ageVal)||ageVal<5||ageVal>100);
   var sn=parseFloat(document.getElementById('snatch').value);
   var cj=parseFloat(document.getElementById('cj').value);
   var BW_MIN=30,BW_MAX=250;
   var bwBad=isNaN(bw)||bw<BW_MIN||bw>BW_MAX;
   setInvalid(document.getElementById('bw'),bwBad);
+  setInvalid(ageEl,ageBad);
   setInvalid(document.getElementById('snatch'),isNaN(sn)||sn<0);
   setInvalid(document.getElementById('cj'),isNaN(cj)||cj<0);
   var tbwEl=document.getElementById('targetBw');
@@ -292,14 +296,13 @@ function calc(){
   var tbw=tbwRaw===''?NaN:parseFloat(tbwRaw);
   var tbwBad=tbwRaw!==''&&(isNaN(tbw)||tbw<BW_MIN||tbw>BW_MAX);
   if(tbwEl)setInvalid(tbwEl,tbwBad);
-  if(bwBad||isNaN(sn)||sn<0||isNaN(cj)||cj<0){document.getElementById('summary').innerHTML='';document.getElementById('detail').innerHTML='<p style="color:var(--danger)">请输入有效数据：体重须在 '+BW_MIN+'–'+BW_MAX+' kg 之间，抓举与挺举不得为负数。</p>';return;}
-  age=isNaN(age)?25:age;
+  if(bwBad||ageBad||isNaN(sn)||sn<0||isNaN(cj)||cj<0){document.getElementById('summary').innerHTML='';document.getElementById('detail').innerHTML='<p style="color:var(--danger)">请输入有效数据：体重须在 '+BW_MIN+'–'+BW_MAX+' kg 之间，抓举与挺举不得为负数；年龄须留空或填写 5–100 的整数。</p>';return;}
   var total=sn+cj;
   var coef=sinclairCoef(gender,bw);
   var sinclairTotal=total*coef;
-  var isMasters=age>=35;
+  var isMasters=!isNaN(ageVal)&&ageVal>=35;
   var af=1;
-  if(isMasters){af=1+0.0065*(age-35);if(af>1.5)af=1.5;}
+  if(isMasters){af=1+0.0065*(ageVal-35);if(af>1.5)af=1.5;}
   var mastersTotal=sinclairTotal*af;
   var sHtml='<div class="data-card"><div class="num">'+total.toFixed(1)+'</div><div class="label">总成绩 kg</div></div>'+
     '<div class="data-card"><div class="num">'+coef.toFixed(3)+'</div><div class="label">Sinclair 系数</div></div>'+
@@ -308,12 +311,12 @@ function calc(){
   const __g3=sHtml;document.getElementById('summary').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   var s=SINCLAIR[gender]||SINCLAIR.m;
   var d='<h3>计算详情</h3>';
-  d+='<p>选手：'+(gender==='m'?'男子':'女子')+'，体重 '+bw.toFixed(2)+' kg'+(isMasters?('，年龄 '+age+' 岁（老将）'):'')+'</p>';
+  d+='<p>选手：'+(gender==='m'?'男子':'女子')+'，体重 '+bw.toFixed(2)+' kg'+(isMasters?('，年龄 '+ageVal+' 岁（老将）'):'')+'</p>';
   d+='<p>抓举 '+(isNaN(sn)?0:sn)+' kg + 挺举 '+(isNaN(cj)?0:cj)+' kg = <strong>总成绩 '+total.toFixed(1)+' kg</strong></p>';
   d+='<p>Sinclair 系数（A='+s.a.toFixed(4)+'，b='+s.b+' kg）= <strong>'+coef.toFixed(4)+'</strong>'+(bw>=s.b?'（已达参考体重，系数=1.0）':'')+'</p>';
   d+='<p>Sinclair 总成绩 = '+total.toFixed(1)+' × '+coef.toFixed(4)+' = <strong style="color:var(--primary);">'+sinclairTotal.toFixed(2)+' kg</strong></p>';
   if(isMasters){
-    d+='<p>老将年龄修正系数 = 1 + 0.0065 × ('+age+' − 35) = <strong>'+af.toFixed(4)+'</strong></p>';
+    d+='<p>老将年龄修正系数 = 1 + 0.0065 × ('+ageVal+' − 35) = <strong>'+af.toFixed(4)+'</strong></p>';
     d+='<p>老将修正总成绩 = '+sinclairTotal.toFixed(2)+' × '+af.toFixed(4)+' = <strong style="color:var(--primary);">'+mastersTotal.toFixed(2)+' kg</strong></p>';
   }
   /* SF-N95：标题/meta/说明一直承诺「跨体重预测总成绩」，但结果只有当前体重的系数与总成绩。
@@ -349,6 +352,7 @@ function copyRes(){
 }
 function resetAll(){
   document.getElementById('gender').value='m';document.getElementById('bw').value=73;document.getElementById('age').value=25;
+  document.getElementById('targetBw').value=81;
   document.getElementById('snatch').value=140;document.getElementById('cj').value=170;
   calc();ToolBox.showToast(i18nText(), 'info');
 }
