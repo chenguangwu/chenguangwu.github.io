@@ -288,20 +288,20 @@ function calculate(){
   if(__lgReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写欠款本金</p>';return;}
   const principal = parseFloat(document.getElementById('principal').value) || 0;
   const type = document.getElementById('interestType').value;
-  const dueDate = document.getElementById('dueDate').value;
-  const endDate = document.getElementById('endDate').value;
-  const lpr = parseFloat(document.getElementById('lprRate').value) || 3.45;
-  const custom = parseFloat(document.getElementById('customRate').value) || 6;
-  
-  if(!dueDate || !endDate){
-    const today = __lpFmtLocal(new Date());
-    document.getElementById('dueDate').value = document.getElementById('dueDate').value || today;
-    document.getElementById('endDate').value = today;
-  }
-  
-  const due = __lpParseLocal(document.getElementById('dueDate').value);
-  const end = __lpParseLocal(document.getElementById('endDate').value);
-  const days = Math.max(0, Math.ceil((end - due) / (1000*60*60*24)));
+  const dueDateRaw = document.getElementById('dueDate').value;
+  const endDateRaw = document.getElementById('endDate').value;
+  if(!Number.isFinite(principal)||principal<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 欠款本金须为不小于 0 的有效数值。</p>';return;}
+  if(!dueDateRaw || !endDateRaw){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写应付款日期与计算截止日期，不自动补填当天。</p>';return;}
+  const lpr = parseFloat(document.getElementById('lprRate').value);
+  const custom = parseFloat(document.getElementById('customRate').value);
+  if(!Number.isFinite(lpr)||lpr<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ LPR 利率须为不小于 0 的有效数值。</p>';return;}
+  if(type==='custom' && (!Number.isFinite(custom)||custom<0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 自定义年利率须为不小于 0 的有效数值。</p>';return;}
+
+  const due = __lpParseLocal(dueDateRaw);
+  const end = __lpParseLocal(endDateRaw);
+  if(isNaN(due.getTime())||isNaN(end.getTime())){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 日期格式无效，请核对。</p>';return;}
+  if(end < due){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算截止日期早于应付款日期，请核对。</p>';return;}
+  const days = Math.ceil((end - due) / (1000*60*60*24));
   
   let annualRate, rateName, rateNameEn;
   switch(type){

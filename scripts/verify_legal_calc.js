@@ -142,8 +142,8 @@ const CASES = [
       avgWage: "0", dependentExpense: "0", medicalExpense: "30000",
       hospitalDays: "0", monthlyIncome: "0", missedDays: "0",
     },
-    expect: ["对方应赔偿： 26,500"],
-    ref: "损失合计=医疗30000+交通500+财产2000=32500；交强险有责限额内：医疗18000+死亡伤残500+财产2000=20500 不分责；超出12000×50%=6000 ⇒ 对方应赔 20500+6000=26500。旧实现 32500×0.5=16250（交强险也被打折），防回归。",
+    expect: ["对方应赔偿： 24,000"],
+    ref: "医疗 30000；交通费/财产损失未由用户输入，不再按固定 500/2000 计入；交强险有责医疗限额内 18000 不分责；超出 12000×50%=6000 ⇒ 对方应赔 18000+6000=24000。旧实现曾固定加入交通 500、财产 2000 高估损失。",
   },
   {
     slug: "legal/traffic-accident-compensation",
@@ -611,9 +611,9 @@ const CASES = [
       "monthlySalary": "42"
     },
     "expect": [
-      "abc123测试\nabc123测试\n42"
+      "⚠ 日期格式无效，请核对。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"hireDate\":\"abc123测试\",\"endDate\":\"abc123测试\",\"monthlySalary\":\"42\"}，输出区含「abc123测试\nabc123测试\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"hireDate\":\"abc123测试\",\"endDate\":\"abc123测试\",\"monthlySalary\":\"42\"}，日期解析失败须中止并提示；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "legal/divorce-property",
@@ -704,9 +704,9 @@ const CASES = [
       "interestType": "lpr15x"
     },
     "expect": [
-      "lpr15x\n42\nabc123测试\nabc123测试\n42\n42\n⚠ 计算结果含无效值，请检查输入是否为有效正数。"
+      "⚠ 日期格式无效，请核对。"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"principal\":\"42\",\"dueDate\":\"abc123测试\",\"endDate\":\"abc123测试\",\"customRate\":\"42\",\"lprRate\":\"42\",\"interestType\":\"lpr15x\"}，输出区含「lpr15x\n42\nabc123测试\nabc123测试\n42\n42\n⚠ 计算结果…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"principal\":\"42\",\"dueDate\":\"abc123测试\",\"endDate\":\"abc123测试\",\"customRate\":\"42\",\"lprRate\":\"42\",\"interestType\":\"lpr15x\"}，日期解析失败须中止并提示；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "legal/labor-compensation",
@@ -938,9 +938,9 @@ const CASES = [
       "injuryLevel": "10"
     },
     "expect": [
-      "算）：500 元 残疾赔偿金：84 元（20年×10%） 被扶养人生活费：42"
+      "残疾赔偿金：84 元（20年×10%） 被扶养人生活费：42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"age\":\"42\",\"disposableIncome\":\"42\",\"avgWage\":\"42\",\"dependentExpense\":\"42\",\"medicalExpense\":\"42\",\"hospitalDays\":\"42\",\"monthlyIncome\":\"42\",\"missedDays\":\"42\",\"liability\":\"0.7\",\"injuryLevel\":\"10\"}，输出区含「算）：500 元 残疾赔偿金：84 元（20年×10%） 被扶养人生活费：42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"age\":\"42\",\"disposableIncome\":\"42\",\"avgWage\":\"42\",\"dependentExpense\":\"42\",\"medicalExpense\":\"42\",\"hospitalDays\":\"42\",\"monthlyIncome\":\"42\",\"missedDays\":\"42\",\"liability\":\"0.7\",\"injuryLevel\":\"10\"}，输出区含「残疾赔偿金：84 元（20年×10%） 被扶养人生活费：42」；交通费/财产损失未输入不再固定计入；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "legal/work-injury-compensation",
