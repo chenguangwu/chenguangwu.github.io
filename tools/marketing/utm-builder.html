@@ -232,6 +232,11 @@
     <div id="tab-batch" class="tab-content">
       <label for="batchBaseUrl">基础URL</label>
       <input type="text" id="batchBaseUrl" value="https://example.com/landing" oninput="generateBatch()">
+      <div style="margin-top:10px;">
+        <label for="batchPaste">粘贴表格（每行：source、medium、campaign、term、content，Tab 或逗号分隔）</label>
+        <textarea id="batchPaste" rows="3" style="width:100%;font-family:monospace;font-size:12px;" placeholder="baidu,cpc,summer_sale,brand,text_ad"></textarea>
+        <div class="toolbar" style="margin:8px 0;"><button type="button" class="btn" onclick="importBatchPaste()">导入粘贴行</button></div>
+      </div>
       
       <div style="margin:12px 0;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -241,7 +246,8 @@
         <div id="batchRows"></div>
       </div>
 
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="exportBatch()">导出明细 CSV</button></div><div class="result-box" id="batchResult" style="max-height:300px;overflow-y:auto;"></div> <div id="utm_builderTable"></div> <div id="utm_builderDiff"></div> <div id="utm_builderChart"></div> <div id="utm_builderHist"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="exportBatch()">导出明细 CSV</button></div><div id="batchWarn" style="display:none;color:var(--warning);font-size:12px;margin:6px 0;"></div>
+      <div class="result-box" id="batchResult" style="max-height:300px;overflow-y:auto;"></div> <div id="utm_builderTable"></div> <div id="utm_builderDiff"></div> <div id="utm_builderChart"></div> <div id="utm_builderHist"></div>
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="copyBatchResult()">📋 复制全部</button>
         <button type="button" class="btn" onclick="exportBatch()">📥 导出CSV</button>
@@ -572,15 +578,33 @@ function updateBatch(i, key, val){
 
 function __utmRowValid(item){ return !!(item.source && item.medium && item.campaign); }
 
+function importBatchPaste(){
+  var raw=document.getElementById('batchPaste').value||'';
+  var lines=raw.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
+  if(!lines.length){ ToolBox.showToast(__utmIsEn()?'Paste at least one row':'请先粘贴至少一行','warning'); return; }
+  var added=0;
+  lines.forEach(function(line){
+    var cells=line.indexOf('\t')>=0?line.split('\t'):line.split(',');
+    if(cells.length<3) return;
+    var obj={source:(cells[0]||'').trim(),medium:(cells[1]||'').trim(),campaign:(cells[2]||'').trim(),term:(cells[3]||'').trim(),content:(cells[4]||'').trim()};
+    if(obj.source||obj.medium||obj.campaign){ batchItems.push(obj); added++; }
+  });
+  if(!added){ ToolBox.showToast(__utmIsEn()?'No valid rows found':'未识别到有效行','warning'); return; }
+  document.getElementById('batchPaste').value='';
+  renderBatchRows(); generateBatch();
+}
 function generateBatch(){
   var baseUrl = document.getElementById('batchBaseUrl').value.trim();
   var el = document.getElementById('batchResult');
+  var warn=document.getElementById('batchWarn');
+  if(warn){warn.style.display='none';warn.textContent='';}
   if(!baseUrl){ el.innerHTML = ''; return; }
   if(!__utmValidHttpUrl(baseUrl)){
     el.innerHTML = '<p style="color:var(--danger);font-size:12px;">'
       + (__utmIsEn() ? 'Base URL must start with http:// or https://' : '基础 URL 须为 http:// 或 https:// 开头的有效链接') + '</p>';
     return;
   }
+  if(warn&&__utmHasSignedParam(baseUrl)){warn.style.display='block';warn.textContent=__utmIsEn()?'This base URL appears to carry a signature or access token. Appending UTM parameters may invalidate it; re-sign after editing.':'该基础链接疑似带签名或访问令牌。追加 UTM 参数可能使签名失效；如需修改请重新签名。';}
   var html = '';
   batchItems.forEach(function(item, i){
     var ok = __utmRowValid(item);
@@ -622,9 +646,10 @@ function exportBatch(){
     if(/^[=+\-@\t\r]/.test(t)) t = "'" + t;
     return '"' + t.replace(/"/g,'""') + '"';
   };
+  var baseOk=__utmValidHttpUrl(baseUrl);
   var lines = ['source,medium,campaign,term,content,valid,url'];
   batchItems.forEach(function(item){
-    var ok = __utmRowValid(item);
+    var ok = __utmRowValid(item)&&baseOk;
     var url = ok ? __utmAppend(baseUrl, __utmParams(item)) : '';
     lines.push([cell(item.source), cell(item.medium), cell(item.campaign), cell(item.term), cell(item.content), cell(ok?'yes':'no'), cell(url)].join(','));
   });

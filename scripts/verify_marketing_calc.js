@@ -1715,6 +1715,25 @@ const CASES = [
     "expect": ["请填写所有企业的销售额", "空白不再按 0 处理"],
     "ref": "清空一家企业数值后必须拦截，不能把缺失当 0 照常算份额；明确填 0 仍是合法输入。"
   },
+{
+  slug: "marketing/utm-builder",
+  clicks: ["var cap='';ToolBox.downloadText=function(n,t){cap=String(t);};document.getElementById('batchBaseUrl').value='abc';exportBatch();var ok=(cap.indexOf('no')>=0&&cap.indexOf('yes')<0);document.getElementById('resultUrl').textContent='UTMBATCHBASE '+((ok)?'OK':'BAD '+cap.slice(-60));"],
+  expect: ["UTMBATCHBASE OK"],
+  ref: "批量导出必须校验基础 URL；非法基础链接不得把行标为有效。"
+},
+{
+  slug: "marketing/utm-builder",
+  clicks: ["batchItems=[];document.getElementById('batchPaste').value='baidu\\tcpc\\tsummer\\tbrand\\ttext\\nwechat\\tsocial\\tspring\\t\\timg';importBatchPaste();var ok=(batchItems.length===2&&batchItems[1].source==='wechat'&&batchItems[1].campaign==='spring'&&batchItems[0].content==='text');document.getElementById('resultUrl').textContent='UTMPASTE '+((ok)?'OK':'BAD '+batchItems.length);"],
+  expect: ["UTMPASTE OK"],
+  ref: "批量粘贴须解析完整五字段（term/content 可空），导入后逐行生成。"
+},
+{
+  slug: "marketing/utm-builder",
+  clicks: ["document.getElementById('batchBaseUrl').value='https://shop.example/p?sig=abc';generateBatch();var w=document.getElementById('batchWarn');var ok=(w&&w.style.display!=='none'&&w.textContent.indexOf('签名')>=0);document.getElementById('resultUrl').textContent='UTMSIGN '+((ok)?'OK':'BAD '+(w?w.textContent:'none'));"],
+  expect: ["UTMSIGN OK"],
+  ref: "批量基础链接带签名参数时须显示重签名提醒，与单条模式一致。"
+}
+
 ];
 
 async function main() {
