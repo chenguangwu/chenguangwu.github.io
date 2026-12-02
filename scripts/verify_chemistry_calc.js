@@ -415,6 +415,12 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"V\":\"42\"}，输出区含「(mmol/L) 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
+    "slug": "chemistry/molarity",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/molarity.html','utf8');var ok=h.indexOf('V=0.25 L')>=0&&h.indexOf('V=250 mL，工具输出')<0;document.getElementById('__tbProbe').textContent='MOLUNIT '+(ok?'OK':'BAD');"],
+    "expect": ["MOLUNIT OK"],
+    "ref": "示例体积口径与输入框（L）一致：250 mL 先换算成 0.25 L 再输入，c=0.5/0.25=2.0 mol/L；不再让用户直接填 250 得到 0.002 mol/L。"
+  },
+  {
     "slug": "chemistry/nernst-equation",
     "inputs": {
       "E0": "42",
