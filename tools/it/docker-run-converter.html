@@ -253,48 +253,63 @@ function parse(cmd){
   var m=cmd.match(/docker\s+run\s+(.*)/s); if(!m) return null;
   var toks;
   try{ toks=shellTokens(m[1]); }catch(e){ return {image:null,errors:['unclosed']}; }
-  var image=null, name='app', ports=[], vols=[], envs=[], restart='no', det=false, command=[], errors=[];
+  var image=null, name='app', ports=[], vols=[], envs=[], restart='no', det=false, command=[], errors=[], unsupported=[], networks=[], links=[];
+  var VALUE_OPTS={'--name':1,'--publish':1,'-p':1,'--volume':1,'-v':1,'--env':1,'-e':1,'--restart':1,'--network':1,'--net':1,'--link':1,'--workdir':1,'-w':1,'--user':1,'-u':1,'--entrypoint':1};
+  var FLAG_OPTS={'-d':1,'--detach':1,'--rm':1,'-i':1,'--interactive':1,'-t':1,'--tty':1,'--privileged':1,'--read-only':1,'-P':1,'--publish-all':1};
   var i=0;
   function nextVal(opt){
     if(i+1>=toks.length){errors.push(opt);return null;}
     i++;return toks[i];
   }
-  function take(kind,val){
+  function mapValue(kind,val){
     if(val===null) return;
     if(kind==='name')name=val;
     else if(kind==='port')ports.push(val);
     else if(kind==='vol')vols.push(val);
     else if(kind==='env')envs.push(val);
     else if(kind==='restart')restart=val;
+    else if(kind==='network')networks.push(val);
+    else if(kind==='link')links.push(val);
+    else unsupported.push(kind+' '+val);
   }
   while(i<toks.length){
     var t=toks[i];
     if(image!==null){command.push(t);i++;continue;}   // 镜像名之后全部是容器 CMD，不再解析选项
-    if(t==='-d'||t==='--detach'){det=true;i++;continue;}
     var lm=t.match(/^(--[a-z-]+)=([\s\S]*)$/);
     if(lm){
       var lk=lm[1],lv=lm[2];
-      if(lk==='--name')take('name',lv);
-      else if(lk==='--publish')take('port',lv);
-      else if(lk==='--volume')take('vol',lv);
-      else if(lk==='--env')take('env',lv);
-      else if(lk==='--restart')take('restart',lv);
+      if(lk==='--name')mapValue('name',lv);
+      else if(lk==='--publish')mapValue('port',lv);
+      else if(lk==='--volume')mapValue('vol',lv);
+      else if(lk==='--env')mapValue('env',lv);
+      else if(lk==='--restart')mapValue('restart',lv);
+      else if(lk==='--network'||lk==='--net')mapValue('network',lv);
+      else if(lk==='--link')mapValue('link',lv);
+      else unsupported.push(t);
       i++;continue;
     }
     var sm=t.match(/^-([pve])([\s\S]+)$/);
     if(sm){
-      take(sm[1]==='p'?'port':(sm[1]==='v'?'vol':'env'),sm[2]);
+      mapValue(sm[1]==='p'?'port':(sm[1]==='v'?'vol':'env'),sm[2]);
       i++;continue;
     }
-    if(t==='--name'){take('name',nextVal('--name'));i++;continue;}
-    if(t==='-p'||t==='--publish'){take('port',nextVal(t));i++;continue;}
-    if(t==='-v'||t==='--volume'){take('vol',nextVal(t));i++;continue;}
-    if(t==='-e'||t==='--env'){take('env',nextVal(t));i++;continue;}
-    if(t==='--restart'){take('restart',nextVal('--restart'));i++;continue;}
-    if(t.charAt(0)==='-'){i++;continue;}
+    if(t==='-d'||t==='--detach'){det=true;i++;continue;}
+    if(VALUE_OPTS[t]){
+      var kind = t==='--name'?'name':t==='-p'||t==='--publish'?'port':t==='-v'||t==='--volume'?'vol':t==='-e'||t==='--env'?'env':t==='--restart'?'restart':(t==='--network'||t==='--net')?'network':t==='--link'?'link':t;
+      mapValue(kind,nextVal(t));
+      i++;continue;
+    }
+    if(FLAG_OPTS[t]){i++;continue;}
+    if(t.charAt(0)==='-'){
+      // 未知选项：其后若紧跟一个非 '-' 词，按其取值一并列入未转换清单，避免把取值误判成镜像/命令。
+      var peek=(i+1<toks.length)?toks[i+1]:null;
+      if(peek && peek.charAt(0)!=='-'){ unsupported.push(t+' '+peek); i+=2; }
+      else { unsupported.push(t); i++; }
+      continue;
+    }
     image=t;i++;
   }
-  return {image:image,name:name,ports:ports,vols:vols,envs:envs,restart:restart,det:det,command:command,errors:errors};
+  return {image:image,name:name,ports:ports,vols:vols,envs:envs,restart:restart,det:det,command:command,errors:errors,unsupported:unsupported,networks:networks,links:links};
 }
 var d=parse(src);
 var html='<div class="result-title">docker-compose.yml</div>';
@@ -313,7 +328,11 @@ if(d.det)y+='    # 原为 -d 后台运行，compose 默认即后台\n';
 if(d.ports.length)y+='    ports:\n'+d.ports.map(function(p){return '      - "'+p+'"';}).join('\n')+'\n';
 if(d.vols.length)y+='    volumes:\n'+d.vols.map(function(p){return '      - '+p;}).join('\n')+'\n';
 if(d.envs.length)y+='    environment:\n'+d.envs.map(function(p){var kv=p.split('=');return '      - '+kv[0]+': '+JSON.stringify(kv.slice(1).join('='));}).join('\n')+'\n';
+if(d.networks.length)y+='    networks:\n'+d.networks.map(function(p){return '      - '+p;}).join('\n')+'\n';
 y+='    restart: '+d.restart+'\n';
+if(d.unsupported&&d.unsupported.length){
+  html+='<div style="color:#92400E;font-size:13px;margin-bottom:8px;">⚠ <span data-zh="以下选项未转换为 compose 字段，请手工补充">The following options were not mapped to compose fields; add them manually</span>：<code>'+escH(d.unsupported.join('，'))+'</code></div>';
+}
 html+='<pre class="code-box" style="white-space:pre;font-size:12.5px;overflow-x:auto;">'+escH(y)+'</pre>';
 const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('cmd').value='docker run -d --name web -p 8080:80 -v /data:/app/data -e TZ=Asia/Shanghai --restart unless-stopped nginx:latest';

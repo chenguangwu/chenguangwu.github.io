@@ -2999,6 +2999,15 @@ const CASES = [
     ref: "独立复算：`&amp;` 还原为 `&`、裸 `<` 不被当作标签 ⇒ `a<b & c`；修复前用 `div.innerHTML` 解析，裸 `<b` 被吞成 `a`。默认态编码示例为空，不命中。",
   },
   {
+    slug: "it/html-entities",
+    // 数字引用按 HTML 字符引用规则：C1 区间走 legacy 映射，0/代理区 → U+FFFD。
+    inputs: { encoderInput: "&#128; &#0; &#xD800;" },
+    clicks: ["decodeText()"],
+    dumpIds: ["encoderOutput"],
+    expect: ["€ \uFFFD \uFFFD"],
+    ref: "独立复算：128 (0x80) 按 legacy 映射表还原为 €；0 与 0xD800（代理区）按标准替换为 U+FFFD。旧实现直接 String.fromCodePoint(128) 得控制字符 U+0080、代理/越界原样返回 ⇒ 不命中本 expect。"
+  },
+  {
     slug: "it/crontab-generator",
     inputs: { f_min: "30", f_hour: "2" },
     expect: ["30 2 * * *"],
@@ -3699,6 +3708,30 @@ const CASES = [
     ref: "N2-B 回归（pre 保护 + 行内边界）：输入 31 字符（15 字符 `<pre>a  b</pre>` + 2 个换行 + 14 字符 span），<pre> 内双空格必须原样保留；<pre> 与 <span> 之间只保留一个空格 ⇒ 输出 30 字符，压缩率 (1−30/31)×100 = 3.2%。修复前安全模式的正则连 span 前的空格一起删掉（29 字符 / 6.5%），且不命中带空格的 expect。",
   },
   {
+    slug: "it/html-minifier",
+    inputs: { input: "A\u00A0B<span>x</span>" },
+    checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
+    clicks: ["minify();var v=String(document.getElementById('output').value);document.getElementById('__tbProbe').textContent='NBSP '+(v.indexOf('\u00A0')>=0&&v.indexOf('A B')<0?'OK':'BAD:['+v+']');"],
+    expect: ["NBSP OK"],
+    ref: "U+00A0 不换行空格有排版语义，不能被当成普通 \\s 折叠成空格：文本 `A B` 中的 NBSP 必须原样保留，且不得出现被拆开的 `A B`。旧实现 `/\\s+/g` 命中 NBSP ⇒ 探针 BAD。"
+  },
+  {
+    slug: "it/html-minifier",
+    inputs: { input: "<div title=\"<!-- keep -->\">x</div>" },
+    checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
+    clicks: ["minify();var v=String(document.getElementById('output').value);document.getElementById('__tbProbe').textContent='ATTRC '+(v.indexOf('<!-- keep -->')>=0?'OK':'BAD:['+v+']');"],
+    expect: ["ATTRC OK"],
+    ref: "注释移除必须按词法节点识别：属性值里的 `<!-- keep -->` 是 title 的字面文本，不是注释节点，必须原样保留。旧正则在整段 HTML 上匹配 `<!--.*?-->`，把属性值一并删掉 ⇒ 探针 BAD。"
+  },
+  {
+    slug: "it/html-minifier",
+    inputs: { input: "<span>A</span> <canvas></canvas> <span>B</span>" },
+    checkIds: ["safeMode", "removeComments", "collapseWhitespace"],
+    clicks: ["minify()"],
+    expect: ["<span>A</span> <canvas></canvas> <span>B</span>"],
+    ref: "canvas 是可被 CSS 设为 inline 的替换元素，不能仅凭标签名判为块级边界而删除相邻空格；安全模式下 `<span>A</span> <canvas></canvas> <span>B</span>` 两侧空格保留。旧块级表含 canvas ⇒ 压成 `<span>A</span><canvas></canvas><span>B</span>` 不命中 expect。"
+  },
+  {
     slug: "it/python-formatter",
     inputs: { input: "def f():\n    return 1" },
     clicks: ["doValidate()"],
@@ -4153,6 +4186,13 @@ const CASES = [
     clicks: ["var s=statusCodes.find(function(x){return x.code===403;});document.getElementById('__tbProbe').textContent='HTTP403 '+(/理解请求但拒绝履行/.test(s.detail)&&!/^服务器拒绝请求（已认证但无权限）。$/.test(s.detail)&&/refuses/.test(s.detailEn)?'OK':'BAD');"],
     expect: ["HTTP403 OK"],
     ref: "403 任务：detail 按 RFC 9110 表述为服务器理解请求但拒绝履行，英文 detailEn 同步；旧态 detail 为「服务器拒绝请求（已认证但无权限）。」且无英文 ⇒ BAD。",
+  },
+  {
+    slug: "it/http-status",
+    // FAQ 文案与结构化数据同步：403 不得再被表述为「已认证、服务器认识你是谁」。
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/http-status.html','utf8');var ok=h.indexOf('不能断言必然已认证')>=0&&h.indexOf('服务器认识你是谁')<0;document.getElementById('__tbProbe').textContent='FAQ403 '+(ok?'OK':'BAD');"],
+    expect: ["FAQ403 OK"],
+    ref: "FAQ 任务：可见 dd 与 FAQPage JSON-LD 同源手改，均须含「不能断言必然已认证」、不得残留旧句「服务器认识你是谁」。桩内 querySelectorAll 非 id 元素返回空，按既定教训走源码守卫断言；ld+json 另由 JSON 解析校验。旧态源码含旧表述 ⇒ BAD。"
   },
   {
     slug: "it/http-headers",
@@ -7900,10 +7940,10 @@ const CASES = [
   },
   {
     slug: "it/html-entities-encode",
-    inputs: { input: "&#1114112; &#xD800; &amp;lt;" },
+    inputs: { input: "&#1114112; &#xD800; &#0; &amp;lt;" },
     clicks: ["dec();document.getElementById('output').value='UC223C='+String(document.getElementById('output').value);"],
-    expect: ["UC223C=&#1114112; &#xD800; &lt;"],
-    ref: "第223批 N196/N197 补证据 + 二次解码防护：码点 1114112 超出 Unicode 上限 0x10FFFF、0xD800 落在代理区，两者都应原样保留而不抛 RangeError；`&amp;lt;` 单次扫描只解一次得 `&lt;`，不能变成 `<`。默认态不命中。",
+    expect: ["UC223C=\uFFFD \uFFFD \uFFFD &lt;"],
+    ref: "第223批 N196/N197 补证据 + 二次解码防护：码点 1114112 超出 Unicode 上限 0x10FFFF、0xD800 落在代理区、0 为 NUL，按 HTML 字符引用规则均替换为 U+FFFD（不再原样保留）；`&amp;lt;` 单次扫描只解一次得 `&lt;`，不能变成 `<`。默认态不命中。",
   },
   {
     slug: "it/html-entities-encode",
@@ -7911,6 +7951,13 @@ const CASES = [
     clicks: ["dec();var v=String(document.getElementById('output').value);document.getElementById('output').value='UC223D='+(v.indexOf('<img')===0&&v.slice(-1)==='&'?'OK':'BAD');"],
     expect: ["UC223D=OK"],
     ref: "第223批 N197 补证据 + N198：解码必须纯文本、不建 DOM（标签原样保留，不触发对 x.example 的出站请求），且末尾 `&amp` 解成 `&`。修复前该输入无带分号实体 ⇒ 整段不解、末字符为 p ⇒ BAD。默认态 BAD。",
+  },
+  {
+    slug: "it/html-entities-encode",
+    inputs: { input: "&#128; &#147;" },
+    clicks: ["dec();document.getElementById('output').value='LEGCP1='+String(document.getElementById('output').value);"],
+    expect: ["LEGCP1=€ “"],
+    ref: "数字引用 legacy 映射：0x80→€、0x93→“（Windows-1252 对应字形）。旧实现 fromCodePoint(128) 得裸控制字符 U+0080、fromCodePoint(147) 得 U+0093 ⇒ 不命中 € 与 “。"
   },
   {
     slug: "it/c-string-escape",
@@ -9908,6 +9955,12 @@ const CASES = [
     "inputs": { "cmd": "docker run -d --name probe-web -p 9090:80 -v /srv/probe:/usr/share/nginx/html nginx:alpine" },
     "expect": ["probe-web:", "image: nginx:alpine"],
     "ref": "docker run → compose：注入带容器名/端口映射/卷挂载的命令，应产出 `services:` 下以容器名 `probe-web:` 为键的映射，镜像落到 `image:`。键名 `probe-web:` 与 `image: nginx:alpine` 均为 compose 拼装形态（输入是 `docker run -d --name probe-web ...`，不含 `probe-web:` 这种带冒号的 YAML 键）。默认样例为 web / 8080:80，不出现 9090 与 probe 相关串。"
+  },
+  {
+    "slug": "it/docker-run-converter",
+    "inputs": { "cmd": "docker run --workdir /app nginx:alpine" },
+    "expect": ["image: nginx:alpine", "--workdir /app"],
+    "ref": "未知取值选项不得把取值误判成镜像：`--workdir /app` 未映射到 compose 字段，连取值 `/app` 一并进入「未转换选项」清单；镜像仍是 `nginx:alpine`，`/app` 不会出现在 image 行。旧解析器把未知选项后的词当作镜像或命令 ⇒ 不命中本 expect。"
   },
   {
     "slug": "it/hash-identifier",
@@ -11948,6 +12001,24 @@ const CASES = [
       "GQL424M OK"
     ],
     "ref": "424 复核失败重做（压缩 + 反例）：输入含注释 # keep，压缩须丢弃注释、保留相邻 name 间的单空格（minify 对每个 name 前都补空格，故结果恰为 query{ a b}），而输入回显含 # keep。若压缩只是回显输入，探针串不成立。"
+  },
+  {
+    "slug": "it/graphql-formatter",
+    "clicks": ["document.getElementById('input').value='query{user{...{name}}}';doBeautify();var v=String(document.getElementById('output').textContent);var e=String(document.getElementById('err').textContent);document.getElementById('__tbProbe').textContent='GQLINL '+((e.indexOf('格式化成功')>=0&&v.indexOf('...')>=0)?'OK':'BAD:['+v+']');"],
+    "expect": ["GQLINL OK"],
+    "ref": "合法匿名内联片段 `... { name }`：spread 后直接跟选择集 `{` 必须放行，旧校验器只接受片段名或 `=`，会把合法片段误拒（err 报「片段展开」）。默认样例无 `...` ⇒ 零逃生。"
+  },
+  {
+    "slug": "it/graphql-formatter",
+    "clicks": ["document.getElementById('input').value='query{user{...@include(if:true){name}}}';doBeautify();var e=String(document.getElementById('err').textContent);document.getElementById('__tbProbe').textContent='GQLDIR '+(e.indexOf('格式化成功')>=0?'OK':'BAD:['+e+']');"],
+    "expect": ["GQLDIR OK"],
+    "ref": "带指令的展开 `... @include(if:true) { name }`：spread 后允许 `@`（directive），旧守卫把 `@` 当非法下一词元误拒。默认样例无 @include ⇒ 不命中。"
+  },
+  {
+    "slug": "it/graphql-formatter",
+    "clicks": ["document.getElementById('input').value='query{user{...123{name}}}';doBeautify();var e=String(document.getElementById('err').textContent);document.getElementById('__tbProbe').textContent='GQLBAD '+((e.indexOf('片段展开')>=0)?'OK':'BAD:['+e+']');"],
+    "expect": ["GQLBAD OK"],
+    "ref": "反例：spread 后紧跟数字 123 仍属非法词法，必须被校验器拒绝并提示「片段展开」，不能借放行 `@`/`{` 一并放过。"
   },
   {
     "slug": "it/hash-id-generator",
@@ -17324,6 +17395,12 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["HMAC-SHA256 5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"],
     ref: "RFC 4231 测试用例 2：HMAC-SHA-256('Jefe', 'what do ya want for nothing?') = 5bdcc146…ec3843（Python hmac 逐字节同值）。默认 key=secret-key / msg='Hello, HMAC!'，不命中。",
+  },
+  {
+    slug: "it/hmac-generator",
+    clicks: ["document.getElementById('key').value='Jefe';document.getElementById('msg').value='';calc();"],
+    expect: ["923598ca6d64af2a5dba79dcd021a8a0fe5c5f557519adaaf0ad532d4506dd30"],
+    ref: "空消息合法：HMAC 可对 0 字节消息计算（Python hmac.new('Jefe','',sha256) 复算 = 923598ca…06dd30）。旧实现把空 msg 当未填写弹 alert、不出结果 ⇒ 不命中该 hex。空串不是输入回显（默认样例非空）。"
   },
   {
     slug: "it/hmac-generator",
