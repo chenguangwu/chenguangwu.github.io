@@ -173,6 +173,9 @@ const CASES = [
   { slug: "sports/estimate-35", inputs: { pre: "70", post: "72", dur: "60", intake: "3000", urine: "0" },
     expect: ["净增重"],
     ref: "SF-N62 复核重做：运动前 70 / 运动后 72 / 饮水 3000ml / 排尿 0 / 60min ⇒ 出汗量 = 70−72+3−0 = +1kg（>0 绕过旧 ≤0 守卫），但净体重差 −2kg ⇒ 净脱水率 −2.86%。原逻辑 dehyPct(−2.86)<3 误判「注意/轻微脱水」并给每小时补液建议；现 netLoss≤0 改判「净增重」、去除误导补水建议。默认 70/69.2/60/500/0 正常出表 ⇒ 零逃生。" },
+  { slug: "sports/analysis-19", inputs: { data: "1,Attack,Success\n2,Attack,Win\n3,Defense,Failure\n4,Defense,Lost" },
+    expect: ["进攻： 2 次，成功 2", "防守： 2 次，成功 0"],
+    ref: "本卡：英文枚举 Attack/Defense、Success/Win/Failure/Lost 须可解析（大小写/空白变体）；进攻 2 次全成功、防守 2 次全失败。旧解析器只接受中文枚举，示例格式整行跳过。" },
   { slug: "sports/analysis-19", inputs: { data: "1,进攻,未成功\n2,进攻,成功\n3,进攻,成功\n4,防守,未成功\n5,防守,成功" },
     expect: ["进攻： 3 次，成功 2 ，成功率 66.67%"],
     ref: "SF-N66：五回合中两处「未成功」不得计成功。原式 `indexOf(\"成\")>=0` 会把未成功判成功（进攻/防守成功率均虚高到 100%）。现先判否定词（失败/失/未/不/否/错/×）再判成功 ⇒ 进攻 3 次仅 2 次成功 = 66.67%、防守 2 次仅 1 次 = 50.00%；表头行另由「回合号须为数字」跳过。默认示例数据（成功/失败/成功）进攻恰为 2 次 1 成功 50.00%，与 3 行版重合，故改用 5 行 66.67% 锚点 ⇒ 零逃生。" },
@@ -186,6 +189,9 @@ const CASES = [
     ref: "SF-N54：三点 (1,0)(3,0)(5,0) ⇒ 质心 (3,0)，d=[2,0,2]、平均半径 1.333。原式 σ=√(Σd²/n)=√(8/3)=1.63（把到质心的均方根半径当作径向标准差）；真径向标准差 √(Σ(d−1.333)²/n)=0.94。默认坐标集不同，不含 0.94 ⇒ 零逃生。" },
 
   // ── SF-N37/N38 睡袋推荐余量与首屏高亮（E 批修复）──
+  { slug: "sports/sleeping-bag-rating", inputs: { "temp-slider": "-40", "temp-input": "-40", "sleeper-type": "normal" },
+    expect: ["无满足目标温标的系列", "最暖参考款（不满足）", "参考型号详情（不满足目标温标）"],
+    ref: "本卡：环境 −40℃、普通型目标 −43℃，无型号下限 ≤ −43℃ ⇒ 不得再标「推荐睡袋/推荐详情」，只给最暖参考款与差距；旧版回退款仍标推荐睡袋并给保温余量。" },
   { slug: "sports/sleeping-bag-rating", inputs: { "temp-slider": "-2", "temp-input": "-2", "sleeper-type": "normal" },
     expect: ["-5°C 目标下限温度 (含3°C余量)", "+3°C 保温余量（环境 − 下限温度）"],
     ref: "SF-N37：普通型原取 targetTemp=temp（零余量），与页内「下限温度低于环境 3-5°C」自相矛盾（5°C 环境推荐下限 5°C 的 +10°C 夏季）。现预留 3°C：环境 −2 ⇒ 目标 −5，推荐 0°C 三季加强（下限 −5 ≤ −5），余量 = −2−(−5) = +3°C。默认 5°C ⇒ 目标 2、推荐 +5°C 三季、余量 +5，两串均不命中 ⇒ 零逃生。首屏参考表高亮一致性（style 内联样式）blob 采不到，由 scripts/_verify_sports_batch_e.mjs 运行期断言。" },
@@ -532,6 +538,13 @@ const CASES = [
        + "效率 = 0.40×72 + 0.30×80 + 0.15×97.2222 + 0.15×37.5 = 28.8+24+14.58333+5.625 = 73.00833 ⇒ 73.0（≥60 ⇒ 良好）。"
        + "默认态 100/8/4/65/6/4 ⇒ ACE 8.0%、双误 4.0%、挽救 67、效率 63.5，三条锚全部失配。"
        + "「发球表现：良好」不可作锚——默认态 63.5 同样落在 ≥60 区间，等级文案与输入无关。",
+  },
+  {
+    slug: "sports/wangqiudefenlvfenxi",
+    inputs: {},
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/wangqiudefenlvfenxi.html','utf8');var ok=src.indexOf('p1w:iv.p1w')>=0&&src.indexOf('p2w:iv.p2w')>=0&&src.indexOf('rt:isNaN(iv.rt)')>=0&&src.indexOf('h.p1w!==undefined')>=0&&src.indexOf(\"getElementById('p1w')\")>=0&&src.indexOf(\"getElementById('rt')\")>=0;document.getElementById('__tbProbe').textContent='TNHIST '+(ok?'OK':'BAD');"],
+    expect: ["TNHIST OK"],
+    ref: "本卡：历史须保存并恢复一发得分/二发得分/全场总得分/本方得分四字段；旧记录缺字段时不覆盖当前输入。"
   },
   {
     slug: "sports/wangqiudefenlvfenxi",
@@ -2047,6 +2060,13 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["60.0%", "50.0%", "整体击打成功率"],
     ref: "横踢 12/20=60.0%、下劈 5/10=50.0%，整体 17/30=56.7%；旧实现无次数输入、无法算成功率。"
+  },
+  {
+    slug: "sports/taiquandao-hengti-xiapi-defen",
+    inputs: {},
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=src.indexOf(\"aTry:g('aTry')\")>=0&&src.indexOf(\"bHit:g('bHit')\")>=0&&src.indexOf(\"fill('aTry',h.aTry)\")>=0&&src.indexOf(\"fill('bHit',h.bHit)\")>=0&&src.indexOf('data-idx')>=0;document.getElementById('__tbProbe').textContent='TKHIST '+(ok?'OK':'BAD');"],
+    expect: ["TKHIST OK"],
+    ref: "本卡：历史须保存并恢复横踢/下劈的尝试与有效共六项输入；旧记录缺字段不覆盖当前输入，点击记录按索引恢复。"
   },
   {
     slug: "sports/taiquandao-hengti-xiapi-defen",

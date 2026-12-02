@@ -225,12 +225,13 @@ function swapValues(){
 function historyKey(){
   try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_'+(document.title||'calc');}
 }
-function saveHistory(a,b){
+function saveHistory(){
   try{
     var key=historyKey();
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
-    var item={a:a,b:b,time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
+    var g=function(id){return document.getElementById(id).value;};
+    var item={v0:g('v0'),v1:g('v1'),aTry:g('aTry'),aHit:g('aHit'),bTry:g('bTry'),bHit:g('bHit'),time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>5)list=list.slice(0,5);
     localStorage.setItem(key,JSON.stringify(list));
@@ -244,26 +245,35 @@ function renderHistory(){
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
     var html='<div class="history-list">';
-    list.forEach(function(h){
-      html+='<div class="history-item" onclick="restoreHistory('+h.a+','+h.b+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">A='+h.a+' &nbsp; B='+h.b+'</div></div>'+
+    list.forEach(function(h,idx){
+      html+='<div class="history-item" data-idx="'+idx+'">'+
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">横踢 '+h.v0+' &nbsp; 下劈 '+h.v1+'</div></div>'+
         '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
     });
     html+='</div>';
     const __g3=html;box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
-function restoreHistory(a,b){
-  document.getElementById('v0').value=a;
-  document.getElementById('v1').value=b;
-  calc();
-  ToolBox.showToast(i18nText(), 'info');
+function restoreHistory(idx){
+  try{
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
+    var h=list[idx];if(!h)return;
+    var fill=function(id,val){if(val!==undefined)document.getElementById(id).value=val;};
+    fill('v0',h.v0);fill('v1',h.v1);fill('aTry',h.aTry);fill('aHit',h.aHit);fill('bTry',h.bTry);fill('bHit',h.bHit);
+    calc();
+    ToolBox.showToast(i18nText(), 'info');
+  }catch(e){}
 }
 function clearHistory(){
   try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(), 'info');}catch(e){}
 }
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
+  var hb=document.getElementById('historyBox');
+  if(hb)hb.addEventListener('click',function(e){
+    var item=e.target.closest('[data-idx]');
+    if(item)restoreHistory(parseInt(item.getAttribute('data-idx'),10));
+  });
   document.getElementById('v0').addEventListener('keydown',function(e){
     if(e.key==='Enter'){e.preventDefault();calc();}
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copyRes();}
@@ -313,7 +323,7 @@ function calc(){
     '</tbody></table>';
   html+='💡 总分 = 横踢 + 下劈；平均分 = 总分 ÷ 2；成功率 = 有效次数 ÷ 尝试次数；尝试占比 = 该技术尝试 ÷ 总尝试。尝试为 0 时成功率显示「—」，不按 0 计。';
   const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  if(typeof saveHistory==='function'){try{saveHistory(A,B);}catch(e){}}
+  if(typeof saveHistory==='function'){try{saveHistory();}catch(e){}}
 }
 function resetAll(){
   var a=document.getElementById('v0'),b=document.getElementById('v1');
