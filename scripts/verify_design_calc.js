@@ -1158,6 +1158,24 @@ const CASES = [
     ref: "第44批：复制源改为 __g11CssItems 纯 CSS，不含标题/编号；类名带 batch 序号，两批选择器无交集。旧码 copyRes 读 #res.innerText，类名固定 texture-1..n 会覆盖。",
   },
   {
+    slug: "design/favicon-from-emoji",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-from-emoji.html','utf8');var noMax=/id=\"emoji\"[^>]*maxlength=/.test(h);var clamp=h.indexOf('__favEmojiClamp')>=0;document.getElementById('__tbProbe').textContent='FAVML '+(!noMax&&clamp?'OK':'BAD');"],
+    expect: ["FAVML OK"],
+    ref: "第44批复核：输入框不得残留 UTF-16 单元 maxlength 上限（家庭 Emoji 可超 8 单元被拦在字符簇截断前）；2 字符簇数量由 oninput 钳制保证。旧实现 maxlength=8 ⇒ BAD。",
+  },
+  {
+    slug: "design/favicon-from-text",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-from-text.html','utf8');var noMax=/id=\"text\"[^>]*maxlength=/.test(h);var clamp=h.indexOf('__favTextClamp')>=0;document.getElementById('__tbProbe').textContent='FAVMLT '+(!noMax&&clamp?'OK':'BAD');"],
+    expect: ["FAVMLT OK"],
+    ref: "第44批复核：文字输入框不得残留 UTF-16 单元 maxlength 上限；字符簇数量由 __favTextClamp 在 oninput 钳制。旧实现 maxlength=8 ⇒ BAD。",
+  },
+  {
+    slug: "design/generator-11",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/generator-11.html','utf8');var bump=h.indexOf('__g11BatchSeq++;')>=0;var noCond=/regenerate \\|\\| !__g11BatchSeq/.test(h);document.getElementById('__tbProbe').textContent='G11BATCH '+(bump&&!noCond?'OK':'BAD');"],
+    expect: ["G11BATCH OK"],
+    ref: "第44批复核：控件变更触发的 gen() 也必须自增批次号，使前后两份纹理 CSS 类名不冲突；旧实现仅 regenerate/首跑才增批次，两次结果复用 .texture-1-1 ⇒ BAD。",
+  },
+  {
     slug: "design/stripe-pattern",
     inputs: { angle: "135", width: "32", color1: "#12b886", color2: "#ff6b6b", stripeType: "multi" },
     expect: ["background: repeating-linear-gradient(135deg, #12b886, #12b886 32px, #ff6b6b 32px, #ff6b6b 64px, #F59E0B 64px, #F59E0B 96px);"],
@@ -1368,6 +1386,13 @@ const CASES = [
     clicks: ["var e=document.getElementById('svgInput');e.value='<svg xmlns=\"http://www.w3.org/2000/svg\"><text xml:space=\"preserve\">A  B</text><rect   width=\"10\"   height=\"10\" /></svg>';generate();var o=String(document.getElementById('output').value);document.getElementById('__tbProbe').textContent='P '+((o.indexOf('A  B')>=0)?'1':'0');"],
     expect: ["P 1"],
     ref: "xml:space=\"preserve\" 内的空白有语义：旧实现全局把连续空白压成单空格，`A  B` 变 `A B` 导致渲染变化。现先抽出 preserve 元素、压缩后再原样放回；探针检查输出仍含双空格。"
+  },
+  {
+    slug: "design/svg-minifier",
+    checkIds: ["optComment", "optWhitespace"],
+    clicks: ["var e=document.getElementById('svgInput');e.value='<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:text><s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan></s:text></s:svg><svg xmlns=\"http://www.w3.org/2000/svg\"><s:text><![CDATA[a<!--b--><text>]]></s:text><text>X</text></svg>';generate();var o=String(document.getElementById('output').value);var space=o.indexOf('</s:tspan> <s:tspan>world')>=0;var cdata=o.indexOf('<!--b-->')>=0;document.getElementById('__tbProbe').textContent='SVGNS '+(space&&cdata?'OK':'BAD');"],
+    expect: ["SVGNS OK"],
+    ref: "第40批复核：① 带命名空间前缀的 s:text/s:tspan 词间空格须保留；② CDATA 须先于文本块保护，内部字面 <text> 不跨越后续节点，CDATA 内 <!--b--> 不被注释移除删除。旧实现文本正则只认无前缀标签、且 CDATA 在文本块之后保护 ⇒ 两项均 BAD。"
   },
   {
     slug: "design/svg-minifier",
@@ -2331,6 +2356,12 @@ const CASES = [
     ref: "第3批复核：历史去重除控件快照与结果前 80 字符外，必须比对 __stops 色标签名；否则改最后一个色标颜色不会另存记录，恢复时旧 __stops 回潮。旧实现去重段不含 __stops 比对 ⇒ BAD。",
   },
   {
+    slug: "design/colorblind-simulator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/js/tools/colorblind-simulator.js','utf8');var edge=h.indexOf('outW > 8192 || outH > 8192')>=0;var sheet=h.indexOf('sheetW = 3 * ow')>=0&&h.indexOf('sheetH = 3 * (oh + labelH)')>=0;document.getElementById('__tbProbe').textContent='CBSIZE '+(edge&&sheet?'OK':'BAD');"],
+    expect: ["CBSIZE OK"],
+    ref: "第4批复核：① 资源守卫除单格 tw/th 与面积外，必须检查最终并列画布 outW/outH 单边 8192；② 尺寸说明须给出 3× 并列导出画布估算尺寸。旧守卫只查单格、旧说明不含最终画布尺寸 ⇒ BAD。模块不被桩加载，改源码位点断言。",
+  },
+  {
     "slug": "design/grid-pattern",
     "inputs": {
       "bgColor": "abc123测试",
@@ -3052,6 +3083,12 @@ const CASES = [
     expect: ["MESH3 center=#111111 ok=1"],
     ref: "复核失败重做·D-N60 2/2（三色重合护栏）：三个色点重合时逐像素合成后的中心必须为 CSS 首层 #111111，证明逆序叠加不止对两色成立。修复前中心为末层 #333333 ⇒ ok=0。"
   },
+  {
+    slug: "design/mesh-gradient",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/mesh-gradient.html','utf8');var labelHits=h.split(\"setAttribute('aria-label', __meshDotLabel(i))\").length-1;var acc=h.indexOf(\"dot.setAttribute('role','button')\")>=0&&h.indexOf(\"dot.setAttribute('tabindex','0')\")>=0;var lab=h.indexOf('function __meshDotLabel')>=0;document.getElementById('__tbProbe').textContent='MESHARIA '+(labelHits>=3&&acc&&lab?'OK':'BAD')+' hits='+labelHits;"],
+    expect: ["MESHARIA OK hits=3"],
+    ref: "网格渐变色点：拖拽移动与方向键调整后都必须用 __meshDotLabel(i) 刷新 aria-label（含当前 X/Y%），色点需 role=button + tabindex=0；旧版拖拽后 aria-label 停留拖动前坐标，辅助技术读到 stale 位置 ⇒ BAD。",
+  },
   // ── 照片存储：超容量明示（不再静默夹 100%）────────────────────
   {
     slug: "design/photo-storage-calculator",
@@ -3187,6 +3224,12 @@ const CASES = [
     expect: ["Enter a valid focal length (mm)."],
     ref: "对比焦距清空后旧实现 +''||50 静默按 50mm 参与对比 ⇒ 对比表结论变化；现显式要求正数。"
        + "默认 50 ⇒ 不命中。",
+  },
+  {
+    slug: "design/focal-length-equivalent",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/focal-length-equivalent.html','utf8');var bad=/一键生成 CSS|一键复制 CSS|生成的样式与代码|处理大图会卡|Canvas 完成|UI 设计师配色|快速生成 CSS|设计系统/.test(h);var good=h.indexOf('全画幅等效与实际焦距有何区别？')>=0;document.getElementById('__tbProbe').textContent='FOCLEAN '+(!bad&&good?'OK':'BAD');"],
+    expect: ["FOCLEAN OK"],
+    ref: "第45批复核：焦距页 FAQ 与工具介绍不得残留 CSS 生成/复制、Canvas 大图处理、设计系统等无关套话；旧版 FAQ JSON-LD/可见 FAQ/场景列表均含此类残留 ⇒ BAD。",
   },
   {
     slug: "design/typography-scale",
@@ -3338,6 +3381,12 @@ const CASES = [
   ref: "历史记录透明度：取色历史保存 alpha 与原始 RGBA 通道，恢复时回填 rgba/透明度（旧记录无字段回退 ——），CSV 增加 Alpha 列；旧版历史仅存合成色，恢复 RGBA 与透明度显示 ——。"
 },
 {
+  slug: "design/image-color-picker",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/image-color-picker.html','utf8');var centered=h.indexOf('const sx = x - HALF + dx, sy = y - HALF + dy;')>=0;var oob=h.indexOf('if(sx < 0 || sy < 0 || sx >= canvas.width || sy >= canvas.height) continue;')>=0;var center=h.indexOf('zctx.strokeRect(z.width/2 - 9.5')>=0;document.getElementById('__tbProbe').textContent='CPZOOM '+(centered&&oob&&center?'OK':'BAD');"],
+  expect: ["CPZOOM OK"],
+  ref: "第9批复核：5×5 放大镜必须以选中像素为中心（sx=x-2+dx），越界邻格留透明底、中心框对准选点；禁止把裁进画布内的窗口拉伸铺满导致边缘偏移 2 像素。旧实现把窗口裁到画布内、中心标记对应 (2,2) ⇒ BAD。",
+},
+{
   slug: "design/border-radius-generator",
   clicks: ["setUniform('');var out=document.getElementById('cssOutput').value;var err=document.getElementById('radiusError').textContent;document.getElementById('__tbProbe').textContent='BRGEMPTY out=['+out+'] err='+(err.indexOf('不能为空')>=0||err.indexOf('empty')>=0);"],
   expect: ["BRGEMPTY out=[] err=true"],
@@ -3351,9 +3400,9 @@ const CASES = [
 },
 {
   slug: "design/image-rounded-corners",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-rounded-corners.html','utf8');var clearCount=h.split('__ircClearImage').length-1;var ok=clearCount>=3&&h.indexOf('if (uploadedImage) { try { render(); }')>=0&&h.indexOf('function __ircFit')>=0&&h.indexOf('var maxR = Math.min(w / 2, h / 2)')<0;document.getElementById('__tbProbe').textContent='IRC '+(ok?'OK':'BAD');"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/image-rounded-corners.html','utf8');var clearCount=h.split('__ircClearImage').length-1;var ok=clearCount>=3&&h.indexOf('if (uploadedImage) { try { render(); }')>=0&&h.indexOf('function __ircFit')>=0&&h.indexOf('var maxR = Math.min(w / 2, h / 2)')<0&&h.indexOf('customMax = Math.min(200, Math.max(sideMax, 20))')>=0;document.getElementById('__tbProbe').textContent='IRC '+(ok?'OK':'BAD');"],
   expect: ["IRC OK"],
-  ref: "圆角图：读取失败走统一 __ircClearImage 清空旧图/缩略图/参数区；语言切换后已有图片重绘预览刷新双语元信息；独立圆角按相邻角不重叠规则限制，不再被全局短边一半一刀切。"
+  ref: "圆角图：读取失败走统一 __ircClearImage 清空旧图/缩略图/参数区；语言切换后已有图片重绘预览刷新双语元信息；独立圆角按相邻角不重叠规则限制，路径不再被全局短边一半一刀切，独立角滑块上限按 CSS 单边长度（min(w,h)）给，统一圆角仍按短边一半。"
 },
 {
   slug: "design/css-border-radius",
@@ -3666,6 +3715,18 @@ const CASES = [
   inputs: { easing: "custom", bx1: "-0.5" },
   expect: ["x1 / x2 需在 0–1 之间"],
   ref: "D-N54 口径更新（2026-12-01）：x 坐标越界不再静默 clamp 改写，改为拒绝本次输入、保留上一次有效曲线并提示范围错误 ⇒ 注入 -0.5 后 `#bezierHint` 出现范围错误文案。默认态该提示隐藏且文本为空，不含该串 ⇒ 强判别。",
+},
+{
+  slug: "design/css-animation-generator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/css-animation-generator.html','utf8');var fb=h.indexOf('var __bv = readBezier() || __lastBezier;')>=0;var noRaw=h.indexOf('parseFloat(document.getElementById(\"bx1\")')<0;document.getElementById('__tbProbe').textContent='BEZCANVAS '+(fb&&noRaw?'OK':'BAD');"],
+  expect: ["BEZCANVAS OK"],
+  ref: "第41批复核：贝塞尔画布在草稿非法/未完成时必须回退 __lastBezier、与导出同口径，不得 parseFloat 兜底成 0；旧实现 drawBezier 直接读草稿 ||0，预览曲线与导出 easing 不一致 ⇒ BAD。",
+},
+{
+  slug: "design/flexbox-generator",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/flexbox-generator.html','utf8');var cls=h.indexOf('.flex-prev{')>=0;var parity=cls&&h.indexOf('align-content:flex-start')<0;document.getElementById('__tbProbe').textContent='FLEXAC '+(parity?'OK':'BAD');"],
+  expect: ["FLEXAC OK"],
+  ref: "第41批复核：预览类不得硬编码导出未输出的 align-content:flex-start，否则多行容器交叉轴拉伸条件与导出 CSS 不同；旧实现 .flex-prev 带 align-content:flex-start ⇒ BAD。",
 },
 {
   slug: "design/pattern-generator",
@@ -4265,6 +4326,18 @@ const CASES = [
   clicks: ["var s=String(__image_to_asciiSnap),e=String(__image_to_asciiExtras),l=String(loadImage);var skip=s.indexOf('file')>=0;var img=e.indexOf('__asciiImg')>=0;var gen=l.split('myGen!==__asciiGen').length-1>=2;var rst=(typeof window!=='undefined'&&typeof window.__asciiRestore==='function');document.getElementById('__tbProbe').textContent='ASCII '+(skip?'S':'-')+(img?'I':'-')+(gen?'G':'-')+(rst?'R':'-');"],
   expect: ["ASCII SIGR"],
   ref: "D-N43 字符画历史回放未闭环 + 异步旧图复活：修复后 __image_to_asciiSnap() 跳过 type=file input、__image_to_asciiExtras() 保存 __asciiImg(≤64KB) 并纳入去重、loadImage 的 FileReader/Image 双层以 myGen!==__asciiGen 丢弃过期回调、新增 window.__asciiRestore 供回放恢复旧图。断言快照跳 file(S)、图片入历史(I)、双层守卫(G)、Restore 存在(R)。旧实现缺 __asciiImg/__asciiGen/__asciiRestore ⇒ 不命中。",
+},
+{
+  slug: "design/image-to-ascii",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/image-to-ascii.html','utf8');var ids=['charset-detailed','charset-simple','charset-binary','charset-blocks'].every(function(id){return h.indexOf('id=\"'+id+'\"')>=0;});var sync=h.indexOf('input[name=\"charset\"]:checked')>=0&&h.indexOf('charset=__set')>=0;document.getElementById('__tbProbe').textContent='ASCIICHAR '+(ids&&sync?'OK':'BAD');"],
+  expect: ["ASCIICHAR OK"],
+  ref: "第43批复核：字符集 radio 必须带 id 才能进历史快照；回放恢复 checked 后需同步 .active 标签与内部 charset 变量。旧实现 radio 无 id，快照漏记、回放清空所有 radio 且 .active/内部字符集残留 ⇒ BAD。",
+},
+{
+  slug: "design/tailwind-colors",
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/tailwind-colors.html','utf8');var closed=h.indexOf('.detail-box{')>=0&&h.indexOf('visibility:hidden')>=0;var open=h.indexOf('.detail-box.show{right:0;visibility:visible;}')>=0;document.getElementById('__tbProbe').textContent='TWTRAP '+(closed&&open?'OK':'BAD');"],
+  expect: ["TWTRAP OK"],
+  ref: "第43批复核：详情弹层关闭态必须 visibility:hidden，使内部复制/关闭按钮移出 Tab 顺序与读屏；旧实现仅右移屏外，关闭后 Tab 仍可聚焦屏内不可见按钮，焦点管理不完整 ⇒ BAD。",
 },
 // 第315批：图案历史类型恢复
 {

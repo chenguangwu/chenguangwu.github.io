@@ -57,3 +57,24 @@
 
 - 文本空格：`tools/design/svg-minifier.html:300-303,318-323` 不保护命名空间前缀文本，启用空白压缩时合法输入 `<s:svg xmlns:s="http://www.w3.org/2000/svg"><s:text><s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan></s:text></s:svg>` 的词间空格被删除。
 - CDATA：`tools/design/svg-minifier.html:300-306,325-328` 对输入 `<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg"><s:text><![CDATA[a<!--b--><text>]]></s:text><text>X</text></svg>` 先将 CDATA 内字面 `<text>` 跨越后续节点保护，导致完整 CDATA 无法匹配保护；启用移除注释时随后删除其中的 `<!--b-->`。
+
+---
+
+## 修复记录（2026-12-02）
+
+### 原问题 1：命名空间前缀文本的词间空格被压缩
+- **核验**：原文本块正则 `<text\b[^>]*>…</text>` 只匹配无前缀标签，`<s:text>/<s:tspan>` 不被保护；启用空白压缩后 `</s:tspan> <s:tspan>` 之间的词间空格被 `>\s+<` 折叠删除。
+- **修复位点**：`tools/design/svg-minifier.html` 文本/样式块正则改为兼容可选命名空间前缀 `<(?:[A-Za-z_][\w.-]*:)?text\b…</(?:…:)?text>`，style 同理；前缀标签内部空格在压缩前整段占位、压缩后原样还原。
+- **验证证据**：探针 `SVGNS OK` 同时断言前缀文本词间空格保留；node 独立复算 `<s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan>` 输出空格未被折叠。分类门禁 469/469。
+
+### 原问题 2：CDATA 内字面标签跨越匹配，注释被误删
+- **核验**：原保护顺序为 text → style → CDATA。文本块正则会从 CDATA 内部的字面 `<text>` 起、贪婪匹配到后续真实 `</text>`，把 CDATA 切散；CDATA 正则随后无法整体占位，`<!--b-->` 落在保护块之外被注释移除规则删除。
+- **修复位点**：保护顺序调整为 **CDATA 最先**，再保护 text、style；CDATA 内部字面标签在占位阶段即被整体封存，后续文本/样式正则无法跨越。
+- **验证证据**：探针 `SVGNS OK` 断言 CDATA 内 `<!--b-->` 完整保留；node 独立复算该用例输出 CDATA 原文未被改动。既有 `P 1`（preserve 双空格）、`D 1`（DTD 实体保护）、注释/空白压缩字节数用例仍通过。
+
+### 范围外核验
+- 复核两条均指向 `svg-minifier.html`；`css-text-shadow.html` 三位色规范化、`css-animation-generator.html` 呼吸预设/未知动画拒绝本卡无新增复核点，既有相关用例仍通过，未改动其逻辑。
+
+### 剩余限制
+- 占位符冲突仍按输入动态追加下划线；极端嵌套保护块的还原顺序为倒序，已覆盖既有回归用例。
+- 未跑全量门禁 `run_gates.py`、未 push（按用户偏好，待明确通知）。
