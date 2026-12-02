@@ -565,6 +565,30 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/estimate-15.html','utf8');var i=h.indexOf('function saveHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('thP=parseNum(thRaw)')>=0&&s.indexOf('!thP.ok||thP.v<0')>=0;document.getElementById('__tbProbe').textContent='EST15TH '+(ok?'OK':'BAD');"],
   "expect": ["EST15TH OK"],
   "ref": "退税估算仅在计算通过校验时落历史：金额/税率/手续费率/汇率及起退点任一无效即不保存；空输入不再经 getV 回退成 0 写入。源码守卫断言；非正数、越界税率、无效起退点与有效记录恢复真机复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
+  "expect": ["LUGA11Y OK"],
+  "ref": "C片 航司筛选/行李类型原为绑定 onclick 的 span/div，键盘不可达。改为原生 button（自带 Enter/Space 激活与焦点），CSS 重置按钮 UA 样式。源码守卫断言；键盘 Tab/Enter/Space 与焦点可见性真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"currency-card\"')>=0&&h.indexOf('aria-label=\"选择')>=0&&h.indexOf('<div class=\"currency-card\"')<0;document.getElementById('__tbProbe').textContent='CCSA11Y '+(ok?'OK':'BAD');"],
+  "expect": ["CCSA11Y OK"],
+  "ref": "C片 币种卡片原为 onclick div，键盘无法选择。改为原生 button 并带币种名 aria-label，CSS 左对齐去 UA 背景。源码守卫断言；键盘选择后焦点与速查表定位真机复核。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('class=\"checkbox ')>=0&&h.indexOf('aria-pressed=')>=0&&h.indexOf('class=\"delete-btn\"')>=0&&h.indexOf('aria-label=\"删除')>=0&&h.indexOf('<div class=\"checkbox')<0;document.getElementById('__tbProbe').textContent='PKGKEY '+(ok?'OK':'BAD');"],
+  "expect": ["PKGKEY OK"],
+  "ref": "C片 勾选/删除原为 onclick div/span，缺原生语义与键盘支持。勾选改为 button + aria-pressed，删除改为 button + 物品名 aria-label；CSS 重置按钮样式。源码守卫断言；连续键盘勾选/删除与重绘焦点保留真机复核（重绘焦点恢复留待真机优化）。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var i=h.indexOf('function saveList(');var s=h.slice(i,i+1400);var ok=s.indexOf('persisted = false')>=0&&s.indexOf('HISTORY_KEY, JSON.stringify(history)')>=0&&s.indexOf('本地存储不可用')>=0;document.getElementById('__tbProbe').textContent='PKGSTORE '+(ok?'OK':'BAD');"],
+  "expect": ["PKGSTORE OK"],
+  "ref": "C片 历史写入无异常处理，存储禁用/配额不足时可能中断操作。修复后清单写入失败保留会话内状态并 toast 提示未保存，历史写入独立 try/catch 不阻断清单操作。源码守卫断言；禁用存储、配额不足、刷新恢复真机复核。"
 }
 ];
 async function main() {
