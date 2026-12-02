@@ -55,9 +55,9 @@ const CASES = [
       "M": "42"
     },
     "expect": [
-      "每符号比特数 0.092725 带宽与码率比"
+      "每符号比特数 0.092725 带宽与比特率比"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"B\":\"42\",\"M\":\"42\"}，输出区含「每符号比特数 0.092725 带宽与码率比」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"B\":\"42\",\"M\":\"42\"}，输出区含「每符号比特数 0.092725 带宽与比特率比」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "signal/carrier-freq",
@@ -410,7 +410,7 @@ const CASES = [
 
 ,
 { slug:"signal/nyquist-rate", inputs:{fmax:"20000"}, clicks:["calcTool();var h=__tbFs.readFileSync(process.cwd()+'/tools/signal/nyquist-rate.html','utf8');var ok=h.indexOf('f_s ≥ 2·f_max')<0&&h.indexOf('无混叠所需的最低采样率')<0&&h.indexOf('理论临界采样率 f_s=2·f_max')>=0&&h.indexOf('留抗混叠余量')>=0;document.getElementById('__tbProbe').textContent='NYQDOC '+((ok)?'OK':'BAD');"], expect:["NYQDOC OK"], ref:"简介与描述不得再把 f_s≥2fmax 写成无混叠充分条件；应标出理论临界、严格带限与抗混叠余量。" },
-{ slug:"signal/nyquist-rate", inputs:{fmax:"-1"}, clicks:["calcTool()"], expect:["最高频率必须为大于 0 的有限值"], ref:"负频率拒绝，不产生负采样率/负采样间隔。" }
+{ slug:"signal/nyquist-rate", inputs:{fmax:"-1"}, clicks:["calcTool()"], expect:["最高频率必须为大于 0 的有限值"], ref:"负频率拒绝，不产生负采样率/负采样间隔。" },
 
 ];
 
