@@ -7150,6 +7150,12 @@ const CASES = [
     ref: "导出主按钮必须下载当前字符画原文为 .txt（保留换行）；旧实现导出历史表摘要，压空白且截断 80 字。",
   },
   {
+    slug: "it/ascii-art",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/ascii-art.html','utf8');var ok=src.indexOf('所有字体支持 A-Z、0-9 与空格')>=0&&src.indexOf('标点覆盖随字体不同')>=0&&src.indexOf('本页不提供宽度调节')>=0&&src.indexOf('selectable fonts and width')<0;document.getElementById('__tbProbe').textContent='FONTCOPY '+(ok?'OK':'BAD');"],
+    expect: ["FONTCOPY OK"],
+    ref: "输入标签须说明所有字体仅共同覆盖字母数字空格、标点随字体不同；深解不得再称可选宽度（页面无宽度控件）。",
+  },
+  {
     slug: "it/box-shadow-generator",
     inputs: { x: "10", y: "20", blur: "5", spread: "2" },
     clicks: ["copyCss()"],

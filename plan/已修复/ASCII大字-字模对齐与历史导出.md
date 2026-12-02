@@ -36,3 +36,9 @@
 - 历史快照补记字体：`__ascii_artSnap()` 增加 `out.font=currentFont`，历史表新增「字体」列；回放时识别 `k==='font'`，恢复 `currentFont` 并同步字体卡片高亮后再生成，避免切字体后回放旧条目改用当前字体。
 - 导出拆分：主按钮改为「导出字符画 TXT」，由 `__ascii_artExport()` 直接下载当前 `#output` 原文（保留空格与换行）；原历史表导出保留为「导出历史 CSV」。
 - 验证：`node scripts/verify_it_calc.js it/ascii-art` 11/11；新增 FONTHIST、EXPTXT 源码守卫；英文词典补「导出字符画 TXT」「导出历史 CSV」「字体」三条映射；`_en_i18n_probe --check it/ascii-art` 0 残留；`python3 _test_static.py` 通过。
+
+### 四次修复（2026-12-03，文案与支持范围）
+- 输入标签不再笼统声称三套字体都支持全部标点：改为“所有字体支持 A-Z、0-9 与空格；标点覆盖随字体不同，未收录字符会用 ? 替代”。
+- 深解从“标准/块状/阴影”改为实际存在的 Block 方块 / Box 实心 / Slim 紧凑，并明确“本页不提供宽度调节”。
+- 同步英文数据源：`i18n/tools/it.json`、`i18n/tools/it-body.json`、`i18n/tools/en/it/ascii-art.json` 删除 “selectable fonts and width”；新增 FONTCOPY 源码守卫。
+- 验证：`node scripts/verify_it_calc.js it/ascii-art` 12/12；`_en_i18n_probe --check it/ascii-art` 0 残留；`python3 _test_static.py` 通过。
