@@ -346,7 +346,7 @@ const CASES = [
       "nu": "42"
     },
     "expect": [
-      "模量 (GPa) 0.4884 G (Pa)"
+      "ν 在 −1 到 0.5 之间"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"E\":\"42\",\"nu\":\"42\"}，输出区含「模量 (GPa) 0.4884 G (Pa)」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -587,8 +587,32 @@ const CASES = [
   { slug:"materials/elastic-energy-density", inputs:{"sig":"0","E":"200e9"}, expect:["0.0"], ref:"零应力是合法输入：u=0，主结果应显示 0 而非空。" },
   { slug:"materials/elastic-energy-density", inputs:{"sig":"-200e6","E":"200e9"}, expect:["100.0"], ref:"压缩应力平方后与拉伸同值：u=100 kJ/m3，旧扫描因 sig<=0 不出图。" },
   { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"50","v2":"0.03","v3":"1200"}, expect:["综合判定：不合格","硬度","不合格"], ref:"硬度 50HRC 低于 58，单项失败必须传导到综合判定；旧历史按截断文本猜结论会误判通过。" },
-  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["综合判定：合格"], ref:"三项均在示例阈值内时综合判定合格。" }
+  { slug:"materials/detector-hardness-lifespan-1", inputs:{"v1":"60","v2":"0.03","v3":"1200"}, expect:["综合判定：合格"], ref:"三项均在示例阈值内时综合判定合格。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"65"}, expect:["综合评分","示例评分（非实测、非认证）"], ref:"合法工况仍输出示例评分，但结论已降级为非实测、非认证。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"60","v2":"150"}, expect:["超出范围"], ref:"湿度 150% 超出 0–100，旧实现仍生成评分与选材建议；修复后拒绝。" },
+  { slug:"materials/huanbaonaimopinggu", inputs:{"v0":"stainless","v1":"","v2":"65"}, expect:["超出范围"], ref:"空温度旧 getNum 转 0 后仍评分；修复后提示填写。" },
+  { slug:"materials/poisson-lateral", inputs:{"nu":"0.3","el":"0"}, expect:["0.000000","无法确定（ε_long=0）"], ref:"轴向应变 0 时横向应变确定为 0；旧守卫把 el 当分母直接报错，明细仍会 0/0。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"10","hvUnit":"HRC","procType":"rough"}, expect:["无法可靠换算"], ref:"HRC 10 低于对照表下限 20，旧实现钳到 238 HV 仍称等效；修复后拒绝。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"60","hvUnit":"HRC","procType":"fine"}, expect:["697","60 HRC"], ref:"HRC 60 在表内，换算 697 HV，结果同时标注 HRC 近似值。" },
+  { slug:"materials/hardness-14", inputs:{"hvVal":"1000","hvUnit":"HV","procType":"rough"}, expect:["无法可靠换算（HV 超出 238–940）"], ref:"HV 1000 超上限，旧实现反算固定 68 HRC；修复后标为无法可靠换算。" },
+  { slug:"materials/engineering-strain", inputs:{"L":"-1","L0":"100"}, expect:["均须大于 0"], ref:"负变形后长度旧实现输出 -1.01 工程应变、真实应变占位；修复后拒绝并清明细。" },
+  { slug:"materials/engineering-strain", inputs:{"L":"101","L0":"0"}, expect:["均须大于 0"], ref:"L0=0 旧 guard 报分母为 0，概念上是长度无效；统一为正值约束。" },
+  { slug:"materials/true-strain", inputs:{"L":"-1","L0":"100"}, expect:["均须大于 0"], ref:"负长度令对数参数为负，旧实现输出 NaN 占位仍生成明细；修复后拒绝。" },
+  { slug:"materials/true-strain", inputs:{"L":"0","L0":"100"}, expect:["均须大于 0"], ref:"零长度处 ln(0) 无有限值；统一正值约束。" },
+  { slug:"materials/thermal-diffusivity", inputs:{"k":"0","rho":"7850","c":"460"}, expect:["0.000e+0","不有限（α=0，无扩散）"], ref:"k=0 时 α=0 是数学边界；旧 guard 把分子 k 当分母报错，扩散时间还会 1/0。" },
+  { slug:"materials/thermal-diffusivity", inputs:{"k":"50","rho":"-7850","c":"460"}, expect:["须大于 0"], ref:"负密度会得负 α；修复后拒绝并清明细。" },
+  { slug:"materials/thermal-diffusivity", inputs:{"k":"50","rho":"7850","c":"460","Lc":"20"}, expect:["2.8888e+1"], ref:"L=20mm：t=(0.02)²/(50/(7850×460))=28.90 s；验证特征长度参与计算。" },
+  { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-1"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=-1 使 (1+ν)=0，旧实现输出 Infinity；修复后拒绝。" },
+  { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"0.5"}, expect:["ν 在 −1 到 0.5 之间"], ref:"ν=0.5 使 (1−2ν)=0，旧实现输出无穷；修复后拒绝。" },
+  { slug:"materials/lame-lambda", inputs:{"E":"200e9","nu":"-0.3"}, expect:["-53.57"], ref:"负泊松比（拉胀）在 −1<ν<0 内合法，λ=-53.57 GPa，不应仅凭 λ 负号判无效。" }
 ];
+;
+;
+;
+;
+;
+;
+;
 ;
 ;
 ;

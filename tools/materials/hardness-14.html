@@ -54,7 +54,7 @@
 
 
 <meta name="title-en" content="Abrasive Hardness Selection Tool">
-<meta name="desc-en" content="Hardness conversion and abrasive recommendation (table-based): HRC input is linearly interpolated to HV through the HRC-HV table (11 tiers from 20↔238 to…">
+<meta name="desc-en" content="Algorithm: input may be HV or HRC; HRC is linearly interpolated to HV by the table (20HRC=238HV, 45HRC=461HV, 55HRC=595HV, 60HRC=697HV, 68HRC=940HV); then HV…">
 <!-- TOOLBOX-HREFLANG -->
 <link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/materials/hardness-14.html">
 <link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/materials/hardness-14.html">
@@ -133,8 +133,8 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="根据工件材料硬度与加工类型（粗磨/精磨/抛光），推荐合适的磨料种类、粒度号与砂轮线速度">From workpiece hardness and the operation, rough grinding, finish grinding or polishing, recommends abrasive type, grit size and wheel surface speed.</p>
         <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">硬度换算与磨料推荐（查表型）：HRC 输入按 HRC-HV 对照表（20↔238 至 68↔940 共 11 档）线性内插换算 HV、超界取端点并四舍五入；反算 HRC 同表反插、&gt;940HV 记 68（保留 1 位小数）。磨料按 HV 五档——&lt;300 软钢、300~600 淬火钢（&lt;50HRC）、600~900 高碳/工具钢、900~1500 硬质合金/超硬钢、≥1500 陶瓷/超硬——× 粗磨/精磨/抛光查表给出磨料牌号、粒度与线速度。校验：硬度值非数或为 0 提示「请输入有效的硬度值（大于 0）」。判据：HV 越高所需磨料越硬，CBN 用于 600HV 以上、金刚石用于 900HV 以上（≥1500 只能用金刚石）。</div>
-      <div class="formula-desc">按硬度数值与制式（HRC/HV/HB 等）及加工类型推荐磨料硬度，HRC 与 HV 之间按标准换算表关键点查值。</div>
+      <div class="formula-eq">硬度换算与磨料推荐（查表型）：HRC 输入按 HRC-HV 对照表（20↔238 至 68↔940 共 11 档，钢制常用近似点）线性内插换算 HV；超出 20–68 HRC 或 238–940 HV 不再给等效值，提示无法可靠换算，不取端点。反算 HRC 同表反插并保留 1 位小数，仅作近似。磨料按 HV 五档——&lt;300 软钢、300~600 淬火钢（&lt;50HRC）、600~900 高碳/工具钢、900~1500 硬质合金/超硬钢、≥1500 陶瓷/超硬——× 粗磨/精磨/抛光查表给出磨料牌号、粒度与线速度。校验：硬度值非数或为 0 提示「请输入有效的硬度值（大于 0）」。判据：HV 越高所需磨料越硬，CBN 用于 600HV 以上、金刚石用于 900HV 以上（≥1500 只能用金刚石）。</div>
+      <div class="formula-desc">按硬度数值与制式（HRC/HV）及加工类型推荐磨料；HRC 与 HV 按页面内置 11 个对照点线性插值，仅为钢制常用近似，不等同于标准换算或实测硬度，精密选型须按适用标准与材料核验。</div>
     </div>
 <div class="input-row">
       <div><div data-tb="preset" data-tb-presets='[{"label":"硬度数值600·硬度制式HV·加工类型rough","labelEn":"hvVal=600 · hvUnit=HV · procType=rough","values":{"hvVal":"600","hvUnit":"HV","procType":"rough"}},{"label":"小规模","labelEn":"Small scale","values":{"hvVal":"300"}},{"label":"大规模","labelEn":"Large scale","values":{"hvVal":"900"}},{"label":"极端工况","labelEn":"Extreme case","values":{"hvVal":"1200"}}]'></div>
@@ -200,8 +200,7 @@ var SELECT_IDS=['hvUnit','procType'];
 // HRC→HV 查表（标准换算表关键点）
 var HRC_HV=[[20,238],[25,278],[30,303],[35,345],[40,380],[45,461],[50,508],[55,595],[60,697],[65,856],[68,940]];
 function hrcToHv(hrc){
-  if(hrc<=HRC_HV[0][0])return HRC_HV[0][1];
-  if(hrc>=HRC_HV[HRC_HV.length-1][0])return HRC_HV[HRC_HV.length-1][1];
+  if(hrc<HRC_HV[0][0]||hrc>HRC_HV[HRC_HV.length-1][0])return null;
   for(var i=1;i<HRC_HV.length;i++){
     if(hrc<=HRC_HV[i][0]){
       var x0=HRC_HV[i-1][0],x1=HRC_HV[i][0],y0=HRC_HV[i-1][1],y1=HRC_HV[i][1];
@@ -221,11 +220,12 @@ function calc(){
     document.getElementById('res').innerHTML='<div class="history-empty">请输入有效的硬度值（大于 0）</div>';lastResult='';return;
   }
   var hv=unit==='HRC'?hrcToHv(rawHv):rawHv;
+  if(hv===null){document.getElementById('res').innerHTML='<div class="history-empty">HRC 超出对照表 20–68 范围，无法可靠换算；请改用 HV 或提供标准换算值</div>';lastResult='';return;}
   var hrcApprox;
   // 反算 HRC 近似值
-  for(var i=0;i<HRC_HV.length;i++){if(hv<=HRC_HV[i][1]){hrcApprox=i===0?HRC_HV[0][0]:HRC_HV[i-1][0]+(HRC_HV[i][0]-HRC_HV[i-1][0])*(hv-HRC_HV[i-1][1])/(HRC_HV[i][1]-HRC_HV[i-1][1]);break;}}
-  if(hv>HRC_HV[HRC_HV.length-1][1])hrcApprox=68;
-  hrcApprox=Math.round(hrcApprox*10)/10;
+  if(hv<HRC_HV[0][1]||hv>HRC_HV[HRC_HV.length-1][1]){hrcApprox=null;}
+  else{for(var i=0;i<HRC_HV.length;i++){if(hv<=HRC_HV[i][1]){hrcApprox=i===0?HRC_HV[0][0]:HRC_HV[i-1][0]+(HRC_HV[i][0]-HRC_HV[i-1][0])*(hv-HRC_HV[i-1][1])/(HRC_HV[i][1]-HRC_HV[i-1][1]);break;}}
+  hrcApprox=Math.round(hrcApprox*10)/10;}
   // 磨料推荐逻辑
   var abrasive,grit,speed,reason;
   var procName={rough:'粗磨',fine:'精磨',polish:'抛光'}[proc];
@@ -266,7 +266,7 @@ function calc(){
   else materialType='陶瓷/超硬材料';
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+hv+'</div><div class="label">等效硬度 HV</div></div>'+
-    '<div class="data-card"><div class="num">'+(unit==='HRC'?rawHv:hrcApprox)+'</div><div class="label">等效硬度 HRC</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:14px;">'+(hrcApprox===null?'无法可靠换算（HV 超出 238–940）':hrcApprox)+'</div><div class="label">等效硬度 HRC（近似）</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:14px;">'+abrasive+'</div><div class="label">推荐磨料</div></div>'+
     '<div class="data-card"><div class="num" style="font-size:14px;">'+grit+'</div><div class="label">推荐粒度</div></div>'+
     '</div>'+
@@ -477,7 +477,7 @@ else document.addEventListener('DOMContentLoaded', __hardness_14Boot);
     </a>
     <a href="huanbaonaimopinggu.html" class="related-tool-card">
       <span class="rt-icon">♻️</span>
-      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），综合评估材料的耐磨等级、环保性评分和环境适应性，帮助工…</span></span>
+      <span class="rt-info"><span class="rt-name">环保耐磨评估</span><span class="rt-desc">通过输入材料类型和使用环境参数（温度、湿度），按页面预设权重给出耐磨、环保与环境适应性的教学示例评分…</span></span>
     </a>
     <a href="lifespan-6.html" class="related-tool-card">
       <span class="rt-icon">🧱</span>
