@@ -306,9 +306,14 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function clearVolAux(){
+  ['annualized_volatilityTable','annualized_volatilityDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['dv', 'd'],["日波动率", "年交易日数 (日)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['dv', 'd'],["日波动率", "年交易日数 (日)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearVolAux();return;}
 const dv=num('dv'),d=num('d');
+            if(!isFinite(dv)||dv<0){ToolBox.setResult('result','<p style="color:var(--danger);">日波动率为标准差，不能为负数（0 为有效边界）。</p>');clearVolAux();return;}
+            if(!isFinite(d)||d<=0){ToolBox.setResult('result','<p style="color:var(--danger);">年交易日数须为大于 0 的正数。</p>');clearVolAux();return;}
             const av=dv*Math.sqrt(d);
             const __g2=dataGrid([
                 [(av*100).toFixed(2),'年化波动率 (%)'],
@@ -328,7 +333,8 @@ function __annualized_volatilityExtras(){
     if (typeof TBKit === 'undefined') return;
     var dv=num('dv'),d=num('d');
     var av=dv*Math.sqrt(d);
-    if (!isFinite(__annualized_volatilityNum('dv')) || !isFinite(__annualized_volatilityNum('d'))) return;
+    if (!isFinite(__annualized_volatilityNum('dv')) || !isFinite(__annualized_volatilityNum('d'))) { clearVolAux(); return; }
+    if (num('dv')<0 || num('d')<=0) { clearVolAux(); return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#annualized_volatilityTable',{
         head: en?['Item','Value']:['项目','数值'],

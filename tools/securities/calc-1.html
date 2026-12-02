@@ -267,16 +267,14 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   const buyComm = Math.max(buyAmount * commRate, minComm);
   const sellComm = Math.max(sellAmount * commRate, minComm);
   const stamp = sellAmount * stampRate;
-  const transferFee = (buyAmount + sellAmount) * transRate;
-  const buyCost = buyAmount + buyComm + transferFee/2;
-  const sellNet = sellAmount - sellComm - stamp - transferFee/2;
+  const transBuy = buyAmount * transRate;
+  const transSell = sellAmount * transRate;
+  const buyCost = buyAmount + buyComm + transBuy;
+  const sellNet = sellAmount - sellComm - stamp - transSell;
   const netProfit = sellNet - buyCost;
   const returnRate = buyCost>0 ? (netProfit / buyCost) : 0;
-  // breakeven sell price
-  const denom = shares * (1 - commRate/2 - transRate/2 - stampRate); // approx
+  // breakeven sell price（迭代求解，过户费按买入/卖出分别计提）
   let breakeven = 0;
-  if(denom>0) breakeven = (buyCost + sellComm + stamp + transferFee/2) / shares; // approximate iterative? simple formula with fixed costs
-  // more accurate breakeven ignoring interaction: (buyCost + minComm?)/shares? Let's just compute iteratively
   breakeven = solveBreakeven(buy, shares, commRate, minComm, stampRate, transRate);
   const summary=[
     {num:fmt(netProfit,2),label:'净盈亏（元）'},
@@ -285,7 +283,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
     {num:fmt(sellNet,2),label:'卖出净收入（元）'}
   ];
   const __g1=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');$('summary').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=`<p>净盈亏：<strong style="color:${netProfit>=0?'var(--success)':'var(--danger)'}">${netProfit>=0?'+':''}${fmt(netProfit,2)} 元</strong></p><p>收益率：<strong>${fmt(returnRate*100,2)}%</strong></p><p>买入总成本：<strong>${fmt(buyCost,2)} 元</strong>（金额 ${fmt(buyAmount,2)} + 佣金 ${fmt(buyComm,2)} + 过户费 ${fmt(transferFee/2,2)}）</p><p>卖出净收入：<strong>${fmt(sellNet,2)} 元</strong>（金额 ${fmt(sellAmount,2)} - 佣金 ${fmt(sellComm,2)} - 印花税 ${fmt(stamp,2)} - 过户费 ${fmt(transferFee/2,2)}）</p><p>保本卖出价（估算）：<strong>${fmt(breakeven,3)} 元/股</strong></p>`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=`<p>净盈亏：<strong style="color:${netProfit>=0?'var(--success)':'var(--danger)'}">${netProfit>=0?'+':''}${fmt(netProfit,2)} 元</strong></p><p>收益率：<strong>${fmt(returnRate*100,2)}%</strong></p><p>买入总成本：<strong>${fmt(buyCost,2)} 元</strong>（金额 ${fmt(buyAmount,2)} + 佣金 ${fmt(buyComm,2)} + 过户费 ${fmt(transBuy,2)}）</p><p>卖出净收入：<strong>${fmt(sellNet,2)} 元</strong>（金额 ${fmt(sellAmount,2)} - 佣金 ${fmt(sellComm,2)} - 印花税 ${fmt(stamp,2)} - 过户费 ${fmt(transSell,2)}）</p><p>保本卖出价（估算）：<strong>${fmt(breakeven,3)} 元/股</strong></p>`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function solveBreakeven(buy, shares, commRate, minComm, stampRate, transRate){
   let p = buy;
@@ -295,11 +293,11 @@ function solveBreakeven(buy, shares, commRate, minComm, stampRate, transRate){
     const buyComm = Math.max(buyAmount*commRate, minComm);
     const sellComm = Math.max(sellAmount*commRate, minComm);
     const stamp = sellAmount*stampRate;
-    const trans = (buyAmount+sellAmount)*transRate;
-    const cost = buyAmount + buyComm + trans/2;
-    const net = sellAmount - sellComm - stamp - trans/2;
+    const transBuy = buyAmount*transRate, transSell = sellAmount*transRate;
+    const cost = buyAmount + buyComm + transBuy;
+    const net = sellAmount - sellComm - stamp - transSell;
     const diff = net - cost;
-    const deriv = shares - shares*commRate - shares*stampRate - shares*transRate/2;
+    const deriv = shares - shares*commRate - shares*stampRate - shares*transRate;
     if(Math.abs(diff)<1e-4 || Math.abs(deriv)<1e-9) return p;
     p = p - diff/deriv;
     if(p<0) p=0;

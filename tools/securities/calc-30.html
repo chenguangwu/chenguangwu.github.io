@@ -232,12 +232,27 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function fmt(n,d){if(!isFinite(n))return '-';d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function parseSeries(){
   var raw=document.getElementById('series').value;
-  var arr=raw.split(/[\s,;]+/).map(function(s){return parseFloat(s);}).filter(function(n){return isFinite(n)&&n>0;});
-  return arr;
+  var tokens=String(raw==null?'':raw).split(/[\s,;]+/).filter(Boolean);
+  var vals=[],bad=[];
+  for(var i=0;i<tokens.length;i++){
+    var v=Number(tokens[i]);
+    if(!isFinite(v)||v<=0){bad.push((i+1)+'「'+tokens[i]+'」');}
+    else vals.push(v);
+  }
+  return {vals:vals,bad:bad};
+}
+function clearCalc30Aux(){
+  ['calc_30Table','calc_30Diff','calc_30Chart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function calc(){
-  var vals=parseSeries();
-  if(vals.length<2){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入至少 2 个正数净值。</p>';return;}
+  var p=parseSeries();
+  if(p.bad.length){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">第 '+p.bad.slice(0,3).join('、')+' 项不是有效的正净值（须为大于 0 的数值，不能含字母、0、负数或残缺数字）。</p>';
+    clearCalc30Aux();
+    return;
+  }
+  var vals=p.vals;
+  if(vals.length<2){document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入至少 2 个正数净值。</p>';clearCalc30Aux();return;}
   var freq=parseInt(document.getElementById('freq').value,10);
   var rf=num('rf')/100;
   var n=vals.length;
@@ -262,12 +277,12 @@ function calc(){
   var years=n/freq;
   var cagr=years>0?Math.pow(vals[n-1]/vals[0],1/years)-1:0;
   var excess=cagr-rf;
-  var calmar=mdd>0?excess/mdd:0;
+  var calmar=mdd>0?excess/mdd:null;
 
   var cards='<div class="stat-grid">'+
     '<div class="stat-card"><div class="val">'+fmt(mdd*100,2)+'%</div><div class="lbl">最大回撤 MDD</div></div>'+
     '<div class="stat-card"><div class="val">'+fmt(cagr*100,2)+'%</div><div class="lbl">年化收益 CAGR</div></div>'+
-    '<div class="stat-card"><div class="val">'+fmt(calmar,3)+'</div><div class="lbl">卡玛比率</div></div>'+
+    '<div class="stat-card"><div class="val">'+(calmar==null?'—':fmt(calmar,3))+'</div><div class="lbl">卡玛比率</div></div>'+
     '<div class="stat-card"><div class="val">'+(recovered?recPeriod+' 期':'未恢复')+'</div><div class="lbl">恢复周期</div></div>'+
     '</div>';
 
@@ -304,7 +319,7 @@ function calc(){
     '<p>峰值：第 '+(mddPeakIdx+1)+' 期，净值 '+fmt(vals[mddPeakIdx],2)+'；谷值：第 '+(mddTroughIdx+1)+' 期，净值 '+fmt(vals[mddTroughIdx],2)+'。</p>'+
     '<p>总收益：'+fmt(totalRet*100,2)+'%；年化超额收益（扣无风险 '+fmt(rf*100,1)+'%）：'+fmt(excess*100,2)+'%。</p>'+
     '<p style="color:var(--text-muted);font-size:12px;">💡 '+(mdd<0.15?'回撤可控，风险较低':mdd<0.30?'回撤中等，需关注风险控制':'回撤较大，风险偏高')+
-    '；卡玛比率 '+fmt(calmar,2)+(calmar>1?'，表现优秀':'，表现一般')+'。</p>';
+    '；卡玛比率 '+(calmar==null?'不适用（序列未回撤）':fmt(calmar,2)+(calmar>1?'，表现优秀':'，表现一般'))+'。</p>';
 
   const __g2=cards+
     '<div class="dd-chart-wrap">'+svg+

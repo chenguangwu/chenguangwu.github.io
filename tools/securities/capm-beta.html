@@ -294,18 +294,35 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function parseCapmSeries(raw){
+  var tokens=String(raw==null?'':raw).split(/[\s,;，]+/).filter(Boolean);
+  var vals=[],bad=[];
+  for(var i=0;i<tokens.length;i++){
+    var v=Number(tokens[i]);
+    if(!isFinite(v)){bad.push((i+1)+'「'+tokens[i]+'」');}
+    else vals.push(v);
+  }
+  return {vals:vals,bad:bad};
+}
+function clearCapmAux(){
+  ['capm_betaTable','capm_betaDiff','capm_betaChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
 function calcTool(){
-              var __ig=__tbInputGuard(['ri', 'rm'],["股票收益率 (逗号分隔)", "市场收益率 (逗号分隔)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
-const ri=document.getElementById('ri').value.split(',').map(Number);
-            const rm=document.getElementById('rm').value.split(',').map(Number);
+              var __ig=__tbInputGuard(['ri', 'rm'],["股票收益率 (逗号分隔)", "市场收益率 (逗号分隔)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));clearCapmAux();return;}
+const pi=parseCapmSeries(document.getElementById('ri').value);
+            const pm=parseCapmSeries(document.getElementById('rm').value);
+            if(pi.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">股票序列第 '+pi.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母、空项或残缺数字）。</p>');clearCapmAux();return;}
+            if(pm.bad.length){ToolBox.setResult('result','<p style="color:var(--danger);">市场序列第 '+pm.bad.slice(0,3).join('、')+' 项不是有效数值（不能含字母、空项或残缺数字）。</p>');clearCapmAux();return;}
+            if(pi.vals.length!==pm.vals.length){ToolBox.setResult('result','<p style="color:var(--danger);">股票与市场序列观测数不一致（'+pi.vals.length+' 对 '+pm.vals.length+' 项），须按期一一配对。</p>');clearCapmAux();return;}
+const ri=pi.vals, rm=pm.vals;
             const n=ri.length;
             const mi=ri.reduce((a,b)=>a+b,0)/n, mm=rm.reduce((a,b)=>a+b,0)/n;
             let cov=0,varM=0;
             for(let i=0;i<n;i++){cov+=(ri[i]-mi)*(rm[i]-mm);varM+=(rm[i]-mm)**2;}
             cov/=n;varM/=n;
-            const b=cov/varM;
+            const b=varM>0?cov/varM:null;
             const __g2=dataGrid([
-                [b.toFixed(3),'β 系数'],
+                [b==null?'—':b.toFixed(3),'β 系数'],
                 [cov.toFixed(5),'协方差'],
                 [varM.toFixed(5),'市场方差']
             ]);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));

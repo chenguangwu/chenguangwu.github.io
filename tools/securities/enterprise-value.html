@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入股票市值、总债务与现金及等价物，求企业价值。">Compute enterprise value from market cap, debt and cash.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">企业价值 EV（本页代码口径）：EV = 市值+债务−现金（万元，股权价值加净负债口径）；联动量：净市值 = 市值−现金（万元）、债务/市值比 = 债务÷(市值||1)（市值为 0 时分母按 1 兜底）。校验：无强校验，空值按 0 兜底。判据：无固定分级，EV 剔除现金与资本结构差异后便于跨公司比较，债务市值比越高杠杆越重。</div>
+      <div class="formula-eq">企业价值 EV（本页代码口径）：EV = 市值+债务−现金（万元，股权价值加净负债口径）；联动量：净市值 = 市值−现金（万元）、债务/市值比 = 债务÷市值（市值为 0 时该比值标为不适用）。校验：三项均须填写有限数值，否则提示并中止；市值为 0 时金额结果仍保留，比值不参与计算。判据：无固定分级，EV 剔除现金与资本结构差异后便于跨公司比较，债务市值比越高杠杆越重。</div>
       <p class="formula-desc">输入股票市值、总债务与现金及等价物，求企业价值。</p>
     </div>
 
@@ -240,14 +240,18 @@
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 /* TOOLBOX-REQ-GUARD */function __tbReq(ids,names){for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var v=el?el.value:'';if(v===''||v==null||!isFinite(parseFloat(v))){ToolBox.setResult('result','<p class="tip-error">请填写「'+names[i]+'」后再计算。</p>');return false;}}return true;}
+function clearEvAux(){
+  ['enterprise_valueTable','enterprise_valueDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+}
+function debtToMcap(MCap,Debt){ return MCap!==0 ? (Debt/MCap).toFixed(4) : '—'; }
 function calcTool(){
-   if(!__tbReq(['MCap','Debt','Cash'],['股票市值','总债务','现金及等价物']))return;
+   if(!__tbReq(['MCap','Debt','Cash'],['股票市值','总债务','现金及等价物'])){clearEvAux();return;}
             const MCap=num('MCap'),Debt=num('Debt'),Cash=num('Cash');
             const EV=MCap+Debt-Cash;
             const __g1=dataGrid([
                 [EV.toFixed(2),'企业价值 EV (万元)'],
                 [(MCap-Cash).toFixed(2), '净市值（市值 − 现金）'],
-                [(Debt/(MCap||1)).toFixed(4), '债务/市值 比']
+                [debtToMcap(MCap,Debt), '债务/市值 比']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('MCap').value = '1000';
@@ -262,14 +266,14 @@ function __enterprise_valueExtras(){
     if (typeof TBKit === 'undefined') return;
     var MCap=num('MCap'),Debt=num('Debt'),Cash=num('Cash');
     var EV=MCap+Debt-Cash;
-    if (!isFinite(__enterprise_valueNum('MCap')) || !isFinite(__enterprise_valueNum('Debt')) || !isFinite(__enterprise_valueNum('Cash'))) return;
+    if (!isFinite(__enterprise_valueNum('MCap')) || !isFinite(__enterprise_valueNum('Debt')) || !isFinite(__enterprise_valueNum('Cash'))) { clearEvAux(); return; }
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#enterprise_valueTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['企业价值 EV (万元)', EV.toFixed(2)],
             ['净市值（市值 − 现金）', (MCap-Cash).toFixed(2)],
-            ['债务/市值 比', (Debt/(MCap||1)).toFixed(4)],
+            ['债务/市值 比', debtToMcap(MCap,Debt)],
         ]
     });
     TBKit.history.record({MCap:__enterprise_valueRaw('MCap'), Debt:__enterprise_valueRaw('Debt'), Cash:__enterprise_valueRaw('Cash'), EV:EV});

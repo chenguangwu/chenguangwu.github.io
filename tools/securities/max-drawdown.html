@@ -296,14 +296,15 @@ function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+=
 function calcTool(){
               var __ig=__tbInputGuard(['peak', 'trough'],["峰值", "谷值"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const peak=num('peak'),trough=num('trough');
+            function clearMddChart(){var e=document.getElementById('mddChart');if(e)e.innerHTML='';}
             if(!(peak>0)){
-                ToolBox.setResult('result','<p class="tip-error">⚠ 峰值须大于 0（当前输入 '+peak+'）。</p>');return;
+                ToolBox.setResult('result','<p class="tip-error">⚠ 峰值须大于 0（当前输入 '+peak+'）。</p>');clearMddChart();return;
             }
             if(!(trough>=0)){
-                ToolBox.setResult('result','<p class="tip-error">⚠ 谷值不能为负数（当前输入 '+trough+'）。</p>');return;
+                ToolBox.setResult('result','<p class="tip-error">⚠ 谷值不能为负数（当前输入 '+trough+'）。</p>');clearMddChart();return;
             }
             if(trough>peak){
-                ToolBox.setResult('result','<p class="tip-error">⚠ 谷值不能高于峰值（当前 峰值 '+peak+' / 谷值 '+trough+'）：价格没有下跌就不存在回撤。</p>');return;
+                ToolBox.setResult('result','<p class="tip-error">⚠ 谷值不能高于峰值（当前 峰值 '+peak+' / 谷值 '+trough+'）：价格没有下跌就不存在回撤。</p>');clearMddChart();return;
             }
             const md=(peak-trough)/peak*100;
             const recover=trough>0?((peak/trough-1)*100):null;
@@ -407,12 +408,15 @@ function __mddSweep(){
   var peak=num('peak');
   if(!isFinite(peak)||peak<=0)return null;
   var labels=[], dM=[], dR=[];
-  var trs=[95,90,85,80,70,60,50,30];
-  for(var k=0;k<trs.length;k++){
-    var tv=trs[k], md=(peak-tv)/peak*100;
-    labels.push(tv.toFixed(0));
+  // 情景谷值按峰值比例生成（横轴为谷值绝对价格），仅保留 0 ≤ 谷值 ≤ 峰值 的合法点
+  var ratios=[0.95,0.90,0.85,0.80,0.70,0.60,0.50,0.30];
+  for(var k=0;k<ratios.length;k++){
+    var tv=peak*ratios[k];
+    if(tv<0||tv>peak) continue;
+    var md=(peak-tv)/peak*100;
+    labels.push(tv.toFixed(2));
     dM.push(Math.round(md*100)/100);
-    dR.push(Math.round(peak/Math.max(tv,1e-9)*1000)/1000);
+    dR.push(tv>0?Math.round(peak/tv*1000)/1000:null);
   }
   return {labels:labels,dM:dM,dR:dR};
 }
