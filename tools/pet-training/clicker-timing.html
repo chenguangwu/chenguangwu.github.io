@@ -286,6 +286,7 @@ var moveHistory=[];
 var practiceLog=[];
 var currentDifficulty='normal';
 var practiceDuration=800;
+var roundCfg=null; // 本轮实际生效参数快照：难度/行为时长/间隔上下限，记录与展示都以此为准
 
 var DIFFICULTY={
   easy:{min:2000,max:4000},
@@ -320,6 +321,13 @@ function updateSettings(){
   }catch(e){}
 }
 
+function setSettingsLocked(locked){
+  var dur=document.getElementById('duration');
+  var diff=document.getElementById('difficulty');
+  if(dur)dur.disabled=locked;
+  if(diff)diff.disabled=locked;
+}
+
 function startGame(){
   if(isPlaying){
     stopGame();
@@ -332,6 +340,7 @@ function startGame(){
   }
   practiceDuration=dur;
   isPlaying=true;
+  setSettingsLocked(true); // 练习中锁定难度与时长，设置变更只在下一轮生效
   document.getElementById('startBtn').textContent='⏹ 停止';
   document.getElementById('status').textContent='准备...行为即将出现';
   scheduleNext();
@@ -341,6 +350,7 @@ function stopGame(){
   isPlaying=false;
   if(dotTimer)clearTimeout(dotTimer);
   if(nextTimer)clearTimeout(nextTimer);
+  setSettingsLocked(false);
   document.getElementById('startBtn').textContent='▶ 开始练习';
   var dot=document.getElementById('dot');
   dot.classList.remove('active','inactive');
@@ -352,6 +362,8 @@ function stopGame(){
 function scheduleNext(){
   if(!isPlaying)return;
   var cfg=DIFFICULTY[currentDifficulty];
+  // 本轮参数快照：等待间隔、行为时长与难度都在本轮开始时固定，中途改设置不影响本轮记录
+  roundCfg={difficulty:currentDifficulty,duration:practiceDuration,intervalMin:cfg.min,intervalMax:cfg.max};
   var delay=cfg.min+Math.random()*(cfg.max-cfg.min);
   var dot=document.getElementById('dot');
   dot.classList.remove('active');
@@ -362,7 +374,7 @@ function scheduleNext(){
   if(nextTimer)clearTimeout(nextTimer);
   nextTimer=setTimeout(function(){
     if(!isPlaying)return;
-    var duration=practiceDuration;
+    var duration=roundCfg.duration;
     behaviorStart=performance.now();
     dot.classList.remove('inactive');
     dot.classList.add('active');
@@ -380,7 +392,11 @@ function scheduleNext(){
         totalClicks++;
         recordAttempt(null);
         updateStats();
-        scheduleNext();
+        // 错过反馈保留最短可见时长，再进入下一轮；停止练习时取消该等待，避免幽灵轮次
+        if(nextTimer)clearTimeout(nextTimer);
+        nextTimer=setTimeout(function(){
+          if(isPlaying)scheduleNext();
+        },600);
       }
     },duration);
   },delay);
@@ -426,8 +442,10 @@ function getGrade(ms){
 
 function recordAttempt(rt){
   var hit=rt!==null&&isFinite(rt);
-  var cfg=DIFFICULTY[currentDifficulty]||DIFFICULTY.normal;
-  practiceLog.push({seq:practiceLog.length+1,hit:hit,rt:hit?rt:null,grade:hit?getGrade(rt):'错过',duration:practiceDuration,difficulty:currentDifficulty,intervalMin:cfg.min,intervalMax:cfg.max});
+  var cfg=roundCfg?{min:roundCfg.intervalMin,max:roundCfg.intervalMax}:(DIFFICULTY[currentDifficulty]||DIFFICULTY.normal);
+  var dur=roundCfg?roundCfg.duration:practiceDuration;
+  var diff=roundCfg?roundCfg.difficulty:currentDifficulty;
+  practiceLog.push({seq:practiceLog.length+1,hit:hit,rt:hit?rt:null,grade:hit?getGrade(rt):'错过',duration:dur,difficulty:diff,intervalMin:cfg.min,intervalMax:cfg.max});
   moveHistory.unshift({rt:hit?rt:null,grade:hit?getGrade(rt):'错过'});
   if(moveHistory.length>10)moveHistory.pop();
   renderHistory();
@@ -462,6 +480,10 @@ function updateStats(){
 }
 
 function resetStats(){
+  if(isPlaying) stopGame(); // 重置前先停止练习，取消等待计时器，避免产生幽灵轮次
+  if(dotTimer)clearTimeout(dotTimer);
+  if(nextTimer)clearTimeout(nextTimer);
+  roundCfg=null;
   totalClicks=0;
   hitClicks=0;
   reactionTimes=[];
