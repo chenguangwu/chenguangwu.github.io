@@ -366,17 +366,23 @@ function generate(){
     {label: '下划线', val: slug.split(opts.separator).join('_')},
     {label: '驼峰', val: slug.split(/[-_.]/).map((w,i) => i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('')},
   ];
-  const __h1=formats.map(f => `
-    <div class="preview-item">
-      <span class="label">${f.label}</span>
-      <code>${escapeHtml(f.val) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"(empty)":"(空)")}</code>
-      <button class="copy" onclick="copyText('${escapeAttr(f.val)}', this)">复制</button>
-    </div>
-  `).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('previewList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('previewList').innerHTML=__h1;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var list=document.getElementById('previewList');
+  var btnLabel=en?'Copy':'复制';
+  list.innerHTML=formats.map(function(f){
+    return '<div class="preview-item">'+
+      '<span class="label">'+escH(f.label)+'</span>'+
+      '<code>'+escH(f.val || (en?'(empty)':'(空)'))+'</code>'+
+      '<button type="button" class="copy" data-slug="'+escH(f.val)+'">'+btnLabel+'</button>'+
+    '</div>';
+  }).join('');
 }
-
-function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function escapeAttr(s){ return String(s).replace(/'/g, "\\'"); }
+function escH(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+document.addEventListener('click',function(ev){
+  var btn=ev&&ev.target&&ev.target.closest?ev.target.closest('.copy'):null;
+  if(!btn||!btn.closest||!btn.closest('#previewList')) return;
+  copyText(btn.getAttribute('data-slug')||'',btn);
+});
 
 function copyResult(ev){
   const text = document.getElementById('result').textContent;

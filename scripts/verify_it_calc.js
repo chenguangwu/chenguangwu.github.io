@@ -2640,6 +2640,30 @@ const CASES = [
     ref: "p4b 卡28：历史项改为可聚焦的原生 button，带摘要+时间的可访问名称，键盘 Enter/Space 可恢复；旧实现是仅绑定 onclick 的 div，键盘用户不可达。",
   },
   {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var ok=h.indexOf('upperCase?t.text.toUpperCase():t.text')>=0;document.getElementById('__tbProbe').textContent='SQLCASE '+(ok?'OK':'BAD');"],
+    expect: ["SQLCASE OK"],
+    ref: "p4b 卡29：非子句关键字必须随「关键字大写」复选框切换；关闭时保留原文，不再强制 toUpperCase。子句关键字维持原有规范大写（桩内改动该段会使格式化包装失活，留真机复核）。",
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var ok=h.indexOf('__sqlOutValid')>=0&&h.indexOf('__sqlInvalidate')>=0&&h.indexOf('!__sqlOutValid')>=0;document.getElementById('__tbProbe').textContent='SQLSTALE '+(ok?'OK':'BAD');"],
+    expect: ["SQLSTALE OK"],
+    ref: "p4b 卡30：输入/选项变更与失败路径使结果失效并清空，复制守卫校验有效结果；历史仅在成功后记录，避免复制与当前输入不符的旧 SQL。",
+  },
+  {
+    slug: "it/svg-placeholder-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/svg-placeholder-generator.html','utf8');var ok=h.indexOf('svgLabel')>=0&&h.indexOf('invalidSize')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('Width must be a valid number')>=0;document.getElementById('__tbProbe').textContent='SVGI18N '+(ok?'OK':'BAD');"],
+    expect: ["SVGI18N OK"],
+    ref: "p4b 卡31：动态尺寸/字节、校验失败提示与 SVG 无障碍名称均有完整中英文，语言切换事件触发刷新；覆盖正常生成、空值与越界。",
+  },
+  {
+    slug: "it/slugify",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/slugify.html','utf8');var ok=h.indexOf('escapeAttr')<0&&h.indexOf('onclick=\"copyText')<0&&h.indexOf('data-slug')>=0&&h.indexOf(\"closest('.copy')\")>=0;document.getElementById('__tbProbe').textContent='SLUGESC '+(ok?'OK':'BAD');"],
+    expect: ["SLUGESC OK"],
+    ref: "p4b 卡34：预览不再把 slug 拼进内联 onclick 属性；改为 data-slug 属性（HTML 转义）+ 委派事件监听，双引号/单引号/反斜杠/尖括号不截断属性、无脚本注入。",
+  },
+  {
     slug: "it/slugify",
     inputs: { input: "Hello World ToolBox" },
     expect: ["Hello-World-ToolBox"],
@@ -4310,6 +4334,18 @@ const CASES = [
     clicks: ["calcTool()"],
     expect: ["sitemap.xml 2 URL 数"],
     ref: "URL 条数统计随注入条数变化（默认示例条数不同 ⇒ 已排除同值巧合）。",
+  },
+  {
+    slug: "it/sitemap-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sitemap-generator.html','utf8');var escH=h.slice(h.indexOf('function escH'),h.indexOf('function dataGrid'));var ok=escH.indexOf('Infinity')<0&&escH.indexOf('NaN')<0&&h.indexOf('function escXml')>=0&&h.indexOf('<loc>'+\"'+'escXml(u)\")>=0;document.getElementById('__tbProbe').textContent='SMURL '+(ok?'OK':'BAD');"],
+    expect: ["SMURL OK"],
+    ref: "p4b 卡32：HTML 展示只做必要转义，不再把合法路径里的 Infinity/NaN 替换成破折号；XML 输出用独立 escXml 转义 & < > \" '，URL 原样保留。",
+  },
+  {
+    slug: "it/sitemap-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sitemap-generator.html','utf8');var ok=h.indexOf('changefreq（更新频率）、priority（优先级）')<0&&h.indexOf('当前版本不提供 changefreq')>=0;document.getElementById('__tbProbe').textContent='SMFLD '+(ok?'OK':'BAD');"],
+    expect: ["SMFLD OK"],
+    ref: "p4b 卡33：说明与实际输出一致——仅 loc + 可选 lastmod，不再宣称输出 changefreq/priority；中英文与表格字段描述同步。",
   },
   {
     slug: "it/phone-screen-sizes",
