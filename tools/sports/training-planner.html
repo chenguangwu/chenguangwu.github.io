@@ -155,7 +155,7 @@ textarea { min-height:60px;resize:vertical;font-family:inherit; }
 
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
-      <div class="formula-eq">训练计划生成（纯查表生成器）：按训练部位取分化表前 N 天（N=每周天数 3–6，分化表每部位含 6 个日模板）；单次可用时间决定每部位取几个动作（45 分钟→2 个、60→3 个、90→4 个）；组次按动作×经验等级查组次表（如卧推 beginner 3×8、advanced 5×5-8）；同日多部位重复出现的同名动作自动去重；结果汇总每日动作数与总组数。本页不计算训练重量、不做多周周期化与减量周。</div>
+      <div class="formula-eq">训练计划生成（纯查表生成器）：按训练部位取分化表前 N 天（N=每周天数 3–6，分化表每部位含 6 个日模板）；单次可用时间决定每部位取几个动作（45 分钟→2 个、60→3 个、90→4 个）；组次按动作×经验等级查组次表（如卧推 beginner 3×8、advanced 5×5-8）；同日多部位重复出现的同名动作自动去重。单日时长估算 = Σ(动作组数×单组做功 + (组数−1)×组间休息 + 换器械 30 秒) + 热身 8 分钟 + 放松 5 分钟；估算超出所选可用时间时提示减少动作/组数。本页不计算训练重量、不做多周周期化与减量周。</div>
       <div class="formula-desc">按目标、水平与单次可用时间生成单周动作与组次安排：从固定动作库按经验等级查表取组次，同名动作去重并汇总总组数。本工具不计算重量百分比、不生成多周周期化与减量周。</div>
     </div>
 <div class="input-row">
@@ -396,6 +396,29 @@ const goalTips = {
   endurance: '🫀 耐力训练:中等重量 15-20 次,组间休息 30-45 秒,提升心肺能力。',
 };
 
+// 组次规格解析：'3×8' / '4×8-10' / '3×30s' / '4×12/腿'
+function parseSpec(spec){
+  var m=/^(\d+)\s*×\s*(.+)$/.exec(spec||'');
+  if(!m) return {sets:0,reps:0,holdSec:0};
+  var sets=parseInt(m[1],10)||0;
+  var tail=m[2];
+  var holdSec=/s\b/.test(tail);
+  var nums=(tail.match(/\d+/g)||[]).map(Number);
+  var reps=0,secs=0;
+  if(holdSec){secs=nums.length?nums[0]:0;}
+  else if(nums.length>=2){reps=(nums[0]+nums[1])/2;}
+  else if(nums.length===1){reps=nums[0];}
+  return {sets:sets,reps:reps,holdSec:secs};
+}
+// 单动作耗时估算（分钟）：组内做功 + 组间休息 + 换器械；假设见结果区说明
+function estExerciseMin(spec,goal){
+  var p=parseSpec(spec);
+  var restSec={strength:150,muscle:75,tone:52,endurance:37}[goal]||75;
+  var workSec=p.holdSec>0?p.holdSec:p.reps*4;
+  var sec=p.sets*workSec+(p.sets-1)*restSec+30;
+  return sec/60;
+}
+var WARMUP_MIN=8, COOLDOWN_MIN=5;
 var __tbPlannerPlan = null;
 function generate() {
   const level = document.getElementById('level').value;
@@ -408,7 +431,7 @@ function generate() {
   const plan = splitPlans[bodyPart].slice(0, days);
   const out = document.getElementById('planOutput');
 
-  // 先为每天排动作（同日重复的同名动作去重），再汇总总组数
+  // 先为每天排动作（同日重复的同名动作去重），再汇总总组数与时长估算
   const dayPlans = plan.map(p => {
     const used = new Set();
     const exList = [];
@@ -416,21 +439,27 @@ function generate() {
       (exercises[part] || []).slice(0, perPart).forEach(ex => {
         if (used.has(ex.name)) return;
         used.add(ex.name);
-        exList.push({ name: ex.name, spec: ex.sets[level] });
+        const spec = ex.sets[level];
+        exList.push({ name: ex.name, spec: spec, estMin: estExerciseMin(spec, goal) });
       });
     });
-    return { day: p.day, focus: p.focus, exList };
+    const daySets = exList.reduce((s, ex) => s + (parseSpec(ex.spec).sets || 0), 0);
+    const workMin = exList.reduce((s, ex) => s + ex.estMin, 0);
+    const estMin = workMin + WARMUP_MIN + COOLDOWN_MIN;
+    return { day: p.day, focus: p.focus, exList, daySets: daySets, estMin: estMin };
   });
-  const totalSets = dayPlans.reduce((sum, d) =>
-    sum + d.exList.reduce((s, ex) => s + (parseInt(ex.spec, 10) || 0), 0), 0);
-  __tbPlannerPlan = { level: level, bodyPart: bodyPart, days: days, goal: goal, sessionTime: sessionTime, totalSets: totalSets, dayPlans: dayPlans };
+  const totalSets = dayPlans.reduce((sum, d) => sum + d.daySets, 0);
+  const maxEstMin = dayPlans.reduce((m, d) => Math.max(m, d.estMin), 0);
+  const overTime = maxEstMin > sessionTime;
+  __tbPlannerPlan = { level: level, bodyPart: bodyPart, days: days, goal: goal, sessionTime: sessionTime, totalSets: totalSets, estMin: maxEstMin, dayPlans: dayPlans };
 
   let html = `<div class="plan-section">
     <h3>📋 你的训练计划</h3>
     <div class="desc">每周 ${days} 天 · ${bodyPart} 训练 · ${level === 'beginner' ? '初学者' : level === 'intermediate' ? '中级' : '高级'}</div>
     <div class="stat-pills">
       <span class="pill">🎯 ${goal === 'strength' ? '最大力量' : goal === 'muscle' ? '增肌' : goal === 'tone' ? '塑形' : '耐力'}</span>
-      <span class="pill">⏱ 单次约 ${sessionTime} 分钟</span>
+      <span class="pill">⏱ 所选 ${sessionTime} 分钟（偏好）</span>
+      <span class="pill">⏳ 单日估算约 ${maxEstMin.toFixed(0)} 分钟</span>
       <span class="pill">📦 全周 ${totalSets} 组</span>
     </div>
   </div>`;
@@ -447,12 +476,19 @@ function generate() {
           <span class="spec">${ex.spec}</span>
         </li>`).join('')}
       </ul>
+      <div class="day-focus" style="margin-top:6px;">${p.exList.length} 个动作 · ${p.daySets} 组 · 估算约 ${p.estMin.toFixed(0)} 分钟（含热身 ${WARMUP_MIN} 分钟、放松 ${COOLDOWN_MIN} 分钟）</div>
     </div>`;
   });
 
+  if (overTime) {
+    html += `<div class="tip" style="background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25);padding:14px;border-radius:8px;margin:14px 0;font-size:13px;line-height:1.7;">
+      ⚠ 按动作数、组数与组间休息估算，单日约 ${maxEstMin.toFixed(0)} 分钟，超出所选 ${sessionTime} 分钟；建议减少动作数或组数，或延长单次可用时间。所选时长是你的时间偏好，不代表本计划的实际耗时。
+    </div>`;
+  }
+
   html += `<div class="tip" style="background:var(--bg-hover);padding:14px;border-radius:8px;margin:14px 0;font-size:13px;line-height:1.7;">
+    <strong>时长估算假设:</strong>每重复约 4 秒；组间休息按目标取值（力量 150 秒 / 增肌 75 秒 / 塑形 52 秒 / 耐力 37 秒）；每个动作换器械约 30 秒；另计热身 ${WARMUP_MIN} 分钟、放松 ${COOLDOWN_MIN} 分钟。实际动作节奏、重量与休息差异较大，估算仅供参考。<br>
     <strong>训练建议:</strong><br>${goalTips[goal]}<br>
-    🔥 训练前热身 5-10 分钟,训练后拉伸 5-10 分钟。<br>
     💧 注意补充水分,保证 7-8 小时睡眠。<br>
     📈 每 4-6 周调整一次训练计划,避免平台期。
   </div>`;
