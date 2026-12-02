@@ -480,10 +480,29 @@ function copyResult(){
   }
   var plan=window.__RESTRAINT_PLAN;
   var rows=(plan&&plan.schedule)||[];
+  // 排程 note 在生成时按当时语言固化；复制时按当前语言重译，避免中英切换后夹带另一种语言。
+  function noteText(n,en){
+    if(en){
+      if(n==='松解；到约束结束时刻终止，不再重新约束') return 'Release; ends at the restraint end time without re-application';
+      if(n==='约束结束，评估是否继续约束') return 'Restraint ends; assess whether to continue';
+      var m=/^松解并评估皮肤\/血运；约 (.+) 重新约束$/.exec(n);
+      if(m) return 'Release and assess skin/perfusion; re-apply about '+m[1];
+      if(n==='Release; ends at the restraint end time without re-application') return n;
+      if(n==='Restraint ends; assess whether to continue') return n;
+      m=/^Release and assess skin\/perfusion; re-apply about (.+)$/.exec(n); if(m) return n;
+    }else{
+      if(n==='Release; ends at the restraint end time without re-application') return '松解；到约束结束时刻终止，不再重新约束';
+      if(n==='Restraint ends; assess whether to continue') return '约束结束，评估是否继续约束';
+      var m2=/^Release and assess skin\/perfusion; re-apply about (.+)$/.exec(n);
+      if(m2) return '松解并评估皮肤/血运；约 '+m2[1]+' 重新约束';
+      if(n==='松解；到约束结束时刻终止，不再重新约束'||n==='约束结束，评估是否继续约束'||/^松解并评估皮肤\/血运；约 .+ 重新约束$/.test(n)) return n;
+    }
+    return n;
+  }
   function fmt(ts){ var d=new Date(ts); var st=new Date(plan?plan.start:Date.now()); function q(x){return (x<10?'0':'')+x;} var d0=new Date(st.getFullYear(),st.getMonth(),st.getDate()).getTime();var d1=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();var dd=Math.round((d1-d0)/86400000);var pre=dd===1?(en?'next day ':'次日 '):(dd>1?(en?('day '+(dd+1)+' '):('第'+(dd+1)+'天 ')):'');return pre+(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
   var text = en
-    ? ('Restraint release plan\nType: '+cfg.nameEn+'\nRelease interval: every '+cfg.interval+' hours\nRelease duration: '+cfg.duration+' minutes\nTotal restraint duration: '+document.getElementById('totalHours').value+' hours\nPlan (dates and times):\n'+rows.map(function(x,i){return (i+1)+'. '+fmt(x.t)+(x.r?' -> '+fmt(x.r):'')+'  '+x.note;}).join('\n')+'\nGenerated: '+new Date().toLocaleString('en-US'))
-    : ('约束松解计划\n约束类型：'+cfg.name+'\n松解间隔：每'+cfg.interval+'小时松解一次\n每次松解：'+cfg.duration+'分钟\n约束总时长：'+document.getElementById('totalHours').value+'小时\n排程（日期与时刻）：\n'+rows.map(function(x,i){return (i+1)+'. '+fmt(x.t)+(x.r?' → 约 '+fmt(x.r):'')+'　'+x.note;}).join('\n')+'\n生成时间：'+new Date().toLocaleString('zh-CN'));
+    ? ('Restraint release plan\nType: '+cfg.nameEn+'\nRelease interval: every '+cfg.interval+' hours\nRelease duration: '+cfg.duration+' minutes\nTotal restraint duration: '+document.getElementById('totalHours').value+' hours\nPlan (dates and times):\n'+rows.map(function(x,i){return (i+1)+'. '+fmt(x.t)+(x.r?' -> '+fmt(x.r):'')+'  '+noteText(x.note,true);}).join('\n')+'\nGenerated: '+new Date().toLocaleString('en-US'))
+    : ('约束松解计划\n约束类型：'+cfg.name+'\n松解间隔：每'+cfg.interval+'小时松解一次\n每次松解：'+cfg.duration+'分钟\n约束总时长：'+document.getElementById('totalHours').value+'小时\n排程（日期与时刻）：\n'+rows.map(function(x,i){return (i+1)+'. '+fmt(x.t)+(x.r?' → 约 '+fmt(x.r):'')+'　'+noteText(x.note,false);}).join('\n')+'\n生成时间：'+new Date().toLocaleString('zh-CN'));
   ToolBox.copyText(text, i18nText('msg444'));
 }
 
