@@ -217,6 +217,11 @@ function fmtMin(min){
   var m=Math.floor(total/60),s=total%60;
   return m+':'+(s<10?'0':'')+s;
 }
+function fmtSec(sec){
+  sec=Math.max(0,Math.round(sec));
+  var m=Math.floor(sec/60),s=sec%60;
+  return m+':'+(s<10?'0':'')+s;
+}
 function calc(){
   var iv=readInputs();
   if(!iv.valid){
@@ -228,21 +233,25 @@ function calc(){
     return;
   }
   var rounds=Math.round(iv.r);
-  var roundDur=iv.tot/rounds;                      // 每回合 分钟
-  var restMin=iv.rest/60;
-  var totalEvent=iv.tot+restMin*(rounds-1);        // 含间歇总时长
+  // 总时长先换算为整秒，按余数把多出的秒数分配给前 rem 个回合，保证各回合展示时长之和等于总时长
+  var totalSec=Math.round(iv.tot*60);
+  var baseSec=Math.floor(totalSec/rounds), rem=totalSec-baseSec*rounds;
+  var perSec=function(i){return baseSec+(i<rem?1:0);};
+  var eventSec=totalSec+iv.rest*(rounds-1);
+  var roundDur=baseSec/60;
+  var totalEvent=eventSec/60;
   // 节奏示例：线性从 95% 到 105%，仅为相对本人回合配速的参考档位，非经专业验证的生理负荷标准
   var schedHtml='<div style="margin-top:10px;max-height:240px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;padding:10px;">';
   for(var i=0;i<rounds;i++){
     var intensity=rounds>1?(95+(i/(rounds-1))*10):100;
     var color=i===0?'#065F46':(i===rounds-1?'#B91C1C':'#92400E');
-    schedHtml+='<div class="step-line" style="border-left-color:'+color+';"><strong>第'+(i+1)+'回合</strong> · '+fmtMin(roundDur)+' · 示例节奏档 '+intensity.toFixed(0)+'%</div>';
+    schedHtml+='<div class="step-line" style="border-left-color:'+color+';"><strong>第'+(i+1)+'回合</strong> · '+fmtSec(perSec(i))+' · 示例节奏档 '+intensity.toFixed(0)+'%</div>';
   }
   schedHtml+='</div>';
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+fmtMin(roundDur)+'</div><div class="label">单回合时长</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtSec(baseSec)+(rem>0?'<span style="font-size:12px;color:var(--text-muted);">（前 '+rem+' 回合各 +1 秒）</span>':'')+'</div><div class="label">单回合时长</div></div>'+
     '<div class="data-card"><div class="num">'+iv.rest+'</div><div class="label">回合间歇 (秒)</div></div>'+
-    '<div class="data-card"><div class="num">'+fmtMin(totalEvent)+'</div><div class="label">含间歇总时长</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtSec(eventSec)+'</div><div class="label">含间歇总时长</div></div>'+
     '<div class="data-card"><div class="num">'+rounds+'</div><div class="label">回合数</div></div>'+
     '</div>'+
     '<div class="info-box" style="margin-top:10px;">📌 节奏说明：各回合 95%–105% 为示例规划档位，基准是运动员本人的回合配速，页面未采集能力、体重、比赛规则或身体状态，因此不构成经专业验证的强度处方，105% 也不代表可实现的生理上限。请按比赛进程、对手与自身体能调整；也可只参考时长分配，忽略强度档位。</div>'+
