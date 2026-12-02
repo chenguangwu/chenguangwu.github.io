@@ -129,9 +129,15 @@ const CASES = [
 },
   {
   slug: "cleaning/appliance-cycle",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('var __old = records[id]')>=0&&src.indexOf('records[id] = __old')>=0&&src.indexOf('var __backup = records')>=0&&src.indexOf('records = __backup')>=0;document.getElementById('__tbProbe').textContent='APPLSAVE '+(ok?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('var __old=records[id]')>=0&&src.indexOf('records[id]=__old')>=0&&src.indexOf('var __backup = records')>=0&&src.indexOf('records = __backup')>=0;document.getElementById('__tbProbe').textContent='APPLSAVE '+(ok?'OK':'BAD');"],
   expect: ["APPLSAVE OK"],
   ref: "记录/重置在 localStorage 写入失败时须回滚到改动前内存状态，不能保留已变更的 records 让后续操作读到未持久化数据。"
+},
+  {
+  slug: "cleaning/appliance-cycle",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/appliance-cycle.html','utf8');var ok=src.indexOf('recordClean')>=0&&src.indexOf('addDaysLocal')>=0&&src.indexOf('setDate(d.getDate()+n)')>=0&&src.indexOf('每 60 天')>=0&&src.indexOf('下次：')>=0&&src.indexOf('记录清洁日期')>=0&&src.indexOf('后台推送通知')>=0;document.getElementById('__tbProbe').textContent='APPLCYCL '+(ok?'OK':'BAD');"],
+  expect: ["APPLCYCL OK"],
+  ref: "三卡合并探针：可补录过去实际清洁日期（recordClean 校验非未来日期）；下次到期按本地日历 setDate 加天（不按固定毫秒，规避 DST），列表与复制计划含下次日期和剩余/超期天数；60 天周期明确显示「每 60 天」而非「每 2 个月」；并注明提醒仅打开页面时显示、无后台推送。"
 },
   {
   slug: "cleaning/cycle-20",

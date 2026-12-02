@@ -166,6 +166,7 @@
         <input type="date" id="checkDate" onchange="render()">
       </div>
     </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:4px 0 12px;">提醒仅在打开本页时按所选日期计算展示，不会在后台推送通知；如需到期提醒，请自行在系统日历中按下次到期日期登记。</p>
 
     <div class="toolbar">
       <button type="button" class="btn" onclick="resetAll()">重置所有记录</button>
@@ -305,14 +306,36 @@ function saveStorage(){
 }
 function localToday(){ var d=new Date(); var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
 function fmtLocalDate(d){ var p=function(n){return (n<10?'0':'')+n;}; return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()); }
+function addDaysLocal(dateStr, n){ var d=new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+n); return d; }
+function cycleLabel(a){
+  var d=a.cycle;
+  if(d===30) return '每月（30 天）';
+  if(d===60) return '每 60 天';
+  if(d===90) return '每季度（90 天）';
+  if(d===180) return '每半年（180 天）';
+  if(d===365) return '每年（365 天）';
+  return '每 '+d+' 天';
+}
 
-function setLastClean(id){
-  var today = localToday();
-  var __old = records[id];
-  records[id] = today;
-  if(!saveStorage()){ records[id] = __old; return; }
+function recordClean(id){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var cur=records[id]||localToday();
+  var input=prompt(en?'Actual cleaning date (YYYY-MM-DD)':'实际清洁日期（YYYY-MM-DD）',cur);
+  if(input===null) return;
+  input=String(input||'').trim();
+  var d=parseLocalDate(input);
+  if(!d){ ToolBox.showToast(en?'Invalid date':'日期格式无效','error'); return; }
+  if(d>parseLocalDate(localToday())){ ToolBox.showToast(en?'Cleaning date cannot be in the future':'清洁日期不能晚于今天','error'); return; }
+  var __old=records[id];
+  records[id]=input;
+  if(!saveStorage()){ records[id]=__old; return; }
   render();
   ToolBox.showToast(i18nText('toast.msg300'));
+}
+function parseLocalDate(str){ if(!str) return null; var d=new Date(str+'T00:00:00'); return isNaN(d.getTime())?null:d; }
+
+function setLastClean(id){
+  recordClean(id);
 }
 
 function resetAll(){
@@ -399,16 +422,24 @@ function render(){
       status = '正常';
       statusCls = 'cycle-yearly';
     }
-    var nextDate = lastClean ? fmtLocalDate(new Date(new Date(lastClean + 'T00:00:00').getTime() + a.cycle * 86400000)) : '—';
+    var nextDate, nextNote='—';
+    if(lastClean){
+      var nd=addDaysLocal(lastClean, a.cycle);
+      nextDate=fmtLocalDate(nd);
+      var remaining=a.cycle-days;
+      nextNote = remaining>=0 ? ('剩 '+remaining+' 天') : ('超期 '+Math.abs(remaining)+' 天');
+    } else {
+      nextDate='—';
+    }
 
     html += '<tr>' +
       '<td><span class="ic">' + a.icon + '</span> <span class="an">' + a.name + '</span><br><span style="font-size:11px;color:var(--text-muted);">' + a.method + '</span></td>' +
-      '<td><span class="cycle-badge ' + cl.cls + '">' + cl.name + '</span></td>' +
+      '<td><span class="cycle-badge ' + cl.cls + '">' + cycleLabel(a) + '</span></td>' +
       '<td>' + (lastClean || '<span style="color:var(--text-muted);">未记录</span>') + '</td>' +
-      '<td>' + nextDate + '</td>' +
+      '<td>' + nextDate + (lastClean?'<br><span style="font-size:11px;color:var(--text-muted);">'+nextNote+'</span>':'') + '</td>' +
       '<td>' + (days !== null ? days + ' 天' : '—') + '</td>' +
       '<td><span class="cycle-badge ' + statusCls + '">' + status + '</span></td>' +
-      '<td><button type="button" class="btn" style="font-size:11px;padding:4px 10px;" onclick="setLastClean(\'' + a.id + '\')">记录今日</button></td>' +
+      '<td><button type="button" class="btn" style="font-size:11px;padding:4px 10px;" onclick="recordClean(\'' + a.id + '\')">记录清洁日期</button></td>' +
       '</tr>';
   });
   html += '</tbody>';
@@ -418,9 +449,15 @@ function render(){
 function copySchedule(){
   var txt = '家电清洁计划：\n';
   APPLIANCES.forEach(function(a){
-    var lastClean = records[a.id] || '未记录';
-    var cl = CYCLE_LABELS[a.level];
-    txt += a.icon + a.name + '（' + cl.name + '）- 上次：' + lastClean + '\n';
+    var lastClean = records[a.id];
+    var days = daysSince(lastClean);
+    var nextDate='—', nextNote='未记录';
+    if(lastClean){
+      nextDate=fmtLocalDate(addDaysLocal(lastClean, a.cycle));
+      var remaining=a.cycle-days;
+      nextNote = remaining>=0 ? ('剩 '+remaining+' 天') : ('超期 '+Math.abs(remaining)+' 天');
+    }
+    txt += a.icon + a.name + '（' + cycleLabel(a) + '）- 上次：' + (lastClean||'未记录') + '；下次：' + nextDate + '（' + nextNote + '）\n';
   });
   ToolBox.copyText(txt, i18nText('toast.copy_success'));
 }
