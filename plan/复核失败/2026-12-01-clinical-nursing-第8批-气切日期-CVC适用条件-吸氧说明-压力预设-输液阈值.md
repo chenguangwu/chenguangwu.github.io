@@ -34,3 +34,7 @@
 ## 提交
 
 本地提交（不推送，遵守用户偏好）。
+
+## 静态复核失败补充
+
+`tools/clinical-nursing/cvc-maintenance.html:189,314-327,343-367` 默认容积未经明确确认即用于计算；`tools/clinical-nursing/tracheostomy-dressing.html:156-157,309-317` 仅输入时分并静默假定首次日期为当天。临床内容须专业核验。

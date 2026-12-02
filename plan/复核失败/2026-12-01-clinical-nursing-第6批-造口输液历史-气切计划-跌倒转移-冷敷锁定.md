@@ -36,3 +36,7 @@
 ## 提交
 
 本地提交（不推送，遵守用户偏好）。
+
+## 静态复核失败补充
+
+`tools/clinical-nursing/ostomy-bag-timing.html:686-717` 和 `tools/clinical-nursing/iv-drip-rate.html:574-606` 延迟保存期间直接导出已有历史表，未先提交待保存快照，可能导出旧值。

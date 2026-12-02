@@ -34,3 +34,7 @@
 ## 提交
 
 本地提交（不推送，遵守用户偏好）。
+
+## 静态复核失败补充
+
+`tools/clinical-nursing/cvc-maintenance.html:343-352,410-420` 空容积未清旧护理记录；`tools/clinical-nursing/cycle-7.html:313-326` 检测到其他标签页写入仍合并并保存，可能丢失进行中状态或恢复被删历史；`tools/clinical-nursing/pressure-injury-description.html:517-526` 不可分期仍自动写清创指令。临床内容须专业核验。
