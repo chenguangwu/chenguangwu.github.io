@@ -3272,8 +3272,8 @@ const CASES = [
   {
     slug: "science/hookes-law",
     inputs: { k: "1000000000", x: "1" },
-    expect: ["1.00e-9"],
-    ref: "大刚度倒数防舍零：k=1e9 N/m ⇒ 1/k=1e-9 m/N，旧版 toFixed(6) 显示 0.000000；现小于 1e-6 走 toPrecision(3) 指数式 1.00e-9。默认 k=100 ⇒ 不命中。",
+    expect: ["1.0000e-9"],
+    ref: "大刚度倒数防舍零：k=1e9 N/m ⇒ 1/k=1e-9 m/N，旧版 toFixed(6) 显示 0.000000；现小于 1e-6 走四位小数指数式 1.0000e-9。默认 k=100 ⇒ 不命中。",
   },
   {
     slug: "science/periodic-table",
@@ -5314,6 +5314,24 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/probability-calculator.html','utf8');var ok=h.indexOf('invalidatePlot')>=0&&h.indexOf(\"getElementById('distCanvas')\")>=0&&h.indexOf('n 过大（>2000）')>=0&&h.indexOf('分布图省略')>=0;document.getElementById('mu').value='PROBPLOT_'+(ok?'OK':'BAD');"],
     expect: ["PROBPLOT_OK"],
     ref: "分布图守卫：① 参数输入变化后旧图按新参数重绘、无效时清空旧图（invalidatePlot 绑定 input/change）；② 二项 n>2000、泊松幅度过大时省略分布图，避免 O(n²) PMF 循环阻塞主线程。源码守卫断言两处守卫存在。",
+  },
+  {
+    slug: "science/calculator",
+    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/science/calculator.html','utf8');var ok=h.indexOf('mode = h.mode')>=0&&h.indexOf(\"dataset.mode === h.mode\")>=0&&h.indexOf(\"e.target.tagName === 'BUTTON'\")>=0&&h.indexOf('navigator.clipboard.writeText')>=0;document.getElementById('display').textContent='CALCHK '+(ok?'OK':'BAD');"],
+    expect: ["CALCHK OK"],
+    ref: "回放历史须恢复该条记录的 DEG/RAD 模式并同步按钮；全局 keydown 放行聚焦按钮的 Enter/空格原生激活；复制保留剪贴板不可用/拒绝的手动兜底。"
+  },
+  {
+    slug: "science/hookes-law",
+    inputs: { k: "10000000", x: "1" },
+    expect: ["1.0000e-7"],
+    ref: "k=1e7 N/m 时 1/k=1e-7 m/N；旧实现 toFixed(6) 显示 0.000000 把非零倒数抹成零。现小倒数走科学计数法保留有效位，主结果与明细表同步。"
+  },
+  {
+    slug: "science/pi-digits",
+    clicks: ["var fs=globalThis.__tbFs;var hp=fs.readFileSync(process.cwd()+'/tools/science/pi-digits.html','utf8');var hf=fs.readFileSync(process.cwd()+'/tools/science/fibonacci.html','utf8');var ok=hp.indexOf('parseInt')<0&&hf.indexOf('parseInt')<0&&hp.indexOf('Number.isInteger')>=0&&hf.indexOf('Number.isInteger')>=0&&hf.indexOf('clearRatio')>=0;document.getElementById('bigResult').textContent='SEQCHK '+(ok?'OK':'BAD');"],
+    expect: ["SEQCHK OK"],
+    ref: "位置/项号用 Number + isInteger 完整校验，1.9 等小数与科学记数法不再被 parseInt 截断；斐波那契非法项号分支清空相邻项比值表，不残留旧结果。"
   }
 ];
 
