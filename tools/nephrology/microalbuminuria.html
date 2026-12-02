@@ -296,16 +296,31 @@ function calc(){
   var unit='';
   var raw='';
   if(mode==='uacr'){
-    raw=String(document.getElementById('uacrVal').value||'').trim();
+    var gRaw=String(document.getElementById('uacrVal').value||'').trim();
+    var mRaw=String(document.getElementById('uacrMmol').value||'').trim();
+    var g=parseFloat(gRaw), m=parseFloat(mRaw);
+    var gValid=gRaw!==''&&isFinite(g)&&g>=0;
+    var mValid=mRaw!==''&&isFinite(m)&&m>=0;
+    if(gValid&&mValid){
+      var mggConv=m*8.84;
+      if(Math.abs(mggConv-g)>Math.max(2,0.1*g)){
+        document.getElementById('result').innerHTML='<div class="tip-box tip-warn tb-guard">两个 UACR 输入不一致：mg/g 与 mg/mmol 按 ×8.84 换算后相差超过 10%，请核对报告单位与数值。</div>';
+        return;
+      }
+      val=g; raw=gRaw;
+    }else if(mValid){ val=m*8.84; raw=mRaw; }
+    else if(gValid){ val=g; raw=gRaw; }
+    else { raw=''; val=NaN; }
     unit='mg/g';
   }else if(mode==='concentration'){
     raw=String(document.getElementById('concVal').value||'').trim();
     unit='mg/L';
+    val=parseFloat(raw);
   }else{
     raw=String(document.getElementById('h24Val').value||'').trim();
     unit='mg/d';
+    val=parseFloat(raw);
   }
-  var val=parseFloat(raw);
 
   // 空值不得按 0 处理：留空曾被判为「正常」
   if(disease===''||raw===''||!isFinite(val)||val<0||val>10000){

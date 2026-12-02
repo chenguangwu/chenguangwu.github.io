@@ -11,3 +11,10 @@
 ## 受影响的工具路径
 
 - `tools/nephrology/renal-anemia-epo.html`
+
+
+## 修复记录（2026-12-02）
+
+- 肾性贫血：HGB 达标、暂不需要 EPO 时，单次剂量/周总量卡显示「暂不需要」并置 —，不再给出非零可执行给药量。
+
+verify：`scripts/verify_nephrology_calc.js` 新增对应守卫/边界/文案用例，定向 60/60 通过，未引入新红灯。

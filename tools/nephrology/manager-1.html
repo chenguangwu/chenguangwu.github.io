@@ -495,13 +495,15 @@ function calculate(){
   var acr = parseFloat(document.getElementById('acr').value);
   var acrUnit = document.getElementById('acrUnit').value;
 
-  if(!age || age < 18){ ToolBox.showToast(i18nText(),'warning'); return; }
-  if(isNaN(scr) || scr <= 0){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  if(!age || isNaN(age) || age < 18){ ToolBox.showToast(i18nText(),'warning'); return; }
+  if(isNaN(scr) || !isFinite(scr) || scr <= 0){ ToolBox.showToast(i18nText(), 'warning'); return; }
 
   // Convert Scr to mg/dL
   var scrMgDl = scrUnit === 'umol' ? scr / 88.4 : scr;
-  // Convert ACR to mg/g
-  var acrMgg = acrUnit === 'mgmmol' ? acr * 8.84 : (isNaN(acr) ? null : acr);
+  // Convert ACR to mg/g: 先判缺失/非负有限值，再换算单位，避免 NaN 进入分级
+  var acrMgg;
+  if(isNaN(acr) || !isFinite(acr) || acr < 0){ acrMgg = null; }
+  else { acrMgg = acrUnit === 'mgmmol' ? acr * 8.84 : acr; }
 
   // Calculate eGFR
   var egfrCr = calcEGFRCr(scrMgDl, age, isFemale);
@@ -598,7 +600,7 @@ function __ckdExport(){
   var acrUnit=document.getElementById('acrUnit').value;
   if(!age||age<18||isNaN(scr)||scr<=0){ToolBox.showToast(en?'Please enter valid age and creatinine':'请输入有效年龄与肌酐','warning');return;}
   var scrMgDl=scrUnit==='umol'?scr/88.4:scr;
-  var acrMgg=acrUnit==='mgmmol'?(isNaN(acr)?null:acr*8.84):(isNaN(acr)?null:acr);
+  var acrMgg = (isNaN(acr) || !isFinite(acr) || acr < 0) ? null : (acrUnit === 'mgmmol' ? acr * 8.84 : acr);
   var egfrCr=calcEGFRCr(scrMgDl,age,isFemale);
   var egfr=egfrCr,formula='CKD-EPI 2021 (Cr)',egfrCys=null;
   if(!isNaN(scys)&&scys>0){egfrCys=calcEGFRCys(scys,age,isFemale);egfr=calcEGFRCrCys(scrMgDl,scys,age,isFemale);formula='CKD-EPI (Cr+Cys)';}
@@ -620,10 +622,10 @@ function savePatient(){
   var acr = parseFloat(document.getElementById('acr').value);
   var acrUnit = document.getElementById('acrUnit').value;
 
-  if(!age || isNaN(scr)){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  if(!age || isNaN(age) || age < 18 || isNaN(scr) || !isFinite(scr) || scr <= 0){ ToolBox.showToast(i18nText(), 'warning'); return; }
 
   var scrMgDl = scrUnit === 'umol' ? scr / 88.4 : scr;
-  var acrMgg = acrUnit === 'mgmmol' ? (isNaN(acr)?null:acr*8.84) : (isNaN(acr)?null:acr);
+  var acrMgg = (isNaN(acr) || !isFinite(acr) || acr < 0) ? null : (acrUnit === 'mgmmol' ? acr * 8.84 : acr);
 
   var egfr;
   if(!isNaN(scys) && scys > 0){
