@@ -406,6 +406,24 @@ const CASES = [
     ref: "SWOLF 标准定义 = 划次 + 用时(秒) = 36+40 = 76.0（显示原始值）；评级按每 25m 折算 76/2=38 → 优秀（SF-N29 起由原固定 −12 改为 ÷2）；"
        + "修复前的 /5 会算出 36+8=44.0，并把本例误判为精英",
   },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20.9", "swim-time": "30", "stroke-type": "freestyle" },
+    expect: ["划水次数须为 1–100 的正整数"],
+    ref: "P5 卡片27：划次 20.9 旧被 parseInt 静默截成 20，SWOLF 按 20 算；现整串正整数校验拦截，不截断。默认 20 整数态不命中 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "101", "swim-time": "30", "stroke-type": "freestyle" },
+    expect: ["划水次数须为 1–100 的正整数"],
+    ref: "P5 卡片26：划次 101 超出页面标示上限 100，旧只查 >0 仍出 SWOLF 与评级；现越界拦截。合法 1–100 整数不出现该提示。"
+  },
+  {
+    slug: "sports/swimming-stroke-efficiency",
+    inputs: { "stroke-count": "20", "swim-time": "601", "stroke-type": "freestyle" },
+    expect: ["游泳时间须为 1–600 秒"],
+    ref: "P5 卡片26：时间 601s 超出标示上限 600，旧只查 >0 仍出结果；现越界拦截。默认 30s 不命中 ⇒ 零逃生。"
+  },
 
   // ── 举重 Sinclair 体重级别（BATCH54：边界原用 < ，73.00 kg 被抬到 81kg 级；
   //    SF-N92：巴黎周期男子级别缺 89kg / 102kg 两级，88 kg 原被误判 96kg 级）──
@@ -1457,7 +1475,7 @@ const CASES = [
   {
     "slug": "sports/rater-motion",
     "inputs": {
-      "n": "42",
+      "n": "5",
       "r1": "42",
       "r2": "42",
       "r3": "42",
@@ -1469,7 +1487,7 @@ const CASES = [
       "42.000s 平均成绩",
       "0.000 标准差(SD)"
     ],
-    "ref": "自动补强（B类零用例）修正（2026-11-05）：页面对 r6–r8 无对应输入框（n 上限实际是 5 个槽位），旧用例的 expect「+15.750 / 248.062500」是桩把不存在的槽位补成空串 `+''=0` 后按 8 次求均值 26.25 得到的结果，属桩产物而非真机行为。判空改为跳过空串后，5×42 ⇒ avg=42.000、SD=0.000；断言改为真机可复现的两项。"
+    "ref": "自动补强（B类零用例）修正（2026-11-05）：本工具固定 5 个成绩槽位，n 校验为 2–5 整数；5×42 ⇒ avg=42.000、SD=0.000。旧用例 n=42 属越界输入，现由「试次次数须为 2–5 的整数」守卫拦截，不再进入计算。"
   },
   {
     "slug": "sports/shejiansanbubanjing",
@@ -1763,9 +1781,21 @@ const CASES = [
       "rest": "42"
     },
     "expect": [
-      "合间歇 (秒) 70:42 含间歇总时长 42"
+      "回合数须为 1–10 的整数"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"total\":\"42\",\"rounds\":\"42\",\"rest\":\"42\"}，输出区含「合间歇 (秒) 70:42 含间歇总时长 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "P5 卡片19：回合数 42 超出页面声明的 1–10 可排程范围，旧实现只校验正整数即逐回合渲染；现上限守卫拦截，不进入时长/间歇计算。默认 3 回合不命中 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/time-31",
+    inputs: { total: "6", rounds: "1", rest: "30" },
+    expect: ["不存在回合间递增"],
+    ref: "P5 卡片18：单回合时排程仅一个 100% 示例节奏档，说明文案不得再称「从首回合 95% 逐回合提升至末回合 105%」。独立复算单回合时长 6:00、无回合间梯度；默认 3 回合不命中该串 ⇒ 强判别。"
+  },
+  {
+    slug: "sports/time-31",
+    inputs: { total: "6", rounds: "1000000", rest: "30" },
+    expect: ["回合数须为 1–10 的整数"],
+    ref: "P5 卡片19：超大回合数（百万级）旧实现会逐回合同步渲染造成卡顿；现 n>10 直接拦截提示，不生成排程行。合法 1–10 整数不出现该提示。"
   },
   {
     "slug": "sports/training-planner",
@@ -1921,6 +1951,24 @@ const CASES = [
     clicks: ["['r1','r2','r3','r4','r5'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});calc();var snap=document.getElementById('res').dataset.copyValue;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='COPY '+(snap===undefined?'OK':'BAD');"],
     expect: ["COPY OK"],
     ref: "P5 卡片15：有效计算后清空成绩、有效样本不足两项时，复制缓存须清除；旧实现 copyValue 残留，仍可复制上一次评分。探针断言空态后 dataset.copyValue 不存在。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "3", r1: "", r2: "10", r3: "20", unit: "0" },
+    expect: ["缺测", "15.000", "33.33%"],
+    ref: "P5 卡片16：缺测试次保留原始编号并标注缺测，不被重新编号。独立复算有效成绩 10/20 ⇒ avg=15.000，偏差平方和=25+25=50，方差=25，SD=5.000，CV=5/15×100=33.33%。明细第 1 次显示「—（缺测）」，第 2 次 10、第 3 次 20，不得把 10 标成第 1 次。默认态 10.5/10.3/10.7/10.2/10.6 ⇒ CV 1.77%，三锚均不命中。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "20", r1: "10", r2: "11", r3: "10.5", r4: "", r5: "", unit: "0" },
+    expect: ["试次次数须为 2–5 的整数"],
+    ref: "P5 卡片17：输入框原标注 2–20 但仅 5 个槽位、旧代码 n>8 夹到 8 且找不到 r6 即停止。现 n 越界（20）须拦截并提示，不产出旧结果。合法 2–5 整数不出现该提示。",
+  },
+  {
+    slug: "sports/rater-motion",
+    inputs: { n: "8", r1: "10", r2: "11", r3: "10.5", unit: "0" },
+    expect: ["试次次数须为 2–5 的整数"],
+    ref: "P5 卡片17 上边界：n=8 超出实际支持的 5 槽位，同样拦截；旧实现曾按前 8 次循环、缺槽即止。",
   },
 
   // ── N 批：年龄常模失效 / 时间兜底 / 减速峰值功率 ──────────────────
@@ -2251,6 +2299,13 @@ const CASES = [
   },
   {
     slug: "sports/sports-reference",
+    inputs: { windSpeed: "50" },
+    dumpIds: ["windResult"],
+    expect: ["四季帐（加固）", "不构成抗风安全保证"],
+    ref: "P5 卡片23：50 km/h 对应蒲福 7 级，参考品类取自风级表「四季帐（加固）」；旧固定上限表把三季帐 ≤50 也判为可推荐，与速查表矛盾。独立核对：50≥50 落 7 级档；输出须含免责说明，不把品类固定风速当安全保证。默认 20 km/h 不命中该品类串。"
+  },
+  {
+    slug: "sports/sports-reference",
     inputs: { diveDepth: "0" },
     dumpIds: ["diveResult"],
     expect: ["1.00atm", "保守查表深度", "10m"],
@@ -2415,6 +2470,18 @@ const CASES = [
     ref: "2026-12-01 第1批：两发均 0 环，均值为 0，CV=SD/均值 分母为 0。旧实现 cv 兜底输出 0.00%，把未定义值误当可比较稳定性指标；现显示「未定义（平均环为 0，CV 分母为 0）」，均值与 SD 仍正常给出。默认 10,9,… 均值非零 ⇒ 不含未定义串，零逃生。"
   },
   {
+    slug: "sports/analysis-20",
+    inputs: { shots: "10,9,错误,12", sys: "10" },
+    expect: ["不是完整数值", "超出 0~10 范围"],
+    ref: "P5 卡片20：混合非法与越界输入须整块拦截，不进入总环/均值/分级。独立核对：第 3 项「错误」非数值；第 4 项 12 > 满分 10。旧实现 parseFloat 静默丢弃错误项、把 12 纳入统计。默认 10,9,… 合法 ⇒ 不含错误串，零逃生。"
+  },
+  {
+    slug: "sports/analysis-20",
+    inputs: { shots: "9abc,10", sys: "10" },
+    expect: ["第 1 项「9abc」不是完整数值"],
+    ref: "P5 卡片20：数字后缀（9abc）旧被 parseFloat 截成 9 计入；现严格整串数值校验，含后缀即报第 1 项格式问题并停算。默认态不命中 ⇒ 强判别。"
+  },
+  {
     slug: "sports/triathlon-transition",
     inputs: { "swim-time": "30" },
     expect: ["不接受单个数字或小数"],
@@ -2437,6 +2504,18 @@ const CASES = [
     inputs: { v0: "70", v1: "12", v2: "1.5", v3: "3", v4: "0" },
     expect: ["每组次数、组数、每周训练天数须为整数"],
     ref: "2026-12-01 第1批：组数填 1.5 同理被拒；组数为离散计数，不支持平均组数。默认整数态不命中该串，零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    inputs: { v0: "70", v1: "12", v2: "3", v3: "3", v4: "7" },
+    expect: ["已隐藏下周 +10% 加量参考"],
+    ref: "P5 卡片25：疼痛 7/10 >3，高疼痛分支隐藏下周单次/周负荷 +10% 两张卡片，并提示降负荷或暂停、寻求专业评估。独立复算：单次 70×12×3=2520、周负荷 7560；高疼痛态不再出现 2772/8316 加量值。默认 v4=0 低疼痛态保留加量卡片 ⇒ 零逃生。"
+  },
+  {
+    slug: "sports/rehab-motion",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/rehab-motion.html','utf8');var ok=h.indexOf('旧记录仅保存体重与次数')>=0&&h.indexOf('记录参数不完整')>=0&&h.indexOf('避免混用当前参数')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HIST '+(ok?'OK':'BAD');"],
+    expect: ["HIST OK"],
+    ref: "P5 卡片24：历史保存/恢复覆盖体重、次数、组数、周频、疼痛评分全部影响结果的输入；旧格式或缺参记录恢复时明确提示缺失项为页面现有值、需核对，不静默混用当前参数；恢复走 calc(false) 不重复写历史。源码探针断言三处提示在位。"
   },
   {
     slug: "sports/rouren-qianqu-cequ-jinbu",
@@ -2482,6 +2561,18 @@ const CASES = [
     dumpIds: ["res"],
     expect: ["精度待提升"],
     ref: "三点质心 (0,0)，d=[20,0,20]、中位数 20 cm ≥12 ⇒ 精度待提升；参考标尺末档 12cm 以上同步标「精度待提升」，旧标尺把 ≥6 全标「精度一般」的失配已修。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    clicks: ["var lines=[];for(var i=0;i<201;i++){lines.push(i+',0');}document.getElementById('data').value=lines.join('\\n');calc();var t=document.getElementById('res').innerHTML;document.getElementById('res').innerHTML+='<div>CAP '+(t.indexOf('超过单次计算上限 200 支')>=0?'OK':'BAD')+'</div>';"],
+    expect: ["CAP OK"],
+    ref: "P5 卡片21：坐标超过 200 支合理规模上限即拦截，避免 O(n²) 逐对比较与大数组 apply 长时间占用主线程；200 支以内正常计算。"
+  },
+  {
+    slug: "sports/shejiansanbubanjing",
+    clicks: ["calc();document.getElementById('data').value='1,2';calc();document.getElementById('res').innerHTML+='<div>STALE '+(lastResult===''?'OK':'BAD')+'</div>';"],
+    expect: ["STALE OK"],
+    ref: "P5 卡片22：先成功计算后改录无效坐标（不足 3 支），旧结果与复制缓存须一并清除；复制不得回退到上一次有效指标。合法输入恢复后 lastResult 重新生成。"
   },
   {
     slug: "sports/yumaoqiushaqiuxiaolv",
@@ -2634,9 +2725,9 @@ const CASES = [
   },
   {
     slug: "sports/swimming-stroke-efficiency",
-    inputs: { "stroke-count": "20", "swim-time": "0.1", "body-weight": "50", "stroke-type": "freestyle" },
+    inputs: { "stroke-count": "20", "swim-time": "1", "body-weight": "50", "stroke-type": "freestyle" },
     expect: ["<0.1", "固定 MET 粗略估算"],
-    ref: "第6批：短时单趟 0.1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(0.1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。"
+    ref: "第6批：单趟 1s、体重 50kg、自由泳 MET 8.0 ⇒ 单趟热量 = 8.0×50×(1/3600) ≈ 0.011 kcal，四舍五入到 1 位会显 0.0（易被误读为未消耗/精确测量）；现微小非零值显 <0.1，并在结果处标注固定 MET 为粗略假设、非个人实测。默认体重为空不出热量块，两串均不命中。（P5 卡片26：时间合法下限 1s，旧 0.1s 越界用例已改为 1s 重算。）"
   },
   {
     slug: "sports/sheyangdonglixuebanshi",

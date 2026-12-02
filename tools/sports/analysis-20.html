@@ -107,7 +107,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="环数/稳定性">Enter each shot’s ring score to compute the mean, within-group spread and stability metrics, then generate a score trend for shooting-training review.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">样本标准差 SD = √[ Σ(xᵢ − x̄)² ÷ (n − 1) ]（x̄ 为平均环值，n 为发数）。校验：至少录入 2 发环值，否则提示；超出 [0, 满分制] 的值仍计入但给出核对提示。判据：SD &lt;0.5 优秀（动作一致性高）、&lt;1.0 良好、&lt;1.5 一般、其余较差。</div>
+  <div class="formula-eq">样本标准差 SD = √[ Σ(xᵢ − x̄)² ÷ (n − 1) ]（x̄ 为平均环值，n 为发数）。校验：至少录入 2 发环值，否则提示；含字母后缀/非数值项或超出 [0, 满分制] 的环值一律拦截，不参与总环、均值与分级统计。判据：SD &lt;0.5 优秀（动作一致性高）、&lt;1.0 良好、&lt;1.5 一般、其余较差。</div>
   <div class="formula-eq">变异系数 CV = SD ÷ 平均环值 × 100%，无量纲，便于不同满分制与轮次间横向比较稳定性。平均环值为 0 时 CV 分母为 0，显示「未定义」，不按 0% 处理。配套：极差 = 最好 − 最差；另统计接近满环（≥ 满分−0.5）与不低于平均环的发数及占比。</div>
   <p class="formula-desc" data-zh="录入每一发的环值，工具给出总环、平均环、最好最差与极差，并用样本标准差 SD 反映散布、变异系数 CV 做跨口径比较。平均环代表准度（打得住打不住十环），SD 与极差代表稳定度（能不能重复打出），两者要结合看：环数高但 SD 大，说明靠偶然，应先固化动作与技术而不是追单发高环。10 环制与 10.9 环制会影响达标线，因此可先选定制式。数据仅在浏览器本地处理，不会上传。">Enter every shot value. Total, mean, best, worst and range describe accuracy, while the sample standard deviation SD and coefficient of variation CV describe how repeatable the group is. Read them together: a high average with a large SD means the result came from luck, so work on a repeatable position rather than chasing single high shots. Pick the scoring system first since it changes the reference values. Everything is computed locally.</p>
 </div>
@@ -206,19 +206,26 @@ function fmt(n,d){d=d==null?2:d;return Number(n).toLocaleString('zh-CN',{minimum
 function calc(){
   const box=document.getElementById("res");
   const max=parseFloat(document.getElementById("sys").value)||10;
-  const raw=(document.getElementById("shots").value||'').split(/[,，、;；\s\n]+/).map(s=>parseFloat(s.trim())).filter(v=>!isNaN(v));
-  if(raw.length<2){box.innerHTML='<p>请至少录入 2 发环值。</p>';return;}
-  let bad=raw.filter(v=>v<0||v>max);
-  if(bad.length){box.innerHTML='<p style="color:var(--danger);">存在 '+bad.length+' 发环值超出 0~'+max+' 范围，请先修正后再计算。</p>';return;}
-  const n=raw.length,sum=raw.reduce((a,b)=>a+b,0),mean=sum/n;
-  const sorted=[...raw].sort((a,b)=>a-b);
+  const tokens=(document.getElementById("shots").value||'').split(/[,，、;；\s\n]+/).filter(s=>s.trim()!=='');
+  const vals=[];const errs=[];
+  tokens.forEach(function(tok,idx){
+    var t=tok.trim();
+    if(!/^-?\d+(\.\d+)?$/.test(t)){errs.push('第 '+(idx+1)+' 项「'+t+'」不是完整数值');return;}
+    var v=parseFloat(t);
+    if(v<0||v>max){errs.push('第 '+(idx+1)+' 项 '+t+' 超出 0~'+max+' 范围');return;}
+    vals.push(v);
+  });
+  if(errs.length){box.innerHTML='<p style="color:var(--danger);">输入存在 '+errs.length+' 处问题：'+errs.join('；')+'。请修正后再计算，本结果不计入统计。</p>';return;}
+  if(vals.length<2){box.innerHTML='<p>请至少录入 2 发环值。</p>';return;}
+  const n=vals.length,sum=vals.reduce((a,b)=>a+b,0),mean=sum/n;
+  const sorted=[...vals].sort((a,b)=>a-b);
   const med=n%2?sorted[Math.floor(n/2)]:(sorted[n/2-1]+sorted[n/2])/2;
-  const vs=raw.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(n-1);
+  const vs=vals.reduce((a,b)=>a+(b-mean)*(b-mean),0)/(n-1);
   const sd=Math.sqrt(vs);
   const cv=mean?sd/mean*100:null;
   const range=sorted[n-1]-sorted[0];
-  const hi=raw.filter(v=>v>=max-0.5).length;
-  const over=raw.filter(v=>v>=mean).length;
+  const hi=vals.filter(v=>v>=max-0.5).length;
+  const over=vals.filter(v=>v>=mean).length;
   let grade='';
   if(sd<0.5)grade='环值波动小';else if(sd<1.0)grade='环值波动中等';else if(sd<1.5)grade='环值波动较大';else grade='环值波动大';
   let extra='';
