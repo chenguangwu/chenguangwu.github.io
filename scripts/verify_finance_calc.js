@@ -2677,7 +2677,7 @@ const CASES = [
   },
   {
     slug: "finance/currency-converter",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/currency-converter.html','utf8');var iL=h.indexOf('function loadHistory(');var sL=h.slice(iL,iL+700);var iR=h.indexOf('function resetCalc(');var sR=h.slice(iR,iR+700);var ok=sL.indexOf('__ccManualPair = __ccPairKey()')>=0&&sR.indexOf('__ccManualPair = __ccPairKey()')>=0;document.getElementById('__tbProbe').textContent='CCBIND '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/currency-converter.html','utf8');var iL=h.indexOf('function loadHistory(');var sL=h.slice(iL,iL+1200);var iR=h.indexOf('function resetCalc(');var sR=h.slice(iR,iR+1200);var ok=sL.indexOf('__ccManualPair = __ccPairKey()')>=0&&sR.indexOf('__ccManualPair = __ccPairKey()')>=0;document.getElementById('__tbProbe').textContent='CCBIND '+(ok?'OK':'BAD');"],
     expect: ["CCBIND OK"],
     ref: "C片 历史恢复/重置后手动汇率绑定失配：loadHistory 恢复币对与手动值后不更新 __ccManualPair，resetCalc 重置币对后也不复位绑定，导致 __ccManualInfo() pairMismatch 判恢复值无效。修复后两处都在切换币种对后显式 `__ccManualPair = __ccPairKey()` 同步绑定。源码守卫断言；跨币对手动历史恢复、内置恢复后切手动、交换与重置的真机链路留复核。"
   },

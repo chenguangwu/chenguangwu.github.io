@@ -5076,6 +5076,24 @@ const CASES = [
   clicks: ["meetingWork={'Asia/Shanghai':{start:'09:00',end:'09:00'},'America/New_York':{start:'09:00',end:'09:00'},'Europe/London':{start:'09:00',end:'09:00'}};updateMeetingGrid();"],
   expect: ["开始与结束时间相同"],
   ref: "第1批：起止相同仍走原有「开始与结束时间相同」提示，与空值/非法分类互不串味。默认时段不同 ⇒ 不命中。"
+},
+{
+  slug: "life/date-difference-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/date-difference-calculator.html','utf8');var i=h.indexOf('function saveHistory()');var s=h.slice(i,i+700);var ok=s.indexOf('rawStart > rawEnd')>=0&&s.indexOf('调整日期顺序后再保存')>=0;document.getElementById('__tbProbe').textContent='DIFFORD '+(ok?'OK':'BAD');"],
+  expect: ["DIFFORD OK"],
+  ref: "C片 逆序日期仍能存零天历史：旧版 saveHistory 仅判日期非空就落快照。修复后保存前复用与 calcDiff 一致的顺序校验，开始晚于结束时提示并拒绝保存。源码守卫断言；逆序/同日排除起始日/正常范围的真机链路留复核。"
+},
+{
+  slug: "life/ring-size-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/ring-size-converter.html','utf8');var i=h.indexOf('function parseUKSize(');var s=h.slice(i,i+400);var ok=s.indexOf('\\.5')>=0;document.getElementById('__tbProbe').textContent='RINGUK '+(ok?'OK':'BAD');"],
+  expect: ["RINGUK OK"],
+  ref: "C片 英码正则半码点号未转义：旧正则 `.5` 的点匹配任意字符，`A+5`、`A35` 被当成 A½。修复后半码后缀严格写作 `\\.5`。源码守卫断言；字母大小写/空格/半码/错误输入的真机用例留复核。"
+},
+{
+  slug: "life/world-clock",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/world-clock.html','utf8');var ok=h.indexOf('Math.abs(dayDiff)>1')>=0;document.getElementById('__tbProbe').textContent='WCDAY '+(ok?'OK':'BAD');"],
+  expect: ["WCDAY OK"],
+  ref: "C片 英文跨日提示：负向英文分支旧版恒用 days，-1 天未按单数 day；修复后负向与正向一致按 Math.abs(dayDiff)>1 处理单复数。中文分支保留全角括号与「天」。源码守卫断言；前一天/后一天/同日与语言切换真机复核。"
 }
 ];
 // ---------------------------------------------------------------- main
