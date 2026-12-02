@@ -290,6 +290,10 @@ async function main() {
 { slug:"welding/detector-25", inputs:{ndtMethod:"rt",plateThick:"24",circDef:"",stripDef:"8",evalArea:"500"}, expect:["圆形缺陷长径须填写"], ref:"圆形缺陷留空：旧实现按 0 参与阈值比较并可能给出高等级；现区分未填写，无缺陷须显式填 0。" },
 { slug:"welding/detector-25", inputs:{ndtMethod:"rt",plateThick:"24",circDef:"3",stripDef:"-8",evalArea:"500"}, expect:["条状缺陷长度须填写且为不小于 0"], ref:"负缺陷长度：旧实现 -8 低于所有上限，反而得到高等级；现拒绝负值。" },
 { slug:"welding/detector-25", inputs:{ndtMethod:"mt",weldType:"fillet",plateThick:"24",circDef:"1",stripDef:"2",evalArea:"500"}, clicks:["calc();var t=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='NDTF '+((t.indexOf('共用同一套简化阈值')>=0&&t.indexOf('示例Ⅰ级')>=0)?'OK':'BAD');"], expect:["NDTF OK"], ref:"角焊缝 MT/PT 不再声称与对接焊缝限值不同：页面实际共用同一套简化阈值，现明确提示不能据此认定实际限值。" },
+{ slug:"welding/stress", inputs:{thickness:"10",length:"300",leg:"6",yield:"235"}, clicks:["calc();var t=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='STRUNIT '+((t.indexOf('0.03')>=0&&t.indexOf('18.00')<0)?'OK':'BAD');"], expect:["STRUNIT OK"], ref:"纵缩单位：0.15 按 mm/m 解释，300mm 焊缝、默认约束度 0.3 ⇒ 0.15×(1−0.3)×300/1000=0.0315≈0.03mm；旧式 0.15×0.4×300=18mm，差 1000 倍。" },
+{ slug:"welding/stress", inputs:{thickness:"10",length:"300",leg:"6",yield:"235"}, expect:["变形粗略参考", "应力粗略参考"], ref:"等级改为粗略参考：旧版用 grade-excellent/fail 输出“变形小/较大”等确定性等级，易被当验收判定；现统一为“粗略偏低/中等/偏高”。" },
+{ slug:"welding/temp-time-6", inputs:{thickness:"20",ce:"0.45",holdFactor:"3"}, expect:["60", "系数 3.0 min/mm"], ref:"保温系数可调：旧实现固定 2.5×20=50min，说明却称厚板取 2~3 上限；现允许 2–3 min/mm，系数 3 时得 60min。" },
+{ slug:"welding/temp-time-6", inputs:{thickness:"20",ce:"0.45",holdFactor:"1.5"}, expect:["保温时间系数须在 2–3 min/mm"], ref:"系数越界：1.5 不属 2~3 min/mm 经验范围，旧实现无输入直接固定 2.5；现拒绝并提示。" },
 ];
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   extraCases.forEach(function(x){ if(!only.length || only.some((o)=>x.slug.endsWith("/"+o)||x.slug===o)) cases.push(x); });
