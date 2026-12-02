@@ -361,6 +361,29 @@ function copyFeedbackStaticChecks() {
   ];
 }
 
+// P1 复核批次静态守卫：步进校验 / 剪贴板同步抛错兜底 / 回放代次 / End 边界 / 色温端点采样 / 安全整数
+function p1BatchStaticChecks() {
+  const rd = (p) => fs.readFileSync(path.join(__dirname, "..", p), "utf8");
+  const dots = rd("tools/design/loading-dots.html");
+  const spin = rd("tools/design/spinner-generator.html");
+  const cp = rd("tools/design/color-picker.html");
+  const ct = rd("tools/design/color-temperature-converter.html");
+  const ascii = rd("tools/design/image-to-ascii.html");
+  const common = rd("js/common.js");
+  const br = rd("tools/design/border-radius-generator.html");
+  const aspect = rd("tools/design/photo-aspect-ratio-calculator.html");
+  return [
+    { name: "P1 加载点速度按 0.1 步长校验", ok: /speedStepOff/.test(dots) && /0\.1 秒的整数倍/.test(dots) },
+    { name: "P1 旋转器速度按 0.1 步长校验", ok: /speedStepOff/.test(spin) && /0\.1 秒的整数倍/.test(spin) },
+    { name: "P1 取色器 End 键色相到达 360 边界", ok: /else if\(e\.key === 'End'\)\{ state\.h = 360; \}/.test(cp) && !/state\.h = 359/.test(cp) },
+    { name: "P1 色温图表含 40000K 端点采样", ok: /kelvinToRGB\(40000\)/.test(ct) && /labels\.push\('40000'\)/.test(ct) },
+    { name: "P1 无图历史回放自增代次防迟到 onload 复活", ok: /__asciiGen\+\+;\s*\/\/ 无图历史/.test(ascii) },
+    { name: "P1 统一复制捕获剪贴板同步抛错", ok: /try \{ p = navigator\.clipboard\.writeText/.test(common) && /fallbackCopy\(text, successMsg\)/.test(common) },
+    { name: "P1 圆角页本地复制分支同样兜底同步抛错", ok: /try \{ __cp = navigator\.clipboard\.writeText/.test(br) },
+    { name: "P1 宽高比拒绝安全整数边界外输入", ok: /!Number\.isSafeInteger\(w\)\|\|!Number\.isSafeInteger\(h\)/.test(aspect) },
+  ];
+}
+
 function favoriteAndLayerChecks() {
   const fav = ["glassmorphism-generator", "neomorphism-generator"].map((slug) => fs.readFileSync(path.join(__dirname, "..", "tools", "design", slug + ".html"), "utf8"));
   const shadow = ["css-box-shadow-generator", "css-text-shadow"].map((slug) => fs.readFileSync(path.join(__dirname, "..", "tools", "design", slug + ".html"), "utf8"));
@@ -988,6 +1011,12 @@ const CASES = [
   },
   {
     slug: "design/loading-dots",
+    inputs: { count: "5", speed: "0.35", color: "#f43f5e", size: "12", animType: "bounce" },
+    expect: ["0.1 秒的整数倍"],
+    ref: "P1 复核（加载动画输入范围与导出不一致）：speed 控件 step=0.1，旧校验只判范围与有限性，0.35 违反步进仍输出 CSS；现按 0.1 步长校验并明确提示。独立复算：(0.35-0.3)/0.1=0.5 非整数 ⇒ 拒绝；默认态不含该提示。",
+  },
+  {
+    slug: "design/loading-dots",
     inputs: { count: "5", speed: "1.2", color: "#f43f5e", size: "9999", animType: "bounce" },
     expect: ["大小须为 4–40 之间的整数 px"],
     ref: "第29批：size=9999 超出控件 4–40 上限，不再静默夹到 120，明确提示并清空输出；默认态不含该提示 ⇒ 判别明确。",
@@ -1008,6 +1037,12 @@ const CASES = [
     inputs: { w: "1920.5", h: "1080" },
     expect: ["Enter valid width and height as positive whole pixels."],
     ref: "像素尺寸必须为整数：旧实现先 Math.round(1920.5)=1921 再求 gcd，却仍用 1920.5 算比例，最简比例与宽高比自相矛盾；现拒绝小数像素。",
+  },
+  {
+    slug: "design/photo-aspect-ratio-calculator",
+    inputs: { w: "9007199254740993", h: "3" },
+    expect: ["Enter valid width and height as positive whole pixels."],
+    ref: "P1 复核（第12批残留）：超出 2^53-1 的整数经 Number 转换失真（9007199254740993→9007199254740992），旧校验只要求有限正整数，会按失真值求 gcd；现 Number.isSafeInteger 拒绝，避免最简比例算错。",
   },
   {
     slug: "design/detector-28",
@@ -1523,6 +1558,12 @@ const CASES = [
     inputs: { size: "64", speed: "2" },
     expect: ["width: 64px", "animation: tb-spinner-spin 2s linear infinite"],
     ref: "注入非默认(默认 size=40/speed=1)： spinner 边长取注入的 64px、旋转周期取注入的 2s ⇒ 生成 CSS 含 'width: 64px' 与具体命名动画 'animation: tb-spinner-spin 2s linear infinite'。默认态为 40px/1s，两条均不命中。",
+  },
+  {
+    slug: "design/spinner-generator",
+    inputs: { size: "64", speed: "0.25" },
+    expect: ["0.1 秒的整数倍"],
+    ref: "P1 复核（加载动画输入范围与导出不一致）：spinner speed 控件 step=0.1，0.25 违反步进旧码仍出无效周期 CSS；现按 0.1 步长校验并提示。独立复算：(0.25-0.2)/0.1=0.5 非整数 ⇒ 拒绝；默认态不含该提示。",
   },
   {
     slug: "design/flexbox-generator",
@@ -4240,7 +4281,7 @@ async function main() {
     }
   }
 
-  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks());
+  const stat = designRework648StaticChecks().concat(batch202StaticChecks(), metronomeStaticChecks(), asciiHistoryGuardChecks(), dotPatternEventBindingChecks(), copyFeedbackStaticChecks(), favoriteAndLayerChecks(), colorDeepDiveContrastFaqChecks(), fontPairingCjkStackChecks(), fontPreviewPlatformChecks(), paletteSourceChecks(), imagePickerStaticChecks(), colorPickerBatch1StaticChecks(), designBatch51StaticChecks(), designBatch52StaticChecks(), p1BatchStaticChecks());
   const staticFails = stat.filter((s) => !s.ok);
   for (const s of staticFails) console.log("❌ [static] " + s.name);
 

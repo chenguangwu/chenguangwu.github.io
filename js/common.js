@@ -2012,7 +2012,13 @@ function showToast(msg, type){
 function copyText(text, successMsg){
   successMsg = resolveUiText(successMsg, i18nText('toast.copy_success'));
   if(navigator.clipboard && navigator.clipboard.writeText){
-    return navigator.clipboard.writeText(text).then(function(){ showToast(successMsg); }).catch(function(){ fallbackCopy(text, successMsg); });
+    var p = null;
+    try { p = navigator.clipboard.writeText(text); } catch(e) { p = null; }
+    if(p && typeof p.then === 'function'){
+      return p.then(function(){ showToast(successMsg); }).catch(function(){ fallbackCopy(text, successMsg); });
+    }
+    fallbackCopy(text, successMsg);
+    return Promise.resolve();
   } else {
     fallbackCopy(text, successMsg);
     return Promise.resolve();
