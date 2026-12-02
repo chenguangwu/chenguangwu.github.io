@@ -143,6 +143,12 @@ const CASES = [
     expect: ["45.9 酷热指数 HI", "42.8 表观温度 AT", "极危险 致命中暑风险"],
     ref: "独立复算：T38/RH45/V5/kmh。Vms=5/3.6=1.389；HI(Rothfusz,T≥27&RH≥40)→45.9°C；WC(T>10)→null；AT(Steadman): e=0.45·6.105·exp(17.27·38/275.7)=29.7→AT=38+0.33·29.7-0.70·1.389-4.0=42.8；主参考 T≥27→HI=45.9→极危险。默认 T32/RH70/V2→HI 较低。"
   },
+  {
+    slug: "meteorology/temp",
+    inputs: { v0: "5", v1: "60", v2: "1", v3: "kmh" },
+    expect: ["主参考：表观温度 AT", "凉爽 注意保暖"],
+    ref: "T=5℃≤10 但风速 1 km/h<4.8，风寒指数不适用；旧主结果与风险等级随之为空。回退表观温度 AT=2.5℃（凉爽 注意保暖），并注明风寒不适用。"
+  },
   { slug: "meteorology/wind-direction",
     inputs: { deg: "" },
     expect: ["请填写风向角度后再计算。"],
@@ -260,6 +266,12 @@ const CASES = [
     inputs: {"amt": "30", "dur": "120", "area": "2000"},
     expect: ["60.00 水量 m³ 60000 水量 升"],
     ref: "独立复算：amt30mm/dur120min/area2000m²。强度=15.0mm/h；水量 m³=30·2000/1000=60.00m³（60000 升）。默认 amt18/dur60/area1000→18.00m³，不出现 60.00 水量 m³。"
+  },
+  {
+    slug: "meteorology/precipitation-calc",
+    inputs: {"amt": "0", "dur": "60", "area": "1000"},
+    expect: ["判定等级：", "无降水"],
+    ref: "零累计雨量：强度 0 mm/h 应判无降水，旧归入小雨。"
   },
   {
     slug: "meteorology/precipitation-rate",
