@@ -5338,9 +5338,10 @@ const CASES = [
 },
 {
   slug: "life/bill-splitter",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/bill-splitter.html','utf8');var ok=h.indexOf('五成双')<0&&h.indexOf('四舍六入')<0&&h.indexOf('可设免单人')<0&&h.indexOf('最大余数法')>=0;document.getElementById('__tbProbe').textContent='BILLDOC '+(ok?'OK':'BAD');"],
-  expect: ["BILLDOC OK"],
-  ref: "修约说明与实现对齐：实际为四舍五入到分 + 最大余数配平，不再声称五成双；免单口径改为逐项模式不勾选即不参与，简单模式份数须大于 0，不设独立免单档位。源码守卫断言；中英文态与逐项/简单模式复核。"
+  inputs: { "total-amount": "1000", "person-count": "4", "tip-percent": "10" },
+  clicks: ["initPersons();calcSimple();"],
+  expect: ["275.00", "1,100.00"],
+  ref: "简单模式 1000 元 + 10% 小费 = 1100 元，4 人各 275.00 元；按分最大余数配平后合计仍为 1100.00。默认 1000/4/0 为 250.00，不含 275.00。"
 },
 {
   slug: "life/workday-calculator",
