@@ -282,12 +282,17 @@ function calc(){
   var age=parseFloat(document.getElementById('age').value);
   var sn=parseFloat(document.getElementById('snatch').value);
   var cj=parseFloat(document.getElementById('cj').value);
-  setInvalid(document.getElementById('bw'),isNaN(bw)||bw<=0);
+  var BW_MIN=30,BW_MAX=250;
+  var bwBad=isNaN(bw)||bw<BW_MIN||bw>BW_MAX;
+  setInvalid(document.getElementById('bw'),bwBad);
   setInvalid(document.getElementById('snatch'),isNaN(sn)||sn<0);
   setInvalid(document.getElementById('cj'),isNaN(cj)||cj<0);
   var tbwEl=document.getElementById('targetBw');
-  if(tbwEl)setInvalid(tbwEl,tbwEl.value!==''&&(!(parseFloat(tbwEl.value)>0)));
-  if(isNaN(bw)||bw<=0||isNaN(sn)||sn<0||isNaN(cj)||cj<0){document.getElementById('summary').innerHTML='';document.getElementById('detail').innerHTML='<p style="color:var(--danger)">请输入有效数据</p>';return;}
+  var tbwRaw=tbwEl?String(tbwEl.value).trim():'';
+  var tbw=tbwRaw===''?NaN:parseFloat(tbwRaw);
+  var tbwBad=tbwRaw!==''&&(isNaN(tbw)||tbw<BW_MIN||tbw>BW_MAX);
+  if(tbwEl)setInvalid(tbwEl,tbwBad);
+  if(bwBad||isNaN(sn)||sn<0||isNaN(cj)||cj<0){document.getElementById('summary').innerHTML='';document.getElementById('detail').innerHTML='<p style="color:var(--danger)">请输入有效数据：体重须在 '+BW_MIN+'–'+BW_MAX+' kg 之间，抓举与挺举不得为负数。</p>';return;}
   age=isNaN(age)?25:age;
   var total=sn+cj;
   var coef=sinclairCoef(gender,bw);
@@ -313,16 +318,15 @@ function calc(){
   }
   /* SF-N95：标题/meta/说明一直承诺「跨体重预测总成绩」，但结果只有当前体重的系数与总成绩。
      实现口径 = Sinclair 归一化的逆运算：保持同一 Sinclair 水平，换算到目标体重对应的系数上。 */
-  var tbw=parseFloat(document.getElementById('targetBw').value);
   var baseVal=sinclairTotal; // SF-N95：跨体重等效保持同等 Sinclair 水平（同年龄比较），以非老将的 Sinclair 总成绩为基数；老将修正只作用于当前体重展示，避免逆运算遗漏目标端年龄系数
-  if(!isNaN(tbw)&&tbw>0){
+  if(!tbwBad&&!isNaN(tbw)&&tbw>0){
     var tCoef=sinclairCoef(gender,tbw);
     var equiv=baseVal/tCoef;
     d+='<p>跨体重等效成绩：目标体重 '+tbw.toFixed(2)+' kg 的 Sinclair 系数 = <strong>'+tCoef.toFixed(4)+'</strong>，'
       +'若保持同等 Sinclair 水平（'+baseVal.toFixed(2)+'），等效总成绩 ≈ <strong style="color:var(--primary);">'+equiv.toFixed(1)+' kg</strong></p>';
     d+='<p style="font-size:12px;color:var(--text-muted);">* 跨体重等效 = Sinclair 归一化的逆运算（同等相对实力的换算），不是增重/减重的真实预测：实际跨级别成绩还受体成分、级别上限（89 / 96 / 102 kg 等）与技术变化影响。目标体重留空或 ≤0 时不输出该项。</p>';
   }else{
-    d+='<p style="font-size:12px;color:var(--text-muted);">* 跨体重预测已关闭：目标体重需为大于 0 的数值（当前「'+(isNaN(tbw)?'留空':tbw)+'」）。</p>';
+    d+='<p style="font-size:12px;color:var(--text-muted);">* 跨体重预测已关闭：目标体重留空，或须在 '+BW_MIN+'–'+BW_MAX+' kg 之间（当前「'+(isNaN(tbw)?'留空':tbw)+'」）。</p>';
   }
   // bodyweight class context
   var cls='';
