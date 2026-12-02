@@ -20179,6 +20179,40 @@ const CASES = [
     clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/team-name-generator.html','utf8');var old=src.indexOf('各组合等可能出现')>=0;var neu=src.indexOf('出现概率并不相等')>=0;var bound=src.indexOf('理论上限')>=0;document.getElementById('__tbProbe').textContent='TNPROB '+((!old&&neu&&bound)?'OK':'BAD');"],
     expect: ["TNPROB OK"],
     ref: "IT 第1批：旧公式说明称「组合空间=（风格词数+1）×前段×后段×后缀空间，同一输入下各组合等可能出现」，与实现不符——实现是 60% 概率加风格前缀、词库后缀 40% 概率追加，超长候选最多重试 16 次后截断，不同形式与截断名称概率并不相等，理论词元元组数也大于实际不同名称数且可能重复。说明已改为按概率抽取、组合上限≠实际名称数；第三层英文字典同步更新。",
+  },
+  {
+    slug: "it/math-evaluator",
+    inputs: { expr: "SIN(PI/6)" },
+    clicks: ["calc()"],
+    expect: ["0.5"],
+    ref: "IT 第2批：函数名/常量大小写不敏感。旧实现白名单按小写放行 SIN/PI，但求值仍用原始表达式，new Function 内 SIN/PI 未定义 ⇒ ReferenceError；现规范化为小写后再求值，SIN(PI/6)=0.5。",
+  },
+  {
+    slug: "it/math-evaluator",
+    inputs: { expr: "COS(0)+2*E" },
+    clicks: ["calc()"],
+    expect: ["6.4365636569"],
+    ref: "IT 第2批：常量 E 大写与函数 COS 大写同样命中小写实现：COS(0)=1、2E≈5.4365636569，合计 6.4365636569（node 复算）。",
+  },
+  {
+    slug: "it/hash-multi",
+    inputs: {},
+    clicks: ["document.getElementById('al_md5').checked=true;document.getElementById('al_sha1').checked=true;document.getElementById('al_sha256').checked=true;document.getElementById('input').value='abc';calc();var ok=lastHashPairs.filter(function(x){return x.state==='ok';}).length;var nonok=lastHashPairs.filter(function(x){return x.state!=='ok';}).length;document.getElementById('result').textContent='HM ok='+ok+' nonok='+nonok+' total='+lastHashPairs.length;"],
+    expect: ["HM ok=1 nonok=2 total=3"],
+    ref: "IT 第2批：汇总只计成功项。勾选 MD5/SHA-1/SHA-256 后同步可见 MD5 为 ok，两条 SHA 为 computing 或 fail；旧实现按勾选数 selected 宣称已计算全部算法。探针断言 ok+nonok=total 且非成功项不计入成功数；默认态无此串。",
+  },
+  {
+    slug: "it/recovery-code-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/recovery-code-generator.html','utf8');var hasSep=h.indexOf(\"codes.join('\\\\n')\")>=0;var hasRow=h.indexOf(\"querySelectorAll('#output .code-row')\")>=0;var hasDisclaimer=h.indexOf('未在任何账户服务注册')>=0;var oldConcat=h.indexOf('innerText')>=0;document.getElementById('__tbProbe').textContent='RC '+(hasSep&&hasRow&&hasDisclaimer&&!oldConcat?'OK':'BAD');"],
+    expect: ["RC OK"],
+    ref: "IT 第2批：①批量复制逐码取值、以换行连接（codes.join('\\n')），旧实现取容器 textContent 把多码粘成一串；②页面明示生成码未在任何账户服务注册、不能作为第三方账户恢复码。harness 桩无法驱动 crypto/clipboard，走源码形态判别；默认态无此串。",
+  },
+  {
+    slug: "it/standard-deviation",
+    inputs: { data: "0,0.000001", dtype: "population" },
+    clicks: ["calculate()"],
+    expect: ["2.500000e-13"],
+    ref: "IT 第2批：极小非零方差不得舍入为 0.00。数据 0、1e-6 总体方差 2.5e-13（node 复算 SS=5e-13、/2=2.5e-13）；旧 fmt 以 1e-12 阈值判零显示 0，现按数量级走科学计数法 ⇒ 2.500000e-13。",
   }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
