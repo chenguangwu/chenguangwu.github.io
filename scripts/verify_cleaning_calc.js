@@ -126,6 +126,18 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');document.getElementById('__tbProbe').textContent='STAFFNAME '+((src.indexOf('staffList')>=0&&src.indexOf('listHtml')>=0)?'OK':'BAD');"],
   expect: ["STAFFNAME OK"],
   ref: "第883批：员工姓名/班次备注含「NaN」等文字时旧守卫误报；现排班表与员工列表按已转义 HTML 直接渲染，名称不再触发非有限数错误。"
+},
+  {
+  slug: "cleaning/cycle-20",
+  clicks: ["logs=[{id:1,carpetName:'T',typeName:'清洁',date:'2026-12-02',area:0,note:'无'}];renderLogList();var h=document.getElementById('logList').innerHTML;document.getElementById('__tbProbe').textContent='AREAZERO '+(h.indexOf('<td>0</td>')>=0?'OK':'BAD');"],
+  expect: ["AREAZERO OK"],
+  ref: "合法零面积必须显示 0：新增/编辑两条路径都把面积存为数值 0，列表渲染区分占位「-」与数值 0；旧版编辑路径存数值 0 后被 `l.area||'-'` 显示成「-」，与新增路径存字符串「0」不一致。"
+},
+  {
+  slug: "cleaning/staff-schedule",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=src.indexOf('var head=en?')>=0&&src.indexOf('周一')>=0&&src.indexOf('周工时')>=0;document.getElementById('__tbProbe').textContent='STAFFEXP '+(ok?'OK':'BAD');"],
+  expect: ["STAFFEXP OK"],
+  ref: "导出明细 CSV 双语表头：旧版 head 只在英文分支赋值，中文态 head.forEach 抛未定义中断导出；现 head 初始化即含中文表头（人员/面积/周一~周日/工作日数/周工时），导出当前人员、面积、逐日班次与工时。"
 }
 ];
 async function main() {
