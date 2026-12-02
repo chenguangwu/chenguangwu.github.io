@@ -45,6 +45,12 @@ const CASES = [
     ref: "y 全部相同（方差为 0）时 Pearson 相关系数未定义；旧版把 r² 置 1、r 置 1。现单独标注未定义，不再给出 1 的相关系数。",
   },
   {
+    slug: "general/calculator-calc-10",
+    inputs: { data: "1000000000,1\n1000000001,2\n1000000002,3" },
+    expect: ["1 斜率 a"],
+    ref: "大偏移消差回归：x 为 1e9 级等间距三点、y 斜率应为 1；中心化离差算法避免 nΣx²−(Σx)² 浮点消差为 0，旧实现误判「所有 x 相同」。",
+  },
+  {
     slug: "chemistry/calc-ratio-2",
     inputs: { v0: "30", v1: "1", v2: "5" },
     expect: ["166.7 mL 原液用量", "1 : 30 稀释配比"],
@@ -83,8 +89,8 @@ const CASES = [
   {
     slug: "general/temp-pressure-3",
     inputs: { v0: "2.5", v1: "800", v2: "120", v3: "0.9", v4: "2.0" },
-    expect: ["9.368 计算壁厚 (mm)", "11.37 设计壁厚 (mm)"],
-    ref: "GB/T 150 内压圆筒：δ = P·Di/(2[σ]φ-P) = 2.5×800/(2×120×0.9-2.5) = 9.368mm；设计壁厚 = δ+C2 = 9.368+2.0 = 11.37mm",
+    expect: ["9.368 计算壁厚 (mm)", "11.37 设计壁厚 (mm)", "0.237 每米钢板重"],
+    ref: "GB/T 150 内压圆筒：δ = P·Di/(2[σ]φ-P) = 2.5×800/(2×120×0.9-2.5) = 9.368mm；设计壁厚 = δ+C2 = 9.368+2.0 = 11.37mm；名义壁厚圆整 12.0mm；每米钢板重 = 7.85×π×Di×δn/1e6 = 7.85×π×800×12/1e6 ≈ 0.237 t/m（钢材密度 7850 kg/m³ 薄壁近似）。",
   },
   {
     slug: "chemistry/ratio-50",
@@ -344,8 +350,14 @@ const CASES = [
       cwPos: "1",
     },
     clicks: ["calc()"],
-    expect: ["10 总重量（g）", "5.00 合成重心（mm）"],
-    ref: "总重量 = 1+2+3+4 = 10 g；合成重心 = Σ(wᵢxᵢ)/Σwᵢ = (2×10 + 3×10)/10 = 5.00 mm（前两项力臂 10、配重力臂 10）。可独立复算。默认态不同 ⇒ 不命中。",
+    expect: ["10 总重量（g）", "5.00 合成重心（mm）"],    ref: "总重量 = 1+2+3+4 = 10 g；合成重心 = Σ(wᵢxᵢ)/Σwᵢ = (2×10 + 3×10)/10 = 5.00 mm（前两项力臂 10、配重力臂 10）。可独立复算。默认态不同 ⇒ 不命中。",
+  },
+  {
+    slug: "general/gravity",
+    inputs: { w1: "100", x1: "10", w2: "0", x2: "0", w3: "100", x3: "-10", w4: "0", x4: "0", cwPos: "-10" },
+    clicks: ["calc();var t=String(document.getElementById('res').innerHTML||'');document.getElementById('__tbProbe').textContent='GRAVBAL '+(t.indexOf('已处于平衡状态')>=0&&t.indexOf('减小配重')<0?'OK':'BAD');"],
+    expect: ["GRAVBAL OK"],
+    ref: "平衡态回归：机身 100g×10mm 与配重 100g×(−10mm) 合力矩为 0、CG=0，应提示「已处于平衡状态，无需新增或调整配重」，不得再落入「减小配重/调整位置」矛盾分支。",
   },
   {
     slug: "general/convert-22",
@@ -1338,6 +1350,13 @@ const CASES = [
     clicks: ["calc()"],
     expect: ["不合格数须为非负整数"],
     ref: "d=1.9 为小数；旧版 parseInt 静默截成 1 仍出批次结论。现计数项校验非负整数，小数/负数/空值中止并清空旧结论。",
+  },
+  {
+    slug: "general/zhiliangyanshouchouyang",
+    inputs: { v0: "1000", v1: "1000", v2: "950", v3: "0", v4: "1.0" },
+    clicks: ["calc();var pa=binomialPAccept(1000,950,0.9);document.getElementById('__tbProbe').textContent='ZY_UNDER '+(pa>0.99?'OK':'BAD '+pa.toFixed(4));"],
+    expect: ["ZY_UNDER OK"],
+    ref: "二项下溢回归：n=1000、Ac=950、p=90%，均值 900，P(X≤950) 应接近 1；旧实现 (1−p)^n=0.1^1000 下溢为 0、递推恒 0 得接收概率 0。现 p>0.5 走补分布递推，探针断言 Pa>0.99。",
   },
   {
     slug: "welding/hanjiegongyicanshu",

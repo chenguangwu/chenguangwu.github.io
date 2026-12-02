@@ -223,9 +223,8 @@ function readNum(id){
   if(!isFinite(v)||v<=0||v>100){setInvalid(el,true);return {v:0,ok:false};}
   setInvalid(el,false);return {v:v,ok:true};
 }
-function binomialPAccept(n,Ac,p){
-  if(p<=0)return 1.0;
-  if(p>=1)return Ac>=n?1.0:0.0;
+function binomialPMFsum(n,Ac,p){
+  if(Ac<0)return 0.0;
   var q=1-p;
   var term=Math.pow(q,n);
   var sum=term;
@@ -236,6 +235,19 @@ function binomialPAccept(n,Ac,p){
     if(sum>1)sum=1;
   }
   return Math.max(0,Math.min(1,sum));
+}
+function binomialPAccept(n,Ac,p){
+  if(p<=0)return 1.0;
+  if(p>=1)return Ac>=n?1.0:0.0;
+  // 高不合格率（p>0.5）时 q^n 易浮点下溢为 0，递推各项恒为 0；
+  // 走补分布：X~Bin(n,p)，Y=n−X~Bin(n,1-p)，P(X≤Ac)=1−P(Y≤n−Ac−1)
+  if(p>0.5){
+    var ac2=n-Ac-1;
+    if(ac2<0)return 1.0;
+    var py=binomialPMFsum(n,ac2,1-p);
+    return 1-Math.max(0,Math.min(1,py));
+  }
+  return binomialPMFsum(n,Ac,p);
 }
 function findLTPD(n,Ac){
   var lo=0.001,hi=0.999,mid;
