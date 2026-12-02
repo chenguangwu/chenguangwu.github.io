@@ -65,6 +65,12 @@ const CASES = [
     ref: "独立复算：Q25/LI-6。P=clamp(40+1.5·25-8·(-6),5,99)=clamp(125.5)=99；R=max(0,0.8·(25-5)-1.2·(-6))=23.20；稳定度 LI<-6? 否，LI<-4 是→很不稳定；R=23.2<32→暴雨。默认 Q10/LI0→P55/R4/小雨/基本稳定。已修正初版误判（LI=-6 不满足 <-6，故非「极端不稳定」；R=23.2 落暴雨非特大暴雨）。"
   },
   {
+    slug: "meteorology/jiangshuigailvguji",
+    inputs: { q: "-5", li: "-3" },
+    expect: ["⚠ 水汽通量 Q 不得为负。"],
+    ref: "Q=-5 物理上无效：旧被 max(0,·) 截为 0 仍出概率与雨量；新守卫应拒绝、不写历史。"
+  },
+  {
     slug: "meteorology/jiaotongqixianganquantishi",
     inputs: { vis: "120", rt: "-5", v: "8" },
     expect: ["红色预警", "浓雾(红色)", "路面严重结冰(红色)"],
@@ -290,6 +296,12 @@ const CASES = [
     inputs: {"P": "800", "P0": "1013.25"},
     expect: ["1949 m 海拔（气压高度）"],
     ref: "独立复算：P800/P0=0.7896；h=(1−0.7896^(1/5.255))·44330=1949m。默认 P900→约 1066m，不出现 1949 m 海拔（气压高度）。"
+  },
+  {
+    slug: "meteorology/pressure-altitude",
+    inputs: {"P": "900", "P0": "-1"},
+    expect: ["不能为负值"],
+    ref: "P₀=-1 为负：旧仅挡 P₀=0，负值仍参与幂运算；新守卫应拒绝。"
   },
   {
     slug: "meteorology/relative-humidity",
