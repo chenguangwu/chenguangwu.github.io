@@ -224,12 +224,13 @@ function calc(){
   var envMult=[1,1.5,2.5,4][parseInt(iv.env)-1]||1;
   var adjRate=rate*envMult; // 环境修正后腐蚀速率
   var corroded=adjRate*used; // 已腐蚀量
-  var remaining=thick-corroded; // 当前剩余壁厚
+  var remaining=Math.max(thick-corroded,0); // 当前剩余壁厚（物理壁厚不为负）
   var usableRemaining=remaining-allow; // 可用剩余(扣除裕量)
   var totalLife=(thick-allow)/adjRate; // 总寿命
   var remainLife=totalLife-used; // 剩余寿命
   var inspectionCycle=remainLife/3; // 建议检测周期
-  var wallRatio=remaining/thick*100; // 壁厚完好率
+  var cycleText=remainLife<=0?'—':inspectionCycle.toFixed(1); // 已超寿命不再给出负数检测周期
+  var wallRatio=Math.max(remaining/thick*100,0); // 壁厚完好率
   var advice;
   if(remainLife<=0){advice='已超寿命，立即停用并更换';}
   else if(remainLife<2){advice='剩余寿命极短，需尽快更换';}
@@ -241,7 +242,7 @@ function calc(){
     '<div class="data-card"><div class="num" style="color:#00796B;">'+remainLife.toFixed(1)+'</div><div class="label">剩余寿命 (年)</div></div>'+
     '<div class="data-card"><div class="num">'+totalLife.toFixed(1)+'</div><div class="label">总设计寿命 (年)</div></div>'+
     '<div class="data-card"><div class="num">'+remaining.toFixed(2)+'</div><div class="label">当前壁厚 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+inspectionCycle.toFixed(1)+'</div><div class="label">建议检测周期 (年)</div></div>'+
+    '<div class="data-card"><div class="num">'+cycleText+'</div><div class="label">建议检测周期 (年)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+adjRate.toFixed(4)+'</div><div class="label">修正腐蚀速率 (mm/年)</div></div>'+
@@ -250,7 +251,7 @@ function calc(){
     '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">评估</div></div>'+
     '</div>';try{ if(typeof remainLife==='number'&&isFinite(remainLife)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:remainLife,unit:'',bands:[{"lo":0,"hi":2,"label":{"zh":"剩余极短","en":"Very short"},"color":"#B91C1C"},{"lo":2,"hi":5,"label":{"zh":"剩余有限","en":"Limited"},"color":"#92400E"},{"lo":5,"hi":10,"label":{"zh":"寿命正常","en":"Normal"},"color":"#92400E"},{"lo":10,"hi":null,"label":{"zh":"寿命充裕","en":"Abundant"},"color":"#065F46"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='耐腐蚀寿命计算\n腐蚀速率='+rate+'mm/年, 初始壁厚='+thick+'mm, 腐蚀裕量='+allow+'mm\n已使用='+used+'年, 环境='+envName+'\n修正腐蚀速率='+adjRate.toFixed(4)+'mm/年\n当前壁厚='+remaining.toFixed(2)+'mm\n已腐蚀量='+corroded.toFixed(2)+'mm\n总设计寿命='+totalLife.toFixed(1)+'年\n剩余寿命='+remainLife.toFixed(1)+'年\n建议检测周期='+inspectionCycle.toFixed(1)+'年\n壁厚完好率='+wallRatio.toFixed(1)+'%\n'+advice;
+  lastResult='耐腐蚀寿命计算\n腐蚀速率='+rate+'mm/年, 初始壁厚='+thick+'mm, 腐蚀裕量='+allow+'mm\n已使用='+used+'年, 环境='+envName+'\n修正腐蚀速率='+adjRate.toFixed(4)+'mm/年\n当前壁厚='+remaining.toFixed(2)+'mm\n已腐蚀量='+corroded.toFixed(2)+'mm\n总设计寿命='+totalLife.toFixed(1)+'年\n剩余寿命='+remainLife.toFixed(1)+'年\n建议检测周期='+cycleText+'年\n壁厚完好率='+wallRatio.toFixed(1)+'%\n'+advice;
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
