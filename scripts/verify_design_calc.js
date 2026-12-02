@@ -1365,6 +1365,13 @@ const CASES = [
   },
   {
     slug: "design/svg-minifier",
+    checkIds: ["optComment", "optWhitespace"],
+    clicks: ["var e=document.getElementById('svgInput');e.value='<s:svg xmlns:s=\"http://www.w3.org/2000/svg\"><s:text><s:tspan>Hello</s:tspan> <s:tspan>world</s:tspan></s:text></s:svg><svg xmlns=\"http://www.w3.org/2000/svg\"><s:text><![CDATA[a<!--b--><text>]]></s:text><text>X</text></svg>';generate();var o=String(document.getElementById('output').value);var space=o.indexOf('</s:tspan> <s:tspan>world')>=0;var cdata=o.indexOf('<!--b-->')>=0;document.getElementById('__tbProbe').textContent='SVGNS '+(space&&cdata?'OK':'BAD');"],
+    expect: ["SVGNS OK"],
+    ref: "第40批复核：① 带命名空间前缀的 s:text/s:tspan 词间空格须保留；② CDATA 须先于文本块保护，内部字面 <text> 不跨越后续节点，CDATA 内 <!--b--> 不被注释移除删除。旧实现文本正则只认无前缀标签、且 CDATA 在文本块之后保护 ⇒ 两项均 BAD。"
+  },
+  {
+    slug: "design/svg-minifier",
     checkIds: ["optDecl"],
     clicks: ["var e=document.getElementById('svgInput');e.value='<svg xmlns=\"http://www.w3.org/2000/svg\"><!DOCTYPE svg [<!ENTITY co \"Acme\">]><text>&co;</text></svg>';generate();var o=String(document.getElementById('output').value);document.getElementById('__tbProbe').textContent='D '+((o.indexOf('<!ENTITY')>=0)?'1':'0');"],
     expect: ["D 1"],
