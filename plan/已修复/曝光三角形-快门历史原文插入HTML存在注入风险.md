@@ -8,3 +8,5 @@
 ## 修复记录（2026-12-02）
 
 - calc-exposure-aperture.html：历史记录渲染时 N、shutter、S 均经 ToolBox.escHtml 转义，杜绝快门原文注入 innerHTML。
+
+<!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
