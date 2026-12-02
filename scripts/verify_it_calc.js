@@ -623,6 +623,24 @@ const CASES = [
     ref: "第751批：颜色函数必须完整匹配，前后夹带任意文字都拒绝；旧正则未锚定，会从「这是红色 rgb(255,0,0)」中抠出红色并静默成功。默认合法色不含错误提示 ⇒ 零逃生。",
   },
   {
+    slug: "it/color-converter",
+    clicks: ["fromInput('not-a-color'); var bad=colorInputInvalid; fromPicker('#00ff00'); var p1=colorInputInvalid===false; fromInput('also-bad'); selectColor('#ff0000'); var p2=colorInputInvalid===false; document.getElementById('__tbProbe').textContent='CCFLAG '+((bad&&p1&&p2)?'OK':'BAD');"],
+    expect: ["CCFLAG OK"],
+    ref: "非法输入后经取色器/常用色入口恢复有效颜色，colorInputInvalid 必须同步复位；旧实现只有 fromInput 有效分支清标志，恢复后导出仍被误拒。",
+  },
+  {
+    slug: "it/color-converter",
+    clicks: ["var src=String(__ccExport); document.getElementById('__tbProbe').textContent='CCEXPORT '+((src.indexOf('rgbToHsv')>=0&&src.indexOf('hex8(')>=0)?'OK':'BAD');"],
+    expect: ["CCEXPORT OK"],
+    ref: "CSV 导出须与界面同一快照：补 HSV 行，透明色 HEX 用 8 位 hex8 保留 Alpha；旧实现缺 HSV 且两条 HEX 恒为六位不透明值。",
+  },
+  {
+    slug: "it/color-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/color-converter.html','utf8'); document.getElementById('__tbProbe').textContent='CCPRESET '+((src.indexOf('.tbk-preset-btn')>=0&&src.indexOf('fromInput(inp.value)')>=0)?'OK':'BAD');"],
+    expect: ["CCPRESET OK"],
+    ref: "声明式预设只静默赋值输入框；页面级 click 委托在预设点击后走 fromInput 入口重算预览、各格式与错误态。",
+  },
+  {
     slug: "it/qrcode",
     clicks: ["var NL=String.fromCharCode(10);var t=document.getElementById('textInput');t.value='BEGIN:VCARD'+NL+'VERSION:3.0'+NL+'FN:张三'+NL+'END:VCARD';__qrSetMode('single');var p=__qrPayloads();document.getElementById('__tbProbe').textContent='QRSINGLE '+p.length+' '+((p.length===1&&p[0].indexOf(NL+'END:VCARD')>=0)?'OK':'BAD');"],
     expect: ["QRSINGLE 1 OK"],
@@ -1711,6 +1729,18 @@ const CASES = [
     ref: "独立复算：customBase='2.5' ⇒ getInputBase 先 /^\\d+$/ 校验失败 ⇒ 返回 null ⇒ convertFromInput 显示「⚠ 进制必须为 2–36 的整数。」；修复前 parseInt('2.5')=2 被当 base 2 静默转换。默认 preset 路径（inputBase=10）不受影响、不命中。",
   },
   {
+    slug: "it/number-base-converter",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/number-base-converter.html','utf8'); document.getElementById('__tbProbe').textContent='NBINT '+((src.indexOf('乘基取整法')<0&&src.indexOf('暂不支持小数')>=0)?'OK':'BAD');"],
+    expect: ["NBINT OK"],
+    ref: "解析器仅接受整数，FAQ/公式列表/可见说明不得再承诺小数按乘基取整法转换；统一为「仅整数（可带负号），小数判无效」。",
+  },
+  {
+    slug: "it/number-base-converter",
+    clicks: ["var es=String(__number_base_converterExport); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/number-base-converter.html','utf8'); document.getElementById('__tbProbe').textContent='NBEXPORT '+((es.indexOf('batchInput')>=0&&es.indexOf('exportCsv')>=0&&ds.indexOf('.tbk-preset-btn')>=0)?'OK':'BAD');"],
+    expect: ["NBEXPORT OK"],
+    ref: "导出从当前批量输入/输出逐行生成（不再导历史表截断行）；声明式预设点击后同步自定义进制行显隐并重算。",
+  },
+  {
     slug: "it/caesar-cipher",
     clicks: ["localStorage.removeItem('caesar_history');var cbEl=document.getElementById('saveHistoryOptIn');cbEl.checked=false;window.__cb=null;var st=window.setTimeout,ct=window.clearTimeout;window.setTimeout=function(fn){window.__cb=fn;return 1;};window.clearTimeout=function(){window.__cb=null;};__caesar_cipherScheduleHistory('SEC','SEC',3,'encrypt');var off=(window.__cb===null);cbEl.checked=true;__caesar_cipherScheduleHistory('SEC','SEC',3,'encrypt');var cb=window.__cb;window.setTimeout=st;window.clearTimeout=ct;if(cb)cb();var h=getHistory();localStorage.removeItem('caesar_history');document.getElementById('input').value='PRIVACY '+((off&&h.length===1&&h[0].input==='SEC')?'OK':'BAD');"],
     expect: ["PRIVACY OK"],
@@ -2647,6 +2677,18 @@ const CASES = [
     inputs: { input: "AZ" },
     expect: ["ASCII 码 65 90"],
     ref: "IT-N205 第225批：纯 ASCII 文本 ASCII 行按码点输出 `65 90`（空格分隔十进制），不再错误标「多字节序列」也不带逗号。默认态 input 为空 ⇒ ASCII 行无值，不命中。",
+  },
+  {
+    slug: "it/char-encoder",
+    clicks: ["document.getElementById('input').value=new Array(66).join('A'); convert(); var box=document.getElementById('byteViewBox').innerHTML; document.getElementById('__tbProbe').textContent='CEBYTES '+((box.indexOf('全文共 65')>=0&&box.indexOf('已展示部分对应 64')>=0)?'OK':'BAD');"],
+    expect: ["CEBYTES OK"],
+    ref: "超 64 字符截断视图时，底部字节总数必须按完整文本 bytes.length（65）标注，已展示部分单独标注；旧实现 bi 只累加截断的前 64 个，却显示共 64 字节。",
+  },
+  {
+    slug: "it/char-encoder",
+    clicks: ["var es=String(__char_encoderExport); var cs=String(copyAll)+String(__ceWriteText); document.getElementById('__tbProbe').textContent='CEEXPORT '+((es.indexOf('__ceFormats')>=0&&es.indexOf('exportCsv')>=0&&cs.indexOf('__ceCopyFallback')>=0)?'OK':'BAD');"],
+    expect: ["CEEXPORT OK"],
+    ref: "导出从当前 formats 完整明细生成（不再截断到 80 字、不再导历史表）；剪贴板不可用/被拒时走 textarea+execCommand 兜底并给出手动复制提示。",
   },
   {
     slug: "it/quoted-printable",

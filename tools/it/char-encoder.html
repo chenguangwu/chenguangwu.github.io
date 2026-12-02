@@ -333,6 +333,7 @@ function convert(){
     [(EN?'Code points':'码点数'), codePoints.length],
     [(EN?'Bytes':'字节数'), bytes.length + ' (UTF-8)'],
   ];
+  window.__ceFormats = formats;
 
   let html = '';
   for(const [name, val] of formats){
@@ -342,11 +343,27 @@ function convert(){
   __renderByteView(text, bytes);
   results.querySelectorAll('button').forEach((btn, i) => {
     btn.onclick = () => {
-      navigator.clipboard.writeText(formats[i][1]).then(() => {
+      __ceWriteText(formats[i][1], function(){
         btn.textContent = '✅'; setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy":"复制"), 1500);
       });
     };
   });
+}
+
+function __ceCopyFallback(text, btn){
+  var t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select();
+  var ok=false; try{ ok=!!document.execCommand('copy'); }catch(e){ ok=false; }
+  document.body.removeChild(t);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(ok&&btn){ btn.textContent='✅'; setTimeout(()=>btn.textContent=en?"Copy":"复制",1500); }
+  else if(!ok){ alert(en?'Copy failed, please select and copy manually':'复制失败，请手动选择复制'); }
+}
+function __ceWriteText(text, done){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(function(){ __ceCopyFallback(text, null); });
+  } else {
+    __ceCopyFallback(text, null);
+  }
 }
 
 function escapeHtml(s){
@@ -388,7 +405,9 @@ function __renderByteView(text, bytes){
   }
   h+='</tbody></table></div>'
     +'<div style="padding:8px 12px;font-size:11.5px;color:var(--text-muted,#666);border-top:1px solid var(--border,#e5e7eb);">'
-    +(en?'Total '+bi+' UTF-8 bytes · ASCII chars = 1 byte, CJK = 3 bytes (UTF-8) · Continuation bytes start with 10':'共 '+bi+' 个 UTF-8 字节 · ASCII 字符占 1 字节、常用汉字占 3 字节（UTF-8）· 续字节以 10 开头')
+    +(trunc
+      ?(en?'Shown rows account for '+bi+' UTF-8 bytes; full text = '+bytes.length+' UTF-8 bytes · ASCII chars = 1 byte, CJK = 3 bytes (UTF-8) · Continuation bytes start with 10':'已展示部分对应 '+bi+' 个 UTF-8 字节；全文共 '+bytes.length+' 个 UTF-8 字节 · ASCII 字符占 1 字节、常用汉字占 3 字节（UTF-8）· 续字节以 10 开头')
+      :(en?'Total '+bi+' UTF-8 bytes · ASCII chars = 1 byte, CJK = 3 bytes (UTF-8) · Continuation bytes start with 10':'共 '+bi+' 个 UTF-8 字节 · ASCII 字符占 1 字节、常用汉字占 3 字节（UTF-8）· 续字节以 10 开头'))
     +'</div></div>';
   box.innerHTML=h;
 }
@@ -397,7 +416,8 @@ function copyAll(){
   const vals = document.querySelectorAll('.format-card .val');
   if(!vals.length) return;
   const text = Array.from(vals).map(v => v.previousElementSibling.textContent + ': ' + v.textContent).join('\n');
-  navigator.clipboard.writeText(text).then(() => alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copied all results":"已复制全部结果")));
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  __ceWriteText(text, function(){ alert(en?"Copied all results":"已复制全部结果"); });
 }
 
 function clearAll(){
@@ -520,17 +540,25 @@ function __char_encoderExtras(){
     __char_encoderRender(keys,rk,en);
 }
 function __char_encoderExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#char_encoderTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__char_encoderSnap(); var keys=Object.keys(snap);
-            if(keys.length>12) keys=keys.slice(0,12);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __char_encoderRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#char_encoderTable','char-encoder.csv'); } catch(e){}
+    if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var formats=window.__ceFormats||[];
+    var rows=formats.map(function(f){ return [String(f[0]==null?'':f[0]), String(f[1]==null?'':f[1])]; });
+    if(!rows.length){
+        // 无当前结果时回退到历史表，避免导出空文件
+        try{
+            var box=document.querySelector('#char_encoderTable');
+            if(box&&box.querySelector('tr')){
+                box.querySelectorAll('tr').forEach(function(tr){
+                    var cells=Array.prototype.map.call(tr.querySelectorAll('th,td'),function(td){return (td.textContent||'').trim();});
+                    if(cells.length) rows.push(cells);
+                });
+            }
+        }catch(e){}
+    }
+    if(!rows.length) return;
+    var head=[en?'Format':'格式',en?'Value':'值'];
+    try{ TBKit.util.exportCsv('char-encoder.csv', [head].concat(rows)); }catch(e){}
 }
 function __char_encoderPresets(){
     if (typeof TBKit === 'undefined') return;
