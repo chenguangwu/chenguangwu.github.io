@@ -225,24 +225,27 @@
 function fmt(n,d){d=d==null?2:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function calc(){
   const rows=document.getElementById("lines").value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
-  const items=[];
-  rows.forEach(s=>{
-    const p=s.split(/[,，\s]+/).map(v=>parseFloat(v.trim())).filter(v=>!isNaN(v));
-    if(p.length>=2){const len=p[0],cnt=p[1];if(len>0&&cnt>=0)items.push({len,cnt});}
+  const items=[]; const bad=[];
+  rows.forEach((s,ri)=>{
+    const parts=s.split(/[,，\s]+/).filter(v=>v.trim()!=='');
+    const len=parts.length?parseFloat(parts[0]):NaN,cnt=parts.length>1?parseFloat(parts[1]):NaN;
+    if(parts.length<2||!isFinite(len)||!isFinite(cnt)||len<=0||cnt<0||!Number.isInteger(cnt)){bad.push(ri+1);return;}
+    items.push({len,cnt});
   });
-  if(!items.length){document.getElementById("res").innerHTML='<p>请按「测线长度(m),节理条数」每行一条录入</p>';return;}
-  let html='',sumLen=0,sumCnt=0;
+  if(!items.length){document.getElementById("res").innerHTML='<p>请按「测线长度(m),节理条数」每行一条录入（长度 &gt;0，条数为非负整数）</p>';return;}
+  let html=bad.length?`<p style="color:var(--danger);">第 ${bad.join('、')} 行格式无效，已忽略。</p>`:'';
+  let sumLen=0,sumCnt=0;
   items.forEach((it,i)=>{
-    const lam=it.cnt/it.len,gap=it.cnt>0?(it.len/it.cnt):0;
+    const lam=it.cnt/it.len,gap=it.cnt>0?(it.len/it.cnt):'—';
     sumLen+=it.len;sumCnt+=it.cnt;
-    html+=`<p>测线 ${i+1}：长 ${fmt(it.len,1)} m / ${it.cnt} 条 → 线密度 <strong>${fmt(lam,2)}</strong> 条/m，平均间距 <strong>${fmt(gap,2)}</strong> m/条</p>`;
+    html+=`<p>测线 ${i+1}：长 ${fmt(it.len,1)} m / ${it.cnt} 条 → 线密度 <strong>${fmt(lam,2)}</strong> 条/m，平均间距 <strong>${typeof gap==='number'?fmt(gap,2):gap}</strong> m/条</p>`;
   });
   const lamAll=sumLen>0?(sumCnt/sumLen):0;
-  const gapAll=sumCnt>0?(sumLen/sumCnt):0;
+  const gapAll=sumCnt>0?(sumLen/sumCnt):'—';
   const __g2=html+
     `<p style="margin-top:8px;">合计：测线总长 <strong>${fmt(sumLen,1)}</strong> m，节理总数 <strong>${sumCnt}</strong> 条</p>`+
     `<p>总体线密度：<strong style="color:var(--primary);">${fmt(lamAll,2)}</strong> 条/m</p>`+
-    `<p>总体平均间距：<strong style="color:var(--primary);">${fmt(gapAll,2)}</strong> m/条</p>`;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    `<p>总体平均间距：<strong style="color:var(--primary);">${typeof gapAll==='number'?fmt(gapAll,2):gapAll}</strong> m/条</p>`;document.getElementById("res").innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 calc();
 function copyResult(){ToolBox.copyText(document.getElementById("res").innerText);}

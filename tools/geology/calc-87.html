@@ -181,25 +181,31 @@ var lastResult='';
 function calc(){
   var bg=parseFloat(document.getElementById('bg').value);
   var an=parseFloat(document.getElementById('an').value);
-  var sd=parseFloat(document.getElementById('sd').value);
+  var sdRaw=document.getElementById('sd').value.trim();
+  var sdBlank=sdRaw==='';
+  var sd=parseFloat(sdRaw);
   function setInv(el,inv){if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
   setInv(document.getElementById('bg'),isNaN(bg)||bg<=0);
   setInv(document.getElementById('an'),isNaN(an)||an<0);
-  if(isNaN(bg)||bg<=0||isNaN(an)){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效的背景值（&gt;0）与异常值</div>';return;}
+  setInv(document.getElementById('sd'),!sdBlank&&(isNaN(sd)||sd<0));
+  if(isNaN(bg)||bg<=0||isNaN(an)||an<0){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效的背景值（&gt;0）与异常值（≥0）</div>';return;}
+  if(!sdBlank&&(isNaN(sd)||sd<0)){lastResult='';document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">标准差须 ≥0；若不掌握可留空，则不计算异常下限与强度。</div>';return;}
   var ac=an/bg;
-  var threshold=bg+2*(isNaN(sd)?0:sd);
-  var strength=an/threshold;
+  var threshold=sdBlank?null:bg+2*sd;
+  var strength=threshold==null?null:an/threshold;
   var enrich=an/bg;
   var isAnom=ac>1?'正异常':(ac<1?'负异常':'无明显异常');
-  var level = strength>=2?'强异常':(strength>=1.5?'中异常':(strength>=1?'弱异常':'背景范围'));
+  var level = strength==null?'—（缺标准差，未评强度）':(strength>=2?'强异常':(strength>=1.5?'中异常':(strength>=1?'弱异常':'背景范围')));
+  var thresholdTxt=threshold==null?'—':threshold.toFixed(2);
+  var strengthTxt=strength==null?'—':strength.toFixed(3);
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+ac.toFixed(3)+'</div><div class="label">衬度系数 Ac</div></div>'+
     '<div class="data-card"><div class="num">'+enrich.toFixed(3)+'</div><div class="label">富集系数</div></div>'+
-    '<div class="data-card"><div class="num">'+threshold.toFixed(2)+'</div><div class="label">异常下限 T (μg/g)</div></div>'+
-    '<div class="data-card"><div class="num">'+strength.toFixed(3)+'</div><div class="label">异常强度</div></div>'+
+    '<div class="data-card"><div class="num">'+thresholdTxt+'</div><div class="label">异常下限 T (μg/g)</div></div>'+
+    '<div class="data-card"><div class="num">'+strengthTxt+'</div><div class="label">异常强度</div></div>'+
     '</div>'+
     '<div class="info-box" style="margin-top:8px;">判定结论：<strong>'+isAnom+' · '+level+'</strong></div>';
-  lastResult='化探异常衬度计算\n背景值 B = '+bg+' μg/g\n异常值 C = '+an+' μg/g\n标准差 σ = '+(isNaN(sd)?'未填':sd)+' μg/g\n衬度系数 Ac = '+ac.toFixed(3)+'\n异常下限 T = '+threshold.toFixed(2)+' μg/g\n异常强度 = '+strength.toFixed(3)+'\n判定：'+isAnom+' · '+level;
+  lastResult='化探异常衬度计算\n背景值 B = '+bg+' μg/g\n异常值 C = '+an+' μg/g\n标准差 σ = '+(sdBlank?'未填':sd)+' μg/g\n衬度系数 Ac = '+ac.toFixed(3)+'\n异常下限 T = '+(threshold==null?'未计算（缺标准差）':threshold.toFixed(2)+' μg/g')+'\n异常强度 = '+(strength==null?'未计算（缺标准差）':strength.toFixed(3))+'\n判定：'+isAnom+' · '+level;
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}

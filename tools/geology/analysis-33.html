@@ -221,6 +221,7 @@ S-03,7.6,7.5</textarea>
 <!-- /注意事项区块 -->
 </div>
 <script>
+function escText(t){return String(t).replace(/[<>&"]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];});}
 function calc(){
 var dataEl=document.getElementById("data"),limEl=document.getElementById("lim");
 var lim=parseFloat(limEl.value);
@@ -233,6 +234,8 @@ var p=s.split(/[,，\t ]+/);
 if(p.length<3){rejected.push({no:idx+1,text:s,reason:'列数不足，需「样品编号,基本分析值,检查分析值」'});return;}
 var a=parseFloat(p[1]),b=parseFloat(p[2]);
 if(isNaN(a)||isNaN(b)||!isFinite(a)||!isFinite(b)){rejected.push({no:idx+1,text:s,reason:'分析值不是有效数字'});return;}
+if(a<0||b<0){rejected.push({no:idx+1,text:s,reason:'分析值不能为负'});return;}
+if((a+b)===0){rejected.push({no:idx+1,text:s,reason:'两值之和为 0，相对偏差分母为 0，无法计算'});return;}
 arr.push({name:p[0],a:a,b:b});
 });
 var limBad=!isFinite(lim)||lim<=0;
@@ -240,8 +243,7 @@ limEl.classList.toggle('input-error',limBad);
 dataEl.classList.toggle('input-error',rejected.length>0);
 if(limBad){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 请输入有效的允许相对偏差限（%）后再计算。</p>';document.getElementById("analysis_33Table").innerHTML='';return;}
 if(rejected.length){
-function esc(t){return t.replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});}
-var rowsHtml=rejected.map(function(r){return '<li>第 '+r.no+' 行：<code>'+esc(r.text)+'</code>　原因：'+r.reason+'</li>';}).join('');
+var rowsHtml=rejected.map(function(r){return '<li>第 '+r.no+' 行：<code>'+escText(r.text)+'</code>　原因：'+r.reason+'</li>';}).join('');
 document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 数据无效：'+rejected.length+' 行无法解析，已接受 '+arr.length+' 行、拒绝 '+rejected.length+' 行。请修正后重新计算。</p><ul style="font-size:13px;color:var(--danger);">'+rowsHtml+'</ul><p style="font-size:13px;color:var(--text-muted);">存在无效行时不输出批次合格结论。</p>';
 document.getElementById("analysis_33Table").innerHTML='';
 return;
@@ -250,18 +252,18 @@ if(!arr.length){document.getElementById("res").innerHTML='<p>请输入至少一�
 var sum=0,mx=null,over=0;
 arr.forEach(function(o){
 var avg=(o.a+o.b)/2;
-var rd=avg!==0?Math.abs(o.a-o.b)/avg*100:0;
+var rd=Math.abs(o.a-o.b)/avg*100;
 o.rd=rd; sum+=rd;
 if(rd>lim)over++;
 if(mx===null||rd>mx.rd)mx=o;
 });
 var n=arr.length,mean=sum/n,rate=(n-over)/n*100,rows='';
 arr.forEach(function(o){
-rows+='<tr><td>'+o.name+'</td><td>'+o.a.toFixed(2)+'</td><td>'+o.b.toFixed(2)+'</td><td>'+o.rd.toFixed(2)+'%</td><td>'+(o.rd>lim?'超差':'合格')+'</td></tr>';
+rows+='<tr><td>'+escText(o.name)+'</td><td>'+o.a.toFixed(2)+'</td><td>'+o.b.toFixed(2)+'</td><td>'+o.rd.toFixed(2)+'%</td><td>'+(o.rd>lim?'超差':'合格')+'</td></tr>';
 });
 const __g2='<p>检查项数：<strong>'+n+'</strong>　允许限：<strong>'+lim.toFixed(2)+'%</strong></p>'+
 '<p>平均相对偏差：<strong style="color:var(--primary);">'+mean.toFixed(2)+'%</strong></p>'+
-'<p>最大相对偏差：<strong>'+mx.rd.toFixed(2)+'%</strong>（样品 <strong>'+mx.name+'</strong>）</p>'+
+'<p>最大相对偏差：<strong>'+mx.rd.toFixed(2)+'%</strong>（样品 <strong>'+escText(mx.name)+'</strong>）</p>'+
 '<p>超差项数：<strong>'+over+'</strong>　内检合格率：<strong>'+rate.toFixed(2)+'%</strong></p>'+
 '<p>批次判定：<strong>'+(rate>=90?'合格':'不合格')+'</strong></p>'+
 '<p style="font-size:13px;color:var(--text-muted);">相对偏差按 RD = |A−B| ÷ [(A+B)÷2] ×100% 计算；合格率 ≥90% 判为批次合格，超差项应复检。</p>'+

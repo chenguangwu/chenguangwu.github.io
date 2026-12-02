@@ -316,18 +316,38 @@ function calcRQD() {
   let sumTotal = 0;
   let countValid = 0;
   let countAll = 0;
+  let hasEntry = false;
+  const Lmm = L * 1000;
+  const invalid = [];
 
-  inputs.forEach(inp => {
-    const v = (parseFloat(inp.value) || 0) * factor;
-    if (v > 0) {
-      sumTotal += v;
-      countAll++;
-      if (v >= threshold) {
-        sumValid += v;
-        countValid++;
-      }
+  inputs.forEach((inp, idx) => {
+    const raw = inp.value.trim();
+    if (raw === '') return;
+    const n = parseFloat(raw);
+    if (isNaN(n) || n < 0) { invalid.push('第 ' + (idx + 1) + ' 段'); return; }
+    hasEntry = true;
+    const v = n * factor;
+    if (v > Lmm) { invalid.push('第 ' + (idx + 1) + ' 段超长'); return; }
+    sumTotal += v;
+    countAll++;
+    if (v >= threshold) {
+      sumValid += v;
+      countValid++;
     }
   });
+
+  if (invalid.length) {
+    ToolBox.setResult('result', '<p class="tip-error">存在无效或超长岩芯段：' + invalid.join('、') + '，请核对后再评价。</p>');
+    return;
+  }
+  if (!hasEntry) {
+    ToolBox.setResult('result', '<p class="tip-error">请至少录入一段岩芯长度。</p>');
+    return;
+  }
+  if (sumTotal > Lmm + 1e-6) {
+    ToolBox.setResult('result', '<p class="tip-error">岩芯段总长超过钻孔进尺，请核对进尺与各段长度。</p>');
+    return;
+  }
 
   const rqd = (sumValid / (L * 1000)) * 100;
   const grade = gradeRQD(rqd);
