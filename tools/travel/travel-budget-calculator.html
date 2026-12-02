@@ -103,7 +103,7 @@
       "name": "餐饮含人数吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "餐饮按「每人每天×天数」算，不重复乘人数；交通/住宿等多为整笔。"
+        "text": "餐饮按「每人每天 × 人数 × 天数」算；交通/住宿等多为整笔。"
       }
     },
     {
@@ -181,7 +181,7 @@
         <input type="number" id="accommodation" value="500" min="0" oninput="calc()" placeholder="如 500">
       </div>
       <div class="budget-item">
-        <label for="food">🍽️ 餐饮/天</label>
+        <label for="food">🍽️ 餐饮/人/天</label>
         <input type="number" id="food" value="200" min="0" oninput="calc()" placeholder="如 200">
       </div>
       <div class="budget-item">
@@ -232,11 +232,11 @@
 <li>人均/日均</li>
 <li>占比可视化</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">5 天 2 人</div><div class="dd-ex-body">交通 3000＋住宿 400×5=2000＋餐饮 150×5=750＋门票 800＋购物 1000＋应急 500=8050 元；人均 4025，日均 805。餐饮占比 750÷8050≈9.3%。</div></div>
+<div class="dd-example"><div class="dd-ex-title">5 天 2 人</div><div class="dd-ex-body">交通 3000＋住宿 400×5=2000＋餐饮 150×2×5=1500＋门票 800＋购物 1000＋应急 500=8800 元；人均 4400，日均 880。餐饮占比 1500÷8800≈17.0%。</div></div>
 <div class="dd-example"><div class="dd-ex-title">调高购物</div><div class="dd-ex-body">购物改 3000 后总 10050，饼图实时变；可看哪项超支再减。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>餐饮含人数吗？</dt><dd>餐饮按「每人每天×天数」算，不重复乘人数；交通/住宿等多为整笔。</dd>
+<dt>餐饮含人数吗？</dt><dd>餐饮按「每人每天 × 人数 × 天数」算；交通/住宿等多为整笔。</dd>
 <dt>有占比图吗？</dt><dd>六项各算 v÷total×100 <a class="term-link" href="/tools/life/percentage-calculator.html">百分比</a>，渲染条形/饼图。</dd>
 </dl>
 </div>
@@ -283,7 +283,7 @@
 </div>
 <script>
 const colors = ['#42a5f5','#66bb6a','#ffa726','#ef5350','#ab47bc','#26c6da'];
-function fmt(n){return '¥ ' + Math.round(n).toLocaleString('zh-CN');}
+function fmt(n){return '¥ ' + Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function calc(){
   const daysRaw=document.getElementById('days').value.trim();
   const peopleRaw=document.getElementById('people').value.trim();
@@ -314,6 +314,12 @@ function calc(){
   const total=transport+hotel+food+tickets+shopping+emergency;
   const perPerson=total/people;
   const perDay=perPerson/days;
+  if(![hotel,food,total,perPerson,perDay].every(isFinite)){
+    document.getElementById('totalAmount').textContent='—';
+    document.getElementById('perDay').textContent='金额超出可计算范围，请调小各项费用后重试。';
+    document.getElementById('breakdown').innerHTML='';
+    return;
+  }
   const en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   const __g1=fmt(total);document.getElementById('totalAmount').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2= en ? `${fmt(perPerson)} per person, ${fmt(perDay)} per day` : `人均 ${fmt(perPerson)}，每天 ${fmt(perDay)}`;document.getElementById('perDay').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -329,6 +335,7 @@ function calc(){
     <div class="pct-bar"><div class="pct-fill" style="width:${pct}%;background:${colors[i]}"></div></div>`;
   });
   html+=`<div class="breakdown-row"><span>${en?'Total':'总计'}</span><span>${fmt(total)}</span></div>`;
+  html+=`<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${en?'Amounts are kept at two decimals; per-person figures are computed from raw totals, so individual splits may differ by a few cents.':'金额按两位小数展示；人均由原始总额计算，各人分摊可能相差几分钱。'}</p>`;
   const __g3=html;document.getElementById('breakdown').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 calc();
