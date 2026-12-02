@@ -140,7 +140,7 @@
     <h2 data-zh="🔄 红酒酒精度换算">Wine Alcohol Converter</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="比重法计算酒精度，支持 SG/Brix/Plato 互转">Estimate wine alcohol by volume from original and final specific gravity, Brix or Plato using the Balling formula, and convert among the three concentration units.</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">白利度/柏拉图度转比重：SG ≈ 1 + (度数 ÷ 258.6 − (度数 ÷ 258.2)²)；由比重反解度数用迭代，初值 (SG − 1) × 260，每轮按差值 × 200 修正且下限取 0，|差值| &lt; 0.00001 或 20 轮后停止。比重 ≤ 1 的酒液已含酒精，密度受酒精影响，纯糖溶液模型不反推 Brix/Plato，记为不适用（—），残糖需折光仪读数并做酒精修正或化验测得。酒精度——Balling 公式 ABV = 76.08 × (OG − FG) ÷ (1.775 − OG) × (FG ÷ 0.794)；简化公式 ABV = (OG − FG) × 131.25。等级：&lt; 5% 低酒精度、&lt; 12% 中酒精度、&lt; 15% 标准红酒、&lt; 20% 加强酒、≥ 20% 高酒精度；各单位按物理区间校验：SG 0.900–1.200、Brix/Plato 0–30，越界提示并清除旧结果，OG 不应低于 FG</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">白利度/柏拉图度转比重：SG ≈ 1 + (度数 ÷ 258.6 − (度数 ÷ 258.2)²)；由比重反解度数用迭代，初值 (SG − 1) × 260，每轮按差值 × 200 修正且下限取 0，|差值| &lt; 0.00001 或 20 轮后停止。比重 ≤ 1 的酒液已含酒精，密度受酒精影响，纯糖溶液模型不反推 Brix/Plato，记为不适用（—），残糖需折光仪读数并做酒精修正或化验测得。酒精度——Balling 公式 ABV = 76.08 × (OG − FG) ÷ (1.775 − OG) × (FG ÷ 0.794)；简化公式 ABV = (OG − FG) × 131.25。等级：&lt; 5% 低酒精度、&lt; 12% 中酒精度、&lt; 15% 标准红酒、&lt; 20% 加强酒、≥ 20% 高酒精度；各单位按物理区间校验：SG 0.900–1.200、Brix/Plato 0–30，越界或留空提示并清除旧结果（空串按未填写处理，不当作 0 °Brix；数值 0 为合法输入），OG 不应低于 FG</div>
       <div class="formula-desc tb-bi"><span class="t-zh">输入发酵前后比重（SG）或 Brix、Plato 值，按 Balling 公式估算红酒酒精度，并支持三种浓度单位互相转换，用于家酿与酿造过程的糖醇监测</span><span class="t-en">Estimate wine ABV from original and final gravity, Brix or Plato values</span></div>
     </div>
 
@@ -354,9 +354,8 @@ function switchMode(mode) {
   document.getElementById('mode-convert').style.display = mode === 'sg' ? 'block' : 'none';
 }
 
-// 单位转SG
+// 单位转SG（调用前已完成空串/有限数校验；空串不得在这里被 ||0 当成 0 °Brix 参与换算）
 function toSG(val, unit) {
-  val = parseFloat(val) || 0;
   if (unit === 'sg') return val;
   // Brix/Plato 近似转 SG
   // SG ≈ 1 + (val/258.6 - (val/258.2)^2)
@@ -401,21 +400,34 @@ function __wineRangeErr(val, unit, roleZh, roleEn) {
   return null;
 }
 
-function calcABV() {
-  var ogVal = parseFloat(document.getElementById('og-input').value);
-  var ogUnit = document.getElementById('og-unit').value;
-  var fgVal = parseFloat(document.getElementById('fg-input').value);
-  var fgUnit = document.getElementById('fg-unit').value;
+// 读取原始串：空串按「未填写」单独拦截（0 是合法输入，不得与空串混淆）；非有限数值另行提示
+function __wineReadRaw(id, roleZh, roleEn) {
+  var raw = String(document.getElementById(id).value).trim();
+  if (raw === '') {
+    return { err: __wineEn() ? 'Please enter ' + roleEn + '.' : '请填写' + roleZh + '。' };
+  }
+  var v = Number(raw);
+  if (!isFinite(v)) {
+    return { err: __wineEn() ? roleEn + ' must be a finite number.' : roleZh + '须为有限数值。' };
+  }
+  return { v: v };
+}
 
-  var err = __wineRangeErr(ogVal, ogUnit, '原汁比重 OG', 'OG');
-  if (!err) err = __wineRangeErr(fgVal, fgUnit, '发酵后比重 FG', 'FG');
+function calcABV() {
+  var ogUnit = document.getElementById('og-unit').value;
+  var fgUnit = document.getElementById('fg-unit').value;
+  var ogR = __wineReadRaw('og-input', '原汁比重 OG', 'OG');
+  var fgR = __wineReadRaw('fg-input', '发酵后比重 FG', 'FG');
+
+  var err = ogR.err || __wineRangeErr(ogR.v, ogUnit, '原汁比重 OG', 'OG');
+  if (!err) err = fgR.err || __wineRangeErr(fgR.v, fgUnit, '发酵后比重 FG', 'FG');
   if (err) {
     document.getElementById('abv-result').innerHTML = '<p style="color:var(--danger);">' + err + '</p>';
     return;
   }
 
-  var og = toSG(ogVal, ogUnit);
-  var fg = toSG(fgVal, fgUnit);
+  var og = toSG(ogR.v, ogUnit);
+  var fg = toSG(fgR.v, fgUnit);
 
   if (og < fg) {
     document.getElementById('abv-result').innerHTML = '<p style="color:var(--danger);">' + (__wineEn() ? 'Original gravity should not be lower than final gravity; check OG/FG and their units.' : '发酵前比重不应低于发酵后比重，请检查 OG/FG 数值或所选单位。') + '</p>';
@@ -460,16 +472,16 @@ function calcABV() {
 }
 
 function convertUnit() {
-  var val = parseFloat(document.getElementById('conv-val').value);
   var from = document.getElementById('conv-from').value;
+  var vr = __wineReadRaw('conv-val', '输入值', 'Value');
 
-  var err = __wineRangeErr(val, from, '输入值', 'Value');
+  var err = vr.err || __wineRangeErr(vr.v, from, '输入值', 'Value');
   if (err) {
     document.getElementById('conv-result').innerHTML = '<p style="color:var(--danger);">' + err + '</p>';
     return;
   }
 
-  var sg = toSG(val, from);
+  var sg = toSG(vr.v, from);
   var brix = sgToBrix(sg);
 
   var html = '<div class="stat-grid">';
