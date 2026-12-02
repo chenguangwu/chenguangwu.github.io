@@ -170,7 +170,7 @@
       <div class="input-row">
         <div>
           <label for="convDirection">换算方向（以所选一侧为准）</label>
-          <select id="convDirection" onchange="calc()">
+          <select id="convDirection" onchange="syncConvertInputs();calc()">
             <option value="owf">owf% → g/L</option>
             <option value="gl">g/L → owf%</option>
           </select>
@@ -188,11 +188,11 @@
       </div>
       <div class="input-row">
         <div>
-          <label for="owf">染料 owf%（%）</label>
+          <label for="owf" id="owfLabel">染料 owf%（%）</label>
           <input type="number" id="owf" value="3" step="0.1" min="0" oninput="calc()" placeholder="如 3">
         </div>
         <div>
-          <label for="concGl">或浓度（g/L）</label>
+          <label for="concGl" id="glLabel">或浓度（g/L）</label>
           <input type="number" id="concGl" value="0" step="0.1" min="0" oninput="calc()" placeholder="如 0">
         </div>
       </div>
@@ -324,6 +324,7 @@ function switchTab(tab, btn){
   document.getElementById('tabCalc').classList.remove('active');
   document.getElementById('tabConvert').classList.remove('active');
   document.getElementById('tab' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  if(tab==='convert') syncConvertInputs();
   calc();
 }
 
@@ -340,6 +341,16 @@ function getNum(id,label,required,allowZero){
   var v=Number(raw);
   if(!isFinite(v)||(!allowZero&&v===0))return {ok:false,msg:label+(allowZero?'须为非负数值':'须大于 0')};
   return {ok:true,v:v};
+}
+
+function syncConvertInputs(){
+  var dir=document.getElementById('convDirection').value;
+  var owfOn=dir==='owf';
+  var owfEl=document.getElementById('owf'),glEl=document.getElementById('concGl');
+  owfEl.disabled=!owfOn; glEl.disabled=owfOn;
+  owfEl.readOnly=!owfOn; glEl.readOnly=owfOn;
+  document.getElementById('owfLabel').textContent=owfOn?'染料 owf%（%）':'染料 owf%（%，计算结果只读）';
+  document.getElementById('glLabel').textContent=owfOn?'或浓度（g/L，计算结果只读）':'或浓度（g/L）';
 }
 
 function calc(){
@@ -425,6 +436,8 @@ function calcConvert(){
     dyeAmountG=resultGl*totalLiquor;
     resultOwf=dyeAmountG/1000/f.v*100;
   }
+  if(direction==='owf'){ document.getElementById('concGl').value=resultGl.toFixed(2); }
+  else { document.getElementById('owf').value=resultOwf.toFixed(2); }
   var statHtml='<div class="stat-card"><div class="val">'+ToolBox.formatNumber(dyeAmountG,1)+'g</div><div class="lbl">染料用量</div></div>'
     +'<div class="stat-card"><div class="val">'+resultGl.toFixed(2)+'g/L</div><div class="lbl">浓度(g/L)</div></div>'
     +'<div class="stat-card"><div class="val">'+resultOwf.toFixed(2)+'%</div><div class="lbl">owf%</div></div>'
@@ -454,6 +467,7 @@ function copyResult(){
   ToolBox.copyText(text, i18nText('msg483'));
 }
 
+syncConvertInputs();
 calc();
 </script>
 
@@ -477,7 +491,7 @@ calc();
     </a>
     <a href="dye-mixer.html" class="related-tool-card">
       <span class="rt-icon">🧮</span>
-      <span class="rt-info"><span class="rt-name">染料配比计算器</span><span class="rt-desc">输入目标颜色的 CMYK 或 RGB 值，计算各组分染料的混合比例与用量，并可保存配方，用于纺织印染…</span></span>
+      <span class="rt-info"><span class="rt-name">染料配比计算器</span><span class="rt-desc">手动选择预设染料并调整相对份额，按织物重量、染色浓度与浴比计算各染料及元明粉、纯碱等助剂用量；…</span></span>
     </a>
     <a href="estimate-dosage-fabric-qty.html" class="related-tool-card">
       <span class="rt-icon">📐</span>
