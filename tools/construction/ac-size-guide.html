@@ -358,7 +358,7 @@ function calcAC() {
     failAC('层高须为大于 0 的正数（标准层高 2.8 m，留空时按默认 2.8 m 计）');
     return;
   }
-  if (winCount < 0) {
+  if (winCount < 0 || !Number.isInteger(winCount)) {
     failAC('窗户数量不能为负数，请检查输入');
     return;
   }
@@ -382,25 +382,22 @@ function calcAC() {
   /* 推荐匹数 (向上取整到合适匹数)；超出表内最大容量时不再兜底选最大机型 */
   var maxW = HP_TABLE[HP_TABLE.length - 1].w;
   var overRange = totalW > maxW;
-  var recHP = null;
+  var recHP = null, recIdx = -1;
   if (!overRange) {
     for (var i = 0; i < HP_TABLE.length; i++) {
       if (HP_TABLE[i].w >= totalW * 0.95) {
         recHP = HP_TABLE[i];
+        recIdx = i;
         break;
       }
     }
   }
 
-  /* 备选方案 */
+  /* 备选方案：取推荐机型下一档；仅当小一档容量仍能覆盖需求的 85% 时作为备选 */
   var altHP = null;
-  if (recHP && totalW > recHP.w * 0.85) {
-    for (var j = HP_TABLE.length - 1; j >= 0; j--) {
-      if (HP_TABLE[j].w >= totalW * 0.85) {
-        altHP = j > 0 ? HP_TABLE[j - 1] : null;
-        break;
-      }
-    }
+  if (recIdx > 0) {
+    var candHP = HP_TABLE[recIdx - 1];
+    if (candHP.w >= totalW * 0.85) altHP = candHP;
   }
 
   var usageLabel = {living:'客厅/起居室', bedroom:'卧室', office:'办公室', server:'机房'};
