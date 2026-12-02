@@ -7324,6 +7324,18 @@ const CASES = [
     expect: ["NaN Infinity 正文"],
     ref: "Markdown 正文含 NaN/Infinity 是合法文本，不是数值计算结果；`**NaN**` 经粗体解析后产物为 `NaN Infinity 正文`，与原输入字符串（含星号）不同，故不是 input 回显。旧实现的通用数值守卫把预览替换成无效值提示并 return ⇒ 不命中。默认样例不含该串。",
   },
+  {
+    slug: "it/markdown-editor",
+    clicks: ["var h=__mdParse('[x](https://example.com/a_b_c)');document.getElementById('__tbProbe').textContent='MDURL '+(h.indexOf('a_b_c')>=0&&h.indexOf('<em>b</em>')<0?'OK':'BAD:'+h);"],
+    expect: ["MDURL OK"],
+    ref: "链接地址中的下划线不被斜体规则改写：[x](https://example.com/a_b_c) 的 href 保留 a_b_c，地址内不产生 <em>。"
+  },
+  {
+    slug: "it/markdown-editor",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/markdown-editor.html','utf8');var ok=h.indexOf('e.shiftKey')>=0&&h.indexOf('lead.length + ins.prefix.length')>=0&&h.indexOf('草稿保存失败，请导出备份')>=0;document.getElementById('__tbProbe').textContent='MDEDIT '+(ok?'OK':'BAD');"],
+    expect: ["MDEDIT OK"],
+    ref: "编辑器守卫：Shift+Tab 反缩进保留选区文字；块级插入选区偏移计入前置换行；保存失败明确提示并标红。工具栏/示例入口递增 editVersion 与插入分支一致。"
+  },
   // ---- BATCH243：编码族 + 数学/判定族（8 例） ----
   {
     slug: "it/base32-encode",

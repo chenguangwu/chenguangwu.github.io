@@ -757,6 +757,18 @@
       return '\x00IC' + idx + '\x00';
     });
 
+    // 提取链接/图片地址占位，避免后续强调（_x_/*x*）规则改写 URL 中的下划线/星号
+    var linkUrls = [];
+    html = html.replace(/\]\(([^)]+)\)/g, function(m, url) {
+      var idx = linkUrls.length;
+      linkUrls.push(url);
+      return '](\x00LU' + idx + '\x00)';
+    });
+    function luUrl(ph) {
+      var mm = /\x00LU(\d+)\x00/.exec(ph);
+      return mm ? linkUrls[Number(mm[1])] : ph;
+    }
+
     // 标题（h6 到 h1，避免优先级冲突）
     html = html.replace(/^######\s+(.+)$/gm, '<h6>$1</h6>');
     html = html.replace(/^#####\s+(.+)$/gm, '<h5>$1</h5>');
@@ -788,14 +800,14 @@
 
     // 图片 ![alt](url)
     html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, function(m, alt, url) {
-      var u = safeUrl(url, true);
+      var u = safeUrl(luUrl(url), true);
       if (!u) return escAttr(alt);
       return '<img src="' + escAttr(u) + '" alt="' + escAttr(alt) + '">';
     });
 
     // 链接 [text](url)
     html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, function(m, text, url) {
-      var u = safeUrl(url, false);
+      var u = safeUrl(luUrl(url), false);
       if (!u) return text;
       return '<a href="' + escAttr(u) + '" target="_blank" rel="noopener">' + text + '</a>';
     });
@@ -1096,7 +1108,11 @@
         var statusEl = document.getElementById('saveStatus');
         statusEl.textContent = '草稿已自动保存';
         statusEl.style.color = 'var(--success)';
-      } catch(e) {}
+      } catch(e) {
+        var failEl = document.getElementById('saveStatus');
+        failEl.textContent = '草稿保存失败，请导出备份';
+        failEl.style.color = 'var(--danger)';
+      }
     }, 500);
   }
 
@@ -1114,6 +1130,7 @@
 
   window.loadExample = function() {
     editor.value = EXAMPLE_MD;
+    editVersion++;
     updatePreview();
     autoSave();
   };
@@ -1156,22 +1173,20 @@
       end = start;
     }
 
-    var insertText = ins.prefix + text + ins.suffix;
-
-    // 块级元素：如果是块级且不在行首，加换行
-    if (ins.block && start > 0 && editor.value[start - 1] !== '\n') {
-      insertText = '\n' + insertText;
-    }
+    // 块级元素：如果是块级且不在行首，前置换行；选区起点需把该换行计入偏移
+    var lead = (ins.block && start > 0 && editor.value[start - 1] !== '\n') ? '\n' : '';
+    var insertText = lead + ins.prefix + text + ins.suffix;
 
     editor.value = editor.value.substring(0, start) + insertText + editor.value.substring(end);
 
     // 选中插入的文本部分
-    var selectStart = start + ins.prefix.length;
+    var selectStart = start + lead.length + ins.prefix.length;
     var selectEnd = selectStart + text.length;
     editor.selectionStart = selectStart;
     editor.selectionEnd = selectEnd;
     editor.focus();
 
+    editVersion++;
     debouncedUpdate();
     autoSave();
   };
@@ -1309,15 +1324,28 @@
     statusEl.style.color = 'var(--warning)';
   });
 
-  // 支持 Tab 缩进
+  // 支持 Tab 缩进 / Shift+Tab 反缩进；保留选区文字，不再用空格覆盖选中内容
   editor.addEventListener('keydown', function(e) {
     if (e.key === 'Tab') {
       e.preventDefault();
       var start = this.selectionStart;
       var end = this.selectionEnd;
-      this.value = this.value.substring(0, start) + '  ' + this.value.substring(end);
+      var value = this.value;
+      if (start === end) {
+        this.value = value.substring(0, start) + '  ' + value.substring(end);
+        this.selectionStart = this.selectionEnd = start + 2;
+      } else {
+        var sel = value.substring(start, end);
+        var lines = sel.split('\n');
+        var changed = e.shiftKey
+          ? lines.map(function(l){ return l.replace(/^ {1,2}/, ''); })
+          : lines.map(function(l){ return '  ' + l; });
+        var next = changed.join('\n');
+        this.value = value.substring(0, start) + next + value.substring(end);
+        this.selectionStart = start;
+        this.selectionEnd = start + next.length;
+      }
       editVersion++;
-      this.selectionStart = this.selectionEnd = start + 2;
       debouncedUpdate();
       autoSave();
     }
