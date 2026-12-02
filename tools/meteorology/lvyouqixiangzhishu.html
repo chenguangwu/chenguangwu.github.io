@@ -196,9 +196,14 @@
 <script>
 var lastResult='';
 function getNum(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function __lvRaw(id){var e=document.getElementById(id);return e?String(e.value||'').trim():'';}
 function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
 function calc(){
-  var T=getNum('t'),RH=clamp(getNum('rh'),0,100),V=Math.max(0,getNum('v')),UV=Math.max(0,getNum('uv'));
+  var rt=__lvRaw('t'),rr=__lvRaw('rh'),rv=__lvRaw('v'),ru=__lvRaw('uv');
+  var nT=Number(rt),nRH=Number(rr),nV=Number(rv),nUV=Number(ru);
+  if(rt===''||rr===''||rv===''||ru===''||!isFinite(nT)||!isFinite(nRH)||!isFinite(nV)||!isFinite(nUV)){ToolBox.setResult('res','<p style="color:var(--danger)">请填写温度、湿度、风速与紫外线指数后再计算。</p>');return;}
+  if(nRH<0||nRH>100||nV<0||nUV<0){ToolBox.setResult('res','<p style="color:var(--danger)">湿度须在 0–100%，风速与紫外线指数不得为负。</p>');return;}
+  var T=nT,RH=nRH,V=nV,UV=nUV;
   // 各分项得分 (0-100)
   var sT=100-Math.abs(T-22)*3.5;
   var sRH=100-Math.abs(RH-55)*0.9;
@@ -238,10 +243,13 @@ function resetAll(){document.getElementById('t').value=22;document.getElementByI
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
 function saveHistory(){
   try{
-    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    var T=getNum('t'),RH=clamp(getNum('rh'),0,100),V=Math.max(0,getNum('v')),UV=Math.max(0,getNum('uv'));
+    var rt=__lvRaw('t'),rr=__lvRaw('rh'),rv=__lvRaw('v'),ru=__lvRaw('uv');
+    var nT=Number(rt),nRH=Number(rr),nV=Number(rv),nUV=Number(ru);
+    if(rt===''||rr===''||rv===''||ru===''||!isFinite(nT)||!isFinite(nRH)||!isFinite(nV)||!isFinite(nUV)||nRH<0||nRH>100||nV<0||nUV<0)return;
+    var T=nT,RH=nRH,V=nV,UV=nUV;
     var idx=0.35*clamp(100-Math.abs(T-22)*3.5,0,100)+0.20*clamp(100-Math.abs(RH-55)*0.9,0,100)+0.20*clamp(100-Math.abs(V-3)*6,0,100)+0.25*clamp(100-UV*9,0,100);
     var lv=idx>=80?'极适宜':idx>=65?'适宜':idx>=50?'一般':idx>=35?'不太适宜':'不适宜';
+    var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var data={summary:'旅游指数 '+idx.toFixed(0)+' '+lv,detail:'T='+T+'°C RH='+RH+'% V='+V+'m/s UV='+UV,
       vals:[['t',document.getElementById('t').value],['rh',document.getElementById('rh').value],['v',document.getElementById('v').value],['uv',document.getElementById('uv').value]]};
     data.time=new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});

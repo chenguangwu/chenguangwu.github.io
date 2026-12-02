@@ -89,6 +89,12 @@ const CASES = [
     ref: "独立复算：T31/RH80/V6/UV9。sT=100-|31-22|·3.5=68.5→68；sRH=100-|80-55|·0.9=77.5→78；sV=100-|6-3|·6=82；sUV=100-9·9=19；idx=0.35·68+0.20·78+0.20·82+0.25·19=60.6→61→一般；UV9→紫外线很强。默认 T22/RH55/V3/UV4→高分/适宜。"
   },
   {
+    slug: "meteorology/lvyouqixiangzhishu",
+    inputs: { t: "22", rh: "150", v: "3", uv: "4" },
+    expect: ["湿度须在 0–100%，风速与紫外线指数不得为负。"],
+    ref: "RH=150 越界：旧被 clamp 到 100 仍出完整适宜度与建议；新增守卫后应提示、不计算、不记历史。"
+  },
+  {
     slug: "meteorology/nongyeqixiangjianyi",
     inputs: { t: "26", p: "15", gdd: "900", crop: "wheat" },
     expect: ["不适宜(高温)", "1300 尚缺积温"],
@@ -165,6 +171,12 @@ const CASES = [
     inputs: {"obs": "30", "norm": "25", "sd": "2", "unit": "℃"},
     expect: ["标准化距平 σ： 2.50", "距平百分率 20.0%"],
     ref: "独立复算：obs30/norm25/sd2。距平=5.00℃；距平百分率=5/25·100=20.0%；σ=5/2=2.50→显著偏强。默认 obs26.8/norm24.2/sd1.1→σ2.36/百分率10.7%。已剔除默认也可能命中的『显著偏强』。"
+  },
+  {
+    slug: "meteorology/analysis-31",
+    inputs: {"obs": "5", "norm": "0", "sd": "2", "unit": "mm"},
+    expect: ["不适用（常年平均为 0，距平百分率无定义）"],
+    ref: "常年平均=0：距平百分率分母为零，旧显示 0.0%；应判不适用并说明原因。"
   },
   {
     slug: "meteorology/analysis-tide",
