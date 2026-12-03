@@ -352,11 +352,22 @@ function syncAnglePreset(){
   if(a) a.addEventListener('input', syncAnglePreset);
   syncAnglePreset();
 })();
+function __irotClearStalePreview(msg){
+  var pv=document.getElementById('preview');
+  if(!pv) return;
+  pv.innerHTML='';
+  var p=document.createElement('p');
+  p.style.cssText='color:var(--danger);margin:8px 0;';
+  p.textContent='⚠ '+msg;
+  pv.appendChild(p);
+}
 function __irotAngleFail(msg){
+  var hadResult=!!lastURL;
   lastURL='';
   __irotStatus(msg, true);
   __irotBusy(false);
   __irotExportFail(msg);
+  if(hadResult) __irotClearStalePreview(msg);
 }
 function generate(){
   if(!origImg){ alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Upload an image first":"请先上传图片")); return; }
@@ -385,7 +396,7 @@ function generate(){
   const canvas = document.createElement('canvas');
   canvas.width = outW; canvas.height = outH;
   const ctx = canvas.getContext('2d');
-  if(!ctx){ __irotAngleFail(__designEn()?'Canvas 2D is unavailable in this browser.':'当前浏览器无法创建画布。'); return; }
+  if(!ctx){ __irotAngleFail(__designEn()?'Canvas 2D is unavailable in this browser. Try another browser or resize the image and retry.':'当前浏览器无法创建画布，请更换浏览器或缩小图片后重试。'); return; }
   try {
     // 默认保留透明背景：透明 PNG 旋转后透明通道不再被拍平成白底（不可逆缺陷修复）
     ctx.translate(canvas.width/2, canvas.height/2);
@@ -396,8 +407,8 @@ function generate(){
     return;
   }
   try { lastURL = canvas.toDataURL('image/png'); }
-  catch (e) { lastURL=''; __irotExportFail((__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")) + (__designEn()?' Try a smaller image.':' 请尝试缩小图片。')); return; }
-  if(!lastURL || lastURL==='data:,'){ lastURL=''; __irotExportFail(__designEn()?'Export failed: the browser returned an empty image. Try a smaller image.':'导出失败：浏览器返回了空图片，请尝试缩小图片。'); return; }
+  catch (e) { var __had=!!lastURL; lastURL=''; var __msg=(__designEn()?'Export failed: ':'导出失败：') + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")) + (__designEn()?' Try a smaller image.':' 请尝试缩小图片。'); __irotExportFail(__msg); if(__had) __irotClearStalePreview(__msg); return; }
+  if(!lastURL || lastURL==='data:,'){ lastURL=''; var __msg2=__designEn()?'Export failed: the browser returned an empty image. Try a smaller image.':'导出失败：浏览器返回了空图片，请尝试缩小图片。'; __irotExportFail(__msg2); __irotClearStalePreview(__msg2); return; }
   lastIrotSig = __irotSig();
   __irotStatus(__designEn()?'Rotated. Copy or download the PNG result.':'旋转完成，可复制 Base64 或下载 PNG。');
   __irotBusy(false);
