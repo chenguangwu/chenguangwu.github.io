@@ -264,18 +264,21 @@
 </div>
 <script>
 function calc(){
+  var en=false;
+  try{ en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+  if(!en){ try{ en=/lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
   const focal = +document.getElementById('focal').value || 0;
   const aperture = +document.getElementById('aperture').value || 0;
   const coc = +document.getElementById('coc').value || 0;
   const distance = +document.getElementById('distance').value || 0;
   let html = '';
   if(!(focal>0 && aperture>0 && coc>0)){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">焦距、光圈与弥散圆都必须大于 0。</p>';
+    document.getElementById('result').innerHTML=en?'<p style="color:var(--danger);">Focal length, aperture and circle of confusion must all be greater than 0.</p>':'<p style="color:var(--danger);">焦距、光圈与弥散圆都必须大于 0。</p>';
     return;
   }
   const smm = distance*1000;
   if(!(smm > focal)){
-    const __g2='<p style="color:var(--danger);">对焦距离必须大于焦距，否则无法成像（当前 ' + distance + ' m ≤ 焦距 ' + (focal/1000) + ' m）。</p>';document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    const __g2='<p style="color:var(--danger);">'+(en?'Focus distance must be greater than focal length (currently '+distance+' m ≤ focal length '+(focal/1000)+' m).':'对焦距离必须大于焦距，否则无法成像（当前 ' + distance + ' m ≤ 焦距 ' + (focal/1000) + ' m）。')+'</p>';document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     return;
   }
   // 超焦距 H = f²/(N·c) + f（mm）；对焦在 H 时清晰范围从 H/2 到无穷远
@@ -284,14 +287,15 @@ function calc(){
   const __v1 = smm*(smm-focal)/(Hmm+smm-2*focal)/1000;
   // 远界限 Df = s(H−f)/(H−s) ⇒ 后景深 = Df − s = s(s−f)/(H−s)；s≥H 时远界限为无穷远
   const __v2 = (Hmm > smm) ? smm*(smm-focal)/(Hmm-smm)/1000 : Infinity;
-  html += `<p>超焦距：<strong style="font-size:18px;color:var(--primary);">${(Hmm/1000).toFixed(2)}</strong> m</p>`;
-  html += `<p>近景深：<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> m</p>`;
-  html += `<p>远景深：<strong style="font-size:18px;color:var(--primary);">${isFinite(__v2)?__v2.toFixed(2):'∞（无穷远）'}</strong> m</p>`;
-  html += `<p>总景深：<strong style="font-size:18px;color:var(--primary);">${isFinite(__v2)?(__v1+__v2).toFixed(2):'∞（无穷远）'}</strong> m</p>`;
+  const __inf = en?'∞ (infinity)':'∞（无穷远）';
+  html += `<p>${en?'Hyperfocal distance:':'超焦距：'}<strong style="font-size:18px;color:var(--primary);">${(Hmm/1000).toFixed(2)}</strong> m</p>`;
+  html += `<p>${en?'Near depth of field:':'近景深：'}<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> m</p>`;
+  html += `<p>${en?'Far depth of field:':'远景深：'}<strong style="font-size:18px;color:var(--primary);">${isFinite(__v2)?__v2.toFixed(2):__inf}</strong> m</p>`;
+  html += `<p>${en?'Total depth of field:':'总景深：'}<strong style="font-size:18px;color:var(--primary);">${isFinite(__v2)?(__v1+__v2).toFixed(2):__inf}</strong> m</p>`;
   const Dn = distance - __v1;
   const Df = isFinite(__v2) ? distance + __v2 : Infinity;
-  html += `<p>近界（相机到最近清晰点）：<strong style="font-size:18px;color:var(--primary);">${Dn.toFixed(2)}</strong> m</p>`;
-  html += `<p>远界（相机到最远清晰点）：<strong style="font-size:18px;color:var(--primary);">${isFinite(Df)?Df.toFixed(2):'∞（无穷远）'}</strong> m</p>`;
+  html += `<p>${en?'Near limit (camera to nearest sharp point):':'近界（相机到最近清晰点）：'}<strong style="font-size:18px;color:var(--primary);">${Dn.toFixed(2)}</strong> m</p>`;
+  html += `<p>${en?'Far limit (camera to farthest sharp point):':'远界（相机到最远清晰点）：'}<strong style="font-size:18px;color:var(--primary);">${isFinite(Df)?Df.toFixed(2):__inf}</strong> m</p>`;
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
