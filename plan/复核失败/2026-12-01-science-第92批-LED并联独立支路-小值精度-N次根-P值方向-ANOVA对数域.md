@@ -27,6 +27,7 @@
 ## 复核发现（固定快照 e8a036e0）
 
 - `tools/science/p-value-calculator.html:113,228` FAQ 和结构化数据仍无条件称双侧 p 值是单侧两倍；`tools/science/led-resistor-calculator.html:613,735,761` 并联理想均流的复制及导出仍标“实际工作电流”。详见同目录原卡；统计及工程结论需专业核验。
+- 本次静态核对：p 值文案仍在 `tools/science/p-value-calculator.html:113,228`；LED 主结果与复制、导出的矛盾当前位于 `tools/science/led-resistor-calculator.html:616,739,765`。未运行页面，统计及工程结论需专业核验。
 
 ## 归档说明（2026-12-03，p16 复核回迁）
 
