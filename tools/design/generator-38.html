@@ -249,53 +249,65 @@
 </div>
 <script>function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var TASK_EN={'生成':'generation','优化':'optimization','分析':'analysis','转写':'format conversion','审核':'consistency review'};
+  var FMT_EN={'分条列表':'bulleted list','表格':'table','JSON':'JSON','Markdown 小节':'Markdown sections'};
   var task=document.getElementById('task').value;
   var target=(document.getElementById('target').value||'').trim();
   var fmt=document.getElementById('format').value;
   var cons=(document.getElementById('constraint').value||'').trim();
   var cnt=Math.min(Math.max(parseInt(document.getElementById('cnt').value,10)||1,1),20);
   var consList=cons?cons.split(/[；;]/).map(function(s){return s.trim();}).filter(Boolean):[];
-  var role='资深产品/设计领域专家';
+  var role=en?'senior product and design expert':'资深产品/设计领域专家';
+  var taskEn=TASK_EN[task]||task;
+  var fmtEn=FMT_EN[fmt]||fmt;
   var items=[
-    {k:'角色',ok:true,v:'资深产品与设计领域专家'},
-    {k:'任务',ok:!!task,v:task?('对「'+(target||'（未填目标对象）')+'」执行【'+task+'】'):''},
-    {k:'上下文',ok:!!target,v:target?'对象：'+target:''},
-    {k:'输出格式',ok:!!fmt,v:fmt||''},
-    {k:'约束',ok:consList.length>0,v:consList.length?consList.join('；'):''}
+    {k:en?'Role':'角色',ok:true,v:role},
+    {k:en?'Task':'任务',ok:!!task,v:task?(en?'Run '+taskEn+' for "'+(target||'(target not filled)')+'"':'对「'+(target||'（未填目标对象）')+'」执行【'+task+'】'):''},
+    {k:en?'Context':'上下文',ok:!!target,v:target?(en?'Target: '+target:'对象：'+target):''},
+    {k:en?'Output format':'输出格式',ok:!!fmt,v:fmtEn||''},
+    {k:en?'Constraints':'约束',ok:consList.length>0,v:consList.length?consList.join(en?'; ':'；'):''}
   ];
   var score=items.filter(function(i){return i.ok;}).length/items.length*100;
   var prompt='';
-  prompt+='【角色】你是'+role+'。\n';
-  prompt+='【任务】对「'+(target||'【请补充目标对象】')+'」执行'+(task||'【请选择任务类型】')+'。\n';
-  prompt+='【输出格式】按'+(fmt||'【请选择输出格式】')+'输出 '+cnt+' 条，条与条之间不要重复语义。\n';
-  prompt+='【约束】'+(consList.length?consList.join('；')+'。':'无额外约束。')+'\n';
-  prompt+='【自检】输出前逐条核对：① 条数是否等于 '+cnt+'；② 是否满足上述全部约束；③ 是否给出可执行的下一步建议。\n';
-  prompt+='【禁用】不要输出与'+ (target||'目标对象') +'无关的通用套话。';
+  prompt+=en?'【Role】You are '+role+'.\n':'【角色】你是资深产品/设计领域专家。\n';
+  prompt+=en?'【Task】Run '+(taskEn||'【Please choose a task type】')+' for "'+(target||'【Please fill in the target】')+'".\n'
+            :'【任务】对「'+(target||'【请补充目标对象】')+'」执行'+(task||'【请选择任务类型】')+'。\n';
+  prompt+=en?'【Output format】Output '+cnt+' items as '+(fmtEn||'【Please choose an output format】')+', with no repeated meaning between items.\n'
+            :'【输出格式】按'+(fmt||'【请选择输出格式】')+'输出 '+cnt+' 条，条与条之间不要重复语义。\n';
+  prompt+=en?'【Constraints】'+(consList.length?consList.join('; ')+'.':'No extra constraints.')+'\n'
+            :'【约束】'+(consList.length?consList.join('；')+'。':'无额外约束。')+'\n';
+  prompt+=en?'【Self-check】Before answering, check each: ① is the count equal to '+cnt+'; ② do they meet all the constraints above; ③ do they give an actionable next step.\n'
+            :'【自检】输出前逐条核对：① 条数是否等于 '+cnt+'；② 是否满足上述全部约束；③ 是否给出可执行的下一步建议。\n';
+  prompt+=en?'【Forbidden】Do not output generic filler unrelated to '+(target||'the target')+'.'
+            :'【禁用】不要输出与'+ (target||'目标对象') +'无关的通用套话。';
   var rows='';
   items.forEach(function(i){
-    rows+='<tr><td>'+i.k+'</td><td>'+(i.ok?'✅ 已填':'⚠️ 缺失')+'</td><td>'+esc(i.v||'—')+'</td></tr>';
+    rows+='<tr><td>'+i.k+'</td><td>'+(i.ok?(en?'✅ Filled':'✅ 已填'):(en?'⚠️ Missing':'⚠️ 缺失'))+'</td><td>'+esc(i.v||'—')+'</td></tr>';
   });
   var miss=items.filter(function(i){return !i.ok;}).map(function(i){return i.k;});
-  var advice=miss.length? ('建议补齐：'+miss.join('、')+'。例：缺「'+miss[0]+'」时，模型只能按默认口径回答，结果常与预期不符。')
-                        : '五项要素齐备，可直接复制使用；若结果仍不理想，优先在「约束」里追加可量化条件（字数、条数、禁用词）。';
+  var advice=miss.length? (en?'Suggested additions: '+miss.join(', ')+'. Example: when "'+miss[0]+'" is missing, the model can only answer with default assumptions and the result often differs from expectations.'
+                        :'建议补齐：'+miss.join('、')+'。例：缺「'+miss[0]+'」时，模型只能按默认口径回答，结果常与预期不符。')
+                        : (en?'All five elements are present and ready to copy; if the result is still unsatisfactory, add quantifiable conditions to the "constraints" first (length, count, forbidden words).'
+                        :'五项要素齐备，可直接复制使用；若结果仍不理想，优先在「约束」里追加可量化条件（字数、条数、禁用词）。');
   var ref=[
-    ['角色','你是一位…','决定用词专业度与视角'],
-    ['任务','请生成 / 优化 / 分析…','一个提示词只做一件事'],
-    ['上下文','背景、受众、已知条件','界定信息边界，减少臆造'],
-    ['输出格式','分 3 条 / 表格 / JSON','决定结果能否直接复用'],
-    ['约束','≤12 字、禁感叹号、口语化','把「感觉」变成可校验条件']
+    (en?['Role','You are a…','Sets wording professionalism and viewpoint']:['角色','你是一位…','决定用词专业度与视角']),
+    (en?['Task','Please generate / optimize / analyze…','One prompt does one thing']:['任务','请生成 / 优化 / 分析…','一个提示词只做一件事']),
+    (en?['Context','Background, audience, known conditions','Defines the information boundary and reduces fabrication']:['上下文','背景、受众、已知条件','界定信息边界，减少臆造']),
+    (en?['Output format','3 items / table / JSON','Determines whether the result can be reused directly']:['输出格式','分 3 条 / 表格 / JSON','决定结果能否直接复用']),
+    (en?['Constraints','≤12 chars, no exclamation marks, casual tone','Turns "vibes" into checkable conditions']:['约束','≤12 字、禁感叹号、口语化','把「感觉」变成可校验条件'])
   ];
   var refRows='';
   ref.forEach(function(r){refRows+='<tr><td>'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+r[2]+'</td></tr>';});
   var h='<div class="data-grid" style="margin-bottom:10px;">'
-    +'<div class="data-card"><div class="num">'+score+'</div><div class="label">提示词完整度（满分 100）</div></div>'
-    +'<div class="data-card"><div class="num">'+items.filter(function(i){return i.ok;}).length+'/5</div><div class="label">已填写要素</div></div>'
-    +'<div class="data-card"><div class="num">'+cnt+'</div><div class="label">期望输出条数</div></div>'
+    +'<div class="data-card"><div class="num">'+score+'</div><div class="label">'+(en?'Prompt completeness (out of 100)':'提示词完整度（满分 100）')+'</div></div>'
+    +'<div class="data-card"><div class="num">'+items.filter(function(i){return i.ok;}).length+'/5</div><div class="label">'+(en?'Elements filled in':'已填写要素')+'</div></div>'
+    +'<div class="data-card"><div class="num">'+cnt+'</div><div class="label">'+(en?'Expected number of output items':'期望输出条数')+'</div></div>'
     +'</div>';
-  h+='<h3>一、可直接复制的提示词</h3><pre style="white-space:pre-wrap;background:var(--bg-active,#f5f5f5);padding:10px;border-radius:8px;font-size:12.5px;line-height:1.7;">'+esc(prompt)+'</pre>';
-  h+='<h3>二、五要素自检</h3><table><thead><tr><th>要素</th><th>状态</th><th>本次内容</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  h+='<h3>'+(en?'1. Ready-to-copy prompt':'一、可直接复制的提示词')+'</h3><pre style="white-space:pre-wrap;background:var(--bg-active,#f5f5f5);padding:10px;border-radius:8px;font-size:12.5px;line-height:1.7;">'+esc(prompt)+'</pre>';
+  h+='<h3>'+(en?'2. Self-check of the five elements':'二、五要素自检')+'</h3><table><thead><tr><th>'+(en?'Element':'要素')+'</th><th>'+(en?'Status':'状态')+'</th><th>'+(en?'Content this time':'本次内容')+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
   h+='<p style="font-size:12.5px;color:var(--text-muted);line-height:1.7;">'+advice+'</p>';
-  h+='<h3>三、五要素写法参考</h3><table><thead><tr><th>要素</th><th>写法示例</th><th>作用</th></tr></thead><tbody>'+refRows+'</tbody></table>';
+  h+='<h3>'+(en?'3. How to write the five elements':'三、五要素写法参考')+'</h3><table><thead><tr><th>'+(en?'Element':'要素')+'</th><th>'+(en?'Example':'写法示例')+'</th><th>'+(en?'Role':'作用')+'</th></tr></thead><tbody>'+refRows+'</tbody></table>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){ToolBox.copyText(document.getElementById('res').innerText);}
