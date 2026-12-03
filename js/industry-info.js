@@ -84,7 +84,7 @@ window.INDUSTRY_INFO = {
   'forestry'             : { name: '林业资源', icon: '🌲', hot: 200041 },
   'metallurgy'           : { name: '冶金材料', icon: '🔩', hot: 196562 },
   'music'                : { name: '音乐艺术', icon: '🎵', hot: 191950 },
-  'hr'                   : { name: '人力资源', icon: '👥', hot: 187680 },
+  'hr'                   : { name: '人力资源', icon: '👥', hot: 187682 },
   'clinical-lab'         : { name: '临床检验', icon: '🔬', hot: 186508 },
   'hvac'                 : { name: '暖通空调', icon: '❄️', hot: 184539 },
   'tcm-pharmacy'         : { name: '中药学', icon: '🌿', hot: 183878 },
