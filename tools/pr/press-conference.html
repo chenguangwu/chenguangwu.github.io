@@ -335,7 +335,7 @@ function moveStep(i,dir){
 function updateStep(i,field,val){
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(__en?'⚠ Please fill in the required input parameters':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
   if(!steps[i]||typeof field==='undefined')return;
   steps[i][field]=field==='dur'?val:val;
   render();
@@ -384,6 +384,7 @@ function durNum(s){
 function dayTag(min,startMin){var off=Math.floor(min/1440)-Math.floor(startMin/1440);return off>0?'（+'+off+'天）':'';}
 function formatTimeWithOffset(min,startMin){return formatTime(min)+dayTag(min,startMin);}
 function render(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var startRaw=String(document.getElementById('startTime').value||'');
   var startMissing=startRaw==='';
   var startStr=startMissing?'14:00':startRaw;
@@ -391,12 +392,12 @@ function render(){
   var startMin=+parts[0]*60+ +parts[1];
   var curMin=startMin;
   var totalMin=0,durErrs=[];
-  steps.forEach(function(s,i){var n=durNum(s);if(n===null){durErrs.push('第 '+(i+1)+' 个环节「'+ToolBox.escHtml(s.title||'未命名')+'」时长须为 1–120 的整数（当前：'+ToolBox.escHtml(String(s.dur).trim()||'空')+'）');}else totalMin+=n;});
-  if(durErrs.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+durErrs.join('；')+'。请修正后再生成或导出。</p>';document.getElementById('flowList').innerHTML='<p style="text-align:center;color:var(--text-muted);">流程时间表暂不可用</p>';return;}
+  steps.forEach(function(s,i){var n=durNum(s);if(n===null){durErrs.push(en?'Step '+(i+1)+' "'+ToolBox.escHtml(s.title||'Untitled')+'" duration must be an integer 1–120 (current: '+ToolBox.escHtml(String(s.dur).trim()||'empty')+')':'第 '+(i+1)+' 个环节「'+ToolBox.escHtml(s.title||'未命名')+'」时长须为 1–120 的整数（当前：'+ToolBox.escHtml(String(s.dur).trim()||'空')+'）');}else totalMin+=n;});
+  if(durErrs.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+durErrs.join(en?';':'；')+(en?'. Please fix before generating or exporting.':'。请修正后再生成或导出。')+'</p>';document.getElementById('flowList').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Schedule unavailable':'流程时间表暂不可用')+'</p>';return;}
 
   if(steps.length===0){
-    const __h2='<p style="text-align:center;color:var(--text-muted);">请添加流程环节</p>';document.getElementById('result').innerHTML=__h2;
-    const __h3='<p style="text-align:center;color:var(--text-muted);padding:20px;">暂无流程，请选择类型或添加环节</p>';document.getElementById('flowList').innerHTML=__h3;
+    const __h2='<p style="text-align:center;color:var(--text-muted);">'+(en?'Add schedule steps first':'请添加流程环节')+'</p>';document.getElementById('result').innerHTML=__h2;
+    const __h3='<p style="text-align:center;color:var(--text-muted);padding:20px;">'+(en?'No schedule yet; choose a type or add steps':'暂无流程，请选择类型或添加环节')+'</p>';document.getElementById('flowList').innerHTML=__h3;
     return;
   }
 
@@ -405,25 +406,25 @@ function render(){
     curMin+=durNum(s);
     var endStr=formatTimeWithOffset(curMin,startMin);
     return '<div class="flow-item">'+
-      '<div class="flow-time"><div class="hm">'+timeStr+'</div><div class="dur">'+s.dur+'分钟</div></div>'+
+      '<div class="flow-time"><div class="hm">'+timeStr+'</div><div class="dur">'+s.dur+(en?' min':' 分钟')+'</div></div>'+
       '<div class="flow-content">'+
         '<div class="flow-title">'+(i+1)+'. '+ToolBox.escHtml(s.title)+'</div>'+
         '<div class="flow-desc">'+ToolBox.escHtml(s.desc)+'</div>'+
-        '<div class="flow-desc" style="margin-top:4px;">👤 '+ToolBox.escHtml(s.person)+' | 结束：'+endStr+'</div>'+
+        '<div class="flow-desc" style="margin-top:4px;">👤 '+ToolBox.escHtml(s.person)+' | '+(en?'End:':'结束：')+endStr+'</div>'+
       '</div>'+
     '</div>';
   }).join('');
 
   var endTime=formatTimeWithOffset(curMin,startMin);
 
-  const __h4=(startMissing?'<p class="tip-error">开始时间未设置，时间表暂按 14:00 占位；请填写开始时间后再使用导出。</p>':'')+'<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+(startMissing?'未设置':startStr)+'</div><div class="lbl">开始时间</div></div>'+
-    '<div class="stat-card"><div class="val">'+endTime+'</div><div class="lbl">结束时间</div></div>'+
-    '<div class="stat-card"><div class="val">'+totalMin+'</div><div class="lbl">总时长(分)</div></div>'+
-    '<div class="stat-card"><div class="val">'+steps.length+'</div><div class="lbl">环节数</div></div>'+
+  const __h4=(startMissing?'<p class="tip-error">'+(en?'Start time not set; the schedule falls back to 14:00. Fill in the start time before exporting.':'开始时间未设置，时间表暂按 14:00 占位；请填写开始时间后再使用导出。')+'</p>':'')+'<div class="stat-grid">'+
+    '<div class="stat-card"><div class="val">'+(startMissing?(en?'Not set':'未设置'):startStr)+'</div><div class="lbl">'+(en?'Start time':'开始时间')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+endTime+'</div><div class="lbl">'+(en?'End time':'结束时间')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+totalMin+'</div><div class="lbl">'+(en?'Total duration (min)':'总时长(分)')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+steps.length+'</div><div class="lbl">'+(en?'Steps':'环节数')+'</div></div>'+
     '</div>';document.getElementById('result').innerHTML=__h4;
 
-  const __h5='<h3>流程时间表</h3>'+flowHTML;document.getElementById('flowList').innerHTML=__h5;
+  const __h5='<h3>'+(en?'Schedule':'流程时间表')+'</h3>'+flowHTML;document.getElementById('flowList').innerHTML=__h5;
 }
 
 function formatTime(min){
