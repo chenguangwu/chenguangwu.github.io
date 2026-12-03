@@ -252,9 +252,10 @@
   if(__r){var __t=document.getElementById('wedding_car_routeTable');if(__t)__t.innerHTML='';}
   return __r;
 }
-function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+function __tbInputGuardCore(_ids,_labels,_labelsEn){
+  var __en=__carIsEn();
+  var __TPL=__en?'Please fill in "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__en?'<p style="color:var(--danger)">⚠ "%s" is the denominator here and cannot be 0.</p>':'<p style="color:var(--danger)">⚠ 「%s」是本计算的分母，不能为 0。</p>';
   var _vals=[],_firstBad=-1;
   var _REQ=['departTime', 'carCount'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -271,7 +272,7 @@ function __tbInputGuardCore(_ids,_labels){
   }
   if(_firstBad>=0){
     var _bad=_firstBad;
-    var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
+    var _lbl=(__en&&_labelsEn&&_labelsEn[_bad])||(_labels&&_labels[_bad])||_ids[_bad];
     var __msg=__TPL.replace('%s',_lbl);
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
@@ -296,7 +297,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return (__en?'<p style="color:var(--danger)">⚠ Input cannot be all 0: at least one non-zero value is required, otherwise the calculation is meaningless.</p>':'<p style="color:var(--danger)">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>');
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -307,28 +308,29 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 var stops=[
-  {name:'新郎家',dur:10,distance:0,drive:0},
-  {name:'新娘家',dur:40,distance:8,drive:0},
-  {name:'外景拍摄地',dur:30,distance:5,drive:0},
-  {name:'婚宴酒店',dur:0,distance:6,drive:0}
+  {name:'新郎家',nameEn:"groom's home",dur:10,distance:0,drive:0},
+  {name:'新娘家',nameEn:"bride's home",dur:40,distance:8,drive:0},
+  {name:'外景拍摄地',nameEn:'outdoor location',dur:30,distance:5,drive:0},
+  {name:'婚宴酒店',nameEn:'wedding banquet hotel',dur:0,distance:6,drive:0}
 ];
 var __weddingLastTrip=null;
 
 function renderStops(){
+  var en=__carIsEn();
   const __g1=stops.map(function(s,i){
     var isLast=i===stops.length-1;
     return '<div class="stop-item">'+
       '<div class="stop-num">'+(i+1)+'</div>'+
       '<div class="stop-info">'+
-        '<input type="text" value="'+ToolBox.escHtml(s.name)+'" placeholder="地点名称" data-i18n-ph="ph.carRoute.location" data-i18n-aria="ph.carRoute.location" oninput="updateStop('+i+',\'name\',this.value)" aria-label="Location name">'+
+        '<input type="text" value="'+ToolBox.escHtml(en?(s.nameEn||s.name):s.name)+'" placeholder="地点名称" data-i18n-ph="ph.carRoute.location" data-i18n-aria="ph.carRoute.location" oninput="updateStop('+i+',\'name\',this.value)" aria-label="Location name">'+
         (isLast?'':
           '<div style="display:flex;gap:8px;">'+
-            '<div style="flex:1;"><input type="number" value="'+s.dur+'" placeholder="停留分钟" data-i18n-ph="ph.carRoute.stay" data-i18n-aria="ph.carRoute.stay" min="0" style="font-size:12px;" oninput="updateStop('+i+',\'dur\',this.value)" aria-label="Stay minutes"><label style="font-size:11px;">停留(分)</label></div>'+
-            '<div style="flex:1;"><input type="number" value="'+s.distance+'" placeholder="距下站（km）" data-i18n-ph="ph.carRoute.distance" data-i18n-aria="ph.carRoute.distance" min="0" style="font-size:12px;" oninput="updateStop('+i+',\'distance\',this.value)" aria-label="距下站公里数"><label style="font-size:11px;">距下站(km)</label></div>'+
-            '<div style="flex:1;"><input type="number" value="'+(s.drive||0)+'" placeholder="预计行驶分" min="0" style="font-size:12px;" oninput="updateStop('+i+',\'drive\',this.value)" aria-label="预计行驶分"><label style="font-size:11px;">预计行驶(分，0=按车速算)</label></div>'+
+            '<div style="flex:1;"><input type="number" value="'+s.dur+'" placeholder="停留分钟" data-i18n-ph="ph.carRoute.stay" data-i18n-aria="ph.carRoute.stay" min="0" style="font-size:12px;" oninput="updateStop('+i+',\'dur\',this.value)" aria-label="Stay minutes"><label style="font-size:11px;">'+(en?'Stop (min)':'停留(分)')+'</label></div>'+
+            '<div style="flex:1;"><input type="number" value="'+s.distance+'" placeholder="距下站（km）" data-i18n-ph="ph.carRoute.distance" data-i18n-aria="ph.carRoute.distance" min="0" style="font-size:12px;" oninput="updateStop('+i+',\'distance\',this.value)" aria-label="距下站公里数"><label style="font-size:11px;">'+(en?'To next (km)':'距下站(km)')+'</label></div>'+
+            '<div style="flex:1;"><input type="number" value="'+(s.drive||0)+'" placeholder="预计行驶分" min="0" style="font-size:12px;" oninput="updateStop('+i+',\'drive\',this.value)" aria-label="预计行驶分"><label style="font-size:11px;">'+(en?'Est. drive (min, 0 = use speed)':'预计行驶(分，0=按车速算)')+'</label></div>'+
           '</div>'
         )+
-        (stops.length>2?'<button type="button" class="btn danger" style="padding:4px 10px;font-size:11px;margin-top:4px;" onclick="removeStop('+i+')">删除</button>':'')+
+        (stops.length>2?'<button type="button" class="btn danger" style="padding:4px 10px;font-size:11px;margin-top:4px;" onclick="removeStop('+i+')">'+(en?'Remove':'删除')+'</button>':'')+
       '</div>'+
     '</div>'+
     (isLast?'':'<div class="route-line"></div>');
@@ -347,7 +349,7 @@ function updateStop(i,field,val){
 
 function addStop(){
   var lastIdx=stops.length-1;
-  stops.splice(lastIdx,0,{name:'经停点'+lastIdx,dur:20,distance:3,drive:0});
+  stops.splice(lastIdx,0,{name:(__carIsEn()?'Waypoint ':'经停点')+lastIdx,dur:20,distance:3,drive:0});
   renderStops();
   try{ calc(); }catch(e){}
 }
@@ -359,11 +361,12 @@ function removeStop(i){
 }
 
 function calc(){
-    var __ig=__tbInputGuard(['departTime', 'carCount'],["出发时间", "婚车数量"]);if(__ig){const __g2=__ig;__weddingLastTrip=null;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
+  var en=__carIsEn();
+    var __ig=__tbInputGuard(['departTime', 'carCount'],["出发时间", "婚车数量"],['Departure time','Number of cars']);if(__ig){const __g2=__ig;__weddingLastTrip=null;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
 var departStr=document.getElementById('departTime').value||'07:00';
   var carRaw=String(document.getElementById('carCount').value==null?'':document.getElementById('carCount').value).trim();
   var carCount=Number(carRaw);
-  if(!Number.isInteger(carCount)||carCount<1||carCount>20){__weddingLastTrip=null;document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 婚车数量须为 1–20 的整数。</p>';return;}
+  if(!Number.isInteger(carCount)||carCount<1||carCount>20){__weddingLastTrip=null;document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Number of cars must be an integer from 1 to 20.':'婚车数量须为 1–20 的整数。')+'</p>';return;}
   var parts=departStr.split(':');
   var curMin=+parts[0]*60+ +parts[1];
   var speedRaw=String(document.getElementById('avgSpeed').value==null?'':document.getElementById('avgSpeed').value).trim();
@@ -371,10 +374,10 @@ var departStr=document.getElementById('departTime').value||'07:00';
   var avgSpeed=speedRaw===''?NaN:parseFloat(speedRaw);
   var buffer=bufRaw===''?NaN:parseFloat(bufRaw);
   var routeErr=[];
-  if(!isFinite(avgSpeed)||avgSpeed<=0)routeErr.push('平均车速须为正数');
-  if(!isFinite(buffer)||buffer<0)routeErr.push('每段缓冲须为非负数');
-  stops.forEach(function(st,i){var nm=ToolBox.escHtml(st.name);if(!isFinite(st.distance)||st.distance<0)routeErr.push(nm+' 的距下站公里数须为非负数');if(!isFinite(st.dur)||st.dur<0)routeErr.push(nm+' 的停留分钟须为非负数');if(st.drive&&(!isFinite(st.drive)||st.drive<0))routeErr.push(nm+' 的预计行驶分钟须为非负数');});
-  if(routeErr.length){__weddingLastTrip=null;document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+routeErr.join('；')+'。</p>';return;}
+  if(!isFinite(avgSpeed)||avgSpeed<=0)routeErr.push(en?'Average speed must be positive':'平均车速须为正数');
+  if(!isFinite(buffer)||buffer<0)routeErr.push(en?'Buffer per segment must be non-negative':'每段缓冲须为非负数');
+  stops.forEach(function(st,i){var nm=ToolBox.escHtml(st.name);if(!isFinite(st.distance)||st.distance<0)routeErr.push(nm+(en?' distance to next stop must be non-negative':' 的距下站公里数须为非负数'));if(!isFinite(st.dur)||st.dur<0)routeErr.push(nm+(en?' stop duration must be non-negative':' 的停留分钟须为非负数'));if(st.drive&&(!isFinite(st.drive)||st.drive<0))routeErr.push(nm+(en?' estimated drive minutes must be non-negative':' 的预计行驶分钟须为非负数'));});
+  if(routeErr.length){__weddingLastTrip=null;document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+routeErr.join(en?'; ':'；')+'.</p>';return;}
 
   var timeline=[];
   var trip=[];
@@ -383,9 +386,9 @@ var departStr=document.getElementById('departTime').value||'07:00';
   var totalStopMin=0;
 
   for(var i=0;i<stops.length;i++){
-    var timeStr=formatTime(curMin);
-    timeline.push({name:stops[i].name,time:timeStr,type:'到达'});
-    var tripRow={seq:i+1,name:stops[i].name,arrive:timeStr,leave:'',stay:0,distance:0,driveMin:0,buffer:0};
+    var timeStr=formatTime(curMin,en);
+    timeline.push({name:stops[i].name,nameEn:stops[i].nameEn,time:timeStr,type:en?'Arrive':'到达'});
+    var tripRow={seq:i+1,name:stops[i].name,nameEn:stops[i].nameEn,arrive:timeStr,leave:'',stay:0,distance:0,driveMin:0,buffer:0};
 
     if(i<stops.length-1){
       var driveMin=stops[i].drive>0?Math.round(stops[i].drive):Math.round(stops[i].distance/avgSpeed*60);
@@ -400,8 +403,8 @@ var departStr=document.getElementById('departTime').value||'07:00';
         curMin+=stops[i].dur;
         totalStopMin+=stops[i].dur;
         tripRow.stay=stops[i].dur;
-        tripRow.leave=formatTime(curMin);
-        timeline.push({name:stops[i].name,time:formatTime(curMin),type:'出发（停留'+stops[i].dur+'分）'});
+        tripRow.leave=formatTime(curMin,en);
+        timeline.push({name:stops[i].name,nameEn:stops[i].nameEn,time:formatTime(curMin,en),type:(en?'Depart ('+stops[i].dur+'-min stop)':'出发（停留'+stops[i].dur+'分）')});
       }
       // 行驶
       curMin+=driveMin+buffer;
@@ -410,53 +413,55 @@ var departStr=document.getElementById('departTime').value||'07:00';
   }
 
   var totalMin=curMin-(+parts[0]*60+ +parts[1]);
-  var arriveTime=formatTime(curMin);
-  __weddingLastTrip={depart:formatTime(+parts[0]*60+ +parts[1]),arrive:arriveTime,totalMin:totalMin,rows:trip};
+  var arriveTime=formatTime(curMin,en);
+  __weddingLastTrip={depart:formatTime(+parts[0]*60+ +parts[1],en),arrive:arriveTime,totalMin:totalMin,rows:trip};
 
   const __g3='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+formatTime(curMin)+'</div><div class="lbl">到达时间</div></div>'+
-    '<div class="stat-card"><div class="val">'+totalDist.toFixed(1)+'</div><div class="lbl">总距离 km</div></div>'+
-    '<div class="stat-card"><div class="val">'+carCount+'</div><div class="lbl">婚车数量</div></div>'+
+    '<div class="stat-card"><div class="val">'+formatTime(curMin,en)+'</div><div class="lbl">'+(en?'Arrival time':'到达时间')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+totalDist.toFixed(1)+'</div><div class="lbl">'+(en?'Total distance km':'总距离 km')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+carCount+'</div><div class="lbl">'+(en?'Number of cars':'婚车数量')+'</div></div>'+
     '</div>'+
-    '<p>总耗时：<strong>'+formatDuration(totalMin)+'</strong>（行驶'+formatDuration(totalDriveMin)+' + 停留'+formatDuration(totalStopMin)+' + 缓冲'+formatDuration(buffer*(stops.length-1))+'）</p>'+
-    '<p>估算口径：平均车速 <strong>'+avgSpeed+' km/h</strong>，每段缓冲 <strong>'+buffer+' 分钟</strong>；已填逐段预计行驶分钟的路段优先用你的估时。</p>'+
-    (totalMin>180?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 路线较长，建议精简经停点或提前出发</div>':'')+
+    '<p>'+(en?'Total time: ':'总耗时：')+'<strong>'+formatDuration(totalMin,en)+'</strong>'+(en?' (':'（')+(en?'driving ':'行驶')+formatDuration(totalDriveMin,en)+(en?' + stops ':' + 停留')+formatDuration(totalStopMin,en)+(en?' + buffer ':' + 缓冲')+formatDuration(buffer*(stops.length-1),en)+(en?')':'）')+'</p>'+
+    '<p>'+(en?'Estimate basis: average speed <strong>':'估算口径：平均车速 <strong>')+avgSpeed+' km/h</strong>，'+(en?'buffer per segment <strong>':'每段缓冲 <strong>')+buffer+(en?'</strong> min; legs with a per-leg estimate use your estimate first.':'</strong> 分钟；已填逐段预计行驶分钟的路段优先用你的估时。')+'</p>'+
+    (totalMin>180?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ '+(en?'Route is long — trim waypoints or leave earlier.':'路线较长，建议精简经停点或提前出发')+'</div>':'')+
 
-    '<h3 style="margin-top:16px;">时间轴</h3>'+
+    '<h3 style="margin-top:16px;">'+(en?'Timeline':'时间轴')+'</h3>'+
     timeline.map(function(t,i){
-      return '<div class="step-line"><strong>'+t.time+'</strong> - '+t.type+'：'+ToolBox.escHtml(t.name)+'</div>';
+      return '<div class="step-line"><strong>'+t.time+'</strong> - '+t.type+(en?': ':'：')+ToolBox.escHtml(en?(t.nameEn||t.name):t.name)+'</div>';
     }).join('')+
 
-    '<h3 style="margin-top:16px;">婚车编队建议（按实际 '+carCount+' 辆生成）</h3>'+
-    (function(){var roles=['头车（主婚车）：新郎 + 伴郎','第二车：新娘父母','第三车：伴娘团','第四车：新郎父母'];var out='';for(var ci=0;ci<carCount;ci++){out+='<p>第'+(ci+1)+'车：'+(roles[ci]||'亲友/摄影车')+'</p>';}return out;})()+
-    '<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">车辆编号建议贴于车头，方便编队识别；以上为默认分工，可按实际人员调整</p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<h3 style="margin-top:16px;">'+(en?'Suggested wedding car order ':'婚车编队建议（按实际 ')+carCount+(en?' cars)':' 辆生成）')+'</h3>'+
+    (function(){var roles=en?['Lead car (main car): groom + groomsmen','Second car: bride\'s parents','Third car: bridesmaids','Fourth car: groom\'s parents']:['头车（主婚车）：新郎 + 伴郎','第二车：新娘父母','第三车：伴娘团','第四车：新郎父母'];var fallback=en?'relatives/photography car':'亲友/摄影车';var out='';for(var ci=0;ci<carCount;ci++){out+='<p>'+(en?'Car ':'第')+(ci+1)+(en?': ':'车：')+(roles[ci]||fallback)+'</p>';}return out;})()+
+    '<p style="margin-top:8px;font-size:12px;color:var(--text-muted);">'+(en?'Stick the car number on the front so the convoy is easy to identify; the split above is the default and can be adjusted to your actual people.':'车辆编号建议贴于车头，方便编队识别；以上为默认分工，可按实际人员调整')+'</p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
-function formatTime(min){
+function __carIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+function formatTime(min,en){
   var total=Math.round(Number(min));
   if(!isFinite(total)) total=0;
   if(total<0) total=0;
   var day=Math.floor(total/1440);
   var h=Math.floor((total%1440)/60);
   var m=total%60;
-  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(day>0?'（第'+(day+1)+'天）':'');
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+(day>0?(en?' (day '+(day+1)+')':'（第'+(day+1)+'天）'):'');
 }
 
-function formatDuration(min){
+function formatDuration(min,en){
   var total=Math.round(Number(min));
   if(!isFinite(total)||total<0) total=0;
   var h=Math.floor(total/60);
   var m=total%60;
-  if(h>0) return h+'时'+m+'分';
-  return m+'分';
+  if(h>0) return en?h+' h '+m+' min':h+'时'+m+'分';
+  return en?m+' min':m+'分';
 }
 
 function copyResult(){
+  var en=__carIsEn();
   try{ if(!__weddingLastTrip) calc(); }catch(e){}
-  if(!__weddingLastTrip||!__weddingLastTrip.rows||!__weddingLastTrip.rows.length){ try{ if(ToolBox&&ToolBox.toast) ToolBox.toast('当前没有可复制的有效路线，请先修正输入。'); }catch(e2){} return; }
-  var lines=['婚车路线 | 出发：'+__weddingLastTrip.depart+' | 到达：'+__weddingLastTrip.arrive+' | 总耗时：'+formatDuration(__weddingLastTrip.totalMin)];
+  if(!__weddingLastTrip||!__weddingLastTrip.rows||!__weddingLastTrip.rows.length){ try{ if(ToolBox&&ToolBox.toast) ToolBox.toast(en?'No valid route to copy yet; fix the input first.':'当前没有可复制的有效路线，请先修正输入。'); }catch(e2){} return; }
+  var lines=[(en?'Wedding car route | Departure: ':'婚车路线 | 出发：')+__weddingLastTrip.depart+(en?' | Arrival: ':' | 到达：')+__weddingLastTrip.arrive+(en?' | Total time: ':' | 总耗时：')+formatDuration(__weddingLastTrip.totalMin,en)];
   __weddingLastTrip.rows.forEach(function(r){
-    lines.push(r.seq+'. '+r.name+' 到达'+r.arrive+(r.leave?'，离开'+r.leave:'')+'；距下站'+r.distance+'km，行驶'+r.driveMin+'分，缓冲'+r.buffer+'分');
+    lines.push(r.seq+'. '+(en?(r.nameEn||r.name):r.name)+' '+(en?'arrive ':'到达')+r.arrive+(r.leave?(en?', leave ':'，离开')+r.leave:'')+(en?'; distance to next ':'；距下站')+r.distance+'km，'+(en?'drive ':'行驶')+r.driveMin+(en?' min, buffer ':'分，缓冲')+r.buffer+(en?' min':'分'));
   });
   ToolBox.copyText(lines.join('\n'), i18nText('msg280'));
 }

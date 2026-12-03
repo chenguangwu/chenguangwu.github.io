@@ -225,26 +225,28 @@
 </div>
 <script>
 var CATEGORIES=[
-  {name:'婚宴酒席',icon:'🍽️',pct:0.35},
-  {name:'婚纱礼服',icon:'👗',pct:0.10},
-  {name:'婚戒首饰',icon:'💎',pct:0.10},
-  {name:'婚礼布置',icon:'🌸',pct:0.12},
-  {name:'摄影摄像',icon:'📷',pct:0.06},
-  {name:'婚庆服务',icon:'💒',pct:0.08},
-  {name:'蜜月旅行',icon:'✈️',pct:0.10},
-  {name:'请柬伴手礼',icon:'💌',pct:0.04},
-  {name:'其他杂费',icon:'💰',pct:0.05}
+  {name:'婚宴酒席',nameEn:'Wedding banquet',icon:'🍽️',pct:0.35},
+  {name:'婚纱礼服',nameEn:'Wedding dress and attire',icon:'👗',pct:0.10},
+  {name:'婚戒首饰',nameEn:'Rings and jewelry',icon:'💎',pct:0.10},
+  {name:'婚礼布置',nameEn:'Decoration',icon:'🌸',pct:0.12},
+  {name:'摄影摄像',nameEn:'Photography and video',icon:'📷',pct:0.06},
+  {name:'婚庆服务',nameEn:'Wedding services',icon:'💒',pct:0.08},
+  {name:'蜜月旅行',nameEn:'Honeymoon',icon:'✈️',pct:0.10},
+  {name:'请柬伴手礼',nameEn:'Invitations and favors',icon:'💌',pct:0.04},
+  {name:'其他杂费',nameEn:'Miscellaneous',icon:'💰',pct:0.05}
 ];
+function __bdgIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 
 function renderItems(){
   var raw=String(document.getElementById('totalBudget').value==null?'':document.getElementById('totalBudget').value).trim();
   var total=raw===''?100000:Number(raw);
   if(!isFinite(total)||total<0) total=0;
+  var en=__bdgIsEn();
   const __g1=CATEGORIES.map(function(c,i){
     var amount=Math.round(total*c.pct);
     return '<div class="budget-item" id="item-'+i+'">'+
       '<span class="cat-icon">'+c.icon+'</span>'+
-      '<span class="cat-name">'+c.name+'</span>'+
+      '<span class="cat-name">'+(en?c.nameEn:c.name)+'</span>'+
       '<input type="number" class="cat-input" id="cat-'+i+'" value="'+amount+'" min="0" step="100" oninput="calc()" placeholder="e.g. '+amount+'">'+
       '<span class="cat-pct" id="pct-'+i+'">'+(c.pct*100).toFixed(0)+'%</span>'+
       '</div>';
@@ -252,28 +254,28 @@ function renderItems(){
 }
 
 function __need(){
-  var R=[['totalBudget','总预算'],['spent','已花费']];
-  return R.filter(function(p){var el=document.getElementById(p[0]);return !el||String(el.value).trim()==='';}).map(function(p){return p[1];});
+  var R=[['totalBudget','总预算','Total budget'],['spent','已花费','Spent']];
+  var en=__bdgIsEn();
+  return R.filter(function(p){var el=document.getElementById(p[0]);return !el||String(el.value).trim()==='';}).map(function(p){return en?p[2]:p[1];});
 }
 var __budgetValid=false,__budgetSummary='';
 function calc(){
   __budgetValid=false;__budgetSummary='';
   var miss=__need();
+  var __en=__bdgIsEn();
   if(miss.length){
-    var en=/^en/i.test(document.documentElement.lang||'');
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Please fill in ':'请填写 ')+miss.join(en?', ':'、')+(en?' before calculating.':' 后再计算')+'</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(__en?'Please fill in ':'请填写 ')+miss.join(__en?', ':'、')+(__en?' before calculating.':' 后再计算')+'</p>';
     return;
   }
-  var __en=/^en/i.test(document.documentElement.lang||'');
   function __readNum(id){var v=String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();return v===''?0:parseFloat(v);}
   var total=__readNum('totalBudget');
   var spent=__readNum('spent');
   var __neg=[];
-  if(!isFinite(total)||total<0)__neg.push('总预算（≥0）');
-  if(!isFinite(spent)||spent<0)__neg.push('已花费（≥0）');
+  if(!isFinite(total)||total<0)__neg.push(__en?'Total budget (≥0)':'总预算（≥0）');
+  if(!isFinite(spent)||spent<0)__neg.push(__en?'Spent (≥0)':'已花费（≥0）');
   CATEGORIES.forEach(function(c,i){
     var v=__readNum('cat-'+i);
-    if(!isFinite(v)||v<0)__neg.push(c.name+'（≥0）');
+    if(!isFinite(v)||v<0)__neg.push((__en?c.nameEn:c.name)+(__en?' (≥0)':'（≥0）'));
   });
   if(__neg.length){
     document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">⚠ '+(__en?'These amounts must be finite non-negative numbers: ':'以下金额须为有限非负数（允许 0）：')+__neg.join(__en?', ':'、')+'</p>';
@@ -296,9 +298,9 @@ function calc(){
       item.classList.remove('over');
     }
     if(amount>maxItem.amount){
-      maxItem={name:c.name,amount:amount};
+      maxItem={name:c.name,nameEn:c.nameEn,amount:amount};
     }
-    rows.push({name:c.name,icon:c.icon,amount:amount,pct:pct,expected:c.pct*100});
+    rows.push({name:c.name,nameEn:c.nameEn,icon:c.icon,amount:amount,pct:pct,expected:c.pct*100});
   });
 
   var remaining=total-spent;
@@ -310,26 +312,26 @@ function calc(){
   rows.sort(function(a,b){return b.amount-a.amount;});
 
   const __g3='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">¥'+ToolBox.formatNumber(total)+'</div><div class="lbl">总预算</div></div>'+
-    '<div class="stat-card"><div class="val">¥'+ToolBox.formatNumber(allocated)+'</div><div class="lbl">已分配</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:'+(remaining>=0?'var(--success)':'var(--danger)')+';">¥'+ToolBox.formatNumber(remaining)+'</div><div class="lbl">剩余</div></div>'+
+    '<div class="stat-card"><div class="val">¥'+ToolBox.formatNumber(total)+'</div><div class="lbl">'+(__en?'Total budget':'总预算')+'</div></div>'+
+    '<div class="stat-card"><div class="val">¥'+ToolBox.formatNumber(allocated)+'</div><div class="lbl">'+(__en?'Allocated':'已分配')+'</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+(remaining>=0?'var(--success)':'var(--danger)')+';">¥'+ToolBox.formatNumber(remaining)+'</div><div class="lbl">'+(__en?'Remaining':'剩余')+'</div></div>'+
     '</div>'+
     '<div class="progress-bar"><div class="progress-fill" style="width:'+Math.min(100,spentPct)+'%;background:'+(overBudget?'var(--danger)':'var(--gradient-primary)')+';"></div></div>'+
-    '<p style="font-size:12px;color:var(--text-muted);">'+(total>0?'已花费 '+spentPct.toFixed(1)+'% | 已分配 '+allocPct.toFixed(1)+'%':'总预算为 0：已花费与已分配比例不适用；超支/超分配金额仍按绝对值显示')+'</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);">'+(total>0?(__en?'Spent '+spentPct.toFixed(1)+'% | allocated '+allocPct.toFixed(1)+'%':'已花费 '+spentPct.toFixed(1)+'% | 已分配 '+allocPct.toFixed(1)+'%'):(__en?'Total budget is 0: spent and allocated percentages do not apply; overspend/overallocation still shown as absolute amounts.':'总预算为 0：已花费与已分配比例不适用；超支/超分配金额仍按绝对值显示'))+'</p>'+
 
-    (overBudget?'<div class="tip-box tip-error" style="margin-top:8px;">⚠️ 已超支 ¥'+ToolBox.formatNumber(spent-total)+'，建议控制开支</div>':'')+
-    (allocOver?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 分配总额超出预算 ¥'+ToolBox.formatNumber(allocated-total)+'，请调整分配</div>':'')+
+    (overBudget?'<div class="tip-box tip-error" style="margin-top:8px;">⚠️ '+(__en?'Overspent by ¥':'已超支 ¥')+ToolBox.formatNumber(spent-total)+(__en?', keep spending under control':'，建议控制开支')+'</div>':'')+
+    (allocOver?'<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ '+(__en?'Allocated total exceeds budget by ¥':'分配总额超出预算 ¥')+ToolBox.formatNumber(allocated-total)+(__en?', adjust the allocation':'，请调整分配')+'</div>':'')+
 
-    '<h3 style="margin-top:16px;">预算分配排行</h3>'+
+    '<h3 style="margin-top:16px;">'+(__en?'Budget allocation ranking':'预算分配排行')+'</h3>'+
     rows.map(function(r){
       var barW=r.pct==null?0:Math.min(100,r.pct);
-      return '<div class="bar-row"><span class="bar-lbl">'+r.icon+' '+r.name+'</span>'+
+      return '<div class="bar-row"><span class="bar-lbl">'+r.icon+' '+(__en?r.nameEn:r.name)+'</span>'+
         '<div class="bar-bg"><div class="bar-fill" style="width:'+barW+'%;">¥'+ToolBox.formatNumber(r.amount)+'</div></div></div>';
     }).join('')+
 
-    (maxItem.amount>0?'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">最大预算分配项：'+maxItem.name+'（¥'+ToolBox.formatNumber(maxItem.amount)+'）</p>':'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">当前预算为 0，暂无已分配预算项。</p>');
+    (maxItem.amount>0?'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">'+(__en?'Largest allocated item: ':'最大预算分配项：')+(__en?maxItem.nameEn:maxItem.name)+'（¥'+ToolBox.formatNumber(maxItem.amount)+'）</p>':'<p style="margin-top:12px;font-size:12px;color:var(--text-muted);">'+(__en?'Budget is 0 at present; no allocated items yet.':'当前预算为 0，暂无已分配预算项。')+'</p>');
   __budgetValid=true;
-  __budgetSummary='婚礼预算：总额¥'+ToolBox.formatNumber(total)+' | 已分配¥'+ToolBox.formatNumber(allocated)+' | 已花¥'+ToolBox.formatNumber(spent)+' | 剩余¥'+ToolBox.formatNumber(remaining)+(total>0?' | 已花占比 '+spentPct.toFixed(1)+'%':' | 占比不适用');
+  __budgetSummary=__en?('Wedding budget: total ¥'+ToolBox.formatNumber(total)+' | allocated ¥'+ToolBox.formatNumber(allocated)+' | spent ¥'+ToolBox.formatNumber(spent)+' | remaining ¥'+ToolBox.formatNumber(remaining)+(total>0?' | spent share '+spentPct.toFixed(1)+'%':' | share n/a')):('婚礼预算：总额¥'+ToolBox.formatNumber(total)+' | 已分配¥'+ToolBox.formatNumber(allocated)+' | 已花¥'+ToolBox.formatNumber(spent)+' | 剩余¥'+ToolBox.formatNumber(remaining)+(total>0?' | 已花占比 '+spentPct.toFixed(1)+'%':' | 占比不适用'));
   document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -341,7 +343,7 @@ function resetBudget(){
 function copyResult(){
   try{ if(typeof calc==="function") calc(); }catch(e){}
   if(!__budgetValid||!__budgetSummary){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">当前输入无效或尚未成功计算，未复制结果；请先修正提示中的金额。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(__bdgIsEn()?'Current input is invalid or no successful calculation yet; result not copied. Fix the amounts flagged first.':'当前输入无效或尚未成功计算，未复制结果；请先修正提示中的金额。')+'</p>';
     return;
   }
   ToolBox.copyText(__budgetSummary, i18nText('msg367'));
