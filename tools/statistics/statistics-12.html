@@ -236,33 +236,34 @@
 </div>
 <script>
 function __mmParse(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var vals=[], bad=[];
   for(var i=1;i<=7;i++){
     var e=document.getElementById('n'+i); var raw=e?String(e.value==null?'':e.value).trim():'';
     if(raw==='') continue;
-    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)){bad.push('第 '+i+' 个「'+raw+'」不是有效数值');continue;}
-    var v=Number(raw); if(!isFinite(v)){bad.push('第 '+i+' 个「'+raw+'」不是有限数值');continue;}
+    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)){bad.push((en?'Item ':'第 ')+i+(en?' "':' 个「')+raw+(en?'" is not a valid number':'」不是有效数值'));continue;}
+    var v=Number(raw); if(!isFinite(v)){bad.push((en?'Item ':'第 ')+i+(en?' "':' 个「')+raw+(en?'" is not a finite number':'」不是有限数值'));continue;}
     vals.push(v);
   }
-  if(bad.length) return {error:bad[0]};
-  if(vals.length<2) return {error:'请至少填写 2 个数据（最多 7 个），否则中位数与极差没有意义。'};
-  return {vals:vals};
+  if(bad.length) return {error:bad[0],en:en};
+  if(vals.length<2) return {error:en?'Enter at least 2 values (up to 7); median and range are meaningless otherwise.':'请至少填写 2 个数据（最多 7 个），否则中位数与极差没有意义。',en:en};
+  return {vals:vals,en:en};
 }
-function __mmMode(arr){
+function __mmMode(arr,en){
   arr=arr||[];
   var counts={}; arr.forEach(function(v){counts[v]=(counts[v]||0)+1;});
   var max=0; Object.keys(counts).forEach(function(k){if(counts[k]>max)max=counts[k];});
-  if(max<=1) return {text:'无众数（各值出现次数相同）',vals:[]};
+  if(max<=1) return {text:en?'No mode (all values occur equally often)':'无众数（各值出现次数相同）',vals:[]};
   var modes=Object.keys(counts).filter(function(k){return counts[k]===max;}).map(Number).sort(function(a,b){return a-b;});
-  return {text:modes.join('、')+'（各出现 '+max+' 次）',vals:modes,max:max};
+  return {text:modes.join(en?', ':'、')+(en?' (each occurs '+max+' times)':'（各出现 '+max+' 次）'),vals:modes,max:max};
 }
-function __mmCompute(arr){
+function __mmCompute(arr,en){
   var n=arr.length, sum=0, mean=0;
   for(var i=0;i<n;i++){ sum+=arr[i]; mean+=arr[i]/n; }
   var sorted=arr.slice().sort(function(a,b){return a-b;});
   var median=n%2? sorted[(n-1)/2] : sorted[n/2-1]+(sorted[n/2]-sorted[n/2-1])/2;
   var range=sorted[n-1]-sorted[0];
-  return {n:n,sum:sum,mean:mean,median:median,range:range,mode:__mmMode(arr)};
+  return {n:n,sum:sum,mean:mean,median:median,range:range,mode:__mmMode(arr,en)};
 }
 function __mmFmt(v){
   if(!isFinite(v)) return '—';
@@ -272,28 +273,30 @@ function __mmFmt(v){
   return v.toFixed(4);
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var __p=__mmParse();
   if(__p.error){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+__p.error+'</p>';['mmTable','mmChart','mmDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
-  var arr=__p.vals, st=__mmCompute(arr);
+  var arr=__p.vals, st=__mmCompute(arr,en);
   if(!isFinite(st.mean)||!isFinite(st.median)||!isFinite(st.range)){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 数据量级过大，均值、中位数或极差的中间结果已溢出。请按比例缩小数据或转换单位后重试；本次结果不保存。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Values are too large; an intermediate result for mean, median or range has overflowed. Scale the data or convert units and retry; this result is not saved.':'⚠ 数据量级过大，均值、中位数或极差的中间结果已溢出。请按比例缩小数据或转换单位后重试；本次结果不保存。')+'</p>';
     ['mmTable','mmChart','mmDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;
   }
   var html='';
-  html+='<p>样本数 n：<strong style="font-size:18px;color:var(--primary);">'+st.n+'</strong></p>';
-  html+='<p>均值：<strong style="font-size:18px;color:var(--primary);">'+__mmFmt(st.mean)+'</strong></p>';
-  html+='<p>中位数：<strong style="font-size:18px;color:var(--primary);">'+__mmFmt(st.median)+'</strong></p>';
-  html+='<p>众数：<strong style="font-size:18px;color:var(--primary);">'+st.mode.text+'</strong></p>';
-  html+='<p>极差：<strong style="font-size:18px;color:var(--primary);">'+__mmFmt(st.range)+'</strong></p>';
-  html+='<p>总和：<strong style="font-size:18px;color:var(--primary);">'+(isFinite(st.sum)?__mmFmt(st.sum):'—')+'</strong></p>';
-  if(!isFinite(st.sum)) html+='<p style="color:var(--warning,#B45309);font-size:13px;">⚠ 总和超出 JavaScript 可表示范围，但均值/中位数/极差仍按稳定算法计算；如需总和请缩放数据或转换单位。</p>';
-  html+='<p style="color:var(--text-muted);font-size:12px;">显示精度：常规值最多保留 4 位小数；|值| &lt; 0.0001 或 ≥ 1e12 时用 7 位有效数字的科学计数法，避免非零结果显示成 0.0000。</p>';
+  html+='<p>'+(en?'Sample size n: <strong style="font-size:18px;color:var(--primary);">':'样本数 n：<strong style="font-size:18px;color:var(--primary);">')+st.n+'</strong></p>';
+  html+='<p>'+(en?'Mean: <strong style="font-size:18px;color:var(--primary);">':'均值：<strong style="font-size:18px;color:var(--primary);">')+__mmFmt(st.mean)+'</strong></p>';
+  html+='<p>'+(en?'Median: <strong style="font-size:18px;color:var(--primary);">':'中位数：<strong style="font-size:18px;color:var(--primary);">')+__mmFmt(st.median)+'</strong></p>';
+  html+='<p>'+(en?'Mode: <strong style="font-size:18px;color:var(--primary);">':'众数：<strong style="font-size:18px;color:var(--primary);">')+st.mode.text+'</strong></p>';
+  html+='<p>'+(en?'Range: <strong style="font-size:18px;color:var(--primary);">':'极差：<strong style="font-size:18px;color:var(--primary);">')+__mmFmt(st.range)+'</strong></p>';
+  html+='<p>'+(en?'Total: <strong style="font-size:18px;color:var(--primary);">':'总和：<strong style="font-size:18px;color:var(--primary);">')+(isFinite(st.sum)?__mmFmt(st.sum):'—')+'</strong></p>';
+  if(!isFinite(st.sum)) html+='<p style="color:var(--warning,#B45309);font-size:13px;">'+(en?'⚠ The total exceeds the range JavaScript can represent, but mean/median/range are still computed with stable algorithms; scale the data or convert units if you need the total.':'⚠ 总和超出 JavaScript 可表示范围，但均值/中位数/极差仍按稳定算法计算；如需总和请缩放数据或转换单位。')+'</p>';
+  html+='<p style="color:var(--text-muted);font-size:12px;">'+(en?'Precision: regular values keep up to 4 decimals; |value| &lt; 0.0001 or ≥ 1e12 use 7-significant-digit scientific notation so a non-zero result does not render as 0.0000.':'显示精度：常规值最多保留 4 位小数；|值| &lt; 0.0001 或 ≥ 1e12 时用 7 位有效数字的科学计数法，避免非零结果显示成 0.0000。')+'</p>';
   document.getElementById('result').innerHTML=html;
 }
 function copyResult() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
+  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast(en?'Result copied':'已复制结果')).catch(() => {
     const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
     ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
   });
@@ -310,7 +313,7 @@ function __mmExtras(){
     if(typeof TBKit==='undefined')return;
     try{
         var __p=__mmParse(); if(__p.error)return;
-        var arr=__p.vals, st=__mmCompute(arr), n=st.n, mean=st.mean, med=st.median, rg=st.range, sum=st.sum;
+        var arr=__p.vals, st=__mmCompute(arr,__p.en), n=st.n, mean=st.mean, med=st.median, rg=st.range, sum=st.sum;
         if(!isFinite(mean)||!isFinite(med)||!isFinite(rg)){['mmTable','mmChart','mmDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});return;}
         var mode=st.mode;
         var labels=arr.map(function(_,i){return String(i+1);});

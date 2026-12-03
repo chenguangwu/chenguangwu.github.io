@@ -281,6 +281,16 @@ houxiaHerbs.forEach(function(h){specialMap[h]='后下';});
 baojianHerbs.forEach(function(h){specialMap[h]='包煎';});
 yanghuaHerbs.forEach(function(h){specialMap[h]='烊化';});
 chongfuHerbs.forEach(function(h){specialMap[h]='冲服';});
+// Pinyin aliases so the built-in English example still matches the special-decoction groups
+specialMap['Shi Gao']='先煎'; specialMap['Fu Zi']='先煎'; specialMap['Bo He']='后下';
+function __dcTypeLabel(t,en){
+  if(t==='先煎')return en?'Pre-decoction':'先煎';
+  if(t==='后下')return en?'Late-add':'后下';
+  if(t==='包煎')return en?'Wrap-decoct':'包煎';
+  if(t==='烊化')return en?'Melt':'烊化';
+  if(t==='冲服')return en?'Dissolve in juice':'冲服';
+  return t;
+}
 
 function parseHerbs(){
   var text = document.getElementById('herbInput').value.trim();
@@ -290,6 +300,8 @@ function parseHerbs(){
 }
 
 function generate(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var sep=en?', ':'、';
   var herbs = parseHerbs();
   var count = parseInt(document.getElementById('herbCount').value) || herbs.length || 5;
   var avgDose = parseFloat(document.getElementById('avgDose').value) || 10;
@@ -323,7 +335,7 @@ function generate(){
     });
   } else {
     // 无输入时用通用的煎煮说明
-    normal.push('常规药材');
+    normal.push(en?'Regular herb':'常规药材');
   }
 
   // 计算加水量
@@ -333,87 +345,89 @@ function generate(){
 
   var result = document.getElementById('result');
   result.style.display = 'block';
-  var html = '<h3 style="margin-bottom:10px;">🍵 煎煮时间表</h3>';
+  var html = '<h3 style="margin-bottom:10px;">'+(en?'🍵 Decoction schedule':'🍵 煎煮时间表')+'</h3>';
 
   // 药材分类统计
   html += '<div class="data-grid">';
-  html += '<div class="data-card"><div class="num">'+count+'</div><div class="label">药味数</div></div>';
-  html += '<div class="data-card"><div class="num">'+totalWeight+'g</div><div class="label">总药量</div></div>';
-  html += '<div class="data-card"><div class="num" style="color:var(--danger);">'+(xianjian.length+houxia.length+baojian.length+yanghua.length+chongfu.length)+'</div><div class="label">特殊煎法</div></div>';
-  html += '<div class="data-card"><div class="num" style="color:var(--accent);">'+decoctTimes+'</div><div class="label">煎煮次数</div></div>';
+  html += '<div class="data-card"><div class="num">'+count+'</div><div class="label">'+(en?'Herbs':'药味数')+'</div></div>';
+  html += '<div class="data-card"><div class="num">'+totalWeight+'g</div><div class="label">'+(en?'Total dose':'总药量')+'</div></div>';
+  html += '<div class="data-card"><div class="num" style="color:var(--danger);">'+(xianjian.length+houxia.length+baojian.length+yanghua.length+chongfu.length)+'</div><div class="label">'+(en?'Special methods':'特殊煎法')+'</div></div>';
+  html += '<div class="data-card"><div class="num" style="color:var(--accent);">'+decoctTimes+'</div><div class="label">'+(en?'Number of decoctions':'煎煮次数')+'</div></div>';
   html += '</div>';
 
   // 煎煮步骤
-  html += '<h3 style="margin-top:16px;margin-bottom:10px;">煎煮步骤</h3>';
+  html += '<h3 style="margin-top:16px;margin-bottom:10px;">'+(en?'Decoction steps':'煎煮步骤')+'</h3>';
 
   if(xianjian.length > 0){
-    html += '<div class="step-line"><strong>步骤1 - 先煎（'+xianjian.join('、')+'）</strong></div>';
-    html += '<div class="step-line" style="padding-left:24px;">加水 '+waterFirst+'ml，大火煮沸后改小火煎煮 <strong>20-30分钟</strong>（有毒药如附子先煎45-60分钟）</div>';
+    html += '<div class="step-line"><strong>'+(en?'Step 1 - Pre-decoction ('+xianjian.join(sep)+')':'步骤1 - 先煎（'+xianjian.join(sep)+'）')+'</strong></div>';
+    html += '<div class="step-line" style="padding-left:24px;">'+(en?'Add water '+waterFirst+'ml, bring to a boil over high heat then simmer <strong>20-30 min</strong> (toxic herbs such as Fu Zi pre-decoct 45-60 min)':'加水 '+waterFirst+'ml，大火煮沸后改小火煎煮 <strong>20-30分钟</strong>（有毒药如附子先煎45-60分钟）')+'</div>';
   }
 
-  html += '<div class="step-line"><strong>步骤'+(xianjian.length>0?'2':'1')+' - 头煎（'+normal.join('、')+(baojian.length>0?'，包煎：'+baojian.join('、'):'')+'）</strong></div>';
-  var stepWater = xianjian.length > 0 ? '补加水' : '加水';
-  html += '<div class="step-line" style="padding-left:24px;">'+stepWater+'至'+waterFirst+'ml，浸泡30分钟后，大火煮沸改小火煎煮 <strong>20-30分钟</strong>，滤出头煎药汁约'+Math.ceil(waterFirst*0.3)+'ml</div>';
+  var normalLine = normal.join(sep)+(baojian.length>0?(en?', Wrap: '+baojian.join(sep):'，包煎：'+baojian.join(sep)):'');
+  html += '<div class="step-line"><strong>'+(en?'Step '+(xianjian.length>0?'2':'1')+' - First decoction ('+normalLine+')':'步骤'+(xianjian.length>0?'2':'1')+' - 头煎（'+normalLine+'）')+'</strong></div>';
+  var stepWater = xianjian.length > 0 ? (en?'Top up water':'补加水') : (en?'Add water':'加水');
+  html += '<div class="step-line" style="padding-left:24px;">'+stepWater+(en?' to ':'至')+waterFirst+'ml, '+(en?'soak 30 min, bring to a boil then simmer <strong>20-30 min</strong>, strain the first decoction, about ':'浸泡30分钟后，大火煮沸改小火煎煮 <strong>20-30分钟</strong>，滤出头煎药汁约')+Math.ceil(waterFirst*0.3)+'ml</div>';
 
   if(houxia.length > 0){
-    html += '<div class="step-line" style="padding-left:24px;color:var(--warning);">在头煎出锅前 <strong>5-10分钟</strong> 加入后下药：'+houxia.join('、')+'</div>';
+    html += '<div class="step-line" style="padding-left:24px;color:var(--warning);">'+(en?'Add late-add herbs <strong>5-10 min</strong> before the first decoction finishes: ':'在头煎出锅前 <strong>5-10分钟</strong> 加入后下药：')+houxia.join(sep)+'</div>';
   }
 
   if(decoctTimes >= 2){
-    html += '<div class="step-line"><strong>步骤'+(xianjian.length>0?'3':'2')+' - 二煎</strong></div>';
-    html += '<div class="step-line" style="padding-left:24px;">药渣加水'+waterSecond+'ml，大火煮沸改小火煎煮 <strong>15-20分钟</strong>';
-    if(houxia.length > 0) html += '，出锅前5分钟加入后下药';
-    html += '，滤出二煎药汁约'+Math.ceil(waterSecond*0.3)+'ml</div>';
+    html += '<div class="step-line"><strong>'+(en?'Step '+(xianjian.length>0?'3':'2')+' - Second decoction':'步骤'+(xianjian.length>0?'3':'2')+' - 二煎')+'</strong></div>';
+    html += '<div class="step-line" style="padding-left:24px;">'+(en?'Add '+waterSecond+'ml water to the dregs, bring to a boil then simmer <strong>15-20 min</strong>':'药渣加水'+waterSecond+'ml，大火煮沸改小火煎煮 <strong>15-20分钟</strong>');
+    if(houxia.length > 0) html += (en?', add late-add herbs 5 min before finish':'，出锅前5分钟加入后下药');
+    html += (en?', strain the second decoction, about ':'，滤出二煎药汁约')+Math.ceil(waterSecond*0.3)+'ml</div>';
   }
 
   if(decoctTimes >= 3){
-    html += '<div class="step-line"><strong>步骤'+(xianjian.length>0?'4':'3')+' - 三煎</strong></div>';
-    html += '<div class="step-line" style="padding-left:24px;">药渣加水'+waterThird+'ml，煎煮 <strong>15分钟</strong>，滤出三煎药汁</div>';
+    html += '<div class="step-line"><strong>'+(en?'Step '+(xianjian.length>0?'4':'3')+' - Third decoction':'步骤'+(xianjian.length>0?'4':'3')+' - 三煎')+'</strong></div>';
+    html += '<div class="step-line" style="padding-left:24px;">'+(en?'Add '+waterThird+'ml water to the dregs, simmer <strong>15 min</strong>, strain the third decoction':'药渣加水'+waterThird+'ml，煎煮 <strong>15分钟</strong>，滤出三煎药汁')+'</div>';
   }
 
   if(yanghua.length > 0){
-    html += '<div class="step-line"><strong>步骤 - 烊化</strong></div>';
-    html += '<div class="step-line" style="padding-left:24px;">将'+yanghua.join('、')+'放入碗中，趁热倒入煎好的药汁搅拌溶化后服用</div>';
+    html += '<div class="step-line"><strong>'+(en?'Step - Melt':'步骤 - 烊化')+'</strong></div>';
+    html += '<div class="step-line" style="padding-left:24px;">'+(en?'Place '+yanghua.join(sep)+' in a bowl, stir into the warm decoction until dissolved, then take':'将'+yanghua.join(sep)+'放入碗中，趁热倒入煎好的药汁搅拌溶化后服用')+'</div>';
   }
 
   if(chongfu.length > 0){
-    html += '<div class="step-line"><strong>步骤 - 冲服</strong></div>';
-    html += '<div class="step-line" style="padding-left:24px;">将'+chongfu.join('、')+'研粉，用药汁冲服</div>';
+    html += '<div class="step-line"><strong>'+(en?'Step - Dissolve in juice':'步骤 - 冲服')+'</strong></div>';
+    html += '<div class="step-line" style="padding-left:24px;">'+(en?'Grind '+chongfu.join(sep)+' to powder and take with the decoction':'将'+chongfu.join(sep)+'研粉，用药汁冲服')+'</div>';
   }
 
   // 合并药汁
-  html += '<div class="step-line"><strong>步骤 - 合汁</strong></div>';
+  html += '<div class="step-line"><strong>'+(en?'Step - Combine juices':'步骤 - 合汁')+'</strong></div>';
   var totalJuice = Math.ceil(waterFirst*0.3);
   if(decoctTimes >= 2) totalJuice += Math.ceil(waterSecond*0.3);
   if(decoctTimes >= 3) totalJuice += Math.ceil(waterThird*0.3);
-  html += '<div class="step-line" style="padding-left:24px;">将各煎药汁合并，总量约 <strong>'+totalJuice+'ml</strong>，分'+(decoctTimes===1?'1':decoctTimes===2?'2':'3')+'次温服</div>';
+  html += '<div class="step-line" style="padding-left:24px;">'+(en?'Combine all decoctions, about <strong>':'将各煎药汁合并，总量约 <strong>')+totalJuice+'ml</strong>, '+(en?'taken warm in ':'分')+(decoctTimes===1?'1':decoctTimes===2?'2':'3')+(en?' dose(s)':'次温服')+'</div>';
 
   // 加水量汇总
-  html += '<h3 style="margin-top:16px;margin-bottom:10px;">加水量参考</h3>';
-  html += '<table><thead><tr><th>煎次</th><th>加水量</th><th>煎煮时间</th><th>得汁量</th></tr></thead><tbody>';
-  html += '<tr><td>头煎</td><td>'+waterFirst+'ml</td><td>20-30分钟</td><td>约'+Math.ceil(waterFirst*0.3)+'ml</td></tr>';
+  html += '<h3 style="margin-top:16px;margin-bottom:10px;">'+(en?'Water reference':'加水量参考')+'</h3>';
+  html += '<table><thead><tr><th>'+(en?'Decoction':'煎次')+'</th><th>'+(en?'Water':'加水量')+'</th><th>'+(en?'Time':'煎煮时间')+'</th><th>'+(en?'Yield':'得汁量')+'</th></tr></thead><tbody>';
+  html += '<tr><td>'+(en?'First':'头煎')+'</td><td>'+waterFirst+'ml</td><td>'+(en?'20-30 min':'20-30分钟')+'</td><td>'+(en?'about ':'约')+Math.ceil(waterFirst*0.3)+'ml</td></tr>';
   if(decoctTimes >= 2){
-    html += '<tr><td>二煎</td><td>'+waterSecond+'ml</td><td>15-20分钟</td><td>约'+Math.ceil(waterSecond*0.3)+'ml</td></tr>';
+    html += '<tr><td>'+(en?'Second':'二煎')+'</td><td>'+waterSecond+'ml</td><td>'+(en?'15-20 min':'15-20分钟')+'</td><td>'+(en?'about ':'约')+Math.ceil(waterSecond*0.3)+'ml</td></tr>';
   }
   if(decoctTimes >= 3){
-    html += '<tr><td>三煎</td><td>'+waterThird+'ml</td><td>15分钟</td><td>约'+Math.ceil(waterThird*0.3)+'ml</td></tr>';
+    html += '<tr><td>'+(en?'Third':'三煎')+'</td><td>'+waterThird+'ml</td><td>'+(en?'15 min':'15分钟')+'</td><td>'+(en?'about ':'约')+Math.ceil(waterThird*0.3)+'ml</td></tr>';
   }
   html += '</tbody></table>';
 
   // 注意事项
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
-  html += '<p><strong>煎药器具：</strong>首选砂锅/陶瓷锅，忌用铁锅、铝锅</p>';
-  html += '<p style="margin-top:4px;"><strong>浸泡：</strong>煎前冷水浸泡30分钟，使药材充分膨胀</p>';
-  html += '<p style="margin-top:4px;"><strong>火候：</strong>沸前大火（武火），沸后小火（文火）</p>';
-  html += '<p style="margin-top:4px;"><strong>服法：</strong>饭后30分钟温服，每日一剂</p>';
+  html += '<p><strong>'+(en?'Utensil:':'煎药器具：')+'</strong> '+(en?'Prefer a clay/ceramic pot; avoid iron or aluminum pots.':'首选砂锅/陶瓷锅，忌用铁锅、铝锅')+'</p>';
+  html += '<p style="margin-top:4px;"><strong>'+(en?'Soak:':'浸泡：')+'</strong> '+(en?'Soak in cold water for 30 min before decocting so herbs swell fully.':'煎前冷水浸泡30分钟，使药材充分膨胀')+'</p>';
+  html += '<p style="margin-top:4px;"><strong>'+(en?'Heat:':'火候：')+'</strong> '+(en?'High heat to bring to a boil, then low heat to simmer.':'沸前大火（武火），沸后小火（文火）')+'</p>';
+  html += '<p style="margin-top:4px;"><strong>'+(en?'Dosing:':'服法：')+'</strong> '+(en?'Take warm 30 min after meals, one dose per day.':'饭后30分钟温服，每日一剂')+'</p>';
   html += '</div>';
 
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){result.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}result.innerHTML=__h0;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){result.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}result.innerHTML=__h0;
   ToolBox.showToast(i18nText() ,'success');
 }
 
 function loadExample(){
-  document.getElementById('herbInput').value = '石膏，知母，薄荷，甘草，粳米，附子';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  document.getElementById('herbInput').value = en?'Shi Gao, Zhi Mu, Bo He, Gan Cao, Jing Mi, Fu Zi':'石膏，知母，薄荷，甘草，粳米，附子';
   generate();
 }
 
