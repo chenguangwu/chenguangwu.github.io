@@ -214,19 +214,20 @@ function getVal(id){
   return isNaN(v)?0:v;
 }
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   lastResult='';
   var raw={};
   ['v0','v1','v2','v3'].forEach(function(id){raw[id]=String((document.getElementById(id)||{}).value||'').trim();});
   var newT=parseFloat(raw.v0),curT=parseFloat(raw.v1),rate=parseFloat(raw.v2),safeT=parseFloat(raw.v3);
   var bad=[];
-  if(raw.v0===''||!Number.isFinite(newT)||newT<=0) bad.push('新品厚度（>0）');
-  if(raw.v1===''||!Number.isFinite(curT)||curT<0) bad.push('当前厚度（≥0）');
-  if(raw.v2===''||!Number.isFinite(rate)||rate<=0) bad.push('磨损速率（>0，负数或零不能预测）');
-  if(raw.v3===''||!Number.isFinite(safeT)||safeT<0) bad.push('安全极限厚度（≥0）');
-  if(Number.isFinite(newT)&&Number.isFinite(curT)&&curT>newT) bad.push('当前厚度不能大于新品厚度');
-  if(Number.isFinite(newT)&&Number.isFinite(safeT)&&safeT>=newT) bad.push('安全极限须小于新品厚度');
+  if(raw.v0===''||!Number.isFinite(newT)||newT<=0) bad.push(en?'New thickness (>0)':'新品厚度（>0）');
+  if(raw.v1===''||!Number.isFinite(curT)||curT<0) bad.push(en?'Current thickness (≥0)':'当前厚度（≥0）');
+  if(raw.v2===''||!Number.isFinite(rate)||rate<=0) bad.push(en?'Wear rate (>0; negative or zero cannot predict)':'磨损速率（>0，负数或零不能预测）');
+  if(raw.v3===''||!Number.isFinite(safeT)||safeT<0) bad.push(en?'Safe limit thickness (≥0)':'安全极限厚度（≥0）');
+  if(Number.isFinite(newT)&&Number.isFinite(curT)&&curT>newT) bad.push(en?'Current thickness cannot exceed new thickness':'当前厚度不能大于新品厚度');
+  if(Number.isFinite(newT)&&Number.isFinite(safeT)&&safeT>=newT) bad.push(en?'Safe limit must be below new thickness':'安全极限须小于新品厚度');
   if(bad.length){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);">请检查：'+bad.join('；')+'。参数无效时不保留旧结果，也不能用于预测剩余里程。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">'+(en?'Check: ':'请检查：')+bad.join(en?'; ':'；')+(en?'. When parameters are invalid, the old result is not kept and cannot be used to predict remaining mileage.':'。参数无效时不保留旧结果，也不能用于预测剩余里程。')+'</p>';
     return;
   }
   var atLimit=curT<=safeT;
@@ -238,29 +239,29 @@ function calc(){
   var wearPct=usableThick>0?Math.min(100,Math.max(0,wornThick/usableThick*100)):100;
   var remainPct=usableThick>0?Math.max(0,remainThick/usableThick*100):0;
   var advice,adviceColor;
-  if(atLimit){advice='⚠️ 紧急更换：当前厚度已到或低于安全极限，剩余里程按 0 计';adviceColor='#B91C1C';}
-  else if(remainKm<=5000){advice='🔴 紧急更换：剩余里程不足 5000 km';adviceColor='#B91C1C';}
-  else if(remainKm<=10000){advice='🟠 建议尽快更换：剩余里程不足 1 万 km';adviceColor='#92400E';}
-  else if(remainKm<=30000){advice='🟡 注意观察：剩余里程不足 3 万 km';adviceColor='#92400E';}
-  else{advice='🟢 状态良好：剩余里程充足';adviceColor='#065F46';}
-  var html=(atLimit?'<div style="margin-bottom:10px;padding:12px 16px;border-radius:12px;background:rgba(239,68,68,0.10);color:#B91C1C;font-weight:600;">⚠️ 当前厚度 '+curT.toFixed(1)+' mm 已到或低于安全极限 '+safeT.toFixed(1)+' mm，必须立即更换；剩余厚度与剩余里程均按 0 计。</div>':'')+'<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:var(--success);">'+remainKm.toFixed(0)+'</div><div class="label">剩余可行驶里程 (km)</div></div>'+
-    '<div class="data-card"><div class="num">'+drivenKm.toFixed(0)+'</div><div class="label">已行驶里程估算 (km)</div></div>'+
-    '<div class="data-card"><div class="num">'+remainThick.toFixed(2)+'</div><div class="label">可用剩余厚度 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+wornThick.toFixed(2)+'</div><div class="label">已磨损厚度 (mm)</div></div>'+
+  if(atLimit){advice=en?'⚠️ Replace now: current thickness at or below safe limit; remaining mileage counted as 0':'⚠️ 紧急更换：当前厚度已到或低于安全极限，剩余里程按 0 计';adviceColor='#B91C1C';}
+  else if(remainKm<=5000){advice=en?'🔴 Replace now: less than 5000 km remaining':'🔴 紧急更换：剩余里程不足 5000 km';adviceColor='#B91C1C';}
+  else if(remainKm<=10000){advice=en?'🟠 Replace soon: less than 10k km remaining':'🟠 建议尽快更换：剩余里程不足 1 万 km';adviceColor='#92400E';}
+  else if(remainKm<=30000){advice=en?'🟡 Monitor: less than 30k km remaining':'🟡 注意观察：剩余里程不足 3 万 km';adviceColor='#92400E';}
+  else{advice=en?'🟢 Good: ample remaining mileage':'🟢 状态良好：剩余里程充足';adviceColor='#065F46';}
+  var html=(atLimit?'<div style="margin-bottom:10px;padding:12px 16px;border-radius:12px;background:rgba(239,68,68,0.10);color:#B91C1C;font-weight:600;">⚠️ '+(en?'Current thickness '+curT.toFixed(1)+' mm is at or below safe limit '+safeT.toFixed(1)+' mm; replace immediately. Remaining thickness and mileage both count as 0.':'当前厚度 '+curT.toFixed(1)+' mm 已到或低于安全极限 '+safeT.toFixed(1)+' mm，必须立即更换；剩余厚度与剩余里程均按 0 计。')+'</div>':'')+'<div class="data-grid">'+
+    '<div class="data-card"><div class="num" style="color:var(--success);">'+remainKm.toFixed(0)+'</div><div class="label">'+(en?'Remaining mileage (km)':'剩余可行驶里程 (km)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+drivenKm.toFixed(0)+'</div><div class="label">'+(en?'Est. driven mileage (km)':'已行驶里程估算 (km)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+remainThick.toFixed(2)+'</div><div class="label">'+(en?'Remaining usable thickness (mm)':'可用剩余厚度 (mm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+wornThick.toFixed(2)+'</div><div class="label">'+(en?'Worn thickness (mm)':'已磨损厚度 (mm)')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+wearPct.toFixed(1)+'%</div><div class="label">已磨损比例</div></div>'+
-    '<div class="data-card"><div class="num">'+remainPct.toFixed(1)+'%</div><div class="label">剩余比例</div></div>'+
-    '<div class="data-card"><div class="num">'+curT.toFixed(1)+'</div><div class="label">当前厚度 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+safeT.toFixed(1)+'</div><div class="label">安全极限 (mm)</div></div>'+
+    '<div class="data-card"><div class="num">'+wearPct.toFixed(1)+'%</div><div class="label">'+(en?'Wear share':'已磨损比例')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+remainPct.toFixed(1)+'%</div><div class="label">'+(en?'Remaining share':'剩余比例')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+curT.toFixed(1)+'</div><div class="label">'+(en?'Current thickness (mm)':'当前厚度 (mm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+safeT.toFixed(1)+'</div><div class="label">'+(en?'Safe limit (mm)':'安全极限 (mm)')+'</div></div>'+
     '</div>'+
     '<div style="margin-top:12px;padding:12px 16px;border-radius:12px;background:'+(adviceColor==='#065F46'?'rgba(16,185,129,0.10)':adviceColor==='#B91C1C'?'rgba(239,68,68,0.10)':'rgba(245,158,11,0.10)')+';color:'+adviceColor+';font-weight:600;font-size:15px;">'+advice+'</div>';
   const __g4=html;try{ if(typeof remainKm==='number'&&isFinite(remainKm)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:remainKm,unit:'',bands:[{"lo":0,"hi":5000,"label":{"zh":"紧急更换","en":"Replace now"},"color":"#B91C1C"},{"lo":5000,"hi":10000,"label":{"zh":"尽快更换","en":"Replace soon"},"color":"#F97316"},{"lo":10000,"hi":null,"label":{"zh":"注意观察","en":"Monitor"},"color":"#92400E"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  lastResult='刹车片更换周期计算\n'+
-    '新品厚度: '+newT+' mm\n当前厚度: '+curT+' mm\n磨损速率: '+rate+' mm/万km\n安全极限: '+safeT+' mm\n'+
-    '剩余可行驶里程: '+remainKm.toFixed(0)+' km\n已行驶里程: '+drivenKm.toFixed(0)+' km\n已磨损比例: '+wearPct.toFixed(1)+'%\n建议: '+advice;
+  lastResult=(en?'Brake pad replacement period':'刹车片更换周期计算')+'\n'+
+    (en?'New thickness: ':'新品厚度: ')+newT+' mm\n'+(en?'Current thickness: ':'当前厚度: ')+curT+' mm\n'+(en?'Wear rate: ':'磨损速率: ')+rate+' mm/万km\n'+(en?'Safe limit: ':'安全极限: ')+safeT+' mm\n'+
+    (en?'Remaining mileage: ':'剩余可行驶里程: ')+remainKm.toFixed(0)+' km\n'+(en?'Driven mileage: ':'已行驶里程: ')+drivenKm.toFixed(0)+' km\n'+(en?'Wear share: ':'已磨损比例: ')+wearPct.toFixed(1)+'%\n'+(en?'Advice: ':'建议: ')+advice;
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}
@@ -293,21 +294,22 @@ function saveHistory(){
   }catch(e){}
 }
 function renderHistory(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var box=document.getElementById('historyBox');
   if(!box)return;
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(en?'No records':'暂无计算记录')+'</div>';return;}
     var html='';
     list.forEach(function(h,i){
       var remainThick=h.v1-h.v3>0?h.v1-h.v3:0;
       var remainKm=remainThick/h.v2*10000;
       html+='<div class="history-item" onclick="restoreHistory('+i+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">当前 '+h.v1+'mm / 新品 '+h.v0+'mm / 剩余 '+remainKm.toFixed(0)+'km</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+(en?'Current ':'当前 ')+h.v1+'mm / '+(en?'new ':'新品 ')+h.v0+'mm / '+(en?'remaining ':'剩余 ')+remainKm.toFixed(0)+'km</div></div>'+
+        '<span style="font-size:12px;color:var(--primary);">'+(en?'Restore':'恢复')+'</span></div>';
     });
     const __g6=html;box.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(en?'Failed to load records':'读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){
   try{

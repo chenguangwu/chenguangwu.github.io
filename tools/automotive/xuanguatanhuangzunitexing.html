@@ -285,6 +285,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var k=val('k'), c=val('c'), m=val('m'), mu=val('mu');
@@ -292,15 +293,15 @@ function calc(){
   var load=val('load'), stroke=val('stroke');
 
   var bad=[];
-  if(!Number.isFinite(k)||k<=0) bad.push('弹簧刚度 k（>0）');
-  if(!Number.isFinite(c)||c<0) bad.push('阻尼系数 c（≥0，0 表示无阻尼）');
-  if(!Number.isFinite(m)||m<=0) bad.push('簧上质量 m（>0）');
-  if(!Number.isFinite(mu)||mu<=0) bad.push('簧下质量（>0）');
-  if(!Number.isFinite(kt)||kt<=0) bad.push('轮胎径向刚度（>0）');
-  if(!Number.isFinite(load)||load<0) bad.push('单轮承载（≥0）');
-  if(!Number.isFinite(stroke)||stroke<=0) bad.push('减振器行程（>0）');
+  if(!Number.isFinite(k)||k<=0) bad.push(en?'Spring stiffness k (>0)':'弹簧刚度 k（>0）');
+  if(!Number.isFinite(c)||c<0) bad.push(en?'Damping coefficient c (≥0; 0 = no damping)':'阻尼系数 c（≥0，0 表示无阻尼）');
+  if(!Number.isFinite(m)||m<=0) bad.push(en?'Sprung mass m (>0)':'簧上质量 m（>0）');
+  if(!Number.isFinite(mu)||mu<=0) bad.push(en?'Unsprung mass (>0)':'簧下质量（>0）');
+  if(!Number.isFinite(kt)||kt<=0) bad.push(en?'Tire radial stiffness (>0)':'轮胎径向刚度（>0）');
+  if(!Number.isFinite(load)||load<0) bad.push(en?'Load per wheel (≥0)':'单轮承载（≥0）');
+  if(!Number.isFinite(stroke)||stroke<=0) bad.push(en?'Damper stroke (>0)':'减振器行程（>0）');
   if(bad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请补齐有效参数：'+bad.join('；')+'。刚度或质量缺失时不计算固有频率/阻尼比，也不判“阻尼严重失配”；阻尼系数 0 为合法输入，会如实显示 ζ=0 并按无阻尼评估。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Fill in valid parameters: ':'请补齐有效参数：')+bad.join(en?'; ':'；')+(en?'. If stiffness or mass are missing, natural frequency / damping ratio are not computed and no “severe damping mismatch” verdict is given; damping coefficient 0 is a valid input and shows ζ=0 evaluated as undamped.':'。刚度或质量缺失时不计算固有频率/阻尼比，也不判“阻尼严重失配”；阻尼系数 0 为合法输入，会如实显示 ζ=0 并按无阻尼评估。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var kN=k*1000, ktN=kt*1000, g=9.81;
@@ -318,34 +319,34 @@ function calc(){
   var travel=stroke-defl;                 // 压缩方向可用余量 = 总行程 − 静挠度
 
   var rng=[[1.0,1.4],[1.4,1.7],[1.7,2.2]][tune];
-  var name=['舒适','均衡','运动'][tune];
+  var name=[en?'Comfort':'舒适',en?'Balanced':'均衡',en?'Sport':'运动'][tune];
   var fOk=f>=rng[0]&&f<=rng[1];
   var zOk=zeta>=0.2&&zeta<=0.35;
 
   var st,cls;
-  if(fOk&&zOk){ st='匹配良好'; cls='ok'; }
-  else if(!zOk&&(zeta<0.15||zeta>0.5)){ st='阻尼严重失配'; cls='bad'; }
-  else { st='需调整'; cls='warn'; }
+  if(fOk&&zOk){ st=en?'Good match':'匹配良好'; cls='ok'; }
+  else if(!zOk&&(zeta<0.15||zeta>0.5)){ st=en?'Severe damping mismatch':'阻尼严重失配'; cls='bad'; }
+  else { st=en?'Needs tuning':'需调整'; cls='warn'; }
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">簧上固有频率</div><div class="result-value">'+fmtLocal(f,3)+' Hz</div></div>'
-    +'<div class="result-item"><div class="result-label">阻尼比 ζ</div><div class="result-value">'+fmtLocal(zeta,3)+'</div></div>'
-    +'<div class="result-item"><div class="result-label">临界阻尼</div><div class="result-value">'+fmtLocal(cc,0)+' N·s/m</div></div>'
-    +'<div class="result-item"><div class="result-label">匹配判定</div><div class="result-value">'+st+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Sprung natural frequency':'簧上固有频率')+'</div><div class="result-value">'+fmtLocal(f,3)+' Hz</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Damping ratio ζ':'阻尼比 ζ')+'</div><div class="result-value">'+fmtLocal(zeta,3)+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Critical damping':'临界阻尼')+'</div><div class="result-value">'+fmtLocal(cc,0)+' N·s/m</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Match verdict':'匹配判定')+'</div><div class="result-value">'+st+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>静挠度与余量</h4><p>'+fmtLocal(defl,1)+' mm</p><p>压缩余量 '+fmtLocal(travel,1)+' mm（行程 '+fmtLocal(stroke,0)+'）</p></div>'
-    +'<div class="dist-card"><h4>振动周期</h4><p>'+fmtLocal(T,3)+' s</p><p>对数衰减率 '+fmtLocal(logDec,2)+'</p></div>'
-    +'<div class="dist-card"><h4>簧下固有频率</h4><p>'+fmtLocal(f2,1)+' Hz</p><p>与簧上比 '+fmtLocal(ratio,1)+' 倍</p></div>'
-    +'<div class="dist-card"><h4>目标区间</h4><p>'+fmtLocal(rng[0],1)+'~'+fmtLocal(rng[1],1)+' Hz</p><p>'+name+'取向 · ζ 0.20~0.35</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Static deflection & margin':'静挠度与余量')+'</h4><p>'+fmtLocal(defl,1)+' mm</p><p>'+(en?'Compression margin ':'压缩余量 ')+fmtLocal(travel,1)+' mm（'+(en?'stroke ':'行程 ')+fmtLocal(stroke,0)+'）</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Oscillation period':'振动周期')+'</h4><p>'+fmtLocal(T,3)+' s</p><p>'+(en?'Log decrement ':'对数衰减率 ')+fmtLocal(logDec,2)+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Unsprung natural freq.':'簧下固有频率')+'</h4><p>'+fmtLocal(f2,1)+' Hz</p><p>'+(en?'Ratio to sprung ':'与簧上比 ')+fmtLocal(ratio,1)+' ×</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Target range':'目标区间')+'</h4><p>'+fmtLocal(rng[0],1)+'~'+fmtLocal(rng[1],1)+' Hz</p><p>'+name+(en?' tuning · ζ 0.20~0.35':'取向 · ζ 0.20~0.35')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   // 按线径比例反推不同线径下的刚度（同中径与圈数，k ∝ d⁴）
   var baseD=val('baseD'); var baseKnown=Number.isFinite(baseD)&&baseD>0; var rows='', base=baseKnown?baseD:12;
   var ds=[10,11,12,13,14];
   if(!baseKnown){
-    rows='<tr><td colspan="5" style="padding:8px;color:var(--text-muted);">未填写当前弹簧基准线径，无法按 k ∝ d⁴ 生成 10–14 mm 线径对照；本表仅在材料、中径与有效圈数不变时适用，不能直接作为换簧选型依据。</td></tr>';
+    rows='<tr><td colspan="5" style="padding:8px;color:var(--text-muted);">'+(en?'Current spring baseline wire diameter not entered; the 10–14 mm wire-diameter comparison via k ∝ d⁴ cannot be generated. This table applies only when material, mean diameter and active coil count are unchanged; it is not a direct spring-selection basis.':'未填写当前弹簧基准线径，无法按 k ∝ d⁴ 生成 10–14 mm 线径对照；本表仅在材料、中径与有效圈数不变时适用，不能直接作为换簧选型依据。')+'</td></tr>';
   }
   for(var i=0;i<ds.length&&baseKnown;i++){
     var kk=k*Math.pow(ds[i]/base,4);
@@ -355,33 +356,40 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(kk,1)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(fk,3)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(c/zk,3)+'</td>'
-      +'<td style="padding:5px 8px;">'+(fk>=rng[0]&&fk<=rng[1]&&c/zk>=0.2&&c/zk<=0.35?'匹配':'偏离')+'</td></tr>';
+      +'<td style="padding:5px 8px;">'+(fk>=rng[0]&&fk<=rng[1]&&c/zk>=0.2&&c/zk<=0.35?(en?'Match':'匹配'):(en?'Off':'偏离'))+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">簧上固有圆频率 ω_n = √(k ÷ m)（k 以 N/m、m 以 kg 计）；固有频率 f = ω_n ÷ 2π（Hz）；轮胎固有频率同理按 k_t 计算</div>'
-    +'<div class="formula-line">簧上固有频率 f = (1 ÷ 2π) × √(k ÷ m)，k 单位 N/m、m 为簧上质量</div>'
-    +'<div class="formula-line">临界阻尼 Cc = 2√(k·m)；阻尼比 ζ = c ÷ Cc</div>'
-    +'<div class="formula-line">静挠度 δ = 单轮承载 × g ÷ k；振动周期 T = 1 ÷ f</div>'
-    +'<div class="formula-line">对数衰减率 Λ = 2πζ ÷ √(1 − ζ²)</div>'
-    +'<div class="formula-line">簧下固有频率 f₂ = (1 ÷ 2π) × √[(k + kt) ÷ 簧下质量]</div>'
-    +'<div class="formula-line">线径对照为理想化比例：k ∝ d⁴，仅当材料、中径与有效圈数不变时成立；实际换簧还须校核压并高度、安装比与减振器匹配</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Basis':'📐 计算口径')+'</div> <div class="formula-eq">'+(en?'Sprung natural angular frequency ω_n = √(k ÷ m) (k in N/m, m in kg); natural frequency f = ω_n ÷ 2π (Hz); tire natural frequency computed likewise with k_t.':'簧上固有圆频率 ω_n = √(k ÷ m)（k 以 N/m、m 以 kg 计）；固有频率 f = ω_n ÷ 2π（Hz）；轮胎固有频率同理按 k_t 计算')+'</div>'
+    +'<div class="formula-line">'+(en?'Sprung natural frequency f = (1 ÷ 2π) × √(k ÷ m), k in N/m, m is sprung mass':'簧上固有频率 f = (1 ÷ 2π) × √(k ÷ m)，k 单位 N/m、m 为簧上质量')+'</div>'
+    +'<div class="formula-line">'+(en?'Critical damping Cc = 2√(k·m); damping ratio ζ = c ÷ Cc':'临界阻尼 Cc = 2√(k·m)；阻尼比 ζ = c ÷ Cc')+'</div>'
+    +'<div class="formula-line">'+(en?'Static deflection δ = load per wheel × g ÷ k; oscillation period T = 1 ÷ f':'静挠度 δ = 单轮承载 × g ÷ k；振动周期 T = 1 ÷ f')+'</div>'
+    +'<div class="formula-line">'+(en?'Log decrement Λ = 2πζ ÷ √(1 − ζ²)':'对数衰减率 Λ = 2πζ ÷ √(1 − ζ²)')+'</div>'
+    +'<div class="formula-line">'+(en?'Unsprung natural frequency f₂ = (1 ÷ 2π) × √[(k + kt) ÷ unsprung mass]':'簧下固有频率 f₂ = (1 ÷ 2π) × √[(k + kt) ÷ 簧下质量]')+'</div>'
+    +'<div class="formula-line">'+(en?'Wire-diameter comparison is an idealized ratio: k ∝ d⁴, valid only when material, mean diameter and active coil count are unchanged; actual spring swap must also check block height, installation ratio and damper match.':'线径对照为理想化比例：k ∝ d⁴，仅当材料、中径与有效圈数不变时成立；实际换簧还须校核压并高度、安装比与减振器匹配')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">线径 (mm)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">刚度 (N/mm)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">频率 (Hz)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">阻尼比</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">是否匹配</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Wire dia. (mm)':'线径 (mm)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Stiffness (N/mm)':'刚度 (N/mm)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Frequency (Hz)':'频率 (Hz)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Damping ratio':'阻尼比')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Match?':'是否匹配')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 簧上固有频率 '+fmtLocal(f,3)+' Hz、阻尼比 '+fmtLocal(zeta,3)+'，处于'+name+'取向的目标区间，滤震与支撑较为平衡。</div>';
-  else if(cls==='bad') ad+='<div class="tip-bad">⛔ 阻尼比 '+fmtLocal(zeta,3)+' 严重偏离 0.20~0.35：'+(zeta<0.15?'阻尼过小，车身余振多、过起伏路面易「坐船」，建议提高阻尼系数。':'阻尼过大，路面冲击传递直接、舒适性差，建议降低阻尼或换用可调减振器。')+'</div>';
-  else ad+='<div class="tip-warn">⚠️ 簧上固有频率 '+fmtLocal(f,3)+' Hz'+(fOk?'在':'不在')+'目标区间（'+fmtLocal(rng[0],1)+'~'+fmtLocal(rng[1],1)+' Hz）'+(zOk?'但阻尼比正常':'，阻尼比 '+fmtLocal(zeta,3)+' 也需调至 0.20~0.35')+'，建议按目标刚度成套更换弹簧与减振器。</div>';
-  if(ratio>0&&ratio<4) ad+='<div class="tip-warn">⚙️ 簧下与簧上固有频率比仅 '+fmtLocal(ratio,1)+' 倍（建议 4 倍以上），路面激励可能同时激起车身与车轮共振，操控与接地性会变差。</div>';
-  if(travel<40) ad+='<div class="tip-warn">📏 静挠度 '+fmtLocal(defl,1)+' mm 占减振器行程 '+fmtLocal(stroke,0)+' mm 的 '+fmtLocal(stroke>0?defl/stroke*100:0,0)+'%，压缩方向余量仅 '+fmtLocal(travel,1)+' mm，满载或过坑易触底，建议提高刚度或加长行程。</div>';
+  if(cls==='ok') ad+='<div class="tip-info">✅ '+(en?'Sprung natural frequency ':'簧上固有频率 ')+fmtLocal(f,3)+' Hz、'+(en?'damping ratio ':'阻尼比 ')+fmtLocal(zeta,3)+(en?' are in the ':'处于')+name+(en?' target range; damping and support are well balanced.':'取向的目标区间，滤震与支撑较为平衡。')+'</div>';
+  else if(cls==='bad') ad+='<div class="tip-bad">⛔ '+(en?'Damping ratio ':'阻尼比 ')+fmtLocal(zeta,3)+(en?' is far from 0.20~0.35:':' 严重偏离 0.20~0.35：')+(zeta<0.15?(en?'Damping too low: excessive body residual motion and boat-like ride over bumps; raise the damping coefficient.':'阻尼过小，车身余振多、过起伏路面易「坐船」，建议提高阻尼系数。'):(en?'Damping too high: road impact passes through directly, poor comfort; lower damping or use an adjustable damper.':'阻尼过大，路面冲击传递直接、舒适性差，建议降低阻尼或换用可调减振器。'))+'</div>';
+  else {
+    var rangeStr=fmtLocal(rng[0],1)+'~'+fmtLocal(rng[1],1)+' Hz';
+    var zPart=zOk?(en?' but damping ratio normal':'但阻尼比正常'):(en?', damping ratio '+fmtLocal(zeta,3)+' also needs tuning to 0.20~0.35':'，阻尼比 '+fmtLocal(zeta,3)+' 也需调至 0.20~0.35');
+    ad+='<div class="tip-warn">⚠️ '+(en?'Sprung natural frequency ':'簧上固有频率 ')+fmtLocal(f,3)+' Hz'+(fOk?(en?' in ':'在'):(en?' outside ':'不在'))+(en?'target range ('+rangeStr+')':'目标区间（'+rangeStr+'）')+zPart+(en?'; replace springs and damper as a set to target stiffness.':'，建议按目标刚度成套更换弹簧与减振器。')+'</div>';
+  }
+  if(ratio>0&&ratio<4) ad+='<div class="tip-warn">⚙️ '+(en?'Unsprung-to-sprung natural frequency ratio is only ':'簧下与簧上固有频率比仅 ')+fmtLocal(ratio,1)+(en?' × (recommended ≥4×); road excitation may excite body and wheel resonance together, hurting handling and tire contact.':' 倍（建议 4 倍以上），路面激励可能同时激起车身与车轮共振，操控与接地性会变差。')+'</div>';
+  if(travel<40){
+    var travelPct=fmtLocal(stroke>0?defl/stroke*100:0,0);
+    ad+='<div class="tip-warn">📏 '+(en?'Static deflection ':'静挠度 ')+fmtLocal(defl,1)+' mm '+(en?'is ':'占减振器行程 ')+fmtLocal(stroke,0)+' mm ('+(en?'of ':'的 ')+travelPct+(en?'%, compression margin only ':'%，压缩方向余量仅 ')+fmtLocal(travel,1)+(en?' mm; bottoming likely under load or over potholes; raise stiffness or lengthen stroke.':' mm，满载或过坑易触底，建议提高刚度或加长行程。')+')</div>';
+  }
   if(zeta>0&&zeta<1){
     var decayTime=Math.log(10)/(zeta*wn);
     var Td=2*Math.PI/(wn*Math.sqrt(1-zeta*zeta));
-    ad+='<div class="tip-info">📈 对数衰减率 '+fmtLocal(logDec,2)+'：按指数包络 e^(−ζωn·t) 估算，约 '+fmtLocal(decayTime,2)+' s（'+(decayTime>0?fmtLocal(Math.ceil(decayTime/Td),0):'—')+' 个阻尼振动周期，Td='+fmtLocal(Td,3)+' s）衰减至初始幅值的 10%。</div>';
+    ad+='<div class="tip-info">📈 '+(en?'Log decrement ':'对数衰减率 ')+fmtLocal(logDec,2)+(en?': estimated by the exponential envelope e^(−ζωn·t), about ':'：按指数包络 e^(−ζωn·t) 估算，约 ')+fmtLocal(decayTime,2)+' s（'+(decayTime>0?fmtLocal(Math.ceil(decayTime/Td),0):'—')+(en?' damping cycles, Td=':' 个阻尼振动周期，Td=')+fmtLocal(Td,3)+' s）'+(en?' to decay to 10% of the initial amplitude.':'衰减至初始幅值的 10%。')+'</div>';
   }
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

@@ -275,6 +275,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var nw=val('nw'),cu=val('cu'),mn=val('min');
@@ -284,11 +285,11 @@ function calc(){
   var padRaw=String(document.getElementById('pad').value||'').trim();
   var pad=padRaw===''?NaN:Number(padRaw);
   if(!isFinite(nw)||!isFinite(cu)||!isFinite(mn)||nw<=0||mn<0||nw<=mn||cu<0||cu>nw){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效厚度：新品盘厚须大于 MIN，当前盘厚须在 0 与新品之间</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Enter valid thickness: new-disc thickness must exceed MIN; current thickness must be between 0 and new-disc.':'请输入有效厚度：新品盘厚须大于 MIN，当前盘厚须在 0 与新品之间')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   if(runRaw!==''&&(!isFinite(run)||run<0)){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">跳动量须为大于或等于 0 的数值，留空表示未测量</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Runout must be a number ≥0; leave blank if not measured.':'跳动量须为大于或等于 0 的数值，留空表示未测量')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var total=nw-mn;
@@ -298,32 +299,32 @@ function calc(){
   var remainKm=(rate>0&&left>0)?left/rate:null;
   var pct=(total>0)?worn/total*100:0;
   var st,cls;
-  if(left<=0){ st='已达极限 · 必须换盘'; cls='tip-warn'; }
-  else if(left<=0.5){ st='临近极限 · 尽快换盘'; cls='tip-warn'; }
-  else if(isNaN(run)){ st='厚度可继续 · 跳动未测，整体状态无法判定'; cls='tip-warn'; }
-  else if(run>0.05){ st='跳动超差 · 建议换盘'; cls='tip-warn'; }
-  else if(run>=0.03){ st='跳动偏大 · 可光盘一次'; cls='tip-info'; }
-  else{ st='厚度与跳动均在参考范围 · 仍须结合厂家标准'; cls='tip-success'; }
-  if(!isNaN(pad)&&pad<0){ st='刹车片厚度输入无效 · 请检查'; cls='tip-warn'; }
-  else if(!isNaN(pad)&&pad===0){ st='刹车片厚度为 0 · 必须立即更换'; cls='tip-warn'; }
-  else if(!isNaN(pad)&&pad<=3&&cls==='tip-success'){ st='刹车片接近更换线 · 建议处理'; cls='tip-warn'; }
-  const __g5='<div class="safe-val">'+st+'</div><div class="safe-sub">剩余可磨 '+fmtLocal(left,1)+' mm · 已磨 '+fmtLocal(pct,0)+'%</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(left,1)+'</div><div class="l">剩余可磨量 (mm)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(worn,1)+'</div><div class="l">已磨厚度 (mm)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(pct,0)+'%</div><div class="l">磨损占比</div></div>'+
-    '<div class="dist-card"><div class="v">'+(remainKm!=null?fmtLocal(remainKm,1):'--')+'</div><div class="l">预计剩余里程 (万 km)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  const __g7='<div class="fb-title">核心公式</div>'+
-    '<div class="fb-row">剩余可磨量 = 当前盘厚 − MIN 极限</div>'+
-    '<div class="fb-row">磨损率 = (新品盘厚 − 当前盘厚) ÷ 已行驶里程</div>'+
-    '<div class="fb-row">预计剩余里程 = 剩余可磨量 ÷ 磨损率</div>'+
-    '<div class="fb-row">判定：剩余 ≤ 0 必须换；剩余 ≤ 0.5mm 临近；跳动 &gt; 0.05mm 直接换盘；跳动未测时不得给整体正常结论</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  if(left<=0){ st=en?'At limit · replace disc':'已达极限 · 必须换盘'; cls='tip-warn'; }
+  else if(left<=0.5){ st=en?'Near limit · replace soon':'临近极限 · 尽快换盘'; cls='tip-warn'; }
+  else if(isNaN(run)){ st=en?'Thickness OK · runout not measured, overall condition undetermined':'厚度可继续 · 跳动未测，整体状态无法判定'; cls='tip-warn'; }
+  else if(run>0.05){ st=en?'Runout out of spec · replace disc':'跳动超差 · 建议换盘'; cls='tip-warn'; }
+  else if(run>=0.03){ st=en?'Runout high · can skim once':'跳动偏大 · 可光盘一次'; cls='tip-info'; }
+  else{ st=en?'Thickness and runout within reference range · verify against manufacturer spec':'厚度与跳动均在参考范围 · 仍须结合厂家标准'; cls='tip-success'; }
+  if(!isNaN(pad)&&pad<0){ st=en?'Pad thickness invalid · check input':'刹车片厚度输入无效 · 请检查'; cls='tip-warn'; }
+  else if(!isNaN(pad)&&pad===0){ st=en?'Pad thickness 0 · replace immediately':'刹车片厚度为 0 · 必须立即更换'; cls='tip-warn'; }
+  else if(!isNaN(pad)&&pad<=3&&cls==='tip-success'){ st=en?'Pad near wear limit · address soon':'刹车片接近更换线 · 建议处理'; cls='tip-warn'; }
+  const __g5='<div class="safe-val">'+st+'</div><div class="safe-sub">'+(en?'Remaining wear ':'剩余可磨 ')+fmtLocal(left,1)+' mm · '+(en?'Worn ':'已磨 ')+fmtLocal(pct,0)+'%</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(left,1)+'</div><div class="l">'+(en?'Remaining allowance (mm)':'剩余可磨量 (mm)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(worn,1)+'</div><div class="l">'+(en?'Worn thickness (mm)':'已磨厚度 (mm)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(pct,0)+'%</div><div class="l">'+(en?'Wear share':'磨损占比')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+(remainKm!=null?fmtLocal(remainKm,1):'--')+'</div><div class="l">'+(en?'Est. remaining mileage (10k km)':'预计剩余里程 (万 km)')+'</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g7='<div class="fb-title">'+(en?'Core formula':'核心公式')+'</div>'+
+    '<div class="fb-row">'+(en?'Remaining allowance = current thickness − MIN limit':'剩余可磨量 = 当前盘厚 − MIN 极限')+'</div>'+
+    '<div class="fb-row">'+(en?'Wear rate = (new thickness − current thickness) ÷ mileage driven':'磨损率 = (新品盘厚 − 当前盘厚) ÷ 已行驶里程')+'</div>'+
+    '<div class="fb-row">'+(en?'Est. remaining mileage = remaining allowance ÷ wear rate':'预计剩余里程 = 剩余可磨量 ÷ 磨损率')+'</div>'+
+    '<div class="fb-row">'+(en?'Rule: remaining ≤0 must replace; ≤0.5mm near limit; runout >0.05mm replace disc directly; no overall-normal conclusion when runout not measured.':'判定：剩余 ≤ 0 必须换；剩余 ≤ 0.5mm 临近；跳动 &gt; 0.05mm 直接换盘；跳动未测时不得给整体正常结论')+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='<div class="'+cls+'">'+((cls==='tip-warn')?'⚠️ ':(cls==='tip-success'?'✅ ':'ℹ️ '))+st+'</div>';
-  if(isNaN(run)){ ad+='<div class="tip-warn">⚠️ 跳动量未测量：厚度足够也不能据此判断刹车盘整体正常，请用百分表补测端面跳动。</div>'; }
-  else if(run>0.05){ ad+='<div class="tip-warn">⚠️ 跳动量 '+fmtLocal(run,2)+' mm 超出常规上限：高速制动方向盘抖动的典型来源，换盘前先确认轮毂结合面清洁无锈。'; }
-  if(!isNaN(pad)&&pad<0){ ad+='<div class="tip-bad">⛔ 刹车片剩余厚度不能为负数，请重新测量输入。</div>'; }
-  else if(!isNaN(pad)&&pad===0){ ad+='<div class="tip-bad">⛔ 刹车片剩余厚度为 0 mm，已无摩擦材料，必须立即更换；不能因刹车盘状态正常而继续使用。</div>'; }
-  else if(!isNaN(pad)&&pad<=3){ ad+='<div class="tip-warn">⚠️ 刹车片仅剩 '+fmtLocal(pad,1)+' mm，已接近更换线（通常 3mm），建议与盘一并处理。</div>'; }
-  if(left>0.5&&left<=1.5){ ad+='<div class="tip-info">ℹ️ 剩余量进入后半程，下次保养请复测厚度与跳动量。</div>'; }
+  if(isNaN(run)){ ad+='<div class="tip-warn">⚠️ '+(en?'Runout not measured: even with enough thickness the disc overall cannot be judged normal; re-measure lateral runout with a dial gauge.':'跳动量未测量：厚度足够也不能据此判断刹车盘整体正常，请用百分表补测端面跳动。')+'</div>'; }
+  else if(run>0.05){ ad+='<div class="tip-warn">⚠️ '+(en?'Runout '+fmtLocal(run,2)+' mm exceeds the usual limit: a typical cause of steering-wheel shake under high-speed braking; before replacing, check the hub mating surface is clean and rust-free.':'跳动量 '+fmtLocal(run,2)+' mm 超出常规上限：高速制动方向盘抖动的典型来源，换盘前先确认轮毂结合面清洁无锈。')+'</div>'; }
+  if(!isNaN(pad)&&pad<0){ ad+='<div class="tip-bad">⛔ '+(en?'Pad remaining thickness cannot be negative; re-measure and re-enter.':'刹车片剩余厚度不能为负数，请重新测量输入。')+'</div>'; }
+  else if(!isNaN(pad)&&pad===0){ ad+='<div class="tip-bad">⛔ '+(en?'Pad remaining thickness 0 mm: no friction material left, replace immediately; do not keep using it because the disc looks normal.':'刹车片剩余厚度为 0 mm，已无摩擦材料，必须立即更换；不能因刹车盘状态正常而继续使用。')+'</div>'; }
+  else if(!isNaN(pad)&&pad<=3){ ad+='<div class="tip-warn">⚠️ '+(en?'Pad only '+fmtLocal(pad,1)+' mm left, near the wear limit (usually 3mm); address it together with the disc.':'刹车片仅剩 '+fmtLocal(pad,1)+' mm，已接近更换线（通常 3mm），建议与盘一并处理。')+'</div>'; }
+  if(left>0.5&&left<=1.5){ ad+='<div class="tip-info">ℹ️ '+(en?'Remaining allowance in the second half of life; re-check thickness and runout at the next service.':'剩余量进入后半程，下次保养请复测厚度与跳动量。')+'</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

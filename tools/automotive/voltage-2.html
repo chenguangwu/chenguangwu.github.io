@@ -297,6 +297,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var raw={};
@@ -307,12 +308,12 @@ function calc(){
   var vbat=parseFloat(raw.vbat),rloop=parseFloat(raw.rloop);
   var load=parseFloat(raw.load),len=parseFloat(raw.len),area=parseFloat(raw.area),rho=parseFloat(raw.mat);
   var coreBad=[];
-  if(raw.volt===''||!Number.isFinite(volt)||volt<=0) coreBad.push('系统标称电压（>0）');
-  if(raw.vreg===''||!Number.isFinite(vreg)||vreg<=0) coreBad.push('调节器目标电压（>0）');
-  if(raw.cutin===''||!Number.isFinite(cutin)||cutin<=0) coreBad.push('切入转速（>0）');
-  if(raw.rpm===''||!Number.isFinite(rpm)||rpm<0) coreBad.push('当前转速（≥0）');
+  if(raw.volt===''||!Number.isFinite(volt)||volt<=0) coreBad.push(en?'System nominal voltage (>0)':'系统标称电压（>0）');
+  if(raw.vreg===''||!Number.isFinite(vreg)||vreg<=0) coreBad.push(en?'Regulator target voltage (>0)':'调节器目标电压（>0）');
+  if(raw.cutin===''||!Number.isFinite(cutin)||cutin<=0) coreBad.push(en?'Cut-in speed (>0)':'切入转速（>0）');
+  if(raw.rpm===''||!Number.isFinite(rpm)||rpm<0) coreBad.push(en?'Current speed (≥0)':'当前转速（≥0）');
   if(coreBad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请补齐有效数据：'+coreBad.join('；')+'；核心参数无效时不输出发电电压与充放电结论。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Fill in valid data: ':'请补齐有效数据：')+coreBad.join(en?'; ':'；')+(en?'; generator voltage and charge/discharge conclusions are not output when core parameters are invalid.':'；核心参数无效时不输出发电电压与充放电结论。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
@@ -333,44 +334,53 @@ function calc(){
   // ---- 充电电流（只在电池电压与回路电阻均有效时计算）
   var chg=NaN, state='', stateCls='warn';
   if(chargeOk){
-    if(genV>vbat){ chg=(genV-vbat)/rloop; state='充电中'; stateCls='ok'; }
-    else if(Math.abs(genV-vbat)<0.05){ chg=0; state='临界（不充不放）'; }
-    else { chg=0; state='放电中（发电机欠压）'; stateCls='bad'; }
+    if(genV>vbat){ chg=(genV-vbat)/rloop; state=en?'Charging':'充电中'; stateCls='ok'; }
+    else if(Math.abs(genV-vbat)<0.05){ chg=0; state=en?'At balance (neither charging nor discharging)':'临界（不充不放）'; }
+    else { chg=0; state=en?'Discharging (generator under-voltage)':'放电中（发电机欠压）'; stateCls='bad'; }
   }
 
   // ---- 电池荷电状态：对照表按 12V 单块口径；仅电池电压有效时判断
   var blocks=vbatOk?(volt>=20?Math.max(1,Math.round(volt/12)):1):NaN;
   var vCell=vbatOk?vbat/blocks:NaN;
-  var soc='未提供电池电压', socNote='';
+  var soc=en?'Battery voltage not provided':'未提供电池电压', socNote='';
   if(vbatOk){
-    if(vCell>=12.66) soc='100%（满电）';
-    else if(vCell>=12.45) soc='约 75%';
-    else if(vCell>=12.24) soc='约 50%';
-    else if(vCell>=12.06) soc='约 25%';
-    else soc='亏电';
-    socNote=blocks>1?('（按 '+blocks+'×12V 单块折算 '+fmtLocal(vCell,2)+' V）'):'';
+    if(vCell>=12.66) soc=en?'100% (full)':'100%（满电）';
+    else if(vCell>=12.45) soc=en?'~75%':'约 75%';
+    else if(vCell>=12.24) soc=en?'~50%':'约 50%';
+    else if(vCell>=12.06) soc=en?'~25%':'约 25%';
+    else soc=en?'Low battery':'亏电';
+    socNote=blocks>1?(en?' (scaled per 12V block: '+fmtLocal(vCell,2)+' V)':'（按 '+blocks+'×12V 单块折算 '+fmtLocal(vCell,2)+' V）'):'';
   }
 
   // ---- 供电线路压降：线径、长度、负载、电池电压任一无效则不计算
   var Rs=NaN,Rd=NaN,dU=NaN,pct=NaN,endV=NaN,supply=NaN,source='',lineJudge='';
   if(lineOk){
     Rs=rho*len/area; Rd=Rs*2;
-    supply=Math.max(genV,vbat); source=genV>vbat?'发电机':'电池';
+    supply=Math.max(genV,vbat); source=genV>vbat?(en?'Generator':'发电机'):(en?'Battery':'电池');
     dU=load*Rd; pct=supply>0?dU/supply*100:0; endV=supply-dU;
-    lineJudge = pct<=3 ? '良好（≤3%）' : (pct<=5 ? '尚可（3%~5%）' : (pct<=8 ? '偏高（5%~8%）' : '过高（>8%）'));
+    lineJudge = pct<=3 ? (en?'Good (≤3%)':'良好（≤3%）') : (pct<=5 ? (en?'Fair (3%~5%)':'尚可（3%~5%）') : (pct<=8 ? (en?'High (5%~8%)':'偏高（5%~8%）') : (en?'Excessive (>8%)':'过高（>8%）')));
   }
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">发电机输出电压</div><div class="result-value">'+fmtLocal(genV,1)+' V</div></div>'
-    +'<div class="result-item"><div class="result-label">充电电流</div><div class="result-value">'+(chargeOk?fmtLocal(chg,1)+' A':'—')+'</div></div>'
-    +'<div class="result-item"><div class="result-label">电池荷电状态</div><div class="result-value">'+(vbatOk?soc+socNote:'未提供')+'</div></div>'
-    +'<div class="result-item"><div class="result-label">末端电压</div><div class="result-value">'+(lineOk?fmtLocal(endV,2)+' V':'—')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Generator output voltage':'发电机输出电压')+'</div><div class="result-value">'+fmtLocal(genV,1)+' V</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Charging current':'充电电流')+'</div><div class="result-value">'+(chargeOk?fmtLocal(chg,1)+' A':'—')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Battery state of charge':'电池荷电状态')+'</div><div class="result-value">'+(vbatOk?soc+socNote:(en?'Not provided':'未提供'))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'End voltage':'末端电压')+'</div><div class="result-value">'+(lineOk?fmtLocal(endV,2)+' V':'—')+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
+  var stateDesc;
+  if(chargeOk){
+    var regTail=limited?(en?'reached target)':'已达目标'):(en?'below target, speed insufficient)':'未达目标，转速不足');
+    stateDesc=state+(en?' (regulator ':'（调节器')+regTail+(en?')':'）');
+  }else{
+    var why=vbatOk?(en?'charging loop resistance invalid':'充电回路电阻无效'):(en?'battery static voltage missing or invalid':'电池静态电压未提供或无效');
+    stateDesc=(en?'Cannot judge: ':'无法判断：')+why;
+  }
+  var supplyDesc=lineOk?(source+(en?' supply, estimated supply terminal ':'供电，估算供电端 ')+fmtLocal(supply,2)+' V'+(en?'; battery load drop ignored.':'。忽略电池负载压降。')):(en?'Not calculated: battery voltage, wire gauge, length or load invalid':'未计算：电池电压、线径、线长或负载无效');
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>充电状态</h4><p>'+(chargeOk?(state+'（调节器'+(limited?'已达目标':'未达目标，转速不足')+'）'):'无法判断：'+(vbatOk?'充电回路电阻无效':'电池静态电压未提供或无效'))+'</p></div>'
-    +'<div class="dist-card"><h4>供电工况</h4><p>'+(lineOk?(source+'供电，估算供电端 '+fmtLocal(supply,2)+' V；忽略电池负载压降。'):'未计算：电池电压、线径、线长或负载无效')+'</p></div>'
-    +'<div class="dist-card"><h4>线路压降</h4><p>'+(lineOk?(fmtLocal(dU,2)+' V（'+fmtLocal(pct,1)+'%）'):'—')+'</p><p>'+(lineOk?lineJudge:'未计算')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Charge state':'充电状态')+'</h4><p>'+stateDesc+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Supply condition':'供电工况')+'</h4><p>'+supplyDesc+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Line drop':'线路压降')+'</h4><p>'+(lineOk?(fmtLocal(dU,2)+' V（'+fmtLocal(pct,1)+'%）'):'—')+'</p><p>'+(lineOk?lineJudge:(en?'Not calculated':'未计算'))+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -379,34 +389,34 @@ function calc(){
     for(var i=0;i<rl.length;i++){
       var r=rl[i], gv=vreg*Math.min(1,r/cutin);
       var ic=(gv>vbat)?(gv-vbat)/rloop:0;
-      rows+='<tr><td style="padding:5px 8px;">'+r+'</td><td style="padding:5px 8px;">'+fmtLocal(gv,1)+'</td><td style="padding:5px 8px;">'+fmtLocal(ic,1)+'</td><td style="padding:5px 8px;">'+(ic>1?'充电':(ic>0?'微弱充电':'不充电'))+'</td></tr>';
+      rows+='<tr><td style="padding:5px 8px;">'+r+'</td><td style="padding:5px 8px;">'+fmtLocal(gv,1)+'</td><td style="padding:5px 8px;">'+fmtLocal(ic,1)+'</td><td style="padding:5px 8px;">'+(ic>1?(en?'Charging':'充电'):(ic>0?(en?'Weak charging':'微弱充电'):(en?'Not charging':'不充电')))+'</td></tr>';
     }
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">发电电压 = 调节器电压 × min(1, 转速 ÷ 切入转速)；单根导线电阻 R = ρ × 长度 ÷ 截面积；回路电阻 = 2R；过充阈值仅对常规 12V（15.2V）/24V（30.4V）系统判定，其他系统按厂家规格核对</div>'
-    +'<div class="formula-line">发电电压 V<sub>gen</sub> = V<sub>reg</sub> × min(1, n / n<sub>cutin</sub>)</div>'
-    +'<div class="formula-line">充电电流 I<sub>chg</sub> = (V<sub>gen</sub> − V<sub>bat</sub>) ÷ R<sub>loop</sub>（仅电池电压与回路电阻均有效时计算）</div>'
-    +'<div class="formula-line">供电端电压 = max(发电电压, 电池静态电压)；末端电压 = 供电端电压 − 线路压降（简化估算，不计电池负载压降）</div>'
-    +'<div class="formula-line">线路压降 ΔU = I × ρ × 2L ÷ A（单程 L，双线计入 2L）</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Basis':'📐 计算口径')+'</div> <div class="formula-eq">'+(en?'Generator voltage = regulator voltage × min(1, speed ÷ cut-in speed); single-wire resistance R = ρ × length ÷ cross-section; loop resistance = 2R; overcharge thresholds apply only to conventional 12V (15.2V) / 24V (30.4V) systems; other systems per manufacturer spec.':'发电电压 = 调节器电压 × min(1, 转速 ÷ 切入转速)；单根导线电阻 R = ρ × 长度 ÷ 截面积；回路电阻 = 2R；过充阈值仅对常规 12V（15.2V）/24V（30.4V）系统判定，其他系统按厂家规格核对')+'</div>'
+    +'<div class="formula-line">'+(en?'Generator voltage V<sub>gen</sub> = V<sub>reg</sub> × min(1, n / n<sub>cutin</sub>)':'发电电压 V<sub>gen</sub> = V<sub>reg</sub> × min(1, n / n<sub>cutin</sub>)')+'</div>'
+    +'<div class="formula-line">'+(en?'Charging current I<sub>chg</sub> = (V<sub>gen</sub> − V<sub>bat</sub>) ÷ R<sub>loop</sub> (only when battery voltage and loop resistance are valid)':'充电电流 I<sub>chg</sub> = (V<sub>gen</sub> − V<sub>bat</sub>) ÷ R<sub>loop</sub>（仅电池电压与回路电阻均有效时计算）')+'</div>'
+    +'<div class="formula-line">'+(en?'Supply terminal voltage = max(generator voltage, battery static voltage); end voltage = supply terminal voltage − line drop (simplified estimate, excludes battery load drop)':'供电端电压 = max(发电电压, 电池静态电压)；末端电压 = 供电端电压 − 线路压降（简化估算，不计电池负载压降）')+'</div>'
+    +'<div class="formula-line">'+(en?'Line drop ΔU = I × ρ × 2L ÷ A (one-way L; two wires count 2L)':'线路压降 ΔU = I × ρ × 2L ÷ A（单程 L，双线计入 2L）')+'</div>'
     +(chargeOk?('<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">转速 (rpm)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">发电电压 (V)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">充电电流 (A)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th></tr>'
-    +rows+'</table>'):'<div class="formula-line">电池电压或回路电阻无效，不输出转速-充电电流表。</div>');F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Speed (rpm)':'转速 (rpm)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Generator voltage (V)':'发电电压 (V)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Charging current (A)':'充电电流 (A)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Status':'状态')+'</th></tr>'
+    +rows+'</table>'):(en?'<div class="formula-line">Battery voltage or loop resistance invalid; speed–charging-current table not output.</div>':'<div class="formula-line">电池电压或回路电阻无效，不输出转速-充电电流表。</div>'));F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(!chargeOk) ad+='<div class="tip-warn">⚠️ '+(vbatOk?'充电回路电阻须为有效正数，否则不能计算充电电流与充放电状态。':'电池静态电压缺失或无效，不能按 0 V 落入亏电结论；请补测后再判断。')+'</div>';
-  if(!lineOk) ad+='<div class="tip-warn">⚠️ 线路压降未计算：电池电压、负载、线长或线径无效；线径须 >0，线长与负载允许为 0。</div>';
-  if(chargeOk&&!limited) ad+='<div class="tip-warn">⚠️ 当前转速低于切入转速，发电电压未达调节目标，怠速长时间使用大功率电器会消耗电池电量。</div>';
-  if(chargeOk&&chg>0 && chg<3) ad+='<div class="tip-warn">⚠️ 充电电流偏小，电池回充缓慢；若长期如此，检查皮带打滑、调节器与搭铁点。</div>';
-  if(lineOk&&pct>5) ad+='<div class="tip-warn">⚠️ 线路压降 '+fmtLocal(pct,1)+'%，末端仅 '+fmtLocal(endV,2)+' V，建议加粗线径或缩短走线。</div>';
+  if(!chargeOk) ad+='<div class="tip-warn">⚠️ '+(vbatOk?(en?'Charging loop resistance must be a valid positive number; charging current and charge/discharge state cannot be calculated.':'充电回路电阻须为有效正数，否则不能计算充电电流与充放电状态。'):(en?'Battery static voltage missing or invalid; do not fall back to 0 V and a low-battery conclusion. Re-test before judging.':'电池静态电压缺失或无效，不能按 0 V 落入亏电结论；请补测后再判断。'))+'</div>';
+  if(!lineOk) ad+='<div class="tip-warn">⚠️ '+(en?'Line drop not calculated: battery voltage, load, wire length or gauge invalid; gauge must be >0, length and load may be 0.':'线路压降未计算：电池电压、负载、线长或线径无效；线径须 >0，线长与负载允许为 0。')+'</div>';
+  if(chargeOk&&!limited) ad+='<div class="tip-warn">⚠️ '+(en?'Current speed is below cut-in speed; generator voltage has not reached the regulator target. Using high-power accessories at idle for long will drain the battery.':'当前转速低于切入转速，发电电压未达调节目标，怠速长时间使用大功率电器会消耗电池电量。')+'</div>';
+  if(chargeOk&&chg>0 && chg<3) ad+='<div class="tip-warn">⚠️ '+(en?'Charging current is low; battery recharges slowly. If persistent, check belt slip, regulator and ground points.':'充电电流偏小，电池回充缓慢；若长期如此，检查皮带打滑、调节器与搭铁点。')+'</div>';
+  if(lineOk&&pct>5) ad+='<div class="tip-warn">⚠️ '+(en?'Line drop '+fmtLocal(pct,1)+'%, end voltage only '+fmtLocal(endV,2)+' V; use a thicker gauge or shorten the wiring run.':'线路压降 '+fmtLocal(pct,1)+'%，末端仅 '+fmtLocal(endV,2)+' V，建议加粗线径或缩短走线。')+'</div>';
   var overLimit=null;
   if(Math.abs(volt-12)<=0.6) overLimit=15.2;
   else if(Math.abs(volt-24)<=1.2) overLimit=30.4;
-  if(overLimit&&genV>overLimit) ad+='<div class="tip-warn">⚠️ 充电电压 '+fmtLocal(genV,1)+' V 超过该 '+fmtLocal(volt,0)+' V 系统参考上限 '+fmtLocal(overLimit,1)+' V，可能过充，需检查调节器。</div>';
-  else if(!overLimit&&genV>15.2) ad+='<div class="tip-info">ℹ️ 系统标称 '+fmtLocal(volt,1)+' V 非常规 12/24V 铅酸结构，未套用固定过充阈值；请按厂家规格核对整组与单块电压。</div>';
-  if(vbatOk&&vCell<12.06) ad+='<div class="tip-warn">⚠️ 电池电压 '+(blocks>1?fmtLocal(vCell,2)+' V/单块（整组 '+fmtLocal(vbat,2)+' V）':fmtLocal(vbat,2)+' V')+' 已属亏电，建议充电并做负载测试。</div>';
-  if(!ad) ad='<div class="tip-info">✅ 当前转速下发电机输出正常，充电电流与线路压降均在合理范围。</div>';
+  if(overLimit&&genV>overLimit) ad+='<div class="tip-warn">⚠️ '+(en?'Charging voltage '+fmtLocal(genV,1)+' V exceeds the '+fmtLocal(volt,0)+' V system reference limit '+fmtLocal(overLimit,1)+' V; possible overcharge, check the regulator.':'充电电压 '+fmtLocal(genV,1)+' V 超过该 '+fmtLocal(volt,0)+' V 系统参考上限 '+fmtLocal(overLimit,1)+' V，可能过充，需检查调节器。')+'</div>';
+  else if(!overLimit&&genV>15.2) ad+='<div class="tip-info">ℹ️ '+(en?'System nominal '+fmtLocal(volt,1)+' V is not a conventional 12/24V lead-acid setup; no fixed overcharge threshold applied. Check pack and per-cell voltage against manufacturer spec.':'系统标称 '+fmtLocal(volt,1)+' V 非常规 12/24V 铅酸结构，未套用固定过充阈值；请按厂家规格核对整组与单块电压。')+'</div>';
+  if(vbatOk&&vCell<12.06) ad+='<div class="tip-warn">⚠️ '+(en?'Battery voltage '+(blocks>1?fmtLocal(vCell,2)+' V/block (pack '+fmtLocal(vbat,2)+' V)':fmtLocal(vbat,2)+' V')+' is low; charge and load-test it.':'电池电压 '+(blocks>1?fmtLocal(vCell,2)+' V/单块（整组 '+fmtLocal(vbat,2)+' V）':fmtLocal(vbat,2)+' V')+' 已属亏电，建议充电并做负载测试。')+'</div>';
+  if(!ad) ad='<div class="tip-info">✅ '+(en?'At current speed the generator output is normal; charging current and line drop are within a reasonable range.':'当前转速下发电机输出正常，充电电流与线路压降均在合理范围。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 

@@ -303,6 +303,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var lf=val('lf'),rf=val('rf'),lr=val('lr'),rr=val('rr');
@@ -311,10 +312,12 @@ function calc(){
   var lastRotRaw=String((document.getElementById('lastRot')||{}).value||'').trim();
   var lastRot=lastRotRaw===''?null:parseFloat(lastRotRaw);
 
-  var names=['左前','右前','左后','右后'];
+  var namesZh=['左前','右前','左后','右后'];
+  var namesEn=['Front-left','Front-right','Rear-left','Rear-right'];
+  function nm(i){return en?namesEn[i]:namesZh[i];}
   var depth=[lf,rf,lr,rr];
   if(![lf,rf,lr,rr,nw,km,mn,itv].every(function(x){return Number.isFinite(x);})||nw<=0||mn<=0||itv<=0||km<0||Math.min.apply(null,depth)<0||Math.max.apply(null,depth)>nw||mn>=nw||(lastRot!==null&&(!Number.isFinite(lastRot)||lastRot<0||lastRot>km))){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写四个轮胎花纹深度、新胎深度、极限深度、已行驶里程与换位间隔；当前深度不得超过新胎深度，极限深度须小于新胎深度；上次换位里程若填写则须在 0 到当前里程之间</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Enter tread depth for all four tires, new-tire depth, limit depth, mileage driven and rotation interval; current depth cannot exceed new-tire depth, limit depth must be below new-tire depth; last-rotation mileage, if entered, must be between 0 and current mileage.':'请填写四个轮胎花纹深度、新胎深度、极限深度、已行驶里程与换位间隔；当前深度不得超过新胎深度，极限深度须小于新胎深度；上次换位里程若填写则须在 0 到当前里程之间')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var wear=[nw-lf,nw-rf,nw-lr,nw-rr];
@@ -345,71 +348,84 @@ function calc(){
   // 换位建议
   var needRot=axisDiff>=1.5||spread>=1.5;
   var plan='';
-  if(spec==='unknown') plan='未核对前后轮胎/轮毂规格，暂不给出跨轴换位方案；请先确认尺寸、ET、载荷指数与花纹方向。';
-  else if(spec==='different') plan='前后规格不同，禁止跨轴互换；只能按车辆手册做同轴换位或成对更换，并核对轮毂偏距与载荷指数。';
-  else if(single==='yes') plan='单向花纹：左前↔左后、右前↔右后（仅前后互换，不可交叉）';
-  else if(drive==='ff') plan='前驱：左前→右后、右前→左后（交叉）；左后→左前、右后→右前（直换）';
-  else if(drive==='fr') plan='后驱：左后→右前、右后→左前（交叉）；左前→左后、右前→右后（直换）';
-  else plan='四驱：左前↔左后、右前↔右后（前后同侧互换，或按手册 X 型）';
-  if(!predictable) plan='数据不足，暂不给出换位方案；请先处理已达极限轮胎';
-  else if(atLimit.length&&spec==='same') plan='先更换已达极限轮胎；'+plan;
-  var atLimitNames=atLimit.map(function(i){return names[i];}).join('、');
+  if(spec==='unknown') plan=en?'Front/rear tire & wheel specs not checked; no cross-axle rotation scheme yet. Confirm size, ET, load index and tread direction first.':'未核对前后轮胎/轮毂规格，暂不给出跨轴换位方案；请先确认尺寸、ET、载荷指数与花纹方向。';
+  else if(spec==='different') plan=en?'Front/rear specs differ; cross-axle swap forbidden; only co-axle rotation or pair replacement per manual; verify offset and load index.':'前后规格不同，禁止跨轴互换；只能按车辆手册做同轴换位或成对更换，并核对轮毂偏距与载荷指数。';
+  else if(single==='yes') plan=en?'Unidirectional tread: FL↔RL, FR↔RR (front-back only, no cross)':'单向花纹：左前↔左后、右前↔右后（仅前后互换，不可交叉）';
+  else if(drive==='ff') plan=en?'FWD: FL→RR, FR→LR (cross); RL→FL, RR→FR (straight)':'前驱：左前→右后、右前→左后（交叉）；左后→左前、右后→右前（直换）';
+  else if(drive==='fr') plan=en?'RWD: RL→FR, RR→FL (cross); FL→RL, FR→RR (straight)':'后驱：左后→右前、右后→左前（交叉）；左前→左后、右前→右后（直换）';
+  else plan=en?'AWD: FL↔RL, FR↔RR (same-side front-back, or X-pattern per manual)':'四驱：左前↔左后、右前↔右后（前后同侧互换，或按手册 X 型）';
+  if(!predictable) plan=en?'Insufficient data; no rotation scheme yet; handle tires at limit first.':'数据不足，暂不给出换位方案；请先处理已达极限轮胎';
+  else if(atLimit.length&&spec==='same') plan=(en?'Replace tires at limit first; ':'先更换已达极限轮胎；')+plan;
+  var atLimitNames=atLimit.map(nm).join(en?', ':'、');
+  var verdict;
+  if(atLimit.length) verdict=en?'Replace limit tires first':'先更换到限轮胎';
+  else if(spec!=='same') verdict=spec==='different'?(en?'Specs differ, no cross-axle':'规格不同，禁止跨轴'):(en?'Specs unchecked':'规格未核对');
+  else if(!predictable) verdict=en?'Insufficient data':'数据不足';
+  else if(needRot) verdict=en?'Rotation recommended':'建议换位';
+  else if(!rotKnown) verdict=en?'Last rotation unknown':'上次换位未知';
+  else verdict=rotationDue?(en?'Due per interval':'按间隔到期'):(en?'Not needed now':'暂不需要');
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">后→前磨损差异</div><div class="result-value">'+fmtLocal(Math.abs(front-rear),2)+' mm</div></div>'
-    +'<div class="result-item"><div class="result-label">四轮最大差异</div><div class="result-value">'+fmtLocal(spread,2)+' mm</div></div>'
-    +'<div class="result-item"><div class="result-label">是否需要换位</div><div class="result-value">'+(atLimit.length?'先更换到限轮胎':(spec!=='same'?(spec==='different'?'规格不同，禁止跨轴':'规格未核对'):(!predictable?'数据不足':(needRot?'建议换位':(!rotKnown?'上次换位未知':(rotationDue?'按间隔到期':'暂不需要'))))))+'</div></div>'
-    +'<div class="result-item"><div class="result-label">'+(atLimit.length?'已达极限轮胎':'最先到限轮胎')+'</div><div class="result-value">'+(atLimit.length?atLimitNames+'（已达极限）':(urgentIdx>=0?names[urgentIdx]+'（'+fmtLocal(urgent,0)+' km）':'无法预测'))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Rear→front wear diff':'后→前磨损差异')+'</div><div class="result-value">'+fmtLocal(Math.abs(front-rear),2)+' mm</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Max four-wheel diff':'四轮最大差异')+'</div><div class="result-value">'+fmtLocal(spread,2)+' mm</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Rotation needed?':'是否需要换位')+'</div><div class="result-value">'+verdict+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(atLimit.length?(en?'Tires at limit':'已达极限轮胎'):(en?'First to reach limit':'最先到限轮胎'))+'</div><div class="result-value">'+(atLimit.length?atLimitNames+(en?' (at limit)':'（已达极限）'):(urgentIdx>=0?nm(urgentIdx)+'（'+fmtLocal(urgent,0)+' km）':(en?'Unpredictable':'无法预测')))+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
+  var rotDesc;
+  if(rotKnown){
+    rotDesc=(en?'Since last rotation ':'距上次换位 ')+fmtLocal(sinceRot,0)+' km'+(rotationDue?(en?' (due)':'（已到周期）'):'');
+  }else{
+    rotDesc=en?'Last rotation mileage not recorded':'上次换位里程未记录';
+  }
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>前后轴磨损</h4><p>前轴均 '+fmtLocal(front,2)+' mm / 后轴均 '+fmtLocal(rear,2)+' mm</p><p>差 '+fmtLocal(Math.abs(front-rear),2)+' mm</p></div>'
-    +'<div class="dist-card"><h4>同轴左右差</h4><p>前轴 '+fmtLocal(diffFR,2)+' mm</p><p>后轴 '+fmtLocal(diffLR,2)+' mm</p></div>'
-    +'<div class="dist-card"><h4>推荐换位方案</h4><p style="font-size:12px;">'+plan+'</p></div>'
-    +'<div class="dist-card"><h4>换位周期</h4><p>间隔 '+fmtLocal(itv,0)+' km</p><p>'+(rotKnown?('距上次换位 '+fmtLocal(sinceRot,0)+' km'+(rotationDue?'（已到周期）':'')):'上次换位里程未记录')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Axle wear':'前后轴磨损')+'</h4><p>'+(en?'Front avg ':'前轴均 ')+fmtLocal(front,2)+' mm / '+(en?'Rear avg ':'后轴均 ')+fmtLocal(rear,2)+' mm</p><p>'+(en?'Diff ':'差 ')+fmtLocal(Math.abs(front-rear),2)+' mm</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Co-axle left-right diff':'同轴左右差')+'</h4><p>'+(en?'Front axle ':'前轴 ')+fmtLocal(diffFR,2)+' mm</p><p>'+(en?'Rear axle ':'后轴 ')+fmtLocal(diffLR,2)+' mm</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Recommended rotation':'推荐换位方案')+'</h4><p style="font-size:12px;">'+plan+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Rotation interval':'换位周期')+'</h4><p>'+(en?'Interval ':'间隔 ')+fmtLocal(itv,0)+' km</p><p>'+rotDesc+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
   for(var i=0;i<4;i++){
     var rate=kmW>0?wear[i]/kmW:0;
     var st='';
-    if(depth[i]<=mn) st='已达极限，必须更换';
-    else if(!predictable) st='数据不足，无法评估趋势';
-    else if(depth[i]<=mn+1.5) st='注意，规划更换';
-    else if(depth[i]<=4) st='一般';
-    else st='良好';
-    rows+='<tr><td style="padding:5px 8px;">'+names[i]+'</td>'
+    if(depth[i]<=mn) st=en?'At limit, must replace':'已达极限，必须更换';
+    else if(!predictable) st=en?'Insufficient data to assess trend':'数据不足，无法评估趋势';
+    else if(depth[i]<=mn+1.5) st=en?'Note, plan replacement':'注意，规划更换';
+    else if(depth[i]<=4) st=en?'Fair':'一般';
+    else st=en?'Good':'良好';
+    rows+='<tr><td style="padding:5px 8px;">'+nm(i)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(depth[i],1)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(wear[i],2)+'</td>'
       +'<td style="padding:5px 8px;">'+(rate>0?fmtLocal(rate,2):'--')+'</td>'
       +'<td style="padding:5px 8px;">'+(isFinite(remain[i])?fmtLocal(remain[i],0):'--')+'</td>'
       +'<td style="padding:5px 8px;">'+st+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">单轮磨损量 = 新胎花纹深 − 该轮花纹深；前轴平均 = (左前 + 右前) ÷ 2；后轴平均 = (左后 + 右后) ÷ 2；每万公里磨损 = 磨损量 ÷ (里程 ÷ 10000)</div>'
-    +'<div class="formula-line">单轮磨损量 = 新胎深度 − 当前深度</div>'
-    +'<div class="formula-line">轴平均磨损 = (左轮磨损 + 右轮磨损) ÷ 2</div>'
-    +'<div class="formula-line">磨损速率 = 磨损量 ÷ 已行驶里程；剩余里程 = (当前深度 − 极限深度) ÷ 速率</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Basis':'📐 计算口径')+'</div> <div class="formula-eq">'+(en?'Per-tire wear = new-tire tread depth − that tire’s depth; front axle avg = (FL + FR) ÷ 2; rear axle avg = (RL + RR) ÷ 2; wear per 10k km = wear ÷ (mileage ÷ 10000).':'单轮磨损量 = 新胎花纹深 − 该轮花纹深；前轴平均 = (左前 + 右前) ÷ 2；后轴平均 = (左后 + 右后) ÷ 2；每万公里磨损 = 磨损量 ÷ (里程 ÷ 10000)')+'</div>'
+    +'<div class="formula-line">'+(en?'Per-tire wear = new depth − current depth':'单轮磨损量 = 新胎深度 − 当前深度')+'</div>'
+    +'<div class="formula-line">'+(en?'Axle avg wear = (left wear + right wear) ÷ 2':'轴平均磨损 = (左轮磨损 + 右轮磨损) ÷ 2')+'</div>'
+    +'<div class="formula-line">'+(en?'Wear rate = wear ÷ mileage driven; remaining mileage = (current depth − limit depth) ÷ rate':'磨损速率 = 磨损量 ÷ 已行驶里程；剩余里程 = (当前深度 − 极限深度) ÷ 速率')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">轮胎</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">深度 (mm)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">磨损量 (mm)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">速率 (mm/万km)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">剩余里程 (km)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Tire':'轮胎')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Depth (mm)':'深度 (mm)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Wear (mm)':'磨损量 (mm)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Rate (mm/10k km)':'速率 (mm/万km)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Remaining km':'剩余里程 (km)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Status':'状态')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  for(var k=0;k<atLimit.length;k++){ var ai=atLimit[k]; ad+='<div class="tip-bad">⛔ '+names[ai]+' 花纹深度 '+fmtLocal(depth[ai],1)+' mm 已达更换极限，湿滑路面极易失控，须立即更换。</div>'; }
-  if(spec==='unknown') ad+='<div class="tip-warn">⚠️ 未确认前后轮胎/轮毂规格，不能直接套用跨轴换位方案；请核对尺寸、ET、载荷指数与是否单向花纹，或查阅车辆手册。</div>';
-  if(spec==='different') ad+='<div class="tip-bad">⛔ 前后规格不同，不可跨轴互换；错误换位会影响操控、差速器与 ABS，按手册同轴换位或成对更换。</div>';
-  if(!rotKnown) ad+='<div class="tip-warn">⚠️ 未填写上次换位里程，无法判断是否已到换位周期；当前只能比较四轮磨损差异，不能断言“暂不需要”。</div>';
-  if(rotationDue) ad+='<div class="tip-warn">⏱️ 距上次换位已 '+fmtLocal(sinceRot,0)+' km，达到换位间隔 '+fmtLocal(itv,0)+' km，应按允许的方案换位。</div>';
-  if(!predictable){ ad+='<div class="tip-info">ℹ️ 已行驶里程或磨损量不足，无法计算可靠的剩余里程与换位趋势；'+(atLimit.length?'请先处理已达极限轮胎，再补充里程预测其余轮胎。':'请补充已行驶里程或磨损数据后再预测最先到限轮胎与换位方案。')+'</div>'; }
+  for(var k=0;k<atLimit.length;k++){ var ai=atLimit[k]; ad+='<div class="tip-bad">⛔ '+nm(ai)+' '+(en?'tread depth ':'花纹深度 ')+fmtLocal(depth[ai],1)+' mm '+(en?'has reached the replacement limit; easy to lose control on wet roads, replace immediately.':'已达更换极限，湿滑路面极易失控，须立即更换。')+'</div>'; }
+  if(spec==='unknown') ad+='<div class="tip-warn">⚠️ '+(en?'Front/rear tire & wheel specs not confirmed; do not apply a cross-axle rotation scheme directly. Verify size, ET, load index and whether tread is unidirectional, or consult the vehicle manual.':'未确认前后轮胎/轮毂规格，不能直接套用跨轴换位方案；请核对尺寸、ET、载荷指数与是否单向花纹，或查阅车辆手册。')+'</div>';
+  if(spec==='different') ad+='<div class="tip-bad">⛔ '+(en?'Front/rear specs differ; no cross-axle swap. Wrong rotation affects handling, differential and ABS; rotate co-axle or replace in pairs per manual.':'前后规格不同，不可跨轴互换；错误换位会影响操控、差速器与 ABS，按手册同轴换位或成对更换。')+'</div>';
+  if(!rotKnown) ad+='<div class="tip-warn">⚠️ '+(en?'Last rotation mileage not entered; whether the rotation interval is due cannot be judged. Only four-wheel wear differences can be compared now; do not claim “not needed yet”.':'未填写上次换位里程，无法判断是否已到换位周期；当前只能比较四轮磨损差异，不能断言“暂不需要”。')+'</div>';
+  if(rotationDue) ad+='<div class="tip-warn">⏱️ '+(en?'It has been '+fmtLocal(sinceRot,0)+' km since last rotation, reaching the '+fmtLocal(itv,0)+' km interval; rotate per the allowed scheme.':'距上次换位已 '+fmtLocal(sinceRot,0)+' km，达到换位间隔 '+fmtLocal(itv,0)+' km，应按允许的方案换位。')+'</div>';
+  if(!predictable){ ad+='<div class="tip-info">ℹ️ '+(en?'Mileage or wear insufficient for a reliable remaining-mileage and rotation trend. ':'已行驶里程或磨损量不足，无法计算可靠的剩余里程与换位趋势；')+(atLimit.length?(en?'Handle tires at limit first, then add mileage to predict the rest.':'请先处理已达极限轮胎，再补充里程预测其余轮胎。'):(en?'Add mileage or wear data before predicting the first tire to reach limit and the rotation scheme.':'请补充已行驶里程或磨损数据后再预测最先到限轮胎与换位方案。'))+'</div>'; }
   else if(!atLimit.length){
-    if(spread>=3) ad+='<div class="tip-bad">⛔ 四轮最大磨损差异 '+fmtLocal(spread,2)+' mm（≥3 mm），磨损已不可逆，建议成对更换并做四轮定位。</div>';
-    else if(needRot) ad+='<div class="tip-warn">⚠️ 前后磨损差 '+fmtLocal(Math.abs(front-rear),2)+' mm，建议按上述方案换位，使四轮寿命趋于一致。</div>';
-    else if(spec==='same'&&rotKnown) ad+='<div class="tip-info">✅ 四轮磨损较为均匀（最大差异 '+fmtLocal(spread,2)+' mm），且上次换位在 '+fmtLocal(itv,0)+' km 周期内，暂不需要换位；仍按周期定期检查。</div>';
-    if(maxAxisDiff>=1.0) ad+='<div class="tip-warn">⚠️ 同轴左右差达 '+fmtLocal(maxAxisDiff,2)+' mm（≥1.0 mm），优先检查胎压一致性与四轮定位（前束/外倾）。</div>';
+    if(spread>=3) ad+='<div class="tip-bad">⛔ '+(en?'Max four-wheel wear diff '+fmtLocal(spread,2)+' mm (≥3 mm): wear is irreversible; replace in pairs and get a four-wheel alignment.':'四轮最大磨损差异 '+fmtLocal(spread,2)+' mm（≥3 mm），磨损已不可逆，建议成对更换并做四轮定位。')+'</div>';
+    else if(needRot) ad+='<div class="tip-warn">⚠️ '+(en?'Front/rear wear diff '+fmtLocal(Math.abs(front-rear),2)+' mm; rotate per the scheme above to equalize four-wheel life.':'前后磨损差 '+fmtLocal(Math.abs(front-rear),2)+' mm，建议按上述方案换位，使四轮寿命趋于一致。')+'</div>';
+    else if(spec==='same'&&rotKnown) ad+='<div class="tip-info">✅ '+(en?'Four tires wear fairly evenly (max diff '+fmtLocal(spread,2)+' mm) and last rotation was within the '+fmtLocal(itv,0)+' km interval; no rotation needed now, but keep inspecting on schedule.':'四轮磨损较为均匀（最大差异 '+fmtLocal(spread,2)+' mm），且上次换位在 '+fmtLocal(itv,0)+' km 周期内，暂不需要换位；仍按周期定期检查。')+'</div>';
+    if(maxAxisDiff>=1.0) ad+='<div class="tip-warn">⚠️ '+(en?'Co-axle left-right diff '+fmtLocal(maxAxisDiff,2)+' mm (≥1.0 mm); first check tire-pressure consistency and four-wheel alignment (toe/camber).':'同轴左右差达 '+fmtLocal(maxAxisDiff,2)+' mm（≥1.0 mm），优先检查胎压一致性与四轮定位（前束/外倾）。')+'</div>';
   }
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
