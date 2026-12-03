@@ -269,6 +269,21 @@ var MATERIALS=[
   {name:'羊毛/丝绸',h:21},
   {name:'沥青',h:40}
 ];
+var MATERIALS_EN=[
+  {name:'Wood',h:18},
+  {name:'Paper/cardboard',h:15},
+  {name:'Cotton fabric',h:18},
+  {name:'Plastic (PVC)',h:22},
+  {name:'Plastic (PE/PP)',h:43},
+  {name:'Rubber',h:32},
+  {name:'Gasoline',h:45},
+  {name:'Diesel',h:42},
+  {name:'Alcohol',h:27},
+  {name:'Furniture (mixed)',h:17},
+  {name:'Wool/silk',h:21},
+  {name:'Bitumen',h:40}
+];
+function isFLEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;}
 var items=[];
 function addItem(){
   items.push({mat:0,mass:10});
@@ -281,13 +296,15 @@ function delItem(i){
   calc();
 }
 function renderItems(){
+  var en=isFLEn();
+  var ML=en?MATERIALS_EN:MATERIALS;
   var html='';
   items.forEach(function(it,i){
-    var opts=MATERIALS.map(function(m,j){return '<option value="'+j+'"'+(j===it.mat?' selected':'')+'>'+m.name+' ('+m.h+' MJ/kg)</option>';}).join('');
+    var opts=ML.map(function(m,j){return '<option value="'+j+'"'+(j===it.mat?' selected':'')+'>'+m.name+' ('+m.h+' MJ/kg)</option>';}).join('');
     html+='<div class="input-row" style="align-items:flex-end;">';
-    html+='<div style="flex:2;"><label>可燃物 '+(i+1)+'</label><select onchange="updateMat('+i+',this.value)" aria-label="可燃物 '+(i+1)+'">'+opts+'</select></div>';
-    html+='<div style="flex:1;"><label>质量（kg）</label><input type="number" value="'+it.mass+'" min="0" step="any" oninput="updateMass('+i+',this.value)" placeholder="如 '+it.mass+'" aria-label="质量（kg）"></div>';
-    html+='<div style="flex:0 0 auto;"><button type="button" class="btn danger" style="padding:8px 12px;" onclick="delItem('+i+')">删除</button></div>';
+    html+='<div style="flex:2;"><label>'+(en?'Combustible ':'可燃物 ')+(i+1)+'</label><select onchange="updateMat('+i+',this.value)" aria-label="'+(en?'Combustible ':'可燃物 ')+(i+1)+'">'+opts+'</select></div>';
+    html+='<div style="flex:1;"><label>'+(en?'Mass (kg)':'质量（kg）')+'</label><input type="number" value="'+it.mass+'" min="0" step="any" oninput="updateMass('+i+',this.value)" placeholder="'+(en?'e.g. ':'如 ')+it.mass+'" aria-label="'+(en?'Mass (kg)':'质量（kg）')+'"></div>';
+    html+='<div style="flex:0 0 auto;"><button type="button" class="btn danger" style="padding:8px 12px;" onclick="delItem('+i+')">'+(en?'Remove':'删除')+'</button></div>';
     html+='</div>';
   });
   const __g1=html;document.getElementById('itemList').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -296,23 +313,25 @@ function updateMat(i,v){items[+i].mat=+v;calc();}
 function updateMass(i,v){var x=parseFloat(v);items[+i].mass=isFinite(x)?x:0;calc();}
 function clearItems(){items=[];renderItems();calc();}
 function calc(){
+  var en=isFLEn();
+  var ML=en?MATERIALS_EN:MATERIALS;
   var area=parseFloat(document.getElementById('area').value);
   if(!isFinite(area)||area<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">请输入有效的地板面积（&gt; 0）。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Please enter a valid floor area (&gt; 0).':'请输入有效的地板面积（&gt; 0）。')+'</p>';
     return;
   }
   if(items.length===0){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);font-size:13px;">请添加至少一种可燃物。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);font-size:13px;">'+(en?'Add at least one combustible material.':'请添加至少一种可燃物。')+'</p>';
     return;
   }
   var totalQ=0;
   var detailHtml='';
   var skipped=0;
   items.forEach(function(it,i){
-    var m=MATERIALS[it.mat];
+    var m=ML[it.mat];
     if(!(it.mass>0)){
       skipped++;
-      detailHtml+='<tr><td>'+m.name+'</td><td>0.0</td><td>'+m.h+'</td><td>未计入</td></tr>';
+      detailHtml+='<tr><td>'+m.name+'</td><td>0.0</td><td>'+m.h+'</td><td>'+(en?'Not counted':'未计入')+'</td></tr>';
       return;
     }
     var q=it.mass*m.h;
@@ -322,27 +341,26 @@ function calc(){
   var density=totalQ/area;
   var eqDensity=density*0.8;
   var level,gradeClass;
-  if(density<500){level='低';gradeClass='grade-excellent';}
-  else if(density<1000){level='中';gradeClass='grade-good';}
-  else if(density<2000){level='高';gradeClass='grade-pass';}
-  else{level='极高';gradeClass='grade-fail';}
+  if(density<500){level=en?'Low':'低';gradeClass='grade-excellent';}
+  else if(density<1000){level=en?'Medium':'中';gradeClass='grade-good';}
+  else if(density<2000){level=en?'High':'高';gradeClass='grade-pass';}
+  else{level=en?'Very high':'极高';gradeClass='grade-fail';}
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+totalQ.toFixed(0)+'</div><div class="lbl">总火灾荷载 (MJ)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+density.toFixed(0)+'</div><div class="lbl">荷载密度 (MJ/m²)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+eqDensity.toFixed(0)+'</div><div class="lbl">等效荷载 (MJ/m²)</div></div>';
+  html+='<div class="stat-card"><div class="val">'+totalQ.toFixed(0)+'</div><div class="lbl">'+(en?'Total fire load (MJ)':'总火灾荷载 (MJ)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+density.toFixed(0)+'</div><div class="lbl">'+(en?'Load density (MJ/m²)':'荷载密度 (MJ/m²)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+eqDensity.toFixed(0)+'</div><div class="lbl">'+(en?'Equivalent load (MJ/m²)':'等效荷载 (MJ/m²)')+'</div></div>';
   html+='</div>';
 
-  html+='<div style="text-align:center;margin:8px 0;"><span class="grade-tag '+gradeClass+'">火灾严重程度：'+level+'</span></div>';
+  html+='<div style="text-align:center;margin:8px 0;"><span class="grade-tag '+gradeClass+'">'+(en?'Fire severity: ':'火灾严重程度：')+level+'</span></div>';
 
-  html+='<table style="margin-top:8px;"><thead><tr><th>可燃物</th><th>质量(kg)</th><th>热值(MJ/kg)</th><th>热值(MJ)</th></tr></thead><tbody>'+detailHtml+'</tbody></table>';
+  html+='<table style="margin-top:8px;"><thead><tr><th>'+(en?'Combustible':'可燃物')+'</th><th>'+(en?'Mass (kg)':'质量(kg)')+'</th><th>'+(en?'Heat value (MJ/kg)':'热值(MJ/kg)')+'</th><th>'+(en?'Heat value (MJ)':'热值(MJ)')+'</th></tr></thead><tbody>'+detailHtml+'</tbody></table>';
 
   if(skipped>0){
-    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     html+='<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+(en?skipped+' item(s) with blank or zero mass were excluded from the total fire load.':'有 '+skipped+' 项质量为 0 或未填，已从总火灾荷载中排除。')+'</p>';
   }
 
-  html+='<div class="bar-row"><span class="bar-lbl">荷载密度</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.min(100,density/2000*100).toFixed(0)+'%;">'+density.toFixed(0)+' MJ/m²</div></div></div>';
+  html+='<div class="bar-row"><span class="bar-lbl">'+(en?'Load density':'荷载密度')+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.min(100,density/2000*100).toFixed(0)+'%;">'+density.toFixed(0)+' MJ/m²</div></div></div>';
 
   const __g4=html;try{ if(typeof density==='number'&&isFinite(density)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:density,unit:'',bands:[{"lo":0,"hi":500,"label":{"zh":"低","en":"Low"},"color":"#065F46"},{"lo":500,"hi":1000,"label":{"zh":"中","en":"Medium"},"color":"#84CC16"},{"lo":1000,"hi":2000,"label":{"zh":"高","en":"High"},"color":"#92400E"},{"lo":2000,"hi":null,"label":{"zh":"极高","en":"Very high"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
