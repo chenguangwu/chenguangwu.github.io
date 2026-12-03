@@ -25,3 +25,6 @@
 
 ### 剩余限制
 - 容量单位十进制/GiB 口径问题（#29）另列，未在本批处理。
+
+## 复核发现（静态）
+- `tools/travel/travel-photo-storage.html:10,15,40,43` 的 description、OG、Twitter 和 JSON-LD 仍含无关的「时区转换与行程安排」，与修复记录称四处移除不符。未运行构建或浏览器。
