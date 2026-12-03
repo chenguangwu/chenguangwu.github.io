@@ -219,11 +219,11 @@
 <script>
 // species: k(L50系数), a, b(体重方程 W=a*L^b, L单位cm, W单位g)
 const SP={
-  carp:{name:'鲤鱼',k:0.50,a:0.0223,b:3.01},
-  grass:{name:'草鱼',k:0.52,a:0.0185,b:3.03},
-  tilapia:{name:'罗非鱼',k:0.46,a:0.0490,b:2.85},
-  catfish:{name:'鲶鱼',k:0.48,a:0.0075,b:3.12},
-  shrimp:{name:'对虾',k:0.30,a:0.012,b:2.95}
+  carp:{name:'鲤鱼',nameEn:'Common Carp',k:0.50,a:0.0223,b:3.01},
+  grass:{name:'草鱼',nameEn:'Grass Carp',k:0.52,a:0.0185,b:3.03},
+  tilapia:{name:'罗非鱼',nameEn:'Tilapia',k:0.46,a:0.0490,b:2.85},
+  catfish:{name:'鲶鱼',nameEn:'Catfish',k:0.48,a:0.0075,b:3.12},
+  shrimp:{name:'对虾',nameEn:'Shrimp',k:0.30,a:0.012,b:2.95}
 };
 function toggleMode(){
   const m=document.getElementById('mode').value;
@@ -234,47 +234,59 @@ function toggleMode(){
 let lastResult='';
 function weight(L,sp){return sp.a*Math.pow(L,sp.b);}
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const sp=SP[document.getElementById('species').value];
+  const spName=en?sp.nameEn:sp.name;
   const m=document.getElementById('mode').value;
   if(m==='byMesh'){
     const mesh=+document.getElementById('mesh').value;
-    if(isNaN(mesh)||mesh<=0){lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请输入 &gt;0 的网目尺寸（mm）。</p>';ToolBox.showToast(i18nText('toast.msg865'),'error');return;}
+    if(isNaN(mesh)||mesh<=0){lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Enter a mesh size >0 (mm).':'请输入 &gt;0 的网目尺寸（mm）。')+'</p>';ToolBox.showToast(i18nText('toast.msg865'),'error');return;}
     // 网目(mm) → L50(cm)：k 为「体长(cm)/网目(mm)」经验比（鲤科约 0.46–0.52）
     const L50=sp.k*mesh;
     const w=weight(L50,sp);
-    lastResult=`网目尺寸查询
+    lastResult=(en?`Mesh size lookup
 ====================
-鱼种：${sp.name}
+Species: ${spName}
+Mesh size: ${mesh} mm
+L50 length (50% retained): ${L50.toFixed(1)} cm
+Corresponding weight: ${w.toFixed(0)} g`:`网目尺寸查询
+====================
+鱼种：${spName}
 网目尺寸：${mesh} mm
 L50 体长（50% 留网）：${L50.toFixed(1)} cm
-对应体重：${w.toFixed(0)} g`;
+对应体重：${w.toFixed(0)} g`);
     const __g1=`
       <div class="stat-grid">
-        <div class="stat-card"><div class="val">${mesh}</div><div class="lbl">网目(mm)</div></div>
-        <div class="stat-card"><div class="val">${L50.toFixed(1)}</div><div class="lbl">L50 体长(cm)</div></div>
-        <div class="stat-card"><div class="val">${w.toFixed(0)}</div><div class="lbl">对应体重(g)</div></div>
+        <div class="stat-card"><div class="val">${mesh}</div><div class="lbl">${en?'Mesh (mm)':'网目(mm)'}</div></div>
+        <div class="stat-card"><div class="val">${L50.toFixed(1)}</div><div class="lbl">${en?'L50 length (cm)':'L50 体长(cm)'}</div></div>
+        <div class="stat-card"><div class="val">${w.toFixed(0)}</div><div class="lbl">${en?'Corresponding weight (g)':'对应体重(g)'}</div></div>
       </div>
-      <div class="step-line">${sp.name}：网目 ${mesh}mm，L50≈${L50.toFixed(1)}cm</div>
-      <div class="step-line">按 W=${sp.a}L^${sp.b} 换算，对应体重 <strong>${w.toFixed(0)} g</strong></div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+      <div class="step-line">${spName}：${en?'mesh ':'网目 '}${mesh}${en?' mm, L50≈':'mm，L50≈'}${L50.toFixed(1)}${en?' cm':'cm'}</div>
+      <div class="step-line">${en?'Converted by W='+sp.a+'L^'+sp.b+'; corresponding weight <strong>'+w.toFixed(0)+' g</strong>':'按 W='+sp.a+'L^'+sp.b+' 换算，对应体重 <strong>'+w.toFixed(0)+' g</strong>'}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   } else {
     const L=+document.getElementById('length').value;
-    if(isNaN(L)||L<=0){lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请输入 &gt;0 的目标体长（cm）。</p>';ToolBox.showToast(i18nText('toast.msg811'),'error');return;}
+    if(isNaN(L)||L<=0){lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Enter a target body length >0 (cm).':'请输入 &gt;0 的目标体长（cm）。')+'</p>';ToolBox.showToast(i18nText('toast.msg811'),'error');return;}
     const mesh=L/sp.k;
     const w=weight(L,sp);
-    lastResult=`目标规格查询
+    lastResult=(en?`Target size lookup
 ====================
-鱼种：${sp.name}
+Species: ${spName}
+Target length (L50): ${L} cm
+Corresponding weight: ${w.toFixed(0)} g
+Recommended mesh: ${mesh.toFixed(0)} mm`:`目标规格查询
+====================
+鱼种：${spName}
 目标体长(L50)：${L} cm
 对应体重：${w.toFixed(0)} g
-建议网目：${mesh.toFixed(0)} mm`;
+建议网目：${mesh.toFixed(0)} mm`);
     const __g2=`
       <div class="stat-grid">
-        <div class="stat-card"><div class="val">${L}</div><div class="lbl">目标体长(cm)</div></div>
-        <div class="stat-card"><div class="val">${w.toFixed(0)}</div><div class="lbl">对应体重(g)</div></div>
-        <div class="stat-card"><div class="val">${mesh.toFixed(0)}</div><div class="lbl">建议网目(mm)</div></div>
+        <div class="stat-card"><div class="val">${L}</div><div class="lbl">${en?'Target length (cm)':'目标体长(cm)'}</div></div>
+        <div class="stat-card"><div class="val">${w.toFixed(0)}</div><div class="lbl">${en?'Corresponding weight (g)':'对应体重(g)'}</div></div>
+        <div class="stat-card"><div class="val">${mesh.toFixed(0)}</div><div class="lbl">${en?'Recommended mesh (mm)':'建议网目(mm)'}</div></div>
       </div>
-      <div class="step-line">${sp.name}：目标体长 ${L}cm，体重 ${w.toFixed(0)}g</div>
-      <div class="step-line">建议网目 <strong>${mesh.toFixed(0)} mm</strong>（L50=体长）</div>`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+      <div class="step-line">${spName}：${en?'target length ':'目标体长 '}${L}${en?' cm, weight ':'cm，体重 '}${w.toFixed(0)}${en?' g':'g'}</div>
+      <div class="step-line">${en?'Recommended mesh <strong>'+mesh.toFixed(0)+' mm</strong> (L50 = body length)':'建议网目 <strong>'+mesh.toFixed(0)+' mm</strong>（L50=体长）'}</div>`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   }
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg635'),'warning');return;}ToolBox.copyText(lastResult);}

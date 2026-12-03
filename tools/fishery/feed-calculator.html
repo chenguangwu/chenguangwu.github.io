@@ -268,6 +268,9 @@ const FEED_RATES = {
 const SPECIES_NAMES = {
   grass:'草鱼', carp:'鲤鱼', crucian:'鲫鱼', tilapia:'罗非鱼', bass:'鲈鱼', shrimp:'南美白对虾'
 };
+const SPECIES_NAMES_EN = {
+  grass:'Grass Carp', carp:'Common Carp', crucian:'Crucian Carp', tilapia:'Tilapia', bass:'Largemouth Bass', shrimp:'Pacific White Shrimp'
+};
 
 let lastResult = '';
 function num(id){ const raw=document.getElementById(id).value.trim(); return raw===''?NaN:+raw; }
@@ -297,6 +300,7 @@ function getAutoRate(species, temp){
 }
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const sp = document.getElementById('species').value;
   const weight = num('weight');
   const temp = num('temp');
@@ -304,7 +308,7 @@ function calc(){
   const price = num('feedPrice');
   if ([weight,temp,days,price].some(isNaN) || weight <= 0 || temp < 0 || temp > 40 || days <= 0 || price < 0) {
     lastResult = '';
-    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">请检查输入：鱼体总重量须 &gt;0，水温 0–40℃，养殖天数须 &gt;0，饲料单价须 ≥0。</div>';
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">'+(en?'Please check inputs: total fish weight must be >0, water temp 0–40 °C, culture days >0, feed unit price ≥0.':'请检查输入：鱼体总重量须 &gt;0，水温 0–40℃，养殖天数须 &gt;0，饲料单价须 ≥0。')+'</div>';
     return;
   }
 
@@ -317,7 +321,7 @@ function calc(){
     rate = num('rate');
     if (isNaN(rate) || rate < 0 || rate > 20) {
       lastResult = '';
-      document.getElementById('result').innerHTML = '<div class="tip-box tip-error">手动投喂率须为 0–20% 的数值。</div>';
+      document.getElementById('result').innerHTML = '<div class="tip-box tip-error">'+(en?'Manual feeding rate must be a value between 0 and 20%.':'手动投喂率须为 0–20% 的数值。')+'</div>';
       return;
     }
   }
@@ -326,10 +330,20 @@ function calc(){
   const monthlyFeed = dailyFeed * 30;
   const totalFeed = dailyFeed * days;
   const totalCost = totalFeed * price;
-  const feedTimes = sp === 'shrimp' ? '3-4 次' : (temp >= 25 ? '3-4 次' : '2-3 次');
-  const spName = SPECIES_NAMES[sp];
+  const feedTimes = sp === 'shrimp' ? (en?'3-4 times':'3-4 次') : (temp >= 25 ? (en?'3-4 times':'3-4 次') : (en?'2-3 times':'2-3 次'));
+  const spName = en ? SPECIES_NAMES_EN[sp] : SPECIES_NAMES[sp];
 
-  lastResult = `饲料计算 - ${spName}
+  lastResult = (en?`Feed calculation - ${spName}
+====================
+Total fish weight: ${weight} kg
+Water temp: ${temp} °C
+Feeding rate: ${rate.toFixed(2)}% ${auto?'(auto)':'(manual)'}
+--------------------
+Daily feed: ${dailyFeed.toFixed(2)} kg
+Monthly feed: ${monthlyFeed.toFixed(2)} kg
+${days}-day feed requirement: ${totalFeed.toFixed(2)} kg
+Feed cost (@${price} ¥/kg): ¥${totalCost.toFixed(2)}
+Recommended daily meals: ${feedTimes}`:`饲料计算 - ${spName}
 ====================
 鱼体总重量：${weight} kg
 水温：${temp} ℃
@@ -339,26 +353,26 @@ function calc(){
 月饲料需求：${monthlyFeed.toFixed(2)} kg
 ${days} 天饲料需求：${totalFeed.toFixed(2)} kg
 饲料成本(@${price}元/kg)：¥${totalCost.toFixed(2)}
-建议日投喂次数：${feedTimes}`;
+建议日投喂次数：${feedTimes}`);
 
   const __g1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${rate.toFixed(2)}%</div><div class="lbl">投喂率${auto?'(自动)':''}</div></div>
-      <div class="stat-card"><div class="val">${dailyFeed.toFixed(2)} kg</div><div class="lbl">日投喂量</div></div>
-      <div class="stat-card"><div class="val">${monthlyFeed.toFixed(2)} kg</div><div class="lbl">月饲料需求</div></div>
-      <div class="stat-card"><div class="val">¥${totalCost.toFixed(0)}</div><div class="lbl">${days}天饲料成本</div></div>
+      <div class="stat-card"><div class="val">${rate.toFixed(2)}%</div><div class="lbl">${en?'Feeding rate':'投喂率'}${auto?(en?' (auto)':'(自动)'):''}</div></div>
+      <div class="stat-card"><div class="val">${dailyFeed.toFixed(2)} kg</div><div class="lbl">${en?'Daily feed':'日投喂量'}</div></div>
+      <div class="stat-card"><div class="val">${monthlyFeed.toFixed(2)} kg</div><div class="lbl">${en?'Monthly feed':'月饲料需求'}</div></div>
+      <div class="stat-card"><div class="val">¥${totalCost.toFixed(0)}</div><div class="lbl">${en?days+'-day feed cost':days+'天饲料成本'}</div></div>
     </div>
     <div class="result-block">
-      <div class="result-label">${days} 天饲料需求</div>
+      <div class="result-label">${en?days+'-day feed requirement':days+' 天饲料需求'}</div>
       <div class="result-value">${totalFeed.toFixed(2)} kg</div>
     </div>
     <div class="result-block">
-      <div class="result-label">饲料成本 (单价 ¥${price}/kg)</div>
+      <div class="result-label">${en?'Feed cost (unit price ¥'+price+'/kg)':'饲料成本 (单价 ¥'+price+'/kg)'}</div>
       <div class="result-value">¥${totalCost.toFixed(2)}</div>
     </div>
-    <div class="step-line">${spName} 在 ${temp}℃ 下推荐投喂率 ${rate.toFixed(2)}% 体重/日</div>
-    <div class="step-line">日投喂 ${dailyFeed.toFixed(2)} kg，建议分 ${feedTimes} 投喂</div>
-    <div class="step-line">每次约 ${(dailyFeed / (sp === 'shrimp' ? 4 : (temp >= 25 ? 3 : 2))).toFixed(2)} kg，30 分钟内吃完为宜</div>
+    <div class="step-line">${en?spName+' at '+temp+' °C: recommended feeding rate '+rate.toFixed(2)+'% of body weight/day':spName+' 在 '+temp+'℃ 下推荐投喂率 '+rate.toFixed(2)+'% 体重/日'}</div>
+    <div class="step-line">${en?'Daily feed '+dailyFeed.toFixed(2)+' kg; split into '+feedTimes+' meals':'日投喂 '+dailyFeed.toFixed(2)+' kg，建议分 '+feedTimes+' 投喂'}</div>
+    <div class="step-line">${en?'About '+(dailyFeed / (sp === 'shrimp' ? 4 : (temp >= 25 ? 3 : 2))).toFixed(2)+' kg per meal; finish within 30 minutes':'每次约 '+(dailyFeed / (sp === 'shrimp' ? 4 : (temp >= 25 ? 3 : 2))).toFixed(2)+' kg，30 分钟内吃完为宜'}</div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

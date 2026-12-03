@@ -279,20 +279,20 @@
 <script>
 // 鱼种耗氧参数 [25°C 耗氧率(mg/kg·h), Q10 系数]
 const SPECIES_O2 = {
-  grass:   { name:'草鱼',       rate:250, q10:2.0 },
-  carp:    { name:'鲤鱼',       rate:220, q10:2.0 },
-  crucian: { name:'鲫鱼',       rate:180, q10:2.0 },
-  tilapia: { name:'罗非鱼',     rate:200, q10:2.0 },
-  bass:    { name:'鲈鱼',       rate:300, q10:2.2 },
-  shrimp:  { name:'南美白对虾', rate:500, q10:2.5 },
+  grass:   { name:'草鱼',       nameEn:'Grass Carp',       rate:250, q10:2.0 },
+  carp:    { name:'鲤鱼',       nameEn:'Common Carp',      rate:220, q10:2.0 },
+  crucian: { name:'鲫鱼',       nameEn:'Crucian Carp',     rate:180, q10:2.0 },
+  tilapia: { name:'罗非鱼',     nameEn:'Tilapia',          rate:200, q10:2.0 },
+  bass:    { name:'鲈鱼',       nameEn:'Largemouth Bass',  rate:300, q10:2.2 },
+  shrimp:  { name:'南美白对虾', nameEn:'Pacific White Shrimp', rate:500, q10:2.5 },
 };
 
 const MACHINES = {
-  'impeller3':   { name:'叶轮式 3kW',    power:3.0,  capacity:2.5 },
-  'impeller1.5': { name:'叶轮式 1.5kW',  power:1.5,  capacity:1.2 },
-  'paddle':      { name:'水车式 1.1kW',  power:1.1,  capacity:0.9 },
-  'jet':         { name:'射流式 0.75kW', power:0.75, capacity:0.6 },
-  'nano':        { name:'纳米管底增 1kW', power:1.0,  capacity:1.5 },
+  'impeller3':   { name:'叶轮式 3kW',    nameEn:'Impeller 3 kW',       power:3.0,  capacity:2.5 },
+  'impeller1.5': { name:'叶轮式 1.5kW',  nameEn:'Impeller 1.5 kW',   power:1.5,  capacity:1.2 },
+  'paddle':      { name:'水车式 1.1kW',  nameEn:'Paddlewheel 1.1 kW', power:1.1,  capacity:0.9 },
+  'jet':         { name:'射流式 0.75kW', nameEn:'Jet 0.75 kW',        power:0.75, capacity:0.6 },
+  'nano':        { name:'纳米管底增 1kW', nameEn:'Nano-tube bottom aeration 1 kW', power:1.0, capacity:1.5 },
 };
 
 const WATER_O2_RATE = 0.6; // mg/L/h, 水体(浮游生物+底质)耗氧率
@@ -301,6 +301,7 @@ let lastResult = '';
 function num(id){ const raw=document.getElementById(id).value.trim(); return raw===''?NaN:+raw; }
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const volume = num('volume');
   const biomass = num('biomass');
   const temp = num('temp');
@@ -309,7 +310,7 @@ function calc(){
 
   if ([volume,biomass,temp].some(isNaN) || volume <= 0 || biomass < 0 || temp < 0 || temp > 40) {
     lastResult = '';
-    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">请检查输入：水体体积须 &gt;0；鱼载量须 ≥0；水温须在 0–40℃ 之间。</div>';
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">'+(en?'Please check inputs: water volume >0; fish biomass ≥0; water temp 0–40 °C.':'请检查输入：水体体积须 &gt;0；鱼载量须 ≥0；水温须在 0–40℃ 之间。')+'</div>';
     return;
   }
 
@@ -330,27 +331,42 @@ function calc(){
   const o2PerM3 = totalO2 * 1000 / volume; // mg/L/h
 
   // 配置建议
+  const spName = en ? spData.nameEn : spData.name;
+  const machineName = en ? machine.nameEn : machine.name;
   let advice = '';
   if (machineCount <= 1) {
-    advice = `建议配置 1 台 ${machine.name}，位置设在池塘中央或下风处，确保水体流动循环。`;
+    advice = en?`Recommended: 1 ${machineName}, placed at pond center or downwind side to ensure water circulation.`:`建议配置 1 台 ${machine.name}，位置设在池塘中央或下风处，确保水体流动循环。`;
   } else if (machineCount <= 3) {
-    advice = `建议 ${machineCount} 台 ${machine.name}，呈对角或三角分布，避免水流死角。`;
+    advice = en?`Recommended: ${machineCount} ${machineName}, arranged diagonally or in a triangle to avoid dead-water zones.`:`建议 ${machineCount} 台 ${machine.name}，呈对角或三角分布，避免水流死角。`;
   } else {
-    advice = `建议 ${machineCount} 台 ${machine.name}，多台均匀分布，配合备用增氧设施。考虑增加大型号或多种机型组合，开动时间根据溶氧监测调整。`;
+    advice = en?`Recommended: ${machineCount} ${machineName}, evenly distributed, with backup aeration. Consider a larger model or mixed models; runtime adjusted by DO monitoring.`:`建议 ${machineCount} 台 ${machine.name}，多台均匀分布，配合备用增氧设施。考虑增加大型号或多种机型组合，开动时间根据溶氧监测调整。`;
   }
 
   // 溶氧风险提示
   const density = biomass / volume; // kg/m³
   let riskHtml = '';
   if (density > 15) {
-    riskHtml = `<div class="warn-box">⚠️ 高密度养殖(鱼载量 ${density.toFixed(1)} kg/m³)，溶氧风险大，建议连续监测与备用电源</div>`;
+    riskHtml = `<div class="warn-box">${en?'⚠️ High-density culture (biomass ':'⚠️ 高密度养殖(鱼载量 '}${density.toFixed(1)}${en?' kg/m³): high DO risk; continuous monitoring and backup power recommended.':' kg/m³)，溶氧风险大，建议连续监测与备用电源'}</div>`;
   } else if (density > 8) {
-    riskHtml = `<div class="warn-box">⚠️ 中高密度(${density.toFixed(1)} kg/m³)，夜间和清晨需开机</div>`;
+    riskHtml = `<div class="warn-box">${en?'⚠️ Medium-high density (':'⚠️ 中高密度('}${density.toFixed(1)}${en?' kg/m³): run aerators at night and early morning.':' kg/m³)，夜间和清晨需开机'}</div>`;
   } else {
-    riskHtml = `<div class="warn-good">✅ 密度适中(${density.toFixed(1)} kg/m³)，常规增氧即可</div>`;
+    riskHtml = `<div class="warn-good">${en?'✅ Moderate density (':'✅ 密度适中('}${density.toFixed(1)}${en?' kg/m³); routine aeration suffices.':' kg/m³)，常规增氧即可'}</div>`;
   }
 
-  lastResult = `增氧机配置计算 - ${spData.name}
+  lastResult = (en?`Aerator sizing - ${spName}
+====================
+Water volume: ${volume} m³
+Fish biomass: ${biomass} kg (density ${density.toFixed(2)} kg/m³)
+Water temp: ${temp} °C (Q10 ${spData.q10})
+--------------------
+Fish O₂ rate: ${fishO2Rate.toFixed(0)} mg/kg·h
+Fish biomass O₂: ${fishO2.toFixed(2)} g/h
+Water body O₂: ${waterO2.toFixed(2)} g/h
+Total demand: ${totalO2.toFixed(3)} kg/h × 1.5 = ${safeO2.toFixed(3)} kg/h
+Aerator: ${machineName}, capacity ${machine.capacity} kg O₂/h
+Recommended count: ${machineCount}
+Total power: ${totalPower.toFixed(2)} kW
+Configuration: ${advice}`:`增氧机配置计算 - ${spData.name}
 ====================
 水体体积：${volume} m³
 鱼载量：${biomass} kg (密度 ${density.toFixed(2)} kg/m³)
@@ -363,31 +379,31 @@ function calc(){
 增氧机：${machine.name}，单台 ${machine.capacity} kg O₂/h
 推荐数量：${machineCount} 台
 总功率：${totalPower.toFixed(2)} kW
-配置建议：${advice}`;
+配置建议：${advice}`);
 
   const __g1=`
     ${riskHtml}
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${totalO2.toFixed(3)} kg/h</div><div class="lbl">总需氧量</div></div>
-      <div class="stat-card"><div class="val">${machineCount} 台</div><div class="lbl">${machine.name}</div></div>
-      <div class="stat-card"><div class="val">${totalPower.toFixed(2)} kW</div><div class="lbl">总功率</div></div>
-      <div class="stat-card"><div class="val">${density.toFixed(2)} kg/m³</div><div class="lbl">养殖密度</div></div>
+      <div class="stat-card"><div class="val">${totalO2.toFixed(3)} kg/h</div><div class="lbl">${en?'Total oxygen demand':'总需氧量'}</div></div>
+      <div class="stat-card"><div class="val">${machineCount} ${en?'unit(s)':'台'}</div><div class="lbl">${machineName}</div></div>
+      <div class="stat-card"><div class="val">${totalPower.toFixed(2)} kW</div><div class="lbl">${en?'Total power':'总功率'}</div></div>
+      <div class="stat-card"><div class="val">${density.toFixed(2)} kg/m³</div><div class="lbl">${en?'Culture density':'养殖密度'}</div></div>
     </div>
     <div class="result-block">
-      <div class="result-label">鱼耗氧率(温度修正后)</div>
+      <div class="result-label">${en?'Fish O₂ rate (temp-corrected)':'鱼耗氧率(温度修正后)'}</div>
       <div class="result-value">${fishO2Rate.toFixed(0)} mg/kg·h</div>
     </div>
     <div class="result-block">
-      <div class="result-label">每小时需氧细分</div>
+      <div class="result-label">${en?'Hourly oxygen breakdown':'每小时需氧细分'}</div>
       <div style="font-size:13px;line-height:1.7;margin-top:6px;">
-        鱼载耗氧：${fishO2.toFixed(2)} g/h<br>
-        水体耗氧：${waterO2.toFixed(2)} g/h<br>
-        合计：<strong>${(fishO2+waterO2).toFixed(2)} g/h</strong><br>
-        含 1.5 倍安全余量：<strong>${safeO2.toFixed(3)} kg/h</strong>
+        ${en?'Fish biomass O₂:':'鱼载耗氧：'}${fishO2.toFixed(2)} g/h<br>
+        ${en?'Water body O₂:':'水体耗氧：'}${waterO2.toFixed(2)} g/h<br>
+        ${en?'Total:':'合计：'}<strong>${(fishO2+waterO2).toFixed(2)} g/h</strong><br>
+        ${en?'With 1.5× safety margin:':'含 1.5 倍安全余量：'}<strong>${safeO2.toFixed(3)} kg/h</strong>
       </div>
     </div>
-    <div class="step-line">${spData.name} 在 ${temp}℃ 下耗氧率 ${fishO2Rate.toFixed(0)} mg/kg·h</div>
-    <div class="step-line">配置 ${machineCount} 台 ${machine.name}，总功率 ${totalPower.toFixed(2)} kW</div>
+    <div class="step-line">${spName}${en?' at ':'在 '}${temp}${en?' °C: O₂ rate ':'℃ 下耗氧率 '}${fishO2Rate.toFixed(0)} mg/kg·h</div>
+    <div class="step-line">${en?'Configured '+machineCount+' '+machineName+', total power '+totalPower.toFixed(2)+' kW':'配置 '+machineCount+' 台 '+machine.name+'，总功率 '+totalPower.toFixed(2)+' kW'}</div>
     <div class="step-line">💡 ${advice}</div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }

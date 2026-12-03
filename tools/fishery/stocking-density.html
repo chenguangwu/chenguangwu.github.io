@@ -293,6 +293,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
     var __ig=__tbInputGuard(['area', 'depth', 'power', 'size', 'surv'],["池塘面积 (亩)", "水深 (m)", "增氧总功率 (kW)", "目标收获规格 (g/尾)", "预期成活率 (%)"]);if(__ig){lastResult='';const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const area=+document.getElementById('area').value;
   const depth=+document.getElementById('depth').value;
@@ -300,7 +301,7 @@ const area=+document.getElementById('area').value;
   const size=+document.getElementById('size').value;
   const surv=+document.getElementById('surv').value;
   const mode=document.getElementById('mode').value;
-  if([area,depth,power,size,surv].some(isNaN)||area<=0||depth<=0||power<0||size<=0||surv<=0||surv>100){ToolBox.showToast(i18nText('toast.msg721'),'error');lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：面积、水深、目标规格、成活率须 &gt;0（成活率 ≤100），增氧功率须 ≥0。</p>';return;}
+  if([area,depth,power,size,surv].some(isNaN)||area<=0||depth<=0||power<0||size<=0||surv<=0||surv>100){ToolBox.showToast(i18nText('toast.msg721'),'error');lastResult='';document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: area, depth, target size, survival must be >0 (survival ≤100); aeration power ≥0.':'请检查输入：面积、水深、目标规格、成活率须 &gt;0（成活率 ≤100），增氧功率须 ≥0。')+'</p>';return;}
   const kPerKw={intensive:700,semi:450,extensive:200}[mode];
   const powerPerMu=power/area; // kW/亩
   const hasPower=power>0;
@@ -310,7 +311,7 @@ const area=+document.getElementById('area').value;
   const volM3=area*depth*666.67; // 1亩=666.67 m²
   const capByVol=(maxKgPerM3*volM3)/area; // kg/亩
   const cap=hasPower?Math.min(capByPower,capByVol):capByVol;
-  const capSource=hasPower?(capByPower<=capByVol?'功率承载':'水体承载'):'水体承载（未配增氧）';
+  const capSource=hasPower?(capByPower<=capByVol?(en?'Power-limited':'功率承载'):(en?'Water-volume-limited':'水体承载')):(en?'Water-volume-limited (no aeration)':'水体承载（未配增氧）');
   const survRate=surv/100;
   // 密度 = 存塘量 ÷ 收获规格
   const density=cap/(size/1000)/survRate; // 尾/亩
@@ -318,11 +319,20 @@ const area=+document.getElementById('area').value;
   const totalHarvest=cap*area;
   // 风险评估
   let risk, advice;
-  if(!hasPower){risk='🔴 高风险（无增氧）';advice='未配增氧，密度仅按水体承载估算，须依赖天然饵料与换水；建议配备应急增氧并降低放养量。';}
-  else if(powerPerMu>=0.8){risk='🟢 低风险';advice='增氧配置充足，可按推荐密度放养。';}
-  else if(powerPerMu>=0.5){risk='🟡 中等风险';advice='增氧配置一般，建议搭配水质监测并预备应急增氧。';}
-  else {risk='🔴 高风险';advice='增氧功率偏低，建议降低密度或增加增氧机。';}
-  lastResult=`虾苗放养密度优化
+  if(!hasPower){risk=en?'🔴 High risk (no aeration)':'🔴 高风险（无增氧）';advice=en?'No aeration; density estimated by water capacity only, relying on natural feed and water exchange. Add emergency aeration and lower stocking.':'未配增氧，密度仅按水体承载估算，须依赖天然饵料与换水；建议配备应急增氧并降低放养量。';}
+  else if(powerPerMu>=0.8){risk=en?'🟢 Low risk':'🟢 低风险';advice=en?'Aeration sufficient; stock at the recommended density.':'增氧配置充足，可按推荐密度放养。';}
+  else if(powerPerMu>=0.5){risk=en?'🟡 Moderate risk':'🟡 中等风险';advice=en?'Aeration moderate; pair with water-quality monitoring and prepare emergency aeration.':'增氧配置一般，建议搭配水质监测并预备应急增氧。';}
+  else {risk=en?'🔴 High risk':'🔴 高风险';advice=en?'Aeration power low; lower density or add aerators.':'增氧功率偏低，建议降低密度或增加增氧机。';}
+  lastResult=(en?`Stocking density optimization
+====================
+Area: ${area} mu  Depth: ${depth} m  Aeration: ${power} kW (${powerPerMu.toFixed(2)} kW/mu)
+Mode: ${mode}  Target size: ${size} g  Survival: ${surv}%
+Power-limited biomass: ${hasPower?capByPower.toFixed(0)+' kg/mu':'disabled (no aeration)'}  Water-limited biomass: ${capByVol.toFixed(0)} kg/mu
+Adopted biomass: ${cap.toFixed(0)} kg/mu (source: ${capSource})
+Recommended stocking density: ${Math.round(density)} fish/mu
+Total seed: ${totalSeed.toLocaleString()} fish
+Estimated total yield: ${totalHarvest.toFixed(0)} kg
+Risk: ${risk}`:`虾苗放养密度优化
 ====================
 面积：${area} 亩  水深：${depth} m  增氧：${power} kW (${powerPerMu.toFixed(2)} kW/亩)
 模式：${mode}  目标规格：${size} g  成活率：${surv}%
@@ -331,17 +341,17 @@ const area=+document.getElementById('area').value;
 推荐放养密度：${Math.round(density)} 尾/亩
 总放苗量：${totalSeed.toLocaleString()} 尾
 预计总产量：${totalHarvest.toFixed(0)} kg
-风险：${risk}`;
+风险：${risk}`);
   const __g2=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${Math.round(density).toLocaleString()}</div><div class="lbl">推荐密度(尾/亩)</div></div>
-      <div class="stat-card"><div class="val">${totalSeed.toLocaleString()}</div><div class="lbl">总放苗量(尾)</div></div>
-      <div class="stat-card"><div class="val">${cap.toFixed(0)}</div><div class="lbl">载鱼量(kg/亩)</div></div>
-      <div class="stat-card"><div class="val">${powerPerMu.toFixed(2)}</div><div class="lbl">功率(kW/亩)</div></div>
+      <div class="stat-card"><div class="val">${Math.round(density).toLocaleString()}</div><div class="lbl">${en?'Recommended density (fish/mu)':'推荐密度(尾/亩)'}</div></div>
+      <div class="stat-card"><div class="val">${totalSeed.toLocaleString()}</div><div class="lbl">${en?'Total seed (fish)':'总放苗量(尾)'}</div></div>
+      <div class="stat-card"><div class="val">${cap.toFixed(0)}</div><div class="lbl">${en?'Biomass (kg/mu)':'载鱼量(kg/亩)'}</div></div>
+      <div class="stat-card"><div class="val">${powerPerMu.toFixed(2)}</div><div class="lbl">${en?'Power (kW/mu)':'功率(kW/亩)'}</div></div>
     </div>
-    <div class="step-line">增氧功率 ${powerPerMu.toFixed(2)} kW/亩，载鱼量上限 ${hasPower?capByPower.toFixed(0)+' kg/亩':'不启用（功率为 0，按水体承载）'}</div>
-    <div class="step-line">水体容量 ${volM3.toFixed(0)} m³，载鱼量上限 ${capByVol.toFixed(0)} kg/亩</div>
-    <div class="step-line">采用载鱼量 ${cap.toFixed(0)} kg/亩（来源：<strong>${capSource}</strong>），推荐密度 <strong>${Math.round(density)} 尾/亩</strong>，总放苗 ${totalSeed.toLocaleString()} 尾，预计产量 ${totalHarvest.toFixed(0)} kg</div>
+    <div class="step-line">${en?'Aeration power ':'增氧功率 '}${powerPerMu.toFixed(2)} ${en?'kW/mu, biomass cap':'kW/亩，载鱼量上限 '}${hasPower?capByPower.toFixed(0)+(en?' kg/mu':' kg/亩'):(en?'disabled (power 0, by water capacity)':'不启用（功率为 0，按水体承载）')}</div>
+    <div class="step-line">${en?'Water volume ':'水体容量 '}${volM3.toFixed(0)} m³，${en?'biomass cap ':'载鱼量上限 '}${capByVol.toFixed(0)}${en?' kg/mu':' kg/亩'}</div>
+    <div class="step-line">${en?'Adopted biomass ':'采用载鱼量 '}${cap.toFixed(0)}${en?' kg/mu':' kg/亩'}${en?' (source: ':'（来源：'}<strong>${capSource}</strong>${en?'), recommended density':'），推荐密度 '}<strong>${Math.round(density)} ${en?'fish/mu':'尾/亩'}</strong>${en?', total seed':'，总放苗 '}${totalSeed.toLocaleString()} ${en?'fish':' 尾'}${en?', estimated yield':'，预计产量 '}${totalHarvest.toFixed(0)} kg</div>
     <div class="tip-box tip-${risk.includes('🟢')?'success':risk.includes('🟡')?'warn':'error'}">${risk}：${advice}</div>`;try{ if(typeof powerPerMu==='number'&&isFinite(powerPerMu)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:powerPerMu,unit:'',bands:[{"lo":null,"hi":0.5,"label":{"zh":"高风险","en":"High risk"},"color":"#B91C1C"},{"lo":0.5,"hi":0.8,"label":{"zh":"中等风险","en":"Moderate risk"},"color":"#92400E"},{"lo":0.8,"hi":null,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

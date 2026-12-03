@@ -245,21 +245,23 @@
 <script>
 // protein%, fat% by species & stage
 const REQ={
-  warm:{name:'温水性鱼',fry:[38,7],fingerling:[32,7],growout:[30,6]},
-  cold:{name:'冷水性鱼',fry:[48,18],fingerling:[42,16],growout:[40,14]},
-  shrimp:{name:'对虾',fry:[42,9],fingerling:[38,8],growout:[32,7]},
-  eel:{name:'鳗鲡',fry:[52,9],fingerling:[48,9],growout:[43,8]}
+  warm:{name:'温水性鱼',nameEn:'Warmwater fish',fry:[38,7],fingerling:[32,7],growout:[30,6]},
+  cold:{name:'冷水性鱼',nameEn:'Coldwater fish',fry:[48,18],fingerling:[42,16],growout:[40,14]},
+  shrimp:{name:'对虾',nameEn:'Shrimp',fry:[42,9],fingerling:[38,8],growout:[32,7]},
+  eel:{name:'鳗鲡',nameEn:'Eel',fry:[52,9],fingerling:[48,9],growout:[43,8]}
 };
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const sp=REQ[document.getElementById('species').value];
   const stage=document.getElementById('stage').value;
-  const stageName={fry:'苗期',fingerling:'鱼种期',growout:'成体期'}[stage];
+  const stageName={fry:(en?'Fry':'苗期'),fingerling:(en?'Fingerling':'鱼种期'),growout:(en?'Growout':'成体期')}[stage];
+  const spName=en?sp.nameEn:sp.name;
   const Traw=String(document.getElementById('temp').value).trim();
   const T=Traw===''?NaN:+Traw;
   if(!isFinite(T)||T<0||T>40){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请填写 0–40℃ 的水温：留空或越界时无法判断是否需要低温/高温修正，本页不给出配方值。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please enter a water temp of 0–40 °C: left blank or out of range, the cold/hot correction cannot be determined, so no formula value is given on this page.':'请填写 0–40℃ 的水温：留空或越界时无法判断是否需要低温/高温修正，本页不给出配方值。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -270,22 +272,27 @@ function calc(){
   const ratio=p/f;
   // 可消化能(每100g饲料): 蛋白 p g×16.7 + 脂肪 f g×37.7 + 碳水按25%×16.7
   const de=(p*16.7+f*37.7+25*16.7)/100; // kJ/100g → kJ/g
-  lastResult=`饲料蛋白脂肪配比
+  lastResult=(en?`Feed protein-fat ratio
 ====================
-种类：${sp.name}  阶段：${stageName}  水温：${T}℃
+Species: ${spName}  Stage: ${stageName}  Temp: ${T} °C
+Protein requirement: ${p}%  Fat requirement: ${f}%
+Protein:fat ratio: ${ratio.toFixed(2)} : 1
+Digestible energy: ${de.toFixed(2)} kJ/g`:`饲料蛋白脂肪配比
+====================
+种类：${spName}  阶段：${stageName}  水温：${T}℃
 蛋白质需求：${p}%  脂肪需求：${f}%
 蛋脂比：${ratio.toFixed(2)} : 1
-可消化能：${de.toFixed(2)} kJ/g`;
+可消化能：${de.toFixed(2)} kJ/g`);
   const __g1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${p}%</div><div class="lbl">蛋白质</div></div>
-      <div class="stat-card"><div class="val">${f}%</div><div class="lbl">脂肪</div></div>
-      <div class="stat-card"><div class="val">${ratio.toFixed(2)}</div><div class="lbl">蛋脂比</div></div>
-      <div class="stat-card"><div class="val">${de.toFixed(2)}</div><div class="lbl">可消化能(kJ/g)</div></div>
+      <div class="stat-card"><div class="val">${p}%</div><div class="lbl">${en?'Protein':'蛋白质'}</div></div>
+      <div class="stat-card"><div class="val">${f}%</div><div class="lbl">${en?'Fat':'脂肪'}</div></div>
+      <div class="stat-card"><div class="val">${ratio.toFixed(2)}</div><div class="lbl">${en?'Protein:fat ratio':'蛋脂比'}</div></div>
+      <div class="stat-card"><div class="val">${de.toFixed(2)}</div><div class="lbl">${en?'Digestible energy (kJ/g)':'可消化能(kJ/g)'}</div></div>
     </div>
-    <div class="step-line">${sp.name} · ${stageName}：蛋白 ${p}%、脂肪 ${f}%</div>
-    <div class="step-line">蛋脂比 <strong>${ratio.toFixed(2)} : 1</strong>，可消化能 ${de.toFixed(2)} kJ/g</div>
-    <div class="tip-box tip-info">提示：高蛋白高能饲料促生长，但过量脂肪易致脂肪肝；建议结合投喂率与水质调整。</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${spName} · ${stageName}：${en?'protein ':'蛋白 '}${p}%、${en?'fat ':'脂肪 '}${f}%</div>
+    <div class="step-line">${en?'Protein:fat ratio <strong>'+ratio.toFixed(2)+' : 1</strong>, digestible energy '+de.toFixed(2)+' kJ/g':'蛋脂比 <strong>'+ratio.toFixed(2)+' : 1</strong>，可消化能 '+de.toFixed(2)+' kJ/g'}</div>
+    <div class="tip-box tip-info">${en?'Note: high-protein high-energy feed promotes growth, but excess fat can cause fatty liver; adjust with feeding rate and water quality.':'提示：高蛋白高能饲料促生长，但过量脂肪易致脂肪肝；建议结合投喂率与水质调整。'}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg635'),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

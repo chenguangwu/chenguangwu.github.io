@@ -289,6 +289,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 let lastResult='';
 function calc(){
+    var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
     var __ig=__tbInputGuard(['area', 'depth', 'cur', 'target', 'power', 'sae', 'cons'],["池塘面积 (亩)", "水深 (m)", "当前溶氧 (mg/L)", "目标溶氧 (mg/L)", "增氧机功率 (kW)", "增氧效率 (kgO₂/kW·h)", "水体自然耗氧率 (mg/L·h)"]);if(__ig){lastResult='';const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const area=+document.getElementById('area').value;
   const depth=+document.getElementById('depth').value;
@@ -299,7 +300,7 @@ const area=+document.getElementById('area').value;
   const cons=+document.getElementById('cons').value;
   if([area,depth,cur,target,power,sae,cons].some(isNaN)||area<=0||depth<=0||cur<0||target<=0||power<=0||sae<=0||cons<0){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：面积、水深、目标溶氧、功率、增氧效率须 &gt;0；当前溶氧、耗氧率须 ≥0。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: area, depth, target DO, power and SAE must be &gt;0; current DO and consumption rate must be ≥0.':'请检查输入：面积、水深、目标溶氧、功率、增氧效率须 &gt;0；当前溶氧、耗氧率须 ≥0。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -307,7 +308,7 @@ const area=+document.getElementById('area').value;
   const SAT_MAX=7.5;
   if(target>SAT_MAX){
     lastResult='';
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">目标溶氧 '+target+' mg/L 超过曝气可达的饱和上限（本页按暖水 7.5 mg/L 保守估算）。曝气只能接近饱和值，无法超过；需换水、降温或使用化学增氧。若要按具体水温核算饱和值，请先查该水温下的溶解氧饱和表。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Target DO '+target+' mg/L exceeds the aeration saturation ceiling (conservatively estimated at 7.5 mg/L for warm water). Aeration can only approach saturation, not exceed it; change water, cool the water, or use chemical oxygenation. To compute saturation for a specific temperature, check the DO saturation table at that temperature.':'目标溶氧 '+target+' mg/L 超过曝气可达的饱和上限（本页按暖水 7.5 mg/L 保守估算）。曝气只能接近饱和值，无法超过；需换水、降温或使用化学增氧。若要按具体水温核算饱和值，请先查该水温下的溶解氧饱和表。')+'</div>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -315,32 +316,32 @@ const area=+document.getElementById('area').value;
   const addRate=power*sae*1000/vol; // mg/L/h  (kg/h*1000g*1000mg / (m³*1000L))=power*sae*1000/vol
   const net=addRate-cons;
   const gap=target-cur;
-  if(gap<=0){document.getElementById('result').innerHTML='<div class="tip-box tip-success">目标溶氧不高于当前溶氧，无需额外增氧。</div>';lastResult='当前溶氧已达标，无需增氧。';return;}
+  if(gap<=0){document.getElementById('result').innerHTML='<div class="tip-box tip-success">'+(en?'Target DO is not above current DO; no extra aeration needed.':'目标溶氧不高于当前溶氧，无需额外增氧。')+'</div>';lastResult=en?'Current DO already adequate; no aeration needed.':'当前溶氧已达标，无需增氧。';return;}
   if(net<=0){
-    lastResult='净增氧速率≤0，当前增氧能力不足以抵消耗氧，建议增加增氧机。';
-    const __g3=`<div class="tip-box tip-error">净增氧速率为 ${net.toFixed(3)} mg/L·h，增氧能力不足以抵消耗氧，请增加增氧机功率或减少存塘量。</div>`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    lastResult=en?'Net DO gain ≤0: current aeration cannot offset consumption; add aerator(s).':'净增氧速率≤0，当前增氧能力不足以抵消耗氧，建议增加增氧机。';
+    const __g3=`<div class="tip-box tip-error">${en?'Net DO gain ':'净增氧速率为 '}${net.toFixed(3)} mg/L·h，${en?'aeration cannot offset consumption. Increase aerator power or reduce stock.':'增氧能力不足以抵消耗氧，请增加增氧机功率或减少存塘量。'}</div>`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
     return;
   }
   const hours=gap/net;
   const addTotal=addRate*hours;
-  lastResult=`增氧机开启时长计算
+  lastResult=(en?'Aerator runtime calculation\n====================\nWater volume: '+vol.toFixed(0)+' m³\nDO gap: '+gap.toFixed(2)+' mg/L\nAeration rate: '+addRate.toFixed(3)+' mg/L·h\nNet DO gain: '+net.toFixed(3)+' mg/L·h\nRequired runtime: '+hours.toFixed(2)+' h':`增氧机开启时长计算
 ====================
 水体体积：${vol.toFixed(0)} m³
 溶氧缺口：${gap.toFixed(2)} mg/L
 增氧速率：${addRate.toFixed(3)} mg/L·h
 净增氧：${net.toFixed(3)} mg/L·h
-需开启时长：${hours.toFixed(2)} 小时`;
+需开启时长：${hours.toFixed(2)} 小时`);
   const __g4=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${hours.toFixed(2)}</div><div class="lbl">需开启(小时)</div></div>
-      <div class="stat-card"><div class="val">${net.toFixed(3)}</div><div class="lbl">净增氧(mg/L·h)</div></div>
-      <div class="stat-card"><div class="val">${vol.toFixed(0)}</div><div class="lbl">水体(m³)</div></div>
-      <div class="stat-card"><div class="val">${gap.toFixed(2)}</div><div class="lbl">溶氧缺口(mg/L)</div></div>
+      <div class="stat-card"><div class="val">${hours.toFixed(2)}</div><div class="lbl">${en?'Runtime (hours)':'需开启(小时)'}</div></div>
+      <div class="stat-card"><div class="val">${net.toFixed(3)}</div><div class="lbl">${en?'Net DO gain (mg/L·h)':'净增氧(mg/L·h)'}</div></div>
+      <div class="stat-card"><div class="val">${vol.toFixed(0)}</div><div class="lbl">${en?'Water volume (m³)':'水体(m³)'}</div></div>
+      <div class="stat-card"><div class="val">${gap.toFixed(2)}</div><div class="lbl">${en?'DO gap (mg/L)':'溶氧缺口(mg/L)'}</div></div>
     </div>
-    <div class="step-line">水体 ${vol.toFixed(0)} m³，溶氧从 ${cur} 升至 ${target}，缺口 ${gap.toFixed(2)} mg/L</div>
-    <div class="step-line">增氧机净增氧 ${net.toFixed(3)} mg/L·h（增 ${addRate.toFixed(3)} - 耗 ${cons}）</div>
-    <div class="step-line">建议开启 <strong>${hours.toFixed(2)} 小时</strong></div>
-    ${hours>6?'<div class="tip-box tip-warn">需开启时长偏长，建议增加增氧机或提前开启。</div>':''}`;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Water body '+vol.toFixed(0)+' m³, DO rises from '+cur+' to '+target+', gap '+gap.toFixed(2)+' mg/L':'水体 '+vol.toFixed(0)+' m³，溶氧从 '+cur+' 升至 '+target+'，缺口 '+gap.toFixed(2)+' mg/L'}</div>
+    <div class="step-line">${en?'Net aeration '+net.toFixed(3)+' mg/L·h (supply '+addRate.toFixed(3)+' − consumption '+cons+')':'增氧机净增氧 '+net.toFixed(3)+' mg/L·h（增 '+addRate.toFixed(3)+' - 耗 '+cons+'）'}</div>
+    <div class="step-line">${en?'Recommended runtime <strong>'+hours.toFixed(2)+' h</strong>':'建议开启 <strong>'+hours.toFixed(2)+' 小时</strong>'}</div>
+    ${hours>6?'<div class="tip-box tip-warn">'+(en?'Runtime is fairly long; consider adding aerators or starting earlier.':'需开启时长偏长，建议增加增氧机或提前开启。')+'</div>':''}`;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

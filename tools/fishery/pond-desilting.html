@@ -233,6 +233,7 @@ function readNum(id){
   return raw===''?NaN:+raw;
 }
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const area=readNum('area');
   const rate=readNum('rate');
   const allow=readNum('allow');
@@ -242,7 +243,7 @@ function calc(){
   if([area,rate,allow,cur,keep,price].some(isNaN)||area<=0||rate<=0||allow<0||cur<0||price<0||keep<0||keep>=allow){
     lastResult='';
     calcValid=false;
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请检查输入：面积与沉积速率须 &gt;0；允许厚度、当前厚度、单价、保留肥泥层厚度须 ≥0；保留厚度须小于允许厚度。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please check inputs: area and sedimentation rate must be >0; allowable/current thickness, unit price, retained fertile layer must be ≥0; retained layer must be thinner than allowable.':'请检查输入：面积与沉积速率须 &gt;0；允许厚度、当前厚度、单价、保留肥泥层厚度须 ≥0；保留厚度须小于允许厚度。')+'</div>';
     return;
   }
   calcValid=true;
@@ -258,9 +259,18 @@ function calc(){
   const volumeNow=areaM2*removeNow/100; // m³
   const cost=volume*price;
   let cls=over||cycle<=1?'error':cycle<=3?'warn':'success';
-  let txt=over?'🔴 已超允许厚度，建议立即清淤':cycle<=1?'🔴 需尽快清淤':cycle<=3?'🟡 近年需清淤':'🟢 暂不需清淤';
-  const headline=over?'立即清淤':cycle.toFixed(1)+' 年';
-  lastResult=`池底清淤周期计算
+  let txt=over?(en?'🔴 Exceeds allowable thickness; desilt immediately':'🔴 已超允许厚度，建议立即清淤'):cycle<=1?(en?'🔴 Desilt soon':'🔴 需尽快清淤'):cycle<=3?(en?'🟡 Desilt in the next few years':'🟡 近年需清淤'):(en?'🟢 No desilting needed for now':'🟢 暂不需清淤');
+  const headline=over?(en?'Desilt now':'立即清淤'):cycle.toFixed(1)+(en?' yr':' 年');
+  lastResult=(en?`Pond desilting cycle estimate
+====================
+Area: ${area} mu  Sedimentation rate: ${rate} cm/yr
+Current silt: ${cur} cm  Allowable: ${allow} cm
+Retained fertile layer: ${keep} cm
+${over?`Currently needs removal ${removeDepth.toFixed(1)} cm`:`When reaching allowable thickness, removal ${removeDepth.toFixed(1)} cm; desilting now to retained layer removes about ${removeNow.toFixed(1)} cm`}
+${over?'Currently exceeds allowable thickness; desilt immediately':`Remaining deposition: ${remain.toFixed(1)} cm, desilting cycle: ${cycle.toFixed(1)} yr`}
+${over?'Immediate desilt volume':'Desilt volume at that time'}: ${volume.toFixed(0)} m³${over?'':` (desilting now about ${volumeNow.toFixed(0)} m³)`}
+Desilt cost: ${cost.toFixed(0)} CNY
+${txt}`:`池底清淤周期计算
 ====================
 面积：${area} 亩  沉积速率：${rate} cm/年
 当前淤泥：${cur} cm  允许厚度：${allow} cm
@@ -269,22 +279,22 @@ ${over?`当前需清除 ${removeDepth.toFixed(1)} cm`:`达到允许厚度时需�
 ${over?'当前已超允许厚度，建议立即清淤':`剩余可沉积：${remain.toFixed(1)} cm，清淤周期：${cycle.toFixed(1)} 年`}
 ${over?'立即清淤量':'届时清淤量'}：${volume.toFixed(0)} m³${over?'':`（现时清淤约 ${volumeNow.toFixed(0)} m³）`}
 清淤费用：${cost.toFixed(0)} 元
-${txt}`;
+${txt}`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:28px;font-weight:700;">${headline}</div>
-      <div>${over?'需立即处理 · '+txt:'距下次清淤 · '+txt}</div>
+      <div>${(en?(over?'Action needed now · ':'Until next desilt · '):(over?'需立即处理 · ':'距下次清淤 · '))+txt}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${over?'超限':remain.toFixed(1)}</div><div class="lbl">${over?'当前状态':'剩余厚度(cm)'}</div></div>
-      <div class="stat-card"><div class="val">${volume.toFixed(0)}</div><div class="lbl">清淤量(m³)</div></div>
-      <div class="stat-card"><div class="val">${cost.toFixed(0)}</div><div class="lbl">费用(元)</div></div>
-      <div class="stat-card"><div class="val">${cur}</div><div class="lbl">当前淤泥(cm)</div></div>
+      <div class="stat-card"><div class="val">${over?(en?'Over limit':'超限'):remain.toFixed(1)}</div><div class="lbl">${over?(en?'Current status':'当前状态'):(en?'Remaining (cm)':'剩余厚度(cm)')}</div></div>
+      <div class="stat-card"><div class="val">${volume.toFixed(0)}</div><div class="lbl">${en?'Desilt volume (m³)':'清淤量(m³)'}</div></div>
+      <div class="stat-card"><div class="val">${cost.toFixed(0)}</div><div class="lbl">${en?'Cost (CNY)':'费用(元)'}</div></div>
+      <div class="stat-card"><div class="val">${cur}</div><div class="lbl">${en?'Current silt (cm)':'当前淤泥(cm)'}</div></div>
     </div>
-    <div class="step-line">当前淤泥 ${cur}cm，允许 ${allow}cm，保留肥泥层 ${keep}cm${over?`，当前需清除 ${removeDepth.toFixed(1)}cm`:`；达到允许厚度时需清除 ${removeDepth.toFixed(1)}cm，现时清淤约需清除 ${removeNow.toFixed(1)}cm`}</div>
-    <div class="step-line">${over?'当前已超过允许厚度，建议立即安排清淤':`按 ${rate}cm/年沉积，约 <strong>${cycle.toFixed(1)} 年</strong>后需清淤`}</div>
-    <div class="step-line">${over?'清淤量':'届时清淤量'} ${volume.toFixed(0)} m³${over?'':`（现时清淤约 ${volumeNow.toFixed(0)} m³）`}（按保留 ${keep}cm 肥泥层计），费用约 ${cost.toFixed(0)} 元</div>
-    ${over?'<div class="tip-box tip-error">已超过允许淤泥厚度，建议立即清淤！</div>':''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Current silt ':'当前淤泥 '}${cur}${en?' cm, allowable ':'cm，允许 '}${allow}${en?' cm, retained fertile layer ':'cm，保留肥泥层 '}${keep}${en?' cm':'cm'}${over?(en?`, currently needs removal ${removeDepth.toFixed(1)}cm`:`，当前需清除 ${removeDepth.toFixed(1)}cm`):(en?`; when reaching allowable thickness removal ${removeDepth.toFixed(1)}cm, desilting now about ${removeNow.toFixed(1)}cm`:`；达到允许厚度时需清除 ${removeDepth.toFixed(1)}cm，现时清淤约需清除 ${removeNow.toFixed(1)}cm`)}</div>
+    <div class="step-line">${over?(en?'Currently exceeds allowable thickness; arrange desilting immediately':'当前已超过允许厚度，建议立即安排清淤'):(en?`At ${rate}cm/yr deposition, desilt needed in about <strong>${cycle.toFixed(1)} yr</strong>`:`按 ${rate}cm/年沉积，约 <strong>${cycle.toFixed(1)} 年</strong>后需清淤`)}</div>
+    <div class="step-line">${over?(en?'Desilt volume':'清淤量'):(en?'Desilt volume at that time':'届时清淤量')} ${volume.toFixed(0)} m³${over?'':(en?` (desilting now about ${volumeNow.toFixed(0)} m³)`:`（现时清淤约 ${volumeNow.toFixed(0)} m³）`)}${en?` (retaining ${keep}cm fertile layer), cost about ${cost.toFixed(0)} CNY`:`（按保留 ${keep}cm 肥泥层计），费用约 ${cost.toFixed(0)} 元`}</div>
+    ${over?(en?'<div class="tip-box tip-error">Exceeds allowable silt thickness; desilt immediately!</div>':'<div class="tip-box tip-error">已超过允许淤泥厚度，建议立即清淤！</div>'):''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

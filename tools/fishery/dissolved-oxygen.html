@@ -254,10 +254,11 @@ function getState(v){
   if(v<4) return 'low';
   return 'normal';
 }
-function stateText(s){
-  return s==='danger'?'🔴 危险：极易浮头泛塘，立即增氧':s==='low'?'🟡 偏低：建议提前开启增氧机':'🟢 安全：溶氧处于适宜区间';
+function stateText(s,en){
+  return s==='danger'?(en?'🔴 Critical: extreme surface-gasping risk, aerate immediately':'🔴 危险：极易浮头泛塘，立即增氧'):s==='low'?(en?'🟡 Low: start aerators ahead of schedule':'🟡 偏低：建议提前开启增氧机'):(en?'🟢 Safe: DO within the suitable range':'🟢 安全：溶氧处于适宜区间');
 }
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const T=readNum('temp');
   const P=readNum('press');
   const S=readNum('sal');
@@ -266,7 +267,7 @@ function calc(){
   const r=readNum('rate');
   if([T,P,S,cur,h,r].some(isNaN)||T<0||T>40||P<80||P>110||S<0||S>40||cur<0||cur>25||h<0||h>24||r<0){
     lastResult='';
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请检查输入：水温 0–40℃、气压 80–110 kPa、盐度 0–40‰、当前溶氧 0–25 mg/L、距黎明 0–24 h、耗氧率 ≥0。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please check inputs: water temp 0–40 °C, pressure 80–110 kPa, salinity 0–40 ‰, current DO 0–25 mg/L, hours to dawn 0–24 h, consumption rate ≥0.':'请检查输入：水温 0–40℃、气压 80–110 kPa、盐度 0–40‰、当前溶氧 0–25 mg/L、距黎明 0–24 h、耗氧率 ≥0。')+'</div>';
     return;
   }
   const sat=satDO(T,S,P);
@@ -275,29 +276,36 @@ function calc(){
   const dawn=Math.max(0,dawnRaw);
   const depleted=dawnRaw<0;
   const st=getState(dawn);
-  lastResult=`鱼塘溶氧量预测
+  lastResult=(en?`Fish pond DO prediction
+====================
+Temp: ${T} °C  Pressure: ${P} kPa  Salinity: ${S} ‰
+DO saturation: ${sat.toFixed(2)} mg/L
+Current DO: ${cur.toFixed(2)} mg/L  Saturation: ${satRate.toFixed(1)}%
+Night consumption rate: ${r} mg/L·h  Hours to dawn: ${h} h
+Predicted dawn DO: ${dawn.toFixed(2)} mg/L${depleted?' (negative linear extrapolation; actually depleted before dawn)':''}
+Status: ${stateText(st,en)}`:`鱼塘溶氧量预测
 ====================
 水温：${T} ℃  气压：${P} kPa  盐度：${S} ‰
 饱和溶氧：${sat.toFixed(2)} mg/L
 当前溶氧：${cur.toFixed(2)} mg/L  饱和度：${satRate.toFixed(1)}%
 夜间耗氧率：${r} mg/L·h  距黎明：${h} h
 预测黎明溶氧：${dawn.toFixed(2)} mg/L${depleted?'（线性外推为负，实际会在黎明前提前耗尽）':''}
-状态：${stateText(st)}`;
+状态：${stateText(st,false)}`);
   const __g1=`
     <div class="warn-box warn-${st}">
       <div style="font-size:26px;font-weight:700;">${dawn.toFixed(2)} mg/L</div>
-      <div style="font-size:13px;margin-top:4px;">预测黎明前溶氧 · ${stateText(st)}</div>
+      <div style="font-size:13px;margin-top:4px;">${en?'Predawn DO · ':'预测黎明前溶氧 · '}${stateText(st,en)}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${sat.toFixed(2)}</div><div class="lbl">饱和溶氧(mg/L)</div></div>
-      <div class="stat-card"><div class="val">${satRate.toFixed(1)}%</div><div class="lbl">当前饱和度</div></div>
-      <div class="stat-card"><div class="val">${(r*h).toFixed(2)}</div><div class="lbl">夜间消耗(mg/L)</div></div>
-      <div class="stat-card"><div class="val">${T}℃</div><div class="lbl">水温</div></div>
+      <div class="stat-card"><div class="val">${sat.toFixed(2)}</div><div class="lbl">${en?'DO saturation (mg/L)':'饱和溶氧(mg/L)'}</div></div>
+      <div class="stat-card"><div class="val">${satRate.toFixed(1)}%</div><div class="lbl">${en?'Current saturation':'当前饱和度'}</div></div>
+      <div class="stat-card"><div class="val">${(r*h).toFixed(2)}</div><div class="lbl">${en?'Nighttime consumption (mg/L)':'夜间消耗(mg/L)'}</div></div>
+      <div class="stat-card"><div class="val">${T}℃</div><div class="lbl">${en?'Water temp':'水温'}</div></div>
     </div>
-    <div class="step-line">当前溶氧 ${cur.toFixed(2)} mg/L，饱和度 ${satRate.toFixed(1)}%</div>
-    <div class="step-line">夜间 ${h} 小时按 ${r} mg/L·h 耗氧，共消耗 ${(r*h).toFixed(2)} mg/L</div>
-    <div class="step-line">黎明前预测溶氧 <strong>${dawn.toFixed(2)} mg/L</strong>，${stateText(st)}</div>
-    ${depleted?'<div class="tip-box tip-error">按线性耗氧估算，溶氧会在黎明前提前耗尽（实际最低为 0 mg/L）；请提前开机增氧或换水。</div>':''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Current DO '+cur.toFixed(2)+' mg/L, saturation '+satRate.toFixed(1)+'%':'当前溶氧 '+cur.toFixed(2)+' mg/L，饱和度 '+satRate.toFixed(1)+'%'}</div>
+    <div class="step-line">${en?'Over '+h+' h at '+r+' mg/L·h, total consumption '+(r*h).toFixed(2)+' mg/L':'夜间 '+h+' 小时按 '+r+' mg/L·h 耗氧，共消耗 '+(r*h).toFixed(2)+' mg/L'}</div>
+    <div class="step-line">${en?'Predawn DO <strong>'+dawn.toFixed(2)+' mg/L</strong>, ':'黎明前预测溶氧 <strong>'+dawn.toFixed(2)+' mg/L</strong>，'}${stateText(st,en)}</div>
+    ${depleted?'<div class="tip-box tip-error">'+(en?'Estimated by linear consumption, DO would run out before dawn (actual floor 0 mg/L); start aerating or change water ahead of time.':'按线性耗氧估算，溶氧会在黎明前提前耗尽（实际最低为 0 mg/L）；请提前开机增氧或换水。')+'</div>':''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

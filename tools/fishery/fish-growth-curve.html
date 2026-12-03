@@ -262,10 +262,11 @@ function removePoint(i){const d=getData();if(d.length<=2){ToolBox.showToast(i18n
 function setData(d){document.getElementById('points').dataset.json=JSON.stringify(d);renderPoints();document.getElementById('points').querySelectorAll('input').forEach(inp=>inp.addEventListener('input',()=>{}));}
 let lastResult='';
 function calc(){
+var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
 lastResult='';
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['target','predDay'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the required inputs before calculating':'请填写必要的输入参数后再计算')+'</p>';return;}
   const pts=getData().filter(p=>p[0]!=null&&!isNaN(p[0])&&p[1]!=null&&!isNaN(p[1])&&p[1]>0).sort((a,b)=>a[0]-b[0]);
   const resultBox=document.getElementById('result');
   function failCalc(msg){ lastResult=''; if(resultBox) resultBox.innerHTML=`<p style="color:var(--danger)">${msg}</p>`; ToolBox.showToast(msg,'error'); }
@@ -276,7 +277,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const sx=xs.reduce((a,b)=>a+b,0), sy=ys.reduce((a,b)=>a+b,0);
   const sxx=xs.reduce((a,b)=>a+b*b,0), sxy=xs.reduce((a,b,i)=>a+b*ys[i],0);
   const denomX=n*sxx-sx*sx;
-  if(!isFinite(denomX)||Math.abs(denomX)<1e-12){ failCalc('各称重点天数相同，自变量无差异，无法回归拟合'); return; }
+  if(!isFinite(denomX)||Math.abs(denomX)<1e-12){ failCalc(en?'All weighing dates are identical; the independent variable has no variation, regression cannot be fit.':'各称重点天数相同，自变量无差异，无法回归拟合'); return; }
   const slope=(n*sxy-sx*sy)/denomX;
   const intercept=(sy-slope*sx)/n;
   const syy=ys.reduce((a,b)=>a+b*b,0);
@@ -285,30 +286,38 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const target=+document.getElementById('target').value;
   const predDay=+document.getElementById('predDay').value;
   const w0=Math.exp(intercept);
-  if(!isFinite(w0)||w0<=0){ failCalc('拟合结果异常，请检查称重点重量是否为正且有限'); return; }
+  if(!isFinite(w0)||w0<=0){ failCalc(en?'Fit result is abnormal; check that weighing weights are positive and finite.':'拟合结果异常，请检查称重点重量是否为正且有限'); return; }
   let targetDayText='', predWText='', targetDaySummary='';
   if(target>0&&!isNaN(target)){
     if(Math.abs(sgr)<1e-9){
-      targetDayText='<div class="step-line">体重基本恒定（SGR≈0），无法按指数模型推算达到目标体重的天数</div>';
-      targetDaySummary='体重基本恒定（SGR≈0），无法推算达到目标的天数';
+      targetDayText='<div class="step-line">'+(en?'Body weight roughly constant (SGR≈0); the exponential model cannot predict days to target weight.':'体重基本恒定（SGR≈0），无法按指数模型推算达到目标体重的天数')+'</div>';
+      targetDaySummary=en?'Weight roughly constant (SGR≈0); days to target cannot be predicted':'体重基本恒定（SGR≈0），无法推算达到目标的天数';
     } else if(sgr<0){
-      if(target>w0){ targetDayText=`<div class="step-line">拟合为负增长，未来体重不会达到 ${target}g</div>`; targetDaySummary=`负增长，未来达不到 ${target}g`; }
-      else { targetDayText=`<div class="step-line">拟合为负增长，${target}g 为过往体重，不能作为未来目标推算</div>`; targetDaySummary=`负增长，${target}g 非未来目标`; }
+      if(target>w0){ targetDayText=`<div class="step-line">${en?'Fit shows negative growth; future weight will not reach '+target+' g':'拟合为负增长，未来体重不会达到 '+target+'g'}</div>`; targetDaySummary=en?`Negative growth; will not reach ${target} g`:`负增长，未来达不到 ${target}g`; }
+      else { targetDayText=`<div class="step-line">${en?'Fit shows negative growth; '+target+' g is a past weight, not a future target':'拟合为负增长，'+target+'g 为过往体重，不能作为未来目标推算'}</div>`; targetDaySummary=en?`Negative growth; ${target} g is not a future target`:`负增长，${target}g 非未来目标`; }
     } else if(target<=w0){
-      targetDayText=`<div class="step-line">当前体重已达到 ${target}g</div>`;
-      targetDaySummary=`当前已达到 ${target}g`;
+      targetDayText=`<div class="step-line">${en?'Current weight already reaches ':'当前体重已达到 '}${target}${en?' g':'g'}</div>`;
+      targetDaySummary=en?`Already reaches ${target} g`:`当前已达到 ${target}g`;
     } else {
       const day=Math.log(target/w0)*100/sgr;
-      targetDayText=`<div class="step-line">达到 ${target}g 约需 <strong>${day.toFixed(1)} 天</strong></div>`;
-      targetDaySummary=`达到 ${target}g 约需 ${day.toFixed(1)} 天`;
+      targetDayText=`<div class="step-line">${en?'About <strong>'+day.toFixed(1)+' days</strong> to reach '+target+' g':'达到 '+target+'g 约需 <strong>'+day.toFixed(1)+' 天</strong>'}</div>`;
+      targetDaySummary=en?`About ${day.toFixed(1)} days to reach ${target} g`:`达到 ${target}g 约需 ${day.toFixed(1)} 天`;
     }
   }
   if(predDay>0&&!isNaN(predDay)){
     const w=w0*Math.exp(sgr*predDay/100);
-    predWText=`<div class="step-line">第 ${predDay} 天预测体重 <strong>${w.toFixed(1)} g</strong></div>`;
+    predWText=`<div class="step-line">${en?'Predicted weight on day '+predDay+': <strong>'+w.toFixed(1)+' g</strong>':'第 '+predDay+' 天预测体重 <strong>'+w.toFixed(1)+' g</strong>'}</div>`;
   }
   const doubling=sgr>0?(Math.log(2)*100/sgr).toFixed(1):'∞';
-  lastResult=`鱼类生长曲线拟合
+  lastResult=(en?`Fish growth curve fit
+====================
+Data points: ${n}
+SGR (specific growth rate): ${sgr.toFixed(3)} %/day
+Initial weight (W₀): ${w0.toFixed(2)} g
+R²: ${r2.toFixed(4)}
+Weight doubling time: ${doubling} days
+${target>0?targetDaySummary:''}
+${predDay>0?`Predicted weight on day ${predDay}: ${(w0*Math.exp(sgr*predDay/100)).toFixed(1)} g`:''}`:`鱼类生长曲线拟合
 ====================
 数据点：${n} 组
 SGR(特定生长率)：${sgr.toFixed(3)} %/天
@@ -316,8 +325,8 @@ SGR(特定生长率)：${sgr.toFixed(3)} %/天
 R²：${r2.toFixed(4)}
 体重倍增时间：${doubling} 天
 ${target>0?targetDaySummary:''}
-${predDay>0?`第 ${predDay} 天预测体重 ${w0*Math.exp(sgr*predDay/100).toFixed(1)} g`:''}`;
-  let projTable='<h3 style="margin-top:14px;">生长预测表</h3><table><tr><th>天数</th><th>预测体重(g)</th></tr>';
+${predDay>0?`第 ${predDay} 天预测体重 ${w0*Math.exp(sgr*predDay/100).toFixed(1)} g`:''}`);
+  let projTable='<h3 style="margin-top:14px;">'+(en?'Growth forecast table':'生长预测表')+'</h3><table><tr><th>'+(en?'Day':'天数')+'</th><th>'+(en?'Predicted weight (g)':'预测体重(g)')+'</th></tr>';
   const maxDay=Math.max(predDay||0,90,pts[pts.length-1][0]+30);
   for(let d=0;d<=maxDay;d+=Math.max(10,Math.round(maxDay/10))){
     const w=w0*Math.exp(sgr*d/100);
@@ -326,12 +335,12 @@ ${predDay>0?`第 ${predDay} 天预测体重 ${w0*Math.exp(sgr*predDay/100).toFix
   projTable+='</table>';
   const __g3=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${sgr.toFixed(3)}%</div><div class="lbl">SGR(/天)</div></div>
-      <div class="stat-card"><div class="val">${r2.toFixed(3)}</div><div class="lbl">拟合优度R²</div></div>
-      <div class="stat-card"><div class="val">${w0.toFixed(1)}</div><div class="lbl">初始体重(g)</div></div>
-      <div class="stat-card"><div class="val">${doubling}</div><div class="lbl">倍增天数</div></div>
+      <div class="stat-card"><div class="val">${sgr.toFixed(3)}%</div><div class="lbl">${en?'SGR (/day)':'SGR(/天)'}</div></div>
+      <div class="stat-card"><div class="val">${r2.toFixed(3)}</div><div class="lbl">${en?'Fit quality R²':'拟合优度R²'}</div></div>
+      <div class="stat-card"><div class="val">${w0.toFixed(1)}</div><div class="lbl">${en?'Initial weight (g)':'初始体重(g)'}</div></div>
+      <div class="stat-card"><div class="val">${doubling}</div><div class="lbl">${en?'Doubling days':'倍增天数'}</div></div>
     </div>
-    <div class="step-line">拟合方程：W = ${w0.toFixed(2)} × e^(${sgr.toFixed(3)}·t/100)</div>
+    <div class="step-line">${en?'Fit equation: W = '+w0.toFixed(2)+' × e^('+sgr.toFixed(3)+'·t/100)':'拟合方程：W = '+w0.toFixed(2)+' × e^('+sgr.toFixed(3)+'·t/100)'}</div>
     ${targetDayText}${predWText}
     ${projTable}`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

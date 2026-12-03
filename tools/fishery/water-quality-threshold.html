@@ -232,12 +232,13 @@
 <script>
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   function fld(id){var raw=document.getElementById(id).value.trim();if(raw==='')return null;var v=+raw;return isFinite(v)?v:null;}
   const T=fld('temp'),ph=fld('ph'),cl=fld('cl'),tan=fld('tan'),no2=fld('no2');
   const ok=T!==null&&T>=0&&T<=40&&ph!==null&&ph>=6&&ph<=10&&cl!==null&&cl>0&&tan!==null&&tan>=0&&no2!==null&&no2>=0;
   if(!ok){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：水温需 0–40℃、pH 需 6–10，氯离子需为 >0 的数值（否则无法估算亚硝酸盐安全限），总氨氮/亚硝酸盐需为 ≥0 的数值；留空或越界时不计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: water temp 0–40 °C, pH 6–10, chloride must be >0 (otherwise nitrite limit cannot be estimated), TAN/nitrite ≥0; blank or out of range cannot be computed.':'请检查输入：水温需 0–40℃、pH 需 6–10，氯离子需为 >0 的数值（否则无法估算亚硝酸盐安全限），总氨氮/亚硝酸盐需为 ≥0 的数值；留空或越界时不计算。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg716'),'error');
     return;
   }
@@ -250,10 +251,18 @@ function calc(){
   const tanPct=safeTan>0?tan/safeTan*100:0;
   const no2Pct=safeNo2>0?no2/safeNo2*100:(no2>0?999:0);
   let nh3State=nh3<safeNh3?'success':'error';
-  let nh3Txt=nh3<safeNh3?'🟢 安全':(nh3<0.05?'🔴 超标有毒（需立即处理）':'🔴 严重超标有毒');
+  let nh3Txt=nh3<safeNh3?(en?'🟢 Safe':'🟢 安全'):(nh3<0.05?(en?'🔴 Over limit, toxic (treat immediately)':'🔴 超标有毒（需立即处理）'):(en?'🔴 Severe over limit, toxic':'🔴 严重超标有毒'));
   let no2State=no2<=safeNo2?'success':'error';
-  let no2Txt=no2<=safeNo2?'🟢 安全':'🔴 超标';
-  lastResult=`水质安全阈值查询
+  let no2Txt=no2<=safeNo2?(en?'🟢 Safe':'🟢 安全'):(en?'🔴 Over limit':'🔴 超标');
+  lastResult=(en?`Water quality safety threshold query
+====================
+Water temp: ${T} °C  pH: ${ph}  Cl⁻: ${cl} mg/L
+NH₄⁺ pKa: ${pKa.toFixed(3)}
+Unionized ammonia fraction: ${(frac*100).toFixed(2)}%
+Measured TAN: ${tan} mg/L → unionized NH₃: ${nh3.toFixed(4)} mg/L (${nh3Txt})
+TAN safety threshold: ${safeTan.toFixed(2)} mg/L
+Nitrite NO₂⁻-N: ${no2} mg/L (${no2Txt})
+NO₂⁻-N safety threshold: ${safeNo2.toFixed(3)} mg/L`:`水质安全阈值查询
 ====================
 水温：${T}℃  pH：${ph}  Cl⁻：${cl} mg/L
 NH₄⁺ pKa：${pKa.toFixed(3)}
@@ -261,19 +270,19 @@ NH₄⁺ pKa：${pKa.toFixed(3)}
 实测 TAN：${tan} mg/L → 非离子氨 NH₃：${nh3.toFixed(4)} mg/L (${nh3Txt})
 TAN 安全阈值：${safeTan.toFixed(2)} mg/L
 亚硝酸盐 NO₂⁻-N：${no2} mg/L (${no2Txt})
-NO₂⁻-N 安全阈值：${safeNo2.toFixed(3)} mg/L`;
+NO₂⁻-N 安全阈值：${safeNo2.toFixed(3)} mg/L`);
   const __g1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${(frac*100).toFixed(2)}%</div><div class="lbl">非离子氨占比</div></div>
-      <div class="stat-card"><div class="val">${nh3.toFixed(4)}</div><div class="lbl">实测NH₃(mg/L)</div></div>
-      <div class="stat-card"><div class="val">${safeTan.toFixed(2)}</div><div class="lbl">TAN安全限(mg/L)</div></div>
-      <div class="stat-card"><div class="val">${safeNo2.toFixed(3)}</div><div class="lbl">NO₂安全限(mg/L)</div></div>
+      <div class="stat-card"><div class="val">${(frac*100).toFixed(2)}%</div><div class="lbl">${en?'Unionized ammonia fraction':'非离子氨占比'}</div></div>
+      <div class="stat-card"><div class="val">${nh3.toFixed(4)}</div><div class="lbl">${en?'Measured NH₃ (mg/L)':'实测NH₃(mg/L)'}</div></div>
+      <div class="stat-card"><div class="val">${safeTan.toFixed(2)}</div><div class="lbl">${en?'TAN limit (mg/L)':'TAN安全限(mg/L)'}</div></div>
+      <div class="stat-card"><div class="val">${safeNo2.toFixed(3)}</div><div class="lbl">${en?'NO₂ limit (mg/L)':'NO₂安全限(mg/L)'}</div></div>
     </div>
-    <div class="step-line">水温 ${T}℃、pH ${ph} 时 NH₄⁺ pKa=${pKa.toFixed(3)}，非离子氨占比 ${(frac*100).toFixed(2)}%</div>
-    <div class="step-line">实测 TAN ${tan} mg/L → 有毒 NH₃ ${nh3.toFixed(4)} mg/L，安全限 ${safeTan.toFixed(2)} mg/L，当前占比 ${tanPct.toFixed(0)}%</div>
-    <div class="step-line">实测 NO₂⁻-N ${no2} mg/L，安全限 ${safeNo2.toFixed(3)} mg/L（= min(0.1, Cl⁻ ${cl}×0.0132)），当前占比 ${no2Pct.toFixed(0)}%</div>
-    <div class="tip-box tip-${nh3State}">非离子氨：${nh3Txt}</div>
-    <div class="tip-box tip-${no2State}">亚硝酸盐：${no2Txt}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'At temp ':'水温 '}${T}℃、pH ${ph}${en?', NH₄⁺ pKa=':' 时 NH₄⁺ pKa='}${pKa.toFixed(3)}${en?', unionized ammonia fraction':'，非离子氨占比 '}${(frac*100).toFixed(2)}%</div>
+    <div class="step-line">${en?'Measured TAN ':'实测 TAN '}${tan} mg/L → ${en?'toxic NH₃':'有毒 NH₃ '}${nh3.toFixed(4)} mg/L${en?', limit ':'，安全限 '}${safeTan.toFixed(2)} mg/L${en?', current share':'，当前占比 '}${tanPct.toFixed(0)}%</div>
+    <div class="step-line">${en?'Measured NO₂⁻-N ':'实测 NO₂⁻-N '}${no2} mg/L${en?', limit ':'，安全限 '}${safeNo2.toFixed(3)} mg/L${en?' (= min(0.1, Cl⁻ ':'（= min(0.1, Cl⁻ '}${cl}×0.0132)）${en?', current share':'，当前占比 '}${no2Pct.toFixed(0)}%</div>
+    <div class="tip-box tip-${nh3State}">${en?'Unionized ammonia: ':'非离子氨：'}${nh3Txt}</div>
+    <div class="tip-box tip-${no2State}">${en?'Nitrite: ':'亚硝酸盐：'}${no2Txt}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg635'),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

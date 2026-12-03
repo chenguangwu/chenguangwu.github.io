@@ -233,6 +233,7 @@
 <script>
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const dens=+document.getElementById('density').value;
   const dur=+document.getElementById('duration').value;
   const T=+document.getElementById('temp').value;
@@ -240,7 +241,7 @@ function calc(){
   const oxy=document.getElementById('oxy').value;
   if([dens,dur,T,target].some(isNaN)||dens<=0||dur<=0||target<50||target>99||T<5||T>30){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：密度与时长须 &gt;0，目标成活率须在 50–99%，水温须在模型适用区间 5–30℃。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: density and duration must be >0; target survival 50–99%; water temp within model range 5–30 °C.':'请检查输入：密度与时长须 &gt;0，目标成活率须在 50–99%，水温须在模型适用区间 5–30℃。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -251,31 +252,38 @@ function calc(){
   const hazardTarget=-Math.log(target/100);
   const recDensity=Math.max(0,hazardTarget/(0.02*(dur/6)*Math.exp((T-15)/12)*oxyFactor)*100);
   let cls=survival>=target?'success':survival>=85?'warn':'error';
-  let txt=survival>=target?'🟢 达到目标成活率':survival>=85?'🟡 成活率一般':'🔴 成活率偏低，调整方案';
-  lastResult=`鱼苗运输成活率估算
+  let txt=survival>=target?(en?'🟢 Target survival reached':'🟢 达到目标成活率'):survival>=85?(en?'🟡 Moderate survival':'🟡 成活率一般'):(en?'🔴 Low survival; adjust the plan':'🔴 成活率偏低，调整方案');
+  lastResult=(en?`Fry transport survival estimate
+====================
+Density: ${dens} g/L  Duration: ${dur} h  Temp: ${T} °C
+Oxygen: ${oxy}  Target survival: ${target}%
+Hazard rate: ${hazard.toFixed(4)}
+Estimated survival: ${survival.toFixed(1)}%
+Recommended density (to reach target): ${recDensity.toFixed(1)} g/L
+${txt}`:`鱼苗运输成活率估算
 ====================
 密度：${dens} g/L  时长：${dur} h  水温：${T}℃
 增氧：${oxy}  目标成活率：${target}%
 风险率：${hazard.toFixed(4)}
 估算成活率：${survival.toFixed(1)}%
 建议密度(达目标)：${recDensity.toFixed(1)} g/L
-${txt}`;
+${txt}`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:28px;font-weight:700;">${survival.toFixed(1)}%</div>
-      <div>估算成活率 · ${txt}</div>
+      <div>${en?'Estimated survival · ':'估算成活率 · '}${txt}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${hazard.toFixed(4)}</div><div class="lbl">风险率</div></div>
-      <div class="stat-card"><div class="val">${recDensity.toFixed(1)}</div><div class="lbl">建议密度(g/L)</div></div>
-      <div class="stat-card"><div class="val">${dens}</div><div class="lbl">当前密度(g/L)</div></div>
-      <div class="stat-card"><div class="val">${target}%</div><div class="lbl">目标成活率</div></div>
+      <div class="stat-card"><div class="val">${hazard.toFixed(4)}</div><div class="lbl">${en?'Hazard rate':'风险率'}</div></div>
+      <div class="stat-card"><div class="val">${recDensity.toFixed(1)}</div><div class="lbl">${en?'Recommended density (g/L)':'建议密度(g/L)'}</div></div>
+      <div class="stat-card"><div class="val">${dens}</div><div class="lbl">${en?'Current density (g/L)':'当前密度(g/L)'}</div></div>
+      <div class="stat-card"><div class="val">${target}%</div><div class="lbl">${en?'Target survival':'目标成活率'}</div></div>
     </div>
-    <div class="step-line">密度 ${dens}g/L、时长 ${dur}h、水温 ${T}℃、增氧系数 ${oxyFactor}</div>
-    <div class="step-line">估算成活率 <strong>${survival.toFixed(1)}%</strong></div>
-    <div class="step-line">为达到 ${target}% 成活率，建议密度 ≤ ${recDensity.toFixed(1)} g/L</div>
-    <p style="margin-top:6px;font-size:12px;color:var(--text-muted);">模型适用条件：水温 5–30℃、目标成活率 50–99%；估算值为经验模型结果，不代表实际运输成活率，请结合品种、规格与苗种运输规范复核。</p>
-    ${survival<target?`<div class="tip-box tip-warn">建议：降低密度至 ${recDensity.toFixed(1)} g/L，或降温、改用纯氧、缩短时长。</div>`:''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Density '+dens+' g/L, duration '+dur+' h, temp '+T+' °C, oxygen factor '+oxyFactor:'密度 '+dens+'g/L、时长 '+dur+'h、水温 '+T+'℃、增氧系数 '+oxyFactor}</div>
+    <div class="step-line">${en?'Estimated survival <strong>'+survival.toFixed(1)+'%</strong>':'估算成活率 <strong>'+survival.toFixed(1)+'%</strong>'}</div>
+    <div class="step-line">${en?'To reach '+target+'% survival, recommended density ≤ '+recDensity.toFixed(1)+' g/L':'为达到 '+target+'% 成活率，建议密度 ≤ '+recDensity.toFixed(1)+' g/L'}</div>
+    <p style="margin-top:6px;font-size:12px;color:var(--text-muted);">${en?'Model conditions: temp 5–30 °C, target survival 50–99%; the estimate is an empirical-model result, not the actual transport survival. Verify against species, size and fry transport practice.':'模型适用条件：水温 5–30℃、目标成活率 50–99%；估算值为经验模型结果，不代表实际运输成活率，请结合品种、规格与苗种运输规范复核。'}</p>
+    ${survival<target?`<div class="tip-box tip-warn">${en?'Suggestion: lower density to '+recDensity.toFixed(1)+' g/L, or cool the water, switch to pure oxygen, or shorten the duration.':'建议：降低密度至 '+recDensity.toFixed(1)+' g/L，或降温、改用纯氧、缩短时长。'}</div>`:''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg607'),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

@@ -271,10 +271,11 @@ function num(id){
 }
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const v1 = num('v1'), s1 = num('s1'), s2 = num('s2'), st = num('st');
   if ([v1,s1,s2,st].some(isNaN) || v1 <= 0 || s1 < 0 || s2 < 0 || st < 0) {
     lastResult = '';
-    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--danger);">⚠️ 四项均需填写有效数值：现有水量须 &gt;0，三个盐度须 ≥0。未测盐度请勿留空（淡水请明确输入 0）</p>';
+    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--danger);">'+(en?'⚠️ All four fields need valid numbers: current water volume >0, three salinities ≥0. Do not leave unmeasured salinity blank (enter 0 for fresh water).':'⚠️ 四项均需填写有效数值：现有水量须 &gt;0，三个盐度须 ≥0。未测盐度请勿留空（淡水请明确输入 0）')+'</p>';
     ToolBox.showToast(i18nText('toast.msg517'), 'error');
     return;
   }
@@ -282,9 +283,9 @@ function calc(){
   // V2 = V1 * (St - S1) / (S2 - St)
   if (Math.abs(s2 - st) < 1e-6) {
     if (Math.abs(st - s1) < 1e-6) {
-      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">当前水体已达目标盐度，无需混合</p>';
+      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Current water already at target salinity; no mixing needed.':'当前水体已达目标盐度，无需混合')+'</p>';
     } else {
-      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--danger);">⚠️ 加入水盐度等于目标盐度，无法通过混合达到目标</p>';
+      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--danger);">'+(en?'⚠️ Added water salinity equals target; target cannot be reached by mixing.':'⚠️ 加入水盐度等于目标盐度，无法通过混合达到目标')+'</p>';
     }
     lastResult = '';
     return;
@@ -292,16 +293,25 @@ function calc(){
 
   const v2 = v1 * (st - s1) / (s2 - st);
   if (v2 < 0) {
-    const __g3=`<p style="text-align:center;color:var(--danger);">⚠️ 计算得到 V2 = ${v2.toFixed(1)} L 为负值<br>请检查：${st > s1 ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Target salinity is higher than current; added water salinity must exceed target":"目标盐度高于现有盐度，加入水盐度需大于目标盐度") : '目标盐度低于现有盐度，加入水盐度需小于目标盐度'}</p>`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    const __g3=`<p style="text-align:center;color:var(--danger);">${en?'⚠️ Computed V2 = ':'⚠️ 计算得到 V2 = '}${v2.toFixed(1)} L ${en?'is negative<br>Please check:':'为负值<br>请检查：'}${st > s1 ? (en?'Target salinity is higher than current; added water salinity must exceed target':'目标盐度高于现有盐度，加入水盐度需大于目标盐度') : (en?'Target salinity is lower than current; added water salinity must be below target':'目标盐度低于现有盐度，加入水盐度需小于目标盐度')}</p>`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
     lastResult = '';
     return;
   }
 
   const totalV = v1 + v2;
   const finalS = (v1*s1 + v2*s2) / totalV;
-  const mode = st > s1 ? '加盐' : (st < s1 ? '稀释' : '维持');
+  const mode = st > s1 ? (en?'Add salt':'加盐') : (st < s1 ? (en?'Dilute':'稀释') : (en?'Maintain':'维持'));
 
-  lastResult = `盐度混合计算
+  lastResult = (en?`Salinity mixing calculation
+====================
+Current water V1: ${v1} L, salinity ${s1}‰
+Added water S2: ${s2}‰
+Target salinity St: ${st}‰
+--------------------
+Added water volume V2: ${v2.toFixed(2)} L
+Total mixed volume: ${totalV.toFixed(2)} L
+Actual mixed salinity: ${finalS.toFixed(3)}‰
+Mixing mode: ${mode}`:`盐度混合计算
 ====================
 现有水体 V1：${v1} L，盐度 ${s1}‰
 加入水  S2：${s2}‰
@@ -310,17 +320,17 @@ function calc(){
 需加入水体积 V2：${v2.toFixed(2)} L
 混合后总体积：${totalV.toFixed(2)} L
 混合后实际盐度：${finalS.toFixed(3)}‰
-混合模式：${mode}`;
+混合模式：${mode}`);
 
   const __g4=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${v2.toFixed(2)} L</div><div class="lbl">需加入体积 V2</div></div>
-      <div class="stat-card"><div class="val">${totalV.toFixed(2)} L</div><div class="lbl">混合后总体积</div></div>
-      <div class="stat-card"><div class="val">${finalS.toFixed(2)}‰</div><div class="lbl">实际最终盐度</div></div>
-      <div class="stat-card"><div class="val">${mode}</div><div class="lbl">混合模式</div></div>
+      <div class="stat-card"><div class="val">${v2.toFixed(2)} L</div><div class="lbl">${en?'Added volume V2':'需加入体积 V2'}</div></div>
+      <div class="stat-card"><div class="val">${totalV.toFixed(2)} L</div><div class="lbl">${en?'Total mixed volume':'混合后总体积'}</div></div>
+      <div class="stat-card"><div class="val">${finalS.toFixed(2)}‰</div><div class="lbl">${en?'Actual final salinity':'实际最终盐度'}</div></div>
+      <div class="stat-card"><div class="val">${mode}</div><div class="lbl">${en?'Mixing mode':'混合模式'}</div></div>
     </div>
     <div class="result-block">
-      <div class="result-label">计算过程</div>
+      <div class="result-label">${en?'Calculation':'计算过程'}</div>
       <div style="font-size:13px;line-height:1.7;margin-top:6px;">
         V2 = V1 × (St - S1) / (S2 - St)<br>
         V2 = ${v1} × (${st} - ${s1}) / (${s2} - ${st})<br>
@@ -328,8 +338,8 @@ function calc(){
         V2 ≈ <strong>${v2.toFixed(2)} L</strong>
       </div>
     </div>
-    <div class="step-line">从 ${v1} L @ ${s1}‰ → 加入 ${v2.toFixed(2)} L @ ${s2}‰</div>
-    <div class="step-line">混合后 ${totalV.toFixed(2)} L @ ${finalS.toFixed(2)}‰</div>
+    <div class="step-line">${en?'From':'从'} ${v1} L @ ${s1}‰ ${en?'→ add':'→ 加入'} ${v2.toFixed(2)} L @ ${s2}‰</div>
+    <div class="step-line">${en?'Mixed':'混合后'} ${totalV.toFixed(2)} L @ ${finalS.toFixed(2)}‰</div>
   `;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 

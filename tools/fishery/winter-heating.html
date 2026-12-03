@@ -270,9 +270,11 @@
 <script>
 const U={none:10,single:6,double:3,insul:1.5};
 const COVER_NAME={none:'无覆盖（敞开）',single:'单层薄膜温室',double:'双层薄膜温室',insul:'保温板温室'};
+const COVER_NAME_EN={none:'Open (no cover)',single:'Single-film greenhouse',double:'Double-film greenhouse',insul:'Insulation-panel greenhouse'};
 let lastResult='';
 function readRaw(id){ return document.getElementById(id).value.trim(); }
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const areaRaw=readRaw('area'), twRaw=readRaw('twater'), taRaw=readRaw('tair'), windRaw=readRaw('wind'), marginRaw=readRaw('margin');
   const cover=document.getElementById('cover').value;
   const area=Number(areaRaw), tw=Number(twRaw), ta=Number(taRaw), wind=Number(windRaw), margin=Number(marginRaw);
@@ -284,7 +286,7 @@ function calc(){
   if(marginRaw===''||!isFinite(margin)||margin<0||margin>100){ invalidate('请检查输入：风速与余量需 ≥0（余量 ≤100%）。'); return; }
   if(tw<=ta){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">目标水温（'+tw+'℃）不高于气温（'+ta+'℃），无需加热；若确需保温，请检查水温/气温是否填反。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?`Target water temp (${tw} °C) is not higher than air temp (${ta} °C); no heating needed. If insulation is truly needed, check whether water/air temps were swapped.`:`目标水温（${tw}℃）不高于气温（${ta}℃），无需加热；若确需保温，请检查水温/气温是否填反。`)+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'warning');
     return;
   }
@@ -295,29 +297,37 @@ function calc(){
   // 日耗电量
   const dailyKwh=power*24;
   let cls=power<10?'success':power<50?'warn':'error';
-  let txt=power<10?'🟢 保温良好，能耗低':power<50?'🟡 能耗中等，注意保温':'🔴 能耗较高，建议加强保温';
-  lastResult=`越冬加热功率计算
+  let txt=power<10?(en?'🟢 Good insulation, low energy use':'🟢 保温良好，能耗低'):power<50?(en?'🟡 Moderate energy use; watch insulation':'🟡 能耗中等，注意保温'):(en?'🔴 High energy use; strengthen insulation':'🔴 能耗较高，建议加强保温');
+  const coverName=en?COVER_NAME_EN[cover]:COVER_NAME[cover];
+  lastResult=(en?`Overwinter heating power calculation
+====================
+Water area: ${area} m²  Target water temp: ${tw} °C  Air temp: ${ta} °C
+Temp difference: ${dt.toFixed(1)} °C  Cover: ${coverName} (U=${u})
+Heat loss: ${heatLoss.toFixed(0)} W
+Required heating power: ${power.toFixed(2)} kW
+Daily power use: ${dailyKwh.toFixed(1)} kWh
+${txt}`:`越冬加热功率计算
 ====================
 水体面积：${area} m²  目标水温：${tw}℃  气温：${ta}℃
 温差：${dt.toFixed(1)}℃  覆盖：${COVER_NAME[cover]}(U=${u})
 热损失：${heatLoss.toFixed(0)} W
 所需加热功率：${power.toFixed(2)} kW
 日耗电：${dailyKwh.toFixed(1)} kWh
-${txt}`;
+${txt}`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:28px;font-weight:700;">${power.toFixed(2)} kW</div>
-      <div>所需加热功率 · ${txt}</div>
+      <div>${en?'Required heating power · ':'所需加热功率 · '}${txt}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${heatLoss.toFixed(0)}</div><div class="lbl">热损失(W)</div></div>
-      <div class="stat-card"><div class="val">${dt.toFixed(1)}</div><div class="lbl">温差(℃)</div></div>
-      <div class="stat-card"><div class="val">${dailyKwh.toFixed(1)}</div><div class="lbl">日耗电(kWh)</div></div>
-      <div class="stat-card"><div class="val">${u}</div><div class="lbl">U系数</div></div>
+      <div class="stat-card"><div class="val">${heatLoss.toFixed(0)}</div><div class="lbl">${en?'Heat loss (W)':'热损失(W)'}</div></div>
+      <div class="stat-card"><div class="val">${dt.toFixed(1)}</div><div class="lbl">${en?'Temp difference (°C)':'温差(℃)'}</div></div>
+      <div class="stat-card"><div class="val">${dailyKwh.toFixed(1)}</div><div class="lbl">${en?'Daily power use (kWh)':'日耗电(kWh)'}</div></div>
+      <div class="stat-card"><div class="val">${u}</div><div class="lbl">${en?'U-factor':'U系数'}</div></div>
     </div>
-    <div class="step-line">${COVER_NAME[cover]}，U=${u}，温差 ${dt.toFixed(1)}℃，热损失 ${heatLoss.toFixed(0)} W</div>
-    <div class="step-line">含 ${margin}% 余量，需加热功率 <strong>${power.toFixed(2)} kW</strong>，日耗电 ${dailyKwh.toFixed(1)} kWh（按 24 小时满功率运行估算，实际随温控间歇运行会更低）</div>
-    ${power>=50?'<div class="tip-box tip-warn">能耗偏高，建议改用双层薄膜或保温板，并减小散热面积。</div>':''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${coverName}，U=${u}${en?', temp difference ':'，温差 '}${dt.toFixed(1)}℃${en?', heat loss':'，热损失 '}${heatLoss.toFixed(0)} W</div>
+    <div class="step-line">${en?'With margin ':'含 '}${margin}${en?'% allowance, required heating power':'% 余量，需加热功率 '}<strong>${power.toFixed(2)} kW</strong>${en?', daily use':'，日耗电 '}${dailyKwh.toFixed(1)} kWh${en?' (estimated at 24 h full-power run; actual intermittent thermostat operation is lower)':'（按 24 小时满功率运行估算，实际随温控间歇运行会更低）'}</div>
+    ${power>=50?(en?'<div class="tip-box tip-warn">High energy use; switch to double-film or insulation panels and reduce exposed area.</div>':'<div class="tip-box tip-warn">能耗偏高，建议改用双层薄膜或保温板，并减小散热面积。</div>'):''}`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 let lastHeatResult='';
 function calcHeatUp(){

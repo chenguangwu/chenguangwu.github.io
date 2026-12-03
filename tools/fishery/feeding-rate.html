@@ -249,7 +249,9 @@ th { background:var(--th-bg); position:sticky; top:0; font-weight:600; }
 <script>
 // 投喂率数据 [鱼种][规格][水温] = 投喂率%
 const SIZE_NAMES = { fry:'苗种', small:'小规格', medium:'中规格', large:'大规格' };
+const SIZE_NAMES_EN = { fry:'Fry', small:'Small', medium:'Medium', large:'Large' };
 const SPECIES_NAMES = { grass:'草鱼', carp:'鲤鱼', crucian:'鲫鱼', tilapia:'罗非鱼', bass:'鲈鱼', shrimp:'南美白对虾' };
+const SPECIES_NAMES_EN = { grass:'Grass Carp', carp:'Common Carp', crucian:'Crucian Carp', tilapia:'Tilapia', bass:'Largemouth Bass', shrimp:'Pacific White Shrimp' };
 
 const RATE_DATA = {
   grass: {
@@ -316,14 +318,15 @@ function getRate(species, sizeClass, temp){
   return data[temps[temps.length-1]];
 }
 
-function getFeedTimes(sp, temp){
-  if (sp === 'shrimp') return temp >= 25 ? '4 次' : '3 次';
-  if (temp >= 28) return '3-4 次';
-  if (temp >= 20) return '2-3 次';
-  return '1-2 次';
+function getFeedTimes(sp, temp, en){
+  if (sp === 'shrimp') return temp >= 25 ? (en?'4 times':'4 次') : (en?'3 times':'3 次');
+  if (temp >= 28) return en?'3-4 times':'3-4 次';
+  if (temp >= 20) return en?'2-3 times':'2-3 次';
+  return en?'1-2 times':'1-2 次';
 }
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const sp = document.getElementById('species').value;
   const sc = document.getElementById('sizeClass').value;
   const temp = num('temp');
@@ -331,18 +334,26 @@ function calc(){
 
   if ([temp,weight].some(isNaN) || temp < 0 || temp > 40 || weight <= 0) {
     lastResult = '';
-    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">请检查输入：水温须在 0–40℃ 之间，总重量须 &gt;0。</div>';
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">'+(en?'Please check inputs: water temp must be 0–40 °C, total weight >0.':'请检查输入：水温须在 0–40℃ 之间，总重量须 &gt;0。')+'</div>';
     return;
   }
 
   const rate = getRate(sp, sc, temp);
   const dailyFeed = weight * rate / 100;
-  const feedTimes = getFeedTimes(sp, temp);
-  const spName = SPECIES_NAMES[sp];
-  const scName = SIZE_NAMES[sc];
+  const feedTimes = getFeedTimes(sp, temp, en);
+  const spName = en ? SPECIES_NAMES_EN[sp] : SPECIES_NAMES[sp];
+  const scName = en ? SIZE_NAMES_EN[sc] : SIZE_NAMES[sc];
   const perTime = dailyFeed / (sp === 'shrimp' ? (temp >= 25 ? 4 : 3) : (temp >= 28 ? 4 : (temp >= 20 ? 3 : 2)));
 
-  lastResult = `投喂率计算 - ${spName}(${scName})
+  lastResult = (en?`Feeding rate - ${spName} (${scName})
+====================
+Water temp: ${temp} °C
+Total weight: ${weight} kg
+--------------------
+Recommended feeding rate: ${rate.toFixed(2)}% body weight/day
+Daily feed: ${dailyFeed.toFixed(2)} kg
+Recommended daily meals: ${feedTimes}
+Feed per meal: ${perTime.toFixed(2)} kg`:`投喂率计算 - ${spName}(${scName})
 ====================
 水温：${temp} ℃
 总重量：${weight} kg
@@ -350,22 +361,22 @@ function calc(){
 推荐投喂率：${rate.toFixed(2)}% 体重/日
 日投喂量：${dailyFeed.toFixed(2)} kg
 建议日投喂次数：${feedTimes}
-每次投喂量：${perTime.toFixed(2)} kg`;
+每次投喂量：${perTime.toFixed(2)} kg`);
 
   const __g1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${rate.toFixed(2)}%</div><div class="lbl">推荐投喂率</div></div>
-      <div class="stat-card"><div class="val">${dailyFeed.toFixed(2)} kg</div><div class="lbl">日投喂量</div></div>
-      <div class="stat-card"><div class="val">${feedTimes}</div><div class="lbl">日投喂次数</div></div>
-      <div class="stat-card"><div class="val">${perTime.toFixed(2)} kg</div><div class="lbl">每次投喂量</div></div>
+      <div class="stat-card"><div class="val">${rate.toFixed(2)}%</div><div class="lbl">${en?'Recommended feeding rate':'推荐投喂率'}</div></div>
+      <div class="stat-card"><div class="val">${dailyFeed.toFixed(2)} kg</div><div class="lbl">${en?'Daily feed':'日投喂量'}</div></div>
+      <div class="stat-card"><div class="val">${feedTimes}</div><div class="lbl">${en?'Daily meals':'日投喂次数'}</div></div>
+      <div class="stat-card"><div class="val">${perTime.toFixed(2)} kg</div><div class="lbl">${en?'Feed per meal':'每次投喂量'}</div></div>
     </div>
     <div class="result-block">
-      <div class="result-label">规格与水温</div>
+      <div class="result-label">${en?'Size & water temp':'规格与水温'}</div>
       <div class="result-value">${spName} · ${scName} · ${temp}℃</div>
     </div>
-    <div class="step-line">${spName}${scName}在${temp}℃下推荐投喂率 ${rate.toFixed(2)}% 体重/日</div>
-    <div class="step-line">日投喂 ${dailyFeed.toFixed(2)} kg，分 ${feedTimes} 投喂</div>
-    <div class="step-line">💡 每次约 ${perTime.toFixed(2)} kg，30 分钟内吃完为宜，过量会污染水质</div>
+    <div class="step-line">${en?spName+' '+scName+' at '+temp+' °C: recommended feeding rate '+rate.toFixed(2)+'% of body weight/day':spName+scName+'在'+temp+'℃下推荐投喂率 '+rate.toFixed(2)+'% 体重/日'}</div>
+    <div class="step-line">${en?'Daily feed '+dailyFeed.toFixed(2)+' kg, split into '+feedTimes+' meals':'日投喂 '+dailyFeed.toFixed(2)+' kg，分 '+feedTimes+' 投喂'}</div>
+    <div class="step-line">💡 ${en?'About '+perTime.toFixed(2)+' kg per meal; finish within 30 minutes; excess pollutes water':'每次约 '+perTime.toFixed(2)+' kg，30 分钟内吃完为宜，过量会污染水质'}</div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
