@@ -621,6 +621,16 @@ async function smoke(targets, opts) {
         beforeParse(w2) {
           w2.lucide = { createIcons() {} };
           w2.scrollTo = () => {};
+          // jsdom 未实现 URL.createObjectURL / revokeObjectURL（导出类页面会误报 TypeError）。
+          try { w2.URL.createObjectURL = () => 'blob:toolbox-smoke'; w2.URL.revokeObjectURL = () => {}; } catch (e) {}
+          // jsdom 未实现 HTMLElement.innerText（大量导出/表格读取代码用 innerText，会误报 reading 'replace'）。
+          try {
+            Object.defineProperty(w2.HTMLElement.prototype, 'innerText', {
+              configurable: true,
+              get() { return this.textContent; },
+              set(v) { this.textContent = v; },
+            });
+          } catch (e) {}
           // jsdom 不加载 <script src>，而真实页面在 head 同步加载 /js/toolbox-stub.js。
           // 缺失该桩会让所有顶层 ToolBox.* 调用报 ReferenceError（甚至把进程打崩），
           // 属测试环境伪报；此处按真实加载顺序注入同一份桩，保证烟测只暴露真问题。
@@ -641,6 +651,7 @@ async function smoke(targets, opts) {
                 if (k === 'canvas') return { width: 300, height: 150 };
                 if (k === 'measureText') return () => ({ width: 0 });
                 if (k === 'getImageData') return (x, y, wd, ht) => ({ data: new Uint8ClampedArray(Math.max(4, wd * ht * 4)), width: wd, height: ht });
+                if (k === 'createImageData') return (wd, ht) => ({ data: new Uint8ClampedArray(Math.max(4, wd * ht * 4)), width: wd, height: ht });
                 if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
                 if (k === 'getContextAttributes') return () => ({});
                 if (k in t) return t[k];
@@ -730,6 +741,12 @@ async function smoke(targets, opts) {
       });
       const w = dom.window;
       await tick(30);
+      // jsdom 不加载 <script src>：把页面专属的 /js/tools/<slug>.js 按真实顺序补执行，
+      // 避免「searchPoems is not defined」这类环境伪报（真实浏览器会正常加载）。
+      try {
+        const toolJs = path.join(ROOT, 'js/tools', t.slug + '.js');
+        if (fs.existsSync(toolJs)) w.eval(fs.readFileSync(toolJs, 'utf8'));
+      } catch (e) { errors.push('local-tool-js: ' + e.message); }
       if (opts.en) {
         try { w.__TI18N_EN = enData(); w.eval(I18N_SRC()); w.eval(TI18N_SRC()); } catch (e) { errors.push('en-eval: ' + e.message); }
         await tick(20);
