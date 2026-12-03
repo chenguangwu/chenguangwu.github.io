@@ -337,45 +337,46 @@ function getNum(id){
 }
 
 function computeFor(mode){
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var cost = getNum('cost');
   var fixedCost = getNum('fixedCost');
-  if(isNaN(cost) || cost < 0){ return {error:'请输入有效的单位成本'}; }
-  if(isNaN(fixedCost)){ return {error:'请填写固定成本；无需分摊固定成本时请明确输入 0，不能留空'}; }
-  if(fixedCost < 0){ return {error:'固定成本不能为负数'}; }
+  if(isNaN(cost) || cost < 0){ return {error: en ? 'Enter a valid unit cost.' : '请输入有效的单位成本'}; }
+  if(isNaN(fixedCost)){ return {error: en ? 'Fixed cost is required; enter 0 when no fixed cost needs to be allocated (it cannot be left blank).' : '请填写固定成本；无需分摊固定成本时请明确输入 0，不能留空'}; }
+  if(fixedCost < 0){ return {error: en ? 'Fixed cost cannot be negative.' : '固定成本不能为负数'}; }
 
   var price = 0, formula = '', extra = {};
 
   if(mode === 'cost'){
     var markup = getNum('markup');
-    if(isNaN(markup) || markup < 0){ return {error:'加成率应 ≥ 0'}; }
+    if(isNaN(markup) || markup < 0){ return {error: en ? 'Markup must be ≥ 0.' : '加成率应 ≥ 0'}; }
     price = cost * (1 + markup/100);
-    formula = '售价 = ¥' + fmt(cost) + ' × (1 + ' + markup + '%)';
+    formula = (en ? 'Price = ¥' : '售价 = ¥') + fmt(cost) + ' × (1 + ' + markup + '%)';
   } else if(mode === 'target'){
     var targetProfit = getNum('targetProfit');
     var volume = getNum('volume');
-    if(isNaN(targetProfit) || targetProfit < 0){ return {error:'目标利润应 ≥ 0'}; }
-    if(isNaN(volume) || volume < 1){ return {error:'销量应 ≥ 1'}; }
+    if(isNaN(targetProfit) || targetProfit < 0){ return {error: en ? 'Target profit must be ≥ 0.' : '目标利润应 ≥ 0'}; }
+    if(isNaN(volume) || volume < 1){ return {error: en ? 'Volume must be ≥ 1.' : '销量应 ≥ 1'}; }
     price = (cost + (targetProfit + fixedCost) / volume);
-    formula = '售价 = (¥' + fmt(cost) + ' + (¥' + fmt(targetProfit + fixedCost) + ' ÷ ' + volume + '))';
+    formula = (en ? 'Price = (¥' : '售价 = (¥') + fmt(cost) + ' + (¥' + fmt(targetProfit + fixedCost) + ' ÷ ' + volume + '))';
     extra.volume = volume;
     extra.targetProfit = targetProfit;
   } else if(mode === 'comp'){
     var compPrice = getNum('compPrice');
     var deviation = getNum('deviation');
-    if(isNaN(compPrice) || compPrice < 0){ return {error:'竞品价应 ≥ 0'}; }
-    if(isNaN(deviation)){ return {error:'请输入偏差'}; }
-    if(deviation <= -100){ return {error:'偏差应大于 -100%（否则售价 ≤ 0）'}; }
+    if(isNaN(compPrice) || compPrice < 0){ return {error: en ? 'Competitor price must be ≥ 0.' : '竞品价应 ≥ 0'}; }
+    if(isNaN(deviation)){ return {error: en ? 'Enter the deviation.' : '请输入偏差'}; }
+    if(deviation <= -100){ return {error: en ? 'Deviation must be greater than -100% (otherwise price ≤ 0).' : '偏差应大于 -100%（否则售价 ≤ 0）'}; }
     price = compPrice * (1 + deviation/100);
-    formula = '售价 = ¥' + fmt(compPrice) + ' × (1 + (' + deviation + '%))';
+    formula = (en ? 'Price = ¥' : '售价 = ¥') + fmt(compPrice) + ' × (1 + (' + deviation + '%))';
     extra.compPrice = compPrice;
     extra.deviation = deviation;
   } else if(mode === 'value'){
     var custValue = getNum('custValue');
     var captureRate = getNum('captureRate');
-    if(isNaN(custValue) || custValue < 0){ return {error:'客户价值应 ≥ 0'}; }
-    if(isNaN(captureRate) || captureRate < 0 || captureRate > 100){ return {error:'捕获率应在 0-100'}; }
+    if(isNaN(custValue) || custValue < 0){ return {error: en ? 'Customer value must be ≥ 0.' : '客户价值应 ≥ 0'}; }
+    if(isNaN(captureRate) || captureRate < 0 || captureRate > 100){ return {error: en ? 'Capture rate must be between 0 and 100.' : '捕获率应在 0-100'}; }
     price = custValue * (captureRate/100);
-    formula = '售价 = ¥' + fmt(custValue) + ' × ' + captureRate + '%';
+    formula = (en ? 'Price = ¥' : '售价 = ¥') + fmt(custValue) + ' × ' + captureRate + '%';
     extra.custValue = custValue;
     extra.captureRate = captureRate;
   }
@@ -392,10 +393,14 @@ function computeFor(mode){
 }
 
 function modeName(m){
-  return {cost:'成本加成', target:'目标利润', comp:'竞品参照', value:'价值定价'}[m] || m;
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
+  var zh = {cost:'成本加成', target:'目标利润', comp:'竞品参照', value:'价值定价'};
+  var enName = {cost:'Cost-plus', target:'Target profit', comp:'Competitor reference', value:'Value-based'};
+  return en ? (enName[m] || m) : (zh[m] || m);
 }
 
 function calc(){
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var r = computeFor(currentMode);
   if(r.error){
     document.getElementById('result').innerHTML = '<p class="tip-error">' + esc(r.error) + '</p>';
@@ -406,8 +411,8 @@ function calc(){
   }
 
   var html = '';
-  html += '<div class="result-big">建议售价 ¥' + fmt(r.price) + '</div>';
-  html += '<div class="result-sub">公式：' + esc(r.formula) + '</div>';
+  html += '<div class="result-big">' + (en ? 'Suggested price ¥' : '建议售价 ¥') + fmt(r.price) + '</div>';
+  html += '<div class="result-sub">' + (en ? 'Formula: ' : '公式：') + esc(r.formula) + '</div>';
 
   // 成本/利润占比条：亏损时明确展示负毛利，不裁剪成 0
   if(r.price > 0){
@@ -415,38 +420,38 @@ function calc(){
     if(r.grossProfit >= 0){
       var profitPct = 100 - costPct;
       html += '<div class="margin-bar">' +
-        '<div class="cost-part" style="width:' + Math.min(100, costPct) + '%;">成本 ' + costPct.toFixed(0) + '%</div>' +
-        '<div class="profit-part" style="width:' + Math.max(0, profitPct) + '%;">毛利 ' + profitPct.toFixed(0) + '%</div>' +
+        '<div class="cost-part" style="width:' + Math.min(100, costPct) + '%;">' + (en ? 'Cost ' : '成本 ') + costPct.toFixed(0) + '%</div>' +
+        '<div class="profit-part" style="width:' + Math.max(0, profitPct) + '%;">' + (en ? 'Gross profit ' : '毛利 ') + profitPct.toFixed(0) + '%</div>' +
       '</div>';
     } else {
       html += '<div class="margin-bar">' +
-        '<div class="cost-part" style="width:100%;">成本占售价比 ' + costPct.toFixed(0) + '%</div>' +
+        '<div class="cost-part" style="width:100%;">' + (en ? 'Cost-to-price ratio ' : '成本占售价比 ') + costPct.toFixed(0) + '%</div>' +
       '</div>' +
-      '<div class="result-sub" style="color:var(--danger);">亏损：单位毛利 ¥' + fmt(r.grossProfit) + '（毛利 ' + fmt(r.grossMargin, 1) + '%），售价低于成本</div>';
+      '<div class="result-sub" style="color:var(--danger);">' + (en ? 'Loss: unit gross profit ¥' : '亏损：单位毛利 ¥') + fmt(r.grossProfit) + '（' + (en ? 'gross margin ' : '毛利 ') + fmt(r.grossMargin, 1) + '%），' + (en ? 'price below cost' : '售价低于成本') + '</div>';
     }
   }
-  html += '<div class="result-sub">单位毛利：<strong>¥' + fmt(r.grossProfit) + '</strong></div>';
-  html += '<div class="result-sub">毛利率：<strong>' + (r.grossMargin === null ? '不适用（售价为 0）' : fmt(r.grossMargin, 1) + '%') + '</strong></div>';
+  html += '<div class="result-sub">' + (en ? 'Unit gross profit: ' : '单位毛利：') + '<strong>¥' + fmt(r.grossProfit) + '</strong></div>';
+  html += '<div class="result-sub">' + (en ? 'Gross margin: ' : '毛利率：') + '<strong>' + (r.grossMargin === null ? (en ? 'N/A (price is 0)' : '不适用（售价为 0）') : fmt(r.grossMargin, 1) + '%') + '</strong></div>';
   if(r.fixedCost > 0){
     if(r.breakEven === Infinity){
-      html += '<div class="result-sub" style="color:var(--danger);">盈亏平衡销量：无法仅靠销量盈利（售价 ≤ 成本）</div>';
+      html += '<div class="result-sub" style="color:var(--danger);">' + (en ? 'Break-even volume: profit cannot be reached by volume alone (price ≤ cost).' : '盈亏平衡销量：无法仅靠销量盈利（售价 ≤ 成本）') + '</div>';
     } else {
-      html += '<div class="result-sub">盈亏平衡销量：<strong>' + fmt(r.breakEven, 0) + ' 件</strong>（覆盖固定成本 ¥' + fmt(r.fixedCost) + '）</div>';
+      html += '<div class="result-sub">' + (en ? 'Break-even volume: ' : '盈亏平衡销量：') + '<strong>' + fmt(r.breakEven, 0) + (en ? ' units' : ' 件') + '</strong>（' + (en ? 'covers fixed cost ¥' : '覆盖固定成本 ¥') + fmt(r.fixedCost) + '）</div>';
     }
   } else {
     if(r.grossProfit > 0){
-      html += '<div class="result-sub">盈亏平衡销量：1 件即可盈利（无固定成本，售价 &gt; 成本）</div>';
+      html += '<div class="result-sub">' + (en ? 'Break-even volume: 1 unit is enough to profit (no fixed cost, price &gt; cost).' : '盈亏平衡销量：1 件即可盈利（无固定成本，售价 &gt; 成本）') + '</div>';
     } else if(r.grossProfit === 0){
-      html += '<div class="result-sub">盈亏平衡销量：不盈不亏（售价 = 成本，且无固定成本）</div>';
+      html += '<div class="result-sub">' + (en ? 'Break-even volume: neither profit nor loss (price = cost, and no fixed cost).' : '盈亏平衡销量：不盈不亏（售价 = 成本，且无固定成本）') + '</div>';
     } else {
-      html += '<div class="result-sub" style="color:var(--danger);">每卖一件亏损 ¥' + fmt(-r.grossProfit) + '（售价 &lt; 成本），无法保本</div>';
+      html += '<div class="result-sub" style="color:var(--danger);">' + (en ? 'Each unit sold loses ¥' : '每卖一件亏损 ¥') + fmt(-r.grossProfit) + '（' + (en ? 'price &lt; cost' : '售价 &lt; 成本') + '），' + (en ? 'cannot break even' : '无法保本') + '</div>';
     }
   }
   if(r.mode === 'target'){
     var totalRev = r.price * r.extra.volume;
     var totalCost = r.cost * r.extra.volume + r.fixedCost;
     var totalProfit = totalRev - totalCost;
-    html += '<div class="result-sub">预计销量 ' + fmt(r.extra.volume, 0) + ' 件时：总收入 ¥' + fmt(totalRev) + '，总成本 ¥' + fmt(totalCost) + '，总利润 <strong style="color:var(--success);">¥' + fmt(totalProfit) + '</strong></div>';
+    html += '<div class="result-sub">' + (en ? 'At an estimated volume of ' : '预计销量 ') + fmt(r.extra.volume, 0) + (en ? ' units: total revenue ¥' : ' 件时：总收入 ¥') + fmt(totalRev) + '，' + (en ? 'total cost ¥' : '总成本 ¥') + fmt(totalCost) + '，' + (en ? 'total profit ' : '总利润 ') + '<strong style="color:var(--success);">¥' + fmt(totalProfit) + '</strong></div>';
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -455,6 +460,7 @@ function calc(){
 }
 
 function renderCompare(){
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var modes = ['cost','target','comp','value'];
   var html = '';
   modes.forEach(function(m){
@@ -463,25 +469,26 @@ function renderCompare(){
       html += '<div class="compare-row"><span class="c-label">' + esc(modeName(m)) + '</span><span class="c-val" style="color:var(--text-muted);">—</span></div>';
       return;
     }
-    var beText = r.breakEven === Infinity ? '∞' : fmt(r.breakEven, 0) + ' 件';
-    var marginText = r.grossMargin === null ? '毛利率不适用' : '毛利 ' + fmt(r.grossMargin, 1) + '%';
-    html += '<div class="compare-row"><span class="c-label">' + esc(modeName(m)) + ' · 售价</span><span class="c-val">¥' + fmt(r.price) + '（' + marginText + ' · 平衡 ' + beText + '）</span></div>';
+    var beText = r.breakEven === Infinity ? '∞' : fmt(r.breakEven, 0) + (en ? ' units' : ' 件');
+    var marginText = r.grossMargin === null ? (en ? 'Margin N/A' : '毛利率不适用') : (en ? 'Gross profit ' : '毛利 ') + fmt(r.grossMargin, 1) + '%';
+    html += '<div class="compare-row"><span class="c-label">' + esc(modeName(m)) + (en ? ' · Price' : ' · 售价') + '</span><span class="c-val">¥' + fmt(r.price) + '（' + marginText + ' · ' + (en ? 'BE ' : '平衡 ') + beText + '）</span></div>';
   });
   const __g2=html;document.getElementById('compareView').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
   if(!window._lastResult){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var r = window._lastResult;
-  var txt = '定价计算结果\n' +
-    '策略：' + modeName(r.mode) + '\n' +
-    '公式：' + r.formula + '\n' +
-    '建议售价：¥' + fmt(r.price) + '\n' +
-    '单位成本：¥' + fmt(r.cost) + '\n' +
-    '单位毛利：¥' + fmt(r.grossProfit) + '\n' +
-    '毛利率：' + (r.grossMargin === null ? '不适用（售价为 0）' : fmt(r.grossMargin, 1) + '%') + '\n' +
-    '固定成本：¥' + fmt(r.fixedCost) + '\n' +
-    '盈亏平衡销量：' + (r.breakEven === Infinity ? '无法盈利' : fmt(r.breakEven, 0) + ' 件');
+  var txt = (en ? 'Pricing result\n' : '定价计算结果\n') +
+    (en ? 'Strategy: ' : '策略：') + modeName(r.mode) + '\n' +
+    (en ? 'Formula: ' : '公式：') + r.formula + '\n' +
+    (en ? 'Suggested price: ¥' : '建议售价：¥') + fmt(r.price) + '\n' +
+    (en ? 'Unit cost: ¥' : '单位成本：¥') + fmt(r.cost) + '\n' +
+    (en ? 'Unit gross profit: ¥' : '单位毛利：¥') + fmt(r.grossProfit) + '\n' +
+    (en ? 'Gross margin: ' : '毛利率：') + (r.grossMargin === null ? (en ? 'N/A (price is 0)' : '不适用（售价为 0）') : fmt(r.grossMargin, 1) + '%') + '\n' +
+    (en ? 'Fixed cost: ¥' : '固定成本：¥') + fmt(r.fixedCost) + '\n' +
+    (en ? 'Break-even volume: ' : '盈亏平衡销量：') + (r.breakEven === Infinity ? (en ? 'Cannot profit' : '无法盈利') : fmt(r.breakEven, 0) + (en ? ' units' : ' 件'));
   ToolBox.copyText(txt);
 }
 
