@@ -46,7 +46,7 @@ const CASES = [
 {
   "slug": "hr/annual-leave-calc",
   "inputs": { "tenure": "", "months": "12" },
-  "expect": ["请填写连续工龄与本年工作月数后再计算"],
+  "expect": ["请填写累计工龄与本年工作月数后再计算"],
   "ref": "空工龄不再 parseFloat(...)||0 兜底成 0 天，改为显式提示。默认 1/12 不出现该提示。"
 },
 {
