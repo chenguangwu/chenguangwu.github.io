@@ -10,3 +10,7 @@
 - `tools/it/code-runner.html`
 
 <!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
+
+## 本次静态复核失败证据（2026-12-03）
+
+修复承诺安全展示未处理的 Promise 拒绝原因，非 Error 原因转字符串。`tools/it/code-runner.html:781-785` 对 `ev.reason` 使用 `r == null ? "(undefined)" : String(r)`，因此用户代码 `Promise.reject(null)` 被转发为 `Uncaught (in promise) (undefined)`，与实际拒绝原因 `null` 不符。以上为静态推断，未运行页面或浏览器验证。
