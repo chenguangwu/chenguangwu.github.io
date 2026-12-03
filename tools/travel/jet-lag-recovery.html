@@ -374,6 +374,7 @@
 <script>
 const HISTORY_KEY = 'jetlag_history';
 const MAX_HISTORY = 20;
+function __jlIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 
 function switchTab(tab, btn) {
   document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -385,6 +386,7 @@ function switchTab(tab, btn) {
 }
 
 function calc() {
+  const en=__jlIsEn();
   const from = +document.getElementById('fromTz').value;
   const to = +document.getElementById('toTz').value;
   const hoursRaw = document.getElementById('flightHours').value.trim();
@@ -393,8 +395,8 @@ function calc() {
   const depart = document.getElementById('departTime').value;
   if(hoursRaw === '' || !isFinite(hours) || hours <= 0){
     document.getElementById('diffText').textContent = '—';
-    document.getElementById('recoveryText').textContent = '请填写大于 0 的飞行时长';
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">飞行时长需填写为大于 0 的小时数，空值不会被当成 0。</p>';
+    document.getElementById('recoveryText').textContent = en?'Enter a flight duration greater than 0':'请填写大于 0 的飞行时长';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">'+(en?'Flight duration must be a number of hours greater than 0; a blank value is not treated as 0.':'飞行时长需填写为大于 0 的小时数，空值不会被当成 0。')+'</p>';
     return;
   }
   const diff = to - from;
@@ -410,58 +412,66 @@ function calc() {
   const flightPenalty = Math.min(2, Math.ceil(Math.max(0, hours - 8) / 6) * 0.5);
   const recoveryDays = baseDays + flightPenalty;
   const recoveryText = flightPenalty > 0
-    ? baseDays + ' 天（时差）+ ' + flightPenalty + ' 天（长途飞行疲劳）= ' + recoveryDays + ' 天'
-    : recoveryDays + ' 天';
+    ? (en?baseDays+' day (jet lag) + '+flightPenalty+' day (long-haul fatigue) = '+recoveryDays+' day':baseDays+' 天（时差）+ '+flightPenalty+' 天（长途飞行疲劳）= '+recoveryDays+' 天')
+    : recoveryDays + (en?' day':' 天');
   const direction = diff > 0 ? 'east' : 'west';
   const departHour = { morning: 8, afternoon: 14, evening: 19, night: 23 }[depart] || 8;
   const bodyArrive = (departHour + hours) % 24;
 
-  const __g1=(diff > 0 ? '+' : '') + diff + '小时';document.getElementById('diffText').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  document.getElementById('recoveryText').textContent=recoveryText + (diff > 0 ? ' · 向东飞行（较难）' : diff < 0 ? ' · 向西飞行（较易）' : ' · 同时区，主要恢复飞行疲劳');
+  const __g1=(diff > 0 ? '+' : '') + diff + (en?' h':'小时');document.getElementById('diffText').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  document.getElementById('recoveryText').textContent=recoveryText + (diff > 0 ? (en?' · Flying east (harder)':' · 向东飞行（较难）') : diff < 0 ? (en?' · Flying west (easier)':' · 向西飞行（较易）') : (en?' · Same time zone; mainly recovering flight fatigue':' · 同时区，主要恢复飞行疲劳'));
 
   let html = '';
-  
-  html += `<div class="day-card depart"><div class="title">✈️ 出发前 3 天</div><div class="tips">`;
+
+  html += `<div class="day-card depart"><div class="title">${en?'✈️ 3 days before departure':'✈️ 出发前 3 天'}</div><div class="tips">`;
   if (sameTz) {
-    html += `• 同时区旅行无需调整生物钟，重点是保证出发前睡眠充足<br>• 按日常作息即可，不必提前或推迟入睡时间<br>• 长途飞行前避免饮酒、咖啡因过量，备好饮水`;
+    html += en?`• No body-clock adjustment needed for same-zone travel; focus on enough sleep before departure<br>• Keep your usual routine; no need to advance or delay bedtime<br>• Avoid alcohol and excess caffeine before the long flight; keep water handy`
+              :`• 同时区旅行无需调整生物钟，重点是保证出发前睡眠充足<br>• 按日常作息即可，不必提前或推迟入睡时间<br>• 长途飞行前避免饮酒、咖啡因过量，备好饮水`;
   } else if (diff > 0) {
-    html += `• 每天提前1-2小时睡觉和起床<br>• 早上多接触自然光，晚上避免蓝光（手机、电脑）<br>• 适当调整用餐时间提前<br>• 可以开始尝试按目的地时间安排作息`;
+    html += en?`• Go to bed and wake 1–2 hours earlier each day<br>• Get natural light in the morning; avoid blue light (phones, screens) at night<br>• Shift meal times earlier accordingly<br>• Start practicing your destination-time routine`
+              :`• 每天提前1-2小时睡觉和起床<br>• 早上多接触自然光，晚上避免蓝光（手机、电脑）<br>• 适当调整用餐时间提前<br>• 可以开始尝试按目的地时间安排作息`;
   } else {
-    html += `• 每天推迟1-2小时睡觉和起床<br>• 傍晚多接触光线，早上避免强光<br>• 适当调整用餐时间推迟<br>• 晚上可以适当做些轻度活动推迟困倦`;
+    html += en?`• Go to bed and wake 1–2 hours later each day<br>• Get light in the evening; avoid strong morning light<br>• Shift meal times later accordingly<br>• Do light activity in the evening to delay drowsiness`
+              :`• 每天推迟1-2小时睡觉和起床<br>• 傍晚多接触光线，早上避免强光<br>• 适当调整用餐时间推迟<br>• 晚上可以适当做些轻度活动推迟困倦`;
   }
   html += `</div></div>`;
 
-  html += `<div class="day-card travel"><div class="title">🛫 飞行当天</div><div class="tips">
-    • 飞行中保持充足饮水，避免酒精和咖啡因<br>
-    • 将手表调至目的地时间，建立心理预期<br>
-    • 按出发地生物钟估算，落地时约 ${String(Math.floor(bodyArrive)).padStart(2,'0')}:00；若落在 22:00–06:00，飞行后半程尽量休息，否则以保持清醒为主<br>
-    • 落地后先按目的地白天/夜晚决定是否小睡，不按出发地时间补觉<br>
-    • 穿舒适宽松的衣物，定时起身活动
+  const arriveClock=String(Math.floor(bodyArrive)).padStart(2,'0');
+  html += `<div class="day-card travel"><div class="title">${en?'🛫 On the flight day':'🛫 飞行当天'}</div><div class="tips">
+    • ${en?'Drink plenty of water on board; avoid alcohol and caffeine':'飞行中保持充足饮水，避免酒精和咖啡因'}<br>
+    • ${en?'Set your watch to destination time to build mental anticipation':'将手表调至目的地时间，建立心理预期'}<br>
+    • ${en?'By origin body clock you arrive around '+arriveClock+':00; if 22:00–06:00, rest in the second half of the flight, otherwise stay awake':'按出发地生物钟估算，落地时约 '+arriveClock+':00；若落在 22:00–06:00，飞行后半程尽量休息，否则以保持清醒为主'}<br>
+    • ${en?'After landing, nap according to destination day/night; do not catch up on origin time':'落地后先按目的地白天/夜晚决定是否小睡，不按出发地时间补觉'}<br>
+    • ${en?'Wear loose, comfortable clothes and get up and move regularly':'穿舒适宽松的衣物，定时起身活动'}
   </div></div>`;
 
-  html += `<div class="day-card arrive"><div class="title">🌅 到达后第一天</div><div class="tips">`;
+  html += `<div class="day-card arrive"><div class="title">${en?'🌅 First day after arrival':'🌅 到达后第一天'}</div><div class="tips">`;
   if (sameTz) {
-    html += `• 同时区无需倒时差，按日常节律休息即可<br>• 若感疲劳，可短时小睡但避免打乱夜间睡眠<br>• 保持规律饮食与补水，缓解长途飞行疲劳`;
+    html += en?`• No jet lag to adjust; rest on your usual rhythm<br>• If tired, a short nap is fine but do not break nighttime sleep<br>• Keep regular meals and hydration to ease long-haul fatigue`
+              :`• 同时区无需倒时差，按日常节律休息即可<br>• 若感疲劳，可短时小睡但避免打乱夜间睡眠<br>• 保持规律饮食与补水，缓解长途飞行疲劳`;
   } else if (diff > 0) {
-    html += `• 到达后立即按当地时间作息，不要补觉<br>• 白天多晒太阳，帮助生物钟提前<br>• 如感到困倦可小睡但不超过20分钟<br>• 晚上10点后入睡，早上7-8点起床<br>• 避免在下午饮用含咖啡因饮料`;
+    html += en?`• Follow local time immediately after arrival; do not catch up on sleep<br>• Get sunlight during the day to advance your body clock<br>• A nap is OK if drowsy but under 20 minutes<br>• Sleep after 10 pm, wake 7–8 am<br>• Avoid caffeine in the afternoon`
+              :`• 到达后立即按当地时间作息，不要补觉<br>• 白天多晒太阳，帮助生物钟提前<br>• 如感到困倦可小睡但不超过20分钟<br>• 晚上10点后入睡，早上7-8点起床<br>• 避免在下午饮用含咖啡因饮料`;
   } else {
-    html += `• 到达后即使累也要撑到当地晚上再睡<br>• 下午和傍晚多接触光线，推迟睡意<br>• 白天可小睡但不要超过1小时<br>• 晚上11点左右入睡，早上自然醒<br>• 早餐时间设定闹钟，帮助建立节律`;
+    html += en?`• Even if tired, stay up until local evening to sleep<br>• Get light in the afternoon and evening to delay sleepiness<br>• You may nap in the daytime but no more than 1 hour<br>• Sleep around 11 pm, wake naturally<br>• Set an alarm for breakfast to establish the rhythm`
+              :`• 到达后即使累也要撑到当地晚上再睡<br>• 下午和傍晚多接触光线，推迟睡意<br>• 白天可小睡但不要超过1小时<br>• 晚上11点左右入睡，早上自然醒<br>• 早餐时间设定闹钟，帮助建立节律`;
   }
   html += `</div></div>`;
 
-  html += `<div class="day-card arrive"><div class="title">📅 恢复期建议（共${recoveryDays}天）</div><div class="tips">
-    • ${sameTz ? '同时区无需跨越时区，恢复主要针对长途飞行疲劳' : `一般跨越 ${Math.abs(diff)} 个时区需要约 ${recoveryDays} 天完全恢复`}（含长途飞行 ${hours} 小时带来的疲劳）<br>
-    • ${sameTz ? '保持规律作息与睡眠即可，无需按向东/向西方向调整生物钟' : `每天调整约 ${diff > 0 ? '1-1.5小时' : '1.5-2小时'} 是比较舒适的节奏`}<br>
-    • 褪黑素在睡前服用可能有助于调整（请遵医嘱）<br>
-    • 避免使用安眠药，可能影响深度睡眠质量<br>
-    • 到达后前几天避免安排重要会议或剧烈运动<br>
-    • 保持规律饮食，帮助消化系统同步调整
+  html += `<div class="day-card arrive"><div class="title">${en?'📅 Recovery period ('+recoveryDays+' days total)':'📅 恢复期建议（共'+recoveryDays+'天）'}</div><div class="tips">
+    • ${sameTz ? (en?'No time zones crossed; recovery targets mainly long-haul fatigue':'同时区无需跨越时区，恢复主要针对长途飞行疲劳') : (en?`Crossing ${Math.abs(diff)} time zones takes about ${recoveryDays} days to fully recover`:`一般跨越 ${Math.abs(diff)} 个时区需要约 ${recoveryDays} 天完全恢复`)}${en?` (incl. fatigue from the ${hours}-hour long flight)`:`（含长途飞行 ${hours} 小时带来的疲劳）`}<br>
+    • ${sameTz ? (en?'Keep a regular routine and sleep; no east/west body-clock shift needed':'保持规律作息与睡眠即可，无需按向东/向西方向调整生物钟') : (en?`A comfortable pace is about ${diff > 0 ? '1–1.5' : '1.5–2'} hours per day`:`每天调整约 ${diff > 0 ? '1-1.5小时' : '1.5-2小时'} 是比较舒适的节奏`)}<br>
+    • ${en?'Melatonin before bed may help adjust (consult your doctor)':'褪黑素在睡前服用可能有助于调整（请遵医嘱）'}<br>
+    • ${en?'Avoid sleeping pills; they can affect deep sleep quality':'避免使用安眠药，可能影响深度睡眠质量'}<br>
+    • ${en?'Avoid important meetings or strenuous exercise in the first few days after arrival':'到达后前几天避免安排重要会议或剧烈运动'}<br>
+    • ${en?'Keep regular meals to help digestion sync':'保持规律饮食，帮助消化系统同步调整'}
   </div></div>`;
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
 function renderTimeline() {
+  const en=__jlIsEn();
   const from = +document.getElementById('fromTz').value;
   const to = +document.getElementById('toTz').value;
   const adaptLevel = document.getElementById('adaptLevel').value;
@@ -474,7 +484,7 @@ function renderTimeline() {
   const days = sameTz ? 0 : Math.ceil(Math.abs(diff) / (diff > 0 ? 1.5 : 2) * mult);
 
   if (sameTz) {
-    const __g0='<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-time">第 0 天（出发日）</div><div>建议起床：07:00 &nbsp;|&nbsp; 建议入睡：23:00</div><div style="color:var(--text-light);margin-top:2px;">同时区无需倒时差，按日常作息恢复飞行疲劳即可</div></div></div>';
+    const __g0='<div class="timeline-item"><div class="timeline-dot"></div><div class="timeline-content"><div class="timeline-time">'+(en?'Day 0 (departure day)':'第 0 天（出发日）')+'</div><div>'+(en?'Suggested wake: 07:00 &nbsp;|&nbsp; Suggested sleep: 23:00':'建议起床：07:00 &nbsp;|&nbsp; 建议入睡：23:00')+'</div><div style="color:var(--text-light);margin-top:2px;">'+(en?'No jet lag in the same zone; keep your usual routine to recover flight fatigue.':'同时区无需倒时差，按日常作息恢复飞行疲劳即可')+'</div></div></div>';
     document.getElementById('timelineResult').innerHTML=__g0;
     return;
   }
@@ -484,24 +494,27 @@ function renderTimeline() {
     const shiftHr = Math.round((i / days) * Math.abs(diff));
     const wakeHour = direction === 'east' ? 7 - shiftHr : 7 + shiftHr;
     const sleepHour = direction === 'east' ? 23 - shiftHr : 23 + shiftHr;
-    
+    const dayTag = i === 0 ? (en?' (departure day)':'（出发日）') : i === days ? (en?' (fully adapted)':'（完全适应）') : '';
+    const shiftStep = Math.round(Math.abs(diff)/days);
+    const desc = i === 0 ? (en?'Departure day, follow the original time zone':'出发当天，按原时区作息') :
+      i === days ? (en?'Basically adapted to local time':'已基本适应当地时间') :
+      direction === 'east' ? (en?`About ${shiftStep} hours earlier than the previous day for wake and sleep`:`比前一天提前约 ${shiftStep} 小时起床和睡觉`) :
+      (en?`About ${shiftStep} hours later than the previous day for wake and sleep`:`比前一天推迟约 ${shiftStep} 小时起床和睡觉`);
+
     html += `
       <div class="timeline-item">
         <div class="timeline-dot"></div>
         <div class="timeline-content">
-          <div class="timeline-time">第 ${i} 天${i === 0 ? '（出发日）' : i === days ? '（完全适应）' : ''}（钟点为出发地生物钟基准，落地后按目的地当地时间执行）</div>
-          <div>建议起床：${(wakeHour + 24) % 24}:00 &nbsp;|&nbsp; 建议入睡：${(sleepHour + 24) % 24}:00</div>
+          <div class="timeline-time">${en?`Day ${i}`:`第 ${i} 天`}${dayTag}${en?' (times follow the origin body clock; apply destination local time after landing)':'（钟点为出发地生物钟基准，落地后按目的地当地时间执行）'}</div>
+          <div>${en?`Suggested wake: ${(wakeHour + 24) % 24}:00 &nbsp;|&nbsp; Suggested sleep: ${(sleepHour + 24) % 24}:00`:`建议起床：${(wakeHour + 24) % 24}:00 &nbsp;|&nbsp; 建议入睡：${(sleepHour + 24) % 24}:00`}</div>
           <div style="color:var(--text-light);margin-top:2px;">
-            ${i === 0 ? '出发当天，按原时区作息' : 
-              i === days ? '已基本适应当地时间' :
-              direction === 'east' ? `比前一天提前约 ${Math.round(Math.abs(diff)/days)} 小时起床和睡觉` :
-              `比前一天推迟约 ${Math.round(Math.abs(diff)/days)} 小时起床和睡觉`}
+            ${desc}
           </div>
         </div>
       </div>
     `;
   }
-  
+
   const __g4=html;document.getElementById('timelineResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -533,36 +546,43 @@ function saveToHistory() {
 }
 
 function renderHistory() {
+  const en=__jlIsEn();
   const list = document.getElementById('historyList');
   try {
     const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
     if (history.length === 0) {
-      list.innerHTML='<p class="history-empty">暂无历史记录</p>';
+      list.innerHTML='<p class="history-empty">'+(en?'No history yet':'暂无历史记录')+'</p>';
       return;
     }
-    
+
     const tzNames = {
       '8': '北京', '9': '东京', '0': '伦敦', '1': '巴黎',
       '-5': '纽约', '-8': '洛杉矶', '10': '悉尼', '4': '迪拜',
       '-3': '圣保罗', '5.5': '新德里', '7': '曼谷'
     };
-    
+    const tzNamesEn = {
+      '8': 'Beijing', '9': 'Tokyo', '0': 'London', '1': 'Paris',
+      '-5': 'New York', '-8': 'Los Angeles', '10': 'Sydney', '4': 'Dubai',
+      '-3': 'São Paulo', '5.5': 'New Delhi', '7': 'Bangkok'
+    };
+    const lvlLabel = item => item.adaptLevel === 'fast' ? (en?'Strong':'强') : item.adaptLevel === 'slow' ? (en?'Slow':'慢') : (en?'Normal':'普通');
+
     const __g6=history.map((item, idx) => {
       const date = new Date(item.time);
-      const timeStr = date.toLocaleString('zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      const from = tzNames[item.fromTz] || 'UTC' + item.fromTz;
-      const to = tzNames[item.toTz] || 'UTC' + item.toTz;
+      const timeStr = date.toLocaleString(en?'en-US':'zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      const from = (en?tzNamesEn:tzNames)[item.fromTz] || 'UTC' + item.fromTz;
+      const to = (en?tzNamesEn:tzNames)[item.toTz] || 'UTC' + item.toTz;
       const diff = +item.toTz - +item.fromTz;
       return `
         <div class="history-item" onclick="loadHistory(${idx})">
-          <div class="time">${timeStr} · 飞行${item.flightHours}小时</div>
+          <div class="time">${timeStr} · ${en?'Flight '+item.flightHours+' h':'飞行'+item.flightHours+'小时'}</div>
           <div class="summary">${from} → ${to} (${diff > 0 ? '+' : ''}${diff}h)</div>
-          <div class="detail">适应度：${item.adaptLevel === 'fast' ? '强' : item.adaptLevel === 'slow' ? '慢' : '普通'}</div>
+          <div class="detail">${en?'Adaptation: ':'适应度：'}${lvlLabel(item)}</div>
         </div>
       `;
     }).join('');list.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   } catch(e) {
-    list.innerHTML='<p class="history-empty">加载失败</p>';
+    list.innerHTML='<p class="history-empty">'+(en?'Failed to load':'加载失败')+'</p>';
   }
 }
 

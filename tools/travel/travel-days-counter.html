@@ -246,25 +246,27 @@ function validDateStr(s){
 }
 function setStartToday(){document.getElementById('start').value=fmtDate(new Date());calc();}
 function setEndWeek(){const s=document.getElementById('start').value;if(s){const d=parseLocalDate(s);d.setDate(d.getDate()+7);document.getElementById('end').value=fmtDate(d);calc();}}
+function __tdcIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 var __tdcCurrent=null;
 function calc(){
+  const en=__tdcIsEn();
   const s=document.getElementById('start').value;
   const e=document.getElementById('end').value;
-  if(!s||!e){__tdcCurrent=null;document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:20px;">请选择出发和返回日期</p>';return;}
-  if(!validDateStr(s)||!validDateStr(e)){__tdcCurrent=null;document.getElementById('result').innerHTML='<p style="color:var(--danger);text-align:center;padding:20px;">日期格式无效，请使用 YYYY-MM-DD（例如 2024-01-15）。</p>';return;}
+  if(!s||!e){__tdcCurrent=null;document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);padding:20px;">'+(en?'Please select departure and return dates':'请选择出发和返回日期')+'</p>';return;}
+  if(!validDateStr(s)||!validDateStr(e)){__tdcCurrent=null;document.getElementById('result').innerHTML='<p style="color:var(--danger);text-align:center;padding:20px;">'+(en?'Invalid date format; use YYYY-MM-DD (e.g. 2024-01-15).':'日期格式无效，请使用 YYYY-MM-DD（例如 2024-01-15）。')+'</p>';return;}
   const start=parseLocalDate(s),end=parseLocalDate(e),now=new Date();
   const startD=Date.UTC(start.getFullYear(),start.getMonth(),start.getDate());
   const endD=Date.UTC(end.getFullYear(),end.getMonth(),end.getDate());
   const nowD=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
-  if(endD < startD){__tdcCurrent=null;document.getElementById('result').innerHTML='<p style="color:var(--danger);text-align:center;padding:20px;">返回日期不能早于出发日期，请调整后再算。</p>';return;}
+  if(endD < startD){__tdcCurrent=null;document.getElementById('result').innerHTML='<p style="color:var(--danger);text-align:center;padding:20px;">'+(en?'Return date cannot be earlier than departure date; please adjust and recalculate.':'返回日期不能早于出发日期，请调整后再算。')+'</p>';return;}
   const days=Math.round((endD-startD)/86400000)+1;
   const nights=days-1;
   const untilStart=Math.round((startD-nowD)/86400000);
   const sinceEnd=Math.round((nowD-endD)/86400000);
   let status='',statusColor='';
-  if(nowD<startD){status=`距离出发还有 ${untilStart} 天`;statusColor='#42a5f5';}
-  else if(nowD<=endD){status=`旅行进行中（第 ${Math.round((nowD-startD)/86400000)+1} 天）`;statusColor='#66bb6a';}
-  else{status=`旅行已结束 ${sinceEnd} 天`;statusColor='#ef5350';}
+  if(nowD<startD){status=en?`${untilStart} days until departure`:`距离出发还有 ${untilStart} 天`;statusColor='#42a5f5';}
+  else if(nowD<=endD){status=en?`Trip in progress (day ${Math.round((nowD-startD)/86400000)+1})`:`旅行进行中（第 ${Math.round((nowD-startD)/86400000)+1} 天）`;statusColor='#66bb6a';}
+  else{status=en?`Trip ended ${sinceEnd} days ago`:`旅行已结束 ${sinceEnd} 天`;statusColor='#ef5350';}
   const hours=days*24,minutes=hours*60,weeks=Math.floor(days/7);
   __tdcCurrent={start:s,end:e,days:days,nights:nights,weeks:weeks,hours:hours,minutes:minutes,status:status};
   // 末格按三态分别取值：未出发→距出发天数；进行中→距返回剩余天数；已结束→结束后天数。
@@ -272,15 +274,16 @@ function calc(){
   if(nowD<startD){lastVal=untilStart;lastLabel='天到出发';}
   else if(nowD<=endD){lastVal=Math.round((endD-nowD)/86400000);lastLabel='距返回还有';}
   else{lastVal=sinceEnd;lastLabel='天前结束';}
-  let html=`<div class="countdown" style="background:linear-gradient(135deg,${statusColor},${statusColor}dd);"><div class="big">${days}</div><div>天 (${nights}晚)</div><div style="margin-top:8px;font-size:14px;opacity:0.9;">${status}</div></div>`;
+  if(en) lastLabel = lastLabel==='天到出发'?'days to departure':lastLabel==='距返回还有'?'days remaining':'days since end';
+  let html=`<div class="countdown" style="background:linear-gradient(135deg,${statusColor},${statusColor}dd);"><div class="big">${days}</div><div>${en?'days':'天'} (${nights}${en?' nights':'晚'})</div><div style="margin-top:8px;font-size:14px;opacity:0.9;">${status}</div></div>`;
   html+=`<div class="unit-grid">
-    <div class="unit-item"><div class="n">${weeks}</div><div class="l">周</div></div>
-    <div class="unit-item"><div class="n">${hours}</div><div class="l">小时(按日历天折算)</div></div>
-    <div class="unit-item"><div class="n">${minutes}</div><div class="l">分钟(估)</div></div>
+    <div class="unit-item"><div class="n">${weeks}</div><div class="l">${en?'weeks':'周'}</div></div>
+    <div class="unit-item"><div class="n">${hours}</div><div class="l">${en?'hours (calendar-day based)':'小时(按日历天折算)'}</div></div>
+    <div class="unit-item"><div class="n">${minutes}</div><div class="l">${en?'minutes (est.)':'分钟(估)'}</div></div>
     <div class="unit-item"><div class="n">${lastVal}</div><div class="l">${lastLabel}</div></div>
   </div>`;
   html+=`<div style="margin-top:12px;padding:12px;background:#f8f9ff;border-radius:8px;font-size:13px;">
-    📅 ${s} 出发<br>📅 ${e} 返回<br>🌍 共计 ${days} 天 ${nights} 晚
+    📅 ${s} ${en?'Departure':'出发'}<br>📅 ${e} ${en?'Return':'返回'}<br>🌍 ${en?'Total '+days+' days, '+nights+' nights':'共计 '+days+' 天 '+nights+' 晚'}
   </div>`;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
