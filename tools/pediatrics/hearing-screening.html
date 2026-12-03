@@ -280,6 +280,7 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var method=document.getElementById('method').value;
   var age=parseFloat(document.getElementById('age').value)||0;
   var ageUnit=document.getElementById('ageUnit').value;
@@ -289,11 +290,12 @@ function calc(){
   var hasRisk=document.getElementById('riskFactor').checked;
   var ageRaw=document.getElementById('age').value.trim();
   if(ageRaw===''){
-    document.getElementById('result').innerHTML='<div class="info-box"><strong>请填写筛查时的日龄/月龄后再评估。</strong></div>';
+    document.getElementById('result').innerHTML='<div class="info-box"><strong>'+(en?'Please enter the age in days/months at screening before assessment.':'请填写筛查时的日龄/月龄后再评估。')+'</strong></div>';
     return;
   }
 
-  var methodName={oae:'OAE耳声发射',aabr:'AABR自动听性脑干反应',both:'OAE+AABR联合'}[method];
+  var methodMap={oae:en?'OAE (otoacoustic emission)':'OAE耳声发射',aabr:en?'AABR (automated ABR)':'AABR自动听性脑干反应',both:en?'OAE + AABR combined':'OAE+AABR联合'};
+  var methodName=methodMap[method];
 
   // 综合判定
   var bothPass=left==='pass'&&right==='pass';
@@ -301,80 +303,89 @@ function calc(){
   var bothRefer=left==='refer'&&right==='refer';
   var anyMissing=left==='missing'||right==='missing';
 
-  var conclusion,conColor,followUp,advice;
+  var conclusion,conColor,followUp,followUpEn,advice,adviceEn;
   if(bothPass){
     if(hasRisk&&method!=='aabr'){
       conclusion='通过(但需注意)';conColor='#92400E';
-      followUp='3月龄AABR复查';
+      followUp='3月龄AABR复查';followUpEn='AABR repeat at 3 months';
       advice='虽然OAE通过，但存在听力高危因素，OAE无法检出听神经病，建议3月龄行AABR复查。';
+      adviceEn:'OAE passed but high-risk factors present; OAE cannot detect auditory neuropathy, repeat AABR at 3 months.';
     }else if(hasRisk){
       conclusion='通过';conColor='#065F46';
-      followUp='3-6月龄行为听力监测';
+      followUp='3-6月龄行为听力监测';followUpEn='Behavioural hearing monitoring at 3–6 months';
       advice='AABR通过，但存在高危因素，建议定期行为听力监测至3岁。';
+      adviceEn:'AABR passed but high-risk factors present; routine behavioural hearing monitoring to age 3.';
     }else{
       conclusion='通过';conColor='#065F46';
-      followUp='常规随访';
+      followUp='常规随访';followUpEn='Routine follow-up';
       advice='听力筛查通过，继续常规儿童保健随访，关注语言发育。';
+      adviceEn:'Screen passed: routine child-health follow-up, monitor language development.';
     }
   }else if(anyRefer){
     if(bothRefer){
       conclusion='双侧未通过(转诊)';conColor='#B91C1C';
-      followUp='3月龄内诊断性听力学评估';
+      followUp='3月龄内诊断性听力学评估';followUpEn='Diagnostic audiology assessment by 3 months';
       advice='双侧筛查未通过，需在3月龄内完成诊断性ABR+行为测听，明确听力损失程度及类型。';
+      adviceEn:'Bilateral refer: complete diagnostic ABR plus behavioural audiometry by 3 months to define degree and type of loss.';
     }else{
       conclusion='单侧未通过(转诊)';conColor='#92400E';
-      followUp='42天内复查/3月龄诊断';
+      followUp='42天内复查/3月龄诊断';followUpEn='Rescreen within 42 days / diagnosis by 3 months';
       advice='单侧未通过，可先在42天-3月内复查一次；若仍不通过，需诊断性评估。单侧听力损失也需干预，影响语言发育和学习。';
+      adviceEn:'Unilateral refer: rescreen between 42 days and 3 months; diagnostic assessment if still refer. Unilateral loss also needs intervention, affecting speech and learning.';
     }
   }else if(anyMissing){
     conclusion='未完成筛查';conColor='#9CA3AF';
-    followUp='尽快补测';
+    followUp='尽快补测';followUpEn='Rescreen promptly';
     advice='筛查未完成，需尽快补测，确保在出院前或42天内完成初筛。';
+    adviceEn:'Screening incomplete: rescreen promptly, complete initial screen before discharge or within 42 days.';
   }
+  var conMap={'通过(但需注意)':en?'Pass (caution)':'通过(但需注意)','通过':en?'Pass':'通过','双侧未通过(转诊)':en?'Bilateral refer':'双侧未通过(转诊)','单侧未通过(转诊)':en?'Unilateral refer':'单侧未通过(转诊)','未完成筛查':en?'Incomplete':'未完成筛查'};
+  var earMap={pass:en?'Pass':'通过',refer:en?'Refer':'未通过',missing:en?'Not tested':'未测'};
+  var earDetailMap={pass:en?'Pass':'通过',refer:en?'Refer (referral)':'未通过(转诊)',missing:en?'Not tested/missed':'未测/漏检'};
 
   var html='<div class="result-card" style="background:'+conColor+'1a;border:1px solid '+conColor+'66;">';
-  html+='<div style="font-size:24px;font-weight:700;color:'+conColor+';">'+conclusion+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">筛查方法：'+methodName+' | 随访：'+followUp+'</div>';
+  html+='<div style="font-size:24px;font-weight:700;color:'+conColor+';">'+conMap[conclusion]+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Method: ':'筛查方法：')+methodName+' | '+(en?'Follow-up: ':'随访：')+followUpEn+'</div>';
   html+='</div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(left==='pass'?'#065F46':(left==='refer'?'#B91C1C':'#9CA3AF'))+';">'+({pass:'通过',refer:'未通过',missing:'未测'}[left])+'</div><div class="lbl">左耳</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(right==='pass'?'#065F46':(right==='refer'?'#B91C1C':'#9CA3AF'))+';">'+({pass:'通过',refer:'未通过',missing:'未测'}[right])+'</div><div class="lbl">右耳</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+Math.round(ageDays)+'</div><div class="lbl">日龄</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(hasRisk?'#92400E':'#065F46')+';">'+(hasRisk?'有':'无')+'</div><div class="lbl">高危因素</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(left==='pass'?'#065F46':(left==='refer'?'#B91C1C':'#9CA3AF'))+';">'+earMap[left]+'</div><div class="lbl">'+(en?'Left ear':'左耳')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(right==='pass'?'#065F46':(right==='refer'?'#B91C1C':'#9CA3AF'))+';">'+earMap[right]+'</div><div class="lbl">'+(en?'Right ear':'右耳')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+Math.round(ageDays)+'</div><div class="lbl">'+(en?'Age (days)':'日龄')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(hasRisk?'#92400E':'#065F46')+';">'+(hasRisk?(en?'Present':'有'):(en?'Absent':'无'))+'</div><div class="lbl">'+(en?'High-risk factors':'高危因素')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>解读详情</h4><ul>';
-  html+='<li>筛查方法：'+methodName+'</li>';
-  html+='<li>左耳结果：'+({pass:'通过',refer:'未通过(转诊)',missing:'未测/漏检'}[left])+'</li>';
-  html+='<li>右耳结果：'+({pass:'通过',refer:'未通过(转诊)',missing:'未测/漏检'}[right])+'</li>';
-  html+='<li>高危因素：'+(hasRisk?'有':'无')+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Interpretation':'解读详情')+'</h4><ul>';
+  html+='<li>'+(en?'Method: ':'筛查方法：')+methodName+'</li>';
+  html+='<li>'+(en?'Left ear: ':'左耳结果：')+earDetailMap[left]+'</li>';
+  html+='<li>'+(en?'Right ear: ':'右耳结果：')+earDetailMap[right]+'</li>';
+  html+='<li>'+(en?'High-risk factors: ':'高危因素：')+(hasRisk?(en?'Present':'有'):(en?'Absent':'无'))+'</li>';
   if(method==='oae'){
-    html+='<li>注意：OAE仅检测耳蜗外毛细胞功能，无法评估听神经通路，对听神经病谱系障碍(ANSD)可能漏诊</li>';
+    html+='<li>'+(en?'Note: OAE tests only cochlear outer hair-cell function; it cannot assess the auditory nerve pathway and may miss ANSD.':'注意：OAE仅检测耳蜗外毛细胞功能，无法评估听神经通路，对听神经病谱系障碍(ANSD)可能漏诊')+'</li>';
   }
   if(method==='both'){
-    html+='<li>联合筛查：OAE通过+AABR未通过 → 提示听神经病谱系障碍(ANSD)可能</li>';
+    html+='<li>'+(en?'Combined: OAE pass + AABR refer suggests possible ANSD.':'联合筛查：OAE通过+AABR未通过 → 提示听神经病谱系障碍(ANSD)可能')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+conColor+';color:'+conColor+';background:'+conColor+'1a;"><strong>'+conclusion+'</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+conColor+';color:'+conColor+';background:'+conColor+'1a;"><strong>'+conMap[conclusion]+'</strong><br>'+(en?adviceEn:advice)+'</div>';
 
   // 随访时间表
-  html+='<div class="ref-card"><h4>随访时间表 ("1-3-6"原则)</h4><ul>';
-  html+='<li>1月龄：完成初筛(出生后出院前或42天内)</li>';
-  html+='<li>3月龄：未通过者完成诊断性听力学评估(ABR+行为测听)</li>';
-  html+='<li>6月龄：确诊听力损失者开始干预(助听器/Cochlear implant)</li>';
-  html+='<li>高危儿：即使通过也需定期行为听力监测至3岁</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Follow-up schedule ("1-3-6" principle)':'随访时间表 ("1-3-6"原则)')+'</h4><ul>';
+  html+='<li>'+(en?'1 month: complete initial screen (before discharge or within 42 days)':'1月龄：完成初筛(出生后出院前或42天内)')+'</li>';
+  html+='<li>'+(en?'3 months: those who refer complete diagnostic audiology (ABR + behavioural test)':'3月龄：未通过者完成诊断性听力学评估(ABR+行为测听)')+'</li>';
+  html+='<li>'+(en?'6 months: those with confirmed loss start intervention (hearing aid/cochlear implant)':'6月龄：确诊听力损失者开始干预(助听器/Cochlear implant)')+'</li>';
+  html+='<li>'+(en?'High-risk infants: continue periodic behavioural hearing monitoring to age 3 even if passed':'高危儿：即使通过也需定期行为听力监测至3岁')+'</li>';
   html+='</ul></div>';
 
   if(anyRefer){
-    html+='<div class="tip-box tip-error"><strong>转诊提醒</strong><br>筛查未通过≠确诊听力损失(假阳性常见于外耳道羊水/胎脂堵塞)。需在3月龄前完成诊断性评估确认。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Referral reminder':'转诊提醒')+'</strong><br>'+(en?'Refer does not confirm hearing loss (false positives are common with amniotic fluid/vernix blockage in the ear canal). Confirm with diagnostic assessment before 3 months.':'筛查未通过≠确诊听力损失(假阳性常见于外耳道羊水/胎脂堵塞)。需在3月龄前完成诊断性评估确认。')+'</div>';
   }
   if(hasRisk){
-    html+='<div class="tip-box tip-warn"><strong>高危儿管理</strong><br>听力高危因素患儿需在9月龄、18月龄、24月龄及之后定期进行行为听力监测，即使初筛通过。</div>';
+    html+='<div class="tip-box tip-warn"><strong>'+(en?'High-risk infant management':'高危儿管理')+'</strong><br>'+(en?'Infants with high-risk factors need periodic behavioural hearing monitoring at 9, 18 and 24 months and thereafter, even if the initial screen passed.':'听力高危因素患儿需在9月龄、18月龄、24月龄及之后定期进行行为听力监测，即使初筛通过。')+'</div>';
   }
 
-  window.__EMR_SUM={m:method,mn:methodName,age:age,au:ageUnit,ad:ageDays,l:left,r:right,risk:hasRisk,con:conclusion,fu:followUp,adv:advice};
+  window.__EMR_SUM={m:method,mn:methodName,age:age,au:ageUnit,ad:ageDays,l:left,r:right,risk:hasRisk,con:conclusion,fu:followUp,fuEn:followUpEn,adv:advice};
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -439,7 +450,7 @@ function __emrData(){
     resultEn:'method '+me[s.m]+', age '+s.age+(s.au==='day'?' days':' months')+' (approx. '+s.ad+' days); left ear '+e2[s.l]+', right ear '+e2[s.r]+'; conclusion: '+(ce[s.con]||s.con),
     noPos:true, hintZh:hz, hintEn:he,
     extra:'下一步随访：'+s.fu+'；听力高危因素：'+(s.risk?'有':'无'),
-    extraEn:'next step: '+s.fu+'; high-risk factors: '+(s.risk?'present':'absent')});
+    extraEn:'next step: '+(s.fuEn||s.fu)+'; high-risk factors: '+(s.risk?'present':'absent')});
 }
 
 var __emrW0=(typeof calc==='function')?calc:null;
