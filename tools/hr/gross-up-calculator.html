@@ -261,6 +261,7 @@ function afterTaxToGross(afterTax, rate, threshold) {
 }
 
 function calc() {
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/[?&]lang=en-US/.test(location.search);
   const afterTaxRaw = String(document.getElementById('afterTax').value == null ? '' : document.getElementById('afterTax').value).trim();
   const rateRaw = String(document.getElementById('rate').value == null ? '' : document.getElementById('rate').value).trim();
   const thresholdRaw = String(document.getElementById('threshold').value == null ? '' : document.getElementById('threshold').value).trim();
@@ -270,32 +271,33 @@ function calc() {
   const threshold = thresholdRaw === '' ? 5000 : parseFloat(thresholdRaw);
 
   if (!isFinite(afterTax) || afterTax <= 0) {
-    document.getElementById('result').innerHTML='<p>请输入有效税后工资</p>';
+    document.getElementById('result').innerHTML='<p>'+(en?'Please enter a valid after-tax salary':'请输入有效税后工资')+'</p>';
     return;
   }
   if (!isFinite(rate) || rate < 0 || rate > 0.5) {
-    document.getElementById('result').innerHTML='<p>社保/公积金比例须为 0–0.5 的有限数值</p>';
+    document.getElementById('result').innerHTML='<p>'+(en?'The social insurance / housing fund rate must be a finite number from 0 to 0.5':'社保/公积金比例须为 0–0.5 的有限数值')+'</p>';
     return;
   }
   if (!isFinite(threshold) || threshold < 0) {
-    document.getElementById('result').innerHTML='<p>起征点须为非负有限数值</p>';
+    document.getElementById('result').innerHTML='<p>'+(en?'The threshold must be a non-negative finite number':'起征点须为非负有限数值')+'</p>';
     return;
   }
 
   const gross = afterTaxToGross(afterTax, rate, threshold);
   if (!isFinite(gross) || gross <= 0) {
-    document.getElementById('result').innerHTML='<p>当前参数下无法反推税前工资，请检查税后金额、比例与起征点</p>';
+    document.getElementById('result').innerHTML='<p>'+(en?'Cannot gross up a pre-tax salary with these parameters; check the after-tax amount, rate and threshold':'当前参数下无法反推税前工资，请检查税后金额、比例与起征点')+'</p>';
     return;
   }
   const social = gross * rate;
   const taxable = Math.max(0, gross - social - threshold);
   const tax = taxByTaxable(taxable);
 
-  const __g2=`<p>预估税前工资：<strong>${gross.toFixed(2)} 元</strong></p>` +
-    `<p>社保公积金：<strong>${social.toFixed(2)} 元</strong></p>` +
-    `<p>计税工资：<strong>${taxable.toFixed(2)} 元</strong></p>` +
-    `<p>预估个税：<strong style="color:var(--danger)">${tax.toFixed(2)} 元</strong></p>` +
-    `<p>说明：反算采用当前税率档位的近似值，未拆分三险一金明细与专项附加扣除分项；税率档、起征点与扣除标准以现行法规为准，仅供谈薪参考，正式薪资与个税请以薪酬系统和个税申报为准。</p>`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const unit = en?' CNY':' 元';
+  const __g2=`<p>`+(en?'Estimated gross salary: ':'预估税前工资：')+`<strong>${gross.toFixed(2)}${unit}</strong></p>` +
+    `<p>`+(en?'Social insurance & fund: ':'社保公积金：')+`<strong>${social.toFixed(2)}${unit}</strong></p>` +
+    `<p>`+(en?'Taxable income: ':'计税工资：')+`<strong>${taxable.toFixed(2)}${unit}</strong></p>` +
+    `<p>`+(en?'Estimated income tax: ':'预估个税：')+`<strong style="color:var(--danger)">${tax.toFixed(2)}${unit}</strong></p>` +
+    `<p>`+(en?'Note: the gross-up uses an approximation at the current tax bracket; social insurance details and special additional deductions are not itemized. Brackets, threshold and deduction standards follow current regulations; for salary negotiation reference only. Official pay and tax are subject to the payroll system and tax filing.':'说明：反算采用当前税率档位的近似值，未拆分三险一金明细与专项附加扣除分项；税率档、起征点与扣除标准以现行法规为准，仅供谈薪参考，正式薪资与个税请以薪酬系统和个税申报为准。')+`</p>`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult() {
