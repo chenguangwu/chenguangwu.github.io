@@ -309,6 +309,9 @@ const KM = {
 const SPECIES_CN = {
   mouse:'小鼠', rat:'大鼠', guinea:'豚鼠', rabbit:'家兔', dog:'犬', human:'人'
 };
+const SPECIES_EN = {
+  mouse:'Mouse', rat:'Rat', guinea:'Guinea pig', rabbit:'Rabbit', dog:'Dog', human:'Human'
+};
 
 const SPECIES_WEIGHT = {
   mouse: 0.02, rat: 0.15, guinea: 0.4, rabbit: 1.8, dog: 10, human: 60
@@ -324,6 +327,7 @@ function switchTab(name, btn){
 }
 
 function convert(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const from = document.getElementById('fromSpecies').value;
   const to = document.getElementById('toSpecies').value;
   const dose = +document.getElementById('dose').value || 0;
@@ -338,11 +342,11 @@ function convert(){
   if(method === 'bsa'){
     // 体表面积法: Dose_target = Dose_source × (Km_source / Km_target)
     convertedDose = dose * (KM[from] / KM[to]);
-    methodDesc = `体表面积法：Dose₂ = Dose₁ × (Km₁/Km₂) = ${dose} × (${KM[from]}/${KM[to]})`;
+    methodDesc = en ? `BSA method: Dose₂ = Dose₁ × (Km₁/Km₂) = ${dose} × (${KM[from]}/${KM[to]})` : `体表面积法：Dose₂ = Dose₁ × (Km₁/Km₂) = ${dose} × (${KM[from]}/${KM[to]})`;
   } else {
     // 体重法（简单1:1）
     convertedDose = dose;
-    methodDesc = '体重法：直接使用mg/kg，不进行换算';
+    methodDesc = en ? 'Body-weight method: use mg/kg directly, no conversion' : '体重法：直接使用mg/kg，不进行换算';
   }
 
   // 估算人的安全起始剂量
@@ -360,35 +364,38 @@ function convert(){
   const totalDose = humanDose * humanWt;
   const safeTotal = safeDose * humanWt;
 
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">等效剂量换算</h3>';
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Equivalent dose conversion':'等效剂量换算')+'</h3>';
+  const spFrom = en ? SPECIES_EN[from] : SPECIES_CN[from];
+  const spTo = en ? SPECIES_EN[to] : SPECIES_CN[to];
   html += '<div class="stat-grid">';
-  html += `<div class="stat-card"><div class="val">${dose}</div><div class="lbl">${SPECIES_CN[from]} LD50(mg/kg)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${convertedDose.toFixed(2)}</div><div class="lbl">${SPECIES_CN[to]}等效(mg/kg)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${dose}</div><div class="lbl">${spFrom} LD50(mg/kg)</div></div>`;
+  html += `<div class="stat-card"><div class="val">${convertedDose.toFixed(2)}</div><div class="lbl">${spTo}${en?' equivalent':'等效'}(mg/kg)</div></div>`;
   if(to === 'human' || from !== 'human'){
-    html += `<div class="stat-card"><div class="val">${humanDose.toFixed(2)}</div><div class="lbl">人等效剂量(mg/kg)</div></div>`;
-    html += `<div class="stat-card"><div class="val">${safeDose.toFixed(4)}</div><div class="lbl">安全起始剂量(mg/kg)</div></div>`;
+    html += `<div class="stat-card"><div class="val">${humanDose.toFixed(2)}</div><div class="lbl">${en?'Human equivalent dose (mg/kg)':'人等效剂量(mg/kg)'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${safeDose.toFixed(4)}</div><div class="lbl">${en?'Safe starting dose (mg/kg)':'安全起始剂量(mg/kg)'}</div></div>`;
   }
   html += '</div>';
 
-  html += `<div class="tip-box tip-success"><strong>换算结果：</strong><br>`;
-  html += `${SPECIES_CN[from]} LD50 = ${dose} mg/kg<br>`;
+  html += `<div class="tip-box tip-success"><strong>${en?'Conversion result: ':'换算结果：'}</strong><br>`;
+  html += `${spFrom} LD50 = ${dose} mg/kg<br>`;
   html += `${methodDesc}<br>`;
-  html += `${SPECIES_CN[to]} 等效剂量 = <strong>${convertedDose.toFixed(2)} mg/kg</strong></div>`;
+  html += `${spTo} ${en?'equivalent dose':'等效剂量'} = <strong>${convertedDose.toFixed(2)} mg/kg</strong></div>`;
 
   if(to === 'human' || from !== 'human'){
-    html += `<div class="tip-box tip-info"><strong>人体等效剂量(HED)估算：</strong><br>`;
-    html += `HED = 动物剂量 × (Km动物 / Km人) = ${dose} × (${KM[from]}/${KM.human}) = <strong>${humanDose.toFixed(2)} mg/kg</strong><br>`;
-    html += `安全起始剂量(MRD) = HED / 安全系数 = ${humanDose.toFixed(2)} / ${sf} = <strong>${safeDose.toFixed(4)} mg/kg</strong><br>`;
-    html += `60kg成人总剂量 = ${safeDose.toFixed(4)} × ${humanWt} = <strong>${safeTotal.toFixed(2)} mg</strong></div>`;
+    html += `<div class="tip-box tip-info"><strong>${en?'Human equivalent dose (HED) estimate: ':'人体等效剂量(HED)估算：'}</strong><br>`;
+    html += en ? `HED = animal dose × (Km animal / Km human) = ${dose} × (${KM[from]}/${KM.human}) = <strong>${humanDose.toFixed(2)} mg/kg</strong><br>` : `HED = 动物剂量 × (Km动物 / Km人) = ${dose} × (${KM[from]}/${KM.human}) = <strong>${humanDose.toFixed(2)} mg/kg</strong><br>`;
+    html += en ? `Safe starting dose (MRD) = HED / safety factor = ${humanDose.toFixed(2)} / ${sf} = <strong>${safeDose.toFixed(4)} mg/kg</strong><br>` : `安全起始剂量(MRD) = HED / 安全系数 = ${humanDose.toFixed(2)} / ${sf} = <strong>${safeDose.toFixed(4)} mg/kg</strong><br>`;
+    html += en ? `Total dose for 60 kg adult = ${safeDose.toFixed(4)} × ${humanWt} = <strong>${safeTotal.toFixed(2)} mg</strong></div>` : `60kg成人总剂量 = ${safeDose.toFixed(4)} × ${humanWt} = <strong>${safeTotal.toFixed(2)} mg</strong></div>`;
 
-    html += `<div class="tip-box tip-warn"><strong>安全系数说明：</strong><br>`;
-    html += `×10：同种动物重复实验，毒性明确<br>`;
-    html += `×100：常规新药研究（默认）<br>`;
-    html += `×1000：毒性未知或高毒性物质<br>`;
-    html += `注意：实际临床起始剂量还需考虑药效学、药代学数据</div>`;
+    html += `<div class="tip-box tip-warn"><strong>${en?'Safety factor notes: ':'安全系数说明：'}</strong><br>`;
+    html += en ? `×10: repeat dosing in same species; toxicity established<br>` : `×10：同种动物重复实验，毒性明确<br>`;
+    html += en ? `×100: routine new-drug research (default)<br>` : `×100：常规新药研究（默认）<br>`;
+    html += en ? `×1000: unknown toxicity or highly toxic substance<br>` : `×1000：毒性未知或高毒性物质<br>`;
+    html += en ? `Note: actual clinical starting dose must also consider pharmacodynamic and pharmacokinetic data` : `注意：实际临床起始剂量还需考虑药效学、药代学数据`;
+    html += `</div>`;
   }
 
-  html += `<div class="tip-box tip-info"><strong>常用Km值参考：</strong><br>小鼠Km=3 (20g) | 大鼠Km=5.9 (150g) | 豚鼠Km=8 (400g)<br>家兔Km=12 (1.8kg) | 犬Km=20 (10kg) | 人Km=37 (60kg)</div>`;
+  html += `<div class="tip-box tip-info"><strong>${en?'Common Km reference: ':'常用Km值参考：'}</strong><br>${en?'Mouse Km=3 (20g) | Rat Km=5.9 (150g) | Guinea pig Km=8 (400g)<br>Rabbit Km=12 (1.8kg) | Dog Km=20 (10kg) | Human Km=37 (60kg)':'小鼠Km=3 (20g) | 大鼠Km=5.9 (150g) | 豚鼠Km=8 (400g)<br>家兔Km=12 (1.8kg) | 犬Km=20 (10kg) | 人Km=37 (60kg)'}</div>`;
 
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 }

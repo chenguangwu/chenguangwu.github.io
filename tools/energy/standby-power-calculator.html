@@ -314,6 +314,12 @@ const appliances = [
   { id: 'fan', name: '电风扇', icon: '🌀', power: 1.0, defaultQty: 0 },
   { id: 'oven', name: '电烤箱', icon: '🍞', power: 2.0, defaultQty: 0 }
 ];
+const APPLIANCES_EN = {
+  '电视机': 'TV', '空调': 'Air conditioner', '机顶盒': 'Set-top box', '电脑': 'Computer',
+  '路由器': 'Router', '洗衣机': 'Washing machine', '微波炉': 'Microwave', '电热水器': 'Electric water heater',
+  '音响/功放': 'Speaker/amplifier', '游戏机': 'Game console', '显示器': 'Monitor', '打印机': 'Printer',
+  '充电器': 'Charger', '电风扇': 'Fan', '电烤箱': 'Electric oven'
+};
 
 function buildAppliances() {
   const grid = document.getElementById('applianceGrid');
@@ -439,29 +445,30 @@ function calc() {
   const __g3='¥' + yearCost.toFixed(1);document.getElementById('saveAmount').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   let html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + totalPower.toFixed(1) + '</div><div class="lbl">总待机功率 W</div></div>';
-  html += '<div class="stat-card"><div class="val">' + dayKwh.toFixed(3) + '</div><div class="lbl">日耗电 kWh</div></div>';
-  html += '<div class="stat-card"><div class="val">' + yearKwh.toFixed(1) + '</div><div class="lbl">年耗电 kWh</div></div>';
-  html += '<div class="stat-card"><div class="val">¥' + yearCost.toFixed(1) + '</div><div class="lbl">估算可省电费</div></div>';
+  html += '<div class="stat-card"><div class="val">' + totalPower.toFixed(1) + '</div><div class="lbl">' + (__spEn?'Total standby W':'总待机功率 W') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + dayKwh.toFixed(3) + '</div><div class="lbl">' + (__spEn?'Daily kWh':'日耗电 kWh') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + yearKwh.toFixed(1) + '</div><div class="lbl">' + (__spEn?'Annual kWh':'年耗电 kWh') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">¥' + yearCost.toFixed(1) + '</div><div class="lbl">' + (__spEn?'Estimated savings':'估算可省电费') + '</div></div>';
   html += '</div>';
 
   if (activeItems.length > 0) {
-    html += '<h3 style="margin-top:16px;font-size:14px;">电器明细</h3>';
-    html += '<table><thead><tr><th>电器</th><th>单台功率</th><th>数量</th><th>合计功率</th><th>全额理论年费</th><th>估算可省</th></tr></thead><tbody>';
+    html += '<h3 style="margin-top:16px;font-size:14px;">' + (__spEn?'Appliance details':'电器明细') + '</h3>';
+    html += '<table><thead><tr><th>' + (__spEn?'Appliance':'电器') + '</th><th>' + (__spEn?'Per-unit power':'单台功率') + '</th><th>' + (__spEn?'Qty':'数量') + '</th><th>' + (__spEn?'Total power':'合计功率') + '</th><th>' + (__spEn?'Full theoretical annual fee':'全额理论年费') + '</th><th>' + (__spEn?'Est. savings':'估算可省') + '</th></tr></thead><tbody>';
     activeItems.forEach(function(it) {
       const ykFull = (it.total * hours * 365) / 1000 * price;
       const ykSave = ykFull * ratio;
-      const pwLabel = it.power.toFixed(1) + ' W' + (it.sample ? '（样例）' : '（实测）');
-      html += '<tr><td>' + it.icon + ' ' + it.name + '</td><td>' + pwLabel + '</td><td>' + it.qty + '</td><td>' + it.total.toFixed(1) + ' W</td><td>¥' + ykFull.toFixed(1) + '</td><td>¥' + ykSave.toFixed(1) + '</td></tr>';
+      const enName = __spEn && APPLIANCES_EN[it.name] ? APPLIANCES_EN[it.name] : it.name;
+      const pwLabel = it.power.toFixed(1) + ' W' + (it.sample ? (__spEn?' (sample)':'（样例）') : (__spEn?' (measured)':'（实测）'));
+      html += '<tr><td>' + it.icon + ' ' + enName + '</td><td>' + pwLabel + '</td><td>' + it.qty + '</td><td>' + it.total.toFixed(1) + ' W</td><td>¥' + ykFull.toFixed(1) + '</td><td>¥' + ykSave.toFixed(1) + '</td></tr>';
     });
     html += '</tbody></table>';
   } else {
-    html += '<div class="tip-box tip-info" style="margin-top:12px;">请勾选待机中的电器进行计算</div>';
+    html += '<div class="tip-box tip-info" style="margin-top:12px;">' + (__spEn?'Check standby appliances to calculate':'请勾选待机中的电器进行计算') + '</div>';
   }
 
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '💡 全额理论年费按所选待机时长、样例/实测待机功率估算；按可完全断电比例 ' + Math.round(ratio*100) + '% 折算，估算每年可省 <strong>¥' + yearCost.toFixed(1) + '</strong> 电费（' + (yearKwh*ratio).toFixed(1) + ' kWh），按月可省 <strong>¥' + monthCost.toFixed(1) + '</strong>。';
-  html += '该金额是「对应时段内完全断电」的理论估算，未计入断电后无法使用的功能；路由器、机顶盒、带定时/远程控制的设备断电后可能中断联网或定时任务，请先确认功能需求再断电。样例功率为常见机型典型值，实际待机功率因品牌、型号与工作模式而异，建议以实测为准。</div>';
+  html += (__spEn?'💡 Full theoretical annual fee is estimated from the selected standby hours and sample/measured standby power; scaled by the disconnectable share ':'💡 全额理论年费按所选待机时长、样例/实测待机功率估算；按可完全断电比例 ') + Math.round(ratio*100) + (__spEn?'%, estimated annual savings ':'% 折算，估算每年可省 ') + '<strong>¥' + yearCost.toFixed(1) + '</strong>' + (__spEn?' (':' 电费（') + (yearKwh*ratio).toFixed(1) + ' kWh' + (__spEn?'), monthly savings ':'），按月可省 ') + '<strong>¥' + monthCost.toFixed(1) + '</strong>。';
+  html += (__spEn?'This amount is a theoretical estimate for fully disconnecting during the corresponding period; it does not account for functions unavailable after disconnection. Routers, set-top boxes and devices with timers/remote control may lose networking or scheduled tasks after disconnection; confirm functional needs before disconnecting. Sample power is a typical value for common models; actual standby power varies by brand, model and operating mode; measured values are preferred.':'该金额是「对应时段内完全断电」的理论估算，未计入断电后无法使用的功能；路由器、机顶盒、带定时/远程控制的设备断电后可能中断联网或定时任务，请先确认功能需求再断电。样例功率为常见机型典型值，实际待机功率因品牌、型号与工作模式而异，建议以实测为准。') + '</div>';
 
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

@@ -378,79 +378,108 @@ const COMPOUND_HINTS = {
   '白花前胡甲素':'以 CYP3A4 氧化与酯解为主，产物经葡萄糖醛酸化。',
 };
 
+// English mirror for the default flavonoid category; other categories fall back to zh in en mode.
+const EN_METABOLISM = {
+  flavonoid:{
+    name:'Flavonoids',
+    phase1:[
+      {reaction:'Hydrolysis (deglycosylation)',enzyme:'Gut microbiota β-glucosidase',desc:'Flavone glycoside → aglycone + sugar',example:'Baicalin → baicalein; rutin → quercetin'},
+      {reaction:'Ring cleavage',enzyme:'Gut microbiota C-C lyase',desc:'C-ring opening to phenylpropionic acids',example:'Quercetin → 3,4-dihydroxyphenylpropionic acid'},
+      {reaction:'Reduction',enzyme:'Gut microbiota',desc:'C=C double bond reduction',example:'Apigenin → naringenin'},
+      {reaction:'Oxidation (hydroxylation)',enzyme:'CYP450',desc:'Hydroxylation increases polarity',example:'Genistein → 6-OH-genistein'}
+    ],
+    phase2:[
+      {reaction:'Glucuronidation',enzyme:'UGT',desc:'Conjugation with glucuronic acid',example:'Baicalein → baicalein-6-O-glucuronide (= baicalin)'},
+      {reaction:'Sulfation',enzyme:'SULT',desc:'Conjugation with sulfate',example:'Quercetin → quercetin-3′-O-sulfate'},
+      {reaction:'Methylation',enzyme:'COMT',desc:'O-methylation',example:'Quercetin → isorhamnetin'},
+      {reaction:'Glutathione conjugation',enzyme:'GST',desc:'GSH conjugation for detoxification',example:'Quinone intermediate → GSH adduct'}
+    ],
+    note:'Flavonoids have low oral bioavailability and are mainly metabolized by gut microbiota. Glycoside → aglycone → phenolic acid is the main pathway. Hepatic microsomal UGT-mediated glucuronidation is the main Phase II conjugation.'
+  }
+};
+const EN_COMPOUND_HINTS = {
+  '黄芩苷':'Hydrolyzed to baicalein by gut microbiota β-glucosidase before absorption; hepatic UGT reconjugates to baicalin-6-O-glucuronide.',
+  '黄芩素':'Mainly glucuronidated and sulfated at 6/7 positions; interconvertible with baicalin; conjugates dominate in blood.',
+  '槲皮素':'O-methylated to isorhamnetin by COMT, then extensively glucuronidated and sulfated before renal/biliary excretion.',
+  '芦丁':'Rutinose removed first to yield quercetin, then the common flavonoid pathway applies.',
+  '葛根素':'C-glycoside is hard for gut microbiota to hydrolyze; excreted mainly as unchanged compound and glucuronide.'
+};
+
 function predict(){
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
 if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const type = document.getElementById('compoundType').value;
   const route = document.getElementById('route').value;
   const mw = +document.getElementById('mw').value || 0;
   const data = METABOLISM_DATA[type];
+  const d = en ? (EN_METABOLISM[type]||data) : data;
 
   // 仅在化合物类型变化时重建下拉，避免选择化合物时把自身 value 重置为「自动匹配」
   const compSelect = document.getElementById('compound');
   let compound = compSelect.value;
   if(compSelect.getAttribute('data-type') !== type){
-    compSelect.innerHTML = '<option value="">自动匹配</option>' + data.compounds.map(c => `<option value="${c}">${c}</option>`).join('');
+    compSelect.innerHTML = '<option value="">'+(en?'Auto match':'自动匹配')+'</option>' + data.compounds.map(c => `<option value="${c}">${c}</option>`).join('');
     compSelect.setAttribute('data-type', type);
     compound = '';
   }
 
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">代谢途径预测</h3>';
-  html += `<p style="font-size:14px;margin-bottom:8px;"><strong>化合物类型：</strong>${data.name}${compound?'（'+compound+'）':''} | <strong>给药途径：</strong>${{oral:'口服',iv:'静脉注射',topical:'外用'}[route]}</p>`;
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Metabolic pathway prediction':'代谢途径预测')+'</h3>';
+  html += `<p style="font-size:14px;margin-bottom:8px;"><strong>${en?'Constituent type: ':'化合物类型：'}</strong>${d.name}${compound?'（'+compound+'）':''} | <strong>${en?'Route: ':'给药途径：'}</strong>${{oral:(en?'Oral':'口服'),iv:(en?'IV injection':'静脉注射'),topical:(en?'Topical':'外用')}[route]}</p>`;
   if(compound){
-    const hint = COMPOUND_HINTS[compound] || '';
-    html += `<div class="tip-box tip-info"><strong>已选择：${compound}</strong>。${hint ? hint + ' ' : ''}以上要点来自该化合物的常见文献代谢途径；本页其余步骤仍是「${data.name}」的类别模板，实际代谢受取代基、共代谢与种属差异影响，需体外/体内实验验证。</div>`;
+    const hint = en ? (EN_COMPOUND_HINTS[compound]||'') : (COMPOUND_HINTS[compound] || '');
+    html += `<div class="tip-box tip-info"><strong>${en?'Selected: ':'已选择：'}${compound}</strong>。${hint ? hint + ' ' : ''}${en?'The points above are common literature metabolic pathways for this compound; the remaining steps below are category templates for "'+d.name+'". Actual metabolism depends on substituents, co-metabolism and species differences, and requires in vitro/in vivo validation.':'以上要点来自该化合物的常见文献代谢途径；本页其余步骤仍是「'+data.name+'」的类别模板，实际代谢受取代基、共代谢与种属差异影响，需体外/体内实验验证。'}</div>`;
   }
 
   if(route === 'oral'){
-    html += `<div class="tip-box tip-warn"><strong>口服给药代谢特点：</strong>首过效应显著，肠道菌群代谢参与度高，生物利用度通常较低。</div>`;
+    html += `<div class="tip-box tip-warn"><strong>${en?'Oral administration: ':'口服给药代谢特点：'}</strong>${en?'High first-pass effect; gut microbiota contributes extensively; bioavailability is usually low.':'首过效应显著，肠道菌群代谢参与度高，生物利用度通常较低。'}</div>`;
   } else if(route === 'iv'){
-    html += `<div class="tip-box tip-info"><strong>静脉给药代谢特点：</strong>无首过效应，肝脏CYP450代谢为主，肠道菌群参与少。</div>`;
+    html += `<div class="tip-box tip-info"><strong>${en?'IV administration: ':'静脉给药代谢特点：'}</strong>${en?'No first-pass effect; mainly hepatic CYP450 metabolism; little gut microbiota involvement.':'无首过效应，肝脏CYP450代谢为主，肠道菌群参与少。'}</div>`;
   } else if(route === 'topical'){
-    html += `<div class="tip-box tip-info"><strong>外用给药代谢特点：</strong>以局部作用为主，透皮吸收与皮肤局部酶代谢占主导，系统首过效应通常较弱。</div>`;
+    html += `<div class="tip-box tip-info"><strong>${en?'Topical administration: ':'外用给药代谢特点：'}</strong>${en?'Mainly local action; transdermal absorption and local skin enzyme metabolism dominate; systemic first-pass effect is usually weak.':'以局部作用为主，透皮吸收与皮肤局部酶代谢占主导，系统首过效应通常较弱。'}</div>`;
   }
-  html += '<p style="font-size:12px;color:var(--text-muted);">给药途径只影响以上提示；下方 I/II 相反应按化合物类别给出，不随途径变化。</p>';
+  html += `<p style="font-size:12px;color:var(--text-muted);">${en?'The route only affects the notes above; the Phase I/II reactions below are given by constituent category and do not change with route.':'给药途径只影响以上提示；下方 I/II 相反应按化合物类别给出，不随途径变化。'}</p>`;
 
   // I相代谢
-  html += '<h3 style="margin:16px 0 8px;">Phase I - I相代谢（官能团反应）</h3>';
-  data.phase1.forEach(m => {
+  html += `<h3 style="margin:16px 0 8px;">${en?'Phase I - Phase I metabolism (functional group reactions)':'Phase I - I相代谢（官能团反应）'}</h3>`;
+  d.phase1.forEach(m => {
     html += `<div class="metabolite-card">
-      <span class="phase-tag phase1">I相 · ${m.enzyme}</span>
+      <span class="phase-tag phase1">${en?'Phase I · ':'I相 · '}${m.enzyme}</span>
       <h4>${m.reaction}</h4>
       <p style="font-size:13px;color:var(--text-secondary);">${m.desc}</p>
-      <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">例：${m.example}</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">${en?'Example: ':'例：'}${m.example}</p>
     </div>`;
   });
 
   // II相代谢
-  html += '<h3 style="margin:16px 0 8px;">Phase II - II相代谢（结合反应）</h3>';
-  data.phase2.forEach(m => {
+  html += `<h3 style="margin:16px 0 8px;">${en?'Phase II - Phase II metabolism (conjugation reactions)':'Phase II - II相代谢（结合反应）'}</h3>`;
+  d.phase2.forEach(m => {
     html += `<div class="metabolite-card">
-      <span class="phase-tag phase2">II相 · ${m.enzyme}</span>
+      <span class="phase-tag phase2">${en?'Phase II · ':'II相 · '}${m.enzyme}</span>
       <h4>${m.reaction}</h4>
       <p style="font-size:13px;color:var(--text-secondary);">${m.desc}</p>
-      <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">例：${m.example}</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">${en?'Example: ':'例：'}${m.example}</p>
     </div>`;
   });
 
   // 代谢产物分子量估算
   if(mw > 0){
-    html += '<h3 style="margin:16px 0 8px;">主要代谢产物分子量估算</h3>';
+    html += '<h3 style="margin:16px 0 8px;">'+(en?'Major metabolite molecular weight estimate':'主要代谢产物分子量估算')+'</h3>';
     html += '<div class="data-grid">';
-    html += `<div class="data-card"><div class="num">${mw-162>0?(mw-162).toFixed(0):'—'}</div><div class="label">脱糖基(-C₆H₁₀O₅)</div></div>`;
-    html += `<div class="data-card"><div class="num">${(mw+16).toFixed(0)}</div><div class="label">羟基化(+O)</div></div>`;
-    html += `<div class="data-card"><div class="num">${mw-14>0?(mw-14).toFixed(0):'—'}</div><div class="label">去甲基(-CH₂)</div></div>`;
-    html += `<div class="data-card"><div class="num">${(mw+176).toFixed(0)}</div><div class="label">葡萄糖醛酸化(+C₆H₈O₆)</div></div>`;
-    html += `<div class="data-card"><div class="num">${(mw+80).toFixed(0)}</div><div class="label">硫酸化(+SO₃)</div></div>`;
-    html += `<div class="data-card"><div class="num">${mw-18>0?(mw-18).toFixed(0):'—'}</div><div class="label">脱水(-H₂O)</div></div>`;
+    html += `<div class="data-card"><div class="num">${mw-162>0?(mw-162).toFixed(0):'—'}</div><div class="label">${en?'Deglycosylation (-C₆H₁₀O₅)':'脱糖基(-C₆H₁₀O₅)'}</div></div>`;
+    html += `<div class="data-card"><div class="num">${(mw+16).toFixed(0)}</div><div class="label">${en?'Hydroxylation (+O)':'羟基化(+O)'}</div></div>`;
+    html += `<div class="data-card"><div class="num">${mw-14>0?(mw-14).toFixed(0):'—'}</div><div class="label">${en?'Demethylation (-CH₂)':'去甲基(-CH₂)'}</div></div>`;
+    html += `<div class="data-card"><div class="num">${(mw+176).toFixed(0)}</div><div class="label">${en?'Glucuronidation (+C₆H₈O₆)':'葡萄糖醛酸化(+C₆H₈O₆)'}</div></div>`;
+    html += `<div class="data-card"><div class="num">${(mw+80).toFixed(0)}</div><div class="label">${en?'Sulfation (+SO₃)':'硫酸化(+SO₃)'}</div></div>`;
+    html += `<div class="data-card"><div class="num">${mw-18>0?(mw-18).toFixed(0):'—'}</div><div class="label">${en?'Dehydration (-H₂O)':'脱水(-H₂O)'}</div></div>`;
     html += '</div>';
-    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">* 上表按官能团加合/丢失的固定质量差估算（脱糖基 −162、羟基化 +16、去甲基 −14、葡萄糖醛酸化 +176、硫酸化 +80、脱水 −18），不是该化合物实测分子量；数值 ≤ 0 时以「—」显示。</p>';
+    html += `<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${en?'* The table estimates fixed mass gains/losses by functional group (deglycosylation −162, hydroxylation +16, demethylation −14, glucuronidation +176, sulfation +80, dehydration −18); it is not the measured molecular weight of the compound. Values ≤ 0 are shown as "—".':'* 上表按官能团加合/丢失的固定质量差估算（脱糖基 −162、羟基化 +16、去甲基 −14、葡萄糖醛酸化 +176、硫酸化 +80、脱水 −18），不是该化合物实测分子量；数值 ≤ 0 时以「—」显示。'}</p>`;
   }
 
-  html += `<div class="tip-box tip-success" style="margin-top:12px;"><strong>代谢特点总结：</strong>${data.note}</div>`;
+  html += `<div class="tip-box tip-success" style="margin-top:12px;"><strong>${en?'Metabolic summary: ':'代谢特点总结：'}</strong>${d.note}</div>`;
 
-  html += `<div class="tip-box tip-info"><strong>预测说明：</strong><br>1. 代谢预测基于常见反应类型，实际代谢可能因个体差异而不同<br>2. I相反应主要为氧化/还原/水解，增加或暴露官能团<br>3. II相反应为结合反应，增加水溶性促进排泄<br>4. 肠道菌群在口服中药代谢中发挥关键作用<br>5. 代谢产物鉴定需结合LC-MS/MS等分析手段</div>`;
+  html += `<div class="tip-box tip-info"><strong>${en?'Prediction notes: ':'预测说明：'}</strong><br>${en?'1. Metabolic prediction is based on common reaction types; actual metabolism may differ between individuals.':'1. 代谢预测基于常见反应类型，实际代谢可能因个体差异而不同'}<br>${en?'2. Phase I reactions are mainly oxidation/reduction/hydrolysis that add or expose functional groups.':'2. I相反应主要为氧化/还原/水解，增加或暴露官能团'}<br>${en?'3. Phase II reactions are conjugations that increase water solubility and promote excretion.':'3. II相反应为结合反应，增加水溶性促进排泄'}<br>${en?'4. Gut microbiota play a key role in metabolism of orally administered TCM.':'4. 肠道菌群在口服中药代谢中发挥关键作用'}<br>${en?'5. Metabolite identification requires analytical methods such as LC-MS/MS.':'5. 代谢产物鉴定需结合LC-MS/MS等分析手段'}</div>`;
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }

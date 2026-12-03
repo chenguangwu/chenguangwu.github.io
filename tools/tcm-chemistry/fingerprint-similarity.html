@@ -280,6 +280,7 @@ function cosine(a, b){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const ref = parseData(document.getElementById('refData').value);
   if(ref.length === 0){ ToolBox.showToast(i18nText(), 'error'); return; }
 
@@ -288,27 +289,27 @@ function calc(){
     const val = document.getElementById('s'+i).value.trim();
     if(val){
       const data = parseData(val);
-      if(data.length > 0) samples.push({name:'样品'+i, data});
+      if(data.length > 0) samples.push({name:(en?'Sample ':'样品')+i, data});
     }
   }
 
   if(samples.length === 0){ ToolBox.showToast(i18nText(), 'error'); return; }
 
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">指纹图谱相似度评价</h3>';
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Fingerprint similarity assessment':'指纹图谱相似度评价')+'</h3>';
 
-  html += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">对照指纹图谱共 ${ref.length} 个共有峰</p>`;
+  html += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">${en?'Reference fingerprint: ':'对照指纹图谱共 '}${ref.length}${en?' common peaks':' 个共有峰'}</p>`;
 
-  html += '<div style="overflow-x:auto;"><table><thead><tr><th>样品</th><th>峰数</th><th>相关系数(r)</th><th>夹角余弦(cosθ)</th><th>评价</th></tr></thead><tbody>';
+  html += `<div style="overflow-x:auto;"><table><thead><tr><th>${en?'Sample':'样品'}</th><th>${en?'Peaks':'峰数'}</th><th>${en?'Correlation (r)':'相关系数(r)'}</th><th>${en?'Cosine (cosθ)':'夹角余弦(cosθ)'}</th><th>${en?'Grade':'评价'}</th></tr></thead><tbody>`;
 
   samples.forEach(s => {
     const r = pearson(ref, s.data);
     const cos = cosine(ref, s.data);
     let grade, cls;
     const score = Math.max(r, cos);
-    if(score >= 0.95){ grade = '高度相似'; cls = 'grade-excellent'; }
-    else if(score >= 0.90){ grade = '相似'; cls = 'grade-good'; }
-    else if(score >= 0.85){ grade = '基本相似'; cls = 'grade-pass'; }
-    else { grade = '差异较大'; cls = 'grade-fail'; }
+    if(score >= 0.95){ grade = en?'Highly similar':'高度相似'; cls = 'grade-excellent'; }
+    else if(score >= 0.90){ grade = en?'Similar':'相似'; cls = 'grade-good'; }
+    else if(score >= 0.85){ grade = en?'Basically similar':'基本相似'; cls = 'grade-pass'; }
+    else { grade = en?'Markedly different':'差异较大'; cls = 'grade-fail'; }
     html += `<tr><td><strong>${s.name}</strong></td><td>${s.data.length}</td><td>${r.toFixed(4)}</td><td>${cos.toFixed(4)}</td><td><span class="grade-tag ${cls}">${grade}</span></td></tr>`;
   });
   html += '</tbody></table></div>';
@@ -320,15 +321,18 @@ function calc(){
   const avgCos = allCos.reduce((s,x)=>s+x,0)/allCos.length;
 
   html += '<div class="stat-grid" style="margin-top:12px;">';
-  html += `<div class="stat-card"><div class="val">${avgR.toFixed(4)}</div><div class="lbl">平均相关系数</div></div>`;
-  html += `<div class="stat-card"><div class="val">${avgCos.toFixed(4)}</div><div class="lbl">平均夹角余弦</div></div>`;
-  html += `<div class="stat-card"><div class="val">${Math.max(...allR).toFixed(4)}</div><div class="lbl">最大相关系数</div></div>`;
-  html += `<div class="stat-card"><div class="val">${Math.min(...allR).toFixed(4)}</div><div class="lbl">最小相关系数</div></div>`;
+  html += `<div class="stat-card"><div class="val">${avgR.toFixed(4)}</div><div class="lbl">${en?'Mean correlation':'平均相关系数'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${avgCos.toFixed(4)}</div><div class="lbl">${en?'Mean cosine':'平均夹角余弦'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${Math.max(...allR).toFixed(4)}</div><div class="lbl">${en?'Max correlation':'最大相关系数'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${Math.min(...allR).toFixed(4)}</div><div class="lbl">${en?'Min correlation':'最小相关系数'}</div></div>`;
   html += '</div>';
 
-  html += `<div class="tip-box tip-success"><strong>评价标准（《中药指纹图谱技术要求》）：</strong><br>相似度 ≥ 0.95：高度相似，质量稳定<br>0.90 ≤ 相似度 < 0.95：相似，质量较好<br>0.85 ≤ 相似度 < 0.90：基本相似，需关注<br>相似度 < 0.85：差异较大，需排查原因</div>`;
+  html += `<div class="tip-box tip-success"><strong>${en?'Assessment criteria (Technical Requirements for TCM Fingerprints):':'评价标准（《中药指纹图谱技术要求》）：'}</strong><br>${en?'Similarity ≥ 0.95: highly similar, stable quality':'相似度 ≥ 0.95：高度相似，质量稳定'}<br>${en?'0.90 ≤ similarity < 0.95: similar, fairly good quality':'0.90 ≤ 相似度 < 0.95：相似，质量较好'}<br>${en?'0.85 ≤ similarity < 0.90: basically similar, needs attention':'0.85 ≤ 相似度 < 0.90：基本相似，需关注'}<br>${en?'Similarity < 0.85: markedly different, investigate causes':'相似度 < 0.85：差异较大，需排查原因'}</div>`;
 
-  html += `<div class="tip-box tip-info"><strong>计算方法：</strong><br>相关系数法（Pearson）：r = Σ[(xi-x̄)(yi-ȳ)] / √[Σ(xi-x̄)²×Σ(yi-ȳ)²]<br>夹角余弦法：cosθ = Σ(xiyi) / √[Σ(xi)²×Σ(yi)²]<br>两种方法均用于评价图谱整体轮廓相似性，夹角余弦对绝对响应更敏感。</div>`;
+  html += '<div class="tip-box tip-info"><strong>'+(en?'Method: ':'计算方法：')+'</strong><br>'
+    +(en?'Pearson correlation: r = Σ[(xi-x̄)(yi-ȳ)] / √[Σ(xi-x̄)²×Σ(yi-ȳ)²]':'相关系数法（Pearson）：r = Σ[(xi-x̄)(yi-ȳ)] / √[Σ(xi-x̄)²×Σ(yi-ȳ)²]')+'<br>'
+    +(en?'Cosine: cosθ = Σ(xiyi) / √[Σ(xi)²×Σ(yi)²]':'夹角余弦法：cosθ = Σ(xiyi) / √[Σ(xi)²×Σ(yi)²]')+'<br>'
+    +(en?'Both methods assess overall profile similarity; cosine is more sensitive to absolute response.':'两种方法均用于评价图谱整体轮廓相似性，夹角余弦对绝对响应更敏感。')+'</div>';
 
   const __g1=html;try{ if(typeof score==='number'&&isFinite(score)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:score,unit:'',bands:[{"lo":0.95,"hi":null,"label":{"zh":"高度相似","en":"Highly similar"},"color":"#065F46"},{"lo":0.9,"hi":0.95,"label":{"zh":"相似","en":"Similar"},"color":"#84CC16"},{"lo":0.85,"hi":0.9,"label":{"zh":"基本相似","en":"Basically similar"},"color":"#92400E"},{"lo":null,"hi":0.85,"label":{"zh":"差异较大","en":"Markedly different"},"color":"#F97316"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

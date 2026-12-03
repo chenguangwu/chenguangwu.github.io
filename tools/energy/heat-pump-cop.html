@@ -300,6 +300,12 @@ const copGrades = [
   { min: 2.5, max: 3.0, label: '三级能效', grade: 'pass', color: '#92400E', desc: '普通能效，市场准入' },
   { min: 0, max: 2.5, label: '低能效', grade: 'fail', color: '#B91C1C', desc: '能效较低，不建议选购' }
 ];
+const copGradesEn = [
+  { label: 'Level 1 efficiency', desc: 'Highly efficient, strongly recommended' },
+  { label: 'Level 2 efficiency', desc: 'Efficient product, worth choosing' },
+  { label: 'Level 3 efficiency', desc: 'Standard efficiency, market entry' },
+  { label: 'Low efficiency', desc: 'Low efficiency, not recommended' }
+];
 
 function switchMode(mode) {
   currentMode = mode;
@@ -317,27 +323,28 @@ function readVal(id, def){
   return isFinite(x) ? x : def;
 }
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   let output, input, ratio, label, unit;
   const outId = currentMode === 'cop' ? 'heatOutput' : 'coolOutput';
   const inId = currentMode === 'cop' ? 'copInput' : 'eerInput';
   output = readVal(outId, 0);
   input = readVal(inId, 0);
   if(output <= 0 || input <= 0){
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效参数：' + (currentMode === 'cop' ? '制热量' : '制冷量') + '与输入功率均须大于 0。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + (en?'Please enter valid parameters: both ':'请输入有效参数：') + (currentMode === 'cop' ? (en?'heating capacity':'制热量') : (en?'cooling capacity':'制冷量')) + (en?' and input power must be greater than 0.':'与输入功率均须大于 0。') + '</p>';
     document.getElementById('copValue').textContent = '—';
     document.getElementById('compareList').innerHTML = '';
     document.getElementById('savingsBox').innerHTML = '';
     return;
   }
   ratio = output / input;
-  label = currentMode === 'cop' ? 'COP（制热能效比）' : 'EER（制冷能效比）';
+  label = currentMode === 'cop' ? (en?'COP (heating coefficient)':'COP（制热能效比）') : (en?'EER (cooling coefficient)':'EER（制冷能效比）');
 
   const hRaw = document.getElementById('runHours').value.trim();
   const pRaw = document.getElementById('elecPrice').value.trim();
   const hours = hRaw === '' ? 0 : parseFloat(hRaw);
   const price = pRaw === '' ? 0.58 : parseFloat(pRaw);
   if(!(isFinite(hours) && hours >= 0 && hours <= 8760 && isFinite(price) && price >= 0)){
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">请输入有效参数：年运行时长须为 0–8760 小时，电价须不小于 0。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + (en?'Please enter valid parameters: annual run time must be 0–8760 hours; electricity price must be ≥ 0.':'请输入有效参数：年运行时长须为 0–8760 小时，电价须不小于 0。') + '</p>';
     document.getElementById('copValue').textContent = '—';
     document.getElementById('compareList').innerHTML = '';
     document.getElementById('savingsBox').innerHTML = '';
@@ -349,6 +356,7 @@ function calc() {
     const maxOk = g.max === undefined || ratio < g.max;
     return minOk && maxOk;
   }) || copGrades[copGrades.length - 1];
+  const gradeEn = copGradesEn[copGrades.indexOf(grade)] || copGradesEn[copGradesEn.length - 1];
 
   const copValEl = document.getElementById('copValue');
   const __g1=ratio.toFixed(2);copValEl.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -356,7 +364,7 @@ function calc() {
   const __g2=label;document.getElementById('copLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   const badge = document.getElementById('effBadge');
-  const __g3=grade.label;badge.textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g3=en?gradeEn.label:grade.label;badge.textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   badge.style.background = grade.color + '20';
   badge.style.color = grade.color;
 
@@ -365,27 +373,27 @@ function calc() {
   const annualHeat = output * hours;
 
   let html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val" style="color:' + grade.color + ';">' + ratio.toFixed(2) + '</div><div class="lbl">' + (currentMode === 'cop' ? 'COP值' : 'EER值') + '</div></div>';
-  html += '<div class="stat-card"><div class="val">' + output.toFixed(1) + '</div><div class="lbl">' + (currentMode === 'cop' ? '制热量 kW' : '制冷量 kW') + '</div></div>';
-  html += '<div class="stat-card"><div class="val">' + input.toFixed(1) + '</div><div class="lbl">输入功率 kW</div></div>';
-  html += '<div class="stat-card"><div class="val">¥' + annualCost.toFixed(0) + '</div><div class="lbl">年电费</div></div>';
+  html += '<div class="stat-card"><div class="val" style="color:' + grade.color + ';">' + ratio.toFixed(2) + '</div><div class="lbl">' + (currentMode === 'cop' ? (en?'COP value':'COP值') : (en?'EER value':'EER值')) + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + output.toFixed(1) + '</div><div class="lbl">' + (currentMode === 'cop' ? (en?'Heating capacity kW':'制热量 kW') : (en?'Cooling capacity kW':'制冷量 kW')) + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + input.toFixed(1) + '</div><div class="lbl">' + (en?'Input power kW':'输入功率 kW') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">¥' + annualCost.toFixed(0) + '</div><div class="lbl">' + (en?'Annual cost':'年电费') + '</div></div>';
   html += '</div>';
 
   html += '<div style="margin-top:12px;font-size:13px;color:var(--text-secondary);line-height:1.8;">';
-  html += '<p>公式：' + (currentMode === 'cop' ? 'COP' : 'EER') + ' = ' + (currentMode === 'cop' ? '制热量' : '制冷量') + ' ÷ 输入功率</p>';
-  html += '<p>计算：' + output + ' ÷ ' + input + ' = <strong>' + ratio.toFixed(2) + '</strong></p>';
-  html += '<p>年运行 ' + hours + ' 小时，总' + (currentMode === 'cop' ? '制热' : '制冷') + '量 <strong>' + annualHeat.toFixed(0) + ' kWh</strong>，耗电 <strong>' + annualEnergy.toFixed(0) + ' kWh</strong>，电费 <strong>¥' + annualCost.toFixed(0) + '</strong></p>';
-  html += '<p>能效等级：<strong style="color:' + grade.color + ';">' + grade.label + '</strong>（' + grade.desc + '）</p>';
+  html += '<p>' + (en?'Formula: ':'公式：') + (currentMode === 'cop' ? 'COP' : 'EER') + ' = ' + (currentMode === 'cop' ? (en?'heating capacity':'制热量') : (en?'cooling capacity':'制冷量')) + (en?' ÷ input power':' ÷ 输入功率') + '</p>';
+  html += '<p>' + (en?'Calculation: ':'计算：') + output + ' ÷ ' + input + ' = <strong>' + ratio.toFixed(2) + '</strong></p>';
+  html += '<p>' + (en?'Annual run '+hours+' hours; total ':'年运行 ' + hours + ' 小时，总') + (currentMode === 'cop' ? (en?'heating':'制热') : (en?'cooling':'制冷')) + (en?' ':'') + ' <strong>' + annualHeat.toFixed(0) + ' kWh</strong>' + (en?', consumption <strong>':'，耗电 <strong>') + annualEnergy.toFixed(0) + ' kWh</strong>' + (en?', cost <strong>':'，电费 <strong>') + '¥' + annualCost.toFixed(0) + '</strong></p>';
+  html += '<p>' + (en?'Efficiency grade: ':'能效等级：') + '<strong style="color:' + grade.color + ';">' + (en?gradeEn.label:grade.label) + '</strong>（' + (en?gradeEn.desc:grade.desc) + '）</p>';
   html += '</div>';
 
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
-  buildCompare(ratio, output, input, hours, price);
+  buildCompare(ratio, output, input, hours, price, en);
 }
 
-function buildCompare(cop, output, input, hours, price) {
+function buildCompare(cop, output, input, hours, price, en) {
   if(currentMode === 'eer'){
-    document.getElementById('compareList').innerHTML = '<p style="font-size:13px;color:var(--text-muted);">制冷模式不适用于锅炉制热对比；EER 反映制冷量与输入功率之比，可与同冷量的电制冷设备对照。</p>';
+    document.getElementById('compareList').innerHTML = '<p style="font-size:13px;color:var(--text-muted);">' + (en?'Cooling mode does not apply to boiler heating comparison; EER reflects the ratio of cooling capacity to input power and can be compared with electric cooling equipment of the same cooling capacity.':'制冷模式不适用于锅炉制热对比；EER 反映制冷量与输入功率之比，可与同冷量的电制冷设备对照。') + '</p>';
     document.getElementById('savingsBox').innerHTML = '';
     return;
   }
@@ -405,17 +413,17 @@ function buildCompare(cop, output, input, hours, price) {
 
   let html = '';
   html += '<div class="compare-row">';
-  html += '<div class="icon">🔄</div><div class="info"><div class="name">热泵 COP=' + cop.toFixed(2) + '</div><div class="meta">耗电 ' + hpEnergy.toFixed(0) + ' kWh | ¥' + hpCost.toFixed(0) + '</div></div>';
+  html += '<div class="icon">🔄</div><div class="info"><div class="name">' + (en?'Heat pump COP=':'热泵 COP=') + cop.toFixed(2) + '</div><div class="meta">' + (en?'Consumption ':'耗电 ') + hpEnergy.toFixed(0) + ' kWh | ¥' + hpCost.toFixed(0) + '</div></div>';
   html += '<div class="bar-wrap"><div class="bar-in" style="width:' + pct(hpCost) + '%;background:#065F46;">¥' + hpCost.toFixed(0) + '</div></div>';
   html += '</div>';
 
   html += '<div class="compare-row">';
-  html += '<div class="icon">⚡</div><div class="info"><div class="name">电锅炉 COP=0.95</div><div class="meta">耗电 ' + elecEnergy.toFixed(0) + ' kWh | ¥' + elecCost.toFixed(0) + '</div></div>';
+  html += '<div class="icon">⚡</div><div class="info"><div class="name">' + (en?'Electric boiler COP=0.95':'电锅炉 COP=0.95') + '</div><div class="meta">' + (en?'Consumption ':'耗电 ') + elecEnergy.toFixed(0) + ' kWh | ¥' + elecCost.toFixed(0) + '</div></div>';
   html += '<div class="bar-wrap"><div class="bar-in" style="width:' + pct(elecCost) + '%;background:#B91C1C;">¥' + elecCost.toFixed(0) + '</div></div>';
   html += '</div>';
 
   html += '<div class="compare-row">';
-  html += '<div class="icon">🔥</div><div class="info"><div class="name">燃气锅炉 COP=0.85</div><div class="meta">耗能 ' + gasEnergy.toFixed(0) + ' kWh | ¥' + gasCost.toFixed(0) + '</div></div>';
+  html += '<div class="icon">🔥</div><div class="info"><div class="name">' + (en?'Gas boiler COP=0.85':'燃气锅炉 COP=0.85') + '</div><div class="meta">' + (en?'Energy ':'耗能 ') + gasEnergy.toFixed(0) + ' kWh | ¥' + gasCost.toFixed(0) + '</div></div>';
   html += '<div class="bar-wrap"><div class="bar-in" style="width:' + pct(gasCost) + '%;background:#92400E;">¥' + gasCost.toFixed(0) + '</div></div>';
   html += '</div>';
 
@@ -425,17 +433,17 @@ function buildCompare(cop, output, input, hours, price) {
     var diff = refCost - hpCost;
     var pct = refCost > 0 ? Math.abs(diff)/refCost*100 : 0;
     var verb, color, amt, pctTxt;
-    if(diff > 0){ verb='每年节省'; color='var(--success)'; amt='¥'+diff.toFixed(0); pctTxt='（节省 '+pct.toFixed(0)+'%）'; }
-    else if(diff < 0){ verb='每年多付'; color='var(--danger)'; amt='¥'+Math.abs(diff).toFixed(0); pctTxt='（增加 '+pct.toFixed(0)+'%）'; }
-    else { verb='每年与对照持平'; color='var(--text-muted)'; amt='¥0'; pctTxt=''; }
-    return '相比<strong>'+vsName+'</strong>，热泵'+verb+' <strong style="color:'+color+';">'+amt+'</strong> '+pctTxt+'；<br>';
+    if(diff > 0){ verb=en?'saves per year':'每年节省'; color='var(--success)'; amt='¥'+diff.toFixed(0); pctTxt=(en?' (saves ':'（节省 ')+pct.toFixed(0)+'%)'; }
+    else if(diff < 0){ verb=en?'costs extra per year':'每年多付'; color='var(--danger)'; amt='¥'+Math.abs(diff).toFixed(0); pctTxt=en?' ('+pct.toFixed(0)+'% more)':'（增加 '+pct.toFixed(0)+'%）'; }
+    else { verb=en?'on par with reference each year':'每年与对照持平'; color='var(--text-muted)'; amt='¥0'; pctTxt=''; }
+    return (en?'Compared with <strong>':'相比<strong>')+vsName+'</strong>'+(en?', the heat pump ':'，热泵')+verb+' <strong style="color:'+color+';">'+amt+'</strong> '+pctTxt+'；<br>';
   }
 
-  let sHtml = '<h4>💡 节能分析</h4>';
+  let sHtml = '<h4>' + (en?'💡 Savings analysis':'💡 节能分析') + '</h4>';
   sHtml += '<p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">';
-  sHtml += __hpLine('电锅炉', elecCost, hpCost);
-  sHtml += __hpLine('燃气锅炉', gasCost, hpCost);
-  sHtml += '<span style="font-size:12px;color:var(--text-muted);">注：燃气费用按等效电价0.9倍估算，实际费用取决于当地气价；「多付」表示在相同制热量与相同电价假设下，热泵年电费高于对照锅炉。</span></p>';
+  sHtml += __hpLine(en?'Electric boiler':'电锅炉', elecCost, hpCost);
+  sHtml += __hpLine(en?'Gas boiler':'燃气锅炉', gasCost, hpCost);
+  sHtml += '<span style="font-size:12px;color:var(--text-muted);">' + (en?'Note: gas cost is estimated at 0.9× equivalent electricity price; actual cost depends on local gas prices. "Extra" means that under the same heating output and electricity-price assumption, the heat pump annual cost exceeds the reference boiler.':'注：燃气费用按等效电价0.9倍估算，实际费用取决于当地气价；「多付」表示在相同制热量与相同电价假设下，热泵年电费高于对照锅炉。') + '</span></p>';
   const __g6=sHtml;document.getElementById('savingsBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 
