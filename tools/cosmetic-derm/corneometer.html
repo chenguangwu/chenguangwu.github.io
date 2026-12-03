@@ -271,14 +271,15 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function classify(val){
-  if(val<30) return {grade:'极低',status:'严重缺水',color:'#B91C1C'};
-  if(val<40) return {grade:'偏低',status:'干燥',color:'#92400E'};
-  if(val<70) return {grade:'正常',status:'水合良好',color:'#065F46'};
-  if(val<100) return {grade:'充足',status:'水润',color:'#1D4ED8'};
-  return {grade:'过高',status:'过度水合',color:'#7C3AED'};
+function classify(val,en){
+  if(val<30) return {grade:en?'Very low':'极低',status:en?'Severely dry':'严重缺水',color:'#B91C1C'};
+  if(val<40) return {grade:en?'Low':'偏低',status:en?'Dry':'干燥',color:'#92400E'};
+  if(val<70) return {grade:en?'Normal':'正常',status:en?'Well hydrated':'水合良好',color:'#065F46'};
+  if(val<100) return {grade:en?'High':'充足',status:en?'Hydrated':'水润',color:'#1D4ED8'};
+  return {grade:en?'Too high':'过高',status:en?'Over-hydrated':'过度水合',color:'#7C3AED'};
 }
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // LABCLR：核心测量值留空时不得给出分级/合格结论
 var __labReq=['forehead','cheek','nose','hand'];
 if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写各部位含水量读数</p>';return;}
@@ -295,42 +296,42 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
   // 环境湿度校正：基准50%，每±10%湿度约±3 AU
   var humAdj=(hum-50)/10*3;
   var sites=[
-    {name:'前额',val:fh+humAdj},
-    {name:'颊部',val:ck+humAdj},
-    {name:'鼻翼',val:ns+humAdj},
-    {name:'手背',val:hd+humAdj}
+    {name:en?'Forehead':'前额',val:fh+humAdj},
+    {name:en?'Cheek':'颊部',val:ck+humAdj},
+    {name:en?'Nasal ala':'鼻翼',val:ns+humAdj},
+    {name:en?'Back of hand':'手背',val:hd+humAdj}
   ];
 
   var avg=sites.reduce(function(s,x){return s+x.val;},0)/sites.length;
   avg=Math.max(0,avg);
 
-  var oCls=classify(avg);
+  var oCls=classify(avg,en);
   var advice;
-  if(avg<30){advice='严重缺水：屏障受损风险高。建议使用含神经酰胺、胆固醇、脂肪酸的修复霜，避免刺激性成分，必要时就医。';}
-  else if(avg<40){advice='皮肤偏干：加强保湿，选择含透明质酸、甘油的保湿产品，早晚各一次，注意封闭性成分锁水。';}
-  else if(avg<70){advice='水合状态良好：继续保持现有护肤习惯，注意防晒和季节性调整。';}
-  else if(avg<100){advice='水润饱满：状态优秀，维持基础保湿和防晒即可。';}
-  else{advice='过度水合：可能存在过度使用面膜或屏障受损，建议减少贴片面膜频率，使用修复型产品。';}
+  if(avg<30){advice=en?'Severely dry: high barrier-damage risk. Use a repair cream with ceramides, cholesterol and fatty acids; avoid irritants; seek care if needed.':'严重缺水：屏障受损风险高。建议使用含神经酰胺、胆固醇、脂肪酸的修复霜，避免刺激性成分，必要时就医。';}
+  else if(avg<40){advice=en?'Dry skin: intensify hydration; choose HA/glycerin moisturizer twice daily; use occlusive ingredients to lock in water.':'皮肤偏干：加强保湿，选择含透明质酸、甘油的保湿产品，早晚各一次，注意封闭性成分锁水。';}
+  else if(avg<70){advice=en?'Well hydrated: keep current skincare; mind sunscreen and seasonal adjustment.':'水合状态良好：继续保持现有护肤习惯，注意防晒和季节性调整。';}
+  else if(avg<100){advice=en?'Plump and hydrated: excellent state; maintain basic moisturizing and sunscreen.':'水润饱满：状态优秀，维持基础保湿和防晒即可。';}
+  else{advice=en?'Over-hydrated: possible over-masking or barrier damage; reduce sheet-mask frequency and use repair products.':'过度水合：可能存在过度使用面膜或屏障受损，建议减少贴片面膜频率，使用修复型产品。';}
 
   var html='<div style="text-align:center;margin-bottom:12px;">';
   html+='<div style="font-size:42px;font-weight:700;color:'+oCls.color+';">'+avg.toFixed(0)+'</div>';
-  html+='<div style="font-size:14px;color:'+oCls.color+';">平均含水量 (AU) · '+oCls.status+'</div>';
+  html+='<div style="font-size:14px;color:'+oCls.color+';">'+(en?'Average moisture (AU) · ':'平均含水量 (AU) · ')+oCls.status+'</div>';
   html+='</div>';
 
-  html+='<div class="bar-row"><span class="bar-lbl">极低</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.min(100,avg)+'%;">'+avg.toFixed(0)+' AU</div></div></div>';
+  html+='<div class="bar-row"><span class="bar-lbl">'+(en?'Very low':'极低')+'</span><div class="bar-bg"><div class="bar-fill" style="width:'+Math.min(100,avg)+'%;">'+avg.toFixed(0)+' AU</div></div></div>';
 
-  html+='<table style="margin-top:12px;"><thead><tr><th>部位</th><th>校正值 (AU)</th><th>分级</th><th>状态</th></tr></thead><tbody>';
+  html+='<table style="margin-top:12px;"><thead><tr><th>'+(en?'Site':'部位')+'</th><th>'+(en?'Corrected (AU)':'校正值 (AU)')+'</th><th>'+(en?'Grade':'分级')+'</th><th>'+(en?'Status':'状态')+'</th></tr></thead><tbody>';
   sites.forEach(function(s){
-    var c=classify(s.val);
+    var c=classify(s.val,en);
     html+='<tr><td>'+s.name+'</td><td>'+s.val.toFixed(0)+'</td><td style="color:'+c.color+';">'+c.grade+'</td><td>'+c.status+'</td></tr>';
   });
   html+='</tbody></table>';
 
   if(prod===1){
-    html+='<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 您标注已涂抹护肤品，测量值可能偏高，结果仅供粗略参考。建议洁面后静置15-30分钟再测量。</div>';
+    html+='<div class="tip-box tip-warn" style="margin-top:12px;">'+(en?'⚠️ You marked products applied; readings may be high, for rough reference only. Wait 15–30 min after cleansing before measuring.':'⚠️ 您标注已涂抹护肤品，测量值可能偏高，结果仅供粗略参考。建议洁面后静置15-30分钟再测量。')+'</div>';
   }
   if(Math.abs(hum-50)>10){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">环境湿度 '+hum+'%，已做校正（基准 50%，每±10% 约±3 AU）。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;">'+(en?'Ambient humidity ':'环境湿度 ')+hum+'%'+(en?'; corrected (baseline 50%, ~±3 AU per ±10%).':'，已做校正（基准 50%，每±10% 约±3 AU）。')+'</div>';
   }
   html+='<div class="tip-box tip-success" style="margin-top:8px;">'+advice+'</div>';
 
