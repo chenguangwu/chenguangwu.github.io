@@ -301,6 +301,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var price=val('price'),dp=val('dp'),rate=val('rate'),mode=str('mode');
@@ -310,13 +311,13 @@ function calc(){
   var yearsRaw=String(document.getElementById('years').value||'').trim();
   var tax=taxRaw===''?NaN:Number(taxRaw), extra=extraRaw===''?NaN:Number(extraRaw);
   var fee=feeRaw===''?NaN:Number(feeRaw), years=yearsRaw===''?NaN:Number(yearsRaw);
-  function bad(msg){R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+msg+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';}
-  if(!Number.isFinite(price)||price<=0||!Number.isFinite(dp)||dp<0||dp>100){bad('请输入大于 0 的车价，首付比例须在 0–100% 之间');return;}
-  if(!Number.isFinite(years)||!Number.isInteger(years)||years<1||years>30){bad('贷款年限须为 1–30 的整数年；请输入 2 或 3，而不是 2.5 这类会被静默取整的值');return;}
-  if(taxRaw===''||!Number.isFinite(tax)||tax<0){bad('请填写购置税率（可为 0，代表免税），不能留空或为负');return;}
-  if(extraRaw===''||!Number.isFinite(extra)||extra<0){bad('请填写保险上牌等附加费用（可为 0），不能留空或为负');return;}
-  if(feeRaw===''||!Number.isFinite(fee)||fee<0){bad('请填写额外手续费（可为 0），不能留空或为负');return;}
-  if(!Number.isFinite(rate)||rate<0){bad('年化利率须为大于或等于 0 的数值');return;}
+  function bad(zh,enMsg){R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?enMsg:zh)+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';}
+  if(!Number.isFinite(price)||price<=0||!Number.isFinite(dp)||dp<0||dp>100){bad('请输入大于 0 的车价，首付比例须在 0–100% 之间','Enter a car price >0; down payment ratio must be 0–100%.');return;}
+  if(!Number.isFinite(years)||!Number.isInteger(years)||years<1||years>30){bad('贷款年限须为 1–30 的整数年；请输入 2 或 3，而不是 2.5 这类会被静默取整的值','Loan term must be an integer year 1–30; enter 2 or 3, not a value like 2.5 that is silently rounded.');return;}
+  if(taxRaw===''||!Number.isFinite(tax)||tax<0){bad('请填写购置税率（可为 0，代表免税），不能留空或为负','Enter the purchase tax rate (0 means tax-free); it cannot be blank or negative.');return;}
+  if(extraRaw===''||!Number.isFinite(extra)||extra<0){bad('请填写保险上牌等附加费用（可为 0），不能留空或为负','Enter insurance, registration and other extra fees (0 allowed); cannot be blank or negative.');return;}
+  if(feeRaw===''||!Number.isFinite(fee)||fee<0){bad('请填写额外手续费（可为 0），不能留空或为负','Enter the extra handling fee (0 allowed); cannot be blank or negative.');return;}
+  if(!Number.isFinite(rate)||rate<0){bad('年化利率须为大于或等于 0 的数值','Annual interest rate must be ≥ 0.');return;}
   var priceY=price*10000;
   var taxAmtY=priceY*tax/100;
   var downY=priceY*dp/100;
@@ -341,26 +342,26 @@ function calc(){
   var totalY=landingY+totalInterest+feeY;
   var down=downY/10000, loan=loanY/10000;
   var landing=landingY/10000, total=totalY/10000;
-  const __g5='<div class="safe-val">月供 '+fmtLocal(mode==='principal'?firstPay:monthly,0)+' 元'+(mode==='principal'?'起':'')+'</div>'+
-    '<div class="safe-sub">落地 '+fmtLocal(landing,2)+' 万 · 含息总计 '+fmtLocal(total,2)+' 万</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(loan,2)+'</div><div class="l">贷款本金 (万元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(down,2)+'</div><div class="l">首付金额 (万元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(monthly,0)+'</div><div class="l">'+(mode==='principal'?'首月月供':'每月月供')+' (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(totalInterest,0)+'</div><div class="l">贷款总利息 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(landing,2)+'</div><div class="l">落地价（不含息）(万元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(total,2)+'</div><div class="l">含息总支出 (万元)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  const __g7='<div class="fb-title">计算口径</div>'+
-    '<div class="fb-row">购置税 = 裸车价 × 购置税率（默认 8.85%，即不含税价的 10%）</div>'+
-    '<div class="fb-row">贷款本金 = 裸车价 − 首付；购置税与保险上牌等附加费计入落地价，不进入贷款本金；期数 = 贷款年限 × 12</div>'+
-    '<div class="fb-row">等额本息月供 = P × r × (1+r)ⁿ ÷ [(1+r)ⁿ − 1]</div>'+
-    '<div class="fb-row">等额本金总利息 = P × r × (n+1) ÷ 2，首月月供最高、逐月递减</div>'+
-    '<div class="fb-row">落地价 = 裸车价 + 购置税 + 附加费；含息总支出 = 落地价 + 总利息 + 手续费</div>'+
-    '<div class="fb-row">本次：本金 '+fmtLocal(loan,2)+' 万元 / '+n+' 期，'+(mode==='principal'?'首月 '+fmtLocal(firstPay,0)+' 元、末月 '+fmtLocal(lastPay,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"):'每月 '+fmtLocal(monthly,0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  const __g5='<div class="safe-val">'+(en?'Monthly payment ':'月供 ')+fmtLocal(mode==='principal'?firstPay:monthly,0)+(en?' CNY':' 元')+(mode==='principal'?(en?' from':'起'):'')+'</div>'+
+    '<div class="safe-sub">'+(en?'On-road ':'落地 ')+fmtLocal(landing,2)+(en?' 10k CNY · total with interest ':' 万 · 含息总计 ')+fmtLocal(total,2)+(en?' 10k CNY':' 万')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(loan,2)+'</div><div class="l">'+(en?'Loan principal (10k CNY)':'贷款本金 (万元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(down,2)+'</div><div class="l">'+(en?'Down payment (10k CNY)':'首付金额 (万元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(monthly,0)+'</div><div class="l">'+(mode==='principal'?(en?'First monthly payment':'首月月供'):(en?'Monthly payment':'每月月供'))+(en?' (CNY)':' (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(totalInterest,0)+'</div><div class="l">'+(en?'Total interest (CNY)':'贷款总利息 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(landing,2)+'</div><div class="l">'+(en?'On-road price (excl. interest) (10k CNY)':'落地价（不含息）(万元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(total,2)+'</div><div class="l">'+(en?'Total outlay with interest (10k CNY)':'含息总支出 (万元)')+'</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g7='<div class="fb-title">'+(en?'Calculation basis':'计算口径')+'</div>'+
+    '<div class="fb-row">'+(en?'Purchase tax = bare car price × tax rate (default 8.85%, i.e. 10% of pre-tax price)':'购置税 = 裸车价 × 购置税率（默认 8.85%，即不含税价的 10%）')+'</div>'+
+    '<div class="fb-row">'+(en?'Principal = bare price − down; tax and insurance/registration extras count toward on-road price, not principal; periods = years × 12':'贷款本金 = 裸车价 − 首付；购置税与保险上牌等附加费计入落地价，不进入贷款本金；期数 = 贷款年限 × 12')+'</div>'+
+    '<div class="fb-row">'+(en?'Equal installment monthly = P × r × (1+r)ⁿ ÷ [(1+r)ⁿ − 1]':'等额本息月供 = P × r × (1+r)ⁿ ÷ [(1+r)ⁿ − 1]')+'</div>'+
+    '<div class="fb-row">'+(en?'Equal principal total interest = P × r × (n+1) ÷ 2; first payment highest, declining monthly':'等额本金总利息 = P × r × (n+1) ÷ 2，首月月供最高、逐月递减')+'</div>'+
+    '<div class="fb-row">'+(en?'On-road = bare price + tax + extras; total with interest = on-road + total interest + handling fee':'落地价 = 裸车价 + 购置税 + 附加费；含息总支出 = 落地价 + 总利息 + 手续费')+'</div>'+
+    '<div class="fb-row">'+(en?'This time: ':'本次：本金 ')+fmtLocal(loan,2)+(en?' 10k CNY / ':' 万元 / ')+n+(en?' periods':' 期')+'，'+(mode==='principal'?(en?'first ':'首月 ')+fmtLocal(firstPay,0)+(en?' CNY, last ':' 元、末月 ')+fmtLocal(lastPay,0)+(en?' CNY':' 元'):(en?'monthly ':'每月 ')+fmtLocal(monthly,0)+(en?' CNY':' 元'))+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
-  if(mode==='principal'){ ad='<div class="tip-info">ℹ️ 等额本金总利息 '+fmtLocal(totalInterest,0)+' 元，较等额本息更省，但首月需 '+fmtLocal(firstPay,0)+' 元，请确认现金流可承受。</div>'; }
-  else{ ad='<div class="tip-info">ℹ️ 等额本息每月固定 '+fmtLocal(monthly,0)+' 元，便于记账；若资金宽裕可考虑提前还款或改等额本金以降息。</div>'; }
+  if(mode==='principal'){ ad='<div class="tip-info">ℹ️ '+(en?'Equal-principal total interest ':'等额本金总利息 ')+fmtLocal(totalInterest,0)+(en?' CNY saves vs equal installment, but first month needs ':' 元，较等额本息更省，但首月需 ')+fmtLocal(firstPay,0)+(en?' CNY; confirm cash flow can cover it.':' 元，请确认现金流可承受。')+'</div>'; }
+  else{ ad='<div class="tip-info">ℹ️ '+(en?'Equal installment pays a fixed ':'等额本息每月固定 ')+fmtLocal(monthly,0)+(en?' CNY/month, easy to budget; if cash allows, consider early repayment or switch to equal principal to cut interest.':' 元，便于记账；若资金宽裕可考虑提前还款或改等额本金以降息。')+'</div>'; }
   var ratio=(total>0)?(totalInterest/10000)/total*100:0;
-  ad+='<div class="tip-info">ℹ️ 利息占含息总支出约 '+fmtLocal(ratio,1)+'%，零息促销时请重点核对手续费与实际利率。</div>';
+  ad+='<div class="tip-info">ℹ️ '+(en?'Interest is about ':'利息占含息总支出约 ')+fmtLocal(ratio,1)+'%'+(en?' of total outlay with interest; for zero-interest promotions, check handling fee and effective rate carefully.':'，零息促销时请重点核对手续费与实际利率。')+'</div>';
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

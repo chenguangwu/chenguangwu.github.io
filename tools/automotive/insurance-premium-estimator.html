@@ -340,6 +340,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var priceRaw=String((document.getElementById('price')||{}).value||'').trim();
@@ -348,14 +349,14 @@ function calc(){
   var price=parseFloat(priceRaw),seatAmt=parseFloat(seatAmtRaw),seats=parseFloat(seatsRaw);
   var useType=str('useType'),third=str('third'),damage=str('damage');
   var area=parseFloat(str('area')),ncd=parseFloat(str('ncd'));
-  var bad=[];
-  if(priceRaw===''||!Number.isFinite(price)||price<=0) bad.push('车辆价格（>0）');
-  if(seatsRaw===''||!Number.isFinite(seats)||seats<1||Math.floor(seats)!==seats) bad.push('座位数（正整数，不能四舍五入小数）');
-  if(seatAmtRaw===''||!Number.isFinite(seatAmt)||seatAmt<0) bad.push('车上人员每座保额（≥0；未投保请填 0，留空视为缺少数据）');
-  if(!bad.length&&useType==='p6'&&seats>5) bad.push('座位数 '+seats+' 与「家用 6 座以下」不一致，请改选「家用 6 座及以上」');
-  if(!bad.length&&useType==='p6up'&&seats<6) bad.push('座位数 '+seats+' 与「家用 6 座及以上」不一致，请改选「家用 6 座以下」');
+  var bad=[],badEn=[];
+  if(priceRaw===''||!Number.isFinite(price)||price<=0){bad.push('车辆价格（>0）');badEn.push('Vehicle price (>0)');}
+  if(seatsRaw===''||!Number.isFinite(seats)||seats<1||Math.floor(seats)!==seats){bad.push('座位数（正整数，不能四舍五入小数）');badEn.push('Seats (positive integer; decimals are not rounded)');}
+  if(seatAmtRaw===''||!Number.isFinite(seatAmt)||seatAmt<0){bad.push('车上人员每座保额（≥0；未投保请填 0，留空视为缺少数据）');badEn.push('Per-seat passenger cover (≥0; enter 0 if uninsured, blank counts as missing)');}
+  if(!bad.length&&useType==='p6'&&seats>5){bad.push('座位数 '+seats+' 与「家用 6 座以下」不一致，请改选「家用 6 座及以上」');badEn.push('Seats '+seats+' do not match "private <6-seat"; choose "private ≥6-seat"');}
+  if(!bad.length&&useType==='p6up'&&seats<6){bad.push('座位数 '+seats+' 与「家用 6 座及以上」不一致，请改选「家用 6 座以下」');badEn.push('Seats '+seats+' do not match "private ≥6-seat"; choose "private <6-seat"');}
   if(bad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请修正：'+bad.join('；')+'。分档不一致或保额缺失时不输出年度保费合计。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Fix: '+badEn.join('; ')+'. No annual premium total when coverage tiers mismatch or amounts are missing.':'请修正：'+bad.join('；')+'。分档不一致或保额缺失时不输出年度保费合计。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var baseCtp=(useType==='p6')?950:(useType==='p6up'?1100:1800);
@@ -366,29 +367,29 @@ function calc(){
   var thirdFee=(thirdMap[third]||1200)*area*ncd;
   var seatFee=seatAmt*15*seats*area*ncd;
   var total=ctp+damageFee+thirdFee+seatFee;
-  const __g5='<div class="safe-val">合计约 '+fmtLocal(total,0)+' 元 / 年</div>'+
-    '<div class="safe-sub">交强 '+fmtLocal(ctp,0)+' + 车损 '+fmtLocal(damageFee,0)+' + 三者 '+fmtLocal(thirdFee,0)+' + 人员 '+(seatAmt===0?'未投保':fmtLocal(seatFee,0))+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(ctp,0)+'</div><div class="l">交强险 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(damageFee,0)+'</div><div class="l">车损险 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(thirdFee,0)+'</div><div class="l">三者险 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+(seatAmt===0?'0':fmtLocal(seatFee,0))+'</div><div class="l">车上人员 (元'+(seatAmt===0?'，未投保':'')+')</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(total,0)+'</div><div class="l">年度保费合计 (元)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(price>0?total/(price*10000)*100:0,2)+'%</div><div class="l">占车价比例</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  const __g7='<div class="fb-title">估算口径</div>'+
-    '<div class="fb-row">交强险 = 基准保费 × NCD 系数（交强最低 0.7；6 座以下家用基准 950 元）</div>'+
-    '<div class="fb-row">车损险 ≈ 车价 × 1.2% × 地区系数 × NCD</div>'+
-    '<div class="fb-row">三者险：100 万 900 / 200 万 1200 / 300 万 1500 / 500 万 2000，再乘地区与 NCD 系数</div>'+
-    '<div class="fb-row">车上人员 ≈ 每座保额(万) × 15 元 × 座位数 × 地区 × NCD</div>'+
-    '<div class="fb-row">地区系数：一线 1.1 / 二线 1.0 / 其他 0.9；NCD：3 年未出险 0.6</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  const __g5='<div class="safe-val">'+(en?'Total ≈ ':'合计约 ')+fmtLocal(total,0)+(en?' CNY / year':' 元 / 年')+'</div>'+
+    '<div class="safe-sub">'+(en?'CTP ':'交强 ')+fmtLocal(ctp,0)+(en?' + Damage ':' + 车损 ')+fmtLocal(damageFee,0)+(en?' + Third-party ':' + 三者 ')+fmtLocal(thirdFee,0)+(en?' + Passenger ':' + 人员 ')+(seatAmt===0?(en?'uninsured':'未投保'):fmtLocal(seatFee,0))+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(ctp,0)+'</div><div class="l">'+(en?'Compulsory TP (CNY)':'交强险 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(damageFee,0)+'</div><div class="l">'+(en?'Damage insurance (CNY)':'车损险 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(thirdFee,0)+'</div><div class="l">'+(en?'Third-party liability (CNY)':'三者险 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+(seatAmt===0?'0':fmtLocal(seatFee,0))+'</div><div class="l">'+(seatAmt===0?(en?'Passenger cover (CNY, uninsured)':'车上人员 (元，未投保)'):(en?'Passenger cover (CNY)':'车上人员 (元)'))+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(total,0)+'</div><div class="l">'+(en?'Annual premium total (CNY)':'年度保费合计 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(price>0?total/(price*10000)*100:0,2)+'%</div><div class="l">'+(en?'Share of car price':'占车价比例')+'</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g7='<div class="fb-title">'+(en?'Estimation basis':'估算口径')+'</div>'+
+    '<div class="fb-row">'+(en?'CTP = base premium × NCD (CTP floor 0.7; base 950 CNY for private <6 seats)':'交强险 = 基准保费 × NCD 系数（交强最低 0.7；6 座以下家用基准 950 元）')+'</div>'+
+    '<div class="fb-row">'+(en?'Damage ≈ car price × 1.2% × area factor × NCD':'车损险 ≈ 车价 × 1.2% × 地区系数 × NCD')+'</div>'+
+    '<div class="fb-row">'+(en?'Third-party: 1M 900 / 2M 1200 / 3M 1500 / 5M 2000, then × area and NCD':'三者险：100 万 900 / 200 万 1200 / 300 万 1500 / 500 万 2000，再乘地区与 NCD 系数')+'</div>'+
+    '<div class="fb-row">'+(en?'Passenger ≈ per-seat cover (10k CNY) × 15 CNY × seats × area × NCD':'车上人员 ≈ 每座保额(万) × 15 元 × 座位数 × 地区 × NCD')+'</div>'+
+    '<div class="fb-row">'+(en?'Area factor: tier-1 1.1 / tier-2 1.0 / other 0.9; NCD: 3y clean 0.6':'地区系数：一线 1.1 / 二线 1.0 / 其他 0.9；NCD：3 年未出险 0.6')+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
   var thirdW=parseInt(third,10);
-  if(thirdW<200){ ad='<div class="tip-warn">⚠️ 三者险建议至少 200 万：人伤与物损赔付标准逐年走高，低额度省小钱可能赔大钱。</div>'; }
-  else if(thirdW>=300){ ad='<div class="tip-success">✅ 三者险额度充足，一线城市或豪车密集区建议保持 300 万以上。</div>'; }
-  else{ ad='<div class="tip-info">ℹ️ 三者险 200 万属常规配置，若常在一线城市行驶可提高到 300 万，边际成本不高。</div>'; }
-  if(ncd>=1.0){ ad+='<div class="tip-info">ℹ️ 当前无 NCD 折扣，保持连续不出险后次年费率会明显下降，小刮擦可权衡自费处理。</div>'; }
-  else{ ad+='<div class="tip-info">ℹ️ 已按 '+(ncd===0.6?'3 年及以上':(ncd===0.7?'2 年':'1 年'))+' 未出险计入折扣，维持安全驾驶可继续享受优惠。</div>'; }
-  if(seatAmt===0) ad+='<div class="tip-warn">⚠️ 车上人员每座保额填 0，按未投保处理；如需人员险保障请填写有效保额。</div>';
-  ad+='<div class="tip-warn">⚠️ 粗估结果仅供比价参考，实际保费以保险公司核保报价为准。</div>';
+  if(thirdW<200){ ad='<div class="tip-warn">⚠️ '+(en?'Third-party liability should be at least 2M: injury and property payouts rise each year; a low limit saves little while risking large claims.':'三者险建议至少 200 万：人伤与物损赔付标准逐年走高，低额度省小钱可能赔大钱。')+'</div>'; }
+  else if(thirdW>=300){ ad='<div class="tip-success">✅ '+(en?'Third-party limit ample; in tier-1 cities or dense luxury areas keep it above 3M.':'三者险额度充足，一线城市或豪车密集区建议保持 300 万以上。')+'</div>'; }
+  else{ ad='<div class="tip-info">ℹ️ '+(en?'2M third-party is standard; if you drive mostly in tier-1 cities, raising to 3M costs little extra.':'三者险 200 万属常规配置，若常在一线城市行驶可提高到 300 万，边际成本不高。')+'</div>'; }
+  if(ncd>=1.0){ ad+='<div class="tip-info">ℹ️ '+(en?'No NCD discount yet; keeping a claim-free year lowers next year\'s rate significantly; weigh paying small scratches out of pocket.':'当前无 NCD 折扣，保持连续不出险后次年费率会明显下降，小刮擦可权衡自费处理。')+'</div>'; }
+  else{ ad+='<div class="tip-info">ℹ️ '+(en?'Discount applied for '+(ncd===0.6?'3+ years':(ncd===0.7?'2 years':'1 year'))+' claim-free; maintain safe driving to keep the discount.':'已按 '+(ncd===0.6?'3 年及以上':(ncd===0.7?'2 年':'1 年'))+' 未出险计入折扣，维持安全驾驶可继续享受优惠。')+'</div>'; }
+  if(seatAmt===0) ad+='<div class="tip-warn">⚠️ '+(en?'Per-seat passenger cover is 0, treated as uninsured; enter a valid cover amount if passenger cover is needed.':'车上人员每座保额填 0，按未投保处理；如需人员险保障请填写有效保额。')+'</div>';
+  ad+='<div class="tip-warn">⚠️ '+(en?'Rough estimate for price comparison only; the actual premium follows the insurer\'s underwriting quote.':'粗估结果仅供比价参考，实际保费以保险公司核保报价为准。')+'</div>';
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

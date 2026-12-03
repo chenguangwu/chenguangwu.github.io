@@ -279,22 +279,23 @@ function applyRoad(){
   calc();
 }
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var v=val('v'),rt=val('rt'),mu=val('mu'),grade=val('grade');
   var mu2=val('mu2'),gap=val('gap'),bt=val('bt');
-  var bad=[];
-  if(!Number.isFinite(v)||v<0) bad.push('车速（≥0）');
-  if(!Number.isFinite(rt)||rt<0) bad.push('反应时间（≥0）');
-  if(!Number.isFinite(bt)||bt<0) bad.push('制动协调时间（≥0）');
-  if(!Number.isFinite(mu)||mu<=0) bad.push('路面附着系数 μ（>0）');
-  if(!Number.isFinite(mu2)||mu2<=0) bad.push('对比路面 μ（>0）');
-  if(!Number.isFinite(grade)) bad.push('坡度（数值）');
-  if(!Number.isFinite(gap)||gap<=0) bad.push('跟车时距（>0）');
-  if(Number.isFinite(mu)&&Number.isFinite(grade)&&mu+grade/100<=0.01) bad.push('μ + 坡度修正须大于 0.01（否则有效减速度非正，模型不适用）');
-  if(Number.isFinite(mu2)&&Number.isFinite(grade)&&mu2+grade/100<=0.01) bad.push('对比 μ + 坡度修正须大于 0.01（否则对比场景模型不适用）');
+  var bad=[],badEn=[];
+  if(!Number.isFinite(v)||v<0){ bad.push('车速（≥0）'); badEn.push('Speed (≥0)'); }
+  if(!Number.isFinite(rt)||rt<0){ bad.push('反应时间（≥0）'); badEn.push('Reaction time (≥0)'); }
+  if(!Number.isFinite(bt)||bt<0){ bad.push('制动协调时间（≥0）'); badEn.push('Brake build-up time (≥0)'); }
+  if(!Number.isFinite(mu)||mu<=0){ bad.push('路面附着系数 μ（>0）'); badEn.push('Road friction μ (>0)'); }
+  if(!Number.isFinite(mu2)||mu2<=0){ bad.push('对比路面 μ（>0）'); badEn.push('Compared road μ (>0)'); }
+  if(!Number.isFinite(grade)){ bad.push('坡度（数值）'); badEn.push('Grade (number)'); }
+  if(!Number.isFinite(gap)||gap<=0){ bad.push('跟车时距（>0）'); badEn.push('Following time gap (>0)'); }
+  if(Number.isFinite(mu)&&Number.isFinite(grade)&&mu+grade/100<=0.01){ bad.push('μ + 坡度修正须大于 0.01（否则有效减速度非正，模型不适用）'); badEn.push('μ + grade correction must exceed 0.01 (otherwise effective deceleration is non-positive; model does not apply)'); }
+  if(Number.isFinite(mu2)&&Number.isFinite(grade)&&mu2+grade/100<=0.01){ bad.push('对比 μ + 坡度修正须大于 0.01（否则对比场景模型不适用）'); badEn.push('Compared μ + grade correction must exceed 0.01 (otherwise the comparison scenario does not apply)'); }
   if(bad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效参数：'+bad.join('、')+'</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Enter valid parameters: ':'请填写有效参数：')+(en?badEn.join('; '):bad.join('、'))+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
@@ -315,18 +316,18 @@ function calc(){
   var modelSensitive=muEq<0.05;
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">反应距离</div><div class="result-value">'+fmtLocal(reach,1)+' m</div></div>'
-    +'<div class="result-item"><div class="result-label">制动距离</div><div class="result-value">'+fmtLocal(bd1,1)+' m</div></div>'
-    +'<div class="result-item"><div class="result-label">总停车距离</div><div class="result-value">'+fmtLocal(total1,1)+' m</div></div>'
-    +'<div class="result-item"><div class="result-label">时距对应间距</div><div class="result-value">'+fmtLocal(gapDist,1)+' m</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Reaction distance':'反应距离')+'</div><div class="result-value">'+fmtLocal(reach,1)+' m</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Braking distance':'制动距离')+'</div><div class="result-value">'+fmtLocal(bd1,1)+' m</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Total stopping distance':'总停车距离')+'</div><div class="result-value">'+fmtLocal(total1,1)+' m</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Gap from time headway':'时距对应间距')+'</div><div class="result-value">'+fmtLocal(gapDist,1)+' m</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   var ratio=total1>0?gapDist/total1:0;
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>对比路面（μ='+fmtLocal(mu2,2)+'）</h4><p>制动 '+fmtLocal(bd2,1)+' m</p><p>总停 '+fmtLocal(total2,1)+' m</p></div>'
-    +'<div class="dist-card"><h4>路面差异增幅</h4><p>'+fmtLocal(bd1>0?(bd2-bd1)/bd1*100:0,1)+' %</p><p>多出 '+fmtLocal(total2-total1,1)+' m</p></div>'
-    +'<div class="dist-card"><h4>等效附着系数</h4><p>'+fmtLocal(muEq,3)+'</p><p>坡度 '+fmtLocal(grade,0)+' % 修正</p></div>'
-    +'<div class="dist-card"><h4>时距 vs 静止障碍物</h4><p>'+fmtLocal(gap,1)+' s → '+fmtLocal(gapDist,1)+' m</p><p>'+(gapDist>=total1?'仅覆盖本车对静止障碍物的停车距离':'小于本车对静止障碍物的停车距离')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Compared road (μ=':'对比路面（μ=')+fmtLocal(mu2,2)+(en?')':'）')+'</h4><p>'+(en?'Braking ':'制动 ')+fmtLocal(bd2,1)+' m</p><p>'+(en?'Stopping ':'总停 ')+fmtLocal(total2,1)+' m</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Difference vs road':'路面差异增幅')+'</h4><p>'+fmtLocal(bd1>0?(bd2-bd1)/bd1*100:0,1)+' %</p><p>'+(en?'Extra ':'多出 ')+fmtLocal(total2-total1,1)+' m</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Effective friction':'等效附着系数')+'</h4><p>'+fmtLocal(muEq,3)+'</p><p>'+(en?'Grade ':'坡度 ')+fmtLocal(grade,0)+(en?' % correction':' % 修正')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Time gap vs stationary obstacle':'时距 vs 静止障碍物')+'</h4><p>'+fmtLocal(gap,1)+' s → '+fmtLocal(gapDist,1)+' m</p><p>'+(gapDist>=total1?(en?'Only covers stopping distance to a stationary obstacle':'仅覆盖本车对静止障碍物的停车距离'):(en?'Less than stopping distance to a stationary obstacle':'小于本车对静止障碍物的停车距离'))+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -345,24 +346,24 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(r1+coord+bdAt(mu),1)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(r1+coord+bdAt(mu2),1)+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">反应距离 = 车速(m/s) × 反应时间；协调（建压）距离 = 车速 × 建压时间；制动距离 = 车速² ÷ (2 × 减速度)；总停车距离 = 反应 + 协调 + 制动</div>'
-    +'<div class="formula-line">反应距离 = v × t（v 单位 m/s，t 为反应时间）</div>'
-    +'<div class="formula-line">制动距离 = v² ÷ [2g × (μ + 坡度)]；有效减速度 μ+坡度 ≤0.01 时模型不适用，不输出距离</div>'
-    +'<div class="formula-line">总停车距离 = 反应距离 + 制动协调距离 + 制动距离；时距对应间距 = v × 时距，仅用于与静止障碍物停车距离作参考</div>'
+  const __g3='<div class="formula-title">📐 '+(en?'Calculation basis':'计算口径')+'</div> <div class="formula-eq">'+(en?'Reaction distance = speed(m/s) × reaction time; build-up distance = speed × build-up time; braking distance = speed² ÷ (2 × deceleration); total stopping = reaction + build-up + braking':'反应距离 = 车速(m/s) × 反应时间；协调（建压）距离 = 车速 × 建压时间；制动距离 = 车速² ÷ (2 × 减速度)；总停车距离 = 反应 + 协调 + 制动')+'</div>'
+    +'<div class="formula-line">'+(en?'Reaction distance = v × t (v in m/s, t reaction time)':'反应距离 = v × t（v 单位 m/s，t 为反应时间）')+'</div>'
+    +'<div class="formula-line">'+(en?'Braking distance = v² ÷ [2g × (μ + grade)]; when effective deceleration μ+grade ≤ 0.01 the model does not apply and no distance is output.':'制动距离 = v² ÷ [2g × (μ + 坡度)]；有效减速度 μ+坡度 ≤0.01 时模型不适用，不输出距离')+'</div>'
+    +'<div class="formula-line">'+(en?'Total stopping = reaction + build-up + braking; gap = v × headway, only a reference against stationary-obstacle stopping distance.':'总停车距离 = 反应距离 + 制动协调距离 + 制动距离；时距对应间距 = v × 时距，仅用于与静止障碍物停车距离作参考')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">车速 (km/h)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">反应 (m)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">制动 (m)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">总停 μ='+fmtLocal(mu,2)+' (m)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">总停 μ='+fmtLocal(mu2,2)+' (m)</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Speed (km/h)':'车速 (km/h)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Reaction (m)':'反应 (m)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Braking (m)':'制动 (m)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Stop μ=':'总停 μ=')+fmtLocal(mu,2)+' (m)</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Stop μ=':'总停 μ=')+fmtLocal(mu2,2)+' (m)</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">🛑 '+fmtLocal(v,0)+' km/h 时反应距离 '+fmtLocal(reach,1)+' m、制动距离 '+fmtLocal(bd1,1)+' m，对静止障碍物的总停车距离约 '+fmtLocal(total1,1)+' m。跟车场景还取决于前车速度与制动，不可仅凭此判定必然追尾或安全。</div>';
-  if(mu2<mu) ad+='<div class="tip-warn">⚠️ 湿滑路面（μ='+fmtLocal(mu2,2)+'）制动距离增至 '+fmtLocal(bd2,1)+' m，总停车约 '+fmtLocal(total2,1)+' m，比干燥路面多 '+fmtLocal(total2-total1,1)+' m。跟车距离须同步加大。</div>';
-  if(gapDist<total1) ad+='<div class="tip-warn">⚠️ 当前 '+fmtLocal(gap,1)+' s 时距对应 '+fmtLocal(gapDist,1)+' m，小于本车对静止障碍物的总停车距离 '+fmtLocal(total1,1)+' m。该比较只说明对固定障碍物的余量不足，不能单独证明会追尾运动前车，也不构成安全保证；前车速度、减速度与反应时间未知，建议加大时距并保留更多余量。</div>';
-  if(modelSensitive) ad+='<div class="tip-warn">⚠️ 有效减速度仅 '+fmtLocal(muEq,3)+'g，接近模型下限 0.01；此时制动距离对坡度、附着系数极敏感，结果只能作数量级参考，不能用于事故定责。</div>';
-  if(grade<0) ad+='<div class="tip-warn">⚠️ 下坡时有效减速度下降，制动距离显著增加，长下坡应提前降挡利用发动机制动。</div>';
+  ad+='<div class="tip-info">🛑 '+(en?'At '+fmtLocal(v,0)+' km/h: reaction '+fmtLocal(reach,1)+' m, braking '+fmtLocal(bd1,1)+' m, total stopping to a stationary obstacle about '+fmtLocal(total1,1)+' m. Following also depends on the lead vehicle speed and braking; this alone cannot prove a collision is inevitable or that it is safe.':fmtLocal(v,0)+' km/h 时反应距离 '+fmtLocal(reach,1)+' m、制动距离 '+fmtLocal(bd1,1)+' m，对静止障碍物的总停车距离约 '+fmtLocal(total1,1)+' m。跟车场景还取决于前车速度与制动，不可仅凭此判定必然追尾或安全。')+'</div>';
+  if(mu2<mu) ad+='<div class="tip-warn">⚠️ '+(en?'Slippery road (μ='+fmtLocal(mu2,2)+'): braking rises to '+fmtLocal(bd2,1)+' m, total stopping about '+fmtLocal(total2,1)+' m, '+fmtLocal(total2-total1,1)+' m more than dry road; increase the following gap accordingly.':'湿滑路面（μ='+fmtLocal(mu2,2)+'）制动距离增至 '+fmtLocal(bd2,1)+' m，总停车约 '+fmtLocal(total2,1)+' m，比干燥路面多 '+fmtLocal(total2-total1,1)+' m。跟车距离须同步加大。')+'</div>';
+  if(gapDist<total1) ad+='<div class="tip-warn">⚠️ '+(en?'Current '+fmtLocal(gap,1)+' s headway covers '+fmtLocal(gapDist,1)+' m, less than the '+fmtLocal(total1,1)+' m stopping distance to a stationary obstacle. This only shows insufficient margin to a fixed obstacle; it does not by itself prove you would hit a moving lead vehicle, nor is it a safety guarantee. Lead speed, deceleration and reaction time are unknown; increase headway and keep more margin.':'当前 '+fmtLocal(gap,1)+' s 时距对应 '+fmtLocal(gapDist,1)+' m，小于本车对静止障碍物的总停车距离 '+fmtLocal(total1,1)+' m。该比较只说明对固定障碍物的余量不足，不能单独证明会追尾运动前车，也不构成安全保证；前车速度、减速度与反应时间未知，建议加大时距并保留更多余量。')+'</div>';
+  if(modelSensitive) ad+='<div class="tip-warn">⚠️ '+(en?'Effective deceleration only '+fmtLocal(muEq,3)+'g, near the model floor 0.01; braking distance is extremely sensitive to grade and friction, usable only as an order-of-magnitude reference, not for accident liability.':'有效减速度仅 '+fmtLocal(muEq,3)+'g，接近模型下限 0.01；此时制动距离对坡度、附着系数极敏感，结果只能作数量级参考，不能用于事故定责。')+'</div>';
+  if(grade<0) ad+='<div class="tip-warn">⚠️ '+(en?'On a downhill grade effective deceleration drops and braking distance grows sharply; use engine braking by downshifting early on long descents.':'下坡时有效减速度下降，制动距离显著增加，长下坡应提前降挡利用发动机制动。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();
