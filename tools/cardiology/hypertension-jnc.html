@@ -300,12 +300,13 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   // 空值/越界拒绝分层（此前 ||0 会把空输入当作 0/95 并给出用药建议）
   var sbpRaw=String(document.getElementById('sbp').value||'').trim();
   var dbpRaw=String(document.getElementById('dbp').value||'').trim();
   var sbp=parseFloat(sbpRaw), dbp=parseFloat(dbpRaw);
   if(sbpRaw===''||dbpRaw===''||!isFinite(sbp)||!isFinite(dbp)||sbp<=0||dbp<=0||sbp>300||dbp>200||sbp<=dbp){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请输入有效血压（0&lt;收缩压≤300 mmHg、0&lt;舒张压≤200 mmHg，且收缩压须大于舒张压）；空值或越界拒绝分层。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'Enter a valid BP (0 < SBP ≤300 mmHg, 0 < DBP ≤200 mmHg, SBP must exceed DBP); empty or out-of-range values are rejected.':'请输入有效血压（0&lt;收缩压≤300 mmHg、0&lt;舒张压≤200 mmHg，且收缩压须大于舒张压）；空值或越界拒绝分层。')+'</p>';
     return;
   }
 
@@ -319,21 +320,21 @@ function calc(){
 
   // 血压分级
   var grade,gradeColor,gradeName;
-  if(sbp<120&&dbp<80){grade=0;gradeColor='#065F46';gradeName='正常';}
-  else if(sbp<140&&dbp<90){grade=1;gradeColor='#1D4ED8';gradeName='高血压前期';}
-  else if(sbp<160&&dbp<100){grade=2;gradeColor='#92400E';gradeName='1级高血压';}
-  else if(sbp>=160||dbp>=100){grade=3;gradeColor='#B91C1C';gradeName='2级高血压';}
-  else{grade=2;gradeColor='#92400E';gradeName='1级高血压';}
+  if(sbp<120&&dbp<80){grade=0;gradeColor='#065F46';gradeName=en?'Normal':'正常';}
+  else if(sbp<140&&dbp<90){grade=1;gradeColor='#1D4ED8';gradeName=en?'Elevated':'高血压前期';}
+  else if(sbp<160&&dbp<100){grade=2;gradeColor='#92400E';gradeName=en?'Stage 1 hypertension':'1级高血压';}
+  else if(sbp>=160||dbp>=100){grade=3;gradeColor='#B91C1C';gradeName=en?'Stage 2 hypertension':'2级高血压';}
+  else{grade=2;gradeColor='#92400E';gradeName=en?'Stage 1 hypertension':'1级高血压';}
 
   // 取较高者
   var sbpGrade,dbpGrade;
   if(sbp<120)sbpGrade=0;else if(sbp<140)sbpGrade=1;else if(sbp<160)sbpGrade=2;else sbpGrade=3;
   if(dbp<80)dbpGrade=0;else if(dbp<90)dbpGrade=1;else if(dbp<100)dbpGrade=2;else dbpGrade=3;
   grade=Math.max(sbpGrade,dbpGrade);
-  if(grade===0){gradeName='正常';gradeColor='#065F46';}
-  else if(grade===1){gradeName='高血压前期';gradeColor='#1D4ED8';}
-  else if(grade===2){gradeName='1级高血压';gradeColor='#92400E';}
-  else{gradeName='2级高血压';gradeColor='#B91C1C';}
+  if(grade===0){gradeName=en?'Normal':'正常';gradeColor='#065F46';}
+  else if(grade===1){gradeName=en?'Elevated':'高血压前期';gradeColor='#1D4ED8';}
+  else if(grade===2){gradeName=en?'Stage 1 hypertension':'1级高血压';gradeColor='#92400E';}
+  else{gradeName=en?'Stage 2 hypertension':'2级高血压';gradeColor='#B91C1C';}
 
   // 风险分层（严格按 JNC-7 (2003) 表：血压分级 × 危险因素 / 靶器官损害 / 伴随临床情况）
   // 正常/前期：<3 个危险因素且无 TOD/ACC → 平均风险；≥3 个或 TOD/ACC → 高危
@@ -341,58 +342,58 @@ function calc(){
   // 2级：无危险因素 → 中危；1–2 个 → 高危；≥3 个或 TOD/ACC → 很高危
   var risk,riskColor,advice,riskClass;
   if(grade===0){
-    risk='血压正常';riskColor='#065F46';riskClass='average';
-    advice='血压处于正常范围，不建议仅凭血压数值或危险因素启动降压药；应管理吸烟、血脂、体重等心血管危险因素，并按规范复测血压。若合并糖尿病、靶器官损害等临床情况，由专科评估相应治疗。';
+    risk=en?'Normal BP':'血压正常';riskColor='#065F46';riskClass='average';
+    advice=en?'BP is within the normal range; antihypertensive medication is not recommended based on BP values or risk factors alone. Manage cardiovascular risk factors such as smoking, lipids and weight, and recheck BP per guidelines. If diabetes, target organ damage or other conditions are present, the specialist assesses corresponding treatment.':'血压处于正常范围，不建议仅凭血压数值或危险因素启动降压药；应管理吸烟、血脂、体重等心血管危险因素，并按规范复测血压。若合并糖尿病、靶器官损害等临床情况，由专科评估相应治疗。';
   }else if(grade===1){
-    if(tod>0||acc>0){risk='高血压前期（合并临床情况）';riskClass='high';riskColor='#92400E';advice='单纯高血压前期不启动降压药；合并靶器官损害/临床情况时由专科评估相应治疗，同时强化生活方式干预并定期复测血压。';}
-    else if(rf>=3){risk='高血压前期（多危险因素）';riskClass='high';riskColor='#92400E';advice='以生活方式干预和危险因素管理为主，不单凭危险因素启动降压药；3 个月复测血压，若进展为确诊高血压再按分级处理。';}
-    else{risk='平均风险';riskColor='#065F46';riskClass='average';advice='以生活方式干预为主，3–6 个月复查评估血压；合并 1–2 个危险因素时需更积极控制。';}
+    if(tod>0||acc>0){risk=en?'Elevated (with clinical condition)':'高血压前期（合并临床情况）';riskClass='high';riskColor='#92400E';advice=en?'Elevated BP alone does not start medication; with target organ damage/clinical conditions the specialist assesses treatment, while strengthening lifestyle intervention and rechecking BP regularly.':'单纯高血压前期不启动降压药；合并靶器官损害/临床情况时由专科评估相应治疗，同时强化生活方式干预并定期复测血压。';}
+    else if(rf>=3){risk=en?'Elevated (multiple risk factors)':'高血压前期（多危险因素）';riskClass='high';riskColor='#92400E';advice=en?'Focus on lifestyle intervention and risk-factor management; do not start medication on risk factors alone. Recheck BP in 3 months; if it progresses to established hypertension, manage by stage.':'以生活方式干预和危险因素管理为主，不单凭危险因素启动降压药；3 个月复测血压，若进展为确诊高血压再按分级处理。';}
+    else{risk=en?'Average risk':'平均风险';riskColor='#065F46';riskClass='average';advice=en?'Lifestyle intervention first; review BP in 3–6 months; control more aggressively with 1–2 risk factors.':'以生活方式干预为主，3–6 个月复查评估血压；合并 1–2 个危险因素时需更积极控制。';}
   }else if(grade===2){
-    if(tod>0||acc>0||rf>=3){risk='高危';riskColor='#B91C1C';riskClass='high';advice='立即启动药物治疗，严格控制血压<130/80mmHg，并处理靶器官损害/伴随疾病，定期随访。';}
-    else if(rf>=1){risk='中危';riskColor='#92400E';riskClass='medium';advice='生活方式干预1–3个月，未达标则启动药物治疗，目标<140/90mmHg。';}
-    else{risk='低危';riskColor='#065F46';riskClass='low';advice='生活方式干预1–3个月，血压不达标再启动药物治疗，目标<140/90mmHg。';}
+    if(tod>0||acc>0||rf>=3){risk=en?'High risk':'高危';riskColor='#B91C1C';riskClass='high';advice=en?'Start medication immediately, strictly control BP <130/80 mmHg, manage target organ damage/comorbidities, and follow up regularly.':'立即启动药物治疗，严格控制血压<130/80mmHg，并处理靶器官损害/伴随疾病，定期随访。';}
+    else if(rf>=1){risk=en?'Intermediate risk':'中危';riskColor='#92400E';riskClass='medium';advice=en?'Lifestyle intervention for 1–3 months; start medication if uncontrolled, target <140/90 mmHg.':'生活方式干预1–3个月，未达标则启动药物治疗，目标<140/90mmHg。';}
+    else{risk=en?'Low risk':'低危';riskColor='#065F46';riskClass='low';advice=en?'Lifestyle intervention for 1–3 months; start medication if BP remains uncontrolled, target <140/90 mmHg.':'生活方式干预1–3个月，血压不达标再启动药物治疗，目标<140/90mmHg。';}
   }else{
-    if(tod>0||acc>0||rf>=3){risk='很高危';riskColor='#B91C1C';riskClass='veryhigh';advice='立即启动药物治疗，严格控制血压<130/80mmHg，积极治疗伴随疾病与靶器官损害，定期随访。';}
-    else if(rf>=1){risk='高危';riskColor='#B91C1C';riskClass='high';advice='生活方式干预+药物治疗，目标血压<130/80mmHg，定期评估靶器官损害。';}
-    else{risk='中危';riskColor='#92400E';riskClass='medium';advice='生活方式干预并启动药物治疗，目标<140/90mmHg，1–3个月复评。';}
+    if(tod>0||acc>0||rf>=3){risk=en?'Very high risk':'很高危';riskColor='#B91C1C';riskClass='veryhigh';advice=en?'Start medication immediately, strictly control BP <130/80 mmHg, actively treat comorbidities and target organ damage, and follow up regularly.':'立即启动药物治疗，严格控制血压<130/80mmHg，积极治疗伴随疾病与靶器官损害，定期随访。';}
+    else if(rf>=1){risk=en?'High risk':'高危';riskColor='#B91C1C';riskClass='high';advice=en?'Lifestyle intervention plus medication, target BP <130/80 mmHg; assess target organ damage regularly.':'生活方式干预+药物治疗，目标血压<130/80mmHg，定期评估靶器官损害。';}
+    else{risk=en?'Intermediate risk':'中危';riskColor='#92400E';riskClass='medium';advice=en?'Lifestyle intervention and start medication, target <140/90 mmHg, reassess in 1–3 months.':'生活方式干预并启动药物治疗，目标<140/90mmHg，1–3个月复评。';}
   }
 
   var dmFlag=checked('dm');
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+gradeColor+';font-size:18px;">'+gradeName+'</div><div class="lbl">血压分级</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+risk+'</div><div class="lbl">风险分层</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+sbp+'/'+dbp+'</div><div class="lbl">血压(mmHg)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+rf+' / '+tod+' / '+acc+'</div><div class="lbl">危险/TOD/ACC</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+gradeColor+';font-size:18px;">'+gradeName+'</div><div class="lbl">'+(en?'BP stage':'血压分级')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+riskColor+';font-size:18px;">'+risk+'</div><div class="lbl">'+(en?'Risk stratification':'风险分层')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+sbp+'/'+dbp+'</div><div class="lbl">'+(en?'BP (mmHg)':'血压(mmHg)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+rf+' / '+tod+' / '+acc+'</div><div class="lbl">'+(en?'Risk factors / TOD / ACC':'危险/TOD/ACC')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评估明细</h4><ul>';
-  html+='<li>收缩压 '+sbp+' mmHg → '+sbpGrade+'级</li>';
-  html+='<li>舒张压 '+dbp+' mmHg → '+dbpGrade+'级</li>';
-  html+='<li>取较高级别 → <strong>'+gradeName+'</strong></li>';
-  html+='<li>心血管危险因素：'+rf+'项'+(dmFlag?'（含糖尿病）':'')+'</li>';
-  html+='<li>靶器官损害：'+tod+'项</li>';
-  html+='<li>伴随临床情况：'+acc+'项</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Assessment detail':'评估明细')+'</h4><ul>';
+  html+='<li>'+(en?'SBP ':'收缩压 ')+sbp+' mmHg → '+(en?'grade ':'级')+sbpGrade+'</li>';
+  html+='<li>'+(en?'DBP ':'舒张压 ')+dbp+' mmHg → '+(en?'grade ':'级')+dbpGrade+'</li>';
+  html+='<li>'+(en?'Higher grade taken → ':'取较高级别 → ')+'<strong>'+gradeName+'</strong></li>';
+  html+='<li>'+(en?'Cardiovascular risk factors: ':'心血管危险因素：')+rf+(en?'':'项')+(dmFlag?(en?' (including diabetes)':'（含糖尿病）'):'')+'</li>';
+  html+='<li>'+(en?'Target organ damage: ':'靶器官损害：')+tod+(en?'':'项')+'</li>';
+  html+='<li>'+(en?'Associated clinical conditions: ':'伴随临床情况：')+acc+(en?'':'项')+'</li>';
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+riskColor+';color:'+riskColor+';background:'+riskColor+'1a;"><strong>'+risk+'</strong><br>'+advice+'</div>';
 
   // —— 随访计划生成器：评估日期 + 风险分层 → 复查日程（按中国高血压防治指南随访节奏）——
   var __bd=document.getElementById('followDate')?document.getElementById('followDate').value:'';
-  var __rcLabel={veryhigh:'很高危',high:'高危',medium:'中危',low:'低危',average:'平均风险'}[riskClass]||riskClass;
+  var __rcLabel={veryhigh:en?'Very high risk':'很高危',high:en?'High risk':'高危',medium:en?'Intermediate risk':'中危',low:en?'Low risk':'低危',average:en?'Average risk':'平均风险'}[riskClass]||riskClass;
   if(__bd){
     var __sch;
-    if(riskClass==='veryhigh'){__sch=[[14,'药物调整期：复测血压/心率，评估药物耐受性与不良反应'],[30,'评估初步达标情况（结合家庭自测血压记录）'],[90,'达标后常规随访：血压、心率、生活方式依从性'],[180,'靶器官损害筛查：心电图、尿微量白蛋白、肾功能/电解质']];}
-    else if(riskClass==='high'){if(risk.indexOf('高血压前期')===0){__sch=[[30,'复测血压与心率，评估生活方式依从性与危险因素控制'],[90,'复测血压并评估是否进展为确诊高血压；未用药者不单凭危险因素启药'],[365,'年度靶器官筛查：心电图、尿蛋白、肾功能']];}else{__sch=[[30,'启动/调整药物后复测血压与心率'],[90,'评估达标情况与不良反应，复查血脂血糖'],[365,'靶器官损害年度筛查：心电图、尿蛋白、肾功能']];}}
-    else if(riskClass==='medium'){__sch=[[30,'生活方式干预后复测血压（建议家庭自测 7 日记录）'],[90,'未达标者考虑启动药物治疗，复查危险因素']];}
-    else{__sch=[[180,'生活方式干预并复测血压'],[365,'年度体检：血压、血脂、血糖']];}
+    if(riskClass==='veryhigh'){__sch=[[14,en?'Medication adjustment: recheck BP/HR, assess drug tolerance and adverse effects':'药物调整期：复测血压/心率，评估药物耐受性与不良反应'],[30,en?'Assess initial control (with home BP records)':'评估初步达标情况（结合家庭自测血压记录）'],[90,en?'Routine follow-up after control: BP, HR, lifestyle adherence':'达标后常规随访：血压、心率、生活方式依从性'],[180,en?'TOD screening: ECG, urinary albumin, renal function/electrolytes':'靶器官损害筛查：心电图、尿微量白蛋白、肾功能/电解质']];}
+    else if(riskClass==='high'){if(risk.indexOf(en?'Elevated':'高血压前期')===0){__sch=[[30,en?'Recheck BP and HR; assess lifestyle adherence and risk-factor control':'复测血压与心率，评估生活方式依从性与危险因素控制'],[90,en?'Recheck BP and assess progression to established hypertension; drug-free patients do not start medication on risk factors alone':'复测血压并评估是否进展为确诊高血压；未用药者不单凭危险因素启药'],[365,en?'Annual TOD screening: ECG, urine protein, renal function':'年度靶器官筛查：心电图、尿蛋白、肾功能']];}else{__sch=[[30,en?'Recheck BP and HR after starting/adjusting medication':'启动/调整药物后复测血压与心率'],[90,en?'Assess control and adverse effects; recheck lipids and glucose':'评估达标情况与不良反应，复查血脂血糖'],[365,en?'Annual TOD screening: ECG, urine protein, renal function':'靶器官损害年度筛查：心电图、尿蛋白、肾功能']];}}
+    else if(riskClass==='medium'){__sch=[[30,en?'Recheck BP after lifestyle intervention (home 7-day record recommended)':'生活方式干预后复测血压（建议家庭自测 7 日记录）'],[90,en?'Consider medication if uncontrolled; recheck risk factors':'未达标者考虑启动药物治疗，复查危险因素']];}
+    else{__sch=[[180,en?'Lifestyle intervention and BP recheck':'生活方式干预并复测血压'],[365,en?'Annual checkup: BP, lipids, glucose':'年度体检：血压、血脂、血糖']];}
     var __d0=new Date(__bd+'T00:00:00');
     var __items='';
     for(var __i=0;__i<__sch.length;__i++){
       var __d=new Date(__d0); __d.setDate(__d.getDate()+__sch[__i][0]);
-      __items+='<li>第'+(__i+1)+'次随访：'+__d.getFullYear()+'-'+String(__d.getMonth()+1).padStart(2,'0')+'-'+String(__d.getDate()).padStart(2,'0')+'（评估后 '+__sch[__i][0]+' 天，'+__sch[__i][1]+'）</li>';
+      __items+='<li>'+(en?'Follow-up ':'第')+(__i+1)+(en?'':'次随访')+(en?' ':'次随访：')+__d.getFullYear()+'-'+String(__d.getMonth()+1).padStart(2,'0')+'-'+String(__d.getDate()).padStart(2,'0')+(en?' (' :'（评估后 ')+__sch[__i][0]+(en?' days after assessment, ':' 天，')+__sch[__i][1]+(en?')':'）')+'</li>';
     }
-    html+='<div class="ref-card" style="margin-top:12px;"><h4>随访计划（评估日 '+__bd+'，'+risk+'）</h4><ul>'+__items+'</ul><p style="font-size:12px;color:var(--text-muted);">日程按随访风险分类（'+__rcLabel+'）推算；高血压前期合并多危险因素/靶器官损害采用高危随访节奏，不以默认年度体检代替。若出现头晕头痛、血压骤升或症状变化请随时就诊。</p></div>';
+    html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Follow-up plan (assessment date ':'随访计划（评估日 ')+__bd+(en?', ':'，')+risk+(en?')':'）')+'</h4><ul>'+__items+'</ul><p style="font-size:12px;color:var(--text-muted);">'+(en?'Schedule derived from the follow-up risk class ('+__rcLabel+'); elevated BP with multiple risk factors/TOD follows the high-risk follow-up cadence and must not be replaced by a default annual checkup. Seek care promptly for dizziness, headache, sudden BP rise or symptom changes.':'日程按随访风险分类（'+__rcLabel+'）推算；高血压前期合并多危险因素/靶器官损害采用高危随访节奏，不以默认年度体检代替。若出现头晕头痛、血压骤升或症状变化请随时就诊。')+'</p></div>';
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
