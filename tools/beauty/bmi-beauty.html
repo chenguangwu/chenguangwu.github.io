@@ -250,11 +250,12 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
 </div>
 
 <script>
-function classify(bmi) {
-  if (bmi < 18.5) return { label: '偏瘦', color: '#1D4ED8', type: '偏瘦型' };
-  if (bmi < 24) return { label: '正常', color: '#065F46', type: '标准型' };
-  if (bmi < 28) return { label: '超重', color: '#92400E', type: '丰满型' };
-  return { label: '肥胖', color: '#B91C1C', type: '肥胖型' };
+function __btyEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
+function classify(bmi, en) {
+  if (bmi < 18.5) return { label: en?'Underweight':'偏瘦', color: '#1D4ED8', type: en?'Underweight':'偏瘦型' };
+  if (bmi < 24) return { label: en?'Normal':'正常', color: '#065F46', type: en?'Standard':'标准型' };
+  if (bmi < 28) return { label: en?'Overweight':'超重', color: '#92400E', type: en?'Full':'丰满型' };
+  return { label: en?'Obese':'肥胖', color: '#B91C1C', type: en?'Obese':'肥胖型' };
 }
 
 function idealWeight(h, gender) {
@@ -264,25 +265,24 @@ function idealWeight(h, gender) {
   return base * 0.9 - 2.5;
 }
 
-function bodyShape(bmi, waist, hip, gender) {
+function bodyShape(bmi, waist, hip, gender, en) {
   if (gender === 'male') {
-    if (bmi < 20) return '精瘦型 - 建议增肌训练';
-    if (bmi < 25) return '标准型 - 保持即可';
-    if (bmi < 30) return '微胖型 - 增加有氧运动';
-    return '肥胖型 - 建议减脂';
+    if (bmi < 20) return en?'Lean — consider muscle building':'精瘦型 - 建议增肌训练';
+    if (bmi < 25) return en?'Standard — maintain':'标准型 - 保持即可';
+    if (bmi < 30) return en?'Slightly heavy — add cardio':'微胖型 - 增加有氧运动';
+    return en?'Obese — fat loss recommended':'肥胖型 - 建议减脂';
   }
-  // 女性体型分析
   if (waist && hip) {
     const whr = waist / hip;
-    if (whr < 0.75) return '🍐 梨型身材（上瘦下丰满），建议加强上肢训练';
-    if (whr < 0.85) return '⏰ 沙漏型身材（最理想体型）✨';
-    if (whr < 0.90) return '🍎 微苹果型，注意核心训练';
-    return '🍎 苹果型，建议全身减脂+核心训练';
+    if (whr < 0.75) return en?'🍐 Pear shape (slim upper, fuller lower) — train upper body':'🍐 梨型身材（上瘦下丰满），建议加强上肢训练';
+    if (whr < 0.85) return en?'⏰ Hourglass (most balanced) ✨':'⏰ 沙漏型身材（最理想体型）✨';
+    if (whr < 0.90) return en?'🍎 Slight apple shape — focus on core training':'🍎 微苹果型，注意核心训练';
+    return en?'🍎 Apple shape — full-body fat loss plus core training':'🍎 苹果型，建议全身减脂+核心训练';
   }
-  if (bmi < 18.5) return '纤细型 - 适合A字裙，建议增肌塑形';
-  if (bmi < 22) return '标准型 - 体型匀称，保持即可';
-  if (bmi < 25) return '微丰型 - 适合修身款，建议有氧塑形';
-  return '丰满型 - 建议全身减脂+塑形训练';
+  if (bmi < 18.5) return en?'Slim — A-line styles suit you; consider muscle building':'纤细型 - 适合A字裙，建议增肌塑形';
+  if (bmi < 22) return en?'Standard — balanced, maintain':'标准型 - 体型匀称，保持即可';
+  if (bmi < 25) return en?'Slightly full — fitted styles, add cardio shaping':'微丰型 - 适合修身款，建议有氧塑形';
+  return en?'Full — full-body fat loss plus shaping':'丰满型 - 建议全身减脂+塑形训练';
 }
 
 function calc() {
@@ -292,7 +292,7 @@ function calc() {
   const waistRaw = raw('waist'), hipRaw = raw('hip');
   const waist = waistRaw === '' ? 0 : waistRaw;
   const hip = hipRaw === '' ? 0 : hipRaw;
-  const en = document.documentElement.getAttribute('data-lang') === 'en';
+  const en = __btyEn();
 
   if (h === '' || w === '' || age === '' || !isFinite(h) || !isFinite(w) || !isFinite(age)) {
     document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ ' + (en ? 'Please enter height and weight (and age).' : '请填写身高和体重（及年龄）后再计算') + '</p>';
@@ -310,33 +310,27 @@ function calc() {
 
   const bmi = w / Math.pow(h / 100, 2);
   const isMinor = age < 18;
-  const cls = isMinor ? { label: en ? 'Adolescent (adult cutoffs not applied)' : '青少年（不套用成人阈值）', color: '#1D4ED8', type: '青少年' } : classify(bmi);
+  const cls = isMinor ? { label: en ? 'Adolescent (adult cutoffs not applied)' : '青少年（不套用成人阈值）', color: '#1D4ED8', type: en?'Adolescent':'青少年' } : classify(bmi, en);
   const ideal = idealWeight(h, gender);
   const idealLow = idealWeight(h, gender) * 0.95;
   const idealHigh = idealWeight(h, gender) * 1.05;
-  const shape = isMinor ? '青少年体型应结合年龄、性别与生长曲线百分位评估；本工具不套用成人腰臀比或体型分类。' : bodyShape(bmi, waist, hip, gender);
+  const shape = isMinor ? (en?'Adolescent body shape should be assessed with age, sex and growth percentiles; adult waist-hip ratios and body types do not apply.':'青少年体型应结合年龄、性别与生长曲线百分位评估；本工具不套用成人腰臀比或体型分类。') : bodyShape(bmi, waist, hip, gender, en);
 
   // BMI 可视化位置 (15-35 -> 0-100%)
   const bmiPos = Math.max(0, Math.min(100, ((bmi - 15) / 20) * 100));
 
   let beautyTips = [];
-  if (cls.label === '偏瘦') beautyTips.push('🧴 注重肌肤保湿，可使用油性面霜');
-  if (cls.label === '超重' || cls.label === '肥胖') {
-    beautyTips.push('🧴 注重紧致护理，可使用含咖啡因身体乳');
-    beautyTips.push('💪 推荐有氧运动+力量训练');
-  }
-  if (bmi >= 18.5 && bmi < 24) {
-    beautyTips.push('✨ 体重标准，重点是塑形和皮肤管理');
-    beautyTips.push('🧘 保持规律作息，皮肤状态会很好');
-  }
-  if (age > 30) beautyTips.push('🌟 30+ 建议加入抗老精华和防晒');
-  if (isMinor) beautyTips.push('⚠️ 未满 18 岁不适用成人 BMI 分类与理想体重公式，请由儿科或生长发育门诊按年龄性别百分位评估。');
-  if (gender === 'female') beautyTips.push('💋 体型匀称适合各类穿搭风格');
+  if (bmi < 18.5) beautyTips.push(en?'🧴 Focus on moisturizing; an oil-rich cream can help.':'🧴 注重肌肤保湿，可使用油性面霜');
+  if (bmi >= 28) { beautyTips.push(en?'🧴 Focus on firming care; a caffeine body lotion can help.':'🧴 注重紧致护理，可使用含咖啡因身体乳'); beautyTips.push(en?'💪 Cardio plus strength training recommended.':'💪 推荐有氧运动+力量训练'); }
+  if (bmi >= 18.5 && bmi < 24) { beautyTips.push(en?'✨ Weight is in range; focus on shaping and skin care.':'✨ 体重标准，重点是塑形和皮肤管理'); beautyTips.push(en?'🧘 Keep a regular routine and your skin will benefit.':'🧘 保持规律作息，皮肤状态会很好'); }
+  if (age > 30) beautyTips.push(en?'🌟 After 30, consider an anti-aging serum and daily sunscreen.':'🌟 30+ 建议加入抗老精华和防晒');
+  if (isMinor) beautyTips.push(en?'⚠️ Adult BMI categories and ideal-weight formulas do not apply under 18; use pediatric growth percentiles.':'⚠️ 未满 18 岁不适用成人 BMI 分类与理想体重公式，请由儿科或生长发育门诊按年龄性别百分位评估。');
+  if (gender === 'female') beautyTips.push(en?'💋 A balanced shape suits many clothing styles.':'💋 体型匀称适合各类穿搭风格');
 
   const __g1=`
     <div style="text-align:center;padding:16px 0;">
       <div style="font-size:48px;font-weight:bold;color:${cls.color};">${bmi.toFixed(1)}</div>
-      <div style="font-size:16px;color:var(--text-muted);">BMI 指数 · ${cls.label}</div>
+      <div style="font-size:16px;color:var(--text-muted);">${en?'BMI · ':'BMI 指数 · '}${cls.label}</div>
     </div>
 
     <div class="bmi-bar">
@@ -349,24 +343,24 @@ function calc() {
     <div class="measure-row">
       <div class="measure-card">
         <div class="v">${isMinor?'—':idealLow.toFixed(1)+'-'+idealHigh.toFixed(1)}</div>
-        <div class="l">${isMinor?'成人理想体重（不适用）':'理想体重 (kg)'}</div>
+        <div class="l">${isMinor?(en?'Adult ideal weight (n/a)':'成人理想体重（不适用）'):(en?'Ideal weight (kg)':'理想体重 (kg)')}</div>
       </div>
       <div class="measure-card">
         <div class="v">${isMinor?'—':(ideal - w).toFixed(1)}</div>
-        <div class="l">${isMinor?'距理想（不适用）':'距理想 (kg)'}</div>
+        <div class="l">${isMinor?(en?'From ideal (n/a)':'距理想（不适用）'):(en?'From ideal (kg)':'距理想 (kg)')}</div>
       </div>
       ${waist && hip ? `<div class="measure-card">
         <div class="v">${(waist/hip).toFixed(2)}</div>
-        <div class="l">腰臀比</div>
+        <div class="l">${en?'Waist-hip ratio':'腰臀比'}</div>
       </div>` : ''}
     </div>
 
     <div class="body-type">
-      <h4>👗 体型分析</h4>
+      <h4>${en?'👗 Body analysis':'👗 体型分析'}</h4>
       <div style="font-size:14px;line-height:1.6;">${shape}</div>
     </div>
 
-    <h4 style="margin:16px 0 8px;font-size:14px;">💄 美容建议</h4>
+    <h4 style="margin:16px 0 8px;font-size:14px;">${en?'💄 Beauty tips':'💄 美容建议'}</h4>
     ${beautyTips.map(t => `<div class="tip">${t}</div>`).join('')}
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
