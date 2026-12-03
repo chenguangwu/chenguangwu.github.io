@@ -1141,6 +1141,12 @@
   // 受控「数字 + 量词」翻译：仅当整节点可完全英文化时返回译文；否则返回 ''，交回词典/前缀层。
   // 保留整节点原文（EN_ORIG），切回中文可精确还原。
   var EN_NUM_UNITS = [
+    [/注册地：/g, 'Registration region: '],
+    [/离线库机构：/g, 'Offline institution: '],
+    [/机构代码：/g, 'Institution code: '],
+    [/前\s*(\d+)\s*位：/g, 'First $1 digits: '],
+    [/机构前缀（(\d+)\s*位，离线库参考）：/g, 'Institution prefix ($1 digits, offline reference): '],
+    [/第\s*(\d+)\s*位\s*(\d+)\s*-\s*/g, 'Digit $1: $2 - '],
     [/(\d+)\s*字符（应为\s*(\d+)）/g, '$1 characters (expected $2)'],
     [/(\d+)\s*位（应为\s*(\d+)）/g, '$1 digits (expected $2)'],
     [/(\d+)\s*字符（(\d+)\s*或\s*(\d+)）/g, '$1 characters ($2 or $3)'],
