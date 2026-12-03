@@ -10,3 +10,6 @@
 - `tools/marketing/marketing-break-even-roas.html`
 
 <!-- 格式待核：纯问题/复核卡，无修复记录，处置状态待核定，未拆四节 -->
+
+## 复核发现（静态）
+- `tools/marketing/marketing-break-even-roas.html:368-371,389-391,426-429` 将空目标利润率和 0 均转为 0，且只对大于 0 的目标计算目标 ROAS；填写合法的 0% 目标与留空产生相同结果，未满足原卡区分空值与合法零值的要求。未运行浏览器；财务口径需专业核验。
