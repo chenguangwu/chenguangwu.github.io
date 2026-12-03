@@ -287,6 +287,7 @@ function updateSML(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var conc=parseFloat(document.getElementById('conc').value);
   var volume=parseFloat(document.getElementById('volume').value);
   var area=parseFloat(document.getElementById('area').value);
@@ -294,9 +295,11 @@ function calc(){
   var simulant=document.getElementById('simulant').value;
   var substanceSel=document.getElementById('substance');
   var substanceName=substanceSel.options[substanceSel.selectedIndex].text.split('(')[0].trim();
+  var simEn={'10%乙醇':'10% ethanol','20%乙醇':'20% ethanol','50%乙醇':'50% ethanol','95%乙醇':'95% ethanol','3%醋酸':'3% acetic acid','异辛烷':'Isooctane','植物油':'Vegetable oil','水':'Water'};
+  var simLabel=en?(simEn[simulant]||simulant):simulant;
 
   if(!conc||!volume||!area||isNaN(conc)){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效参数</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';
     return;
   }
 
@@ -308,20 +311,20 @@ function calc(){
   var verdict,grade,tipType;
   if(sml>0){
     if(migrationKg>sml){
-      verdict='超标';grade='grade-fail';tipType='tip-error';
+      verdict=(en?'Exceeds limit':'超标');grade='grade-fail';tipType='tip-error';
     }else{
-      verdict='合格';grade='grade-excellent';tipType='tip-success';
+      verdict=(en?'Pass':'合格');grade='grade-excellent';tipType='tip-success';
     }
   }else{
-    verdict='未设定限量';grade='grade-good';tipType='tip-info';
+    verdict=(en?'No limit set':'未设定限量');grade='grade-good';tipType='tip-info';
   }
 
   var pctBar=sml>0?Math.min(100,(migrationKg/sml)*100):0;
 
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+migrationDMR+'</div><div class="label">迁移量 mg/dm²</div></div>';
-  html+='<div class="data-card"><div class="num">'+migrationKgR+'</div><div class="label">食品中含量 mg/kg</div></div>';
-  html+='<div class="data-card"><div class="num">'+sml+'</div><div class="label">SML 限量</div></div>';
+  html+='<div class="data-card"><div class="num">'+migrationDMR+'</div><div class="label">'+(en?'Migration (mg/dm²)':'迁移量 mg/dm²')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+migrationKgR+'</div><div class="label">'+(en?'Content in food (mg/kg)':'食品中含量 mg/kg')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+sml+'</div><div class="label">'+(en?'SML limit':'SML 限量')+'</div></div>';
   html+='</div>';
 
   html+='<div style="text-align:center;margin:12px 0;">';
@@ -335,18 +338,27 @@ function calc(){
   }
 
   html+='<div class="result-box" style="margin-top:12px;">';
-  html+='<p style="font-size:13px;color:var(--text-secondary);">迁移物质：'+substanceName+'</p>';
-  html+='<p style="font-size:13px;color:var(--text-secondary);">食品模拟液：'+simulant+'</p>';
-  html+='<p style="font-size:13px;color:var(--text-secondary);">迁移量 = ('+conc+' × '+volume+') / '+area+' / 1000 = '+migrationDMR+' mg/dm²</p>';
-  html+='<p style="font-size:13px;color:var(--text-secondary);">食品中含量 = '+migrationDMR+' × 6 = '+migrationKgR+' mg/kg</p>';
+  html+='<p style="font-size:13px;color:var(--text-secondary);">'+(en?'Migrant: ':'迁移物质：')+substanceName+'</p>';
+  html+='<p style="font-size:13px;color:var(--text-secondary);">'+(en?'Food simulant: ':'食品模拟液：')+simLabel+'</p>';
+  html+='<p style="font-size:13px;color:var(--text-secondary);">'+(en?'Migration = ':'迁移量 = ')+'('+conc+' × '+volume+') / '+area+' / 1000 = '+migrationDMR+' mg/dm²</p>';
+  html+='<p style="font-size:13px;color:var(--text-secondary);">'+(en?'Content in food = ':'食品中含量 = ')+migrationDMR+' × 6 = '+migrationKgR+' mg/kg</p>';
   html+='</div>';
 
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">';
-  html+='<strong>结论：</strong>'+substanceName+'迁移量 '+migrationDMR+' mg/dm²，换算食品中含量 '+migrationKgR+' mg/kg';
-  if(sml>0){
-    html+='，SML='+sml+' mg/kg，判定为<strong>'+verdict+'</strong>。';
+  if(en){
+    html+='<strong>Conclusion:</strong> '+substanceName+' migration '+migrationDMR+' mg/dm², converted food content '+migrationKgR+' mg/kg';
+    if(sml>0){
+      html+=', SML='+sml+' mg/kg, verdict: <strong>'+verdict+'</strong>.';
+    }else{
+      html+='.';
+    }
   }else{
-    html+='。';
+    html+='<strong>结论：</strong>'+substanceName+'迁移量 '+migrationDMR+' mg/dm²，换算食品中含量 '+migrationKgR+' mg/kg';
+    if(sml>0){
+      html+='，SML='+sml+' mg/kg，判定为<strong>'+verdict+'</strong>。';
+    }else{
+      html+='。';
+    }
   }
   html+='</div>';
 
@@ -359,7 +371,8 @@ function copyResult(){
   var area=parseFloat(document.getElementById('area').value);
   var migrationDM=(conc*volume)/area/1000;
   var migrationKg=migrationDM*6;
-  ToolBox.copyText('包装迁移量='+Math.round(migrationDM*100000)/100000+' mg/dm²，食品中含量='+Math.round(migrationKg*100000)/100000+' mg/kg', i18nText('msg621'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText((__en?'Packaging migration=':'包装迁移量=')+Math.round(migrationDM*100000)/100000+' mg/dm², '+(__en?'content in food=':'食品中含量=')+Math.round(migrationKg*100000)/100000+' mg/kg', i18nText('msg621'));
 }
 
 calc();

@@ -282,13 +282,14 @@ function updateFromCategory(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var detected=parseFloat(document.getElementById('detected').value);
   var limit=parseFloat(document.getElementById('limit').value);
   var catSel=document.getElementById('foodCategory');
   var catName=catSel.options[catSel.selectedIndex].text.split('（')[0];
 
   if(isNaN(detected)||!limit||limit<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效的检测值和限量标准</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter a valid measured value and limit':'请输入有效的检测值和限量标准')+'</p>';
     return;
   }
 
@@ -296,46 +297,51 @@ function calc(){
   var verdict,grade,tipType,riskLevel;
 
   if(detected>limit){
-    verdict='超标';grade='grade-fail';tipType='tip-error';
-    riskLevel='高风险';
+    verdict=(en?'Exceeds limit':'超标');grade='grade-fail';tipType='tip-error';
+    riskLevel=(en?'High risk':'高风险');
   }else if(detected>limit*0.5){
-    verdict='合格（接近限值）';grade='grade-pass';tipType='tip-warn';
-    riskLevel='中风险';
+    verdict=(en?'Pass (near limit)':'合格（接近限值）');grade='grade-pass';tipType='tip-warn';
+    riskLevel=(en?'Medium risk':'中风险');
   }else if(detected>0){
-    verdict='合格';grade='grade-good';tipType='tip-info';
-    riskLevel='低风险';
+    verdict=(en?'Pass':'合格');grade='grade-good';tipType='tip-info';
+    riskLevel=(en?'Low risk':'低风险');
   }else{
-    verdict='未检出';grade='grade-excellent';tipType='tip-success';
-    riskLevel='安全';
+    verdict=(en?'Not detected':'未检出');grade='grade-excellent';tipType='tip-success';
+    riskLevel=(en?'Safe':'安全');
   }
 
   var pctBar=Math.min(100,ratio*100);
 
   var html='<div style="text-align:center;margin-bottom:16px;">';
-  html+='<div style="font-size:14px;color:var(--text-muted);">检测值 vs 限量</div>';
+  html+='<div style="font-size:14px;color:var(--text-muted);">'+(en?'Measured vs limit':'检测值 vs 限量')+'</div>';
   html+='<div style="font-size:24px;font-weight:700;margin:8px 0;color:var(--primary);">'+detected+' / '+limit+' <span style="font-size:14px;color:var(--text-muted);">μg/kg</span></div>';
   html+='<span class="grade-tag '+grade+'" style="font-size:14px;">'+verdict+'</span>';
   html+='</div>';
 
   html+='<div class="progress-bar"><div class="progress-fill" style="width:'+pctBar+'%;"></div></div>';
   html+='<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">';
-  html+='<span>0</span><span>0.5×限值</span><span>限值: '+limit+'</span><span>超标</span></div>';
+  html+='<span>0</span><span>'+(en?'0.5×limit':'0.5×限值')+'</span><span>'+(en?'Limit: ':'限值: ')+limit+'</span><span>'+(en?'Over':'超标')+'</span></div>';
 
   html+='<div class="data-grid" style="margin-top:12px;">';
-  html+='<div class="data-card"><div class="num">'+detected+'</div><div class="label">检测值 μg/kg</div></div>';
-  html+='<div class="data-card"><div class="num">'+limit+'</div><div class="label">限量 μg/kg</div></div>';
-  html+='<div class="data-card"><div class="num">'+Math.round(ratio*10000)/100+'</div><div class="label">占限量比 %</div></div>';
-  html+='<div class="data-card"><div class="num">'+riskLevel+'</div><div class="label">风险等级</div></div>';
+  html+='<div class="data-card"><div class="num">'+detected+'</div><div class="label">'+(en?'Measured (μg/kg)':'检测值 μg/kg')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+limit+'</div><div class="label">'+(en?'Limit (μg/kg)':'限量 μg/kg')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.round(ratio*10000)/100+'</div><div class="label">'+(en?'Share of limit %':'占限量比 %')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+riskLevel+'</div><div class="label">'+(en?'Risk level':'风险等级')+'</div></div>';
   html+='</div>';
 
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">';
-  html+='<strong>判读结论：</strong>食品类别「'+catName+'」，检测值 '+detected+' μg/kg，限量 '+limit+' μg/kg，';
-  html+='比值 '+Math.round(ratio*10000)/100+'%，判定为<strong>'+verdict+'</strong>，风险等级：'+riskLevel+'。';
+  if(en){
+    html+='<strong>Conclusion:</strong> Category "'+catName+'", measured value '+detected+' μg/kg, limit '+limit+' μg/kg, ';
+    html+='share '+Math.round(ratio*10000)/100+'%, verdict: <strong>'+verdict+'</strong>, risk level: '+riskLevel+'.';
+  }else{
+    html+='<strong>判读结论：</strong>食品类别「'+catName+'」，检测值 '+detected+' μg/kg，限量 '+limit+' μg/kg，';
+    html+='比值 '+Math.round(ratio*10000)/100+'%，判定为<strong>'+verdict+'</strong>，风险等级：'+riskLevel+'。';
+  }
   html+='</div>';
 
   if(detected>limit){
     html+='<div class="tip-box tip-error" style="margin-top:8px;">';
-    html+='<strong>处置建议：</strong>超标产品不得销售食用。黄曲霉毒素B1耐热性强，常规烹饪无法分解，建议销毁处理。';
+    html+='<strong>'+(en?'Action:':'处置建议：')+'</strong>'+(en?'Products over the limit must not be sold or consumed. Aflatoxin B1 is heat-resistant and cannot be broken down by normal cooking; the batch should be destroyed.':'超标产品不得销售食用。黄曲霉毒素B1耐热性强，常规烹饪无法分解，建议销毁处理。');
     html+='</div>';
   }
 
@@ -347,7 +353,8 @@ function copyResult(){
   var limit=parseFloat(document.getElementById('limit').value);
   var catSel=document.getElementById('foodCategory');
   var catName=catSel.options[catSel.selectedIndex].text.split('（')[0];
-  var txt='黄曲霉毒素B1：'+catName+'，检测值='+detected+' μg/kg，限量='+limit+' μg/kg';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var txt=en?('Aflatoxin B1: '+catName+', measured='+detected+' μg/kg, limit='+limit+' μg/kg'):('黄曲霉毒素B1：'+catName+'，检测值='+detected+' μg/kg，限量='+limit+' μg/kg');
   ToolBox.copyText(txt, i18nText('msg228'));
 }
 

@@ -276,6 +276,7 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+var __ingEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 function esc(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
@@ -295,10 +296,10 @@ function parsePct(field){
   var raw=String(field==null?'':field).trim();
   var s=raw.replace(/\s+/g,'').replace(/％/g,'%');
   if(s.slice(-1)==='%')s=s.slice(0,-1);
-  if(s==='')return {err:'百分比为空'};
-  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return {err:'百分比「'+raw+'」不是有效数字'};
+  if(s==='')return {err:__ingEn?'Percentage is empty':'百分比为空'};
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s))return {err:__ingEn?('Percentage "'+raw+'" is not a valid number'):('百分比「'+raw+'」不是有效数字')};
   var v=Number(s);
-  if(!isFinite(v)||v<0||v>100)return {err:'百分比「'+raw+'」须在 0–100 之间'};
+  if(!isFinite(v)||v<0||v>100)return {err:__ingEn?('Percentage "'+raw+'" must be between 0 and 100'):('百分比「'+raw+'」须在 0–100 之间')};
   return {val:v};
 }
 function parseIngredients(text){
@@ -317,19 +318,19 @@ function parseIngredients(text){
         return;
       }
       if(groups.length>1){
-        errors.push('第'+lineNo+'行：名称列表中混用了逗号百分比，请改为每行「名称,百分比%」或仅用顿号分隔名称');return;
+        errors.push(__ingEn?('Line '+lineNo+': commas with percentages are mixed into the name list; use one "name, percent%" per line or separate names with 、 only'):('第'+lineNo+'行：名称列表中混用了逗号百分比，请改为每行「名称,百分比%」或仅用顿号分隔名称'));return;
       }
       if(parts.length===2){
         var name=parts[0].trim();
-        if(!name){errors.push('第'+lineNo+'行：配料名称为空');return;}
+        if(!name){errors.push(__ingEn?('Line '+lineNo+': ingredient name is empty'):('第'+lineNo+'行：配料名称为空'));return;}
         var p=parsePct(parts[1]);
-        if(p.err){errors.push('第'+lineNo+'行：'+name+' '+p.err);return;}
+        if(p.err){errors.push(__ingEn?('Line '+lineNo+': '+name+' '+p.err):('第'+lineNo+'行：'+name+' '+p.err));return;}
         ingredients.push({name:name,pct:p.val,originalIndex:ingredients.length});
         return;
       }
       var tail=parts.slice(1);
       var looksPct=tail.some(function(x){return /%|％/.test(x)||/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(String(x).trim());});
-      if(looksPct){errors.push('第'+lineNo+'行：逗号分隔超过「名称,百分比%」两个字段，无法判断哪个是百分比');return;}
+      if(looksPct){errors.push(__ingEn?('Line '+lineNo+': more than two comma-separated fields; which one is the percentage cannot be determined'):('第'+lineNo+'行：逗号分隔超过「名称,百分比%」两个字段，无法判断哪个是百分比'));return;}
       parts.forEach(function(x){x=x.trim();if(x)ingredients.push({name:x,pct:null,originalIndex:ingredients.length});});
     });
   });
@@ -350,17 +351,18 @@ function compoundDisplay(name,mode){
   if(!m)return {text:String(name),isCompound:false,expanded:false};
   var parent=m[1].trim(),inner=splitTop(m[2],'、,，').map(function(x){return x.trim();}).filter(Boolean);
   if(!inner.length)return {text:String(name),isCompound:false,expanded:false};
-  if(mode==='expand')return {text:parent+'（展开：'+inner.join('、')+'；比例未标明）',isCompound:true,expanded:true};
+  if(mode==='expand')return {text:__ingEn?(parent+' (expanded: '+inner.join(', ')+'; proportions not declared)'):(parent+'（展开：'+inner.join('、')+'；比例未标明）'),isCompound:true,expanded:true};
   if(mode==='none')return {text:String(name),isCompound:true,expanded:false};
-  return {text:parent+'（'+inner.join('、')+'）',isCompound:true,expanded:false};
+  return {text:__ingEn?(parent+' ('+inner.join(', ')+')'):(parent+'（'+inner.join('、')+'）'),isCompound:true,expanded:false};
 }
 function renderErrors(errors,extra){
   var list=errors.concat(extra||[]);
-  document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 配料输入有误，未生成排序：</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+list.map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul>';
+  document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ '+(__ingEn?'Invalid ingredient input; no sorted list was generated:':'配料输入有误，未生成排序：')+'</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+list.map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul>';
 }
 function calc(){
+__ingEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var __labReq=['ingredients'];
-if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写配料表文本</p>';return;}
+if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__ingEn?'Please enter the ingredient list text':'请填写配料表文本')+'</p>';return;}
   var text=document.getElementById('ingredients').value;
   var sortMode=document.getElementById('sortMode').value;
   var compoundMode=document.getElementById('compoundMode').value;
@@ -369,9 +371,9 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var parsed=parseIngredients(text);
   var ingredients=parsed.items;
   if(parsed.errors.length){window.__ingredientLast=null;renderErrors(parsed.errors);return;}
-  if(ingredients.length===0){window.__ingredientLast=null;document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入配料</p>';return;}
+  if(ingredients.length===0){window.__ingredientLast=null;document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(__ingEn?'Please enter ingredients':'请输入配料')+'</p>';return;}
   var totalPct=ingredients.reduce(function(s,ing){return s+(ing.pct===null?0:ing.pct);},0);
-  if(totalPct>100){window.__ingredientLast=null;renderErrors(['已标明配料合计 '+totalPct+'%，超过 100%，请检查百分比输入']);return;}
+  if(totalPct>100){window.__ingredientLast=null;renderErrors([__ingEn?('Declared ingredients total '+totalPct+'%, which exceeds 100%; please check the percentage inputs'):('已标明配料合计 '+totalPct+'%，超过 100%，请检查百分比输入')]);return;}
   var sortedList=buildSorted(ingredients,sortMode,minorMode);
   var unknown=ingredients.filter(function(i){return i.pct===null;});
   var minor=ingredients.filter(function(i){return i.pct!==null&&i.pct<=2;});
@@ -379,29 +381,29 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
   window.__ingredientLast={foodName:foodName,list:sortedList,compoundMode:compoundMode,sortMode:sortMode,minorMode:minorMode,totalPct:totalPct};
 
   var html='<div class="result-box" style="border:2px solid var(--primary);">';
-  if(foodName)html+='<h3 style="margin-bottom:8px;">'+esc(foodName)+' 配料表</h3>';
+  if(foodName)html+='<h3 style="margin-bottom:8px;">'+esc(foodName)+(__ingEn?' Ingredient list':' 配料表')+'</h3>';
   html+='<p style="font-size:15px;line-height:2;">';
-  html+=sortedList.map(function(ing){return esc(compoundDisplay(ing.name,compoundMode).text);}).join('、');
+  html+=sortedList.map(function(ing){return esc(compoundDisplay(ing.name,compoundMode).text);}).join(__ingEn?', ':'、');
   html+='</p></div>';
 
-  html+='<h4 style="margin:16px 0 8px;font-size:14px;">配料明细（含百分比）</h4>';
+  html+='<h4 style="margin:16px 0 8px;font-size:14px;">'+(__ingEn?'Ingredient details (with percentages)':'配料明细（含百分比）')+'</h4>';
   html+='<table style="width:100%;font-size:13px;">';
-  html+='<thead><tr><th style="text-align:left;">顺序</th><th style="text-align:left;">配料名称</th><th style="text-align:center;">添加量%</th><th style="text-align:center;">分类</th></tr></thead><tbody>';
+  html+='<thead><tr><th style="text-align:left;">'+(__ingEn?'Order':'顺序')+'</th><th style="text-align:left;">'+(__ingEn?'Ingredient name':'配料名称')+'</th><th style="text-align:center;">'+(__ingEn?'Amount %':'添加量%')+'</th><th style="text-align:center;">'+(__ingEn?'Category':'分类')+'</th></tr></thead><tbody>';
   sortedList.forEach(function(ing,idx){
     var disp=compoundDisplay(ing.name,compoundMode).text;
-    var category=ing.pct===null?'未标明':ing.pct===0?'0%（≤2%）':ing.pct<=2?'≤2%（小配料）':'主配料';
+    var category=ing.pct===null?(__ingEn?'Not declared':'未标明'):ing.pct===0?(__ingEn?'0% (≤2%)':'0%（≤2%）'):ing.pct<=2?(__ingEn?'≤2% (minor ingredient)':'≤2%（小配料）'):(__ingEn?'Main ingredient':'主配料');
     var catColor=ing.pct===null?'var(--text-muted)':ing.pct<=2?'#92400E':'#065F46';
     html+='<tr><td style="padding:6px;">'+(idx+1)+'</td><td style="padding:6px;font-weight:500;">'+esc(disp)+'</td><td style="text-align:center;padding:6px;">'+(ing.pct===null?'—':ing.pct+'%')+'</td><td style="text-align:center;padding:6px;color:'+catColor+';font-size:12px;">'+category+'</td></tr>';
   });
   html+='</tbody>';
   if(ingredients.some(function(i){return i.pct!==null;})){
-    html+='<tfoot><tr style="border-top:2px solid var(--border);"><td colspan="2" style="padding:6px;font-weight:600;">已标明合计</td><td style="text-align:center;padding:6px;font-weight:600;">'+Math.round(totalPct*100)/100+'%</td><td></td></tr></tfoot>';
+    html+='<tfoot><tr style="border-top:2px solid var(--border);"><td colspan="2" style="padding:6px;font-weight:600;">'+(__ingEn?'Declared total':'已标明合计')+'</td><td style="text-align:center;padding:6px;font-weight:600;">'+Math.round(totalPct*100)/100+'%</td><td></td></tr></tfoot>';
   }
   html+='</table>';
 
   if(ingredients.some(function(i){return i.pct!==null&&i.pct>0;})){
     var maxPct=Math.max.apply(null,ingredients.filter(function(i){return i.pct!==null;}).map(function(i){return i.pct;}));
-    html+='<h4 style="margin:16px 0 8px;font-size:14px;">添加量可视化</h4>';
+    html+='<h4 style="margin:16px 0 8px;font-size:14px;">'+(__ingEn?'Amount visualization':'添加量可视化')+'</h4>';
     sortedList.forEach(function(ing){
       if(ing.pct===null||ing.pct===0||maxPct<=0)return;
       var barWidth=(ing.pct/maxPct)*100;
@@ -411,42 +413,48 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
   }
 
   if(totalPct!==100){
-    html+='<div class="tip-box tip-warn" style="margin-top:12px;"><strong>提示：</strong>已标明配料合计 '+Math.round(totalPct*100)/100+'%';
-    html+=totalPct<100?'，不足 100% 的部分未计入；未标明项不参与合计。':'，超过 100%，请检查输入。';
+    html+='<div class="tip-box tip-warn" style="margin-top:12px;"><strong>'+(__ingEn?'Note:':'提示：')+'</strong>'+(__ingEn?'Declared ingredients total ':'已标明配料合计 ')+Math.round(totalPct*100)/100+'%';
+    html+=__ingEn?(totalPct<100?', the portion below 100% is not counted; undeclared items are excluded from the total.':', which exceeds 100%; please check the input.'):(totalPct<100?'，不足 100% 的部分未计入；未标明项不参与合计。':'，超过 100%，请检查输入。');
     html+='</div>';
   }
   if(unknown.length>0){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>注意：</strong>有 '+unknown.length+' 个配料未标明添加量或明确为 0%，已按输入顺序排在已标明项之后；排序前请补充投料记录。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>'+(__ingEn?'Note:':'注意：')+'</strong>'+(__ingEn?(unknown.length+' ingredient(s) have no declared amount or are explicitly 0%; they are placed after the declared items in input order; supply the production record before sorting.'):('有 '+unknown.length+' 个配料未标明添加量或明确为 0%，已按输入顺序排在已标明项之后；排序前请补充投料记录。'))+'</div>';
   }
   if(minor.length>0&&minorMode==='end'&&sortMode==='desc'){
-    html+='<div class="tip-box tip-success" style="margin-top:8px;"><strong>说明：</strong>≤2% 配料（共 '+minor.length+' 个）已归入末尾，符合 GB 7718 允许≤2%配料不按递减顺序排列的例外；本结果仅为排序辅助，不构成合规结论。</div>';
+    html+='<div class="tip-box tip-success" style="margin-top:8px;"><strong>'+(__ingEn?'Note:':'说明：')+'</strong>'+(__ingEn?('The '+minor.length+' ingredient(s) at ≤2% are placed at the end, per the GB 7718 exemption that ingredients at 2% or less need not follow descending order; this result is a sorting aid only and is not a compliance conclusion.'):('≤2% 配料（共 '+minor.length+' 个）已归入末尾，符合 GB 7718 允许≤2%配料不按递减顺序排列的例外；本结果仅为排序辅助，不构成合规结论。'))+'</div>';
   }
   if(sortMode==='asc'&&minor.length>0){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>说明：</strong>递增模式已对全部明确数值统一升序，未使用≤2%末尾例外；该顺序不对应 GB 7718 的递减要求。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>'+(__ingEn?'Note:':'说明：')+'</strong>'+(__ingEn?'Ascending mode sorts all declared values in ascending order and does not use the ≤2% end-of-list exception; this order does not meet the GB 7718 descending requirement.':'递增模式已对全部明确数值统一升序，未使用≤2%末尾例外；该顺序不对应 GB 7718 的递减要求。')+'</div>';
   }
   if(expanded.length>0){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>复合配料：</strong>已列出括号内子成分，但未分配各自比例；请按投料记录补充，不能由本工具推测。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>'+(__ingEn?'Compound ingredient:':'复合配料：')+'</strong>'+(__ingEn?'The components inside the brackets are listed, but their proportions are not allocated; supply them from the production record — this tool must not infer them.':'已列出括号内子成分，但未分配各自比例；请按投料记录补充，不能由本工具推测。')+'</div>';
   }
   document.getElementById('result').innerHTML=html;
 }
 function copyResult(){
   var parsed=parseIngredients(document.getElementById('ingredients').value);
   var total=parsed.items.reduce(function(s,it){return s+(it.pct===null?0:it.pct);},0);
-  if(parsed.errors.length||!parsed.items.length||total>100){ToolBox.showToast('配料输入有误，请先修正并生成有效排序后再复制。','warning');return;}
+  if(parsed.errors.length||!parsed.items.length||total>100){ToolBox.showToast(__ingEn?'The ingredient input is invalid. Fix it and generate a valid sorted list before copying.':'配料输入有误，请先修正并生成有效排序后再复制。','warning');return;}
   var sortMode=document.getElementById('sortMode').value;
   var minorMode=document.getElementById('minorMode').value;
   var compoundMode=document.getElementById('compoundMode').value;
   var foodName=document.getElementById('foodName').value;
   var list=buildSorted(parsed.items,sortMode,minorMode);
-  var txt=(foodName?foodName+' 配料表：':'')+list.map(function(ing){return compoundDisplay(ing.name,compoundMode).text;}).join('、');
+  var txt=(foodName?foodName+(__ingEn?' Ingredient list: ':' 配料表：'):'')+list.map(function(ing){return compoundDisplay(ing.name,compoundMode).text;}).join(__ingEn?', ':'、');
   ToolBox.copyText(txt,i18nText('msg634'));
 }
 function addExample(){
-  var examples=[
+  var examplesZh=[
     '小麦粉, 55\n水, 20\n白砂糖, 10\n植物油, 8\n酵母, 2\n食盐, 1\n食用香精, 0.5',
     '鲜牛奶, 88\n白砂糖, 5\n脱脂奶粉, 3\n果葡糖浆, 2\n增稠剂(卡拉胶), 0.5\n乳化剂(单甘酯), 0.3\n食用香精, 0.2',
     '棕榈油, 40\n小麦粉, 30\n淀粉, 15\n食盐, 5\n谷氨酸钠, 3\n调味料(酱油粉), 2\n抗氧化剂(TBHQ), 0.1\n食用香精, 0.1'
   ];
+  var examplesEn=[
+    'Wheat flour, 55\nWater, 20\nWhite sugar, 10\nVegetable oil, 8\nYeast, 2\nSalt, 1\nFlavouring, 0.5',
+    'Whole milk, 88\nWhite sugar, 5\nSkim milk powder, 3\nHigh-fructose corn syrup, 2\nThickener (carrageenan), 0.5\nEmulsifier (monoglyceride), 0.3\nFlavouring, 0.2',
+    'Palm oil, 40\nWheat flour, 30\nStarch, 15\nSalt, 5\nMonosodium glutamate, 3\nSeasoning (soy sauce powder), 2\nAntioxidant (TBHQ), 0.1\nFlavouring, 0.1'
+  ];
+  var examples=__ingEn?examplesEn:examplesZh;
   var idx=Math.floor(Math.random()*examples.length);
   document.getElementById('ingredients').value=examples[idx];
   calc();

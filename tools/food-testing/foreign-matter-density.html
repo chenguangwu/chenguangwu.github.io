@@ -309,20 +309,23 @@ function updateFluid(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var rhoP=parseFloat(document.getElementById('particleDensity').value);
   var d=parseFloat(document.getElementById('diameter').value);
   var rhoF=parseFloat(document.getElementById('fluidDensity').value);
   var eta=parseFloat(document.getElementById('viscosity').value);
 
   if(!rhoP||!d||!rhoF||!eta||eta<=0){
-    const __h0='<p style="color:var(--text-muted);">请输入有效参数</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    const __h0='<p style="color:var(--text-muted);">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that the inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
     return;
   }
 
   var dM=d/1000;
   var g=9.81;
   var velocity=(dM*dM*g*(rhoP-rhoF))/(18*eta);
-  var direction=velocity>0?'沉降':'上浮';
+  var dirZh=velocity>0?'沉降':'上浮';
+  var dirEn=velocity>0?'settle':'rise';
+  var direction=en?dirEn:dirZh;
   var absV=Math.abs(velocity);
   var velocityMmS=absV*1000;
   var velocityCmMin=absV*100*60;
@@ -335,30 +338,30 @@ function calc(){
   var detectionDifficulty='';
   var grade='';
   if(absV<0.0001){
-    detectionDifficulty='极难沉降/上浮，悬浮在液体中，需使用过滤器或离心机分离';
+    detectionDifficulty=en?'Very hard to settle/rise; it stays suspended in the liquid and must be separated by filter or centrifuge':'极难沉降/上浮，悬浮在液体中，需使用过滤器或离心机分离';
     grade='grade-pass';
   }else if(absV<0.001){
-    detectionDifficulty='缓慢'+direction+'，需较长时间分离，建议辅助离心';
+    detectionDifficulty=en?('Slow '+dirEn+'; takes a long time to separate; centrifugation is recommended'):('缓慢'+dirZh+'，需较长时间分离，建议辅助离心');
     grade='grade-good';
   }else if(absV<0.01){
-    detectionDifficulty='中等'+direction+'速度，常规静置可分离';
+    detectionDifficulty=en?('Moderate '+dirEn+' speed; separation by standing is routine'):('中等'+dirZh+'速度，常规静置可分离');
     grade='grade-good';
   }else{
-    detectionDifficulty='快速'+direction+'，静置可快速分离';
+    detectionDifficulty=en?('Fast '+dirEn+'; separates quickly when left standing'):('快速'+dirZh+'，静置可快速分离');
     grade='grade-excellent';
   }
 
   var html='<div style="text-align:center;margin-bottom:16px;">';
-  html+='<div style="font-size:14px;color:var(--text-muted);">沉降/上浮速度</div>';
+  html+='<div style="font-size:14px;color:var(--text-muted);">'+(en?'Settling/rising velocity':'沉降/上浮速度')+'</div>';
   html+='<div style="font-size:32px;font-weight:700;color:var(--primary);margin:8px 0;">'+(velocityMmS.toFixed(4))+' <span style="font-size:16px;">mm/s</span></div>';
   html+='<span class="grade-tag '+grade+'">'+direction+'</span>';
   html+='</div>';
 
   html+='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+velocityMmS.toFixed(4)+'</div><div class="label">速度 mm/s</div></div>';
-  html+='<div class="data-card"><div class="num">'+velocityCmMin.toFixed(2)+'</div><div class="label">速度 cm/min</div></div>';
-  html+='<div class="data-card"><div class="num">'+(timeToSettle1cm===Infinity?'∞':timeToSettle1cm.toFixed(1))+'</div><div class="label">沉降1cm秒数</div></div>';
-  html+='<div class="data-card"><div class="num">'+reynolds.toFixed(4)+'</div><div class="label">雷诺数 Re</div></div>';
+  html+='<div class="data-card"><div class="num">'+velocityMmS.toFixed(4)+'</div><div class="label">'+(en?'Velocity (mm/s)':'速度 mm/s')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+velocityCmMin.toFixed(2)+'</div><div class="label">'+(en?'Velocity (cm/min)':'速度 cm/min')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+(timeToSettle1cm===Infinity?'∞':timeToSettle1cm.toFixed(1))+'</div><div class="label">'+(en?'Seconds to settle 1 cm':'沉降1cm秒数')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+reynolds.toFixed(4)+'</div><div class="label">'+(en?'Reynolds number Re':'雷诺数 Re')+'</div></div>';
   html+='</div>';
 
   html+='<div class="result-box" style="margin-top:12px;">';
@@ -367,20 +370,20 @@ function calc(){
   html+='</div>';
 
   html+='<div class="tip-box '+(stokesValid?'tip-success':'tip-warn')+'" style="margin-top:12px;">';
-  html+='<strong>分离评估：</strong>'+detectionDifficulty;
+  html+='<strong>'+(en?'Separation assessment:':'分离评估：')+'</strong>'+detectionDifficulty;
   if(!stokesValid){
-    html+='<br>雷诺数 Re='+reynolds.toFixed(4)+' > 0.2，斯托克斯定律为近似值，实际速度可能略有偏差。';
+    html+=en?('<br>Reynolds number Re='+reynolds.toFixed(4)+' > 0.2; Stokes\' law is approximate and the actual velocity may differ slightly.'):('<br>雷诺数 Re='+reynolds.toFixed(4)+' > 0.2，斯托克斯定律为近似值，实际速度可能略有偏差。');
   }
   html+='</div>';
 
   var particleName=document.getElementById('particleType');
   var fluidName=document.getElementById('fluidType');
   if(rhoP>rhoF){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">异物密度('+rhoP+') > 流体密度('+rhoF+')，异物向下<strong>沉降</strong>。建议底部排渣或底部金属检测。</div>';
+    html+=en?('<div class="tip-box tip-info" style="margin-top:8px;">Particle density ('+rhoP+') &gt; fluid density ('+rhoF+'); the particle <strong>settles</strong> downward. Bottom drainage or bottom metal detection is recommended.</div>'):('<div class="tip-box tip-info" style="margin-top:8px;">异物密度('+rhoP+') > 流体密度('+rhoF+')，异物向下<strong>沉降</strong>。建议底部排渣或底部金属检测。</div>');
   }else if(rhoP<rhoF){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">异物密度('+rhoP+') < 流体密度('+rhoF+')，异物向上<strong>上浮</strong>。建议表面撇除或溢流口拦截。</div>';
+    html+=en?('<div class="tip-box tip-info" style="margin-top:8px;">Particle density ('+rhoP+') &lt; fluid density ('+rhoF+'); the particle <strong>rises</strong> upward. Surface skimming or overflow interception is recommended.</div>'):('<div class="tip-box tip-info" style="margin-top:8px;">异物密度('+rhoP+') < 流体密度('+rhoF+')，异物向上<strong>上浮</strong>。建议表面撇除或溢流口拦截。</div>');
   }else{
-    html+='<div class="tip-box tip-warn" style="margin-top:8px;">异物密度与流体密度相近，异物<strong>悬浮</strong>，难以通过重力分离，需使用过滤或离心。</div>';
+    html+=en?('<div class="tip-box tip-warn" style="margin-top:8px;">Particle density is close to fluid density; the particle <strong>suspends</strong> and is hard to separate by gravity; filtration or centrifugation is required.</div>'):('<div class="tip-box tip-warn" style="margin-top:8px;">异物密度与流体密度相近，异物<strong>悬浮</strong>，难以通过重力分离，需使用过滤或离心。</div>');
   }
 
   const __g2=html;try{ if(typeof absV==='number'&&isFinite(absV)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:absV,unit:'',bands:[{"lo":0,"hi":0.0001,"label":{"zh":"极难分离","en":"Very hard"},"color":"#B91C1C"},{"lo":0.0001,"hi":0.001,"label":{"zh":"缓慢分离","en":"Slow"},"color":"#92400E"},{"lo":0.001,"hi":0.01,"label":{"zh":"中等速度","en":"Moderate"},"color":"#84CC16"},{"lo":0.01,"hi":null,"label":{"zh":"快速分离","en":"Fast"},"color":"#065F46"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
@@ -394,7 +397,8 @@ function copyResult(){
   var eta=parseFloat(document.getElementById('viscosity').value);
   var dM=d/1000;
   var velocity=(dM*dM*9.81*(rhoP-rhoF))/(18*eta);
-  ToolBox.copyText('沉降速度='+(velocity*1000).toFixed(4)+' mm/s', i18nText('msg472'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText((__en?'Settling velocity=':'沉降速度=')+(velocity*1000).toFixed(4)+' mm/s', i18nText('msg472'));
 }
 
 calc();

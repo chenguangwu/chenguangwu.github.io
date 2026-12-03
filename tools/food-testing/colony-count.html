@@ -301,9 +301,10 @@
 </div>
 <script>
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // LABCLR：核心测量值留空时不得给出分级/合格结论
 var __labReq=['d1p1','d1p2','dil1'];
-if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写平皿菌落数与稀释度</p>';return;}
+if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the plate counts and dilution':'请填写平皿菌落数与稀释度')+'</p>';return;}
 
   var isSolid=document.getElementById('sampleType').value==='solid';
   var dil1=parseFloat(document.getElementById('dil1').value);
@@ -329,63 +330,67 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
     var dilution=1/dil1;
     var nf=(n1+0.1*n2)*dilution;
     result=sumC/nf/inoculum;
-    method='两个稀释度均在30~300之间，按公式：N = ΣC / [('+n1+'+0.1×'+n2+') × 10⁻'+Math.log10(dil1)+'] = '+Math.round(result);
+    method=en?('Both dilutions are within 30–300; formula: N = ΣC / [('+n1+'+0.1×'+n2+') × 10⁻'+Math.log10(dil1)+'] = '+Math.round(result)):('两个稀释度均在30~300之间，按公式：N = ΣC / [('+n1+'+0.1×'+n2+') × 10⁻'+Math.log10(dil1)+'] = '+Math.round(result));
   }else if(d1InRange&&!d2InRange){
     result=d1Avg*dil1/inoculum;
-    method='仅第一稀释度在30~300之间，N = '+d1Avg+' × '+dil1+' = '+Math.round(result);
+    method=en?('Only the first dilution is within 30–300; N = '+d1Avg+' × '+dil1+' = '+Math.round(result)):('仅第一稀释度在30~300之间，N = '+d1Avg+' × '+dil1+' = '+Math.round(result));
   }else if(!d1InRange&&d2InRange){
     result=d2Avg*dil2/inoculum;
-    method='仅第二稀释度在30~300之间，N = '+d2Avg+' × '+dil2+' = '+Math.round(result);
+    method=en?('Only the second dilution is within 30–300; N = '+d2Avg+' × '+dil2+' = '+Math.round(result)):('仅第二稀释度在30~300之间，N = '+d2Avg+' × '+dil2+' = '+Math.round(result));
   }else if(!d1InRange&&!d2InRange&&d1Avg<30&&d2Avg<30){
     if(d1Avg>0){
       result=d1Avg*dil1/inoculum;
-      method='最低稀释度均<30，按第一稀释度估算：N ≈ '+Math.round(result)+'（估算值）';
+      method=en?('Both average counts are <30; estimate from the first dilution: N ≈ '+Math.round(result)+' (estimated)'):('最低稀释度均<30，按第一稀释度估算：N ≈ '+Math.round(result)+'（估算值）');
     }else{
       result=0;
-      method='所有平皿均无菌落生长，报告为 <10 '+unit;
+      method=en?('No colonies grew on any plate; report as <10 '+unit):('所有平皿均无菌落生长，报告为 <10 '+unit);
     }
   }else if(d1Avg>300&&d2Avg>300){
     result=d2Avg*dil2/inoculum;
-    method='最高稀释度均>300，按第二稀释度估算：N ≈ '+Math.round(result)+'（估算值，多不可计）';
+    method=en?('Both average counts are >300; estimate from the second dilution: N ≈ '+Math.round(result)+' (estimated, TNTC)'):('最高稀释度均>300，按第二稀释度估算：N ≈ '+Math.round(result)+'（估算值，多不可计）');
   }else{
     if(d1Avg>=30){
       result=d1Avg*dil1/inoculum;
-      method='按第一稀释度计算：N = '+d1Avg+' × '+dil1+' = '+Math.round(result);
+      method=en?('Calculated from the first dilution: N = '+d1Avg+' × '+dil1+' = '+Math.round(result)):('按第一稀释度计算：N = '+d1Avg+' × '+dil1+' = '+Math.round(result));
     }else{
       result=d2Avg*dil2/inoculum;
-      method='按第二稀释度计算：N = '+d2Avg+' × '+dil2+' = '+Math.round(result);
+      method=en?('Calculated from the second dilution: N = '+d2Avg+' × '+dil2+' = '+Math.round(result)):('按第二稀释度计算：N = '+d2Avg+' × '+dil2+' = '+Math.round(result));
     }
   }
 
   var resultStr=formatCFU(result);
-  var reportDate=new Date().toLocaleDateString('zh-CN');
+  var reportDate=new Date().toLocaleDateString(en?'en-US':'zh-CN');
 
   var html='<div class="result-box" style="border:2px solid var(--primary);">';
-  html+='<h3 style="text-align:center;margin-bottom:12px;">菌落总数检测报告</h3>';
-  html+='<p style="font-size:13px;">报告日期：'+reportDate+'</p>';
-  html+='<p style="font-size:13px;">样品类型：'+(isSolid?'固体':'液体')+'</p>';
-  html+='<p style="font-size:13px;">接种量：'+inoculum+' mL</p>';
+  html+='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Total viable count test report':'菌落总数检测报告')+'</h3>';
+  html+='<p style="font-size:13px;">'+(en?'Report date: ':'报告日期：')+reportDate+'</p>';
+  html+='<p style="font-size:13px;">'+(en?'Sample type: ':'样品类型：')+(isSolid?(en?'Solid':'固体'):(en?'Liquid':'液体'))+'</p>';
+  html+='<p style="font-size:13px;">'+(en?'Inoculum: ':'接种量：')+inoculum+' mL</p>';
   html+='</div>';
 
   html+='<table style="width:100%;margin:12px 0;font-size:12px;">';
-  html+='<thead><tr><th>稀释度</th><th>平皿1</th><th>平皿2</th><th>平均</th><th>范围判定</th></tr></thead>';
+  html+='<thead><tr><th>'+(en?'Dilution':'稀释度')+'</th><th>'+(en?'Plate 1':'平皿1')+'</th><th>'+(en?'Plate 2':'平皿2')+'</th><th>'+(en?'Average':'平均')+'</th><th>'+(en?'Range check':'范围判定')+'</th></tr></thead>';
   html+='<tbody>';
   html+='<tr><td>10⁻'+Math.log10(dil1)+'</td><td>'+d1p1+'</td><td>'+d1p2+'</td><td>'+d1Avg+'</td><td>'+(d1InRange?'✓ 30~300':(d1Avg<30?'<30':'>300'))+'</td></tr>';
   html+='<tr><td>10⁻'+Math.log10(dil2)+'</td><td>'+d2p1+'</td><td>'+d2p2+'</td><td>'+d2Avg+'</td><td>'+(d2InRange?'✓ 30~300':(d2Avg<30?'<30':'>300'))+'</td></tr>';
   html+='</tbody></table>';
 
   html+='<div style="text-align:center;margin:16px 0;padding:16px;background:var(--result-bg);border-radius:12px;">';
-  html+='<div style="font-size:14px;color:var(--text-muted);">菌落总数</div>';
+  html+='<div style="font-size:14px;color:var(--text-muted);">'+(en?'Total viable count':'菌落总数')+'</div>';
   html+='<div style="font-size:32px;font-weight:700;color:var(--primary);margin:8px 0;">'+resultStr+'</div>';
   html+='<div style="font-size:13px;color:var(--text-secondary);">'+unit+'</div>';
   html+='</div>';
 
   html+='<div class="tip-box tip-info" style="margin-top:12px;">';
-  html+='<strong>计算方法：</strong>'+method;
+  html+='<strong>'+(en?'Method:':'计算方法：')+'</strong>'+method;
   html+='</div>';
 
   html+='<div class="tip-box tip-warn" style="margin-top:8px;">';
-  html+='<strong>报告格式：</strong>结果保留两位有效数字，第三位四舍六入五留双。如结果&lt;10，报告为"&lt;10 '+unit+'"。';
+  if(en){
+    html+='<strong>Report format:</strong> The result keeps two significant digits, rounded per round-half-to-even. If the result &lt;10, report as "&lt;10 '+unit+'".';
+  }else{
+    html+='<strong>报告格式：</strong>结果保留两位有效数字，第三位四舍六入五留双。如结果&lt;10，报告为"&lt;10 '+unit+'"。';
+  }
   html+='</div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
