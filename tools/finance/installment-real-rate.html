@@ -540,12 +540,15 @@ function __installment_real_rateExport(){
     function f2(x){ return (Math.round(x*100)/100).toFixed(2); }
     var lines=[ '期数,本金部分,手续费,本期还款' ];
     // 尾期吸收本金/手续费的两位小数舍入余数，保证逐期相加与合计行一致。
-    var lastPrin=L.P - L.principalPer*(L.n-1);
-    var lastFee=L.totalFee - L.fee*(L.n-1);
+    // 先按分位固定每期值，尾期吸收分位余数；否则 100 元/3 期会逐期 33.33、合计 99.99。
+    var prinPer=Math.round(L.principalPer*100)/100;
+    var feePer=Math.round(L.fee*100)/100;
+    var lastPrin=Math.round((L.P - prinPer*(L.n-1))*100)/100;
+    var lastFee=Math.round((L.totalFee - feePer*(L.n-1))*100)/100;
     for(var t=1;t<=L.n;t++){
         var isLast=t===L.n;
-        var prin=isLast?lastPrin:L.principalPer;
-        var fee=isLast?lastFee:L.fee;
+        var prin=isLast?lastPrin:prinPer;
+        var fee=isLast?lastFee:feePer;
         var pmt=prin+fee;
         lines.push([t, f2(prin), f2(fee), f2(pmt)].join(','));
     }
