@@ -288,12 +288,14 @@ function saveState(){
 }
 
 function classify(score){
-  if(score <= 7) return {level:'轻度症状（本页分层）', cls:'grade-excellent'};
-  if(score <= 19) return {level:'中度症状（本页分层）', cls:'grade-pass'};
-  return {level:'重度症状（本页分层）', cls:'grade-fail'};
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  if(score <= 7) return {level:en?'Mild symptoms (tier on this page)':'轻度症状（本页分层）', cls:'grade-excellent'};
+  if(score <= 19) return {level:en?'Moderate symptoms (tier on this page)':'中度症状（本页分层）', cls:'grade-pass'};
+  return {level:en?'Severe symptoms (tier on this page)':'重度症状（本页分层）', cls:'grade-fail'};
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   let score = 0, answered = 0;
   for(let i=0;i<7;i++){
     const raw = String(document.getElementById('q'+i).value).trim();
@@ -301,22 +303,22 @@ function calc(){
     score += parseInt(raw, 10); answered++;
   }
   if(answered < 7){
-    document.getElementById('result').innerHTML='<p style="color:var(--warning);">请完成 7 个症状问题后再计算；当前 '+answered+'/7 题已作答，未作答不按 0 分处理。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--warning);">'+(en?'Please answer all 7 symptom questions before scoring; currently '+answered+'/7 answered, unanswered items are not scored as 0.':'请完成 7 个症状问题后再计算；当前 '+answered+'/7 题已作答，未作答不按 0 分处理。')+'</p>';
     return;
   }
   const c = classify(score);
   saveState();
   const qolRaw=String(document.getElementById('qol').value).trim();
-  const qolText=qolRaw===''?'未作答':'QoL '+qolRaw+' 分（不计入 IPSS 总分）';
+  const qolText=qolRaw===''?(en?'Not answered':'未作答'):'QoL '+qolRaw+' '+(en?'points (not counted in IPSS total)':'分（不计入 IPSS 总分）');
   let note;
-  if(score<=7) note='本页分层为轻度（0–7），不能替代临床诊断；是否干预取决于症状困扰、并发症与患者意愿。';
-  else if(score<=19) note='本页分层为中度（8–19），建议专科评估症状、尿流率、残余尿与并发症；具体治疗由医生决定。';
-  else note='本页分层为重度（20–35），建议专科评估；本页不提供具体药物或手术建议。';
+  if(score<=7) note=en?'This page tier is mild (0–7); it cannot replace clinical diagnosis; intervention depends on symptom bother, complications and patient preference.':'本页分层为轻度（0–7），不能替代临床诊断；是否干预取决于症状困扰、并发症与患者意愿。';
+  else if(score<=19) note=en?'This page tier is moderate (8–19); specialist assessment of symptoms, flow rate, residual urine and complications is advised; specific treatment is decided by the physician.':'本页分层为中度（8–19），建议专科评估症状、尿流率、残余尿与并发症；具体治疗由医生决定。';
+  else note=en?'This page tier is severe (20–35); specialist assessment advised; this page gives no specific medication or surgery advice.':'本页分层为重度（20–35），建议专科评估；本页不提供具体药物或手术建议。';
   const __g2=`
-    <p>IPSS 总分：<strong style="font-size:20px;">${score}</strong> 分（0-35 分）</p>
-    <p>症状程度：<span class="grade-tag ${c.cls}">${c.level}</span></p>
+    <p>${en?'IPSS total: ':'IPSS 总分：'}<strong style="font-size:20px;">${score}</strong> ${en?'points (0–35)':'分（0-35 分）'}</p>
+    <p>${en?'Symptom level: ':'症状程度：'}<span class="grade-tag ${c.cls}">${c.level}</span></p>
     <p style="font-size:13px;color:var(--text-light)">${note}</p>
-    <p style="font-size:13px;color:var(--text-light)">生活质量：${qolText}</p>
+    <p style="font-size:13px;color:var(--text-light)">${en?'Quality of life: ':'生活质量：'}${qolText}</p>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
