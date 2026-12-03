@@ -266,7 +266,7 @@ function convert(){
   const text = document.getElementById('input').value;
   const results = document.getElementById('results');
   const EN = /(?:^|[?&])lang=en/i.test(location.search);
-  if(!text){ window.__ceFormats=[]; document.getElementById('byteViewBox').innerHTML=''; results.innerHTML='<p style="color:var(--text-muted);">'+(EN?'Please enter text':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter text":"请输入文本"))+'</p>'; return; }
+  if(!text){ window.__ceFormats=[]; document.getElementById('byteViewBox').innerHTML=''; results.innerHTML='<p style="color:var(--text-muted);">'+(EN?'Please enter text':((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Enter text":"请输入文本"))+'</p>'; return; }
   const bytes = new TextEncoder().encode(text);
   const codePoints = [];
   for(const ch of text) codePoints.push(ch.codePointAt(0));
@@ -277,7 +277,7 @@ function convert(){
       // 含非 ASCII 时逐点标注 U+XXXX，不再与下一行 UTF-8 字节重复、也不误标 "多字节序列"。
       if(codePoints.every(cp => cp <= 0x7F)) return codePoints.join(' ');
       return codePoints.map(cp => cp <= 0x7F ? String(cp) :
-        ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Non-ASCII(U+':'非ASCII(U+') + cp.toString(16).toUpperCase().padStart(4,'0') + ')').join(' ');
+        ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?'Non-ASCII(U+':'非ASCII(U+') + cp.toString(16).toUpperCase().padStart(4,'0') + ')').join(' ');
     })()],
     [(EN?'Unicode code point':'Unicode 码点'), codePoints.map(cp => 'U+' + cp.toString(16).toUpperCase().padStart(4,'0')).join(' ')],
     ['UTF-8 Bytes', Array.from(bytes).map(b => b).join(' ')],
@@ -337,14 +337,14 @@ function convert(){
 
   let html = '';
   for(const [name, val] of formats){
-    html += `<div class="format-card"><div class="name">${name}</div><div class="val">${escapeHtml(val)}</div><button type="button" class="btn success" style="padding:4px 10px;font-size:12px;">${EN?'Copy':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy":"复制")}</button></div>`;
+    html += `<div class="format-card"><div class="name">${name}</div><div class="val">${escapeHtml(val)}</div><button type="button" class="btn success" style="padding:4px 10px;font-size:12px;">${EN?'Copy':((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Copy":"复制")}</button></div>`;
   }
   results.innerHTML=html;
   __renderByteView(text, bytes);
   results.querySelectorAll('button').forEach((btn, i) => {
     btn.onclick = () => {
       __ceWriteText(formats[i][1], function(){
-        btn.textContent = '✅'; setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Copy":"复制"), 1500);
+        btn.textContent = '✅'; setTimeout(() => btn.textContent = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Copy":"复制"), 1500);
       });
     };
   });
@@ -354,7 +354,7 @@ function __ceCopyFallback(text, btn){
   var t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select();
   var ok=false; try{ ok=!!document.execCommand('copy'); }catch(e){ ok=false; }
   document.body.removeChild(t);
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
   if(ok&&btn){ btn.textContent='✅'; setTimeout(()=>btn.textContent=en?"Copy":"复制",1500); }
   else if(!ok){ alert(en?'Copy failed, please select and copy manually':'复制失败，请手动选择复制'); }
 }
@@ -374,7 +374,7 @@ function escapeHtml(s){
 function __renderByteView(text, bytes){
   var box = document.getElementById('byteViewBox');
   if(!box) return;
-  var en=/(?:^|[?&])lang=en/i.test(location.search); try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+  var en=/(?:^|[?&])lang=en/i.test(location.search); try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')); }catch(e){}
   var MAX=64, chars=[...text], trunc=chars.length>MAX;
   if(trunc) chars=chars.slice(0,MAX);
   var bi=0;
@@ -416,7 +416,7 @@ function copyAll(){
   const vals = document.querySelectorAll('.format-card .val');
   if(!vals.length) return;
   const text = Array.from(vals).map(v => v.previousElementSibling.textContent + ': ' + v.textContent).join('\n');
-  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
   __ceWriteText(text, function(){ alert(en?"Copied all results":"已复制全部结果"); });
 }
 
@@ -517,7 +517,7 @@ function __char_encoderExtras(){
     if(!keys.length) return;
     var res=__char_encoderResText();
     if(!res) return;
-    var en=TBKit.util.isEn();
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__char_encoder_last<1000) return;
@@ -540,7 +540,7 @@ function __char_encoderExtras(){
 }
 function __char_encoderExport(){
     if (typeof TBKit === 'undefined' || !TBKit.util || !TBKit.util.exportCsv) return;
-    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var en=(TBKit.util&&TBKit.util.isEn)?(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')):false;
     var formats=window.__ceFormats||[];
     var rows=formats.map(function(f){ return [String(f[0]==null?'':f[0]), String(f[1]==null?'':f[1])]; });
     if(!rows.length){
@@ -629,7 +629,7 @@ else document.addEventListener('DOMContentLoaded', __char_encoderBoot);
     var btns=bar.querySelectorAll('.tbk-tab');
     if(!btns||!btns.length) return;
     var en=false;
-    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')); }catch(e){}
     if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
     for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
     function show(pane){
