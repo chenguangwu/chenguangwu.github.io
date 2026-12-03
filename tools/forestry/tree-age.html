@@ -249,29 +249,31 @@
 </div>
 <script>
 var HK='tree_age_history';
-var SPECIES=[{name:'杉木',growth:1.0,icon:'🌲'},{name:'杨树',growth:1.8,icon:'🌳'},{name:'马尾松',growth:0.8,icon:'🌲'},{name:'桉树',growth:2.5,icon:'🌲'},{name:'栎类',growth:0.5,icon:'🌳'},{name:'樟树',growth:0.7,icon:'🌳'},{name:'银杏',growth:0.4,icon:'🍂'},{name:'松树',growth:0.7,icon:'🌲'},{name:'柏树',growth:0.6,icon:'🌲'}];
+var SPECIES=[{name:'杉木',nameEn:'Chinese fir',growth:1.0,icon:'🌲'},{name:'杨树',nameEn:'Poplar',growth:1.8,icon:'🌳'},{name:'马尾松',nameEn:'Masson pine',growth:0.8,icon:'🌲'},{name:'桉树',nameEn:'Eucalyptus',growth:2.5,icon:'🌲'},{name:'栎类',nameEn:'Oak',growth:0.5,icon:'🌳'},{name:'樟树',nameEn:'Camphor tree',growth:0.7,icon:'🌳'},{name:'银杏',nameEn:'Ginkgo',growth:0.4,icon:'🍂'},{name:'松树',nameEn:'Pine',growth:0.7,icon:'🌲'},{name:'柏树',nameEn:'Cypress',growth:0.6,icon:'🌲'}];
+function __taEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}return /^en/i.test(document.documentElement.lang||'');}
 var curSpecies=0;
 function $(id){return document.getElementById(id);}
 function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i){var T=['calc','guide','ref','history'];b.classList.toggle('active',T[i]===t);});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});$('tab-'+t).classList.add('active');if(t==='history')renderHistory();}
-function renderSpecies(){const __g1=SPECIES.map(function(s,i){return '<div class="species-btn '+(i===curSpecies?'active':'')+'" onclick="selectSpecies('+i+')">'+s.icon+'<br>'+s.name+'</div>';}).join('');$('speciesGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+function renderSpecies(){var en=__taEn();const __g1=SPECIES.map(function(s,i){return '<div class="species-btn '+(i===curSpecies?'active':'')+'" onclick="selectSpecies('+i+')">'+s.icon+'<br>'+(en?(s.nameEn||s.name):s.name)+'</div>';}).join('');$('speciesGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function selectSpecies(i){curSpecies=i;$('growthPerYear').value=SPECIES[i].growth;renderSpecies();calc();}
 function calc(){
+var en=__taEn();
 var dbh=Number(String($('dbh').value).trim());var h=Number(String($('height').value).trim());var g=Number(String($('growthPerYear').value).trim());var seedRaw=$('seedlingAge').value.trim();var seed=Number(seedRaw);var adj=$('considerSite').checked?1.15:1.0;
-if(!isFinite(dbh)||dbh<=0){$('result').innerHTML='<div class="error">请输入有效胸径</div>';$('chartWrap').style.display='none';return;}
-if(!isFinite(g)||g<=0){$('result').innerHTML='<div class="error">请输入大于 0 的年均胸径生长量</div>';$('chartWrap').style.display='none';return;}
-if(seedRaw===''||!isFinite(seed)||seed<0||!Number.isInteger(seed)){$('result').innerHTML='<div class="error">苗龄须为 ≥0 的整数</div>';$('chartWrap').style.display='none';return;}
+if(!isFinite(dbh)||dbh<=0){$('result').innerHTML='<div class="error">'+(en?'Please enter a valid DBH':'请输入有效胸径')+'</div>';$('chartWrap').style.display='none';return;}
+if(!isFinite(g)||g<=0){$('result').innerHTML='<div class="error">'+(en?'Enter a mean annual breast diameter growth greater than 0':'请输入大于 0 的年均胸径生长量')+'</div>';$('chartWrap').style.display='none';return;}
+if(seedRaw===''||!isFinite(seed)||seed<0||!Number.isInteger(seed)){$('result').innerHTML='<div class="error">'+(en?'Seedling age must be an integer ≥0':'苗龄须为 ≥0 的整数')+'</div>';$('chartWrap').style.display='none';return;}
 // 地位级修正作用于生长量：好地生长更快，同胸径树龄更小（adj>1 使估算值减小）
 var gEff=g*adj;
 var ageSimple=Math.round(dbh/gEff+seed);var ageLow=Math.round(dbh/(gEff*1.3)+seed);var ageHigh=Math.round(dbh/(gEff*0.7)+seed);
-var stage=ageSimple<10?'幼龄林':ageSimple<20?'中龄林':ageSimple<35?'近熟林':ageSimple<50?'成熟林':'过熟林';
-const __g3='<h3 style="text-align:center;margin-bottom:12px;">🔮 树龄估算结果</h3>'+
+var stage=ageSimple<10?(en?'Young stand':'幼龄林'):ageSimple<20?(en?'Middle-aged stand':'中龄林'):ageSimple<35?(en?'Near-mature stand':'近熟林'):ageSimple<50?(en?'Mature stand':'成熟林'):(en?'Over-mature stand':'过熟林');
+const __g3='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'🔮 Tree age estimate':'🔮 树龄估算结果')+'</h3>'+
 '<div class="data-grid">'+
-'<div class="data-card"><div class="num">'+ageSimple+'</div><div class="label">估算树龄(年)</div></div>'+
-'<div class="data-card"><div class="num">'+ageLow+'-'+ageHigh+'</div><div class="label">区间(年)</div></div>'+
-'<div class="data-card"><div class="num">'+stage+'</div><div class="label">生长阶段</div></div>'+
-'<div class="data-card"><div class="num">'+(g*adj).toFixed(2)+'</div><div class="label">年均生长</div></div>'+
+'<div class="data-card"><div class="num">'+ageSimple+'</div><div class="label">'+(en?'Estimated age (yr)':'估算树龄(年)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+ageLow+'-'+ageHigh+'</div><div class="label">'+(en?'Range (yr)':'区间(年)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+stage+'</div><div class="label">'+(en?'Growth stage':'生长阶段')+'</div></div>'+
+'<div class="data-card"><div class="num">'+(g*adj).toFixed(2)+'</div><div class="label">'+(en?'Annual growth':'年均生长')+'</div></div>'+
 '</div>'+
-'<div class="tip-box tip-success" style="margin-top:12px;">💡 区间按实际生长量为基准的 0.7–1.3 倍反算（约为 −23%~+43%），并非固定 ±20%；树高 '+h+' m 仅作记录、不参与计算。生长阶段阈值为通用参考，须按树种与经营目标核对。</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+'<div class="tip-box tip-success" style="margin-top:12px;">'+(en?'💡 The range is back-calculated at 0.7–1.3 times the actual growth (about −23% to +43%), not a fixed ±20%; the tree height of '+h+' m is recorded only and is not used in the calculation. The growth-stage thresholds are general references and must be checked against the species and management objectives.':'💡 区间按实际生长量为基准的 0.7–1.3 倍反算（约为 −23%~+43%），并非固定 ±20%；树高 '+h+' m 仅作记录、不参与计算。生长阶段阈值为通用参考，须按树种与经营目标核对。')+'</div>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(ageSimple,dbh,gEff,seed);
 }
 function drawChart(age,dbh,g,seed){
@@ -286,9 +288,9 @@ ctx.fillStyle='#B23A08';ctx.beginPath();ctx.arc(pad.left+cw*age/years,pad.top+ch
 ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText(en?'Tree age (yr)':'树龄(年)',pad.left+cw/2,H-8);
 window.__tbRedraw=function(){drawChart(age,dbh,g,seed);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),species:SPECIES[curSpecies].name,si:curSpecies,dbh:$('dbh').value,h:$('height').value,g:$('growthPerYear').value,seed:$('seedlingAge').value,site:$('considerSite').checked};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
+function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),species:__taEn()?(SPECIES[curSpecies].nameEn||SPECIES[curSpecies].name):SPECIES[curSpecies].name,si:curSpecies,dbh:$('dbh').value,h:$('height').value,g:$('growthPerYear').value,seed:$('seedlingAge').value,site:$('considerSite').checked};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
-function renderHistory(){var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">暂无历史</div>';return;}const __g5=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+r.species+' Φ'+r.dbh+'cm</div></div>';}).join('');$('historyList').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));}
+function renderHistory(){var en=__taEn();var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">'+(en?'No history yet':'暂无历史')+'</div>';return;}const __g5=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+r.species+' Φ'+r.dbh+'cm</div></div>';}).join('');$('historyList').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));}
 function loadHistory(i){var r=getHistory()[i];if(!r)return;switchTab('calc');if(typeof r.si==='number'&&SPECIES[r.si]){curSpecies=r.si;renderSpecies();}if(r.dbh!==undefined)$('dbh').value=r.dbh;if(r.h!==undefined)$('height').value=r.h;if(r.g!==undefined)$('growthPerYear').value=r.g;if(r.seed!==undefined)$('seedlingAge').value=r.seed;if(r.site!==undefined)$('considerSite').checked=!!r.site;calc();}
 function clearHistory(){if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear?":"清空?"))){localStorage.removeItem(HK);renderHistory();}}
 function resetForm(){curSpecies=0;renderSpecies();$('dbh').value=20;$('height').value=12;$('growthPerYear').value=0.8;$('seedlingAge').value=2;$('considerSite').checked=false;calc();}

@@ -256,8 +256,9 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __en=__tvEn();
+  var __TPL=__en?'Please fill in "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__en?"<p style=\"color:var(--danger)\">⚠ \"%s\" is the denominator of this calculation and cannot be 0.</p>":"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['dbh', 'height', 'formFactor', 'quantity', 'density'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -299,7 +300,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __en?"<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required, otherwise the calculation is meaningless.</p>":"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -309,11 +310,12 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 var HK='tree_volume_history';
-var FORMULAS=[{id:'binary',name:'二元材积'},{id:'unary',name:'一元材积'},{id:'form',name:'实验形数'},{id:'avg',name:'平均形数'}];
+var FORMULAS=[{id:'binary',name:'二元材积',nameEn:'Two-entry volume'},{id:'unary',name:'一元材积',nameEn:'One-entry volume'},{id:'form',name:'实验形数',nameEn:'Experimental form factor'},{id:'avg',name:'平均形数',nameEn:'Mean form factor'}];
+function __tvEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}return /^en/i.test(document.documentElement.lang||'');}
 var curFormula=2;
 function $(id){return document.getElementById(id);}
 function switchTab(t){document.querySelectorAll('.tab-btn').forEach(function(b,i){var T=['calc','guide','ref','history'];b.classList.toggle('active',T[i]===t);});document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});$('tab-'+t).classList.add('active');if(t==='history')renderHistory();}
-function renderFormulas(){const __g1=FORMULAS.map(function(f,i){return '<div class="formula-tab '+(i===curFormula?'active':'')+'" onclick="selectFormula('+i+')">'+f.name+'</div>';}).join('');$('formulaTabs').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+function renderFormulas(){var en=__tvEn();const __g1=FORMULAS.map(function(f,i){return '<div class="formula-tab '+(i===curFormula?'active':'')+'" onclick="selectFormula('+i+')">'+(en?(f.nameEn||f.name):f.name)+'</div>';}).join('');$('formulaTabs').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function selectFormula(i){curFormula=i;renderFormulas();calc();}
 function setFormFactor(){$('formFactor').value=$('species').value;calc();}
 // 一元/二元材积：通用示例式（非地方树种材积表，树种选择仅影响形数法）
@@ -323,30 +325,31 @@ function formVol(D,H,f){var g=0.00007854*D*D;return g*(H+3)*f;}
 function avgVol(D,H,f){var g=0.00007854*D*D;return g*H*f;}
 function invalid(msg){$('result').innerHTML='<div class="error">'+msg+'</div>';$('chartWrap').style.display='none';}
 function calc(){
-  var __ig=__tbInputGuard(['dbh', 'height', 'formFactor', 'quantity', 'density'],["胸径(cm)", "树高(m)", "形数", "数量(株)", "基本密度(t/m³)"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));$('chartWrap').style.display='none';return;}
+var en=__tvEn();
+  var __ig=__tbInputGuard(['dbh', 'height', 'formFactor', 'quantity', 'density'],en?["DBH (cm)", "Tree height (m)", "Form factor", "Number of trees", "Basic density (t/m³)"]:["胸径(cm)", "树高(m)", "形数", "数量(株)", "基本密度(t/m³)"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));$('chartWrap').style.display='none';return;}
 var D=parseFloat($('dbh').value)||0;var H=Number(String($('height').value).trim());var f=Number(String($('formFactor').value).trim());
 var qRaw=Number($('quantity').value);var dRaw=parseFloat($('density').value);
-if(!isFinite(D)||D<=0){invalid('请输入大于 0 的胸径');return;}
-if(!isFinite(H)||H<=0){invalid('请输入大于 0 的树高（多公式对比需要使用树高）');return;}
-if(!isFinite(f)||f<0.1||f>0.6){invalid('形数须在 0.1–0.6 之间，请按树种查表填写');return;}
-if(!isFinite(qRaw)||!Number.isInteger(qRaw)||qRaw<1){invalid('数量需为 ≥1 的整数（株）');return;}
-if(!isFinite(dRaw)||dRaw<0.2||dRaw>1.2){invalid('基本密度需在 0.2–1.2 t/m³ 之间');return;}
+if(!isFinite(D)||D<=0){invalid(en?'Please enter a DBH greater than 0':'请输入大于 0 的胸径');return;}
+if(!isFinite(H)||H<=0){invalid(en?'Please enter a tree height greater than 0 (the multi-formula comparison requires height)':'请输入大于 0 的树高（多公式对比需要使用树高）');return;}
+if(!isFinite(f)||f<0.1||f>0.6){invalid(en?'The form factor must be between 0.1–0.6; look it up from the species table':'形数须在 0.1–0.6 之间，请按树种查表填写');return;}
+if(!isFinite(qRaw)||!Number.isInteger(qRaw)||qRaw<1){invalid(en?'The count must be an integer ≥1 (trees)':'数量需为 ≥1 的整数（株）');return;}
+if(!isFinite(dRaw)||dRaw<0.2||dRaw>1.2){invalid(en?'The basic density must be between 0.2–1.2 t/m³':'基本密度需在 0.2–1.2 t/m³ 之间');return;}
 var q=qRaw,dens=dRaw;
 var v;if(curFormula===0)v=binaryVol(D,H);else if(curFormula===1)v=unaryVol(D);else if(curFormula===2)v=formVol(D,H,f);else v=avgVol(D,H,f);
 var total=v*q;
-const __g4='<h3 style="text-align:center;margin-bottom:12px;">⚖️ 单株材积计算结果</h3>'+
+const __g4='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'⚖️ Single-tree volume result':'⚖️ 单株材积计算结果')+'</h3>'+
 '<div class="data-grid">'+
-'<div class="data-card"><div class="num">'+v.toFixed(4)+'</div><div class="label">单株材积(m³)</div></div>'+
-'<div class="data-card"><div class="num">'+total.toFixed(3)+'</div><div class="label">总材积(m³)</div></div>'+
-'<div class="data-card"><div class="num">'+Math.round(total*dens*1000)+'</div><div class="label">总估重(kg)</div></div>'+
-'<div class="data-card"><div class="num">'+(total*1000).toFixed(0)+'</div><div class="label">总立木升数(L)</div></div>'+
+'<div class="data-card"><div class="num">'+v.toFixed(4)+'</div><div class="label">'+(en?'Volume per tree (m³)':'单株材积(m³)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+total.toFixed(3)+'</div><div class="label">'+(en?'Total volume (m³)':'总材积(m³)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+Math.round(total*dens*1000)+'</div><div class="label">'+(en?'Total est. weight (kg)':'总估重(kg)')+'</div></div>'+
+'<div class="data-card"><div class="num">'+(total*1000).toFixed(0)+'</div><div class="label">'+(en?'Total standing volume (L)':'总立木升数(L)')+'</div></div>'+
 '</div>'+
-'<div class="ref-card" style="margin-top:12px;"><h4>📊 多公式对比</h4>'+
-'<table><tr><th>公式</th><th>材积(m³)</th><th>相对值</th></tr>'+
-'<tr'+(curFormula===0?' style="color:var(--primary);font-weight:bold;"':'')+'><td>二元材积</td><td>'+binaryVol(D,H).toFixed(4)+'</td><td>100%</td></tr>'+
-'<tr'+(curFormula===1?' style="color:var(--primary);font-weight:bold;"':'')+'><td>一元材积</td><td>'+unaryVol(D).toFixed(4)+'</td><td>'+(unaryVol(D)/binaryVol(D,H)*100).toFixed(0)+'%</td></tr>'+
-'<tr'+(curFormula===2?' style="color:var(--primary);font-weight:bold;"':'')+'><td>实验形数</td><td>'+formVol(D,H,f).toFixed(4)+'</td><td>'+(formVol(D,H,f)/binaryVol(D,H)*100).toFixed(0)+'%</td></tr>'+
-'<tr'+(curFormula===3?' style="color:var(--primary);font-weight:bold;"':'')+'><td>平均形数</td><td>'+avgVol(D,H,f).toFixed(4)+'</td><td>'+(avgVol(D,H,f)/binaryVol(D,H)*100).toFixed(0)+'%</td></tr>'+
+'<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'📊 Multi-formula comparison':'📊 多公式对比')+'</h4>'+
+'<table><tr><th>'+(en?'Formula':'公式')+'</th><th>'+(en?'Volume (m³)':'材积(m³)')+'</th><th>'+(en?'Relative':'相对值')+'</th></tr>'+
+'<tr'+(curFormula===0?' style="color:var(--primary);font-weight:bold;"':'')+'><td>'+FORMULAS[0][en?'nameEn':'name']+'</td><td>'+binaryVol(D,H).toFixed(4)+'</td><td>100%</td></tr>'+
+'<tr'+(curFormula===1?' style="color:var(--primary);font-weight:bold;"':'')+'><td>'+FORMULAS[1][en?'nameEn':'name']+'</td><td>'+unaryVol(D).toFixed(4)+'</td><td>'+(unaryVol(D)/binaryVol(D,H)*100).toFixed(0)+'%</td></tr>'+
+'<tr'+(curFormula===2?' style="color:var(--primary);font-weight:bold;"':'')+'><td>'+FORMULAS[2][en?'nameEn':'name']+'</td><td>'+formVol(D,H,f).toFixed(4)+'</td><td>'+(formVol(D,H,f)/binaryVol(D,H)*100).toFixed(0)+'%</td></tr>'+
+'<tr'+(curFormula===3?' style="color:var(--primary);font-weight:bold;"':'')+'><td>'+FORMULAS[3][en?'nameEn':'name']+'</td><td>'+avgVol(D,H,f).toFixed(4)+'</td><td>'+(avgVol(D,H,f)/binaryVol(D,H)*100).toFixed(0)+'%</td></tr>'+
 '</table></div>';$('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 $('chartWrap').style.display='block';drawChart(D,H,f);
 }
@@ -367,9 +370,9 @@ var fname=en?['Binary volume','Unary volume','Experimental form factor','Mean fo
 ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.textAlign='center';ctx.fillText(en?'DBH (cm) - volume curve ('+fname+', m³)':'胸径(cm) - 材积曲线（'+fname+'，m³）',pad.left+cw/2,canvasH-8);
 window.__tbRedraw=function(){drawChart(D,H,f);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),d:$('dbh').value,h:$('height').value,f:FORMULAS[curFormula].name,fi:curFormula,species:$('species').value,ff:$('formFactor').value,q:$('quantity').value,den:$('density').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
+function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),d:$('dbh').value,h:$('height').value,f:__tvEn()?(FORMULAS[curFormula].nameEn||FORMULAS[curFormula].name):FORMULAS[curFormula].name,fi:curFormula,species:$('species').value,ff:$('formFactor').value,q:$('quantity').value,den:$('density').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
-function renderHistory(){var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">暂无历史</div>';return;}const __g6=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">Φ'+r.d+' H='+r.h+'m</div><div class="detail">'+r.f+'</div></div>';}).join('');$('historyList').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));}
+function renderHistory(){var en=__tvEn();var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">'+(en?'No history yet':'暂无历史')+'</div>';return;}const __g6=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">Φ'+r.d+' H='+r.h+'m</div><div class="detail">'+r.f+'</div></div>';}).join('');$('historyList').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));}
 function loadHistory(i){var r=getHistory()[i];if(!r)return;switchTab('calc');if(typeof r.fi==='number'&&FORMULAS[r.fi]){curFormula=r.fi;renderFormulas();}if(r.species!==undefined)$('species').value=r.species;if(r.ff!==undefined)$('formFactor').value=r.ff;if(r.d!==undefined)$('dbh').value=r.d;if(r.h!==undefined)$('height').value=r.h;if(r.q!==undefined)$('quantity').value=r.q;if(r.den!==undefined)$('density').value=r.den;calc();}
 function clearHistory(){if(confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear?":"清空?"))){localStorage.removeItem(HK);renderHistory();}}
 function resetForm(){curFormula=2;renderFormulas();$('dbh').value=20;$('height').value=14;$('species').value='0.42';$('formFactor').value=0.42;$('quantity').value=1;$('density').value=0.55;calc();}
