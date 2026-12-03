@@ -251,44 +251,48 @@
 </div>
 <script>
 let ingredients=[
-  {name:'鸡腿肉',qty:'0.3',unit:'kg',price:'22'},
-  {name:'花生米',qty:'0.05',unit:'kg',price:'18',yield:''},
-  {name:'干辣椒',qty:'0.02',unit:'kg',price:'30',yield:''},
-  {name:'葱姜蒜',qty:'0.05',unit:'kg',price:'8',yield:''},
-  {name:'调味料',qty:'0.1',unit:'kg',price:'15',yield:''}
+  {name:'鸡腿肉',nameEn:'Chicken thigh',qty:'0.3',unit:'kg',price:'22'},
+  {name:'花生米',nameEn:'Peanuts',qty:'0.05',unit:'kg',price:'18',yield:''},
+  {name:'干辣椒',nameEn:'Dried chili',qty:'0.02',unit:'kg',price:'30',yield:''},
+  {name:'葱姜蒜',nameEn:'Scallion, ginger & garlic',qty:'0.05',unit:'kg',price:'8',yield:''},
+  {name:'调味料',nameEn:'Seasonings',qty:'0.1',unit:'kg',price:'15',yield:''}
 ];
 
 function renderRows(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const list=document.getElementById('ingredientList');
   const __g1=ingredients.map((ing,idx)=>`
     <div class="ingredient-row">
-      <div><label>${idx===0?'食材名称':''}</label><input type="text" value="${ToolBox.escHtml(ing.name)}" oninput="updateIng(${idx},'name',this.value)"></div>
-      <div><label>${idx===0?'用量':''}</label><input type="number" value="${ing.qty}" step="0.001" min="0" oninput="updateIng(${idx},'qty',this.value)" placeholder="如 ${ing.qty}"></div>
-      <div><label>${idx===0?'单位':''}</label>
-        <select onchange="updateIng(${idx},'unit',this.value)" aria-label="单位">
+      <div><label>${idx===0?(en?'Ingredient':'食材名称'):''}</label><input type="text" value="${ToolBox.escHtml(en?(ing.nameEn||ing.name):ing.name)}" oninput="updateIng(${idx},'name',this.value)"></div>
+      <div><label>${idx===0?(en?'Quantity':'用量'):''}</label><input type="number" value="${ing.qty}" step="0.001" min="0" oninput="updateIng(${idx},'qty',this.value)" placeholder="如 ${ing.qty}"></div>
+      <div><label>${idx===0?(en?'Unit':'单位'):''}</label>
+        <select onchange="updateIng(${idx},'unit',this.value)" aria-label="${en?'Unit':'单位'}">
           <option value="kg" ${ing.unit==='kg'?'selected':''}>kg</option>
           <option value="g" ${ing.unit==='g'?'selected':''}>g</option>
           <option value="L" ${ing.unit==='L'?'selected':''}>L</option>
           <option value="ml" ${ing.unit==='ml'?'selected':''}>ml</option>
-          <option value="个" ${ing.unit==='个'?'selected':''}>个</option>
-          <option value="包" ${ing.unit==='包'?'selected':''}>包</option>
+          <option value="个" ${ing.unit==='个'?'selected':''}>${en?'pcs':'个'}</option>
+          <option value="包" ${ing.unit==='包'?'selected':''}>${en?'pack':'包'}</option>
         </select>
       </div>
-      <div><label>${idx===0?'单价(元)':''}</label><input type="number" value="${ing.price}" step="0.01" min="0" oninput="updateIng(${idx},'price',this.value)" placeholder="如 ${ing.price}"></div>
-      <div><label>${idx===0?'净料率%(空=默认)':''}</label><input type="number" value="${ing.yield==null?'':ing.yield}" step="1" min="1" max="100" oninput="updateIng(${idx},'yield',this.value)" placeholder="空=用默认" aria-label="空=用默认"></div>
-      <button type="button" class="del-btn" onclick="delRow(${idx})" title="删除" aria-label="删除">✕</button>
+      <div><label>${idx===0?(en?'Unit price (CNY)':'单价(元)'):''}</label><input type="number" value="${ing.price}" step="0.01" min="0" oninput="updateIng(${idx},'price',this.value)" placeholder="如 ${ing.price}"></div>
+      <div><label>${idx===0?(en?'Yield % (blank = default)':'净料率%(空=默认)'):''}</label><input type="number" value="${ing.yield==null?'':ing.yield}" step="1" min="1" max="100" oninput="updateIng(${idx},'yield',this.value)" placeholder="${en?'blank = default':'空=用默认'}" aria-label="${en?'blank = default':'空=用默认'}"></div>
+      <button type="button" class="del-btn" onclick="delRow(${idx})" title="${en?'Remove':'删除'}" aria-label="${en?'Remove':'删除'}">✕</button>
     </div>
   `).join('');list.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
-function updateIng(idx,key,val){ingredients[idx][key]=val;calc();}
-function addRow(){ingredients.push({name:'',qty:'0',unit:'kg',price:'0',yield:''});renderRows();}
+function updateIng(idx,key,val){var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;if(key==='name'){if(en)ingredients[idx].nameEn=val;else ingredients[idx].name=val;}else ingredients[idx][key]=val;calc();}
+function addRow(){ingredients.push({name:'',nameEn:'',qty:'0',unit:'kg',price:'0',yield:''});renderRows();}
 function delRow(idx){ingredients.splice(idx,1);renderRows();calc();}
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   window._cardText='';
   window._cardValid=false;
-  const name=document.getElementById('dishName').value||'未命名菜品';
+  const nameRaw=document.getElementById('dishName').value;
+  const name=nameRaw||(en?'Untitled dish':'未命名菜品');
+  const nameDisp=en?(nameRaw==='宫保鸡丁'?'Kung Pao Chicken':nameRaw):name;
   const qtyRaw=String(document.getElementById('dishQty').value||'').trim();
   const priceRaw=String(document.getElementById('dishPrice').value||'').trim();
   const yieldRaw=String(document.getElementById('yieldRate').value||'').trim();
@@ -296,24 +300,25 @@ function calc(){
   const price=priceRaw===''?NaN:Number(priceRaw);
   const yieldPct=yieldRaw===''?NaN:Number(yieldRaw);
   const invalid=[];
-  if(qtyRaw===''||!isFinite(qty)||qty<=0) invalid.push('份数不能为空，须大于 0（支持 0.5 份等半份；0 不是有效份数）');
-  if(priceRaw===''||!isFinite(price)||price<0) invalid.push('售价不能为空，须 ≥0（售价 0 时会计算金额毛利，但毛利率不适用）');
-  if(yieldRaw===''||!isFinite(yieldPct)||yieldPct<1||yieldPct>100) invalid.push('默认净料率不能为空，须在 1%–100% 之间');
+  if(qtyRaw===''||!isFinite(qty)||qty<=0) invalid.push(en?'Servings cannot be blank and must be greater than 0 (half portions such as 0.5 are allowed; 0 is not a valid serving count)':'份数不能为空，须大于 0（支持 0.5 份等半份；0 不是有效份数）');
+  if(priceRaw===''||!isFinite(price)||price<0) invalid.push(en?'Selling price cannot be blank and must be ≥ 0 (at price 0 the gross profit amount is computed, but margin does not apply)':'售价不能为空，须 ≥0（售价 0 时会计算金额毛利，但毛利率不适用）');
+  if(yieldRaw===''||!isFinite(yieldPct)||yieldPct<1||yieldPct>100) invalid.push(en?'Default yield rate cannot be blank and must be between 1% and 100%':'默认净料率不能为空，须在 1%–100% 之间');
   const rows=ingredients.map((ing,idx)=>{
     const qRaw=String(ing.qty==null?'':ing.qty).trim();
     const pRaw=String(ing.price==null?'':ing.price).trim();
     const yRaw=String(ing.yield==null?'':ing.yield).trim();
     const q=qRaw===''?NaN:Number(qRaw), pr=pRaw===''?NaN:Number(pRaw), yr=yRaw===''?yieldPct:Number(yRaw);
-    if(qRaw===''||!isFinite(q)||q<0) invalid.push('第'+(idx+1)+'行「'+(ing.name||'未命名')+'」用量不能为空，须 ≥0（0 需显式填写）');
-    if(pRaw===''||!isFinite(pr)||pr<0) invalid.push('第'+(idx+1)+'行「'+(ing.name||'未命名')+'」单价不能为空，须 ≥0（0 需显式填写）');
-    if(yRaw!==''&&(!isFinite(yr)||yr<1||yr>100)) invalid.push('第'+(idx+1)+'行「'+(ing.name||'未命名')+'」净料率须在 1%–100% 之间');
+    const nm=(en?(ing.nameEn||ing.name):ing.name)||(en?'Untitled':'未命名');
+    if(qRaw===''||!isFinite(q)||q<0) invalid.push((en?'Row ':'第')+(idx+1)+(en?' "':'行「')+nm+(en?'"':'」')+(en?' quantity cannot be blank and must be ≥ 0 (0 must be entered explicitly)':'用量不能为空，须 ≥0（0 需显式填写）'));
+    if(pRaw===''||!isFinite(pr)||pr<0) invalid.push((en?'Row ':'第')+(idx+1)+(en?' "':'行「')+nm+(en?'"':'」')+(en?' unit price cannot be blank and must be ≥ 0 (0 must be entered explicitly)':'单价不能为空，须 ≥0（0 需显式填写）'));
+    if(yRaw!==''&&(!isFinite(yr)||yr<1||yr>100)) invalid.push((en?'Row ':'第')+(idx+1)+(en?' "':'行「')+nm+(en?'"':'」')+(en?' yield rate must be between 1% and 100%':'净料率须在 1%–100% 之间'));
     const factor=ing.unit==='g'||ing.unit==='ml'?0.001:1;
     const rawCost=q*pr*factor;
     const adjusted=rawCost/(yr/100);
-    return {name:ing.name||'未命名',qty:qRaw,unit:ing.unit,price:pr,yieldPct:yr,rawCost:rawCost,adjusted:adjusted};
+    return {name:nm,qty:qRaw,unit:ing.unit,price:pr,yieldPct:yr,rawCost:rawCost,adjusted:adjusted};
   });
   if(invalid.length){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 输入有误，未计算：</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+invalid.map(x=>'<li>'+ToolBox.escHtml(x)+'</li>').join('')+'</ul>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'⚠ Invalid input; calculation stopped:':'⚠ 输入有误，未计算：')+'</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+invalid.map(x=>'<li>'+ToolBox.escHtml(x)+'</li>').join('')+'</ul>';
     return;
   }
   const totalRaw=rows.reduce((a,r)=>a+r.rawCost,0);
@@ -323,36 +328,36 @@ function calc(){
   const margin=price>0?((profit/price)*100):null;
 
   let html=`<div class="cost-card">
-    <h3>${ToolBox.escHtml(name)} 标准成本卡</h3>
+    <h3>${ToolBox.escHtml(nameDisp)} ${en?'Standard cost card':'标准成本卡'}</h3>
     <table>
-      <thead><tr><th>食材</th><th>用量</th><th>单位</th><th>净料率</th><th>原始成本(元)</th><th>调整后成本(元)</th></tr></thead><tbody>`;
+      <thead><tr><th>${en?'Ingredient':'食材'}</th><th>${en?'Quantity':'用量'}</th><th>${en?'Unit':'单位'}</th><th>${en?'Yield':'净料率'}</th><th>${en?'Raw cost (CNY)':'原始成本(元)'}</th><th>${en?'Adjusted cost (CNY)':'调整后成本(元)'}</th></tr></thead><tbody>`;
   rows.forEach(r=>{
     html+=`<tr><td>${ToolBox.escHtml(r.name)}</td><td>${r.qty}</td><td>${r.unit}</td><td>${r.yieldPct.toFixed(0)}%</td><td>¥${r.rawCost.toFixed(2)}</td><td>¥${r.adjusted.toFixed(2)}</td></tr>`;
   });
   html+=`</tbody></table>
-    <div class="cost-total"><span>原料总成本（原始）</span><span>¥${totalRaw.toFixed(2)}</span></div>
-    <div class="cost-total" style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;"><span>损耗调整后成本（逐项净料率）</span><span>¥${totalAfterYield.toFixed(2)}</span></div>
+    <div class="cost-total"><span>${en?'Total ingredient cost (raw)':'原料总成本（原始）'}</span><span>¥${totalRaw.toFixed(2)}</span></div>
+    <div class="cost-total" style="border-top:1px dashed var(--border);margin-top:6px;padding-top:6px;"><span>${en?'Cost after yield adjustment (per-item yield)':'损耗调整后成本（逐项净料率）'}</span><span>¥${totalAfterYield.toFixed(2)}</span></div>
   </div>`;
   html+=`<div class="stat-grid" style="margin-top:16px;">
-    <div class="stat-card"><div class="val">¥${perPortion.toFixed(2)}</div><div class="lbl">单份成本（调整后）</div></div>
-    <div class="stat-card"><div class="val">¥${profit.toFixed(2)}</div><div class="lbl">单份毛利</div></div>
-    <div class="stat-card"><div class="val">${margin==null?'不适用':margin.toFixed(1)+'%'}</div><div class="lbl">毛利率${margin==null?'（售价 0）':''}</div></div>
-    <div class="stat-card"><div class="val">${qty}</div><div class="lbl">份数</div></div>
+    <div class="stat-card"><div class="val">¥${perPortion.toFixed(2)}</div><div class="lbl">${en?'Cost per serving (adjusted)':'单份成本（调整后）'}</div></div>
+    <div class="stat-card"><div class="val">¥${profit.toFixed(2)}</div><div class="lbl">${en?'Gross profit per serving':'单份毛利'}</div></div>
+    <div class="stat-card"><div class="val">${margin==null?(en?'N/A':'不适用'):margin.toFixed(1)+'%'}</div><div class="lbl">${en?'Gross margin':'毛利率'}${margin==null?(en?' (price 0)':'（售价 0）'):''}</div></div>
+    <div class="stat-card"><div class="val">${qty}</div><div class="lbl">${en?'Servings':'份数'}</div></div>
   </div>`;
   if(margin==null){
-    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 售价为 0：单份毛利为负（¥${profit.toFixed(2)}），毛利率以售价为分母，此时没有定义，不参与等级判断；请填写实际售价后再评估。</div>`;
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">${en?'⚠️ Selling price is 0: gross profit per serving is negative (¥'+profit.toFixed(2)+'). Margin uses price as denominator and is undefined here, so it is not graded; enter the actual selling price before evaluating.':'⚠️ 售价为 0：单份毛利为负（¥'+profit.toFixed(2)+'），毛利率以售价为分母，此时没有定义，不参与等级判断；请填写实际售价后再评估。'}</div>`;
   }else if(margin<55){
-    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 毛利率 ${margin.toFixed(1)}% 偏低，餐饮行业建议毛利率在 55%-65% 以上。可考虑调整售价或优化食材成本。</div>`;
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">${en?'⚠️ Gross margin '+margin.toFixed(1)+'% is low; the restaurant industry suggests a margin above 55%-65%. Consider raising the price or reducing ingredient cost.':'⚠️ 毛利率 '+margin.toFixed(1)+'% 偏低，餐饮行业建议毛利率在 55%-65% 以上。可考虑调整售价或优化食材成本。'}</div>`;
   }else if(margin>=65){
-    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 毛利率 ${margin.toFixed(1)}% 表现优秀，成本控制良好。</div>`;
+    html+=`<div class="tip-box tip-success" style="margin-top:12px;">${en?'✅ Gross margin '+margin.toFixed(1)+'% is excellent; cost control is good.':'✅ 毛利率 '+margin.toFixed(1)+'% 表现优秀，成本控制良好。'}</div>`;
   }else{
-    html+=`<div class="tip-box tip-info" style="margin-top:12px;">💡 毛利率 ${margin.toFixed(1)}% 处于合理区间，继续保持。</div>`;
+    html+=`<div class="tip-box tip-info" style="margin-top:12px;">${en?'💡 Gross margin '+margin.toFixed(1)+'% is within a reasonable range; keep it up.':'💡 毛利率 '+margin.toFixed(1)+'% 处于合理区间，继续保持。'}</div>`;
   }
-  html+=`<div class="tip-box tip-info" style="margin-top:8px;">逐项净料率：留空使用默认净料率；调料等无需损耗修正的食材可填 100% 关闭修正。若录入的已是净料重量，也应填 100%，避免重复计损耗。原始成本与调整后成本分开展示，便于核对。</div>`;
+  html+=`<div class="tip-box tip-info" style="margin-top:8px;">${en?'Per-item yield: leave blank to use the default yield; ingredients such as seasonings that need no loss adjustment can be set to 100% to disable adjustment. If you already entered net weight, also enter 100% to avoid double-counting loss. Raw and adjusted costs are shown separately for easy checking.':'逐项净料率：留空使用默认净料率；调料等无需损耗修正的食材可填 100% 关闭修正。若录入的已是净料重量，也应填 100%，避免重复计损耗。原始成本与调整后成本分开展示，便于核对。'}</div>`;
   document.getElementById('result').innerHTML=html;
   window._cardValid=true;
   window._cardRows=rows.map(function(r){return [r.name,r.qty,r.unit,r.yieldPct.toFixed(0)+'%',r.rawCost.toFixed(2),r.adjusted.toFixed(2)];});
-  window._cardText=`${name} 标准成本卡\n原料原始成本: ¥${totalRaw.toFixed(2)}\n损耗调整后成本: ¥${totalAfterYield.toFixed(2)}\n单份成本: ¥${perPortion.toFixed(2)}\n单份毛利: ¥${profit.toFixed(2)}\n毛利率: ${margin==null?'不适用（售价 0）':margin.toFixed(1)+'%'}`;
+  window._cardText=`${nameDisp} ${en?'Standard cost card':'标准成本卡'}\n${en?'Raw ingredient cost':'原料原始成本'}: ¥${totalRaw.toFixed(2)}\n${en?'Cost after yield adjustment':'损耗调整后成本'}: ¥${totalAfterYield.toFixed(2)}\n${en?'Cost per serving':'单份成本'}: ¥${perPortion.toFixed(2)}\n${en?'Gross profit per serving':'单份毛利'}: ¥${profit.toFixed(2)}\n${en?'Gross margin':'毛利率'}: ${margin==null?(en?'N/A (price 0)':'不适用（售价 0）'):margin.toFixed(1)+'%'}`;
 }
 function copyCard(){
   if(window._cardText) ToolBox.copyText(window._cardText, i18nText('msg397'));
