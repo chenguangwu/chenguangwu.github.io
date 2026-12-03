@@ -274,6 +274,7 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var __cpRb=document.getElementById('ca_p_productRefBar');if(__cpRb)__cpRb.innerHTML='';
   var caRaw=document.getElementById('calcium').value;
   var pRaw=document.getElementById('phosphorus').value;
@@ -285,19 +286,19 @@ function calc(){
   var pthRaw=String(document.getElementById('pth').value||'').trim();
   var pth=pthRaw===''?null:parseFloat(pthRaw);
   if(pth!==null&&(!isFinite(pth)||pth<0)){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">iPTH 输入无效：请填写非负有效数值，或留空表示未评估。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Invalid iPTH entry: enter a non-negative valid number, or leave blank to indicate not assessed.':'iPTH 输入无效：请填写非负有效数值，或留空表示未评估。')+'</div>';
     return;
   }
 
   if(caRaw===''||pRaw===''||calcium<=0||phosphorus<=0||ckdStage===''){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">请输入总血钙、血磷并选择 CKD 分期后再评估。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Enter total serum calcium and phosphorus, and select a CKD stage before assessing.':'请输入总血钙、血磷并选择 CKD 分期后再评估。')+'</div>';
     return;
   }
 
   // 白蛋白：留空=未测定（不做校正钙校正）；已填写但 ≤0 / 非有限数 / 超出生理范围视为无效录入，拦截并提示，不得静默跳过校正
   var albProvided=albRaw!=='';
   if(albProvided&&(isNaN(albumin)||!isFinite(albumin)||albumin<=0||albumin>60)){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">血清白蛋白输入无效：请填写大于 0 的有效数值（参考 20–55 g/L），或留空表示未测定、不做校正钙校正。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Invalid serum albumin: enter a value above 0 (reference 20–55 g/L), or leave blank to indicate not measured and skip corrected-calcium adjustment.':'血清白蛋白输入无效：请填写大于 0 的有效数值（参考 20–55 g/L），或留空表示未测定、不做校正钙校正。')+'</div>';
     return;
   }
 
@@ -326,81 +327,83 @@ function calc(){
 
   var caPGrade,color,desc;
   if(caP<4.4){
-    caPGrade='达标';color='#065F46';
-    desc='钙磷乘积在目标范围内（<4.4 mmol²/L²），血管钙化风险较低。';
+    caPGrade=en?'On target':'达标';color='#065F46';
+    desc=en?'The calcium-phosphorus product is within target (<4.4 mmol²/L²); vascular calcification risk is low.':'钙磷乘积在目标范围内（<4.4 mmol²/L²），血管钙化风险较低。';
   }else if(caP<5.5){
-    caPGrade='轻度升高';color='#92400E';
-    desc='钙磷乘积轻度升高（4.4-5.5），需关注血管钙化风险。优先控制血磷。';
+    caPGrade=en?'Mildly high':'轻度升高';color='#92400E';
+    desc=en?'Mildly elevated product (4.4–5.5); watch vascular calcification risk. Prioritize phosphorus control.':'钙磷乘积轻度升高（4.4-5.5），需关注血管钙化风险。优先控制血磷。';
   }else{
-    caPGrade='显著升高';color='#B91C1C';
-    desc='钙磷乘积显著升高（≥5.5），血管钙化和死亡风险明显增加。需积极降磷治疗。';
+    caPGrade=en?'Markedly high':'显著升高';color='#B91C1C';
+    desc=en?'Markedly elevated product (≥5.5); vascular calcification and mortality risk are clearly increased. Aggressive phosphorus-lowering treatment is needed.':'钙磷乘积显著升高（≥5.5），血管钙化和死亡风险明显增加。需积极降磷治疗。';
   }
 
   var html='<div class="data-grid">';
-  var caCardLabel=albProvided?'校正血钙 (mmol/L)':'测得血钙（未校正, mmol/L）';
-  html+='<div class="data-card"><div class="num" style="color:'+(caFlag==='正常'?'#065F46':'#B91C1C')+';">'+correctedCa.toFixed(2)+'</div><div class="label">'+caCardLabel+' '+caFlag+'</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+(pFlag==='达标'||pFlag==='正常'?'#065F46':'#B91C1C')+';">'+phosphorus.toFixed(2)+'</div><div class="label">血磷 (mmol/L) '+pFlag+'</div></div>';
+  var caCardLabel=albProvided?(en?'Corrected serum calcium (mmol/L)':'校正血钙 (mmol/L)'):(en?'Measured Ca (uncorrected, mmol/L)':'测得血钙（未校正, mmol/L）');
+  var caFlagMap={'正常':en?'Normal':'正常','低钙':en?'Low Ca':'低钙','高钙':en?'High Ca':'高钙'};
+  var pFlagMap={'达标':en?'On target':'达标','偏低':en?'Below':'偏低','偏高':en?'Above':'偏高','正常':en?'Normal':'正常'};
+  html+='<div class="data-card"><div class="num" style="color:'+(caFlag==='正常'?'#065F46':'#B91C1C')+';">'+correctedCa.toFixed(2)+'</div><div class="label">'+caCardLabel+' '+caFlagMap[caFlag]+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+(pFlag==='达标'||pFlag==='正常'?'#065F46':'#B91C1C')+';">'+phosphorus.toFixed(2)+'</div><div class="label">'+(en?'Serum phosphorus (mmol/L)':'血磷 (mmol/L)')+' '+pFlagMap[pFlag]+'</div></div>';
   html+='<div class="data-card"><div class="num" style="color:'+color+';">'+caP.toFixed(2)+'</div><div class="label">Ca×P (mmol²/L²)</div></div>';
   html+='</div>';
 
   html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;">';
-  html+='<strong>钙磷乘积：'+caP.toFixed(2)+' mmol²/L²（'+caPMg.toFixed(0)+' mg²/dL²）— '+caPGrade+'</strong><br>'+desc;
+  html+='<strong>'+(en?'Calcium-phosphorus product: ':'钙磷乘积：')+caP.toFixed(2)+' mmol²/L²（'+caPMg.toFixed(0)+' mg²/dL²）— '+caPGrade+'</strong><br>'+desc;
   html+='</div>';
 
   // 校正依据：明确白蛋白是否参与校正及原始钙取值，避免用户误以为负值/缺项已用于校正
   html+='<div class="ref-card" style="margin-top:12px;"><p>';
   if(albProvided){
-    html+='<span>校正钙已按血清白蛋白</span> <span>'+albumin+'</span> <span>g/L 校正；测得钙</span> <span>'+calcium.toFixed(2)+'</span> <span>mmol/L。</span>';
+    html+='<span>'+(en?'Corrected Ca adjusted for serum albumin':'校正钙已按血清白蛋白')+'</span> <span>'+albumin+'</span> <span>'+(en?' g/L; measured Ca':'g/L 校正；测得钙')+'</span> <span>'+calcium.toFixed(2)+'</span> <span>'+(en?' mmol/L.':'mmol/L。')+'</span>';
   }else{
-    html+='<span>白蛋白未填写：校正钙按测得钙计算，未做白蛋白校正。</span>（测得钙 '+calcium.toFixed(2)+' mmol/L）';
+    html+='<span>'+(en?'Albumin not entered: corrected calcium is based on measured Ca, without albumin adjustment.':'白蛋白未填写：校正钙按测得钙计算，未做白蛋白校正。')+'</span>（'+(en?'measured Ca':'测得钙')+' '+calcium.toFixed(2)+' mmol/L）';
   }
   html+='</p></div>';
 
   // PTH评估
   if(pth!==null&&pth===0){
     html+='<div class="ref-card" style="margin-top:12px;border-left:4px solid var(--text-muted);">';
-    html+='<h4 style="color:var(--text-muted);">iPTH评估：0 pg/mL（待复核）</h4>';
-    html+='<p>iPTH = 0 pg/mL ｜ 0 非常见实测值，请确认报告数值与检测下限；本页不据此判定骨代谢状态。</p>';
+    html+='<h4 style="color:var(--text-muted);">'+(en?'iPTH assessment: 0 pg/mL (to be verified)':'iPTH评估：0 pg/mL（待复核）')+'</h4>';
+    html+='<p>'+(en?'iPTH = 0 pg/mL | 0 is an uncommon measured value; confirm the report and assay lower detection limit. This page does not judge bone metabolism status from it.':'iPTH = 0 pg/mL ｜ 0 非常见实测值，请确认报告数值与检测下限；本页不据此判定骨代谢状态。')+'</p>';
     html+='</div>';
   }else if(pth!==null&&pth>0){
     var pthStatus='',pthColor;
     if(ckdStage==='dialysis'){
       // 透析患者目标 2-9倍正常上限(约150-675)
-      if(pth<150){pthStatus='偏低（低转运骨病风险）';pthColor='#1D4ED8';}
-      else if(pth<=675){pthStatus='达标';pthColor='#065F46';}
-      else{pthStatus='偏高（继发性甲旁亢）';pthColor='#B91C1C';}
+      if(pth<150){pthStatus=en?'Below (risk of low-turnover bone disease)':'偏低（低转运骨病风险）';pthColor='#1D4ED8';}
+      else if(pth<=675){pthStatus=en?'On target':'达标';pthColor='#065F46';}
+      else{pthStatus=en?'Above (secondary hyperparathyroidism)':'偏高（继发性甲旁亢）';pthColor='#B91C1C';}
     }else{
-      if(pth<15){pthStatus='偏低';pthColor='#1D4ED8';}
-      else if(pth<=65){pthStatus='正常范围';pthColor='#065F46';}
-      else{pthStatus='偏高（继发性甲旁亢）';pthColor='#B91C1C';}
+      if(pth<15){pthStatus=en?'Below':'偏低';pthColor='#1D4ED8';}
+      else if(pth<=65){pthStatus=en?'Normal range':'正常范围';pthColor='#065F46';}
+      else{pthStatus=en?'Above (secondary hyperparathyroidism)':'偏高（继发性甲旁亢）';pthColor='#B91C1C';}
     }
     html+='<div class="ref-card" style="margin-top:12px;border-left:4px solid '+pthColor+';">';
-    html+='<h4 style="color:'+pthColor+';">iPTH评估：'+pthStatus+'</h4>';
-    html+='<p>iPTH = '+pth+' pg/mL ｜ 目标：'+(ckdStage==='dialysis'?'150-675 pg/mL(2-9倍正常上限)':'正常范围(15-65)')+'</p>';
+    html+='<h4 style="color:'+pthColor+';">'+(en?'iPTH assessment: ':'iPTH评估：')+pthStatus+'</h4>';
+    html+='<p>'+(en?'iPTH = ':'iPTH = ')+pth+' pg/mL ｜ '+(en?'Target: ':'目标：')+(ckdStage==='dialysis'?(en?'150-675 pg/mL (2-9× ULN)':'150-675 pg/mL(2-9倍正常上限)'):(en?'Normal range (15-65)':'正常范围(15-65)'))+'</p>';
     html+='</div>';
   }else{
-    html+='<div class="ref-card" style="margin-top:12px;"><p>iPTH 未评估（未填写），其余钙磷结果不受影响。</p></div>';
+    html+='<div class="ref-card" style="margin-top:12px;"><p>'+(en?'iPTH not assessed (not entered); other calcium/phosphorus results are unaffected.':'iPTH 未评估（未填写），其余钙磷结果不受影响。')+'</p></div>';
   }
 
   // 治疗建议
-  html+='<div class="ref-card"><h4>治疗建议</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Treatment recommendations':'治疗建议')+'</h4><ul>';
   if(phosphorus>1.78 || (ckdStage!=='dialysis' && phosphorus>1.45)){
-    html+='<li><strong>降磷策略</strong>（优先级递减）：</li>';
-    html+='<li>1. 限制饮食磷摄入（800-1000 mg/d）</li>';
-    html+='<li>2. 磷结合剂：含钙（碳酸钙/醋酸钙）或非含钙（司维拉姆/碳酸镧/铁基）</li>';
-    html+='<li>3. 充分透析（增加透析频率或时间）</li>';
-    html+='<li>高钙磷乘积时优选非含钙磷结合剂，避免进一步增加钙负荷</li>';
+    html+='<li><strong>'+(en?'Phosphorus-lowering strategy':'降磷策略')+'</strong>（'+(en?'priority order':'优先级递减')+'）：</li>';
+    html+='<li>'+(en?'1. Restrict dietary phosphorus intake (800–1000 mg/d)':'1. 限制饮食磷摄入（800-1000 mg/d）')+'</li>';
+    html+='<li>'+(en?'2. Phosphate binders: calcium-based (calcium carbonate/acetate) or non-calcium (sevelamer/lanthanum/iron-based)':'2. 磷结合剂：含钙（碳酸钙/醋酸钙）或非含钙（司维拉姆/碳酸镧/铁基）')+'</li>';
+    html+='<li>'+(en?'3. Adequate dialysis (increase frequency or duration)':'3. 充分透析（增加透析频率或时间）')+'</li>';
+    html+='<li>'+(en?'Prefer non-calcium binders at high Ca×P to avoid further increasing calcium load':'高钙磷乘积时优选非含钙磷结合剂，避免进一步增加钙负荷')+'</li>';
   }
   if(correctedCa>2.50){
-    html+='<li><strong>高钙血症</strong>：减少/停用含钙磷结合剂和活性维生素D，使用低钙透析液</li>';
+    html+='<li><strong>'+(en?'Hypercalcemia':'高钙血症')+'</strong>：'+(en?'reduce/stop calcium-based binders and active vitamin D; use low-calcium dialysate':'减少/停用含钙磷结合剂和活性维生素D，使用低钙透析液')+'</li>';
   }
   if(correctedCa<2.10){
-    html+='<li><strong>低钙血症</strong>：可补充碳酸钙，必要时使用活性维生素D（骨化三醇/帕立骨化醇）</li>';
+    html+='<li><strong>'+(en?'Hypocalcemia':'低钙血症')+'</strong>：'+(en?'calcium carbonate may be supplemented; active vitamin D (calcitriol/paricalcitol) when necessary':'可补充碳酸钙，必要时使用活性维生素D（骨化三醇/帕立骨化醇）')+'</li>';
   }
   if(pth>0 && ((ckdStage==='dialysis'&&pth>675)||(ckdStage!=='dialysis'&&pth>65))){
-    html+='<li><strong>继发性甲旁亢</strong>：活性维生素D或拟钙剂（西那卡塞），难治性可考虑甲状旁腺切除</li>';
+    html+='<li><strong>'+(en?'Secondary hyperparathyroidism':'继发性甲旁亢')+'</strong>：'+(en?'active vitamin D or calcimimetic (cinacalcet); parathyroidectomy may be considered for refractory cases':'活性维生素D或拟钙剂（西那卡塞），难治性可考虑甲状旁腺切除')+'</li>';
   }
-  html+='<li>定期监测：钙磷每1-3月，iPTH每3-6月</li>';
+  html+='<li>'+(en?'Regular monitoring: Ca and P every 1–3 months, iPTH every 3–6 months':'定期监测：钙磷每1-3月，iPTH每3-6月')+'</li>';
   html+='</ul></div>';
 
   // —— 参考区间定位（S3 标尺）：钙磷乘积 ——
@@ -424,7 +427,7 @@ function calc(){
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   try{
     if(typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar&&__cpHit){
-      TBKit.chart.refBar('#ca_p_productRefBar',{value:caP,unit:'',min:0,max:8,bands:__cpBands,title:'钙磷乘积标尺 (mmol²/L²)',ticks:4});
+      TBKit.chart.refBar('#ca_p_productRefBar',{value:caP,unit:'',min:0,max:8,bands:__cpBands,title:(en?'Ca×P scale (mmol²/L²)':'钙磷乘积标尺 (mmol²/L²)'),ticks:4});
     }
   }catch(e){}
 }

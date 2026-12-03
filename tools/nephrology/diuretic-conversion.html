@@ -289,12 +289,13 @@ function fmtDose(v){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var fromDrug=document.getElementById('fromDrug').value;
   var toDrug=document.getElementById('toDrug').value;
   var fromDose=parseFloat(document.getElementById('fromDose').value)||0;
 
   if(fromDose<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效剂量</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Enter a valid dose.':'请输入有效剂量')+'</p>';
     return;
   }
 
@@ -304,35 +305,36 @@ function calc(){
   // 换算为目标药物
   var toDose=furosemideEquivalent*equivalents[toDrug].baseDose/equivalents.furosemide.baseDose;
 
-  var fromName=equivalents[fromDrug].name;
-  var toName=equivalents[toDrug].name;
+  var __enName={furosemide:'Furosemide',torasemide:'Torasemide',bumetanide:'Bumetanide',ethacrynic:'Ethacrynic acid'};
+  var fromName=en?__enName[fromDrug]:equivalents[fromDrug].name;
+  var toName=en?__enName[toDrug]:equivalents[toDrug].name;
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+fromDose+' mg</div><div class="lbl">'+fromName+' (原剂量)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--primary);">'+fmtDose(toDose)+' mg</div><div class="lbl">'+toName+' (等效剂量)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:18px;">'+fmtDose(furosemideEquivalent)+' mg</div><div class="lbl">呋塞米等效量</div></div>';
+  html+='<div class="stat-card"><div class="val">'+fromDose+' mg</div><div class="lbl">'+fromName+' '+(en?'(original dose)':'(原剂量)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--primary);">'+fmtDose(toDose)+' mg</div><div class="lbl">'+toName+' '+(en?'(equivalent dose)':'(等效剂量)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:18px;">'+fmtDose(furosemideEquivalent)+' mg</div><div class="lbl">'+(en?'Furosemide equivalent':'呋塞米等效量')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card" style="margin-top:12px;"><h4>换算过程</h4><ul>';
-  html+='<li>'+fromName+' '+fromDose+'mg → 呋塞米等效：'+fromDose+' × (40/'+equivalents[fromDrug].baseDose+') = '+fmtDose(furosemideEquivalent)+'mg</li>';
-  html+='<li>呋塞米 '+fmtDose(furosemideEquivalent)+'mg → '+toName+'：'+fmtDose(furosemideEquivalent)+' × ('+equivalents[toDrug].baseDose+'/40) = '+fmtDose(toDose)+'mg</li>';
+  html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Conversion steps':'换算过程')+'</h4><ul>';
+  html+='<li>'+fromName+' '+fromDose+'mg → '+(en?'furosemide equivalent: ':'呋塞米等效：')+fromDose+' × (40/'+equivalents[fromDrug].baseDose+') = '+fmtDose(furosemideEquivalent)+'mg</li>';
+  html+='<li>'+(en?'Furosemide ':'呋塞米 ')+fmtDose(furosemideEquivalent)+'mg → '+toName+'：'+fmtDose(furosemideEquivalent)+' × ('+equivalents[toDrug].baseDose+'/40) = '+fmtDose(toDose)+'mg</li>';
   html+='</ul></div>';
 
   // 用药提示（等效系数仅作参考；剂量上限、给药途径与适应证须以当地制剂说明书及药师/医师评估为准）
   html+='<div class="tip-box tip-info">';
-  html+='<strong>用药提示</strong><ul>';
-  html+='<li>上表为袢利尿剂之间的参考等效系数，未区分给药途径与适应证，不能作为直接换药或处方剂量依据。</li>';
-  html+='<li>各药常用量与最大剂量因适应证、人群、地区制剂而异，须核对当地说明书，由医师/药师个体化确定。</li>';
-  html+='<li>使用袢利尿剂需监测电解质(钾、钠、镁)、容量状态；大剂量静脉注射时注意听力风险。</li>';
+  html+='<strong>'+(en?'Medication notes':'用药提示')+'</strong><ul>';
+  html+='<li>'+(en?'The table gives reference equivalent coefficients among loop diuretics, without distinguishing route or indication; it cannot serve as a direct switch or prescription dose basis.':'上表为袢利尿剂之间的参考等效系数，未区分给药途径与适应证，不能作为直接换药或处方剂量依据。')+'</li>';
+  html+='<li>'+(en?'Usual and maximum doses vary by indication, population, and regional formulation; check the local package insert and determine individually with a physician/pharmacist.':'各药常用量与最大剂量因适应证、人群、地区制剂而异，须核对当地说明书，由医师/药师个体化确定。')+'</li>';
+  html+='<li>'+(en?'When using loop diuretics, monitor electrolytes (K, Na, Mg) and volume status; watch for ototoxicity with high-dose IV injection.':'使用袢利尿剂需监测电解质(钾、钠、镁)、容量状态；大剂量静脉注射时注意听力风险。')+'</li>';
   html+='</ul></div>';
 
   // 序贯疗法提示
   if(furosemideEquivalent>=80){
-    html+='<div class="ref-card" style="margin-top:12px;"><h4>大剂量利尿剂策略</h4><ul>';
-    html+='<li>大剂量袢利尿剂效果不佳时，考虑联合噻嗪类(序贯阻断)</li>';
-    html+='<li>如：呋塞米 + 氢氯噻嗪 25mg 或 美托拉宗 2.5-5mg</li>';
-    html+='<li>联合用药时需密切监测电解质和容量</li>';
-    html+='<li>CKD患者：eGFR<30时噻嗪类效果减弱，美托拉宗仍有效</li>';
+    html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'High-dose diuretic strategy':'大剂量利尿剂策略')+'</h4><ul>';
+    html+='<li>'+(en?'If high-dose loop diuretics are ineffective, consider combining with a thiazide (sequential nephron blockade)':'大剂量袢利尿剂效果不佳时，考虑联合噻嗪类(序贯阻断)')+'</li>';
+    html+='<li>'+(en?'e.g., furosemide + hydrochlorothiazide 25 mg or metolazone 2.5–5 mg':'如：呋塞米 + 氢氯噻嗪 25mg 或 美托拉宗 2.5-5mg')+'</li>';
+    html+='<li>'+(en?'Monitor electrolytes and volume closely when combining drugs':'联合用药时需密切监测电解质和容量')+'</li>';
+    html+='<li>'+(en?'In CKD: thiazides weaken when eGFR <30; metolazone remains effective':'CKD患者：eGFR<30时噻嗪类效果减弱，美托拉宗仍有效')+'</li>';
     html+='</ul></div>';
   }
 
