@@ -44,3 +44,7 @@
 - **处置分类：保留裁断（专业/口径）**
 - **判定依据：** ## 静态复核失败补充；`tools/clinical-nursing/cvc-maintenance.html:343-352,410-420` 空容积未清旧护理记录；`tools/clinical-nursing/cycle-7.html:313-326` 检测到其他标签页写入仍合并并保存，可能丢失进行中状态或恢复被删历史；`tools/clinical-nursing/pressure-injury-description.htm
 - **去向：** 留 `plan/复核失败/` 原位，未移动、未改工具源码；本批注为静态诊断，未逐条真机复现。
+
+## 再次复核失败（静态源码）
+
+后台节流使下一次 tick 延迟时，若用户先按暂停，`tools/clinical-nursing/reminder-time-1.html:593-600,668-672` 直接将 `lastTickTs` 重置为当前时间，未先扣除上次 tick 以来的实际运行时间。例如延迟 30 秒后暂停，这段时间会丢失，恢复后倒计时滞后。仅为静态推导，未运行页面；临床使用须专业核验。
