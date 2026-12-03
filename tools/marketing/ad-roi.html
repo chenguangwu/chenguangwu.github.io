@@ -357,6 +357,7 @@ function setBuy(m){
 }
 
 function calc(){
+    var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
     var __ig=__tbInputGuard(['budget', 'cpc', 'cpm', 'ctr', 'cvr', 'aov', 'costRate', 'fixedCost'],["广告预算（元）", "CPC 单价（元）", "CPM 单价（元）", "点击率 CTR (%)", "转化率 CVR (%)", "客单价（元）", "商品成本率 (%)", "其他固定成本（元）"]);if(__ig){ToolBox.setResult("resultBox",__ig);return;}
 var budget = +document.getElementById('budget').value || 0;
   var ctr = (+document.getElementById('ctr').value||0)/100;
@@ -392,39 +393,39 @@ var budget = +document.getElementById('budget').value || 0;
   var color = profit>0?'#065F46':'#B91C1C';
   const __g2=roi.toFixed(1)+'%';document.getElementById('roiVal').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   document.getElementById('roiVal').style.color = color;
-  const __g3='综合 ROI　·　利润 '+fmt(profit)+' 元　·　ROAS '+roas.toFixed(2);document.getElementById('roiLbl').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g3=(en?'Overall ROI · Profit ':'综合 ROI　·　利润 ')+fmt(profit)+(en?' CNY':' 元')+'　·　ROAS '+roas.toFixed(2);document.getElementById('roiLbl').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
-  const __g4=card('展示量', fmt(impressions))+
-    card('点击量', fmt(clicks))+
-    card('转化数', fmt(conversions))+
-    card('广告收入', fmt(revenue)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+
+  const __g4=card(en?'Impressions':'展示量', fmt(impressions))+
+    card(en?'Clicks':'点击量', fmt(clicks))+
+    card(en?'Conversions':'转化数', fmt(conversions))+
+    card(en?'Revenue':'广告收入', fmt(revenue)+(en?" CNY":" 元"))+
     card('ROAS', roas.toFixed(2))+
-    card('CPA 单转化成本', fmt(cpa)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"));document.getElementById('dataGrid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    card(en?'CPA per conversion':'CPA 单转化成本', fmt(cpa)+(en?" CNY":" 元"));document.getElementById('dataGrid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   var beBox = document.getElementById('breakEven');
-  var beakEvenNote = (hasBreakEven && breakEvenRoas != null) ? breakEvenRoas.toFixed(2) : '—（无法计算平衡点）';
+  var beakEvenNote = (hasBreakEven && breakEvenRoas != null) ? breakEvenRoas.toFixed(2) : (en?'— (break-even point unavailable)':'—（无法计算平衡点）');
   var profitable = profit > 0;
   const __g5='<div class="tip-box '+(profitable?'tip-success':'tip-error')+'">'+
-    '盈亏平衡 ROAS = <strong>'+beakEvenNote+'</strong>（'+(hasBreakEven?'毛利率 '+(grossMargin*100).toFixed(0)+'%，已含固定成本':'货品成本率 ≥ 100%，广告投多少都覆盖不了货品成本')+'）　·　实际利润 '+fmt(profit)+' 元 '+
-    (profitable?' ✓ 盈利':' ✗ 亏损')+
+    (en?'Break-even ROAS = ':'盈亏平衡 ROAS = ')+'<strong>'+beakEvenNote+'</strong>（'+(hasBreakEven?(en?'Gross margin ':'毛利率 ')+(grossMargin*100).toFixed(0)+(en?'%, fixed cost included':'%，已含固定成本'):(en?'Goods cost rate ≥ 100%; ad spend cannot cover goods cost':'货品成本率 ≥ 100%，广告投多少都覆盖不了货品成本'))+'）　·　'+(en?'Actual profit ':'实际利润 ')+fmt(profit)+(en?' CNY':' 元')+' '+
+    (profitable?(en?' ✓ Profitable':' ✓ 盈利'):(en?' ✗ Loss':' ✗ 亏损'))+
     '</div>';beBox.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   var tipBox = document.getElementById('tipBox');
   var advice = '';
   if(!profitable){
     if(!hasBreakEven){
-      advice = '当前货品成本率 ≥ 100%（毛利率 ≤ 0），任何转化率或客单价都无法覆盖货品成本，请先下调货品成本率。';
+      advice = en?'Goods cost rate ≥ 100% (gross margin ≤ 0); neither conversion rate nor AOV can cover goods cost. Lower the goods cost rate first.':'当前货品成本率 ≥ 100%（毛利率 ≤ 0），任何转化率或客单价都无法覆盖货品成本，请先下调货品成本率。';
     } else {
     var fixedTotal = budget + fixed;
     // 保本条件：转化数×客单价×毛利率 = 预算+固定成本。货品成本随收入同比例变化，
     // 已由毛利率表达，不能再把当前货品成本（revenue×成本率）并入分子，否则重复计入。
     var requiredConversions = aov>0 && grossMargin>0 ? fixedTotal/(aov*grossMargin) : 0;
     var neededCvr = clicks>0 ? requiredConversions/clicks : 0;
-    var aovNeeded = (clicks*cvr>0 && grossMargin>0) ? fmt(fixedTotal/(clicks*cvr*grossMargin))+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元") : '—（转化率为 0，无法测算）';
-    advice = '当前利润为负。按广告预算与固定成本 '+fmt(fixedTotal)+' 元计，转化率需提升至 '+(neededCvr*100).toFixed(2)+'% 或客单价提升至 '+aovNeeded+'。';
+    var aovNeeded = (clicks*cvr>0 && grossMargin>0) ? fmt(fixedTotal/(clicks*cvr*grossMargin))+(en?" CNY":" 元") : (en?'— (conversion rate is 0, cannot estimate)':'—（转化率为 0，无法测算）');
+    advice = en?'The current profit is negative. Based on the ad budget and fixed cost of '+fmt(fixedTotal)+' CNY, the conversion rate needs to rise to '+(neededCvr*100).toFixed(2)+'% or the AOV needs to reach '+aovNeeded+'.':'当前利润为负。按广告预算与固定成本 '+fmt(fixedTotal)+' 元计，转化率需提升至 '+(neededCvr*100).toFixed(2)+'% 或客单价提升至 '+aovNeeded+'。';
     }
   } else {
-    advice = '当前盈利（已扣除广告预算、货品成本与固定成本）。可通过优化 CTR、CVR 或提升客单价进一步提高 ROI。';
+    advice = en?'Currently profitable (after deducting ad spend, goods cost and fixed cost). Improve ROI further by optimizing CTR, CVR or raising the AOV.':'当前盈利（已扣除广告预算、货品成本与固定成本）。可通过优化 CTR、CVR 或提升客单价进一步提高 ROI。';
   }
   const __g6=advice;tipBox.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
@@ -473,7 +474,7 @@ function __adRoiExtras(){
   try{ TBKit.chart.bar('#adRoiChart',{labels:[en?'Revenue':'广告收入',en?'Goods Cost':'商品成本',en?'Profit':'利润'],series:[{name:en?'Amount (¥)':'金额 (元)',data:[+revenue.toFixed(0),+goodsCost.toFixed(0),+profit.toFixed(0)]}],height:220,title:en?'Revenue vs Cost vs Profit':'收入 / 成本 / 利润'}); }catch(e){}
 }
 function __adRoiExport(){
-  if(typeof TBKit==='undefined'){ ToolBox.showToast('导出组件未加载'); return; }
+  if(typeof TBKit==='undefined'){ var __enExp=false;try{__enExp=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} ToolBox.showToast(__enExp?'Export component not loaded':'导出组件未加载'); return; }
   var budget=+document.getElementById('budget').value||0;
   var ctr=(+document.getElementById('ctr').value||0)/100;
   var cvr=(+document.getElementById('cvr').value||0)/100;
@@ -482,7 +483,7 @@ function __adRoiExport(){
   var fixed=+document.getElementById('fixedCost').value||0;
   if(budget<=0){ ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter budget first":"请先输入预算计算")); return; }
   var clicks,impressions;
-  if(buyMode==='cpc'){var cpc=+document.getElementById('cpc').value||0; if(cpc<=0){ToolBox.showToast('请先输入有效 CPC');return;} clicks=budget/cpc; impressions=ctr>0?clicks/ctr:0;}
+  if(buyMode==='cpc'){var cpc=+document.getElementById('cpc').value||0; if(cpc<=0){ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid CPC first":"请先输入有效 CPC"));return;} clicks=budget/cpc; impressions=ctr>0?clicks/ctr:0;}
   else{var cpm=+document.getElementById('cpm').value||0; if(cpm<=0){ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid CPM first":"请先输入有效 CPM"));return;} impressions=budget/cpm*1000; clicks=impressions*ctr;}
   var conversions=clicks*cvr, revenue=conversions*aov, goodsCost=revenue*costRate;
   var totalCost=budget+goodsCost+fixed, profit=revenue-totalCost;
