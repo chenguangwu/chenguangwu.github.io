@@ -32,3 +32,7 @@ verify_food 175/175 通过；现有对比结果在位。
 - 被修条目：导出明细取被截断的历史矩阵，而非本次对比结果。
 - 改动位置：`tools/food/vitamin-c-compare.html` `compare()` 成功分支存 `__vcLast`（食材/维C含量/每日目标）；`__vitamin_c_compareExport()` 改走 `TBKit.util.exportCsv` 导出本次结构化明细，无结果先提示，不再读历史表。
 - 验证方式：锚 `VCRESTORE OK`（`__vcLast`/`exportCsv` 在位、无 `exportTable`）；food 178/178 绿。
+
+## 复核失败（静态审查）
+
+- `tools/food/vitamin-c-compare.html:365-380,410-416,580-596` 有限正数每日目标可使所需重量运算溢出，例如输入 `1e308`；页面提示结果无效前已保存导出快照，导出仍生成 `Infinityg`，不符合只导出当前有效结果的要求。未运行浏览器。
