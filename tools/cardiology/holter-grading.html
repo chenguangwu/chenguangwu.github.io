@@ -283,6 +283,7 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 
   var pvcTotalRaw=String(document.getElementById('pvcTotal').value==null?'':document.getElementById('pvcTotal').value).trim();
   var pvcHrRaw=String(document.getElementById('pvcHr').value==null?'':document.getElementById('pvcHr').value).trim();
@@ -297,13 +298,13 @@ function calc(){
 
   // 室早数：空值与 0 分开；负数/非数不得静默归零
   if((pvcTotalRaw!==''&&(!isFinite(pvcTotal)||pvcTotal<0||Math.floor(pvcTotal)!==pvcTotal))||(pvcHrRaw!==''&&(!isFinite(pvcHr)||pvcHr<0||Math.floor(pvcHr)!==pvcHr))){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">24h 室早总数与最高每小时室早数须为非负整数；负值、小数或非法字符不参与判读。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'24h PVC total and hourly maximum PVC count must be non-negative integers; negative values, decimals or invalid characters are rejected.':'24h 室早总数与最高每小时室早数须为非负整数；负值、小数或非法字符不参与判读。')+'</p>';
     ['holter_gradingTable','holter_gradingDiff','holter_gradingChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
   var anyAbnormal=multiform||couplets||vt||ront;
   if(pvcTotalRaw===''&&pvcHrRaw===''&&!anyAbnormal){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请填写 24h 室早总数或最高每小时室早数，或勾选相应异常后再评估；留空不按 0 次判读。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter the 24h PVC total or hourly maximum PVC count, or check the corresponding abnormality before assessment; blank fields are not treated as 0 beats.':'请填写 24h 室早总数或最高每小时室早数，或勾选相应异常后再评估；留空不按 0 次判读。')+'</p>';
     ['holter_gradingTable','holter_gradingDiff','holter_gradingChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
@@ -312,15 +313,14 @@ function calc(){
   var lown,lownColor,details=[];
   // 频发判定：有每小时数据优先；仅填 24h 总量时按总量折算；两者都缺且勾选异常时只按异常项分级
   var effHr = pvcHrRaw!=='' ? pvcHr : (pvcTotalRaw!=='' ? pvcTotal/24 : 0);
-  var freqDetail = pvcHrRaw!=='' ? '频发室早(≥30次/小时) → Lown 2级' : '频发室早(24h 总量折算 ≥30次/小时) → Lown 2级';
-  var freqDetail = pvcHr>0 ? '频发室早(≥30次/小时) → Lown 2级' : '频发室早(24h 总量折算 ≥30次/小时) → Lown 2级';
-  if(ront){lown=5;lownColor='#B91C1C';details.push('R-on-T现象 → Lown 5级');}
-  else if(vt){lown='4B';lownColor='#B91C1C';details.push('室速(≥3连发) → Lown 4B级');}
-  else if(couplets){lown='4A';lownColor='#92400E';details.push('成对室早 → Lown 4A级');}
-  else if(multiform){lown=3;lownColor='#92400E';details.push('多形性室早 → Lown 3级');}
+  var freqDetail = pvcHr>0 ? (en?'Frequent PVCs (≥30/hr) → Lown class 2':'频发室早(≥30次/小时) → Lown 2级') : (en?'Frequent PVCs (24h total prorated ≥30/hr) → Lown class 2':'频发室早(24h 总量折算 ≥30次/小时) → Lown 2级');
+  if(ront){lown=5;lownColor='#B91C1C';details.push(en?'R-on-T phenomenon → Lown class 5':'R-on-T现象 → Lown 5级');}
+  else if(vt){lown='4B';lownColor='#B91C1C';details.push(en?'VT (≥3 consecutive beats) → Lown class 4B':'室速(≥3连发) → Lown 4B级');}
+  else if(couplets){lown='4A';lownColor='#92400E';details.push(en?'Couplets → Lown class 4A':'成对室早 → Lown 4A级');}
+  else if(multiform){lown=3;lownColor='#92400E';details.push(en?'Multiform PVCs → Lown class 3':'多形性室早 → Lown 3级');}
   else if(effHr>=30){lown=2;lownColor='#1D4ED8';details.push(freqDetail);}
-  else if(effHr>0){lown=1;lownColor='#065F46';details.push('偶发室早(<30次/小时) → Lown 1级');}
-  else{lown=0;lownColor='#065F46';details.push('无室早 → Lown 0级');}
+  else if(effHr>0){lown=1;lownColor='#065F46';details.push(en?'Occasional PVCs (<30/hr) → Lown class 1':'偶发室早(<30次/小时) → Lown 1级');}
+  else{lown=0;lownColor='#065F46';details.push(en?'No PVCs → Lown class 0':'无室早 → Lown 0级');}
 
   // 室早负荷：24h 室早数与总心搏任一缺失即不计算；0 为合法值，负值/非法字符拦截
   var tbEl=document.getElementById('totalBeats');
@@ -338,60 +338,60 @@ function calc(){
   var totalBeats = (isFinite(totalBeatsRaw) && totalBeatsRaw > 0) ? totalBeatsRaw : NaN;
   var canBurden = pvcTotalRaw!=='' && isFinite(pvcTotal) && pvcTotal>=0 && isFinite(totalBeats) && totalBeats>0;
   var burden = canBurden ? pvcTotal/totalBeats*100 : NaN;
-  var burdenText = canBurden ? burden.toFixed(1)+'%' : '未计算';
-  var burdenExpr = canBurden ? pvcTotal+'/'+totalBeats+' = '+burden.toFixed(1)+'%' : '缺少 24h 室早总数或 24h 总心搏，未计算负荷';
+  var burdenText = canBurden ? burden.toFixed(1)+'%' : (en?'Not calculated':'未计算');
+  var burdenExpr = canBurden ? pvcTotal+'/'+totalBeats+' = '+burden.toFixed(1)+'%' : (en?'24h PVC total or total beats missing; burden not calculated':'缺少 24h 室早总数或 24h 总心搏，未计算负荷');
   var burdenLevel,burdenColor,burdenAdvice;
-  if(!canBurden){burdenLevel='未评估';burdenColor='var(--text-muted)';burdenAdvice='缺少 24h 室早总数或 24h 总心搏，本页不计算室早负荷，也不据此判为无室早或低危；请补填报告数据后复评。';}
-  else if(burden<10){burdenLevel='低危';burdenColor='#065F46';burdenAdvice='通常良性，定期随访观察。';}
-  else if(burden<=15){burdenLevel='中危';burdenColor='#92400E';burdenAdvice='监测心功能变化，评估心律失常性心肌病可能。';}
-  else if(burden<=24){burdenLevel='高危';burdenColor='#B91C1C';burdenAdvice='心律失常性心肌病风险高，考虑导管消融。';}
-  else{burdenLevel='极高危';burdenColor='#B91C1C';burdenAdvice='强烈推荐导管消融治疗，密切监测心功能。';}
+  if(!canBurden){burdenLevel=en?'Not assessed':'未评估';burdenColor='var(--text-muted)';burdenAdvice=en?'24h PVC total or total beats are missing; this page does not calculate PVC burden or classify as no-PVC/low risk; please complete the report data and reassess.':'缺少 24h 室早总数或 24h 总心搏，本页不计算室早负荷，也不据此判为无室早或低危；请补填报告数据后复评。';}
+  else if(burden<10){burdenLevel=en?'Low risk':'低危';burdenColor='#065F46';burdenAdvice=en?'Usually benign; follow up periodically.':'通常良性，定期随访观察。';}
+  else if(burden<=15){burdenLevel=en?'Intermediate risk':'中危';burdenColor='#92400E';burdenAdvice=en?'Monitor cardiac function; assess possible arrhythmogenic cardiomyopathy.':'监测心功能变化，评估心律失常性心肌病可能。';}
+  else if(burden<=24){burdenLevel=en?'High risk':'高危';burdenColor='#B91C1C';burdenAdvice=en?'High risk of arrhythmogenic cardiomyopathy; consider catheter ablation.':'心律失常性心肌病风险高，考虑导管消融。';}
+  else{burdenLevel=en?'Very high risk':'极高危';burdenColor='#B91C1C';burdenAdvice=en?'Catheter ablation is strongly recommended; monitor cardiac function closely.':'强烈推荐导管消融治疗，密切监测心功能。';}
   // Lown 已达 2 级及以上时，低负荷也不能只给「通常良性」的结论
   if(canBurden && lown!==0 && String(lown)!=='1' && burden<10){
-    burdenAdvice='室早负荷虽低，但 Lown 分级已达 '+lown+' 级：仍需评估病因（心肌缺血、心肌病、电解质）与症状，定期复查。';
+    burdenAdvice=en?'PVC burden is low, but Lown grade has reached class '+lown+': still evaluate the cause (myocardial ischemia, cardiomyopathy, electrolytes) and symptoms; follow up periodically.':'室早负荷虽低，但 Lown 分级已达 '+lown+' 级：仍需评估病因（心肌缺血、心肌病、电解质）与症状，定期复查。';
   }
 
   // 室速分析：持续性按持续时间判定，搏动数不能替代时长
   var vtType='',vtAdvice='';
   if(vt){
     if(!isFinite(vtSec)||vtSec<=0){
-      vtType='持续时间未填，无法判定';vtAdvice='请补填室速持续时间（秒）；搏动数不能证明是否持续≥30秒。时长明确前不区分持续/非持续室速，需由心内科评估。';
+      vtType=en?'Duration not entered, cannot determine':'持续时间未填，无法判定';vtAdvice=en?'Please enter VT duration (seconds); beat count cannot prove whether VT lasts ≥30 s. Persistent/non-sustained VT cannot be distinguished until duration is clear; cardiology evaluation needed.':'请补填室速持续时间（秒）；搏动数不能证明是否持续≥30秒。时长明确前不区分持续/非持续室速，需由心内科评估。';
     }else if(vtSec>=30){
-      vtType='持续性室速';vtAdvice='实测持续≥30秒，血流动力学不稳定风险高，需紧急电复律/药物终止，评估ICD指征。';
+      vtType=en?'Sustained VT':'持续性室速';vtAdvice=en?'Measured duration ≥30 s; high risk of hemodynamic instability; urgent cardioversion/medical termination; assess ICD indication.':'实测持续≥30秒，血流动力学不稳定风险高，需紧急电复律/药物终止，评估ICD指征。';
     }else{
-      vtType='非持续性室速(NSVT)';vtAdvice='实测持续'+vtSec+'秒（<30秒），需评估结构性心脏病，高危者考虑ICD。';
+      vtType=en?'Non-sustained VT (NSVT)':'非持续性室速(NSVT)';vtAdvice=en?'Measured duration '+vtSec+' s (<30 s); evaluate structural heart disease; consider ICD in high-risk patients.':'实测持续'+vtSec+'秒（<30秒），需评估结构性心脏病，高危者考虑ICD。';
     }
   }
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+lownColor+';font-size:18px;">'+lown+'</div><div class="lbl">Lown 分级</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+burdenColor+';">'+burdenText+'</div><div class="lbl">室早负荷</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+pvcTotal+'</div><div class="lbl">24h室早总数</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+pvcHr+'</div><div class="lbl">最高每小时</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+lownColor+';font-size:18px;">'+lown+'</div><div class="lbl">'+(en?'Lown class':'Lown 分级')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+burdenColor+';">'+burdenText+'</div><div class="lbl">'+(en?'PVC burden':'室早负荷')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+pvcTotal+'</div><div class="lbl">'+(en?'24h PVC total':'24h室早总数')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+pvcHr+'</div><div class="lbl">'+(en?'Max per hour':'最高每小时')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>Lown 分级明细</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Lown grade detail':'Lown 分级明细')+'</h4><ul>';
   details.forEach(function(d){html+='<li>'+d+'</li>';});
   html+='</ul></div>';
 
-  html+='<div class="ref-card"><h4>室早负荷分析</h4><ul>';
-  html+='<li>24h室早总数：'+pvcTotal+'次</li>';
-  html+='<li>24h 总心搏：'+(isFinite(totalBeats)?totalBeats+'次':'未填写（未计算负荷）')+'</li>';
-  html+='<li>室早负荷 = <strong>'+burdenExpr+'</strong></li>';
-  html+='<li>风险分级：<strong style="color:'+burdenColor+';">'+burdenLevel+'</strong></li>';
+  html+='<div class="ref-card"><h4>'+(en?'PVC burden analysis':'室早负荷分析')+'</h4><ul>';
+  html+='<li>'+(en?'24h PVC total: ':'24h室早总数：')+pvcTotal+(en?' beats':'次')+'</li>';
+  html+='<li>'+(en?'24h total beats: ':'24h 总心搏：')+(isFinite(totalBeats)?totalBeats+(en?' beats':'次'):(en?'Not entered (burden not calculated)':'未填写（未计算负荷）'))+'</li>';
+  html+='<li>'+(en?'PVC burden = ':'室早负荷 = ')+'<strong>'+burdenExpr+'</strong></li>';
+  html+='<li>'+(en?'Risk stratum: ':'风险分级：')+'<strong style="color:'+burdenColor+';">'+burdenLevel+'</strong></li>';
   html+='</ul></div>';
 
   if(vtType){
-    html+='<div class="ref-card"><h4>室速分析</h4><ul>';
-    html+='<li>室速类型：<strong style="color:var(--danger);">'+vtType+'</strong></li>';
-    if(vtBeats>0)html+='<li>最长连发：'+vtBeats+'搏动</li>';
-    if(vtSec>0)html+='<li>最长持续：'+vtSec+'秒</li>';
+    html+='<div class="ref-card"><h4>'+(en?'VT analysis':'室速分析')+'</h4><ul>';
+    html+='<li>'+(en?'VT type: ':'室速类型：')+'<strong style="color:var(--danger);">'+vtType+'</strong></li>';
+    if(vtBeats>0)html+='<li>'+(en?'Longest run: ':'最长连发：')+vtBeats+(en?' beats':'搏动')+'</li>';
+    if(vtSec>0)html+='<li>'+(en?'Longest duration: ':'最长持续：')+vtSec+(en?' s':'秒')+'</li>';
     html+='</ul></div>';
   }
 
-  html+='<div class="tip-box" style="border-color:'+lownColor+';color:'+lownColor+';background:'+lownColor+'1a;"><strong>Lown '+lown+'级 / 室早负荷'+burdenLevel+'</strong><br>'+burdenAdvice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+lownColor+';color:'+lownColor+';background:'+lownColor+'1a;"><strong>'+(en?'Lown class ':'Lown ')+lown+(en?' / PVC burden ':'级 / 室早负荷')+burdenLevel+'</strong><br>'+burdenAdvice+'</div>';
   if(vtType)html+='<div class="tip-box tip-error"><strong>'+vtType+'</strong><br>'+vtAdvice+'</div>';
-  if(ront)html+='<div class="tip-box tip-error"><strong>R-on-T现象</strong><br>极易诱发室颤，属极高危，需紧急评估ICD指征。</div>';
+  if(ront)html+='<div class="tip-box tip-error"><strong>'+(en?'R-on-T phenomenon':'R-on-T现象')+'</strong><br>'+(en?'Can easily trigger ventricular fibrillation; very high risk; urgent ICD indication assessment.':'极易诱发室颤，属极高危，需紧急评估ICD指征。')+'</div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
