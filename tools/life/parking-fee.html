@@ -314,10 +314,11 @@ function splitDays(hours,start){
       cur=new Date(dayEnd.getTime());
     }
   }else{
+    var __en0=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     var left=hours,i=1;
     while(left>1e-6&&i<=1000){
       var h=Math.min(left,24);
-      segs.push({label:'第 '+i+' 日',hours:h});
+      segs.push({label:__en0?('Day '+i):('第 '+i+' 日'),hours:h});
       left-=h;i++;
     }
   }
@@ -332,20 +333,21 @@ function fmtHours(v){
   return t;
 }
 function calcTool(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
 var hours=num('hours'), rate=num('rate'), free=num('free'), cap=num('cap');
 var unit=num('unit'), firstHours=num('firstHours'), firstFee=num('firstFee');
 var capMode=(document.getElementById('capMode')||{}).value||'natural';
 var freeScope=(document.getElementById('freeScope')||{}).value||'daily';
 if(hours===null||rate===null||free===null||cap===null||unit===null||firstHours===null||firstFee===null){
-  document.getElementById('result').innerHTML='<div class="result-title">输入有误</div><p style="color:var(--danger);" data-zh="请填写有效的时长、费率、免费时长与封顶价（无免费时长/封顶可填 0）">Enter a valid duration, hourly rate, free period in hours and cap (use 0 if not applicable).</p>';
+  document.getElementById('result').innerHTML='<div class="result-title">'+(en?'Invalid input':'输入有误')+'</div><p style="color:var(--danger);" data-zh="请填写有效的时长、费率、免费时长与封顶价（无免费时长/封顶可填 0）">Enter a valid duration, hourly rate, free period in hours and cap (use 0 if not applicable).</p>';
   return;
 }
 if(hours<0||rate<0||free<0||cap<0||unit<0||firstHours<0||firstFee<0){
-  document.getElementById('result').innerHTML='<div class="result-title">输入有误</div><p style="color:var(--danger);">时长、费率、免费时长与封顶价均不能为负数；计费单位须≥0，首段参数不能为负</p>';
+  document.getElementById('result').innerHTML='<div class="result-title">'+(en?'Invalid input':'输入有误')+'</div><p style="color:var(--danger);">'+(en?'Duration, rate, free period and cap cannot be negative; the billing unit must be ≥ 0 and the first-block parameters cannot be negative.':'时长、费率、免费时长与封顶价均不能为负数；计费单位须≥0，首段参数不能为负')+'</p>';
   return;
 }
 if(hours>24000){
-  document.getElementById('result').innerHTML='<div class="result-title">超出支持范围</div><p style="color:var(--danger);">停放时长最多支持 1000 个计费日（24000 小时），超长停车请拆分计算，避免明细被截断后低估费用。</p>';
+  document.getElementById('result').innerHTML='<div class="result-title">'+(en?'Out of supported range':'超出支持范围')+'</div><p style="color:var(--danger);">'+(en?'Parking duration supports at most 1,000 billing days (24,000 hours); split very long stays into separate calculations so the details are not truncated and the fee is not understated.':'停放时长最多支持 1000 个计费日（24000 小时），超长停车请拆分计算，避免明细被截断后低估费用。')+'</p>';
   return;
 }
 var start=parseStartTime();
@@ -377,18 +379,23 @@ for(var i=0;i<segs.length;i++){
   total+=segFee;
   billable+=b;
   var freeLabel=(freeScope==='once'&&i>0)?'—':fmtHours(deduct)+' h';
-  var firstTag=(i===0&&firstHours>0&&b>0)?'首段':'—';
-  rows+='<tr><td>'+escH(segs[i].label)+'</td><td>'+fmtHours(h)+' h</td><td>'+freeLabel+'</td><td>'+fmtHours(b)+' h</td><td>'+segFee.toFixed(2)+' 元</td><td>'+(capped?'封顶已生效':firstTag)+'</td></tr>';
+  var firstTag=(i===0&&firstHours>0&&b>0)?(en?'First block':'首段'):'—';
+  rows+='<tr><td>'+escH(segs[i].label)+'</td><td>'+fmtHours(h)+' h</td><td>'+freeLabel+'</td><td>'+fmtHours(b)+' h</td><td>'+segFee.toFixed(2)+(en?' CNY':' 元')+'</td><td>'+(capped?(en?'Capped':'封顶已生效'):firstTag)+'</td></tr>';
 }
-var unitLabel=unit===0?'实际时长（不取整）':(unit===1?'1 小时':(unit===0.5?'30 分钟':'15 分钟'));
-var html='<div class="result-title">停车费</div><div class="data-grid">';
-html+='<div class="data-card"><div class="num">'+total.toFixed(2)+'</div><div class="label">应付 (元)</div></div>';
-html+='<div class="data-card"><div class="num">'+segs.length+'</div><div class="label">'+(capMode==='rolling'?'计费段数':'计费日数')+'</div></div>';
-html+='<div class="data-card"><div class="num">'+fmtHours(billable)+'</div><div class="label">计费时长(h)</div></div>';
+var unitLabel=en?(unit===0?'Actual duration (no rounding)':(unit===1?'1 hour':(unit===0.5?'30 minutes':'15 minutes'))):(unit===0?'实际时长（不取整）':(unit===1?'1 小时':(unit===0.5?'30 分钟':'15 分钟')));
+var html='<div class="result-title">'+(en?'Parking fee':'停车费')+'</div><div class="data-grid">';
+html+='<div class="data-card"><div class="num">'+total.toFixed(2)+'</div><div class="label">'+(en?'Payable (CNY)':'应付 (元)')+'</div></div>';
+html+='<div class="data-card"><div class="num">'+segs.length+'</div><div class="label">'+(en?(capMode==='rolling'?'Billing segments':'Billing days'):(capMode==='rolling'?'计费段数':'计费日数'))+'</div></div>';
+html+='<div class="data-card"><div class="num">'+fmtHours(billable)+'</div><div class="label">'+(en?'Billable hours (h)':'计费时长(h)')+'</div></div>';
 html+='</div>';
-html+='<p class="muted" style="margin-top:10px;">停放 '+fmtHours(hours)+'h，免费额度 '+fmtHours(free)+'h（本段实际抵扣见明细），费率 '+rate+' 元/h'+(cap>0?('，封顶 '+cap+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元")):'')+'。免费范围：'+(freeScope==='once'?'仅首次':'每日')+'；计费单位：'+unitLabel+'（不足一个单位向上取整）。</p>';
-html+='<p class="muted">小时最多显示 6 位小数，费用按未截断时长计算。</p>'+'<p class="muted">'+(start?('自 '+fmtDay(start)+' 起'):'未填开始时间，按每 24 小时为一段')+'，'+(capMode==='rolling'?'按滚动 24 小时封顶':'按自然日封顶')+'；'+(cappedCount?('封顶已生效 '+cappedCount+(capMode==='rolling'?' 段。':' 天。')):'未触发封顶。')+'</p>';
-html+='<div style="overflow-x:auto;margin-top:8px;"><table class="ref-table" style="width:100%;font-size:13px;"><thead><tr><th>计费段</th><th>段时长</th><th>免费扣减</th><th>计费时长</th><th>段费用</th><th>封顶/首段</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+var capNote=cap>0?((en?', cap ':'，封顶 ')+cap+(en?' CNY':' 元')):'';
+html+='<p class="muted" style="margin-top:10px;">'+(en?('Parked '+fmtHours(hours)+'h, free allowance '+fmtHours(free)+'h (see details for the actual deduction in this segment); rate '+rate+' CNY/h'+capNote+'. Free scope: '+(freeScope==='once'?'once only':'daily')+'; billing unit: '+unitLabel+' (partial units round up).'):('停放 '+fmtHours(hours)+'h，免费额度 '+fmtHours(free)+'h（本段实际抵扣见明细），费率 '+rate+' 元/h'+capNote+'。免费范围：'+(freeScope==='once'?'仅首次':'每日')+'；计费单位：'+unitLabel+'（不足一个单位向上取整）。'))+'</p>';
+var periodNote=start?(en?('From '+fmtDay(start)):('自 '+fmtDay(start)+' 起')):(en?'no start time given, segments are 24 hours each':'未填开始时间，按每 24 小时为一段');
+var capModeNote=en?(capMode==='rolling'?'capped on a rolling 24-hour basis':'capped per natural day'):(capMode==='rolling'?'按滚动 24 小时封顶':'按自然日封顶');
+var cappedNote=cappedCount?(en?('cap applied to '+cappedCount+(capMode==='rolling'?' segments.':' days.')):('封顶已生效 '+cappedCount+(capMode==='rolling'?' 段。':' 天。'))):(en?'cap not triggered.':'未触发封顶。');
+html+='<p class="muted">'+(en?'Hours show at most 6 decimals; the fee is computed on the untruncated duration.':'小时最多显示 6 位小数，费用按未截断时长计算。')+'</p>'+'<p class="muted">'+periodNote+(en?', ':'，')+capModeNote+(en?'; ':'；')+cappedNote+'</p>';
+var thCols=en?['Segment','Duration','Free deduction','Billable hours','Segment fee','Cap / first block']:['计费段','段时长','免费扣减','计费时长','段费用','封顶/首段'];
+html+='<div style="overflow-x:auto;margin-top:8px;"><table class="ref-table" style="width:100%;font-size:13px;"><thead><tr><th>'+thCols[0]+'</th><th>'+thCols[1]+'</th><th>'+thCols[2]+'</th><th>'+thCols[3]+'</th><th>'+thCols[4]+'</th><th>'+thCols[5]+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
 const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('hours').value='3.5';
       document.getElementById('rate').value='10';

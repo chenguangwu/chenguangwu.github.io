@@ -290,6 +290,7 @@ function moneyUpperCents(cents){
   return out;
 }
 function gen() {
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const unitPrice = parseFloat(document.getElementById('unitPrice').value);
   const qty = parseFloat(document.getElementById('qty').value);
   const taxRate = parseFloat(document.getElementById('taxRate').value);
@@ -298,7 +299,7 @@ function gen() {
   if (!isFinite(unitPrice) || !isFinite(qty) || !isFinite(taxRate) || !isFinite(discountRate) || !isFinite(n)
       || unitPrice < 0 || qty < 1 || Math.floor(qty) !== qty || taxRate < 0 || taxRate > 100
       || discountRate < 0 || discountRate > 100 || !Number.isInteger(n) || n < 1 || n > 50) {
-    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">请输入完整的单价、数量（正整数）、税率（0–100%）与折扣率（0–100%），生成数量需为 1–50 的整数。</p>';
+    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">'+(en?'Enter a valid unit price, quantity (positive integer), tax rate (0–100%) and discount rate (0–100%); the draft count must be an integer from 1 to 50.':'请输入完整的单价、数量（正整数）、税率（0–100%）与折扣率（0–100%），生成数量需为 1–50 的整数。')+'</p>';
     return;
   }
   const subtotal = unitPrice * qty;
@@ -306,13 +307,13 @@ function gen() {
   const net = subtotal - discountAmt;
   const taxAmt = net * taxRate / 100;
   if (![subtotal, discountAmt, net, taxAmt].every(function(v){return isFinite(v);}) || net + taxAmt > Number.MAX_SAFE_INTEGER) {
-    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">⚠ 金额中间值溢出或超出可安全计算范围，请降低单价、数量或税率。</p>';
+    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">'+(en?'⚠ An intermediate amount overflows or exceeds the safely computable range; lower the unit price, quantity or tax rate.':'⚠ 金额中间值溢出或超出可安全计算范围，请降低单价、数量或税率。')+'</p>';
     return;
   }
   const totalCents = Math.round((net + taxAmt) * 100);
   const total = totalCents / 100;
   if (!isFinite(total) || total < 0 || total > 999999999999) {
-    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">⚠ 合同总额超出可精确转写人民币大写的范围（上限 999,999,999,999 元），请降低单价、数量或税率。</p>';
+    document.getElementById('res').innerHTML = '<p style="color:var(--danger)">'+(en?'⚠ The contract total exceeds the range that can be written out in full (upper limit 999,999,999,999 CNY); lower the unit price, quantity or tax rate.':'⚠ 合同总额超出可精确转写人民币大写的范围（上限 999,999,999,999 元），请降低单价、数量或税率。')+'</p>';
     return;
   }
   const depositCents = Math.round(totalCents * 0.3);
@@ -332,8 +333,10 @@ function gen() {
     + '; tax (' + taxRate + '%): +' + fmt(taxAmt) + '<br>'
     + '<strong>Contract total: CNY ' + fmt(total) + '</strong><br>'
     + 'Deposit (30%): CNY ' + fmt(deposit) + '; balance: CNY ' + fmt(finalPrice) + '; penalty (10%): CNY ' + fmt(penalty)
-    + '</span></span></div><p style="margin-bottom:8px;">合同条款草案：</p><p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">编号均为<strong>示例</strong>，同一批内不重复；正式归档请自行填写并按贵司编号规则确认，本工具不承诺跨设备/跨会话全局唯一。</p>';
-  const services = ['网站开发','UI设计','品牌策划','法律咨询','翻译服务','摄影摄像','培训课程','家政保洁','搬家运输','设备维修'];
+    + '</span></span></div><p style="margin-bottom:8px;">'+(en?'Contract drafts:':'合同条款草案：')+'</p><p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">'+(en?'All numbers are <strong>samples</strong> and unique within this batch; fill in your own numbers for archiving and follow your company numbering rules. This tool does not guarantee global uniqueness across devices or sessions.':'编号均为<strong>示例</strong>，同一批内不重复；正式归档请自行填写并按贵司编号规则确认，本工具不承诺跨设备/跨会话全局唯一。')+'</p>';
+  const servicesZh = ['网站开发','UI设计','品牌策划','法律咨询','翻译服务','摄影摄像','培训课程','家政保洁','搬家运输','设备维修'];
+  const servicesEn = ['Website development','UI design','Brand planning','Legal consulting','Translation services','Photography & video','Training courses','Housekeeping','Moving & transport','Equipment repair'];
+  const services = en?servicesEn:servicesZh;
   const prefix = document.getElementById('contractPrefix').value.trim();
   const safePrefix = ToolBox.escHtml(prefix);
   __contractBatch = (__contractBatch || 0) + 1;
@@ -343,9 +346,39 @@ function gen() {
   for (let i = 0; i < n; i++) {
     const service = serviceBatch[i % serviceBatch.length];
     const duration = 7 + ((i * 13 + Math.floor(total)) % 84);
-    html += `<div style="margin:8px 0;padding:10px;background:var(--bg-hover);border-radius:8px;">
-      <strong>${i+1}. 《${service}合同》草案</strong>
-      <pre style="margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;">合同编号（示例）：${safePrefix || 'HT-示例-'}${batchId}-${String(i+1).padStart(2,'0')}
+    const draftNo = (safePrefix || (en?'HT-sample-':'HT-示例-')) + batchId + '-' + String(i+1).padStart(2,'0');
+    let draft, draftTitle;
+    if (en) {
+      draftTitle = `${i+1}. ${service} Contract Draft`;
+      draft = `Contract No. (sample): ${draftNo}
+
+Article 1. Scope of service
+Party B provides ${service} services to Party A; specific requirements are subject to the Requirements Confirmation signed by both parties.
+
+Article 2. Contract amount
+Total contract amount: CNY ${fmt(total)} (subtotal CNY ${fmt(subtotal)}; discount CNY ${fmt(discountAmt)}; tax CNY ${fmt(taxAmt)}).
+
+Article 3. Payment
+1. Within 3 business days after signing, Party A pays Party B a deposit of CNY ${fmt(deposit)};
+2. Within 5 business days after acceptance, Party A pays the balance of CNY ${fmt(finalPrice)}.
+
+Article 4. Service period
+All services shall be completed within ${duration} calendar days from the effective date of this contract.
+
+Article 5. Intellectual property
+The intellectual property of the deliverables belongs to Party A; Party B retains the right to use them for display purposes.
+
+Article 6. Confidentiality
+Both parties shall keep each other's trade secrets learned during performance confidential.
+
+Article 7. Breach of contract
+The breaching party shall pay the non-breaching party a penalty of CNY ${fmt(penalty)} (10% of the contract total).
+
+Article 8. Dispute resolution
+Disputes arising from this contract shall be settled through friendly negotiation; failing that, they shall be submitted to the people's court at Party A's location.`;
+    } else {
+      draftTitle = `${i+1}. 《${service}合同》草案`;
+      draft = `合同编号（示例）：${draftNo}
 
 第一条 服务内容
 乙方为甲方提供${service}服务，具体需求以双方确认的《需求确认单》为准。
@@ -370,10 +403,14 @@ function gen() {
 任何一方违约，应向守约方支付违约金 ${fmt(penalty)} 元（合同总额的 10%）。
 
 第八条 争议解决
-因本合同引起的争议，双方应友好协商；协商不成的，提交甲方所在地人民法院诉讼解决。</pre>
+因本合同引起的争议，双方应友好协商；协商不成的，提交甲方所在地人民法院诉讼解决。`;
+    }
+    html += `<div style="margin:8px 0;padding:10px;background:var(--bg-hover);border-radius:8px;">
+      <strong>${draftTitle}</strong>
+      <pre style="margin:6px 0 0;white-space:pre-wrap;word-break:break-all;font-size:12px;">${draft}</pre>
     </div>`;
   }
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('res').innerHTML=__h0;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains an invalid value; check that the inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('res').innerHTML=__h0;
 }
 function copyRes() {
   ToolBox.copyText(document.getElementById('res').innerText);
@@ -542,7 +579,7 @@ function __generator_priceExtras(){
     try{
         var saved=TBKit.history.last();
         if(saved&&String(saved[rk])!==String(res)&&typeof ToolBox!=='undefined'&&ToolBox.showToast){
-            ToolBox.showToast('结果已完整生成，但历史记录保存失败（浏览器本地存储空间不足）；请立即复制或导出当前结果。','warning');
+            ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'The result was generated, but saving to history failed (browser local storage is full); copy or export the current result now.':'结果已完整生成，但历史记录保存失败（浏览器本地存储空间不足）；请立即复制或导出当前结果。','warning');
         }
     }catch(e4){}
     __generator_priceRender(keys,rk,en);
