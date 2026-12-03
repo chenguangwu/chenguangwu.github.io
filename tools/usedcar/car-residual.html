@@ -284,8 +284,9 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __TPL=__en?'Please fill in "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__en?"<p style=\"color:var(--danger)\">⚠ \"%s\" is a denominator and cannot be 0.</p>":"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['price', 'years', 'life', 'salvage'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -327,7 +328,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __en?"<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required, otherwise the calculation is meaningless.</p>":"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -341,6 +342,7 @@ function __tbInputGuardCore(_ids,_labels){
 var RULE_RATES = [0.15, 0.12, 0.10, 0.08, 0.06];
 
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var method = document.getElementById('method').value;
   var price = parseFloat(document.getElementById('price').value);
   var years = parseFloat(document.getElementById('years').value);
@@ -348,15 +350,15 @@ var method = document.getElementById('method').value;
   extra.style.display = (method === 'straight' || method === 'double') ? '' : 'none';
 
   if(isNaN(price) || price < 0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">新车购置价需为有效的非负数值</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'The new-car price must be a valid non-negative number':'新车购置价需为有效的非负数值')+'</p>';
     return;
   }
   if(price === 0){
-    document.getElementById('result').innerHTML='<p style="color:var(--warning);">⚠ 新车购置价为 0：残值为 ¥0.00，累计折旧率与保值率均不可定义（不做除以零）。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--warning);">'+(en?'⚠ The new-car price is 0: the residual is ¥0.00, and the cumulative depreciation rate and retention rate are undefined (division by zero is avoided).':'⚠ 新车购置价为 0：残值为 ¥0.00，累计折旧率与保值率均不可定义（不做除以零）。')+'</p>';
     return;
   }
   if(isNaN(years) || years < 0 || years > 30){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">已使用年限需在 0–30 年之间</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'The used age must be between 0 and 30 years':'已使用年限需在 0–30 年之间')+'</p>';
     return;
   }
 
@@ -364,11 +366,11 @@ var method = document.getElementById('method').value;
   var life = needLife ? parseFloat(document.getElementById('life').value) : NaN;
   var salvage = needLife ? parseFloat(document.getElementById('salvage').value) : NaN;
   if(needLife && (!isFinite(life) || life < 1 || life > 30)){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">当前折旧方法需要折旧年限（1–30 年）；阶梯折旧法不使用该字段。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'This depreciation method requires a useful life (1–30 years); the step method does not use this field.':'当前折旧方法需要折旧年限（1–30 年）；阶梯折旧法不使用该字段。')+'</p>';
     return;
   }
   if(needLife && (!isFinite(salvage) || salvage < 0 || salvage > 100)){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">当前折旧方法需要残值率（0–100%）；阶梯折旧法不使用该字段。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'This depreciation method requires a salvage rate (0–100%); the step method does not use this field.':'当前折旧方法需要残值率（0–100%）；阶梯折旧法不使用该字段。')+'</p>';
     return;
   }
 
@@ -391,14 +393,14 @@ var method = document.getElementById('method').value;
     }
     residual = Math.max(price - dep, price * 0.05);
     rate = (1 - residual / price) * 100;
-    detail = '54321阶梯折旧，累计折旧 ' + rate.toFixed(1) + '%';
+    detail = (en?'54321 step depreciation, cumulative depreciation ':'54321阶梯折旧，累计折旧 ') + rate.toFixed(1) + '%';
   } else if(method === 'straight'){
     var salvageVal = price * salvage / 100;
     var annualDep = (price - salvageVal) / life;
     var dep = annualDep * years;
     residual = Math.max(price - dep, salvageVal);
     rate = (1 - residual / price) * 100;
-    detail = '直线折旧，年折旧 ¥' + ToolBox.formatNumber(annualDep, 2) + '，残值率 ' + salvage + '%';
+    detail = (en?'Straight-line, annual depreciation ¥':'直线折旧，年折旧 ¥') + ToolBox.formatNumber(annualDep, 2) + (en?', salvage rate ':'，残值率 ') + salvage + '%';
   } else if(method === 'double'){
     var salvageVal2 = price * salvage / 100;
     var book = price;
@@ -425,15 +427,15 @@ var method = document.getElementById('method').value;
     }
     residual = book;
     rate = (1 - residual / price) * 100;
-    detail = '双倍余额递减（直线法折旧额更大时转直线，余额触及残值下限停止），年折旧率 ' + (annualRate * 100).toFixed(1) + '%' + (switched ? '，已发生转直线' : '');
+    detail = (en?'Double declining balance (switches to straight-line when SL depreciation exceeds DDB; stops when book value hits the salvage floor), annual rate ':'双倍余额递减（直线法折旧额更大时转直线，余额触及残值下限停止），年折旧率 ') + (annualRate * 100).toFixed(1) + '%' + (switched ? (en?', switched to straight-line':'，已发生转直线') : '');
   }
 
-  var html = '<p>折旧方法：<strong>' + detail + '</strong></p>';
-  html += '<p>新车购置价：<strong>¥' + ToolBox.formatNumber(price, 2) + '</strong></p>';
-  html += '<p>已使用年限：<strong>' + years + ' 年</strong></p>';
+  var html = '<p>'+(en?'Depreciation method: ':'折旧方法：')+'<strong>' + detail + '</strong></p>';
+  html += '<p>'+(en?'New-car price: ':'新车购置价：')+'<strong>¥' + ToolBox.formatNumber(price, 2) + '</strong></p>';
+  html += '<p>'+(en?'Used age: ':'已使用年限：')+'<strong>' + years + (en?' years':' 年')+'</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
-  html += '<p>累计折旧率：<strong>' + rate.toFixed(2) + '%</strong></p>';
-  html += '<p>估算残值：<strong style="color:var(--primary);font-size:18px;">¥' + ToolBox.formatNumber(residual, 2) + '</strong></p>';
+  html += '<p>'+(en?'Cumulative depreciation: ':'累计折旧率：')+'<strong>' + rate.toFixed(2) + '%</strong></p>';
+  html += '<p>'+(en?'Estimated residual: ':'估算残值：')+'<strong style="color:var(--primary);font-size:18px;">¥' + ToolBox.formatNumber(residual, 2) + '</strong></p>';
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
