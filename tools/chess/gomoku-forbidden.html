@@ -437,7 +437,7 @@ function analyzePoint(r,c){
     html+='<div class="tip-box tip-success"><strong>✅ 合法着法</strong>：按当前近似检测，该点未触发黑方禁手；复杂棋型仍需正式规则复核。</div>';
   }
   html+='<div class="tip-box tip-warn" style="margin-top:6px;"><strong>近似判断</strong>：本页只按四方向「四/活三」计数，每个方向最多计 1 个，未完整建模假活三、同向多四、嵌套禁手与边界特例；禁手结论仅作辅助，正式比赛须由裁判复核。</div>'+'<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 判定口径：五连与长连按四方向连子数精确判断；四四/三三按“该方向存在可成五的四 / 可成活四的活三”计数，每个方向最多计 1 个。复杂棋型（假活三、同向多四、边界限制）仍建议对照正式规则与裁判判定复核。</p>';
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('result').innerHTML='<p style="color:var(--danger)">⚠ 计算异常，请点击“清空棋盘”后重试。</p>';return;}$('result').innerHTML=__h2;
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+(__gmEn()?'Calculation error; click “Clear board” and retry.':'计算异常，请点击“清空棋盘”后重试。')+'</p>';return;}$('result').innerHTML=__h2;
   analysisValid=true;lastAnalyzed=coordName(r,c);
 }
 function parseCoord(str){
@@ -445,11 +445,12 @@ function parseCoord(str){
   if(!m)return null;
   return {c:m[1].charCodeAt(0)-65,r:15-parseInt(m[2],10)};
 }
+function __gmEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function analyzeCoordinate(){
   var col=String(document.getElementById('goCol').value||'').trim().toUpperCase();
   var rowRaw=String(document.getElementById('goRow').value||'').trim();
   var p=parseCoord(col+rowRaw);
-  if(!p){analysisValid=false;lastAnalyzed=null;$('result').innerHTML='<p style="color:var(--danger);">⚠ 坐标无效：列须为单个 A–O，行须为 1–15 的整数（如 8.5、H8abc 均不接受）。</p>';return;}
+  if(!p){analysisValid=false;lastAnalyzed=null;$('result').innerHTML='<p style="color:var(--danger);">⚠ '+(__gmEn()?'Invalid coordinate: column must be a single A–O letter and row an integer 1–15 (8.5 and H8abc are invalid).':'坐标无效：列须为单个 A–O，行须为 1–15 的整数（如 8.5、H8abc 均不接受）。')+'</p>';return;}
   analyzePoint(p.r,p.c);
 }
 function loadBoardInput(){
@@ -460,15 +461,15 @@ function loadBoardInput(){
     if(/^judge:/i.test(ln)){
       judgeCount++;
       var mv=ln.match(/^judge:([A-Oa-o])([1-9]|1[0-5])$/i);
-      if(!mv)bad.push('第 '+(idx+1)+' 行 judge 坐标须完整为 A–O 列 + 1–15 行（如 H8），不接受 H8abc');
+      if(!mv)bad.push(__gmEn()?('Line '+(idx+1)+': judge coordinate must be column A–O plus row 1–15 (e.g. H8); H8abc is invalid'):('第 '+(idx+1)+' 行 judge 坐标须完整为 A–O 列 + 1–15 行（如 H8），不接受 H8abc'));
       else judge=mv[1].toUpperCase()+mv[2];
       return;
     }
     if(/^[012]{15}$/.test(ln))rows.push(ln);
-    else bad.push('第 '+(idx+1)+' 行既不是 15 位 0/1/2 局面行，也不是 judge:H8');
+    else bad.push(__gmEn()?('Line '+(idx+1)+' is neither a 15-character 0/1/2 board row nor judge:H8'):('第 '+(idx+1)+' 行既不是 15 位 0/1/2 局面行，也不是 judge:H8'));
   });
-  if(judgeCount>1)bad.push('judge 行最多只能有 1 行');
-  if(bad.length||rows.length!==15){analysisValid=false;lastAnalyzed=null;$('result').innerHTML='<p style="color:var(--danger);">⚠ 局面格式错误：'+((bad.concat(rows.length!==15?['需要正好 15 行局面（当前 '+rows.length+' 行）']:[])).join('；'))+'。</p>';return;}
+  if(judgeCount>1)bad.push(__gmEn()?'At most one judge line is allowed':'judge 行最多只能有 1 行');
+  if(bad.length||rows.length!==15){analysisValid=false;lastAnalyzed=null;$('result').innerHTML='<p style="color:var(--danger);">⚠ '+(__gmEn()?'Invalid board format: ':'局面格式错误：')+((bad.concat(rows.length!==15?(__gmEn()?['exactly 15 board rows required (currently '+rows.length+')']:['需要正好 15 行局面（当前 '+rows.length+' 行）']):[])).join(__gmEn()?'; ':'；'))+(__gmEn()?'.':'。')+'</p>';return;}
   initBoard();
   for(var r=0;r<15;r++)for(var c=0;c<15;c++)board[r][c]=parseInt(rows[r][c]);
   lastBlack=null;analysisValid=false;lastAnalyzed=null;
