@@ -261,6 +261,25 @@ var TENSES = {
   conditionnel: '条件式现在时 (Conditionnel)',
   subjonctif: '虚拟式现在时 (Subjonctif)'
 };
+var TENSES_EN = {
+  present: 'Present',
+  passe_compose: 'Passé composé',
+  imparfait: 'Imparfait',
+  futur_simple: 'Futur simple',
+  conditionnel: 'Conditionnel',
+  subjonctif: 'Subjonctif'
+};
+var IRREG_EN = {
+  'etre':'être (to be)','avoir':'avoir (to have)','aller':'aller (to go)','faire':'faire (to do)',
+  'pouvoir':'pouvoir (can)','vouloir':'vouloir (to want)','savoir':'savoir (to know)','dire':'dire (to say)',
+  'voir':'voir (to see)','venir':'venir (to come)','prendre':'prendre (to take)','boire':'boire (to drink)',
+  'écrire':'écrire (to write)','lire':'lire (to read)','mourir':'mourir (to die)','dormir':'dormir (to sleep)',
+  'sortir':'sortir (to go out)','mettre':'mettre (to put)','ouvrir':'ouvrir (to open)','devoir':'devoir (must)',
+  'partir':'partir (to leave)','sentir':'sentir (to feel)','servir':'servir (to serve)','conduire':'conduire (to drive)',
+  'connaître':'connaître (to know)','croire':'croire (to believe)','vivre':'vivre (to live)','suivre':'suivre (to follow)',
+  'plaire':'plaire (to please)','rire':'rire (to laugh)','permettre':'permettre (to allow)','promettre':'promettre (to promise)',
+  'manger':'manger (to eat)','commencer':'commencer (to start)','acheter':'acheter (to buy)','juger':'juger (to judge)'
+};
 var currentTense = 'present';
 
 // Irregular verb database
@@ -645,10 +664,13 @@ function getGroup2Conj(inf, tense) {
 }
 
 function unsupported(raw, why) {
-  document.getElementById('result').innerHTML = '<div class="tip-box tip-warn">无法可靠生成「' + ToolBox.escHtml(raw) + '」的变位：' + why + '。当前只对经核对的第一组（-er）、第二组（-ir）规则变化和内置常用不规则动词给出词形，请改用快速列表中的动词或核对权威词典，避免把推导结果当作标准答案。</div>';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var safe=ToolBox.escHtml(raw);
+  document.getElementById('result').innerHTML = '<div class="tip-box tip-warn">'+(en?'Unable to reliably generate the conjugation of "':'无法可靠生成「')+safe+(en?'"':'」的变位：')+why+(en?'. Only verified regular group 1 (-er) and group 2 (-ir) forms, plus built-in common irregular verbs, are given; please use a verb from the quick list or check an authoritative dictionary, and do not treat derived forms as a standard answer.':'。当前只对经核对的第一组（-er）、第二组（-ir）规则变化和内置常用不规则动词给出词形，请改用快速列表中的动词或核对权威词典，避免把推导结果当作标准答案。')+'</div>';
 }
 
 function lookup() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var raw = document.getElementById('verbInput').value.trim();
   if (!raw) return;
   var lower = raw.toLowerCase();
@@ -671,10 +693,10 @@ function lookup() {
         passe_compose: composePerfect(verb.aux || 'avoir', verb.pp || (verb.stem + 'é')),
         pp: verb.pp, aux: verb.aux
       };
-      renderResult(full.label, full);
+      renderResult(en ? (IRREG_EN[norm] || full.label) : full.label, full);
       return;
     }
-    renderResult(verb.label || raw, verb);
+    renderResult(en ? (IRREG_EN[norm] || verb.label || raw) : verb.label || raw, verb);
     return;
   }
   
@@ -682,12 +704,12 @@ function lookup() {
   if (lower.endsWith('er')) {
     var stem = lower.slice(0, -2);
     if ((/el$|et$/.test(stem) && !GROUP1_DOUBLE[lower]) || (/y$/.test(stem) && !GROUP1_Y[lower])) {
-      unsupported(raw, '该 -er 动词含未收录的拼写变体（-eler/-eter/-yer 存在双写、改è或改i等例外）');
+      unsupported(raw, en?'this -er verb has an unreviewed spelling variant (-eler/-eter/-yer with doubling, è or i changes)':'该 -er 动词含未收录的拼写变体（-eler/-eter/-yer 存在双写、改è或改i等例外）');
       return;
     }
     var data = {
       group: 1,
-      label: raw + ' (第一组 -er)',
+      label: raw + (en?' (group 1 -er)':' (第一组 -er)'),
       present: getGroup1Conj(lower, 'present'),
       imparfait: getGroup1Conj(lower, 'imparfait'),
       futur_simple: getGroup1Conj(lower, 'futur_simple'),
@@ -704,13 +726,13 @@ function lookup() {
   // 第二组 -ir：只有经核对的正规 -iss- 动词才套用，其他 -ir 可能属第三组，不猜。
   if (lower.endsWith('ir')) {
     if (GROUP2_VERBS.indexOf(lower) < 0) {
-      unsupported(raw, '未收录的 -ir 动词可能属于第二组或第三组，词干与过去分词不能由词尾推定');
+      unsupported(raw, en?'this unreviewed -ir verb may belong to group 2 or group 3; stem and past participle cannot be inferred from the ending':'未收录的 -ir 动词可能属于第二组或第三组，词干与过去分词不能由词尾推定');
       return;
     }
     var stem2 = lower.slice(0, -2);
     var data2 = {
       group: 2,
-      label: raw + ' (第二组 -ir)',
+      label: raw + (en?' (group 2 -ir)':' (第二组 -ir)'),
       present: getGroup2Conj(lower, 'present'),
       imparfait: getGroup2Conj(lower, 'imparfait'),
       futur_simple: getGroup2Conj(lower, 'futur_simple'),
@@ -724,22 +746,23 @@ function lookup() {
     return;
   }
   
-  unsupported(raw, '该词尾不属于已核对的第一组 -er 或第二组 -ir 规则');
+  unsupported(raw, en?'this ending does not match the reviewed group 1 -er or group 2 -ir rules':'该词尾不属于已核对的第一组 -er 或第二组 -ir 规则');
 }
 
 function renderResult(name, data) {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var box = document.getElementById('result');
   var html = '<div style="margin-bottom:12px;">';
   html += '<h3>' + ToolBox.escHtml(name) + '</h3>';
-  if (data.group) html += '<p style="font-size:12px;color:var(--text-muted);">第' + data.group + '组动词' + (data.aux ? ' | 助动词: ' + data.aux : '') + (data.pp ? ' | 过去分词: ' + data.pp : '') + '</p>';
+  if (data.group) html += '<p style="font-size:12px;color:var(--text-muted);">'+(en?'Group ':'第')+data.group+(en?' verb':'组动词')+(data.aux ? (en?' | Auxiliary: ':' | 助动词: ')+data.aux : '')+(data.pp ? (en?' | Past participle: ':' | 过去分词: ')+data.pp : '')+'</p>';
   html += '</div>';
-  
+
   html += '<div class="tense-tabs">';
   var tenseKeys = Object.keys(TENSES);
   for (var i = 0; i < tenseKeys.length; i++) {
     var tk = tenseKeys[i];
     var hasData = data[tk];
-    html += '<button type="button" class="tense-btn' + (tk === currentTense && hasData ? ' active' : '') + '" onclick="switchTense(\'' + tk + '\')"' + (!hasData ? ' disabled style="opacity:0.4"' : '') + '>' + TENSES[tk] + '</button>';
+    html += '<button type="button" class="tense-btn' + (tk === currentTense && hasData ? ' active' : '') + '" onclick="switchTense(\'' + tk + '\')"' + (!hasData ? ' disabled style="opacity:0.4"' : '') + '>' + (en?TENSES_EN[tk]:TENSES[tk]) + '</button>';
   }
   html += '</div>';
   
@@ -762,6 +785,7 @@ function switchTense(t) {
 }
 
 function buildQuickList() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var el = document.getElementById('quickList');
   var keys = Object.keys(IRREGULARS);
   // Also add some regular examples
@@ -769,7 +793,7 @@ function buildQuickList() {
   var all = examples.concat(keys);
   var html = '';
   for (var i = 0; i < all.length; i++) {
-    var label = IRREGULARS[all[i]] ? IRREGULARS[all[i]].label : all[i];
+    var label = IRREGULARS[all[i]] ? (en ? (IRREG_EN[all[i]] || IRREGULARS[all[i]].label) : IRREGULARS[all[i]].label) : all[i];
     html += '<span class="quick-item" onclick="document.getElementById(\'verbInput\').value=\'' + all[i] + '\';lookup();">' + label + '</span>';
   }
   el.innerHTML = html;

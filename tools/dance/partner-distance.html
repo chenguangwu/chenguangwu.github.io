@@ -290,15 +290,16 @@ function __pdClear(){
   ['dataGrid','distVis','partner_distanceTable','partner_distanceChart'].forEach(function(id){var e=$(id);if(e)e.innerHTML='';});
 }
 function calc(){
+  var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var r1=String($('armSpan1').value==null?'':$('armSpan1').value).trim();
   var r2=String($('armSpan2').value==null?'':$('armSpan2').value).trim();
   var rm=String($('margin').value==null?'':$('margin').value).trim();
   var a1=Number(r1),a2=Number(r2),margin=Number(rm);
   var errs=[];
-  if(r1===''||!isFinite(a1)||a1<120||a1>220)errs.push('领舞臂展须为 120–220 cm 的有限数');
-  if(r2===''||!isFinite(a2)||a2<120||a2>220)errs.push('伴舞臂展须为 120–220 cm 的有限数');
-  if(rm===''||!isFinite(margin)||margin<0||margin>30)errs.push('余量须为 0–30 cm 的有限数，留空不等于 0');
-  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';__pdClear();return;}
+  if(r1===''||!isFinite(a1)||a1<120||a1>220)errs.push(en?'Lead arm span must be a finite number from 120–220 cm':'领舞臂展须为 120–220 cm 的有限数');
+  if(r2===''||!isFinite(a2)||a2<120||a2>220)errs.push(en?'Follow arm span must be a finite number from 120–220 cm':'伴舞臂展须为 120–220 cm 的有限数');
+  if(rm===''||!isFinite(margin)||margin<0||margin>30)errs.push(en?'Clearance must be a finite number from 0–30 cm; blank does not mean 0':'余量须为 0–30 cm 的有限数，留空不等于 0');
+  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join(en?'; ':'；')+'。</p>';__pdClear();return;}
   var dt=$('danceType').value;
   var mt=$('moveType').value;
   var avgArm=(a1+a2)/2;
@@ -308,20 +309,21 @@ function calc(){
   var maxReach=(a1+a2)/4;
   var comfortPct=Math.min(100,(optimalDist/maxReach)*100);
   var moveRange=avgArm*0.6;
-  const __g1='<div class="data-card"><div class="num">'+optimalDist.toFixed(1)+'</div><div class="label">估算间距(cm)</div></div>'+
-    '<div class="data-card"><div class="num">'+trajRadius.toFixed(1)+'</div><div class="label">轨迹半径(cm)</div></div>'+
-    '<div class="data-card"><div class="num">'+moveRange.toFixed(1)+'</div><div class="label">移动范围(cm)</div></div>'+
-    '<div class="data-card"><div class="num">'+comfortPct.toFixed(0)+'%</div><div class="label">几何占比（非舒适结论）</div></div>';$('dataGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1='<div class="data-card"><div class="num">'+optimalDist.toFixed(1)+'</div><div class="label">'+(en?'Estimated distance (cm)':'估算间距(cm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+trajRadius.toFixed(1)+'</div><div class="label">'+(en?'Trajectory radius (cm)':'轨迹半径(cm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+moveRange.toFixed(1)+'</div><div class="label">'+(en?'Movement range (cm)':'移动范围(cm)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+comfortPct.toFixed(0)+'%</div><div class="label">'+(en?'Geometric ratio (not a comfort verdict)':'几何占比（非舒适结论）')+'</div></div>';$('dataGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   updateVis(optimalDist,trajRadius);
   var danceName=DANCE_FACTORS[dt].name;
-  var moveNames={closed:'闭式持握',open:'开式持握',promenade:'侧行位',spin:'旋转位'};
-  var html='<p>舞种：<strong>'+danceName+'</strong> | 持握方式：<strong>'+moveNames[mt]+'</strong></p>'+
-    '<p>领舞臂展：<strong>'+a1+' cm</strong>，伴舞臂展：<strong>'+a2+' cm</strong>，平均臂展：<strong>'+avgArm.toFixed(0)+' cm</strong></p>'+
-    '<p>估算间距：<strong>'+optimalDist.toFixed(1)+' cm</strong>（= 平均臂展 × 本页持握系数 − 余量，最低 5 cm）</p>'+
-    '<p>移动轨迹半径：<strong>'+trajRadius.toFixed(1)+' cm</strong>（按间距一半的几何假设，不代表真实步法轨迹）</p>'+
-    '<p>单步移动范围：约 <strong>'+moveRange.toFixed(1)+' cm</strong>（平均臂展 × 0.6）</p>'+
-    '<p>几何占比：<strong>'+comfortPct.toFixed(0)+'%</strong>（间距 / 平均单臂可达长度；不是舒适度评分）</p>';
-  html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 本页系数与阈值为页面自定义几何估算，未做生物力学验证；页面没有身高差输入，不会按身高差补偿。实际以两人现场配合与教师指导为准。</p>';
+  var danceName_EN={waltz:'Waltz',tango:'Tango',salsa:'Salsa',rumba:'Rumba',swing:'Swing',ballroom:'Ballroom'};
+  var moveNames={closed:en?'Closed hold':'闭式持握',open:en?'Open hold':'开式持握',promenade:en?'Promenade position':'侧行位',spin:en?'Spin position':'旋转位'};
+  var html='<p>'+(en?'Dance type: ':'舞种：')+'<strong>'+(en?(danceName_EN[dt]||danceName):danceName)+'</strong> | '+(en?'Hold: ':'持握方式：')+'<strong>'+moveNames[mt]+'</strong></p>'+
+    '<p>'+(en?'Lead arm span: ':'领舞臂展：')+'<strong>'+a1+' cm</strong>，'+(en?'follow arm span: ':'伴舞臂展：')+'<strong>'+a2+' cm</strong>，'+(en?'average arm span: ':'平均臂展：')+'<strong>'+avgArm.toFixed(0)+' cm</strong></p>'+
+    '<p>'+(en?'Estimated distance: ':'估算间距：')+'<strong>'+optimalDist.toFixed(1)+' cm</strong>'+(en?' (= avg arm span × hold factor on this page − clearance, min 5 cm)':'（= 平均臂展 × 本页持握系数 − 余量，最低 5 cm）')+'</p>'+
+    '<p>'+(en?'Trajectory radius: ':'移动轨迹半径：')+'<strong>'+trajRadius.toFixed(1)+' cm</strong>'+(en?' (geometric assumption of half the distance; not the real footwork trajectory)':'（按间距一半的几何假设，不代表真实步法轨迹）')+'</p>'+
+    '<p>'+(en?'Per-step movement range: about ':'单步移动范围：约 ')+'<strong>'+moveRange.toFixed(1)+' cm</strong>'+(en?' (avg arm span × 0.6)':'（平均臂展 × 0.6）')+'</p>'+
+    '<p>'+(en?'Geometric ratio: ':'几何占比：')+'<strong>'+comfortPct.toFixed(0)+'%</strong>'+(en?' (distance / average one-arm reach; not a comfort score)':'（间距 / 平均单臂可达长度；不是舒适度评分）')+'</p>';
+  html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'* Factors and thresholds here are custom geometric estimates on this page, not biomechanically validated; the page has no height-difference input and does not compensate for it. Follow the on-floor partnership and teacher’s guidance.':'* 本页系数与阈值为页面自定义几何估算，未做生物力学验证；页面没有身高差输入，不会按身高差补偿。实际以两人现场配合与教师指导为准。')+'</p>';
   $('result').innerHTML=html;
 }
 function updateVis(dist,radius){

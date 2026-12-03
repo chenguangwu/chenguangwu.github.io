@@ -304,8 +304,8 @@ const SHAPES = {
     nameEn: 'Cylinder',
     formula: 'V = π × r² × h',
     fields: [
-      { id: 'diameter', label: '花盆内径 (cm)', value: 20 },
-      { id: 'height', label: '花盆内部高度 (cm)', value: 18 }
+      { id: 'diameter', label: '花盆内径 (cm)', labelEn: 'Pot inner diameter (cm)', value: 20 },
+      { id: 'height', label: '花盆内部高度 (cm)', labelEn: 'Pot inner height (cm)', value: 18 }
     ]
   },
   frustum: {
@@ -313,9 +313,9 @@ const SHAPES = {
     nameEn: 'Frustum',
     formula: 'V = π × h ÷ 3 × (R² + R × r + r²)',
     fields: [
-      { id: 'top', label: '上口内径 (cm)', value: 20 },
-      { id: 'bottom', label: '下底内径 (cm)', value: 14 },
-      { id: 'height', label: '花盆内部高度 (cm)', value: 18 }
+      { id: 'top', label: '上口内径 (cm)', labelEn: 'Top inner diameter (cm)', value: 20 },
+      { id: 'bottom', label: '下底内径 (cm)', labelEn: 'Bottom inner diameter (cm)', value: 14 },
+      { id: 'height', label: '花盆内部高度 (cm)', labelEn: 'Pot inner height (cm)', value: 18 }
     ]
   },
   square: {
@@ -323,8 +323,8 @@ const SHAPES = {
     nameEn: 'Square',
     formula: 'V = 边长² × 高',
     fields: [
-      { id: 'side', label: '花盆内边长 (cm)', value: 18 },
-      { id: 'height', label: '花盆内部高度 (cm)', value: 15 }
+      { id: 'side', label: '花盆内边长 (cm)', labelEn: 'Pot inner side (cm)', value: 18 },
+      { id: 'height', label: '花盆内部高度 (cm)', labelEn: 'Pot inner height (cm)', value: 15 }
     ]
   },
   rect: {
@@ -332,9 +332,9 @@ const SHAPES = {
     nameEn: 'Rectangle',
     formula: 'V = 长 × 宽 × 高',
     fields: [
-      { id: 'length', label: '长度 (cm)', value: 30 },
-      { id: 'width', label: '宽度 (cm)', value: 15 },
-      { id: 'height', label: '内部高度 (cm)', value: 15 }
+      { id: 'length', label: '长度 (cm)', labelEn: 'Length (cm)', value: 30 },
+      { id: 'width', label: '宽度 (cm)', labelEn: 'Width (cm)', value: 15 },
+      { id: 'height', label: '内部高度 (cm)', labelEn: 'Inner height (cm)', value: 15 }
     ]
   }
 };
@@ -377,9 +377,10 @@ function __potSnapshotDraft(){
   __potDrafts[currentShape]=d;
 }
 function renderInputs() {
+  const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const draft=__potDrafts[currentShape]||{};
   const __g1=SHAPES[currentShape].fields.map(f =>
-    `<div class="input-row"><label for="${f.id}">${f.label}</label><input type="number" id="${f.id}" value="${draft[f.id]!=null?draft[f.id]:f.value}" min="0.1" step="0.1" oninput="calc()" placeholder="如 ${f.value}"></div>`
+    `<div class="input-row"><label for="${f.id}">${en?(f.labelEn||f.label):f.label}</label><input type="number" id="${f.id}" value="${draft[f.id]!=null?draft[f.id]:f.value}" min="0.1" step="0.1" oninput="calc()" placeholder="${en?'e.g. ':'如 '}${f.value}"></div>`
   ).join('');document.getElementById('inputs').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -410,13 +411,14 @@ function calcSliceVolume(shape, v, y0, y1) {
 }
 
 function calc() {
+  const en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const shape = SHAPES[currentShape];
   const vals = {};
   for (const f of shape.fields) {
     const val = +document.getElementById(f.id).value;
     if (!val || val <= 0 || isNaN(val)) {
       ToolBox.showToast(i18nText('toast.msg850'), 'error');
-      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">请输入有效的尺寸数值</p>';
+      document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Enter valid dimensions':'请输入有效的尺寸数值')+'</p>';
       return;
     }
     vals[f.id] = val;
@@ -426,7 +428,7 @@ function calc() {
   const drainH = drainageHeightFor(height);
   if (height <= drainH + TOP_MARGIN) {
     ToolBox.showToast(i18nText('toast.msg850'), 'error');
-    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">盆高过小：扣除 '+drainH+'cm 排水层与 '+TOP_MARGIN+'cm 顶部留空后无有效容积，请增大盆高</p>';
+    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Pot too short: after deducting the '+drainH+'cm drainage layer and '+TOP_MARGIN+'cm top margin, no usable volume remains; increase the pot height.':'盆高过小：扣除 '+drainH+'cm 排水层与 '+TOP_MARGIN+'cm 顶部留空后无有效容积，请增大盆高')+'</p>';
     return;
   }
   const totalVolume = calcSliceVolume(currentShape, vals, 0, height);
@@ -439,42 +441,42 @@ function calc() {
   const soilLiter = usableVolume / 1000;
 
   // 根据容积推荐规格
-  let recSize = '6-7 寸';
-  if (totalVolume < 1000) recSize = '3-4 寸';
-  else if (totalVolume < 3000) recSize = '5 寸';
-  else if (totalVolume < 6000) recSize = '6-7 寸';
-  else if (totalVolume < 12000) recSize = '8-10 寸';
-  else recSize = '12 寸以上';
+  let recSize = en?'6-7 in':'6-7 寸';
+  if (totalVolume < 1000) recSize = en?'3-4 in':'3-4 寸';
+  else if (totalVolume < 3000) recSize = en?'5 in':'5 寸';
+  else if (totalVolume < 6000) recSize = en?'6-7 in':'6-7 寸';
+  else if (totalVolume < 12000) recSize = en?'8-10 in':'8-10 寸';
+  else recSize = en?'12 in+':'12 寸以上';
 
   const __g3=`
-    <h3 style="text-align:center;margin-bottom:12px;">🧊 ${escapeHtml(shape.name)} 用量结果</h3>
+    <h3 style="text-align:center;margin-bottom:12px;">🧊 ${escapeHtml(en?(shape.nameEn||shape.name):shape.name)} ${en?'amounts':'用量结果'}</h3>
     <div class="result-block">
-      <div class="result-label">花盆总容积</div>
+      <div class="result-label">${en?'Total pot volume':'花盆总容积'}</div>
       <div class="result-value">${totalVolume.toFixed(0)} cm³ = ${(totalVolume/1000).toFixed(2)} L</div>
     </div>
     <div class="result-block">
-      <div class="result-label">排水层容积（陶粒 ${drainH}cm）</div>
+      <div class="result-label">${en?'Drainage layer volume (gravel '+drainH+'cm)':'排水层容积（陶粒 '+drainH+'cm）'}</div>
       <div class="result-value">${drainageVolume.toFixed(0)} cm³ = ${(drainageVolume/1000).toFixed(2)} L</div>
     </div>
     <div class="result-block">
-      <div class="result-label">所需土壤体积（扣排水层+顶部留空）</div>
+      <div class="result-label">${en?'Required soil volume (excl. drainage + top margin)':'所需土壤体积（扣排水层+顶部留空）'}</div>
       <div class="result-value">${usableVolume.toFixed(0)} cm³ = ${soilLiter.toFixed(2)} L</div>
     </div>
     <div class="result-block">
-      <div class="result-label">土壤重量（按 1.2 g/cm³）</div>
+      <div class="result-label">${en?'Soil weight (at 1.2 g/cm³)':'土壤重量（按 1.2 g/cm³）'}</div>
       <div class="result-value">${soilKg.toFixed(2)} kg</div>
     </div>
     <div class="result-block">
-      <div class="result-label">陶粒排水层重量（按 1.5 g/cm³）</div>
+      <div class="result-label">${en?'Gravel drainage layer weight (at 1.5 g/cm³)':'陶粒排水层重量（按 1.5 g/cm³）'}</div>
       <div class="result-value">${gravelKg.toFixed(2)} kg</div>
     </div>
     <div class="info-box" style="margin-top:12px;">
-      <strong>💡 排水层建议：</strong><br>
-      • 推荐花盆规格：${recSize}<br>
-      • 陶粒铺底 ${drainH}cm 厚，约 ${gravelKg.toFixed(2)} kg<br>
-      • 土壤装至距盆口 ${TOP_MARGIN}cm，防止浇水溢出<br>
-      • 配土建议：营养土:珍珠岩:蛭石 = 6:2:2（通用）或 7:2:1（保水）<br>
-      • 新盆栽后第 1 次浇透水（定根水），见盆底出水即可
+      <strong>${en?'💡 Drainage layer tips:':'💡 排水层建议：'}</strong><br>
+      • ${en?'Recommended pot size: ':'推荐花盆规格：'}${recSize}<br>
+      • ${en?'Gravel layer ':'陶粒铺底 '}${drainH}${en?'cm thick, about ':'cm 厚，约 '}${gravelKg.toFixed(2)} kg<br>
+      • ${en?'Fill soil to ':'土壤装至距盆口 '}${TOP_MARGIN}${en?'cm below the rim to prevent overflow when watering.':'cm，防止浇水溢出'}<br>
+      • ${en?'Mix suggestion: potting soil : perlite : vermiculite = 6:2:2 (general) or 7:2:1 (water-retentive).':'配土建议：营养土:珍珠岩:蛭石 = 6:2:2（通用）或 7:2:1（保水）'}<br>
+      • ${en?'After repotting, water thoroughly first (root-setting water) until water drains from the bottom.':'新盆栽后第 1 次浇透水（定根水），见盆底出水即可'}
     </div>
   `;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

@@ -258,6 +258,31 @@ const MATERIALS = [
   {name:'果树枝条',cn:100,type:'高碳',note:'切碎后使用，木质化高'},
   {name:'谷物',cn:40,type:'中碳',note:'过期粮食可堆肥'}
 ];
+const MATERIALS_EN = [
+  {name:'Dry leaves',type:'High carbon',note:'Abundant in autumn; shred to speed decomposition'},
+  {name:'Grass clippings',type:'Medium nitrogen',note:'Fresh clippings hold much water; mix to avoid matting'},
+  {name:'Vegetable scraps',type:'High nitrogen',note:'Top kitchen waste; high moisture'},
+  {name:'Fruit peels',type:'Medium carbon',note:'Peels and pulp; fairly acidic'},
+  {name:'Coffee grounds',type:'Medium nitrogen',note:'Rich in nitrogen, slightly acidic; free at cafés'},
+  {name:'Tea leaves',type:'Medium nitrogen',note:'Used tea grounds; good nitrogen source'},
+  {name:'Wood chips',type:'Very high carbon',note:'Decomposes very slowly; add small amounts to balance C:N'},
+  {name:'Sawdust',type:'Very high carbon',note:'Finer than wood chips; decomposes slightly faster'},
+  {name:'Newspaper',type:'High carbon',note:'Black-and-white newspaper can be composted; tear up'},
+  {name:'Cardboard',type:'Very high carbon',note:'Remove tape, tear up and soak before use'},
+  {name:'Straw',type:'High carbon',note:'Rice/wheat straw; shred before use'},
+  {name:'Corn stalks',type:'High carbon',note:'Autumn stalks; shred before use'},
+  {name:'Chicken manure',type:'High nitrogen',note:'High nitrogen; must be well rotted before use'},
+  {name:'Cow manure',type:'Medium nitrogen',note:'Mild organic fertilizer; balanced C:N'},
+  {name:'Horse manure',type:'Medium nitrogen',note:'Contains weed seeds; needs hot rotting'},
+  {name:'Sheep manure',type:'High nitrogen',note:'Pelleted; mild and root-safe'},
+  {name:'Eggshells',type:'High nitrogen',note:'Rich in calcium; crumble for slow release'},
+  {name:'Fresh grass',type:'High nitrogen',note:'Fresh green grass; moist'},
+  {name:'Hay',type:'High carbon',note:'Dried grass; carbon source'},
+  {name:'Pine needles',type:'High carbon',note:'Acidic; use in small amounts'},
+  {name:'Fruit tree prunings',type:'High carbon',note:'Shred before use; highly woody'},
+  {name:'Grains',type:'Medium carbon',note:'Expired grain can be composted'}
+];
+function __matEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 
 let materials = []; // [{idx, weight, unknownName?}]
 let resultValid = false; // 当前 #result 是否对应最新原料配方
@@ -276,27 +301,28 @@ function initMaterialList(){
 }
 
 function renderMaterialList(){
+  const en=__matEn();
   const list = document.getElementById('materialList');
   if(!materials.length){
-    list.innerHTML='<p style="text-align:center;padding:16px;color:var(--text-muted);">点击"添加原料"开始</p>';
+    list.innerHTML='<p style="text-align:center;padding:16px;color:var(--text-muted);">'+(en?'Click "Add ingredient" to start':'点击"添加原料"开始')+'</p>';
     return;
   }
   const __g2=materials.map((m,i)=>{
     const mat = MATERIALS[m.idx];
-    const unknownOpt = m.idx<0 ? `<option value="-1" selected>未知原料：${escapeHtml(m.unknownName||'未匹配')}（请重新选择）</option>` : '';
+    const unknownOpt = m.idx<0 ? `<option value="-1" selected>${en?'Unknown ingredient: ':'未知原料：'}${escapeHtml(m.unknownName||(en?'unmatched':'未匹配'))}${en?' (please reselect)':'（请重新选择）'}</option>` : '';
     return `<div class="material-row">
       <div>
-        <label>原料</label>
-        <select onchange="updateMaterial(${i},'idx',this.value)" aria-label="材料">
+        <label>${en?'Ingredient':'原料'}</label>
+        <select onchange="updateMaterial(${i},'idx',this.value)" aria-label="${en?'Ingredient':'材料'}">
           ${unknownOpt}
-          ${MATERIALS.map((mm,j)=>`<option value="${j}" ${j===m.idx?'selected':''}>${escapeHtml(mm.name)} (C:N ${mm.cn}:1)</option>`).join('')}
+          ${MATERIALS.map((mm,j)=>`<option value="${j}" ${j===m.idx?'selected':''}>${escapeHtml(en?MATERIALS_EN[j].name:mm.name)} (C:N ${mm.cn}:1)</option>`).join('')}
         </select>
       </div>
       <div>
-        <label>重量 (kg)</label>
-        <input type="number" min="0" step="0.1" value="${m.weight}" oninput="updateMaterial(${i},'weight',this.value)" placeholder="如 ${m.weight}">
+        <label>${en?'Weight (kg)':'重量 (kg)'}</label>
+        <input type="number" min="0" step="0.1" value="${m.weight}" oninput="updateMaterial(${i},'weight',this.value)" placeholder="${en?'e.g. ':'如 '}${m.weight}" aria-label="${en?'e.g. ':'如 '}${m.weight}">
       </div>
-      <button type="button" class="del-btn" onclick="removeMaterial(${i})" title="删除" aria-label="删除">×</button>
+      <button type="button" class="del-btn" onclick="removeMaterial(${i})" title="${en?'Remove':'删除'}" aria-label="${en?'Remove':'删除'}">×</button>
     </div>`;
   }).join('');list.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -340,6 +366,7 @@ function clearAll(){
 }
 
 function calc(){
+  const en=__matEn();
   if(!materials.length){
     resultValid=false;
     document.getElementById('result').innerHTML='';
@@ -358,12 +385,12 @@ function calc(){
     totalW += w;
     totalN += n;
     validCount++;
-    details.push({name:mat.name, cn:mat.cn, weight:w, carbon:w, nitrogen:n});
+    details.push({idx:m.idx, name:mat.name, cn:mat.cn, weight:w, carbon:w, nitrogen:n});
   });
   if(unknownCount > 0){
     resultValid=false; lastResult=null;
     document.getElementById('result').innerHTML='';
-    ToolBox.showToast('含已移除或改名的未知原料，请在每行重新选择原料后再计算', 'error');
+    ToolBox.showToast(en?'Contains unknown ingredients that were removed or renamed; reselect an ingredient in each row before calculating.':'含已移除或改名的未知原料，请在每行重新选择原料后再计算', 'error');
     return;
   }
   if(validCount === 0){
@@ -380,48 +407,40 @@ function calc(){
   // 状态判断
   let status, statusColor, advice;
   if(mixCN > 40){
-    status = '碳过多（分解缓慢）';
+    status = en?'Too much carbon (slow decomposition)':'碳过多（分解缓慢）';
     statusColor = 'var(--danger)';
-    advice = '建议添加高氮原料：草坪修剪（20:1）、蔬菜废料（15:1）、鸡粪（10:1）、咖啡渣（20:1），提高微生物活性。';
+    advice = en?'Add high-nitrogen ingredients: grass clippings (20:1), vegetable scraps (15:1), chicken manure (10:1), coffee grounds (20:1) to boost microbial activity.':'建议添加高氮原料：草坪修剪（20:1）、蔬菜废料（15:1）、鸡粪（10:1）、咖啡渣（20:1），提高微生物活性。';
   } else if(mixCN > 35){
-    status = '略偏碳（可优化）';
+    status = en?'Slightly carbon-heavy (can improve)':'略偏碳（可优化）';
     statusColor = '#92400E';
-    advice = '碳氮比略高，可少量添加高氮原料加速分解。';
+    advice = en?'C:N is slightly high; add a little high-nitrogen material to speed decomposition.':'碳氮比略高，可少量添加高氮原料加速分解。';
   } else if(mixCN >= 25){
-    status = '理想范围 ✓';
+    status = en?'Ideal range ✓':'理想范围 ✓';
     statusColor = 'var(--success)';
-    advice = '碳氮比理想，微生物分解效率高，保持湿度 50-60% 和良好通风即可。';
+    advice = en?'Ideal C:N; microbes decompose efficiently. Keep moisture at 50-60% with good ventilation.':'碳氮比理想，微生物分解效率高，保持湿度 50-60% 和良好通风即可。';
   } else if(mixCN >= 20){
-    status = '略偏氮（可优化）';
+    status = en?'Slightly nitrogen-heavy (can improve)':'略偏氮（可优化）';
     statusColor = '#92400E';
-    advice = '碳氮比略低，可少量添加高碳原料：落叶（60:1）、稻草（100:1）、木屑（500:1）。';
+    advice = en?'C:N is slightly low; add a little high-carbon material: dry leaves (60:1), straw (100:1), wood chips (500:1).':'碳氮比略低，可少量添加高碳原料：落叶（60:1）、稻草（100:1）、木屑（500:1）。';
   } else {
-    status = '氮过多（易发臭）';
+    status = en?'Too much nitrogen (odor risk)':'氮过多（易发臭）';
     statusColor = 'var(--danger)';
-    advice = '建议添加高碳原料：落叶（60:1）、报纸（175:1）、木屑（500:1）、稻草（100:1），防止氨气流失和臭味。';
+    advice = en?'Add high-carbon material: dry leaves (60:1), newspaper (175:1), wood chips (500:1), straw (100:1) to prevent ammonia loss and odor.':'建议添加高碳原料：落叶（60:1）、报纸（175:1）、木屑（500:1）、稻草（100:1），防止氨气流失和臭味。';
   }
 
   // 计算调整建议
   let adjustSuggestion = '';
   if(mixCN > 35){
     // 需要加氮，计算加多少鸡粪(10:1)能到30
-    // 目标: (totalW + x) / (totalN + x/10) = 30
-    // totalW + x = 30*totalN + 3x
-    // totalW - 30*totalN = 2x
-    // x = (totalW - 30*totalN) / 2
     const x = (totalW - 30*totalN) / 2;
     if(x > 0){
-      adjustSuggestion = `<div class="step-line">💡 若添加鸡粪 <strong>${x.toFixed(2)} kg</strong>，C:N 可降至约 30:1</div>`;
+      adjustSuggestion = `<div class="step-line">💡 ${en?'Adding ':'若添加'}<strong>${x.toFixed(2)} kg</strong> ${en?'chicken manure would bring C:N down to about 30:1':'鸡粪，C:N 可降至约 30:1'}</div>`;
     }
   } else if(mixCN < 25 && mixCN > 0){
     // 需要加碳，计算加多少落叶(60:1)能到30
-    // (totalW + x) / (totalN + x/60) = 30
-    // totalW + x = 30*totalN + x/2
-    // x/2 = 30*totalN - totalW
-    // x = 2*(30*totalN - totalW)
     const x = 2 * (30*totalN - totalW);
     if(x > 0){
-      adjustSuggestion = `<div class="step-line">💡 若添加落叶 <strong>${x.toFixed(2)} kg</strong>，C:N 可升至约 30:1</div>`;
+      adjustSuggestion = `<div class="step-line">💡 ${en?'Adding ':'若添加'}<strong>${x.toFixed(2)} kg</strong> ${en?'dry leaves would bring C:N up to about 30:1':'落叶，C:N 可升至约 30:1'}</div>`;
     }
   }
 
@@ -429,30 +448,30 @@ function calc(){
   const markerPos = Math.min(100, Math.max(0, (mixCN/60)*100));
 
   const __g4=`
-    <h3 style="text-align:center;margin-bottom:12px;">🧪 堆肥碳氮比结果</h3>
+    <h3 style="text-align:center;margin-bottom:12px;">${en?'🧪 Compost C:N result':'🧪 堆肥碳氮比结果'}</h3>
     <div class="stat-grid">
       <div class="stat-card">
         <div class="val">${mixCN.toFixed(1)}:1</div>
-        <div class="lbl">混合 C:N 比</div>
+        <div class="lbl">${en?'Mixed C:N ratio':'混合 C:N 比'}</div>
       </div>
       <div class="stat-card">
         <div class="val" style="color:${statusColor};font-size:16px;">${status}</div>
-        <div class="lbl">状态评估</div>
+        <div class="lbl">${en?'Status':'状态评估'}</div>
       </div>
       <div class="stat-card">
         <div class="val">${totalW.toFixed(2)}</div>
-        <div class="lbl">总重量 (kg)</div>
+        <div class="lbl">${en?'Total weight (kg)':'总重量 (kg)'}</div>
       </div>
       <div class="stat-card">
         <div class="val">${(ratio*100).toFixed(0)}%</div>
-        <div class="lbl">相对理想比</div>
+        <div class="lbl">${en?'vs ideal ratio':'相对理想比'}</div>
       </div>
     </div>
 
-    <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">C:N 比刻度（0-60:1）：</p>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">${en?'C:N scale (0-60:1):':'C:N 比刻度（0-60:1）：'}</p>
     <div class="cn-bar"><div class="cn-marker" style="left:${markerPos}%;"></div></div>
     <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-bottom:8px;">
-      <span>0</span><span>15 偏氮</span><span>25</span><span style="color:var(--success);font-weight:600;">30 理想</span><span>35</span><span>45 偏碳</span><span>60+</span>
+      <span>0</span><span>${en?'15 N-heavy':'15 偏氮'}</span><span>25</span><span style="color:var(--success);font-weight:600;">${en?'30 Ideal':'30 理想'}</span><span>35</span><span>${en?'45 C-heavy':'45 偏碳'}</span><span>60+</span>
     </div>
 
     <div class="info-box" style="background:${statusColor==='#065F46'||statusColor==='var(--success)'?'#e8f5e9':'#fff3e0'};border-color:${statusColor};color:${statusColor};">
@@ -461,13 +480,13 @@ function calc(){
 
     ${adjustSuggestion}
 
-    <h4 style="margin-top:14px;margin-bottom:8px;">📊 各原料贡献明细</h4>
+    <h4 style="margin-top:14px;margin-bottom:8px;">${en?'📊 Ingredient contribution details':'📊 各原料贡献明细'}</h4>
     <table>
-      <thead><tr><th>原料</th><th>C:N 比</th><th>重量(kg)</th><th>碳量代理</th><th>氮量代理</th><th>占比</th></tr></thead>
+      <thead><tr><th>${en?'Ingredient':'原料'}</th><th>${en?'C:N ratio':'C:N 比'}</th><th>${en?'Weight(kg)':'重量(kg)'}</th><th>${en?'Carbon proxy':'碳量代理'}</th><th>${en?'Nitrogen proxy':'氮量代理'}</th><th>${en?'Share':'占比'}</th></tr></thead>
       <tbody>
         ${details.map(d=>`
           <tr>
-            <td>${escapeHtml(d.name)}</td>
+            <td>${escapeHtml(en?MATERIALS_EN[d.idx].name:d.name)}</td>
             <td>${d.cn}:1</td>
             <td>${d.weight.toFixed(2)}</td>
             <td>${d.carbon.toFixed(2)}</td>
@@ -476,7 +495,7 @@ function calc(){
           </tr>
         `).join('')}
         <tr style="font-weight:600;background:var(--th-bg);">
-          <td>合计</td>
+          <td>${en?'Total':'合计'}</td>
           <td>${mixCN.toFixed(1)}:1</td>
           <td>${totalW.toFixed(2)}</td>
           <td>${totalW.toFixed(2)}</td>
@@ -487,7 +506,7 @@ function calc(){
     </table>
 
     <div class="toolbar" style="margin-top:12px;">
-      <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+      <button type="button" class="btn" onclick="copyResult()">${en?'📋 Copy result':'📋 复制结果'}</button>
     </div>
   `;try{ if(typeof mixCN==='number'&&isFinite(mixCN)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:mixCN,unit:'',bands:[{"lo":null,"hi":25,"label":{"zh":"碳氮比略低","en":"C/N low"},"color":"#1D4ED8"},{"lo":25,"hi":35,"label":{"zh":"理想","en":"Ideal"},"color":"#065F46"},{"lo":35,"hi":40,"label":{"zh":"略高","en":"Slightly high"},"color":"#92400E"},{"lo":40,"hi":null,"label":{"zh":"偏高","en":"High"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -506,12 +525,13 @@ function copyResult(){
 }
 
 function renderRefTable(){
-  const __g5=MATERIALS.map(m=>`
+  const en=__matEn();
+  const __g5=MATERIALS.map((m,j)=>`
     <tr>
-      <td>${escapeHtml(m.name)}</td>
-      <td><span style="color:${m.type.includes('高氮')?'var(--success)':(m.type.includes('高碳')||m.type.includes('极高')?'#92400E':'var(--primary)')};">${escapeHtml(m.type)}</span></td>
+      <td>${escapeHtml(en?MATERIALS_EN[j].name:m.name)}</td>
+      <td><span style="color:${m.type.includes('高氮')?'var(--success)':(m.type.includes('高碳')||m.type.includes('极高')?'#92400E':'var(--primary)')};">${escapeHtml(en?MATERIALS_EN[j].type:m.type)}</span></td>
       <td><strong>${m.cn}:1</strong></td>
-      <td style="font-size:12px;color:var(--text-light);">${escapeHtml(m.note)}</td>
+      <td style="font-size:12px;color:var(--text-light);">${escapeHtml(en?MATERIALS_EN[j].note:m.note)}</td>
     </tr>
   `).join('');document.getElementById('refTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
@@ -545,7 +565,7 @@ function saveRecipe(){
     return;
   }
   if(materials.some(m => MATERIALS[m.idx] == null)){
-    ToolBox.showToast('含未知原料，请先重新选择原料再保存配方', 'error');
+    ToolBox.showToast(__matEn()?'Unknown ingredient; reselect an ingredient before saving the recipe.':'含未知原料，请先重新选择原料再保存配方', 'error');
     return;
   }
   const recipes = getRecipes();
@@ -590,11 +610,11 @@ function loadRecipe(i){
   if(hasUnknown){
     resultValid=false; lastResult=null;
     document.getElementById('result').innerHTML='';
-    ToolBox.showToast('配方含已移除或改名的原料，请逐行重新选择后再计算', 'warning');
+    ToolBox.showToast(__matEn()?'The recipe contains ingredients that were removed or renamed; reselect each row before calculating.':'配方含已移除或改名的原料，请逐行重新选择后再计算', 'warning');
     return;
   }
   calc();
-  ToolBox.showToast('已加载配方：'+r.name,'success');
+  ToolBox.showToast(__matEn()?'Recipe loaded: ':'已加载配方：'+r.name,'success');
 }
 
 function deleteRecipe(i){
@@ -606,19 +626,20 @@ function deleteRecipe(i){
 }
 
 function renderSaved(){
+  const en=__matEn();
   const recipes = getRecipes();
   const el = document.getElementById('savedList');
   if(!recipes.length){
-    el.innerHTML='<p style="text-align:center;padding:12px;color:var(--text-muted);font-size:12px;">暂无保存的配方</p>';
+    el.innerHTML='<p style="text-align:center;padding:12px;color:var(--text-muted);font-size:12px;">'+(en?'No saved recipes yet':'暂无保存的配方')+'</p>';
     return;
   }
   const __g7=recipes.map((r,i)=>`
     <div class="saved-item">
       <h5>${escapeHtml(r.name)} <span style="color:var(--primary);font-size:11px;">C:N ${r.cn}:1</span></h5>
-      <p>${r.materials.map(m=>m.name+' '+m.weight+'kg').join(' + ')} · 共 ${r.totalWeight}kg · ${r.time}</p>
+      <p>${r.materials.map(m=>m.name+' '+m.weight+'kg').join(' + ')} · ${en?'total ':'共 '}${r.totalWeight}kg · ${r.time}</p>
       <div class="saved-actions">
-        <button type="button" class="btn primary" onclick="loadRecipe(${i})">📂 加载</button>
-        <button type="button" class="btn danger" onclick="deleteRecipe(${i})">🗑️ 删除</button>
+        <button type="button" class="btn primary" onclick="loadRecipe(${i})">${en?'📂 Load':'📂 加载'}</button>
+        <button type="button" class="btn danger" onclick="deleteRecipe(${i})">${en?'🗑️ Delete':'🗑️ 删除'}</button>
       </div>
     </div>
   `).join('');el.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
