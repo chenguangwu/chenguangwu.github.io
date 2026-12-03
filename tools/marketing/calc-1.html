@@ -245,6 +245,7 @@ function save(){ try{ const data={s:$('spend').value,rev:$('revenue').value,conv
 function load(){ try{ const data=JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); if(data.s!=null) $('spend').value=data.s; if(data.rev!=null) $('revenue').value=data.rev; if(data.conv!=null) $('conversions').value=data.conv; if(data.cr!=null) $('costRate').value=data.cr; }catch(e){} }
 function fmt(n,d){ return ToolBox.formatNumber(n,d); }
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   save();
   const spendRaw = $('spend').value.trim();
   const spend = Number(spendRaw);
@@ -254,22 +255,22 @@ function calc(){
   const resEl = $('res'), sumEl = $('summary');
   if(spendRaw===''||!isFinite(spend)||spend<=0){
     sumEl.innerHTML='';
-    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">广告花费须大于 0，否则 ROI / ROAS 无定义。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'Ad spend must be greater than 0; otherwise ROI / ROAS is undefined.':'广告花费须大于 0，否则 ROI / ROAS 无定义。')+'</p>';
     return;
   }
   if(!isFinite(revenue)||revenue<0){
     sumEl.innerHTML='';
-    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">请输入有效的广告收入（≥ 0）。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'Please enter a valid ad revenue (≥ 0).':'请输入有效的广告收入（≥ 0）。')+'</p>';
     return;
   }
   if(!isFinite(conversions)||conversions<0){
     sumEl.innerHTML='';
-    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">转化数须为非负数（选填，可留空）。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'Conversions must be non-negative (optional, may be left blank).':'转化数须为非负数（选填，可留空）。')+'</p>';
     return;
   }
   if(!isFinite(costRatePct)||costRatePct<0||costRatePct>100){
     sumEl.innerHTML='';
-    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">商品/服务成本率须在 0–100% 之间。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'Product/service cost rate must be between 0 and 100%.':'商品/服务成本率须在 0–100% 之间。')+'</p>';
     return;
   }
   const costRate = costRatePct/100;
@@ -279,19 +280,19 @@ function calc(){
   const roi = profit / spend;
   const breakEvenRoas = costRatePct < 100 ? 1/(1-costRate) : Infinity;
   const verdict = isFinite(breakEvenRoas)
-    ? (roas >= breakEvenRoas ? 'ROAS ≥ 盈亏平衡值，广告本身未亏损' : 'ROAS 低于盈亏平衡值，广告实际亏损')
-    : '成本率 100% 时不存在盈亏平衡 ROAS';
+    ? (roas >= breakEvenRoas ? (en?'ROAS ≥ break-even, the ad did not lose money':'ROAS ≥ 盈亏平衡值，广告本身未亏损') : (en?'ROAS below break-even, the ad actually lost money':'ROAS 低于盈亏平衡值，广告实际亏损'))
+    : (en?'No break-even ROAS exists at a 100% cost rate':'成本率 100% 时不存在盈亏平衡 ROAS');
   const exceed = isFinite(breakEvenRoas) && roas < breakEvenRoas;
   const cpa = conversions>0 ? (spend / conversions) : 0;
   const margin = revenue>0 ? (profit / revenue) : 0;
   const summary=[
-    {num:fmt(roi*100,2)+'%',label:'广告 ROI'},
+    {num:fmt(roi*100,2)+'%',label:en?'Ad ROI':'广告 ROI'},
     {num:fmt(roas,2),label:'ROAS'},
-    {num:fmt(profit,2),label:'净利润（元）'},
+    {num:fmt(profit,2),label:en?'Net profit (CNY)':'净利润（元）'},
     {num:conversions>0?fmt(cpa,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"):'—',label:'CPA'}
   ];
   const __g0=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');$('summary').innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
-  const __g1=`<p>广告 ROI：<strong>${fmt(roi*100,2)}%</strong></p><p>ROAS：<strong>${fmt(roas,2)}</strong>（每投入 1 元广告费带来 ${fmt(roas,2)} 元收入）</p><p>盈亏平衡 ROAS：<strong>${isFinite(breakEvenRoas)?fmt(breakEvenRoas,2):'—'}</strong>（= 1 ÷ (1 − 成本率 ${costRatePct}%)）</p><p>净利润：<strong>${fmt(profit,2)} 元</strong>（利润率 ${fmt(margin*100,2)}%）</p>${conversions>0?`<p>CPA（单次转化成本）：<strong>${fmt(cpa,2)} 元</strong></p>`:''}<p style="margin-top:6px;font-weight:600;color:${exceed?'var(--danger)':'var(--success)'};">${verdict}</p>`;$('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1=`<p>${en?'Ad ROI: ':'广告 ROI：'}<strong>${fmt(roi*100,2)}%</strong></p><p>ROAS：<strong>${fmt(roas,2)}</strong>${en?`(every 1 CNY ad spend brings ${fmt(roas,2)} CNY revenue)`:`（每投入 1 元广告费带来 ${fmt(roas,2)} 元收入）`}</p><p>${en?'Break-even ROAS: ':'盈亏平衡 ROAS：'}<strong>${isFinite(breakEvenRoas)?fmt(breakEvenRoas,2):'—'}</strong>${en?`(= 1 ÷ (1 − cost rate ${costRatePct}%))`:`（= 1 ÷ (1 − 成本率 ${costRatePct}%)）`}</p><p>${en?'Net profit: ':'净利润：'}<strong>${fmt(profit,2)} ${en?'CNY':'元'}</strong>${en?`(margin ${fmt(margin*100,2)}%)`:`（利润率 ${fmt(margin*100,2)}%）`}</p>${conversions>0?`<p>${en?'CPA (cost per conversion): ':'CPA（单次转化成本）：'}<strong>${fmt(cpa,2)} ${en?'CNY':'元'}</strong></p>`:''}<p style="margin-top:6px;font-weight:600;color:${exceed?'var(--danger)':'var(--success)'};">${verdict}</p>`;$('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){ ToolBox.copyText($('res').innerText.replace(/\n+/g,'；'),'已复制结果'); }
 function resetAll(){ $('spend').value=10000; $('revenue').value=30000; $('conversions').value=100; $('costRate').value=40; calc(); }

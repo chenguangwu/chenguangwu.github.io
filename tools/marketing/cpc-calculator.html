@@ -360,6 +360,9 @@ let channels = [
   {name:'抖音信息流', ratio:30, cpc:1.2, cvr:3}
 ];
 
+var CH_NAME_EN={'百度SEM':'Baidu SEM','微信朋友圈':'WeChat Moments','抖音信息流':'Douyin Feed'};
+function __chName(n){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()){if(CH_NAME_EN[n])return CH_NAME_EN[n];var m=/^渠道(\d+)$/.exec(n);if(m)return 'Channel '+m[1];}}catch(e){}return n;}
+
 function switchTab(tab){
   document.querySelectorAll('.tab').forEach((t,i)=>{
     t.classList.toggle('active', ['convert','budget','estimate','history'][i]===tab);
@@ -450,16 +453,17 @@ function calcConvert(){
 }
 
 function renderChannels(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const el = document.getElementById('channelList');
   let html = '';
   channels.forEach((c,i)=>{
     html += `
       <div class="budget-row">
-        <div class="br-name"><input type="text" value="${ToolBox.escHtml(c.name)}" onchange="updateChannel(${i},'name',this.value)"></div>
-        <div><input type="number" value="${c.ratio===null?'':c.ratio}" min="0" max="100" step="1" onchange="updateChannel(${i},'ratio',parseFloat(this.value))" placeholder="如 ${c.ratio}（0–100）"><span style="font-size:12px;color:var(--text-muted);">%</span></div>
-        <div><input type="number" value="${c.cpc===null?'':c.cpc}" step="0.01" onchange="updateChannel(${i},'cpc',parseFloat(this.value))" placeholder="如 ${c.cpc}"></div>
-        <div><input type="number" value="${c.cvr===null?'':c.cvr}" step="0.1" onchange="updateChannel(${i},'cvr',parseFloat(this.value))" placeholder="如 ${c.cvr}"></div>
-        <button type="button" class="btn br-del danger" onclick="removeChannel(${i})" ${channels.length<=2?'disabled style="opacity:0.5;cursor:not-allowed;"':''} aria-label="删除">×</button>
+        <div class="br-name"><input type="text" value="${ToolBox.escHtml(__chName(c.name))}" onchange="updateChannel(${i},'name',this.value)"></div>
+        <div><input type="number" value="${c.ratio===null?'':c.ratio}" min="0" max="100" step="1" onchange="updateChannel(${i},'ratio',parseFloat(this.value))" placeholder="${en?'e.g. '+c.ratio+' (0–100)':'如 '+c.ratio+'（0–100）'}" aria-label="${en?'e.g. '+c.ratio+' (0–100)':'如 '+c.ratio+'（0–100）'}"><span style="font-size:12px;color:var(--text-muted);">%</span></div>
+        <div><input type="number" value="${c.cpc===null?'':c.cpc}" step="0.01" onchange="updateChannel(${i},'cpc',parseFloat(this.value))" placeholder="${en?'e.g. '+c.cpc:'如 '+c.cpc}" aria-label="${en?'e.g. '+c.cpc:'如 '+c.cpc}"></div>
+        <div><input type="number" value="${c.cvr===null?'':c.cvr}" step="0.1" onchange="updateChannel(${i},'cvr',parseFloat(this.value))" placeholder="${en?'e.g. '+c.cvr:'如 '+c.cvr}" aria-label="${en?'e.g. '+c.cvr:'如 '+c.cvr}"></div>
+        <button type="button" class="btn br-del danger" onclick="removeChannel(${i})" ${channels.length<=2?'disabled style="opacity:0.5;cursor:not-allowed;"':''} aria-label="${en?'Delete':'删除'}">×</button>
       </div>
     `;
   });
@@ -486,30 +490,33 @@ function updateChannel(i, key, val){
 }
 
 function calcBudget(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const totalBudget = parseFloat(document.getElementById('totalBudget').value);
   const el = document.getElementById('budgetResult');
   const errs = [];
-  if(!isFinite(totalBudget)) errs.push('总预算须为有效数字');
-  else if(totalBudget < 0) errs.push('总预算不能为负数');
+  if(!isFinite(totalBudget)) errs.push(en?'Total budget must be a valid number.':'总预算须为有效数字');
+  else if(totalBudget < 0) errs.push(en?'Total budget cannot be negative.':'总预算不能为负数');
   channels.forEach(function(c, i){
-    if(c.ratio===null || !isFinite(c.ratio) || c.ratio < 0 || c.ratio > 100) errs.push('渠道' + (i+1) + '占比须在 0–100% 之间');
-    if(c.cpc===null || !isFinite(c.cpc) || c.cpc <= 0) errs.push('渠道' + (i+1) + ' CPC 须大于 0');
-    if(c.cvr===null || !isFinite(c.cvr) || c.cvr < 0 || c.cvr > 100) errs.push('渠道' + (i+1) + ' CVR 须在 0–100% 之间');
+    var ci = en?('Channel '+(i+1)):('渠道' + (i+1));
+    if(c.ratio===null || !isFinite(c.ratio) || c.ratio < 0 || c.ratio > 100) errs.push(ci+(en?' share must be between 0 and 100%.':'占比须在 0–100% 之间'));
+    if(c.cpc===null || !isFinite(c.cpc) || c.cpc <= 0) errs.push(ci+(en?' CPC must be greater than 0.':' CPC 须大于 0'));
+    if(c.cvr===null || !isFinite(c.cvr) || c.cvr < 0 || c.cvr > 100) errs.push(ci+(en?' CVR must be between 0 and 100%.':' CVR 须在 0–100% 之间'));
   });
   let totalRatio = 0;
   channels.forEach(c=>totalRatio += c.ratio);
-  if(!errs.length && totalRatio <= 0) errs.push('渠道占比合计须大于 0');
+  if(!errs.length && totalRatio <= 0) errs.push(en?'Total channel share must be greater than 0.':'渠道占比合计须大于 0');
   if(errs.length){
-    setFieldError('budgetError', errs.join('；'));
+    setFieldError('budgetError', errs.join(en?';':'；'));
     el.innerHTML = '';
     return;
   }
   setFieldError('budgetError', '');
   const normWarn = Math.abs(totalRatio - 100) > 0.01
-    ? '<p style="color:var(--warning);font-size:13px;margin:0 0 8px;">⚠ 输入占比合计 ' + totalRatio + '%，与 100% 相差 ' + (totalRatio - 100).toFixed(1) + '%，已按比例归一；下表「占比」为归一后的实际占比。</p>'
+    ? (en?'<p style="color:var(--warning);font-size:13px;margin:0 0 8px;">⚠ Total share is ' + totalRatio + '%, ' + (totalRatio - 100).toFixed(1) + '% off 100%; normalized proportionally. The share below is the normalized actual share.</p>'
+      : '<p style="color:var(--warning);font-size:13px;margin:0 0 8px;">⚠ 输入占比合计 ' + totalRatio + '%，与 100% 相差 ' + (totalRatio - 100).toFixed(1) + '%，已按比例归一；下表「占比」为归一后的实际占比。</p>')
     : '';
 
-  let html = normWarn + '<table><thead><tr><th>渠道</th><th>占比</th><th>预算</th><th>CPC</th><th>点击量</th><th>转化量</th><th>CPA</th></tr></thead><tbody>';
+  let html = normWarn + '<table><thead><tr><th>'+(en?'Channel':'渠道')+'</th><th>'+(en?'Share':'占比')+'</th><th>'+(en?'Budget':'预算')+'</th><th>CPC</th><th>'+(en?'Clicks':'点击量')+'</th><th>'+(en?'Conversions':'转化量')+'</th><th>CPA</th></tr></thead><tbody>';
   let totalClick = 0, totalConv = 0;
 
   channels.forEach(c=>{
@@ -521,28 +528,28 @@ function calcBudget(){
     totalClick += clicks;
     totalConv += conv;
     html += `<tr>
-      <td>${ToolBox.escHtml(c.name)}</td>
+      <td>${ToolBox.escHtml(__chName(c.name))}</td>
       <td>${share.toFixed(1)}%</td>
       <td>¥${ToolBox.formatNumber(budget,0)}</td>
       <td>¥${c.cpc.toFixed(2)}</td>
       <td>${ToolBox.formatNumber(Math.round(clicks),0)}</td>
       <td>${ToolBox.formatNumber(Math.round(conv),0)}</td>
-      <td>${cpa===null?'<span style="color:var(--text-muted);">—（无转化）</span>':'¥'+cpa.toFixed(2)}</td>
+      <td>${cpa===null?'<span style="color:var(--text-muted);">'+(en?'— (no conversion)':'—（无转化）')+'</span>':'¥'+cpa.toFixed(2)}</td>
     </tr>`;
   });
 
   const totalCpa = totalConv>0 ? totalBudget/totalConv : null;
   html += `<tr style="font-weight:600;background:var(--result-bg);">
-    <td>合计</td>
+    <td>${en?'Total':'合计'}</td>
     <td>100.0%</td>
     <td>¥${ToolBox.formatNumber(totalBudget,0)}</td>
     <td>-</td>
     <td>${ToolBox.formatNumber(Math.round(totalClick),0)}</td>
     <td>${ToolBox.formatNumber(Math.round(totalConv),0)}</td>
-    <td>${totalCpa===null?'<span style="color:var(--text-muted);">—（无转化）</span>':'¥'+totalCpa.toFixed(2)}</td>
+    <td>${totalCpa===null?'<span style="color:var(--text-muted);">'+(en?'— (no conversion)':'—（无转化）')+'</span>':'¥'+totalCpa.toFixed(2)}</td>
   </tr>`;
   if(totalConv<=0){
-    html += '<tr><td colspan="7" style="color:var(--warning);font-size:12px;padding-top:6px;">⚠ 当前各渠道转化量为 0，CPA 不可计算；0 转化是合法输入，不代表单次成本为 0 元，请检查 CVR 或预算/点击量。</td></tr>';
+    html += '<tr><td colspan="7" style="color:var(--warning);font-size:12px;padding-top:6px;">'+(en?'⚠ Conversions are 0 across channels, so CPA cannot be calculated. Zero conversion is a valid input and does not mean the cost per conversion is ¥0; check CVR or budget/clicks.':'⚠ 当前各渠道转化量为 0，CPA 不可计算；0 转化是合法输入，不代表单次成本为 0 元，请检查 CVR 或预算/点击量。')+'</td></tr>';
   }
   html += '</tbody></table>';
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h1;
