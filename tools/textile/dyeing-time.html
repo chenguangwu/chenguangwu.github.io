@@ -344,13 +344,15 @@ function switchTab(tab, btn){
 }
 
 function addStage(name, temp, time){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var nm=en?({'匀染段':'Leveling stage','染色段':'Dyeing stage'}[name]||name):name;
   stageId++;
   var div = document.createElement('div');
   div.className = 'stage-row';
-  const __g1='<div class="s-name"><label>段' + stageId + '名称</label><input type="text" placeholder="如：匀染段" value="' + (name || '') + '" oninput="calc()" aria-label="段' + stageId + '名称"></div>'
-    + '<div class="s-temp"><label>目标温度(°C)</label><input type="number" value="' + (temp != null ? temp : '') + '" step="1" min="0" oninput="calc()" placeholder="如 ' + (temp != null ? temp : '') + '" aria-label="目标温度(°C)"></div>'
-    + '<div class="s-time"><label>保温时间(min)</label><input type="number" value="' + (time != null ? time : '') + '" step="1" min="0" oninput="calc()" placeholder="如 ' + (time != null ? time : '') + '" aria-label="保温时间(min)"></div>'
-    + '<button type="button" class="del-btn" onclick="delStage(this)" title="删除" aria-label="删除">×</button>';div.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1='<div class="s-name"><label>'+(en?'Stage ':'段') + stageId + (en?' name':'名称')+'</label><input type="text" placeholder="'+(en?'e.g. Leveling stage':'如：匀染段')+'" value="' + (nm || '') + '" oninput="calc()" aria-label="'+(en?'Stage ':'段')+stageId+(en?' name':'名称')+'"></div>'
+    + '<div class="s-temp"><label>'+(en?'Target temp (°C)':'目标温度(°C)')+'</label><input type="number" value="' + (temp != null ? temp : '') + '" step="1" min="0" oninput="calc()" placeholder="如 ' + (temp != null ? temp : '') + '" aria-label="'+(en?'Target temp (°C)':'目标温度(°C)')+'"></div>'
+    + '<div class="s-time"><label>'+(en?'Hold time (min)':'保温时间(min)')+'</label><input type="number" value="' + (time != null ? time : '') + '" step="1" min="0" oninput="calc()" placeholder="如 ' + (time != null ? time : '') + '" aria-label="'+(en?'Hold time (min)':'保温时间(min)')+'"></div>'
+    + '<button type="button" class="del-btn" onclick="delStage(this)" title="'+(en?'Delete':'删除')+'" aria-label="'+(en?'Delete':'删除')+'">×</button>';div.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   document.getElementById('stages').appendChild(div);
   calc();
 }
@@ -361,40 +363,43 @@ function delStage(btn){
 }
 
 function getNum(id,label,min,max,required){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var el=document.getElementById(id);
-  if(!el)return {ok:false,msg:label+'控件缺失'};
+  if(!el)return {ok:false,msg:label+(en?' control missing':'控件缺失')};
   var raw=String(el.value||'').trim();
-  if(raw==='')return {ok:false,msg:label+'未填写'};
-  if(!/^-?\d+(\.\d+)?$/.test(raw))return {ok:false,msg:label+'须为数值（不支持科学记数法）'};
+  if(raw==='')return {ok:false,msg:label+(en?' is blank':'未填写')};
+  if(!/^-?\d+(\.\d+)?$/.test(raw))return {ok:false,msg:label+(en?' must be a number (scientific notation not supported)':'须为数值（不支持科学记数法）')};
   var v=Number(raw);
-  if(!Number.isFinite(v)||v<min||v>max)return {ok:false,msg:label+'须在 '+min+'–'+max+' 之间'};
+  if(!Number.isFinite(v)||v<min||v>max)return {ok:false,msg:label+(en?' must be between '+min+' and '+max:'须在 '+min+'–'+max+' 之间')};
   return {ok:true,v:v};
 }
 
 function getStages(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var rows = document.querySelectorAll('.stage-row');
   var stages = [],errors=[];
   rows.forEach(function(row,idx){
     var inputs = row.querySelectorAll('input');
-    var name = inputs[0].value.trim() || ('段' + (idx + 1));
+    var name = inputs[0].value.trim() || ((en?'Stage ':'段') + (idx + 1));
     var tempRaw=String(inputs[1].value||'').trim(),timeRaw=String(inputs[2].value||'').trim();
     var temp,time;
-    if(tempRaw===''){errors.push('第 '+(idx+1)+' 段目标温度未填写');return;}
-    if(!/^-?\d+(\.\d+)?$/.test(tempRaw)){errors.push('第 '+(idx+1)+' 段目标温度须为数值');return;}
+    if(tempRaw===''){errors.push((en?'Stage ':'第 ')+(idx+1)+(en?' target temp is blank':' 段目标温度未填写'));return;}
+    if(!/^-?\d+(\.\d+)?$/.test(tempRaw)){errors.push((en?'Stage ':'第 ')+(idx+1)+(en?' target temp must be a number':' 段目标温度须为数值'));return;}
     temp=Number(tempRaw);
-    if(!Number.isFinite(temp)||temp<0||temp>150){errors.push('第 '+(idx+1)+' 段目标温度须在 0–150°C');return;}
-    if(timeRaw===''){errors.push('第 '+(idx+1)+' 段保温时间未填写');return;}
-    if(!/^\d+(\.\d+)?$/.test(timeRaw)){errors.push('第 '+(idx+1)+' 段保温时间须为非负数值');return;}
+    if(!Number.isFinite(temp)||temp<0||temp>150){errors.push((en?'Stage ':'第 ')+(idx+1)+(en?' target temp must be 0–150°C':' 段目标温度须在 0–150°C'));return;}
+    if(timeRaw===''){errors.push((en?'Stage ':'第 ')+(idx+1)+(en?' hold time is blank':' 段保温时间未填写'));return;}
+    if(!/^\d+(\.\d+)?$/.test(timeRaw)){errors.push((en?'Stage ':'第 ')+(idx+1)+(en?' hold time must be non-negative':' 段保温时间须为非负数值'));return;}
     time=Number(timeRaw);
-    if(!Number.isFinite(time)||time<0){errors.push('第 '+(idx+1)+' 段保温时间须为非负数值');return;}
+    if(!Number.isFinite(time)||time<0){errors.push((en?'Stage ':'第 ')+(idx+1)+(en?' hold time must be non-negative':' 段保温时间须为非负数值'));return;}
     stages.push({name: name, temp: temp, holdTime: time});
   });
   return {stages:stages,errors:errors};
 }
 
 function showTimeError(errs){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   document.getElementById('statGrid').innerHTML='';
-  document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join('；')+'。结果已暂停，不跳过缺项或用 0 代填。</p>';
+  document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join(en?';':'；')+(en?'. Result paused; missing items are not skipped or filled with 0.':'。结果已暂停，不跳过缺项或用 0 代填。')+'</p>';
 }
 
 function calc(){
@@ -406,15 +411,16 @@ function calc(){
 }
 
 function calcTime(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var errs=[];
-  var start=getNum('startTemp','起始温度',0,150,true);
-  var rate=getNum('rate','升温速率',0.01,20,true);
+  var start=getNum('startTemp',en?'Start temp':'起始温度',0,150,true);
+  var rate=getNum('rate',en?'Ramp rate':'升温速率',0.01,20,true);
   var st=getStages();
   var hasStages=st.stages.length>0;
   var target,hold;
   if(!hasStages){
-    target=getNum('targetTemp','目标温度',0,150,true);
-    hold=getNum('holdTime','保温时间',0,1440,true);
+    target=getNum('targetTemp',en?'Target temp':'目标温度',0,150,true);
+    hold=getNum('holdTime',en?'Hold time':'保温时间',0,1440,true);
   }
   if(!start.ok)errs.push(start.msg);
   if(!rate.ok)errs.push(rate.msg.replace('须在 0.01–20 之间','须大于 0 且不超过 20'));
@@ -427,11 +433,11 @@ function calcTime(){
   var startTemp=start.v,rateV=rate.v,stages=st.stages;
   var targetTemp=hasStages?startTemp:target.v,holdTime=hasStages?0:hold.v;
   var tempDiff=targetTemp-startTemp;
-  if(!hasStages&&tempDiff<0){showTimeError(['目标温度 '+targetTemp+'°C 低于起始温度 '+startTemp+'°C：本工具只计算升温，不支持降温；降温耗时不在模型内，请另行按降温速率计算']);return;}
+  if(!hasStages&&tempDiff<0){showTimeError([en?'Target temp '+targetTemp+'°C is below start temp '+startTemp+'°C: this tool calculates heating only; cooling is not supported and cooling time must be calculated separately by cooling rate.':'目标温度 '+targetTemp+'°C 低于起始温度 '+startTemp+'°C：本工具只计算升温，不支持降温；降温耗时不在模型内，请另行按降温速率计算']);return;}
   if(stages.length>0){
     var prev=startTemp;
     for(var i=0;i<stages.length;i++){
-      if(stages[i].temp<prev){showTimeError(['第 '+(i+1)+' 段目标温度 '+stages[i].temp+'°C 低于上一段 '+prev+'°C：本工具只支持升温，降温段请单独按降温速率计算']);return;}
+      if(stages[i].temp<prev){showTimeError([(en?'Stage ':'第 ')+(i+1)+(en?' target temp ':' 段目标温度 ')+stages[i].temp+'°C '+(en?'is below the previous stage '+prev+'°C: heating only; cooling stages must be calculated separately by cooling rate.':'低于上一段 '+prev+'°C：本工具只支持升温，降温段请单独按降温速率计算')]);return;}
       prev=stages[i].temp;
     }
   }
@@ -444,27 +450,28 @@ function calcTime(){
     return;
   }
 
-  var statHtml = '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(heatTime, 0) + 'min</div><div class="lbl">升温时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + holdTime + 'min</div><div class="lbl">保温时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalTime, 0) + 'min</div><div class="lbl">总染色时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + totalHours.toFixed(2) + 'h</div><div class="lbl">折合小时</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(heatTime, 0) + 'min</div><div class="lbl">'+(en?'Ramp time':'升温时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + holdTime + 'min</div><div class="lbl">'+(en?'Hold time':'保温时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalTime, 0) + 'min</div><div class="lbl">'+(en?'Total dyeing time':'总染色时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + totalHours.toFixed(2) + 'h</div><div class="lbl">'+(en?'Hours':'折合小时')+'</div></div>';
   const __g4=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 染色时间明细</h3>';
-  html += '<p>起始温度：<strong>' + startTemp + ' °C</strong></p>';
-  html += '<p>目标温度：<strong>' + targetTemp + ' °C</strong></p>';
-  html += '<p>升温速率：<strong>' + rateV + ' °C/min</strong></p>';
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Dyeing time breakdown':'📋 染色时间明细')+'</h3>';
+  html += '<p>'+(en?'Start temp:':'起始温度：')+'<strong>' + startTemp + ' °C</strong></p>';
+  html += '<p>'+(en?'Target temp:':'目标温度：')+'<strong>' + targetTemp + ' °C</strong></p>';
+  html += '<p>'+(en?'Ramp rate:':'升温速率：')+'<strong>' + rateV + ' °C/min</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">时间计算：</p>';
-  html += '<p>温度差 = ' + targetTemp + ' - ' + startTemp + ' = <strong>' + tempDiff + ' °C</strong></p>';
-  html += '<p>升温时间 = ' + tempDiff + ' ÷ ' + rateV + ' = <strong style="color:var(--primary);">' + ToolBox.formatNumber(heatTime, 1) + ' min</strong></p>';
-  html += '<p>保温时间 = <strong>' + holdTime + ' min</strong></p>';
+  html += '<p style="font-weight:600;">'+(en?'Time calculation:':'时间计算：')+'</p>';
+  html += '<p>'+(en?'Temp difference = ':'温度差 = ') + targetTemp + ' - ' + startTemp + ' = <strong>' + tempDiff + ' °C</strong></p>';
+  html += '<p>'+(en?'Ramp time = ':'升温时间 = ') + tempDiff + ' ÷ ' + rateV + ' = <strong style="color:var(--primary);">' + ToolBox.formatNumber(heatTime, 1) + ' min</strong></p>';
+  html += '<p>'+(en?'Hold time = ':'保温时间 = ') + '<strong>' + holdTime + ' min</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-size:18px;font-weight:700;">总染色时间 = ' + ToolBox.formatNumber(heatTime, 0) + ' + ' + holdTime + ' = <span style="color:var(--primary);">' + ToolBox.formatNumber(totalTime, 0) + ' min（' + totalHours.toFixed(2) + ' 小时）</span></p>';
+  html += '<p style="font-size:18px;font-weight:700;">'+(en?'Total dyeing time = ':'总染色时间 = ') + ToolBox.formatNumber(heatTime, 0) + ' + ' + holdTime + ' = <span style="color:var(--primary);">' + ToolBox.formatNumber(totalTime, 0) + ' min（' + totalHours.toFixed(2) + (en?' hours）':' 小时）') + '</span></p>';
   const __g5=html;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 
 function calcMultiStage(startTemp, rate, stages){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var prevTemp = startTemp;
   var totalHeatTime = 0;
   var totalHoldTime = 0;
@@ -492,63 +499,64 @@ function calcMultiStage(startTemp, rate, stages){
 
   var totalHours = totalTime / 60;
 
-  var statHtml = '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalHeatTime, 0) + 'min</div><div class="lbl">总升温时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + totalHoldTime + 'min</div><div class="lbl">总保温时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalTime, 0) + 'min</div><div class="lbl">总染色时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + totalHours.toFixed(2) + 'h</div><div class="lbl">折合小时</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalHeatTime, 0) + 'min</div><div class="lbl">'+(en?'Total ramp time':'总升温时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + totalHoldTime + 'min</div><div class="lbl">'+(en?'Total hold time':'总保温时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalTime, 0) + 'min</div><div class="lbl">'+(en?'Total dyeing time':'总染色时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + totalHours.toFixed(2) + 'h</div><div class="lbl">'+(en?'Hours':'折合小时')+'</div></div>';
   const __g6=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 多段升温工艺明细</h3>';
-  html += '<p>起始温度：<strong>' + startTemp + ' °C</strong> | 升温速率：<strong>' + rate + ' °C/min</strong></p>';
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Multi-stage heating profile detail':'📋 多段升温工艺明细')+'</h3>';
+  html += '<p>'+(en?'Start temp:':'起始温度：')+'<strong>' + startTemp + ' °C</strong> | '+(en?'Ramp rate:':'升温速率：')+'<strong>' + rate + ' °C/min</strong></p>';
   html += '<div class="timeline">';
   stageDetails.forEach(function(s, idx){
     html += '<div class="timeline-item">';
     html += '<p style="font-weight:600;">' + (idx + 1) + '. ' + ToolBox.escHtml(s.name) + '</p>';
-    html += '<p style="font-size:13px;color:var(--text-muted);">温度：' + s.fromTemp + '°C → ' + s.toTemp + '°C（差' + s.tempDiff + '°C）</p>';
+    html += '<p style="font-size:13px;color:var(--text-muted);">'+(en?'Temp: ':'温度：') + s.fromTemp + '°C → ' + s.toTemp + '°C（'+(en?'diff ':'差')+s.tempDiff+'°C）</p>';
     if(s.heatTime > 0){
-      html += '<p style="font-size:13px;color:var(--text-muted);">升温时间：' + s.tempDiff + ' ÷ ' + rate + ' = ' + ToolBox.formatNumber(s.heatTime, 1) + ' min</p>';
+      html += '<p style="font-size:13px;color:var(--text-muted);">'+(en?'Ramp time: ':'升温时间：') + s.tempDiff + ' ÷ ' + rate + ' = ' + ToolBox.formatNumber(s.heatTime, 1) + ' min</p>';
     }else{
-      html += '<p style="font-size:13px;color:var(--text-muted);">温度不变：升温时间 0 min</p>';
+      html += '<p style="font-size:13px;color:var(--text-muted);">'+(en?'Temp unchanged: ramp time 0 min':'温度不变：升温时间 0 min')+'</p>';
     }
     if(s.holdTime > 0){
-      html += '<p style="font-size:13px;color:var(--text-muted);">保温时间：' + s.holdTime + ' min</p>';
+      html += '<p style="font-size:13px;color:var(--text-muted);">'+(en?'Hold time: ':'保温时间：') + s.holdTime + ' min</p>';
     }
-    html += '<p style="font-size:13px;">本段合计：<strong style="color:var(--primary);">' + ToolBox.formatNumber(s.stageTime, 0) + ' min</strong></p>';
+    html += '<p style="font-size:13px;">'+(en?'Stage subtotal: ':'本段合计：')+'<strong style="color:var(--primary);">' + ToolBox.formatNumber(s.stageTime, 0) + ' min</strong></p>';
     html += '</div>';
   });
   html += '</div>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">汇总：</p>';
-  html += '<p>总升温时间 = <strong>' + ToolBox.formatNumber(totalHeatTime, 0) + ' min</strong></p>';
-  html += '<p>总保温时间 = <strong>' + totalHoldTime + ' min</strong></p>';
-  html += '<p style="font-size:18px;font-weight:700;">总染色时间 = <span style="color:var(--primary);">' + ToolBox.formatNumber(totalTime, 0) + ' min（' + totalHours.toFixed(2) + ' 小时）</span></p>';
+  html += '<p style="font-weight:600;">'+(en?'Summary:':'汇总：')+'</p>';
+  html += '<p>'+(en?'Total ramp time = ':'总升温时间 = ') + '<strong>' + ToolBox.formatNumber(totalHeatTime, 0) + ' min</strong></p>';
+  html += '<p>'+(en?'Total hold time = ':'总保温时间 = ') + '<strong>' + totalHoldTime + ' min</strong></p>';
+  html += '<p style="font-size:18px;font-weight:700;">'+(en?'Total dyeing time = ':'总染色时间 = ') + '<span style="color:var(--primary);">' + ToolBox.formatNumber(totalTime, 0) + ' min（' + totalHours.toFixed(2) + (en?' hours）':' 小时）') + '</span></p>';
   const __g7=html;document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 }
 
 function calcRate(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var errs=[];
-  var start=getNum('startTemp2','起始温度',0,150,true);
-  var target=getNum('targetTemp2','目标温度',0,150,true);
-  var req=getNum('reqTime','要求升温时间',0.01,1440,true);
-  var hold=getNum('holdTime2','保温时间',0,1440,true);
+  var start=getNum('startTemp2',en?'Start temp':'起始温度',0,150,true);
+  var target=getNum('targetTemp2',en?'Target temp':'目标温度',0,150,true);
+  var req=getNum('reqTime',en?'Required ramp time':'要求升温时间',0.01,1440,true);
+  var hold=getNum('holdTime2',en?'Hold time':'保温时间',0,1440,true);
   if(!start.ok)errs.push(start.msg);if(!target.ok)errs.push(target.msg);
   if(!req.ok)errs.push(req.msg.replace('须在 0.01–1440 之间','须大于 0'));
   if(!hold.ok)errs.push(hold.msg.replace('须在 0–1440 之间','须为非负数值（0 合法）'));
   if(errs.length){showTimeError(errs);return;}
   var startTemp=start.v,targetTemp=target.v,reqTime=req.v,holdTime=hold.v;
   var tempDiff=targetTemp-startTemp;
-  if(tempDiff<0){showTimeError(['目标温度低于起始温度：本工具只反算升温速率，不支持降温；负速率无工艺意义']);return;}
+  if(tempDiff<0){showTimeError([en?'Target temp is below start temp: this tool back-calculates ramp rate only; cooling is not supported and a negative rate has no process meaning.':'目标温度低于起始温度：本工具只反算升温速率，不支持降温；负速率无工艺意义']);return;}
   if(tempDiff===0){
     var totalHold=holdTime;
-    var statHtml0='<div class="stat-card"><div class="val">0 min</div><div class="lbl">升温时间</div></div>'
-      +'<div class="stat-card"><div class="val">'+reqTime+' min</div><div class="lbl">等待时间（非升温）</div></div>'
-      +'<div class="stat-card"><div class="val">'+holdTime+' min</div><div class="lbl">保温时间</div></div>'
-      +'<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalHold,0)+' min</div><div class="lbl">总染色时间</div></div>';
+    var statHtml0='<div class="stat-card"><div class="val">0 min</div><div class="lbl">'+(en?'Ramp time':'升温时间')+'</div></div>'
+      +'<div class="stat-card"><div class="val">'+reqTime+' min</div><div class="lbl">'+(en?'Waiting time (non-ramp)':'等待时间（非升温）')+'</div></div>'
+      +'<div class="stat-card"><div class="val">'+holdTime+' min</div><div class="lbl">'+(en?'Hold time':'保温时间')+'</div></div>'
+      +'<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalHold,0)+' min</div><div class="lbl">'+(en?'Total dyeing time':'总染色时间')+'</div></div>';
     document.getElementById('statGrid').innerHTML=(typeof statHtml0==='number'?(isFinite(statHtml0)?statHtml0:'—'):String(statHtml0).replace(/Infinity|NaN/g,'—'));
-    var html0='<h3 style="margin-bottom:10px;font-size:15px;">📋 升温速率计算</h3>';
-    html0+='<p>起始温度：<strong>'+startTemp+' °C</strong>　目标温度：<strong>'+targetTemp+' °C</strong></p>';
-    html0+='<div class="tip-box tip-info">起始与目标温度相同，无升温过程；要求升温时间仅作为等待时间单列，不计入升温耗时，升温速率不适用（0÷0）。总染色时间按保温时间计算。</div>';
-    html0+='<p style="font-size:18px;font-weight:700;">总染色时间 = 保温 <strong>'+holdTime+' min</strong>（'+(holdTime/60).toFixed(2)+' 小时）</p>';
+    var html0='<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Ramp rate calculation':'📋 升温速率计算')+'</h3>';
+    html0+='<p>'+(en?'Start temp:':'起始温度：')+'<strong>'+startTemp+' °C</strong>　'+(en?'Target temp:':'目标温度：')+'<strong>'+targetTemp+' °C</strong></p>';
+    html0+='<div class="tip-box tip-info">'+(en?'Start and target temperatures are the same; there is no ramp. The required ramp time is listed separately as waiting time only and does not count toward ramp time; ramp rate is not applicable (0÷0). Total dyeing time is based on hold time.':'起始与目标温度相同，无升温过程；要求升温时间仅作为等待时间单列，不计入升温耗时，升温速率不适用（0÷0）。总染色时间按保温时间计算。')+'</div>';
+    html0+='<p style="font-size:18px;font-weight:700;">'+(en?'Total dyeing time = hold ':'总染色时间 = 保温 ')+'<strong>'+holdTime+' min</strong>（'+(holdTime/60).toFixed(2)+(en?' hours）':' 小时）')+'</p>';
     document.getElementById('result').innerHTML=(typeof html0==='number'?(isFinite(html0)?html0:'—'):String(html0).replace(/Infinity|NaN/g,'—'));
     return;
   }
@@ -556,35 +564,36 @@ function calcRate(){
   var totalTime = reqTime + holdTime;
   var totalHours = totalTime / 60;
 
-  var statHtml = '<div class="stat-card"><div class="val">' + calcRate.toFixed(2) + '°C/min</div><div class="lbl">升温速率</div></div>'
-    + '<div class="stat-card"><div class="val">' + reqTime + 'min</div><div class="lbl">升温时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + holdTime + 'min</div><div class="lbl">保温时间</div></div>'
-    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalTime, 0) + 'min</div><div class="lbl">总染色时间</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">' + calcRate.toFixed(2) + '°C/min</div><div class="lbl">'+(en?'Ramp rate':'升温速率')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + reqTime + 'min</div><div class="lbl">'+(en?'Ramp time':'升温时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + holdTime + 'min</div><div class="lbl">'+(en?'Hold time':'保温时间')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(totalTime, 0) + 'min</div><div class="lbl">'+(en?'Total dyeing time':'总染色时间')+'</div></div>';
   const __g10=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 升温速率计算</h3>';
-  html += '<p>起始温度：<strong>' + startTemp + ' °C</strong></p>';
-  html += '<p>目标温度：<strong>' + targetTemp + ' °C</strong></p>';
-  html += '<p>要求升温时间：<strong>' + reqTime + ' min</strong></p>';
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Ramp rate calculation':'📋 升温速率计算')+'</h3>';
+  html += '<p>'+(en?'Start temp:':'起始温度：')+'<strong>' + startTemp + ' °C</strong></p>';
+  html += '<p>'+(en?'Target temp:':'目标温度：')+'<strong>' + targetTemp + ' °C</strong></p>';
+  html += '<p>'+(en?'Required ramp time:':'要求升温时间：')+'<strong>' + reqTime + ' min</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">计算过程：</p>';
-  html += '<p>温度差 = ' + targetTemp + ' - ' + startTemp + ' = <strong>' + tempDiff + ' °C</strong></p>';
-  html += '<p>升温速率 = ' + tempDiff + ' ÷ ' + reqTime + ' = <strong style="color:var(--primary);">' + calcRate.toFixed(2) + ' °C/min</strong></p>';
+  html += '<p style="font-weight:600;">'+(en?'Calculation process:':'计算过程：')+'</p>';
+  html += '<p>'+(en?'Temp difference = ':'温度差 = ') + targetTemp + ' - ' + startTemp + ' = <strong>' + tempDiff + ' °C</strong></p>';
+  html += '<p>'+(en?'Ramp rate = ':'升温速率 = ') + tempDiff + ' ÷ ' + reqTime + ' = <strong style="color:var(--primary);">' + calcRate.toFixed(2) + ' °C/min</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">总时间：</p>';
-  html += '<p>保温时间 = <strong>' + holdTime + ' min</strong></p>';
-  html += '<p style="font-size:18px;font-weight:700;">总染色时间 = ' + reqTime + ' + ' + holdTime + ' = <span style="color:var(--primary);">' + ToolBox.formatNumber(totalTime, 0) + ' min（' + totalHours.toFixed(2) + ' 小时）</span></p>';
+  html += '<p style="font-weight:600;">'+(en?'Total time:':'总时间：')+'</p>';
+  html += '<p>'+(en?'Hold time = ':'保温时间 = ') + '<strong>' + holdTime + ' min</strong></p>';
+  html += '<p style="font-size:18px;font-weight:700;">'+(en?'Total dyeing time = ':'总染色时间 = ') + reqTime + ' + ' + holdTime + ' = <span style="color:var(--primary);">' + ToolBox.formatNumber(totalTime, 0) + ' min（' + totalHours.toFixed(2) + (en?' hours）':' 小时）') + '</span></p>';
   if(calcRate > 3){
-    html += '<p style="color:var(--warning);margin-top:8px;">⚠️ 升温速率较快（>3°C/min），注意匀染性</p>';
+    html += '<p style="color:var(--warning);margin-top:8px;">⚠️ '+(en?'Ramp rate is fast (>3°C/min); watch levelness.':'升温速率较快（>3°C/min），注意匀染性')+'</p>';
   } else if(calcRate < 0.5){
-    html += '<p style="color:var(--info);margin-top:8px;">ℹ️ 升温速率较慢（<0.5°C/min），效率偏低</p>';
+    html += '<p style="color:var(--info);margin-top:8px;">ℹ️ '+(en?'Ramp rate is slow (<0.5°C/min); efficiency is low.':'升温速率较慢（<0.5°C/min），效率偏低')+'</p>';
   }
   const __g11=html;document.getElementById('result').innerHTML=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var __cr=__dyeing_timeResText();
-  if(!__cr||__dyeing_timeScore(__cr)===0){ToolBox.showToast('当前结果无效或为空，请先完成有效计算再复制','warning');return;}
+  if(!__cr||__dyeing_timeScore(__cr)===0){ToolBox.showToast(en?'The current result is invalid or empty; run a valid calculation before copying.':'当前结果无效或为空，请先完成有效计算再复制','warning');return;}
   var text = document.getElementById('result').innerText;
   ToolBox.copyText(text, i18nText('msg449'));
 }

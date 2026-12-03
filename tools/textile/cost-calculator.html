@@ -304,14 +304,15 @@
 </div>
 <!-- /注意事项区块 -->
 </div>
-<script>function __tbInputGuard(_ids,_labels){
-  var __r=__tbInputGuardCore(_ids,_labels);
+<script>function __tbInputGuard(_ids,_labels,_labelsEn){
+  var __r=__tbInputGuardCore(_ids,_labels,_labelsEn);
   if(__r){var __t=document.getElementById('cost_calculatorTable');if(__t)__t.innerHTML='';}
   return __r;
 }
-function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+function __tbInputGuardCore(_ids,_labels,_labelsEn){
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __TPL=__en?'Fill in “%s” before calculating.':'请填写「%s」后再计算。';
+  var __TPL2="<p style=\"color:var(--danger)\">⚠ "+(__en?'“%s” is the denominator of this calculation and cannot be 0.':'「%s」是本计算的分母，不能为 0。')+"</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['fabricPrice', 'fabricUsage', 'fabricWidth', 'gsm', 'accessoryCost', 'laborCost', 'orderQty', 'profitMargin', 'wastage', 'otherCost', 'otherWeight'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -328,7 +329,7 @@ function __tbInputGuardCore(_ids,_labels){
   }
   if(_firstBad>=0){
     var _bad=_firstBad;
-    var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
+    var _lbl=__en&&_labelsEn?(_labelsEn[_bad]||_ids[_bad]):((_labels&&_labels[_bad])||_ids[_bad]);
     var __msg=__TPL.replace('%s',_lbl);
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
@@ -353,7 +354,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ "+(__en?'Inputs cannot all be 0: at least one nonzero value is required, otherwise the calculation is meaningless.':'输入不能全为 0：至少需要一项非零数值，否则计算无意义。')+"</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -363,49 +364,50 @@ function __tbInputGuardCore(_ids,_labels){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   window._lastCalc=null;
-  var __ig=__tbInputGuard(['fabricPrice', 'fabricUsage', 'fabricWidth', 'gsm', 'accessoryCost', 'laborCost', 'orderQty', 'profitMargin', 'wastage', 'otherCost', 'otherWeight'],["面料价格 (元/米)", "单件用料 (米)", "面料门幅 (cm)", "克重 (g/m²)", "辅料费 (元/件)", "加工费 (元/件)", "订单数量 (件)", "利润率 (%)", "损耗率 (%)", "其他费用 (元/件)", "其他部件重量 (g/件)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  var __ig=__tbInputGuard(['fabricPrice', 'fabricUsage', 'fabricWidth', 'gsm', 'accessoryCost', 'laborCost', 'orderQty', 'profitMargin', 'wastage', 'otherCost', 'otherWeight'],["面料价格 (元/米)", "单件用料 (米)", "面料门幅 (cm)", "克重 (g/m²)", "辅料费 (元/件)", "加工费 (元/件)", "订单数量 (件)", "利润率 (%)", "损耗率 (%)", "其他费用 (元/件)", "其他部件重量 (g/件)"],["Fabric price (¥/m)","Usage per piece (m)","Fabric width (cm)","GSM (g/m²)","Accessory cost (¥/piece)","Labor cost (¥/piece)","Order quantity (pieces)","Profit margin (%)","Waste rate (%)","Other cost (¥/piece)","Other component weight (g/piece)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const fp=+document.getElementById('fabricPrice').value;const fu=+document.getElementById('fabricUsage').value;const fw=+document.getElementById('fabricWidth').value;const gsm=+document.getElementById('gsm').value;const ac=+document.getElementById('accessoryCost').value;const lc=+document.getElementById('laborCost').value;const qty=+document.getElementById('orderQty').value;const pm=+document.getElementById('profitMargin').value;const w=+document.getElementById('wastage').value;const oc=+document.getElementById('otherCost').value;const ow=+document.getElementById('otherWeight').value;
-if(!Number.isFinite(pm)||pm<0||pm>=100){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 利润率须在 0–99.9% 之间；100% 及以上时该售价公式无意义</p>';window._lastCalc=null;return;}
-if(!Number.isInteger(qty)||qty<1){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 订单数量须为不小于 1 的整数</p>';window._lastCalc=null;return;}
-if(!Number.isFinite(fp)||!Number.isFinite(fu)||!Number.isFinite(fw)||!Number.isFinite(gsm)||fp<0||fu<0||fw<=0||gsm<0||ac<0||lc<0||w<0||oc<0||ow<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 价格、用量、门幅、克重与费用须为非负数值，门幅须大于 0</p>';window._lastCalc=null;return;}
+if(!Number.isFinite(pm)||pm<0||pm>=100){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Profit margin must be between 0–99.9%; at 100% or above this price formula is meaningless.':'利润率须在 0–99.9% 之间；100% 及以上时该售价公式无意义')+'</p>';window._lastCalc=null;return;}
+if(!Number.isInteger(qty)||qty<1){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Order quantity must be an integer ≥ 1.':'订单数量须为不小于 1 的整数')+'</p>';window._lastCalc=null;return;}
+if(!Number.isFinite(fp)||!Number.isFinite(fu)||!Number.isFinite(fw)||!Number.isFinite(gsm)||fp<0||fu<0||fw<=0||gsm<0||ac<0||lc<0||w<0||oc<0||ow<0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Price, usage, width, GSM and costs must be non-negative; fabric width must be > 0.':'价格、用量、门幅、克重与费用须为非负数值，门幅须大于 0')+'</p>';window._lastCalc=null;return;}
 const fabricCostPer=fp*fu*(1+w/100);const totalCostPer=fabricCostPer+ac+lc+oc;
-if(!(totalCostPer>0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 单件总成本为 0，成本占比与利润率均无意义，请至少填写一项成本</p>';window._lastCalc=null;return;}
+if(!(totalCostPer>0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Per-unit total cost is 0, so cost share and margin are meaningless; enter at least one cost item.':'单件总成本为 0，成本占比与利润率均无意义，请至少填写一项成本')+'</p>';window._lastCalc=null;return;}
 const sellPrice=totalCostPer/(1-pm/100);const profitPer=sellPrice-totalCostPer;const totalCost=totalCostPer*qty;const totalRevenue=sellPrice*qty;const totalProfit=profitPer*qty;const fabricWeightM2=fw/100;const fabricWeightPer=fu*fabricWeightM2*gsm;const fabricWeightGross=fabricWeightPer*(1+w/100);const garmentWeight=fabricWeightGross+ow;
 const __derived=[fabricCostPer,totalCostPer,sellPrice,profitPer,totalCost,totalRevenue,totalProfit,fabricWeightPer,fabricWeightGross,garmentWeight];
-if(!__derived.every(Number.isFinite)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 输入数值过大，成本/售价/利润/重量计算溢出为无穷大，请减小面料价格、用量或订单数量后重试</p>';window._lastCalc=null;return;}
-let html=`<div class="cost-summary"><div class="cost-big">¥${sellPrice.toFixed(2)}</div><div class="cost-label">建议零售价（目标毛利率 ${pm}%，占售价）</div></div>`;
+if(!__derived.every(Number.isFinite)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Inputs are too large; cost/price/profit/weight overflow to Infinity; reduce fabric price, usage or order quantity and retry.':'输入数值过大，成本/售价/利润/重量计算溢出为无穷大，请减小面料价格、用量或订单数量后重试')+'</p>';window._lastCalc=null;return;}
+let html=`<div class="cost-summary"><div class="cost-big">¥${sellPrice.toFixed(2)}</div><div class="cost-label">${en?'Suggested retail price (target margin '+pm+'%, share of price)':'建议零售价（目标毛利率 '+pm+'%，占售价）'}</div></div>`;
 html+=`<div class="cost-grid">
-  <div class="cost-item"><div class="lbl">面料成本</div><div class="val">¥${fabricCostPer.toFixed(2)}</div><div class="pct">${((fabricCostPer/totalCostPer)*100).toFixed(0)}%</div></div>
-  <div class="cost-item"><div class="lbl">辅料成本</div><div class="val">¥${ac.toFixed(2)}</div><div class="pct">${((ac/totalCostPer)*100).toFixed(0)}%</div></div>
-  <div class="cost-item"><div class="lbl">加工费</div><div class="val">¥${lc.toFixed(2)}</div><div class="pct">${((lc/totalCostPer)*100).toFixed(0)}%</div></div>
-  <div class="cost-item"><div class="lbl">总成本</div><div class="val" style="color:var(--primary);">¥${totalCostPer.toFixed(2)}</div><div class="pct">每件</div></div>
+  <div class="cost-item"><div class="lbl">${en?'Fabric cost':'面料成本'}</div><div class="val">¥${fabricCostPer.toFixed(2)}</div><div class="pct">${((fabricCostPer/totalCostPer)*100).toFixed(0)}%</div></div>
+  <div class="cost-item"><div class="lbl">${en?'Accessory cost':'辅料成本'}</div><div class="val">¥${ac.toFixed(2)}</div><div class="pct">${((ac/totalCostPer)*100).toFixed(0)}%</div></div>
+  <div class="cost-item"><div class="lbl">${en?'Labor cost':'加工费'}</div><div class="val">¥${lc.toFixed(2)}</div><div class="pct">${((lc/totalCostPer)*100).toFixed(0)}%</div></div>
+  <div class="cost-item"><div class="lbl">${en?'Total cost':'总成本'}</div><div class="val" style="color:var(--primary);">¥${totalCostPer.toFixed(2)}</div><div class="pct">${en?'per piece':'每件'}</div></div>
 </div>`;
 html+=`<div class="breakdown">
-  <h4 style="font-size:14px;margin-bottom:8px;">📋 成本明细（每件）</h4>
-  <div class="breakdown-item"><span>面料费用（含${w}%损耗）</span><span>¥${fabricCostPer.toFixed(2)}</span></div>
-  <div class="breakdown-item"><span>辅料费（拉链/纽扣/线等）</span><span>¥${ac.toFixed(2)}</span></div>
-  <div class="breakdown-item"><span>加工费（裁剪/缝制/整烫）</span><span>¥${lc.toFixed(2)}</span></div>
-  <div class="breakdown-item"><span>其他费用（包装/管理/运输）</span><span>¥${oc.toFixed(2)}</span></div>
-  <div class="breakdown-item"><span>净面料重量（按用料×门幅×克重）</span><span>${fabricWeightPer.toFixed(1)} g</span></div><div class="breakdown-item"><span>采购面料估重（含${w}%损耗，含裁剪边角）</span><span>${fabricWeightGross.toFixed(1)} g</span></div><div class="breakdown-item"><span>其他部件重量</span><span>${ow.toFixed(1)} g</span></div><div class="breakdown-item"><span>含损耗估重（废料未剔除，非成衣净重）</span><span>${garmentWeight.toFixed(1)} g</span></div><div class="breakdown-item" style="font-weight:700;border-top:2px solid var(--border);padding-top:10px;"><span>合计成本</span><span style="color:var(--primary);">¥${totalCostPer.toFixed(2)}</span></div>
-  <div class="breakdown-item"><span>单件利润</span><span style="color:#22c55e;font-weight:600;">+¥${profitPer.toFixed(2)}</span></div>
+  <h4 style="font-size:14px;margin-bottom:8px;">${en?'📋 Cost breakdown (per piece)':'📋 成本明细（每件）'}</h4>
+  <div class="breakdown-item"><span>${en?'Fabric cost (incl. '+w+'% waste)':'面料费用（含'+w+'%损耗）'}</span><span>¥${fabricCostPer.toFixed(2)}</span></div>
+  <div class="breakdown-item"><span>${en?'Accessories (zippers/buttons/thread, etc.)':'辅料费（拉链/纽扣/线等）'}</span><span>¥${ac.toFixed(2)}</span></div>
+  <div class="breakdown-item"><span>${en?'Labor (cutting/seaming/pressing)':'加工费（裁剪/缝制/整烫）'}</span><span>¥${lc.toFixed(2)}</span></div>
+  <div class="breakdown-item"><span>${en?'Other expenses (packaging/management/shipping)':'其他费用（包装/管理/运输）'}</span><span>¥${oc.toFixed(2)}</span></div>
+  <div class="breakdown-item"><span>${en?'Net fabric weight (usage × width × GSM)':'净面料重量（按用料×门幅×克重）'}</span><span>${fabricWeightPer.toFixed(1)} g</span></div><div class="breakdown-item"><span>${en?'Estimated purchased fabric weight (incl. '+w+'% waste and offcuts)':'采购面料估重（含'+w+'%损耗，含裁剪边角）'}</span><span>${fabricWeightGross.toFixed(1)} g</span></div><div class="breakdown-item"><span>${en?'Other component weight':'其他部件重量'}</span><span>${ow.toFixed(1)} g</span></div><div class="breakdown-item"><span>${en?'Estimated weight incl. waste (scrap not removed; not finished-garment net weight)':'含损耗估重（废料未剔除，非成衣净重）'}</span><span>${garmentWeight.toFixed(1)} g</span></div><div class="breakdown-item" style="font-weight:700;border-top:2px solid var(--border);padding-top:10px;"><span>${en?'Total cost':'合计成本'}</span><span style="color:var(--primary);">¥${totalCostPer.toFixed(2)}</span></div>
+  <div class="breakdown-item"><span>${en?'Per-unit profit':'单件利润'}</span><span style="color:#22c55e;font-weight:600;">+¥${profitPer.toFixed(2)}</span></div>
 </div>`;
-html+=`<div style="margin-top:12px;padding:12px;background:var(--result-bg);border-radius:8px;"><h4 style="font-size:14px;margin-bottom:8px;">📦 ${qty}件订单汇总</h4>
+html+=`<div style="margin-top:12px;padding:12px;background:var(--result-bg);border-radius:8px;"><h4 style="font-size:14px;margin-bottom:8px;">📦 ${qty}${en?'-piece order summary':'件订单汇总'}</h4>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;font-size:13px;text-align:center;">
-    <div><div style="color:var(--text-muted);font-size:11px;">总成本</div><div style="font-weight:600;">¥${totalCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
-    <div><div style="color:var(--text-muted);font-size:11px;">总营收</div><div style="font-weight:600;">¥${totalRevenue.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
-    <div><div style="color:var(--text-muted);font-size:11px;">总利润</div><div style="font-weight:600;color:#22c55e;">¥${totalProfit.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
-    <div><div style="color:var(--text-muted);font-size:11px;">含损耗估重（非成衣净重）</div><div style="font-weight:600;">${garmentWeight.toFixed(0)}g</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">${en?'Total cost':'总成本'}</div><div style="font-weight:600;">¥${totalCost.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">${en?'Total revenue':'总营收'}</div><div style="font-weight:600;">¥${totalRevenue.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">${en?'Total profit':'总利润'}</div><div style="font-weight:600;color:#22c55e;">¥${totalProfit.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</div></div>
+    <div><div style="color:var(--text-muted);font-size:11px;">${en?'Estimated weight incl. waste (not finished-garment net weight)':'含损耗估重（非成衣净重）'}</div><div style="font-weight:600;">${garmentWeight.toFixed(0)}g</div></div>
   </div>
 </div>`;
-html+=`<div style="margin-top:12px;padding:10px 12px;background:var(--result-bg);border-radius:8px;font-size:12px;color:var(--text-light);line-height:1.7;"><strong>定价口径：</strong>售价 = 单件总成本 ÷ (1 − 目标毛利率)；此处毛利率为<strong>利润占售价（销售额）的比例</strong>，不是按成本加价的加价率。该测算未计入渠道佣金、税费、折扣、退货损耗及物流包装等，仅供成本与定价参考，完整报价须结合实际渠道费用复核。订单汇总按未舍入的单件成本/售价/利润 × 件数计算，与页面两位小数显示的单件值之间可能存在尾差。</div>`;
+html+=`<div style="margin-top:12px;padding:10px 12px;background:var(--result-bg);border-radius:8px;font-size:12px;color:var(--text-light);line-height:1.7;"><strong>${en?'Pricing basis:':'定价口径：'}</strong>${en?'Price = per-unit total cost ÷ (1 − target margin); here margin is the <strong>profit as a share of price (revenue)</strong>, not a markup on cost. This estimate excludes channel commissions, taxes, discounts, return losses and logistics/packaging; it is for cost and pricing reference only, and a full quote must be reviewed against actual channel costs. Order totals are computed from unrounded per-unit cost/price/profit × quantity, so minor rounding differences may appear versus the two-decimal per-unit values shown.':'售价 = 单件总成本 ÷ (1 − 目标毛利率)；此处毛利率为<strong>利润占售价（销售额）的比例</strong>，不是按成本加价的加价率。该测算未计入渠道佣金、税费、折扣、退货损耗及物流包装等，仅供成本与定价参考，完整报价须结合实际渠道费用复核。订单汇总按未舍入的单件成本/售价/利润 × 件数计算，与页面两位小数显示的单件值之间可能存在尾差。'}</div>`;
 const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 window._lastCalc={fabric:`${fu}m@¥${fp}`,costPer:totalCostPer.toFixed(2),price:sellPrice.toFixed(2),profit:profitPer.toFixed(2),qty:qty,inputs:{fabricPrice:fp,fabricUsage:fu,fabricWidth:fw,gsm:gsm,accessoryCost:ac,laborCost:lc,orderQty:qty,profitMargin:pm,wastage:w,otherCost:oc,otherWeight:ow}};}
 function saveRecord(){if(!window._lastCalc)return;const now=new Date();const p2=n=>String(n).padStart(2,'0');const r={date:now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate()),time:p2(now.getHours())+':'+p2(now.getMinutes()),...window._lastCalc};let h=[];try{h=JSON.parse(localStorage.getItem('textile_cost_history')||'[]');}catch(e){}h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem('textile_cost_history',JSON.stringify(h));ToolBox.showToast(i18nText() );renderHistory();}
-function copyResult(){if(!window._lastCalc)return;ToolBox.copyText('💰 面料成本：成本¥'+window._lastCalc.costPer+' → 售价¥'+window._lastCalc.price+'，利润¥'+window._lastCalc.profit,i18nText());}
-function restoreRecord(idx){let h=[];try{h=JSON.parse(localStorage.getItem('textile_cost_history')||'[]');}catch(e){}const r=h[idx];if(!r)return;if(!r.inputs){ToolBox.showToast('旧记录缺少输入快照，无法还原原方案，请按当前参数重新计算','warning');return;}const inp=r.inputs||{};const ids=['fabricPrice','fabricUsage','fabricWidth','gsm','accessoryCost','laborCost','orderQty','profitMargin','wastage','otherCost','otherWeight'];ids.forEach(id=>{if(inp[id]!==undefined&&inp[id]!==null){document.getElementById(id).value=inp[id];}});switchTab('ref',document.querySelector('.tabs button'));calc();ToolBox.showToast(i18nText());}
-function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('textile_cost_history')||'[]');}catch(e){}const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">暂无记录</div>';return;}const __g4=h.map((r,i)=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.fabric} × ${r.qty}件</div><div class="detail">成本¥${r.costPer} → 售价¥${r.price} · 利润¥${r.profit}</div><button type="button" class="btn" style="margin-top:6px;padding:5px 10px;font-size:12px;" onclick="restoreRecord(${i})">♻️ 恢复方案</button></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
-function clearHistory(){if(confirm('确定清空？')){localStorage.removeItem('textile_cost_history');renderHistory();ToolBox.showToast(i18nText() );}}
+function copyResult(){if(!window._lastCalc)return;var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;ToolBox.copyText(en?'💰 Fabric cost: ¥'+window._lastCalc.costPer+' → price ¥'+window._lastCalc.price+', profit ¥'+window._lastCalc.profit:'💰 面料成本：成本¥'+window._lastCalc.costPer+' → 售价¥'+window._lastCalc.price+'，利润¥'+window._lastCalc.profit,i18nText());}
+function restoreRecord(idx){let h=[];try{h=JSON.parse(localStorage.getItem('textile_cost_history')||'[]');}catch(e){}const r=h[idx];if(!r)return;var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;if(!r.inputs){ToolBox.showToast(en?'The old record has no input snapshot; the original plan cannot be restored. Please recalculate with the current parameters.':'旧记录缺少输入快照，无法还原原方案，请按当前参数重新计算','warning');return;}const inp=r.inputs||{};const ids=['fabricPrice','fabricUsage','fabricWidth','gsm','accessoryCost','laborCost','orderQty','profitMargin','wastage','otherCost','otherWeight'];ids.forEach(id=>{if(inp[id]!==undefined&&inp[id]!==null){document.getElementById(id).value=inp[id];}});switchTab('ref',document.querySelector('.tabs button'));calc();ToolBox.showToast(i18nText());}
+function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('textile_cost_history')||'[]');}catch(e){}const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">'+(en?'No records yet':'暂无记录')+'</div>';return;}const __g4=h.map((r,i)=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.fabric} × ${r.qty}${en?' pcs':'件'}</div><div class="detail">${en?'Cost ¥':'成本¥'}${r.costPer} → ${en?'price ¥':'售价¥'}${r.price} · ${en?'profit ¥':'利润¥'}${r.profit}</div><button type="button" class="btn" style="margin-top:6px;padding:5px 10px;font-size:12px;" onclick="restoreRecord(${i})">♻️ ${en?'Restore plan':'恢复方案'}</button></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
+function clearHistory(){var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;if(confirm(en?'Clear all?':'确定清空？')){localStorage.removeItem('textile_cost_history');renderHistory();ToolBox.showToast(i18nText() );}}
 function switchTab(tab,btn){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['ref','garment','history'].forEach(t=>document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab));if(tab==='history')renderHistory();}
 calc();renderHistory();
 </script><script>

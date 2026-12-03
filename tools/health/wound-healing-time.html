@@ -411,7 +411,40 @@ var ageFactor = {
   senior: { name: '老年',   factor: 1.35 }
 };
 
+var partDB_EN = {
+  face:        { nameEn: 'Face', bloodEn: 'Rich', adviceEn: 'Rich facial blood supply; healing is fastest. Avoid direct sunlight to prevent pigmentation.' },
+  scalp:       { nameEn: 'Scalp', bloodEn: 'Rich', adviceEn: 'The scalp has rich supply, but the hair-bearing area needs clean care to prevent follicle infection.' },
+  trunk:       { nameEn: 'Trunk', bloodEn: 'Good', adviceEn: 'Avoid clothing friction and keep the wound ventilated and dry.' },
+  upperArm:    { nameEn: 'Upper arm', bloodEn: 'Good', adviceEn: 'High mobility; limit raising the arm.' },
+  forearm:     { nameEn: 'Forearm', bloodEn: 'Good', adviceEn: 'The inner forearm skin is thin; avoid bumps.' },
+  hand:        { nameEn: 'Hand', bloodEn: 'Rich', adviceEn: 'Keep up functional exercise to prevent joint stiffness; start light movement 48 h after injury.' },
+  thigh:       { nameEn: 'Thigh', bloodEn: 'Good', adviceEn: 'Thick muscle; deep wounds heal slower; avoid strenuous exercise.' },
+  lowerLeg:    { nameEn: 'Lower leg', bloodEn: 'Fair', adviceEn: 'The lower calf has poorer supply and heals slower; elevate the leg to reduce swelling.' },
+  foot:        { nameEn: 'Foot', bloodEn: 'Poor', adviceEn: 'Weight-bearing; wear loose shoes, reduce load, and inspect the wound daily.' },
+  joint:       { nameEn: 'Joint', bloodEn: 'Fair', adviceEn: 'Frequent movement; fix appropriately. Early passive joint movement prevents adhesions.' },
+  deepTissue:  { nameEn: 'Deep tissue', bloodEn: 'Poor', adviceEn: 'Heals slowly; monitor closely. Antibiotic treatment if infection risk.' },
+  diabeticFoot:{ nameEn: 'Diabetic foot', bloodEn: 'Poor', adviceEn: 'Healing ability is markedly reduced; control blood glucose, inspect the feet daily, and seek care for any wound.' }
+};
+
+var woundTypeFactor_EN = {
+  abrasion:   { nameEn: 'Abrasion',   descEn: 'Epidermal injury, heals quickly' },
+  cut:        { nameEn: 'Incision',    descEn: 'Clean cut, heals well after suturing' },
+  laceration: { nameEn: 'Laceration',  descEn: 'Larger tissue damage, slower healing' },
+  burn:       { nameEn: 'Burn',        descEn: 'Heat-damaged necrotic tissue, needs longer recovery' },
+  surgical:   { nameEn: 'Surgical incision', descEn: 'Sutured under sterile conditions, healing follows standards' }
+};
+
+var ageFactor_EN = {
+  child:  { nameEn: 'Child' },
+  young:  { nameEn: 'Young adult' },
+  middle: { nameEn: 'Middle-aged' },
+  senior: { nameEn: 'Elderly' }
+};
+
+var bloodSupply_EN = { '丰富':'Rich', '良好':'Good', '一般':'Fair', '较差':'Poor', '差':'Poor' };
+
 function calcHealing() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var partKey = document.getElementById('bodyPart').value;
   var typeKey = document.getElementById('woundType').value;
   var sizeKey = document.getElementById('woundSize').value;
@@ -421,6 +454,9 @@ function calcHealing() {
   var wType = woundTypeFactor[typeKey];
   var wSize = sizeFactor[sizeKey];
   var aGroup = ageFactor[ageKey];
+  var partEn = partDB_EN[partKey] || {};
+  var typeEn = woundTypeFactor_EN[typeKey] || {};
+  var ageEn = ageFactor_EN[ageKey] || {};
 
   var baseMin = part.baseDays[0] * part.factor;
   var baseMax = part.baseDays[1] * part.factor;
@@ -429,33 +465,34 @@ function calcHealing() {
   var minDays = Math.ceil(baseMin * totalFactor);
   var maxDays = Math.ceil(baseMax * totalFactor);
 
-  var html = '<h3 style="margin-bottom:8px;">🩹 愈合时间预估</h3>';
+  var html = '<h3 style="margin-bottom:8px;">🩹 '+(en?'Healing time estimate':'愈合时间预估')+'</h3>';
   html += '<div class="data-grid">';
-  html += '<div class="data-card"><div class="num">' + minDays + '~' + maxDays + '</div><div class="label">预计天数</div></div>';
-  html += '<div class="data-card"><div class="num">' + Math.ceil(maxDays / 7) + '</div><div class="label">约周数</div></div>';
-  html += '<div class="data-card"><div class="num">' + part.name + '</div><div class="label">身体部位</div></div>';
-  html += '<div class="data-card"><div class="num">' + wType.name + '</div><div class="label">伤口类型</div></div>';
+  html += '<div class="data-card"><div class="num">' + minDays + '~' + maxDays + '</div><div class="label">'+(en?'Estimated days':'预计天数')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + Math.ceil(maxDays / 7) + '</div><div class="label">'+(en?'Approx. weeks':'约周数')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + (en?(partEn.nameEn||part.name):part.name) + '</div><div class="label">'+(en?'Body part':'身体部位')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + (en?(typeEn.nameEn||wType.name):wType.name) + '</div><div class="label">'+(en?'Wound type':'伤口类型')+'</div></div>';
   html += '</div>';
 
   html += '<div style="margin-top:14px;">';
-  html += '<p><strong>愈合进度参考：</strong></p>';
+  html += '<p><strong>'+(en?'Healing progress reference:':'愈合进度参考：')+'</strong></p>';
   var stages = [
-    { day: Math.ceil(minDays * 0.2), label: '炎症期（止血消肿）' },
-    { day: Math.ceil(minDays * 0.5), label: '增生期（肉芽生长）' },
-    { day: minDays, label: '上皮化（初步愈合）' },
-    { day: maxDays, label: '重塑期（完全恢复）' }
+    { day: Math.ceil(minDays * 0.2), labelZh: '炎症期（止血消肿）', labelEn: 'Inflammatory phase (hemostasis, swelling reduction)' },
+    { day: Math.ceil(minDays * 0.5), labelZh: '增生期（肉芽生长）', labelEn: 'Proliferative phase (granulation growth)' },
+    { day: minDays, labelZh: '上皮化（初步愈合）', labelEn: 'Epithelialization (initial healing)' },
+    { day: maxDays, labelZh: '重塑期（完全恢复）', labelEn: 'Remodeling phase (full recovery)' }
   ];
   stages.forEach(function(s) {
-    html += '<div class="step-line">第 <strong>' + s.day + '</strong> 天 ~ ' + s.label + '</div>';
+    html += '<div class="step-line">'+(en?'Day ':'第 <strong>')+'<strong>' + s.day + '</strong> '+(en?' ~ ':'天 ~ ')+(en?s.labelEn:s.labelZh)+'</div>';
   });
   html += '</div>';
 
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '💡 <strong>护理建议：</strong>' + part.advice;
+  html += '💡 <strong>'+(en?'Care advice:':'护理建议：')+'</strong>' + (en?(partEn.adviceEn||part.advice):part.advice);
   html += '</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:8px;">';
-  html += '📊 ' + wType.desc + '。' + part.name + '血供' + part.bloodSupply + (aGroup.factor > 1 ? '，' + aGroup.name + '愈合速度稍慢' : '') + '。';
+  var bloodEn = bloodSupply_EN[part.bloodSupply] || part.bloodSupply;
+  html += '📊 ' + (en?(typeEn.descEn||wType.desc):wType.desc) + '。' + (en?(partEn.nameEn||part.name):part.name) + (en?' blood supply ':'血供') + (en?bloodEn:part.bloodSupply) + (aGroup.factor > 1 ? (en?', '+(ageEn.nameEn||aGroup.name)+' heals slightly slower':'，'+aGroup.name+'愈合速度稍慢') : '') + '。';
   html += '</div>';
 
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
