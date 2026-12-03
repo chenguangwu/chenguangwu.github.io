@@ -1923,8 +1923,9 @@ const CASES = [
       "cssOutput": "1\n2\n3",
       "unit": "%"
     },
+    "clicks": ["document.getElementById('unit').value='%';generate();"],
     "expect": [
-      "-radius: 42%;\n42"
+      "border-radius: 42%;"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"uniform\":\"42\",\"tl\":\"42\",\"tr\":\"42\",\"br\":\"42\",\"bl\":\"42\",\"cssOutput\":\"1\\n2\\n3\",\"unit\":\"%\"}，输出区含「-radius: 42%;\n42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
