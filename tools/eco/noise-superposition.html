@@ -255,10 +255,14 @@
 
 <script>
 var sources = [
-  { name: '声源1', level: '80' },
-  { name: '声源2', level: '75' }
+  { name: '', level: '80' },
+  { name: '', level: '75' }
 ];
 
+function __nsDefName(idx){
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  return (__en?'Source ':'声源 ')+(idx+1);
+}
 function __nsEsc(str) {
   return String(str == null ? '' : str)
     .replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
@@ -273,14 +277,15 @@ function __nsLevel(s) {
 }
 
 function renderSources() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var html = '';
   sources.forEach(function(s, idx) {
     html += '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">';
-    html += '<input type="text" value="' + __nsEsc(s.name) + '" onchange="updateName(' + idx + ', this.value)" style="flex:1;min-width:80px;" placeholder="声源名称" aria-label="声源名称">';
-    html += '<input type="number" value="' + __nsEsc(s.level) + '" min="0" max="200" step="0.1" oninput="updateLevel(' + idx + ', this.value)" style="width:100px;" placeholder="测点 dB（0 为合法值，留空待填写）" aria-label="测点声级 dB">';
+    html += '<input type="text" value="' + __nsEsc(s.name||__nsDefName(idx)) + '" onchange="updateName(' + idx + ', this.value)" style="flex:1;min-width:80px;" placeholder="'+(en?'Source name':'声源名称')+'" aria-label="'+(en?'Source name':'声源名称')+'">';
+    html += '<input type="number" value="' + __nsEsc(s.level) + '" min="0" max="200" step="0.1" oninput="updateLevel(' + idx + ', this.value)" style="width:100px;" placeholder="'+(en?'Measurement dB (0 is valid; blank = pending)':'测点 dB（0 为合法值，留空待填写）')+'" aria-label="'+(en?'Measured SPL dB':'测点声级 dB')+'">';
     html += '<span style="font-size:13px;color:var(--text-muted);">dB</span>';
     if (sources.length > 1) {
-      html += '<button type="button" class="btn danger" style="padding:8px 12px;" onclick="removeSource(' + idx + ')">删除</button>';
+      html += '<button type="button" class="btn danger" style="padding:8px 12px;" onclick="removeSource(' + idx + ')">'+(en?'Remove':'删除')+'</button>';
     }
     html += '</div>';
   });
@@ -288,7 +293,8 @@ function renderSources() {
 }
 
 function addSource() {
-  sources.push({ name: '声源' + (sources.length + 1), level: 70 });
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  sources.push({ name: (__en?'Source ':'声源') + (sources.length + 1), level: 70 });
   renderSources();
   calcAll();
 }
@@ -309,19 +315,20 @@ function updateLevel(idx, val) {
 }
 
 function calcAll() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if (sources.length === 0) {
-    const __h1='<p style="color:var(--text-muted);">请添加至少一个声源</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+    const __h1='<p style="color:var(--text-muted);">'+(en?'Please add at least one sound source.':'请添加至少一个声源')+'</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
     return;
   }
 
   // 区分已填写与待填写：空声级不计入叠加，真实 0 dB 保留为 0
   var valid = [], pending = [];
-  sources.forEach(function(s) {
+  sources.forEach(function(s, idx) {
     var lv = __nsLevel(s);
-    if (lv === null) pending.push(s); else valid.push({ name: s.name, level: lv });
+    if (lv === null) pending.push(s); else valid.push({ name: s.name, level: lv, idx: idx });
   });
   if (valid.length === 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">⚠ 请填写至少一个声源的测点声级（留空表示待填写，0 dB 为合法值）</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">'+(en?'⚠ Enter the measured level for at least one source (blank means pending; 0 dB is a valid value).':'⚠ 请填写至少一个声源的测点声级（留空表示待填写，0 dB 为合法值）')+'</p>';
     return;
   }
 
@@ -347,49 +354,49 @@ function calcAll() {
   // 噪声参考分级（非合规判定：未确认计权方式、统计时段、测点位置与背景噪声修正）
   var评价 = '';
   var evalColor = '';
-  if (totalLevel >= 85) {评价 = '声级较高，达到常见职业接触参考值 85 dB（8h 等效声级）附近；本结果未做计权与时长等效，不能作为职业暴露或达标判定'; evalColor = '#B91C1C'; }
-  else if (totalLevel >= 75) {评价 = '声级较高，建议采取降噪措施（参考，非达标判定）'; evalColor = '#92400E'; }
-  else if (totalLevel >= 60) {评价 = '中等，可能影响工作和交流（参考）'; evalColor = '#1D4ED8'; }
-  else if (totalLevel >= 40) {评价 = '较低，一般可接受（参考）'; evalColor = '#065F46'; }
-  else {评价 = '安静（参考）'; evalColor = '#065F46'; }
+  if (totalLevel >= 85) {评价 = en?'High level, near the common occupational exposure reference of 85 dB (8h equivalent level); this result has no weighting or duration equivalence and cannot serve as an occupational exposure or compliance judgment':'声级较高，达到常见职业接触参考值 85 dB（8h 等效声级）附近；本结果未做计权与时长等效，不能作为职业暴露或达标判定'; evalColor = '#B91C1C'; }
+  else if (totalLevel >= 75) {评价 = en?'High level; noise reduction measures are recommended (reference only, not a compliance determination)':'声级较高，建议采取降噪措施（参考，非达标判定）'; evalColor = '#92400E'; }
+  else if (totalLevel >= 60) {评价 = en?'Moderate; may affect work and communication (reference)':'中等，可能影响工作和交流（参考）'; evalColor = '#1D4ED8'; }
+  else if (totalLevel >= 40) {评价 = en?'Relatively low; generally acceptable (reference)':'较低，一般可接受（参考）'; evalColor = '#065F46'; }
+  else {评价 = en?'Quiet (reference)':'安静（参考）'; evalColor = '#065F46'; }
 
   var html = '';
 
   // 待填写提示：未填写声级的声源不参与叠加
   if (pending.length > 0) {
-    html += '<p style="font-size:13px;color:var(--warning);margin-bottom:12px;">⚠ 有 ' + pending.length + ' 个声源未填写声级，暂不参与叠加；以下结果仅基于已填写声源（留空不等于 0 dB）。</p>';
+    html += '<p style="font-size:13px;color:var(--warning);margin-bottom:12px;">'+(en?'⚠ '+pending.length+' sources have no level entered and are excluded from the superposition; results below are based on entered sources only (blank ≠ 0 dB).':'⚠ 有 ' + pending.length + ' 个声源未填写声级，暂不参与叠加；以下结果仅基于已填写声源（留空不等于 0 dB）。')+'</p>';
   }
 
   // 主要结果
   html += '<div style="text-align:center;margin-bottom:20px;">';
-  html += '<div style="font-size:13px;color:var(--text-muted);">叠加后总声压级</div>';
+  html += '<div style="font-size:13px;color:var(--text-muted);">'+(en?'Combined total SPL':'叠加后总声压级')+'</div>';
   html += '<div style="font-size:48px;font-weight:bold;color:var(--primary);margin:8px 0;">' + totalLevel.toFixed(1) + ' <span style="font-size:20px;">dB</span></div>';
   html += '<div style="font-size:13px;color:' + evalColor + ';">' +评价 + '</div>';
   html += '</div>';
-  html += '<div style="font-size:12px;color:var(--text-muted);margin:-8px 0 16px;line-height:1.7;">⚠ 对照前提：输入声级的计权方式（A/C）、统计时段（昼/夜）、测点位置与背景噪声修正均未确认，叠加值本身不足以判定厂界或功能区噪声达标；合规结论须按相应标准由规范监测得出。</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);margin:-8px 0 16px;line-height:1.7;">'+(en?'⚠ Caveat: the weighting (A/C), statistical period (day/night), measurement location and background-noise correction of the entered levels are unconfirmed; the combined value alone cannot determine whether a boundary or functional-area noise standard is met. Compliance conclusions must come from standardized monitoring per the applicable standard.':'⚠ 对照前提：输入声级的计权方式（A/C）、统计时段（昼/夜）、测点位置与背景噪声修正均未确认，叠加值本身不足以判定厂界或功能区噪声达标；合规结论须按相应标准由规范监测得出。')+'</div>';
 
   // 指标网格
   html += '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px;">';
 
   html += '<div style="text-align:center;padding:14px;background:var(--bg-hover);border-radius:10px;">';
-  html += '<div style="font-size:12px;color:var(--text-muted);">参与叠加声源数</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);">'+(en?'Sources in superposition':'参与叠加声源数')+'</div>';
   html += '<div style="font-size:20px;font-weight:bold;color:var(--secondary);">' + valid.length + '</div>';
   html += '</div>';
 
   html += '<div style="text-align:center;padding:14px;background:var(--bg-hover);border-radius:10px;">';
-  html += '<div style="font-size:12px;color:var(--text-muted);">最大声源</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);">'+(en?'Loudest source':'最大声源')+'</div>';
   html += '<div style="font-size:20px;font-weight:bold;color:var(--danger);">' + maxSource.level.toFixed(1) + ' dB</div>';
-  html += '<div style="font-size:11px;color:var(--text-muted);">' + __nsEsc(maxSource.name) + '</div>';
+  html += '<div style="font-size:11px;color:var(--text-muted);">' + __nsEsc(maxSource.name||__nsDefName(maxSource.idx)) + '</div>';
   html += '</div>';
 
   html += '<div style="text-align:center;padding:14px;background:var(--bg-hover);border-radius:10px;">';
-  html += '<div style="font-size:12px;color:var(--text-muted);">能量平均</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);">'+(en?'Energy average':'能量平均')+'</div>';
   html += '<div style="font-size:20px;font-weight:bold;color:var(--accent);">' + avgLevel.toFixed(1) + ' dB</div>';
   html += '</div>';
 
   var increase = totalLevel - maxSource.level;
   html += '<div style="text-align:center;padding:14px;background:var(--bg-hover);border-radius:10px;">';
-  html += '<div style="font-size:12px;color:var(--text-muted);">较最大声源增加</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);">'+(en?'Increase vs loudest source':'较最大声源增加')+'</div>';
   html += '<div style="font-size:20px;font-weight:bold;color:var(--warning);">+' + increase.toFixed(1) + ' dB</div>';
   html += '</div>';
 
@@ -400,12 +407,12 @@ function calcAll() {
   var r0=parseFloat(r0raw);
   if(r0raw===''||!isFinite(r0)||r0<=0){
     html += '<div style="padding:14px;background:var(--result-bg);border-radius:10px;">';
-    html += '<div style="font-size:13px;font-weight:600;margin-bottom:6px;">距离衰减参考：</div>';
-    html += '<div style="font-size:12px;color:var(--text-muted);line-height:1.7;">参考距离未填写或无效：距离衰减外推需明确各输入声级对应的测点距声源距离；本页不按默认 1 m 静默外推，请补填 r₀ 后再查看衰减估算。</div>';
+    html += '<div style="font-size:13px;font-weight:600;margin-bottom:6px;">'+(en?'Distance attenuation reference:':'距离衰减参考：')+'</div>';
+    html += '<div style="font-size:12px;color:var(--text-muted);line-height:1.7;">'+(en?'Reference distance not entered or invalid: distance attenuation extrapolation requires the measurement distance from the source for each entered level; this page does not silently extrapolate with a default 1 m. Please fill in r₀ to view the attenuation estimate.':'参考距离未填写或无效：距离衰减外推需明确各输入声级对应的测点距声源距离；本页不按默认 1 m 静默外推，请补填 r₀ 后再查看衰减估算。')+'</div>';
     html += '</div>';
   } else {
   html += '<div style="padding:14px;background:var(--result-bg);border-radius:10px;">';
-  html += '<div style="font-size:13px;font-weight:600;margin-bottom:10px;">距离衰减参考（点声源自由场，参考距离 r₀=' + r0.toFixed(1) + ' m）：</div>';
+  html += '<div style="font-size:13px;font-weight:600;margin-bottom:10px;">'+(en?'Distance attenuation reference (point source free field, reference distance r₀=':'距离衰减参考（点声源自由场，参考距离 r₀=') + r0.toFixed(1) + (en?' m)：':' m）：')+'</div>';
   var distances = [1, 5, 10, 50, 100];
   html += '<div style="display:flex;gap:8px;flex-wrap:wrap;">';
   distances.forEach(function(d) {
@@ -422,17 +429,17 @@ function calcAll() {
 
   // 噪声限值参考（非达标判定）
   html += '<div style="margin-top:16px;padding:14px;background:var(--result-bg);border-radius:10px;">';
-  html += '<div style="font-size:13px;font-weight:600;margin-bottom:10px;">噪声限值参考（GB 12348，非达标判定）：</div>';
-  html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.7;">下表仅列出各类区昼/夜限值供对照；本工具输入声级未确认计权方式、统计时段、测点位置与背景噪声修正，不能据此判定厂界或功能区达标。合规结论须按相应标准在规定测点规范监测后得出。</div>';
+  html += '<div style="font-size:13px;font-weight:600;margin-bottom:10px;">'+(en?'Noise limit reference (GB 12348, not a compliance determination):':'噪声限值参考（GB 12348，非达标判定）：')+'</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);margin-bottom:10px;line-height:1.7;">'+(en?'The table below lists day/night limits for each zone for comparison only; the entered levels have unconfirmed weighting, period, measurement location and background correction, and cannot determine boundary or functional-area compliance. Compliance conclusions must be obtained through standardized monitoring at designated measurement points per the applicable standard.':'下表仅列出各类区昼/夜限值供对照；本工具输入声级未确认计权方式、统计时段、测点位置与背景噪声修正，不能据此判定厂界或功能区达标。合规结论须按相应标准在规定测点规范监测后得出。')+'</div>';
   var limits = [
-    { zone: '0类（疗养区）', day: 50, night: 40 },
-    { zone: '1类（居民区）', day: 55, night: 45 },
-    { zone: '2类（混合区）', day: 60, night: 50 },
-    { zone: '3类（工业区）', day: 65, night: 55 },
-    { zone: '4类（交通干线）', day: 70, night: 55 }
+    { zone: en?'Class 0 (sanatorium/resort)':'0类（疗养区）', day: 50, night: 40 },
+    { zone: en?'Class 1 (residential)':'1类（居民区）', day: 55, night: 45 },
+    { zone: en?'Class 2 (mixed area)':'2类（混合区）', day: 60, night: 50 },
+    { zone: en?'Class 3 (industrial)':'3类（工业区）', day: 65, night: 55 },
+    { zone: en?'Class 4 (traffic arterial)':'4类（交通干线）', day: 70, night: 55 }
   ];
   html += '<div style="overflow-x:auto;"><table style="width:100%;font-size:12px;border-collapse:collapse;">';
-  html += '<thead><tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;">区域</th><th style="padding:8px;text-align:right;">昼间限值</th><th style="padding:8px;text-align:right;">夜间限值</th></tr></thead><tbody>';
+  html += '<thead><tr style="background:var(--th-bg);"><th style="padding:8px;text-align:left;">'+(en?'Zone':'区域')+'</th><th style="padding:8px;text-align:right;">'+(en?'Day limit':'昼间限值')+'</th><th style="padding:8px;text-align:right;">'+(en?'Night limit':'夜间限值')+'</th></tr></thead><tbody>';
   limits.forEach(function(l) {
     html += '<tr style="border-bottom:1px solid var(--border);">';
     html += '<td style="padding:8px;">' + l.zone + '</td>';
@@ -448,8 +455,8 @@ function calcAll() {
 
 function resetSources() {
   sources = [
-    { name: '声源1', level: '80' },
-    { name: '声源2', level: '75' }
+    { name: '', level: '80' },
+    { name: '', level: '75' }
   ];
   renderSources();
   calcAll();
@@ -460,13 +467,14 @@ function __noiseExtras(){
   var host=document.getElementById('noiseChart'); if(!host) return;
   if(!sources||sources.length===0){host.innerHTML='';return;}
   var labels=[],data=[];
-  sources.forEach(function(s){
+  sources.forEach(function(s, i){
     var lv=__nsLevel(s); if(lv===null) return;
-    labels.push(s.name||'声源');
+    labels.push(s.name||__nsDefName(i));
     data.push(lv);
   });
   if(labels.length===0){host.innerHTML='';return;}
-  TBKit.chart.bar('#noiseChart',{labels:labels,series:[{name:'声压级',data:data}],height:240,title:'各声源声压级（dB）'});
+  var __en2=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  TBKit.chart.bar('#noiseChart',{labels:labels,series:[{name:__en2?'SPL':'声压级',data:data}],height:240,title:__en2?'SPL by source (dB)':'各声源声压级（dB）'});
 }
 var __noiseCalc=calcAll;
 calcAll=function(){__noiseCalc();__noiseExtras();};
