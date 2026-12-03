@@ -22,3 +22,7 @@
 - 剩余限制：无。
 
 <!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
+
+## 再次复核（静态，未通过）
+
+`tools/design/svg-viewer.html:303-329` 仅屏蔽 XML 注释，仍将 CDATA 中的 `</svg>` 当作根结束标签。合法输入 `<svg xmlns="http://www.w3.org/2000/svg"><text><![CDATA[</svg>]]></text><rect width="10" height="10"/></svg>` 会在 CDATA 内截断，随后 XML 解析失败，无法保留后续图形，与提取完整根 SVG 的承诺不符。未运行页面。
