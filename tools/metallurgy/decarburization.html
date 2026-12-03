@@ -250,6 +250,7 @@ function erfInv(p){
   return sgn*Math.sqrt(Math.sqrt(part*part-ln/a)-part);
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var T=parseFloat(document.getElementById('temp').value);
   var t=parseFloat(document.getElementById('time').value);
   var c0=parseFloat(document.getElementById('c0').value);
@@ -257,10 +258,11 @@ function calc(){
   var ratio=parseFloat(document.getElementById('ratio').value);
   var out=document.getElementById('result');
   if([T,t,c0,ratio].some(function(v){return isNaN(v);})||T<=0||t<=0||c0<=0||ratio<=0||ratio>=1){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效参数</p>';return;
+    out.innerHTML=en?'<p style="color:var(--danger)">Please enter valid parameters</p>':'<p style="color:var(--danger)">请输入有效参数</p>';return;
   }
   var atmosFactor={air:1,weak:0.6,neutral:0.1}[atmos];
   var atmosName={air:'空气(氧化性)',weak:'弱脱碳气氛',neutral:'中性/保护气氛'}[atmos];
+  var atmosNameEn={air:'Air (oxidizing)',weak:'Weak decarburizing',neutral:'Neutral/protective'}[atmos];
   var Tk=T+273.15;
   var R=8.314;
   var D0=2.0e-5;
@@ -269,26 +271,27 @@ function calc(){
   var effD=D*atmosFactor;
   var xM=2*Math.sqrt(effD*t*3600)*erfInv(ratio);
   var xMm=xM*1000;
-  var html='<div class="big-result">脱碳层深度 ≈ '+xMm.toFixed(3)+' mm</div>';
+  var html='<div class="big-result">'+(en?'Decarburized depth ≈ ':'脱碳层深度 ≈ ')+xMm.toFixed(3)+' mm</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+D.toExponential(2)+'</div><div class="lbl">扩散系数 D (m²/s)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+effD.toExponential(2)+'</div><div class="lbl">有效扩散系数</div></div>';
-  html+='<div class="stat-card"><div class="val">'+xMm.toFixed(3)+'</div><div class="lbl">脱碳层深度 (mm)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(2*Math.sqrt(effD*t*3600)*1000).toFixed(3)+'</div><div class="lbl">特征扩散距离 2√Dt (mm)</div></div>';
+  html+='<div class="stat-card"><div class="val">'+D.toExponential(2)+'</div><div class="lbl">'+(en?'Diffusion coeff. D (m²/s)':'扩散系数 D (m²/s)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+effD.toExponential(2)+'</div><div class="lbl">'+(en?'Effective D':'有效扩散系数')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+xMm.toFixed(3)+'</div><div class="lbl">'+(en?'Decarburized depth (mm)':'脱碳层深度 (mm)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(2*Math.sqrt(effD*t*3600)*1000).toFixed(3)+'</div><div class="lbl">'+(en?'Diffusion distance 2√Dt (mm)':'特征扩散距离 2√Dt (mm)')+'</div></div>';
   html+='</div>';
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　绝对温度 Tk = '+T+' + 273.15 = '+Tk.toFixed(2)+' K</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　扩散系数 D = D0·exp(−Q/RT) = 2.0e-5 × exp(−142000/(8.314×'+Tk.toFixed(0)+')) = '+D.toExponential(3)+' m²/s</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　气氛修正：'+atmosName+'，有效 D = '+effD.toExponential(3)+' m²/s</div>';
-  html+='<div class="step-line"><strong>步骤4</strong>　特征扩散距离 2√(D·t) = 2×√('+effD.toExponential(2)+'×'+t+'×3600) = '+(2*Math.sqrt(effD*t*3600)).toExponential(3)+' m</div>';
-  html+='<div class="step-line"><strong>步骤5</strong>　脱碳层 x = 2√(Dt)·erf⁻¹('+ratio+') = '+(2*Math.sqrt(effD*t*3600)).toExponential(3)+'×'+erfInv(ratio).toFixed(4)+' = '+xM.toExponential(3)+' m = '+xMm.toFixed(4)+' mm</div>';
-  var eval_=xMm>1?'脱碳严重，需磨削去除或采用保护气氛':(xMm>0.3?'脱碳较明显，需关注表面硬度':(xMm>0.05?'轻微脱碳，一般可接受':'几乎无脱碳'));
-  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　在 '+T+'°C 保温 '+t+'h（'+atmosName+'）下，脱碳层约 '+xMm.toFixed(3)+' mm。'+eval_+'。</div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Absolute temp Tk = ':'绝对温度 Tk = ')+T+' + 273.15 = '+Tk.toFixed(2)+' K</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Diffusion D = D0·exp(−Q/RT) = 2.0e-5 × exp(−142000/(8.314×':'扩散系数 D = D0·exp(−Q/RT) = 2.0e-5 × exp(−142000/(8.314×')+Tk.toFixed(0)+')) = '+D.toExponential(3)+' m²/s</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Atmosphere: ':'气氛修正：')+(en?atmosNameEn:atmosName)+', effective D = '+effD.toExponential(3)+' m²/s</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Diffusion distance 2√(D·t) = 2×√(':'特征扩散距离 2√(D·t) = 2×√(')+effD.toExponential(2)+'×'+t+'×3600) = '+(2*Math.sqrt(effD*t*3600)).toExponential(3)+' m</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 5':'步骤5')+'</strong>　'+(en?'Depth x = 2√(Dt)·erf⁻¹(':'脱碳层 x = 2√(Dt)·erf⁻¹(')+ratio+') = '+(2*Math.sqrt(effD*t*3600)).toExponential(3)+'×'+erfInv(ratio).toFixed(4)+' = '+xM.toExponential(3)+' m = '+xMm.toFixed(4)+' mm</div>';
+  var eval_=xMm>1?(en?'Severe decarburization; grind off or use a protective atmosphere':'脱碳严重，需磨削去除或采用保护气氛'):(xMm>0.3?(en?'Noticeable decarburization; watch surface hardness':'脱碳较明显，需关注表面硬度'):(xMm>0.05?(en?'Mild decarburization, generally acceptable':'轻微脱碳，一般可接受'):(en?'Almost no decarburization':'几乎无脱碳')));
+  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?'At ':'在 ')+T+'°C '+(en?'soaking ':'保温 ')+t+'h（'+(en?atmosNameEn:atmosName)+'）'+(en?'，decarburized depth about ':'下，脱碳层约 ')+xMm.toFixed(3)+' mm。'+eval_+'。</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'脱碳层估算结果', i18nText('tool.copy_ok'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(r?r.textContent:(__en?'Decarburization estimate':'脱碳层估算结果'), i18nText('tool.copy_ok'));
 }
 calc();
 </script>

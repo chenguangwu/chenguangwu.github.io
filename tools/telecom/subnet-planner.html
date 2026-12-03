@@ -287,14 +287,15 @@ function calc(){
   var oldMask=Number(oldMaskStr);
   var mode=document.getElementById('divideMode').value;
   var out=document.getElementById('result');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var baseInt=ipToInt(baseIp);
   if(baseInt===null||!/^\d{1,2}$/.test(oldMaskStr)||oldMask<0||oldMask>32){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效的网络地址（如 192.168.1.0）和原前缀（0–32）</p>';
+    out.innerHTML=(en?'<p style="color:var(--danger)">Enter a valid network address (e.g. 192.168.1.0) and an old prefix (0–32).</p>':'<p style="color:var(--danger)">请输入有效的网络地址（如 192.168.1.0）和原前缀（0–32）</p>');
     document.getElementById('subnetTable').innerHTML='';
     return;
   }
   if(oldMask===32){
-    out.innerHTML='<p style="color:var(--danger)">原前缀 /32 已无主机位可借，无法继续划分子网</p>';
+    out.innerHTML=(en?'<p style="color:var(--danger)">The old prefix /32 has no host bits left to borrow; subnets cannot be split further.</p>':'<p style="color:var(--danger)">原前缀 /32 已无主机位可借，无法继续划分子网</p>');
     document.getElementById('subnetTable').innerHTML='';
     return;
   }
@@ -303,7 +304,7 @@ function calc(){
     var newMaskStr=document.getElementById('newMask').value.trim();
     newMask=Number(newMaskStr);
     if(!/^\d{1,2}$/.test(newMaskStr)||newMask<=oldMask||newMask>32){
-      out.innerHTML='<p style="color:var(--danger)">新前缀必须大于原前缀且不超过 32</p>';
+      out.innerHTML=(en?'<p style="color:var(--danger)">The new prefix must be greater than the old prefix and no greater than 32.</p>':'<p style="color:var(--danger)">新前缀必须大于原前缀且不超过 32</p>');
       document.getElementById('subnetTable').innerHTML='';
       return;
     }
@@ -312,7 +313,7 @@ function calc(){
     var subCountStr=document.getElementById('subCount').value.trim();
     subCount=Number(subCountStr);
     if(!/^\d+$/.test(subCountStr)||subCount<1){
-      out.innerHTML='<p style="color:var(--danger)">请输入有效的子网数量</p>';
+      out.innerHTML=(en?'<p style="color:var(--danger)">Please enter a valid subnet count.</p>':'<p style="color:var(--danger)">请输入有效的子网数量</p>');
       document.getElementById('subnetTable').innerHTML='';
       return;
     }
@@ -321,7 +322,7 @@ function calc(){
     newMask=oldMask+nBits;
     subCount=Math.pow(2,nBits);
     if(newMask>32){
-      out.innerHTML='<p style="color:var(--danger)">子网数量过多，超出地址空间</p>';
+      out.innerHTML=(en?'<p style="color:var(--danger)">Too many subnets; the address space is exceeded.</p>':'<p style="color:var(--danger)">子网数量过多，超出地址空间</p>');
       document.getElementById('subnetTable').innerHTML='';
       return;
     }
@@ -331,34 +332,35 @@ function calc(){
   var newMaskInt=newMask===0?0:((0xFFFFFFFF<<(32-newMask))>>>0);
   var subnetSize=Math.pow(2,32-newMask);
   var hostsPerSubnet=newMask>=31?(newMask===31?2:1):subnetSize-2;
-  var html='<div class="big-result">划分结果：'+subCount+' 个子网（/'+newMask+'），每子网可用主机 '+hostsPerSubnet.toLocaleString()+' 个</div>';
+  var html=(en?'<div class="big-result">Result: '+subCount+' subnets (/'+newMask+'), '+hostsPerSubnet.toLocaleString()+' usable hosts per subnet</div>':'<div class="big-result">划分结果：'+subCount+' 个子网（/'+newMask+'），每子网可用主机 '+hostsPerSubnet.toLocaleString()+' 个</div>');
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+subCount+'</div><div class="lbl">子网数量</div></div>';
-  html+='<div class="stat-card"><div class="val">/'+newMask+'</div><div class="lbl">新前缀</div></div>';
-  html+='<div class="stat-card"><div class="val">'+intToIp(newMaskInt)+'</div><div class="lbl">新子网掩码</div></div>';
-  html+='<div class="stat-card"><div class="val">'+hostsPerSubnet.toLocaleString()+'</div><div class="lbl">每子网可用主机</div></div>';
+  html+='<div class="stat-card"><div class="val">'+subCount+'</div><div class="lbl">'+(en?'Subnet count':'子网数量')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">/'+newMask+'</div><div class="lbl">'+(en?'New prefix':'新前缀')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+intToIp(newMaskInt)+'</div><div class="lbl">'+(en?'New subnet mask':'新子网掩码')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+hostsPerSubnet.toLocaleString()+'</div><div class="lbl">'+(en?'Usable hosts per subnet':'每子网可用主机')+'</div></div>';
   html+='</div>';
-  if(mode==='count') html+='<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">需借 '+nBits+' 位主机位，划分为 '+subCount+' 个子网（向上取整为 2 的幂）。</p>';
+  if(mode==='count') html+=(en?'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">Borrowed '+nBits+' host bits; split into '+subCount+' subnets (rounded up to a power of 2).</p>':'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">需借 '+nBits+' 位主机位，划分为 '+subCount+' 个子网（向上取整为 2 的幂）。</p>');
   const __g9=html;out.innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
   var showCount=Math.min(subCount,1024);
-  var brHdr=newMask===31?'对端地址（/31 点对点）':(newMask===32?'广播地址（/32 单主机无广播）':'广播地址');
-  var tbl='<table class="subnet-table"><thead><tr><th>#</th><th>网络地址</th><th>首可用主机</th><th>末可用主机</th><th>'+brHdr+'</th><th>范围</th></tr></thead><tbody>';
+  var brHdr=newMask===31?(en?'Peer address (/31 point-to-point)':'对端地址（/31 点对点）'):(newMask===32?(en?'Broadcast (/32 single host, none)':'广播地址（/32 单主机无广播）'):(en?'Broadcast address':'广播地址'));
+  var tbl='<table class="subnet-table"><thead><tr><th>#</th><th>'+(en?'Network address':'网络地址')+'</th><th>'+(en?'First usable host':'首可用主机')+'</th><th>'+(en?'Last usable host':'末可用主机')+'</th><th>'+brHdr+'</th><th>'+(en?'Range':'范围')+'</th></tr></thead><tbody>';
   for(var i=0;i<showCount;i++){
     var netAddr=(networkInt+i*subnetSize)>>>0;
     var bcast=(netAddr+subnetSize-1)>>>0;
     var first=newMask>=31?netAddr:(netAddr+1)>>>0;
     var last=newMask>=31?bcast:(bcast-1)>>>0;
-    var brCell=newMask===31?'—（/31 点对点无广播）':(newMask===32?'—（/32 单主机无广播）':intToIp(bcast));
-    var rangeCell=newMask===31?(intToIp(netAddr)+' ↔ '+intToIp(bcast)+'（点对点）'):(newMask===32?(intToIp(netAddr)+'（单主机）'):(intToIp(netAddr)+' ~ '+intToIp(bcast)));
+    var brCell=newMask===31?(en?'— (no broadcast on /31 point-to-point)':'—（/31 点对点无广播）'):(newMask===32?(en?'— (no broadcast on /32 single host)':'—（/32 单主机无广播）'):intToIp(bcast));
+    var rangeCell=newMask===31?(intToIp(netAddr)+' ↔ '+intToIp(bcast)+(en?' (point-to-point)':'（点对点）')):(newMask===32?(intToIp(netAddr)+(en?' (single host)':'（单主机）')):(intToIp(netAddr)+' ~ '+intToIp(bcast)));
     tbl+='<tr><td>'+(i+1)+'</td><td class="net">'+intToIp(netAddr)+'/'+newMask+'</td><td>'+intToIp(first)+'</td><td>'+intToIp(last)+'</td><td>'+brCell+'</td><td>'+rangeCell+'</td></tr>';
   }
   tbl+='</tbody></table>';
-  if(subCount>1024) tbl+='<p style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px;">仅显示前 1024 个子网，共 '+subCount+' 个</p>';
+  if(subCount>1024) tbl+=(en?'<p style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px;">Only the first 1024 subnets are shown; total '+subCount+'.</p>':'<p style="text-align:center;color:var(--text-muted);font-size:12px;padding:10px;">仅显示前 1024 个子网，共 '+subCount+' 个</p>');
   const __g10=tbl;document.getElementById('subnetTable').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'子网划分结果', i18nText('tool.copy_ok'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(r?r.textContent:(__en?'Subnet plan result':'子网划分结果'), i18nText('tool.copy_ok'));
 }
 calc();
 </script>

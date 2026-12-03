@@ -313,19 +313,20 @@ function generate() {
   var startRaw=String(document.getElementById('start-alt').value==null?'':document.getElementById('start-alt').value).trim();
   var targetRaw=String(document.getElementById('target-alt').value==null?'':document.getElementById('target-alt').value).trim();
   var startAlt=parseInt(startRaw,10), targetAlt=parseInt(targetRaw,10);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   function __altBad(raw,v,max){return raw===''||!isFinite(v)||!Number.isInteger(v)||v<0||v>max;}
-  if(__altBad(startRaw,startAlt,8000)||__altBad(targetRaw,targetAlt,8848)){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">起始海拔须为 0–8000 米、目标海拔须为 0–8848 米的整数，请核对录入后重算。</p></div>';return;}
+  if(__altBad(startRaw,startAlt,8000)||__altBad(targetRaw,targetAlt,8848)){document.getElementById('result').innerHTML=(en?'<div class="result-box"><p style="color:var(--danger);">Start altitude must be an integer 0–8000 m and target altitude an integer 0–8848 m; please check your entries and recalculate.</p></div>':'<div class="result-box"><p style="color:var(--danger);">起始海拔须为 0–8000 米、目标海拔须为 0–8848 米的整数，请核对录入后重算。</p></div>');return;}
   var dailyRaw = String(document.getElementById('daily-gain').value==null?'':document.getElementById('daily-gain').value).trim();
   var dailyGain = dailyRaw===''?NaN:Number(dailyRaw);
-  if(!isFinite(dailyGain)||dailyGain<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger);">每日上升幅度须为大于0的有限数；留空不会自动按 500m 计算。</p>';return;}
-  if(dailyGain<10){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">每日上升幅度至少 10 m；增量过小无法在有限天数内推进到目标海拔，请增大每日上升高度。</p></div>';return;}
+  if(!isFinite(dailyGain)||dailyGain<=0){document.getElementById('result').innerHTML=(en?'<p style="color:var(--danger);">Daily ascent gain must be a finite number greater than 0; leaving it blank does not default to 500 m.</p>':'<p style="color:var(--danger);">每日上升幅度须为大于0的有限数；留空不会自动按 500m 计算。</p>');return;}
+  if(dailyGain<10){document.getElementById('result').innerHTML=(en?'<div class="result-box"><p style="color:var(--danger);">Daily ascent gain must be at least 10 m; the increment is too small to reach the target in a finite number of days. Increase the daily gain.</p></div>':'<div class="result-box"><p style="color:var(--danger);">每日上升幅度至少 10 m；增量过小无法在有限天数内推进到目标海拔，请增大每日上升高度。</p></div>');return;}
   var restRaw=String(document.getElementById('rest-interval').value==null?'':document.getElementById('rest-interval').value).trim();
   var restInterval=restRaw===''?NaN:Number(restRaw);
-  if(!isFinite(restInterval)||restInterval<200||restInterval>2000){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">休息间隔须为 200–2000 米之间的有限数（每累计上升多少米安排 1 个休息日）。</p></div>';return;}
+  if(!isFinite(restInterval)||restInterval<200||restInterval>2000){document.getElementById('result').innerHTML=(en?'<div class="result-box"><p style="color:var(--danger);">The rest interval must be a finite number between 200 and 2000 m (elevation gain between rest days).</p></div>':'<div class="result-box"><p style="color:var(--danger);">休息间隔须为 200–2000 米之间的有限数（每累计上升多少米安排 1 个休息日）。</p></div>');return;}
   var MAX_DAYS=365;
 
   if (startAlt < 0 || targetAlt <= startAlt) {
-    const __h0='<div class="result-box"><p style="color:var(--danger);">请输入有效的起始和目标海拔（目标海拔需大于起始海拔）</p></div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    const __h0=(en?'<div class="result-box"><p style="color:var(--danger);">Please enter valid start and target altitudes (the target must be higher than the start).</p></div>':'<div class="result-box"><p style="color:var(--danger);">请输入有效的起始和目标海拔（目标海拔需大于起始海拔）</p></div>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
     return;
   }
 
@@ -339,7 +340,7 @@ function generate() {
   var elevSinceRest = 0;
 
   while (currentAlt < targetAlt) {
-    if(dayNum>=MAX_DAYS){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">每日上升幅度过小，无法在 '+MAX_DAYS+' 天内抵达目标海拔；未生成完整计划，请增大每日上升高度或检查起止海拔。</p></div>';return;}
+    if(dayNum>=MAX_DAYS){document.getElementById('result').innerHTML=(en?'<div class="result-box"><p style="color:var(--danger);">Daily ascent gain is too small to reach the target within '+MAX_DAYS+' days; no complete plan was generated. Increase the daily gain or check the start/target altitudes.</p></div>':'<div class="result-box"><p style="color:var(--danger);">每日上升幅度过小，无法在 '+MAX_DAYS+' 天内抵达目标海拔；未生成完整计划，请增大每日上升高度或检查起止海拔。</p></div>');return;}
     dayNum++;
     var prevAlt = currentAlt;
 
@@ -347,21 +348,21 @@ function generate() {
     var gain = dailyGainFor(currentAlt, dailyGain);
 
     var nextAlt=Math.min(currentAlt + gain, targetAlt);
-    if(!(nextAlt>prevAlt)){document.getElementById('result').innerHTML='<div class="result-box"><p style="color:var(--danger);">当前增量无法使海拔严格上升（浮点停滞），未生成完整计划；请增大每日上升高度。</p></div>';return;}
+    if(!(nextAlt>prevAlt)){document.getElementById('result').innerHTML=(en?'<div class="result-box"><p style="color:var(--danger);">The current increment does not raise the altitude strictly (floating-point stall); no complete plan was generated. Increase the daily gain.</p></div>':'<div class="result-box"><p style="color:var(--danger);">当前增量无法使海拔严格上升（浮点停滞），未生成完整计划；请增大每日上升高度。</p></div>');return;}
     currentAlt = nextAlt;
 
     var note = '';
     var actType = 'climb';
     if (currentAlt >= 5500) {
-      note = '极高海拔区域，注意严重缺氧';
+      note = en?'Extreme altitude; watch for severe hypoxia':'极高海拔区域，注意严重缺氧';
     } else if (currentAlt >= 3500) {
-      note = '注意高原反应症状';
+      note = en?'Watch for altitude sickness symptoms':'注意高原反应症状';
     } else if (currentAlt >= 2500) {
-      note = '进入高原区域';
+      note = en?'Entering high-plateau area':'进入高原区域';
     }
 
     if (currentAlt >= targetAlt) {
-      note = '到达目标海拔';
+      note = en?'Target altitude reached':'到达目标海拔';
       actType = 'summit';
     }
 
@@ -373,7 +374,7 @@ function generate() {
       elevSinceRest += gainAbove;
       if (elevSinceRest >= restInterval && currentAlt < targetAlt) {
         dayNum++;
-        days.push({ day: dayNum, alt: currentAlt, type: 'rest', gain: 0, note: '休息日 - 自基准海拔累计上升约 ' + Math.round(elevSinceRest) + 'm，适应海拔 ' + currentAlt + 'm' });
+        days.push({ day: dayNum, alt: currentAlt, type: 'rest', gain: 0, note: en?'Rest day - about '+Math.round(elevSinceRest)+' m of cumulative gain since the baseline; acclimatize at '+currentAlt+' m':'休息日 - 自基准海拔累计上升约 ' + Math.round(elevSinceRest) + 'm，适应海拔 ' + currentAlt + 'm' });
         elevSinceRest -= restInterval;
       }
     }
@@ -388,20 +389,20 @@ function generate() {
 
   // Summary stats
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + totalDays + '</div><div class="lbl">总天数</div></div>';
-  html += '<div class="stat-card"><div class="val">' + restDays + '</div><div class="lbl">休息日</div></div>';
-  html += '<div class="stat-card"><div class="val">' + diff + 'm</div><div class="lbl">总爬升</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="risk-tag ' + riskLevel.tagClass + '">' + riskLevel.label + '</span></div><div class="lbl">风险等级</div></div>';
+  html += '<div class="stat-card"><div class="val">' + totalDays + '</div><div class="lbl">'+(en?'Total days':'总天数')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + restDays + '</div><div class="lbl">'+(en?'Rest days':'休息日')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + diff + 'm</div><div class="lbl">'+(en?'Total gain':'总爬升')+'</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="risk-tag ' + riskLevel.tagClass + '">' + (en?riskLevel.labelEn:riskLevel.label) + '</span></div><div class="lbl">'+(en?'Risk level':'风险等级')+'</div></div>';
   html += '</div>';
 
   // Daily schedule table
-  html += '<div style="margin-top:16px;font-weight:600;color:var(--heading);font-size:14px;margin-bottom:8px;">逐日上升计划</div>';
-  html += '<table><thead><tr><th>天数</th><th>类型</th><th>当日海拔</th><th>上升幅度</th><th>备注</th></tr></thead><tbody>';
+  html += '<div style="margin-top:16px;font-weight:600;color:var(--heading);font-size:14px;margin-bottom:8px;">'+(en?'Day-by-day ascent plan':'逐日上升计划')+'</div>';
+  html += '<table><thead><tr><th>'+(en?'Day':'天数')+'</th><th>'+(en?'Type':'类型')+'</th><th>'+(en?'Altitude':'当日海拔')+'</th><th>'+(en?'Gain':'上升幅度')+'</th><th>'+(en?'Note':'备注')+'</th></tr></thead><tbody>';
   days.forEach(function(d) {
-    var typeLabel = d.type === 'rest' ? '休息' : d.type === 'summit' ? '目标' : '行进';
+    var typeLabel = d.type === 'rest' ? (en?'Rest':'休息') : d.type === 'summit' ? (en?'Target':'目标') : (en?'Ascent':'行进');
     var typeColor = d.type === 'rest' ? 'var(--warning)' : d.type === 'summit' ? 'var(--primary)' : 'var(--accent)';
     html += '<tr>';
-    html += '<td>第 ' + d.day + ' 天</td>';
+    html += '<td>' + (en?'Day ':'第 ') + d.day + (en?'':' 天') + '</td>';
     html += '<td><strong style="color:' + typeColor + ';">' + typeLabel + '</strong></td>';
     html += '<td><strong>' + d.alt + 'm</strong></td>';
     html += '<td>' + (d.gain ? '+' + d.gain + 'm' : '-') + '</td>';
@@ -411,7 +412,7 @@ function generate() {
   html += '</tbody></table>';
 
   // Elevation progress visualization
-  html += '<div style="margin-top:16px;font-weight:600;color:var(--heading);font-size:14px;margin-bottom:8px;">海拔进度</div>';
+  html += '<div style="margin-top:16px;font-weight:600;color:var(--heading);font-size:14px;margin-bottom:8px;">'+(en?'Elevation progress':'海拔进度')+'</div>';
   html += '<div class="elevation-bar">';
   // SF-N27：进度分母改为「升幅(targetAlt−startAlt)」，抵目标即 100%（原用 max(targetAlt,8848) 到顶仍不满格）
   var maxElev = Math.max(targetAlt - startAlt, 1);
@@ -421,16 +422,16 @@ function generate() {
   html += '<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">';
   html += '<span>' + startAlt + 'm</span><span>2500m</span><span>3500m</span><span>5500m</span><span>' + targetAlt + 'm</span>';
   html += '</div>';
-  html += '<div class="tip-box tip-warn" style="margin-top:14px;"><strong>安排口径：</strong>表中海拔按<strong>过夜/睡眠海拔</strong>估算；当日攀登最高点应更高，并按计划回撤到表中过夜海拔。跨 3000m / 5500m 的当天先走到门槛，再按更高区间限额增加，不把整日增幅都按低区间处理。休息日按自基准海拔起的实际累计爬升触发，而非固定整千海拔点；若你在起始海拔已有数日适应，休息间隔可按个人状态放宽。本计划是通用演示，<strong>不能替代个人健康评估、既往高原病史筛查、向导与现场安全判断</strong>；出现严重高原反应应立即下降海拔并就医。</div>';
+  html += (en?'<div class="tip-box tip-warn" style="margin-top:14px;"><strong>Notes:</strong> altitudes in the table are estimated as <strong>overnight/sleeping elevations</strong>; the day\'s high point should be higher, and you should descend back to the listed sleeping elevation. On the day crossing 3000 m / 5500 m, reach the threshold first and then apply the higher-band limit; do not apply the lower-band limit to the whole day\'s gain. Rest days trigger on actual cumulative gain since the baseline, not fixed round-thousand points; if you have already acclimatized for several days at the start, the rest interval may be relaxed based on your condition. This plan is a generic demo and <strong>cannot replace personal health assessment, screening for prior altitude illness, a guide, or on-site safety judgment</strong>; if severe altitude sickness occurs, descend immediately and seek medical care.</div>':'<div class="tip-box tip-warn" style="margin-top:14px;"><strong>安排口径：</strong>表中海拔按<strong>过夜/睡眠海拔</strong>估算；当日攀登最高点应更高，并按计划回撤到表中过夜海拔。跨 3000m / 5500m 的当天先走到门槛，再按更高区间限额增加，不把整日增幅都按低区间处理。休息日按自基准海拔起的实际累计爬升触发，而非固定整千海拔点；若你在起始海拔已有数日适应，休息间隔可按个人状态放宽。本计划是通用演示，<strong>不能替代个人健康评估、既往高原病史筛查、向导与现场安全判断</strong>；出现严重高原反应应立即下降海拔并就医。</div>');
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
 function getRiskLevel(alt) {
-  if (alt < 2500) return { label: '低风险', tagClass: 'risk-tag-low' };
-  if (alt < 3500) return { label: '中等风险', tagClass: 'risk-tag-medium' };
-  if (alt < 5500) return { label: '高风险', tagClass: 'risk-tag-high' };
-  return { label: '极高海拔', tagClass: 'risk-tag-extreme' };
+  if (alt < 2500) return { label: '低风险', labelEn: 'Low risk', tagClass: 'risk-tag-low' };
+  if (alt < 3500) return { label: '中等风险', labelEn: 'Moderate risk', tagClass: 'risk-tag-medium' };
+  if (alt < 5500) return { label: '高风险', labelEn: 'High risk', tagClass: 'risk-tag-high' };
+  return { label: '极高海拔', labelEn: 'Extreme altitude', tagClass: 'risk-tag-extreme' };
 }
 
 function copyResult() {
