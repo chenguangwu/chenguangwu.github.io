@@ -289,16 +289,18 @@
 </div>
 <script>
 const RANGES = {
-  tipping: { name: '倾斜移动', min: 35, max: 60, soft: [20, 80] },
-  translation: { name: '整体移动', min: 70, max: 120, soft: [50, 160] },
-  rotation: { name: '旋转移动', min: 35, max: 60, soft: [20, 80] },
-  torque: { name: '控根移动', min: 100, max: 200, soft: [70, 250] },
-  extrusion: { name: '伸长移动', min: 35, max: 60, soft: [20, 80] },
-  intrusion: { name: '压低移动', min: 10, max: 20, soft: [5, 30] }
+  tipping: { name: '倾斜移动', nameEn: 'Tipping', min: 35, max: 60, soft: [20, 80] },
+  translation: { name: '整体移动', nameEn: 'Translation', min: 70, max: 120, soft: [50, 160] },
+  rotation: { name: '旋转移动', nameEn: 'Rotation', min: 35, max: 60, soft: [20, 80] },
+  torque: { name: '控根移动', nameEn: 'Torque control', min: 100, max: 200, soft: [70, 250] },
+  extrusion: { name: '伸长移动', nameEn: 'Extrusion', min: 35, max: 60, soft: [20, 80] },
+  intrusion: { name: '压低移动', nameEn: 'Intrusion', min: 10, max: 20, soft: [5, 30] }
 };
 const TOOTH_RSA = { incisor: 130, canine: 180, premolar: 140, molar: 310 };
+const TOOTH_NAME_EN = { incisor: 'Incisor', canine: 'Canine', premolar: 'Premolar', molar: 'Molar' };
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const force = parseFloat(document.getElementById('force').value);
   const move = document.getElementById('movement').value;
   const tooth = document.getElementById('tooth').value;
@@ -306,7 +308,7 @@ function calc() {
   if (isNaN(rsa) || rsa <= 0) rsa = TOOTH_RSA[tooth];
 
   if (isNaN(force) || force < 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效力值。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Please enter a valid force value.':'请输入有效力值。')+'</p>';
     return;
   }
 
@@ -327,55 +329,60 @@ function calc() {
   const pctMax = Math.min(100, Math.max(0, __ofPct(r.max)));
   const bestMid = (pctMin + pctMax) / 2;
 
-  let grade, color, advice;
+  let grade, gradeEn, color, advice, adviceEn;
   if (force >= r.min && force <= r.max) {
-    grade = '最佳力范围'; color = '#4caf50';
+    grade = '最佳力范围'; gradeEn = 'Optimal force range'; color = '#4caf50';
     advice = '力值处于最佳生物学范围，可产生有效移动且组织反应良好。';
+    adviceEn = 'Force is in the optimal biological range, producing effective movement with a favorable tissue response.';
   } else if (force >= r.soft[0] && force < r.min) {
-    grade = '力偏小'; color = '#92400E';
+    grade = '力偏小'; gradeEn = 'Force too low'; color = '#92400E';
     advice = '力值偏小，可能牙移动缓慢，可适当增加至最佳范围。';
+    adviceEn = 'Force is low; tooth movement may be slow; increase toward the optimal range.';
   } else if (force > r.max && force <= r.soft[1]) {
-    grade = '力偏大'; color = '#92400E';
+    grade = '力偏大'; gradeEn = 'Force somewhat high'; color = '#92400E';
     advice = '力值偏大，可能引起患者不适与轻度牙根吸收风险，建议减力至最佳范围。';
+    adviceEn = 'Force is somewhat high; it may cause discomfort and mild root resorption risk; reduce toward the optimal range.';
   } else if (force > r.soft[1]) {
-    grade = '力过大(危险)'; color = '#f44336';
+    grade = '力过大(危险)'; gradeEn = 'Force excessive (risk)'; color = '#f44336';
     advice = '力值过大，可致牙周膜透明样变、牙根吸收、组织坏死，应立即减力。';
+    adviceEn = 'Force is excessive; it can cause PDL hyalinization, root resorption and tissue necrosis; reduce immediately.';
   } else {
-    grade = '力过小'; color = '#4D7C0F';
+    grade = '力过小'; gradeEn = 'Force too small'; color = '#4D7C0F';
     advice = '力值过小，难以产生有效牙移动。';
+    adviceEn = 'Force is too small to produce effective tooth movement.';
   }
 
   // 单位面积压力评价
-  let presMsg;
-  if (pressure < 0.15) presMsg = '低于毛细血管压(约0.15g/mm²)，血供未受压，安全';
-  else if (pressure < 0.25) presMsg = '接近/略高于毛细血管压，注意监测';
-  else presMsg = '高于毛细血管压，可能影响血供，警惕透明样变';
+  let presMsg, presMsgEn;
+  if (pressure < 0.15) { presMsg = '低于毛细血管压(约0.15g/mm²)，血供未受压，安全'; presMsgEn = 'Below capillary pressure (~0.15 g/mm²); blood supply uncompressed, safe'; }
+  else if (pressure < 0.25) { presMsg = '接近/略高于毛细血管压，注意监测'; presMsgEn = 'Near/slightly above capillary pressure; monitor closely'; }
+  else { presMsg = '高于毛细血管压，可能影响血供，警惕透明样变'; presMsgEn = 'Above capillary pressure; blood supply may be affected, watch for hyalinization'; }
 
   const __g2=`
     <div style="text-align:center;padding:6px 0;">
       <div style="font-size:38px;font-weight:700;color:${color};">${force}<span style="font-size:18px;color:var(--text-muted);"> g</span></div>
-      <div style="font-size:12px;color:var(--text-muted);">${r.name} · ${ {incisor:'切牙',canine:'尖牙',premolar:'前磨牙',molar:'磨牙'}[tooth] }</div>
-      <div style="font-size:17px;font-weight:600;color:${color};margin-top:6px;">${grade}</div>
+      <div style="font-size:12px;color:var(--text-muted);">${en?r.nameEn:r.name} · ${en?TOOTH_NAME_EN[tooth]:{incisor:'切牙',canine:'尖牙',premolar:'前磨牙',molar:'磨牙'}[tooth]}</div>
+      <div style="font-size:17px;font-weight:600;color:${color};margin-top:6px;">${en?gradeEn:grade}</div>
     </div>
     <div class="force-bar"><div class="force-marker" style="left:${pct}%;"></div></div>
     <div style="position:relative;height:16px;margin-top:2px;font-size:10px;color:var(--text-muted);">
       <span style="position:absolute;left:0;">0</span>
-      <span style="position:absolute;left:${bestMid}%;transform:translateX(-50%);white-space:nowrap;">最佳 ${r.min}-${r.max}g</span>
-      <span style="position:absolute;right:0;">过大</span>
+      <span style="position:absolute;left:${bestMid}%;transform:translateX(-50%);white-space:nowrap;">${en?'Optimal':'最佳'} ${r.min}-${r.max}g</span>
+      <span style="position:absolute;right:0;">${en?'Excessive':'过大'}</span>
     </div>
     <div class="stat-grid" style="margin-top:12px;">
-      <div class="stat-card"><div class="val">${r.min}-${r.max}</div><div class="lbl">最佳力范围 (g)</div></div>
-      <div class="stat-card"><div class="val">${pressure.toFixed(3)}</div><div class="lbl">单位压力 (g/mm²)</div></div>
-      <div class="stat-card"><div class="val">${rsa}</div><div class="lbl">根面积 (mm²)</div></div>
+      <div class="stat-card"><div class="val">${r.min}-${r.max}</div><div class="lbl">${en?'Optimal force range (g)':'最佳力范围 (g)'}</div></div>
+      <div class="stat-card"><div class="val">${pressure.toFixed(3)}</div><div class="lbl">${en?'Pressure per unit area (g/mm²)':'单位压力 (g/mm²)'}</div></div>
+      <div class="stat-card"><div class="val">${rsa}</div><div class="lbl">${en?'Root surface area (mm²)':'根面积 (mm²)'}</div></div>
     </div>
     <table>
-      <tr><th>项目</th><th>结果</th></tr>
-      <tr><td>移动类型</td><td>${r.name}</td></tr>
-      <tr><td>最佳力范围</td><td>${r.min} - ${r.max} g</td></tr>
-      <tr><td>当前力评价</td><td style="color:${color};">${grade}</td></tr>
-      <tr><td>单位面积压力</td><td>${presMsg}</td></tr>
+      <tr><th>${en?'Item':'项目'}</th><th>${en?'Result':'结果'}</th></tr>
+      <tr><td>${en?'Movement type':'移动类型'}</td><td>${en?r.nameEn:r.name}</td></tr>
+      <tr><td>${en?'Optimal force range':'最佳力范围'}</td><td>${r.min} - ${r.max} g</td></tr>
+      <tr><td>${en?'Current force assessment':'当前力评价'}</td><td style="color:${color};">${en?gradeEn:grade}</td></tr>
+      <tr><td>${en?'Pressure per unit area':'单位面积压力'}</td><td>${en?presMsgEn:presMsg}</td></tr>
     </table>
-    <div class="tip-box tip-${grade==='最佳力范围'?'success':grade.includes('过大')?'error':'warn'}" style="margin-top:8px;">建议：${advice}</div>
+    <div class="tip-box tip-${grade==='最佳力范围'?'success':grade.includes('过大')?'error':'warn'}" style="margin-top:8px;">${en?'Advice: ':'建议：'}${en?adviceEn:advice}</div>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 

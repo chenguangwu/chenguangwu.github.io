@@ -282,37 +282,45 @@
 <script>
 const SIALO_F = ['f_normal','f_dilated','f_sausage','f_pruned','f_punctate','f_globular','f_cavitary','f_destructive','f_filling','f_displacement','f_obstruction','f_delay','f_stone','f_stricture'];
 const SIALO_LABEL = { f_normal:'导管系统正常', f_dilated:'主导管扩张/不规则', f_sausage:'导管腊肠样改变', f_pruned:'分支导管稀疏/枯枝状', f_punctate:'末梢导管点状扩张', f_globular:'末梢导管球状扩张', f_cavitary:'末梢导管囊状扩张', f_destructive:'腺体破坏性改变', f_filling:'充盈缺损(占位挤压)', f_displacement:'导管移位/抱球状', f_obstruction:'导管突然中断/梗阻', f_delay:'排空延迟', f_stone:'造影剂充盈缺损(结石可能)', f_stricture:'导管狭窄/纤细' };
+const SIALO_LABEL_EN = { f_normal:'Normal ductal system', f_dilated:'Main duct dilation/irregular', f_sausage:'Sausage-shaped duct change', f_pruned:'Sparse/pruned branch ducts', f_punctate:'Punctate peripheral duct dilation', f_globular:'Globular peripheral duct dilation', f_cavitary:'Cavitary peripheral duct dilation', f_destructive:'Destructive gland change', f_filling:'Filling defect (mass compression)', f_displacement:'Duct displacement / ball-in-hand', f_obstruction:'Sudden duct cutoff/obstruction', f_delay:'Delayed emptying', f_stone:'Contrast filling defect (possible stone)', f_stricture:'Duct stricture/narrowing' };
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const F = SIALO_F;
   const checked = {};
   F.forEach(f => checked[f] = document.getElementById(f).checked);
   const anyChecked = Object.values(checked).some(v => v);
 
   if (!anyChecked) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:10px;">请勾选观察到的影像特征后判读。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:10px;">'+(en?'Check the observed imaging features before interpretation.':'请勾选观察到的影像特征后判读。')+'</p>';
     return;
   }
 
   // 疾病匹配评分
   const dx = [
-    { name: '正常腺体', score: 0, color: '#4caf50',
+    { name: '正常腺体', nameEn: 'Normal gland', score: 0, color: '#4caf50',
       features: ['f_normal'],
-      desc: '导管系统呈正常树枝状分布，腺泡均匀充盈，排空正常。' },
-    { name: '慢性阻塞性涎腺炎/导管结石', score: 0, color: '#92400E',
+      desc: '导管系统呈正常树枝状分布，腺泡均匀充盈，排空正常。',
+      descEn: 'Normal arborizing ductal system, even acinar filling and normal emptying.' },
+    { name: '慢性阻塞性涎腺炎/导管结石', nameEn: 'Chronic obstructive sialadenitis/sialolithiasis', score: 0, color: '#92400E',
       features: ['f_dilated','f_sausage','f_stone','f_delay','f_obstruction'],
-      desc: '主导管扩张腊肠样，可见结石性充盈缺损，排空延迟，提示导管阻塞与慢性炎症。' },
-    { name: '慢性复发性涎腺炎', score: 0, color: '#92400E',
+      desc: '主导管扩张腊肠样，可见结石性充盈缺损，排空延迟，提示导管阻塞与慢性炎症。',
+      descEn: 'Sausage-shaped main duct dilation, calculous filling defects and delayed emptying, suggesting duct obstruction and chronic inflammation.' },
+    { name: '慢性复发性涎腺炎', nameEn: 'Chronic recurrent sialadenitis', score: 0, color: '#92400E',
       features: ['f_dilated','f_punctate','f_globular','f_pruned'],
-      desc: '主导管轻中度扩张，末梢导管点状/球状扩张，腺体分支减少。' },
-    { name: '舍格伦综合征(Sjögren)', score: 0, color: '#7C3AED',
+      desc: '主导管轻中度扩张，末梢导管点状/球状扩张，腺体分支减少。',
+      descEn: 'Mild-to-moderate main duct dilation with punctate/globular peripheral dilation and reduced glandular branches.' },
+    { name: '舍格伦综合征(Sjögren)', nameEn: 'Sjögren syndrome', score: 0, color: '#7C3AED',
       features: ['f_punctate','f_globular','f_cavitary','f_destructive','f_pruned'],
-      desc: '末梢导管点状→球状→囊状扩张(苹果树样/apple tree)，腺体破坏性改变，需结合血清学(抗SSA/SSB)确诊。' },
-    { name: '良性肿瘤', score: 0, color: '#1D4ED8',
+      desc: '末梢导管点状→球状→囊状扩张(苹果树样/apple tree)，腺体破坏性改变，需结合血清学(抗SSA/SSB)确诊。',
+      descEn: 'Punctate→globular→cavitary peripheral duct dilation (apple-tree pattern) with destructive gland changes; confirm with serology (anti-SSA/SSB).' },
+    { name: '良性肿瘤', nameEn: 'Benign tumor', score: 0, color: '#1D4ED8',
       features: ['f_filling','f_displacement'],
-      desc: '导管抱球状移位、充盈缺损，边界清楚，腺体受压但无破坏。建议结合超声/MRI。' },
-    { name: '恶性肿瘤', score: 0, color: '#f44336',
+      desc: '导管抱球状移位、充盈缺损，边界清楚，腺体受压但无破坏。建议结合超声/MRI。',
+      descEn: 'Ball-in-hand duct displacement and filling defect with clear margins; gland compressed but not destroyed. Consider ultrasound/MRI.' },
+    { name: '恶性肿瘤', nameEn: 'Malignant tumor', score: 0, color: '#f44336',
       features: ['f_obstruction','f_destructive','f_filling'],
-      desc: '导管紊乱、突然中断、造影剂外溢，边界不清，腺体破坏。需活检确诊。' }
+      desc: '导管紊乱、突然中断、造影剂外溢，边界不清，腺体破坏。需活检确诊。',
+      descEn: 'Disordered ducts, abrupt cutoff, contrast extravasation, ill-defined margins and gland destruction. Biopsy required for diagnosis.' }
   ];
 
   // 排斥：若选正常，降低其他
@@ -337,35 +345,35 @@ function calc() {
   const maxPossible = top.features.length;
   const confidence = top.score === 0 ? 0 : Math.round((top.score / maxPossible) * 100);
 
-  let level;
-  if (top.score === 0) level = '特征不典型，需结合临床与影像';
-  else if (confidence >= 60) level = '较符合';
-  else if (confidence >= 30) level = '部分符合';
-  else level = '可能相关';
+  let level, levelEn;
+  if (top.score === 0) { level = '特征不典型，需结合临床与影像'; levelEn = 'Features atypical; correlate clinically and with imaging'; }
+  else if (confidence >= 60) { level = '较符合'; levelEn = 'Fairly consistent'; }
+  else if (confidence >= 30) { level = '部分符合'; levelEn = 'Partially consistent'; }
+  else { level = '可能相关'; levelEn = 'Possibly related'; }
 
   // 排序展示前3
   const top3 = dx.filter(d => d.score > 0).slice(0, 3);
   let html = `
     <div style="text-align:center;padding:6px 0;">
-      <div style="font-size:20px;font-weight:700;color:${top.color};">${top.score > 0 ? top.name : '需进一步检查'}</div>
-      <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${top.score > 0 ? `符合度 ${confidence}% · ${level}` : '所选特征与典型疾病匹配度低'}</div>
+      <div style="font-size:20px;font-weight:700;color:${top.color};">${top.score > 0 ? (en?top.nameEn:top.name) : (en?'Further examination needed':'需进一步检查')}</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${top.score > 0 ? `${en?'Match':'符合度'} ${confidence}% · ${en?levelEn:level}` : (en?'Selected features poorly match typical diseases':'所选特征与典型疾病匹配度低')}</div>
     </div>
-    ${top.score > 0 ? `<div class="tip-box tip-info" style="margin-top:8px;">判读说明：${top.desc}</div>` : ''}
-    ${top3.length > 1 ? '<table style="margin-top:10px;"><tr><th>鉴别诊断</th><th>匹配特征数</th><th>符合度</th></tr>' + top3.map(d => `<tr><td style="color:${d.color};">${d.name}</td><td>${d.score}/${d.features.length}</td><td>${Math.round(d.score / d.features.length * 100)}%</td></tr>`).join('') + '</table>' : ''}
+    ${top.score > 0 ? `<div class="tip-box tip-info" style="margin-top:8px;">${en?'Interpretation: ':'判读说明：'}${en?top.descEn:top.desc}</div>` : ''}
+    ${top3.length > 1 ? '<table style="margin-top:10px;"><tr><th>'+(en?'Differential diagnosis':'鉴别诊断')+'</th><th>'+(en?'Matched features':'匹配特征数')+'</th><th>'+(en?'Match':'符合度')+'</th></tr>' + top3.map(d => `<tr><td style="color:${d.color};">${en?d.nameEn:d.name}</td><td>${d.score}/${d.features.length}</td><td>${Math.round(d.score / d.features.length * 100)}%</td></tr>`).join('') + '</table>' : ''}
   `;
 
   // 警示
   if (checked['f_destructive'] || checked['f_obstruction']) {
-    html += '<div class="tip-box tip-error" style="margin-top:8px;">⚠️ 出现腺体破坏或导管中断征象，需警惕肿瘤性病变，建议进一步影像学(MRI/增强CT)及活检。</div>';
+    html += '<div class="tip-box tip-error" style="margin-top:8px;">⚠️ '+(en?'Destructive gland change or duct cutoff suggests a neoplastic lesion; further imaging (MRI/contrast CT) and biopsy are recommended.':'出现腺体破坏或导管中断征象，需警惕肿瘤性病变，建议进一步影像学(MRI/增强CT)及活检。')+'</div>';
   }
   if (checked['f_cavitary']) {
-    html += '<div class="tip-box tip-warn" style="margin-top:6px;">⚠️ 末梢导管囊状扩张为舍格伦综合征晚期表现，建议查抗SSA/SSB抗体及泪液分泌试验。</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:6px;">⚠️ '+(en?'Cavitary peripheral dilation is a late Sjögren sign; test anti-SSA/SSB antibodies and tear secretion.':'末梢导管囊状扩张为舍格伦综合征晚期表现，建议查抗SSA/SSB抗体及泪液分泌试验。')+'</div>';
   }
   if (checked['f_stone']) {
-    html += '<div class="tip-box tip-warn" style="margin-top:6px;">提示导管结石可能，结合X线/CT定位结石，必要时取石治疗。</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:6px;">'+(en?'Possible sialolith; localize the stone with X-ray/CT and remove if needed.':'提示导管结石可能，结合X线/CT定位结石，必要时取石治疗。')+'</div>';
   }
   if (unmapped.length) {
-    html += `<div class="tip-box tip-warn" style="margin-top:6px;">⚠️ 已勾选「${unmapped.map(f => SIALO_LABEL[f]).join('、')}」尚未纳入现有疾病特征匹配，结果未反映该征象，需结合影像与临床进一步判读。</div>`;
+    html += `<div class="tip-box tip-warn" style="margin-top:6px;">⚠️ ${en?'The checked features "'+unmapped.map(f => SIALO_LABEL_EN[f]).join(', ')+'" are not covered by the current disease feature match; this sign is not reflected in the result, correlate with imaging and clinical findings.':'已勾选「'+unmapped.map(f => SIALO_LABEL[f]).join('、')+'」尚未纳入现有疾病特征匹配，结果未反映该征象，需结合影像与临床进一步判读。'}</div>`;
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
