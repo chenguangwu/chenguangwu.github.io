@@ -370,8 +370,8 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __TPL=__tbL('请填写「%s」后再计算。','Please fill in "%s" before calculating.');
+  var __TPL2=__tbL("<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>","<p style=\"color:var(--danger)\">⚠ \"%s\" is the denominator of this calculation and cannot be 0.</p>");
   var _vals=[],_firstBad=-1;
   var _REQ=['h', 'm', 's', 'ms', 'fps', 'speed'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -413,7 +413,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __tbL("<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>","<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required, otherwise the calculation is meaningless.</p>");
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -425,6 +425,8 @@ function __tbInputGuardCore(_ids,_labels){
 
 const HK='video_speed_history';
 const speedPresets=[0.25,0.5,0.75,1,1.25,1.5,1.75,2,2.5,3,4,8,16];
+var __tbEn=/lang=en/i.test(location.search)||((document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0);
+function __tbL(zh,ens){return __tbEn?ens:zh;}
 let _lastCalc=null;
 
 function fmtTime(ms){
@@ -464,38 +466,38 @@ function showTcError(msg){
   _lastCalc=null;
 }
 function readDuration(){
-  const labels={h:'小时',m:'分钟',s:'秒',ms:'毫秒'};
+  const labels={h:__tbL('小时','Hours'),m:__tbL('分钟','Minutes'),s:__tbL('秒','Seconds'),ms:__tbL('毫秒','Milliseconds')};
   const vals={};
   for(const k of ['h','m','s','ms']){
     const raw=String(document.getElementById(k).value==null?'':document.getElementById(k).value).trim();
-    if(raw==='') return {ok:false,msg:'请填写'+labels[k]};
+    if(raw==='') return {ok:false,msg:__tbL('请填写','Please enter ')+labels[k]};
     const v=Number(raw);
-    if(!isFinite(v)) return {ok:false,msg:labels[k]+'必须是有效数字'};
-    if(!Number.isInteger(v)) return {ok:false,msg:labels[k]+'必须是整数'};
-    if(v<0) return {ok:false,msg:labels[k]+'不能为负数'};
-    if((k==='m'||k==='s')&&v>59) return {ok:false,msg:labels[k]+'须在 0–59 之间'};
-    if(k==='ms'&&v>999) return {ok:false,msg:'毫秒须在 0–999 之间'};
+    if(!isFinite(v)) return {ok:false,msg:labels[k]+__tbL('必须是有效数字',' must be a valid number')};
+    if(!Number.isInteger(v)) return {ok:false,msg:labels[k]+__tbL('必须是整数',' must be an integer')};
+    if(v<0) return {ok:false,msg:labels[k]+__tbL('不能为负数',' cannot be negative')};
+    if((k==='m'||k==='s')&&v>59) return {ok:false,msg:labels[k]+__tbL('须在 0–59 之间',' must be between 0 and 59')};
+    if(k==='ms'&&v>999) return {ok:false,msg:__tbL('毫秒须在 0–999 之间','Milliseconds must be between 0 and 999')};
     vals[k]=v;
   }
   const totalMs=((vals.h*3600+vals.m*60+vals.s)*1000)+vals.ms;
-  if(totalMs<=0) return {ok:false,msg:'原始时长须大于 0（节省比例以此作分母）'};
+  if(totalMs<=0) return {ok:false,msg:__tbL('原始时长须大于 0（节省比例以此作分母）','Original duration must be greater than 0 (used as the denominator for the saved ratio)')};
   return {ok:true,totalMs,totalSec:totalMs/1000};
 }
 function fromTimecode(){
   const tc=document.getElementById('timecode').value.trim();
   if(!tc) return;
-  if(tc.includes(';')){showTcError('不支持分号分隔的丢帧（DF）时间码；请使用 HH:MM:SS 或 HH:MM:SS:FF 冒号格式。');return;}
+  if(tc.includes(';')){showTcError(__tbL('不支持分号分隔的丢帧（DF）时间码；请使用 HH:MM:SS 或 HH:MM:SS:FF 冒号格式。','Semicolon drop-frame (DF) timecode is not supported; use the colon format HH:MM:SS or HH:MM:SS:FF.'));return;}
   const fpsRaw=String(document.getElementById('fps').value==null?'':document.getElementById('fps').value).trim();
   const fps=Number(fpsRaw);
-  if(fpsRaw===''||!isFinite(fps)||fps<1||fps>240){showTcError('请先填写 1–240 的帧率，再解析时间码。');return;}
+  if(fpsRaw===''||!isFinite(fps)||fps<1||fps>240){showTcError(__tbL('请先填写 1–240 的帧率，再解析时间码。','Enter a frame rate from 1 to 240 before parsing the timecode.'));return;}
   const m=tc.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)(?::(\d{1,2}))?$/);
-  if(!m){showTcError('时间码格式应为 HH:MM:SS 或 HH:MM:SS:FF，分/秒须为 00–59。');return;}
+  if(!m){showTcError(__tbL('时间码格式应为 HH:MM:SS 或 HH:MM:SS:FF，分/秒须为 00–59。','The timecode format must be HH:MM:SS or HH:MM:SS:FF; minutes/seconds must be 00–59.'));return;}
   const h=Number(m[1]),mi=Number(m[2]),se=Number(m[3]);
   let frameMs=0;
   if(m[4]!==undefined){
     const frame=Number(m[4]);
     const maxFrame=Math.ceil(fps)-1;
-    if(!Number.isInteger(frame)||frame<0||frame>maxFrame){showTcError('帧号须在 0–'+maxFrame+' 之间（当前 '+fps+'fps）。');return;}
+    if(!Number.isInteger(frame)||frame<0||frame>maxFrame){showTcError(__tbL('帧号须在 0–','Frame number must be between 0 and ')+maxFrame+__tbL(' 之间（当前 ',' (current ')+fps+'fps）。');return;}
     frameMs=Math.round(frame/fps*1000);
     if(frameMs>=1000) frameMs=999;
   }
@@ -509,12 +511,12 @@ function reverseCalc(){
   const targetRaw=String(document.getElementById('targetSec').value==null?'':document.getElementById('targetSec').value).trim();
   if(targetRaw==='') return;
   const target=Number(targetRaw);
-  if(!isFinite(target)||target<=0){showTcError('目标时长须为正数（秒）。');return;}
+  if(!isFinite(target)||target<=0){showTcError(__tbL('目标时长须为正数（秒）。','Target duration must be a positive number (seconds).'));return;}
   const d=readDuration();
   if(!d.ok){showTcError(d.msg);return;}
   const neededSpeed=d.totalSec/target;
-  if(!isFinite(neededSpeed)||neededSpeed<=0||neededSpeed>100){showTcError('按当前原时长与目标时长算出的倍速超出 0.01–100，请检查输入。');return;}
-  if(neededSpeed<0.01){showTcError('所需倍速低于 0.01x，超出本工具支持范围。');return;}
+  if(!isFinite(neededSpeed)||neededSpeed<=0||neededSpeed>100){showTcError(__tbL('按当前原时长与目标时长算出的倍速超出 0.01–100，请检查输入。','The speed computed from the current original and target durations is outside 0.01–100; please check your inputs.'));return;}
+  if(neededSpeed<0.01){showTcError(__tbL('所需倍速低于 0.01x，超出本工具支持范围。','The required speed is below 0.01x, outside this tool\'s supported range.'));return;}
   document.getElementById('speed').value=parseFloat(neededSpeed.toFixed(4));
   document.querySelectorAll('.speed-btn').forEach(b=>b.classList.remove('active'));
   calc();
@@ -522,7 +524,7 @@ function reverseCalc(){
 function calc(){
     _lastCalc=null;
     var __tcr=document.getElementById('tcResult'); if(__tcr) __tcr.innerHTML='';
-    var __ig=__tbInputGuard(['h', 'm', 's', 'ms', 'timecode', 'fps', 'speed', 'targetSec'],["小时", "分钟", "秒", "毫秒", "时间码 (HH:MM:SS:FF)", "帧率 (fps)", "播放速度", "目标时长(秒)"]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
+    var __ig=__tbInputGuard(['h', 'm', 's', 'ms', 'timecode', 'fps', 'speed', 'targetSec'],[__tbL("小时","Hours"), __tbL("分钟","Minutes"), __tbL("秒","Seconds"), __tbL("毫秒","Milliseconds"), __tbL("时间码 (HH:MM:SS:FF)","Timecode (HH:MM:SS:FF)"), __tbL("帧率 (fps)","Frame rate (fps)"), __tbL("播放速度","Playback speed"), __tbL("目标时长(秒)","Target duration (seconds)")]);if(__ig){const __g2=__ig;ToolBox.setResult("result",(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));return;}
 const durFields=readDuration();
   if(!durFields.ok){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+durFields.msg+'</p>';return;}
   const h=durFields.totalMs/3600000;
@@ -530,10 +532,10 @@ const durFields=readDuration();
   var __spRaw=String(document.getElementById('speed').value==null?'':document.getElementById('speed').value).trim();
   const fps=__fpsRaw===''?NaN:parseFloat(__fpsRaw);
   const sp=__spRaw===''?NaN:parseFloat(__spRaw);
-  if(!isFinite(fps)||fps<1||fps>240){document.getElementById('result').innerHTML='<p style="color:var(--danger)">帧率须在 1–240 之间（帧数与帧时长以此计算）。</p>';return;}
+  if(!isFinite(fps)||fps<1||fps>240){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__tbL('帧率须在 1–240 之间（帧数与帧时长以此计算）。','The frame rate must be between 1 and 240 (frame count and frame duration are based on it).')+'</p>';return;}
   const totalMs=durFields.totalMs;
   const totalSec=durFields.totalSec;
-  if(!isFinite(sp)||sp<0.01||sp>100){document.getElementById('result').innerHTML='<p style="color:var(--danger)">播放速度须在 0.01–100 之间（本题作分母）。</p>';return;}
+  if(!isFinite(sp)||sp<0.01||sp>100){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__tbL('播放速度须在 0.01–100 之间（本题作分母）。','The playback speed must be between 0.01 and 100 (it is the denominator here).')+'</p>';return;}
   const newMs=totalMs/sp;
   const newSec=newMs/1000;
   const saveMs=totalMs-newMs;
@@ -549,33 +551,33 @@ const durFields=readDuration();
     const ff=tf%fi; tf=Math.floor(tf/fi);
     const ss=tf%60, mm=Math.floor(tf/60)%60, hh=Math.floor(tf/3600);
     tcStr=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+':'+String(ff).padStart(2,'0');
-    tcNote='整数帧率：先四舍五入总帧数，再按 fps 进位拆分时分秒帧，帧号永不超出 0–'+(fi-1)+'（0.999s@30fps → 00:00:01:00）。';
+    tcNote=__tbL('整数帧率：先四舍五入总帧数，再按 fps 进位拆分时分秒帧，帧号永不超出 0–','For an integer frame rate: round the total frame count first, then carry into hours/minutes/seconds/frames by fps; the frame number never exceeds 0–')+(fi-1)+__tbL('（0.999s@30fps → 00:00:01:00）。',' (0.999s@30fps → 00:00:01:00).');
   }else{
     const whole=Math.floor(totalSec);
     const ff=Math.min(Math.floor((totalSec-whole)*fps+1e-9),Math.ceil(fps)-1);
     const ss=whole%60, mm=Math.floor(whole/60)%60, hh=Math.floor(whole/3600);
     tcStr=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0')+':'+String(ff).padStart(2,'0');
-    tcNote='非整数帧率（如 29.97）：此处按秒内实际帧序号显示，未做 SMPTE 丢帧（DF）换算；交片给电视台等需要 DF 的场合请用专用工具另行核对。';
+    tcNote=__tbL('非整数帧率（如 29.97）：此处按秒内实际帧序号显示，未做 SMPTE 丢帧（DF）换算；交片给电视台等需要 DF 的场合请用专用工具另行核对。','Non-integer frame rate (e.g. 29.97): the frame index within the second is shown here without SMPTE drop-frame (DF) conversion; for deliveries that need DF (e.g. TV broadcasters), verify with a dedicated tool.');
   }
   document.getElementById('timecode').value=tcStr;
 
-  let html=`<div class="time-display"><div class="time-big">${fmtTime(newMs)}</div><div class="time-label">${sp}x 倍速播放时长</div></div>`;
+  let html=`<div class="time-display"><div class="time-big">${fmtTime(newMs)}</div><div class="time-label">${sp}x ${__tbL('倍速播放时长','playback duration')}</div></div>`;
   html+=`<div class="compare-grid">
-    <div class="compare-card"><div class="lbl">原时长</div><div class="val">${fmtTime(totalMs)}</div></div>
-    <div class="compare-card"><div class="lbl">${saveSec<0?'增加时间':'节省时间'}</div><div class="val">${fmtTime(Math.abs(saveMs))}</div><div class="save">${saveSec<0?'慢了':saveSec>0?'快了':'无变化'} ${Math.abs(savePct)}%</div></div>
-    <div class="compare-card"><div class="lbl">总帧数</div><div class="val">${totalFrames.toLocaleString()}</div><div class="save">@ ${fps}fps</div></div>
-    <div class="compare-card"><div class="lbl">帧时长</div><div class="val">${(1000/fps).toFixed(2)}ms</div></div>
+    <div class="compare-card"><div class="lbl">${__tbL('原时长','Original duration')}</div><div class="val">${fmtTime(totalMs)}</div></div>
+    <div class="compare-card"><div class="lbl">${saveSec<0?__tbL('增加时间','Time added'):__tbL('节省时间','Time saved')}</div><div class="val">${fmtTime(Math.abs(saveMs))}</div><div class="save">${saveSec<0?__tbL('慢了','slower'):saveSec>0?__tbL('快了','faster'):__tbL('无变化','no change')} ${Math.abs(savePct)}%</div></div>
+    <div class="compare-card"><div class="lbl">${__tbL('总帧数','Total frames')}</div><div class="val">${totalFrames.toLocaleString()}</div><div class="save">@ ${fps}fps</div></div>
+    <div class="compare-card"><div class="lbl">${__tbL('帧时长','Frame duration')}</div><div class="val">${(1000/fps).toFixed(2)}ms</div></div>
   </div>`;
-  html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:10px;">📈 倍速对比一览</h4>`;
+  html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:10px;">${__tbL('📈 倍速对比一览','📈 Speed comparison')}</h4>`;
   [0.75,1,1.25,1.5,1.75,2,2.5,3,4].forEach(x=>{
     const t=totalSec/x;
     const diff=totalSec-t;
-    html+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span>${x}x 倍速</span><span style="font-weight:600;color:var(--primary);">${fmtTimeShort(t)}</span><span style="font-size:11px;color:var(--text-muted);">${diff>=0?'节省':'增加'}${fmtTime(Math.abs(diff)*1000)}</span></div>`;
+    html+=`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;"><span>${x}x ${__tbL('倍速','speed')}</span><span style="font-weight:600;color:var(--primary);">${fmtTimeShort(t)}</span><span style="font-size:11px;color:var(--text-muted);">${diff>=0?__tbL('节省','Saved'):__tbL('增加','Added')}${fmtTime(Math.abs(diff)*1000)}</span></div>`;
   });
   html+=`</div>`;
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4=`<div class="result-box" style="margin-top:12px;"><p style="font-size:13px;">原视频 ${fmtTimeShort(totalSec)} @ ${fps}fps = <strong>${totalFrames.toLocaleString()}</strong> 帧</p><p style="font-size:13px;margin-top:8px;">SMPTE时间码：<strong style="font-family:monospace;">${tcStr}</strong></p><p style="font-size:13px;margin-top:8px;">1帧 = ${(1/fps).toFixed(4)}秒 = ${(1000/fps).toFixed(2)}毫秒</p><p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${tcNote}</p></div>`;document.getElementById('tcResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  _lastCalc={orig:fmtTimeShort(totalSec),origFull:fmtTime(totalMs),speed:sp+'x',newTime:fmtTime(newMs),save:Math.abs(savePct)+'%',fps:fps,totalFrames:totalFrames,direction:saveSec<0?'增加':'节省'};
+  const __g4=`<div class="result-box" style="margin-top:12px;"><p style="font-size:13px;">${__tbL('原视频','Original video')} ${fmtTimeShort(totalSec)} @ ${fps}fps = <strong>${totalFrames.toLocaleString()}</strong> ${__tbL('帧','frames')}</p><p style="font-size:13px;margin-top:8px;">${__tbL('SMPTE时间码：','SMPTE timecode:')}<strong style="font-family:monospace;">${tcStr}</strong></p><p style="font-size:13px;margin-top:8px;">${__tbL('1帧','1 frame')} = ${(1/fps).toFixed(4)}${__tbL('秒','s')} = ${(1000/fps).toFixed(2)}${__tbL('毫秒','ms')}</p><p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${tcNote}</p></div>`;document.getElementById('tcResult').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  _lastCalc={orig:fmtTimeShort(totalSec),origFull:fmtTime(totalMs),speed:sp+'x',newTime:fmtTime(newMs),save:Math.abs(savePct)+'%',fps:fps,totalFrames:totalFrames,direction:saveSec<0?__tbL('增加','Added'):__tbL('节省','Saved')};
 }
 function saveRecord(){
   if(!_lastCalc)return;
@@ -589,7 +591,7 @@ function saveRecord(){
 }
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
 function copyResult(){
-  if(!_lastCalc){ ToolBox.showToast('请先完成有效计算再复制','warn'); return; }
+  if(!_lastCalc){ ToolBox.showToast(__tbL('请先完成有效计算再复制','Complete a valid calculation before copying'),'warn'); return; }
   ToolBox.copyText(_lastCalc.orig + ' -> ' + _lastCalc.newTime + ' (' + _lastCalc.speed + ')', i18nText());
 }
 function resetForm(){
@@ -605,8 +607,8 @@ function resetForm(){
 function renderHistory(){
   let h=getHistory();
   const l=document.getElementById('historyList');
-  if(h.length===0){l.innerHTML='<div class="history-empty">暂无记录</div>';return;}
-  const __g6=h.map((r,i)=>`<div class="history-item" onclick="loadHistory(${i})"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.orig} → ${r.newTime} @ ${r.speed}</div><div class="detail">${r.totalFrames}帧 @${r.fps}fps · ${r.direction || (parseFloat(r.speed)<1?'增加':'节省')}${r.save} <button onclick="event.stopPropagation();delHistory(${i})" style="float:right;color:var(--danger);background:none;border:none;cursor:pointer;font-size:12px;">删除</button></div></div>`).join('');l.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  if(h.length===0){l.innerHTML='<div class="history-empty">'+__tbL('暂无记录','No records yet')+'</div>';return;}
+  const __g6=h.map((r,i)=>`<div class="history-item" onclick="loadHistory(${i})"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.orig} → ${r.newTime} @ ${r.speed}</div><div class="detail">${r.totalFrames}${__tbL('帧','frames')} @${r.fps}fps · ${r.direction || (parseFloat(r.speed)<1?__tbL('增加','Added'):__tbL('节省','Saved'))}${r.save} <button onclick="event.stopPropagation();delHistory(${i})" style="float:right;color:var(--danger);background:none;border:none;cursor:pointer;font-size:12px;">${__tbL('删除','Delete')}</button></div></div>`).join('');l.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 function loadHistory(i){
   const h=getHistory();if(!h[i])return;
@@ -615,7 +617,7 @@ function loadHistory(i){
 function delHistory(i){
   let h=getHistory();h.splice(i,1);localStorage.setItem(HK,JSON.stringify(h));renderHistory();
 }
-function clearHistory(){if(confirm('确定清空？')){localStorage.removeItem(HK);renderHistory();ToolBox.showToast(i18nText() );}}
+function clearHistory(){if(confirm(__tbL('确定清空？','Clear all records?'))){localStorage.removeItem(HK);renderHistory();ToolBox.showToast(i18nText() );}}
 function switchTab(tab,btn){
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
   if(btn)btn.classList.add('active');
