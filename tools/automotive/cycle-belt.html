@@ -289,6 +289,9 @@ const MODELS=[
   {id:'custom',name:'自定义车型（手动输入周期）',type:'belt',interval:80000,note:'请根据保养手册填写更换里程'}
 ];
 const TYPE_NAMES={belt:'正时皮带',chain:'正时链条'};
+const TYPE_EN={belt:'Timing belt',chain:'Timing chain'};
+var __en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util.isEn)__en=TBKit.util.isEn();}catch(e){}
+function __tr(zh,en){return __en?en:zh;}
 let records=[];
 
 function load(){try{records=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){records=[];}}
@@ -491,7 +494,7 @@ function saveRecord(){
 }
 
 function delRecord(id){
-  if(!confirm('删除该记录？'))return;
+  if(!confirm(__tr('删除该记录？','Delete this record?')))return;
   records=records.filter(r=>r.id!==id);
   save();renderSaved();ToolBox.showToast(i18nText('toast.deleted'));
 }
@@ -499,7 +502,7 @@ function delRecord(id){
 function renderSaved(){
   const area=document.getElementById('savedArea');
   if(!records.length){area.innerHTML='';return;}
-  let h='<div class="card"><h2>💾 我的保存记录</h2>';
+  let h='<div class="card"><h2>💾 '+__tr('我的保存记录','My saved records')+'</h2>';
   h+=records.map(r=>{
     const isChain=r.type==='chain'&&r.interval===0;
     let info='';
@@ -508,18 +511,18 @@ function renderSaved(){
       const remain=Math.max(0,nextDue-r.curKm);
       const ld=parseDateLocal(r.lastDate||'');const yl=Number(r.yearLimit);
       const dd=ld&&Number.isFinite(yl)&&yl>0?addYearsLocal(ld,yl):null;
-      info=`下次更换：${ToolBox.formatNumber(nextDue)}km · 剩余 ${ToolBox.formatNumber(remain)}km`+(dd?` · 年限到期 ${fmtDateLocal(dd)}`:' · 年限未评估');
+      info=__tr('下次更换','Next due')+'：'+ToolBox.formatNumber(nextDue)+'km · '+__tr('剩余','Remaining')+' '+ToolBox.formatNumber(remain)+'km'+(dd?(' · '+__tr('年限到期','Age due')+' '+fmtDateLocal(dd)):(' · '+__tr('年限未评估','age not assessed')));
     }else{
-      info='链条免维护车型';
+      info=__tr('链条免维护车型','Chain, maintenance-free');
     }
     return `<div class="hist-item">
       <div class="hi-top">
         <span class="hi-item">🔗 ${ToolBox.escHtml(r.modelName)}</span>
-        <button class="btn" style="font-size:11px;padding:4px 10px;" onclick="delRecord('${r.id}')">删除</button>
+        <button class="btn" style="font-size:11px;padding:4px 10px;" onclick="delRecord('${r.id}')">${__tr('删除','Delete')}</button>
       </div>
       <div style="color:var(--text-light);margin-top:4px;font-size:12.5px;">
-        ${TYPE_NAMES[r.type]} · 当前 ${ToolBox.formatNumber(r.curKm)}km · 上次更换 ${ToolBox.formatNumber(r.lastKm)}km<br>
-        ${info} · 保存于 ${r.savedAt}
+        ${__en?TYPE_EN[r.type]:TYPE_NAMES[r.type]} · ${__tr('当前','Current')} ${ToolBox.formatNumber(r.curKm)}km · ${__tr('上次更换','Last replaced')} ${ToolBox.formatNumber(r.lastKm)}km<br>
+        ${info} · ${__tr('保存于','Saved')} ${r.savedAt}
       </div>
     </div>`;
   }).join('');
@@ -535,29 +538,29 @@ function exportResult(){
   const due=timeKnown?parseDateLocal(c.dueDate):null;
   const ageDays=due?Math.round((due-today)/86400000):null;
   const isChain=(c.type==='chain'&&c.interval===0);
-  let txt='正时（皮带/链条）更换周期报告\n';
-  txt+=`生成时间：${new Date().toLocaleString()}\n\n`;
-  txt+=`车型：${c.modelName}\n类型：${TYPE_NAMES[c.type]}\n建议间隔：${c.interval>0?ToolBox.formatNumber(c.interval)+'km':'免维护'}\n\n`;
-  txt+=`当前里程：${ToolBox.formatNumber(c.curKm)}km\n上次更换里程：${ToolBox.formatNumber(c.lastKm)}km\n年均里程：${c.yearKm}km\n`;
-  txt+=`上次更换日期：${c.lastDate||'未填'}\n厂家年限周期：${c.yearLimit?c.yearLimit+' 年（用户输入，非车型资料）':'未填'}\n`;
+  let txt=__tr('正时（皮带/链条）更换周期报告','Timing belt/chain replacement report')+'\n';
+  txt+=__tr('生成时间','Generated')+'：'+new Date().toLocaleString()+'\n\n';
+  txt+=__tr('车型','Model')+'：'+c.modelName+'\n'+__tr('类型','Type')+'：'+(__en?TYPE_EN[c.type]:TYPE_NAMES[c.type])+'\n'+__tr('建议间隔','Interval')+'：'+(c.interval>0?ToolBox.formatNumber(c.interval)+'km':__tr('免维护','Maintenance-free'))+'\n\n';
+  txt+=__tr('当前里程','Current mileage')+'：'+ToolBox.formatNumber(c.curKm)+'km\n'+__tr('上次更换里程','Last replacement mileage')+'：'+ToolBox.formatNumber(c.lastKm)+'km\n'+__tr('年均里程','Annual mileage')+'：'+c.yearKm+'km\n';
+  txt+=__tr('上次更换日期','Last replacement date')+'：'+(c.lastDate||__tr('未填','Blank'))+'\n'+__tr('厂家年限周期','Manufacturer age limit')+'：'+(c.yearLimit?c.yearLimit+' '+__tr('年','years')+__tr('（用户输入，非车型资料）','(user input, not vehicle spec)'):__tr('未填','Blank'))+'\n';
   if(!isChain){
     const nextDue=(c.lastKm||0)+c.interval;
     const remain=Math.max(0,nextDue-c.curKm);
     let days='—';
-    if(remain>0&&Number(c.yearKm)>0)days=Math.round(remain/(Number(c.yearKm)/365))+' 天';
-    else if(remain<=0)days='0 天';
-    txt+=`\n下次更换里程：${ToolBox.formatNumber(nextDue)}km\n剩余里程：${ToolBox.formatNumber(remain)}km\n预计剩余天数：${days}\n`;
-    if(timeKnown)txt+=`年限到期日：${c.dueDate}\n年限剩余：${ageDays>0?ageDays+' 天':'已到期'}\n`;
-    else txt+='年限维度：资料不足，未评估（不能据此判断整体正常）\n';
+    if(remain>0&&Number(c.yearKm)>0)days=Math.round(remain/(Number(c.yearKm)/365))+__tr(' 天',' days');
+    else if(remain<=0)days='0'+__tr(' 天',' days');
+    txt+='\n'+__tr('下次更换里程','Next due mileage')+'：'+ToolBox.formatNumber(nextDue)+'km\n'+__tr('剩余里程','Remaining mileage')+'：'+ToolBox.formatNumber(remain)+'km\n'+__tr('预计剩余天数','Estimated days left')+'：'+days+'\n';
+    if(timeKnown)txt+=__tr('年限到期日','Age due date')+'：'+c.dueDate+'\n'+__tr('年限剩余','Age left')+'：'+(ageDays>0?ageDays+__tr(' 天',' days'):__tr('已到期','Overdue'))+'\n';
+    else txt+=__tr('年限维度：资料不足，未评估（不能据此判断整体正常）','Age dimension: insufficient data, not assessed (cannot conclude overall normal)\n');
     const mileageDue=remain<=0,dateDue=timeKnown&&ageDays<=0;
-    if(mileageDue||dateDue)txt+='状态：'+(mileageDue&&dateDue?'里程与年限均已到期，请立即更换！':(mileageDue?'里程已超期，请立即更换！':'年限已到期，请立即更换！'))+'\n';
-    else if(!timeKnown)txt+='状态：仅里程估算，年限未评估\n';
-    else if(remain<=c.interval*0.1)txt+='状态：里程即将到期\n';
-    else txt+='状态：按输入里程与用户年限，尚未到期\n';
+    if(mileageDue||dateDue)txt+=__tr('状态','Status')+'：'+(mileageDue&&dateDue?__tr('里程与年限均已到期，请立即更换！','Both mileage and age due; replace now!'):(mileageDue?__tr('里程已超期，请立即更换！','Mileage overdue; replace now!'):__tr('年限已到期，请立即更换！','Age due; replace now!')))+'\n';
+    else if(!timeKnown)txt+=__tr('状态：仅里程估算，年限未评估','Status: mileage estimate only, age not assessed')+'\n';
+    else if(remain<=c.interval*0.1)txt+=__tr('状态：里程即将到期','Status: mileage due soon')+'\n';
+    else txt+=__tr('状态：按输入里程与用户年限，尚未到期','Status: within mileage and age cycle')+'\n';
   }else{
-    txt+='\n状态：链条免维护车型，定期检查即可\n';
+    txt+='\n'+__tr('状态：链条免维护车型，定期检查即可','Status: maintenance-free chain; inspect periodically')+'\n';
   }
-  ToolBox.downloadText('正时皮带更换周期报告.txt',txt);
+  ToolBox.downloadText(__en?'timing-belt-report.txt':'正时皮带更换周期报告.txt',txt);
   ToolBox.showToast('toast.export_ok');
 }
 function renderDB(){
