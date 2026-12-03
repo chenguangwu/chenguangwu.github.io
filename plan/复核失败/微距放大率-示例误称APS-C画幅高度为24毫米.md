@@ -10,3 +10,6 @@
 - macro-magnification.html：24mm 成像高示例改标为全画幅 36×24mm，并补 APS-C 高度约 15–16mm 注记。
 
 <!-- 格式待核：修复记录含自由段落/子标题或未识别标签，保留原结构未自动拆四节 -->
+
+## 复核发现（静态）
+- `tools/photo/macro-magnification.html:185` 仍将 24 mm 标为 APS-C 高，与修复记录称已改为全画幅不符。未运行浏览器；摄影结论需专业核验。
