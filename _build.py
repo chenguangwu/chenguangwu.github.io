@@ -871,6 +871,9 @@ _TOOLBOX_EARLY_API = (
     "if(typeof T.validateNumberInput!=='function')T.validateNumberInput=function(el){"
     "if(!el||el.type!=='number')return true;"
     "return el.value===''||!isNaN(parseFloat(el.value));};"
+    # csvCell：CSV 转义（有返回值，等价实现；供导出类页面在 common.js 之前调用）
+    "if(typeof T.csvCell!=='function')T.csvCell=function(v){"
+    "var s=(v==null?'':String(v));return '\"'+s.replace(/\"/g,'\"\"')+'\"';};"
     # --- B. 无返回值的 DOM 写入类：入队，等 common.js 回放 ---
     "['setResult','markInvalid','clearInvalid','addToolStyles'].forEach(function(k){"
     "if(typeof T[k]!=='function')T[k]=function(){"
