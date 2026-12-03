@@ -276,17 +276,18 @@
 
 <script>
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // CLINCLR：核心临床参数留空时不得给出分级/风险结论
 var __clReq=['age','ascvd'];
-if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写年龄与 10 年 ASCVD 风险</p>';return;}
+if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter age and 10-year ASCVD risk.':'⚠ 请填写年龄与 10 年 ASCVD 风险')+'</p>';return;}
 
   var age=parseFloat(document.getElementById('age').value);
   var ascvd=parseFloat(document.getElementById('ascvd').value);
   var errs=[];
-  if(!isFinite(age)||age<1||age>120)errs.push('年龄（1–120 岁）');
-  if(!isFinite(ascvd)||ascvd<0||ascvd>100)errs.push('10 年 ASCVD 风险（0–100%）');
+  if(!isFinite(age)||age<1||age>120)errs.push(en?'Age (1–120 yr)':'年龄（1–120 岁）');
+  if(!isFinite(ascvd)||ascvd<0||ascvd>100)errs.push(en?'10-year ASCVD risk (0–100%)':'10 年 ASCVD 风险（0–100%）');
   if(errs.length){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请输入有效 '+errs.join(' 与 ')+'；超出范围不进行风险分层。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'Please enter a valid ':'请输入有效 ')+errs.join(en?' and ':' 与 ')+(en?'; risk stratification is not performed out of range.':'；超出范围不进行风险分层。')+'</p>';
     return;
   }
 
@@ -311,6 +312,8 @@ if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   if(bleedFactors===0){bleedRisk='低';bleedColor='#065F46';}
   else if(bleedFactors<=2){bleedRisk='中';bleedColor='#92400E';}
   else{bleedRisk='高';bleedColor='#B91C1C';}
+  var brMap={低:en?'Low':'低',中:en?'Medium':'中',高:en?'High':'高'};
+  var brDisp=brMap[bleedRisk];
 
   // ASCVD风险分级
   var ascvdLevel,ascvdColor;
@@ -318,78 +321,80 @@ if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   else if(ascvd>=10){ascvdLevel='中危';ascvdColor='#92400E';}
   else if(ascvd>=5){ascvdLevel='低危';ascvdColor='#1D4ED8';}
   else{ascvdLevel='很低';ascvdColor='#065F46';}
+  var alMap={高危:en?'High':'高危',中危:en?'Intermediate':'中危',低危:en?'Low':'低危',很低:en?'Very low':'很低'};
+  var alDisp=alMap[ascvdLevel];
 
   // 综合建议
   var advice,adviceLabel,adviceColor,benefit,risk;
   if(age<40){
-    advice='证据不足(I级)，不建议常规使用阿司匹林一级预防。';
-    adviceLabel='证据不足';
+    advice=en?'Insufficient evidence (Grade I); routine aspirin primary prevention is not recommended.':'证据不足(I级)，不建议常规使用阿司匹林一级预防。';
+    adviceLabel=en?'Insufficient evidence':'证据不足';
     adviceColor='#1D4ED8';
-    benefit='获益不确定';
-    risk='按已勾选 '+bleedFactors+' 项因素评估：'+bleedRisk+'风险';
+    benefit=en?'Uncertain benefit':'获益不确定';
+    risk=en?'Assessed by '+bleedFactors+' selected factors: '+brDisp+' risk':'按已勾选 '+bleedFactors+' 项因素评估：'+bleedRisk+'风险';
   }else if(age>=60){
-    advice='不推荐启动阿司匹林一级预防(D级)。出血风险超过心血管获益，尤其'+(bleedFactors>0?'合并'+bleedFactors+'项出血危险因素':'')+'。';
-    adviceLabel='不推荐';
+    advice=en?'Starting aspirin for primary prevention is not recommended (Grade D). Bleeding risk outweighs cardiovascular benefit'+(bleedFactors>0?', especially with '+bleedFactors+' bleeding risk factors.':'。'):'不推荐启动阿司匹林一级预防(D级)。出血风险超过心血管获益，尤其'+(bleedFactors>0?'合并'+bleedFactors+'项出血危险因素':'')+'。';
+    adviceLabel=en?'Not recommended':'不推荐';
     adviceColor='#B91C1C';
-    benefit='获益有限';
-    risk='出血风险显著增加';
+    benefit=en?'Limited benefit':'获益有限';
+    risk=en?'Significantly increased bleeding risk':'出血风险显著增加';
   }else if(age<50){
     if(ascvd>=10&&bleedFactors===0){
-      advice='可个体化考虑阿司匹林(75–100mg/日)(C级)。ASCVD风险≥10%且出血风险低，获益略大于风险，需医患共同决策。';
-      adviceLabel='个体化决策(C级)';
+      advice=en?'Aspirin (75–100 mg/day) may be considered individually (Grade C). ASCVD risk ≥10% with low bleeding risk; benefit slightly outweighs risk, requiring shared decision-making.':'可个体化考虑阿司匹林(75–100mg/日)(C级)。ASCVD风险≥10%且出血风险低，获益略大于风险，需医患共同决策。';
+      adviceLabel=en?'Individual decision (Grade C)':'个体化决策(C级)';
       adviceColor='#92400E';
-      benefit='避免2–7例心血管事件/1000人';
-      risk='增加1–5例大出血/1000人';
+      benefit=en?'2–7 cardiovascular events prevented per 1000 persons':'避免2–7例心血管事件/1000人';
+      risk=en?'1–5 major bleeds added per 1000 persons':'增加1–5例大出血/1000人';
     }else{
-      advice='不推荐常规使用。'+(ascvd<10?'ASCVD风险<10%，获益不足。':'')+(bleedFactors>0?'合并'+bleedFactors+'项出血危险因素，风险增加。':'');
+      advice=en?'Routine use not recommended. '+(ascvd<10?'ASCVD risk <10%, insufficient benefit. ':'')+(bleedFactors>0?'With '+bleedFactors+' bleeding risk factors, risk increased.':''):'不推荐常规使用。'+(ascvd<10?'ASCVD风险<10%，获益不足。':'')+(bleedFactors>0?'合并'+bleedFactors+'项出血危险因素，风险增加。':'');
       adviceColor='#1D4ED8';
-      benefit='获益有限';
-      risk='出血风险'+bleedRisk;
+      benefit=en?'Limited benefit':'获益有限';
+      risk=en?'Bleeding risk: '+brDisp:'出血风险'+bleedRisk;
     }
   }else{
     // 50-59岁
     if(ascvd>=10&&bleedFactors===0){
-      advice='推荐考虑阿司匹林(75–100mg/日)一级预防(C级)。ASCVD风险≥10%且出血风险低，获益较明显，医患共同决策后可使用。';
-      adviceLabel='个体化决策(C级)';
+      advice=en?'Consider aspirin (75–100 mg/day) for primary prevention (Grade C). ASCVD risk ≥10% with low bleeding risk; benefit is clearer, use after shared decision-making.':'推荐考虑阿司匹林(75–100mg/日)一级预防(C级)。ASCVD风险≥10%且出血风险低，获益较明显，医患共同决策后可使用。';
+      adviceLabel=en?'Individual decision (Grade C)':'个体化决策(C级)';
       adviceColor='#92400E';
-      benefit='试验人群平均避免 4–14 例心血管事件/1000人（不随本例风险缩放）';
-      risk='增加2–7例大出血/1000人';
+      benefit=en?'Trial populations: 4–14 cardiovascular events prevented per 1000 persons on average (not scaled to this case)':'试验人群平均避免 4–14 例心血管事件/1000人（不随本例风险缩放）';
+      risk=en?'2–7 major bleeds added per 1000 persons':'增加2–7例大出血/1000人';
     }else if(ascvd>=10&&bleedFactors<=2){
-      advice='谨慎个体化决策(C级)。ASCVD风险≥10%但存在出血风险因素，需仔细权衡获益与风险。';
-      adviceLabel='谨慎个体化(C级)';
+      advice=en?'Cautious individual decision (Grade C). ASCVD risk ≥10% but bleeding risk factors present; benefit and risk must be weighed carefully.':'谨慎个体化决策(C级)。ASCVD风险≥10%但存在出血风险因素，需仔细权衡获益与风险。';
+      adviceLabel=en?'Cautious individual (Grade C)':'谨慎个体化(C级)';
       adviceColor='#92400E';
-      benefit='避免4–14例心血管事件/1000人';
-      risk='出血风险'+bleedRisk+'，增加'+(bleedFactors*2+2)+'–'+(bleedFactors*3+4)+'例/1000人';
+      benefit=en?'4–14 cardiovascular events prevented per 1000 persons':'避免4–14例心血管事件/1000人';
+      risk=en?'Bleeding risk: '+brDisp+'; '+(bleedFactors*2+2)+'–'+(bleedFactors*3+4)+' additional events per 1000 persons':'出血风险'+bleedRisk+'，增加'+(bleedFactors*2+2)+'–'+(bleedFactors*3+4)+'例/1000人';
     }else{
-      advice='不推荐使用。'+(ascvd<10?'ASCVD风险不足。':'出血风险过高。')+'优先生活方式干预+他汀+血压控制。';
-      adviceLabel='不推荐';
+      advice=en?'Use not recommended. '+(ascvd<10?'Insufficient ASCVD risk. ':'Bleeding risk too high. ')+'Lifestyle intervention + statin + blood-pressure control first.':'不推荐使用。'+(ascvd<10?'ASCVD风险不足。':'出血风险过高。')+'优先生活方式干预+他汀+血压控制。';
+      adviceLabel=en?'Not recommended':'不推荐';
       adviceColor='#B91C1C';
-      benefit='获益有限';
-      risk='出血风险'+bleedRisk;
+      benefit=en?'Limited benefit':'获益有限';
+      risk=en?'Bleeding risk: '+brDisp:'出血风险'+bleedRisk;
     }
   }
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+age+'</div><div class="lbl">年龄(岁)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+ascvdColor+';">'+ascvd+'%</div><div class="lbl">10年ASCVD风险('+ascvdLevel+')</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+bleedColor+';font-size:18px;">'+bleedRisk+'</div><div class="lbl">出血风险('+bleedFactors+'项因素)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+adviceColor+';font-size:14px;">'+adviceLabel+'</div><div class="lbl">建议</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--text);">'+age+'</div><div class="lbl">'+(en?'Age (yr)':'年龄(岁)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+ascvdColor+';">'+ascvd+'%</div><div class="lbl">'+(en?'10-year ASCVD risk ('+alDisp+')':'10年ASCVD风险('+ascvdLevel+')')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+bleedColor+';font-size:18px;">'+brDisp+'</div><div class="lbl">'+(en?'Bleeding risk ('+bleedFactors+' factors)':'出血风险('+bleedFactors+'项因素)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+adviceColor+';font-size:14px;">'+adviceLabel+'</div><div class="lbl">'+(en?'Recommendation':'建议')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>风险评估</h4><ul>';
-  html+='<li>年龄：'+age+'岁</li>';
-  html+='<li>10年ASCVD风险：'+ascvd+'% → <strong style="color:'+ascvdColor+';">'+ascvdLevel+'</strong></li>';
-  html+='<li>出血风险因素：'+bleedFactors+'项 → <strong style="color:'+bleedColor+';">'+bleedRisk+'风险</strong></li>';
+  html+='<div class="ref-card"><h4>'+(en?'Risk assessment':'风险评估')+'</h4><ul>';
+  html+='<li>'+(en?'Age: ':'年龄：')+age+(en?' yr':'岁')+'</li>';
+  html+='<li>'+(en?'10-year ASCVD risk: ':'10年ASCVD风险：')+ascvd+'% → <strong style="color:'+ascvdColor+';">'+alDisp+'</strong></li>';
+  html+='<li>'+(en?'Bleeding risk factors: ':'出血风险因素：')+bleedFactors+(en?' → <strong style="color:'+bleedColor+';">'+brDisp+' risk</strong>':'项 → <strong style="color:'+bleedColor+';">'+bleedRisk+'风险</strong>')+'</li>';
   html+='</ul></div>';
 
-  html+='<div class="ref-card"><h4>获益-风险量化(每1000人/年)</h4><ul>';
-  html+='<li>心血管获益：'+benefit+'</li>';
-  html+='<li>出血风险：'+risk+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Benefit–risk quantification (per 1000 persons/yr)':'获益-风险量化(每1000人/年)')+'</h4><ul>';
+  html+='<li>'+(en?'Cardiovascular benefit: ':'心血管获益：')+benefit+'</li>';
+  html+='<li>'+(en?'Bleeding risk: ':'出血风险：')+risk+'</li>';
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+adviceColor+';color:'+adviceColor+';background:'+adviceColor+'1a;"><strong>综合建议</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+adviceColor+';color:'+adviceColor+';background:'+adviceColor+'1a;"><strong>'+(en?'Overall recommendation':'综合建议')+'</strong><br>'+advice+'</div>';
 
-  html+='<div class="tip-box tip-info"><strong>替代策略</strong><br>一级预防应优先：控制血压(<140/90)、他汀降脂(LDL-C达标)、戒烟、糖尿病管理、规律运动。这些措施的获益-风险比优于阿司匹林。';
+  html+='<div class="tip-box tip-info"><strong>'+(en?'Alternative strategies':'替代策略')+'</strong><br>'+(en?'Primary prevention should prioritize: blood-pressure control (<140/90), statin lipid lowering (at LDL-C target), smoking cessation, diabetes management and regular exercise. These measures have a better benefit–risk ratio than aspirin.':'一级预防应优先：控制血压(<140/90)、他汀降脂(LDL-C达标)、戒烟、糖尿病管理、规律运动。这些措施的获益-风险比优于阿司匹林。');
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
