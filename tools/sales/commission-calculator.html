@@ -419,6 +419,7 @@ function calcTiered(sales, tiers){
 }
 
 function calc(){
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   function fail(msg){
     document.getElementById('result').innerHTML='<div class="result-sub" style="color:var(--danger,#B91C1C);">'+esc(msg)+'</div>';
     window._lastResult = null;
@@ -426,7 +427,7 @@ function calc(){
   }
   var sales = parseFloat(document.getElementById('sales').value);
   if(isNaN(sales) || sales < 0){
-    fail(i18nText() || '请输入不小于 0 的销售额');
+    fail(i18nText() || (en ? 'Enter a sales amount no less than 0.' : '请输入不小于 0 的销售额'));
     return;
   }
 
@@ -437,10 +438,10 @@ function calc(){
   if(currentMode === 'fixed'){
     var rate = parseFloat(document.getElementById('fixedRate').value);
     if(isNaN(rate) || rate < 0 || rate > 100){
-      fail(i18nText() || '提成比例须在 0–100 之间'); return;
+      fail(i18nText() || (en ? 'The commission rate must be between 0 and 100.' : '提成比例须在 0–100 之间')); return;
     }
     commission = sales * rate / 100;
-    detail = '销售额 ¥' + fmt(sales) + ' × ' + rate + '%';
+    detail = (en ? 'Sales ¥' : '销售额 ¥') + fmt(sales) + ' × ' + rate + '%';
   } else if(currentMode === 'tier'){
     var tiers = getTiers();
     var tierErr = validateTiers(tiers);
@@ -449,7 +450,7 @@ function calc(){
       return;
     }
     commission = calcTiered(sales, tiers);
-    detail = '阶梯提成（' + tiers.length + ' 档）';
+    detail = en ? 'Tiered commission (' + tiers.length + ' brackets)' : '阶梯提成（' + tiers.length + ' 档）';
   } else if(currentMode === 'base'){
     var baseRaw = document.getElementById('baseSalary').value.trim();
     var thrRaw = document.getElementById('threshold').value.trim();
@@ -457,32 +458,32 @@ function calc(){
     var threshold = Number(thrRaw);
     var baseRate = parseFloat(document.getElementById('baseRate').value);
     if(baseRaw === '' || !(baseSalary >= 0) || thrRaw === '' || !(threshold >= 0)){
-      fail('底薪与业绩门槛必须填写且不能为负数（没有底薪请明确输入 0）');
+      fail(en ? 'Base salary and sales threshold are required and must not be negative (enter 0 for no base salary).' : '底薪与业绩门槛必须填写且不能为负数（没有底薪请明确输入 0）');
       return;
     }
     if(isNaN(baseRate) || baseRate < 0 || baseRate > 100){
-      fail('提成比例须在 0–100 之间'); return;
+      fail(en ? 'The commission rate must be between 0 and 100.' : '提成比例须在 0–100 之间'); return;
     }
     var excess = Math.max(0, sales - threshold);
     commission = excess * baseRate / 100;
-    detail = '底薪 ¥' + fmt(baseSalary) + ' + (¥' + fmt(sales) + ' - ¥' + fmt(threshold) + ') × ' + baseRate + '%';
+    detail = (en ? 'Base salary ¥' : '底薪 ¥') + fmt(baseSalary) + ' + (¥' + fmt(sales) + ' - ¥' + fmt(threshold) + ') × ' + baseRate + '%';
   } else if(currentMode === 'team'){
     var teamRaw = document.getElementById('teamSales').value.trim();
     var teamSales = Number(teamRaw);
     var teamRate = parseFloat(document.getElementById('teamRate').value);
     var shareRatio = parseFloat(document.getElementById('shareRatio').value);
     if(teamRaw === '' || !(teamSales >= 0)){
-      fail('团队销售额必须填写且不能为负数');
+      fail(en ? 'Team sales are required and must not be negative.' : '团队销售额必须填写且不能为负数');
       return;
     }
     if(isNaN(teamRate) || teamRate < 0 || teamRate > 100){
-      fail('团队提成比例须在 0–100 之间'); return;
+      fail(en ? 'The team commission rate must be between 0 and 100.' : '团队提成比例须在 0–100 之间'); return;
     }
     if(isNaN(shareRatio) || shareRatio < 0 || shareRatio > 1){
-      fail('分配比例须在 0–1 之间'); return;
+      fail(en ? 'The share ratio must be between 0 and 1.' : '分配比例须在 0–1 之间'); return;
     }
     commission = teamSales * teamRate / 100 * shareRatio;
-    detail = '团队 ¥' + fmt(teamSales) + ' × ' + teamRate + '% × ' + shareRatio;
+    detail = (en ? 'Team ¥' : '团队 ¥') + fmt(teamSales) + ' × ' + teamRate + '% × ' + shareRatio;
   }
 
   var preTax = baseSalary + commission;
@@ -492,14 +493,14 @@ function calc(){
   var afterTax = preTax - tax;
 
   var html = '';
-  html += '<div class="result-big">应得提成 ¥' + fmt(commission, 2) + '</div>';
-  html += '<div class="result-sub">计算：' + esc(detail) + '</div>';
+  html += '<div class="result-big">' + (en ? 'Commission earned ¥' : '应得提成 ¥') + fmt(commission, 2) + '</div>';
+  html += '<div class="result-sub">' + (en ? 'Calculation: ' : '计算：') + esc(detail) + '</div>';
   if(baseSalary > 0){
-    html += '<div class="result-sub">底薪：¥' + fmt(baseSalary, 2) + '</div>';
+    html += '<div class="result-sub">' + (en ? 'Base salary: ¥' : '底薪：¥') + fmt(baseSalary, 2) + '</div>';
   }
-  html += '<div class="result-sub">税前收入：<strong>¥' + fmt(preTax, 2) + '</strong></div>';
-  html += '<div class="result-sub">个税估算：¥' + fmt(tax, 2) + '（应纳税所得额 ¥' + fmt(taxable, 2) + '）</div>';
-  html += '<div class="result-sub">税后收入：<strong style="color:var(--success);">¥' + fmt(afterTax, 2) + '</strong></div>';
+  html += '<div class="result-sub">' + (en ? 'Pre-tax income: ' : '税前收入：') + '<strong>¥' + fmt(preTax, 2) + '</strong></div>';
+  html += '<div class="result-sub">' + (en ? 'Estimated tax: ¥' : '个税估算：¥') + fmt(tax, 2) + (en ? ' (Taxable income ¥' : '（应纳税所得额 ¥') + fmt(taxable, 2) + ')</div>';
+  html += '<div class="result-sub">' + (en ? 'After-tax income: ' : '税后收入：') + '<strong style="color:var(--success);">¥' + fmt(afterTax, 2) + '</strong></div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   // 缓存结果供复制/保存使用
@@ -510,19 +511,23 @@ function fmt(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); }
 
 function copyResult(){
   if(!window._lastResult){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var r = window._lastResult;
-  var txt = '销售提成计算结果\n' +
-    '模式：' + modeName(r.mode) + '\n' +
-    '销售额：¥' + fmt(r.sales) + '\n' +
-    '应得提成：¥' + fmt(r.commission) + '\n' +
-    '税前收入：¥' + fmt(r.preTax) + '\n' +
-    '个税估算：¥' + fmt(r.tax) + '\n' +
-    '税后收入：¥' + fmt(r.afterTax);
+  var txt = (en ? 'Sales commission result\n' : '销售提成计算结果\n') +
+    (en ? 'Mode: ' : '模式：') + modeName(r.mode) + '\n' +
+    (en ? 'Sales: ¥' : '销售额：¥') + fmt(r.sales) + '\n' +
+    (en ? 'Commission: ¥' : '应得提成：¥') + fmt(r.commission) + '\n' +
+    (en ? 'Pre-tax income: ¥' : '税前收入：¥') + fmt(r.preTax) + '\n' +
+    (en ? 'Estimated tax: ¥' : '个税估算：¥') + fmt(r.tax) + '\n' +
+    (en ? 'After-tax income: ¥' : '税后收入：¥') + fmt(r.afterTax);
   ToolBox.copyText(txt);
 }
 
 function modeName(m){
-  return {fixed:'固定比例', tier:'阶梯提成', base:'底薪+提成', team:'团队提成'}[m] || m;
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
+  var zh = {fixed:'固定比例', tier:'阶梯提成', base:'底薪+提成', team:'团队提成'};
+  var enName = {fixed:'Fixed rate', tier:'Tiered', base:'Base + commission', team:'Team share'};
+  return en ? (enName[m] || m) : (zh[m] || m);
 }
 
 function saveHistory(){
@@ -543,17 +548,18 @@ function loadHistory(){
 }
 
 function renderHistory(){
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var list = loadHistory();
   var el = document.getElementById('historyList');
   if(list.length === 0){
-    el.innerHTML='<p style="color:var(--text-muted);font-size:13px;">暂无历史记录</p>';
+    el.innerHTML='<p style="color:var(--text-muted);font-size:13px;">' + (en ? 'No history records' : '暂无历史记录') + '</p>';
     return;
   }
   var html = '';
   list.forEach(function(r){
     html += '<div class="history-item">' +
       '<div class="h-top"><span class="h-mode">' + esc(modeName(r.mode)) + '</span><span class="h-date">' + esc(r.date) + '</span></div>' +
-      '<div class="h-detail">销售额 ¥' + fmt(r.sales) + ' · 提成 ¥' + fmt(r.commission) + ' · 税后 ¥' + fmt(r.afterTax) + '</div>' +
+      '<div class="h-detail">' + (en ? 'Sales ¥' : '销售额 ¥') + fmt(r.sales) + ' · ' + (en ? 'Commission ¥' : '提成 ¥') + fmt(r.commission) + ' · ' + (en ? 'After-tax ¥' : '税后 ¥') + fmt(r.afterTax) + '</div>' +
       '</div>';
   });
   const __g3=html;el.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -577,9 +583,10 @@ function addTier(){
     var lastCap = lastRow && lastRow.querySelector ? lastRow.querySelector('.tier-cap') : null;
     if(lastCap){ lastCap.value = lastCap.value || 100000; lastCap.disabled = false; }
   }
+  var __en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var div = document.createElement('div');
   div.className = 'tier-row';
-  const __g4='<span class="tier-lbl">区间' + (rows.length+1) + '</span>' +
+  const __g4='<span class="tier-lbl">' + (__en ? 'Tier ' : '区间') + (rows.length+1) + '</span>' +
     '<input type="number" class="tier-cap" placeholder="上限(元)" value="" oninput="calc()" aria-label="上限(元)">' +
     '<input type="number" class="tier-rate" placeholder="比例%" value="5" min="0" max="100" step="0.1" oninput="calc()" aria-label="比例%">' +
     '<button type="button" class="btn danger del-btn" onclick="delTier(this)" aria-label="删除">×</button>';div.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
@@ -604,6 +611,7 @@ function delTier(btn){
     ToolBox.showToast(i18nText(), 'warning'); return;
   }
   row.remove();
+  var __en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   // 重设最后一档为无穷
   var rows = list.querySelectorAll('.tier-row');
   var last = rows[rows.length-1];
@@ -612,7 +620,7 @@ function delTier(btn){
   last.querySelector('.tier-cap').disabled = true;
   // 重编号
   for(var i=0; i<rows.length; i++){
-    rows[i].querySelector('.tier-lbl').textContent = '区间' + (i+1);
+    rows[i].querySelector('.tier-lbl').textContent = (__en ? 'Tier ' : '区间') + (i+1);
   }
   calc();
 }
@@ -620,6 +628,7 @@ function delTier(btn){
 function resetTiers(){
   var list = document.getElementById('tierList');
   if(!list) return;
+  var __en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   list.innerHTML='';
   defaultTiers.forEach(function(t, idx){
     var div = document.createElement('div');
@@ -627,7 +636,7 @@ function resetTiers(){
     var capField = t.cap === Infinity ?
       '<input type="number" class="tier-cap" placeholder="无穷大(最后一档)" value="" disabled title="Last tier is fixed at infinity" oninput="calc()" aria-label="无穷大(最后一档)">' :
       '<input type="number" class="tier-cap" placeholder="上限(元)" value="' + t.cap + '" oninput="calc()" aria-label="上限(元)">';
-    const __g6='<span class="tier-lbl">区间' + (idx+1) + '</span>' +
+    const __g6='<span class="tier-lbl">' + (__en ? 'Tier ' : '区间') + (idx+1) + '</span>' +
       capField +
       '<input type="number" class="tier-rate" placeholder="比例%" value="' + t.rate + '" min="0" max="100" step="0.1" oninput="calc()" aria-label="比例%">' +
       '<button type="button" class="btn danger del-btn" onclick="delTier(this)" aria-label="删除">×</button>';div.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
