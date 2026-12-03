@@ -296,53 +296,55 @@ function addDays(base, days){
 }
 
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var __refBar=document.getElementById('resultRefBar');if(__refBar)__refBar.innerHTML='';
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['cash','income','salary','rent','marketing','other'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please fill in the required inputs before calculating.':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
   const d = getInputs();
   var badKeys=[];
   ['cash','income','salary','rent','marketing','other'].forEach(function(k){var el=document.getElementById(k);var bad=!isFinite(d[k])||d[k]<0;if(el)el.classList.toggle('input-error',bad);if(bad)badKeys.push(k);});
   if(badKeys.length){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写有效的非负数值：期初现金、月收入、工资、房租、营销与其他支出。空值不按 0 处理（确为 0 请明确填 0）。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter valid non-negative numbers: opening cash, monthly income, salary, rent, marketing and other expenses. Empty values are not treated as 0 (enter 0 explicitly if it is truly 0).':'⚠ 请填写有效的非负数值：期初现金、月收入、工资、房租、营销与其他支出。空值不按 0 处理（确为 0 请明确填 0）。')+'</p>';
     return;
   }
   const expense = d.salary + d.rent + d.marketing + d.other;
   const netBurn = expense - d.income;
   const grossBurn = expense;
   let runway, endDate, warn = '', advice = '';
+  const __loc = en ? 'en-US' : 'zh-CN';
   if(netBurn < 0){
     runway = Infinity;
-    endDate = '按当前净流入不会耗尽（恒定假设下）';
-    advice = '月收入大于月支出，净现金流为正；这不等于会计盈利（未计折旧、税费、一次性资本开支与应收账期），建议按 6–12 个月支出储备应急资金。';
+    endDate = en?'Will not run out under the current net inflow (constant assumption).':'按当前净流入不会耗尽（恒定假设下）';
+    advice = en?'Monthly income exceeds expenses; net cash flow is positive. This is not the same as accounting profit (depreciation, taxes, one-off capex and receivable terms are not counted). Keep 6–12 months of expenses as an emergency reserve.':'月收入大于月支出，净现金流为正；这不等于会计盈利（未计折旧、税费、一次性资本开支与应收账期），建议按 6–12 个月支出储备应急资金。';
   } else if(netBurn === 0){
     runway = Infinity;
-    endDate = '按当前收支持平，现金不增不减（恒定假设下）';
-    advice = '月收入与月支出持平，跑道无法按「消耗」计算；收支持平不能推断已盈利或现金流转正，仍需预留应急资金并核对一次性支出。';
+    endDate = en?'Income and expenses are currently balanced; cash neither grows nor shrinks (constant assumption).':'按当前收支持平，现金不增不减（恒定假设下）';
+    advice = en?'Income and expenses are balanced; runway cannot be computed as "burn". A balanced cash flow does not mean profitability or positive cash flow; still keep an emergency reserve and check one-off expenses.':'月收入与月支出持平，跑道无法按「消耗」计算；收支持平不能推断已盈利或现金流转正，仍需预留应急资金并核对一次性支出。';
   } else {
     runway = d.cash / netBurn;
     const now = new Date();
     if(runway < 1){
       const days = Math.round(runway * 30);
       endDate = days <= 0
-        ? '现金已耗尽（今天）'
-        : `约 ${days} 天后（${addDays(now, days).toLocaleDateString('zh-CN')}）`;
+        ? (en?'Cash already exhausted (today).':'现金已耗尽（今天）')
+        : (en?`About ${days} days later (${addDays(now, days).toLocaleDateString(__loc)})`:`约 ${days} 天后（${addDays(now, days).toLocaleDateString('zh-CN')}）`);
     } else {
       const whole=Math.floor(runway), fracDays=Math.round((runway-whole)*30);
       const approx=addDays(addMonthsClamped(now, whole), fracDays);
-      endDate = '约 '+approx.toLocaleDateString('zh-CN')+'（按恒定月净消耗近似，整月+小数月×30天）';
+      endDate = en?('About '+approx.toLocaleDateString(__loc)+' (constant net burn estimate; whole months + fractional month × 30 days)'):('约 '+approx.toLocaleDateString('zh-CN')+'（按恒定月净消耗近似，整月+小数月×30天）');
     }
     if(runway < 6){
-      warn = `<p style="color:var(--danger);font-weight:600;">⚠️ 高危预警：跑道不足 6 个月，需立即融资或大幅削减开支！</p>`;
-      advice = '立即启动融资，同时削减非核心开支，优先保住核心团队与产品交付。';
+      warn = en?`<p style="color:var(--danger);font-weight:600;">⚠️ Critical warning: runway under 6 months; raise funding immediately or cut spending sharply!</p>`:`<p style="color:var(--danger);font-weight:600;">⚠️ 高危预警：跑道不足 6 个月，需立即融资或大幅削减开支！</p>`;
+      advice = en?'Start fundraising immediately while cutting non-core spending; protect the core team and product delivery first.':'立即启动融资，同时削减非核心开支，优先保住核心团队与产品交付。';
     } else if(runway < 9){
-      warn = `<p style="color:var(--warning);font-weight:600;">⚡ 加速预警：跑道不足 9 个月，应加速推进融资流程。</p>`;
-      advice = '加速融资节奏，与现有及潜在投资人沟通，准备 BP 与数据。';
+      warn = en?`<p style="color:var(--warning);font-weight:600;">⚡ Accelerated warning: runway under 9 months; speed up the fundraising process.</p>`:`<p style="color:var(--warning);font-weight:600;">⚡ 加速预警：跑道不足 9 个月，应加速推进融资流程。</p>`;
+      advice = en?'Accelerate fundraising; talk to existing and prospective investors and prepare the BP and metrics.':'加速融资节奏，与现有及潜在投资人沟通，准备 BP 与数据。';
     } else if(runway < 12){
-      warn = `<p style="color:#2196f3;">📌 提示：跑道不足 12 个月，建议启动融资规划。</p>`;
-      advice = '开始规划下一轮融资，梳理财务模型与故事线。';
+      warn = en?`<p style="color:#2196f3;">📌 Notice: runway under 12 months; start fundraising planning.</p>`:`<p style="color:#2196f3;">📌 提示：跑道不足 12 个月，建议启动融资规划。</p>`;
+      advice = en?'Plan the next round; sort out the financial model and narrative.':'开始规划下一轮融资，梳理财务模型与故事线。';
     } else {
-      advice = '资金相对充裕，专注产品增长与商业化，可按既定节奏推进。';
+      advice = en?'Cash position is relatively healthy; focus on product growth and monetization at the current pace.':'资金相对充裕，专注产品增长与商业化，可按既定节奏推进。';
     }
   }
   // 融资需求建议：建议储备 18 个月跑道
@@ -351,35 +353,41 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     const target18 = netBurn * 18;
     const need = target18 - d.cash;
     if(need > 0){
-      fundAdvice = `为保持 18 个月跑道，建议融资 <strong>${fmt(need)}</strong> 元（含缓冲）。`;
+      fundAdvice = en?`To keep an 18-month runway, raise <strong>${fmt(need)}</strong> (with buffer).`:`为保持 18 个月跑道，建议融资 <strong>${fmt(need)}</strong> 元（含缓冲）。`;
     } else {
-      fundAdvice = `当前现金已可支撑 18 个月以上，暂无融资刚需。`;
+      fundAdvice = en?'Current cash can cover more than 18 months; no immediate fundraising need.':'当前现金已可支撑 18 个月以上，暂无融资刚需。';
     }
   }
 
-  const runwayText = isFinite(runway) ? fmt(runway) + ' 个月' : '∞';
+  const runwayText = isFinite(runway) ? fmt(runway) + (en?' months':' 个月') : '∞';
+  const __lblNet=en?'Net burn (CNY)':'月净消耗（元）';
+  const __lblGross=en?'Gross burn / total expense':'总支出/烧钱率';
+  const __lblRunway=en?'Cash runway':'现金跑道';
+  const __lblIncome=en?'Monthly income':'月收入';
+  const __expLine=en?`Monthly total expense: <strong>${fmt(expense)}</strong> (salary ${fmt(d.salary)} + rent ${fmt(d.rent)} + marketing ${fmt(d.marketing)} + other ${fmt(d.other)})`:`月总支出：<strong>${fmt(expense)}</strong> 元（工资 ${fmt(d.salary)} + 房租 ${fmt(d.rent)} + 营销 ${fmt(d.marketing)} + 其他 ${fmt(d.other)}）`;
+  const __endLine=en?`Cash-out date: <strong>${endDate}</strong>`:`资金耗尽日期：<strong>${endDate}</strong>`;
   const __h0=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${fmt(netBurn)}</div><div class="lbl">月净消耗（元）</div></div>
-      <div class="stat-card"><div class="val">${fmt(grossBurn)}</div><div class="lbl">总支出/烧钱率</div></div>
-      <div class="stat-card"><div class="val">${runwayText}</div><div class="lbl">现金跑道</div></div>
-      <div class="stat-card"><div class="val">${fmt(d.income)}</div><div class="lbl">月收入</div></div>
+      <div class="stat-card"><div class="val">${fmt(netBurn)}</div><div class="lbl">${__lblNet}</div></div>
+      <div class="stat-card"><div class="val">${fmt(grossBurn)}</div><div class="lbl">${__lblGross}</div></div>
+      <div class="stat-card"><div class="val">${runwayText}</div><div class="lbl">${__lblRunway}</div></div>
+      <div class="stat-card"><div class="val">${fmt(d.income)}</div><div class="lbl">${__lblIncome}</div></div>
     </div>
-    <p>月总支出：<strong>${fmt(expense)}</strong> 元（工资 ${fmt(d.salary)} + 房租 ${fmt(d.rent)} + 营销 ${fmt(d.marketing)} + 其他 ${fmt(d.other)}）</p>
-    <p>资金耗尽日期：<strong>${endDate}</strong></p>
+    <p>${__expLine}</p>
+    <p>${__endLine}</p>
     ${warn}
     <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
     <p>💡 ${advice}</p>
     <p>💰 ${fundAdvice}</p>
   `;const __g0=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${fmt(netBurn)}</div><div class="lbl">月净消耗（元）</div></div>
-      <div class="stat-card"><div class="val">${fmt(grossBurn)}</div><div class="lbl">总支出/烧钱率</div></div>
-      <div class="stat-card"><div class="val">${runwayText}</div><div class="lbl">现金跑道</div></div>
-      <div class="stat-card"><div class="val">${fmt(d.income)}</div><div class="lbl">月收入</div></div>
+      <div class="stat-card"><div class="val">${fmt(netBurn)}</div><div class="lbl">${__lblNet}</div></div>
+      <div class="stat-card"><div class="val">${fmt(grossBurn)}</div><div class="lbl">${__lblGross}</div></div>
+      <div class="stat-card"><div class="val">${runwayText}</div><div class="lbl">${__lblRunway}</div></div>
+      <div class="stat-card"><div class="val">${fmt(d.income)}</div><div class="lbl">${__lblIncome}</div></div>
     </div>
-    <p>月总支出：<strong>${fmt(expense)}</strong> 元（工资 ${fmt(d.salary)} + 房租 ${fmt(d.rent)} + 营销 ${fmt(d.marketing)} + 其他 ${fmt(d.other)}）</p>
-    <p>资金耗尽日期：<strong>${endDate}</strong></p>
+    <p>${__expLine}</p>
+    <p>${__endLine}</p>
     ${warn}
     <hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">
     <p>💡 ${advice}</p>
@@ -389,12 +397,13 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 }
 
 function saveSnapshot(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const d = getInputs();
-  if(['cash','income','salary','rent','marketing','other'].some(function(k){return !isFinite(d[k])||d[k]<0;})){ ToolBox.showToast('请先填写全部有效的非负数值（空值不按 0 处理）', 'error'); return; }
+  if(['cash','income','salary','rent','marketing','other'].some(function(k){return !isFinite(d[k])||d[k]<0;})){ ToolBox.showToast(en?'Please fill in all valid non-negative numbers first (empty values are not treated as 0)':'请先填写全部有效的非负数值（空值不按 0 处理）', 'error'); return; }
   const expense = d.salary + d.rent + d.marketing + d.other;
   const netBurn = expense - d.income;
   const snap = {
-    date: new Date().toLocaleDateString('zh-CN'),
+    date: new Date().toLocaleDateString(en?'en-US':'zh-CN'),
     cash: d.cash,
     expense: expense,
     income: d.income,
@@ -421,7 +430,7 @@ function renderHistory(){
   let rows = list.map(s => {
     const w = Math.min(100, Math.abs(s.netBurn) / maxBurn * 100);
     const color = s.netBurn > 0 ? 'var(--danger)' : 'var(--success)';
-    const runwayTxt = s.runway != null ? fmt(s.runway) + ' 月' : '∞';
+    const runwayTxt = s.runway != null ? fmt(s.runway) + ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?' mo':' 月') : '∞';
     return `<tr><td>${esc(s.date)}</td><td>${fmt(s.cash)}</td><td>${fmt(s.expense)}</td><td>${fmt(s.income)}</td><td style="color:${color};font-weight:600;">${fmt(s.netBurn)}</td><td>${runwayTxt}</td></tr>`;
   }).join('');
   let bars = list.slice(-6).map(s => {
@@ -429,16 +438,20 @@ function renderHistory(){
     const color = s.netBurn > 0 ? 'var(--danger)' : 'var(--success)';
     return `<div class="bar-row"><div class="bar-lbl">${esc(s.date)}</div><div class="bar-bg"><div class="bar-fill" style="width:${w}%;background:${color};">${fmt(Math.abs(s.netBurn))}</div></div></div>`;
   }).join('');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  const __trend=en?'Net burn trend, last 6 months:':'最近 6 个月净消耗趋势：';
+  const __detail=en?'History details:':'历史明细：';
+  const __thDate=en?'Date':'日期';const __thCash=en?'Opening cash':'期初现金';const __thExp=en?'Monthly expense':'月支出';const __thInc=en?'Monthly income':'月收入';const __thNet=en?'Net burn':'月净消耗';const __thRun=en?'Runway':'跑道';
   const __h2=`
-    <p style="margin-bottom:8px;">最近 6 个月净消耗趋势：</p>
+    <p style="margin-bottom:8px;">${__trend}</p>
     ${bars}
-    <p style="margin:12px 0 8px;">历史明细：</p>
-    <table><thead><tr><th>日期</th><th>期初现金</th><th>月支出</th><th>月收入</th><th>月净消耗</th><th>跑道</th></tr></thead><tbody>${rows}</tbody></table>
+    <p style="margin:12px 0 8px;">${__detail}</p>
+    <table><thead><tr><th>${__thDate}</th><th>${__thCash}</th><th>${__thExp}</th><th>${__thInc}</th><th>${__thNet}</th><th>${__thRun}</th></tr></thead><tbody>${rows}</tbody></table>
   `;const __g2=`
-    <p style="margin-bottom:8px;">最近 6 个月净消耗趋势：</p>
+    <p style="margin-bottom:8px;">${__trend}</p>
     ${bars}
-    <p style="margin:12px 0 8px;">历史明细：</p>
-    <table><thead><tr><th>日期</th><th>期初现金</th><th>月支出</th><th>月收入</th><th>月净消耗</th><th>跑道</th></tr></thead><tbody>${rows}</tbody></table>
+    <p style="margin:12px 0 8px;">${__detail}</p>
+    <table><thead><tr><th>${__thDate}</th><th>${__thCash}</th><th>${__thExp}</th><th>${__thInc}</th><th>${__thNet}</th><th>${__thRun}</th></tr></thead><tbody>${rows}</tbody></table>
   `;document.getElementById('historyBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -449,11 +462,18 @@ function clearHistory(){
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const d = getInputs();
   const expense = d.salary + d.rent + d.marketing + d.other;
   const netBurn = expense - d.income;
   const runway = netBurn > 0 ? (d.cash / netBurn).toFixed(2) : '∞';
-  const text = `【烧钱率分析】
+  const text = en?`[Burn rate analysis]
+Opening cash: ${fmt(d.cash)} CNY
+Monthly expense: ${fmt(expense)} CNY (salary ${fmt(d.salary)} + rent ${fmt(d.rent)} + marketing ${fmt(d.marketing)} + other ${fmt(d.other)})
+Monthly income: ${fmt(d.income)} CNY
+Net burn: ${fmt(netBurn)} CNY
+Cash runway: ${runway} months
+Generated: ${new Date().toLocaleString('en-US')}`:`【烧钱率分析】
 期初现金：${fmt(d.cash)} 元
 月支出：${fmt(expense)} 元（工资 ${fmt(d.salary)} + 房租 ${fmt(d.rent)} + 营销 ${fmt(d.marketing)} + 其他 ${fmt(d.other)}）
 月收入：${fmt(d.income)} 元

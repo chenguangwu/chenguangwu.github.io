@@ -284,6 +284,7 @@ function reqNum(id){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var borrow = parseDate(document.getElementById('borrowDate').value);
   var due = parseDate(document.getElementById('dueDate').value);
   var ret = parseDate(document.getElementById('returnDate').value);
@@ -295,19 +296,19 @@ function calc(){
   var cap = reqNum('cap');
 
   if(!ret) ret = new Date(); ret.setHours(0,0,0,0);
-  if(!borrow){ document.getElementById('result').innerHTML='<p>请选择借阅日期</p>'; return; }
+  if(!borrow){ document.getElementById('result').innerHTML='<p>'+(en?'Please select the loan date':'请选择借阅日期')+'</p>'; return; }
   if(!due){
     if(!isFinite(borrowDays) || borrowDays < 0 || Math.floor(borrowDays) !== borrowDays){
-      document.getElementById('result').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Loan days must be a non-negative integer</p>":"<p>借阅天数需为不小于 0 的整数</p>"); return;
+      document.getElementById('result').innerHTML=(en?"<p>Loan days must be a non-negative integer</p>":"<p>借阅天数需为不小于 0 的整数</p>"); return;
     }
     due = new Date(borrow); due.setDate(due.getDate() + borrowDays);
   }
-  if(ret < borrow){ document.getElementById('result').innerHTML='<p>归还日期不能早于借阅日期</p>'; return; }
-  if(due < borrow){ document.getElementById('result').innerHTML='<p>应还日期不能早于借阅日期</p>'; return; }
-  if(!isFinite(borrowDays) || borrowDays < 0 || Math.floor(borrowDays) !== borrowDays){ document.getElementById('result').innerHTML=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>Loan days must be a non-negative integer</p>":"<p>借阅天数需为不小于 0 的整数</p>"); return; }
-  if(!isFinite(bookCount) || bookCount < 1 || Math.floor(bookCount) !== bookCount){ document.getElementById('result').innerHTML='<p>逾期本数必须为不小于 1 的整数</p>'; return; }
-  if(!isFinite(dailyFine) || dailyFine < 0){ document.getElementById('result').innerHTML='<p>日罚金需为有效数值（不能为负数，可为 0）</p>'; return; }
-  if(useCap && (!isFinite(cap) || cap < 0)){ document.getElementById('result').innerHTML='<p>启用罚款上限时，封顶金额需为有效数值（不能为负数）</p>'; return; }
+  if(ret < borrow){ document.getElementById('result').innerHTML='<p>'+(en?'Return date cannot be earlier than the loan date':'归还日期不能早于借阅日期')+'</p>'; return; }
+  if(due < borrow){ document.getElementById('result').innerHTML='<p>'+(en?'Due date cannot be earlier than the loan date':'应还日期不能早于借阅日期')+'</p>'; return; }
+  if(!isFinite(borrowDays) || borrowDays < 0 || Math.floor(borrowDays) !== borrowDays){ document.getElementById('result').innerHTML=(en?"<p>Loan days must be a non-negative integer</p>":"<p>借阅天数需为不小于 0 的整数</p>"); return; }
+  if(!isFinite(bookCount) || bookCount < 1 || Math.floor(bookCount) !== bookCount){ document.getElementById('result').innerHTML='<p>'+(en?'Overdue book count must be an integer ≥ 1':'逾期本数必须为不小于 1 的整数')+'</p>'; return; }
+  if(!isFinite(dailyFine) || dailyFine < 0){ document.getElementById('result').innerHTML='<p>'+(en?'Daily fine must be a valid number (non-negative; 0 allowed)':'日罚金需为有效数值（不能为负数，可为 0）')+'</p>'; return; }
+  if(useCap && (!isFinite(cap) || cap < 0)){ document.getElementById('result').innerHTML='<p>'+(en?'When the cap is enabled, the cap amount must be a valid non-negative number':'启用罚款上限时，封顶金额需为有效数值（不能为负数）')+'</p>'; return; }
 
   var totalDays = daysBetween(borrow, ret);
   var overdueDays = daysBetween(due, ret);
@@ -332,29 +333,29 @@ function calc(){
   var totalFine = finePerBook * bookCount;
 
   var html = '<div class="summary-grid">';
-  html += card('借阅天数', totalDays + ' 天');
-  html += card('逾期天数', overdueDays + ' 天');
-  html += card('逾期本数', bookCount + ' 本');
-  html += card('单本罚金', '¥' + finePerBook.toFixed(2));
-  html += card('应付罚金', '¥' + totalFine.toFixed(2));
+  html += card(en?'Loan days':'借阅天数', totalDays + (en?' days':' 天'));
+  html += card(en?'Overdue days':'逾期天数', overdueDays + (en?' days':' 天'));
+  html += card(en?'Overdue books':'逾期本数', bookCount + (en?' books':' 本'));
+  html += card(en?'Fine per book':'单本罚金', '¥' + finePerBook.toFixed(2));
+  html += card(en?'Total fine':'应付罚金', '¥' + totalFine.toFixed(2));
   html += '</div>';
 
   if(useTier && overdueDays > 0){
     var d1 = Math.min(overdueDays, 7);
     var d2 = Math.min(Math.max(overdueDays - 7, 0), 23);
     var d3 = Math.max(overdueDays - 30, 0);
-    html += '<table style="margin-top:16px;"><thead><tr><th>阶梯</th><th>天数</th><th>费率(元/天)</th><th>小计(元)</th></tr></thead><tbody>';
-    html += '<tr><td>1-7天</td><td>'+d1+'</td><td>'+dailyFine.toFixed(2)+'</td><td>'+(d1*dailyFine).toFixed(2)+'</td></tr>';
-    html += '<tr><td>8-30天</td><td>'+d2+'</td><td>'+(dailyFine*1.5).toFixed(2)+'</td><td>'+(d2*dailyFine*1.5).toFixed(2)+'</td></tr>';
-    html += '<tr><td>30天以上</td><td>'+d3+'</td><td>'+(dailyFine*2).toFixed(2)+'</td><td>'+(d3*dailyFine*2).toFixed(2)+'</td></tr>';
+    html += '<table style="margin-top:16px;"><thead><tr><th>'+(en?'Tier':'阶梯')+'</th><th>'+(en?'Days':'天数')+'</th><th>'+(en?'Rate (CNY/day)':'费率(元/天)')+'</th><th>'+(en?'Subtotal (CNY)':'小计(元)')+'</th></tr></thead><tbody>';
+    html += '<tr><td>'+(en?'1–7 days':'1-7天')+'</td><td>'+d1+'</td><td>'+dailyFine.toFixed(2)+'</td><td>'+(d1*dailyFine).toFixed(2)+'</td></tr>';
+    html += '<tr><td>'+(en?'8–30 days':'8-30天')+'</td><td>'+d2+'</td><td>'+(dailyFine*1.5).toFixed(2)+'</td><td>'+(d2*dailyFine*1.5).toFixed(2)+'</td></tr>';
+    html += '<tr><td>'+(en?'30+ days':'30天以上')+'</td><td>'+d3+'</td><td>'+(dailyFine*2).toFixed(2)+'</td><td>'+(d3*dailyFine*2).toFixed(2)+'</td></tr>';
     html += '</tbody></table>';
   }
 
   if(overdueDays === 0){
-    html += '<div class="tip-box tip-success">未逾期或已在应还日期前归还，无需缴纳罚金。</div>';
+    html += '<div class="tip-box tip-success">'+(en?'No overdue period, or returned before the due date; no fine due.':'未逾期或已在应还日期前归还，无需缴纳罚金。')+'</div>';
   }else{
     var tip = capped ? 'tip-warn' : 'tip-info';
-    html += '<div class="tip-box '+tip+'">逾期 '+overdueDays+' 天 × '+bookCount+' 本' + (capped?'（已触达单本上限 ¥'+cap.toFixed(2)+'）':'')+'，应付罚金 ¥'+totalFine.toFixed(2)+'。</div>';
+    html += '<div class="tip-box '+tip+'">'+(en?'Overdue ':'逾期 ')+overdueDays+(en?' days × ':' 天 × ')+bookCount+(en?' books':' 本') + (capped?(en?' (per-book cap ¥'+cap.toFixed(2)+' reached)':'（已触达单本上限 ¥'+cap.toFixed(2)+'）'):'')+(en?', total fine ¥':'，应付罚金 ¥')+totalFine.toFixed(2)+(en?'.':'。')+'</div>';
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
