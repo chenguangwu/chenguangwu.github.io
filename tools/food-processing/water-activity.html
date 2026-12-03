@@ -255,6 +255,7 @@ function syncInput(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var aw = num('aw');
   document.getElementById('awSlider').value = aw;
   if(isNaN(aw) || aw < 0 || aw > 1){ ToolBox.showToast(i18nText('toast.msg001'),'error'); return; }
@@ -267,6 +268,7 @@ function calc(){
     { name:'嗜盐细菌', thr:0.75, risk:'中' },
     { name:'嗜渗酵母/耐干霉菌', thr:0.62, risk:'低' }
   ];
+  var groupMap = {'细菌（含致病菌）':'Bacteria (including pathogens)','多数酵母':'Most yeasts','多数霉菌':'Most molds','嗜盐细菌':'Halophilic bacteria','嗜渗酵母/耐干霉菌':'Osmophilic yeasts / xerotolerant molds'};
 
   var growList = groups.filter(function(g){ return aw >= g.thr; });
   var noGrowList = groups.filter(function(g){ return aw < g.thr; });
@@ -279,26 +281,31 @@ function calc(){
   else if(aw >= 0.7){ level = '需防霉'; advice = '霉菌可能生长，注意防潮防霉'; }
   else if(aw >= 0.6){ level = '较稳定'; advice = '仅极少数微生物生长，常温较稳定'; }
   else { level = '稳定'; advice = '微生物难生长，注意化学氧化与风味变化'; }
+  var levelMap = {'极易腐败':'Highly perishable','易腐败':'Perishable','中度易腐':'Moderately perishable','需防霉':'Mold risk','较稳定':'Fairly stable','稳定':'Stable'};
+  var adviceMap = {'需冷藏/防腐/热处理，常温极易变质':'Refrigeration/preservation/heat treatment needed; spoils easily at room temperature','需冷藏或防腐，常温短期可存':'Refrigeration or preservation; short shelf life at room temperature','部分酵母霉菌可生长，需防霉':'Some yeasts and molds can grow; prevent mold','霉菌可能生长，注意防潮防霉':'Molds may grow; keep dry and prevent mold','仅极少数微生物生长，常温较稳定':'Only a very few microorganisms grow; fairly stable at room temperature','微生物难生长，注意化学氧化与风味变化':'Microorganisms barely grow; watch chemical oxidation and flavour changes'};
+  var levelOut = en ? levelMap[level] : level;
+  var adviceOut = en ? adviceMap[advice] : advice;
 
   var el = document.getElementById('result');
-  var growHtml = growList.length ? growList.map(function(g){ return '<li>' + g.name + '（阈值 Aw≥' + g.thr + '）</li>'; }).join('') : '<li>无（常规微生物均不能生长）</li>';
-  var noGrowHtml = noGrowList.map(function(g){ return '<li>' + g.name + '（阈值 Aw≥' + g.thr + '，被抑制）</li>'; }).join('');
+  var growHtml = growList.length ? growList.map(function(g){ return '<li>' + (en ? groupMap[g.name] + ' (threshold Aw≥' + g.thr + ')' : g.name + '（阈值 Aw≥' + g.thr + '）') + '</li>'; }).join('') : '<li>' + (en?'None (common microorganisms cannot grow)':'无（常规微生物均不能生长）') + '</li>';
+  var noGrowHtml = noGrowList.map(function(g){ return '<li>' + (en ? groupMap[g.name] + ' (threshold Aw≥' + g.thr + ', inhibited)' : g.name + '（阈值 Aw≥' + g.thr + '，被抑制）') + '</li>'; }).join('');
 
-  const __g1='<h3 style="text-align:center;margin-bottom:10px;">💧 Aw 评估报告</h3>' +
+  const __g1='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'💧 Aw Assessment Report':'💧 Aw 评估报告') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + aw.toFixed(2) + '</div><div class="lbl">水分活度</div></div>' +
-      '<div class="stat-card"><div class="val">' + growList.length + '</div><div class="lbl">可生长菌群数</div></div>' +
-      '<div class="stat-card"><div class="val">' + level + '</div><div class="lbl">稳定性等级</div></div>' +
+      '<div class="stat-card"><div class="val">' + aw.toFixed(2) + '</div><div class="lbl">' + (en?'Water activity':'水分活度') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + growList.length + '</div><div class="lbl">' + (en?'Growing groups':'可生长菌群数') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + levelOut + '</div><div class="lbl">' + (en?'Stability grade':'稳定性等级') + '</div></div>' +
     '</div>' +
-    '<h4 style="margin-top:12px;">⚠️ 可生长的微生物</h4><ul style="font-size:13px;">' + growHtml + '</ul>' +
-    '<h4>✅ 被抑制的微生物</h4><ul style="font-size:13px;">' + noGrowHtml + '</ul>' +
-    '<p style="margin-top:8px;">建议：<strong>' + advice + '</strong></p>';try{ if(typeof aw==='number'&&isFinite(aw)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:aw,unit:'',bands:[{"lo":0.95,"hi":null,"label":{"zh":"极易腐败","en":"Highly perishable"},"color":"#065F46"},{"lo":0.91,"hi":0.95,"label":{"zh":"易腐败","en":"Perishable"},"color":"#84CC16"},{"lo":0.85,"hi":0.91,"label":{"zh":"中度易腐","en":"Moderately perishable"},"color":"#92400E"},{"lo":0.7,"hi":0.85,"label":{"zh":"需防霉","en":"Mold risk"},"color":"#F97316"},{"lo":0.6,"hi":0.7,"label":{"zh":"较稳定","en":"Fairly stable"},"color":"#B91C1C"},{"lo":null,"hi":0.6,"label":{"zh":"稳定","en":"Stable"},"color":"#8B5CF6"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    '<h4 style="margin-top:12px;">⚠️ ' + (en?'Microorganisms that can grow':'可生长的微生物') + '</h4><ul style="font-size:13px;">' + growHtml + '</ul>' +
+    '<h4>✅ ' + (en?'Inhibited microorganisms':'被抑制的微生物') + '</h4><ul style="font-size:13px;">' + noGrowHtml + '</ul>' +
+    '<p style="margin-top:8px;">' + (en?'Suggestion: ':'建议：') + '<strong>' + adviceOut + '</strong></p>';try{ if(typeof aw==='number'&&isFinite(aw)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:aw,unit:'',bands:[{"lo":0.95,"hi":null,"label":{"zh":"极易腐败","en":"Highly perishable"},"color":"#065F46"},{"lo":0.91,"hi":0.95,"label":{"zh":"易腐败","en":"Perishable"},"color":"#84CC16"},{"lo":0.85,"hi":0.91,"label":{"zh":"中度易腐","en":"Moderately perishable"},"color":"#92400E"},{"lo":0.7,"hi":0.85,"label":{"zh":"需防霉","en":"Mold risk"},"color":"#F97316"},{"lo":0.6,"hi":0.7,"label":{"zh":"较稳定","en":"Fairly stable"},"color":"#B91C1C"},{"lo":null,"hi":0.6,"label":{"zh":"稳定","en":"Stable"},"color":"#8B5CF6"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var aw = num('aw');
-  ToolBox.copyText('水分活度 Aw: ' + aw.toFixed(2) + '\n稳定性: 见评估报告', i18nText());
+  ToolBox.copyText(en ? ('Water activity Aw: ' + aw.toFixed(2) + '\nStability: see assessment report') : ('水分活度 Aw: ' + aw.toFixed(2) + '\n稳定性: 见评估报告'), i18nText());
 }
 
 document.getElementById('aw').addEventListener('input', syncInput);

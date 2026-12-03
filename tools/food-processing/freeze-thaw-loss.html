@@ -265,6 +265,7 @@
 function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const w0 = num('w0'), w1 = num('w1');
   const cycles = Math.min(Math.max(1, Math.round(num('cycles'))), 1000);
   const baseLoss = num('baseLoss');
@@ -303,31 +304,34 @@ function calc(){
   else if(dripRate < 8) advice = '失水正常，可接受';
   else if(dripRate < 15) advice = '失水偏多，建议优化速冻与解冻';
   else advice = '失水严重，品质下降明显';
+  var adviceMap = {'持水性优秀，冻藏工艺良好':'Excellent water retention; good frozen-storage process','失水正常，可接受':'Normal loss; acceptable','失水偏多，建议优化速冻与解冻':'High loss; optimize quick-freezing and thawing','失水严重，品质下降明显':'Severe loss; clear quality decline'};
+  var adviceOut = en ? adviceMap[advice] : advice;
 
   let table = '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:8px;">';
-  table += '<tr style="color:var(--text-muted);"><th style="text-align:left;padding:4px;">循环</th><th>失水率</th><th>失水(g)</th><th>循环后重(g)</th></tr>';
+  table += '<tr style="color:var(--text-muted);"><th style="text-align:left;padding:4px;">' + (en?'Cycle':'循环') + '</th><th>' + (en?'Loss rate':'失水率') + '</th><th>' + (en?'Loss (g)':'失水(g)') + '</th><th>' + (en?'Weight after cycle (g)':'循环后重(g)') + '</th></tr>';
   perCycle.forEach(function(c){
-    table += '<tr><td style="padding:4px;">第' + c.n + '次</td><td style="text-align:center;">' + c.rate.toFixed(2) + '%</td><td style="text-align:center;">' + c.loss.toFixed(1) + '</td><td style="text-align:center;">' + c.after.toFixed(1) + '</td></tr>';
+    table += '<tr><td style="padding:4px;">' + (en ? 'Cycle ' + c.n : '第' + c.n + '次') + '</td><td style="text-align:center;">' + c.rate.toFixed(2) + '%</td><td style="text-align:center;">' + c.loss.toFixed(1) + '</td><td style="text-align:center;">' + c.after.toFixed(1) + '</td></tr>';
   });
   table += '</table>';
 
   const el = document.getElementById('result');
-  const __g1='<h3 style="text-align:center;margin-bottom:10px;">🧊 解冻失水报告</h3>' +
+  const __g1='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'🧊 Thawing Loss Report':'🧊 解冻失水报告') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + dripLoss.toFixed(1) + 'g</div><div class="lbl">实际汁液流失</div></div>' +
-      '<div class="stat-card"><div class="val">' + dripRate.toFixed(2) + '%</div><div class="lbl">实际失水率</div></div>' +
-      '<div class="stat-card"><div class="val">' + predictedFinalRate.toFixed(2) + '%</div><div class="lbl">' + cycles + '次循环累积预测</div></div>' +
-      '<div class="stat-card"><div class="val">' + curW.toFixed(1) + 'g</div><div class="lbl">预测最终重量</div></div>' +
+      '<div class="stat-card"><div class="val">' + dripLoss.toFixed(1) + 'g</div><div class="lbl">' + (en?'Actual drip loss':'实际汁液流失') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + dripRate.toFixed(2) + '%</div><div class="lbl">' + (en?'Actual loss rate':'实际失水率') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + predictedFinalRate.toFixed(2) + '%</div><div class="lbl">' + (en ? 'Predicted cumulative after ' + cycles + ' cycles' : cycles + '次循环累积预测') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + curW.toFixed(1) + 'g</div><div class="lbl">' + (en?'Predicted final weight':'预测最终重量') + '</div></div>' +
     '</div>' +
-    '<p style="margin-top:12px;">评估：<strong>' + advice + '</strong></p>' +
-    '<h4 style="margin-top:12px;">各循环失水推算</h4>' + table +
-    '<p style="font-size:11px;color:var(--text-muted);margin-top:6px;">预测模型假设每次循环失水率按系数递增，仅供工艺参考。</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:12px;">' + (en?'Assessment: ':'评估：') + '<strong>' + adviceOut + '</strong></p>' +
+    '<h4 style="margin-top:12px;">' + (en?'Loss estimate by cycle':'各循环失水推算') + '</h4>' + table +
+    '<p style="font-size:11px;color:var(--text-muted);margin-top:6px;">' + (en ? 'The model assumes the per-cycle loss rate increases by a factor; for process reference only.' : '预测模型假设每次循环失水率按系数递增，仅供工艺参考。') + '</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const w0 = num('w0'), w1 = num('w1');
   const dripRate = (w0 - w1) / w0 * 100;
-  const txt = '实际失水率: ' + dripRate.toFixed(2) + '%\n汁液流失: ' + (w0-w1).toFixed(1) + 'g';
+  const txt = en ? ('Actual loss rate: ' + dripRate.toFixed(2) + '%\nDrip loss: ' + (w0-w1).toFixed(1) + 'g') : ('实际失水率: ' + dripRate.toFixed(2) + '%\n汁液流失: ' + (w0-w1).toFixed(1) + 'g');
   ToolBox.copyText(txt, i18nText());
 }
 

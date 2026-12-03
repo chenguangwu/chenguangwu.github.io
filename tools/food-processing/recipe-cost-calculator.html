@@ -253,53 +253,57 @@ function addRow(){ rows.push({ name:'', price:0, qty:0, loss:0 }); render(); }
 function delRow(i){ rows.splice(i, 1); render(); calc(); }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var el = document.getElementById('result');
   var yRaw = document.getElementById('yield').value.trim();
-  if(yRaw === ''){ el.innerHTML='<p>请填写成品产量（g）后再计算。</p>'; return; }
+  if(yRaw === ''){ el.innerHTML='<p>' + (en?'Enter the finished product yield (g) before calculating.':'请填写成品产量（g）后再计算。') + '</p>'; return; }
   var yld = parseFloat(yRaw);
-  if(!isFinite(yld) || yld <= 0){ el.innerHTML='<p>成品产量须为正数（g）后再计算。</p>'; return; }
-  if(!rows.length){ el.innerHTML='<p>请先添加原料行后再计算。</p>'; return; }
+  if(!isFinite(yld) || yld <= 0){ el.innerHTML='<p>' + (en?'The product yield must be a positive number (g).':'成品产量须为正数（g）后再计算。') + '</p>'; return; }
+  if(!rows.length){ el.innerHTML='<p>' + (en?'Add ingredient rows before calculating.':'请先添加原料行后再计算。') + '</p>'; return; }
   var bad = false, detail = [];
   var total = 0, totalUse = 0, totalActual = 0;
   rows.forEach(function(r){
     var price = r.price, qty = r.qty, loss = r.loss;
     if(price == null || !(qty > 0) || loss == null || loss < 0 || loss >= 100) bad = true;
   });
-  if(bad){ el.innerHTML='<p>请填写每条原料的单价、用量与损耗（用量须大于 0）后再计算。</p>'; return; }
+  if(bad){ el.innerHTML='<p>' + (en?'Fill in the unit price, dosage and loss for every ingredient (dosage must be greater than 0) before calculating.':'请填写每条原料的单价、用量与损耗（用量须大于 0）后再计算。') + '</p>'; return; }
   rows.forEach(function(r){
     var price = +r.price || 0, qty = +r.qty || 0, loss = +r.loss || 0;
     var actual = loss < 100 ? qty / (1 - loss / 100) : qty; // 实际耗用g
     var cost = price * actual / 1000;                        // 元
     total += cost; totalUse += qty; totalActual += actual;
-    detail.push({ name:r.name || '未命名', price:price, qty:qty, loss:loss, actual:actual, cost:cost });
+    var nameMap = {'面粉':'Flour','白砂糖':'White sugar','黄油':'Butter','鸡蛋':'Egg'};
+    var nameOut = en ? (nameMap[r.name] || r.name || 'Unnamed') : (r.name || '未命名');
+    detail.push({ name:nameOut, price:price, qty:qty, loss:loss, actual:actual, cost:cost });
   });
 
-  var html = '<h3 style="text-align:center;margin-bottom:10px;">💰 配方成本报告</h3>';
+  var html = '<h3 style="text-align:center;margin-bottom:10px;">' + (en?'💰 Recipe Cost Report':'💰 配方成本报告') + '</h3>';
   html += '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">¥' + total.toFixed(2) + '</div><div class="lbl">总成本</div></div>';
-  html += '<div class="stat-card"><div class="val">' + totalUse.toFixed(0) + 'g</div><div class="lbl">配方总用量</div></div>';
-  html += '<div class="stat-card"><div class="val">' + totalActual.toFixed(0) + 'g</div><div class="lbl">实际耗用</div></div>';
-  html += '<div class="stat-card"><div class="val">' + (yld > 0 ? '¥' + (total / yld * 1000).toFixed(3) : '-') + '</div><div class="lbl">每kg成本</div></div>';
+  html += '<div class="stat-card"><div class="val">¥' + total.toFixed(2) + '</div><div class="lbl">' + (en?'Total cost':'总成本') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + totalUse.toFixed(0) + 'g</div><div class="lbl">' + (en?'Total recipe dosage':'配方总用量') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + totalActual.toFixed(0) + 'g</div><div class="lbl">' + (en?'Actual consumption':'实际耗用') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (yld > 0 ? '¥' + (total / yld * 1000).toFixed(3) : '-') + '</div><div class="lbl">' + (en?'Cost per kg':'每kg成本') + '</div></div>';
   html += '</div>';
 
   html += '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:12px;">';
-  html += '<tr style="color:var(--text-muted);"><th style="text-align:left;padding:4px;">原料</th><th>单价</th><th>用量</th><th>损耗</th><th>实耗</th><th>成本</th></tr>';
+  html += '<tr style="color:var(--text-muted);"><th style="text-align:left;padding:4px;">' + (en?'Ingredient':'原料') + '</th><th>' + (en?'Unit price':'单价') + '</th><th>' + (en?'Dosage':'用量') + '</th><th>' + (en?'Loss':'损耗') + '</th><th>' + (en?'Actual use':'实耗') + '</th><th>' + (en?'Cost':'成本') + '</th></tr>';
   detail.forEach(function(d){
     html += '<tr><td style="padding:4px;">' + esc(d.name) + '</td><td style="text-align:center;">¥' + d.price.toFixed(1) + '</td><td style="text-align:center;">' + d.qty + 'g</td><td style="text-align:center;">' + d.loss + '%</td><td style="text-align:center;">' + d.actual.toFixed(1) + 'g</td><td style="text-align:center;">¥' + d.cost.toFixed(2) + '</td></tr>';
   });
-  html += '<tr style="font-weight:bold;border-top:1px solid var(--border-color);"><td style="padding:4px;">合计</td><td></td><td style="text-align:center;">' + totalUse.toFixed(0) + 'g</td><td></td><td style="text-align:center;">' + totalActual.toFixed(0) + 'g</td><td style="text-align:center;">¥' + total.toFixed(2) + '</td></tr>';
+  html += '<tr style="font-weight:bold;border-top:1px solid var(--border-color);"><td style="padding:4px;">' + (en?'Total':'合计') + '</td><td></td><td style="text-align:center;">' + totalUse.toFixed(0) + 'g</td><td></td><td style="text-align:center;">' + totalActual.toFixed(0) + 'g</td><td style="text-align:center;">¥' + total.toFixed(2) + '</td></tr>';
   html += '</table>';
 
   if(yld > 0){
-    html += '<p style="margin-top:10px;">按产量 ' + yld + 'g 计：每克成本 ¥' + (total / yld).toFixed(4) + '，每100g ¥' + (total / yld * 100).toFixed(2) + '。</p>';
+    html += '<p style="margin-top:10px;">' + (en ? 'Based on a yield of ' + yld + ' g: cost per g ¥' + (total / yld).toFixed(4) + ', per 100 g ¥' + (total / yld * 100).toFixed(2) + '.' : '按产量 ' + yld + 'g 计：每克成本 ¥' + (total / yld).toFixed(4) + '，每100g ¥' + (total / yld * 100).toFixed(2) + '。') + '</p>';
   }
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var yld = parseFloat(document.getElementById('yield').value) || 0;
-  var txt = '配方总成本: ¥' + (function(){ var t=0; rows.forEach(function(r){ var a=(+r.loss||0)<100?(+r.qty||0)/(1-(+r.loss||0)/100):(+r.qty||0); t+=(+r.price||0)*a/1000; }); return t.toFixed(2); })();
-  if(yld > 0) txt += '\n每kg成本: ¥' + ((function(){ var t=0; rows.forEach(function(r){ var a=(+r.loss||0)<100?(+r.qty||0)/(1-(+r.loss||0)/100):(+r.qty||0); t+=(+r.price||0)*a/1000; }); return t/yld*1000; })()).toFixed(3);
+  var txt = (en?'Recipe total cost: ¥':'配方总成本: ¥') + (function(){ var t=0; rows.forEach(function(r){ var a=(+r.loss||0)<100?(+r.qty||0)/(1-(+r.loss||0)/100):(+r.qty||0); t+=(+r.price||0)*a/1000; }); return t.toFixed(2); })();
+  if(yld > 0) txt += (en?'\nCost per kg: ¥':'\n每kg成本: ¥') + ((function(){ var t=0; rows.forEach(function(r){ var a=(+r.loss||0)<100?(+r.qty||0)/(1-(+r.loss||0)/100):(+r.qty||0); t+=(+r.price||0)*a/1000; }); return t/yld*1000; })()).toFixed(3);
   ToolBox.copyText(txt, i18nText('toast.msg544'));
 }
 

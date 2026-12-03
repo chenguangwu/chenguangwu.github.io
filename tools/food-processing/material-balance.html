@@ -280,16 +280,17 @@ function delIn(i){ ins.splice(i,1); renderIn(); calc(); }
 function delOut(i){ outs.splice(i,1); renderOut(); calc(); }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var el = document.getElementById('result');
   if(!ins.length && !outs.length){
-    el.innerHTML='<p style="color:var(--text-muted);">请至少添加一条投入与一条产出后再核算。</p>';
+    el.innerHTML='<p style="color:var(--text-muted);">' + (en?'Add at least one input and one output before calculating.':'请至少添加一条投入与一条产出后再核算。') + '</p>';
     return;
   }
   var totalIn = 0, totalOut = 0, missing = false;
   ins.forEach(function(r){ if(!(r.qty > 0)) missing=true; else totalIn += +r.qty; });
   outs.forEach(function(r){ if(!(r.qty > 0)) missing=true; else totalOut += +r.qty; });
   if(missing || !(totalIn > 0) || !(totalOut > 0)){
-    el.innerHTML='<p style="color:var(--text-muted);">请填写完整的投入与产出重量（均须大于 0）后再计算。</p>';
+    el.innerHTML='<p style="color:var(--text-muted);">' + (en?'Complete the input and output weights (both must be greater than 0) before calculating.':'请填写完整的投入与产出重量（均须大于 0）后再计算。') + '</p>';
     return;
   }
 
@@ -298,16 +299,18 @@ function calc(){
   var yieldRate = totalIn > 0 ? totalOut / totalIn * 100 : 0;
 
   var balance = Math.abs(loss) < (totalIn * 0.001) ? '✅ 平衡（损耗合理）' : (loss > 0 ? '⚠️ 投入>产出，存在损耗' : '⚠️ 产出>投入，请检查计量');
+  var balanceMap = {'✅ 平衡（损耗合理）':'✅ Balanced (reasonable loss)','⚠️ 投入>产出，存在损耗':'⚠️ Input > Output, some loss','⚠️ 产出>投入，请检查计量':'⚠️ Output > Input, check measurement'};
+  var balanceOut = en ? balanceMap[balance] : balance;
 
-  const __g3='<h3 style="text-align:center;margin-bottom:10px;">⚖️ 物料平衡报告</h3>' +
+  const __g3='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'⚖️ Material Balance Report':'⚖️ 物料平衡报告') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + totalIn.toFixed(2) + '</div><div class="lbl">总投入</div></div>' +
-      '<div class="stat-card"><div class="val">' + totalOut.toFixed(2) + '</div><div class="lbl">总产出</div></div>' +
-      '<div class="stat-card"><div class="val">' + loss.toFixed(2) + '</div><div class="lbl">损耗</div></div>' +
-      '<div class="stat-card"><div class="val">' + yieldRate.toFixed(1) + '%</div><div class="lbl">得率</div></div>' +
+      '<div class="stat-card"><div class="val">' + totalIn.toFixed(2) + '</div><div class="lbl">' + (en?'Total input':'总投入') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + totalOut.toFixed(2) + '</div><div class="lbl">' + (en?'Total output':'总产出') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + loss.toFixed(2) + '</div><div class="lbl">' + (en?'Loss':'损耗') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + yieldRate.toFixed(1) + '%</div><div class="lbl">' + (en?'Yield':'得率') + '</div></div>' +
     '</div>' +
-    '<p style="margin-top:12px;">损耗率：' + lossRate.toFixed(2) + '%　|　得率：' + yieldRate.toFixed(2) + '%</p>' +
-    '<p>评估：<strong>' + balance + '</strong></p>';el.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:12px;">' + (en ? 'Loss rate: ' + lossRate.toFixed(2) + '%  |  Yield: ' + yieldRate.toFixed(2) + '%' : '损耗率：' + lossRate.toFixed(2) + '%　|　得率：' + yieldRate.toFixed(2) + '%') + '</p>' +
+    '<p>' + (en?'Assessment: ':'评估：') + '<strong>' + balanceOut + '</strong></p>';el.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
 function applyMbPreset(kind){
@@ -320,9 +323,10 @@ function applyMbPreset(kind){
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var ti=0,to=0,bad=false; ins.forEach(function(r){if(!(r.qty>0))bad=true;else ti+=+r.qty;}); outs.forEach(function(r){if(!(r.qty>0))bad=true;else to+=+r.qty;});
   if(bad||!(ti>0)||!(to>0)){ ToolBox.showToast('请先填写完整的投入与产出重量（均须大于 0）','warning'); return; }
-  ToolBox.copyText('总投入: ' + ti.toFixed(2) + '\n总产出: ' + to.toFixed(2) + '\n损耗: ' + (ti-to).toFixed(2) + '\n得率: ' + (ti>0?to/ti*100:0).toFixed(1) + '%', i18nText('toast.msg544'));
+  ToolBox.copyText(en ? ('Total input: ' + ti.toFixed(2) + '\nTotal output: ' + to.toFixed(2) + '\nLoss: ' + (ti-to).toFixed(2) + '\nYield: ' + (ti>0?to/ti*100:0).toFixed(1) + '%') : ('总投入: ' + ti.toFixed(2) + '\n总产出: ' + to.toFixed(2) + '\n损耗: ' + (ti-to).toFixed(2) + '\n得率: ' + (ti>0?to/ti*100:0).toFixed(1) + '%'), i18nText('toast.msg544'));
 }
 
 renderIn();
