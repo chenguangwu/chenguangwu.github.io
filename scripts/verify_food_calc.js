@@ -1102,10 +1102,10 @@ const CASES = [
 {
   slug: "food/food-calorie-counter",
   clicks: [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===0;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===1;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
   ],
   expect: ["FCSAVE OK"],
-  ref: "第12批·本地保存失败不谎报成功：monkey-patch setItem 抛错后 addFood 回滚内存记录（meals 仍为空），saveMeals 回读校验并返回 false；源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后仍提示添加成功，刷新即丢。"
+  ref: "第12批·本地保存失败不谎报成功：monkey-patch setItem 抛错后 addFood 保留本次记录在内存（meals 长度 1，可继续导出备份），saveMeals 回读校验并返回 false；源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后仍提示添加成功，刷新即丢。"
 },
 {
   slug: "food/convert-ratio-seasoning",
