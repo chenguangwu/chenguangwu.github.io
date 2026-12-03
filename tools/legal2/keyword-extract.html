@@ -243,6 +243,7 @@
 </div>
 
 <script>
+var SAMPLE_EN = 'Plaintiff Zhang San filed suit against defendant Li Si over a sales contract. On 2024-03-15 the court accepted the case. The parties signed the contract on 2023-10-01 for electronic equipment worth CNY 500,000. Defendant failed to pay by 2023-12-31, which constitutes breach. Under Article 577 of the Civil Code, plaintiff claims CNY 500,000 plus CNY 50,000 in liquidated damages. The court ruled that defendant Li Si must pay within 10 days; either party may appeal within 15 days after service of the judgment.';
 var SAMPLE = '原告张三与被告李四买卖合同纠纷一案，本院于2024年3月15日立案受理。原告诉称，2023年10月1日双方签订《产品购销合同》，约定被告向原告购买电子设备一批，总价款人民币50万元。合同约定被告应于2023年12月31日前付清全款，逾期按日万分之五支付违约金。被告至今未支付货款，构成违约。根据《中华人民共和国民法典》第五百七十七条、第五百八十五条规定，请求法院判令：1.被告支付货款50万元；2.被告支付违约金5万元；3.本案诉讼费由被告承担。被告辩称，货物存在质量问题，原告应当承担违约责任。经审理，本院认为，被告未提供充分证据证明质量问题的主张，判决如下：被告李四于本判决生效之日起十日内支付原告张三货款50万元及违约金5万元。如不服本判决，可在判决书送达之日起十五日内向上一级人民法院提起上诉。';
 
 var LEGAL_TERMS = [
@@ -255,9 +256,10 @@ var LEGAL_TERMS = [
   '民法典','刑法','行政法','公司法','劳动法','合同法','商标法','专利法','著作权法',
   '十日内','十五日内','三十日内','六十日内','九十日内','生效','送达','提起'
 ];
+var LEGAL_TERMS_EN = ['plaintiff','defendant','appellant','appellee','applicant','respondent','third party','lessor','lessee','buyer','seller','principal','agent','guarantor','litigation','lawsuit','appeal','retrial','withdraw','counterclaim','jurisdiction','filing','acceptance','trial','judgment','ruling','mediation','settlement','arbitration','breach','liquidated damages','termination','invalid','rescission','performance','compensation','damages','loss','infringement','fault','liability','obligation','right','contract','agreement','consideration','price','deposit','advance payment','mortgage','pledge','guarantee','lien','evidence','burden of proof','cross-examination','authentication','appraisal','inspection','preservation','enforcement','seizure','attachment','freezing','Civil Code','Criminal Law','Company Law','Labor Law','Contract Law','Trademark Law','Patent Law','Copyright Law','effective','served'];
 
 function loadSample(){
-  document.getElementById('docInput').value = SAMPLE;
+  document.getElementById('docInput').value = (typeof __lgEn==='function'&&__lgEn())?SAMPLE_EN:SAMPLE;
   extract();
 }
 function clearAll(){
@@ -266,7 +268,10 @@ function clearAll(){
   ToolBox.showToast(i18nText(),'info');
 }
 
+function __lgEn(){var en=false;try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}if(!en)en=/^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));return en;}
+function __lgTr(h){if(!__lgEn())return h;var p=[["文书字数", "Document characters"], ["提取关键词", "Keywords extracted"], ["法律术语", "Legal terms"], ["当事人", "Parties"], ["法条引用", "Statutory citations"], ["法律术语（按出现频次）", "Legal terms (by frequency)"], ["高频词 Top ", "Top keywords "], [" 次", " times"], ["未提取到关键词，请尝试调整提取选项或输入更长的文书内容", "No keywords extracted; adjust the extraction options or enter a longer document."], ["共提取 ", "Extracted "], [" 个关键词。本结果基于规则匹配，仅供文书检索辅助，不替代专业法律分析。", " keywords. This result is based on rule matching for document retrieval assistance only and does not replace professional legal analysis."], ["日期", "Dates"], ["金额", "Amounts"]].slice().sort(function(a,b){return String(b[0]).length-String(a[0]).length;});for(var i=0;i<p.length;i++){h=String(h).split(p[i][0]).join(p[i][1]);}return h;}
 function extract(){
+  var EN=__lgEn();
   var text = document.getElementById('docInput').value;
   if(!text.trim()){
     ToolBox.showToast(i18nText('toast.msg802'),'error');
@@ -284,7 +289,14 @@ function extract(){
   var used = {}; // 去重记录
 
   // 1. 法律术语
-  if(extLegal){
+  if(extLegal && EN){
+    var lowText=text.toLowerCase();
+    LEGAL_TERMS_EN.forEach(function(term){
+      var count=lowText.split(term).length-1;
+      if(count>0){ results.legal.push({term:term.charAt(0).toUpperCase()+term.slice(1), count:count}); }
+    });
+    results.legal.sort(function(a,b){ return b.count - a.count; });
+  } else if(extLegal){
     LEGAL_TERMS.forEach(function(term){
       var idx = text.indexOf(term);
       if(idx >= 0 && !used['l_'+term]){
@@ -320,7 +332,10 @@ function extract(){
 
   // 3. 金额
   if(extMoney){
-    var moneyPatterns = [
+    var moneyPatterns = EN ? [
+      /((?:CNY|USD|EUR|HKD|GBP)\s*[\d,]+)/g,
+      /(¥\s*[\d,]+)/g
+    ] : [
       /(人民币[\d,，.]+(?:万元|元|万|圆))/g,
       /([\d,，.]+万元)/g,
       /([\d,，.]+元)/g,
@@ -341,7 +356,9 @@ function extract(){
 
   // 4. 当事人
   if(extParty){
-    var partyPatterns = [
+    var partyPatterns = EN ? [
+      /(?:[Pp]laintiff|[Dd]efendant|[Aa]ppellant|[Rr]espondent|[Aa]pplicant)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/g
+    ] : [
       /(?:原告|上诉人|申请人|甲方|买受人|出租人|委托人|原审原告)[（(]([^）)]+)[）)]/g,
       /(?:原告|上诉人|申请人|甲方|买受人|出租人|委托人|原审原告)\s*([^\s,，。、；:：]{2,6})/g,
       /(?:被告|被上诉人|被申请人|乙方|出卖人|承租人|受托人|原审被告)[（(]([^）)]+)[）)]/g,
@@ -363,7 +380,9 @@ function extract(){
 
   // 5. 法条引用
   if(extLaw){
-    var lawPatterns = [
+    var lawPatterns = EN ? [
+      /(Article\s+\d+(?:\([^)]*\))?\s+of\s+the\s+[A-Za-z ]+)/g
+    ] : [
       /(《[^》]+》第[一二三四五六七八九十百千零0-9]+条(?:之[一二三四五六七八九十])?)/g,
       /(《[^》]+》)/g,
       /(第[一二三四五六七八九十百千零0-9]+条(?:之[一二三四五六七八九十])?)/g
@@ -380,8 +399,16 @@ function extract(){
     });
   }
 
-  // 6. 高频词（2-4字）
-  if(extKeyword){
+  // 6. 高频词
+  if(extKeyword && EN){
+    var stopEn={'the':1,'and':1,'that':1,'with':1,'from':1,'this':1,'which':1,'must':1,'will':1,'shall':1,'have':1,'been':1,'were':1,'their':1,'there':1,'after':1,'before':1,'under':1,'over':1,'into':1,'within':1,'plus':1,'case':1,'court':1,'party':1,'parties':1};
+    var freqEn={};
+    (text.toLowerCase().match(/[a-z]{4,}/g)||[]).forEach(function(w){ if(!stopEn[w]) freqEn[w]=(freqEn[w]||0)+1; });
+    var arrEn=[];
+    Object.keys(freqEn).forEach(function(w){ if(freqEn[w]>=2) arrEn.push({word:w.charAt(0).toUpperCase()+w.slice(1), count:freqEn[w]}); });
+    arrEn.sort(function(a,b){ return b.count-a.count; });
+    results.keywords=arrEn.slice(0,20);
+  } else if(extKeyword){
     var freq = {};
     // 简单的2-4字滑动窗口，过滤单字和常见虚词
     var stopWords = ['的','了','和','与','或','在','为',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"),'对','由','从','向','以','于','及','其','之','此','该','本','一','二','三','个','等','并','但','且','而','则','即','已','将','被','把','向','给','到','上','下','中','内','外','前','后','可','应','按','照','据','依','根据','关于','对于','由于','至于','如果','虽然','但是','因为','所以','并且','或者','以及','如下','以下','以上','上述','该院','本院','法院','人民','共和国','中华'];
@@ -498,7 +525,7 @@ function extract(){
   html += '<div class="tip-box tip-info" style="margin-top:16px;">共提取 '+totalKeywords+' 个关键词。本结果基于规则匹配，仅供文书检索辅助，不替代专业法律分析。</div>';
 
   var el = document.getElementById('result');
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__lgTr(__h0);
   el.style.display='block';
   el.dataset.copyValue = '法律关键词提取结果\n' + 
     '法律术语: ' + results.legal.map(function(i){return i.term;}).join(', ') + '\n' +
