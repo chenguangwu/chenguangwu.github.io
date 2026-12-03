@@ -333,66 +333,69 @@ function scSave(a){
   try{ localStorage.setItem(SC_KEY, JSON.stringify(a)); }catch(e){}
 }
 function scRender(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var box=document.getElementById('logBox');
   if(!box) return;
   var a=scLog();
-  if(!a.length){ box.innerHTML='<div class="scene-card"><p>暂无记录。完成保养后点击上方按钮即可留下日志。</p></div>'; return; }
-  var s='<div class="scene-card"><h4>历史日志（'+a.length+' 条）</h4>';
+  if(!a.length){ box.innerHTML='<div class="scene-card"><p>'+(en?'No records yet. Click the button above after completing maintenance to log an entry.':'暂无记录。完成保养后点击上方按钮即可留下日志。')+'</p></div>'; return; }
+  var s='<div class="scene-card"><h4>'+(en?'History log (':'历史日志（')+a.length+(en?' entries)':' 条）')+'</h4>';
   for(var i=0;i<a.length;i++){
     var r=a[i];
-    s+='<p>· '+r.d+' | '+fmtLocal(r.km,0)+' km | '+r.items+'</p>';
+    s+='<p>· '+r.d+' | '+fmtLocal(r.km,0)+' km | '+(en?(r.itemsEn||r.items):r.items)+'</p>';
   }
   s+='</div>';
   const __g2=s;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function scRecord(){
-  var picked=[];
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
+  var picked=[], pickedEn=[];
   var boxes=document.querySelectorAll('.sc-pick:checked');
-  for(var i=0;i<boxes.length;i++) picked.push(boxes[i].value);
+  for(var i=0;i<boxes.length;i++){ picked.push(boxes[i].value); var lbl=boxes[i].closest('label'); pickedEn.push(lbl?lbl.textContent.trim():boxes[i].value); }
   if(!picked.length){
     var b0=document.getElementById('logTip');
-    if(b0)b0.innerHTML='<div class="tip-warn">⚠️ 未勾选任何实际完成项目，本次不写入记录。</div>';
+    if(b0)b0.innerHTML='<div class="tip-warn">⚠️ '+(en?'No completed item checked; nothing recorded this time.':'未勾选任何实际完成项目，本次不写入记录。')+'</div>';
     return;
   }
   var km=val('km');
   var now=new Date();
   var ds=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2)+'-'+('0'+now.getDate()).slice(-2);
   var a=scLog();
-  a.unshift({d:ds, km:km, items:picked.join('、')});
+  a.unshift({d:ds, km:km, items:picked.join('、'), itemsEn:pickedEn.join(', ')});
   if(a.length>20) a=a.slice(0,20);
   scSave(a); scRender();
   var b=document.getElementById('logTip');
-  if(b) b.innerHTML='<div class="tip-info">✅ 已记录 '+ds+' · '+fmtLocal(km,0)+' km · '+picked.join('、')+'</div>';
+  if(b) b.innerHTML='<div class="tip-info">✅ '+(en?'Recorded ':'已记录 ')+ds+' · '+fmtLocal(km,0)+' km · '+(en?pickedEn.join(', '):picked.join('、'))+'</div>';
 }
 
 function scItems(oilIv, cond){
   var raw=[
-    ['机油 + 机滤', oilIv, 12, cond],
-    ['空气滤芯', 15000, 12, cond*0.8+0.2],
-    ['空调滤芯', 15000, 12, cond*0.8+0.2],
-    ['汽油滤芯', 35000, 24, cond*0.8+0.2],
-    ['刹车油', 40000, 24, cond*0.8+0.2],
-    ['防冻液', 60000, 48, cond*0.9+0.1],
-    ['火花塞', 45000, 0, cond*0.8+0.2],
-    ['变速箱油', 70000, 48, cond*0.8+0.2],
-    ['正时皮带', 80000, 60, 1.0]
+    ['机油 + 机滤','Engine oil + filter', oilIv, 12, cond],
+    ['空气滤芯','Air filter', 15000, 12, cond*0.8+0.2],
+    ['空调滤芯','Cabin filter', 15000, 12, cond*0.8+0.2],
+    ['汽油滤芯','Fuel filter', 35000, 24, cond*0.8+0.2],
+    ['刹车油','Brake fluid', 40000, 24, cond*0.8+0.2],
+    ['防冻液','Coolant', 60000, 48, cond*0.9+0.1],
+    ['火花塞','Spark plugs', 45000, 0, cond*0.8+0.2],
+    ['变速箱油','Transmission fluid', 70000, 48, cond*0.8+0.2],
+    ['正时皮带','Timing belt', 80000, 60, 1.0]
   ];
   var km=val('km'), last=val('last'), out=[];
   for(var i=0;i<raw.length;i++){
-    var cyc=raw[i][1]*raw[i][3];
+    var cyc=raw[i][2]*raw[i][4];
     if(cyc<1000) cyc=1000;
     var anchor=last>0?last:0;
     var since=km-anchor;
     // SCHEDCLR：超过一个周期后不回滚到下一周期；展示最早未完成的到期点
     var next=(since>cyc)?anchor+cyc:anchor+Math.max(1,Math.ceil(since/cyc))*cyc;
-    out.push({name:raw[i][0], cyc:cyc, monBase:raw[i][2], next:next, left:next-km});
+    out.push({name:raw[i][0], nameEn:raw[i][1], cyc:cyc, monBase:raw[i][3], next:next, left:next-km});
   }
   return out;
 }
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['km','last','kmM','ahead'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the required inputs':'请填写必要的输入参数后再计算')+'</p>';return;}
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -400,71 +403,73 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var oilIv=val('oil'), cond=val('cond');
   var lastDate=str('lastDate');
   if(!isFinite(km)||!isFinite(last)||!isFinite(kmM)||!isFinite(ahead)||!isFinite(oilIv)||!isFinite(cond)||km<0||last<0||last>km||kmM<0||ahead<0||oilIv<=0||cond<=0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请检查输入：上次保养里程不得大于当前里程，里程/月均/提前量不得为负，机油周期与工况系数须为正数</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Check inputs: last maintenance mileage cannot exceed current mileage; mileage/monthly average/ahead amount cannot be negative; oil interval and condition factor must be positive.':'请检查输入：上次保养里程不得大于当前里程，里程/月均/提前量不得为负，机油周期与工况系数须为正数')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var sinceKm=km-last;
   var elapsedMon=null;
   if(lastDate){var ld=new Date(lastDate+'T00:00:00');var now=new Date();now.setHours(0,0,0,0);
-    if(isNaN(ld.getTime())){R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">上次保养日期无效，请重新选择</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
-    if(ld>now){R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">上次保养日期不能晚于今天，请核对记录</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
+    if(isNaN(ld.getTime())){R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Last maintenance date is invalid, please reselect':'上次保养日期无效，请重新选择')+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
+    if(ld>now){R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Last maintenance date cannot be later than today, please check the record':'上次保养日期不能晚于今天，请核对记录')+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
     elapsedMon=(now.getFullYear()-ld.getFullYear())*12+(now.getMonth()-ld.getMonth())-(now.getDate()<ld.getDate()?1:0);elapsedMon=Math.max(0,elapsedMon);
   }
   var ITEMS=scItems(oilIv,cond);
+  var enName=function(zh){for(var k=0;k<ITEMS.length;k++){if(ITEMS[k].name===zh)return ITEMS[k].nameEn;}return zh;};
   var overdue=[], soon=[], ok=[];
   var rows='';
   for(var i=0;i<ITEMS.length;i++){
     var o=ITEMS[i], left=o.left;
     var timeLeft=(elapsedMon!==null&&o.monBase>0)?(o.monBase-elapsedMon):Infinity;
     var st, col;
-    if((left<=0&&sinceKm>o.cyc)||timeLeft<=0){ st='已逾期'; col='#B91C1C'; overdue.push(o.name); }
-    else if(left<=0){ st='已到期'; col='#B91C1C'; overdue.push(o.name); }
-    else if(left<=ahead){ st='即将到期'; col='#d97706'; soon.push(o.name); }
-    else { st='正常'; col='#065F46'; ok.push(o.name); }
+    if((left<=0&&sinceKm>o.cyc)||timeLeft<=0){ st=en?'Overdue':'已逾期'; col='#B91C1C'; overdue.push(o.name); }
+    else if(left<=0){ st=en?'Due':'已到期'; col='#B91C1C'; overdue.push(o.name); }
+    else if(left<=ahead){ st=en?'Due soon':'即将到期'; col='#d97706'; soon.push(o.name); }
+    else { st=en?'Normal':'正常'; col='#065F46'; ok.push(o.name); }
     var lm=kmM>0?left/kmM:Infinity;
-    var pick=(st==='已逾期'||st==='已到期'||st==='即将到期');
-    rows+='<tr><td style="padding:5px 8px;"><label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="sc-pick" value="'+o.name+'" '+(pick?'checked':'')+'> '+o.name+'</label></td>'
+    var pick=(st==='已逾期'||st==='已到期'||st==='即将到期'||st==='Overdue'||st==='Due'||st==='Due soon');
+    var nm=en?o.nameEn:o.name;
+    rows+='<tr><td style="padding:5px 8px;"><label style="display:flex;gap:6px;align-items:center;"><input type="checkbox" class="sc-pick" value="'+o.name+'" '+(pick?'checked':'')+'> '+nm+'</label></td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(o.cyc,0)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(o.next,0)+'</td>'
       +'<td style="padding:5px 8px;color:'+col+';">'+fmtLocal(left,0)+'</td>'
       +'<td style="padding:5px 8px;">'+(isFinite(lm)&&lm>=0?fmtLocal(lm,1):'—')+'</td>'
-      +'<td style="padding:5px 8px;">'+(elapsedMon===null?'未填日期':(o.monBase>0?(timeLeft>0?fmtLocal(timeLeft,0)+' 个月':'已超 '+fmtLocal(-timeLeft,0)+' 个月'):'—'))+'</td>'
+      +'<td style="padding:5px 8px;">'+(elapsedMon===null?(en?'No date filled':'未填日期'):(o.monBase>0?(timeLeft>0?fmtLocal(timeLeft,0)+(en?' months':' 个月'):(en?'Overdue by ':'已超 ')+fmtLocal(-timeLeft,0)+(en?' months':' 个月')):'—'))+'</td>'
       +'<td style="padding:5px 8px;color:'+col+';">'+st+'</td></tr>';
   }
 
   const __g4='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">已逾期</div><div class="result-value">'+overdue.length+' 项</div></div>'
-    +'<div class="result-item"><div class="result-label">即将到期</div><div class="result-value">'+soon.length+' 项</div></div>'
-    +'<div class="result-item"><div class="result-label">状态正常</div><div class="result-value">'+ok.length+' 项</div></div>'
-    +'<div class="result-item"><div class="result-label">距上次保养</div><div class="result-value">'+fmtLocal(sinceKm,0)+' km</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Overdue':'已逾期')+'</div><div class="result-value">'+overdue.length+(en?' items':' 项')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Due soon':'即将到期')+'</div><div class="result-value">'+soon.length+(en?' items':' 项')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Status normal':'状态正常')+'</div><div class="result-value">'+ok.length+(en?' items':' 项')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Since last maintenance':'距上次保养')+'</div><div class="result-value">'+fmtLocal(sinceKm,0)+' km</div></div>'
     +'</div>';R.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
   const __g5='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>本次建议施工</h4><p>'+(overdue.length+soon.length?overdue.concat(soon).join('、'):'暂无需进店')+'</p><p>合并一次施工可省工时</p></div>'
-    +'<div class="dist-card"><h4>机油实际周期</h4><p>'+fmtLocal(oilIv*cond,0)+' km</p><p>基准 '+fmtLocal(oilIv,0)+' km × 工况 '+fmtLocal(cond,2)+'</p></div>'
-    +'<div class="dist-card"><h4>最短剩余</h4><p>'+fmtLocal(Math.min.apply(null,ITEMS.map(function(x){return x.left;})),0)+' km</p><p>按提前量 '+fmtLocal(ahead,0)+' km 预警</p></div>'
-    +'<div class="dist-card"><h4>里程折算</h4><p>'+(kmM>0?fmtLocal(kmM/30.44,1)+' km/天':'—')+'</p><p>月均 '+fmtLocal(kmM,0)+' km</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Recommended work this visit':'本次建议施工')+'</h4><p>'+(overdue.length+soon.length?overdue.concat(soon).join(en?', ':'、'):(en?'Nothing due yet':'暂无需进店'))+'</p><p>'+(en?'Combining into one visit saves labor':'合并一次施工可省工时')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Actual oil interval':'机油实际周期')+'</h4><p>'+fmtLocal(oilIv*cond,0)+' km</p><p>'+(en?'Baseline ':'基准 ')+fmtLocal(oilIv,0)+' km × '+(en?'condition ':'工况 ')+fmtLocal(cond,2)+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Shortest remaining':'最短剩余')+'</h4><p>'+fmtLocal(Math.min.apply(null,ITEMS.map(function(x){return x.left;})),0)+' km</p><p>'+(en?'Warn ahead by ':'按提前量 ')+fmtLocal(ahead,0)+' km'+(en?'':' 预警')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Mileage conversion':'里程折算')+'</h4><p>'+(kmM>0?fmtLocal(kmM/30.44,1)+(en?' km/day':' km/天'):'—')+'</p><p>'+(en?'Monthly avg ':'月均 ')+fmtLocal(kmM,0)+' km</p></div>'
     +'</div>';G.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
-  const __g6='<div class="formula-title">📐 排程口径</div> <div class="formula-eq">剩余寿命（月）= 剩余量 ÷ 月均消耗量；自上次保养已行驶 = 当前里程 − 上次里程</div>'
-    +'<div class="formula-line">实际周期 = 基准周期 × 工况系数（严苛工况 0.8）</div>'
-    +'<div class="formula-line">下次到期里程：未超一个周期时按上次实际里程 + 下一周期；超过一个周期仍显示最早未完成的到期点，不回滚</div>'
-    +'<div class="formula-line">剩余里程 = 下次到期里程 − 当前里程；剩余月数 = 剩余里程 ÷ 月均里程</div>'
+  const __g6='<div class="formula-title">'+(en?'📐 Scheduling basis':'📐 排程口径')+'</div> <div class="formula-eq">'+(en?'Remaining life (months) = remaining amount ÷ monthly consumption; distance since last maintenance = current mileage − last mileage':'剩余寿命（月）= 剩余量 ÷ 月均消耗量；自上次保养已行驶 = 当前里程 − 上次里程')+'</div>'
+    +'<div class="formula-line">'+(en?'Actual interval = baseline interval × condition factor (severe condition 0.8)':'实际周期 = 基准周期 × 工况系数（严苛工况 0.8）')+'</div>'
+    +'<div class="formula-line">'+(en?'Next due mileage: within one cycle, last actual mileage + next cycle; beyond one cycle the earliest unfinished due point is shown, no rollback':'下次到期里程：未超一个周期时按上次实际里程 + 下一周期；超过一个周期仍显示最早未完成的到期点，不回滚')+'</div>'
+    +'<div class="formula-line">'+(en?'Remaining mileage = next due mileage − current mileage; remaining months = remaining mileage ÷ monthly mileage':'剩余里程 = 下次到期里程 − 当前里程；剩余月数 = 剩余里程 ÷ 月均里程')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">项目</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">实际周期</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">下次到期</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">剩余 (km)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">剩余 (月)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Item':'项目')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Actual interval':'实际周期')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Next due':'下次到期')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Remaining (km)':'剩余 (km)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Remaining (months)':'剩余 (月)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Status':'状态')+'</th></tr>'
     +rows+'</table>'
-    +'<div style="margin-top:10px;"><button type="button" onclick="scRecord()" style="padding:8px 14px;border:0;border-radius:10px;background:#0369a1;color:#fff;cursor:pointer;font-size:13px;">记录本次保养完成</button></div>'
+    +'<div style="margin-top:10px;"><button type="button" onclick="scRecord()" style="padding:8px 14px;border:0;border-radius:10px;background:#0369a1;color:#fff;cursor:pointer;font-size:13px;">'+(en?'Log this maintenance as done':'记录本次保养完成')+'</button></div>'
     +'<div id="logTip"></div>';F.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(overdue.length) ad+='<div class="tip-bad">⛔ 已逾期 '+overdue.length+' 项：'+overdue.join('、')+'，应尽快安排施工，逾期过久会加速磨损并影响质保。</div>';
-  if(soon.length) ad+='<div class="tip-warn">⚠️ 即将到期 '+soon.length+' 项：'+soon.join('、')+'，建议并入同一次进店施工以减少工时。</div>';
-  if(!overdue.length&&!soon.length) ad+='<div class="tip-info">✅ 全部项目状态正常，最近一项尚有 '+fmtLocal(Math.min.apply(null,ITEMS.map(function(x){return x.left;})),0)+' km 到期，无需提前保养。</div>';
+  if(overdue.length) ad+='<div class="tip-bad">⛔ '+(en?'Overdue ':'已逾期 ')+overdue.length+(en?' items: ':' 项：')+overdue.map(enName).join(en?', ':'、')+(en?', arrange work soon; prolonged over-acceleration accelerates wear and affects warranty.':'，应尽快安排施工，逾期过久会加速磨损并影响质保。')+'</div>';
+  if(soon.length) ad+='<div class="tip-warn">⚠️ '+(en?'Due soon ':'即将到期 ')+soon.length+(en?' items: ':' 项：')+soon.map(enName).join(en?', ':'、')+(en?', bundle into the same visit to reduce labor.':'，建议并入同一次进店施工以减少工时。')+'</div>';
+  if(!overdue.length&&!soon.length) ad+='<div class="tip-info">✅ '+(en?'All items are normal; the nearest one is due in ':'全部项目状态正常，最近一项尚有 ')+fmtLocal(Math.min.apply(null,ITEMS.map(function(x){return x.left;})),0)+(en?' km, no early maintenance needed.':' km 到期，无需提前保养。')+'</div>';
   const __g7=ad+'<div id="logBox"></div>';A.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   scRender();
 }
