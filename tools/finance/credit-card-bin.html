@@ -230,7 +230,27 @@ const NETWORKS = [
 ];
 function detectNetwork(digits){
   for(const n of NETWORKS){ if(n.pattern.test(digits)) return n.name; }
-  return '未知网络';
+  return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'Unknown network':'未知网络';
+}
+const __BIN_ISSUER_EN = {
+  'Stripe 测试卡':'Stripe test card',
+  'Amex 测试卡':'Amex test card',
+  'Discover 测试卡':'Discover test card',
+  '测试卡':'test card',
+  '中国工商银行':'Industrial and Commercial Bank of China',
+  '招商银行':'China Merchants Bank',
+  '中国建设银行':'China Construction Bank',
+  '中国农业银行':'Agricultural Bank of China',
+  '中国银行':'Bank of China',
+  '测试样例':'test sample',
+  '静态参考样例':'static reference sample'
+};
+function __binIssuer(name,en){
+  if(!en) return name;
+  var s=String(name||'');
+  var keys=Object.keys(__BIN_ISSUER_EN).sort(function(a,b){return b.length-a.length;});
+  for(var i=0;i<keys.length;i++){ s=s.split(keys[i]).join(__BIN_ISSUER_EN[keys[i]]); }
+  return s;
 }
 let __binStatus = 'invalid';
 function validate(){
@@ -238,27 +258,28 @@ function validate(){
   const raw = document.getElementById('input').value.trim();
   const digits = raw.replace(/[\s-]/g,'');
   const out = document.getElementById('output');
-  if(/[^\d\s-]/.test(raw)){ out.textContent='只能包含数字、空格或连字符'; return; }
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  if(/[^\d\s-]/.test(raw)){ out.textContent=en?'Only digits, spaces or hyphens are allowed.':'只能包含数字、空格或连字符'; return; }
   if(!digits){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
-  if(digits.length < 6){ const __h1=`<p>⚠️ 需要至少 6 位数字（当前 ${digits.length} 位）</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1; return; }
+  if(digits.length < 6){ const __h1=`<p>${en?'⚠️ At least 6 digits are required (currently '+digits.length+' digits)':'⚠️ 需要至少 6 位数字（当前 '+digits.length+' 位）'}</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1; return; }
   const bin = digits.substring(0,6);
   const network = detectNetwork(digits);
   const info = BIN_DB[bin];
   __binStatus = info ? 'found' : 'not-found';
-  let html = `<p><strong>BIN：</strong>${bin}</p>`;
-  html += `<p><strong>卡片网络：</strong>${network}</p>`;
+  let html = `<p><strong>${en?'BIN:':'BIN：'}</strong>${bin}</p>`;
+  html += `<p><strong>${en?'Card network:':'卡片网络：'}</strong>${network}</p>`;
   if(info){
-    html += `<p><strong>卡片类型：</strong>${info.type}</p>`;
-    html += `<p><strong>发行国家：</strong>${info.country}</p>`;
-    html += `<p><strong>发卡机构：</strong>${info.issuer}</p>`;
+    html += `<p><strong>${en?'Card type:':'卡片类型：'}</strong>${info.type}</p>`;
+    html += `<p><strong>${en?'Issuing country:':'发行国家：'}</strong>${info.country}</p>`;
+    html += `<p><strong>${en?'Issuer:':'发卡机构：'}</strong>${__binIssuer(info.issuer,en)}</p>`;
     if(info.test){
-      html += `<p style="color:var(--warning,#b45309);">⚠ 测试样例：该前缀为测试/演示卡号，不能据此推导真实发卡行、卡种或持卡人信息。</p>`;
+      html += `<p style="color:var(--warning,#b45309);">${en?'⚠ Test sample: this prefix is a test/demo card number; do not infer the real issuer, card type or cardholder from it.':'⚠ 测试样例：该前缀为测试/演示卡号，不能据此推导真实发卡行、卡种或持卡人信息。'}</p>`;
     }
-    html += `<p style="color:var(--success);">✅ 命中离线库样例（静态参考，非卡号注册或有效性验证）</p>`;
-    html += `<p style="color:var(--text-muted);font-size:12px;">离线静态样例/参考数据不代表真实发卡行、卡种或国家，不能作为风控或归属依据；完整 BIN 库需以在线权威目录为准。</p>`;
+    html += `<p style="color:var(--success);">${en?'✅ Matched an offline sample (static reference, not card registration or validity check)':'✅ 命中离线库样例（静态参考，非卡号注册或有效性验证）'}</p>`;
+    html += `<p style="color:var(--text-muted);font-size:12px;">${en?'Offline static samples/reference data do not represent the real issuer, card type or country and must not be used as a basis for risk control or attribution; the full BIN database must be checked in an online authoritative directory.':'离线静态样例/参考数据不代表真实发卡行、卡种或国家，不能作为风控或归属依据；完整 BIN 库需以在线权威目录为准。'}</p>`;
   } else {
-    html += `<p style="color:var(--warning);">⚠️ BIN 未在离线数据库中，已按前缀规则推测网络，不构成发卡机构识别</p>`;
-    html += `<p style="color:var(--text-muted);font-size:12px;">提示：完整 BIN 数据库需在线查询，此处仅识别常见前缀；未命中前缀不代表卡号无效。</p>`;
+    html += `<p style="color:var(--warning);">${en?'⚠️ The BIN is not in the offline database; the network was inferred by prefix rules only and does not identify an issuer.':'⚠️ BIN 未在离线数据库中，已按前缀规则推测网络，不构成发卡机构识别'}</p>`;
+    html += `<p style="color:var(--text-muted);font-size:12px;">${en?'Note: the full BIN database must be queried online; only common prefixes are recognized here; a missed prefix does not mean the card number is invalid.':'提示：完整 BIN 数据库需在线查询，此处仅识别常见前缀；未命中前缀不代表卡号无效。'}</p>`;
   }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
 }

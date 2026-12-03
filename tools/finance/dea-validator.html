@@ -228,6 +228,12 @@ const REGISTRANT_TYPES = {
   P:'从业者',R:'药房',S:'从业者',T:'从业者',U:'从业者',V:'从业者',
   W:'研究院',X:'诊所',Y:'从业者',Z:'诊所'
 };
+const REGISTRANT_TYPES_EN = {
+  A:'Hospital/clinic',B:'Teaching',C:'Practitioner',D:'Teaching',E:'Practitioner',F:'Practitioner',
+  G:'Practitioner',H:'Practitioner',J:'Veterinarian',K:'Practitioner',L:'Practitioner',M:'Midwife',
+  P:'Practitioner',R:'Pharmacy',S:'Practitioner',T:'Practitioner',U:'Practitioner',V:'Practitioner',
+  W:'Research institute',X:'Clinic',Y:'Practitioner',Z:'Clinic'
+};
 function deaCheck(s){
   // s: 2 letters + 7 digits. Use digits 0-6 (positions 3-9) for checksum, last digit (7th) is check
   const digits = s.substring(2,9); // 7 digits
@@ -244,34 +250,35 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function validate(){
   const raw = document.getElementById('input').value.trim().toUpperCase();
   const out = document.getElementById('output');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
-  let html = `<p><strong>输入：</strong>${esc(raw)}</p>`;
-  html += `<p><strong>长度：</strong>${raw.length} 字符（应为 9）</p>`;
+  let html = `<p><strong>${en?'Input:':'输入：'}</strong>${esc(raw)}</p>`;
+  html += `<p><strong>${en?'Length:':'长度：'}</strong>${raw.length} ${en?'characters (expected 9)':'字符（应为 9）'}</p>`;
   if(raw.length !== 9){
-    html += `<p style="color:var(--danger);">❌ 长度必须为 9 字符（2 字母 + 7 数字）</p>`;
+    html += `<p style="color:var(--danger);">${en?'❌ Length must be 9 characters (2 letters + 7 digits)':'❌ 长度必须为 9 字符（2 字母 + 7 数字）'}</p>`;
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
     return;
   }
   if(!/^[A-Z]{2}\d{7}$/.test(raw)){
-    html += `<p style="color:var(--danger);">❌ 格式不符：前 2 位为大写字母，后 7 位为数字</p>`;
+    html += `<p style="color:var(--danger);">${en?'❌ Invalid format: the first 2 characters must be uppercase letters and the last 7 digits':'❌ 格式不符：前 2 位为大写字母，后 7 位为数字'}</p>`;
     const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
     return;
   }
   const regType = raw[0];
   const registrant = raw[1];
   const knownType = Object.prototype.hasOwnProperty.call(REGISTRANT_TYPES, regType);
-  const regDesc = knownType ? REGISTRANT_TYPES[regType] : '未知注册类型（前缀未登记，类型未核实）';
+  const regDesc = knownType ? (en?REGISTRANT_TYPES_EN[regType]:REGISTRANT_TYPES[regType]) : (en?'Unknown registrant type (prefix unregistered, type unverified)':'未知注册类型（前缀未登记，类型未核实）');
   const valid = deaCheck(raw);
-  html += `<p><strong>注册类型：</strong>${esc(regType)} - ${esc(regDesc)}</p>`;
-  html += `<p><strong>注册人代码：</strong>${esc(registrant)}</p>`;
-  html += `<p><strong>7 位数字：</strong>${esc(raw.substring(2,9))}</p>`;
-  html += `<p><strong>校验和：</strong> ${valid?'✅ 通过':'❌ 未通过'}</p>`;
+  html += `<p><strong>${en?'Registrant type:':'注册类型：'}</strong>${esc(regType)} - ${esc(regDesc)}</p>`;
+  html += `<p><strong>${en?'Registrant code:':'注册人代码：'}</strong>${esc(registrant)}</p>`;
+  html += `<p><strong>${en?'7 digits:':'7 位数字：'}</strong>${esc(raw.substring(2,9))}</p>`;
+  html += `<p><strong>${en?'Checksum:':'校验和：'}</strong> ${valid?(en?'✅ Pass':'✅ 通过'):(en?'❌ Fail':'❌ 未通过')}</p>`;
   if(valid && knownType){
-    html += `<p style="color:var(--success);">✅ 格式与校验位通过（注册类型已识别；不代表注册有效或执业资格，注册状态须向 DEA 官方渠道核对）</p>`;
+    html += `<p style="color:var(--success);">${en?'✅ Format and check digits passed (registrant type recognized; this does not prove registration validity or professional eligibility; registration status must be checked with official DEA channels).':'✅ 格式与校验位通过（注册类型已识别；不代表注册有效或执业资格，注册状态须向 DEA 官方渠道核对）'}</p>`;
   } else if(valid && !knownType){
-    html += `<p style="color:var(--warn,#B45309);">⚠️ 校验位通过，但首位前缀未在已知注册类型表中登记，类型未核实，不能据此认定号码有效。</p>`;
+    html += `<p style="color:var(--warn,#B45309);">${en?'⚠️ Check digits passed, but the leading prefix is not registered in the known registrant-type table; the type is unverified and the number cannot be treated as valid on this basis.':'⚠️ 校验位通过，但首位前缀未在已知注册类型表中登记，类型未核实，不能据此认定号码有效。'}</p>`;
   } else {
-    html += `<p style="color:var(--danger);">❌ 校验和失败，DEA 号码无效</p>`;
+    html += `<p style="color:var(--danger);">${en?'❌ Checksum failed; DEA number invalid':'❌ 校验和失败，DEA 号码无效'}</p>`;
   }
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;
 }
