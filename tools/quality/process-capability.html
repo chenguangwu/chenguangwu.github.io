@@ -270,8 +270,9 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __en=__pcIsEn();
+  var __TPL=__en?'Fill in “%s” before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__en?"<p style=\"color:var(--danger)\">⚠ “%s” is the denominator of this calculation and cannot be 0.</p>":"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['usl', 'lsl', 'mean', 'sigma', 'usl2', 'lsl2'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -313,7 +314,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __en?"<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required; otherwise the calculation is meaningless.</p>":"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -332,10 +333,11 @@ function normCdf(x){
 }
 
 function gradeCpk(cpk){
-  if (cpk >= 1.67) return {cls:'grade-excellent', txt:'能力充足'};
-  if (cpk >= 1.33) return {cls:'grade-good', txt:'能力尚可'};
-  if (cpk >= 1.00) return {cls:'grade-pass', txt:'能力勉强'};
-  return {cls:'grade-fail', txt:'能力不足'};
+  var en=__pcIsEn();
+  if (cpk >= 1.67) return {cls:'grade-excellent', txt:en?'Capable (excellent)':'能力充足'};
+  if (cpk >= 1.33) return {cls:'grade-good', txt:en?'Capable (good)':'能力尚可'};
+  if (cpk >= 1.00) return {cls:'grade-pass', txt:en?'Marginal':'能力勉强'};
+  return {cls:'grade-fail', txt:en?'Not capable':'能力不足'};
 }
 
 function switchTab(name, btn){
@@ -382,9 +384,10 @@ function computeFromStats(usl, lsl, mean, sd){
 }
 
 function calc(){
+var en=__pcIsEn();
 var isData = document.getElementById('tab-data').classList.contains('active');
   var __ids = isData?['usl2','lsl2','dataInput']:['usl','lsl','mean','sigma'];
-  var __labels = isData?["规格上限 USL","规格下限 LSL","样本数据"]:["规格上限 USL","规格下限 LSL","过程均值 μ","标准差 σ（短期）"];
+  var __labels = isData?(en?["USL","LSL","Sample data"]:["规格上限 USL","规格下限 LSL","样本数据"]):(en?["USL","LSL","Process mean μ","Standard deviation σ (short-term)"]:["规格上限 USL","规格下限 LSL","过程均值 μ","标准差 σ（短期）"]);
   var __ig=__tbInputGuard(__ids,__labels);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
   var usl, lsl, mean, sd;
   if (isData){
@@ -392,12 +395,12 @@ var isData = document.getElementById('tab-data').classList.contains('active');
     lsl = parseFloat(document.getElementById('lsl2').value);
     var parsed = parseDataStrict(document.getElementById('dataInput').value);
     if (parsed.bad.length){
-      document.getElementById('result').innerHTML='<p style="color:var(--danger);">数据中含无法解析的片段：'+parsed.bad.slice(0,5).map(function(t){return ToolBox.escHtml?ToolBox.escHtml(t):t;}).join('、')+'。请修正后重新计算。</p>';
+      document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Unparseable fragments in the data: ':'数据中含无法解析的片段：')+parsed.bad.slice(0,5).map(function(t){return ToolBox.escHtml?ToolBox.escHtml(t):t;}).join(en?',':'、')+(en?'. Please fix and recalculate.':'。请修正后重新计算。')+'</p>';
       return;
     }
     var arr = parsed.vals;
     if (arr.length < 2){
-      document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入至少 2 个有效数据。</p>';
+      document.getElementById('result').innerHTML=(en?'<p style="color:var(--danger);">Enter at least 2 valid data points.</p>':'<p style="color:var(--danger);">请输入至少 2 个有效数据。</p>');
       return;
     }
     mean = arr.reduce(function(a,b){return a+b;},0)/arr.length;
@@ -410,39 +413,39 @@ var isData = document.getElementById('tab-data').classList.contains('active');
     sd = parseFloat(document.getElementById('sigma').value);
   }
   if (!(usl>lsl)){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请检查规格限：USL 必须大于 LSL。</p>';
+    document.getElementById('result').innerHTML=(en?'<p style="color:var(--danger);">Check the specification limits: USL must be greater than LSL.</p>':'<p style="color:var(--danger);">请检查规格限：USL 必须大于 LSL。</p>');
     return;
   }
   var r = computeFromStats(usl,lsl,mean,sd);
   if (!r){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请检查输入：USL/LSL/μ/σ 必须有效，且 σ &gt; 0。</p>';
+    document.getElementById('result').innerHTML=(en?'<p style="color:var(--danger);">Check the inputs: USL/LSL/μ/σ must be valid and σ &gt; 0.</p>':'<p style="color:var(--danger);">请检查输入：USL/LSL/μ/σ 必须有效，且 σ &gt; 0。</p>');
     return;
   }
   var g = gradeCpk(r.Cpk);
   var html = '<div class="stat-grid">';
-  html += statCard(r.Cp.toFixed(3), 'Cp 潜在能力');
-  html += statCard(r.Cpk.toFixed(3), 'Cpk 实际能力');
+  html += statCard(r.Cp.toFixed(3), en?'Cp potential capability':'Cp 潜在能力');
+  html += statCard(r.Cpk.toFixed(3), en?'Cpk actual capability':'Cpk 实际能力');
   html += statCard(r.Cpu.toFixed(3), 'Cpu');
   html += statCard(r.Cpl.toFixed(3), 'Cpl');
   html += '</div>';
 
-  html += '<p style="margin-top:6px;font-size:13px;color:var(--text-light);">均值 μ = '+r.mean.toFixed(4)+'，标准差 σ = '+r.sd.toFixed(4)+'</p>';
-  html += '<p style="font-size:13px;color:var(--text-light);">Zbench = '+r.Z.toFixed(3)+'，过程偏移 k = '+((usl+lsl)/2===mean?0:(((usl+lsl)/2-mean)/((usl-lsl)/2))).toFixed(3)+'</p>';
+  html += '<p style="margin-top:6px;font-size:13px;color:var(--text-light);">'+(en?'Mean μ = ':'均值 μ = ')+r.mean.toFixed(4)+(en?', Standard deviation σ = ':'，标准差 σ = ')+r.sd.toFixed(4)+'</p>';
+  html += '<p style="font-size:13px;color:var(--text-light);">Zbench = '+r.Z.toFixed(3)+(en?', process shift k = ':'，过程偏移 k = ')+((usl+lsl)/2===mean?0:(((usl+lsl)/2-mean)/((usl-lsl)/2))).toFixed(3)+'</p>';
 
   html += '<div class="data-grid">';
-  html += dataCard((r.yieldExact*100).toFixed(4)+'%', '合格率（双侧）');
-  html += dataCard(Math.round(r.dpmo).toLocaleString('zh-CN'), 'DPMO 不合格品率');
-  html += dataCard((r.Z+1.5).toFixed(2)+'σ', '短期西格玛水平（估）');
+  html += dataCard((r.yieldExact*100).toFixed(4)+'%', en?'Yield (two-sided)':'合格率（双侧）');
+  html += dataCard(Math.round(r.dpmo).toLocaleString(en?'en-US':'zh-CN'), en?'DPMO defective rate':'DPMO 不合格品率');
+  html += dataCard((r.Z+1.5).toFixed(2)+'σ', en?'Short-term sigma level (est.)':'短期西格玛水平（估）');
   html += '</div>';
 
-  html += '<div style="margin-top:8px;"><span class="grade-tag '+g.cls+'">Cpk 评级：'+g.txt+'</span></div>';
+  html += '<div style="margin-top:8px;"><span class="grade-tag '+g.cls+'">'+(en?'Cpk rating: ':'Cpk 评级：')+g.txt+'</span></div>';
 
   if (r.Cpk < 1.0){
-    html += '<div class="tip-box tip-error">过程能力不足，不合格率较高，建议分析特殊/普通原因并采取改进措施。</div>';
+    html += '<div class="tip-box tip-error">'+(en?'Process capability is insufficient; the defect rate is high. Analyze special/common causes and take corrective action.':'过程能力不足，不合格率较高，建议分析特殊/普通原因并采取改进措施。')+'</div>';
   } else if (r.Cpk < 1.33){
-    html += '<div class="tip-box tip-warn">过程能力勉强，建议加强过程控制与监控。</div>';
+    html += '<div class="tip-box tip-warn">'+(en?'Process capability is marginal; strengthen process control and monitoring.':'过程能力勉强，建议加强过程控制与监控。')+'</div>';
   } else {
-    html += '<div class="tip-box tip-success">过程能力良好，可维持当前控制水平。</div>';
+    html += '<div class="tip-box tip-success">'+(en?'Process capability is good; maintain the current control level.':'过程能力良好，可维持当前控制水平。')+'</div>';
   }
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
@@ -473,7 +476,7 @@ function copyResult(){
   }
   var r = computeFromStats(usl,lsl,mean,sd);
   if(!r || !(usl>lsl)){ ToolBox.showToast(en?'Check USL/LSL and σ before copying':'请先完成有效计算（含 USL>LSL、σ>0）','warning'); return; }
-  ToolBox.copyText('Cp='+r.Cp.toFixed(3)+' Cpk='+r.Cpk.toFixed(3)+' 合格率='+(r.yieldExact*100).toFixed(4)+'% DPMO='+Math.round(r.dpmo), en?'Copied':'已复制结果');
+  ToolBox.copyText('Cp='+r.Cp.toFixed(3)+' Cpk='+r.Cpk.toFixed(3)+' '+(en?'Yield=':'合格率=')+(r.yieldExact*100).toFixed(4)+'% DPMO='+Math.round(r.dpmo), en?'Copied':'已复制结果');
 }
 calc();
 </script>

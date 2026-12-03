@@ -237,23 +237,25 @@ var MATS=[
   {name:'碳酸钡',pct:5},
   {name:'铁红',pct:5}
 ];
+var MAT_EN={'钾长石':'Potassium feldspar','石英':'Quartz','方解石（碳酸钙）':'Calcite (calcium carbonate)','高岭土':'Kaolin','氧化锌':'Zinc oxide','碳酸钡':'Barium carbonate','铁红':'Iron red','新原料':'New material'};
 function renderMats(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var list=document.getElementById('matList');
   list.innerHTML='';
   MATS.forEach(function(m,idx){
     var row=document.createElement('div');
     row.className='mat-row'; row.setAttribute('data-idx',String(idx));
     var name=document.createElement('input');
-    name.type='text'; name.value=m.name; name.setAttribute('aria-label','原料名称');
+    name.type='text'; name.value=m.name; name.setAttribute('aria-label',en?'Material name':'原料名称');
     name.onchange=function(){ updateMat(idx,'name',this.value); };
     var pct=document.createElement('input');
     pct.type='number'; pct.value=m.pct; pct.min='0'; pct.max='100'; pct.step='0.5';
-    pct.placeholder='如 '+m.pct+'（0–100）'; pct.setAttribute('aria-label','原料百分比（%）');
+    pct.placeholder=en?'e.g. '+m.pct+' (0–100)':'如 '+m.pct+'（0–100）'; pct.setAttribute('aria-label',en?'Material percentage (%)':'原料百分比（%）');
     pct.onchange=function(){ updateMat(idx,'pct',this.value); };
     var w=document.createElement('input');
     w.type='text'; w.id='w_'+idx; w.value='-'; w.readOnly=true; w.style.background='var(--result-bg)';
     var del=document.createElement('button');
-    del.type='button'; del.className='btn'; del.style.padding='8px'; del.textContent='删';
+    del.type='button'; del.className='btn'; del.style.padding='8px'; del.textContent=en?'Remove':'删';
     del.onclick=function(){ delMat(idx); };
     row.appendChild(name); row.appendChild(pct); row.appendChild(w); row.appendChild(del);
     list.appendChild(row);
@@ -268,46 +270,47 @@ function addMat(){MATS.push({name:'新原料',pct:0});renderMats();calc();}
 function delMat(idx){MATS.splice(idx,1);renderMats();calc();}
 function escMat(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var total=parseFloat(document.getElementById('totalW').value);
   var ratio=parseFloat(document.getElementById('method').value);
   var out=document.getElementById('result');
   if(isNaN(total)||total<=0){
     MATS.forEach(function(m,idx){var wEl=document.getElementById('w_'+idx);if(wEl)wEl.value='—';});
-    out.innerHTML='<p style="color:var(--danger)">请输入有效干釉料总重</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter a valid total dry glaze weight':'请输入有效干釉料总重')+'</p>';return;
   }
   var mode=document.getElementById('sumMode').value;
   var sum=0,items=[],errs=[];
   MATS.forEach(function(m,idx){
     var raw=String(m.pct==null?'':m.pct).trim();
-    if(raw===''){errs.push('第 '+(idx+1)+' 项「'+m.name+'」比例为必填');return;}
+    if(raw===''){errs.push((en?'Item ':'第 ')+(idx+1)+(en?' "':' 项「')+(en?MAT_EN[m.name]||m.name:m.name)+(en?'"':'」')+(en?' percentage is required':'比例为必填'));return;}
     var pct=Number(raw);
-    if(!isFinite(pct)||pct<0||pct>100){errs.push('第 '+(idx+1)+' 项「'+m.name+'」比例须为 0–100 的有限数（当前 '+raw+'）');return;}
+    if(!isFinite(pct)||pct<0||pct>100){errs.push((en?'Item ':'第 ')+(idx+1)+(en?' "':' 项「')+(en?MAT_EN[m.name]||m.name:m.name)+(en?'"':'」')+(en?' percentage must be a finite number from 0 to 100 (current ':'比例须为 0–100 的有限数（当前 ')+raw+(en?')':'）'));return;}
     sum+=pct; items.push({name:m.name,pct:pct,effPct:pct,w:total*pct/100});
   });
   if(errs.length){
     MATS.forEach(function(m,idx){var wEl=document.getElementById('w_'+idx);if(wEl)wEl.value='—';});
-    out.innerHTML='<p style="color:var(--danger)">⚠ 请先修正以下比例，未生成称量表：</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;margin-left:18px;">'+errs.map(function(e){return '<li>'+escMat(e)+'</li>';}).join('')+'</ul>';
+    out.innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fix the following percentages first; no weighing list was generated.':'请先修正以下比例，未生成称量表：')+'</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;margin-left:18px;">'+errs.map(function(e){return '<li>'+escMat(e)+'</li>';}).join('')+'</ul>';
     return;
   }
   var normMsg='', maxDelta=0;
   if(mode==='strict'){
     if(Math.abs(sum-100)>1e-6){
       MATS.forEach(function(m,idx){var wEl=document.getElementById('w_'+idx);if(wEl)wEl.value='—';});
-      var rows=items.map(function(it){return '<tr><td>'+escMat(it.name)+'</td><td>'+it.pct+'</td></tr>';}).join('');
-      out.innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 严格口径要求配方合计 = 100%，当前合计 '+sum.toFixed(1)+'%。</p>'+
-        '<p style="color:var(--danger);">请先'+(sum<100?'补足':'扣减')+' '+(Math.abs(100-sum)).toFixed(1)+' 个百分点；或在“配方合计口径”中选择“按比例归一化（用户确认）”，让工具先按原比例缩放到 100%，再用输入总重称量，并显示原始合计与调整量。</p>'+
-        '<table><thead><tr><th>原料</th><th>当前百分比(%)</th></tr></thead><tbody>'+rows+'</tbody></table>';
+      var rows=items.map(function(it){return '<tr><td>'+escMat(en?MAT_EN[it.name]||it.name:it.name)+'</td><td>'+it.pct+'</td></tr>';}).join('');
+      out.innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ '+(en?'Strict mode requires the recipe to total 100%; current total ':'严格口径要求配方合计 = 100%，当前合计 ')+sum.toFixed(1)+'%。</p>'+
+        '<p style="color:var(--danger);">'+(en?'Please ':(sum<100?'补足':'扣减 '))+(Math.abs(100-sum)).toFixed(1)+(en?' percentage points first; or choose "Normalize by ratio (user confirmed)" in the recipe total mode so the tool scales the original ratios to 100%, then weighs by the entered total weight and shows the original total and adjustment.':' 个百分点；或在“配方合计口径”中选择“按比例归一化（用户确认）”，让工具先按原比例缩放到 100%，再用输入总重称量，并显示原始合计与调整量。')+'</p>'+
+        '<table><thead><tr><th>'+(en?'Material':'原料')+'</th><th>'+(en?'Current percentage (%)':'当前百分比(%)')+'</th></tr></thead><tbody>'+rows+'</tbody></table>';
       return;
     }
-    normMsg='严格口径：配方合计 100.0%，未做归一化。';
+    normMsg=en?'Strict mode: recipe totals 100.0%, no normalization applied.':'严格口径：配方合计 100.0%，未做归一化。';
   } else {
-    if(!(sum>0)){out.innerHTML='<p style="color:var(--danger)">归一化模式要求配方合计 &gt; 0；请先填写各原料比例。</p>';return;}
+    if(!(sum>0)){out.innerHTML='<p style="color:var(--danger)">'+(en?'Normalization mode requires the recipe total &gt; 0; please fill in each material percentage first.':'归一化模式要求配方合计 &gt; 0；请先填写各原料比例。')+'</p>';return;}
     items.forEach(function(it){
       it.effPct=it.pct/sum*100;
       it.w=total*it.effPct/100;
       if(Math.abs(it.effPct-it.pct)>maxDelta) maxDelta=Math.abs(it.effPct-it.pct);
     });
-    normMsg='原始配方合计 '+sum.toFixed(1)+'%，已按比例归一化到 100.0%；最大单料调整 '+maxDelta.toFixed(2)+' 个百分点。称量、干重、加水与釉浆均按归一化后的同一口径计算。';
+    normMsg=(en?'Original recipe total ':'原始配方合计 ')+sum.toFixed(1)+(en?'%, normalized to 100.0%; largest single-material adjustment ':'%，已按比例归一化到 100.0%；最大单料调整 ')+maxDelta.toFixed(2)+(en?' percentage points. Weights, dry weight, water and slip are all computed on the same normalized basis.':' 个百分点。称量、干重、加水与釉浆均按归一化后的同一口径计算。');
   }
   items.forEach(function(it,idx){var wEl=document.getElementById('w_'+idx);if(wEl)wEl.value=it.w.toFixed(1)+' g';});
   var dispSum=items.reduce(function(a,it){return a+Number(it.w.toFixed(1));},0);
@@ -316,31 +319,32 @@ function calc(){
   var slipVol=(total+water)/1.55; // 估算釉浆体积 mL (浸釉比重~1.55)
   var sumGrade=mode==='normalize'||Math.abs(sum-100)<1e-6?'grade-excellent':'grade-pass';
   var sumMsg=normMsg;
-  var html='<div class="big-result">干釉料总重 '+total.toFixed(0)+' g（'+sumMsg+'）</div>';
+  var html='<div class="big-result">'+(en?'Dry glaze total weight ':'干釉料总重 ')+total.toFixed(0)+' g'+(en?' (':'（')+sumMsg+(en?')':'）')+'</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+sum.toFixed(1)+'%</div><div class="lbl">配方合计</div></div>';
-  html+='<div class="stat-card"><div class="val">'+water.toFixed(0)+' g</div><div class="lbl">需加水量</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(total+water).toFixed(0)+' g</div><div class="lbl">釉浆总重</div></div>';
-  html+='<div class="stat-card"><div class="val">'+dispSum.toFixed(1)+' g</div><div class="lbl">称量合计（0.1g 显示）</div></div>';
+  html+='<div class="stat-card"><div class="val">'+sum.toFixed(1)+'%</div><div class="lbl">'+(en?'Recipe total':'配方合计')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+water.toFixed(0)+' g</div><div class="lbl">'+(en?'Water to add':'需加水量')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(total+water).toFixed(0)+' g</div><div class="lbl">'+(en?'Slip total weight':'釉浆总重')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+dispSum.toFixed(1)+' g</div><div class="lbl">'+(en?'Weighed total (0.1 g display)':'称量合计（0.1g 显示）')+'</div></div>';
   html+='</div>';
-  html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--result-bg);border-radius:10px;margin:6px 0;border-left:4px solid '+(sumGrade==='grade-excellent'?'var(--success)':'var(--warning)')+';"><div style="flex:1;font-size:13px;">'+sumMsg+'</div><span class="grade-tag '+sumGrade+'">'+(sumGrade==='grade-excellent'?'口径一致':'待校')+'</span></div>';
-  html+='<h3 style="margin-top:14px;">原料称量表</h3>';
-  html+='<table><thead><tr><th>原料</th><th>输入的百分比(%)</th><th>称量口径(%)</th><th>称量(g)</th><th>称量(kg)</th></tr></thead><tbody>';
+  html+='<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--result-bg);border-radius:10px;margin:6px 0;border-left:4px solid '+(sumGrade==='grade-excellent'?'var(--success)':'var(--warning)')+';"><div style="flex:1;font-size:13px;">'+sumMsg+'</div><span class="grade-tag '+sumGrade+'">'+(sumGrade==='grade-excellent'?(en?'Matched basis':'口径一致'):(en?'Needs check':'待校'))+'</span></div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Material weighing list':'原料称量表')+'</h3>';
+  html+='<table><thead><tr><th>'+(en?'Material':'原料')+'</th><th>'+(en?'Entered percentage (%)':'输入的百分比(%)')+'</th><th>'+(en?'Weighing basis (%)':'称量口径(%)')+'</th><th>'+(en?'Weight (g)':'称量(g)')+'</th><th>'+(en?'Weight (kg)':'称量(kg)')+'</th></tr></thead><tbody>';
   items.forEach(function(it){
-    html+='<tr><td>'+escMat(it.name)+'</td><td>'+it.pct+'</td><td>'+it.effPct.toFixed(2)+'</td><td><strong>'+it.w.toFixed(1)+'</strong></td><td>'+(it.w/1000).toFixed(3)+'</td></tr>';
+    html+='<tr><td>'+escMat(en?MAT_EN[it.name]||it.name:it.name)+'</td><td>'+it.pct+'</td><td>'+it.effPct.toFixed(2)+'</td><td><strong>'+it.w.toFixed(1)+'</strong></td><td>'+(it.w/1000).toFixed(3)+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">称量表逐项按 0.1 g 四舍五入显示，显示合计 '+dispSum.toFixed(1)+' g，与干料总重 '+total.toFixed(0)+' g 相差 '+(dispDiff>=0?'+':'')+dispDiff.toFixed(1)+' g；称量时以总重为准，可按最后一项找平（该找平量不超过逐项舍入误差）。</p>';
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　各原料称量 = 总重 × 称量口径百分比 / 100（见上表）</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　加水量 = 干釉料 × 水釉比 = '+total.toFixed(0)+' × '+ratio+' = '+water.toFixed(0)+' g</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　釉浆总重 = '+total.toFixed(0)+' + '+water.toFixed(0)+' = '+(total+water).toFixed(0)+' g，估算体积约 '+slipVol.toFixed(0)+' mL（比重≈1.55）</div>';
-  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　'+total.toFixed(0)+'g 干釉料按配方称量各原料，加 '+water.toFixed(0)+'g 水调配釉浆（'+(Math.abs(sum-100)<0.5?'配方合计 100%':'配方合计 '+sum.toFixed(1)+'%，需校准')+'）。</div>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">'+(en?'Each weighing is rounded to 0.1 g; the displayed total is ':'称量表逐项按 0.1 g 四舍五入显示，显示合计 ')+dispSum.toFixed(1)+(en?' g, ':' g，与干料总重 ')+total.toFixed(0)+(en?' g, difference ':' g 相差 ')+(dispDiff>=0?'+':'')+dispDiff.toFixed(1)+(en?' g; weigh by the total weight and balance the last item (this balance is within item rounding error).':' g；称量时以总重为准，可按最后一项找平（该找平量不超过逐项舍入误差）。')+'</p>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Each material weight = total weight × weighing-basis percentage / 100 (see table above)':'各原料称量 = 总重 × 称量口径百分比 / 100（见上表）')+'</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Water added = dry glaze × water-to-glaze ratio = ':'加水量 = 干釉料 × 水釉比 = ')+total.toFixed(0)+' × '+ratio+' = '+water.toFixed(0)+' g</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Slip total weight = ':'釉浆总重 = ')+total.toFixed(0)+' + '+water.toFixed(0)+' = '+(total+water).toFixed(0)+' g, '+(en?'estimated volume about ':'估算体积约 ')+slipVol.toFixed(0)+' mL '+(en?'(SG ≈ 1.55)':'（比重≈1.55）')+'</div>';
+  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+total.toFixed(0)+'g '+(en?'dry glaze: weigh each material per the recipe and add ':'干釉料按配方称量各原料，加 ')+water.toFixed(0)+'g '+(en?'water to mix the slip (':'水调配釉浆（')+(Math.abs(sum-100)<0.5?(en?'recipe total 100%':'配方合计 100%'):(en?'recipe total ':'配方合计 ')+sum.toFixed(1)+(en?'%, needs calibration':'%，需校准'))+(en?')':'）')+(en?'.':'。')+'</div>';
   const __g3=html;out.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var r=document.getElementById('result');
-  if(!r||!r.querySelector('.big-result')){ToolBox.showToast('当前没有有效称量结果，请先修正输入','warn');return;}
+  if(!r||!r.querySelector('.big-result')){ToolBox.showToast(en?'No valid weighing result yet; please fix the input first':'当前没有有效称量结果，请先修正输入','warn');return;}
   ToolBox.copyText(r.innerText, i18nText('tool.copy_ok'));
 }
 renderMats();
@@ -539,7 +543,7 @@ function __exportCurrentDetail(sel){
         for(var i=0;i<els.length;i++){
             var e=els[i],t=(e.type||'').toLowerCase();
             if(t==='button'||t==='submit'||t==='hidden'||t==='reset'||!e.id) continue;
-            var v=(t==='checkbox'||t==='radio')?(e.checked?'是':'否'):(e.value||'').trim();
+            var v=(t==='checkbox'||t==='radio')?(e.checked?(en?'Yes':'是'):(en?'No':'否')):(e.value||'').trim();
             if(v==='') continue;
             rows.push([en?'Parameter':'参数',e.id||('field'+(i+1)),v]);
         }
@@ -567,7 +571,7 @@ function __exportCurrentDetail(sel){
         rows.slice(1).forEach(function(rw){ csv.push(rw.map(esc).join(',')); });
         var blob=new Blob(['\ufeff'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'});
         var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='glaze-ratio.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
-    }catch(e){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast('导出失败，请重试','error'); }
+    }catch(e){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed, please try again':'导出失败，请重试','error'); }
 }
 function __glaze_ratioExport(){ if(typeof TBKit==='undefined')return; __exportCurrentDetail('#result'); }
 function __glaze_ratioPresets(){

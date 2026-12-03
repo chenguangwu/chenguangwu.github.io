@@ -319,17 +319,18 @@
 <!-- /注意事项区块 -->
 </div>
 
-<script>function __tbInputGuard(_ids,_labels){
-  var __r=__tbInputGuardCore(_ids,_labels);
+<script>function __tbInputGuard(_ids,_labels,_labelsEn){
+  var __r=__tbInputGuardCore(_ids,_labels,_labelsEn);
   if(__r){
     document.getElementById('statGrid').innerHTML='';
     var __t=document.getElementById('position_sizingTable');if(__t)__t.innerHTML='';
   }
   return __r;
 }
-function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+function __tbInputGuardCore(_ids,_labels,_labelsEn){
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __TPL=__en?'Please fill in "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__en?"<p style=\"color:var(--danger)\">⚠ \"%s\" is a denominator and cannot be 0.</p>":"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['winRate', 'winLossRatio', 'totalCapital', 'riskPerTrade', 'capital2', 'riskPct', 'entryPrice', 'stopPrice', 'targetPrice', 'feeRate'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -346,14 +347,14 @@ function __tbInputGuardCore(_ids,_labels){
   }
   if(_firstBad>=0){
     var _bad=_firstBad;
-    var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
+    var _lbl=__en?((_labelsEn&&_labelsEn[_bad])||(_labels&&_labels[_bad])||_ids[_bad]):((_labels&&_labels[_bad])||_ids[_bad]);
     var __msg=__TPL.replace('%s',_lbl);
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
   }
   // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
-  var __D={"totalCapital": "totalCapital"};
+  var __D={"totalCapital": __en?"Total capital (CNY)":"totalCapital"};
   for(var _d=0;_d<_ids.length;_d++){
     if(!(_ids[_d] in __D)) continue;
     var _de=document.getElementById(_ids[_d]);
@@ -371,7 +372,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __en?"<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required, otherwise the calculation is meaningless.</p>":"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -410,7 +411,8 @@ function calc(){
 }
 
 function calcKelly(){
-    var __ig=__tbInputGuard(['winRate', 'winLossRatio', 'totalCapital', 'riskPerTrade'],["胜率（%）", "盈亏比（赢/亏）", "总资金（元）", "每笔风险资金（元）"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var __ig=__tbInputGuard(['winRate', 'winLossRatio', 'totalCapital', 'riskPerTrade'],["胜率（%）", "盈亏比（赢/亏）", "总资金（元）", "每笔风险资金（元）"],["Win rate (%)", "Win/loss ratio", "Total capital (CNY)", "Risk per trade (CNY)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var winRate = getVal('winRate') / 100;
   var ratio = getVal('winLossRatio');
   var totalCapital = getVal('totalCapital');
@@ -418,12 +420,12 @@ var winRate = getVal('winRate') / 100;
 
   if(winRate <= 0 || winRate >= 1){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">胜率需在 0-100% 之间</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Win rate must be between 0 and 100%':'胜率需在 0-100% 之间')+'</p>';
     return;
   }
   if(ratio <= 0){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">盈亏比需大于0</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Win/loss ratio must be greater than 0':'盈亏比需大于0')+'</p>';
     return;
   }
 
@@ -438,37 +440,37 @@ var winRate = getVal('winRate') / 100;
   var kellyAmount = totalCapital * kellyPos;
   var halfKellyAmount = totalCapital * halfKellyPos;
 
-  var statHtml = '<div class="stat-card"><div class="val">' + (kelly * 100).toFixed(2) + '%</div><div class="lbl">凯利比例</div></div>'
-    + '<div class="stat-card"><div class="val">' + (halfKelly * 100).toFixed(2) + '%</div><div class="lbl">半凯利(推荐)</div></div>'
-    + '<div class="stat-card"><div class="val">' + expectReturn.toFixed(3) + '</div><div class="lbl">期望收益</div></div>'
-    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(halfKellyAmount, 0) + '</div><div class="lbl">建议仓位(半凯利)</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">' + (kelly * 100).toFixed(2) + '%</div><div class="lbl">'+(en?'Kelly fraction':'凯利比例')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + (halfKelly * 100).toFixed(2) + '%</div><div class="lbl">'+(en?'Half Kelly (recommended)':'半凯利(推荐)')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + expectReturn.toFixed(3) + '</div><div class="lbl">'+(en?'Expected return':'期望收益')+'</div></div>'
+    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(halfKellyAmount, 0) + '</div><div class="lbl">'+(en?'Suggested size (half Kelly)':'建议仓位(半凯利)')+'</div></div>';
   const __g6=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 凯利公式计算</h3>';
-  html += '<p>胜率 W = <strong>' + (winRate * 100).toFixed(1) + '%</strong></p>';
-  html += '<p>盈亏比 R = <strong>' + ratio.toFixed(2) + '</strong></p>';
-  html += '<p>亏损率 = <strong>' + (lossRate * 100).toFixed(1) + '%</strong></p>';
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Kelly calculation':'📋 凯利公式计算')+'</h3>';
+  html += '<p>'+(en?'Win rate W = ':'胜率 W = ')+'<strong>' + (winRate * 100).toFixed(1) + '%</strong></p>';
+  html += '<p>'+(en?'Win/loss ratio R = ':'盈亏比 R = ')+'<strong>' + ratio.toFixed(2) + '</strong></p>';
+  html += '<p>'+(en?'Loss rate = ':'亏损率 = ')+'<strong>' + (lossRate * 100).toFixed(1) + '%</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p>期望收益 = ' + (winRate * 100).toFixed(1) + '% × ' + ratio.toFixed(2) + ' - ' + (lossRate * 100).toFixed(1) + '% = <strong>' + expectReturn.toFixed(4) + '</strong></p>';
+  html += '<p>'+(en?'Expected return = ':'期望收益 = ') + (winRate * 100).toFixed(1) + '% × ' + ratio.toFixed(2) + ' - ' + (lossRate * 100).toFixed(1) + '% = <strong>' + expectReturn.toFixed(4) + '</strong></p>';
   if(expectReturn <= 0){
-    html += '<div class="tip-box tip-error">期望收益为负，该策略长期必亏，不建议交易！</div>';
+    html += '<div class="tip-box tip-error">'+(en?'The expected return is negative; this strategy loses over the long run and trading is not advised.':'期望收益为负，该策略长期必亏，不建议交易！')+'</div>';
   }
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p>凯利比例 f* = W - (1-W)/R</p>';
+  html += '<p>'+(en?'Kelly fraction f* = W - (1-W)/R':'凯利比例 f* = W - (1-W)/R')+'</p>';
   html += '<p>= ' + winRate.toFixed(3) + ' - ' + lossRate.toFixed(3) + ' ÷ ' + ratio.toFixed(2) + '</p>';
   html += '<p style="font-size:18px;font-weight:700;color:var(--primary);">= ' + (kelly * 100).toFixed(2) + '%</p>';
   if(kelly < 0){
-    html += '<p style="color:var(--danger);">凯利比例为负，不应建仓！</p>';
+    html += '<p style="color:var(--danger);">'+(en?'The Kelly fraction is negative; no position should be opened!':'凯利比例为负，不应建仓！')+'</p>';
   } else {
-    html += '<p>半凯利(推荐) = ' + (kelly * 100).toFixed(2) + '% ÷ 2 = <strong style="color:var(--success);">' + (halfKelly * 100).toFixed(2) + '%</strong></p>';
+    html += '<p>'+(en?'Half Kelly (recommended) = ':'半凯利(推荐) = ') + (kelly * 100).toFixed(2) + '% ÷ 2 = <strong style="color:var(--success);">' + (halfKelly * 100).toFixed(2) + '%</strong></p>';
     html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-    html += '<p>总资金：<strong>¥' + ToolBox.formatNumber(totalCapital, 0) + '</strong></p>';
-    html += '<p>凯利仓位金额 = ¥' + ToolBox.formatNumber(totalCapital, 0) + ' × ' + (kellyPos * 100).toFixed(2) + '% = <strong>¥' + ToolBox.formatNumber(kellyAmount, 0) + '</strong></p>';
-    html += '<p>半凯利仓位金额 = <strong style="color:var(--success);">¥' + ToolBox.formatNumber(halfKellyAmount, 0) + '</strong></p>';
+    html += '<p>'+(en?'Total capital: ':'总资金：')+'<strong>¥' + ToolBox.formatNumber(totalCapital, 0) + '</strong></p>';
+    html += '<p>'+(en?'Kelly position amount = ':'凯利仓位金额 = ')+'¥' + ToolBox.formatNumber(totalCapital, 0) + ' × ' + (kellyPos * 100).toFixed(2) + '% = <strong>¥' + ToolBox.formatNumber(kellyAmount, 0) + '</strong></p>';
+    html += '<p>'+(en?'Half Kelly position amount = ':'半凯利仓位金额 = ')+'<strong style="color:var(--success);">¥' + ToolBox.formatNumber(halfKellyAmount, 0) + '</strong></p>';
     if(riskPerTrade > 0){
-      html += '<p>每笔风险资金 ¥' + ToolBox.formatNumber(riskPerTrade, 0) + '，占资金 <strong>' + (riskPerTrade / totalCapital * 100).toFixed(2) + '%</strong></p>';
+      html += '<p>'+(en?'Risk per trade ¥':'每笔风险资金 ¥') + ToolBox.formatNumber(riskPerTrade, 0) + (en?', ':'，占资金 ') + '<strong>' + (riskPerTrade / totalCapital * 100).toFixed(2) + '%</strong></p>';
       if(riskPerTrade / totalCapital > 0.05){
-        html += '<div class="tip-box tip-warn">单笔风险超过5%，风险偏高，建议控制在1%-3%。</div>';
+        html += '<div class="tip-box tip-warn">'+(en?'Per-trade risk exceeds 5%, which is high; keep it within 1%-3%.':'单笔风险超过5%，风险偏高，建议控制在1%-3%。')+'</div>';
       }
     }
   }
@@ -476,7 +478,8 @@ var winRate = getVal('winRate') / 100;
 }
 
 function calcFixed(){
-  var __ig=__tbInputGuard(['capital2','riskPct','entryPrice','stopPrice','targetPrice','feeRate'],["总资金（元）","每笔风险比例（%）","买入价","止损价","目标价","手续费比例（%）"]);if(__ig){document.getElementById('statGrid').innerHTML='';const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __ig=__tbInputGuard(['capital2','riskPct','entryPrice','stopPrice','targetPrice','feeRate'],["总资金（元）","每笔风险比例（%）","买入价","止损价","目标价","手续费比例（%）"],["Total capital (CNY)","Risk per trade (%)","Entry price","Stop-loss price","Target price","Fee rate (%)"]);if(__ig){document.getElementById('statGrid').innerHTML='';const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
   var capital = getVal('capital2');
   var riskPct = getVal('riskPct');
   var entry = getVal('entryPrice');
@@ -486,7 +489,7 @@ function calcFixed(){
 
   if(capital <= 0 || entry <= 0){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的资金和买入价</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter valid capital and entry price':'请输入有效的资金和买入价')+'</p>';
     return;
   }
 
@@ -495,7 +498,7 @@ function calcFixed(){
   // FE-N131 修复①：止损距离为 0（止损价=买入价）或止损价非正时不再输出「÷0 = 0 股」的伪结果
   if(!(stop > 0) || perShareRisk <= 0){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">止损价必须大于 0 且与买入价不同（止损距离为 0 时无法按风险预算求仓位）。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'The stop-loss price must be greater than 0 and differ from the entry price (a zero stop distance makes the risk-based size undefined).':'止损价必须大于 0 且与买入价不同（止损距离为 0 时无法按风险预算求仓位）。')+'</p>';
     return;
   }
   // FE-N131 修复②：把「买入 + 止损卖出」的双向手续费并入每股风险，仓位才真正不超风险预算
@@ -509,7 +512,7 @@ function calcFixed(){
   var shares = Math.min(riskShares, affordableShares);
   if(!(shares > 0)){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">按当前风险预算与止损距离，可买不足 1 股，请调大资金/风险比例或收窄止损距离。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'With the current risk budget and stop distance, fewer than 1 share can be bought; increase capital/risk percentage or narrow the stop distance.':'按当前风险预算与止损距离，可买不足 1 股，请调大资金/风险比例或收窄止损距离。')+'</p>';
     return;
   }
   var positionValue = shares * entry;
@@ -525,50 +528,50 @@ function calcFixed(){
   var rrRatio = perShareRisk > 0 ? perShareProfit / perShareRisk : 0;
   var rrNet = netProfit > 0 ? netProfit / netLoss : 0;
 
-  var statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(shares, 0) + '</div><div class="lbl">建议股数</div></div>'
-    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(positionValue, 0) + '</div><div class="lbl">仓位市值</div></div>'
-    + '<div class="stat-card"><div class="val">' + positionPct.toFixed(1) + '%</div><div class="lbl">仓位占比</div></div>'
-    + '<div class="stat-card"><div class="val">' + rrRatio.toFixed(2) + '</div><div class="lbl">盈亏比</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(shares, 0) + '</div><div class="lbl">'+(en?'Suggested shares':'建议股数')+'</div></div>'
+    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(positionValue, 0) + '</div><div class="lbl">'+(en?'Position value':'仓位市值')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + positionPct.toFixed(1) + '%</div><div class="lbl">'+(en?'Position share':'仓位占比')+'</div></div>'
+    + '<div class="stat-card"><div class="val">' + rrRatio.toFixed(2) + '</div><div class="lbl">'+(en?'Win/loss ratio':'盈亏比')+'</div></div>';
   const __g10=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g10==='number'?(isFinite(__g10)?__g10:'—'):String(__g10).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 仓位计算明细</h3>';
-  html += '<p>总资金：<strong>¥' + ToolBox.formatNumber(capital, 0) + '</strong></p>';
-  html += '<p>每笔风险比例：<strong>' + riskPct.toFixed(2) + '%</strong></p>';
-  html += '<p>风险资金 = ¥' + ToolBox.formatNumber(capital, 0) + ' × ' + riskPct.toFixed(2) + '% = <strong>¥' + ToolBox.formatNumber(riskAmount, 0) + '</strong></p>';
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Position sizing details':'📋 仓位计算明细')+'</h3>';
+  html += '<p>'+(en?'Total capital: ':'总资金：')+'<strong>¥' + ToolBox.formatNumber(capital, 0) + '</strong></p>';
+  html += '<p>'+(en?'Risk per trade: ':'每笔风险比例：')+'<strong>' + riskPct.toFixed(2) + '%</strong></p>';
+  html += '<p>'+(en?'Risk budget = ':'风险资金 = ')+'¥' + ToolBox.formatNumber(capital, 0) + ' × ' + riskPct.toFixed(2) + '% = <strong>¥' + ToolBox.formatNumber(riskAmount, 0) + '</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p>买入价：<strong>' + entry.toFixed(2) + '</strong> | 止损价：<strong>' + stop.toFixed(2) + '</strong> | 目标价：<strong>' + target.toFixed(2) + '</strong></p>';
-  html += '<p>每股风险 = |' + entry.toFixed(2) + ' - ' + stop.toFixed(2) + '| = <strong>' + perShareRisk.toFixed(2) + '</strong></p>';
-  html += '<p>每股手续费（买入 + 止损卖出）= ' + (feeRate * 100).toFixed(3) + '% × (' + entry.toFixed(2) + ' + ' + stop.toFixed(2) + ') = <strong>' + feePerShare.toFixed(4) + '</strong></p>';
-  html += '<p>每股净风险 = ' + perShareRisk.toFixed(2) + ' + ' + feePerShare.toFixed(4) + ' = <strong>' + perShareRiskNet.toFixed(4) + '</strong></p>';
-  html += '<p>每股盈利 = ' + target.toFixed(2) + ' - ' + entry.toFixed(2) + ' = <strong>' + perShareProfit.toFixed(2) + '</strong></p>';
-  html += '<p>盈亏比 = ' + perShareProfit.toFixed(2) + ' ÷ ' + perShareRisk.toFixed(2) + ' = <strong style="color:' + (rrRatio >= 2 ? 'var(--success)' : (rrRatio >= 1 ? 'var(--warning)' : 'var(--danger)')) + ';">' + rrRatio.toFixed(2) + '</strong></p>';
+  html += '<p>'+(en?'Entry: ':'买入价：')+'<strong>' + entry.toFixed(2) + '</strong> | '+(en?'Stop: ':'止损价：')+'<strong>' + stop.toFixed(2) + '</strong> | '+(en?'Target: ':'目标价：')+'<strong>' + target.toFixed(2) + '</strong></p>';
+  html += '<p>'+(en?'Per-share risk = ':'每股风险 = ')+'|' + entry.toFixed(2) + ' - ' + stop.toFixed(2) + '| = <strong>' + perShareRisk.toFixed(2) + '</strong></p>';
+  html += '<p>'+(en?'Per-share fee (entry + stop sale) = ':'每股手续费（买入 + 止损卖出）= ') + (feeRate * 100).toFixed(3) + '% × (' + entry.toFixed(2) + ' + ' + stop.toFixed(2) + ') = <strong>' + feePerShare.toFixed(4) + '</strong></p>';
+  html += '<p>'+(en?'Per-share net risk = ':'每股净风险 = ') + perShareRisk.toFixed(2) + ' + ' + feePerShare.toFixed(4) + ' = <strong>' + perShareRiskNet.toFixed(4) + '</strong></p>';
+  html += '<p>'+(en?'Per-share profit = ':'每股盈利 = ') + target.toFixed(2) + ' - ' + entry.toFixed(2) + ' = <strong>' + perShareProfit.toFixed(2) + '</strong></p>';
+  html += '<p>'+(en?'Win/loss ratio = ':'盈亏比 = ') + perShareProfit.toFixed(2) + ' ÷ ' + perShareRisk.toFixed(2) + ' = <strong style="color:' + (rrRatio >= 2 ? 'var(--success)' : (rrRatio >= 1 ? 'var(--warning)' : 'var(--danger)')) + ';">' + rrRatio.toFixed(2) + '</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-size:18px;font-weight:700;color:var(--primary);">建议买入股数 = ' + ToolBox.formatNumber(riskAmount, 0) + ' ÷ ' + perShareRiskNet.toFixed(4) + ' = ' + ToolBox.formatNumber(shares, 0) + ' 股（向下取整）</p>';
-  html += '<p>仓位市值 = ' + ToolBox.formatNumber(shares, 0) + ' × ' + entry.toFixed(2) + ' = <strong>¥' + ToolBox.formatNumber(positionValue, 0) + '</strong></p>';
-  html += '<p>仓位占比 = <strong>' + positionPct.toFixed(1) + '%</strong></p>';
+  html += '<p style="font-size:18px;font-weight:700;color:var(--primary);">'+(en?'Suggested shares = ':'建议买入股数 = ') + ToolBox.formatNumber(riskAmount, 0) + ' ÷ ' + perShareRiskNet.toFixed(4) + ' = ' + ToolBox.formatNumber(shares, 0) + (en?' shares (rounded down)':' 股（向下取整）')+'</p>';
+  html += '<p>'+(en?'Position value = ':'仓位市值 = ') + ToolBox.formatNumber(shares, 0) + ' × ' + entry.toFixed(2) + ' = <strong>¥' + ToolBox.formatNumber(positionValue, 0) + '</strong></p>';
+  html += '<p>'+(en?'Position share = ':'仓位占比 = ')+'<strong>' + positionPct.toFixed(1) + '%</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">盈亏情景：</p>';
-  html += '<p>止损端手续费（买入 + 止损卖出）= ¥' + ToolBox.formatNumber(feeRoundTrip, 2) + '</p>';
-  html += '<p>目标端手续费（买入 + 目标价卖出）= ¥' + ToolBox.formatNumber(feeBuy + feeTarget, 2) + '</p>';
-  html += '<p>最大亏损 = <strong style="color:var(--danger);">-¥' + ToolBox.formatNumber(netLoss, 2) + '</strong>（风险预算 ¥' + ToolBox.formatNumber(riskAmount, 0) + '，占用 ' + (riskAmount > 0 ? (netLoss / riskAmount * 100).toFixed(1) : '0.0') + '%）</p>';
+  html += '<p style="font-weight:600;">'+(en?'Profit/loss scenarios:':'盈亏情景：')+'</p>';
+  html += '<p>'+(en?'Stop-side fee (entry + stop sale) = ':'止损端手续费（买入 + 止损卖出）= ')+'¥' + ToolBox.formatNumber(feeRoundTrip, 2) + '</p>';
+  html += '<p>'+(en?'Target-side fee (entry + target sale) = ':'目标端手续费（买入 + 目标价卖出）= ')+'¥' + ToolBox.formatNumber(feeBuy + feeTarget, 2) + '</p>';
+  html += '<p>'+(en?'Maximum loss = ':'最大亏损 = ')+'<strong style="color:var(--danger);">-¥' + ToolBox.formatNumber(netLoss, 2) + '</strong>'+(en?' (risk budget ¥':'（风险预算 ¥') + ToolBox.formatNumber(riskAmount, 0) + (en?', used ':'，占用 ') + (riskAmount > 0 ? (netLoss / riskAmount * 100).toFixed(1) : '0.0') + '%'+(en?')':'）')+'</p>';
   // B-N1 复核重做：目标端含费净额为负时是「净亏损」，不得写成「+¥-336」并套成功色。
-  var __profitLabel = netProfit > 0 ? '目标盈利' : (netProfit < 0 ? '目标净亏损' : '目标盈亏持平');
+  var __profitLabel = netProfit > 0 ? (en?'Target profit':'目标盈利') : (netProfit < 0 ? (en?'Target net loss':'目标净亏损') : (en?'Target breakeven':'目标盈亏持平'));
   var __profitColor = netProfit > 0 ? 'var(--success)' : (netProfit < 0 ? 'var(--danger)' : 'var(--text-light)');
   var __profitAbs = Math.abs(netProfit);
   var __profitAmount = __profitAbs < 0.005 ? __profitAbs.toExponential(2) : ToolBox.formatNumber(__profitAbs, __profitAbs < 0.5 ? 2 : 0);
   var __profitTxt = netProfit > 0 ? '+¥' + __profitAmount
     : (netProfit < 0 ? '-¥' + __profitAmount : '¥0');
   html += '<p>' + __profitLabel + ' = <strong style="color:' + __profitColor + ';">' + __profitTxt + '</strong></p>';
-  html += '<p>净盈亏比（含费）= ' + (rrNet > 0 ? rrNet.toFixed(2) : '—') + '</p>';
+  html += '<p>'+(en?'Net win/loss ratio (after fees) = ':'净盈亏比（含费）= ') + (rrNet > 0 ? rrNet.toFixed(2) : '—') + '</p>';
   if(rrRatio < 1){
-    html += '<div class="tip-box tip-warn">盈亏比低于1，风险收益不对称，建议盈亏比至少2:1。</div>';
+    html += '<div class="tip-box tip-warn">'+(en?'The win/loss ratio is below 1: the risk and reward are asymmetric; aim for at least 2:1.':'盈亏比低于1，风险收益不对称，建议盈亏比至少2:1。')+'</div>';
   } else if(positionPct > 100){
-    html += '<div class="tip-box tip-warn">仓位超过总资金，需杠杆，注意爆仓风险。</div>';
+    html += '<div class="tip-box tip-warn">'+(en?'The position exceeds total capital and requires leverage; watch for liquidation risk.':'仓位超过总资金，需杠杆，注意爆仓风险。')+'</div>';
   }
   if(cappedByCapital){
-    html += '<div class="tip-box tip-warn">已按可用资金（现金账户）上限截断：风险预算可买 ' + ToolBox.formatNumber(riskShares, 0) + ' 股，总资金仅够 ' + ToolBox.formatNumber(shares, 0) + ' 股；若使用杠杆/融资，请另行确认购买力与维持担保比例。</div>';
+    html += '<div class="tip-box tip-warn">'+(en?'Capped at the available cash (cash account): the risk budget allows ' + ToolBox.formatNumber(riskShares, 0) + ' shares, but total capital covers only ' + ToolBox.formatNumber(shares, 0) + ' shares; if leverage or financing is used, confirm buying power and maintenance margin separately.':'已按可用资金（现金账户）上限截断：风险预算可买 ' + ToolBox.formatNumber(riskShares, 0) + ' 股，总资金仅够 ' + ToolBox.formatNumber(shares, 0) + ' 股；若使用杠杆/融资，请另行确认购买力与维持担保比例。')+'</div>';
   }
-  html += '<p style="color:var(--text-muted);font-size:12px;">⚠️ 最大亏损为模型估算值，未计入跳空、滑点与流动性冲击。</p>';
+  html += '<p style="color:var(--text-muted);font-size:12px;">'+(en?'⚠️ The maximum loss is a model estimate and excludes gaps, slippage and liquidity impact.':'⚠️ 最大亏损为模型估算值，未计入跳空、滑点与流动性冲击。')+'</p>';
   const __g11=html;document.getElementById('result').innerHTML=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -779,10 +782,11 @@ function __position_sizingExport(){
     // 导出当前完整输入 + 计算模式 + 结果，而不是被截断的历史摘要（B-N6）
     var en=TBKit.util.isEn();
     var LBL={winRate:'胜率（%）',winLossRatio:'盈亏比（赢/亏）',totalCapital:'总资金（元）',riskPerTrade:'每笔风险资金（元）',capital2:'总资金（元）',riskPct:'每笔风险比例（%）',entryPrice:'买入价',stopPrice:'止损价',targetPrice:'目标价',feeRate:'手续费比例（%）'};
+    var LBL_EN={winRate:'Win rate (%)',winLossRatio:'Win/loss ratio',totalCapital:'Total capital (CNY)',riskPerTrade:'Risk per trade (CNY)',capital2:'Total capital (CNY)',riskPct:'Risk per trade (%)',entryPrice:'Entry price',stopPrice:'Stop-loss price',targetPrice:'Target price',feeRate:'Fee rate (%)'};
     var snap=__position_sizingSnap();
     var rows=[[en?'Item':'项目', en?'Value':'数值']];
     rows.push([en?'Mode':'计算模式', (currentTab==='kelly')?(en?'Kelly':'凯利公式'):(en?'Fixed risk':'固定风险')]);
-    for(var k in snap){ rows.push([LBL[k]||k, snap[k]]); }
+    for(var k in snap){ rows.push([(en?(LBL_EN[k]||LBL[k]):(LBL[k]||k)), snap[k]]); }
     var resEl=document.getElementById('result');
     var txt=((resEl&&resEl.textContent)||'').replace(/\s+/g,' ').trim();
     rows.push([en?'Result':'当前结果', txt.slice(0,240)]);

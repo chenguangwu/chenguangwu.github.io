@@ -234,11 +234,11 @@
 </div>
 <script>
 function calc() {
-  var R=[['price','车价'],['insurance','保险费'],['plate','上牌费']];
-  if(document.getElementById('taxMode').value === 'manual') R.splice(1,0,['taxRate','购置税率']);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var R=[['price',en?'Car price':'车价'],['insurance',en?'Insurance':'保险费'],['plate',en?'Registration fee':'上牌费']];
+  if(document.getElementById('taxMode').value === 'manual') R.splice(1,0,['taxRate',en?'Tax rate':'购置税率']);
   var miss=R.filter(function(p){var el=document.getElementById(p[0]);return !el||String(el.value).trim()==='';}).map(function(p){return p[1];});
   if(miss.length){
-    var en=/^en/i.test(document.documentElement.lang||'');
     document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Please fill in ':'请填写 ')+miss.join(en?', ':'、')+(en?' before calculating.':' 后再计算')+'</p>';
     return;
   }
@@ -246,9 +246,9 @@ function calc() {
   const taxRate = parseFloat(document.getElementById('taxRate').value);
   const insurance = parseFloat(document.getElementById('insurance').value);
   const plate = parseFloat(document.getElementById('plate').value);
-  if(!isFinite(price)||price<=0||!isFinite(insurance)||insurance<0||!isFinite(plate)||plate<0){document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">车价须大于 0，保险费与上牌费须为不小于 0 的数值；负数不会生成落地价。</p>';return;}
+  if(!isFinite(price)||price<=0||!isFinite(insurance)||insurance<0||!isFinite(plate)||plate<0){document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'The car price must be greater than 0; insurance and registration fee must be non-negative numbers. No landed price is generated for negative values.':'车价须大于 0，保险费与上牌费须为不小于 0 的数值；负数不会生成落地价。')+'</p>';return;}
   const taxModeNow=document.getElementById('taxMode').value;
-  if(taxModeNow==='manual' && (!isFinite(taxRate)||taxRate<0||taxRate>100)){document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">手动购置税率须在 0–100% 之间。</p>';return;}
+  if(taxModeNow==='manual' && (!isFinite(taxRate)||taxRate<0||taxRate>100)){document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'The manual purchase tax rate must be between 0 and 100%.':'手动购置税率须在 0–100% 之间。')+'</p>';return;}
 
   // 购置税计税依据为不含增值税价（发票价 ÷ 1.13），与公式框/引据表口径一致（N197）
   const mode = document.getElementById('taxMode').value;
@@ -257,13 +257,13 @@ function calc() {
     mode === 'nev2627' ? fullTax - Math.min(fullTax / 2, 15000) : price / 1.13 * taxRate / 100;
   const total = price + tax + insurance + plate;
 
-  const scheme = mode==='nev2425'?'新能源 2024–2025：免税额上限 3 万元/车':mode==='nev2627'?'新能源 2026–2027：减半且减税额上限 1.5 万元/车':'普通/手动：不含税价 × '+taxRate+'%';
-  const __g1=`<p>购置税方案：${scheme}</p>` +
-    `<p>计税口径：含税发票价 ÷ 1.13 作为不含增值税价${mode==='manual'?'，再乘手动税率':'，普通税率按 10%'}。</p>` +
-    `<p>购置税：<strong>${tax.toFixed(2)} 元</strong></p>` +
-    `<p>保险费：<strong>${insurance.toFixed(2)} 元</strong></p>` +
-    `<p>上牌费：<strong>${plate.toFixed(2)} 元</strong></p>` +
-    `<p>落地总价：<strong style="color:var(--primary)">${total.toFixed(2)} 元</strong></p>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const scheme = mode==='nev2425'?(en?'NEV 2024–2025: exemption capped at CNY 30,000 per vehicle':'新能源 2024–2025：免税额上限 3 万元/车'):mode==='nev2627'?(en?'NEV 2026–2027: half exemption capped at CNY 15,000 per vehicle':'新能源 2026–2027：减半且减税额上限 1.5 万元/车'):(en?'Standard/manual: ex-tax price × ':'普通/手动：不含税价 × ')+taxRate+'%';
+  const __g1=`<p>${en?'Tax scheme: ':'购置税方案：'}${scheme}</p>` +
+    `<p>${en?'Tax basis: the invoice price incl. VAT is divided by 1.13 to remove VAT':'计税口径：含税发票价 ÷ 1.13 作为不含增值税价'}${mode==='manual'?(en?', then the manual rate applies.':'，再乘手动税率。'):(en?', standard rate is 10%.':'，普通税率按 10%。')}</p>` +
+    `<p>${en?'Purchase tax: ':'购置税：'}<strong>${tax.toFixed(2)} ${en?'CNY':'元'}</strong></p>` +
+    `<p>${en?'Insurance: ':'保险费：'}<strong>${insurance.toFixed(2)} ${en?'CNY':'元'}</strong></p>` +
+    `<p>${en?'Registration fee: ':'上牌费：'}<strong>${plate.toFixed(2)} ${en?'CNY':'元'}</strong></p>` +
+    `<p>${en?'Total landed price: ':'落地总价：'}<strong style="color:var(--primary)">${total.toFixed(2)} ${en?'CNY':'元'}</strong></p>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult() {

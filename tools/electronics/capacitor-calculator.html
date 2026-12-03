@@ -239,31 +239,33 @@
 </div>
 <script>
 const MODES = {
-  series: { n: '串联' },
-  parallel: { n: '并联' },
-  rc: { n: 'RC 时间' },
-  energy: { n: '储能/充电' },
+  series: { n: '串联', en: 'Series' },
+  parallel: { n: '并联', en: 'Parallel' },
+  rc: { n: 'RC 时间', en: 'RC time' },
+  energy: { n: '储能/充电', en: 'Storage / charge' },
 };
 let cur = 'series';
 function renderModes() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const __g1=Object.entries(MODES).map(([k, v]) =>
-    `<div class="mode-btn ${k===cur?'active':''}" onclick="cur='${k}';renderModes();renderParams();">${v.n}</div>`
+    `<div class="mode-btn ${k===cur?'active':''}" onclick="cur='${k}';renderModes();renderParams();">${en?v.en:v.n}</div>`
   ).join('');document.getElementById('modeGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function renderParams() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const p = document.getElementById('params');
   if (cur === 'series' || cur === 'parallel') {
-    p.innerHTML=`<div class="input-row"><label for="list">电容列表 (μF,逗号分隔)</label><input type="text" id="list" value="100, 220, 470"></div>`;
+    p.innerHTML=`<div class="input-row"><label for="list">${en?'Capacitor list (μF, comma-separated)':'电容列表 (μF,逗号分隔)'}</label><input type="text" id="list" value="100, 220, 470"></div>`;
   } else if (cur === 'rc') {
     p.innerHTML=`
-      <div class="input-row"><label for="R">电阻 R (Ω)</label><input type="number" id="R" value="10000" placeholder="如 10000"></div>
-      <div class="input-row"><label for="C">电容 C (μF)</label><input type="number" id="C" value="100" step="0.1" placeholder="如 100"></div>
+      <div class="input-row"><label for="R">${en?'Resistance R (Ω)':'电阻 R (Ω)'}</label><input type="number" id="R" value="10000" placeholder="${en?'e.g. 10000':'如 10000'}"></div>
+      <div class="input-row"><label for="C">${en?'Capacitance C (μF)':'电容 C (μF)'}</label><input type="number" id="C" value="100" step="0.1" placeholder="${en?'e.g. 100':'如 100'}"></div>
     `;
   } else if (cur === 'energy') {
     p.innerHTML=`
-      <div class="input-row"><label for="Cst">电容 C (μF)</label><input type="number" id="Cst" value="1000" step="0.1" placeholder="如 1000"></div>
-      <div class="input-row"><label for="V">电压 V (V)</label><input type="number" id="V" value="5" step="0.1" placeholder="如 5"></div>
-      <div class="input-row"><label for="Rc">充电电阻 R (Ω)</label><input type="number" id="Rc" value="1000" step="10" placeholder="如 1000"></div>
+      <div class="input-row"><label for="Cst">${en?'Capacitance C (μF)':'电容 C (μF)'}</label><input type="number" id="Cst" value="1000" step="0.1" placeholder="${en?'e.g. 1000':'如 1000'}"></div>
+      <div class="input-row"><label for="V">${en?'Voltage V (V)':'电压 V (V)'}</label><input type="number" id="V" value="5" step="0.1" placeholder="${en?'e.g. 5':'如 5'}"></div>
+      <div class="input-row"><label for="Rc">${en?'Charging resistor R (Ω)':'充电电阻 R (Ω)'}</label><input type="number" id="Rc" value="1000" step="10" placeholder="${en?'e.g. 1000':'如 1000'}"></div>
     `;
   }
 }
@@ -274,6 +276,7 @@ function formatC(c) {
   return (c*1000).toFixed(2) + ' nF';
 }
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if (cur === 'series') {
     const listStr = document.getElementById('list').value;
     const cs = listStr.split(/[,\s]+/).map(s => parseFloat(s)).filter(c => c > 0);
@@ -282,12 +285,12 @@ function calc() {
     const sum = cs.reduce((s, c) => s + 1/c, 0);
     const result = 1 / sum;
     const __g5=`
-      <h3 style="text-align:center;margin-bottom:12px;">🧮 串联电容</h3>
+      <h3 style="text-align:center;margin-bottom:12px;">${en?'🧮 Series capacitors':'🧮 串联电容'}</h3>
       <div class="result-block">
-        <div class="result-label">总电容 (${cs.length} 个)</div>
+        <div class="result-label">${en?'Total capacitance ('+cs.length+')':'总电容 ('+cs.length+' 个)'}</div>
         <div class="result-value" style="color:var(--primary);">${formatC(result)}</div>
       </div>
-      <p style="font-size:12px;color:var(--text-muted);text-align:center;">串联后电容减小,耐压增加</p>
+      <p style="font-size:12px;color:var(--text-muted);text-align:center;">${en?'Series: capacitance decreases, voltage rating increases':'串联后电容减小,耐压增加'}</p>
     `;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else if (cur === 'parallel') {
     const listStr = document.getElementById('list').value;
@@ -295,12 +298,12 @@ function calc() {
     if (cs.length === 0) { ToolBox.showToast(i18nText('toast.msg837'),'error'); return; }
     const result = cs.reduce((s, c) => s + c, 0);
     const __g6=`
-      <h3 style="text-align:center;margin-bottom:12px;">🧮 并联电容</h3>
+      <h3 style="text-align:center;margin-bottom:12px;">${en?'🧮 Parallel capacitors':'🧮 并联电容'}</h3>
       <div class="result-block">
-        <div class="result-label">总电容 (${cs.length} 个)</div>
+        <div class="result-label">${en?'Total capacitance ('+cs.length+')':'总电容 ('+cs.length+' 个)'}</div>
         <div class="result-value" style="color:var(--primary);">${formatC(result)}</div>
       </div>
-      <p style="font-size:12px;color:var(--text-muted);text-align:center;">并联后电容增加,耐压不变</p>
+      <p style="font-size:12px;color:var(--text-muted);text-align:center;">${en?'Parallel: capacitance increases, voltage rating unchanged':'并联后电容增加,耐压不变'}</p>
     `;document.getElementById('result').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   } else if (cur === 'rc') {
     const R = +document.getElementById('R').value || 0;
@@ -315,24 +318,24 @@ function calc() {
     // 充电到 50% 约 0.693τ
     const half = tau * 0.693;
     const __g7=`
-      <h3 style="text-align:center;margin-bottom:12px;">🧮 RC 时间</h3>
+      <h3 style="text-align:center;margin-bottom:12px;">${en?'🧮 RC time':'🧮 RC 时间'}</h3>
       <div class="result-block">
-        <div class="result-label">时间常数 τ</div>
+        <div class="result-label">${en?'Time constant τ':'时间常数 τ'}</div>
         <div class="result-value" style="color:var(--primary);">${(tau*1000).toFixed(2)} ms</div>
         <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">τ = R × C</p>
       </div>
       <div class="result-block">
-        <div class="result-label">充电至 50%</div>
+        <div class="result-label">${en?'Charged to 50%':'充电至 50%'}</div>
         <div class="result-value">${(half*1000).toFixed(2)} ms</div>
       </div>
       <div class="result-block">
-        <div class="result-label">充电至 99.3% (5τ)</div>
+        <div class="result-label">${en?'Charged to 99.3% (5τ)':'充电至 99.3% (5τ)'}</div>
         <div class="result-value">${(full*1000).toFixed(1)} ms</div>
       </div>
       <div class="result-block">
-        <div class="result-label">截止频率 f</div>
+        <div class="result-label">${en?'Cutoff frequency f':'截止频率 f'}</div>
         <div class="result-value">${f.toFixed(2)} Hz</div>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">-3dB 频率</p>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'−3 dB frequency':'-3dB 频率'}</p>
       </div>
     `;document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   } else if (cur === 'energy') {
@@ -349,25 +352,25 @@ function calc() {
     const tau = R * Cf;
     const P = E / (5 * tau);
     const __g8=`
-      <h3 style="text-align:center;margin-bottom:12px;">🧮 储能/充电</h3>
+      <h3 style="text-align:center;margin-bottom:12px;">${en?'🧮 Storage / charge':'🧮 储能/充电'}</h3>
       <div class="result-block">
-        <div class="result-label">储存能量 E</div>
+        <div class="result-label">${en?'Stored energy E':'储存能量 E'}</div>
         <div class="result-value" style="color:var(--primary);">${(E*1000).toFixed(3)} mJ</div>
         <p style="font-size:12px;color:var(--text-muted);margin-top:4px;">E = ½CV²</p>
       </div>
       <div class="result-block">
-        <div class="result-label">储存电荷 Q</div>
+        <div class="result-label">${en?'Stored charge Q':'储存电荷 Q'}</div>
         <div class="result-value">${(Q*1000).toFixed(2)} mC</div>
       </div>
       <div class="result-block">
-        <div class="result-label">充电至 99.3% (5τ)</div>
+        <div class="result-label">${en?'Charged to 99.3% (5τ)':'充电至 99.3% (5τ)'}</div>
         <div class="result-value">${(tau*5*1000).toFixed(2)} ms</div>
         <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">τ = R×C = ${(tau*1000).toFixed(2)} ms</p>
       </div>
       <div class="result-block">
-        <div class="result-label">平均充电功率（0→5τ）</div>
+        <div class="result-label">${en?'Average charging power (0→5τ)':'平均充电功率（0→5τ）'}</div>
         <div class="result-value">${(P*1000).toFixed(1)} mW</div>
-        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">按 R = ${R} Ω、5τ 内充满计算</p>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'Computed with R = '+R+' Ω, fully charged within 5τ':'按 R = '+R+' Ω、5τ 内充满计算'}</p>
       </div>
     `;document.getElementById('result').innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
   }
