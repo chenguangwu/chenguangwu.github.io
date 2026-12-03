@@ -254,29 +254,37 @@ function calcTool(opts){
   const save = !(opts && opts.saveHistory === false);
   const sample = !!(opts && opts.sample);
   const d=calcData();
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   const mode=document.getElementById('calcModeNote');
   if(!d.valid){document.getElementById('result').innerHTML='<div class="result-placeholder">'+d.msg+'</div>';clearChart();if(mode)mode.textContent='参数无效，未写入历史。请修正后点击「计算」确认。';return;}
-  const rows=[[fmtL(d.totalL),'总糖浆体积'],[fmtKg(d.sugar),'所需白糖'],[fmtKg(d.water),'需加水'],[fmtKg(d.totalKg),'糖浆总重量'],[fmtMoney(d.cost),'白糖成本'],[d.feedDays.toFixed(1)+' 天','预计饲喂天数'],[fmtKg(d.perColonySugar),'每群糖量']];
+  const rows=[[fmtL(d.totalL),en?'Total syrup volume':'总糖浆体积'],[fmtKg(d.sugar),en?'Sugar needed':'所需白糖'],[fmtKg(d.water),en?'Water to add':'需加水'],[fmtKg(d.totalKg),en?'Total syrup weight':'糖浆总重量'],[fmtMoney(d.cost),en?'Sugar cost':'白糖成本'],[d.feedDays.toFixed(1)+(en?' days':' 天'),en?'Estimated feeding days':'预计饲喂天数'],[fmtKg(d.perColonySugar),en?'Sugar per colony':'每群糖量']];
   let html=__wsDataGrid(rows);
-  html+='<div class="info-box" style="margin-top:8px;">糖浆密度采用'+(d.usedMeasured?'实测值 '+d.rho.toFixed(3)+' kg/L':'20℃ 经验拟合 '+d.modelRho.toFixed(3)+' kg/L（1+0.4f+0.25f³）')+'；经验式适用于蔗糖–水体系、约 20℃ 与常见 1:1–2.5:1 配比，其他温度/配比误差会增大。体积为近似值，批量备料建议用实测密度或称重配比复核。</div>';
-  if(d.ratio>2.5)html+='<div class="info-box" style="margin-top:12px;">⚠️ 糖水比 '+d.ratio+':1 偏浓，冷却后易结晶，建议控制在 2.5:1 以内并分次饲喂。</div>';
-  if(d.ratio<1)html+='<div class="info-box" style="margin-top:8px;">糖水比低于 1:1，水分偏高，越冬期易发酵；弱群短期奖励饲喂可用，但不宜作为主要越冬饲料。</div>';
+  html+='<div class="info-box" style="margin-top:8px;">'+(en?'Density used: ':'糖浆密度采用')+(d.usedMeasured?(en?'measured '+d.rho.toFixed(3)+' kg/L':'实测值 '+d.rho.toFixed(3)+' kg/L'):(en?'empirical fit at 20°C '+d.modelRho.toFixed(3)+' kg/L (1+0.4f+0.25f³)':'20℃ 经验拟合 '+d.modelRho.toFixed(3)+' kg/L（1+0.4f+0.25f³）'))+(en?'; the empirical formula applies to sucrose–water systems at about 20°C and common 1:1–2.5:1 ratios; errors increase at other temperatures or ratios. Volume is approximate; for bulk preparation verify with measured density or weigh the mix.':';经验式适用于蔗糖–水体系、约 20℃ 与常见 1:1–2.5:1 配比，其他温度/配比误差会增大。体积为近似值，批量备料建议用实测密度或称重配比复核。')+'</div>';
+  if(d.ratio>2.5)html+='<div class="info-box" style="margin-top:12px;">'+(en?'⚠️ Sugar:water ratio '+d.ratio+':1 is too concentrated and may crystallize on cooling; keep it within 2.5:1 and feed in portions.':'⚠️ 糖水比 '+d.ratio+':1 偏浓，冷却后易结晶，建议控制在 2.5:1 以内并分次饲喂。')+'</div>';
+  if(d.ratio<1)html+='<div class="info-box" style="margin-top:8px;">'+(en?'Sugar:water ratio below 1:1 is too dilute and readily ferments in winter; it may be used for short-term stimulation of weak colonies, but not as the main winter feed.':'糖水比低于 1:1，水分偏高，越冬期易发酵；弱群短期奖励饲喂可用，但不宜作为主要越冬饲料。')+'</div>';
   var gapPer=d.gapPer; // 计划期需糖浆 − 实备糖浆（L/群）
   var gapTotal=d.gapTotal;
   if(gapPer>0){
-    html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>计划与备料不匹配：</strong>计划 '+d.days+' 天按每日 '+d.daily+' L/群需糖浆 '+(d.daily*d.days).toFixed(1)+' L/群，当前仅备 '+fmtL(d.vol)+'/群，缺口 <strong>'+fmtL(gapPer)+'/群</strong>（合计 '+fmtL(gapTotal)+'）。请增加补饲量、延长备料或缩短计划天数。</div>';
+    var g1='';
+    if(en){g1=' plan '+d.days+' days at '+d.daily+' L/colony/day needs '+(d.daily*d.days).toFixed(1)+' L/colony, but only '+fmtL(d.vol)+'/colony is prepared, a shortfall of <strong>'+fmtL(gapPer)+'/colony</strong> ('+fmtL(gapTotal)+' total). Increase feed, prepare more, or shorten the plan.';}
+    else{g1='计划 '+d.days+' 天按每日 '+d.daily+' L/群需糖浆 '+(d.daily*d.days).toFixed(1)+' L/群，当前仅备 '+fmtL(d.vol)+'/群，缺口 <strong>'+fmtL(gapPer)+'/群</strong>（合计 '+fmtL(gapTotal)+'）。请增加补饲量、延长备料或缩短计划天数。';}
+    html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>'+(en?'Plan and supplies do not match:':'计划与备料不匹配：')+'</strong>'+g1+'</div>';
   } else if(gapPer<0){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>计划与备料不匹配：</strong>按每日 '+d.daily+' L/群，当前 '+fmtL(d.vol)+'/群约可消耗 '+d.feedDays.toFixed(1)+' 天，计划 '+d.days+' 天将剩余 <strong>'+fmtL(Math.abs(gapPer))+'/群</strong>（合计 '+fmtL(Math.abs(gapTotal))+'）。可延长饲喂天数或减少备料，剩余糖浆需防发酵。</div>';
+    var g2='';
+    if(en){g2=' at '+d.daily+' L/colony/day, the current '+fmtL(d.vol)+'/colony lasts about '+d.feedDays.toFixed(1)+' days; a '+d.days+'-day plan leaves <strong>'+fmtL(Math.abs(gapPer))+'/colony</strong> ('+fmtL(Math.abs(gapTotal))+' total). Extend feeding days or reduce preparation; protect leftover syrup from fermentation.';}
+    else{g2='按每日 '+d.daily+' L/群，当前 '+fmtL(d.vol)+'/群约可消耗 '+d.feedDays.toFixed(1)+' 天，计划 '+d.days+' 天将剩余 <strong>'+fmtL(Math.abs(gapPer))+'/群</strong>（合计 '+fmtL(Math.abs(gapTotal))+'）。可延长饲喂天数或减少备料，剩余糖浆需防发酵。';}
+    html+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>'+(en?'Plan and supplies do not match:':'计划与备料不匹配：')+'</strong>'+g2+'</div>';
   } else {
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">计划 '+d.days+' 天与预计消耗 '+d.feedDays.toFixed(1)+' 天一致（按每日 '+d.daily+' L/群恒定消耗假设）。</div>';
+    var g3=en?'The '+d.days+'-day plan matches the estimated '+d.feedDays.toFixed(1)+' days of consumption (assuming a constant '+d.daily+' L/colony/day).':'计划 '+d.days+' 天与预计消耗 '+d.feedDays.toFixed(1)+' 天一致（按每日 '+d.daily+' L/群恒定消耗假设）。';
+    html+='<div class="tip-box tip-info" style="margin-top:8px;">'+g3+'</div>';
   }
-  html+='<div class="info-box" style="margin-top:8px;">「预计消耗天数」按每日消耗恒定估算；「计划天数」是您打算投喂的周期，两者不是同一口径。按计划 '+d.days+' 天摊薄，平均每天约需白糖 '+fmtKg(d.perDaySugar)+'；建议分 2–3 次投喂，并观察采食与结晶情况。</div>';
+  html+='<div class="info-box" style="margin-top:8px;">'+(en?'"Estimated feeding days" assumes constant daily consumption; "plan days" is the period you intend to feed, a different measure. Spread over the '+d.days+'-day plan, about '+fmtKg(d.perDaySugar)+' of sugar is needed per day; feed in 2–3 portions and watch consumption and crystallization.':'「预计消耗天数」按每日消耗恒定估算；「计划天数」是您打算投喂的周期，两者不是同一口径。按计划 '+d.days+' 天摊薄，平均每天约需白糖 '+fmtKg(d.perDaySugar)+'；建议分 2–3 次投喂，并观察采食与结晶情况。')+'</div>';
   document.getElementById('result').innerHTML=html;
   __wsDrawChart(d);
   if(mode){
-    if(sample) mode.textContent='当前为示例参数，未写入历史；点击「计算」才会记录本次结果。';
-    else if(save) mode.textContent='本次结果已记录到历史（'+new Date().toLocaleTimeString()+'）。屏幕、图表与导出均使用同一份参数。';
-    else mode.textContent='参数已自动重算，尚未写入历史；点击「计算」确认并记录。';
+    if(sample) mode.textContent=en?'Sample parameters — not saved to history; click Calculate to record this result.':'当前为示例参数，未写入历史；点击「计算」才会记录本次结果。';
+    else if(save) mode.textContent=en?'Result saved to history ('+new Date().toLocaleTimeString()+'). Screen, chart and export use the same parameters.':'本次结果已记录到历史（'+new Date().toLocaleTimeString()+'）。屏幕、图表与导出均使用同一份参数。';
+    else mode.textContent=en?'Parameters recalculated automatically — not yet saved; click Calculate to confirm and record.':'参数已自动重算，尚未写入历史；点击「计算」确认并记录。';
   }
   if(save) saveHist(HIST_KEY,new Date().toLocaleTimeString()+' · '+d.n+' 群 / '+d.vol+' L → 白糖 '+fmtKg(d.sugar));
 }

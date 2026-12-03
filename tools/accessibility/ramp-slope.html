@@ -304,13 +304,14 @@ function clearRampOutput(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var H = parseFloat(document.getElementById('height').value); // cm
   var X = parseFloat(document.getElementById('ratio').value);
   // 有效域：有限正数，且高差 1–300 cm、坡度比 2–50；越界/非有限一律按无效处理，并重置上一次的校核状态
   if(!isFinite(H) || !isFinite(X) || H <= 0 || X <= 0 || H > 300 || X > 50){
     clearRampOutput();
     __rampSlopeState = {ok:false, msg:'', segments:1, platformCount:0, segHorizontal:0, footprintM:0};
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的高差与坡度比（高差 1–300 cm、坡度比 1:X 中 X 为 2–50，均须为有限正数）；上一次的提示、示意图、卡片和结果明细已清除。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter a valid rise and slope ratio (rise 1–300 cm; in 1:X, X must be 2–50; all finite positive numbers). Previous notes, diagram, cards and details have been cleared.':'请输入有效的高差与坡度比（高差 1–300 cm、坡度比 1:X 中 X 为 2–50，均须为有限正数）；上一次的提示、示意图、卡片和结果明细已清除。')+'</p>';
     return;
   }
 
@@ -320,14 +321,14 @@ function calc(){
   var angle = Math.atan(H / horizontal) * 180 / Math.PI;
 
   // 规范校核：仅检查坡度档位与单段高差，不代替整体无障碍合规判定
-  var UNCHECKED = '未校核项：净宽、扶手、防滑、休息平台尺寸、入口衔接、门开启方向、排水与照明等。';
+  var UNCHECKED = en?'Not checked: clear width, handrails, slip resistance, rest platform size, entrance connection, door swing, drainage and lighting.':'未校核项：净宽、扶手、防滑、休息平台尺寸、入口衔接、门开启方向、排水与照明等。';
   var specMaxH;
   var pass = true, msg = '';
   if(X >= 20){ specMaxH = 120; }
   else if(X >= 12){ specMaxH = 75; }
   else if(X >= 10){ specMaxH = 60; }
   else if(X >= 8){ specMaxH = 30; }
-  else { pass = false; specMaxH = 0; msg = '坡度 1:' + X + ' 陡于 1:8，已超出本页坡度档位；' + UNCHECKED; }
+  else { pass = false; specMaxH = 0; msg = en?'Slope 1:'+X+' is steeper than 1:8 and outside the bands on this page; '+UNCHECKED:'坡度 1:' + X + ' 陡于 1:8，已超出本页坡度档位；' + UNCHECKED; }
 
   // 每段水平上限 = 该坡度单段最大高差(cm) × 坡度比 ÷ 100(m)，与页内规范表一致：1:20=24m、1:12=9m、1:10=6m、1:8=2.4m
   var allowedRun = specMaxH > 0 ? (specMaxH * X / 100) : 0;
@@ -344,30 +345,30 @@ function calc(){
 
   if(H > specMaxH && pass){
     pass = false;
-    msg = '坡度 1:' + X + ' 虽在本页档位内，但该坡度下单段最大高差为 ' + specMaxH + 'cm，当前 ' + H + 'cm 超限，需设休息平台分段；' + UNCHECKED;
+    msg = en?'Slope 1:'+X+' is within the bands, but the maximum rise per run at this slope is '+specMaxH+' cm and the current '+H+' cm exceeds it; split runs with rest platforms; '+UNCHECKED:'坡度 1:' + X + ' 虽在本页档位内，但该坡度下单段最大高差为 ' + specMaxH + 'cm，当前 ' + H + 'cm 超限，需设休息平台分段；' + UNCHECKED;
   }
   if(pass && msg === '') msg = needPlatform
-    ? '坡度 1:' + X + ' 与单段高差 ' + H + 'cm 在本页限值内，但水平 ' + horizontalM.toFixed(2) + ' m 超过该坡度单段上限 ' + allowedRun.toFixed(2) + ' m，需分段并设休息平台；' + UNCHECKED
-    : '坡度 1:' + X + '、单段高差 ' + H + 'cm 在本页限值内；本页只校核坡度与单段高差，' + UNCHECKED + '因此不能作为整体无障碍合规结论。';
+    ? (en?'Slope 1:'+X+' and a rise of '+H+' cm are within limits, but the run of '+horizontalM.toFixed(2)+' m exceeds the per-run limit of '+allowedRun.toFixed(2)+' m at this slope; split with rest platforms; '+UNCHECKED:'坡度 1:' + X + ' 与单段高差 ' + H + 'cm 在本页限值内，但水平 ' + horizontalM.toFixed(2) + ' m 超过该坡度单段上限 ' + allowedRun.toFixed(2) + ' m，需分段并设休息平台；' + UNCHECKED)
+    : (en?'Slope 1:'+X+' and a rise of '+H+' cm are within limits on this page; only slope and single-run rise are checked, '+UNCHECKED+' so this is not an overall accessibility compliance conclusion.':'坡度 1:' + X + '、单段高差 ' + H + 'cm 在本页限值内；本页只校核坡度与单段高差，' + UNCHECKED + '因此不能作为整体无障碍合规结论。');
 
   var ok = pass && !needPlatform;
   __rampSlopeState.ok = ok; __rampSlopeState.msg = msg;
   var cls = ok ? 'tip-success' : 'tip-warn';
   document.getElementById('tipBox').className = 'tip-box ' + cls;
-  const __g2=(ok ? '✅ 已校核项通过：' : '⚠️ ') + msg +
-    (platformCount > 0 ? '；需分为 ' + segments + ' 段，设 ' + platformCount + ' 处休息平台（每处深度≥1.5m），直线方案整体水平占用约 ' + footprintM.toFixed(2) + ' m（含平台，不含出入口平台）' : '');document.getElementById('tipBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=(ok ? (en?'✅ Checked items pass: ':'✅ 已校核项通过：') : '⚠️ ') + msg +
+    (platformCount > 0 ? (en?'; split into '+segments+' runs with '+platformCount+' rest platforms (each ≥1.5 m deep); straight-run footprint about '+footprintM.toFixed(2)+' m (including platforms, excluding the entrance platform)':'；需分为 ' + segments + ' 段，设 ' + platformCount + ' 处休息平台（每处深度≥1.5m），直线方案整体水平占用约 ' + footprintM.toFixed(2) + ' m（含平台，不含出入口平台）') : '');document.getElementById('tipBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var verdict = ok
-    ? '✅ 已校核项通过：所选坡度档位与单段高差在本页限值内。'
-    : '⚠️ 不满足本页限值：所选坡度档位或单段高差超出本页初筛范围，不能据此判定坡道合规。';
+    ? (en?'✅ Checked items pass: the selected slope band and single-run rise are within the limits on this page.':'✅ 已校核项通过：所选坡度档位与单段高差在本页限值内。')
+    : (en?'⚠️ Outside this page\'s limits: the selected slope band or single-run rise exceeds the initial screening range, so ramp compliance cannot be determined from this.':'⚠️ 不满足本页限值：所选坡度档位或单段高差超出本页初筛范围，不能据此判定坡道合规。');
   var html = '<p style="font-weight:600;">' + verdict + '</p>';
-  html += '<p>高差 H：<strong>' + H + ' cm</strong> ｜ 坡度比 <strong>1 : ' + X + '</strong></p>';
-  html += '<p>水平长度 L：<strong>' + (horizontal / 100).toFixed(2) + ' m</strong>（' + horizontal.toFixed(0) + ' cm）</p>';
-  html += '<p>坡道实际长度（斜长）：<strong>' + (slopeLength / 100).toFixed(2) + ' m</strong></p>';
-  html += '<p>坡度：<strong>' + pct.toFixed(2) + '%</strong>（约 ' + angle.toFixed(2) + '°）</p>';
-  html += '<p>分段：<strong>' + segments + ' 段</strong>（每段水平约 ' + segHorizontal.toFixed(2) + ' m）｜休息平台：<strong>' + platformCount + ' 处</strong>（每处深度≥1.50 m）</p>';
-  html += '<p>直线方案整体水平占用：<strong>' + footprintM.toFixed(2) + ' m</strong>（坡道 ' + horizontalM.toFixed(2) + ' m + 平台 ' + (platformCount * platformDepth).toFixed(2) + ' m；不含出入口平台与墙体构造）</p>';
-  html += '<p style="color:var(--text-muted);font-size:12px;">说明：本结果只校核坡度档位与单段高差，未校核净宽、扶手、防滑、平台尺寸和入口衔接；不能作为整体无障碍合规结论。</p>';
+  html += (en?'<p>Rise H: ':'<p>高差 H：')+'<strong>' + H + ' cm</strong>'+(en?' | slope ratio 1 : ':' ｜ 坡度比 ')+'<strong>1 : ' + X + '</strong></p>';
+  html += (en?'<p>Run L: ':'<p>水平长度 L：')+'<strong>' + (horizontal / 100).toFixed(2) + ' m</strong>'+(en?' ('+horizontal.toFixed(0)+' cm)</p>':'（' + horizontal.toFixed(0) + ' cm）</p>');
+  html += (en?'<p>Ramp length (slope length): ':'<p>坡道实际长度（斜长）：')+'<strong>' + (slopeLength / 100).toFixed(2) + ' m</strong></p>';
+  html += (en?'<p>Slope: ':'<p>坡度：')+'<strong>' + pct.toFixed(2) + '%</strong>'+(en?' (about ':'（约 ')+angle.toFixed(2) + '°)</p>';
+  html += (en?'<p>Segments: ':'<p>分段：')+'<strong>' + segments + (en?' segments</strong> (about ':' 段</strong>（每段水平约 ') + segHorizontal.toFixed(2) + ' m)'+(en?' | rest platforms: <strong>':'）｜休息平台：<strong>') + platformCount + (en?' (each ≥1.50 m deep)</p>':' 处</strong>（每处深度≥1.50 m）</p>');
+  html += (en?'<p>Straight-run total footprint: ':'<p>直线方案整体水平占用：')+'<strong>' + footprintM.toFixed(2) + ' m</strong>'+(en?' (ramp ':'（坡道 ')+horizontalM.toFixed(2) + ' m + platforms ' + (platformCount * platformDepth).toFixed(2) + (en?' m; excluding entrance platform and wall construction)</p>':' m；不含出入口平台与墙体构造）</p>');
+  html += '<p style="color:var(--text-muted);font-size:12px;">'+(en?'Note: this result checks only the slope band and single-run rise; clear width, handrails, slip resistance, platform size and entrance connections are not checked, so it cannot serve as an overall accessibility compliance conclusion.':'说明：本结果只校核坡度档位与单段高差，未校核净宽、扶手、防滑、平台尺寸和入口衔接；不能作为整体无障碍合规结论。')+'</p>';
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var grid = '';
@@ -614,7 +615,7 @@ function __ramp_slopeExport(){
     var head=['时间'].concat(keys).concat([en?'Verdict':'结论']).concat([en?'Result':'结果']);
     var row=[__ramp_slopeTime(new Date().toISOString())];
     keys.forEach(function(k){ row.push(snap[k]); });
-    row.push(__ramp_slopeState.ok?(en?'Pass':'通过'):(en?'Fail':'未通过'));
+    row.push(__rampSlopeState.ok?(en?'Pass':'通过'):(en?'Fail':'未通过'));
     row.push(res);
     var html='<table><thead><tr>'+head.map(function(h){return '<th>'+esc(h)+'</th>';}).join('')+'</tr></thead><tbody><tr>'+row.map(function(v){return '<td>'+esc(v)+'</td>';}).join('')+'</tr></tbody></table>';
     host.innerHTML=html;
