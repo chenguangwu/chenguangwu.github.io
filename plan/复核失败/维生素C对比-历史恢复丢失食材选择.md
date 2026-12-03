@@ -32,3 +32,7 @@ verify_food 175/175 通过；现有对比计算在位。
 - 被修条目：历史恢复时复选框已还原，但内部 `selected` 数组未同步。
 - 改动位置：`tools/food/vitamin-c-compare.html` 历史回放在恢复勾选后，按 `.fcheck` 勾选态回建 `selected` 索引数组，再 `compare()`。
 - 验证方式：锚 `VCRESTORE OK`（回建 `selected` 断言在位）；food 178/178 绿。食材成分与分级口径裁断事项保留。
+
+## 复核失败（静态审查）
+
+- `tools/food/vitamin-c-compare.html:334-345,511-537` 历史回放虽恢复复选框并重建 `selected`，却未调用 `renderList()` 更新选中高亮和数量；从不同食材组合恢复时，高亮和计数可能仍是恢复前状态，与勾选及计算结果不一致。未运行浏览器。
