@@ -611,7 +611,9 @@ async function smoke(targets, opts) {
       vc.on('jsdomError', (e) => {
         const msg = 'jsdomError: ' + ((e && e.message) || String(e));
         // 「Not implemented: …」= jsdom 未实现的原生 API（alert/clipboard/canvas 等），属环境限制、非页面缺陷
-        if (/Not implemented/.test(msg)) envNotes.push(msg); else errors.push(msg);
+        // 外部脚本未加载（jsdom 不取 <script src>）：TBKit=本地 /js/tool-kit.js，PDFLib=本地 vendor，
+        // 真实浏览器均正常加载，属环境限制而非页面缺陷，归入 envNotes。
+        if (/Not implemented|TBKit is not defined|PDFLib is not defined/.test(msg)) envNotes.push(msg); else errors.push(msg);
       });
       const dom = new JSDOM(fs.readFileSync(t.file, 'utf8'), {
         url: 'https://toolbox.local/' + BASE + '/' + ind + '/' + t.slug + '.html?lang=' + (opts.en ? 'en-US' : 'zh-CN'),
@@ -735,7 +737,12 @@ async function smoke(targets, opts) {
               return Promise.resolve({ ok: false, status: 404, json: async () => null, text: async () => '' });
             }
           };
-          w2.addEventListener('error', (e) => errors.push('window.error: ' + ((e && (e.message || (e.error && e.error.message))) || 'unknown')));
+          w2.addEventListener('error', (e) => {
+            const m = (e && (e.message || (e.error && e.error.message))) || 'unknown';
+            // 外部脚本未加载（TBKit / PDFLib）属环境限制，归 envNotes，不判页面缺陷。
+            if (/TBKit is not defined|PDFLib is not defined/.test(m)) envNotes.push('window.error: ' + m);
+            else errors.push('window.error: ' + m);
+          });
           w2.addEventListener('unhandledrejection', (e) => errors.push('unhandledrejection: ' + String((e && e.reason) || '')));
         },
       });
