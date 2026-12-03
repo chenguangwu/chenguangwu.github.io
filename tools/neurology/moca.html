@@ -356,6 +356,7 @@
 <script>
 var items = ['v1','v2','v3','v4','v5','v6','v7','v8','v9','v10','v11','v12'];
 var domains = ['视空间/执行','视空间/执行','视空间/执行','命名','注意力','注意力','注意力','语言','语言','抽象','延迟回忆','定向'];
+var domainsEn = ['Visuospatial/executive','Visuospatial/executive','Visuospatial/executive','Naming','Attention','Attention','Attention','Language','Language','Abstraction','Delayed recall','Orientation'];
 
 var __defVals = {};
 items.forEach(function(id){ __defVals[id] = document.getElementById(id) ? document.getElementById(id).value : '0'; });
@@ -370,14 +371,15 @@ items.forEach(function(id){
 });
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   var total = 0;
   items.forEach(function(id){ total += parseInt(document.getElementById(id).value) || 0; });
 
   if(document.getElementById('edu12').checked && total < 30) total += 1;
 
   if(!__scaleDirty){
-    var __sh = '<div class="stat-grid"><div class="stat-card"><div class="val" style="color:var(--success);">'+total+'</div><div class="lbl">MoCA 总分</div></div></div>';
-    __sh += '<div class="info-box"><strong>当前为默认评分（满分 30 分 = 认知正常），请按实际查体修改后查看解读。</strong></div>';
+    var __sh = '<div class="stat-grid"><div class="stat-card"><div class="val" style="color:var(--success);">'+total+'</div><div class="lbl">'+(en?'MoCA Total':'MoCA 总分')+'</div></div></div>';
+    __sh += '<div class="info-box"><strong>'+(en?'Default score (full 30 = normal cognition); adjust the findings to view the interpretation.':'当前为默认评分（满分 30 分 = 认知正常），请按实际查体修改后查看解读。')+'</strong></div>';
     document.getElementById('result').innerHTML = __sh;
     var __emrBox = document.getElementById('emrBox');
     if(__emrBox && __emrBox.parentNode) __emrBox.parentNode.removeChild(__emrBox);
@@ -385,14 +387,14 @@ function calc(){
   }
 
   var sev, color, advice;
-  if(total >= 26){ sev='正常'; color='#065F46'; advice='认知功能正常。建议定期随访，控制血管危险因素。'; }
-  else if(total >= 18){ sev='轻度认知障碍(MCI)'; color='#92400E'; advice='存在轻度认知障碍。建议完善神经心理评估、影像学检查，排查可逆性原因。控制危险因素，认知训练。'; }
-  else if(total >= 10){ sev='中度认知障碍'; color='#92400E'; advice='中度认知功能损害。建议全面评估病因（AD/血管性/路易体/额颞叶等），考虑胆碱酯酶抑制剂治疗。'; }
-  else { sev='重度认知障碍'; color='#B91C1C'; advice='重度认知功能损害/痴呆。需全面照护管理，对症治疗行为和精神症状，加强安全防护。'; }
+  if(total >= 26){ sev=en?'Normal':'正常'; color='#065F46'; advice=en?'Cognition normal; routine follow-up and vascular risk-factor control.':'认知功能正常。建议定期随访，控制血管危险因素。'; }
+  else if(total >= 18){ sev=en?'Mild cognitive impairment (MCI)':'轻度认知障碍(MCI)'; color='#92400E'; advice=en?'Mild cognitive impairment; neuropsychological assessment and imaging to exclude reversible causes. Control risk factors and provide cognitive training.':'存在轻度认知障碍。建议完善神经心理评估、影像学检查，排查可逆性原因。控制危险因素，认知训练。'; }
+  else if(total >= 10){ sev=en?'Moderate cognitive impairment':'中度认知障碍'; color='#92400E'; advice=en?'Moderate cognitive impairment; full aetiological work-up (AD/vascular/Lewy body/frontotemporal), consider cholinesterase inhibitor.':'中度认知功能损害。建议全面评估病因（AD/血管性/路易体/额颞叶等），考虑胆碱酯酶抑制剂治疗。'; }
+  else { sev=en?'Severe cognitive impairment':'重度认知障碍'; color='#B91C1C'; advice=en?'Severe cognitive impairment/dementia; comprehensive care, symptomatic treatment of behavioral and psychiatric symptoms, safety precautions.':'重度认知功能损害/痴呆。需全面照护管理，对症治疗行为和精神症状，加强安全防护。'; }
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val" style="color:'+color+';">'+total+'</div><div class="lbl">MoCA 总分</div></div>';
-  html += '<div class="stat-card"><div class="val" style="color:'+color+';font-size:16px;">'+sev+'</div><div class="lbl">认知状态</div></div>';
+  html += '<div class="stat-card"><div class="val" style="color:'+color+';">'+total+'</div><div class="lbl">'+(en?'MoCA Total':'MoCA 总分')+'</div></div>';
+  html += '<div class="stat-card"><div class="val" style="color:'+color+';font-size:16px;">'+sev+'</div><div class="lbl">'+(en?'Cognitive status':'认知状态')+'</div></div>';
   html += '</div>';
 
   html += '<div class="progress-bar"><div class="progress-fill" style="width:'+total/30*100+'%;background:'+color+';"></div></div>';
@@ -404,24 +406,29 @@ function calc(){
     domainScores[domains[i]] += v;
   });
 
-  html += '<div class="ref-card"><h4>认知域分析</h4><ul>';
-  Object.keys(domainScores).forEach(function(d){ html += '<li>'+d+': '+domainScores[d]+'分</li>'; });
-  if(document.getElementById('edu12').checked) html += '<li>教育校正: +1分</li>';
-  html += '<li><strong>总分 = '+total+' / 30</strong></li>';
+  html += '<div class="ref-card"><h4>'+(en?'Domain analysis':'认知域分析')+'</h4><ul>';
+  var dKeys = Object.keys(domainScores);
+  dKeys.forEach(function(d, di){
+    var dLabel = en ? domainsEn[domains.indexOf(d)] : d;
+    html += '<li>'+dLabel+': '+domainScores[d]+(en?' pt':'分')+'</li>';
+  });
+  if(document.getElementById('edu12').checked) html += '<li>'+(en?'Education adjustment: +1 pt':'教育校正: +1分')+'</li>';
+  html += '<li><strong>'+(en?'Total = ':'总分 = ')+total+' / 30</strong></li>';
   html += '</ul></div>';
 
-  html += '<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>建议</strong><br>'+advice+'</div>';
+  html += '<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+(en?'Advice':'建议')+'</strong><br>'+advice+'</div>';
 
   const __g1=html;try{ if(typeof total==='number'&&isFinite(total)){ TBKit.chart.refBar('#resultRefBar',{value:total,unit:'',bands:[{"lo":26,"hi":null,"label":{"zh":"正常","en":"Normal"},"color":"#065F46"},{"lo":18,"hi":26,"label":{"zh":"轻度认知障碍(MCI)","en":"Mild cognitive impairment (MCI)"},"color":"#92400E"},{"lo":10,"hi":18,"label":{"zh":"中度认知障碍","en":"Moderate cognitive impairment"},"color":"#92400E"},{"lo":null,"hi":10,"label":{"zh":"重度认知障碍","en":"Severe cognitive impairment"},"color":"#B91C1C"}]}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   var total = 0;
   items.forEach(function(id){ total += parseInt(document.getElementById(id).value) || 0; });
   if(document.getElementById('edu12').checked && total < 30) total += 1;
-  if(!__scaleDirty){ ToolBox.copyText('MoCA评分：'+total+'分（默认评分，尚未按实际查体修改）', i18nText()); return; }
-  ToolBox.copyText('MoCA评分：'+total+'分', i18nText());
+  if(!__scaleDirty){ ToolBox.copyText(en?'MoCA score: '+total+' (default; not adjusted to actual findings)':'MoCA评分：'+total+'分（默认评分，尚未按实际查体修改）', i18nText()); return; }
+  ToolBox.copyText(en?'MoCA score: '+total:'MoCA评分：'+total+'分', i18nText());
 }
 
 function resetAll(){ items.forEach(function(id){ var __el=document.getElementById(id); __el.value=(__defVals[id]!==undefined?__defVals[id]:'0'); }); __scaleDirty=false; calc(); }
