@@ -225,48 +225,49 @@
 </div>
 <script>
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   var ft=document.getElementById('fishType').value;
   function __num(id){var s=String(document.getElementById(id).value).trim();return s===''?NaN:+s;}
   var t=__num('temp'),d=__num('do'),ph=__num('ph'),nh3=__num('nh3'),no2=__num('no2'),den=__num('density');
   if([t,d,ph,nh3,no2,den].some(isNaN)||t<0||t>40||d<0||d>20||ph<0||ph>14||nh3<0||no2<0||den<=0){
-    document.getElementById('res').innerHTML='<p style="color:var(--danger);font-weight:600;">请填写全部水质参数：水温 0–40℃、溶氧 0–20 mg/L、pH 0–14、氨氮/亚硝酸盐 ≥0、密度 &gt;0；留空或越界时不出评分（避免把未测当成 0 误判为高风险）。</p>';
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'Please fill in all water-quality parameters: temperature 0–40 ℃, DO 0–20 mg/L, pH 0–14, ammonia/nitrite ≥0, density >0; no score is shown when inputs are blank or out of range.':'请填写全部水质参数：水温 0–40℃、溶氧 0–20 mg/L、pH 0–14、氨氮/亚硝酸盐 ≥0、密度 &gt;0；留空或越界时不出评分（避免把未测当成 0 误判为高风险）。')+'</p>';
     ToolBox.showToast(i18nText(),'error');
     return;
   }
-  var ftName={'carp':'鲤鱼','tilapia':'罗非鱼','catfish':'鲶鱼','shrimp':'南美白对虾'}[ft];
+  var ftName=(en?{'carp':'Carp','tilapia':'Tilapia','catfish':'Catfish','shrimp':'Whiteleg shrimp'}:{'carp':'鲤鱼','tilapia':'罗非鱼','catfish':'鲶鱼','shrimp':'南美白对虾'})[ft];
   var opt={'carp':[18,28],'tilapia':[22,30],'catfish':[20,28],'shrimp':[25,32]}[ft];
   var rs=0;var risks=[];
-  if(t<opt[0]-5||t>opt[1]+5){rs+=4;risks.push('水温严重偏离适宜范围');}
-  else if(t<opt[0]-2||t>opt[1]+2){rs+=3;risks.push('水温偏离，产生应激');}
-  if(d<2){rs+=5;risks.push('溶氧极低(<2mg/L)，泛塘风险');}
-  else if(d<3){rs+=4;risks.push('溶氧不足，缺氧应激');}
-  else if(d<5){rs+=2;risks.push('溶氧偏低');}
-  if(ph<6.5||ph>9.0){rs+=3;risks.push('pH异常('+ph+')');}
+  if(t<opt[0]-5||t>opt[1]+5){rs+=4;risks.push(en?'Water temperature far outside the suitable range':'水温严重偏离适宜范围');}
+  else if(t<opt[0]-2||t>opt[1]+2){rs+=3;risks.push(en?'Temperature off-range, causing stress':'水温偏离，产生应激');}
+  if(d<2){rs+=5;risks.push(en?'DO very low (<2 mg/L), pond-kill risk':'溶氧极低(<2mg/L)，泛塘风险');}
+  else if(d<3){rs+=4;risks.push(en?'DO insufficient, hypoxia stress':'溶氧不足，缺氧应激');}
+  else if(d<5){rs+=2;risks.push(en?'DO on the low side':'溶氧偏低');}
+  if(ph<6.5||ph>9.0){rs+=3;risks.push(en?'pH abnormal ('+ph+')':'pH异常('+ph+')');}
   else if(ph<7.0||ph>8.5){rs+=1;}
-  if(nh3>1.0){rs+=4;risks.push('氨氮超标('+nh3+'mg/L)，急性中毒');}
-  else if(nh3>0.5){rs+=3;risks.push('氨氮偏高，损伤鳃组织');}
+  if(nh3>1.0){rs+=4;risks.push(en?'Ammonia over limit ('+nh3+' mg/L), acute toxicity':'氨氮超标('+nh3+'mg/L)，急性中毒');}
+  else if(nh3>0.5){rs+=3;risks.push(en?'Ammonia high, gill damage':'氨氮偏高，损伤鳃组织');}
   else if(nh3>0.2){rs+=1;}
-  if(no2>0.5){rs+=4;risks.push('亚硝酸盐严重超标，褐血病');}
-  else if(no2>0.2){rs+=2;risks.push('亚硝酸盐偏高');}
+  if(no2>0.5){rs+=4;risks.push(en?'Nitrite severely over limit, brown blood disease':'亚硝酸盐严重超标，褐血病');}
+  else if(no2>0.2){rs+=2;risks.push(en?'Nitrite on the high side':'亚硝酸盐偏高');}
   else if(no2>0.1){rs+=1;}
   var dl={'carp':2000,'tilapia':2500,'catfish':3000,'shrimp':50000}[ft];
-  if(den>dl*1.5){rs+=3;risks.push('放养密度过高');}
+  if(den>dl*1.5){rs+=3;risks.push(en?'Stocking density too high':'放养密度过高');}
   else if(den>dl){rs+=1;}
-  var grade=rs<=3?'低风险':rs<=8?'中风险':rs<=14?'高风险':'极高风险';
+  var grade=rs<=3?(en?'Low risk':'低风险'):rs<=8?(en?'Moderate risk':'中风险'):rs<=14?(en?'High risk':'高风险'):(en?'Very high risk':'极高风险');
   var color=rs<=3?'var(--success)':rs<=8?'var(--warning)':'var(--danger)';
-  var h='<p>养殖品种：'+ftName+'</p><p>参考标准：GB 11607、NY 5051</p>';
-  h+='<p>水温：'+t+'°C(适宜'+opt[0]+'-'+opt[1]+') | DO：'+d+'mg/L | pH：'+ph+'</p>';
-  h+='<p>氨氮：'+nh3+'mg/L | 亚硝酸盐：'+no2+'mg/L | 密度：'+den+'尾/亩</p>';
-  h+='<p>风险评分：<strong style="font-size:22px;color:'+color+';">'+rs+'</strong></p>';
-  h+='<p>风险等级：<strong style="font-size:20px;color:'+color+';">'+grade+'</strong></p>';
-  if(risks.length>0)h+='<div class="tip-box '+(rs>8?'tip-error':'tip-warn')+'" style="margin-top:8px;"><strong>风险因素：</strong><br>'+risks.join('<br>')+'</div>';
-  else h+='<div class="tip-box tip-success" style="margin-top:8px;">水质参数安全，风险低。</div>';
+  var h='<p>'+(en?'Breed: ':'养殖品种：')+ftName+'</p><p>'+(en?'Reference standards: GB 11607, NY 5051':'参考标准：GB 11607、NY 5051')+'</p>';
+  h+='<p>'+(en?'Temperature: ':'水温：')+t+'°C('+(en?'suitable ':'适宜')+opt[0]+'-'+opt[1]+') | DO：'+d+'mg/L | pH：'+ph+'</p>';
+  h+='<p>'+(en?'Ammonia: ':'氨氮：')+nh3+'mg/L | '+(en?'Nitrite: ':'亚硝酸盐：')+no2+'mg/L | '+(en?'Density: ':'密度：')+den+(en?' fish/mu':'尾/亩')+'</p>';
+  h+='<p>'+(en?'Risk score: ':'风险评分：')+'<strong style="font-size:22px;color:'+color+';">'+rs+'</strong></p>';
+  h+='<p>'+(en?'Risk level: ':'风险等级：')+'<strong style="font-size:20px;color:'+color+';">'+grade+'</strong></p>';
+  if(risks.length>0)h+='<div class="tip-box '+(rs>8?'tip-error':'tip-warn')+'" style="margin-top:8px;"><strong>'+(en?'Risk factors: ':'风险因素：')+'</strong><br>'+risks.join('<br>')+'</div>';
+  else h+='<div class="tip-box tip-success" style="margin-top:8px;">'+(en?'Water parameters are safe; risk is low.':'水质参数安全，风险低。')+'</div>';
   var ad=[];
-  if(d<5)ad.push('开启增氧机，换水');
-  if(nh3>0.2)ad.push('换水30-50%，使用沸石粉吸附氨氮');
-  if(no2>0.1)ad.push('使用食盐(3-5‰)缓解亚硝酸盐毒性');
-  if(rs>8)ad.push('暂停投喂1-2天，全池消毒');
-  if(ad.length>0)h+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>管理建议：</strong><br>'+ad.join('<br>')+'</div>';
+  if(d<5)ad.push(en?'Start aeration and exchange water':'开启增氧机，换水');
+  if(nh3>0.2)ad.push(en?'Exchange 30–50% of water; use zeolite to adsorb ammonia':'换水30-50%，使用沸石粉吸附氨氮');
+  if(no2>0.1)ad.push(en?'Use salt (3–5‰) to relieve nitrite toxicity':'使用食盐(3-5‰)缓解亚硝酸盐毒性');
+  if(rs>8)ad.push(en?'Stop feeding for 1–2 days and disinfect the whole pond':'暂停投喂1-2天，全池消毒');
+  if(ad.length>0)h+='<div class="tip-box tip-info" style="margin-top:8px;"><strong>'+(en?'Management advice: ':'管理建议：')+'</strong><br>'+ad.join('<br>')+'</div>';
   const __g1=h;document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyReport(){ToolBox.copyText(document.getElementById('res').innerText, i18nText('msg658'));}
