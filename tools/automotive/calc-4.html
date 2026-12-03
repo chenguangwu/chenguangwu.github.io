@@ -282,9 +282,11 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e){}
+  var tr=function(zh,enText){return en?enText:zh;};
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['gw','cap','lo','hi','real'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+tr('请填写必要的输入参数后再计算','Fill in the required inputs before calculating')+'</p>';return;}
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -318,29 +320,29 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var reduceNeed=Math.max(overRecommended,overCap,0);
   var increaseNeed=real<minL?minL-real:0;
   var st, cls;
-  if(real<minL){ st='偏低（易摇摆）'; cls='warn'; }
-  else if(real>effMax){ st='偏高（压轻前轴）'; cls='bad'; }
-  else { st='正常区间'; cls='ok'; }
-  if(cap!==null&&real>cap){ st='超出牵引车额定上限，禁止上路'; cls='bad'; }
-  if(cap===null&&cls==='ok'){ st='比例在建议区间，但额定上限未填，承载能力未核对'; }
+  if(real<minL){ st=tr('偏低（易摇摆）','Too low (prone to sway)'); cls='warn'; }
+  else if(real>effMax){ st=tr('偏高（压轻前轴）','Too high (front axle light)'); cls='bad'; }
+  else { st=tr('正常区间','Within range'); cls='ok'; }
+  if(cap!==null&&real>cap){ st=tr('超出牵引车额定上限，禁止上路','Exceeds tow-vehicle rated limit; do not tow'); cls='bad'; }
+  if(cap===null&&cls==='ok'){ st=tr('比例在建议区间，但额定上限未填，承载能力未核对','Ratio in range, but rated limit blank; capacity not checked'); }
 
   var needMove=real<minL?increaseNeed:(real>effMax?reduceNeed:0);
-  var needDir=real<minL?'提高':(real>effMax?'降低':'维持');
-  var needSub=needMove>0?(needDir==='提高'?'把货物向轴组方向前移，逐步增加到建议下限以上，并用球头秤复测':'把货物后移或减载，逐步降到有效上限以内，并用球头秤复测'):'当前实测落在可用区间内；仍须同时核对额定上限';
-  if(cap!==null&&cap<minL) needSub='牵引车额定上限低于建议下限，二者无交集：先核对车型/球头规格，不能仅靠调载解决';
+  var needDir=real<minL?tr('提高','increase'):(real>effMax?tr('降低','reduce'):tr('维持','keep'));
+  var needSub=needMove>0?(needDir===tr('提高','increase')?tr('把货物向轴组方向前移，逐步增加到建议下限以上，并用球头秤复测','Move cargo forward toward the axle group, increase above the lower limit, recheck with a hitch scale'):tr('把货物后移或减载，逐步降到有效上限以内，并用球头秤复测','Move cargo back or reduce load, bring it within the effective upper limit, recheck with a hitch scale')):tr('当前实测落在可用区间内；仍须同时核对额定上限','Current reading is within the usable range; still check the rated limit');
+  if(cap!==null&&cap<minL) needSub=tr('牵引车额定上限低于建议下限，二者无交集：先核对车型/球头规格，不能仅靠调载解决','Tow rated limit is below the recommended lower limit with no overlap: verify vehicle/hitch specs first, load adjustment alone will not fix it');
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">建议载荷区间</div><div class="result-value">'+fmtLocal(minL,0)+' ~ '+fmtLocal(maxL,0)+' kg</div></div>'
-    +'<div class="result-item"><div class="result-label">实测占比</div><div class="result-value">'+fmtLocal(pct,1)+' %</div></div>'
-    +'<div class="result-item"><div class="result-label">相对有效上限</div><div class="result-value">'+(devEff>0?'+':'')+fmtLocal(devEff,0)+' kg</div></div>'
-    +'<div class="result-item"><div class="result-label">判定</div><div class="result-value">'+st+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('建议载荷区间','Recommended load range')+'</div><div class="result-value">'+fmtLocal(minL,0)+' ~ '+fmtLocal(maxL,0)+' kg</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('实测占比','Actual proportion')+'</div><div class="result-value">'+fmtLocal(pct,1)+' %</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('相对有效上限','Vs effective limit')+'</div><div class="result-value">'+(devEff>0?'+':'')+fmtLocal(devEff,0)+' kg</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('判定','Verdict')+'</div><div class="result-value">'+st+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>与下限偏差</h4><p>'+(devLow>0?'+':'')+fmtLocal(devLow,0)+' kg</p><p>下限 '+fmtLocal(minL,0)+' kg</p></div>'
-    +'<div class="dist-card"><h4>牵引车额定上限</h4><p>'+(cap===null?'未填写':fmtLocal(cap,0)+' kg')+'</p><p>'+(cap===null?'无法核对承载能力':'余量 '+fmtLocal(cap-real,0)+' kg')+'</p></div>'
-    +'<div class="dist-card"><h4>球头载荷需'+needDir+'</h4><p>'+(needMove>0?fmtLocal(needMove,0)+' kg':'无需调整')+'</p><p>'+needSub+'</p></div>'
-    +'<div class="dist-card"><h4>货物重心</h4><p>'+({front:'轴组前方',center:'轴组上方',rear:'轴组后方'})[pos]+'</p><p style="font-size:12px;">'+(pos==='rear'?'尾端配重会放大摇摆，不建议':'按轴组上方为中心分配较稳')+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('与下限偏差','Vs lower limit')+'</h4><p>'+(devLow>0?'+':'')+fmtLocal(devLow,0)+' kg</p><p>'+tr('下限','lower ')+fmtLocal(minL,0)+' kg</p></div>'
+    +'<div class="dist-card"><h4>'+tr('牵引车额定上限','Tow rated limit')+'</h4><p>'+(cap===null?tr('未填写','blank'):fmtLocal(cap,0)+' kg')+'</p><p>'+(cap===null?tr('无法核对承载能力','Capacity not checked'):tr('余量','margin ')+fmtLocal(cap-real,0)+' kg')+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('球头载荷需','Hitch load to ')+needDir+'</h4><p>'+(needMove>0?fmtLocal(needMove,0)+' kg':tr('无需调整','No adjustment'))+'</p><p>'+needSub+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('货物重心','Cargo CG')+'</h4><p>'+({front:tr('轴组前方','Ahead of axle group'),center:tr('轴组上方','Above axle group'),rear:tr('轴组后方','Behind axle group')})[pos]+'</p><p style="font-size:12px;">'+(pos==='rear'?tr('尾端配重会放大摇摆，不建议','Rear-heavy ballast amplifies sway; not advised'):tr('按轴组上方为中心分配较稳','Balanced over the axle group is steadier'))+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';

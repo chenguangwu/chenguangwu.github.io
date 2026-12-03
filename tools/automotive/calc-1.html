@@ -290,19 +290,21 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e){}
+  var tr=function(zh,enText){return en?enText:zh;};
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var m=val('m'), P=val('P'), T=val('T'), i=val('i'), r=val('r');
   var eff=val('eff'), cda=val('cda'), drv=val('drv'), mu=val('mu');
   var sh=val('sh'), st=val('st');
   if(!Number.isFinite(sh)||sh<0||Math.floor(sh)!==sh||!Number.isFinite(st)||st<0){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 换挡次数须为 ≥0 的整数，单次换挡耗时须为 ≥0 的有限数值；负值或小数次数不参与总时间。</p>';
+    R.innerHTML='<p style="color:var(--danger)">⚠ '+tr('换挡次数须为 ≥0 的整数，单次换挡耗时须为 ≥0 的有限数值；负值或小数次数不参与总时间。','Shift count must be a non-negative integer, per-shift time a non-negative finite value; negative or fractional counts are excluded from total time.')+'</p>';
     if(G) G.innerHTML=''; if(F) F.innerHTML=''; if(A) A.innerHTML='';
     return;
   }
   // ACC1CLR：核心参数缺失时不得输出「0 m/s² / 判定 估算完成」
   if(!isFinite(m)||!isFinite(P)||!isFinite(T)||!isFinite(i)||!isFinite(r)||!isFinite(mu)||m<=0||P<=0||T<=0||i<=0||r<=0){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的整备质量、功率、扭矩、传动比与轮胎半径</p>';
+    R.innerHTML='<p style="color:var(--danger)">⚠ '+tr('请填写大于 0 的整备质量、功率、扭矩、传动比与轮胎半径','Enter positive curb mass, power, torque, gear ratio and tire radius')+'</p>';
     if(G) G.innerHTML=''; if(F) F.innerHTML=''; if(A) A.innerHTML='';
     return;
   }
@@ -343,23 +345,23 @@ function calc(){
   var Fnet=Fmax-Froll;
 
   var st_,cls;
-  if(!startOk){ st_='起步驱动力不足，无法起步'; cls='bad'; }
-  else if(!ok){ st_='动力不足，无法达到 100 km/h'; cls='bad'; }
-  else if(slip){ st_='起步受附着限制（打滑）'; cls='warn'; }
-  else { st_='估算完成'; cls='ok'; }
+  if(!startOk){ st_=tr('起步驱动力不足，无法起步','Insufficient launch force; cannot move'); cls='bad'; }
+  else if(!ok){ st_=tr('动力不足，无法达到 100 km/h','Insufficient power to reach 100 km/h'); cls='bad'; }
+  else if(slip){ st_=tr('起步受附着限制（打滑）','Launch traction-limited (wheelspin)'); cls='warn'; }
+  else { st_=tr('估算完成','Estimate complete'); cls='ok'; }
 
   const __g1='<div class="result-grid">'
     +'<div class="result-item"><div class="result-label">0–100 km/h</div><div class="result-value">'+(isFinite(total)?fmtLocal(total,2)+' s':'—')+'</div></div>'
-    +'<div class="result-item"><div class="result-label">平均加速度</div><div class="result-value">'+fmtLocal(aAvg,2)+' m/s²</div></div>'
-    +'<div class="result-item"><div class="result-label">比功率</div><div class="result-value">'+fmtLocal(pwPer,1)+' kW/t</div></div>'
-    +'<div class="result-item"><div class="result-label">判定</div><div class="result-value">'+st_+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('平均加速度','Avg acceleration')+'</div><div class="result-value">'+fmtLocal(aAvg,2)+' m/s²</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('比功率','Specific power')+'</div><div class="result-value">'+fmtLocal(pwPer,1)+' kW/t</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('判定','Verdict')+'</div><div class="result-value">'+st_+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>扭矩段</h4><p>0 ~ '+fmtLocal(v1*3.6,1)+' km/h</p><p>用时 '+fmtLocal(t1,2)+' s，a='+fmtLocal(a1,2)+' m/s²</p></div>'
-    +'<div class="dist-card"><h4>功率段</h4><p>'+fmtLocal(v1*3.6,1)+' ~ 100 km/h</p><p>用时 '+fmtLocal(t2,2)+' s</p></div>'
-    +'<div class="dist-card"><h4>换挡损失</h4><p>'+fmtLocal(sh,0)+' 次 × '+fmtLocal(st,2)+' s</p><p>合计 '+fmtLocal(tShift,2)+' s</p></div>'
-    +'<div class="dist-card"><h4>附着上限</h4><p>'+fmtLocal(aT,2)+' m/s²</p><p>'+(slip?'实际受此限制':'未触发打滑')+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('扭矩段','Torque phase')+'</h4><p>0 ~ '+fmtLocal(v1*3.6,1)+' km/h</p><p>'+tr('用时','time ')+fmtLocal(t1,2)+' s，a='+fmtLocal(a1,2)+' m/s²</p></div>'
+    +'<div class="dist-card"><h4>'+tr('功率段','Power phase')+'</h4><p>'+fmtLocal(v1*3.6,1)+' ~ 100 km/h</p><p>'+tr('用时','time ')+fmtLocal(t2,2)+' s</p></div>'
+    +'<div class="dist-card"><h4>'+tr('换挡损失','Shift loss')+'</h4><p>'+fmtLocal(sh,0)+' '+tr('次','shifts')+' × '+fmtLocal(st,2)+' s</p><p>'+tr('合计','total ')+fmtLocal(tShift,2)+' s</p></div>'
+    +'<div class="dist-card"><h4>'+tr('附着上限','Traction limit')+'</h4><p>'+fmtLocal(aT,2)+' m/s²</p><p>'+(slip?tr('实际受此限制','Actually limited by this'):tr('未触发打滑','No slip triggered'))+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -385,9 +387,9 @@ function calc(){
     var pw=ps[k]/(m/1000);
     rows+='<tr><td style="padding:5px 8px;">'+ps[k]+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(pw,1)+'</td>'
-      +'<td style="padding:5px 8px;">'+(isFinite(tk2)?fmtLocal(tk2,2):'达不到')+'</td>'
+      +'<td style="padding:5px 8px;">'+(isFinite(tk2)?fmtLocal(tk2,2):tr('达不到','n/a'))+'</td>'
       +'<td style="padding:5px 8px;">'+(isFinite(tk2)?fmtLocal(v/tk2,2):'—')+'</td>'
-      +'<td style="padding:5px 8px;">'+(ps[k]>P?'+':'')+fmtLocal(ps[k]-P,0)+' kW（发动机口径）</td></tr>';
+      +'<td style="padding:5px 8px;">'+(ps[k]>P?'+':'')+fmtLocal(ps[k]-P,0)+' kW'+tr('（发动机口径）',' (engine rating)')+'</td></tr>';
   }
   const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">轮端功率 P_w = 发动机功率 × 传动效率；一档最大轮端驱动力 F = 扭矩 × 速比 × 效率 ÷ 轮胎滚动半径 r；目标末速 v = 100 ÷ 3.6 (m/s)</div>'
     +'<div class="formula-line">轮端功率 Pw = 发动机功率 × 传动效率；轮端最大驱动力 Fmax = 峰值扭矩 × 一档传动比 × 效率 ÷ 滚动半径</div>'
