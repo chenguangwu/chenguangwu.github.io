@@ -982,22 +982,27 @@ else document.addEventListener('DOMContentLoaded', __compound_interestBoot);
     var rows = document.getElementById('__charCiRows');
     var bar = document.getElementById('__charCiBar');
     var badge = document.getElementById('__charCiBadge');
-    if (!(d.P > 0) || !(d.r > 0) || !(d.t > 0)) {
-      box.textContent = en ? 'Enter principal, annual rate and years.' : '请输入本金、年化利率与年限。';
+    if (!isFinite(d.P) || d.P < 0 || !isFinite(d.r) || d.r < 0 || !isFinite(d.t) || !(d.t > 0)) {
+      box.textContent = en ? 'Enter principal, annual rate and years (principal and rate may be 0).' : '请输入本金、年化利率与年限（本金与利率可为 0）。';
       rows.innerHTML = ''; bar.innerHTML = ''; badge.textContent = '';
       return;
     }
     var rr = d.r / 100;
     var st = __ciState(d);
-    // 解读复用主结果（含所选计息频率、定投与期初期末设置）；单利对照为同投入时点、定投不计息的并列口径。
-    var A = st ? st.totalFV : d.P * Math.pow(1 + rr, d.t) + d.annual * d.t;
-    var Asimple = st ? st.simpleFV : d.P * (1 + rr * d.t) + d.annual * d.t;
-    var tUsed = st ? st.t : d.t;
-    var nUsed = st ? st.n : 1;
+    if (!st) {
+      box.textContent = en ? 'No valid main result yet; fix the main inputs (e.g. negative annual contribution) before reading this section.' : '主计算尚无有效结果，请先修正主输入（如定投不能为负）后再查看解读。';
+      rows.innerHTML = ''; bar.innerHTML = ''; badge.textContent = '';
+      return;
+    }
+    // 解读严格复用主结果（含所选计息频率、定投与期初期末设置）；单利对照为同投入时点、定投不计息的并列口径。
+    var A = st.totalFV;
+    var Asimple = st.simpleFV;
+    var tUsed = st.t;
+    var nUsed = st.n;
     var extra = A - Asimple;
     var extraRatio = Asimple > 0 ? extra / Asimple : 0;
-    var rule72 = 72 / d.r;
-    var badgeTxt = en ? (st ? 'Current plan' : 'Independent example') : (st ? '按当前方案' : '独立示例');
+    var rule72 = d.r > 0 ? 72 / d.r : Infinity;
+    var badgeTxt = en ? 'Current plan' : '按当前方案';
     var valTxt = en
       ? 'After ' + tUsed + ' years: ¥' + A.toFixed(0) + ' (current plan), vs ¥' + Asimple.toFixed(0) + ' (same-timing simple, contributions earn no interest)'
       : tUsed + ' 年后：¥' + A.toFixed(0) + '（当前方案），同投入时点单利对照 ¥' + Asimple.toFixed(0);
@@ -1005,8 +1010,8 @@ else document.addEventListener('DOMContentLoaded', __compound_interestBoot);
     var html = '';
     html += __finRow(
       en ? 'Doubling time (Rule of 72)' : '翻倍年数（72 法则）',
-      en ? '≈ ' + rule72.toFixed(1) + ' years (72 ÷ ' + d.r + '%)'
-         : '≈ ' + rule72.toFixed(1) + ' 年（72 ÷ ' + d.r + '%）'
+      en ? (d.r > 0 ? '≈ ' + rule72.toFixed(1) + ' years (72 ÷ ' + d.r + '%)' : 'Not applicable at 0% (principal unchanged)')
+         : (d.r > 0 ? '≈ ' + rule72.toFixed(1) + ' 年（72 ÷ ' + d.r + '%）' : '零利率时不适用（本金不增长）')
     );
     html += __finRow(
       en ? 'Compound vs simple gain' : '复利比单利多赚',
