@@ -312,12 +312,16 @@
 function $(id){return document.getElementById(id);}
 var sel={od:3,os:3,rapd:0};
 var directLabels=['0 无反应','1 迟钝','2 减弱','3 正常','4 灵敏'];
+var directLabelsEn=['0 None','1 Sluggish','2 Weakened','3 Normal','4 Brisk'];
 var rapdLabels=['0 无','1+ 微','2+ 轻','3+ 中','4+ 重'];
+var rapdLabelsEn=['0 None','1+ Minimal','2+ Mild','3+ Moderate','4+ Severe'];
 
 function buildPick(id,labels,key){
+  var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} if(!en){try{en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
+  var labelsEn=key==='rapd'?rapdLabelsEn:directLabelsEn;
   var html='';
   labels.forEach(function(l,i){
-    html+='<button data-i="'+i+'" onclick="pick(\''+key+'\','+i+',this)">'+l+'</button>';
+    html+='<button data-i="'+i+'" onclick="pick(\''+key+'\','+i+',this)">'+(en?labelsEn[i]:l)+'</button>';
   });
   const __g1=html;$(id).innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   // 默认激活
@@ -332,37 +336,43 @@ function pick(key,i,btn){
 }
 
 function calc(){
+  var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} if(!en){try{en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
   var od=sel.od,os=sel.os,rapd=sel.rapd;
   var parts=[];
 
   // 直接反射判读
-  var odStatus = od>=3?'正常':(od>=2?'减弱':(od>=1?'迟钝':'无反应'));
-  var osStatus = os>=3?'正常':(os>=2?'减弱':(os>=1?'迟钝':'无反应'));
-  parts.push('<p>OD 直接反射：<strong>'+odStatus+'</strong>（'+directLabels[od]+'）</p>');
-  parts.push('<p>OS 直接反射：<strong>'+osStatus+'</strong>（'+directLabels[os]+'）</p>');
+  var odStatus = od>=3?(en?'Normal':'正常'):(od>=2?(en?'Weakened':'减弱'):(od>=1?(en?'Sluggish':'迟钝'):(en?'None':'无反应')));
+  var osStatus = os>=3?(en?'Normal':'正常'):(os>=2?(en?'Weakened':'减弱'):(os>=1?(en?'Sluggish':'迟钝'):(en?'None':'无反应')));
+  parts.push('<p>'+(en?'OD direct reflex: ':'OD 直接反射：')+'<strong>'+odStatus+'</strong>（'+(en?directLabelsEn[od]:directLabels[od])+'）</p>');
+  parts.push('<p>'+(en?'OS direct reflex: ':'OS 直接反射：')+'<strong>'+osStatus+'</strong>（'+(en?directLabelsEn[os]:directLabels[os])+'）</p>');
 
   // RAPD 解读
-  var rapdSide = od<os ? '右眼(OD)' : (os<od?'左眼(OS)':'');
+  var rapdSide = od<os ? (en?'Right eye (OD)':'右眼(OD)') : (os<od?(en?'Left eye (OS)':'左眼(OS)'):'');
   var rapdNote;
   if(rapd===0){
-    rapdNote='无相对性传入瞳孔障碍(RAPD 阴性)，传入通路基本正常。';
+    rapdNote=en?'No relative afferent pupillary defect (RAPD negative); afferent pathway essentially normal.':'无相对性传入瞳孔障碍(RAPD 阴性)，传入通路基本正常。';
   }else{
     // 若两侧反射不对称，提示反射弱侧；否则 RAPD 侧需临床结合
-    rapdNote='RAPD '+rapdLabels[rapd]+'，提示'+(rapdSide||('一侧'))+'传入通路障碍（视网膜/视神经病变可能），'+'程度：'+(rapd<=1?'轻度':(rapd<=2?'中度':'重度'))+'。';
+    var rapdSev=rapd<=1?(en?'mild':'轻度'):(rapd<=2?(en?'moderate':'中度'):(en?'severe':'重度'));
+    if(en){
+      rapdNote='RAPD '+rapdLabelsEn[rapd]+', suggests '+(rapdSide||'either eye')+' afferent pathway defect (retinal/optic nerve lesion possible), severity: '+rapdSev+'.';
+    }else{
+      rapdNote='RAPD '+rapdLabels[rapd]+'，提示'+(rapdSide||'一侧')+'传入通路障碍（视网膜/视神经病变可能），'+'程度：'+rapdSev+'。';
+    }
   }
-  parts.push('<p>RAPD：<strong>'+rapdLabels[rapd]+'</strong></p>');
+  parts.push('<p>RAPD：<strong>'+(en?rapdLabelsEn[rapd]:rapdLabels[rapd])+'</strong></p>');
   parts.push('<p style="color:var(--text-light);">'+rapdNote+'</p>');
 
   // 传出障碍提示
   if(od<3 && os<3){
-    parts.push('<p style="color:var(--danger);">双眼直接反射均减弱，警惕动眼神经(传出)障碍或广泛病变，建议排查。</p>');
+    parts.push('<p style="color:var(--danger);">'+(en?'Direct reflexes weakened in both eyes; rule out oculomotor (efferent) disorder or diffuse lesion.':'双眼直接反射均减弱，警惕动眼神经(传出)障碍或广泛病变，建议排查。')+'</p>');
   }
   if((od===0||os===0)){
-    parts.push('<p style="color:var(--danger);">单侧反射消失，注意动眼神经麻痹、外伤或药物性瞳孔。</p>');
+    parts.push('<p style="color:var(--danger);">'+(en?'Unilateral reflex absent; watch for oculomotor palsy, trauma or pharmacologic pupil.':'单侧反射消失，注意动眼神经麻痹、外伤或药物性瞳孔。')+'</p>');
   }
   // 综合
   var normal = (od>=3 && os>=3 && rapd===0);
-  parts.unshift('<p style="font-size:15px;">综合：<strong style='+'"'+(normal?'color:var(--success)':'color:var(--danger)')+'"'+'>'+(normal?'瞳孔反射未见明显异常':'瞳孔反射异常，建议进一步评估')+'</strong></p>');
+  parts.unshift('<p style="font-size:15px;">'+(en?'Composite: ':'综合：')+'<strong style='+'"'+(normal?'color:var(--success)':'color:var(--danger)')+'"'+'>'+(normal?(en?'Pupillary reflexes unremarkable':'瞳孔反射未见明显异常'):(en?'Pupillary reflexes abnormal, further evaluation advised':'瞳孔反射异常，建议进一步评估'))+'</strong></p>');
 
   const __g2=parts.join('');$('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -372,9 +382,9 @@ function __pupilExport(){
   var tbody=document.querySelector('#pupilHidden tbody');
   tbody.innerHTML='';
   var _row=function(cells){var tr=document.createElement('tr');cells.forEach(function(c){var td=document.createElement('td');td.textContent=c;tr.appendChild(td);});tbody.appendChild(tr);};
-  _row([en?'Right Eye (OD) Direct':'右眼(OD)直接反射', String(sel.od), directLabels[sel.od]]);
-  _row([en?'Left Eye (OS) Direct':'左眼(OS)直接反射', String(sel.os), directLabels[sel.os]]);
-  _row([en?'RAPD (Swinging Flashlight)':'RAPD(摆动光照)', String(sel.rapd), rapdLabels[sel.rapd]]);
+  _row([en?'Right Eye (OD) Direct':'右眼(OD)直接反射', String(sel.od), en?directLabelsEn[sel.od]:directLabels[sel.od]]);
+  _row([en?'Left Eye (OS) Direct':'左眼(OS)直接反射', String(sel.os), en?directLabelsEn[sel.os]:directLabels[sel.os]]);
+  _row([en?'RAPD (Swinging Flashlight)':'RAPD(摆动光照)', String(sel.rapd), en?rapdLabelsEn[sel.rapd]:rapdLabels[sel.rapd]]);
   TBKit.util.exportTable('#pupilHidden', en?'pupil_reflex_grade.csv':'瞳孔反射分级.csv');
 }
 buildPick('odDirect',directLabels,'od');
@@ -405,7 +415,7 @@ var __tbn=function(){
   var acc=(function(){var n=0;if(sel.od<3)n++;if(sel.os<3)n++;if(sel.rapd>0)n++;return n;})();
   if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
-  var LBL=EN?'瞳孔反射异常项数(0-3)':'瞳孔反射异常项数(0-3)';
+  var LBL=EN?'Abnormal reflex items (0-3)':'瞳孔反射异常项数(0-3)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv'}
           :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv'};
   var KEY='__tbn_pupil_reflex';
