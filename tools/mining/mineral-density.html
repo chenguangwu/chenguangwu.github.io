@@ -241,12 +241,12 @@
 </div>
 <script>
 const MINERALS = {
-  coal: { n: '煤炭', td: 1.4, bd: 0.85, sd: 0.95, d: '无烟煤 ~1.5' },
-  iron: { n: '铁矿石', td: 5.1, bd: 3.2, sd: 2.4, d: '磁铁矿 ~5.2' },
-  copper: { n: '铜矿石', td: 4.5, bd: 2.7, sd: 2.0, d: '黄铜矿 ~4.5' },
-  limestone: { n: '石灰石', td: 2.7, bd: 2.4, sd: 1.6, d: '致密灰岩' },
-  granite: { n: '花岗岩', td: 2.7, bd: 2.6, sd: 1.8, d: '孔隙率 <1%' },
-  sandstone: { n: '砂岩', td: 2.65, bd: 2.3, sd: 1.7, d: '孔隙率 5-25%' },
+  coal: { n: '煤炭', td: 1.4, bd: 0.85, sd: 0.95, d: '无烟煤 ~1.5', en: 'Coal' },
+  iron: { n: '铁矿石', td: 5.1, bd: 3.2, sd: 2.4, d: '磁铁矿 ~5.2', en: 'Iron ore' },
+  copper: { n: '铜矿石', td: 4.5, bd: 2.7, sd: 2.0, d: '黄铜矿 ~4.5', en: 'Copper ore' },
+  limestone: { n: '石灰石', td: 2.7, bd: 2.4, sd: 1.6, d: '致密灰岩', en: 'Limestone' },
+  granite: { n: '花岗岩', td: 2.7, bd: 2.6, sd: 1.8, d: '孔隙率 <1%', en: 'Granite' },
+  sandstone: { n: '砂岩', td: 2.65, bd: 2.3, sd: 1.7, d: '孔隙率 5-25%', en: 'Sandstone' },
 };
 let cur = 'iron';
 function renderMinerals() {
@@ -255,6 +255,7 @@ function renderMinerals() {
   ).join('');document.getElementById('mineralGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var mEl=document.getElementById('mass'), vEl=document.getElementById('volume'), sEl=document.getElementById('solidVol');
   var mRaw=String(mEl.value||'').trim(), vRaw=String(vEl.value||'').trim(), sRaw=String(sEl.value||'').trim();
   var m=parseFloat(mRaw), V=parseFloat(vRaw), Vs=sRaw===''?null:parseFloat(sRaw);
@@ -265,13 +266,13 @@ function calc() {
     ToolBox.showToast(msg,'error');
   }
   [mEl,vEl,sEl].forEach(function(e){e.classList.remove('input-error');});
-  if(mRaw===''||vRaw===''||!isFinite(m)||!isFinite(V)||m<=0||V<=0){ bad('请输入有效的质量和容器体积（均须大于 0）',!isFinite(m)||m<=0?mEl:vEl); return; }
-  if(Vs!==null&&(!isFinite(Vs)||Vs<0)){ bad('固体真实体积不能为负数',sEl); return; }
+  if(mRaw===''||vRaw===''||!isFinite(m)||!isFinite(V)||m<=0||V<=0){ bad(en?'Please enter valid mass and container volume (both > 0)':'请输入有效的质量和容器体积（均须大于 0）',!isFinite(m)||m<=0?mEl:vEl); return; }
+  if(Vs!==null&&(!isFinite(Vs)||Vs<0)){ bad(en?'Solid true volume cannot be negative':'固体真实体积不能为负数',sEl); return; }
   // 统一到 kg 与 L；kg/L 与 t/m³ 数值相同
   var kg=m*(mUnit==='t'?1000:1);
   var volL=V*(vUnit==='m3'?1000:1);
   var solidL=Vs===null?null:Vs*(vUnit==='m3'?1000:1);
-  if(solidL!==null&&solidL>volL){ bad('固体真实体积不能大于容器总体积，请检查单位或测量值',sEl); return; }
+  if(solidL!==null&&solidL>volL){ bad(en?'Solid true volume cannot exceed the total container volume; check units or measured values':'固体真实体积不能大于容器总体积，请检查单位或测量值',sEl); return; }
   var bulkDensity=kg/volL;
   var trueDensity=0, porosity=0, voidRatio=0, stackDensity=0;
   if(solidL!==null&&solidL>0){
@@ -285,45 +286,45 @@ function calc() {
   const devTrue = (solidL!==null&&solidL>0) ? Math.abs(trueDensity - ref.td) / ref.td * 100 : 0;
   const devBulk = Math.abs(bulkDensity - ref.bd) / ref.bd * 100;
 
-  let level = '✅ 正常';
+  let level = en ? '✅ Normal' : '✅ 正常';
   if (solidL!==null&&solidL>0) {
-    if (porosity > 30) level = '⚠️ 高孔隙';
-    else if (porosity < 1) level = '✅ 致密';
+    if (porosity > 30) level = en ? '⚠️ High porosity' : '⚠️ 高孔隙';
+    else if (porosity < 1) level = en ? '✅ Dense' : '✅ 致密';
   }
 
   const __g2=`
-    <h3 style="text-align:center;margin-bottom:12px;">⛏️ 密度分析报告</h3>
-    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${ref.n} · 质量 ${m} ${mUnit} · 总体积 ${V} ${vUnit==='m3'?'m³':'L'}</p>
+    <h3 style="text-align:center;margin-bottom:12px;">${en?'⛏️ Density Analysis Report':'⛏️ 密度分析报告'}</h3>
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${en?ref.en:ref.n} · ${en?'Mass':'质量'} ${m} ${mUnit} · ${en?'Total volume':'总体积'} ${V} ${vUnit==='m3'?'m³':'L'}</p>
 
     ${(solidL!==null&&solidL>0) ? `
     <div class="result-block">
-      <div class="result-label">真密度 (True Density)</div>
+      <div class="result-label">${en?'True Density':'真密度 (True Density)'}</div>
       <div class="result-value">${trueDensity.toFixed(2)} t/m³</div>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">参考 ${ref.td} · 偏差 ${devTrue.toFixed(1)}%</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'Reference':'参考'} ${ref.td} · ${en?'Deviation':'偏差'} ${devTrue.toFixed(1)}%</p>
     </div>
     ` : ''}
     <div class="result-block">
-      <div class="result-label">体积密度 (Bulk Density)</div>
+      <div class="result-label">${en?'Bulk Density':'体积密度 (Bulk Density)'}</div>
       <div class="result-value">${bulkDensity.toFixed(2)} t/m³</div>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">参考 ${ref.bd} · 偏差 ${devBulk.toFixed(1)}%</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'Reference':'参考'} ${ref.bd} · ${en?'Deviation':'偏差'} ${devBulk.toFixed(1)}%</p>
     </div>
     <div class="result-block">
-      <div class="result-label">堆密度（按体积密度×0.6 估算）</div>
+      <div class="result-label">${en?'Stack density (estimated as 0.6 × bulk density)':'堆密度（按体积密度×0.6 估算）'}</div>
       <div class="result-value">${stackDensity.toFixed(2)} t/m³</div>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">松散堆积参考 ${ref.sd}；真实堆密度应实测</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'Loose pile reference':'松散堆积参考'} ${ref.sd}; ${en?'actual stack density should be measured':'真实堆密度应实测'}</p>
     </div>
     ${(solidL!==null&&solidL>0) ? `
     <div class="result-block">
-      <div class="result-label">孔隙率 (Porosity)</div>
+      <div class="result-label">${en?'Porosity':'孔隙率 (Porosity)'}</div>
       <div class="result-value">${porosity.toFixed(1)}%</div>
       <p style="font-size:11px;color:${porosity > 20 ? 'var(--primary)' : 'var(--text-muted)'};margin-top:4px;">${level}</p>
     </div>
     <div class="result-block">
-      <div class="result-label">孔隙比 (e)</div>
+      <div class="result-label">${en?'Void ratio (e)':'孔隙比 (e)'}</div>
       <div class="result-value">${voidRatio.toFixed(2)}</div>
     </div>
     ` : `
-    <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">💡 填入固体真实体积可计算真密度和孔隙率</p>
+    <p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:8px;">💡 ${en?'Enter the solid true volume to calculate true density and porosity':'填入固体真实体积可计算真密度和孔隙率'}</p>
     `}
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
