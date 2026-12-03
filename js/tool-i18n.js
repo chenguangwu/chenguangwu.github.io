@@ -427,6 +427,7 @@
             }
           }
         }
+        if (!tr) tr = translateNumUnits(txt);
         if (!tr) {
           var patTr = patternPhraseTr(txt);
           if (patTr) {
@@ -1137,6 +1138,36 @@
     }, 0);
   }
 
+  // 受控「数字 + 量词」翻译：仅当整节点可完全英文化时返回译文；否则返回 ''，交回词典/前缀层。
+  // 保留整节点原文（EN_ORIG），切回中文可精确还原。
+  var EN_NUM_UNITS = [
+    [/(\d+)\s*字符（应为\s*(\d+)）/g, '$1 characters (expected $2)'],
+    [/(\d+)\s*位（应为\s*(\d+)）/g, '$1 digits (expected $2)'],
+    [/(\d+)\s*字符（(\d+)\s*或\s*(\d+)）/g, '$1 characters ($2 or $3)'],
+    [/(\d+)\s*位数字/g, '$1 digits'],
+    [/(\d+)\s*个字符/g, '$1 characters'],
+    [/(\d+)\s*字符/g, '$1 characters'],
+    [/(\d+)\s*字节/g, '$1 bytes'],
+    [/(\d+)\s*位/g, '$1 digits'],
+    [/(\d+)\s*行/g, '$1 lines'],
+    [/(\d+)\s*页/g, '$1 pages'],
+    [/(\d+)\s*帧/g, '$1 frames'],
+    [/(\d+)\s*次/g, '$1 times'],
+    [/(\d+)\s*天/g, '$1 days'],
+    [/(\d+)\s*年/g, '$1 years'],
+    [/(\d+)\s*个月/g, '$1 months'],
+    [/(\d+)\s*小时/g, '$1 hours'],
+    [/(\d+)\s*分钟/g, '$1 minutes'],
+    [/(\d+)\s*秒/g, '$1 seconds'],
+    [/（应为\s*(\d+)）/g, ' (expected $1)'],
+    [/（(\d+)\s*位）/g, ' ($1 digits)'],
+  ];
+  function translateNumUnits(s) {
+    var t = String(s || '');
+    for (var i = 0; i < EN_NUM_UNITS.length; i++) t = t.replace(EN_NUM_UNITS[i][0], EN_NUM_UNITS[i][1]);
+    return /[\u3400-\u9fff]/.test(t) ? '' : (t === s ? '' : t);
+  }
+
   function dynTranslateNode(node) {
     if (!node) return;
     if (node.nodeType === 3) {
@@ -1180,6 +1211,7 @@
           if (dctr) out = (dsp.prefix ? dsp.prefix + ' ' : '') + dctr;
         }
       }
+      if (!out) out = translateNumUnits(key);
       if (!out) out = patternPhraseTr(key);
       if (!out) out = convertPunct(key, parent);
       if (!out) {

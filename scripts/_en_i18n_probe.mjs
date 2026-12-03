@@ -637,6 +637,9 @@ async function smoke(targets, opts) {
           // 缺失该桩会让所有顶层 ToolBox.* 调用报 ReferenceError（甚至把进程打崩），
           // 属测试环境伪报；此处按真实加载顺序注入同一份桩，保证烟测只暴露真问题。
           try { w2.eval(fs.readFileSync(path.join(ROOT, 'js/toolbox-stub.js'), 'utf8')); } catch (e) {}
+          // 真实页面在 head 之后加载 /js/tool-kit.js（零外部依赖的自绘组件库）；它提供
+          // TBKit.util.isEn()，缺它会让依赖 TBKit 判断语言的页面在烟测里走中文分支（伪报）。
+          try { w2.eval(fs.readFileSync(path.join(ROOT, 'js/tool-kit.js'), 'utf8')); } catch (e) { envNotes.push('tool-kit: ' + e.message); }
           // jsdom 未实现 Element.scrollIntoView（真实浏览器有）⇒ 结果页自动滚动类页面会误报
           // 「scrollIntoView is not a function」，属环境限制、非页面缺陷，故补 no-op 存根。
           try { w2.Element.prototype.scrollIntoView = () => {}; } catch (e) {}
