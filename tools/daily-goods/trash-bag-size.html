@@ -239,19 +239,20 @@ function thicknessFor(wt,sharp){
   t+=Math.min(100,Math.max(0,sharp))/100*0.010;
   return Math.min(0.035,t);
 }
+function __tbEnDg(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 const BAG_SPECS=[
-  {code:'小号',flat:45,len:55},
-  {code:'中号',flat:50,len:60},
-  {code:'大号',flat:60,len:80},
-  {code:'加大',flat:70,len:80},
-  {code:'特大',flat:80,len:100},
-  {code:'超大',flat:100,len:120}
+  {code:'小号',codeEn:'Small',flat:45,len:55},
+  {code:'中号',codeEn:'Medium',flat:50,len:60},
+  {code:'大号',codeEn:'Large',flat:60,len:80},
+  {code:'加大',codeEn:'Extra large',flat:70,len:80},
+  {code:'特大',codeEn:'Jumbo',flat:80,len:100},
+  {code:'超大',codeEn:'Oversized',flat:100,len:120}
 ];
-function bagCode(flat,needLen){
+function bagCode(flat,needLen,en){
   // 同时检查平铺宽度（折径）和长度；选满足条件的最小规格，避免只按折径推荐后袋口或袋长不足。
   const hit=BAG_SPECS.find(function(x){return x.flat>=flat&&x.len>=needLen;});
-  if(hit) return {code:hit.code,spec:hit.flat+'×'+hit.len,flat:hit.flat,len:hit.len,fit:true};
-  return {code:'定制',spec:'≥'+Math.ceil(flat)+'×'+Math.ceil(needLen),flat:Math.ceil(flat),len:Math.ceil(needLen),fit:false};
+  if(hit) return {code:(en?hit.codeEn:hit.code),spec:hit.flat+'×'+hit.len,flat:hit.flat,len:hit.len,fit:true};
+  return {code:(en?'Custom':'定制'),spec:'≥'+Math.ceil(flat)+'×'+Math.ceil(needLen),flat:Math.ceil(flat),len:Math.ceil(needLen),fit:false};
 }
 function applyPreset(type){
   const m={kitchen:[40,30,50,6,10,20],office:[30,25,32,2,6,10],outdoor:[60,45,80,15,12,30]};
@@ -260,6 +261,7 @@ function applyPreset(type){
   calcTool();
 }
 function calcData(){
+  var en=__tbEnDg();
   var ids=['bl','bw','bh','wt','over','sharp'],raw={};
   ids.forEach(function(id){raw[id]=document.getElementById(id).value.trim();});
   if(ids.some(function(id){return raw[id]==='';})) return {valid:false,msg:'请完整填写桶口长宽、桶高、垃圾重量、袋口外翻余量与尖锐物占比；重量和占比可填 0，但不能留空'};
@@ -268,7 +270,7 @@ function calcData(){
     return {valid:false,msg:'参数无效：桶口长宽与桶高须>0，垃圾重量≥0，袋口外翻余量 2–30 cm，尖锐物占比 0–100%'};
   }
   const per=2*(bl+bw), flat=per/2, short=Math.min(bl,bw), bagLen=bh+short/2+over, binVol=bl*bw*bh/1000;
-  const recVol=binVol*1.2, thick=thicknessFor(wt,sharp), bag=bagCode(flat,bagLen);
+  const recVol=binVol*1.2, thick=thicknessFor(wt,sharp), bag=bagCode(flat,bagLen,en);
   return {valid:true,bl,bw,bh,wt,over,sharp,per,flat,bagLen,binVol,recVol,thick,bag};
 }
 function ceil1(v){return Math.ceil(v*10)/10;}
@@ -298,10 +300,11 @@ function calcTool(saveHistory){
   const d=calcData();
   if(!d.valid){lastCalc=null;lastCalcMsg=d.msg;document.getElementById('result').innerHTML='<div class="result-placeholder">'+d.msg+'</div>';clearChart();return;}
   lastCalc=d;
-  const rows=[[d.bag.code+'（'+d.bag.spec+' cm）','推荐袋型'],[d.bag.fit?'有现成规格':'需定制','规格匹配'],[ceil1(d.flat).toFixed(1)+' cm','所需折径（最小）'],[ceil1(d.bagLen).toFixed(1)+' cm','建议袋长（含余量）'],[d.per.toFixed(1)+' cm','袋口所需周长'],[d.binVol.toFixed(1)+' L','垃圾桶容积'],[d.recVol.toFixed(1)+' L','建议袋容积'],[d.thick.toFixed(3)+' mm','建议厚度']];
+  const en=__tbEnDg();
+  const rows=[[d.bag.code+(en?' ('+d.bag.spec+' cm)':'（'+d.bag.spec+' cm）'),(en?'Recommended bag type':'推荐袋型')],[d.bag.fit?(en?'In stock':'有现成规格'):(en?'Custom':'需定制'),(en?'Size match':'规格匹配')],[ceil1(d.flat).toFixed(1)+' cm',(en?'Required flat width (min)':'所需折径（最小）')],[ceil1(d.bagLen).toFixed(1)+' cm',(en?'Suggested bag length (with overhang)':'建议袋长（含余量）')],[d.per.toFixed(1)+' cm',(en?'Required opening circumference':'袋口所需周长')],[d.binVol.toFixed(1)+' L',(en?'Bin volume':'垃圾桶容积')],[d.recVol.toFixed(1)+' L',(en?'Suggested bag volume':'建议袋容积')],[d.thick.toFixed(3)+' mm',(en?'Suggested thickness':'建议厚度')]];
   let html=dataGrid(rows);
-  if(d.wt>12)html+='<div class="info-box" style="margin-top:12px;">⚠️ 单袋垃圾 '+d.wt+' kg 已偏重，建议分袋盛装，或选用 0.025 mm 以上加厚袋并检查袋底焊接强度。</div>';
-  if(d.sharp>=50)html+='<div class="info-box" style="margin-top:8px;">尖锐/硬物占比 '+d.sharp+'%，破袋风险较高，建议使用加厚袋并先用硬纸盒包裹尖锐物。</div>';
+  if(d.wt>12)html+='<div class="info-box" style="margin-top:12px;">'+(en?'⚠️ '+d.wt+' kg per bag is heavy; split the load or use a bag thicker than 0.025 mm and check the bottom weld strength.':'⚠️ 单袋垃圾 '+d.wt+' kg 已偏重，建议分袋盛装，或选用 0.025 mm 以上加厚袋并检查袋底焊接强度。')+'</div>';
+  if(d.sharp>=50)html+='<div class="info-box" style="margin-top:8px;">'+(en?'Sharps/hard items are '+d.sharp+'%; breakage risk is high. Use a thicker bag and wrap sharps in a cardboard box first.':'尖锐/硬物占比 '+d.sharp+'%，破袋风险较高，建议使用加厚袋并先用硬纸盒包裹尖锐物。')+'</div>';
   document.getElementById('result').innerHTML=html;
   drawChart(d);
   if(saveHistory!==false) saveHist(HIST_KEY,new Date().toLocaleTimeString()+' · '+d.bl+'×'+d.bw+'×'+d.bh+' cm → '+d.bag.code+' '+d.bag.spec+' / '+d.thick.toFixed(3)+' mm');

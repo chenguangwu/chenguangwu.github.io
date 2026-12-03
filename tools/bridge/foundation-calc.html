@@ -317,7 +317,9 @@ function clearResult(msg){
   var r=document.getElementById('result');
   if(r)r.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
 }
+function __brEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function calc(){
+  var en=__brEn();
   var dR=readNum('inD','桩径 d（m）',0,false);
   var LR=readNum('inL','桩长 L（m）',0,false);
   var qpR=readNum('inQp','桩端阻力 qp（kPa）',0,true);
@@ -337,29 +339,29 @@ function calc(){
   var e2=Math.min(Math.max(l2,0),rem); rem-=e2;
   var e3=Math.max(0,rem);
   var truncated=(l1>e1+1e-9)||(l2>e2+1e-9)||(l1+l2>L+1e-9);
-  var effNote=truncated?'输入层厚超过桩长，已按剩余桩长截断：第1层有效 '+fmt(e1,2)+' m、第2层有效 '+fmt(e2,2)+' m、第3层有效 '+fmt(e3,2)+' m；超出部分不计侧阻。':'第1层 '+fmt(e1,2)+' m、第2层 '+fmt(e2,2)+' m、第3层 '+fmt(e3,2)+' m。';
+  var effNote=truncated?(en?'Layer thickness exceeds pile length and was truncated to the remaining length: layer 1 effective '+fmt(e1,2)+' m, layer 2 '+fmt(e2,2)+' m, layer 3 '+fmt(e3,2)+' m; excess is excluded from side resistance.':'输入层厚超过桩长，已按剩余桩长截断：第1层有效 '+fmt(e1,2)+' m、第2层有效 '+fmt(e2,2)+' m、第3层有效 '+fmt(e3,2)+' m；超出部分不计侧阻。'):(en?'Layer 1 '+fmt(e1,2)+' m, layer 2 '+fmt(e2,2)+' m, layer 3 '+fmt(e3,2)+' m.':'第1层 '+fmt(e1,2)+' m、第2层 '+fmt(e2,2)+' m、第3层 '+fmt(e3,2)+' m。');
   var sideSum=qs1*e1+qs2*e2+qs3*e3;
   var totalSide=up*sideSum;
   var totalTip=qp*Ap;
   var Ra=totalSide+totalTip;
   if(Nload>0&&Ra<=0){
-    clearResult('单桩承载力不大于 0，无法计算所需桩数；请检查桩径、桩长、侧阻与端阻。');
+    clearResult(en?'Single-pile capacity is not greater than 0, so the required pile count cannot be computed; check diameter, length, side and tip resistance.':'单桩承载力不大于 0，无法计算所需桩数；请检查桩径、桩长、侧阻与端阻。');
     return;
   }
   var nPile=Nload>0?Math.ceil(Nload/Ra):0;
   const __g1=fmt(Ra,1)+' kN';document.getElementById('resRa').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=fmt(totalSide,1)+' kN';document.getElementById('resSide').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmt(totalTip,1)+' kN';document.getElementById('resTip').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4=nPile>0?nPile+' 根':'--';document.getElementById('resNum').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5='<p><strong>桩径：</strong>'+fmt(d,2)+' m，桩长 '+fmt(L,1)+' m</p>'+'<p><strong>分层有效厚度：</strong>'+effNote+'</p>'+
-    '<p><strong>桩周长 up：</strong>'+fmt(up,3)+' m</p>'+
-    '<p><strong>桩端面积 Ap：</strong>'+fmt(Ap,4)+' m²</p>'+
-    '<p><strong>总侧阻力：</strong>'+fmt(totalSide,1)+' kN（侧阻合计 '+fmt(sideSum,1)+' kPa·m）</p>'+
-    '<p><strong>总端阻力：</strong>'+fmt(totalTip,1)+' kN（qp='+qp+' kPa）</p>'+
-    '<p><strong>单桩承载力经验估算值 Ra：</strong>'+fmt(Ra,1)+' kN</p>'+
-    (Ra>0?'<p><strong>侧阻占比：</strong>'+fmt(totalSide/Ra*100,1)+'%，端阻占比：'+fmt(totalTip/Ra*100,1)+'%</p>':'<p><strong>侧阻占比：</strong>--，端阻占比：--（Ra 不大于 0）</p>')+
-    (Nload>0?'<p><strong>上部荷载：</strong>'+fmt(Nload,0)+' kN</p>'+
-    '<p><strong>需要桩数（初步）：</strong>'+nPile+' 根（单桩承担 '+fmt(Nload/nPile,1)+' kN）</p>'+'<p><strong>口径限制：</strong>Ra 为侧阻与端阻简单相加，不等于规范承载力特征值；n 仅按总荷载/Ra 取整，未计群桩效应、承台尺寸、偏心弯矩、沉降、荷载组合与构造要求，不能直接布桩。</p>':'<p><strong>需要桩数：</strong>--（上部荷载为 0，无需按承载力布桩）</p>');document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g4=nPile>0?nPile+(en?' piles':' 根'):'--';document.getElementById('resNum').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  const __g5='<p><strong>'+(en?'Pile diameter':'桩径')+'：</strong>'+fmt(d,2)+' m'+(en?', length ':'，桩长 ')+fmt(L,1)+' m</p>'+'<p><strong>'+(en?'Effective layer thickness':'分层有效厚度')+'：</strong>'+effNote+'</p>'+
+    '<p><strong>'+(en?'Pile perimeter up':'桩周长 up')+'：</strong>'+fmt(up,3)+' m</p>'+
+    '<p><strong>'+(en?'Pile tip area Ap':'桩端面积 Ap')+'：</strong>'+fmt(Ap,4)+' m²</p>'+
+    '<p><strong>'+(en?'Total side resistance':'总侧阻力')+'：</strong>'+fmt(totalSide,1)+' kN'+(en?' (side sum '+fmt(sideSum,1)+' kPa·m)':'（侧阻合计 '+fmt(sideSum,1)+' kPa·m）')+'</p>'+
+    '<p><strong>'+(en?'Total tip resistance':'总端阻力')+'：</strong>'+fmt(totalTip,1)+' kN(qp='+qp+' kPa)</p>'+
+    '<p><strong>'+(en?'Estimated single-pile capacity Ra':'单桩承载力经验估算值 Ra')+'：</strong>'+fmt(Ra,1)+' kN</p>'+
+    (Ra>0?'<p><strong>'+(en?'Side share':'侧阻占比')+'：</strong>'+fmt(totalSide/Ra*100,1)+(en?'%, tip share ':'，端阻占比：')+fmt(totalTip/Ra*100,1)+'%</p>':'<p><strong>'+(en?'Side share':'侧阻占比')+'：</strong>--'+(en?', tip share ':'，端阻占比：')+'--'+(en?'(Ra ≤ 0)':'（Ra 不大于 0）')+'</p>')+
+    (Nload>0?'<p><strong>'+(en?'Superstructure load':'上部荷载')+'：</strong>'+fmt(Nload,0)+' kN</p>'+
+    '<p><strong>'+(en?'Required piles (preliminary)':'需要桩数（初步）')+'：</strong>'+nPile+(en?' piles (each '+fmt(Nload/nPile,1)+' kN)':' 根（单桩承担 '+fmt(Nload/nPile,1)+' kN）')+'</p>'+'<p><strong>'+(en?'Scope limits':'口径限制')+'：</strong>'+(en?'Ra is a simple sum of side and tip resistance, not a code-defined characteristic value; n is only rounded from total load/Ra and ignores pile-group effects, cap size, eccentric moment, settlement, load combinations and detailing. It cannot be used directly for pile layout.':'Ra 为侧阻与端阻简单相加，不等于规范承载力特征值；n 仅按总荷载/Ra 取整，未计群桩效应、承台尺寸、偏心弯矩、沉降、荷载组合与构造要求，不能直接布桩。')+'</p>':'<p><strong>'+(en?'Required piles':'需要桩数')+'：</strong>--'+(en?'(superstructure load is 0, no capacity-based layout needed)':'（上部荷载为 0，无需按承载力布桩）')+'</p>');document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   window._lastResult={d:d,L:L,Ra:Ra,totalSide:totalSide,totalTip:totalTip,nPile:nPile,Nload:Nload,effNote:effNote};
 }
 function copyResult(){
