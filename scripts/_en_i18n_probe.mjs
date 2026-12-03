@@ -788,6 +788,32 @@ async function smoke(targets, opts) {
         if (snapText(w) !== s0) produced = true;
       }
       const afterOut = readOut(outEl);
+      // 可选：TB_SMOKE_EN_CJK=1 时检查英文态交互后的输出区是否仍含中文（动态串盲区抽样用）。
+      if (opts.en && process.env.TB_SMOKE_EN_CJK && /[\u3400-\u9fff]/.test(afterOut)) {
+        console.log('⚠️CJK ' + ind + '/' + t.slug + '  ' + afterOut.replace(/\s+/g, ' ').slice(0, 90));
+        if (process.env.TB_SMOKE_EN_CJK_DUMP) {
+          try {
+            // 同时采集「含中文的叶子文本节点原文」：动态词典的键必须与 MutationObserver 看到的节点原文一致。
+            const nodes = [];
+            const walker = w.document.createTreeWalker(w.document.body || w.document.documentElement, w.NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const tn = walker.currentNode;
+              const pnode = tn.parentNode;
+              if (!pnode || /^(SCRIPT|STYLE|NOSCRIPT)$/i.test(pnode.nodeName)) continue;
+              const txt = (tn.nodeValue || '').trim();
+              if (!txt || !/[\u3400-\u9fff]/.test(txt)) continue;
+              // jsdom 无布局，getClientRects 恒为空，不能用它判可见；改用 hidden/display:none。
+              try {
+                if (pnode.closest && pnode.closest('[hidden]')) continue;
+                const st = w.getComputedStyle ? w.getComputedStyle(pnode) : null;
+                if (st && st.display === 'none') continue;
+              } catch (e) {}
+              if (!nodes.includes(txt)) nodes.push(txt);
+            }
+            fs.appendFileSync(process.env.TB_SMOKE_EN_CJK_DUMP, JSON.stringify({ slug: ind + '/' + t.slug, out: afterOut, nodes }) + '\n');
+          } catch (e) {}
+        }
+      }
       const suspicious = /(^|[^A-Za-z])(NaN|undefined|Infinity)($|[^A-Za-z])/.test(afterOut);
       w.close();
       if (errors.length || suspicious) {
