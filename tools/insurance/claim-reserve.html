@@ -325,6 +325,7 @@ function __crvCheck(){
     return {ok:true,v:v};
 }
 function calc(){
+  var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   __crvLast=null;   // 本次输入非法时不得再用上一次结果导出
   var S=__crvCheck();
   if(!S.ok){
@@ -354,27 +355,28 @@ function calc(){
   // 实际赔付率
   var actualLossRatio = earnedPremium > 0 ? ((paidLoss + rbns) / earnedPremium * 100) : 0;
 
-  var statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(rbns, 0) + '</div><div class="lbl">RBNS准备金</div></div>'
-    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(ibnr, 0) + '</div><div class="lbl">IBNR准备金</div></div>'
-    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(totalReserve, 0) + '</div><div class="lbl">未决准备金(损失率法)</div></div>'
-    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(clAdjusted, 0) + '</div><div class="lbl">准备金(链梯法)</div></div>';
+  var statHtml = '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(rbns, 0) + '</div><div class="lbl">' + (en?'RBNS reserve':'RBNS准备金') + '</div></div>'
+    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(ibnr, 0) + '</div><div class="lbl">' + (en?'IBNR reserve':'IBNR准备金') + '</div></div>'
+    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(totalReserve, 0) + '</div><div class="lbl">' + (en?'Reserve (loss-ratio method)':'未决准备金(损失率法)') + '</div></div>'
+    + '<div class="stat-card"><div class="val">¥' + ToolBox.formatNumber(clAdjusted, 0) + '</div><div class="lbl">' + (en?'Reserve (chain-ladder)':'准备金(链梯法)') + '</div></div>';
   const __g1=statHtml;document.getElementById('statGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
-  var html = '<h3 style="margin-bottom:10px;font-size:15px;">📋 准备金明细</h3>';
-  html += '<p>当期已赚保费：<strong>¥' + ToolBox.formatNumber(earnedPremium, 0) + ' 万</strong></p>';
-  html += '<p>预期最终赔付率：<strong>' + expectLossRatio.toFixed(0) + '%</strong></p>';
+  var unit = en ? ' (10k ¥)' : ' 万';
+  var html = '<h3 style="margin-bottom:10px;font-size:15px;">' + (en?'📋 Reserve breakdown':'📋 准备金明细') + '</h3>';
+  html += '<p>' + (en?'Earned premium for the period: ':'当期已赚保费：') + '<strong>¥' + ToolBox.formatNumber(earnedPremium, 0) + unit + '</strong></p>';
+  html += '<p>' + (en?'Expected ultimate loss ratio: ':'预期最终赔付率：') + '<strong>' + expectLossRatio.toFixed(0) + '%</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">损失率法：</p>';
-  html += '<p>预期最终赔款 = ' + ToolBox.formatNumber(earnedPremium, 0) + ' × ' + expectLossRatio.toFixed(0) + '% = <strong>¥' + ToolBox.formatNumber(expectedUltimate, 0) + ' 万</strong></p>';
-  html += '<p>IBNR = ' + ToolBox.formatNumber(expectedUltimate, 0) + ' - ' + ToolBox.formatNumber(paidLoss, 0) + ' - ' + ToolBox.formatNumber(rbns, 0) + ' = <strong style="color:var(--primary);">¥' + ToolBox.formatNumber(ibnr, 0) + ' 万</strong></p>';
-  html += '<p>未决赔款准备金 = RBNS + IBNR = <strong style="color:var(--success);">¥' + ToolBox.formatNumber(totalReserve, 0) + ' 万</strong></p>';
+  html += '<p style="font-weight:600;">' + (en?'Loss-ratio method: ':'损失率法：') + '</p>';
+  html += '<p>' + (en?'Expected ultimate loss = ':'预期最终赔款 = ') + ToolBox.formatNumber(earnedPremium, 0) + ' × ' + expectLossRatio.toFixed(0) + '% = <strong>¥' + ToolBox.formatNumber(expectedUltimate, 0) + unit + '</strong></p>';
+  html += '<p>IBNR = ' + ToolBox.formatNumber(expectedUltimate, 0) + ' - ' + ToolBox.formatNumber(paidLoss, 0) + ' - ' + ToolBox.formatNumber(rbns, 0) + ' = <strong style="color:var(--primary);">¥' + ToolBox.formatNumber(ibnr, 0) + unit + '</strong></p>';
+  html += '<p>' + (en?'Unpaid-claim reserve = RBNS + IBNR = ':'未决赔款准备金 = RBNS + IBNR = ') + '<strong style="color:var(--success);">¥' + ToolBox.formatNumber(totalReserve, 0) + unit + '</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p style="font-weight:600;">链梯法（对照）：</p>';
-  html += '<p>最终赔款估计 = ' + ToolBox.formatNumber(paidLoss, 0) + ' ÷ ' + closeRate.toFixed(0) + '% = <strong>¥' + ToolBox.formatNumber(clUltimate, 0) + ' 万</strong></p>';
-  html += '<p>未决准备金（× 长尾发展因子 ' + devFactor + '）= <strong style="color:var(--info);">¥' + ToolBox.formatNumber(clAdjusted, 0) + ' 万</strong></p>';
+  html += '<p style="font-weight:600;">' + (en?'Chain-ladder method (reference): ':'链梯法（对照）：') + '</p>';
+  html += '<p>' + (en?'Ultimate loss estimate = ':'最终赔款估计 = ') + ToolBox.formatNumber(paidLoss, 0) + ' ÷ ' + closeRate.toFixed(0) + '% = <strong>¥' + ToolBox.formatNumber(clUltimate, 0) + unit + '</strong></p>';
+  html += '<p>' + (en?'Unpaid reserve (× long-tail development factor ':'未决准备金（× 长尾发展因子 ') + devFactor + (en?') =':'）=') + ' <strong style="color:var(--info);">¥' + ToolBox.formatNumber(clAdjusted, 0) + unit + '</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p>当前已报赔付率（含RBNS）：<strong>' + actualLossRatio.toFixed(1) + '%</strong></p>';
-  html += '<p>与预期赔付率差异：<strong>' + (actualLossRatio - expectLossRatio).toFixed(1) + '%</strong></p>';
+  html += '<p>' + (en?'Reported loss ratio (incl. RBNS): ':'当前已报赔付率（含RBNS）：') + '<strong>' + actualLossRatio.toFixed(1) + '%</strong></p>';
+  html += '<p>' + (en?'Difference vs expected loss ratio: ':'与预期赔付率差异：') + '<strong>' + (actualLossRatio - expectLossRatio).toFixed(1) + '%</strong></p>';
   __crvLast={earnedPremium:earnedPremium,expectLossRatio:expectLossRatio,paidLoss:paidLoss,rbns:rbns,closeRate:closeRate,devFactor:devFactor,
       expectedUltimate:expectedUltimate,ibnr:ibnr,totalReserve:totalReserve,clUltimate:clUltimate,clAdjusted:clAdjusted,actualLossRatio:actualLossRatio};
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
