@@ -255,13 +255,13 @@ function __parsePairs(text){
   const pairs=[];
   for(let i=0;i<lines.length;i++){
     const toks=lines[i].split(/[,\s]+/).filter(Boolean);
-    if(toks.length!==2) return {error:'第 '+(i+1)+' 行「'+lines[i]+'」须为“值 + 频数/权重”两列'};
+    if(toks.length!==2) return {error:__t('第 ','Row ')+(i+1)+__t(' 行「',': “')+lines[i]+__t('」须为“值 + 频数/权重”两列','” must be two columns: value + frequency/weight')};
     const v=Number(toks[0]), w=Number(toks[1]);
-    if(!isFinite(v)) return {error:'第 '+(i+1)+' 行的数值「'+toks[0]+'」不是有效数字'};
-    if(!isFinite(w)||w<0) return {error:'第 '+(i+1)+' 行的频数/权重必须是非负有限数'};
+    if(!isFinite(v)) return {error:__t('第 ','Row ')+(i+1)+__t(' 行的数值「',' value “')+toks[0]+__t('」不是有效数字','” is not a valid number')};
+    if(!isFinite(w)||w<0) return {error:__t('第 ','Row ')+(i+1)+__t(' 行的频数/权重必须是非负有限数',' frequency/weight must be a non-negative finite number')};
     pairs.push({v:v,w:w});
   }
-  if(!pairs.length) return {error:'请输入至少一对“值 + 频数/权重”'};
+  if(!pairs.length) return {error:__t('请输入至少一对“值 + 频数/权重”','Enter at least one pair: value + frequency/weight')};
   return {pairs:pairs};
 }
 function __renderPairMedian(mode,pairs){
@@ -270,7 +270,7 @@ function __renderPairMedian(mode,pairs){
   pairs.forEach(p=>map.set(p.v,(map.get(p.v)||0)+p.w));
   const rows=Array.from(map,([v,w])=>({v:v,w:w})).sort((a,b)=>a.v-b.v);
   const total=rows.reduce((s,r)=>s+r.w,0);
-  if(!(total>0)){document.getElementById('output').innerHTML='<p style="color:var(--danger);">频数/权重总和为 0，无法确定中位数位置</p>';return;}
+  if(!(total>0)){document.getElementById('output').innerHTML='<p style="color:var(--danger);">'+__t('频数/权重总和为 0，无法确定中位数位置','The total frequency/weight is 0; the median position cannot be determined')+'</p>';return;}
   const half=total/2;
   let cum=0, idx=-1, exact=false;
   for(let i=0;i<rows.length;i++){
@@ -280,27 +280,27 @@ function __renderPairMedian(mode,pairs){
   let median, how;
   if(exact && idx<rows.length-1 && rows[idx].w>0){
     median=(rows[idx].v+rows[idx+1].v)/2;
-    how='累计权重恰好到一半（'+fmt(half)+'），按展开样本口径取当前值与下一值的中点：('+fmt(rows[idx].v)+' + '+fmt(rows[idx+1].v)+') / 2';
+    how=__t('累计权重恰好到一半（','The cumulative weight reaches exactly half (')+fmt(half)+__t('），按展开样本口径取当前值与下一值的中点：(','); treating expanded samples, take the midpoint of the current and next value: (')+fmt(rows[idx].v)+__t(' + ',' + ')+fmt(rows[idx+1].v)+') / 2';
   }else{
     median=rows[idx].v;
-    how='累计权重首次 ≥ 一半（'+fmt(half)+'），取该值；若跨过一半落在同一数值的频数块内，展开后中间两项同值';
+    how=__t('累计权重首次 ≥ 一半（','The cumulative weight first reaches ≥ half (')+fmt(half)+__t('），取该值；若跨过一半落在同一数值的频数块内，展开后中间两项同值','); take this value; if the half is crossed within the frequency block of one value, the two middle expanded samples share the same value');
   }
-  const modeName=mode==='weighted'?'加权中位数':'频数中位数';
-  let html='<p><strong>输入：</strong>'+pairs.length+' 对，合并重复值后 '+rows.length+' 个不同数值，总'+(mode==='weighted'?'权重':'频数')+' = '+fmt(total)+'</p>';
+  const modeName=mode==='weighted'?__t('加权中位数','Weighted median'):__t('频数中位数','Frequency median');
+  let html='<p><strong>'+__t('输入：','Input:')+'</strong>'+pairs.length+__t(' 对，合并重复值后 ',' pairs; after merging duplicates, ')+rows.length+__t(' 个不同数值，总',' distinct values; total ')+(mode==='weighted'?__t('权重','weight'):__t('频数','frequency'))+' = '+fmt(total)+'</p>';
   html+='<div class="big-result">'+modeName+' = '+fmt(median)+'</div>';
-  html+='<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;"><thead><tr><th scope="col" style="text-align:left;padding:6px;">数值</th><th scope="col">频数/权重</th><th scope="col">累计</th><th scope="col">位置</th></tr></thead><tbody>';
+  html+='<table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;"><thead><tr><th scope="col" style="text-align:left;padding:6px;">'+__t('数值','Value')+'</th><th scope="col">'+__t('频数/权重','Freq/Weight')+'</th><th scope="col">'+__t('累计','Cumulative')+'</th><th scope="col">'+__t('位置','Position')+'</th></tr></thead><tbody>';
   cum=0;
   rows.forEach((r,i)=>{
     cum+=r.w;
     const hit=i===idx;
-    html+='<tr'+(hit?' style="font-weight:700;background:var(--result-bg,#eef3ff);"':'')+'><td style="padding:6px;text-align:left;">'+fmt(r.v)+'</td><td style="text-align:center;">'+fmt(r.w)+'</td><td style="text-align:center;">'+fmt(cum)+'</td><td style="text-align:center;">'+(hit?'中位位置':'')+'</td></tr>';
+    html+='<tr'+(hit?' style="font-weight:700;background:var(--result-bg,#eef3ff);"':'')+'><td style="padding:6px;text-align:left;">'+fmt(r.v)+'</td><td style="text-align:center;">'+fmt(r.w)+'</td><td style="text-align:center;">'+fmt(cum)+'</td><td style="text-align:center;">'+(hit?__t('中位位置','Median'):'')+'</td></tr>';
   });
   html+='</tbody></table>';
-  html+='<p style="margin-top:12px;"><strong>计算步骤：</strong></p>';
-  html+='<div class="step-line">1. 按数值升序排序，同值频数/权重合并</div>';
-  html+='<div class="step-line">2. 总'+(mode==='weighted'?'权重':'频数')+' W = '+fmt(total)+'，半位置 W/2 = '+fmt(half)+'</div>';
+  html+='<p style="margin-top:12px;"><strong>'+__t('计算步骤：','Calculation steps:')+'</strong></p>';
+  html+='<div class="step-line">1. '+__t('按数值升序排序，同值频数/权重合并','Sort by value ascending; merge frequency/weight of equal values')+'</div>';
+  html+='<div class="step-line">2. '+__t('总','Total ')+(mode==='weighted'?__t('权重','weight'):__t('频数','frequency'))+' W = '+fmt(total)+__t('，半位置 W/2 = ',', half position W/2 = ')+fmt(half)+'</div>';
   html+='<div class="step-line">3. '+how+' → <strong style="color:var(--primary);">'+fmt(median)+'</strong></div>';
-  html+='<div class="step-line" style="color:var(--text-muted);">口径说明：频数模式按展开后的逐项样本处理，总频数为偶数且半位置正好落在两个不同值之间时取两者平均；加权模式把权重视为可分割的重复次数，同样在恰好一半处取相邻值中点。与普通样本中位数（只按个数）不同，本模式由权重决定位置。</div>';
+  html+='<div class="step-line" style="color:var(--text-muted);">'+__t('口径说明：频数模式按展开后的逐项样本处理，总频数为偶数且半位置正好落在两个不同值之间时取两者平均；加权模式把权重视为可分割的重复次数，同样在恰好一半处取相邻值中点。与普通样本中位数（只按个数）不同，本模式由权重决定位置。','Note: frequency mode treats the data as expanded item-by-item samples; when the total frequency is even and the half position falls exactly between two distinct values, their average is taken. Weighted mode treats weights as splittable repetition counts, likewise taking the midpoint of adjacent values at exactly half. Unlike the ordinary sample median (count only), position here is determined by weight.')+'</div>';
   document.getElementById('output').innerHTML=html;
 }
 function calculate(){
