@@ -301,7 +301,9 @@ function spFail(msg){
   ['resL','resPier','resMmax','resMmid'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='--';});
   var r=document.getElementById('result'); if(r) r.innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
 }
+function __brEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function calc(){
+  var en=__brEn();
   var LtR=spNum('inLt','桥梁总长（m）',0,false,false);
   var nR=spNum('inN','跨数',1,false,true);
   var gR=spNum('inG','恒载集度（kN/m）',0,true,false);
@@ -310,12 +312,12 @@ function calc(){
   var __tbChecks=[LtR,nR,gR,qR];
   for(var i=0;i<__tbChecks.length;i++){ if(!__tbChecks[i].ok){ spFail(__tbChecks[i].msg+'，请修正后再计算。'); return; } }
   var Lt=LtR.val,n=nR.val,g=gR.val,q=qR.val;
-  if(type==='continuous'&&n<2){ spFail('等跨连续梁至少需要 2 跨；单跨请选择“简支梁桥”模型。'); return; }
+  if(type==='continuous'&&n<2){ spFail(en?'Equal-span continuous girders require at least 2 spans; for a single span choose the simply supported model.':'等跨连续梁至少需要 2 跨；单跨请选择“简支梁桥”模型。'); return; }
   var L=Lt/n;
   var piers=n-1;
   var w=g+q;
   var Mmax,Mmid;
-  var typeName=type==='simple'?'简支梁桥':'等跨连续梁桥';
+  var typeName=en?(type==='simple'?'Simply supported girder bridge':'Equal-span continuous girder bridge'):(type==='simple'?'简支梁桥':'等跨连续梁桥');
   var mFormula='';
   if(type==='simple'){
     Mmid=w*L*L/8;
@@ -335,18 +337,18 @@ function calc(){
   const __g2=piers+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" items":" 个");document.getElementById('resPier').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmt(Mmax,1)+' kN·m';document.getElementById('resMmax').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=fmt(Mmid,1)+' kN·m';document.getElementById('resMmid').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5='<p><strong>桥型：</strong>'+typeName+'</p>'+
-    '<p><strong>桥梁总长：</strong>'+fmt(Lt,1)+' m</p>'+
-    '<p><strong>跨数：</strong>'+n+' 孔</p>'+
-    '<p><strong>单孔跨径 L：</strong>'+fmt(L,2)+' m</p>'+
-    '<p><strong>中间桥墩：</strong>'+piers+' 个</p>'+'<p><strong>桥台：</strong>2 个；支承位置合计 '+supports+' 个（= '+n+' 孔 + 1）</p>'+
+  const __g5='<p><strong>'+(en?'Bridge type':'桥型')+'：</strong>'+typeName+'</p>'+
+    '<p><strong>'+(en?'Total bridge length':'桥梁总长')+'：</strong>'+fmt(Lt,1)+' m</p>'+
+    '<p><strong>'+(en?'Number of spans':'跨数')+'：</strong>'+n+(en?' spans':' 孔')+'</p>'+
+    '<p><strong>'+(en?'Span length L':'单孔跨径 L')+'：</strong>'+fmt(L,2)+' m</p>'+
+    '<p><strong>'+(en?'Intermediate piers':'中间桥墩')+'：</strong>'+piers+(en?'':' 个')+'</p>'+'<p><strong>'+(en?'Abutments':'桥台')+'：</strong>'+(en?'2; total support locations '+supports+' (= '+n+' spans + 1)':'2 个；支承位置合计 '+supports+' 个（= '+n+' 孔 + 1）')+'</p>'+
     
-    '<p><strong>总荷载集度：</strong>'+fmt(w,1)+' kN/m</p>'+
+    '<p><strong>'+(en?'Total load intensity':'总荷载集度')+'：</strong>'+fmt(w,1)+' kN/m</p>'+
     (type==='simple'?
-      '<p><strong>跨中弯矩：</strong>'+fmt(Mmid,1)+' kN·m（M=(g+q)L²/8）</p>':
-      '<p><strong>内支点最大弯矩：</strong>'+fmt(Mmax,1)+' kN·m（'+(n===2?'双跨 M=(g+q)L²/8':'近似 M=(g+q)L²/12')+'）</p>'+
-      '<p><strong>跨中弯矩：</strong>'+fmt(Mmid,1)+' kN·m（'+(n===2?'双跨 M=9(g+q)L²/128':'内跨近似 M=(g+q)L²/24')+'；边跨与支承条件不同时需另行分析）</p>')+
-    '<p><strong>单孔总荷载：</strong>'+fmt(w*L,1)+' kN</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+      '<p><strong>'+(en?'Midspan moment':'跨中弯矩')+'：</strong>'+fmt(Mmid,1)+' kN·m (M=(g+q)L²/8)</p>':
+      '<p><strong>'+(en?'Maximum interior-support moment':'内支点最大弯矩')+'：</strong>'+fmt(Mmax,1)+' kN·m（'+(n===2?(en?'two-span M=(g+q)L²/8':'双跨 M=(g+q)L²/8'):(en?'approx. M=(g+q)L²/12':'近似 M=(g+q)L²/12'))+'）</p>'+
+      '<p><strong>'+(en?'Midspan moment':'跨中弯矩')+'：</strong>'+fmt(Mmid,1)+' kN·m ('+(n===2?(en?'two-span M=9(g+q)L²/128':'双跨 M=9(g+q)L²/128'):(en?'interior-span approx. M=(g+q)L²/24':'内跨近似 M=(g+q)L²/24'))+(en?'; side spans and different support conditions require separate analysis)':'；边跨与支承条件不同时需另行分析')+')</p>')+
+    '<p><strong>'+(en?'Total load per span':'单孔总荷载')+'：</strong>'+fmt(w*L,1)+' kN</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   window._lastResult={type:typeName,L:L,n:n,piers:piers,supports:supports,Mmax:Mmax,Mmid:Mmid,mFormula:mFormula};
 }
 function copyResult(){
