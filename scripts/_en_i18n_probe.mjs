@@ -621,6 +621,10 @@ async function smoke(targets, opts) {
         beforeParse(w2) {
           w2.lucide = { createIcons() {} };
           w2.scrollTo = () => {};
+          // jsdom 不加载 <script src>，而真实页面在 head 同步加载 /js/toolbox-stub.js。
+          // 缺失该桩会让所有顶层 ToolBox.* 调用报 ReferenceError（甚至把进程打崩），
+          // 属测试环境伪报；此处按真实加载顺序注入同一份桩，保证烟测只暴露真问题。
+          try { w2.eval(fs.readFileSync(path.join(ROOT, 'js/toolbox-stub.js'), 'utf8')); } catch (e) {}
           // jsdom 未实现 Element.scrollIntoView（真实浏览器有）⇒ 结果页自动滚动类页面会误报
           // 「scrollIntoView is not a function」，属环境限制、非页面缺陷，故补 no-op 存根。
           try { w2.Element.prototype.scrollIntoView = () => {}; } catch (e) {}
