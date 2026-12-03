@@ -305,7 +305,9 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function escH(s){var d=document.createElement('div');const __g1=s==null?'':String(s);d.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function calcTool(){  var __ig=null;
+function __bizEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
+function calcTool(){
+var en=__bizEn();  var __ig=null;
 function unitInfo(q,u){
   var k={'g':[1,'质量','克'],'kg':[1000,'质量','克'],'mg':[0.001,'质量','克'],
          'ml':[1,'体积','毫升'],'L':[1000,'体积','毫升'],
@@ -327,27 +329,29 @@ if(bad.length){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ '+
 var a=ai.qty, b=bi.qty;
 var sameDim=ai.dim===bi.dim;
 var dimName=ai.dim, unitName=ai.base;
-var html='<div class="result-title">'+(sameDim?'每'+unitName+'单价对比':'单价对比（计量维度不同，仅供参考）')+'</div><div class="data-grid">';
-html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(ap/a).toFixed(4)+' 元/'+ai.base+'</div><div class="label">商品 A</div></div>';
-html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(bp/b).toFixed(4)+' 元/'+bi.base+'</div><div class="label">商品 B</div></div>';
+var enBase=function(b){return en?({ '克':'g','毫升':'ml','个':'item','件':'item' }[b]||b):b;};
+var enDim=function(d){return en?({ '质量':'mass','体积':'volume','数量':'count' }[d]||d):d;};
+var html='<div class="result-title">'+(sameDim?(en?'Unit price per '+enBase(unitName):'每'+unitName+'单价对比'):(en?'Unit price comparison (different dimensions, reference only)':'单价对比（计量维度不同，仅供参考）'))+'</div><div class="data-grid">';
+html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(ap/a).toFixed(4)+(en?' per '+enBase(ai.base):' 元/'+ai.base)+'</div><div class="label">'+(en?'Product A':'商品 A')+'</div></div>';
+html+='<div class="data-card"><div class="num" style="font-size:13px;">'+(bp/b).toFixed(4)+(en?' per '+enBase(bi.base):' 元/'+bi.base)+'</div><div class="label">'+(en?'Product B':'商品 B')+'</div></div>';
 html+='</div>';
 if(sameDim){
   var pa=ap/a, pb=bp/b;
   if(ap===0&&bp===0){
-    html+='<p style="margin-top:10px;"><b>结论：</b>两款商品均为免费（价格 0 元），单价同为 0，无需比较倍数。</p>';
+    html+='<p style="margin-top:10px;"><b>'+(en?'Conclusion: ':'结论：')+'</b>'+(en?'Both products are free (price 0), so unit prices are both 0 and no multiple is needed.':'两款商品均为免费（价格 0 元），单价同为 0，无需比较倍数。')+'</p>';
   } else if(ap===0||bp===0){
     var free=ap===0?'A':'B', paid=ap===0?'B':'A';
-    html+='<p style="margin-top:10px;"><b>结论：</b>商品 '+free+' 价格为 0（免费），商品 '+paid+' 需付费；低价为 0，倍数无定义，不展示「贵多少倍」。</p>';
+    html+='<p style="margin-top:10px;"><b>'+(en?'Conclusion: ':'结论：')+'</b>'+(en?'Product '+free+' is free while product '+paid+' is paid; the lower price is 0, so the multiple is undefined and is not shown.':'商品 '+free+' 价格为 0（免费），商品 '+paid+' 需付费；低价为 0，倍数无定义，不展示「贵多少倍」。')+'</p>';
   } else if(Math.abs(pa-pb)<1e-9){
-    html+='<p style="margin-top:10px;"><b>结论：</b>两款商品每'+unitName+'单价相同（均为 '+pa.toFixed(4)+' 元），等价，可按需求量或品牌偏好选购。</p>';
+    html+='<p style="margin-top:10px;"><b>'+(en?'Conclusion: ':'结论：')+'</b>'+(en?'Both products have the same unit price ('+pa.toFixed(4)+'), so they are equivalent; choose by quantity or brand.':'两款商品每'+unitName+'单价相同（均为 '+pa.toFixed(4)+' 元），等价，可按需求量或品牌偏好选购。')+'</p>';
   } else {
     var better=pa<pb?'A':'B';
-    html+='<p style="margin-top:10px;"><b>更划算：</b>商品 '+better+'（每'+unitName+'更低 '+Math.min(pa,pb).toFixed(4)+' 元）。</p>';
+    html+='<p style="margin-top:10px;"><b>'+(en?'Better value: ':'更划算：')+'</b>'+(en?'Product '+better+' (lower by '+Math.min(pa,pb).toFixed(4)+' per '+enBase(unitName)+').':'商品 '+better+'（每'+unitName+'更低 '+Math.min(pa,pb).toFixed(4)+' 元）。')+'</p>';
     var ratio=Math.max(pa,pb)/Math.min(pa,pb);
-    html+='<p class="muted">另一款约贵 '+ratio.toFixed(2)+' 倍。</p>';
+    html+='<p class="muted">'+(en?'The other product costs about '+ratio.toFixed(2)+'× more.':'另一款约贵 '+ratio.toFixed(2)+' 倍。')+'</p>';
   }
 } else {
-  html+='<p style="margin-top:10px;" class="muted">⚠ 商品 A 按'+ai.dim+'（'+ai.base+'）、商品 B 按'+bi.dim+'（'+bi.base+'），计量维度不同，单价不可直接比较；以上仅展示各自折算结果，请按实际需求分别判断。</p>';
+  html+='<p style="margin-top:10px;" class="muted">'+(en?'⚠ Product A is measured by '+enDim(ai.dim)+' ('+enBase(ai.base)+') and product B by '+enDim(bi.dim)+' ('+enBase(bi.base)+'). Different dimensions cannot be compared directly; the results above are reference only.':'⚠ 商品 A 按'+ai.dim+'（'+ai.base+'）、商品 B 按'+bi.dim+'（'+bi.base+'），计量维度不同，单价不可直接比较；以上仅展示各自折算结果，请按实际需求分别判断。')+'</p>';
 }
 const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('a_q').value='500';
