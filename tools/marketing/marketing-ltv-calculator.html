@@ -378,6 +378,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const r = document.getElementById('result');
   let ltv, ltvGross, cac = 0, inputs = {};
 
@@ -388,13 +389,13 @@ function calc() {
     const margin = parseFloat(document.getElementById('marginSimple').value);
 
     const errs = [];
-    if (!isFinite(arv) || arv <= 0) errs.push('客单价须大于 0');
-    if (!isFinite(freq) || freq <= 0) errs.push('年购买频次须大于 0');
-    if (!isFinite(lifespan) || lifespan <= 0) errs.push('客户生命周期须大于 0 年');
-    if (!isFinite(margin) || margin < 0 || margin > 100) errs.push('毛利率须在 0–100% 之间');
+    if (!isFinite(arv) || arv <= 0) errs.push(en?'Average order value must be > 0':'客单价须大于 0');
+    if (!isFinite(freq) || freq <= 0) errs.push(en?'Annual purchase frequency must be > 0':'年购买频次须大于 0');
+    if (!isFinite(lifespan) || lifespan <= 0) errs.push(en?'Customer lifetime must be > 0 years':'客户生命周期须大于 0 年');
+    if (!isFinite(margin) || margin < 0 || margin > 100) errs.push(en?'Gross margin must be between 0–100%':'毛利率须在 0–100% 之间');
     if (errs.length) {
       window.__ltvLast = null;
-      r.innerHTML='<div class="metric-card"><p class="tip-error">' + errs.join('；') + '</p></div>';
+      r.innerHTML='<div class="metric-card"><p class="tip-error">' + errs.join(en?'; ':'；') + '</p></div>';
       return;
     }
 
@@ -409,14 +410,14 @@ function calc() {
     cac = cacRaw === '' ? NaN : Number(cacRaw);
 
     const errs = [];
-    if (!isFinite(mrr) || mrr <= 0) errs.push('月收入须大于 0');
-    if (!isFinite(churn) || churn <= 0 || churn > 100) errs.push('月流失率须在 0–100% 之间（不含 0）');
-    if (!isFinite(margin) || margin < 0 || margin > 100) errs.push('毛利率须在 0–100% 之间');
-    if (cacRaw === '') errs.push('请填写 CAC（可为 0，但不可留空）');
-    else if (!isFinite(cac) || cac < 0) errs.push('CAC 须为 ≥0 的数字');
+    if (!isFinite(mrr) || mrr <= 0) errs.push(en?'Monthly revenue must be > 0':'月收入须大于 0');
+    if (!isFinite(churn) || churn <= 0 || churn > 100) errs.push(en?'Monthly churn must be between 0–100% (excluding 0)':'月流失率须在 0–100% 之间（不含 0）');
+    if (!isFinite(margin) || margin < 0 || margin > 100) errs.push(en?'Gross margin must be between 0–100%':'毛利率须在 0–100% 之间');
+    if (cacRaw === '') errs.push(en?'Please enter CAC (0 is allowed, but it cannot be blank)':'请填写 CAC（可为 0，但不可留空）');
+    else if (!isFinite(cac) || cac < 0) errs.push(en?'CAC must be a number ≥ 0':'CAC 须为 ≥0 的数字');
     if (errs.length) {
       window.__ltvLast = null;
-      r.innerHTML='<div class="metric-card"><p class="tip-error">' + errs.join('；') + '</p></div>';
+      r.innerHTML='<div class="metric-card"><p class="tip-error">' + errs.join(en?'; ':'；') + '</p></div>';
       return;
     }
 
@@ -441,101 +442,101 @@ function calc() {
     const paybackMonths = (lifeYears > 0 && ltv > 0) ? cac / (ltv / lifeYears / 12) : NaN;
     extra = `
       <div class="metric-card">
-        <div class="label">LTV:CAC 比率</div>
+        <div class="label">${en?'LTV:CAC ratio':'LTV:CAC 比率'}</div>
         <div class="value" style="color:${ratio >= 3 ? '#4caf50' : ratio >= 1 ? '#92400E' : '#f44336'};">${ratio.toFixed(2)} : 1</div>
-        <div class="sub">${ratio >= 3 ? '健康' : ratio >= 1 ? '偏低' : '危险'} · 行业标准 3:1</div>
+        <div class="sub">${ratio >= 3 ? (en?'Healthy':'健康') : ratio >= 1 ? (en?'Low':'偏低') : (en?'Critical':'危险')} · ${en?'industry standard 3:1':'行业标准 3:1'}</div>
       </div>
       <div class="metric-card">
-        <div class="label">CAC 回收期</div>
-        <div class="value">${isFinite(paybackMonths) ? paybackMonths.toFixed(1) + ' 个月' : '—'}</div>
-        <div class="sub">${isFinite(paybackMonths) ? '按毛利口径摊算，回本越长现金流压力越大' : '毛利率或生命周期为 0，无法计算回收期'}</div>
+        <div class="label">${en?'CAC payback period':'CAC 回收期'}</div>
+        <div class="value">${isFinite(paybackMonths) ? paybackMonths.toFixed(1) + (en?' months':' 个月') : '—'}</div>
+        <div class="sub">${isFinite(paybackMonths) ? (en?'Spread on gross margin; longer payback means greater cash-flow pressure.':'按毛利口径摊算，回本越长现金流压力越大') : (en?'Margin or lifetime is 0; payback period cannot be calculated.':'毛利率或生命周期为 0，无法计算回收期')}</div>
       </div>
     `;
   }
 
   const __h2=`
     <div class="metric-card">
-      <div class="label">客户终身价值（LTV）</div>
+      <div class="label">${en?'Customer lifetime value (LTV)':'客户终身价值（LTV）'}</div>
       <div class="value">¥${ToolBox.formatNumber(ltv, 2)}</div>
-      <div class="sub">毛利口径 · 客户生命周期总贡献</div>
+      <div class="sub">${en?'Gross-margin basis · total contribution over the customer lifetime':'毛利口径 · 客户生命周期总贡献'}</div>
     </div>
 
     ${extra}
 
     <div class="metric-card">
-      <div class="label">详细拆解</div>
+      <div class="label">${en?'Breakdown':'详细拆解'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">LTV（毛收入）</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(ltvGross, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">LTV（毛利）</td><td style="text-align:right;font-weight:600;color:var(--primary);">¥${ToolBox.formatNumber(ltv, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'LTV (gross revenue)':'LTV（毛收入）'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(ltvGross, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'LTV (gross profit)':'LTV（毛利）'}</td><td style="text-align:right;font-weight:600;color:var(--primary);">¥${ToolBox.formatNumber(ltv, 2)}</td></tr>
       </table>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标</div>
+      <div class="label">${en?'Related metrics':'相关指标'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv / 12, 0)}</div>
-          <div class="lbl">月均价值</div>
+          <div class="lbl">${en?'Monthly average':'月均价值'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv / 52, 0)}</div>
-          <div class="lbl">周均价值</div>
+          <div class="lbl">${en?'Weekly average':'周均价值'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv / 365, 0)}</div>
-          <div class="lbl">日均价值</div>
+          <div class="lbl">${en?'Daily average':'日均价值'}</div>
         </div>
         <div class="related-metric">
-          <div class="val">${currentMode === 'detail' ? (1 / (inputs.churn/100)).toFixed(0) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月") : (inputs.lifespan || 3) + '年'}</div>
-          <div class="lbl">预期生命周期</div>
+          <div class="val">${currentMode === 'detail' ? (1 / (inputs.churn/100)).toFixed(0) + (en?" mo":"月") : (inputs.lifespan || 3) + (en?' years':'年')}</div>
+          <div class="lbl">${en?'Expected lifetime':'预期生命周期'}</div>
         </div>
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      ${currentMode === 'simple' ? '公式：LTV = 客单价 × 频次 × 生命周期 × 毛利率' : '公式：LTV = (月收入 × 毛利率) / 月流失率'}
+      ${currentMode === 'simple' ? (en?'Formula: LTV = AOV × frequency × lifetime × gross margin':'公式：LTV = 客单价 × 频次 × 生命周期 × 毛利率') : (en?'Formula: LTV = (monthly revenue × gross margin) / monthly churn':'公式：LTV = (月收入 × 毛利率) / 月流失率')}
     </div>
   `;const __g2=`
     <div class="metric-card">
-      <div class="label">客户终身价值（LTV）</div>
+      <div class="label">${en?'Customer lifetime value (LTV)':'客户终身价值（LTV）'}</div>
       <div class="value">¥${ToolBox.formatNumber(ltv, 2)}</div>
-      <div class="sub">毛利口径 · 客户生命周期总贡献</div>
+      <div class="sub">${en?'Gross-margin basis · total contribution over the customer lifetime':'毛利口径 · 客户生命周期总贡献'}</div>
     </div>
 
     ${extra}
 
     <div class="metric-card">
-      <div class="label">详细拆解</div>
+      <div class="label">${en?'Breakdown':'详细拆解'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">LTV（毛收入）</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(ltvGross, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">LTV（毛利）</td><td style="text-align:right;font-weight:600;color:var(--primary);">¥${ToolBox.formatNumber(ltv, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'LTV (gross revenue)':'LTV（毛收入）'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(ltvGross, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'LTV (gross profit)':'LTV（毛利）'}</td><td style="text-align:right;font-weight:600;color:var(--primary);">¥${ToolBox.formatNumber(ltv, 2)}</td></tr>
       </table>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标（按 ${lifeYears.toFixed(1)} 年生命周期摊算）</div>
+      <div class="label">${en?'Related metrics (spread over '+lifeYears.toFixed(1)+'-year lifetime)':'相关指标（按 '+lifeYears.toFixed(1)+' 年生命周期摊算）'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv / (lifeYears * 12), 0)}</div>
-          <div class="lbl">月均价值</div>
+          <div class="lbl">${en?'Monthly average':'月均价值'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv / (lifeYears * 52), 0)}</div>
-          <div class="lbl">周均价值</div>
+          <div class="lbl">${en?'Weekly average':'周均价值'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv / (lifeYears * 365), 0)}</div>
-          <div class="lbl">日均价值</div>
+          <div class="lbl">${en?'Daily average':'日均价值'}</div>
         </div>
         <div class="related-metric">
-          <div class="val">${currentMode === 'detail' ? (1 / (inputs.churn/100)).toFixed(0) + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月") : inputs.lifespan + '年'}</div>
-          <div class="lbl">预期生命周期</div>
+          <div class="val">${currentMode === 'detail' ? (1 / (inputs.churn/100)).toFixed(0) + (en?" mo":"月") : inputs.lifespan + (en?' years':'年')}</div>
+          <div class="lbl">${en?'Expected lifetime':'预期生命周期'}</div>
         </div>
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      ${currentMode === 'simple' ? '公式：LTV = 客单价 × 频次 × 生命周期 × 毛利率' : '公式：LTV = (月收入 × 毛利率) / 月流失率'}
+      ${currentMode === 'simple' ? (en?'Formula: LTV = AOV × frequency × lifetime × gross margin':'公式：LTV = 客单价 × 频次 × 生命周期 × 毛利率') : (en?'Formula: LTV = (monthly revenue × gross margin) / monthly churn':'公式：LTV = (月收入 × 毛利率) / 月流失率')}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -578,34 +579,35 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    const __h3='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __h4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">LTV = ¥${ToolBox.formatNumber(item.ltv, 0)} <span style="font-size:12px;color:var(--text-muted);">(${item.mode === 'simple' ? '简单' : '详细'})</span></div>
+        <div style="font-weight:600;">LTV = ¥${ToolBox.formatNumber(item.ltv, 0)} <span style="font-size:12px;color:var(--text-muted);">(${item.mode === 'simple' ? (en?'Simple':'简单') : (en?'Detailed':'详细')})</span></div>
         <div class="info">${item.time}</div>
       </div>
       <div class="actions">
-        <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+        <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
       </div>
     </div>
   `).join('');const __g4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">LTV = ¥${ToolBox.formatNumber(item.ltv, 0)} <span style="font-size:12px;color:var(--text-muted);">(${item.mode === 'simple' ? '简单' : '详细'})</span></div>
+        <div style="font-weight:600;">LTV = ¥${ToolBox.formatNumber(item.ltv, 0)} <span style="font-size:12px;color:var(--text-muted);">(${item.mode === 'simple' ? (en?'Simple':'简单') : (en?'Detailed':'详细')})</span></div>
         <div class="info">${item.time}</div>
       </div>
       <div class="actions">
-        <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+        <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
       </div>
     </div>
   `).join('');container.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

@@ -370,22 +370,23 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-function __convErr(v){
-  if(isNaN(v.visitors)||!isFinite(v.visitors)||v.visitors<=0)return '请输入有效的访问量（须大于 0）。';
-  if(isNaN(v.conversions)||!isFinite(v.conversions))return '请输入有效的转化数。';
-  if(v.conversions<0)return '转化数不能为负数，请核对输入。';
-  if(v.conversions>v.visitors)return '转化数不能大于访问量（转化率上限 100%），请检查是否把点击/跨渠道数据混入访问量口径。';
+function __convErr(v, en){
+  if(isNaN(v.visitors)||!isFinite(v.visitors)||v.visitors<=0)return en?'Enter a valid visitor count (greater than 0).':'请输入有效的访问量（须大于 0）。';
+  if(isNaN(v.conversions)||!isFinite(v.conversions))return en?'Enter a valid conversion count.':'请输入有效的转化数。';
+  if(v.conversions<0)return en?'Conversions cannot be negative; please check the input.':'转化数不能为负数，请核对输入。';
+  if(v.conversions>v.visitors)return en?'Conversions cannot exceed visitors (CVR capped at 100%); check whether clicks or cross-channel data were mixed into the visitor count.':'转化数不能大于访问量（转化率上限 100%），请检查是否把点击/跨渠道数据混入访问量口径。';
   if(v.costRaw!==''){
-    if(isNaN(v.totalCost)||!isFinite(v.totalCost))return '总花费须为有效金额（有限数值），请核对输入。';
-    if(v.totalCost<0)return '总花费不能为负数，请核对输入。';
+    if(isNaN(v.totalCost)||!isFinite(v.totalCost))return en?'Total spend must be a valid finite amount; please check the input.':'总花费须为有效金额（有限数值），请核对输入。';
+    if(v.totalCost<0)return en?'Total spend cannot be negative.':'总花费不能为负数，请核对输入。';
   }
   if(v.aovRaw!==''){
-    if(isNaN(v.avgOrder)||!isFinite(v.avgOrder))return '客单价须为有效金额（有限数值），请核对输入。';
-    if(v.avgOrder<0)return '客单价不能为负数，请核对输入。';
+    if(isNaN(v.avgOrder)||!isFinite(v.avgOrder))return en?'Average order value must be a valid finite amount; please check the input.':'客单价须为有效金额（有限数值），请核对输入。';
+    if(v.avgOrder<0)return en?'Average order value cannot be negative.':'客单价不能为负数，请核对输入。';
   }
   return '';
 }
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const visitors = parseFloat(document.getElementById('visitors').value);
   const conversions = parseFloat(document.getElementById('conversions').value);
   const costRaw = String(document.getElementById('totalCost').value || '').trim();
@@ -396,7 +397,7 @@ function calc() {
   const hasRevenueInput = avgOrderRaw !== '';
   const r = document.getElementById('result');
 
-  const __e=__convErr({visitors,conversions,costRaw,totalCost,aovRaw:avgOrderRaw,avgOrder});
+  const __e=__convErr({visitors,conversions,costRaw,totalCost,aovRaw:avgOrderRaw,avgOrder},en);
   if(__e){r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">'+__e+'</p></div>';return;}
 
   const cvr = (conversions / visitors) * 100;
@@ -406,78 +407,78 @@ function calc() {
   const roi = (hasCostInput && hasRevenueInput) ? (totalCost > 0 ? (profit / totalCost) * 100 : null) : null;
 
   let level, color;
-  if (cvr >= 8) { level = '优秀'; color = '#4caf50'; }
-  else if (cvr >= 4) { level = '良好'; color = '#2196f3'; }
-  else if (cvr >= 2) { level = '一般'; color = '#92400E'; }
-  else { level = '偏低'; color = '#f44336'; }
+  if (cvr >= 8) { level = en?'Excellent':'优秀'; color = '#4caf50'; }
+  else if (cvr >= 4) { level = en?'Good':'良好'; color = '#2196f3'; }
+  else if (cvr >= 2) { level = en?'Average':'一般'; color = '#92400E'; }
+  else { level = en?'Low':'偏低'; color = '#f44336'; }
 
   const __g2=`
     <div class="metric-card">
-      <div class="label">转化率 CVR</div>
+      <div class="label">${en?'Conversion rate CVR':'转化率 CVR'}</div>
       <div class="value" style="color:${color};">${cvr.toFixed(2)}%</div>
-      <div class="sub">等级：${level} · ${conversions.toLocaleString()}转化 / ${visitors.toLocaleString()}访问</div>
+      <div class="sub">${en?'Level':'等级'}：${level} · ${conversions.toLocaleString()}${en?' conversions':'转化'} / ${visitors.toLocaleString()}${en?' visits':'访问'}</div>
     </div>
 
     ${hasCostInput ? `
     <div class="metric-card">
-      <div class="label">转化成本 CPA</div>
+      <div class="label">${en?'Cost per conversion CPA':'转化成本 CPA'}</div>
       <div class="value">${cpa === null ? '—' : '¥' + cpa.toFixed(2)}</div>
-      <div class="sub">${cpa === null ? '本次无转化，CPA 不可计算' : '总花费 ¥' + ToolBox.formatNumber(totalCost, 0) + ' · 每个转化成本'}</div>
+      <div class="sub">${cpa === null ? (en?'No conversions this time; CPA not computable':'本次无转化，CPA 不可计算') : (en?'Total spend ¥' + ToolBox.formatNumber(totalCost, 0) + ' · cost per conversion':'总花费 ¥' + ToolBox.formatNumber(totalCost, 0) + ' · 每个转化成本')}</div>
     </div>
     ` : ''}
 
     ${hasCostInput && hasRevenueInput ? `
     <div class="metric-card">
-      <div class="label">投资回报率 ROI</div>
+      <div class="label">${en?'Return on investment ROI':'投资回报率 ROI'}</div>
       <div class="value" style="color:${roi === null ? 'var(--text-light)' : (roi >= 0 ? '#4caf50' : '#f44336')};">
         ${roi === null ? '—' : (roi >= 0 ? '+' : '') + roi.toFixed(1) + '%'}
       </div>
       <div class="sub">
-        ${roi === null ? '总花费为 0，ROI 无定义；收入 ¥' + ToolBox.formatNumber(revenue, 0) + '，成本 ¥0.00' : '收入 ¥' + ToolBox.formatNumber(revenue, 0) + ' · 成本 ¥' + ToolBox.formatNumber(totalCost, 0) + ' · ' + (profit >= 0 ? '盈利' : '亏损') + ' ¥' + ToolBox.formatNumber(Math.abs(profit), 0)}
+        ${roi === null ? (en?'Total spend is 0; ROI undefined; revenue ¥' + ToolBox.formatNumber(revenue, 0) + ', cost ¥0.00':'总花费为 0，ROI 无定义；收入 ¥' + ToolBox.formatNumber(revenue, 0) + '，成本 ¥0.00') : (en?'Revenue ¥' + ToolBox.formatNumber(revenue, 0) + ' · cost ¥' + ToolBox.formatNumber(totalCost, 0) + ' · ' + (profit >= 0 ? 'profit' : 'loss') + ' ¥' + ToolBox.formatNumber(Math.abs(profit), 0) : '收入 ¥' + ToolBox.formatNumber(revenue, 0) + ' · 成本 ¥' + ToolBox.formatNumber(totalCost, 0) + ' · ' + (profit >= 0 ? '盈利' : '亏损') + ' ¥' + ToolBox.formatNumber(Math.abs(profit), 0))}
       </div>
     </div>
     ` : ''}
 
     <div class="metric-card">
-      <div class="label">详细数据</div>
+      <div class="label">${en?'Details':'详细数据'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">访问量</td><td style="text-align:right;font-weight:600;">${visitors.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">转化数</td><td style="text-align:right;font-weight:600;">${conversions.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">未转化数</td><td style="text-align:right;font-weight:600;">${(visitors - conversions).toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">转化率</td><td style="text-align:right;font-weight:600;color:${color};">${cvr.toFixed(2)}%</td></tr>
-        ${hasCostInput ? `<tr><td style="padding:4px 0;color:var(--text-light);">转化成本CPA</td><td style="text-align:right;font-weight:600;">${cpa === null ? '—' : '¥' + cpa.toFixed(2)}</td></tr>` : ''}
-        ${hasRevenueInput ? `<tr><td style="padding:4px 0;color:var(--text-light);">转化收入</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(revenue, 2)}</td></tr>` : ''}
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Visitors':'访问量'}</td><td style="text-align:right;font-weight:600;">${visitors.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Conversions':'转化数'}</td><td style="text-align:right;font-weight:600;">${conversions.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Non-converters':'未转化数'}</td><td style="text-align:right;font-weight:600;">${(visitors - conversions).toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Conversion rate':'转化率'}</td><td style="text-align:right;font-weight:600;color:${color};">${cvr.toFixed(2)}%</td></tr>
+        ${hasCostInput ? `<tr><td style="padding:4px 0;color:var(--text-light);">${en?'CPA':'转化成本CPA'}</td><td style="text-align:right;font-weight:600;">${cpa === null ? '—' : '¥' + cpa.toFixed(2)}</td></tr>` : ''}
+        ${hasRevenueInput ? `<tr><td style="padding:4px 0;color:var(--text-light);">${en?'Conversion revenue':'转化收入'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(revenue, 2)}</td></tr>` : ''}
       </table>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标联动</div>
+      <div class="label">${en?'Related metrics':'相关指标联动'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">${cvr.toFixed(2)}%</div>
-          <div class="lbl">转化率</div>
+          <div class="lbl">${en?'Conversion rate':'转化率'}</div>
         </div>
         ${cpa !== null && cpa > 0 ? `
         <div class="related-metric">
           <div class="val">¥${cpa.toFixed(0)}</div>
-          <div class="lbl">CPA转化成本</div>
+          <div class="lbl">${en?'CPA':'CPA转化成本'}</div>
         </div>
         ` : ''}
         ${roi !== null && roi !== 0 ? `
         <div class="related-metric">
           <div class="val" style="color:${roi >= 0 ? '#4caf50' : '#f44336'};">${roi.toFixed(0)}%</div>
-          <div class="lbl">投资回报率</div>
+          <div class="lbl">${en?'ROI':'投资回报率'}</div>
         </div>
         ` : ''}
         <div class="related-metric">
           <div class="val">${(100 - cvr).toFixed(1)}%</div>
-          <div class="lbl">流失率</div>
+          <div class="lbl">${en?'Non-conversion rate':'流失率'}</div>
         </div>
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      公式：转化率 = 转化数 ÷ 访问数 × 100%
+      ${en?'Formula: conversion rate = conversions ÷ visitors × 100%':'公式：转化率 = 转化数 ÷ 访问数 × 100%'}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -515,24 +516,25 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __g4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">转化率 = ${item.cvr.toFixed(2)}%</div>
-        <div class="info">${item.visitors.toLocaleString()}访问 · ${item.conversions.toLocaleString()}转化${item.totalCost > 0 ? (item.conversions > 0 ? ' · CPA ¥' + (item.totalCost/item.conversions).toFixed(0) : ' · CPA 不可计算（零转化）') : ''}</div>
+        <div style="font-weight:600;">${en?'Conversion rate':'转化率'} = ${item.cvr.toFixed(2)}%</div>
+        <div class="info">${item.visitors.toLocaleString()}${en?' visits':'访问'} · ${item.conversions.toLocaleString()}${en?' conversions':'转化'}${item.totalCost > 0 ? (item.conversions > 0 ? ' · CPA ¥' + (item.totalCost/item.conversions).toFixed(0) : (en?' · CPA not computable (zero conversions)':' · CPA 不可计算（零转化）')) : ''}</div>
         <div class="info">${item.time}</div>
       </div>
       <div class="actions">
-        <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+        <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
       </div>
     </div>
   `).join('');container.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
