@@ -54,3 +54,7 @@ Pharmacode 图像导出部分：`tools/science/barcode-pharmacode.html:226-234,2
 
 ### 子项核验
 - 已修复（本轮回迁）：Pharmacode 图像导出部分：`tools/science/barcode-pharmacode.html:226-234,249-264` 保存了模块宽度但 SVG 生成未使用该值，选择 1 px 与 10 px 时 SVG 宽度相同；`:221-225,234,246-254` 非法输入后仍可下载上一次成功结果，与原卡要求的输入一致及非法状态不符。
+
+## 2026-12-03 静态复核
+
+`guides/barcode-pharmacode-guide.html:7,14,16,25,27,82,86,90` 仍称支持 1–131070，工具 `tools/science/barcode-pharmacode.html:131-132` 则限定 3 起；未兑现指南描述统一为 3–131070 的承诺。未运行页面，条码规格需专业核验。
