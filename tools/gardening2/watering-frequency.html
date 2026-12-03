@@ -333,47 +333,48 @@ function calc(){
     amountBasis='按盆容量 '+fmtLocal(potVolume,2)+' L 的 60% 粗略估算';
   }else{
     amount=potSize*potSize*0.8;
-    amountBasis='仅按盆口面积的经验式粗略估算（未计盆深、基质与排水）';
+    amountBasis=__wfEn()?'Rough empirical estimate from pot opening area only (pot depth, substrate and drainage not included)':'仅按盆口面积的经验式粗略估算（未计盆深、基质与排水）';
   }
   var amountText='';
   if(amount<100)amountText=fmtLocal(amount)+' ml';
   else amountText=fmtLocal(amount/1000,2)+' L';
   var badgeCls=days<=2?'grade-fail':(days<=4?'grade-pass':(days<=7?'grade-good':'grade-excellent'));
-  var badgeText=days<=2?'需频繁浇水':(days<=4?'正常浇水':(days<=7?'适度浇水':'少量浇水'));
+  var badgeText=days<=2?(__wfEn()?'Frequent watering':'需频繁浇水'):(days<=4?(__wfEn()?'Normal watering':'正常浇水'):(days<=7?(__wfEn()?'Moderate watering':'适度浇水'):(__wfEn()?'Light watering':'少量浇水')));
   var tips=getTips(season,weather,soil,plantType,location,days);
-  var html='<div class="freq">每 '+days+' 天浇一次</div>';
+  var html='<div class="freq">'+(__wfEn()?'Water every '+days+' days':'每 '+days+' 天浇一次')+'</div>';
   html+='<div class="tip">'+freqText+'</div>';
   html+='<span class="badge '+badgeCls+'">'+badgeText+'</span>';
-  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+amountBasis+'；单次仍以浇至盆底刚出水为准，不要按固定毫升数机械执行。</p>';
+  html+='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+amountBasis+(__wfEn()?' Water until it just drains from the bottom; do not follow a fixed milliliter amount mechanically.':'；单次仍以浇至盆底刚出水为准，不要按固定毫升数机械执行。')+'</p>';
   html+='<div class="water-amount">';
-  html+='<div class="item"><div class="v">'+amountText+'</div><div class="l">每次浇水量</div></div>';
-  html+='<div class="item"><div class="v">'+fmtLocal(amount*30/days/1000,1)+' L</div><div class="l">月用水量</div></div>';
+  html+='<div class="item"><div class="v">'+amountText+'</div><div class="l">'+(__wfEn()?'Water per session':'每次浇水量')+'</div></div>';
+  html+='<div class="item"><div class="v">'+fmtLocal(amount*30/days/1000,1)+' L</div><div class="l">'+(__wfEn()?'Monthly water use':'月用水量')+'</div></div>';
   html+='</div>';
   html+=tips;
-  html+='<div class="toolbar" style="margin-top:12px;"><button type="button" class="btn" onclick="copyResult()">复制建议</button></div>';
+  html+='<div class="toolbar" style="margin-top:12px;"><button type="button" class="btn" onclick="copyResult()">'+(__wfEn()?'Copy advice':'复制建议')+'</button></div>';
   window.__wfLast={season:season,weather:weather,soil:soil,plantType:plantType,location:location,potSize:potSize,potVolume:(volumeRaw!==''?potVolume:null),days:days,freqText:freqText,amountText:amountText,amountBasis:amountBasis,monthly:fmtLocal(amount*30/days/1000,1)+' L'};
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
+function __wfEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}return /^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));}
 function getFreqText(days){
-  if(days<=1)return '约每 1 天一次（是否每天浇仍以盆土干湿为准）';
-  if(days<=7)return '约每 '+days+' 天一次（按当前条件估算）';
-  if(days<=14)return '约每 '+days+' 天一次（约 1–2 周）';
-  return '约每 '+days+' 天一次（2 周以上，需结合盆土实际干湿）';
+  if(days<=1)return __wfEn()?'About once a day (still check soil moisture)':'约每 1 天一次（是否每天浇仍以盆土干湿为准）';
+  if(days<=7)return __wfEn()?('About every '+days+' days (estimated from current conditions)'):('约每 '+days+' 天一次（按当前条件估算）');
+  if(days<=14)return __wfEn()?('About every '+days+' days (1–2 weeks)'):('约每 '+days+' 天一次（约 1–2 周）');
+  return __wfEn()?('About every '+days+' days (over 2 weeks; check actual soil moisture)'):('约每 '+days+' 天一次（2 周以上，需结合盆土实际干湿）');
 }
 
 function getTips(season,weather,soil,plantType,location,days){
   var tips=[];
-  if(weather==='rainy')tips.push('🌧️ 雨天减少浇水，户外植物可暂不浇水。');
-  if(weather==='hot')tips.push('🔥 高温时可在早晚各检查一次，必要时叶面喷水降温。');
-  if(weather==='dry')tips.push('💨 干燥多风时蒸发快，可适当增加水量或频率。');
-  if(plantType==='succulent'||plantType==='cactus')tips.push('🌵 '+(plantType==='cactus'?'仙人掌':'多肉')+'耐旱，务必干透再浇，防止烂根。');
-  if(season==='winter')tips.push('❄️ 冬季植物休眠，减少浇水，中午浇水为宜。');
-  if(season==='summer')tips.push('☀️ 夏季蒸发快，早晨浇水最佳，避免正午浇水。');
-  if(soil==='clay')tips.push('🟤 黏土保水强，注意防止积水烂根。');
-  if(soil==='sandy')tips.push('🏖️ 沙质土排水快，少量多次浇水效果更好。');
-  if(location==='indoor')tips.push('🏠 室内通风差，注意盆底不要积水。');
-  if(tips.length===0)tips.push('✅ 当前条件适宜，按推荐频率浇水即可。');
+  if(weather==='rainy')tips.push(__wfEn()?'🌧️ Reduce watering on rainy days; outdoor plants can skip watering.':'🌧️ 雨天减少浇水，户外植物可暂不浇水。');
+  if(weather==='hot')tips.push(__wfEn()?'🔥 In heat, check morning and evening; mist leaves if needed.':'🔥 高温时可在早晚各检查一次，必要时叶面喷水降温。');
+  if(weather==='dry')tips.push(__wfEn()?'💨 Dry, windy weather speeds evaporation; increase water or frequency.':'💨 干燥多风时蒸发快，可适当增加水量或频率。');
+  if(plantType==='succulent'||plantType==='cactus')tips.push(__wfEn()?('🌵 '+(plantType==='cactus'?'Cactus':'Succulent')+' is drought-tolerant; water only after it dries out to prevent root rot.'):('🌵 '+(plantType==='cactus'?'仙人掌':'多肉')+'耐旱，务必干透再浇，防止烂根。'));
+  if(season==='winter')tips.push(__wfEn()?'❄️ Plants are dormant in winter; water less and prefer midday.':'❄️ 冬季植物休眠，减少浇水，中午浇水为宜。');
+  if(season==='summer')tips.push(__wfEn()?'☀️ Summer evaporation is fast; water in the morning and avoid noon.':'☀️ 夏季蒸发快，早晨浇水最佳，避免正午浇水。');
+  if(soil==='clay')tips.push(__wfEn()?'🟤 Clay holds water; prevent waterlogging and root rot.':'🟤 黏土保水强，注意防止积水烂根。');
+  if(soil==='sandy')tips.push(__wfEn()?'🏖️ Sandy soil drains fast; small, frequent watering works better.':'🏖️ 沙质土排水快，少量多次浇水效果更好。');
+  if(location==='indoor')tips.push(__wfEn()?'🏠 Indoor ventilation is poor; do not let water stand under the pot.':'🏠 室内通风差，注意盆底不要积水。');
+  if(tips.length===0)tips.push(__wfEn()?'✅ Conditions are suitable; follow the recommended frequency.':'✅ 当前条件适宜，按推荐频率浇水即可。');
   var cls=days<=2?'tip-warn':'tip-info';
   return '<div class="'+cls+'" style="margin-top:12px;">'+tips.join('<br>')+'</div>';
 }
