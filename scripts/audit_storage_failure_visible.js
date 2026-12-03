@@ -117,9 +117,10 @@ function staticSuccessDeclared() {
     if (!failText.test(html)) problems.push(`${rel} 缺「未保存」失败文案`);
   }
   // 两页函数式保存：saveX 返回回读布尔值，成功文案在 if(ok) 分支内
-  for (const [rel, keyName, successRe] of [
-    ["tools/fitness/reminder.html", "RKEY", /if\s*\(\s*ok\s*\)\s*ToolBox\.showToast\('已记录/],
-    ["tools/restaurant/taste-preference.html", "TASTE_KEY", /if\s*\(\s*ok\s*\)\s*ToolBox\.showToast\('已记录/],
+  const successRe = /if\s*\(\s*ok\s*\)\s*(?:ToolBox\.showToast\('已记录|\{[\s\S]{0,400}?ToolBox\.showToast\((?:'已记录|en\s*\?))/;
+  for (const [rel, keyName] of [
+    ["tools/fitness/reminder.html", "RKEY"],
+    ["tools/restaurant/taste-preference.html", "TASTE_KEY"],
   ]) {
     let html;
     try { html = read(rel); } catch (e) { problems.push(`${rel} 读取失败`); continue; }
