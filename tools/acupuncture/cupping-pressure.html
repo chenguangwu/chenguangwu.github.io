@@ -262,13 +262,16 @@ var METHODS = [
 var PART_FACTOR = {back:1.0, shoulder:0.85, limb:0.8, abdomen:0.7, face:0.5};
 // 患者系数
 var PAT_FACTOR = {normal:1.0, elder:0.7, young:1.1, sensitive:0.6};
+var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
+var __METHOD_EN={stay:{n:'Retained cupping',d:'Most common; the cup is retained in place for a set time'},flash:{n:'Flash cupping',d:'Applied and removed immediately, repeated; often for face and back'},move:{n:'Moving cupping',d:'Oil applied to the cup mouth; slid back and forth along the meridian'},blood:{n:'Bloodletting cupping',d:'Cupping after prick bleeding to draw blood'},water:{n:'Water / medicated cupping',d:'Bamboo cups boiled in medicated water then applied'}};
+var __PART_EN={back:'Back & lumbar',shoulder:'Shoulder & neck',limb:'Limbs',abdomen:'Abdomen',face:'Face'};
 
 var currentMethod = 'stay';
 
 function renderMethods(){
   var html = '';
   METHODS.forEach(function(m){
-    html += '<button type="button" class="method-btn '+(m.key===currentMethod?'active':'')+'" onclick="selectMethod(\''+m.key+'\')">'+m.name+'</button>';
+    html += '<button type="button" class="method-btn '+(m.key===currentMethod?'active':'')+'" onclick="selectMethod(\''+m.key+'\')">'+(__EN?__METHOD_EN[m.key].n:m.name)+'</button>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('methodGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('methodGrid').innerHTML=__h0;
 }
@@ -287,7 +290,7 @@ function query(){
   var time=Number(tRaw);
   if(!/^\d+$/.test(tRaw)||time<1||time>30){
     window.__cupLastResult=null;
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请填写 1–30 分钟的整数留罐时间；留空、0 或负数不计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(__EN?'Enter an integer retention time of 1–30 minutes; blank, 0 or negative values are not calculated.':'请填写 1–30 分钟的整数留罐时间；留空、0 或负数不计算。')+'</p>';
     return;
   }
   window.__cupLastResult=null;
@@ -306,22 +309,25 @@ function query(){
 
   // 安全等级判定
   var level, color, advice;
-  if(rec < 200){ level='轻度负压'; color='#065F46'; advice='吸附力较弱，适合面颈、敏感皮肤及初次拔罐者。'; }
-  else if(rec < 300){ level='中度负压'; color='#065F46'; advice='常规安全负压，适合一般部位留罐。'; }
-  else if(rec < 380){ level='较强负压'; color='#92400E'; advice='吸附力较强，注意观察皮肤反应，肌肉丰厚处可用。'; }
-  else { level='强负压'; color='#B91C1C'; advice='负压偏强，仅用于刺络拔罐等短期操作，严格控制时间。'; }
+  if(rec < 200){ level='轻度负压'; levelEn='Mild suction'; color='#065F46'; advice='吸附力较弱，适合面颈、敏感皮肤及初次拔罐者。'; adviceEn='Relatively weak suction; suitable for face and neck, sensitive skin and first-time cupping.'; }
+  else if(rec < 300){ level='中度负压'; levelEn='Moderate suction'; color='#065F46'; advice='常规安全负压，适合一般部位留罐。'; adviceEn='Routine safe suction; suitable for retained cupping on ordinary regions.'; }
+  else if(rec < 380){ level='较强负压'; levelEn='Stronger suction'; color='#92400E'; advice='吸附力较强，注意观察皮肤反应，肌肉丰厚处可用。'; adviceEn='Relatively strong suction; watch the skin response; may be used on well-muscled areas.'; }
+  else { level='强负压'; levelEn='Strong suction'; color='#B91C1C'; advice='负压偏强，仅用于刺络拔罐等短期操作，严格控制时间。'; adviceEn='Suction is on the strong side; use only for short procedures such as bloodletting cupping, with strict time control.'; }
 
   // 时间安全校验
-  var timeWarn = '';
+  var timeWarn = '', timeWarnEn = '';
   if(part==='face' && time>5) timeWarn += '面部拔罐时间不宜超过5分钟。';
   if(pat==='elder' && time>10) timeWarn += '老年/体弱者留罐不宜超过10分钟。';
   if(time>20) timeWarn = (timeWarn? timeWarn+' ' : '') + '留罐超过20分钟易起水泡，建议缩短。';
+  if(part==='face' && time>5) timeWarnEn += 'Facial cupping should not exceed 5 minutes. ';
+  if(pat==='elder' && time>10) timeWarnEn += 'Elderly or frail patients should not retain cups over 10 minutes. ';
+  if(time>20) timeWarnEn = (timeWarnEn? timeWarnEn+' ' : '') + 'Retention over 20 minutes easily causes blisters; shorten it.';
 
-  var html = '<p>罐法：<strong>'+m.name+'</strong> ｜ 部位：'+getPartName(part)+' ｜ '+m.desc+'</p>';
+  var html = '<p>'+(__EN?'Method: ':'罐法：')+'<strong>'+(__EN?__METHOD_EN[m.key].n:m.name)+'</strong> ｜ '+( __EN?'Region: ':'部位：')+getPartName(part)+' ｜ '+(__EN?__METHOD_EN[m.key].d:m.desc)+'</p>';
   html += '<div style="text-align:center;padding:12px 0;">';
   html += '<div class="pres-big" style="color:'+color+';">'+rec+'</div>';
-  html += '<div style="font-size:13px;color:var(--text-muted);">mmHg 推荐负压</div>';
-  html += '<div style="margin-top:6px;"><span style="display:inline-block;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;background:'+hexToRgba(color,0.12)+';color:'+color+';">'+level+'</span></div>';
+  html += '<div style="font-size:13px;color:var(--text-muted);">'+(__EN?'mmHg recommended suction':'mmHg 推荐负压')+'</div>';
+  html += '<div style="margin-top:6px;"><span style="display:inline-block;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;background:'+hexToRgba(color,0.12)+';color:'+color+';">'+(__EN?levelEn:level)+'</span></div>';
   html += '</div>';
 
   // 负压表(0-500)
@@ -330,22 +336,22 @@ function query(){
   html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);"><span>0</span><span>250</span><span>500 mmHg</span></div>';
 
   html += '<div class="stat-grid" style="margin-top:8px;">';
-  html += '<div class="stat-card"><div class="val">'+safeMin+'</div><div class="lbl">下限(mmHg)</div></div>';
-  html += '<div class="stat-card"><div class="val" style="color:'+color+';">'+rec+'</div><div class="lbl">推荐(mmHg)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+safeMax+'</div><div class="lbl">上限(mmHg)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+time+'</div><div class="lbl">留罐(分钟)</div></div>';
+  html += '<div class="stat-card"><div class="val">'+safeMin+'</div><div class="lbl">'+(__EN?'Lower limit (mmHg)':'下限(mmHg)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val" style="color:'+color+';">'+rec+'</div><div class="lbl">'+(__EN?'Recommended (mmHg)':'推荐(mmHg)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+safeMax+'</div><div class="lbl">'+(__EN?'Upper limit (mmHg)':'上限(mmHg)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+time+'</div><div class="lbl">'+(__EN?'Retention (min)':'留罐(分钟)')+'</div></div>';
   html += '</div>';
 
-  html += '<div class="tip-box tip-info" style="margin-top:12px;"><strong>操作建议：</strong>'+advice+'</div>';
+  html += '<div class="tip-box tip-info" style="margin-top:12px;"><strong>'+(__EN?'Operation note: ':'操作建议：')+'</strong>'+(__EN?adviceEn:advice)+'</div>';
   if(timeWarn){
-    html += '<div class="tip-box tip-warn" style="margin-top:8px;"><strong>时间警示：</strong>'+timeWarn+'</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:8px;"><strong>'+(__EN?'Time warning: ':'时间警示：')+'</strong>'+(__EN?timeWarnEn:timeWarn)+'</div>';
   }
 
-  window.__cupLastResult={rec:rec,time:time,text:'罐法：'+m.name+'（'+getPartName(part)+'）推荐负压 '+rec+' mmHg，留罐 '+time+' 分钟；范围 '+safeMin+'–'+safeMax+' mmHg。'};
+  window.__cupLastResult={rec:rec,time:time,text:__EN?('Method: '+__METHOD_EN[m.key].n+' ('+getPartName(part)+'), recommended suction '+rec+' mmHg, retention '+time+' min; range '+safeMin+'–'+safeMax+' mmHg.'):('罐法：'+m.name+'（'+getPartName(part)+'）推荐负压 '+rec+' mmHg，留罐 '+time+' 分钟；范围 '+safeMin+'–'+safeMax+' mmHg。')};
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
-function getPartName(k){return {back:'背腰部',shoulder:'肩颈部',limb:'四肢部',abdomen:'腹部',face:'面部'}[k];}
+function getPartName(k){return __EN?(__PART_EN[k]||k):{back:'背腰部',shoulder:'肩颈部',limb:'四肢部',abdomen:'腹部',face:'面部'}[k];}
 
 function hexToRgba(hex,a){
   var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
@@ -353,21 +359,36 @@ function hexToRgba(hex,a){
 }
 
 function renderRef(){
-  var html = '<table><thead><tr><th>罐法</th><th>基础负压</th><th>常用留罐时间</th><th>要点</th></tr></thead><tbody>';
-  html += '<tr><td>留罐</td><td>250-350</td><td>5-15分钟</td><td>最常用，留置吸附</td></tr>';
-  html += '<tr><td>闪罐</td><td>150-250</td><td>吸上即取</td><td>反复吸拔，刺激轻</td></tr>';
-  html += '<tr><td>走罐</td><td>200-300</td><td>5-10分钟</td><td>需涂润滑油，往返推</td></tr>';
-  html += '<tr><td>刺络拔罐</td><td>300-400</td><td>5-10分钟</td><td>点刺后拔罐放血</td></tr>';
-  html += '<tr><td>水罐/药罐</td><td>250-320</td><td>10-15分钟</td><td>竹罐煮药水吸拔</td></tr>';
+  var html = __EN
+    ? '<table><thead><tr><th>Method</th><th>Base suction</th><th>Typical retention</th><th>Key points</th></tr></thead><tbody>'
+    : '<table><thead><tr><th>罐法</th><th>基础负压</th><th>常用留罐时间</th><th>要点</th></tr></thead><tbody>';
+  var rowsZh=[
+    ['留罐','250-350','5-15分钟','最常用，留置吸附'],
+    ['闪罐','150-250','吸上即取','反复吸拔，刺激轻'],
+    ['走罐','200-300','5-10分钟','需涂润滑油，往返推'],
+    ['刺络拔罐','300-400','5-10分钟','点刺后拔罐放血'],
+    ['水罐/药罐','250-320','10-15分钟','竹罐煮药水吸拔']
+  ];
+  var rowsEn=[
+    ['Retained cupping','250–350','5–15 min','Most common; cup retained in place'],
+    ['Flash cupping','150–250','Apply and remove at once','Repeated application; mild stimulation'],
+    ['Moving cupping','200–300','5–10 min','Oil applied; slide back and forth'],
+    ['Bloodletting cupping','300–400','5–10 min','Prick bleeding, then apply cup'],
+    ['Water / medicated cupping','250–320','10–15 min','Bamboo cup boiled in medicated water']
+  ];
+  for(var i=0;i<rowsZh.length;i++){
+    var r=__EN?rowsEn[i]:rowsZh[i];
+    html += '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';
+  }
   html += '</tbody></table>';
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '<strong>负压安全原则：</strong>①负压与时间成反比，负压大则时间宜短；②皮肤出现水泡应立即起罐，小水泡可自行吸收，大水泡需无菌处理；③同一部位不宜反复多次重拔；④一般成人负压不建议超过 400 mmHg。';
+  html += '<strong>'+(__EN?'Suction safety principles: ':'负压安全原则：')+'</strong>'+(__EN?'① Suction is inversely related to duration: stronger suction means shorter retention; ② remove the cup immediately if blisters appear; small blisters resolve on their own, large ones need sterile care; ③ the same region should not be repeatedly cupped heavily; ④ general adult suction should not exceed 400 mmHg.':'①负压与时间成反比，负压大则时间宜短；②皮肤出现水泡应立即起罐，小水泡可自行吸收，大水泡需无菌处理；③同一部位不宜反复多次重拔；④一般成人负压不建议超过 400 mmHg。');
   html += '</div>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('refBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('refBox').innerHTML=__h2;
 }
 
 function copyResult(){
-  if(!window.__cupLastResult){ToolBox.showToast('请先完成一次有效计算再复制。','warning');return;}
+  if(!window.__cupLastResult){ToolBox.showToast(__EN?'Please complete a valid calculation before copying.':'请先完成一次有效计算再复制。','warning');return;}
   var r=window.__cupLastResult;
   ToolBox.copyText(r.text, i18nText('msg612'));
 }

@@ -283,18 +283,21 @@ var METHOD_FACTOR = {point:0.6, scatter:1.2, cupping:2.0, vein:2.5};
 var CONST_FACTOR = {strong:1.2, normal:1.0, weak:0.5, elder:0.5};
 // 病症系数
 var DISEASE_FACTOR = {heat:1.0, acute:1.3, stasis:1.1, chronic:0.6};
+var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
+var __PART_EN={finger:'Fingertip (Shixuan)',earTip:'Ear tip',nape:'Nape',elbow:'Elbow fossa',knee:'Popliteal fossa (Weizhong)',back:'Back',vein:'Superficial vein'};
+var __METHOD_EN={point:'Prick (rapid puncture)',scatter:'Scattered prick (leopard spots)',cupping:'Bloodletting with cupping',vein:'Venous bloodletting'};
 
 function calc(){
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['points'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(__EN?'⚠ Please fill in the required parameters before calculating':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
   var part = document.getElementById('part').value;
   var method = document.getElementById('method').value;
   var cs = document.getElementById('constitution').value;
   var ds = document.getElementById('disease').value;
   var pRaw=String(document.getElementById('points').value).trim();
   if(!/^\d+$/.test(pRaw)||Number(pRaw)<1||Number(pRaw)>20){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">放血点数须为 1–20 的整数；当前未计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(__EN?'The number of bleeding points must be an integer from 1 to 20; no calculation was performed.':'放血点数须为 1–20 的整数；当前未计算。')+'</p>';
     return;
   }
   var points=Number(pRaw);
@@ -307,47 +310,55 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var SAFE_MAX = 20;
   var level, color;
   var pct = Math.min(100, (total/SAFE_MAX)*100);
-  if(total<=5){ level='安全'; color='#065F46'; }
-  else if(total<=10){ level='适中'; color='#065F46'; }
-  else if(total<=15){ level='偏多'; color='#92400E'; }
-  else if(total<=20){ level='上限'; color='#92400E'; }
-  else { level='过量(危险)'; color='#B91C1C'; }
+  if(total<=5){ level='安全'; levelEn='Safe'; color='#065F46'; }
+  else if(total<=10){ level='适中'; levelEn='Moderate'; color='#065F46'; }
+  else if(total<=15){ level='偏多'; levelEn='Slightly high'; color='#92400E'; }
+  else if(total<=20){ level='上限'; levelEn='Upper limit'; color='#92400E'; }
+  else { level='过量(危险)'; levelEn='Excessive (danger)'; color='#B91C1C'; }
 
-  var html = '<p>部位：<strong>'+getPartName(part)+'</strong> ｜ 方式：'+getMethodName(method)+' ｜ 点数：'+points+'</p>';
+  var html = '<p>'+(__EN?'Region: ':'部位：')+'<strong>'+getPartName(part)+'</strong> ｜ '+( __EN?'Method: ':'方式：')+getMethodName(method)+' ｜ '+( __EN?'Points: ':'点数：')+points+'</p>';
   html += '<div style="text-align:center;padding:10px 0;">';
   html += '<div class="vol-big" style="color:'+color+';">'+total+'</div>';
-  html += '<div style="font-size:13px;color:var(--text-muted);">ml 总出血量（预计）</div>';
-  html += '<div style="margin-top:6px;"><span style="display:inline-block;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;background:'+hexToRgba(color,0.12)+';color:'+color+';">'+level+'</span></div>';
+  html += '<div style="font-size:13px;color:var(--text-muted);">'+(__EN?'ml estimated total blood loss':'ml 总出血量（预计）')+'</div>';
+  html += '<div style="margin-top:6px;"><span style="display:inline-block;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;background:'+hexToRgba(color,0.12)+';color:'+color+';">'+(__EN?levelEn:level)+'</span></div>';
   html += '</div>';
 
   html += '<div class="safe-bar"><div class="safe-marker" style="left:'+pct+'%;"></div></div>';
-  html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);"><span>0</span><span>10</span><span>20ml(上限)</span></div>';
+  html += '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);"><span>0</span><span>10</span><span>'+(__EN?'20 ml (upper limit)':'20ml(上限)')+'</span></div>';
 
   html += '<div class="stat-grid" style="margin-top:8px;">';
-  html += '<div class="stat-card"><div class="val">'+perPoint+'</div><div class="lbl">单点ml</div></div>';
-  html += '<div class="stat-card"><div class="val">'+points+'</div><div class="lbl">放血点数</div></div>';
-  html += '<div class="stat-card"><div class="val">'+SAFE_MAX+'</div><div class="lbl">安全上限ml</div></div>';
+  html += '<div class="stat-card"><div class="val">'+perPoint+'</div><div class="lbl">'+(__EN?'ml per point':'单点ml')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+points+'</div><div class="lbl">'+(__EN?'Bleeding points':'放血点数')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+SAFE_MAX+'</div><div class="lbl">'+(__EN?'Safe upper limit (ml)':'安全上限ml')+'</div></div>';
   html += '</div>';
 
   if(total>SAFE_MAX){
-    html += '<div class="tip-box tip-error" style="margin-top:12px;"><strong>⚠️ 过量警示：</strong>预计出血量 '+total+'ml 超过单次安全上限 '+SAFE_MAX+'ml！建议减少点数或减小刺络范围，分次进行。</div>';
+    html += '<div class="tip-box tip-error" style="margin-top:12px;"><strong>'+(__EN?'⚠️ Excess warning: ':'⚠️ 过量警示：')+'</strong>'+(__EN?'Estimated blood loss of '+total+' ml exceeds the single-session safe limit of '+SAFE_MAX+' ml! Reduce the number of points or the pricking range, and split the treatment into sessions.':'预计出血量 '+total+'ml 超过单次安全上限 '+SAFE_MAX+'ml！建议减少点数或减小刺络范围，分次进行。')+'</div>';
   }else{
-    html += '<div class="tip-box tip-info" style="margin-top:12px;"><strong>控制建议：</strong>每点出血约 '+perPoint+'ml，共 '+points+' 点约 '+total+'ml，处于'+level+'范围。'+getAdvice(part, method, ds)+'</div>';
+    html += '<div class="tip-box tip-info" style="margin-top:12px;"><strong>'+(__EN?'Control note: ':'控制建议：')+'</strong>'+(__EN?'About '+perPoint+' ml per point; '+points+' points total about '+total+' ml, which is in the '+( __EN?levelEn:level)+' range. ':'每点出血约 '+perPoint+'ml，共 '+points+' 点约 '+total+'ml，处于'+level+'范围。')+getAdvice(part, method, ds)+'</div>';
   }
 
   // 体质限制提醒
   if(cs==='weak'||cs==='elder'){
-    html += '<div class="tip-box tip-warn" style="margin-top:8px;"><strong>体质警示：</strong>'+(cs==='elder'?'老年':'体弱')+'患者放血宜慎，单次总量建议不超过 5ml，必要时改用毫针点刺微出血。</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:8px;"><strong>'+(__EN?'Constitution warning: ':'体质警示：')+'</strong>'+(__EN?(cs==='elder'?'Elderly':'Frail')+' patients should be bled cautiously; the single-session total should not exceed 5 ml, and micro-bleeding with fine needle prick should be considered when necessary.':(cs==='elder'?'老年':'体弱')+'患者放血宜慎，单次总量建议不超过 5ml，必要时改用毫针点刺微出血。')+'</div>';
   }
 
   const __g1=html;try{ if(typeof total==='number'&&isFinite(total)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:total,unit:'',bands:[{"lo":0,"hi":6,"label":{"zh":"安全","en":"Safe"},"color":"#065F46"},{"lo":6,"hi":11,"label":{"zh":"适中","en":"Moderate"},"color":"#065F46"},{"lo":11,"hi":16,"label":{"zh":"偏多","en":"Slightly high"},"color":"#92400E"},{"lo":16,"hi":21,"label":{"zh":"上限","en":"Upper limit"},"color":"#92400E"},{"lo":21,"hi":null,"label":{"zh":"过量(危险)","en":"Excessive (danger)"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
-function getPartName(k){return {finger:'指尖(十宣)',earTip:'耳尖',nape:'颈项',elbow:'肘窝',knee:'腘窝(委中)',back:'背部',vein:'浅静脉'}[k];}
-function getMethodName(k){return {point:'点刺(速刺)',scatter:'散刺(豹纹刺)',cupping:'刺络拔罐',vein:'静脉刺血'}[k];}
+function getPartName(k){return __EN?(__PART_EN[k]||k):{finger:'指尖(十宣)',earTip:'耳尖',nape:'颈项',elbow:'肘窝',knee:'腘窝(委中)',back:'背部',vein:'浅静脉'}[k];}
+function getMethodName(k){return __EN?(__METHOD_EN[k]||k):{point:'点刺(速刺)',scatter:'散刺(豹纹刺)',cupping:'刺络拔罐',vein:'静脉刺血'}[k];}
 
 function getAdvice(part, method, ds){
+  if(__EN){
+    var a='';
+    if(method==='cupping') a += 'Bloodletting cupping draws a larger volume; watch the bleeding inside the cup and remove it in time. ';
+    if(ds==='acute') a += 'For acute syndromes, the bleeding volume may be increased appropriately to drain heat and open the orifices; stop as soon as consciousness clears. ';
+    if(ds==='chronic') a += 'Chronic conditioning should use small volumes multiple times, no more than twice a week. ';
+    if(part==='vein') a += 'Venous bloodletting requires strict disinfection; apply pressure to stop bleeding after pricking. ';
+    return a||'Stop as soon as the condition improves and the blood color changes from dark to red.';
+  }
   var a = '';
   if(method==='cupping') a += '刺络拔罐出血量较大，注意观察罐内出血量及时起罐。';
   if(ds==='acute') a += '急证可适当增加出血量以泻热开窍，神志转清即止。';
@@ -362,16 +373,32 @@ function hexToRgba(hex,a){
 }
 
 function renderRef(){
-  var html = '<table><thead><tr><th>部位</th><th>单点基础量</th><th>常用方式</th><th>主治</th></tr></thead><tbody>';
-  html += '<tr><td>十宣(指尖)</td><td>0.2-0.5ml</td><td>点刺挤血数滴</td><td>高热惊厥、昏迷、中暑</td></tr>';
-  html += '<tr><td>耳尖</td><td>0.3-0.5ml</td><td>点刺挤血</td><td>发热、高血压、麦粒肿</td></tr>';
-  html += '<tr><td>大椎</td><td>1-3ml</td><td>点刺/刺络拔罐</td><td>感冒发热、痤疮</td></tr>';
-  html += '<tr><td>委中</td><td>2-5ml</td><td>刺络拔罐</td><td>腰痛、中暑、丹毒</td></tr>';
-  html += '<tr><td>尺泽/曲泽</td><td>1-3ml</td><td>点刺/刺络拔罐</td><td>急性吐泻、中暑</td></tr>';
-  html += '<tr><td>膈俞</td><td>1-3ml</td><td>刺络拔罐</td><td>血瘀证、皮肤病</td></tr>';
+  var html = __EN
+    ? '<table><thead><tr><th>Region</th><th>Base volume per point</th><th>Common method</th><th>Indications</th></tr></thead><tbody>'
+    : '<table><thead><tr><th>部位</th><th>单点基础量</th><th>常用方式</th><th>主治</th></tr></thead><tbody>';
+  var rowsZh=[
+    ['十宣(指尖)','0.2-0.5ml','点刺挤血数滴','高热惊厥、昏迷、中暑'],
+    ['耳尖','0.3-0.5ml','点刺挤血','发热、高血压、麦粒肿'],
+    ['大椎','1-3ml','点刺/刺络拔罐','感冒发热、痤疮'],
+    ['委中','2-5ml','刺络拔罐','腰痛、中暑、丹毒'],
+    ['尺泽/曲泽','1-3ml','点刺/刺络拔罐','急性吐泻、中暑'],
+    ['膈俞','1-3ml','刺络拔罐','血瘀证、皮肤病']
+  ];
+  var rowsEn=[
+    ['Shixuan (fingertips)','0.2–0.5 ml','Prick and squeeze a few drops','High fever, convulsion, coma, heatstroke'],
+    ['Ear tip','0.3–0.5 ml','Prick and squeeze','Fever, hypertension, hordeolum'],
+    ['Dazhui','1–3 ml','Prick / bloodletting cupping','Cold and fever, acne'],
+    ['Weizhong','2–5 ml','Bloodletting cupping','Back pain, heatstroke, erysipelas'],
+    ['Chize / Quze','1–3 ml','Prick / bloodletting cupping','Acute vomiting and diarrhea, heatstroke'],
+    ['Geshu','1–3 ml','Bloodletting cupping','Blood stasis, skin disorders']
+  ];
+  for(var i=0;i<rowsZh.length;i++){
+    var r=__EN?rowsEn[i]:rowsZh[i];
+    html += '<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>';
+  }
   html += '</tbody></table>';
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '<strong>放血安全原则：</strong>①严格无菌操作，防止感染；②以"血色由暗转红、病减即止"为度；③单次总量成人≤20ml，体弱老幼≤5ml；④间隔一般 3-7 天，急性病可隔日；⑤刺后压迫止血，注意有无晕针；⑥贫血、凝血障碍、孕妇、低血压禁用。';
+  html += '<strong>'+(__EN?'Bloodletting safety principles: ':'放血安全原则：')+'</strong>'+(__EN?'① Strict aseptic technique to prevent infection; ② stop when the blood color changes from dark to red and the condition improves; ③ single-session total ≤20 ml for adults, ≤5 ml for the frail, elderly and children; ④ interval usually 3–7 days, every other day for acute conditions; ⑤ apply pressure to stop bleeding after pricking and watch for fainting; ⑥ contraindicated in anemia, coagulation disorders, pregnancy and hypotension.':'①严格无菌操作，防止感染；②以"血色由暗转红、病减即止"为度；③单次总量成人≤20ml，体弱老幼≤5ml；④间隔一般 3-7 天，急性病可隔日；⑤刺后压迫止血，注意有无晕针；⑥贫血、凝血障碍、孕妇、低血压禁用。');
   html += '</div>';
   const __g2=html;document.getElementById('refBox').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -382,11 +409,12 @@ function copyResult(){
   var cs = document.getElementById('constitution').value;
   var ds = document.getElementById('disease').value;
   var pRaw=String(document.getElementById('points').value).trim();
-  if(!/^\d+$/.test(pRaw)||Number(pRaw)<1||Number(pRaw)>20){ToolBox.showToast('放血点数须为 1–20 的整数，暂无可复制结果。','error');return;}
+  if(!/^\d+$/.test(pRaw)||Number(pRaw)<1||Number(pRaw)>20){ToolBox.showToast(__EN?'The number of bleeding points must be an integer from 1 to 20; there is no result to copy yet.':'放血点数须为 1–20 的整数，暂无可复制结果。','error');return;}
   var points=Number(pRaw);
   var perPoint = PART_BASE[part]*METHOD_FACTOR[method]*CONST_FACTOR[cs]*DISEASE_FACTOR[ds];
   var total = Math.round(perPoint*points*100)/100;
-  ToolBox.copyText('放血方案：'+getPartName(part)+' '+getMethodName(method)+' ×'+points+'点，预计出血'+total+'ml', i18nText('msg426'));
+  var txt=__EN?('Bloodletting plan: '+getPartName(part)+' '+getMethodName(method)+' × '+points+' points, estimated loss '+total+' ml'):('放血方案：'+getPartName(part)+' '+getMethodName(method)+' ×'+points+'点，预计出血'+total+'ml');
+  ToolBox.copyText(txt, i18nText('msg426'));
 }
 
 renderRef();
