@@ -325,51 +325,96 @@ var PROGRAMS = {
     {age:'26周~淘汰', hours:15, intensity:20, stage:'产蛋期', note:'恒定15~16h'}
   ]
 };
+var PROGRAMS_EN = {
+  layer: [
+    {age:'1–3 days', hours:23, intensity:30, stage:'Brooding', note:'Strong light to boost feeding and drinking'},
+    {age:'4–7 days', hours:22, intensity:25, stage:'Brooding', note:'Gradually reduce light'},
+    {age:'8–14 days', hours:18, intensity:15, stage:'Brooding', note:'Keep reducing'},
+    {age:'15–21 days', hours:16, intensity:10, stage:'Brooding', note:'Near natural daylight'},
+    {age:'22–126 days (3–18 weeks)', hours:8, intensity:10, stage:'Grower', note:'Steady short light to prevent early maturity'},
+    {age:'18–20 weeks', hours:10, intensity:15, stage:'Pre-lay', note:'Start light stimulation'},
+    {age:'21–22 weeks', hours:12, intensity:20, stage:'Early lay', note:'Add 1–2 h weekly'},
+    {age:'23–24 weeks', hours:14, intensity:20, stage:'Peak rise', note:'Gradually reach 16 h'},
+    {age:'25 weeks–cull', hours:16, intensity:20, stage:'Lay', note:'Steady 16 h, do not reduce'}
+  ],
+  broiler: [
+    {age:'1–7 days', hours:23, intensity:30, stage:'Brooding', note:'Strong light to promote growth'},
+    {age:'8–14 days', hours:20, intensity:20, stage:'Grower', note:'Reduce moderately'},
+    {age:'15–21 days', hours:18, intensity:10, stage:'Grower', note:'Lower intensity to reduce activity'},
+    {age:'22–28 days', hours:18, intensity:5, stage:'Finishing', note:'Low light to boost gain'},
+    {age:'29 days–market', hours:18, intensity:5, stage:'Finishing', note:'Maintain low light'}
+  ],
+  breeder: [
+    {age:'1–3 days', hours:23, intensity:30, stage:'Brooding', note:'Strong light to boost feeding'},
+    {age:'4–7 days', hours:20, intensity:25, stage:'Brooding', note:'Gradually reduce'},
+    {age:'1–18 weeks', hours:8, intensity:10, stage:'Grower', note:'Strict light control to prevent early maturity'},
+    {age:'19–20 weeks', hours:10, intensity:15, stage:'Pre-lay', note:'Light stimulation begins'},
+    {age:'21–22 weeks', hours:12, intensity:20, stage:'Early lay', note:'Add weekly'},
+    {age:'23–25 weeks', hours:14, intensity:20, stage:'Peak rise', note:'Gradually increase'},
+    {age:'26 weeks–cull', hours:16, intensity:20, stage:'Lay', note:'Steady 16 h'}
+  ],
+  broiler_breeder: [
+    {age:'1–3 days', hours:23, intensity:30, stage:'Brooding', note:'Strong light to boost feeding'},
+    {age:'4–14 days', hours:20, intensity:20, stage:'Brooding', note:'Reduce light'},
+    {age:'2–20 weeks', hours:8, intensity:10, stage:'Grower', note:'Strict light and weight control'},
+    {age:'21–22 weeks', hours:10, intensity:15, stage:'Pre-lay', note:'Start light stimulation'},
+    {age:'23–25 weeks', hours:13, intensity:20, stage:'Early lay', note:'Gradually increase'},
+    {age:'26 weeks–cull', hours:15, intensity:20, stage:'Lay', note:'Steady 15–16 h'}
+  ]
+};
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
 
 function generate(){
   var type = document.getElementById('chickenType').value;
   var ageRaw = document.getElementById('currentAge').value.trim();
   var age = parseInt(ageRaw, 10);
+  var en = __livEn();
   if(ageRaw === '' || isNaN(age) || age < 1){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请输入有效日龄（≥1 天）</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'Please enter a valid age (≥1 day).':'请输入有效日龄（≥1 天）')+'</p>';
     return;
   }
   var housing = document.getElementById('housingType').value;
   var prog = PROGRAMS[type] || PROGRAMS.layer;
+  var progEn = PROGRAMS_EN[type] || PROGRAMS_EN.layer;
 
   // 找到当前阶段
   var currentStage = null;
-  prog.forEach(function(p){
+  var currentIdx = -1;
+  prog.forEach(function(p, i){
     var match = p.age.match(/(\d+)~(\d+)/);
     if(match){
       var start = parseInt(match[1]);
       var end = parseInt(match[2]);
       var endUnit = p.age.indexOf('周') > -1 ? 'week' : 'day';
       var ageVal = p.age.indexOf('周') > -1 ? Math.floor(age/7) : age;
-      if(ageVal >= start && ageVal <= end) currentStage = p;
+      if(ageVal >= start && ageVal <= end){ currentStage = p; currentIdx = i; }
     }
   });
 
   var typeNames = {layer:'蛋鸡', broiler:'肉鸡', breeder:'蛋用种鸡', broiler_breeder:'肉种鸡'};
+  var typeNamesEn = {layer:'Layer', broiler:'Broiler', breeder:'Layer breeder', broiler_breeder:'Broiler breeder'};
   var housingNames = {closed:'密闭舍', open:'开放/半开放舍'};
+  var typeName = en ? (typeNamesEn[type]||typeNames[type]) : typeNames[type];
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+typeNames[type]+'</div><div class="lbl">鸡种类型</div></div>';
-  html += '<div class="stat-card"><div class="val">'+age+' 天</div><div class="lbl">当前日龄</div></div>';
+  html += '<div class="stat-card"><div class="val">'+typeName+'</div><div class="lbl">'+(en?'Breed type':'鸡种类型')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+age+' '+(en?'days':'天')+'</div><div class="lbl">'+(en?'Current age':'当前日龄')+'</div></div>';
   if(currentStage){
-    html += '<div class="stat-card"><div class="val">'+currentStage.hours+' h</div><div class="lbl">当前光照时长</div></div>';
-    html += '<div class="stat-card"><div class="val">'+currentStage.intensity+' lux</div><div class="lbl">当前光照强度</div></div>';
+    html += '<div class="stat-card"><div class="val">'+currentStage.hours+' h</div><div class="lbl">'+(en?'Current light hours':'当前光照时长')+'</div></div>';
+    html += '<div class="stat-card"><div class="val">'+currentStage.intensity+' lux</div><div class="lbl">'+(en?'Current light intensity':'当前光照强度')+'</div></div>';
   }
   html += '</div>';
 
   if(currentStage){
-    var stageName = currentStage.stage;
-    html += '<div class="tip-box tip-success" style="margin-top:12px;">当前 '+age+' 日龄处于 <strong>'+stageName+'</strong>，建议光照时长 <strong>'+currentStage.hours+'小时</strong>，强度 <strong>'+currentStage.intensity+' lux</strong>。'+currentStage.note+'。';
+    var pe = progEn[currentIdx] || currentStage;
+    var stageName = en ? pe.stage : currentStage.stage;
+    var noteText = en ? pe.note : currentStage.note;
+    html += '<div class="tip-box tip-success" style="margin-top:12px;">'+(en?('At age '+age+' days, stage: <strong>'+stageName+'</strong>; recommended light <strong>'+currentStage.hours+' hours</strong>, intensity <strong>'+currentStage.intensity+' lux</strong>. '+noteText+'.'):('当前 '+age+' 日龄处于 <strong>'+stageName+'</strong>，建议光照时长 <strong>'+currentStage.hours+'小时</strong>，强度 <strong>'+currentStage.intensity+' lux</strong>。'+noteText+'。'));
     if(housing === 'open'){
       var naturalHours = Math.max(10, Math.min(14, 12)); // 简化估算
       var supplement = currentStage.hours - naturalHours;
       if(supplement > 0){
-        html += ' 开放舍自然光照约 '+naturalHours+'h，需人工补光 <strong>'+supplement+'h</strong>（建议早晚各补一部分）。';
+        html += en?(' Open-house natural daylight is about '+naturalHours+' h; artificial supplement needed <strong>'+supplement+' h</strong> (split between morning and evening).'):(' 开放舍自然光照约 '+naturalHours+'h，需人工补光 <strong>'+supplement+'h</strong>（建议早晚各补一部分）。');
       }
     }
     html += '</div>';
@@ -378,15 +423,17 @@ function generate(){
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
 
   // 渲染完整程序
-  var progHtml = '<h3 style="font-size:14px;margin-bottom:8px;">完整光照程序（'+typeNames[type]+'）</h3>';
-  prog.forEach(function(p){
+  var progHtml = '<h3 style="font-size:14px;margin-bottom:8px;">'+(en?('Full light program ('+typeName+')'):('完整光照程序（'+typeNames[type]+'）'))+'</h3>';
+  prog.forEach(function(p, i){
+    var pe = progEn[i] || p;
+    var d = en ? pe : p;
     var isCurrent = p === currentStage;
     var barWidth = p.hours / 24 * 100;
     progHtml += '<div class="program-row" style="'+(isCurrent?'border-color:var(--primary);background:rgba(255,107,53,0.06);':'')+'">';
-    progHtml += '<div class="age">'+p.age+(isCurrent?' ←':'')+'</div>';
+    progHtml += '<div class="age">'+d.age+(isCurrent?' ←':'')+'</div>';
     progHtml += '<div class="detail">';
-    progHtml += '<strong>'+p.hours+'h</strong> / '+p.intensity+' lux <span style="color:var(--text-muted);font-size:12px;">['+p.stage+']</span><br>';
-    progHtml += '<span style="font-size:12px;color:var(--text-muted);">'+p.note+'</span>';
+    progHtml += '<strong>'+p.hours+'h</strong> / '+p.intensity+' lux <span style="color:var(--text-muted);font-size:12px;">['+d.stage+']</span><br>';
+    progHtml += '<span style="font-size:12px;color:var(--text-muted);">'+d.note+'</span>';
     progHtml += '<div class="light-bar" style="width:'+barWidth+'%;"></div>';
     progHtml += '</div>';
     progHtml += '</div>';

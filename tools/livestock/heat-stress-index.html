@@ -267,6 +267,8 @@ var ANIMAL_THRESHOLDS = {
   broiler: {name:'肉鸡', normal:70, mild:75, moderate:80, severe:85},
   sheep: {name:'羊', normal:72, mild:76, moderate:82, severe:86}
 };
+var ANIMAL_EN = {dairy:'Dairy Cow', beef:'Beef Cattle', pig:'Pig', layer:'Layer', broiler:'Broiler', sheep:'Sheep'};
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
 
 function num(id){
   var v = parseFloat(document.getElementById(id).value);
@@ -280,10 +282,11 @@ function calc(){
   var type = document.getElementById('animalType').value;
   var wind = num('windSpeed');
   var ref = ANIMAL_THRESHOLDS[type];
+  var en = __livEn();
 
   // 温湿度均为必填：留空会被 num() 静默转 0，导致「严重热应激」降级为「轻微」
   if(tRaw==='' || rhRaw==='' || T < -20 || T > 50 || RH < 0 || RH > 100){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请输入有效温度（-20~50℃）和相对湿度（0~100%）</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter a valid temperature (-20 to 50 °C) and relative humidity (0 to 100%)':'请输入有效温度（-20~50℃）和相对湿度（0~100%）')+'</div>';
     document.getElementById('thiGauge').innerHTML='';
     return;
   }
@@ -297,11 +300,11 @@ function calc(){
 
   // 等级评估（用调整后的THI）
   var level;
-  if(adjustedThi < ref.normal) level = {tag:'grade-excellent', text:'正常', color:'#065F46', desc:'无热应激', advice:'环境舒适，维持正常管理。'};
-  else if(adjustedThi < ref.mild) level = {tag:'grade-good', text:'轻微', color:'#1D4ED8', desc:'轻度热应激', advice:'关注温度变化，保证充足饮水。'};
-  else if(adjustedThi < ref.moderate) level = {tag:'grade-pass', text:'中度', color:'#92400E', desc:'中度热应激', advice:'启动通风降温，增加饮水点，调整饲喂时间至早晚凉爽时段。'};
-  else if(adjustedThi < ref.severe) level = {tag:'grade-pass', text:'严重', color:'#F97316', desc:'严重热应激', advice:'加强强制通风，开启喷淋/喷雾降温，减少密度，添加电解多维。'};
-  else level = {tag:'grade-fail', text:'危险', color:'#B91C1C', desc:'极度危险', advice:'紧急启动全部降温措施！持续喷淋+大风速通风，密切观察动物状态，防止死亡。'};
+  if(adjustedThi < ref.normal) level = {tag:'grade-excellent', text:en?'Normal':'正常', color:'#065F46', desc:en?'No heat stress':'无热应激', advice:en?'Conditions are comfortable; maintain normal management.':'环境舒适，维持正常管理。'};
+  else if(adjustedThi < ref.mild) level = {tag:'grade-good', text:en?'Mild':'轻微', color:'#1D4ED8', desc:en?'Mild heat stress':'轻度热应激', advice:en?'Monitor temperature and ensure ample drinking water.':'关注温度变化，保证充足饮水。'};
+  else if(adjustedThi < ref.moderate) level = {tag:'grade-pass', text:en?'Moderate':'中度', color:'#92400E', desc:en?'Moderate heat stress':'中度热应激', advice:en?'Start ventilation and cooling, add water points, and shift feeding to cooler morning/evening hours.':'启动通风降温，增加饮水点，调整饲喂时间至早晚凉爽时段。'};
+  else if(adjustedThi < ref.severe) level = {tag:'grade-pass', text:en?'Severe':'严重', color:'#F97316', desc:en?'Severe heat stress':'严重热应激', advice:en?'Boost forced ventilation, turn on spray cooling, reduce stocking density, and add electrolyte supplements.':'加强强制通风，开启喷淋/喷雾降温，减少密度，添加电解多维。'};
+  else level = {tag:'grade-fail', text:en?'Danger':'危险', color:'#B91C1C', desc:en?'Extreme danger':'极度危险', advice:en?'Activate all cooling measures immediately! Keep spraying with high ventilation, watch the animals closely, and prevent deaths.':'紧急启动全部降温措施！持续喷淋+大风速通风，密切观察动物状态，防止死亡。'};
 
   // 产奶量/采食量影响估算
   var milkLoss = 0;
@@ -312,24 +315,24 @@ function calc(){
   // 渲染仪表
   var gaugeHtml = '<div class="thi-val" style="color:'+level.color+';">'+adjustedThi.toFixed(1)+'</div>';
   gaugeHtml += '<div class="thi-label" style="color:'+level.color+';">'+level.text+' · '+level.desc+'</div>';
-  gaugeHtml += '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+ref.name+' THI '+ref.normal+'/'+ref.mild+'/'+ref.moderate+'/'+ref.severe+' (正常/轻微/中度/严重)</div>';
+  gaugeHtml += '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?ANIMAL_EN[type]:ref.name)+' THI '+ref.normal+'/'+ref.mild+'/'+ref.moderate+'/'+ref.severe+' '+(en?'(Normal/Mild/Moderate/Severe)':'(正常/轻微/中度/严重)')+'</div>';
   const __g2=gaugeHtml;document.getElementById('thiGauge').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   document.getElementById('thiGauge').style.background = level.color + '15';
 
-  var html = '<table><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody>';
-  html += '<tr><td>动物类型</td><td>'+ref.name+'</td></tr>';
-  html += '<tr><td>温度</td><td>'+T+' ℃</td></tr>';
-  html += '<tr><td>相对湿度</td><td>'+RH+'%</td></tr>';
-  html += '<tr><td>原始 THI</td><td>'+thi.toFixed(2)+'</td></tr>';
+  var html = '<table><thead><tr><th>'+(en?'Metric':'指标')+'</th><th>'+(en?'Value':'数值')+'</th></tr></thead><tbody>';
+  html += '<tr><td>'+(en?'Animal type':'动物类型')+'</td><td>'+(en?ANIMAL_EN[type]:ref.name)+'</td></tr>';
+  html += '<tr><td>'+(en?'Temperature':'温度')+'</td><td>'+T+' ℃</td></tr>';
+  html += '<tr><td>'+(en?'Relative humidity':'相对湿度')+'</td><td>'+RH+'%</td></tr>';
+  html += '<tr><td>'+(en?'Original THI':'原始 THI')+'</td><td>'+thi.toFixed(2)+'</td></tr>';
   if(wind > 0){
-    html += '<tr><td>风速修正</td><td>-'+windCorrection.toFixed(1)+' 点</td></tr>';
-    html += '<tr><td>修正后 THI</td><td><strong>'+adjustedThi.toFixed(2)+'</strong></td></tr>';
+    html += '<tr><td>'+(en?'Wind correction':'风速修正')+'</td><td>-'+windCorrection.toFixed(1)+' '+(en?'points':'点')+'</td></tr>';
+    html += '<tr><td>'+(en?'Adjusted THI':'修正后 THI')+'</td><td><strong>'+adjustedThi.toFixed(2)+'</strong></td></tr>';
   } else {
     html += '<tr><td>THI</td><td><strong>'+thi.toFixed(2)+'</strong></td></tr>';
   }
-  html += '<tr><td>热应激等级</td><td><span class="grade-tag '+level.tag+'">'+level.text+'</span></td></tr>';
+  html += '<tr><td>'+(en?'Heat stress level':'热应激等级')+'</td><td><span class="grade-tag '+level.tag+'">'+level.text+'</span></td></tr>';
   if(milkLoss > 0){
-    html += '<tr><td>产奶量损失(估)</td><td style="color:var(--danger);">-'+milkLoss.toFixed(1)+' kg/天</td></tr>';
+    html += '<tr><td>'+(en?'Milk loss (est.)':'产奶量损失(估)')+'</td><td style="color:var(--danger);">-'+milkLoss.toFixed(1)+' '+(en?'kg/day':'kg/天')+'</td></tr>';
   }
   html += '</tbody></table>';
 

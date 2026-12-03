@@ -324,6 +324,15 @@ var DRUG_DATA = {
   sulfadiazine: {name:'磺胺嘧啶', days:28},
   sulfamethoxazole: {name:'磺胺甲噁唑', days:28}
 };
+var DRUG_EN = {
+  amoxicillin:'Amoxicillin', oxytetracycline:'Oxytetracycline', doxycycline:'Doxycycline',
+  florfenicol:'Florfenicol', enrofloxacin:'Enrofloxacin', ceftiofur:'Ceftiofur',
+  tylosin:'Tylosin', lincomycin:'Lincomycin', tilmicosin:'Tilmicosin', gentamicin:'Gentamicin',
+  ivermectin:'Ivermectin', albendazole:'Albendazole', praziquantel:'Praziquantel',
+  sulfadiazine:'Sulfadiazine', sulfamethoxazole:'Sulfamethoxazole', custom:'Custom drug'
+};
+var ANIMAL_EN = {pig:'Pig', chicken:'Chicken', cattle:'Cattle', sheep:'Sheep'};
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
 
 function num(id){
   var v = parseFloat(document.getElementById(id).value);
@@ -348,6 +357,7 @@ function calc(){
   var days = num('withdrawalDays');
   var dateStr = document.getElementById('lastMedDate').value;
   var animal = document.getElementById('animalType').value;
+  var en = __livEn();
 
   if(!dateStr){
     var today = new Date();
@@ -357,14 +367,14 @@ function calc(){
   }
 
   if(days <= 0){
-    document.getElementById('countdown').innerHTML='<div class="label">请输入有效的休药期天数</div>';
+    document.getElementById('countdown').innerHTML='<div class="label">'+(en?'Please enter a valid withdrawal period (days).':'请输入有效的休药期天数')+'</div>';
     document.getElementById('result').innerHTML='';
     return;
   }
 
   var lastDate = parseLocalDate(dateStr);
   if(isNaN(lastDate.getTime())){
-    document.getElementById('countdown').innerHTML='<div class="label">投药日期无效</div>';
+    document.getElementById('countdown').innerHTML='<div class="label">'+(en?'Invalid medication date.':'投药日期无效')+'</div>';
     document.getElementById('result').innerHTML='';
     return;
   }
@@ -376,60 +386,60 @@ function calc(){
   var remaining = Math.round((endDate - now) / 86400000);
 
   var animalNames = {pig:'猪', chicken:'鸡', cattle:'牛', sheep:'羊'};
-  var drugName = drugKey === 'custom' ? '自定义药物' : DRUG_DATA[drugKey].name;
+  var drugName = drugKey==='custom' ? (en?'Custom drug':'自定义药物') : (en?(DRUG_EN[drugKey]||DRUG_DATA[drugKey].name):DRUG_DATA[drugKey].name);
 
   var fmtD = function(d){
-    return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+    return en ? ((d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear()) : d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
   };
 
   // 倒计时显示
   var cdHtml = '';
   if(remaining > 0){
     cdHtml = '<div class="days" style="color:var(--warning);">'+remaining+'</div>';
-    cdHtml += '<div class="label">天后休药期结束</div>';
-    cdHtml += '<div class="date">'+fmtD(endDate)+' 可屠宰/上市</div>';
+    cdHtml += '<div class="label">'+(en?'days until withdrawal ends':'天后休药期结束')+'</div>';
+    cdHtml += '<div class="date">'+fmtD(endDate)+' '+(en?'ready for slaughter/market':'可屠宰/上市')+'</div>';
   } else if(remaining === 0){
     cdHtml = '<div class="days" style="color:var(--success);">0</div>';
-    cdHtml += '<div class="label">休药期今天结束！</div>';
-    cdHtml += '<div class="date">'+fmtD(endDate)+' 可屠宰/上市</div>';
+    cdHtml += '<div class="label">'+(en?'Withdrawal ends today!':'休药期今天结束！')+'</div>';
+    cdHtml += '<div class="date">'+fmtD(endDate)+' '+(en?'ready for slaughter/market':'可屠宰/上市')+'</div>';
   } else {
     cdHtml = '<div class="days" style="color:var(--success);">'+Math.abs(remaining)+'</div>';
-    cdHtml += '<div class="label">天前休药期已结束</div>';
-    cdHtml += '<div class="date">'+fmtD(endDate)+' 已可屠宰/上市</div>';
+    cdHtml += '<div class="label">'+(en?'days since withdrawal ended':'天前休药期已结束')+'</div>';
+    cdHtml += '<div class="date">'+fmtD(endDate)+' '+(en?'eligible for slaughter/market':'已可屠宰/上市')+'</div>';
   }
   const __g3=cdHtml;document.getElementById('countdown').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var status;
   if(remaining > 0){
-    status = {tag:'grade-fail', text:'休药期内', tipType:'tip-error',
-      advice:'当前处于休药期内，禁止屠宰上市！'};
+    status = {tag:'grade-fail', text:en?'In withdrawal period':'休药期内', tipType:'tip-error',
+      advice:en?'Still within the withdrawal period; slaughter or marketing is prohibited!':'当前处于休药期内，禁止屠宰上市！'};
   } else {
-    status = {tag:'grade-excellent', text:'已过休药期', tipType:'tip-success',
-      advice:'按本页参数推算，休药期已结束；实际屠宰/上市仍须以药品说明书和当地监管要求为准。'};
+    status = {tag:'grade-excellent', text:en?'Withdrawal passed':'已过休药期', tipType:'tip-success',
+      advice:en?'Based on the parameters entered, the withdrawal period has ended; actual slaughter/market must still follow the drug label and local regulations.':'按本页参数推算，休药期已结束；实际屠宰/上市仍须以药品说明书和当地监管要求为准。'};
   }
 
-  var html = '<table><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';
-  html += '<tr><td>兽药名称</td><td>'+drugName+'</td></tr>';
-  html += '<tr><td>用药动物</td><td>'+animalNames[animal]+'</td></tr>';
-  html += '<tr><td>末次用药日期</td><td>'+fmtD(lastDate)+'</td></tr>';
-  html += '<tr><td>休药期</td><td><strong>'+days+' 天</strong></td></tr>';
-  html += '<tr><td>休药期结束日期</td><td><strong>'+fmtD(endDate)+'</strong></td></tr>';
-  html += '<tr><td>剩余天数</td><td>'+(remaining > 0 ? remaining+' 天' : '已结束 '+Math.abs(remaining)+' 天')+'</td></tr>';
-  html += '<tr><td>当前状态</td><td><span class="grade-tag '+status.tag+'">'+status.text+'</span></td></tr>';
+  var html = '<table><thead><tr><th>'+(en?'Item':'项目')+'</th><th>'+(en?'Value':'数值')+'</th></tr></thead><tbody>';
+  html += '<tr><td>'+(en?'Drug name':'兽药名称')+'</td><td>'+drugName+'</td></tr>';
+  html += '<tr><td>'+(en?'Animal treated':'用药动物')+'</td><td>'+(en?(ANIMAL_EN[animal]||animalNames[animal]):animalNames[animal])+'</td></tr>';
+  html += '<tr><td>'+(en?'Last medication date':'末次用药日期')+'</td><td>'+fmtD(lastDate)+'</td></tr>';
+  html += '<tr><td>'+(en?'Withdrawal period':'休药期')+'</td><td><strong>'+days+' '+(en?'days':'天')+'</strong></td></tr>';
+  html += '<tr><td>'+(en?'Withdrawal end date':'休药期结束日期')+'</td><td><strong>'+fmtD(endDate)+'</strong></td></tr>';
+  html += '<tr><td>'+(en?'Remaining days':'剩余天数')+'</td><td>'+(remaining > 0 ? remaining+(en?' days':' 天') : (en?'ended '+Math.abs(remaining)+' days ago':'已结束 '+Math.abs(remaining)+' 天'))+'</td></tr>';
+  html += '<tr><td>'+(en?'Current status':'当前状态')+'</td><td><span class="grade-tag '+status.tag+'">'+status.text+'</span></td></tr>';
   html += '</tbody></table>';
 
   html += '<div class="tip-box '+status.tipType+'" style="margin-top:12px;">'+status.advice;
 
   if(remaining > 0){
-    html += ' 距休药期结束还有 <strong>'+remaining+'天</strong>（'+fmtD(endDate)+'），在此之前不可屠宰或销售动物产品。';
+    html += en?(' '+remaining+' days remain until withdrawal ends ('+fmtD(endDate)+'); do not slaughter or sell animal products before then.'):(' 距休药期结束还有 <strong>'+remaining+'天</strong>（'+fmtD(endDate)+'），在此之前不可屠宰或销售动物产品。');
     if(remaining <= 3){
-      html += ' 休药期即将结束，请做好出栏准备。';
+      html += en?' Withdrawal about to end; prepare for marketing.':' 休药期即将结束，请做好出栏准备。';
     }
   } else {
-    html += ' 自 '+fmtD(endDate)+' 起已满足本页设定的休药期，实际上市仍须核对说明书与当地监管要求。';
+    html += en?(' Since '+fmtD(endDate)+', the entered withdrawal period is met; verify the label and local regulations before marketing.'):(' 自 '+fmtD(endDate)+' 起已满足本页设定的休药期，实际上市仍须核对说明书与当地监管要求。');
   }
   html += '</div>';
-  html += '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">提示：预设天数为通用参考值，休药期会因动物种属、制剂、给药途径及当地法规而不同，请以药品说明书和当地监管要求为准。</div>';
+  html += '<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+(en?'Note: preset days are general references; withdrawal periods vary by species, formulation, route of administration and local regulations. Follow the drug label and local regulatory requirements.':'提示：预设天数为通用参考值，休药期会因动物种属、制剂、给药途径及当地法规而不同，请以药品说明书和当地监管要求为准。')+'</div>';
 
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

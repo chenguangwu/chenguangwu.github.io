@@ -279,7 +279,9 @@ function num(id){
   return isNaN(v) ? 0 : v;
 }
 
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
 function calc(){
+  var en = __livEn();
   var cw = num('currentWeight'), tw = num('targetWeight');
   var adg = num('adg'), fcr = num('fcr'), fp = num('feedPrice');
 
@@ -292,12 +294,12 @@ function calc(){
   var startStr = dateInput.value;
 
   if(cw <= 0 || tw <= 0 || adg <= 0 || fcr <= 0 || fp < 0){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请输入有效的体重、日增重、料肉比（>0）和饲料单价（≥0）</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter valid weight, average daily gain, feed conversion ratio (>0) and feed price (≥0).':'请输入有效的体重、日增重、料肉比（>0）和饲料单价（≥0）')+'</div>';
     return;
   }
 
   if(tw <= cw){
-    const __g2='<div class="tip-box tip-success">当前体重 '+cw.toFixed(1)+' kg 已达到或超过目标体重 '+tw.toFixed(1)+' kg，可以出栏！</div>';document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    const __g2='<div class="tip-box tip-success">'+(en?('Current weight '+cw.toFixed(1)+' kg has reached or exceeded the target weight '+tw.toFixed(1)+' kg; ready to sell!'):('当前体重 '+cw.toFixed(1)+' kg 已达到或超过目标体重 '+tw.toFixed(1)+' kg，可以出栏！'))+'</div>';document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     return;
   }
 
@@ -310,6 +312,7 @@ function calc(){
   var startDate = new Date(startStr);
   var outDate = new Date(startDate.getTime() + daysNeeded * 86400000);
   var outDateStr = outDate.getFullYear() + '年' + (outDate.getMonth()+1) + '月' + outDate.getDate() + '日';
+  var outDateStrEn = (outDate.getMonth()+1)+'/'+outDate.getDate()+'/'+outDate.getFullYear();
 
   // 日均采食量估算：ADG × FCR
   var dailyFeed = (adg / 1000) * fcr;
@@ -327,53 +330,53 @@ function calc(){
   weightMarks.push(tw);
 
   var adgGrade;
-  if(adg >= 900) adgGrade = {tag:'grade-excellent', text:'优秀'};
-  else if(adg >= 750) adgGrade = {tag:'grade-good', text:'良好'};
-  else if(adg >= 600) adgGrade = {tag:'grade-pass', text:'一般'};
-  else adgGrade = {tag:'grade-fail', text:'偏低'};
+  if(adg >= 900) adgGrade = {tag:'grade-excellent', text:en?'Excellent':'优秀'};
+  else if(adg >= 750) adgGrade = {tag:'grade-good', text:en?'Good':'良好'};
+  else if(adg >= 600) adgGrade = {tag:'grade-pass', text:en?'Fair':'一般'};
+  else adgGrade = {tag:'grade-fail', text:en?'Low':'偏低'};
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+daysNeeded.toFixed(0)+'</div><div class="lbl">预计饲养天数</div></div>';
-  html += '<div class="stat-card"><div class="val">'+outDateStr.split('年')[0]+'.'+outDateStr.split('年')[1].replace('月','.').replace('日','')+'</div><div class="lbl">预计出栏日期</div></div>';
-  html += '<div class="stat-card"><div class="val">'+feedNeeded.toFixed(0)+' kg</div><div class="lbl">预计饲料消耗</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+adgGrade.tag+'">'+adgGrade.text+'</span></div><div class="lbl">日增重评估</div></div>';
+  html += '<div class="stat-card"><div class="val">'+daysNeeded.toFixed(0)+'</div><div class="lbl">'+(en?'Days to finish':'预计饲养天数')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(en?outDateStrEn:outDateStr.split('年')[0]+'.'+outDateStr.split('年')[1].replace('月','.').replace('日',''))+'</div><div class="lbl">'+(en?'Expected finish date':'预计出栏日期')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+feedNeeded.toFixed(0)+' kg</div><div class="lbl">'+(en?'Expected feed use':'预计饲料消耗')+'</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+adgGrade.tag+'">'+adgGrade.text+'</span></div><div class="lbl">'+(en?'ADG assessment':'日增重评估')+'</div></div>';
   html += '</div>';
 
-  html += '<table><thead><tr><th>预测项目</th><th>数值</th></tr></thead><tbody>';
-  html += '<tr><td>当前体重</td><td>'+cw.toFixed(1)+' kg</td></tr>';
-  html += '<tr><td>目标体重</td><td>'+tw.toFixed(1)+' kg</td></tr>';
-  html += '<tr><td>需增重</td><td>'+gainNeeded.toFixed(1)+' kg</td></tr>';
-  html += '<tr><td>平均日增重</td><td>'+adg.toFixed(0)+' g/天 → <span class="grade-tag '+adgGrade.tag+'">'+adgGrade.text+'</span></td></tr>';
-  html += '<tr><td>预计饲养天数</td><td><strong>'+daysNeeded.toFixed(0)+' 天</strong></td></tr>';
-  html += '<tr><td>预计出栏日期</td><td><strong>'+outDateStr+'</strong></td></tr>';
-  html += '<tr><td>饲料转化率 FCR</td><td>'+fcr.toFixed(2)+' : 1</td></tr>';
-  html += '<tr><td>预计饲料消耗</td><td>'+feedNeeded.toFixed(1)+' kg</td></tr>';
-  html += '<tr><td>日均采食量(估)</td><td>'+dailyFeed.toFixed(2)+' kg/天</td></tr>';
-  html += '<tr><td>饲料总成本</td><td>'+feedCost.toFixed(0)+' 元</td></tr>';
-  html += '<tr><td>日均饲料成本</td><td>'+dailyFeedCost.toFixed(1)+' 元/天</td></tr>';
+  html += '<table><thead><tr><th>'+(en?'Forecast item':'预测项目')+'</th><th>'+(en?'Value':'数值')+'</th></tr></thead><tbody>';
+  html += '<tr><td>'+(en?'Current weight':'当前体重')+'</td><td>'+cw.toFixed(1)+' kg</td></tr>';
+  html += '<tr><td>'+(en?'Target weight':'目标体重')+'</td><td>'+tw.toFixed(1)+' kg</td></tr>';
+  html += '<tr><td>'+(en?'Gain needed':'需增重')+'</td><td>'+gainNeeded.toFixed(1)+' kg</td></tr>';
+  html += '<tr><td>'+(en?'Average daily gain':'平均日增重')+'</td><td>'+adg.toFixed(0)+' '+(en?'g/day':'g/天')+' → <span class="grade-tag '+adgGrade.tag+'">'+adgGrade.text+'</span></td></tr>';
+  html += '<tr><td>'+(en?'Days to finish':'预计饲养天数')+'</td><td><strong>'+daysNeeded.toFixed(0)+' '+(en?'days':'天')+'</strong></td></tr>';
+  html += '<tr><td>'+(en?'Expected finish date':'预计出栏日期')+'</td><td><strong>'+(en?outDateStrEn:outDateStr)+'</strong></td></tr>';
+  html += '<tr><td>'+(en?'Feed conversion ratio FCR':'饲料转化率 FCR')+'</td><td>'+fcr.toFixed(2)+' : 1</td></tr>';
+  html += '<tr><td>'+(en?'Expected feed use':'预计饲料消耗')+'</td><td>'+feedNeeded.toFixed(1)+' kg</td></tr>';
+  html += '<tr><td>'+(en?'Daily feed intake (est.)':'日均采食量(估)')+'</td><td>'+dailyFeed.toFixed(2)+' '+(en?'kg/day':'kg/天')+'</td></tr>';
+  html += '<tr><td>'+(en?'Total feed cost':'饲料总成本')+'</td><td>'+feedCost.toFixed(0)+' '+(en?'¥':'元')+'</td></tr>';
+  html += '<tr><td>'+(en?'Daily feed cost':'日均饲料成本')+'</td><td>'+dailyFeedCost.toFixed(1)+' '+(en?'¥/day':'元/天')+'</td></tr>';
   html += '</tbody></table>';
 
   // 体重里程碑
-  html += '<h3 style="font-size:14px;margin:16px 0 8px;">体重里程碑预测</h3>';
-  html += '<table><thead><tr><th>目标体重</th><th>需增重</th><th>预计天数</th><th>预计日期</th></tr></thead><tbody>';
+  html += '<h3 style="font-size:14px;margin:16px 0 8px;">'+(en?'Weight milestone forecast':'体重里程碑预测')+'</h3>';
+  html += '<table><thead><tr><th>'+(en?'Target weight':'目标体重')+'</th><th>'+(en?'Gain needed':'需增重')+'</th><th>'+(en?'Days':'预计天数')+'</th><th>'+(en?'Date':'预计日期')+'</th></tr></thead><tbody>';
   weightMarks.forEach(function(m){
     var mGain = m - cw;
     if(mGain <= 0) return;
     var mDays = mGain / (adg / 1000);
     var mDate = new Date(startDate.getTime() + mDays * 86400000);
     var mDateStr = (mDate.getMonth()+1) + '/' + mDate.getDate();
-    html += '<tr><td>'+m.toFixed(0)+' kg</td><td>'+mGain.toFixed(1)+' kg</td><td>'+mDays.toFixed(0)+' 天</td><td>'+mDateStr+'</td></tr>';
+    html += '<tr><td>'+m.toFixed(0)+' kg</td><td>'+mGain.toFixed(1)+' kg</td><td>'+mDays.toFixed(0)+' '+(en?'days':'天')+'</td><td>'+mDateStr+'</td></tr>';
   });
   html += '</tbody></table>';
 
-  html += '<div class="tip-box tip-success" style="margin-top:12px;">从 '+cw.toFixed(0)+'kg 长到 '+tw.toFixed(0)+'kg，按日增重 '+adg.toFixed(0)+'g 预计需要 <strong>'+daysNeeded.toFixed(0)+' 天</strong>，出栏日期约 <strong>'+outDateStr+'</strong>。';
+  html += '<div class="tip-box tip-success" style="margin-top:12px;">'+(en?('From '+cw.toFixed(0)+' kg to '+tw.toFixed(0)+' kg, at ADG '+adg.toFixed(0)+' g, about <strong>'+daysNeeded.toFixed(0)+' days</strong>; finish date around <strong>'+outDateStrEn+'</strong>.'):('从 '+cw.toFixed(0)+'kg 长到 '+tw.toFixed(0)+'kg，按日增重 '+adg.toFixed(0)+'g 预计需要 <strong>'+daysNeeded.toFixed(0)+' 天</strong>，出栏日期约 <strong>'+outDateStr+'</strong>。'));
 
   if(adg < 700){
-    html += ' 日增重偏低，建议检查饲料营养浓度、环境温度与健康状况。';
+    html += en?' ADG is low; check feed nutrient density, ambient temperature and health.':' 日增重偏低，建议检查饲料营养浓度、环境温度与健康状况。';
   } else if(fcr > 3.2){
-    html += ' FCR偏高，饲料效率不佳，建议优化饲料配方。';
+    html += en?' FCR is high with poor feed efficiency; optimize the feed formula.':' FCR偏高，饲料效率不佳，建议优化饲料配方。';
   } else {
-    html += ' 各项指标正常。';
+    html += en?' All indicators are normal.':' 各项指标正常。';
   }
   html += '</div>';
 

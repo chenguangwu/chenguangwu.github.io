@@ -350,6 +350,21 @@ var CATEGORY_NAMES = {
   calf:'犊牛配合饲料', dairy:'奶牛精料补充料', beef:'肉牛精料补充料',
   raw:'原料（玉米/小麦等）'
 };
+var CATEGORY_EN = {
+  piglet:'Piglet compound feed', pig_grow:'Growing-finishing pig compound feed', sow:'Sow compound feed',
+  layer:'Layer compound feed', broiler:'Broiler compound feed',
+  calf:'Calf compound feed', dairy:'Dairy concentrate supplement', beef:'Beef concentrate supplement',
+  raw:'Raw material (corn/wheat, etc.)'
+};
+var TOXIN_EN = {
+  aflatoxin:{name:'Aflatoxin B1',effects:'Hepatotoxic, carcinogenic, immunosuppressive. Pigs are most sensitive: liver damage, jaundice, stunted growth.',advice:'Strictly control corn, peanut meal and other raw materials. When over limit, use montmorillonite or yeast cell-wall mycotoxin binders.'},
+  don:{name:'Deoxynivalenol (DON)',effects:'Vomiting, feed refusal, digestive tract damage, immunosuppression. Pigs most sensitive; reduced intake is typical.',advice:'Pig feed is strongly affected; lower the wheat proportion and add enzymes and binders.'},
+  zearalenone:{name:'Zearalenone (ZEN)',effects:'Estrogenic action, reproductive disorders. Sows: vulvar swelling, abortion, false estrus; boars: reduced semen quality.',advice:'Control sow feed strictly; replace the corn source and add activated carbon or yeast binder.'},
+  ochratoxin:{name:'Ochratoxin A',effects:'Nephrotoxic, immunosuppressive. Pigs: kidney damage, polydipsia/polyuria; poultry: enlarged kidneys.',advice:'Keep storage moisture below 14%; add antioxidants and binders when over limit.'},
+  fumonisin:{name:'Fumonisin (FB1+FB2)',effects:'Hepatotoxic, pulmonary edema (pigs), immunosuppression. Horses are most sensitive (leukoencephalomalacia).',advice:'Corn is the main source; over limit lower the corn proportion and add vitamin E and selenium.'},
+  t2:{name:'T-2 toxin',effects:'Digestive ulcers, bleeding, immunosuppression, feed refusal. Oral mucosal damage is typical.',advice:'Highly toxic; replace raw materials when over limit, add binder and immune enhancers.'}
+};
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
 
 function num(id){
   var v = parseFloat(document.getElementById(id).value);
@@ -367,51 +382,54 @@ function assess(){
   var measured = num('measuredValue');
   var measuredRaw = document.getElementById('measuredValue').value.trim();
   var toxin = TOXIN_DATA[toxinKey];
+  var toxinEn = TOXIN_EN[toxinKey] || {name:toxin.name,effects:toxin.effects,advice:toxin.advice};
   var limit = toxin.limits[catKey];
+  var en = __livEn();
 
   if(measuredRaw === '' || measured < 0){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-warn">请填写实测含量（非负数值）；若检测结果为未检出，请输入 0。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn">'+(en?'Please enter the measured level (non-negative); enter 0 if not detected.':'请填写实测含量（非负数值）；若检测结果为未检出，请输入 0。')+'</div>';
     return;
   }
 
   if(limit === undefined){
-    const __h0='<div class="tip-box tip-warn">该饲料类别暂无该毒素限量标准</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    const __h0='<div class="tip-box tip-warn">'+(en?'No limit standard for this toxin in this feed category.':'该饲料类别暂无该毒素限量标准')+'</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
     return;
   }
 
   var ratio = measured / limit;
+  var overPct = (ratio*100-100).toFixed(0);
   var status;
   if(ratio <= 0.5){
-    status = {tag:'grade-excellent', text:'安全', tipType:'tip-success',
-      advice:'含量低于限量标准的50%，饲料安全。'};
+    status = {tag:'grade-excellent', text:en?'Safe':'安全', tipType:'tip-success',
+      advice:en?'Content below 50% of the limit; feed is safe.':'含量低于限量标准的50%，饲料安全。'};
   } else if(ratio <= 1.0){
-    status = {tag:'grade-good', text:'合格', tipType:'tip-success',
-      advice:'含量低于限量标准，符合国标要求，但建议持续监控。'};
+    status = {tag:'grade-good', text:en?'Qualified':'合格', tipType:'tip-success',
+      advice:en?'Below the limit, meets the national standard; keep monitoring.':'含量低于限量标准，符合国标要求，但建议持续监控。'};
   } else if(ratio <= 2.0){
-    status = {tag:'grade-pass', text:'超标', tipType:'tip-warn',
-      advice:'含量超标'+(ratio*100-100).toFixed(0)+'%，需处理后方可使用。'+toxin.advice};
+    status = {tag:'grade-pass', text:en?'Over limit':'超标', tipType:'tip-warn',
+      advice:(en?('Content over by '+overPct+'%; must be treated before use. '+toxinEn.advice):('含量超标'+overPct+'%，需处理后方可使用。'+toxin.advice))};
   } else {
-    status = {tag:'grade-fail', text:'严重超标', tipType:'tip-error',
-      advice:'含量超标'+(ratio*100-100).toFixed(0)+'%，禁止直接使用！'+toxin.advice};
+    status = {tag:'grade-fail', text:en?'Severe over limit':'严重超标', tipType:'tip-error',
+      advice:(en?('Content over by '+overPct+'%; must not be used directly! '+toxinEn.advice):('含量超标'+overPct+'%，禁止直接使用！'+toxin.advice))};
   }
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+measured+'</div><div class="lbl">实测含量('+toxin.unit+')</div></div>';
-  html += '<div class="stat-card"><div class="val">'+limit+'</div><div class="lbl">限量标准('+toxin.unit+')</div></div>';
-  html += '<div class="stat-card"><div class="val">'+(ratio*100).toFixed(0)+'%</div><div class="lbl">占限量比例</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+status.tag+'">'+status.text+'</span></div><div class="lbl">评估</div></div>';
+  html += '<div class="stat-card"><div class="val">'+measured+'</div><div class="lbl">'+(en?'Measured ('+toxin.unit+')':'实测含量('+toxin.unit+')')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+limit+'</div><div class="lbl">'+(en?'Limit ('+toxin.unit+')':'限量标准('+toxin.unit+')')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(ratio*100).toFixed(0)+'%</div><div class="lbl">'+(en?'Ratio to limit':'占限量比例')+'</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+status.tag+'">'+status.text+'</span></div><div class="lbl">'+(en?'Assessment':'评估')+'</div></div>';
   html += '</div>';
 
-  html += '<table><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';
-  html += '<tr><td>霉菌毒素</td><td>'+toxin.name+'</td></tr>';
-  html += '<tr><td>饲料类别</td><td>'+CATEGORY_NAMES[catKey]+'</td></tr>';
-  html += '<tr><td>实测含量</td><td><strong>'+measured+' '+toxin.unit+'</strong></td></tr>';
-  html += '<tr><td>国标限量</td><td>'+limit+' '+toxin.unit+'</td></tr>';
-  html += '<tr><td>占限量比例</td><td>'+(ratio*100).toFixed(1)+'%</td></tr>';
-  html += '<tr><td>评估结果</td><td><span class="grade-tag '+status.tag+'">'+status.text+'</span></td></tr>';
+  html += '<table><thead><tr><th>'+(en?'Item':'项目')+'</th><th>'+(en?'Value':'数值')+'</th></tr></thead><tbody>';
+  html += '<tr><td>'+(en?'Mycotoxin':'霉菌毒素')+'</td><td>'+(en?toxinEn.name:toxin.name)+'</td></tr>';
+  html += '<tr><td>'+(en?'Feed category':'饲料类别')+'</td><td>'+(en?(CATEGORY_EN[catKey]||CATEGORY_NAMES[catKey]):CATEGORY_NAMES[catKey])+'</td></tr>';
+  html += '<tr><td>'+(en?'Measured':'实测含量')+'</td><td><strong>'+measured+' '+toxin.unit+'</strong></td></tr>';
+  html += '<tr><td>'+(en?'National limit':'国标限量')+'</td><td>'+limit+' '+toxin.unit+'</td></tr>';
+  html += '<tr><td>'+(en?'Ratio to limit':'占限量比例')+'</td><td>'+(ratio*100).toFixed(1)+'%</td></tr>';
+  html += '<tr><td>'+(en?'Assessment':'评估结果')+'</td><td><span class="grade-tag '+status.tag+'">'+status.text+'</span></td></tr>';
   html += '</tbody></table>';
 
-  html += '<div class="ref-card" style="margin-top:12px;"><h4>毒性说明</h4><p>'+toxin.effects+'</p></div>';
+  html += '<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Toxicity notes':'毒性说明')+'</h4><p>'+(en?toxinEn.effects:toxin.effects)+'</p></div>';
   html += '<div class="tip-box '+status.tipType+'" style="margin-top:8px;">'+status.advice+'</div>';
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
@@ -420,11 +438,13 @@ function assess(){
 function renderFullTable(){
   var toxinKey = document.getElementById('toxinType').value;
   var toxin = TOXIN_DATA[toxinKey];
+  var toxinEn = TOXIN_EN[toxinKey] || {name:toxin.name};
+  var en = __livEn();
 
-  var html = '<h4 style="font-size:14px;margin-bottom:8px;">'+toxin.name+' 各饲料限量（GB 13078）</h4>';
-  html += '<table><thead><tr><th>饲料类别</th><th>限量('+toxin.unit+')</th></tr></thead><tbody>';
+  var html = '<h4 style="font-size:14px;margin-bottom:8px;">'+(en?toxinEn.name+' limits by feed category (GB 13078)':toxin.name+' 各饲料限量（GB 13078）')+'</h4>';
+  html += '<table><thead><tr><th>'+(en?'Feed category':'饲料类别')+'</th><th>'+(en?'Limit ('+toxin.unit+')':'限量('+toxin.unit+')')+'</th></tr></thead><tbody>';
   for(var cat in toxin.limits){
-    html += '<tr><td>'+CATEGORY_NAMES[cat]+'</td><td>'+toxin.limits[cat]+'</td></tr>';
+    html += '<tr><td>'+(en?(CATEGORY_EN[cat]||CATEGORY_NAMES[cat]):CATEGORY_NAMES[cat])+'</td><td>'+toxin.limits[cat]+'</td></tr>';
   }
   html += '</tbody></table>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('fullTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('fullTable').innerHTML=__h2;

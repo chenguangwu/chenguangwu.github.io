@@ -305,7 +305,29 @@ var PROCEDURES = {
   }
 };
 
+var ANIMAL_EN = {pig:'Pig', cattle:'Cattle', sheep:'Sheep', chicken:'Chicken'};
+var OP_EN = {castration:'Castration', tailDocking:'Tail docking', dehorning:'Dehorning', beak:'Beak trimming'};
+var PROC_EN = {
+  pig: {
+    castration:{optimal:'3–7 days', methods:'Surgical or bloodless clamp', note:'Piglets castrated at 3–7 days have minimal stress and recover quickly; stop bleeding after day 7.'},
+    tailDocking:{optimal:'1–3 days', methods:'Hot docking iron or rubber ring', note:'Leave 1/3–1/2 of the tail; cauterize the cut to stop bleeding.'}
+  },
+  cattle: {
+    castration:{optimal:'1–4 months', methods:'Burdizzo bloodless clamp or surgical', note:'Beef cattle are castrated at 2–4 months; beyond 6 months bleeding and stress are high.'},
+    dehorning:{optimal:'2–6 weeks', methods:'Hot iron, caustic soda, or dehorner', note:'Dehorning is simplest in the horn bud stage; beyond 3 months surgical removal causes heavy bleeding.'}
+  },
+  sheep: {
+    castration:{optimal:'3–14 days', methods:'Rubber ring or surgical', note:'Rubber ring is easiest for lambs at 3–14 days; beyond 4 weeks surgery is recommended.'},
+    tailDocking:{optimal:'3–14 days', methods:'Rubber ring or hot docking iron', note:'Leave 3–4 coccygeal vertebrae covering the anus; dock with castration to reduce stress.'}
+  },
+  chicken: {
+    beak:{optimal:'7–10 days', methods:'Precision beak trimmer hot method', note:'Trim half the upper and one-third the lower beak; precise trimming at 7–10 days reduces pecking.'}
+  }
+};
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
+
 function calc(){
+  var en = __livEn();
   var type = document.getElementById('animalType').value;
   var dateStr = document.getElementById('birthDate').value;
   var proc = PROCEDURES[type];
@@ -322,56 +344,59 @@ function calc(){
 
   var birthDate = new Date(dateStr);
   if(isNaN(birthDate.getTime())){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请输入有效的出生日期</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter a valid birth date.':'请输入有效的出生日期')+'</div>';
     return;
   }
   var fmtD = function(d){
+    if(en) return (d.getMonth()+1)+'/'+d.getDate()+'/'+d.getFullYear();
     return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
   };
 
   var items = [];
-  if(showCas && proc.castration) items.push({key:'去势', data:proc.castration});
-  if(showTail && proc.tailDocking) items.push({key:'断尾', data:proc.tailDocking});
-  if(showHorn && proc.dehorning) items.push({key:'去角', data:proc.dehorning});
-  if(showBeak && proc.beak) items.push({key:'断喙', data:proc.beak});
+  if(showCas && proc.castration) items.push({key:'castration', label:(en?OP_EN.castration:'去势'), data:proc.castration});
+  if(showTail && proc.tailDocking) items.push({key:'tailDocking', label:(en?OP_EN.tailDocking:'断尾'), data:proc.tailDocking});
+  if(showHorn && proc.dehorning) items.push({key:'dehorning', label:(en?OP_EN.dehorning:'去角'), data:proc.dehorning});
+  if(showBeak && proc.beak) items.push({key:'beak', label:(en?OP_EN.beak:'断喙'), data:proc.beak});
 
   if(items.length === 0){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-warn">请至少选择一项操作，且所选动物支持该操作</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn">'+(en?'Select at least one procedure supported for the chosen animal.':'请至少选择一项操作，且所选动物支持该操作')+'</div>';
     return;
   }
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+proc.name+'</div><div class="lbl">动物类型</div></div>';
-  html += '<div class="stat-card"><div class="val">'+items.length+'</div><div class="lbl">操作项目</div></div>';
-  html += '<div class="stat-card"><div class="val">'+fmtD(birthDate)+'</div><div class="lbl">出生日期</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(en?(ANIMAL_EN[type]||proc.name):proc.name)+'</div><div class="lbl">'+(en?'Animal type':'动物类型')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+items.length+'</div><div class="lbl">'+(en?'Procedures':'操作项目')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+fmtD(birthDate)+'</div><div class="lbl">'+(en?'Birth date':'出生日期')+'</div></div>';
   html += '</div>';
 
-  html += '<table><thead><tr><th>操作</th><th>推荐日龄</th><th>推荐日期</th><th>方法</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>'+(en?'Procedure':'操作')+'</th><th>'+(en?'Recommended age':'推荐日龄')+'</th><th>'+(en?'Recommended date':'推荐日期')+'</th><th>'+(en?'Method':'方法')+'</th></tr></thead><tbody>';
 
   items.forEach(function(item){
     var d = item.data;
+    var de = ((PROC_EN[type]||{})[item.key]) || {};
     var startDate = new Date(birthDate.getTime() + d.minAge * 86400000);
     var endDate = new Date(birthDate.getTime() + d.maxAge * 86400000);
     var dateRange = fmtD(startDate) + ' ~ ' + fmtD(endDate);
 
-    html += '<tr><td><strong>'+item.key+'</strong></td><td>'+d.optimal+'</td><td>'+dateRange+'</td><td>'+d.methods+'</td></tr>';
+    html += '<tr><td><strong>'+item.label+'</strong></td><td>'+(en?(de.optimal||d.optimal):d.optimal)+'</td><td>'+dateRange+'</td><td>'+(en?(de.methods||d.methods):d.methods)+'</td></tr>';
   });
   html += '</tbody></table>';
 
   // 详细说明
   items.forEach(function(item){
     var d = item.data;
+    var de = ((PROC_EN[type]||{})[item.key]) || {};
     var startDate = new Date(birthDate.getTime() + d.minAge * 86400000);
     var endDate = new Date(birthDate.getTime() + d.maxAge * 86400000);
     html += '<div class="ref-card" style="margin-top:8px;">';
-    html += '<h4>'+item.key+' · '+d.optimal+'</h4>';
-    html += '<p>推荐操作窗口：'+fmtD(startDate)+' ~ '+fmtD(endDate)+'</p>';
-    html += '<p>推荐方法：'+d.methods+'</p>';
-    html += '<p>注意事项：'+d.note+'</p>';
+    html += '<h4>'+item.label+' · '+(en?(de.optimal||d.optimal):d.optimal)+'</h4>';
+    html += '<p>'+(en?'Recommended window: ':'推荐操作窗口：')+fmtD(startDate)+' ~ '+fmtD(endDate)+'</p>';
+    html += '<p>'+(en?'Recommended method: ':'推荐方法：')+(en?(de.methods||d.methods):d.methods)+'</p>';
+    html += '<p>'+(en?'Notes: ':'注意事项：')+(en?(de.note||d.note):d.note)+'</p>';
     html += '</div>';
   });
 
-  html += '<div class="tip-box tip-info" style="margin-top:12px;">多项操作建议集中在同一时段进行，减少抓捕应激。操作前后注意消毒，保持环境清洁。</div>';
+  html += '<div class="tip-box tip-info" style="margin-top:12px;">'+(en?'Schedule multiple procedures in the same window to reduce handling stress; disinfect before and after and keep the environment clean.':'多项操作建议集中在同一时段进行，减少抓捕应激。操作前后注意消毒，保持环境清洁。')+'</div>';
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
