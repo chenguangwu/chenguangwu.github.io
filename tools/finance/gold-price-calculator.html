@@ -429,8 +429,8 @@ var currentMode = 'wt'; // wt: 按重量算总价, pr: 按总价反算重量
 function loadSettings(){
   try {
     var saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-    if(saved.goldPrice){ document.getElementById('goldPrice').value = saved.goldPrice; }
-    if(saved.usdRate){ document.getElementById('usdRate').value = saved.usdRate; }
+    if(Object.prototype.hasOwnProperty.call(saved,'goldPrice')){ document.getElementById('goldPrice').value = saved.goldPrice; }
+    if(Object.prototype.hasOwnProperty.call(saved,'usdRate')){ document.getElementById('usdRate').value = saved.usdRate; }
   } catch(e){}
 }
 
@@ -716,6 +716,7 @@ function __gold_price_calculatorSnap(){
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(v!=null) out[e.id]=v;
     }
+    out.__mode=currentMode;
     return out;
 }
 function __gold_price_calculatorResText(){
@@ -763,8 +764,9 @@ function __gold_price_calculatorRender(keys,rk,en){
         TBKit.history.mount('#gold_price_calculatorHist',function(rec){
             __gold_price_calculator_skip=true;clearTimeout(__gold_price_calculator_timer);__gold_price_calculator_timer=null;
             try{
+                if(rec.__mode==='wt'||rec.__mode==='pr'){ switchMode(rec.__mode); }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__mode') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -791,7 +793,7 @@ function __gold_price_calculatorExtras(force){
     clearTimeout(__gold_price_calculator_timer);
     __gold_price_calculator_timer=null;
     var snap=__gold_price_calculatorSnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k.indexOf('__')!==0;});
     if(!keys.length) return;
     var res=__gold_price_calculatorResText();
     if(!res) return;
@@ -814,6 +816,7 @@ function __gold_price_calculatorExtras(force){
     __gold_price_calculator_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__mode=snap.__mode;
     rec[rk]=res;
     rec.__tbScore=__gold_price_calculatorScore(__gold_price_calculatorFullResText());
     TBKit.history.record(rec);

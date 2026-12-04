@@ -614,8 +614,7 @@ function addToCompare() {
   compareList.push(data);
   // 会话内已有用户刚加入的车辆：首次进入对比页时不得再用 localStorage 覆盖。
   window.__roadTripCompareLoaded = true;
-  var __cmpSaved = true;
-  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) { __cmpSaved = false; }
+  var __cmpSaved = __roadTripSaveCompare();
   const __g11=compareList.length;document.getElementById('compareCount').textContent=(typeof __g11==='number'?(isFinite(__g11)?__g11:'—'):String(__g11).replace(/Infinity|NaN/g,'—'));
   if(__cmpSaved){
     ToolBox.showToast(i18nText() );
@@ -624,6 +623,15 @@ function addToCompare() {
   }
 }
 
+function __roadTripSaveCompare(){
+  try{
+    window.__tbStorageWriteFailed=false;
+    var payload=JSON.stringify(compareList);
+    localStorage.setItem(COMPARE_KEY,payload);
+    if(window.__tbStorageWriteFailed || localStorage.getItem(COMPARE_KEY)!==payload) return false;
+    return true;
+  }catch(e){ return false; }
+}
 function renderCompare() {
   const list = document.getElementById('compareList');
   // 仅首次进入对比页时从本地存储恢复；之后以会话内 compareList 为准，避免存储失败时刚加入的车辆"消失"
@@ -685,13 +693,13 @@ function renderCompare() {
 function updateCompareName(idx, name) {
   if (compareList[idx]) {
     compareList[idx].name = name;
-    try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) { notifyCompareSaveFailed(); }
+    if(!__roadTripSaveCompare()) notifyCompareSaveFailed();
   }
 }
 
 function removeCompare(idx) {
   compareList.splice(idx, 1);
-  try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareList)); } catch(e) { notifyCompareSaveFailed(); }
+  if(!__roadTripSaveCompare()) notifyCompareSaveFailed();
   renderCompare();
 }
 
