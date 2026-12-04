@@ -264,19 +264,22 @@ function calculate(){
   if(xs.length!==ys.length){const __h1='<p style="color:var(--danger)">'+__t('X 和 Y 数据个数必须相等','X and Y must have the same number of data points')+'</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ The result contains an invalid value; check whether the inputs are valid positive numbers.')+'</p>';return;}out.innerHTML=__h1;return;}
   const n=xs.length;
   // 按各列最大绝对值缩放求均值，避免大值直接求和上溢（1e308 量级）。
-  function __stableMean(a){
+  // 次正规数（如 5e-324）的均值乘回去会下溢，保留归一化均值用于偏差计算。
+  function __stableMeanInfo(a){
     let mx=0; for(let i=0;i<a.length;i++){const t=Math.abs(a[i]); if(t>mx) mx=t;}
-    if(mx===0) return 0;
+    if(mx===0) return {mean:0,norm:0,mx:0,tiny:false};
     let s=0; for(let i=0;i<a.length;i++) s+=a[i]/mx;
-    return (s/a.length)*mx;
+    const norm=s/a.length;
+    return {mean:norm*mx,norm:norm,mx:mx,tiny:mx<1e-300};
   }
-  const xMean=__stableMean(xs);
-  const yMean=__stableMean(ys);
+  const xInfo=__stableMeanInfo(xs), yInfo=__stableMeanInfo(ys);
+  const xMean=xInfo.mean, yMean=yInfo.mean;
   // 先求偏差并各自按最大绝对值缩放，再做无量纲平方和：
   // 避免 sxx·syy 在 x,y~1e100 时上溢为 Infinity、~1e-200 时下溢为 0。
   const dxs=[], dys=[]; let maxDx=0, maxDy=0;
   for(let i=0;i<n;i++){
-    const dx=xs[i]-xMean, dy=ys[i]-yMean;
+    const dx=xInfo.tiny ? xs[i]/xInfo.mx - xInfo.norm : xs[i]-xMean;
+    const dy=yInfo.tiny ? ys[i]/yInfo.mx - yInfo.norm : ys[i]-yMean;
     dxs.push(dx); dys.push(dy);
     if(Math.abs(dx)>maxDx) maxDx=Math.abs(dx);
     if(Math.abs(dy)>maxDy) maxDy=Math.abs(dy);
