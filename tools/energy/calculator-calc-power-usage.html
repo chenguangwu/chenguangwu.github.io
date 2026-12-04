@@ -209,8 +209,9 @@
 <script>
 var lastResult='';
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?NaN:v;}
-// 单价按输入精度展示（最多 4 位小数、去掉末尾 0），保证明细单价 × 档位电量可与费用逐项核对，不强制四舍五入到两位。
-function fmtPrice(x){if(!isFinite(x))return '—';var s=x.toFixed(4);s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+// 单价按输入精度展示（最多 8 位小数、去掉末尾 0），电费保留 2–6 位必要小数，保证明细单价 × 档位电量可与费用逐项复算。
+function fmtPrice(x){if(!isFinite(x))return '—';var s=x.toFixed(8);s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
+function fmtCost(x){if(!isFinite(x))return '—';var s=x.toFixed(6);s=s.replace(/0+$/,'').replace(/\.$/,'');if(s.indexOf('.')<0)s+='.00';else{var d=s.split('.')[1].length;if(d<2)s+='0'.repeat(2-d);}return s;}
 // 各档电量同样按输入精度展示（最多 4 位小数、去掉末尾 0），不取整；三档电量之和恒等于总电量（末段吸收差额）。
 function fmtKwh(x){if(!isFinite(x))return '—';var s=x.toFixed(4);s=s.replace(/0+$/,'').replace(/\.$/,'');return s;}
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
@@ -237,25 +238,25 @@ function calc(){
   if(usage<=t1){grade='第一档';cls='grade-excellent';}
   else if(usage<=t2){grade='第二档';cls='grade-good';}
   else{grade='第三档';cls='grade-fail';}
-  var avgText=hasUsage?avgPrice.toFixed(4)+' 元/kWh':'不适用（零用电，分母为 0）';
-  lastResult='月用电量：'+fmtKwh(usage)+' kWh\n总电费：'+total.toFixed(2)+' 元\n第一档：'+fmtKwh(tier1Usage)+' kWh × '+fmtPrice(p1)+' = '+cost1.toFixed(2)+' 元\n第二档：'+fmtKwh(tier2Usage)+' kWh × '+fmtPrice(p2)+' = '+cost2.toFixed(2)+' 元\n第三档：'+fmtKwh(tier3Usage)+' kWh × '+fmtPrice(p3)+' = '+cost3.toFixed(2)+' 元\n平均电价：'+avgText+'\n档位：'+grade;
+  var avgText=hasUsage?fmtPrice(avgPrice)+' 元/kWh':'不适用（零用电，分母为 0）';
+  lastResult='月用电量：'+fmtKwh(usage)+' kWh\n总电费：'+fmtCost(total)+' 元\n第一档：'+fmtKwh(tier1Usage)+' kWh × '+fmtPrice(p1)+' = '+fmtCost(cost1)+' 元\n第二档：'+fmtKwh(tier2Usage)+' kWh × '+fmtPrice(p2)+' = '+fmtCost(cost2)+' 元\n第三档：'+fmtKwh(tier3Usage)+' kWh × '+fmtPrice(p3)+' = '+fmtCost(cost3)+' 元\n平均电价：'+avgText+'\n档位：'+grade;
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+total.toFixed(2)+'</div><div class="label">总电费（元）</div></div>'+
+    '<div class="data-card"><div class="num">'+fmtCost(total)+'</div><div class="label">总电费（元）</div></div>'+
     '<div class="data-card"><div class="num">'+usage+'</div><div class="label">总用电量（kWh）</div></div>'+
-    '<div class="data-card"><div class="num">'+(hasUsage?avgPrice.toFixed(4):'不适用')+'</div><div class="label">平均电价（元/kWh）</div></div>'+
+    '<div class="data-card"><div class="num">'+(hasUsage?fmtPrice(avgPrice):'不适用')+'</div><div class="label">平均电价（元/kWh）</div></div>'+
     '</div>'+
     '<div style="margin-top:12px;text-align:center;"><span class="grade-tag '+cls+'" style="font-size:14px;padding:8px 20px;">'+grade+'</span></div>'+
     '<div style="margin-top:12px;">'+
     '<table style="width:100%;font-size:13px;border-collapse:collapse;">'+
     '<thead><tr style="border-bottom:2px solid var(--border-color);"><th style="text-align:left;padding:6px;">档位</th><th style="text-align:right;padding:6px;">用电量(kWh)</th><th style="text-align:right;padding:6px;">单价(元)</th><th style="text-align:right;padding:6px;">电费(元)</th></tr></thead>'+
     '<tbody>'+
-    '<tr style="border-bottom:1px solid var(--border-color);"><td style="padding:6px;">第一档</td><td style="text-align:right;padding:6px;">'+fmtKwh(tier1Usage)+'</td><td style="text-align:right;padding:6px;">'+fmtPrice(p1)+'</td><td style="text-align:right;padding:6px;">'+cost1.toFixed(2)+'</td></tr>'+
-    '<tr style="border-bottom:1px solid var(--border-color);"><td style="padding:6px;">第二档</td><td style="text-align:right;padding:6px;">'+fmtKwh(tier2Usage)+'</td><td style="text-align:right;padding:6px;">'+fmtPrice(p2)+'</td><td style="text-align:right;padding:6px;">'+cost2.toFixed(2)+'</td></tr>'+
-    '<tr style="font-weight:bold;"><td style="padding:6px;">第三档</td><td style="text-align:right;padding:6px;">'+fmtKwh(tier3Usage)+'</td><td style="text-align:right;padding:6px;">'+fmtPrice(p3)+'</td><td style="text-align:right;padding:6px;">'+cost3.toFixed(2)+'</td></tr>'+
+    '<tr style="border-bottom:1px solid var(--border-color);"><td style="padding:6px;">第一档</td><td style="text-align:right;padding:6px;">'+fmtKwh(tier1Usage)+'</td><td style="text-align:right;padding:6px;">'+fmtPrice(p1)+'</td><td style="text-align:right;padding:6px;">'+fmtCost(cost1)+'</td></tr>'+
+    '<tr style="border-bottom:1px solid var(--border-color);"><td style="padding:6px;">第二档</td><td style="text-align:right;padding:6px;">'+fmtKwh(tier2Usage)+'</td><td style="text-align:right;padding:6px;">'+fmtPrice(p2)+'</td><td style="text-align:right;padding:6px;">'+fmtCost(cost2)+'</td></tr>'+
+    '<tr style="font-weight:bold;"><td style="padding:6px;">第三档</td><td style="text-align:right;padding:6px;">'+fmtKwh(tier3Usage)+'</td><td style="text-align:right;padding:6px;">'+fmtPrice(p3)+'</td><td style="text-align:right;padding:6px;">'+fmtCost(cost3)+'</td></tr>'+
     '</tbody></table>'+
     '</div>'+
-    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">年电费估算：'+(total*12).toFixed(2)+' 元/年。'+((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())?'Assumption: the same monthly consumption and tiered tariff are repeated for 12 months; this tool does not model annual cumulative tier rules used in some regions, and the actual tiers and rates follow the tariff scheme you provide.':'按「每月用电量与各档电价与当前月份相同」重复 12 个月估算；未考虑部分地区按年度累计电量进入阶梯的规则，实际分档与单价以当地政策和所填电价方案为准。')+' 减少第三档用电可有效降低电费支出。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  saveHistory('电费 '+total.toFixed(2)+' 元（'+grade+'）', {usage:usage,tier1:t1,tier2:t2,price1:p1,price2:p2,price3:p3});
+    '<p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">年电费估算：'+fmtCost(total*12)+' 元/年。'+((typeof TBKit!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn())?'Assumption: the same monthly consumption and tiered tariff are repeated for 12 months; this tool does not model annual cumulative tier rules used in some regions, and the actual tiers and rates follow the tariff scheme you provide.':'按「每月用电量与各档电价与当前月份相同」重复 12 个月估算；未考虑部分地区按年度累计电量进入阶梯的规则，实际分档与单价以当地政策和所填电价方案为准。')+' 减少第三档用电可有效降低电费支出。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  saveHistory('电费 '+fmtCost(total)+' 元（'+grade+'）', {usage:usage,tier1:t1,tier2:t2,price1:p1,price2:p2,price3:p3});
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
