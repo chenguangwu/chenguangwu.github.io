@@ -266,17 +266,41 @@ function gcdBig(a,b){
 }
 // 先除后乘，且全程 BigInt：多值乘积超过 MAX_SAFE_INTEGER 时仍精确。
 function lcmBig(a,b){ const g=gcdBig(a,b); return g===0n?0n:(a<0n?-a:a)/g*b; }
-// 严格整数解析：拒绝小数/非有限/超出安全整数范围，不再 parseInt 静默截断。
+// 严格整数解析：先用十进制/科学计数法字符串精确还原为 BigInt，再判安全整数；
+// 不经过 Number，避免 10000000000000001e-16 被舍入成 1 后误通过。
+function __lcmExactInt(t){
+  const s=String(t==null?'':t).trim();
+  if(!s||s.indexOf('.')>=0) return null;
+  const m=/^([+-]?)(\d+)(?:[eE]([+-]?\d+))?$/.exec(s);
+  if(!m) return null;
+  const sign=m[1]==='-'?-1n:1n;
+  const digits=m[2].replace(/^0+(?=\d)/,'');
+  const exp=m[3]?Number(m[3]):0;
+  if(!Number.isInteger(exp)||Math.abs(exp)>1000) return null;
+  if(digits==='0') return 0n;
+  let v;
+  if(exp>=0){
+    if(exp>20) return null;
+    v=BigInt(digits)*10n**BigInt(exp);
+  }else{
+    const k=-exp;
+    if(k>=digits.length) return null;
+    const cut=digits.length-k;
+    if(!/^0*$/.test(digits.slice(cut))) return null;
+    v=BigInt(digits.slice(0,cut)||'0');
+  }
+  return v*sign;
+}
 function parseNums(str){
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const toks=str.split(/[,\s;]+/).map(s=>s.trim()).filter(s=>s);
   const nums=[];
   for(const t of toks){
-    if(t.indexOf('.')>=0) return {nums:[],error:en?'Please enter integers (decimals are rejected; scientific notation is parsed as its actual integer value)':'请输入整数（小数将被拒绝，科学计数法按实际整数值解析）'};
-    const v=Number(t);
-    if(!isFinite(v)||!Number.isInteger(v)) return {nums:[],error:en?'Please enter integers (decimals are rejected; scientific notation is parsed as its actual integer value)':'请输入整数（小数将被拒绝，科学计数法按实际整数值解析）'};
-    if(Math.abs(v)>Number.MAX_SAFE_INTEGER) return {nums:[],error:en?'Value exceeds the safe integer range (±'+Number.MAX_SAFE_INTEGER+'); exact calculation is unavailable.':'数值超出安全整数范围（±'+Number.MAX_SAFE_INTEGER+'），无法精确计算'};
-    nums.push(v);
+    const v=__lcmExactInt(t);
+    if(v===null||v<-9007199254740991n||v>9007199254740991n){
+      return {nums:[],error:en?'Please enter exact integers (decimals and non-integer scientific notation are rejected; values outside ±'+Number.MAX_SAFE_INTEGER+' cannot be calculated exactly)':'请输入整数（小数及非整数科学计数法将被拒绝；超出 ±'+Number.MAX_SAFE_INTEGER+' 无法精确计算）'};
+    }
+    nums.push(Number(v));
   }
   return {nums:nums,error:''};
 }
