@@ -2232,7 +2232,7 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/pain-nrs",
-    clicks: ["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){},clear:function(){}}};selectPain(5);var before=__cap.length;__nrsReplay(5);var after=__cap.length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(before===1&&after===1&&h.indexOf('function __nrsReplay')>=0&&h.indexOf('__nrsReplay(s,rec)')>=0&&h.indexOf('function __nrsExtras')>=0);document.getElementById('result').innerHTML+='<div>N35REPLAY '+((ok)?'OK':'BAD b='+before+' a='+after)+'</div>';"],
+    clicks: ["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){},clear:function(){}}};selectPain(5);var before=__cap.length;__nrsReplay(5);var after=__cap.length;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/pain-nrs.html','utf8');var ok=(before===1&&after===1&&h.indexOf('function __nrsReplay')>=0&&h.indexOf('__nrsReplay(s, meta || rec)')>=0&&h.indexOf('function __nrsExtras')>=0);document.getElementById('result').innerHTML+='<div>N35REPLAY '+((ok)?'OK':'BAD b='+before+' a='+after)+'</div>';"],
     expect: ["N35REPLAY OK"],
     ref: "第10批·卡3：历史回放只恢复显示、不写新记录。真实评估 selectPain(5) 经 extras 链写 1 条；__nrsReplay(5) 走 __np0 直绘 + __emrData，不再 record，cap 仍为 1。源码守卫：回放回调绑定 __nrsReplay，独立于 __nrsExtras 的 record 链。"
   },
