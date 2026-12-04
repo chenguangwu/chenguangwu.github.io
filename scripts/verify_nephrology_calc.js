@@ -86,7 +86,7 @@ const CASES = [
     "fromDose": "60"
   },
   "expect": [
-    "60.0mg"
+    "60 × (40/40) = 60mg"
   ],
   "ref": "auto-restore"
 },
@@ -415,6 +415,12 @@ const CASES = [
   "inputs": { "fromDose": "1", "fromDrug": "furosemide", "toDrug": "bumetanide" },
   "expect": [ "0.0250 mg" ],
   "ref": "呋塞米 1 mg → 布美他尼 1/40=0.025 mg；旧 toFixed(1) 显示 0.0 mg 掩盖非零小剂量，动态精度保留 4 位有效数字。默认 40 mg 兑托拉塞米 ⇒ 不含 0.0250。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": { "fromDose": "1.234", "fromDrug": "furosemide", "toDrug": "torasemide" },
+  "expect": [ "1.234 × (40/40) = 1.234mg", "1.234 × (20/40) = 0.617mg" ],
+  "ref": "换算过程必须使用未舍入中间值，算式左右相等；旧版显示 1.2 × … = 0.617，过程与结果不一致。"
 },
 {
   "slug": "nephrology/ckd-staging",
