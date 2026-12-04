@@ -300,14 +300,36 @@ function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').rep
 function copyOut(){var v=document.getElementById('output').value;if(!v){if(ToolBox.showToast)ToolBox.showToast(i18nText());return;}ToolBox.copyText(v);if(ToolBox.showToast)ToolBox.showToast(i18nText());}
 var OB_EN=/(?:^|[?&])lang=en/i.test(location.search);
 // 按用户可见字符簇（grapheme cluster）切分：保留组合附加符号与 ZWJ 表情整体；
-// 不支持 Intl.Segmenter 的环境回退到码点数组。
+// 不支持 Intl.Segmenter 的环境用本地字符簇规则回退，不退化为码点反转。
+function __segFallback(text){
+  var chars=Array.from(text), out=[], i=0, len=chars.length;
+  function cp(ch){return ch.codePointAt(0);}
+  function isExtend(c){
+    return (c>=0x0300&&c<=0x036F)||(c>=0x1AB0&&c<=0x1AFF)||(c>=0x1DC0&&c<=0x1DFF)||
+      (c>=0x20D0&&c<=0x20FF)||(c>=0xFE00&&c<=0xFE0F)||(c>=0xFE20&&c<=0xFE2F)||
+      (c>=0x1F3FB&&c<=0x1F3FF)||(c>=0xE0100&&c<=0xE01EF);
+  }
+  function isRI(c){return c>=0x1F1E6&&c<=0x1F1FF;}
+  while(i<len){
+    var cluster=chars[i++];
+    if(isRI(cp(cluster))&&i<len&&isRI(cp(chars[i]))) cluster+=chars[i++]; // 国旗为两个区域指示符
+    while(i<len){
+      var nxt=chars[i], c=cp(nxt);
+      if(isExtend(c)){cluster+=nxt;i++;continue;}
+      if(nxt==='\u200D'){cluster+=nxt;i++;if(i<len){cluster+=chars[i++];}continue;} // ZWJ 连接下一个基字符
+      break;
+    }
+    out.push(cluster);
+  }
+  return out;
+}
 function __segClusters(text){
   try{
     if(typeof Intl!=='undefined'&&Intl.Segmenter){
       return Array.from(new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(text),function(x){return x.segment;});
     }
   }catch(e){}
-  return Array.from(text);
+  return __segFallback(text);
 }
 function obfuscate(){
   var text=document.getElementById('input').value;
