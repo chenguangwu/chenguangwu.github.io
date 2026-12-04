@@ -378,7 +378,7 @@ function p1Batch61To100StaticChecks() {
   const patEn = JSON.parse(rd("i18n/tools/en/design/pattern-generator.json"));
   return [
     { name: "P1b SVG→PNG 复制回退使用入参快照防清空/取新", ok: /var snapshot=lastDataURL;/.test(stp) && /__stpFallbackCopy\(snapshot\)/.test(stp) },
-    { name: "P1b SVG预览 屏蔽注释并接受命名空间前缀根", ok: sv.includes("var masked=src.replace(/<!--[\\s\\S]*?-->/g,function(m){return m.replace(/./g,' ');})") && /rootName!=='svg'/.test(sv) },
+    { name: "P1b SVG预览 屏蔽注释并接受命名空间前缀根", ok: sv.includes("var masked=src.replace(/<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<!--") && /rootName!=='svg'/.test(sv) },
     { name: "P1b DPI 密度历史与快照校验观看距离为正", ok: /__dpiPos\(\+item\.viewDist\)/.test(dpi) && /num\(snap\.viewDist3\)/.test(dpi) },
     { name: "P1b 旋转器预设按数值匹配容忍 90.0/90", ok: /rawOk&&Number\(o\.value\)===rawNum/.test(rot) },
     { name: "P1b 转换器无效值守卫排除用户文件名片段", ok: /__guardText/.test(ifc) && /replace\(\/<div class="file-name">/.test(ifc) },
