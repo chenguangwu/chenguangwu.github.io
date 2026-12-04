@@ -620,9 +620,7 @@ var __MV_SCEN=[
 function __mvApply(i){
   var p=__MV_SCEN[i];
   if(!p) return;
-  // 与手写预设一致：套用顶部场景预设前先捕获两侧草稿并建撤销快照，避免覆盖未保存的自定义尺寸。
-  captureDims('from'); captureDims('to');
-  __mvPresetUndo={shapes:{from:shapes.from,to:shapes.to},draft:JSON.parse(JSON.stringify(shapeDraft)),heights:JSON.parse(JSON.stringify(heightDraft))};
+  // 草稿与撤销快照已由捕获阶段监听器在共享组件写值前完成，这里只负责切换形状/回填预设。
   ['from','to'].forEach(function(side){
     shapes[side]=p[side].shape;
     var box=document.getElementById(side+'Shapes');
@@ -650,6 +648,18 @@ function __mvPresetsInit(){
   host.setAttribute('data-mv-ready','1');
   TBKit.preset.bar(host,__MV_SCEN,function(){});
   var btns=host.querySelectorAll('.tbk-preset-btn');
+  // 捕获阶段先保存两侧草稿：共享 preset.bar 的冒泡监听会先写入 values，
+  // 若等到 __mvApply 再 capture，用户自定义尺寸已被覆盖，撤销快照无法恢复。
+  host.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('.tbk-preset-btn'):null;
+    if(!t||!host.contains(t))return;
+    var idx=Array.prototype.indexOf.call(btns,t);
+    if(idx<0||!__MV_SCEN[idx])return;
+    try{
+      captureDims('from'); captureDims('to');
+      __mvPresetUndo={shapes:{from:shapes.from,to:shapes.to},draft:JSON.parse(JSON.stringify(shapeDraft)),heights:JSON.parse(JSON.stringify(heightDraft))};
+    }catch(err){}
+  },true);
   for(var i=0;i<btns.length&&i<__MV_SCEN.length;i++){
     (function(idx){btns[idx].addEventListener('click',function(){try{__mvApply(idx);}catch(e){}});})(i);
   }
