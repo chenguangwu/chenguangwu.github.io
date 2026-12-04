@@ -447,7 +447,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __anagram_game_last=0,__anagram_game_skip=false;
+var __anagram_game_last=0,__anagram_game_timer=null,__anagram_game_skip=false;
 function __anagram_gameSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -481,10 +481,12 @@ function __anagram_gameTime(t){
 function __anagram_gameRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var extraHead=[en?'Puzzle':'题目',en?'Found words':'已找词',en?'Score':'得分'];
+        var head=[en?'Time':'时间'].concat(keys).concat(extraHead).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
             var row=[__anagram_gameTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            row.push(it.d.puzzle==null?'':it.d.puzzle,it.d.found==null?'':it.d.found,it.d.score==null?'':it.d.score);
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
@@ -518,7 +520,7 @@ function __anagram_gameRender(keys,rk,en){
         }
     }catch(e3){}
 }
-function __anagram_gameExtras(){
+function __anagram_gameExtras(force){
     if (typeof TBKit === 'undefined') return;
     if (__anagram_game_skip) return;
     var snap=__anagram_gameSnap();
@@ -532,7 +534,12 @@ function __anagram_gameExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__anagram_game_last<1000) return;
+    if(!force && now-__anagram_game_last<1000){
+        clearTimeout(__anagram_game_timer);
+        __anagram_game_timer=setTimeout(function(){ __anagram_gameExtras(true); },1000-(now-__anagram_game_last));
+        return;
+    }
+    clearTimeout(__anagram_game_timer); __anagram_game_timer=null;
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
