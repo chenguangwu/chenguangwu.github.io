@@ -625,16 +625,39 @@ function __fridge_power_estimatorExtras(){
     __fridge_power_estimatorRender(keys,rk,en);
 }
 function __fridge_power_estimatorExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#fridge_power_estimatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__fridge_power_estimatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __fridge_power_estimatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#fridge_power_estimatorTable','fridge-power-estimator.csv'); } catch(e){}
+    // 导出「当前有效计算明细」，不再把最近十条历史表当成本次结果导出
+    var en=false;try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+    var result=document.getElementById('result');
+    if(!result||!result.innerText.trim()||/^⚠/.test(result.innerText.trim())){
+        if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'No valid calculation result to export':'没有可导出的有效计算结果','warning');
+        return;
+    }
+    var vol=String(document.getElementById('volume').value).trim();
+    var eff=document.getElementById('efficiency').value;
+    var temp=String(document.getElementById('envTemp').value).trim();
+    var price=String(document.getElementById('elecPrice').value).trim();
+    var measured=String(document.getElementById('measuredKwh').value).trim();
+    var stats=result.querySelectorAll('.stat-card .val');
+    if(stats.length<4){if(typeof ToolBox!=='undefined'&&ToolBox.showToast)ToolBox.showToast(en?'No valid calculation result to export':'没有可导出的有效计算结果','warning');return;}
+    var day=stats[0].textContent, year=stats[1].textContent, cost=stats[2].textContent.replace(/^¥/,''), month=stats[3].textContent.replace(/^¥/,'');
+    var q=function(v){return '"'+String(v).replace(/"/g,'""')+'"';};
+    var rows=[
+        [(en?'Item':'项目'),(en?'Value':'数值'),(en?'Unit / note':'单位/说明')],
+        [(en?'Volume':'容积'),vol,'L'],
+        [(en?'Efficiency level':'能效等级'),eff,en?'Level':'级'],
+        [(en?'Ambient temperature':'环境温度'),temp,en?'°C':'℃'],
+        [(en?'Electricity price':'电价'),price,en?'CNY/kWh':'元/kWh'],
+        [(en?'Door-opening frequency factor':'开门频率系数'),String(currentFreq),en?'1 = normal':'1 = 正常'],
+        [(en?'Labeled / measured daily use':'标签/实测日耗电'),measured||(en?'blank (model estimate)':'留空（按模型估算）'),'kWh/'+(en?'day':'天')],
+        [(en?'Daily consumption':'日耗电'),day,'kWh/'+(en?'day':'天')],
+        [(en?'Annual consumption':'年耗电'),year,'kWh/'+(en?'year':'年')],
+        [(en?'Annual cost':'年电费'),cost,en?'CNY/year':'元/年'],
+        [(en?'Average monthly cost':'月均电费'),month,en?'CNY/month':'元/月'],
+        [(en?'Model':'计算口径'),en?'0.26 kWh per 100 L per day × efficiency × temperature × door factor; measured value takes priority':'每100L每天0.26kWh×能效×温度×开门系数；有实测/铭牌值时优先采用','']
+    ];
+    var csv='\ufeff'+rows.map(function(r){return r.map(q).join(',');}).join('\r\n');
+    if(typeof downloadText==='function') downloadText('fridge-power-estimator-detail.csv',csv,'text/csv;charset=utf-8');
+    else {var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='fridge-power-estimator-detail.csv';a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},1000);}
 }
 function __fridge_power_estimatorPresets(){
     if (typeof TBKit === 'undefined') return;
