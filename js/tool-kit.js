@@ -1352,7 +1352,7 @@
             if (window.ToolBox && ToolBox.showToast) ToolBox.showToast(isEn() ? 'Older record has no empty-field snapshot; page inputs were cleared before restore' : '该历史记录版本较旧，恢复前已清空本页输入', 'info');
           } catch (e3) {}
         }
-        if (typeof onPick === 'function') { try { onPick(d); } catch (e) {} }
+        if (typeof onPick === 'function') { try { onPick(d, it); } catch (e) {} }
       });
       li.appendChild(btn);
       ul.appendChild(li);
