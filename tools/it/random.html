@@ -400,10 +400,11 @@ function showRandomError(msg) {
 
 function __decimalGridBounds(min, max, scale) {
   var lo = Math.ceil(min * scale - 1e-7), hi = Math.floor(max * scale + 1e-7);
-  // 剔除越界网格点：换算后的网格值必须落在用户闭区间内（留 1e-12 浮点余量），
-  // 避免容差把区间外的网格点（如 0.00000000000001 区间内最近的 0）纳入抽样。
-  while (lo <= hi && lo / scale < min - 1e-12) lo++;
-  while (lo <= hi && hi / scale > max + 1e-12) hi--;
+  // 剔除越界网格点：换算后的网格值必须落在用户闭区间内。容差按数值量级取机器精度，
+  // 不能用固定 1e-12——否则 1e-14 这样的极小正区间会把区间外的 0 误判为可用网格点。
+  var __tol = Number.EPSILON * Math.max(1, Math.abs(min), Math.abs(max)) * 4;
+  while (lo <= hi && lo / scale < min - __tol) lo++;
+  while (lo <= hi && hi / scale > max + __tol) hi--;
   return { lo: lo, hi: hi };
 }
 function generateRandom(min, max, isInteger) {
