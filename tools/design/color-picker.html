@@ -494,9 +494,11 @@ function update(){
   if(document.activeElement?.id !== 'bInput') document.getElementById('bInput').value = b;
   if(document.activeElement?.id !== 'nativeColor') document.getElementById('nativeColor').value = hex;
 
-  // 指针
-  document.getElementById('svPointer').style.left = s + '%';
-  document.getElementById('svPointer').style.top = (100 - v) + '%';
+  // 指针与无障碍值优先用缓存的原始 HSV：HSL 整数化在纯黑/纯白处会丢饱和度，
+  // 若再从 RGB 反算，键盘刚调出的 S 会被立即抹回 0，且 aria 无法公布当前值。
+  const dispHSV = state.sv || {s:s, v:v};
+  document.getElementById('svPointer').style.left = dispHSV.s + '%';
+  document.getElementById('svPointer').style.top = (100 - dispHSV.v) + '%';
   document.getElementById('huePointer').style.left = (state.h / 360 * 100) + '%';
   document.getElementById('alphaPointer').style.left = (state.a * 100) + '%';
   document.getElementById('alphaSlider').style.color = hex;
@@ -506,11 +508,9 @@ function update(){
   document.getElementById('alphaSlider').setAttribute('aria-valuetext', Math.round(state.a * 100) + '%');
   const alphaInput = document.getElementById('alphaInput');
   if(alphaInput && document.activeElement !== alphaInput) alphaInput.value = String(Math.round(state.a * 100));
-  const hsvV = state.l + state.s * Math.min(state.l, 100 - state.l) / 100;
-  const hsvS = hsvV <= 0 ? 0 : 200 * (1 - state.l / hsvV);
   const sv = document.getElementById('svPicker');
-  sv.setAttribute('aria-valuenow', String(Math.round(hsvV)));
-  sv.setAttribute('aria-valuetext', 'S ' + Math.round(hsvS) + '%, V ' + Math.round(hsvV) + '%');
+  sv.setAttribute('aria-valuenow', String(Math.round(dispHSV.v)));
+  sv.setAttribute('aria-valuetext', 'S ' + Math.round(dispHSV.s) + '%, V ' + Math.round(dispHSV.v) + '%');
 
   // 格式列表
   const formats = [
@@ -1045,6 +1045,8 @@ function __colorPickerRestoreState(rec){
   }
   var av=num(rec.alphaInput);
   if(Number.isFinite(av)) state.a=Math.max(0,Math.min(1,av/100));
+  // 回填其他颜色后必须清除 HSV 缓存，否则方向键仍按上一条记录的 S/V 步进
+  state.sv=null;
 }
 function __color_pickerRender(keys,rk,en){
     try{
