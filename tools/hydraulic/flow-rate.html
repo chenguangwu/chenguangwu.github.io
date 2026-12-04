@@ -299,28 +299,31 @@ function fmtFlow(q){
   return fmt(q*3600,2)+' m³/h';
 }
 function __flowRateClear(msg){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   window._lastResult=null;
   ['resQ','resV','resA','resRe','resFormula','formulaText','formulaDetail'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='—';});
-  document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(msg||'输入无效，已清除旧结果；0 不视为合法管径/流速。')+'</p>';
+  document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(msg||(en?'Invalid input; previous results cleared. 0 is not treated as a valid pipe diameter/velocity.':'输入无效，已清除旧结果；0 不视为合法管径/流速。'))+'</p>';
   var t=document.getElementById('flow_rateTable');if(t)t.innerHTML='';
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var Q=0,A=0,v=0,Re=0,detail='',formula='',formulaD='';
   if(calcMode==='pipe'){
     var D=parseFloat(document.getElementById('pipeD').value)/1000;
     v=parseFloat(document.getElementById('pipeV').value);
-    if(!isFinite(D)||!isFinite(v)||D<=0||v<=0){__flowRateClear('管道内径 D 与流速 v 须为大于 0 的有限数值；清空或 0 不会沿用旧结果。');return;}
+    if(!isFinite(D)||!isFinite(v)||D<=0||v<=0){__flowRateClear(en?'Pipe inner diameter D and velocity v must be finite numbers greater than 0; empty or 0 does not keep the old result.':'管道内径 D 与流速 v 须为大于 0 的有限数值；清空或 0 不会沿用旧结果。');return;}
     A=Math.PI*D*D/4;
     Q=A*v;
     var nu=1.004e-6;
     Re=v*D/nu;
     formula='Q = A × v , A = π·D²/4';
-    formulaD='管道内径 D='+fmt(D*1000,1)+' mm，A='+fmt(A,4)+' m²，v='+fmt(v,2)+' m/s';
-    detail='<p><strong>过水面积 A：</strong>'+fmt(A,4)+' m² ('+fmt(A*10000,2)+' cm²)</p>'+
-      '<p><strong>流速 v：</strong>'+fmt(v,3)+' m/s</p>'+
-      '<p><strong>体积流量 Q：</strong>'+fmtFlow(Q)+'</p>'+
-      '<p><strong>雷诺数 Re：</strong>'+fmt(Re,0)+' ('+(Re<2300?'层流':Re<4000?'过渡流':'湍流')+')</p>'+
-      '<p><strong>小时水量：</strong>'+fmt(Q*3600,2)+' m³/h</p>';
+    formulaD=en?'Pipe inner diameter D='+fmt(D*1000,1)+' mm, A='+fmt(A,4)+' m², v='+fmt(v,2)+' m/s'
+      :'管道内径 D='+fmt(D*1000,1)+' mm，A='+fmt(A,4)+' m²，v='+fmt(v,2)+' m/s';
+    detail='<p><strong>'+(en?'Cross-sectional area A':'过水面积 A')+'：</strong>'+fmt(A,4)+' m² ('+fmt(A*10000,2)+' cm²)</p>'+
+      '<p><strong>'+(en?'Velocity v':'流速 v')+'：</strong>'+fmt(v,3)+' m/s</p>'+
+      '<p><strong>'+(en?'Volumetric flow Q':'体积流量 Q')+'：</strong>'+fmtFlow(Q)+'</p>'+
+      '<p><strong>'+(en?'Reynolds number Re':'雷诺数 Re')+'：</strong>'+fmt(Re,0)+' ('+(Re<2300?(en?'Laminar':'层流'):Re<4000?(en?'Transitional':'过渡流'):(en?'Turbulent':'湍流'))+')</p>'+
+      '<p><strong>'+(en?'Hourly volume':'小时水量')+'：</strong>'+fmt(Q*3600,2)+' m³/h</p>';
   }else{
     var b=parseFloat(document.getElementById('chB').value);
     var h=parseFloat(document.getElementById('chH').value);
@@ -328,7 +331,7 @@ function calc(){
     var n=parseFloat(document.getElementById('chN').value);
     var i=parseFloat(document.getElementById('chI').value);
     var m=parseFloat(document.getElementById('chM').value);
-    if(!isFinite(b)||!isFinite(h)||!isFinite(m)||!isFinite(n)||!isFinite(i)||b<=0||h<=0||m<0||n<=0||i<=0){__flowRateClear('明渠底宽、水深、糙率、底坡须大于 0，边坡系数 m 须 ≥0；无效输入已清除旧结果。');return;}
+    if(!isFinite(b)||!isFinite(h)||!isFinite(m)||!isFinite(n)||!isFinite(i)||b<=0||h<=0||m<0||n<=0||i<=0){__flowRateClear(en?'Channel bottom width, water depth, roughness n and bed slope i must be greater than 0, side slope coefficient m must be ≥0; previous results cleared for invalid input.':'明渠底宽、水深、糙率、底坡须大于 0，边坡系数 m 须 ≥0；无效输入已清除旧结果。');return;}
     A=(b+m*h)*h;
     var P=b+2*h*Math.sqrt(1+m*m);
     var R=A/P;
@@ -336,13 +339,14 @@ function calc(){
     Q=A*v;
     Re=v*4*R/1.004e-6;
     formula='Q = (1/n)·A·R^(2/3)·i^(1/2)';
-    formulaD='梯形明渠：A=(b+m·h)·h='+fmt(A,3)+' m²，湿周 P='+fmt(P,3)+' m，水力半径 R='+fmt(R,4)+' m';
-    detail='<p><strong>过水面积 A：</strong>'+fmt(A,4)+' m²</p>'+
-      '<p><strong>湿周 P：</strong>'+fmt(P,4)+' m</p>'+
-      '<p><strong>水力半径 R：</strong>'+fmt(R,4)+' m</p>'+
-      '<p><strong>流速 v：</strong>'+fmt(v,3)+' m/s</p>'+
-      '<p><strong>流量 Q：</strong>'+fmtFlow(Q)+'</p>'+
-      '<p><strong>小时水量：</strong>'+fmt(Q*3600,2)+' m³/h</p>';
+    formulaD=en?'Trapezoidal channel: A=(b+m·h)·h='+fmt(A,3)+' m², wetted perimeter P='+fmt(P,3)+' m, hydraulic radius R='+fmt(R,4)+' m'
+      :'梯形明渠：A=(b+m·h)·h='+fmt(A,3)+' m²，湿周 P='+fmt(P,3)+' m，水力半径 R='+fmt(R,4)+' m';
+    detail='<p><strong>'+(en?'Cross-sectional area A':'过水面积 A')+'：</strong>'+fmt(A,4)+' m²</p>'+
+      '<p><strong>'+(en?'Wetted perimeter P':'湿周 P')+'：</strong>'+fmt(P,4)+' m</p>'+
+      '<p><strong>'+(en?'Hydraulic radius R':'水力半径 R')+'：</strong>'+fmt(R,4)+' m</p>'+
+      '<p><strong>'+(en?'Velocity v':'流速 v')+'：</strong>'+fmt(v,3)+' m/s</p>'+
+      '<p><strong>'+(en?'Flow Q':'流量 Q')+'：</strong>'+fmtFlow(Q)+'</p>'+
+      '<p><strong>'+(en?'Hourly volume':'小时水量')+'：</strong>'+fmt(Q*3600,2)+' m³/h</p>';
   }
   const __g1=fmtFlow(Q);document.getElementById('resQ').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=fmt(A,4)+' m²';document.getElementById('resA').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -356,8 +360,10 @@ function calc(){
 function copyResult(){
   if(!window._lastResult){ToolBox.showToast(i18nText(),'warning');return;}
   var r=window._lastResult;
-  var text='流量计算结果 ('+(r.mode==='pipe'?'管道':'明渠')+')：\n流量 Q: '+fmtFlow(r.Q)+'\n过水面积 A: '+fmt(r.A,4)+' m²\n流速 v: '+fmt(r.v,3)+' m/s';
-  if(r.Re>0)text+='\n雷诺数 Re: '+fmt(r.Re,0);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var text=en?'Flow result ('+(r.mode==='pipe'?'Pipe':'Channel')+'):\nFlow Q: '+fmtFlow(r.Q)+'\nCross-sectional area A: '+fmt(r.A,4)+' m²\nVelocity v: '+fmt(r.v,3)+' m/s'
+    :'流量计算结果 ('+(r.mode==='pipe'?'管道':'明渠')+')：\n流量 Q: '+fmtFlow(r.Q)+'\n过水面积 A: '+fmt(r.A,4)+' m²\n流速 v: '+fmt(r.v,3)+' m/s';
+  if(r.Re>0)text+=(en?'\nReynolds number Re: ':'\n雷诺数 Re: ')+fmt(r.Re,0);
   ToolBox.copyText(text);
 }
 function resetForm(){

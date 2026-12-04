@@ -293,13 +293,14 @@
 </div>
 <script>
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const w = parseFloat(document.getElementById('boneWidth').value);
   const h = parseFloat(document.getElementById('boneHeight').value);
   const pos = document.getElementById('position').value;
   const bt = parseInt(document.getElementById('boneType').value);
 
   if (pos === '' || document.getElementById('boneType').value === '' || isNaN(w) || isNaN(h) || w <= 0 || h <= 0) {
-    document.getElementById('result').innerHTML = '<div class="tip-box tip-info tb-guard">请选择缺牙区位置与骨质分类，并填写可用骨宽度与骨高度。</div>';
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-info tb-guard">'+(en?'Select the missing-tooth site and bone quality class, and enter the available bone width and height.':'请选择缺牙区位置与骨质分类，并填写可用骨宽度与骨高度。')+'</div>';
     return;
   }
 
@@ -339,49 +340,53 @@ function calc() {
   if (recLength === null && validLengths.length) recLength = validLengths[validLengths.length - 1];
 
   // 骨宽/骨高评价
-  let widthMsg, widthColor, heightMsg, heightColor;
-  if (w < 5.5) { widthMsg = '骨宽度不足（&lt;5.5mm），需骨增量（GBR/劈开）'; widthColor = '#f44336'; }
-  else if (w < 6.5) { widthMsg = '骨宽度临界，可选窄径种植体或考虑骨增量'; widthColor = '#92400E'; }
-  else { widthMsg = '骨宽度充足'; widthColor = '#4caf50'; }
+  let widthMsg, widthMsgEn, widthColor, heightMsg, heightMsgEn, heightColor;
+  if (w < 5.5) { widthMsg = '骨宽度不足（&lt;5.5mm），需骨增量（GBR/劈开）'; widthMsgEn = 'Insufficient bone width (&lt;5.5 mm); bone augmentation (GBR/splitting) needed'; widthColor = '#f44336'; }
+  else if (w < 6.5) { widthMsg = '骨宽度临界，可选窄径种植体或考虑骨增量'; widthMsgEn = 'Borderline bone width; consider narrow-diameter implants or bone augmentation'; widthColor = '#92400E'; }
+  else { widthMsg = '骨宽度充足'; widthMsgEn = 'Adequate bone width'; widthColor = '#4caf50'; }
 
-  if (h < 6) { heightMsg = '骨高度严重不足，需上颌窦提升/骨增量'; heightColor = '#f44336'; }
-  else if (h < 8) { heightMsg = '骨高度不足，需短种植体或骨增量'; heightColor = '#92400E'; }
-  else { heightMsg = '骨高度充足'; heightColor = '#4caf50'; }
+  if (h < 6) { heightMsg = '骨高度严重不足，需上颌窦提升/骨增量'; heightMsgEn = 'Severely insufficient bone height; sinus lift or bone augmentation needed'; heightColor = '#f44336'; }
+  else if (h < 8) { heightMsg = '骨高度不足，需短种植体或骨增量'; heightMsgEn = 'Insufficient bone height; short implants or bone augmentation needed'; heightColor = '#92400E'; }
+  else { heightMsg = '骨高度充足'; heightMsgEn = 'Adequate bone height'; heightColor = '#4caf50'; }
 
   const boneTypeNames = { 1: 'D1 致密骨（备洞注意冷却防过热）', 2: 'D2 较致密（理想骨质）', 3: 'D3 疏松（建议粗螺纹/渐进螺纹）', 4: 'D4 极疏松（需骨挤压/欠备洞）' };
+  const boneTypeNamesEn = { 1: 'D1 Dense bone (cool while drilling to prevent overheating)', 2: 'D2 Moderately dense (ideal bone)', 3: 'D3 Trabecular (coarse/progressive threads recommended)', 4: 'D4 Very trabecular (bone condensation/underdrilling needed)' };
 
-  let feasibility, feasColor, advice;
+  let feasibility, feasibilityEn, feasColor, advice, adviceEn;
   if (recDiameter && recLength) {
-    feasibility = '可行常规种植'; feasColor = '#4caf50';
+    feasibility = '可行常规种植'; feasibilityEn = 'Conventional implant feasible'; feasColor = '#4caf50';
     advice = `推荐种植体：直径 ${recDiameter}mm × 长度 ${recLength}mm。`;
-    if (recDiameter < (pos === 'molar' ? 4.1 : 3.5)) advice += ' 注意咬合力承载，必要时增加长度或数量。';
+    adviceEn = `Recommended implant: diameter ${recDiameter} mm × length ${recLength} mm.`;
+    if (recDiameter < (pos === 'molar' ? 4.1 : 3.5)) { advice += ' 注意咬合力承载，必要时增加长度或数量。'; adviceEn += ' Watch occlusal load; increase implant length or number if needed.'; }
   } else if (recDiameter || recLength) {
-    feasibility = '需评估骨增量'; feasColor = '#92400E';
+    feasibility = '需评估骨增量'; feasibilityEn = 'Bone augmentation evaluation needed'; feasColor = '#92400E';
     advice = '骨量部分不足，建议联合骨增量手术（GBR/上颌窦提升）后再种植。';
+    adviceEn = 'Bone volume is partially insufficient; consider combined augmentation (GBR/sinus lift) before implant placement.';
   } else {
-    feasibility = '需骨增量后种植'; feasColor = '#f44336';
+    feasibility = '需骨增量后种植'; feasibilityEn = 'Implant after bone augmentation'; feasColor = '#f44336';
     advice = '骨量严重不足，必须先行骨增量手术，否则考虑短种植体/倾斜种植/穿颧种植等方案。';
+    adviceEn = 'Bone volume is severely insufficient; augmentation surgery is mandatory, otherwise consider short/tilted/zygomatic implants.';
   }
 
   const __g2=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val" style="color:${widthColor};">${w.toFixed(1)}</div><div class="lbl">可用骨宽度 (mm)</div></div>
-      <div class="stat-card"><div class="val" style="color:${heightColor};">${h.toFixed(1)}</div><div class="lbl">可用骨高度 (mm)</div></div>
-      <div class="stat-card"><div class="val">${maxDiameter.toFixed(1)}</div><div class="lbl">最大可用直径 (mm)</div></div>
-      <div class="stat-card"><div class="val">${maxLength.toFixed(1)}</div><div class="lbl">最大可用长度 (mm)</div></div>
+      <div class="stat-card"><div class="val" style="color:${widthColor};">${w.toFixed(1)}</div><div class="lbl">${en?'Available bone width (mm)':'可用骨宽度 (mm)'}</div></div>
+      <div class="stat-card"><div class="val" style="color:${heightColor};">${h.toFixed(1)}</div><div class="lbl">${en?'Available bone height (mm)':'可用骨高度 (mm)'}</div></div>
+      <div class="stat-card"><div class="val">${maxDiameter.toFixed(1)}</div><div class="lbl">${en?'Max available diameter (mm)':'最大可用直径 (mm)'}</div></div>
+      <div class="stat-card"><div class="val">${maxLength.toFixed(1)}</div><div class="lbl">${en?'Max available length (mm)':'最大可用长度 (mm)'}</div></div>
     </div>
     <div class="rec-card">
-      <h4 style="color:${feasColor};">推荐方案：${feasibility}</h4>
-      ${recDiameter && recLength ? `<p style="font-size:18px;font-weight:700;color:var(--primary);">⌀ ${recDiameter}mm × L ${recLength}mm</p>` : '<p>无合适常规规格</p>'}
-      <p style="margin-top:6px;">${advice}</p>
+      <h4 style="color:${feasColor};">${en?'Recommended plan: ':'推荐方案：'}${en?feasibilityEn:feasibility}</h4>
+      ${recDiameter && recLength ? `<p style="font-size:18px;font-weight:700;color:var(--primary);">⌀ ${recDiameter}mm × L ${recLength}mm</p>` : `<p>${en?'No suitable standard size':'无合适常规规格'}</p>`}
+      <p style="margin-top:6px;">${en?adviceEn:advice}</p>
     </div>
     <table>
-      <tr><th>评估项</th><th>结果</th></tr>
-      <tr><td>骨宽度评价</td><td style="color:${widthColor};">${widthMsg}</td></tr>
-      <tr><td>骨高度评价</td><td style="color:${heightColor};">${heightMsg}</td></tr>
-      <tr><td>骨质评价</td><td>${boneTypeNames[bt]}</td></tr>
+      <tr><th>${en?'Item':'评估项'}</th><th>${en?'Result':'结果'}</th></tr>
+      <tr><td>${en?'Bone width assessment':'骨宽度评价'}</td><td style="color:${widthColor};">${en?widthMsgEn:widthMsg}</td></tr>
+      <tr><td>${en?'Bone height assessment':'骨高度评价'}</td><td style="color:${heightColor};">${en?heightMsgEn:heightMsg}</td></tr>
+      <tr><td>${en?'Bone quality assessment':'骨质评价'}</td><td>${en?boneTypeNamesEn[bt]:boneTypeNames[bt]}</td></tr>
     </table>
-    <div class="tip-box tip-${feasibility==='可行常规种植'?'success':'warn'}" style="margin-top:8px;">安全余量：颊舌侧各保留 ${wallReserve}mm，根尖保留 ${apexReserve}mm。</div>
+    <div class="tip-box tip-${feasibility==='可行常规种植'?'success':'warn'}" style="margin-top:8px;">${en?'Safety reserve: '+wallReserve+' mm kept on each buccolingual side and '+apexReserve+' mm apically.':'安全余量：颊舌侧各保留 '+wallReserve+'mm，根尖保留 '+apexReserve+'mm。'}</div>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 

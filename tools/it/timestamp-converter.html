@@ -670,14 +670,16 @@ function smartConvert() {
 
 // 只重绘快捷结果面板（语言切换时复用，不触碰转换面板输入与主结果）。
 function __renderQuickResult(type, target) {
-  const now = new Date();
+  // 周期边界必须从缓存的 target 推算，不能用 new Date()：跨午夜后切换语言会把
+  // 昨天的“今日结束”与今天的次日零点拼在一起，两个边界不再相邻。
+  const anchor = (target instanceof Date && !isNaN(target.getTime())) ? target : new Date();
   const endTypes = ['todayEnd','weekEnd','monthEnd','yearEnd'];
   const isEnd = endTypes.includes(type);
   let nextStart = null;
-  if (type === 'todayEnd') nextStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-  else if (type === 'weekEnd') { const day3 = now.getDay() || 7; nextStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day3 + 8); }
-  else if (type === 'monthEnd') nextStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  else if (type === 'yearEnd') nextStart = new Date(now.getFullYear() + 1, 0, 1);
+  if (type === 'todayEnd') nextStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() + 1);
+  else if (type === 'weekEnd') { const day3 = anchor.getDay() || 7; nextStart = new Date(anchor.getFullYear(), anchor.getMonth(), anchor.getDate() - day3 + 8); }
+  else if (type === 'monthEnd') nextStart = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 1);
+  else if (type === 'yearEnd') nextStart = new Date(anchor.getFullYear() + 1, 0, 1);
 
   const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'local'; } catch(e) { return 'local'; } })();
   document.getElementById('quickResult').setAttribute('data-type', type);

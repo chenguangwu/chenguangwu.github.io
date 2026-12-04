@@ -390,10 +390,17 @@ const templates = {
   notify: '【订单通知】您的订单已发货，请注意查收',
   welcome: '欢迎加入 ToolBox，新手礼包已送达请查收'
 };
+const templatesEn = {
+  promo: 'Limited-time offer: summer new arrivals up to 50% off, extra discount for first 100',
+  news: 'Weekly digest: this week\u2019s industry highlights at a glance',
+  notify: 'Order update: your package has shipped, please track delivery',
+  welcome: 'Welcome to ToolBox, your starter pack is ready'
+};
+function __tpl(name){try{return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?(templatesEn[name]||templates[name]):templates[name];}catch(e){return templates[name];}}
 
 function applyTemplate(name){
   if(templates[name]){
-    document.getElementById('subject').value = templates[name];
+    document.getElementById('subject').value = __tpl(name);
     analyze();
     ToolBox.showToast(i18nText());
   }
@@ -457,19 +464,20 @@ function __esltTable(){
 })();
 
 function analyze(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const subject = document.getElementById('subject').value;
   const preview = document.getElementById('previewText').value;
-  
+
   const charCount = subject.length;
   const words = subject.trim() ? subject.trim().split(/\s+/).filter(w=>w.length>0) : [];
   const wordCount = words.length;
   const desktopLimit = 70;
   const mobileLimit = 30;
-  
+
   document.getElementById('charCount').textContent = charCount;
   document.getElementById('wordCount').textContent = wordCount;
-  document.getElementById('desktopShow').textContent = charCount<=desktopLimit?'✓ 完整':'⋯ 截断';
-  document.getElementById('mobileShow').textContent = Math.min(charCount, mobileLimit)+'字';
+  document.getElementById('desktopShow').textContent = charCount<=desktopLimit?(en?'✓ Full':'✓ 完整'):(en?'⋯ Truncated':'⋯ 截断');
+  document.getElementById('mobileShow').textContent = Math.min(charCount, mobileLimit)+(en?' chars':'字');
   
   document.getElementById('desktopTitle').textContent = subject || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Email subject preview":"邮件标题预览");
   document.getElementById('desktopPreview').textContent = preview || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Email body preview text...":"邮件内容预览文字...");
@@ -482,7 +490,7 @@ function analyze(){
   if(charCount === 0){
     document.getElementById('totalScore').textContent = '--';
     document.getElementById('scoreLabel').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter title":"请输入标题");
-    document.getElementById('scoreDesc').textContent = '在上方输入邮件标题开始分析';
+    document.getElementById('scoreDesc').textContent = en?'Enter an email subject above to start analyzing':'在上方输入邮件标题开始分析';
     document.getElementById('totalScore').className = 'score-number';
     document.getElementById('posBar').style.width = '0%';
     document.getElementById('neuBar').style.width = '0%';
@@ -490,35 +498,35 @@ function analyze(){
     document.getElementById('posText').textContent = '0%';
     document.getElementById('neuText').textContent = '0%';
     document.getElementById('negText').textContent = '0%';
-    const __h0='<p style="color:var(--text-muted);text-align:center;padding:20px;">输入标题后显示检测结果</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('issuesList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('issuesList').innerHTML=__h0;
+    const __h0='<p style="color:var(--text-muted);text-align:center;padding:20px;">'+(en?'Enter a subject to show the results':'输入标题后显示检测结果')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('issuesList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('issuesList').innerHTML=__h0;
     try { __esltChart(); } catch(e){}
     return;
   }
   
   if(charCount > 70){
     totalScore -= 10;
-    issues.push({type:'warn', icon:'⚠️', text:`标题过长（${charCount}字符），桌面端可能被截断，建议控制在70字符以内`});
+    issues.push({type:'warn', icon:'⚠️', text:en?`Subject too long (${charCount} chars), may be truncated on desktop; keep it under 70 chars`:`标题过长（${charCount}字符），桌面端可能被截断，建议控制在70字符以内`});
   } else if(charCount < 10){
     totalScore -= 5;
-    issues.push({type:'warn', icon:'💡', text:'标题较短，建议提供更多信息吸引读者'});
+    issues.push({type:'warn', icon:'💡', text:en?'Subject is short; add more detail to attract readers':'标题较短，建议提供更多信息吸引读者'});
   } else {
-    issues.push({type:'good', icon:'✅', text:`标题长度适中（${charCount}字符）`});
+    issues.push({type:'good', icon:'✅', text:en?`Good subject length (${charCount} chars)`:`标题长度适中（${charCount}字符）`});
   }
-  
+
   if(wordCount > 15){
     totalScore -= 5;
-    issues.push({type:'warn', icon:'⚠️', text:`词数较多（${wordCount}词），建议精简到10词以内`});
+    issues.push({type:'warn', icon:'⚠️', text:en?`Too many words (${wordCount}); trim to under 10 words`:`词数较多（${wordCount}词），建议精简到10词以内`});
   }
-  
+
   let hasNumber = /\d/.test(subject);
   if(hasNumber){
-    issues.push({type:'good', icon:'🔢', text:'包含数字，有助于吸引注意力'});
+    issues.push({type:'good', icon:'🔢', text:en?'Includes a number, which helps grab attention':'包含数字，有助于吸引注意力'});
   }
-  
+
   let hasBracket = /【|】|\[|\]/.test(subject);
   if(hasBracket){
     totalScore -= 2;
-    issues.push({type:'warn', icon:'📝', text:'使用了括号符号，部分邮件客户端可能显示异常'});
+    issues.push({type:'warn', icon:'📝', text:en?'Bracket symbols may render oddly in some email clients':'使用了括号符号，部分邮件客户端可能显示异常'});
   }
   
   let spamScore = 0;
@@ -537,17 +545,17 @@ function analyze(){
       issues.push({
         type: sw.type==='spam'?'error':'warn',
         icon: sw.type==='spam'?'🚫':'⚠️',
-        text:`${sw.inPreview?'预览正文':'标题'}包含垃圾词「${sw.word}」，可能影响送达率`
+        text:en?`${sw.inPreview?'Preview body':'Subject'} includes spam word "${sw.word}", which may hurt deliverability`:`${sw.inPreview?'预览正文':'标题'}包含垃圾词「${sw.word}」，可能影响送达率`
       });
     });
   } else {
-    issues.push({type:'good', icon:'✅', text:'未检测到明显垃圾邮件关键词'});
+    issues.push({type:'good', icon:'✅', text:en?'No obvious spam keywords detected':'未检测到明显垃圾邮件关键词'});
   }
   
   const bangCount = (subject.match(/[!！]/g)||[]).length;
   if(bangCount > 2){
     totalScore -= 5;
-    issues.push({type:'warn', icon:'❗', text:'感叹号过多，可能触发垃圾过滤'});
+    issues.push({type:'warn', icon:'❗', text:en?'Too many exclamation marks may trigger spam filters':'感叹号过多，可能触发垃圾过滤'});
   }
   
   let posCount = 0, negCount = 0;
@@ -571,10 +579,10 @@ function analyze(){
   
   if(posPct > 50){
     totalScore += 3;
-    issues.push({type:'good', icon:'😊', text:'情感倾向积极，有助于提升打开率'});
+    issues.push({type:'good', icon:'😊', text:en?'Positive sentiment, which may improve open rate':'情感倾向积极，有助于提升打开率'});
   } else if(negPct > 30){
     totalScore -= 5;
-    issues.push({type:'warn', icon:'😔', text:'情感倾向偏消极，建议优化措辞'});
+    issues.push({type:'warn', icon:'😔', text:en?'Sentiment leans negative; consider refining the wording':'情感倾向偏消极，建议优化措辞'});
   }
   
   totalScore = Math.max(0, Math.min(100, totalScore));
@@ -582,22 +590,22 @@ function analyze(){
   const spamHits = foundSpam.filter(s=>s.type==='spam').length;
   if(spamHits >= 2){
     totalScore = Math.min(totalScore, 59);
-    issues.push({type:'error', icon:'🚫', text:`命中 ${spamHits} 个高危垃圾词，评分上限为 59`});
+    issues.push({type:'error', icon:'🚫', text:en?`${spamHits} high-risk spam words found; score capped at 59`:`命中 ${spamHits} 个高危垃圾词，评分上限为 59`});
   }
   
   let scoreClass, scoreLabel, scoreDesc;
   if(totalScore >= 80){
     scoreClass = 'score-good';
-    scoreLabel = '优秀 👍';
-    scoreDesc = '标题质量良好，继续保持！';
+    scoreLabel = en?'Excellent 👍':'优秀 👍';
+    scoreDesc = en?'Great subject quality, keep it up!':'标题质量良好，继续保持！';
   } else if(totalScore >= 60){
     scoreClass = 'score-mid';
-    scoreLabel = '良好 🙂';
-    scoreDesc = '标题还不错，可根据建议优化';
+    scoreLabel = en?'Good 🙂':'良好 🙂';
+    scoreDesc = en?'Decent subject; you can improve it per the suggestions':'标题还不错，可根据建议优化';
   } else {
     scoreClass = 'score-bad';
-    scoreLabel = '待优化 😟';
-    scoreDesc = '标题存在较多问题，建议大幅调整';
+    scoreLabel = en?'Needs work 😟':'待优化 😟';
+    scoreDesc = en?'The subject has several issues; revise it substantially':'标题存在较多问题，建议大幅调整';
   }
   
   document.getElementById('totalScore').textContent = totalScore;
@@ -621,6 +629,10 @@ ToolBox.initToolTheme();
 </script><script>
 // tool-intro折叠交互
 document.addEventListener('DOMContentLoaded',function(){
+  var __pv=document.getElementById('previewText');
+  if(__pv&&__pv.value==='立即查看今年最受欢迎的夏季新品，限时特惠仅需...'){
+    try{if(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()){__pv.value='Check our most popular summer arrivals now, limited-time offer...';}}catch(e){}
+  }
   var headers=document.querySelectorAll('.tool-intro-header');
   headers.forEach(function(h){
     h.addEventListener('click',function(){

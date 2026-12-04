@@ -370,6 +370,7 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 const fields = { P: '压强 P', V: '体积 V', n: '物质的量 n', T: '热力学温度 T' };
+const fieldsEn = { P: 'Pressure P', V: 'Volume V', n: 'Amount n', T: 'Temperature T' };
 const units = { P: 'Pa', V: 'm³', n: 'mol', T: 'K' };
 
 function updateDisabled() {
@@ -389,7 +390,11 @@ function updateDisabled() {
 }
 
 function __gasValidate(solve) {
+  var __en=false;
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __en=TBKit.util.isEn(); }catch(e){}
   const labels={gasR:'气体常数 R',P:'压强 P（Pa）',V:'体积 V（m³）',n:'物质的量 n（mol）',T:'热力学温度 T（K）'};
+  const labelsEn={gasR:'Gas constant R',P:'Pressure P (Pa)',V:'Volume V (m³)',n:'Amount n (mol)',T:'Temperature T (K)'};
+  const L=(id)=>__en?labelsEn[id]:labels[id];
   const ids=['gasR'].concat(['P','V','n','T'].filter(k=>k!==solve));
   ids.forEach(id=>{const e=document.getElementById(id);if(e&&e.classList)e.classList.remove('input-error');});
   function fail(id,msg){
@@ -400,25 +405,27 @@ function __gasValidate(solve) {
   }
   const Rraw=document.getElementById('gasR').value.trim();
   const R=parseFloat(Rraw);
-  if(Rraw==='') return fail('gasR','请填写「气体常数 R」后再计算。');
-  if(!isFinite(R)||R<=0) return fail('gasR','气体常数 R 必须大于 0。');
+  if(Rraw==='') return fail('gasR',__en?'Please fill in "Gas constant R" before calculating.':'请填写「气体常数 R」后再计算。');
+  if(!isFinite(R)||R<=0) return fail('gasR',__en?'Gas constant R must be > 0.':'气体常数 R 必须大于 0。');
   const vals={};
   for(const id of ids){
     if(id==='gasR') continue;
     const raw=document.getElementById(id).value.trim();
     const v=parseFloat(raw);
-    if(raw==='') return fail(id,'请填写「'+labels[id]+'」后再计算。');
-    if(!isFinite(v)) return fail(id,'「'+labels[id]+'」请输入有效数字。');
-    if(id==='T'&&v<=0) return fail(id,'热力学温度 T 必须大于 0 K（0 K 为绝对零度）。');
-    if((id==='P'||id==='V'||id==='n')&&v<=0) return fail(id,'「'+labels[id]+'」必须大于 0。');
+    if(raw==='') return fail(id,(__en?'Please fill in "':'请填写「')+L(id)+(__en?'" before calculating.':'」后再计算。'));
+    if(!isFinite(v)) return fail(id,(__en?'"':'「')+L(id)+(__en?'" must be a valid number.':'」请输入有效数字。'));
+    if(id==='T'&&v<=0) return fail(id,__en?'Temperature T must be > 0 K (0 K is absolute zero).':'热力学温度 T 必须大于 0 K（0 K 为绝对零度）。');
+    if((id==='P'||id==='V'||id==='n')&&v<=0) return fail(id,(__en?'"':'「')+L(id)+(__en?'" must be > 0.':'」必须大于 0。'));
     vals[id]=v;
   }
   const denom={P:'V',V:'P',n:'T',T:'n'}[solve];
-  if(vals[denom]===0) return fail(denom,'「'+labels[denom]+'」是本次计算的分母，不能为 0。');
+  if(vals[denom]===0) return fail(denom,(__en?'"':'「')+L(denom)+(__en?'" is the denominator here and cannot be 0.':'」是本次计算的分母，不能为 0。'));
   return '';
 }
 
 function calc() {
+  var __en=false;
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) __en=TBKit.util.isEn(); }catch(e){}
   const solve = document.getElementById('solveFor').value;
   const __ig=__gasValidate(solve);
   if(__ig){ToolBox.setResult('res',__ig);return;}
@@ -430,7 +437,7 @@ function calc() {
 
   const resEl = document.getElementById('res');
   if (Object.values(vals).some(v => isNaN(v)) || R <= 0) {
-    resEl.innerHTML='<p style="color:var(--danger);">请输入有效的已知量。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);">'+(__en?'Please enter valid known quantities.':'请输入有效的已知量。')+'</p>';
     return;
   }
 
@@ -443,38 +450,38 @@ function calc() {
   }
 
   if (!isFinite(result)) {
-    resEl.innerHTML='<p style="color:var(--danger);">计算结果不是有限数：请检查已知量是否过大、过小或分母是否接近 0。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);">'+(__en?'Result is not finite: check whether the known quantities are too large or too small, or the denominator is near 0.':'计算结果不是有限数：请检查已知量是否过大、过小或分母是否接近 0。')+'</p>';
     return;
   }
   if (result <= 0) {
-    resEl.innerHTML='<p style="color:var(--danger);">计算结果必须为正数；当前结果 ≤ 0，请检查输入的压强、体积、物质的量与温度是否符合物理范围。</p>';
+    resEl.innerHTML='<p style="color:var(--danger);">'+(__en?'Result must be positive; current result ≤ 0. Check whether pressure, volume, amount and temperature are within physical ranges.':'计算结果必须为正数；当前结果 ≤ 0，请检查输入的压强、体积、物质的量与温度是否符合物理范围。')+'</p>';
     return;
   }
 
-  const knownList = Object.keys(vals).map(k => `${fields[k]} = ${vals[k]} ${units[k]}`).join('，');
+  const knownList = Object.keys(vals).map(k => `${__en?fieldsEn[k]:fields[k]} = ${vals[k]} ${units[k]}`).join(__en?', ':'，');
   const warnings=[];
   const Tknown=vals.T, Pknown=vals.P, Vknown=vals.V, nknown=vals.n;
-  if(Tknown!==undefined && (Tknown<50||Tknown>2000)) warnings.push('温度远离常温区（50–2000 K），理想气体近似可能明显偏差');
-  if(Pknown!==undefined && (Pknown>1e7||Pknown<1000)) warnings.push('压强超出约 1 kPa–10 MPa 的常用范围，理想气体近似可能失效');
-  if(Vknown!==undefined && Vknown>1000) warnings.push('体积很大，请确认单位与容器条件');
-  if(nknown!==undefined && nknown>100) warnings.push('物质的量很大，请确认是否仍满足理想气体假设');
-  if(solve==='P' && result>1e7) warnings.push('求解压强超出约 10 MPa 的常用范围，理想气体近似可能失效');
-  if(solve==='P' && result<1000) warnings.push('求解压强低于约 1 kPa，理想气体近似可能偏差');
-  if(solve==='T' && (result<50||result>2000)) warnings.push('求解温度远离常温区（50–2000 K），理想气体近似可能明显偏差');
-  const warnHtml=warnings.length?'<p style="color:var(--danger);font-size:12px;margin-top:8px;">适用性提示：'+warnings.join('；')+'。理想气体模型忽略分子体积与分子间作用力。</p>':'';
+  if(Tknown!==undefined && (Tknown<50||Tknown>2000)) warnings.push(__en?'Temperature far from the room-temperature range (50–2000 K); the ideal-gas approximation may deviate noticeably':'温度远离常温区（50–2000 K），理想气体近似可能明显偏差');
+  if(Pknown!==undefined && (Pknown>1e7||Pknown<1000)) warnings.push(__en?'Pressure outside the common 1 kPa–10 MPa range; the ideal-gas approximation may fail':'压强超出约 1 kPa–10 MPa 的常用范围，理想气体近似可能失效');
+  if(Vknown!==undefined && Vknown>1000) warnings.push(__en?'Volume is large; check units and container conditions':'体积很大，请确认单位与容器条件');
+  if(nknown!==undefined && nknown>100) warnings.push(__en?'Amount of substance is large; verify the ideal-gas assumption still holds':'物质的量很大，请确认是否仍满足理想气体假设');
+  if(solve==='P' && result>1e7) warnings.push(__en?'Solved pressure exceeds the common ~10 MPa range; the ideal-gas approximation may fail':'求解压强超出约 10 MPa 的常用范围，理想气体近似可能失效');
+  if(solve==='P' && result<1000) warnings.push(__en?'Solved pressure is below ~1 kPa; the ideal-gas approximation may deviate':'求解压强低于约 1 kPa，理想气体近似可能偏差');
+  if(solve==='T' && (result<50||result>2000)) warnings.push(__en?'Solved temperature far from the room-temperature range (50–2000 K); the ideal-gas approximation may deviate noticeably':'求解温度远离常温区（50–2000 K），理想气体近似可能明显偏差');
+  const warnHtml=warnings.length?'<p style="color:var(--danger);font-size:12px;margin-top:8px;">'+(__en?'Applicability note: ':'适用性提示：')+warnings.join(__en?'; ':'；')+(__en?'. The ideal-gas model neglects molecular volume and intermolecular forces.':'。理想气体模型忽略分子体积与分子间作用力。')+'</p>':'';
   const __g4=`
-    <p>求解目标：<strong>${fields[solve]}</strong></p>
-    <p>计算结果：<strong>${result.toExponential(4)}</strong> ${units[solve]}</p>
-    <p>常规表示：<strong>${formatResult(result, units[solve])}</strong></p>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">已知：${knownList}</p>
+    <p>${__en?'Solve for: ':'求解目标：'}<strong>${__en?fieldsEn[solve]:fields[solve]}</strong></p>
+    <p>${__en?'Result: ':'计算结果：'}<strong>${result.toExponential(4)}</strong> ${units[solve]}</p>
+    <p>${__en?'Conventional notation: ':'常规表示：'}<strong>${formatResult(result, units[solve], __en)}</strong></p>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${__en?'Given: ':'已知：'}${knownList}</p>
     ${warnHtml}
   `;resEl.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 
-function formatResult(value, unit) {
+function formatResult(value, unit, isEn) {
   if (unit === 'Pa' && value >= 1000) return `${(value / 1000).toFixed(4)} kPa`;
   if (unit === 'm³' && value < 1) return `${(value * 1000).toFixed(4)} L`;
-  if (unit === 'K') return `${value.toFixed(4)} K（约 ${(value - 273.15).toFixed(2)} °C）`;
+  if (unit === 'K') return `${value.toFixed(4)} K${isEn?' (≈ ':'（约 '}${(value - 273.15).toFixed(2)} °C${isEn?')':'）'}`;
   return `${value.toFixed(4)} ${unit}`;
 }
 

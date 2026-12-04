@@ -272,6 +272,7 @@ function calcParams(pond) {
 function getNextCleanDate(pond) {
   if (!pond.lastClean) return null;
   var p = calcParams(pond);
+  if (p.over120) return null;
   var lastClean = new Date(pond.lastClean);
   if (isNaN(lastClean.getTime())) return null;
   var next = new Date(lastClean);
@@ -296,8 +297,8 @@ function __pondExport(){
     var next=getNextCleanDate(p);
     var days=next?getDaysUntil(next):null;
     var cycleTxt=cp.over120?'>120':cp.cycleMonths.toFixed(1);
-    var dateTxt=next?fmtDate(next):'—';
-    var daysTxt=days==null?'—':days;
+    var dateTxt=cp.over120?'—':(next?fmtDate(next):'—');
+    var daysTxt=cp.over120?'—':(days==null?'—':days);
     var tr=document.createElement('tr');
     tr.innerHTML='<td>'+ToolBox.escHtml(p.name)+'</td><td>'+p.area+'</td><td>'+p.depth+'</td><td>'+p.density+'</td><td>'+p.feedRate+'</td><td>'+(p.lastClean||'—')+'</td><td>'+cp.monthlyAccum.toFixed(1)+'</td><td>'+cp.monthlyLoad.toFixed(3)+'</td><td>'+cycleTxt+'</td><td>'+dateTxt+'</td><td>'+daysTxt+'</td>';
     tb.appendChild(tr);
@@ -370,8 +371,8 @@ function renderPonds() {
       ? label705('>120 months (beyond display limit)', '>120 个月（超出展示上限）', '>120 個月（超出顯示上限）')
       : p.cycleMonths.toFixed(1) + label705(' months', ' 个月', ' 個月');
     var cleanText = pond.lastClean || label705('Not recorded', '未记录', '未記錄');
-    var dateText = next ? fmtDate(next) : label705('— (cleaning date not recorded)', '—（未记录清淤日期）', '—（未記錄清淤日期）');
-    var dayText = days == null ? '—' : (days <= 0 ? label705('Date passed', '已过理论日期', '已過理論日期') : days + (__en705 ? ' days' : ' 天'));
+    var dateText = p.over120 ? label705('— (period exceeds display limit)', '—（周期超出展示上限）', '—（週期超出顯示上限）') : (next ? fmtDate(next) : label705('— (cleaning date not recorded)', '—（未记录清淤日期）', '—（未記錄清淤日期）'));
+    var dayText = p.over120 ? '—' : (days == null ? '—' : (days <= 0 ? label705('Date passed', '已过理论日期', '已過理論日期') : days + (__en705 ? ' days' : ' 天')));
     html += '<div class="pond-card">';
     html += '<div class="pond-head"><span class="pond-name">🐟 ' + ToolBox.escHtml(pond.name) + '</span></div>';
     html += '<div class="pond-info">';
@@ -392,7 +393,7 @@ function renderPonds() {
     html += '</div>';
     // 705/914 批：简化模型未标定，精确日期只作理论估算，不作为确定性现场建议
     html += '<div style="font-size:12px;color:var(--text-muted);margin:2px 0 0;">' + label705('Theoretical cycle counts feed residue only and is not field-calibrated; the date is an estimate, not a recommended dredging schedule. Actual decisions require field measurements and professional assessment.', '理论周期仅计饲料残饵、未经养殖规范标定，所示日期仅为估算、不作为现场清淤建议；实际决策需结合现场实测和专业评估。', '理論週期僅計飼料殘餌、未經養殖規範標定，所示日期僅為估算、不作為現場清淤建議；實際決策需結合現場實測和專業評估。') + '</div>';
-    html += '<div class="countdown-box"><span class="days" style="color:' + dayColor + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (days == null ? label705('No recorded cleaning date', '未记录清淤日期', '未記錄清淤日期') : (days <= 0 ? label705('Past theoretical estimate', '已超理论估算日期', '已超理論估算日期') : label705('Until theoretical estimate', '距理论估算日期', '距理論估算日期'))) + '</span></div>';
+    html += '<div class="countdown-box"><span class="days" style="color:' + dayColor + ';">' + dayText + '</span><span style="color:var(--text-secondary);">' + (p.over120 ? label705('Period exceeds display limit; no date estimated', '周期超出展示上限，不推算日期', '週期超出顯示上限，不推算日期') : (days == null ? label705('No recorded cleaning date', '未记录清淤日期', '未記錄清淤日期') : (days <= 0 ? label705('Past theoretical estimate', '已超理论估算日期', '已超理論估算日期') : label705('Until theoretical estimate', '距理论估算日期', '距理論估算日期')))) + '</span></div>';
     html += '<div style="margin-top:8px;"><button class="mini-btn" onclick="markCleaned(' + pond.id + ')">✅ ' + label705('Mark dredged today', '标记今日已清淤', '標記今日已清淤') + '</button> <button class="mini-btn" onclick="delPond(' + pond.id + ')" style="color:var(--danger);">' + label705('Delete', '删除', '刪除') + '</button></div>';
     html += '</div>';
   });
@@ -429,11 +430,12 @@ function __pondExtras() {
     labels.push(pond.name);
     data.push(Number(p.cycleMonths.toFixed(1)));
   });
+  var __en6=(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')?TBKit.util.isEn():false;
   TBKit.chart.bar('#pondChart', {
     labels: labels,
-    series: [{ name: '理论清淤周期(月，仅残饵)', data: data }],
+    series: [{ name: __en6?'Theoretical desilting cycle (months, feed waste only)':'理论清淤周期(月，仅残饵)', data: data }],
     height: 260,
-    title: '各池塘理论清淤周期对比（未经标定，仅供参考）'
+    title: __en6?'Comparison of theoretical desilting cycles by pond (uncalibrated, for reference only)':'各池塘理论清淤周期对比（未经标定，仅供参考）'
   });
 }
 var __f0 = renderPonds;

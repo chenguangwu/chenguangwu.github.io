@@ -2015,13 +2015,11 @@ function copyText(text, successMsg){
     var p = null;
     try { p = navigator.clipboard.writeText(text); } catch(e) { p = null; }
     if(p && typeof p.then === 'function'){
-      return p.then(function(){ showToast(successMsg); }).catch(function(){ fallbackCopy(text, successMsg); });
+      return p.then(function(){ showToast(successMsg); return true; }).catch(function(){ return fallbackCopy(text, successMsg); });
     }
-    fallbackCopy(text, successMsg);
-    return Promise.resolve();
+    return Promise.resolve(fallbackCopy(text, successMsg));
   } else {
-    fallbackCopy(text, successMsg);
-    return Promise.resolve();
+    return Promise.resolve(fallbackCopy(text, successMsg));
   }
 }
 function copyToClipboard(text, successMsg){
@@ -2040,6 +2038,7 @@ function fallbackCopy(text, successMsg){
   if(ok){ showToast(successMsg || i18nText('toast.copy_success')); }
   else { showToast(i18nText('toast.copy_failed'), 'error'); try{ prompt(i18nText('toast.copy_prompt'), text); }catch(e){} }
   ta.remove();
+  return ok;
 }
 
 function copyFromElement(elId, successMsg){

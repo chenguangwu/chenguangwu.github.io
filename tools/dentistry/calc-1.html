@@ -254,43 +254,45 @@ function saveState(){
 }
 
 function classify(dmft){
-  if(dmft <= 4) return {level:'龋病风险较低', cls:'grade-excellent'};
-  if(dmft <= 10) return {level:'龋病风险中等', cls:'grade-pass'};
-  return {level:'龋病风险较高', cls:'grade-fail'};
+  if(dmft <= 4) return {level:'龋病风险较低', levelEn:'Lower caries risk', cls:'grade-excellent'};
+  if(dmft <= 10) return {level:'龋病风险中等', levelEn:'Moderate caries risk', cls:'grade-pass'};
+  return {level:'龋病风险较高', levelEn:'Higher caries risk', cls:'grade-fail'};
 }
 
 const DMFT_LABELS = { d: 'D（龋坏）', m: 'M（缺失）', f: 'F（充填）' };
+const DMFT_LABELS_EN = { d: 'D (decayed)', m: 'M (missing)', f: 'F (filled)' };
 
 function calc(explicit){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const raw = ids.map(id => document.getElementById(id).value.trim());
   if(raw.every(v => v === '')){
-    document.getElementById('result').innerHTML = explicit ? '<div class="tip-box tip-error">⚠️ 请填写龋坏（D）、缺失（M）、充填（F）牙数后再计算（填 0 表示该类牙为 0）。</div>' : '';
+    document.getElementById('result').innerHTML = explicit ? '<div class="tip-box tip-error">⚠️ '+(en?'Please enter the decayed (D), missing (M) and filled (F) tooth counts (enter 0 when the category has no teeth).':'请填写龋坏（D）、缺失（M）、充填（F）牙数后再计算（填 0 表示该类牙为 0）。')+'</div>' : '';
     return;
   }
   if(raw.some(v => v === '')){
-    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">⚠️ 请完整填写龋坏（D）、缺失（M）、充填（F）三项牙数；该类为 0 时请填 0，不要留空。</div>';
+    document.getElementById('result').innerHTML = '<div class="tip-box tip-error">⚠️ '+(en?'Please complete all three tooth counts: decayed (D), missing due to caries (M) and filled (F); enter 0 when the category has no teeth, do not leave it blank.':'请完整填写龋坏（D）、缺失（M）、充填（F）三项牙数；该类为 0 时请填 0，不要留空。')+'</div>';
     return;
   }
   const nums = raw.map(v => /^\d+$/.test(v) ? Number(v) : NaN);
   const badIdx = nums.findIndex(n => isNaN(n) || n < 0 || n > 32);
   if(badIdx >= 0){
-    document.getElementById('result').innerHTML = `<div class="tip-box tip-error">⚠️ 「${DMFT_LABELS[ids[badIdx]]}」须为 0–32 的非负整数（不接受小数、负数或超出恒牙总数）。</div>`;
+    document.getElementById('result').innerHTML = `<div class="tip-box tip-error">⚠️ ${en?`「${DMFT_LABELS_EN[ids[badIdx]]}」 must be a non-negative integer from 0 to 32 (decimals, negatives or values beyond the permanent-tooth total are not accepted).`:`「${DMFT_LABELS[ids[badIdx]]}」须为 0–32 的非负整数（不接受小数、负数或超出恒牙总数）。`}</div>`;
     return;
   }
   const total = nums.reduce((s, n) => s + n, 0);
   if(total > 32){
-    document.getElementById('result').innerHTML = `<div class="tip-box tip-error">⚠️ D+M+F = ${total} 超过恒牙总数 32，请核对各项牙数。</div>`;
+    document.getElementById('result').innerHTML = `<div class="tip-box tip-error">⚠️ D+M+F = ${total} ${en?'exceeds the permanent-tooth total of 32; please check each tooth count.':'超过恒牙总数 32，请核对各项牙数。'}</div>`;
     return;
   }
   const c = classify(total);
   saveState();
 
   const __g1=`
-    <p>DMFT 指数：<strong style="font-size:20px;">${total}</strong></p>
-    <p>评估：<span class="grade-tag ${c.cls}">${c.level}</span></p>
-    <p style="font-size:13px;color:var(--text-light)">D+M+F = ${total}（恒牙龋坏、缺失、充填牙数之和）</p>
+    <p>${en?'DMFT index: ':'DMFT 指数：'}<strong style="font-size:20px;">${total}</strong></p>
+    <p>${en?'Assessment: ':'评估：'}<span class="grade-tag ${c.cls}">${en?c.levelEn:c.level}</span></p>
+    <p style="font-size:13px;color:var(--text-light)">D+M+F = ${total}${en?' (sum of decayed, missing and filled permanent teeth)':'（恒牙龋坏、缺失、充填牙数之和）'}</p>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      提示：DMFT 用于群体或个人龋病经历评估，儿童乳牙龋可采用 dmft 指数；诊断与治疗请咨询口腔科医生。
+      ${en?'Note: DMFT assesses caries experience in populations or individuals; dmft may be used for primary teeth in children. Please consult a dentist for diagnosis and treatment.':'提示：DMFT 用于群体或个人龋病经历评估，儿童乳牙龋可采用 dmft 指数；诊断与治疗请咨询口腔科医生。'}
     </div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }

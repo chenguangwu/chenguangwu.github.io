@@ -324,6 +324,7 @@ function selectScore(btn,score,key){
   btn.classList.add('active');
 }
 function calcScore(){
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var unanswered=0;
   constitutions.forEach(function(con){
     con.q.forEach(function(qi,qiIndex){
@@ -332,7 +333,7 @@ function calcScore(){
     });
   });
   if(unanswered>0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);text-align:center;">还有 '+unanswered+' 题未作答。未答完不能生成体质判定；请补答全部题目后再计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);text-align:center;">' + (en ? 'There are ' : '还有 ') + unanswered + (en ? ' unanswered question(s). A constitution verdict cannot be produced until all questions are answered; please complete every question and recalculate.' : ' 题未作答。未答完不能生成体质判定；请补答全部题目后再计算。') + '</p>';
     return;
   }
   var results=[];
@@ -356,30 +357,33 @@ function calcScore(){
   var primary=confirmed.length?confirmed[0]:null;
   var html='';
   if(primary){
+    var pe = __CONST_EN[primary.con.id] || {};
     html+='<div class="const-result">';
-    html+='<div class="cname">'+primary.con.name+'</div>';
-    html+='<div class="cscore">转化分：'+primary.score+'分（参考判定：是）</div>';
+    html+='<div class="cname">'+(en?(pe.n||primary.con.name):primary.con.name)+'</div>';
+    html+='<div class="cscore">'+(en?'Transformed score: ':'转化分：')+primary.score+(en?' (reference verdict: Yes)':'分（参考判定：是）')+'</div>';
     html+='</div>';
-    html+='<p><strong>体质特征（参考）：</strong>'+primary.con.desc+'</p>';
-    html+='<p><strong>调养建议（参考）：</strong>'+primary.con.adjust+'</p>';
-    html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>不作诊断：</strong>本页计分仅供健康教育参考，不能替代专业体质辨识与医师诊断；判定规则与问卷需由具备资质者复核。</div>';
+    html+='<p><strong>'+(en?'Constitution traits (reference): ':'体质特征（参考）：')+'</strong>'+(en?(pe.d||primary.con.desc):primary.con.desc)+'</p>';
+    html+='<p><strong>'+(en?'Care advice (reference): ':'调养建议（参考）：')+'</strong>'+(en?(pe.a||primary.con.adjust):primary.con.adjust)+'</p>';
+    html+='<div class="tip-box tip-warn" style="margin-top:8px;"><strong>'+(en?'Not a diagnosis: ':'不作诊断：')+'</strong>'+(en?'This score is for health education reference only and cannot replace professional constitution assessment or physician diagnosis; the scoring rules and questionnaire should be reviewed by qualified practitioners.':'本页计分仅供健康教育参考，不能替代专业体质辨识与医师诊断；判定规则与问卷需由具备资质者复核。')+'</div>';
   }else{
-    html+='<div class="const-result"><div class="cname">未形成确定体质判定</div><div class="cscore">九类转化分均未达到「是」的参考阈值；最高分项仅作相对参考，不作为体质结论。</div></div>';
+    html+='<div class="const-result"><div class="cname">'+(en?'No definitive constitution verdict':'未形成确定体质判定')+'</div><div class="cscore">'+(en?'None of the nine transformed scores reached the reference "Yes" threshold; the highest item is only a relative reference, not a constitution conclusion.':'九类转化分均未达到「是」的参考阈值；最高分项仅作相对参考，不作为体质结论。')+'</div></div>';
   }
   // 其他倾向
   var tendencies=results.filter(function(r){return r!==primary&&r.verdict!=='否';});
   if(tendencies.length){
     html+='<hr style="border:none;border-top:1px dashed var(--border);margin:10px 0;">';
-    html+='<p><strong>兼夹体质倾向：</strong></p>';
+    html+='<p><strong>'+(en?'Mixed constitution tendencies: ':'兼夹体质倾向：')+'</strong></p>';
     tendencies.forEach(function(r){
-      html+='<p style="margin-left:12px;">'+r.con.name+'（'+r.score+'分，'+r.verdict+'）</p>';
+      var te = __CONST_EN[r.con.id] || {};
+      html+='<p style="margin-left:12px;">'+(en?(te.n||r.con.name):r.con.name)+'（'+r.score+(en?' points, ':'分，')+(en?(__CONST_VERDICT_EN[r.verdict]||r.verdict):r.verdict)+'）</p>';
     });
   }
   // 全部得分条形图
   html+='<hr style="border:none;border-top:1px dashed var(--border);margin:10px 0;">';
-  html+='<p><strong>各体质转化分：</strong></p>';
+  html+='<p><strong>'+(en?'Transformed scores by constitution: ':'各体质转化分：')+'</strong></p>';
   results.forEach(function(r){
-    html+='<div class="bar-row"><div class="bar-lbl" style="width:70px;">'+r.con.name+'</div><div class="bar-bg"><div class="bar-fill" style="width:'+r.score+'%;">'+r.score+'</div></div></div>';
+    var re = __CONST_EN[r.con.id] || {};
+    html+='<div class="bar-row"><div class="bar-lbl" style="width:70px;">'+(en?(re.n||r.con.name):r.con.name)+'</div><div class="bar-bg"><div class="bar-fill" style="width:'+r.score+'%;">'+r.score+'</div></div></div>';
   });
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
   ToolBox.showToast(i18nText(), 'success');
@@ -397,15 +401,15 @@ function copyResult(){
 }
 // ============ 导出九种体质评分 CSV ============
 var __CONST_EN={
-  pinghe:{n:'Balanced Constitution',a:'Keep a regular lifestyle, moderate diet and exercise'},
-  qixu:{n:'Qi Deficiency',a:'Tonify qi and spleen; yam, jujube, astragalus; avoid overwork'},
-  yangxu:{n:'Yang Deficiency',a:'Warm yang and dispel cold; lamb, ginger, longan; keep warm'},
-  yinxu:{n:'Yin Deficiency',a:'Nourish yin and clear fire; tremella, lily, pear; avoid late nights and spicy food'},
-  tanshi:{n:'Phlegm-Dampness',a:'Strengthen spleen and resolve phlegm; light diet, coix seed, winter melon; exercise more'},
-  shire:{n:'Damp-Heat',a:'Clear heat and drain dampness; mung bean, bitter melon, winter melon; avoid spicy/oily food and alcohol'},
-  xueyu:{n:'Blood Stasis',a:'Activate blood and resolve stasis; hawthorn, peach kernel, safflower; stay active'},
-  qiyu:{n:'Qi Stagnation',a:'Soothe liver and relieve constraint; citrus, rose; keep a pleasant mood'},
-  tebing:{n:'Special Constitution',a:'Tonify qi and secure the exterior; avoid allergens; build up the constitution'}
+  pinghe:{n:'Balanced Constitution',d:'Balanced physique, rosy complexion, abundant energy, well-coordinated organ function',a:'Keep a regular lifestyle, moderate diet and exercise'},
+  qixu:{n:'Qi Deficiency',d:'Insufficient original qi; shortness of breath, reluctance to speak, fatigue, spontaneous sweating, prone to colds',a:'Tonify qi and spleen; yam, jujube, astragalus; avoid overwork'},
+  yangxu:{n:'Yang Deficiency',d:'Insufficient yang qi; aversion to cold, cold limbs, preference for warm food and drink',a:'Warm yang and dispel cold; lamb, ginger, longan; keep warm'},
+  yinxu:{n:'Yin Deficiency',d:'Deficient yin fluid; dry mouth and throat, feverish palms and soles, preference for cold drinks',a:'Nourish yin and clear fire; tremella, lily, pear; avoid late nights and spicy food'},
+  tanshi:{n:'Phlegm-Dampness',d:'Phlegm-damp accumulation; overweight, soft abdomen, sticky mouth, greasy coating',a:'Strengthen spleen and resolve phlegm; light diet, coix seed, winter melon; exercise more'},
+  shire:{n:'Damp-Heat',d:'Damp-heat retention; greasy shiny face, bitter mouth, bad breath, yellow greasy coating',a:'Clear heat and drain dampness; mung bean, bitter melon, winter melon; avoid spicy/oily food and alcohol'},
+  xueyu:{n:'Blood Stasis',d:'Poor blood circulation; dull complexion, easy bruising, dark lips',a:'Activate blood and resolve stasis; hawthorn, peach kernel, safflower; stay active'},
+  qiyu:{n:'Qi Stagnation',d:'Stagnant qi; low mood, over-sensitive and ruminative, frequent sighing',a:'Soothe liver and relieve constraint; citrus, rose; keep a pleasant mood'},
+  tebing:{n:'Special Constitution',d:'Inborn special constitution; allergic tendency, prone to asthma and urticaria',a:'Tonify qi and secure the exterior; avoid allergens; build up the constitution'}
 };
 var __CONST_VERDICT_EN={'是':'Yes','倾向是':'Tendency','否':'No'};
 function __constRow(cells){

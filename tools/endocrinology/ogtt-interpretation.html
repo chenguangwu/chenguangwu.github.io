@@ -275,35 +275,37 @@ function getTestType(){
 }
 
 function classifyPoint(time, val, isGDM){
-  if(isNaN(val)) return {label:'未输入', cls:'point-warn'};
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  if(isNaN(val)) return {label:en?'Not entered':'未输入', cls:'point-warn'};
   if(isGDM){
     var thresh = {fasting:5.3, h1:10.0, h2:8.6, h3:7.8};
-    if(val >= thresh[time]) return {label:'异常（≥'+thresh[time]+'）', cls:'point-danger'};
-    return {label:'正常（<'+thresh[time]+'）', cls:'point-normal'};
+    if(val >= thresh[time]) return {label:en?'Abnormal (≥'+thresh[time]+')':'异常（≥'+thresh[time]+'）', cls:'point-danger'};
+    return {label:en?'Normal (<'+thresh[time]+')':'正常（<'+thresh[time]+'）', cls:'point-normal'};
   }
   // Standard WHO
   if(time === 'fasting'){
-    if(val < 6.1) return {label:'正常', cls:'point-normal'};
-    if(val < 7.0) return {label:'空腹血糖受损(IFG)', cls:'point-warn'};
-    return {label:'糖尿病水平', cls:'point-danger'};
+    if(val < 6.1) return {label:en?'Normal':'正常', cls:'point-normal'};
+    if(val < 7.0) return {label:en?'Impaired fasting glucose (IFG)':'空腹血糖受损(IFG)', cls:'point-warn'};
+    return {label:en?'Diabetic range':'糖尿病水平', cls:'point-danger'};
   }
   if(time === 'h1'){
-    if(val < 11.1) return {label:'正常范围', cls:'point-normal'};
-    return {label:'升高', cls:'point-warn'};
+    if(val < 11.1) return {label:en?'Normal range':'正常范围', cls:'point-normal'};
+    return {label:en?'Elevated':'升高', cls:'point-warn'};
   }
   if(time === 'h2'){
-    if(val < 7.8) return {label:'正常', cls:'point-normal'};
-    if(val < 11.1) return {label:'糖耐量异常(IGT)', cls:'point-warn'};
-    return {label:'糖尿病水平', cls:'point-danger'};
+    if(val < 7.8) return {label:en?'Normal':'正常', cls:'point-normal'};
+    if(val < 11.1) return {label:en?'Impaired glucose tolerance (IGT)':'糖耐量异常(IGT)', cls:'point-warn'};
+    return {label:en?'Diabetic range':'糖尿病水平', cls:'point-danger'};
   }
   if(time === 'h3'){
-    if(val < 7.8) return {label:'正常', cls:'point-normal'};
-    return {label:'升高', cls:'point-warn'};
+    if(val < 7.8) return {label:en?'Normal':'正常', cls:'point-normal'};
+    return {label:en?'Elevated':'升高', cls:'point-warn'};
   }
   return {label:'-', cls:'point-warn'};
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var fpg = parseFloat(document.getElementById('fpg').value);
   var h1 = parseFloat(document.getElementById('h1').value);
   var h2 = parseFloat(document.getElementById('h2').value);
@@ -311,15 +313,15 @@ function calc(){
   var isGDM = getTestType() === '100g';
 
   var points = [
-    {name:'空腹', time:'fasting', val:fpg},
+    {name:en?'Fasting':'空腹', time:'fasting', val:fpg},
     {name:'1h', time:'h1', val:h1},
     {name:'2h', time:'h2', val:h2},
     {name:'3h', time:'h3', val:h3}
   ];
 
-  var html = '<h3 style="font-size:14px;margin-bottom:10px;">各时间点判读</h3>';
+  var html = '<h3 style="font-size:14px;margin-bottom:10px;">'+(en?'Point-by-point interpretation':'各时间点判读')+'</h3>';
   points.forEach(function(p){
-    if(isNaN(p.val)){ html += '<div class="point-result point-warn"><strong>'+p.name+':</strong> 未输入数据</div>'; return; }
+    if(isNaN(p.val)){ html += '<div class="point-result point-warn"><strong>'+p.name+':</strong> '+(en?'No data entered':'未输入数据')+'</div>'; return; }
     var r = classifyPoint(p.time, p.val, isGDM);
     html += '<div class="point-result '+r.cls+'"><strong>'+p.name+'：</strong>'+p.val.toFixed(1)+' mmol/L — '+r.label+'</div>';
   });
@@ -334,25 +336,25 @@ function calc(){
     if(!isNaN(h2) && h2 >= 8.6) gdmPos++;
     if(!isNaN(h3) && h3 >= 7.8) gdmPos++;
     if(gdmPos > 0){
-      diag = '妊娠糖尿病(GDM)'; diagColor = '#f44336'; diagDesc = gdmPos+'项指标达标，符合GDM诊断（Carpenter-Coustan标准）';
+      diag = en?'Gestational diabetes (GDM)':'妊娠糖尿病(GDM)'; diagColor = '#f44336'; diagDesc = en?gdmPos+' criteria met, meets GDM diagnosis (Carpenter-Coustan criteria).':gdmPos+'项指标达标，符合GDM诊断（Carpenter-Coustan标准）';
     } else {
-      diag = 'OGTT正常'; diagColor = '#4caf50'; diagDesc = '所有指标均正常，可排除GDM';
+      diag = en?'Normal OGTT':'OGTT正常'; diagColor = '#4caf50'; diagDesc = en?'All indices normal; GDM ruled out.':'所有指标均正常，可排除GDM';
     }
   } else {
     if(!isNaN(fpg) && fpg >= 7.0){
-      diag = '糖尿病(DM)'; diagColor = '#f44336'; diagDesc = '空腹血糖≥7.0，达到糖尿病诊断标准';
+      diag = en?'Diabetes mellitus (DM)':'糖尿病(DM)'; diagColor = '#f44336'; diagDesc = en?'FPG ≥7.0 meets the diabetes diagnostic criteria.':'空腹血糖≥7.0，达到糖尿病诊断标准';
     } else if(!isNaN(h2) && h2 >= 11.1){
-      diag = '糖尿病(DM)'; diagColor = '#f44336'; diagDesc = '2h血糖≥11.1，达到糖尿病诊断标准';
+      diag = en?'Diabetes mellitus (DM)':'糖尿病(DM)'; diagColor = '#f44336'; diagDesc = en?'2-h glucose ≥11.1 meets the diabetes diagnostic criteria.':'2h血糖≥11.1，达到糖尿病诊断标准';
     } else if(!isNaN(fpg) && fpg >= 6.1 && (isNaN(h2) || h2 < 7.8)){
-      diag = '空腹血糖受损(IFG)'; diagColor = '#92400E'; diagDesc = '空腹6.1-6.9且2h<7.8，属糖尿病前期';
+      diag = en?'Impaired fasting glucose (IFG)':'空腹血糖受损(IFG)'; diagColor = '#92400E'; diagDesc = en?'FPG 6.1–6.9 and 2-h <7.8, prediabetes.':'空腹6.1-6.9且2h<7.8，属糖尿病前期';
     } else if(!isNaN(h2) && h2 >= 7.8 && (isNaN(fpg) || fpg < 7.0)){
-      diag = '糖耐量异常(IGT)'; diagColor = '#92400E'; diagDesc = '2h 7.8-11.0且空腹<7.0，属糖尿病前期';
+      diag = en?'Impaired glucose tolerance (IGT)':'糖耐量异常(IGT)'; diagColor = '#92400E'; diagDesc = en?'2-h 7.8–11.0 and FPG <7.0, prediabetes.':'2h 7.8-11.0且空腹<7.0，属糖尿病前期';
     } else if(!isNaN(fpg) && fpg >= 6.1 && !isNaN(h2) && h2 >= 7.8){
-      diag = 'IFG+IGT（复合型）'; diagColor = '#92400E'; diagDesc = '空腹受损合并糖耐量异常，糖尿病前期高风险';
+      diag = en?'IFG+IGT (combined)':'IFG+IGT（复合型）'; diagColor = '#92400E'; diagDesc = en?'Impaired fasting glucose combined with IGT, high prediabetes risk.':'空腹受损合并糖耐量异常，糖尿病前期高风险';
     } else if((isNaN(fpg) || fpg < 6.1) && (isNaN(h2) || h2 < 7.8)){
-      diag = '正常糖耐量'; diagColor = '#4caf50'; diagDesc = '空腹<6.1且2h<7.8，糖代谢正常';
+      diag = en?'Normal glucose tolerance':'正常糖耐量'; diagColor = '#4caf50'; diagDesc = en?'FPG <6.1 and 2-h <7.8, normal glucose metabolism.':'空腹<6.1且2h<7.8，糖代谢正常';
     } else {
-      diag = '需补充数据'; diagColor = '#6c757d'; diagDesc = '请完善各时间点血糖值';
+      diag = en?'More data needed':'需补充数据'; diagColor = '#6c757d'; diagDesc = en?'Please complete glucose values at all time points.':'请完善各时间点血糖值';
     }
   }
 
@@ -391,6 +393,7 @@ function calc(){
 }
 
 function drawChart(points){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var vals = points.map(function(p){ return isNaN(p.val) ? null : p.val; }).filter(function(v){ return v !== null; });
   if(vals.length < 2) return '';
   var maxV = Math.max.apply(null, vals);
@@ -416,7 +419,7 @@ function drawChart(points){
     '<line x1="0" y1="'+yDM2h.toFixed(1)+'" x2="'+w+'" y2="'+yDM2h.toFixed(1)+'" stroke="#f44336" stroke-width="0.5" stroke-dasharray="2"/>'+
     '<polyline points="'+pts.join(' ')+'" fill="none" stroke="var(--primary)" stroke-width="1.5"/>'+
     pts.map(function(p){ var c = p.split(','); return '<circle cx="'+c[0]+'" cy="'+c[1]+'" r="1.5" fill="var(--primary)"/>'; }).join('')+
-    '</svg><p style="font-size:11px;color:var(--text-muted);text-align:center;">黄线=7.8 红线=11.1 mmol/L</p></div>';
+    '</svg><p style="font-size:11px;color:var(--text-muted);text-align:center;">'+(en?'Yellow line = 7.8, red line = 11.1 mmol/L':'黄线=7.8 红线=11.1 mmol/L')+'</p></div>';
 }
 
 function loadNormal(){

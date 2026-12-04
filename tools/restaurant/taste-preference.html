@@ -259,14 +259,19 @@ function loadRecords(){
 }
 function saveRecords(r){try{var p=JSON.stringify(r);localStorage.setItem(TASTE_KEY,p);return localStorage.getItem(TASTE_KEY)===p;}catch(e){return false;}}
 
+function __tpEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function recordTaste(key){
   const records=loadRecords();
   records.push({taste:key,time:new Date().toISOString(),localDate:__tpLocalDateKey(new Date())});
   var ok=saveRecords(records);
   renderGrid();
   renderStats();
-  if(ok)ToolBox.showToast('已记录：'+tastes.find(t=>t.key===key).name);
-  else ToolBox.showToast('未保存（本次计算不受影响）','warning');
+  var en=__tpEn();
+  if(ok){
+    if(en)ToolBox.showToast('Recorded: '+(TP_EN[key]||tastes.find(t=>t.key===key).name));
+    else ToolBox.showToast('已记录：'+tastes.find(t=>t.key===key).name);
+  }
+  else ToolBox.showToast(en?'Not saved (this calculation is unaffected)':'未保存（本次计算不受影响）','warning');
 }
 
 function undoLast(){
@@ -276,8 +281,9 @@ function undoLast(){
   var ok=saveRecords(records);
   renderGrid();
   renderStats();
-  if(ok)ToolBox.showToast(i18nText()||'已撤销上次记录');
-  else ToolBox.showToast('未保存（本次计算不受影响）','warning');
+  var en=__tpEn();
+  if(ok)ToolBox.showToast(i18nText()||(en?'Last record undone':'已撤销上次记录'));
+  else ToolBox.showToast(en?'Not saved (this calculation is unaffected)':'未保存（本次计算不受影响）','warning');
 }
 
 function clearAll(){
@@ -289,6 +295,7 @@ function clearAll(){
 }
 
 function renderGrid(){
+  const en=__tpEn();
   const records=loadRecords();
   const counts={};
   tastes.forEach(t=>counts[t.key]=0);
@@ -297,13 +304,14 @@ function renderGrid(){
   const __h0=tastes.map(t=>`
     <div class="taste-btn" role="button" tabindex="0" onclick="recordTaste('${t.key}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();recordTaste('${t.key}');}">
       <span>${t.icon}</span>
-      <span class="taste-name">${t.name}</span>
-      <span class="taste-count">${counts[t.key]} 票</span>
+      <span class="taste-name">${en?(TP_EN[t.key]||t.name):t.name}</span>
+      <span class="taste-count">${counts[t.key]} ${en?'votes':'票'}</span>
     </div>
-  `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('tasteGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tasteGrid').innerHTML=__h0;
+  `).join('');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('tasteGrid').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('tasteGrid').innerHTML=__h0;
 }
 
 function renderStats(){
+  const en=__tpEn();
   const records=loadRecords();
   const total=records.length;
   const counts={};
@@ -311,45 +319,45 @@ function renderStats(){
   records.forEach(r=>{if(counts[r.taste]!==undefined)counts[r.taste]++;});
 
   if(total===0){
-    const __h1='<div class="history-empty">暂无记录，点击上方按钮开始记录顾客口味偏好</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
+    const __h1='<div class="history-empty">'+(en?'No records yet; click the buttons above to record customer taste preferences.':'暂无记录，点击上方按钮开始记录顾客口味偏好')+'</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h1;
     return;
   }
 
   const maxCount=Math.max(...Object.values(counts),1);
-  const sorted=tastes.map(t=>({...t,count:counts[t.key],pct:total>0?counts[t.key]/total*100:0})).sort((a,b)=>b.count-a.count);
+  const sorted=tastes.map(t=>({...t,name:en?(TP_EN[t.key]||t.name):t.name,count:counts[t.key],pct:total>0?counts[t.key]/total*100:0})).sort((a,b)=>b.count-a.count);
 
   let html=`<div class="stat-grid">
-    <div class="stat-card"><div class="val">${total}</div><div class="lbl">总记录数</div></div>
-    <div class="stat-card"><div class="val">${sorted[0].icon}</div><div class="lbl">最受欢迎</div></div>
-    <div class="stat-card"><div class="val">${sorted[0].pct.toFixed(0)}%</div><div class="lbl">最高占比</div></div>
-    <div class="stat-card"><div class="val">${tastes.filter(t=>counts[t.key]>0).length}</div><div class="lbl">覆盖口味数</div></div>
+    <div class="stat-card"><div class="val">${total}</div><div class="lbl">${en?'Total records':'总记录数'}</div></div>
+    <div class="stat-card"><div class="val">${sorted[0].icon}</div><div class="lbl">${en?'Most popular':'最受欢迎'}</div></div>
+    <div class="stat-card"><div class="val">${sorted[0].pct.toFixed(0)}%</div><div class="lbl">${en?'Top share':'最高占比'}</div></div>
+    <div class="stat-card"><div class="val">${tastes.filter(t=>counts[t.key]>0).length}</div><div class="lbl">${en?'Tastes covered':'覆盖口味数'}</div></div>
   </div>`;
 
-  html+=`<h3 style="margin-top:16px;">📊 偏好分布</h3>`;
+  html+=`<h3 style="margin-top:16px;">${en?'📊 Preference distribution':'📊 偏好分布'}</h3>`;
   sorted.forEach(t=>{
     const w=t.count/maxCount*100;
     html+=`<div class="bar-row">
       <span class="bar-lbl">${t.icon} ${t.name}</span>
-      <div class="bar-bg"><div class="pref-bar" style="width:${Math.max(w,3)}%;background:${t.color};">${t.count}票 (${t.pct.toFixed(1)}%)</div></div>
+      <div class="bar-bg"><div class="pref-bar" style="width:${Math.max(w,3)}%;background:${t.color};">${t.count}${en?' votes':'票'} (${t.pct.toFixed(1)}%)</div></div>
     </div>`;
   });
 
   // 建议菜系
   const top3=sorted.slice(0,3).filter(t=>t.count>0);
   const suggestions={
-    sweet:'偏甜口味 → 推荐菜系：沪菜、苏菜、粤菜甜品',
-    salty:'偏咸口味 → 推荐菜系：鲁菜、东北菜',
-    spicy:'偏辣口味 → 推荐菜系：川菜、湘菜、黔菜',
-    sour:'偏酸口味 → 推荐菜系：黔菜、泰式、越南菜',
-    umami:'偏鲜口味 → 推荐菜系：粤菜、闽菜、日料',
-    bitter:'偏苦口味 → 推荐菜系：客家菜、凉瓜系列',
-    light:'偏清淡 → 推荐菜系：粤菜、日料、轻食',
-    rich:'偏浓郁 → 推荐菜系：红烧系列、咖喱、炖菜'
+    sweet:en?'Sweet preference → recommended cuisines: Shanghai, Jiangsu, Cantonese desserts':'偏甜口味 → 推荐菜系：沪菜、苏菜、粤菜甜品',
+    salty:en?'Salty preference → recommended cuisines: Shandong, Northeast Chinese':'偏咸口味 → 推荐菜系：鲁菜、东北菜',
+    spicy:en?'Spicy preference → recommended cuisines: Sichuan, Hunan, Guizhou':'偏辣口味 → 推荐菜系：川菜、湘菜、黔菜',
+    sour:en?'Sour preference → recommended cuisines: Guizhou, Thai, Vietnamese':'偏酸口味 → 推荐菜系：黔菜、泰式、越南菜',
+    umami:en?'Umami preference → recommended cuisines: Cantonese, Fujian, Japanese':'偏鲜口味 → 推荐菜系：粤菜、闽菜、日料',
+    bitter:en?'Bitter preference → recommended cuisines: Hakka, bitter melon dishes':'偏苦口味 → 推荐菜系：客家菜、凉瓜系列',
+    light:en?'Light preference → recommended cuisines: Cantonese, Japanese, light meals':'偏清淡 → 推荐菜系：粤菜、日料、轻食',
+    rich:en?'Rich preference → recommended cuisines: braised dishes, curry, stews':'偏浓郁 → 推荐菜系：红烧系列、咖喱、炖菜'
   };
 
   if(top3.length>0){
     html+=`<div class="tip-box tip-success" style="margin-top:16px;">
-      <strong>🎯 菜单建议（基于TOP3偏好）：</strong><br>`;
+      <strong>${en?'🎯 Menu suggestions (based on top 3 preferences):':'🎯 菜单建议（基于TOP3偏好）：'}</strong><br>`;
     top3.forEach(t=>{
       html+=`${t.icon} ${t.name}（${t.pct.toFixed(0)}%）：${suggestions[t.key]}<br>`;
     });
@@ -372,7 +380,7 @@ function renderStats(){
   const dayValues=Object.values(days);
   const maxDay=Math.max(...dayValues,1);
 
-  html+=`<h3 style="margin-top:16px;">📅 近7天记录趋势</h3>`;
+  html+=`<h3 style="margin-top:16px;">${en?'📅 Records trend, last 7 days':'📅 近7天记录趋势'}</h3>`;
   html+=`<div class="bar-row"><span class="bar-lbl">${dayLabels[0]}</span><div class="bar-bg"><div class="pref-bar" style="width:${dayValues[0]/maxDay*100||3}%;background:var(--info);">${dayValues[0]}</div></div></div>`;
   dayLabels.forEach((label,i)=>{
     if(i===0)return;
@@ -380,7 +388,7 @@ function renderStats(){
     html+=`<div class="bar-row"><span class="bar-lbl">${label}</span><div class="bar-bg"><div class="pref-bar" style="width:${Math.max(w,3)}%;background:var(--info);">${dayValues[i]}</div></div></div>`;
   });
 
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
 
 // F61: 场景口味基准预设 + 当前 vs 基准对比

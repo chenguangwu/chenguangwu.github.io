@@ -312,6 +312,7 @@ function loadSample(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var ageRaw=String(document.getElementById('age').value==null?'':document.getElementById('age').value).trim();
   var age=parseInt(ageRaw);
   var gender = document.getElementById('gender').value;
@@ -324,8 +325,8 @@ function calc(){
   var priorFx = document.getElementById('priorFx').value === '1';
 
   function __fraxFail(msg){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>'; }
-  if(ageRaw===''||!isFinite(age)||age<40||age>90){ __fraxFail('请填写 40–90 岁的有效年龄；超出该范围不在本工具适用范围内。'); return; }
-  if(wRaw===''||!isFinite(weight)||weight<=0||hRaw===''||!isFinite(height)||height<=0){ __fraxFail('请填写有效的体重与身高（大于 0）；缺失时不按 0 计算 BMI。'); return; }
+  if(ageRaw===''||!isFinite(age)||age<40||age>90){ __fraxFail(en?'Please enter a valid age between 40 and 90; this tool does not cover ages outside this range.':'请填写 40–90 岁的有效年龄；超出该范围不在本工具适用范围内。'); return; }
+  if(wRaw===''||!isFinite(weight)||weight<=0||hRaw===''||!isFinite(height)||height<=0){ __fraxFail(en?'Please enter a valid weight and height (greater than 0); missing values are not counted as 0 for BMI.':'请填写有效的体重与身高（大于 0）；缺失时不按 0 计算 BMI。'); return; }
 
   var isFemale = gender === 'female';
   var bmi = weight / Math.pow(height/100, 2);
@@ -377,41 +378,41 @@ function calc(){
 
   // Risk levels
   var hipLevel, hipColor, hipAdvice;
-  if(hipFxProb < 3){ hipLevel='低风险'; hipColor='#4caf50'; hipAdvice='生活方式干预，补充钙剂和维生素D，定期复查'; }
-  else if(hipFxProb < 10){ hipLevel='中风险'; hipColor='#92400E'; hipAdvice='考虑药物干预，个体化评估，建议专科就诊'; }
-  else { hipLevel='高风险'; hipColor='#f44336'; hipAdvice='推荐抗骨质疏松药物治疗（双膦酸盐/地舒单抗等）'; }
+  if(hipFxProb < 3){ hipLevel=en?'Low risk':'低风险'; hipColor='#4caf50'; hipAdvice=en?'Lifestyle intervention, calcium and vitamin D supplementation, regular follow-up.':'生活方式干预，补充钙剂和维生素D，定期复查'; }
+  else if(hipFxProb < 10){ hipLevel=en?'Moderate risk':'中风险'; hipColor='#92400E'; hipAdvice=en?'Consider pharmacologic intervention; individualized assessment and specialist referral are advised.':'考虑药物干预，个体化评估，建议专科就诊'; }
+  else { hipLevel=en?'High risk':'高风险'; hipColor='#f44336'; hipAdvice=en?'Anti-osteoporosis medication is recommended (bisphosphonates/denosumab, etc.).':'推荐抗骨质疏松药物治疗（双膦酸盐/地舒单抗等）'; }
 
   var majorLevel, majorColor;
-  if(majorFxProb < 10){ majorLevel='低'; majorColor='#4caf50'; }
-  else if(majorFxProb < 20){ majorLevel='中'; majorColor='#92400E'; }
-  else { majorLevel='高'; majorColor='#f44336'; }
+  if(majorFxProb < 10){ majorLevel=en?'Low':'低'; majorColor='#4caf50'; }
+  else if(majorFxProb < 20){ majorLevel=en?'Moderate':'中'; majorColor='#92400E'; }
+  else { majorLevel=en?'High':'高'; majorColor='#f44336'; }
 
   var hipPct = Math.min(100, (hipFxProb / 30) * 100);
-  var bmdGrade = bmdT===null ? '未提供' : (bmdT < -2.5 ? '骨质疏松' : (bmdT < -1.0 ? '骨量减少' : '正常'));
+  var bmdGrade = bmdT===null ? (en?'Not provided':'未提供') : (bmdT < -2.5 ? (en?'Osteoporosis':'骨质疏松') : (bmdT < -1.0 ? (en?'Osteopenia':'骨量减少') : (en?'Normal':'正常')));
   var bmdColor = bmdT===null ? '#666666' : (bmdT < -2.5 ? '#f44336' : (bmdT < -1.0 ? '#92400E' : '#4caf50'));
 
   const __g1='<div class="risk-box" style="background:'+hipColor+'1a;border:1px solid '+hipColor+'55;">' +
       '<div style="font-size:42px;font-weight:700;color:'+hipColor+';">'+hipFxProb.toFixed(1)+'%</div>' +
-      '<div style="font-size:14px;color:var(--text-muted);">10年髋部骨折概率</div>' +
+      '<div style="font-size:14px;color:var(--text-muted);">'+(en?'10-year hip fracture probability':'10年髋部骨折概率')+'</div>' +
       '<div style="font-size:18px;font-weight:600;margin-top:8px;color:'+hipColor+';">'+hipLevel+'</div>' +
     '</div>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val" style="color:'+majorColor+';">'+majorFxProb.toFixed(1)+'%</div><div class="lbl">主要骨质疏松骨折</div></div>' +
+      '<div class="stat-card"><div class="val" style="color:'+majorColor+';">'+majorFxProb.toFixed(1)+'%</div><div class="lbl">'+(en?'Major osteoporotic fracture':'主要骨质疏松骨折')+'</div></div>' +
       '<div class="stat-card"><div class="val" style="color:'+bmdColor+';font-size:16px;">'+bmdGrade+'</div><div class="lbl">BMD T='+(bmdT===null?'—':bmdT.toFixed(1))+'</div></div>' +
       '<div class="stat-card"><div class="val">'+bmi.toFixed(1)+'</div><div class="lbl">BMI</div></div>' +
-      '<div class="stat-card"><div class="val">'+baseScore.toFixed(1)+'</div><div class="lbl">风险评分</div></div>' +
+      '<div class="stat-card"><div class="val">'+baseScore.toFixed(1)+'</div><div class="lbl">'+(en?'Risk score':'风险评分')+'</div></div>' +
     '</div>' +
     '<div style="margin-top:12px;">' +
-      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">髋部骨折风险概率</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">'+(en?'Hip fracture risk probability':'髋部骨折风险概率')+'</div>' +
       '<div class="frax-bar"><div class="frax-marker" style="left:'+hipPct+'%;"></div></div>' +
       '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px;">' +
         '<span>0%</span><span>3%</span><span>10%</span><span>20%</span><span>30%+</span>' +
       '</div>' +
     '</div>' +
     '<div class="info-box" style="margin-top:14px;">' +
-      '<strong>管理建议：</strong>'+hipAdvice+'<br>' +
-      '<strong>主要骨折风险：</strong>'+majorLevel+'（'+majorFxProb.toFixed(1)+'%）<br>' +
-      '<strong>阈值参考：</strong>髋部骨折≥3% 或 主要骨折≥20% 为药物干预阈值（中国指南）'+
+      '<strong>'+(en?'Management advice: ':'管理建议：')+'</strong>'+hipAdvice+'<br>' +
+      '<strong>'+(en?'Major fracture risk: ':'主要骨折风险：')+'</strong>'+majorLevel+'（'+majorFxProb.toFixed(1)+'%）<br>' +
+      '<strong>'+(en?'Threshold reference: ':'阈值参考：')+'</strong>'+(en?'Hip fracture ≥3% or major fracture ≥20% is the pharmacologic intervention threshold (Chinese guideline).':'髋部骨折≥3% 或 主要骨折≥20% 为药物干预阈值（中国指南）')+
     '</div>';document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

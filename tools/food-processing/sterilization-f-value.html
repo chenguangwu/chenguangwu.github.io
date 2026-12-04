@@ -293,6 +293,7 @@ function renderParams(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var T = num('T'), Tref = num('Tref'), Z = num('Z');
   // G10：校验失败清空结果区，避免复制/导出带走上一组参数的结果
   if(!(T >= 0) || !(Tref >= 0) || !(Z > 0)){
@@ -316,13 +317,15 @@ function calc(){
     }else{
       safe = '当前参考温度不是 121.1℃，该 F 值只是此温度下的等效时间，不能与 F₀≥3 基准直接比较';
     }
-    const __g5='<h3 style="text-align:center;margin-bottom:10px;">🔥 F值计算结果</h3>' +
+    var safeMap = {'✅ 达到低酸罐头安全基准(F₀≥3)':'✅ Meets low-acid canned safety criterion (F₀≥3)','⚠️ 低于 F₀=3 安全基准':'⚠️ Below the F₀=3 safety criterion','当前参考温度不是 121.1℃，该 F 值只是此温度下的等效时间，不能与 F₀≥3 基准直接比较':'The reference temperature is not 121.1°C; this F value is the equivalent time at this temperature only and cannot be compared directly with the F₀≥3 criterion'};
+    var safeOut = en ? safeMap[safe] : safe;
+    const __g5='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'🔥 F Value Result':'🔥 F值计算结果') + '</h3>' +
       '<div class="stat-grid">' +
-        '<div class="stat-card"><div class="val">' + L.toFixed(4) + '</div><div class="lbl">致死率 L</div></div>' +
-        '<div class="stat-card"><div class="val">' + F.toFixed(3) + ' min</div><div class="lbl">F值</div></div>' +
+        '<div class="stat-card"><div class="val">' + L.toFixed(4) + '</div><div class="lbl">' + (en?'Lethality L':'致死率 L') + '</div></div>' +
+        '<div class="stat-card"><div class="val">' + F.toFixed(3) + ' min</div><div class="lbl">' + (en?'F value':'F值') + '</div></div>' +
       '</div>' +
-      '<p style="margin-top:12px;">在 ' + T + '℃ 下杀菌 ' + t + ' min，等效于 ' + Tref + '℃ 下杀菌 ' + F.toFixed(3) + ' min。</p>' +
-      '<p>安全评估：<strong>' + safe + '</strong></p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+      '<p style="margin-top:12px;">' + (en ? 'Holding at ' + T + '°C for ' + t + ' min is equivalent to ' + F.toFixed(3) + ' min at ' + Tref + '°C.' : '在 ' + T + '℃ 下杀菌 ' + t + ' min，等效于 ' + Tref + '℃ 下杀菌 ' + F.toFixed(3) + ' min。') + '</p>' +
+      '<p>' + (en?'Safety assessment: ':'安全评估：') + '<strong>' + safeOut + '</strong></p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else if(cur === 'time'){
     var Ftarget = num('Ftarget');
     if(!(Ftarget > 0)){ ToolBox.showToast(i18nText('toast.msg889'),'error'); return; }
@@ -333,27 +336,27 @@ function calc(){
     if(Dref > 0){
       var D_T = Dref * Math.pow(10, (Tref - T) / Z);
       var tFromLog = nlog > 0 ? nlog * D_T : 0;
-      extra = '<p>该温度下 D 值 = ' + D_T.toFixed(4) + ' min' + (nlog>0 ? '；达到 ' + nlog + ' 个对数还原需 ' + tFromLog.toFixed(2) + ' min' : '') + '</p>';
+      extra = '<p>' + (en ? 'D value at this temperature = ' + D_T.toFixed(4) + ' min' + (nlog>0 ? '; reaching ' + nlog + ' log reduction needs ' + tFromLog.toFixed(2) + ' min' : '') : '该温度下 D 值 = ' + D_T.toFixed(4) + ' min' + (nlog>0 ? '；达到 ' + nlog + ' 个对数还原需 ' + tFromLog.toFixed(2) + ' min' : '')) + '</p>';
     }
-    const __g6='<h3 style="text-align:center;margin-bottom:10px;">🔥 所需杀菌时间</h3>' +
+    const __g6='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'🔥 Required Sterilization Time':'🔥 所需杀菌时间') + '</h3>' +
       '<div class="stat-grid">' +
-        '<div class="stat-card"><div class="val">' + L.toFixed(4) + '</div><div class="lbl">致死率 L</div></div>' +
-        '<div class="stat-card"><div class="val">' + t.toFixed(2) + ' min</div><div class="lbl">所需时间</div></div>' +
+        '<div class="stat-card"><div class="val">' + L.toFixed(4) + '</div><div class="lbl">' + (en?'Lethality L':'致死率 L') + '</div></div>' +
+        '<div class="stat-card"><div class="val">' + t.toFixed(2) + ' min</div><div class="lbl">' + (en?'Time required':'所需时间') + '</div></div>' +
       '</div>' +
-      '<p style="margin-top:12px;">在 ' + T + '℃ 下达到 F=' + Ftarget + ' min（基准 ' + Tref + '℃），需杀菌 <strong>' + t.toFixed(2) + ' min</strong>。</p>' +
+      '<p style="margin-top:12px;">' + (en ? 'To reach F=' + Ftarget + ' min at ' + T + '°C (reference ' + Tref + '°C), sterilization for <strong>' + t.toFixed(2) + ' min</strong> is required.' : '在 ' + T + '℃ 下达到 F=' + Ftarget + ' min（基准 ' + Tref + '℃），需杀菌 <strong>' + t.toFixed(2) + ' min</strong>。') + '</p>' +
       extra;document.getElementById('result').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   } else if(cur === 'dconv'){
     var Dref = num('Dref');
     if(!(Dref > 0)){ ToolBox.showToast(i18nText('toast.msg758'),'error'); return; }
     var D_T = Dref * Math.pow(10, (Tref - T) / Z);
     var L = Math.pow(10, (T - Tref) / Z);
-    const __g7='<h3 style="text-align:center;margin-bottom:10px;">🔥 D值温度换算</h3>' +
+    const __g7='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'🔥 D-Value Temperature Conversion':'🔥 D值温度换算') + '</h3>' +
       '<div class="stat-grid">' +
         '<div class="stat-card"><div class="val">' + D_T.toFixed(4) + ' min</div><div class="lbl">D@' + T + '℃</div></div>' +
         '<div class="stat-card"><div class="val">' + Dref.toFixed(4) + ' min</div><div class="lbl">D@' + Tref + '℃</div></div>' +
-        '<div class="stat-card"><div class="val">' + L.toFixed(4) + '</div><div class="lbl">致死率 L</div></div>' +
+        '<div class="stat-card"><div class="val">' + L.toFixed(4) + '</div><div class="lbl">' + (en?'Lethality L':'致死率 L') + '</div></div>' +
       '</div>' +
-      '<p style="margin-top:12px;">温度从 ' + Tref + '℃ 降至 ' + T + '℃，D值由 ' + Dref + ' 增至 ' + D_T.toFixed(4) + ' min（杀菌效率下降）。</p>';document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+      '<p style="margin-top:12px;">' + (en ? 'Temperature drops from ' + Tref + '°C to ' + T + '°C; the D value rises from ' + Dref + ' to ' + D_T.toFixed(4) + ' min (sterilization efficiency drops).' : '温度从 ' + Tref + '℃ 降至 ' + T + '℃，D值由 ' + Dref + ' 增至 ' + D_T.toFixed(4) + ' min（杀菌效率下降）。') + '</p>';document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   }
 }
 

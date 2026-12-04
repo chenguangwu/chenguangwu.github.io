@@ -264,37 +264,45 @@
 
 <script>
 var comps = [
-  {name:'企业A', value:5000},
-  {name:'企业B', value:3000},
-  {name:'企业C', value:2000},
-  {name:'其他', value:4000}
+  {name:'企业A', nameEn:'Company A', value:5000},
+  {name:'企业B', nameEn:'Company B', value:3000},
+  {name:'企业C', nameEn:'Company C', value:2000},
+  {name:'其他', nameEn:'Other', value:4000}
 ];
 var colors = ['#FF6B35','#7C3AED','#00796B','#92400E','#1D4ED8','#B91C1C','#065F46','#EC4899'];
 
-function __msUnit(metric){
+function __msUnitZh(metric){
   return ({'销售额':'万元','销量':'件/台','用户数':'人'})[metric]||'';
 }
+function __msUnitEn(metric){
+  return ({'销售额':'10k CNY','销量':'units','用户数':'users'})[metric]||'';
+}
+function __msMetricEn(metric){
+  return ({'销售额':'Revenue','销量':'Volume','用户数':'Users'})[metric]||metric;
+}
+function __msName(c){try{return __tbEn()?(c.nameEn||c.name):c.name;}catch(e){return c.name;}}
 function renderComps(){
   var box = document.getElementById('comps');
   box.innerHTML='';
-  var metric=document.getElementById('metric').value, unit=__msUnit(metric);
-  var cu=document.getElementById('compUnit'); if(cu) cu.textContent='（单位：'+unit+'）';
+  var en=__tbEn();
+  var metric=document.getElementById('metric').value, unit=en?__msUnitEn(metric):__msUnitZh(metric), mLabel=en?__msMetricEn(metric):metric;
+  var cu=document.getElementById('compUnit'); if(cu) cu.textContent=en?' (unit: '+unit+')':'（单位：'+unit+'）';
   comps.forEach(function(c, i){
     var row = document.createElement('div');
     row.className = 'comp-row';
-    var nameInp = '<div style="flex:1;"><label>企业名称</label><input type="text" value="'+ToolBox.escHtml(c.name)+'" oninput="comps['+i+'].name=this.value;calc()" aria-label="企业名称"></div>';
+    var nameInp = '<div style="flex:1;"><label>'+__tbSt('企业名称','Company')+'</label><input type="text" value="'+ToolBox.escHtml(__msName(c))+'" oninput="comps['+i+'].name=this.value;comps['+i+'].nameEn=null;calc()" aria-label="企业名称"></div>';
     var valTxt=(c.value==null||String(c.value).trim()===''||!isFinite(+c.value))?'':c.value;
-    var valInp = '<div style="flex:1;"><label>'+metric+'（'+unit+'）</label><input type="number" value="'+valTxt+'" min="0" oninput="comps['+i+'].value=this.value.trim().length?Number(this.value):null;calc()" placeholder="如 '+valTxt+'" aria-label="企业'+metric+'（'+unit+'）"></div>';
-    var delBtn = comps.length>2 ? '<button type="button" class="del-btn" onclick="delComp('+i+')" title="删除" aria-label="删除">×</button>' : '';
+    var valInp = '<div style="flex:1;"><label>'+mLabel+'（'+unit+'）</label><input type="number" value="'+valTxt+'" min="0" oninput="comps['+i+'].value=this.value.trim().length?Number(this.value):null;calc()" placeholder="'+__tbSt('如','e.g.')+' '+valTxt+'" aria-label="企业'+metric+'（'+unit+'）"></div>';
+    var delBtn = comps.length>2 ? '<button type="button" class="del-btn" onclick="delComp('+i+')" title="'+__tbSt('删除','Delete')+'" aria-label="删除">×</button>' : '';
     const __g2=nameInp+valInp+delBtn;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     box.appendChild(row);
   });
 }
 
-function addComp(){ comps.push({name:'新企业', value:1000}); renderComps(); calc(); }
+function addComp(){ comps.push({name:'新企业', nameEn:'New company', value:1000}); renderComps(); calc(); }
 function delComp(i){ if(comps.length<=2){ToolBox.showToast(i18nText('toast.msg560'),'warning');return;} comps.splice(i,1); renderComps(); calc(); }
 
-function __tbEn(){try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
+function __tbEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function')return TBKit.util.isEn();}catch(e){}try{return !!(window.I18n&&I18n.isEnglish&&I18n.isEnglish());}catch(e){return false;}}
 function __tbSt(zh,en){return __tbEn()?en:zh;}
 function __msClear(){
   window.__msValid=false;
@@ -303,20 +311,22 @@ function __msClear(){
   var mc=document.getElementById('msChart'); if(mc) mc.innerHTML='';
 }
 function calc(){
+  var en=__tbEn();
   var metric = document.getElementById('metric').value;
-  var unit = __msUnit(metric);
-  var cu=document.getElementById('compUnit'); if(cu) cu.textContent='（单位：'+unit+'）';
+  var unit = en?__msUnitEn(metric):__msUnitZh(metric);
+  var mLabel = en?__msMetricEn(metric):metric;
+  var cu=document.getElementById('compUnit'); if(cu) cu.textContent=en?' (unit: '+unit+')':'（单位：'+unit+'）';
   var hasMissing = comps.some(function(c){ return c.value==null||String(c.value).trim()===''||!isFinite(Number(c.value)); });
   var total = comps.reduce(function(s,c){return s+(Number(c.value)||0);},0);
   // 份额合计必须为正、且不允许负值（负份额会让占比与饼图反转）
   var hasNeg = comps.some(function(c){ return Number(c.value)<0; });
   if(hasMissing){
-    document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">⚠ 请填写所有企业的'+metric+'；确为 0 请明确输入 0，空白不再按 0 处理。</p>';
+    document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">'+(en?'⚠ Enter a value for every company\u2019s '+mLabel+'; enter 0 explicitly if it is 0. Blank fields are no longer treated as 0.':'⚠ 请填写所有企业的'+metric+'；确为 0 请明确输入 0，空白不再按 0 处理。')+'</p>';
     document.getElementById('hhiBox').innerHTML='';document.getElementById('shareBars').innerHTML='';document.getElementById('resultTable').innerHTML='';__msClear();return;
   }
   if(total<=0 || hasNeg){
-    var msg = hasNeg ? '份额不能为负数：请检查各企业的'+metric+'输入（当前合计 '+total+' '+unit+'）。'
-                     : '各企业'+metric+'合计须大于 0，当前合计 '+total+' '+unit+'。';
+    var msg = hasNeg ? (en?'Share cannot be negative: check each company\u2019s '+mLabel+' input (current total '+total+' '+unit+').':'份额不能为负数：请检查各企业的'+metric+'输入（当前合计 '+total+' '+unit+'）。')
+                     : (en?'The total of all companies\u2019 '+mLabel+' must be greater than 0; current total '+total+' '+unit+'.':'各企业'+metric+'合计须大于 0，当前合计 '+total+' '+unit+'。');
     document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
     document.getElementById('hhiBox').innerHTML='';
     document.getElementById('shareBars').innerHTML='';
@@ -324,14 +334,14 @@ function calc(){
     return;
   }
   var sorted = comps.slice().sort(function(a,b){return b.value-a.value;});
-  var shares = sorted.map(function(c){return {name:c.name||'—', value:c.value, pct:c.value/total*100};});
+  var shares = sorted.map(function(c){return {name:__msName(c)||'—', value:c.value, pct:c.value/total*100};});
   // 「其他 / Other」是合并口径，不能当作单一企业参与集中度计算，否则 HHI/CR4 被系统性高估
   var isOther = function(n){ return /^\s*(其他|其它|other)\s*$/i.test(String(n||'').trim()); };
   var named = shares.filter(function(sr){ return !isOther(sr.name); });
   var otherPct = shares.filter(function(sr){ return isOther(sr.name); })
     .reduce(function(s,sr){ return s+sr.pct; }, 0);
   if(!named.length){
-    document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">请至少填写一家具名企业；「其他」为合并口径，不能单独用于集中度测算。</p>';
+    document.getElementById('tipBox').innerHTML='<p style="color:var(--danger);">'+(en?'Enter at least one named company; "Other" is an aggregate and cannot be used alone for concentration metrics.':'请至少填写一家具名企业；「其他」为合并口径，不能单独用于集中度测算。')+'</p>';
     document.getElementById('hhiBox').innerHTML='';
     document.getElementById('shareBars').innerHTML='';
     document.getElementById('resultTable').innerHTML='';__msClear();
@@ -347,21 +357,21 @@ function calc(){
   var hasOther = otherPct > 1e-9;
   var hhiText = (hasOther ? '≥ ' : '') + Math.round(hhiKnown).toLocaleString('zh-CN');
   var cr4Text = (hasOther ? '≥ ' : '') + cr4Known.toFixed(1) + '%';
-  var otherNote = hasOther ? '　·　「其他」占 '+otherPct.toFixed(1)+'%（未拆分，已知部分仅为下界）' : '';
+  var otherNote = hasOther ? (en?' · "Other" accounts for '+otherPct.toFixed(1)+'% (not broken out; known share is only a lower bound)':'　·　「其他」占 '+otherPct.toFixed(1)+'%（未拆分，已知部分仅为下界）') : '';
 
   // 集中度判定（含「其他」时不作确定分类）
   var level, levelColor;
-  if(hasOther){ level = '无法判定（需拆分「其他」）'; levelColor = '#6B7280'; }
-  else if(hhiKnown<1000){ level='竞争型'; levelColor='#065F46'; }
-  else if(hhiKnown<1800){ level='低度寡占'; levelColor='#1D4ED8'; }
-  else if(hhiKnown<3000){ level='中度寡占'; levelColor='#92400E'; }
-  else { level='高度寡占'; levelColor='#B91C1C'; }
+  if(hasOther){ level = en?'Cannot determine (break out "Other")':'无法判定（需拆分「其他」）'; levelColor = '#6B7280'; }
+  else if(hhiKnown<1000){ level=en?'Competitive':'竞争型'; levelColor='#065F46'; }
+  else if(hhiKnown<1800){ level=en?'Low concentration':'低度寡占'; levelColor='#1D4ED8'; }
+  else if(hhiKnown<3000){ level=en?'Moderate concentration':'中度寡占'; levelColor='#92400E'; }
+  else { level=en?'High concentration':'高度寡占'; levelColor='#B91C1C'; }
 
   const __g3='<div class="v" style="color:'+levelColor+';">'+hhiText+'</div>'+
-    '<div class="l" style="font-size:13px;color:var(--text-muted);">HHI 指数　·　'+level+'　·　CR4 集中度 '+cr4Text+otherNote+'</div>';document.getElementById('hhiBox').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<div class="l" style="font-size:13px;color:var(--text-muted);">'+(en?'HHI index':'HHI 指数')+'　·　'+level+'　·　'+(en?'CR4 concentration':'CR4 集中度')+' '+cr4Text+otherNote+'</div>';document.getElementById('hhiBox').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   // 份额条
-  var barsHtml = '<h3 style="margin-top:16px;">市场份额</h3>';
+  var barsHtml = '<h3 style="margin-top:16px;">'+__tbSt('市场份额','Market share')+'</h3>';
   shares.forEach(function(sr, i){
     barsHtml += '<div class="share-bar" style="width:'+Math.max(sr.pct,8)+'%;background:'+colors[i%colors.length]+';">'+
       ToolBox.escHtml(sr.name)+'　'+sr.pct.toFixed(1)+'%</div>';
@@ -374,7 +384,7 @@ function calc(){
   });
   rows.push(['—',__tbSt('合计','Total'),total.toLocaleString('zh-CN'),'100%']);
   const __g5=ToolBox.createTable(
-    ['排名','企业',metric+'('+unit+')','市场份额'], rows);document.getElementById('resultTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    [en?'Rank':'排名',en?'Company':'企业',mLabel+'('+unit+')',en?'Share':'市场份额'], rows);document.getElementById('resultTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 
   drawPie(shares);
 
@@ -382,13 +392,13 @@ function calc(){
   var tipBox = document.getElementById('tipBox');
   var tip = '';
   if(hasOther){
-    tip = '「其他」为合并口径（占 '+otherPct.toFixed(1)+'%），未拆分时无法确定真实集中度：上方 HHI/CR4 仅为已知企业的下界，市场类型不予判定。请把「其他」拆分为具体企业后再评估。';
+    tip = en?('"Other" is an aggregate ('+otherPct.toFixed(1)+'%). Without breaking it out, the true concentration cannot be determined: the HHI/CR4 above are only lower bounds for known companies, and no market type is assigned. Break "Other" into specific companies before reassessing.'):('「其他」为合并口径（占 '+otherPct.toFixed(1)+'%），未拆分时无法确定真实集中度：上方 HHI/CR4 仅为已知企业的下界，市场类型不予判定。请把「其他」拆分为具体企业后再评估。');
   }
-  else if(hhiKnown<1000) tip = '市场呈竞争格局，各企业份额分散，新进入者机会较多。';
-  else if(hhiKnown<1800) tip = '市场为低度寡占，头部企业有一定优势但竞争仍较充分。';
-  else if(hhiKnown<3000) tip = '市场为中度寡占，头部企业话语权较强，需关注差异化竞争。';
-  else tip = '市场高度集中，头部企业主导，新进入者门槛高。';
-  if(named[0].pct>50) tip += ' 第一名 '+ToolBox.escHtml(named[0].name)+' 占据 '+named[0].pct.toFixed(1)+'%，处于绝对领先。';
+  else if(hhiKnown<1000) tip = en?'The market is competitive; shares are dispersed and entrants have more opportunities.':'市场呈竞争格局，各企业份额分散，新进入者机会较多。';
+  else if(hhiKnown<1800) tip = en?'Low concentration; leaders have some advantage but competition remains fairly open.':'市场为低度寡占，头部企业有一定优势但竞争仍较充分。';
+  else if(hhiKnown<3000) tip = en?'Moderate concentration; leaders have strong influence; focus on differentiation.':'市场为中度寡占，头部企业话语权较强，需关注差异化竞争。';
+  else tip = en?'The market is highly concentrated; leaders dominate and entry barriers are high.':'市场高度集中，头部企业主导，新进入者门槛高。';
+  if(named[0].pct>50) tip += en?' Leader '+ToolBox.escHtml(named[0].name)+' holds '+named[0].pct.toFixed(1)+'%, in a dominant position.':' 第一名 '+ToolBox.escHtml(named[0].name)+' 占据 '+named[0].pct.toFixed(1)+'%，处于绝对领先。';
   const __g6=tip;tipBox.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -428,14 +438,15 @@ function drawPie(shares){
 function getCss(v){ return getComputedStyle(document.body).getPropertyValue(v).trim() || '#fff'; }
 
 function buildRef(){
+  var en=__tbEn();
   var rows = [
-    ['< 1000','竞争型','份额分散，竞争充分'],
-    ['1000 ~ 1800','低度寡占','头部有一定优势'],
-    ['1800 ~ 3000','中度寡占','头部话语权较强'],
-    ['≥ 3000','高度寡占','少数企业主导']
+    ['< 1000',en?'Competitive':'竞争型',en?'Dispersed shares, open competition':'份额分散，竞争充分'],
+    ['1000 ~ 1800',en?'Low concentration':'低度寡占',en?'Leaders have some advantage':'头部有一定优势'],
+    ['1800 ~ 3000',en?'Moderate concentration':'中度寡占',en?'Leaders have strong influence':'头部话语权较强'],
+    ['≥ 3000',en?'High concentration':'高度寡占',en?'A few companies dominate':'少数企业主导']
   ];
-  const __g7=ToolBox.createTable(['HHI','市场类型','特征'], rows);document.getElementById('refTable').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
-  var rn=document.getElementById('refNote');if(rn)rn.textContent='说明：1000/1800/3000 为常见描述性分档，并非任何司法辖区的监管认定；仅凭 HHI 也不能直接判定新进入门槛，仍需结合资本、牌照、渠道与客户转换成本评估。';
+  const __g7=ToolBox.createTable(['HHI',en?'Market type':'市场类型',en?'Characteristics':'特征'], rows);document.getElementById('refTable').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  var rn=document.getElementById('refNote');if(rn)rn.textContent=en?'Note: 1000/1800/3000 are common descriptive thresholds, not regulatory determinations in any jurisdiction; HHI alone cannot set entry barriers, which also depend on capital, licenses, channels and customer switching costs.':'说明：1000/1800/3000 为常见描述性分档，并非任何司法辖区的监管认定；仅凭 HHI 也不能直接判定新进入门槛，仍需结合资本、牌照、渠道与客户转换成本评估。';
 }
 
 renderComps();
@@ -552,9 +563,9 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 function applySharePreset(kind){
   if(!kind) return;
-  if(kind==='scatter'){ comps=[{name:'企业A',value:3000},{name:'企业B',value:2800},{name:'企业C',value:2500},{name:'其他',value:1700}]; }
-  else if(kind==='duopoly'){ comps=[{name:'龙头A',value:6000},{name:'挑战者B',value:3500},{name:'其他',value:500}]; }
-  else if(kind==='monopoly'){ comps=[{name:'巨头A',value:8500},{name:'企业B',value:800},{name:'企业C',value:400},{name:'其他',value:300}]; }
+  if(kind==='scatter'){ comps=[{name:'企业A',nameEn:'Company A',value:3000},{name:'企业B',nameEn:'Company B',value:2800},{name:'企业C',nameEn:'Company C',value:2500},{name:'其他',nameEn:'Other',value:1700}]; }
+  else if(kind==='duopoly'){ comps=[{name:'龙头A',nameEn:'Leader A',value:6000},{name:'挑战者B',nameEn:'Challenger B',value:3500},{name:'其他',nameEn:'Other',value:500}]; }
+  else if(kind==='monopoly'){ comps=[{name:'巨头A',nameEn:'Giant A',value:8500},{name:'企业B',nameEn:'Company B',value:800},{name:'企业C',nameEn:'Company C',value:400},{name:'其他',nameEn:'Other',value:300}]; }
   else return;
   if(typeof renderComps==='function') renderComps();
   if(typeof calc==='function') calc();
@@ -565,7 +576,7 @@ function applySharePreset(kind){
 (function(){
   function ms_groups(){
     var total=comps.reduce(function(s,c){return s+(+c.value||0);},0)||1;
-    return comps.map(function(c){ var v=(+c.value||0); return {name:c.name,val:v,pct:Math.round(v/total*1000)/10}; });
+    return comps.map(function(c){ var v=(+c.value||0); return {name:__msName(c),val:v,pct:Math.round(v/total*1000)/10}; });
   }
   function ms_render(){
     if(typeof TBKit==='undefined'||!TBKit.chart) return;

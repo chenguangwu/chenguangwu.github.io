@@ -272,13 +272,13 @@
 
 <script>
 const SPECIES_DATA = {
-  grass:    { name:'草鱼',   a:0.0207, b:3.05 },
-  carp:     { name:'鲤鱼',   a:0.0254, b:3.02 },
-  crucian:  { name:'鲫鱼',   a:0.0490, b:2.78 },
-  silver:   { name:'鲢鱼',   a:0.0175, b:3.03 },
-  bighead:  { name:'鳙鱼',   a:0.0192, b:3.04 },
-  tilapia:  { name:'罗非鱼', a:0.0320, b:2.95 },
-  bass:     { name:'鲈鱼',   a:0.0118, b:3.10 },
+  grass:    { name:'草鱼',   nameEn:'Grass Carp',   a:0.0207, b:3.05 },
+  carp:     { name:'鲤鱼',   nameEn:'Common Carp',  a:0.0254, b:3.02 },
+  crucian:  { name:'鲫鱼',   nameEn:'Crucian Carp', a:0.0490, b:2.78 },
+  silver:   { name:'鲢鱼',   nameEn:'Silver Carp',  a:0.0175, b:3.03 },
+  bighead:  { name:'鳙鱼',   nameEn:'Bighead Carp', a:0.0192, b:3.04 },
+  tilapia:  { name:'罗非鱼', nameEn:'Tilapia',      a:0.0320, b:2.95 },
+  bass:     { name:'鲈鱼',   nameEn:'Largemouth Bass', a:0.0118, b:3.10 },
 };
 
 let lastResult = '';
@@ -297,15 +297,16 @@ function onSpeciesChange(){
 // override species onchange
 document.getElementById('species').onchange = onSpeciesChange;
 
-function getKGrade(K){
-  if (K < 0.8) return { grade:'极瘦弱', cls:'cond-bad', advice:'鱼体营养严重不足，需加强投喂、检查病害' };
-  if (K < 1.0) return { grade:'瘦弱', cls:'cond-bad', advice:'营养较差，建议提高饲料蛋白与投喂频率' };
-  if (K < 1.2) return { grade:'一般', cls:'cond-mid', advice:'营养中等，常规投喂即可' };
-  if (K < 1.5) return { grade:'良好', cls:'cond-good', advice:'营养良好，保持当前管理' };
-  return { grade:'优良', cls:'cond-good', advice:'营养状况优秀，达到上市规格最佳' };
+function getKGrade(K, en){
+  if (K < 0.8) return { grade:en?'Very lean':'极瘦弱', cls:'cond-bad', advice:en?'Severely undernourished; step up feeding and check for disease.':'鱼体营养严重不足，需加强投喂、检查病害' };
+  if (K < 1.0) return { grade:en?'Underweight':'瘦弱', cls:'cond-bad', advice:en?'Poor nutrition; raise feed protein and feeding frequency.':'营养较差，建议提高饲料蛋白与投喂频率' };
+  if (K < 1.2) return { grade:en?'Average':'一般', cls:'cond-mid', advice:en?'Moderate nutrition; routine feeding suffices.':'营养中等，常规投喂即可' };
+  if (K < 1.5) return { grade:en?'Good':'良好', cls:'cond-good', advice:en?'Good nutrition; keep current management.':'营养良好，保持当前管理' };
+  return { grade:en?'Excellent':'优良', cls:'cond-good', advice:en?'Excellent condition; best for reaching market size.':'营养状况优秀，达到上市规格最佳' };
 }
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   lastResult = '';
   const sp = document.getElementById('species').value;
   const L = num('length');
@@ -316,19 +317,19 @@ function calc(){
   const actual = actualRaw === '' ? null : Number(actualRaw);
   if (actual !== null && (!isFinite(actual) || actual <= 0)) {
     lastResult = '';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 实测体重须为大于 0 的数值，或留空只看估算</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Measured weight must be a value greater than 0, or leave blank to view estimate only':'实测体重须为大于 0 的数值，或留空只看估算')+'</p>';
     return;
   }
 
-  if (L <= 0) { ToolBox.showToast(i18nText('toast.msg811'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的体长</p>'; return; } // FISHWCLR
-  if (a <= 0) { ToolBox.showToast(i18nText('toast.msg097'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的参数 a</p>'; return; } // FISHWCLR
-  if (b <= 0) { ToolBox.showToast(i18nText('toast.msg098'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的参数 b</p>'; return; } // FISHWCLR
+  if (L <= 0) { ToolBox.showToast(i18nText('toast.msg811'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter a body length greater than 0':'请填写大于 0 的体长')+'</p>'; return; } // FISHWCLR
+  if (a <= 0) { ToolBox.showToast(i18nText('toast.msg097'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter parameter a greater than 0':'请填写大于 0 的参数 a')+'</p>'; return; } // FISHWCLR
+  if (b <= 0) { ToolBox.showToast(i18nText('toast.msg098'), 'error'); document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter parameter b greater than 0':'请填写大于 0 的参数 b')+'</p>'; return; } // FISHWCLR
 
   const W = a * Math.pow(L, b); // g
   const useActual = actual !== null && actual > 0;
   const K = ((useActual ? actual : W) / Math.pow(L, 3)) * 100; // 肥满度（有实测按实测体重，否则为曲线隐含值）
-  const grade = useActual ? getKGrade(K) : null;
-  const spName = sp === 'custom' ? '自定义' : SPECIES_DATA[sp].name;
+  const grade = useActual ? getKGrade(K, en) : null;
+  const spName = sp === 'custom' ? (en?'Custom':'自定义') : SPECIES_DATA[sp].nameEn ? (en?SPECIES_DATA[sp].nameEn:SPECIES_DATA[sp].name) : SPECIES_DATA[sp].name;
 
   let compareHtml = '';
   let compareText = '';
@@ -336,42 +337,49 @@ function calc(){
     const diff = ((W - actual) / actual * 100);
     const absDiff = Math.abs(diff);
     let diffLevel = '';
-    if (absDiff < 5) diffLevel = '✅ 估算准确';
-    else if (absDiff < 15) diffLevel = '⚠️ 轻微偏差';
-    else diffLevel = '⚠️ 偏差较大';
+    if (absDiff < 5) diffLevel = en?'✅ Accurate estimate':'✅ 估算准确';
+    else if (absDiff < 15) diffLevel = en?'⚠️ Slight deviation':'⚠️ 轻微偏差';
+    else diffLevel = en?'⚠️ Large deviation':'⚠️ 偏差较大';
     compareHtml = `<div class="result-block">
-      <div class="result-label">实测对比</div>
+      <div class="result-label">${en?'Measured vs estimate':'实测对比'}</div>
       <div style="font-size:13px;line-height:1.7;margin-top:6px;">
-        实测体重：<strong>${actual.toFixed(1)} g</strong><br>
-        估算体重：<strong>${W.toFixed(1)} g</strong><br>
-        偏差：<strong class="${absDiff<5?'cond-good':absDiff<15?'cond-mid':'cond-bad'}">${diff>0?'+':''}${diff.toFixed(1)}%</strong> ${diffLevel}
+        ${en?'Measured weight':'实测体重'}：<strong>${actual.toFixed(1)} g</strong><br>
+        ${en?'Estimated weight':'估算体重'}：<strong>${W.toFixed(1)} g</strong><br>
+        ${en?'Deviation':'偏差'}：<strong class="${absDiff<5?'cond-good':absDiff<15?'cond-mid':'cond-bad'}">${diff>0?'+':''}${diff.toFixed(1)}%</strong> ${diffLevel}
       </div>
     </div>`;
     compareText = `
-实测体重：${actual.toFixed(1)} g
-估算偏差：${diff>0?'+':''}${diff.toFixed(1)}% (${diffLevel})`;
+${en?'Measured weight':'实测体重'}：${actual.toFixed(1)} g
+${en?'Estimate deviation':'估算偏差'}：${diff>0?'+':''}${diff.toFixed(1)}% (${diffLevel})`;
   }
 
-  const gradeText = grade ? `等级评价：${grade.grade}
-建议：${grade.advice}` : '等级评价：未填有效实测体重，K 为体长—体重曲线隐含值，不作个体营养等级评价。';
-  lastResult = `鱼体重估算 - ${spName}
+  const gradeText = grade ? `${en?'Grade':'等级评价'}：${grade.grade}
+${en?'Advice':'建议'}：${grade.advice}` : (en?'Grade: no valid measured weight entered; K is the implicit value of the length–weight curve, no individual nutrition grade applied.':'等级评价：未填有效实测体重，K 为体长—体重曲线隐含值，不作个体营养等级评价。');
+  lastResult = (en?`Fish weight estimate - ${spName}
+====================
+Body length: ${L} cm
+Parameters: a=${a}, b=${b}
+--------------------
+Estimated weight: ${W.toFixed(2)} g (${(W/500).toFixed(2)} jin)
+Condition factor K: ${K.toFixed(3)}
+${gradeText}${compareText}`:`鱼体重估算 - ${spName}
 ====================
 体长：${L} cm
 参数：a=${a}, b=${b}
 --------------------
 估算体重：${W.toFixed(2)} g (${(W/500).toFixed(2)} 斤)
 肥满度 K：${K.toFixed(3)}
-${gradeText}${compareText}`;
+${gradeText}${compareText}`);
 
   const __g1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${W.toFixed(1)} g</div><div class="lbl">估算体重</div></div>
-      <div class="stat-card"><div class="val">${(W/500).toFixed(2)} 斤</div><div class="lbl">折合斤</div></div>
-      <div class="stat-card"><div class="val ${grade?grade.cls:''}">${K.toFixed(3)}</div><div class="lbl">肥满度 K</div></div>
-      <div class="stat-card"><div class="val ${grade?grade.cls:''}">${grade?grade.grade:'—'}</div><div class="lbl">等级评价</div></div>
+      <div class="stat-card"><div class="val">${W.toFixed(1)} g</div><div class="lbl">${en?'Estimated weight':'估算体重'}</div></div>
+      <div class="stat-card"><div class="val">${(W/500).toFixed(2)} ${en?'jin':'斤'}</div><div class="lbl">${en?'Equivalent jin':'折合斤'}</div></div>
+      <div class="stat-card"><div class="val ${grade?grade.cls:''}">${K.toFixed(3)}</div><div class="lbl">${en?'Condition factor K':'肥满度 K'}</div></div>
+      <div class="stat-card"><div class="val ${grade?grade.cls:''}">${grade?grade.grade:'—'}</div><div class="lbl">${en?'Grade':'等级评价'}</div></div>
     </div>
     <div class="result-block">
-      <div class="result-label">计算过程</div>
+      <div class="result-label">${en?'Calculation steps':'计算过程'}</div>
       <div style="font-size:13px;line-height:1.7;margin-top:6px;">
         W = a × L<sup>b</sup><br>
         W = ${a} × ${L}<sup>${b}</sup><br>
@@ -381,18 +389,18 @@ ${gradeText}${compareText}`;
     </div>
     ${compareHtml}
     ${grade ? `<div class="result-block">
-      <div class="result-label">肥满度评价</div>
+      <div class="result-label">${en?'Condition factor assessment':'肥满度评价'}</div>
       <div style="font-size:13px;margin-top:6px;">
         <strong class="${grade.cls}">${grade.grade}</strong> (K = ${K.toFixed(3)})
         <div class="bar-bg"><div class="bar-fill" style="width:${Math.min(100, K/2*100)}%;"></div></div>
       </div>
       <div style="font-size:12px;color:var(--text-light);margin-top:6px;">💡 ${grade.advice}</div>
     </div>` : `<div class="result-block">
-      <div class="result-label">肥满度评价</div>
-      <div style="font-size:13px;margin-top:6px;">未填写有效实测体重，K=${K.toFixed(3)} 为体长—体重经验曲线的隐含值，不能作为个体营养等级或投喂/上市判断依据；如有实测体重可填入后再评价。</div>
+      <div class="result-label">${en?'Condition factor assessment':'肥满度评价'}</div>
+      <div style="font-size:13px;margin-top:6px;">${en?'No valid measured weight entered; K='+K.toFixed(3)+' is the implicit value of the length–weight empirical curve and cannot be used for individual nutrition grade or feeding/marketing decisions. Enter a measured weight to assess.':'未填写有效实测体重，K='+K.toFixed(3)+' 为体长—体重经验曲线的隐含值，不能作为个体营养等级或投喂/上市判断依据；如有实测体重可填入后再评价。'}</div>
     </div>`}
-    <div class="step-line">${spName}体长 ${L}cm，估算体重 ${W.toFixed(1)}g</div>
-    <div class="step-line">肥满度 K=${K.toFixed(3)}${grade ? `，等级：${grade.grade}` : '（未按实测体重评价）'}</div>
+    <div class="step-line">${en?spName+' body length '+L+' cm, estimated weight '+W.toFixed(1)+' g':spName+'体长 '+L+'cm，估算体重 '+W.toFixed(1)+'g'}</div>
+    <div class="step-line">${en?'Condition factor K='+K.toFixed(3)+(grade?', grade: '+grade.grade:' (not graded against measured weight)'):'肥满度 K='+K.toFixed(3)+(grade?'，等级：'+grade.grade:'（未按实测体重评价）')}</div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

@@ -242,9 +242,12 @@ var prevYear=0,rowErr='';
 for(var i=0;i<lines.length;i++){
   var p=lines[i].split(/[,，\t ]+/);
   if(p.length<2){rowErr='每行须为「年度,净现金流」格式。';break;}
-  var nm=p[0],cf=parseFloat(p[1]);
-  var ym=/(\d+)/.exec(nm);
-  if(!ym){rowErr='年度标识须包含整数年度（如 Y1、1、第1年）。';break;}
+  var nm=p[0],cf=p[1]===''?NaN:Number(p[1]);
+  // 只接受 Y1 / 1 / 第1年 / Year 1 这类完整年度标识；-1、1.5、1,100 均不得被截出首段数字
+  // 兼容从表格/网页粘贴的 <b>Y1</b> 等标签，但标签内的文本仍须整体匹配
+  var nmClean=String(nm).replace(/<[^>]*>/g,'').trim();
+  var ym=/^(?:Y|Year|第|年份|年度)?\s*(\d+)\s*(?:年|年度)?$/i.exec(nmClean);
+  if(!ym){rowErr='年度标识须为完整整数年度（如 Y1、1、第1年）。';break;}
   var yr=parseInt(ym[1],10);
   if(!isFinite(cf)){rowErr='该行净现金流须为有效数值。';break;}
   if(!Number.isInteger(yr)||yr<1||yr!==prevYear+1){rowErr='年度须从 1 开始连续递增（不得跳年、重复或乱序）。';break;}

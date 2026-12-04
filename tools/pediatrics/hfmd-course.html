@@ -292,12 +292,13 @@ var dangerSigns=[
 })();
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var rawAge=document.getElementById('age').value.trim();
   var rawDay=document.getElementById('day').value.trim();
   var age=rawAge===''?NaN:parseFloat(rawAge);
   var day=rawDay===''?NaN:parseFloat(rawDay);
   if(!isFinite(age)||age<0||age>216||!isFinite(day)||day<0||day>30){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请输入 0–216 月龄与 0–30 天病程后再评估（发病当天填 0）。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter age 0–216 months and illness course 0–30 days (0 on the day of onset) before assessment.':'请输入 0–216 月龄与 0–30 天病程后再评估（发病当天填 0）。')+'</div>';
     return;
   }
   var temp=parseFloat(document.getElementById('temp').value)||37;
@@ -311,6 +312,8 @@ function calc(){
   var rashCount=[rashHand,rashFoot,rashMouth,rashButtock].filter(function(x){return x;}).length;
   var hasTypicalRash=rashCount>=2&&rashMouth;
 
+  var dangerEn={'持续高热不退(>39°C, >3天)':'Persistent high fever (>39°C, >3 days)','精神差/嗜睡/易激惹':'Lethargy/somnolence/irritability','肢体抖动/肌阵挛/无力':'Limb jerking/myoclonus/weakness','呕吐/头痛(提示脑炎)':'Vomiting/headache (suggests encephalitis)','惊厥':'Convulsion','呼吸增快/呼吸困难':'Tachypnoea/breathing difficulty','心率增快/出冷汗/末梢循环差':'Tachycardia/cold sweat/poor perfusion','血压升高或降低':'BP elevated or low','血糖升高(应激性高血糖)':'Raised glucose (stress hyperglycaemia)','外周血白细胞升高(>15×10⁹/L)':'Raised WBC (>15×10⁹/L)'};
+
   var checkedSigns=[];
   var neuroSigns=[],cardioSigns=[];
   dangerSigns.forEach(function(s){
@@ -322,96 +325,102 @@ function calc(){
   });
 
   // 分期判定
-  var stage,stageColor,advice,management;
+  var stage,stageColor,advice,adviceEn,management,managementEn;
   if(checkedSigns.length===0){
     if(hasTypicalRash){
       stage='第1期：手足口出疹期(普通型)';stageColor='#065F46';
       advice='普通型手足口病，预后良好，可门诊对症治疗。';
-      management='居家隔离+对症治疗';
+      adviceEn:'Ordinary HFMD, good prognosis; outpatient symptomatic care.';
+      management='居家隔离+对症治疗';managementEn='Home isolation + symptomatic care';
     }else{
       stage='疑似(皮疹不典型)';stageColor='#9CA3AF';
       advice='皮疹分布不典型，需结合病原学确诊。';
-      management='进一步检查';
+      adviceEn:'Atypical rash distribution; confirm with virology.';
+      management='进一步检查';managementEn='Further tests';
     }
   }else if(neuroSigns.length>0&&cardioSigns.length===0){
     stage='第2期：神经系统受累期';stageColor='#92400E';
     advice='出现神经系统表现，需住院观察，警惕进展为重症。';
-    management='住院治疗+降颅压';
+    adviceEn:'Neurological features present; admit for observation, watch for severe progression.';
+    management='住院治疗+降颅压';managementEn='Admission + intracranial pressure reduction';
   }else if(cardioSigns.length>0){
     stage='第3期：心肺功能衰竭前期';stageColor='#B91C1C';
     advice='出现心肺功能异常征象，需紧急ICU治疗。';
-    management='ICU+血管活性药物';
+    adviceEn:'Cardiopulmonary abnormality signs; urgent ICU care.';
+    management='ICU+血管活性药物';managementEn='ICU + vasoactive drugs';
   }else{
     stage='需密切观察(危险信号阳性)';stageColor='#92400E';
     advice='存在危险信号但未达2期标准，需住院观察评估。';
-    management='住院观察';
+    adviceEn:'Warning signs present but not meeting stage 2; inpatient observation and assessment.';
+    management='住院观察';managementEn='Inpatient observation';
   }
+  var stageMap={'第1期：手足口出疹期(普通型)':en?'Stage 1: HFMD rash stage (ordinary)':'第1期：手足口出疹期(普通型)','疑似(皮疹不典型)':en?'Suspected (atypical rash)':'疑似(皮疹不典型)','第2期：神经系统受累期':en?'Stage 2: neurological involvement':'第2期：神经系统受累期','第3期：心肺功能衰竭前期':en?'Stage 3: pre-cardiopulmonary failure':'第3期：心肺功能衰竭前期','需密切观察(危险信号阳性)':en?'Close observation (positive warning signs)':'需密切观察(危险信号阳性)'};
 
   // 隔离期计算
   var isolationDays=Math.max(14-day,0);
 
   var html='<div style="text-align:center;padding:20px;border-radius:12px;margin:12px 0;background:'+stageColor+'1a;border:1px solid '+stageColor+'66;">';
-  html+='<div style="font-size:20px;font-weight:700;color:'+stageColor+';">'+stage+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">处理：'+management+'</div>';
+  html+='<div style="font-size:20px;font-weight:700;color:'+stageColor+';">'+stageMap[stage]+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Disposition: ':'处理：')+managementEn+'</div>';
   html+='</div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+stageColor+';">'+(checkedSigns.length>0?'阳性':'阴性')+'</div><div class="lbl">危险信号('+checkedSigns.length+'项)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(temp>=39?'#B91C1C':(temp>=38?'#92400E':'#065F46'))+';">'+temp+'°C</div><div class="lbl">体温</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">第'+day+'天</div><div class="lbl">病程</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--primary);">~'+isolationDays+'天</div><div class="lbl">剩余隔离期</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+stageColor+';">'+(checkedSigns.length>0?(en?'Positive':'阳性'):(en?'Negative':'阴性'))+'</div><div class="lbl">'+(en?'Warning signs (':'危险信号(')+checkedSigns.length+(en?')':')项')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(temp>=39?'#B91C1C':(temp>=38?'#92400E':'#065F46'))+';">'+temp+'°C</div><div class="lbl">'+(en?'Temperature':'体温')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+(en?'Day ':'第')+day+(en?'' :'天')+'</div><div class="lbl">'+(en?'Illness course':'病程')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--primary);">~'+isolationDays+(en?' days':'天')+'</div><div class="lbl">'+(en?'Remaining isolation':'剩余隔离期')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>皮疹评估</h4><ul>';
-  html+='<li>手部皮疹：'+(rashHand?'有':'无')+'</li>';
-  html+='<li>足部皮疹：'+(rashFoot?'有':'无')+'</li>';
-  html+='<li>口腔疱疹/溃疡：'+(rashMouth?'有':'无')+'</li>';
-  html+='<li>臀部皮疹：'+(rashButtock?'有':'无')+'</li>';
-  html+='<li>全身泛发：'+(rashGeneralized?'有(需警惕重症)':'无')+'</li>';
-  html+='<li>典型皮疹判定：'+(hasTypicalRash?'符合手足口病典型表现':'不典型，需结合病原学')+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Rash assessment':'皮疹评估')+'</h4><ul>';
+  html+='<li>'+(en?'Hand rash: ':'手部皮疹：')+(rashHand?(en?'Present':'有'):(en?'Absent':'无'))+'</li>';
+  html+='<li>'+(en?'Foot rash: ':'足部皮疹：')+(rashFoot?(en?'Present':'有'):(en?'Absent':'无'))+'</li>';
+  html+='<li>'+(en?'Oral vesicles/ulcers: ':'口腔疱疹/溃疡：')+(rashMouth?(en?'Present':'有'):(en?'Absent':'无'))+'</li>';
+  html+='<li>'+(en?'Buttock rash: ':'臀部皮疹：')+(rashButtock?(en?'Present':'有'):(en?'Absent':'无'))+'</li>';
+  html+='<li>'+(en?'Generalized: ':'全身泛发：')+(rashGeneralized?(en?'Present (watch for severe disease)':'有(需警惕重症)'):(en?'Absent':'无'))+'</li>';
+  html+='<li>'+(en?'Typical rash: ':'典型皮疹判定：')+(hasTypicalRash?(en?'Meets typical HFMD pattern':'符合手足口病典型表现'):(en?'Atypical; confirm with virology':'不典型，需结合病原学'))+'</li>';
   html+='</ul></div>';
 
   if(checkedSigns.length>0){
-    html+='<div class="ref-card"><h4>危险信号('+checkedSigns.length+'项)</h4><ul>';
-    checkedSigns.forEach(function(s){html+='<li>'+s+'</li>';});
-    if(neuroSigns.length>0)html+='<li style="color:var(--warning);"><strong>神经系统体征：'+neuroSigns.length+'项 → 第2期</strong></li>';
-    if(cardioSigns.length>0)html+='<li style="color:var(--danger);"><strong>心肺体征：'+cardioSigns.length+'项 → 第3期</strong></li>';
+    html+='<div class="ref-card"><h4>'+(en?'Warning signs (':'危险信号(')+checkedSigns.length+(en?')':')项')+')</h4><ul>';
+    checkedSigns.forEach(function(s){html+='<li>'+(en?(dangerEn[s]||s):s)+'</li>';});
+    if(neuroSigns.length>0)html+='<li style="color:var(--warning);"><strong>'+(en?'Neurological signs: ':'神经系统体征：')+neuroSigns.length+(en?' items → Stage 2':'项 → 第2期')+'</strong></li>';
+    if(cardioSigns.length>0)html+='<li style="color:var(--danger);"><strong>'+(en?'Cardiopulmonary signs: ':'心肺体征：')+cardioSigns.length+(en?' items → Stage 3':'项 → 第3期')+'</strong></li>';
     html+='</ul></div>';
   }
 
-  html+='<div class="ref-card"><h4>处理方案</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Management':'处理方案')+'</h4><ul>';
   if(stage.indexOf('第1期')>=0){
-    html+='<li>居家隔离至症状消失后1周(通常病程2周)</li>';
-    html+='<li>对症治疗：退热(对乙酰氨基酚/布洛芬)</li>';
-    html+='<li>口腔护理：温凉软食，局部喷涂利多卡因凝胶(慎用)</li>';
-    html+='<li>皮疹：保持清洁，避免抓破</li>';
-    html+='<li>多饮水，保证摄入防脱水</li>';
-    html+='<li>密切观察危险信号(尤其病程1-4天)</li>';
+    html+='<li>'+(en?'Home isolation for 1 week after symptoms resolve (usually 2-week course)':'居家隔离至症状消失后1周(通常病程2周)')+'</li>';
+    html+='<li>'+(en?'Symptomatic: fever control (paracetamol/ibuprofen)':'对症治疗：退热(对乙酰氨基酚/布洛芬)')+'</li>';
+    html+='<li>'+(en?'Oral care: cool soft foods; topical lidocaine gel (cautious)':'口腔护理：温凉软食，局部喷涂利多卡因凝胶(慎用)')+'</li>';
+    html+='<li>'+(en?'Rash: keep clean, avoid scratching':'皮疹：保持清洁，避免抓破')+'</li>';
+    html+='<li>'+(en?'Encourage fluids to prevent dehydration':'多饮水，保证摄入防脱水')+'</li>';
+    html+='<li>'+(en?'Closely watch warning signs (especially illness days 1–4)':'密切观察危险信号(尤其病程1-4天)')+'</li>';
   }else if(stage.indexOf('第2期')>=0){
-    html+='<li>住院治疗</li>';
-    html+='<li>降颅压：甘露醇0.5-1g/kg，q4-8h</li>';
-    html+='<li>静脉丙种球蛋白(IVIG)：2g/kg，分2-5天</li>';
-    html+='<li>糖皮质激素：甲泼尼龙1-2mg/kg/日(酌情)</li>';
-    html+='<li>监测：意识、瞳孔、血压、SpO2、血糖</li>';
-    html+='<li>警惕进展为第3-4期</li>';
+    html+='<li>'+(en?'Inpatient treatment':'住院治疗')+'</li>';
+    html+='<li>'+(en?'ICP reduction: mannitol 0.5–1 g/kg, q4–8h':'降颅压：甘露醇0.5-1g/kg，q4-8h')+'</li>';
+    html+='<li>'+(en?'IVIG: 2 g/kg over 2–5 days':'静脉丙种球蛋白(IVIG)：2g/kg，分2-5天')+'</li>';
+    html+='<li>'+(en?'Corticosteroid: methylprednisolone 1–2 mg/kg/day (as indicated)':'糖皮质激素：甲泼尼龙1-2mg/kg/日(酌情)')+'</li>';
+    html+='<li>'+(en?'Monitor: consciousness, pupils, BP, SpO2, glucose':'监测：意识、瞳孔、血压、SpO2、血糖')+'</li>';
+    html+='<li>'+(en?'Watch for progression to stages 3–4':'警惕进展为第3-4期')+'</li>';
   }else{
-    html+='<li>收入ICU/PICU</li>';
-    html+='<li>血管活性药：米力农/多巴胺/肾上腺素</li>';
-    html+='<li>呼吸支持：NCPAP/机械通气(肺水肿时PEEP)</li>';
-    html+='<li>IVIG+甲泼尼龙冲击</li>';
-    html+='<li>液体管理：限制入量，维持内环境稳定</li>';
-    html+='<li>多脏器功能支持</li>';
+    html+='<li>'+(en?'Admit to ICU/PICU':'收入ICU/PICU')+'</li>';
+    html+='<li>'+(en?'Vasoactive agents: milrinone/dopamine/adrenaline':'血管活性药：米力农/多巴胺/肾上腺素')+'</li>';
+    html+='<li>'+(en?'Respiratory support: NCPAP/mechanical ventilation (PEEP for pulmonary oedema)':'呼吸支持：NCPAP/机械通气(肺水肿时PEEP)')+'</li>';
+    html+='<li>'+(en?'IVIG + methylprednisolone pulse':'IVIG+甲泼尼龙冲击')+'</li>';
+    html+='<li>'+(en?'Fluid management: restrict intake, maintain homeostasis':'液体管理：限制入量，维持内环境稳定')+'</li>';
+    html+='<li>'+(en?'Multiorgan support':'多脏器功能支持')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+stageColor+';color:'+stageColor+';background:'+stageColor+'1a;"><strong>'+stage+'</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+stageColor+';color:'+stageColor+';background:'+stageColor+'1a;"><strong>'+stageMap[stage]+'</strong><br>'+(en?adviceEn:advice)+'</div>';
 
   // 隔离期提示
-  html+='<div class="tip-box tip-info"><strong>隔离管理</strong><br>手足口病传染性强，需隔离至症状消失后1周。当前为病程第'+day+'天，预计还需隔离约'+isolationDays+'天。期间避免去托幼机构等公共场所，注意手卫生。</div>';
+  html+='<div class="tip-box tip-info"><strong>'+(en?'Isolation':'隔离管理')+'</strong><br>'+(en?'HFMD is highly transmissible; isolate for 1 week after symptoms resolve. Illness day '+day+'; about '+isolationDays+' days of isolation remaining. Avoid childcare/public places; maintain hand hygiene.':'手足口病传染性强，需隔离至症状消失后1周。当前为病程第'+day+'天，预计还需隔离约'+isolationDays+'天。期间避免去托幼机构等公共场所，注意手卫生。')+'</div>';
 
   // 重症预警
   if(checkedSigns.length>=3||cardioSigns.length>0){
-    html+='<div class="tip-box tip-error"><strong>重症预警</strong><br>存在多项危险信号，有进展为神经源性肺水肿/心功能衰竭风险，需紧急住院监护治疗。EV71感染重症进展快，病程1-4天为关键窗口期。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Severe-disease alert':'重症预警')+'</strong><br>'+(en?'Multiple warning signs; risk of neurogenic pulmonary oedema/cardiac failure; urgent inpatient monitoring. EV71 severe disease progresses fast; illness days 1–4 are the critical window.':'存在多项危险信号，有进展为神经源性肺水肿/心功能衰竭风险，需紧急住院监护治疗。EV71感染重症进展快，病程1-4天为关键窗口期。')+'</div>';
   }
 
   window.__EMR_SUM={age:age,day:day,temp:temp,rash:rashCount,mouth:rashMouth,typical:hasTypicalRash,stage:stage,ns:neuroSigns.length,cs:cardioSigns.length,nsign:checkedSigns.length,adv:advice,mgmt:management};

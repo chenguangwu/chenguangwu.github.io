@@ -355,9 +355,11 @@ function validate(){
   const raw = document.getElementById('isbnInput').value;
   const digits = cleanISBN(raw);
   const resultBox = document.getElementById('result');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  const __segGroup = en?'Group':'组号', __segPub = en?'Publisher':'出版者', __segTitle = en?'Title':'书名', __segCd = en?'Check digit':'校验位';
 
   if(!digits){
-    const __h0='<p style="color:#999;">请在上方输入 ISBN 以开始校验</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h0;
+    const __h0=`<p style="color:#999;">${en?'Enter an ISBN above to start validation':'请在上方输入 ISBN 以开始校验'}</p>`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h0;
     return;
   }
 
@@ -366,7 +368,7 @@ function validate(){
   let isIsbn13 = digits.length === 13;
 
   if(!isIsbn10 && !isIsbn13){
-    html = `<p style="color:var(--danger);">❌ 长度错误：当前 ${digits.length} 位，应为 10 或 13 位</p>`;
+    html = `<p style="color:var(--danger);">${en?'❌ Length error: currently '+digits.length+' digits; must be 10 or 13 digits':'❌ 长度错误：当前 '+digits.length+' 位，应为 10 或 13 位'}</p>`;
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h1;
     return;
   }
@@ -374,30 +376,30 @@ function validate(){
   if(isIsbn10){
     const ok = isbn10Check(digits);
     const formatted = formatISBN10(digits);
-    html += `<p><strong>类型：</strong> ISBN-10 <span class="valid-tag ${ok?'ok':'fail'}">${ok?'✅ 校验通过':'❌ 校验失败'}</span></p>`;
-    html += `<p><strong>格式化：</strong><br>${formatted}</p>`;
-    html += `<p><strong>分段：</strong>`;
-    html += `<span class="isbn-seg group">${digits.substring(0,1)}</span>组号`;
-    html += `<span class="isbn-seg pub">${digits.substring(1,4)}</span>出版者`;
-    html += `<span class="isbn-seg title">${digits.substring(4,9)}</span>书名`;
-    html += `<span class="isbn-seg cd">${digits[9]}</span>校验位`;
+    html += `<p><strong>${en?'Type:':'类型：'}</strong> ISBN-10 <span class="valid-tag ${ok?'ok':'fail'}">${ok?(en?'✅ Valid':'✅ 校验通过'):(en?'❌ Invalid':'❌ 校验失败')}</span></p>`;
+    html += `<p><strong>${en?'Formatted:':'格式化：'}</strong><br>${formatted}</p>`;
+    html += `<p><strong>${en?'Segments:':'分段：'}</strong>`;
+    html += `<span class="isbn-seg group">${digits.substring(0,1)}</span>${__segGroup}`;
+    html += `<span class="isbn-seg pub">${digits.substring(1,4)}</span>${__segPub}`;
+    html += `<span class="isbn-seg title">${digits.substring(4,9)}</span>${__segTitle}`;
+    html += `<span class="isbn-seg cd">${digits[9]}</span>${__segCd}`;
     html += `</p>`;
-    html += `<p style="font-size:12px;color:var(--text-muted);">分段为示意分组，本地未维护官方登记组/出版者号段范围，组号—出版者—书名分界未按官方号段核定。</p>`;
-    html += `<p><strong>对应 ISBN-13：</strong>${ok ? formatISBN13('978' + digits.substring(0,9) + isbn13CalcCheck('978' + digits.substring(0,9))) : '<span style="color:var(--danger);">源 ISBN-10 校验未通过，不生成对应 ISBN-13</span>'}</p>`;
+    html += `<p style="font-size:12px;color:var(--text-muted);">${en?'Segments are illustrative; this page does not maintain the official registration group / publisher range, and the group–publisher–title split is not verified against official ranges.':'分段为示意分组，本地未维护官方登记组/出版者号段范围，组号—出版者—书名分界未按官方号段核定。'}</p>`;
+    html += `<p><strong>${en?'Corresponding ISBN-13:':'对应 ISBN-13：'}</strong>${ok ? formatISBN13('978' + digits.substring(0,9) + isbn13CalcCheck('978' + digits.substring(0,9))) : (en?'<span style="color:var(--danger);">Source ISBN-10 failed check; no corresponding ISBN-13 generated</span>':'<span style="color:var(--danger);">源 ISBN-10 校验未通过，不生成对应 ISBN-13</span>')}</p>`;
   } else {
     const ok = isbn13Check(digits);
     const isIsbnPrefix = digits.substring(0,3) === '978' || digits.substring(0,3) === '979';
     const formatted = formatISBN13(digits);
     if(!isIsbnPrefix){
-      html += `<p><strong>类型：</strong> 13 位 EAN <span class="valid-tag fail">❌ 非 ISBN 前缀</span></p>`;
-      html += `<p style="color:var(--danger);">前缀 ${digits.substring(0,3)} 不是 978/979，这是普通商品条码（EAN-13），不是 ISBN。</p>`;
+      html += `<p><strong>${en?'Type:':'类型：'}</strong> ${en?'13-digit EAN':'13 位 EAN'} <span class="valid-tag fail">${en?'❌ Not an ISBN prefix':'❌ 非 ISBN 前缀'}</span></p>`;
+      html += `<p style="color:var(--danger);">${en?'Prefix '+digits.substring(0,3)+' is not 978/979; this is an ordinary product barcode (EAN-13), not an ISBN.':'前缀 '+digits.substring(0,3)+' 不是 978/979，这是普通商品条码（EAN-13），不是 ISBN。'}</p>`;
       const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h1;
       return;
     }
-    html += `<p><strong>类型：</strong> ISBN-13 <span class="valid-tag ${ok?'ok':'fail'}">${ok?'✅ 校验通过':'❌ 校验失败'}</span></p>`;
-    html += `<p><strong>格式化：</strong><br>${formatted}</p>`;
-    html += `<p><strong>分段：</strong>`;
-    html += `<span class="isbn-seg gs1">${digits.substring(0,3)}</span>GS1 前缀`;
+    html += `<p><strong>${en?'Type:':'类型：'}</strong> ISBN-13 <span class="valid-tag ${ok?'ok':'fail'}">${ok?(en?'✅ Valid':'✅ 校验通过'):(en?'❌ Invalid':'❌ 校验失败')}</span></p>`;
+    html += `<p><strong>${en?'Formatted:':'格式化：'}</strong><br>${formatted}</p>`;
+    html += `<p><strong>${en?'Segments:':'分段：'}</strong>`;
+    html += `<span class="isbn-seg gs1">${digits.substring(0,3)}</span>${en?'GS1 prefix':'GS1 前缀'}`;
     const rest = digits.substring(3,12);
     let group, pub, title;
     if(rest[0] === '7' || rest[0] === '0' || rest[0] === '1'){
@@ -405,26 +407,26 @@ function validate(){
     } else {
       group = rest.substring(0,2); pub = rest.substring(2,5); title = rest.substring(5,9);
     }
-    html += `<span class="isbn-seg group">${group}</span>组号`;
-    html += `<span class="isbn-seg pub">${pub}</span>出版者`;
-    html += `<span class="isbn-seg title">${title}</span>书名`;
-    html += `<span class="isbn-seg cd">${digits[12]}</span>校验位`;
-    html += `</p><p style="font-size:12px;color:var(--text-muted);">分段为示意分组，本地未维护官方登记组/出版者号段范围，非官方登记组解析。</p>`;
+    html += `<span class="isbn-seg group">${group}</span>${__segGroup}`;
+    html += `<span class="isbn-seg pub">${pub}</span>${__segPub}`;
+    html += `<span class="isbn-seg title">${title}</span>${__segTitle}`;
+    html += `<span class="isbn-seg cd">${digits[12]}</span>${__segCd}`;
+    html += `</p><p style="font-size:12px;color:var(--text-muted);">${en?'Segments are illustrative; local data does not maintain the official registration group/publisher range, so this is not an official group breakdown.':'分段为示意分组，本地未维护官方登记组/出版者号段范围，非官方登记组解析。'}</p>`;
     // 转换为 ISBN-10：仅源 ISBN-13 前缀与校验位均通过才生成
     if(digits.substring(0,3) === '978'){
       if(ok){
         const d9 = digits.substring(3,12);
         const cd10 = isbn10CalcCheck(d9);
-        html += `<p><strong>对应 ISBN-10：</strong>${formatISBN10(d9 + cd10)}</p>`;
+        html += `<p><strong>${en?'Corresponding ISBN-10:':'对应 ISBN-10：'}</strong>${formatISBN10(d9 + cd10)}</p>`;
       } else {
-        html += `<p style="color:var(--danger);">源 ISBN-13 校验未通过，不生成对应 ISBN-10。</p>`;
+        html += `<p style="color:var(--danger);">${en?'Source ISBN-13 failed check; no corresponding ISBN-10 generated.':'源 ISBN-13 校验未通过，不生成对应 ISBN-10。'}</p>`;
       }
     } else {
-      html += `<p style="color:var(--warning);">⚠️ 979 前缀的 ISBN-13 无法转换为 ISBN-10</p>`;
+      html += `<p style="color:var(--warning);">${en?'⚠️ A 979-prefixed ISBN-13 cannot be converted to ISBN-10':'⚠️ 979 前缀的 ISBN-13 无法转换为 ISBN-10'}</p>`;
     }
   }
 
-  html += `<p><strong>原始数字：</strong>${digits}</p>`;
+  html += `<p><strong>${en?'Original digits:':'原始数字：'}</strong>${digits}</p>`;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h2;
 }
 
@@ -435,7 +437,7 @@ function convertTo13(){
     return;
   }
   if(!isbn10Check(digits)){
-    alert('源 ISBN-10 校验失败，不能转换为 ISBN-13；请先核对校验位。');
+    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Source ISBN-10 failed check; it cannot be converted to ISBN-13. Please verify the check digit first.":"源 ISBN-10 校验失败，不能转换为 ISBN-13；请先核对校验位。"));
     return;
   }
   const d9 = digits.substring(0,9);
@@ -455,7 +457,7 @@ function convertTo10(){
     return;
   }
   if(!isbn13Check(digits)){
-    alert('源 ISBN-13 校验失败，不能转换为 ISBN-10；请先核对校验位。');
+    alert(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Source ISBN-13 failed check; it cannot be converted to ISBN-10. Please verify the check digit first.":"源 ISBN-13 校验失败，不能转换为 ISBN-10；请先核对校验位。"));
     return;
   }
   const d9 = digits.substring(3,12);

@@ -247,6 +247,7 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var C=document.getElementById('c').checked;
   var U=document.getElementById('u').checked;
   var R=document.getElementById('r').checked;
@@ -261,28 +262,31 @@ function calc(){
   // Lim WS et al. Thorax 2003;58:377-382 逐分 30 天死亡率：0→0.7%、1→2.1%、2→9.2%、3→14.5%、4→40%、5→数据不确定
   var mortByScore=[0.7,2.1,9.2,14.5,40,null];
   var mort=mortByScore[score];
-  if(score<=1){risk='低(约'+mort+'%)';level='低危';color='#065F46';setting='门诊治疗';advice='可门诊口服抗生素，48–72小时复评，告知危险信号。';}
-  else if(score===2){risk='中(约'+mort+'%)';level='中危';color='#92400E';setting='住院治疗';advice='住院治疗，静脉抗生素，监测氧合与脏器功能，可考虑短住院路径。';}
-  else{risk=mort===null?'高（具体死亡率不确定）':'高(约'+mort+'%)';level='高危';color='#B91C1C';setting='住院'+(score>=4?'，考虑ICU/HDU':'');
-    advice='住院治疗，经验性广谱抗生素静脉给药，评估脓毒症与脏器支持。'+(score>=4?'建议转 ICU/HDU 评估；':'')+'ICU 决策由临床综合判断，不单凭评分。';}
+  if(score<=1){risk=(en?'Low (~':'低(约')+mort+'%)';level=en?'Low risk':'低危';color='#065F46';setting=en?'Outpatient treatment':'门诊治疗';advice=en?'Outpatient oral antibiotics; reassess in 48–72 h; counsel on warning signs.':'可门诊口服抗生素，48–72小时复评，告知危险信号。';}
+  else if(score===2){risk=(en?'Intermediate (~':'中(约')+mort+'%)';level=en?'Intermediate risk':'中危';color='#92400E';setting=en?'Hospital admission':'住院治疗';advice=en?'Hospitalize with IV antibiotics; monitor oxygenation and organ function; a short-stay pathway may be considered.':'住院治疗，静脉抗生素，监测氧合与脏器功能，可考虑短住院路径。';}
+  else{risk=mort===null?(en?'High (mortality uncertain)':'高（具体死亡率不确定）'):(en?'High (~':'高(约')+mort+'%)';level=en?'High risk':'高危';color='#B91C1C';setting=en?'Hospital':'住院'+(score>=4?(en?', consider ICU/HDU':'，考虑ICU/HDU'):'');
+    var advBase=en?'Hospitalize with empirical broad-spectrum IV antibiotics; assess sepsis and organ support.':'住院治疗，经验性广谱抗生素静脉给药，评估脓毒症与脏器支持。';
+    var advExtra=score>=4?(en?'Consider ICU/HDU referral; ':'建议转 ICU/HDU 评估；'):'';
+    var advTail=en?'ICU decisions rest on clinical judgment, not the score alone.':'ICU 决策由临床综合判断，不单凭评分。';
+    advice=advBase+advExtra+advTail;}
 
   var details=[];
-  if(C)details.push('意识模糊 → +1');
-  if(U)details.push('尿素氮>7mmol/L → +1');
-  if(R)details.push('呼吸频率≥30 → +1');
-  if(B)details.push('低血压(SBP<90或DBP≤60) → +1');
-  if(age65)details.push('年龄≥65 → +1');
+  if(C)details.push(en?'Confusion → +1':'意识模糊 → +1');
+  if(U)details.push(en?'BUN >7 mmol/L → +1':'尿素氮>7mmol/L → +1');
+  if(R)details.push(en?'Respiratory rate ≥30 → +1':'呼吸频率≥30 → +1');
+  if(B)details.push(en?'Hypotension (SBP <90 or DBP ≤60) → +1':'低血压(SBP<90或DBP≤60) → +1');
+  if(age65)details.push(en?'Age ≥65 → +1':'年龄≥65 → +1');
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">CURB-65总分</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">严重度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+risk+'</div><div class="lbl">30天死亡风险</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:15px;">'+setting+'</div><div class="lbl">建议治疗场所</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">'+(en?'CURB-65 score':'CURB-65总分')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">'+(en?'Severity':'严重度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+risk+'</div><div class="lbl">'+(en?'30-day mortality risk':'30天死亡风险')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:15px;">'+setting+'</div><div class="lbl">'+(en?'Recommended setting':'建议治疗场所')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评分明细</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Score breakdown':'评分明细')+'</h4><ul>';
   details.forEach(function(d){html+='<li>'+d+'</li>';});
-  html+='<li><strong>总分 = '+score+'</strong></li>';
+  html+='<li><strong>'+(en?'Total = ':'总分 = ')+score+'</strong></li>';
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+level+' — '+setting+'</strong><br>'+advice+'</div>';

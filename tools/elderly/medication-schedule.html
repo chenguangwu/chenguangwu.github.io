@@ -226,8 +226,8 @@
 </div>
 <script>
 const list = [
-  { name: '降压药', dose: '1片', interval: 8, first: '08:00' },
-  { name: '降糖药', dose: '2片', interval: 12, first: '07:30' }
+  { name: '降压药', nameEn: 'Antihypertensive', dose: '1片', doseEn: '1 tablet', interval: 8, first: '08:00' },
+  { name: '降糖药', nameEn: 'Antidiabetic', dose: '2片', doseEn: '2 tablets', interval: 12, first: '07:30' }
 ];
 
 function medIsEn(){try{if(typeof I18n!=='undefined'&&I18n.lang&&String(I18n.lang).toLowerCase().indexOf('en')===0) return true;}catch(e){} if(String(document.documentElement.lang||'').toLowerCase().indexOf('en')===0) return true; if(/[?&]lang=en/i.test(location.search)) return true; return typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();}
@@ -244,7 +244,7 @@ function escMed(s){
   return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 function addMed() {
-  list.push({ name: '新药', dose: '1片', interval: 24, first: '08:00' });
+  list.push({ name: '新药', nameEn: 'New medicine', dose: '1片', doseEn: '1 tablet', interval: 24, first: '08:00' });
   renderInputs();
   render();
 }
@@ -302,7 +302,7 @@ function medMinutes(raw){
 }
 function parsePlan(){
   var sd=document.getElementById('startDate'), dd=document.getElementById('days');
-  if(!sd||!dd) return {ok:false,error:'缺少日期控件' };
+  if(!sd||!dd) return {ok:false,error:L('缺少日期控件','Date controls missing') };
   var startRaw=sd.value.trim();
   var daysRaw=dd.value.trim();
   if(!startRaw) return {ok:false,error:L('请选择开始日期；清空后不会自动用今天替代。','Select a start date; an empty field will not be silently replaced with today.')};
@@ -323,23 +323,30 @@ function parsePlan(){
     else { var iv=Number(ivRaw); if(!isFinite(iv)||iv<1||iv>24) why.push(L('间隔须为 1–24 小时','Interval must be 1–24 hours')); }
     if(medMinutes(first)===null) why.push(L('首剂时间须为 HH:MM','First dose time must be HH:MM'));
     if(why.length) issues.push({row:i+1,label:name||L('（未命名）','(unnamed)'),why:why.join(L('、',', '))});
-    else valid.push({name:name,dose:dose,interval:Number(ivRaw),first:first});
+    else valid.push({name:name,nameEn:m.nameEn,dose:dose,doseEn:m.doseEn,interval:Number(ivRaw),first:first});
   });
   return {ok:true,start:start,days:days,valid:valid,issues:issues};
 }
 function buildEvents(plan){
   if(!plan||!(plan.start instanceof Date)||isNaN(plan.start.getTime())||!Array.isArray(plan.valid)) return [];
   var end=new Date(plan.start.getTime()+plan.days*86400000), events=[];
+  var capped=false;
   plan.valid.forEach(function(m){
+    if(capped) return;
     var mins=medMinutes(m.first);
     var t=new Date(plan.start.getTime()+mins*60000);
-    while(t<end){ events.push({at:new Date(t.getTime()),name:m.name,dose:m.dose}); t=new Date(t.getTime()+m.interval*3600000); if(events.length>=1000) break; }
+    while(t<end){
+      events.push({at:new Date(t.getTime()),name:m.name,nameEn:m.nameEn,dose:m.dose,doseEn:m.doseEn});
+      t=new Date(t.getTime()+m.interval*3600000);
+      if(events.length>=1000){ capped=true; break; }
+    }
   });
   events.sort(function(a,b){return a.at-b.at;});
   return events;
 }
 function render() {
   var box=document.getElementById('result'); if(!box) return;
+  var en=medIsEn();
   var plan=parsePlan();
   if(!plan.ok){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+escMed(plan.error)+'</p>'; return; }
   var events=buildEvents(plan);
@@ -356,7 +363,7 @@ function render() {
     var key=localDateKey(e.at);
     if(key!==lastKey){ if(lastKey) html+='</ul>'; html+='<p><strong>'+key+'</strong></p><ul>'; lastKey=key; }
     var hh=String(e.at.getHours()).padStart(2,'0'), mm=String(e.at.getMinutes()).padStart(2,'0');
-    html+='<li>'+escMed(e.name)+'（'+escMed(e.dose)+'）：'+hh+':'+mm+'</li>';
+    html+='<li>'+escMed(en?(e.nameEn||e.name):e.name)+(en?' (':'（')+escMed(en?(e.doseEn||e.dose):e.dose)+(en?')':'）')+(en?': ':'：')+hh+':'+mm+'</li>';
   });
   if(lastKey) html+='</ul>';
   if(!events.length) html+='<p>'+L('当前没有可排程的用药时间点。','No schedulable dose times at present.')+'</p>';
@@ -419,7 +426,7 @@ function __medication_scheduleRestore(rec){
     if(rec===undefined||rec===null) return false;
     __medication_schedule_skip=true;
     try{
-        if(!rec||!rec.__meds){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 该历史记录缺少完整药物清单，无法安全恢复；当前清单未被覆盖。</p>'; return false; }
+        if(!rec||!rec.__meds){ document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+L('该历史记录缺少完整药物清单，无法安全恢复；当前清单未被覆盖。','This history record lacks the complete medicine list and cannot be safely restored; the current list was not overwritten.')+'</p>'; return false; }
         var meds=JSON.parse(rec.__meds);
         if(!Array.isArray(meds)) throw new Error('bad meds');
         var next=meds.map(function(m){return {name:String(m.name==null?'':m.name),dose:String(m.dose==null?'':m.dose),interval:String(m.interval==null?'':m.interval),first:String(m.first==null?'':m.first)};});
@@ -502,6 +509,7 @@ function __medication_scheduleExport(){
     if (typeof TBKit === 'undefined') return;
     var plan=parsePlan();
     if(!plan.ok){ render(); return; }
+    if(plan.issues && plan.issues.length){ render(); return; }
     var events=buildEvents(plan);
     var rows=[[L('日期','Date'),L('时间','Time'),L('药名','Medicine'),L('剂量','Dose')]];
     events.forEach(function(e){

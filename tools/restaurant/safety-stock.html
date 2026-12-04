@@ -263,9 +263,9 @@
 </div>
 <script>
 function calc(){
-  const name=document.getElementById('ingName').value||'食材';
-  const unit=document.getElementById('unit').value;
   const en=(typeof TBKit!=='undefined'&&TBKit.util.isEn && TBKit.util.isEn());
+  const name=document.getElementById('ingName').value||(en?'Ingredient':'食材');
+  const unit=document.getElementById('unit').value;
   function failField(msg){
     document.getElementById('result').innerHTML='<div class="info-box"><strong>'+msg+'</strong></div>';
     var t=document.getElementById('safety_stockTable'); if(t) t.innerHTML='';
@@ -286,7 +286,7 @@ function calc(){
   var __need=['avgDaily','maxDaily','avgLead','maxLead','orderCost','holdCost','currentStock','workDays'];
   for(var __i=0;__i<__need.length;__i++){
     if(document.getElementById(__need[__i]).value.trim()===''){
-      document.getElementById('result').innerHTML='<div class="info-box"><strong>请填写平均日消耗量、最大日消耗量、平均/最大到货天数、单次订货成本、单位持有成本与当前库存后再计算。</strong></div>';
+      document.getElementById('result').innerHTML='<div class="info-box"><strong>'+(en?'Enter average and max daily usage, average/max lead time, order cost, unit holding cost and current stock before calculating.':'请填写平均日消耗量、最大日消耗量、平均/最大到货天数、单次订货成本、单位持有成本与当前库存后再计算。')+'</strong></div>';
       document.getElementById('safety_stockTable').innerHTML='';
       window._resultText='';
       return;
@@ -316,57 +316,57 @@ function calc(){
   const orderTimes=eoqApplicable?Math.ceil(annualDemand/eoq):null;
   const orderInterval=eoqApplicable&&avgDaily>0?eoq/avgDaily:null;
   // 库存状态
-  let status='status-ok';let statusText='库存充足';
+  let status='status-ok';let statusText=en?'Stock sufficient':'库存充足';
   const daysLeft=avgDaily>0?currentStock/avgDaily:0;
   const daysLeftText=daysLeft.toFixed(1);
   const availableStock=currentStock+onOrder;
   const targetStock=reorderPoint+safetyStock;
   const replenishQty=Math.max(0,targetStock-availableStock);
-  if(availableStock<=safetyStock){status='status-due';statusText='⚠️ 可用库存低于安全库存！';}
-  else if(availableStock<=reorderPoint){status='status-soon';statusText='可用库存已达再订货点';}
+  if(availableStock<=safetyStock){status='status-due';statusText=en?'⚠️ Available stock below safety stock!':'⚠️ 可用库存低于安全库存！';}
+  else if(availableStock<=reorderPoint){status='status-soon';statusText=en?'Available stock has reached the reorder point':'可用库存已达再订货点';}
 
   let html=`<div class="stat-grid">
-    <div class="stat-card"><div class="val">${safetyStock.toFixed(1)}</div><div class="lbl">安全库存（${unit}）</div></div>
-    <div class="stat-card"><div class="val">${reorderPoint.toFixed(1)}</div><div class="lbl">再订货点（${unit}）</div></div>
-    <div class="stat-card"><div class="val">${eoqApplicable?eoq.toFixed(1):'不适用'}</div><div class="lbl">经济订货量（${unit}）</div></div>
-    <div class="stat-card"><div class="val">${daysLeftText}</div><div class="lbl">预计可用天数（仅按日均消耗）</div></div>
+    <div class="stat-card"><div class="val">${safetyStock.toFixed(1)}</div><div class="lbl">${en?'Safety stock':'安全库存'}（${unit}）</div></div>
+    <div class="stat-card"><div class="val">${reorderPoint.toFixed(1)}</div><div class="lbl">${en?'Reorder point':'再订货点'}（${unit}）</div></div>
+    <div class="stat-card"><div class="val">${eoqApplicable?eoq.toFixed(1):(en?'N/A':'不适用')}</div><div class="lbl">${en?'Economic order qty':'经济订货量'}（${unit}）</div></div>
+    <div class="stat-card"><div class="val">${daysLeftText}</div><div class="lbl">${en?'Est. days of supply (daily usage only)':'预计可用天数（仅按日均消耗）'}</div></div>
   </div>`;
 
   html+=`<div class="result-box">
-    <p><strong>库存状态：</strong><span class="grade-tag ${status==='status-ok'?'grade-excellent':status==='status-soon'?'grade-pass':'grade-fail'}">${statusText}</span></p>
-    <p><strong>当前库存：</strong>${currentStock} ${unit}；<strong>在途：</strong>${onOrder} ${unit}；<strong>可用合计：</strong>${availableStock} ${unit}</p>
-    <p><strong>${availableStock<=reorderPoint?'距再订货点缺口':'高于再订货点余量'}：</strong>${Math.abs(reorderPoint-availableStock).toFixed(1)} ${unit}</p>
-    <p><strong>建议补货量：</strong>${replenishQty.toFixed(1)} ${unit}（目标库存 ${targetStock.toFixed(1)} ${unit} = 再订货点 + 安全库存，已扣除当前库存与在途）</p>
+    <p><strong>${en?'Stock status:':'库存状态：'}</strong><span class="grade-tag ${status==='status-ok'?'grade-excellent':status==='status-soon'?'grade-pass':'grade-fail'}">${statusText}</span></p>
+    <p><strong>${en?'Current stock:':'当前库存：'}</strong>${currentStock} ${unit}；<strong>${en?'On order:':'在途：'}</strong>${onOrder} ${unit}；<strong>${en?'Available total:':'可用合计：'}</strong>${availableStock} ${unit}</p>
+    <p><strong>${availableStock<=reorderPoint?(en?'Gap below reorder point':'距再订货点缺口'):(en?'Headroom above reorder point':'高于再订货点余量')}：</strong>${Math.abs(reorderPoint-availableStock).toFixed(1)} ${unit}</p>
+    <p><strong>${en?'Suggested replenishment:':'建议补货量：'}</strong>${replenishQty.toFixed(1)} ${unit}（${en?'target stock':'目标库存'} ${targetStock.toFixed(1)} ${unit} = ${en?'reorder point + safety stock, current stock and on order already deducted':'再订货点 + 安全库存，已扣除当前库存与在途'}）</p>
   </div>`;
 
-  html+=`<table style="margin-top:12px;"><thead><tr><th>指标</th><th>数值</th><th>说明</th></tr></thead><tbody>
-    <tr><td>安全库存</td><td>${safetyStock.toFixed(1)} ${unit}</td><td>应对突发需求的最低缓冲量</td></tr>
-    <tr><td>再订货点</td><td>${reorderPoint.toFixed(1)} ${unit}</td><td>库存降至此时应立即下单</td></tr>
-    <tr><td>经济订货量</td><td>${eoqApplicable?eoq.toFixed(1)+' '+unit:'不适用'}</td><td>${eoqApplicable?'平衡订货与持有成本的参考批量':'单次订货成本为 0 时模型退化，不能据此判断无需订货'}</td></tr>
-    <tr><td>年总需求</td><td>${annualDemand.toFixed(0)} ${unit}</td><td>按${workDays}天营业计算</td></tr>
-    <tr><td>建议订货次数</td><td>${eoqApplicable?orderTimes+' 次/年':'不适用'}</td><td>${eoqApplicable?'每次订'+eoq.toFixed(1)+unit:'零固定成本下 EOQ 无有限解'}</td></tr>
-    <tr><td>订货间隔</td><td>${eoqApplicable?'约 '+orderInterval.toFixed(1)+' 天':'不适用'}</td><td>两次订货之间间隔</td></tr>
+  html+=`<table style="margin-top:12px;"><thead><tr><th>${en?'Metric':'指标'}</th><th>${en?'Value':'数值'}</th><th>${en?'Note':'说明'}</th></tr></thead><tbody>
+    <tr><td>${en?'Safety stock':'安全库存'}</td><td>${safetyStock.toFixed(1)} ${unit}</td><td>${en?'Minimum buffer against unexpected demand':'应对突发需求的最低缓冲量'}</td></tr>
+    <tr><td>${en?'Reorder point':'再订货点'}</td><td>${reorderPoint.toFixed(1)} ${unit}</td><td>${en?'Place an order immediately when stock falls to this level':'库存降至此时应立即下单'}</td></tr>
+    <tr><td>${en?'Economic order qty':'经济订货量'}</td><td>${eoqApplicable?eoq.toFixed(1)+' '+unit:(en?'N/A':'不适用')}</td><td>${eoqApplicable?(en?'Reference lot balancing ordering and holding costs':'平衡订货与持有成本的参考批量'):(en?'With zero order cost the model degenerates; it does not mean no ordering is needed':'单次订货成本为 0 时模型退化，不能据此判断无需订货')}</td></tr>
+    <tr><td>${en?'Annual demand':'年总需求'}</td><td>${annualDemand.toFixed(0)} ${unit}</td><td>${en?'Based on '+workDays+' business days':'按'+workDays+'天营业计算'}</td></tr>
+    <tr><td>${en?'Suggested orders/year':'建议订货次数'}</td><td>${eoqApplicable?orderTimes+(en?' orders/yr':' 次/年'):(en?'N/A':'不适用')}</td><td>${eoqApplicable?(en?'Order '+eoq.toFixed(1)+' '+unit+' each time':'每次订'+eoq.toFixed(1)+unit):(en?'EOQ has no finite solution at zero fixed cost':'零固定成本下 EOQ 无有限解')}</td></tr>
+    <tr><td>${en?'Order interval':'订货间隔'}</td><td>${eoqApplicable?(en?'about '+orderInterval.toFixed(1)+' days':'约 '+orderInterval.toFixed(1)+' 天'):(en?'N/A':'不适用')}</td><td>${en?'Interval between two orders':'两次订货之间间隔'}</td></tr>
   </tbody></table>`;
 
   if(availableStock<=safetyStock){
-    html+=`<div class="tip-box tip-error" style="margin-top:12px;">🚨 当前+在途库存已低于安全库存！建议补货 ${replenishQty.toFixed(1)} ${unit}（补至目标库存 ${targetStock.toFixed(1)} ${unit}，已扣在途）；单次批量可参考 EOQ，零订货成本时按实际消耗与保质期决定。</div>`;
+    html+=`<div class="tip-box tip-error" style="margin-top:12px;">${en?'🚨 Current + on-order stock is below safety stock! Suggested replenishment '+replenishQty.toFixed(1)+' '+unit+' (bring to target '+targetStock.toFixed(1)+' '+unit+', on order already deducted); use EOQ as a reference lot, and at zero order cost decide from actual usage and shelf life.':'🚨 当前+在途库存已低于安全库存！建议补货 '+replenishQty.toFixed(1)+' '+unit+'（补至目标库存 '+targetStock.toFixed(1)+' '+unit+'，已扣在途）；单次批量可参考 EOQ，零订货成本时按实际消耗与保质期决定。'}</div>`;
   }else if(availableStock<=reorderPoint){
-    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 可用库存已达再订货点，建议下单补货 ${replenishQty.toFixed(1)} ${unit}（补至目标 ${targetStock.toFixed(1)} ${unit}）。${eoqApplicable?'参考批量：'+eoq.toFixed(1)+' '+unit+'，但不能直接把再订货点当订购量。':'零订货成本下 EOQ 不适用，请按实际消耗与保质期决定。'}</div>`;
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">${en?'⚠️ Available stock has reached the reorder point; place an order for ':'⚠️ 可用库存已达再订货点，建议下单补货 '}${replenishQty.toFixed(1)} ${unit}${en?' (bring to target ':'（补至目标 '}${targetStock.toFixed(1)} ${unit}）。${eoqApplicable?(en?' Reference lot: ':'参考批量：')+eoq.toFixed(1)+' '+unit+(en?', but the reorder point must not be used directly as the order quantity.':'，但不能直接把再订货点当订购量。'):(en?' EOQ does not apply at zero order cost; decide from actual usage and shelf life.':'零订货成本下 EOQ 不适用，请按实际消耗与保质期决定。')}</div>`;
   }else{
-    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 可用库存充足，按日均消耗预计可使用 ${daysLeftText} 天。距再订货点还有 ${((availableStock-reorderPoint)/avgDaily).toFixed(1)} 天。</div>`;
+    html+=`<div class="tip-box tip-success" style="margin-top:12px;">${en?'✅ Available stock is sufficient; by daily usage it lasts about '+daysLeftText+' days. '+((availableStock-reorderPoint)/avgDaily).toFixed(1)+' days remain before the reorder point.':'✅ 可用库存充足，按日均消耗预计可使用 '+daysLeftText+' 天。距再订货点还有 '+((availableStock-reorderPoint)/avgDaily).toFixed(1)+' 天。'}</div>`;
   }
 
   html+=`<div class="tip-box tip-info" style="margin-top:8px;">
-    <strong>💡 公式说明：</strong><br>
-    • 安全库存 = 最大日消耗 × 最长到货天数 − 平均日消耗 × 平均到货天数<br>
-    • 再订货点 = 平均日消耗 × 平均到货天数 + 安全库存<br>
-    • 经济订货量(EOQ) = √(2 × 年需求 × 订货成本 / 持有成本)；订货成本为 0 时该模型退化，显示“不适用”<br>
-    • 预计可用天数 = 当前库存 ÷ 日均消耗，仅为当前库存速度的理论值；可用库存 = 当前库存 + 在途，补货缺口 = 目标库存（再订货点+安全库存）− 可用库存。
-    • 再订货点只是触发下单的阈值，不等于建议订购量；保质期、最小起订量、供应商交货波动仍需人工调整。
+    <strong>${en?'💡 Formula notes:':'💡 公式说明：'}</strong><br>
+    ${en?'• Safety stock = max daily usage × max lead time − average daily usage × average lead time<br>':'• 安全库存 = 最大日消耗 × 最长到货天数 − 平均日消耗 × 平均到货天数<br>'}
+    ${en?'• Reorder point = average daily usage × average lead time + safety stock<br>':'• 再订货点 = 平均日消耗 × 平均到货天数 + 安全库存<br>'}
+    ${en?'• EOQ = √(2 × annual demand × order cost / holding cost); with zero order cost the model degenerates and shows "N/A"<br>':'• 经济订货量(EOQ) = √(2 × 年需求 × 订货成本 / 持有成本)；订货成本为 0 时该模型退化，显示“不适用”<br>'}
+    ${en?'• Estimated days of supply = current stock ÷ daily usage, a theoretical value at the current consumption rate; available stock = current stock + on order, replenishment gap = target stock (reorder point + safety stock) − available stock.':'• 预计可用天数 = 当前库存 ÷ 日均消耗，仅为当前库存速度的理论值；可用库存 = 当前库存 + 在途，补货缺口 = 目标库存（再订货点+安全库存）− 可用库存。'}<br>
+    ${en?'• The reorder point is only the order trigger threshold, not the suggested order quantity; shelf life, minimum order quantity and supplier lead-time variability still require manual adjustment.':'• 再订货点只是触发下单的阈值，不等于建议订购量；保质期、最小起订量、供应商交货波动仍需人工调整。'}
   </div>`;
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  window._resultText=`${name} 库存分析\n安全库存: ${safetyStock.toFixed(1)}${unit}\n再订货点: ${reorderPoint.toFixed(1)}${unit}\n当前库存: ${currentStock}${unit}，在途: ${onOrder}${unit}\n距再订货点${availableStock<=reorderPoint?'缺口':'余量'}: ${Math.abs(reorderPoint-availableStock).toFixed(1)}${unit}\n建议补货: ${replenishQty.toFixed(1)}${unit}（目标 ${targetStock.toFixed(1)}${unit}）\n经济订货量: ${eoqApplicable?eoq.toFixed(1)+unit:'不适用（零订货成本）'}\n预计可用: ${daysLeftText}天（仅按当前库存/日均消耗）`;
+  window._resultText=`${name} ${en?'stock analysis':'库存分析'}\n${en?'Safety stock':'安全库存'}: ${safetyStock.toFixed(1)}${unit}\n${en?'Reorder point':'再订货点'}: ${reorderPoint.toFixed(1)}${unit}\n${en?'Current stock':'当前库存'}: ${currentStock}${unit}，${en?'on order':'在途'}: ${onOrder}${unit}\n${en?'Reorder-point':'距再订货点'}${availableStock<=reorderPoint?(en?' gap':'缺口'):(en?' headroom':'余量')}: ${Math.abs(reorderPoint-availableStock).toFixed(1)}${unit}\n${en?'Replenish':'建议补货'}: ${replenishQty.toFixed(1)}${unit}（${en?'target':'目标'} ${targetStock.toFixed(1)}${unit}）\n${en?'EOQ':'经济订货量'}: ${eoqApplicable?eoq.toFixed(1)+unit:(en?'N/A (zero order cost)':'不适用（零订货成本）')}\n${en?'Est. days of supply':'预计可用'}: ${daysLeftText}${en?' days':'天'}（${en?'current stock / daily usage only':'仅按当前库存/日均消耗'}）`;
 }
 
 function copyResult(){if(window._resultText)ToolBox.copyText(window._resultText,'tool.copy_ok');}

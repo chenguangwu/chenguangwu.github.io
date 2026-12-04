@@ -281,14 +281,16 @@
 <script>
 var cytoScore={verygood:0,good:1,intermediate:2,poor:3,verypoor:4};
 var cytoName={verygood:'极好',good:'良好',intermediate:'中等',poor:'差',verypoor:'极差'};
+var cytoNameEn={verygood:'Very good',good:'Good',intermediate:'Intermediate',poor:'Poor',verypoor:'Very poor'};
 
 function calc(){
 // CLINCLR：核心临床参数留空时不得给出分级/风险结论
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var __clReq=['hgb','plt','blasts'];
-if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写血红蛋白、血小板与原始细胞比例</p>';return;}
+if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter hemoglobin, platelets and blast percentage.':'⚠ 请填写血红蛋白、血小板与原始细胞比例')+'</p>';return;}
 
   var cyto=cytoScore[document.getElementById('cyto').value];
-  var cytoN=cytoName[document.getElementById('cyto').value];
+  var cytoN=en?cytoNameEn[document.getElementById('cyto').value]:cytoName[document.getElementById('cyto').value];
   var blasts=parseFloat(document.getElementById('blasts').value)||0;
   var hgb=parseFloat(document.getElementById('hgb').value)||0;
   var anc=parseFloat(document.getElementById('anc').value)||0;
@@ -299,7 +301,7 @@ if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   // 细胞遗传学
   score+=cyto;
-  details.push('细胞遗传学('+cytoN+') → +'+cyto);
+  details.push((en?'Cytogenetics (':'细胞遗传学(')+cytoN+') → +'+cyto);
 
   // 骨髓原始细胞
   var blastScore=0;
@@ -308,7 +310,7 @@ if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   else if(blasts<=10)blastScore=2;
   else blastScore=3;
   score+=blastScore;
-  details.push('骨髓原始细胞 '+blasts+'% → +'+blastScore);
+  details.push((en?'Blasts ':'骨髓原始细胞 ')+blasts+'% → +'+blastScore);
 
   // HGB
   var hgbScore=0;
@@ -334,25 +336,25 @@ if(__clReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   score=Math.round(score*10)/10;
 
   var risk,median,amlTime,color,advice;
-  if(score<=1.5){risk='极低危';median=8.8;amlTime='未达到';color='#065F46';advice='预后良好，密切观察为主，无需积极治疗。';}
-  else if(score<=3){risk='低危';median=5.3;amlTime=10.8;color='#1D4ED8';advice='低风险，观察或支持治疗(生长因子/输血)，定期监测。';}
-  else if(score<=4.5){risk='中危';median=3.0;amlTime=3.2;color='#92400E';advice='中等风险，考虑去甲基化药物(阿扎胞苷/地西他滨)或临床试验。';}
-  else if(score<=6){risk='高危';median=1.6;amlTime=1.4;color='#F97316';advice='高风险，推荐去甲基化药物治疗，年龄合适者评估异基因造血干细胞移植。';}
-  else{risk='极高危';median=0.8;amlTime=0.73;color='#B91C1C';advice='极高风险，强烈推荐异基因造血干细胞移植(年龄≤65岁)，或去甲基化治疗。';}
+  if(score<=1.5){risk=en?'Very low':'极低危';median=8.8;amlTime=en?'Not reached':'未达到';color='#065F46';advice=en?'Good prognosis; close observation, no active treatment needed.':'预后良好，密切观察为主，无需积极治疗。';}
+  else if(score<=3){risk=en?'Low':'低危';median=5.3;amlTime=10.8;color='#1D4ED8';advice=en?'Low risk; observation or supportive care (growth factors/transfusion), monitor regularly.':'低风险，观察或支持治疗(生长因子/输血)，定期监测。';}
+  else if(score<=4.5){risk=en?'Intermediate':'中危';median=3.0;amlTime=3.2;color='#92400E';advice=en?'Intermediate risk; consider hypomethylating agents (azacitidine/decitabine) or a clinical trial.':'中等风险，考虑去甲基化药物(阿扎胞苷/地西他滨)或临床试验。';}
+  else if(score<=6){risk=en?'High':'高危';median=1.6;amlTime=1.4;color='#F97316';advice=en?'High risk; hypomethylating agents recommended; assess eligible patients for allogeneic stem cell transplant.':'高风险，推荐去甲基化药物治疗，年龄合适者评估异基因造血干细胞移植。';}
+  else{risk=en?'Very high':'极高危';median=0.8;amlTime=0.73;color='#B91C1C';advice=en?'Very high risk; allogeneic stem cell transplant strongly recommended (age ≤65), or hypomethylating therapy.':'极高风险，强烈推荐异基因造血干细胞移植(年龄≤65岁)，或去甲基化治疗。';}
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">IPSS-R 总分</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+risk+'</div><div class="lbl">风险分组</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+median+'</div><div class="lbl">中位生存(年)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+amlTime+'</div><div class="lbl">AML转化25%(年)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+score+'</div><div class="lbl">'+(en?'IPSS-R total score':'IPSS-R 总分')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+risk+'</div><div class="lbl">'+(en?'Risk group':'风险分组')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+median+'</div><div class="lbl">'+(en?'Median OS (years)':'中位生存(年)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+amlTime+'</div><div class="lbl">'+(en?'AML evolution at 25% (years)':'AML转化25%(年)')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评分明细</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Score breakdown':'评分明细')+'</h4><ul>';
   details.forEach(function(d){html+='<li>'+d+'</li>';});
-  html+='<li><strong>总分 = '+score+'</strong></li>';
+  html+='<li><strong>'+(en?'Total score = ':'总分 = ')+score+'</strong></li>';
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+risk+'组</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+risk+(en?'':'组')+'</strong><br>'+advice+'</div>';
 
   const __g1=html;try{ if(typeof score==='number'&&isFinite(score)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:score,unit:'',bands:[{"lo":null,"hi":1.5,"label":{"zh":"极低危","en":"Very low risk"},"color":"#065F46"},{"lo":1.5,"hi":3,"label":{"zh":"低危","en":"Low risk"},"color":"#1D4ED8"},{"lo":3,"hi":4.5,"label":{"zh":"中危","en":"Intermediate risk"},"color":"#92400E"},{"lo":4.5,"hi":6,"label":{"zh":"高危","en":"High risk"},"color":"#F97316"},{"lo":6,"hi":null,"label":{"zh":"极高危","en":"Very high risk"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

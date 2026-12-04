@@ -351,7 +351,9 @@ var w=+document.getElementById('width').value||0;
   var h=+document.getElementById('height').value||0;
   var dpi=+document.getElementById('dpi').value;
   var unit=document.getElementById('unit').value;
-  var __psen=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var __psen=false;
+  try{ __psen=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+  if(!__psen){ try{ __psen=/lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
   if(!(w>0)||!(h>0)||!Number.isInteger(w)||!Number.isInteger(h)||!(dpi>0)||!isFinite(dpi)){
     document.getElementById('result').innerHTML=__psen?'<p style="color:var(--danger)">⚠ Pixel width and height must be positive integers, and DPI must be positive.</p>':'<p style="color:var(--danger)">⚠ 像素宽高须为正整数，分辨率 DPI 须为正数。</p>';
     var __pv=document.getElementById('preview'); if(__pv) __pv.innerHTML='';
@@ -374,56 +376,59 @@ var w=+document.getElementById('width').value||0;
     '</svg>';document.getElementById('preview').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var megapixels=w*h/1000000;
-  var quality=getQuality(dpi);
+  var quality=getQuality(dpi,__psen);
   var minDpi=w/(wOut/25.4);
 
   const __g3='<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+wOut.toFixed(1)+'</div><div class="lbl">宽度 '+unitName+'</div></div>'+
-    '<div class="stat-card"><div class="val">'+hOut.toFixed(1)+'</div><div class="lbl">高度 '+unitName+'</div></div>'+
-    '<div class="stat-card"><div class="val">'+megapixels.toFixed(1)+'</div><div class="lbl">百万像素 MP</div></div>'+
+    '<div class="stat-card"><div class="val">'+wOut.toFixed(1)+'</div><div class="lbl">'+(__psen?'Width ':'宽度 ')+unitName+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+hOut.toFixed(1)+'</div><div class="lbl">'+(__psen?'Height ':'高度 ')+unitName+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+megapixels.toFixed(1)+'</div><div class="lbl">'+(__psen?'Megapixels MP':'百万像素 MP')+'</div></div>'+
     '</div>'+
-    '<p>宽高比：<strong>'+ratio.toFixed(2)+'</strong> ('+getRatioName(ratio)+')</p>'+
-    '<p>打印质量：<strong style="color:'+quality.color+';">'+quality.text+'</strong></p>'+
-    '<p>所需最小分辨率（300DPI）：<strong>'+Math.round(w/dpi*300)+'×'+Math.round(h/dpi*300)+' px</strong></p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    '<p>'+(__psen?'Aspect ratio:':'宽高比：')+'<strong>'+ratio.toFixed(2)+'</strong> ('+getRatioName(ratio,__psen)+')</p>'+
+    '<p>'+(__psen?'Print quality:':'打印质量：')+'<strong style="color:'+quality.color+';">'+quality.text+'</strong></p>'+
+    '<p>'+(__psen?'Required minimum resolution (300 DPI):':'所需最小分辨率（300DPI）：')+'<strong>'+Math.round(w/dpi*300)+'×'+Math.round(h/dpi*300)+' px</strong></p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 
-function getRatioName(r){
-  if(Math.abs(r-1)<0.05) return '1:1 正方形';
+function getRatioName(r,en){
+  if(Math.abs(r-1)<0.05) return en?'1:1 Square':'1:1 正方形';
   var portrait=r<1;
   var a=portrait?1/r:r;
   var pairs=[[1.5,'3:2','2:3'],[1.33,'4:3','3:4'],[1.78,'16:9','9:16'],[1.25,'5:4','4:5']];
   for(var i=0;i<pairs.length;i++){
-    if(Math.abs(a-pairs[i][0])<0.05) return portrait?('竖版 '+pairs[i][2]):pairs[i][1];
+    if(Math.abs(a-pairs[i][0])<0.05) return portrait?(en?'Portrait '+pairs[i][2]:'竖版 '+pairs[i][2]):pairs[i][1];
   }
-  return portrait?('1:'+(1/r).toFixed(2)):r.toFixed(2)+':1';
+  return portrait?(en?'Portrait 1:'+(1/r).toFixed(2):'1:'+(1/r).toFixed(2)):r.toFixed(2)+':1';
 }
 
-function getQuality(dpi){
-  if(dpi>=300) return {text:'优秀 - 专业印刷级',color:'var(--success)'};
-  if(dpi>=200) return {text:'良好 - 杂志质量',color:'#1D4ED8'};
-  if(dpi>=150) return {text:'一般 - 日常打印',color:'#D97706'};
-  return {text:'较低 - 仅屏幕查看',color:'#B91C1C'};
+function getQuality(dpi,en){
+  if(dpi>=300) return {text:en?'Excellent - professional print grade':'优秀 - 专业印刷级',color:'var(--success)'};
+  if(dpi>=200) return {text:en?'Good - magazine quality':'良好 - 杂志质量',color:'#1D4ED8'};
+  if(dpi>=150) return {text:en?'Fair - everyday printing':'一般 - 日常打印',color:'#D97706'};
+  return {text:en?'Low - screen viewing only':'较低 - 仅屏幕查看',color:'#B91C1C'};
 }
 
 var STD_SIZES=[
-  {name:'1寸证件照',mm:'25×35',px:'295×413'},
-  {name:'2寸证件照',mm:'35×49',px:'413×579'},
-  {name:'5寸(3R)',mm:'89×127',px:'1051×1500'},
-  {name:'6寸(4R)',mm:'102×152',px:'1205×1795'},
-  {name:'7寸(5R)',mm:'127×178',px:'1500×2102'},
-  {name:'8寸(6R)',mm:'152×203',px:'1795×2398'},
-  {name:'10寸',mm:'203×254',px:'2398×3000'},
-  {name:'12寸',mm:'203×305',px:'2398×3602'},
-  {name:'A4',mm:'210×297',px:'2480×3508'},
-  {name:'A3',mm:'297×420',px:'3508×4961'},
-  {name:'A2',mm:'420×594',px:'4961×7016'},
-  {name:'A1',mm:'594×841',px:'7016×9933'}
+  {name:'1寸证件照',en:'1-inch ID photo',mm:'25×35',px:'295×413'},
+  {name:'2寸证件照',en:'2-inch ID photo',mm:'35×49',px:'413×579'},
+  {name:'5寸(3R)',en:'5-inch (3R)',mm:'89×127',px:'1051×1500'},
+  {name:'6寸(4R)',en:'6-inch (4R)',mm:'102×152',px:'1205×1795'},
+  {name:'7寸(5R)',en:'7-inch (5R)',mm:'127×178',px:'1500×2102'},
+  {name:'8寸(6R)',en:'8-inch (6R)',mm:'152×203',px:'1795×2398'},
+  {name:'10寸',en:'10-inch',mm:'203×254',px:'2398×3000'},
+  {name:'12寸',en:'12-inch',mm:'203×305',px:'2398×3602'},
+  {name:'A4',en:'A4',mm:'210×297',px:'2480×3508'},
+  {name:'A3',en:'A3',mm:'297×420',px:'3508×4961'},
+  {name:'A2',en:'A2',mm:'420×594',px:'4961×7016'},
+  {name:'A1',en:'A1',mm:'594×841',px:'7016×9933'}
 ];
 
 function renderTable(){
-  const __g4='<table><thead><tr><th>尺寸名称</th><th>物理尺寸 (mm)</th><th>所需像素 (300DPI)</th></tr></thead><tbody>'+
+  var en=false;
+  try{ en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+  if(!en){ try{ en=/lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
+  const __g4='<table><thead><tr><th>'+(en?'Size':'尺寸名称')+'</th><th>'+(en?'Physical size (mm)':'物理尺寸 (mm)')+'</th><th>'+(en?'Required pixels (300 DPI)':'所需像素 (300DPI)')+'</th></tr></thead><tbody>'+
     STD_SIZES.map(function(s){
-      return '<tr><td>'+s.name+'</td><td>'+s.mm+'</td><td>'+s.px+'</td></tr>';
+      return '<tr><td>'+(en?s.en:s.name)+'</td><td>'+s.mm+'</td><td>'+s.px+'</td></tr>';
     }).join('')+
     '</tbody></table>';document.getElementById('tableArea').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
@@ -433,8 +438,10 @@ function copyResult(){
   var h=+document.getElementById('height').value||0;
   var dpi=+document.getElementById('dpi').value;
   var unit=document.getElementById('unit').value;
+  var __cpEn=false;
+  try{ __cpEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+  if(!__cpEn){ try{ __cpEn=/lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
   if(!(w>0)||!(h>0)||!Number.isInteger(w)||!Number.isInteger(h)||!(dpi>0)||!isFinite(dpi)){
-    var __cpEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     if(ToolBox&&ToolBox.showToast) ToolBox.showToast(__cpEn?'Please enter valid pixel dimensions and DPI first.':'请先输入有效的像素尺寸与 DPI。','warning');
     return;
   }
@@ -442,7 +449,7 @@ function copyResult(){
   var wOut=w/dpi*factor;
   var hOut=h/dpi*factor;
   var unitName=unit==='mm'?'mm':unit==='cm'?'cm':'in';
-  ToolBox.copyText('打印尺寸: '+wOut.toFixed(1)+'x'+hOut.toFixed(1)+unitName+' @'+dpi+'DPI', i18nText('msg295'));
+  ToolBox.copyText((__cpEn?'Print size: ':'打印尺寸: ')+wOut.toFixed(1)+'x'+hOut.toFixed(1)+unitName+' @'+dpi+'DPI', i18nText('msg295'));
 }
 
 renderTable();

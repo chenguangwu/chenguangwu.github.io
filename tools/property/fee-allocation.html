@@ -259,6 +259,7 @@
 </div>
 
 <script>
+var NAME_EN={'1单元101':'Unit 1-101','1单元102':'Unit 1-102','2单元101':'Unit 2-101','2单元102':'Unit 2-102','新户':'New unit'};
 var defaultUnits = [
   {name:'1单元101', area:89},
   {name:'1单元102', area:89},
@@ -315,6 +316,7 @@ function onModeChange(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var result=document.getElementById('result');
   var totalRaw=String(document.getElementById('totalFee').value).trim();
   var mode=document.getElementById('mode').value;
@@ -352,26 +354,27 @@ function calc(){
   var sumCents=cents.reduce(function(a,b){return a+b;},0);
 
   var html='<div class="summary-grid">';
-  html+=summaryCard('物业费总额','¥'+totalFee.toFixed(2));
-  html+=summaryCard('总户数',count+' 户');
+  html+=summaryCard(en?'Total property fee':'物业费总额','¥'+totalFee.toFixed(2));
+  html+=summaryCard(en?'Households':'总户数',count+(en?' households':' 户'));
   if(mode==='area'){
-    html+=summaryCard('总建筑面积',totalArea.toFixed(2)+' ㎡');
-    html+=summaryCard('每㎡单价',totalArea>0?'¥'+(totalFee/totalArea).toFixed(4):'—');
+    html+=summaryCard(en?'Total floor area':'总建筑面积',totalArea.toFixed(2)+' ㎡');
+    html+=summaryCard(en?'Price per ㎡':'每㎡单价',totalArea>0?'¥'+(totalFee/totalArea).toFixed(4):'—');
   }else{
-    html+=summaryCard('户均参考','¥'+(totalFee/count).toFixed(2));
+    html+=summaryCard(en?'Reference per household':'户均参考','¥'+(totalFee/count).toFixed(2));
   }
   html+='</div>';
-  html+='<div style="margin-top:16px;"><table><thead><tr><th>户名</th>';
-  html+=mode==='area'?'<th>面积(㎡)</th><th>面积占比</th>':'<th>户数占比</th>';
-  html+='<th>分摊金额(元)</th></tr></thead><tbody>';
+  html+='<div style="margin-top:16px;"><table><thead><tr><th>'+(en?'Household':'户名')+'</th>';
+  html+=mode==='area'?(en?'<th>Area (㎡)</th><th>Area share</th>':'<th>面积(㎡)</th><th>面积占比</th>'):(en?'<th>Household share</th>':'<th>户数占比</th>');
+  html+='<th>'+(en?'Allocated amount (CNY)':'分摊金额(元)')+'</th></tr></thead><tbody>';
   units.forEach(function(u,idx){
     var ratio=mode==='area'?(u.area/totalArea):(1/count);
     var amount=(cents[idx]/100).toFixed(2);
-    if(mode==='area')html+='<tr><td>'+ToolBox.escHtml(u.name)+'</td><td>'+u.area.toFixed(2)+'</td><td>'+(ratio*100).toFixed(2)+'%</td><td>¥'+amount+'</td></tr>';
-    else html+='<tr><td>'+ToolBox.escHtml(u.name)+'</td><td>'+(ratio*100).toFixed(2)+'%</td><td>¥'+amount+'</td></tr>';
+    var nm=en?(NAME_EN[u.name]||u.name):u.name;
+    if(mode==='area')html+='<tr><td>'+ToolBox.escHtml(nm)+'</td><td>'+u.area.toFixed(2)+'</td><td>'+(ratio*100).toFixed(2)+'%</td><td>¥'+amount+'</td></tr>';
+    else html+='<tr><td>'+ToolBox.escHtml(nm)+'</td><td>'+(ratio*100).toFixed(2)+'%</td><td>¥'+amount+'</td></tr>';
   });
   html+='</tbody></table></div>';
-  html+='<div class="tip-box tip-info" style="margin-top:12px;">分摊金额合计 ¥'+(sumCents/100).toFixed(2)+'，与总额差额 ¥'+(((sumCents-totalCents)/100).toFixed(2))+'。金额以分为单位分配，剩余 '+rem+' 分按小数余数从大到小逐户补足；同余按明细顺序。表内金额可直接用于收款核对。</div>';
+  html+='<div class="tip-box tip-info" style="margin-top:12px;">'+(en?'Total allocated ¥'+(sumCents/100).toFixed(2)+', difference from the total ¥'+(((sumCents-totalCents)/100).toFixed(2))+'. Amounts are allocated in cents; the remaining '+rem+' cent(s) are assigned one by one from the largest fractional remainder, with ties following the list order. The table amounts can be used directly for collection reconciliation.':'分摊金额合计 ¥'+(sumCents/100).toFixed(2)+'，与总额差额 ¥'+(((sumCents-totalCents)/100).toFixed(2))+'。金额以分为单位分配，剩余 '+rem+' 分按小数余数从大到小逐户补足；同余按明细顺序。表内金额可直接用于收款核对。')+'</div>';
   result.innerHTML=html;
 }
 

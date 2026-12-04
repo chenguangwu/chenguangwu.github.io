@@ -237,6 +237,7 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+function __sg2En(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;}
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 function solve(board) {
   for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) if (board[r][c] === 0) {
@@ -275,15 +276,16 @@ function fmt(b) { return b.map(r => r.map(v => v === 0 ? '·' : v).join(' ')).jo
 function gen() {
   const __cntEl = document.getElementById("cnt");
   const __cntRaw = __cntEl ? String(__cntEl.value).trim() : "";
-  if (__cntRaw === "") { const __rc = document.getElementById("res") || document.getElementById("result") || document.getElementById("output"); if (__rc) __rc.innerHTML = '<p style="color:var(--danger)">⚠ 请输入生成数量。</p>'; return; }
+  var en=__sg2En();
+  if (__cntRaw === "") { const __rc = document.getElementById("res") || document.getElementById("result") || document.getElementById("output"); if (__rc) __rc.innerHTML = '<p style="color:var(--danger)">'+(en?'⚠ Please enter the number of puzzles to generate.':'⚠ 请输入生成数量。')+'</p>'; return; }
   const n = Math.max(1, Math.min(Math.floor(+__cntRaw), 50));
-  let h = '<p style="margin-bottom:8px;">数独题目与参考答案：</p>';
+  let h = '<p style="margin-bottom:8px;">'+(en?'Sudoku puzzles and reference solutions:':'数独题目与参考答案：')+'</p>';
   for (let i = 1; i <= n; i++) {
     const { puzzle, solution } = genSudoku(parseInt(document.getElementById("diff").value,10));
     h += `<div style="padding:8px 0;border-bottom:1px dashed var(--border-color);">
-      <p><strong>#${i} 数独</strong></p>
-      <pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">题目：\n${fmt(puzzle)}</pre>
-      <pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">答案：\n${fmt(solution)}</pre>
+      <p><strong>#${i} ${en?'Sudoku':'数独'}</strong></p>
+      <pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">${en?'Puzzle:':'题目：'}\n${fmt(puzzle)}</pre>
+      <pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">${en?'Solution:':'答案：'}\n${fmt(solution)}</pre>
     </div>`;
   }
   const __h0=h;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById("res").innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById("res").innerHTML=__h0;
@@ -291,16 +293,17 @@ function gen() {
 gen();
 function copyRes() { ToolBox.copyText(document.getElementById("res").innerText); }
 function parsePuzzle(str) {
+  var en=__sg2En();
   var rows = String(str || "").split(/\r?\n/).map(function(s){return s.trim();}).filter(function(s){return s.length>0;});
-  if (rows.length !== 9) return { err: "题目需为 9 行（当前 " + rows.length + " 行）。" };
+  if (rows.length !== 9) return { err: en?("The puzzle must have 9 rows (currently " + rows.length + " rows)."):("题目需为 9 行（当前 " + rows.length + " 行）。") };
   var board = [];
   for (var r = 0; r < 9; r++) {
     var cells = rows[r].split(/[\s,，]+/).filter(function(x){return x !== "";});
-    if (cells.length !== 9) return { err: "第 " + (r + 1) + " 行需为 9 格（当前 " + cells.length + " 格）。" };
+    if (cells.length !== 9) return { err: en?("Row " + (r + 1) + " must have 9 cells (currently " + cells.length + " cells)."):("第 " + (r + 1) + " 行需为 9 格（当前 " + cells.length + " 格）。") };
     var row = [];
     for (var c = 0; c < 9; c++) {
       var ch = cells[c];
-      if (!/^[0-9.]$/.test(ch)) return { err: "第 " + (r + 1) + " 行第 " + (c + 1) + " 格含非法字符「" + ch + "」（仅允许 1–9、0 或 .）。" };
+      if (!/^[0-9.]$/.test(ch)) return { err: en?('Cell row ' + (r + 1) + ', col ' + (c + 1) + ' contains illegal character "' + ch + '" (only 1–9, 0 or . allowed).'):("第 " + (r + 1) + " 行第 " + (c + 1) + " 格含非法字符「" + ch + "」（仅允许 1–9、0 或 .）。") };
       row.push(ch === "." ? 0 : parseInt(ch, 10));
     }
     board.push(row);
@@ -308,18 +311,19 @@ function parsePuzzle(str) {
   for (r = 0; r < 9; r++) for (c = 0; c < 9; c++) {
     var n = board[r][c]; if (!n) continue;
     board[r][c] = 0;
-    if (!isValid(board, r, c, n)) { board[r][c] = n; return { err: "题目在第 " + (r + 1) + " 行第 " + (c + 1) + " 格（" + n + "）与其他已知数冲突。" }; }
+    if (!isValid(board, r, c, n)) { board[r][c] = n; return { err: en?('The puzzle conflicts with another clue at row ' + (r + 1) + ', col ' + (c + 1) + ' (' + n + ').'):("题目在第 " + (r + 1) + " 行第 " + (c + 1) + " 格（" + n + "）与其他已知数冲突。") }; }
     board[r][c] = n;
   }
   return { board: board };
 }
 function solvePasted() {
+  var en=__sg2En();
   var box = document.getElementById("solverRes");
   var parsed = parsePuzzle(document.getElementById("puzzleInput").value);
   if (parsed.err) { box.innerHTML = '<p style="color:var(--danger)">⚠ ' + parsed.err + "</p>"; return; }
   var b = parsed.board.map(function(r){return r.slice();});
-  if (!solve(b)) { box.innerHTML = '<p style="color:var(--danger)">⚠ 该题目无解：现有已知数约束下找不到合法填法，请检查是否抄录错误。</p>'; return; }
-  box.innerHTML = '<p style="margin-bottom:8px;">求解结果（回溯给出其中一个合法填法）：</p><pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">' + fmt(b) + "</pre>";
+  if (!solve(b)) { box.innerHTML = '<p style="color:var(--danger)">'+(en?'⚠ No solution: under the current clues no legal filling exists; check whether it was transcribed correctly.':'⚠ 该题目无解：现有已知数约束下找不到合法填法，请检查是否抄录错误。')+'</p>'; return; }
+  box.innerHTML = '<p style="margin-bottom:8px;">'+(en?'Solution (backtracking returns one valid fill):':'求解结果（回溯给出其中一个合法填法）：')+'</p><pre style="font-family:monospace;line-height:1.6;background:var(--bg-hover);padding:8px;border-radius:8px;overflow:auto;">' + fmt(b) + "</pre>";
 }
 </script>
 

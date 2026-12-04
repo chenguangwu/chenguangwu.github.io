@@ -2292,6 +2292,13 @@ const CASES = [
     ref: "C片 导出先按当前输入重算同源，再导逐期明细而非历史摘要：本金 12,000、12 期、每期 0.6%。每期手续费 = 12,000×0.6% = **72.00**，每期本金 = 12,000/12 = **1,000.00**，每期还款 = **1,072.00**；总手续费 = 72×12 = **864.00**，总还款 = **12,864.00**。CSV 表头 + 12 期 + 合计行共 14 行；旧导出导历史汇总表、结果截 80 字。默认组即此组 ⇒ 用例即默认态，旧逻辑下明细行不命中。",
   },
   {
+    slug: "finance/installment-real-rate",
+    inputs: { P: "100", n: "3", r: "0" },
+    clicks: ["var csv='';ToolBox.downloadText=function(n,c){csv=String(c);};__installment_real_rateExport();var lines=csv.split('\\n');var ok=lines.length===5&&lines[1]==='1,33.33,0.00,33.33'&&lines[2]==='2,33.33,0.00,33.33'&&lines[3]==='3,33.34,0.00,33.34'&&lines[4]==='合计,100.00,0.00,100.00';document.getElementById('__tbProbe').textContent='IEXP2 '+(ok?'OK':'BAD '+lines.join('|'));"],
+    expect: ["IEXP2 OK"],
+    ref: "尾期吸收分位余数：本金 100 元、3 期、零手续费，前两期各 33.33，尾期 33.34，逐期相加=100.00；旧实现三期均 33.33、合计 100.00，明细与合计不一致。默认组 12,000/12 不同 ⇒ 不命中。"
+  },
+  {
     slug: "finance/credit-card-grace-period",
     inputs: { amt: "5000", yield: "2.0" },
     clicks: ["calcTool()"],
@@ -3219,7 +3226,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\nInput: abc123测试 ❌ 本工具未收录该代码或名称 当前仅维护"
+      "abc123测试\n输入： abc123测试 ❌ 本工具未收录该代码或名称 当前仅维护"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输出区含「abc123测试\nInput: abc123测试 ❌ 未找到匹配的货币 支持：I…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

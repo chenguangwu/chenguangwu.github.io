@@ -316,6 +316,7 @@ function clearResults() {
 }
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // NUMCLR：CADR 留空或非法时，旧面积图示与结果一并清空，不残留上一次输出
 var cadrRaw = String(document.getElementById('cadrInput').value == null ? '' : document.getElementById('cadrInput').value).trim();
 if (cadrRaw === '') { clearResults(); return; }
@@ -340,26 +341,26 @@ if (cadrRaw === '') { clearResults(); return; }
   const recirc = recArea > 0 ? (cadr / (recArea * floorHeight)) : 0;
   const roomVolume = recArea * floorHeight;
 
-  document.getElementById('vizText').textContent = '推荐适用 ' + recArea.toFixed(0) + ' m² 房间';
+  document.getElementById('vizText').textContent = en ? 'Recommended for ' + recArea.toFixed(0) + ' m² room' : '推荐适用 ' + recArea.toFixed(0) + ' m² 房间';
 
   const maxRef = Math.max(96, maxArea * 1.05);
   setBar('minBar', minArea, maxRef, minArea.toFixed(0) + ' m²');
-  setBar('recBar', recArea, maxRef, '推荐 ' + recArea.toFixed(0) + ' m²');
+  setBar('recBar', recArea, maxRef, (en?'Recommended ':'推荐 ') + recArea.toFixed(0) + ' m²');
   setBar('maxBar', maxArea, maxRef, maxArea.toFixed(0) + ' m²');
 
   let html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + minArea.toFixed(0) + '</div><div class="lbl">最小面积 m²</div></div>';
-  html += '<div class="stat-card"><div class="val">' + recArea.toFixed(0) + '</div><div class="lbl">推荐面积 m²</div></div>';
-  html += '<div class="stat-card"><div class="val">' + maxArea.toFixed(0) + '</div><div class="lbl">最大面积 m²</div></div>';
-  html += '<div class="stat-card"><div class="val">' + recirc.toFixed(1) + '</div><div class="lbl">等效循环次数/小时</div></div>';
+  html += '<div class="stat-card"><div class="val">' + minArea.toFixed(0) + '</div><div class="lbl">' + (en?'Min area m²':'最小面积 m²') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + recArea.toFixed(0) + '</div><div class="lbl">' + (en?'Recommended area m²':'推荐面积 m²') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + maxArea.toFixed(0) + '</div><div class="lbl">' + (en?'Max area m²':'最大面积 m²') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + recirc.toFixed(1) + '</div><div class="lbl">' + (en?'Equivalent recirculations/h':'等效循环次数/小时') + '</div></div>';
   html += '</div>';
 
   html += '<div style="margin-top:12px;font-size:13px;color:var(--text-secondary);line-height:1.8;">';
-  html += '<p>CADR值：<strong>' + cadr + ' m³/h</strong>，计算系数：<strong>' + fmtF(factor) + '</strong></p>';
-  html += '<p>最小面积 = ' + cadr + ' × ' + fmtF(minFactor) + ' = <strong>' + minArea.toFixed(1) + ' m²</strong></p>';
-  html += '<p>推荐面积 = ' + cadr + ' × ' + fmtF(factor) + ' = <strong>' + recArea.toFixed(1) + ' m²</strong></p>';
-  html += '<p>最大面积 = ' + cadr + ' × ' + fmtF(maxFactor) + ' = <strong>' + maxArea.toFixed(1) + ' m²</strong></p>';
-  html += '<p>按反推推荐面积与假设层高 ' + floorHeight + ' m 估算，等效房间体积约 <strong>' + roomVolume.toFixed(0) + ' m³</strong>，洁净空气等效循环约 <strong>' + recirc.toFixed(1) + ' 次/h</strong>；该次数不是室外新风换气，也不代表你房间的实际换气情况。</p>';
+  html += '<p>' + (en?'CADR: ':'CADR值：') + '<strong>' + cadr + ' m³/h</strong>' + (en?', calculation factor:':'，计算系数：') + '<strong>' + fmtF(factor) + '</strong></p>';
+  html += '<p>' + (en?'Min area = ':'最小面积 = ') + cadr + ' × ' + fmtF(minFactor) + ' = <strong>' + minArea.toFixed(1) + ' m²</strong></p>';
+  html += '<p>' + (en?'Recommended area = ':'推荐面积 = ') + cadr + ' × ' + fmtF(factor) + ' = <strong>' + recArea.toFixed(1) + ' m²</strong></p>';
+  html += '<p>' + (en?'Max area = ':'最大面积 = ') + cadr + ' × ' + fmtF(maxFactor) + ' = <strong>' + maxArea.toFixed(1) + ' m²</strong></p>';
+  html += en ? '<p>Based on the reverse-derived recommended area and assumed ceiling height ' + floorHeight + ' m, equivalent room volume ≈ <strong>' + roomVolume.toFixed(0) + ' m³</strong>; equivalent clean-air recirculation ≈ <strong>' + recirc.toFixed(1) + ' times/h</strong>; this count is not outdoor fresh-air exchange and does not represent actual room ventilation.</p>' : '<p>按反推推荐面积与假设层高 ' + floorHeight + ' m 估算，等效房间体积约 <strong>' + roomVolume.toFixed(0) + ' m³</strong>，洁净空气等效循环约 <strong>' + recirc.toFixed(1) + ' 次/h</strong>；该次数不是室外新风换气，也不代表你房间的实际换气情况。</p>';
   html += '</div>';
 
   // 实际空间匹配（可选输入）：按真实面积、层高与目标循环次数反算所需 CADR，与本机 CADR 比较
@@ -370,29 +371,29 @@ if (cadrRaw === '') { clearResults(); return; }
     const needCadr = roomArea * roomHeight * targetAch;
     const ratio = needCadr > 0 ? cadr / needCadr : 0;
     let verdict, vc;
-    if (ratio >= 1.15) { verdict = 'CADR 余量充足'; vc = 'var(--success)'; }
-    else if (ratio >= 0.85) { verdict = '与该空间基本匹配'; vc = 'var(--primary)'; }
-    else { verdict = 'CADR 偏小，可能循环不足'; vc = 'var(--danger)'; }
+    if (ratio >= 1.15) { verdict = en?'CADR margin ample':'CADR 余量充足'; vc = 'var(--success)'; }
+    else if (ratio >= 0.85) { verdict = en?'Basically matches this space':'与该空间基本匹配'; vc = 'var(--primary)'; }
+    else { verdict = en?'CADR low; recirculation may be insufficient':'CADR 偏小，可能循环不足'; vc = 'var(--danger)'; }
     html += '<div class="tip-box" style="margin-top:12px;font-size:13px;line-height:1.8;">';
-    html += '<p>实际空间：' + roomArea + ' m² × 层高 ' + roomHeight + ' m × 目标 ' + targetAch + ' 次/h ⇒ 建议 CADR ≈ <strong>' + needCadr.toFixed(0) + ' m³/h</strong>，本机 CADR ' + cadr + ' m³/h（' + (ratio * 100).toFixed(0) + '%）。</p>';
+    html += en ? '<p>Actual space: ' + roomArea + ' m² × ceiling ' + roomHeight + ' m × target ' + targetAch + ' times/h ⇒ recommended CADR ≈ <strong>' + needCadr.toFixed(0) + ' m³/h</strong>; this unit CADR ' + cadr + ' m³/h (' + (ratio * 100).toFixed(0) + '%).</p>' : '<p>实际空间：' + roomArea + ' m² × 层高 ' + roomHeight + ' m × 目标 ' + targetAch + ' 次/h ⇒ 建议 CADR ≈ <strong>' + needCadr.toFixed(0) + ' m³/h</strong>，本机 CADR ' + cadr + ' m³/h（' + (ratio * 100).toFixed(0) + '%）。</p>';
     html += '<p style="color:' + vc + ';font-weight:600;">' + verdict + '。</p>';
-    html += '<p style="color:var(--text-muted);">实际效果还受门窗密闭、污染源强弱、滤网衰减与运行档位影响；强档循环更快但噪声更大，本比较为选型参考，非实测净化率。</p>';
+    html += en ? '<p style="color:var(--text-muted);">Actual performance also depends on door/window sealing, pollutant strength, filter decay and fan speed; high speed recirculates faster but is noisier. This comparison is a selection reference, not a measured purification rate.</p>' : '<p style="color:var(--text-muted);">实际效果还受门窗密闭、污染源强弱、滤网衰减与运行档位影响；强档循环更快但噪声更大，本比较为选型参考，非实测净化率。</p>';
     html += '</div>';
   }
 
-  const scene = getScene(recArea);
+  const scene = getScene(recArea, en);
   html += '<div class="tip-box tip-success" style="margin-top:12px;">' + scene + '</div>';
 
   document.getElementById('result').innerHTML = html;
 }
 
-function getScene(area) {
-  if (area < 10) return '此CADR值较小，仅适合小型空间（如衣帽间、车内）使用';
-  if (area < 20) return '适合卧室、书房等小房间（约10~20 m²）';
-  if (area < 35) return '适合主卧、客厅等中等房间（约20~35 m²）';
-  if (area < 50) return '适合大客厅、开放式空间（约35~50 m²）';
-  if (area < 70) return '适合大户型客厅、复式空间（约50~70 m²）';
-  return '适合超大空间、办公区域或商铺（70 m²以上）';
+function getScene(area, en) {
+  if (area < 10) return en?'This CADR is small; only suits compact spaces such as closets or vehicles.':'此CADR值较小，仅适合小型空间（如衣帽间、车内）使用';
+  if (area < 20) return en?'Suits small rooms such as bedrooms/studies (about 10–20 m²).':'适合卧室、书房等小房间（约10~20 m²）';
+  if (area < 35) return en?'Suits medium rooms such as master bedrooms/living rooms (about 20–35 m²).':'适合主卧、客厅等中等房间（约20~35 m²）';
+  if (area < 50) return en?'Suits large living rooms / open spaces (about 35–50 m²).':'适合大客厅、开放式空间（约35~50 m²）';
+  if (area < 70) return en?'Suits large apartments / duplex spaces (about 50–70 m²).':'适合大户型客厅、复式空间（约50~70 m²）';
+  return en?'Suits very large spaces, offices or shops (above 70 m²).':'适合超大空间、办公区域或商铺（70 m²以上）';
 }
 
 function setBar(id, val, maxRef, text) {

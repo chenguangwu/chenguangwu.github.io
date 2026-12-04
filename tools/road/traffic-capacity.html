@@ -404,12 +404,12 @@ var BASE_CAP={
   signal:{60:1800,80:1900,100:2000}
 };
 var LOS_RANGES=[
-  {grade:'A',max:0.35,color:'#065F46',desc:'自由流，畅通'},
-  {grade:'B',max:0.54,color:'#22C55E',desc:'较好，延误小'},
-  {grade:'C',max:0.69,color:'#84CC16',desc:'稳定流'},
-  {grade:'D',max:0.84,color:'#92400E',desc:'接近不稳定'},
-  {grade:'E',max:1.0,color:'#B91C1C',desc:'不稳定，拥挤'},
-  {grade:'F',max:Infinity,color:'#7F1D1D',desc:'强制流，拥堵'}
+  {grade:'A',max:0.35,color:'#065F46',desc:'自由流，畅通',descEn:'Free flow, smooth'},
+  {grade:'B',max:0.54,color:'#22C55E',desc:'较好，延误小',descEn:'Good, little delay'},
+  {grade:'C',max:0.69,color:'#84CC16',desc:'稳定流',descEn:'Stable flow'},
+  {grade:'D',max:0.84,color:'#92400E',desc:'接近不稳定',descEn:'Near unstable'},
+  {grade:'E',max:1.0,color:'#B91C1C',desc:'不稳定，拥挤',descEn:'Unstable, congested'},
+  {grade:'F',max:Infinity,color:'#7F1D1D',desc:'强制流，拥堵',descEn:'Forced flow, jammed'}
 ];
 function losGrade(vc){
   for(var i=0;i<LOS_RANGES.length;i++){
@@ -429,6 +429,7 @@ function lateralAdj(cl){
   return 0.93;
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
     var __ig=__tbInputGuard(['inPT', 'inFlow'],["大型车比例 PT (%)", "实际高峰流量 (pcu/h)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var type=document.getElementById('inType').value;
   var N=parseInt(document.getElementById('inN').value,10);
@@ -453,38 +454,41 @@ var type=document.getElementById('inType').value;
   const __g4=fmt(cDesign,0)+' pcu/h';document.getElementById('resDesign').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   const __g5=vc.toFixed(3);document.getElementById('resVC').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   var losBar=document.getElementById('losBar');
-  const __g6='服务水平 LOS '+los.grade+' — '+los.desc+' (V/C='+vc.toFixed(3)+')';losBar.textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g6=(en?'Level of service LOS ':'服务水平 LOS ')+los.grade+' — '+(en?los.descEn:los.desc)+' (V/C='+vc.toFixed(3)+')';losBar.textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   losBar.style.background=los.color;
   // bars
   var bars=[
-    {lbl:'基本通行能力',val:c0*N,max:c0*N*1.2},
-    {lbl:'可能通行能力',val:cPossible,max:c0*N*1.2},
-    {lbl:'实际流量',val:flow||0,max:c0*N*1.2},
-    {lbl:'设计通行能力',val:cDesign,max:c0*N*1.2}
+    {lbl:'基本通行能力',lblEn:'Basic capacity',val:c0*N,max:c0*N*1.2},
+    {lbl:'可能通行能力',lblEn:'Possible capacity',val:cPossible,max:c0*N*1.2},
+    {lbl:'实际流量',lblEn:'Actual flow',val:flow||0,max:c0*N*1.2},
+    {lbl:'设计通行能力',lblEn:'Design capacity',val:cDesign,max:c0*N*1.2}
   ];
   var barHtml='';
   bars.forEach(function(b){
     var pct=Math.min(Math.round(b.val/b.max*100),100);
-    barHtml+='<div class="bar-row"><span class="bar-lbl">'+b.lbl+'</span>'+
+    barHtml+='<div class="bar-row"><span class="bar-lbl">'+(en?b.lblEn:b.lbl)+'</span>'+
       '<div class="bar-bg"><div class="bar-fill" style="width:'+pct+'%;">'+fmt(b.val,0)+'</div></div></div>';
   });
-  const __g7='<p><strong>道路类型：</strong>'+({freeway:'高速/一级',multilane:'多车道',twolane:'双车道',signal:'信号交叉口'}[type])+'</p>'+
-    '<p><strong>基本通行能力：</strong>C₀ = '+c0+' pcu/h/ln × '+N+'车道 = '+c0*N+' pcu/h</p>'+
-    '<p><strong>车道宽修正：</strong>f_w = '+laneWidthAdj(lw).toFixed(2)+'(车道) × '+lateralAdj(cl).toFixed(2)+'(侧向) = '+fw.toFixed(3)+'</p>'+
-    '<p><strong>大型车修正：</strong>f_HV = 1/[1+'+(PT*100).toFixed(0)+'%×('+ET+'−1)] = '+fHV.toFixed(3)+'</p>'+
-    '<p><strong>驾驶员修正：</strong>f_p = '+fp+'</p>'+
-    '<p><strong>可能通行能力：</strong>C = '+c0*N+'×'+fw.toFixed(3)+'×'+fHV.toFixed(3)+'×'+fp+' = '+fmt(cPossible,0)+' pcu/h</p>'+
-    '<p><strong>设计通行能力：</strong>'+fmt(cDesign,0)+' pcu/h (C级，V/C=0.7)</p>'+
-    '<p><strong>实际流量：</strong>'+(flow||0)+' pcu/h</p>'+
-    '<p><strong>饱和度 V/C：</strong>'+vc.toFixed(3)+' → LOS '+los.grade+' ('+los.desc+')</p>'+
-    '<p><strong>校核：</strong><span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?'满足设计要求':'超出D级，需扩容')+'</span></p>'+
+  const typeName={freeway:'高速/一级',multilane:'多车道',twolane:'双车道',signal:'信号交叉口'}[type];
+  const typeNameEn={freeway:'Freeway/Class I',multilane:'Multilane',twolane:'Two-lane',signal:'Signalized intersection'}[type];
+  const __g7=(en?'<p><strong>Road type:</strong> '+typeNameEn+'</p>':'<p><strong>道路类型：</strong>'+typeName+'</p>')+
+    (en?'<p><strong>Basic capacity:</strong> C₀ = '+c0+' pcu/h/ln × '+N+' lanes = '+c0*N+' pcu/h</p>':'<p><strong>基本通行能力：</strong>C₀ = '+c0+' pcu/h/ln × '+N+'车道 = '+c0*N+' pcu/h</p>')+
+    (en?'<p><strong>Lane-width adj.:</strong> f_w = '+laneWidthAdj(lw).toFixed(2)+'(lane) × '+lateralAdj(cl).toFixed(2)+'(side) = '+fw.toFixed(3)+'</p>':'<p><strong>车道宽修正：</strong>f_w = '+laneWidthAdj(lw).toFixed(2)+'(车道) × '+lateralAdj(cl).toFixed(2)+'(侧向) = '+fw.toFixed(3)+'</p>')+
+    (en?'<p><strong>Heavy-vehicle adj.:</strong> f_HV = 1/[1+'+(PT*100).toFixed(0)+'%×('+ET+'−1)] = '+fHV.toFixed(3)+'</p>':'<p><strong>大型车修正：</strong>f_HV = 1/[1+'+(PT*100).toFixed(0)+'%×('+ET+'−1)] = '+fHV.toFixed(3)+'</p>')+
+    (en?'<p><strong>Driver adj.:</strong> f_p = '+fp+'</p>':'<p><strong>驾驶员修正：</strong>f_p = '+fp+'</p>')+
+    (en?'<p><strong>Possible capacity:</strong> C = '+c0*N+'×'+fw.toFixed(3)+'×'+fHV.toFixed(3)+'×'+fp+' = '+fmt(cPossible,0)+' pcu/h</p>':'<p><strong>可能通行能力：</strong>C = '+c0*N+'×'+fw.toFixed(3)+'×'+fHV.toFixed(3)+'×'+fp+' = '+fmt(cPossible,0)+' pcu/h</p>')+
+    (en?'<p><strong>Design capacity:</strong> '+fmt(cDesign,0)+' pcu/h (Class C, V/C=0.7)</p>':'<p><strong>设计通行能力：</strong>'+fmt(cDesign,0)+' pcu/h (C级，V/C=0.7)</p>')+
+    (en?'<p><strong>Actual flow:</strong> '+(flow||0)+' pcu/h</p>':'<p><strong>实际流量：</strong>'+(flow||0)+' pcu/h</p>')+
+    (en?'<p><strong>V/C ratio:</strong> '+vc.toFixed(3)+' → LOS '+los.grade+' ('+los.descEn+')</p>':'<p><strong>饱和度 V/C：</strong>'+vc.toFixed(3)+' → LOS '+los.grade+' ('+los.desc+')</p>')+
+    (en?'<p><strong>Check:</strong><span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?'Meets design':'Above Class D, expand')+'</span></p>':'<p><strong>校核：</strong><span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?'满足设计要求':'超出D级，需扩容')+'</span></p>')+
     '<div style="margin-top:12px;">'+barHtml+'</div>';document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   window._lastResult={basic:c0*N,possible:cPossible,design:cDesign,vc:vc,los:los.grade,flow:flow,ok:ok};
 }
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('通行能力计算结果：\n基本通行能力: '+r.basic+' pcu/h\n可能通行能力: '+r.possible.toFixed(0)+' pcu/h\n设计通行能力: '+r.design.toFixed(0)+' pcu/h\n实际流量: '+r.flow+' pcu/h\nV/C比: '+r.vc.toFixed(3)+'\n服务水平: LOS '+r.los+'\n校核: '+(r.ok?'满足':'需扩容'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(__en?'Capacity result:\nBasic: '+r.basic+' pcu/h\nPossible: '+r.possible.toFixed(0)+' pcu/h\nDesign: '+r.design.toFixed(0)+' pcu/h\nFlow: '+r.flow+' pcu/h\nV/C: '+r.vc.toFixed(3)+'\nLOS: '+r.los+'\nCheck: '+(r.ok?'Meets':'Expand required'):'通行能力计算结果：\n基本通行能力: '+r.basic+' pcu/h\n可能通行能力: '+r.possible.toFixed(0)+' pcu/h\n设计通行能力: '+r.design.toFixed(0)+' pcu/h\n实际流量: '+r.flow+' pcu/h\nV/C比: '+r.vc.toFixed(3)+'\n服务水平: LOS '+r.los+'\n校核: '+(r.ok?'满足':'需扩容'));
 }
 function resetForm(){
   document.getElementById('inType').value='freeway';

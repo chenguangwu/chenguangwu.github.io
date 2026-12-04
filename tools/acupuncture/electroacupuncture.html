@@ -284,13 +284,22 @@ var PURPOSE_INTENSITY = {
 };
 
 var currentWave = 'shumi';
+var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
+var __WAVE_EN={
+  mi:{n:'Dense wave',desc:'Continuous high frequency; adaptation develops easily',effect:'Sedation, analgesia, spasm relief',adapt:'Adapts easily; avoid prolonged use'},
+  shu:{n:'Sparse wave',desc:'Continuous low frequency; strong, sustained stimulation',effect:'Induces muscle contraction; excites nerves and muscles',adapt:'Resists adaptation'},
+  shumi:{n:'Dense-sparse wave',freq:'Alternating sparse 2–5 Hz / dense 50–100 Hz',desc:'Dense-sparse alternation prevents adaptation',effect:'Analgesia, promotes circulation, anti-inflammatory and anti-swelling',adapt:'Resists adaptation; most commonly used'},
+  duanxu:{n:'Intermittent wave',desc:'On and off; strongest stimulation',effect:'Excites muscles; treats flaccidity and paralysis',adapt:'Resists adaptation; strong stimulation'},
+  qibo:{n:'Surge wave',desc:'Wave-like rise and fall',effect:'Gentle stimulation; regulates function',adapt:'Comfortable; suitable for frail conditioning'}
+};
+var __PURP_EN={pain:'Analgesia',spasm:'Spasm relief',paralysis:'Nerve-muscle activation',circulate:'Promote circulation',calm:'Calm the spirit',weak:'Regulate deficiency'};
 
 function renderWaves(recKeys){
   var html = '';
   WAVES.forEach(function(w){
     var rec = recKeys.indexOf(w.key)>=0;
     html += '<button type="button" class="wave-btn '+(w.key===currentWave?'active':'')+'" onclick="selectWave(\''+w.key+'\')">';
-    html += '<div class="wname">'+w.name+(rec?' <span style="font-size:11px;color:var(--accent);">★推荐</span>':'')+'</div>';
+    html += '<div class="wname">'+(__EN?__WAVE_EN[w.key].n:w.name)+(rec?' <span style="font-size:11px;color:var(--accent);">★'+(__EN?'Recommended':'推荐')+'</span>':'')+'</div>';
     html += '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">'+w.freq+'</div>';
     html += '</button>';
   });
@@ -316,7 +325,7 @@ function recommend(){
   var dRaw=String(document.getElementById('duration').value).trim();
   var dur=Number(dRaw);
   if(!/^\d+$/.test(dRaw)||dur<1||dur>60){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">单次时长须为 1–60 分钟的整数。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(__EN?'The session duration must be an integer from 1 to 60 minutes.':'单次时长须为 1–60 分钟的整数。')+'</p>';
     return;
   }
 
@@ -334,65 +343,76 @@ function recommend(){
   if(part==='face') intensity = Math.min(intensity, 3);
 
   // 提取频率数值
-  var freqText = w.freq;
-  var html = '<p>'+(nonRec?'当前选择波型':'推荐波型')+'：<strong style="color:'+(nonRec?'var(--danger)':'var(--primary)')+';">'+w.name+'</strong>（'+freqText+'）</p>';
-  if(nonRec) html += '<div class="tip-box tip-warn" style="margin-top:6px;"><strong>非首选波型：</strong>该波型不在「'+getPurpName(purp)+'」的推荐列表内，仅作手动选择；须由执业医师结合病情与设备确认。</div>';
-  html += '<p style="font-size:13px;color:var(--text-secondary);">'+w.desc+'</p>';
+  var freqText = __EN?(__WAVE_EN[w.key].freq||w.freq):w.freq;
+  var html = '<p>'+(nonRec?(__EN?'Current wave':'当前选择波型'):( __EN?'Recommended wave':'推荐波型'))+'：<strong style="color:'+(nonRec?'var(--danger)':'var(--primary)')+';">'+(__EN?__WAVE_EN[w.key].n:w.name)+'</strong>（'+freqText+'）</p>';
+  if(nonRec) html += '<div class="tip-box tip-warn" style="margin-top:6px;"><strong>'+(__EN?'Non-preferred wave: ':'非首选波型：')+'</strong>'+(__EN?'This wave is not in the recommended list for「'+getPurpName(purp)+'」and is a manual selection only; a licensed practitioner must confirm against the condition and equipment.':'该波型不在「'+getPurpName(purp)+'」的推荐列表内，仅作手动选择；须由执业医师结合病情与设备确认。')+'</div>';
+  html += '<p style="font-size:13px;color:var(--text-secondary);">'+(__EN?__WAVE_EN[w.key].desc:w.desc)+'</p>';
 
   html += '<div style="text-align:center;padding:10px 0;">';
   html += '<div class="freq-big">'+intensity+'</div>';
-  html += '<div style="font-size:13px;color:var(--text-muted);">档（建议电流强度，1-10）</div>';
+  html += '<div style="font-size:13px;color:var(--text-muted);">'+(__EN?'level (recommended current intensity, 1–10)':'档（建议电流强度，1-10）')+'</div>';
   html += '</div>';
 
   // 强度条
   html += '<div class="progress-bar"><div class="progress-fill" style="width:'+(intensity*10)+'%;"></div></div>';
 
   html += '<div class="stat-grid" style="margin-top:8px;">';
-  html += '<div class="stat-card"><div class="val">'+dur+'</div><div class="lbl">时长(分)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+freqText.split(/[\-\/]/)[0]+'</div><div class="lbl">主频(Hz)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+(patFactor).toFixed(1)+'</div><div class="lbl">患者系数</div></div>';
+  html += '<div class="stat-card"><div class="val">'+dur+'</div><div class="lbl">'+(__EN?'Duration (min)':'时长(分)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+freqText.split(/[\-\/]/)[0]+'</div><div class="lbl">'+(__EN?'Main frequency (Hz)':'主频(Hz)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+(patFactor).toFixed(1)+'</div><div class="lbl">'+(__EN?'Patient factor':'患者系数')+'</div></div>';
   html += '</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
-  html += '<strong>参数依据：</strong>'+w.effect+'；'+w.adapt+'。';
-  html += '<br>· 治疗目的「'+getPurpName(purp)+'」首选'+getWaveNames(recKeys)+'。';
-  html += '<br>· 强度以患者感觉酸麻、肌肉微颤、可耐受为度，由弱渐强调节。';
-  if(part==='face') html += '<br>· 面部电针强度宜轻，避免面肌强烈抽动。';
-  if(dur>30) html += '<br>· 单次电针一般 15-30 分钟，时间过长易致疲劳或适应。';
+  html += '<strong>'+(__EN?'Rationale: ':'参数依据：')+'</strong>'+(__EN?__WAVE_EN[w.key].effect:w.effect)+'；'+(__EN?__WAVE_EN[w.key].adapt:w.adapt)+'。';
+  html += '<br>· '+( __EN?'First choice for the goal「'+getPurpName(purp)+'」: '+getWaveNames(recKeys)+'.':'治疗目的「'+getPurpName(purp)+'」首选'+getWaveNames(recKeys)+'。');
+  html += '<br>· '+( __EN?'Adjust intensity to tolerable soreness/numbness with slight muscle twitching, rising gradually from weak.':'强度以患者感觉酸麻、肌肉微颤、可耐受为度，由弱渐强调节。');
+  if(part==='face') html += '<br>· '+( __EN?'Facial electro-acupuncture should use light intensity to avoid strong facial muscle twitching.':'面部电针强度宜轻，避免面肌强烈抽动。');
+  if(dur>30) html += '<br>· '+( __EN?'A single session is generally 15–30 minutes; overly long treatment easily causes fatigue or adaptation.':'单次电针一般 15-30 分钟，时间过长易致疲劳或适应。');
   html += '</div>';
 
   // 操作注意
   html += '<div class="result-box" style="margin-top:8px;">';
-  html += '<p><strong>操作步骤：</strong></p>';
-  html += '<p>1. 常规针刺得气后，将电针导线分别连接两根针柄(同侧、相邻穴位为一对)。</p>';
-  html += '<p>2. 开机前将强度旋钮归零，选择波型与频率。</p>';
-  html += '<p>3. 缓慢调节强度，至患者舒适耐受、肌肉微颤为度。</p>';
-  html += '<p>4. 治疗结束，强度归零后关机，再取下导线起针。</p>';
+  html += '<p><strong>'+(__EN?'Procedure: ':'操作步骤：')+'</strong></p>';
+  if(__EN){
+    html += '<p>1. After routine needling and deqi, connect the electro-acupuncture leads to two needle handles (adjacent points on the same side form a pair).</p>';
+    html += '<p>2. Before switching on, turn the intensity knob to zero and select the wave and frequency.</p>';
+    html += '<p>3. Increase intensity slowly until the patient is comfortably tolerable with slight muscle twitching.</p>';
+    html += '<p>4. At the end, turn intensity to zero before switching off, then remove the leads and withdraw the needles.</p>';
+  }else{
+    html += '<p>1. 常规针刺得气后，将电针导线分别连接两根针柄(同侧、相邻穴位为一对)。</p>';
+    html += '<p>2. 开机前将强度旋钮归零，选择波型与频率。</p>';
+    html += '<p>3. 缓慢调节强度，至患者舒适耐受、肌肉微颤为度。</p>';
+    html += '<p>4. 治疗结束，强度归零后关机，再取下导线起针。</p>';
+  }
   html += '</div>';
 
   window.__electroLast={purp:purp,w:w,intensity:intensity,dur:dur,patFactor:patFactor};
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
-function getPurpName(k){return {pain:'镇痛',spasm:'解痉',paralysis:'促神经肌肉',circulate:'促循环',calm:'安神',weak:'调理虚弱'}[k];}
-function getWaveNames(keys){return keys.map(function(k){return WAVES.filter(function(w){return w.key===k;})[0].name;}).join('、');}
+function getPurpName(k){return __EN?(__PURP_EN[k]||k):{pain:'镇痛',spasm:'解痉',paralysis:'促神经肌肉',circulate:'促循环',calm:'安神',weak:'调理虚弱'}[k];}
+function getWaveNames(keys){return keys.map(function(k){var w=WAVES.filter(function(x){return x.key===k;})[0];return __EN?__WAVE_EN[k].n:w.name;}).join(__EN?', ':'、');}
 
 function renderRef(){
-  var html = '<table><thead><tr><th>波型</th><th>频率</th><th>特点</th><th>主要作用</th></tr></thead><tbody>';
+  var html = __EN
+    ? '<table><thead><tr><th>Wave</th><th>Frequency</th><th>Features</th><th>Main effects</th></tr></thead><tbody>'
+    : '<table><thead><tr><th>波型</th><th>频率</th><th>特点</th><th>主要作用</th></tr></thead><tbody>';
   WAVES.forEach(function(w){
-    html += '<tr><td><strong>'+w.name+'</strong></td><td>'+w.freq+'</td><td style="font-size:12px;">'+w.desc+'</td><td style="font-size:12px;">'+w.effect+'</td></tr>';
+    var e=__WAVE_EN[w.key]||{};
+    html += '<tr><td><strong>'+(__EN?e.n:w.name)+'</strong></td><td>'+(__EN?(e.freq||w.freq):w.freq)+'</td><td style="font-size:12px;">'+(__EN?e.desc:w.desc)+'</td><td style="font-size:12px;">'+(__EN?e.effect:w.effect)+'</td></tr>';
   });
   html += '</tbody></table>';
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '<strong>电针使用原则：</strong>①成对使用，两针构成回路，一般选同侧相邻穴位；②频率选择：低频(2-5Hz)兴奋肌肉、不易适应；高频(50-100Hz)镇静止痛、易适应；③疏密波、断续波可克服适应性，临床最常用；④电流强度由弱到强，以耐受为度；⑤单次治疗15-30分钟，10次为一疗程。';
+  html += '<strong>'+(__EN?'Electro-acupuncture principles: ':'电针使用原则：')+'</strong>'+(__EN?'① Use in pairs: two needles form a circuit, usually adjacent points on the same side; ② frequency choice: low frequency (2–5 Hz) excites muscles and resists adaptation; high frequency (50–100 Hz) sedates and relieves pain but adapts easily; ③ dense-sparse and intermittent waves overcome adaptation and are most used clinically; ④ current intensity rises from weak to strong, to tolerance; ⑤ a single session lasts 15–30 minutes, 10 sessions per course.':'①成对使用，两针构成回路，一般选同侧相邻穴位；②频率选择：低频(2-5Hz)兴奋肌肉、不易适应；高频(50-100Hz)镇静止痛、易适应；③疏密波、断续波可克服适应性，临床最常用；④电流强度由弱到强，以耐受为度；⑤单次治疗15-30分钟，10次为一疗程。');
   html += '</div>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('refBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('refBox').innerHTML=__h2;
 }
 
 function copyResult(){
-  if(!window.__electroLast){ToolBox.showToast('当前输入无有效方案，请修正时长后再复制。','warning');return;}
+  if(!window.__electroLast){ToolBox.showToast(__EN?'No valid plan for the current input; adjust the duration before copying.':'当前输入无有效方案，请修正时长后再复制。','warning');return;}
   var r=window.__electroLast;
-  ToolBox.copyText('电针方案['+getPurpName(r.purp)+']：波型='+r.w.name+'('+r.w.freq+')，强度档'+r.intensity+'/10，时长'+r.dur+'分钟', i18nText('msg514'));
+  var txt=__EN?('Electro-acupuncture plan ['+getPurpName(r.purp)+']: wave='+r.w.name+' ('+r.w.freq+'), intensity '+r.intensity+'/10, duration '+r.dur+' min'):('电针方案['+getPurpName(r.purp)+']：波型='+r.w.name+'('+r.w.freq+')，强度档'+r.intensity+'/10，时长'+r.dur+'分钟');
+  ToolBox.copyText(txt, i18nText('msg514'));
 }
 
 renderWaves(PURPOSE_WAVE['pain']);

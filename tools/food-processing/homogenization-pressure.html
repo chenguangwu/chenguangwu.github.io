@@ -263,6 +263,7 @@
 function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var P0 = num('P0'), d0 = num('d0'), P = num('P'), b = num('b'), N = Math.max(1, Math.round(num('N')));
   // G10：空值/非法输入必须清空结果区
   var __hpBlank = ['P0','d0','P'].some(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';});
@@ -287,26 +288,29 @@ function calc(){
   else if(d < 1) advice = '粒径较细，稳定性良好';
   else if(d < 3) advice = '粒径中等，短期稳定，需关注分层';
   else advice = '粒径偏大，易分层，建议提高压力或次数';
+  var adviceMap = {'粒径极细，乳液高度稳定，长期不分层':'Very fine droplets; highly stable emulsion, no long-term separation','粒径较细，稳定性良好':'Fine droplets; good stability','粒径中等，短期稳定，需关注分层':'Medium droplets; short-term stable, watch for separation','粒径偏大，易分层，建议提高压力或次数':'Coarse droplets; prone to separation; raise pressure or passes'};
+  var adviceOut = en ? adviceMap[advice] : advice;
 
   var el = document.getElementById('result');
-  const __g1='<h3 style="text-align:center;margin-bottom:10px;">⚙️ 粒径估算结果</h3>' +
+  const __g1='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'⚙️ Particle Size Estimate':'⚙️ 粒径估算结果') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + d.toFixed(3) + 'μm</div><div class="lbl">预估平均粒径</div></div>' +
-      '<div class="stat-card"><div class="val">' + ratio.toFixed(1) + '%</div><div class="lbl">相对参考粒径</div></div>' +
-      '<div class="stat-card"><div class="val">' + d43.toFixed(3) + 'μm</div><div class="lbl">体积平均径(估)</div></div>' +
-      '<div class="stat-card"><div class="val">' + (P * N).toFixed(0) + 'MPa·次</div><div class="lbl">累计压力负荷</div></div>' +
+      '<div class="stat-card"><div class="val">' + d.toFixed(3) + 'μm</div><div class="lbl">' + (en?'Estimated mean size':'预估平均粒径') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + ratio.toFixed(1) + '%</div><div class="lbl">' + (en?'Relative to reference size':'相对参考粒径') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + d43.toFixed(3) + 'μm</div><div class="lbl">' + (en?'Volume mean diameter (est.)':'体积平均径(估)') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + (P * N).toFixed(0) + (en?'MPa×':'MPa·次') + '</div><div class="lbl">' + (en?'Cumulative pressure load':'累计压力负荷') + '</div></div>' +
     '</div>' +
-    '<p style="margin-top:12px;">在 ' + P + ' MPa 下均质 ' + N + ' 次，预估粒径约 <strong>' + d.toFixed(3) + ' μm</strong>（参考 ' + P0 + ' MPa 下 ' + d0 + ' μm）。</p>' +
-    '<p>评估：<strong>' + advice + '</strong></p>' +
-    '<p style="font-size:11px;color:var(--text-muted);">模型为经验近似，实际粒径还受配方、粘度、阀结构影响，建议以激光粒度仪实测为准。</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:12px;">' + (en ? 'Homogenized ' + N + ' pass(es) at ' + P + ' MPa; estimated size about <strong>' + d.toFixed(3) + ' μm</strong> (reference ' + d0 + ' μm at ' + P0 + ' MPa).' : '在 ' + P + ' MPa 下均质 ' + N + ' 次，预估粒径约 <strong>' + d.toFixed(3) + ' μm</strong>（参考 ' + P0 + ' MPa 下 ' + d0 + ' μm）。') + '</p>' +
+    '<p>' + (en?'Assessment: ':'评估：') + '<strong>' + adviceOut + '</strong></p>' +
+    '<p style="font-size:11px;color:var(--text-muted);">' + (en ? 'The model is an empirical approximation; actual size also depends on formulation, viscosity and valve geometry. Confirm with laser particle-size measurement.' : '模型为经验近似，实际粒径还受配方、粘度、阀结构影响，建议以激光粒度仪实测为准。') + '</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var P0 = num('P0'), d0 = num('d0'), P = num('P'), b = num('b'), N = Math.max(1, Math.round(num('N')));
   var __blank = ['P0','d0','P'].some(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';});
   if(__blank || P0<=0 || d0<=0 || P<=0){ ToolBox.showToast('请先填写大于 0 的参考压力、参考粒径与均质压力','warning'); return; }
   var d = d0 * Math.pow(P / P0, -b) * Math.pow(N, -0.1);
-  ToolBox.copyText('预估平均粒径: ' + d.toFixed(3) + ' μm\n均质压力: ' + P + ' MPa × ' + N + ' 次', i18nText());
+  ToolBox.copyText(en ? ('Estimated mean size: ' + d.toFixed(3) + ' μm\nHomogenization: ' + P + ' MPa × ' + N + ' pass(es)') : ('预估平均粒径: ' + d.toFixed(3) + ' μm\n均质压力: ' + P + ' MPa × ' + N + ' 次'), i18nText());
 }
 
 calc();

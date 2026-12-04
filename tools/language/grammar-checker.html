@@ -279,6 +279,31 @@ const RULES = [
   { p: /\bis\s+are\b/gi, c: 'error', type: '主谓一致', msg: '"is are" 主谓矛盾', fix: '选择正确的 be 动词' },
   { p: /\ba\s+an\b|\ban\s+a\b/gi, c: 'warning', type: '冠词', msg: 'a/an 用法矛盾', fix: 'a 用于辅音音素,an 用于元音音素' },
 ];
+const RULES_EN = [
+  { type: 'Pronoun', msg: '"I" should be capitalized', fix: 'Change "i" to "I"' },
+  { type: 'Spelling', msg: '"teh" is misspelled', fix: 'Change to "the"' },
+  { type: 'Spelling', msg: '"recieve" is misspelled', fix: 'Change to "receive"' },
+  { type: 'Spelling', msg: '"definately" is misspelled', fix: 'Change to "definitely"' },
+  { type: 'Spelling', msg: '"occured" is misspelled', fix: 'Change to "occurred"' },
+  { type: 'Spelling', msg: '"seperate" is misspelled', fix: 'Change to "separate"' },
+  { type: 'Spelling', msg: '"untill" is misspelled', fix: 'Change to "until"' },
+  { type: 'Common error', msg: '"wich" may be wrong', fix: 'Check whether it should be "which"' },
+  { type: 'Common error', msg: '"your welcome" is incorrect', fix: 'Change to "you\'re welcome"' },
+  { type: 'Subject–verb agreement', msg: 'Third-person singular verb missing -s', fix: 'Add -s to the verb in third-person singular present (e.g. go→goes)' },
+  { type: 'Article', msg: 'Use "an" before vowel sounds', fix: 'Change to "an ..."' },
+  { type: 'Article', msg: 'Use "a" before consonant sounds', fix: 'Change to "a ..."' },
+  { type: 'de/di/de usage', msg: 'The adverbial "de" should be "di"', fix: 'Use "di" to modify a verb, e.g. "slowly walk"' },
+  { type: 'de/di/de usage', msg: 'After a verb, "de" should be "de" (complement)', fix: 'Use "de" for degree complements after verbs, e.g. "do well"' },
+  { type: 'Word choice', msg: 'May confuse "zai"/"zai"', fix: 'Use "zai" for repetition, e.g. "again" "goodbye"' },
+  { type: 'Word choice', msg: 'May confuse "zuo"/"zuo"', fix: 'Use "zuo" for riding' },
+  { type: 'Reduplication error', msg: 'Repeated word', fix: 'Remove the repeated character' },
+  { type: 'Punctuation mix', msg: 'Chinese/English punctuation mixed', fix: 'Keep one consistent style' },
+  { type: 'Format', msg: 'Trailing spaces on the line', fix: 'Remove trailing spaces' },
+  { type: 'Punctuation', msg: 'Multiple question/exclamation marks', fix: 'Usually one is enough' },
+  { type: 'Repetition', msg: 'Possible repeated word', fix: 'Check whether the word is duplicated' },
+  { type: 'Subject–verb agreement', msg: '"is are" contradicts', fix: 'Choose the correct be verb' },
+  { type: 'Article', msg: 'Conflicting a/an usage', fix: '"a" before consonant sounds, "an" before vowel sounds' },
+];
 
 function escHtml(v) {
   return String(v == null ? '' : v)
@@ -300,13 +325,14 @@ function applyGrammarPreset(i){
   check();
 }
 function check() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const text = document.getElementById('input-text').value;
   if (!text.trim()) {
     document.getElementById('s-chars').textContent = '0';
     document.getElementById('s-words').textContent = '0';
     document.getElementById('s-sents').textContent = '0';
     document.getElementById('s-issues').textContent = '0';
-    document.getElementById('result').innerHTML='<div style="background:rgba(245,158,11,0.12);border-radius:8px;padding:20px;text-align:center;color:#92400E;">请输入文本后再检查</div>';
+    document.getElementById('result').innerHTML='<div style="background:rgba(245,158,11,0.12);border-radius:8px;padding:20px;text-align:center;color:#92400E;">'+(en?'Enter some text before checking':'请输入文本后再检查')+'</div>';
     return;
   }
   const chars = text.length;
@@ -315,9 +341,9 @@ function check() {
   document.getElementById('s-chars').textContent = chars;
   document.getElementById('s-words').textContent = words;
   document.getElementById('s-sents').textContent = sentences;
-  
+
   const issues = [];
-  for (const r of RULES) {
+  RULES.forEach(function(r, idx) {
     const matches = text.matchAll(r.p);
     for (const m of matches) {
       // 跳过零长度匹配：`做?坐?` 这类可选正则会在每个位置命中空串，
@@ -326,27 +352,28 @@ function check() {
       const start = Math.max(0, m.index - 20);
       const end = Math.min(text.length, m.index + m[0].length + 20);
       const ctx = (start > 0 ? '...' : '') + text.slice(start, end) + (end < text.length ? '...' : '');
+      var ren = RULES_EN[idx] || {};
       issues.push({
-        type: r.type,
+        type: en ? (ren.type || r.type) : r.type,
         cls: r.c,
-        msg: r.msg,
+        msg: en ? (ren.msg || r.msg) : r.msg,
         ctx: ctx,
         match: m[0],
-        fix: r.fix,
+        fix: en ? (ren.fix || r.fix) : r.fix,
       });
     }
-  }
+  });
   document.getElementById('s-issues').textContent = issues.length;
   const density = issues.length / sentences;
-  const densityLevel = density < 0.5 ? '良好' : (density <= 1.5 ? '建议局部修订' : '需整体润色');
-  const densityHtml = '<p class="density-line">问题密度：<strong>' + density.toFixed(2) + '</strong> 处/句（' + densityLevel + '）</p>';
-  
+  const densityLevel = density < 0.5 ? (en?'Good':'良好') : (density <= 1.5 ? (en?'Local revision suggested':'建议局部修订') : (en?'Needs full polish':'需整体润色'));
+  const densityHtml = '<p class="density-line">'+(en?'Issue density: <strong>':'问题密度：<strong>')+density.toFixed(2)+(en?'</strong> per sentence (':'</strong> 处/句（')+densityLevel+'）</p>';
+
   const el = document.getElementById('result');
   if (issues.length === 0) {
-    const __h1='<div style="background:rgba(16,185,129,0.1);border-radius:8px;padding:20px;text-align:center;color:var(--success);">✓ 太好了!未发现明显的语法问题</div>'+densityHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h1;
+    const __h1='<div style="background:rgba(16,185,129,0.1);border-radius:8px;padding:20px;text-align:center;color:var(--success);">'+(en?'✓ Great! No obvious grammar issues found.':'✓ 太好了!未发现明显的语法问题')+'</div>'+densityHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Invalid result; please check that inputs are valid numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}el.innerHTML=__h1;
     return;
   }
-  const __h2='<h3 style="font-size:14px;margin-bottom:10px;color:var(--text-primary);">📋 发现的问题</h3>' + densityHtml +
+  const __h2='<h3 style="font-size:14px;margin-bottom:10px;color:var(--text-primary);">'+(en?'📋 Issues found':'📋 发现的问题')+'</h3>' + densityHtml +
     issues.map(i => {
       const ctx = escHtml(i.ctx);
       const match = escHtml(i.match);
@@ -354,9 +381,9 @@ function check() {
       return `<div class="issue-card ${i.cls}">
       <div class="issue-type">${escHtml(i.type)} - ${escHtml(i.msg)}</div>
       <div class="issue-text">${marked}</div>
-      <div class="issue-suggestion">💡 建议: ${escHtml(i.fix)}</div>
+      <div class="issue-suggestion">${en?'💡 Suggestion: ':'💡 建议: '}${escHtml(i.fix)}</div>
     </div>`;
-    }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h2;
+    }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){el.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Invalid result; please check that inputs are valid numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}el.innerHTML=__h2;
 }
 
 document.getElementById('input-text').addEventListener('input', () => {

@@ -272,10 +272,11 @@ function dayDiff(a,b){
   return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/86400000);
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var lmpStr=document.getElementById('lmpDate').value;
   var cycle=parseInt(document.getElementById('cycle').value)||28;
   var eddStr=document.getElementById('eddDate').value;
-  if(!lmpStr&&!eddStr){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请填写末次月经日期</p>';return;}
+  if(!lmpStr&&!eddStr){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter the last menstrual period date.':'请填写末次月经日期')+'</p>';return;}
 
   var edd, lmp, baseDate;
   if(eddStr){
@@ -287,22 +288,22 @@ function calc(){
   }
   var today=new Date(); today.setHours(0,0,0,0);
   var diffDays=dayDiff(today,lmp);
-  if(diffDays<0){document.getElementById('result').innerHTML='<p style="color:var(--danger);">末次月经日期不能晚于今天</p>';return;}
+  if(diffDays<0){document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'The LMP date cannot be later than today.':'末次月经日期不能晚于今天')+'</p>';return;}
   var weeks=Math.floor(diffDays/7), days=diffDays%7;
   var daysToEdd=dayDiff(edd,today);
 
   var milestones=[
-    {w:6,label:'NT预约/建档'},
-    {w:12,label:'NT检查 + 早期唐筛'},
-    {w:16,label:'中期唐筛'},
-    {w:20,label:'大排畸超声'},
-    {w:24,label:'OGTT糖耐量试验'},
-    {w:28,label:'孕晚期产检(每2周)'},
-    {w:32,label:'胎心监护开始'},
-    {w:36,label:'产检每周一次'},
-    {w:37,label:'足月'},
-    {w:40,label:'预产期'},
-    {w:42,label:'过期妊娠警戒'}
+    {w:6,zh:'NT预约/建档',en:'NT booking / registration'},
+    {w:12,zh:'NT检查 + 早期唐筛',en:'NT scan + first-trimester screen'},
+    {w:16,zh:'中期唐筛',en:'Second-trimester screen'},
+    {w:20,zh:'大排畸超声',en:'Anomaly scan'},
+    {w:24,zh:'OGTT糖耐量试验',en:'OGTT glucose test'},
+    {w:28,zh:'孕晚期产检(每2周)',en:'Third-trimester visit (every 2 wks)'},
+    {w:32,zh:'胎心监护开始',en:'Start fetal monitoring'},
+    {w:36,zh:'产检每周一次',en:'Weekly visits'},
+    {w:37,zh:'足月',en:'Term'},
+    {w:40,zh:'预产期',en:'Due date'},
+    {w:42,zh:'过期妊娠警戒',en:'Post-term warning'}
   ];
 
   var timelineHtml='<div class="timeline">';
@@ -311,56 +312,57 @@ function calc(){
     var cls='timeline-item';
     if(weeks>m.w||(weeks===m.w))cls+=' done';
     if(weeks===m.w)cls+=' current';
-    timelineHtml+='<div class="'+cls+'"><span class="date">'+fmt(mDate)+'</span> · '+m.w+'周 — '+m.label+'</div>';
+    timelineHtml+='<div class="'+cls+'"><span class="date">'+fmt(mDate)+'</span> · '+m.w+(en?' wks':'周')+' — '+(en?m.en:m.zh)+'</div>';
   });
   timelineHtml+='</div>';
 
   var termStatus, color;
-  if(weeks>=42){termStatus='过期妊娠';color='#B91C1C';}
-  else if(weeks>=37){termStatus='足月妊娠';color='#065F46';}
-  else if(weeks>=28){termStatus='晚期妊娠';color='#FF6B35';}
-  else if(weeks>=14){termStatus='中期妊娠';color='#1D4ED8';}
-  else{termStatus='早期妊娠';color='#4D7C0F';}
+  if(weeks>=42){termStatus=en?'Post-term pregnancy':'过期妊娠';color='#B91C1C';}
+  else if(weeks>=37){termStatus=en?'Term pregnancy':'足月妊娠';color='#065F46';}
+  else if(weeks>=28){termStatus=en?'Late pregnancy':'晚期妊娠';color='#FF6B35';}
+  else if(weeks>=14){termStatus=en?'Mid-pregnancy':'中期妊娠';color='#1D4ED8';}
+  else{termStatus=en?'Early pregnancy':'早期妊娠';color='#4D7C0F';}
 
   // —— 孕周时间轴增强：孕程进度 + 当前周胎儿大小估计（静态参考表，粗略感知用）——
-  var FETAL=[{lo:0,hi:8,len:'<2 cm',wt:'<2 g',lbl:'胚胎期'},
-             {lo:8,hi:12,len:'3–6 cm',wt:'5–20 g',lbl:'胚胎转胎儿期'},
-             {lo:12,hi:16,len:'8–10 cm',wt:'30–60 g',lbl:'柠檬'},
-             {lo:16,hi:20,len:'12–16 cm',wt:'100–250 g',lbl:'牛油果'},
-             {lo:20,hi:24,len:'25–28 cm',wt:'450–650 g',lbl:'香蕉'},
-             {lo:24,hi:28,len:'32–35 cm',wt:'800–1100 g',lbl:'茄子'},
-             {lo:28,hi:32,len:'38–42 cm',wt:'1300–1700 g',lbl:'南瓜'},
-             {lo:32,hi:36,len:'44–47 cm',wt:'2100–2700 g',lbl:'菠萝蜜'},
-             {lo:36,hi:43,len:'48–51 cm',wt:'3000–3500 g',lbl:'小西瓜'}];
+  var FETAL=[{lo:0,hi:8,len:'<2 cm',wt:'<2 g',zh:'胚胎期',en:'Embryonic stage'},
+             {lo:8,hi:12,len:'3–6 cm',wt:'5–20 g',zh:'胚胎转胎儿期',en:'Embryo-to-fetus'},
+             {lo:12,hi:16,len:'8–10 cm',wt:'30–60 g',zh:'柠檬',en:'Lemon'},
+             {lo:16,hi:20,len:'12–16 cm',wt:'100–250 g',zh:'牛油果',en:'Avocado'},
+             {lo:20,hi:24,len:'25–28 cm',wt:'450–650 g',zh:'香蕉',en:'Banana'},
+             {lo:24,hi:28,len:'32–35 cm',wt:'800–1100 g',zh:'茄子',en:'Eggplant'},
+             {lo:28,hi:32,len:'38–42 cm',wt:'1300–1700 g',zh:'南瓜',en:'Pumpkin'},
+             {lo:32,hi:36,len:'44–47 cm',wt:'2100–2700 g',zh:'菠萝蜜',en:'Jackfruit'},
+             {lo:36,hi:43,len:'48–51 cm',wt:'3000–3500 g',zh:'小西瓜',en:'Small melon'}];
   var __fs=null;
   for(var __fi=0;__fi<FETAL.length;__fi++){if(weeks>=FETAL[__fi].lo&&weeks<FETAL[__fi].hi){__fs=FETAL[__fi];break;}}
   var __pct=Math.max(0,Math.min(100,Math.round(weeks/42*100)));
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+weeks+'+'+days+'</div><div class="lbl">当前孕周</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;">'+fmt(edd)+'</div><div class="lbl">预产期(EDD)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(daysToEdd>0?daysToEdd:'-')+'</div><div class="lbl">距预产期(天)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+weeks+'+'+days+'</div><div class="lbl">'+(en?'Current gestational age':'当前孕周')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;">'+fmt(edd)+'</div><div class="lbl">'+(en?'Due date (EDD)':'预产期(EDD)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(daysToEdd>0?daysToEdd:'-')+'</div><div class="lbl">'+(en?'Days to due date':'距预产期(天)')+'</div></div>';
   html+='</div>';
-  html+='<div class="ref-card"><h4>推算结果</h4><ul>';
-  html+='<li>末次月经：'+fmt(lmp)+'</li>';
-  html+='<li>月经周期：'+cycle+'天</li>';
-  html+='<li>Naegele预产期：'+fmt(edd)+' (LMP + 280天'+(cycle!==28?(cycle>28?' + '+(cycle-28)+'天':' - '+(28-cycle)+'天'):'')+')</li>';
-  html+='<li>受孕日(约)：'+fmt(new Date(new Date(lmp).setDate(lmp.getDate()+14)))+'</li>';
-  html+='<li>当前孕周：'+weeks+'周+'+days+'天 ('+termStatus+')</li>';
-  if(__fs)html+='<li>胎儿发育估计（孕'+weeks+'周）：身长约 '+__fs.len+'、体重约 '+__fs.wt+'（粗略类比：'+__fs.lbl+'；个体差异大，以超声为准）</li>';
-  html+='<li>孕程进度：约 '+__pct+'%（按 42 周全程计）</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Estimated result':'推算结果')+'</h4><ul>';
+  html+='<li>'+(en?'LMP: ':'末次月经：')+fmt(lmp)+'</li>';
+  html+='<li>'+(en?'Cycle: ':'月经周期：')+cycle+(en?' d':'天')+'</li>';
+  html+='<li>Naegele '+(en?'due date: ':'预产期：')+fmt(edd)+' (LMP + 280'+(en?' d':'天')+(cycle!==28?(cycle>28?(en?' + ':' + ')+(cycle-28)+(en?' d':'天'):(en?' - ':' - ')+(28-cycle)+(en?' d':'天')):'')+')</li>';
+  html+='<li>'+(en?'Estimated conception: ':'受孕日(约)：')+fmt(new Date(new Date(lmp).setDate(lmp.getDate()+14)))+'</li>';
+  html+='<li>'+(en?'Gestational age: ':'当前孕周：')+weeks+(en?' wks ':'周+')+days+(en?' d':'天')+' ('+termStatus+')</li>';
+  if(__fs)html+='<li>'+(en?'Fetal growth estimate (wks '+weeks+'): length ~':'胎儿发育估计（孕'+weeks+'周）：身长约 ')+__fs.len+(en?', weight ~':'、体重约 ')+__fs.wt+(en?' (rough analogy: ':'（粗略类比：')+(en?__fs.en:__fs.zh)+(en?'; wide individual variation, ultrasound prevails)':'；个体差异大，以超声为准）')+'</li>';
+  html+='<li>'+(en?'Pregnancy progress: ~':'孕程进度：约 ')+__pct+'%'+(en?' (of the full 42 wks)':'（按 42 周全程计）')+'</li>';
   html+='</ul></div>';
-  html+='<div style="margin:8px 0 12px;"><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">孕周时间轴（0–42 周）</div><div style="height:10px;border-radius:5px;background:var(--border);position:relative;overflow:hidden;"><div style="position:absolute;left:0;top:0;bottom:0;width:'+__pct+'%;background:'+color+';border-radius:5px;"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:2px;"><span>0</span><span>12</span><span>28</span><span>37</span><span>42</span></div></div>';
+  html+='<div style="margin:8px 0 12px;"><div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">'+(en?'Gestational timeline (0–42 wks)':'孕周时间轴（0–42 周）')+'</div><div style="height:10px;border-radius:5px;background:var(--border);position:relative;overflow:hidden;"><div style="position:absolute;left:0;top:0;bottom:0;width:'+__pct+'%;background:'+color+';border-radius:5px;"></div></div><div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:2px;"><span>0</span><span>12</span><span>28</span><span>37</span><span>42</span></div></div>';
   html+=timelineHtml;
 
   // —— S2 产检逐次排程表：建档 12 周起按指南频次生成逐次日期（纯前端推算）——
-  var __visits=[[12,'NT 预约/建档化验'],[16,'中期唐筛'],[20,'大排畸超声'],[24,'OGTT 糖耐量试验'],[28,'孕晚期起始（此后每 2 周）'],[30,'常规产检（每 2 周）'],[32,'胎心监护开始'],[34,'常规产检（每 2 周）'],[36,'产检改每周一次'],[37,'足月评估'],[38,'常规产检（每周）'],[39,'常规产检（每周）'],[40,'预产期评估']];
-  var __vHtml='<div class="ref-card" style="margin-top:12px;"><h4>产检逐次排程表（自孕12周建档起，共 '+__visits.length+' 次）</h4><ul>';
+  var __visits=[[12,'NT 预约/建档化验','NT booking / registration labs'],[16,'中期唐筛','Second-trimester screen'],[20,'大排畸超声','Anomaly scan'],[24,'OGTT 糖耐量试验','OGTT glucose test'],[28,'孕晚期起始（此后每 2 周）','Start third trimester (every 2 wks thereafter)'],[30,'常规产检（每 2 周）','Routine visit (every 2 wks)'],[32,'胎心监护开始','Start fetal monitoring'],[34,'常规产检（每 2 周）','Routine visit (every 2 wks)'],[36,'产检改每周一次','Switch to weekly visits'],[37,'足月评估','Term assessment'],[38,'常规产检（每周）','Routine visit (weekly)'],[39,'常规产检（每周）','Routine visit (weekly)'],[40,'预产期评估','Due-date assessment']];
+  var __vHtml='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Prenatal visit schedule (from registration at 12 wks, ':'产检逐次排程表（自孕12周建档起，共 ')+__visits.length+(en?' visits)':' 次）')+'</h4><ul>';
   __visits.forEach(function(v,idx){
     var __vd=new Date(lmp); __vd.setDate(__vd.getDate()+v[0]*7);
-    __vHtml+='<li>第'+(idx+1)+'次：孕'+v[0]+'周 '+__vd.getFullYear()+'-'+String(__vd.getMonth()+1).padStart(2,'0')+'-'+String(__vd.getDate()).padStart(2,'0')+' · '+v[1]+'</li>';
+    var __vdStr=__vd.getFullYear()+'-'+String(__vd.getMonth()+1).padStart(2,'0')+'-'+String(__vd.getDate()).padStart(2,'0');
+    __vHtml+='<li>'+(en?'Visit ':'第')+(idx+1)+(en?': wk ':'次：孕')+v[0]+(en?' ':'周 ')+__vdStr+' · '+(en?v[2]:v[1])+'</li>';
   });
-  __vHtml+='</ul><p style="font-size:12px;color:var(--text-muted);">按 Naegele 预产期推算；高危妊娠遵医嘱加密频次，具体以建档医院安排为准。</p></div>';
+  __vHtml+='</ul><p style="font-size:12px;color:var(--text-muted);">'+(en?'Estimated from the Naegele due date; high-risk pregnancies follow denser schedules per clinician, subject to the registration hospital.':'按 Naegele 预产期推算；高危妊娠遵医嘱加密频次，具体以建档医院安排为准。')+'</p></div>';
   html+=__vHtml;
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

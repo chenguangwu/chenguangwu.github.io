@@ -250,6 +250,7 @@
 </div>
 <script>
 const STORAGE_KEY = 'tb_jnc_bp';
+var __en=false;
 
 function loadState(){
   try {
@@ -278,10 +279,10 @@ function saveState(){
 
 function classifyBP(sbp, dbp){
   // JNC-7 分级：正常 <120/80、高血压前期 120–139/80–89、1级 140–159/90–99、2级 ≥160 或 ≥100（不设 3 级）
-  if(sbp >= 160 || dbp >= 100) return {grade:3, level:'2级高血压', color:'grade-fail', desc:'收缩压 ≥160 或 舒张压 ≥100 mmHg'};
-  if(sbp >= 140 || dbp >= 90) return {grade:2, level:'1级高血压', color:'grade-pass', desc:'收缩压 140–159 或 舒张压 90–99 mmHg'};
-  if(sbp >= 120 || dbp >= 80) return {grade:1, level:'高血压前期', color:'grade-good', desc:'收缩压 120–139 或 舒张压 80–89 mmHg'};
-  return {grade:0, level:'正常血压', color:'grade-excellent', desc:'收缩压 <120 且 舒张压 <80 mmHg'};
+  if(sbp >= 160 || dbp >= 100) return {grade:3, level:__en?'Grade 2 hypertension':'2级高血压', color:'grade-fail', desc:__en?'SBP ≥160 or DBP ≥100 mmHg':'收缩压 ≥160 或 舒张压 ≥100 mmHg'};
+  if(sbp >= 140 || dbp >= 90) return {grade:2, level:__en?'Grade 1 hypertension':'1级高血压', color:'grade-pass', desc:__en?'SBP 140–159 or DBP 90–99 mmHg':'收缩压 140–159 或 舒张压 90–99 mmHg'};
+  if(sbp >= 120 || dbp >= 80) return {grade:1, level:__en?'Prehypertension':'高血压前期', color:'grade-good', desc:__en?'SBP 120–139 or DBP 80–89 mmHg':'收缩压 120–139 或 舒张压 80–89 mmHg'};
+  return {grade:0, level:__en?'Normal blood pressure':'正常血压', color:'grade-excellent', desc:__en?'SBP <120 and DBP <80 mmHg':'收缩压 <120 且 舒张压 <80 mmHg'};
 }
 
 function riskLayer(grade){
@@ -294,35 +295,36 @@ function riskLayer(grade){
     if(document.getElementById(id).checked) rf++;
   });
   // JNC-7 风险矩阵：正常/前期、1级(grade=2)、2级及以上(grade=3)
-  var rfText=rf===1?'1 个危险因素':(rf+' 个危险因素');
+  var rfText=rf===1?(__en?'1 risk factor':'1 个危险因素'):(rf+(__en?' risk factors':' 个危险因素'));
   if(grade<=1){
-    if(acc) return {layer:'高危', color:'grade-fail', desc:'正常/前期血压合并糖尿病或已确诊心脑血管疾病'};
-    if(tod) return {layer:'需临床评估', color:'grade-pass', desc:'正常/前期血压伴靶器官损害；本工具自建简化分层未覆盖此组合，需专业人员按现行指南评估'};
-    if(rf>=1) return {layer:'中危', color:'grade-pass', desc:'正常/高血压前期伴 '+rfText};
-    return {layer:'低危', color:'grade-excellent', desc:'血压正常/前期，无其他危险因素及靶器官损害'};
+    if(acc) return {layer:__en?'High risk':'高危', color:'grade-fail', desc:__en?'Normal/prehypertension with diabetes or established cardiovascular disease':'正常/前期血压合并糖尿病或已确诊心脑血管疾病'};
+    if(tod) return {layer:__en?'Needs clinical assessment':'需临床评估', color:'grade-pass', desc:__en?'Normal/prehypertension with target-organ damage; this simplified tool does not cover this combination; a professional should assess per current guidelines.':'正常/前期血压伴靶器官损害；本工具自建简化分层未覆盖此组合，需专业人员按现行指南评估'};
+    if(rf>=1) return {layer:__en?'Intermediate risk':'中危', color:'grade-pass', desc:__en?'Normal/prehypertension with ':'正常/高血压前期伴 '+rfText};
+    return {layer:__en?'Low risk':'低危', color:'grade-excellent', desc:__en?'Normal/prehypertension, no other risk factors or target-organ damage':'血压正常/前期，无其他危险因素及靶器官损害'};
   }
   if(grade===2){
-    if(acc || tod) return {layer:'很高危', color:'grade-fail', desc:'1级高血压合并靶器官损害或伴随临床情况'};
-    if(rf>=1) return {layer:'高危', color:'grade-fail', desc:'1级高血压伴 '+rfText};
-    return {layer:'中危', color:'grade-pass', desc:'1级高血压且无其他危险因素'};
+    if(acc || tod) return {layer:__en?'Very high risk':'很高危', color:'grade-fail', desc:__en?'Grade 1 hypertension with target-organ damage or clinical conditions':'1级高血压合并靶器官损害或伴随临床情况'};
+    if(rf>=1) return {layer:__en?'High risk':'高危', color:'grade-fail', desc:__en?'Grade 1 hypertension with ':'1级高血压伴 '+rfText};
+    return {layer:__en?'Intermediate risk':'中危', color:'grade-pass', desc:__en?'Grade 1 hypertension, no other risk factors':'1级高血压且无其他危险因素'};
   }
   if(acc || tod || rf>=1){
     var parts=[];
     if(rf>=1)parts.push(rfText);
-    if(tod)parts.push('靶器官损害');
-    if(acc)parts.push('糖尿病或临床情况');
-    return {layer:'很高危', color:'grade-fail', desc:'2级高血压伴 '+parts.join('、')};
+    if(tod)parts.push(__en?'target-organ damage':'靶器官损害');
+    if(acc)parts.push(__en?'diabetes or clinical conditions':'糖尿病或临床情况');
+    return {layer:__en?'Very high risk':'很高危', color:'grade-fail', desc:__en?'Grade 2 hypertension with ':'2级高血压伴 '+parts.join(__en?', ':'、')};
   }
-  return {layer:'中危', color:'grade-pass', desc:'2级高血压且无其他危险因素'};
+  return {layer:__en?'Intermediate risk':'中危', color:'grade-pass', desc:__en?'Grade 2 hypertension, no other risk factors':'2级高血压且无其他危险因素'};
 }
 
 function calc(){
+  __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const sbp = parseFloat(document.getElementById('sbp').value);
   const dbp = parseFloat(document.getElementById('dbp').value);
   const result = document.getElementById('result');
 
   if(!isFinite(sbp) || !isFinite(dbp) || sbp < 30 || sbp > 300 || dbp < 20 || dbp > 200 || sbp < dbp){
-    result.innerHTML='<p style="color:var(--danger)">请输入有效血压：收缩压 30–300 mmHg、舒张压 20–200 mmHg，且收缩压应不低于舒张压；异常组合请复测确认后再分级。</p>';
+    result.innerHTML='<p style="color:var(--danger)">'+(__en?'Please enter a valid blood pressure: SBP 30–300 mmHg, DBP 20–200 mmHg, and SBP should not be lower than DBP; recheck abnormal combinations before staging.':'请输入有效血压：收缩压 30–300 mmHg、舒张压 20–200 mmHg，且收缩压应不低于舒张压；异常组合请复测确认后再分级。')+'</p>';
     saveState();
     return;
   }
@@ -332,12 +334,12 @@ function calc(){
   saveState();
 
   const __g2=`
-    <p>血压分级：<span class="grade-tag ${bp.color}">${bp.level}</span></p>
+    <p>${__en?'BP classification:':'血压分级：'}<span class="grade-tag ${bp.color}">${bp.level}</span></p>
     <p style="font-size:13px;color:var(--text-light)">${bp.desc}</p>
-    <p style="margin-top:12px;">心血管风险分层：<span class="grade-tag ${risk.color}">${risk.layer}</span></p>
+    <p style="margin-top:12px;">${__en?'Cardiovascular risk stratification:':'心血管风险分层：'}<span class="grade-tag ${risk.color}">${risk.layer}</span></p>
     <p style="font-size:13px;color:var(--text-light)">${risk.desc}</p>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      提示：本工具仅作临床参考，不能替代专业医疗诊断与治疗决策。
+      ${__en?'Note: This tool is for clinical reference only and cannot replace professional medical diagnosis or treatment decisions.':'提示：本工具仅作临床参考，不能替代专业医疗诊断与治疗决策。'}
     </div>
   `;result.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

@@ -311,6 +311,15 @@ const IBAN_COUNTRIES = [
   {cc:'KW', name:'科威特', flag:'🇰🇼', length:30, bban:'4!a22!c'},
   {cc:'BH', name:'巴林', flag:'🇧🇭', length:22, bban:'4!a14!c'}
 ];
+const IBAN_COUNTRY_EN = {
+  AD:'Andorra',AE:'United Arab Emirates',AT:'Austria',BE:'Belgium',BG:'Bulgaria',CH:'Switzerland',
+  CY:'Cyprus',CZ:'Czechia',DE:'Germany',DK:'Denmark',EE:'Estonia',ES:'Spain',FI:'Finland',FR:'France',
+  GB:'United Kingdom',GR:'Greece',HR:'Croatia',HU:'Hungary',IE:'Ireland',IS:'Iceland',IT:'Italy',
+  LI:'Liechtenstein',LT:'Lithuania',LU:'Luxembourg',LV:'Latvia',NL:'Netherlands',NO:'Norway',PL:'Poland',
+  PT:'Portugal',RO:'Romania',SE:'Sweden',SI:'Slovenia',SK:'Slovakia',SA:'Saudi Arabia',TR:'Turkey',
+  UA:'Ukraine',QA:'Qatar',IL:'Israel',JO:'Jordan',KW:'Kuwait',BH:'Bahrain'
+};
+function __ibanCountryName(c,en){ return en?(IBAN_COUNTRY_EN[c.cc]||c.name):c.name; }
 
 const EXAMPLES = {
   GB: 'GB82WEST12345698765432',
@@ -389,15 +398,16 @@ function __ibanBbanCheck(bban, pattern){
 function validate(){
   const raw = document.getElementById('ibanInput').value.trim().toUpperCase().replace(/\s|-/g, '');
   const resultBox = document.getElementById('result');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 
   if(!raw){
-    const __h0='<p style="color:#999;">请在上方输入 IBAN 以开始校验</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h0;
+    const __h0='<p style="color:#999;">'+(en?'Enter an IBAN above to start the check':'请在上方输入 IBAN 以开始校验')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h0;
     return;
   }
 
   // 基本格式检查
   if(!/^[A-Z]{2}[0-9]{2}[A-Z0-9]{1,30}$/.test(raw)){
-    const __h1='<p style="color:var(--danger);">❌ 格式错误：IBAN 应以 2 位国家代码 + 2 位校验位 + BBAN 组成</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h1;
+    const __h1='<p style="color:var(--danger);">'+(en?'❌ Invalid format: an IBAN must consist of a 2-letter country code + 2 check digits + BBAN':'❌ 格式错误：IBAN 应以 2 位国家代码 + 2 位校验位 + BBAN 组成')+'</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h1;
     return;
   }
 
@@ -408,56 +418,57 @@ function validate(){
   const formatted = formatIBAN(raw);
 
   let html = '';
-  html += `<p><strong>格式化 IBAN：</strong><br>${formatted}</p>`;
+  html += `<p><strong>${en?'Formatted IBAN:':'格式化 IBAN：'}</strong><br>${formatted}</p>`;
 
   // 分段显示
-  html += `<p><strong>分段解析：</strong><br>`;
-  html += `<span class="iban-seg cc">${cc}</span>国家代码`;
-  html += ` <span class="iban-seg cd">${cd}</span>校验位`;
+  html += `<p><strong>${en?'Segment breakdown:':'分段解析：'}</strong><br>`;
+  html += `<span class="iban-seg cc">${cc}</span>${en?'Country code':'国家代码'}`;
+  html += ` <span class="iban-seg cd">${cd}</span>${en?'Check digits':'校验位'}`;
   html += ` <span class="iban-seg bban">${bban}</span>BBAN`;
   html += `</p>`;
 
   const rem = mod97Check(raw);
   const bbanChk = country ? __ibanBbanCheck(bban, country.bban) : null;
+  const __ibanReasonEn = {'BBAN 长度与规则不符':'BBAN length does not match the rule','该段应为字母':'this segment must be letters','该段应为数字':'this segment must be digits','该段应为字母或数字':'this segment must be letters or digits'};
   if(country){
-    html += `<p><strong>国家/地区：</strong><span class="country-flag">${country.flag}</span> ${country.name} (${country.cc})</p>`;
+    html += `<p><strong>${en?'Country/region:':'国家/地区：'}</strong><span class="country-flag">${country.flag}</span> ${__ibanCountryName(country,en)} (${country.cc})</p>`;
     const lengthOk = raw.length === country.length;
-    html += `<p><strong>长度校验：</strong> ${lengthOk ? '✅' : '❌'} 当前 ${raw.length} 位，期望 ${country.length} 位</p>`;
-    html += `<p><strong>BBAN 结构：</strong>${country.bban}</p>`;
+    html += `<p><strong>${en?'Length check:':'长度校验：'}</strong> ${lengthOk ? '✅' : '❌'} ${en?'Currently '+raw.length+' digits, expected '+country.length+' digits':'当前 '+raw.length+' 位，期望 '+country.length+' 位'}</p>`;
+    html += `<p><strong>${en?'BBAN structure:':'BBAN 结构：'}</strong>${country.bban}</p>`;
     if(bbanChk === null){
-      html += `<p><strong>分段校验：</strong>⚠️ 未收录该国家 BBAN 分段规则，未做字符类型校验</p>`;
+      html += `<p><strong>${en?'Segment check:':'分段校验：'}</strong>⚠️ ${en?'No BBAN segment rule for this country is included; character-type check skipped':'未收录该国家 BBAN 分段规则，未做字符类型校验'}</p>`;
     } else if(bbanChk.ok){
-      html += `<p><strong>分段校验：</strong>✅ BBAN 各段字符类型符合规则</p>`;
+      html += `<p><strong>${en?'Segment check:':'分段校验：'}</strong>✅ ${en?'All BBAN segments match the character-type rules':'BBAN 各段字符类型符合规则'}</p>`;
     } else {
-      html += `<p style="color:var(--danger);"><strong>分段校验：</strong>❌ ${esc(bbanChk.reason)}，与该国 BBAN 规则不符</p>`;
+      html += `<p style="color:var(--danger);"><strong>${en?'Segment check:':'分段校验：'}</strong>❌ ${esc(en?(__ibanReasonEn[bbanChk.reason]||bbanChk.reason):bbanChk.reason)}${en?', does not match this country\'s BBAN rule':'，与该国 BBAN 规则不符'}</p>`;
     }
   } else {
-    html += `<p><strong>国家/地区：</strong> ⚠️ 未收录的国家代码 ${cc}（本工具未收录不代表 IBAN 无效）</p>`;
+    html += `<p><strong>${en?'Country/region:':'国家/地区：'}</strong> ⚠️ ${en?'Unlisted country code '+cc+' (not listed here does not mean the IBAN is invalid)':'未收录的国家代码 '+cc+'（本工具未收录不代表 IBAN 无效）'}</p>`;
   }
 
   if(rem === null){
-    html += `<p style="color:var(--danger);">❌ 含非法字符</p>`;
+    html += `<p style="color:var(--danger);">${en?'❌ Contains invalid characters':'❌ 含非法字符'}</p>`;
   } else if(rem === 1){
     html += country
-      ? `<p><span class="valid-tag ok">✅ mod-97 校验通过</span></p>`
-      : `<p><span class="valid-tag ok">仅数学校验通过</span> 国家代码未收录，无法确认有效性</p>`;
+      ? `<p><span class="valid-tag ok">${en?'✅ mod-97 check passed':'✅ mod-97 校验通过'}</span></p>`
+      : `<p><span class="valid-tag ok">${en?'Math check passed only':'仅数学校验通过'}</span> ${en?'Country code unlisted; validity cannot be confirmed':'国家代码未收录，无法确认有效性'}</p>`;
   } else {
-    html += `<p><span class="valid-tag fail">❌ mod-97 校验失败</span> 余数=${rem}（应为 1）</p>`;
+    html += `<p><span class="valid-tag fail">${en?'❌ mod-97 check failed':'❌ mod-97 校验失败'}</span> ${en?'Remainder='+rem+' (expected 1)':'余数='+rem+'（应为 1）'}</p>`;
   }
 
   // 总体结论：国家已收录 + 长度正确 + BBAN 分段符合 + mod-97 通过 同时满足才判格式通过
   const lengthOk = country && raw.length === country.length;
   const bbanOk = !country || bbanChk === null || bbanChk.ok;
   if(!country){
-    html += `<p style="color:var(--warning);"><strong>结论：</strong>⚠️ 国家代码未收录，仅完成数学校验，不能判定有效。</p>`;
+    html += `<p style="color:var(--warning);"><strong>${en?'Conclusion:':'结论：'}</strong>⚠️ ${en?'Country code unlisted; only the math check was completed, validity cannot be judged.':'国家代码未收录，仅完成数学校验，不能判定有效。'}</p>`;
   } else if(!lengthOk){
-    html += `<p style="color:var(--danger);"><strong>结论：</strong>❌ 长度与国家规则不符，IBAN 无效。</p>`;
+    html += `<p style="color:var(--danger);"><strong>${en?'Conclusion:':'结论：'}</strong>❌ ${en?'Length does not match the country rule; IBAN invalid.':'长度与国家规则不符，IBAN 无效。'}</p>`;
   } else if(bbanChk && !bbanChk.ok){
-    html += `<p style="color:var(--danger);"><strong>结论：</strong>❌ BBAN 分段结构与国家规则不符，IBAN 无效。</p>`;
+    html += `<p style="color:var(--danger);"><strong>${en?'Conclusion:':'结论：'}</strong>❌ ${en?'BBAN segment structure does not match the country rule; IBAN invalid.':'BBAN 分段结构与国家规则不符，IBAN 无效。'}</p>`;
   } else if(rem !== 1){
-    html += `<p style="color:var(--danger);"><strong>结论：</strong>❌ mod-97 校验未通过，IBAN 无效。</p>`;
+    html += `<p style="color:var(--danger);"><strong>${en?'Conclusion:':'结论：'}</strong>❌ ${en?'mod-97 check failed; IBAN invalid.':'mod-97 校验未通过，IBAN 无效。'}</p>`;
   } else {
-    html += `<p style="color:var(--success);"><strong>结论：</strong>✅ 国家、长度、BBAN 分段与 mod-97 校验均通过（仅校验格式，不代表账户真实存在或已在册）。</p>`;
+    html += `<p style="color:var(--success);"><strong>${en?'Conclusion:':'结论：'}</strong>✅ ${en?'Country, length, BBAN segments and mod-97 checks all passed (format check only; does not mean the account exists or is registered).':'国家、长度、BBAN 分段与 mod-97 校验均通过（仅校验格式，不代表账户真实存在或已在册）。'}</p>`;
   }
 
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){resultBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultBox.innerHTML=__h2;
@@ -468,7 +479,7 @@ function loadExample(cc){
     document.getElementById('ibanInput').value = EXAMPLES[cc];
     validate();
   } else {
-    ToolBox.showToast('该国暂无示例 IBAN，可按表格长度规则手工核对', 'info');
+    ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'No example IBAN for this country; check it manually against the table length rule.':'该国暂无示例 IBAN，可按表格长度规则手工核对', 'info');
   }
 }
 
@@ -481,9 +492,10 @@ function clearAll(){
 function buildCountryTable(){
   const tbl = document.getElementById('countryTable');
   let html = '';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   for(const c of IBAN_COUNTRIES){
-    html += `<tr style="cursor:${EXAMPLES[c.cc]?'pointer':'default'};" onclick="loadExample('${c.cc}')" title="${EXAMPLES[c.cc]?'点击加载示例':'该国暂无示例'}">`;
-    html += `<td><span class="country-flag">${c.flag}</span> ${c.name}</td>`;
+    html += `<tr style="cursor:${EXAMPLES[c.cc]?'pointer':'default'};" onclick="loadExample('${c.cc}')" title="${EXAMPLES[c.cc]?(en?'Click to load example':'点击加载示例'):(en?'No example for this country':'该国暂无示例')}">`;
+    html += `<td><span class="country-flag">${c.flag}</span> ${__ibanCountryName(c,en)}</td>`;
     html += `<td><strong>${c.cc}</strong></td>`;
     html += `<td>${c.length}</td>`;
     html += `<td style="font-family:'SF Mono',monospace;font-size:12px;">${c.bban}</td>`;

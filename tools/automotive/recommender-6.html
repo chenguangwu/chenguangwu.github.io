@@ -306,6 +306,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var vp=str('veh').split('|');
@@ -322,7 +323,7 @@ function calc(){
   var baseF=parseFloat(vp[0]), baseR=parseFloat(vp[1]);
   // REC6CLR：环境温度与前后轮实测胎压缺失时不得给「推荐 2.3 bar」结论
   if(!isFinite(amb)||!isFinite(p1)||!isFinite(p2)||p1<=0||p2<=0||amb<=-273.15){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 请填写环境温度与前后轮实测胎压</p>';
+    R.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter ambient temperature and measured front/rear pressures':'⚠ 请填写环境温度与前后轮实测胎压')+'</p>';
     if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML='';
     return;
   }
@@ -338,44 +339,44 @@ function calc(){
     return pAbs*(refT+273.15)/(amb+273.15)-atm;
   }
   if(!Number.isFinite(atm)||atm<=0){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 请填写有效的当地大气压（表压折算必需）</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
+    R.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter a valid local atmospheric pressure (required for gauge conversion)':'⚠ 请填写有效的当地大气压（表压折算必需）')+'</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
   }
   if(refKnown&&(!Number.isFinite(refT)||refT<=-273.15)){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 参考温度须高于 −273.15℃ 绝对零度</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
+    R.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Reference temperature must be above −273.15 ℃ (absolute zero)':'⚠ 参考温度须高于 −273.15℃ 绝对零度')+'</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
   }
   if(almKnown&&(!Number.isFinite(alm)||alm<=0||alm>100)){
-    R.innerHTML='<p style="color:var(--danger)">⚠ TPMS 报警比例须在 1–100%；留空表示不计算报警阈值</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
+    R.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ TPMS alarm ratio must be 1–100%; leave blank to skip the alarm threshold':'⚠ TPMS 报警比例须在 1–100%；留空表示不计算报警阈值')+'</p>';if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;
   }
   var p1c=tempFix(p1), p2c=tempFix(p2);
   var d1=p1c-recF, d2=p2c-recR;
   var almF=almKnown?recF*(1-alm/100):null, almR=almKnown?recR*(1-alm/100):null;
 
   function stOf(d,rec,alarm){
-    if(!refKnown) return ['无法判定（未折算）', 'info'];
-    if(almKnown&&alarm!==null&&(rec+d)<=alarm) return ['低压报警', 'bad'];
-    if(d<-0.15) return ['偏低，需补气', 'warn'];
-    if(d>0.15) return ['偏高，可放气', 'warn'];
-    return ['正常', 'ok'];
+    if(!refKnown) return [en?'Undetermined (no conversion)':'无法判定（未折算）', 'info'];
+    if(almKnown&&alarm!==null&&(rec+d)<=alarm) return [en?'Low-pressure alert':'低压报警', 'bad'];
+    if(d<-0.15) return [en?'Low, need inflation':'偏低，需补气', 'warn'];
+    if(d>0.15) return [en?'High, release air':'偏高，可放气', 'warn'];
+    return [en?'Normal':'正常', 'ok'];
   }
   var s1=stOf(d1,recF,almF), s2=stOf(d2,recR,almR);
   var cls=(s1[1]==='bad'||s2[1]==='bad')?'bad':((s1[1]==='warn'||s2[1]==='warn')?'warn':'ok');
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">推荐前胎压</div><div class="result-value">'+fmtLocal(recF,2)+' bar</div></div>'
-    +'<div class="result-item"><div class="result-label">推荐后胎压</div><div class="result-value">'+fmtLocal(recR,2)+' bar</div></div>'
-    +'<div class="result-item"><div class="result-label">前轮偏差</div><div class="result-value">'+(refKnown?((d1>0?'+':'')+fmtLocal(d1,2)+' bar'):'未折算，无法判定')+'</div></div>'
-    +'<div class="result-item"><div class="result-label">后轮偏差</div><div class="result-value">'+(refKnown?((d2>0?'+':'')+fmtLocal(d2,2)+' bar'):'未折算，无法判定')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Recommended front pressure':'推荐前胎压')+'</div><div class="result-value">'+fmtLocal(recF,2)+' bar</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Recommended rear pressure':'推荐后胎压')+'</div><div class="result-value">'+fmtLocal(recR,2)+' bar</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Front deviation':'前轮偏差')+'</div><div class="result-value">'+(refKnown?((d1>0?'+':'')+fmtLocal(d1,2)+' bar'):(en?'No conversion, undetermined':'未折算，无法判定'))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Rear deviation':'后轮偏差')+'</div><div class="result-value">'+(refKnown?((d2>0?'+':'')+fmtLocal(d2,2)+' bar'):(en?'No conversion, undetermined':'未折算，无法判定'))+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>前轮状态</h4><p style="font-size:12px;">'+s1[0]+'</p><p>'+(refKnown?'实测折算 ':'实测未折算 ')+fmtLocal(p1c,2)+' bar</p></div>'
-    +'<div class="dist-card"><h4>后轮状态</h4><p style="font-size:12px;">'+s2[0]+'</p><p>'+(refKnown?'实测折算 ':'实测未折算 ')+fmtLocal(p2c,2)+' bar</p></div>'
-    +'<div class="dist-card"><h4>TPMS 报警下限</h4>'+(almKnown?'<p>前 '+fmtLocal(almF,2)+' bar</p><p>后 '+fmtLocal(almR,2)+' bar（−'+fmtLocal(alm,0)+'%）</p>':'<p>未设置报警比例</p><p>无法计算报警下限</p>')+'</div>'
-    +'<div class="dist-card"><h4>前后压差</h4><p>实测 '+fmtLocal(p2-p1,2)+' bar</p><p>推荐 '+fmtLocal(recR-recF,2)+' bar</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Front status':'前轮状态')+'</h4><p style="font-size:12px;">'+s1[0]+'</p><p>'+(refKnown?(en?'Converted measured ':'实测折算 '):(en?'No conversion ':'实测未折算 '))+fmtLocal(p1c,2)+' bar</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Rear status':'后轮状态')+'</h4><p style="font-size:12px;">'+s2[0]+'</p><p>'+(refKnown?(en?'Converted measured ':'实测折算 '):(en?'No conversion ':'实测未折算 '))+fmtLocal(p2c,2)+' bar</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'TPMS alarm threshold':'TPMS 报警下限')+'</h4>'+(almKnown?'<p>'+(en?'Front ':'前 ')+fmtLocal(almF,2)+' bar</p><p>'+(en?'Rear ':'后 ')+fmtLocal(almR,2)+' bar'+(en?' (−':'（−')+fmtLocal(alm,0)+(en?'%)':'%）')+'</p>':(en?'<p>Alarm ratio not set</p><p>Threshold unavailable</p>':'<p>未设置报警比例</p><p>无法计算报警下限</p>'))+'</div>'
+    +'<div class="dist-card"><h4>'+(en?'Front/rear pressure diff':'前后压差')+'</h4><p>'+(en?'Measured ':'实测 ')+fmtLocal(p2-p1,2)+' bar</p><p>'+(en?'Recommended ':'推荐 ')+fmtLocal(recR-recF,2)+' bar</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
-  var loads=[['空载',0,0],['半载',0.1,0.2],['满载',0.2,0.3]];
+  var loads=[[en?'Unloaded':'空载',0,0],[en?'Half load':'半载',0.1,0.2],[en?'Full load':'满载',0.2,0.3]];
   for(var i=0;i<loads.length;i++){
     var f=baseF+loads[i][1]+sea, r=baseR+loads[i][2]+sea;
     rows+='<tr><td style="padding:5px 8px;">'+loads[i][0]+'</td>'
@@ -384,28 +385,28 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(r,2)+'</td>'
       +'<td style="padding:5px 8px;">'+(almKnown?fmtLocal(r*(1-alm/100),2):'--')+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 推荐口径</div> <div class="formula-eq">推荐胎压（前）= 基准值 + 载荷修正 + 季节修正；推荐胎压（后）= 基准值 + 载荷修正 + 季节修正；偏差 = 当前胎压 − 推荐值</div>'
-    +'<div class="formula-line">推荐胎压 = 车型基准 + 载重修正 + 季节修正</div>'
-    +'<div class="formula-line">实测折算（表压）= (实测表压 + 大气压) × (参考温度 + 273.15) ÷ (环境温度 + 273.15) − 大气压</div>'+ (refKnown?'':'<div class="formula-line">参考温度留空：本次未折算，状态判定已隐藏</div>')
-    +'<div class="formula-line">TPMS 报警下限 = 推荐值 × (1 − 报警比例)'+(almKnown?'':'；本次未设置报警比例')+'</div>'
-    +'<div class="formula-line">判定：偏差在 ±0.15 bar 内视为正常</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Basis':'📐 推荐口径')+'</div> <div class="formula-eq">'+(en?'Recommended front = baseline + load correction + seasonal correction; recommended rear = baseline + load correction + seasonal correction; deviation = current pressure − recommended':'推荐胎压（前）= 基准值 + 载荷修正 + 季节修正；推荐胎压（后）= 基准值 + 载荷修正 + 季节修正；偏差 = 当前胎压 − 推荐值')+'</div>'
+    +'<div class="formula-line">'+(en?'Recommended pressure = vehicle baseline + load correction + seasonal correction':'推荐胎压 = 车型基准 + 载重修正 + 季节修正')+'</div>'
+    +'<div class="formula-line">'+(en?'Converted gauge pressure = (measured gauge + atmospheric pressure) × (reference temp + 273.15) ÷ (ambient temp + 273.15) − atmospheric pressure':'实测折算（表压）= (实测表压 + 大气压) × (参考温度 + 273.15) ÷ (环境温度 + 273.15) − 大气压')+'</div>'+ (refKnown?'':(en?'<div class="formula-line">Reference temperature left blank: no conversion this time, status judgment hidden</div>':'<div class="formula-line">参考温度留空：本次未折算，状态判定已隐藏</div>'))
+    +'<div class="formula-line">'+(en?'TPMS alarm floor = recommended × (1 − alarm ratio)':'TPMS 报警下限 = 推荐值 × (1 − 报警比例)')+(almKnown?'':(en?'; alarm ratio not set this time':'；本次未设置报警比例'))+'</div>'
+    +'<div class="formula-line">'+(en?'Judgment: deviation within ±0.15 bar counts as normal':'判定：偏差在 ±0.15 bar 内视为正常')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">载重</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">前轮 (bar)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">前报警下限</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">后轮 (bar)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">后报警下限</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Load':'载重')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Front (bar)':'前轮 (bar)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Front alarm floor':'前报警下限')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Rear (bar)':'后轮 (bar)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Rear alarm floor':'后报警下限')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(!refKnown) ad+='<div class="tip-info">ℹ️ 参考温度留空，本次未做温度折算；已隐藏正常/偏低/偏高判定。填写参考温度后可比较。</div>';
-  else if(cls==='ok') ad+='<div class="tip-info">✅ 前后轮胎压折算后均在推荐值 ±0.15 bar 内（前 '+fmtLocal(p1c,2)+' / 后 '+fmtLocal(p2c,2)+' bar），无需调整。</div>';
+  if(!refKnown) ad+='<div class="tip-info">ℹ️ '+(en?'Reference temperature left blank: no temperature conversion this time; normal/low/high judgment is hidden. Enter a reference temperature to compare.':'参考温度留空，本次未做温度折算；已隐藏正常/偏低/偏高判定。填写参考温度后可比较。')+'</div>';
+  else if(cls==='ok') ad+='<div class="tip-info">✅ '+(en?'Both tyre pressures after conversion are within ±0.15 bar of the recommended value (front '+fmtLocal(p1c,2)+' / rear '+fmtLocal(p2c,2)+' bar); no adjustment needed.':'前后轮胎压折算后均在推荐值 ±0.15 bar 内（前 '+fmtLocal(p1c,2)+' / 后 '+fmtLocal(p2c,2)+' bar），无需调整。')+'</div>';
   else{
-    if(s1[1]!=='ok') ad+='<div class="tip-warn">⚠️ 前轮：'+s1[0]+'，建议调整至 '+fmtLocal(recF,2)+' bar（冷胎）。</div>';
-    if(s2[1]!=='ok') ad+='<div class="tip-warn">⚠️ 后轮：'+s2[0]+'，建议调整至 '+fmtLocal(recR,2)+' bar（冷胎）。</div>';
+    if(s1[1]!=='ok') ad+='<div class="tip-warn">⚠️ '+(en?'Front:':'前轮：')+s1[0]+(en?', adjust to ':'，建议调整至 ')+fmtLocal(recF,2)+' bar'+(en?' (cold tyres)':'（冷胎）')+(en?'.':'。')+'</div>';
+    if(s2[1]!=='ok') ad+='<div class="tip-warn">⚠️ '+(en?'Rear:':'后轮：')+s2[0]+(en?', adjust to ':'，建议调整至 ')+fmtLocal(recR,2)+' bar'+(en?' (cold tyres)':'（冷胎）')+(en?'.':'。')+'</div>';
   }
-  if(p1>0&&p2>0&&Math.abs((p2-p1)-(recR-recF))>0.15) ad+='<div class="tip-warn">⚠️ 实测前后压差 '+fmtLocal(p2-p1,2)+' bar 与推荐前后差 '+fmtLocal(recR-recF,2)+' bar 偏离较大，请按门框标贴核对前后轮标准值。</div>';
-  if(refKnown&&amb>refT+15) ad+='<div class="tip-info">ℹ️ 当前环境温度 '+fmtLocal(amb,0)+' ℃ 较高，实测读数会自然升高，已按理想气体折算到 '+fmtLocal(refT,0)+' ℃ 再比较（按表压+大气压的绝对压力近似）。</div>';
+  if(p1>0&&p2>0&&Math.abs((p2-p1)-(recR-recF))>0.15) ad+='<div class="tip-warn">⚠️ '+(en?'Measured front/rear diff '+fmtLocal(p2-p1,2)+' bar deviates notably from the recommended diff '+fmtLocal(recR-recF,2)+' bar; check the door jamb label for the standard front/rear values.':'实测前后压差 '+fmtLocal(p2-p1,2)+' bar 与推荐前后差 '+fmtLocal(recR-recF,2)+' bar 偏离较大，请按门框标贴核对前后轮标准值。')+'</div>';
+  if(refKnown&&amb>refT+15) ad+='<div class="tip-info">ℹ️ '+(en?'Ambient temperature '+fmtLocal(amb,0)+' ℃ is high, readings rise naturally; converted to '+fmtLocal(refT,0)+' ℃ before comparison (absolute-pressure approximation: gauge + atmospheric).':'当前环境温度 '+fmtLocal(amb,0)+' ℃ 较高，实测读数会自然升高，已按理想气体折算到 '+fmtLocal(refT,0)+' ℃ 再比较（按表压+大气压的绝对压力近似）。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

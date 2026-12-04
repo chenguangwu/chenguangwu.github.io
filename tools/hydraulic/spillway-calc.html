@@ -284,15 +284,17 @@ function fmtFlow(q){
   return fmt(q*3600,2)+' m³/h';
 }
 function __spillwayClear(msg){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   window._lastResult=null;
   ['resQ','resVel','resQh','resC'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent='—';});
-  document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(msg||'输入无效，已清除上一轮结果。')+'</p>';
+  document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(msg||(en?'Invalid input; previous results cleared.':'输入无效，已清除上一轮结果。'))+'</p>';
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var raw={'inL':document.getElementById('inL').value,'inH':document.getElementById('inH').value,'inM':document.getElementById('inM').value,'inEps':document.getElementById('inEps').value,'inSigma':document.getElementById('inSigma').value};
-  for(var k in raw){if(String(raw[k]).trim()===''){__spillwayClear('请填写全部五项参数（堰宽、水头、流量系数、侧收缩系数、淹没系数）。');return;}}
+  for(var k in raw){if(String(raw[k]).trim()===''){__spillwayClear(en?'Please fill in all five parameters (weir width, head, discharge coefficient, side contraction coefficient, submergence coefficient).':'请填写全部五项参数（堰宽、水头、流量系数、侧收缩系数、淹没系数）。');return;}}
   var L=parseFloat(raw.inL),H=parseFloat(raw.inH),m=parseFloat(raw.inM),eps=parseFloat(raw.inEps),sigma=parseFloat(raw.inSigma);
-  if(!isFinite(L)||!isFinite(H)||!isFinite(m)||!isFinite(eps)||!isFinite(sigma)||L<=0||H<=0||m<0||eps<=0||eps>1||sigma<=0||sigma>1){__spillwayClear('堰宽与水头须>0，流量系数 m 须≥0，侧收缩/淹没系数须在 (0,1]；负值或越界会得到无物理意义的泄量，已停止计算。');return;}
+  if(!isFinite(L)||!isFinite(H)||!isFinite(m)||!isFinite(eps)||!isFinite(sigma)||L<=0||H<=0||m<0||eps<=0||eps>1||sigma<=0||sigma>1){__spillwayClear(en?'Weir width and head must be >0, discharge coefficient m must be ≥0, side contraction/submergence coefficients must be in (0,1]; negative or out-of-range values would give a physically meaningless discharge, so calculation stopped.':'堰宽与水头须>0，流量系数 m 须≥0，侧收缩/淹没系数须在 (0,1]；负值或越界会得到无物理意义的泄量，已停止计算。');return;}
   var C=sigma*eps*m*Math.sqrt(2*g);
   var Q=C*L*Math.pow(H,1.5);
   var vel=H>0?Q/(L*H):0;
@@ -300,19 +302,21 @@ function calc(){
   const __g2=fmt(vel,3)+' m/s';document.getElementById('resVel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmt(Q*3600,1)+' m³/h';document.getElementById('resQh').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=fmt(C,3);document.getElementById('resC').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5='<p><strong>堰型：</strong>'+(calcMode==='ogee'?'实用堰':'宽顶堰')+'</p>'+
-    '<p><strong>综合系数 C：</strong>'+fmt(C,4)+' (m^0.5/s)</p>'+
-    '<p><strong>泄流量 Q：</strong>'+fmt(Q,3)+' m³/s</p>'+
-    '<p><strong>堰顶单宽流量：</strong>'+fmt(Q/L,3)+' m³/(s·m)</p>'+
-    '<p><strong>按堰上水头估算的参考流速 Q/(L·H)：</strong>'+fmt(vel,3)+' m/s</p><p style="font-size:12px;color:var(--text-muted);">H 为堰上水头，不是堰顶实际水深；该比值仅作参考。若需断面平均流速，须另测堰顶实际水深与有效过水面积并计算 Q/A。</p>'+
-    '<p><strong>小时泄水量：</strong>'+fmt(Q*3600,1)+' m³/h</p>'+
-    '<p><strong>日泄水量：</strong>'+fmt(Q*86400,0)+' m³/d</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g5='<p><strong>'+(en?'Weir type':'堰型')+'：</strong>'+(calcMode==='ogee'?(en?'Ogee weir':'实用堰'):(en?'Broad-crested weir':'宽顶堰'))+'</p>'+
+    '<p><strong>'+(en?'Composite coefficient C':'综合系数 C')+'：</strong>'+fmt(C,4)+' (m^0.5/s)</p>'+
+    '<p><strong>'+(en?'Discharge Q':'泄流量 Q')+'：</strong>'+fmt(Q,3)+' m³/s</p>'+
+    '<p><strong>'+(en?'Unit discharge over crest':'堰顶单宽流量')+'：</strong>'+fmt(Q/L,3)+' m³/(s·m)</p>'+
+    '<p><strong>'+(en?'Reference velocity estimated by head Q/(L·H)':'按堰上水头估算的参考流速 Q/(L·H)')+'：</strong>'+fmt(vel,3)+' m/s</p><p style="font-size:12px;color:var(--text-muted);">'+(en?'H is the head over the weir, not the actual crest water depth; this ratio is for reference only. For the cross-sectional mean velocity, measure the actual crest depth and effective flow area and compute Q/A.':'H 为堰上水头，不是堰顶实际水深；该比值仅作参考。若需断面平均流速，须另测堰顶实际水深与有效过水面积并计算 Q/A。')+'</p>'+
+    '<p><strong>'+(en?'Hourly discharge':'小时泄水量')+'：</strong>'+fmt(Q*3600,1)+' m³/h</p>'+
+    '<p><strong>'+(en?'Daily discharge':'日泄水量')+'：</strong>'+fmt(Q*86400,0)+' m³/d</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   window._lastResult={mode:calcMode,Q:Q,C:C,vel:vel,L:L,H:H};
 }
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('溢洪道计算结果 ('+(r.mode==='ogee'?'实用堰':'宽顶堰')+')：\n泄流量 Q: '+fmt(r.Q,3)+' m³/s\n单宽流量: '+fmt(r.Q/r.L,3)+' m³/(s·m)\n堰顶流速: '+fmt(r.vel,3)+' m/s\n综合系数 C: '+fmt(r.C,4));
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(en?'Spillway result ('+(r.mode==='ogee'?'Ogee weir':'Broad-crested weir')+'):\nDischarge Q: '+fmt(r.Q,3)+' m³/s\nUnit discharge: '+fmt(r.Q/r.L,3)+' m³/(s·m)\nCrest velocity: '+fmt(r.vel,3)+' m/s\nComposite coefficient C: '+fmt(r.C,4)
+    :'溢洪道计算结果 ('+(r.mode==='ogee'?'实用堰':'宽顶堰')+')：\n泄流量 Q: '+fmt(r.Q,3)+' m³/s\n单宽流量: '+fmt(r.Q/r.L,3)+' m³/(s·m)\n堰顶流速: '+fmt(r.vel,3)+' m/s\n综合系数 C: '+fmt(r.C,4));
 }
 function resetForm(){
   document.getElementById('inL').value=20;

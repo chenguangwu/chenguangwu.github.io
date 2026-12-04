@@ -253,13 +253,13 @@ function saveState(){
   } catch(e){}
 }
 
-function stageGFR(egfr){
-  if(egfr >= 90) return {stage:'G1（正常或高）', cls:'grade-excellent', desc:'eGFR ≥90 mL/min/1.73m²，若存在肾损伤标志仍属 CKD。'};
-  if(egfr >= 60) return {stage:'G2（轻度下降）', cls:'grade-good', desc:'eGFR 60-89 mL/min/1.73m²。'};
-  if(egfr >= 45) return {stage:'G3a（轻-中度下降）', cls:'grade-pass', desc:'eGFR 45-59 mL/min/1.73m²。'};
-  if(egfr >= 30) return {stage:'G3b（中-重度下降）', cls:'grade-pass', desc:'eGFR 30-44 mL/min/1.73m²。'};
-  if(egfr >= 15) return {stage:'G4（重度下降）', cls:'grade-fail', desc:'eGFR 15-29 mL/min/1.73m²。'};
-  return {stage:'G5（肾衰竭）', cls:'grade-fail', desc:'eGFR <15 mL/min/1.73m²。'};
+function stageGFR(egfr,en){
+  if(egfr >= 90) return {stage:en?'G1 (Normal or high)':'G1（正常或高）', cls:'grade-excellent', desc:en?'eGFR ≥90 mL/min/1.73m²; CKD still applies if kidney damage markers are present.':'eGFR ≥90 mL/min/1.73m²，若存在肾损伤标志仍属 CKD。'};
+  if(egfr >= 60) return {stage:en?'G2 (Mildly decreased)':'G2（轻度下降）', cls:'grade-good', desc:en?'eGFR 60-89 mL/min/1.73m².':'eGFR 60-89 mL/min/1.73m²。'};
+  if(egfr >= 45) return {stage:en?'G3a (Mild-to-moderate decrease)':'G3a（轻-中度下降）', cls:'grade-pass', desc:en?'eGFR 45-59 mL/min/1.73m².':'eGFR 45-59 mL/min/1.73m²。'};
+  if(egfr >= 30) return {stage:en?'G3b (Moderate-to-severe decrease)':'G3b（中-重度下降）', cls:'grade-pass', desc:en?'eGFR 30-44 mL/min/1.73m².':'eGFR 30-44 mL/min/1.73m²。'};
+  if(egfr >= 15) return {stage:en?'G4 (Severe decrease)':'G4（重度下降）', cls:'grade-fail', desc:en?'eGFR 15-29 mL/min/1.73m².':'eGFR 15-29 mL/min/1.73m²。'};
+  return {stage:en?'G5 (Kidney failure)':'G5（肾衰竭）', cls:'grade-fail', desc:en?'eGFR <15 mL/min/1.73m².':'eGFR <15 mL/min/1.73m²。'};
 }
 
 function calcEGFR(scrMgdl, age, female){
@@ -273,6 +273,7 @@ function scrUnitChanged(){
   calc();
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const scrVal = parseFloat(document.getElementById('scrValue').value);
   const scrUnit = document.getElementById('scrUnit').value;
   const age = parseFloat(document.getElementById('age').value);
@@ -280,22 +281,22 @@ function calc(){
   const result = document.getElementById('result');
 
   if(document.getElementById('sex').value === '' || isNaN(scrVal) || isNaN(age) || scrVal <= 0 || age < 18 || age > 120){
-    result.innerHTML='<div class="tip-box tip-info tb-guard">请选择性别，并填写 18–120 岁的有效年龄与血肌酐。</div>';
+    result.innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Select sex and enter a valid age (18–120) and serum creatinine.':'请选择性别，并填写 18–120 岁的有效年龄与血肌酐。')+'</div>';
     saveState();
     return;
   }
 
   const scrMgdl = scrUnit === 'umol' ? scrVal / 88.4 : scrVal;
   const egfr = calcEGFR(scrMgdl, age, female);
-  const st = stageGFR(egfr);
+  const st = stageGFR(egfr,en);
 
   saveState();
   const __g2=`
-    <p>eGFR：<strong style="font-size:20px;">${egfr.toFixed(1)}</strong> mL/min/1.73m²</p>
-    <p>CKD 分期：<span class="grade-tag ${st.cls}">${st.stage}</span></p>
+    <p>${en?'eGFR: ':'eGFR：'}<strong style="font-size:20px;">${egfr.toFixed(1)}</strong> mL/min/1.73m²</p>
+    <p>${en?'CKD stage: ':'CKD 分期：'}<span class="grade-tag ${st.cls}">${st.stage}</span></p>
     <p style="font-size:13px;color:var(--text-light)">${st.desc}</p>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      提示：CKD-EPI 公式适用于 18 岁以上成年人；急性肾损伤、妊娠、肌肉量异常等情况下估算值可能偏差较大。
+      ${en?'Note: the CKD-EPI formula applies to adults 18 and older; estimates may differ substantially in acute kidney injury, pregnancy, or abnormal muscle mass.':'提示：CKD-EPI 公式适用于 18 岁以上成年人；急性肾损伤、妊娠、肌肉量异常等情况下估算值可能偏差较大。'}
     </div>
   `;result.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

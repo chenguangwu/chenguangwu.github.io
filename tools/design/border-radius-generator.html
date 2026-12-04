@@ -165,10 +165,10 @@
     <p id="uniformHint" role="status" aria-live="polite" style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;display:none;"></p>
     <label>单独控制每个角</label>
     <div class="corner-inputs">
-      <div class="corner-input"><label for="tl">左上</label><input type="number" id="tl" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
-      <div class="corner-input"><label for="tr">右上</label><input type="number" id="tr" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
-      <div class="corner-input"><label for="br">右下</label><input type="number" id="br" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
-      <div class="corner-input"><label for="bl">左下</label><input type="number" id="bl" value="16" min="0" max="200" step="1" onchange="generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="tl">左上</label><input type="number" id="tl" value="16" min="0" max="200" step="1" onchange="clearUniformInvalid();generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="tr">右上</label><input type="number" id="tr" value="16" min="0" max="200" step="1" onchange="clearUniformInvalid();generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="br">右下</label><input type="number" id="br" value="16" min="0" max="200" step="1" onchange="clearUniformInvalid();generate()" placeholder="如 16（0–200）"></div>
+      <div class="corner-input"><label for="bl">左下</label><input type="number" id="bl" value="16" min="0" max="200" step="1" onchange="clearUniformInvalid();generate()" placeholder="如 16（0–200）"></div>
     </div>
     <p id="radiusError" role="alert" aria-live="polite" style="font-size:12.5px;margin:6px 0 0;color:var(--danger);display:none;"></p>
     <div class="toolbar">
@@ -266,6 +266,7 @@ function setUniform(v){
   const err=document.getElementById('radiusError');
   function __uniformFail(why){
     uni.setAttribute('aria-invalid','true');
+    uni.setAttribute('data-invalid','1');
     if(err){ err.style.display='block'; err.textContent=(__radiusEn()?'Cannot generate: ':'无法生成：')+why; }
     const out=document.getElementById('cssOutput'); if(out) out.value='';
     const demo=document.getElementById('demoBox'); if(demo) demo.style.borderRadius='0';
@@ -281,6 +282,7 @@ function setUniform(v){
     return;
   }
   uni.removeAttribute('aria-invalid');
+  uni.removeAttribute('data-invalid');
   uni.value=n;
   document.getElementById('tl').value=n;
   document.getElementById('tr').value=n;
@@ -314,8 +316,26 @@ function __radiusRead(id, label){
   el.removeAttribute('aria-invalid'); el.style.borderColor = '';
   return { ok:true, value:n };
 }
+function clearUniformInvalid(){
+  const u=document.getElementById('uniform');
+  if(u){u.removeAttribute('data-invalid');u.removeAttribute('aria-invalid');}
+}
 function generate(){
   const unit = document.getElementById('unit').value;
+  const uniGuard=document.getElementById('uniform');
+  var uniRaw=uniGuard?String(uniGuard.value==null?'':uniGuard.value).trim():'';
+  var uniNum=Number(uniRaw);
+  var uniStillBad=uniRaw===''||!isFinite(uniNum)||uniNum<0||uniNum>200;
+  if(uniGuard && uniGuard.getAttribute('data-invalid')==='1' && uniStillBad){
+    const errG=document.getElementById('radiusError');
+    if(errG){
+      errG.style.display='block';
+      errG.textContent=__radiusEn()?'Cannot generate: the uniform radius is empty or invalid. Enter 0–200, or edit the four corners individually.':'无法生成：统一圆角为空或无效，请输入 0–200，或直接修改四角。';
+    }
+    const outG=document.getElementById('cssOutput'); if(outG) outG.value='';
+    const demoG=document.getElementById('demoBox'); if(demoG) demoG.style.borderRadius='0';
+    return false;
+  }
   const labels = {tl:'左上', tr:'右上', br:'右下', bl:'左下'};
   const parsed = {};
   let bad = '';

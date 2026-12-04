@@ -294,6 +294,7 @@ function loadNormal(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var aldo = parseFloat(document.getElementById('aldo').value);
   var reninUnit = document.getElementById('reninUnit').value;
   var renin = parseFloat(document.getElementById('renin').value);
@@ -302,7 +303,7 @@ function calc(){
   var bp = parseFloat(document.getElementById('bp').value);
 
   if(posture === '' || isNaN(aldo) || isNaN(renin) || renin <= 0 || isNaN(k) || isNaN(bp)){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">请选择体位，并填写醛固酮、肾素、血钾与血压。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Select a position and fill in aldosterone, renin, potassium and blood pressure.':'请选择体位，并填写醛固酮、肾素、血钾与血压。')+'</div>';
     return;
   }
 
@@ -319,22 +320,23 @@ function calc(){
 
   // Interpretation
   var result, color, advice;
+  var NEG=en?'Negative':'阴性', GREY=en?'Grey zone':'灰区', POS=en?'Positive':'阳性', STRONG=en?'Strongly positive':'强阳性';
   if(reninUnit === 'ngdl'){
-    if(arr < 20){ result='阴性'; color='#4caf50'; advice='不支持原醛症。建议排查原发性高血压等其他原因。'; }
-    else if(arr < 30){ result='灰区'; color='#92400E'; advice='ARR轻度升高，需结合醛固酮绝对值。醛固酮<15ng/dL时意义有限，建议纠正干扰因素后复查。'; }
-    else if(arr < 50){ result='阳性'; color='#92400E'; advice='ARR升高，建议行确诊试验（生理盐水输注试验、卡托普利抑制试验或口服钠负荷试验）。'; }
-    else { result='强阳性'; color='#f44336'; advice='ARR显著升高'+(aldo>=15?'且醛固酮≥15ng/dL':'')+'，高度怀疑原醛症。建议行确诊试验和肾上腺CT，随后AVS(肾上腺静脉取血)分型。'; }
+    if(arr < 20){ result=NEG; color='#4caf50'; advice=en?'Does not support primary aldosteronism. Look for other causes such as essential hypertension.':'不支持原醛症。建议排查原发性高血压等其他原因。'; }
+    else if(arr < 30){ result=GREY; color='#92400E'; advice=en?'ARR is mildly elevated; interpret with the absolute aldosterone level. When aldosterone is below 15 ng/dL the meaning is limited; repeat after correcting interfering factors.':'ARR轻度升高，需结合醛固酮绝对值。醛固酮<15ng/dL时意义有限，建议纠正干扰因素后复查。'; }
+    else if(arr < 50){ result=POS; color='#92400E'; advice=en?'ARR is elevated; a confirmatory test is advised (saline infusion test, captopril suppression test or oral sodium loading test).':'ARR升高，建议行确诊试验（生理盐水输注试验、卡托普利抑制试验或口服钠负荷试验）。'; }
+    else { result=STRONG; color='#f44336'; advice=en?('ARR is markedly elevated'+(aldo>=15?' with aldosterone ≥15 ng/dL':'')+', strongly suggesting primary aldosteronism. A confirmatory test and adrenal CT are advised, followed by AVS (adrenal venous sampling) for subtyping.'):('ARR显著升高'+(aldo>=15?'且醛固酮≥15ng/dL':'')+'，高度怀疑原醛症。建议行确诊试验和肾上腺CT，随后AVS(肾上腺静脉取血)分型。'); }
   } else {
-    if(arr < 3.7){ result='阴性'; color='#4caf50'; advice='不支持原醛症。'; }
-    else if(arr <= 5.7){ result='灰区/阳性'; color='#92400E'; advice='ARR升高，建议行确诊试验。'; }
-    else { result='强阳性'; color='#f44336'; advice='ARR显著升高，高度怀疑原醛症。建议确诊试验和分型。'; }
+    if(arr < 3.7){ result=NEG; color='#4caf50'; advice=en?'Does not support primary aldosteronism.':'不支持原醛症。'; }
+    else if(arr <= 5.7){ result=en?'Grey zone / Positive':'灰区/阳性'; color='#92400E'; advice=en?'ARR is elevated; a confirmatory test is advised.':'ARR升高，建议行确诊试验。'; }
+    else { result=STRONG; color='#f44336'; advice=en?'ARR is markedly elevated, strongly suggesting primary aldosteronism. Confirmatory testing and subtyping are advised.':'ARR显著升高，高度怀疑原醛症。建议确诊试验和分型。'; }
   }
 
   // Posture adjustment note
-  var postureNote = posture === 'supine' ? '（卧位：肾素和醛固酮均较低，ARR阈值同立位）' : '（立位：推荐筛查体位）';
+  var postureNote = posture === 'supine' ? (en?' (Supine: both renin and aldosterone are lower; ARR threshold same as upright)':'（卧位：肾素和醛固酮均较低，ARR阈值同立位）') : (en?' (Upright: recommended screening position)':'（立位：推荐筛查体位）');
 
   // Potassium
-  var kStatus = !isNaN(k) ? (k < 3.5 ? '低钾血症（原醛症常见表现）' : '正常') : '未输入';
+  var kStatus = !isNaN(k) ? (k < 3.5 ? (en?'Hypokalaemia (common in primary aldosteronism)':'低钾血症（原醛症常见表现）') : (en?'Normal':'正常')) : (en?'Not entered':'未输入');
 
   // Bar position (0-80 range for PRA-based)
   var barMax = reninUnit === 'ngdl' ? 80 : 10;
@@ -346,19 +348,19 @@ function calc(){
       '<div style="font-size:20px;font-weight:600;margin-top:8px;color:'+color+';">'+result+'</div>' +
     '</div>' +
     '<div style="margin-top:12px;">' +
-      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">ARR 比值分级</div>' +
+      '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">'+(en?'ARR ratio grade':'ARR 比值分级')+'</div>' +
       '<div class="arr-bar"><div class="arr-marker" style="left:'+pct+'%;"></div></div>' +
       '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px;">' +
         '<span>0</span>' + (reninUnit==='ngdl'?'<span>20</span><span>30</span><span>50</span><span>80+</span>':'<span>3.7</span><span>5.7</span><span>10+</span>') +
       '</div>' +
     '</div>' +
     '<div class="stat-grid" style="margin-top:14px;">' +
-      '<div class="stat-card"><div class="val">'+aldo.toFixed(1)+'</div><div class="lbl">醛固酮(ng/dL)</div></div>' +
-      '<div class="stat-card"><div class="val">'+renin.toFixed(2)+'</div><div class="lbl">肾素'+(reninUnit==='ngdl'?'PRA':'DRC')+'</div></div>' +
-      '<div class="stat-card"><div class="val" style="font-size:14px;color:'+(k<3.5?'#f44336':'#4caf50')+';">'+(!isNaN(k)?k.toFixed(1)+' mmol/L':'-')+'</div><div class="lbl">血钾 '+kStatus+'</div></div>' +
+      '<div class="stat-card"><div class="val">'+aldo.toFixed(1)+'</div><div class="lbl">'+(en?'Aldosterone (ng/dL)':'醛固酮(ng/dL)')+'</div></div>' +
+      '<div class="stat-card"><div class="val">'+renin.toFixed(2)+'</div><div class="lbl">'+(en?'Renin':'肾素')+(reninUnit==='ngdl'?'PRA':'DRC')+'</div></div>' +
+      '<div class="stat-card"><div class="val" style="font-size:14px;color:'+(k<3.5?'#f44336':'#4caf50')+';">'+(!isNaN(k)?k.toFixed(1)+' mmol/L':'-')+'</div><div class="lbl">'+(en?'Potassium ':'血钾 ')+kStatus+'</div></div>' +
     '</div>' +
     '<div class="info-box">' +
-      '<strong>解读：</strong>'+advice+
+      '<strong>'+(en?'Interpretation: ':'解读：')+'</strong>'+advice+
     '</div>';document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

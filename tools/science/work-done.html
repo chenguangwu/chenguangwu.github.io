@@ -234,6 +234,9 @@ function __tbInputGuard(_ids,_labels){
 }
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
+  var __isEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var __TPL_EN='Please fill in "%s" before calculating.';
+  var __LAB_EN={"F":"Force F (N)","d":"Displacement d (m)","theta":"Angle θ (°)"};
   var _firstBad=-1;
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
@@ -245,7 +248,7 @@ function __tbInputGuardCore(_ids,_labels){
     var _lbl=(_labels&&_labels[_firstBad])||_ids[_firstBad];
     var _fe=document.getElementById(_ids[_firstBad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
-    return __TPL.replace('%s',_lbl);
+    return (__isEn?__TPL_EN:__TPL).replace('%s',__isEn?(__LAB_EN[_ids[_firstBad]]||_lbl):_lbl);
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -263,14 +266,15 @@ function calcTool(){
             const F=num('F'), d=num('d'), thDeg=num('theta'), th=thDeg*Math.PI/180;
             if(!isFinite(F)||!isFinite(d)||!isFinite(thDeg)||F<0||d<0||thDeg<0||thDeg>180){
               window.__work_doneValid=false; __tbClear(['work_doneTable','wkdnChart','work_doneDiff','work_doneHist']);
-              const __gw='<p style="color:var(--danger)">⚠ 力与位移按大小输入，必须为非负有限值；夹角限定 0°–180°（超过 180° 请换用两向量夹角的小角表示）。</p>';
+              const __gw=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'<p style="color:var(--danger)">⚠ Force and displacement are entered as magnitudes and must be non-negative finite values; the angle is limited to 0°–180° (above 180°, use the smaller angle between the two vectors).</p>':'<p style="color:var(--danger)">⚠ 力与位移按大小输入，必须为非负有限值；夹角限定 0°–180°（超过 180° 请换用两向量夹角的小角表示）。</p>';
               ToolBox.setResult('result',__gw); return;
             }
             window.__work_doneValid=true;
             const W = F*d*Math.cos(th);
-            const __g1=dataGrid([ [fmtWork(W)+' J', '功 W = F·d·cosθ'],
-                [fmtComp(F*Math.cos(th)), '沿位移分力 (N)'],
-                [fmtComp(F*Math.sin(th)), '垂直分力 (N)']
+            const __enWd=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+            const __g1=dataGrid([ [fmtWork(W)+' J', __enWd?'Work W = F·d·cosθ':'功 W = F·d·cosθ'],
+                [fmtComp(F*Math.cos(th)), __enWd?'Component along displacement (N)':'沿位移分力 (N)'],
+                [fmtComp(F*Math.sin(th)), __enWd?'Perpendicular component (N)':'垂直分力 (N)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('F').value = 50;
@@ -290,9 +294,9 @@ function __work_doneExtras(){
     TBKit.matrix.table('#work_doneTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['功 W = F·d·cosθ', fmtWork(W)+' J'],
-            ['沿位移分力 (N)', fmtComp(F*Math.cos(th))],
-            ['垂直分力 (N)', fmtComp(F*Math.sin(th))],
+            [en?'Work W = F·d·cosθ':'功 W = F·d·cosθ', fmtWork(W)+' J'],
+            [en?'Component along displacement (N)':'沿位移分力 (N)', fmtComp(F*Math.cos(th))],
+            [en?'Perpendicular component (N)':'垂直分力 (N)', fmtComp(F*Math.sin(th))],
         ]
     });
     TBKit.history.record({F:__work_doneRaw('F'), d:__work_doneRaw('d'), theta:__work_doneRaw('theta'), W:W});

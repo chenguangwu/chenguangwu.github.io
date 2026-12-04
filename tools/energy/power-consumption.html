@@ -263,6 +263,11 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
+const PRESETS_EN = {
+  '空调': 'Air conditioner', '冰箱': 'Refrigerator', '电视': 'TV', '洗衣机': 'Washing machine',
+  '电热水器': 'Electric water heater', '微波炉': 'Microwave', '电饭煲': 'Rice cooker',
+  'LED灯': 'LED bulb', '电脑': 'Computer', '电风扇': 'Fan', '新电器': 'New appliance'
+};
 const PRESETS = [
   { name: '空调', w: 1500, h: 8 },
   { name: '冰箱', w: 150, h: 24 },
@@ -339,7 +344,7 @@ function removeApp(i) {
 function calc() {
   if (appliances.length === 0) {
     ToolBox.showToast(i18nText('toast.msg645'), 'error');
-    document.getElementById('result').innerHTML = '<p style="text-align:center;color:var(--text-muted);">👆 先添加电器后再计算</p>';
+    document.getElementById('result').innerHTML = '<p style="text-align:center;color:var(--text-muted);">👆 ' + (document.documentElement.lang==='en-US'?'Add appliances before calculating':'先添加电器后再计算') + '</p>';
     return;
   }
   var __pe=document.getElementById('price'), __de=document.getElementById('days');
@@ -363,39 +368,41 @@ function calc() {
     totalCost += cost;
     return { ...a, kwh, cost };
   });
-  const dailyCostTxt = days>0 ? (totalCost/days).toFixed(2) : '不适用';
-  const dailyKwhTxt = days>0 ? (totalKwh/days).toFixed(1) : '不适用';
+  const naTxt = __en ? 'N/A' : '不适用';
+  const dailyCostTxt = days>0 ? (totalCost/days).toFixed(2) : naTxt;
+  const dailyKwhTxt = days>0 ? (totalKwh/days).toFixed(1) : naTxt;
 
   const __pcShares = __pcSharePcts(list.map(l => l.kwh), totalKwh, 0);
   const colors = ['#1D4ED8', '#065F46', '#92400E', '#B91C1C', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16', '#f97316', '#a855f7'];
 
   const __g3=`
-    <h3 style="text-align:center;margin-bottom:12px;">🧮 用电结果 (${days}天)</h3>
+    <h3 style="text-align:center;margin-bottom:12px;">${__en?'🧮 Power result ('+days+' days)':'🧮 用电结果 ('+days+'天)'}</h3>
 
     <div class="result-block">
-      <div class="result-label">总耗电</div>
+      <div class="result-label">${__en?'Total consumption':'总耗电'}</div>
       <div class="result-value">${totalKwh.toFixed(1)} kWh</div>
     </div>
     <div class="result-block">
-      <div class="result-label">总电费</div>
+      <div class="result-label">${__en?'Total cost':'总电费'}</div>
       <div class="result-value">¥ ${totalCost.toFixed(2)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">日均电费</div>
-      <div class="result-value" style="font-size:14px;">${dailyCostTxt==='不适用'?'不适用':'¥ '+dailyCostTxt}</div>
+      <div class="result-label">${__en?'Avg daily cost':'日均电费'}</div>
+      <div class="result-value" style="font-size:14px;">${dailyCostTxt===naTxt?naTxt:'¥ '+dailyCostTxt}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">日均耗电</div>
-      <div class="result-value" style="font-size:14px;">${dailyKwhTxt==='不适用'?'不适用':dailyKwhTxt+' kWh'}</div>
+      <div class="result-label">${__en?'Avg daily consumption':'日均耗电'}</div>
+      <div class="result-value" style="font-size:14px;">${dailyKwhTxt===naTxt?naTxt:dailyKwhTxt+' kWh'}</div>
     </div>
 
-    <h4 style="margin:12px 0 6px;">📊 电器分布</h4>
+    <h4 style="margin:12px 0 6px;">${__en?'📊 Appliance breakdown':'📊 电器分布'}</h4>
     ${list.map((l, i) => {
       const pct = Math.min(100, Math.max(0, __pcShares[i] || 0));
       const barPct = pct;
+      const dName = (__en && PRESETS_EN[l.name]) ? PRESETS_EN[l.name] : esc(l.name);
       return `
         <div style="font-size:11px;display:flex;justify-content:space-between;">
-          <span>${esc(l.name)} (${l.w}W × ${l.h}h)</span>
+          <span>${dName} (${l.w}W × ${l.h}h)</span>
           <span>${l.kwh.toFixed(1)} kWh · ¥${l.cost.toFixed(2)} · ${pct.toFixed(0)}%</span>
         </div>
         <div class="bar"><div class="bar-fill" style="width:${barPct}%;background:${colors[i % colors.length]};"></div></div>

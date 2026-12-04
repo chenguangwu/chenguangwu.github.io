@@ -185,10 +185,10 @@
 <script>
 var lastResult='';
 var loads=[
-  {name:'大灯（近光）',current:10},
-  {name:'空调鼓风机',current:15},
-  {name:'发动机ECU+油泵',current:8},
-  {name:'音响系统',current:5}
+  {name:'大灯（近光）',nameEn:'Headlight (low beam)',current:10},
+  {name:'空调鼓风机',nameEn:'HVAC blower',current:15},
+  {name:'发动机ECU+油泵',nameEn:'ECU + fuel pump',current:8},
+  {name:'音响系统',nameEn:'Audio system',current:5}
 ];
 function setInvalid(el,invalid){
   if(!el)return;
@@ -196,14 +196,15 @@ function setInvalid(el,invalid){
   else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}
 }
 function renderLoadList(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var box=document.getElementById('loadList');
-  if(loads.length===0){box.innerHTML='<div class="history-empty">暂无用电器</div>';return;}
-  var html='<table style="margin-top:4px;"><thead><tr><th>用电器</th><th>电流(A)</th><th>功率(W)</th><th>操作</th></tr></thead><tbody>';
+  if(loads.length===0){box.innerHTML='<div class="history-empty">'+(en?'No loads':'暂无用电器')+'</div>';return;}
+  var html='<table style="margin-top:4px;"><thead><tr><th>'+(en?'Load':'用电器')+'</th><th>'+(en?'Current (A)':'电流(A)')+'</th><th>'+(en?'Power (W)':'功率(W)')+'</th><th>'+(en?'Action':'操作')+'</th></tr></thead><tbody>';
   var voltageRaw=String((document.getElementById('voltage')||{}).value||'').trim();
   var voltage=parseFloat(voltageRaw);
   var voltageOk=voltageRaw!==''&&Number.isFinite(voltage)&&voltage>0;
   loads.forEach(function(l,i){
-    html+='<tr><td>'+ToolBox.escHtml(l.name)+'</td><td>'+l.current.toFixed(1)+'</td><td>'+(voltageOk?(l.current*voltage).toFixed(0):'—')+'</td><td><button class="btn danger" type="button" style="padding:4px 10px;font-size:12px;" onclick="removeLoad('+i+')">删除</button></td></tr>';
+    html+='<tr><td>'+ToolBox.escHtml(en?(l.nameEn||l.name):l.name)+'</td><td>'+l.current.toFixed(1)+'</td><td>'+(voltageOk?(l.current*voltage).toFixed(0):'—')+'</td><td><button class="btn danger" type="button" style="padding:4px 10px;font-size:12px;" onclick="removeLoad('+i+')">'+(en?'Delete':'删除')+'</button></td></tr>';
   });
   html+='</tbody></table>';
   const __g2=html;box.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -219,7 +220,8 @@ function addLoad(){
   nameEl.value='';curEl.value=0;
   renderLoadList();
   calc();
-  ToolBox.showToast('已添加: '+name,'success');
+  var en2=false;try{en2=TBKit.util.isEn();}catch(e){}
+  ToolBox.showToast((en2?'Added: ':'已添加: ')+name,'success');
 }
 function removeLoad(idx){
   loads.splice(idx,1);
@@ -227,6 +229,7 @@ function removeLoad(idx){
   calc();
 }
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   lastResult='';
   var altEl=document.getElementById('altCurrent'),volEl=document.getElementById('voltage'),chgEl=document.getElementById('chargeCurrent');
   var altCurrent=parseFloat(altEl.value)||0;
@@ -235,13 +238,13 @@ function calc(){
   var chargeRaw=String(chgEl.value||'').trim();
   var chargeCurrent=parseFloat(chargeRaw);
   if(voltageRaw===''||!Number.isFinite(voltage)||voltage<=0){
-    setInvalid(volEl,true);renderLoadList();var __v1V=document.getElementById('res');if(__v1V)__v1V.innerHTML='<div class="safe-sub">系统电压缺失或无效，用电器功率表暂不显示瓦数，也不生成总功率与负载结论。</div>';return;
+    setInvalid(volEl,true);renderLoadList();var __v1V=document.getElementById('res');if(__v1V)__v1V.innerHTML='<div class="safe-sub">'+(en?'System voltage missing or invalid; load power in watts is withheld, and no total-power or load conclusion is generated.':'系统电压缺失或无效，用电器功率表暂不显示瓦数，也不生成总功率与负载结论。')+'</div>';return;
   }else{setInvalid(volEl,false);}
   if(chargeRaw===''||!Number.isFinite(chargeCurrent)||chargeCurrent<0){
-    setInvalid(chgEl,true);renderLoadList();var __v1C=document.getElementById('res');if(__v1C)__v1C.innerHTML='<div class="safe-sub">电池充电电流缺失或为负值；缺失不能按 0 A 计算，负电流会虚增余量。请填写 0 或正数后再评估。</div>';return;
+    setInvalid(chgEl,true);renderLoadList();var __v1C=document.getElementById('res');if(__v1C)__v1C.innerHTML='<div class="safe-sub">'+(en?'Battery charging current missing or negative; do not treat a missing value as 0 A, and a negative current would overstate the margin. Enter 0 or a positive number before evaluating.':'电池充电电流缺失或为负值；缺失不能按 0 A 计算，负电流会虚增余量。请填写 0 或正数后再评估。')+'</div>';return;
   }else{setInvalid(chgEl,false);}
   renderLoadList();
-  if(isNaN(altCurrent)||altCurrent<=0){setInvalid(altEl,true);var __v1R=document.getElementById('res');if(__v1R)__v1R.innerHTML='';ToolBox.showToast('请输入有效的发电机额定电流（须 > 0）','error');return;}else{setInvalid(altEl,false);}
+  if(isNaN(altCurrent)||altCurrent<=0){setInvalid(altEl,true);var __v1R=document.getElementById('res');if(__v1R)__v1R.innerHTML='';ToolBox.showToast(en?'Enter a valid generator rated current (>0)':'请输入有效的发电机额定电流（须 > 0）','error');return;}else{setInvalid(altEl,false);}
   var loadCurrent=loads.reduce(function(s,l){return s+l.current;},0);
   var totalCurrent=loadCurrent+chargeCurrent;
   var loadRate=altCurrent>0?(totalCurrent/altCurrent*100):0;
@@ -250,25 +253,25 @@ function calc(){
   var altPower=altCurrent*voltage;
   var balanceStatus='';
   var balanceText='';
-  if(loadRate<60){balanceStatus='<span class="grade-tag grade-excellent">负载充足</span>';balanceText='负载充足，发电机余量充裕';}
-  else if(loadRate<=80){balanceStatus='<span class="grade-tag grade-good">正常</span>';balanceText='负载正常，系统平衡';}
-  else if(loadRate<=90){balanceStatus='<span class="grade-tag grade-pass">偏高</span>';balanceText='负载偏高，建议减少用电器';}
-  else{balanceStatus='<span class="grade-tag grade-fail">过载</span>';balanceText='严重过载，需升级发电机';}
+  if(loadRate<60){balanceStatus='<span class="grade-tag grade-excellent">'+(en?'Ample':'负载充足')+'</span>';balanceText=en?'Load ample; generator has comfortable margin':'负载充足，发电机余量充裕';}
+  else if(loadRate<=80){balanceStatus='<span class="grade-tag grade-good">'+(en?'Normal':'正常')+'</span>';balanceText=en?'Load normal; system balanced':'负载正常，系统平衡';}
+  else if(loadRate<=90){balanceStatus='<span class="grade-tag grade-pass">'+(en?'High':'偏高')+'</span>';balanceText=en?'Load high; reduce accessories':'负载偏高，建议减少用电器';}
+  else{balanceStatus='<span class="grade-tag grade-fail">'+(en?'Overload':'过载')+'</span>';balanceText=en?'Severe overload; upgrade generator':'严重过载，需升级发电机';}
   var surplus=altCurrent-totalCurrent;
   const __g3='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+loadCurrent.toFixed(1)+'</div><div class="label">用电总电流 (A)</div></div>'+
-    '<div class="data-card"><div class="num">'+totalCurrent.toFixed(1)+'</div><div class="label">含充电总电流 (A)</div></div>'+
-    '<div class="data-card"><div class="num">'+loadRate.toFixed(0)+'</div><div class="label">负载率 (%)</div></div>'+
-    '<div class="data-card"><div class="num">'+surplus.toFixed(1)+'</div><div class="label">剩余电流 (A)</div></div>'+
+    '<div class="data-card"><div class="num">'+loadCurrent.toFixed(1)+'</div><div class="label">'+(en?'Total load current (A)':'用电总电流 (A)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+totalCurrent.toFixed(1)+'</div><div class="label">'+(en?'Total incl. charge (A)':'含充电总电流 (A)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+loadRate.toFixed(0)+'</div><div class="label">'+(en?'Load rate (%)':'负载率 (%)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+surplus.toFixed(1)+'</div><div class="label">'+(en?'Residual current (A)':'剩余电流 (A)')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+(loadPower/1000).toFixed(2)+'</div><div class="label">用电功率 (kW)</div></div>'+
-    '<div class="data-card"><div class="num">'+(altPower/1000).toFixed(2)+'</div><div class="label">发电机功率 (kW)</div></div>'+
-    '<div class="data-card" style="display:flex;flex-direction:column;justify-content:center;">'+balanceStatus+'<div class="label" style="margin-top:6px;">平衡评估</div></div>'+
+    '<div class="data-card"><div class="num">'+(loadPower/1000).toFixed(2)+'</div><div class="label">'+(en?'Load power (kW)':'用电功率 (kW)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(altPower/1000).toFixed(2)+'</div><div class="label">'+(en?'Generator power (kW)':'发电机功率 (kW)')+'</div></div>'+
+    '<div class="data-card" style="display:flex;flex-direction:column;justify-content:center;">'+balanceStatus+'<div class="label" style="margin-top:6px;">'+(en?'Balance assessment':'平衡评估')+'</div></div>'+
     '</div>'+
     '<div class="progress-bar" style="margin-top:12px;"><div class="progress-fill" style="width:'+Math.min(100,loadRate)+'%;'+(loadRate>90?'background:#B91C1C;':(loadRate>80?'background:#92400E;':''))+'"></div></div>'+
-    '<p style="font-size:13px;color:var(--text-light);margin-top:4px;">负载率: '+loadRate.toFixed(1)+'%（安全线 80% / 警戒线 90%）</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  lastResult='用电总电流: '+loadCurrent.toFixed(1)+' A\n含充电总电流: '+totalCurrent.toFixed(1)+' A\n负载率: '+loadRate.toFixed(0)+'%\n剩余电流: '+surplus.toFixed(1)+' A\n用电功率: '+(loadPower/1000).toFixed(2)+' kW\n评估: '+balanceText;
+    '<p style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Load rate: ':'负载率: ')+loadRate.toFixed(1)+'%'+(en?' (safe line 80% / warning line 90%)':'（安全线 80% / 警戒线 90%）')+'</p>';document.getElementById('res').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  lastResult=(en?'Total load current: ':'用电总电流: ')+loadCurrent.toFixed(1)+' A\n'+(en?'Total incl. charge: ':'含充电总电流: ')+totalCurrent.toFixed(1)+' A\n'+(en?'Load rate: ':'负载率: ')+loadRate.toFixed(0)+'%\n'+(en?'Residual current: ':'剩余电流: ')+surplus.toFixed(1)+' A\n'+(en?'Load power: ':'用电功率: ')+(loadPower/1000).toFixed(2)+' kW\n'+(en?'Assessment: ':'评估: ')+balanceText;
   saveHistory(altCurrent,voltage,chargeCurrent,loadCurrent,loadRate,balanceText);
 }
 function copyRes(){
@@ -280,10 +283,10 @@ function resetAll(){
   document.getElementById('voltage').value=14.4;
   document.getElementById('chargeCurrent').value=10;
   loads=[
-    {name:'大灯（近光）',current:10},
-    {name:'空调鼓风机',current:15},
-    {name:'发动机ECU+油泵',current:8},
-    {name:'音响系统',current:5}
+    {name:'大灯（近光）',nameEn:'Headlight (low beam)',current:10},
+    {name:'空调鼓风机',nameEn:'HVAC blower',current:15},
+    {name:'发动机ECU+油泵',nameEn:'ECU + fuel pump',current:8},
+    {name:'音响系统',nameEn:'Audio system',current:5}
   ];
   renderLoadList();
   calc();
@@ -301,20 +304,21 @@ function saveHistory(altCurrent,voltage,chargeCurrent,loadCurrent,loadRate,balan
   }catch(e){}
 }
 function renderHistory(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var box=document.getElementById('historyBox');
   if(!box)return;
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(en?'No records':'暂无计算记录')+'</div>';return;}
     var html='';
     list.forEach(function(h,i){
       html+='<div class="history-item" onclick="restoreHistory('+i+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">发电机'+h.altCurrent+'A / 用电'+h.loadCurrent+'A / 充电'+h.chargeCurrent+'A</div>'+
-        '<div class="detail">负载率 '+h.loadRate+'% | '+ToolBox.escHtml(h.status)+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+'</div><div class="summary">'+(en?'Generator ':'发电机')+h.altCurrent+'A / '+(en?'load ':'用电')+h.loadCurrent+'A / '+(en?'charge ':'充电')+h.chargeCurrent+'A</div>'+
+        '<div class="detail">'+(en?'Load rate ':'负载率 ')+h.loadRate+'% | '+ToolBox.escHtml(h.status)+'</div></div>'+
+        '<span style="font-size:12px;color:var(--primary);">'+(en?'Restore':'恢复')+'</span></div>';
     });
     const __g5=html;box.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(en?'Failed to load records':'读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){
   try{
@@ -324,14 +328,15 @@ function restoreHistory(idx){
     document.getElementById('voltage').value=h.voltage;
     document.getElementById('chargeCurrent').value=h.chargeCurrent;
     if(Array.isArray(h.loads)){
-      loads=h.loads.map(function(l){return {name:String(l.name||'用电器'),current:Number(l.current)||0};});
+      loads=h.loads.map(function(l){return {name:String(l.name||'用电器'),nameEn:String(l.nameEn||l.name||'Load'),current:Number(l.current)||0};});
       renderLoadList();
       calc();
       ToolBox.showToast(i18nText('toast.history_restored'),'info');
     }else{
       lastResult='';
-      document.getElementById('res').innerHTML='<div class="safe-sub">该历史记录为旧版本，未保存用电器明细，无法完整恢复原负载；已恢复额定电流、电压与充电电流，请核对用电器列表后重新计算。</div>';
-      ToolBox.showToast('旧记录缺少用电器明细，未完整恢复','warning');
+      var en3=false;try{en3=TBKit.util.isEn();}catch(e){}
+      document.getElementById('res').innerHTML='<div class="safe-sub">'+(en3?'This old record has no load detail saved; the original loads cannot be fully restored. Rated current, voltage and charging current are restored; check the load list and recalculate.':'该历史记录为旧版本，未保存用电器明细，无法完整恢复原负载；已恢复额定电流、电压与充电电流，请核对用电器列表后重新计算。')+'</div>';
+      ToolBox.showToast(en3?'Old record lacks load detail; not fully restored':'旧记录缺少用电器明细，未完整恢复','warning');
     }
   }catch(e){}
 }

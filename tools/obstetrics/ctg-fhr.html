@@ -304,62 +304,68 @@ function loadAbnormal(){
   calc();
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var base=parseInt(document.getElementById('baseline').value);
   var varb=parseInt(document.getElementById('variability').value);
   var accel=document.getElementById('accel').value;
   var decel=document.getElementById('decel').value;
   var uc=parseInt(document.getElementById('contractions').value);
-  if(isNaN(base)||isNaN(varb)){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入基线心率和变异</p>';return;}
+  if(isNaN(base)||isNaN(varb)){document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter baseline rate and variability.':'请输入基线心率和变异')+'</p>';return;}
 
   // 评估各要素
   var baseEval,baseColor;
-  if(base>=110&&base<=160){baseEval='正常';baseColor='#065F46';}
-  else if((base>=100&&base<110)||(base>160&&base<=170)){baseEval='可疑';baseColor='#92400E';}
-  else{baseEval='异常';baseColor='#B91C1C';}
+  if(base>=110&&base<=160){baseEval='normal';baseColor='#065F46';}
+  else if((base>=100&&base<110)||(base>160&&base<=170)){baseEval='suspect';baseColor='#92400E';}
+  else{baseEval='abnormal';baseColor='#B91C1C';}
 
   var varEval,varColor;
-  if(varb>=5&&varb<=25){varEval='正常(中度变异)';varColor='#065F46';}
-  else if(varb<5){varEval='变异减少/缺失';varColor='#92400E';}
-  else{varEval='变异增大(>25)';varColor='#92400E';}
+  if(varb>=5&&varb<=25){varEval='normal';varColor='#065F46';}
+  else if(varb<5){varEval='reduced';varColor='#92400E';}
+  else{varEval='increased';varColor='#92400E';}
 
   var decelEval,decelColor;
-  if(decel==='none'){decelEval='无减速';decelColor='#065F46';}
-  else if(decel==='early'){decelEval='早期减速(良性)';decelColor='#065F46';}
-  else if(decel==='variable'){decelEval='变异减速(可疑)';decelColor='#92400E';}
-  else{decelEval='异常减速';decelColor='#B91C1C';}
+  if(decel==='none'){decelEval='none';decelColor='#065F46';}
+  else if(decel==='early'){decelEval='early';decelColor='#065F46';}
+  else if(decel==='variable'){decelEval='variable';decelColor='#92400E';}
+  else{decelEval='abnormal';decelColor='#B91C1C';}
 
   var ucEval,ucColor;
-  if(uc<=5){ucEval='正常';ucColor='#065F46';}
-  else if(uc<=6){ucEval='偏多';ucColor='#92400E';}
-  else{ucEval='宫缩过频(>5/10min)';ucColor='#B91C1C';}
+  if(uc<=5){ucEval='normal';ucColor='#065F46';}
+  else if(uc<=6){ucEval='many';ucColor='#92400E';}
+  else{ucEval='toofreq';ucColor='#B91C1C';}
 
   // 综合分类
   var abnCount=0,susCount=0;
-  if(baseEval==='异常')abnCount++;else if(baseEval==='可疑')susCount++;
-  if(varEval.indexOf('正常')===-1)susCount++;
-  if(decelEval.indexOf('异常')>=0)abnCount++;else if(decelEval.indexOf('可疑')>=0||decelEval.indexOf('变异减速')>=0)susCount++;
-  if(ucEval.indexOf('过频')>=0)abnCount++;else if(ucEval.indexOf('偏多')>=0)susCount++;
+  if(baseEval==='abnormal')abnCount++;else if(baseEval==='suspect')susCount++;
+  if(varEval!=='normal')susCount++;
+  if(decelEval==='abnormal')abnCount++;else if(decelEval==='variable')susCount++;
+  if(ucEval==='toofreq')abnCount++;else if(ucEval==='many')susCount++;
+
+  var baseLbl={normal:en?'Normal':'正常',suspect:en?'Suspect':'可疑',abnormal:en?'Abnormal':'异常'}[baseEval];
+  var varLbl={normal:en?'Normal (moderate variability)':'正常(中度变异)',reduced:en?'Reduced/absent variability':'变异减少/缺失',increased:en?'Increased variability (>25)':'变异增大(>25)'}[varEval];
+  var decelLbl={none:en?'No deceleration':'无减速',early:en?'Early deceleration (benign)':'早期减速(良性)',variable:en?'Variable deceleration (suspect)':'变异减速(可疑)',abnormal:en?'Abnormal deceleration':'异常减速'}[decelEval];
+  var ucLbl={normal:en?'Normal':'正常',many:en?'Frequent':'偏多',toofreq:en?'Tachysystole (>5/10 min)':'宫缩过频(>5/10min)'}[ucEval];
 
   var category,catColor,advice;
-  if(abnCount===0&&susCount===0){category='正常';catColor='#065F46';advice='CTG各项正常，胎儿宫内状况良好，可继续监护。';}
-  else if(abnCount===0&&susCount===1){category='可疑';catColor='#92400E';advice='CTG存在可疑项。建议改变体位、纠正低血压/脱水、停用缩宫素，加强监护并查找原因。30–60分钟复评。';}
-  else{category='异常';catColor='#B91C1C';advice='CTG异常！提示胎儿可能缺氧/酸中毒。立即：①改变体位 ②评估宫缩 ③阴道检查排除脐带脱垂/急产 ④备急剖宫产。若无法纠正应尽快终止妊娠。';}
+  if(abnCount===0&&susCount===0){category=en?'Normal':'正常';catColor='#065F46';advice=en?'All CTG elements normal; fetal status good; continue monitoring.':'CTG各项正常，胎儿宫内状况良好，可继续监护。';}
+  else if(abnCount===0&&susCount===1){category=en?'Suspect':'可疑';catColor='#92400E';advice=en?'A suspect element present. Change position, correct hypotension/dehydration, stop oxytocin, intensify monitoring and find cause; recheck in 30–60 min.':'CTG存在可疑项。建议改变体位、纠正低血压/脱水、停用缩宫素，加强监护并查找原因。30–60分钟复评。';}
+  else{category=en?'Abnormal':'异常';catColor='#B91C1C';advice=en?'Abnormal CTG! Possible fetal hypoxia/acidosis. Immediately: ① change position ② assess contractions ③ vaginal exam to exclude cord prolapse/precipitate labor ④ prepare emergency cesarean. If not corrected, deliver promptly.':'CTG异常！提示胎儿可能缺氧/酸中毒。立即：①改变体位 ②评估宫缩 ③阴道检查排除脐带脱垂/急产 ④备急剖宫产。若无法纠正应尽快终止妊娠。';}
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+baseColor+';">'+base+'</div><div class="lbl">基线(bpm) '+baseEval+'</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+varColor+';">'+varb+'</div><div class="lbl">变异(bpm) '+varEval+'</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+catColor+';font-size:20px;">'+category+'</div><div class="lbl">CTG分类</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+baseColor+';">'+base+'</div><div class="lbl">'+(en?'Baseline (bpm) ':'基线(bpm) ')+baseLbl+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+varColor+';">'+varb+'</div><div class="lbl">'+(en?'Variability (bpm) ':'变异(bpm) ')+varLbl+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+catColor+';font-size:20px;">'+category+'</div><div class="lbl">'+(en?'CTG category':'CTG分类')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>四要素评估</h4><ul>';
-  html+='<li>基线率：'+base+' bpm — <span style="color:'+baseColor+';">'+baseEval+'</span> (正常110–160)</li>';
-  html+='<li>基线变异：'+varb+' bpm — <span style="color:'+varColor+';">'+varEval+'</span> (正常5–25)</li>';
-  html+='<li>加速：'+(accel==='present'?'有加速(正常)':(accel==='absent'?'无加速':'延长加速'))+'</li>';
-  html+='<li>减速：<span style="color:'+decelColor+';">'+decelEval+'</span></li>';
-  html+='<li>宫缩：'+uc+'次/10min — <span style="color:'+ucColor+';">'+ucEval+'</span></li>';
+  html+='<div class="ref-card"><h4>'+(en?'Four-element assessment':'四要素评估')+'</h4><ul>';
+  html+='<li>'+(en?'Baseline: ':'基线率：')+base+' bpm — <span style="color:'+baseColor+';">'+baseLbl+'</span> '+(en?'(normal 110–160)':'(正常110–160)')+'</li>';
+  html+='<li>'+(en?'Baseline variability: ':'基线变异：')+varb+' bpm — <span style="color:'+varColor+';">'+varLbl+'</span> '+(en?'(normal 5–25)':'(正常5–25)')+'</li>';
+  html+='<li>'+(en?'Acceleration: ':'加速：')+(accel==='present'?(en?'Acceleration present (normal)':'有加速(正常)'):(accel==='absent'?(en?'No acceleration':'无加速'):(en?'Prolonged acceleration':'延长加速')))+'</li>';
+  html+='<li>'+(en?'Deceleration: ':'减速：')+'<span style="color:'+decelColor+';">'+decelLbl+'</span></li>';
+  html+='<li>'+(en?'Contractions: ':'宫缩：')+uc+(en?'/10 min':'次/10min')+' — <span style="color:'+ucColor+';">'+ucLbl+'</span></li>';
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+catColor+';color:'+catColor+';background:'+catColor+'1a;"><strong>CTG分类：'+category+'</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+catColor+';color:'+catColor+';background:'+catColor+'1a;"><strong>'+(en?'CTG category: ':'CTG分类：')+category+'</strong><br>'+advice+'</div>';
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){

@@ -845,7 +845,7 @@ const CASES = [
 },
 {
   slug: "food/syrup-brix-converter",
-  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var seg=h.slice(h.indexOf('function calculate()'));var ok=seg.indexOf(\"brixRaw === ''\")>=0&&seg.indexOf(\"baumeRaw === ''\")>=0&&seg.indexOf('maxBaume = 100 / 1.8')>=0&&seg.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='SYRSRC '+(ok?'OK':'BAD');"],
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var seg=h.slice(h.indexOf('function calculate()'));var ok=seg.indexOf(\"brixRaw === ''\")>=0&&seg.indexOf(\"baumeRaw === ''\")>=0&&seg.indexOf('maxBaume = Math.round((100 / 1.8) * 10) / 10')>=0&&seg.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='SYRSRC '+(ok?'OK':'BAD');"],
   expect: ["SYRSRC OK"],
   ref: "第9批·源码锚：Brix/波美分支按空串与有限值校验并给出模型范围，移除 parseFloat(...)||0 静默回退与越界钳制；SG/RI 既有校验保留。"
 },
@@ -1100,12 +1100,25 @@ const CASES = [
   ref: "第12批·鸡胸肉无对应菜谱（库内鸡腿/整鸡）：不谎报主料匹配，回落到鸡肉同类推荐并标明主料不同、可按需替代；输出含「未找到使用」提示且无「主料匹配」标记。"
 },
 {
+  slug: "food/recipe-generator",
+  clicks: ["var o=__recipeScaleQty('8 dried chilies',2);document.getElementById('__tbProbe').textContent='RECIPEDRIED '+(o==='16 dried chilies'?'OK':'BAD '+o);"],
+  expect: ["RECIPEDRIED OK"],
+  ref: "英文用量「8 dried chilies」两位数与单位之间夹修饰词，仍应整体缩放为「16 dried chilies」并保留空格；旧正则要求数字后直接跟单位，8 不缩放。"
+},
+{
+  slug: "food/cooking-converter",
+  afterLoad: true,
+  clicks: ["var st=function(id,v){var e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}));};st('recipeInput','1～2 个鸡蛋');st('origPeople','2');st('targetPeople','4');calcPortion();"],
+  expect: ["1–2 个 → 2–4 个"],
+  ref: "全角波浪号范围「1～2 个」应同时缩放上下限为 2–4；旧连接符集合只有半角 -/–/~/至，全角 ～ 被当成名称的一部分。"
+},
+{
   slug: "food/food-calorie-counter",
   clicks: [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===0;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calorie-counter.html','utf8');var srcOk=h.indexOf('readback mismatch')>=0&&h.indexOf('__fcRestore')>=0&&h.indexOf('__fcSnapshot')>=0;var orig=localStorage.setItem;localStorage.setItem=function(){throw new Error('QuotaExceeded');};addFood('主食类',0);localStorage.setItem=orig;var ok=srcOk&&meals.length===1;document.getElementById('__tbProbe').textContent='FCSAVE '+(ok?'OK':'BAD n='+meals.length+' src='+srcOk);"
   ],
   expect: ["FCSAVE OK"],
-  ref: "第12批·本地保存失败不谎报成功：monkey-patch setItem 抛错后 addFood 回滚内存记录（meals 仍为空），saveMeals 回读校验并返回 false；源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后仍提示添加成功，刷新即丢。"
+  ref: "第12批·本地保存失败不谎报成功：monkey-patch setItem 抛错后 addFood 保留本次记录在内存（meals 长度 1，可继续导出备份），saveMeals 回读校验并返回 false；源码含 readback mismatch/__fcSnapshot/__fcRestore。旧实现 catch 吞异常后仍提示添加成功，刷新即丢。"
 },
 {
   slug: "food/convert-ratio-seasoning",

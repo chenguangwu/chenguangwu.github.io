@@ -313,11 +313,12 @@ function selectSecret(btn){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var diameter = parseFloat(document.getElementById('diameter').value);
   var invasive = document.getElementById('invasive').value === '1';
 
   if(document.getElementById('invasive').value === '' || isNaN(diameter)){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">请填写肿瘤最大径，并选择是否侵袭。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Please fill in the maximum tumor diameter and select whether it is invasive.':'请填写肿瘤最大径，并选择是否侵袭。')+'</div>';
     return;
   }
 
@@ -327,9 +328,9 @@ function calc(){
   else sizeType = 'giant';
 
   var sizeName, sizeColor;
-  if(sizeType === 'micro'){ sizeName='微腺瘤'; sizeColor='#4caf50'; }
-  else if(sizeType === 'macro'){ sizeName='大腺瘤'; sizeColor='#92400E'; }
-  else { sizeName='巨大腺瘤'; sizeColor='#f44336'; }
+  if(sizeType === 'micro'){ sizeName=en?'Microadenoma':'微腺瘤'; sizeColor='#4caf50'; }
+  else if(sizeType === 'macro'){ sizeName=en?'Macroadenoma':'大腺瘤'; sizeColor='#92400E'; }
+  else { sizeName=en?'Giant adenoma':'巨大腺瘤'; sizeColor='#f44336'; }
 
   // Secretory type info
   var secretInfo = {
@@ -340,48 +341,56 @@ function calc(){
     tsh: {name:'TSH瘤', hormone:'TSH', symptoms:'中枢性甲亢（TSH升高+T3/T4升高）', treatment:'手术+药物', medNote:'首选手术；术前用生长抑素类似物控制甲亢'},
     gonad: {name:'促性腺激素瘤', hormone:'FSH/LH', symptoms:'多无内分泌症状，因压迫发现；可有性功能减退', treatment:'手术/随访', medNote:'有压迫症状手术；无症状随访'}
   };
-  var s = secretInfo[secretType];
+  var secretInfoEn = {
+    nf: {name:'Non-functioning adenoma', hormone:'None', symptoms:'Headache, visual field defects, hypopituitarism', treatment:'Surgery (with compression) / follow-up (asymptomatic)', medNote:'No first-line drug; surgery for compressive symptoms.'},
+    prolactin: {name:'Prolactinoma', hormone:'PRL', symptoms:'Females: amenorrhea-galactorrhea syndrome; males: hypogonadism, infertility', treatment:'First-line medication (dopamine agonist)', medNote:'Bromocriptine/cabergoline: drug-sensitive → long-term medication; resistant/large adenoma with compression → surgery.'},
+    gh: {name:'GH-secreting adenoma', hormone:'GH', symptoms:'Acromegaly/gigantism, facial changes, joint pain, cardiovascular complications', treatment:'Surgery + medication/radiotherapy', medNote:'Transsphenoidal surgery first; residual disease → somatostatin analog (octreotide/lanreotide) or pegvisomant.'},
+    acth: {name:'ACTH-secreting adenoma', hormone:'ACTH', symptoms:'Cushing disease (centripetal obesity, moon face, striae, hypertension, diabetes)', treatment:'Surgery first', medNote:'Transsphenoidal surgery first; residual → radiotherapy/adrenalectomy; drugs: ketoconazole/metyrapone.'},
+    tsh: {name:'TSH-secreting adenoma', hormone:'TSH', symptoms:'Central hyperthyroidism (elevated TSH + elevated T3/T4)', treatment:'Surgery + medication', medNote:'Surgery first; preoperative somatostatin analog to control hyperthyroidism.'},
+    gonad: {name:'Gonadotropin-secreting adenoma', hormone:'FSH/LH', symptoms:'Usually no endocrine symptoms; found by compression; may have hypogonadism', treatment:'Surgery/follow-up', medNote:'Surgery for compressive symptoms; follow up if asymptomatic.'}
+  };
+  var s = en ? secretInfoEn[secretType] : secretInfo[secretType];
 
   // Risk assessment
   var riskLevel, riskColor, followUp;
   if(sizeType === 'micro' && !invasive && secretType !== 'acth'){
-    riskLevel = '低风险'; riskColor = '#4caf50';
-    followUp = 'MRI随访：术后3-6月，之后每年1次。激素评估每年1次。';
+    riskLevel = en?'Low risk':'低风险'; riskColor = '#4caf50';
+    followUp = en?'MRI follow-up: 3–6 months post-op, then once yearly. Hormone assessment once yearly.':'MRI随访：术后3-6月，之后每年1次。激素评估每年1次。';
   } else if(sizeType === 'macro' && !invasive){
-    riskLevel = '中风险'; riskColor = '#92400E';
-    followUp = 'MRI随访：术后3月，之后每6-12月。长期垂体功能评估。视野检查定期复查。';
+    riskLevel = en?'Moderate risk':'中风险'; riskColor = '#92400E';
+    followUp = en?'MRI follow-up: 3 months post-op, then every 6–12 months. Long-term pituitary function assessment; regular visual field review.':'MRI随访：术后3月，之后每6-12月。长期垂体功能评估。视野检查定期复查。';
   } else if(sizeType === 'giant' || invasive){
-    riskLevel = '高风险'; riskColor = '#f44336';
-    followUp = 'MRI密切随访：术后3月，之后每6月。Knosp 3-4级全切困难，需辅助放疗。终身垂体功能监测。';
+    riskLevel = en?'High risk':'高风险'; riskColor = '#f44336';
+    followUp = en?'Close MRI follow-up: 3 months post-op, then every 6 months. Knosp grade 3–4; gross total resection difficult, adjuvant radiotherapy needed. Lifelong pituitary function monitoring.':'MRI密切随访：术后3月，之后每6月。Knosp 3-4级全切困难，需辅助放疗。终身垂体功能监测。';
   } else {
-    riskLevel = '中风险'; riskColor = '#92400E';
-    followUp = '术后3-6月MRI，之后每年随访。';
+    riskLevel = en?'Moderate risk':'中风险'; riskColor = '#92400E';
+    followUp = en?'MRI at 3–6 months post-op, then annual follow-up.':'术后3-6月MRI，之后每年随访。';
   }
 
   // Visual impairment risk
-  var visualRisk = (sizeType === 'macro' || sizeType === 'giant') ? '有视力视野受压风险，建议术前/定期视野检查' : '低';
+  var visualRisk = (sizeType === 'macro' || sizeType === 'giant') ? (en?'Risk of visual field compression; preoperative/periodic visual field exam advised.':'有视力视野受压风险，建议术前/定期视野检查') : (en?'Low':'低');
 
   const __g1='<div class="diag-box" style="background:'+riskColor+'1a;border:1px solid '+riskColor+'55;">' +
       '<div style="font-size:18px;color:var(--text-muted);">'+sizeName+' · '+s.name+'</div>' +
-      '<div style="font-size:14px;color:var(--text-light);margin-top:6px;">最大径 '+diameter.toFixed(1)+'mm'+(invasive?' · 侵袭性(Knosp 3-4)':' · 非侵袭性')+'</div>' +
+      '<div style="font-size:14px;color:var(--text-light);margin-top:6px;">'+(en?'Max diameter ':'最大径 ')+diameter.toFixed(1)+'mm'+(invasive?(en?' · Invasive (Knosp 3-4)':' · 侵袭性(Knosp 3-4)'):(en?' · Non-invasive':' · 非侵袭性'))+'</div>' +
       '<div style="font-size:20px;font-weight:700;margin-top:8px;color:'+riskColor+';">'+riskLevel+'</div>' +
     '</div>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val" style="color:'+sizeColor+';font-size:16px;">'+sizeName+'</div><div class="lbl">大小分型</div></div>' +
-      '<div class="stat-card"><div class="val" style="font-size:16px;">'+s.name+'</div><div class="lbl">分泌分型</div></div>' +
-      '<div class="stat-card"><div class="val" style="font-size:16px;color:'+(invasive?'#f44336':'#4caf50')+';">'+(invasive?'侵袭性':'非侵袭')+'</div><div class="lbl">侵袭性</div></div>' +
+      '<div class="stat-card"><div class="val" style="color:'+sizeColor+';font-size:16px;">'+sizeName+'</div><div class="lbl">'+(en?'Size classification':'大小分型')+'</div></div>' +
+      '<div class="stat-card"><div class="val" style="font-size:16px;">'+s.name+'</div><div class="lbl">'+(en?'Secretory type':'分泌分型')+'</div></div>' +
+      '<div class="stat-card"><div class="val" style="font-size:16px;color:'+(invasive?'#f44336':'#4caf50')+';">'+(invasive?(en?'Invasive':'侵袭性'):(en?'Non-invasive':'非侵袭'))+'</div><div class="lbl">'+(en?'Invasiveness':'侵袭性')+'</div></div>' +
     '</div>' +
     '<div class="info-box">' +
-      '<strong>分泌激素：</strong>'+s.hormone+'<br>' +
-      '<strong>临床表现：</strong>'+s.symptoms+'<br>' +
-      '<strong>视觉风险：</strong>'+visualRisk+
+      '<strong>'+(en?'Secreted hormone: ':'分泌激素：')+'</strong>'+s.hormone+'<br>' +
+      '<strong>'+(en?'Clinical features: ':'临床表现：')+'</strong>'+s.symptoms+'<br>' +
+      '<strong>'+(en?'Visual risk: ':'视觉风险：')+'</strong>'+visualRisk+
     '</div>' +
     '<div class="info-box" style="background:rgba(59,130,246,0.08);border-color:rgba(59,130,246,0.25);color:#1D4ED8;">' +
-      '<strong>治疗策略：</strong>'+s.treatment+'<br>' +
-      '<strong>用药/手术：</strong>'+s.medNote+
+      '<strong>'+(en?'Treatment strategy: ':'治疗策略：')+'</strong>'+s.treatment+'<br>' +
+      '<strong>'+(en?'Medication/surgery: ':'用药/手术：')+'</strong>'+s.medNote+
     '</div>' +
     '<div class="info-box" style="background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.25);color:var(--success);">' +
-      '<strong>随访方案：</strong>'+followUp+
+      '<strong>'+(en?'Follow-up plan: ':'随访方案：')+'</strong>'+followUp+
     '</div>';document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

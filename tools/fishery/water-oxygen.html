@@ -284,11 +284,11 @@ function getState(doVal, satRate){
   return 'normal';
 }
 
-function getStateText(s){
-  return s === 'danger' ? '🔴 危险：鱼类浮头甚至死亡' :
-         s === 'low' ? '🟡 偏低：需开启增氧机' :
-         s === 'normal' ? '🟢 正常：适宜养殖' :
-         '🔵 过饱和：注意气泡病';
+function getStateText(s, en){
+  return s === 'danger' ? (en?'🔴 Danger: fish may gasp or die':'🔴 危险：鱼类浮头甚至死亡') :
+         s === 'low' ? (en?'🟡 Low: turn on aerator':'🟡 偏低：需开启增氧机') :
+         s === 'normal' ? (en?'🟢 Normal: suitable for culture':'🟢 正常：适宜养殖') :
+         (en?'🔵 Supersaturated: watch for gas bubble disease':'🔵 过饱和：注意气泡病');
 }
 
 function interpolateDO(temp, sal){
@@ -321,12 +321,13 @@ function interpolateDO(temp, sal){
 let lastResult = '';
 
 function lookup(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
 lastResult='';
 // NUMCLR2：全部数值/日期输入为空时不输出 0 与结论
 var __rawReq=['temp','sal','measured'];
-if(__rawReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__rawReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter the required input parameters before calculating.':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
 var __ni=Array.prototype.slice.call(document.querySelectorAll('input[type=number],input[type=date]'));
-if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter the required input parameters before calculating.':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
 
   const tempRaw=document.getElementById('temp').value.trim();
   const salRaw=document.getElementById('sal').value.trim();
@@ -335,22 +336,29 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   function invalidate(msg){ lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+msg+'</p>'; ToolBox.showToast(i18nText('toast.msg721'),'error'); return; }
   if(tempRaw===''||!isFinite(temp)||temp<0||temp>35){ invalidate(i18nText('toast.msg470')); return; }
   if(salRaw===''||!isFinite(sal)||sal<0||sal>35){ invalidate(i18nText('toast.msg518')); return; }
-  if(measuredRaw===''||!isFinite(measured)||measured<0){ invalidate('实测溶氧须为不小于 0 的有效数值。'); return; }
+  if(measuredRaw===''||!isFinite(measured)||measured<0){ invalidate(en?'Measured DO must be a valid number ≥ 0.':'实测溶氧须为不小于 0 的有效数值。'); return; }
 
   const satDO = interpolateDO(temp, sal);
   const satRate = satDO > 0 ? (measured / satDO * 100) : 0;
   const state = getState(measured, satRate);
-  const stateText = getStateText(state);
+  const stateText = getStateText(state, en);
   const stateClass = 'warn-' + state;
 
-  lastResult = `水中溶氧查询结果
+  lastResult = (en?`Water DO query result
+====================
+Water temp: ${temp} °C
+Salinity: ${sal} ‰
+Saturation DO: ${satDO.toFixed(2)} mg/L
+Measured DO: ${measured.toFixed(2)} mg/L
+Saturation: ${satRate.toFixed(1)}%
+Status: ${stateText}`:`水中溶氧查询结果
 ====================
 水温：${temp} ℃
 盐度：${sal} ‰
 饱和溶氧：${satDO.toFixed(2)} mg/L
 实测溶氧：${measured.toFixed(2)} mg/L
 饱和度：${satRate.toFixed(1)}%
-状态：${stateText}`;
+状态：${stateText}`);
 
   const __h0=`
     <div class="warn-box ${stateClass}">
@@ -358,15 +366,15 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
       <div style="font-size:13px;margin-top:4px;">${stateText}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${satDO.toFixed(2)}</div><div class="lbl">饱和溶氧(mg/L)</div></div>
-      <div class="stat-card"><div class="val">${satRate.toFixed(1)}%</div><div class="lbl">溶氧饱和度</div></div>
-      <div class="stat-card"><div class="val">${temp}℃</div><div class="lbl">水温</div></div>
-      <div class="stat-card"><div class="val">${sal}‰</div><div class="lbl">盐度</div></div>
+      <div class="stat-card"><div class="val">${satDO.toFixed(2)}</div><div class="lbl">${en?'Saturation DO (mg/L)':'饱和溶氧(mg/L)'}</div></div>
+      <div class="stat-card"><div class="val">${satRate.toFixed(1)}%</div><div class="lbl">${en?'DO saturation':'溶氧饱和度'}</div></div>
+      <div class="stat-card"><div class="val">${temp}℃</div><div class="lbl">${en?'Water temp':'水温'}</div></div>
+      <div class="stat-card"><div class="val">${sal}‰</div><div class="lbl">${en?'Salinity':'盐度'}</div></div>
     </div>
-    <div class="step-line">温度 ${temp}℃、盐度 ${sal}‰ 条件下，理论饱和溶氧为 <strong>${satDO.toFixed(2)} mg/L</strong></div>
-    <div class="step-line">实测溶氧 ${measured.toFixed(2)} mg/L，饱和度 ${satRate.toFixed(1)}%</div>
+    <div class="step-line">${en?'At temp ':'温度 '}${temp}℃、${en?'salinity ':'盐度 '}${sal}‰${en?', theoretical saturation DO is ':' 条件下，理论饱和溶氧为 '}<strong>${satDO.toFixed(2)} mg/L</strong></div>
+    <div class="step-line">${en?'Measured DO ':'实测溶氧 '}${measured.toFixed(2)} mg/L${en?', saturation ':'，饱和度 '}${satRate.toFixed(1)}%</div>
     <div class="step-line">${stateText}</div>
-  `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+  `;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
 }
 
 function copyResult(){

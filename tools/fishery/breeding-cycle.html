@@ -279,8 +279,9 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __gEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __TPL=__gEn?'Please fill in "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__gEn?'<p style="color:var(--danger)">⚠ "%s" is the denominator in this calculation and cannot be 0.</p>':"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['initSize', 'targetSize'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -322,7 +323,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __gEn?'<p style="color:var(--danger)">⚠ Inputs cannot all be 0: at least one non-zero value is needed, otherwise the calculation is meaningless.</p>':"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -335,12 +336,12 @@ const STORAGE_KEY = 'fishery_breeding_plans';
 
 // 鱼种参数: [默认初始规格, 默认目标规格, 最适温度日增长率(%), 培育阶段占比, 收获阶段占比]
 const SPECIES_DATA = {
-  grass:   { name:'草鱼',         init:50,  target:1500, growth:2.5, fryDays:14 },
-  carp:    { name:'鲤鱼',         init:50,  target:1000, growth:2.2, fryDays:14 },
-  crucian: { name:'鲫鱼',         init:20,  target:300,  growth:1.8, fryDays:12 },
-  tilapia: { name:'罗非鱼',       init:30,  target:600,  growth:2.8, fryDays:10 },
-  bass:    { name:'鲈鱼',         init:50,  target:600,  growth:2.4, fryDays:14 },
-  shrimp:  { name:'南美白对虾',   init:0.5, target:15,   growth:5.0, fryDays:5 },
+  grass:   { name:'草鱼',         nameEn:'Grass Carp',         init:50,  target:1500, growth:2.5, fryDays:14 },
+  carp:    { name:'鲤鱼',         nameEn:'Common Carp',        init:50,  target:1000, growth:2.2, fryDays:14 },
+  crucian: { name:'鲫鱼',         nameEn:'Crucian Carp',       init:20,  target:300,  growth:1.8, fryDays:12 },
+  tilapia: { name:'罗非鱼',       nameEn:'Tilapia',            init:30,  target:600,  growth:2.8, fryDays:10 },
+  bass:    { name:'鲈鱼',         nameEn:'Largemouth Bass',    init:50,  target:600,  growth:2.4, fryDays:14 },
+  shrimp:  { name:'南美白对虾',   nameEn:'Pacific White Shrimp', init:0.5, target:15,   growth:5.0, fryDays:5 },
 };
 
 const TEMP_FACTOR = { low:0.5, opt:1.0, high:0.85 };
@@ -373,17 +374,19 @@ function addDays(date, days){
 }
 
 function calc(){
-    var __ig=__tbInputGuard(['stockDate', 'initSize', 'targetSize', 'projName'],["放苗日期", "初始规格(g/尾)", "目标上市规格(g/尾)", "项目名称(可选)"]);if(__ig){lastResult='';const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+    var __ig=__tbInputGuard(['stockDate', 'initSize', 'targetSize', 'projName'],[en?"Stocking date":"放苗日期", en?"Initial size (g/fish)":"初始规格(g/尾)", en?"Target market size (g/fish)":"目标上市规格(g/尾)", en?"Project name (optional)":"项目名称(可选)"]);if(__ig){lastResult='';const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const sp = document.getElementById('species').value;
   const d = SPECIES_DATA[sp];
+  const sName = en ? d.nameEn : d.name;
   const dateStr = document.getElementById('stockDate').value;
   const initSize = num('initSize');
   const targetSize = num('targetSize');
   const tempRange = document.getElementById('tempRange').value;
 
-  if (!dateStr) { ToolBox.showToast(i18nText('toast.msg939'), 'error'); lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写放苗日期后再计算。</p>'; return; }
-  if (!(initSize > 0)) { ToolBox.showToast(i18nText('toast.msg084'), 'error'); lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 初始规格须为大于 0 的数值。</p>'; return; }
-  if (!(targetSize > 0) || targetSize <= initSize) { ToolBox.showToast(i18nText('toast.msg522'), 'error'); lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 目标规格须大于 0 且大于初始规格。</p>'; return; }
+  if (!dateStr) { ToolBox.showToast(i18nText('toast.msg939'), 'error'); lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter the stocking date before calculating.':'请填写放苗日期后再计算。')+'</p>'; return; }
+  if (!(initSize > 0)) { ToolBox.showToast(i18nText('toast.msg084'), 'error'); lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Initial size must be a value greater than 0.':'初始规格须为大于 0 的数值。')+'</p>'; return; }
+  if (!(targetSize > 0) || targetSize <= initSize) { ToolBox.showToast(i18nText('toast.msg522'), 'error'); lastResult=''; document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Target size must be greater than 0 and larger than initial size.':'目标规格须大于 0 且大于初始规格。')+'</p>'; return; }
 
   const stockDate = parseLocalDate(dateStr);
   const factor = TEMP_FACTOR[tempRange];
@@ -410,21 +413,39 @@ const sp = document.getElementById('species').value;
   const growoutSize = initSize * Math.pow(1 + dailyRate, fryDays + nurseryDays + growoutDays);
 
   const phases = [
-    { name:'放苗期', start:stockDate, end:fryEnd, days:fryDays,
-      tip:`适应新环境，${d.name}苗种入池前需药浴消毒。保持水深 1-1.5m，溶氧 ≥5mg/L，水温稳定。投喂高蛋白开口料。` },
-    { name:'培育期', start:fryEnd, end:nurseryEnd, days:nurseryDays,
-      tip:`规格至约 ${nurserySize.toFixed(0)}g。驯化摄食，加强水质管理，注意分塘防密度过大。饲料蛋白 30-35%。` },
-    { name:'养成期', start:nurseryEnd, end:growoutEnd, days:growoutDays,
-      tip:`规格至约 ${growoutSize.toFixed(0)}g。投喂量达最大，注意增氧，每周换水 1/3。饲料蛋白 28-32%。` },
-    { name:'收获期', start:growoutEnd, end:harvestEnd, days:harvestDays,
-      tip:`临近上市规格 ${targetSize}g。停料 1-2 天后起捕，注意运输前暂养清肠。` }
+    { name:'放苗期', nameEn:'Fry stage', start:stockDate, end:fryEnd, days:fryDays,
+      tip:`适应新环境，${d.name}苗种入池前需药浴消毒。保持水深 1-1.5m，溶氧 ≥5mg/L，水温稳定。投喂高蛋白开口料。`,
+      tipEn:`Adapt to the new environment; disinfect ${sName} fry before stocking. Keep depth 1–1.5 m, DO ≥5 mg/L, stable temperature. Feed high-protein starter feed.` },
+    { name:'培育期', nameEn:'Nursery stage', start:fryEnd, end:nurseryEnd, days:nurseryDays,
+      tip:`规格至约 ${nurserySize.toFixed(0)}g。驯化摄食，加强水质管理，注意分塘防密度过大。饲料蛋白 30-35%。`,
+      tipEn:`Grows to about ${nurserySize.toFixed(0)} g. Acclimate to feeding, strengthen water quality management, watch stocking density and split ponds if needed. Feed protein 30–35%.` },
+    { name:'养成期', nameEn:'Growout stage', start:nurseryEnd, end:growoutEnd, days:growoutDays,
+      tip:`规格至约 ${growoutSize.toFixed(0)}g。投喂量达最大，注意增氧，每周换水 1/3。饲料蛋白 28-32%。`,
+      tipEn:`Grows to about ${growoutSize.toFixed(0)} g. Feeding reaches maximum; watch aeration, change one-third of water weekly. Feed protein 28–32%.` },
+    { name:'收获期', nameEn:'Harvest stage', start:growoutEnd, end:harvestEnd, days:harvestDays,
+      tip:`临近上市规格 ${targetSize}g。停料 1-2 天后起捕，注意运输前暂养清肠。`,
+      tipEn:`Near market size ${targetSize} g. Stop feeding 1–2 days before harvest; keep fish offgut before transport.` }
   ];
 
-  lastResult = `养殖周期方案 - ${d.name}
+  const tempLabel = tempRange==='low' ? (en?'Cold':'低温') : tempRange==='opt' ? (en?'Optimal':'最适') : (en?'Warm':'高温');
+  lastResult = (en?`Breeding cycle plan - ${sName}
+====================
+Stocking date: ${fmtDate(stockDate)}
+Initial size: ${initSize} g → Target size: ${targetSize} g
+Water condition: ${tempLabel}, daily growth rate ${(dailyRate*100).toFixed(2)}%
+Estimated total cycle: ${Math.round(totalDays)} days
+
+Phase schedule:
+1. Fry stage (${Math.round(fryDays)} d): ${fmtDate(stockDate)} → ${fmtDate(fryEnd)}
+2. Nursery stage (${Math.round(nurseryDays)} d): ${fmtDate(fryEnd)} → ${fmtDate(nurseryEnd)}
+3. Growout stage (${Math.round(growoutDays)} d): ${fmtDate(nurseryEnd)} → ${fmtDate(growoutEnd)}
+4. Harvest stage (${Math.round(harvestDays)} d): ${fmtDate(growoutEnd)} → ${fmtDate(harvestEnd)}
+
+Estimated harvest date: ${fmtDate(harvestEnd)}`:`养殖周期方案 - ${d.name}
 ====================
 放苗日期：${fmtDate(stockDate)}
 初始规格：${initSize} g → 目标规格：${targetSize} g
-水温条件：${tempRange==='low'?'低温':tempRange==='opt'?'最适':'高温'}，日增长率 ${(dailyRate*100).toFixed(2)}%
+水温条件：${tempLabel}，日增长率 ${(dailyRate*100).toFixed(2)}%
 预计总周期：${Math.round(totalDays)} 天
 
 阶段安排：
@@ -433,23 +454,23 @@ const sp = document.getElementById('species').value;
 3. 养成期 (${Math.round(growoutDays)} 天)：${fmtDate(nurseryEnd)} → ${fmtDate(growoutEnd)}
 4. 收获期 (${Math.round(harvestDays)} 天)：${fmtDate(growoutEnd)} → ${fmtDate(harvestEnd)}
 
-预计上市日期：${fmtDate(harvestEnd)}`;
+预计上市日期：${fmtDate(harvestEnd)}`);
 
   let html = `
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${Math.round(totalDays)}</div><div class="lbl">总周期(天)</div></div>
-      <div class="stat-card"><div class="val">${fmtDate(harvestEnd)}</div><div class="lbl">预计上市日期</div></div>
-      <div class="stat-card"><div class="val">${(dailyRate*100).toFixed(2)}%</div><div class="lbl">日增长率</div></div>
-      <div class="stat-card"><div class="val">${d.name}</div><div class="lbl">养殖品种</div></div>
+      <div class="stat-card"><div class="val">${Math.round(totalDays)}</div><div class="lbl">${en?'Total cycle (days)':'总周期(天)'}</div></div>
+      <div class="stat-card"><div class="val">${fmtDate(harvestEnd)}</div><div class="lbl">${en?'Estimated harvest date':'预计上市日期'}</div></div>
+      <div class="stat-card"><div class="val">${(dailyRate*100).toFixed(2)}%</div><div class="lbl">${en?'Daily growth rate':'日增长率'}</div></div>
+      <div class="stat-card"><div class="val">${sName}</div><div class="lbl">${en?'Species':'养殖品种'}</div></div>
     </div>
     <div class="phase">
   `;
   phases.forEach(p => {
     html += `<div class="phase-card">
-      <div class="ph-title">${p.name} · ${Math.round(p.days)}天</div>
+      <div class="ph-title">${en?p.nameEn:p.name} · ${Math.round(p.days)}${en?' d':'天'}</div>
       <div class="ph-date">${fmtDate(p.start)} → ${fmtDate(p.end)}</div>
-      <div class="ph-days">${fmtDate(p.end)} 结束</div>
-      <div class="ph-tip">💡 ${p.tip}</div>
+      <div class="ph-days">${en?'Ends ':'结束 '}${fmtDate(p.end)}</div>
+      <div class="ph-tip">💡 ${en?p.tipEn:p.tip}</div>
     </div>`;
   });
   html += '</div>';
@@ -468,12 +489,14 @@ function loadHistory(){
 
 function saveHistory(){
   if (!lastResult) { ToolBox.showToast(i18nText(), 'warning'); return; }
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const list = loadHistory();
   const sp = document.getElementById('species').value;
-  const projName = document.getElementById('projName').value || `${SPECIES_DATA[sp].name}-${list.length+1}`;
+  const projName = document.getElementById('projName').value || `${en?SPECIES_DATA[sp].nameEn:SPECIES_DATA[sp].name}-${list.length+1}`;
   list.unshift({
     name: projName,
     species: SPECIES_DATA[sp].name,
+    speciesEn: SPECIES_DATA[sp].nameEn,
     time: new Date().toLocaleString('zh-CN'),
     summary: lastResult.split('\n').slice(0,8).join('\n')
   });
@@ -484,16 +507,17 @@ function saveHistory(){
 }
 
 function renderHistory(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const list = loadHistory();
   const el = document.getElementById('historyList');
   if (list.length === 0) {
-    el.innerHTML='<p style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">暂无保存的方案</p>';
+    el.innerHTML='<p style="font-size:12px;color:var(--text-muted);text-align:center;padding:12px;">'+(en?'No saved plans yet.':'暂无保存的方案')+'</p>';
     return;
   }
   const __g4=list.map((h, i) =>
     `<div class="history-item">
-      <span><strong>${ToolBox.escHtml(h.name)}</strong> · ${ToolBox.escHtml(h.species)} · <span style="color:var(--text-muted);">${h.time}</span></span>
-      <span class="del" onclick="delHistory(${i})">删除</span>
+      <span><strong>${ToolBox.escHtml(h.name)}</strong> · ${ToolBox.escHtml(en?(h.speciesEn||h.species):h.species)} · <span style="color:var(--text-muted);">${h.time}</span></span>
+      <span class="del" onclick="delHistory(${i})">${en?'Delete':'删除'}</span>
     </div>`
   ).join('');el.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

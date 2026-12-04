@@ -351,6 +351,8 @@ var maltTypes = [
   { name: '大米', ppg: 37 },
   { name: '自定义', ppg: 0 }
 ];
+var maltTypes_EN = ['Pale malt','Munich malt','Vienna malt','Crystal malt','Chocolate malt','Black malt','Wheat malt','Oat flakes','Corn flakes','Rice','Custom'];
+function __beEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 
 var malts = [
   { type: 0, weight: 4 },
@@ -361,26 +363,29 @@ var maltId = 0;
 var __beerLast = null;
 
 function renderMalts() {
+  var en=__beEn();
   var container = document.getElementById('malt-list');
   var html = '';
   malts.forEach(function(m, idx) {
     html += '<div class="malt-row">';
     html += '<select id="malt-type-' + idx + '" onchange="updateMaltType(' + idx + ')">';
     maltTypes.forEach(function(t, ti) {
-      html += '<option value="' + ti + '"' + (m.type === ti ? ' selected' : '') + '>' + t.name + (t.ppg > 0 ? ' (' + t.ppg + ' PPG)' : '') + '</option>';
+      html += '<option value="' + ti + '"' + (m.type === ti ? ' selected' : '') + '>' + (en?maltTypes_EN[ti]:t.name) + (t.ppg > 0 ? ' (' + t.ppg + ' PPG)' : '') + '</option>';
     });
     html += '</select>';
     html += '<input type="number" id="malt-wt-' + idx + '" value="' + m.weight + '" min="0" step="0.1" placeholder="kg" oninput="updateMaltWeight(' + idx + ')" aria-label="kg">';
     html += '<span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">kg</span>';
     if (malts.length > 1) {
-      html += '<button type="button" class="btn danger" style="padding:6px 10px;" onclick="removeMalt(' + idx + ')" aria-label="删除">✕</button>';
+      html += '<button type="button" class="btn danger" style="padding:6px 10px;" onclick="removeMalt(' + idx + ')" aria-label="'+(en?'Remove':'删除')+'">✕</button>';
     }
     html += '</div>';
     // 自定义PPG输入框
     if (maltTypes[m.type].ppg === 0) {
-      var __ppgDisp=(m.ppgRaw!=null&&m.ppgRaw!=='')?m.ppgRaw:(m.ppg||35);
+      // 已存在的 ppgRaw 即使为空也按空回显；只有新行（undefined）才显示默认 35
+      var __ppgDisp=(m.ppgRaw!==undefined)?m.ppgRaw:(m.ppg||35);
+      var __ppgPh=(m.ppg||35);
       html += '<div class="input-row" style="margin-top:-4px;margin-bottom:8px;"><label style="min-width:auto;font-size:12px;">PPG</label>';
-      html += '<input type="number" id="malt-ppg-' + idx + '" value="' + __ppgDisp + '" min="0" step="1" oninput="updateCustomPPG(' + idx + ')" placeholder="如 ' + __ppgDisp + '">';
+      html += '<input type="number" id="malt-ppg-' + idx + '" value="' + __ppgDisp + '" min="0" step="1" oninput="updateCustomPPG(' + idx + ')" placeholder="' + (en?'e.g. ':'如 ') + __ppgPh + '" aria-label="' + (en?'e.g. ':'如 ') + __ppgPh + '">';
       html += '</div>';
     }
   });
@@ -429,22 +434,23 @@ function updateCustomPPG(idx) {
 }
 
 function calc() {
+  var en=__beEn();
   __beerLast = null;
   var waterRaw = document.getElementById('water').value.trim();
   var water = parseFloat(waterRaw);
   if (waterRaw === '' || !isFinite(water) || water <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的水量（L）</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter a valid water volume (L)':'请输入有效的水量（L）')+'</p>';
     return;
   }
 
   var effRaw = document.getElementById('efficiency').value.trim();
   var eff = parseFloat(effRaw);
   if (effRaw === '' || !isFinite(eff)) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写糖化效率（%）</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter mash efficiency (%)':'请填写糖化效率（%）')+'</p>';
     return;
   }
   if (eff < 30 || eff > 100) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">糖化效率须在 30–100% 之间</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Mash efficiency must be between 30–100%':'糖化效率须在 30–100% 之间')+'</p>';
     return;
   }
   eff = eff / 100;
@@ -452,11 +458,11 @@ function calc() {
   var attRaw = document.getElementById('attenuation').value.trim();
   var atten = parseFloat(attRaw);
   if (attRaw === '' || !isFinite(atten)) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写预计发酵度（%）</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter expected attenuation (%)':'请填写预计发酵度（%）')+'</p>';
     return;
   }
   if (atten < 50 || atten > 95) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">预计发酵度须在 50–95% 之间</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Expected attenuation must be between 50–95%':'预计发酵度须在 50–95% 之间')+'</p>';
     return;
   }
   atten = atten / 100;
@@ -468,7 +474,7 @@ function calc() {
     var wtRaw = (m.wtRaw != null) ? m.wtRaw : String(m.weight);
     var wt = parseFloat(wtRaw);
     if (wtRaw === '' || !isFinite(wt) || wt < 0) {
-      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">第 ' + (idx + 1) + ' 行麦芽用量须为非负数字（kg）</p>';
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Malt amount in row '+(idx + 1)+' must be a non-negative number (kg)':'第 ' + (idx + 1) + ' 行麦芽用量须为非负数字（kg）')+'</p>';
       return;
     }
     var ppg = maltTypes[m.type].ppg;
@@ -476,7 +482,7 @@ function calc() {
       var pr = (m.ppgRaw != null) ? m.ppgRaw : String(m.ppg == null ? '' : m.ppg);
       var cp = parseFloat(pr);
       if (pr === '' || !isFinite(cp) || cp < 0) {
-        document.getElementById('result').innerHTML = '<p style="color:var(--danger);">第 ' + (idx + 1) + ' 行自定义 PPG 须为非负数字</p>';
+        document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Custom PPG in row '+(idx + 1)+' must be a non-negative number':'第 ' + (idx + 1) + ' 行自定义 PPG 须为非负数字')+'</p>';
         return;
       }
       m.ppg = cp;
@@ -487,6 +493,7 @@ function calc() {
     if (wt > 0) {
       details.push({
         name: maltTypes[m.type].name,
+        ti: m.type,
         weight: wt,
         ppg: ppg,
         points: pts
@@ -512,33 +519,33 @@ function calc() {
   __beerLast = { details: details.slice(), totalPoints: totalPoints, water: water, effPct: eff * 100, attenPct: atten * 100, og: og, fg: fg, abv: abv, plato: plato };
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + og.toFixed(3) + '</div><div class="lbl">原麦汁浓度 (OG)</div></div>';
-  html += '<div class="stat-card"><div class="val">' + fg.toFixed(3) + '</div><div class="lbl">最终浓度 (FG)</div></div>';
-  html += '<div class="stat-card"><div class="val">' + abv.toFixed(1) + '%</div><div class="lbl">酒精度 (ABV)</div></div>';
-  html += '<div class="stat-card"><div class="val">' + plato.toFixed(1) + '°P</div><div class="lbl">柏拉图度</div></div>';
+  html += '<div class="stat-card"><div class="val">' + og.toFixed(3) + '</div><div class="lbl">'+(en?'Original gravity (OG)':'原麦汁浓度 (OG)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + fg.toFixed(3) + '</div><div class="lbl">'+(en?'Final gravity (FG)':'最终浓度 (FG)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + abv.toFixed(1) + '%</div><div class="lbl">'+(en?'Alcohol (ABV)':'酒精度 (ABV)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + plato.toFixed(1) + '°P</div><div class="lbl">'+(en?'Plato (°P)':'柏拉图度')+'</div></div>';
   html += '</div>';
 
   // 麦芽贡献明细
   if (details.length > 0) {
-    html += '<h3 style="margin-top:16px;">麦芽贡献明细</h3>';
+    html += '<h3 style="margin-top:16px;">'+(en?'Malt contribution breakdown':'麦芽贡献明细')+'</h3>';
     html += '<div style="overflow-x:auto;">';
-    html += '<table><thead><tr><th>麦芽</th><th>用量(kg)</th><th>PPG</th><th>贡献点数</th><th>占比</th></tr></thead><tbody>';
+    html += '<table><thead><tr><th>'+(en?'Malt':'麦芽')+'</th><th>'+(en?'Amount (kg)':'用量(kg)')+'</th><th>PPG</th><th>'+(en?'Points':'贡献点数')+'</th><th>'+(en?'Share':'占比')+'</th></tr></thead><tbody>';
     details.forEach(function(d) {
       var pct = totalPoints > 0 ? (d.points / totalPoints * 100) : 0;
-      html += '<tr><td>' + d.name + '</td><td>' + d.weight + '</td><td>' + d.ppg + '</td><td>' + d.points.toFixed(1) + '</td><td>' + pct.toFixed(1) + '%</td></tr>';
+      html += '<tr><td>' + (en?maltTypes_EN[d.ti]:d.name) + '</td><td>' + d.weight + '</td><td>' + d.ppg + '</td><td>' + d.points.toFixed(1) + '</td><td>' + pct.toFixed(1) + '%</td></tr>';
     });
     html += '</tbody></table></div>';
   }
 
   // 风格参考
   var style = '';
-  if (abv < 4) style = '低醇啤酒 / 近水啤酒';
-  else if (abv < 5.5) style = '标准啤酒（拉格/艾尔）';
-  else if (abv < 7) style = '强效啤酒（IPA / 比利时）';
-  else if (abv < 10) style = '高酒精啤酒（双料IPA）';
-  else if (abv < 14) style = '极度烈酒啤酒（帝国世涛）';
-  else style = '超烈啤酒（世界纪录级别）';
-  html += '<p style="margin-top:12px;font-size:13px;">参考风格：<strong>' + style + '</strong></p>';
+  if (abv < 4) style = en?'Low-alcohol / near-water beer':'低醇啤酒 / 近水啤酒';
+  else if (abv < 5.5) style = en?'Standard beer (lager/ale)':'标准啤酒（拉格/艾尔）';
+  else if (abv < 7) style = en?'Strong beer (IPA / Belgian)':'强效啤酒（IPA / 比利时）';
+  else if (abv < 10) style = en?'High-alcohol beer (double IPA)':'高酒精啤酒（双料IPA）';
+  else if (abv < 14) style = en?'Very strong beer (imperial stout)':'极度烈酒啤酒（帝国世涛）';
+  else style = en?'Extremely strong beer (record-level)':'超烈啤酒（世界纪录级别）';
+  html += '<p style="margin-top:12px;font-size:13px;">'+(en?'Reference style: ':'参考风格：')+'<strong>' + style + '</strong></p>';
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

@@ -282,6 +282,8 @@ var ANIMAL_REF = {
   sheep: {name:'羊', min:2.5, max:4.0, tempCorrection:0.05},
   duck: {name:'鸭', min:2.0, max:3.0, tempCorrection:0.07}
 };
+var ANIMAL_EN = {pig:'Pig', chicken:'Chicken', cattle:'Cattle', sheep:'Sheep', duck:'Duck'};
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
 
 function num(id){
   var v = parseFloat(document.getElementById(id).value);
@@ -293,14 +295,15 @@ function calc(){
   var water = num('waterIntake'), feed = num('feedIntake'), temp = num('temp');
   var ref = ANIMAL_REF[type];
   var tempRaw = document.getElementById('temp').value.trim();
+  var en = __livEn();
 
   if(water <= 0 || feed <= 0){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请输入有效的饮水量和采食量</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter valid water and feed intake.':'请输入有效的饮水量和采食量')+'</div>';
     return;
   }
   // 温度是修正项，留空会被 num() 当 0℃ 而收窄正常区间，必须显式校验
   if(tempRaw==='' || temp < -20 || temp > 50){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请输入有效温度（-20~50℃）</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please enter a valid temperature (-20 to 50 °C).':'请输入有效温度（-20~50℃）')+'</div>';
     return;
   }
 
@@ -315,51 +318,51 @@ function calc(){
   // 评估
   var status;
   if(ratio < adjustedMin * 0.8){
-    status = {tag:'grade-fail', text:'偏低', tip:'饮水不足', tipType:'tip-error',
-      advice:'饮水偏低可能原因：水压不足、饮水器堵塞、水质问题或动物生病。建议立即检查饮水系统。'};
+    status = {tag:'grade-fail', text:en?'Low':'偏低', tip:en?'Insufficient water':'饮水不足', tipType:'tip-error',
+      advice:en?'Possible causes: low water pressure, blocked drinkers, poor water quality, or illness. Check the watering system immediately.':'饮水偏低可能原因：水压不足、饮水器堵塞、水质问题或动物生病。建议立即检查饮水系统。'};
   } else if(ratio < adjustedMin){
-    status = {tag:'grade-pass', text:'略低', tip:'饮水偏少', tipType:'tip-warn',
-      advice:'饮水略低于预期，建议关注饮水系统运行状态和动物健康状况。'};
+    status = {tag:'grade-pass', text:en?'Slightly low':'略低', tip:en?'Below target':'饮水偏少', tipType:'tip-warn',
+      advice:en?'Intake is slightly below target; monitor the watering system and animal health.':'饮水略低于预期，建议关注饮水系统运行状态和动物健康状况。'};
   } else if(ratio <= adjustedMax){
-    status = {tag:'grade-excellent', text:'正常', tip:'水料比正常', tipType:'tip-success',
-      advice:'水料比处于正常范围，饮水和采食状态良好。'};
+    status = {tag:'grade-excellent', text:en?'Normal':'正常', tip:en?'Normal ratio':'水料比正常', tipType:'tip-success',
+      advice:en?'The water:feed ratio is within the normal range; intake and feeding are good.':'水料比处于正常范围，饮水和采食状态良好。'};
   } else if(ratio <= adjustedMax * 1.3){
-    status = {tag:'grade-pass', text:'略高', tip:'饮水偏多', tipType:'tip-warn',
-      advice:'饮水偏多，可能与高温热应激或饲料含盐量偏高有关，建议关注环境温度。'};
+    status = {tag:'grade-pass', text:en?'Slightly high':'略高', tip:en?'Above target':'饮水偏多', tipType:'tip-warn',
+      advice:en?'Higher intake may relate to heat stress or high feed salt; watch ambient temperature.':'饮水偏多，可能与高温热应激或饲料含盐量偏高有关，建议关注环境温度。'};
   } else {
-    status = {tag:'grade-fail', text:'偏高', tip:'饮水过多', tipType:'tip-error',
-      advice:'饮水过多可能预示热应激、饲料盐分过高或疾病（腹泻/发热）。建议排查饲料盐分和动物健康。'};
+    status = {tag:'grade-fail', text:en?'High':'偏高', tip:en?'Excess water':'饮水过多', tipType:'tip-error',
+      advice:en?'Excess water may indicate heat stress, high feed salt, or disease (diarrhea/fever). Check feed salt and animal health.':'饮水过多可能预示热应激、饲料盐分过高或疾病（腹泻/发热）。建议排查饲料盐分和动物健康。'};
   }
 
   // 每kg饲料对应饮水量
   var waterPerKgFeed = ratio;
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+ratio.toFixed(2)+' : 1</div><div class="lbl">水料比</div></div>';
-  html += '<div class="stat-card"><div class="val">'+adjustedMin.toFixed(1)+'~'+adjustedMax.toFixed(1)+'</div><div class="lbl">温度修正参考范围</div></div>';
-  html += '<div class="stat-card"><div class="val">'+water.toFixed(1)+' L</div><div class="lbl">日饮水量</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+status.tag+'">'+status.text+'</span></div><div class="lbl">评估</div></div>';
+  html += '<div class="stat-card"><div class="val">'+ratio.toFixed(2)+' : 1</div><div class="lbl">'+(en?'Water:feed ratio':'水料比')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+adjustedMin.toFixed(1)+'~'+adjustedMax.toFixed(1)+'</div><div class="lbl">'+(en?'Temp-adjusted reference range':'温度修正参考范围')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+water.toFixed(1)+' L</div><div class="lbl">'+(en?'Daily water intake':'日饮水量')+'</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+status.tag+'">'+status.text+'</span></div><div class="lbl">'+(en?'Assessment':'评估')+'</div></div>';
   html += '</div>';
 
-  html += '<table><thead><tr><th>指标</th><th>数值</th></tr></thead><tbody>';
-  html += '<tr><td>动物类型</td><td>'+ref.name+'</td></tr>';
-  html += '<tr><td>日饮水量</td><td>'+water.toFixed(2)+' L/头·天</td></tr>';
-  html += '<tr><td>日采食量</td><td>'+feed.toFixed(2)+' kg/头·天</td></tr>';
-  html += '<tr><td>水料比</td><td><strong>'+ratio.toFixed(2)+' : 1</strong></td></tr>';
-  html += '<tr><td>环境温度</td><td>'+temp+' ℃</td></tr>';
-  html += '<tr><td>标准参考范围</td><td>'+ref.min.toFixed(1)+' ~ '+ref.max.toFixed(1)+' : 1</td></tr>';
-  html += '<tr><td>温度修正范围(20℃基准)</td><td>'+adjustedMin.toFixed(2)+' ~ '+adjustedMax.toFixed(2)+' : 1</td></tr>';
-  html += '<tr><td>每kg饲料饮水量</td><td>'+waterPerKgFeed.toFixed(2)+' L/kg</td></tr>';
-  html += '<tr><td>评估结果</td><td><span class="grade-tag '+status.tag+'">'+status.text+'</span> '+status.tip+'</td></tr>';
+  html += '<table><thead><tr><th>'+(en?'Metric':'指标')+'</th><th>'+(en?'Value':'数值')+'</th></tr></thead><tbody>';
+  html += '<tr><td>'+(en?'Animal type':'动物类型')+'</td><td>'+(en?ANIMAL_EN[type]:ref.name)+'</td></tr>';
+  html += '<tr><td>'+(en?'Daily water intake':'日饮水量')+'</td><td>'+water.toFixed(2)+' '+(en?'L/head·day':'L/头·天')+'</td></tr>';
+  html += '<tr><td>'+(en?'Daily feed intake':'日采食量')+'</td><td>'+feed.toFixed(2)+' '+(en?'kg/head·day':'kg/头·天')+'</td></tr>';
+  html += '<tr><td>'+(en?'Water:feed ratio':'水料比')+'</td><td><strong>'+ratio.toFixed(2)+' : 1</strong></td></tr>';
+  html += '<tr><td>'+(en?'Ambient temperature':'环境温度')+'</td><td>'+temp+' ℃</td></tr>';
+  html += '<tr><td>'+(en?'Standard reference range':'标准参考范围')+'</td><td>'+ref.min.toFixed(1)+' ~ '+ref.max.toFixed(1)+' : 1</td></tr>';
+  html += '<tr><td>'+(en?'Temp-adjusted range (20 °C baseline)':'温度修正范围(20℃基准)')+'</td><td>'+adjustedMin.toFixed(2)+' ~ '+adjustedMax.toFixed(2)+' : 1</td></tr>';
+  html += '<tr><td>'+(en?'Water per kg feed':'每kg饲料饮水量')+'</td><td>'+waterPerKgFeed.toFixed(2)+' L/kg</td></tr>';
+  html += '<tr><td>'+(en?'Result':'评估结果')+'</td><td><span class="grade-tag '+status.tag+'">'+status.text+'</span> '+status.tip+'</td></tr>';
   html += '</tbody></table>';
 
   html += '<div class="tip-box '+status.tipType+'" style="margin-top:12px;">'+status.advice+'</div>';
 
   // 温度修正说明
   if(Math.abs(tempDelta) > 5){
-    var direction = tempDelta > 0 ? '升高' : '降低';
+    var direction = tempDelta > 0 ? (en?'above':'升高') : (en?'below':'降低');
     var pct = (Math.abs(tempCorrection) * Math.abs(tempDelta) * 100).toFixed(0);
-    html += '<div class="tip-box tip-info" style="margin-top:8px;">当前温度 '+temp+'℃，比基准 20℃ '+direction+' '+Math.abs(tempDelta)+'℃，参考范围已自动修正约 '+pct+'%。</div>';
+    html += '<div class="tip-box tip-info" style="margin-top:8px;">'+(en?('Current temperature '+temp+'°C, '+direction+' the 20 °C baseline by '+Math.abs(tempDelta)+'°C; the reference range is auto-adjusted by about '+pct+'%.'):('当前温度 '+temp+'℃，比基准 20℃ '+direction+' '+Math.abs(tempDelta)+'℃，参考范围已自动修正约 '+pct+'%。'))+'</div>';
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

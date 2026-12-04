@@ -279,92 +279,94 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  function T(zh,en2){return en?en2:zh;}
 // NUMCLR：必要输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['floors','entrances','roadWidth','vehicles'];
 var __missing=__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';});
-if(__missing){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__missing){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the required inputs before calculating.':'请填写必要的输入参数后再计算')+'</p>';return;}
   var scene=document.getElementById('scene').value;
   var floors=parseInt(document.getElementById('floors').value);
   var entrances=parseInt(document.getElementById('entrances').value);
   var hasElevator=document.getElementById('elevator').value==='1';
   var roadWidth=parseFloat(document.getElementById('roadWidth').value);
   var vehicles=parseInt(document.getElementById('vehicles').value);
-  if(!Number.isInteger(floors)||floors<1||!Number.isInteger(entrances)||entrances<1||isNaN(roadWidth)||roadWidth<0||!Number.isInteger(vehicles)||vehicles<1){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 层数、出入口数、车辆数需为正整数，道路宽度需为不小于 0 的数值。</p>';return;}
+  if(!Number.isInteger(floors)||floors<1||!Number.isInteger(entrances)||entrances<1||isNaN(roadWidth)||roadWidth<0||!Number.isInteger(vehicles)||vehicles<1){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Floors, entrances and vehicles must be positive integers; road width must be a value ≥ 0.':'层数、出入口数、车辆数需为正整数，道路宽度需为不小于 0 的数值。')+'</p>';return;}
 
-  var sceneNames={'building':'建筑火灾','highrise':'高层建筑火灾','underground':'地下空间火灾','industrial':'工业厂房火灾','chemical':'化学品事故','traffic':'交通事故救援'};
+  var sceneNames=en?{building:'Building fire',highrise:'High-rise fire',underground:'Underground space fire',industrial:'Industrial plant fire',chemical:'Chemical incident',traffic:'Traffic accident rescue'}:{building:'建筑火灾',highrise:'高层建筑火灾',underground:'地下空间火灾',industrial:'工业厂房火灾',chemical:'化学品事故',traffic:'交通事故救援'};
   var routes=[];
   var checks=[];
   var warnings=[];
 
   if(scene==='building'||scene==='highrise'){
-    routes.push({name:'主攻路线',detail:'经主入口 → 疏散楼梯/消防电梯 → 着火层下层 → 水带铺设至着火层'});
+    routes.push({name:T('主攻路线','Primary attack route'),detail:T('经主入口 → 疏散楼梯/消防电梯 → 着火层下层 → 水带铺设至着火层','Via main entrance → evacuation stair/hydro elevator → floor below fire floor → lay hose to fire floor')});
     if(entrances>=2){
-      routes.push({name:'辅助进攻路线',detail:'经备用出入口 → 侧翼楼梯 → 着火层上层 → 形成上下夹击'});
+      routes.push({name:T('辅助进攻路线','Supporting attack route'),detail:T('经备用出入口 → 侧翼楼梯 → 着火层上层 → 形成上下夹击','Via backup entrance → side stair → floor above fire floor → pincer from above and below')});
     }else{
-      checks.push('仅 1 个可用出入口：备用出入口与侧翼楼梯位置待现场确认，暂不生成上下夹击的辅助进攻路线。');
+      checks.push(T('仅 1 个可用出入口：备用出入口与侧翼楼梯位置待现场确认，暂不生成上下夹击的辅助进攻路线。','Only one usable entrance: backup entrance and side stair locations pending on-site confirmation; no pincer supporting attack route generated yet.'));
     }
-    routes.push({name:'疏散路线',detail:'经安全出口 → 疏散楼梯（远离火点）→ 首层室外安全区'});
-    routes.push({name:'供水路线',detail:'消防车停靠消防水池/室外消火栓 → 水泵接合器 → 竖管供水'});
-    if(floors>=10&&!hasElevator)warnings.push('高层无消防电梯，兵力投送将严重影响效率，建议增配人员轮换。');
-    if(floors>=10)checks.push('设置中转供水层（建议每3~5层设1个中转点）');
+    routes.push({name:T('疏散路线','Evacuation route'),detail:T('经安全出口 → 疏散楼梯（远离火点）→ 首层室外安全区','Via safe exit → evacuation stair (away from fire) → outdoor safe zone on ground level')});
+    routes.push({name:T('供水路线','Water supply route'),detail:T('消防车停靠消防水池/室外消火栓 → 水泵接合器 → 竖管供水','Fire truck at pool/exterior hydrant → pump adapter → riser supply')});
+    if(floors>=10&&!hasElevator)warnings.push(T('高层无消防电梯，兵力投送将严重影响效率，建议增配人员轮换。','No hydro elevator in high-rise; force deployment will be severely delayed; add rotating personnel.'));
+    if(floors>=10)checks.push(T('设置中转供水层（建议每3~5层设1个中转点）','Set intermediate water-supply relay floor (one relay point every 3–5 floors).'));
   }
   if(scene==='underground'){
-    routes.push({name:'主攻路线',detail:'经主出入口 → 沿导向绳逐步推进至着火区域（送风方向待现场确认）'});
-    routes.push({name:'排烟路线',detail:'利用排烟口/通风井 → 机械排烟 → 尽量保持进攻通道清晰'});
-    routes.push({name:'搜救路线',detail:'沿墙壁导向线搜索 → 标记已搜索区域 → 逐步深入'});
-    routes.push({name:'撤退路线',detail:'保持进攻路线畅通，设安全员监控烟气变化'});
-    warnings.push('地下空间易迷失方向，必须佩戴导向绳/热成像仪，保持通信联络。');
-    checks.push('现场核实是否具备正压送风/机械排烟条件；具备时组织送风排烟，保持进攻通道烟气可控，不能保证完全无烟。');
+    routes.push({name:T('主攻路线','Primary attack route'),detail:T('经主出入口 → 沿导向绳逐步推进至着火区域（送风方向待现场确认）','Via main entrance → advance along guide line to fire area (ventilation direction pending on-site check)')});
+    routes.push({name:T('排烟路线','Smoke exhaust route'),detail:T('利用排烟口/通风井 → 机械排烟 → 尽量保持进攻通道清晰','Use smoke vent/ventilation shaft → mechanical exhaust → keep attack corridor clear as far as possible')});
+    routes.push({name:T('搜救路线','Search route'),detail:T('沿墙壁导向线搜索 → 标记已搜索区域 → 逐步深入','Search along wall guide line → mark searched areas → advance progressively')});
+    routes.push({name:T('撤退路线','Withdrawal route'),detail:T('保持进攻路线畅通，设安全员监控烟气变化','Keep attack corridor open; lookout monitors smoke changes')});
+    warnings.push(T('地下空间易迷失方向，必须佩戴导向绳/热成像仪，保持通信联络。','Underground spaces are easy to get lost in; guide line/thermal camera mandatory; maintain radio contact.'));
+    checks.push(T('现场核实是否具备正压送风/机械排烟条件；具备时组织送风排烟，保持进攻通道烟气可控，不能保证完全无烟。','Confirm positive-pressure ventilation/mechanical exhaust conditions; when available, ventilate to keep smoke in the attack corridor controlled; full smokeless conditions cannot be guaranteed.'));
   }
   if(scene==='industrial'){
-    routes.push({name:'主攻路线',detail:'上风向部署 → 经安全门进入 → 大流量泡沫/水炮压制'});
-    routes.push({name:'冷却路线',detail:'移动水炮/水幕 → 对相邻储罐/设备持续冷却'});
-    routes.push({name:'疏散路线',detail:'沿厂区主干道 → 远离火源方向 → 集合点清点'});
-    routes.push({name:'泡沫/药剂路线',detail:'泡沫车就近停靠 → 药剂输转至主战车'});
-    checks.push('切断危险源（电源/气源/物料管线）');
+    routes.push({name:T('主攻路线','Primary attack route'),detail:T('上风向部署 → 经安全门进入 → 大流量泡沫/水炮压制','Deploy upwind → enter through safety gate → large-flow foam/monitor suppression')});
+    routes.push({name:T('冷却路线','Cooling route'),detail:T('移动水炮/水幕 → 对相邻储罐/设备持续冷却','Mobile monitor/water curtain → continuous cooling of adjacent tanks/equipment')});
+    routes.push({name:T('疏散路线','Evacuation route'),detail:T('沿厂区主干道 → 远离火源方向 → 集合点清点','Along main plant road → away from fire source → count heads at assembly point')});
+    routes.push({name:T('泡沫/药剂路线','Foam/agent route'),detail:T('泡沫车就近停靠 → 药剂输转至主战车','Foam truck staged nearby → transfer agent to main attack truck')});
+    checks.push(T('切断危险源（电源/气源/物料管线）','Cut off hazards (power/gas/material lines)'));
   }
   if(scene==='chemical'){
-    routes.push({name:'救援路线',detail:'上风向进入 → 穿防化服 → 经洗消通道接近泄漏点'});
-    routes.push({name:'疏散路线',detail:'侧风向撤离 → 警戒区外集合点 → 登记受影响人员'});
-    routes.push({name:'洗消路线',detail:'救援结束 → 洗消区（上风向）→ 人员/装备洗消 → 隔离观察'});
-    routes.push({name:'堵漏路线',detail:'确定泄漏源 → 关阀/堵漏 → 转移/回收泄漏物'});
-    warnings.push('化学品事故必须查明物质特性后再行动，严禁盲目进入！');
-    checks.push('划定热区/温区/冷区三道警戒线');
+    routes.push({name:T('救援路线','Rescue route'),detail:T('上风向进入 → 穿防化服 → 经洗消通道接近泄漏点','Enter upwind → wear chemical suit → approach leak through decon channel')});
+    routes.push({name:T('疏散路线','Evacuation route'),detail:T('侧风向撤离 → 警戒区外集合点 → 登记受影响人员','Withdraw crosswind → assembly point outside hot zone → register affected people')});
+    routes.push({name:T('洗消路线','Decontamination route'),detail:T('救援结束 → 洗消区（上风向）→ 人员/装备洗消 → 隔离观察','After rescue → decon area (upwind) → decon personnel/gear → isolate and observe')});
+    routes.push({name:T('堵漏路线','Leak control route'),detail:T('确定泄漏源 → 关阀/堵漏 → 转移/回收泄漏物','Identify leak source → shut valve/plug leak → transfer/recover leaked material')});
+    warnings.push(T('化学品事故必须查明物质特性后再行动，严禁盲目进入！','Chemical incidents: identify material properties before acting; blind entry is strictly prohibited!'));
+    checks.push(T('划定热区/温区/冷区三道警戒线','Set three cordons: hot/warm/cold zones'));
   }
   if(scene==='traffic'){
-    routes.push({name:'救援路线',detail:'事故上风方向停车 → 设置警戒 → 破拆接近被困者'});
-    routes.push({name:'医疗路线',detail:'现场急救 → 担架转运 → 救护车 → 送医'});
-    routes.push({name:'破拆路线',detail:'从变形较小侧进入 → 液压破拆 → 保护被困者安全'});
-    routes.push({name:'交通疏导路线',detail:'远端分流 → 近端管控 → 清障恢复'});
-    checks.push('车辆稳定（防溜车/二次碰撞）');
+    routes.push({name:T('救援路线','Rescue route'),detail:T('事故上风方向停车 → 设置警戒 → 破拆接近被困者','Park upwind of accident → set cordon → extricate toward trapped person')});
+    routes.push({name:T('医疗路线','Medical route'),detail:T('现场急救 → 担架转运 → 救护车 → 送医','On-site first aid → stretcher transfer → ambulance → hospital')});
+    routes.push({name:T('破拆路线','Breaching route'),detail:T('从变形较小侧进入 → 液压破拆 → 保护被困者安全','Enter from less deformed side → hydraulic rescue tools → protect trapped person')});
+    routes.push({name:T('交通疏导路线','Traffic control route'),detail:T('远端分流 → 近端管控 → 清障恢复','Divert upstream → control near scene → clear road and restore')});
+    checks.push(T('车辆稳定（防溜车/二次碰撞）','Secure vehicle (prevent rollaway/secondary collision)'));
   }
 
-  if(roadWidth<4)warnings.push('周边道路宽度仅 '+roadWidth+'m，消防车通行受限，需清理障碍或规划绕行路线。');
-  if(entrances<2)warnings.push('可用出入口仅 '+entrances+' 个，建议增设临时通道确保进攻/疏散分离。');
+  if(roadWidth<4)warnings.push(T('周边道路宽度仅 '+roadWidth+'m，消防车通行受限，需清理障碍或规划绕行路线。','Surrounding road width only '+roadWidth+' m; fire truck access limited; clear obstacles or plan a detour.'));
+  if(entrances<2)warnings.push(T('可用出入口仅 '+entrances+' 个，建议增设临时通道确保进攻/疏散分离。','Only '+entrances+' usable entrance; add a temporary passage to separate attack and evacuation.'));
 
   // 通用检查项
-  checks.push('设置现场安全员监控建筑结构稳定性');
-  checks.push('保持通信畅通（每3~5分钟联络一次）');
-  checks.push('预备紧急撤退信号与路线');
+  checks.push(T('设置现场安全员监控建筑结构稳定性','Assign a lookout to monitor structural stability'));
+  checks.push(T('保持通信畅通（每3~5分钟联络一次）','Maintain radio contact (report every 3–5 minutes)'));
+  checks.push(T('预备紧急撤退信号与路线','Prearrange emergency withdrawal signal and route'));
 
-  var html='<h3 style="margin-bottom:10px;">'+sceneNames[scene]+' - 路线规划方案</h3>';
+  var html='<h3 style="margin-bottom:10px;">'+sceneNames[scene]+' - '+(en?'Route plan':'路线规划方案')+'</h3>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+routes.length+'</div><div class="lbl">规划路线</div></div>';
-  html+='<div class="stat-card"><div class="val">'+entrances+'</div><div class="lbl">可用出入口</div></div>';
-  html+='<div class="stat-card"><div class="val">'+vehicles+'</div><div class="lbl">到场车辆</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(hasElevator?'有':'无')+'</div><div class="lbl">消防电梯</div></div>';
+  html+='<div class="stat-card"><div class="val">'+routes.length+'</div><div class="lbl">'+(en?'Planned routes':'规划路线')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+entrances+'</div><div class="lbl">'+(en?'Usable entrances':'可用出入口')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+vehicles+'</div><div class="lbl">'+(en?'Apparatus on scene':'到场车辆')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(hasElevator?(en?'Yes':'有'):(en?'No':'无'))+'</div><div class="lbl">'+(en?'Hydro elevator':'消防电梯')+'</div></div>';
   html+='</div>';
 
   routes.forEach(function(r,i){
-    html+='<div class="ref-card"><h4>路线'+(i+1)+'：'+r.name+'</h4><p>'+r.detail+'</p></div>';
+    html+='<div class="ref-card"><h4>'+(en?'Route ':'路线')+(i+1)+'：'+r.name+'</h4><p>'+r.detail+'</p></div>';
   });
 
   if(warnings.length){
-    html+='<div class="tip-box tip-error"><strong>注意事项：</strong><br>'+warnings.map(function(w){return '• '+w;}).join('<br>')+'</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Precautions:':'注意事项：')+'</strong><br>'+warnings.map(function(w){return '• '+w;}).join('<br>')+'</div>';
   }
 
-  html+='<div class="info-box"><strong>作战检查清单：</strong><br>'+checks.map(function(c,i){return (i+1)+'. '+c;}).join('<br>')+'</div>';
+  html+='<div class="info-box"><strong>'+(en?'Operational checklist:':'作战检查清单：')+'</strong><br>'+checks.map(function(c,i){return (i+1)+'. '+c;}).join('<br>')+'</div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }

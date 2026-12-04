@@ -263,7 +263,9 @@ function fmt(n){
 }
 
 function escSpot(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function __ipIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 function buildList(){
+  const en=__ipIsEn();
   const countEl=document.getElementById('spotCount');
   let count=Math.round(Number(String(countEl.value==null?'':countEl.value).trim()));
   if(!Number.isFinite(count)||count<1) count=1;
@@ -271,19 +273,19 @@ function buildList(){
   countEl.value=count;
   const div=document.getElementById('spotList');
   const oldCount=div.querySelectorAll('.input-row').length;
-  if(count<oldCount && oldCount>0 && !confirm('减少景点数量会移除末尾景点的名称与优先级，是否继续？')){countEl.value=oldCount;return;}
+  if(count<oldCount && oldCount>0 && !confirm(en?'Reducing the number of stops will remove the names and priorities of the trailing stops. Continue?':'减少景点数量会移除末尾景点的名称与优先级，是否继续？')){countEl.value=oldCount;return;}
   const old=[];
   for(let i=1;i<=oldCount;i++){
     const n=document.getElementById('spot'+i), p=document.getElementById('pri'+i);
-    old.push({name:n?n.value:('景点'+i), pri:p?p.value:String(Math.min(5,Math.max(1,6-i)))});
+    old.push({name:n?n.value:(en?'Spot '+i:'景点'+i), pri:p?p.value:String(Math.min(5,Math.max(1,6-i)))});
   }
   let html='';
   for(let i=1;i<=count;i++){
-    const v=old[i-1]||{name:'景点'+i,pri:String(Math.min(5,Math.max(1,6-i)))};
+    const v=old[i-1]||{name:(en?'Spot '+i:'景点'+i),pri:String(Math.min(5,Math.max(1,6-i)))};
     html+=`
       <div class="input-row">
-        <div><label for="spot${i}">景点 ${i} 名称</label><input type="text" id="spot${i}" value="${escSpot(v.name)}" maxlength="60" oninput="calc()"></div>
-        <div><label for="pri${i}">优先级（1-5）</label><input type="number" id="pri${i}" value="${escSpot(v.pri)}" oninput="calc()" step="1" min="1" max="5" placeholder="如 ${Math.min(5, Math.max(1, 6-i))}（1–5）"></div>
+        <div><label for="spot${i}">${en?'Spot '+i+' name':'景点 '+i+' 名称'}</label><input type="text" id="spot${i}" value="${escSpot(v.name)}" maxlength="60" oninput="calc()"></div>
+        <div><label for="pri${i}">${en?'Priority (1-5)':'优先级（1-5）'}</label><input type="number" id="pri${i}" value="${escSpot(v.pri)}" oninput="calc()" step="1" min="1" max="5" placeholder="${en?'e.g. ':'如 '}${Math.min(5, Math.max(1, 6-i))}${en?' (1–5)':'（1–5）'}"></div>
       </div>`;
   }
   div.innerHTML=html;
@@ -291,11 +293,12 @@ function buildList(){
 }
 
 function calc(){
+  const en=__ipIsEn();
   var raw=function(id){return String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();};
   const totalDays=Number(raw('totalDays')), hoursPerDay=Number(raw('hoursPerDay'));
   const count=Number(raw('spotCount')), avgHours=Number(raw('avgHours'));
   if(!Number.isInteger(totalDays)||totalDays<1||totalDays>365||!isFinite(hoursPerDay)||hoursPerDay<1||hoursPerDay>16||!Number.isInteger(count)||count<1||count>30||!isFinite(avgHours)||avgHours<0.5||avgHours>12){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写有效参数：总天数 1–365 整数、每日有效游玩 1–16 小时、景点 1–30 个、单景点平均游览 0.5–12 小时。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter valid parameters: total days as an integer 1–365, daily playable hours 1–16, stops 1–30, average per-stop time 0.5–12 hours.':'⚠ 请填写有效参数：总天数 1–365 整数、每日有效游玩 1–16 小时、景点 1–30 个、单景点平均游览 0.5–12 小时。')+'</p>';
     return;
   }
   const totalHours=totalDays*hoursPerDay;
@@ -305,19 +308,19 @@ function calc(){
   for(let i=1;i<=count;i++){
     const nameEl=document.getElementById('spot'+i);
     const priEl=document.getElementById('pri'+i);
-    const name=nameEl?(nameEl.value.trim()||('景点'+i)):('景点'+i);
+    const name=nameEl?(nameEl.value.trim()||(en?'Spot '+i:'景点'+i)):(en?'Spot '+i:'景点'+i);
     const priRaw=priEl?String(priEl.value).trim():'3';
     const pri=priRaw===''?3:Number(priRaw);
     if(!Number.isInteger(pri)||pri<1||pri>5){badPri=true;break;}
     spots.push({name,pri}); priSum+=pri;
   }
   if(badPri){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 各景点优先级须为 1–5 的整数；留空按 3 处理，不接受小数或越界值。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Each stop priority must be an integer 1–5; a blank value defaults to 3, and decimals or out-of-range values are not accepted.':'⚠ 各景点优先级须为 1–5 的整数；留空按 3 处理，不接受小数或越界值。')+'</p>';
     return;
   }
   const minHours=avgHours*0.5;
   if(minHours*count>playableHours+1e-9){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 当前不可行：'+count+' 个景点按最低 '+fmt(minHours)+' 小时/个，共需 '+fmt(minHours*count)+' 小时，但扣除 15% 缓冲后仅剩 '+fmt(playableHours)+' 小时。请减少景点、降低最低时长或增加天数/每日时长；不输出不可执行的分配。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Not feasible: '+count+' stops need '+fmt(minHours)+' h each, '+fmt(minHours*count)+' h in total, but only '+fmt(playableHours)+' h remain after the 15% buffer. Please reduce stops, lower the minimum time, or add days/daily hours; no unworkable allocation is produced.':'⚠ 当前不可行：'+count+' 个景点按最低 '+fmt(minHours)+' 小时/个，共需 '+fmt(minHours*count)+' 小时，但扣除 15% 缓冲后仅剩 '+fmt(playableHours)+' 小时。请减少景点、降低最低时长或增加天数/每日时长；不输出不可执行的分配。')+'</p>';
     return;
   }
   const remaining=playableHours-minHours*count;
@@ -331,23 +334,23 @@ function calc(){
       <div class="bar-row">
         <span class="bar-lbl">${escSpot(s.name)}</span>
         <div class="bar-bg"><div class="bar-fill" style="width:${(s.hours/playableHours*100).toFixed(0)}%">${fmt(s.hours)}h</div></div>
-        <span style="font-size:12px;color:var(--text-muted);width:60px;text-align:right;">${fmt(days)}天</span>
+        <span style="font-size:12px;color:var(--text-muted);width:60px;text-align:right;">${en?fmt(days)+' days':fmt(days)+'天'}</span>
       </div>`;
   });
   const dailyCount=count/totalDays;
-  const densityTip=dailyCount>3?'⚠️ 日均景点数超过 3 个，请延长天数或精简行程。':'日均景点数未超过 3 个；实际节奏仍取决于交通、排队与开放时间，本页不生成具体时刻表或路线。';
+  const densityTip=dailyCount>3?(en?'⚠️ More than 3 stops per day on average; extend the trip or trim the itinerary.':'⚠️ 日均景点数超过 3 个，请延长天数或精简行程。'):(en?'Average stops per day is within 3; the actual pace still depends on transit, queues and opening hours, and no timetable or route is generated here.':'日均景点数未超过 3 个；实际节奏仍取决于交通、排队与开放时间，本页不生成具体时刻表或路线。');
   const __g3=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${totalDays}</div><div class="label">总天数</div></div>
-      <div class="data-card"><div class="num">${fmt(totalHours)}h</div><div class="label">总可用时长</div></div>
-      <div class="data-card"><div class="num">${fmt(bufferHours)}h</div><div class="label">缓冲时间(15%)</div></div>
-      <div class="data-card"><div class="num">${count}</div><div class="label">景点数</div></div>
+      <div class="data-card"><div class="num">${totalDays}</div><div class="label">${en?'Total days':'总天数'}</div></div>
+      <div class="data-card"><div class="num">${fmt(totalHours)}h</div><div class="label">${en?'Total available hours':'总可用时长'}</div></div>
+      <div class="data-card"><div class="num">${fmt(bufferHours)}h</div><div class="label">${en?'Buffer (15%)':'缓冲时间(15%)'}</div></div>
+      <div class="data-card"><div class="num">${count}</div><div class="label">${en?'Stops':'景点数'}</div></div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p style="margin-bottom:8px;">按优先级分配（最低 ${fmt(minHours)}h/景点，剩余按权重分配；已降序）：</p>
+    <p style="margin-bottom:8px;">${en?`Allocated by priority (minimum ${fmt(minHours)} h per stop, the remainder split by weight; sorted descending):`:`按优先级分配（最低 ${fmt(minHours)}h/景点，剩余按权重分配；已降序）：`}</p>
     ${rowsHtml}
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>可分配时长合计 <strong>${fmt(allocSum)}h</strong>，未分配 <strong>${fmt(Math.max(0,playableHours-allocSum))}h</strong>；日均景点数 <strong>${fmt(dailyCount)}</strong> 个。</p>
+    <p>${en?`Allocated total <strong>${fmt(allocSum)}h</strong>, unallocated <strong>${fmt(Math.max(0,playableHours-allocSum))}h</strong>; average stops per day <strong>${fmt(dailyCount)}</strong>.`:`可分配时长合计 <strong>${fmt(allocSum)}h</strong>，未分配 <strong>${fmt(Math.max(0,playableHours-allocSum))}h</strong>；日均景点数 <strong>${fmt(dailyCount)}</strong> 个。`}</p>
     <p style="font-size:12px;color:var(--text-muted);">${densityTip}</p>
   `;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

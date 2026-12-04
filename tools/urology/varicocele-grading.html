@@ -272,14 +272,15 @@
 </div>
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var diam=parseFloat(document.getElementById('diam').value);
   var reflux=parseFloat(document.getElementById('reflux').value);
   var restReflux=parseInt(document.getElementById('rest_reflux').value);
   var side=document.getElementById('side').value;
   var clinical=parseInt(document.getElementById('clinical').value);
-  if(!isFinite(diam)||diam<=0){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入有效的静脉内径（&gt;0 mm）。</p>'; return; }
-  if(String(document.getElementById('reflux').value).trim()===''){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">请填写 Valsalva 反流持续时间；未测量时不能按 0 或“&lt;2 秒”处理。</p>'; return; }
-  if(!isFinite(reflux)||reflux<0||reflux>60){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">反流持续时间须为 0–60 秒的有效数值。</p>'; return; }
+  if(!isFinite(diam)||diam<=0){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter a valid venous diameter (>0 mm).':'请输入有效的静脉内径（&gt;0 mm）。')+'</p>'; return; }
+  if(String(document.getElementById('reflux').value).trim()===''){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter the Valsalva reflux duration; if not measured, it must not be treated as 0 or "<2 seconds".':'请填写 Valsalva 反流持续时间；未测量时不能按 0 或“&lt;2 秒”处理。')+'</p>'; return; }
+  if(!isFinite(reflux)||reflux<0||reflux>60){ document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Reflux duration must be a valid number between 0 and 60 seconds.':'反流持续时间须为 0–60 秒的有效数值。')+'</p>'; return; }
 
   // ultrasound grade
   var usGrade, usColor;
@@ -289,26 +290,26 @@ function calc(){
   else { usGrade=0; usColor='var(--success)'; }
 
   var refluxSignificant = reflux>=2;
-  var sideName={left:'左侧',right:'右侧',bilateral:'双侧'}[side];
-  var usName=['0级（正常）','1级（亚临床/轻度）','2级（中度）','3级（重度）'][usGrade];
+  var sideName={left:en?'Left side':'左侧',right:en?'Right side':'右侧',bilateral:en?'Bilateral':'双侧'}[side];
+  var usName=(en?['Grade 0 (normal)','Grade 1 (subclinical/mild)','Grade 2 (moderate)','Grade 3 (severe)']:['0级（正常）','1级（亚临床/轻度）','2级（中度）','3级（重度）'])[usGrade];
   var clinKnown=(clinical>=0&&clinical<=3);
-  var clinName=clinKnown?['亚临床','I 度','II 度','III 度'][clinical]:'未检查/未提供';
+  var clinName=clinKnown?(en?['Subclinical','Grade I','Grade II','Grade III']:['亚临床','I 度','II 度','III 度'])[clinical]:(en?'Not checked/not provided':'未检查/未提供');
   var clinColor=clinKnown?['var(--success)','var(--info)','var(--warning)','var(--danger)'][clinical]:'var(--text-muted)';
 
-  var html='<p>侧别：<strong>'+sideName+'</strong></p>';
-  html+='<p>超声分级：<strong style="color:'+usColor+';font-size:18px;">'+usName+'</strong></p>';
-  var restText = restReflux<0?'，平静呼吸反流未检查':(restReflux>0?'，平静呼吸亦反流':'，平静呼吸无反流');
-  html+='<p style="color:var(--text-muted);">静脉内径 '+diam+' mm，Valsalva 反流 '+reflux+' 秒'+(refluxSignificant?'（≥2秒为本页描述阈值）':'（<2秒）')+restText+'</p>';
-  html+='<p style="margin-top:8px;border-top:1px dashed var(--border);padding-top:8px;">临床分级：<strong style="color:'+clinColor+';">'+clinName+'</strong></p>';
+  var html='<p>'+(en?'Side: ':'侧别：')+'<strong>'+sideName+'</strong></p>';
+  html+='<p>'+(en?'Ultrasound grade: ':'超声分级：')+'<strong style="color:'+usColor+';font-size:18px;">'+usName+'</strong></p>';
+  var restText = restReflux<0?(en?', resting reflux not checked':'，平静呼吸反流未检查'):(restReflux>0?(en?', reflux also at rest':'，平静呼吸亦反流'):(en?', no reflux at rest':'，平静呼吸无反流'));
+  html+='<p style="color:var(--text-muted);">'+(en?'Venous diameter ':'静脉内径 ')+diam+' mm，Valsalva '+(en?'reflux ':'反流 ')+reflux+' '+(en?'s':'秒')+(refluxSignificant?(en?' (≥2 s is the descriptive threshold on this page)':'（≥2秒为本页描述阈值）'):(en?' (<2 s)':'（<2秒）'))+restText+'</p>';
+  html+='<p style="margin-top:8px;border-top:1px dashed var(--border);padding-top:8px;">'+(en?'Clinical grade: ':'临床分级：')+'<strong style="color:'+clinColor+';">'+clinName+'</strong></p>';
 
   // recommendation
   var surg=false, reason=[];
-  if(usGrade>=2){ surg=true; reason.push('超声分级≥2'); }
-  if(clinKnown&&clinical>=2){ surg=true; reason.push('临床分级≥II度'); }
-  if(usGrade===0 && clinKnown&&clinical===0){ html+='<p style="margin-top:6px;">提示：超声内径与触诊均未见明确曲张；本页不据此排除其他阴囊疾病。</p>'; }
-  else if(surg){ html+='<p style="margin-top:6px;color:var(--warning);">提示：满足 '+reason.join('、')+'。是否手术须由专科结合不育、精液异常、疼痛、睾丸发育及复发风险综合决定，本页不直接推荐术式。</p>'; }
-  else if(!clinKnown){ html+='<p style="margin-top:6px;color:var(--text-muted);">提示：临床触诊未提供，尚不能完成完整分度。超声所见仅供描述，请补做体格检查。</p>'; }
-  else { html+='<p style="margin-top:6px;color:var(--text-muted);">提示：当前未见达到手术评估阈值的明确组合；可结合症状随访，备孕前精液检查由专科安排。</p>'; }
+  if(usGrade>=2){ surg=true; reason.push(en?'ultrasound grade ≥2':'超声分级≥2'); }
+  if(clinKnown&&clinical>=2){ surg=true; reason.push(en?'clinical grade ≥II':'临床分级≥II度'); }
+  if(usGrade===0 && clinKnown&&clinical===0){ html+='<p style="margin-top:6px;">'+(en?'Note: neither ultrasound diameter nor palpation shows clear varicocele; this page does not rule out other scrotal conditions.':'提示：超声内径与触诊均未见明确曲张；本页不据此排除其他阴囊疾病。')+'</p>'; }
+  else if(surg){ html+='<p style="margin-top:6px;color:var(--warning);">'+(en?'Note: meets ':'提示：满足 ')+reason.join(en?', ':'、')+(en?'. Whether surgery is needed is decided by the specialist jointly with infertility, semen abnormalities, pain, testicular development and recurrence risk; this page does not recommend a procedure directly.':'。是否手术须由专科结合不育、精液异常、疼痛、睾丸发育及复发风险综合决定，本页不直接推荐术式。')+'</p>'; }
+  else if(!clinKnown){ html+='<p style="margin-top:6px;color:var(--text-muted);">'+(en?'Note: clinical palpation not provided; full grading cannot be completed yet. Ultrasound findings are descriptive only; please complete the physical examination.':'提示：临床触诊未提供，尚不能完成完整分度。超声所见仅供描述，请补做体格检查。')+'</p>'; }
+  else { html+='<p style="margin-top:6px;color:var(--text-muted);">'+(en?'Note: no clear combination reaching the surgical evaluation threshold is seen currently; follow up with symptoms; semen testing before conception is arranged by the specialist.':'提示：当前未见达到手术评估阈值的明确组合；可结合症状随访，备孕前精液检查由专科安排。')+'</p>'; }
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){

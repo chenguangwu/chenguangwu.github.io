@@ -378,22 +378,23 @@ function findAccentSyllable(word) {
 }
 
 function analyze() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var word = document.getElementById('wordInput').value.trim();
   var box = document.getElementById('result');
-  if (!word) { box.innerHTML = '<p style="color:var(--text-muted)">请输入西语单词</p>'; return; }
-  
+  if (!word) { box.innerHTML = '<p style="color:var(--text-muted)">'+(en?'Enter a Spanish word':'请输入西语单词')+'</p>'; return; }
+
   // Remove non-Spanish chars for analysis but keep original for display
   word = word.toLowerCase();
-  
+
   var syllables = splitSyllables(word);
   var accentPos = findAccentSyllable(word);
-  
+
   // Determine which syllable is stressed
   var stressedIdx = -1;
   var rule = '';
   var needsAccent = false;
   var hasWrittenAccent = accentPos >= 0;
-  
+
   if (hasWrittenAccent) {
     // Find which syllable the accent is in
     var charCount = 0;
@@ -405,32 +406,32 @@ function analyze() {
         break;
       }
     }
-    rule = '该词有重音符号，重音在符号所在音节';
+    rule = en?'This word has an accent mark; stress falls on the marked syllable':'该词有重音符号，重音在符号所在音节';
   } else {
     var lastCh = word[word.length - 1];
     var endsInVowelOrNS = isVowel(lastCh) || lastCh === 'n' || lastCh === 's';
-    
+
     if (endsInVowelOrNS) {
       stressedIdx = syllables.length - 2;
-      rule = '以元音/n/s结尾，重音在倒数第二音节';
+      rule = en?'Ends in vowel/n/s; stress on the penultimate syllable':'以元音/n/s结尾，重音在倒数第二音节';
       // Check if this is an exception (oxytone) that needs accent
       // For words ending in vowel/n/s, if stress is NOT on penultimate, needs accent
       // Since there's no written accent and it follows rule, no accent needed
       needsAccent = false;
     } else {
       stressedIdx = syllables.length - 1;
-      rule = '以辅音(非n/s)结尾，重音在末音节';
+      rule = en?'Ends in consonant (not n/s); stress on the last syllable':'以辅音(非n/s)结尾，重音在末音节';
       needsAccent = false;
     }
-    
+
     if (stressedIdx < 0) stressedIdx = 0;
   }
-  
+
   // Build syllable display
   var html = '<div style="margin-bottom:12px;">';
-  html += '<h3>分析结果: ' + ToolBox.escHtml(word) + '</h3>';
+  html += '<h3>'+(en?'Analysis: ':'分析结果: ')+ToolBox.escHtml(word) + '</h3>';
   html += '</div>';
-  
+
   html += '<div class="syllable-display">';
   for (var j = 0; j < syllables.length; j++) {
     var isStressed = j === stressedIdx;
@@ -439,45 +440,45 @@ function analyze() {
     html += '<div class="syllable' + (isStressed ? ' stressed' : '') + '">' + ToolBox.escHtml(display) + '</div>';
   }
   html += '</div>';
-  
+
   html += '<div class="result-card">';
-  html += '<div class="label">重音音节</div>';
-  html += '<div class="value">' + ToolBox.escHtml(syllables[stressedIdx] || syllables[0]) + ' (第' + (syllables.length - stressedIdx) + '音节，从后数)</div>';
+  html += '<div class="label">'+(en?'Stressed syllable':'重音音节')+'</div>';
+  html += '<div class="value">' + ToolBox.escHtml(syllables[stressedIdx] || syllables[0]) + ' ('+(en?(syllables.length - stressedIdx)+'th syllable from the end':'第'+(syllables.length - stressedIdx)+'音节，从后数')+')</div>';
   html += '<div class="desc">' + rule + '</div>';
   html += '</div>';
-  
+
   html += '<div class="result-card">';
-  html += '<div class="label">总音节数</div>';
-  html += '<div class="value">' + syllables.length + ' 个音节</div>';
-  html += '<div class="desc">音节划分: ' + syllables.join(' - ') + '</div>';
+  html += '<div class="label">'+(en?'Total syllables':'总音节数')+'</div>';
+  html += '<div class="value">' + syllables.length + (en?' syllables':' 个音节')+'</div>';
+  html += '<div class="desc">'+(en?'Syllable split: ':'音节划分: ')+syllables.join(' - ') + '</div>';
   html += '</div>';
-  
+
   // Determine if accent mark is needed/correct
   html += '<div class="result-card">';
-  html += '<div class="label">重音符号判断</div>';
+  html += '<div class="label">'+(en?'Accent mark check':'重音符号判断')+'</div>';
   if (hasWrittenAccent) {
-    html += '<div class="value" style="color:var(--success);">已有重音符号 ✓</div>';
-    html += '<div class="desc">该词带有重音符号，重音落在标记的音节上</div>';
+    html += '<div class="value" style="color:var(--success);">'+(en?'Accent mark present ✓':'已有重音符号 ✓')+'</div>';
+    html += '<div class="desc">'+(en?'This word carries an accent mark; stress falls on the marked syllable.':'该词带有重音符号，重音落在标记的音节上')+'</div>';
   } else {
-    var lastCh = word[word.length - 1];
-    var endsInVowelOrNS = isVowel(lastCh) || lastCh === 'n' || lastCh === 's';
-    if (endsInVowelOrNS) {
-      html += '<div class="value" style="color:var(--success);">按规则无需重音符号</div>';
-      html += '<div class="desc">以元音/n/s结尾且无重音符号，按拼读规则重音落在倒数第二音节；若你指的是 café 这类需标注重音的词，请补写符号</div>';
+    var lastCh2 = word[word.length - 1];
+    var endsInVowelOrNS2 = isVowel(lastCh2) || lastCh2 === 'n' || lastCh2 === 's';
+    if (endsInVowelOrNS2) {
+      html += '<div class="value" style="color:var(--success);">'+(en?'No accent mark required by rule':'按规则无需重音符号')+'</div>';
+      html += '<div class="desc">'+(en?'Ends in vowel/n/s with no written accent; by pronunciation rules stress falls on the penultimate syllable. If you meant a word like café that needs an accent, please add the mark.':'以元音/n/s结尾且无重音符号，按拼读规则重音落在倒数第二音节；若你指的是 café 这类需标注重音的词，请补写符号')+'</div>';
     } else {
-      html += '<div class="value" style="color:var(--success);">按规则无需重音符号</div>';
-      html += '<div class="desc">以辅音(非n/s)结尾且无重音符号，按拼读规则重音落在末音节；若实际重音不同，需补写重音符号</div>';
+      html += '<div class="value" style="color:var(--success);">'+(en?'No accent mark required by rule':'按规则无需重音符号')+'</div>';
+      html += '<div class="desc">'+(en?'Ends in consonant (not n/s) with no written accent; by pronunciation rules stress falls on the last syllable. If the actual stress differs, add the accent mark.':'以辅音(非n/s)结尾且无重音符号，按拼读规则重音落在末音节；若实际重音不同，需补写重音符号')+'</div>';
     }
   }
   html += '</div>';
-  
+
   // Pronunciation tip
   html += '<div class="result-card">';
-  html += '<div class="label">发音提示</div>';
+  html += '<div class="label">'+(en?'Pronunciation tip':'发音提示')+'</div>';
   html += '<div class="value">' + ToolBox.escHtml(syllables.map(function(s, idx) { return idx === stressedIdx ? s.toUpperCase() : s; }).join('-')) + '</div>';
-  html += '<div class="desc">大写音节为重读音节。在重读音节上加强力度，音调略高。</div>';
+  html += '<div class="desc">'+(en?'The uppercase syllable is the stressed one. Put more force and slightly higher pitch on it.':'大写音节为重读音节。在重读音节上加强力度，音调略高。')+'</div>';
   html += '</div>';
-  
+
   box.innerHTML = html;
 }
 </script>

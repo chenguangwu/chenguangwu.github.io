@@ -360,13 +360,14 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-function __cacErr(v){
-  if(isNaN(v.mSpend)||isNaN(v.sSpend)||isNaN(v.customers)||v.customers<=0)return '请输入有效数值';
-  if(v.mSpend<0||v.sSpend<0)return '营销费用与销售费用需为 ≥0 的数字。';
-  if(!isNaN(v.ltv)&&(!isFinite(v.ltv)||v.ltv<=0))return '客户终身价值 LTV 需大于 0（留空则跳过 LTV 分析）。';
+function __cacErr(v, en){
+  if(isNaN(v.mSpend)||isNaN(v.sSpend)||isNaN(v.customers)||v.customers<=0) return en?'Enter valid values':'请输入有效数值';
+  if(v.mSpend<0||v.sSpend<0) return en?'Marketing and sales spend must be ≥ 0.':'营销费用与销售费用需为 ≥0 的数字。';
+  if(!isNaN(v.ltv)&&(!isFinite(v.ltv)||v.ltv<=0)) return en?'Customer lifetime value LTV must be greater than 0 (leave blank to skip LTV analysis).':'客户终身价值 LTV 需大于 0（留空则跳过 LTV 分析）。';
   return '';
 }
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const mSpend = parseFloat(document.getElementById('marketingSpend').value);
   const sSpend = parseFloat(document.getElementById('salesSpend').value);
   const customers = parseFloat(document.getElementById('newCustomers').value);
@@ -374,7 +375,7 @@ function calc() {
   const ltv = ltvRaw === '' ? NaN : parseFloat(ltvRaw);
   const r = document.getElementById('result');
 
-  const __e=__cacErr({mSpend,sSpend,customers,ltv});
+  const __e=__cacErr({mSpend,sSpend,customers,ltv},en);
   if(__e){r.innerHTML='<div class="metric-card"><p class="tip-error">'+__e+'</p></div>';return;}
 
   const totalSpend = mSpend + sSpend;
@@ -387,86 +388,86 @@ function calc() {
   const paybackMonths = hasLTV ? (cac / (ltv / 36)) : null;
 
   let cacLevel, cacColor;
-  if (cac < 100) { cacLevel = '优秀'; cacColor = '#4caf50'; }
-  else if (cac < 500) { cacLevel = '良好'; cacColor = '#2196f3'; }
-  else if (cac < 2000) { cacLevel = '一般'; cacColor = '#92400E'; }
-  else { cacLevel = '较高'; cacColor = '#f44336'; }
+  if (cac < 100) { cacLevel = en?'Excellent':'优秀'; cacColor = '#4caf50'; }
+  else if (cac < 500) { cacLevel = en?'Good':'良好'; cacColor = '#2196f3'; }
+  else if (cac < 2000) { cacLevel = en?'Average':'一般'; cacColor = '#92400E'; }
+  else { cacLevel = en?'High':'较高'; cacColor = '#f44336'; }
 
   const __g2=`
     <div class="metric-card">
-      <div class="label">CAC 客户获取成本</div>
+      <div class="label">CAC ${en?'Customer acquisition cost':'客户获取成本'}</div>
       <div class="value" style="color:${cacColor};">¥${cac.toFixed(2)}</div>
-      <div class="sub">等级：${cacLevel} · 每获取一个客户的成本${zeroSpend ? '（费用合计为 0，此分级不与有投入的情形可比）' : ''}</div>
+      <div class="sub">${en?'Level':'等级'}：${cacLevel} · ${en?'cost per acquired customer':'每获取一个客户的成本'}${zeroSpend ? (en?' (spend totals 0; this rating is not comparable to funded cases)':'（费用合计为 0，此分级不与有投入的情形可比）') : ''}</div>
     </div>
 
     <div class="metric-card">
-      <div class="label">成本构成分析</div>
+      <div class="label">${en?'Cost breakdown':'成本构成分析'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">营销总费用</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(mSpend, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">销售总费用</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(sSpend, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">总投入</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(totalSpend, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">新增客户数</td><td style="text-align:right;font-weight:600;">${ToolBox.formatNumber(customers, 0)} 人</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">营销端CAC</td><td style="text-align:right;font-weight:600;">¥${marketingCAC.toFixed(2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">销售端CAC</td><td style="text-align:right;font-weight:600;">¥${salesCAC.toFixed(2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Marketing spend':'营销总费用'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(mSpend, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Sales spend':'销售总费用'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(sSpend, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Total spend':'总投入'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(totalSpend, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'New customers':'新增客户数'}</td><td style="text-align:right;font-weight:600;">${ToolBox.formatNumber(customers, 0)}${en?'':' 人'}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Marketing CAC':'营销端CAC'}</td><td style="text-align:right;font-weight:600;">¥${marketingCAC.toFixed(2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Sales CAC':'销售端CAC'}</td><td style="text-align:right;font-weight:600;">¥${salesCAC.toFixed(2)}</td></tr>
       </table>
     </div>
 
     ${zeroSpend ? `
     <div class="metric-card">
-      <div class="label">零费用口径提示</div>
-      <p class="tip-error">营销费用与销售费用合计为 0，CAC=¥0.00；LTV:CAC、投资回报率、回本周期与费用占比的分母为 0，均不可计算，故不给出健康结论。</p>
+      <div class="label">${en?'Zero-spend note':'零费用口径提示'}</div>
+      <p class="tip-error">${en?'Marketing and sales spend total 0, CAC=¥0.00; LTV:CAC, ROI, payback period and spend share all have a zero denominator and cannot be computed, so no health conclusion is given.':'营销费用与销售费用合计为 0，CAC=¥0.00；LTV:CAC、投资回报率、回本周期与费用占比的分母为 0，均不可计算，故不给出健康结论。'}</p>
     </div>
     ` : ''}
 
     ${hasLTV ? `
     <div class="metric-card">
-      <div class="label">LTV:CAC 健康度分析</div>
+      <div class="label">${en?'LTV:CAC health analysis':'LTV:CAC 健康度分析'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">客户终身价值LTV</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(ltv, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">LTV:CAC比率</td><td style="text-align:right;font-weight:600;color:${ltvCacRatio >= 3 ? '#4caf50' : ltvCacRatio >= 1 ? '#92400E' : '#f44336'};">${ltvCacRatio.toFixed(2)} : 1</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">健康状态</td><td style="text-align:right;font-weight:600;">${ltvCacRatio >= 3 ? '健康' : ltvCacRatio >= 2 ? '一般' : ltvCacRatio >= 1 ? '偏低' : '危险'}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">投资回报率</td><td style="text-align:right;font-weight:600;">${((ltv - cac) / cac * 100).toFixed(0)}%</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">回本周期（LTV 按 36 个月均摊）</td><td style="text-align:right;font-weight:600;">${paybackMonths.toFixed(1)} 个月</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Customer lifetime value LTV':'客户终身价值LTV'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(ltv, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'LTV:CAC ratio':'LTV:CAC比率'}</td><td style="text-align:right;font-weight:600;color:${ltvCacRatio >= 3 ? '#4caf50' : ltvCacRatio >= 1 ? '#92400E' : '#f44336'};">${ltvCacRatio.toFixed(2)} : 1</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Health status':'健康状态'}</td><td style="text-align:right;font-weight:600;">${ltvCacRatio >= 3 ? (en?'Healthy':'健康') : ltvCacRatio >= 2 ? (en?'Average':'一般') : ltvCacRatio >= 1 ? (en?'Low':'偏低') : (en?'Critical':'危险')}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Return on investment':'投资回报率'}</td><td style="text-align:right;font-weight:600;">${((ltv - cac) / cac * 100).toFixed(0)}%</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Payback period (LTV spread over 36 months)':'回本周期（LTV 按 36 个月均摊）'}</td><td style="text-align:right;font-weight:600;">${paybackMonths.toFixed(1)}${en?' months':' 个月'}</td></tr>
       </table>
-      <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">回本周期 = CAC ÷ (LTV ÷ 36)；若实际客户生命周期不等于 36 个月，请按真实月数换算后再参考。</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${en?'Payback period = CAC ÷ (LTV ÷ 36); if the real customer lifetime differs from 36 months, convert it to the actual months before relying on this figure.':'回本周期 = CAC ÷ (LTV ÷ 36)；若实际客户生命周期不等于 36 个月，请按真实月数换算后再参考。'}</p>
     </div>
     ` : ''}
 
     <div class="metric-card">
-      <div class="label">相关指标联动</div>
+      <div class="label">${en?'Related metrics':'相关指标联动'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">¥${marketingCAC.toFixed(0)}</div>
-          <div class="lbl">营销端CAC</div>
+          <div class="lbl">${en?'Marketing CAC':'营销端CAC'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${salesCAC.toFixed(0)}</div>
-          <div class="lbl">销售端CAC</div>
+          <div class="lbl">${en?'Sales CAC':'销售端CAC'}</div>
         </div>
         ${hasLTV ? `
         <div class="related-metric">
           <div class="val">${ltvCacRatio.toFixed(1)}:1</div>
-          <div class="lbl">LTV:CAC比</div>
+          <div class="lbl">${en?'LTV:CAC ratio':'LTV:CAC比'}</div>
         </div>
         <div class="related-metric">
           <div class="val">${((ltv - cac) / cac * 100).toFixed(0)}%</div>
-          <div class="lbl">客户投资回报率</div>
+          <div class="lbl">${en?'Customer ROI':'客户投资回报率'}</div>
         </div>
         ` : `
         <div class="related-metric">
           <div class="val">${zeroSpend ? '—' : ((mSpend / totalSpend) * 100).toFixed(0) + '%'}</div>
-          <div class="lbl">营销费用占比</div>
+          <div class="lbl">${en?'Marketing spend share':'营销费用占比'}</div>
         </div>
         <div class="related-metric">
           <div class="val">${zeroSpend ? '—' : ((sSpend / totalSpend) * 100).toFixed(0) + '%'}</div>
-          <div class="lbl">销售费用占比</div>
+          <div class="lbl">${en?'Sales spend share':'销售费用占比'}</div>
         </div>
         `}
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      公式：CAC = (营销费用 + 销售费用) / 新增客户数
+      ${en?'Formula: CAC = (marketing spend + sales spend) / new customers':'公式：CAC = (营销费用 + 销售费用) / 新增客户数'}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -504,26 +505,27 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __g4=history.map(item => {
-    let level = item.cac < 100 ? '优秀' : item.cac < 500 ? '良好' : item.cac < 2000 ? '一般' : '较高';
+    let level = item.cac < 100 ? (en?'Excellent':'优秀') : item.cac < 500 ? (en?'Good':'良好') : item.cac < 2000 ? (en?'Average':'一般') : (en?'High':'较高');
     return `
       <div class="history-item">
         <div>
           <div style="font-weight:600;">CAC: ¥${item.cac.toFixed(2)} <span style="font-size:12px;color:var(--text-muted);">(${level})</span></div>
-          <div class="info">总投入 ¥${ToolBox.formatNumber(item.marketingSpend + item.salesSpend, 0)} · ${ToolBox.formatNumber(item.customers, 0)}个客户</div>
+          <div class="info">${en?'Total spend':'总投入'} ¥${ToolBox.formatNumber(item.marketingSpend + item.salesSpend, 0)} · ${ToolBox.formatNumber(item.customers, 0)}${en?' customers':'个客户'}</div>
           <div class="info">${item.time}</div>
         </div>
         <div class="actions">
-          <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-          <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+          <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+          <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
         </div>
       </div>
     `;

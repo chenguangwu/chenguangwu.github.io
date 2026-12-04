@@ -288,6 +288,7 @@ function clearVelocityResult(msg){
   window._lastResult=null;
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var R=parseFloat(document.getElementById('inR').value);
   var n=parseFloat(document.getElementById('inN').value);
   var J=parseFloat(document.getElementById('inJ').value);
@@ -295,33 +296,35 @@ function calc(){
   var h=parseFloat(document.getElementById('inH').value);
   var nuRaw=parseFloat(document.getElementById('inNu').value);
   var msg='';
-  if(isNaN(R)||!isFinite(R)||R<=0)msg='请输入有效的水力半径 R（大于 0）';
-  else if(isNaN(n)||!isFinite(n)||n<=0)msg='请输入有效的糙率 n（大于 0）';
-  else if(isNaN(J)||!isFinite(J)||J<=0)msg='请输入有效的水力坡度 J（大于 0）';
-  else if(isNaN(d)||!isFinite(d)||d<=0)msg='请输入有效的雷诺数特征长度 d（大于 0）';
-  else if(isNaN(h)||!isFinite(h)||h<=0)msg='请输入有效的明渠水力深度 h（A/T，大于 0）';
-  else if(isNaN(nuRaw)||!isFinite(nuRaw)||nuRaw<=0)msg='请输入有效的运动粘度 ν（大于 0）';
+  if(isNaN(R)||!isFinite(R)||R<=0)msg=en?'Please enter a valid hydraulic radius R (greater than 0)':'请输入有效的水力半径 R（大于 0）';
+  else if(isNaN(n)||!isFinite(n)||n<=0)msg=en?'Please enter a valid roughness n (greater than 0)':'请输入有效的糙率 n（大于 0）';
+  else if(isNaN(J)||!isFinite(J)||J<=0)msg=en?'Please enter a valid hydraulic slope J (greater than 0)':'请输入有效的水力坡度 J（大于 0）';
+  else if(isNaN(d)||!isFinite(d)||d<=0)msg=en?'Please enter a valid Reynolds characteristic length d (greater than 0)':'请输入有效的雷诺数特征长度 d（大于 0）';
+  else if(isNaN(h)||!isFinite(h)||h<=0)msg=en?'Please enter a valid channel hydraulic depth h (A/T, greater than 0)':'请输入有效的明渠水力深度 h（A/T，大于 0）';
+  else if(isNaN(nuRaw)||!isFinite(nuRaw)||nuRaw<=0)msg=en?'Please enter a valid kinematic viscosity ν (greater than 0)':'请输入有效的运动粘度 ν（大于 0）';
   if(msg){clearVelocityResult(msg);return;}
   var nu=nuRaw*1e-6;
   var v=(1/n)*Math.pow(R,2/3)*Math.pow(J,0.5);
   var Re=v*d/nu;
   var Fr=v/Math.sqrt(g*h);
-  var flowType=Re<500?'层流':Re<1000?'过渡流':'湍流';
-  var frType=Fr<1?'缓流':Fr===1?'临界流':Fr>1?'急流':'--';
+  var flowType=Re<500?(en?'Laminar':'层流'):Re<1000?(en?'Transitional':'过渡流'):(en?'Turbulent':'湍流');
+  var frType=Fr<1?(en?'Subcritical':'缓流'):Fr===1?(en?'Critical':'临界流'):Fr>1?(en?'Supercritical':'急流'):'--';
   const __g1=fmt(v,3)+' m/s';document.getElementById('resV').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=fmt(Re,0);document.getElementById('resRe').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmt(Fr,3);document.getElementById('resFr').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4='<span class="grade-tag '+gradeClass(Re)+'">'+flowType+'</span>';document.getElementById('resFlow').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5='<p><strong>流速 v：</strong>'+fmt(v,4)+' m/s = '+fmt(v*100,2)+' cm/s</p>'+
-    '<p><strong>雷诺数 Re：</strong>'+fmt(Re,0)+' → <strong>'+flowType+'</strong></p>'+
-    '<p><strong>弗劳德数 Fr：</strong>'+fmt(Fr,3)+' → '+frType+'（按明渠水力深度 h='+fmt(h,3)+' m）</p>'+
-    '<p><strong>流量估算（按过水面积 A=1 m²）：</strong>'+fmt(v,3)+' m³/s</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g5='<p><strong>'+(en?'Velocity v':'流速 v')+'：</strong>'+fmt(v,4)+' m/s = '+fmt(v*100,2)+' cm/s</p>'+
+    '<p><strong>'+(en?'Reynolds number Re':'雷诺数 Re')+'：</strong>'+fmt(Re,0)+' → <strong>'+flowType+'</strong></p>'+
+    '<p><strong>'+(en?'Froude number Fr':'弗劳德数 Fr')+'：</strong>'+fmt(Fr,3)+' → '+frType+(en?' (based on channel hydraulic depth h=':'（按明渠水力深度 h=')+fmt(h,3)+(en?' m)':' m）')+'</p>'+
+    '<p><strong>'+(en?'Estimated flow (based on cross-sectional area A=1 m²)':'流量估算（按过水面积 A=1 m²）')+'：</strong>'+fmt(v,3)+' m³/s</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   window._lastResult={v:v,Re:Re,Fr:Fr,flowType:flowType,frType:frType};
 }
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('流速计算结果：\n流速 v: '+fmt(r.v,4)+' m/s\n雷诺数 Re: '+fmt(r.Re,0)+' ('+r.flowType+')\n弗劳德数 Fr: '+fmt(r.Fr,3)+' ('+r.frType+')');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(en?'Velocity result:\nVelocity v: '+fmt(r.v,4)+' m/s\nReynolds number Re: '+fmt(r.Re,0)+' ('+r.flowType+')\nFroude number Fr: '+fmt(r.Fr,3)+' ('+r.frType+')'
+    :'流速计算结果：\n流速 v: '+fmt(r.v,4)+' m/s\n雷诺数 Re: '+fmt(r.Re,0)+' ('+r.flowType+')\n弗劳德数 Fr: '+fmt(r.Fr,3)+' ('+r.frType+')');
 }
 function resetForm(){
   document.getElementById('inR').value=0.8;

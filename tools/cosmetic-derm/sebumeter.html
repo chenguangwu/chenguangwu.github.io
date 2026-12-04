@@ -282,15 +282,16 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-function classify(val){
-  if(val<40) return {grade:'极低',type:'干性',color:'#1D4ED8'};
-  if(val<70) return {grade:'偏低',type:'偏干/中性',color:'#60A5FA'};
-  if(val<120) return {grade:'正常',type:'中性',color:'#065F46'};
-  if(val<180) return {grade:'偏高',type:'偏油',color:'#92400E'};
-  if(val<260) return {grade:'高',type:'油性',color:'#B91C1C'};
-  return {grade:'极高',type:'极度油性',color:'#B91C1C'};
+function classify(val,en){
+  if(val<40) return {grade:en?'Very low':'极低',type:en?'Dry':'干性',color:'#1D4ED8'};
+  if(val<70) return {grade:en?'Low':'偏低',type:en?'Dry/normal':'偏干/中性',color:'#60A5FA'};
+  if(val<120) return {grade:en?'Normal':'正常',type:en?'Normal':'中性',color:'#065F46'};
+  if(val<180) return {grade:en?'High':'偏高',type:en?'Oily-prone':'偏油',color:'#92400E'};
+  if(val<260) return {grade:en?'High':'高',type:en?'Oily':'油性',color:'#B91C1C'};
+  return {grade:en?'Very high':'极高',type:en?'Very oily':'极度油性',color:'#B91C1C'};
 }
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // LABCLR：核心测量值留空时不得给出分级/合格结论
 var __labReq=['forehead','nose','cheek','chin'];
 if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写各部位皮脂读数</p>';return;}
@@ -312,43 +313,43 @@ if(__labReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var corrected=overall*(1-tempAdj*0.01);
   corrected=Math.max(0,corrected);
 
-  var tCls=classify(tZone);
-  var uCls=classify(uZone);
-  var oCls=classify(corrected);
+  var tCls=classify(tZone,en);
+  var uCls=classify(uZone,en);
+  var oCls=classify(corrected,en);
 
   // 判定混合型
   var isMixed = Math.abs(tZone-uZone)>60;
-  var skinType = isMixed ? '混合型（T区'+tCls.type+'/U区'+uCls.type+'）' : oCls.type;
+  var skinType = isMixed ? (en?'Combination (T-zone '+tCls.type+' / U-zone '+uCls.type+')':'混合型（T区'+tCls.type+'/U区'+uCls.type+'）') : oCls.type;
 
   var advice='';
   if(isMixed){
-    advice='混合性肌肤建议分区护理：T区控油（水杨酸、烟酰胺），U区保湿（神经酰胺、透明质酸）。';
+    advice=en?'Combination skin: zone-based care — oil control on T-zone (salicylic acid, niacinamide), moisturize U-zone (ceramides, HA).':'混合性肌肤建议分区护理：T区控油（水杨酸、烟酰胺），U区保湿（神经酰胺、透明质酸）。';
   }else if(corrected<70){
-    advice='干性肌肤：注重保湿修复，选择含神经酰胺、角鲨烷的滋润型产品，避免过度清洁。';
+    advice=en?'Dry skin: focus on moisturizing repair; rich products with ceramides/squalane; avoid over-cleansing.':'干性肌肤：注重保湿修复，选择含神经酰胺、角鲨烷的滋润型产品，避免过度清洁。';
   }else if(corrected<120){
-    advice='中性肌肤：水油平衡状态良好，做好基础保湿和防晒即可维持。';
+    advice=en?'Normal skin: good water-oil balance; basic moisturizing and sunscreen maintain it.':'中性肌肤：水油平衡状态良好，做好基础保湿和防晒即可维持。';
   }else if(corrected<180){
-    advice='偏油肌肤：温和清洁+控油保湿，可使用含烟酰胺、锌的产品调节皮脂。';
+    advice=en?'Oily-prone: gentle cleanse + oil-control moisturize; niacinamide/zinc products regulate sebum.':'偏油肌肤：温和清洁+控油保湿，可使用含烟酰胺、锌的产品调节皮脂。';
   }else{
-    advice='油性肌肤：注意清洁但不过度，使用水杨酸疏通毛孔，防晒选清爽型。皮脂过高建议皮肤科排查。';
+    advice=en?'Oily: cleanse without overdoing; salicylic acid unclogs pores; lightweight sunscreen. Excess sebum warrants dermatology check.':'油性肌肤：注意清洁但不过度，使用水杨酸疏通毛孔，防晒选清爽型。皮脂过高建议皮肤科排查。';
   }
 
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num" style="color:'+tCls.color+';">'+tZone.toFixed(0)+'</div><div class="label">T区皮脂 μg/cm²</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+uCls.color+';">'+uZone.toFixed(0)+'</div><div class="label">U区皮脂 μg/cm²</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+oCls.color+';">'+corrected.toFixed(0)+'</div><div class="label">校正均值</div></div>';
-  html+='<div class="data-card"><div class="num" style="color:'+oCls.color+';font-size:16px;">'+skinType+'</div><div class="label">肤质判定</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+tCls.color+';">'+tZone.toFixed(0)+'</div><div class="label">'+(en?'T-zone sebum μg/cm²':'T区皮脂 μg/cm²')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+uCls.color+';">'+uZone.toFixed(0)+'</div><div class="label">'+(en?'U-zone sebum μg/cm²':'U区皮脂 μg/cm²')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+oCls.color+';">'+corrected.toFixed(0)+'</div><div class="label">'+(en?'Corrected mean':'校正均值')+'</div></div>';
+  html+='<div class="data-card"><div class="num" style="color:'+oCls.color+';font-size:16px;">'+skinType+'</div><div class="label">'+(en?'Skin type':'肤质判定')+'</div></div>';
   html+='</div>';
 
-  html+='<table style="margin-top:12px;"><thead><tr><th>区域</th><th>测量值</th><th>分级</th><th>肤质</th></tr></thead><tbody>';
-  html+='<tr><td>前额</td><td>'+fh.toFixed(0)+'</td><td>'+classify(fh).grade+'</td><td>'+classify(fh).type+'</td></tr>';
-  html+='<tr><td>鼻部</td><td>'+ns.toFixed(0)+'</td><td>'+classify(ns).grade+'</td><td>'+classify(ns).type+'</td></tr>';
-  html+='<tr><td>颊部</td><td>'+ck.toFixed(0)+'</td><td>'+classify(ck).grade+'</td><td>'+classify(ck).type+'</td></tr>';
-  html+='<tr><td>下颌</td><td>'+ch.toFixed(0)+'</td><td>'+classify(ch).grade+'</td><td>'+classify(ch).type+'</td></tr>';
+  html+='<table style="margin-top:12px;"><thead><tr><th>'+(en?'Region':'区域')+'</th><th>'+(en?'Reading':'测量值')+'</th><th>'+(en?'Grade':'分级')+'</th><th>'+(en?'Skin type':'肤质')+'</th></tr></thead><tbody>';
+  html+='<tr><td>'+(en?'Forehead':'前额')+'</td><td>'+fh.toFixed(0)+'</td><td>'+classify(fh,en).grade+'</td><td>'+classify(fh,en).type+'</td></tr>';
+  html+='<tr><td>'+(en?'Nose':'鼻部')+'</td><td>'+ns.toFixed(0)+'</td><td>'+classify(ns,en).grade+'</td><td>'+classify(ns,en).type+'</td></tr>';
+  html+='<tr><td>'+(en?'Cheek':'颊部')+'</td><td>'+ck.toFixed(0)+'</td><td>'+classify(ck,en).grade+'</td><td>'+classify(ck,en).type+'</td></tr>';
+  html+='<tr><td>'+(en?'Chin':'下颌')+'</td><td>'+ch.toFixed(0)+'</td><td>'+classify(ch,en).grade+'</td><td>'+classify(ch,en).type+'</td></tr>';
   html+='</tbody></table>';
 
   if(tempAdj!==0){
-    html+='<div class="tip-box tip-info" style="margin-top:12px;">环境温度 '+temp+'°C，已对皮脂值进行温度校正（基准 25°C，每±1°C 约 ±1% 皮脂变化）。</div>';
+    html+='<div class="tip-box tip-info" style="margin-top:12px;">'+(en?'Ambient temp ':'环境温度 ')+temp+'°C'+(en?'; sebum temperature-corrected (baseline 25°C, ~±1% sebum per ±1°C).':'，已对皮脂值进行温度校正（基准 25°C，每±1°C 约 ±1% 皮脂变化）。')+'</div>';
   }
   html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+advice+'</div>';
 

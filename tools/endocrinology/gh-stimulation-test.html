@@ -288,6 +288,13 @@ var testConfigs = {
   levodopa: {name:'左旋多巴试验', times:['0','30','60','90','120'], drug:'10mg/kg(最大500mg) 口服', needGlucose:false},
   glucagon: {name:'胰高血糖素试验', times:['0','60','120','150','180','210','240'], drug:'0.03mg/kg(最大1mg) 肌注', needGlucose:false}
 };
+var testConfigsEn = {
+  insulin: {name:'Insulin tolerance test (ITT)', drug:'0.1-0.15 U/kg IV regular insulin'},
+  arginine: {name:'Arginine stimulation test', drug:'0.5 g/kg (max 30 g) IV infusion over 30 min'},
+  clonidine: {name:'Clonidine stimulation test', drug:'0.15 mg/m² oral'},
+  levodopa: {name:'Levodopa test', drug:'10 mg/kg (max 500 mg) oral'},
+  glucagon: {name:'Glucagon test', drug:'0.03 mg/kg (max 1 mg) IM'}
+};
 
 function selectTest(btn){
   document.querySelectorAll('.test-btn').forEach(function(b){b.classList.remove('active');});
@@ -298,12 +305,13 @@ function selectTest(btn){
 }
 
 function renderInputs(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var config = testConfigs[currentTest];
   var html = '';
   config.times.forEach(function(t, i){
     html += '<div class="point-input">' +
       '<span class="time-label">'+t+' min:</span>' +
-      '<input type="number" id="gh_'+i+'" placeholder="GH值 ng/mL" step="0.1" value="" oninput="calc()" aria-label="GH值 ng/mL">' +
+      '<input type="number" id="gh_'+i+'" placeholder="'+(en?'GH ng/mL':'GH值 ng/mL')+'" step="0.1" value="" oninput="calc()" aria-label="'+(en?'GH ng/mL':'GH值 ng/mL')+'">' +
     '</div>';
   });
   const __g1=html;document.getElementById('pointInputs').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -333,7 +341,9 @@ function loadNormal(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var config = testConfigs[currentTest];
+  var cfgEn = testConfigsEn[currentTest];
   var age = parseInt(document.getElementById('age').value);
   var sds = parseFloat(document.getElementById('sds').value);
   var igf1Sds = parseFloat(document.getElementById('igf1Sds').value);
@@ -350,57 +360,57 @@ function calc(){
   }
 
   if(isNaN(peak)){
-    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">请输入各时间点GH值</p>';
+    document.getElementById('result').innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'Enter GH values at each time point.':'请输入各时间点GH值')+'</p>';
     return;
   }
 
   var diagnosis, dxColor, dxDesc;
   if(peak >= 10){
-    diagnosis = 'GH分泌正常'; dxColor = '#4caf50';
-    dxDesc = 'GH峰值≥10ng/mL，排除生长激素缺乏症。需结合身高SDS和IGF-1综合判断。';
+    diagnosis = en?'GH secretion normal':'GH分泌正常'; dxColor = '#4caf50';
+    dxDesc = en?'GH peak ≥10 ng/mL rules out growth hormone deficiency. Interpret together with height SDS and IGF-1.':'GH峰值≥10ng/mL，排除生长激素缺乏症。需结合身高SDS和IGF-1综合判断。';
   } else if(peak >= 5){
-    diagnosis = '部分性GH缺乏'; dxColor = '#92400E';
-    dxDesc = 'GH峰值5-10ng/mL，提示部分性生长激素缺乏。建议行第二项不同药物激发试验，两项均不达标方可确诊GHD。';
+    diagnosis = en?'Partial GH deficiency':'部分性GH缺乏'; dxColor = '#92400E';
+    dxDesc = en?'GH peak 5–10 ng/mL suggests partial growth hormone deficiency. A second stimulation test with a different agent is recommended; both must fail the threshold to confirm GHD.':'GH峰值5-10ng/mL，提示部分性生长激素缺乏。建议行第二项不同药物激发试验，两项均不达标方可确诊GHD。';
   } else {
-    diagnosis = '完全性GH缺乏'; dxColor = '#f44336';
-    dxDesc = 'GH峰值<5ng/mL，提示完全性生长激素缺乏。需第二项激发试验确认，两项均<5ng/mL方可确诊。结合IGF-1降低、身高SDS<-2可临床诊断。';
+    diagnosis = en?'Complete GH deficiency':'完全性GH缺乏'; dxColor = '#f44336';
+    dxDesc = en?'GH peak <5 ng/mL suggests complete growth hormone deficiency. Confirm with a second stimulation test; both peaks <5 ng/mL are required for diagnosis. Clinically supported by low IGF-1 and height SDS <-2.':'GH峰值<5ng/mL，提示完全性生长激素缺乏。需第二项激发试验确认，两项均<5ng/mL方可确诊。结合IGF-1降低、身高SDS<-2可临床诊断。';
   }
 
   // Combined assessment
   var combined = '';
   if(!isNaN(sds) && sds < -2){
-    combined += ' 身高SDS<-2，支持矮身材诊断。';
+    combined += en?' Height SDS <-2 supports short stature diagnosis.':' 身高SDS<-2，支持矮身材诊断。';
   }
   if(!isNaN(igf1Sds) && igf1Sds < -2){
-    combined += ' IGF-1 SDS<-2，支持GHD诊断。';
+    combined += en?' IGF-1 SDS <-2 supports GHD diagnosis.':' IGF-1 SDS<-2，支持GHD诊断。';
   }
 
   var peakPct = Math.min(100, (peak/15)*100);
 
   var html = '<div class="cutoff-box" style="background:'+dxColor+'1a;border:1px solid '+dxColor+'55;">' +
-    '<div style="font-size:14px;color:var(--text-muted);">'+config.name+'</div>' +
+    '<div style="font-size:14px;color:var(--text-muted);">'+(en?cfgEn.name:config.name)+'</div>' +
     '<div style="font-size:42px;font-weight:700;color:'+dxColor+';">'+peak.toFixed(1)+'</div>' +
-    '<div style="font-size:14px;color:var(--text-muted);">ng/mL — GH峰值</div>' +
+    '<div style="font-size:14px;color:var(--text-muted);">'+(en?'ng/mL — GH peak':'ng/mL — GH峰值')+'</div>' +
     '<div style="font-size:18px;font-weight:600;margin-top:8px;color:'+dxColor+';">'+diagnosis+'</div>' +
   '</div>' +
   '<div style="margin-top:8px;">' +
-    '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">GH峰值分级（诊断阈值）</div>' +
+    '<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">'+(en?'GH peak grade (diagnostic thresholds)':'GH峰值分级（诊断阈值）')+'</div>' +
     '<div class="progress-bar"><div class="progress-fill" style="width:'+peakPct+'%;"></div></div>' +
     '<div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px;">' +
-      '<span>0</span><span>5(完全缺乏)</span><span>10(正常)</span><span>15+</span>' +
+      '<span>0</span><span>'+(en?'5 (complete deficiency)':'5(完全缺乏)')+'</span><span>'+(en?'10 (normal)':'10(正常)')+'</span><span>15+</span>' +
     '</div>' +
   '</div>';
 
   // Time-point table
-  html += '<div class="ref-table" style="margin-top:14px;"><table><tr><th>时间(min)</th>';
+  html += '<div class="ref-table" style="margin-top:14px;"><table><tr><th>'+(en?'Time (min)':'时间(min)')+'</th>';
   config.times.forEach(function(t){ html += '<th>'+t+'</th>'; });
   html += '</tr><tr><td>GH(ng/mL)</td>';
   vals.forEach(function(v){ html += '<td>'+(isNaN(v)?'-':v.toFixed(1))+'</td>'; });
   html += '</tr></table></div>';
 
   html += '<div class="info-box">' +
-    '<strong>判读：</strong>'+dxDesc+combined+'<br>' +
-    '<strong>用药：</strong>'+config.drug+
+    '<strong>'+(en?'Interpretation: ':'判读：')+'</strong>'+dxDesc+combined+'<br>' +
+    '<strong>'+(en?'Medication: ':'用药：')+'</strong>'+(en?cfgEn.drug:config.drug)+
   '</div>';
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));

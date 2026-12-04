@@ -253,15 +253,17 @@
 <script>
 var STAGE={centering:80,opening:65,pulling:55,finishing:40};
 var STAGE_NAME={centering:'揉泥定中心',opening:'开孔（开口）',pulling:'提拉成形',finishing:'修整收口'};
+var STAGE_EN={centering:'Centering',opening:'Opening',pulling:'Pulling',finishing:'Finishing'};
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var D=parseFloat(document.getElementById('diameter').value);
   var stage=document.getElementById('stage').value;
   var pref=parseFloat(document.getElementById('pref').value);
   var minRpm=parseFloat(document.getElementById('minRpm').value);
   var maxRpm=parseFloat(document.getElementById('maxRpm').value);
   var out=document.getElementById('result');
-  if(isNaN(D)||D<=0){out.innerHTML='<p style="color:var(--danger)">请输入有效坯体直径</p>';return;}
-  if(!isFinite(minRpm)||!isFinite(maxRpm)||minRpm<1||maxRpm<1||minRpm>maxRpm){out.innerHTML='<p style="color:var(--danger)">请输入有效的设备转速范围（最低 ≥1 rpm 且不高于最高转速）</p>';return;}
+  if(isNaN(D)||D<=0){out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter a valid body diameter':'请输入有效坯体直径')+'</p>';return;}
+  if(!isFinite(minRpm)||!isFinite(maxRpm)||minRpm<1||maxRpm<1||minRpm>maxRpm){out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter a valid machine speed range (minimum ≥1 rpm and not above the maximum)':'请输入有效的设备转速范围（最低 ≥1 rpm 且不高于最高转速）')+'</p>';return;}
   var vRim=STAGE[stage]*pref;                 // m/min
   var Dm=D/100;                               // 直径(m)
   var theoryRpm=vRim/(Math.PI*Dm);            // 理论 rpm
@@ -271,32 +273,34 @@ function calc(){
   var rimActual=Math.PI*Dm*rpm;                // 实际线速度 m/min
   var tipMs=rimActual/60;                      // m/s
   var devPct=vRim>0?(rimActual-vRim)/vRim*100:0;
-  var html='<div class="big-result">可用转速 ≈ '+rpm+' rpm（设备限幅后）</div>';
+  var stageName=en?STAGE_EN[stage]:STAGE_NAME[stage];
+  var html='<div class="big-result">'+(en?'Available speed ≈ ':'可用转速 ≈ ')+rpm+(en?' rpm (clamped to machine range)':' rpm（设备限幅后）')+'</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+theoryRpm.toFixed(1)+'</div><div class="lbl">理论转速 (rpm)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+rpm+'</div><div class="lbl">设备可用转速 (rpm)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+rimActual.toFixed(1)+'</div><div class="lbl">实际线速度 (m/min)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(devPct>=0?'+':'')+devPct.toFixed(0)+'%</div><div class="lbl">相对目标偏差</div></div>';
+  html+='<div class="stat-card"><div class="val">'+theoryRpm.toFixed(1)+'</div><div class="lbl">'+(en?'Theoretical rpm (rpm)':'理论转速 (rpm)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+rpm+'</div><div class="lbl">'+(en?'Usable machine speed (rpm)':'设备可用转速 (rpm)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+rimActual.toFixed(1)+'</div><div class="lbl">'+(en?'Actual rim speed (m/min)':'实际线速度 (m/min)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(devPct>=0?'+':'')+devPct.toFixed(0)+'%</div><div class="lbl">'+(en?'Deviation from target':'相对目标偏差')+'</div></div>';
   html+='</div>';
-  var range=D<10?'小件':(D<25?'中件':'大件');
+  var range=D<10?(en?'Small piece':'小件'):(D<25?(en?'Medium piece':'中件'):(en?'Large piece':'大件'));
   var rangeWarn='';
   if(clamped){
-    var dir=Math.abs(devPct)<0.5?'基本等于':(devPct>0?'高':'低');
-    if(theoryRound<minRpm) rangeWarn='理论转速 '+theoryRpm.toFixed(1)+' rpm 低于设备最低 '+minRpm+' rpm，已提高到 '+rpm+' rpm；实际线速度比目标'+dir+' '+Math.abs(devPct).toFixed(0)+'%（同一条偏差计算）。';
-    else if(theoryRound>maxRpm) rangeWarn='理论转速 '+theoryRpm.toFixed(1)+' rpm 超过设备最高 '+maxRpm+' rpm，已降低到 '+rpm+' rpm；实际线速度比目标'+dir+' '+Math.abs(devPct).toFixed(0)+'%（同一条偏差计算）。';
+    var dir=Math.abs(devPct)<0.5?(en?'about equal':'基本等于'):(devPct>0?(en?'high':'高'):(en?'low':'低'));
+    if(theoryRound<minRpm) rangeWarn=(en?'Theoretical speed ':'理论转速 ')+theoryRpm.toFixed(1)+' rpm '+(en?'is below the machine minimum ':'低于设备最低 ')+minRpm+' rpm, '+(en?'raised to ':'已提高到 ')+rpm+' rpm; '+(en?'actual rim speed is ':'实际线速度比目标')+dir+' '+Math.abs(devPct).toFixed(0)+'% '+(en?'(same deviation basis).':'（同一条偏差计算）。');
+    else if(theoryRound>maxRpm) rangeWarn=(en?'Theoretical speed ':'理论转速 ')+theoryRpm.toFixed(1)+' rpm '+(en?'exceeds the machine maximum ':'超过设备最高 ')+maxRpm+' rpm, '+(en?'lowered to ':'已降低到 ')+rpm+' rpm; '+(en?'actual rim speed is ':'实际线速度比目标')+dir+' '+Math.abs(devPct).toFixed(0)+'% '+(en?'(same deviation basis).':'（同一条偏差计算）。');
   }
-  html+='<div class="tip-box '+(clamped?'tip-warn':'tip-info')+'" style="margin-top:10px;">当前为'+range+'（D='+D+'cm），'+STAGE_NAME[stage]+'阶段。'+(rangeWarn||('理论转速在设备 '+minRpm+'–'+maxRpm+' rpm 范围内，未触发限幅。'))+' '+(D>25?'大件注意降低转速防止晃动。':'')+'</div>';
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　目标线速度 v = '+STAGE[stage]+' × '+pref+' = '+vRim.toFixed(0)+' m/min（'+STAGE_NAME[stage]+'阶段经验中值，非标准值）</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　坯体直径 D = '+D+' cm = '+Dm.toFixed(3)+' m，周长 = π·D = '+(Math.PI*Dm).toFixed(3)+' m</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　理论转速 n = v / (π·D) = '+vRim.toFixed(0)+' / '+(Math.PI*Dm).toFixed(3)+' = '+theoryRpm.toFixed(1)+' rpm → 取整 '+theoryRound+' rpm</div>';
-  html+='<div class="step-line"><strong>步骤4</strong>　按设备范围 '+minRpm+'–'+maxRpm+' rpm 限幅 → '+rpm+' rpm；实际线速度 '+rimActual.toFixed(1)+' m/min（'+tipMs.toFixed(2)+' m/s，偏差 '+(devPct>=0?'+':'')+devPct.toFixed(0)+'%）</div>';
-  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　'+D+'cm 坯体'+STAGE_NAME[stage]+'阶段在设备 '+minRpm+'–'+maxRpm+' rpm 范围内可用约 '+rpm+' rpm；实际线速度 '+rimActual.toFixed(1)+' m/min。请按泥料软硬、坯体稳定度与设备实际档位微调，本页不保证成形效果。</div>';
+  html+='<div class="tip-box '+(clamped?'tip-warn':'tip-info')+'" style="margin-top:10px;">'+(en?'Current: ':'当前为')+range+(en?' (D=':'（D=')+D+(en?' cm), ':'cm），')+stageName+(en?' stage.':'阶段。')+' '+(rangeWarn||(en?'Theoretical speed is within the machine ':'理论转速在设备 '+minRpm+'–'+maxRpm+' rpm '+(en?'range, no clamping triggered.':'范围内，未触发限幅。')))+' '+(D>25?(en?'Large pieces: lower the speed to prevent wobbling.':'大件注意降低转速防止晃动。'):'')+'</div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Target rim speed v = ':'目标线速度 v = ')+STAGE[stage]+' × '+pref+' = '+vRim.toFixed(0)+' m/min ('+stageName+(en?' stage typical median, not a standard value':'阶段经验中值，非标准值')+')</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Body diameter D = ':'坯体直径 D = ')+D+' cm = '+Dm.toFixed(3)+' m, circumference = π·D = '+(Math.PI*Dm).toFixed(3)+' m</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Theoretical speed n = v / (π·D) = ':'理论转速 n = v / (π·D) = ')+vRim.toFixed(0)+' / '+(Math.PI*Dm).toFixed(3)+' = '+theoryRpm.toFixed(1)+' rpm '+(en?'→ rounded ':'→ 取整 ')+theoryRound+' rpm</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Clamped to machine range ':'按设备范围 ')+minRpm+'–'+maxRpm+' rpm '+(en?'→ ':'限幅 → ')+rpm+' rpm; '+(en?'actual rim speed ':'实际线速度 ')+rimActual.toFixed(1)+' m/min ('+tipMs.toFixed(2)+' m/s, '+(en?'deviation ':'偏差 ')+(devPct>=0?'+':'')+devPct.toFixed(0)+'%)</div>';
+  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+D+'cm '+(en?'body in the ':'坯体'+stageName+(en?' stage: ':'阶段在设备 '))+minRpm+'–'+maxRpm+' rpm '+(en?'range, about ':'范围内可用约 ')+rpm+' rpm; '+(en?'actual rim speed ':'实际线速度 ')+rimActual.toFixed(1)+' m/min. '+(en?'Adjust according to clay softness, body stability and actual machine settings; this page does not guarantee forming results.':'请按泥料软硬、坯体稳定度与设备实际档位微调，本页不保证成形效果。')+'</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var r=document.querySelector('#result .big-result');
-  if(!r){ToolBox.showToast('当前没有有效计算结果，请先填写有效坯体直径与设备转速范围','warn');return;}
+  if(!r){ToolBox.showToast(en?'No valid calculation result yet; please enter a valid body diameter and machine speed range':'当前没有有效计算结果，请先填写有效坯体直径与设备转速范围','warn');return;}
   ToolBox.copyText(r.textContent, i18nText('tool.copy_ok'));
 }
 calc();
@@ -484,7 +488,7 @@ function __exportCurrentDetail(sel){
         for(var i=0;i<els.length;i++){
             var e=els[i],t=(e.type||'').toLowerCase();
             if(t==='button'||t==='submit'||t==='hidden'||t==='reset'||!e.id) continue;
-            var v=(t==='checkbox'||t==='radio')?(e.checked?'是':'否'):(e.value||'').trim();
+            var v=(t==='checkbox'||t==='radio')?(e.checked?(en?'Yes':'是'):(en?'No':'否')):(e.value||'').trim();
             if(v==='') continue;
             rows.push([en?'Parameter':'参数',e.id||('field'+(i+1)),v]);
         }
@@ -512,7 +516,7 @@ function __exportCurrentDetail(sel){
         rows.slice(1).forEach(function(rw){ csv.push(rw.map(esc).join(',')); });
         var blob=new Blob(['\ufeff'+csv.join('\r\n')],{type:'text/csv;charset=utf-8'});
         var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='wheel-speed.csv'; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
-    }catch(e){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast('导出失败，请重试','error'); }
+    }catch(e){ if(window.ToolBox&&ToolBox.showToast) ToolBox.showToast(en?'Export failed, please try again':'导出失败，请重试','error'); }
 }
 function __wheel_speedExport(){ if(typeof TBKit==='undefined')return; __exportCurrentDetail('#result'); }
 function __wheel_speedPresets(){

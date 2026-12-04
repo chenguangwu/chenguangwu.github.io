@@ -351,6 +351,7 @@ function calcSN(W18,ZR,S0,dPSI,MRpsi){
   return (lo+hi)/2;
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var W18=parseFloat(document.getElementById('inW18').value)*10000;
   var R=parseInt(document.getElementById('inR').value,10);
   var S0=parseFloat(document.getElementById('inS0').value);
@@ -375,7 +376,7 @@ function calc(){
   var html='';
   if(snRemain<=0){
     D2cm=0;D3cm=0;sn2=0;sn3=0;
-    html='<p style="color:var(--warning);">面层厚度已满足结构数要求，可适当减薄面层。</p>';
+    html=(en?'<p style="color:var(--warning);">The surface thickness already meets the structural-number requirement; the surface course may be reduced.</p>':'<p style="color:var(--warning);">面层厚度已满足结构数要求，可适当减薄面层。</p>');
   }else if(a3>0){
     // distribute: give 40% to base, 60% to subbase (typical)
     var sn2target=snRemain*0.4;
@@ -399,35 +400,36 @@ function calc(){
   // layer visualization
   var maxThk=totalThk;
   var layers=[];
-  if(D1cm>0)layers.push({name:'面层',thk:D1cm,color:'#FF6B35',sn:sn1.toFixed(2)});
-  if(D2cm>0)layers.push({name:'基层',thk:D2cm,color:'#7C3AED',sn:sn2.toFixed(2)});
-  if(D3cm>0)layers.push({name:'底基层',thk:D3cm,color:'#00796B',sn:sn3.toFixed(2)});
+  if(D1cm>0)layers.push({name:'面层',nameEn:'Surface',thk:D1cm,color:'#FF6B35',sn:sn1.toFixed(2)});
+  if(D2cm>0)layers.push({name:'基层',nameEn:'Base',thk:D2cm,color:'#7C3AED',sn:sn2.toFixed(2)});
+  if(D3cm>0)layers.push({name:'底基层',nameEn:'Subbase',thk:D3cm,color:'#00796B',sn:sn3.toFixed(2)});
   var lvHtml='';
   layers.forEach(function(l){
     var pct=Math.round(l.thk/maxThk*100);
-    lvHtml+='<div class="layer-row"><span class="layer-name">'+l.name+'</span>'+
+    lvHtml+='<div class="layer-row"><span class="layer-name">'+(en?l.nameEn:l.name)+'</span>'+
       '<div class="layer-bar"><div class="layer-fill" style="width:'+pct+'%;background:'+l.color+';">'+l.thk+'cm</div></div>'+
       '<span style="font-size:12px;color:var(--text-muted);width:50px;text-align:right;">SN '+l.sn+'</span></div>';
   });
   const __g5=lvHtml;document.getElementById('layerViz').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<p><strong>输入轴载：</strong>'+(W18/10000).toFixed(0)+' 万次 (W18='+W18.toLocaleString()+')</p>'+
-    '<p><strong>可靠度：</strong>'+R+'% (ZR='+ZR+')，S0='+S0+'</p>'+
-    '<p><strong>路基模量：</strong>'+MR+' MPa = '+MRpsi.toFixed(0)+' psi</p>'+
-    '<p><strong>服务能力损失：</strong>ΔPSI = '+p0+' − '+pt+' = '+dPSI.toFixed(1)+'</p>'+
-    '<p><strong>所需结构数：</strong>SN = '+snNeed.toFixed(3)+' → 取 '+snNeedUp.toFixed(2)+'</p>'+
-    '<p><strong>各层分配：</strong></p>'+
-    '<p style="padding-left:12px;">面层：'+D1cm+' cm，a1='+a1+'，SN₁='+sn1.toFixed(2)+'</p>'+
-    (D2cm>0?'<p style="padding-left:12px;">基层：'+D2cm+' cm，a2='+a2+'，SN₂='+sn2.toFixed(2)+'</p>':'')+
-    (D3cm>0?'<p style="padding-left:12px;">底基层：'+D3cm+' cm，a3='+a3+'，SN₃='+sn3.toFixed(2)+'</p>':'')+
-    '<p><strong>实际结构数：</strong>SN = '+snActual.toFixed(2)+' '+
-    '<span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?'满足要求':'不足！')+'</span></p>'+
-    '<p><strong>路面总厚度：</strong>'+totalThk.toFixed(0)+' cm</p>'+html;document.getElementById('result').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g6=(en?'<p><strong>Input axle load:</strong> '+(W18/10000).toFixed(0)+'×10⁴ passes (W18='+W18.toLocaleString()+')</p>':'<p><strong>输入轴载：</strong>'+(W18/10000).toFixed(0)+' 万次 (W18='+W18.toLocaleString()+')</p>')+
+    (en?'<p><strong>Reliability:</strong> '+R+'% (ZR='+ZR+'), S0='+S0+'</p>':'<p><strong>可靠度：</strong>'+R+'% (ZR='+ZR+')，S0='+S0+'</p>')+
+    (en?'<p><strong>Subgrade modulus:</strong> '+MR+' MPa = '+MRpsi.toFixed(0)+' psi</p>':'<p><strong>路基模量：</strong>'+MR+' MPa = '+MRpsi.toFixed(0)+' psi</p>')+
+    (en?'<p><strong>Serviceability loss:</strong> ΔPSI = '+p0+' − '+pt+' = '+dPSI.toFixed(1)+'</p>':'<p><strong>服务能力损失：</strong>ΔPSI = '+p0+' − '+pt+' = '+dPSI.toFixed(1)+'</p>')+
+    (en?'<p><strong>Required structural number:</strong> SN = '+snNeed.toFixed(3)+' → rounded '+snNeedUp.toFixed(2)+'</p>':'<p><strong>所需结构数：</strong>SN = '+snNeed.toFixed(3)+' → 取 '+snNeedUp.toFixed(2)+'</p>')+
+    (en?'<p><strong>Layer allocation:</strong></p>':'<p><strong>各层分配：</strong></p>')+
+    (en?'<p style="padding-left:12px;">Surface: '+D1cm+' cm, a1='+a1+', SN₁='+sn1.toFixed(2)+'</p>':'<p style="padding-left:12px;">面层：'+D1cm+' cm，a1='+a1+'，SN₁='+sn1.toFixed(2)+'</p>')+
+    (D2cm>0?(en?'<p style="padding-left:12px;">Base: '+D2cm+' cm, a2='+a2+', SN₂='+sn2.toFixed(2)+'</p>':'<p style="padding-left:12px;">基层：'+D2cm+' cm，a2='+a2+'，SN₂='+sn2.toFixed(2)+'</p>'):'')+
+    (D3cm>0?(en?'<p style="padding-left:12px;">Subbase: '+D3cm+' cm, a3='+a3+', SN₃='+sn3.toFixed(2)+'</p>':'<p style="padding-left:12px;">底基层：'+D3cm+' cm，a3='+a3+'，SN₃='+sn3.toFixed(2)+'</p>'):'')+
+    (en?'<p><strong>Actual structural number:</strong> SN = '+snActual.toFixed(2)+' ':'<p><strong>实际结构数：</strong>SN = '+snActual.toFixed(2)+' ')+
+    '<span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?(en?'Meets requirement':'满足要求'):(en?'Insufficient!':'不足！'))+'</span></p>'+
+    (en?'<p><strong>Total pavement thickness:</strong> '+totalThk.toFixed(0)+' cm</p>':'<p><strong>路面总厚度：</strong>'+totalThk.toFixed(0)+' cm</p>')+html;document.getElementById('result').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   window._lastResult={snNeed:snNeedUp,snActual:snActual,D1:D1cm,D2:D2cm,D3:D3cm,total:totalThk,ok:ok,R:R,W18:W18/10000};
 }
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('路面设计结果：\n所需结构数 SN: '+r.snNeed.toFixed(2)+'\n实际结构数 SN: '+r.snActual.toFixed(2)+'\n面层: '+r.D1+' cm\n基层: '+(r.D2||0)+' cm\n底基层: '+(r.D3||0)+' cm\n总厚度: '+r.total.toFixed(0)+' cm\n校核: '+(r.ok?'满足':'不足'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(__en?'Pavement design result:\nRequired SN: '+r.snNeed.toFixed(2)+'\nActual SN: '+r.snActual.toFixed(2)+'\nSurface: '+r.D1+' cm\nBase: '+(r.D2||0)+' cm\nSubbase: '+(r.D3||0)+' cm\nTotal: '+r.total.toFixed(0)+' cm\nCheck: '+(r.ok?'Meets':'Insufficient'):'路面设计结果：\n所需结构数 SN: '+r.snNeed.toFixed(2)+'\n实际结构数 SN: '+r.snActual.toFixed(2)+'\n面层: '+r.D1+' cm\n基层: '+(r.D2||0)+' cm\n底基层: '+(r.D3||0)+' cm\n总厚度: '+r.total.toFixed(0)+' cm\n校核: '+(r.ok?'满足':'不足'));
 }
 function resetForm(){
   document.getElementById('inW18').value=500;

@@ -286,9 +286,10 @@ function setOpt(btn,key,val){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // PEDCLR：核心测量值留空时不得给出分级/风险结论
 var __pdReq=['age'];
-if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写年龄</p>';return;}
+if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter age':'⚠ 请填写年龄')+'</p>';return;}
   var age=parseFloat(document.getElementById('age').value)||0;
   var history=document.getElementById('history').checked;
   var family=document.getElementById('family').checked;
@@ -298,87 +299,99 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   var isGeneralized=opts.type==='generalized';
   var isSingle=opts.times==='single';
 
-  var diagnosis,dxColor,recurrenceRisk,advice,dangerLevel;
+  var diagnosis,diagEn,dxColor,recurrenceRisk,riskEn,advice,adviceEn,dangerLevel;
 
   if(!fever){
     // 无热惊厥
     diagnosis='无热惊厥';
+    diagEn='Afebrile seizure';
     dxColor='#B91C1C';
     recurrenceRisk='需进一步评估';
+    riskEn='Further assessment needed';
     dangerLevel='high';
     advice='无热惊厥不属于热性惊厥范畴，需排查癫痫、低血糖、电解质紊乱、中枢神经系统病变等。建议完善脑电图、头颅影像、血生化检查。';
+    adviceEn='An afebrile seizure is not a febrile seizure; rule out epilepsy, hypoglycaemia, electrolyte disturbance and CNS disease. Obtain EEG, neuroimaging and blood chemistry.';
   }else{
     // 热性惊厥
     if(age<6||age>60){
       diagnosis='发热伴惊厥(年龄不符热性惊厥诊断)';
+      diagEn='Fever with seizure (age outside febrile seizure criteria)';
       dxColor='#92400E';
       recurrenceRisk='需进一步评估';
+      riskEn='Further assessment needed';
       dangerLevel='moderate';
       advice='年龄不在典型热性惊厥范围(6月-5岁)，需排查其他病因(中枢感染、癫痫等)。';
+      adviceEn='Age outside the typical febrile seizure range (6 mo–5 y); rule out other causes (CNS infection, epilepsy, etc.).';
     }else if(isBrief&&isGeneralized&&isSingle){
       diagnosis='单纯型热性惊厥';
+      diagEn='Simple febrile seizure';
       dxColor='#065F46';
       recurrenceRisk='~30%';
+      riskEn='~30%';
       dangerLevel='low';
       advice='单纯型热性惊厥预后良好，无神经系统后遗症风险。';
+      adviceEn='Simple febrile seizure has a good prognosis; no risk of neurological sequelae.';
     }else{
       diagnosis='复杂型热性惊厥';
+      diagEn='Complex febrile seizure';
       dxColor='#92400E';
       recurrenceRisk='50-60%';
+      riskEn='50-60%';
       dangerLevel='moderate';
       advice='复杂型热性惊厥复发率和继发癫痫风险增加，建议进一步评估。';
+      adviceEn='Complex febrile seizure carries higher recurrence and secondary-epilepsy risk; further assessment recommended.';
     }
   }
 
   // 复发风险评估细化
-  var riskFactors=[];
-  if(age<12)riskFactors.push('首发年龄<12月');
-  if(family)riskFactors.push('家族史阳性');
-  if(history)riskFactors.push('既往FS史');
-  if(!isBrief)riskFactors.push('长时程发作');
-  if(!isGeneralized)riskFactors.push('局灶性发作');
-  if(!isSingle)riskFactors.push('24h内多次发作');
+  var riskFactors=[],riskFactorsEn=[];
+  if(age<12){riskFactors.push('首发年龄<12月');riskFactorsEn.push('Onset age <12 months');}
+  if(family){riskFactors.push('家族史阳性');riskFactorsEn.push('Positive family history');}
+  if(history){riskFactors.push('既往FS史');riskFactorsEn.push('Prior febrile seizure');}
+  if(!isBrief){riskFactors.push('长时程发作');riskFactorsEn.push('Prolonged seizure');}
+  if(!isGeneralized){riskFactors.push('局灶性发作');riskFactorsEn.push('Focal seizure');}
+  if(!isSingle){riskFactors.push('24h内多次发作');riskFactorsEn.push('Multiple seizures within 24h');}
 
   var html='<div style="text-align:center;padding:20px;border-radius:12px;margin:12px 0;background:'+dxColor+'1a;border:1px solid '+dxColor+'66;">';
-  html+='<div style="font-size:24px;font-weight:700;color:'+dxColor+';">'+diagnosis+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">复发风险：'+recurrenceRisk+'</div>';
+  html+='<div style="font-size:24px;font-weight:700;color:'+dxColor+';">'+diagEn+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Recurrence risk: ':'复发风险：')+riskEn+'</div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>发作特征</h4><ul>';
-  html+='<li>发热：'+(fever?'有':'无')+'</li>';
-  html+='<li>持续时间：'+(isBrief?'<15分钟(单纯型)':'≥15分钟(复杂型/长时程)')+'</li>';
-  html+='<li>发作形式：'+(isGeneralized?'全身性':'局灶性')+'</li>';
-  html+='<li>发作次数：'+(isSingle?'1次(24h内)':'≥2次(24h内)')+'</li>';
-  html+='<li>年龄：'+age+'月（热性惊厥典型范围6月-5岁）</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Seizure features':'发作特征')+'</h4><ul>';
+  html+='<li>'+(en?'Fever: ':'发热：')+(fever?(en?'Present':'有'):(en?'Absent':'无'))+'</li>';
+  html+='<li>'+(en?'Duration: ':'持续时间：')+(isBrief?(en?'<15 min (simple)':'<15分钟(单纯型)'):(en?'≥15 min (complex/prolonged)':'≥15分钟(复杂型/长时程)'))+'</li>';
+  html+='<li>'+(en?'Semiology: ':'发作形式：')+(isGeneralized?(en?'Generalized':'全身性'):(en?'Focal':'局灶性'))+'</li>';
+  html+='<li>'+(en?'Number: ':'发作次数：')+(isSingle?(en?'1 (within 24 h)':'1次(24h内)'):(en?'≥2 (within 24 h)':'≥2次(24h内)'))+'</li>';
+  html+='<li>'+(en?'Age: ':'年龄：')+age+(en?' mo (typical FS 6 mo–5 y)':'月（热性惊厥典型范围6月-5岁）')+'</li>';
   html+='</ul></div>';
 
   if(riskFactors.length>0){
-    html+='<div class="ref-card"><h4>复发危险因素('+riskFactors.length+'项)</h4><ul>';
-    riskFactors.forEach(function(r){html+='<li>'+r+'</li>';});
+    html+='<div class="ref-card"><h4>'+(en?'Recurrence risk factors ':'复发危险因素(')+riskFactors.length+(en?')':'项)')+'</h4><ul>';
+    (en?riskFactorsEn:riskFactors).forEach(function(r){html+='<li>'+r+'</li>';});
     var totalRisk=10+riskFactors.length*12;
-    html+='<li>估计复发风险：~'+Math.min(75,totalRisk)+'%</li>';
+    html+='<li>'+(en?'Estimated recurrence risk: ~':'估计复发风险：~')+Math.min(75,totalRisk)+'%</li>';
     html+='</ul></div>';
   }
 
   // 处置建议
-  html+='<div class="ref-card"><h4>急性处置</h4><ul>';
-  html+='<li>保持侧卧位，清理呼吸道，防止误吸</li>';
-  html+='<li>不要往口中塞物品，不要强行按压</li>';
-  html+='<li>记录发作时间和表现(可录像)</li>';
-  html+='<li>发作>5分钟：地西泮0.3-0.5mg/kg灌肠/静注</li>';
-  html+='<li>退热处理(物理+药物)</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Acute management':'急性处置')+'</h4><ul>';
+  html+='<li>'+(en?'Place lateral, clear airway, prevent aspiration':'保持侧卧位，清理呼吸道，防止误吸')+'</li>';
+  html+='<li>'+(en?'Do not put objects in mouth; do not restrain':'不要往口中塞物品，不要强行按压')+'</li>';
+  html+='<li>'+(en?'Record time and appearance (video)':'记录发作时间和表现(可录像)')+'</li>';
+  html+='<li>'+(en?'Seizure >5 min: diazepam 0.3–0.5 mg/kg rectal/IV':'发作>5分钟：地西泮0.3-0.5mg/kg灌肠/静注')+'</li>';
+  html+='<li>'+(en?'Antipyretic treatment (physical + medication)':'退热处理(物理+药物)')+'</li>';
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+dxColor+';color:'+dxColor+';background:'+dxColor+'1a;"><strong>'+diagnosis+'</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+dxColor+';color:'+dxColor+';background:'+dxColor+'1a;"><strong>'+diagEn+'</strong><br>'+(en?adviceEn:advice)+'</div>';
 
   // 就医指征
-  var emergIndications=[];
-  if(!fever)emergIndications.push('无热惊厥需排查癫痫');
-  if(!isBrief&&opts.duration!=='brief')emergIndications.push('发作≥15分钟需急诊');
-  if(age<6||age>60)emergIndications.push('年龄不典型需排查其他病因');
-  if(!isGeneralized)emergIndications.push('局灶性发作需神经评估');
+  var emergIndications=[],emergIndicationsEn=[];
+  if(!fever){emergIndications.push('无热惊厥需排查癫痫');emergIndicationsEn.push('Afebrile seizure: rule out epilepsy');}
+  if(!isBrief&&opts.duration!=='brief'){emergIndications.push('发作≥15分钟需急诊');emergIndicationsEn.push('Seizure ≥15 min: emergency care');}
+  if(age<6||age>60){emergIndications.push('年龄不典型需排查其他病因');emergIndicationsEn.push('Unusual age: rule out other causes');}
+  if(!isGeneralized){emergIndications.push('局灶性发作需神经评估');emergIndicationsEn.push('Focal seizure: neurological assessment');}
   if(emergIndications.length>0){
-    html+='<div class="tip-box tip-error"><strong>就医指征</strong><br>'+emergIndications.join('；')+'。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Indications for care':'就医指征')+'</strong><br>'+(en?emergIndicationsEn.join('; '):emergIndications.join('；'))+'。</div>';
   }
 
   // 继发癫痫风险评估
@@ -389,10 +402,10 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   if(family)epilepsyRisk+=2;
   if(age<12)epilepsyRisk+=2;
   if(fever){
-    html+='<div class="tip-box tip-info"><strong>继发癫痫风险</strong><br>约'+epilepsyRisk+'%（单纯型FS约1%，复杂型FS可达4-15%）。多在2年内发生，需长期随访。</div>';
+    html+='<div class="tip-box tip-info"><strong>'+(en?'Secondary epilepsy risk':'继发癫痫风险')+'</strong><br>'+(en?'About '+epilepsyRisk+'% (simple FS ~1%, complex FS up to 4–15%); mostly within 2 years, long-term follow-up needed.':'约'+epilepsyRisk+'%（单纯型FS约1%，复杂型FS可达4-15%）。多在2年内发生，需长期随访。')+'</div>';
   }
 
-  window.__EMR_SUM={age:age,fever:(opts.fever==='yes'),dur:opts.duration,type:opts.type,times:opts.times,hist:history,fam:family,diag:diagnosis,risk:recurrenceRisk,adv:advice,rf:riskFactors.slice(0,4)};
+  window.__EMR_SUM={age:age,fever:(opts.fever==='yes'),dur:opts.duration,type:opts.type,times:opts.times,hist:history,fam:family,diag:diagnosis,diagEn:diagEn,risk:recurrenceRisk,riskEn:riskEn,adv:advice,rf:riskFactors.slice(0,4)};
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -442,7 +455,7 @@ function __emrData(){
   else { hz='年龄不在 6 月–5 岁典型热性惊厥范围，需排查中枢感染、代谢异常与癫痫。'; he='Age outside the typical 6-60 month window for febrile seizures: exclude CNS infection, metabolic derangement and epilepsy.'; }
   __emrNote({name:'小儿惊厥分类与复发风险评估', nameEn:'Paediatric Seizure Classification and Recurrence Risk',
     result:'年龄 '+s.age+' 月 · 发热 '+(s.fever?'有':'无')+' · 发作时长 '+__szZ(s.dur)+' · 发作形式 '+__szZ(s.type)+' · 次数 '+__szZ(s.times)+' → '+s.diag+'（复发风险 '+s.risk+'）',
-    resultEn:'age '+s.age+' months, fever '+(s.fever?'present':'absent')+', duration and semiology recorded -> grade: '+s.diag+', recurrence risk '+s.risk,
+    resultEn:'age '+s.age+' months, fever '+(s.fever?'present':'absent')+', duration and semiology recorded -> grade: '+s.diagEn+', recurrence risk '+s.riskEn,
     noPos:true, hintZh:hz, hintEn:he,
     extra:'复发危险因素 '+(s.rf.length?s.rf.length+' 项（'+s.rf.join('、')+'）':'0 项')+'；家族史：'+(s.fam?'阳性':'阴性')+'；既往惊厥史：'+(s.hist?'有':'无'),
     extraEn:'Recurrence risk factors: '+s.rf.length+'; family history: '+(s.fam?'positive':'negative')+'; prior seizure history: '+(s.hist?'yes':'no')});

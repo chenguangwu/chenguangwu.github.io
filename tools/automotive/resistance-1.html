@@ -290,10 +290,11 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
 // NUMCLR：选择次级开路时无需填写 rs；导通时才要求有效阻值
 var __openEarly=String((document.getElementById('open')||{}).value||'');
 var __numReq=__openEarly==='yes'?['rp','t']:['rp','rs','t'];
-if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算'+(__openEarly==='yes'?'（次级开路无需填阻值）':'')+'</p>';var g=document.getElementById('distGrid'),f=document.getElementById('formulaBox'),a=document.getElementById('adviceBox');if(g)g.innerHTML='';if(f)f.innerHTML='';if(a)a.innerHTML='';return;}
+if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the required inputs':'请填写必要的输入参数后再计算')+(__openEarly==='yes'?(en?' (secondary open: resistance not required)':'（次级开路无需填阻值）'):'')+'</p>';var g=document.getElementById('distGrid'),f=document.getElementById('formulaBox'),a=document.getElementById('adviceBox');if(g)g.innerHTML='';if(f)f.innerHTML='';if(a)a.innerHTML='';return;}
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -302,7 +303,7 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var rpLo=parseFloat(mp[0]),rpHi=parseFloat(mp[1]),rsLo=parseFloat(mp[2]),rsHi=parseFloat(mp[3]);
   var open=str('open'), sh=str('sh');
   if(!Number.isFinite(rp)||rp<=0||!Number.isFinite(t)||t<-20||t>120||(open!=='yes'&&(!Number.isFinite(rs)||rs<=0))){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">初级电阻须 >0、温度须在 −20~120 ℃；导通状态下次级电阻须 >0，选择开路则无需填写。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Primary resistance must be >0, temperature within −20~120 ℃; in continuity state secondary resistance must be >0, and it can be left blank when open.':'初级电阻须 >0、温度须在 −20~120 ℃；导通状态下次级电阻须 >0，选择开路则无需填写。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
@@ -311,47 +312,47 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var rp20=rp/k, rs20=rs/k;
 
   var rpSt,rpCls;
-  if(sh==='yes'||rp20<0.15){ rpSt='初级对地短路或阻值异常低'; rpCls='bad'; }
-  else if(rp20<rpLo){ rpSt='初级电阻偏低（低于 '+fmtLocal(rpLo,1)+' Ω）'; rpCls='warn'; }
-  else if(rp20<=rpHi){ rpSt='初级正常'; rpCls='ok'; }
-  else if(rp20<=rpHi*1.6){ rpSt='初级电阻偏高'; rpCls='warn'; }
-  else { rpSt='初级断路或严重氧化'; rpCls='bad'; }
+  if(sh==='yes'||rp20<0.15){ rpSt=en?'Primary shorted to ground or abnormally low':'初级对地短路或阻值异常低'; rpCls='bad'; }
+  else if(rp20<rpLo){ rpSt=(en?'Primary low (below ':'初级电阻偏低（低于 ')+fmtLocal(rpLo,1)+' Ω'+(en?')':'）'); rpCls='warn'; }
+  else if(rp20<=rpHi){ rpSt=en?'Primary normal':'初级正常'; rpCls='ok'; }
+  else if(rp20<=rpHi*1.6){ rpSt=en?'Primary high':'初级电阻偏高'; rpCls='warn'; }
+  else { rpSt=en?'Primary open or severely oxidized':'初级断路或严重氧化'; rpCls='bad'; }
 
   var rsSt,rsCls;
-  if(open==='yes'){ rsSt='次级开路（绕组烧断）'; rsCls='bad'; }
-  else if(rs20<4){ rsSt='次级电阻偏低，疑似匝间短路'; rsCls='bad'; }
-  else if(rs20<rsLo){ rsSt='次级略偏低'; rsCls='warn'; }
-  else if(rs20<=rsHi){ rsSt='次级正常'; rsCls='ok'; }
-  else if(rs20<=rsHi*1.5){ rsSt='次级偏高，绕组老化'; rsCls='warn'; }
-  else { rsSt='次级电阻过高，接近断路'; rsCls='bad'; }
+  if(open==='yes'){ rsSt=en?'Secondary open (winding burned through)':'次级开路（绕组烧断）'; rsCls='bad'; }
+  else if(rs20<4){ rsSt=en?'Secondary low, suspected turn-to-turn short':'次级电阻偏低，疑似匝间短路'; rsCls='bad'; }
+  else if(rs20<rsLo){ rsSt=en?'Secondary slightly low':'次级略偏低'; rsCls='warn'; }
+  else if(rs20<=rsHi){ rsSt=en?'Secondary normal':'次级正常'; rsCls='ok'; }
+  else if(rs20<=rsHi*1.5){ rsSt=en?'Secondary high, winding aging':'次级偏高，绕组老化'; rsCls='warn'; }
+  else { rsSt=en?'Secondary resistance too high, near open':'次级电阻过高，接近断路'; rsCls='bad'; }
 
-  var worst=(rpCls==='bad'||rsCls==='bad')?'存在明确故障':((rpCls==='warn'||rsCls==='warn')?'疑似异常':'判定正常');
+  var worst=(rpCls==='bad'||rsCls==='bad')?(en?'Clear fault exists':'存在明确故障'):((rpCls==='warn'||rsCls==='warn')?(en?'Suspected anomaly':'疑似异常'):(en?'Judgment: normal':'判定正常'));
   var cls=(rpCls==='bad'||rsCls==='bad')?'bad':((rpCls==='warn'||rsCls==='warn')?'warn':'ok');
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">初级电阻（20℃折算）</div><div class="result-value">'+fmtLocal(rp20,2)+' Ω</div></div>'
-    +'<div class="result-item"><div class="result-label">次级电阻（20℃折算）</div><div class="result-value">'+(open==='yes'?'开路（∞）':fmtLocal(rs20,2)+' kΩ')+'</div></div>'
-    +'<div class="result-item"><div class="result-label">匝数比 / 高压</div><div class="result-value">数据不足</div></div>'
-    +'<div class="result-item"><div class="result-label">综合判定</div><div class="result-value">'+worst+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Primary resistance (converted to 20℃)':'初级电阻（20℃折算）')+'</div><div class="result-value">'+fmtLocal(rp20,2)+' Ω</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Secondary resistance (converted to 20℃)':'次级电阻（20℃折算）')+'</div><div class="result-value">'+(open==='yes'?(en?'Open (∞)':'开路（∞）'):fmtLocal(rs20,2)+' kΩ')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Turns ratio / high voltage':'匝数比 / 高压')+'</div><div class="result-value">'+(en?'Insufficient data':'数据不足')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Overall verdict':'综合判定')+'</div><div class="result-value">'+worst+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>初级状态</h4><p style="font-size:12px;">'+rpSt+'</p><p>标准 '+fmtLocal(rpLo,1)+'~'+fmtLocal(rpHi,1)+' Ω</p></div>'
-    +'<div class="dist-card"><h4>次级状态</h4><p style="font-size:12px;">'+rsSt+'</p><p>标准 '+fmtLocal(rsLo,0)+'~'+fmtLocal(rsHi,0)+' kΩ</p></div>'
-    +'<div class="dist-card"><h4>温度修正系数</h4><p>×'+fmtLocal(k,3)+'（'+fmtLocal(t,0)+'℃）</p><p>铜绕组 +0.393%/℃</p></div>'
-    +'<div class="dist-card"><h4>匝数比与次级电压</h4><p>不能由电阻推算</p><p>需实测变比或用示波器测量实际波形</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Primary status':'初级状态')+'</h4><p style="font-size:12px;">'+rpSt+'</p><p>'+(en?'Standard ':'标准 ')+fmtLocal(rpLo,1)+'~'+fmtLocal(rpHi,1)+' Ω</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Secondary status':'次级状态')+'</h4><p style="font-size:12px;">'+rsSt+'</p><p>'+(en?'Standard ':'标准 ')+fmtLocal(rsLo,0)+'~'+fmtLocal(rsHi,0)+' kΩ</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Temperature correction factor':'温度修正系数')+'</h4><p>×'+fmtLocal(k,3)+'（'+fmtLocal(t,0)+'℃）</p><p>'+(en?'Copper winding +0.393%/℃':'铜绕组 +0.393%/℃')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Turns ratio and secondary voltage':'匝数比与次级电压')+'</h4><p>'+(en?'Cannot be derived from resistance':'不能由电阻推算')+'</p><p>'+(en?'Measure the ratio directly or inspect the waveform with an oscilloscope':'需实测变比或用示波器测量实际波形')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">温度换算系数 k = 1 + 0.00393 × (温度 − 20)；折算至 20℃ 的电阻 = 实测电阻 ÷ k（铜绕组）</div>'
-    +'<div class="formula-line">温度折算：R<sub>20</sub> = R<sub>t</sub> ÷ [1 + 0.00393 × (t − 20)]</div>'
-    +'<div class="formula-line">匝数比不能由静态电阻推算：绕组电阻还取决于导线长度、截面积与材料；次级电压取决于点火系统与负载</div>'
-    +'<div class="formula-line">判定区间：初级 '+fmtLocal(rpLo,1)+'~'+fmtLocal(rpHi,1)+' Ω；次级 '+fmtLocal(rsLo,0)+'~'+fmtLocal(rsHi,0)+' kΩ</div>'
-    +'<div class="formula-line">'+(open==='yes'?'已选择次级开路：不计算次级有限电阻的折算与区间，直接按开路处理':'导通状态：次级电阻按 20℃ 折算后对照区间')+'</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Calculation basis':'📐 计算口径')+'</div> <div class="formula-eq">'+(en?'Temperature factor k = 1 + 0.00393 × (temp − 20); resistance converted to 20℃ = measured resistance ÷ k (copper winding)':'温度换算系数 k = 1 + 0.00393 × (温度 − 20)；折算至 20℃ 的电阻 = 实测电阻 ÷ k（铜绕组）')+'</div>'
+    +'<div class="formula-line">'+(en?'Temperature conversion: R<sub>20</sub> = R<sub>t</sub> ÷ [1 + 0.00393 × (t − 20)]':'温度折算：R<sub>20</sub> = R<sub>t</sub> ÷ [1 + 0.00393 × (t − 20)]')+'</div>'
+    +'<div class="formula-line">'+(en?'The turns ratio cannot be derived from static resistance: winding resistance also depends on wire length, cross-section and material; secondary voltage depends on the ignition system and load':'匝数比不能由静态电阻推算：绕组电阻还取决于导线长度、截面积与材料；次级电压取决于点火系统与负载')+'</div>'
+    +'<div class="formula-line">'+(en?'Ranges: primary ':'判定区间：初级 ')+fmtLocal(rpLo,1)+'~'+fmtLocal(rpHi,1)+' Ω'+(en?'; ':'；')+(en?'secondary ':'次级 ')+fmtLocal(rsLo,0)+'~'+fmtLocal(rsHi,0)+' kΩ</div>'
+    +'<div class="formula-line">'+(open==='yes'?(en?'Secondary open selected: no conversion or range check for secondary finite resistance, treated as open directly':'已选择次级开路：不计算次级有限电阻的折算与区间，直接按开路处理'):(en?'Continuity state: secondary resistance converted to 20℃ and compared against the range':'导通状态：次级电阻按 20℃ 折算后对照区间'))+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">测量温度</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">折算系数</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">初级折算 (Ω)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">次级折算 (kΩ)</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Measured temp':'测量温度')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Conversion factor':'折算系数')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Primary converted (Ω)':'初级折算 (Ω)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Secondary converted (kΩ)':'次级折算 (kΩ)')+'</th></tr>'
     +[0,20,40,60,80].map(function(tv){
         var kk=1+0.00393*(tv-20);
         return '<tr><td style="padding:5px 8px;">'+tv+' ℃</td><td style="padding:5px 8px;">'+fmtLocal(kk,3)+'</td>'
@@ -360,11 +361,11 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
     +'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">ℹ️ 本页只用静态电阻对照手册区间；电阻正常不能排除高负载下的匝间短路或绝缘击穿，也不能推导匝数比与次级电压。若仍失火，需结合示波器波形、火花塞与点火模块排查。</div>';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 初/次级电阻均在标准范围内，线圈绕组本体在静态测量下正常。若仍失火，请检查火花塞、点火模块与线束插接件。</div>';
-  if(cls==='warn') ad+='<div class="tip-warn">⚠️ 检测到阻值偏离标准范围，建议与同型正常线圈对比测量确认后再更换。</div>';
-  if(cls==='bad') ad+='<div class="tip-bad">⛔ 存在短路或断路特征，点火线圈已失效，建议更换并同时检查火花塞间隙与点火模块，避免新线圈二次损坏。</div>';
-  if(t<10||t>60) ad+='<div class="tip-warn">⚠️ 测量温度 '+fmtLocal(t,0)+' ℃ 偏离常温，折算值误差增大，建议冷车（20~30 ℃）复测。</div>';
+  ad+='<div class="tip-info">ℹ️ '+(en?'This page only compares static resistance against manual ranges; normal resistance does not rule out turn-to-turn short or insulation breakdown under high load, nor derive the turns ratio and secondary voltage. If misfires persist, check oscilloscope waveforms, spark plugs and the ignition module.':'本页只用静态电阻对照手册区间；电阻正常不能排除高负载下的匝间短路或绝缘击穿，也不能推导匝数比与次级电压。若仍失火，需结合示波器波形、火花塞与点火模块排查。')+'</div>';
+  if(cls==='ok') ad+='<div class="tip-info">✅ '+(en?'Primary/secondary resistance are both within standard range; the coil winding itself is normal under static measurement. If misfires persist, check spark plugs, ignition module and harness connectors.':'初/次级电阻均在标准范围内，线圈绕组本体在静态测量下正常。若仍失火，请检查火花塞、点火模块与线束插接件。')+'</div>';
+  if(cls==='warn') ad+='<div class="tip-warn">⚠️ '+(en?'Resistance deviates from the standard range; compare against a known-good same-type coil before replacement.':'检测到阻值偏离标准范围，建议与同型正常线圈对比测量确认后再更换。')+'</div>';
+  if(cls==='bad') ad+='<div class="tip-bad">⛔ '+(en?'Short or open characteristics present; the ignition coil has failed. Replace it and check spark plug gap and the ignition module at the same time to avoid damaging the new coil.':'存在短路或断路特征，点火线圈已失效，建议更换并同时检查火花塞间隙与点火模块，避免新线圈二次损坏。')+'</div>';
+  if(t<10||t>60) ad+='<div class="tip-warn">⚠️ '+(en?'Measurement temperature ':'测量温度 ')+fmtLocal(t,0)+' ℃'+(en?' is off ambient, conversion error grows; retest on a cold engine (20~30 ℃).':' 偏离常温，折算值误差增大，建议冷车（20~30 ℃）复测。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

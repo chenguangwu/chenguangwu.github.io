@@ -260,15 +260,16 @@
 
 <script>
 function calc(){
+var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} if(!en){try{en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
 // CKD 分期的显隐只取决于勾选状态，不能被尿酸空值/越界校验提前拦截
 document.getElementById('ckdRow').style.display=document.getElementById('ckd').checked?'flex':'none';
 // RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
 var __rhReq=['ua'];
-if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写血尿酸值</p>';['gout_uric_acidTable','gout_uric_acidDiff','gout_uric_acidChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});return;}
+if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter serum uric acid value.':'请填写血尿酸值')+'</p>';['gout_uric_acidTable','gout_uric_acidDiff','gout_uric_acidChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});return;}
 
   var ua=parseFloat(document.getElementById('ua').value.trim());
   if(!isFinite(ua)||ua<60||ua>900){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 血尿酸数值无效：请输入 60–900 μmol/L 之间的检验值；负数、0 或超出范围的结果不能作为达标判断依据。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Invalid uric acid value: enter a lab result between 60 and 900 μmol/L; negative, zero, or out-of-range results cannot be used to judge target attainment.':'血尿酸数值无效：请输入 60–900 μmol/L 之间的检验值；负数、0 或超出范围的结果不能作为达标判断依据。')+'</p>';
     ['gout_uric_acidTable','gout_uric_acidDiff','gout_uric_acidChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
   }
@@ -292,50 +293,51 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   var diff=ua-target;
   var uaColor=targetMet?'#065F46':'#B91C1C';
 
-  // 药物推荐
+  // 药物推荐（name 保留中文用于内部过滤与 zh 展示，nameEn 供英文态展示）
   var drugs=[];
   if(!hasCKD&&!hasStones){
-    drugs.push({name:'别嘌醇',dose:'100mg/d起始，每2-4周增加100mg，最大800mg/d',note:'汉族建议查HLA-B*5801基因，阳性者禁用'});
-    drugs.push({name:'非布司他',dose:'20-40mg/d起始，可增至80mg/d',note:'心血管高风险患者慎用'});
-    drugs.push({name:'苯溴马隆',dose:'25-50mg/d',note:'促排尿酸，需充分饮水'});
+    drugs.push({name:'别嘌醇',nameEn:'Allopurinol',dose:'100mg/d起始，每2-4周增加100mg，最大800mg/d',doseEn:'Start 100 mg/d, increase by 100 mg every 2-4 weeks, max 800 mg/d',note:'汉族建议查HLA-B*5801基因，阳性者禁用',noteEn:'Han Chinese are advised to test HLA-B*5801; contraindicated if positive'});
+    drugs.push({name:'非布司他',nameEn:'Febuxostat',dose:'20-40mg/d起始，可增至80mg/d',doseEn:'Start 20-40 mg/d, may increase to 80 mg/d',note:'心血管高风险患者慎用',noteEn:'Use with caution in patients at high cardiovascular risk'});
+    drugs.push({name:'苯溴马隆',nameEn:'Benzbromarone',dose:'25-50mg/d',doseEn:'25-50 mg/d',note:'促排尿酸，需充分饮水',noteEn:'Uricosuric; adequate hydration required'});
   }
   if(hasCKD){
     var ckdStage=document.getElementById('ckdStage').value;
-    drugs.push({name:'非布司他',dose:'20-40mg/d起始，可增至80mg/d',note:'轻中度CKD通常无需调整，心血管风险需评估；重度CKD慎用'});
-    drugs.push({name:'别嘌醇(减量)',dose:'CKD '+ckdStage+'期：50-100mg/d起始，缓慢加量',note:'需根据eGFR调整，监测皮疹；汉族建议先查HLA-B*5801'});
+    drugs.push({name:'非布司他',nameEn:'Febuxostat',dose:'20-40mg/d起始，可增至80mg/d',doseEn:'Start 20-40 mg/d, may increase to 80 mg/d',note:'轻中度CKD通常无需调整，心血管风险需评估；重度CKD慎用',noteEn:'Usually no adjustment needed in mild-to-moderate CKD; assess cardiovascular risk; caution in severe CKD'});
+    drugs.push({name:'别嘌醇(减量)',nameEn:'Allopurinol (reduced dose)',dose:'CKD '+ckdStage+'期：50-100mg/d起始，缓慢加量',doseEn:'CKD stage '+ckdStage+': start 50-100 mg/d, titrate slowly',note:'需根据eGFR调整，监测皮疹；汉族建议先查HLA-B*5801',noteEn:'Adjust by eGFR and monitor rash; Han Chinese test HLA-B*5801 first'});
     if((ckdStage==='2'||ckdStage==='3a')&&!hasStones){
-      drugs.push({name:'苯溴马隆(谨慎)',dose:'25-50mg/d',note:'仅用于CKD 3a期且无结石者，需监测肝功能与尿酸'});
+      drugs.push({name:'苯溴马隆(谨慎)',nameEn:'Benzbromarone (caution)',dose:'25-50mg/d',doseEn:'25-50 mg/d',note:'仅用于CKD 3a期且无结石者，需监测肝功能与尿酸',noteEn:'Only for CKD stage 3a without stones; monitor liver function and uric acid'});
     }
   }
   if(hasStones){
     drugs=drugs.filter(function(d){return d.name.indexOf('苯溴马隆')===-1;});
     if(drugs.length===0){
-      drugs.push({name:'别嘌醇/非布司他',dose:'标准起始剂量',note:'尿路结石患者禁用苯溴马隆，选择抑制生成药物'});
+      drugs.push({name:'别嘌醇/非布司他',nameEn:'Allopurinol/febuxostat',dose:'标准起始剂量',doseEn:'Standard starting dose',note:'尿路结石患者禁用苯溴马隆，选择抑制生成药物',noteEn:'Benzbromarone is contraindicated in urinary stones; choose a xanthine oxidase inhibitor'});
     }
   }
 
   // 预防发作建议
-  var prophylaxis=stage==='acute'?'急性期一般不在发作时新启动ULT；是否启动需结合适应证与患者共同决策。已在使用ULT者继续用药、不停药。':'ULT启动初期联合小剂量秋水仙碱(0.5mg 1-2次/日)3-6月预防发作。秋水仙碱禁忌时可用NSAIDs(低剂量)。';
+  var prophylaxis=stage==='acute'?(en?'During an acute flare, ULT is generally not newly started; whether to start it depends on indication and shared decision-making with the patient. Continue existing ULT; do not stop it.':'急性期一般不在发作时新启动ULT；是否启动需结合适应证与患者共同决策。已在使用ULT者继续用药、不停药。'):(en?'In the early ULT period, add low-dose colchicine (0.5 mg once or twice daily) for 3-6 months to prevent flares. Low-dose NSAIDs may be used if colchicine is contraindicated.':'ULT启动初期联合小剂量秋水仙碱(0.5mg 1-2次/日)3-6月预防发作。秋水仙碱禁忌时可用NSAIDs(低剂量)。');
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';">'+ua+'</div><div class="lbl">当前血尿酸(μmol/L)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:var(--info);">'+target+'</div><div class="lbl">靶目标(μmol/L)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';font-size:18px;">'+(targetMet?'已达标':'未达标')+'</div><div class="lbl">达标状态</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';">'+(diff>0?'+'+diff:diff)+'</div><div class="lbl">差距(μmol/L)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';">'+ua+'</div><div class="lbl">'+(en?'Current uric acid (μmol/L)':'当前血尿酸(μmol/L)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:var(--info);">'+target+'</div><div class="lbl">'+(en?'Target (μmol/L)':'靶目标(μmol/L)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';font-size:18px;">'+(targetMet?(en?'At target':'已达标'):(en?'Not at target':'未达标'))+'</div><div class="lbl">'+(en?'Target status':'达标状态')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+uaColor+';">'+(diff>0?'+'+diff:diff)+'</div><div class="lbl">'+(en?'Gap (μmol/L)':'差距(μmol/L)')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>达标评估</h4><ul>';
-  html+='<li>痛风分期：'+({acute:'急性发作期',inter:'间歇期',chronic:'慢性期'}[stage])+'</li>';
-  html+='<li>合并症：'+([
+  html+='<div class="ref-card"><h4>'+(en?'Target assessment':'达标评估')+'</h4><ul>';
+  html+='<li>'+(en?'Gout stage: ':'痛风分期：')+({acute:(en?'Acute flare':'急性发作期'),inter:(en?'Intercritical':'间歇期'),chronic:(en?'Chronic':'慢性期')}[stage])+'</li>';
+  var coList=[
     hasCKD?'CKD':'',
-    hasStones?'尿路结石':'',
-    tophiChecked?'痛风石':'',
-    hasCVD?'心血管疾病':'',
-    hasHyper?'高尿酸血症家族史':''
-  ].filter(Boolean).join('、') || '无')+'</li>';
-  html+='<li>靶目标：<strong>'+target+' μmol/L ('+targetMg+' mg/dL)</strong>'+((tophiChecked||chronicTarget)?'(因痛风石或慢性期采用更低目标)':'')+'</li>';
-  var gapText=targetMet?'已达标 ✓':(diff===0?'未达标（恰等于目标，尚未低于目标）':'未达标，需'+(diff>0?'降低':'升高')+Math.abs(diff)+'μmol/L');
-  html+='<li>达标状态：<strong style="color:'+uaColor+';">'+gapText+'</strong></li>';
+    hasStones?(en?'Urinary stones':'尿路结石'):'',
+    tophiChecked?(en?'Tophi':'痛风石'):'',
+    hasCVD?(en?'Cardiovascular disease':'心血管疾病'):'',
+    hasHyper?(en?'Family history of hyperuricemia':'高尿酸血症家族史'):''
+  ].filter(Boolean);
+  html+='<li>'+(en?'Comorbidities: ':'合并症：')+(coList.join(en?', ':'、') || (en?'None':'无'))+'</li>';
+  html+='<li>'+(en?'Target: ':'靶目标：')+'<strong>'+target+' μmol/L ('+targetMg+' mg/dL)</strong>'+((tophiChecked||chronicTarget)?(en?' (lower target due to tophi or chronic stage)':'(因痛风石或慢性期采用更低目标)'):'')+'</li>';
+  var gapText=targetMet?(en?'At target ✓':'已达标 ✓'):(diff===0?(en?'Not at target (exactly at target, not yet below target)':'未达标（恰等于目标，尚未低于目标）'):(en?'Not at target; '+(diff>0?'lower':'raise')+' by '+Math.abs(diff)+' μmol/L':'未达标，需'+(diff>0?'降低':'升高')+Math.abs(diff)+'μmol/L'));
+  html+='<li>'+(en?'Target status: ':'达标状态：')+'<strong style="color:'+uaColor+';">'+gapText+'</strong></li>';
   __gout_uric_acid_lastEval={ua:ua,stage:stage,target:target,targetMet:targetMet,diff:diff,gapText:gapText,
     ckd:hasCKD,stones:hasStones,tophi:tophiChecked,cvd:hasCVD,hyper:hasHyper,
     ckdStage:hasCKD?document.getElementById('ckdStage').value:'',
@@ -343,20 +345,20 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   html+='</ul></div>';
 
   if(stage!=='acute'){
-    html+='<div class="ref-card"><h4>降尿酸药物(ULT)推荐</h4><ul>';
+    html+='<div class="ref-card"><h4>'+(en?'Urate-lowering therapy (ULT) recommendations':'降尿酸药物(ULT)推荐')+'</h4><ul>';
     drugs.forEach(function(d){
-      html+='<li><strong>'+d.name+'</strong>：'+d.dose+'<br><span style="color:var(--text-muted);font-size:12px;">'+d.note+'</span></li>';
+      html+='<li><strong>'+(en?d.nameEn:d.name)+'</strong>：'+(en?d.doseEn:d.dose)+'<br><span style="color:var(--text-muted);font-size:12px;">'+(en?d.noteEn:d.note)+'</span></li>';
     });
     html+='</ul></div>';
   }
 
-  html+='<div class="tip-box tip-warn"><strong>预防发作</strong><br>'+prophylaxis+'</div>';
+  html+='<div class="tip-box tip-warn"><strong>'+(en?'Flare prophylaxis':'预防发作')+'</strong><br>'+prophylaxis+'</div>';
 
   if(!targetMet&&stage!=='acute'){
-    html+='<div class="tip-box tip-error"><strong>治疗建议</strong><br>血尿酸未达标，建议启动或调整降尿酸治疗。每2-4周复查血尿酸，根据达标情况调整药物剂量。目标尿酸&lt;'+target+'μmol/L。达标后每6月复查维持。';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Treatment advice':'治疗建议')+'</strong><br>'+(en?'Uric acid above target; start or adjust urate-lowering therapy. Recheck uric acid every 2-4 weeks and adjust dose according to attainment. Target urate <'+target+' μmol/L. After attainment, recheck every 6 months to maintain.':'血尿酸未达标，建议启动或调整降尿酸治疗。每2-4周复查血尿酸，根据达标情况调整药物剂量。目标尿酸&lt;'+target+'μmol/L。达标后每6月复查维持。');
     html+='</div>';
   }else if(targetMet){
-    html+='<div class="tip-box tip-success"><strong>达标</strong><br>血尿酸已达标，维持当前ULT方案，定期监测(每6月)。继续生活方式干预：低嘌呤饮食、充分饮水(>2000ml/d)、限制酒精和果糖摄入。';
+    html+='<div class="tip-box tip-success"><strong>'+(en?'At target':'达标')+'</strong><br>'+(en?'Uric acid at target; maintain the current ULT regimen with regular monitoring (every 6 months). Continue lifestyle measures: low-purine diet, adequate hydration (>2000 ml/d), limit alcohol and fructose intake.':'血尿酸已达标，维持当前ULT方案，定期监测(每6月)。继续生活方式干预：低嘌呤饮食、充分饮水(>2000ml/d)、限制酒精和果糖摄入。');
     html+='</div>';
   }
 

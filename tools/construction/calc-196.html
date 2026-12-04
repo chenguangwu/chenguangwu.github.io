@@ -204,23 +204,26 @@ function calc(){
   var delta=(Do-D)/2*1000; // mm
   var deltaR=Math.ceil(delta/5)*5; // 圆整至 5mm 倍数
   var DoR=D+2*deltaR/1000; // 圆整后外径 m
-  var q=Math.PI*Do*h*(Ts-Ta); // W/m，求解点
-  var qR=Math.PI*DoR*h*(Ts-Ta); // 圆整后按目标表面温度估算的散热上限 W/m
+  // 圆整厚度大于求解值，表面温度会低于目标；按圆整后外径重新解表面温度，再算实际散热
+  var __lnR=Math.log(DoR/D);
+  var __coefR=2*lam/__lnR;
+  var TsR=(__coefR*Tw + DoR*h*Ta)/(__coefR + DoR*h);
+  var qR=Math.PI*DoR*h*(TsR-Ta); // 圆整后按实际表面温度计算的散热 W/m
   var qNoIns=Math.PI*D*h*(Tw-Ta); // rough bare pipe loss
   var reduction=(1-qR/qNoIns)*100;
   var annualLoss=qR*hours/1000; // kWh/m
   const __g4='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+delta.toFixed(1)+'</div><div class="label">保温层厚度 δ (mm)</div></div>'+
     '<div class="data-card"><div class="num">'+(Do*1000).toFixed(1)+'</div><div class="label">保温后外径 (mm)</div></div>'+
-    '<div class="data-card"><div class="num">'+qR.toFixed(1)+'</div><div class="label">散热损失 q (W/m，圆整后)</div></div>'+
+    '<div class="data-card"><div class="num">'+qR.toFixed(1)+'</div><div class="label">散热损失 q (W/m，圆整后实际表面 '+TsR.toFixed(1)+'℃)</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
     '<div class="data-card"><div class="num">'+qNoIns.toFixed(0)+'</div><div class="label">裸管散热损失 (W/m)</div></div>'+
     '<div class="data-card"><div class="num">'+reduction.toFixed(1)+'%</div><div class="label">散热降低率</div></div>'+
     '<div class="data-card"><div class="num">'+annualLoss.toFixed(0)+'</div><div class="label">年散热损失 (kWh/m，按 '+hours+' h)</div></div>'+
     '</div>'+
-    '<div class="info-box" style="margin-top:10px;">📌 厚度 δ 圆整建议取 '+deltaR+' mm（向上取整至 5mm 倍数）；圆整后外径 '+(DoR*1000).toFixed(1)+' mm，散热按目标表面温度估算。h='+h+' W/m²·K，年运行 '+hours+' h；模型为一维稳态导热，未考虑风蚀、潮湿与多层复合，工程设计须由专业人员核验。</div>';document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  lastResult='管道保温层厚度：\nδ = '+delta.toFixed(1)+' mm（圆整 '+deltaR+' mm）\n保温外径 = '+(Do*1000).toFixed(1)+' mm\n散热损失 = '+qR.toFixed(1)+' W/m（圆整后）\n裸管散热 = '+qNoIns.toFixed(0)+' W/m\n散热降低率 = '+reduction.toFixed(1)+'%\n年散热损失 = '+annualLoss.toFixed(0)+' kWh/m（'+hours+' h）';
+    '<div class="info-box" style="margin-top:10px;">📌 厚度 δ 圆整建议取 '+deltaR+' mm（向上取整至 5mm 倍数）；圆整后外径 '+(DoR*1000).toFixed(1)+' mm，圆整后实际表面温度约 '+TsR.toFixed(1)+'℃，散热按该温度重算。h='+h+' W/m²·K，年运行 '+hours+' h；模型为一维稳态导热，未考虑风蚀、潮湿与多层复合，工程设计须由专业人员核验。</div>';document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  lastResult='管道保温层厚度：\nδ = '+delta.toFixed(1)+' mm（圆整 '+deltaR+' mm）\n保温外径 = '+(Do*1000).toFixed(1)+' mm\n散热损失 = '+qR.toFixed(1)+' W/m（圆整后实际表面 '+TsR.toFixed(1)+'℃）\n裸管散热 = '+qNoIns.toFixed(0)+' W/m\n散热降低率 = '+reduction.toFixed(1)+'%\n年散热损失 = '+annualLoss.toFixed(0)+' kWh/m（'+hours+' h）';
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){document.getElementById('tw').value=200;document.getElementById('ta').value=25;document.getElementById('lam').value=0.04;document.getElementById('dOut').value=108;document.getElementById('ts').value=50;document.getElementById('h').value=10;document.getElementById('hours').value=8760;INPUT_IDS.forEach(function(id){var el=document.getElementById(id);el.classList.remove('input-error');el.removeAttribute('aria-invalid');});calc();ToolBox.showToast(i18nText(),'info');}

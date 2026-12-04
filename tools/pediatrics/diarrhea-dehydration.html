@@ -278,6 +278,7 @@ var signs=[
 })();
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var age=parseFloat(document.getElementById('age').value);
   var weight=parseFloat(document.getElementById('weight').value);
   var freq=parseFloat(document.getElementById('stoolFreq').value);
@@ -285,7 +286,7 @@ function calc(){
   var stoolType=document.getElementById('stoolType').value;
 
   if(!isFinite(age)||age<0||age>60||!isFinite(weight)||weight<=0||weight>100||!isFinite(freq)||freq<1||freq>30||!isFinite(dur)||dur<0||dur>30){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效年龄（0–60 月）、体重（0.5–100 kg）、腹泻次数（1–30 次/日）与病程（0–30 天）；空值或越界不做判读。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter a valid age (0–60 months), weight (0.5–100 kg), stool frequency (1–30/day) and duration (0–30 days); out-of-range or empty values are not assessed.':'请输入有效年龄（0–60 月）、体重（0.5–100 kg）、腹泻次数（1–30 次/日）与病程（0–30 天）；空值或越界不做判读。')+'</p>';
     return;
   }
 
@@ -321,76 +322,78 @@ function calc(){
     deColor='#065F46';
     deficit=0;
   }
+  var degreeMap={'无脱水':en?'No dehydration':'无脱水','轻度脱水':en?'Mild dehydration':'轻度脱水','中度脱水':en?'Moderate dehydration':'中度脱水','重度脱水':en?'Severe dehydration':'重度脱水'};
+  var stoolMap={watery:en?'Watery stool':'水样便',mucous:en?'Mucous stool':'黏液便',bloody:en?'Bloody stool':'血便',rice:en?'Rice-water stool':'米泔水样'};
 
   // 补液量计算
   var deficitML=weight*deficit*1000;
   var maintenance=weight<10?weight*100:(weight<20?1000+(weight-10)*50:1500+(weight-20)*20);
 
   // 大便性状分析
-  var stoolAdvice='';
-  if(stoolType==='watery')stoolAdvice='水样便多见于病毒性肠炎(轮状/诺如)，多为自限性，补液为主。';
-  else if(stoolType==='bloody')stoolAdvice='血便需排查细菌性肠炎(志贺菌/沙门菌/EHEC)，需做大便培养，必要时使用抗生素。EHEC慎用抗生素(增加HUS风险)。';
-  else if(stoolType==='rice')stoolAdvice='米泔水样便需紧急排查霍乱，立即报告并按甲类传染病处理，大量快速补液。';
-  else stoolAdvice='黏液便可为感染性或非感染性，需结合大便常规判断。';
+  var stoolAdvice='',stoolAdviceEn='';
+  if(stoolType==='watery'){stoolAdvice='水样便多见于病毒性肠炎(轮状/诺如)，多为自限性，补液为主。';stoolAdviceEn='Watery stool usually follows viral enteritis (rota/norovirus), mostly self-limiting; rehydration is the mainstay.';}
+  else if(stoolType==='bloody'){stoolAdvice='血便需排查细菌性肠炎(志贺菌/沙门菌/EHEC)，需做大便培养，必要时使用抗生素。EHEC慎用抗生素(增加HUS风险)。';stoolAdviceEn='Bloody stool: rule out bacterial enteritis (Shigella/Salmonella/EHEC); stool culture, antibiotics if needed. Antibiotics are cautious in EHEC (higher HUS risk).';}
+  else if(stoolType==='rice'){stoolAdvice='米泔水样便需紧急排查霍乱，立即报告并按甲类传染病处理，大量快速补液。';stoolAdviceEn='Rice-water stool: urgently rule out cholera; report immediately, manage as Class A communicable disease, large-volume rapid rehydration.';}
+  else{stoolAdvice='黏液便可为感染性或非感染性，需结合大便常规判断。';stoolAdviceEn='Mucous stool may be infectious or non-infectious; interpret with stool routine.';}
 
   var html='<div style="text-align:center;padding:20px;border-radius:12px;margin:12px 0;background:'+deColor+'1a;border:1px solid '+deColor+'66;">';
-  html+='<div style="font-size:24px;font-weight:700;color:'+deColor+';">'+degree+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">体液丢失：'+(deficit*100).toFixed(0)+'% | 累计丢失量：'+deficitML.toFixed(0)+'mL</div>';
+  html+='<div style="font-size:24px;font-weight:700;color:'+deColor+';">'+degreeMap[degree]+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Fluid deficit: ':'体液丢失：')+(deficit*100).toFixed(0)+'% | '+(en?'Cumulative deficit: ':'累计丢失量：')+deficitML.toFixed(0)+'mL</div>';
   html+='</div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+deColor+';">'+degree+'</div><div class="lbl">脱水程度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--primary);">'+deficitML.toFixed(0)+'</div><div class="lbl">累计丢失(mL)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+maintenance.toFixed(0)+'</div><div class="lbl">日维持量(mL)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--info);">'+freq+'</div><div class="lbl">腹泻次数/日</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+deColor+';">'+degreeMap[degree]+'</div><div class="lbl">'+(en?'Dehydration grade':'脱水程度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--primary);">'+deficitML.toFixed(0)+'</div><div class="lbl">'+(en?'Cumulative deficit (mL)':'累计丢失(mL)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+maintenance.toFixed(0)+'</div><div class="lbl">'+(en?'Daily maintenance (mL)':'日维持量(mL)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--info);">'+freq+'</div><div class="lbl">'+(en?'Stools/day':'腹泻次数/日')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评估详情</h4><ul>';
-  html+='<li>腹泻次数：'+freq+'次/日，病程'+dur+'天</li>';
-  html+='<li>脱水体征：'+(checked.length>0?checked.length+'项':'0项')+'</li>';
-  html+='<li>重度体征：'+severeCount+'项，中度体征：'+moderateCount+'项，轻度体征：'+mildCount+'项</li>';
-  html+='<li>大便性状：'+({watery:'水样便',mucous:'黏液便',bloody:'血便',rice:'米泔水样'}[stoolType])+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Details':'评估详情')+'</h4><ul>';
+  html+='<li>'+(en?'Stools: ':'腹泻次数：')+freq+(en?' per day, duration ':'次/日，病程')+dur+(en?' days':'天')+'</li>';
+  html+='<li>'+(en?'Dehydration signs: ':'脱水体征：')+(checked.length>0?checked.length+(en?' item(s)':'项'):'0'+(en?' item(s)':'项'))+'</li>';
+  html+='<li>'+(en?'Severe signs: ':'重度体征：')+severeCount+(en?' item(s), moderate: ':'项，中度体征：')+moderateCount+(en?' item(s), mild: ':'项，轻度体征：')+mildCount+(en?' item(s)':'项')+'</li>';
+  html+='<li>'+(en?'Stool: ':'大便性状：')+stoolMap[stoolType]+'</li>';
   html+='</ul></div>';
 
-  html+='<div class="ref-card"><h4>补液方案（WHO 2005 Plan A/B/C）</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Fluid plan (WHO 2005 Plan A/B/C)':'补液方案（WHO 2005 Plan A/B/C）')+'</h4><ul>';
   if(degree==='无脱水'){
-    html+='<li>Plan A：每次稀便后补充 ORS，<2 岁 50–100 mL/次、≥2 岁 100–200 mL/次</li>';
-    html+='<li>继续母乳/饮食喂养，不禁食</li>';
-    html+='<li>补锌：'+(age<6?'10':'20')+'mg/日，10-14天</li>';
+    html+='<li>'+(en?'Plan A: ORS after each loose stool, 50–100 mL/dose under 2 y, 100–200 mL/dose at 2 y or older':'Plan A：每次稀便后补充 ORS，<2 岁 50–100 mL/次、≥2 岁 100–200 mL/次')+'</li>';
+    html+='<li>'+(en?'Continue breastfeeding/feeding; do not fast':'继续母乳/饮食喂养，不禁食')+'</li>';
+    html+='<li>'+(en?'Zinc: ':'补锌：')+(age<6?'10':'20')+(en?' mg/day, 10–14 days':'mg/日，10-14天')+'</li>';
   }else if(degree==='轻度脱水'){
-    html+='<li>Plan B：ORSIII 75 mL/kg，4 小时内少量多次；4 小时后复评</li>';
-    html+='<li>累计丢失量：'+deficitML.toFixed(0)+'mL</li>';
-    html+='<li>维持量：'+maintenance.toFixed(0)+'mL/日</li>';
-    html+='<li>补锌：'+(age<6?'10':'20')+'mg/日，10-14天</li>';
-    html+='<li>继续饮食，避免高糖饮料</li>';
+    html+='<li>'+(en?'Plan B: ORS III 75 mL/kg over 4 h in small frequent amounts; reassess after 4 h':'Plan B：ORSIII 75 mL/kg，4 小时内少量多次；4 小时后复评')+'</li>';
+    html+='<li>'+(en?'Cumulative deficit: ':'累计丢失量：')+deficitML.toFixed(0)+'mL</li>';
+    html+='<li>'+(en?'Maintenance: ':'维持量：')+maintenance.toFixed(0)+(en?' mL/day':'mL/日')+'</li>';
+    html+='<li>'+(en?'Zinc: ':'补锌：')+(age<6?'10':'20')+(en?' mg/day, 10–14 days':'mg/日，10-14天')+'</li>';
+    html+='<li>'+(en?'Continue feeding; avoid high-sugar drinks':'继续饮食，避免高糖饮料')+'</li>';
   }else if(degree==='中度脱水'){
-    html+='<li>Plan B：ORSIII 75 mL/kg，4 小时内；若持续呕吐/口服失败或 4 小时后仍中度 → 转静脉补液</li>';
-    html+='<li>累计丢失量：'+deficitML.toFixed(0)+'mL</li>';
-    html+='<li>维持量：'+maintenance.toFixed(0)+'mL/日</li>';
-    html+='<li>补锌：'+(age<6?'10':'20')+'mg/日，10-14天</li>';
-    html+='<li>建议就医评估</li>';
+    html+='<li>'+(en?'Plan B: ORS III 75 mL/kg over 4 h; switch to IV if vomiting/intake fails or still moderate after 4 h':'Plan B：ORSIII 75 mL/kg，4 小时内；若持续呕吐/口服失败或 4 小时后仍中度 → 转静脉补液')+'</li>';
+    html+='<li>'+(en?'Cumulative deficit: ':'累计丢失量：')+deficitML.toFixed(0)+'mL</li>';
+    html+='<li>'+(en?'Maintenance: ':'维持量：')+maintenance.toFixed(0)+(en?' mL/day':'mL/日')+'</li>';
+    html+='<li>'+(en?'Zinc: ':'补锌：')+(age<6?'10':'20')+(en?' mg/day, 10–14 days':'mg/日，10-14天')+'</li>';
+    html+='<li>'+(en?'Seek medical review':'建议就医评估')+'</li>';
   }else{
-    html+='<li>Plan C：静脉补液 100 mL/kg，3–6 小时；&lt;12 月：30 mL/kg 1 小时内 + 70 mL/kg 5 小时；≥12 月：30 mL/kg 30 分钟内 + 70 mL/kg 2.5 小时</li>';
-    html+='<li>如伴休克，先以 20 mL/kg 等渗盐水/林格液快速复苏并复评</li>';
-    html+='<li>累计丢失量：'+deficitML.toFixed(0)+'mL</li>';
-    html+='<li>维持量：'+maintenance.toFixed(0)+'mL/日</li>';
-    html+='<li>监测：血压、尿量、电解质、意识</li>';
-    html+='<li>见尿补钾</li>';
+    html+='<li>'+(en?'Plan C: IV fluids 100 mL/kg over 3–6 h; <12 mo: 30 mL/kg in 1 h + 70 mL/kg in 5 h; ≥12 mo: 30 mL/kg in 30 min + 70 mL/kg in 2.5 h':'Plan C：静脉补液 100 mL/kg，3–6 小时；&lt;12 月：30 mL/kg 1 小时内 + 70 mL/kg 5 小时；≥12 月：30 mL/kg 30 分钟内 + 70 mL/kg 2.5 小时')+'</li>';
+    html+='<li>'+(en?'If shock: rapid 20 mL/kg isotonic saline/Ringer bolus then reassess':'如伴休克，先以 20 mL/kg 等渗盐水/林格液快速复苏并复评')+'</li>';
+    html+='<li>'+(en?'Cumulative deficit: ':'累计丢失量：')+deficitML.toFixed(0)+'mL</li>';
+    html+='<li>'+(en?'Maintenance: ':'维持量：')+maintenance.toFixed(0)+(en?' mL/day':'mL/日')+'</li>';
+    html+='<li>'+(en?'Monitor: BP, urine output, electrolytes, consciousness':'监测：血压、尿量、电解质、意识')+'</li>';
+    html+='<li>'+(en?'Potassium once urine output':'见尿补钾')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box tip-info"><strong>分度口径</strong><br>本页按体征计数简化分度；WHO IMCI 以精神状态、眼窝、口渴、皮肤回缩四项体征判定。结果仅作补液估算，重度或持续恶化需急诊。</div>';
-  html+='<div class="tip-box tip-info"><strong>大便分析</strong><br>'+stoolAdvice+'</div>';
+  html+='<div class="tip-box tip-info"><strong>'+(en?'Grading basis':'分度口径')+'</strong><br>'+(en?'This page grades by simplified sign count; WHO IMCI judges by four signs: mental state, eyes, thirst, skin pinch. Result is an estimate for fluid replacement; severe or worsening cases need emergency care.':'本页按体征计数简化分度；WHO IMCI 以精神状态、眼窝、口渴、皮肤回缩四项体征判定。结果仅作补液估算，重度或持续恶化需急诊。')+'</div>';
+  html+='<div class="tip-box tip-info"><strong>'+(en?'Stool analysis':'大便分析')+'</strong><br>'+(en?stoolAdviceEn:stoolAdvice)+'</div>';
 
   // 危险信号
-  var redFlags=[];
-  if(dur>14)redFlags.push('慢性腹泻(>14天)，需排查慢性病因');
-  if(stoolType==='bloody')redFlags.push('血便需大便培养');
-  if(stoolType==='rice')redFlags.push('米泔水样便需排查霍乱');
-  if(degree==='重度脱水')redFlags.push('重度脱水需紧急静脉补液');
-  if(freq>10)redFlags.push('频繁腹泻(>10次/日)脱水风险高');
+  var redFlags=[],redFlagsEn=[];
+  if(dur>14){redFlags.push('慢性腹泻(>14天)，需排查慢性病因');redFlagsEn.push('Chronic diarrhoea (>14 days); investigate chronic causes');}
+  if(stoolType==='bloody'){redFlags.push('血便需大便培养');redFlagsEn.push('Bloody stool: stool culture needed');}
+  if(stoolType==='rice'){redFlags.push('米泔水样便需排查霍乱');redFlagsEn.push('Rice-water stool: rule out cholera');}
+  if(degree==='重度脱水'){redFlags.push('重度脱水需紧急静脉补液');redFlagsEn.push('Severe dehydration: urgent IV rehydration');}
+  if(freq>10){redFlags.push('频繁腹泻(>10次/日)脱水风险高');redFlagsEn.push('Frequent stools (>10/day): high dehydration risk');}
   if(redFlags.length>0){
-    html+='<div class="tip-box tip-error"><strong>危险信号</strong><br>'+redFlags.join('；')+'。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Red flags':'危险信号')+'</strong><br>'+(en?redFlagsEn.join('; '):redFlags.join('；'))+'。</div>';
   }
 
   window.__EMR_SUM={age:age,w:weight,freq:freq,dur:dur,st:stoolType,degree:degree,pct:(deficit*100),deficit:deficitML,maint:maintenance,sc:severeCount,mc:moderateCount,lc:mildCount,n:checked.length};

@@ -242,9 +242,37 @@ const ANSWER = {
   '白里透黑，黑里透白。': '月亮'
 };
 
+const EN_CLUE = {
+  '头黑身白两三只，站在树上看天鹅。': 'Black head, white body, two or three of them, standing on a tree watching swans.',
+  '它白天飞，夜晚飞，飞得高高不敢低。': 'It flies by day and by night, flying high and afraid to descend.',
+  '根在地下不见天，叶在枝头常青天。': 'Roots underground never see the sky; leaves on the branch greet the blue sky.',
+  '圆圆像太极，切开才见心。': 'Round like a taiji, the heart shows only when cut open.',
+  '门不倒就行人出入。': 'The doorway does not fall, yet people pass in and out.',
+  '有脸有身没有心，圆圆扁扁挡风尘。': 'It has a face and a body but no heart, round and flat, fending off wind and dust.',
+  '一旦减去一仍是二，你猜我是谁？': 'Remove one from once and two still remain; guess who I am.',
+  '左三右三中间空，围棋残局不算空。': 'Three on the left, three on the right, hollow in the middle; a Go endgame that is not empty.',
+  '没有眼睛会看天，却能看见远方。': 'It has no eyes yet watches the sky, and can see far away.',
+  '白里透黑，黑里透白。': 'White shows through black, black shows through white.'
+};
+const EN_ANSWER = {
+  '头黑身白两三只，站在树上看天鹅。': 'Sparrow',
+  '它白天飞，夜晚飞，飞得高高不敢低。': 'Flying insect',
+  '根在地下不见天，叶在枝头常青天。': 'Aloe',
+  '圆圆像太极，切开才见心。': 'Watermelon',
+  '门不倒就行人出入。': 'Sluice gate',
+  '有脸有身没有心，圆圆扁扁挡风尘。': 'Face mask',
+  '一旦减去一仍是二，你猜我是谁？': 'Three',
+  '左三右三中间空，围棋残局不算空。': 'Field',
+  '没有眼睛会看天，却能看见远方。': 'Telescope',
+  '白里透黑，黑里透白。': 'Moon'
+};
+
 let current = '';
 // FE-N83 修复：按「池」维护已抽集合，实现「连抽不重复、抽完再循环」
 let usedSet = new Set(), usedKey = '';
+function __rdEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;}
+const RD_CAT_EN={'动物':'Animals','植物':'Plants','物件':'Objects','数字':'Numbers','普通':'General'};
+function __rdCat(k){return __rdEn()?(RD_CAT_EN[k]||k):k;}
 
 function escHtml(s){ return String(s).replace(/[&<>"]/g, function(c){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
 
@@ -253,23 +281,24 @@ function resolvePool(raw){
   var keys = Object.keys(BANK);
   var all = [];
   keys.forEach(function(k){ BANK[k].forEach(function(q){ all.push(q); }); });
+  var en=__rdEn();
   if(!raw || raw === '全部' || raw.toLowerCase() === 'all'){
-    return { key:'__all__', label:'全部', list:all, note:'' };
+    return { key:'__all__', label:en?'All':'全部', list:all, note:'' };
   }
-  if(BANK[raw]) return { key:raw, label:raw, list:BANK[raw].slice(), note:'' };
+  if(BANK[raw]) return { key:raw, label:__rdCat(raw), list:BANK[raw].slice(), note:'' };
   var hitKeys = keys.filter(function(k){ return k.indexOf(raw) >= 0 || raw.indexOf(k) >= 0; });
   if(hitKeys.length){
     var list = [];
     hitKeys.forEach(function(k){ BANK[k].forEach(function(q){ list.push(q); }); });
-    return { key:'cat:' + hitKeys.join('|'), label:hitKeys.join('/'), list:list, note:'' };
+    return { key:'cat:' + hitKeys.join('|'), label:hitKeys.map(__rdCat).join('/'), list:list, note:'' };
   }
   var byText = all.filter(function(q){ return q.indexOf(raw) >= 0; });
-  if(byText.length) return { key:'text:' + raw, label:'谜面包含「' + raw + '」', list:byText, note:'' };
+  if(byText.length) return { key:'text:' + raw, label:en?('Clue contains "' + raw + '"'):('谜面包含「' + raw + '」'), list:byText, note:'' };
   return {
     key:'__miss__:' + raw,
-    label:'未命中',
+    label:en?'No match':'未命中',
     list:BANK['普通'].slice(),
-    note:'关键词「' + raw + '」未匹配任何分类或谜面，已回退到「普通」池；可输入 动物/植物/物件/数字，或输入谜面片段。'
+    note:en?'Keyword "' + raw + '" matched no category or clue; fell back to the General pool. Enter Animals/Plants/Objects/Numbers or a clue fragment.':'关键词「' + raw + '」未匹配任何分类或谜面，已回退到「普通」池；可输入 动物/植物/物件/数字，或输入谜面片段。'
   };
 }
 
@@ -287,13 +316,17 @@ function generate() {
   const raw = (document.getElementById('topic').value || '').trim();
   const sel = resolvePool(raw);
   current = pickUnique(sel.list, sel.key);
+  var en=__rdEn();
   const remainCnt = Math.max(0, sel.list.length - usedSet.size);
-  const meta = '<p class="riddle-meta" style="color:var(--text-muted);font-size:.86em;">分类：' + escHtml(sel.label)
-    + ' · 候选 ' + sel.list.length + ' 条 · 本轮剩余 ' + remainCnt + ' 条</p>';
+  const meta = '<p class="riddle-meta" style="color:var(--text-muted);font-size:.86em;">'
+    + (en?'Category: ':'分类：') + escHtml(sel.label)
+    + (en?' · Candidates ':' · 候选 ') + sel.list.length + (en?' items':' 条')
+    + (en?' · Remaining this round ':' · 本轮剩余 ') + remainCnt + (en?' items':' 条') + '</p>';
   const warn = sel.note ? '<p style="color:var(--warning);font-size:.86em;">⚠ ' + escHtml(sel.note) + '</p>' : '';
-  document.getElementById('result').innerHTML = '<p>谜面：' + escHtml(current) + '</p>'
+  const shownClue = en ? (EN_CLUE[current] || current) : current;
+  document.getElementById('result').innerHTML = '<p>' + (en?'Clue: ':'谜面：') + escHtml(shownClue) + '</p>'
     + meta + warn
-    + '<p>答案：<span id="a" style="display:none"></span></p>';
+    + '<p>' + (en?'Answer: ':'答案：') + '<span id="a" style="display:none"></span></p>';
 }
 
 function showAnswer() {
@@ -301,10 +334,10 @@ function showAnswer() {
     ToolBox.showToast(i18nText('toast.msg063'), 'warning');
     return;
   }
-  const ans = ANSWER[current] || '可补充词库';
+  const ans = __rdEn() ? (EN_ANSWER[current] || ANSWER[current] || 'Add to word bank') : (ANSWER[current] || '可补充词库');
   const s = document.getElementById('a');
   if (!s) {
-    document.getElementById('result').innerHTML += `<p>答案：<strong>${ans}</strong></p>`;
+    document.getElementById('result').innerHTML += `<p>${__rdEn()?'Answer: ':'答案：'}<strong>${ans}</strong></p>`;
   } else {
     s.style.display = 'inline';
     s.textContent = ans;

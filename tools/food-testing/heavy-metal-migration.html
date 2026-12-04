@@ -283,6 +283,7 @@ function updateLimit(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var conc=parseFloat(document.getElementById('conc').value);
   var volume=parseFloat(document.getElementById('volume').value);
   var area=parseFloat(document.getElementById('area').value);
@@ -290,7 +291,7 @@ function calc(){
   var sml=parseFloat(document.getElementById('sml').value);
 
   if(!conc||!volume||!area||!foodVol||isNaN(conc)){
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请输入有效参数</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';
     return;
   }
 
@@ -301,21 +302,21 @@ function calc(){
   var verdict,grade,tipType;
   if(sml>0){
     if(migrationKg>sml){
-      verdict='超标';grade='grade-fail';tipType='tip-error';
+      verdict=(en?'Exceeds limit':'超标');grade='grade-fail';tipType='tip-error';
     }else{
-      verdict='合格';grade='grade-excellent';tipType='tip-success';
+      verdict=(en?'Pass':'合格');grade='grade-excellent';tipType='tip-success';
     }
   }else{
-    verdict='未设定限量';grade='grade-good';tipType='tip-info';
+    verdict=(en?'No limit set':'未设定限量');grade='grade-good';tipType='tip-info';
   }
 
   var pctBar=sml>0?Math.min(100,(migrationKg/sml)*100):0;
 
   var html='<div class="data-grid">';
-  html+='<div class="data-card"><div class="num">'+Math.round(migrationDM*100000)/100000+'</div><div class="label">迁移量 mg/dm²</div></div>';
-  html+='<div class="data-card"><div class="num">'+Math.round(migrationKg*100000)/100000+'</div><div class="label">食品中含量 mg/kg</div></div>';
-  html+='<div class="data-card"><div class="num">'+ratio.toFixed(2)+'</div><div class="label">面积/体积比 dm²/kg</div></div>';
-  html+='<div class="data-card"><div class="num">'+sml+'</div><div class="label">SML 限量</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.round(migrationDM*100000)/100000+'</div><div class="label">'+(en?'Migration (mg/dm²)':'迁移量 mg/dm²')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.round(migrationKg*100000)/100000+'</div><div class="label">'+(en?'Content in food (mg/kg)':'食品中含量 mg/kg')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+ratio.toFixed(2)+'</div><div class="label">'+(en?'Area/volume ratio (dm²/kg)':'面积/体积比 dm²/kg')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+sml+'</div><div class="label">'+(en?'SML limit':'SML 限量')+'</div></div>';
   html+='</div>';
 
   html+='<div style="text-align:center;margin:16px 0;">';
@@ -330,16 +331,25 @@ function calc(){
   }
 
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">';
-  html+='<strong>结论：</strong>食品中重金属含量为 '+Math.round(migrationKg*100000)/100000+' mg/kg，';
-  if(sml>0){
-    html+='SML 限量为 '+sml+' mg/kg，判定为<strong>'+verdict+'</strong>。';
+  if(en){
+    html+='<strong>Conclusion:</strong> Heavy metal content in food is '+Math.round(migrationKg*100000)/100000+' mg/kg, ';
+    if(sml>0){
+      html+='SML limit '+sml+' mg/kg, verdict: <strong>'+verdict+'</strong>.';
+    }else{
+      html+='no limit set; refer to the relevant standard.';
+    }
   }else{
-    html+='未设定限量，请参照相关标准。';
+    html+='<strong>结论：</strong>食品中重金属含量为 '+Math.round(migrationKg*100000)/100000+' mg/kg，';
+    if(sml>0){
+      html+='SML 限量为 '+sml+' mg/kg，判定为<strong>'+verdict+'</strong>。';
+    }else{
+      html+='未设定限量，请参照相关标准。';
+    }
   }
   html+='</div>';
 
   if(ratio>6){
-    html+='<div class="tip-box tip-info" style="margin-top:8px;">当前面积/体积比为 '+ratio.toFixed(2)+' dm²/kg，大于标准 6 dm²/kg，需按实际比例换算。</div>';
+    html+=en?('<div class="tip-box tip-info" style="margin-top:8px;">Current area/volume ratio is '+ratio.toFixed(2)+' dm²/kg, above the standard 6 dm²/kg; convert by the actual ratio.</div>'):('<div class="tip-box tip-info" style="margin-top:8px;">当前面积/体积比为 '+ratio.toFixed(2)+' dm²/kg，大于标准 6 dm²/kg，需按实际比例换算。</div>');
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -351,7 +361,8 @@ function copyResult(){
   var area=parseFloat(document.getElementById('area').value);
   var migrationDM=(conc*volume)/area;
   var migrationKg=(conc*volume)/parseFloat(document.getElementById('foodVol').value);
-  var txt='重金属迁移量：'+Math.round(migrationDM*100000)/100000+' mg/dm²，食品中含量='+Math.round(migrationKg*100000)/100000+' mg/kg';
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var txt=__en?('Heavy metal migration: '+Math.round(migrationDM*100000)/100000+' mg/dm², content in food='+Math.round(migrationKg*100000)/100000+' mg/kg'):('重金属迁移量：'+Math.round(migrationDM*100000)/100000+' mg/dm²，食品中含量='+Math.round(migrationKg*100000)/100000+' mg/kg');
   ToolBox.copyText(txt, i18nText('msg621'));
 }
 

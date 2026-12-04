@@ -316,6 +316,8 @@ var doughBase = {
   mantou: { name: '馒头', baseTime: 60, baseYeast: 1 },
   pizza: { name: '披萨', baseTime: 120, baseYeast: 1 }
 };
+var doughBase_EN = { bread: 'Bread', mantou: 'Steamed bun', pizza: 'Pizza' };
+function __doughEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 
 function selectDough(type, btn) {
   if (!doughBase[type]) return;
@@ -336,15 +338,16 @@ function selectDough(type, btn) {
 }
 
 function calc() {
+  var en=__doughEn();
   var rawTemp = document.getElementById('temp').value.trim();
   var rawYeast = document.getElementById('yeast').value.trim();
   // 空串/未选择单独拦截，不静默回填默认 25°C / 1%；0°C 是合法冷藏温度（input min=0），原样进算
   if (rawTemp === '' || isNaN(parseFloat(rawTemp))) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写环境温度（°C）。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter ambient temperature (°C).':'请填写环境温度（°C）。')+'</p>';
     return;
   }
   if (rawYeast === '' || isNaN(parseFloat(rawYeast))) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请填写酵母用量（%）。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter yeast amount (%).':'请填写酵母用量（%）。')+'</p>';
     return;
   }
   var temp = parseFloat(rawTemp);
@@ -352,11 +355,11 @@ function calc() {
 
   // 模型适用范围：温度 0–45°C、酵母 0.1–5%；定义域外显式提示，不出结论
   if (temp < 0 || temp > 45) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">环境温度须在 0–45°C 之间；超出该范围时 Q10 经验模型不适用。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Ambient temperature must be 0–45°C; outside this range the Q10 model does not apply.':'环境温度须在 0–45°C 之间；超出该范围时 Q10 经验模型不适用。')+'</p>';
     return;
   }
   if (yeast <= 0 || yeast < 0.1 || yeast > 5) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">酵母用量须在 0.1–5% 之间；酵母为 0 时公式除零，属定义域外。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Yeast amount must be 0.1–5%; zero yeast divides by zero and is outside the domain.':'酵母用量须在 0.1–5% 之间；酵母为 0 时公式除零，属定义域外。')+'</p>';
     return;
   }
 
@@ -376,32 +379,32 @@ function calc() {
   var hours = Math.floor(totalMin / 60);
   var mins = totalMin % 60;
   var timeStr = '';
-  if (hours > 0) timeStr = hours + '小时' + mins + '分钟';
-  else timeStr = mins + '分钟';
-  if (outOfRange) timeStr += '（约，外推值）';
+  if (hours > 0) timeStr = en ? hours + 'h ' + mins + 'm' : hours + '小时' + mins + '分钟';
+  else timeStr = en ? mins + 'm' : mins + '分钟';
+  if (outOfRange) timeStr += en ? ' (~, extrapolated)' : '（约，外推值）';
 
   // 温度状态
   var tempStatus = '';
   var tempClass = '';
-  if (temp < 10) { tempStatus = '过冷'; tempClass = 'grade-fail'; }
-  else if (temp < 18) { tempStatus = '偏冷'; tempClass = 'grade-pass'; }
-  else if (temp <= 30) { tempStatus = '适宜'; tempClass = 'grade-excellent'; }
-  else if (temp <= 35) { tempStatus = '偏热'; tempClass = 'grade-pass'; }
-  else { tempStatus = '过热'; tempClass = 'grade-fail'; }
+  if (temp < 10) { tempStatus = en?'Too cold':'过冷'; tempClass = 'grade-fail'; }
+  else if (temp < 18) { tempStatus = en?'Cool':'偏冷'; tempClass = 'grade-pass'; }
+  else if (temp <= 30) { tempStatus = en?'Ideal':'适宜'; tempClass = 'grade-excellent'; }
+  else if (temp <= 35) { tempStatus = en?'Warm':'偏热'; tempClass = 'grade-pass'; }
+  else { tempStatus = en?'Too hot':'过热'; tempClass = 'grade-fail'; }
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + timeStr + '</div><div class="lbl">' + d.name + '发酵时间</div></div>';
-  html += '<div class="stat-card"><div class="val">' + temp + '°C</div><div class="lbl">环境温度</div></div>';
-  html += '<div class="stat-card"><div class="val">' + yeast + '%</div><div class="lbl">酵母用量</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag ' + tempClass + '">' + tempStatus + '</span></div><div class="lbl">温度评价</div></div>';
+  html += '<div class="stat-card"><div class="val">' + timeStr + '</div><div class="lbl">' + (en?(doughBase_EN[currentDough]||d.name):d.name) + (en?' fermentation time':'发酵时间') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + temp + '°C</div><div class="lbl">'+(en?'Ambient temperature':'环境温度')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + yeast + '%</div><div class="lbl">'+(en?'Yeast amount':'酵母用量')+'</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag ' + tempClass + '">' + tempStatus + '</span></div><div class="lbl">'+(en?'Temperature rating':'温度评价')+'</div></div>';
   html += '</div>';
   if (outOfRange) {
-    html += '<div class="tip-box tip-warn" style="margin-top:12px;">当前输入估算时间已超出本模型 15–720 分钟的常用范围，以上为 Q10 经验式外推值，仅供参考；实际发酵状态请以面团体积、组织与手感为准。</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:12px;">'+(en?'The estimated time is outside this model’s common 15–720 minute range; the above is a Q10-model extrapolation for reference only. Judge actual fermentation by dough volume, crumb and feel.':'当前输入估算时间已超出本模型 15–720 分钟的常用范围，以上为 Q10 经验式外推值，仅供参考；实际发酵状态请以面团体积、组织与手感为准。')+'</div>';
   }
 
   // 温度刻度可视化：色段宽度、刻度边界、指针共用同一 0–45°C 线性映射
   html += '<div style="margin-top:16px;">';
-  html += '<div style="font-size:13px;margin-bottom:6px;">温度区间</div>';
+  html += '<div style="font-size:13px;margin-bottom:6px;">'+(en?'Temperature range':'温度区间')+'</div>';
   html += '<div class="temp-scale">';
   TEMP_SEGMENTS.forEach(function(seg){
     var w = (seg.hi - seg.lo) / (TEMP_MAX - TEMP_MIN) * 100;
@@ -426,28 +429,29 @@ function calc() {
   // 建议提示
   html += '<div style="margin-top:24px;">';
   if (temp < 10) {
-    html += '<div class="tip-box tip-error">温度过低，发酵极慢。建议放在温暖处(25-30°C)或增加酵母用量至2-3%。</div>';
+    html += '<div class="tip-box tip-error">'+(en?'Too cold; fermentation very slow. Keep somewhere warm (25-30°C) or raise yeast to 2-3%.':'温度过低，发酵极慢。建议放在温暖处(25-30°C)或增加酵母用量至2-3%。')+'</div>';
   } else if (temp < 18) {
-    html += '<div class="tip-box tip-warn">温度偏低，发酵较慢。建议延长发酵时间或增加酵母用量。</div>';
+    html += '<div class="tip-box tip-warn">'+(en?'Slightly cool; fermentation slow. Extend fermentation or add more yeast.':'温度偏低，发酵较慢。建议延长发酵时间或增加酵母用量。')+'</div>';
   } else if (temp <= 30) {
-    html += '<div class="tip-box tip-success">温度适宜，是发酵的最佳温度区间。</div>';
+    html += '<div class="tip-box tip-success">'+(en?'Temperature ideal; this is the best fermentation range.':'温度适宜，是发酵的最佳温度区间。')+'</div>';
   } else if (temp <= 35) {
-    html += '<div class="tip-box tip-warn">温度偏高，注意观察发酵状态，避免过度发酵。酵母活性会增强。</div>';
+    html += '<div class="tip-box tip-warn">'+(en?'Slightly warm; watch fermentation to avoid over-proofing. Yeast activity increases.':'温度偏高，注意观察发酵状态，避免过度发酵。酵母活性会增强。')+'</div>';
   } else {
-    html += '<div class="tip-box tip-error">温度过高，酵母可能失活。建议降温至30°C以下。</div>';
+    html += '<div class="tip-box tip-error">'+(en?'Too hot; yeast may die off. Cool down below 30°C.':'温度过高，酵母可能失活。建议降温至30°C以下。')+'</div>';
   }
   html += '</div>';
 
   // 两段发酵提示
-  html += '<h3 style="margin-top:16px;">发酵阶段建议</h3>';
-  html += '<div class="step-line">基础发酵：约 ' + Math.round(fermentTime * 0.6) + ' 分钟（至2倍大）</div>';
-  html += '<div class="step-line">排气整形后松弛：约 15 分钟</div>';
-  html += '<div class="step-line">最终发酵：约 ' + Math.round(fermentTime * 0.4) + ' 分钟（至1.5-2倍大）</div>';
+  html += '<h3 style="margin-top:16px;">'+(en?'Fermentation stage suggestions':'发酵阶段建议')+'</h3>';
+  html += '<div class="step-line">'+(en?'Bulk fermentation: about ':'基础发酵：约 ') + Math.round(fermentTime * 0.6) + (en?' min (until doubled)':' 分钟（至2倍大）')+'</div>';
+  html += '<div class="step-line">'+(en?'Rest after degassing & shaping: about 15 min':'排气整形后松弛：约 15 分钟')+'</div>';
+  html += '<div class="step-line">'+(en?'Final proof: about ':'最终发酵：约 ') + Math.round(fermentTime * 0.4) + (en?' min (until 1.5-2x)':' 分钟（至1.5-2倍大）')+'</div>';
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function renderTempTable() {
+  var en=__doughEn();
   var temps = [5, 10, 15, 20, 25, 30, 35, 40];
   var html = '';
   temps.forEach(function(t) {
@@ -455,11 +459,11 @@ function renderTempTable() {
     var mantouT = Math.round(doughBase.mantou.baseTime * Math.pow(2, (25 - t) / 10));
     var pizzaT = Math.round(doughBase.pizza.baseTime * Math.pow(2, (25 - t) / 10));
     var status = '';
-    if (t < 10) status = '<span class="grade-tag grade-fail">过冷</span>';
-    else if (t < 18) status = '<span class="grade-tag grade-pass">偏冷</span>';
-    else if (t <= 30) status = '<span class="grade-tag grade-excellent">适宜</span>';
-    else if (t <= 35) status = '<span class="grade-tag grade-pass">偏热</span>';
-    else status = '<span class="grade-tag grade-fail">过热</span>';
+    if (t < 10) status = '<span class="grade-tag grade-fail">'+(en?'Too cold':'过冷')+'</span>';
+    else if (t < 18) status = '<span class="grade-tag grade-pass">'+(en?'Cool':'偏冷')+'</span>';
+    else if (t <= 30) status = '<span class="grade-tag grade-excellent">'+(en?'Ideal':'适宜')+'</span>';
+    else if (t <= 35) status = '<span class="grade-tag grade-pass">'+(en?'Warm':'偏热')+'</span>';
+    else status = '<span class="grade-tag grade-fail">'+(en?'Too hot':'过热')+'</span>';
 
     function fmt(min) {
       var h = Math.floor(min / 60);

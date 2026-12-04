@@ -288,10 +288,14 @@ var shibafan = [
 // 妊娠禁用药
 var pregnancyForbidden = ['巴豆','斑蝥','马钱子','乌头','附子','天雄','雄黄','轻粉','砒石','水银','麝香','牛膝','川芎','三棱','莪术','水蛭','虻虫','蜈蚣','全蝎','穿山甲','番泻叶','芫花','甘遂','京大戟','大戟','商陆','牵牛子','牵牛','红花','桃仁','苏木','乳香','没药','麝香','雪上一枝蒿'];
 var pregnancyCaution = ['大黄','芒硝','芦荟','郁李仁','枳实','枳壳','槟榔','厚朴','干姜','肉桂','半夏','天南星','白附子','白茅根','薏苡仁','冬葵子','牡丹皮','赤芍','王不留行','刘寄奴','通草','瞿麦','木通'];
+// Pinyin alias → Chinese, so the built-in English example still matches the rules; display keeps the original token
+var pyMap={'Ren Shen':'人参','Wu Ling Zhi':'五灵脂','Gan Cao':'甘草','Yuan Hua':'芫花','Ban Xia':'半夏','Chuan Wu':'川乌','Fu Zi':'附子','Bei Mu':'贝母'};
+function __norm(h){return pyMap[h]||h;}
 
 function renderRef(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   // 十九畏表
-  var html = '<table><thead><tr><th>序号</th><th>药A</th><th>药B</th><th>方歌</th></tr></thead><tbody>';
+  var html = '<table><thead><tr><th>'+(en?'No.':'序号')+'</th><th>'+(en?'Herb A':'药A')+'</th><th>'+(en?'Herb B':'药B')+'</th><th>'+(en?'Verse':'方歌')+'</th></tr></thead><tbody>';
   shijiuwei.forEach(function(item, i){
     html += '<tr><td>'+(i+1)+'</td><td><strong>'+ToolBox.escHtml(item.a)+'</strong></td><td><strong>'+ToolBox.escHtml(item.b)+'</strong></td><td style="font-size:12px;">'+ToolBox.escHtml(item.verse)+'</td></tr>';
   });
@@ -303,7 +307,7 @@ function renderRef(){
   shibafan.forEach(function(item){
     html += '<div class="ref-card">';
     html += '<h4>'+ToolBox.escHtml(item.group)+'</h4>';
-    html += '<p><strong>'+ToolBox.escHtml(item.herbs_a)+'</strong> 反 <strong>'+ToolBox.escHtml(item.herbs_b)+'</strong></p>';
+    html += '<p><strong>'+ToolBox.escHtml(item.herbs_a)+'</strong> '+(en?'contradicts':'反')+' <strong>'+ToolBox.escHtml(item.herbs_b)+'</strong></p>';
     html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+ToolBox.escHtml(item.verse)+'</p>';
     html += '</div>';
   });
@@ -324,26 +328,31 @@ function checkInput(){
 }
 
 function checkCompat(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var sep=en?', ':'、';
   var herbs = parseHerbs();
   if(herbs.length < 2){
-    ToolBox.showToast(i18nText() ,'warning');
+    ToolBox.showToast(en?'Enter at least 2 herbs to check a prescription':'请至少填写 2 味药再核对配伍','warning');
     return;
   }
 
   var conflicts = [];
   var herbSet = herbs.map(function(h){return h.trim();});
+  var normSet = herbSet.map(function(h){return __norm(h);});
 
   // 检查十九畏
   shijiuwei.forEach(function(item){
     var aParts = item.a.split('/');
     var bParts = item.b.split('/');
-    herbSet.forEach(function(h1){
-      herbSet.forEach(function(h2){
+    normSet.forEach(function(zh1,i){
+      var h1=herbSet[i];
+      normSet.forEach(function(zh2,j){
+        var h2=herbSet[j];
         if(h1 === h2) return;
-        var matchA = aParts.some(function(p){return h1.indexOf(p) >= 0 || p.indexOf(h1) >= 0;});
-        var matchB = bParts.some(function(p){return h2.indexOf(p) >= 0 || p.indexOf(h2) >= 0;});
-        var matchA2 = bParts.some(function(p){return h1.indexOf(p) >= 0 || p.indexOf(h1) >= 0;});
-        var matchB2 = aParts.some(function(p){return h2.indexOf(p) >= 0 || p.indexOf(h2) >= 0;});
+        var matchA = aParts.some(function(p){return zh1.indexOf(p) >= 0 || p.indexOf(zh1) >= 0;});
+        var matchB = bParts.some(function(p){return zh2.indexOf(p) >= 0 || p.indexOf(zh2) >= 0;});
+        var matchA2 = bParts.some(function(p){return zh1.indexOf(p) >= 0 || p.indexOf(zh1) >= 0;});
+        var matchB2 = aParts.some(function(p){return zh2.indexOf(p) >= 0 || p.indexOf(zh2) >= 0;});
         if((matchA && matchB) || (matchA2 && matchB2)){
           var key = [h1,h2].sort().join('+');
           if(!conflicts.some(function(c){return c.key === key;})){
@@ -365,13 +374,15 @@ function checkCompat(){
     var bParts = item.herbs_b.split(/[、，,]/);
     aParts = aParts.map(function(p){return p.trim();}).filter(function(p){return p.length>0;});
     bParts = bParts.map(function(p){return p.trim();}).filter(function(p){return p.length>0;});
-    herbSet.forEach(function(h1){
-      herbSet.forEach(function(h2){
+    normSet.forEach(function(zh1,i){
+      var h1=herbSet[i];
+      normSet.forEach(function(zh2,j){
+        var h2=herbSet[j];
         if(h1 === h2) return;
-        var matchA = aParts.some(function(p){return h1.indexOf(p) >= 0 || p.indexOf(h1) >= 0;});
-        var matchB = bParts.some(function(p){return h2.indexOf(p) >= 0 || p.indexOf(h2) >= 0;});
-        var matchA2 = bParts.some(function(p){return h1.indexOf(p) >= 0 || p.indexOf(h1) >= 0;});
-        var matchB2 = aParts.some(function(p){return h2.indexOf(p) >= 0 || p.indexOf(h2) >= 0;});
+        var matchA = aParts.some(function(p){return zh1.indexOf(p) >= 0 || p.indexOf(zh1) >= 0;});
+        var matchB = bParts.some(function(p){return zh2.indexOf(p) >= 0 || p.indexOf(zh2) >= 0;});
+        var matchA2 = bParts.some(function(p){return zh1.indexOf(p) >= 0 || p.indexOf(zh1) >= 0;});
+        var matchB2 = aParts.some(function(p){return zh2.indexOf(p) >= 0 || p.indexOf(zh2) >= 0;});
         if((matchA && matchB) || (matchA2 && matchB2)){
           var key = [h1,h2].sort().join('+');
           if(!conflicts.some(function(c){return c.key === key && c.type==='十八反';})){
@@ -389,65 +400,68 @@ function checkCompat(){
 
   // 检查妊娠禁忌
   var pregWarn = [];
-  herbSet.forEach(function(h){
-    var isForbidden = pregnancyForbidden.some(function(p){return h.indexOf(p)>=0 || p.indexOf(h)>=0;});
-    var isCaution = pregnancyCaution.some(function(p){return h.indexOf(p)>=0 || p.indexOf(h)>=0;});
+  normSet.forEach(function(zh,i){
+    var h=herbSet[i];
+    var isForbidden = pregnancyForbidden.some(function(p){return zh.indexOf(p)>=0 || p.indexOf(zh)>=0;});
+    var isCaution = pregnancyCaution.some(function(p){return zh.indexOf(p)>=0 || p.indexOf(zh)>=0;});
     if(isForbidden){
-      pregWarn.push({herb:h, level:'禁用', severity:'danger'});
+      pregWarn.push({herb:h, level:en?'Forbidden':'禁用', severity:'danger'});
     } else if(isCaution){
-      pregWarn.push({herb:h, level:'慎用', severity:'warning'});
+      pregWarn.push({herb:h, level:en?'Caution':'慎用', severity:'warning'});
     }
   });
 
   // 渲染结果
   var result = document.getElementById('result');
   result.style.display = 'block';
-  var html = '<h3 style="margin-bottom:10px;">📋 配伍核对结果</h3>';
-  html += '<p>处方药味：'+herbSet.join('、')+'</p>';
-  html += '<p style="margin-top:4px;">共 '+herbSet.length+' 味药</p>';
+  var html = '<h3 style="margin-bottom:10px;">'+(en?'📋 Compatibility check result':'📋 配伍核对结果')+'</h3>';
+  html += '<p>'+(en?'Prescription herbs: ':'处方药味：')+ToolBox.escHtml(herbSet.join(sep))+'</p>';
+  html += '<p style="margin-top:4px;">'+(en?'Total ':'共 ')+herbSet.length+(en?' herbs':' 味药')+'</p>';
 
   if(conflicts.length > 0){
     html += '<div class="tip-box tip-error" style="margin-top:12px;">';
-    html += '<p style="font-weight:700;">发现 '+conflicts.length+' 项配伍禁忌</p>';
+    html += '<p style="font-weight:700;">'+(en?conflicts.length+' compatibility conflict(s) found':'发现 '+conflicts.length+' 项配伍禁忌')+'</p>';
     conflicts.forEach(function(c){
+      var typeLabel=c.type==='十九畏'?(en?'Antagonism (Shijiuwei)':'十九畏'):(en?'Incompatibility (Shibafan)':'十八反');
       html += '<div style="margin-top:8px;padding:8px 12px;background:rgba(239,68,68,0.06);border-radius:8px;">';
-      html += '<p><strong>'+ToolBox.escHtml(c.type)+'：</strong>'+ToolBox.escHtml(c.h1)+' 与 '+ToolBox.escHtml(c.h2)+' 不可同用</p>';
+      html += '<p><strong>'+typeLabel+'：</strong>'+ToolBox.escHtml(c.h1)+(en?' and ':' 与 ')+ToolBox.escHtml(c.h2)+(en?' should not be used together':' 不可同用')+'</p>';
       html += '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+ToolBox.escHtml(c.desc)+'</p>';
       html += '</div>';
     });
     html += '</div>';
   } else {
     html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-    html += '未发现十九畏、十八反配伍禁忌';
+    html += en?'No antagonism or incompatibility conflicts found.':'未发现十九畏、十八反配伍禁忌';
     html += '</div>';
   }
 
   if(pregWarn.length > 0){
     html += '<div class="tip-box tip-warn" style="margin-top:8px;">';
-    html += '<p style="font-weight:700;">妊娠用药提示</p>';
-    html += '<p style="margin-top:4px;">以下药物对孕妇有风险：</p>';
+    html += '<p style="font-weight:700;">'+(en?'Pregnancy medication note':'妊娠用药提示')+'</p>';
+    html += '<p style="margin-top:4px;">'+(en?'The following herbs carry risk for pregnant users:':'以下药物对孕妇有风险：')+'</p>';
     pregWarn.forEach(function(w){
       var color = w.severity === 'danger' ? 'var(--danger)' : 'var(--warning)';
-      html += '<span style="display:inline-block;margin:4px 6px 0 0;padding:3px 10px;background:'+color+'20;color:'+color+';border-radius:20px;font-size:12px;">'+ToolBox.escHtml(w.herb)+'（'+w.level+'）</span>';
+      html += '<span style="display:inline-block;margin:4px 6px 0 0;padding:3px 10px;background:'+color+'20;color:'+color+';border-radius:20px;font-size:12px;">'+ToolBox.escHtml(w.herb)+(en?' (':'（')+w.level+(en?')':'）')+'</span>';
     });
     html += '</div>';
   }
 
   html += '<div class="toolbar" style="margin-top:10px;">';
-  html += '<button type="button" class="btn" onclick="ToolBox.copyText(document.getElementById(\'result\').innerText)">复制结果</button>';
+  html += '<button type="button" class="btn" onclick="ToolBox.copyText(document.getElementById(\'result\').innerText)">'+(en?'Copy result':'复制结果')+'</button>';
   html += '</div>';
 
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){result.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}result.innerHTML=__h2;
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){result.innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}result.innerHTML=__h2;
 
   if(conflicts.length > 0){
-    ToolBox.showToast(i18nText('toast.invalid_input', '发现 '+conflicts.length+' 项配伍禁忌'),'error');
+    ToolBox.showToast(en?conflicts.length+' compatibility conflict(s) found':'发现 '+conflicts.length+' 项配伍禁忌','error');
   } else {
-    ToolBox.showToast(i18nText() ,'success');
+    ToolBox.showToast(en?'Check completed, no conflicts':'核对完成，未发现禁忌','success');
   }
 }
 
 function loadExample(){
-  document.getElementById('herbInput').value = '人参，五灵脂，甘草，芫花，半夏，川乌，附子，贝母';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  document.getElementById('herbInput').value = en?'Ren Shen, Wu Ling Zhi, Gan Cao, Yuan Hua, Ban Xia, Chuan Wu, Fu Zi, Bei Mu':'人参，五灵脂，甘草，芫花，半夏，川乌，附子，贝母';
   checkCompat();
 }
 

@@ -301,20 +301,22 @@ function fmt(n){
   if(!isFinite(n)) return '--';
   return n.toLocaleString('zh-CN', {maximumFractionDigits:1});
 }
+function __lwIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 
 function clearLuggageOut(){
   ['result','luggage_weightTable','luggage_weightDiff','luggage_weightChart','luggage_weightHist'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function calc(){
+  const en=__lwIsEn();
   var raw=function(id){return String(document.getElementById(id).value==null?'':document.getElementById(id).value).trim();};
   var daysRaw=raw('days'), tripType=document.getElementById('tripType').value;
   var days=Number(daysRaw), caseW=Number(raw('caseWeight')), perDay=Number(raw('clothesPerDay'));
   var supplies=Number(raw('supplies')), equipment=Number(raw('equipment')), childKg=raw('childKg')===''?0:Number(raw('childKg'));
   var actualRaw=raw('actualCheck'), allowRaw=raw('allowance');
   var actual=actualRaw===''?null:Number(actualRaw), allowance=allowRaw===''?null:Number(allowRaw);
-  if(daysRaw===''||!Number.isInteger(days)||days<1||days>60){clearLuggageOut();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 旅行天数须为 1–60 的整数；留空、负数、小数或越界不再参与计算。</p>';return;}
+  if(daysRaw===''||!Number.isInteger(days)||days<1||days>60){clearLuggageOut();document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Trip days must be an integer 1–60; blank, negative, decimal or out-of-range values are excluded from the calculation.':'⚠ 旅行天数须为 1–60 的整数；留空、负数、小数或越界不再参与计算。')+'</p>';return;}
   var invalid=(!isFinite(caseW)||caseW<0||caseW>30||!isFinite(perDay)||perDay<0||perDay>5||!isFinite(supplies)||supplies<0||supplies>30||!isFinite(equipment)||equipment<0||equipment>50||!isFinite(childKg)||childKg<0||childKg>30||(actual!==null&&(!isFinite(actual)||actual<0||actual>100))||(allowance!==null&&(!isFinite(allowance)||allowance<0||allowance>100)));
-  if(invalid){clearLuggageOut();document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写有效的非负重量：基础/衣物/用品/设备/儿童用品按页面范围，实际重量与票面额度可留空且不超过 100 kg。</p>';return;}
+  if(invalid){clearLuggageOut();document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please enter valid non-negative weights: base/clothes/supplies/equipment/child items within the page ranges; actual weight and ticket allowance may be left blank and must not exceed 100 kg.':'⚠ 请填写有效的非负重量：基础/衣物/用品/设备/儿童用品按页面范围，实际重量与票面额度可留空且不超过 100 kg。')+'</p>';return;}
   const effectiveDays = Math.min(days, 10);
   const clothes=perDay*effectiveDays;
   let total = caseW + clothes + supplies + equipment + childKg;
@@ -323,23 +325,23 @@ function calc(){
   let compare='';
   if(actual!==null&&allowance!==null){
     const diff=actual-allowance;
-    compare='<p>实际托运 <strong>'+fmt(actual)+' kg</strong> 对比票面额度 <strong>'+fmt(allowance)+' kg</strong>：'+(diff>0?'超出 '+fmt(diff)+' kg':'余量 '+fmt(Math.abs(diff))+' kg')+'；此为按您填写数据的分件比较，仍需按航司票面规则与计件/尺寸限制核对。</p>';
+    compare=en?'<p>Checked <strong>'+fmt(actual)+' kg</strong> vs ticket allowance <strong>'+fmt(allowance)+' kg</strong>: '+(diff>0?'over '+fmt(diff)+' kg':'margin '+fmt(Math.abs(diff))+' kg')+'; this is a per-item comparison based on your entries, and airline ticket rules, piece and size limits still apply.</p>':'<p>实际托运 <strong>'+fmt(actual)+' kg</strong> 对比票面额度 <strong>'+fmt(allowance)+' kg</strong>：'+(diff>0?'超出 '+fmt(diff)+' kg':'余量 '+fmt(Math.abs(diff))+' kg')+'；此为按您填写数据的分件比较，仍需按航司票面规则与计件/尺寸限制核对。</p>';
   }else{
-    compare='<p style="font-size:12px;color:var(--text-muted);">未同时填写“实际托运行李”与“票面托运额度”，因此不做合规判断；本页数字仅为打包重量估算。</p>';
+    compare=en?'<p style="font-size:12px;color:var(--text-muted);">Actual checked baggage and ticket allowance were not both entered, so no compliance judgment is made; the figures here are only packing weight estimates.</p>':'<p style="font-size:12px;color:var(--text-muted);">未同时填写“实际托运行李”与“票面托运额度”，因此不做合规判断；本页数字仅为打包重量估算。</p>';
   }
-  const typeLabel={business:'商务出行',leisure:'休闲旅游',backpack:'背包徒步',winter:'冬季旅行'}[tripType]||'休闲旅游';
+  const typeLabel={business:(en?'Business travel':'商务出行'),leisure:(en?'Leisure travel':'休闲旅游'),backpack:(en?'Backpacking':'背包徒步'),winter:(en?'Winter travel':'冬季旅行')}[tripType]||(en?'Leisure travel':'休闲旅游');
   const __g1=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(total)}</div><div class="label">估算打包总重量（kg）</div></div>
-      <div class="data-card"><div class="num">${fmt(checkIn)}</div><div class="label">参考托运重量（kg）</div></div>
-      <div class="data-card"><div class="num">${fmt(carryOn)}</div><div class="label">参考随身重量（kg）</div></div>
-      <div class="data-card"><div class="num">${fmt(effectiveDays)}</div><div class="label">计费有效天数</div></div>
+      <div class="data-card"><div class="num">${fmt(total)}</div><div class="label">${en?'Estimated packed weight (kg)':'估算打包总重量（kg）'}</div></div>
+      <div class="data-card"><div class="num">${fmt(checkIn)}</div><div class="label">${en?'Estimated checked weight (kg)':'参考托运重量（kg）'}</div></div>
+      <div class="data-card"><div class="num">${fmt(carryOn)}</div><div class="label">${en?'Estimated carry-on weight (kg)':'参考随身重量（kg）'}</div></div>
+      <div class="data-card"><div class="num">${fmt(effectiveDays)}</div><div class="label">${en?'Effective charged days':'计费有效天数'}</div></div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>出行类型：<strong>${typeLabel}</strong>；超过 10 天按 10 天封顶估算，避免线性膨胀。</p>
-    <p>估算构成：箱体/洗漱/电子 ${fmt(caseW)} + 衣物 ${fmt(perDay)}×${fmt(effectiveDays)}=${fmt(clothes)} + 日用品 ${fmt(supplies)} + 设备 ${fmt(equipment)} + 儿童用品 ${fmt(childKg)} = <strong>${fmt(total)} kg</strong></p>
+    <p>${en?`Trip type: <strong>${typeLabel}</strong>; beyond 10 days the estimate is capped at 10 days to avoid linear growth.`:`出行类型：<strong>${typeLabel}</strong>；超过 10 天按 10 天封顶估算，避免线性膨胀。`}</p>
+    <p>${en?`Estimated composition: base/toiletries/electronics ${fmt(caseW)} + clothes ${fmt(perDay)}×${fmt(effectiveDays)}=${fmt(clothes)} + supplies ${fmt(supplies)} + equipment ${fmt(equipment)} + child items ${fmt(childKg)} = <strong>${fmt(total)} kg</strong>`:`估算构成：箱体/洗漱/电子 ${fmt(caseW)} + 衣物 ${fmt(perDay)}×${fmt(effectiveDays)}=${fmt(clothes)} + 日用品 ${fmt(supplies)} + 设备 ${fmt(equipment)} + 儿童用品 ${fmt(childKg)} = <strong>${fmt(total)} kg</strong>`}</p>
     ${compare}
-    <p style="font-size:12px;color:var(--text-muted);">以上各项均可自行修改；航司免费托运额度、件数与尺寸限制因航司、航线、票价而异，本工具不判定“符合限额”。</p>
+    <p style="font-size:12px;color:var(--text-muted);">${en?'All these items can be adjusted yourself; airline free checked allowance, piece count and size limits vary by carrier, route and fare, and this tool does not rule compliance with the allowance.':'以上各项均可自行修改；航司免费托运额度、件数与尺寸限制因航司、航线、票价而异，本工具不判定“符合限额”。'}</p>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

@@ -276,8 +276,9 @@
 <script>
 function calc(){
 // PEDCLR：核心测量值留空时不得给出分级/风险结论
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var __pdReq=['offset','pupil'];
-if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写角膜反光偏移与瞳孔直径</p>';return;}
+if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter the corneal reflex offset and pupil diameter.':'请填写角膜反光偏移与瞳孔直径')+'</p>';return;}
   var fixing=document.getElementById('fixing').value;
   var reflex=document.getElementById('reflex').value;
   var offset=parseFloat(document.getElementById('offset').value)||0;
@@ -285,32 +286,35 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
 
   // 1mm偏移 ≈ 15° (Hirschberg法经验值: 1mm=7° prism = 约15°)
   var deviation=offset*15;
-  var nonFixingEye=fixing==='right'?'左眼':'右眼';
+  var eyeMap={left:en?'Left eye':'左眼',right:en?'Right eye':'右眼'};
+  var nonFixingEye=fixing==='right'?eyeMap.left:eyeMap.right;
 
   var diagnosis,devColor,deviationType,deviationDirection;
+  var sevMap={轻度:en?'Mild':'轻度',中度:en?'Moderate':'中度',重度:en?'Severe':'重度',极重度:en?'Very severe':'极重度'};
   if(reflex==='center'){
-    diagnosis='正位(无斜视)';devColor='#065F46';deviationType='无偏斜';deviationDirection='—';
+    diagnosis=en?'Orthophoric (no strabismus)':'正位(无斜视)';devColor='#065F46';deviationType=en?'No deviation':'无偏斜';deviationDirection='—';
   }else{
     var severity=offset<1.5?'轻度':(offset<2.5?'中度':(offset<3.5?'重度':'极重度'));
     var sevColor=offset<1.5?'#4D7C0F':(offset<2.5?'#92400E':(offset<3.5?'#B91C1C':'#B91C1C'));
     devColor=sevColor;
     if(reflex==='nasal'){
       // 光反射偏鼻侧 → 眼球外转 → 外斜
-      diagnosis=severity+'外斜视(Exotropia)';deviationType=severity+'外斜';deviationDirection='眼球外转，光反射偏鼻侧';
+      diagnosis=sevMap[severity]+(en?' Exotropia':'外斜视(Exotropia)');deviationType=sevMap[severity]+(en?' exotropia':'外斜');deviationDirection=en?'Eye abducted; reflex nasal to pupil':'眼球外转，光反射偏鼻侧';
     }else if(reflex==='temporal'){
       // 光反射偏颞侧 → 眼球内转 → 内斜
-      diagnosis=severity+'内斜视(Esotropia)';deviationType=severity+'内斜';deviationDirection='眼球内转，光反射偏颞侧';
+      diagnosis=sevMap[severity]+(en?' Esotropia':'内斜视(Esotropia)');deviationType=sevMap[severity]+(en?' esotropia':'内斜');deviationDirection=en?'Eye adducted; reflex temporal to pupil':'眼球内转，光反射偏颞侧';
     }else if(reflex==='superior'){
-      diagnosis=severity+'下斜视(Hypotropia)';deviationType=severity+'下斜';deviationDirection='眼球下转，光反射偏上方';
+      diagnosis=sevMap[severity]+(en?' Hypotropia':'下斜视(Hypotropia)');deviationType=sevMap[severity]+(en?' hypotropia':'下斜');deviationDirection=en?'Eye depressed; reflex superior':'眼球下转，光反射偏上方';
     }else if(reflex==='inferior'){
-      diagnosis=severity+'上斜视(Hypertropia)';deviationType=severity+'上斜';deviationDirection='眼球上转，光反射偏下方';
+      diagnosis=sevMap[severity]+(en?' Hypertropia':'上斜视(Hypertropia)');deviationType=sevMap[severity]+(en?' hypertropia':'上斜');deviationDirection=en?'Eye elevated; reflex inferior':'眼球上转，光反射偏下方';
     }
   }
+  var refLabel={center:en?'Center (pupil midline)':'正中(瞳孔中央)',nasal:en?'Nasal':'偏鼻侧',temporal:en?'Temporal':'偏颞侧',superior:en?'Superior':'偏上方',inferior:en?'Inferior':'偏下方'};
 
   var html='<div class="eye-diagram" style="background:'+devColor+'1a;border:1px solid '+devColor+'66;">';
   html+='<div style="font-size:24px;font-weight:700;color:'+devColor+';">'+diagnosis+'</div>';
   if(reflex!=='center'){
-    html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">偏斜角度：约'+deviation+'° | 非注视眼：'+nonFixingEye+'</div>';
+    html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Deviation: about ':'偏斜角度：约')+deviation+'° | '+(en?'Deviating eye: ':'非注视眼：')+nonFixingEye+'</div>';
   }
   html+='</div>';
 
@@ -322,63 +326,63 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   html+='<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:'+(pupil*6)+'px;height:'+(pupil*6)+'px;border-radius:50%;background:#1E1E2E;"></div>';
   var dotL=fixing==='left'?'center':(reflex==='temporal'&&fixing==='right'?'center':reflex);
   html+='<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:#FFD700;'+getDotStyle(fixing==='left'?'center':reflex)+'"></div>';
-  html+='</div><div style="font-size:12px;margin-top:4px;">'+(fixing==='left'?'左眼(注视)':'左眼')+'</div></div>';
+  html+='</div><div style="font-size:12px;margin-top:4px;">'+(fixing==='left'?eyeMap.left+(en?' (fixing)':'(注视)'):eyeMap.left)+'</div></div>';
   // 右眼
   html+='<div><div style="width:60px;height:60px;border-radius:50%;border:2px solid var(--border);position:relative;margin:0 auto;">';
   html+='<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:'+(pupil*6)+'px;height:'+(pupil*6)+'px;border-radius:50%;background:#1E1E2E;"></div>';
   html+='<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:6px;height:6px;border-radius:50%;background:#FFD700;'+getDotStyle(fixing==='right'?'center':reflex)+'"></div>';
-  html+='</div><div style="font-size:12px;margin-top:4px;">'+(fixing==='right'?'右眼(注视)':'右眼')+'</div></div>';
+  html+='</div><div style="font-size:12px;margin-top:4px;">'+(fixing==='right'?eyeMap.right+(en?' (fixing)':'(注视)'):eyeMap.right)+'</div></div>';
   html+='</div></div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+devColor+';">'+(reflex==='center'?'0':deviation)+'°</div><div class="lbl">偏斜角度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+offset+'mm</div><div class="lbl">光反射偏移</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+nonFixingEye+'</div><div class="lbl">非注视眼</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+devColor+';">'+deviationType+'</div><div class="lbl">偏斜类型</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+devColor+';">'+(reflex==='center'?'0':deviation)+'°</div><div class="lbl">'+(en?'Deviation angle':'偏斜角度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+offset+'mm</div><div class="lbl">'+(en?'Reflex offset':'光反射偏移')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+nonFixingEye+'</div><div class="lbl">'+(en?'Deviating eye':'非注视眼')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+deviationType+'</div><div class="lbl">'+(en?'Deviation type':'偏斜类型')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评估详情</h4><ul>';
-  html+='<li>注视眼：'+(fixing==='right'?'右眼':'左眼')+'</li>';
-  html+='<li>非注视眼：'+nonFixingEye+'</li>';
-  html+='<li>光反射位置：'+({center:'正中(瞳孔中央)',nasal:'偏鼻侧',temporal:'偏颞侧',superior:'偏上方',inferior:'偏下方'}[reflex])+'</li>';
-  html+='<li>偏移距离：'+offset+'mm → 约'+deviation+'°</li>';
-  html+='<li>偏斜方向：'+deviationDirection+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Details':'评估详情')+'</h4><ul>';
+  html+='<li>'+(en?'Fixing eye: ':'注视眼：')+(fixing==='right'?eyeMap.right:eyeMap.left)+'</li>';
+  html+='<li>'+(en?'Deviating eye: ':'非注视眼：')+nonFixingEye+'</li>';
+  html+='<li>'+(en?'Reflex position: ':'光反射位置：')+refLabel[reflex]+'</li>';
+  html+='<li>'+(en?'Offset: ':'偏移距离：')+offset+'mm → '+(en?'about ':'约')+deviation+'°</li>';
+  html+='<li>'+(en?'Direction: ':'偏斜方向：')+deviationDirection+'</li>';
   html+='</ul></div>';
 
   // 处理建议
-  html+='<div class="ref-card"><h4>处理建议</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Management':'处理建议')+'</h4><ul>';
   if(reflex==='center'){
-    html+='<li>眼位正常，无需特殊处理</li>';
-    html+='<li>定期视力检查(每年1次)</li>';
-    html+='<li>注意用眼卫生，预防近视</li>';
+    html+='<li>'+(en?'Eye position normal; no specific action needed.':'眼位正常，无需特殊处理')+'</li>';
+    html+='<li>'+(en?'Routine vision check once a year.':'定期视力检查(每年1次)')+'</li>';
+    html+='<li>'+(en?'Maintain visual hygiene; prevent myopia.':'注意用眼卫生，预防近视')+'</li>';
   }else{
-    html+='<li>转诊眼科进行详细检查</li>';
-    html+='<li>精确角度测量：三棱镜+交替遮盖法</li>';
-    html+='<li>散瞳验光：排查屈光不正(尤其远视引起的调节性内斜)</li>';
-    html+='<li>评估双眼视觉功能：同视机、立体视检查</li>';
+    html+='<li>'+(en?'Refer to ophthalmology for detailed examination.':'转诊眼科进行详细检查')+'</li>';
+    html+='<li>'+(en?'Precise measurement: prism plus alternate cover test.':'精确角度测量：三棱镜+交替遮盖法')+'</li>';
+    html+='<li>'+(en?'Cycloplegic refraction: rule out refractive error (especially hyperopia causing accommodative esotropia).':'散瞳验光：排查屈光不正(尤其远视引起的调节性内斜)')+'</li>';
+    html+='<li>'+(en?'Assess binocular vision: synoptophore and stereopsis tests.':'评估双眼视觉功能：同视机、立体视检查')+'</li>';
     if(reflex==='temporal'){
-      html+='<li>内斜视：查远视度数，调节性内斜可戴镜矫正</li>';
+      html+='<li>'+(en?'Esotropia: check hyperopia; accommodative esotropia can be corrected with glasses.':'内斜视：查远视度数，调节性内斜可戴镜矫正')+'</li>';
     }
     if(reflex==='nasal'){
-      html+='<li>外斜视：评估是否间歇性，部分需手术矫正</li>';
+      html+='<li>'+(en?'Exotropia: assess whether intermittent; some cases need surgical correction.':'外斜视：评估是否间歇性，部分需手术矫正')+'</li>';
     }
-    html+='<li>排查弱视：遮盖试验，必要时遮盖治疗</li>';
+    html+='<li>'+(en?'Rule out amblyopia: cover test; patching therapy if needed.':'排查弱视：遮盖试验，必要时遮盖治疗')+'</li>';
   }
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+devColor+';color:'+devColor+';background:'+devColor+'1a;"><strong>'+diagnosis+'</strong><br>';
   if(reflex==='center'){
-    html='Hirschberg法提示眼位正位，无明显斜视。';
+    html+=(en?'Hirschberg test shows orthophoric position with no obvious strabismus.':'Hirschberg法提示眼位正位，无明显斜视。');
   }else{
-    html='非注视眼('+nonFixingEye+')光反射偏移'+offset+'mm(约'+deviation+'°)，提示'+deviationType+'，建议眼科进一步评估。';
+    html=(en?'Deviating eye ('+nonFixingEye+') reflex offset '+offset+' mm (about '+deviation+'°), suggesting '+deviationType+'; further ophthalmology assessment advised.':'非注视眼('+nonFixingEye+')光反射偏移'+offset+'mm(约'+deviation+'°)，提示'+deviationType+'，建议眼科进一步评估。');
   }
   html+='</div>';
 
   if(reflex!=='center'&&offset>=2){
-    html+='<div class="tip-box tip-error"><strong>斜视警示</strong><br>明显眼位偏斜(≥2mm/~30°)，需尽快眼科就诊。3-6岁是弱视治疗黄金期，延误可导致永久性视觉损害。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Strabismus alert':'斜视警示')+'</strong><br>'+(en?'Marked deviation (≥2 mm/~30°); seek ophthalmology promptly. Ages 3–6 are the critical window for amblyopia treatment; delay can cause permanent visual impairment.':'明显眼位偏斜(≥2mm/~30°)，需尽快眼科就诊。3-6岁是弱视治疗黄金期，延误可导致永久性视觉损害。')+'</div>';
   }
 
-  window.__EMR_SUM={fix:fixing,ref:reflex,off:offset,dev:deviation,diag:diagnosis,eye:nonFixingEye,pupil:pupil};
+  window.__EMR_SUM={fix:fixing,ref:reflex,off:offset,dev:deviation,diag:diagnosis,eye:nonFixingEye,eyeZh:(fixing==='right'?'右眼':'左眼'),pupil:pupil};
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

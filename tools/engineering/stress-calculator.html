@@ -240,21 +240,21 @@
 </div>
 <script>
 const TYPES = [
-  { id: 'tension', name: '拉/压应力' },
-  { id: 'shear', name: '剪切应力' },
-  { id: 'bending', name: '弯曲应力' },
-  { id: 'torsion', name: '扭转应力' },
+  { id: 'tension', name: '拉/压应力', nameEn: 'Tension/Compression' },
+  { id: 'shear', name: '剪切应力', nameEn: 'Shear stress' },
+  { id: 'bending', name: '弯曲应力', nameEn: 'Bending stress' },
+  { id: 'torsion', name: '扭转应力', nameEn: 'Torsion stress' },
 ];
 
 let selectedType = 'tension';
 
 const MATERIALS = [
-  { name: 'Q235钢', yield: 235, ult: 375, E: 200 },
-  { name: 'Q345钢', yield: 345, ult: 470, E: 200 },
-  { name: '45钢', yield: 355, ult: 600, E: 200 },
-  { name: '铝合金', yield: 240, ult: 280, E: 70 },
-  { name: '铜', yield: 200, ult: 250, E: 110 },
-  { name: '铸铁', yield: 200, ult: 400, E: 100 },
+  { name: 'Q235钢', nameEn: 'Q235 steel', yield: 235, ult: 375, E: 200 },
+  { name: 'Q345钢', nameEn: 'Q345 steel', yield: 345, ult: 470, E: 200 },
+  { name: '45钢', nameEn: '45 steel', yield: 355, ult: 600, E: 200 },
+  { name: '铝合金', nameEn: 'Aluminum alloy', yield: 240, ult: 280, E: 70 },
+  { name: '铜', nameEn: 'Copper', yield: 200, ult: 250, E: 110 },
+  { name: '铸铁', nameEn: 'Cast iron', yield: 200, ult: 400, E: 100 },
 ];
 
 const INPUT_TPL = {
@@ -278,19 +278,21 @@ const INPUT_TPL = {
 };
 
 function renderTypes() {
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const __g1=TYPES.map(t =>
-    `<div class="type-btn ${t.id === selectedType ? 'active' : ''}" onclick="selectType('${t.id}')">${t.name}</div>`
+    `<div class="type-btn ${t.id === selectedType ? 'active' : ''}" onclick="selectType('${t.id}')">${__en?t.nameEn:t.name}</div>`
   ).join('');document.getElementById('typeGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2=INPUT_TPL[selectedType];document.getElementById('inputArea').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   renderMaterialList();
 }
 
 function renderMaterialList() {
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const html = `
-    <p style="font-size:13px;margin:8px 0;">材料</p>
+    <p style="font-size:13px;margin:8px 0;">${__en?'Material':'材料'}</p>
     <table class="material-table">
-      <tr><th>材料</th><th>σs(MPa)</th><th>σb(MPa)</th><th>E(GPa)</th></tr>
-      ${MATERIALS.map((m, i) => `<tr><td><label><input type="radio" name="material" value="${i}" ${i === 0 ? 'checked' : ''}> ${m.name}</label></td><td>${m.yield}</td><td>${m.ult}</td><td>${m.E}</td></tr>`).join('')}
+      <tr><th>${__en?'Material':'材料'}</th><th>σs(MPa)</th><th>σb(MPa)</th><th>E(GPa)</th></tr>
+      ${MATERIALS.map((m, i) => `<tr><td><label><input type="radio" name="material" value="${i}" ${i === 0 ? 'checked' : ''}> ${__en?(m.nameEn||m.name):m.name}</label></td><td>${m.yield}</td><td>${m.ult}</td><td>${m.E}</td></tr>`).join('')}
     </table>
   `;
   document.getElementById('inputArea').insertAdjacentHTML('beforeend', html);
@@ -309,6 +311,7 @@ function getSelectedMaterial() {
 }
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const mat = getSelectedMaterial();
   let stress = 0, info = '';
   function rv(id){var el=document.getElementById(id);var v=el?String(el.value==null?'':el.value).trim():'';return {raw:v,val:v===''?NaN:parseFloat(v)};}
@@ -353,7 +356,7 @@ function calc() {
   const isShear = selectedType === 'shear' || selectedType === 'torsion';
   const strengthBasis = isShear ? mat.yield / Math.sqrt(3) : mat.yield; // 剪切屈服 ≈ 0.577σs
   const allowStress = strengthBasis / 1.5;
-  const allowLabel = isShear ? '许用剪应力 [τ]=0.577σs/1.5' : '许用应力 [σ]=σs/1.5';
+  const allowLabel = isShear ? (en?'Allowable shear [τ]=0.577σs/1.5':'许用剪应力 [τ]=0.577σs/1.5') : (en?'Allowable stress [σ]=σs/1.5':'许用应力 [σ]=σs/1.5');
   const safe = absStress <= allowStress;
   const ratio = absStress / allowStress;
   const safetyFactor = absStress === 0 ? Infinity : allowStress / absStress;
@@ -363,24 +366,24 @@ function calc() {
     <svg viewBox="0 0 240 100" width="100%">
       <rect x="40" y="40" width="160" height="20" fill="var(--bg-hover)" stroke="currentColor" stroke-width="1"/>
       <rect x="40" y="40" width="${barWidth * 1.6}" height="20" fill="${safe ? '#065F46' : '#B91C1C'}" opacity="0.7"/>
-      <text x="120" y="30" text-anchor="middle" font-size="12" fill="currentColor">应力/许用 ${(ratio*100).toFixed(0)}%</text>
+      <text x="120" y="30" text-anchor="middle" font-size="12" fill="currentColor">${en?'Stress/allowable ':'应力/许用 '}${(ratio*100).toFixed(0)}%</text>
       <line x1="${40 + 160}" y1="35" x2="${40 + 160}" y2="65" stroke="#B91C1C" stroke-dasharray="3 2"/>
-      <text x="${40 + 0.6 * 160}" y="80" text-anchor="middle" font-size="10" fill="currentColor">许用</text>
+      <text x="${40 + 0.6 * 160}" y="80" text-anchor="middle" font-size="10" fill="currentColor">${en?'Allowable':'许用'}</text>
     </svg>
-    <div style="font-size:11px;color:var(--text-muted);">${TYPES.find(t => t.id === selectedType).name}</div>
+    <div style="font-size:11px;color:var(--text-muted);">${en?TYPES.find(t => t.id === selectedType).nameEn:TYPES.find(t => t.id === selectedType).name}</div>
   `;document.getElementById('stressViz').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   const __g4=`
-    <h3 style="text-align:center;margin-bottom:12px;">⚙️ 应力结果</h3>
-    <div class="result-block"><div class="result-label">计算应力</div><div class="result-value" style="color:${safe ? '#065F46' : '#dc2624'};">${absStress.toFixed(2)} MPa${stress<0?'（受压）':''}</div></div>
-    <div class="result-block"><div class="result-label">${isShear ? '剪切强度依据 0.577σs' : '屈服强度 σs'}</div><div class="result-value" style="font-size:14px;">${strengthBasis.toFixed(0)} MPa</div></div>
+    <h3 style="text-align:center;margin-bottom:12px;">${en?'⚙️ Stress result':'⚙️ 应力结果'}</h3>
+    <div class="result-block"><div class="result-label">${en?'Calculated stress':'计算应力'}</div><div class="result-value" style="color:${safe ? '#065F46' : '#dc2624'};">${absStress.toFixed(2)} MPa${stress<0?(en?' (compression)':'（受压）'):''}</div></div>
+    <div class="result-block"><div class="result-label">${isShear ? (en?'Shear basis 0.577σs':'剪切强度依据 0.577σs') : (en?'Yield strength σs':'屈服强度 σs')}</div><div class="result-value" style="font-size:14px;">${strengthBasis.toFixed(0)} MPa</div></div>
     <div class="result-block"><div class="result-label">${allowLabel}</div><div class="result-value" style="font-size:14px;">${allowStress.toFixed(0)} MPa</div></div>
-    <div class="result-block"><div class="result-label">安全系数 n</div><div class="result-value" style="font-size:14px;color:${safe ? '#065F46' : '#B91C1C'};">${isFinite(safetyFactor)?safetyFactor.toFixed(2):'∞（应力 0）'}</div></div>
+    <div class="result-block"><div class="result-label">${en?'Safety factor n':'安全系数 n'}</div><div class="result-value" style="font-size:14px;color:${safe ? '#065F46' : '#B91C1C'};">${isFinite(safetyFactor)?safetyFactor.toFixed(2):(en?'∞ (stress 0)':'∞（应力 0）')}</div></div>
     <div class="result-block" style="background:${safe ? 'rgba(16,185,129,0.1)' : 'rgba(220,38,38,0.1)'};">
-      <div class="result-label">验算</div>
-      <div class="result-value" style="color:${safe ? '#065F46' : '#B91C1C'};font-size:14px;">${safe ? '✅ 安全（≤许用应力）' : '❌ 超过许用应力'}</div>
+      <div class="result-label">${en?'Check':'验算'}</div>
+      <div class="result-value" style="color:${safe ? '#065F46' : '#B91C1C'};font-size:14px;">${safe ? (en?'✅ Safe (≤ allowable)':'✅ 安全（≤许用应力）') : (en?'❌ Exceeds allowable':'❌ 超过许用应力')}</div>
     </div>
-    <div class="result-block"><div class="result-label">公式</div><div class="result-value" style="font-size:11px;font-family:monospace;">${info}</div></div>
+    <div class="result-block"><div class="result-label">${en?'Formula':'公式'}</div><div class="result-value" style="font-size:11px;font-family:monospace;">${info}</div></div>
   `;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 

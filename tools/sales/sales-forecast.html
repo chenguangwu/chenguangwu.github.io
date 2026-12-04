@@ -366,7 +366,7 @@ function fmt(n, d){ return ToolBox.formatNumber(n, d != null ? d : 2); }
 
 function parseHist(){
   var txt = document.getElementById('histData').value;
-  var en = /^en/i.test(document.documentElement.lang || '');
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var raw = txt.split(/[\s,，;；]+/).filter(function(s){ return s.trim() !== ''; });
   var nums = [], bad = [];
   raw.forEach(function(s, i){
@@ -415,7 +415,8 @@ function linreg(ys){
 }
 
 function forecast(hist, method, paramN, forecastN){
-  if(hist.length < 3) return {error:'至少需要 3 期历史数据'};
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
+  if(hist.length < 3) return {error: en ? 'At least 3 historical periods are required.' : '至少需要 3 期历史数据'};
   var forecasts = [];
   var series = hist.slice();
   var trendLine = null;
@@ -454,7 +455,7 @@ function forecast(hist, method, paramN, forecastN){
     // 季节性：用同期增长率外推；样本不足一个完整周期时拒绝外推，不做静默退化
     var period = paramN;
     if(hist.length <= period){
-      return {error:'季节法至少需要超过一个完整周期（' + (period + 1) + ' 期）的历史数据，当前 ' + hist.length + ' 期；请改用移动平均/线性回归，或缩短周期。'};
+      return {error: en ? 'The seasonal method needs more than one complete cycle (' + (period + 1) + ' periods) of history; currently ' + hist.length + ' periods. Use moving average/linear regression or shorten the period.' : '季节法至少需要超过一个完整周期（' + (period + 1) + ' 期）的历史数据，当前 ' + hist.length + ' 期；请改用移动平均/线性回归，或缩短周期。'};
     }
     for(var f=0; f<forecastN; f++){
       var last = series[series.length-1];
@@ -508,11 +509,14 @@ function forecast(hist, method, paramN, forecastN){
 }
 
 function methodName(m){
-  return {ma:'移动平均', wma:'加权移动平均', lr:'线性回归', season:'季节性'}[m] || m;
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
+  var zh = {ma:'移动平均', wma:'加权移动平均', lr:'线性回归', season:'季节性'};
+  var enName = {ma:'Moving average', wma:'Weighted MA', lr:'Linear regression', season:'Seasonal'};
+  return en ? (enName[m] || m) : (zh[m] || m);
 }
 
 function calc(){
-  var en = /^en/i.test(document.documentElement.lang || '');
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   function fail(msg){
     document.getElementById('result').innerHTML = '<p style="color:var(--danger);font-size:13px;">⚠ ' + esc(msg) + '</p>';
     document.getElementById('chart').innerHTML = '';
@@ -528,8 +532,9 @@ function calc(){
   var paramN = Number(paramRaw), forecastN = Number(forecastRaw);
 
   // 调整参数标签
-  var labels = {ma:'移动平均期数 N', wma:'加权期数 N', lr:'（线性回归不需要）', season:'季节周期长度'};
-  const __g2=labels[method] || '参数 N';document.getElementById('paramLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var labelsZh = {ma:'移动平均期数 N', wma:'加权期数 N', lr:'（线性回归不需要）', season:'季节周期长度'};
+  var labelsEn = {ma:'MA window N', wma:'WMA window N', lr:'(not needed for LR)', season:'Seasonal period'};
+  const __g2=(en ? labelsEn[method] : labelsZh[method]) || 'Parameter N';document.getElementById('paramLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   document.getElementById('paramN').disabled = (method === 'lr');
 
   if(forecastRaw === '' || !Number.isInteger(forecastN) || forecastN < 1 || forecastN > 24){
@@ -548,7 +553,7 @@ function calc(){
   }
 
   if(hist.length < 3){
-    const __g3='<p style="color:var(--danger);font-size:13px;">⚠ 请至少输入 3 期历史数据（当前 ' + hist.length + ' 期）</p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    const __g3='<p style="color:var(--danger);font-size:13px;">⚠ ' + (en ? 'Enter at least 3 historical periods (currently ' : '请至少输入 3 期历史数据（当前 ') + hist.length + (en ? ' periods）' : ' 期）') + '</p>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
     document.getElementById('chart').innerHTML='';
     document.getElementById('dataGrid').innerHTML='';
     return;
@@ -561,20 +566,20 @@ function calc(){
   }
 
   var html = '';
-  html += '<div class="result-big">下期预测 ¥' + fmt(r.forecasts[0]) + '</div>';
-  html += '<div class="result-sub">方法：' + esc(methodName(method)) + (method !== 'lr' ? '（N=' + paramN + '）' : '') + '</div>';
-  html += '<div class="result-sub">历史均值：¥' + fmt(r.histMean) + ' · 历史标准差：¥' + fmt(r.histStd) + '</div>';
-  html += '<div class="result-sub">波动范围口径（启发式，非 95% 覆盖保证）：' + (r.sigmaKind === 'residual' ? '模型残差 σ=¥' + fmt(r.sigma) : '历史样本不足，以历史波动 σ=¥' + fmt(r.sigma) + ' 近似') + '，按 ±1.96σ 展示参考区间</div>';
+  html += '<div class="result-big">' + (en ? 'Next-period forecast ¥' : '下期预测 ¥') + fmt(r.forecasts[0]) + '</div>';
+  html += '<div class="result-sub">' + (en ? 'Method: ' : '方法：') + esc(methodName(method)) + (method !== 'lr' ? (en ? ' (N=' : '（N=') + paramN + (en ? ')' : '）') : '') + '</div>';
+  html += '<div class="result-sub">' + (en ? 'Historical mean: ¥' : '历史均值：¥') + fmt(r.histMean) + ' · ' + (en ? 'Historical std dev: ¥' : '历史标准差：¥') + fmt(r.histStd) + '</div>';
+  html += '<div class="result-sub">' + (en ? 'Range basis (heuristic, not a 95% coverage guarantee): ' : '波动范围口径（启发式，非 95% 覆盖保证）：') + (r.sigmaKind === 'residual' ? (en ? 'model residual σ=¥' : '模型残差 σ=¥') + fmt(r.sigma) : (en ? 'insufficient history; approximated by historical volatility σ=¥' : '历史样本不足，以历史波动 σ=¥') + fmt(r.sigma) + (en ? '' : ' 近似')) + (en ? ', reference interval shown at ±1.96σ' : '，按 ±1.96σ 展示参考区间') + '</div>';
   if(r.trendLine){
-    var dir = r.trendLine.b >= 0 ? '上升' : '下降';
-    html += '<div class="result-sub">趋势：' + dir + '（每期 ' + (r.trendLine.b >= 0 ? '+' : '') + fmt(r.trendLine.b) + '）</div>';
+    var dir = r.trendLine.b >= 0 ? (en ? 'up' : '上升') : (en ? 'down' : '下降');
+    html += '<div class="result-sub">' + (en ? 'Trend: ' : '趋势：') + dir + '（' + (en ? 'per period ' : '每期 ') + (r.trendLine.b >= 0 ? '+' : '') + fmt(r.trendLine.b) + '）</div>';
   }
   if(method === 'season'){
-    html += '<div class="result-sub" style="font-size:12.5px;color:var(--text-muted);">季节法说明：按同期增长率外推，取最近 3 个可比同期增长率的平均值平滑；要求历史期数严格大于周期长度，否则拒绝计算而不退回环比。</div>';
+    html += '<div class="result-sub" style="font-size:12.5px;color:var(--text-muted);">' + (en ? 'Seasonal note: extrapolated from same-period growth rates, smoothed by averaging the last 3 comparable same-period growth rates; history must be strictly longer than the cycle length, otherwise calculation is refused instead of falling back to period-over-period change.' : '季节法说明：按同期增长率外推，取最近 3 个可比同期增长率的平均值平滑；要求历史期数严格大于周期长度，否则拒绝计算而不退回环比。') + '</div>';
   }
-  html += '<div class="result-sub" style="margin-top:8px;"><strong>未来 ' + forecastN + ' 期预测：</strong></div>';
+  html += '<div class="result-sub" style="margin-top:8px;"><strong>' + (en ? 'Forecast for the next ' : '未来 ') + forecastN + (en ? ' periods:' : ' 期预测：') + '</strong></div>';
   r.forecasts.forEach(function(v, i){
-    html += '<div class="result-sub">第 ' + (hist.length + i + 1) + ' 期：¥' + fmt(v) + ' （参考区间: ¥' + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）</div>';
+    html += '<div class="result-sub">' + (en ? 'Period ' : '第 ') + (hist.length + i + 1) + (en ? ': ¥' : ' 期：¥') + fmt(v) + ' （' + (en ? 'reference interval: ¥' : '参考区间: ¥') + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）</div>';
   });
 
   const __g7=html;document.getElementById('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
@@ -692,12 +697,13 @@ function renderChart(r){
 
 function renderDataGrid(r){
   if(!r||!Array.isArray(r.hist)||!Array.isArray(r.forecasts)) return;
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var html = '<div class="data-grid">';
   r.hist.forEach(function(v, i){
-    html += '<div class="d-cell"><div class="d-period">第 ' + (i+1) + ' 期</div><div class="d-val">¥' + fmt(v) + '</div></div>';
+    html += '<div class="d-cell"><div class="d-period">' + (en ? 'Period ' : '第 ') + (i+1) + (en ? '' : ' 期') + '</div><div class="d-val">¥' + fmt(v) + '</div></div>';
   });
   r.forecasts.forEach(function(v, i){
-    html += '<div class="d-cell forecast"><div class="d-period">预测 ' + (i+1) + '</div><div class="d-val">¥' + fmt(v) + '</div></div>';
+    html += '<div class="d-cell forecast"><div class="d-period">' + (en ? 'Forecast ' : '预测 ') + (i+1) + '</div><div class="d-val">¥' + fmt(v) + '</div></div>';
   });
   html += '</div>';
   const __g9=html;document.getElementById('dataGrid').innerHTML=(typeof __g9==='number'?(isFinite(__g9)?__g9:'—'):String(__g9).replace(/Infinity|NaN/g,'—'));
@@ -705,18 +711,19 @@ function renderDataGrid(r){
 
 function copyResult(){
   if(!window._lastResult){ ToolBox.showToast(i18nText(), 'warning'); return; }
+  var en = (typeof TBKit !== 'undefined' && TBKit.util && typeof TBKit.util.isEn === 'function') ? TBKit.util.isEn() : false;
   var r = window._lastResult;
-  var txt = '销售预测结果\n' +
-    '方法：' + methodName(r.method) + '\n' +
-    '历史期数：' + r.hist.length + '\n' +
-    '历史均值：¥' + fmt(r.histMean) + '\n' +
-    '历史标准差：¥' + fmt(r.histStd) + '\n';
+  var txt = (en ? 'Sales forecast result\n' : '销售预测结果\n') +
+    (en ? 'Method: ' : '方法：') + methodName(r.method) + '\n' +
+    (en ? 'Historical periods: ' : '历史期数：') + r.hist.length + '\n' +
+    (en ? 'Historical mean: ¥' : '历史均值：¥') + fmt(r.histMean) + '\n' +
+    (en ? 'Historical std dev: ¥' : '历史标准差：¥') + fmt(r.histStd) + '\n';
   if(r.trendLine){
-    txt += '趋势斜率：' + fmt(r.trendLine.b) + '/期\n';
+    txt += (en ? 'Trend slope: ' : '趋势斜率：') + fmt(r.trendLine.b) + (en ? '/period\n' : '/期\n');
   }
-  txt += '\n未来 ' + r.forecastN + ' 期预测（参考区间为 ±1.96σ 启发式波动范围，非 95% 覆盖保证）：\n';
+  txt += '\n' + (en ? 'Forecast for the next ' : '未来 ') + r.forecastN + (en ? ' periods (reference interval is a ±1.96σ heuristic range, not a 95% coverage guarantee):\n' : ' 期预测（参考区间为 ±1.96σ 启发式波动范围，非 95% 覆盖保证）：\n');
   r.forecasts.forEach(function(v, i){
-    txt += '第 ' + (r.hist.length + i + 1) + ' 期：¥' + fmt(v) + '（参考区间: ¥' + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）\n';
+    txt += (en ? 'Period ' : '第 ') + (r.hist.length + i + 1) + (en ? ': ¥' : ' 期：¥') + fmt(v) + '（' + (en ? 'reference interval: ¥' : '参考区间: ¥') + fmt(r.ci[i].low) + ' ~ ¥' + fmt(r.ci[i].high) + '）\n';
   });
   ToolBox.copyText(txt);
 }

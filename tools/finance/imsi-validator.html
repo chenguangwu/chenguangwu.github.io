@@ -246,49 +246,64 @@ const MNC_DB = {
   '404':{'00':'Bharti Airtel','01':'Vodafone Idea','02':'AirCel','03':'AirCel','10':'Bharti Airtel','11':'Vodafone Idea','20':'Vodafone Idea','45':'Airtel','49':'Airtel'},
   '724':{'00':'Claro','02':'TIM','06':'Vivo','10':'Vivo','16':'Brasil Telecom'}
 };
+const MCC_DB_EN = {
+  '460':'China','461':'China','262':'Germany','234':'United Kingdom','235':'United Kingdom',
+  '310':'United States','311':'United States','312':'United States','313':'United States','316':'United States',
+  '208':'France','222':'Italy','232':'Austria','238':'Denmark','244':'Finland',
+  '228':'Switzerland','242':'Norway','240':'Sweden','204':'Netherlands','206':'Belgium',
+  '214':'Spain','202':'Greece','218':'Bosnia and Herzegovina','219':'Croatia','220':'Serbia',
+  '286':'Turkey','250':'Russia','255':'Ukraine','260':'Poland','466':'Taiwan, China',
+  '440':'Japan','441':'Japan','450':'South Korea','510':'Indonesia','515':'Philippines',
+  '520':'Thailand','525':'Singapore','404':'India','405':'India','724':'Brazil','730':'Chile'
+};
+function __imsiCountry(mcc,en){ return en?(MCC_DB_EN[mcc]||MCC_DB[mcc]||'Unknown'):(MCC_DB[mcc]||'未知国家'); }
+function __imsiOperator(name,en){
+  if(!en) return name;
+  return String(name||'').replace(/[\u4e00-\u9fff\s]+$/,'').trim() || name;
+}
 function validate(){
   const raw = document.getElementById('input').value.trim();
   const digits = raw.replace(/\D/g,'');
   const out = document.getElementById('output');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   // 第113批：非空但含非法字符（如纯字母 abc）属「失败」，不得剥离成空再当等待输入而不记录历史。
   // 判据与 __imsi_validatorScore 的 /[^0-9\s-]/ 对齐；固定文案，用户输入不进 innerHTML。
   if(!digits || /[^0-9\s-]/.test(raw)){
-    const __enIl=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-    out.innerHTML='<p style="color:var(--danger);">'+(__enIl?'❌ Invalid characters: only digits, spaces or hyphens are allowed.':'❌ 含非法字符，仅允许数字、空格和连字符。')+'</p>';
+    out.innerHTML='<p style="color:var(--danger);">'+(en?'❌ Invalid characters: only digits, spaces or hyphens are allowed.':'❌ 含非法字符，仅允许数字、空格和连字符。')+'</p>';
     return;
   }
-  let html = `<p><strong>输入：</strong>${raw}</p>`;
+  let html = `<p><strong>${en?'Input:':'输入：'}</strong>${raw}</p>`;
   if(digits.length < 14 || digits.length > 15){
-    html += `<p>⚠️ IMSI 通常为 15 位数字（当前 ${digits.length} 位）</p>`;
+    html += `<p>${en?'⚠️ An IMSI is usually 15 digits (currently '+digits.length+' digits)':'⚠️ IMSI 通常为 15 位数字（当前 '+digits.length+' 位）'}</p>`;
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
     return;
   }
   if(!/^\d+$/.test(digits)){
-    const __h2=`<p style="color:var(--danger);">❌ IMSI 必须为纯数字</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
+    const __h2=`<p style="color:var(--danger);">${en?'❌ The IMSI must be all digits':'❌ IMSI 必须为纯数字'}</p>`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
     return;
   }
   const mcc = digits.substring(0,3);
-  const country = MCC_DB[mcc] || '未知国家';
+  const country = __imsiCountry(mcc,en);
   const mncDb = MNC_DB[mcc];
   // 固定长度仅覆盖规则明确的 MCC；其他 MCC 不猜测分界。
   const mncLength = mcc === '310' ? 3 : mcc === '460' ? 2 : 0;
-  html += `<p><strong>长度：</strong>${digits.length} 位</p>`;
-  html += `<p><strong>移动国家代码 MCC（前 3 位）：</strong>${mcc} - ${country}</p>`;
+  html += `<p><strong>${en?'Length:':'长度：'}</strong>${digits.length} ${en?'digits':'位'}</p>`;
+  html += `<p><strong>${en?'Mobile country code MCC (first 3 digits):':'移动国家代码 MCC（前 3 位）：'}</strong>${mcc} - ${country}</p>`;
   if(mncLength){
     const mnc = digits.substring(3, 3 + mncLength);
     const msin = digits.substring(3 + mncLength);
-    const operator = (mncDb && mncDb[mnc]) ? mncDb[mnc] : '未知运营商';
-    html += `<p><strong>移动网络代码 MNC（第 4-${3 + mncLength} 位）：</strong>${mnc} - ${operator}</p>`;
-    html += `<p><strong>移动用户识别码 MSIN：</strong>${msin}</p>`;
+    const operator = (mncDb && mncDb[mnc]) ? __imsiOperator(mncDb[mnc],en) : (en?'Unknown operator':'未知运营商');
+    html += `<p><strong>${en?'Mobile network code MNC (digits 4-'+(3+mncLength)+'):':'移动网络代码 MNC（第 4-'+(3+mncLength)+' 位）：'}</strong>${mnc} - ${operator}</p>`;
+    html += `<p><strong>${en?'Mobile subscription identification number MSIN:':'移动用户识别码 MSIN：'}</strong>${msin}</p>`;
   } else {
-    html += `<p>⚠️ MNC 位数无法确定，无法解析 MNC 和 MSIN</p>`;
+    html += `<p>${en?'⚠️ The MNC length cannot be determined; MNC and MSIN cannot be parsed':'⚠️ MNC 位数无法确定，无法解析 MNC 和 MSIN'}</p>`;
   }
-  html += `<p><strong>校验：</strong>格式校验（IMSI 无标准校验位）</p>`;
+  html += `<p><strong>${en?'Check:':'校验：'}</strong>${en?'Format check only (IMSI has no standard check digit)':'格式校验（IMSI 无标准校验位）'}</p>`;
   if(MCC_DB[mcc]){
-    html += `<p style="color:var(--success);">✅ IMSI 格式有效，MCC 已识别</p>`;
+    html += `<p style="color:var(--success);">${en?'✅ IMSI format valid; MCC recognized':'✅ IMSI 格式有效，MCC 已识别'}</p>`;
   } else {
-    html += `<p style="color:var(--warning);">⚠️ IMSI 格式有效，但 MCC 未在数据库中</p>`;
+    html += `<p style="color:var(--warning);">${en?'⚠️ IMSI format valid, but the MCC is not in the database':'⚠️ IMSI 格式有效，但 MCC 未在数据库中'}</p>`;
   }
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;
 }

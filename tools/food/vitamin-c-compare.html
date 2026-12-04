@@ -327,21 +327,25 @@ var foods = [
   { name: '苋菜', vc: 47, cat: '蔬菜' },
   { name: '芥蓝', vc: 76, cat: '蔬菜' }
 ];
+var foods_EN = ['Fresh jujube','Kiwi','Strawberry','Orange','Pomelo','Lemon','Mango','Pineapple','Papaya','Guava','Apple','Banana','Green pepper','Red pepper','Broccoli','Cauliflower','Tomato','Spinach','Napa cabbage','Bok choy','Bitter melon','Green beans','Cucumber','Potato','Carrot','Onion','Garlic sprouts','Dried chili','Pea shoots','Amaranth','Chinese broccoli'];
+var cat_EN = { '水果':'Fruit', '蔬菜':'Vegetable' };
+function __vcEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 
 var selected = [];
 var __vcLast = null;
 
 function renderList() {
+  var en=__vcEn();
   var html = '';
   foods.forEach(function(f, i) {
     var isSel = selected.indexOf(i) >= 0;
     html += '<label class="food-item' + (isSel ? ' selected' : '') + '" for="food-cb-' + i + '">';
     html += '<input type="checkbox" class="fcheck" id="food-cb-' + i + '" ' + (isSel ? 'checked' : '') + ' onchange="toggleFood(' + i + ')">';
-    html += '<span class="fname">' + f.name + ' <span style="font-size:11px;color:var(--text-muted);">(' + f.cat + ')</span></span>';
+    html += '<span class="fname">' + (en?foods_EN[i]:f.name) + ' <span style="font-size:11px;color:var(--text-muted);">(' + (en?(cat_EN[f.cat]||f.cat):f.cat) + ')</span></span>';
     html += '<span class="fval">' + f.vc + 'mg/100g</span>';
     html += '</label>';
   });
-  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('food-list').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('food-list').innerHTML=__h0;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('food-list').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Result contains invalid values; check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('food-list').innerHTML=__h0;
   document.getElementById('selected-count').textContent = selected.length;
 }
 
@@ -362,16 +366,17 @@ function toggleFood(idx) {
 }
 
 function compare() {
+  var en=__vcEn();
   var dailyRaw = String(document.getElementById('dailyNeed').value).trim();
   var daily = dailyRaw === '' ? NaN : Number(dailyRaw);
   __vcLast = null;
 
   if (selected.length < 2) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);text-align:center;font-size:13px;">请选择至少2种食物进行对比</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--text-muted);text-align:center;font-size:13px;">'+(en?'Select at least 2 foods to compare':'请选择至少2种食物进行对比')+'</p>';
     return;
   }
   if (!isFinite(daily) || daily <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">⚠ 每日推荐量须为大于 0 的数值（mg），请检查输入。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">⚠ '+(en?'Daily recommended intake must be a number greater than 0 (mg); check your input.':'每日推荐量须为大于 0 的数值（mg），请检查输入。')+'</p>';
     return;
   }
 
@@ -381,39 +386,41 @@ function compare() {
   var maxVC = items[0].vc;
   var colors = ['#FF6B35', '#7C3AED', '#00796B', '#92400E', '#1D4ED8'];
 
-  var html = '<h3>维生素C含量对比 (每100g)</h3>';
-  
+  var html = '<h3>'+(en?'Vitamin C comparison (per 100g)':'维生素C含量对比 (每100g)')+'</h3>';
+
   // 柱状图
   items.forEach(function(f, i) {
     var w = maxVC > 0 ? (f.vc / maxVC * 100) : 0;
     var color = colors[i % colors.length];
     var dailyPct = daily > 0 ? (f.vc / daily * 100) : 0;
+    var fi = foods.indexOf(f);
     html += '<div class="compare-bar-row">';
-    html += '<div class="cbr-name"><span>' + f.name + '</span><span>' + f.vc + 'mg</span></div>';
+    html += '<div class="cbr-name"><span>' + (en?foods_EN[fi]:f.name) + '</span><span>' + f.vc + 'mg</span></div>';
     html += '<div class="cbr-bar"><div class="cbr-fill" style="width:' + w + '%;background:' + color + ';">' + f.vc + 'mg</div></div>';
-    html += '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">满足每日推荐 ' + dailyPct.toFixed(0) + '%</div>';
+    html += '<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">'+(en?'Meets ':'满足每日推荐 ') + dailyPct.toFixed(0) + (en?'% of daily intake':'%')+'</div>';
     html += '</div>';
   });
 
   // 统计卡片
   html += '<div class="stat-grid" style="margin-top:16px;">';
-  html += '<div class="stat-card"><div class="val">' + maxVC + 'mg</div><div class="lbl">最高含量</div></div>';
-  html += '<div class="stat-card"><div class="val">' + items[items.length - 1].vc + 'mg</div><div class="lbl">最低含量</div></div>';
-  html += '<div class="stat-card"><div class="val">' + (maxVC - items[items.length - 1].vc) + 'mg</div><div class="lbl">差距</div></div>';
-  html += '<div class="stat-card"><div class="val">' + (maxVC / daily * 100).toFixed(0) + '%</div><div class="lbl">最高占每日推荐</div></div>';
+  html += '<div class="stat-card"><div class="val">' + maxVC + 'mg</div><div class="lbl">'+(en?'Highest content':'最高含量')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + items[items.length - 1].vc + 'mg</div><div class="lbl">'+(en?'Lowest content':'最低含量')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (maxVC - items[items.length - 1].vc) + 'mg</div><div class="lbl">'+(en?'Gap':'差距')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (maxVC / daily * 100).toFixed(0) + '%</div><div class="lbl">'+(en?'Highest as % of daily intake':'最高占每日推荐')+'</div></div>';
   html += '</div>';
 
   // 100g满足每日需求所需量
-  html += '<h3 style="margin-top:12px;">满足每日需求所需量</h3>';
+  html += '<h3 style="margin-top:12px;">'+(en?'Amount needed to meet daily intake':'满足每日需求所需量')+'</h3>';
   html += '<div style="overflow-x:auto;">';
-  html += '<table><thead><tr><th>食物</th><th>维C含量</th><th>满足' + daily + 'mg所需</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>'+(en?'Food':'食物')+'</th><th>'+(en?'Vitamin C content':'维C含量')+'</th><th>'+(en?'Amount to meet '+daily+'mg':'满足'+daily+'mg所需')+'</th></tr></thead><tbody>';
   items.forEach(function(f) {
     var need = daily > 0 ? (daily / f.vc * 100) : 0;
-    html += '<tr><td>' + f.name + '</td><td>' + f.vc + 'mg/100g</td><td>' + need.toFixed(0) + 'g</td></tr>';
+    var fi = foods.indexOf(f);
+    html += '<tr><td>' + (en?foods_EN[fi]:f.name) + '</td><td>' + f.vc + 'mg/100g</td><td>' + need.toFixed(0) + 'g</td></tr>';
   });
   html += '</tbody></table></div>';
 
-  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Result contains invalid values; check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h2;
 }
 
 function clearAll() {

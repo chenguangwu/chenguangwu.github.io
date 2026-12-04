@@ -245,6 +245,7 @@ function setFactor(){
 }
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const countRaw=String(document.getElementById('count').value).trim();
   const count=parseFloat(countRaw);
   const chamber=+document.getElementById('chamber').value;
@@ -254,41 +255,47 @@ function calc(){
   const factor=+document.getElementById('factor').value;
   if(countRaw===''||[count,chamber,dil,vol,factor].some(isNaN)||chamber<=0||dil<1||count<0||vol<=0||factor<=0){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：计数、倍数、细胞体积、换算系数须 ≥0/>0，计数框体积须 &gt;0，倍数须 ≥1。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: count, dilution, cell volume, conversion factor must be ≥0/>0; chamber volume >0; dilution ≥1.':'请检查输入：计数、倍数、细胞体积、换算系数须 ≥0/>0，计数框体积须 &gt;0，倍数须 ≥1。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
   // 倍数修正方向：稀释后计数 → 原水浓度 = 计数×倍数；浓缩后计数 → 原水浓度 = 计数÷倍数
   const dilTrim=dilMode==='dilute'?dil:(dilMode==='concentrate'?1/dil:1);
-  const dilLabel=dilMode==='dilute'?('稀释 '+dil+' 倍'):(dilMode==='concentrate'?('浓缩 '+dil+' 倍'):'未处理');
+  const dilLabel=dilMode==='dilute'?(en?'Diluted ':'稀释 ')+dil+(en?'×':' 倍'):(dilMode==='concentrate'?(en?'Concentrated ':'浓缩 ')+dil+(en?'×':' 倍'):(en?'Untreated':'未处理'));
   const density=count/chamber*dilTrim; // 个/mL
   const cellMass=vol*factor; // pg
   const biomass=density*cellMass*1e-6; // mg/L
   const ctype=document.getElementById('ctype').value;
-  const unit=ctype==='carbon'?'mg C/L':'mg/L(鲜重)';
+  const unit=ctype==='carbon'?'mg C/L':(en?'mg/L (fresh weight)':'mg/L(鲜重)');
   const TH=ctype==='carbon'?[0.2,2,5]:[2,20,50];
-  const level=biomass<TH[0]?'偏低':biomass<TH[1]?'适宜':biomass<TH[2]?'较丰富':'过密';
+  const level=biomass<TH[0]?(en?'Low':'偏低'):biomass<TH[1]?(en?'Optimal':'适宜'):biomass<TH[2]?(en?'Rich':'较丰富'):(en?'Overcrowded':'过密');
   const cls=biomass<TH[0]?'warn':biomass<TH[2]?'success':'warn';
-  lastResult=`浮游生物生物量估算
+  lastResult=(en?`Plankton biomass estimate
+====================
+Count: ${count} cells  Chamber: ${chamber} mL  Treatment: ${dilLabel}
+Cell density: ${density.toFixed(1)} cells/mL
+Cell volume: ${vol} μm³  Factor: ${factor} pg/μm³
+Single-cell mass: ${cellMass.toFixed(3)} pg
+Biomass: ${biomass.toFixed(4)} ${unit} (${level})`:`浮游生物生物量估算
 ====================
 计数：${count} 个  框体积：${chamber} mL  处理：${dilLabel}
 细胞密度：${density.toFixed(1)} 个/mL
 细胞体积：${vol} μm³  系数：${factor} pg/μm³
 单细胞质量：${cellMass.toFixed(3)} pg
-生物量：${biomass.toFixed(4)} ${unit}（${level}）`;
+生物量：${biomass.toFixed(4)} ${unit}（${level}）`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:26px;font-weight:700;">${biomass.toFixed(4)}</div>
       <div>${unit} · ${level}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${density.toFixed(1)}</div><div class="lbl">密度(个/mL)</div></div>
-      <div class="stat-card"><div class="val">${cellMass.toFixed(3)}</div><div class="lbl">单细胞(pg)</div></div>
-      <div class="stat-card"><div class="val">${vol}</div><div class="lbl">体积(μm³)</div></div>
-      <div class="stat-card"><div class="val">${factor}</div><div class="lbl">系数</div></div>
+      <div class="stat-card"><div class="val">${density.toFixed(1)}</div><div class="lbl">${en?'Density (cells/mL)':'密度(个/mL)'}</div></div>
+      <div class="stat-card"><div class="val">${cellMass.toFixed(3)}</div><div class="lbl">${en?'Single cell (pg)':'单细胞(pg)'}</div></div>
+      <div class="stat-card"><div class="val">${vol}</div><div class="lbl">${en?'Volume (μm³)':'体积(μm³)'}</div></div>
+      <div class="stat-card"><div class="val">${factor}</div><div class="lbl">${en?'Factor':'系数'}</div></div>
     </div>
-    <div class="step-line">细胞密度 ${density.toFixed(1)} 个/mL，单细胞质量 ${cellMass.toFixed(3)} pg</div>
-    <div class="step-line">生物量 <strong>${biomass.toFixed(4)} ${unit}</strong></div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Cell density ':'细胞密度 '}${density.toFixed(1)}${en?' cells/mL, single-cell mass':' 个/mL，单细胞质量 '}${cellMass.toFixed(3)} pg</div>
+    <div class="step-line">${en?'Biomass ':'生物量：'}<strong>${biomass.toFixed(4)} ${unit}</strong></div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function biomness(){return false;}
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg607'),'warning');return;}ToolBox.copyText(lastResult);}

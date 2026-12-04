@@ -306,20 +306,27 @@ function __ppCompute() {
 }
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const v = __ppCompute();
   if (v.err) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + v.err + '</p>';
+    const ERR_EN = {
+      '请输入有效数值（PD 与龈缘至 CEJ 距离均需填写）。': 'Enter valid values (both PD and gingival margin-to-CEJ distance are required).',
+      '探诊深度 PD 不能为负值，请核对。': 'Probing depth PD cannot be negative; please check.',
+      '探诊深度 PD 超出常见范围（0–15 mm），请核对。': 'Probing depth PD is beyond the common range (0–15 mm); please check.',
+      '龈缘至 CEJ 距离超出常见范围（-5 ~ 10 mm），请核对。': 'Gingival margin-to-CEJ distance is beyond the common range (-5 to 10 mm); please check.'
+    };
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">' + (en && ERR_EN[v.err] ? ERR_EN[v.err] : v.err) + '</p>';
     return;
   }
   const pd = v.pd, gmcej = v.gmcej, rawCal = v.rawCal, cal = v.cal;
-  let grade, color, desc;
-  if (cal <= 1) { grade = '正常'; color = '#4caf50'; desc = rawCal < 0 ? '龈缘位于 CEJ 冠方（假性袋），无临床附着丧失，CAL 按 0 计' : '无明显附着丧失，牙周组织健康'; }
-  else if (cal < 4) { grade = '轻度'; color = '#92400E'; desc = '轻度附着丧失（CAL 2–3 mm），建议基础治疗与定期维护'; }
-  else if (cal < 6) { grade = '中度'; color = '#92400E'; desc = '中度附着丧失（CAL 4–5 mm），需系统牙周治疗'; }
-  else { grade = '重度'; color = '#f44336'; desc = '重度附着丧失（CAL ≥6 mm），需综合治疗，可能需手术干预'; }
+  let grade, gradeEn, color, desc, descEn;
+  if (cal <= 1) { grade = '正常'; gradeEn = 'Normal'; color = '#4caf50'; desc = rawCal < 0 ? '龈缘位于 CEJ 冠方（假性袋），无临床附着丧失，CAL 按 0 计' : '无明显附着丧失，牙周组织健康'; descEn = rawCal < 0 ? 'Margin coronal to CEJ (pseudopocket); no clinical attachment loss, CAL counted as 0' : 'No significant attachment loss; periodontal tissues healthy'; }
+  else if (cal < 4) { grade = '轻度'; gradeEn = 'Mild'; color = '#92400E'; desc = '轻度附着丧失（CAL 2–3 mm），建议基础治疗与定期维护'; descEn = 'Mild attachment loss (CAL 2–3 mm); initial therapy and regular maintenance recommended'; }
+  else if (cal < 6) { grade = '中度'; gradeEn = 'Moderate'; color = '#92400E'; desc = '中度附着丧失（CAL 4–5 mm），需系统牙周治疗'; descEn = 'Moderate attachment loss (CAL 4–5 mm); systematic periodontal treatment needed'; }
+  else { grade = '重度'; gradeEn = 'Severe'; color = '#f44336'; desc = '重度附着丧失（CAL ≥6 mm），需综合治疗，可能需手术干预'; descEn = 'Severe attachment loss (CAL ≥6 mm); comprehensive treatment, surgical intervention may be needed'; }
 
-  const pdGrade = pd <= 3 ? '健康' : pd <= 5 ? '轻/中度袋' : pd <= 7 ? '深袋' : '极深袋';
-  const recess = gmcej > 0 ? `牙龈退缩 ${gmcej.toFixed(1)} mm` : (gmcej < 0 ? `牙龈增生 ${Math.abs(gmcej).toFixed(1)} mm（假性袋成分）` : '龈缘位于CEJ');
+  const pdGrade = pd <= 3 ? (en?'Healthy':'健康') : pd <= 5 ? (en?'Mild/moderate pocket':'轻/中度袋') : pd <= 7 ? (en?'Deep pocket':'深袋') : (en?'Very deep pocket':'极深袋');
+  const recess = gmcej > 0 ? (en?`Gingival recession ${gmcej.toFixed(1)} mm`:`牙龈退缩 ${gmcej.toFixed(1)} mm`) : (gmcej < 0 ? (en?`Gingival overgrowth ${Math.abs(gmcej).toFixed(1)} mm (pseudopocket component)`:`牙龈增生 ${Math.abs(gmcej).toFixed(1)} mm（假性袋成分）`) : (en?'Margin at CEJ':'龈缘位于CEJ'));
 
   const maxCal = 10;
   const pct = Math.min(100, Math.max(0, (cal / maxCal) * 100));
@@ -327,19 +334,19 @@ function calc() {
   const __g2=`
     <div style="text-align:center;padding:8px 0;">
       <div style="font-size:42px;font-weight:700;color:${color};">${cal.toFixed(1)} <span style="font-size:18px;color:var(--text-muted);">mm</span></div>
-      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">临床附着丧失 CAL</div>
-      <div style="font-size:17px;font-weight:600;color:${color};margin-top:6px;">${grade}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${en?'Clinical attachment loss CAL':'临床附着丧失 CAL'}</div>
+      <div style="font-size:17px;font-weight:600;color:${color};margin-top:6px;">${en?gradeEn:grade}</div>
     </div>
     <div class="cal-bar"><div class="cal-marker" style="left:${pct}%;"></div></div>
     <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);">
-      <span>正常 ≤1</span><span>轻度 2-3</span><span>中度 4-5</span><span>重度 ≥6</span>
+      <span>${en?'Normal':'正常'} ≤1</span><span>${en?'Mild':'轻度'} 2-3</span><span>${en?'Moderate':'中度'} 4-5</span><span>${en?'Severe':'重度'} ≥6</span>
     </div>
     <div class="stat-grid" style="margin-top:14px;">
-      <div class="stat-card"><div class="val">${pd.toFixed(1)}</div><div class="lbl">PD 探诊深度 (mm)</div></div>
-      <div class="stat-card"><div class="val">${recess}</div><div class="lbl">龈缘位置</div></div>
-      <div class="stat-card"><div class="val">${pdGrade}</div><div class="lbl">PD 分级</div></div>
+      <div class="stat-card"><div class="val">${pd.toFixed(1)}</div><div class="lbl">${en?'PD probing depth (mm)':'PD 探诊深度 (mm)'}</div></div>
+      <div class="stat-card"><div class="val">${recess}</div><div class="lbl">${en?'Margin position':'龈缘位置'}</div></div>
+      <div class="stat-card"><div class="val">${pdGrade}</div><div class="lbl">${en?'PD grade':'PD 分级'}</div></div>
     </div>
-    <div class="tip-box tip-${grade==='正常'?'success':grade==='重度'?'error':'warn'}" style="margin-top:8px;">${desc}</div>
+    <div class="tip-box tip-${grade==='正常'?'success':grade==='重度'?'error':'warn'}" style="margin-top:8px;">${en?descEn:desc}</div>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -378,22 +385,23 @@ function clearSites() {
 }
 
 function renderSites() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const el = document.getElementById('siteList');
   if (sites.length === 0) {
-    el.innerHTML = '<p style="color:var(--text-muted);font-size:13px;text-align:center;padding:10px;">暂无记录，点击"加入位点记录"添加。</p>';
+    el.innerHTML = '<p style="color:var(--text-muted);font-size:13px;text-align:center;padding:10px;">'+(en?'No records yet; click "Add site record" to add one.':'暂无记录，点击"加入位点记录"添加。')+'</p>';
     return;
   }
   const avg = sites.reduce((s, x) => s + x.cal, 0) / sites.length;
   let html = `<div class="site-grid">`;
   sites.forEach((s, i) => {
     let c = s.cal <= 1 ? '#4caf50' : s.cal <= 3 ? '#92400E' : s.cal <= 5 ? '#92400E' : '#f44336';
-    html += `<div class="site-card"><div class="lbl">位点 ${i + 1}</div><div class="val" style="color:${c};">${s.cal.toFixed(1)}mm</div><div class="lbl">PD ${s.pd.toFixed(1)} · GM ${s.gmcej >= 0 ? '+' : ''}${s.gmcej.toFixed(1)}</div></div>`;
+    html += `<div class="site-card"><div class="lbl">${en?'Site ':'位点 '}${i + 1}</div><div class="val" style="color:${c};">${s.cal.toFixed(1)}mm</div><div class="lbl">PD ${s.pd.toFixed(1)} · GM ${s.gmcej >= 0 ? '+' : ''}${s.gmcej.toFixed(1)}</div></div>`;
   });
   html += `</div>
     <div class="stat-grid" style="margin-top:8px;">
-      <div class="stat-card"><div class="val">${sites.length}</div><div class="lbl">位点数</div></div>
-      <div class="stat-card"><div class="val">${avg.toFixed(1)}</div><div class="lbl">平均 CAL (mm)</div></div>
-      <div class="stat-card"><div class="val">${Math.max(...sites.map(s => s.cal)).toFixed(1)}</div><div class="lbl">最高 CAL (mm)</div></div>
+      <div class="stat-card"><div class="val">${sites.length}</div><div class="lbl">${en?'Number of sites':'位点数'}</div></div>
+      <div class="stat-card"><div class="val">${avg.toFixed(1)}</div><div class="lbl">${en?'Mean CAL (mm)':'平均 CAL (mm)'}</div></div>
+      <div class="stat-card"><div class="val">${Math.max(...sites.map(s => s.cal)).toFixed(1)}</div><div class="lbl">${en?'Max CAL (mm)':'最高 CAL (mm)'}</div></div>
     </div>`;
   const __g4=html;el.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

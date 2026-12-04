@@ -372,20 +372,21 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-function __cpcErr(v){
-  if(isNaN(v.spend)||isNaN(v.clicks)||v.clicks<=0||v.spend<=0)return '请输入有效的花费和点击量';
-  if(v.clicks!==Math.floor(v.clicks)||(!isNaN(v.impressions)&&v.impressions!==Math.floor(v.impressions)))return '点击量与曝光量须为正整数（不支持小数次）';
-  if(!isNaN(v.impressions)&&v.impressions<0)return '曝光量不可为负数。';
-  if(!isNaN(v.impressions)&&v.impressions>0&&v.clicks>v.impressions)return '点击量不能超过展示量（CTR 上限 100%），请核对数据口径。';
+function __cpcErr(v, en){
+  if(isNaN(v.spend)||isNaN(v.clicks)||v.clicks<=0||v.spend<=0)return en?'Enter valid spend and clicks':'请输入有效的花费和点击量';
+  if(v.clicks!==Math.floor(v.clicks)||(!isNaN(v.impressions)&&v.impressions!==Math.floor(v.impressions)))return en?'Clicks and impressions must be positive integers (no decimals).':'点击量与曝光量须为正整数（不支持小数次）';
+  if(!isNaN(v.impressions)&&v.impressions<0)return en?'Impressions cannot be negative.':'曝光量不可为负数。';
+  if(!isNaN(v.impressions)&&v.impressions>0&&v.clicks>v.impressions)return en?'Clicks cannot exceed impressions (CTR capped at 100%); check the data basis.':'点击量不能超过展示量（CTR 上限 100%），请核对数据口径。';
   return '';
 }
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const spend = parseFloat(document.getElementById('spend').value);
   const clicks = parseFloat(document.getElementById('clicks').value);
   const impressions = parseFloat(document.getElementById('impressions').value);
   const r = document.getElementById('result');
 
-  const __e=__cpcErr({spend,clicks,impressions});
+  const __e=__cpcErr({spend,clicks,impressions},en);
   if(__e){r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">'+__e+'</p></div>';return;}
 
   const cpc = spend / clicks;
@@ -394,58 +395,58 @@ function calc() {
   const ctr = hasImpressions ? (clicks / impressions) * 100 : null;
 
   let cpcLevel, cpcColor;
-  if (cpc < 1) { cpcLevel = '优秀'; cpcColor = '#4caf50'; }
-  else if (cpc < 3) { cpcLevel = '良好'; cpcColor = '#2196f3'; }
-  else if (cpc < 8) { cpcLevel = '一般'; cpcColor = '#92400E'; }
-  else { cpcLevel = '较高'; cpcColor = '#f44336'; }
+  if (cpc < 1) { cpcLevel = en?'Excellent':'优秀'; cpcColor = '#4caf50'; }
+  else if (cpc < 3) { cpcLevel = en?'Good':'良好'; cpcColor = '#2196f3'; }
+  else if (cpc < 8) { cpcLevel = en?'Average':'一般'; cpcColor = '#92400E'; }
+  else { cpcLevel = en?'High':'较高'; cpcColor = '#f44336'; }
 
   const __g2=`
     <div class="metric-card">
-      <div class="label">CPC 单次点击成本</div>
+      <div class="label">${en?'Cost per click CPC':'CPC 单次点击成本'}</div>
       <div class="value" style="color:${cpcColor};">¥${cpc.toFixed(2)}</div>
-      <div class="sub">等级：${cpcLevel} · 每次点击成本</div>
+      <div class="sub">${en?'Level':'等级'}：${cpcLevel} · ${en?'cost per click':'每次点击成本'}</div>
     </div>
 
     <div class="metric-card">
-      <div class="label">详细数据拆解</div>
+      <div class="label">${en?'Details breakdown':'详细数据拆解'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">广告总花费</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(spend, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">总点击量</td><td style="text-align:right;font-weight:600;">${ToolBox.formatNumber(clicks, 0)} 次</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">平均每次点击费用</td><td style="text-align:right;font-weight:600;">¥${cpc.toFixed(2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">每100元可获点击</td><td style="text-align:right;font-weight:600;">${(100 / cpc).toFixed(0)} 次</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Ad spend':'广告总花费'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(spend, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Total clicks':'总点击量'}</td><td style="text-align:right;font-weight:600;">${ToolBox.formatNumber(clicks, 0)}${en?' times':' 次'}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Average cost per click':'平均每次点击费用'}</td><td style="text-align:right;font-weight:600;">¥${cpc.toFixed(2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Clicks per ¥100':'每100元可获点击'}</td><td style="text-align:right;font-weight:600;">${(100 / cpc).toFixed(0)}${en?' clicks':' 次'}</td></tr>
         ${hasImpressions ? `
-        <tr><td style="padding:4px 0;color:var(--text-light);">总展示量</td><td style="text-align:right;font-weight:600;">${ToolBox.formatNumber(impressions, 0)} 次</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Total impressions':'总展示量'}</td><td style="text-align:right;font-weight:600;">${ToolBox.formatNumber(impressions, 0)}${en?' times':' 次'}</td></tr>
         ` : ''}
       </table>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标联动</div>
+      <div class="label">${en?'Related metrics':'相关指标联动'}</div>
       <div class="related-metrics">
         ${hasImpressions ? `
         <div class="related-metric">
           <div class="val">${ctr.toFixed(2)}%</div>
-          <div class="lbl">CTR 点击率</div>
+          <div class="lbl">${en?'CTR click-through rate':'CTR 点击率'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${cpm.toFixed(2)}</div>
-          <div class="lbl">CPM 千次展示</div>
+          <div class="lbl">${en?'CPM per 1,000 impressions':'CPM 千次展示'}</div>
         </div>
         ` : ''}
         <div class="related-metric">
           <div class="val">${(100 / cpc).toFixed(0)}</div>
-          <div class="lbl">每100元点击数</div>
+          <div class="lbl">${en?'Clicks per ¥100':'每100元点击数'}</div>
         </div>
         <div class="related-metric">
           <div class="val">${((cpc / 5) * 100).toFixed(0)}%</div>
-          <div class="lbl">相对 ¥5 基准（越低越好）</div>
+          <div class="lbl">${en?'Relative to ¥5 baseline (lower is better)':'相对 ¥5 基准（越低越好）'}</div>
         </div>
       </div>
-      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">「相对 ¥5 基准」以 CPC ¥5/点击 为参照刻度（CPC÷5×100%），不代表具体行业排名；行业参考区间见「参考」标签。</p>
+      <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">${en?'The "relative to ¥5 baseline" uses CPC ¥5/click as a reference scale (CPC÷5×100%); it does not imply any industry ranking. See the Reference tab for industry ranges.':'「相对 ¥5 基准」以 CPC ¥5/点击 为参照刻度（CPC÷5×100%），不代表具体行业排名；行业参考区间见「参考」标签。'}</p>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      公式：CPC = 广告总花费 / 总点击量
+      ${en?'Formula: CPC = total ad spend / total clicks':'公式：CPC = 广告总花费 / 总点击量'}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -481,26 +482,27 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __g4=history.map(item => {
-    let level = item.cpc < 1 ? '优秀' : item.cpc < 3 ? '良好' : item.cpc < 8 ? '一般' : '较高';
+    let level = item.cpc < 1 ? (en?'Excellent':'优秀') : item.cpc < 3 ? (en?'Good':'良好') : item.cpc < 8 ? (en?'Average':'一般') : (en?'High':'较高');
     return `
       <div class="history-item">
         <div>
           <div style="font-weight:600;">CPC: ¥${item.cpc.toFixed(2)} <span style="font-size:12px;color:var(--text-muted);">(${level})</span></div>
-          <div class="info">花费 ¥${ToolBox.formatNumber(item.spend,0)} · ${ToolBox.formatNumber(item.clicks,0)}次点击${item.impressions ? ' · ' + ToolBox.formatNumber(item.impressions,0) + '次展示' : ''}</div>
+          <div class="info">${en?'Spend':'花费'} ¥${ToolBox.formatNumber(item.spend,0)} · ${ToolBox.formatNumber(item.clicks,0)}${en?' clicks':'次点击'}${item.impressions ? ' · ' + ToolBox.formatNumber(item.impressions,0) + (en?' impressions':'次展示') : ''}</div>
           <div class="info">${item.time}</div>
         </div>
         <div class="actions">
-          <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-          <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+          <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+          <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
         </div>
       </div>
     `;

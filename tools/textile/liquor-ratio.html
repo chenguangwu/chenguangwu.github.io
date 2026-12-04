@@ -333,13 +333,14 @@ function getVal(id){
   return el ? (+el.value || 0) : 0;
 }
 function getNum(id,label,required,allowZero){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var el=document.getElementById(id);
-  if(!el)return {ok:false,msg:label+'控件缺失'};
+  if(!el)return {ok:false,msg:label+(en?' control missing':'控件缺失')};
   var raw=String(el.value||'').trim();
-  if(raw===''){if(required)return {ok:false,msg:label+'未填写'};return {ok:true,empty:true,v:null};}
-  if(!/^\d+(\.\d+)?$/.test(raw))return {ok:false,msg:label+'须为非负数值（不支持负号或科学记数法）'};
+  if(raw===''){if(required)return {ok:false,msg:label+(en?' is blank':'未填写')};return {ok:true,empty:true,v:null};}
+  if(!/^\d+(\.\d+)?$/.test(raw))return {ok:false,msg:label+(en?' must be a non-negative number (no minus sign or scientific notation)':'须为非负数值（不支持负号或科学记数法）')};
   var v=Number(raw);
-  if(!isFinite(v)||(!allowZero&&v===0))return {ok:false,msg:label+(allowZero?'须为非负数值':'须大于 0')};
+  if(!isFinite(v)||(!allowZero&&v===0))return {ok:false,msg:label+(en?(allowZero?' must be non-negative':'must be > 0'):(allowZero?'须为非负数值':'须大于 0'))};
   return {ok:true,v:v};
 }
 
@@ -352,13 +353,14 @@ function fmtConc(v){
 }
 
 function syncConvertInputs(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var dir=document.getElementById('convDirection').value;
   var owfOn=dir==='owf';
   var owfEl=document.getElementById('owf'),glEl=document.getElementById('concGl');
   owfEl.disabled=!owfOn; glEl.disabled=owfOn;
   owfEl.readOnly=!owfOn; glEl.readOnly=owfOn;
-  document.getElementById('owfLabel').textContent=owfOn?'染料 owf%（%）':'染料 owf%（%，计算结果只读）';
-  document.getElementById('glLabel').textContent=owfOn?'或浓度（g/L，计算结果只读）':'或浓度（g/L）';
+  document.getElementById('owfLabel').textContent=owfOn?(en?'Dye owf% (%)':'染料 owf%（%）'):(en?'Dye owf% (%) (read-only result)':'染料 owf%（%，计算结果只读）');
+  document.getElementById('glLabel').textContent=owfOn?(en?'or concentration (g/L, read-only result)':'或浓度（g/L，计算结果只读）'):(en?'or concentration (g/L)':'或浓度（g/L）');
 }
 
 function calc(){
@@ -370,15 +372,16 @@ function calc(){
 }
 
 function calcLiquor(){
-  var f=getNum('fabricWt','织物重量',true,false);
-  var r=getNum('ratio','浴比',true,false);
-  var c=getNum('chemAmount','染化料总量',true,true);
-  var d=getNum('density','染化料密度',false,false);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var f=getNum('fabricWt',en?'Fabric weight':'织物重量',true,false);
+  var r=getNum('ratio',en?'Liquor ratio':'浴比',true,false);
+  var c=getNum('chemAmount',en?'Total chemical amount':'染化料总量',true,true);
+  var d=getNum('density',en?'Chemical density':'染化料密度',false,false);
   var errs=[];
   if(!f.ok)errs.push(f.msg);if(!r.ok)errs.push(r.msg);if(!c.ok)errs.push(c.msg);if(!d.ok)errs.push(d.msg);
   if(errs.length){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join('；')+'。未用 0 代替缺项。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join(en?';':'；')+(en?'. Missing items are not replaced with 0.':'。未用 0 代替缺项。')+'</p>';
     return;
   }
   var fabricWt=f.v,ratio=r.v,chemAmount=c.v,density=(d.v==null?null:d.v);
@@ -386,52 +389,53 @@ function calcLiquor(){
   var chemVolume=density!=null?chemAmount/density/1000:null; // L
   if(chemVolume!=null&&chemVolume>totalLiquor){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ 染化料溶液体积 '+ToolBox.formatNumber(chemVolume,3)+' L 已超过总浴量 '+ToolBox.formatNumber(totalLiquor,1)+' L，无法得到非负加水量。请核对用量、密度或浴比。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+(en?'The chemical solution volume '+ToolBox.formatNumber(chemVolume,3)+' L exceeds the total liquor '+ToolBox.formatNumber(totalLiquor,1)+' L; a non-negative water addition cannot be obtained. Check the amount, density or liquor ratio.':'染化料溶液体积 '+ToolBox.formatNumber(chemVolume,3)+' L 已超过总浴量 '+ToolBox.formatNumber(totalLiquor,1)+' L，无法得到非负加水量。请核对用量、密度或浴比。')+'</p>';
     return;
   }
   var waterVolume=chemVolume!=null?totalLiquor-chemVolume:null;
   var chemConc=totalLiquor>0?chemAmount/totalLiquor:0;
   var owfPct=fabricWt>0?chemAmount/1000/fabricWt*100:0;
-  var waterText=waterVolume==null?'未知（需密度）':ToolBox.formatNumber(waterVolume,1)+'L';
-  var statHtml='<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalLiquor,1)+'L</div><div class="lbl">染液总量</div></div>'
-    +'<div class="stat-card"><div class="val">'+waterText+'</div><div class="lbl">加水体积</div></div>'
-    +'<div class="stat-card"><div class="val">'+fmtConc(chemConc)+'g/L</div><div class="lbl">染化料浓度</div></div>'
-    +'<div class="stat-card"><div class="val">'+fmtConc(owfPct)+'%</div><div class="lbl">折合owf%</div></div>';
+  var waterText=waterVolume==null?(en?'Unknown (density needed)':'未知（需密度）'):ToolBox.formatNumber(waterVolume,1)+'L';
+  var statHtml='<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalLiquor,1)+'L</div><div class="lbl">'+(en?'Total liquor':'染液总量')+'</div></div>'
+    +'<div class="stat-card"><div class="val">'+waterText+'</div><div class="lbl">'+(en?'Water volume':'加水体积')+'</div></div>'
+    +'<div class="stat-card"><div class="val">'+fmtConc(chemConc)+'g/L</div><div class="lbl">'+(en?'Chemical concentration':'染化料浓度')+'</div></div>'
+    +'<div class="stat-card"><div class="val">'+fmtConc(owfPct)+'%</div><div class="lbl">'+(en?'Equivalent owf%':'折合owf%')+'</div></div>';
   document.getElementById('statGrid').innerHTML=statHtml;
-  var html='<h3 style="margin-bottom:10px;font-size:15px;">📋 浴比计算明细</h3>';
-  html+='<p>织物重量：<strong>'+fabricWt+' kg</strong></p>';
-  html+='<p>浴比：<strong>1:'+ratio+'</strong></p>';
-  html+='<p>染化料总量：<strong>'+ToolBox.formatNumber(chemAmount,0)+' g</strong></p>';
+  var html='<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Liquor ratio calculation detail':'📋 浴比计算明细')+'</h3>';
+  html+='<p>'+(en?'Fabric weight:':'织物重量：')+'<strong>'+fabricWt+' kg</strong></p>';
+  html+='<p>'+(en?'Liquor ratio:':'浴比：')+'<strong>1:'+ratio+'</strong></p>';
+  html+='<p>'+(en?'Total chemical amount:':'染化料总量：')+'<strong>'+ToolBox.formatNumber(chemAmount,0)+' g</strong></p>';
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html+='<p style="font-weight:600;">染液计算：</p>';
-  html+='<p>染液总量 = '+fabricWt+' × '+ratio+' = <strong style="color:var(--primary);">'+ToolBox.formatNumber(totalLiquor,1)+' L</strong></p>';
+  html+='<p style="font-weight:600;">'+(en?'Liquor calculation:':'染液计算：')+'</p>';
+  html+='<p>'+(en?'Total liquor = ':'染液总量 = ')+fabricWt+' × '+ratio+' = <strong style="color:var(--primary);">'+ToolBox.formatNumber(totalLiquor,1)+' L</strong></p>';
   if(density!=null){
-    html+='<p>染化料溶液体积 = '+ToolBox.formatNumber(chemAmount,0)+' ÷ '+density+' ÷ 1000 = <strong>'+ToolBox.formatNumber(chemVolume,3)+' L</strong></p>';
-    html+='<p>加水体积 = '+ToolBox.formatNumber(totalLiquor,1)+' - '+ToolBox.formatNumber(chemVolume,3)+' = <strong>'+ToolBox.formatNumber(waterVolume,1)+' L</strong></p>';
-    html+='<p style="color:var(--text-muted);font-size:12px;">注：溶液体积与加水量按单一密度理论估算；粉末或多种染化料混合时，质量不能直接折算为预配溶液体积，溶解后体积也不简单相加，结果仅供估算，实际加水量请按现场配制复核。</p>';
+    html+='<p>'+(en?'Chemical solution volume = ':'染化料溶液体积 = ')+ToolBox.formatNumber(chemAmount,0)+' ÷ '+density+' ÷ 1000 = <strong>'+ToolBox.formatNumber(chemVolume,3)+' L</strong></p>';
+    html+='<p>'+(en?'Water volume = ':'加水体积 = ')+ToolBox.formatNumber(totalLiquor,1)+' - '+ToolBox.formatNumber(chemVolume,3)+' = <strong>'+ToolBox.formatNumber(waterVolume,1)+' L</strong></p>';
+    html+='<p style="color:var(--text-muted);font-size:12px;">'+(en?'Note: solution volume and water addition are theoretical estimates based on a single density; for powders or mixed chemicals, mass cannot be converted directly to a pre-mixed solution volume, and dissolved volumes do not simply add. The result is for estimation only; verify the actual water addition against on-site preparation.':'注：溶液体积与加水量按单一密度理论估算；粉末或多种染化料混合时，质量不能直接折算为预配溶液体积，溶解后体积也不简单相加，结果仅供估算，实际加水量请按现场配制复核。')+'</p>';
   }else{
-    html+='<p style="color:var(--text-muted);">未填写密度：只能给出总浴量与浓度，染化料溶液体积与加水量<b>未知</b>，不用 0 代替。</p>';
+    html+='<p style="color:var(--text-muted);">'+(en?'Density not entered: only total liquor and concentration can be given; chemical solution volume and water addition are <b>unknown</b>, not replaced with 0.':'未填写密度：只能给出总浴量与浓度，染化料溶液体积与加水量<b>未知</b>，不用 0 代替。')+'</p>';
   }
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html+='<p style="font-weight:600;">浓度换算：</p>';
-  html+='<p>染化料浓度 = '+ToolBox.formatNumber(chemAmount,0)+' ÷ '+ToolBox.formatNumber(totalLiquor,1)+' = <strong>'+fmtConc(chemConc)+' g/L</strong></p>';
-  html+='<p>折合 owf% = '+ToolBox.formatNumber(chemAmount,0)+' ÷ '+(fabricWt*1000)+' × 100 = <strong>'+fmtConc(owfPct)+'%</strong></p>';
+  html+='<p style="font-weight:600;">'+(en?'Concentration conversion:':'浓度换算：')+'</p>';
+  html+='<p>'+(en?'Chemical concentration = ':'染化料浓度 = ')+ToolBox.formatNumber(chemAmount,0)+' ÷ '+ToolBox.formatNumber(totalLiquor,1)+' = <strong>'+fmtConc(chemConc)+' g/L</strong></p>';
+  html+='<p>'+(en?'Equivalent owf% = ':'折合 owf% = ')+ToolBox.formatNumber(chemAmount,0)+' ÷ '+(fabricWt*1000)+' × 100 = <strong>'+fmtConc(owfPct)+'%</strong></p>';
   document.getElementById('result').innerHTML=html;
 }
 
 function calcConvert(){
-  var f=getNum('fabricWt2','织物重量',true,false);
-  var r=getNum('ratio2','浴比',true,false);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var f=getNum('fabricWt2',en?'Fabric weight':'织物重量',true,false);
+  var r=getNum('ratio2',en?'Liquor ratio':'浴比',true,false);
   var direction=document.getElementById('convDirection').value;
   var owf=getNum('owf','owf%',direction==='owf',true);
-  var gl=getNum('concGl','浓度 g/L',direction==='gl',true);
+  var gl=getNum('concGl',en?'Concentration g/L':'浓度 g/L',direction==='gl',true);
   var errs=[];
   if(!f.ok)errs.push(f.msg);if(!r.ok)errs.push(r.msg);
   if(direction==='owf'&&!owf.ok)errs.push(owf.msg);
   if(direction==='gl'&&!gl.ok)errs.push(gl.msg);
   if(errs.length){
     document.getElementById('statGrid').innerHTML='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join('；')+'。请按所选换算方向填写对应一侧，允许 0 但不接受负值。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+errs.join(en?';':'；')+(en?'. Fill the side corresponding to the selected conversion direction; 0 is allowed but negative values are not accepted.':'。请按所选换算方向填写对应一侧，允许 0 但不接受负值。')+'</p>';
     return;
   }
   var totalLiquor=f.v*r.v;
@@ -447,27 +451,27 @@ function calcConvert(){
   }
   if(direction==='owf'){ document.getElementById('concGl').value=fmtConc(resultGl); }
   else { document.getElementById('owf').value=fmtConc(resultOwf); }
-  var statHtml='<div class="stat-card"><div class="val">'+ToolBox.formatNumber(dyeAmountG,1)+'g</div><div class="lbl">染料用量</div></div>'
-    +'<div class="stat-card"><div class="val">'+fmtConc(resultGl)+'g/L</div><div class="lbl">浓度(g/L)</div></div>'
+  var statHtml='<div class="stat-card"><div class="val">'+ToolBox.formatNumber(dyeAmountG,1)+'g</div><div class="lbl">'+(en?'Dye amount':'染料用量')+'</div></div>'
+    +'<div class="stat-card"><div class="val">'+fmtConc(resultGl)+'g/L</div><div class="lbl">'+(en?'Concentration (g/L)':'浓度(g/L)')+'</div></div>'
     +'<div class="stat-card"><div class="val">'+fmtConc(resultOwf)+'%</div><div class="lbl">owf%</div></div>'
-    +'<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalLiquor,0)+'L</div><div class="lbl">染液总量</div></div>';
+    +'<div class="stat-card"><div class="val">'+ToolBox.formatNumber(totalLiquor,0)+'L</div><div class="lbl">'+(en?'Total liquor':'染液总量')+'</div></div>';
   document.getElementById('statGrid').innerHTML=statHtml;
-  var html='<h3 style="margin-bottom:10px;font-size:15px;">📋 浓度换算明细</h3>';
-  html+='<p>换算方向：<strong>'+(direction==='owf'?'owf% → g/L':'g/L → owf%')+'</strong></p>';
-  html+='<p>织物重量：<strong>'+f.v+' kg</strong>　浴比：<strong>1:'+r.v+'</strong></p>';
-  html+='<p>染液总量 = '+f.v+' × '+r.v+' = <strong>'+ToolBox.formatNumber(totalLiquor,0)+' L</strong></p>';
+  var html='<h3 style="margin-bottom:10px;font-size:15px;">'+(en?'📋 Concentration conversion detail':'📋 浓度换算明细')+'</h3>';
+  html+='<p>'+(en?'Direction:':'换算方向：')+'<strong>'+(direction==='owf'?'owf% → g/L':'g/L → owf%')+'</strong></p>';
+  html+='<p>'+(en?'Fabric weight:':'织物重量：')+'<strong>'+f.v+' kg</strong>　'+(en?'Liquor ratio:':'浴比：')+'<strong>1:'+r.v+'</strong></p>';
+  html+='<p>'+(en?'Total liquor = ':'染液总量 = ')+f.v+' × '+r.v+' = <strong>'+ToolBox.formatNumber(totalLiquor,0)+' L</strong></p>';
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
   if(direction==='owf'){
-    html+='<p style="font-weight:600;">owf% → g/L 换算：</p>';
-    html+='<p>染料用量 = '+f.v+' × '+resultOwf+'% × 1000 = <strong>'+ToolBox.formatNumber(dyeAmountG,1)+' g</strong></p>';
-    html+='<p>浓度(g/L) = owf% × 10 ÷ 浴比 = '+resultOwf+' × 10 ÷ '+r.v+' = <strong>'+fmtConc(resultGl)+' g/L</strong></p>';
+    html+='<p style="font-weight:600;">'+(en?'owf% → g/L conversion:':'owf% → g/L 换算：')+'</p>';
+    html+='<p>'+(en?'Dye amount = ':'染料用量 = ')+f.v+' × '+resultOwf+'% × 1000 = <strong>'+ToolBox.formatNumber(dyeAmountG,1)+' g</strong></p>';
+    html+='<p>'+(en?'Concentration (g/L) = owf% × 10 ÷ liquor ratio = ':'浓度(g/L) = owf% × 10 ÷ 浴比 = ')+resultOwf+' × 10 ÷ '+r.v+' = <strong>'+fmtConc(resultGl)+' g/L</strong></p>';
   }else{
-    html+='<p style="font-weight:600;">g/L → owf% 换算：</p>';
-    html+='<p>染料用量 = '+resultGl+' × '+ToolBox.formatNumber(totalLiquor,0)+' = <strong>'+ToolBox.formatNumber(dyeAmountG,1)+' g</strong></p>';
-    html+='<p>owf% = 浓度 × 浴比 ÷ 10 = '+resultGl+' × '+r.v+' ÷ 10 = <strong>'+fmtConc(resultOwf)+'%</strong></p>';
+    html+='<p style="font-weight:600;">'+(en?'g/L → owf% conversion:':'g/L → owf% 换算：')+'</p>';
+    html+='<p>'+(en?'Dye amount = ':'染料用量 = ')+resultGl+' × '+ToolBox.formatNumber(totalLiquor,0)+' = <strong>'+ToolBox.formatNumber(dyeAmountG,1)+' g</strong></p>';
+    html+='<p>owf% = '+(en?'concentration × liquor ratio ÷ 10 = ':'浓度 × 浴比 ÷ 10 = ')+resultGl+' × '+r.v+' ÷ 10 = <strong>'+fmtConc(resultOwf)+'%</strong></p>';
   }
   html+='<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html+='<p>换算关系：浓度(g/L) = owf% × 10 ÷ 浴比；反向：owf% = 浓度(g/L) × 浴比 ÷ 10</p>';
+  html+='<p>'+(en?'Relation: concentration (g/L) = owf% × 10 ÷ liquor ratio; reverse: owf% = concentration (g/L) × liquor ratio ÷ 10.':'换算关系：浓度(g/L) = owf% × 10 ÷ 浴比；反向：owf% = 浓度(g/L) × 浴比 ÷ 10')+'</p>';
   document.getElementById('result').innerHTML=html;
 }
 

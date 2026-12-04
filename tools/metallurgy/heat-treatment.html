@@ -256,8 +256,10 @@
 <script>
 var MAT_COEF={carbon:1.2,alloy:1.8,tool:2.2,stainless:2.0};
 var MAT_NAME={carbon:'碳钢',alloy:'合金钢',tool:'工具钢',stainless:'不锈钢'};
+var MAT_NAME_EN={carbon:'Carbon steel',alloy:'Alloy steel',tool:'Tool steel',stainless:'Stainless steel'};
 var PROC_TEMP={quench:850,temper:550,anneal:850,normal:880};
 var PROC_NAME={quench:'淬火',temper:'回火',anneal:'退火',normal:'正火'};
+var PROC_NAME_EN={quench:'Quenching',temper:'Tempering',anneal:'Annealing',normal:'Normalizing'};
 function onProcessChange(){
   var p=document.getElementById('process').value;
   document.getElementById('temp').value=PROC_TEMP[p];
@@ -267,6 +269,7 @@ function onProcessChange(){
   calc();
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var d=parseFloat(document.getElementById('thickness').value);
   var mat=document.getElementById('material').value;
   var proc=document.getElementById('process').value;
@@ -275,47 +278,50 @@ function calc(){
   var holdCoef=parseFloat(document.getElementById('holdCoef').value);
   var out=document.getElementById('result');
   if([d,temp,heatRate,holdCoef].some(function(v){return isNaN(v);})||d<=0||temp<=0||heatRate<=0||holdCoef<=0){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效参数</p>';return;
+    out.innerHTML=en?'<p style="color:var(--danger)">Please enter valid parameters</p>':'<p style="color:var(--danger)">请输入有效参数</p>';return;
   }
   var roomT=20;
   var heatMin=(temp-roomT)/heatRate*60;
   var heatMinAdj=heatMin*(1+d/200);
   var holdMin=holdCoef*d;
   var coolDesc={quench:'水/油介质冷却(快)',temper:'空冷',anneal:'随炉冷却(极慢)',normal:'空冷'}[proc];
+  var coolDescEn={quench:'Water/oil quench (fast)',temper:'Air cool',anneal:'Furnace cool (very slow)',normal:'Air cool'}[proc];
   var coolMin=proc==='anneal'?d*4:proc==='quench'?d*0.2:d*1.5;
   var totalMin=heatMinAdj+holdMin+coolMin;
   var stages=[
-    {ico:'🌡️',name:'升温阶段',meta:'从 '+roomT+'°C 升至 '+temp+'°C，速率 '+heatRate+'°C/h',time:heatMinAdj},
-    {ico:'⏱️',name:'保温阶段',meta:MAT_NAME[mat]+' 保温系数 '+holdCoef+' min/mm × '+d+'mm',time:holdMin},
-    {ico:'❄️',name:'冷却阶段',meta:coolDesc,time:coolMin}
+    {ico:'🌡️',name:en?'Heating':'升温阶段',meta:(en?'From ':'从 ')+roomT+'°C '+(en?'to ':'升至 ')+temp+'°C，'+(en?'rate ':'速率 ')+heatRate+'°C/h',time:heatMinAdj},
+    {ico:'⏱️',name:en?'Soaking':'保温阶段',meta:(en?MAT_NAME_EN[mat]:MAT_NAME[mat])+' '+(en?'hold coef. ':'保温系数 ')+holdCoef+' min/mm × '+d+'mm',time:holdMin},
+    {ico:'❄️',name:en?'Cooling':'冷却阶段',meta:en?coolDescEn:coolDesc,time:coolMin}
   ];
-  var html='<div class="big-result">总工艺时间 '+fmtTime(totalMin)+'（'+totalMin.toFixed(0)+' 分钟）</div>';
+  var html='<div class="big-result">'+(en?'Total cycle time ':'总工艺时间 ')+fmtTime(totalMin)+'（'+totalMin.toFixed(0)+' '+(en?'min':'分钟')+'）</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+fmtTime(heatMinAdj)+'</div><div class="lbl">升温时间</div></div>';
-  html+='<div class="stat-card"><div class="val">'+fmtTime(holdMin)+'</div><div class="lbl">保温时间</div></div>';
-  html+='<div class="stat-card"><div class="val">'+fmtTime(coolMin)+'</div><div class="lbl">冷却时间</div></div>';
-  html+='<div class="stat-card"><div class="val">'+fmtTime(totalMin)+'</div><div class="lbl">总时间</div></div>';
+  html+='<div class="stat-card"><div class="val">'+fmtTime(heatMinAdj)+'</div><div class="lbl">'+(en?'Heating time':'升温时间')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+fmtTime(holdMin)+'</div><div class="lbl">'+(en?'Soaking time':'保温时间')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+fmtTime(coolMin)+'</div><div class="lbl">'+(en?'Cooling time':'冷却时间')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+fmtTime(totalMin)+'</div><div class="lbl">'+(en?'Total time':'总时间')+'</div></div>';
   html+='</div>';
-  html+='<h3 style="margin-top:14px;">工艺阶段</h3>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Process stages':'工艺阶段')+'</h3>';
   stages.forEach(function(s){
     html+='<div class="stage-card"><div class="stage-ico">'+s.ico+'</div><div class="stage-info"><div class="stage-name">'+s.name+'</div><div class="stage-meta">'+s.meta+'</div></div><div class="stage-time">'+fmtTime(s.time)+'</div></div>';
   });
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　升温时间 = ('+temp+'−'+roomT+') / '+heatRate+'×60 ×(1+d/200) = '+heatMin.toFixed(1)+'×'+(1+d/200).toFixed(2)+' = '+heatMinAdj.toFixed(1)+' min</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　保温时间 = 保温系数 × 厚度 = '+holdCoef+' × '+d+' = '+holdMin.toFixed(1)+' min</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　冷却时间 ≈ '+coolMin.toFixed(1)+' min（'+coolDesc+'）</div>';
-  html+='<div class="step-line"><strong>步骤4</strong>　总时间 = '+heatMinAdj.toFixed(0)+' + '+holdMin.toFixed(0)+' + '+coolMin.toFixed(0)+' = '+totalMin.toFixed(0)+' min ≈ '+fmtTime(totalMin)+'</div>';
-  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　'+MAT_NAME[mat]+' '+PROC_NAME[proc]+'（'+temp+'°C），有效厚度 '+d+'mm，总工艺时间约 '+fmtTime(totalMin)+'。</div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Heating = ('+temp+'−'+roomT+') / '+heatRate+'×60 ×(1+d/200) = ':'升温时间 = ('+temp+'−'+roomT+') / '+heatRate+'×60 ×(1+d/200) = ')+heatMin.toFixed(1)+'×'+(1+d/200).toFixed(2)+' = '+heatMinAdj.toFixed(1)+' min</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Soaking = coef. × thickness = ':'保温时间 = 保温系数 × 厚度 = ')+holdCoef+' × '+d+' = '+holdMin.toFixed(1)+' min</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Cooling ≈ ':'冷却时间 ≈ ')+coolMin.toFixed(1)+' min（'+(en?coolDescEn:coolDesc)+'）</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Total = ':'总时间 = ')+heatMinAdj.toFixed(0)+' + '+holdMin.toFixed(0)+' + '+coolMin.toFixed(0)+' = '+totalMin.toFixed(0)+' min ≈ '+fmtTime(totalMin)+'</div>';
+  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?MAT_NAME_EN[mat]:MAT_NAME[mat])+' '+(en?PROC_NAME_EN[proc]:PROC_NAME[proc])+'（'+temp+'°C），'+(en?'effective thickness ':'有效厚度 ')+d+'mm，'+(en?'total cycle time about ':'总工艺时间约 ')+fmtTime(totalMin)+'。</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function fmtTime(min){
-  if(min<60) return min.toFixed(0)+' 分';
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  if(min<60) return min.toFixed(0)+(__en?' min':' 分');
   var h=Math.floor(min/60),m=Math.round(min%60);
-  return h+' 时 '+(m<10?'0'+m:m)+' 分';
+  return h+(__en?' h ':' 时 ')+(m<10?'0'+m:m)+(__en?' min':' 分');
 }
 function copyResult(){
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'热处理时间曲线结果', i18nText('tool.copy_ok'));
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(r?r.textContent:(__en?'Heat treatment cycle result':'热处理时间曲线结果'), i18nText('tool.copy_ok'));
 }
 calc();
 </script>

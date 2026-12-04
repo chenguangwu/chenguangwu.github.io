@@ -316,14 +316,54 @@ const PURPOSE_NOTE = {
   industrial:'工业化生产：优先选择乙醇等低毒、可回收、成本低的溶剂。',
 };
 
+// English mirrors for en mode; keys match Chinese solvent names / compound keys.
+const EN_SOLVENTS = {
+  '水':{name:'Water',toxicity:'Non-toxic',cost:'Low',use:'Sugars / amino acids / tannins / glycosides'},
+  '甲醇':{name:'Methanol',toxicity:'Toxic',cost:'Medium',use:'Broad extraction; alkaloids / flavones / saponins'},
+  '乙醇':{name:'Ethanol',toxicity:'Low-toxicity',cost:'Medium',use:'Preferred industrial solvent; broad extraction'},
+  '丙酮':{name:'Acetone',toxicity:'Low-toxicity',cost:'Medium',use:'Lipophilic constituents / pigments'},
+  '正丁醇':{name:'n-Butanol',toxicity:'Low-toxicity',cost:'Medium',use:'Glycoside extraction'},
+  '乙酸乙酯':{name:'Ethyl acetate',toxicity:'Low-toxicity',cost:'Medium',use:'Aglycones / medium-polarity constituents'},
+  '氯仿':{name:'Chloroform',toxicity:'Toxic',cost:'High',use:'Alkaloids / lipophilic constituents'},
+  '乙醚':{name:'Diethyl ether',toxicity:'Flammable',cost:'Medium',use:'Low-polarity constituents / extraction'},
+  '二氯甲烷':{name:'Dichloromethane',toxicity:'Toxic',cost:'High',use:'Medium-polarity extraction'},
+  '石油醚':{name:'Petroleum ether',toxicity:'Flammable',cost:'Low',use:'Degreasing / essential oils / low polarity'},
+  '正己烷':{name:'n-Hexane',toxicity:'Low-toxicity',cost:'Low',use:'Oils / low-polarity constituents'},
+  '苯':{name:'Benzene',toxicity:'Highly toxic',cost:'Low',use:'Rarely used (carcinogenic)'}
+};
+const EN_COMPOUND = {
+  alkaloid:{name:'Free alkaloids',note:'Free bases are lipophilic; chloroform or dichloromethane is suitable. The herbal material may be alkalized with ammonia before chloroform extraction.'},
+  alkaloid_salt:{name:'Alkaloid salts',note:'Alkaloid salts dissolve readily in water/alcohol. Extract with 0.5%-1% HCl/H₂SO₄ in ethanol, then alkalize with ammonia and extract with chloroform.'},
+  flavone_aglycone:{name:'Flavone aglycones',note:'Aglycones are fairly lipophilic; ethyl acetate is preferred. Alternatively extract with 70%-80% ethanol and partition with ethyl acetate.'},
+  flavone_glycoside:{name:'Flavone glycosides',note:'Glycosides are more water-soluble; extract with 50%-70% ethanol or methanol. Hot water extraction also works but carries more impurities.'},
+  saponin:{name:'Saponins',note:'Saponins are medium-to-high polarity; methanol covers the widest range. n-Butanol/water partition after aqueous extraction is a common purification method.'},
+  anthraquinone_aglycone:{name:'Anthraquinone aglycones',note:'Aglycones are lipophilic; chloroform is preferred. Benzene or ethyl acetate may also be used.'},
+  anthraquinone_glycoside:{name:'Anthraquinone glycosides',note:'Glycosides are water-soluble; extract with hot water or dilute alcohol.'},
+  terpene:{name:'Terpenes / essential oils',note:'Low-polarity constituents; petroleum ether suits essential oils and low-polarity terpenes. Steam distillation separates essential oils.'},
+  coumarin:{name:'Coumarins',note:'Free coumarins are medium lipophilic; ethyl acetate is preferred. Glycosides may be extracted with dilute alcohol.'},
+  lignan:{name:'Lignans',note:'Lignans are fairly lipophilic; chloroform or ethyl acetate both work.'},
+  organic_acid:{name:'Organic acids',note:'Lower fatty acids dissolve in water/alcohol. Extract with alkaline aqueous solution (5% sodium bicarbonate), then acidify to precipitate.'},
+  tannin:{name:'Tannins',note:'Tannins are highly polar; water or 50%-70% aqueous acetone is preferred. Acetone suppresses tannin enzyme activity.'},
+  polysaccharide:{name:'Polysaccharides',note:'Water-soluble; extract with hot water. Precipitate stepwise with ethanol at different concentrations (50%/70%/80%).'},
+  protein:{name:'Proteins / amino acids',note:'Proteins/amino acids dissolve in water or dilute salt (0.9% NaCl) solution. Keep cold to avoid denaturation.'}
+};
+const EN_PURPOSE = {
+  general:'Routine extraction: prefer a solvent with broad solubility range and low cost.',
+  enrich:'Enrichment/purification: prefer a selective solvent paired with liquid-liquid extraction.',
+  analysis:'Assay: prefer chromatography-grade solvents to avoid impurity interference.',
+  industrial:'Industrial production: prefer low-toxic, recyclable, low-cost solvents such as ethanol.'
+};
+
 function recommend(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const type = document.getElementById('compoundType').value;
   const purpose = document.getElementById('purpose').value;
   const polRange = document.getElementById('polarityRange').value;
   const heat = document.getElementById('heatCondition').value;
-  const info = COMPOUND_INFO[type];
+  const infoZh = COMPOUND_INFO[type];
+  const info = en ? EN_COMPOUND[type] : infoZh;
 
-  let preferred = [...info.preferred];
+  let preferred = [...infoZh.preferred];
   // 工业化优先乙醇
   if(purpose === 'industrial'){
     preferred = preferred.map(s => s === '甲醇' ? '乙醇' : s);
@@ -338,33 +378,35 @@ function recommend(){
   }
 
   let html = '<div class="recommend-box">';
-  html += `<h3 style="margin-bottom:8px;">✅ 推荐提取方案</h3>`;
-  html += `<p style="font-size:14px;margin:6px 0;"><strong>成分类型：</strong>${info.name}</p>`;
-  html += `<p style="font-size:14px;margin:6px 0;"><strong>推荐溶剂（优先级排序）：</strong></p>`;
+  html += `<h3 style="margin-bottom:8px;">${en?'✅ Recommended extraction scheme':'✅ 推荐提取方案'}</h3>`;
+  html += `<p style="font-size:14px;margin:6px 0;"><strong>${en?'Constituent type: ':'成分类型：'}</strong>${info.name}</p>`;
+  html += `<p style="font-size:14px;margin:6px 0;"><strong>${en?'Preferred solvents (priority order): ':'推荐溶剂（优先级排序）：'}</strong></p>`;
   html += '<div style="margin:8px 0;">';
   preferred.forEach((s, i) => {
-    const sol = SOLVENTS.find(x => x.name === s);
+    const solZh = SOLVENTS.find(x => x.name === s);
+    const sol = en ? EN_SOLVENTS[s] : solZh;
     if(sol){
+      const formula = solZh ? solZh.formula : '';
       html += `<div class="solv-card">
         <div class="head">
-          <span class="name">${i+1}. ${sol.name} (${sol.formula})</span>
-          <span class="grade-tag grade-excellent">推荐${i+1}</span>
+          <span class="name">${i+1}. ${sol.name} (${formula})</span>
+          <span class="grade-tag grade-excellent">${en?'Pick '+ (i+1):'推荐'+(i+1)}</span>
         </div>
-        <div style="font-size:12px;color:var(--text-light);">极性指数：${sol.polarity} | 沸点：${sol.bp}°C | 毒性：${sol.toxicity} | 成本：${sol.cost}</div>
-        <div class="polarity-bar"><div class="polarity-fill" style="width:${sol.polarity*9.8}%"></div></div>
-        <div style="font-size:12px;color:var(--text-secondary);">适用：${sol.use}</div>
+        <div style="font-size:12px;color:var(--text-light);">${en?'Polarity index: ':'极性指数：'}${solZh.polarity} | ${en?'Boiling point: ':'沸点：'}${solZh.bp}°C | ${en?'Toxicity: ':'毒性：'}${sol.toxicity} | ${en?'Cost: ':'成本：'}${sol.cost}</div>
+        <div class="polarity-bar"><div class="polarity-fill" style="width:${solZh.polarity*9.8}%"></div></div>
+        <div style="font-size:12px;color:var(--text-secondary);">${en?'Suitable: ':'适用：'}${sol.use}</div>
       </div>`;
     }
   });
   html += '</div>';
-  html += `<div class="tip-box tip-info" style="margin-top:8px;"><strong>提取策略：</strong>${info.note}</div>`;
-  html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>提取目的：</strong>${PURPOSE_NOTE[purpose]}</div>`;
+  html += `<div class="tip-box tip-info" style="margin-top:8px;"><strong>${en?'Extraction strategy: ':'提取策略：'}</strong>${info.note}</div>`;
+  html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>${en?'Extraction purpose: ':'提取目的：'}</strong>${en?EN_PURPOSE[purpose]:PURPOSE_NOTE[purpose]}</div>`;
 
   if(heat === 'noheat'){
-    html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>热敏注意：</strong>已排除沸点高于80°C的溶剂，建议室温浸提或减压浓缩。</div>`;
+    html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>${en?'Heat-sensitive note: ':'热敏注意：'}</strong>${en?'Solvents boiling above 80°C have been excluded; extract at room temperature or concentrate under reduced pressure.':'已排除沸点高于80°C的溶剂，建议室温浸提或减压浓缩。'}</div>`;
   }
   if(heat === 'heat'){
-    html += `<div class="tip-box tip-info" style="margin-top:8px;"><strong>加热回流：</strong>可使用沸点较高的溶剂加热回流提取，提高提取效率。</div>`;
+    html += `<div class="tip-box tip-info" style="margin-top:8px;"><strong>${en?'Heated reflux: ':'加热回流：'}</strong>${en?'Higher-boiling solvents may be used for heated reflux to improve extraction efficiency.':'可使用沸点较高的溶剂加热回流提取，提高提取效率。'}</div>`;
   }
   html += '</div>';
 
@@ -373,13 +415,19 @@ function recommend(){
 }
 
 function showAll(){
-  let html = '<h3 style="margin:12px 0 8px;">📋 常用提取溶剂极性参数表</h3>';
-  html += '<div style="overflow-x:auto;"><table><thead><tr><th>溶剂</th><th>分子式</th><th>极性指数</th><th>沸点(°C)</th><th>毒性</th><th>成本</th><th>主要用途</th></tr></thead><tbody>';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  let html = `<h3 style="margin:12px 0 8px;">${en?'📋 Common extraction solvents: polarity parameters':'📋 常用提取溶剂极性参数表'}</h3>`;
+  html += `<div style="overflow-x:auto;"><table><thead><tr><th>${en?'Solvent':'溶剂'}</th><th>${en?'Formula':'分子式'}</th><th>${en?'Polarity index':'极性指数'}</th><th>${en?'Boiling point (°C)':'沸点(°C)'}</th><th>${en?'Toxicity':'毒性'}</th><th>${en?'Cost':'成本'}</th><th>${en?'Main use':'主要用途'}</th></tr></thead><tbody>`;
   SOLVENTS.forEach(s => {
-    html += `<tr><td><strong>${s.name}</strong></td><td style="font-size:12px;">${s.formula}</td><td>${s.polarity}</td><td>${s.bp}</td><td>${s.toxicity}</td><td>${s.cost}</td><td style="font-size:12px;">${s.use}</td></tr>`;
+    const e = en ? EN_SOLVENTS[s.name] : null;
+    const name = e ? e.name : s.name;
+    const toxicity = e ? e.toxicity : s.toxicity;
+    const cost = e ? e.cost : s.cost;
+    const use = e ? e.use : s.use;
+    html += `<tr><td><strong>${name}</strong></td><td style="font-size:12px;">${s.formula}</td><td>${s.polarity}</td><td>${s.bp}</td><td>${toxicity}</td><td>${cost}</td><td style="font-size:12px;">${use}</td></tr>`;
   });
   html += '</tbody></table></div>';
-  html += '<div class="tip-box tip-info" style="margin-top:12px;">极性指数越大，溶剂极性越强。选择溶剂极性应与目标成分极性相近（相似相溶原理）。</div>';
+  html += `<div class="tip-box tip-info" style="margin-top:12px;">${en?'The larger the polarity index, the stronger the solvent polarity. Match solvent polarity to the target constituent (like dissolves like).':'极性指数越大，溶剂极性越强。选择溶剂极性应与目标成分极性相近（相似相溶原理）。'}</div>`;
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('allTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('allTable').innerHTML=__h1;
   document.getElementById('allTable').style.display = 'block';
 }

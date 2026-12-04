@@ -258,10 +258,12 @@
 var g=9.81,rhoW=1000;
 function fmt(v,d){if(!isFinite(v))return '--';return Number(v).toFixed(d!=null?d:3);}
 function gradeTag(k,thresh){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var ok=k>=thresh;
-  return '<span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?'满足':'不满足')+'</span>';
+  return '<span class="grade-tag '+(ok?'grade-excellent':'grade-fail')+'">'+(ok?(en?'Pass':'满足'):(en?'Fail':'不满足'))+'</span>';
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var H=parseFloat(document.getElementById('inH').value);
   var B=parseFloat(document.getElementById('inB').value);
   var rhoC=parseFloat(document.getElementById('inRho').value);
@@ -271,7 +273,7 @@ function calc(){
   // 空态守卫：输入缺失/非法时清空旧结论，避免沿用上一次的「满足/不满足」
   if(!isFinite(H)||!isFinite(B)||!isFinite(rhoC)||!isFinite(hw)||!isFinite(f)||!isFinite(alpha)||H<=0||B<=0||rhoC<=0||hw<=0||f<=0||alpha<0){
     ['resKs','resKo','resW','resP'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--';});
-    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">请填写坝高、坝底宽、容重、水深、摩擦系数与扬压力折减系数（均为有效正数）后再计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Fill in dam height, base width, unit weight, water depth, friction coefficient and uplift reduction coefficient (all valid positive numbers) before calculating.':'请填写坝高、坝底宽、容重、水深、摩擦系数与扬压力折减系数（均为有效正数）后再计算。')+'</p>';
     window._lastResult=null;
     return;
   }
@@ -288,19 +290,21 @@ function calc(){
   const __g2=fmt(Ko,3)+' '+gradeTag(Ko,1.3);document.getElementById('resKo').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3=fmt(W/1000,2)+' kN';document.getElementById('resW').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   const __g4=fmt(P/1000,2)+' kN';document.getElementById('resP').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
-  const __g5='<p><strong>坝体自重 W：</strong>'+fmt(W/1000,2)+' kN</p>'+
-    '<p><strong>水平水压力 P：</strong>'+fmt(P/1000,2)+' kN（作用点 h/3='+fmt(hw/3,2)+' m）</p>'+
-    '<p><strong>扬压力 U：</strong>'+fmt(U/1000,2)+' kN（折减系数 α='+alpha+'）</p>'+
-    '<p><strong>抗滑稳定安全系数 Ks：</strong>'+fmt(Ks,3)+' → '+(ksOk?'满足 ≥1.05':'不满足，需加固')+'</p>'+
-    '<p><strong>抗倾覆稳定安全系数 Ko（计入扬压力力矩）：</strong>'+fmt(Ko,3)+' → '+(koOk?'满足 ≥1.3':'不满足，需复核')+'</p>'+
-    '<p><strong>抗倾力矩 MR：</strong>'+fmt(MR/1000,2)+' kN·m</p>'+
-    '<p><strong>倾覆力矩 MO：</strong>'+fmt(MO/1000,2)+' kN·m（含扬压力 '+fmt(U*(2*B/3)/1000,2)+' kN·m）</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g5='<p><strong>'+(en?'Dam self-weight W':'坝体自重 W')+'：</strong>'+fmt(W/1000,2)+' kN</p>'+
+    '<p><strong>'+(en?'Horizontal water pressure P':'水平水压力 P')+'：</strong>'+fmt(P/1000,2)+' kN（'+(en?'acting point h/3=':'作用点 h/3=')+fmt(hw/3,2)+' m）</p>'+
+    '<p><strong>'+(en?'Uplift pressure U':'扬压力 U')+'：</strong>'+fmt(U/1000,2)+' kN（'+(en?'reduction coefficient α=':'折减系数 α=')+alpha+'）</p>'+
+    '<p><strong>'+(en?'Sliding stability factor Ks':'抗滑稳定安全系数 Ks')+'：</strong>'+fmt(Ks,3)+' → '+(ksOk?(en?'Meets ≥1.05':'满足 ≥1.05'):(en?'Fails; reinforcement needed':'不满足，需加固'))+'</p>'+
+    '<p><strong>'+(en?'Overturning stability factor Ko (uplift moment included)':'抗倾覆稳定安全系数 Ko（计入扬压力力矩）')+'：</strong>'+fmt(Ko,3)+' → '+(koOk?(en?'Meets ≥1.3':'满足 ≥1.3'):(en?'Fails; review needed':'不满足，需复核'))+'</p>'+
+    '<p><strong>'+(en?'Restoring moment MR':'抗倾力矩 MR')+'：</strong>'+fmt(MR/1000,2)+' kN·m</p>'+
+    '<p><strong>'+(en?'Overturning moment MO':'倾覆力矩 MO')+'：</strong>'+fmt(MO/1000,2)+' kN·m（'+(en?'including uplift ':'含扬压力 ')+fmt(U*(2*B/3)/1000,2)+' kN·m）</p>';document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   window._lastResult={W:W,P:P,U:U,Ks:Ks,Ko:Ko,ksOk:ksOk,koOk:koOk};
 }
 function copyResult(){
   if(!window._lastResult)return;
   var r=window._lastResult;
-  ToolBox.copyText('大坝稳定性计算结果：\n坝体自重 W: '+fmt(r.W/1000,2)+' kN\n水平水压力 P: '+fmt(r.P/1000,2)+' kN\n扬压力 U: '+fmt(r.U/1000,2)+' kN\n抗滑安全系数 Ks: '+fmt(r.Ks,3)+' ('+(r.ksOk?'满足':'不满足')+')\n抗倾覆安全系数 Ko: '+fmt(r.Ko,3)+' ('+(r.koOk?'满足':'不满足')+')');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(en?'Dam stability result:\nDam self-weight W: '+fmt(r.W/1000,2)+' kN\nHorizontal water pressure P: '+fmt(r.P/1000,2)+' kN\nUplift pressure U: '+fmt(r.U/1000,2)+' kN\nSliding factor Ks: '+fmt(r.Ks,3)+' ('+(r.ksOk?'Pass':'Fail')+')\nOverturning factor Ko: '+fmt(r.Ko,3)+' ('+(r.koOk?'Pass':'Fail')+')'
+    :'大坝稳定性计算结果：\n坝体自重 W: '+fmt(r.W/1000,2)+' kN\n水平水压力 P: '+fmt(r.P/1000,2)+' kN\n扬压力 U: '+fmt(r.U/1000,2)+' kN\n抗滑安全系数 Ks: '+fmt(r.Ks,3)+' ('+(r.ksOk?'满足':'不满足')+')\n抗倾覆安全系数 Ko: '+fmt(r.Ko,3)+' ('+(r.koOk?'满足':'不满足')+')');
 }
 function resetForm(){
   document.getElementById('inH').value=50;

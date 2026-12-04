@@ -246,10 +246,10 @@
 </div>
 <script>
 var TYP_RANGES=[
-  {min:0,max:1.5,name:'低热输入',desc:'薄板/打底焊，注意防止冷裂纹'},
-  {min:1.5,max:3.0,name:'中等热输入',desc:'一般结构钢常用范围'},
-  {min:3.0,max:6.0,name:'较高热输入',desc:'厚板、埋弧焊，注意韧性控制'},
-  {min:6,max:999,name:'高热输入',desc:'注意晶粒粗大与接头韧性下降'}
+  {min:0,max:1.5,name:'低热输入',nameEn:'Low heat input',desc:'薄板/打底焊，注意防止冷裂纹',descEn:'Thin sheet / root pass; watch for cold cracking'},
+  {min:1.5,max:3.0,name:'中等热输入',nameEn:'Medium heat input',desc:'一般结构钢常用范围',descEn:'Typical range for structural steel'},
+  {min:3.0,max:6.0,name:'较高热输入',nameEn:'High heat input',desc:'厚板、埋弧焊，注意韧性控制',descEn:'Thick plate / SAW; control toughness'},
+  {min:6,max:999,name:'高热输入',nameEn:'Very high heat input',desc:'注意晶粒粗大与接头韧性下降',descEn:'Watch grain coarsening and joint toughness drop'}
 ];
 function onProcChange(){
   var sel=document.getElementById('process');
@@ -258,37 +258,39 @@ function onProcChange(){
   calc();
 }
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var I=parseFloat(document.getElementById('current').value);
   var U=parseFloat(document.getElementById('voltage').value);
   var v=parseFloat(document.getElementById('speed').value);
   var eta=parseFloat(document.getElementById('eff').value);
   var out=document.getElementById('result');
   if([I,U,v,eta].some(function(x){return isNaN(x);})||I<=0||U<=0||v<=0||eta<=0||eta>1){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效参数：电流、电压、焊速 &gt; 0，热效率 η 在 0–1 之间</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'Enter valid parameters: current, voltage and speed &gt; 0; thermal efficiency η between 0 and 1.':'请输入有效参数：电流、电压、焊速 &gt; 0，热效率 η 在 0–1 之间')+'</p>';return;
   }
   var E_Jcm=(U*I*eta*60)/v;          // J/cm
   var E_kJcm=E_Jcm/1000;             // kJ/cm
   var E_kJmm=E_kJcm/10;              // kJ/mm
   var range=TYP_RANGES.filter(function(r){return E_kJmm>=r.min&&E_kJmm<r.max;})[0]||TYP_RANGES[TYP_RANGES.length-1];
   var grade=E_kJmm<6?'grade-good':'grade-pass';
-  var html='<div class="big-result">热输入 E ≈ '+E_kJmm.toFixed(3)+' kJ/mm</div>';
+  var html='<div class="big-result">'+(en?'Heat input E ≈ ':'热输入 E ≈ ')+E_kJmm.toFixed(3)+' kJ/mm</div>';
   html+='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val">'+E_Jcm.toFixed(0)+'</div><div class="lbl">J/cm</div></div>';
   html+='<div class="stat-card"><div class="val">'+E_kJcm.toFixed(2)+'</div><div class="lbl">kJ/cm</div></div>';
   html+='<div class="stat-card"><div class="val">'+E_kJmm.toFixed(3)+'</div><div class="lbl">kJ/mm</div></div>';
   html+='</div>';
-  html+='<div class="proc-row"><div class="p-info"><div class="p-name">'+range.name+'</div><div class="p-meta">'+range.desc+'</div></div><div class="p-val">'+E_kJmm.toFixed(2)+' kJ/mm</div></div>';
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　电弧功率 P = U × I = '+U+' × '+I+' = '+(U*I).toFixed(0)+' W (J/s)</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　有效功率 = P × η = '+(U*I).toFixed(0)+' × '+eta+' = '+(U*I*eta).toFixed(1)+' W</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　焊接速度 v = '+v+' cm/min = '+(v/60).toFixed(3)+' cm/s</div>';
-  html+='<div class="step-line"><strong>步骤4</strong>　热输入 E = (U·I·η·60)/v = ('+U+'×'+I+'×'+eta+'×60)/'+v+' = '+E_Jcm.toFixed(0)+' J/cm</div>';
-  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　热输入约 '+E_kJcm.toFixed(2)+' kJ/cm（'+E_kJmm.toFixed(3)+' kJ/mm），属'+range.name+'，'+range.desc+'。</div>';
+  html+='<div class="proc-row"><div class="p-info"><div class="p-name">'+(en?range.nameEn:range.name)+'</div><div class="p-meta">'+(en?range.descEn:range.desc)+'</div></div><div class="p-val">'+E_kJmm.toFixed(2)+' kJ/mm</div></div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Arc power P = U × I = ':'电弧功率 P = U × I = ')+U+' × '+I+' = '+(U*I).toFixed(0)+' W (J/s)</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Effective power = P × η = ':'有效功率 = P × η = ')+(U*I).toFixed(0)+' × '+eta+' = '+(U*I*eta).toFixed(1)+' W</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Welding speed v = ':'焊接速度 v = ')+v+' cm/min = '+(v/60).toFixed(3)+' cm/s</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Heat input E = (U·I·η·60)/v = ':'热输入 E = (U·I·η·60)/v = ')+'('+U+'×'+I+'×'+eta+'×60)/'+v+' = '+E_Jcm.toFixed(0)+' J/cm</div>';
+  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?'Heat input about ':'热输入约 ')+E_kJcm.toFixed(2)+' kJ/cm（'+E_kJmm.toFixed(3)+' kJ/mm），'+(en?'classified as ':'属')+(en?range.nameEn:range.name)+(en?', ':'，')+(en?range.descEn:range.desc)+(en?'.':'。')+'</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'焊接热输入结果', i18nText('tool.copy_ok'));
+  ToolBox.copyText(r?r.textContent:(en?'Welding heat input result':'焊接热输入结果'), i18nText('tool.copy_ok'));
 }
 calc();
 </script>

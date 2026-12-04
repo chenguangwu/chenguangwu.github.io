@@ -588,8 +588,14 @@ const CASES = [
 {
   "slug": "construction/ac-size-guide",
   "inputs": { "windows": "-1" },
-  "expect": ["窗户数量不能为负数"],
+  "expect": ["窗户数量须为不小于 0 的整数"],
   "ref": "新增校验：窗户数为负时报错；旧实现 parseInt||0 未拦截负值。默认 1 不命中。"
+},
+{
+  "slug": "construction/ac-size-guide",
+  "inputs": { "windows": "-0.5" },
+  "expect": ["窗户数量须为不小于 0 的整数"],
+  "ref": "负小数不能经 parseInt 截成 -0 后放行；必须按 Number 严格整数校验拦截。默认 1 不命中。"
 },
 {
   "slug": "construction/window-shading",

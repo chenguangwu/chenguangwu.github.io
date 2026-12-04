@@ -266,51 +266,56 @@
 </div>
 <script>
 let seasonings=[
-  {name:'生抽',amount:'2',unit:'汤匙'},
-  {name:'老抽',amount:'1',unit:'汤匙'},
-  {name:'料酒',amount:'1',unit:'汤匙'},
-  {name:'白糖',amount:'5',unit:'g'},
-  {name:'盐',amount:'3',unit:'g'},
-  {name:'醋',amount:'0.5',unit:'汤匙'}
+  {name:'生抽',nameEn:'Light soy sauce',amount:'2',unit:'汤匙'},
+  {name:'老抽',nameEn:'Dark soy sauce',amount:'1',unit:'汤匙'},
+  {name:'料酒',nameEn:'Cooking wine',amount:'1',unit:'汤匙'},
+  {name:'白糖',nameEn:'White sugar',amount:'5',unit:'g'},
+  {name:'盐',nameEn:'Salt',amount:'3',unit:'g'},
+  {name:'醋',nameEn:'Vinegar',amount:'0.5',unit:'汤匙'}
 ];
+var __unitEn={'汤匙':'tbsp','茶匙':'tsp','勺':'scoop','杯':'cup','个':'pcs'};
+function __uLabel(u){var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;return en?(__unitEn[u]||u):u;}
 
 function renderRows(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const list=document.getElementById('ingredientList');
   const __g1=seasonings.map((s,idx)=>`
     <div class="ingredient-row">
-      <div><label>${idx===0?'调料名称':''}</label><input type="text" value="${ToolBox.escHtml(s.name)}" oninput="updateIng(${idx},'name',this.value)"></div>
-      <div><label>${idx===0?'用量':''}</label><input type="number" value="${s.amount}" step="0.1" min="0" oninput="updateIng(${idx},'amount',this.value)" placeholder="如 ${s.amount}"></div>
-      <div><label>${idx===0?'单位':''}</label>
-        <select onchange="updateIng(${idx},'unit',this.value)" aria-label="单位">
-          ${['g','kg','ml','L','汤匙','茶匙','勺','杯','个'].map(u=>`<option value="${u}" ${s.unit===u?'selected':''}>${u}</option>`).join('')}
+      <div><label>${idx===0?(en?'Seasoning':'调料名称'):''}</label><input type="text" value="${ToolBox.escHtml(en?(s.nameEn||s.name):s.name)}" oninput="updateIng(${idx},'name',this.value)"></div>
+      <div><label>${idx===0?(en?'Amount':'用量'):''}</label><input type="number" value="${s.amount}" step="0.1" min="0" oninput="updateIng(${idx},'amount',this.value)" placeholder="如 ${s.amount}"></div>
+      <div><label>${idx===0?(en?'Unit':'单位'):''}</label>
+        <select onchange="updateIng(${idx},'unit',this.value)" aria-label="${en?'Unit':'单位'}">
+          ${['g','kg','ml','L','汤匙','茶匙','勺','杯','个'].map(u=>`<option value="${u}" ${s.unit===u?'selected':''}>${__uLabel(u)}</option>`).join('')}
         </select>
       </div>
-      <button type="button" class="del-btn" onclick="delRow(${idx})" aria-label="删除">✕</button>
+      <button type="button" class="del-btn" onclick="delRow(${idx})" aria-label="${en?'Remove':'删除'}">✕</button>
     </div>
   `).join('');list.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
-function updateIng(idx,key,val){seasonings[idx][key]=val;calc();}
-function addRow(){seasonings.push({name:'',amount:'0',unit:'g'});renderRows();calc();}
+function updateIng(idx,key,val){var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;if(key==='name'){if(en)seasonings[idx].nameEn=val;else seasonings[idx].name=val;}else seasonings[idx][key]=val;calc();}
+function addRow(){seasonings.push({name:'',nameEn:'',amount:'0',unit:'g'});renderRows();calc();}
 function delRow(idx){seasonings.splice(idx,1);renderRows();calc();}
 
 function calc(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 window._copyText='';
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['origServings','targetServings'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Please fill in the required inputs before calculating.':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
   function rv(id){var el=document.getElementById(id);var v=el?String(el.value==null?'':el.value).trim():'';return v===''?NaN:parseFloat(v);}
   const orig=rv('origServings'), target=rv('targetServings');
   const invalid=[];
-  if(!isFinite(orig)||orig<=0)invalid.push('原人数须为大于 0 的数值');
-  if(!isFinite(target)||target<=0)invalid.push('目标人数须为大于 0 的数值');
+  if(!isFinite(orig)||orig<=0)invalid.push(en?'Original servings must be a number greater than 0':'原人数须为大于 0 的数值');
+  if(!isFinite(target)||target<=0)invalid.push(en?'Target servings must be a number greater than 0':'目标人数须为大于 0 的数值');
   seasonings.forEach((x,i)=>{
     const raw=String(x.amount==null?'':x.amount).trim();
     const amt=raw===''?NaN:parseFloat(raw);
-    if(raw===''||!isFinite(amt)||amt<0)invalid.push('第'+(i+1)+'行「'+(x.name||'未命名')+'」原用量须为 ≥0 的数值');
+    const nm=en?(x.nameEn||x.name):x.name;
+    if(raw===''||!isFinite(amt)||amt<0)invalid.push((en?'Row ':'第')+(i+1)+(en?' "':'行「')+(nm||(en?'Untitled':'未命名'))+(en?'"':'」')+(en?' original amount must be a number ≥ 0':'原用量须为 ≥0 的数值'));
   });
   if(invalid.length){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠ 输入有误，未缩放：</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+invalid.map(x=>'<li>'+ToolBox.escHtml(x)+'</li>').join('')+'</ul>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">'+(en?'⚠ Invalid input; scaling stopped:':'⚠ 输入有误，未缩放：')+'</p><ul style="color:var(--danger);font-size:13px;line-height:1.8;">'+invalid.map(x=>'<li>'+ToolBox.escHtml(x)+'</li>').join('')+'</ul>';
     window._copyText='';return;
   }
   const ratio=target/orig;
@@ -323,47 +328,49 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
     return t;
   }
   let html=`<div class="result-box" style="text-align:center;">
-    <p style="font-size:14px;color:var(--text-muted);">缩放比例</p>
+    <p style="font-size:14px;color:var(--text-muted);">${en?'Scale factor':'缩放比例'}</p>
     <p style="font-size:36px;font-weight:700;color:var(--primary);">×${Number(ratio.toPrecision(4)).toString()}</p>
-    <p style="font-size:14px;">${orig} 人 → ${target} 人</p>
-    <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">下表为完整线性缩放结果；辛辣、盐糖减量建议未自动应用</p>
+    <p style="font-size:14px;">${orig} ${en?'servings':'人'} → ${target} ${en?'servings':'人'}</p>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${en?'The table shows the full linear scaling; reduction tips for spicy seasonings, salt and sugar are not applied automatically.':'下表为完整线性缩放结果；辛辣、盐糖减量建议未自动应用'}</p>
   </div>`;
 
-  html+=`<table style="margin-top:12px;"><thead><tr><th>调料</th><th>原用量</th><th>缩放后</th></tr></thead><tbody>`;
+  html+=`<table style="margin-top:12px;"><thead><tr><th>${en?'Seasoning':'调料'}</th><th>${en?'Original amount':'原用量'}</th><th>${en?'Scaled':'缩放后'}</th></tr></thead><tbody>`;
   seasonings.forEach(s=>{
     const origAmt=parseFloat(String(s.amount).trim());
     const scaledAmt=origAmt*ratio;
     const formatted=fmtScaled(scaledAmt);
-    html+=`<tr><td>${ToolBox.escHtml(s.name)||'未命名'}</td><td>${s.amount} ${s.unit}</td><td><span class="scaled-val">${formatted}</span> ${s.unit}</td></tr>`;
+    const disp=en?(s.nameEn||s.name):s.name;
+    html+=`<tr><td>${ToolBox.escHtml(disp)||(en?'Untitled':'未命名')}</td><td>${s.amount} ${__uLabel(s.unit)}</td><td><span class="scaled-val">${formatted}</span> ${__uLabel(s.unit)}</td></tr>`;
   });
   html+=`</tbody></table>`;
 
   if(ratio>3){
-    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">⚠️ 缩放比例较大（×${ratio.toFixed(1)}），辛辣调料（辣椒、花椒等）建议按 80% 缩放，避免过辣。盐和糖可先加 80% 再尝味调整。</div>`;
+    html+=`<div class="tip-box tip-warn" style="margin-top:12px;">${en?'⚠️ Large scale factor (×'+ratio.toFixed(1)+'); spicy seasonings (chili, Sichuan pepper, etc.) are best scaled at 80% to avoid over-spicing. Add salt and sugar at 80% first, then adjust after tasting.':'⚠️ 缩放比例较大（×'+ratio.toFixed(1)+'），辛辣调料（辣椒、花椒等）建议按 80% 缩放，避免过辣。盐和糖可先加 80% 再尝味调整。'}</div>`;
   }else if(ratio<0.5){
-    html+=`<div class="tip-box tip-info" style="margin-top:12px;">💡 缩小比例较多，少量调味料难以精确称量，建议使用茶匙/毫升等小单位。</div>`;
+    html+=`<div class="tip-box tip-info" style="margin-top:12px;">${en?'💡 Downscaling a lot; small seasonings are hard to weigh precisely, so use small units such as teaspoons or milliliters.':'💡 缩小比例较多，少量调味料难以精确称量，建议使用茶匙/毫升等小单位。'}</div>`;
   }else{
-    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 缩放比例适中，可直接按比例调整。</div>`;
+    html+=`<div class="tip-box tip-success" style="margin-top:12px;">${en?'✅ The scale factor is moderate; adjust proportionally directly.':'✅ 缩放比例适中，可直接按比例调整。'}</div>`;
   }
 
   html+=`<div class="tip-box tip-info" style="margin-top:8px;">
-    <strong>💡 缩放小贴士（仅建议，未自动应用）：</strong><br>
-    • 表中所有调料都按同一比例线性缩放，便于先看完整基准量<br>
-    • 盐、糖等固体调料大比例放大时，可先取表中的 80% 再尝味调整<br>
-    • 辛辣调料放大时按 70–80% 投放更稳，口味感知并非线性<br>
-    • 香料（八角、桂皮等）可先按 70% 投放；缩小比例时建议改用小单位复称
+    <strong>${en?'💡 Scaling tips (advice only, not applied automatically):':'💡 缩放小贴士（仅建议，未自动应用）：'}</strong><br>
+    ${en?'• All seasonings in the table are scaled linearly by the same factor, so you can see the full baseline amounts first<br>':'• 表中所有调料都按同一比例线性缩放，便于先看完整基准量<br>'}
+    ${en?'• When scaling up solid seasonings such as salt and sugar by a large factor, take 80% of the table amount first and adjust after tasting<br>':'• 盐、糖等固体调料大比例放大时，可先取表中的 80% 再尝味调整<br>'}
+    ${en?'• When scaling up spicy seasonings, 70–80% is safer; taste perception is not linear<br>':'• 辛辣调料放大时按 70–80% 投放更稳，口味感知并非线性<br>'}
+    ${en?'• Spices (star anise, cinnamon, etc.) can start at 70%; when downscaling, switch to small units to reweigh':'• 香料（八角、桂皮等）可先按 70% 投放；缩小比例时建议改用小单位复称'}
   </div>`;
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  let copyText=`调味料缩放 (${orig}人→${target}人, ×${Number(ratio.toPrecision(4)).toString()})\n`;
+  let copyText=`${en?'Seasoning scaling':'调味料缩放'} (${orig}${en?'':'人'}→${target}${en?'':'人'}, ×${Number(ratio.toPrecision(4)).toString()})\n`;
   seasonings.forEach(s=>{
     const origAmt=parseFloat(String(s.amount).trim());
     const scaledAmt=origAmt*ratio;
     const f=fmtScaled(scaledAmt);
-    copyText+=`${s.name}: ${s.amount}${s.unit} → ${f}${s.unit}\n`;
+    const disp=en?(s.nameEn||s.name):s.name;
+    copyText+=`${disp}: ${s.amount}${__uLabel(s.unit)} → ${f}${__uLabel(s.unit)}\n`;
   });
   window._copyText=copyText;
-  window._recipeRows=seasonings.map(function(s){var o=parseFloat(String(s.amount).trim());return [s.name||'未命名',String(s.amount),s.unit,fmtScaled(o*ratio),s.unit];});
+  window._recipeRows=seasonings.map(function(s){var o=parseFloat(String(s.amount).trim());var disp=en?(s.nameEn||s.name):s.name;return [disp||(en?'Untitled':'未命名'),String(s.amount),__uLabel(s.unit),fmtScaled(o*ratio),__uLabel(s.unit)];});
 }
 function copyResult(){if(window._copyText)ToolBox.copyText(window._copyText, i18nText('msg333'));}
 
@@ -547,9 +554,9 @@ function __seasoning_scalerExtras(){
 }
 function __seasoning_scalerExportDetail(){
     if(typeof TBKit==='undefined') return;
-    if(!window._recipeRows||!window._recipeRows.length){ToolBox.showToast('请先完成有效缩放再导出当前配方','warning');return;}
+    if(!window._recipeRows||!window._recipeRows.length){ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Complete a valid scaling before exporting the recipe.':'请先完成有效缩放再导出当前配方','warning');return;}
     var t=document.getElementById('seasoningDetailHidden');
-    if(!t){t=document.createElement('table');t.id='seasoningDetailHidden';t.style.display='none';t.innerHTML='<thead><tr><th>调料</th><th>原用量</th><th>单位</th><th>缩放后</th><th>缩放后单位</th></tr></thead><tbody></tbody>';document.body.appendChild(t);}
+    if(!t){t=document.createElement('table');t.id='seasoningDetailHidden';t.style.display='none';t.innerHTML='<thead><tr><th>'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Seasoning':'调料')+'</th><th>'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Original amount':'原用量')+'</th><th>'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Unit':'单位')+'</th><th>'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Scaled':'缩放后')+'</th><th>'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Scaled unit':'缩放后单位')+'</th></tr></thead><tbody></tbody>';document.body.appendChild(t);}
     var tb=t.querySelector('tbody');tb.innerHTML='';
     window._recipeRows.forEach(function(a){var tr=document.createElement('tr');a.forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});tb.appendChild(tr);});
     TBKit.util.exportTable('#seasoningDetailHidden','seasoning-scaler-recipe.csv');

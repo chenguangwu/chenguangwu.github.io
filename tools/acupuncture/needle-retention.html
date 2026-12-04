@@ -275,13 +275,24 @@ var DEF_FACTOR = {shi:1.1, xu:0.9, mix:1.0};
 var COLD_FACTOR = {0:1.0, 1:1.15};
 // 目的系数
 var PURP_FACTOR = {general:1.0, pain:1.1, calm:1.25};
+var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
+var __CAT_EN={
+  acute:{n:'Acute disease / exterior',d:'Colds, early acute pain; short retention, pathogen superficial'},
+  chronic:{n:'Chronic disease',d:'Chronic internal disorders; hold and regulate qi, longer retention'},
+  pain:{n:'Pain syndrome',d:'All types of pain; select points as pain points, retain for analgesia'},
+  paralysis:{n:'Flaccidity / stroke hemiplegia',d:'Limb paralysis; long retention to regulate qi and blood'},
+  mind:{n:'Spirit disorder',d:'Insomnia, depression, mania; long retention to calm the spirit'},
+  acuteSevere:{n:'Acute severe / intense pain',d:'Renal or biliary colic attacks; intermittent needle manipulation'},
+  skin:{n:'Skin disease / aesthetics',d:'Urticaria, acne, facial aesthetic conditioning'},
+  pediatric:{n:'Pediatric disease',d:'Pediatric conditions; no retention or shallow rapid withdrawal'}
+};
 
 var currentCat = 'chronic';
 
 function renderCats(){
   var html = '';
   CATEGORIES.forEach(function(c){
-    html += '<button type="button" class="cat-btn '+(c.key===currentCat?'active':'')+'" onclick="selectCat(\''+c.key+'\')">'+c.name+'</button>';
+    html += '<button type="button" class="cat-btn '+(c.key===currentCat?'active':'')+'" onclick="selectCat(\''+c.key+'\')">'+(__EN?__CAT_EN[c.key].n:c.name)+'</button>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('catGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('catGrid').innerHTML=__h0;
 }
@@ -310,51 +321,73 @@ function recommend(){
   var note = '';
   if(age==='child'){
     retain = time < 8 ? false : true;
-    note = '小儿一般浅刺疾出、不留针；如需留针应家长陪护并缩短时间。';
+    note = __EN?'Children are generally needled shallowly and withdrawn quickly without retention; if retention is used, a caregiver should attend and the time be shortened.':'小儿一般浅刺疾出、不留针；如需留针应家长陪护并缩短时间。';
   }
 
-  var html = '<p>病证：<strong>'+cat.name+'</strong> ｜ '+cat.desc+'</p>';
+  var html = '<p>'+(__EN?'Condition: ':'病证：')+'<strong>'+(__EN?__CAT_EN[cat.key].n:cat.name)+'</strong> ｜ '+(__EN?__CAT_EN[cat.key].d:cat.desc)+'</p>';
   html += '<div style="text-align:center;padding:12px 0;">';
   if(!retain){
-    html += '<div class="time-big" style="color:var(--warning);">不留针</div>';
-    html += '<div style="font-size:13px;color:var(--text-muted);">浅刺得气后即出针</div>';
+    html += '<div class="time-big" style="color:var(--warning);">'+(__EN?'No retention':'不留针')+'</div>';
+    html += '<div style="font-size:13px;color:var(--text-muted);">'+(__EN?'Withdraw after shallow insertion and deqi':'浅刺得气后即出针')+'</div>';
   }else{
     html += '<div class="time-big">'+time+'</div>';
-    html += '<div style="font-size:13px;color:var(--text-muted);">分钟（建议留针）</div>';
-    html += '<div style="font-size:13px;color:var(--text-muted);margin-top:4px;">范围 '+minT+' ~ '+maxT+' 分钟</div>';
+    html += '<div style="font-size:13px;color:var(--text-muted);">'+(__EN?'min (recommended retention)':'分钟（建议留针）')+'</div>';
+    html += '<div style="font-size:13px;color:var(--text-muted);margin-top:4px;">'+(__EN?'Range '+minT+' ~ '+maxT+' min':'范围 '+minT+' ~ '+maxT+' 分钟')+'</div>';
   }
   html += '</div>';
 
   html += '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+cat.base+'</div><div class="lbl">基础留针(分)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+AGE_FACTOR[age].toFixed(1)+'</div><div class="lbl">年龄系数</div></div>';
-  html += '<div class="stat-card"><div class="val">'+factor.toFixed(2)+'</div><div class="lbl">综合系数</div></div>';
+  html += '<div class="stat-card"><div class="val">'+cat.base+'</div><div class="lbl">'+(__EN?'Baseline retention (min)':'基础留针(分)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+AGE_FACTOR[age].toFixed(1)+'</div><div class="lbl">'+(__EN?'Age factor':'年龄系数')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+factor.toFixed(2)+'</div><div class="lbl">'+(__EN?'Composite coefficient':'综合系数')+'</div></div>';
   html += '</div>';
 
   html += '<div class="tip-box tip-info" style="margin-top:12px;">';
-  html += '<strong>留针要点：</strong>'+getAdvice(cat, age, def, cold, purp, time);
+  html += '<strong>'+(__EN?'Retention points: ':'留针要点：')+'</strong>'+getAdvice(cat, age, def, cold, purp, time);
   if(note) html += '<br>· '+note;
   html += '</div>';
 
   // 行针频次建议
   html += '<div class="result-box" style="margin-top:12px;">';
-  html += '<p><strong>留针期间行针建议：</strong></p>';
-  if(cat.key==='acuteSevere'){
-    html += '<p>· 剧痛者每 5-10 分钟行针一次，以泻法为主，痛止后即可出针。</p>';
-  }else if(cat.key==='mind'){
-    html += '<p>· 安神类留针期间行针 1-2 次，手法轻柔，以平补平泻为主。</p>';
-  }else if(cat.key==='paralysis'){
-    html += '<p>· 偏瘫患者可配合电针，留针期间行针 2-3 次，鼓励患肢活动。</p>';
+  html += '<p><strong>'+(__EN?'Needle manipulation during retention: ':'留针期间行针建议：')+'</strong></p>';
+  if(__EN){
+    if(cat.key==='acuteSevere'){
+      html += '<p>· For intense pain, manipulate every 5–10 min, mainly reduction; withdraw once pain stops.</p>';
+    }else if(cat.key==='mind'){
+      html += '<p>· For spirit-calming cases, manipulate 1–2 times during retention, gently, with even reinforcement-reduction.</p>';
+    }else if(cat.key==='paralysis'){
+      html += '<p>· Hemiplegia may combine electro-acupuncture; manipulate 2–3 times during retention and encourage movement of the affected limb.</p>';
+    }else{
+      html += '<p>· Generally manipulate 1–2 times during retention, 1–2 min each, to maintain needle sensation.</p>';
+    }
+    if(def==='xu'){ html += '<p>· In deficiency, manipulate little; use reinforcing gentle stimulation to hold qi and avoid over-reducing qi.</p>'; }
   }else{
-    html += '<p>· 一般留针期间行针 1-2 次，每次 1-2 分钟，保持针感。</p>';
+    if(cat.key==='acuteSevere'){
+      html += '<p>· 剧痛者每 5-10 分钟行针一次，以泻法为主，痛止后即可出针。</p>';
+    }else if(cat.key==='mind'){
+      html += '<p>· 安神类留针期间行针 1-2 次，手法轻柔，以平补平泻为主。</p>';
+    }else if(cat.key==='paralysis'){
+      html += '<p>· 偏瘫患者可配合电针，留针期间行针 2-3 次，鼓励患肢活动。</p>';
+    }else{
+      html += '<p>· 一般留针期间行针 1-2 次，每次 1-2 分钟，保持针感。</p>';
+    }
+    if(def==='xu'){ html += '<p>· 虚证宜少行针，以补法轻刺激守气为主，避免过度泻气。</p>'; }
   }
-  if(def==='xu'){ html += '<p>· 虚证宜少行针，以补法轻刺激守气为主，避免过度泻气。</p>'; }
   html += '</div>';
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }
 
 function getAdvice(cat, age, def, cold, purp, time){
+  if(__EN){
+    var a='· '+__CAT_EN[cat.key].n+' baseline retention '+cat.base+' min; ';
+    a+='after composite adjustment about '+time+' min.';
+    if(cold==='1') a += ' Cold syndrome / winter: retention may be extended somewhat to warm and unblock yang.';
+    if(purp==='calm') a += ' Spirit-calming sedation favors longer retention and gentle stimulation.';
+    if(purp==='pain') a += ' Analgesia calls for stronger stimulation and somewhat longer retention.';
+    if(def==='xu') a += ' Deficiency should not be retained long with strong reduction.';
+    return a;
+  }
   var a = '· '+cat.name+'基础留针 '+cat.base+' 分钟；';
   a += '综合调整后约 '+time+' 分钟。';
   if(cold==='1') a += ' 寒证/冬季可适当延长留针以温通阳气。';
@@ -365,13 +398,15 @@ function getAdvice(cat, age, def, cold, purp, time){
 }
 
 function renderRef(){
-  var html = '<table><thead><tr><th>病证类别</th><th>基础留针</th><th>要点</th></tr></thead><tbody>';
+  var html = __EN
+    ? '<table><thead><tr><th>Condition</th><th>Baseline retention</th><th>Notes</th></tr></thead><tbody>'
+    : '<table><thead><tr><th>病证类别</th><th>基础留针</th><th>要点</th></tr></thead><tbody>';
   CATEGORIES.forEach(function(c){
-    html += '<tr><td>'+c.name+'</td><td><strong>'+c.base+'分钟</strong></td><td style="font-size:12px;color:var(--text-muted);">'+c.desc+'</td></tr>';
+    html += '<tr><td>'+(__EN?__CAT_EN[c.key].n:c.name)+'</td><td><strong>'+c.base+(__EN?' min':'分钟')+'</strong></td><td style="font-size:12px;color:var(--text-muted);">'+(__EN?__CAT_EN[c.key].d:c.desc)+'</td></tr>';
   });
   html += '</tbody></table>';
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
-  html += '<strong>留针原则：</strong>①《灵枢》"刺实者，留针去之；刺虚者，留针养之"；②留针以得气为前提，气不至者先催气；③留针期间应间断行针以保持针感；④注意患者体位舒适，防止晕针。';
+  html += '<strong>'+(__EN?'Retention principles: ':'留针原则：')+'</strong>'+(__EN?'① Lingshu: "needling excess, retain then withdraw; needling deficiency, retain to nourish"; ② retention presupposes deqi; where qi has not arrived, first promote qi; ③ during retention, manipulate intermittently to maintain needle sensation; ④ keep the patient comfortable and prevent needle syncope.':'①《灵枢》"刺实者，留针去之；刺虚者，留针养之"；②留针以得气为前提，气不至者先催气；③留针期间应间断行针以保持针感；④注意患者体位舒适，防止晕针。');
   html += '</div>';
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('refBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('refBox').innerHTML=__h2;
 }
@@ -389,7 +424,7 @@ function copyResult(){
     ToolBox.copyText(en?'Pediatric case: shallow insertion, withdraw immediately after deqi; no needle retention. Do not use a numeric retention time.':'小儿病证：浅刺得气后即出针，不留针；不生成数值留针时间。', i18nText('msg515'));
     return;
   }
-  ToolBox.copyText(cat.name+' 推荐留针：'+time+'分钟（范围'+Math.round(time*0.7)+'~'+Math.round(time*1.3)+'分）', i18nText('msg515'));
+  ToolBox.copyText(__EN?(__CAT_EN[cat.key].n+' recommended retention: '+time+' min (range '+Math.round(time*0.7)+'~'+Math.round(time*1.3)+' min)'):(cat.name+' 推荐留针：'+time+'分钟（范围'+Math.round(time*0.7)+'~'+Math.round(time*1.3)+'分）'), i18nText('msg515'));
 }
 
 renderCats();

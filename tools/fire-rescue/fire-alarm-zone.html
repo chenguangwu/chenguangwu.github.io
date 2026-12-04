@@ -279,6 +279,7 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   function raw(id){var e=document.getElementById(id);return e?String(e.value).trim():'';}
   var floorsRaw=raw('floors'), floorAreaRaw=raw('floorArea'), fireZonesRaw=raw('fireZones'), heightRaw=raw('height');
   var btype=+document.getElementById('btype').value;
@@ -288,17 +289,17 @@ function calc(){
 
   var missing=(btype!==3&&floorsRaw==='')||floorAreaRaw===''||fireZonesRaw===''||heightRaw==='';
   if(missing||isNaN(floorArea)||isNaN(fireZones)||isNaN(height)||(btype!==3&&isNaN(floors))){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">请完整填写层数、面积、防火分区数与房间净高。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Please fill in the number of floors, area, fire compartments and clear ceiling height.':'请完整填写层数、面积、防火分区数与房间净高。')+'</p>';
     return;
   }
   if(!Number.isInteger(fireZones)||fireZones<1||!(floorArea>0)||!(height>0)||(btype!==3&&(!Number.isInteger(floors)||floors<1))){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">层数与防火分区数需为正整数，面积与净高需为大于 0 的数值。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);font-size:13px;">'+(en?'Floor count and fire compartment count must be positive integers; area and height must be greater than 0.':'层数与防火分区数需为正整数，面积与净高需为大于 0 的数值。')+'</p>';
     return;
   }
 
   // 探测器保护面积（根据类型和高度）
   var protArea;
-  var detNames=['点型感烟','点型感温','线型光束感烟','吸气式感烟'];
+  var detNames=en?['Point smoke','Point heat','Linear beam smoke','Aspirating smoke']:['点型感烟','点型感温','线型光束感烟','吸气式感烟'];
   if(detector===1){
     protArea=height<=6?80:height<=12?60:0; // 感烟
     if(height>12)protArea=0;
@@ -315,8 +316,7 @@ function calc(){
   var effFloors=(btype===3)?1:floors;
   var btypeNote='';
   if(btype===3){
-    var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
-    btypeNote='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(__en?'Single-storey large space is treated as one storey: alarm zones = fire compartments, and the floor count does not add to the building area or detector totals.':'单层大空间按单层计：报警区域数 = 防火分区数，楼层数不参与建筑面积与探测器累计。')+'</p>';
+    btypeNote='<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(en?'Single-storey large space is treated as one storey: alarm zones = fire compartments, and the floor count does not add to the building area or detector totals.':'单层大空间按单层计：报警区域数 = 防火分区数，楼层数不参与建筑面积与探测器累计。')+'</p>';
   }
 
   // 报警区域数：每个防火分区一个报警区域
@@ -341,40 +341,40 @@ function calc(){
   }
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+alarmZones+'</div><div class="lbl">报警区域总数</div></div>';
-  html+='<div class="stat-card"><div class="val">'+totalDetectZones+'</div><div class="lbl">探测区域总数</div></div>';
+  html+='<div class="stat-card"><div class="val">'+alarmZones+'</div><div class="lbl">'+(en?'Total alarm zones':'报警区域总数')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+totalDetectZones+'</div><div class="lbl">'+(en?'Total detection zones':'探测区域总数')+'</div></div>';
   if(totalDetectors>0){
-    html+='<div class="stat-card"><div class="val">'+totalDetectors+'</div><div class="lbl">探测器总数</div></div>';
+    html+='<div class="stat-card"><div class="val">'+totalDetectors+'</div><div class="lbl">'+(en?'Total detectors':'探测器总数')+'</div></div>';
   }
-  html+='<div class="stat-card"><div class="val">'+(effFloors*floorArea).toFixed(0)+'</div><div class="lbl">建筑总面积(m²)</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(effFloors*floorArea).toFixed(0)+'</div><div class="lbl">'+(en?'Total building area (m²)':'建筑总面积(m²)')+'</div></div>';
   html+='</div>';
   html+=btypeNote;
-  html+='<div class="tip-box tip-warn" style="margin-top:8px;font-size:13px;">探测器数量为按面积均分的粗估：未建模房间隔墙、梁柱遮挡与探测区域实际形状；每区不超过 500 m² 仍需按现场分隔校核，不能直接作为施工配置数量。</div>';
+  html+='<div class="tip-box tip-warn" style="margin-top:8px;font-size:13px;">'+(en?'Detector count is a rough estimate split by area: room partitions, beam/column obstruction and actual zone shape are not modeled; each zone must not exceed 500 m² and should be checked against site divisions, so this cannot be used directly as the installation configuration count.':'探测器数量为按面积均分的粗估：未建模房间隔墙、梁柱遮挡与探测区域实际形状；每区不超过 500 m² 仍需按现场分隔校核，不能直接作为施工配置数量。')+'</div>';
 
   // 分区方案表
   var rows=[];
   for(var f=1;f<=Math.min(effFloors,6);f++){
     var startZone=(f-1)*fireZones+1;
     var endZone=f*fireZones;
-    rows.push([f+'层', startZone+'~'+endZone, detectZonesPerFloor, totalDetectors>0?perFloorDetectors:'-']);
+    rows.push([(en?'Floor ':'')+f+(en?'':'层'), startZone+'~'+endZone, detectZonesPerFloor, totalDetectors>0?perFloorDetectors:'-']);
   }
   if(effFloors>6)rows.push(['...','...','...','...']);
-  html+='<h3 style="margin:12px 0 8px;">分区方案</h3>';
-  html+=ToolBox.createTable(['楼层','报警区域','探测区域数','探测器数'],rows);
+  html+='<h3 style="margin:12px 0 8px;">'+(en?'Zoning scheme':'分区方案')+'</h3>';
+  html+=ToolBox.createTable(en?['Floor','Alarm zones','Detection zones','Detectors']:['楼层','报警区域','探测区域数','探测器数'],rows);
 
   if(protArea===0){
-    html+='<div class="tip-box tip-error">当前房间高度超出'+detNames[detector-1]+'的有效探测高度范围，请更换探测器类型！</div>';
+    html+='<div class="tip-box tip-error">'+(en?'The current ceiling height is beyond the effective detection range of '+detNames[detector-1]+'; please change the detector type!':'当前房间高度超出'+detNames[detector-1]+'的有效探测高度范围，请更换探测器类型！')+'</div>';
   }else{
-    html+='<div class="tip-box tip-success">建议使用 '+detNames[detector-1]+'，单只保护面积约 '+protArea+'m²，满足该建筑高度要求。</div>';
+    html+='<div class="tip-box tip-success">'+(en?'Recommended: '+detNames[detector-1]+', each unit protects about '+protArea+' m², suitable for this building height.':'建议使用 '+detNames[detector-1]+'，单只保护面积约 '+protArea+'m²，满足该建筑高度要求。')+'</div>';
   }
 
-  html+='<div class="info-box"><strong>分区要点：</strong><br>';
-  html+='• '+(['高层建筑','多层建筑','单层大空间','地下建筑'])[btype-1]+'，共 '+effFloors+' 层'+(btype===3?'（单层大空间按 1 层计）':'')+'<br>';
-  html+='• 每层 '+fireZones+' 个防火分区 → 每层 '+fireZones+' 个报警区域<br>';
-  html+='• 每层探测区域：'+detectZonesPerFloor+' 个（按500m²上限划分）<br>';
+  html+='<div class="info-box"><strong>'+(en?'Zone highlights:':'分区要点：')+'</strong><br>';
+  html+='• '+(en?['High-rise building','Multi-storey building','Single-storey large space','Underground building']:['高层建筑','多层建筑','单层大空间','地下建筑'])[btype-1]+(en?', total ':'，共 ')+effFloors+(en?' storeys':' 层')+(btype===3?(en?' (single-storey large space counted as 1 storey)':'（单层大空间按 1 层计）'):'')+'<br>';
+  html+='• '+(en?'Per floor: '+fireZones+' fire compartments → '+fireZones+' alarm zones':'每层 '+fireZones+' 个防火分区 → 每层 '+fireZones+' 个报警区域')+'<br>';
+  html+='• '+(en?'Detection zones per floor: '+detectZonesPerFloor+' (split at the 500 m² limit)':'每层探测区域：'+detectZonesPerFloor+' 个（按500m²上限划分）')+'<br>';
   if(totalDetectors>0){
-    html+='• 每个探测区域约需 '+detectorsPerZone+' 只探测器<br>';
-    html+='• 总探测器数：约 '+totalDetectors+' 只';
+    html+='• '+(en?'About '+detectorsPerZone+' detectors per detection zone':'每个探测区域约需 '+detectorsPerZone+' 只探测器')+'<br>';
+    html+='• '+(en?'Total detectors: about '+totalDetectors:'总探测器数：约 '+totalDetectors)+(en?'':' 只');
   }
   html+='</div>';
 

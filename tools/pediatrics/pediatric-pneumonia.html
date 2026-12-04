@@ -283,15 +283,19 @@ var signs=[
 })();
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // PEDCLR：核心测量值留空时不得给出分级/风险结论
 window.__EMR_SUM=null;
 window.__EMR_NOTE=null;
 var __rb0=document.getElementById('resultRefBar'); if(__rb0) __rb0.innerHTML='';
 var __pdReq=['age','rr','spo2'];
-if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写月龄、呼吸频率与血氧</p>';return;}
+if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter age, respiratory rate and oxygen saturation':'⚠ 请填写月龄、呼吸频率与血氧')+'</p>';return;}
   var age=parseFloat(document.getElementById('age').value)||0;
   var rr=parseFloat(document.getElementById('rr').value)||0;
   var spo2=parseFloat(document.getElementById('spo2').value)||100;
+
+  var signEn={'胸凹陷(下胸壁内陷)':'Chest indrawing (lower wall recession)','鼻翼扇动':'Nasal flaring','中心性紫绀':'Central cyanosis','呻吟':'Grunting','拒食/喂养困难':'Poor feeding/feeding difficulty','嗜睡/意识改变':'Lethargy/altered consciousness','抽搐':'Convulsion','肺部湿啰音':'Crackles','体温≥38.5°C或<35°C':'Temp ≥38.5°C or <35°C','呼吸暂停':'Apnoea'};
+  var tr=function(name){return en?(signEn[name]||name):name;};
 
   var checkedSigns=[];
   signs.forEach(function(s){
@@ -319,83 +323,88 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   var veryLowO2=spo2<85;
 
   // 分级
-  var grade,gradeColor,advice,hospitalize;
+  var grade,gradeColor,advice,adviceEn,hospitalize,hospitalizeEn;
   if(severeSigns.length>0||veryLowO2){
     grade='极重症肺炎';
     gradeColor='#B91C1C';
     advice='极重症肺炎，需立即急诊处理，收入ICU，静脉抗生素+氧疗+呼吸支持。';
-    hospitalize='急诊住院';
+    adviceEn='Very severe pneumonia: emergency management, ICU admission, IV antibiotics, oxygen and respiratory support.';
+    hospitalize='急诊住院';hospitalizeEn='Emergency admission';
   }else if(modSigns.length>0||lowO2){
     grade='重症肺炎';
     gradeColor='#B91C1C';
     advice='重症肺炎，需住院治疗，静脉抗生素，氧疗维持SpO2≥92%。';
-    hospitalize='住院治疗';
+    adviceEn='Severe pneumonia: admit for IV antibiotics and oxygen to keep SpO2 at or above 92%.';
+    hospitalize='住院治疗';hospitalizeEn='Admission';
   }else if(isTachypnea){
     grade='肺炎';
     gradeColor='#92400E';
     advice='肺炎，呼吸增快但无重症体征，可在门诊口服抗生素治疗，密切随访48-72小时。';
-    hospitalize='门诊治疗(若<2月或病情进展需住院)';
+    adviceEn='Pneumonia with tachypnoea but no severe signs: outpatient oral antibiotics with review in 48-72 hours.';
+    hospitalize='门诊治疗(若<2月或病情进展需住院)';hospitalizeEn='Outpatient (admit if <2 mo or worsening)';
   }else{
     grade='无肺炎/轻度上呼吸道感染';
     gradeColor='#065F46';
     advice='无呼吸增快及重症体征，考虑上呼吸道感染，可居家观察，对症处理。';
-    hospitalize='居家观察';
+    adviceEn='No tachypnoea and no severe signs; manage as upper respiratory infection at home.';
+    hospitalize='居家观察';hospitalizeEn='Home observation';
   }
+  var gradeMap={'极重症肺炎':en?'Very severe pneumonia':'极重症肺炎','重症肺炎':en?'Severe pneumonia':'重症肺炎','肺炎':en?'Pneumonia':'肺炎','无肺炎/轻度上呼吸道感染':en?'No pneumonia / mild URI':'无肺炎/轻度上呼吸道感染'};
 
   var html='<div style="text-align:center;padding:20px;border-radius:12px;margin:12px 0;background:'+gradeColor+'1a;border:1px solid '+gradeColor+'66;">';
-  html+='<div style="font-size:24px;font-weight:700;color:'+gradeColor+';">'+grade+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">处置建议：'+hospitalize+'</div>';
+  html+='<div style="font-size:24px;font-weight:700;color:'+gradeColor+';">'+gradeMap[grade]+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Disposition: ':'处置建议：')+hospitalizeEn+'</div>';
   html+='</div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(isTachypnea?'#B91C1C':'#065F46')+';">'+rr+'</div><div class="lbl">呼吸频率(阈值≥'+tachypneaThreshold+')</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(lowO2?'#B91C1C':'#065F46')+';">'+spo2+'%</div><div class="lbl">血氧饱和度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+age+'月</div><div class="lbl">年龄</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(checkedSigns.length>0?'#92400E':'#065F46')+';">'+checkedSigns.length+'</div><div class="lbl">异常体征数</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(isTachypnea?'#B91C1C':'#065F46')+';">'+rr+'</div><div class="lbl">'+(en?'Respiratory rate (threshold ≥':'呼吸频率(阈值≥')+tachypneaThreshold+(en?')':'）')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(lowO2?'#B91C1C':'#065F46')+';">'+spo2+'%</div><div class="lbl">'+(en?'Oxygen saturation':'血氧饱和度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+age+(en?' mo':'月')+'</div><div class="lbl">'+(en?'Age':'年龄')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(checkedSigns.length>0?'#92400E':'#065F46')+';">'+checkedSigns.length+'</div><div class="lbl">'+(en?'Abnormal signs':'异常体征数')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评估详情</h4><ul>';
-  html+='<li>呼吸增快判定：'+(isTachypnea?'是(RR='+rr+'≥'+tachypneaThreshold+')':'否(RR='+rr+'<'+tachypneaThreshold+')')+'</li>';
-  html+='<li>低氧血症：'+(lowO2?'是(SpO2='+spo2+'%<90%)':'否(SpO2='+spo2+'%≥90%)')+'</li>';
-  html+='<li>重症体征：'+(modSigns.length>0?modSigns.join('、'):'无')+'</li>';
-  html+='<li>极重症体征：'+(severeSigns.length>0?severeSigns.join('、'):'无')+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Assessment details':'评估详情')+'</h4><ul>';
+  html+='<li>'+(en?'Tachypnoea: ':'呼吸增快判定：')+(isTachypnea?(en?'Yes (RR='+rr+' ≥ '+tachypneaThreshold+')':'是(RR='+rr+'≥'+tachypneaThreshold+')'):(en?'No (RR='+rr+' < '+tachypneaThreshold+')':'否(RR='+rr+'<'+tachypneaThreshold+')'))+'</li>';
+  html+='<li>'+(en?'Hypoxaemia: ':'低氧血症：')+(lowO2?(en?'Yes (SpO2='+spo2+'% < 90%)':'是(SpO2='+spo2+'%<90%)'):(en?'No (SpO2='+spo2+'% ≥ 90%)':'否(SpO2='+spo2+'%≥90%)'))+'</li>';
+  html+='<li>'+(en?'Severe signs: ':'重症体征：')+(modSigns.length>0?modSigns.map(tr).join(en?', ':'、'):(en?'none':'无'))+'</li>';
+  html+='<li>'+(en?'Very severe signs: ':'极重症体征：')+(severeSigns.length>0?severeSigns.map(tr).join(en?', ':'、'):(en?'none':'无'))+'</li>';
   if(checkedSigns.length>0){
-    html+='<li>其他体征：'+checkedSigns.filter(function(s){return modSigns.indexOf(s)<0&&severeSigns.indexOf(s)<0;}).join('、')+'</li>';
+    html+='<li>'+(en?'Other signs: ':'其他体征：')+checkedSigns.filter(function(s){return modSigns.indexOf(s)<0&&severeSigns.indexOf(s)<0;}).map(tr).join(en?', ':'、')+'</li>';
   }
   html+='</ul></div>';
 
   // 治疗建议
-  html+='<div class="ref-card"><h4>治疗方案参考</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Treatment reference':'治疗方案参考')+'</h4><ul>';
   if(grade==='无肺炎/轻度上呼吸道感染'){
-    html+='<li>对症处理：退热、补液、休息</li>';
-    html+='<li>观察48-72小时，若加重复诊</li>';
+    html+='<li>'+(en?'Symptomatic: fever control, fluids, rest':'对症处理：退热、补液、休息')+'</li>';
+    html+='<li>'+(en?'Observe 48–72 hours; return if worsening':'观察48-72小时，若加重复诊')+'</li>';
   }else if(grade==='肺炎'){
-    html+='<li>口服阿莫西林 40-50mg/kg/日，分2-3次，5-7天</li>';
-    html+='<li>对症：退热、补液、保持气道通畅</li>';
-    html+='<li>48-72小时复诊评估疗效</li>';
+    html+='<li>'+(en?'Oral amoxicillin 40–50 mg/kg/day, split 2–3 doses, 5–7 days':'口服阿莫西林 40-50mg/kg/日，分2-3次，5-7天')+'</li>';
+    html+='<li>'+(en?'Symptomatic: fever control, fluids, keep airway clear':'对症：退热、补液、保持气道通畅')+'</li>';
+    html+='<li>'+(en?'Review response at 48–72 hours':'48-72小时复诊评估疗效')+'</li>';
   }else if(grade==='重症肺炎'){
-    html+='<li>住院，静脉抗生素：阿莫西林克拉维酸/头孢曲松</li>';
-    html+='<li>氧疗：鼻导管/面罩，维持SpO2≥92%</li>';
-    html+='<li>补液维持，监测呼吸/心率/SpO2</li>';
-    html+='<li>必要时胸片、血培养、CRP</li>';
+    html+='<li>'+(en?'Admit, IV antibiotics: amoxicillin-clavulanate/ceftriaxone':'住院，静脉抗生素：阿莫西林克拉维酸/头孢曲松')+'</li>';
+    html+='<li>'+(en?'Oxygen: nasal cannula/mask, keep SpO2 ≥92%':'氧疗：鼻导管/面罩，维持SpO2≥92%')+'</li>';
+    html+='<li>'+(en?'Maintain fluids, monitor respiration/heart rate/SpO2':'补液维持，监测呼吸/心率/SpO2')+'</li>';
+    html+='<li>'+(en?'Chest X-ray, blood culture, CRP if indicated':'必要时胸片、血培养、CRP')+'</li>';
   }else{
-    html+='<li>急诊，收入ICU/PICU</li>';
-    html+='<li>静脉抗生素：头孢曲松±万古霉素(覆盖MRSA)</li>';
-    html+='<li>氧疗：维持SpO2≥92%，必要时NCPAP/机械通气</li>';
-    html+='<li>维持循环，纠正酸碱失衡</li>';
-    html+='<li>排查并发症：脓胸、脓气胸、ARDS、败血症</li>';
+    html+='<li>'+(en?'Emergency, admit to ICU/PICU':'急诊，收入ICU/PICU')+'</li>';
+    html+='<li>'+(en?'IV antibiotics: ceftriaxone ± vancomycin (cover MRSA)':'静脉抗生素：头孢曲松±万古霉素(覆盖MRSA)')+'</li>';
+    html+='<li>'+(en?'Oxygen: keep SpO2 ≥92%, NCPAP/mechanical ventilation if needed':'氧疗：维持SpO2≥92%，必要时NCPAP/机械通气')+'</li>';
+    html+='<li>'+(en?'Maintain circulation, correct acid-base imbalance':'维持循环，纠正酸碱失衡')+'</li>';
+    html+='<li>'+(en?'Rule out complications: empyema, pyopneumothorax, ARDS, sepsis':'排查并发症：脓胸、脓气胸、ARDS、败血症')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+gradeColor+';color:'+gradeColor+';background:'+gradeColor+'1a;"><strong>'+grade+'</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+gradeColor+';color:'+gradeColor+';background:'+gradeColor+'1a;"><strong>'+gradeMap[grade]+'</strong><br>'+(en?adviceEn:advice)+'</div>';
 
   // 就医指征
-  var redFlags=[];
-  if(age<2&&isTachypnea)redFlags.push('<2月龄肺炎建议住院');
-  if(spo2<90)redFlags.push('低氧血症需氧疗');
-  if(checkedSigns.indexOf('抽搐')>=0)redFlags.push('伴抽搐需排查脑炎');
+  var redFlags=[],redFlagsEn=[];
+  if(age<2&&isTachypnea){redFlags.push('<2月龄肺炎建议住院');redFlagsEn.push('Infants <2 mo with pneumonia should be admitted');}
+  if(spo2<90){redFlags.push('低氧血症需氧疗');redFlagsEn.push('Hypoxia needs oxygen');}
+  if(checkedSigns.indexOf('抽搐')>=0){redFlags.push('伴抽搐需排查脑炎');redFlagsEn.push('Convulsion: rule out encephalitis');}
   if(redFlags.length>0){
-    html+='<div class="tip-box tip-error"><strong>红色预警</strong><br>'+redFlags.join('；')+'。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Red flags':'红色预警')+'</strong><br>'+(en?redFlagsEn.join('; '):redFlags.join('；'))+'。</div>';
   }
 
   window.__EMR_SUM={age:age,rr:rr,spo2:spo2,thr:tachypneaThreshold,tach:isTachypnea,grade:grade,hosp:hospitalize,ns:severeSigns.length,nm:modSigns.length,nsign:checkedSigns.length,adv:advice};

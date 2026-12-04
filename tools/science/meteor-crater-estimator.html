@@ -336,6 +336,10 @@ function __tbInputGuard(_ids,_labels){
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
   var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __isEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var __TPL_EN='Please fill in "%s" before calculating.';
+  var __TPL2_EN="<p style=\"color:var(--danger)\">⚠ \"%s\" is the denominator of this calculation and cannot be 0.</p>";
+  var __LAB_EN={"meteorDiameter":"Meteoroid diameter (m)","meteorVelocity":"Impact velocity (km/s)","impactAngle":"Impact angle (°)","targetDensity":"Target density (kg/m³)"};
   var _vals=[],_firstBad=-1;
   var _REQ=['meteorDiameter', 'meteorVelocity', 'impactAngle', 'targetDensity'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -353,7 +357,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_firstBad>=0){
     var _bad=_firstBad;
     var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
-    var __msg=__TPL.replace('%s',_lbl);
+    var __msg=(__isEn?__TPL_EN:__TPL).replace('%s',__isEn?(__LAB_EN[_ids[_bad]]||_lbl):_lbl);
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
     return __msg;
@@ -367,7 +371,7 @@ function __tbInputGuardCore(_ids,_labels){
     if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
     if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
       if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
-      return __TPL2.replace('%s',__D[_ids[_d]]);
+      return (__isEn?__TPL2_EN:__TPL2).replace('%s',__D[_ids[_d]]);
     }
   }
   // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
@@ -377,7 +381,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __isEn?"<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required; otherwise the result is meaningless.</p>":"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -421,6 +425,7 @@ function __meteorResetDensity(){
 }
 
 function calc(){
+    const __en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     var __ig=__tbInputGuard(['meteorDiameter', 'meteorVelocity', 'impactAngle', 'targetDensity'],["陨石直径 (m)", "撞击速度 (km/s)", "撞击角度 (度)", "地表密度 (kg/m³)"]);if(__ig){__meteorClearOutputs();const __g0=__ig;ToolBox.setResult("result",(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
 const diameter = parseFloat(document.getElementById('meteorDiameter').value); // m
   const velocity = parseFloat(document.getElementById('meteorVelocity').value); // km/s
@@ -431,12 +436,12 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
 
   if(!isFinite(angle) || angle < 5 || angle > 90){
     __meteorClearOutputs();
-    ToolBox.setResult('result', '<p style="color:var(--danger);">撞击角度必须是 5° 到 90° 之间的有限数值（相对水平面）；小于 5° 的掠射与大于 90° 的角度不在本模型适用范围内。</p>');
+    ToolBox.setResult('result', __en?'<p style="color:var(--danger);">The impact angle must be a finite value between 5° and 90° (relative to the horizontal); grazing angles below 5° and angles above 90° are outside this model\'s range.</p>':'<p style="color:var(--danger);">撞击角度必须是 5° 到 90° 之间的有限数值（相对水平面）；小于 5° 的掠射与大于 90° 的角度不在本模型适用范围内。</p>');
     return;
   }
   if(!isFinite(diameter) || !isFinite(velocity) || !isFinite(density) || !isFinite(targetDensity) || diameter <= 0 || velocity <= 0 || density <= 0 || targetDensity <= 0){
     __meteorClearOutputs();
-    ToolBox.setResult('result', '<p style="color:var(--danger);">请输入有效的陨石参数：直径、速度、陨石密度与地表密度均须为正值</p>');
+    ToolBox.setResult('result', __en?'<p style="color:var(--danger);">Enter valid meteoroid parameters: diameter, velocity, meteoroid density and target density must all be positive.</p>':'<p style="color:var(--danger);">请输入有效的陨石参数：直径、速度、陨石密度与地表密度均须为正值</p>');
     return;
   }
 
@@ -520,10 +525,10 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
   };
 
   const fmtTNT = (t) => {
-    if(t >= 1e9) return (t/1e9).toFixed(2) + ' 十亿吨 (Gt)';
-    if(t >= 1e6) return (t/1e6).toFixed(2) + ' 百万吨 (Mt)';
-    if(t >= 1e3) return (t/1e3).toFixed(2) + ' 千吨 (kt)';
-    return t.toFixed(2) + ' 吨';
+    if(t >= 1e9) return (t/1e9).toFixed(2) + (__en?' Gt':' 十亿吨 (Gt)');
+    if(t >= 1e6) return (t/1e6).toFixed(2) + (__en?' Mt':' 百万吨 (Mt)');
+    if(t >= 1e3) return (t/1e3).toFixed(2) + (__en?' kt':' 千吨 (kt)');
+    return t.toFixed(2) + (__en?' t':' 吨');
   };
 
   const fmtDist = (d) => {
@@ -534,103 +539,104 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
   // 危险等级判断
   let dangerLevel, dangerColor, dangerDesc;
   if(tntMegatons >= 10000){
-    dangerLevel = '全球灾难级';
+    dangerLevel = __en?'Global catastrophe':'全球灾难级';
     dangerColor = '#7C3AED';
-    dangerDesc = '可能导致全球性气候灾难，类似希克苏鲁伯撞击';
+    dangerDesc = __en?'Could trigger a global climate catastrophe, comparable to the Chicxulub impact':'可能导致全球性气候灾难，类似希克苏鲁伯撞击';
   } else if(tntMegatons >= 1000){
-    dangerLevel = '大陆级灾难';
+    dangerLevel = __en?'Continental-scale disaster':'大陆级灾难';
     dangerColor = '#8B0000';
-    dangerDesc = '大陆范围破坏，可能引发气候异常';
+    dangerDesc = __en?'Continental-scale damage with possible climate disruption':'大陆范围破坏，可能引发气候异常';
   } else if(tntMegatons >= 10){
-    dangerLevel = '国家级灾难';
+    dangerLevel = __en?'National-scale disaster':'国家级灾难';
     dangerColor = '#B91C1C';
-    dangerDesc = '可摧毁整个国家或地区';
+    dangerDesc = __en?'Could destroy an entire country or region':'可摧毁整个国家或地区';
   } else if(tntMegatons >= 1){
-    dangerLevel = '区域级灾难';
+    dangerLevel = __en?'Regional disaster':'区域级灾难';
     dangerColor = '#92400E';
-    dangerDesc = '大面积区域破坏，类似通古斯事件';
+    dangerDesc = __en?'Large-area regional damage, similar to the Tunguska event':'大面积区域破坏，类似通古斯事件';
   } else if(tntKilotons >= 10){
-    dangerLevel = '城市级灾难';
+    dangerLevel = __en?'City-level disaster':'城市级灾难';
     dangerColor = '#065F46';
-    dangerDesc = '可摧毁一座城市';
+    dangerDesc = __en?'Could destroy a city':'可摧毁一座城市';
   } else {
-    dangerLevel = '局部破坏';
+    dangerLevel = __en?'Localized damage':'局部破坏';
     dangerColor = '#1D4ED8';
-    dangerDesc = '局部区域影响';
+    dangerDesc = __en?'Localized regional impact':'局部区域影响';
   }
 
-  const targetName = targetType === 'sedimentary' ? '沉积岩' : targetType === 'crystalline' ? '结晶岩' : targetType === 'water' ? '水面/海洋' : '冰川/冰盖';
+  const targetName = targetType === 'sedimentary' ? (__en?'Sedimentary rock':'沉积岩') : targetType === 'crystalline' ? (__en?'Crystalline rock':'结晶岩') : targetType === 'water' ? (__en?'Water/ocean':'水面/海洋') : (__en?'Glacier/ice sheet':'冰川/冰盖');
   const __oceanic = targetType === 'water' || targetType === 'ice';
+  const __ratioTxt = hiroshimaRatio < 1 ? hiroshimaRatio.toFixed(3) + (__en?'×':' 倍') : hiroshimaRatio.toLocaleString('zh-CN', {maximumFractionDigits:0}) + (__en?'×':' 倍');
   const __oceanicResult = `
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmtTNT(tntTons).split(' ')[0]}</div><div class="label">TNT当量 (${fmtTNT(tntTons).split(' ').slice(1).join(' ')})</div></div>
-      <div class="data-card"><div class="num">${targetName}</div><div class="label">目标类型（仅能量估算）</div></div>
-      <div class="data-card"><div class="num" style="color:#B45309;">不适用</div><div class="label">坑径/破坏范围</div></div>
+      <div class="data-card"><div class="num">${fmtTNT(tntTons).split(' ')[0]}</div><div class="label">${__en?'TNT equivalent ('+fmtTNT(tntTons).split(' ').slice(1).join(' ')+')':'TNT当量 ('+fmtTNT(tntTons).split(' ').slice(1).join(' ')+')'}</div></div>
+      <div class="data-card"><div class="num">${targetName}</div><div class="label">${__en?'Target type (energy estimate only)':'目标类型（仅能量估算）'}</div></div>
+      <div class="data-card"><div class="num" style="color:#B45309;">${__en?'N/A':'不适用'}</div><div class="label">${__en?'Crater/damage extent':'坑径/破坏范围'}</div></div>
     </div>
-    <div style="margin-top:16px;"><h3>⚡ 能量参数</h3>
-      <p><strong>陨石质量：</strong>${formatMass(mass)}</p>
-      <p><strong>动能：</strong>${fmtEnergy(energy)}</p>
-      <p><strong>TNT当量：</strong>${fmtTNT(tntTons)}</p>
-      <p><strong>广岛原子弹当量：</strong>${hiroshimaRatio < 1 ? hiroshimaRatio.toFixed(3) + ' 倍' : hiroshimaRatio.toLocaleString('zh-CN', {maximumFractionDigits:0}) + ' 倍'}</p>
+    <div style="margin-top:16px;"><h3>⚡ ${__en?'Energy parameters':'能量参数'}</h3>
+      <p><strong>${__en?'Meteoroid mass:':'陨石质量：'}</strong>${formatMass(mass)}</p>
+      <p><strong>${__en?'Kinetic energy:':'动能：'}</strong>${fmtEnergy(energy)}</p>
+      <p><strong>${__en?'TNT equivalent:':'TNT当量：'}</strong>${fmtTNT(tntTons)}</p>
+      <p><strong>${__en?'Equivalent Hiroshima bombs:':'广岛原子弹当量：'}</strong>${__ratioTxt}</p>
     </div>
-    <div class="tip-box tip-warn" style="margin-top:12px;"><strong>模型不适用：</strong>当前目标是${targetName}。本页只有固体靶体的 CMM 坑径标度律与地表空爆经验半径，没有水下/冰盖撞击、水体空腔、海啸、冰层崩解、空爆高度、大气进入烧蚀与地形参数，因此不输出坑径、火球半径、烧伤区或建筑破坏范围，也不给伤亡/灾害等级结论；仅保留动能当量用于量级参考。</div>
-    <div class="tip-box tip-warn" style="margin-top:8px;"><strong>通用边界：</strong>能量按 ½mv² 估算，未计大气进入烧蚀、碎裂与能量耦合差异；任何结果都不构成实际灾害预测。</div>
+    <div class="tip-box tip-warn" style="margin-top:12px;"><strong>${__en?'Model not applicable:':'模型不适用：'}</strong>${__en?'The current target is '+targetName+'. This page only provides the CMM crater scaling law for solid targets and empirical airburst radii; it has no underwater/ice-sheet impact, water cavity, tsunami, ice breakup, burst altitude, atmospheric entry ablation or terrain parameters, so it outputs no crater diameter, fireball radius, burn zone or building-damage extent, and no casualty or hazard-level conclusion; only the kinetic-energy equivalent is retained for order-of-magnitude reference.':'当前目标是'+targetName+'。本页只有固体靶体的 CMM 坑径标度律与地表空爆经验半径，没有水下/冰盖撞击、水体空腔、海啸、冰层崩解、空爆高度、大气进入烧蚀与地形参数，因此不输出坑径、火球半径、烧伤区或建筑破坏范围，也不给伤亡/灾害等级结论；仅保留动能当量用于量级参考。'}</div>
+    <div class="tip-box tip-warn" style="margin-top:8px;"><strong>${__en?'General limits:':'通用边界：'}</strong>${__en?'Energy is estimated as ½mv², without accounting for entry ablation, fragmentation or energy-coupling differences; no result constitutes an actual disaster prediction.':'能量按 ½mv² 估算，未计大气进入烧蚀、碎裂与能量耦合差异；任何结果都不构成实际灾害预测。'}</div>
   `;
   const __landResult=`
     <div class="data-grid">
       <div class="data-card">
         <div class="num">${fmtTNT(tntTons).split(' ')[0]}</div>
-        <div class="label">TNT当量 (${fmtTNT(tntTons).split(' ').slice(1).join(' ')})</div>
+        <div class="label">${__en?'TNT equivalent ('+fmtTNT(tntTons).split(' ').slice(1).join(' ')+')':'TNT当量 ('+fmtTNT(tntTons).split(' ').slice(1).join(' ')+')'}</div>
       </div>
       <div class="data-card">
         <div class="num">${craterDiameter >= 1000 ? (craterDiameter/1000).toFixed(2) + ' km' : craterDiameter.toFixed(1) + ' m'}</div>
-        <div class="label">撞击坑直径</div>
+        <div class="label">${__en?'Crater diameter':'撞击坑直径'}</div>
       </div>
       <div class="data-card">
         <div class="num">${craterDepth >= 1000 ? (craterDepth/1000).toFixed(2) + ' km' : craterDepth.toFixed(1) + ' m'}</div>
-        <div class="label">撞击坑深度</div>
+        <div class="label">${__en?'Crater depth':'撞击坑深度'}</div>
       </div>
       <div class="data-card">
         <div class="num" style="color:${dangerColor};">${dangerLevel}</div>
-        <div class="label">危险等级</div>
+        <div class="label">${__en?'Hazard level':'危险等级'}</div>
       </div>
     </div>
 
     <div style="margin-top:16px;">
-      <h3>⚡ 能量参数</h3>
-      <p><strong>陨石质量：</strong>${formatMass(mass)}</p>
-      <p><strong>动能：</strong>${fmtEnergy(energy)}</p>
-      <p><strong>TNT当量：</strong>${fmtTNT(tntTons)}</p>
-      <p><strong>广岛原子弹当量：</strong>${hiroshimaRatio < 1 ? hiroshimaRatio.toFixed(3) + ' 倍' : hiroshimaRatio.toLocaleString('zh-CN', {maximumFractionDigits:0}) + ' 倍'}</p>
+      <h3>⚡ ${__en?'Energy parameters':'能量参数'}</h3>
+      <p><strong>${__en?'Meteoroid mass:':'陨石质量：'}</strong>${formatMass(mass)}</p>
+      <p><strong>${__en?'Kinetic energy:':'动能：'}</strong>${fmtEnergy(energy)}</p>
+      <p><strong>${__en?'TNT equivalent:':'TNT当量：'}</strong>${fmtTNT(tntTons)}</p>
+      <p><strong>${__en?'Equivalent Hiroshima bombs:':'广岛原子弹当量：'}</strong>${__ratioTxt}</p>
     </div>
 
     <div style="margin-top:12px;">
-      <h3>💥 破坏范围</h3>
-      <p><strong>火球半径：</strong>${fmtDist(fireballRadius)}</p>
-      <p><strong>热辐射烧伤区：</strong>${fmtDist(burnRadius)}（三度烧伤范围）</p>
-      <p><strong>严重破坏区：</strong>${fmtDist(severeRadius*1000)}（混凝土建筑倒塌）</p>
-      <p><strong>中度破坏区：</strong>${fmtDist(moderateRadius*1000)}（玻璃破碎、轻质建筑损坏）</p>
-      <p><strong>轻微影响区：</strong>${fmtDist(lightRadius*1000)}（有感震动、轻微损坏）</p>
+      <h3>💥 ${__en?'Damage extent':'破坏范围'}</h3>
+      <p><strong>${__en?'Fireball radius:':'火球半径：'}</strong>${fmtDist(fireballRadius)}</p>
+      <p><strong>${__en?'Thermal radiation burn zone:':'热辐射烧伤区：'}</strong>${fmtDist(burnRadius)}${__en?' (third-degree burn range)':'（三度烧伤范围）'}</p>
+      <p><strong>${__en?'Severe damage zone:':'严重破坏区：'}</strong>${fmtDist(severeRadius*1000)}${__en?' (concrete buildings collapse)':'（混凝土建筑倒塌）'}</p>
+      <p><strong>${__en?'Moderate damage zone:':'中度破坏区：'}</strong>${fmtDist(moderateRadius*1000)}${__en?' (glass breakage, light-structure damage)':'（玻璃破碎、轻质建筑损坏）'}</p>
+      <p><strong>${__en?'Light impact zone:':'轻微影响区：'}</strong>${fmtDist(lightRadius*1000)}${__en?' (felt vibration, minor damage)':'（有感震动、轻微损坏）'}</p>
     </div>
 
     <div style="margin-top:12px;">
-      <h3>🌊 其他影响</h3>
-      <p><strong>估算地震震级：</strong>${magnitude.toFixed(1)} 级</p>
-      <p><strong>撞击角度修正：</strong>${(angleFactor).toFixed(3)}（入射角 ${angle}°）</p>
-      <p><strong>目标地表：</strong>${targetType === 'sedimentary' ? '沉积岩' : targetType === 'crystalline' ? '结晶岩' : targetType === 'water' ? '水面/海洋' : '冰川/冰盖'} (${targetDensity} kg/m³)</p>
+      <h3>🌊 ${__en?'Other effects':'其他影响'}</h3>
+      <p><strong>${__en?'Estimated earthquake magnitude:':'估算地震震级：'}</strong>${magnitude.toFixed(1)}${__en?' Mw':' 级'}</p>
+      <p><strong>${__en?'Impact angle correction:':'撞击角度修正：'}</strong>${(angleFactor).toFixed(3)}（${__en?'incidence angle':'入射角'} ${angle}°）</p>
+      <p><strong>${__en?'Target surface:':'目标地表：'}</strong>${targetName} (${targetDensity} kg/m³)</p>
     </div>
 
     <div class="tip-box tip-warn" style="margin-top:12px;">
-      <strong>危险等级说明：</strong>${dangerDesc}
+      <strong>${__en?'Hazard level note:':'危险等级说明：'}</strong>${dangerDesc}
     </div>
-    <div class="tip-box tip-warn" style="margin-top:8px;"><strong>模型边界：</strong>本页按地表撞击处理，假定靶体均匀、地形平坦、无大气进入烧蚀/碎裂/空爆高度参数；破坏半径为经验公式数量级示意，未考虑建筑脆弱性、地形遮挡与人员分布，不作灾害或伤亡预测。</div>
+    <div class="tip-box tip-warn" style="margin-top:8px;"><strong>${__en?'Model limits:':'模型边界：'}</strong>${__en?'This page treats the event as a surface impact, assuming a uniform target and flat terrain, with no entry ablation, fragmentation or burst-altitude parameters; damage radii are order-of-magnitude empirical estimates that do not account for building vulnerability, terrain shielding or population distribution, and are not a disaster or casualty prediction.':'本页按地表撞击处理，假定靶体均匀、地形平坦、无大气进入烧蚀/碎裂/空爆高度参数；破坏半径为经验公式数量级示意，未考虑建筑脆弱性、地形遮挡与人员分布，不作灾害或伤亡预测。'}</div>
   `;
   const __g1=__oceanic?__oceanicResult:__landResult;
-  if((typeof __g1==='number'&&!isFinite(__g1))||/Infinity|NaN/.test(String(__g1))){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result',__g1);}
+  if((typeof __g1==='number'&&!isFinite(__g1))||/Infinity|NaN/.test(String(__g1))){ToolBox.setResult('result',__en?'<p style="color:var(--danger)">⚠ The result contains an invalid value; please check that the inputs are valid positive numbers.</p>':'<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>');}else{ToolBox.setResult('result',__g1);}
 
   // 绘制破坏范围图：海洋/冰盖目标不适用本页固体靶体模型，不绘图
   if(__oceanic){
-    document.getElementById('damageChart').innerHTML='<p style="color:var(--text-muted);font-size:13px;">当前目标为水面/海洋或冰盖：本页不提供水下/冰盖撞击坑、空腔、海啸或空爆模型，因此不绘制坑径与破坏范围；仅保留上方动能当量。</p>';
+    document.getElementById('damageChart').innerHTML=__en?'<p style="color:var(--text-muted);font-size:13px;">The target is water/ocean or an ice sheet: this page provides no underwater/ice-sheet crater, cavity, tsunami or airburst model, so no crater or damage extent is drawn; only the kinetic-energy equivalent above is retained.</p>':'<p style="color:var(--text-muted);font-size:13px;">当前目标为水面/海洋或冰盖：本页不提供水下/冰盖撞击坑、空腔、海啸或空爆模型，因此不绘制坑径与破坏范围；仅保留上方动能当量。</p>';
   } else {
     drawDamageChart({
       fireball: fireballRadius,
@@ -646,8 +652,9 @@ const diameter = parseFloat(document.getElementById('meteorDiameter').value); //
 function formatMass(m){
   if(m >= 1e12) return (m/1e12).toFixed(2) + x1e12Text() + ' kg';
   // 1e6 kg = 1 千吨，1e9 kg = 1 百万吨；旧标签整体少一个数量级。
-  if(m >= 1e9) return (m/1e9).toFixed(2) + ' x 10&#8313; kg (百万吨)';
-  if(m >= 1e6) return (m/1e6).toFixed(2) + ' x 10&#8310; kg (千吨)';
+  var __mEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(m >= 1e9) return (m/1e9).toFixed(2) + ' x 10&#8313; kg ('+(__mEn?'Mt':'百万吨')+')';
+  if(m >= 1e6) return (m/1e6).toFixed(2) + ' x 10&#8310; kg ('+(__mEn?'kt':'千吨')+')';
   if(m >= 1e3) return (m/1e3).toFixed(2) + ' x 10&#179; kg';
   return m.toFixed(2) + ' kg';
 }
@@ -691,14 +698,15 @@ function presetBarringer(){
 
 function drawDamageChart(ranges){
   const container = document.getElementById('damageChart');
+  const __enD=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   // 使用对数尺度显示各范围
   const layers = [
-    { name: '撞击坑', radius: ranges.crater, color: 'rgba(60,60,60,0.8)', text: '撞击坑' },
-    { name: '火球区', radius: ranges.fireball, color: 'rgba(255,107,53,0.7)', text: '火球' },
-    { name: '烧伤区', radius: ranges.burn, color: 'rgba(245,158,11,0.5)', text: '热辐射烧伤' },
-    { name: '严重破坏', radius: ranges.severe, color: 'rgba(239,68,68,0.4)', text: '严重破坏' },
-    { name: '中度破坏', radius: ranges.moderate, color: 'rgba(245,158,11,0.25)', text: '中度破坏' },
-    { name: '轻微影响', radius: ranges.light, color: 'rgba(59,130,246,0.15)', text: '轻微影响' }
+    { name: __enD?'Crater':'撞击坑', radius: ranges.crater, color: 'rgba(60,60,60,0.8)', text: __enD?'Crater':'撞击坑' },
+    { name: __enD?'Fireball':'火球区', radius: ranges.fireball, color: 'rgba(255,107,53,0.7)', text: __enD?'Fireball':'火球' },
+    { name: __enD?'Burn zone':'烧伤区', radius: ranges.burn, color: 'rgba(245,158,11,0.5)', text: __enD?'Thermal burn':'热辐射烧伤' },
+    { name: __enD?'Severe damage':'严重破坏', radius: ranges.severe, color: 'rgba(239,68,68,0.4)', text: __enD?'Severe':'严重破坏' },
+    { name: __enD?'Moderate damage':'中度破坏', radius: ranges.moderate, color: 'rgba(245,158,11,0.25)', text: __enD?'Moderate':'中度破坏' },
+    { name: __enD?'Light impact':'轻微影响', radius: ranges.light, color: 'rgba(59,130,246,0.15)', text: __enD?'Light':'轻微影响' }
   ];
 
   // 计算最大半径用于缩放
@@ -732,7 +740,7 @@ function drawDamageChart(ranges){
 
   // 中心点
   svg += `<circle cx="${center}" cy="${center}" r="3" fill="#000"/>`;
-  svg += `<text x="${center}" y="${center+15}" font-size="10" fill="var(--text)" text-anchor="middle">撞击点</text>`;
+  svg += `<text x="${center}" y="${center+15}" font-size="10" fill="var(--text)" text-anchor="middle">${__enD?'Impact point':'撞击点'}</text>`;
 
   svg += '</svg>';
 
@@ -747,7 +755,7 @@ function drawDamageChart(ranges){
       </div>
     </div>`;
   });
-  legend += '<p style="font-size:11px;color:var(--text-muted);margin-top:8px;">示意图采用对数比例显示，实际范围差异巨大</p>';
+  legend += '<p style="font-size:11px;color:var(--text-muted);margin-top:8px;">'+(__enD?'The diagram uses a logarithmic scale; actual ranges differ by orders of magnitude.':'示意图采用对数比例显示，实际范围差异巨大')+'</p>';
   legend += '</div>';
 
   const __g1=svg + legend;container.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

@@ -217,9 +217,10 @@
 </div>
 <script>
 // species factor multiplier on base doses
-const SP={carp:{name:'四大家鱼',f:1.0},tilapia:{name:'罗非鱼',f:0.8},catfish:{name:'鲶/鮰',f:1.2},mandarin:{name:'鳜鱼',f:1.1}};
+const SP={carp:{name:'四大家鱼',nameEn:'Four major Chinese carps',f:1.0},tilapia:{name:'罗非鱼',nameEn:'Tilapia',f:0.8},catfish:{name:'鲶/鮰',nameEn:'Catfish/channel catfish',f:1.2},mandarin:{name:'鳜鱼',nameEn:'Mandarin fish',f:1.1}};
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const sp=SP[document.getElementById('species').value];
   const proto=document.getElementById('protocol').value;
   const w=+document.getElementById('weight').value;
@@ -227,7 +228,7 @@ function calc(){
   const T=+document.getElementById('temp').value;
   if([w,n,T].some(isNaN)||w<=0||n<=0||T<=0||T>40){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：体重与尾数须 &gt;0，水温须 &gt;0 且 ≤40℃；留空或越界时不计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: body weight and count must be >0; water temp >0 and ≤40 °C; blank or out of range cannot be computed.':'请检查输入：体重与尾数须 &gt;0，水温须 &gt;0 且 ≤40℃；留空或越界时不计算。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -245,7 +246,7 @@ function calc(){
   const firstPct=0.15,secondPct=0.85;
   // 效应时间(第二针后): 约 18-0.3*T 小时，限制 8-20
   const effect=Math.max(8,Math.min(20,18-0.3*T));
-  let detailRows='<tr><th>药物</th><th>单尾剂量</th><th>总量</th><th>第一针(15%)</th><th>第二针(85%)</th></tr>';
+  let detailRows='<tr><th>'+(en?'Drug':'药物')+'</th><th>'+(en?'Per-fish dose':'单尾剂量')+'</th><th>'+(en?'Total':'总量')+'</th><th>'+(en?'First injection (15%)':'第一针(15%)')+'</th><th>'+(en?'Second injection (85%)':'第二针(85%)')+'</th></tr>';
   let detailText=[];
   drugs.forEach(d=>{
     const perFish=d.dosePerKg*w;
@@ -253,32 +254,39 @@ function calc(){
     const first=total*firstPct;
     const second=total*secondPct;
     detailRows+=`<tr><td>${d.name}</td><td>${perFish.toFixed(1)} ${d.unit}</td><td>${total.toFixed(0)} ${d.unit}</td><td>${first.toFixed(1)} ${d.unit}</td><td>${second.toFixed(1)} ${d.unit}</td></tr>`;
-    detailText.push(`${d.name}:单尾${perFish.toFixed(1)}${d.unit} 总${total.toFixed(0)}${d.unit}`);
+    detailText.push(en?`${d.name}: per-fish ${perFish.toFixed(1)}${d.unit} total ${total.toFixed(0)}${d.unit}`:`${d.name}:单尾${perFish.toFixed(1)}${d.unit} 总${total.toFixed(0)}${d.unit}`);
   });
   const interval=10; // 两针间隔
   // 雄鱼
-  const maleDoses=drugs.map(d=>`${d.name} ${(d.dosePerKg*w*0.5).toFixed(1)}${d.unit}`).join('、');
-  lastResult=`人工催产激素配比
+  const maleDoses=drugs.map(d=>`${d.name} ${(d.dosePerKg*w*0.5).toFixed(1)}${d.unit}`).join(en?', ':'、');
+  lastResult=(en?`Artificial spawning hormone ratio
+====================
+Species: ${sp.nameEn}  Protocol: ${document.getElementById('protocol').value}
+Female: ${n} fish × ${w} kg = ${totalW} kg  Temp: ${T} °C
+${detailText.join('  ')}
+Split: first injection 15%, second 85%, interval ${interval} h
+Effect time after second injection: about ${effect.toFixed(1)} h
+Male dose halved: ${maleDoses}`:`人工催产激素配比
 ====================
 鱼种：${sp.name}  方案：${document.getElementById('protocol').value}
 雌鱼：${n}尾×${w}kg = ${totalW}kg  水温：${T}℃
 ${detailText.join('  ')}
 分针：第一针15%，第二针85%，间隔${interval}h
 第二针后效应时间：约${effect.toFixed(1)}h
-雄鱼剂量减半：${maleDoses}`;
+雄鱼剂量减半：${maleDoses}`);
   const __g1=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${totalW}</div><div class="lbl">雌鱼总重(kg)</div></div>
-      <div class="stat-card"><div class="val">${interval}h</div><div class="lbl">两针间隔</div></div>
-      <div class="stat-card"><div class="val">${effect.toFixed(1)}h</div><div class="lbl">效应时间</div></div>
-      <div class="stat-card"><div class="val">${drugs.length}</div><div class="lbl">药物种类</div></div>
+      <div class="stat-card"><div class="val">${totalW}</div><div class="lbl">${en?'Female total weight (kg)':'雌鱼总重(kg)'}</div></div>
+      <div class="stat-card"><div class="val">${interval}h</div><div class="lbl">${en?'Injection interval':'两针间隔'}</div></div>
+      <div class="stat-card"><div class="val">${effect.toFixed(1)}h</div><div class="lbl">${en?'Effect time':'效应时间'}</div></div>
+      <div class="stat-card"><div class="val">${drugs.length}</div><div class="lbl">${en?'Drug types':'药物种类'}</div></div>
     </div>
-    <h3 style="margin-top:14px;">雌鱼剂量明细</h3>
+    <h3 style="margin-top:14px;">${en?'Female dose details':'雌鱼剂量明细'}</h3>
     <table>${detailRows}</table>
-    <div class="step-line">第一针 15%、第二针 85%，两针间隔 ${interval} 小时</div>
-    <div class="step-line">第二针后约 <strong>${effect.toFixed(1)} 小时</strong>产卵（水温越高越快）</div>
-    <div class="step-line">雄鱼剂量减半：${maleDoses}</div>
-    <div class="tip-box tip-warn">注意：实际剂量需结合亲鱼性腺成熟度与品种调整，雄鱼在雌鱼第二针时注射。</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'First injection 15%, second 85%, two-injection interval ':'第一针 15%、第二针 85%，两针间隔 '}${interval}${en?' hours':' 小时'}</div>
+    <div class="step-line">${en?'Spawns about <strong>':'第二针后约 <strong>'}${effect.toFixed(1)}${en?' hours':' 小时'}</strong>${en?' after second injection (higher temp = faster)':'产卵（水温越高越快）'}</div>
+    <div class="step-line">${en?'Male dose halved:':'雄鱼剂量减半：'}${maleDoses}</div>
+    <div class="tip-box tip-warn">${en?'Note: actual dose must be adjusted by broodstock gonad maturity and species; males injected at the female\'s second injection.':'注意：实际剂量需结合亲鱼性腺成熟度与品种调整，雄鱼在雌鱼第二针时注射。'}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

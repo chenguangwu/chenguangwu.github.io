@@ -340,6 +340,7 @@
 </div>
 <script>
 function calc(){
+  var en=__emrEn();
   var amp = document.getElementById('amp').value;
   var cv = document.getElementById('cv').value;
   var dlat = document.getElementById('dlat').value;
@@ -353,103 +354,104 @@ function calc(){
   var unselected = [amp, cv, dlat, fwave, block, samp, emgSpont, emgMup, emgRecruit].filter(function(v){ return !v; }).length;
   if(unselected > 0){
     var waitHtml = '<div class="diag-box">';
-    waitHtml += '<div style="font-size:20px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">待检查：还有 ' + unselected + ' 项未选择</div>';
-    waitHtml += '<div style="font-size:13px;color:var(--text-light);">请逐项选择 NCS/EMG 检查结果后点击「分析定位」。未完成检查前不输出诊断、建议与门诊记录。</div>';
+    waitHtml += '<div style="font-size:20px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">'+(en?'Pending: '+unselected+' item(s) not selected yet':'待检查：还有 ' + unselected + ' 项未选择')+'</div>';
+    waitHtml += '<div style="font-size:13px;color:var(--text-light);">'+(en?'Please select each NCS/EMG result, then click "Analyze". Diagnosis, advice and clinic note are not produced until the workup is complete.':'请逐项选择 NCS/EMG 检查结果后点击「分析定位」。未完成检查前不输出诊断、建议与门诊记录。')+'</div>';
     waitHtml += '</div>';
     document.getElementById('result').innerHTML = waitHtml;
     return;
   }
 
-  var diagnosis = '';
+  var diagnosisZh = '', diagnosisEn = '';
   var color = '#FF6B35';
-  var features = [];
-  var dd = [];
+  var featuresZh = [], featuresEn = [], ddZh = [], ddEn = [];
 
   if(emgMup === 'myopathic' || emgRecruit === 'early'){
-    diagnosis = '肌源性病变';
+    diagnosisZh = '肌源性病变'; diagnosisEn = 'Myopathic process';
     color = '#7C3AED';
-    features.push('MUP时限缩短/波幅降低（肌源性改变）');
-    if(emgRecruit === 'early') features.push('早期募集（病理干扰相）');
-    if(emgSpont === 'fibrillation') features.push('可见纤颤电位（肌膜不稳定）');
-    dd.push('肌营养不良');
-    dd.push('炎症性肌病（多发性肌炎/皮肌炎）');
-    dd.push('代谢性肌病');
+    featuresZh.push('MUP时限缩短/波幅降低（肌源性改变）'); featuresEn.push('Shortened MUP duration / reduced amplitude (myopathic)');
+    if(emgRecruit === 'early'){ featuresZh.push('早期募集（病理干扰相）'); featuresEn.push('Early recruitment (pathologic interference pattern)'); }
+    if(emgSpont === 'fibrillation'){ featuresZh.push('可见纤颤电位（肌膜不稳定）'); featuresEn.push('Fibrillation potentials present (muscle membrane instability)'); }
+    ddZh.push('肌营养不良'); ddEn.push('Muscular dystrophy');
+    ddZh.push('炎症性肌病（多发性肌炎/皮肌炎）'); ddEn.push('Inflammatory myopathy (polymyositis/dermatomyositis)');
+    ddZh.push('代谢性肌病'); ddEn.push('Metabolic myopathy');
   } else if(emgSpont === 'fasciculation' && emgMup === 'neurogenic' && amp !== 'decreased' && cv === 'normal'){
-    diagnosis = '前角细胞病变';
+    diagnosisZh = '前角细胞病变'; diagnosisEn = 'Anterior horn cell disease';
     color = '#B91C1C';
-    features.push('束颤电位（前角细胞病变特征）');
-    features.push('MUP神经源性改变（大MUP）');
-    if(emgRecruit === 'reduced') features.push('募集减少（单纯相）');
-    features.push('感觉SNAP通常正常（感觉通路不受累）');
-    dd.push('肌萎缩侧索硬化(ALS)');
-    dd.push('脊髓性肌萎缩(SMA)');
-    dd.push('脊髓灰质炎后遗症');
+    featuresZh.push('束颤电位（前角细胞病变特征）'); featuresEn.push('Fasciculation potentials (feature of anterior horn cell disease)');
+    featuresZh.push('MUP神经源性改变（大MUP）'); featuresEn.push('Neurogenic MUP changes (large MUPs)');
+    if(emgRecruit === 'reduced'){ featuresZh.push('募集减少（单纯相）'); featuresEn.push('Reduced recruitment (simple pattern)'); }
+    featuresZh.push('感觉SNAP通常正常（感觉通路不受累）'); featuresEn.push('Sensory SNAP usually normal (sensory pathway spared)');
+    ddZh.push('肌萎缩侧索硬化(ALS)'); ddEn.push('Amyotrophic lateral sclerosis (ALS)');
+    ddZh.push('脊髓性肌萎缩(SMA)'); ddEn.push('Spinal muscular atrophy (SMA)');
+    ddZh.push('脊髓灰质炎后遗症'); ddEn.push('Post-polio syndrome');
   } else if(block === 'present' && cv === 'slowed'){
-    diagnosis = '节段性脱髓鞘伴传导阻滞';
+    diagnosisZh = '节段性脱髓鞘伴传导阻滞'; diagnosisEn = 'Segmental demyelination with conduction block';
     color = '#1D4ED8';
-    features.push('传导阻滞/时间离散增加（脱髓鞘特征）');
-    features.push('传导速度明显减慢');
-    if(dlat === 'prolonged') features.push('远端潜伏期延长');
-    if(fwave === 'prolonged') features.push('F波异常');
-    dd.push('慢性炎症性脱髓鞘性多发性神经根神经病(CIDP)');
-    dd.push('多灶性运动神经病(MMN)');
-    dd.push('GBS（恢复期/变异型）');
+    featuresZh.push('传导阻滞/时间离散增加（脱髓鞘特征）'); featuresEn.push('Conduction block/increased temporal dispersion (demyelinating feature)');
+    featuresZh.push('传导速度明显减慢'); featuresEn.push('Markedly slowed conduction velocity');
+    if(dlat === 'prolonged'){ featuresZh.push('远端潜伏期延长'); featuresEn.push('Prolonged distal latency'); }
+    if(fwave === 'prolonged'){ featuresZh.push('F波异常'); featuresEn.push('Abnormal F waves'); }
+    ddZh.push('慢性炎症性脱髓鞘性多发性神经根神经病(CIDP)'); ddEn.push('Chronic inflammatory demyelinating polyradiculoneuropathy (CIDP)');
+    ddZh.push('多灶性运动神经病(MMN)'); ddEn.push('Multifocal motor neuropathy (MMN)');
+    ddZh.push('GBS（恢复期/变异型）'); ddEn.push('GBS (recovery/variant)');
   } else if(cv === 'slowed' && (dlat === 'prolonged' || fwave === 'prolonged') && block === 'none'){
-    diagnosis = '均匀性脱髓鞘病变';
+    diagnosisZh = '均匀性脱髓鞘病变'; diagnosisEn = 'Uniform demyelinating neuropathy';
     color = '#1D4ED8';
-    features.push('传导速度明显减慢（＜80%正常值）');
-    if(dlat === 'prolonged') features.push('远端潜伏期延长');
-    if(fwave === 'prolonged') features.push('F波潜伏期延长/消失');
-    features.push('波幅可正常或轻度降低');
-    dd.push('Guillain-Barre综合征(GBS)');
-    dd.push('遗传性运动感觉神经病(CMT-1型)');
-    dd.push('CIDP（均匀型）');
+    featuresZh.push('传导速度明显减慢（＜80%正常值）'); featuresEn.push('Markedly slowed conduction velocity (<80% of normal)');
+    if(dlat === 'prolonged'){ featuresZh.push('远端潜伏期延长'); featuresEn.push('Prolonged distal latency'); }
+    if(fwave === 'prolonged'){ featuresZh.push('F波潜伏期延长/消失'); featuresEn.push('Prolonged/absent F-wave latency'); }
+    featuresZh.push('波幅可正常或轻度降低'); featuresEn.push('Amplitude normal or mildly reduced');
+    ddZh.push('Guillain-Barre综合征(GBS)'); ddEn.push('Guillain-Barré syndrome (GBS)');
+    ddZh.push('遗传性运动感觉神经病(CMT-1型)'); ddEn.push('Hereditary motor-sensory neuropathy (CMT type 1)');
+    ddZh.push('CIDP（均匀型）'); ddEn.push('CIDP (uniform type)');
   } else if(amp === 'decreased' && cv === 'normal'){
-    diagnosis = '轴索损害病变';
+    diagnosisZh = '轴索损害病变'; diagnosisEn = 'Axonal injury';
     color = '#92400E';
-    features.push('CMAP波幅降低（轴索损害特征）');
-    features.push('传导速度正常或轻度减慢（≥80%正常值）');
-    if(samp === 'decreased') features.push('感觉SNAP波幅降低（轴索型感觉神经病）');
-    if(emgSpont === 'fibrillation') features.push('纤颤电位/正锐波（失神经支配）');
-    if(emgMup === 'neurogenic') features.push('大MUP（慢性神经源性损害）');
-    dd.push('糖尿病性周围神经病');
-    dd.push('酒精性/营养性神经病');
-    dd.push('中毒性神经病（化疗药/重金属）');
-    dd.push('CMT-2型（遗传性轴索型）');
+    featuresZh.push('CMAP波幅降低（轴索损害特征）'); featuresEn.push('Reduced CMAP amplitude (feature of axonal injury)');
+    featuresZh.push('传导速度正常或轻度减慢（≥80%正常值）'); featuresEn.push('Conduction velocity normal or mildly slowed (≥80% of normal)');
+    if(samp === 'decreased'){ featuresZh.push('感觉SNAP波幅降低（轴索型感觉神经病）'); featuresEn.push('Reduced sensory SNAP amplitude (axonal sensory neuropathy)'); }
+    if(emgSpont === 'fibrillation'){ featuresZh.push('纤颤电位/正锐波（失神经支配）'); featuresEn.push('Fibrillation potentials/positive sharp waves (denervation)'); }
+    if(emgMup === 'neurogenic'){ featuresZh.push('大MUP（慢性神经源性损害）'); featuresEn.push('Large MUPs (chronic neurogenic injury)'); }
+    ddZh.push('糖尿病性周围神经病'); ddEn.push('Diabetic peripheral neuropathy');
+    ddZh.push('酒精性/营养性神经病'); ddEn.push('Alcoholic/nutritional neuropathy');
+    ddZh.push('中毒性神经病（化疗药/重金属）'); ddEn.push('Toxic neuropathy (chemotherapy/heavy metals)');
+    ddZh.push('CMT-2型（遗传性轴索型）'); ddEn.push('CMT type 2 (hereditary axonal)');
   } else {
-    diagnosis = '检查结果基本正常或非特异性改变';
+    diagnosisZh = '检查结果基本正常或非特异性改变'; diagnosisEn = 'Essentially normal or nonspecific findings';
     color = '#065F46';
-    features.push('各参数均在正常范围或仅有轻微非特异性改变');
-    dd.push('无明显周围神经病变电生理证据');
-    dd.push('建议结合临床评估，必要时复查');
+    featuresZh.push('各参数均在正常范围或仅有轻微非特异性改变'); featuresEn.push('All parameters within normal range or only mild nonspecific changes');
+    ddZh.push('无明显周围神经病变电生理证据'); ddEn.push('No clear electrophysiologic evidence of peripheral nerve or muscle disease');
+    ddZh.push('建议结合临床评估，必要时复查'); ddEn.push('Correlate clinically; repeat if necessary');
   }
+
+  var diagnosis = en ? diagnosisEn : diagnosisZh;
 
   var html = '<div class="diag-box">';
   html += '<div style="font-size:20px;font-weight:700;color:'+color+';margin-bottom:8px;">'+diagnosis+'</div>';
-  html += '<div style="font-size:13px;color:var(--text-light);margin-bottom:12px;">电生理特征解读</div>';
+  html += '<div style="font-size:13px;color:var(--text-light);margin-bottom:12px;">'+(en?'Electrophysiologic interpretation':'电生理特征解读')+'</div>';
   html += '</div>';
 
-  html += '<div class="ref-card"><h4>电生理特征</h4><ul>';
-  features.forEach(function(f){ html += '<li>'+f+'</li>'; });
+  html += '<div class="ref-card"><h4>'+(en?'Electrophysiologic features':'电生理特征')+'</h4><ul>';
+  (en?featuresEn:featuresZh).forEach(function(f){ html += '<li>'+f+'</li>'; });
   html += '</ul></div>';
 
-  html += '<div class="ref-card"><h4>鉴别诊断</h4><ul>';
-  dd.forEach(function(d){ html += '<li>'+d+'</li>'; });
+  html += '<div class="ref-card"><h4>'+(en?'Differential diagnosis':'鉴别诊断')+'</h4><ul>';
+  (en?ddEn:ddZh).forEach(function(d){ html += '<li>'+d+'</li>'; });
   html += '</ul></div>';
 
   var advice = '';
-  if(diagnosis.indexOf('脱髓鞘') >= 0){
-    advice = '脱髓鞘性神经病变建议行腰穿脑脊液检查（蛋白-细胞分离提示CIDP/GBS），免疫治疗（IVIG/糖皮质激素）。';
-  } else if(diagnosis.indexOf('轴索') >= 0){
-    advice = '轴索性神经病变建议排查糖尿病、维生素B12/叶酸缺乏、酒精、毒物暴露。营养神经治疗（B族维生素）。';
-  } else if(diagnosis.indexOf('前角') >= 0){
-    advice = '前角细胞病变需排查ALS，建议行颈椎/胸腰椎MRI排除脊髓压迫，完善神经专科评估。';
-  } else if(diagnosis.indexOf('肌源') >= 0){
-    advice = '肌源性病变建议查肌酶谱(CK)、肌炎抗体，必要时肌活检。炎症性肌病需免疫治疗。';
+  if(diagnosisZh.indexOf('脱髓鞘') >= 0){
+    advice = en?'Demyelinating neuropathy: consider lumbar puncture CSF (albuminocytologic dissociation suggests CIDP/GBS); immunotherapy (IVIG/corticosteroids).':'脱髓鞘性神经病变建议行腰穿脑脊液检查（蛋白-细胞分离提示CIDP/GBS），免疫治疗（IVIG/糖皮质激素）。';
+  } else if(diagnosisZh.indexOf('轴索') >= 0){
+    advice = en?'Axonal neuropathy: screen for diabetes, B12/folate deficiency, alcohol, toxin exposure. Neurotrophic support (B vitamins).':'轴索性神经病变建议排查糖尿病、维生素B12/叶酸缺乏、酒精、毒物暴露。营养神经治疗（B族维生素）。';
+  } else if(diagnosisZh.indexOf('前角') >= 0){
+    advice = en?'Anterior horn cell disease: rule out ALS; cervical/thoracolumbar MRI to exclude cord compression; neurology referral.':'前角细胞病变需排查ALS，建议行颈椎/胸腰椎MRI排除脊髓压迫，完善神经专科评估。';
+  } else if(diagnosisZh.indexOf('肌源') >= 0){
+    advice = en?'Myopathic process: check CK and myositis antibodies; muscle biopsy if needed. Inflammatory myopathy requires immunotherapy.':'肌源性病变建议查肌酶谱(CK)、肌炎抗体，必要时肌活检。炎症性肌病需免疫治疗。';
   } else {
-    advice = '未见明确周围神经或肌肉病变的电生理证据。建议结合临床随访。';
+    advice = en?'No clear electrophysiologic evidence of peripheral nerve or muscle disease; correlate clinically and follow up.':'未见明确周围神经或肌肉病变的电生理证据。建议结合临床随访。';
   }
-  html += '<div class="tip-box tip-info"><strong>建议</strong><br>'+advice+'</div>';
+  html += '<div class="tip-box tip-info"><strong>'+(en?'Advice':'建议')+'</strong><br>'+advice+'</div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }

@@ -365,11 +365,13 @@ const maxL = +document.getElementById('maxL').value || 0;
   window.__DRctx={dr:__v0, sensor:sensorStops, diff:__v0-sensorStops, over:__over};
 }
 function copyResult() {
+  const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');
   const txt = document.getElementById('result').innerText;
-  if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
+  if (!txt.trim()) { if(ToolBox.toast) ToolBox.toast(en?'No result to copy':'暂无可复制结果','warning'); return; }
+  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast(en?'Result copied':'已复制结果')).catch(() => {
     const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
     ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    if(ToolBox.toast) ToolBox.toast(en?'Result copied':'已复制结果');
   });
 }
 calc();
@@ -405,6 +407,17 @@ function __dynamic_rangeTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __dynamic_rangeResultFor(it,en){
+    var d=(it&&it.d)||{};
+    var dr=parseFloat(d.__DRdr), sn=parseFloat(d.__DRsensor);
+    if(isFinite(dr)&&isFinite(sn)){
+        var over=d.__DRover==='1'||d.__DRover===true;
+        return en
+          ? ('Dynamic range: '+dr.toFixed(2)+' stops; out of sensor latitude: '+(over?'Yes':'No')+' (scene '+dr.toFixed(2)+' stops vs sensor '+sn+' stops)')
+          : ('动态范围：'+dr.toFixed(2)+' 档；是否溢出现场：'+(over?'是':'否')+'（现场 '+dr.toFixed(2)+' 档 vs 传感器 '+sn+' 档）');
+    }
+    return d[en?'Result':'结果']||d['结果']||d['Result']||'';
+}
 function __dynamic_rangeRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
@@ -419,7 +432,7 @@ function __dynamic_rangeRender(keys,rk,en){
             row.push(typeof diff==='number'?diff.toFixed(2):diff);
             var over=it.d.__DRover==='1'||it.d.__DRover===true;
             row.push(over?(en?'Exceeds':'超出'):(en?'Fits':'容纳'));
-            var r=it.d[rk];row.push(r==null?'':r);
+            row.push(__dynamic_rangeResultFor(it,en));
             return row;
         });
         TBKit.matrix.table('#dynamic_rangeTable',{head:head,rows:rows});
@@ -510,7 +523,7 @@ function __dynamic_rangeExport(){
             var dr=parseFloat(d.__DRdr), sn=parseFloat(d.__DRsensor);
             var diff=isFinite(dr)&&isFinite(sn)?(dr-sn).toFixed(2):'';
             var isOver=d.__DRover==='1'||d.__DRover===true;
-            rows.push([__dynamic_rangeTime(it.t),d.maxL==null?'':d.maxL,d.minL==null?'':d.minL,d.sensorStops==null?'':d.sensorStops,isFinite(dr)?dr.toFixed(2):'',diff,isOver?(en?'Exceeds':'超出'):(en?'Fits':'容纳'),d[en?'Result':'结果']==null?'':d[en?'Result':'结果']]);
+            rows.push([__dynamic_rangeTime(it.t),d.maxL==null?'':d.maxL,d.minL==null?'':d.minL,d.sensorStops==null?'':d.sensorStops,isFinite(dr)?dr.toFixed(2):'',diff,isOver?(en?'Exceeds':'超出'):(en?'Fits':'容纳'),__dynamic_rangeResultFor(it,en)]);
         });
         var note=en?('Record range: current result + latest '+arr.length+' history entry/entries.'):('记录范围：当前结果 + 最近 '+arr.length+' 条历史记录。');
         rows.unshift([note]);
@@ -529,7 +542,17 @@ var __dynamic_range_f0=(typeof calc==='function')?calc:null;
 if(__dynamic_range_f0){
     calc=function(){ var __r=__dynamic_range_f0.apply(null,arguments); try{ __dynamic_rangeExtras(); }catch(e){} return __r; };
 }
-function __dynamic_rangeBoot(){ try{ __dynamic_rangePresets(); }catch(e){} }
+function __dynamic_rangeBoot(){
+  try{ __dynamic_rangePresets(); }catch(e){}
+  setTimeout(function(){
+    try{
+      if(typeof TBKit==='undefined') return;
+      var en=TBKit.util.isEn();
+      var keys=Object.keys(__dynamic_rangeSnap());
+      __dynamic_rangeRender(keys,en?'Result':'结果',en);
+    }catch(e){}
+  },0);
+}
 if (document.readyState && document.readyState !== 'loading') __dynamic_rangeBoot();
 else document.addEventListener('DOMContentLoaded', __dynamic_rangeBoot);
 </script>

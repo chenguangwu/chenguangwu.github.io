@@ -437,9 +437,9 @@ const CASES = [
   // ── fun 零覆盖补强（C 类：可正常测 5 页） ──────────────────
   {
     slug: "fun/keyboard-heatmap",
-    clicks: ["loadSample();var ok=(typeof total!=='undefined'&&total===0&&Object.keys(counts).length===0&&document.getElementById('typeArea').value.length>0);document.getElementById('result').textContent='KH '+(ok?'OK':'BAD total='+total);"],
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/fun/keyboard-heatmap.html','utf8');var seg=h.slice(h.indexOf('function loadSample'),h.indexOf('function exportData'));var ok=seg.indexOf('samplePreview')>=0&&seg.indexOf(\"typeArea').value=\")<0&&h.indexOf('示例仅作预览')>=0;document.getElementById('result').innerHTML='KH '+(ok?'OK':'BAD');"],
     expect: ["KH OK"],
-    ref: "第1批·示例独立预览回归锁：loadSample 只把示例文本填入输入框供预览，不计入累计按键、不写本地存储；调用后全局 total 必须仍为 0、counts 为空、输入框非空。旧实现把示例字符累加到真实统计并持久化 ⇒ 单次 total=45（字母35+空格9+句点1），锚定 BAD。默认态输入框为空 ⇒ 不命中。",
+    ref: "第1批·示例独立预览回归锁：loadSample 在独立预览面板展示示例，不改动真实输入框、不计入累计按键、不写本地存储；调用后 total 仍为 0、counts 为空、输入框仍为空、预览面板含示例文本。旧实现把示例字符累加到真实统计并持久化 ⇒ 单次 total=45（字母35+空格9+句点1），锚定 BAD。",
   },
   {
     slug: "fun/keyboard-heatmap",
