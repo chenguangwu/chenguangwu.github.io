@@ -318,6 +318,11 @@ function slugify(text,warnings){
     const chars='abcdefghijklmnopqrstuvwxyz0123456789';
     let id='';
     for(let i=0;i<6;i++)id+=chars[randInt(chars.length)];
+    // 最大长度连「分隔符+6位ID」都放不下时，后缀优先、舍弃主体，保证总长不超限。
+    if(maxLen>0 && reserved>=maxLen){
+      if(warnings) warnings.push('__MAXLEN__');
+      return (sep+id).slice(0,maxLen);
+    }
     s=s+sep+id;
   }
   return s;
@@ -330,9 +335,14 @@ function generate(){
     try { slug=slugify(line,warnings); }
     catch(e){ html+='<div class="code-row">'+escapeHtml(e.message)+'</div>'; continue; }
     html+='<div class="code-row">'+escapeHtml(slug)+'</div><div style="font-size:13px;color:var(--text-light);margin-bottom:8px;">← '+escapeHtml(line)+'</div>';
-    if(warnings.length){
-      const en=typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
-      html+='<div style="color:var(--danger);">'+escapeHtml((en?'No pinyin found; Unicode code points used for: ':'未找到拼音，已使用 Unicode 编码：')+Array.from(new Set(warnings)).join(' '))+'</div>';
+    const en=typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    const lenWarn=warnings.indexOf('__MAXLEN__')>=0;
+    const pinyinWarn=warnings.filter(function(w){return w!=='__MAXLEN__';});
+    if(pinyinWarn.length){
+      html+='<div style="color:var(--danger);">'+escapeHtml((en?'No pinyin found; Unicode code points used for: ':'未找到拼音，已使用 Unicode 编码：')+Array.from(new Set(pinyinWarn)).join(' '))+'</div>';
+    }
+    if(lenWarn){
+      html+='<div style="color:var(--danger);">'+escapeHtml(en?'Maximum length is too small for a separator plus a 6-character ID; only the truncated suffix was kept.':'最大长度不足以容纳分隔符和 6 位随机 ID，已仅保留截短后的后缀。')+'</div>';
     }
   }
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
