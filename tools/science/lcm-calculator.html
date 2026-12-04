@@ -307,10 +307,12 @@ function parseNums(str){
 function factorize(n,deadline){
   const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   n=Math.abs(n); if(n===1) return {text:'1',complete:true};
+  // 共享截止时间已过时立即返回，避免后续每个待分解数仍先空跑 4096 次试除。
+  if(Date.now()>deadline) return {text:'('+fmt(n)+(en?' remaining part not fully factored':' 未完成分解')+')',complete:false};
   const f={}; let x=n; let checked=0;
   for(let i=2;i*i<=x;i++){
     while(x%i===0){ f[i]=(f[i]||0)+1; x/=i; }
-    if((++checked & 4095)===0 && Date.now()>deadline){
+    if((++checked & 255)===0 && Date.now()>deadline){
       const known=Object.entries(f).map(([p,e])=>e>1?p+'^'+e:p).join(' × ');
       return {text:(known?known+' × ':'')+'('+fmt(x)+(en?' remaining part not fully factored':' 未完成分解')+')',complete:false};
     }
