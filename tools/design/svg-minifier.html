@@ -290,8 +290,8 @@ function generate(){
   const removeWhitespace = document.getElementById('optWhitespace').checked;
   const removeDecl = document.getElementById('optDecl').checked;
   const removeMeta = document.getElementById('optMeta').checked;
-  // 占位符按输入动态生成，确保绝不会与用户内容中的字面量冲突。
-  let marker='___TB_PRESERVE_';
+  // 占位符带随机段，避免用户文本（含被注释切开的字面量）在删除注释后拼出固定标记。
+  let marker='___TB_PRESERVE_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2)+'_';
   while(svg.indexOf(marker)>=0) marker+='_';
   const preserved=[];
   function hold(m){ preserved.push(m); return marker + (preserved.length-1) + '___'; }
@@ -301,12 +301,16 @@ function generate(){
     // CDATA 必须最先保护：其内部字面 <text>/<style> 不能被后续文本/样式块正则跨越匹配；
     // 否则 CDATA 无法整体占位，其中的注释会被注释规则误删。
     svg=svg.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, hold);
+  }
+  // 删除真实注释要早于文本/样式保护：否则注释里的 <text> 会跨到真实结束标签，
+  // 把整段注释一起保护下来，导致勾选移除注释却仍保留。
+  if(removeComment){
+    svg = svg.replace(/<!--[\s\S]*?-->/g, '');
+  }
+  if(removeComment||removeWhitespace){
     // 文本块兼容带命名空间前缀的标签（如 s:text / s:tspan），词间空格在压缩时保留。
     svg=svg.replace(/<(?:[A-Za-z_][\w.-]*:)?text\b[^>]*>[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?text>/gi, hold);
     svg=svg.replace(/<(?:[A-Za-z_][\w.-]*:)?style\b[^>]*>[\s\S]*?<\/(?:[A-Za-z_][\w.-]*:)?style>/gi, hold);
-  }
-  if(removeComment){
-    svg = svg.replace(/<!--[\s\S]*?-->/g, '');
   }
   if(removeDecl){
     svg = svg.replace(/<\?xml[\s\S]*?\?>/gi, '');
