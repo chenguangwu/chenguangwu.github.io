@@ -589,6 +589,15 @@ function countFields(schema) {
   return count;
 }
 
+function __schemaNonFinitePath(v, path){
+  if(typeof v === 'number' && !isFinite(v)) return path || '(root)';
+  if(Array.isArray(v)){
+    for(var i=0;i<v.length;i++){ var r=__schemaNonFinitePath(v[i], path+'['+i+']'); if(r) return r; }
+  }else if(v && typeof v === 'object'){
+    for(var k in v){ if(Object.prototype.hasOwnProperty.call(v,k)){ var r2=__schemaNonFinitePath(v[k], path?path+'.'+k:k); if(r2) return r2; } }
+  }
+  return '';
+}
 function generateSchema() {
   const input = document.getElementById('input').value;
   const output = document.getElementById('output');
@@ -609,6 +618,8 @@ function generateSchema() {
   
   try {
     const data = JSON.parse(input);
+    const __badNum = __schemaNonFinitePath(data, '');
+    if(__badNum) throw new Error('数值超出 JSON 可表示范围（'+__badNum+' 解析为 Infinity/NaN）；请改用有限数字或字符串。');
     
     const version = document.getElementById('schemaVersion').value;
     const options = {
