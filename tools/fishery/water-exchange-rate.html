@@ -241,8 +241,10 @@ function calc(){
     return;
   }
   const rate=exch/vol; // /天
-  const tau=exch>0?vol/exch:Infinity; // 天
-  const css=exch>0?(cin+prod*tau):(prod>0?Infinity:cin); // mg/L 稳态；无换水且无产生时浓度保持进水/初始水平
+  // 无换水且无产生时模型不定义稳态/时间常数：用 null 表示“不可确定”，显示为 —，不显示 ∞
+  const noModel=(exch<=0&&prod<=0);
+  const tau=exch>0?vol/exch:(prod>0?Infinity:null); // 天
+  const css=exch>0?(cin+prod*tau):(prod>0?Infinity:(noModel?null:cin)); // mg/L 稳态
   let reachTime='—',reachNote='',cls;
   const exchMin=(ctarget>cin&&prod>0)?(prod/(ctarget-cin))*vol:0;
   if(exch<=0&&prod<=0){
@@ -267,8 +269,8 @@ function calc(){
 ====================
 Volume: ${vol} m³  Daily exchange: ${exch} m³  Exchange rate: ${(rate*100).toFixed(1)}%/day
 Production rate: ${prod} mg/L·day  Inflow concentration: ${cin} mg/L
-Time constant τ: ${isFinite(tau)?tau.toFixed(1):'∞'} days
-Steady-state concentration: ${isFinite(css)?css.toFixed(2):'∞'} mg/L
+Time constant τ: ${(tau!==null&&isFinite(tau))?tau.toFixed(1):'—'} days
+Steady-state concentration: ${(css!==null&&isFinite(css))?css.toFixed(2):'—'} mg/L
 Target concentration: ${ctarget} mg/L
 Minimum exchange (target > inflow): ${exchMin>0?exchMin.toFixed(0)+' m³/day':'—'}
 Time to target (initial 0): ${reachTime}
@@ -276,25 +278,25 @@ ${reachNote}`:`鱼池换水率与水质稳定性
 ====================
 水量：${vol} m³  日换水：${exch} m³  换水率：${(rate*100).toFixed(1)}%/天
 产生率：${prod} mg/L·天  进水浓度：${cin} mg/L
-时间常数τ：${isFinite(tau)?tau.toFixed(1):'∞'} 天
-稳态浓度：${isFinite(css)?css.toFixed(2):'∞'} mg/L
+时间常数τ：${(tau!==null&&isFinite(tau))?tau.toFixed(1):'—'} 天
+稳态浓度：${(css!==null&&isFinite(css))?css.toFixed(2):'—'} mg/L
 目标浓度：${ctarget} mg/L
 最低换水量（目标>进水时）：${exchMin>0?exchMin.toFixed(0)+' m³/天':'—'}
 升至目标时间（初始按 0 计）：${reachTime}
 ${reachNote}`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
-      <div style="font-size:24px;font-weight:700;">${isFinite(css)?css.toFixed(2):'∞'} mg/L</div>
+      <div style="font-size:24px;font-weight:700;">${(css!==null&&isFinite(css))?css.toFixed(2):'—'} mg/L</div>
       <div>${en?'Steady-state concentration · ':'稳态浓度 · '}${en?(exch<=0?(prod<=0?'🟠 No exchange, no production':'🔴 No exchange, unstable'):ctarget<=cin?'🔴 Source above target':css<=ctarget?'🟢 Stable compliant':'🟠 Steady-state over limit'):(exch<=0?(prod<=0?'🟠 无换水无产生':'🔴 无换水，无法稳定'):ctarget<=cin?'🔴 水源已超目标':css<=ctarget?'🟢 可稳定达标':'🟠 稳态超标')}</div>
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="val">${(rate*100).toFixed(1)}%</div><div class="lbl">${en?'Daily exchange rate':'日换水率'}</div></div>
-      <div class="stat-card"><div class="val">${isFinite(tau)?tau.toFixed(1):'∞'}</div><div class="lbl">${en?'Time constant (days)':'时间常数(天)'}</div></div>
-      <div class="stat-card"><div class="val">${isFinite(css)?css.toFixed(2):'∞'}</div><div class="lbl">${en?'Steady-state concentration':'稳态浓度'}</div></div>
+      <div class="stat-card"><div class="val">${(tau!==null&&isFinite(tau))?tau.toFixed(1):'—'}</div><div class="lbl">${en?'Time constant (days)':'时间常数(天)'}</div></div>
+      <div class="stat-card"><div class="val">${(css!==null&&isFinite(css))?css.toFixed(2):'—'}</div><div class="lbl">${en?'Steady-state concentration':'稳态浓度'}</div></div>
       <div class="stat-card"><div class="val">${exchMin>0?exchMin.toFixed(0):'—'}</div><div class="lbl">${en?'Minimum exchange (m³/day)':'最小换水(m³/天)'}</div></div>
     </div>
-    <div class="step-line">${en?'Daily exchange rate ':'日换水率 '}${(rate*100).toFixed(1)}%${en?', time constant':'，时间常数 '}${isFinite(tau)?tau.toFixed(1):'∞'}${en?' days':' 天'}</div>
-    <div class="step-line">${en?'Steady-state concentration ':'稳态浓度 '}<strong>${isFinite(css)?css.toFixed(2):'∞'} mg/L</strong>${en?' (target ':'（目标 '}${ctarget}${en?')':'）'}</div>
+    <div class="step-line">${en?'Daily exchange rate ':'日换水率 '}${(rate*100).toFixed(1)}%${en?', time constant':'，时间常数 '}${(tau!==null&&isFinite(tau))?tau.toFixed(1):'—'}${en?' days':' 天'}</div>
+    <div class="step-line">${en?'Steady-state concentration ':'稳态浓度 '}<strong>${(css!==null&&isFinite(css))?css.toFixed(2):'—'} mg/L</strong>${en?' (target ':'（目标 '}${ctarget}${en?')':'）'}</div>
     <div class="step-line">${en?'Time to target (initial 0): ':'升至目标时间（初始按 0 计）：'}${reachTime}</div>
     <div class="tip-box tip-${cls}">${reachNote}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
