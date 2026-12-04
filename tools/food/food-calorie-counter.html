@@ -342,10 +342,10 @@ function saveMeals(){
   }
 }
 function __fcSnapshot(){
-  return { meals: meals.slice(), byDate: JSON.parse(JSON.stringify(mealsByDate)) };
+  return { meals: JSON.parse(JSON.stringify(meals)), byDate: JSON.parse(JSON.stringify(mealsByDate)) };
 }
 function __fcRestore(snap){
-  meals = snap.meals.slice();
+  meals = JSON.parse(JSON.stringify(snap.meals));
   mealsByDate = JSON.parse(JSON.stringify(snap.byDate));
 }
 
@@ -557,7 +557,7 @@ function setPortion(idx, raw) {
   m.base = base;
   m.portions = p;
   m.cal = Math.round(base * p);
-  if(!saveMeals()){ render(); return; }
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
   render();
 }
 
@@ -602,9 +602,9 @@ function copyRecord() {
 function render() {
   // 统计：总热量按记录份量 × 每份热量汇总；宏量只累计有组成数据的食材，缺数据记未知，不按固定比例反推
   const total = meals.reduce((s, m) => s + m.cal, 0);
-  let totP = 0, totF = 0, totC = 0, hasMacro = false;
+  let totP = 0, totF = 0, totC = 0, hasMacro = false, missingMacro = 0;
   meals.forEach(m => {
-    if (!m.hm) return;
+    if (!m.hm) { missingMacro++; return; }
     const p = (typeof m.portions === 'number' && isFinite(m.portions)) ? m.portions : 1;
     totP += (m.p || 0) * p;
     totF += (m.f || 0) * p;
@@ -612,7 +612,9 @@ function render() {
     hasMacro = true;
   });
   const macro = v => hasMacro ? Math.round(v) + 'g' : '—';
-  const macroNote = hasMacro ? '' : '<p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;">' + (__fcEn() ? 'No recorded food has composition data; macros are shown as unknown rather than estimated by a fixed ratio.' : '所记食物缺少组成数据，宏量营养素显示未知，不按固定比例估算。') + '</p>';
+  const macroNote = (hasMacro && missingMacro === 0) ? '' : '<p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;">' + (hasMacro
+    ? (__fcEn() ? missingMacro + ' recorded item(s) lack composition data and are excluded from the macro totals; the figures cover known items only.' : '另有 ' + missingMacro + ' 项缺少组成数据，未计入宏量合计；上方数值仅为已知项合计。')
+    : (__fcEn() ? 'No recorded food has composition data; macros are shown as unknown rather than estimated by a fixed ratio.' : '所记食物缺少组成数据，宏量营养素显示未知，不按固定比例估算。')) + '</p>';
 
   const __h1=`
     <div class="totals-card"><div class="n">${total}</div><div class="l">总热量 (千卡)</div></div>
