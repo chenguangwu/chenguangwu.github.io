@@ -539,16 +539,21 @@ function __installment_real_rateExport(){
     var L=__irLast;
     function f2(x){ return (Math.round(x*100)/100).toFixed(2); }
     var lines=[ '期数,本金部分,手续费,本期还款' ];
-    // 尾期吸收本金/手续费的两位小数舍入余数，保证逐期相加与合计行一致。
-    // 先按分位固定每期值，尾期吸收分位余数；否则 100 元/3 期会逐期 33.33、合计 99.99。
-    var prinPer=Math.round(L.principalPer*100)/100;
-    var feePer=Math.round(L.fee*100)/100;
-    var lastPrin=Math.round((L.P - prinPer*(L.n-1))*100)/100;
-    var lastFee=Math.round((L.totalFee - feePer*(L.n-1))*100)/100;
+    // 按“分”分配本金与手续费：前 n−1 期取等额下取整，尾期收全部余数。
+    // 这样 0.02 元/4 期不会出现前三期各 0.01、尾期 −0.01 的负还款。
+    function __irSplitCents(total,n){
+        var cents=Math.round(total*100);
+        var base=Math.floor(cents/n);
+        var rem=cents-base*n;
+        var arr=[];
+        for(var i=0;i<n;i++) arr.push((base+(i===n-1?rem:0))/100);
+        return arr;
+    }
+    var prinRows=__irSplitCents(L.P,L.n);
+    var feeRows=__irSplitCents(L.totalFee,L.n);
     for(var t=1;t<=L.n;t++){
-        var isLast=t===L.n;
-        var prin=isLast?lastPrin:prinPer;
-        var fee=isLast?lastFee:feePer;
+        var prin=prinRows[t-1];
+        var fee=feeRows[t-1];
         var pmt=prin+fee;
         lines.push([t, f2(prin), f2(fee), f2(pmt)].join(','));
     }
