@@ -483,17 +483,24 @@ function drawSimpleChart(){
   const en = /^en/i.test(document.documentElement.lang || '');
   const canvas = document.getElementById('simpleChart');
   if(!canvas) return;
-  const cost = parseFloat(document.getElementById('cost').value) || 0;
-  const ret = parseFloat(document.getElementById('return').value) || 0;
-  const v = parseFloat(document.getElementById('years').value) || 0;
+  // 图表必须与主计算同口径：任一必填为空/非数、成本或期限非正、折现率越界时清空画布，
+  // 不能把空折现率按 0 重新画出一条与错误提示并存的旧曲线。
+  const costRaw = String(document.getElementById('cost').value == null ? '' : document.getElementById('cost').value).trim();
+  const retRaw = String(document.getElementById('return').value == null ? '' : document.getElementById('return').value).trim();
+  const yearsRaw = String(document.getElementById('years').value == null ? '' : document.getElementById('years').value).trim();
+  const discountRaw = String(document.getElementById('discount').value == null ? '' : document.getElementById('discount').value).trim();
+  const cost = Number(costRaw), ret = Number(retRaw), v = Number(yearsRaw), discount = Number(discountRaw);
   const unit = document.getElementById('unit').value;
-  const discount = parseFloat(document.getElementById('discount').value) || 0;
-  if(!(discount > -100 && discount <= 1000)){
+  const clear = function(){
     const ctx0 = canvas.getContext('2d');
     if(ctx0) ctx0.clearRect(0,0,canvas.width,canvas.height);
+  };
+  if(costRaw === '' || retRaw === '' || yearsRaw === '' || discountRaw === '' ||
+     !isFinite(cost) || !isFinite(ret) || !isFinite(v) || !isFinite(discount) ||
+     cost <= 0 || ret < 0 || v <= 0 || !(discount > -100 && discount <= 1000)){
+    clear();
     return;
   }
-  if(cost <= 0 || v <= 0) return;
   let years;
   switch(unit){ case 'year': years = v; break; case 'month': years = v/12; break; case 'day': years = v/365; break; default: years = v; }
   const dpr = window.devicePixelRatio || 1;
