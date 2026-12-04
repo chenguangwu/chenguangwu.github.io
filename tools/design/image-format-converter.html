@@ -1060,8 +1060,13 @@ window.__svgFileBlocked=__svgFileBlocked;
       if (r && r.url) { try { URL.revokeObjectURL(r.url); } catch (e) {} }
     });
     state.results = [];
-    state.status = state.files.map(function() { return 'ready'; });
+    // 作废转换结果时保留既有的读取/解码失败状态：失败文件仍在列表里，
+    // 不能因为移除另一个文件或改参数就被重置成“等待转换”。
+    var __oldStatus = state.status.slice();
+    var __oldErrors = state.errors || {};
+    state.status = state.files.map(function(f, i) { return __oldStatus[i] === 'error' ? 'error' : 'ready'; });
     state.errors = {};
+    state.files.forEach(function(f, i) { if (__oldStatus[i] === 'error' && __oldErrors[i]) state.errors[i] = __oldErrors[i]; });
     state.currentPreviewIdx = -1;
     var dlAll = document.getElementById('downloadAllBtn');
     if (dlAll) dlAll.disabled = true;
@@ -1159,6 +1164,17 @@ window.__svgFileBlocked=__svgFileBlocked;
     var dead = state.files[idx];
     if (dead) dead.__alive = false;
     state.files.splice(idx, 1);
+    if (idx >= 0) {
+      state.status.splice(idx, 1);
+      var __errShift = {};
+      Object.keys(state.errors || {}).forEach(function(k) {
+        var n = parseInt(k, 10);
+        if (!isFinite(n)) return;
+        if (n < idx) __errShift[n] = state.errors[k];
+        else if (n > idx) __errShift[n - 1] = state.errors[k];
+      });
+      state.errors = __errShift;
+    }
     renderFileList();
     updateUI();
   };
