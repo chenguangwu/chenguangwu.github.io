@@ -354,10 +354,24 @@ function __rsAxis(arr,mn,mx,R,en){
     var uniq=[], maxStack=1;
     for(var g in groups){ if(!Object.prototype.hasOwnProperty.call(groups,g)) continue; var c=groups[g]; uniq.push([Number(g),c]); if(c<=6 && c>maxStack) maxStack=c; }
     uniq.sort(function(a,b){return a[0]-b[0];});
+    // 相邻数值在百分比轴上过近时按最小间距展开，避免不同计数标记完全重叠。
+    var __rsPos=[], __rsAdjusted=false;
+    for(var __u0=0;__u0<uniq.length;__u0++){
+        __rsPos.push(R>0?((uniq[__u0][0]-mn)/R*100):50);
+    }
+    var __rsGap=Math.min(8,92/Math.max(1,uniq.length-1));
+    for(var __u1=1;__u1<__rsPos.length;__u1++){
+        // 仅处理几乎重合的相邻值；1% 以上的间隔保留真实比例。
+        if(__rsPos[__u1]-__rsPos[__u1-1]<0.5){ __rsPos[__u1]=__rsPos[__u1-1]+__rsGap; __rsAdjusted=true; }
+    }
+    if(__rsPos.length && __rsPos[__rsPos.length-1]>100){
+        var __rsShift=100-__rsPos[__rsPos.length-1];
+        for(var __u2=0;__u2<__rsPos.length;__u2++)__rsPos[__u2]+=__rsShift;
+    }
     var axisY=60+(maxStack-1)*6.5, boxH=axisY+58, dots=[];
     for(var u=0;u<uniq.length;u++){
         var v=uniq[u][0], total=uniq[u][1];
-        var pct=R>0?((v-mn)/R*100):50;
+        var pct=__rsPos[u];
         var color=v===mn?'#1D4ED8':(v===mx?'#B91C1C':'#64748B');
         if(total<=6){
             for(var k=0;k<total;k++){
@@ -370,7 +384,7 @@ function __rsAxis(arr,mn,mx,R,en){
         }
     }
     var title=en?('Numeric axis '+fmtSmart(mn)+' → '+fmtSmart(mx)+' (range '+fmtSmart(R)+')'):('按数值比例的数轴 '+fmtSmart(mn)+' → '+fmtSmart(mx)+'（极差 '+fmtSmart(R)+'）');
-    var note=R>0?(en?'All '+arr.length+' values shown; up to 6 duplicates stack vertically, more are merged into a ×n count badge.':'完整显示 '+arr.length+' 个值；重复值最多上下堆叠 6 个，更多重复值合并为 ×n 计数标记。'):(en?'All values are equal; shown as one marker with ×n count, not infinite stacking.':'所有值相同，合并为一个 ×n 计数标记，不做无限堆叠。');
+    var note=R>0?(en?'All '+arr.length+' values shown; up to 6 duplicates stack vertically, more are merged into a ×n count badge.'+(__rsAdjusted?' Very close values are spread to a minimum spacing so their counts stay legible; order is unchanged.':''):'完整显示 '+arr.length+' 个值；重复值最多上下堆叠 6 个，更多重复值合并为 ×n 计数标记。'+(__rsAdjusted?'数值过近的标记已按最小间距展开以便辨认计数，顺序不变。':'')):(en?'All values are equal; shown as one marker with ×n count, not infinite stacking.':'所有值相同，合并为一个 ×n 计数标记，不做无限堆叠。');
     var html='<div style="position:relative;height:'+boxH.toFixed(1)+'px;margin:6px 12px 0;">'
       +'<div style="position:absolute;left:0;right:0;top:'+axisY.toFixed(1)+'px;height:2px;background:var(--border,#CBD5E1);"></div>'
       +'<div style="position:absolute;left:0;right:0;top:0;font-size:13px;font-weight:600;color:var(--text,#0F172A);">'+title+'</div>'
