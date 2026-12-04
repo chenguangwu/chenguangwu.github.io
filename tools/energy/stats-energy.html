@@ -271,10 +271,14 @@ function __statsSharePcts(vals, dec){
   var tot=vals.reduce(function(a,b){return a+b;},0);
   if(!isFinite(tot)||tot<=0) return vals.map(function(){return 0;});
   var raw=vals.map(function(v){return v/tot*100;});
-  var r=raw.map(function(x){return Number(x.toFixed(dec));});
-  var diff=Number((100-r.reduce(function(a,b){return a+b;},0)).toFixed(dec));
-  if(r.length){ r[r.length-1]=Number((r[r.length-1]+diff).toFixed(dec)); }
-  return r;
+  // 最大余数法分配舍入差额：合计严格等于 100%，且不会把末项（可能为 0）扣成负数
+  var unit=Math.pow(10,dec), target=100*unit;
+  var base=raw.map(function(x){return Math.floor(x*unit+1e-9);});
+  var rem=raw.map(function(x,i){return x*unit-base[i];});
+  var need=target-base.reduce(function(a,b){return a+b;},0);
+  var order=raw.map(function(_,i){return i;}).sort(function(a,b){return rem[b]-rem[a]||a-b;});
+  for(var k=0;k<need;k++){ base[order[k%order.length]]++; }
+  return base.map(function(x){return x/unit;});
 }
 function calcItems(){
   var parsed=parseItems();
