@@ -321,7 +321,9 @@ function __tbInputGuardCore(_ids,_labels){
 function fmt(n,d){d=d==null?0:d;return n.toLocaleString('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d});}
 function chNum(id){var e=document.getElementById(id);if(!e)return NaN;return e.value.trim()===''?NaN:parseFloat(e.value);}
 function __sfrE(v){ return ToolBox.escHtml(String(v==null?'':v)); }
+var __sfrLastExport=null;
 function calc(){
+  __sfrLastExport=null;
   var box=document.getElementById('res');
   var LABEL={cost:'花费',resume:'简历',interview:'面试',offer:'Offer',hire:'入职'};
   var chans=[],warn=[];
@@ -350,6 +352,7 @@ function calc(){
   var blended=tot.hire>0?tot.cost/tot.hire:NaN;
   var withHire=chans.filter(function(c){return c.hire>0;});
   var best=withHire.length?withHire.slice().sort(function(a,b){return a.cost/a.hire-b.cost/b.hire;})[0]:null;
+  __sfrLastExport={chans:chans,tot:tot,overall:overall,blended:blended};
   var g='<div class="data-grid">'+
     '<div class="data-card"><div class="num">¥'+fmt(tot.cost)+'</div><div class="label">总花费（元）</div></div>'+
     '<div class="data-card"><div class="num">'+fmt(tot.hire)+'</div><div class="label">总入职（人）</div></div>'+
@@ -564,15 +567,27 @@ function __stats_funnel_recruitExtras(){
 }
 function __stats_funnel_recruitExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#stats_funnel_recruitTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__stats_funnel_recruitSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __stats_funnel_recruitRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#stats_funnel_recruitTable','stats-funnel-recruit.csv'); } catch(e){}
+    var L=__sfrLastExport;
+    if(!L || !L.chans || !L.chans.length){
+        ToolBox.showToast('当前没有有效计算结果，请先完成计算再导出明细。','warning');
+        return;
+    }
+    var rows=[['渠道','花费(元)','简历','面试','Offer','入职','面试率','Offer率','入职率','整体转化率','单Offer成本(元)','单入职成本(元)']];
+    L.chans.forEach(function(c){
+        var ir=c.resume>0?(c.interview/c.resume*100).toFixed(2)+'%':'—';
+        var orr=c.interview>0?(c.offer/c.interview*100).toFixed(2)+'%':'—';
+        var hr=c.offer>0?(c.hire/c.offer*100).toFixed(2)+'%':'—';
+        var conv=c.resume>0?(c.hire/c.resume*100).toFixed(2)+'%':'—';
+        rows.push([c.name,c.cost.toFixed(2),c.resume,c.interview,c.offer,c.hire,ir,orr,hr,conv,c.offer>0?(c.cost/c.offer).toFixed(2):'—',c.hire>0?(c.cost/c.hire).toFixed(2):'—']);
+    });
+    rows.push(['合计',L.tot.cost.toFixed(2),L.tot.resume,L.tot.interview,L.tot.offer,L.tot.hire,
+      L.tot.resume>0?(L.tot.interview/L.tot.resume*100).toFixed(2)+'%':'—',
+      L.tot.interview>0?(L.tot.offer/L.tot.interview*100).toFixed(2)+'%':'—',
+      L.tot.offer>0?(L.tot.hire/L.tot.offer*100).toFixed(2)+'%':'—',
+      L.overall.toFixed(2)+'%',
+      L.tot.offer>0?(L.tot.cost/L.tot.offer).toFixed(2):'—',
+      isFinite(L.blended)?L.blended.toFixed(2):'—']);
+    try { TBKit.util.exportCsv('stats-funnel-recruit.csv', rows); } catch(e){}
 }
 function __stats_funnel_recruitPresets(){
     if (typeof TBKit === 'undefined') return;
