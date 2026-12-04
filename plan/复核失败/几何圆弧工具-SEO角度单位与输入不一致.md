@@ -26,3 +26,7 @@ arc-length / chord-length / sector-area 三页 meta、OG、分享摘要、分类
 
 ### 剩余限制
 - 未做度/弧度双输入切换；输入框仍只接受度数，标签已注明单位。
+
+## 再次复核失败（静态证据，2026-12-04）
+
+2026-12-02 修复记录称指南字典键与译文已同步，但 `i18n/guides/chord-length-guide.json:26-28` 的两条新中文键放在 `map` 对象外；`js/guide-i18n.js:48-58` 仅读取逐页字典的 `map`，因此无法通过该字典匹配 `guides/chord-length-guide.html:74,76` 的新正文。静态检查未在共享指南字典找到对应完整键。`i18n/guides/arc-length-guide.json` 和 `sector-area-guide.json` 也存在新键放在 `map` 外的情况。以上为静态加载链核对，未做浏览器或其他译层运行态验证。
