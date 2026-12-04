@@ -102,3 +102,7 @@
 ## 本次静态复核失败证据（2026-12-03）
 
 物理计算器承诺历史写入失败时返回失败并在结果中提示。页面 `tools/science/physics-calculator.html:27` 引入公共脚本；`js/common.js:9-32` 将 `Storage.prototype.setItem` 的配额或权限异常吞掉并返回 `undefined`。因此正常加载公共脚本后，若底层历史写入抛出此类异常，`tools/science/physics-calculator.html:692-705` 的 `saveHistory()` 仍会走到 `return true`；`:673-675` 随即跳过结果中的「历史未保存」提示。公共层提示最多出现一次，之前已提示过时后续失败也不会再出现。以上为静态推断，未执行页面或测试。
+
+### LCM 旧反例复核（master 183bb18fbb，静态）
+
+`tools/science/lcm-calculator.html:273-295,302-305` 现按字符串判断科学计数法是否精确为整数；原反例 `10000000000000001e-16` 不再因 `Number` 舍入被接受。仅确认这一具体路径，未运行页面，不代表本卡其余问题已解决。
