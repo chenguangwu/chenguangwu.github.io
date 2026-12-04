@@ -308,6 +308,7 @@ function parseD(s){
 function fmtD(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
 function addMonths(d,n){ var y=d.getFullYear(), m=d.getMonth()+n, day=d.getDate(); var first=new Date(y,m,1); var days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(); return new Date(first.getFullYear(),first.getMonth(),Math.min(day,days)); }
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var lastRaw=str('last'),curRaw=str('cur'),ivRaw=str('iv'),ivmRaw=str('ivm');
@@ -316,7 +317,7 @@ function calc(){
   var k=val('k'), warn=val('warn');
   var ext=document.getElementById('ext').checked;
   if(!isFinite(last)||!isFinite(cur)||!isFinite(iv)||!isFinite(ivm)||last<0||cur<0||cur<last||iv<=0||ivm<=0||!isFinite(warn)||warn<0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请检查里程与周期：上次/当前里程须为非负数且当前不小于上次，周期里程与月数须为正数，提醒阈值不得为负</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Check mileage and interval: last/current mileage non-negative and current ≥ last; interval mileage and months must be positive; reminder threshold cannot be negative.':'请检查里程与周期：上次/当前里程须为非负数且当前不小于上次，周期里程与月数须为正数，提醒阈值不得为负')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
@@ -341,64 +342,64 @@ function calc(){
 
   var kmTrig=leftKm<=warn;
   var dayTrig=leftDay!==null&&leftDay<=15;
-  var which = (leftKm<=0&&leftDay!==null&&leftDay<=0)?'里程与时间均已超期'
-            : (leftKm<=0?'里程已超期'
-            : (leftDay!==null&&leftDay<=0?'时间已超期'
-            : (kmTrig||dayTrig?'即将到期':'未到期')));
+  var which = (leftKm<=0&&leftDay!==null&&leftDay<=0)?(en?'Both mileage and time overdue':'里程与时间均已超期')
+            : (leftKm<=0?(en?'Mileage overdue':'里程已超期')
+            : (leftDay!==null&&leftDay<=0?(en?'Time overdue':'时间已超期')
+            : (kmTrig||dayTrig?(en?'Due soon':'即将到期'):(en?'Not due':'未到期'))));
   // OILDCLEAR：缺少上次换油日期时，时间维度不可判定，不得给出「未到期」的绿灯结论
   var timeKnown = !!ld;
-  if(!timeKnown && which==='未到期') which='仅按里程判断（未填写上次换油日期）';
+  if(!timeKnown && which===(en?'Not due':'未到期')) which=en?'Mileage-only judgment (last oil-change date not filled)':'仅按里程判断（未填写上次换油日期）';
   var cls = (leftKm<=0||(leftDay!==null&&leftDay<=0))?'bad':((kmTrig||dayTrig)?'warn':'ok');
   if(!timeKnown && cls==='ok') cls='warn';
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">剩余里程</div><div class="result-value">'+ (leftKm>0?fmtLocal(leftKm,0)+' km':'已超期') +'</div></div>'
-    +'<div class="result-item"><div class="result-label">时间到期日</div><div class="result-value">'+ (dueD?fmtD(dueD):'—') +'</div></div>'
-    +'<div class="result-item"><div class="result-label">剩余天数</div><div class="result-value">'+ (leftDay!==null?(leftDay>0?leftDay+' 天':'已超期'):'—') +'</div></div>'
-    +'<div class="result-item"><div class="result-label">倒计时状态</div><div class="result-value">'+which+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Remaining mileage':'剩余里程')+'</div><div class="result-value">'+ (leftKm>0?fmtLocal(leftKm,0)+' km':(en?'Overdue':'已超期')) +'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Due date':'时间到期日')+'</div><div class="result-value">'+ (dueD?fmtD(dueD):'—') +'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Days left':'剩余天数')+'</div><div class="result-value">'+ (leftDay!==null?(leftDay>0?leftDay+(en?' days':' 天'):(en?'Overdue':'已超期')):'—') +'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Countdown status':'倒计时状态')+'</div><div class="result-value">'+which+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   var firstWhich='—', firstNote='—';
-  if(leftKm<=0){ firstWhich='里程'; firstNote='里程已超期'; }
-  else if(leftDay!==null&&leftDay<=0){ firstWhich='时间'; firstNote='时间已超期'; }
-  else if(kmDays!==null&&leftDay!==null){ firstWhich=(kmDays<=leftDay?'里程':'时间'); firstNote=(kmDays<=leftDay?'按当前日均里程，里程先到约 '+kmDays+' 天，早于时间 '+leftDay+' 天':'时间先到约 '+leftDay+' 天，早于按里程估算的 '+kmDays+' 天'); }
-  else if(leftDay!==null){ firstWhich='时间'; firstNote='缺少可用的日均里程，仅按时间判断'; }
-  else if(kmDays!==null){ firstWhich='里程'; firstNote='缺少上次换油日期，仅按里程判断'; }
-  else { firstWhich='无法判定'; firstNote='缺少上次换油日期且无法估算日均里程'; }
+  if(leftKm<=0){ firstWhich=en?'Mileage':'里程'; firstNote=en?'Mileage overdue':'里程已超期'; }
+  else if(leftDay!==null&&leftDay<=0){ firstWhich=en?'Time':'时间'; firstNote=en?'Time overdue':'时间已超期'; }
+  else if(kmDays!==null&&leftDay!==null){ firstWhich=(kmDays<=leftDay?en?'Mileage':'里程':en?'Time':'时间'); firstNote=(kmDays<=leftDay?(en?'At current daily mileage, mileage hits first in ≈ '+kmDays+' days, before time '+leftDay+' days':'按当前日均里程，里程先到约 '+kmDays+' 天，早于时间 '+leftDay+' 天'):(en?'Time hits first in ≈ '+leftDay+' days, before mileage estimate '+kmDays+' days':'时间先到约 '+leftDay+' 天，早于按里程估算的 '+kmDays+' 天')); }
+  else if(leftDay!==null){ firstWhich=en?'Time':'时间'; firstNote=en?'No usable daily mileage; time-only judgment':'缺少可用的日均里程，仅按时间判断'; }
+  else if(kmDays!==null){ firstWhich=en?'Mileage':'里程'; firstNote=en?'Last oil-change date missing; mileage-only judgment':'缺少上次换油日期，仅按里程判断'; }
+  else { firstWhich=en?'Undetermined':'无法判定'; firstNote=en?'Date missing and daily mileage cannot be estimated':'缺少上次换油日期且无法估算日均里程'; }
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>里程进度</h4><p>'+fmtLocal(kmPct,1)+' %</p><p>已行 '+fmtLocal(usedKm,0)+' / '+fmtLocal(effIv,0)+' km</p></div>'
-    +'<div class="dist-card"><h4>时间进度</h4><p>'+fmtLocal(dayPct,1)+' %</p><p>周期 '+fmtLocal(ivm,0)+' 个月</p></div>'
-    +'<div class="dist-card"><h4>日均里程</h4><p>'+fmtLocal(dayKm,1)+' km/天</p><p>按里程约 '+(kmDays!==null?kmDays+' 天':'—')+' 后到期</p></div>'
-    +'<div class="dist-card"><h4>先到者</h4><p>'+firstWhich+'</p><p>'+firstNote+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Mileage progress':'里程进度')+'</h4><p>'+fmtLocal(kmPct,1)+' %</p><p>'+(en?'Used ':'已行 ')+fmtLocal(usedKm,0)+' / '+fmtLocal(effIv,0)+' km</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Time progress':'时间进度')+'</h4><p>'+fmtLocal(dayPct,1)+' %</p><p>'+(en?'Interval ':'周期 ')+fmtLocal(ivm,0)+(en?' months':' 个月')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Daily mileage':'日均里程')+'</h4><p>'+fmtLocal(dayKm,1)+(en?' km/day':' km/天')+'</p><p>'+(en?'Due in ≈ ':'按里程约 ')+(kmDays!==null?kmDays+(en?' days':' 天'):'—')+(en?' by mileage':' 后到期')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Hits first':'先到者')+'</h4><p>'+firstWhich+'</p><p>'+firstNote+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
-  var ks=[['高速畅通',1.15],['城市一般',1.0],['拥堵短途',0.7]];
+  var ks=[['高速畅通','Smooth highway',1.15],['城市一般','Regular city',1.0],['拥堵短途','Congested short trips',0.7]];
   for(var i=0;i<ks.length;i++){
-    var v=iv*(ext?ks[i][1]:1), l=v-usedKm;
-    rows+='<tr><td style="padding:5px 8px;">'+ks[i][0]+'</td>'
-      +'<td style="padding:5px 8px;">×'+fmtLocal(ks[i][1],2)+'</td>'
-      +'<td style="padding:5px 8px;">'+fmtLocal(v,0)+(ext?'':'（未启用延长）')+'</td>'
-      +'<td style="padding:5px 8px;">'+(l>0?fmtLocal(l,0)+' km':(l===0?'刚好到期限':'已超 '+fmtLocal(-l,0)+' km'))+'</td></tr>';
+    var v=iv*(ext?ks[i][2]:1), l=v-usedKm;
+    rows+='<tr><td style="padding:5px 8px;">'+(en?ks[i][1]:ks[i][0])+'</td>'
+      +'<td style="padding:5px 8px;">×'+fmtLocal(ks[i][2],2)+'</td>'
+      +'<td style="padding:5px 8px;">'+fmtLocal(v,0)+(ext?'':(en?' (extension off)':'（未启用延长）'))+'</td>'
+      +'<td style="padding:5px 8px;">'+(l>0?fmtLocal(l,0)+' km':(l===0?(en?'Exactly at limit':'刚好到期限'):(en?'Over by ':'已超 ')+fmtLocal(-l,0)+' km'))+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 倒计时口径</div> <div class="formula-eq">有效换油间隔 = 基础间隔 × 工况系数；已行驶里程 = 当前 − 上次换油；剩余里程 = 有效间隔 − 已行驶</div>'
-    +'<div class="formula-line">实际周期 = 设定周期里程（默认）；勾选延长后 = 设定周期里程 × 驾驶习惯系数</div>'
-    +'<div class="formula-line">剩余里程 = 实际周期 − (当前里程 − 上次换油里程)</div>'
-    +'<div class="formula-line">时间到期日 = 上次换油日期 + 周期月数；剩余天数 = 到期日 − 当前日期</div>'
-    +'<div class="formula-line">按日均里程折算：剩余天数 ≈ 剩余里程 ÷ 日均里程</div>'
+  const __g3='<div class="formula-title">📐 '+(en?'Countdown basis':'倒计时口径')+'</div> <div class="formula-eq">'+(en?'Effective interval = base interval × condition factor; used mileage = current − last change; remaining = effective interval − used':'有效换油间隔 = 基础间隔 × 工况系数；已行驶里程 = 当前 − 上次换油；剩余里程 = 有效间隔 − 已行驶')+'</div>'
+    +'<div class="formula-line">'+(en?'Actual interval = set mileage (default); with extension = set mileage × habit factor':'实际周期 = 设定周期里程（默认）；勾选延长后 = 设定周期里程 × 驾驶习惯系数')+'</div>'
+    +'<div class="formula-line">'+(en?'Remaining mileage = actual interval − (current − last change)':'剩余里程 = 实际周期 − (当前里程 − 上次换油里程)')+'</div>'
+    +'<div class="formula-line">'+(en?'Due date = last change date + interval months; days left = due date − today':'时间到期日 = 上次换油日期 + 周期月数；剩余天数 = 到期日 − 当前日期')+'</div>'
+    +'<div class="formula-line">'+(en?'By daily mileage: days left ≈ remaining mileage ÷ daily mileage':'按日均里程折算：剩余天数 ≈ 剩余里程 ÷ 日均里程')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">驾驶习惯</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">系数</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">实际周期 (km)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">剩余里程</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Habit':'驾驶习惯')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Factor':'系数')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Actual interval (km)':'实际周期 (km)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Remaining mileage':'剩余里程')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='ok') ad+='<div class="tip-info">✅ 距下次换油还有约 '+fmtLocal(leftKm,0)+' km'+(leftDay!==null?('，时间上还有约 '+leftDay+' 天'):'')+'，无需提前保养。</div>';
-  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 已进入提醒区间（'+which+'）：剩余里程 '+fmtLocal(leftKm,0)+' km'+(leftDay!==null?('、剩余 '+leftDay+' 天'):'')+'，建议近期预约。</div>';
-  else ad+='<div class="tip-bad">⛔ '+which+'，应尽快更换机油，避免润滑性能下降与油泥沉积。</div>';
-  if(kmDays!==null&&leftDay!==null&&kmDays<leftDay) ad+='<div class="tip-warn">⚠️ 按当前日均里程，里程将比时间更早到期（约 '+kmDays+' 天 vs '+leftDay+' 天），请以里程为准。</div>';
-  if(dayKm>0&&dayKm<15) ad+='<div class="tip-warn">⚠️ 日均里程仅 '+fmtLocal(dayKm,1)+' km，属短途低速工况，即使里程未到也应按时间周期更换。</div>';
+  if(cls==='ok') ad+='<div class="tip-info">✅ '+(en?'About ':'距下次换油还有约 ')+fmtLocal(leftKm,0)+' km'+(leftDay!==null?(en?', ≈ '+leftDay+' days by time':'，时间上还有约 '+leftDay+' 天'):'')+(en?', no early service needed.':'，无需提前保养。')+'</div>';
+  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ '+(en?'In reminder range (':'已进入提醒区间（')+which+(en?'): ':'）：')+(en?' remaining mileage ':'剩余里程 ')+fmtLocal(leftKm,0)+' km'+(leftDay!==null?(en?', '+leftDay+' days left':'、剩余 '+leftDay+' 天'):'')+(en?', book soon.':'，建议近期预约。')+'</div>';
+  else ad+='<div class="tip-bad">⛔ '+which+(en?', replace oil soon to avoid lubrication loss and sludge buildup.':'，应尽快更换机油，避免润滑性能下降与油泥沉积。')+'</div>';
+  if(kmDays!==null&&leftDay!==null&&kmDays<leftDay) ad+='<div class="tip-warn">⚠️ '+(en?'At current daily mileage, mileage hits earlier than time (≈ ':'按当前日均里程，里程将比时间更早到期（约 ')+kmDays+(en?' days vs ':' 天 vs ')+leftDay+(en?' days); go by mileage.':' 天），请以里程为准。')+'</div>';
+  if(dayKm>0&&dayKm<15) ad+='<div class="tip-warn">⚠️ '+(en?'Daily mileage only ':'日均里程仅 ')+fmtLocal(dayKm,1)+' km, '+(en?'short-trip low-speed duty; change by the time interval even if mileage not reached.':'属短途低速工况，即使里程未到也应按时间周期更换。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

@@ -400,8 +400,9 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __TPL=__en?'Enter "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__en?'<p style="color:var(--danger)">⚠ "%s" is a denominator in this calculation and cannot be 0.</p>':"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['fallAsleep'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -485,25 +486,27 @@ function __sleepClearResult(msg){
   document.getElementById('result').innerHTML='<p style="color:var(--text-muted);">'+msg+'</p>';
 }
 function calc(){
-    var __ig=__tbInputGuard(['wakeTime', 'sleepTime', 'fallAsleep'],["计划起床时间", "入睡时间", "入睡潜伏期 (分钟)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+    const en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var __lbl=en?["Planned wake time","Bedtime","Sleep latency (minutes)"]:["计划起床时间", "入睡时间", "入睡潜伏期 (分钟)"];
+    var __ig=__tbInputGuard(['wakeTime', 'sleepTime', 'fallAsleep'],__lbl);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
   var __faRaw=String(document.getElementById('fallAsleep').value==null?'':document.getElementById('fallAsleep').value).trim();
   var __faN=parseFloat(__faRaw);
   var __faOk=__faRaw!==''&&Number.isInteger(__faN)&&__faN>=0&&__faN<=60;
-  if(!__faOk){ __sleepClearResult('入睡潜伏期须为 0–60 分钟的整数'); return; }
+  if(!__faOk){ __sleepClearResult(en?'Sleep latency must be an integer from 0 to 60 minutes.':'入睡潜伏期须为 0–60 分钟的整数'); return; }
   const fallAsleep=__faN;
 let html = '';
 
   if(mode === 'wake'){
     const wt = document.getElementById('wakeTime').value;
-    if(!wt){ __sleepClearResult('请填写计划起床时间'); return; }
-    
-    html = '<p style="margin-bottom:12px;font-size:14px;">为了在 <strong>'+wt+'</strong> 起床时刚好完成完整睡眠周期，建议在以下时间上床（预留入睡潜伏期后睡着）：</p>';
+    if(!wt){ __sleepClearResult(en?'Enter the planned wake time.':'请填写计划起床时间'); return; }
+
+    html = '<p style="margin-bottom:12px;font-size:14px;">'+(en?'To complete full sleep cycles before waking at <strong>':'为了在 <strong>')+wt+'</strong>，'+(en?' go to bed at the times below (after allowing for sleep latency):':'起床时刚好完成完整睡眠周期，建议在以下时间上床（预留入睡潜伏期后睡着）：')+'</p>';
 
     const cycles = [
-      {c:6, label:'6个周期 (9小时)', cls:'best', badge:'推荐'},
-      {c:5, label:'5个周期 (7.5小时)', cls:'best', badge:'推荐'},
-      {c:4, label:'4个周期 (6小时)', cls:'good', badge:'可接受'},
-      {c:3, label:'3个周期 (4.5小时)', cls:'', badge:'不足'}
+      {c:6, labelZh:'6个周期 (9小时)', labelEn:'6 cycles (9 h)', cls:'best', badgeZh:'推荐', badgeEn:'Recommended'},
+      {c:5, labelZh:'5个周期 (7.5小时)', labelEn:'5 cycles (7.5 h)', cls:'best', badgeZh:'推荐', badgeEn:'Recommended'},
+      {c:4, labelZh:'4个周期 (6小时)', labelEn:'4 cycles (6 h)', cls:'good', badgeZh:'可接受', badgeEn:'Acceptable'},
+      {c:3, labelZh:'3个周期 (4.5小时)', labelEn:'3 cycles (4.5 h)', cls:'', badgeZh:'不足', badgeEn:'Insufficient'}
     ];
 
     cycles.forEach(item=>{
@@ -511,38 +514,38 @@ let html = '';
       const asleep = addMin(st, fallAsleep);
       html += '<div class="sleep-result '+item.cls+'">';
       html += '<div class="sleep-time">'+st+'</div>';
-      html += '<div class="sleep-info">'+st+' 上床 → 约 '+asleep+' 睡着 → '+item.label+' → '+wt+' 起床</div>';
-      html += '<div class="sleep-badge">'+item.badge+'</div>';
+      html += '<div class="sleep-info">'+(en?'Go to bed ':'上床 ')+st+(en?' · asleep about ':' → 约 ')+asleep+(en?' · ':' 睡着 → ')+(en?item.labelEn:item.labelZh)+(en?' · wake ':' → ')+wt+(en?'':' 起床')+'</div>';
+      html += '<div class="sleep-badge">'+(en?item.badgeEn:item.badgeZh)+'</div>';
       html += '</div>';
     });
-    
-    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:12px;">* 已考虑 '+fallAsleep+' 分钟入睡潜伏期</p>';
+
+    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:12px;">* '+(en?'Sleep latency of ':'已考虑 ')+fallAsleep+(en?' minutes is included.':' 分钟入睡潜伏期')+'</p>';
     
   }else{
     const st = document.getElementById('sleepTime').value;
-    if(!st){ __sleepClearResult('请填写入睡时间'); return; }
-    
+    if(!st){ __sleepClearResult(en?'Enter your bedtime.':'请填写入睡时间'); return; }
+
     const actualSleep = addMin(st, fallAsleep);
-    
-    html = '<p style="margin-bottom:12px;font-size:14px;">如果 <strong>'+st+'</strong> 上床（约'+actualSleep+'睡着），建议在以下时间起床：</p>';
-    
+
+    html = '<p style="margin-bottom:12px;font-size:14px;">'+(en?'If you go to bed at <strong>':'如果 <strong>')+st+'</strong>'+(en?' (asleep about '+actualSleep+'), wake at the times below:':' 上床（约'+actualSleep+'睡着），建议在以下时间起床：')+'</p>';
+
     const cycles = [
-      {c:3, label:'3个周期 (4.5小时)', cls:'', badge:'不足'},
-      {c:4, label:'4个周期 (6小时)', cls:'good', badge:'可接受'},
-      {c:5, label:'5个周期 (7.5小时)', cls:'best', badge:'推荐'},
-      {c:6, label:'6个周期 (9小时)', cls:'best', badge:'推荐'}
+      {c:3, labelZh:'3个周期 (4.5小时)', labelEn:'3 cycles (4.5 h)', cls:'', badgeZh:'不足', badgeEn:'Insufficient'},
+      {c:4, labelZh:'4个周期 (6小时)', labelEn:'4 cycles (6 h)', cls:'good', badgeZh:'可接受', badgeEn:'Acceptable'},
+      {c:5, labelZh:'5个周期 (7.5小时)', labelEn:'5 cycles (7.5 h)', cls:'best', badgeZh:'推荐', badgeEn:'Recommended'},
+      {c:6, labelZh:'6个周期 (9小时)', labelEn:'6 cycles (9 h)', cls:'best', badgeZh:'推荐', badgeEn:'Recommended'}
     ];
-    
+
     cycles.forEach(item=>{
       const wt = addMin(actualSleep, item.c*90);
       html += '<div class="sleep-result '+item.cls+'">';
       html += '<div class="sleep-time">'+wt+'</div>';
-      html += '<div class="sleep-info">'+st+' 上床 → '+item.label+' → '+wt+' 起床</div>';
-      html += '<div class="sleep-badge">'+item.badge+'</div>';
+      html += '<div class="sleep-info">'+(en?'Go to bed ':'上床 ')+st+(en?' · ':' → ')+(en?item.labelEn:item.labelZh)+(en?' · wake ':' → ')+wt+(en?'':' 起床')+'</div>';
+      html += '<div class="sleep-badge">'+(en?item.badgeEn:item.badgeZh)+'</div>';
       html += '</div>';
     });
-    
-    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:12px;">* 已考虑 '+fallAsleep+' 分钟入睡潜伏期</p>';
+
+    html += '<p style="font-size:12px;color:var(--text-muted);margin-top:12px;">* '+(en?'Sleep latency of ':'已考虑 ')+fallAsleep+(en?' minutes is included.':' 分钟入睡潜伏期')+'</p>';
   }
   
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

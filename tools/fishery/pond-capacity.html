@@ -289,6 +289,12 @@ const MODE_NAMES = {
   intensive: '精养',
   high: '高密度精养'
 };
+const MODE_NAMES_EN = {
+  rough: 'Extensive',
+  semi: 'Semi-intensive',
+  intensive: 'Intensive',
+  high: 'High-density intensive'
+};
 
 function selectMode(m){
   currentMode = m;
@@ -320,6 +326,7 @@ function modeKeydown(e, m){
 }
 
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const areaRaw = readRaw('area');
   const depthRaw = readRaw('depth');
   const targetWRaw = readRaw('targetW');
@@ -356,14 +363,26 @@ function calc(){
   const survivalRate = survival / 100;
   const stockCount = (maxBiomass * 1000) / targetW / survivalRate; // 尾数
   const stockDensity = stockCount / area; // 尾/亩
+  const modeName = en ? MODE_NAMES_EN[currentMode] : MODE_NAMES[currentMode];
   const densityWarning = yieldRate > 2.5 ? 'warn-box' : 'warn-good';
   const warningMsg = yieldRate > 2.5
-    ? `⚠️ 高密度养殖(>2.5 kg/m³)，必须配置多台增氧机、备用电源和水质监测系统`
+    ? (en?`⚠️ High-density culture (>2.5 kg/m³): multiple aerators, backup power and water-quality monitoring are required`:`⚠️ 高密度养殖(>2.5 kg/m³)，必须配置多台增氧机、备用电源和水质监测系统`)
     : yieldRate > 1.0
-    ? `✅ 中高密度，需配套增氧机与定期换水`
-    : `✅ 密度适中，常规管理即可`;
+    ? (en?`✅ Medium-high density: aerators and regular water exchange required`:`✅ 中高密度，需配套增氧机与定期换水`)
+    : (en?`✅ Moderate density: routine management suffices`:`✅ 密度适中，常规管理即可`);
 
-  lastResult = `池塘承鱼量计算 - ${MODE_NAMES[currentMode]}
+  lastResult = (en?`Pond carrying capacity - ${modeName}
+====================
+Pond area: ${area} mu, water depth ${depth} m
+Culture mode: ${modeName}, yield rate ${yieldRate.toFixed(2)} kg/m³
+Target size: ${targetW} g/fish, survival ${survival}%
+--------------------
+Water volume: ${volume.toFixed(1)} m³
+Max biomass: ${maxBiomass.toFixed(1)} kg
+Yield per mu: ${yieldPerMu.toFixed(0)} kg/mu
+Recommended stocking: ${Math.round(stockCount).toLocaleString()} fish
+Stocking density: ${Math.round(stockDensity).toLocaleString()} fish/mu
+Note: ${warningMsg}`:`池塘承鱼量计算 - ${MODE_NAMES[currentMode]}
 ====================
 池塘面积：${area} 亩，水深 ${depth} m
 养殖模式：${MODE_NAMES[currentMode]}，单位产量 ${yieldRate.toFixed(2)} kg/m³
@@ -374,31 +393,31 @@ function calc(){
 亩产量：${yieldPerMu.toFixed(0)} kg/亩
 推荐放养尾数：${Math.round(stockCount).toLocaleString()} 尾
 放养密度：${Math.round(stockDensity).toLocaleString()} 尾/亩
-提示：${warningMsg}`;
+提示：${warningMsg}`);
 
   const __g1=`
     <div class="${densityWarning}">${warningMsg}</div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${volume.toFixed(1)} m³</div><div class="lbl">水体体积</div></div>
-      <div class="stat-card"><div class="val">${maxBiomass.toFixed(1)} kg</div><div class="lbl">最大载鱼量</div></div>
-      <div class="stat-card"><div class="val">${yieldPerMu.toFixed(0)} kg</div><div class="lbl">亩产量</div></div>
-      <div class="stat-card"><div class="val">${Math.round(stockCount).toLocaleString()}</div><div class="lbl">放养尾数</div></div>
+      <div class="stat-card"><div class="val">${volume.toFixed(1)} m³</div><div class="lbl">${en?'Water volume':'水体体积'}</div></div>
+      <div class="stat-card"><div class="val">${maxBiomass.toFixed(1)} kg</div><div class="lbl">${en?'Max biomass':'最大载鱼量'}</div></div>
+      <div class="stat-card"><div class="val">${yieldPerMu.toFixed(0)} kg</div><div class="lbl">${en?'Yield per mu':'亩产量'}</div></div>
+      <div class="stat-card"><div class="val">${Math.round(stockCount).toLocaleString()}</div><div class="lbl">${en?'Stocking count':'放养尾数'}</div></div>
     </div>
     <div class="result-block">
-      <div class="result-label">放养密度</div>
-      <div class="result-value">${Math.round(stockDensity).toLocaleString()} 尾/亩</div>
+      <div class="result-label">${en?'Stocking density':'放养密度'}</div>
+      <div class="result-value">${Math.round(stockDensity).toLocaleString()} ${en?' fish/mu':' 尾/亩'}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">计算过程</div>
+      <div class="result-label">${en?'Calculation':'计算过程'}</div>
       <div style="font-size:13px;line-height:1.7;margin-top:6px;">
-        水体体积 = ${area} × 666.67 × ${depth} = <strong>${volume.toFixed(1)} m³</strong><br>
-        最大载鱼量 = ${volume.toFixed(1)} × ${yieldRate.toFixed(2)} = <strong>${maxBiomass.toFixed(1)} kg</strong><br>
-        放养尾数 = (${maxBiomass.toFixed(1)} × 1000) ÷ ${targetW} ÷ ${survivalRate} ≈ <strong>${Math.round(stockCount).toLocaleString()} 尾</strong>
+        ${en?'Water volume':'水体体积'} = ${area} × 666.67 × ${depth} = <strong>${volume.toFixed(1)} m³</strong><br>
+        ${en?'Max biomass':'最大载鱼量'} = ${volume.toFixed(1)} × ${yieldRate.toFixed(2)} = <strong>${maxBiomass.toFixed(1)} kg</strong><br>
+        ${en?'Stocking count':'放养尾数'} = (${maxBiomass.toFixed(1)} × 1000) ÷ ${targetW} ÷ ${survivalRate} ≈ <strong>${Math.round(stockCount).toLocaleString()} ${en?' fish':' 尾'}</strong>
       </div>
     </div>
-    <div class="step-line">${area} 亩 × ${depth}m 水深 = ${volume.toFixed(1)} m³ 水体</div>
-    <div class="step-line">${MODE_NAMES[currentMode]}模式，单位产量 ${yieldRate.toFixed(2)} kg/m³，最大载鱼 ${maxBiomass.toFixed(1)} kg</div>
-    <div class="step-line">目标规格 ${targetW}g，成活率 ${survival}%，推荐放养 ${Math.round(stockCount).toLocaleString()} 尾 (${Math.round(stockDensity).toLocaleString()} 尾/亩)</div>
+    <div class="step-line">${area} ${en?' mu × ':' 亩 × '}${depth}${en?' m depth':'m 水深'} = ${volume.toFixed(1)} m³ ${en?' water':'水体'}</div>
+    <div class="step-line">${modeName}${en?' mode':'模式'}，${en?' yield rate':'单位产量'} ${yieldRate.toFixed(2)} kg/m³，${en?' max biomass':'最大载鱼'} ${maxBiomass.toFixed(1)} kg</div>
+    <div class="step-line">${en?'Target size ':'目标规格 '}${targetW}${en?' g, survival ':'g，成活率 '}${survival}%${en?', recommended stocking':'，推荐放养'} ${Math.round(stockCount).toLocaleString()} ${en?' fish':' 尾'} (${Math.round(stockDensity).toLocaleString()} ${en?' fish/mu':' 尾/亩'})</div>
   `;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 

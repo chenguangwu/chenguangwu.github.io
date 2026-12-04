@@ -274,29 +274,30 @@ function calcScheme(id) {
 }
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const arr = [calcScheme('a'), calcScheme('b'), calcScheme('c')];
   const rows = arr.map(s => {
     if (!s.valid) {
       const reason = !s.monthsOk
-        ? '⚠ 无效方案：月数须为 1–1200 的整数（不支持小数），已排除比较'
+        ? (en?'⚠ Invalid plan: the term must be an integer from 1 to 1200 (decimals not supported); excluded from comparison':'⚠ 无效方案：月数须为 1–1200 的整数（不支持小数），已排除比较')
         : (!s.principalOk)
-        ? '⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较'
+        ? (en?'⚠ Invalid plan: the loan amount must be greater than 0 and no more than ¥1 trillion; excluded from comparison':'⚠ 无效方案：贷款金额须大于 0 且不超过 1 万亿元，已排除比较')
         : (!s.rateOk)
-        ? '⚠ 无效方案：年利率须在 0%–100% 之间，已排除比较'
-        : '⚠ 无效方案：月供或总额超出可计算范围，已排除比较';
-      return `<div class="scheme" style="border-color:var(--danger);opacity:.72;"><h4>方案 ${s.id.toUpperCase()}</h4><p style="color:var(--danger);margin:0;">${reason}</p></div>`;
+        ? (en?'⚠ Invalid plan: the annual rate must be between 0% and 100%; excluded from comparison':'⚠ 无效方案：年利率须在 0%–100% 之间，已排除比较')
+        : (en?'⚠ Invalid plan: the monthly payment or total is out of the calculable range; excluded from comparison':'⚠ 无效方案：月供或总额超出可计算范围，已排除比较');
+      return `<div class="scheme" style="border-color:var(--danger);opacity:.72;"><h4>${en?'Plan ':'方案 '}${s.id.toUpperCase()}</h4><p style="color:var(--danger);margin:0;">${reason}</p></div>`;
     }
-    return `<div class="scheme"><h4>方案 ${s.id.toUpperCase()}</h4>
-      <p>月供：<strong style="color:var(--primary);">${s.m.toFixed(2)} 元</strong></p>
-      <p>总利息：${s.interest.toFixed(2)} 元</p>
-      <p>还款总额：${s.total.toFixed(2)} 元</p>
-      <p>期限：${s.months} 个月（<span>名义年利率</span> ${s.rate}% · <span>有效年化</span> ${s.ear.toFixed(2)}%）</p></div>`;
+    return `<div class="scheme"><h4>${en?'Plan ':'方案 '}${s.id.toUpperCase()}</h4>
+      <p>${en?'Monthly payment:':'月供：'}<strong style="color:var(--primary);">${s.m.toFixed(2)}${en?' CNY':' 元'}</strong></p>
+      <p>${en?'Total interest:':'总利息：'}${s.interest.toFixed(2)}${en?' CNY':' 元'}</p>
+      <p>${en?'Total repayment:':'还款总额：'}${s.total.toFixed(2)}${en?' CNY':' 元'}</p>
+      <p>${en?'Term:':'期限：'}${s.months}${en?' months':' 个月'}（<span>${en?'Nominal annual rate':'名义年利率'}</span> ${s.rate}% · <span>${en?'Effective annual rate':'有效年化'}</span> ${s.ear.toFixed(2)}%）</p></div>`;
   }).join('');
 
   const validArr = arr.filter(s => s.valid);
   let tips;
   if (!validArr.length) {
-    tips = '<p style="color:var(--danger);">⚠ 没有有效方案：请至少填写一组贷款金额与月数后再比较。</p>';
+    tips = `<p style="color:var(--danger);">${en?'⚠ No valid plan: enter at least one loan amount and term before comparing.':'⚠ 没有有效方案：请至少填写一组贷款金额与月数后再比较。'}</p>`;
   } else {
     const minMonthly = validArr.reduce((min, cur) => (!min || cur.m < min.m) ? cur : min, null);
     const minInterest = validArr.reduce((min, cur) => (!min || cur.interest < min.interest) ? cur : min, null);
@@ -304,13 +305,13 @@ function calc() {
     if (sameTerms) {
       // 相同本金与期限才做成本排名；并列方案同时标出
       const winners = validArr.filter(s => s.interest === minInterest.interest).map(s => s.id.toUpperCase());
-      tips = '<p>总利息最少：<strong style="color:var(--success);">' + winners.join('、') + ' 方案</strong>，' + minInterest.interest.toFixed(2) + ' 元</p>';
+      tips = `<p>${en?'Lowest total interest: ':'总利息最少：'}<strong style="color:var(--success);">${winners.join(en?', ':'、')}${en?' plans':' 方案'}</strong>${en?', ':'，'}${minInterest.interest.toFixed(2)}${en?' CNY':' 元'}</p>`;
     } else {
       // 本金或期限不同：总利息不具可比性，不标注“总利息最低”，仅并列各方案金额与每万元利息
-      const per10k = validArr.map(s => s.id.toUpperCase() + ' 方案：每万元利息 ¥' + (s.principal > 0 ? (s.interest / s.principal * 10000) : 0).toFixed(2)).join('；');
-      tips = '<p style="color:var(--warning);">⚠ 各方案本金或期数不同，总利息不具可比性：贷款金额较小自然总利息较少，不代表同等融资需求下成本更低；下表仅并列各方案月供、总利息与还款总额，不作为优劣推荐。</p>'
-        + '<p>各方案每万元利息：' + per10k + '（每万元利息消除了本金规模差异，仍受期限影响）</p>'
-        + '<p style="color:var(--text-muted);">口径提示：本页未计入手续费、保险等费用，比较仅基于等额本息利息；如需同口径成本排名，请填写相同本金与期限。</p>';
+      const per10k = validArr.map(s => en ? (s.id.toUpperCase() + ': interest per ¥10,000 ¥' + (s.principal > 0 ? (s.interest / s.principal * 10000) : 0).toFixed(2)) : (s.id.toUpperCase() + ' 方案：每万元利息 ¥' + (s.principal > 0 ? (s.interest / s.principal * 10000) : 0).toFixed(2))).join(en?'; ':'；');
+      tips = `<p style="color:var(--warning);">${en?'⚠ When principals or terms differ, total interest is not comparable: a smaller loan naturally has less total interest, which does not mean a lower cost under the same financing need; the table only lists monthly payment, total interest and total repayment side by side, and is not a recommendation.':'⚠ 各方案本金或期数不同，总利息不具可比性：贷款金额较小自然总利息较少，不代表同等融资需求下成本更低；下表仅并列各方案月供、总利息与还款总额，不作为优劣推荐。'}</p>`
+        + `<p>${en?'Interest per CNY 10k principal: ':'各方案每万元利息：'}${per10k}${en?' (interest per ¥10,000 removes the effect of principal size, but still depends on the term)':'（每万元利息消除了本金规模差异，仍受期限影响）'}</p>`
+        + `<p style="color:var(--text-muted);">${en?'Note: this page does not include fees, insurance or other charges; the comparison covers equal-installment interest only. For an apples-to-apples cost ranking, enter the same principal and term.':'口径提示：本页未计入手续费、保险等费用，比较仅基于等额本息利息；如需同口径成本排名，请填写相同本金与期限。'}</p>`;
     }
   }
 

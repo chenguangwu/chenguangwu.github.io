@@ -328,6 +328,12 @@ var cityRules = {
   '苏州': {limit:90, multiple:15, maxYears:30},
   '天津': {limit:80, multiple:15, maxYears:30}
 };
+var CITY_EN = {
+  '北京':'Beijing','上海':'Shanghai','广州':'Guangzhou','深圳':'Shenzhen','杭州':'Hangzhou',
+  '成都':'Chengdu','武汉':'Wuhan','南京':'Nanjing','重庆':'Chongqing','西安':"Xi'an",
+  '苏州':'Suzhou','天津':'Tianjin'
+};
+function __hfCity(c,en){ return en?(CITY_EN[c]||c):c; }
 
 var MAX_LOAN_RATIO = 0.8; // 内置最高贷款比例 80%
 var RULE_UPDATED = '2026-11';
@@ -383,21 +389,21 @@ function calc() {
   var ageRaw = String(document.getElementById('age').value == null ? '' : document.getElementById('age').value).trim();
   var age = Number(ageRaw);
   if(ageRaw === '' || !isFinite(age) || Math.floor(age) !== age || age < 18 || age > 70){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-warn" style="margin-top:12px;">⚠ 年龄须填写 18–70 岁的整数；留空不会按 30 岁代替。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn" style="margin-top:12px;">⚠ '+(__hfEn0?'Age must be an integer between 18 and 70; a blank field is not replaced by 30.':'年龄须填写 18–70 岁的整数；留空不会按 30 岁代替。')+'</div>';
     return;
   }
   var repayType = document.getElementById('repayType').value;
   var yearsRaw = String(document.getElementById('loanYears').value == null ? '' : document.getElementById('loanYears').value).trim();
   var loanYears = Number(yearsRaw);
   if(yearsRaw === '' || !isFinite(loanYears) || Math.floor(loanYears) !== loanYears || loanYears < 1 || loanYears > 30){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-warn" style="margin-top:12px;">⚠ 贷款期限须为 1–30 年的整数；留空不会按 20 年代替。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn" style="margin-top:12px;">⚠ '+(__hfEn0?'The loan term must be an integer between 1 and 30 years; a blank field is not replaced by 20 years.':'贷款期限须为 1–30 年的整数；留空不会按 20 年代替。')+'</div>';
     return;
   }
   // 利率由用户填写；空值不猜默认，显式 0 合法并按零利率公式计算。
   var rateRaw = String(document.getElementById('rate').value == null ? '' : document.getElementById('rate').value).trim();
   var RATE = Number(rateRaw);
   if(rateRaw === '' || !isFinite(RATE) || RATE < 0 || RATE > 20){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-warn" style="margin-top:12px;">⚠ 贷款年利率须填写 0–20% 的数字；留空不会按 2.85% 代替。如确为零利率请明确输入 0。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn" style="margin-top:12px;">⚠ '+(__hfEn0?'The annual rate must be a number between 0 and 20%; a blank field is not replaced by 2.85%. Enter 0 explicitly for a zero rate.':'贷款年利率须填写 0–20% 的数字；留空不会按 2.85% 代替。如确为零利率请明确输入 0。')+'</div>';
     return;
   }
   RATE = RATE / 100;
@@ -411,7 +417,7 @@ function calc() {
     var mMultiple = parseFloat(document.getElementById('hfMultiple').value);
     var mRatio = parseFloat(document.getElementById('hfRatio').value);
     if (!__hfRuleValid(mLimit, mMultiple, mRatio)) {
-      document.getElementById('result').innerHTML = '<div class="tip-box tip-warn" style="margin-top:12px;">⚠ 手动规则无效：最高额度与余额倍数须为 ≥0 的数字，房价贷款比例须在 0–100% 之间。</div>';
+      document.getElementById('result').innerHTML = '<div class="tip-box tip-warn" style="margin-top:12px;">⚠ '+(__hfEn0?'Invalid manual rules: the maximum loan and balance multiple must be numbers ≥ 0, and the LTV ratio must be between 0 and 100%.':'手动规则无效：最高额度与余额倍数须为 ≥0 的数字，房价贷款比例须在 0–100% 之间。')+'</div>';
       return;
     }
     rule.limit = mLimit; rule.multiple = mMultiple; ratio = mRatio / 100;
@@ -457,44 +463,48 @@ function calc() {
 
   var endAge = age + loanYears;
 
-  var html = '<div class="tip-box tip-warn" style="margin-bottom:10px;">⚠ 以下为<strong>条件估算</strong>，不是「最高可贷」的最终结论：仅按余额倍数、房价比例与额度上限取低，未计缴存年限、家庭收入与月供能力、首付比例、房龄、二套/多子女等本地细则；实际额度以当地公积金中心审批为准。</div>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">规则来源：' + (useManual ? '用户手动填写（请自行核对当地公告）' : RULE_SOURCE) + '｜更新日期：' + RULE_UPDATED + '｜适用条件：仅测算单笔公积金贷款上限，不含组合贷、商业贷与缴存年限加成。</p>';
+  var html = __hfEn0
+    ? '<div class="tip-box tip-warn" style="margin-bottom:10px;">⚠ This is a <strong>conditional estimate</strong>, not the final approved ceiling: it takes the lower of the balance multiple, the price ratio and the city cap, and does not account for contribution years, household income and repayment capacity, down payment ratio, property age, second-home / multiple-child rules or other local details; the actual amount is subject to approval by the local provident fund centre.</div>'
+    : '<div class="tip-box tip-warn" style="margin-bottom:10px;">⚠ 以下为<strong>条件估算</strong>，不是「最高可贷」的最终结论：仅按余额倍数、房价比例与额度上限取低，未计缴存年限、家庭收入与月供能力、首付比例、房龄、二套/多子女等本地细则；实际额度以当地公积金中心审批为准。</div>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">' + (__hfEn0
+    ? 'Source: ' + (useManual ? 'Entered manually by the user (verify against the local announcement)' : '2026-11 sample compilation (not an official real-time policy, not updated with annual local announcements)') + ' | Updated: ' + RULE_UPDATED + ' | Scope: estimates a single provident fund loan ceiling only; it excludes combo loans, commercial loans and contribution-year bonuses.'
+    : '规则来源：' + (useManual ? '用户手动填写（请自行核对当地公告）' : RULE_SOURCE) + '｜更新日期：' + RULE_UPDATED + '｜适用条件：仅测算单笔公积金贷款上限，不含组合贷、商业贷与缴存年限加成。') + '</p>';
   html += '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + fmtW(maxLoan) + '</div><div class="lbl">估算可贷（万元）</div></div>';
-  html += '<div class="stat-card"><div class="val">' + (repayType === 'equal_installment' ? fmtM(monthlyPayment) : fmtM(firstMonth)) + '</div><div class="lbl">首月月供（元）</div></div>';
-  html += '<div class="stat-card"><div class="val">' + fmtW(totalInterest / 10000) + '</div><div class="lbl">总利息（万元）</div></div>';
-  html += '<div class="stat-card"><div class="val">' + fmtW((maxLoanYuan + totalInterest) / 10000) + '</div><div class="lbl">还款总额（万元）</div></div>';
+  html += '<div class="stat-card"><div class="val">' + fmtW(maxLoan) + '</div><div class="lbl">' + (__hfEn0?'Estimated loan (¥10,000)':'估算可贷（万元）') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + (repayType === 'equal_installment' ? fmtM(monthlyPayment) : fmtM(firstMonth)) + '</div><div class="lbl">' + (__hfEn0?'First-month installment (CNY)':'首月月供（元）') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + fmtW(totalInterest / 10000) + '</div><div class="lbl">' + (__hfEn0?'Total interest (¥10,000)':'总利息（万元）') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + fmtW((maxLoanYuan + totalInterest) / 10000) + '</div><div class="lbl">' + (__hfEn0?'Total repayment (¥10,000)':'还款总额（万元）') + '</div></div>';
   // 名义年利率按月计息 ⇒ 有效年化 = (1+名义/12)^12 − 1
-  html += '<div class="stat-card"><div class="val">' + ((Math.pow(1 + monthlyRate, 12) - 1) * 100).toFixed(2) + '%</div><div class="lbl">有效年化（按月复利）</div></div>';
+  html += '<div class="stat-card"><div class="val">' + ((Math.pow(1 + monthlyRate, 12) - 1) * 100).toFixed(2) + '%</div><div class="lbl">' + (__hfEn0?'Effective annual rate (monthly compounding)':'有效年化（按月复利）') + '</div></div>';
   html += '</div>';
 
-  html += '<h3 style="margin-top:16px;margin-bottom:8px;">额度计算依据</h3>';
-  html += '<table><thead><tr><th>限制条件</th><th>计算值（万元）</th><th>说明</th></tr></thead><tbody>';
-  html += '<tr><td>余额 × ' + rule.multiple + '倍</td><td><strong>' + fmtW(amountByBalance) + '</strong></td><td>账户余额' + fmtW(balanceWan) + '万元 × ' + rule.multiple + '倍</td></tr>';
-  html += '<tr><td>房价' + (ratio*100).toFixed(0) + '%</td><td><strong>' + fmtW(amountByPrice) + '</strong></td><td>总价' + fmtW(housePriceWan) + '万元 × ' + (ratio*100).toFixed(0) + '%</td></tr>';
-  html += '<tr><td>额度上限</td><td><strong>' + fmtW(amountByLimit) + '</strong></td><td>' + (useManual ? '手动填写' : city + '内置') + '上限 ' + rule.limit + '万元</td></tr>';
-  html += '<tr style="background:var(--bg-hover);"><td>估算可贷额度</td><td><strong style="color:var(--primary);">' + fmtW(maxLoan) + '万元</strong></td><td>三者取最小；条件估算，非最终批准额度</td></tr>';
+  html += '<h3 style="margin-top:16px;margin-bottom:8px;">' + (__hfEn0?'Quota calculation basis':'额度计算依据') + '</h3>';
+  html += '<table><thead><tr><th>' + (__hfEn0?'Constraint':'限制条件') + '</th><th>' + (__hfEn0?'Value (¥10,000)':'计算值（万元）') + '</th><th>' + (__hfEn0?'Notes':'说明') + '</th></tr></thead><tbody>';
+  html += '<tr><td>' + (__hfEn0?'Balance × ':'余额 × ') + rule.multiple + (__hfEn0?'×':'倍') + '</td><td><strong>' + fmtW(amountByBalance) + '</strong></td><td>' + (__hfEn0?'Account balance '+fmtW(balanceWan)+' (¥10,000) × '+rule.multiple+'×':'账户余额'+fmtW(balanceWan)+'万元 × '+rule.multiple+'倍') + '</td></tr>';
+  html += '<tr><td>' + (__hfEn0?'Home price ':'房价') + (ratio*100).toFixed(0) + '%</td><td><strong>' + fmtW(amountByPrice) + '</strong></td><td>' + (__hfEn0?'Price '+fmtW(housePriceWan)+' (¥10,000) × '+(ratio*100).toFixed(0)+'%':'总价'+fmtW(housePriceWan)+'万元 × '+(ratio*100).toFixed(0)+'%') + '</td></tr>';
+  html += '<tr><td>' + (__hfEn0?'City cap':'额度上限') + '</td><td><strong>' + fmtW(amountByLimit) + '</strong></td><td>' + (__hfEn0 ? (useManual ? 'Entered manually' : __hfCity(city,true)+' built-in') + ' cap ' + rule.limit + ' (¥10,000)' : (useManual ? '手动填写' : city + '内置') + '上限 ' + rule.limit + '万元') + '</td></tr>';
+  html += '<tr style="background:var(--bg-hover);"><td>' + (__hfEn0?'Estimated eligible loan':'估算可贷额度') + '</td><td><strong style="color:var(--primary);">' + fmtW(maxLoan) + (__hfEn0?' ¥10,000':'万元') + '</strong></td><td>' + (__hfEn0?'Lowest of the three; conditional estimate, not the final approved amount.':'三者取最小；条件估算，非最终批准额度') + '</td></tr>';
   html += '</tbody></table>';
 
-  html += '<h3 style="margin-top:16px;margin-bottom:8px;">还款明细</h3>';
-  html += '<table id="housing_fund_loanDetail"><thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';
-  html += '<tr><td>贷款本金</td><td>' + ToolBox.formatNumber(maxLoanYuan, 0) + ' 元</td></tr>';
-  html += '<tr><td>贷款利率</td><td>' + (RATE * 100).toFixed(2) + '%/年（名义）</td></tr>';
-  html += '<tr><td>有效年化（按月复利）</td><td>' + ((Math.pow(1 + monthlyRate, 12) - 1) * 100).toFixed(2) + '%</td></tr>';
-  html += '<tr><td>贷款期限</td><td>' + loanYears + '年（' + months + '期）</td></tr>';
-  html += '<tr><td>还款方式</td><td>' + (repayType === 'equal_installment' ? '等额本息' : '等额本金') + '</td></tr>';
+  html += '<h3 style="margin-top:16px;margin-bottom:8px;">' + (__hfEn0?'Repayment schedule':'还款明细') + '</h3>';
+  html += '<table id="housing_fund_loanDetail"><thead><tr><th>' + (__hfEn0?'Item':'项目') + '</th><th>' + (__hfEn0?'Value':'数值') + '</th></tr></thead><tbody>';
+  html += '<tr><td>' + (__hfEn0?'Principal':'贷款本金') + '</td><td>' + ToolBox.formatNumber(maxLoanYuan, 0) + (__hfEn0?' CNY':' 元') + '</td></tr>';
+  html += '<tr><td>' + (__hfEn0?'Interest rate':'贷款利率') + '</td><td>' + (RATE * 100).toFixed(2) + (__hfEn0?'%/yr (nominal)':'%/年（名义）') + '</td></tr>';
+  html += '<tr><td>' + (__hfEn0?'Effective annual rate (monthly compounding)':'有效年化（按月复利）') + '</td><td>' + ((Math.pow(1 + monthlyRate, 12) - 1) * 100).toFixed(2) + '%</td></tr>';
+  html += '<tr><td>' + (__hfEn0?'Loan term':'贷款期限') + '</td><td>' + loanYears + (__hfEn0?' yrs ('+months+' installments)':'年（' + months + '期）') + '</td></tr>';
+  html += '<tr><td>' + (__hfEn0?'Repayment method':'还款方式') + '</td><td>' + (repayType === 'equal_installment' ? (__hfEn0?'Equal installment':'等额本息') : (__hfEn0?'Equal principal':'等额本金')) + '</td></tr>';
   if (repayType === 'equal_installment') {
-    html += '<tr><td>每月还款</td><td><strong style="color:var(--primary);">' + ToolBox.formatNumber(monthlyPayment, 0) + ' 元</strong></td></tr>';
+    html += '<tr><td>' + (__hfEn0?'Monthly payment':'每月还款') + '</td><td><strong style="color:var(--primary);">' + ToolBox.formatNumber(monthlyPayment, 0) + (__hfEn0?' CNY':' 元') + '</strong></td></tr>';
   } else {
-    html += '<tr><td>首月还款</td><td><strong style="color:var(--primary);">' + ToolBox.formatNumber(firstMonth, 0) + ' 元</strong></td></tr>';
-    html += '<tr><td>末月还款</td><td>' + ToolBox.formatNumber(lastMonth, 0) + ' 元</td></tr>';
-    html += '<tr><td>每月递减</td><td>' + ToolBox.formatNumber((maxLoanYuan / months) * monthlyRate, 0) + ' 元</td></tr>';
+    html += '<tr><td>' + (__hfEn0?'First-month payment':'首月还款') + '</td><td><strong style="color:var(--primary);">' + ToolBox.formatNumber(firstMonth, 0) + (__hfEn0?' CNY':' 元') + '</strong></td></tr>';
+    html += '<tr><td>' + (__hfEn0?'Last-month payment':'末月还款') + '</td><td>' + ToolBox.formatNumber(lastMonth, 0) + (__hfEn0?' CNY':' 元') + '</td></tr>';
+    html += '<tr><td>' + (__hfEn0?'Monthly reduction':'每月递减') + '</td><td>' + ToolBox.formatNumber((maxLoanYuan / months) * monthlyRate, 0) + (__hfEn0?' CNY':' 元') + '</td></tr>';
   }
-  html += '<tr><td>利息总额</td><td><strong>' + ToolBox.formatNumber(totalInterest, 0) + ' 元</strong></td></tr>';
-  html += '<tr style="background:var(--bg-hover);"><td>还款总额</td><td><strong style="color:var(--primary);">' + ToolBox.formatNumber(maxLoanYuan + totalInterest, 0) + ' 元</strong></td></tr>';
+  html += '<tr><td>' + (__hfEn0?'Total interest':'利息总额') + '</td><td><strong>' + ToolBox.formatNumber(totalInterest, 0) + (__hfEn0?' CNY':' 元') + '</strong></td></tr>';
+  html += '<tr style="background:var(--bg-hover);"><td>' + (__hfEn0?'Total repayment':'还款总额') + '</td><td><strong style="color:var(--primary);">' + ToolBox.formatNumber(maxLoanYuan + totalInterest, 0) + (__hfEn0?' CNY':' 元') + '</strong></td></tr>';
   html += '</tbody></table>';
 
-  html += '<div class="tip-box tip-warn" style="margin-top:12px;">贷款到期时年龄为 ' + endAge + ' 岁。页面不预设统一退休年龄；请按您所在地、身份与公积金中心适用的贷款年限上限核对（部分城市为退休后 5 年内）。</div>';
+  html += '<div class="tip-box tip-warn" style="margin-top:12px;">' + (__hfEn0 ? 'Age at loan maturity: ' + endAge + '. This page does not assume a universal retirement age; check the applicable loan-term ceiling in your locality and for your status (some cities allow up to 5 years after retirement).' : '贷款到期时年龄为 ' + endAge + ' 岁。页面不预设统一退休年龄；请按您所在地、身份与公积金中心适用的贷款年限上限核对（部分城市为退休后 5 年内）。') + '</div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -517,15 +527,16 @@ function toggleManualRules() {
 }
 
 function renderCityTable() {
-  var html = '<table><thead><tr><th>城市</th><th>贷款上限（万元）</th><th>余额倍数</th><th>最长年限</th></tr></thead><tbody>';
+  var __ctEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var html = '<table><thead><tr><th>' + (__ctEn?'City':'城市') + '</th><th>' + (__ctEn?'Loan cap (¥10,000)':'贷款上限（万元）') + '</th><th>' + (__ctEn?'Balance multiple':'余额倍数') + '</th><th>' + (__ctEn?'Max term':'最长年限') + '</th></tr></thead><tbody>';
   var cities = ['北京','上海','广州','深圳','杭州','成都','武汉','南京','重庆','西安','苏州','天津'];
   for (var i = 0; i < cities.length; i++) {
     var c = cities[i];
     var r = cityRules[c];
-    html += '<tr><td>' + c + '</td><td><strong>' + r.limit + '</strong></td><td>' + r.multiple + '倍</td><td>' + r.maxYears + '年</td></tr>';
+    html += '<tr><td>' + __hfCity(c,__ctEn) + '</td><td><strong>' + r.limit + '</strong></td><td>' + r.multiple + (__ctEn?'×':'倍') + '</td><td>' + r.maxYears + (__ctEn?' yrs':'年') + '</td></tr>';
   }
   html += '</tbody></table>';
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">适用性提示：需同时满足当地缴存年限、家庭名下房产套数、首付比例、借款人年龄与共同借款人条件；部分城市按「每缴存 1 年可贷 N 万」而非余额倍数，本页可用「手动填写本地规则」近似，但仍不覆盖全部条件。</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">' + (__ctEn?'Note: local contribution years, number of household-owned properties, down payment ratio, borrower age and co-borrower conditions must all be met; some cities use a per-contribution-year quota rather than a balance multiple, which can only be approximated here with the manual local rules, and not every condition is covered.':'适用性提示：需同时满足当地缴存年限、家庭名下房产套数、首付比例、借款人年龄与共同借款人条件；部分城市按「每缴存 1 年可贷 N 万」而非余额倍数，本页可用「手动填写本地规则」近似，但仍不覆盖全部条件。') + '</p>';
   const __g3=html;document.getElementById('cityLimitTable').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 

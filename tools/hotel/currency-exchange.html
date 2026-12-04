@@ -276,12 +276,14 @@ function fmt(n){
   if(!isFinite(n)) return '--';
   return n.toLocaleString('zh-CN', {maximumFractionDigits:4});
 }
+function __ceIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 
 function clearCurrencyOut(){
   document.getElementById('result').innerHTML='';
   document.getElementById('cheat').innerHTML='';
 }
 function calc(){
+  const en=__ceIsEn();
   const fromCode = document.getElementById('fromCode').value.trim() || 'CNY';
   const toCode = document.getElementById('toCode').value.trim() || 'USD';
   const rateRaw=String(document.getElementById('rate').value==null?'':document.getElementById('rate').value).trim();
@@ -293,11 +295,11 @@ function calc(){
   const invalid=(rateRaw===''||!isFinite(rate)||rate<=0||amountRaw===''||!isFinite(amount)||amount<0||!isFinite(fee)||fee<0||fee>=100);
   if(invalid){
     clearCurrencyOut();
-    let msg='请输入有效的汇率与金额';
-    if(amountRaw==='') msg='请填写兑换金额（允许 0，但不可留空）';
-    else if(rateRaw===''||!isFinite(rate)||rate<=0) msg='汇率须为大于 0 的有限数值';
-    else if(!isFinite(amount)||amount<0) msg='兑换金额须为不小于 0 的有限数值';
-    else if(!isFinite(fee)||fee<0||fee>=100) msg='手续费率须在 0%–99.99% 之间；100% 时目标金额不可达';
+    let msg=en?'Please enter a valid exchange rate and amount':'请输入有效的汇率与金额';
+    if(amountRaw==='') msg=en?'Please enter the amount (0 is allowed, but it cannot be left blank)':'请填写兑换金额（允许 0，但不可留空）';
+    else if(rateRaw===''||!isFinite(rate)||rate<=0) msg=en?'The exchange rate must be a finite number greater than 0':'汇率须为大于 0 的有限数值';
+    else if(!isFinite(amount)||amount<0) msg=en?'The amount must be a finite number no less than 0':'兑换金额须为不小于 0 的有限数值';
+    else if(!isFinite(fee)||fee<0||fee>=100) msg=en?'The fee rate must be between 0% and 99.99%; at 100% the target amount is unreachable':'手续费率须在 0%–99.99% 之间；100% 时目标金额不可达';
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+msg+'</p>';
     return;
   }
@@ -310,10 +312,10 @@ function calc(){
     result = netAmount * rate;
     const __g2=`
       <div class="data-grid">
-        <div class="data-card"><div class="num">${fmt(amount)}</div><div class="label">${fromCode} 兑换金额</div></div>
-        <div class="data-card"><div class="num">${fmt(feeAmount)}</div><div class="label">手续费</div></div>
-        <div class="data-card"><div class="num">${fmt(result)}</div><div class="label">${toCode} 到账金额</div></div>
-        <div class="data-card"><div class="num">${fmt(rate)}</div><div class="label">汇率</div></div>
+        <div class="data-card"><div class="num">${fmt(amount)}</div><div class="label">${en?fromCode+' Converted amount':fromCode+' 兑换金额'}</div></div>
+        <div class="data-card"><div class="num">${fmt(feeAmount)}</div><div class="label">${en?'Fee':'手续费'}</div></div>
+        <div class="data-card"><div class="num">${fmt(result)}</div><div class="label">${en?toCode+' Net received':toCode+' 到账金额'}</div></div>
+        <div class="data-card"><div class="num">${fmt(rate)}</div><div class="label">${en?'Exchange rate':'汇率'}</div></div>
       </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
       <p>1 ${fromCode} = ${fmt(rate)} ${toCode}</p>
@@ -325,14 +327,14 @@ function calc(){
     feeAmount = totalNeed - needed;
     const __g3=`
       <div class="data-grid">
-        <div class="data-card"><div class="num">${fmt(amount)}</div><div class="label">${toCode} 目标金额</div></div>
-        <div class="data-card"><div class="num">${fmt(needed)}</div><div class="label">${fromCode} 净需</div></div>
-        <div class="data-card"><div class="num">${fmt(feeAmount)}</div><div class="label">手续费</div></div>
-        <div class="data-card"><div class="num">${fmt(totalNeed)}</div><div class="label">${fromCode} 实付</div></div>
+        <div class="data-card"><div class="num">${fmt(amount)}</div><div class="label">${en?toCode+' Target amount':toCode+' 目标金额'}</div></div>
+        <div class="data-card"><div class="num">${fmt(needed)}</div><div class="label">${en?fromCode+' Net needed':fromCode+' 净需'}</div></div>
+        <div class="data-card"><div class="num">${fmt(feeAmount)}</div><div class="label">${en?'Fee':'手续费'}</div></div>
+        <div class="data-card"><div class="num">${fmt(totalNeed)}</div><div class="label">${en?fromCode+' Paid':fromCode+' 实付'}</div></div>
       </div>
       <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-      <p>1 ${fromCode} = ${fmt(rate)} ${toCode}（即 1 ${toCode} = ${fmt(1/rate)} ${fromCode}）</p>
-      <p>获得 ${fmt(amount)} ${toCode} 需支付 <strong style="color:var(--primary);">${fmt(totalNeed)} ${fromCode}</strong>（净需 ${fmt(needed)} + 手续费 ${fmt(feeAmount)}，费率按支付总额扣除）</p>
+      <p>1 ${fromCode} = ${fmt(rate)} ${toCode}${en?` (1 ${toCode} = ${fmt(1/rate)} ${fromCode})`:`（即 1 ${toCode} = ${fmt(1/rate)} ${fromCode}）`}</p>
+      <p>${en?`To receive ${fmt(amount)} ${toCode}, pay <strong style="color:var(--primary);">${fmt(totalNeed)} ${fromCode}</strong> (net ${fmt(needed)} + fee ${fmt(feeAmount)}; fee is deducted from the total payment).`:`获得 ${fmt(amount)} ${toCode} 需支付 <strong style="color:var(--primary);">${fmt(totalNeed)} ${fromCode}</strong>（净需 ${fmt(needed)} + 手续费 ${fmt(feeAmount)}，费率按支付总额扣除）`}</p>
     `;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   }
 

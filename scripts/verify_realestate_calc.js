@@ -695,8 +695,8 @@ const CASES = [
   {
     slug: "realestate/assessor-second-hand",
     inputs: { p1: "4.2", p2: "4.6", p3: "4.0", loc: "2", floor: "2", decor: "2", orient: "0", age: "0", area: "110" },
-    expect: ["4.5227", "497.49", "4.2667", "总调整幅度 +6%"],
-    ref: 'p1=4.2 p2=4.6 p3=4.0 loc=2 floor=2 decor=2 orient=0 age=0 area=110；案例均价=4.2667 总调整=+6% 调整后单价=4.5227 评估总价=497.49。totalAdj=+6（可达最大值：loc/floor/decor 均取 +2）⇒ 颜色 success 支（≥0）'
+    expect: ["4.6507", "511.57", "4.2667", "总调整幅度 +9%"],
+    ref: 'p1=4.2 p2=4.6 p3=4.0 loc=2 floor=2 decor=2 orient=0 age=0 area=110；案例均价=4.2667 总调整=+9%（装修 +5%）调整后单价=4.6507 评估总价=511.57。totalAdj=+9 ⇒ 颜色 success 支（≥0）'
   },
   {
     slug: "realestate/assessor-second-hand",

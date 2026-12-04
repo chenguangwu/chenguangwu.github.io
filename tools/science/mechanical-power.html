@@ -231,6 +231,9 @@ function __tbInputGuard(_ids,_labels){
 }
 function __tbInputGuardCore(_ids,_labels){
   var __TPL='请填写「%s」后再计算。';
+  var __TPL_EN='Please fill in "%s" before calculating.';
+  var __isEn=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var __LAB_EN={"F":"Force F (N)","v":"Velocity v (m/s)","angle":"Angle θ (°)"};
   var _firstBad=-1;
   for(var _i=0;_i<_ids.length;_i++){
     var _e=document.getElementById(_ids[_i]);
@@ -242,7 +245,7 @@ function __tbInputGuardCore(_ids,_labels){
     var _lbl=(_labels&&_labels[_firstBad])||_ids[_firstBad];
     var _fe=document.getElementById(_ids[_firstBad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
-    return __TPL.replace('%s',_lbl);
+    return (__isEn?__TPL_EN:__TPL).replace('%s',__isEn?(__LAB_EN[_ids[_firstBad]]||_lbl):_lbl);
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -271,14 +274,15 @@ function fmtPowerUnit(v){
 function calcTool(){
             var __ig=__tbInputGuard(['F','v','angle'],['力 F (N)','速度 v (m/s)','夹角 θ (°)']);if(__ig){__tbClear(['mechanical_powerTable','mcpwChart']);const __g0='<p style="color:var(--danger)">⚠ '+__ig+'</p>';ToolBox.setResult('result',(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—')));return;}
             const F=num('F'), v=num('v'), angle=num('angle');
-            if(!(angle>=0&&angle<=180)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 夹角须在 0°–180° 之间。</p>');return;}
+            if(!(angle>=0&&angle<=180)){ToolBox.setResult('result',(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'<p style="color:var(--danger)">⚠ The angle must be between 0° and 180°.</p>':'<p style="color:var(--danger)">⚠ 夹角须在 0°–180° 之间。</p>');return;}
             let cosT=Math.cos(angle*Math.PI/180);
             if(Math.abs(cosT)<1e-12) cosT=0;
             const P = F*v*cosT;
-            const __g1=dataGrid([ [fmtPowerMain(P)+' W', '功率 P = F·v·cosθ（θ='+angle+'°）'],
-                [fmtPowerUnit(P/1000), '功率 (kW)'],
-                [fmtPowerUnit(P/745.6999), '功率 (hp 英制马力)'],
-                [fmtPowerUnit(F*v*cosT/9.80665), '功率 (kgf·m/s)']
+            const __enMp=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+            const __g1=dataGrid([ [fmtPowerMain(P)+' W', __enMp?'Power P = F·v·cosθ (θ='+angle+'°)':'功率 P = F·v·cosθ（θ='+angle+'°）'],
+                [fmtPowerUnit(P/1000), __enMp?'Power (kW)':'功率 (kW)'],
+                [fmtPowerUnit(P/745.6999), __enMp?'Power (hp)':'功率 (hp 英制马力)'],
+                [fmtPowerUnit(F*v*cosT/9.80665), __enMp?'Power (kgf·m/s)':'功率 (kgf·m/s)']
             ]);ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('F').value = 100;
@@ -298,10 +302,10 @@ function __mechanical_powerExtras(){
     TBKit.matrix.table('#mechanical_powerTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['功率 P = F·v·cosθ', fmtPowerMain(P)+' W'],
-            ['功率 (kW)', fmtPowerUnit(P/1000)],
-            ['功率 (hp 英制马力)', fmtPowerUnit(P/745.6999)],
-            ['功率 (kgf·m/s)', fmtPowerUnit(P/9.80665)],
+            [en?'Power P = F·v·cosθ':'功率 P = F·v·cosθ', fmtPowerMain(P)+' W'],
+            [en?'Power (kW)':'功率 (kW)', fmtPowerUnit(P/1000)],
+            [en?'Power (hp)':'功率 (hp 英制马力)', fmtPowerUnit(P/745.6999)],
+            [en?'Power (kgf·m/s)':'功率 (kgf·m/s)', fmtPowerUnit(P/9.80665)],
         ]
     });
     TBKit.history.record({F:__mechanical_powerRaw('F'), v:__mechanical_powerRaw('v'), angle:__mechanical_powerRaw('angle'), P:P});

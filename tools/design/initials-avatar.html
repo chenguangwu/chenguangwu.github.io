@@ -314,10 +314,11 @@ function clearAvatarResult(){
   var ci=document.getElementById('contrastInfo'); if(ci) ci.innerHTML='';
 }
 function generate(){
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // NUMCLR2：大小/圆角/字号全部为空时保留预览容器，只在独立提示区说明，并清空旧图与导出
 var sizeEl=document.getElementById('size'), radiusEl=document.getElementById('radius'), fsEl=document.getElementById('fontSize');
 if([sizeEl,radiusEl,fsEl].every(function(e){return e && String(e.value).trim()==='';})){
-  setIAHint('⚠ 请填写大小、圆角与字号后再生成；旧头像与下载已清空。');
+  setIAHint(en?'⚠ Fill in size, corner radius and font size before generating; the previous avatar and download have been cleared.':'⚠ 请填写大小、圆角与字号后再生成；旧头像与下载已清空。');
   clearAvatarResult();
   return;
 }
@@ -333,7 +334,7 @@ setIAHint('');
   const count = parseInt(document.getElementById('letterCount').value) || 2;
   const __iaHex=function(v){ return /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(v||'')); };
   if(style !== 'hash' && (!__iaHex(tc) || !__iaHex(bg1) || (style === 'gradient' && !__iaHex(bg2)))){
-    setIAHint('⚠ 颜色格式无效，请输入 #RGB 或 #RRGGBB；旧头像与下载已清空。');
+    setIAHint(en?'⚠ Invalid color format; enter #RGB or #RRGGBB; the previous avatar and download have been cleared.':'⚠ 颜色格式无效，请输入 #RGB 或 #RRGGBB；旧头像与下载已清空。');
     clearAvatarResult();
     return;
   }
@@ -382,14 +383,14 @@ setIAHint('');
   ctx.fillText(initials, size/2, size/2 + size*0.04);
   ctx.restore();
   try { lastURL = canvas.toDataURL('image/png'); }
-  catch (e) { lastURL=''; clearAvatarResult(); setIAHint('⚠ 浏览器无法导出该头像：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误"))); ToolBox.showToast('导出失败：' + ((e && (e.name || e.message)) || ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Unknown error":"未知错误")), 'error'); return; }
+  catch (e) { lastURL=''; clearAvatarResult(); var __err=(e && (e.name || e.message)) || (en?"Unknown error":"未知错误"); setIAHint((en?'⚠ The browser could not export this avatar: ':'⚠ 浏览器无法导出该头像：')+__err); ToolBox.showToast((en?'Export failed: ':'导出失败：')+__err, 'error'); return; }
   setIAHint('');
-  const __h0='<img src="'+lastURL+'" alt="头像" style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('preview').innerHTML=__h0;
+  const __h0='<img src="'+lastURL+'" alt="'+(en?'Avatar':'头像')+'" style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;">';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('preview').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains invalid values; check that the inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('preview').innerHTML=__h0;
   const ci = document.getElementById('contrastInfo');
   if(ci){
     const ratioText = ratio.toFixed(2) + ':1';
     const ok = ratio >= 4.5;
-    let suggestion = '', suggestionEnText = '';
+    let suggestion = '';
     if(!ok && style !== 'hash'){
       let best = '#000000', bestRatio = 0;
       ['#ffffff','#000000'].forEach(function(c){
@@ -399,19 +400,16 @@ setIAHint('');
         if(r > bestRatio){ bestRatio = r; best = c; }
       });
       if(bestRatio >= 4.5){
-        suggestion = '，建议改用 ' + best + '（' + bestRatio.toFixed(2) + ':1）';
-        suggestionEnText = '; suggested text color ' + best + ' (' + bestRatio.toFixed(2) + ':1)';
+        suggestion = en ? ('; suggested text color ' + best + ' (' + bestRatio.toFixed(2) + ':1)') : ('，建议改用 ' + best + '（' + bestRatio.toFixed(2) + ':1）');
       }else{
-        suggestion = '，黑/白字最高仅 ' + bestRatio.toFixed(2) + ':1，建议调整底色';
-        suggestionEnText = '; best black/white text is only ' + bestRatio.toFixed(2) + ':1, adjust the fill';
+        suggestion = en ? ('; best black/white text is only ' + bestRatio.toFixed(2) + ':1, adjust the fill') : ('，黑/白字最高仅 ' + bestRatio.toFixed(2) + ':1，建议调整底色');
       }
     }
-    ci.innerHTML = '<span class="tb-bi"><span class="t-zh">文字对比度 ' + ratioText + '（' + (ok ? '达到 WCAG AA' : '低于 4.5:1')
-      + '）' + (style === 'hash' ? '· 已按底色自动选黑/白字' : '') + (style === 'gradient' ? '· 按渐变全段最不利位置估算' : '') + suggestion
-      + '</span><span class="t-en">Text contrast ' + ratioText + ' (' + (ok ? 'meets WCAG AA' : 'below 4.5:1')
-      + ')' + (style === 'hash' ? ' · black/white text auto-selected from the fill' : '') + (style === 'gradient' ? ' · worst point across the gradient' : '')
-      + suggestionEnText
-      + '</span></span>';
+    ci.innerHTML = en
+      ? 'Text contrast ' + ratioText + ' (' + (ok ? 'meets WCAG AA' : 'below 4.5:1')
+        + ')' + (style === 'hash' ? ' · black/white text auto-selected from the fill' : '') + (style === 'gradient' ? ' · worst point across the gradient' : '') + suggestion
+      : '文字对比度 ' + ratioText + '（' + (ok ? '达到 WCAG AA' : '低于 4.5:1')
+        + '）' + (style === 'hash' ? '· 已按底色自动选黑/白字' : '') + (style === 'gradient' ? '· 按渐变全段最不利位置估算' : '') + suggestion;
   }
 }
 function downloadImg(){
@@ -475,7 +473,8 @@ function __initials_avatarResText(){
     if(!name) return '';
     var size=g('size');
     if(!size||!isFinite(Number(size))) return '';
-    var t='头像:'+name+'|'+size+'px|圆角'+g('radius')+'|字号'+g('fontSize')+'|'+g('bgStyle')+'|'+g('textColor')+'|'+g('bg1');
+    var __he=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var t=__he?'Avatar:'+name+'|'+size+'px|radius '+g('radius')+'|font '+g('fontSize')+'|'+g('bgStyle')+'|'+g('textColor')+'|'+g('bg1'):'头像:'+name+'|'+size+'px|圆角'+g('radius')+'|字号'+g('fontSize')+'|'+g('bgStyle')+'|'+g('textColor')+'|'+g('bg1');
     return t.slice(0, 2000);
 }
 function __initials_avatarScore(t){

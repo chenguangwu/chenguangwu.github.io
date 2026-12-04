@@ -275,6 +275,7 @@ const SOLVENT_DATA = {
   methanol:{name:'甲醇',bp:64.7,A:8.08097,B:1582.271,C:239.726},
   acetone:{name:'丙酮',bp:56.5,A:7.13224,B:1219.97,C:230.653},
 };
+const EN_SOLVENT = {water:'Water',ethanol:'Ethanol',methanol:'Methanol',acetone:'Acetone'};
 
 // Antoine方程: log10(P) = A - B/(C+T), P单位mmHg, T单位°C
 function calcVaporPressure(solventKey, tempC){
@@ -291,19 +292,21 @@ function calcBoilingPoint(solventKey, pressuremmHg){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const solventKey = document.getElementById('solvent').value;
   const targetTemp = +document.getElementById('targetTemp').value;
   const vacuumInput = document.getElementById('vacuum').value.trim();
   const atm = +document.getElementById('atm').value || 760;
   const sol = SOLVENT_DATA[solventKey];
   if(!sol){ ToolBox.showToast(i18nText(), 'error'); return; }
+  const solName = en ? EN_SOLVENT[solventKey] : sol.name;
 
   if(!targetTemp && !vacuumInput){
     ToolBox.showToast(i18nText(), 'error');
     return;
   }
 
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">减压浓缩参数</h3>';
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Reduced-pressure concentration parameters':'减压浓缩参数')+'</h3>';
 
   if(vacuumInput){
     // 已知真空度，求沸点
@@ -313,20 +316,20 @@ function calc(){
     const bp = calcBoilingPoint(solventKey, absPressure);
 
     html += '<div class="stat-grid">';
-    html += `<div class="stat-card"><div class="val">${vacuum}</div><div class="lbl">真空度(mmHg)</div></div>`;
-    html += `<div class="stat-card"><div class="val">${absPressure.toFixed(1)}</div><div class="lbl">绝对压力(mmHg)</div></div>`;
-    html += `<div class="stat-card"><div class="val">${bp.toFixed(1)}°C</div><div class="lbl">沸点温度</div></div>`;
-    html += `<div class="stat-card"><div class="val">${(sol.bp-bp).toFixed(1)}</div><div class="lbl">温度降低(°C)</div></div>`;
+    html += `<div class="stat-card"><div class="val">${vacuum}</div><div class="lbl">${en?'Vacuum (mmHg)':'真空度(mmHg)'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${absPressure.toFixed(1)}</div><div class="lbl">${en?'Absolute pressure (mmHg)':'绝对压力(mmHg)'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${bp.toFixed(1)}°C</div><div class="lbl">${en?'Boiling point':'沸点温度'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${(sol.bp-bp).toFixed(1)}</div><div class="lbl">${en?'Temperature drop (°C)':'温度降低(°C)'}</div></div>`;
     html += '</div>';
 
-    html += `<div class="tip-box tip-success"><strong>结果：</strong>${sol.name}在真空度 ${vacuum} mmHg（绝对压力 ${absPressure.toFixed(1)} mmHg）下，沸点降至 <strong>${bp.toFixed(1)}°C</strong>（常压沸点 ${sol.bp}°C，降低 ${(sol.bp-bp).toFixed(1)}°C）。</div>`;
+    html += `<div class="tip-box tip-success"><strong>${en?'Result: ':'结果：'}</strong>${solName}${en?' at vacuum ':'在真空度 '}${vacuum}${en?' mmHg (absolute pressure ':' mmHg（绝对压力 '}${absPressure.toFixed(1)}${en?' mmHg), boiling point drops to <strong>':' mmHg）下，沸点降至 <strong>'}${bp.toFixed(1)}°C</strong>（${en?'atmospheric bp ':'常压沸点 '}${sol.bp}°C，${en?'drop ':'降低 '}${(sol.bp-bp).toFixed(1)}°C）。</div>`;
 
-    const tempLevel = bp < 50 ? '极低' : bp < 60 ? '低' : bp < 70 ? '适中' : bp < 80 ? '偏高' : '高';
-    const tempNote = bp < 50 ? '适合极热敏成分（如挥发油、酶类）' :
-                     bp < 60 ? '适合热敏成分（如黄酮苷、皂苷）' :
-                     bp < 70 ? '适合一般中药提取液浓缩' :
-                     bp < 80 ? '适合耐热成分，效率较高' : '接近常压沸点，减压效果有限';
-    html += `<div class="tip-box tip-info"><strong>温度等级：${tempLevel}</strong> — ${tempNote}</div>`;
+    const tempLevel = bp < 50 ? (en?'Very low':'极低') : bp < 60 ? (en?'Low':'低') : bp < 70 ? (en?'Moderate':'适中') : bp < 80 ? (en?'Moderately high':'偏高') : (en?'High':'高');
+    const tempNote = bp < 50 ? (en?'Suitable for highly heat-sensitive constituents (e.g., essential oils, enzymes)':'适合极热敏成分（如挥发油、酶类）') :
+                     bp < 60 ? (en?'Suitable for heat-sensitive constituents (e.g., flavone glycosides, saponins)':'适合热敏成分（如黄酮苷、皂苷）') :
+                     bp < 70 ? (en?'Suitable for concentrating ordinary TCM extracts':'适合一般中药提取液浓缩') :
+                     bp < 80 ? (en?'Suitable for heat-resistant constituents; higher efficiency':'适合耐热成分，效率较高') : (en?'Close to atmospheric boiling point; reduced-pressure benefit is limited':'接近常压沸点，减压效果有限');
+    html += `<div class="tip-box tip-info"><strong>${en?'Temperature level: ':'温度等级：'}${tempLevel}</strong> — ${tempNote}</div>`;
   } else {
     // 已知目标温度，求所需真空度
     const vaporP = calcVaporPressure(solventKey, targetTemp);
@@ -335,21 +338,21 @@ function calc(){
     if(vacuumNeeded < 0){ ToolBox.showToast(i18nText(), 'error'); return; }
 
     html += '<div class="stat-grid">';
-    html += `<div class="stat-card"><div class="val">${targetTemp}°C</div><div class="lbl">目标蒸发温度</div></div>`;
-    html += `<div class="stat-card"><div class="val">${vaporP.toFixed(1)}</div><div class="lbl">蒸汽压(mmHg)</div></div>`;
-    html += `<div class="stat-card"><div class="val">${vacuumNeeded.toFixed(1)}</div><div class="lbl">需真空度(mmHg)</div></div>`;
-    html += `<div class="stat-card"><div class="val">${(vacuumNeeded/atm*100).toFixed(1)}%</div><div class="lbl">真空度百分比</div></div>`;
+    html += `<div class="stat-card"><div class="val">${targetTemp}°C</div><div class="lbl">${en?'Target evaporation temperature':'目标蒸发温度'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${vaporP.toFixed(1)}</div><div class="lbl">${en?'Vapor pressure (mmHg)':'蒸汽压(mmHg)'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${vacuumNeeded.toFixed(1)}</div><div class="lbl">${en?'Required vacuum (mmHg)':'需真空度(mmHg)'}</div></div>`;
+    html += `<div class="stat-card"><div class="val">${(vacuumNeeded/atm*100).toFixed(1)}%</div><div class="lbl">${en?'Vacuum (% of atmospheric)':'真空度百分比'}</div></div>`;
     html += '</div>';
 
-    html += `<div class="tip-box tip-success"><strong>结果：</strong>要将${sol.name}在 <strong>${targetTemp}°C</strong> 下蒸发，需要真空度 <strong>${vacuumNeeded.toFixed(1)} mmHg</strong>（绝对压力 ${vaporP.toFixed(1)} mmHg），即真空度为大气压的 ${(vacuumNeeded/atm*100).toFixed(1)}%。</div>`;
+    html += `<div class="tip-box tip-success"><strong>${en?'Result: ':'结果：'}</strong>${en?'To evaporate ':'要将'}${solName}${en?' at <strong>':'在 <strong>'}${targetTemp}°C${en?'</strong>, a vacuum of <strong>':'</strong> 下蒸发，需要真空度 <strong>'}${vacuumNeeded.toFixed(1)}${en?' mmHg</strong> is required (absolute pressure ':' mmHg</strong>（绝对压力 '}${vaporP.toFixed(1)} mmHg），${en?'i.e. ':'即真空度为大气压的 '}${(vacuumNeeded/atm*100).toFixed(1)}%。</div>`;
 
     // 换算为MPa
     const vacuumMPa = vacuumNeeded / 750.062;
-    html += `<div class="tip-box tip-info"><strong>单位换算：</strong>真空度 ${vacuumNeeded.toFixed(1)} mmHg = ${vacuumMPa.toFixed(3)} MPa = ${(vacuumMPa*1000).toFixed(1)} kPa</div>`;
+    html += `<div class="tip-box tip-info"><strong>${en?'Unit conversion: ':'单位换算：'}</strong>${en?'Vacuum ':'真空度 '}${vacuumNeeded.toFixed(1)} mmHg = ${vacuumMPa.toFixed(3)} MPa = ${(vacuumMPa*1000).toFixed(1)} kPa</div>`;
   }
 
   // 溶剂信息
-  html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>溶剂信息：</strong>${sol.name}，常压沸点 ${sol.bp}°C。减压浓缩可显著降低沸点，保护热敏性有效成分。</div>`;
+  html += `<div class="tip-box tip-warn" style="margin-top:8px;"><strong>${en?'Solvent info: ':'溶剂信息：'}</strong>${solName}，${en?'atmospheric boiling point ':'常压沸点 '}${sol.bp}°C。${en?'Reduced-pressure concentration markedly lowers the boiling point and protects heat-sensitive active constituents.':'减压浓缩可显著降低沸点，保护热敏性有效成分。'}</div>`;
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -367,6 +370,8 @@ function switchTab(name, btn){
 }
 
 function renderRef(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  const noteMap = en ? {'常压':'Atmospheric','常用':'Common','高真空':'High vacuum','极高真空':'Very high vacuum'} : {'常压':'常压','常用':'常用','高真空':'高真空','极高真空':'极高真空'};
   const points = [
     {p:760,v:0,note:'常压'},
     {p:525.8,v:234.2,note:'-'},
@@ -383,7 +388,8 @@ function renderRef(){
   points.forEach(pt => {
     const bp = calcBoilingPoint('water', pt.p);
     const mpa = pt.v / 750.062;
-    html += `<tr><td>${pt.p.toFixed(1)}</td><td>${pt.v.toFixed(1)}</td><td>${mpa.toFixed(3)}</td><td><strong>${bp.toFixed(1)}</strong></td><td style="font-size:11px;">${pt.note}</td></tr>`;
+    const note = pt.note==='-' ? '-' : (noteMap[pt.note]||pt.note);
+    html += `<tr><td>${pt.p.toFixed(1)}</td><td>${pt.v.toFixed(1)}</td><td>${mpa.toFixed(3)}</td><td><strong>${bp.toFixed(1)}</strong></td><td style="font-size:11px;">${note}</td></tr>`;
   });
   const __g2=html;document.getElementById('refBody').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

@@ -279,6 +279,7 @@ leeway space（替牙间隙）：
 </div>
 <script>
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const age = parseFloat(document.getElementById('age').value);
   const gender = document.getElementById('gender').value;
   const ucWidth = parseFloat(document.getElementById('ucWidth').value);
@@ -287,83 +288,84 @@ function calc() {
   const dentition = document.getElementById('dentition').value;
 
   if (isNaN(age) || age <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效年龄。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Please enter a valid age.':'请输入有效年龄。')+'</p>';
     return;
   }
 
   // 发育阶段判定
-  let stage, stageIdx;
-  if (age <= 6) { stage = '乳牙列期'; stageIdx = 0; }
-  else if (age <= 8) { stage = '早期混合牙列期'; stageIdx = 1; }
-  else if (age <= 11) { stage = '晚期混合牙列期'; stageIdx = 2; }
-  else { stage = '恒牙列初期'; stageIdx = 3; }
+  let stage, stageEn, stageIdx;
+  if (age <= 6) { stage = '乳牙列期'; stageEn = 'Primary dentition'; stageIdx = 0; }
+  else if (age <= 8) { stage = '早期混合牙列期'; stageEn = 'Early mixed dentition'; stageIdx = 1; }
+  else if (age <= 11) { stage = '晚期混合牙列期'; stageEn = 'Late mixed dentition'; stageIdx = 2; }
+  else { stage = '恒牙列初期'; stageEn = 'Early permanent dentition'; stageIdx = 3; }
 
   // 牙弓宽度参考（Moyers，乳尖牙间宽度）
   // 上颌乳尖牙间宽度 男约29，女约28；下颌约23/22（5-6岁）
   const ucRef = gender === 'boy' ? 29 : 28;
   const lcRef = gender === 'boy' ? 23 : 22;
-  let widthMsg = '';
+  let widthMsg, widthMsgEn = '';
   if (!isNaN(ucWidth) && !isNaN(lcWidth)) {
     const ucDiff = ucWidth - ucRef;
     const lcDiff = lcWidth - lcRef;
-    if (ucDiff < -2 || lcDiff < -2) widthMsg = '牙弓宽度偏窄，警惕牙弓发育不足/狭窄，建议评估是否需扩弓。';
-    else if (ucDiff > 3 || lcDiff > 3) widthMsg = '牙弓宽度偏宽，注意排查不良习惯（口呼吸/吐舌）。';
-    else widthMsg = '牙弓宽度在正常参考范围内。';
+    if (ucDiff < -2 || lcDiff < -2) { widthMsg = '牙弓宽度偏窄，警惕牙弓发育不足/狭窄，建议评估是否需扩弓。'; widthMsgEn = 'Arch width is narrow; watch for arch hypoplasia/constriction; assess whether expansion is needed.'; }
+    else if (ucDiff > 3 || lcDiff > 3) { widthMsg = '牙弓宽度偏宽，注意排查不良习惯（口呼吸/吐舌）。'; widthMsgEn = 'Arch width is wide; screen for bad habits (mouth breathing/tongue thrust).'; }
+    else { widthMsg = '牙弓宽度在正常参考范围内。'; widthMsgEn = 'Arch width is within the normal reference range.'; }
   }
 
   // 间隙需求
-  let gapMsg = '';
+  let gapMsg, gapMsgEn = '';
   const leewayRaw = String(document.getElementById('leeway').value == null ? '' : document.getElementById('leeway').value).trim();
   if (leewayRaw === '') {
     gapMsg = '间隙未测量：请补充替牙间隙不足量后再评估，暂不判定间隙平衡或拥挤。';
+    gapMsgEn = 'Leeway space not measured: complete the leeway-space deficit before assessment; balance or crowding cannot be judged yet.';
   } else {
     const leewayVal = leeway;
-    if (leewayVal > 2) gapMsg = `间隙明显不足(差${leewayVal}mm)，重度拥挤风险，建议序列拔牙/扩弓评估。`;
-    else if (leewayVal > 0) gapMsg = `间隙轻度不足(差${leewayVal}mm)，可利用替牙间隙/片切观察，定期随访。`;
-    else if (leewayVal < -2) gapMsg = `间隙充足(余${Math.abs(leewayVal)}mm)，注意防止间隙丧失，间隙保持器管理。`;
-    else gapMsg = '间隙基本平衡，注意维护乳牙列完整与间隙保持。';
+    if (leewayVal > 2) { gapMsg = `间隙明显不足(差${leewayVal}mm)，重度拥挤风险，建议序列拔牙/扩弓评估。`; gapMsgEn = `Marked space deficiency (deficit ${leewayVal} mm); severe crowding risk; assess serial extraction/expansion.`; }
+    else if (leewayVal > 0) { gapMsg = `间隙轻度不足(差${leewayVal}mm)，可利用替牙间隙/片切观察，定期随访。`; gapMsgEn = `Mild space deficiency (deficit ${leewayVal} mm); use leeway space/proximal slicing and follow up regularly.`; }
+    else if (leewayVal < -2) { gapMsg = `间隙充足(余${Math.abs(leewayVal)}mm)，注意防止间隙丧失，间隙保持器管理。`; gapMsgEn = `Ample space (surplus ${Math.abs(leewayVal)} mm); prevent space loss and manage with space maintainers.`; }
+    else { gapMsg = '间隙基本平衡，注意维护乳牙列完整与间隙保持。'; gapMsgEn = 'Space is basically balanced; preserve primary dentition integrity and maintain space.'; }
   }
-  let advice;
-  if (stageIdx === 0) advice = '乳牙列期：重点纠正不良习惯（吮指/吐舌/口呼吸），前牙反颌应早期矫治，维护乳牙防龋。';
-  else if (stageIdx === 1) advice = '早期混合牙列期：六龄齿萌出需窝沟封闭，切牙拥挤观察，前牙反颌/后牙反颌及时干预，乳牙早失需间隙保持。';
-  else if (stageIdx === 2) advice = '晚期混合牙列期：评估替牙间隙利用，尖牙/前磨牙萌出顺序，必要时序列拔牙，开始综合性问题评估。';
-  else advice = '恒牙列初期：可进行综合正畸治疗，评估全口牙颌关系与生长潜力，制定固定矫治方案。';
+  let advice, adviceEn;
+  if (stageIdx === 0) { advice = '乳牙列期：重点纠正不良习惯（吮指/吐舌/口呼吸），前牙反颌应早期矫治，维护乳牙防龋。'; adviceEn = 'Primary dentition: correct bad habits (finger sucking/tongue thrust/mouth breathing); early-correct anterior crossbite; prevent caries in primary teeth.'; }
+  else if (stageIdx === 1) { advice = '早期混合牙列期：六龄齿萌出需窝沟封闭，切牙拥挤观察，前牙反颌/后牙反颌及时干预，乳牙早失需间隙保持。'; adviceEn = 'Early mixed dentition: seal first permanent molars on eruption; observe incisor crowding; intervene promptly for anterior/posterior crossbite; maintain space after early primary tooth loss.'; }
+  else if (stageIdx === 2) { advice = '晚期混合牙列期：评估替牙间隙利用，尖牙/前磨牙萌出顺序，必要时序列拔牙，开始综合性问题评估。'; adviceEn = 'Late mixed dentition: assess leeway-space use and canine/premolar eruption sequence; serial extraction if needed; start comprehensive problem assessment.'; }
+  else { advice = '恒牙列初期：可进行综合正畸治疗，评估全口牙颌关系与生长潜力，制定固定矫治方案。'; adviceEn = 'Early permanent dentition: comprehensive orthodontic treatment; assess full occlusal relationship and growth potential; plan fixed appliance therapy.'; }
 
   // 标记当前阶段
   const dots = document.querySelectorAll('.dev-stage .stage-dot');
   dots.forEach((d, i) => d.classList.toggle('active', i === stageIdx));
 
   // 萌出预期
-  let eruptInfo = [];
-  if (age >= 5 && age < 7) eruptInfo.push('第一磨牙(6龄齿)萌出期');
-  if (age >= 6 && age < 9) eruptInfo.push('中/侧切牙萌出期');
-  if (age >= 9 && age < 12) eruptInfo.push('尖牙/前磨牙萌出期');
-  if (age >= 11 && age < 14) eruptInfo.push('第二磨牙萌出期');
+  let eruptInfo = [], eruptInfoEn = [];
+  if (age >= 5 && age < 7) { eruptInfo.push('第一磨牙(6龄齿)萌出期'); eruptInfoEn.push('First molar (6-year molar) eruption'); }
+  if (age >= 6 && age < 9) { eruptInfo.push('中/侧切牙萌出期'); eruptInfoEn.push('Central/lateral incisor eruption'); }
+  if (age >= 9 && age < 12) { eruptInfo.push('尖牙/前磨牙萌出期'); eruptInfoEn.push('Canine/premolar eruption'); }
+  if (age >= 11 && age < 14) { eruptInfo.push('第二磨牙萌出期'); eruptInfoEn.push('Second molar eruption'); }
 
   const __g2=`
     <div style="text-align:center;padding:6px 0;">
-      <div style="font-size:22px;font-weight:700;color:var(--primary);">${stage}</div>
-      <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">年龄 ${age}岁 · ${gender==='boy'?'男':'女'}童</div>
+      <div style="font-size:22px;font-weight:700;color:var(--primary);">${en?stageEn:stage}</div>
+      <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${en?'Age ':'年龄 '}${age}${en?'':'岁'} · ${gender==='boy'?(en?'Boy':'男'):(en?'Girl':'女')}${en?'':'童'}</div>
     </div>
     <div class="dev-stage">
-      <div class="stage-dot ${stageIdx===0?'active':''}"><span class="age">0-6</span>乳牙列</div>
-      <div class="stage-dot ${stageIdx===1?'active':''}"><span class="age">6-8</span>早期混合</div>
-      <div class="stage-dot ${stageIdx===2?'active':''}"><span class="age">9-11</span>晚期混合</div>
-      <div class="stage-dot ${stageIdx===3?'active':''}"><span class="age">12+</span>恒牙列</div>
+      <div class="stage-dot ${stageIdx===0?'active':''}"><span class="age">0-6</span>${en?'Primary':'乳牙列'}</div>
+      <div class="stage-dot ${stageIdx===1?'active':''}"><span class="age">6-8</span>${en?'Early mixed':'早期混合'}</div>
+      <div class="stage-dot ${stageIdx===2?'active':''}"><span class="age">9-11</span>${en?'Late mixed':'晚期混合'}</div>
+      <div class="stage-dot ${stageIdx===3?'active':''}"><span class="age">12+</span>${en?'Permanent':'恒牙列'}</div>
     </div>
     <div class="stat-grid" style="margin-top:10px;">
-      <div class="stat-card"><div class="val">${isNaN(ucWidth)?'-':ucWidth}</div><div class="lbl">上颌乳尖牙宽(mm)</div></div>
-      <div class="stat-card"><div class="val">${isNaN(lcWidth)?'-':lcWidth}</div><div class="lbl">下颌乳尖牙宽(mm)</div></div>
-      <div class="stat-card"><div class="val">${leewayRaw===''?'未测':(leeway>0?'不足':leeway<0?'充足':'平衡')}</div><div class="lbl">间隙状态</div></div>
+      <div class="stat-card"><div class="val">${isNaN(ucWidth)?'-':ucWidth}</div><div class="lbl">${en?'Maxillary primary canine width (mm)':'上颌乳尖牙宽(mm)'}</div></div>
+      <div class="stat-card"><div class="val">${isNaN(lcWidth)?'-':lcWidth}</div><div class="lbl">${en?'Mandibular primary canine width (mm)':'下颌乳尖牙宽(mm)'}</div></div>
+      <div class="stat-card"><div class="val">${leewayRaw===''?(en?'Not measured':'未测'):(leeway>0?(en?'Deficient':'不足'):leeway<0?(en?'Ample':'充足'):(en?'Balanced':'平衡'))}</div><div class="lbl">${en?'Space status':'间隙状态'}</div></div>
     </div>
     <table>
-      <tr><th>项目</th><th>结果</th></tr>
-      <tr><td>发育阶段</td><td>${stage}</td></tr>
-      <tr><td>牙弓宽度评价</td><td>${isNaN(ucWidth)||isNaN(lcWidth)?'未输入':widthMsg}</td></tr>
-      <tr><td>间隙管理</td><td>${gapMsg}</td></tr>
-      <tr><td>当前萌出期</td><td>${eruptInfo.length?eruptInfo.join('、'):'无典型萌出'}</td></tr>
+      <tr><th>${en?'Item':'项目'}</th><th>${en?'Result':'结果'}</th></tr>
+      <tr><td>${en?'Developmental stage':'发育阶段'}</td><td>${en?stageEn:stage}</td></tr>
+      <tr><td>${en?'Arch width assessment':'牙弓宽度评价'}</td><td>${isNaN(ucWidth)||isNaN(lcWidth)?(en?'Not entered':'未输入'):(en?widthMsgEn:widthMsg)}</td></tr>
+      <tr><td>${en?'Space management':'间隙管理'}</td><td>${en?gapMsgEn:gapMsg}</td></tr>
+      <tr><td>${en?'Current eruption stage':'当前萌出期'}</td><td>${eruptInfo.length?(en?eruptInfoEn.join(', '):eruptInfo.join('、')):(en?'No typical eruption stage':'无典型萌出')}</td></tr>
     </table>
-    <div class="tip-box tip-info" style="margin-top:8px;">阶段建议：${advice}</div>
+    <div class="tip-box tip-info" style="margin-top:8px;">${en?'Stage advice: ':'阶段建议：'}${en?adviceEn:advice}</div>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 

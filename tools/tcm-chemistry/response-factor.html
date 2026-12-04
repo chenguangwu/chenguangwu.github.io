@@ -292,8 +292,11 @@ function delComp(idx){
   calc();
 }
 
+const EN_COMPOUND_NAME = {'黄芩苷':'Baicalin','黄芩素':'Baicalein','汉黄芩苷':'Wogonoside','汉黄芩素':'Wogonin'};
 function calc(){
-  const refName = document.getElementById('refName').value || '参照物';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  const refNameRaw = document.getElementById('refName').value || '参照物';
+  const refName = en ? (EN_COMPOUND_NAME[refNameRaw]||refNameRaw) : refNameRaw;
   const refConc = +document.getElementById('refConc').value || 0;
   const refArea = +document.getElementById('refArea').value || 0;
 
@@ -312,14 +315,15 @@ function calc(){
       const RRF = response / refResponse;
       const RCF = 1 / RRF;
       const correctedQty = qty * RCF;
-      results.push({name, conc, area, RRF, RCF, qty, correctedQty});
+      const dispName = en ? (EN_COMPOUND_NAME[name]||name) : name;
+      results.push({name:dispName, conc, area, RRF, RCF, qty, correctedQty});
     }
   }
 
-  let html = '<h3 style="text-align:center;margin-bottom:12px;">相对响应因子计算结果</h3>';
-  html += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">参照物：${refName}（浓度 ${refConc} mg/mL，峰面积 ${refArea}，响应值 ${refResponse.toFixed(0)}）</p>`;
+  let html = '<h3 style="text-align:center;margin-bottom:12px;">'+(en?'Relative response factor result':'相对响应因子计算结果')+'</h3>';
+  html += `<p style="font-size:13px;color:var(--text-secondary);margin-bottom:8px;">${en?'Reference: ':'参照物：'}${refName}（${en?'conc. ':'浓度 '}${refConc} mg/mL，${en?'peak area ':'峰面积 '}${refArea}，${en?'response ':'响应值 '}${refResponse.toFixed(0)}）</p>`;
 
-  html += '<div style="overflow-x:auto;"><table><thead><tr><th>组分</th><th>浓度(mg/mL)</th><th>峰面积</th><th>RRF</th><th>RCF</th><th>校正前含量(mg)</th><th>校正后含量(mg)</th></tr></thead><tbody>';
+  html += `<div style="overflow-x:auto;"><table><thead><tr><th>${en?'Component':'组分'}</th><th>${en?'Concentration (mg/mL)':'浓度(mg/mL)'}</th><th>${en?'Peak area':'峰面积'}</th><th>RRF</th><th>RCF</th><th>${en?'Pre-correction amount (mg)':'校正前含量(mg)'}</th><th>${en?'Post-correction amount (mg)':'校正后含量(mg)'}</th></tr></thead><tbody>`;
   results.forEach(r => {
     html += `<tr><td><strong>${r.name}</strong></td><td>${r.conc}</td><td>${r.area}</td><td>${r.RRF.toFixed(4)}</td><td>${r.RCF.toFixed(4)}</td><td>${r.qty.toFixed(2)}</td><td><strong>${r.correctedQty.toFixed(2)}</strong></td></tr>`;
   });
@@ -329,15 +333,15 @@ function calc(){
   const totalQty = results.reduce((s,r)=>s+r.qty, 0);
   const totalCorrected = results.reduce((s,r)=>s+r.correctedQty, 0);
   html += '<div class="stat-grid" style="margin-top:12px;">';
-  html += `<div class="stat-card"><div class="val">${results.length}</div><div class="lbl">组分数</div></div>`;
-  html += `<div class="stat-card"><div class="val">${totalQty.toFixed(2)}</div><div class="lbl">校正前总量(mg)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${totalCorrected.toFixed(2)}</div><div class="lbl">校正后总量(mg)</div></div>`;
-  html += `<div class="stat-card"><div class="val">${((totalCorrected/totalQty-1)*100).toFixed(2)}%</div><div class="lbl">校正偏差</div></div>`;
+  html += `<div class="stat-card"><div class="val">${results.length}</div><div class="lbl">${en?'Components':'组分数'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${totalQty.toFixed(2)}</div><div class="lbl">${en?'Total pre-correction (mg)':'校正前总量(mg)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${totalCorrected.toFixed(2)}</div><div class="lbl">${en?'Total post-correction (mg)':'校正后总量(mg)'}</div></div>`;
+  html += `<div class="stat-card"><div class="val">${((totalCorrected/totalQty-1)*100).toFixed(2)}%</div><div class="lbl">${en?'Correction deviation':'校正偏差'}</div></div>`;
   html += '</div>';
 
-  html += `<div class="tip-box tip-success"><strong>说明：</strong>RRF > 1 表示该组分响应灵敏度高于参照物，RRF < 1 表示灵敏度低于参照物。使用RCF校正后可获得更准确的含量结果。</div>`;
+  html += `<div class="tip-box tip-success"><strong>${en?'Note: ':'说明：'}</strong>${en?'RRF > 1 means this component responds more sensitively than the reference; RRF < 1 means lower sensitivity. RCF correction gives a more accurate amount.':'RRF > 1 表示该组分响应灵敏度高于参照物，RRF < 1 表示灵敏度低于参照物。使用RCF校正后可获得更准确的含量结果。'}</div>`;
 
-  html += `<div class="tip-box tip-warn"><strong>中药多组分分析参考：</strong><br>黄芩多组分（黄芩苷/黄芩素/汉黄芩苷/汉黄芩素）常以黄芩苷为参照<br>大黄多组分（5种蒽醌）常以大黄素为参照<br>丹参多组分（丹参酮类/丹酚酸类）分两类分别计算</div>`;
+  html += `<div class="tip-box tip-warn"><strong>${en?'Reference for TCM multi-component analysis: ':'中药多组分分析参考：'}</strong><br>${en?'Scutellaria multi-components (baicalin/baicalein/wogonoside/wogonin) usually use baicalin as reference':'黄芩多组分（黄芩苷/黄芩素/汉黄芩苷/汉黄芩素）常以黄芩苷为参照'}<br>${en?'Rhubarb multi-components (5 anthraquinones) usually use emodin as reference':'大黄多组分（5种蒽醌）常以大黄素为参照'}<br>${en?'Salvia multi-components (tanshinones/phenolic acids) are calculated in two groups separately':'丹参多组分（丹参酮类/丹酚酸类）分两类分别计算'}</div>`;
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }

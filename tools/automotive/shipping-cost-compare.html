@@ -329,12 +329,13 @@ function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 // 参考资费：首重价/续重价（元/kg），按区域档位 [同城, 邻省, 跨省, 偏远]
 var SH_CH=[
-  {name:'经济快递', first:1, p:[[6,2],[8,3],[10,4],[18,8]]},
-  {name:'标准快递', first:1, p:[[9,2.5],[11,4],[13,5],[22,10]]},
-  {name:'时效快递', first:1, p:[[13,3],[18,6],[23,8],[30,15]]},
-  {name:'大件陆运', first:3, p:[[15,2],[20,3],[25,4],[45,8]]}
+  {name:'经济快递', nameEn:'Economy express', first:1, p:[[6,2],[8,3],[10,4],[18,8]]},
+  {name:'标准快递', nameEn:'Standard express', first:1, p:[[9,2.5],[11,4],[13,5],[22,10]]},
+  {name:'时效快递', nameEn:'Time-sensitive express', first:1, p:[[13,3],[18,6],[23,8],[30,15]]},
+  {name:'大件陆运', nameEn:'Heavy road freight', first:3, p:[[15,2],[20,3],[25,4],[45,8]]}
 ];
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var raw={};
@@ -345,15 +346,15 @@ function calc(){
   var cwRaw=String(document.getElementById('cw').value||'').trim(), cnRaw=String(document.getElementById('cn').value||'').trim();
   var cw=cwRaw===''?NaN:Number(cwRaw), cn=cnRaw===''?NaN:Number(cnRaw);
   var bad=[];
-  if(raw.w===''||!Number.isFinite(w)||w<=0) bad.push('实际重量（>0）');
-  if(raw.l===''||!Number.isFinite(l)||l<=0) bad.push('长（>0）');
-  if(raw.wd===''||!Number.isFinite(wd)||wd<=0) bad.push('宽（>0）');
-  if(raw.h===''||!Number.isFinite(h)||h<=0) bad.push('高（>0）');
-  if(raw.ratio===''||!Number.isFinite(ratio)||ratio<=0) bad.push('抛比（>0）');
-  if(!Number.isFinite(insAmt)||insAmt<0) bad.push('保价金额（≥0，0 表示不保价）');
-  if(insAmt>0&&(raw.insr===''||!Number.isFinite(insR)||insR<0)) bad.push('保价费率（≥0，保价金额>0 时必填）');
-  if((cwRaw!==''&&(!Number.isFinite(cw)||cw<0))||(cnRaw!==''&&(!Number.isFinite(cn)||cn<0))) bad.push('自定义首重价/续重价（≥0，留空用参考价）');
-  if(bad.length){R.innerHTML='<div class="tip-bad">⚠ 请修正：'+bad.join('；')+'。数据缺失或无效时已清除排名与旧结果，不给出最低总价。</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
+  if(raw.w===''||!Number.isFinite(w)||w<=0) bad.push({zh:'实际重量（>0）',en:'Actual weight (>0)'});
+  if(raw.l===''||!Number.isFinite(l)||l<=0) bad.push({zh:'长（>0）',en:'Length (>0)'});
+  if(raw.wd===''||!Number.isFinite(wd)||wd<=0) bad.push({zh:'宽（>0）',en:'Width (>0)'});
+  if(raw.h===''||!Number.isFinite(h)||h<=0) bad.push({zh:'高（>0）',en:'Height (>0)'});
+  if(raw.ratio===''||!Number.isFinite(ratio)||ratio<=0) bad.push({zh:'抛比（>0）',en:'Volumetric ratio (>0)'});
+  if(!Number.isFinite(insAmt)||insAmt<0) bad.push({zh:'保价金额（≥0，0 表示不保价）',en:'Declared value (≥0, 0 = no insurance)'});
+  if(insAmt>0&&(raw.insr===''||!Number.isFinite(insR)||insR<0)) bad.push({zh:'保价费率（≥0，保价金额>0 时必填）',en:'Insurance rate (≥0, required when declared value >0)'});
+  if((cwRaw!==''&&(!Number.isFinite(cw)||cw<0))||(cnRaw!==''&&(!Number.isFinite(cn)||cn<0))) bad.push({zh:'自定义首重价/续重价（≥0，留空用参考价）',en:'Custom first/add-on price (≥0, leave blank for reference)'});
+  if(bad.length){R.innerHTML='<div class="tip-bad">⚠ '+(en?'Please fix: ':'请修正：')+bad.map(function(b){return en?b.en:b.zh;}).join(en?'; ':'；')+(en?'. Ranking and old results cleared when data is missing or invalid; no lowest total is given.':'。数据缺失或无效时已清除排名与旧结果，不给出最低总价。')+'</div>';G.innerHTML='';F.innerHTML='';A.innerHTML='';return;}
 
   var volW=(l*wd*h)/ratio;
   var chargeW=Math.max(w, volW);
@@ -368,29 +369,30 @@ function calc(){
     var useF=(i===0&&cwRaw!=='')?cw:f, useN=(i===0&&cnRaw!=='')?cn:n;
     var extra=Math.max(0, Math.ceil(chargeW-c.first));
     var freight=useF+extra*useN;
-    list.push({name:custom?'自定义报价（经济快递计重规则）':c.name, first:c.first, f:useF, n:useN, extra:extra, freight:freight, total:freight+insFee, ref:(custom?'自定义':f+' / '+n)});
+    list.push({name:custom?(en?'Custom quote (economy express weight rule)':'自定义报价（经济快递计重规则）'):c.name, nameEn:custom?(en?'Custom quote (economy express weight rule)':'Custom quote (economy express weight rule)'):c.nameEn, first:c.first, f:useF, n:useN, extra:extra, freight:freight, total:freight+insFee, ref:(custom?(en?'Custom':'自定义'):f+' / '+n)});
   }
   list.sort(function(a,b){ return a.total-b.total; });
   var cheap=list[0], dear=list[list.length-1];
 
+  var nm=function(it){return en?it.nameEn:it.name;};
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">实际重量</div><div class="result-value">'+fmtLocal(w,2)+' kg</div></div>'
-    +'<div class="result-item"><div class="result-label">体积重</div><div class="result-value">'+fmtLocal(volW,2)+' kg</div></div>'
-    +'<div class="result-item"><div class="result-label">计费重量</div><div class="result-value">'+fmtLocal(chargeW,2)+' kg</div></div>'
-    +'<div class="result-item"><div class="result-label">最低总价</div><div class="result-value">'+cheap.name+' '+fmtLocal(cheap.total,2)+' 元</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Actual weight':'实际重量')+'</div><div class="result-value">'+fmtLocal(w,2)+' kg</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Volumetric weight':'体积重')+'</div><div class="result-value">'+fmtLocal(volW,2)+' kg</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Chargeable weight':'计费重量')+'</div><div class="result-value">'+fmtLocal(chargeW,2)+' kg</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Lowest total':'最低总价')+'</div><div class="result-value">'+nm(cheap)+' '+fmtLocal(cheap.total,2)+(en?' CNY':' 元')+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>计费重量依据</h4><p>'+(byVol?'体积重':'实际重量')+'</p><p>抛比 '+fmtLocal(ratio,0)+'，体积 '+fmtLocal(l*wd*h/1000000,4)+' m³</p></div>'
-    +'<div class="dist-card"><h4>保价费</h4><p>'+fmtLocal(insFee,2)+' 元</p><p>'+(insAmt>0?'按 '+fmtLocal(insR,2)+'% 计，最低 1 元':'未保价')+'</p></div>'
-    +'<div class="dist-card"><h4>最低 vs 最高</h4><p>差 '+fmtLocal(dear.total-cheap.total,2)+' 元</p><p>'+cheap.name+' ↔ '+dear.name+'</p></div>'
-    +'<div class="dist-card"><h4>续重档位</h4><p>'+fmtLocal(chargeW-cheap.first>0?Math.ceil(chargeW-cheap.first):0,0)+' kg</p><p>'+cheap.name+' 首重 '+fmtLocal(cheap.first,0)+' kg</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Chargeable weight basis':'计费重量依据')+'</h4><p>'+(byVol?(en?'Volumetric weight':'体积重'):(en?'Actual weight':'实际重量'))+'</p><p>'+(en?'Ratio ':'抛比 ')+fmtLocal(ratio,0)+(en?', volume ':'，体积 ')+fmtLocal(l*wd*h/1000000,4)+' m³</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Insurance fee':'保价费')+'</h4><p>'+fmtLocal(insFee,2)+(en?' CNY':' 元')+'</p><p>'+(insAmt>0?(en?'At ':'按 ')+fmtLocal(insR,2)+(en?'%, min 1 CNY':'% 计，最低 1 元'):(en?'No insurance':'未保价'))+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Lowest vs highest':'最低 vs 最高')+'</h4><p>'+(en?'Diff ':'差 ')+fmtLocal(dear.total-cheap.total,2)+(en?' CNY':' 元')+'</p><p>'+nm(cheap)+' ↔ '+nm(dear)+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Add-on weight tiers':'续重档位')+'</h4><p>'+fmtLocal(chargeW-cheap.first>0?Math.ceil(chargeW-cheap.first):0,0)+' kg</p><p>'+nm(cheap)+(en?' first weight ':' 首重 ')+fmtLocal(cheap.first,0)+' kg</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
   for(var i=0;i<list.length;i++){
     var it=list[i];
-    rows+='<tr><td style="padding:5px 8px;">'+(i===0?'🥇 ':'')+it.name+'</td>'
+    rows+='<tr><td style="padding:5px 8px;">'+(i===0?'🥇 ':'')+nm(it)+'</td>'
       +'<td style="padding:5px 8px;font-size:12px;color:var(--text-muted);">'+ToolBox.escHtml(it.ref||'')+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(it.f,2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(it.n,2)+'</td>'
@@ -398,25 +400,25 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(it.freight,2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(it.total,2)+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计费口径</div> <div class="formula-eq">体积重量 = 长 × 宽 × 高 ÷ 体积换算系数；保费 = 保额>0 ? max(1, 保额 × 保险费率 ÷ 100) : 0</div>'
-    +'<div class="formula-line">体积重 = 长 × 宽 × 高 ÷ 抛比；计费重量 = max(实际重量, 体积重)</div>'
-    +'<div class="formula-line">运费 = 首重价 + max(0, ⌈计费重量 − 首重⌉) × 续重单价（不足首重只收首重价）</div>'
-    +'<div class="formula-line">总价 = 运费 + 保价费（未保价则保费为 0；保价时按保额 × 费率且不低于 1 元）</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Charge basis':'📐 计费口径')+'</div> <div class="formula-eq">'+(en?'Volumetric weight = length × width × height ÷ volume factor; insurance = declared >0 ? max(1, declared × rate ÷ 100) : 0':'体积重量 = 长 × 宽 × 高 ÷ 体积换算系数；保费 = 保额>0 ? max(1, 保额 × 保险费率 ÷ 100) : 0')+'</div>'
+    +'<div class="formula-line">'+(en?'Volumetric weight = length × width × height ÷ ratio; chargeable weight = max(actual weight, volumetric weight)':'体积重 = 长 × 宽 × 高 ÷ 抛比；计费重量 = max(实际重量, 体积重)')+'</div>'
+    +'<div class="formula-line">'+(en?'Freight = first-weight price + max(0, ⌈chargeable weight − first weight⌉) × add-on unit price (below first weight only first-weight price)':'运费 = 首重价 + max(0, ⌈计费重量 − 首重⌉) × 续重单价（不足首重只收首重价）')+'</div>'
+    +'<div class="formula-line">'+(en?'Total = freight + insurance fee (no insurance → fee 0; insured: declared × rate, min 1 CNY)':'总价 = 运费 + 保价费（未保价则保费为 0；保价时按保额 × 费率且不低于 1 元）')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">渠道</th><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">报价口径</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">首重价</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">续重价</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">续重档位</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">运费</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">总价 (元)</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Channel':'渠道')+'</th><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Quote basis':'报价口径')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'First-weight price':'首重价')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Add-on price':'续重价')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Add-on tiers':'续重档位')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Freight':'运费')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Total (CNY)':'总价 (元)')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">📦 计费重量 '+fmtLocal(chargeW,2)+' kg'+(byVol?'（体积重大于实重，按体积重计费）':'（实重大于体积重，按实重计费）')+'，最低总价 '+cheap.name+' '+fmtLocal(cheap.total,2)+' 元。</div>';
-  if(byVol) ad+='<div class="tip-warn">⚠️ 属轻抛货，缩小包装或压缩体积可直接降档省钱。</div>';
-  if(chargeW>30&&list[3]) ad+='<div class="tip-info">🚚 计费重量较大，大件陆运参考总价 '+fmtLocal(list.filter(function(x){return x.name==='大件陆运';})[0].total,2)+' 元，可优先对比零担专线。</div>';
-  if(insAmt>0) ad+='<div class="tip-info">🛡️ 已计保价费 '+fmtLocal(insFee,2)+' 元，声明价值 '+fmtLocal(insAmt,0)+' 元。</div>';
-  else ad+='<div class="tip-warn">⚠️ 未填写保价金额。高价值物品建议保价，未保价的赔付上限通常远低于货值。</div>';
+  ad+='<div class="tip-info">📦 '+(en?'Chargeable weight ':'计费重量 ')+fmtLocal(chargeW,2)+' kg'+(byVol?(en?' (volumetric > actual, billed on volumetric)':'（体积重大于实重，按体积重计费）'):(en?' (actual > volumetric, billed on actual)':'（实重大于体积重，按实重计费）'))+(en?', lowest total ':'，最低总价 ')+nm(cheap)+' '+fmtLocal(cheap.total,2)+(en?' CNY.':' 元。')+'</div>';
+  if(byVol) ad+='<div class="tip-warn">⚠️ '+(en?'Light bulky cargo; shrinking the package or compressing volume can drop a freight tier and save money.':'属轻抛货，缩小包装或压缩体积可直接降档省钱。')+'</div>';
+  if(chargeW>30&&list[3]) ad+='<div class="tip-info">🚚 '+(en?'Heavy chargeable weight; heavy road freight reference total ':'计费重量较大，大件陆运参考总价 ')+fmtLocal(list.filter(function(x){return x.name==='大件陆运';})[0].total,2)+(en?' CNY; compare LTL dedicated lines first.':' 元，可优先对比零担专线。')+'</div>';
+  if(insAmt>0) ad+='<div class="tip-info">🛡️ '+(en?'Insurance fee ':'已计保价费 ')+fmtLocal(insFee,2)+(en?' CNY':' 元')+(en?', declared value ':'，声明价值 ')+fmtLocal(insAmt,0)+(en?' CNY.':' 元。')+'</div>';
+  else ad+='<div class="tip-warn">⚠️ '+(en?'No declared value entered. High-value items should be insured; without insurance the payout cap is usually far below the goods value.':'未填写保价金额。高价值物品建议保价，未保价的赔付上限通常远低于货值。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

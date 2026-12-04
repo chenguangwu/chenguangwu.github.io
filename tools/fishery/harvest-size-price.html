@@ -222,12 +222,14 @@ const defaultTiers=[[200,8],[350,10],[500,13],[750,15]];
 function renderTiers(){
   const wrap=document.getElementById('tiers');
   wrap.innerHTML='';
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+  const dW=en?'Weight (g)':'体重g', dP=en?'Price (yuan/kg)':'单价元/kg';
   getTiers().forEach((t,i)=>{
     const row=document.createElement('div');
     row.className='tier-row';
-    const __g2=`<input type="number" placeholder="体重g" value="${t[0]}" data-k="0" aria-label="体重g" oninput="calc()">
-      <input type="number" placeholder="单价元/kg" value="${t[1]}" data-k="1" aria-label="单价元/kg" oninput="calc()">
-      <button class="rm" onclick="removeTier(${i})" aria-label="删除">×</button>`;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    const __g2=`<input type="number" placeholder="${dW}" value="${t[0]}" data-k="0" aria-label="${dW}" oninput="calc()">
+      <input type="number" placeholder="${dP}" value="${t[1]}" data-k="1" aria-label="${dP}" oninput="calc()">
+      <button class="rm" onclick="removeTier(${i})" aria-label="${en?'Remove':'删除'}">×</button>`;row.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
     wrap.appendChild(row);
   });
 }
@@ -246,7 +248,7 @@ function getTiers(){
 }
 function addTier(){const d=getTiers();d.push([d.length?d[d.length-1][0]+150:200,12]);setTiers(d);}
 function removeTier(i){const d=getTiers();if(d.length<=2){ToolBox.showToast(i18nText('toast.msg561'),'warning');return;}d.splice(i,1);setTiers(d);}
-function setTiers(d){document.getElementById('tiers').innerHTML='';d.forEach(t=>{const row=document.createElement('div');row.className='tier-row';const __g4=`<input type="number" placeholder="体重g" value="${t[0]}" data-k="0" aria-label="体重g" oninput="calc()"><input type="number" placeholder="单价元/kg" value="${t[1]}" data-k="1" aria-label="单价元/kg" oninput="calc()"><button class="rm" aria-label="删除">×</button>`;row.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));row.querySelector('.rm').onclick=()=>removeTier([...document.querySelectorAll('#tiers .tier-row')].indexOf(row));document.getElementById('tiers').appendChild(row);});}
+function setTiers(d){document.getElementById('tiers').innerHTML='';var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}const dW=en?'Weight (g)':'体重g',dP=en?'Price (yuan/kg)':'单价元/kg';d.forEach(t=>{const row=document.createElement('div');row.className='tier-row';const __g4=`<input type="number" placeholder="${dW}" value="${t[0]}" data-k="0" aria-label="${dW}" oninput="calc()"><input type="number" placeholder="${dP}" value="${t[1]}" data-k="1" aria-label="${dP}" oninput="calc()"><button class="rm" aria-label="${en?'Remove':'删除'}">×</button>`;row.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));row.querySelector('.rm').onclick=()=>removeTier([...document.querySelectorAll('#tiers .tier-row')].indexOf(row));document.getElementById('tiers').appendChild(row);});}
 function priceAt(w,tiers){
   tiers=tiers.sort((a,b)=>a[0]-b[0]);
   if(w<=tiers[0][0]) return tiers[0][1];
@@ -263,8 +265,9 @@ let lastResult='';
 let lastAnalysis=[];
 function readRaw(id){ return document.getElementById(id).value.trim(); }
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const resultBox=document.getElementById('result');
-  const mainMsg='请填写大于 0 的存塘生物量、当前均重、SGR、FCR 与饲料单价';
+  const mainMsg=en?'Enter positive standing biomass, current average weight, SGR, FCR and feed unit price':'请填写大于 0 的存塘生物量、当前均重、SGR、FCR 与饲料单价';
   function invalidate(msg){ lastResult=''; lastAnalysis=[]; if(resultBox) resultBox.innerHTML=`<p style="color:var(--danger)">⚠ ${msg}</p>`; ToolBox.showToast(i18nText('toast.msg721'),'error'); }
 
   const bRaw=readRaw('biomass'), wRaw=readRaw('curW'), sRaw=readRaw('sgr'), fRaw=readRaw('fcr'), pRaw=readRaw('feedPrice');
@@ -280,8 +283,8 @@ function calc(){
   const tiers=[]; const seenW={};
   for(const r of tierRaw){
     const w=Number(r[0]), pr=Number(r[1]);
-    if(r[0]===''||r[1]===''||!isFinite(w)||!isFinite(pr)||w<=0||pr<0){ invalidate('价格档位须填写有效体重(g)与不小于 0 的单价'); return; }
-    if(seenW[w]){ invalidate('存在重复的规格档位，请合并后再分析'); return; }
+    if(r[0]===''||r[1]===''||!isFinite(w)||!isFinite(pr)||w<=0||pr<0){ invalidate(en?'Price tiers need valid body weight (g) and unit price ≥0.':'价格档位须填写有效体重(g)与不小于 0 的单价'); return; }
+    if(seenW[w]){ invalidate(en?'Duplicate size tiers; merge them before analysis.':'存在重复的规格档位，请合并后再分析'); return; }
     seenW[w]=1; tiers.push([w,pr]);
   }
 
@@ -289,7 +292,7 @@ function calc(){
   const curPrice=priceAt(curW,tiers);
   const curRevenue=biomass*curPrice;
   const targets=tiers.map(t=>t[0]).sort((a,b)=>a-b).filter(w=>w>=curW);
-  let rows=`<tr><th>目标规格(g)</th><th>单价(元/kg)</th><th>新增产量(kg)</th><th>需天数</th><th>新增饲料(kg)</th><th>饲料成本(元)</th><th>延迟净收益(元)</th></tr>`;
+  let rows=`<tr><th>${en?'Target size (g)':'目标规格(g)'}</th><th>${en?'Unit price (¥/kg)':'单价(元/kg)'}</th><th>${en?'Extra yield (kg)':'新增产量(kg)'}</th><th>${en?'Days needed':'需天数'}</th><th>${en?'Extra feed (kg)':'新增饲料(kg)'}</th><th>${en?'Feed cost (¥)':'饲料成本(元)'}</th><th>${en?'Delay net gain (¥)':'延迟净收益(元)'}</th></tr>`;
   let best=null;
   const analysis=targets.map(w=>{
     const newBiomass=fishCount*w/1000;
@@ -304,7 +307,7 @@ function calc(){
     return {w,price:priceAt(w,tiers),extraProd,days,extraFeed,feedCost,net,reachable};
   });
   analysis.forEach(a=>{
-    const daysTxt=a.days==null?'不可达':a.days.toFixed(1);
+    const daysTxt=a.days==null?(en?'Unreachable':'不可达'):a.days.toFixed(1);
     const prodTxt=a.reachable?a.extraProd.toFixed(0):'—';
     const feedTxt=a.reachable?a.extraFeed.toFixed(0):'—';
     const costTxt=a.reachable?a.feedCost.toFixed(0):'—';
@@ -313,23 +316,27 @@ function calc(){
     rows+=`<tr><td>${a.w}</td><td>${a.price.toFixed(1)}</td><td>${prodTxt}</td><td>${daysTxt}</td><td>${feedTxt}</td><td>${costTxt}</td><td style="color:${netColor};font-weight:600;">${netTxt}</td></tr>`;
   });
   lastAnalysis=analysis;
-  const unreachableNote=analysis.some(a=>!a.reachable)?'<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">SGR 为 0 或负值时，高于当前均重的规格在该模型下不可达，不计其天数、增产与收益。</p>':'';
-  lastResult=`收获规格与价格分析
+  const unreachableNote=analysis.some(a=>!a.reachable)?`<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">${en?'When SGR is 0 or negative, sizes above the current average weight are unreachable under this model; their days, extra yield and gain are not counted.':'SGR 为 0 或负值时，高于当前均重的规格在该模型下不可达，不计其天数、增产与收益。'}</p>`:'';
+  lastResult=(en?`Harvest size & price analysis
+====================
+Standing stock: ${biomass} kg  Avg weight: ${curW} g  Fish count: ${fishCount.toFixed(0)}
+Current price: ${curPrice.toFixed(1)} ¥/kg  Current revenue: ${curRevenue.toFixed(0)} ¥
+${best?`Best size: ${best.w} g, about ${best.days.toFixed(1)} days, net gain ${best.net.toFixed(0)} ¥`:'No reachable larger size at current SGR'}`:`收获规格与价格分析
 ====================
 当前存塘：${biomass} kg  均重：${curW}g  鱼数：${fishCount.toFixed(0)}尾
 当前单价：${curPrice.toFixed(1)} 元/kg  当前收入：${curRevenue.toFixed(0)} 元
-${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收益${best.net.toFixed(0)}元`:'在当前 SGR 下没有可达的更高规格'}`;
+${best?`最佳规格：${best.w}g，约需${best.days.toFixed(1)}天，净增收益${best.net.toFixed(0)}元`:'在当前 SGR 下没有可达的更高规格'}`);
   const __g5=`
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${curPrice.toFixed(1)}</div><div class="lbl">当前单价(元/kg)</div></div>
-      <div class="stat-card"><div class="val">${curRevenue.toFixed(0)}</div><div class="lbl">当前收入(元)</div></div>
-      <div class="stat-card"><div class="val">${fishCount.toFixed(0)}</div><div class="lbl">存塘鱼数</div></div>
-      <div class="stat-card"><div class="val">${best?best.w:'—'}</div><div class="lbl">最佳规格(g)</div></div>
+      <div class="stat-card"><div class="val">${curPrice.toFixed(1)}</div><div class="lbl">${en?'Current price (¥/kg)':'当前单价(元/kg)'}</div></div>
+      <div class="stat-card"><div class="val">${curRevenue.toFixed(0)}</div><div class="lbl">${en?'Current revenue (¥)':'当前收入(元)'}</div></div>
+      <div class="stat-card"><div class="val">${fishCount.toFixed(0)}</div><div class="lbl">${en?'Standing fish count':'存塘鱼数'}</div></div>
+      <div class="stat-card"><div class="val">${best?best.w:'—'}</div><div class="lbl">${en?'Best size (g)':'最佳规格(g)'}</div></div>
     </div>
-    <h3 style="margin-top:14px;">各规格收益对比</h3>
+    <h3 style="margin-top:14px;">${en?'Yield comparison by size':'各规格收益对比'}</h3>
     <table id="harvestResultTable">${rows}</table>
     ${unreachableNote}
-    ${best?`<div class="tip-box tip-success">建议：长至 ${best.w}g 上市约需 ${best.days.toFixed(1)} 天，相对当前收获净增收益 <strong>${best.net.toFixed(0)} 元</strong>${best.net>0?'（值得延迟收获）':'（延迟收益为负，建议尽早上市）'}。</div>`:'<div class="tip-box tip-warn">当前 SGR 为 0 或负值，高于当前均重的规格在模型下不可达，不给出延迟上市建议。</div>'}`;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    ${best?`<div class="tip-box tip-success">${en?'Suggestion: grow to '+best.w+' g, about '+best.days.toFixed(1)+' days; net gain vs harvesting now <strong>'+best.net.toFixed(0)+' ¥</strong>'+(best.net>0?' (worth delaying harvest)':' (delay gain is negative; market early)')+'。':'建议：长至 '+best.w+'g 上市约需 '+best.days.toFixed(1)+' 天，相对当前收获净增收益 <strong>'+best.net.toFixed(0)+' 元</strong>'+(best.net>0?'（值得延迟收获）':'（延迟收益为负，建议尽早上市）')+'。'}</div>`:(en?'<div class="tip-box tip-warn">Current SGR is 0 or negative; sizes above the current average weight are unreachable under the model, so no delay-harvest suggestion is given.</div>':'<div class="tip-box tip-warn">当前 SGR 为 0 或负值，高于当前均重的规格在模型下不可达，不给出延迟上市建议。</div>')}`;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg608'),'warning');return;}ToolBox.copyText(lastResult);}
 setTiers(defaultTiers.map(p=>[...p]));

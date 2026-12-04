@@ -667,8 +667,19 @@ function markSkinCheck(){
 
 function togglePause(){
   if(!state.running) return;
+  // 暂停前先结算上次 tick 至今的真实经过时间，避免后台节流 30 秒后暂停丢秒。
+  if(!state.paused){
+    var now=Date.now();
+    var elapsed=Math.floor((now-(state.lastTickTs||now))/1000);
+    if(elapsed>0){
+      state.lastTickTs += elapsed*1000;
+      state.remainSec -= elapsed;
+      if(state.remainSec<=0){ state.remainSec=0; onPhaseEnd(); }
+    }
+  }
   state.paused = !state.paused;
   state.lastTickTs = Date.now();
+  updateTimerDisplay();
   saveTimerState();
   document.getElementById('pauseBtn').textContent = state.paused ? '▶ 继续' : '⏸ 暂停';
   if(state.paused){

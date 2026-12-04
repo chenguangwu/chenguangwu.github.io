@@ -263,18 +263,19 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var pao2Raw=String(document.getElementById('pao2').value==null?'':document.getElementById('pao2').value).trim();
   var pao2=parseFloat(pao2Raw);
   var fio2Raw=String(document.getElementById('fio2').value==null?'':document.getElementById('fio2').value).trim();
   var fio2pct=parseFloat(fio2Raw);
   // 03-190：PaO2 必填守卫，空/0/非法不得按 0 落入「P/F 0 / 重度ARDS / ECMO」。
   if(pao2Raw===''||!isFinite(pao2)||pao2<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入 PaO₂（>0 mmHg）后再计算氧合指数与 ARDS 分级。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter PaO₂ (>0 mmHg) before computing the oxygenation index and ARDS grade.':'请输入 PaO₂（>0 mmHg）后再计算氧合指数与 ARDS 分级。')+'</p>';
     return;
   }
   // 03-192：FiO2 须在 21–100%，空/越界拦截，不得按 ||21 兜底或直接参与 P/F、S/F、OI。
   if(fio2Raw===''||!isFinite(fio2pct)||fio2pct<21||fio2pct>100){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">FiO2 应在 21–100% 之间，请重新填写。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'FiO2 must be between 21 and 100%; please re-enter.':'FiO2 应在 21–100% 之间，请重新填写。')+'</p>';
     return;
   }
   var spo2=parseFloat(document.getElementById('spo2').value)||0;
@@ -288,27 +289,27 @@ function calc(){
   var level,color,advice;
   // 需PEEP≥5
   if(!hasPeep){
-    level='未达评估条件';color='#6B7280';advice='柏林标准要求PEEP/CPAP≥5cmH₂O。当前未建立正压通气，P/F仅供参考，不可直接定级ARDS。';
+    level=en?'Not eligible for assessment':'未达评估条件';color='#6B7280';advice=en?'Berlin criteria require PEEP/CPAP ≥5 cmH₂O. Positive-pressure ventilation has not been established; P/F is for reference only and cannot grade ARDS directly.':'柏林标准要求PEEP/CPAP≥5cmH₂O。当前未建立正压通气，P/F仅供参考，不可直接定级ARDS。';
   } else if(!nonCardiac){
-    level='未满足柏林前提';color='#6B7280';advice='柏林标准要求排除心源性肺水肿。请先确认呼吸衰竭非心源性（结合病史、超声、BNP 等），否则不可直接定级 ARDS。';
-  } else if(pf>300){level='无ARDS';color='#065F46';advice='氧合指数＞300，未达ARDS标准。维持原发病治疗与氧疗，监测病情变化。';}
-  else if(pf>200){level='轻度ARDS';color='#1D4ED8';advice='P/F 200–300。优化PEEP滴定，目标SpO₂ 88–95%，小潮气量通气(6mL/kg)，限制平台压≤30cmH₂O。';}
-  else if(pf>100){level='中度ARDS';color='#92400E';advice='P/F 100–200。中重度需肺保护性通气，评估俯卧位通气(≥16h/天)，保守补液策略。';}
-  else{level='重度ARDS';color='#B91C1C';advice='P/F≤100。强烈推荐俯卧位通气；难治性低氧评估ECMO指征，镇静肌松(早期短程)，高频振荡/肺复张酌情。';}
+    level=en?'Berlin prerequisites not met':'未满足柏林前提';color='#6B7280';advice=en?'Berlin criteria require excluding cardiogenic pulmonary edema. First confirm respiratory failure is non-cardiogenic (history, ultrasound, BNP, etc.); otherwise ARDS cannot be graded directly.':'柏林标准要求排除心源性肺水肿。请先确认呼吸衰竭非心源性（结合病史、超声、BNP 等），否则不可直接定级 ARDS。';
+  } else if(pf>300){level=en?'No ARDS':'无ARDS';color='#065F46';advice=en?'P/F >300, does not meet ARDS criteria. Treat the underlying disease and oxygen therapy; monitor for changes.':'氧合指数＞300，未达ARDS标准。维持原发病治疗与氧疗，监测病情变化。';}
+  else if(pf>200){level=en?'Mild ARDS':'轻度ARDS';color='#1D4ED8';advice=en?'P/F 200–300. Optimize PEEP titration, target SpO₂ 88–95%, low tidal volume ventilation (6 mL/kg), limit plateau pressure ≤30 cmH₂O.':'P/F 200–300。优化PEEP滴定，目标SpO₂ 88–95%，小潮气量通气(6mL/kg)，限制平台压≤30cmH₂O。';}
+  else if(pf>100){level=en?'Moderate ARDS':'中度ARDS';color='#92400E';advice=en?'P/F 100–200. Moderate-to-severe: lung-protective ventilation; assess prone positioning (≥16 h/day), conservative fluid strategy.':'P/F 100–200。中重度需肺保护性通气，评估俯卧位通气(≥16h/天)，保守补液策略。';}
+  else{level=en?'Severe ARDS':'重度ARDS';color='#B91C1C';advice=en?'P/F ≤100. Prone positioning strongly recommended; assess ECMO for refractory hypoxemia; sedation/paralysis (early short course), HFOV/recruitment as appropriate.':'P/F≤100。强烈推荐俯卧位通气；难治性低氧评估ECMO指征，镇静肌松(早期短程)，高频振荡/肺复张酌情。';}
 
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+pf.toFixed(0)+'</div><div class="lbl">P/F (mmHg)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+sf.toFixed(0)+'</div><div class="lbl">S/F 指数</div></div>';
-  html+='<div class="stat-card"><div class="val">'+fio2.toFixed(2)+'</div><div class="lbl">FiO₂(小数)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">分级</div></div>';
+  html+='<div class="stat-card"><div class="val">'+sf.toFixed(0)+'</div><div class="lbl">'+(en?'S/F index':'S/F 指数')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+fio2.toFixed(2)+'</div><div class="lbl">'+(en?'FiO₂ (decimal)':'FiO₂(小数)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">'+(en?'Grade':'分级')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>计算明细</h4><ul>';
-  html+='<li>氧合指数 P/F = '+pao2.toFixed(0)+' / '+fio2.toFixed(2)+' = <strong>'+pf.toFixed(0)+'</strong> mmHg</li>';
-  html+='<li>氧饱和度指数 S/F = '+spo2.toFixed(0)+' / '+fio2.toFixed(2)+' = '+sf.toFixed(0)+'</li>';
-  html+='<li>正压通气：'+(hasPeep?'已建立(PEEP≥5)':'未建立')+'</li>';
-  html+='<li>心源性肺水肿：'+(nonCardiac?'已排除':'未排除（不满足柏林前提）')+'</li>';
-  html+='<li><strong>分级：'+level+'</strong></li>';
+  html+='<div class="ref-card"><h4>'+(en?'Calculation details':'计算明细')+'</h4><ul>';
+  html+='<li>'+(en?'P/F = ':'氧合指数 P/F = ')+pao2.toFixed(0)+' / '+fio2.toFixed(2)+' = <strong>'+pf.toFixed(0)+'</strong> mmHg</li>';
+  html+='<li>'+(en?'S/F = ':'氧饱和度指数 S/F = ')+spo2.toFixed(0)+' / '+fio2.toFixed(2)+' = '+sf.toFixed(0)+'</li>';
+  html+='<li>'+(en?'Positive-pressure ventilation: ':'正压通气：')+(hasPeep?(en?'Established (PEEP≥5)':'已建立(PEEP≥5)'):(en?'Not established':'未建立'))+'</li>';
+  html+='<li>'+(en?'Cardiogenic pulmonary edema: ':'心源性肺水肿：')+(nonCardiac?(en?'Excluded':'已排除'):(en?'Not excluded (Berlin prerequisites not met)':'未排除（不满足柏林前提）'))+'</li>';
+  html+='<li><strong>'+(en?'Grade: ':'分级：')+level+'</strong></li>';
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+level+'</strong><br>'+advice+'</div>';

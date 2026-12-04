@@ -282,6 +282,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var raw={};
@@ -289,18 +290,18 @@ function calc(){
   var nw=parseFloat(raw.nw),cw=parseFloat(raw.cw),km=parseFloat(raw.km),lim=parseFloat(raw.lim);
   var warn=parseFloat(raw.warn),kmY=parseFloat(raw.kmY),other=raw.other===''?null:parseFloat(raw.other),cnt=Math.round(parseFloat(raw.cnt)||0);
   var otherKnown=other!==null&&Number.isFinite(other);
-  var bad=[];
-  if(raw.nw===''||!Number.isFinite(nw)||nw<=0) bad.push('新胎花纹深度（>0）');
-  if(raw.cw===''||!Number.isFinite(cw)||cw<0) bad.push('当前花纹深度（≥0）');
-  if(raw.km===''||!Number.isFinite(km)||km<=0) bad.push('已行驶里程（>0）');
-  if(raw.lim===''||!Number.isFinite(lim)||lim<0) bad.push('更换下限（≥0）');
-  if(raw.warn===''||!Number.isFinite(warn)||warn<0) bad.push('预警线（≥0）');
-  if(Number.isFinite(lim)&&Number.isFinite(warn)&&warn<=lim) bad.push('预警线须高于更换下限');
-  if(Number.isFinite(nw)&&Number.isFinite(cw)&&cw>nw) bad.push('当前花纹深度不能超过新胎深度，请核对测量');
-  if(otherKnown&&(!Number.isFinite(other)||other<0)) bad.push('对侧花纹深度（≥0）');
-  if(raw.kmY!==''&&(!Number.isFinite(kmY)||kmY<0)) bad.push('年均里程（≥0）');
+  var bad=[],badEn=[];
+  if(raw.nw===''||!Number.isFinite(nw)||nw<=0){ bad.push('新胎花纹深度（>0）'); badEn.push('New tread depth (>0)'); }
+  if(raw.cw===''||!Number.isFinite(cw)||cw<0){ bad.push('当前花纹深度（≥0）'); badEn.push('Current tread depth (≥0)'); }
+  if(raw.km===''||!Number.isFinite(km)||km<=0){ bad.push('已行驶里程（>0）'); badEn.push('Distance traveled (>0)'); }
+  if(raw.lim===''||!Number.isFinite(lim)||lim<0){ bad.push('更换下限（≥0）'); badEn.push('Replacement limit (≥0)'); }
+  if(raw.warn===''||!Number.isFinite(warn)||warn<0){ bad.push('预警线（≥0）'); badEn.push('Warning line (≥0)'); }
+  if(Number.isFinite(lim)&&Number.isFinite(warn)&&warn<=lim){ bad.push('预警线须高于更换下限'); badEn.push('Warning line must be above replacement limit'); }
+  if(Number.isFinite(nw)&&Number.isFinite(cw)&&cw>nw){ bad.push('当前花纹深度不能超过新胎深度，请核对测量'); badEn.push('Current tread cannot exceed new-tire depth; recheck the measurement'); }
+  if(otherKnown&&(!Number.isFinite(other)||other<0)){ bad.push('对侧花纹深度（≥0）'); badEn.push('Opposite-side tread depth (≥0)'); }
+  if(raw.kmY!==''&&(!Number.isFinite(kmY)||kmY<0)){ bad.push('年均里程（≥0）'); badEn.push('Annual mileage (≥0)'); }
   if(bad.length){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 请修正：'+bad.join('；')+'。数据矛盾或阈值缺失时不输出预测与安全结论。</p>';
+    R.innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Fix: ':'请修正：')+(en?badEn.join('; '):bad.join('；'))+(en?'. Contradictory data or missing thresholds suppress predictions and safety conclusions.':'。数据矛盾或阈值缺失时不输出预测与安全结论。')+'</p>';
     if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML='';
     return;
   }
@@ -317,23 +318,23 @@ function calc(){
   var diff = otherKnown?Math.abs(cw-other):NaN;
 
   var st,cls;
-  if(cw<=lim){ st='已达所设更换下限，必须更换'; cls='bad'; }
-  else if(!rateValid){ st='磨损率无法可靠估算'; cls='warn'; }
-  else if(cw<=warn){ st='进入所设预警区，建议尽快更换'; cls='warn'; }
-  else { st='高于所设更换下限（不作法规合规判定）'; cls='ok'; }
+  if(cw<=lim){ st=en?'At the set replacement limit; must replace':'已达所设更换下限，必须更换'; cls='bad'; }
+  else if(!rateValid){ st=en?'Wear rate cannot be estimated reliably':'磨损率无法可靠估算'; cls='warn'; }
+  else if(cw<=warn){ st=en?'In the warning zone; replace soon':'进入所设预警区，建议尽快更换'; cls='warn'; }
+  else { st=en?'Above the set replacement limit (not a regulatory compliance judgment)':'高于所设更换下限（不作法规合规判定）'; cls='ok'; }
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">磨损率</div><div class="result-value">'+fmtLocal(rate,3)+' mm/千km</div></div>'
-    +'<div class="result-item"><div class="result-label">剩余可用深度</div><div class="result-value">'+fmtLocal(remainDepth,1)+' mm</div></div>'
-    +'<div class="result-item"><div class="result-label">剩余里程</div><div class="result-value">'+ (isFinite(remainKm)?fmtLocal(remainKm,0)+' km':'—') +'</div></div>'
-    +'<div class="result-item"><div class="result-label">判断</div><div class="result-value">'+st+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Wear rate':'磨损率')+'</div><div class="result-value">'+fmtLocal(rate,3)+' '+(en?'mm/1000km':'mm/千km')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Remaining usable depth':'剩余可用深度')+'</div><div class="result-value">'+fmtLocal(remainDepth,1)+' mm</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Remaining distance':'剩余里程')+'</div><div class="result-value">'+ (isFinite(remainKm)?fmtLocal(remainKm,0)+' km':'—') +'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Judgment':'判断')+'</div><div class="result-value">'+st+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>已磨损</h4><p>'+fmtLocal(used,1)+' mm</p><p>占可用量 '+fmtLocal(usedPct,1)+' %</p></div>'
-    +'<div class="dist-card"><h4>到预警线 ('+fmtLocal(warn,1)+'mm)</h4><p>'+(isFinite(toWarnKm)?fmtLocal(toWarnKm,0)+' km':'—')+'</p><p>剩余深度 '+(toWarnDepth>0?fmtLocal(toWarnDepth,1)+' mm':'已达预警')+'</p></div>'
-    +'<div class="dist-card"><h4>预计可用时长</h4><p>'+(isFinite(months)?fmtLocal(months,1)+' 个月':'—')+'</p><p>按年行驶 '+fmtLocal(kmY,0)+' km</p></div>'
-    +'<div class="dist-card"><h4>同轴差异</h4><p>'+(otherKnown?fmtLocal(diff,1)+' mm':'—')+'</p><p>'+(otherKnown?(diff>=1?'偏磨明显，建议查定位与胎压':'两侧差异小于 1mm'):'对侧未填写，无法比较')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Worn':'已磨损')+'</h4><p>'+fmtLocal(used,1)+' mm</p><p>'+(en?fmtLocal(usedPct,1)+' % of usable tread':'占可用量 '+fmtLocal(usedPct,1)+' %')+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'To warning line (':'到预警线 (')+fmtLocal(warn,1)+'mm)</h4><p>'+(isFinite(toWarnKm)?fmtLocal(toWarnKm,0)+' km':'—')+'</p><p>'+(en?'Remaining depth ':'剩余深度 ')+(toWarnDepth>0?fmtLocal(toWarnDepth,1)+' mm':(en?'At warning line':'已达预警'))+'</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Estimated usable time':'预计可用时长')+'</h4><p>'+(isFinite(months)?fmtLocal(months,1)+(en?' months':' 个月'):'—')+'</p><p>'+(en?'Driven ':'按年行驶 ')+fmtLocal(kmY,0)+' km</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Same-axle difference':'同轴差异')+'</h4><p>'+(otherKnown?fmtLocal(diff,1)+' mm':'—')+'</p><p>'+(otherKnown?(diff>=1?(en?'Uneven wear; check alignment and tire pressure':'偏磨明显，建议查定位与胎压'):(en?'Difference below 1 mm':'两侧差异小于 1mm')):(en?'Opposite side not filled; cannot compare':'对侧未填写，无法比较'))+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='', predBlock='';
@@ -342,34 +343,34 @@ function calc(){
     for(var i=0;i<steps.length;i++){
       var extra=steps[i]*10000;
       var depth=cw-rate*extra/1000;
-      rows+='<tr><td style="padding:5px 8px;">'+fmtLocal(extra/1000,0)+' 千km</td>'
+      rows+='<tr><td style="padding:5px 8px;">'+fmtLocal(extra/1000,0)+(en?' 1000km':' 千km')+'</td>'
         +'<td style="padding:5px 8px;">'+fmtLocal(Math.max(0,depth),2)+'</td>'
-        +'<td style="padding:5px 8px;">'+(depth<=lim?'已达下限':(depth<=warn?'预警区':'高于下限'))+'</td>'
+        +'<td style="padding:5px 8px;">'+(depth<=lim?(en?'At limit':'已达下限'):(depth<=warn?(en?'Warning zone':'预警区'):(en?'Above limit':'高于下限')))+'</td>'
         +'<td style="padding:5px 8px;">'+fmtLocal(km+extra,0)+'</td></tr>';
     }
     predBlock='<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-      +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">再行驶</th>'
-      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">预计深度 (mm)</th>'
-      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th>'
-      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">累计里程 (km)</th></tr>'
+      +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Further travel':'再行驶')+'</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Estimated depth (mm)':'预计深度 (mm)')+'</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Status':'状态')+'</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Cumulative mileage (km)':'累计里程 (km)')+'</th></tr>'
       +rows+'</table>';
   } else {
-    predBlock='<div class="formula-line">当前花深未低于新胎，或差值小于测量误差，磨损率无法可靠估算；未来里程预测已隐藏。请记录两次测量值与对应里程，或使用胎纹深度计复测后再预测。</div>';
+    predBlock='<div class="formula-line">'+(en?'Current tread is not below new-tire depth, or the difference is below measurement error; the wear rate cannot be estimated reliably and future-distance prediction is hidden. Record two measurements with their mileage, or re-measure with a tread depth gauge before predicting.':'当前花深未低于新胎，或差值小于测量误差，磨损率无法可靠估算；未来里程预测已隐藏。请记录两次测量值与对应里程，或使用胎纹深度计复测后再预测。')+'</div>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">磨损率 = (新胎花纹深 − 当前花纹深) ÷ (行驶里程 ÷ 1000)（mm/1000km）；剩余可磨深 = 当前深 − 磨耗极限；剩余里程 = 剩余深 ÷ 磨损率 × 1000</div>'
-    +'<div class="formula-line">磨损率 = (新胎深度 − 当前深度) ÷ 已行驶里程（换算为 mm/千km）</div>'
-    +'<div class="formula-line">剩余里程 = (当前深度 − 所设更换下限) ÷ 磨损率</div>'
-    +'<div class="formula-line">轮胎总寿命 ≈ (新胎深度 − 所设更换下限) ÷ 磨损率</div>'
+  const __g3='<div class="formula-title">📐 '+(en?'Calculation basis':'计算口径')+'</div> <div class="formula-eq">'+(en?'Wear rate = (new tread − current tread) ÷ (distance ÷ 1000) (mm/1000km); remaining usable depth = current tread − wear limit; remaining distance = remaining depth ÷ wear rate × 1000':'磨损率 = (新胎花纹深 − 当前花纹深) ÷ (行驶里程 ÷ 1000)（mm/1000km）；剩余可磨深 = 当前深 − 磨耗极限；剩余里程 = 剩余深 ÷ 磨损率 × 1000')+'</div>'
+    +'<div class="formula-line">'+(en?'Wear rate = (new depth − current depth) ÷ distance traveled (converted to mm/1000km)':'磨损率 = (新胎深度 − 当前深度) ÷ 已行驶里程（换算为 mm/千km）')+'</div>'
+    +'<div class="formula-line">'+(en?'Remaining distance = (current depth − replacement limit) ÷ wear rate':'剩余里程 = (当前深度 − 所设更换下限) ÷ 磨损率')+'</div>'
+    +'<div class="formula-line">'+(en?'Tire total life ≈ (new depth − replacement limit) ÷ wear rate':'轮胎总寿命 ≈ (新胎深度 − 所设更换下限) ÷ 磨损率')+'</div>'
     +predBlock;F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(cls==='bad'){ ad+='<div class="tip-bad">⛔ 花纹 '+fmtLocal(cw,1)+' mm 已达您设定的更换下限 '+fmtLocal(lim,1)+' mm，湿滑路面极易失控，必须立即更换；该下限为用户设定，不等同法规判定。</div>'; }
-  else if(!rateValid){ ad+='<div class="tip-warn">⚠️ 新胎与当前花深差值为 0，无法据此估算磨损率与未来状态；页面不生成“未来正常”预测。请记录两次测量与对应里程，或使用同一深度计复测后再预测。</div>'; }
-  else if(cls==='ok') ad+='<div class="tip-info">✅ 当前花纹 '+fmtLocal(cw,1)+' mm，磨损率 '+fmtLocal(rate,3)+' mm/千km，预计还可行驶约 '+(isFinite(remainKm)?fmtLocal(remainKm,0):'—')+' km（约 '+(isFinite(months)?fmtLocal(months,1):'—')+' 个月）。</div>';
-  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ 已进入所设预警区（'+fmtLocal(cw,1)+' mm），雨天排水性能明显下降，建议尽快安排更换。</div>';
-  if(otherKnown&&diff>=1) ad+='<div class="tip-warn">⚠️ 同轴两侧花纹差 '+fmtLocal(diff,1)+' mm，存在偏磨，建议检查胎压一致性与四轮定位，避免新胎快速磨偏。</div>';
-  if(isFinite(totalLife)) ad+='<div class="tip-info">📊 按当前磨损率，单条轮胎总寿命约 '+fmtLocal(totalLife,0)+' km；本次检查 '+cnt+' 条轮胎，各条寿命独立累计，不做相加。</div>';
-  ad+='<div class="tip-info">ℹ️ 更换下限与预警线为您自设的保守参考；1.6mm 是常见乘用车参考，不代表所有地区/车型法规，法规适用请以当地标准与轮胎厂家要求为准。</div>';
+  if(cls==='bad'){ ad+='<div class="tip-bad">⛔ '+(en?'Tread '+fmtLocal(cw,1)+' mm is at your set replacement limit '+fmtLocal(lim,1)+' mm; on wet roads loss of control is likely, replace immediately. The limit is user-set and is not a regulatory judgment.':'花纹 '+fmtLocal(cw,1)+' mm 已达您设定的更换下限 '+fmtLocal(lim,1)+' mm，湿滑路面极易失控，必须立即更换；该下限为用户设定，不等同法规判定。')+'</div>'; }
+  else if(!rateValid){ ad+='<div class="tip-warn">⚠️ '+(en?'Difference between new and current tread is 0; wear rate and future state cannot be estimated; no "future OK" prediction is generated. Record two measurements with mileage, or re-measure with the same depth gauge before predicting.':'新胎与当前花深差值为 0，无法据此估算磨损率与未来状态；页面不生成“未来正常”预测。请记录两次测量与对应里程，或使用同一深度计复测后再预测。')+'</div>'; }
+  else if(cls==='ok') ad+='<div class="tip-info">✅ '+(en?'Current tread '+fmtLocal(cw,1)+' mm, wear rate '+fmtLocal(rate,3)+' mm/1000km, about '+(isFinite(remainKm)?fmtLocal(remainKm,0):'—')+' km left (about '+(isFinite(months)?fmtLocal(months,1):'—')+' months).':'当前花纹 '+fmtLocal(cw,1)+' mm，磨损率 '+fmtLocal(rate,3)+' mm/千km，预计还可行驶约 '+(isFinite(remainKm)?fmtLocal(remainKm,0):'—')+' km（约 '+(isFinite(months)?fmtLocal(months,1):'—')+' 个月）。')+'</div>';
+  else if(cls==='warn') ad+='<div class="tip-warn">⚠️ '+(en?'In the warning zone ('+fmtLocal(cw,1)+' mm); wet-weather drainage drops sharply, arrange replacement soon.':'已进入所设预警区（'+fmtLocal(cw,1)+' mm），雨天排水性能明显下降，建议尽快安排更换。')+'</div>';
+  if(otherKnown&&diff>=1) ad+='<div class="tip-warn">⚠️ '+(en?'Same-axle tread difference '+fmtLocal(diff,1)+' mm: uneven wear; check tire pressure consistency and wheel alignment to avoid wearing new tires quickly.':'同轴两侧花纹差 '+fmtLocal(diff,1)+' mm，存在偏磨，建议检查胎压一致性与四轮定位，避免新胎快速磨偏。')+'</div>';
+  if(isFinite(totalLife)) ad+='<div class="tip-info">📊 '+(en?'At the current wear rate, one tire lasts about '+fmtLocal(totalLife,0)+' km; this check covers '+cnt+' tires, life is counted per tire and not summed.':'按当前磨损率，单条轮胎总寿命约 '+fmtLocal(totalLife,0)+' km；本次检查 '+cnt+' 条轮胎，各条寿命独立累计，不做相加。')+'</div>';
+  ad+='<div class="tip-info">ℹ️ '+(en?'Replacement limit and warning line are your own conservative references; 1.6 mm is a common passenger-car reference and does not represent regulations for all regions/models. Legal applicability follows local standards and the tire manufacturer requirements.':'更换下限与预警线为您自设的保守参考；1.6mm 是常见乘用车参考，不代表所有地区/车型法规，法规适用请以当地标准与轮胎厂家要求为准。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

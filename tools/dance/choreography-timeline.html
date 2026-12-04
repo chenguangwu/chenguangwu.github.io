@@ -293,6 +293,8 @@
 <script>
 function $(id){return document.getElementById(id);}
 var segNames=['引子','A段','B段','C段','高潮','尾声'];
+var segNames_EN=['Intro','Section A','Section B','Section C','Climax','Outro'];
+function __chEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 var COLORS=['#FF6B35','#7C3AED','#00796B','#1D4ED8','#92400E','#B91C1C','#EC4899','#065F46','#8B5CF6','#06B6D4','#F97316','#84CC16'];
 var segState=[];
 function __segSync(){
@@ -305,6 +307,7 @@ function __choreoClear(){
   ['dataGrid','timelineList','choreography_timelineTable','choreography_timelineChart'].forEach(function(id){var e=$(id);if(e)e.innerHTML='';});
 }
 function generate(){
+  var en=__chEn();
   __segSync();
   var rBpm=String($('bpm').value==null?'':$('bpm').value).trim();
   var rCnt=String($('segCount').value==null?'':$('segCount').value).trim();
@@ -313,26 +316,26 @@ function generate(){
   var bpm=Number(rBpm),cnt=Number(rCnt),bps=Number(rBps),startT=Number(rStart);
   var ts=parseInt($('timeSig').value,10);
   var errs=[];
-  if(rBpm===''||!isFinite(bpm)||bpm<40||bpm>240)errs.push('BPM 须为 40–240 的有限数');
-  if(rCnt===''||!Number.isInteger(cnt)||cnt<2||cnt>16)errs.push('段数须为 2–16 的整数');
-  if(rBps===''||!Number.isInteger(bps)||bps<1||bps>16)errs.push('每段小节数须为 1–16 的整数');
-  if([3,4,6].indexOf(ts)<0)errs.push('拍号须为 3/4、4/4 或 6/8');
-  if(rStart===''||!isFinite(startT)||startT<0)errs.push('起始时间须为非负有限秒数');
-  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';__choreoClear();return;}
+  if(rBpm===''||!isFinite(bpm)||bpm<40||bpm>240)errs.push(en?'BPM must be a finite number between 40–240':'BPM 须为 40–240 的有限数');
+  if(rCnt===''||!Number.isInteger(cnt)||cnt<2||cnt>16)errs.push(en?'Number of sections must be an integer from 2–16':'段数须为 2–16 的整数');
+  if(rBps===''||!Number.isInteger(bps)||bps<1||bps>16)errs.push(en?'Bars per section must be an integer from 1–16':'每段小节数须为 1–16 的整数');
+  if([3,4,6].indexOf(ts)<0)errs.push(en?'Time signature must be 3/4, 4/4 or 6/8':'拍号须为 3/4、4/4 或 6/8');
+  if(rStart===''||!isFinite(startT)||startT<0)errs.push(en?'Start time must be a non-negative finite number of seconds':'起始时间须为非负有限秒数');
+  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join(en?'; ':'；')+'。</p>';__choreoClear();return;}
   var barDur=ts*60/bpm,segDur=barDur*bps,totalDur=segDur*cnt,totalBars=bps*cnt,totalBeats=totalBars*ts;
-  const __h0='<div class="data-card"><div class="num">'+totalDur.toFixed(1)+'</div><div class="label">总时长(秒)</div></div>'+
-    '<div class="data-card"><div class="num">'+totalBars+'</div><div class="label">总小节数</div></div>'+
-    '<div class="data-card"><div class="num">'+totalBeats+'</div><div class="label">总拍数</div></div>'+
-    '<div class="data-card"><div class="num">'+segDur.toFixed(2)+'</div><div class="label">每段时长(秒)</div></div>';$('dataGrid').innerHTML=__h0;
+  const __h0='<div class="data-card"><div class="num">'+totalDur.toFixed(1)+'</div><div class="label">'+(en?'Total duration (s)':'总时长(秒)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+totalBars+'</div><div class="label">'+(en?'Total bars':'总小节数')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+totalBeats+'</div><div class="label">'+(en?'Total beats':'总拍数')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+segDur.toFixed(2)+'</div><div class="label">'+(en?'Duration per section (s)':'每段时长(秒)')+'</div></div>';$('dataGrid').innerHTML=__h0;
   var html='',curTime=startT;
   for(var i=0;i<cnt;i++){
-    var st=segState[i]||{},name=st.name||(i<segNames.length?segNames[i]:'段落'+(i+1)),desc=st.desc||'';
+    var st=segState[i]||{},name=st.name||(i<segNames.length?(en?segNames_EN[i]:segNames[i]):(en?'Section '+ (i+1):'段落'+(i+1))),desc=st.desc||'';
     var color=COLORS[i%COLORS.length],startSec=curTime,endSec=curTime+segDur;
     html+='<div class="seg-row"><div class="seg-num" style="background:'+color+';">'+(i+1)+'</div><div class="seg-body"><div class="seg-title">'+
-      '<input type="text" id="segName'+i+'" aria-label="片段名称" value="'+ToolBox.escHtml(name)+'" style="flex:1;margin:0;padding:4px 8px;font-weight:600;" oninput="updateResult()">'+
+      '<input type="text" id="segName'+i+'" aria-label="'+(en?'Section name':'片段名称')+'" value="'+ToolBox.escHtml(name)+'" style="flex:1;margin:0;padding:4px 8px;font-weight:600;" oninput="updateResult()">'+
       '<span class="seg-time" style="white-space:nowrap;margin-left:8px;">'+fmtTime(startSec)+' - '+fmtTime(endSec)+'</span></div>'+
-      '<div class="seg-time">'+bps+'小节 × '+ts+'拍 | 时长 '+segDur.toFixed(2)+'秒</div>'+
-      '<input type="text" id="segDesc'+i+'" placeholder="动作描述..." value="'+ToolBox.escHtml(desc)+'" style="margin-top:4px;" oninput="updateResult()" aria-label="动作描述..."></div></div>';
+      '<div class="seg-time">'+bps+(en?' bars × ':' 小节 × ')+ts+(en?' beats | duration ':' 拍 | 时长 ')+segDur.toFixed(2)+(en?' s':'秒')+'</div>'+
+      '<input type="text" id="segDesc'+i+'" placeholder="'+(en?'Movement description...':'动作描述...')+'" value="'+ToolBox.escHtml(desc)+'" style="margin-top:4px;" oninput="updateResult()" aria-label="'+(en?'Movement description...':'动作描述...')+'"></div></div>';
     curTime=endSec;
   }
   $('timelineList').innerHTML=html;
@@ -346,21 +349,22 @@ function fmtTime(sec){
   return m+':'+(s<10?'0':'')+s.toFixed(1);
 }
 function updateResult(){
+  var en=__chEn();
   var cnt=parseInt($('segCount').value)||6;
   __segSync();
   var lines=[];
   for(var i=0;i<cnt;i++){
-    var st=segState[i]||{},nm=st.name||('段落'+(i+1)),ds=st.desc||'';
+    var st=segState[i]||{},nm=st.name||(en?'Section '+(i+1):'段落'+(i+1)),ds=st.desc||'';
     lines.push((i+1)+'. '+nm+(ds?' - '+ds:''));
   }
-  var h='<p>编舞结构概览：</p>'+lines.map(function(l){return '<p style="margin:4px 0;">'+ToolBox.escHtml(l)+'</p>';}).join('');
+  var h='<p>'+(en?'Choreography structure overview:':'编舞结构概览：')+'</p>'+lines.map(function(l){return '<p style="margin:4px 0;">'+ToolBox.escHtml(l)+'</p>';}).join('');
   $('result').innerHTML=h;
 }
 function addSeg(){
   var cnt=parseInt($('segCount').value)||6;
   if(cnt>=16){ToolBox.showToast(i18nText('toast.msg437'),'warning');return;}
   __segSync();
-  segState[cnt]={name:'段落'+(cnt+1),desc:''};
+  segState[cnt]={name:'',desc:''};
   $('segCount').value=cnt+1;
   generate();
 }

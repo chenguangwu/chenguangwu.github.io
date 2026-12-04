@@ -266,6 +266,7 @@
 function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var vol = num('vol'), pvol = num('pvol'), o2init = num('o2init');
   var otr = num('otr'), area = num('area'), days = num('days');
   // G10：校验失败必须清空结果区，避免复制/导出带走上一组数据
@@ -297,21 +298,24 @@ function calc(){
   else if(o2FinalConc < 3) advice = '残氧较低，常规充氮包装水平';
   else if(o2FinalConc < 8) advice = '残氧偏高，建议提升阻隔或缩短保质期';
   else advice = '残氧较高，氧化风险大，需更换高阻隔材料';
+  var adviceMap = {'残氧极低，氧化风险小，适合高油脂/易氧化产品':'Very low residual oxygen; low oxidation risk, suitable for high-fat/easily oxidized products','残氧较低，常规充氮包装水平':'Low residual oxygen; typical nitrogen-flushed packaging level','残氧偏高，建议提升阻隔或缩短保质期':'High residual oxygen; improve barrier or shorten shelf life','残氧较高，氧化风险大，需更换高阻隔材料':'High residual oxygen; high oxidation risk, switch to a higher-barrier material'};
+  var adviceOut = en ? adviceMap[advice] : advice;
 
   var el = document.getElementById('result');
-  const __g1='<h3 style="text-align:center;margin-bottom:10px;">📦 残氧量估算报告</h3>' +
+  const __g1='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'📦 Residual Oxygen Estimate':'📦 残氧量估算报告') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + headspace.toFixed(0) + 'mL</div><div class="lbl">顶空气积</div></div>' +
-      '<div class="stat-card"><div class="val">' + o2InitAmount.toFixed(2) + 'mL</div><div class="lbl">初始残氧量</div></div>' +
-      '<div class="stat-card"><div class="val">' + o2FinalConc.toFixed(2) + '%</div><div class="lbl">' + days + '天后氧浓度</div></div>' +
-      '<div class="stat-card"><div class="val">' + permeated.toFixed(2) + 'mL</div><div class="lbl">渗入氧量</div></div>' +
+      '<div class="stat-card"><div class="val">' + headspace.toFixed(0) + 'mL</div><div class="lbl">' + (en?'Headspace volume':'顶空气积') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + o2InitAmount.toFixed(2) + 'mL</div><div class="lbl">' + (en?'Initial residual O₂':'初始残氧量') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + o2FinalConc.toFixed(2) + '%</div><div class="lbl">' + (en ? 'O₂ after ' + days + ' days' : days + '天后氧浓度') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + permeated.toFixed(2) + 'mL</div><div class="lbl">' + (en?'Oxygen permeated':'渗入氧量') + '</div></div>' +
     '</div>' +
-    '<p style="margin-top:12px;">' + days + ' 天后总残氧约 ' + o2FinalAmount.toFixed(2) + ' mL（顶空氧浓度约 ' + o2FinalConc.toFixed(2) + '%）。</p>' +
-    '<p>评估：<strong>' + advice + '</strong></p>' +
-    '<p style="font-size:11px;color:var(--text-muted);">渗氧按稳态近似计算，实际受温湿度、浓度梯度变化影响，结果仅供参考。</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:12px;">' + (en ? 'After ' + days + ' days, total residual oxygen about ' + o2FinalAmount.toFixed(2) + ' mL (headspace O₂ about ' + o2FinalConc.toFixed(2) + '%).' : days + ' 天后总残氧约 ' + o2FinalAmount.toFixed(2) + ' mL（顶空氧浓度约 ' + o2FinalConc.toFixed(2) + '%）。') + '</p>' +
+    '<p>' + (en?'Assessment: ':'评估：') + '<strong>' + adviceOut + '</strong></p>' +
+    '<p style="font-size:11px;color:var(--text-muted);">' + (en ? 'Oxygen permeation is a steady-state approximation; it varies with temperature, humidity and concentration gradient. Results are for reference only.' : '渗氧按稳态近似计算，实际受温湿度、浓度梯度变化影响，结果仅供参考。') + '</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var vol = num('vol'), pvol = num('pvol'), o2init = num('o2init'), otr = num('otr'), area = num('area'), days = num('days');
   if(vol<=0){ ToolBox.showToast('包装总体积须大于 0，未复制','warning'); return; }
   if(pvol>=vol){ ToolBox.showToast('内容物体积须小于包装总体积，未复制','warning'); return; }
@@ -319,7 +323,7 @@ function copyResult(){
   var headspace = vol - pvol;
   var o2FinalAmount = headspace * o2init / 100 + otr * (area/10000) * days * (21 - o2init) / 100;
   var o2FinalConc = Math.min(21, headspace > 0 ? o2FinalAmount / headspace * 100 : 0);
-  ToolBox.copyText(days + '天后顶空氧浓度: ' + o2FinalConc.toFixed(2) + '%\n顶空气积: ' + headspace.toFixed(0) + 'mL', i18nText());
+  ToolBox.copyText(en ? ('Headspace O₂ after ' + days + ' days: ' + o2FinalConc.toFixed(2) + '%\nHeadspace volume: ' + headspace.toFixed(0) + 'mL') : (days + '天后顶空氧浓度: ' + o2FinalConc.toFixed(2) + '%\n顶空气积: ' + headspace.toFixed(0) + 'mL'), i18nText());
 }
 
 calc();

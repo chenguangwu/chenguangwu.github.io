@@ -294,6 +294,7 @@ function updateLimit(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var slope=parseFloat(document.getElementById('slope').value);
   var intercept=parseFloat(document.getElementById('intercept').value);
   var A=parseFloat(document.getElementById('absorbance').value);
@@ -304,13 +305,13 @@ function calc(){
   var limit=parseFloat(document.getElementById('limit').value);
 
   if(!slope||!A||!weight||!totalVol||!testVol||!colorVol||isNaN(slope)){
-    const __h0='<p style="color:var(--text-muted);">请输入有效参数</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    const __h0='<p style="color:var(--text-muted);">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check that the inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
     return;
   }
 
   var C=(A-intercept)/slope;
   if(C<0){
-    document.getElementById('result').innerHTML='<div class="tip-box tip-warn">计算浓度为负值，说明样品吸光度低于标准曲线截距，可能亚硝酸盐含量极低，结果记为未检出。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-warn">'+(en?'The calculated concentration is negative, meaning the sample absorbance is below the standard-curve intercept; the nitrite level may be very low, so the result is recorded as not detected.':'计算浓度为负值，说明样品吸光度低于标准曲线截距，可能亚硝酸盐含量极低，结果记为未检出。')+'</div>';
     return;
   }
 
@@ -320,18 +321,18 @@ function calc(){
   var verdict,grade,tipType;
   if(limit>0){
     if(content>limit){
-      verdict='超标';grade='grade-fail';tipType='tip-error';
+      verdict=(en?'Exceeds limit':'超标');grade='grade-fail';tipType='tip-error';
     }else{
-      verdict='合格';grade='grade-excellent';tipType='tip-success';
+      verdict=(en?'Pass':'合格');grade='grade-excellent';tipType='tip-success';
     }
   }else{
-    verdict='未设定限量';grade='grade-good';tipType='tip-info';
+    verdict=(en?'No limit set':'未设定限量');grade='grade-good';tipType='tip-info';
   }
 
   var pctBar=limit>0?Math.min(100,(content/limit)*100):0;
 
   var html='<div style="text-align:center;margin-bottom:16px;">';
-  html+='<div style="font-size:14px;color:var(--text-muted);">亚硝酸盐含量（以NaNO₂计）</div>';
+  html+='<div style="font-size:14px;color:var(--text-muted);">'+(en?'Nitrite content (as NaNO₂)':'亚硝酸盐含量（以NaNO₂计）')+'</div>';
   html+='<div style="font-size:36px;font-weight:700;color:var(--primary);margin:8px 0;">'+contentR+' <span style="font-size:18px;">mg/kg</span></div>';
   html+='<span class="grade-tag '+grade+'">'+verdict+'</span>';
   html+='</div>';
@@ -339,17 +340,21 @@ function calc(){
   if(limit>0){
     html+='<div class="progress-bar"><div class="progress-fill" style="width:'+pctBar+'%;"></div></div>';
     html+='<div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;">';
-    html+='<span>0</span><span>'+contentR+' mg/kg</span><span>限量: '+limit+' mg/kg</span></div>';
+    html+='<span>0</span><span>'+contentR+' mg/kg</span><span>'+(en?'Limit: ':'限量: ')+limit+' mg/kg</span></div>';
   }
 
   html+='<div class="data-grid" style="margin-top:12px;">';
-  html+='<div class="data-card"><div class="num">'+Math.round(C*10000)/10000+'</div><div class="label">曲线浓度 μg/mL</div></div>';
-  html+='<div class="data-card"><div class="num">'+A+'</div><div class="label">吸光度</div></div>';
-  html+='<div class="data-card"><div class="num">'+limit+'</div><div class="label">限量 mg/kg</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.round(C*10000)/10000+'</div><div class="label">'+(en?'Curve concentration (μg/mL)':'曲线浓度 μg/mL')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+A+'</div><div class="label">'+(en?'Absorbance':'吸光度')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+limit+'</div><div class="label">'+(en?'Limit (mg/kg)':'限量 mg/kg')+'</div></div>';
   html+='</div>';
 
   html+='<div class="tip-box '+tipType+'" style="margin-top:12px;">';
-  html+='<strong>结论：</strong>亚硝酸盐含量 '+contentR+' mg/kg，'+(limit>0?'限量 '+limit+' mg/kg，判定为<strong>'+verdict+'</strong>。':'未设定限量。');
+  if(en){
+    html+='<strong>Conclusion:</strong> Nitrite content '+contentR+' mg/kg, '+(limit>0?'limit '+limit+' mg/kg, verdict: <strong>'+verdict+'</strong>.':'no limit set.');
+  }else{
+    html+='<strong>结论：</strong>亚硝酸盐含量 '+contentR+' mg/kg，'+(limit>0?'限量 '+limit+' mg/kg，判定为<strong>'+verdict+'</strong>。':'未设定限量。');
+  }
   html+='</div>';
 
   const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
@@ -365,7 +370,8 @@ function copyResult(){
   var colorVol=parseFloat(document.getElementById('colorVol').value);
   var C=(A-intercept)/slope;
   var content=(C*colorVol*totalVol)/(testVol*weight);
-  var txt='亚硝酸盐含量：'+Math.round(content*1000)/1000+' mg/kg';
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var txt=__en?('Nitrite content: '+Math.round(content*1000)/1000+' mg/kg'):('亚硝酸盐含量：'+Math.round(content*1000)/1000+' mg/kg');
   ToolBox.copyText(txt,'tool.copy_ok');
 }
 

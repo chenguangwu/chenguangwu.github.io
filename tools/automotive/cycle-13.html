@@ -298,12 +298,14 @@
 
 <script>
 const KEY='tb_wiper_records';
+var __en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)__en=TBKit.util.isEn();}catch(e){}
+function __tr(zh,en){return __en?en:zh;}
 const FREQ={
-  low:{name:'低频',months:12},
-  normal:{name:'正常',months:9},
-  high:{name:'高频',months:6}
+  low:{name:'低频',en:'Low',months:12},
+  normal:{name:'正常',en:'Normal',months:9},
+  high:{name:'高频',en:'High',months:6}
 };
-const POS_NAMES={front:'前雨刷',rear:'后雨刷'};
+const POS_NAMES={front:{zh:'前雨刷',en:'Front'},rear:{zh:'后雨刷',en:'Rear'}};
 
 let vehicles=[];
 let activeVeh=null;
@@ -347,7 +349,7 @@ function closeForms(){
 }
 
 function saveVeh(){
-  const name=document.getElementById('vName').value.trim()||'我的车辆';
+  const name=document.getElementById('vName').value.trim()||__tr('我的车辆','My vehicle');
   const freq=document.getElementById('vFreq').value;
   vehicles.push({id:uid(),name,freq,wipers:[]});
   activeVeh=vehicles[vehicles.length-1].id;
@@ -362,9 +364,9 @@ function saveWiper(){
   const pos=document.getElementById('wPos').value;
   const date=document.getElementById('wDate').value||todayStr();
   if(new Date(date+'T00:00:00')>new Date(todayStr()+'T00:00:00')){
-    ToolBox.showToast('更换日期不能晚于今天；未来日期不能当作已安装记录','error');return;
+    ToolBox.showToast(__tr('更换日期不能晚于今天；未来日期不能当作已安装记录','Replacement date cannot be later than today; a future date is not an installed record'),'error');return;
   }
-  const brand=document.getElementById('wBrand').value.trim()||'未记录';
+  const brand=document.getElementById('wBrand').value.trim()||__tr('未记录','Not recorded');
   v.wipers.push({id:uid(),pos,date,brand});
   save();closeForms();render();
   ToolBox.showToast(i18nText('toast.msg270'));
@@ -373,23 +375,23 @@ function saveWiper(){
 function editWiper(vid,wid){
   const v=vehicles.find(x=>x.id===vid); if(!v)return;
   const w=v.wipers.find(x=>x.id===wid); if(!w)return;
-  const nd=prompt('修改更换日期（YYYY-MM-DD，不能晚于今天）',w.date);
+  const nd=prompt(__tr('修改更换日期（YYYY-MM-DD，不能晚于今天）','Edit replacement date (YYYY-MM-DD, not later than today)'),w.date);
   if(nd===null)return;
   const clean=String(nd).trim();
   if(!/^\d{4}-\d{2}-\d{2}$/.test(clean)||isNaN(new Date(clean+'T00:00:00').getTime())){
-    ToolBox.showToast('日期格式须为 YYYY-MM-DD','error');return;
+    ToolBox.showToast(__tr('日期格式须为 YYYY-MM-DD','Date must be YYYY-MM-DD'),'error');return;
   }
   if(new Date(clean+'T00:00:00')>new Date(todayStr()+'T00:00:00')){
-    ToolBox.showToast('更换日期不能晚于今天','error');return;
+    ToolBox.showToast(__tr('更换日期不能晚于今天','Replacement date cannot be later than today'),'error');return;
   }
-  const nb=prompt('修改品牌/备注（可留空）',w.brand);
+  const nb=prompt(__tr('修改品牌/备注（可留空）','Edit brand / note (optional)'),w.brand);
   if(nb===null)return;
-  w.date=clean; w.brand=String(nb).trim()||'未记录';
-  save();render();ToolBox.showToast('记录已更新');
+  w.date=clean; w.brand=String(nb).trim()||__tr('未记录','Not recorded');
+  save();render();ToolBox.showToast(__tr('记录已更新','Record updated'));
 }
 
 function delWiper(vid,wid){
-  if(!confirm('删除该雨刷记录？'))return;
+  if(!confirm(__tr('删除该雨刷记录？','Delete this wiper record?')))return;
   const v=vehicles.find(x=>x.id===vid);
   if(!v)return;
   v.wipers=v.wipers.filter(w=>w.id!==wid);
@@ -397,7 +399,7 @@ function delWiper(vid,wid){
 }
 
 function delVeh(vid){
-  if(!confirm('删除该车辆及其所有雨刷记录？'))return;
+  if(!confirm(__tr('删除该车辆及其所有雨刷记录？','Delete this vehicle and all its wiper records?')))return;
   vehicles=vehicles.filter(x=>x.id!==vid);
   if(activeVeh===vid)activeVeh=vehicles.length?vehicles[0].id:null;
   save();render();ToolBox.showToast(i18nText('toast.msg169'));
@@ -419,7 +421,7 @@ function calcWiper(w,freq){
   const rep=new Date(w.date+'T00:00:00');
   if(rep>today){
     const dueFuture=addMonthsClamped(rep,cycleMonths);
-    return {cycleMonths,monthsPassed:0,daysPassed:0,remainMonths:cycleMonths,remainDays:Math.max(0,Math.ceil((dueFuture-today)/(1000*60*60*24))),overDays:0,usedPct:0,status:'invalid',statusClass:'grade-fail',statusText:'日期在未来，需纠正',color:'var(--danger)',dueDate:dueFuture,invalid:true};
+    return {cycleMonths,monthsPassed:0,daysPassed:0,remainMonths:cycleMonths,remainDays:Math.max(0,Math.ceil((dueFuture-today)/(1000*60*60*24))),overDays:0,usedPct:0,status:'invalid',statusClass:'grade-fail',statusText:__tr('日期在未来，需纠正','Date is in the future; correct it'),color:'var(--danger)',dueDate:dueFuture,invalid:true};
   }
   const monthsPassed=(today.getFullYear()-rep.getFullYear())*12+(today.getMonth()-rep.getMonth());
   const daysPassed=Math.max(0,Math.floor((today-rep)/(1000*60*60*24)));
@@ -429,9 +431,9 @@ function calcWiper(w,freq){
   const remainMonths=Math.max(0,Math.ceil(remainDays/30));
   const usedPct=Math.min(daysPassed/(cycleMonths*30)*100,100);
   let status,statusClass,statusText,color;
-  if(today>=dueDate){status='due';statusClass='grade-fail';statusText='需立即更换';color='var(--danger)';}
-  else if(remainDays<=31){status='soon';statusClass='grade-pass';statusText='即将到期';color='var(--warning)';}
-  else{status='ok';statusClass='grade-excellent';statusText='状态正常';color='var(--success)';}
+  if(today>=dueDate){status='due';statusClass='grade-fail';statusText=__tr('需立即更换','Replace now');color='var(--danger)';}
+  else if(remainDays<=31){status='soon';statusClass='grade-pass';statusText=__tr('即将到期','Due soon');color='var(--warning)';}
+  else{status='ok';statusClass='grade-excellent';statusText=__tr('状态正常','Normal');color='var(--success)';}
   return {cycleMonths,monthsPassed,daysPassed,remainMonths,remainDays,overDays,usedPct,status,statusClass,statusText,color,dueDate};
 }
 
@@ -445,7 +447,7 @@ function __wiperExport(){
     (v.wipers||[]).forEach(function(w){
       var r=calcWiper(w,v.freq);
       var tr=document.createElement('tr');
-      tr.innerHTML='<td>'+ToolBox.escHtml(v.name)+'</td><td>'+FREQ[v.freq].name+'</td><td>'+POS_NAMES[w.pos]+'</td><td>'+ToolBox.escHtml(w.brand)+'</td><td>'+w.date+'</td><td>'+r.monthsPassed+'</td><td>'+r.remainMonths+'</td><td>'+Math.round(r.usedPct)+'</td><td>'+r.statusText+'</td>';
+      tr.innerHTML='<td>'+ToolBox.escHtml(v.name)+'</td><td>'+(__en?FREQ[v.freq].en:FREQ[v.freq].name)+'</td><td>'+(__en?POS_NAMES[w.pos].en:POS_NAMES[w.pos].zh)+'</td><td>'+ToolBox.escHtml(w.brand)+'</td><td>'+w.date+'</td><td>'+r.monthsPassed+'</td><td>'+r.remainMonths+'</td><td>'+Math.round(r.usedPct)+'</td><td>'+r.statusText+'</td>';
       tb.appendChild(tr);
     });
   });
@@ -456,19 +458,19 @@ function render(){
   const tabs=document.getElementById('vehTabs');
   const area=document.getElementById('resultArea');
   if(!vehicles.length){
-    const __h0='<span style="color:var(--text-muted);font-size:13px;">暂无车辆，点击「添加车辆」开始</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){tabs.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}tabs.innerHTML=__h0;
-    const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h1;
+    const __h0='<span style="color:var(--text-muted);font-size:13px;">'+__tr('暂无车辆，点击「添加车辆」开始','No vehicles yet; click "Add vehicle" to start')+'</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){tabs.innerHTML='<p style="color:var(--danger)">⚠ '+__tr('计算结果含无效值，请检查输入是否为有效正数。','Result contains invalid values; check valid positive inputs.')+'</p>';return;}tabs.innerHTML=__h0;
+    const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){area.innerHTML='<p style="color:var(--danger)">⚠ '+__tr('计算结果含无效值，请检查输入是否为有效正数。','Result contains invalid values; check valid positive inputs.')+'</p>';return;}area.innerHTML=__h1;
     return;
   }
   if(!activeVeh||!vehicles.find(x=>x.id===activeVeh))activeVeh=vehicles[0].id;
-  const __h2=vehicles.map(v=>`<span class="veh-tab ${v.id===activeVeh?'active':''}" onclick="selectVeh('${v.id}')">${ToolBox.escHtml(v.name)} <span class="x" onclick="event.stopPropagation();delVeh('${v.id}')" title="删除">✕</span></span>`).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){tabs.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}tabs.innerHTML=__h2;
+  const __h2=vehicles.map(v=>`<span class="veh-tab ${v.id===activeVeh?'active':''}" onclick="selectVeh('${v.id}')">${ToolBox.escHtml(v.name)} <span class="x" onclick="event.stopPropagation();delVeh('${v.id}')" title="${__tr('删除','Delete')}">✕</span></span>`).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){tabs.innerHTML='<p style="color:var(--danger)">⚠ '+__tr('计算结果含无效值，请检查输入是否为有效正数。','Result contains invalid values; check valid positive inputs.')+'</p>';return;}tabs.innerHTML=__h2;
 
   const v=vehicles.find(x=>x.id===activeVeh);
-  let html=`<div class="card"><h2>🚗 ${ToolBox.escHtml(v.name)} 雨刷状态</h2>`;
-  html+=`<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">使用频率：${FREQ[v.freq].name}（建议更换周期 ${FREQ[v.freq].months} 个月）</p>`;
+  let html=`<div class="card"><h2>🚗 ${ToolBox.escHtml(v.name)} ${__tr('雨刷状态','Wiper status')}</h2>`;
+  html+=`<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">${__tr('使用频率','Use frequency')}：${(__en?FREQ[v.freq].en:FREQ[v.freq].name)}（${__tr('建议更换周期','replacement cycle')} ${FREQ[v.freq].months} ${__tr('个月','months')}）</p>`;
 
   if(!v.wipers.length){
-    html+='<div class="empty-state">该车辆暂无雨刷记录，点击「添加雨刷记录」开始追踪</div>';
+    html+='<div class="empty-state">'+__tr('该车辆暂无雨刷记录，点击「添加雨刷记录」开始追踪','No wiper records for this vehicle; click "Add wiper record" to start')+'</div>';
   }else{
     // 按位置分组，取每个位置最新一条
     const positions=['front','rear'];
@@ -479,35 +481,35 @@ function render(){
       const r=calcWiper(latest,v.freq);
       html+=`<div class="wiper-card">
         <div class="wiper-head">
-          <div class="wiper-pos">${pos==='front'?'🌧️':'🌦️'} ${POS_NAMES[pos]}</div>
+          <div class="wiper-pos">${pos==='front'?'🌧️':'🌦️'} ${__en?POS_NAMES[pos].en:POS_NAMES[pos].zh}</div>
           <span class="grade-tag ${r.statusClass}">${r.statusText}</span>
         </div>
         <div class="wiper-info">
-          品牌/型号：<strong>${ToolBox.escHtml(latest.brand)}</strong><br>
-          更换日期：${latest.date} · 已使用 ${r.monthsPassed} 个月（${r.daysPassed} 天）<br>
-          建议周期：${r.cycleMonths} 个月 · 剩余 ${r.remainDays} 天（约 ${r.remainMonths} 个月）
+          ${__tr('品牌/型号','Brand/model')}：<strong>${ToolBox.escHtml(latest.brand)}</strong><br>
+          ${__tr('更换日期','Replaced on')}：${latest.date} · ${__tr('已使用','Used')} ${r.monthsPassed} ${__tr('个月','months')}（${r.daysPassed} ${__tr('天','days')}）<br>
+          ${__tr('建议周期','Cycle')}：${r.cycleMonths} ${__tr('个月','months')} · ${__tr('剩余','Remaining')} ${r.remainDays} ${__tr('天','days')}（${__tr('约','about')} ${r.remainMonths} ${__tr('个月','months')}）
         </div>
-        <div style="margin:8px 0 4px;font-size:12px;color:var(--text-light);">使用进度：${Math.round(r.usedPct)}%</div>
+        <div style="margin:8px 0 4px;font-size:12px;color:var(--text-light);">${__tr('使用进度','Progress')}：${Math.round(r.usedPct)}%</div>
         <div class="progress-bar"><div class="progress-fill" style="width:${r.usedPct}%;background:${r.color};"></div></div>
-        ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${POS_NAMES[pos]}已超期 ${r.overDays} 天（约 ${Math.floor(r.overDays/30)} 个月，到期日 ${r.dueDate.getFullYear()}-${String(r.dueDate.getMonth()+1).padStart(2,'0')}-${String(r.dueDate.getDate()).padStart(2,'0')}）！老化胶条会影响雨天视野，请尽快更换。</div>`:''}
-        ${r.status==='soon'?`<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ ${POS_NAMES[pos]}即将到期，建议近期更换。</div>`:''}
-        ${r.status==='ok'?`<div class="tip-box tip-success" style="margin-top:8px;">✅ ${POS_NAMES[pos]}状态正常，预计还有 ${r.remainMonths} 个月需更换。</div>`:''}
-        <div style="margin-top:8px;"><button class="btn" style="font-size:11px;padding:5px 10px;" onclick="editWiper('${v.id}','${latest.id}')">编辑记录</button> <button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">删除该记录</button></div>
+        ${r.status==='due'?`<div class="tip-box tip-error" style="margin-top:8px;">🚨 ${__en?POS_NAMES[pos].en:POS_NAMES[pos].zh}${__en?' ':''}${__tr('已超期','overdue')} ${r.overDays} ${__tr('天','days')}（${__tr('约','about')} ${Math.floor(r.overDays/30)} ${__tr('个月','months')}，${__tr('到期日','due date')} ${r.dueDate.getFullYear()}-${String(r.dueDate.getMonth()+1).padStart(2,'0')}-${String(r.dueDate.getDate()).padStart(2,'0')}）！${__tr('老化胶条会影响雨天视野，请尽快更换。','Aged blades hurt wet-weather visibility; replace soon.')}</div>`:''}
+        ${r.status==='soon'?`<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ ${__en?POS_NAMES[pos].en:POS_NAMES[pos].zh}${__en?' ':''}${__tr('即将到期，建议近期更换。','due soon; replace in the near future.')}</div>`:''}
+        ${r.status==='ok'?`<div class="tip-box tip-success" style="margin-top:8px;">✅ ${__en?POS_NAMES[pos].en:POS_NAMES[pos].zh}${__en?' ':''}${__tr('状态正常，预计还有','normal; about')} ${r.remainMonths} ${__tr('个月需更换。','months until replacement.')}</div>`:''}
+        <div style="margin-top:8px;"><button class="btn" style="font-size:11px;padding:5px 10px;" onclick="editWiper('${v.id}','${latest.id}')">${__tr('编辑记录','Edit record')}</button> <button class="btn danger" style="font-size:11px;padding:5px 10px;" onclick="delWiper('${v.id}','${latest.id}')">${__tr('删除该记录','Delete record')}</button></div>
       </div>`;
     });
     // 历史记录列表
     if(v.wipers.length>0){
-      html+='<h3 style="margin-top:16px;">更换历史</h3>';
+      html+='<h3 style="margin-top:16px;">'+__tr('更换历史','Replacement history')+'</h3>';
       const all=[...v.wipers].sort((a,b)=>new Date(b.date)-new Date(a.date));
       html+=all.map(w=>`<div class="hist-item" style="padding:8px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12.5px;background:var(--result-bg);">
-        <span style="font-weight:600;color:var(--heading);">${POS_NAMES[w.pos]}</span> · ${w.date} · ${ToolBox.escHtml(w.brand)}
-        <button class="btn" style="font-size:11px;padding:3px 8px;margin-left:8px;" onclick="editWiper('${v.id}','${w.id}')">编辑</button>
-        <button class="btn danger" style="font-size:11px;padding:3px 8px;margin-left:4px;" onclick="delWiper('${v.id}','${w.id}')">删除</button>
+        <span style="font-weight:600;color:var(--heading);">${__en?POS_NAMES[w.pos].en:POS_NAMES[w.pos].zh}</span> · ${w.date} · ${ToolBox.escHtml(w.brand)}
+        <button class="btn" style="font-size:11px;padding:3px 8px;margin-left:8px;" onclick="editWiper('${v.id}','${w.id}')">${__tr('编辑','Edit')}</button>
+        <button class="btn danger" style="font-size:11px;padding:3px 8px;margin-left:4px;" onclick="delWiper('${v.id}','${w.id}')">${__tr('删除','Delete')}</button>
       </div>`).join('');
     }
   }
   html+=`</div>`;
-  const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h3;
+  const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){area.innerHTML='<p style="color:var(--danger)">⚠ '+__tr('计算结果含无效值，请检查输入是否为有效正数。','Result contains invalid values; check valid positive inputs.')+'</p>';return;}area.innerHTML=__h3;
 }
 
 load();
@@ -530,9 +532,9 @@ function __vehExtras() {
   if (!labels.length) { document.getElementById('vehChart').innerHTML = ''; return; }
   TBKit.chart.bar('#vehChart', {
     labels: labels,
-    series: [{ name: '最早雨刷剩余月数', data: data }],
+    series: [{ name: __tr('最早雨刷剩余月数','Earliest wiper remaining months'), data: data }],
     height: 240,
-    title: '各车辆雨刷最早需更换剩余月数对比'
+    title: __tr('各车辆雨刷最早需更换剩余月数对比','Remaining months until earliest wiper replacement by vehicle')
   });
 }
 var __f0 = render;

@@ -342,10 +342,10 @@ function saveMeals(){
   }
 }
 function __fcSnapshot(){
-  return { meals: meals.slice(), byDate: JSON.parse(JSON.stringify(mealsByDate)) };
+  return { meals: JSON.parse(JSON.stringify(meals)), byDate: JSON.parse(JSON.stringify(mealsByDate)) };
 }
 function __fcRestore(snap){
-  meals = snap.meals.slice();
+  meals = JSON.parse(JSON.stringify(snap.meals));
   mealsByDate = JSON.parse(JSON.stringify(snap.byDate));
 }
 
@@ -382,7 +382,7 @@ function copyDay(d){
   const snap = __fcSnapshot();
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   meals = meals.concat(prev.map(function(m){ return { name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, p: m.p, f: m.f, c: m.c, hm: !!m.hm, time: nowTime }; }));
-  if(!saveMeals()){ __fcRestore(snap); render(); return; }
+  if(!saveMeals()){ render(); return; }
   render();
   ToolBox.showToast((__fcEn()?'Copied ':'已沿用 ') + prev.length + (__fcEn()?' items':' 条记录'), 'success');
 }
@@ -391,7 +391,7 @@ function deleteDay(d){
   if(!confirm(__fcEn()?'Delete all records on ' + d + '? This cannot be undone locally.':'确定删除 ' + d + ' 的全部记录？本机操作，不可撤销。')) return;
   const snap = __fcSnapshot();
   delete mealsByDate[d];
-  if(!saveMeals()){ __fcRestore(snap); render(); renderHistory(); return; }
+  if(!saveMeals()){ render(); renderHistory(); return; }
   render();
   renderHistory();
 }
@@ -436,7 +436,7 @@ function onBackupFile(input){
       const snap = __fcSnapshot();
       mealsByDate = merged;
       meals = mealsByDate[__fcToday()] || [];
-      if(!saveMeals()){ __fcRestore(snap); render(); renderHistory(); return; }
+      if(!saveMeals()){ render(); renderHistory(); return; }
       render();
       renderHistory();
       ToolBox.showToast((__fcEn()?'Imported ':'已导入 ') + added + (__fcEn()?' items':' 条记录'), 'success');
@@ -496,7 +496,7 @@ function addCustomFood() {
     p: hasMacro ? p : null, f: hasMacro ? f : null, c: hasMacro ? c : null, hm: hasMacro, custom: true,
     time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
   });
-  if (!saveMeals()) { __fcRestore(snap); render(); return; }
+  if (!saveMeals()) { render(); return; }
   nameEl.value = ''; calEl.value = '';
   ['cfP', 'cfF', 'cfC'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
   render();
@@ -514,7 +514,7 @@ function copyYesterday() {
   const snap = __fcSnapshot();
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   meals = meals.concat(prev.map(m => ({ name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, p: m.p, f: m.f, c: m.c, hm: !!m.hm, time: nowTime })));
-  if(!saveMeals()){ __fcRestore(snap); render(); return; }
+  if(!saveMeals()){ render(); return; }
   render();
   ToolBox.showToast('已沿用昨日 ' + prev.length + ' 条记录', 'success');
 }
@@ -536,7 +536,7 @@ function addFood(category, idx) {
     hm: hasMacro,
     time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
   });
-  if(!saveMeals()){ __fcRestore(snap); render(); return; }
+  if(!saveMeals()){ render(); return; }
   render();
   ToolBox.showToast(`+ ${food.cal} 千卡`, 'success');
 }
@@ -573,7 +573,7 @@ function stepPortion(idx, delta) {
 function removeMeal(idx) {
   const snap = __fcSnapshot();
   meals.splice(idx, 1);
-  if(!saveMeals()){ __fcRestore(snap); render(); return; }
+  if(!saveMeals()){ render(); return; }
   render();
 }
 
@@ -582,7 +582,7 @@ function clearMeals() {
   if (confirm('确定清空今日记录？')) {
     const snap = __fcSnapshot();
     meals = [];
-    if(!saveMeals()){ __fcRestore(snap); render(); return; }
+    if(!saveMeals()){ render(); return; }
     render();
   }
 }
@@ -602,9 +602,9 @@ function copyRecord() {
 function render() {
   // 统计：总热量按记录份量 × 每份热量汇总；宏量只累计有组成数据的食材，缺数据记未知，不按固定比例反推
   const total = meals.reduce((s, m) => s + m.cal, 0);
-  let totP = 0, totF = 0, totC = 0, hasMacro = false;
+  let totP = 0, totF = 0, totC = 0, hasMacro = false, missingMacro = 0;
   meals.forEach(m => {
-    if (!m.hm) return;
+    if (!m.hm) { missingMacro++; return; }
     const p = (typeof m.portions === 'number' && isFinite(m.portions)) ? m.portions : 1;
     totP += (m.p || 0) * p;
     totF += (m.f || 0) * p;
@@ -612,7 +612,9 @@ function render() {
     hasMacro = true;
   });
   const macro = v => hasMacro ? Math.round(v) + 'g' : '—';
-  const macroNote = hasMacro ? '' : '<p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;">' + (__fcEn() ? 'No recorded food has composition data; macros are shown as unknown rather than estimated by a fixed ratio.' : '所记食物缺少组成数据，宏量营养素显示未知，不按固定比例估算。') + '</p>';
+  const macroNote = (hasMacro && missingMacro === 0) ? '' : '<p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;">' + (hasMacro
+    ? (__fcEn() ? missingMacro + ' recorded item(s) lack composition data and are excluded from the macro totals; the figures cover known items only.' : '另有 ' + missingMacro + ' 项缺少组成数据，未计入宏量合计；上方数值仅为已知项合计。')
+    : (__fcEn() ? 'No recorded food has composition data; macros are shown as unknown rather than estimated by a fixed ratio.' : '所记食物缺少组成数据，宏量营养素显示未知，不按固定比例估算。')) + '</p>';
 
   const __h1=`
     <div class="totals-card"><div class="n">${total}</div><div class="l">总热量 (千卡)</div></div>

@@ -326,15 +326,17 @@
 </div>
 <script>
 const crfPresets=[
-  {crf:20,label:'极高',desc:'母带级'},
-  {crf:23,label:'高质量',desc:'推荐'},
-  {crf:26,label:'良好',desc:'网络通用'},
-  {crf:28,label:'中等',desc:'社交媒体'},
-  {crf:32,label:'高压缩',desc:'小文件'},
+  {crf:20,label:'极高',labelEn:'Very high',desc:'母带级',descEn:'Mastering'},
+  {crf:23,label:'高质量',labelEn:'High quality',desc:'推荐',descEn:'Recommended'},
+  {crf:26,label:'良好',labelEn:'Good',desc:'网络通用',descEn:'General web'},
+  {crf:28,label:'中等',labelEn:'Medium',desc:'社交媒体',descEn:'Social media'},
+  {crf:32,label:'高压缩',labelEn:'High compression',desc:'小文件',descEn:'Small file'},
 ];
 const codecNames={h264:'libx264',h265:'libx265',vp9:'libvpx-vp9'};
+var __tbEn=/lang=en/i.test(location.search)||((document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0);
+function __tbL(zh,ens){return __tbEn?ens:zh;}
 let currentCRF=23;
-function renderCRFGrid(){const g=document.getElementById('crfGrid');const __g1=crfPresets.map(p=>`<div class="crf-card ${p.crf===currentCRF?'active':''}" onclick="setCRF(${p.crf})"><div class="lbl">${p.desc}</div><div class="val">${p.crf}</div><div class="desc">${p.label}</div></div>`).join('');g.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
+function renderCRFGrid(){const g=document.getElementById('crfGrid');const __g1=crfPresets.map(p=>`<div class="crf-card ${p.crf===currentCRF?'active':''}" onclick="setCRF(${p.crf})"><div class="lbl">${__tbEn?p.descEn:p.desc}</div><div class="val">${p.crf}</div><div class="desc">${__tbEn?p.labelEn:p.label}</div></div>`).join('');g.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));}
 function setCRF(c){currentCRF=c;renderCRFGrid();calc();}
 function calc(){
   const durRaw=String(document.getElementById('duration').value==null?'':document.getElementById('duration').value).trim();
@@ -343,12 +345,12 @@ function calc(){
   if(durRaw===''||!isFinite(dur)||dur<=0){err((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Please enter a valid duration (> 0 min)':'请输入有效的视频时长（> 0 分钟）');return;}
   const targetRaw=String(document.getElementById('targetSize').value==null?'':document.getElementById('targetSize').value).trim();
   const targetMB=Number(targetRaw);
-  if(targetRaw===''||!isFinite(targetMB)||targetMB<=0){err('目标大小须为正数（MB），不能留空或填 0。');return;}
+  if(targetRaw===''||!isFinite(targetMB)||targetMB<=0){err(__tbL('目标大小须为正数（MB），不能留空或填 0。','The target size must be a positive number (MB); it cannot be blank or 0.'));return;}
   const origRaw=String(document.getElementById('originalSize').value==null?'':document.getElementById('originalSize').value).trim();
   let origMB=null;
   if(origRaw!==''){
     origMB=Number(origRaw);
-    if(!isFinite(origMB)||origMB<=0){err('原文件大小须为正数（MB）；不想估算就留空。');return;}
+    if(!isFinite(origMB)||origMB<=0){err(__tbL('原文件大小须为正数（MB）；不想估算就留空。','The original file size must be a positive number (MB); leave it blank if you do not want an estimate.'));return;}
   }
   const res=document.getElementById('resolution').value;
   const codec=document.getElementById('codec').value;
@@ -359,7 +361,7 @@ function calc(){
   const videoKbps=totalKbps-overheadKbps-audioKbps;
   if(videoKbps<100){
     const minMB=Math.ceil(((audioKbps+100)/(1-0.02))*totalSec/8/1024*10)/10;
-    err('目标码率 '+Math.round(totalKbps)+' kbps，扣除约 2% 容器开销与 128 kbps 音频后仅剩 '+Math.round(videoKbps)+' kbps，低于 100 kbps 视频下限。请增大目标到至少约 '+minMB+' MB，或缩短时长。');
+    err(__tbL('目标码率 '+Math.round(totalKbps)+' kbps，扣除约 2% 容器开销与 128 kbps 音频后仅剩 '+Math.round(videoKbps)+' kbps，低于 100 kbps 视频下限。请增大目标到至少约 '+minMB+' MB，或缩短时长。','The target bitrate '+Math.round(totalKbps)+' kbps leaves only '+Math.round(videoKbps)+' kbps for video after about 2% container overhead and 128 kbps audio, below the 100 kbps video floor. Increase the target to at least about '+minMB+' MB, or shorten the duration.'));
     return;
   }
   const vp9=codec==='vp9';
@@ -370,35 +372,35 @@ function calc(){
   const movFlags=vp9?'':'-movflags +faststart ';
   const crfCmd=`ffmpeg -i input.mp4 -vf "${scale}" -c:v ${codecNames[codec]} -crf ${currentCRF} ${presetOpt} ${audioOpt} ${movFlags}output.${ext}`;
   const cbrCmd=`ffmpeg -i input.mp4 -vf "${scale}" -c:v ${codecNames[codec]} -b:v ${Math.round(videoKbps)}k -minrate ${Math.round(videoKbps)}k -maxrate ${Math.round(videoKbps*1.5)}k -bufsize ${Math.round(videoKbps*2)}k ${presetOpt} ${audioOpt} ${movFlags}output.${ext}`;
-  let html=`<div class="compress-display"><div class="big-num">${Math.round(videoKbps)} kbps</div><div style="font-size:13px;color:var(--text-muted);">可用视频码率（总 ${Math.round(totalKbps)} kbps，已扣音频 ${audioKbps} kbps 与约 2% 封装）</div></div>`;
+  let html=`<div class="compress-display"><div class="big-num">${Math.round(videoKbps)} kbps</div><div style="font-size:13px;color:var(--text-muted);">${__tbL('可用视频码率（总 ','Available video bitrate (total ')+Math.round(totalKbps)+__tbL(' kbps，已扣音频 ',' kbps, after deducting audio ')+audioKbps+__tbL(' kbps 与约 2% 封装）',' kbps and about 2% container overhead)')}</div></div>`;
   if(origMB){
     const ratio=targetMB/origMB*100;
     const saving=100-ratio;
     const barW=Math.max(0,Math.min(100,ratio));
-    html+=`<div style="margin:12px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>目标 / 原始</span><span style="font-weight:600;color:var(--primary);">${ratio.toFixed(1)}%</span></div><div class="size-bar"><div class="size-fill" style="width:${barW}%"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);"><span>原始 ${origMB}MB</span><span>目标 ${targetMB}MB</span></div><p style="font-size:12px;color:${saving>=0?'var(--text-muted)':'var(--danger)'};margin-top:6px;">${saving>=0?'约为原文件的 '+saving.toFixed(1)+'%，即体积减少 '+saving.toFixed(1)+'%。':'目标比原文件大 '+Math.abs(saving).toFixed(1)+'%，压不到更小。'}</p></div>`;
+    html+=`<div style="margin:12px 0;"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px;"><span>${__tbL('目标 / 原始','Target / Original')}</span><span style="font-weight:600;color:var(--primary);">${ratio.toFixed(1)}%</span></div><div class="size-bar"><div class="size-fill" style="width:${barW}%"></div></div><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);"><span>${__tbL('原始','Original')} ${origMB}MB</span><span>${__tbL('目标','Target')} ${targetMB}MB</span></div><p style="font-size:12px;color:${saving>=0?'var(--text-muted)':'var(--danger)'};margin-top:6px;">${saving>=0?__tbL('约为原文件的 ','about ')+saving.toFixed(1)+__tbL('%，即体积减少 ','% of the original, a size reduction of ')+saving.toFixed(1)+__tbL('%。','%.'):__tbL('目标比原文件大 ','The target is ')+Math.abs(saving).toFixed(1)+__tbL('%，压不到更小。','% larger than the original; it cannot be compressed smaller.')}</p></div>`;
   }else{
-    html+=`<p style="font-size:12px;color:var(--text-muted);margin:10px 0;">未填原文件大小，因此不估算压缩比例；目标为 ${targetMB}MB。</p>`;
+    html+=`<p style="font-size:12px;color:var(--text-muted);margin:10px 0;">${__tbL('未填原文件大小，因此不估算压缩比例；目标为 ','No original file size entered, so the compression ratio is not estimated; target is ')}${targetMB}MB${__tbL('。','.')}</p>`;
   }
   html+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0;">
-    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">时长</div><div style="font-size:18px;font-weight:700;">${dur}分钟</div></div>
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">${__tbL('时长','Duration')}</div><div style="font-size:18px;font-weight:700;">${dur}${__tbL('分钟',' min')}</div></div>
     <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">CRF</div><div style="font-size:18px;font-weight:700;color:var(--primary);">${currentCRF}</div></div>
-    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">总码率</div><div style="font-size:18px;font-weight:700;">${Math.round(totalKbps)}kbps</div></div>
-    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">编码 / 最大宽</div><div style="font-size:16px;font-weight:700;">${codec.toUpperCase()} / ${res}px</div></div>
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">${__tbL('总码率','Total bitrate')}</div><div style="font-size:18px;font-weight:700;">${Math.round(totalKbps)}kbps</div></div>
+    <div style="background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center;"><div style="font-size:11px;color:var(--text-muted);">${__tbL('编码 / 最大宽','Codec / Max width')}</div><div style="font-size:16px;font-weight:700;">${codec.toUpperCase()} / ${res}px</div></div>
   </div>`;
-  html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:8px;">💻 FFmpeg CRF 命令（恒定质量，不保证目标大小）</h4><div id="crfCmd" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${crfCmd}</div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">CRF 只控制画质主观恒定，成片大小会随画面复杂度变化；要控体积请用下方目标码率命令。</p></div>`;
-  html+=`<div class="result-box" style="margin-top:8px;"><h4 style="font-size:14px;margin-bottom:8px;">🎯 目标码率命令（近似 CBR，受封装/音频影响）</h4><div id="cbrCmd" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${cbrCmd}</div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">已加入 minrate/maxrate/bufsize 约束，但容器开销、音频与两遍编码缺失仍会让实际大小有偏差；严格卡体积建议两遍编码并留 3%–5% 余量。</p></div>`;
+  html+=`<div class="result-box"><h4 style="font-size:14px;margin-bottom:8px;">${__tbL('💻 FFmpeg CRF 命令（恒定质量，不保证目标大小）','💻 FFmpeg CRF command (constant quality, does not guarantee target size)')}</h4><div id="crfCmd" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${crfCmd}</div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">${__tbL('CRF 只控制画质主观恒定，成片大小会随画面复杂度变化；要控体积请用下方目标码率命令。','CRF only keeps subjective quality constant; the output size varies with scene complexity. To control the size, use the target bitrate command below.')}</p></div>`;
+  html+=`<div class="result-box" style="margin-top:8px;"><h4 style="font-size:14px;margin-bottom:8px;">${__tbL('🎯 目标码率命令（近似 CBR，受封装/音频影响）','🎯 Target bitrate command (approximate CBR, affected by container/audio)')}</h4><div id="cbrCmd" style="background:#1e1e1e;color:#d4d4d4;padding:12px;border-radius:8px;font-family:monospace;font-size:12px;overflow-x:auto;">${cbrCmd}</div><p style="font-size:12px;color:var(--text-muted);margin:6px 0 0;">${__tbL('已加入 minrate/maxrate/bufsize 约束，但容器开销、音频与两遍编码缺失仍会让实际大小有偏差；严格卡体积建议两遍编码并留 3%–5% 余量。','minrate/maxrate/bufsize constraints are added, but container overhead, audio and the lack of two-pass encoding still make the actual size vary; for a strict size target, use two-pass encoding and leave a 3%–5% margin.')}</p></div>`;
   document.getElementById('result').innerHTML=html;
   window._lastCalc={dur:dur+'min',target:targetMB+'MB',orig:origMB?origMB+'MB':'',crf:currentCRF,kbps:Math.round(videoKbps)+'kbps',codec:codec.toUpperCase(),res:res+'px',mode:'CBR'};
 }
 function copyCommand(which){
-  if(!window._lastCalc){ToolBox.showToast('请先生成有效命令','warn');return;}
+  if(!window._lastCalc){ToolBox.showToast(__tbL('请先生成有效命令','Generate a valid command first'),'warn');return;}
   const el=document.getElementById(which==='cbr'?'cbrCmd':'crfCmd');
-  if(!el||!el.innerText.trim()){ToolBox.showToast('当前命令不存在，请重新计算','warn');return;}
+  if(!el||!el.innerText.trim()){ToolBox.showToast(__tbL('当前命令不存在，请重新计算','The current command is missing; please recalculate'),'warn');return;}
   ToolBox.copyText(el.innerText,i18nText());
 }
 function saveRecord(){if(!window._lastCalc)return;const r={date:new Date().toISOString().split('T')[0],time:new Date().toTimeString().slice(0,5),...window._lastCalc};let h=[];try{h=JSON.parse(localStorage.getItem('video_compress_history')||'[]');}catch(e){}h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem('video_compress_history',JSON.stringify(h));ToolBox.showToast(i18nText() );renderHistory();}
-function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('video_compress_history')||'[]');}catch(e){}const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">暂无记录</div>';return;}const __g4=h.map(r=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.dur} → ${r.target} @ ${r.codec}${r.res?' '+r.res:''} CRF${r.crf}</div><div class="detail">${r.kbps}</div></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
-function clearHistory(){if(confirm('确定清空？')){localStorage.removeItem('video_compress_history');renderHistory();ToolBox.showToast(i18nText() );}}
+function renderHistory(){let h=[];try{h=JSON.parse(localStorage.getItem('video_compress_history')||'[]');}catch(e){}const l=document.getElementById('historyList');if(h.length===0){l.innerHTML='<div class="history-empty">'+__tbL('暂无记录','No records yet')+'</div>';return;}const __g4=h.map(r=>`<div class="history-item"><div class="time">${r.date} ${r.time}</div><div class="summary">${r.dur} → ${r.target} @ ${r.codec}${r.res?' '+r.res:''} CRF${r.crf}</div><div class="detail">${r.kbps}</div></div>`).join('');l.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));}
+function clearHistory(){if(confirm(__tbL('确定清空？','Clear all records?'))){localStorage.removeItem('video_compress_history');renderHistory();ToolBox.showToast(i18nText() );}}
 function switchTab(tab,btn){document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');['crf','platform','history'].forEach(t=>document.getElementById('tab'+t.charAt(0).toUpperCase()+t.slice(1)).classList.toggle('active',t===tab));if(tab==='history')renderHistory();}
 renderCRFGrid();calc();renderHistory();
 </script><script>

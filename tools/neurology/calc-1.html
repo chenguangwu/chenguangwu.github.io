@@ -220,12 +220,13 @@ const items = [
 ];
 
 function renderItems(){
+  const en=__nihssIsEn();
   const container = document.getElementById('items');
   const __g1=items.map(it => `
     <div class="nihss-item">
-      <label for="${it.id}">${it.label}</label>
+      <label for="${it.id}">${en?(NIHSS_EN[it.id]||it.label):it.label}</label>
       <select id="${it.id}" onchange="__markScaleDirty()">
-        ${it.opts.map(o => `<option value="${o.v}">${o.t}</option>`).join('')}
+        ${it.opts.map((o,oi) => `<option value="${o.v}">${en?(NIHSS_OPTS_EN[it.id]?NIHSS_OPTS_EN[it.id][oi]:o.t):o.t}</option>`).join('')}
       </select>
     </div>
   `).join('');container.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -264,6 +265,7 @@ var __scaleDirty = false;
 function __markScaleDirty(){ __scaleDirty = true; calc(); }
 
 function calc(){
+  const en=__nihssIsEn();
   let score = 0;
   items.forEach(it => {
     const v = parseInt(document.getElementById(it.id).value, 10);
@@ -273,19 +275,20 @@ function calc(){
     __EMR_S={sc:score};
     saveState();
     document.getElementById('result').innerHTML =
-      '<p>NIHSS 总分：<strong style="font-size:20px;">'+score+'</strong> 分（0-42 分）</p>'+
-      '<div class="tip-box tip-info" style="margin-top:12px;"><strong>当前为默认评分（各项均为 0 分），请按实际查体修改后查看解读。</strong></div>';
+      '<p>'+(en?'NIHSS Total: ':'NIHSS 总分：')+'<strong style="font-size:20px;">'+score+'</strong> '+(en?'pts (0–42)':'分（0-42 分）')+'</p>'+
+      '<div class="tip-box tip-info" style="margin-top:12px;"><strong>'+(en?'Default score (all items 0); adjust per the actual examination to view the interpretation.':'当前为默认评分（各项均为 0 分），请按实际查体修改后查看解读。')+'</strong></div>';
     var __emrBox=document.getElementById('emrBox'); if(__emrBox&&__emrBox.parentNode) __emrBox.parentNode.removeChild(__emrBox);
     return;
   }
   const c = classify(score);
+  const level = en ? (NIHSS_LEVEL_EN[c.level]||c.level) : c.level;
   __EMR_S={sc:score, lv:c.level};
   saveState();
   const __g2=`
-    <p>NIHSS 总分：<strong style="font-size:20px;">${score}</strong> 分（0-42 分）</p>
-    <p>严重程度：<span class="grade-tag ${c.cls}">${c.level}</span></p>
+    <p>${en?'NIHSS Total: ':'NIHSS 总分：'}<strong style="font-size:20px;">${score}</strong> ${en?'pts (0–42)':'分（0-42 分）'}</p>
+    <p>${en?'Severity: ':'严重程度：'}<span class="grade-tag ${c.cls}">${level}</span></p>
     <div class="tip-box tip-info" style="margin-top:12px;">
-      提示：NIHSS 需由经过培训的医务人员规范评估；评分越高通常提示神经功能缺损越重。
+      ${en?'Note: NIHSS must be assessed by trained clinicians; a higher score generally indicates more severe neurological deficit.':'提示：NIHSS 需由经过培训的医务人员规范评估；评分越高通常提示神经功能缺损越重。'}
     </div>
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -309,6 +312,24 @@ const NIHSS_LEVEL_EN = {
   '无卒中症状':'No stroke symptoms', '轻度卒中':'Mild stroke', '中度卒中':'Moderate stroke',
   '中-重度卒中':'Moderate-severe stroke', '重度卒中':'Severe stroke'
 };
+const NIHSS_OPTS_EN = {
+  loc:['0 Alert','1 Drowsy (arousable)','2 Stuporous','3 Comatose'],
+  locq:['0 Both correct','1 One correct','2 Neither correct'],
+  locc:['0 Both correct','1 One correct','2 Neither correct'],
+  gaze:['0 Normal','1 Partial gaze palsy','2 Forced gaze deviation'],
+  visual:['0 No defect','1 Partial hemianopia','2 Complete hemianopia','3 Bilateral hemianopia/cortical blindness'],
+  facial:['0 Normal','1 Minor','2 Partial','3 Complete'],
+  armL:['0 No drift','1 Drift','2 Some antigravity','3 Cannot antigravity','4 No movement'],
+  armR:['0 No drift','1 Drift','2 Some antigravity','3 Cannot antigravity','4 No movement'],
+  legL:['0 No drift','1 Drift','2 Some antigravity','3 Cannot antigravity','4 No movement'],
+  legR:['0 No drift','1 Drift','2 Some antigravity','3 Cannot antigravity','4 No movement'],
+  ataxia:['0 Absent','1 One limb','2 Two limbs'],
+  sensory:['0 Normal','1 Mild-moderate loss','2 Severe-complete loss'],
+  language:['0 No aphasia','1 Mild-moderate aphasia','2 Severe aphasia','3 Mute/global aphasia'],
+  dysarthria:['0 Normal','1 Mild-moderate','2 Severe'],
+  neglect:['0 Absent','1 Neglect one modality','2 Severe hemispatial neglect']
+};
+function __nihssIsEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){} try{ return /lang=en-US/i.test(location.search); }catch(e){} return false; }
 function __nihssExport(){
   if(typeof TBKit==='undefined') return;
   const en = TBKit.util.isEn();

@@ -350,6 +350,8 @@ var foods = [
   { name: '洋葱圈', baseRate: 14, bestTemp: 180, baseCal: 40, waterPct: 90 },
   { name: '虾', baseRate: 10, bestTemp: 175, baseCal: 99, waterPct: 75 }
 ];
+var foods_EN = ['Potato (fries)','Chicken','Fish','Tofu','Batter (tempura)','Spring rolls / dumplings','Onion rings','Shrimp'];
+function __oilEn(){ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
 
 var selectedFood = 0;
 
@@ -357,13 +359,14 @@ function renderChips() {
   var box = document.getElementById('food-chips');
   // 按钮只构建一次；后续切换只原地更新选中态，避免重绘销毁焦点节点
   if (!box.dataset.built) {
+    var en=__oilEn();
     box.innerHTML = '';
     foods.forEach(function(f, i) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'food-chip';
       b.setAttribute('role', 'radio');
-      b.textContent = f.name;
+      b.textContent = en?foods_EN[i]:f.name;
       b.addEventListener('click', function() { selectFood(i, b); });
       box.appendChild(b);
     });
@@ -396,10 +399,11 @@ function selectFood(idx, btnEl) {
 }
 
 function renderRec() {
+  var en=__oilEn();
   var box = document.getElementById('temp-rec');
   if (!box) return;
   var f = foods[selectedFood];
-  box.innerHTML = '<span>该食材推荐油温：</span><span>' + f.bestTemp + '°C</span><span>（切换食材不会覆盖你手动填写的油温）</span><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="applyRecommendedTemp()">应用推荐温度</button>';
+  box.innerHTML = '<span>'+(en?'Recommended oil temp:':'该食材推荐油温：')+'</span><span>' + f.bestTemp + '°C</span><span>'+(en?'(switching food won’t overwrite your manually entered temp)':'（切换食材不会覆盖你手动填写的油温）')+'</span><button type="button" class="btn" style="padding:4px 10px;font-size:12px;" onclick="applyRecommendedTemp()">'+(en?'Apply recommended temp':'应用推荐温度')+'</button>';
 }
 
 function applyRecommendedTemp() {
@@ -412,6 +416,7 @@ var OIL_TIME_MIN = 0.5, OIL_TIME_MAX = 15, OIL_TEMP_MIN = 120, OIL_TEMP_MAX = 23
 var OIL_HARD_TEMP = [100, 250], OIL_HARD_TIME_MAX = 30;
 
 function calc() {
+  var en=__oilEn();
   var f = foods[selectedFood];
   var weightRaw = String(document.getElementById('weight').value).trim();
   var timeRaw = String(document.getElementById('time').value).trim();
@@ -422,41 +427,42 @@ function calc() {
   var lossPct = parseFloat(lossRaw);
 
   if (weightRaw === '' || !isFinite(weight) || weight <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的食材重量（大于 0 g）。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter a valid food weight (greater than 0 g).':'请输入有效的食材重量（大于 0 g）。')+'</p>';
     return;
   }
   if (timeRaw === '' || !isFinite(time) || time <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的油炸时间（大于 0 分钟）。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter a valid frying time (greater than 0 min).':'请输入有效的油炸时间（大于 0 分钟）。')+'</p>';
     return;
   }
   if (tempRaw === '' || !isFinite(temp) || temp <= 0) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的油温（大于 0 °C）。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter a valid oil temp (greater than 0 °C).':'请输入有效的油温（大于 0 °C）。')+'</p>';
     return;
   }
   if (lossRaw === '' || !isFinite(lossPct) || lossPct < 0 || lossPct > 40) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">请输入有效的估算失水率（0–40%）。</p>';
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Enter a valid estimated moisture loss (0–40%).':'请输入有效的估算失水率（0–40%）。')+'</p>';
     return;
   }
   var measuredOil = null;
   if (measuredRaw !== '') {
     var mv = parseFloat(measuredRaw);
     if (!isFinite(mv) || mv < 0) {
-      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">实测吸油量须为非负数字；留空则按模型估算。</p>';
+      document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Measured oil uptake must be a non-negative number; leave blank to estimate by model.':'实测吸油量须为非负数字；留空则按模型估算。')+'</p>';
       return;
     }
     measuredOil = mv;
   }
 
   // 硬越界：超出模型可外推区间，不输出确定性估算，提示改用实测值
-  if (temp < OIL_HARD_TEMP[0] || temp > OIL_HARD_TEMP[1] || time > OIL_HARD_TIME_MAX) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">输入超出模型可外推范围（油温 100–250 °C、油炸时间 ≤ 30 分钟），不输出确定性估算；请在常见工艺范围内输入，或填写实测吸油量。</p>';
+  // 已填写实测吸油量时直接采用实测，不再被模型硬范围提前拦截
+  if (measuredOil == null && (temp < OIL_HARD_TEMP[0] || temp > OIL_HARD_TEMP[1] || time > OIL_HARD_TIME_MAX)) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger);">'+(en?'Input is outside the model’s extrapolation range (oil temp 100–250 °C, frying time ≤ 30 min); no deterministic estimate. Enter within common ranges or fill in measured oil uptake.':'输入超出模型可外推范围（油温 100–250 °C、油炸时间 ≤ 30 分钟），不输出确定性估算；请在常见工艺范围内输入，或填写实测吸油量。')+'</p>';
     return;
   }
 
   // 有效范围外的外推标记：结果仍给出，但明确标注仅供参考、可能显著偏离
   var outOfRange = [];
-  if (time < OIL_TIME_MIN || time > OIL_TIME_MAX) outOfRange.push('油炸时间 ' + time + ' 分钟（常见 ' + OIL_TIME_MIN + '–' + OIL_TIME_MAX + ' 分钟）');
-  if (temp < OIL_TEMP_MIN || temp > OIL_TEMP_MAX) outOfRange.push('油温 ' + temp + '°C（常见 ' + OIL_TEMP_MIN + '–' + OIL_TEMP_MAX + '°C）');
+  if (time < OIL_TIME_MIN || time > OIL_TIME_MAX) outOfRange.push(en?'Frying time ' + time + ' min (common ' + OIL_TIME_MIN + '–' + OIL_TIME_MAX + ' min)':'油炸时间 ' + time + ' 分钟（常见 ' + OIL_TIME_MIN + '–' + OIL_TIME_MAX + ' 分钟）');
+  if (temp < OIL_TEMP_MIN || temp > OIL_TEMP_MAX) outOfRange.push(en?'Oil temp ' + temp + '°C (common ' + OIL_TEMP_MIN + '–' + OIL_TEMP_MAX + '°C)':'油温 ' + temp + '°C（常见 ' + OIL_TEMP_MIN + '–' + OIL_TEMP_MAX + '°C）');
 
   // 温度系数：偏离最佳温度越大，吸油越多
   var tempDiff = Math.abs(temp - f.bestTemp);
@@ -487,33 +493,33 @@ function calc() {
 
   // 油温提示
   var tempTip = '';
-  if (temp < 140) tempTip = '<div class="temp-warn temp-warning">⚠️ 油温过低（建议150°C以上），食材会吸收更多油脂</div>';
-  else if (temp < 160) tempTip = '<div class="temp-warn temp-warning">⚠️ 油温偏低，吸油量会增加</div>';
-  else if (temp <= 200) tempTip = '<div class="temp-ok temp-warning">✓ 油温在合理范围内</div>';
-  else if (temp <= 220) tempTip = '<div class="temp-warn temp-warning">⚠️ 油温偏高，注意食材外焦内生</div>';
-  else tempTip = '<div class="temp-danger temp-warning">⚠️ 油温过高（>220°C），油脂可能产生有害物质，建议降低温度</div>';
+  if (temp < 140) tempTip = '<div class="temp-warn temp-warning">⚠️ '+(en?'Oil too low (recommend 150°C+); food absorbs more oil.':'油温过低（建议150°C以上），食材会吸收更多油脂')+'</div>';
+  else if (temp < 160) tempTip = '<div class="temp-warn temp-warning">⚠️ '+(en?'Oil slightly low; oil uptake rises.':'油温偏低，吸油量会增加')+'</div>';
+  else if (temp <= 200) tempTip = '<div class="temp-ok temp-warning">✓ '+(en?'Oil temp in a reasonable range.':'油温在合理范围内')+'</div>';
+  else if (temp <= 220) tempTip = '<div class="temp-warn temp-warning">⚠️ '+(en?'Oil slightly high; watch for burnt outside/raw inside.':'油温偏高，注意食材外焦内生')+'</div>';
+  else tempTip = '<div class="temp-danger temp-warning">⚠️ '+(en?'Oil too hot (>220°C); fat may form harmful substances; lower the temp.':'油温过高（>220°C），油脂可能产生有害物质，建议降低温度')+'</div>';
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">' + oilRate.toFixed(1) + '%</div><div class="lbl">' + (measuredOil != null ? '实测折算吸油率' : '估算吸油率') + '</div></div>';
-  html += '<div class="stat-card"><div class="val">' + oilWeight.toFixed(0) + 'g</div><div class="lbl">' + (measuredOil != null ? '实测吸油量' : '吸油量') + '</div></div>';
-  html += '<div class="stat-card"><div class="val">' + lossWeight.toFixed(0) + 'g</div><div class="lbl">估算失水重量</div></div>';
-  html += '<div class="stat-card"><div class="val">' + finalWeight.toFixed(0) + 'g</div><div class="lbl">成品重量（估算）</div></div>';
-  html += '<div class="stat-card"><div class="val">' + oilCal.toFixed(0) + '</div><div class="lbl">油脂热量 (kcal)</div></div>';
-  html += '<div class="stat-card"><div class="val">' + totalCal.toFixed(0) + '</div><div class="lbl">总热量 (kcal)</div></div>';
+  html += '<div class="stat-card"><div class="val">' + oilRate.toFixed(1) + '%</div><div class="lbl">' + (measuredOil != null ? (en?'Measured-derived oil rate':'实测折算吸油率') : (en?'Estimated oil rate':'估算吸油率')) + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + oilWeight.toFixed(0) + 'g</div><div class="lbl">' + (measuredOil != null ? (en?'Measured oil uptake':'实测吸油量') : (en?'Oil uptake':'吸油量')) + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + lossWeight.toFixed(0) + 'g</div><div class="lbl">'+(en?'Estimated moisture loss weight':'估算失水重量')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + finalWeight.toFixed(0) + 'g</div><div class="lbl">'+(en?'Finished weight (estimated)':'成品重量（估算）')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + oilCal.toFixed(0) + '</div><div class="lbl">'+(en?'Oil calories (kcal)':'油脂热量 (kcal)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">' + totalCal.toFixed(0) + '</div><div class="lbl">'+(en?'Total calories (kcal)':'总热量 (kcal)')+'</div></div>';
   html += '</div>';
 
   html += '<p style="margin-top:12px;font-size:13px;">';
-  html += '原始食材：<strong>' + origCal.toFixed(0) + ' kcal</strong> → 油炸后：<strong>' + totalCal.toFixed(0) + ' kcal</strong>';
-  html += '（增加 <strong style="color:var(--danger);">' + calIncrease.toFixed(0) + ' kcal</strong>，涨幅 ' + (origCal > 0 ? (calIncrease / origCal * 100).toFixed(0) : 0) + '%）</p>';
+  html += (en?'Raw ingredient: ':'原始食材：') + '<strong>' + origCal.toFixed(0) + ' kcal</strong> ' + (en?'→ After frying: ':'→ 油炸后：') + '<strong>' + totalCal.toFixed(0) + ' kcal</strong>';
+  html += (en?' (increase <strong style="color:var(--danger);">':' (增加 <strong style="color:var(--danger);">') + calIncrease.toFixed(0) + ' kcal</strong>, ' + (en?'increase':'涨幅') + ' ' + (origCal > 0 ? (calIncrease / origCal * 100).toFixed(0) : 0) + (en?'%)':'%）')+'</p>';
 
-  html += '<p style="font-size:13px;margin-top:6px;">成品重量：约 <strong>' + finalWeight.toFixed(0) + 'g</strong>（生料 ' + weight.toFixed(0) + ' g − 失水 ' + lossWeight.toFixed(0) + ' g + 吸油 ' + oilWeight.toFixed(0) + ' g；失水率为经验估算，非实测）</p>';
+  html += '<p style="font-size:13px;margin-top:6px;">'+(en?'Finished weight: about ':'成品重量：约 ') + '<strong>' + finalWeight.toFixed(0) + 'g</strong>' + (en?' (raw ':'（生料 ') + weight.toFixed(0) + ' ' + (en?'g − loss':' g − 失水') + ' ' + lossWeight.toFixed(0) + ' ' + (en?'g + oil':' g + 吸油') + ' ' + oilWeight.toFixed(0) + ' g' + (en?'; loss is an empirical estimate, not measured)':'；失水率为经验估算，非实测）')+'</p>';
   var calPer100 = finalWeight > 0 ? totalCal / finalWeight * 100 : 0;
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">热量按生料重量加吸油估算；成品每 100 g 约 ' + calPer100.toFixed(0) + ' kcal（失水与吸油均为经验值，仅供参考）。</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(en?'Calories estimated from raw weight plus oil; about ':'热量按生料重量加吸油估算；成品每 100 g 约 ') + calPer100.toFixed(0) + ' kcal' + (en?' per 100 g of finished product (loss and oil are empirical values, for reference only).':'（失水与吸油均为经验值，仅供参考）。')+'</p>';
 
   if (outOfRange.length) {
-    html += '<div class="temp-warn temp-warning">⚠️ ' + outOfRange.join('；') + ' 超出常见工艺范围，模型为线性外推，结果仅供参考、可能显著偏离（经验偏差约 ±30%–50%），不作为确定性估算；如有实测吸油量请直接填写。</div>';
+    html += '<div class="temp-warn temp-warning">⚠️ ' + outOfRange.join(en?';':'；') + ' ' + (en?'outside common process range; the model linearly extrapolates. Results are reference-only and may deviate significantly (empirical bias about ±30%–50%), not a deterministic estimate; enter measured oil uptake if available.':'超出常见工艺范围，模型为线性外推，结果仅供参考、可能显著偏离（经验偏差约 ±30%–50%），不作为确定性估算；如有实测吸油量请直接填写。')+'</div>';
   }
-  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">模型适用内置 8 类常见油炸食材、常规切块与普通裹浆；未区分裹粉厚度、食材含水量与沥油程度，营养标签请以实测脂肪测定为准。</p>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">'+(en?'The model covers 8 common fried foods in standard cuts/light batter; it does not account for coating thickness, moisture content or draining. Rely on measured fat analysis for nutrition labels.':'模型适用内置 8 类常见油炸食材、常规切块与普通裹浆；未区分裹粉厚度、食材含水量与沥油程度，营养标签请以实测脂肪测定为准。')+'</p>';
 
   html += tempTip;
 

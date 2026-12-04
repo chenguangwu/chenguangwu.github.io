@@ -290,6 +290,7 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var ids=['avg24_sbp','avg24_dbp','day_sbp','day_dbp','night_sbp','night_dbp','lowest_sbp','morning_sbp'];
   var vals={}, bad=false;
   ids.forEach(function(id){
@@ -299,7 +300,7 @@ function calc(){
     vals[id]=n;
   });
   if(bad){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">请填写 8 项 ABPM 数值（收缩压/舒张压均须为 1–300 mmHg 的有效值）；空值不判读昼夜节律、晨峰与血压分级。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'Please enter all 8 ABPM values (SBP/DBP each must be a valid 1–300 mmHg value); empty values are not classified by circadian pattern, morning surge or BP stage.':'请填写 8 项 ABPM 数值（收缩压/舒张压均须为 1–300 mmHg 的有效值）；空值不判读昼夜节律、晨峰与血压分级。')+'</p>';
     return;
   }
   var avg24s=vals.avg24_sbp, avg24d=vals.avg24_dbp;
@@ -310,17 +311,19 @@ function calc(){
   // 昼夜节律
   var dipRatio=dayS>0?((dayS-nightS)/dayS*100):0;
   var dipType,dipColor,dipAdvice;
-  if(dipRatio<0){dipType='反杓型';dipColor='#B91C1C';dipAdvice='夜间血压高于白昼，预后最差，强烈建议调整用药方案，睡前给药。';}
-  else if(dipRatio<10){dipType='非杓型';dipColor='#1D4ED8';dipAdvice='昼夜节律减弱，靶器官损害风险增加，建议睡前给药或调整长效药物。';}
-  else if(dipRatio<=20){dipType='杓型(正常)';dipColor='#065F46';dipAdvice='昼夜节律正常，维持当前治疗方案。';}
-  else{dipType='极度杓型';dipColor='#92400E';dipAdvice='夜间过度下降，缺血性卒中风险增加，避免睡前过度降压，调整夜间用药。';}
+  if(dipRatio<0){dipType='反杓型';dipColor='#B91C1C';dipAdvice=en?'Nighttime BP exceeds daytime; worst prognosis. Strongly recommend adjusting the regimen and dosing at bedtime.':'夜间血压高于白昼，预后最差，强烈建议调整用药方案，睡前给药。';}
+  else if(dipRatio<10){dipType='非杓型';dipColor='#1D4ED8';dipAdvice=en?'Blunted circadian rhythm; target-organ damage risk increased. Bedtime dosing or long-acting agent adjustment advised.':'昼夜节律减弱，靶器官损害风险增加，建议睡前给药或调整长效药物。';}
+  else if(dipRatio<=20){dipType='杓型(正常)';dipColor='#065F46';dipAdvice=en?'Normal circadian rhythm; maintain the current regimen.':'昼夜节律正常，维持当前治疗方案。';}
+  else{dipType='极度杓型';dipColor='#92400E';dipAdvice=en?'Overnight over-dipping raises ischemic stroke risk; avoid excessive bedtime BP lowering and adjust nighttime medication.':'夜间过度下降，缺血性卒中风险增加，避免睡前过度降压，调整夜间用药。';}
+  var dipMap={'反杓型':en?'Reverse dipper':'反杓型','非杓型':en?'Non-dipper':'非杓型','杓型(正常)':en?'Dipper (normal)':'杓型(正常)','极度杓型':en?'Extreme dipper':'极度杓型'};
 
   // 晨峰
   var surge=morningS-lowestS;
   var surgeLevel,surgeColor,surgeAdvice;
-  if(surge<23){surgeLevel='正常';surgeColor='#065F46';surgeAdvice='无明显晨峰现象。';}
-  else if(surge<35){surgeLevel='轻度升高';surgeColor='#1D4ED8';surgeAdvice='轻度晨峰，注意监测，晨起服药。';}
-  else{surgeLevel='显著晨峰';surgeColor='#B91C1C';surgeAdvice='显著晨峰，卒中/心梗风险增加，建议晨起前服药，考虑长效降压药覆盖清晨时段。';}
+  if(surge<23){surgeLevel='正常';surgeColor='#065F46';surgeAdvice=en?'No significant morning surge.':'无明显晨峰现象。';}
+  else if(surge<35){surgeLevel='轻度升高';surgeColor='#1D4ED8';surgeAdvice=en?'Mild morning surge; monitor and take medication on waking.':'轻度晨峰，注意监测，晨起服药。';}
+  else{surgeLevel='显著晨峰';surgeColor='#B91C1C';surgeAdvice=en?'Marked morning surge; stroke/MI risk increased. Take medication before waking; consider a long-acting agent covering the morning period.':'显著晨峰，卒中/心梗风险增加，建议晨起前服药，考虑长效降压药覆盖清晨时段。';}
+  var surgeMap={'正常':en?'Normal':'正常','轻度升高':en?'Mild elevation':'轻度升高','显著晨峰':en?'Marked morning surge':'显著晨峰'};
 
   // ABPM 高血压阈值：采用 2023 ESH / 2018 ESC-ESH 的动态血压等价值
   // 24h ≥130/80；白昼 ≥135/85；夜间 ≥120/70（三者任一达到即符合 ABPM 高血压阈值）
@@ -331,43 +334,45 @@ function calc(){
   var dx24=dxLabel(avg24s,avg24d,130,80);
   var dxDay=dxLabel(dayS,dayD,135,85);
   var dxNight=dxLabel(nightS,nightD,120,70);
+  var dxMap={'达到ABPM高血压阈值':en?'Above ABPM hypertension threshold':'达到ABPM高血压阈值','未达ABPM高血压阈值':en?'Below ABPM hypertension threshold':'未达ABPM高血压阈值'};
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';font-size:16px;">'+dipType+'</div><div class="lbl">昼夜节律分型</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';">'+dipRatio.toFixed(1)+'%</div><div class="lbl">夜间SBP下降率</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+surgeColor+';">'+surge+'</div><div class="lbl">晨峰值(mmHg)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+surgeColor+';font-size:16px;">'+surgeLevel+'</div><div class="lbl">晨峰分级</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';font-size:16px;">'+dipMap[dipType]+'</div><div class="lbl">'+(en?'Circadian pattern':'昼夜节律分型')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+dipColor+';">'+dipRatio.toFixed(1)+'%</div><div class="lbl">'+(en?'Nighttime SBP dip':'夜间SBP下降率')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+surgeColor+';">'+surge+'</div><div class="lbl">'+(en?'Morning surge (mmHg)':'晨峰值(mmHg)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+surgeColor+';font-size:16px;">'+surgeMap[surgeLevel]+'</div><div class="lbl">'+(en?'Morning surge grade':'晨峰分级')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>ABPM 诊断</h4><ul>';
-  html+='<li>24h平均：'+avg24s+'/'+avg24d+' mmHg → <strong style="color:'+dx24.color+';">'+dx24.text+'</strong></li>';
-  html+='<li>白昼平均：'+dayS+'/'+dayD+' mmHg → <strong style="color:'+dxDay.color+';">'+dxDay.text+'</strong></li>';
-  html+='<li>夜间平均：'+nightS+'/'+nightD+' mmHg → <strong style="color:'+dxNight.color+';">'+dxNight.text+'</strong></li>';
+  html+='<div class="ref-card"><h4>'+(en?'ABPM diagnosis':'ABPM 诊断')+'</h4><ul>';
+  html+='<li>'+(en?'24-h mean: ':'24h平均：')+avg24s+'/'+avg24d+' mmHg → <strong style="color:'+dx24.color+';">'+dxMap[dx24.text]+'</strong></li>';
+  html+='<li>'+(en?'Daytime mean: ':'白昼平均：')+dayS+'/'+dayD+' mmHg → <strong style="color:'+dxDay.color+';">'+dxMap[dxDay.text]+'</strong></li>';
+  html+='<li>'+(en?'Nighttime mean: ':'夜间平均：')+nightS+'/'+nightD+' mmHg → <strong style="color:'+dxNight.color+';">'+dxMap[dxNight.text]+'</strong></li>';
   html+='</ul></div>';
 
-  html+='<div class="ref-card"><h4>昼夜节律分析</h4><p>夜间SBP下降率 = (白昼SBP − 夜间SBP) / 白昼SBP × 100% = ('+dayS+'−'+nightS+')/'+dayS+' = <strong>'+dipRatio.toFixed(1)+'%</strong></p><p>分型：<strong style="color:'+dipColor+';">'+dipType+'</strong></p></div>';
+  html+='<div class="ref-card"><h4>'+(en?'Circadian analysis':'昼夜节律分析')+'</h4><p>'+(en?'Nighttime SBP dip = (daytime SBP − nighttime SBP) / daytime SBP × 100% = ':'夜间SBP下降率 = (白昼SBP − 夜间SBP) / 白昼SBP × 100% = ')+'('+dayS+'−'+nightS+')/'+dayS+' = <strong>'+dipRatio.toFixed(1)+'%</strong></p><p>'+(en?'Pattern: ':'分型：')+'<strong style="color:'+dipColor+';">'+dipMap[dipType]+'</strong></p></div>';
 
-  html+='<div class="ref-card"><h4>晨峰分析</h4><p>晨峰值 = 清晨SBP − 夜间最低SBP = '+morningS+'−'+lowestS+' = <strong>'+surge+' mmHg</strong></p><p>分级：<strong style="color:'+surgeColor+';">'+surgeLevel+'</strong></p></div>';
+  html+='<div class="ref-card"><h4>'+(en?'Morning surge analysis':'晨峰分析')+'</h4><p>'+(en?'Morning surge = morning SBP − lowest nighttime SBP = ':'晨峰值 = 清晨SBP − 夜间最低SBP = ')+morningS+'−'+lowestS+' = <strong>'+surge+' mmHg</strong></p><p>'+(en?'Grade: ':'分级：')+'<strong style="color:'+surgeColor+';">'+surgeMap[surgeLevel]+'</strong></p></div>';
 
-  html+='<div class="tip-box" style="border-color:'+dipColor+';color:'+dipColor+';background:'+dipColor+'1a;"><strong>昼夜节律：'+dipType+'</strong><br>'+dipAdvice+'</div>';
-  html+='<div class="tip-box" style="border-color:'+surgeColor+';color:'+surgeColor+';background:'+surgeColor+'1a;"><strong>晨峰：'+surgeLevel+'</strong><br>'+surgeAdvice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+dipColor+';color:'+dipColor+';background:'+dipColor+'1a;"><strong>'+(en?'Circadian pattern: ':'昼夜节律：')+dipMap[dipType]+'</strong><br>'+dipAdvice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+surgeColor+';color:'+surgeColor+';background:'+surgeColor+'1a;"><strong>'+(en?'Morning surge: ':'晨峰：')+surgeMap[surgeLevel]+'</strong><br>'+surgeAdvice+'</div>';
 
   // —— 随访计划生成器：监测日期 + 24h 平均诊断 → 复查日程（ABPM 确诊后随访节奏）——
   var __bd=document.getElementById('followDate')?document.getElementById('followDate').value:'';
   if(__bd){
     var __anyHtn=(dx24.text==='达到ABPM高血压阈值'||dxDay.text==='达到ABPM高血压阈值'||dxNight.text==='达到ABPM高血压阈值');
     var __sch;
-    if(__anyHtn){__sch=[[14,'家庭自测血压记录，评估启动/调整药物治疗'],[30,'评估达标情况（家庭自测 7 日记录）'],[90,'达标后随访：血压、心率、生活方式依从性'],[365,'年度复查 24h 动态血压与靶器官损害筛查']];}
-    else{__sch=[[365,'年度体检复测血压（必要时复查动态血压）']];}
+    if(__anyHtn){__sch=[[14,en?'Home BP diary; assess starting/adjusting medication':'家庭自测血压记录，评估启动/调整药物治疗'],[30,en?'Assess target achievement (7-day home BP diary)':'评估达标情况（家庭自测 7 日记录）'],[90,en?'Post-target follow-up: BP, heart rate, lifestyle adherence':'达标后随访：血压、心率、生活方式依从性'],[365,en?'Annual repeat 24-h ABPM and target-organ damage screening':'年度复查 24h 动态血压与靶器官损害筛查']];}
+    else{__sch=[[365,en?'Annual check-up BP remeasurement (repeat ABPM if needed)':'年度体检复测血压（必要时复查动态血压）']];}
     var __d0=new Date(__bd+'T00:00:00');
     var __items='';
     for(var __i=0;__i<__sch.length;__i++){
       var __d=new Date(__d0); __d.setDate(__d.getDate()+__sch[__i][0]);
-      __items+='<li>第'+(__i+1)+'次随访：'+__d.getFullYear()+'-'+String(__d.getMonth()+1).padStart(2,'0')+'-'+String(__d.getDate()).padStart(2,'0')+'（评估后 '+__sch[__i][0]+' 天，'+__sch[__i][1]+'）</li>';
+      var __dt=__d.getFullYear()+'-'+String(__d.getMonth()+1).padStart(2,'0')+'-'+String(__d.getDate()).padStart(2,'0');
+      __items+='<li>'+(en?'Follow-up #':'第')+(__i+1)+(en?'':'次随访：')+__dt+(en?' (after ':'（评估后 ')+__sch[__i][0]+(en?' days, ':' 天，')+__sch[__i][1]+(en?')':'）')+'</li>';
     }
-    var __extra=(dipRatio<0||surge>=35)?'<p style="font-size:12px;color:var(--text-muted);">另：'+(dipRatio<0?'昼夜节律异常（'+dipType+'）':'')+(dipRatio<0&&surge>=35?'、':'')+(surge>=35?'显著晨峰':'')+'明显，建议心内科专科评估并优化给药时间。</p>':'';
-    var __dxSummary='24h '+dx24.text+'；白昼 '+dxDay.text+'；夜间 '+dxNight.text;
-    html+='<div class="ref-card" style="margin-top:12px;"><h4>随访计划（评估日 '+__bd+'）</h4><p style="font-size:12px;color:var(--text-muted);margin:4px 0;">分段判读：'+__dxSummary+'</p><ul>'+__items+'</ul>'+__extra+'<p style="font-size:12px;color:var(--text-muted);">日程按任一时段达到 ABPM 阈值推算，仅供专业人员参考；若出现头晕头痛、血压骤升或症状变化请随时就诊。</p></div>';
+    var __extra=(dipRatio<0||surge>=35)?'<p style="font-size:12px;color:var(--text-muted);">'+(en?'Note: abnormal circadian rhythm ('+dipMap[dipType]+')'+(dipRatio<0&&surge>=35?' and ':'')+(surge>=35?'marked morning surge':'')+' are evident; cardiology specialist assessment and dosing-time optimization advised.':'另：'+(dipRatio<0?'昼夜节律异常（'+dipType+'）':'')+(dipRatio<0&&surge>=35?'、':'')+(surge>=35?'显著晨峰':'')+'明显，建议心内科专科评估并优化给药时间。')+'</p>':'';
+    var __dxSummary=(en?'24-h ':'24h ')+dxMap[dx24.text]+(en?'; daytime ':'；白昼 ')+dxMap[dxDay.text]+(en?'; nighttime ':'；夜间 ')+dxMap[dxNight.text];
+    html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Follow-up plan (assessment date ':'随访计划（评估日 ')+__bd+')</h4><p style="font-size:12px;color:var(--text-muted);margin:4px 0;">'+(en?'Segment readings: ':'分段判读：')+__dxSummary+'</p><ul>'+__items+'</ul>'+__extra+'<p style="font-size:12px;color:var(--text-muted);">'+(en?'Schedule is estimated from any segment reaching the ABPM threshold; for professional reference only. Seek care promptly for dizziness, headache, sudden BP rise or symptom changes.':'日程按任一时段达到 ABPM 阈值推算，仅供专业人员参考；若出现头晕头痛、血压骤升或症状变化请随时就诊。')+'</p></div>';
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

@@ -292,6 +292,7 @@ function __dsClear(){
 }
 function __dsFail(msg){__dsValid=false;__dsClear();document.getElementById('result').innerHTML='<p style="color:var(--danger);font-weight:600;">⚠️ '+msg+'</p>';}
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var ids=['age','gw','weight','afp','bhcg','ue3'];
   for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);var raw=(el&&el.value!=null)?String(el.value).trim():'';if(raw===''){var lab=(el&&el.parentNode&&el.parentNode.querySelector('label'))?el.parentNode.querySelector('label').textContent.replace(/[（(].*$/,'').trim():ids[i];__dsFail('请填写完整信息（'+lab+'不能为空）');return;}}
   var age=Number(document.getElementById('age').value);
@@ -330,11 +331,11 @@ function calc(){
   var isHigh=riskN<270;
   var diagnosis,color,advice;
   if(isHigh){
-    diagnosis='高风险';color='#B91C1C';
-    advice='21三体风险 1/'+riskN+' ≥ 1/270(高风险截断值)。建议：①遗传咨询 ②无创DNA(NIPT)进一步筛查 或 ③羊膜腔穿刺确诊。';
+    diagnosis=en?'High risk':'高风险';color='#B91C1C';
+    advice=en?'T21 risk 1/'+riskN+' ≥ 1/270 (high-risk cutoff). Recommended: ① genetic counseling, ② NIPT further screening, or ③ amniocentesis for diagnosis.':'21三体风险 1/'+riskN+' ≥ 1/270(高风险截断值)。建议：①遗传咨询 ②无创DNA(NIPT)进一步筛查 或 ③羊膜腔穿刺确诊。';
   }else{
-    diagnosis='低风险';color='#065F46';
-    advice='21三体风险 1/'+riskN+' < 1/270，属低风险。可继续常规产检，但筛查不能完全排除异常。建议20–24周系统超声筛查。';
+    diagnosis=en?'Low risk':'低风险';color='#065F46';
+    advice=en?'T21 risk 1/'+riskN+' < 1/270, low risk. Continue routine prenatal care; screening cannot fully exclude anomalies. Systemic ultrasound at 20–24 wks advised.':'21三体风险 1/'+riskN+' < 1/270，属低风险。可继续常规产检，但筛查不能完全排除异常。建议20–24周系统超声筛查。';
   }
 
   // 18三体(粗略): AFP↓, hCG↓, uE3↓
@@ -347,28 +348,29 @@ function calc(){
   var ntdHigh=afp>=2.5;
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+color+';">1/'+riskN+'</div><div class="lbl">21三体风险</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+(t18High?'#B91C1C':'#065F46')+';">1/'+t18Risk+'</div><div class="lbl">18三体风险</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+(ntdHigh?'#B91C1C':'#065F46')+';font-size:16px;">'+(ntdHigh?'高风险':'低风险')+'</div><div class="lbl">神经管缺陷</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+color+';">1/'+riskN+'</div><div class="lbl">'+(en?'T21 risk':'21三体风险')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+(t18High?'#B91C1C':'#065F46')+';">1/'+t18Risk+'</div><div class="lbl">'+(en?'T18 risk':'18三体风险')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+(ntdHigh?'#B91C1C':'#065F46')+';font-size:16px;">'+(ntdHigh?(en?'High risk':'高风险'):(en?'Low risk':'低风险'))+'</div><div class="lbl">'+(en?'NTD':'神经管缺陷')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>风险评估明细</h4><ul>';
-  html+='<li>孕妇年龄：'+age+'岁 (年龄背景风险 1/'+Math.round(1/ageRisk)+')</li>';html+='<li>孕周：'+gw+' 周（筛查窗口 15–20 周）；体重：'+weight+' kg（仅记录，MoM 已按体重校正）</li>';
-  html+='<li>AFP：'+afp+' MoM '+(afp<0.8?'↓(偏低)':(afp>2.5?'↑↑(NTD高风险)':'正常'))+'</li>';
-  html+='<li>free β-hCG：'+bhcg+' MoM '+(bhcg>2.0?'↑(偏高)':'正常')+'</li>';
-  html+='<li>uE3：'+ue3+' MoM '+(ue3<0.8?'↓(偏低)':'正常')+'</li>';
-  html+='<li>21三体风险：1/'+riskN+' (截断值1/270) — '+diagnosis+'</li>';
-  html+='<li>18三体风险：1/'+t18Risk+' (截断值1/350) — '+(t18High?'高风险':'低风险')+'</li>';
-  html+='<li>神经管缺陷：AFP '+(ntdHigh?'≥2.5 MoM 高风险':'<2.5 MoM 低风险')+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Risk assessment details':'风险评估明细')+'</h4><ul>';
+  html+='<li>'+(en?'Maternal age: ':'孕妇年龄：')+age+(en?' yrs (age background risk 1/':'岁 (年龄背景风险 1/')+Math.round(1/ageRisk)+')</li>';
+  html+='<li>'+(en?'Gestational age: ':'孕周：')+gw+(en?' wks (screening window 15–20 wks); weight: ':' 周（筛查窗口 15–20 周）；体重：')+weight+' kg'+(en?' (record only; MoM already weight-adjusted)':'（仅记录，MoM 已按体重校正）')+'</li>';
+  html+='<li>AFP：'+afp+' MoM '+(afp<0.8?(en?'↓ (low)':'↓(偏低)'):(afp>2.5?(en?'↑↑ (NTD high risk)':'↑↑(NTD高风险)'):(en?'normal':'正常')))+'</li>';
+  html+='<li>free β-hCG：'+bhcg+' MoM '+(bhcg>2.0?(en?'↑ (high)':'↑(偏高)'):(en?'normal':'正常'))+'</li>';
+  html+='<li>uE3：'+ue3+' MoM '+(ue3<0.8?(en?'↓ (low)':'↓(偏低)'):(en?'normal':'正常'))+'</li>';
+  html+='<li>'+(en?'T21 risk: ':'21三体风险：')+'1/'+riskN+(en?' (cutoff 1/270) — ':' (截断值1/270) — ')+diagnosis+'</li>';
+  html+='<li>'+(en?'T18 risk: ':'18三体风险：')+'1/'+t18Risk+(en?' (cutoff 1/350) — ':' (截断值1/350) — ')+(t18High?(en?'High risk':'高风险'):(en?'Low risk':'低风险'))+'</li>';
+  html+='<li>'+(en?'NTD: AFP ':'神经管缺陷：AFP ')+(ntdHigh?(en?'≥2.5 MoM high risk':'≥2.5 MoM 高风险'):(en?'<2.5 MoM low risk':'<2.5 MoM 低风险'))+'</li>';
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>21三体：'+diagnosis+' (1/'+riskN+')</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+color+';color:'+color+';background:'+color+'1a;"><strong>'+(en?'T21: ':'21三体：')+diagnosis+' (1/'+riskN+')</strong><br>'+advice+'</div>';
 
   if(t18High){
-    html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>18三体高风险</strong><br>建议遗传咨询及产前诊断(羊水穿刺)。</div>';
+    html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>'+(en?'T18 high risk':'18三体高风险')+'</strong><br>'+(en?'Genetic counseling and prenatal diagnosis (amniocentesis) advised.':'建议遗传咨询及产前诊断(羊水穿刺)。')+'</div>';
   }
   if(ntdHigh){
-    html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>神经管缺陷高风险</strong><br>AFP≥2.5 MoM，建议详细超声检查(16–18周)及羊水AFP/AChE检测。</div>';
+    html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>'+(en?'NTD high risk':'神经管缺陷高风险')+'</strong><br>'+(en?'AFP≥2.5 MoM; detailed ultrasound (16–18 wks) and amniotic AFP/AChE testing advised.':'AFP≥2.5 MoM，建议详细超声检查(16–18周)及羊水AFP/AChE检测。')+'</div>';
   }
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }

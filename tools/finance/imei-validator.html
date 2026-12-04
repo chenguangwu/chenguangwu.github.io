@@ -246,14 +246,15 @@ function validate(){
   const raw = document.getElementById('input').value.trim();
   const digits = raw.replace(/[\s-]/g,'');
   const out = document.getElementById('output');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
-  let html = `<p><strong>输入：</strong>${raw.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p>`;
+  let html = `<p><strong>${en?'Input:':'输入：'}</strong>${raw.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</p>`;
   if(!/^\d*$/.test(digits)){
-    out.innerHTML = html + '<p>❌ 含非法字符，仅允许数字、空格和连字符</p>';
+    out.innerHTML = html + (en?'<p>❌ Invalid characters: only digits, spaces and hyphens are allowed</p>':'<p>❌ 含非法字符，仅允许数字、空格和连字符</p>');
     return;
   }
   if(digits.length !== 15 && digits.length !== 14 && digits.length !== 16){
-    html += `<p>⚠️ IMEI 必须为 14/15 位，IMEISV 为 16 位数字（当前 ${digits.length} 位）</p>`;
+    html += `<p>${en?'⚠️ An IMEI must be 14/15 digits and an IMEISV 16 digits (currently '+digits.length+' digits)':'⚠️ IMEI 必须为 14/15 位，IMEISV 为 16 位数字（当前 '+digits.length+' 位）'}</p>`;
     const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;
     return;
   }
@@ -276,22 +277,22 @@ function validate(){
     }
     return (10 - (sum % 10)) % 10;
   })();
-  html += `<p><strong>长度：</strong>${digits.length} 位${isSv ? '（IMEISV）' : ''}</p>`;
-  html += `<p><strong>类型分配码 TAC（前 8 位）：</strong>${tac}</p>`;
-  html += `<p><strong>型号识别（前 6 位）：</strong>${tac6} - ${TAC_DB[tac6] || '未知型号'}</p>`;
-  html += `<p><strong>序列号 SNR（第 9-14 位）：</strong>${serial}</p>`;
+  html += `<p><strong>${en?'Length:':'长度：'}</strong>${digits.length} ${en?'digits':'位'}${isSv ? (en?' (IMEISV)':'（IMEISV）') : ''}</p>`;
+  html += `<p><strong>${en?'Type Allocation Code TAC (first 8 digits):':'类型分配码 TAC（前 8 位）：'}</strong>${tac}</p>`;
+  html += `<p><strong>${en?'Model (first 6 digits):':'型号识别（前 6 位）：'}</strong>${tac6} - ${TAC_DB[tac6] || (en?'Unknown model':'未知型号')}</p>`;
+  html += `<p><strong>${en?'Serial number SNR (digits 9-14):':'序列号 SNR（第 9-14 位）：'}</strong>${serial}</p>`;
   if(isSv){
-    html += `<p><strong>软件版本号 SVN：</strong>${digits.substring(14,16)}</p>`;
-    html += `<p>ℹ️ IMEISV 不含校验位，仅检查 16 位数字结构，无法验证真实性。</p>`;
+    html += `<p><strong>${en?'Software version number SVN:':'软件版本号 SVN：'}</strong>${digits.substring(14,16)}</p>`;
+    html += `<p>${en?'ℹ️ IMEISV has no check digit; only the 16-digit numeric structure is checked, authenticity cannot be verified.':'ℹ️ IMEISV 不含校验位，仅检查 16 位数字结构，无法验证真实性。'}</p>`;
   } else {
-    html += `<p><strong>校验位：</strong>${check}${hasCheck ? `（期望 ${expectedCheck}） ${parseInt(check,10) === expectedCheck ? '✅' : '❌'}` : `（建议 ${expectedCheck}）`}</p>`;
-    html += `<p><strong>校验算法：</strong>Luhn（模 10）</p>`;
+    html += `<p><strong>${en?'Check digit:':'校验位：'}</strong>${check}${hasCheck ? `（${en?'expected':'期望'} ${expectedCheck}） ${parseInt(check,10) === expectedCheck ? '✅' : '❌'}` : `（${en?'suggested':'建议'} ${expectedCheck}）`}</p>`;
+    html += `<p><strong>${en?'Checksum algorithm:':'校验算法：'}</strong>${en?'Luhn (mod 10)':'Luhn（模 10）'}</p>`;
     if(!hasCheck){
-      html += `<p style="color:var(--text-muted);">ℹ️ 输入为 14 位本体，不含校验位，无法判定有效性；补上建议校验位 ${expectedCheck} 即构成 15 位 IMEI。</p>`;
+      html += `<p style="color:var(--text-muted);">${en?'ℹ️ The input is the 14-digit body without a check digit; validity cannot be judged. Appending the suggested check digit '+expectedCheck+' forms a 15-digit IMEI.':'ℹ️ 输入为 14 位本体，不含校验位，无法判定有效性；补上建议校验位 '+expectedCheck+' 即构成 15 位 IMEI。'}</p>`;
     } else if(valid){
-      html += `<p style="color:var(--success);">✅ IMEI 号码有效</p>`;
+      html += `<p style="color:var(--success);">${en?'✅ IMEI number valid':'✅ IMEI 号码有效'}</p>`;
     } else {
-      html += `<p style="color:var(--danger);">❌ Luhn 校验失败，IMEI 无效</p>`;
+      html += `<p style="color:var(--danger);">${en?'❌ Luhn check failed; IMEI invalid':'❌ Luhn 校验失败，IMEI 无效'}</p>`;
     }
   }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;

@@ -221,6 +221,7 @@
 </div>
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var cellV=parseFloat(document.getElementById('cellV').value);
   var cellAh=parseFloat(document.getElementById('cellAh').value);
   var sN=parseFloat(document.getElementById('seriesN').value);
@@ -230,13 +231,13 @@ function calc(){
   var eff=parseFloat(document.getElementById('eff').value)/100;
   var out=document.getElementById('result');
   if(!isFinite(sN)||!isFinite(pN)||sN<1||pN<1||Math.abs(sN-Math.round(sN))>1e-9||Math.abs(pN-Math.round(pN))>1e-9){
-    out.innerHTML='<p style="color:var(--danger)">串联/并联数量必须为正整数（≥1）</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'The series and parallel counts must be positive integers (≥1)':'串联/并联数量必须为正整数（≥1）')+'</p>';return;
   }
   if(!isFinite(dod)||dod<=0||dod>1||!isFinite(eff)||eff<=0||eff>1){
-    out.innerHTML='<p style="color:var(--danger)">放电深度 DoD 与效率 η 须在 1–100% 之间（0% DoD 无可用能量、效率不能超过 100%）</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'Depth of discharge (DoD) and efficiency η must be between 1–100% (0% DoD leaves no usable energy, and efficiency cannot exceed 100%)':'放电深度 DoD 与效率 η 须在 1–100% 之间（0% DoD 无可用能量、效率不能超过 100%）')+'</p>';return;
   }
   if([cellV,cellAh,loadW].some(function(v){return !isFinite(v);})||cellV<=0||cellAh<=0||loadW<=0){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效参数</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';return;
   }
   sN=Math.round(sN);pN=Math.round(pN);
   var totalV=cellV*sN;
@@ -246,30 +247,31 @@ function calc(){
   var hours=usableWh/loadW;
   var cellWh=cellV*cellAh;
   var totalCells=sN*pN;
-  var html='<div class="big-result">总能量 '+totalWh.toFixed(0)+' Wh，续航 '+hours.toFixed(2)+' 小时</div>';
+  var html='<div class="big-result">'+(en?'Total energy ':'总能量 ')+totalWh.toFixed(0)+' Wh'+(en?', runtime ':'，续航 ')+hours.toFixed(2)+(en?' h':' 小时')+'</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+totalV.toFixed(1)+'</div><div class="lbl">总电压 (V)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+totalAh.toFixed(1)+'</div><div class="lbl">总容量 (Ah)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(totalWh/1000).toFixed(2)+'</div><div class="lbl">总能量 (kWh)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+(usableWh/1000).toFixed(2)+'</div><div class="lbl">可用能量 (kWh)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+hours.toFixed(2)+'</div><div class="lbl">续航时间 (h)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+totalCells+'</div><div class="lbl">电池总数</div></div>';
+  html+='<div class="stat-card"><div class="val">'+totalV.toFixed(1)+'</div><div class="lbl">'+(en?'Total voltage (V)':'总电压 (V)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+totalAh.toFixed(1)+'</div><div class="lbl">'+(en?'Total capacity (Ah)':'总容量 (Ah)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(totalWh/1000).toFixed(2)+'</div><div class="lbl">'+(en?'Total energy (kWh)':'总能量 (kWh)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+(usableWh/1000).toFixed(2)+'</div><div class="lbl">'+(en?'Usable energy (kWh)':'可用能量 (kWh)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+hours.toFixed(2)+'</div><div class="lbl">'+(en?'Runtime (h)':'续航时间 (h)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+totalCells+'</div><div class="lbl">'+(en?'Total cells':'电池总数')+'</div></div>';
   html+='</div>';
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　总电压 = 单体电压 × 串联数 = '+cellV+' × '+sN+' = '+totalV.toFixed(2)+' V</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　总容量 = 单体容量 × 并联数 = '+cellAh+' × '+pN+' = '+totalAh.toFixed(2)+' Ah</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　总能量 = 总电压 × 总容量 = '+totalV.toFixed(2)+' × '+totalAh.toFixed(2)+' = '+totalWh.toFixed(2)+' Wh ('+(totalWh/1000).toFixed(3)+' kWh)</div>';
-  html+='<div class="step-line"><strong>步骤4</strong>　可用能量 = 总能量 × DoD × η = '+totalWh.toFixed(0)+' × '+(dod*100).toFixed(0)+'% × '+(eff*100).toFixed(0)+'% = '+usableWh.toFixed(2)+' Wh</div>';
-  html+='<div class="step-line"><strong>步骤5</strong>　续航时间 = 可用能量 / 负载功率 = '+usableWh.toFixed(0)+' / '+loadW+' = '+hours.toFixed(3)+' h ≈ '+Math.floor(hours)+'小时'+Math.round((hours-Math.floor(hours))*60)+'分</div>';
-  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　'+sN+'串'+pN+'并电池组（共'+totalCells+'节）可提供 '+totalV.toFixed(1)+'V / '+totalAh.toFixed(0)+'Ah，在 '+loadW+'W 负载下约续航 '+hours.toFixed(1)+' 小时。</div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step calculation':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Total voltage = cell voltage × series count = ':'总电压 = 单体电压 × 串联数 = ')+cellV+' × '+sN+' = '+totalV.toFixed(2)+' V</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Total capacity = cell capacity × parallel count = ':'总容量 = 单体容量 × 并联数 = ')+cellAh+' × '+pN+' = '+totalAh.toFixed(2)+' Ah</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Total energy = total voltage × total capacity = ':'总能量 = 总电压 × 总容量 = ')+totalV.toFixed(2)+' × '+totalAh.toFixed(2)+' = '+totalWh.toFixed(2)+' Wh ('+(totalWh/1000).toFixed(3)+' kWh)</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Usable energy = total energy × DoD × η = ':'可用能量 = 总能量 × DoD × η = ')+totalWh.toFixed(0)+' × '+(dod*100).toFixed(0)+'% × '+(eff*100).toFixed(0)+'% = '+usableWh.toFixed(2)+' Wh</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 5':'步骤5')+'</strong>　'+(en?'Runtime = usable energy / load power = ':'续航时间 = 可用能量 / 负载功率 = ')+usableWh.toFixed(0)+' / '+loadW+' = '+hours.toFixed(3)+' h ≈ '+Math.floor(hours)+(en?' h ':'小时')+Math.round((hours-Math.floor(hours))*60)+(en?' min':'分')+'</div>';
+  html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?'A '+sN+'-series '+pN+'-parallel battery bank ('+totalCells+' cells total) delivers '+totalV.toFixed(1)+'V / '+totalAh.toFixed(0)+'Ah, with about '+hours.toFixed(1)+' h of runtime under a '+loadW+' W load.':sN+'串'+pN+'并电池组（共'+totalCells+'节）可提供 '+totalV.toFixed(1)+'V / '+totalAh.toFixed(0)+'Ah，在 '+loadW+'W 负载下约续航 '+hours.toFixed(1)+' 小时。')+'</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   drawDiagram(sN,pN);
 }
 function drawDiagram(sN,pN){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var d=document.getElementById('diagram');
   var sShow=Math.min(sN,8);
   var pShow=Math.min(pN,3);
-  var html='并联 '+pN+' 组，每组串联 '+sN+' 节：<br>';
+  var html=en?'Parallel: '+pN+' groups, each with '+sN+' cells in series:<br>':'并联 '+pN+' 组，每组串联 '+sN+' 节：<br>';
   for(var p=0;p<pShow;p++){
     html+='<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:center;">';
     if(pShow<pN&&p===pShow-1) html+='<span>...</span>';
@@ -279,14 +281,15 @@ function drawDiagram(sN,pN){
     }
     if(sShow<sN) html+='<span>...—</span>';
     html+='</div>';
-    if(p<pShow-1) html+='<span style="color:var(--text-muted);">↕ 并联</span>';
+    if(p<pShow-1) html+='<span style="color:var(--text-muted);">'+(en?'↕ Parallel':'↕ 并联')+'</span>';
   }
-  if(pShow<pN) html+='<div style="font-size:11px;color:var(--text-muted);">（仅示意前'+pShow+'组）</div>';
+  if(pShow<pN) html+='<div style="font-size:11px;color:var(--text-muted);">'+(en?'(showing the first '+pShow+' groups only)':'（仅示意前'+pShow+'组）')+'</div>';
   const __g3=html;d.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'蓄电池组计算结果', i18nText('tool.copy_ok'));
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  ToolBox.copyText(r?r.textContent:en?'Battery bank result':'蓄电池组计算结果', i18nText('tool.copy_ok'));
 }
 calc();
 </script>

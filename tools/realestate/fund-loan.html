@@ -281,6 +281,7 @@ function __fundLoanNoCapText(){
 }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const balance = parseFloat(document.getElementById('balance').value) || 0;
   const multiplier = parseFloat(document.getElementById('multiplier').value) || 0;
   const monthlyFund = parseFloat(document.getElementById('monthlyFund').value) || 0;
@@ -289,7 +290,7 @@ function calc(){
   const cap = parseFloat(document.getElementById('cap').value) || 0;
 
   if(__fundLoanInvalid(balance, monthlyFund, fundYears, multiplier, payMultiple, cap)){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger);">请输入合理的数值</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+(en?'Enter reasonable values':'请输入合理的数值')+'</p>';
     return;
   }
 
@@ -302,27 +303,35 @@ function calc(){
   const rawLimit = Math.min(amt1, amt2);
   const finalLimit = cap > 0 ? Math.min(rawLimit, cap) : rawLimit;
 
-  let gradeClass = 'grade-fail', gradeText = '较低';
-  if(finalLimit >= 500000){ gradeClass = 'grade-excellent'; gradeText = '较高'; }
-  else if(finalLimit >= 300000){ gradeClass = 'grade-good'; gradeText = '中等'; }
-  else if(finalLimit >= 100000){ gradeClass = 'grade-pass'; gradeText = '一般'; }
+  let gradeClass = 'grade-fail', gradeText = '较低', gradeTextEn = 'Low';
+  if(finalLimit >= 500000){ gradeClass = 'grade-excellent'; gradeText = '较高'; gradeTextEn = 'High'; }
+  else if(finalLimit >= 300000){ gradeClass = 'grade-good'; gradeText = '中等'; gradeTextEn = 'Medium'; }
+  else if(finalLimit >= 100000){ gradeClass = 'grade-pass'; gradeText = '一般'; gradeTextEn = 'Average'; }
 
-  const __g2=`
-    <div class="data-grid">
-      <div class="data-card"><div class="num">¥${fmt(amt1)}</div><div class="label">按余额倍数测算</div></div>
-      <div class="data-card"><div class="num">¥${fmt(amt2)}</div><div class="label">按月缴存测算</div></div>
-      <div class="data-card"><div class="num">${cap>0?'¥'+fmt(cap):__fundLoanNoCapText()}</div><div class="label">当地额度上限</div></div>
-      <div class="data-card"><div class="num">¥${fmt(finalLimit)}</div><div class="label">建议可贷额度</div></div>
-    </div>
-    <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>账户余额：<strong>¥${fmt(balance)}</strong>，倍数 ${multiplier} 倍 → ¥${fmt(amt1)}</p>
-    <p>月缴存：<strong>¥${fmt(monthlyFund)}</strong>，缴存 ${fmt(fundYears)} 年 → ¥${fmt(amt2)}</p>
-    <p>额度评级：<span class="grade-tag ${gradeClass}">${gradeText}</span></p>
-    <p>建议可贷额度：<strong style="color:var(--primary);font-size:18px;">¥${fmt(finalLimit)}</strong>（约 ${fmt(finalLimit/10000)} 万元）</p>
-  `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  var g1=en?'By balance multiplier':'按余额倍数测算';
+  var g2=en?'By monthly contribution':'按月缴存测算';
+  var g3=en?'Local loan cap':'当地额度上限';
+  var g4=en?'Recommended loanable amount':'建议可贷额度';
+  var line1=(en?'Account balance: ':'账户余额：')+'<strong>¥'+fmt(balance)+'</strong>'+(en?', multiplier ':'，倍数 ')+multiplier+(en?'×':' 倍')+' → ¥'+fmt(amt1);
+  var line2=(en?'Monthly contribution: ':'月缴存：')+'<strong>¥'+fmt(monthlyFund)+'</strong>'+(en?', contributed ':'，缴存 ')+fmt(fundYears)+(en?' yr':' 年')+' → ¥'+fmt(amt2);
+  var line3=(en?'Rating: ':'额度评级：')+'<span class="grade-tag '+gradeClass+'">'+(en?gradeTextEn:gradeText)+'</span>';
+  var line4=(en?'Recommended loanable amount: ':'建议可贷额度：')+'<strong style="color:var(--primary);font-size:18px;">¥'+fmt(finalLimit)+'</strong>'+(en?' (about ':'（约 ')+fmt(finalLimit/10000)+(en?' ×10k CNY)':' 万元）');
+  const __g2=
+    '<div class="data-grid">'+
+      '<div class="data-card"><div class="num">¥'+fmt(amt1)+'</div><div class="label">'+g1+'</div></div>'+
+      '<div class="data-card"><div class="num">¥'+fmt(amt2)+'</div><div class="label">'+g2+'</div></div>'+
+      '<div class="data-card"><div class="num">'+(cap>0?'¥'+fmt(cap):__fundLoanNoCapText())+'</div><div class="label">'+g3+'</div></div>'+
+      '<div class="data-card"><div class="num">¥'+fmt(finalLimit)+'</div><div class="label">'+g4+'</div></div>'+
+    '</div>'+
+    '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">'+
+    '<p>'+line1+'</p>'+
+    '<p>'+line2+'</p>'+
+    '<p>'+line3+'</p>'+
+    '<p>'+line4+'</p>';document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const balance = parseFloat(document.getElementById('balance').value) || 0;
   const multiplier = parseFloat(document.getElementById('multiplier').value) || 0;
   const monthlyFund = parseFloat(document.getElementById('monthlyFund').value) || 0;
@@ -334,7 +343,7 @@ function copyResult(){
   const amt2 = monthlyFund * fundYears * 12 * (payMultiple / 60);
   const rawLimit = Math.min(amt1, amt2);
   const finalLimit = cap > 0 ? Math.min(rawLimit, cap) : rawLimit;
-  ToolBox.copyText(`公积金可贷额度参考：¥${fmt(finalLimit)}（约${fmt(finalLimit/10000)}万元）`, i18nText('toast.msg544'));
+  ToolBox.copyText(en?`Housing fund loanable amount: ¥${fmt(finalLimit)} (about ${fmt(finalLimit/10000)} ×10k CNY)`:`公积金可贷额度参考：¥${fmt(finalLimit)}（约${fmt(finalLimit/10000)}万元）`, i18nText('toast.msg544'));
 }
 calc();
 </script>

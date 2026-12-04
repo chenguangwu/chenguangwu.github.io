@@ -275,9 +275,21 @@ const CURRENCIES = {
   XPD:{cn:'钯金',en:'Palladium (troy ounce)',symbol:'XPD',minor:0,country:'国际商品'},
   BTC:{cn:'比特币',en:'Bitcoin',symbol:'₿',minor:8,country:'加密货币'}
 };
+const __CL_COUNTRY_EN = {
+  '中国':'China','美国':'United States','欧元区（成员国名单随数据版本维护，不固定展示数量）':'Eurozone (member list maintained with the data version; count is not fixed)',
+  '英国':'United Kingdom','日本':'Japan','韩国':'South Korea','中国香港':'Hong Kong SAR China','中国台湾':'Taiwan, China','中国澳门':'Macao SAR China',
+  '澳大利亚':'Australia','新西兰':'New Zealand','加拿大':'Canada','瑞士':'Switzerland','瑞典':'Sweden','挪威':'Norway','丹麦':'Denmark',
+  '波兰':'Poland','捷克':'Czechia','匈牙利':'Hungary','罗马尼亚':'Romania','保加利亚':'Bulgaria','俄罗斯':'Russia','乌克兰':'Ukraine',
+  '土耳其':'Turkey','印度':'India','巴基斯坦':'Pakistan','孟加拉国':'Bangladesh','泰国':'Thailand','越南':'Vietnam','马来西亚':'Malaysia',
+  '新加坡':'Singapore','印度尼西亚':'Indonesia','菲律宾':'Philippines','墨西哥':'Mexico','巴西':'Brazil','阿根廷':'Argentina','智利':'Chile',
+  '哥伦比亚':'Colombia','秘鲁':'Peru','南非':'South Africa','埃及':'Egypt','尼日利亚':'Nigeria','肯尼亚':'Kenya','沙特阿拉伯':'Saudi Arabia',
+  '阿联酋':'UAE','以色列':'Israel','国际商品':'Global commodity','加密货币':'Cryptocurrency'
+};
+function __clCountry(zh,en){ return en?(__CL_COUNTRY_EN[zh]||zh):zh; }
 function validate(){
   const raw = document.getElementById('input').value.trim();
   const out = document.getElementById('output');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if(!raw){ const __h0=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Waiting for input...":"等待输入...");if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h0; return; }
   const key = raw.toUpperCase();
   let results = [];
@@ -292,26 +304,27 @@ function validate(){
     }
   }
   const er = __clEsc(raw);
-  let html = `<p data-zh="输入：${er}"><strong>Input: </strong>${er}</p>`;
+  // 用户输入只进正文文本，不写入 data-zh：属性值会还原字符实体，切语言时可能被 innerHTML 二次解析。
+  let html = `<p><strong>${en?'Input:':'输入：'}</strong>${er}</p>`;
   if(results.length === 0){
-    html += `<p style="color:var(--danger);">❌ 本工具未收录该代码或名称</p>`;
-    html += `<p style="color:var(--text-muted);font-size:12px;">当前仅维护 ${Object.keys(CURRENCIES).length} 个常用代码（含 ISO 4217 货币及少量贵金属/加密资产，数据版本 ${DATA_VERSION}），不是完整 ISO 4217 列表；未收录不代表该代码无效。</p>`;
+    html += `<p style="color:var(--danger);">${en?'❌ This code or name is not included in the tool':'❌ 本工具未收录该代码或名称'}</p>`;
+    html += `<p style="color:var(--text-muted);font-size:12px;">${en?'Only '+Object.keys(CURRENCIES).length+' common codes are maintained (ISO 4217 currencies plus a few precious metals/crypto assets, data version '+DATA_VERSION+'); this is not the full ISO 4217 list; a miss does not mean the code is invalid.':'当前仅维护 '+Object.keys(CURRENCIES).length+' 个常用代码（含 ISO 4217 货币及少量贵金属/加密资产，数据版本 '+DATA_VERSION+'），不是完整 ISO 4217 列表；未收录不代表该代码无效。'}</p>`;
   } else if(results.length === 1){
     const r = results[0];
     const kind = __clKind(r.code);
-    const codeLabel = kind==='metal' ? '贵金属商品代码（非 ISO 4217）：' : kind==='crypto' ? '非 ISO 加密资产代码：' : 'ISO 4217 代码：';
-    const minorText = kind==='metal' ? '按金衡盎司（troy ounce）计；贵金属无 ISO 标准最小小数单位' : kind==='crypto' ? '最小单位由币种协议定义；非 ISO 标准最小单位' : `${r.minor}（${r.minor === 0 ? '无小数' : '1/' + Math.pow(10,r.minor)}）`;
+    const codeLabel = kind==='metal' ? (en?'Precious-metal commodity code (not ISO 4217): ':'贵金属商品代码（非 ISO 4217）：') : kind==='crypto' ? (en?'Non-ISO crypto-asset code: ':'非 ISO 加密资产代码：') : (en?'ISO 4217 code: ':'ISO 4217 代码：');
+    const minorText = kind==='metal' ? (en?'Per troy ounce; precious metals have no ISO standard minor unit':'按金衡盎司（troy ounce）计；贵金属无 ISO 标准最小小数单位') : kind==='crypto' ? (en?'Minor unit defined by the asset protocol; not an ISO standard minor unit':'最小单位由币种协议定义；非 ISO 标准最小单位') : `${r.minor}（${r.minor === 0 ? (en?'no decimals':'无小数') : (en?'1/'+Math.pow(10,r.minor):'1/' + Math.pow(10,r.minor))}）`;
     html += `<p><strong>${codeLabel}</strong>${r.code}</p>`;
-    html += `<p><strong>货币名称：</strong>${__clEsc(r.en)}（${__clEsc(r.cn)}）</p>`;
-    html += `<p><strong>符号：</strong>${__clEsc(r.symbol)}</p>`;
-    html += `<p><strong>最小单位位数：</strong>${minorText}</p>`;
-    html += `<p><strong>使用地区：</strong>${__clEsc(r.country)}</p>`;
-    html += `<p style="color:var(--success);">✅ 找到 1 个匹配</p>`;
-    html += `<p style="color:var(--text-muted);font-size:12px;">数据版本 ${DATA_VERSION}；仅覆盖 ${Object.keys(CURRENCIES).length} 个常用代码，未收录不代表代码无效。</p>`;
+    html += `<p><strong>${en?'Currency name:':'货币名称：'}</strong>${__clEsc(r.en)}${en?'':'（'+__clEsc(r.cn)+'）'}</p>`;
+    html += `<p><strong>${en?'Symbol:':'符号：'}</strong>${__clEsc(r.symbol)}</p>`;
+    html += `<p><strong>${en?'Minor unit digits:':'最小单位位数：'}</strong>${minorText}</p>`;
+    html += `<p><strong>${en?'Used in:':'使用地区：'}</strong>${__clEsc(__clCountry(r.country,en))}</p>`;
+    html += `<p style="color:var(--success);">${en?'✅ 1 match found':'✅ 找到 1 个匹配'}</p>`;
+    html += `<p style="color:var(--text-muted);font-size:12px;">${en?'Data version '+DATA_VERSION+'; covers only '+Object.keys(CURRENCIES).length+' common codes; a miss does not mean the code is invalid.':'数据版本 '+DATA_VERSION+'；仅覆盖 '+Object.keys(CURRENCIES).length+' 个常用代码，未收录不代表代码无效。'}</p>`;
   } else {
-    html += `<p><strong>找到 ${results.length} 个匹配：</strong></p>`;
+    html += `<p><strong>${en?results.length+' matches found:':'找到 '+results.length+' 个匹配：'}</strong></p>`;
     results.forEach(r => {
-      html += `<p>✅ ${r.code} - ${__clEsc(r.en)}（${__clEsc(r.cn)}），符号 ${__clEsc(r.symbol)}，${__clEsc(r.country)}</p>`;
+      html += `<p>✅ ${r.code} - ${__clEsc(r.en)}${en?'':'（'+__clEsc(r.cn)+'）'}${en?', symbol ':'，符号 '}${__clEsc(r.symbol)}${en?', ':'，'}${__clEsc(__clCountry(r.country,en))}</p>`;
     });
   }
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h1;

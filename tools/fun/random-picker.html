@@ -256,6 +256,7 @@
 </div>
 <script>
 let pool,history,poolSig,drawTimer=null;
+function __rpEn(){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;}
 
 function secureCrypto(){return (typeof crypto!=='undefined'&&crypto&&crypto.getRandomValues)?crypto:((typeof window!=='undefined'&&window.crypto&&window.crypto.getRandomValues)?window.crypto:null);}
 function hashSeed(s){
@@ -287,11 +288,11 @@ function start(){
   if(drawTimer!==null) return; // 动画期间忽略重复启动，避免共享候选池被并发消耗
   const restoring=__random_picker_skip;
   const list=document.getElementById('items').value.split('\n').map(s=>s.trim()).filter(Boolean);
-  if(list.length<1){alert('请至少输入 1 个选项');return;}
+  if(list.length<1){alert(__rpEn()?'Please enter at least 1 option.':'请至少输入 1 个选项');return;}
   const seedEl=document.getElementById('seed');
   let seed=(seedEl&&seedEl.value.trim())?seedEl.value.trim():'';
   if(!seed&&!secureCrypto()){
-    document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 当前浏览器不支持 Web Crypto 安全随机数，无法进行不可预测的抽取（也不会静默回落 Math.random）；请升级浏览器后重试，或填写种子进入可复现模式。</p>';
+    document.getElementById('output').innerHTML='<p style="color:var(--danger)">'+(__rpEn()?'⚠ This browser does not support Web Crypto secure randomness, so an unpredictable draw cannot be performed (and it will not silently fall back to Math.random); please upgrade your browser or enter a seed to use reproducible mode.':'⚠ 当前浏览器不支持 Web Crypto 安全随机数，无法进行不可预测的抽取（也不会静默回落 Math.random）；请升级浏览器后重试，或填写种子进入可复现模式。')+'</p>';
     return;
   }
   const unique=document.getElementById('unique').checked;
@@ -301,14 +302,14 @@ function start(){
     const sig=list.join('\n');
     if(!pool||poolSig!==sig){pool=[...list];poolSig=sig;}
     if(pool.length===0){
-      const __h0='<p style="color:var(--danger);">所有选项已抽完！</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
+      const __h0='<p style="color:var(--danger);">'+(__rpEn()?'All options have been drawn!':'所有选项已抽完！')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0;
       return;
     }
   }else{
     pool=[...list];
   }
   const r=document.getElementById('result');
-  r.textContent='🎲 抽取中...';
+  r.textContent=__rpEn()?'🎲 Drawing...':'🎲 抽取中...';
   let cycles=0;
   drawTimer=setInterval(()=>{
     if(!pool){clearInterval(drawTimer);drawTimer=null;return;}
@@ -318,7 +319,7 @@ function start(){
       clearInterval(drawTimer);
       drawTimer=null;
       const picked=seed?randomPickOne(pool,seed):securePickOne(pool);
-      if(picked==null){clearInterval(drawTimer);drawTimer=null;document.getElementById('output').innerHTML='<p style="color:var(--danger)">安全随机不可用，未执行抽取。</p>';return;}
+      if(picked==null){clearInterval(drawTimer);drawTimer=null;document.getElementById('output').innerHTML='<p style="color:var(--danger)">'+(__rpEn()?'Secure randomness unavailable; no draw was performed.':'安全随机不可用，未执行抽取。')+'</p>';return;}
       r.textContent=picked;
       if(unique){
         // 按行移除一条：重复行只删抽中的那一份，剩余数量随每次抽取 -1，与行模型一致。
@@ -331,7 +332,7 @@ function start(){
       var outEl=document.getElementById('output');
       outEl.textContent='';
       var p1=document.createElement('p');
-      p1.appendChild(document.createTextNode('本次结果：'));
+      p1.appendChild(document.createTextNode(__rpEn()?'Result this round:':'本次结果：'));
       var st=document.createElement('strong');
       st.textContent=picked;
       p1.appendChild(st);
@@ -339,15 +340,15 @@ function start(){
       var ps=document.createElement('p');
       ps.style.fontSize='12px';
       ps.style.color='var(--text-muted)';
-      ps.textContent=seed?('用户种子模式：'+seed+'（可复现，因此结果可由种子预测；同列表 + 同种子复算一致）'):'随机方式：Web Crypto 安全随机（不生成可复算种子）';
+      ps.textContent=seed?(__rpEn()?'User seed mode: '+seed+' (reproducible, so the result can be predicted from the seed; same list + same seed reproduces the same result)':'用户种子模式：'+seed+'（可复现，因此结果可由种子预测；同列表 + 同种子复算一致）'):(__rpEn()?'Random method: Web Crypto secure random (no reproducible seed generated)':'随机方式：Web Crypto 安全随机（不生成可复算种子）');
       outEl.appendChild(ps);
       if(unique){
         var p2=document.createElement('p');
-        p2.appendChild(document.createTextNode('剩余：'+pool.length+' 项'));
+        p2.appendChild(document.createTextNode(__rpEn()?'Remaining: '+pool.length+' items':'剩余：'+pool.length+' 项'));
         outEl.appendChild(p2);
       }
       var past=document.getElementById('past');
-      past.textContent='历史：';
+      past.textContent=__rpEn()?'History:':'历史：';
       history.forEach(function(s){var sp=document.createElement('span');sp.textContent=s;past.appendChild(sp);});
       if(!restoring) __random_pickerExtras(); // 只记录真实抽取，不记录历史恢复
     }
@@ -359,7 +360,7 @@ function reset(){
   poolSig=null;
   history=[];
   document.getElementById('result').textContent='—';
-  document.getElementById('output').textContent='点击"开始"随机选择一项';
+  document.getElementById('output').textContent=__rpEn()?'Click "Start" to randomly pick one item.':'点击"开始"随机选择一项';
   const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('past').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('past').innerHTML=__h3;
 }
 (function(){

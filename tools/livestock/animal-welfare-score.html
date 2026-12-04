@@ -308,6 +308,10 @@ var DIMENSIONS = [
   {id:9, name:'无恐惧与应激', category:'行为与心理', weight:1}
 ];
 
+function __livEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e){}try{return /[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;}
+var CAT_EN = {'饮食与营养':'Feeding & nutrition','环境与居住':'Environment & housing','健康与医疗':'Health & medical','行为与心理':'Behavior & psychology'};
+var NAME_EN = {1:'Feed adequacy',2:'Water adequacy',3:'Comfortable resting area',4:'Thermal comfort',5:'Enough space to move',6:'Free of disease & injury',7:'Timely medical care',8:'Freedom to express behavior',9:'Free of fear & stress'};
+
 function updateScore(id){
   var val = parseInt(document.getElementById('s'+id).value);
   const __g1=val + ' / 10';document.getElementById('s'+id+'-score').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
@@ -315,6 +319,7 @@ function updateScore(id){
 }
 
 function calc(){
+  var en = __livEn();
   var totalScore = 0;
   var totalWeight = 0;
   var categoryScores = {};
@@ -333,18 +338,18 @@ function calc(){
   var finalScore = totalScore / totalWeight * 10; // 换算为百分制
 
   var grade;
-  if(finalScore >= 85) grade = {tag:'grade-excellent', text:'优秀'};
-  else if(finalScore >= 70) grade = {tag:'grade-good', text:'良好'};
-  else if(finalScore >= 55) grade = {tag:'grade-pass', text:'一般'};
-  else grade = {tag:'grade-fail', text:'不足'};
+  if(finalScore >= 85) grade = {tag:'grade-excellent', text:en?'Excellent':'优秀'};
+  else if(finalScore >= 70) grade = {tag:'grade-good', text:en?'Good':'良好'};
+  else if(finalScore >= 55) grade = {tag:'grade-pass', text:en?'Fair':'一般'};
+  else grade = {tag:'grade-fail', text:en?'Insufficient':'不足'};
 
   var html = '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+finalScore.toFixed(1)+'</div><div class="lbl">总评分(/100)</div></div>';
-  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+grade.tag+'">'+grade.text+'</span></div><div class="lbl">福利等级</div></div>';
+  html += '<div class="stat-card"><div class="val">'+finalScore.toFixed(1)+'</div><div class="lbl">'+(en?'Overall score (/100)':'总评分(/100)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val"><span class="grade-tag '+grade.tag+'">'+grade.text+'</span></div><div class="lbl">'+(en?'Welfare grade':'福利等级')+'</div></div>';
   html += '</div>';
 
   // 分维度得分
-  html += '<table><thead><tr><th>维度</th><th>得分</th><th>评估</th></tr></thead><tbody>';
+  html += '<table><thead><tr><th>'+(en?'Dimension':'维度')+'</th><th>'+(en?'Score':'得分')+'</th><th>'+(en?'Assessment':'评估')+'</th></tr></thead><tbody>';
   for(var cat in categoryScores){
     var catScore = categoryScores[cat] / categoryWeights[cat] * 10;
     var catGrade;
@@ -352,10 +357,10 @@ function calc(){
     else if(catScore >= 70) catGrade = 'grade-good';
     else if(catScore >= 55) catGrade = 'grade-pass';
     else catGrade = 'grade-fail';
-    var catText = catScore >= 85 ? '优秀' : (catScore >= 70 ? '良好' : (catScore >= 55 ? '一般' : '不足'));
-    html += '<tr><td>'+cat+'</td><td>'+catScore.toFixed(1)+'</td><td><span class="grade-tag '+catGrade+'">'+catText+'</span></td></tr>';
+    var catText = catScore >= 85 ? (en?'Excellent':'优秀') : (catScore >= 70 ? (en?'Good':'良好') : (catScore >= 55 ? (en?'Fair':'一般') : (en?'Insufficient':'不足')));
+    html += '<tr><td>'+(en?(CAT_EN[cat]||cat):cat)+'</td><td>'+catScore.toFixed(1)+'</td><td><span class="grade-tag '+catGrade+'">'+catText+'</span></td></tr>';
   }
-  html += '<tr style="font-weight:600;"><td>总分</td><td>'+finalScore.toFixed(1)+'</td><td><span class="grade-tag '+grade.tag+'">'+grade.text+'</span></td></tr>';
+  html += '<tr style="font-weight:600;"><td>'+(en?'Total':'总分')+'</td><td>'+finalScore.toFixed(1)+'</td><td><span class="grade-tag '+grade.tag+'">'+grade.text+'</span></td></tr>';
   html += '</tbody></table>';
 
   // 改进建议
@@ -363,14 +368,14 @@ function calc(){
   DIMENSIONS.forEach(function(d){
     var score = parseInt(document.getElementById('s'+d.id).value);
     if(score <= 5){
-      improvements.push(d.name + '(' + score + '分)');
+      improvements.push((en?(NAME_EN[d.id]||d.name):d.name) + '(' + score + (en?' pts':'分') + ')');
     }
   });
 
   if(improvements.length > 0){
-    html += '<div class="tip-box tip-warn" style="margin-top:12px;">以下维度需重点改进：<strong>'+improvements.join('、')+'</strong>。建议针对低分项制定改善计划。</div>';
+    html += '<div class="tip-box tip-warn" style="margin-top:12px;">'+(en?'These dimensions need urgent improvement: <strong>':'以下维度需重点改进：<strong>')+improvements.join(en?', ':'、')+'</strong>'+(en?'. Make an improvement plan for the low-scoring items.':'。建议针对低分项制定改善计划。')+'</div>';
   } else {
-    html += '<div class="tip-box tip-success" style="margin-top:12px;">各项指标均达到良好水平，动物福利状况优秀。</div>';
+    html += '<div class="tip-box tip-success" style="margin-top:12px;">'+(en?'All indicators reach a good level; animal welfare is excellent.':'各项指标均达到良好水平，动物福利状况优秀。')+'</div>';
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

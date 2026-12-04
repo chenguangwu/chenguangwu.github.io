@@ -304,9 +304,10 @@
 var RHO={'cu':0.0184,'al':0.0294};
 var STD_SECTIONS=[1,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300];
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['power','length','cosPhi','section','allowDrop'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Fill in the required input parameters before calculating':'⚠ 请填写必要的输入参数后再计算')+'</p>';return;}
 
   var phase=parseInt(document.getElementById('phase').value);
   var P=parseFloat(document.getElementById('power').value);
@@ -317,7 +318,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var allow=parseFloat(document.getElementById('allowDrop').value);
   var out=document.getElementById('result');
   if([P,L,cos,S,allow].some(function(v){return isNaN(v);})||P<=0||L<=0||cos<=0||cos>1||S<=0||allow<=0){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效参数</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';return;
   }
   var baseU=phase===3?380:220;
   var coef=phase===3?Math.sqrt(3):2;
@@ -327,25 +328,26 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   var dropV=coef*current*rPerLen*cos*L;
   var dropPct=dropV/baseU*100;
   var ok=dropPct<=allow;
-  var html='<div class="big-result">电压降：'+dropV.toFixed(2)+' V ('+dropPct.toFixed(2)+'%)</div>';
+  var html='<div class="big-result">'+(en?'Voltage drop: ':'电压降：')+dropV.toFixed(2)+' V ('+dropPct.toFixed(2)+'%)</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+current.toFixed(1)+'</div><div class="lbl">计算电流 (A)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+rPerLen.toFixed(4)+'</div><div class="lbl">单位电阻 (Ω/m)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+dropV.toFixed(2)+'</div><div class="lbl">电压降 (V)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+(ok?'var(--success)':'var(--danger)')+';">'+(ok?'合格':'超限')+'</div><div class="lbl">允许 '+allow+'%</div></div>';
+  html+='<div class="stat-card"><div class="val">'+current.toFixed(1)+'</div><div class="lbl">'+(en?'Calculated current (A)':'计算电流 (A)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+rPerLen.toFixed(4)+'</div><div class="lbl">'+(en?'Resistance per unit length (Ω/m)':'单位电阻 (Ω/m)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+dropV.toFixed(2)+'</div><div class="lbl">'+(en?'Voltage drop (V)':'电压降 (V)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+(ok?'var(--success)':'var(--danger)')+';">'+(ok?(en?'Acceptable':'合格'):(en?'Over limit':'超限'))+'</div><div class="lbl">'+(en?'Allowed ':'允许 ')+allow+'%</div></div>';
   html+='</div>';
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　计算电流 I = P×1000 / ('+(phase===3?'√3×':'')+'U×cosφ) = '+P+'×1000 / ('+(phase===3?'√3×':'')+baseU+'×'+cos+') = '+current.toFixed(2)+' A</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　单位长度电阻 r = ρ/S = '+rho+' / '+S+' = '+rPerLen.toFixed(5)+' Ω/m</div>';
-  html+='<div class="step-line"><strong>步骤3</strong>　电压降 ΔU = '+(phase===3?'√3':'2')+' × I × r × cosφ × L = '+coef+' × '+current.toFixed(2)+' × '+rPerLen.toFixed(5)+' × '+cos+' × '+L+' = '+dropV.toFixed(3)+' V</div>';
-  html+='<div class="step-line"><strong>步骤4</strong>　电压降百分比 = ΔU/U×100% = '+dropV.toFixed(2)+'/'+baseU+'×100% = '+dropPct.toFixed(2)+'%</div>';
-  if(ok) html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　电压降 '+dropPct.toFixed(2)+'% ≤ 允许值 '+allow+'%，满足要求。</div>';
-  else html+='<div class="step-line" style="border-color:var(--danger);background:rgba(239,68,68,0.08);"><strong>结论</strong>　电压降 '+dropPct.toFixed(2)+'% > 允许值 '+allow+'%，需增大导线截面，点击「反算所需截面」。</div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step calculation':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Calculated current I = P×1000 / ('+(phase===3?'√3×':'')+'U×cosφ) = ':'计算电流 I = P×1000 / ('+(phase===3?'√3×':'')+'U×cosφ) = ')+P+'×1000 / ('+(phase===3?'√3×':'')+baseU+'×'+cos+') = '+current.toFixed(2)+' A</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Resistance per unit length r = ρ/S = ':'单位长度电阻 r = ρ/S = ')+rho+' / '+S+' = '+rPerLen.toFixed(5)+' Ω/m</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Voltage drop ΔU = ':'电压降 ΔU = ')+(phase===3?'√3':'2')+' × I × r × cosφ × L = '+coef+' × '+current.toFixed(2)+' × '+rPerLen.toFixed(5)+' × '+cos+' × '+L+' = '+dropV.toFixed(3)+' V</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Voltage drop percentage = ΔU/U×100% = ':'电压降百分比 = ΔU/U×100% = ')+dropV.toFixed(2)+'/'+baseU+'×100% = '+dropPct.toFixed(2)+'%</div>';
+  if(ok) html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?'The voltage drop '+dropPct.toFixed(2)+'% ≤ allowable '+allow+'%; requirement met.':'电压降 '+dropPct.toFixed(2)+'% ≤ 允许值 '+allow+'%，满足要求。')+'</div>';
+  else html+='<div class="step-line" style="border-color:var(--danger);background:rgba(239,68,68,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?'The voltage drop '+dropPct.toFixed(2)+'% > allowable '+allow+'%; increase the conductor cross-section and click "Back-calculate required cross-section".':'电压降 '+dropPct.toFixed(2)+'% > 允许值 '+allow+'%，需增大导线截面，点击「反算所需截面」。')+'</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function calcMinSection(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var __req=['power','length','cosPhi','allowDrop'];
-  if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请先填写功率、长度、功率因数与允许压降，再做反算</p>';return;}
+  if(__req.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter power, length, power factor and allowable drop before back-calculation':'⚠ 请先填写功率、长度、功率因数与允许压降，再做反算')+'</p>';return;}
   var phase=parseInt(document.getElementById('phase').value);
   var P=parseFloat(document.getElementById('power').value);
   var L=parseFloat(document.getElementById('length').value);
@@ -354,7 +356,7 @@ function calcMinSection(){
   var allow=parseFloat(document.getElementById('allowDrop').value);
   var baseU=phase===3?380:220;
   var coef=phase===3?Math.sqrt(3):2;
-  if(!isFinite(P)||!isFinite(L)||!isFinite(cos)||!isFinite(allow)||P<=0||L<=0||cos<=0||cos>1||allow<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">请输入有限有效参数（功率、长度、允许压降>0，0<cosφ≤1）</p>';return;}
+  if(!isFinite(P)||!isFinite(L)||!isFinite(cos)||!isFinite(allow)||P<=0||L<=0||cos<=0||cos>1||allow<=0){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'Please enter finite valid parameters (power, length, allowable drop > 0, 0 < cosφ ≤ 1)':'请输入有限有效参数（功率、长度、允许压降>0，0<cosφ≤1）')+'</p>';return;}
   var current=P*1000/((phase===3?Math.sqrt(3):1)*baseU*cos);
   var dropVMax=baseU*allow/100;
   var rho=RHO[mat];
@@ -362,24 +364,25 @@ function calcMinSection(){
   var pick=null;
   for(var i=0;i<STD_SECTIONS.length;i++){if(STD_SECTIONS[i]>=Smin){pick=STD_SECTIONS[i];break;}}
   var out=document.getElementById('result');
-  if(!pick){out.innerHTML='<div class="big-result">理论最小截面：'+Smin.toFixed(2)+' mm²</div><p class="tip-error" style="margin-top:8px;">⚠ 已超过本工具内置最大标准截面 '+STD_SECTIONS[STD_SECTIONS.length-1]+' mm²。请按厂家载流量与压降核算选用更大截面、并联导体或调整线路，不自动改写截面。</p>';return;}
-  var html='<div class="big-result">最小所需截面：'+Smin.toFixed(2)+' mm² → 选 '+pick+' mm²</div>';
+  if(!pick){out.innerHTML='<div class="big-result">'+(en?'Theoretical minimum section: ':'理论最小截面：')+Smin.toFixed(2)+' mm²</div><p class="tip-error" style="margin-top:8px;">'+(en?'⚠ This exceeds the largest built-in standard section '+STD_SECTIONS[STD_SECTIONS.length-1]+' mm². Select a larger section, parallel conductors, or adjust the circuit based on manufacturer ampacity and drop; the section is not rewritten automatically.':'⚠ 已超过本工具内置最大标准截面 '+STD_SECTIONS[STD_SECTIONS.length-1]+' mm²。请按厂家载流量与压降核算选用更大截面、并联导体或调整线路，不自动改写截面。')+'</p>';return;}
+  var html='<div class="big-result">'+(en?'Required minimum section: ':'最小所需截面：')+Smin.toFixed(2)+' mm² '+(en?'→ Select ':'→ 选 ')+pick+' mm²</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+Smin.toFixed(2)+'</div><div class="lbl">理论最小截面 (mm²)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+pick+'</div><div class="lbl">推荐标准截面 (mm²)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+current.toFixed(1)+'</div><div class="lbl">计算电流 (A)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+dropVMax.toFixed(2)+'</div><div class="lbl">允许压降 (V)</div></div>';
+  html+='<div class="stat-card"><div class="val">'+Smin.toFixed(2)+'</div><div class="lbl">'+(en?'Theoretical minimum section (mm²)':'理论最小截面 (mm²)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+pick+'</div><div class="lbl">'+(en?'Recommended standard section (mm²)':'推荐标准截面 (mm²)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+current.toFixed(1)+'</div><div class="lbl">'+(en?'Calculated current (A)':'计算电流 (A)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+dropVMax.toFixed(2)+'</div><div class="lbl">'+(en?'Allowable drop (V)':'允许压降 (V)')+'</div></div>';
   html+='</div>';
-  html+='<div class="step-line"><strong>推导</strong>　由 ΔU ≤ ΔUmax 反推：S ≥ '+(phase===3?'√3':'2')+'×I×ρ×cosφ×L / ΔUmax = '+coef+'×'+current.toFixed(2)+'×'+rho+'×'+cos+'×'+L+' / '+dropVMax.toFixed(2)+' = '+Smin.toFixed(3)+' mm²</div>';
-  html+='<div class="step-line"><strong>选型</strong>　按标准截面序列选取 '+pick+' mm²，已自动填入并重新计算。</div>';
+  html+='<div class="step-line"><strong>'+(en?'Derived':'推导')+'</strong>　'+(en?'From ΔU ≤ ΔUmax: S ≥ ':'由 ΔU ≤ ΔUmax 反推：S ≥ ')+(phase===3?'√3':'2')+'×I×ρ×cosφ×L / ΔUmax = '+coef+'×'+current.toFixed(2)+'×'+rho+'×'+cos+'×'+L+' / '+dropVMax.toFixed(2)+' = '+Smin.toFixed(3)+' mm²</div>';
+  html+='<div class="step-line"><strong>'+(en?'Selection':'选型')+'</strong>　'+(en?'Selected '+pick+' mm² from the standard section series; it has been filled in and recalculated.':'按标准截面序列选取 '+pick+' mm²，已自动填入并重新计算。')+'</div>';
   const __g3=html;out.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
   document.getElementById('section').value=pick;
-  ToolBox.showToast('已选 '+pick+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" mm²; see validation below":" mm²，请查看下方校验"));
+  ToolBox.showToast((en?'Selected ':'已选 ')+pick+(en?' mm²; see validation below':' mm²，请查看下方校验'));
   setTimeout(calc,50);
 }
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'电压降计算结果', i18nText('tool.copy_ok'));
+  ToolBox.copyText(r?r.textContent:en?'Voltage drop calculation result':'电压降计算结果', i18nText('tool.copy_ok'));
 }
 calc();
 </script>

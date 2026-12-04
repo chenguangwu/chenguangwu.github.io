@@ -274,6 +274,7 @@ function toggle(i){if(sel[i])delete sel[i];else sel[i]=1;var cards=document.quer
 function toggleAll(clear){if(clear)sel={};render();}
 function total(){var t=0;for(var i in sel)t+=EVENTS[i][1];return t;}
 function calc(){
+  var __en=false;try{__en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}if(!__en){try{__en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
   var t=total();
   var st=document.getElementById('stickyTot');if(st){const __g2=t;st.textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
   var sev,color,desc,risk;
@@ -282,15 +283,16 @@ function calc(){
   else {sev='高风险';color='#B91C1C';desc='过去一年生活事件应激很高，重大疾病风险约80%，强烈建议加强自我照料、寻求社会支持与必要的专业帮助。';risk='约80%';}
   var cnt=0;for(var i in sel)cnt++;
   window.__EMR_SUM={t:t,c:cnt,sev:sev,rk:risk,ds:desc};
+  var __sevEn={'低风险':'Low risk','中风险':'Moderate risk','高风险':'High risk'};
   const __g3='<div class="sev-box" style="background:'+color+'1a;border:1px solid '+color+'55;">'+
-    '<div style="font-size:34px;font-weight:700;color:'+color+';">'+sev+'</div>'+
-    '<div style="font-size:16px;color:var(--text-light);margin-top:6px;">LCU总分 '+t+' · 事件数 '+cnt+'</div></div>'+
+    '<div style="font-size:34px;font-weight:700;color:'+color+';">'+(__en?(__sevEn[sev]||sev):sev)+'</div>'+
+    '<div style="font-size:16px;color:var(--text-light);margin-top:6px;">'+(__en?'LCU total ':'LCU总分 ')+t+' · '+(__en?'Events ':'事件数 ')+cnt+'</div></div>'+
     '<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val" style="color:'+color+';">'+t+'</div><div class="lbl">LCU总分</div></div>'+
-    '<div class="stat-card"><div class="val">'+cnt+'</div><div class="lbl">勾选事件数</div></div>'+
-    '<div class="stat-card"><div class="val">'+risk+'</div><div class="lbl">疾病风险</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+color+';">'+t+'</div><div class="lbl">'+(__en?'LCU total':'LCU总分')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+cnt+'</div><div class="lbl">'+(__en?'Events selected':'勾选事件数')+'</div></div>'+
+    '<div class="stat-card"><div class="val">'+risk+'</div><div class="lbl">'+(__en?'Illness risk':'疾病风险')+'</div></div>'+
     '</div>'+
-    '<div class="info-box"><strong>评估结论：</strong>'+desc+'</div>';try{ if(typeof t==='number'&&isFinite(t)){ TBKit.chart.refBar('#resultRefBar',{value:t,unit:'',bands:[{"lo":0,"hi":150,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"},{"lo":150,"hi":300,"label":{"zh":"中风险","en":"Moderate risk"},"color":"#92400E"},{"lo":300,"hi":null,"label":{"zh":"高风险","en":"High risk"},"color":"#B91C1C"}]}); } }catch(e){}
+    '<div class="info-box"><strong>'+(__en?'Assessment: ':'评估结论：')+'</strong>'+(__en?__lesSev(t)[3]:desc)+'</div>';try{ if(typeof t==='number'&&isFinite(t)){ TBKit.chart.refBar('#resultRefBar',{value:t,unit:'',bands:[{"lo":0,"hi":150,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"},{"lo":150,"hi":300,"label":{"zh":"中风险","en":"Moderate risk"},"color":"#92400E"},{"lo":300,"hi":null,"label":{"zh":"高风险","en":"High risk"},"color":"#B91C1C"}]}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function evIdx(name){for(var i=0;i<EVENTS.length;i++){if(EVENTS[i][0]===name)return i;}return -1;}
@@ -387,12 +389,14 @@ function __emrData(){
     he='LCU 150-299: moderate stress load; self-monitor sleep and mood monthly, keep regular exercise and social contact, and seek care if symptoms persist beyond two weeks.'; }
   else { hz='LCU<150：近一年应激负荷较低，维持现有作息与社会支持即可，年度复查一次。';
     he='LCU below 150: low life-event load over the past year; maintain current routines and social support with an annual review.'; }
+  var __lv=__lesSev(s.t);
+  var __riskEn=s.t<150?'~30%':(s.t<300?'~50%':'~80%');
   __emrNote({boxId:'result', name:'生活事件应激量表（LCU/Holmes-Rahe）', nameEn:'Life Change Units (Holmes-Rahe)',
     result:'LCU 总分 '+s.t+' · 勾选事件 '+s.c+' 项 → 应激分级：'+s.sev+'（重大疾病风险 '+s.rk+'）',
-    resultEn:'LCU total '+s.t+' from '+s.c+' events; stress level '+s.sev+' (major-illness risk '+s.rk+')',
+    resultEn:'LCU total '+s.t+' from '+s.c+' events; stress level '+__lv[2]+' (major-illness risk '+__riskEn+')',
     noPos:true, hintZh:hz, hintEn:he,
     extra:'判读：'+s.ds,
-    extraEn:'interpretation: '+s.ds});
+    extraEn:'interpretation: '+__lv[3]});
 }
 var __emrW0=(typeof calc==='function')?calc:null;
 if(__emrW0){ calc=function(){ var __er=__emrW0.apply(null,arguments); try{__emrData();}catch(e){} return __er; }; }

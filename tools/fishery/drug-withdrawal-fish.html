@@ -235,11 +235,11 @@
 </div>
 <script>
 const DRUG={
-  enro:{name:'恩诺沙星',std:14,ref:15,tbase:5},
-  oxy:{name:'土霉素',std:21,ref:15,tbase:5},
-  flor:{name:'氟苯尼考',std:14,ref:15,tbase:5},
-  sulfa:{name:'磺胺类',std:30,ref:15,tbase:5},
-  form:{name:'甲醛',std:5,ref:15,tbase:5}
+  enro:{name:'恩诺沙星',nameEn:'Enrofloxacin',std:14,ref:15,tbase:5},
+  oxy:{name:'土霉素',nameEn:'Oxytetracycline',std:21,ref:15,tbase:5},
+  flor:{name:'氟苯尼考',nameEn:'Florfenicol',std:14,ref:15,tbase:5},
+  sulfa:{name:'磺胺类',nameEn:'Sulfonamides',std:30,ref:15,tbase:5},
+  form:{name:'甲醛',nameEn:'Formaldehyde',std:5,ref:15,tbase:5}
 };
 function applyDrug(){
   const d=DRUG[document.getElementById('drug').value];
@@ -255,13 +255,14 @@ function readNum(id){
   return raw===''?NaN:+raw;
 }
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const T=readNum('temp');
   const std=readNum('stdDays');
   const ref=readNum('refTemp');
   const tbase=readNum('tbase');
   if([T,std,ref,tbase].some(isNaN)||std<=0||tbase<0||ref<=tbase||T<=tbase||T>40||ref>40){
     lastResult='';
-    document.getElementById('result').innerHTML='<div class="tip-box tip-error">请检查输入：标准休药期须 &gt;0；温度下限须 ≥0 且低于参考水温；实际水温须高于温度下限且不超过 40℃。</div>';
+    document.getElementById('result').innerHTML='<div class="tip-box tip-error">'+(en?'Please check inputs: standard withdrawal period must be >0; temperature floor ≥0 and below reference temp; actual temp above floor and ≤40 °C.':'请检查输入：标准休药期须 &gt;0；温度下限须 ≥0 且低于参考水温；实际水温须高于温度下限且不超过 40℃。')+'</div>';
     return;
   }
   const K=std*(ref-tbase); // 度日
@@ -269,32 +270,43 @@ function calc(){
   const days=K/effT;
   const daysCeil=Math.ceil(days);
   const ratio=days/std;
-  const txt=daysCeil<=std?'🟢 水温较高，休药期缩短':'🟠 水温较低，休药期延长';
+  const txt=daysCeil<=std?(en?'🟢 Warmer water shortens withdrawal period':'🟢 水温较高，休药期缩短'):(en?'🟠 Colder water lengthens withdrawal period':'🟠 水温较低，休药期延长');
   const cls=daysCeil<=std?'success':'warn';
-  lastResult=`鱼药休药期校正
+  const dDrug=DRUG[document.getElementById('drug').value];
+  const dName=en?dDrug.nameEn:dDrug.name;
+  lastResult=(en?`Fish drug withdrawal correction
 ====================
-鱼药：${DRUG[document.getElementById('drug').value].name}
+Drug: ${dName}
+Standard withdrawal: ${std} d @ ${ref} °C
+Actual temp: ${T} °C  Temp floor: ${tbase} °C
+Degree-day requirement: ${K.toFixed(0)} °C·d
+Corrected withdrawal: ${days.toFixed(1)} d
+Recommended marketing interval: ${daysCeil} d (rounded up)
+${txt}
+Note: built-in standard values are examples only; follow the drug label and local regulations.`:`鱼药休药期校正
+====================
+鱼药：${dName}
 标准休药期：${std} 天 @ ${ref}℃
 实际水温：${T}℃  温度下限：${tbase}℃
 度日需求：${K.toFixed(0)} ℃·天
 校正后休药期：${days.toFixed(1)} 天
 建议上市间隔：${daysCeil} 天（向上取整）
 ${txt}
-注意：内置标准值仅为示例，须以药品说明书与当地法规为准。`;
+注意：内置标准值仅为示例，须以药品说明书与当地法规为准。`);
   const __g2=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
-      <div style="font-size:28px;font-weight:700;">${daysCeil} 天</div>
-      <div>建议上市间隔（按 ${days.toFixed(1)} 天向上取整）· ${txt}</div>
+      <div style="font-size:28px;font-weight:700;">${daysCeil} ${en?' d':'天'}</div>
+      <div>${en?'Recommended marketing interval (rounded up from '+days.toFixed(1)+' d) · ':'建议上市间隔（按 '+days.toFixed(1)+' 天向上取整）· '}${txt}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${std}</div><div class="lbl">标准天数</div></div>
-      <div class="stat-card"><div class="val">${K.toFixed(0)}</div><div class="lbl">度日需求</div></div>
-      <div class="stat-card"><div class="val">${T}℃</div><div class="lbl">实际水温</div></div>
-      <div class="stat-card"><div class="val">${ratio.toFixed(2)}</div><div class="lbl">校正系数</div></div>
+      <div class="stat-card"><div class="val">${std}</div><div class="lbl">${en?'Standard days':'标准天数'}</div></div>
+      <div class="stat-card"><div class="val">${K.toFixed(0)}</div><div class="lbl">${en?'Degree-day requirement':'度日需求'}</div></div>
+      <div class="stat-card"><div class="val">${T}℃</div><div class="lbl">${en?'Actual water temp':'实际水温'}</div></div>
+      <div class="stat-card"><div class="val">${ratio.toFixed(2)}</div><div class="lbl">${en?'Correction factor':'校正系数'}</div></div>
     </div>
-    <div class="step-line">标准 ${std} 天 @ ${ref}℃，度日需求 K=${K.toFixed(0)}℃·天</div>
-    <div class="step-line">实际水温 ${T}℃，有效温度 ${effT.toFixed(1)}℃，校正 ${days.toFixed(1)} 天 → 建议 <strong>${daysCeil} 天</strong></div>
-    <div class="step-line">内置标准天数仅为示例值，上市前请以药品说明书、当地法规与残留检测为准。</div>`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Standard '+std+' d @ '+ref+' °C, degree-day requirement K='+K.toFixed(0)+'℃·d':'标准 '+std+' 天 @ '+ref+'℃，度日需求 K='+K.toFixed(0)+'℃·天'}</div>
+    <div class="step-line">${en?'Actual temp '+T+' °C, effective temp '+effT.toFixed(1)+' °C, corrected '+days.toFixed(1)+' d → recommended <strong>'+daysCeil+' d</strong>':'实际水温 '+T+'℃，有效温度 '+effT.toFixed(1)+'℃，校正 '+days.toFixed(1)+' 天 → 建议 <strong>'+daysCeil+' 天</strong>'}</div>
+    <div class="step-line">${en?'Built-in standard days are examples only; before marketing, follow the drug label, local regulations and residue testing.':'内置标准天数仅为示例值，上市前请以药品说明书、当地法规与残留检测为准。'}</div>`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 document.getElementById('drug').addEventListener('change',applyDrug);

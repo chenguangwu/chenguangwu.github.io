@@ -296,6 +296,7 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['lp','hp','amb','vent','stat'];
 var R=document.getElementById('result'),G=document.getElementById('distGrid'),
@@ -304,41 +305,41 @@ var R=document.getElementById('result'),G=document.getElementById('distGrid'),
   ['lp','hp','amb','vent','stat'].forEach(function(k){var e=document.getElementById(k);__raw[k]=e?String(e.value||'').trim():'';});
   var compSel=str('comp');
   var __miss=[];
-  if(__raw.lp==='') __miss.push('低压侧压力');
-  if(__raw.hp==='') __miss.push('高压侧压力');
-  if(__raw.amb==='') __miss.push('环境温度');
-  if(__raw.vent==='') __miss.push('出风口温度');
-  if(compSel==='off'&&__raw.stat==='') __miss.push('停机静态压力');
+  if(__raw.lp==='') __miss.push({zh:'低压侧压力',en:'Low-side pressure'});
+  if(__raw.hp==='') __miss.push({zh:'高压侧压力',en:'High-side pressure'});
+  if(__raw.amb==='') __miss.push({zh:'环境温度',en:'Ambient temperature'});
+  if(__raw.vent==='') __miss.push({zh:'出风口温度',en:'Vent outlet temperature'});
+  if(compSel==='off'&&__raw.stat==='') __miss.push({zh:'停机静态压力',en:'Static pressure (engine off)'});
   if(__miss.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">未测量：'+__miss.join('、')+'；不计算压力比与故障结论。</div>';
-    G.innerHTML='<div class="dist-card"><h4>低压侧</h4><p>'+(__raw.lp===''?'未测量':__raw.lp+' MPa')+'</p></div>'
-      +'<div class="dist-card"><h4>高压侧</h4><p>'+(__raw.hp===''?'未测量':__raw.hp+' MPa')+'</p></div>'
-      +'<div class="dist-card"><h4>环境/出风</h4><p>'+(__raw.amb===''?'环境未测量':__raw.amb+' ℃')+' / '+(__raw.vent===''?'出风未测量':__raw.vent+' ℃')+'</p></div>';
-    F.innerHTML='';A.innerHTML='<div class="tip-info">ℹ️ 缺失项目按“未测量”处理，不用 0 或默认值代替，也不生成偏高/偏低等压力结论。</div>';return;
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Not measured: ':'未测量：')+__miss.map(function(m){return en?m.en:m.zh;}).join(en?', ':'、')+(en?'; pressure ratio and fault verdict are not computed.':'；不计算压力比与故障结论。')+'</div>';
+    G.innerHTML='<div class="dist-card"><h4>'+(en?'Low side':'低压侧')+'</h4><p>'+(__raw.lp===''?(en?'Not measured':'未测量'):__raw.lp+' MPa')+'</p></div>'
+      +'<div class="dist-card"><h4>'+(en?'High side':'高压侧')+'</h4><p>'+(__raw.hp===''?(en?'Not measured':'未测量'):__raw.hp+' MPa')+'</p></div>'
+      +'<div class="dist-card"><h4>'+(en?'Ambient / outlet':'环境/出风')+'</h4><p>'+(__raw.amb===''?(en?'Ambient n/m':'环境未测量'):__raw.amb+' ℃')+' / '+(__raw.vent===''?(en?'Outlet n/m':'出风未测量'):__raw.vent+' ℃')+'</p></div>';
+    F.innerHTML='';A.innerHTML='<div class="tip-info">ℹ️ '+(en?'Missing items are treated as "not measured", not 0 or defaults; no high/low pressure verdict is generated.':'缺失项目按“未测量”处理，不用 0 或默认值代替，也不生成偏高/偏低等压力结论。')+'</div>';return;
   }
   var lp=val('lp'),hp=val('hp'),amb=val('amb'),vent=val('vent'),stat=val('stat');
   var statRaw=String((document.getElementById('stat')||{}).value||'').trim();
   if(statRaw==='') stat=0;
   var comp=compSel,cond=str('cond');
   if(!Number.isFinite(lp)||lp<0||!Number.isFinite(hp)||hp<0||!Number.isFinite(amb)||amb<-20||amb>60||!Number.isFinite(vent)||vent<-20||vent>60||!Number.isFinite(stat)||stat<0){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">高低压须为 ≥0 的数值，环境/出风温度须在 −20~60 ℃，静态压力不能为负；无效输入不生成结论。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'High/low pressure must be ≥0; ambient/outlet temperature within −20~60 ℃; static pressure cannot be negative; no verdict is generated for invalid input.':'高低压须为 ≥0 的数值，环境/出风温度须在 −20~60 ℃，静态压力不能为负；无效输入不生成结论。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var ref=str('ref');
   if(ref!=='r134a'){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">当前选择 '+ref+'：本页高低压参考区间与静态压力表仅按 R134a 标定，不能直接套用于 R1234yf。已保留读数，但不生成偏高/偏低、泄漏或过量等定量诊断。</div>';
-    G.innerHTML='<div class="dist-card"><h4>低压侧记录</h4><p>'+fmtLocal(lp,2)+' MPa</p></div><div class="dist-card"><h4>高压侧记录</h4><p>'+fmtLocal(hp,2)+' MPa</p></div><div class="dist-card"><h4>环境/出风</h4><p>'+fmtLocal(amb,0)+' ℃ / '+fmtLocal(vent,0)+' ℃</p></div><div class="dist-card"><h4>诊断状态</h4><p>不支持该制冷剂定量判定</p></div>';
-    F.innerHTML='<div class="fb-title">参考表适用范围</div><div class="fb-row">高低压区间与静态压力参考值仅按 R134a、指定环境温度与稳定运行工况标定。</div><div class="fb-row">R1234yf 的饱和压力与 R134a 接近但不等同，不能用同一组区间给出确定故障结论；请查该车型/制冷剂专用维修资料或使用专用压力-温度表。</div>';
-    A.innerHTML='<div class="tip-warn">⚠️ 已保留 '+ref+' 的压力读数，但未套用 R134a 区间。请确认制冷剂型号与系统工况，按厂家维修手册的对应压力-温度表诊断，避免误判泄漏或过量。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Selected '+ref+': the high/low reference ranges and static-pressure table on this page are calibrated for R134a only and cannot be applied directly to R1234yf. Readings are kept, but no high/low, leak or overcharge quantitative diagnosis is generated.':'当前选择 '+ref+'：本页高低压参考区间与静态压力表仅按 R134a 标定，不能直接套用于 R1234yf。已保留读数，但不生成偏高/偏低、泄漏或过量等定量诊断。')+'</div>';
+    G.innerHTML='<div class="dist-card"><h4>'+(en?'Low-side record':'低压侧记录')+'</h4><p>'+fmtLocal(lp,2)+' MPa</p></div><div class="dist-card"><h4>'+(en?'High-side record':'高压侧记录')+'</h4><p>'+fmtLocal(hp,2)+' MPa</p></div><div class="dist-card"><h4>'+(en?'Ambient / outlet':'环境/出风')+'</h4><p>'+fmtLocal(amb,0)+' ℃ / '+fmtLocal(vent,0)+' ℃</p></div><div class="dist-card"><h4>'+(en?'Diagnosis status':'诊断状态')+'</h4><p>'+(en?'Quantitative judgment unsupported for this refrigerant':'不支持该制冷剂定量判定')+'</p></div>';
+    F.innerHTML='<div class="fb-title">'+(en?'Reference-table scope':'参考表适用范围')+'</div><div class="fb-row">'+(en?'The high/low ranges and static-pressure reference values are calibrated only for R134a, at the stated ambient temperature and stable running condition.':'高低压区间与静态压力参考值仅按 R134a、指定环境温度与稳定运行工况标定。')+'</div><div class="fb-row">'+(en?'R1234yf saturation pressure is close to but not the same as R134a; the same ranges cannot give a definite fault verdict. Consult the vehicle/refrigerant service manual or a dedicated pressure-temperature gauge.':'R1234yf 的饱和压力与 R134a 接近但不等同，不能用同一组区间给出确定故障结论；请查该车型/制冷剂专用维修资料或使用专用压力-温度表。')+'</div>';
+    A.innerHTML='<div class="tip-warn">⚠️ '+(en?'Readings for '+ref+' are kept, but the R134a ranges were not applied. Confirm the refrigerant type and system condition; diagnose per the manufacturer pressure-temperature table to avoid misjudging leak or overcharge.':'已保留 '+ref+' 的压力读数，但未套用 R134a 区间。请确认制冷剂型号与系统工况，按厂家维修手册的对应压力-温度表诊断，避免误判泄漏或过量。')+'</div>';
     return;
   }
   if(comp==='off'){
     var statRef=0.4+0.0135*Math.max(amb,0);
-    R.innerHTML='<div class="safe-val">'+fmtLocal(stat,2)+' MPa</div><div class="safe-sub">压缩机未吸合：只显示停机静态压力，不按运行压力判故障</div>';
-    G.innerHTML='<div class="dist-card"><h4>静态压力</h4><p>'+fmtLocal(stat,2)+' MPa</p><p>参考约 '+fmtLocal(statRef,2)+' MPa @ '+fmtLocal(amb,0)+'℃</p></div>'
-      +'<div class="dist-card"><h4>运行压力</h4><p>未吸合，不判定</p><p>低压 '+__raw.lp+' / 高压 '+__raw.hp+' MPa 仅供记录</p></div>';
-    F.innerHTML='<div class="formula-line">停机静态压力随环境温度变化，参考值约 0.4 + 0.0135 × 环境温度（MPa）。</div>';
-    A.innerHTML='<div class="tip-warn">⚠️ 压缩机未吸合时，高低压运行区间、压力比与制冷温差均不适用；请先检查离合继电器、压力开关与冷媒量，吸合后再按运行工况复测。</div>';return;
+    R.innerHTML='<div class="safe-val">'+fmtLocal(stat,2)+' MPa</div><div class="safe-sub">'+(en?'Compressor not engaged: only the off static pressure is shown; no running-pressure fault judgment.':'压缩机未吸合：只显示停机静态压力，不按运行压力判故障')+'</div>';
+    G.innerHTML='<div class="dist-card"><h4>'+(en?'Static pressure':'静态压力')+'</h4><p>'+fmtLocal(stat,2)+' MPa</p><p>'+(en?'Reference ~':'参考约 ')+fmtLocal(statRef,2)+' MPa @ '+fmtLocal(amb,0)+'℃</p></div>'
+      +'<div class="dist-card"><h4>'+(en?'Running pressure':'运行压力')+'</h4><p>'+(en?'Not engaged, no verdict':'未吸合，不判定')+'</p><p>'+(en?'Low ':'低压 ')+__raw.lp+(en?' / high ':' / 高压 ')+__raw.hp+' MPa '+(en?'for record only':'仅供记录')+'</p></div>';
+    F.innerHTML='<div class="formula-line">'+(en?'Off static pressure varies with ambient temperature; reference ≈ 0.4 + 0.0135 × ambient temperature (MPa).':'停机静态压力随环境温度变化，参考值约 0.4 + 0.0135 × 环境温度（MPa）。')+'</div>';
+    A.innerHTML='<div class="tip-warn">⚠️ '+(en?'When the compressor is not engaged, running high/low ranges, pressure ratio and cooling delta do not apply; check the clutch relay, pressure switch and refrigerant charge first, then retest under running condition after engagement.':'压缩机未吸合时，高低压运行区间、压力比与制冷温差均不适用；请先检查离合继电器、压力开关与冷媒量，吸合后再按运行工况复测。')+'</div>';return;
   }
 
   // 标准区间按环境温度线性插值
@@ -365,30 +366,30 @@ var R=document.getElementById('result'),G=document.getElementById('distGrid'),
   var pr=lp>0.01?hp/lp:0;
 
   var diag,cls='ok';
-  if(comp==='off'){ diag='压缩机未吸合，压力无法判定。请先检查离合继电器、压力开关与冷媒量。'; cls='warn'; }
-  else if(lpL&&hpL){ diag='制冷剂不足或系统泄漏：高低压同时偏低，常见于冷媒缺失、管路渗漏。建议检漏并补充冷媒。'; cls='bad'; }
-  else if(lpL&&hpH){ diag='膨胀阀堵塞或管路节流：低压偏低而高压偏高，需检查膨胀阀开度与管路是否冰堵、脏堵。'; cls='bad'; }
-  else if(lpH&&hpH){ diag='制冷剂过量或冷凝散热不良：高低压同时偏高，先清洗冷凝器并确认风扇运转，再回收多余冷媒。'; cls='bad'; }
-  else if(lpOK&&hpH){ diag='冷凝器散热不足：低压正常但高压偏高，多为冷凝风扇不转、冷凝器脏堵或水箱散热片堵塞。'; cls='warn'; }
-  else if(lpH&&hpOK){ diag='压缩机效率下降或膨胀阀开度过大：低压偏高，建议结合吸排气压力与出风温度进一步判断。'; cls='warn'; }
-  else if(lpOK&&hpOK){ diag='高低压均在标准区间，系统运行正常。'; cls='ok'; }
-  else { diag='读数处于临界区间，建议在稳定工况下复测并与出风口温差交叉验证。'; cls='warn'; }
+  if(comp==='off'){ diag=en?'Compressor not engaged, pressure cannot be judged. Check the clutch relay, pressure switch and refrigerant charge first.':'压缩机未吸合，压力无法判定。请先检查离合继电器、压力开关与冷媒量。'; cls='warn'; }
+  else if(lpL&&hpL){ diag=en?'Low refrigerant or system leak: both high and low sides are low, usually from missing refrigerant or line seepage. Leak-check and recharge.':'制冷剂不足或系统泄漏：高低压同时偏低，常见于冷媒缺失、管路渗漏。建议检漏并补充冷媒。'; cls='bad'; }
+  else if(lpL&&hpH){ diag=en?'Expansion valve blocked or line restricted: low side low, high side high; check valve opening and ice/dirt blockage.':'膨胀阀堵塞或管路节流：低压偏低而高压偏高，需检查膨胀阀开度与管路是否冰堵、脏堵。'; cls='bad'; }
+  else if(lpH&&hpH){ diag=en?'Excess refrigerant or poor condenser cooling: both sides high; clean the condenser and confirm the fan runs, then recover excess charge.':'制冷剂过量或冷凝散热不良：高低压同时偏高，先清洗冷凝器并确认风扇运转，再回收多余冷媒。'; cls='bad'; }
+  else if(lpOK&&hpH){ diag=en?'Condenser cooling insufficient: low side normal but high side high; often condenser fan stopped, condenser fouled or radiator fins blocked.':'冷凝器散热不足：低压正常但高压偏高，多为冷凝风扇不转、冷凝器脏堵或水箱散热片堵塞。'; cls='warn'; }
+  else if(lpH&&hpOK){ diag=en?'Compressor efficiency dropping or expansion valve open too wide: low side high; judge further from suction/discharge pressure and outlet temperature.':'压缩机效率下降或膨胀阀开度过大：低压偏高，建议结合吸排气压力与出风温度进一步判断。'; cls='warn'; }
+  else if(lpOK&&hpOK){ diag=en?'Both high and low sides are within the standard range; the system runs normally.':'高低压均在标准区间，系统运行正常。'; cls='ok'; }
+  else { diag=en?'Readings are borderline; retest under stable condition and cross-check with the outlet temperature delta.':'读数处于临界区间，建议在稳定工况下复测并与出风口温差交叉验证。'; cls='warn'; }
 
   var dT=amb-vent;
-  var coolTxt = dT>=8 ? ('正常（温差 '+fmtLocal(dT,1)+' ℃）') : (dT>=5 ? ('偏弱（温差 '+fmtLocal(dT,1)+' ℃）') : ('明显不足（温差 '+fmtLocal(dT,1)+' ℃）'));
+  var coolTxt = dT>=8 ? (en?'Normal (delta '+fmtLocal(dT,1)+' ℃)':'正常（温差 '+fmtLocal(dT,1)+' ℃）') : (dT>=5 ? (en?'Weak (delta '+fmtLocal(dT,1)+' ℃)':'偏弱（温差 '+fmtLocal(dT,1)+' ℃）') : (en?'Clearly insufficient (delta '+fmtLocal(dT,1)+' ℃)':'明显不足（温差 '+fmtLocal(dT,1)+' ℃）'));
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">低压侧判定</div><div class="result-value">'+(lpOK?'正常':(lpL?'偏低':'偏高'))+'</div></div>'
-    +'<div class="result-item"><div class="result-label">高压侧判定</div><div class="result-value">'+(hpOK?'正常':(hpL?'偏低':'偏高'))+'</div></div>'
-    +'<div class="result-item"><div class="result-label">压力比</div><div class="result-value">'+fmtLocal(pr,1)+' : 1</div></div>'
-    +'<div class="result-item"><div class="result-label">制冷效果</div><div class="result-value">'+coolTxt+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Low-side verdict':'低压侧判定')+'</div><div class="result-value">'+(lpOK?(en?'Normal':'正常'):(lpL?(en?'Low':'偏低'):(en?'High':'偏高')))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'High-side verdict':'高压侧判定')+'</div><div class="result-value">'+(hpOK?(en?'Normal':'正常'):(hpL?(en?'Low':'偏低'):(en?'High':'偏高')))+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Pressure ratio':'压力比')+'</div><div class="result-value">'+fmtLocal(pr,1)+' : 1</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Cooling effect':'制冷效果')+'</div><div class="result-value">'+coolTxt+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>低压标准区间</h4><p>'+fmtLocal(lpLo,2)+' ~ '+fmtLocal(lpHi,2)+' MPa</p><p>实测 '+fmtLocal(lp,2)+' MPa</p></div>'
-    +'<div class="dist-card"><h4>高压标准区间</h4><p>'+fmtLocal(hpLo,2)+' ~ '+fmtLocal(hpHi,2)+' MPa</p><p>实测 '+fmtLocal(hp,2)+' MPa</p></div>'
-    +'<div class="dist-card"><h4>与环境温度偏差</h4><p>低压 '+fmtLocal(lp-lpMid,2)+' MPa</p><p>高压 '+fmtLocal(hp-hpMid,2)+' MPa</p></div>'
-    +'<div class="dist-card"><h4>静态压力</h4><p>'+(stat>0?fmtLocal(stat,2)+' MPa':'未填')+'</p><p>参考 ≈ '+fmtLocal(0.4+0.0135*Math.max(amb,0),2)+' MPa @ '+fmtLocal(amb,0)+'℃</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Low-side standard range':'低压标准区间')+'</h4><p>'+fmtLocal(lpLo,2)+' ~ '+fmtLocal(lpHi,2)+' MPa</p><p>'+(en?'Measured ':'实测 ')+fmtLocal(lp,2)+' MPa</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'High-side standard range':'高压标准区间')+'</h4><p>'+fmtLocal(hpLo,2)+' ~ '+fmtLocal(hpHi,2)+' MPa</p><p>'+(en?'Measured ':'实测 ')+fmtLocal(hp,2)+' MPa</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Deviation from ambient midpoint':'与环境温度偏差')+'</h4><p>'+(en?'Low ':'低压 ')+fmtLocal(lp-lpMid,2)+' MPa</p><p>'+(en?'High ':'高压 ')+fmtLocal(hp-hpMid,2)+' MPa</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Static pressure':'静态压力')+'</h4><p>'+(stat>0?fmtLocal(stat,2)+' MPa':(en?'Not filled':'未填'))+'</p><p>'+(en?'Reference ≈ ':'参考 ≈ ')+fmtLocal(0.4+0.0135*Math.max(amb,0),2)+' MPa @ '+fmtLocal(amb,0)+'℃</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -398,25 +399,25 @@ var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       +'<td style="padding:5px 8px;">'+fmtLocal(HPL[i],2)+' ~ '+fmtLocal(HPH[i],2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(HPL[i]/LPH[i],1)+' ~ '+fmtLocal(HPH[i]/LPL[i],1)+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 判定口径</div> <div class="formula-eq">按饱和温度—压力对照表线性插值：P = P_i + (T − T_i) ÷ (T_(i+1) − T_i) × (P_(i+1) − P_i)（高/低压侧分别插值）</div>'
-    +'<div class="formula-line">标准区间按环境温度线性插值（依据 R134a 制冷系统经验区间）</div>'
-    +'<div class="formula-line">压力比 = 高压侧 ÷ 低压侧，正常约 5:1 ~ 9:1</div>'
-    +'<div class="formula-line">制冷效果温差 = 环境温度 − 出风口温度，正常 8~12 ℃</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Judgment basis':'📐 判定口径')+'</div> <div class="formula-eq">'+(en?'Linear interpolation on the saturation temperature-pressure table: P = P_i + (T − T_i) ÷ (T_(i+1) − T_i) × (P_(i+1) − P_i) (interpolated separately for high/low sides)':'按饱和温度—压力对照表线性插值：P = P_i + (T − T_i) ÷ (T_(i+1) − T_i) × (P_(i+1) − P_i)（高/低压侧分别插值）')+'</div>'
+    +'<div class="formula-line">'+(en?'Standard ranges interpolated linearly by ambient temperature (empirical R134a system ranges)':'标准区间按环境温度线性插值（依据 R134a 制冷系统经验区间）')+'</div>'
+    +'<div class="formula-line">'+(en?'Pressure ratio = high side ÷ low side, normal about 5:1 ~ 9:1':'压力比 = 高压侧 ÷ 低压侧，正常约 5:1 ~ 9:1')+'</div>'
+    +'<div class="formula-line">'+(en?'Cooling delta = ambient temperature − outlet temperature, normal 8~12 ℃':'制冷效果温差 = 环境温度 − 出风口温度，正常 8~12 ℃')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">环境温度</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">低压 (MPa)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">高压 (MPa)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">压力比</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Ambient temp':'环境温度')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Low side (MPa)':'低压 (MPa)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'High side (MPa)':'高压 (MPa)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Pressure ratio':'压力比')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
   if(cls==='ok') ad+='<div class="tip-info">✅ '+diag+'</div>';
   else if(cls==='warn') ad+='<div class="tip-warn">⚠️ '+diag+'</div>';
   else ad+='<div class="tip-bad">⛔ '+diag+'</div>';
-  if(cond==='fan') ad+='<div class="tip-warn">⚠️ 冷凝风扇不转会直接推高高压侧压力，须先修复风扇再判断冷媒量是否正常。</div>';
-  if(cond==='dirty') ad+='<div class="tip-warn">⚠️ 冷凝器脏堵导致散热能力下降，清洗后高压可下降 0.2~0.4 MPa。</div>';
-  if(pr>0 && (pr<4||pr>10)) ad+='<div class="tip-warn">⚠️ 压力比 '+fmtLocal(pr,1)+' 偏离 5~9 的常规区间，压缩机效率或膨胀阀开度可能异常。</div>';
-  if(dT<5) ad+='<div class="tip-warn">⚠️ 出风口与环境温差仅 '+fmtLocal(dT,1)+' ℃，制冷效果不足，请结合压力与风量排查。</div>';
+  if(cond==='fan') ad+='<div class="tip-warn">⚠️ '+(en?'A stopped condenser fan directly pushes high-side pressure up; repair the fan before judging whether the refrigerant charge is normal.':'冷凝风扇不转会直接推高高压侧压力，须先修复风扇再判断冷媒量是否正常。')+'</div>';
+  if(cond==='dirty') ad+='<div class="tip-warn">⚠️ '+(en?'Condenser fouling reduces cooling; cleaning can drop high pressure by 0.2~0.4 MPa.':'冷凝器脏堵导致散热能力下降，清洗后高压可下降 0.2~0.4 MPa。')+'</div>';
+  if(pr>0 && (pr<4||pr>10)) ad+='<div class="tip-warn">⚠️ '+(en?'Pressure ratio ':'压力比 ')+fmtLocal(pr,1)+(en?' is outside the usual 5~9 range; compressor efficiency or valve opening may be abnormal.':' 偏离 5~9 的常规区间，压缩机效率或膨胀阀开度可能异常。')+'</div>';
+  if(dT<5) ad+='<div class="tip-warn">⚠️ '+(en?'Outlet-to-ambient delta is only ':'出风口与环境温差仅 ')+fmtLocal(dT,1)+(en?' ℃; cooling is insufficient, check pressure and airflow together.':' ℃，制冷效果不足，请结合压力与风量排查。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

@@ -344,10 +344,10 @@ function loadSample(){
 }
 
 function getLevel(score){
-  if(score<=6) return {name:'低',cls:'level-low',color:'var(--success)'};
-  if(score<=12) return {name:'中',cls:'level-medium',color:'var(--warning)'};
-  if(score<=19) return {name:'高',cls:'level-high',color:'var(--danger)'};
-  return {name:'极高',cls:'level-critical',color:'#B91C1C'};
+  if(score<=6) return {name:'低',en:'Low',cls:'level-low',color:'var(--success)'};
+  if(score<=12) return {name:'中',en:'Medium',cls:'level-medium',color:'var(--warning)'};
+  if(score<=19) return {name:'高',en:'High',cls:'level-high',color:'var(--danger)'};
+  return {name:'极高',en:'Critical',cls:'level-critical',color:'#B91C1C'};
 }
 
 function clamp(v,min,max){
@@ -355,13 +355,14 @@ function clamp(v,min,max){
 }
 
 function render(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   // 统计
   var total=risks.length;
   if(total===0){
-    document.getElementById('result').innerHTML=(undoRisks?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">已清空风险清单（'+undoRisks.length+' 项）<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoRiskOverwrite()">撤销</button></p>':'')+'<p style="text-align:center;color:var(--text-muted);">请先添加风险项后再评估。</p>';
+    document.getElementById('result').innerHTML=(undoRisks?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">'+(en?'Cleared risk list (':'已清空风险清单（')+undoRisks.length+(en?' item(s))':' 项）')+'<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoRiskOverwrite()">'+(en?'Undo':'撤销')+'</button></p>':'')+'<p style="text-align:center;color:var(--text-muted);">'+(en?'Add risk items before assessing.':'请先添加风险项后再评估。')+'</p>';
     var tb=document.getElementById('risk_assessmentTable'); if(tb) tb.innerHTML='';
     var ma=document.getElementById('matrixArea'); if(ma) ma.innerHTML='';
-    var rl=document.getElementById('riskList'); if(rl) rl.innerHTML='<p style="text-align:center;color:var(--text-muted);">暂无风险项</p>';
+    var rl=document.getElementById('riskList'); if(rl) rl.innerHTML='<p style="text-align:center;color:var(--text-muted);">'+(en?'No risk items yet':'暂无风险项')+'</p>';
     return;
   }
   var counts={low:0,medium:0,high:0,critical:0};
@@ -376,17 +377,17 @@ function render(){
   });
   var avgScore=total>0?(totalScore/total):0;
 
-  const __h0=(undoRisks?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">已覆盖原风险清单（'+undoRisks.length+' 项）<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoRiskOverwrite()">撤销</button></p>':'')+
-    (!lastSaveOk?'<p style="font-size:13px;margin-bottom:8px;color:var(--danger);">⚠ 本地保存失败，当前风险项仅在本页内存中，刷新可能丢失；请导出 CSV 备份。</p>':'')+
+  const __h0=(undoRisks?'<p style="font-size:13px;margin-bottom:8px;color:var(--warning,#92400E);">'+(en?'Replaced previous risk list (':'已覆盖原风险清单（')+undoRisks.length+(en?' item(s))':' 项）')+'<button type="button" class="btn" style="padding:3px 8px;margin-left:8px;" onclick="undoRiskOverwrite()">'+(en?'Undo':'撤销')+'</button></p>':'')+
+    (!lastSaveOk?'<p style="font-size:13px;margin-bottom:8px;color:var(--danger);">'+(en?'⚠ Local save failed; risk items are kept in page memory only and may be lost on refresh. Export a CSV backup.':'⚠ 本地保存失败，当前风险项仅在本页内存中，刷新可能丢失；请导出 CSV 备份。')+'</p>':'')+
     '<div class="stat-grid">'+
-    '<div class="stat-card"><div class="val">'+total+'</div><div class="lbl">风险总数</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:var(--success);">'+counts.low+'</div><div class="lbl">低风险</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:var(--warning);">'+counts.medium+'</div><div class="lbl">中风险</div></div>'+
-    '<div class="stat-card"><div class="val" style="color:var(--danger);">'+(counts.high+counts.critical)+'</div><div class="lbl">高/极高</div></div>'+
+    '<div class="stat-card"><div class="val">'+total+'</div><div class="lbl">'+(en?'Total risks':'风险总数')+'</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:var(--success);">'+counts.low+'</div><div class="lbl">'+(en?'Low':'低风险')+'</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:var(--warning);">'+counts.medium+'</div><div class="lbl">'+(en?'Medium':'中风险')+'</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:var(--danger);">'+(counts.high+counts.critical)+'</div><div class="lbl">'+(en?'High/Critical':'高/极高')+'</div></div>'+
     '</div>'+
-    '<p>平均风险值：<strong style="color:'+getLevel(avgScore).color+';">'+avgScore.toFixed(1)+'</strong>（'+getLevel(avgScore).name+'风险）</p>'+
-    (counts.high+counts.critical>0?'<div class="tip-box tip-error" style="margin-top:8px;">⚠️ 有'+(counts.high+counts.critical)+'项高/极高风险，需制定应急预案！</div>':'')+
-    (total===0?'<p style="text-align:center;color:var(--text-muted);">请添加风险项</p>':'');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    '<p>'+(en?'Average risk score: ':'平均风险值：')+'<strong style="color:'+getLevel(avgScore).color+';">'+avgScore.toFixed(1)+'</strong>（'+(en?getLevel(avgScore).en:getLevel(avgScore).name)+(en?' risk':'风险')+'）</p>'+
+    (counts.high+counts.critical>0?'<div class="tip-box tip-error" style="margin-top:8px;">⚠️ '+(en?'There are '+ (counts.high+counts.critical)+' high/critical risk item(s); an emergency response plan is required!':'有'+(counts.high+counts.critical)+'项高/极高风险，需制定应急预案！')+'</div>':'')+
+    (total===0?'<p style="text-align:center;color:var(--text-muted);">'+(en?'Add risk items':'请添加风险项')+'</p>':'');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ The result contains an invalid value; check that inputs are valid positive numbers.':'⚠ 计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
 
   // 风险矩阵
   var matrix={};
@@ -396,7 +397,7 @@ function render(){
     matrix[key].push(r);
   });
 
-  var matrixHTML='<table style="font-size:11px;"><thead><tr><th style="width:60px;">概率↓\\影响→</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>';
+  var matrixHTML='<table style="font-size:11px;"><thead><tr><th style="width:60px;">'+(en?'Prob.↓\\Impact→':'概率↓\\影响→')+'</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr></thead><tbody>';
   for(var p=5;p>=1;p--){
     matrixHTML+='<tr><th>'+p+'</th>';
     for(var im=1;im<=5;im++){
@@ -414,7 +415,7 @@ function render(){
     }
     matrixHTML+='</tr>';
   }
-  matrixHTML+='</tbody></table><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">数字表示该格内的风险数量，点击单元格可查看</p>';
+  matrixHTML+='</tbody></table><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">'+(en?'The number shows risks in that cell; click a cell to view':'数字表示该格内的风险数量，点击单元格可查看')+'</p>';
   const __h1=matrixHTML;document.getElementById('matrixArea').innerHTML=__h1;
 
   // 风险清单（按风险值降序）
@@ -427,9 +428,9 @@ function render(){
       return '<div class="risk-item">'+
         '<span class="r-name">'+ToolBox.escHtml(r.name)+'</span>'+
         '<span style="font-size:11px;color:var(--text-muted);">P:'+r.prob+' I:'+r.impact+'</span>'+
-        '<span class="risk-level '+level.cls+'">'+level.name+' ('+score+')</span>'+
-        '<span style="font-size:11px;color:var(--text-muted);">责任人：'+ToolBox.escHtml(r.owner||'未填')+'｜措施：'+ToolBox.escHtml(r.measure||'未填')+'｜复评：'+ToolBox.escHtml(r.review||'未填')+'</span>'+
-        '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="removeRisk('+r.id+')">删除</button>'+
+        '<span class="risk-level '+level.cls+'">'+(en?level.en:level.name)+' ('+score+')</span>'+
+        '<span style="font-size:11px;color:var(--text-muted);">'+(en?'Owner: ':'责任人：')+ToolBox.escHtml(r.owner||(en?'N/A':'未填'))+'｜'+(en?'Measure: ':'措施：')+ToolBox.escHtml(r.measure||(en?'N/A':'未填'))+'｜'+(en?'Review: ':'复评：')+ToolBox.escHtml(r.review||(en?'N/A':'未填'))+'</span>'+
+        '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;" onclick="removeRisk('+r.id+')">'+(en?'Delete':'删除')+'</button>'+
       '</div>';
     }).join('');document.getElementById('riskList').innerHTML=__h2;
 }

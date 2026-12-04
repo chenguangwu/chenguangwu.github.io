@@ -269,8 +269,10 @@ function fmt(n){
   if(n==null||!isFinite(n)) return '--';
   return n.toLocaleString('zh-CN', {maximumFractionDigits:2});
 }
+function __opIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 
 function readMetrics(){
+  const en=__opIsEn();
   const raw=function(id){return String(document.getElementById(id).value).trim();};
   const totalRaw=raw('totalRooms'), soldRaw=raw('soldRooms'), revenueRaw=raw('revenue'), daysRaw=raw('days');
   const availRaw=raw('availableOverride'), targetRaw=raw('targetOcc');
@@ -281,32 +283,33 @@ function readMetrics(){
   const availableOverride=availRaw===''?null:Number(availRaw);
   const targetOcc=targetRaw===''?null:Number(targetRaw);
   if(!Number.isInteger(totalRooms)||totalRooms<1||totalRooms>10000){
-    return {error:'请检查输入：总房量需在 1–10000 间之间'};
+    return {error:en?'Check the input: total rooms must be between 1 and 10000':'请检查输入：总房量需在 1–10000 间之间'};
   }
   if(!Number.isInteger(days)||days<1||days>366){
-    return {error:'请检查输入：统计天数需在 1–366 天之间'};
+    return {error:en?'Check the input: statistics days must be between 1 and 366':'请检查输入：统计天数需在 1–366 天之间'};
   }
   if(!isFinite(revenue)||revenue<0){
-    return {error:revenueRaw===''?'请检查输入：客房收入须填写有效数值':'请检查输入：客房收入不能为负数'};
+    return {error:revenueRaw===''?(en?'Check the input: room revenue must be a valid number':'请检查输入：客房收入须填写有效数值'):(en?'Check the input: room revenue cannot be negative':'请检查输入：客房收入不能为负数')};
   }
   if(!Number.isInteger(soldRooms)||soldRooms<0){
-    return {error:'请检查输入：售出间夜须填写有效整数'};
+    return {error:en?'Check the input: sold room nights must be a valid integer':'请检查输入：售出间夜须填写有效整数'};
   }
   const physicalRooms=totalRooms*days;
   let availableRooms=physicalRooms;
   if(availableOverride!==null){
-    if(!Number.isInteger(availableOverride)||availableOverride<1){return {error:'请检查输入：实际可售间夜须为不小于 1 的整数，或留空按客房总数×天数；全部客房不可售时无法计算 OCC/ADR/RevPAR'};}
-    if(availableOverride>physicalRooms){return {error:'请检查输入：实际可售间夜不应超过物理可用间夜 '+physicalRooms+'（客房总数×天数）'};}
+    if(!Number.isInteger(availableOverride)||availableOverride<1){return {error:en?'Check the input: actual available room nights must be an integer no less than 1, or left blank to use total rooms × days; OCC/ADR/RevPAR cannot be computed when all rooms are unavailable':'请检查输入：实际可售间夜须为不小于 1 的整数，或留空按客房总数×天数；全部客房不可售时无法计算 OCC/ADR/RevPAR'};}
+    if(availableOverride>physicalRooms){return {error:en?'Check the input: actual available room nights must not exceed physical available room nights '+physicalRooms+' (total rooms × days)':'请检查输入：实际可售间夜不应超过物理可用间夜 '+physicalRooms+'（客房总数×天数）'};}
     availableRooms=availableOverride;
   }
-  if(targetOcc!==null&&(!isFinite(targetOcc)||targetOcc<0||targetOcc>100)){return {error:'请检查输入：自填目标/基准出租率须在 0–100% 之间，或留空不做比较'};}
+  if(targetOcc!==null&&(!isFinite(targetOcc)||targetOcc<0||targetOcc>100)){return {error:en?'Check the input: self-filled target/baseline occupancy must be between 0% and 100%, or left blank for no comparison':'请检查输入：自填目标/基准出租率须在 0–100% 之间，或留空不做比较'};}
   if(soldRooms>availableRooms){
-    return {error:'请检查输入：售出间夜不应超过可售间夜'};
+    return {error:en?'Check the input: sold room nights must not exceed available room nights':'请检查输入：售出间夜不应超过可售间夜'};
   }
   return {totalRooms:totalRooms,soldRooms:soldRooms,revenue:revenue,days:days,availableRooms:availableRooms,physicalRooms:physicalRooms,targetOcc:targetOcc,override:availableOverride!==null};
 }
 
 function calc(){
+  const en=__opIsEn();
   const m=readMetrics();
   if(m.error){
     document.getElementById('result').innerHTML='<p style="color:var(--danger);">'+m.error+'</p>';
@@ -319,42 +322,43 @@ function calc(){
   const revpar = availableRooms > 0 ? revenue / availableRooms : 0;
   const stopped = physicalRooms - availableRooms;
   let targetText='';
-  if(targetOcc===null){targetText='未填写自填目标/同期基准，因此不做“优秀/偏低”等绝对评级。';}
+  if(targetOcc===null){targetText=en?'No self-filled target/baseline was entered, so no absolute rating such as "good/low" is given.':'未填写自填目标/同期基准，因此不做“优秀/偏低”等绝对评级。';}
   else{
     const diff=occ-targetOcc;
-    targetText='与自填目标/基准 '+fmt(targetOcc)+'% 相比：'+(diff>0?'高出 '+fmt(diff)+' 个百分点':'低于 '+fmt(Math.abs(diff))+' 个百分点')+'（仅按您填写的基准比较，不含市场、季节与房价差异）。';
+    targetText=en?'Compared with the self-filled target/baseline '+fmt(targetOcc)+'%: '+(diff>0?'above '+fmt(diff)+' percentage points':'below '+fmt(Math.abs(diff))+' percentage points')+' (comparison only against your entered baseline; market, season and rate differences are excluded).':'与自填目标/基准 '+fmt(targetOcc)+'% 相比：'+(diff>0?'高出 '+fmt(diff)+' 个百分点':'低于 '+fmt(Math.abs(diff))+' 个百分点')+'（仅按您填写的基准比较，不含市场、季节与房价差异）。';
   }
   let adrLine='';
   if(adr===null){
-    adrLine='<p>售出间夜为 0，平均房价 ADR 无定义（不适用），不展示 ADR × 出租率 = RevPAR 的恒等式。</p>';
-    if(revenue>0) adrLine+='<p style="color:var(--danger)">客房收入大于 0 但售出间夜为 0，数据口径可能不一致（如调整项、免单或录入错误），请核对收入与间夜。</p>';
+    adrLine=en?'<p>Sold room nights are 0, so ADR is undefined (not applicable); the identity ADR × occupancy = RevPAR is not shown.</p>':'<p>售出间夜为 0，平均房价 ADR 无定义（不适用），不展示 ADR × 出租率 = RevPAR 的恒等式。</p>';
+    if(revenue>0) adrLine+=en?'<p style="color:var(--danger)">Room revenue is above 0 but sold room nights are 0; the data basis may be inconsistent (adjustments, comped rooms or entry error). Please check revenue and room nights.</p>':'<p style="color:var(--danger)">客房收入大于 0 但售出间夜为 0，数据口径可能不一致（如调整项、免单或录入错误），请核对收入与间夜。</p>';
   }else{
-    adrLine='<p>校验：ADR ¥'+fmt(adr)+' × 出租率 '+fmt(occ)+'% = ¥'+fmt(adr*occ/100)+' ≈ RevPAR ¥'+fmt(revpar)+'</p>';
+    adrLine=en?'<p>Check: ADR ¥'+fmt(adr)+' × occupancy '+fmt(occ)+'% = ¥'+fmt(adr*occ/100)+' ≈ RevPAR ¥'+fmt(revpar)+'</p>':'<p>校验：ADR ¥'+fmt(adr)+' × 出租率 '+fmt(occ)+'% = ¥'+fmt(adr*occ/100)+' ≈ RevPAR ¥'+fmt(revpar)+'</p>';
   }
   const __g2=`
     <div class="data-grid">
-      <div class="data-card"><div class="num">${fmt(occ)}%</div><div class="label">出租率 OCC</div></div>
-      <div class="data-card"><div class="num">${adr===null?'不适用':'¥'+fmt(adr)}</div><div class="label">平均房价 ADR</div></div>
-      <div class="data-card"><div class="num">¥${fmt(revpar)}</div><div class="label">每可售房收入 RevPAR</div></div>
-      <div class="data-card"><div class="num">${fmt(availableRooms)}</div><div class="label">可售间夜数</div></div>
+      <div class="data-card"><div class="num">${fmt(occ)}%</div><div class="label">${en?'Occupancy OCC':'出租率 OCC'}</div></div>
+      <div class="data-card"><div class="num">${adr===null?(en?'N/A':'不适用'):'¥'+fmt(adr)}</div><div class="label">${en?'ADR':'平均房价 ADR'}</div></div>
+      <div class="data-card"><div class="num">¥${fmt(revpar)}</div><div class="label">${en?'RevPAR':'每可售房收入 RevPAR'}</div></div>
+      <div class="data-card"><div class="num">${fmt(availableRooms)}</div><div class="label">${en?'Available room nights':'可售间夜数'}</div></div>
     </div>
     <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
-    <p>售出间夜：<strong>${fmt(soldRooms)}</strong>，空置间夜：<strong>${fmt(availableRooms-soldRooms)}</strong>；可售间夜来源：<strong>${m.override?'用户填写实际可售间夜':'客房总数×统计天数'}</strong>。</p>
-    ${stopped>0?'<p>物理可用间夜 '+fmt(physicalRooms)+'，扣除停用/不可售 '+fmt(stopped)+' 间夜后按 '+fmt(availableRooms)+' 计。</p>':''}
+    <p>${en?`Sold room nights: <strong>${fmt(soldRooms)}</strong>, vacant room nights: <strong>${fmt(availableRooms-soldRooms)}</strong>; available room nights source: <strong>${m.override?'Actual available room nights entered by the user':'Total rooms × statistics days'}</strong>.`:`售出间夜：<strong>${fmt(soldRooms)}</strong>，空置间夜：<strong>${fmt(availableRooms-soldRooms)}</strong>；可售间夜来源：<strong>${m.override?'用户填写实际可售间夜':'客房总数×统计天数'}</strong>。`}</p>
+    ${stopped>0?(en?'<p>Physical available room nights '+fmt(physicalRooms)+', after deducting '+fmt(stopped)+' stopped/unavailable room nights, counted as '+fmt(availableRooms)+'.</p>':'<p>物理可用间夜 '+fmt(physicalRooms)+'，扣除停用/不可售 '+fmt(stopped)+' 间夜后按 '+fmt(availableRooms)+' 计。</p>'):''}
     <p>${targetText}</p>
     ${adrLine}
   `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  const en=__opIsEn();
   const m=readMetrics();
-  if(m.error){ ToolBox.showToast('请先修正输入并通过校验', 'warning'); return; }
+  if(m.error){ ToolBox.showToast(en?'Please fix the input and pass validation first':'请先修正输入并通过校验', 'warning'); return; }
   const soldRooms=m.soldRooms, revenue=m.revenue, availableRooms=m.availableRooms;
   const occ=soldRooms/availableRooms*100;
   const adr=soldRooms>0?revenue/soldRooms:null;
   const revpar=availableRooms>0?revenue/availableRooms:0;
-  const adrText=adr===null?'ADR 不适用（售出间夜为 0）':'ADR ¥'+fmt(adr);
-  ToolBox.copyText('出租率 '+fmt(occ)+'%，'+adrText+'，RevPAR ¥'+fmt(revpar)+'；可售间夜 '+fmt(availableRooms)+'，售出间夜 '+fmt(soldRooms), i18nText('toast.msg544'));
+  const adrText=adr===null?(en?'ADR N/A (0 sold room nights)':'ADR 不适用（售出间夜为 0）'):'ADR ¥'+fmt(adr);
+  ToolBox.copyText(en?'Occupancy '+fmt(occ)+'%, '+adrText+', RevPAR ¥'+fmt(revpar)+'; available room nights '+fmt(availableRooms)+', sold room nights '+fmt(soldRooms):'出租率 '+fmt(occ)+'%，'+adrText+'，RevPAR ¥'+fmt(revpar)+'；可售间夜 '+fmt(availableRooms)+'，售出间夜 '+fmt(soldRooms), i18nText('toast.msg544'));
 }
 
 calc();

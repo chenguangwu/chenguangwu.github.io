@@ -454,6 +454,17 @@ var drugDB = {
   }
 };
 
+var drugDB_EN = {
+  ibuprofen: { nameEn: 'Ibuprofen suspension', concEn: '100 mg/5 ml (20 mg/ml)', intervalEn: 'every 6–8 h', notesEn: 'Fever: no more than 3 days; pain: no more than 5 days.' },
+  acetaminophen: { nameEn: 'Acetaminophen (Tylenol)', concEn: '32 mg/1 ml', intervalEn: 'every 4–6 h', notesEn: 'No more than 4 doses/day; fever: no more than 3 days.' },
+  amoxicillin: { nameEn: 'Amoxicillin granules', concEn: '125 mg/packet', intervalEn: 'every 8 h', notesEn: '3 doses/day; adjust by severity of infection.' },
+  cefaclor: { nameEn: 'Cefaclor dry suspension', concEn: '125 mg/5 ml', intervalEn: 'every 8 h', notesEn: '3 doses/day; contraindicated in allergy.' },
+  montmorillonite: { nameEn: 'Montmorillonite powder', concEn: '3 g/sachet', intervalEn: 'With or after meals', notesEn: 'Under 1: half sachet/day; 1–2: 1 sachet/day; over 2: 1–2 sachets/day.' },
+  cough: { nameEn: 'Cough syrup (dextromethorphan)', concEn: '15 mg/10 ml', intervalEn: 'every 6–8 h', notesEn: 'No more than 4 doses/day; avoid with heavy phlegm.' },
+  loratadine: { nameEn: 'Loratadine syrup', concEn: '1 mg/1 ml', intervalEn: 'Once daily', notesEn: 'For age 2 and up; once daily.' },
+  cetirizine: { nameEn: 'Cetirizine drops', concEn: '10 mg/1 ml', intervalEn: 'Once daily', notesEn: 'For 6 months and up; take at bedtime.' }
+};
+
 // 主要清除途径（用于肝肾功能减量提示）
 var DRUG_ELIM = {
   ibuprofen: 'hepatic', acetaminophen: 'hepatic', amoxicillin: 'renal', cefaclor: 'renal',
@@ -482,11 +493,13 @@ function updateWeightHint() {
   var age = parseFloat(ageRaw);
   var r = refWeightOf(age);
   if (!r) { el.innerHTML = ''; return; }
-  el.innerHTML = '📏 同年龄中位体重（WHO P50）：男童约 <strong>' + r.boy.toFixed(1) + ' kg</strong> ｜ 女童约 <strong>'
-    + r.girl.toFixed(1) + ' kg</strong>';
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  el.innerHTML = (__en?'📏 Median weight at this age (WHO P50): boys about <strong>':'📏 同年龄中位体重（WHO P50）：男童约 <strong>') + r.boy.toFixed(1) + ' kg</strong> ｜ '
+    + (__en?'girls about <strong>':'女童约 <strong>') + r.girl.toFixed(1) + ' kg</strong>';
 }
 
 function calcDose() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   updateWeightHint();
   var ageRaw = document.getElementById('age').value.trim();
   var weightRaw = document.getElementById('weight').value.trim();
@@ -496,7 +509,7 @@ function calcDose() {
   var drug = drugDB[drugKey];
 
   if (ageRaw === '' || weightRaw === '' || !isFinite(age) || !isFinite(weight) || age < 0 || weight <= 0 || age > 18) {
-    const __h0='<p style="color:var(--danger);">请输入有效的年龄（0-18岁，0 表示新生儿）和体重（>0 kg）</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h0;
+    const __h0='<p style="color:var(--danger);">'+(en?'Enter a valid age (0–18; 0 = newborn) and weight (>0 kg)':'请输入有效的年龄（0-18岁，0 表示新生儿）和体重（>0 kg）')+'</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; check that inputs are valid positive numbers.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}document.getElementById('result').innerHTML=__h0;
     return;
   }
 
@@ -537,8 +550,14 @@ function calcDose() {
     }
   }
 
-  var unit = isMont ? '袋' : (drug.conc.indexOf('/包') > -1 ? '包' : (drug.conc.indexOf('/袋') > -1 ? '袋' : 'ml'));
+  var unitZh = isMont ? '袋' : (drug.conc.indexOf('/包') > -1 ? '包' : (drug.conc.indexOf('/袋') > -1 ? '袋' : 'ml'));
+  var unit = en ? (isMont ? 'sachet' : (drug.conc.indexOf('/包') > -1 ? 'packet' : (drug.conc.indexOf('/袋') > -1 ? 'sachet' : 'ml'))) : unitZh;
   var mgUnit = isMont ? 'g' : 'mg';
+  var __enDrug = drugDB_EN[drugKey] || {};
+  var dName = en ? (__enDrug.nameEn || drug.name) : drug.name;
+  var dConc = en ? (__enDrug.concEn || drug.conc) : drug.conc;
+  var dInterval = en ? (__enDrug.intervalEn || drug.interval) : drug.interval;
+  var dNotes = en ? (__enDrug.notesEn || drug.notes) : drug.notes;
 
   var maxDailyStr = '';
   if (drug.maxDaily > 0) {
@@ -548,43 +567,43 @@ function calcDose() {
       maxDailyVal = drug.maxDailyAbsMg;
       __dailyCapped = true;
     }
-    var maxDailyTag = drug.maxDailyAbs ? '（说明书绝对上限）' : (__dailyCapped ? '（按体重，已达成人日上限）' : '（按体重）');
+    var maxDailyTag = drug.maxDailyAbs ? (en?'(absolute label limit)':'（说明书绝对上限）') : (__dailyCapped ? (en?'(by weight, capped at adult daily limit)':'（按体重，已达成人日上限）') : (en?'(by weight)':'（按体重）'));
     if (isMont) {
-      maxDailyStr = '<p>最大日剂量：<strong>' + maxDailyVal.toFixed(1) + ' g</strong>' + maxDailyTag + '（约 ' + (maxDailyVal / 3).toFixed(1) + ' 袋）</p>';
+      maxDailyStr = '<p>'+(en?'Max daily dose':'最大日剂量')+'：<strong>' + maxDailyVal.toFixed(1) + ' g</strong>' + maxDailyTag + (en?' (about ':'（约 ') + (maxDailyVal / 3).toFixed(1) + (en?' sachets)':' 袋）')+'</p>';
     } else {
-      maxDailyStr = '<p>最大日剂量：<strong>' + maxDailyVal.toFixed(0) + ' ' + mgUnit + '</strong>' + maxDailyTag + '（约 ' + (maxDailyVal / (parseFloat(parts ? parts[1] : 1) / parseFloat(parts ? parts[2] : 1))).toFixed(1) + ' ml）</p>';
+      maxDailyStr = '<p>'+(en?'Max daily dose':'最大日剂量')+'：<strong>' + maxDailyVal.toFixed(0) + ' ' + mgUnit + '</strong>' + maxDailyTag + (en?' (about ':'（约 ') + (maxDailyVal / (parseFloat(parts ? parts[1] : 1) / parseFloat(parts ? parts[2] : 1))).toFixed(1) + ' ml)</p>';
     }
   }
 
   var youngStr = '';
   if (youngDose > 0) {
-    youngStr = '<p>Young公式（按年龄' + age + '岁）：<strong>' + youngDose.toFixed(1) + ' ' + mgUnit + '/次</strong></p>';
+    youngStr = '<p>'+(en?'Young formula (by age '+age+' yr)':'Young公式（按年龄'+age+'岁）')+'：<strong>' + youngDose.toFixed(1) + ' ' + mgUnit + (en?'/dose':'/次')+'</strong></p>';
   }
 
-  var html = '<h3 style="margin-bottom:10px;">💊 ' + drug.name + '</h3>';
-  html += '<p>规格：' + drug.conc + ' ｜ 用药间隔：' + drug.interval + '</p>';
+  var html = '<h3 style="margin-bottom:10px;">💊 ' + dName + '</h3>';
+  html += '<p>'+(en?'Specification':'规格')+'：' + dConc + ' ｜ ' + (en?'Dosing interval':'用药间隔')+'：' + dInterval + '</p>';
   html += '<div style="margin-top:10px;">';
-  html += '<p><strong>Clark公式（按体重 ' + weight + ' kg）</strong></p>';
-  html += '<p>每次剂量：<strong>' + clarkDose.toFixed(1) + ' ' + mgUnit + '</strong>（约 ' + mlClark.toFixed(1) + ' ' + unit + '）</p>';
+  html += '<p><strong>'+(en?'Clark formula (by weight '+weight+' kg)':'Clark公式（按体重 ' + weight + ' kg）')+'</strong></p>';
+  html += '<p>'+(en?'Per-dose amount':'每次剂量')+'：<strong>' + clarkDose.toFixed(1) + ' ' + mgUnit + '</strong>'+(en?' (about ':'（约 ') + mlClark.toFixed(1) + ' ' + unit + (en?')':'）')+'</p>';
   if (youngStr) html += youngStr;
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">';
-  html += '<p><strong>说明书推荐范围（按体重计算）</strong></p>';
-  html += '<p>每次剂量：<strong>' + stdMin.toFixed(1) + ' ~ ' + stdMax.toFixed(1) + ' ' + mgUnit + '/次</strong></p>';
-  html += '<p>对应体积：<strong>' + mlStdMin.toFixed(1) + ' ~ ' + mlStdMax.toFixed(1) + ' ' + unit + '/次</strong></p>';
+  html += '<p><strong>'+(en?'Label-recommended range (by weight)':'说明书推荐范围（按体重计算）')+'</strong></p>';
+  html += '<p>'+(en?'Per-dose amount':'每次剂量')+'：<strong>' + stdMin.toFixed(1) + ' ~ ' + stdMax.toFixed(1) + ' ' + mgUnit + (en?'/dose':'/次')+'</strong></p>';
+  html += '<p>'+(en?'Corresponding volume':'对应体积')+'：<strong>' + mlStdMin.toFixed(1) + ' ~ ' + mlStdMax.toFixed(1) + ' ' + unit + (en?'/dose':'/次')+'</strong></p>';
   html += maxDailyStr;
   html += '</div>';
   html += '<div class="tip-box tip-info" style="margin-top:10px;">';
-  html += '📌 ' + drug.notes;
+  html += '📌 ' + dNotes;
   html += '</div>';
 
   // —— 参考体重定位（WHO 生长标准 P50）——
   var __wR = refWeightOf(age);
   if (__wR && weight > 0) {
     var __diff = (weight - __wR.boy) / __wR.boy * 100;
-    var __diffTxt = (__diff >= 0 ? '高 ' : '低 ') + Math.abs(__diff).toFixed(0) + '%';
-    html += '<div class="ref-card" style="margin-top:12px;"><h4>同年龄参考体重（WHO 生长标准 P50）</h4><ul>';
-    html += '<li>' + age + ' 岁：男童约 <strong>' + __wR.boy.toFixed(1) + ' kg</strong>，女童约 <strong>' + __wR.girl.toFixed(1) + ' kg</strong></li>';
-    html += '<li>你输入 ' + weight + ' kg，较同龄男童中位体重' + __diffTxt + '；剂量按<strong>实际体重</strong>计算，并封顶至成人单次/日极量，参考体重仅用于核对是否填错</li>';
+    var __diffTxt = (__diff >= 0 ? (en?'high ':'高 ') : (en?'low ':'低 ')) + Math.abs(__diff).toFixed(0) + '%';
+    html += '<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Reference weight at this age (WHO growth standard P50)':'同年龄参考体重（WHO 生长标准 P50）')+'</h4><ul>';
+    html += '<li>' + age + (en?' yr: boys about <strong>':' 岁：男童约 <strong>') + __wR.boy.toFixed(1) + ' kg</strong>，' + (en?'girls about <strong>':'女童约 <strong>') + __wR.girl.toFixed(1) + ' kg</strong></li>';
+    html += '<li>'+(en?'You entered ':'你输入 ') + weight + ' kg，' + (en?'which is ':'较同龄男童中位体重') + __diffTxt + '；' + (en?'Dose is calculated on the <strong>actual weight</strong> and capped at the adult single/daily maximum; reference weight only helps check a wrong entry.':'剂量按<strong>实际体重</strong>计算，并封顶至成人单次/日极量，参考体重仅用于核对是否填错')+'</li>';
     html += '</ul></div>';
   }
 
@@ -594,24 +613,24 @@ function calcDose() {
   var __elim = drug.elim || 'none';
   var __tips = [];
   if (__elim === 'renal' || __elim === 'both') {
-    if (__rf === 'mild') __tips.push('肾功能轻度下降：本品主要经肾排泄，通常无需调整或仅小幅减量，注意监测尿量与电解质。');
-    else if (__rf === 'moderate') __tips.push('肾功能中度下降：本品主要经肾排泄，建议维持量减少约 25–50% 或延长给药间隔。');
-    else if (__rf === 'severe') __tips.push('肾功能重度下降：本品主要经肾排泄，建议显著减量（常见为常规量 25–50%）或延长间隔，必要时换药。');
+    if (__rf === 'mild') __tips.push(en?'Mild renal impairment: mainly renally excreted; usually no adjustment or only a small reduction; monitor urine output and electrolytes.':'肾功能轻度下降：本品主要经肾排泄，通常无需调整或仅小幅减量，注意监测尿量与电解质。');
+    else if (__rf === 'moderate') __tips.push(en?'Moderate renal impairment: mainly renally excreted; reduce maintenance by about 25–50% or extend the dosing interval.':'肾功能中度下降：本品主要经肾排泄，建议维持量减少约 25–50% 或延长给药间隔。');
+    else if (__rf === 'severe') __tips.push(en?'Severe renal impairment: mainly renally excreted; reduce markedly (often 25–50% of usual) or extend interval; switch drugs if needed.':'肾功能重度下降：本品主要经肾排泄，建议显著减量（常见为常规量 25–50%）或延长间隔，必要时换药。');
   }
   if (__elim === 'hepatic' || __elim === 'both') {
-    if (__hf === 'a') __tips.push('肝功能 A 级：肝代谢药物，一般无需调整，监测肝功能。');
-    else if (__hf === 'b') __tips.push('肝功能 B 级：肝代谢药物，建议减少约 25–50% 或延长间隔，避免与其他肝毒性药物叠加。');
-    else if (__hf === 'c') __tips.push('肝功能 C 级：肝代谢药物，建议显著减量（≤常规量 50%）或避免使用，须专科核定。');
+    if (__hf === 'a') __tips.push(en?'Hepatic class A: hepatically metabolized; usually no adjustment; monitor liver function.':'肝功能 A 级：肝代谢药物，一般无需调整，监测肝功能。');
+    else if (__hf === 'b') __tips.push(en?'Hepatic class B: hepatically metabolized; reduce by about 25–50% or extend interval; avoid stacking with other hepatotoxic drugs.':'肝功能 B 级：肝代谢药物，建议减少约 25–50% 或延长间隔，避免与其他肝毒性药物叠加。');
+    else if (__hf === 'c') __tips.push(en?'Hepatic class C: hepatically metabolized; reduce markedly (≤50% of usual) or avoid use; specialist review required.':'肝功能 C 级：肝代谢药物，建议显著减量（≤常规量 50%）或避免使用，须专科核定。');
   }
   if (!__tips.length) {
-    if (__elim === 'none') __tips.push('本品几乎不经肝、肾清除（局部/肠道作用），肝肾功能不全对剂量影响小。');
-    else if (__rf === 'normal' && __hf === 'normal') __tips.push('肝肾功能均正常，无需因脏器功能调整剂量。');
-    else __tips.push('本品主要清除途径与当前受损脏器不一致，脏器功能不全对该药剂量影响较小。');
+    if (__elim === 'none') __tips.push(en?'Almost no hepatic/renal clearance (local/intestinal action); organ impairment has little effect on dose.':'本品几乎不经肝、肾清除（局部/肠道作用），肝肾功能不全对剂量影响小。');
+    else if (__rf === 'normal' && __hf === 'normal') __tips.push(en?'Hepatic and renal function are normal; no dose adjustment needed.':'肝肾功能均正常，无需因脏器功能调整剂量。');
+    else __tips.push(en?'The main elimination route does not match the impaired organ; organ impairment has little effect on this drug dose.':'本品主要清除途径与当前受损脏器不一致，脏器功能不全对该药剂量影响较小。');
   }
-  html += '<div class="tip-box tip-warn" style="margin-top:10px;"><strong>⚠️ 肝肾功能减量提示</strong><br>';
-  html += '主要清除途径：' + ({renal:'肾脏',hepatic:'肝脏',both:'肝+肾',none:'局部/肠道'}[__elim] || '未标注') + '<br>';
+  html += '<div class="tip-box tip-warn" style="margin-top:10px;"><strong>⚠️ '+(en?'Hepatic/renal dose-reduction note':'肝肾功能减量提示')+'</strong><br>';
+  html += (en?'Main elimination route: ':'主要清除途径：') + ({renal:(en?'Kidney':'肾脏'),hepatic:(en?'Liver':'肝脏'),both:(en?'Liver+kidney':'肝+肾'),none:(en?'Local/intestinal':'局部/肠道')}[__elim] || (en?'Not specified':'未标注')) + '<br>';
   html += __tips.join('<br>');
-  html += '<br><span style="font-size:12px;">以上为通用原则，具体剂量以药品说明书与临床药师/医师核定为准。</span></div>';
+  html += '<br><span style="font-size:12px;">'+(en?'The above are general principles; follow the drug label and confirm with a clinical pharmacist/physician.':'以上为通用原则，具体剂量以药品说明书与临床药师/医师核定为准。')+'</span></div>';
 
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
 }

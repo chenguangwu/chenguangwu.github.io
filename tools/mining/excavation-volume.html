@@ -253,10 +253,10 @@
 </div>
 <script>
 const SHAPES = {
-  box: { n: '长方体基坑', d: '建筑基坑' },
-  trapezoid: { n: '梯形路堑', d: '道路工程' },
-  circular: { n: '圆形矿坑', d: '圆柱/圆台' },
-  pool: { n: '泳池/水池', d: '梯形截面' },
+  box: { n: '长方体基坑', d: '建筑基坑', en: 'Rectangular pit', den: 'Building pit' },
+  trapezoid: { n: '梯形路堑', d: '道路工程', en: 'Trapezoid cutting', den: 'Roadwork' },
+  circular: { n: '圆形矿坑', d: '圆柱/圆台', en: 'Circular pit', den: 'Cylinder/frustum' },
+  pool: { n: '泳池/水池', d: '梯形截面', en: 'Pool/water tank', den: 'Trapezoid section' },
 };
 let cur = 'box';
 
@@ -298,9 +298,10 @@ function renderParams() {
 }
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const swellRaw = parseFloat(document.getElementById('swell').value);
   const swell = isNaN(swellRaw) ? 1.3 : swellRaw; /* 仅空串/NaN 回退；0 原样进算后由下方校验拦截 */
-  if (!(swell >= 1)) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 松散系数须不小于 1</p>'; ToolBox.showToast('松散系数须不小于 1（原状土开挖后体积只增不减）','error'); return; } // EXCCLR
+  if (!(swell >= 1)) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Swell factor must be ≥ 1':'⚠ 松散系数须不小于 1')+'</p>'; ToolBox.showToast(en?'Swell factor must be ≥ 1 (bank soil only expands after excavation)':'松散系数须不小于 1（原状土开挖后体积只增不减）','error'); return; } // EXCCLR
   const price = +document.getElementById('price').value || 0;
   let volume = 0;
   let formula = '', note = '';
@@ -309,7 +310,7 @@ function calc() {
     const L = +document.getElementById('L').value || 0;
     const W = +document.getElementById('W').value || 0;
     const D = +document.getElementById('D').value || 0;
-    if (L<=0||W<=0||D<=0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的长、宽、深</p>'; ToolBox.showToast(i18nText(),'error'); return; } // EXCCLR
+    if (L<=0||W<=0||D<=0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter length, width and depth greater than 0':'⚠ 请填写大于 0 的长、宽、深')+'</p>'; ToolBox.showToast(i18nText(),'error'); return; } // EXCCLR
     volume = L * W * D;
     formula = `${L} × ${W} × ${D}`;
   } else if (cur === 'trapezoid') {
@@ -318,14 +319,14 @@ function calc() {
     const D = +document.getElementById('D').value || 0;
     const L = +document.getElementById('L').value || 0;
     const slope = +document.getElementById('slope').value || 0;
-    if (W1<=0||W2<=0||D<=0||L<=0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写大于 0 的上下口宽、深与长</p>'; ToolBox.showToast(i18nText(),'error'); return; } // EXCCLR
-    if (W1<W2) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 上口宽不能小于底宽</p>'; ToolBox.showToast('上口宽不能小于底宽，请核对输入','error'); return; } // EXCCLR
+    if (W1<=0||W2<=0||D<=0||L<=0) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Enter top/bottom width, depth and length greater than 0':'⚠ 请填写大于 0 的上下口宽、深与长')+'</p>'; ToolBox.showToast(i18nText(),'error'); return; } // EXCCLR
+    if (W1<W2) { document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en?'⚠ Top width cannot be smaller than bottom width':'⚠ 上口宽不能小于底宽')+'</p>'; ToolBox.showToast(en?'Top width cannot be smaller than bottom width; please check the input':'上口宽不能小于底宽，请核对输入','error'); return; } // EXCCLR
     volume = (W1 + W2) / 2 * D * L;
     const W1Design = W2 + 2 * D * slope;
-    formula = `梯形截面 × 长度`;
+    formula = en ? 'Trapezoid section × length' : `梯形截面 × 长度`;
     note = Math.abs(W1 - W1Design) > 0.05
-      ? `按上口宽 ${W1} m 计算；按 1:${slope} 边坡反推为 ${W1Design.toFixed(2)} m，与实际输入不一致，请核对`
-      : `上口宽与 1:${slope} 边坡反推值 ${W1Design.toFixed(2)} m 一致`;
+      ? (en ? `Calculated with top width ${W1} m; back-calculated from 1:${slope} slope it is ${W1Design.toFixed(2)} m, which does not match the input — please check.` : `按上口宽 ${W1} m 计算；按 1:${slope} 边坡反推为 ${W1Design.toFixed(2)} m，与实际输入不一致，请核对`)
+      : (en ? `Top width matches the 1:${slope} slope back-calculated value ${W1Design.toFixed(2)} m.` : `上口宽与 1:${slope} 边坡反推值 ${W1Design.toFixed(2)} m 一致`);
   } else if (cur === 'circular') {
     const D1 = +document.getElementById('D1').value || 0;
     const D2raw = document.getElementById('D2').value.trim();
@@ -334,7 +335,7 @@ function calc() {
     if (D1<=0||H<=0||D2raw===''||!Number.isFinite(D2)||D2<0) { ToolBox.showToast(i18nText(),'error'); return; }
     const R1 = D1/2, R2 = D2/2;
     volume = (Math.PI * H / 3) * (R1*R1 + R1*R2 + R2*R2);
-    formula = D2 === 0 ? '圆锥体积公式' : D1 === D2 ? '圆柱体积公式' : '圆台体积公式';
+    formula = en ? (D2 === 0 ? 'Cone volume formula' : D1 === D2 ? 'Cylinder volume formula' : 'Frustum volume formula') : (D2 === 0 ? '圆锥体积公式' : D1 === D2 ? '圆柱体积公式' : '圆台体积公式');
   } else if (cur === 'pool') {
     const L = +document.getElementById('L').value || 0;
     const W = +document.getElementById('W').value || 0;
@@ -343,7 +344,7 @@ function calc() {
     // 简化: 考虑边坡 0.3 倍深度
     const V = (L + 0.6*D) * (W + 0.6*D) * D;
     volume = V;
-    formula = `泳池近似 (含边坡)`;
+    formula = en ? 'Pool approximation (with slope)' : `泳池近似 (含边坡)`;
   }
 
   const looseVolume = volume * swell;
@@ -352,26 +353,26 @@ function calc() {
   const truckLoads = Math.ceil(looseVolume / 20);
 
   const __g6=`
-    <h3 style="text-align:center;margin-bottom:12px;">📐 挖方量报告</h3>
-    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${SHAPES[cur].n} · ${formula}${note?'<br>'+note:''}</p>
+    <h3 style="text-align:center;margin-bottom:12px;">${en?'📐 Excavation Report':'📐 挖方量报告'}</h3>
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-bottom:16px;">${en?SHAPES[cur].en:SHAPES[cur].n} · ${formula}${note?'<br>'+note:''}</p>
 
     <div class="result-block">
-      <div class="result-label">原状挖方量</div>
+      <div class="result-label">${en?'Bank volume':'原状挖方量'}</div>
       <div class="result-value">${volume.toFixed(1)} m³</div>
     </div>
     <div class="result-block">
-      <div class="result-label">松方量 (×${swell})</div>
+      <div class="result-label">${en?'Loose volume':'松方量'} (×${swell})</div>
       <div class="result-value">${looseVolume.toFixed(1)} m³</div>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">运输/堆放体积</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'Haulage / stockpile volume':'运输/堆放体积'}</p>
     </div>
     <div class="result-block">
-      <div class="result-label">运输车次 (20m³/车)</div>
-      <div class="result-value">${truckLoads} 车</div>
+      <div class="result-label">${en?'Truck loads (20 m³/load)':'运输车次 (20m³/车)'}</div>
+      <div class="result-value">${truckLoads}${en?' loads':' 车'}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">总造价</div>
+      <div class="result-label">${en?'Total cost':'总造价'}</div>
       <div class="result-value" style="color:var(--primary);">¥${totalCost.toLocaleString()}</div>
-      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">单价 ¥${price}/m³</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${en?'Unit price':'单价'} ¥${price}/m³</p>
     </div>
   `;document.getElementById('result').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }

@@ -267,7 +267,9 @@ var MAT_SPEED={
   stainless:{hss:[15,25],carbide:[70,120]}
 };
 var MAT_NAME={carbon:'碳钢',alloy:'合金钢',castIron:'铸铁',aluminum:'铝合金',stainless:'不锈钢'};
+var MAT_NAME_EN={carbon:'Carbon steel',alloy:'Alloy steel',castIron:'Cast iron',aluminum:'Aluminum',stainless:'Stainless steel'};
 var TOOL_NAME={hss:'高速钢',carbide:'硬质合金'};
+var TOOL_NAME_EN={hss:'HSS',carbide:'Carbide'};
 var FEED_PER_TOOTH={carbon:[0.05,0.15],alloy:[0.04,0.12],castIron:[0.06,0.18],aluminum:[0.08,0.2],stainless:[0.04,0.1]};
 function onProcessChange(){
   var p=document.getElementById('process').value;
@@ -277,6 +279,7 @@ function onProcessChange(){
 }
 function onMatChange(){calc();}
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var proc=document.getElementById('process').value;
   var wMat=document.getElementById('workMat').value;
   var tMat=document.getElementById('toolMat').value;
@@ -290,17 +293,19 @@ function calc(){
     n=parseFloat(document.getElementById('millN').value);
   }
   if([D,n].some(function(v){return isNaN(v);})||D<=0||n<=0){
-    out.innerHTML='<p style="color:var(--danger)">请输入有效参数</p>';return;
+    out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter valid parameters':'请输入有效参数')+'</p>';return;
   }
   var v=Math.PI*D*n/1000;
   var speedRange=MAT_SPEED[wMat][tMat];
   var ok=v>=speedRange[0]&&v<=speedRange[1];
-  var html='<div class="big-result">切削速度 v = '+v.toFixed(2)+' m/min</div>';
+  var matName=en?MAT_NAME_EN[wMat]:MAT_NAME[wMat];
+  var toolName=en?TOOL_NAME_EN[tMat]:TOOL_NAME[tMat];
+  var html='<div class="big-result">'+(en?'Cutting speed v = ':'切削速度 v = ')+v.toFixed(2)+' m/min</div>';
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+D+'</div><div class="lbl">'+(proc==='turn'?'工件直径':'铣刀直径')+' (mm)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+n.toFixed(0)+'</div><div class="lbl">主轴转速 (rpm)</div></div>';
-  html+='<div class="stat-card"><div class="val">'+v.toFixed(2)+'</div><div class="lbl">切削速度 (m/min)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="color:'+(ok?'var(--success)':'var(--warning)')+';">'+(ok?'合理':'需调整')+'</div><div class="lbl">'+MAT_NAME[wMat]+'+'+TOOL_NAME[tMat]+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+D+'</div><div class="lbl">'+(proc==='turn'?(en?'Workpiece diameter':'工件直径'):(en?'Mill cutter diameter':'铣刀直径'))+' (mm)</div></div>';
+  html+='<div class="stat-card"><div class="val">'+n.toFixed(0)+'</div><div class="lbl">'+(en?'Spindle speed (rpm)':'主轴转速 (rpm)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+v.toFixed(2)+'</div><div class="lbl">'+(en?'Cutting speed (m/min)':'切削速度 (m/min)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+(ok?'var(--success)':'var(--warning)')+';">'+(ok?(en?'Reasonable':'合理'):(en?'Adjust needed':'需调整'))+'</div><div class="lbl">'+matName+'+'+toolName+'</div></div>';
   html+='</div>';
   if(proc==='mill'){
     var Z=parseInt(document.getElementById('teeth').value);
@@ -308,27 +313,28 @@ function calc(){
     var fzM=(fzRange[0]+fzRange[1])/2;
     var vf=fzM*Z*n;
     html+='<div class="stat-grid" style="margin-top:8px;">';
-    html+='<div class="stat-card"><div class="val">'+Z+'</div><div class="lbl">铣刀齿数 Z</div></div>';
-    html+='<div class="stat-card"><div class="val">'+fzM.toFixed(3)+'</div><div class="lbl">每齿进给 fz (mm/tooth)</div></div>';
-    html+='<div class="stat-card"><div class="val">'+vf.toFixed(0)+'</div><div class="lbl">进给速度 vf (mm/min)</div></div>';
+    html+='<div class="stat-card"><div class="val">'+Z+'</div><div class="lbl">'+(en?'Cutter teeth Z':'铣刀齿数 Z')+'</div></div>';
+    html+='<div class="stat-card"><div class="val">'+fzM.toFixed(3)+'</div><div class="lbl">'+(en?'Feed per tooth fz (mm/tooth)':'每齿进给 fz (mm/tooth)')+'</div></div>';
+    html+='<div class="stat-card"><div class="val">'+vf.toFixed(0)+'</div><div class="lbl">'+(en?'Feed speed vf (mm/min)':'进给速度 vf (mm/min)')+'</div></div>';
     html+='</div>';
   }
-  html+='<h3 style="margin-top:14px;">分步计算</h3>';
-  html+='<div class="step-line"><strong>步骤1</strong>　材料：'+MAT_NAME[wMat]+' + '+TOOL_NAME[tMat]+'，推荐切削速度范围 '+speedRange[0]+'~'+speedRange[1]+' m/min</div>';
-  html+='<div class="step-line"><strong>步骤2</strong>　切削速度 v = π·D·n/1000 = π×'+D+'×'+n+'/1000 = '+v.toFixed(3)+' m/min</div>';
+  html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
+  html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　'+(en?'Material: ':'材料：')+matName+' + '+toolName+(en?', recommended cutting speed range ':'，推荐切削速度范围 ')+speedRange[0]+'~'+speedRange[1]+' m/min</div>';
+  html+='<div class="step-line"><strong>'+(en?'Step 2':'步骤2')+'</strong>　'+(en?'Cutting speed v = π·D·n/1000 = ':'切削速度 v = π·D·n/1000 = ')+'π×'+D+'×'+n+'/1000 = '+v.toFixed(3)+' m/min</div>';
   if(proc==='mill'){
     var Z2=parseInt(document.getElementById('teeth').value);
     var fzR=FEED_PER_TOOTH[wMat];
     var fzM2=(fzR[0]+fzR[1])/2;
-    html+='<div class="step-line"><strong>步骤3</strong>　每齿进给 fz ≈ '+fzM2.toFixed(3)+' mm（'+MAT_NAME[wMat]+'推荐 '+fzR[0]+'~'+fzR[1]+'）</div>';
-    html+='<div class="step-line"><strong>步骤4</strong>　进给速度 vf = fz·Z·n = '+fzM2.toFixed(3)+'×'+Z2+'×'+n+' = '+(fzM2*Z2*n).toFixed(1)+' mm/min</div>';
+    html+='<div class="step-line"><strong>'+(en?'Step 3':'步骤3')+'</strong>　'+(en?'Feed per tooth fz ≈ ':'每齿进给 fz ≈ ')+fzM2.toFixed(3)+' mm（'+matName+(en?' recommended ':'推荐 ')+fzR[0]+'~'+fzR[1]+'）</div>';
+    html+='<div class="step-line"><strong>'+(en?'Step 4':'步骤4')+'</strong>　'+(en?'Feed speed vf = fz·Z·n = ':'进给速度 vf = fz·Z·n = ')+fzM2.toFixed(3)+'×'+Z2+'×'+n+' = '+(fzM2*Z2*n).toFixed(1)+' mm/min</div>';
   }
-  if(ok) html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>结论</strong>　切削速度 '+v.toFixed(1)+' m/min 在推荐范围内，参数合理。</div>';
-  else if(v<speedRange[0]) html+='<div class="step-line" style="border-color:var(--warning);background:rgba(245,158,11,0.08);"><strong>提示</strong>　切削速度偏低（<'+speedRange[0]+'），可提高转速至 '+Math.ceil(speedRange[0]*1000/(Math.PI*D))+' rpm 以提升效率。</div>';
-  else html+='<div class="step-line" style="border-color:var(--danger);background:rgba(239,68,68,0.08);"><strong>提示</strong>　切削速度偏高（>'+speedRange[1]+'），建议降低转速至 '+Math.floor(speedRange[1]*1000/(Math.PI*D))+' rpm 以保护刀具。</div>';
+  if(ok) html+='<div class="step-line" style="border-color:var(--success);background:rgba(16,185,129,0.08);"><strong>'+(en?'Conclusion':'结论')+'</strong>　'+(en?'Cutting speed ':'切削速度 ')+v.toFixed(1)+' m/min '+(en?'is within the recommended range; parameters OK.':'在推荐范围内，参数合理。')+'</div>';
+  else if(v<speedRange[0]) html+='<div class="step-line" style="border-color:var(--warning);background:rgba(245,158,11,0.08);"><strong>'+(en?'Note':'提示')+'</strong>　'+(en?'Cutting speed is low (<':'切削速度偏低（<')+speedRange[0]+(en?'); raise speed to ':'），可提高转速至 ')+Math.ceil(speedRange[0]*1000/(Math.PI*D))+' rpm '+(en?'for better efficiency.':'以提升效率。')+'</div>';
+  else html+='<div class="step-line" style="border-color:var(--danger);background:rgba(239,68,68,0.08);"><strong>'+(en?'Note':'提示')+'</strong>　'+(en?'Cutting speed is high (>':'切削速度偏高（>')+speedRange[1]+(en?'); reduce speed to ':'），建议降低转速至 ')+Math.floor(speedRange[1]*1000/(Math.PI*D))+' rpm '+(en?'to protect the tool.':'以保护刀具。')+'</div>';
   const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function calcRpm(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var proc=document.getElementById('process').value;
   var wMat=document.getElementById('workMat').value;
   var tMat=document.getElementById('toolMat').value;
@@ -338,20 +344,22 @@ function calcRpm(){
   var nRec=Math.round(vMid*1000/(Math.PI*D));
   if(proc==='turn') document.getElementById('rpm').value=nRec;
   else document.getElementById('millN').value=nRec;
-  ToolBox.showToast(i18nText('toast.saved', '推荐转速 '+nRec+' rpm（v='+vMid+' m/min）'));
+  ToolBox.showToast(i18nText('toast.saved', en?'Recommended speed '+nRec+' rpm (v='+vMid+' m/min)':'推荐转速 '+nRec+' rpm（v='+vMid+' m/min）'));
   calc();
 }
 function buildRef(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var html='';
   Object.keys(MAT_SPEED).forEach(function(k){
     var r=MAT_SPEED[k];
-    html+='<div class="mat-card"><div class="mat-name">'+MAT_NAME[k]+'</div><div class="mat-meta">高速钢 '+r.hss[0]+'~'+r.hss[1]+' m/min　|　硬质合金 '+r.carbide[0]+'~'+r.carbide[1]+' m/min</div></div>';
+    html+='<div class="mat-card"><div class="mat-name">'+(en?MAT_NAME_EN[k]:MAT_NAME[k])+'</div><div class="mat-meta">'+(en?TOOL_NAME_EN.hss:TOOL_NAME.hss)+' '+r.hss[0]+'~'+r.hss[1]+' m/min　|　'+(en?TOOL_NAME_EN.carbide:TOOL_NAME.carbide)+' '+r.carbide[0]+'~'+r.carbide[1]+' m/min</div></div>';
   });
   const __g3=html;document.getElementById('refList').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var r=document.querySelector('#result .big-result');
-  ToolBox.copyText(r?r.textContent:'切削速度计算结果', i18nText());
+  ToolBox.copyText(r?r.textContent:(en?'Cutting speed calculation result':'切削速度计算结果'), i18nText());
 }
 buildRef();
 calc();

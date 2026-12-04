@@ -315,8 +315,11 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='「%s」须填写为大于 0 的有限数值，缺失/零/负值不足以判读。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var en=false;
+  try{ en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+  if(!en){ try{ en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
+  var __TPL=en?'「%s」must be a finite number > 0; missing/zero/negative values cannot be interpreted.':'「%s」须填写为大于 0 的有限数值，缺失/零/负值不足以判读。';
+  var __TPL2=en?"<p style=\"color:var(--danger)\">⚠ 「%s」is the denominator and cannot be 0.</p>":"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['dsc', 'dcc', 'dnm', 'ssc', 'scc', 'snm'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -358,7 +361,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return en?"<p style=\"color:var(--danger)\">⚠ Inputs cannot all be 0: at least one non-zero value is required for a meaningful calculation.</p>":"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -369,7 +372,10 @@ function __tbInputGuardCore(_ids,_labels){
 
 
 function calc(){
-    var __ig=__tbInputGuard(['dsc', 'dcc', 'dnm', 'ssc', 'scc', 'snm'],["dRVVT 筛查(秒)", "dRVVT 确认(秒)", "正常对照均值(秒)", "SCT 筛查(秒)", "SCT 确认(秒)", "SCT 对照均值(秒)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  var en=false;
+  try{ en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){}
+  if(!en){ try{ en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){} }
+    var __ig=__tbInputGuard(['dsc', 'dcc', 'dnm', 'ssc', 'scc', 'snm'],en?["dRVVT screen (s)", "dRVVT confirm (s)", "Normal control mean (s)", "SCT screen (s)", "SCT confirm (s)", "SCT control mean (s)"]:["dRVVT 筛查(秒)", "dRVVT 确认(秒)", "正常对照均值(秒)", "SCT 筛查(秒)", "SCT 确认(秒)", "SCT 对照均值(秒)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 var dsc=parseFloat(document.getElementById('dsc').value);
   var dcc=parseFloat(document.getElementById('dcc').value);
   var dnm=parseFloat(document.getElementById('dnm').value);
@@ -399,10 +405,10 @@ var dsc=parseFloat(document.getElementById('dsc').value);
 
   // 判读
   function interpret(nr){
-    if(nr<1.2)return {text:'阴性',color:'#065F46',level:0};
-    else if(nr<1.5)return {text:'弱阳性',color:'#92400E',level:1};
-    else if(nr<2.0)return {text:'中阳性',color:'#F97316',level:2};
-    else return {text:'强阳性',color:'#B91C1C',level:3};
+    if(nr<1.2)return {text:en?'Negative':'阴性',color:'#065F46',level:0};
+    else if(nr<1.5)return {text:en?'Weakly positive':'弱阳性',color:'#92400E',level:1};
+    else if(nr<2.0)return {text:en?'Moderately positive':'中阳性',color:'#F97316',level:2};
+    else return {text:en?'Strongly positive':'强阳性',color:'#B91C1C',level:3};
   }
 
   var dResult=interpret(dNR);
@@ -411,7 +417,7 @@ var dsc=parseFloat(document.getElementById('dsc').value);
   // LA总体判读
   var laPositive=dResult.level>0||sResult.level>0;
   var laLevel=Math.max(dResult.level,sResult.level);
-  var laText=['阴性','弱阳性','中阳性','强阳性'][laLevel];
+  var laText=[en?'Negative':'阴性',en?'Weakly positive':'弱阳性',en?'Moderately positive':'中阳性',en?'Strongly positive':'强阳性'][laLevel];
   var laLevelColor=['#065F46','#92400E','#F97316','#B91C1C'];
   var laColor=laLevelColor[laLevel];
 
@@ -420,61 +426,61 @@ var dsc=parseFloat(document.getElementById('dsc').value);
   var labCriteria=laPositive||acl||ab2gpi;
   var apsDiagnosis;
   if(clinicalCriteria&&labCriteria){
-    apsDiagnosis={text:'符合APS分类标准',color:'#B91C1C',note:'满足临床+实验室标准。需注意实验室结果需间隔12周复查确认持续性阳性方可确诊。'};
+    apsDiagnosis={text:en?'Meets APS classification criteria':'符合APS分类标准',color:'#B91C1C',note:en?'Both clinical and laboratory criteria are met. Note: laboratory results must be rechecked after 12 weeks to confirm persistent positivity before diagnosis.':'满足临床+实验室标准。需注意实验室结果需间隔12周复查确认持续性阳性方可确诊。'};
   }else if(clinicalCriteria&&!labCriteria){
-    apsDiagnosis={text:'有临床表现，需复查抗体',color:'#92400E',note:'有血栓/妊娠并发症临床标准，但当前抗体结果不足以确诊。需间隔12周复查抗磷脂抗体。'};
+    apsDiagnosis={text:en?'Clinical features present; repeat antibodies':'有临床表现，需复查抗体',color:'#92400E',note:en?'Clinical criteria (thrombosis/pregnancy morbidity) are present, but current antibody results are insufficient for diagnosis. Retest antiphospholipid antibodies after 12 weeks.':'有血栓/妊娠并发症临床标准，但当前抗体结果不足以确诊。需间隔12周复查抗磷脂抗体。'};
   }else if(!clinicalCriteria&&labCriteria){
-    apsDiagnosis={text:'抗磷脂抗体阳性(aPL携带者)',color:'#1D4ED8',note:'抗体阳性但无临床表现。低风险aPL携带者通常不需抗凝，但需评估血栓风险因素。'};
+    apsDiagnosis={text:en?'Antiphospholipid antibody positive (aPL carrier)':'抗磷脂抗体阳性(aPL携带者)',color:'#1D4ED8',note:en?'Antibody positive but no clinical manifestations. Low-risk aPL carriers usually do not need anticoagulation, but thrombotic risk factors should be assessed.':'抗体阳性但无临床表现。低风险aPL携带者通常不需抗凝，但需评估血栓风险因素。'};
   }else{
-    apsDiagnosis={text:'不符合APS',color:'#065F46',note:'临床和实验室标准均未满足。'};
+    apsDiagnosis={text:en?'Does not meet APS':'不符合APS',color:'#065F46',note:en?'Neither clinical nor laboratory criteria are met.':'临床和实验室标准均未满足。'};
   }
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="color:'+laColor+';font-size:16px;">'+laText+'</div><div class="lbl">LA总体判读</div></div>';
+  html+='<div class="stat-card"><div class="val" style="color:'+laColor+';font-size:16px;">'+laText+'</div><div class="lbl">'+(en?'Overall LA interpretation':'LA总体判读')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+dResult.color+';">'+dNR+'</div><div class="lbl">dRVVT NR</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+sResult.color+';">'+sNR+'</div><div class="lbl">SCT NR</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>dRVVT 结果</h4><ul>';
-  html+='<li>筛查比值 = '+dsc+' / '+dnm+' = '+Math.round(dScreen*100)/100+'</li>';
-  html+='<li>确认比值 = '+dcc+' / '+dnm+' = '+Math.round(dConfirm*100)/100+'</li>';
-  html+='<li><strong>标准化比值(NR) = '+Math.round(dScreen*100)/100+' / '+Math.round(dConfirm*100)/100+' = '+dNR+'</strong></li>';
-  html+='<li>判读：<strong style="color:'+dResult.color+';">'+dResult.text+'</strong></li>';
+  html+='<div class="ref-card"><h4>'+(en?'dRVVT result':'dRVVT 结果')+'</h4><ul>';
+  html+='<li>'+(en?'Screen ratio = ':'筛查比值 = ')+dsc+' / '+dnm+' = '+Math.round(dScreen*100)/100+'</li>';
+  html+='<li>'+(en?'Confirm ratio = ':'确认比值 = ')+dcc+' / '+dnm+' = '+Math.round(dConfirm*100)/100+'</li>';
+  html+='<li><strong>'+(en?'Normalized ratio (NR) = ':'标准化比值(NR) = ')+Math.round(dScreen*100)/100+' / '+Math.round(dConfirm*100)/100+' = '+dNR+'</strong></li>';
+  html+='<li>'+(en?'Interpretation: ':'判读：')+'<strong style="color:'+dResult.color+';">'+dResult.text+'</strong></li>';
   html+='</ul></div>';
 
-  html+='<div class="ref-card"><h4>SCT 结果</h4><ul>';
-  html+='<li>筛查比值 = '+ssc+' / '+snm+' = '+Math.round(sScreen*100)/100+'</li>';
-  html+='<li>确认比值 = '+scc+' / '+snm+' = '+Math.round(sConfirm*100)/100+'</li>';
-  html+='<li><strong>标准化比值(NR) = '+Math.round(sScreen*100)/100+' / '+Math.round(sConfirm*100)/100+' = '+sNR+'</strong></li>';
-  html+='<li>判读：<strong style="color:'+sResult.color+';">'+sResult.text+'</strong></li>';
+  html+='<div class="ref-card"><h4>'+(en?'SCT result':'SCT 结果')+'</h4><ul>';
+  html+='<li>'+(en?'Screen ratio = ':'筛查比值 = ')+ssc+' / '+snm+' = '+Math.round(sScreen*100)/100+'</li>';
+  html+='<li>'+(en?'Confirm ratio = ':'确认比值 = ')+scc+' / '+snm+' = '+Math.round(sConfirm*100)/100+'</li>';
+  html+='<li><strong>'+(en?'Normalized ratio (NR) = ':'标准化比值(NR) = ')+Math.round(sScreen*100)/100+' / '+Math.round(sConfirm*100)/100+' = '+sNR+'</strong></li>';
+  html+='<li>'+(en?'Interpretation: ':'判读：')+'<strong style="color:'+sResult.color+';">'+sResult.text+'</strong></li>';
   html+='</ul></div>';
 
   // 抗磷脂抗体谱
-  html+='<div class="ref-card"><h4>抗磷脂抗体谱</h4><ul>';
-  html+='<li>LA(dRVVT/SCT)：'+laText+'</li>';
-  html+='<li>抗心磷脂抗体(aCL)：'+(acl?'阳性':'阴性/未测')+'</li>';
-  html+='<li>抗β2-GPI抗体：'+(ab2gpi?'阳性':'阴性/未测')+'</li>';
-  html+='<li>三重阳性(LA+aCL+β2GPI)：'+(laPositive&&acl&&ab2gpi?'<strong style="color:var(--danger);">是(血栓风险极高)</strong>':'否')+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Antiphospholipid antibody profile':'抗磷脂抗体谱')+'</h4><ul>';
+  html+='<li>'+(en?'LA (dRVVT/SCT): ':'LA(dRVVT/SCT)：')+laText+'</li>';
+  html+='<li>'+(en?'Anti-cardiolipin (aCL): ':'抗心磷脂抗体(aCL)：')+(acl?(en?'Positive':'阳性'):(en?'Negative/not tested':'阴性/未测'))+'</li>';
+  html+='<li>'+(en?'Anti-β2-GPI antibody: ':'抗β2-GPI抗体：')+(ab2gpi?(en?'Positive':'阳性'):(en?'Negative/not tested':'阴性/未测'))+'</li>';
+  html+='<li>'+(en?'Triple positive (LA+aCL+β2GPI): ':'三重阳性(LA+aCL+β2GPI)：')+(laPositive&&acl&&ab2gpi?'<strong style="color:var(--danger);">'+(en?'Yes (very high thrombotic risk)':'是(血栓风险极高)')+'</strong>':(en?'No':'否'))+'</li>';
   html+='</ul></div>';
 
   html+='<div class="tip-box" style="border-color:'+apsDiagnosis.color+';color:'+apsDiagnosis.color+';background:'+apsDiagnosis.color+'1a;"><strong>'+apsDiagnosis.text+'</strong><br>'+apsDiagnosis.note+'</div>';
 
   // 治疗建议
   if(laPositive&&(vte||arte)){
-    var advice='血栓型APS治疗建议：\n';
-    if(vte){advice+='• 静脉血栓：长期华法林抗凝(INR 2.0-3.0)或DOACs(利伐沙班/阿哌沙班)\n';}
-    if(arte){advice+='• 动脉血栓：华法林(INR 2.0-3.0或3.0-4.0)，避免单用抗血小板\n';}
-    advice+='• 三重阳性者血栓复发风险极高，强烈推荐长期/终身抗凝\n';
-    advice+='• 避免使用激素类避孕药，控制其他血管危险因素(血压/血脂/血糖)';
-    html+='<div class="tip-box tip-error"><strong>治疗建议</strong><br>'+advice.replace(/\n/g,'<br>')+'</div>';
+    var advice=en?'Thrombotic APS treatment:\n':'血栓型APS治疗建议：\n';
+    if(vte){advice+=en?'• Venous thrombosis: long-term warfarin (INR 2.0-3.0) or DOACs (rivaroxaban/apixaban)\n':'• 静脉血栓：长期华法林抗凝(INR 2.0-3.0)或DOACs(利伐沙班/阿哌沙班)\n';}
+    if(arte){advice+=en?'• Arterial thrombosis: warfarin (INR 2.0-3.0 or 3.0-4.0); avoid antiplatelet monotherapy\n':'• 动脉血栓：华法林(INR 2.0-3.0或3.0-4.0)，避免单用抗血小板\n';}
+    advice+=en?'• Triple-positive patients carry very high recurrence risk; long-term/lifelong anticoagulation is strongly recommended\n':'• 三重阳性者血栓复发风险极高，强烈推荐长期/终身抗凝\n';
+    advice+=en?'• Avoid hormonal contraceptives; control other vascular risk factors (BP/lipids/glucose)':'• 避免使用激素类避孕药，控制其他血管危险因素(血压/血脂/血糖)';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Treatment advice':'治疗建议')+'</strong><br>'+advice.replace(/\n/g,'<br>')+'</div>';
   }
   if(laPositive&&(pregloss||preeclampsia)){
-    var pregAdvice='产科APS治疗建议：\n';
-    pregAdvice+='• 妊娠期：低分子肝素(LMWH)+小剂量阿司匹林(75-100mg/d)\n';
-    pregAdvice+='• 有血栓史者：全程LMWH治疗剂量，产后转为华法林\n';
-    pregAdvice+='• 产后：持续抗凝至少6周(静脉血栓高风险期)\n';
-    pregAdvice+='• 分娩前36小时将LMWH转为UFH，分娩前4-6h停用';
-    html+='<div class="tip-box tip-warn"><strong>产科管理</strong><br>'+pregAdvice.replace(/\n/g,'<br>')+'</div>';
+    var pregAdvice=en?'Obstetric APS treatment:\n':'产科APS治疗建议：\n';
+    pregAdvice+=en?'• Pregnancy: LMWH + low-dose aspirin (75-100 mg/d)\n':'• 妊娠期：低分子肝素(LMWH)+小剂量阿司匹林(75-100mg/d)\n';
+    pregAdvice+=en?'• Prior thrombosis: therapeutic-dose LMWH throughout pregnancy; switch to warfarin postpartum\n':'• 有血栓史者：全程LMWH治疗剂量，产后转为华法林\n';
+    pregAdvice+=en?'• Postpartum: continue anticoagulation for at least 6 weeks (high-risk period for venous thrombosis)\n':'• 产后：持续抗凝至少6周(静脉血栓高风险期)\n';
+    pregAdvice+=en?'• Switch LMWH to UFH 36 hours before delivery; stop 4-6 h before birth':'• 分娩前36小时将LMWH转为UFH，分娩前4-6h停用';
+    html+='<div class="tip-box tip-warn"><strong>'+(en?'Obstetric management':'产科管理')+'</strong><br>'+pregAdvice.replace(/\n/g,'<br>')+'</div>';
   }
 
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));

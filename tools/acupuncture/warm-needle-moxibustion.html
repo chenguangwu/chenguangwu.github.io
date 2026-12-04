@@ -258,6 +258,9 @@ var SPECS = [
 
 // 耐受系数为演示性经验取值，未引用特定临床标准；仅用于档位间相对比较。
 var TOL_FACTOR = {low:0.85, normal:1.0, high:1.1};
+var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})();
+var __SPEC_EN={small:'Small segment (1.5 cm)',medium:'Medium segment (2 cm)',large:'Large segment (2.5 cm)',cone:'Moxa wool ball (wrapped)'};
+var __LEVEL_EN={'参考温度偏低':'Reference temp low','参考温度中等':'Reference temp moderate','参考温度偏高':'Reference temp high','参考温度很高':'Reference temp very high'};
 var currentSpec = 'medium';
 
 function syncSpecFromInput(){
@@ -271,7 +274,7 @@ function syncSpecFromInput(){
 function renderSpecs(){
   var html = '';
   SPECS.forEach(function(s){
-    html += '<button type="button" class="spec-btn '+(s.key===currentSpec?'active':'')+'" onclick="selectSpec(\''+s.key+'\')">'+s.name+'</button>';
+    html += '<button type="button" class="spec-btn '+(s.key===currentSpec?'active':'')+'" onclick="selectSpec(\''+s.key+'\')">'+(__EN?__SPEC_EN[s.key]:s.name)+'</button>';
   });
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('specGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('specGrid').innerHTML=__h0;
 }
@@ -321,24 +324,29 @@ function simulate(){
   else if(peak < 80){ level='参考温度偏高'; color='#92400E'; }
   else { level='参考温度很高'; color='#B91C1C'; }
 
-  var html = '<p>艾段：<strong>'+spec.name+'</strong> ｜ 段数：'+numSeg+' ｜ 针长：'+needleLen+'寸 ｜ 环境：'+amb+'℃</p>';
+  var html = '<p>'+(__EN?'Moxa segment: ':'艾段：')+'<strong>'+(__EN?__SPEC_EN[spec.key]:spec.name)+'</strong> ｜ '+( __EN?'Segments: ':'段数：')+numSeg+' ｜ '+( __EN?'Needle length: ':'针长：')+needleLen+(__EN?' cun':'寸')+' ｜ '+( __EN?'Ambient: ':'环境：')+amb+'℃</p>';
   html += '<div style="text-align:center;padding:10px 0;">';
   html += '<div class="temp-big" style="color:'+color+';">'+peak+'</div>';
-  html += '<div style="font-size:13px;color:var(--text-muted);">℃ 针柄处演示参考温度（非皮温实测）</div>';
-  html += '<div style="margin-top:6px;"><span style="display:inline-block;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;background:'+hexToRgba(color,0.12)+';color:'+color+';">'+level+'</span></div>';
+  html += '<div style="font-size:13px;color:var(--text-muted);">'+(__EN?'℃ reference temp at needle handle (not measured skin temp)':'℃ 针柄处演示参考温度（非皮温实测）')+'</div>';
+  html += '<div style="margin-top:6px;"><span style="display:inline-block;padding:4px 12px;border-radius:14px;font-size:12px;font-weight:600;background:'+hexToRgba(color,0.12)+';color:'+color+';">'+(__EN?__LEVEL_EN[level]:level)+'</span></div>';
   html += '</div>';
 
   html += '<div class="stat-grid">';
-  html += '<div class="stat-card"><div class="val">'+spec.burnMin+'</div><div class="lbl">单段燃烧(分)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+totalMin+'</div><div class="lbl">总燃烧(分)</div></div>';
-  html += '<div class="stat-card"><div class="val">'+peak+'</div><div class="lbl">参考峰值℃</div></div>';
-  html += '<div class="stat-card"><div class="val">'+numSeg+'</div><div class="lbl">艾段数</div></div>';
+  html += '<div class="stat-card"><div class="val">'+spec.burnMin+'</div><div class="lbl">'+(__EN?'Burn per segment (min)':'单段燃烧(分)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+totalMin+'</div><div class="lbl">'+(__EN?'Total burn (min)':'总燃烧(分)')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+peak+'</div><div class="lbl">'+(__EN?'Reference peak ℃':'参考峰值℃')+'</div></div>';
+  html += '<div class="stat-card"><div class="val">'+numSeg+'</div><div class="lbl">'+(__EN?'Moxa segments':'艾段数')+'</div></div>';
   html += '</div>';
 
   html += '<div class="tip-box '+(peak>=80?'tip-warn':'tip-info')+'" style="margin-top:12px;">';
-  html += '<strong>模型口径与提示：</strong>'+getAdvice(peak, tol, numSeg);
-  html += '<br>· 参考峰值 ≈ 规格基准峰值 × 耐受系数(×'+tolF+') × 针长衰减系数('+lenFactor.toFixed(2)+')；系数为演示经验取值，未建模距皮高度、针径与散热，不等于穴位皮温。';
-  html += '<br>· 段数在本模型中只改变总燃烧时长，不改变参考峰值；临床防烫以患者温热不灼痛为度，觉灼热/灼痛即减段、加垫硬纸板隔护并专人看护。';
+  html += '<strong>'+(__EN?'Model basis and notes: ':'模型口径与提示：')+'</strong>'+getAdvice(peak, tol, numSeg);
+  if(__EN){
+    html += '<br>· Reference peak ≈ spec baseline peak × tolerance factor (×'+tolF+') × needle-length attenuation ('+lenFactor.toFixed(2)+'); factors are demonstrative empirical values; height above skin, needle gauge and heat dissipation are not modeled, so this is not the point skin temperature.';
+    html += '<br>· In this model the segment count only changes total burn time, not the reference peak; clinically, prevent burns by stopping when the patient feels warm without burning pain. If burning heat or pain occurs, reduce segments, add a cardboard spacer and keep a dedicated observer.';
+  }else{
+    html += '<br>· 参考峰值 ≈ 规格基准峰值 × 耐受系数(×'+tolF+') × 针长衰减系数('+lenFactor.toFixed(2)+')；系数为演示经验取值，未建模距皮高度、针径与散热，不等于穴位皮温。';
+    html += '<br>· 段数在本模型中只改变总燃烧时长，不改变参考峰值；临床防烫以患者温热不灼痛为度，觉灼热/灼痛即减段、加垫硬纸板隔护并专人看护。';
+  }
   html += '</div>';
 
   window.__wnLast={spec:spec,numSeg:numSeg,peak:peak,amb:amb,totalMin:totalMin};
@@ -347,6 +355,12 @@ function simulate(){
 }
 
 function getAdvice(peak, tol, numSeg){
+  if(__EN){
+    if(peak>=80) return 'Reference temp very high: this is a model estimate at the needle handle, not the skin temperature; clinical safety depends on the patient feeling warm without burning pain. If burning heat or pain occurs, reduce segments, add a spacer and keep a dedicated observer.';
+    if(peak>=65) return 'Reference temp high: ask about the patient\'s actual sensation; in this model segment count only changes total burn time, not the reference peak. To lower it, switch to a smaller spec or increase the spacing.';
+    if(peak>=50) return 'Reference temp moderate: the model does not judge the clinical comfort range; suitability depends on the patient\'s actual warmth sensation.';
+    return 'Reference temp low; to strengthen sensation, switch to a larger spec or add segments (segments only extend total burn time).';
+  }
   if(peak>=80) return '演示参考温度很高：该值为针柄处模型估算，不代表皮温；临床是否安全以患者温热不灼痛为准，若觉灼热/灼痛应减段、加隔物并专人看护。';
   if(peak>=65) return '演示参考温度偏高：注意询问患者实际感觉；本模型中段数只改变总燃烧时长、不改变参考峰值，降温需换更小规格或增大隔距。';
   if(peak>=50) return '演示参考温度中等：模型不判定临床舒适区间；是否适宜以患者实际温热感为准。';
@@ -441,7 +455,7 @@ function drawChart(spec, numSeg, peak, amb){
   ctx.textAlign='center';
   for(var i=0;i<=totalMin;i++){
     var x = pad.left + cw*(i/totalMin);
-    if(i%2===0||i===totalMin) ctx.fillText(i+'分', x, h-10);
+    if(i%2===0||i===totalMin) ctx.fillText(i+(__EN?'min':'分'), x, h-10);
   }
 }
 
@@ -452,6 +466,21 @@ function hexToRgba(hex,a){
 }
 
 function renderRef(){
+  if(__EN){
+  var html = '<div class="step-line">1. Insert the selected point to deqi, retain at an appropriate depth, leaving the needle handle outside the skin.</div>';
+  html += '<div class="step-line">2. Place or wrap the lit moxa segment on/around the needle handle so heat conducts along the needle to the deep point.</div>';
+  html += '<div class="step-line">3. Place a cardboard spacer (about 5×5 cm) under the needle to prevent burns from falling moxa ash.</div>';
+  html += '<div class="step-line">4. After the segment burns out and the handle cools, withdraw the needle slowly and press the pinhole.</div>';
+  html += '<table style="margin-top:12px;"><thead><tr><th>Moxa segment</th><th>Burn time</th><th>Model baseline peak (handle)</th><th>Demonstration tendency</th></tr></thead><tbody>';
+  html += '<tr><td>Small segment (1.5 cm)</td><td>About 3 min</td><td>70–80℃</td><td>Sensitive areas / first use</td></tr>';
+  html += '<tr><td>Medium segment (2 cm)</td><td>About 5 min</td><td>80–90℃</td><td>Routine demonstration</td></tr>';
+  html += '<tr><td>Large segment (2.5 cm)</td><td>About 7 min</td><td>90–100℃</td><td>Reference for those needing stronger sensation</td></tr>';
+  html += '</tbody></table>';
+  html += '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">The peaks above are model demonstration baselines (empirical values at the handle), not measured skin temperatures; actual skin temperature is lower than the handle. Suitability is judged by the patient feeling warm without burning pain.</p>';
+  html += '<div class="tip-box tip-success" style="margin-top:12px;">';
+  html += '<strong>Temperature adjustment notes: </strong>① In this demo model the reference peak is determined by the spec baseline peak, needle length and tolerance level; segment count only changes total burn time; ② generally 1–3 segments per point, until the patient feels deep local warmth that is tolerable; ③ if burning heat or pain occurs, reduce segments, switch to a smaller one and add a spacer; ④ warm needle moxibustion is used cautiously in heat syndromes and yin deficiency with effulgent fire.';
+  html += '</div>';
+  }else{
   var html = '<div class="step-line">1. 选穴针刺得气，留针适当深度，针柄露出皮肤外。</div>';
   html += '<div class="step-line">2. 将点燃的艾段套于或裹于针柄上，使热力沿针体传导至穴位深部。</div>';
   html += '<div class="step-line">3. 在针下皮肤垫硬纸板(约5×5cm)以防艾灰脱落烫伤。</div>';
@@ -465,13 +494,14 @@ function renderRef(){
   html += '<div class="tip-box tip-success" style="margin-top:12px;">';
   html += '<strong>温度调节要点：</strong>①本演示模型中，参考峰值由规格基准峰值、针长、耐受档位决定，段数只改变总燃烧时长；②一般每穴燃 1-3 段，以患者感局部温热深透、可耐受为度；③觉灼热/灼痛可减段、换小段、加垫隔护；④热证、阴虚火旺慎用温针灸。';
   html += '</div>';
+  }
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('refBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('refBox').innerHTML=__h2;
 }
 
 function copyResult(){
-  if(!window.__wnLast){ToolBox.showToast('当前输入无有效模拟结果，请先修正环境温度。','warning');return;}
+  if(!window.__wnLast){ToolBox.showToast(__EN?'No valid simulation result for the current input; please fix the ambient temperature first.':'当前输入无有效模拟结果，请先修正环境温度。','warning');return;}
   var r=window.__wnLast;
-  ToolBox.copyText('温针灸：'+r.spec.name+'×'+r.numSeg+'段，总燃'+r.totalMin+'分，环境'+r.amb+'℃，针柄参考峰值约'+r.peak+'℃（演示模型，非皮温实测）', i18nText('msg487'));
+  ToolBox.copyText(__EN?('Warm needle moxibustion: '+__SPEC_EN[r.spec.key]+' × '+r.numSeg+' segments, total burn '+r.totalMin+' min, ambient '+r.amb+'℃, handle reference peak about '+r.peak+'℃ (demo model, not measured skin temp)'):('温针灸：'+r.spec.name+'×'+r.numSeg+'段，总燃'+r.totalMin+'分，环境'+r.amb+'℃，针柄参考峰值约'+r.peak+'℃（演示模型，非皮温实测）'), i18nText('msg487'));
 }
 
 renderSpecs();

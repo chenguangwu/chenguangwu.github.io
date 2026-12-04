@@ -229,14 +229,15 @@
 </div>
 <script>
 function __need(){
-  var R=[['firstWeight','首重(kg)'],['firstFee','首重费用'],['stepFee','续重单价'],['actualWeight','实际重量'],['volumeWeight','体积重量']];
-  return R.filter(function(p){var el=document.getElementById(p[0]);return !el||String(el.value).trim()==='';}).map(function(p){return p[1];});
+  var R=[['firstWeight','首重(kg)','First weight (kg)'],['firstFee','首重费用','First weight fee'],['stepFee','续重单价','Additional rate (¥/kg)'],['actualWeight','实际重量','Actual weight'],['volumeWeight','体积重量','Volumetric weight']];
+  return R.filter(function(p){var el=document.getElementById(p[0]);return !el||String(el.value).trim()==='';}).map(function(p){return p;});
 }
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var miss=__need();
   if(miss.length){
-    var en=/^en/i.test(document.documentElement.lang||'');
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Please fill in ':'请填写 ')+miss.join(en?', ':'、')+(en?' before calculating.':' 后再计算')+'</p>';
+    var labels=miss.map(function(p){return en?p[2]:p[1];});
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Please fill in ':'请填写 ')+labels.join(en?', ':'、')+(en?' before calculating.':' 后再计算')+'</p>';
     return;
   }
   const firstWeight = parseFloat(document.getElementById('firstWeight').value);
@@ -246,7 +247,7 @@ function calc() {
   const volumeWeight = parseFloat(document.getElementById('volumeWeight').value);
 
   if(!isFinite(firstWeight)||!isFinite(firstFee)||!isFinite(stepFee)||!isFinite(actualWeight)||!isFinite(volumeWeight)||actualWeight<0||volumeWeight<0||firstWeight<=0||firstFee<0||stepFee<0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">重量与费用须为非负数，首重须大于 0，请修正后重算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#c0392b);font-weight:600;">'+(en?'Weight and fee must be non-negative, and first weight must be greater than 0. Please correct and recalculate.':'重量与费用须为非负数，首重须大于 0，请修正后重算。')+'</p>';
     return;
   }
   const chargeable = Math.max(actualWeight, volumeWeight);
@@ -255,10 +256,10 @@ function calc() {
   const extraBilled = Math.ceil(extra - 1e-9);
   const fee = firstFee + extraBilled * stepFee;
 
-  const __g1=`<p>抛重比：<strong>${ratio===null?'—':ratio.toFixed(2)}</strong>（体积重 ÷ 实重，>1 按体积重计费）</p>` +
-    `<p>计费重量：<strong>${chargeable.toFixed(2)} kg</strong></p>` +
-    `<p>超首重：<strong>${extra.toFixed(2)} kg</strong>（进位计费 ${extraBilled} kg）</p>` +
-    `<p>预计运费：<strong style="color:var(--primary)">${fee.toFixed(2)} 元</strong></p>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  const __g1=`<p>${en?'Volumetric-to-actual ratio: ':'抛重比：'}<strong>${ratio===null?'—':ratio.toFixed(2)}</strong>（${en?'volumetric ÷ actual weight; charge by volumetric weight when >1.':'体积重 ÷ 实重，>1 按体积重计费'}）</p>` +
+    `<p>${en?'Chargeable weight: ':'计费重量：'}<strong>${chargeable.toFixed(2)} kg</strong></p>` +
+    `<p>${en?'Additional weight: ':'超首重：'}<strong>${extra.toFixed(2)} kg</strong>（${en?'billed up to ':'进位计费 '}${extraBilled} kg）</p>` +
+    `<p>${en?'Estimated freight: ':'预计运费：'}<strong style="color:var(--primary)">${fee.toFixed(2)} ${en?'CNY':'元'}</strong></p>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult() {

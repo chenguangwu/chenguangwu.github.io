@@ -291,6 +291,12 @@ const CASES = [
   "ref": "人数口径：乘车人数须为正整数，1.5 人应拦截；旧实现 `+value||1` 把非整数当 1.5 直接分摊，不命中该错误锚。"
 },
 {
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/travel/road-trip-gas-cost.html','utf8');var a=h.indexOf('function addToCompare'),b=h.indexOf('function renderCompare'),seg=h.slice(a,b);var p=seg.indexOf('compareList.push(data)'),q=seg.indexOf('__roadTripCompareLoaded = true');var ok=p>=0&&q>p;document.getElementById('__tbProbe').textContent='CMPLOAD '+(ok?'OK':'BAD');"],
+  "expect": ["CMPLOAD OK"],
+  "ref": "会话优先：用户在首次进入对比页前加入车辆时，addToCompare 应立刻把 __roadTripCompareLoaded 置真；否则首次 renderCompare 会用 localStorage 覆盖会话列表，存储失败时刚加入车辆消失。真机已模拟 setItem 抛配额错并核验 count/cards 均为 1。"
+},
+{
   "slug": "travel/timezone-lookup",
   "inputs": {
     "input": "Asia/Tokyo"

@@ -227,6 +227,7 @@
 <script>
 let lastResult='';
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const volR=document.getElementById('volume').value.trim();
   const exchR=document.getElementById('exchange').value.trim();
   const prodR=document.getElementById('prod').value.trim();
@@ -235,7 +236,7 @@ function calc(){
   const vol=Number(volR), exch=Number(exchR), prod=Number(prodR), cin=Number(cinR), ctarget=Number(ctR);
   if([volR,exchR,prodR,cinR,ctR].some(r=>r==='')||[vol,exch,prod,cin,ctarget].some(v=>!isFinite(v))||vol<=0||exch<0||prod<0||cin<0||ctarget<=0){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：池体积需 &gt;0，日换水量/产生率/进水浓度需 ≥0，目标浓度需 &gt;0；留空视为未填写，不按 0 处理。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: pond volume >0; daily exchange/production rate/inflow concentration ≥0; target concentration >0. Blank means unfilled, not 0.':'请检查输入：池体积需 &gt;0，日换水量/产生率/进水浓度需 ≥0，目标浓度需 &gt;0；留空视为未填写，不按 0 处理。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -245,24 +246,33 @@ function calc(){
   let reachTime='—',reachNote='',cls;
   const exchMin=(ctarget>cin&&prod>0)?(prod/(ctarget-cin))*vol:0;
   if(exch<=0&&prod<=0){
-    reachNote='无换水且无污染物产生：本模型不改变当前浓度，稳态无法由本模型确定；需提供当前实测浓度后再判断是否达标。';
+    reachNote=en?'No exchange and no pollutant production: this model keeps the current concentration; steady state cannot be determined here. Provide a measured current concentration to judge compliance.':'无换水且无污染物产生：本模型不改变当前浓度，稳态无法由本模型确定；需提供当前实测浓度后再判断是否达标。';
     cls='warn';
   } else if(exch<=0){
-    reachNote='无换水，在有持续污染物产生的简化模型下浓度持续累积，无法稳定。';
+    reachNote=en?'No exchange; under the simplified model with ongoing pollutant production the concentration keeps accumulating and cannot stabilize.':'无换水，在有持续污染物产生的简化模型下浓度持续累积，无法稳定。';
     cls='error';
   } else if(ctarget<=cin){
-    reachNote=`进水浓度 ${cin} mg/L 已达到或高于目标 ${ctarget} mg/L，换水无法把浓度降到目标以下；需先处理水源或改用低浓度水源，单纯加大换水量无解。`;
+    reachNote=en?`Inflow concentration ${cin} mg/L already at or above target ${ctarget} mg/L; exchange cannot lower it below target. Treat the source or switch to a low-concentration water source; more exchange alone does not solve it.`:`进水浓度 ${cin} mg/L 已达到或高于目标 ${ctarget} mg/L，换水无法把浓度降到目标以下；需先处理水源或改用低浓度水源，单纯加大换水量无解。`;
     cls='error';
   } else if(css<=ctarget){
-    reachNote=`稳态浓度 ${css.toFixed(2)} mg/L ≤ 目标 ${ctarget} mg/L，换水可稳定达标。`;
+    reachNote=en?`Steady-state concentration ${css.toFixed(2)} mg/L ≤ target ${ctarget} mg/L; exchange can stay compliant.`:`稳态浓度 ${css.toFixed(2)} mg/L ≤ 目标 ${ctarget} mg/L，换水可稳定达标。`;
     cls='success';
   } else {
     const t=-tau*Math.log(1-ctarget/css);
-    reachTime=t.toFixed(1)+' 天';
-    reachNote=`稳态浓度 ${css.toFixed(2)} mg/L 高于目标 ${ctarget} mg/L；从 0 升到目标约需 ${t.toFixed(1)} 天，之后仍会继续升高并超标，需增大换水量或减少污染源。`;
+    reachTime=t.toFixed(1)+(en?' days':' 天');
+    reachNote=en?`Steady-state concentration ${css.toFixed(2)} mg/L above target ${ctarget} mg/L; about ${t.toFixed(1)} days to rise from 0 to target, after which it keeps climbing and exceeds; increase exchange or reduce the pollution source.`:`稳态浓度 ${css.toFixed(2)} mg/L 高于目标 ${ctarget} mg/L；从 0 升到目标约需 ${t.toFixed(1)} 天，之后仍会继续升高并超标，需增大换水量或减少污染源。`;
     cls='warn';
   }
-  lastResult=`鱼池换水率与水质稳定性
+  lastResult=(en?`Pond exchange rate and water quality stability
+====================
+Volume: ${vol} m³  Daily exchange: ${exch} m³  Exchange rate: ${(rate*100).toFixed(1)}%/day
+Production rate: ${prod} mg/L·day  Inflow concentration: ${cin} mg/L
+Time constant τ: ${isFinite(tau)?tau.toFixed(1):'∞'} days
+Steady-state concentration: ${isFinite(css)?css.toFixed(2):'∞'} mg/L
+Target concentration: ${ctarget} mg/L
+Minimum exchange (target > inflow): ${exchMin>0?exchMin.toFixed(0)+' m³/day':'—'}
+Time to target (initial 0): ${reachTime}
+${reachNote}`:`鱼池换水率与水质稳定性
 ====================
 水量：${vol} m³  日换水：${exch} m³  换水率：${(rate*100).toFixed(1)}%/天
 产生率：${prod} mg/L·天  进水浓度：${cin} mg/L
@@ -271,21 +281,21 @@ function calc(){
 目标浓度：${ctarget} mg/L
 最低换水量（目标>进水时）：${exchMin>0?exchMin.toFixed(0)+' m³/天':'—'}
 升至目标时间（初始按 0 计）：${reachTime}
-${reachNote}`;
+${reachNote}`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:24px;font-weight:700;">${isFinite(css)?css.toFixed(2):'∞'} mg/L</div>
-      <div>稳态浓度 · ${exch<=0?(prod<=0?'🟠 无换水无产生':'🔴 无换水，无法稳定'):ctarget<=cin?'🔴 水源已超目标':css<=ctarget?'🟢 可稳定达标':'🟠 稳态超标'}</div>
+      <div>${en?'Steady-state concentration · ':'稳态浓度 · '}${en?(exch<=0?(prod<=0?'🟠 No exchange, no production':'🔴 No exchange, unstable'):ctarget<=cin?'🔴 Source above target':css<=ctarget?'🟢 Stable compliant':'🟠 Steady-state over limit'):(exch<=0?(prod<=0?'🟠 无换水无产生':'🔴 无换水，无法稳定'):ctarget<=cin?'🔴 水源已超目标':css<=ctarget?'🟢 可稳定达标':'🟠 稳态超标')}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${(rate*100).toFixed(1)}%</div><div class="lbl">日换水率</div></div>
-      <div class="stat-card"><div class="val">${isFinite(tau)?tau.toFixed(1):'∞'}</div><div class="lbl">时间常数(天)</div></div>
-      <div class="stat-card"><div class="val">${isFinite(css)?css.toFixed(2):'∞'}</div><div class="lbl">稳态浓度</div></div>
-      <div class="stat-card"><div class="val">${exchMin>0?exchMin.toFixed(0):'—'}</div><div class="lbl">最小换水(m³/天)</div></div>
+      <div class="stat-card"><div class="val">${(rate*100).toFixed(1)}%</div><div class="lbl">${en?'Daily exchange rate':'日换水率'}</div></div>
+      <div class="stat-card"><div class="val">${isFinite(tau)?tau.toFixed(1):'∞'}</div><div class="lbl">${en?'Time constant (days)':'时间常数(天)'}</div></div>
+      <div class="stat-card"><div class="val">${isFinite(css)?css.toFixed(2):'∞'}</div><div class="lbl">${en?'Steady-state concentration':'稳态浓度'}</div></div>
+      <div class="stat-card"><div class="val">${exchMin>0?exchMin.toFixed(0):'—'}</div><div class="lbl">${en?'Minimum exchange (m³/day)':'最小换水(m³/天)'}</div></div>
     </div>
-    <div class="step-line">日换水率 ${(rate*100).toFixed(1)}%，时间常数 ${isFinite(tau)?tau.toFixed(1):'∞'} 天</div>
-    <div class="step-line">稳态浓度 <strong>${isFinite(css)?css.toFixed(2):'∞'} mg/L</strong>（目标 ${ctarget}）</div>
-    <div class="step-line">升至目标时间（初始按 0 计）：${reachTime}</div>
+    <div class="step-line">${en?'Daily exchange rate ':'日换水率 '}${(rate*100).toFixed(1)}%${en?', time constant':'，时间常数 '}${isFinite(tau)?tau.toFixed(1):'∞'}${en?' days':' 天'}</div>
+    <div class="step-line">${en?'Steady-state concentration ':'稳态浓度 '}<strong>${isFinite(css)?css.toFixed(2):'∞'} mg/L</strong>${en?' (target ':'（目标 '}${ctarget}${en?')':'）'}</div>
+    <div class="step-line">${en?'Time to target (initial 0): ':'升至目标时间（初始按 0 计）：'}${reachTime}</div>
     <div class="tip-box tip-${cls}">${reachNote}</div>`;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}

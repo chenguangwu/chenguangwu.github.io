@@ -328,12 +328,13 @@ function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 var BASE={mineral:{km:5000,mon:6},semi:{km:7500,mon:8},full:{km:10000,mon:12}};
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var type=str('oType'),yearKm=val('yearKm'),cur=val('curKm'),done=val('doneKm');
   var cond=str('cond'),turbo=str('turbo');
   if(isNaN(yearKm)||isNaN(cur)||isNaN(done)||yearKm<=0||cur<0||done<0||done>cur){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请输入有效里程：年里程与当前里程大于 0，距上次换油已行驶不超过当前里程</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Enter valid mileages: yearly and current mileage >0, distance since last oil change does not exceed current mileage.':'请输入有效里程：年里程与当前里程大于 0，距上次换油已行驶不超过当前里程')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var b=BASE[type];
@@ -350,24 +351,24 @@ function calc(){
   var left=Math.max(0,km-elapsed);
   var next=cur+left;
   var months=left/(yearKm/12);
-  var stat=(elapsed>=km)?'已到期':'剩余 '+fmtLocal(left,0)+' km';
-  const __g5='<div class="safe-val">建议 '+fmtLocal(km,0)+' km / '+mon+' 个月</div><div class="safe-sub">'+stat+(left<=0?'，请尽快更换':'')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(km,0)+'</div><div class="l">建议换油里程 (km)</div></div>'+
-    '<div class="dist-card"><div class="v">'+mon+'</div><div class="l">时间上限 (月)</div></div>'+
-    '<div class="dist-card"><div class="v">'+perYear+'</div><div class="l">年均换油次数 (次，里程/时间先到)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(next,0)+'</div><div class="l">下次换油里程 (km)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  const __g7='<div class="fb-title">计算规则</div>'+
-    '<div class="fb-row">建议里程 = 基础里程 × 工况系数 × 涡轮系数（四舍五入至 500km）</div>'+
-    '<div class="fb-row">基础里程：矿物 5000 / 半合成 7500 / 全合成 10000 km</div>'+
-    '<div class="fb-row">工况系数：高速 ×1.15 / 城市 ×1.0 / 拥堵短途 ×0.75；涡轮 ×0.85</div>'+
-    '<div class="fb-row">年换油次数 = ⌈max(年里程 ÷ 建议里程, 12 ÷ 时间上限月数)⌉；里程与时间先到为准，低里程也会被时间上限抬高</div>'+
-    '<div class="fb-row">本次：建议周期 '+fmtLocal(km,0)+' km，距上次已行驶 '+fmtLocal(elapsed,0)+' km，剩余 '+fmtLocal(left,0)+' km；下次表显约 '+fmtLocal(next,0)+' km 或更早（先到为准）</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  var stat=(elapsed>=km)?(en?'Due now':'已到期'):(en?'Remaining ':'剩余 ')+fmtLocal(left,0)+' km';
+  const __g5='<div class="safe-val">'+(en?'Recommended ':'建议 ')+fmtLocal(km,0)+' km / '+mon+(en?' months':' 个月')+'</div><div class="safe-sub">'+stat+(left<=0?(en?', replace soon':'，请尽快更换'):'')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(km,0)+'</div><div class="l">'+(en?'Recommended oil-change interval (km)':'建议换油里程 (km)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+mon+'</div><div class="l">'+(en?'Time limit (months)':'时间上限 (月)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+perYear+'</div><div class="l">'+(en?'Changes per year (whichever mileage/time hits first)':'年均换油次数 (次，里程/时间先到)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(next,0)+'</div><div class="l">'+(en?'Next oil-change mileage (km)':'下次换油里程 (km)')+'</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g7='<div class="fb-title">'+(en?'Rules':'计算规则')+'</div>'+
+    '<div class="fb-row">'+(en?'Recommended mileage = base × condition factor × turbo factor (rounded to 500 km)':'建议里程 = 基础里程 × 工况系数 × 涡轮系数（四舍五入至 500km）')+'</div>'+
+    '<div class="fb-row">'+(en?'Base: mineral 5000 / semi-synthetic 7500 / full synthetic 10000 km':'基础里程：矿物 5000 / 半合成 7500 / 全合成 10000 km')+'</div>'+
+    '<div class="fb-row">'+(en?'Condition: highway ×1.15 / city ×1.0 / congested short trips ×0.75; turbo ×0.85':'工况系数：高速 ×1.15 / 城市 ×1.0 / 拥堵短途 ×0.75；涡轮 ×0.85')+'</div>'+
+    '<div class="fb-row">'+(en?'Changes/year = ⌈max(yearly ÷ interval, 12 ÷ time limit months)⌉; mileage or time first; low mileage still raised by time limit':'年换油次数 = ⌈max(年里程 ÷ 建议里程, 12 ÷ 时间上限月数)⌉；里程与时间先到为准，低里程也会被时间上限抬高')+'</div>'+
+    '<div class="fb-row">'+(en?'This time: interval ':'本次：建议周期 ')+fmtLocal(km,0)+' km, '+(en?'':'距上次已行驶 ')+fmtLocal(elapsed,0)+' km, '+(en?'':'剩余 ')+fmtLocal(left,0)+(en?' km left; next ≈ ':' km；下次表显约 ')+fmtLocal(next,0)+' km '+(en?'or earlier, whichever first':'或更早（先到为准）')+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
-  if(elapsed>=km){ ad='<div class="tip-warn">⚠️ 距上次换油已行驶 '+fmtLocal(elapsed,0)+' km，已超过建议里程，请尽快更换机油与机滤。</div>'; }
-  else if(left<=km*0.2){ ad='<div class="tip-info">ℹ️ 已接近换油里程（剩余 '+fmtLocal(left,0)+' km），可安排近期保养。</div>'; }
-  else{ ad='<div class="tip-success">✅ 距下次换油还有约 '+fmtLocal(left,0)+' km，正常使用即可。</div>'; }
-  if(timePerYear>kmPerYear+0.01){ ad+='<div class="tip-info">ℹ️ 年换油次数由时间上限决定：12 ÷ '+mon+' 个月 = '+fmtLocal(timePerYear,1)+' 次/年，高于按里程的 '+fmtLocal(kmPerYear,1)+' 次/年。</div>'; }
-  if(cond==='jam'){ ad+='<div class="tip-warn">⚠️ 长期拥堵短途属于「严苛工况」，即便里程很低也建议按时间上限换油。</div>'; }
+  if(elapsed>=km){ ad='<div class="tip-warn">⚠️ '+(en?' ':'距上次换油已行驶 ')+fmtLocal(elapsed,0)+' km, '+(en?'over the recommended interval; replace oil and filter soon.':'已超过建议里程，请尽快更换机油与机滤。')+'</div>'; }
+  else if(left<=km*0.2){ ad='<div class="tip-info">ℹ️ '+(en?'Approaching the change interval (':'已接近换油里程（剩余 ')+fmtLocal(left,0)+(en?' km left); schedule the next service.':' km），可安排近期保养。')+'</div>'; }
+  else{ ad='<div class="tip-success">✅ '+(en?'About ':'距下次换油还有约 ')+fmtLocal(left,0)+' km, '+(en?'use normally.':'正常使用即可。')+'</div>'; }
+  if(timePerYear>kmPerYear+0.01){ ad+='<div class="tip-info">ℹ️ '+(en?'Changes per year are set by the time limit: 12 ÷ ':'年换油次数由时间上限决定：12 ÷ ')+mon+(en?' months = ':' 个月 = ')+fmtLocal(timePerYear,1)+(en?'/year, above the mileage-based ':' 次/年，高于按里程的 ')+fmtLocal(kmPerYear,1)+(en?'/year.':' 次/年。')+'</div>'; }
+  if(cond==='jam'){ ad+='<div class="tip-warn">⚠️ '+(en?'Persistent congested short trips are "severe duty"; change by the time limit even if mileage is low.':'长期拥堵短途属于「严苛工况」，即便里程很低也建议按时间上限换油。')+'</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

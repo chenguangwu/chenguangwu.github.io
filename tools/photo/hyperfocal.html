@@ -283,14 +283,21 @@
     </a>
   </div>
 </div>
-<script>function __tbInputGuard(_ids,_labels){
+<script>function __hfEn(){
+  try{ if(/[?&]lang=en/i.test(location.search)) return true; }catch(e){}
+  try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){}
+  return /^en/i.test((document.documentElement&&document.documentElement.lang)||'');
+}
+function __tbInputGuard(_ids,_labels){
   var __r=__tbInputGuardCore(_ids,_labels);
   if(__r){var __t=document.getElementById('hyperfocalTable');if(__t)__t.innerHTML='';}
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __en=__hfEn();
+  var __TPL=__en?'Please fill in "%s" first.':'请填写「%s」后再计算。';
+  var __TPL2=__en?'<p style="color:var(--danger)">⚠ "%s" is a denominator in this calculation and cannot be 0.</p>':'<p style="color:var(--danger)">⚠ 「%s」是本计算的分母，不能为 0。</p>';
+  var __LBLEN={f:'Focal length (mm)',n:'Aperture (f-number)',c:'Circle of confusion (mm)'};
   var _vals=[],_firstBad=-1;
   var _REQ=['f', 'n', 'c'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -307,7 +314,7 @@ function __tbInputGuardCore(_ids,_labels){
   }
   if(_firstBad>=0){
     var _bad=_firstBad;
-    var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
+    var _lbl=__en?((__LBLEN[_ids[_bad]])||_ids[_bad]):((_labels&&_labels[_bad])||_ids[_bad]);
     var __msg=__TPL.replace('%s',_lbl);
     var _fe=document.getElementById(_ids[_bad]);
     if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
@@ -332,7 +339,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __en?'<p style="color:var(--danger)">⚠ All inputs cannot be 0; at least one non-zero value is required.</p>':'<p style="color:var(--danger)">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>';
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -353,7 +360,9 @@ function onCocManual(){
 }
 
 
+var __hfLastValid=false;
 function calc(){
+    __hfLastValid=false;
     var __EN=false; try{ __EN=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||''); }catch(e){}
     function __T(zh,en){ return __EN?en:zh; }
     var __ig=__tbInputGuard(['f', 'n', 'c'],["焦距 mm", "光圈 f", "弥散圆 mm"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
@@ -371,14 +380,18 @@ const f = +document.getElementById('f').value || 0;
   html += `<p>${__T('超焦距 m：','Hyperfocal distance (m):')}<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(2)}</strong> m</p>`;
   html += `<p>${__T('对焦 H 时近界：','Near limit at H:')}<strong style="font-size:18px;color:var(--primary);">${(__v1/2).toFixed(2)}</strong> ${__T('m','m')}</p>`;
   html += `<p>${__T('对焦 H 时远界：','Far limit at H:')}<strong style="font-size:18px;color:var(--primary);">${__T('无穷远','Infinity')}</strong></p>`;
+  __hfLastValid=true;
   const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult() {
+  const en=__hfEn();
+  if(!__hfLastValid){ if(ToolBox.toast) ToolBox.toast(en?'No valid result to copy; fix the inputs first.':'当前没有可复制的有效结果，请先修正输入。','warning'); return; }
   const txt = document.getElementById('result').innerText;
-  if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
+  if (!txt.trim()) { if(ToolBox.toast) ToolBox.toast(en?'No valid result to copy.':'当前没有可复制的有效结果。','warning'); return; }
+  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast(en?'Result copied':'已复制结果')).catch(() => {
     const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
     ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    if(ToolBox.toast) ToolBox.toast(en?'Result copied':'已复制结果');
   });
 }
 calc();

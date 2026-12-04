@@ -5212,7 +5212,7 @@ const CASES = [
     ref: "预设跨分类安全：在温度分类点击长度预设后，先切回长度并重新渲染选择器，再按单位符号定位 m/cm，结果 1 m = 100 cm；旧版预设写死长度数组索引，在温度分类会把 10/12 当成温度单位或越界。",
   },
   { slug: "science/wavelength-to-rgb",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/wavelength-to-rgb.html','utf8');var ok=h.indexOf('.then(done).catch(fallback)')>=0&&h.indexOf('复制失败，已选中 HEX 值')>=0&&h.indexOf('ColorNameEn')<0&&h.indexOf('colorNameEn||item.colorName')>=0&&h.indexOf('toLocaleString(wlEn()')>=0&&h.indexOf('Could not save (storage unavailable or full)')>=0;document.getElementById('wlNum').value='WL97_'+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/wavelength-to-rgb.html','utf8');var ok=h.indexOf('.then(done).catch(fallback)')>=0&&h.indexOf('复制失败，已选中 HEX 值')>=0&&h.indexOf('ColorNameEn')<0&&h.indexOf('item.colorNameEn||wlColorEn(item.wl)||item.colorName')>=0&&h.indexOf('toLocaleString(wlEn()')>=0&&h.indexOf('Could not save (storage unavailable or full)')>=0;document.getElementById('wlNum').value='WL97_'+(ok?'OK':'BAD');"],
     expect: ["WL97_OK"],
     ref: "波长复制与历史反馈：剪贴板写入等待 Promise，失败走 execCommand 兜底并最终提示「复制失败，已选中 HEX 值」；历史时间按当前语言选择 zh-CN/en-US、英文态用 colorNameEn；存储失败提示双语且保留当前结果。",
   },

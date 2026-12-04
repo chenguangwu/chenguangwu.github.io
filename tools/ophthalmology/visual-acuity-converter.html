@@ -351,36 +351,37 @@ function setQual(logmar){
 }
 
 function calc(){
+  var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} if(!en){try{en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
   var type=$('type').value;
   var val=parseFloat($('value').value);
   var hint=$('valHint');
   var hints={
-    snellen20:'(如 20 = 20/20)',
-    snellen6:'(如 6 = 6/6)',
-    snellen5:'(如 5 = 5/5)',
-    decimal:'(如 1.0)',
-    logmar:'(如 0.0)',
-    five:'(如 5.0)',
-    etdrs:'(如 55)'
+    snellen20:en?'(e.g. 20 = 20/20)':'(如 20 = 20/20)',
+    snellen6:en?'(e.g. 6 = 6/6)':'(如 6 = 6/6)',
+    snellen5:en?'(e.g. 5 = 5/5)':'(如 5 = 5/5)',
+    decimal:en?'(e.g. 1.0)':'(如 1.0)',
+    logmar:en?'(e.g. 0.0)':'(如 0.0)',
+    five:en?'(e.g. 5.0)':'(如 5.0)',
+    etdrs:en?'(e.g. 55)':'(如 55)'
   };
   const __g1=hints[type];hint.textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   if(isNaN(val)){
-    $('result').innerHTML='<p style="color:var(--text-muted);">请输入有效数值</p>';
+    $('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter a valid value':'请输入有效数值')+'</p>';
     $('grid').innerHTML='';
     return;
   }
 
   // 定性视力（CF/HM/LP/NPL）只做类别记录，不换算成 Snellen/ETDRS 数值
   if(type==='logmar' && val>=2.0){
-    var qual = val>=3.0?'无光感 NPL':val>=2.6?'光感 LP':val>=2.3?'手动 HM':'数指 CF';
-    $('result').innerHTML='<p><strong>定性记录：'+qual+'</strong></p><p style="color:var(--text-muted);">该类视力无法可靠换算为标准小数视力、Snellen 分母或 ETDRS 字母数；本页只保留原始类别，请勿把内部映射当作精确数值。</p>';
+    var qual = val>=3.0?(en?'No light perception NPL':'无光感 NPL'):val>=2.6?(en?'Light perception LP':'光感 LP'):val>=2.3?(en?'Hand movements HM':'手动 HM'):(en?'Counting fingers CF':'数指 CF');
+    $('result').innerHTML='<p><strong>'+(en?'Qualitative record: ':'定性记录：')+qual+'</strong></p><p style="color:var(--text-muted);">'+(en?'This vision level cannot be reliably converted to decimal acuity, Snellen denominator or ETDRS letter count; only the raw category is retained here. Do not treat the internal mapping as an exact value.':'该类视力无法可靠换算为标准小数视力、Snellen 分母或 ETDRS 字母数；本页只保留原始类别，请勿把内部映射当作精确数值。')+'</p>';
     $('grid').innerHTML='';
     return;
   }
   var logmar=toLogMAR(type,val);
   if(isNaN(logmar)||!isFinite(logmar)){
-    $('result').innerHTML='<p style="color:var(--danger);">数值无效，无法换算</p>';
+    $('result').innerHTML='<p style="color:var(--danger);">'+(en?'Invalid value, cannot convert':'数值无效，无法换算')+'</p>';
     $('grid').innerHTML='';
     return;
   }
@@ -394,20 +395,20 @@ function calc(){
   var etdrs=Math.max(0,Math.min(70,Math.round((1.10-logmar)/0.02)));
 
   var grade,gradeClass;
-  if(logmar<=0){grade='正常';gradeClass='grade-excellent';}
-  else if(logmar<=0.3){grade='轻度下降';gradeClass='grade-good';}
-  else if(logmar<=1.0){grade='中度下降';gradeClass='grade-pass';}
-  else if(logmar<=1.3){grade='重度下降';gradeClass='grade-fail';}
-  else{grade='盲目/低视力';gradeClass='grade-fail';}
+  if(logmar<=0){grade=en?'Normal':'正常';gradeClass='grade-excellent';}
+  else if(logmar<=0.3){grade=en?'Mildly reduced':'轻度下降';gradeClass='grade-good';}
+  else if(logmar<=1.0){grade=en?'Moderately reduced':'中度下降';gradeClass='grade-pass';}
+  else if(logmar<=1.3){grade=en?'Severely reduced':'重度下降';gradeClass='grade-fail';}
+  else{grade=en?'Blind / low vision':'盲目/低视力';gradeClass='grade-fail';}
 
   var cells=[
     {v:logmar.toFixed(2),l:'logMAR'},
-    {v:decimalR.toFixed(2),l:'小数视力'},
+    {v:decimalR.toFixed(2),l:en?'Decimal acuity':'小数视力'},
     {v:'20/'+sn20,l:'Snellen 20ft'},
     {v:'6/'+sn6,l:'Snellen 6m'},
     {v:'5/'+sn5,l:'Snellen 5m'},
-    {v:five.toFixed(2),l:'中国5分记录'},
-    {v:etdrs,l:'ETDRS字母数'}
+    {v:five.toFixed(2),l:en?'Chinese 5-point record':'中国5分记录'},
+    {v:etdrs,l:en?'ETDRS letters':'ETDRS字母数'}
   ];
   var html='';
   cells.forEach(function(c){
@@ -415,8 +416,8 @@ function calc(){
   });
   const __g6=html;$('grid').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 
-  const __g7='<p>logMAR = <strong>'+logmar.toFixed(3)+'</strong>　小数视力 = <strong>'+decimalR.toFixed(2)+'</strong></p>'+
-    '<p>视力分级：<span class="grade-tag '+gradeClass+'">'+grade+'</span></p>';$('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  const __g7='<p>logMAR = <strong>'+logmar.toFixed(3)+'</strong>　'+(en?'Decimal acuity = ':'小数视力 = ')+'<strong>'+decimalR.toFixed(2)+'</strong></p>'+
+    '<p>'+(en?'Vision grade: ':'视力分级：')+'<span class="grade-tag '+gradeClass+'">'+grade+'</span></p>';$('result').innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
 try{ if(typeof logmar==='number'&&isFinite(logmar)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:logmar,unit:'',bands:[{"lo":null,"hi":0,"label":{"zh":"正常","en":"Normal"},"color":"#065F46"},{"lo":0,"hi":0.3,"label":{"zh":"轻度下降","en":"Mildly reduced"},"color":"#84CC16"},{"lo":0.3,"hi":1,"label":{"zh":"中度下降","en":"Moderately reduced"},"color":"#92400E"},{"lo":1,"hi":1.3,"label":{"zh":"重度下降","en":"Severely reduced"},"color":"#F97316"},{"lo":1.3,"hi":null,"label":{"zh":"盲目/低视力","en":"Blind / low vision"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   }
 calc();

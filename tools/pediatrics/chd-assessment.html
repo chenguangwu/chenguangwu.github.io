@@ -267,9 +267,10 @@ function calc(){
 // PEDCLR：核心测量值留空时不得给出分级/风险结论
 window.__EMR_SUM=null;
 window.__EMR_NOTE=null;
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var __rb0=document.getElementById('resultRefBar'); if(__rb0) __rb0.innerHTML='';
 var __pdReq=['age','rhSpo2','llSpo2'];
-if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写日龄与上下肢血氧</p>';return;}
+if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter age in days and pre-/post-ductal SpO2.':'请填写日龄与上下肢血氧')+'</p>';return;}
   var age=parseFloat(document.getElementById('age').value)||0;
   var rh=parseFloat(document.getElementById('rhSpo2').value)||100;
   var ll=parseFloat(document.getElementById('llSpo2').value)||100;
@@ -286,111 +287,122 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   else if(diff>=5){spo2Result='阳性(差值异常,转诊)';spo2Color='#B91C1C';}
   else if((rh>=90&&rh<95)||(ll>=90&&ll<95)||(diff>=3&&diff<5)){spo2Result='需重复测定';spo2Color='#92400E';}
   else{spo2Result='阴性(通过)';spo2Color='#065F46';}
+  var spo2Map={'阳性(转诊)':en?'Positive (referral)':'阳性(转诊)','阳性(差值异常,转诊)':en?'Positive (abnormal difference, referral)':'阳性(差值异常,转诊)','需重复测定':en?'Repeat measurement':'需重复测定','阴性(通过)':en?'Negative (pass)':'阴性(通过)'};
 
   // 综合风险评估
   var riskScore=0;
-  var riskFactors=[];
+  var riskFactors=[],riskFactorsEn=[];
 
-  if(spo2Result.indexOf('阳性')>=0){riskScore+=3;riskFactors.push('血氧筛查阳性');}
-  else if(spo2Result.indexOf('重复')>=0){riskScore+=1;riskFactors.push('血氧处于灰区');}
+  if(spo2Result.indexOf('阳性')>=0){riskScore+=3;riskFactors.push('血氧筛查阳性');riskFactorsEn.push('Pulse oximetry positive');}
+  else if(spo2Result.indexOf('重复')>=0){riskScore+=1;riskFactors.push('血氧处于灰区');riskFactorsEn.push('Grey zone');}
 
-  if(murmur==='harsh'){riskScore+=3;riskFactors.push('粗糙病理性杂音');}
-  else if(murmur==='soft'){riskScore+=1;riskFactors.push('柔和杂音(需鉴别)');}
+  if(murmur==='harsh'){riskScore+=3;riskFactors.push('粗糙病理性杂音');riskFactorsEn.push('Harsh pathologic murmur');}
+  else if(murmur==='soft'){riskScore+=1;riskFactors.push('柔和杂音(需鉴别)');riskFactorsEn.push('Soft murmur (differentiate)');}
 
-  if(cyanosis){riskScore+=3;riskFactors.push('中心性紫绀');}
-  if(tachypnea){riskScore+=2;riskFactors.push('呼吸急促');}
-  if(feeding){riskScore+=1;riskFactors.push('喂养困难');}
-  if(sweat){riskScore+=1;riskFactors.push('多汗(心衰表现)');}
-  if(diff>=5){riskScore+=2;riskFactors.push('上下肢SpO2差值≥5%(导管依赖)');}
+  if(cyanosis){riskScore+=3;riskFactors.push('中心性紫绀');riskFactorsEn.push('Central cyanosis');}
+  if(tachypnea){riskScore+=2;riskFactors.push('呼吸急促');riskFactorsEn.push('Tachypnea');}
+  if(feeding){riskScore+=1;riskFactors.push('喂养困难');riskFactorsEn.push('Feeding difficulty');}
+  if(sweat){riskScore+=1;riskFactors.push('多汗(心衰表现)');riskFactorsEn.push('Sweating (heart failure sign)');}
+  if(diff>=5){riskScore+=2;riskFactors.push('上下肢SpO2差值≥5%(导管依赖)');riskFactorsEn.push('Pre-/post-ductal SpO2 difference ≥5% (ductal-dependent)');}
 
-  var risk,riskColor,advice;
+  var risk,riskColor,advice,adviceEn;
   if(riskScore>=5){
     risk='高风险';riskColor='#B91C1C';
     advice='高度怀疑先天性心脏病，需立即心脏专科评估+超声心动图。';
+    adviceEn='High suspicion of critical congenital heart disease: urgent cardiology referral and echocardiography.';
   }else if(riskScore>=3){
     risk='中风险';riskColor='#92400E';
     advice='不能排除先心病，建议完善心脏超声检查并随访。';
+    adviceEn='Congenital heart disease cannot be excluded: echocardiography and follow-up recommended.';
   }else if(riskScore>=1){
     risk='低风险';riskColor='#4D7C0F';
     advice='先心病可能性低，但需密切观察，必要时复查。';
+    adviceEn='Low likelihood of congenital heart disease; close observation and repeat screening if concerned.';
   }else{
     risk='极低风险';riskColor='#065F46';
     advice='无先心病提示证据，常规随访。';
+    adviceEn='No evidence suggesting congenital heart disease; routine follow-up.';
   }
+  var riskMap={'高风险':en?'High risk':'高风险','中风险':en?'Intermediate risk':'中风险','低风险':en?'Low risk':'低风险','极低风险':en?'Very low risk':'极低风险'};
 
   // 可能的先心病类型推测
-  var suspectedType=[];
+  var suspectedType=[],suspectedTypeEn=[];
   if(cyanosis&&spo2Result.indexOf('阳性')>=0){
     suspectedType.push('紫绀型先心病(法洛四联症/大动脉转位/三尖瓣闭锁)');
+    suspectedTypeEn.push('Cyanotic CHD (TOF/TGA/tricuspid atresia)');
   }
   if(diff>=5){
     suspectedType.push('导管依赖性病变(主动脉缩窄/左心发育不良综合征)');
+    suspectedTypeEn.push('Ductal-dependent lesion (CoA/HLHS)');
   }
   if(murmur==='harsh'&&!cyanosis){
     suspectedType.push('非紫绀型先心病(VSD/ASD/PDA/PS)');
+    suspectedTypeEn.push('Acyanotic CHD (VSD/ASD/PDA/PS)');
   }
   if(tachypnea&&feeding&&!cyanosis){
     suspectedType.push('左向右分流(大型VSD/PDA)致心衰可能');
+    suspectedTypeEn.push('Left-to-right shunt (large VSD/PDA) with possible HF');
   }
+  var murmurMap={none:en?'None':'无',soft:en?'Soft/physiologic':'柔和/生理性',harsh:en?'Harsh/pathologic':'粗糙/病理性'};
 
   var html='<div style="text-align:center;padding:20px;border-radius:12px;margin:12px 0;background:'+riskColor+'1a;border:1px solid '+riskColor+'66;">';
-  html+='<div style="font-size:24px;font-weight:700;color:'+riskColor+';">'+risk+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">血氧筛查：'+spo2Result+'</div>';
+  html+='<div style="font-size:24px;font-weight:700;color:'+riskColor+';">'+riskMap[risk]+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+(en?'Pulse oximetry: ':'血氧筛查：')+spo2Map[spo2Result]+'</div>';
   html+='</div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+spo2Color+';">'+rh+'%</div><div class="lbl">右手SpO2(导管前)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+spo2Color+';">'+ll+'%</div><div class="lbl">下肢SpO2(导管后)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(diff>=5?'#B91C1C':(diff>=3?'#92400E':'#065F46'))+';">'+diff+'%</div><div class="lbl">上下肢差值</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+riskColor+';">'+riskScore+'</div><div class="lbl">风险评分</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+spo2Color+';">'+rh+'%</div><div class="lbl">'+(en?'Right hand SpO2 (pre-ductal)':'右手SpO2(导管前)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+spo2Color+';">'+ll+'%</div><div class="lbl">'+(en?'Foot SpO2 (post-ductal)':'下肢SpO2(导管后)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(diff>=5?'#B91C1C':(diff>=3?'#92400E':'#065F46'))+';">'+diff+'%</div><div class="lbl">'+(en?'Difference (pre-/post-ductal)':'上下肢差值')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+riskColor+';">'+riskScore+'</div><div class="lbl">'+(en?'Risk score':'风险评分')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评估详情</h4><ul>';
-  html+='<li>日龄：'+age+'天（筛查应在24h后进行）</li>';
-  html+='<li>右手SpO2：'+rh+'%'+(rh<95?' (偏低)':'')+'</li>';
-  html+='<li>下肢SpO2：'+ll+'%'+(ll<95?' (偏低)':'')+'</li>';
-  html+='<li>上下肢差值：'+diff+'%'+(diff>=5?' (≥5%异常)':'')+'</li>';
-  html+='<li>心脏杂音：'+({none:'无',soft:'柔和/生理性',harsh:'粗糙/病理性'}[murmur])+'</li>';
-  html+='<li>血氧筛查：'+spo2Result+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Details':'评估详情')+'</h4><ul>';
+  html+='<li>'+(en?'Age: ':'日龄：')+age+(en?' days (screen after 24 h)':'天（筛查应在24h后进行）')+'</li>';
+  html+='<li>'+(en?'Right hand SpO2: ':'右手SpO2：')+rh+'%'+(rh<95?(en?' (low)':' (偏低)'):'')+'</li>';
+  html+='<li>'+(en?'Foot SpO2: ':'下肢SpO2：')+ll+'%'+(ll<95?(en?' (low)':' (偏低)'):'')+'</li>';
+  html+='<li>'+(en?'Difference: ':'上下肢差值：')+diff+'%'+(diff>=5?(en?' (≥5% abnormal)':' (≥5%异常)'):'')+'</li>';
+  html+='<li>'+(en?'Murmur: ':'心脏杂音：')+murmurMap[murmur]+'</li>';
+  html+='<li>'+(en?'Pulse oximetry: ':'血氧筛查：')+spo2Map[spo2Result]+'</li>';
   if(riskFactors.length>0){
-    html+='<li>风险因素：'+riskFactors.join('、')+'</li>';
+    html+='<li>'+(en?'Risk factors: ':'风险因素：')+(en?riskFactorsEn.join(', '):riskFactors.join('、'))+'</li>';
   }
   html+='</ul></div>';
 
   if(suspectedType.length>0){
-    html+='<div class="ref-card"><h4>疑似病变类型</h4><ul>';
-    suspectedType.forEach(function(t){html+='<li>'+t+'</li>';});
+    html+='<div class="ref-card"><h4>'+(en?'Suspected lesions':'疑似病变类型')+'</h4><ul>';
+    (en?suspectedTypeEn:suspectedType).forEach(function(t){html+='<li>'+t+'</li>';});
     html+='</ul></div>';
   }
 
-  html+='<div class="ref-card"><h4>处理建议</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Management':'处理建议')+'</h4><ul>';
   if(riskScore>=5){
-    html+='<li>立即心脏专科会诊</li>';
-    html+='<li>完善超声心动图(金标准)</li>';
-    html+='<li>心电图、胸片(心影/肺血)</li>';
+    html+='<li>'+(en?'Urgent cardiology consult':'立即心脏专科会诊')+'</li>';
+    html+='<li>'+(en?'Echocardiography (gold standard)':'完善超声心动图(金标准)')+'</li>';
+    html+='<li>'+(en?'ECG and chest X-ray (cardiac silhouette/pulmonary vascularity)':'心电图、胸片(心影/肺血)')+'</li>';
     if(cyanosis&&age<7){
-      html+='<li>紫绀型先心病：考虑PGE1(前列腺素E1)维持动脉导管开放</li>';
-      html+='<li>先给氧(但导管依赖者可能无效或恶化)</li>';
+      html+='<li>'+(en?'Cyanotic CHD: consider PGE1 to keep ductus arteriosus open':'紫绀型先心病：考虑PGE1(前列腺素E1)维持动脉导管开放')+'</li>';
+      html+='<li>'+(en?'Give oxygen first (may be ineffective or worsen ductal-dependent lesions)':'先给氧(但导管依赖者可能无效或恶化)')+'</li>';
     }
-    html+='<li>稳定循环，备转诊心脏中心</li>';
+    html+='<li>'+(en?'Stabilize circulation; prepare referral to cardiac center':'稳定循环，备转诊心脏中心')+'</li>';
   }else if(riskScore>=3){
-    html+='<li>预约心脏超声检查(1-2周内)</li>';
-    html+='<li>监测SpO2、呼吸、喂养情况</li>';
-    html+='<li>告知家长危险信号(紫绀/呼吸急促/喂养困难加重)</li>';
+    html+='<li>'+(en?'Echocardiography appointment within 1–2 weeks':'预约心脏超声检查(1-2周内)')+'</li>';
+    html+='<li>'+(en?'Monitor SpO2, breathing and feeding':'监测SpO2、呼吸、喂养情况')+'</li>';
+    html+='<li>'+(en?'Inform parents of red flags (cyanosis/tachypnea/worsening feeding)':'告知家长危险信号(紫绀/呼吸急促/喂养困难加重)')+'</li>';
   }else{
-    html+='<li>常规新生儿随访</li>';
-    html+='<li>42天复查时复查SpO2</li>';
-    html+='<li>观察喂养和生长发育</li>';
+    html+='<li>'+(en?'Routine newborn follow-up':'常规新生儿随访')+'</li>';
+    html+='<li>'+(en?'Repeat SpO2 at the 42-day checkup':'42天复查时复查SpO2')+'</li>';
+    html+='<li>'+(en?'Observe feeding and growth':'观察喂养和生长发育')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+riskColor+';color:'+riskColor+';background:'+riskColor+'1a;"><strong>'+risk+'</strong><br>'+advice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+riskColor+';color:'+riskColor+';background:'+riskColor+'1a;"><strong>'+riskMap[risk]+'</strong><br>'+(en?adviceEn:advice)+'</div>';
 
   if(diff>=5){
-    html+='<div class="tip-box tip-error"><strong>导管依赖性病变警示</strong><br>上下肢SpO2差值≥5%提示可能存在导管依赖性体循环病变(如主动脉缩窄/左心发育不良)，需紧急评估，必要时PGE1维持动脉导管开放。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Ductal-dependent lesion alert':'导管依赖性病变警示')+'</strong><br>'+(en?'A pre-/post-ductal SpO2 difference ≥5% suggests a possible ductal-dependent systemic-circulation lesion (e.g. CoA/HLHS); urgent assessment needed, PGE1 to maintain ductal patency if required.':'上下肢SpO2差值≥5%提示可能存在导管依赖性体循环病变(如主动脉缩窄/左心发育不良)，需紧急评估，必要时PGE1维持动脉导管开放。')+'</div>';
   }
   if(cyanosis){
-    html+='<div class="tip-box tip-error"><strong>紫绀警示</strong><br>中心性紫绀是危重先心病的信号，需立即评估血气和心脏超声，排除紫绀型先心病。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Cyanosis alert':'紫绀警示')+'</strong><br>'+(en?'Central cyanosis signals critical CHD; urgent blood gas and echocardiography, exclude cyanotic CHD.':'中心性紫绀是危重先心病的信号，需立即评估血气和心脏超声，排除紫绀型先心病。')+'</div>';
   }
 
   window.__EMR_SUM={age:age,rh:rh,ll:ll,diff:diff,spo2:spo2Result,score:riskScore,rf:riskFactors.slice(0,6),risk:risk,adv:advice,types:suspectedType.slice(0,3)};

@@ -329,10 +329,11 @@ function zone(actual, lowY, lowR){
 }
 
 function calc(){
+  var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){} if(!en){try{en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
   var age=parseFloat($('age').value);
   var g=parseFloat($('g').value),s=parseFloat($('s').value),i=parseFloat($('i').value),n=parseFloat($('n').value),t=parseFloat($('t').value);
   if([age,g,s,i,n,t].some(function(v){return !isFinite(v)||v<=0;})){
-    $('result').innerHTML='<p style="color:var(--text-muted);">请输入完整数据（年龄与各项厚度须为正数）</p>';
+    $('result').innerHTML='<p style="color:var(--text-muted);">'+(en?'Please enter complete data (age and all thickness values must be positive)':'请输入完整数据（年龄与各项厚度须为正数）')+'</p>';
     $('grid').innerHTML='';
     return;
   }
@@ -344,12 +345,12 @@ function calc(){
   var worst = [zG,zS,zI,zN,zT].some(function(z){return z.t==='异常';});
   var borderline = [zG,zS,zI,zN,zT].some(function(z){return z.t==='临界';});
 
-  var assess = worst?'提示明显 RNFL 变薄，需警惕青光眼':(borderline?'部分象限临界，建议复查 OCT':'RNFL 厚度基本正常');
-  var isnHtml = isntOk?'<span class="grade-tag grade-good">符合</span>':'<span class="grade-tag grade-fail">违反</span>';
+  var assess = worst?(en?'Marked RNFL thinning; glaucoma must be ruled out':'提示明显 RNFL 变薄，需警惕青光眼'):(borderline?(en?'Some quadrants borderline, repeat OCT advised':'部分象限临界，建议复查 OCT'):(en?'RNFL thickness essentially normal':'RNFL 厚度基本正常'));
+  var isnHtml = isntOk?'<span class="grade-tag grade-good">'+(en?'Compliant':'符合')+'</span>':'<span class="grade-tag grade-fail">'+(en?'Violated':'违反')+'</span>';
 
-  const __g3='<p style="font-size:15px;">总体评估：<strong style="color:'+(worst?'#B91C1C':(borderline?'#92400E':'#065F46'))+';">'+assess+'</strong></p>'+
-    '<p>年龄校正预期全局 RNFL：~'+expG.toFixed(0)+' μm　实测：'+g+' μm</p>'+
-    '<p>ISNT 规则(S≥I−5 且 I>N>T)：'+isnHtml+(isntOk?'　排列基本符合':'　排列异常，提示可能缺损')+'</p>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g3='<p style="font-size:15px;">'+(en?'Overall assessment: ':'总体评估：')+'<strong style="color:'+(worst?'#B91C1C':(borderline?'#92400E':'#065F46'))+';">'+assess+'</strong></p>'+
+    '<p>'+(en?'Age-adjusted expected global RNFL: ~':'年龄校正预期全局 RNFL：~')+expG.toFixed(0)+' μm　'+(en?'Measured: ':'实测：')+g+' μm</p>'+
+    '<p>'+(en?'ISNT rule (S≥I−5 and I>N>T): ':'ISNT 规则(S≥I−5 且 I>N>T)：')+isnHtml+(isntOk?(en?'　arrangement essentially compliant':'　排列基本符合'):(en?'　arrangement abnormal, possible defect':'　排列异常，提示可能缺损'))+'</p>';$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var secs=[
     {k:'S',v:s,exp:expS,z:zS},
@@ -357,9 +358,10 @@ function calc(){
     {k:'N',v:n,exp:expN,z:zN},
     {k:'T',v:t,exp:expT,z:zT}
   ];
+  function __zt(z){return en?(z.t==='异常'?'Abnormal':z.t==='临界'?'Borderline':'Normal'):z.t;}
   var html='';
   secs.forEach(function(c){
-    html+='<div class="sec-card '+c.z.c+'"><div class="num">'+c.v+'</div><div class="lbl">'+c.k+'象限 · '+c.z.t+'</div><div class="exp">预期~'+c.exp.toFixed(0)+'μm</div></div>';
+    html+='<div class="sec-card '+c.z.c+'"><div class="num">'+c.v+'</div><div class="lbl">'+c.k+(en?' quadrant · ':'象限 · ')+__zt(c.z)+'</div><div class="exp">'+(en?'Expected ~':'预期~')+c.exp.toFixed(0)+'μm</div></div>';
   });
   const __g4=html;$('grid').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }

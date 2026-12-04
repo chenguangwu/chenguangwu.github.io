@@ -286,34 +286,36 @@ var CATEGORIES=[
 ];
 
 var STATUS_MAP={
-  pending:{text:'待购',color:'var(--text-muted)',cls:''},
-  ordered:{text:'已订',color:'var(--warning)',cls:'grade-pass'},
-  done:{text:'已到',color:'var(--success)',cls:'grade-excellent'}
+  pending:{text:'待购',textEn:'To purchase',color:'var(--text-muted)',cls:''},
+  ordered:{text:'已订',textEn:'Ordered',color:'var(--warning)',cls:'grade-pass'},
+  done:{text:'已到',textEn:'Received',color:'var(--success)',cls:'grade-excellent'}
 };
+function __matIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
 
 function renderCategories(){
+  var en=__matIsEn();
   const __g1=CATEGORIES.map(function(cat,ci){
     return '<div class="mat-cat">'+cat.name+'</div>'+
       cat.items.map(function(item,ii){
         return '<div class="mat-item">'+
-          '<input type="text" class="mat-name" value="'+ToolBox.escHtml(item.name)+'" oninput="CATEGORIES['+ci+'].items['+ii+'].name=this.value;calc()" aria-label="物料名称">'+
-          '<input type="number" class="mat-qty" value="'+(item.qty==null?'':item.qty)+'" min="0" step="1" oninput="CATEGORIES['+ci+'].items['+ii+'].qty=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="数量" aria-label="物料数量">'+
-          '<input type="text" class="mat-unit" value="'+ToolBox.escHtml(item.unit==null?'':item.unit)+'" oninput="CATEGORIES['+ci+'].items['+ii+'].unit=this.value;calc()" aria-label="物料单位">'+
-          '<input type="number" class="mat-price" value="'+(item.price==null?'':item.price)+'" min="0" step="0.01" oninput="CATEGORIES['+ci+'].items['+ii+'].price=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="单价" aria-label="物料单价">'+
-          '<select class="status-select" onchange="CATEGORIES['+ci+'].items['+ii+'].status=this.value;calc()" aria-label="状态">'+
+          '<input type="text" class="mat-name" value="'+ToolBox.escHtml(item.name)+'" oninput="CATEGORIES['+ci+'].items['+ii+'].name=this.value;calc()" aria-label="'+(en?'Item name':'物料名称')+'">'+
+          '<input type="number" class="mat-qty" value="'+(item.qty==null?'':item.qty)+'" min="0" step="1" oninput="CATEGORIES['+ci+'].items['+ii+'].qty=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="'+(en?'Qty':'数量')+'" aria-label="'+(en?'Item quantity':'物料数量')+'">'+
+          '<input type="text" class="mat-unit" value="'+ToolBox.escHtml(item.unit==null?'':item.unit)+'" oninput="CATEGORIES['+ci+'].items['+ii+'].unit=this.value;calc()" aria-label="'+(en?'Unit':'物料单位')+'">'+
+          '<input type="number" class="mat-price" value="'+(item.price==null?'':item.price)+'" min="0" step="0.01" oninput="CATEGORIES['+ci+'].items['+ii+'].price=(this.value.trim()===\'\'?null:Number(this.value));calc()" placeholder="'+(en?'Unit price':'单价')+'" aria-label="'+(en?'Unit price':'物料单价')+'">'+
+          '<select class="status-select" onchange="CATEGORIES['+ci+'].items['+ii+'].status=this.value;calc()" aria-label="'+(en?'Status':'状态')+'">'+
           Object.keys(STATUS_MAP).map(function(s){
-            return '<option value="'+s+'"'+(item.status===s?' selected':'')+'>'+STATUS_MAP[s].text+'</option>';
+            return '<option value="'+s+'"'+(item.status===s?' selected':'')+'>'+(en?STATUS_MAP[s].textEn:STATUS_MAP[s].text)+'</option>';
           }).join('')+
           '</select>'+
-          '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;flex:0 0 auto;" onclick="removeItem('+ci+','+ii+')">删除</button>'+
+          '<button type="button" class="btn danger" style="padding:4px 8px;font-size:11px;flex:0 0 auto;" onclick="removeItem('+ci+','+ii+')">'+(en?'Remove':'删除')+'</button>'+
         '</div>';
       }).join('')+
-      '<button type="button" class="btn" style="padding:6px 12px;font-size:12px;margin-top:4px;" onclick="addItem('+ci+')">+ 添加</button>';
+      '<button type="button" class="btn" style="padding:6px 12px;font-size:12px;margin-top:4px;" onclick="addItem('+ci+')">'+(en?'+ Add':'+ 添加')+'</button>';
   }).join('');document.getElementById('categoryArea').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function addItem(ci){
-  CATEGORIES[ci].items.push({name:'新物料',qty:1,unit:'个',price:0,status:'pending'});
+  CATEGORIES[ci].items.push({name:__matIsEn()?'New item':'新物料',qty:1,unit:__matIsEn()?'pcs':'个',price:0,status:'pending'});
   renderCategories();
   calc();
 }
@@ -388,13 +390,14 @@ function __matTable(){
 })();
 
 function calc(){
+  var en=__matIsEn();
   var invalid=[],totalCost=0,totalItems=0,statusCounts={pending:0,ordered:0,done:0},catTotals=[];
   CATEGORIES.forEach(function(cat){
     var catTotal=0;
     cat.items.forEach(function(item){
-      var name=(item.name||'（未命名）');
-      if(!Number.isInteger(item.qty)||item.qty<0){invalid.push(name+'：数量须为非负整数（不能留空）');return;}
-      if(item.price==null||!isFinite(item.price)||item.price<0){invalid.push(name+'：单价须为非负有限数（不能留空）');return;}
+      var name=(item.name||(en?'Unnamed':'（未命名）'));
+      if(!Number.isInteger(item.qty)||item.qty<0){invalid.push(name+(en?': quantity must be a non-negative whole number (cannot be blank)':'：数量须为非负整数（不能留空）'));return;}
+      if(item.price==null||!isFinite(item.price)||item.price<0){invalid.push(name+(en?': unit price must be a non-negative finite number (cannot be blank)':'：单价须为非负有限数（不能留空）'));return;}
       var cost=item.qty*item.price;
       catTotal+=cost;totalItems++;
       if(statusCounts[item.status]===undefined)item.status='pending';
@@ -404,20 +407,22 @@ function calc(){
     catTotals.push({name:cat.name,total:catTotal,count:cat.items.length});
   });
   var donePct=totalItems>0?Math.round(statusCounts.done/totalItems*100):0;
-  var warn=invalid.length?'<div class="tip-box tip-error" style="margin-bottom:10px;"><strong>存在无效行，未计入汇总：</strong><br>'+invalid.join('<br>')+'</div>':'';
+  var warn=invalid.length?'<div class="tip-box tip-error" style="margin-bottom:10px;"><strong>'+(en?'Invalid rows, excluded from the total:':'存在无效行，未计入汇总：')+'</strong><br>'+invalid.join('<br>')+'</div>':'';
   var html=warn+'<div class="mat-summary">'+
-    '<div class="mat-stat"><div class="val">¥'+ToolBox.formatNumber(totalCost)+'</div><div class="lbl">总预算</div></div>'+
-    '<div class="mat-stat"><div class="val">'+totalItems+'</div><div class="lbl">有效物料行</div></div>'+
-    '<div class="mat-stat"><div class="val" style="color:var(--success);">'+statusCounts.done+'</div><div class="lbl">已到货</div></div>'+
-    '<div class="mat-stat"><div class="val" style="color:var(--warning);">'+statusCounts.ordered+'</div><div class="lbl">已订购</div></div>'+
-    '<div class="mat-stat"><div class="val" style="color:var(--text-muted);">'+statusCounts.pending+'</div><div class="lbl">待采购</div></div>'+
+    '<div class="mat-stat"><div class="val">¥'+ToolBox.formatNumber(totalCost)+'</div><div class="lbl">'+(en?'Total budget':'总预算')+'</div></div>'+
+    '<div class="mat-stat"><div class="val">'+totalItems+'</div><div class="lbl">'+(en?'Valid item rows':'有效物料行')+'</div></div>'+
+    '<div class="mat-stat"><div class="val" style="color:var(--success);">'+statusCounts.done+'</div><div class="lbl">'+(en?'Received':'已到货')+'</div></div>'+
+    '<div class="mat-stat"><div class="val" style="color:var(--warning);">'+statusCounts.ordered+'</div><div class="lbl">'+(en?'Ordered':'已订购')+'</div></div>'+
+    '<div class="mat-stat"><div class="val" style="color:var(--text-muted);">'+statusCounts.pending+'</div><div class="lbl">'+(en?'To purchase':'待采购')+'</div></div>'+
     '</div>'+
     '<div class="progress-bar" style="margin-top:12px;"><div class="progress-fill" style="width:'+donePct+'%;"></div></div>'+
-    '<p style="font-size:12px;color:var(--text-muted);">有效行采购进度：'+donePct+'% 完成'+(invalid.length?'（无效行未计入）':'')+'</p>'+
-    '<h3 style="margin-top:16px;">分类预算</h3>'+
+    '<p style="font-size:12px;color:var(--text-muted);">'+(en?'Valid-row progress: ':'有效行采购进度：')+donePct+'% '+(en?'complete':'完成')+(invalid.length?(en?' (invalid rows excluded)':'（无效行未计入）'):'')+'</p>'+
+    '<h3 style="margin-top:16px;">'+(en?'Budget by category':'分类预算')+'</h3>'+
     catTotals.map(function(c){
       var pct=totalCost>0?(c.total/totalCost*100):0;
-      return '<div class="bar-row"><span class="bar-lbl">'+ToolBox.escHtml(c.name)+'</span>'+
+      var raw=String(c.name).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2190-\u2BFF\uFE0F\u200D]/g,'').trim();
+      var nm=en?(__matCatEn[raw]||raw):c.name;
+      return '<div class="bar-row"><span class="bar-lbl">'+ToolBox.escHtml(nm)+'</span>'+
         '<div class="bar-bg"><div class="bar-fill" style="width:'+pct+'%;">¥'+ToolBox.formatNumber(c.total)+'</div></div></div>';
     }).join('');
   document.getElementById('result').innerHTML=html;
@@ -425,17 +430,20 @@ function calc(){
   try { __matChart(); } catch(e) {}
 }
 function exportList(){
+  var en=__matIsEn();
   var invalid=[];
-  CATEGORIES.forEach(function(cat){cat.items.forEach(function(item){var nm=item.name||'（未命名）';if(!Number.isInteger(item.qty)||item.qty<0)invalid.push(nm+' 数量无效');if(item.price==null||!isFinite(item.price)||item.price<0)invalid.push(nm+' 单价无效');});});
-  if(invalid.length){document.getElementById('result').innerHTML='<div class="tip-box tip-error"><strong>导出已中止：</strong>'+invalid.join('；')+'。请先修正数量/单价为有效非负数。</div>';return;}
-  var txt='婚礼物料清单\n';
+  CATEGORIES.forEach(function(cat){cat.items.forEach(function(item){var nm=item.name||(en?'Unnamed':'（未命名）');if(!Number.isInteger(item.qty)||item.qty<0)invalid.push(nm+(en?' invalid qty':' 数量无效'));if(item.price==null||!isFinite(item.price)||item.price<0)invalid.push(nm+(en?' invalid price':' 单价无效'));});});
+  if(invalid.length){document.getElementById('result').innerHTML='<div class="tip-box tip-error"><strong>'+(en?'Export aborted: ':'导出已中止：')+'</strong>'+invalid.join(en?'; ':'；')+(en?'. Fix quantity/unit price to valid non-negative numbers first.':'。请先修正数量/单价为有效非负数。')+'</div>';return;}
+  var txt=(en?'Wedding material checklist':'婚礼物料清单')+'\n';
   CATEGORIES.forEach(function(cat){
-    txt+='\n【'+cat.name+'】\n';
+    var raw=String(cat.name).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\u2190-\u2BFF\uFE0F\u200D]/g,'').trim();
+    var nm=en?(__matCatEn[raw]||cat.name):cat.name;
+    txt+='\n【'+nm+'】\n';
     cat.items.forEach(function(item){
-      txt+=item.name+' | '+item.qty+item.unit+' | ¥'+item.price+' | '+STATUS_MAP[item.status].text+'\n';
+      txt+=item.name+' | '+item.qty+item.unit+' | ¥'+item.price+' | '+(en?STATUS_MAP[item.status].textEn:STATUS_MAP[item.status].text)+'\n';
     });
   });
-  ToolBox.downloadText('婚礼物料清单.txt',txt);
+  ToolBox.downloadText((en?'wedding-material-checklist.txt':'婚礼物料清单.txt'),txt);
   ToolBox.showToast(i18nText() );
 }
 

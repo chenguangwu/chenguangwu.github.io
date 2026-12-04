@@ -532,10 +532,10 @@ function renderInputs(){
         <div class="field"><label for="pa">P(A)（0 ~ 1）</label><input type="number" id="pa" value="0.5" step="any" min="0" max="1" placeholder="如 0.5（0–1）"></div>
         <div class="field"><label for="pb">P(B)（0 ~ 1）</label><input type="number" id="pb" value="0.3" step="any" min="0" max="1" placeholder="如 0.3（0–1）"></div>
       </div>
-      <label for="rel">事件关系</label>
+      <label for="rel">${__enUI()?'Relation':'事件关系'}</label>
       <select id="rel">
-        <option value="independent">独立事件</option>
-        <option value="mutually">互斥事件</option>
+        <option value="independent">${__enUI()?'Independent events':'独立事件'}</option>
+        <option value="mutually">${__enUI()?'Mutually exclusive events':'互斥事件'}</option>
       </select>
     `;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){area.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}area.innerHTML=__h6;
   }
@@ -581,45 +581,47 @@ function calculate(){
     return;
   }
   let html = '';
+  const __en=__enUI();
   if(currentDist === 'normal'){
     const mu = parseFloat(document.getElementById('mu').value);
     const sigma = parseFloat(document.getElementById('sigma').value);
     const type = document.getElementById('calcType').value;
-    if(!isFinite(sigma)||sigma<=0){ html = '<p style="color:var(--danger);">标准差必须大于0</p>'; }
+    const __distName=(__en?'Normal N(':'正态分布 N(')+num(mu)+', '+num(sigma)+'²)';
+    if(!isFinite(sigma)||sigma<=0){ html = '<p style="color:var(--danger);">'+(__en?'The standard deviation must be greater than 0':'标准差必须大于0')+'</p>'; }
     else {
       if(type === 'pdf'){
         const x = parseFloat(document.getElementById('x1').value);
         const pdf = normalPDF(x, mu, sigma);
-        html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'f('+num(x)+') = '+num(pdf), pdf, 'prob');
+        html = renderDistResult(__distName, 'f('+num(x)+') = '+num(pdf), pdf, 'prob');
       } else if(type === 'cdf'){
         const x = parseFloat(document.getElementById('x1').value);
         const cdf = normalCDF(x, mu, sigma);
-        html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
+        html = renderDistResult(__distName, 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'inv'){
         const p = parseFloat(document.getElementById('x1').value);
-        if(p<=0||p>=1){ html = '<p style="color:var(--danger);">概率必须在 0 ~ 1 之间（不含端点）</p>'; }
+        if(p<=0||p>=1){ html = '<p style="color:var(--danger);">'+(__en?'The probability must be between 0 and 1 (endpoints excluded)':'概率必须在 0 ~ 1 之间（不含端点）')+'</p>'; }
         else {
           const x = normalInv(p, mu, sigma);
           const cdfBack = normalCDF(x, mu, sigma);
           const errBack = Math.abs(cdfBack - p);
-          html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'P(X ≤ '+numPrecise(x)+') = '+fmt(p), x, 'inv');
-          html += '<div class="step-line" style="color:var(--text-muted);">回代校验：Φ(('+numPrecise(x)+' − '+num(mu)+') / '+num(sigma)+') = '+cdfBack.toFixed(12)+'，与输入概率之差 '+errBack.toExponential(3)+'；分位数按 Acklam 有理逼近 + Halley 校正计算，结果保留 10 位小数。</div>';
+          html = renderDistResult(__distName, 'P(X ≤ '+numPrecise(x)+') = '+fmt(p), x, 'inv');
+          html += '<div class="step-line" style="color:var(--text-muted);">'+(__en?'Back-substitution check: Φ(('+numPrecise(x)+' − '+num(mu)+') / '+num(sigma)+') = '+cdfBack.toFixed(12)+', difference from the input probability '+errBack.toExponential(3)+'; the quantile uses the Acklam rational approximation with Halley correction, rounded to 10 decimals.':'回代校验：Φ(('+numPrecise(x)+' − '+num(mu)+') / '+num(sigma)+') = '+cdfBack.toFixed(12)+'，与输入概率之差 '+errBack.toExponential(3)+'；分位数按 Acklam 有理逼近 + Halley 校正计算，结果保留 10 位小数。')+'</div>';
         }
       } else if(type === 'between'){
         const a = parseFloat(document.getElementById('x1').value);
         const b = parseFloat(document.getElementById('x2').value);
-        if(!isFinite(a)||!isFinite(b)){ html = '<p style="color:var(--danger);">区间端点必须是有效数字</p>'; }
-        else if(a > b){ html = '<p style="color:var(--danger);">区间下界不能大于上界（下界 '+num(a)+' > 上界 '+num(b)+'）</p>'; }
+        if(!isFinite(a)||!isFinite(b)){ html = '<p style="color:var(--danger);">'+(__en?'The interval endpoints must be valid numbers':'区间端点必须是有效数字')+'</p>'; }
+        else if(a > b){ html = '<p style="color:var(--danger);">'+(__en?'The lower bound cannot exceed the upper bound (lower '+num(a)+' > upper '+num(b)+')':'区间下界不能大于上界（下界 '+num(a)+' > 上界 '+num(b)+'）')+'</p>'; }
         else {
           const p = normalProb(a, b, mu, sigma);
-          html = renderDistResult('正态分布 N('+num(mu)+', '+num(sigma)+'²)', 'P('+num(a)+' ≤ X ≤ '+num(b)+') = '+fmt(p), p, 'between');
+          html = renderDistResult(__distName, 'P('+num(a)+' ≤ X ≤ '+num(b)+') = '+fmt(p), p, 'between');
         }
       }
       const nHist = {mu, sigma, type, result: extractResult(html)};
       const nx1 = parseFloat(document.getElementById('x1').value);
       if(type === 'between'){ nHist.x1 = nx1; nHist.x2 = parseFloat(document.getElementById('x2').value); }
       else { nHist.x = nx1; }
-      saveHistory('正态分布', nHist);
+      saveHistory(__en?'Normal':'正态分布', nHist);
     }
   } else if(currentDist === 'binomial'){
     const p = parseFloat(document.getElementById('p').value);
@@ -628,29 +630,29 @@ function calculate(){
     const k1R = readCount('k1', type === 'between' ? '区间下界' : '成功次数 k', 0, type === 'between' ? 'lower bound' : 'success count k');
     const k2R = type === 'between' ? readCount('k2', '区间上界', 0, 'upper bound') : {ok:true, v:0};
     if(!nR.ok || !k1R.ok || !k2R.ok){ html = '<p style="color:var(--danger);">' + (nR.ok ? (k1R.ok ? k2R.msg : k1R.msg) : nR.msg) + '</p>'; }
-    else if(type === 'between' && k1R.v > k2R.v){ html = '<p style="color:var(--danger);">区间下界不能大于上界</p>'; }
-    else if(!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">概率 p 必须在 0 ~ 1 之间</p>'; }
+    else if(type === 'between' && k1R.v > k2R.v){ html = '<p style="color:var(--danger);">'+(__en?'The lower bound cannot exceed the upper bound':'区间下界不能大于上界')+'</p>'; }
+    else if(!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">'+(__en?'The probability p must be between 0 and 1':'概率 p 必须在 0 ~ 1 之间')+'</p>'; }
     else {
       const n = nR.v;
-      if(n>100000||k1R.v>100000||k2R.v>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，二项分布 n、k 上限为 100000；超出请改用正态近似或专业统计软件。</p>'; }
+      if(n>100000||k1R.v>100000||k2R.v>100000){ html='<p style="color:var(--danger);">'+(__en?'To keep the browser responsive, binomial n and k are capped at 100000; beyond that, use a normal approximation or professional statistics software.':'为保证浏览器响应，二项分布 n、k 上限为 100000；超出请改用正态近似或专业统计软件。')+'</p>'; }
       else if(type === 'pmf'){
         const k = k1R.v;
         const pmf = binomialPMF(k, n, p);
-        html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
+        html = renderDistResult((__en?'Binomial B(':'二项分布 B(')+n+', '+fmt(p)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
       } else if(type === 'cdf'){
         const k = k1R.v;
         const cdf = binomialCDF(k, n, p);
-        html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P(X ≤ '+k+') = '+fmt(cdf), cdf, 'cdf');
+        html = renderDistResult((__en?'Binomial B(':'二项分布 B(')+n+', '+fmt(p)+')', 'P(X ≤ '+k+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'between'){
         const a = k1R.v, b = k2R.v;
         const pa = a>0 ? binomialCDF(a-1, n, p) : 0;
         const pb = binomialCDF(b, n, p);
         const prob = pb - pa;
-        html = renderDistResult('二项分布 B('+n+', '+fmt(p)+')', 'P('+a+' ≤ X ≤ '+b+') = '+fmt(prob), prob, 'between');
+        html = renderDistResult((__en?'Binomial B(':'二项分布 B(')+n+', '+fmt(p)+')', 'P('+a+' ≤ X ≤ '+b+') = '+fmt(prob), prob, 'between');
       }
       const bHist = {n, p, type, result: extractResult(html)};
       if(type === 'between'){ bHist.k1 = k1R.v; bHist.k2 = k2R.v; } else { bHist.k = k1R.v; }
-      saveHistory('二项分布', bHist);
+      saveHistory(__en?'Binomial':'二项分布', bHist);
     }
   } else if(currentDist === 'poisson'){
     const lambda = parseFloat(document.getElementById('lambda').value);
@@ -658,103 +660,105 @@ function calculate(){
     const k1R = readCount('k1', type === 'between' ? '区间下界' : '次数 k', 0, type === 'between' ? 'lower bound' : 'count k');
     const k2R = type === 'between' ? readCount('k2', '区间上界', 0, 'upper bound') : {ok:true, v:0};
     if(!k1R.ok || !k2R.ok){ html = '<p style="color:var(--danger);">' + (k1R.ok ? k2R.msg : k1R.msg) + '</p>'; }
-    else if(type === 'between' && k1R.v > k2R.v){ html = '<p style="color:var(--danger);">区间下界不能大于上界</p>'; }
-    else if(!isFinite(lambda)||lambda<0){ html = '<p style="color:var(--danger);">λ 必须为非负有限数</p>'; }
+    else if(type === 'between' && k1R.v > k2R.v){ html = '<p style="color:var(--danger);">'+(__en?'The lower bound cannot exceed the upper bound':'区间下界不能大于上界')+'</p>'; }
+    else if(!isFinite(lambda)||lambda<0){ html = '<p style="color:var(--danger);">'+(__en?'λ must be a non-negative finite number':'λ 必须为非负有限数')+'</p>'; }
     else {
-      if(lambda>100000||k1R.v>100000||k2R.v>100000){ html='<p style="color:var(--danger);">为保证浏览器响应，泊松分布 λ、k 上限为 100000；超出请改用专业统计软件。</p>'; }
+      if(lambda>100000||k1R.v>100000||k2R.v>100000){ html='<p style="color:var(--danger);">'+(__en?'To keep the browser responsive, Poisson λ and k are capped at 100000; beyond that, use professional statistics software.':'为保证浏览器响应，泊松分布 λ、k 上限为 100000；超出请改用专业统计软件。')+'</p>'; }
       else if(type === 'pmf'){
         const k = k1R.v;
         const pmf = poissonPMF(k, lambda);
-        html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
+        html = renderDistResult((__en?'Poisson P(':'泊松分布 P(')+num(lambda)+')', 'P(X = '+k+') = '+fmt(pmf), pmf, 'prob');
       } else if(type === 'cdf'){
         const k = k1R.v;
         const cdf = poissonCDF(k, lambda);
-        html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P(X ≤ '+k+') = '+fmt(cdf), cdf, 'cdf');
+        html = renderDistResult((__en?'Poisson P(':'泊松分布 P(')+num(lambda)+')', 'P(X ≤ '+k+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'between'){
         const a = k1R.v, b = k2R.v;
         const pa = a>0 ? poissonCDF(a-1, lambda) : 0;
         const pb = poissonCDF(b, lambda);
         const prob = pb - pa;
-        html = renderDistResult('泊松分布 P('+num(lambda)+')', 'P('+a+' ≤ X ≤ '+b+') = '+fmt(prob), prob, 'between');
+        html = renderDistResult((__en?'Poisson P(':'泊松分布 P(')+num(lambda)+')', 'P('+a+' ≤ X ≤ '+b+') = '+fmt(prob), prob, 'between');
       }
       const pHist = {lambda, type, result: extractResult(html)};
       if(type === 'between'){ pHist.k1 = k1R.v; pHist.k2 = k2R.v; } else { pHist.k = k1R.v; }
-      saveHistory('泊松分布', pHist);
+      saveHistory(__en?'Poisson':'泊松分布', pHist);
     }
   } else if(currentDist === 'uniform'){
     const a = parseFloat(document.getElementById('a').value);
     const b = parseFloat(document.getElementById('b').value);
     const type = document.getElementById('calcType').value;
-    if(!isFinite(a)||!isFinite(b)||a>=b){ html = '<p style="color:var(--danger);">上界必须大于下界</p>'; }
+    if(!isFinite(a)||!isFinite(b)||a>=b){ html = '<p style="color:var(--danger);">'+(__en?'The upper bound must be greater than the lower bound':'上界必须大于下界')+'</p>'; }
     else {
+      const __uName=(__en?'Uniform U(':'均匀分布 U(')+num(a)+', '+num(b)+')';
       if(type === 'pdf'){
         const x = parseFloat(document.getElementById('x1').value);
         const pdf = uniformPDF(x, a, b);
-        html = renderDistResult('均匀分布 U('+num(a)+', '+num(b)+')', 'f('+num(x)+') = '+num(pdf), pdf, 'prob');
+        html = renderDistResult(__uName, 'f('+num(x)+') = '+num(pdf), pdf, 'prob');
       } else if(type === 'cdf'){
         const x = parseFloat(document.getElementById('x1').value);
         const cdf = uniformCDF(x, a, b);
-        html = renderDistResult('均匀分布 U('+num(a)+', '+num(b)+')', 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
+        html = renderDistResult(__uName, 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'inv'){
         const p = parseFloat(document.getElementById('x1').value);
-        if(p<0||p>1){ html = '<p style="color:var(--danger);">概率必须在 0 ~ 1 之间</p>'; }
+        if(p<0||p>1){ html = '<p style="color:var(--danger);">'+(__en?'The probability must be between 0 and 1':'概率必须在 0 ~ 1 之间')+'</p>'; }
         else {
           const x = uniformInv(p, a, b);
-          html = renderDistResult('均匀分布 U('+num(a)+', '+num(b)+')', 'P(X ≤ '+num(x)+') = '+fmt(p), x, 'inv');
+          html = renderDistResult(__uName, 'P(X ≤ '+num(x)+') = '+fmt(p), x, 'inv');
         }
       } else if(type === 'between'){
         const c = parseFloat(document.getElementById('x1').value);
         const d = parseFloat(document.getElementById('x2').value);
-        if(!isFinite(c)||!isFinite(d)){ html = '<p style="color:var(--danger);">区间端点必须是有效数字</p>'; }
-        else if(c > d){ html = '<p style="color:var(--danger);">区间下界不能大于上界（下界 '+num(c)+' > 上界 '+num(d)+'）</p>'; }
+        if(!isFinite(c)||!isFinite(d)){ html = '<p style="color:var(--danger);">'+(__en?'The interval endpoints must be valid numbers':'区间端点必须是有效数字')+'</p>'; }
+        else if(c > d){ html = '<p style="color:var(--danger);">'+(__en?'The lower bound cannot exceed the upper bound (lower '+num(c)+' > upper '+num(d)+')':'区间下界不能大于上界（下界 '+num(c)+' > 上界 '+num(d)+'）')+'</p>'; }
         else {
           const pc = uniformCDF(c, a, b);
           const pd = uniformCDF(d, a, b);
           const prob = pd - pc;
-          html = renderDistResult('均匀分布 U('+num(a)+', '+num(b)+')', 'P('+num(c)+' ≤ X ≤ '+num(d)+') = '+fmt(prob), prob, 'between');
+          html = renderDistResult(__uName, 'P('+num(c)+' ≤ X ≤ '+num(d)+') = '+fmt(prob), prob, 'between');
         }
       }
       const uHist = {a, b, type, result: extractResult(html)};
       const ux1 = parseFloat(document.getElementById('x1').value);
       if(type === 'between'){ uHist.x1 = ux1; uHist.x2 = parseFloat(document.getElementById('x2').value); }
       else { uHist.x = ux1; }
-      saveHistory('均匀分布', uHist);
+      saveHistory(__en?'Uniform':'均匀分布', uHist);
     }
   } else if(currentDist === 'exponential'){
     const lambda = parseFloat(document.getElementById('lambda').value);
     const type = document.getElementById('calcType').value;
-    if(!isFinite(lambda)||lambda<=0){ html = '<p style="color:var(--danger);">λ必须大于0</p>'; }
+    if(!isFinite(lambda)||lambda<=0){ html = '<p style="color:var(--danger);">'+(__en?'λ must be greater than 0':'λ必须大于0')+'</p>'; }
     else {
+      const __eName=(__en?'Exponential Exp(':'指数分布 Exp(')+num(lambda)+')';
       if(type === 'pdf'){
         const x = parseFloat(document.getElementById('x1').value);
         const pdf = exponentialPDF(x, lambda);
-        html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'f('+num(x)+') = '+num(pdf), pdf, 'prob');
+        html = renderDistResult(__eName, 'f('+num(x)+') = '+num(pdf), pdf, 'prob');
       } else if(type === 'cdf'){
         const x = parseFloat(document.getElementById('x1').value);
         const cdf = exponentialCDF(x, lambda);
-        html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
+        html = renderDistResult(__eName, 'P(X ≤ '+num(x)+') = '+fmt(cdf), cdf, 'cdf');
       } else if(type === 'inv'){
         const p = parseFloat(document.getElementById('x1').value);
-        if(!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">概率必须在 0 ~ 1 之间（含端点）</p>'; }
+        if(!isFinite(p)||p<0||p>1){ html = '<p style="color:var(--danger);">'+(__en?'The probability must be between 0 and 1 (endpoints included)':'概率必须在 0 ~ 1 之间（含端点）')+'</p>'; }
         else if(p===1){
-          html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P(X ≤ +∞) = 100%（p=1，无有限分位数）', Infinity, 'inv');
+          html = renderDistResult(__eName, __en?'P(X ≤ +∞) = 100% (p=1, no finite quantile)':'P(X ≤ +∞) = 100%（p=1，无有限分位数）', Infinity, 'inv');
         } else {
           const x = exponentialInv(p, lambda);
-          html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P(X ≤ '+num(x)+') = '+fmt(p), x, 'inv');
+          html = renderDistResult(__eName, 'P(X ≤ '+num(x)+') = '+fmt(p), x, 'inv');
         }
       } else if(type === 'between'){
         const xa = parseFloat(document.getElementById('x1').value);
         const xb = parseFloat(document.getElementById('x2').value);
-        if(!isFinite(xa)||!isFinite(xb)){ html = '<p style="color:var(--danger);">区间端点必须是有效数字</p>'; }
-        else if(xa > xb){ html = '<p style="color:var(--danger);">区间下界不能大于上界（下界 '+num(xa)+' > 上界 '+num(xb)+'）</p>'; }
+        if(!isFinite(xa)||!isFinite(xb)){ html = '<p style="color:var(--danger);">'+(__en?'The interval endpoints must be valid numbers':'区间端点必须是有效数字')+'</p>'; }
+        else if(xa > xb){ html = '<p style="color:var(--danger);">'+(__en?'The lower bound cannot exceed the upper bound (lower '+num(xa)+' > upper '+num(xb)+')':'区间下界不能大于上界（下界 '+num(xa)+' > 上界 '+num(xb)+'）')+'</p>'; }
         else {
           // 稳定尾概率：P(a<X≤b)=e^(−λa)·(1−e^(−λ(b−a)))，避免两个接近 1 的 CDF 相减丢有效数字。
           const lo=Math.max(0,xa), hi=Math.max(0,xb);
           const prob=hi>lo ? Math.exp(-lambda*lo)*(-Math.expm1(-lambda*(hi-lo))) : 0;
-          html = renderDistResult('指数分布 Exp('+num(lambda)+')', 'P('+num(xa)+' ≤ X ≤ '+num(xb)+') = '+fmt(prob), prob, 'between');
+          html = renderDistResult(__eName, 'P('+num(xa)+' ≤ X ≤ '+num(xb)+') = '+fmt(prob), prob, 'between');
         }
       }
-      saveHistory('指数分布', {lambda, type, result: extractResult(html)});
+      saveHistory(__en?'Exponential':'指数分布', {lambda, type, result: extractResult(html)});
     }
   }
   const __h7=html;if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h7;
@@ -766,88 +770,91 @@ function extractResult(html){
 }
 
 function renderDistResult(title, resultText, value, type){
+  const __enR=__enUI();
+  const __m=__enR?'Mean E(X)':'均值 E(X)', __v=__enR?'Variance Var(X)':'方差 Var(X)', __s=__enR?'Std dev':'标准差';
   let html = '<div class="big-result">'+resultText+'</div>';
-  html += '<p><strong>分布：</strong>'+title+'</p>';
+  html += '<p><strong>'+(__enR?'Distribution:':'分布：')+'</strong>'+title+'</p>';
   if(currentDist==='normal'){
     const mu = parseFloat(document.getElementById('mu').value);
     const sigma = parseFloat(document.getElementById('sigma').value);
     html += '<div class="func-grid">';
-    html += '<div class="func-card"><div class="name">均值 E(X)</div><div class="val">'+num(mu)+'</div></div>';
-    html += '<div class="func-card"><div class="name">方差 Var(X)</div><div class="val">'+num(sigma*sigma)+'</div></div>';
-    html += '<div class="func-card"><div class="name">标准差</div><div class="val">'+num(sigma)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__m+'</div><div class="val">'+num(mu)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__v+'</div><div class="val">'+num(sigma*sigma)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__s+'</div><div class="val">'+num(sigma)+'</div></div>';
     html += '</div>';
   } else if(currentDist==='binomial'){
     const nR = readCount('n', '试验次数 n', 1, 'trial count n');
     const n = nR.ok ? nR.v : NaN;
     const p = parseFloat(document.getElementById('p').value);
     html += '<div class="func-grid">';
-    html += '<div class="func-card"><div class="name">均值 E(X)</div><div class="val">'+num(n*p)+'</div></div>';
-    html += '<div class="func-card"><div class="name">方差 Var(X)</div><div class="val">'+num(n*p*(1-p))+'</div></div>';
-    html += '<div class="func-card"><div class="name">标准差</div><div class="val">'+num(Math.sqrt(n*p*(1-p)))+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__m+'</div><div class="val">'+num(n*p)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__v+'</div><div class="val">'+num(n*p*(1-p))+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__s+'</div><div class="val">'+num(Math.sqrt(n*p*(1-p)))+'</div></div>';
     html += '</div>';
   } else if(currentDist==='poisson'){
     const lambda = parseFloat(document.getElementById('lambda').value);
     html += '<div class="func-grid">';
-    html += '<div class="func-card"><div class="name">均值 E(X)</div><div class="val">'+num(lambda)+'</div></div>';
-    html += '<div class="func-card"><div class="name">方差 Var(X)</div><div class="val">'+num(lambda)+'</div></div>';
-    html += '<div class="func-card"><div class="name">标准差</div><div class="val">'+num(Math.sqrt(lambda))+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__m+'</div><div class="val">'+num(lambda)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__v+'</div><div class="val">'+num(lambda)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__s+'</div><div class="val">'+num(Math.sqrt(lambda))+'</div></div>';
     html += '</div>';
   } else if(currentDist==='uniform'){
     const a = parseFloat(document.getElementById('a').value);
     const b = parseFloat(document.getElementById('b').value);
     html += '<div class="func-grid">';
-    html += '<div class="func-card"><div class="name">均值 E(X)</div><div class="val">'+num((a+b)/2)+'</div></div>';
-    html += '<div class="func-card"><div class="name">方差 Var(X)</div><div class="val">'+num((b-a)*(b-a)/12)+'</div></div>';
-    html += '<div class="func-card"><div class="name">标准差</div><div class="val">'+num(Math.sqrt((b-a)*(b-a)/12))+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__m+'</div><div class="val">'+num((a+b)/2)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__v+'</div><div class="val">'+num((b-a)*(b-a)/12)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__s+'</div><div class="val">'+num(Math.sqrt((b-a)*(b-a)/12))+'</div></div>';
     html += '</div>';
   } else if(currentDist==='exponential'){
     const lambda = parseFloat(document.getElementById('lambda').value);
     html += '<div class="func-grid">';
-    html += '<div class="func-card"><div class="name">均值 E(X)</div><div class="val">'+num(1/lambda)+'</div></div>';
-    html += '<div class="func-card"><div class="name">方差 Var(X)</div><div class="val">'+num(1/(lambda*lambda))+'</div></div>';
-    html += '<div class="func-card"><div class="name">标准差</div><div class="val">'+num(1/lambda)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__m+'</div><div class="val">'+num(1/lambda)+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__v+'</div><div class="val">'+num(1/(lambda*lambda))+'</div></div>';
+    html += '<div class="func-card"><div class="name">'+__s+'</div><div class="val">'+num(1/lambda)+'</div></div>';
     html += '</div>';
   }
   return html;
 }
 
 function calcBasic(){
+  const __enB=__enUI();
   const pa=parseFloat(document.getElementById('pa').value);
   const pb=parseFloat(document.getElementById('pb').value);
   const rel=document.getElementById('rel').value;
-  if(isNaN(pa)||isNaN(pb)){ const __h8='<p style="color:var(--danger);">请输入概率值</p>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h8; return; }
-  if(pa<0||pa>1||pb<0||pb>1){ const __h9='<p style="color:var(--danger);">⚠️ 概率必须在 0 ~ 1 之间</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h9; return; }
+  if(isNaN(pa)||isNaN(pb)){ const __h8='<p style="color:var(--danger);">'+(__enB?'Please enter probability values':'请输入概率值')+'</p>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h8; return; }
+  if(pa<0||pa>1||pb<0||pb>1){ const __h9='<p style="color:var(--danger);">'+(__enB?'⚠️ Probabilities must be between 0 and 1':'⚠️ 概率必须在 0 ~ 1 之间')+'</p>';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h9; return; }
   if(rel==='mutually'&&pa+pb>1+1e-12){
-    const __hm='<p style="color:var(--danger);">⚠️ 互斥事件要求 P(A)+P(B) ≤ 1；当前 P(A)+P(B)='+fmtD(pa+pb)+'，互斥假设与输入冲突，已清除结果。</p>';
+    const __hm='<p style="color:var(--danger);">'+(__enB?'⚠️ Mutually exclusive events require P(A)+P(B) ≤ 1; the current P(A)+P(B)='+fmtD(pa+pb)+', which conflicts with the exclusivity assumption, so the result was cleared.':'⚠️ 互斥事件要求 P(A)+P(B) ≤ 1；当前 P(A)+P(B)='+fmtD(pa+pb)+'，互斥假设与输入冲突，已清除结果。')+'</p>';
     document.getElementById('output').innerHTML=__hm;
     return;
   }
-  let html='<p><strong>P(A) = '+fmtD(pa)+'，P(B) = '+fmtD(pb)+'</strong></p>';
-  html+='<p style="margin-top:8px;">关系：'+(rel==='independent'?'独立事件':'互斥事件')+'</p>';
+  let html='<p><strong>P(A) = '+fmtD(pa)+', P(B) = '+fmtD(pb)+'</strong></p>';
+  html+='<p style="margin-top:8px;">'+(__enB?'Relation: ':'关系：')+(rel==='independent'?(__enB?'Independent events':'独立事件'):(__enB?'Mutually exclusive events':'互斥事件'))+'</p>';
   if(rel==='independent'){
     const pAB=pa*pb;
     const pAorB=pa+pb-pAB;
     const pNotA=1-pa, pNotB=1-pb;
     html+='<div class="func-grid">';
-    html+='<div class="func-card"><div class="name">P(A ∩ B) 同时发生</div><div class="val">'+fmt(pAB)+'</div></div>';
-    html+='<div class="func-card"><div class="name">P(A ∪ B) 至少一个</div><div class="val">'+fmt(pAorB)+'</div></div>';
-    html+='<div class="func-card"><div class="name">P(¬A) 不发生 A</div><div class="val">'+fmt(pNotA)+'</div></div>';
-    html+='<div class="func-card"><div class="name">P(¬B) 不发生 B</div><div class="val">'+fmt(pNotB)+'</div></div>';
+    html+='<div class="func-card"><div class="name">'+(__enB?'P(A ∩ B) both occur':'P(A ∩ B) 同时发生')+'</div><div class="val">'+fmt(pAB)+'</div></div>';
+    html+='<div class="func-card"><div class="name">'+(__enB?'P(A ∪ B) at least one':'P(A ∪ B) 至少一个')+'</div><div class="val">'+fmt(pAorB)+'</div></div>';
+    html+='<div class="func-card"><div class="name">'+(__enB?'P(¬A) A does not occur':'P(¬A) 不发生 A')+'</div><div class="val">'+fmt(pNotA)+'</div></div>';
+    html+='<div class="func-card"><div class="name">'+(__enB?'P(¬B) B does not occur':'P(¬B) 不发生 B')+'</div><div class="val">'+fmt(pNotB)+'</div></div>';
     html+='</div>';
   } else {
     const pAB=0;
     const pAorB=pa+pb;
     html+='<div class="func-grid">';
-    html+='<div class="func-card"><div class="name">P(A ∩ B) 同时发生</div><div class="val">'+fmt(pAB)+'</div></div>';
-    html+='<div class="func-card"><div class="name">P(A ∪ B) 至少一个</div><div class="val">'+fmt(pAorB)+'</div></div>';
+    html+='<div class="func-card"><div class="name">'+(__enB?'P(A ∩ B) both occur':'P(A ∩ B) 同时发生')+'</div><div class="val">'+fmt(pAB)+'</div></div>';
+    html+='<div class="func-card"><div class="name">'+(__enB?'P(A ∪ B) at least one':'P(A ∪ B) 至少一个')+'</div><div class="val">'+fmt(pAorB)+'</div></div>';
     html+='</div>';
   }
-  saveHistory('基本概率', {pa, pb, rel, result: rel==='independent'?'独立':'互斥'});
+  saveHistory(__enB?'Basic probability':'基本概率', {pa, pb, rel, result: rel==='independent'?(__enB?'Independent':'独立'):(__enB?'Exclusive':'互斥')});
   const __h10=html;if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h10;
 }
 
 function num(x){
-  if(!isFinite(x)) return '未定义';
+  if(!isFinite(x)) return __enUI()?'Undefined':'未定义';
   if(x===0) return '0';
   if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(6);
   return (Math.round(x*1e10)/1e10).toLocaleString();
@@ -1055,25 +1062,26 @@ function drawDistPlot(){
 }
 
 function showFormulas(){
-  let html = '<h3 style="margin-bottom:10px;">📐 常用概率分布公式</h3>';
-  html += '<div class="step-line"><strong>正态分布 N(μ, σ²)：</strong></div>';
+  const __fe=__enUI();
+  let html = '<h3 style="margin-bottom:10px;">'+(__fe?'📐 Common probability distribution formulas':'📐 常用概率分布公式')+'</h3>';
+  html += '<div class="step-line"><strong>'+(__fe?'Normal N(μ, σ²):':'正态分布 N(μ, σ²)：')+'</strong></div>';
   html += '<div class="step-line" style="padding-left:20px;">PDF: f(x) = (1/(σ√(2π))) · e^(-(x-μ)²/(2σ²))</div>';
-  html += '<div class="step-line" style="padding-left:20px;">均值 E(X) = μ，方差 Var(X) = σ²</div>';
-  html += '<div class="step-line"><strong>二项分布 B(n, p)：</strong></div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'Mean E(X) = μ, variance Var(X) = σ²':'均值 E(X) = μ，方差 Var(X) = σ²')+'</div>';
+  html += '<div class="step-line"><strong>'+(__fe?'Binomial B(n, p):':'二项分布 B(n, p)：')+'</strong></div>';
   html += '<div class="step-line" style="padding-left:20px;">PMF: P(X=k) = C(n,k) · p^k · (1-p)^(n-k)</div>';
-  html += '<div class="step-line" style="padding-left:20px;">均值 E(X) = np，方差 Var(X) = np(1-p)</div>';
-  html += '<div class="step-line"><strong>泊松分布 P(λ)：</strong></div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'Mean E(X) = np, variance Var(X) = np(1-p)':'均值 E(X) = np，方差 Var(X) = np(1-p)')+'</div>';
+  html += '<div class="step-line"><strong>'+(__fe?'Poisson P(λ):':'泊松分布 P(λ)：')+'</strong></div>';
   html += '<div class="step-line" style="padding-left:20px;">PMF: P(X=k) = (λ^k · e^(-λ)) / k!</div>';
-  html += '<div class="step-line" style="padding-left:20px;">均值 E(X) = λ，方差 Var(X) = λ</div>';
-  html += '<div class="step-line"><strong>均匀分布 U(a, b)：</strong></div>';
-  html += '<div class="step-line" style="padding-left:20px;">PDF: f(x) = 1/(b-a)，a ≤ x ≤ b</div>';
-  html += '<div class="step-line" style="padding-left:20px;">均值 E(X) = (a+b)/2，方差 Var(X) = (b-a)²/12</div>';
-  html += '<div class="step-line"><strong>指数分布 Exp(λ)：</strong></div>';
-  html += '<div class="step-line" style="padding-left:20px;">PDF: f(x) = λ·e^(-λx)，x ≥ 0</div>';
-  html += '<div class="step-line" style="padding-left:20px;">均值 E(X) = 1/λ，方差 Var(X) = 1/λ²</div>';
-  html += '<div class="step-line"><strong>中心极限定理：</strong></div>';
-  html += '<div class="step-line" style="padding-left:20px;">当 n→∞ 时，样本均值 X̄ ~ N(μ, σ²/n)</div>';
-  html += '<div class="step-line" style="padding-left:20px;">即大量独立同分布随机变量之和近似正态分布</div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'Mean E(X) = λ, variance Var(X) = λ':'均值 E(X) = λ，方差 Var(X) = λ')+'</div>';
+  html += '<div class="step-line"><strong>'+(__fe?'Uniform U(a, b):':'均匀分布 U(a, b)：')+'</strong></div>';
+  html += '<div class="step-line" style="padding-left:20px;">PDF: f(x) = 1/(b-a)'+(__fe?', a ≤ x ≤ b':'，a ≤ x ≤ b')+'</div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'Mean E(X) = (a+b)/2, variance Var(X) = (b-a)²/12':'均值 E(X) = (a+b)/2，方差 Var(X) = (b-a)²/12')+'</div>';
+  html += '<div class="step-line"><strong>'+(__fe?'Exponential Exp(λ):':'指数分布 Exp(λ)：')+'</strong></div>';
+  html += '<div class="step-line" style="padding-left:20px;">PDF: f(x) = λ·e^(-λx)'+(__fe?', x ≥ 0':'，x ≥ 0')+'</div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'Mean E(X) = 1/λ, variance Var(X) = 1/λ²':'均值 E(X) = 1/λ，方差 Var(X) = 1/λ²')+'</div>';
+  html += '<div class="step-line"><strong>'+(__fe?'Central limit theorem:':'中心极限定理：')+'</strong></div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'As n→∞, the sample mean X̄ ~ N(μ, σ²/n)':'当 n→∞ 时，样本均值 X̄ ~ N(μ, σ²/n)')+'</div>';
+  html += '<div class="step-line" style="padding-left:20px;">'+(__fe?'i.e. the sum of many independent identically distributed random variables is approximately normal':'即大量独立同分布随机变量之和近似正态分布')+'</div>';
   const __h12=html;if((typeof __h12==='number'&&!isFinite(__h12))||/Infinity/.test(String(__h12))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h12)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h12;
 }
 
@@ -1095,7 +1103,7 @@ function showHistory(){
     const __h13=((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"<p>No history yet</p>":"<p>暂无历史记录</p>");if((typeof __h13==='number'&&!isFinite(__h13))||/Infinity/.test(String(__h13))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h13)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h13;
     return;
   }
-  let html = '<h3 style="margin-bottom:10px;">📜 历史记录</h3>';
+  let html = '<h3 style="margin-bottom:10px;">'+(__enUI()?'📜 History':'📜 历史记录')+'</h3>';
   for(const h of history){
     const p = h.params;
     let paramStr = '';
@@ -1106,7 +1114,7 @@ function showHistory(){
     html += `<div class="history-item">
       <div class="history-title">${h.dist}</div>
       <div class="history-detail">${paramStr}</div>
-      <div class="history-detail">结果: ${p.result||''}</div>
+      <div class="history-detail">${__enUI()?'Result: ':'结果: '}${p.result||''}</div>
       <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${h.time}</div>
     </div>`;
   }

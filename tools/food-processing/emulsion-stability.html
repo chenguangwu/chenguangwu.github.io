@@ -262,6 +262,7 @@
 function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var total = num('total'), emul = num('emul'), serum = num('serum'), t = num('t'), rpm = num('rpm');
   if(total <= 0){ ToolBox.showToast(i18nText('toast.msg794'),'error'); return; }
 
@@ -280,32 +281,35 @@ function calc(){
   else if(esi >= 70) advice = '稳定性一般，存在分层倾向';
   else if(esi >= 50) advice = '稳定性较差，明显分层';
   else advice = '稳定性差，严重破乳，需优化配方';
+  var adviceMap = {'乳化高度稳定，几乎不分层':'Highly stable; almost no separation','稳定性良好，轻微乳析':'Good stability; slight creaming','稳定性一般，存在分层倾向':'Moderate stability; prone to separation','稳定性较差，明显分层':'Poor stability; clear separation','稳定性差，严重破乳，需优化配方':'Very poor stability; severe breaking; optimize the formulation'};
+  var adviceOut = en ? adviceMap[advice] : advice;
 
   // 一致性校核
   var check = '';
   var sum = emul + serum;
   if(Math.abs(sum - total) > total * 0.05){
-    check = '<p style="color:var(--warning);font-size:12px;">⚠️ 乳液层+清液层(' + sum.toFixed(1) + 'mm)与总高度(' + total + 'mm)偏差较大，请复核测量。</p>';
+    check = '<p style="color:var(--warning);font-size:12px;">' + (en ? '⚠️ Emulsion layer + serum layer (' + sum.toFixed(1) + ' mm) differs greatly from the total height (' + total + ' mm); please recheck the measurement.' : '⚠️ 乳液层+清液层(' + sum.toFixed(1) + 'mm)与总高度(' + total + 'mm)偏差较大，请复核测量。') + '</p>';
   }
 
   var el = document.getElementById('result');
-  const __g1='<h3 style="text-align:center;margin-bottom:10px;">🥛 乳化稳定性报告</h3>' +
+  const __g1='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'🥛 Emulsion Stability Report':'🥛 乳化稳定性报告') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + esi.toFixed(1) + '%</div><div class="lbl">稳定性指数 ESI</div></div>' +
-      '<div class="stat-card"><div class="val">' + ci.toFixed(1) + '%</div><div class="lbl">乳析率 CI</div></div>' +
-      '<div class="stat-card"><div class="val">' + breakdown.toFixed(1) + '%</div><div class="lbl">破乳程度</div></div>' +
-      '<div class="stat-card"><div class="val">' + (rcf/1000).toFixed(1) + 'k</div><div class="lbl">相对离心力RCF(g)</div></div>' +
+      '<div class="stat-card"><div class="val">' + esi.toFixed(1) + '%</div><div class="lbl">' + (en?'Stability index ESI':'稳定性指数 ESI') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + ci.toFixed(1) + '%</div><div class="lbl">' + (en?'Creaming index CI':'乳析率 CI') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + breakdown.toFixed(1) + '%</div><div class="lbl">' + (en?'Breaking degree':'破乳程度') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + (rcf/1000).toFixed(1) + 'k</div><div class="lbl">' + (en?'Relative centrifugal force RCF (g)':'相对离心力RCF(g)') + '</div></div>' +
     '</div>' +
     check +
-    '<p style="margin-top:12px;">在约 ' + (rcf).toFixed(0) + ' g 下离心 ' + t + ' min，ESI = <strong>' + esi.toFixed(1) + '%</strong>，乳析率 ' + ci.toFixed(1) + '%。</p>' +
-    '<p>评估：<strong>' + advice + '</strong></p>' +
-    '<p style="font-size:11px;color:var(--text-muted);">RCF 按平均离心半径 8cm 估算。提升 ESI 可增大乳化剂用量、减小粒径、提高连续相粘度。</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:12px;">' + (en ? 'Centrifuged at about ' + (rcf).toFixed(0) + ' g for ' + t + ' min, ESI = <strong>' + esi.toFixed(1) + '%</strong>, creaming CI ' + ci.toFixed(1) + '%.' : '在约 ' + (rcf).toFixed(0) + ' g 下离心 ' + t + ' min，ESI = <strong>' + esi.toFixed(1) + '%</strong>，乳析率 ' + ci.toFixed(1) + '%。') + '</p>' +
+    '<p>' + (en?'Assessment: ':'评估：') + '<strong>' + adviceOut + '</strong></p>' +
+    '<p style="font-size:11px;color:var(--text-muted);">' + (en ? 'RCF estimated using an average radius of 8 cm. To raise ESI, increase emulsifier dosage, reduce droplet size, or raise continuous-phase viscosity.' : 'RCF 按平均离心半径 8cm 估算。提升 ESI 可增大乳化剂用量、减小粒径、提高连续相粘度。') + '</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var total = num('total'), emul = num('emul'), serum = num('serum');
   var esi = emul/total*100, ci = serum/total*100;
-  ToolBox.copyText('ESI: ' + esi.toFixed(1) + '%\n乳析率: ' + ci.toFixed(1) + '%', i18nText());
+  ToolBox.copyText(en ? ('ESI: ' + esi.toFixed(1) + '%\nCreaming CI: ' + ci.toFixed(1) + '%') : ('ESI: ' + esi.toFixed(1) + '%\n乳析率: ' + ci.toFixed(1) + '%'), i18nText());
 }
 
 calc();

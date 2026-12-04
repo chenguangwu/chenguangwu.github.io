@@ -372,19 +372,20 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => switchTab(btn.dataset.tab));
 });
 
-function __churnErr(v){
-  if(isNaN(v.start)||!isFinite(v.start)||v.start<=0)return '请输入有效的期初客户数（须大于 0）。';
-  if(isNaN(v.end)||!isFinite(v.end)||v.end<0)return '期末客户数不能为负数，请核对输入。';
-  if(isNaN(v.newC)||!isFinite(v.newC)||v.newC<0)return '新增客户数不能为负数，请核对输入。';
-  if(v.start+v.newC-v.end<0)return '期末客户数与新增客户数口径不一致：期初 + 新增 小于 期末，流失人数不能为负。请核对期末客户数或本期新增。';
+function __churnErr(v, en){
+  if(isNaN(v.start)||!isFinite(v.start)||v.start<=0)return en?'Enter a valid starting customer count (greater than 0).':'请输入有效的期初客户数（须大于 0）。';
+  if(isNaN(v.end)||!isFinite(v.end)||v.end<0)return en?'Ending customer count cannot be negative; please check the input.':'期末客户数不能为负数，请核对输入。';
+  if(isNaN(v.newC)||!isFinite(v.newC)||v.newC<0)return en?'New customer count cannot be negative; please check the input.':'新增客户数不能为负数，请核对输入。';
+  if(v.start+v.newC-v.end<0)return en?'Ending and new customer counts are inconsistent: starting + new is less than ending, so churned customers cannot be negative. Check the ending count or new customers.':'期末客户数与新增客户数口径不一致：期初 + 新增 小于 期末，流失人数不能为负。请核对期末客户数或本期新增。';
   if(v.lostRaw!==''){
-    if(isNaN(v.lost)||!isFinite(v.lost))return '期初流失人数须为有效数字，请核对输入。';
-    if(v.lost<0)return '期初流失人数不能为负数，请核对输入。';
-    if(v.lost>v.start)return '期初流失人数不能大于期初客户数，请核对输入。';
+    if(isNaN(v.lost)||!isFinite(v.lost))return en?'Starting-period churned customers must be a valid number; please check the input.':'期初流失人数须为有效数字，请核对输入。';
+    if(v.lost<0)return en?'Starting-period churned customers cannot be negative.':'期初流失人数不能为负数，请核对输入。';
+    if(v.lost>v.start)return en?'Churned customers cannot exceed the starting customer count.':'期初流失人数不能大于期初客户数，请核对输入。';
   }
   return '';
 }
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const start = parseFloat(document.getElementById('startCustomers').value);
   const end = parseFloat(document.getElementById('endCustomers').value);
   const newC = parseFloat(document.getElementById('newCustomers').value) || 0;
@@ -395,7 +396,7 @@ function calc() {
   const cohortMode = lostRaw !== '';
   const r = document.getElementById('result');
 
-  const __e=__churnErr({start,end,newC,lostRaw,lost:existingLost});
+  const __e=__churnErr({start,end,newC,lostRaw,lost:existingLost},en);
   if(__e){r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">'+__e+'</p></div>';return;}
 
   const impliedLost = start + newC - end;   // 汇总口径推算差额，不等同真实流失
@@ -403,24 +404,24 @@ function calc() {
 
   if(!cohortMode){
     const netTxt = netChange >= 0
-      ? '净增 ' + netChange.toLocaleString() + ' 人'
-      : '净减 ' + Math.abs(netChange).toLocaleString() + ' 人';
+      ? (en?'Net +' + netChange.toLocaleString() + ' customers':'净增 ' + netChange.toLocaleString() + ' 人')
+      : (en?'Net −' + Math.abs(netChange).toLocaleString() + ' customers':'净减 ' + Math.abs(netChange).toLocaleString() + ' 人');
     const __g2=`
       <div class="metric-card">
-        <div class="label">总人数净变动（汇总口径，不等同流失）</div>
+        <div class="label">${en?'Net change in total customers (aggregate basis, not churn)':'总人数净变动（汇总口径，不等同流失）'}</div>
         <div class="value" style="color:${netChange>=0?'#4caf50':'#f44336'};">${netTxt}</div>
-        <div class="sub">期初 ${start.toLocaleString()} → 期末 ${end.toLocaleString()}，本期新增 ${newC.toLocaleString()}；按「期初 + 新增 − 期末」推算差额 ${impliedLost.toLocaleString()} 人</div>
+        <div class="sub">${en?'Starting '+start.toLocaleString()+' → ending '+end.toLocaleString()+', new this period '+newC.toLocaleString()+'; implied difference (starting + new − ending) '+impliedLost.toLocaleString()+' customers':'期初 ${start.toLocaleString()} → 期末 ${end.toLocaleString()}，本期新增 ${newC.toLocaleString()}；按「期初 + 新增 − 期末」推算差额 ${impliedLost.toLocaleString()} 人'}</div>
       </div>
       <div class="metric-card">
-        <div class="label">详细数据</div>
+        <div class="label">${en?'Details':'详细数据'}</div>
         <table style="margin-top:8px;font-size:13px;width:100%;">
-          <tr><td style="padding:4px 0;color:var(--text-light);">期初客户数</td><td style="text-align:right;font-weight:600;">${start.toLocaleString()}</td></tr>
-          <tr><td style="padding:4px 0;color:var(--text-light);">新增客户数</td><td style="text-align:right;font-weight:600;">+${newC.toLocaleString()}</td></tr>
-          <tr><td style="padding:4px 0;color:var(--text-light);">期末客户数</td><td style="text-align:right;font-weight:600;">${end.toLocaleString()}</td></tr>
-          <tr><td style="padding:4px 0;color:var(--text-light);">总人数净变动</td><td style="text-align:right;font-weight:600;">${netChange>=0?'+':'−'}${Math.abs(netChange).toLocaleString()}</td></tr>
-          <tr><td style="padding:4px 0;color:var(--text-light);">流失率 / 留存率</td><td style="text-align:right;font-weight:600;">—（不可由汇总人数拆分）</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Starting customers':'期初客户数'}</td><td style="text-align:right;font-weight:600;">${start.toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">${en?'New customers':'新增客户数'}</td><td style="text-align:right;font-weight:600;">+${newC.toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Ending customers':'期末客户数'}</td><td style="text-align:right;font-weight:600;">${end.toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Net change':'总人数净变动'}</td><td style="text-align:right;font-weight:600;">${netChange>=0?'+':'−'}${Math.abs(netChange).toLocaleString()}</td></tr>
+          <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Churn / retention rate':'流失率 / 留存率'}</td><td style="text-align:right;font-weight:600;">${en?'— (cannot be split from aggregate counts)':'—（不可由汇总人数拆分）'}</td></tr>
         </table>
-        <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">仅凭期初、期末、新增三个汇总数，无法区分「期初客户流失」与「本期新增客户在期内流失」，因此不能得出真实 cohort 流失率/留存率；生命周期与 LTV 估算亦不可靠。如需 cohort 口径，请填写「期初客户本期流失人数」，或按客户群（cohort）分组统计。</p>
+        <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">${en?'With only three aggregate figures (starting, ending, new), starting-customer churn and in-period churn of new customers cannot be separated, so a true cohort churn/retention rate cannot be derived; lifetime and LTV estimates are also unreliable. For a cohort basis, enter "starting customers lost this period" or group by customer cohort.':'仅凭期初、期末、新增三个汇总数，无法区分「期初客户流失」与「本期新增客户在期内流失」，因此不能得出真实 cohort 流失率/留存率；生命周期与 LTV 估算亦不可靠。如需 cohort 口径，请填写「期初客户本期流失人数」，或按客户群（cohort）分组统计。'}</p>
       </div>
     `;
     r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
@@ -433,10 +434,10 @@ function calc() {
   const lifespanMonths = churnRate > 0 ? 1 / (churnRate / 100) : Infinity;
 
   let level, color;
-  if (churnRate <= 3) { level = '优秀'; color = '#4caf50'; }
-  else if (churnRate <= 7) { level = '良好'; color = '#2196f3'; }
-  else if (churnRate <= 12) { level = '一般'; color = '#92400E'; }
-  else { level = '偏高'; color = '#f44336'; }
+  if (churnRate <= 3) { level = en?'Excellent':'优秀'; color = '#4caf50'; }
+  else if (churnRate <= 7) { level = en?'Good':'良好'; color = '#2196f3'; }
+  else if (churnRate <= 12) { level = en?'Average':'一般'; color = '#92400E'; }
+  else { level = en?'High':'偏高'; color = '#f44336'; }
 
   let ltv = 0;
   if (arpu > 0 && churnRate > 0) {
@@ -450,52 +451,52 @@ function calc() {
 
   const __g2=`
     <div class="metric-card">
-      <div class="label">客户流失率（分母：期初客户数）</div>
+      <div class="label">${en?'Customer churn rate (denominator: starting customers)':'客户流失率（分母：期初客户数）'}</div>
       <div class="value" style="color:${color};">${churnRate.toFixed(2)}%</div>
-      <div class="sub">等级：${level} · 流失 ${lost.toLocaleString()} 人 / 期初 ${start.toLocaleString()} 人</div>
+      <div class="sub">${en?'Level':'等级'}：${level} · ${en?'churned '+lost.toLocaleString()+' / starting '+start.toLocaleString():'流失 '+lost.toLocaleString()+' 人 / 期初 '+start.toLocaleString()+' 人'}</div>
     </div>
 
     <div class="metric-card">
-      <div class="label">详细数据</div>
+      <div class="label">${en?'Details':'详细数据'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">期初客户数</td><td style="text-align:right;font-weight:600;">${start.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">新增客户数</td><td style="text-align:right;font-weight:600;">+${newC.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">期初客户流失数（cohort）</td><td style="text-align:right;font-weight:600;color:var(--danger);">-${lost.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">期末客户数</td><td style="text-align:right;font-weight:600;">${end.toLocaleString()}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">流失率</td><td style="text-align:right;font-weight:600;color:${color};">${churnRate.toFixed(2)}%</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">留存率</td><td style="text-align:right;font-weight:600;">${retentionRate.toFixed(2)}%</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Starting customers':'期初客户数'}</td><td style="text-align:right;font-weight:600;">${start.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'New customers':'新增客户数'}</td><td style="text-align:right;font-weight:600;">+${newC.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Churned starting customers (cohort)':'期初客户流失数（cohort）'}</td><td style="text-align:right;font-weight:600;color:var(--danger);">-${lost.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Ending customers':'期末客户数'}</td><td style="text-align:right;font-weight:600;">${end.toLocaleString()}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Churn rate':'流失率'}</td><td style="text-align:right;font-weight:600;color:${color};">${churnRate.toFixed(2)}%</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Retention rate':'留存率'}</td><td style="text-align:right;font-weight:600;">${retentionRate.toFixed(2)}%</td></tr>
       </table>
-      <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">口径：流失率 = 期初客户流失数 ÷ 期初客户数；留存率 = 1 − 流失率（分母同为统计周期期初客户数）。预期生命周期 = 1 ÷ 流失率，假设流失率在后续周期保持恒定；LTV 为毛收入口径，未扣成本与服务费。</p>
+      <p style="margin-top:8px;font-size:12px;color:var(--text-muted);">${en?'Basis: churn rate = churned starting customers ÷ starting customers; retention rate = 1 − churn rate (same starting-customer denominator). Expected lifetime = 1 ÷ churn rate, assuming churn stays constant in later periods. LTV is gross revenue, before costs and service fees.':'口径：流失率 = 期初客户流失数 ÷ 期初客户数；留存率 = 1 − 流失率（分母同为统计周期期初客户数）。预期生命周期 = 1 ÷ 流失率，假设流失率在后续周期保持恒定；LTV 为毛收入口径，未扣成本与服务费。'}</p>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标联动</div>
+      <div class="label">${en?'Related metrics':'相关指标联动'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">${retentionRate.toFixed(1)}%</div>
-          <div class="lbl">客户留存率</div>
+          <div class="lbl">${en?'Customer retention':'客户留存率'}</div>
         </div>
         <div class="related-metric">
-          <div class="val">${lifespanMonths.toFixed(1)}月</div>
-          <div class="lbl">预期生命周期</div>
+          <div class="val">${lifespanMonths.toFixed(1)}${en?' mo':'月'}</div>
+          <div class="lbl">${en?'Expected lifetime':'预期生命周期'}</div>
         </div>
         ${ltv > 0 ? `
         <div class="related-metric">
           <div class="val">¥${ToolBox.formatNumber(ltv, 0)}</div>
-          <div class="lbl">客户LTV(毛收入)</div>
+          <div class="lbl">${en?'Customer LTV (gross)':'客户LTV(毛收入)'}</div>
         </div>
         ` : ''}
         ${monthlyRevenueLoss > 0 ? `
         <div class="related-metric">
           <div class="val" style="color:var(--danger);">-¥${ToolBox.formatNumber(monthlyRevenueLoss, 0)}</div>
-          <div class="lbl">月收入损失</div>
+          <div class="lbl">${en?'Monthly revenue loss':'月收入损失'}</div>
         </div>
         ` : ''}
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      公式：流失率 = 流失客户数 ÷ 期初客户数 × 100%
+      ${en?'Formula: churn rate = churned customers ÷ starting customers × 100%':'公式：流失率 = 流失客户数 ÷ 期初客户数 × 100%'}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -539,24 +540,25 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __g4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">${item.cohortMode ? '流失率 = '+item.churnRate.toFixed(2)+'%' : '总人数净变动（非流失率）'} <span style="font-size:12px;color:var(--text-muted);">${item.cohortMode ? '（流失'+item.lostCustomers+'人）' : '（期初+新增−期末差额'+item.lostCustomers+'人）'}</span></div>
-        <div class="info">期初${item.startCustomers.toLocaleString()} · 期末${item.endCustomers.toLocaleString()} · 新增${item.newCustomers.toLocaleString()}</div>
+        <div style="font-weight:600;">${item.cohortMode ? (en?'Churn rate = ':'流失率 = ')+item.churnRate.toFixed(2)+'%' : (en?'Net change (not churn rate)':'总人数净变动（非流失率）')} <span style="font-size:12px;color:var(--text-muted);">${item.cohortMode ? (en?' (churned '+item.lostCustomers+')':'（流失'+item.lostCustomers+'人）') : (en?' (starting + new − ending, '+item.lostCustomers+')':'（期初+新增−期末差额'+item.lostCustomers+'人）')}</span></div>
+        <div class="info">${en?'Starting':'期初'}${item.startCustomers.toLocaleString()} · ${en?'Ending':'期末'}${item.endCustomers.toLocaleString()} · ${en?'New':'新增'}${item.newCustomers.toLocaleString()}</div>
         <div class="info">${item.time}</div>
       </div>
       <div class="actions">
-        <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+        <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
       </div>
     </div>
   `).join('');container.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

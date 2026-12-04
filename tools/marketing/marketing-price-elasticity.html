@@ -370,6 +370,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const oldP = parseFloat(document.getElementById('oldPrice').value);
   const newP = parseFloat(document.getElementById('newPrice').value);
   const oldQ = parseFloat(document.getElementById('oldQty').value);
@@ -377,11 +378,11 @@ function calc() {
   const r = document.getElementById('result');
 
   if (isNaN(oldP) || isNaN(newP) || isNaN(oldQ) || isNaN(newQ) || oldP <= 0 || oldQ <= 0 || newP <= 0 || newQ < 0) {
-    r.innerHTML='<div class="metric-card"><p style="color:var(--text-muted);">请输入有效数值</p></div>';
+    r.innerHTML='<div class="metric-card"><p style="color:var(--text-muted);">'+(en?'Enter valid values.':'请输入有效数值')+'</p></div>';
     return;
   }
   if (oldP === newP) {
-    r.innerHTML='<div class="metric-card"><p style="color:var(--text-muted);">新旧价格相同，价格变动为 0，无法计算需求价格弹性。请调整新价后再算。</p></div>';
+    r.innerHTML='<div class="metric-card"><p style="color:var(--text-muted);">'+(en?'The old and new prices are the same, so the price change is 0 and price elasticity of demand cannot be calculated. Please adjust the new price and recalculate.':'新旧价格相同，价格变动为 0，无法计算需求价格弹性。请调整新价后再算。')+'</p></div>';
     return;
   }
 
@@ -399,84 +400,84 @@ function calc() {
   const revenueChangePct = ((newRevenue - oldRevenue) / oldRevenue) * 100;
 
   let type, typeColor;
-  if (absElasticity < 0.1) { type = '完全无弹性'; typeColor = '#9c27b0'; }
-  else if (absElasticity < 1) { type = '缺乏弹性'; typeColor = '#92400E'; }
-  else if (absElasticity < 1.1) { type = '单位弹性'; typeColor = '#2196f3'; }
-  else { type = '富有弹性'; typeColor = '#4caf50'; }
+  if (absElasticity < 0.1) { type = en?'Perfectly inelastic':'完全无弹性'; typeColor = '#9c27b0'; }
+  else if (absElasticity < 1) { type = en?'Inelastic':'缺乏弹性'; typeColor = '#92400E'; }
+  else if (absElasticity < 1.1) { type = en?'Unit elastic':'单位弹性'; typeColor = '#2196f3'; }
+  else { type = en?'Elastic':'富有弹性'; typeColor = '#4caf50'; }
 
   let strategy = '';
   if (revenueChange > 0) {
-    strategy = priceChangePct < 0 ? '降价带来收入增加（薄利多销有效）' : '提价且收入增加（需求刚性，可继续观察）';
+    strategy = priceChangePct < 0 ? (en?'A price cut raised revenue (high-volume strategy works).':'降价带来收入增加（薄利多销有效）') : (en?'A price rise raised revenue (demand is rigid; keep observing).':'提价且收入增加（需求刚性，可继续观察）');
   } else if (revenueChange < 0) {
-    strategy = priceChangePct > 0 ? '提价导致收入减少（价格敏感，慎用提价）' : '降价仍使收入减少（降价无效，需查成本与需求）';
+    strategy = priceChangePct > 0 ? (en?'The price rise reduced revenue (price-sensitive; raise prices with caution).':'提价导致收入减少（价格敏感，慎用提价）') : (en?'The price cut still reduced revenue (the cut did not help; review cost and demand).':'降价仍使收入减少（降价无效，需查成本与需求）');
   } else {
-    strategy = '收入持平，价格变动未改变总收入';
+    strategy = en?'Revenue is flat; the price change did not change total revenue.':'收入持平，价格变动未改变总收入';
   }
 
   const __g2=`
     <div class="metric-card">
-      <div class="label">需求价格弹性</div>
+      <div class="label">${en?'Price elasticity of demand':'需求价格弹性'}</div>
       <div class="value" style="color:${typeColor};">${elasticity.toFixed(2)}</div>
-      <div class="sub">类型：${type} · |E| = ${absElasticity.toFixed(2)}</div>
+      <div class="sub">${en?'Type':'类型'}：${type} · |E| = ${absElasticity.toFixed(2)}</div>
     </div>
 
     <div class="metric-card">
-      <div class="label">收入变化分析</div>
+      <div class="label">${en?'Revenue change analysis':'收入变化分析'}</div>
       <div class="value" style="color:${revenueChange >= 0 ? '#4caf50' : '#f44336'};">
         ${revenueChange >= 0 ? '+' : ''}${revenueChangePct.toFixed(1)}%
       </div>
       <div class="sub">
-        原收入 ¥${ToolBox.formatNumber(oldRevenue, 0)} → 新收入 ¥${ToolBox.formatNumber(newRevenue, 0)}
+        ${en?'Old revenue':'原收入'} ¥${ToolBox.formatNumber(oldRevenue, 0)} → ${en?'New revenue':'新收入'} ¥${ToolBox.formatNumber(newRevenue, 0)}
         ${revenueChange >= 0 ? ' (+' : ' ('}¥${ToolBox.formatNumber(revenueChange, 0)})
       </div>
     </div>
 
     <div class="metric-card">
-      <div class="label">详细数据</div>
+      <div class="label">${en?'Details':'详细数据'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">价格变动</td><td style="text-align:right;font-weight:600;color:${priceChangePct < 0 ? '#f44336' : '#4caf50'};">${priceChangePct >= 0 ? '+' : ''}${priceChangePct.toFixed(1)}%</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">销量变动</td><td style="text-align:right;font-weight:600;color:${qtyChangePct < 0 ? '#f44336' : '#4caf50'};">${qtyChangePct >= 0 ? '+' : ''}${qtyChangePct.toFixed(1)}%</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">价格弹性</td><td style="text-align:right;font-weight:600;color:${typeColor};">${elasticity.toFixed(3)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">原总收入</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(oldRevenue, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">新总收入</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(newRevenue, 2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">收入变动</td><td style="text-align:right;font-weight:600;color:${revenueChange >= 0 ? '#4caf50' : '#f44336'};">${revenueChange >= 0 ? '+' : ''}¥${ToolBox.formatNumber(revenueChange, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Price change':'价格变动'}</td><td style="text-align:right;font-weight:600;color:${priceChangePct < 0 ? '#f44336' : '#4caf50'};">${priceChangePct >= 0 ? '+' : ''}${priceChangePct.toFixed(1)}%</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Quantity change':'销量变动'}</td><td style="text-align:right;font-weight:600;color:${qtyChangePct < 0 ? '#f44336' : '#4caf50'};">${qtyChangePct >= 0 ? '+' : ''}${qtyChangePct.toFixed(1)}%</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Price elasticity':'价格弹性'}</td><td style="text-align:right;font-weight:600;color:${typeColor};">${elasticity.toFixed(3)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Old total revenue':'原总收入'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(oldRevenue, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'New total revenue':'新总收入'}</td><td style="text-align:right;font-weight:600;">¥${ToolBox.formatNumber(newRevenue, 2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Revenue change':'收入变动'}</td><td style="text-align:right;font-weight:600;color:${revenueChange >= 0 ? '#4caf50' : '#f44336'};">${revenueChange >= 0 ? '+' : ''}¥${ToolBox.formatNumber(revenueChange, 2)}</td></tr>
       </table>
     </div>
 
     <div class="metric-card">
-      <div class="label">经营建议</div>
+      <div class="label">${en?'Business recommendation':'经营建议'}</div>
       <p style="margin-top:8px;font-size:13px;color:var(--text-light);line-height:1.7;">
         <strong style="color:var(--text);">${strategy}</strong><br>
-        ${revenueChange > 0 ? '本次调价使总收入上升，可小范围延续并继续观察销量与毛利；若为降价，注意毛利率是否仍可承受。' :
-          revenueChange < 0 ? '本次调价使总收入下降，建议回退价格或先做小范围测试，再结合成本与需求弹性调整，不宜直接全量执行。' :
-          '本次调价后总收入持平，价格变动对收入影响有限，应更多关注成本控制与产品差异化。'}
+        ${revenueChange > 0 ? (en?'This adjustment raised total revenue; continue on a small scale and keep watching volume and gross margin. If it was a price cut, check whether the margin still holds.':'本次调价使总收入上升，可小范围延续并继续观察销量与毛利；若为降价，注意毛利率是否仍可承受。') :
+          revenueChange < 0 ? (en?'This adjustment lowered total revenue; roll back the price or run a small test first, then adjust based on cost and demand elasticity. Do not apply it broadly right away.':'本次调价使总收入下降，建议回退价格或先做小范围测试，再结合成本与需求弹性调整，不宜直接全量执行。') :
+          (en?'Total revenue is flat after this adjustment; the price change had little revenue impact. Focus more on cost control and product differentiation.':'本次调价后总收入持平，价格变动对收入影响有限，应更多关注成本控制与产品差异化。')}
       </p>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标</div>
+      <div class="label">${en?'Related metrics':'相关指标'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">${type}</div>
-          <div class="lbl">弹性类型</div>
+          <div class="lbl">${en?'Elasticity type':'弹性类型'}</div>
         </div>
         <div class="related-metric">
           <div class="val">${revenueChangePct.toFixed(1)}%</div>
-          <div class="lbl">收入变化</div>
+          <div class="lbl">${en?'Revenue change':'收入变化'}</div>
         </div>
         <div class="related-metric">
           <div class="val">${priceChangePct.toFixed(1)}%</div>
-          <div class="lbl">价格变化</div>
+          <div class="lbl">${en?'Price change':'价格变化'}</div>
         </div>
         <div class="related-metric">
           <div class="val">${qtyChangePct.toFixed(1)}%</div>
-          <div class="lbl">销量变化</div>
+          <div class="lbl">${en?'Quantity change':'销量变化'}</div>
         </div>
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      公式：价格弹性 = 销量变动% ÷ 价格变动%（弧弹性，中点法）
+      ${en?'Formula: price elasticity = quantity change% ÷ price change% (arc elasticity, midpoint method)':'公式：价格弹性 = 销量变动% ÷ 价格变动%（弧弹性，中点法）'}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -522,24 +523,25 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __g4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">价格弹性 = ${item.elasticity.toFixed(2)}</div>
-        <div class="info">价格 ¥${item.oldPrice}→¥${item.newPrice} · 销量 ${item.oldQty}→${item.newQty}</div>
+        <div style="font-weight:600;">${en?'Elasticity':'价格弹性'} = ${item.elasticity.toFixed(2)}</div>
+        <div class="info">${en?'Price':'价格'} ¥${item.oldPrice}→¥${item.newPrice} · ${en?'Qty':'销量'} ${item.oldQty}→${item.newQty}</div>
         <div class="info">${item.time}</div>
       </div>
       <div class="actions">
-        <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+        <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
       </div>
     </div>
   `).join('');container.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

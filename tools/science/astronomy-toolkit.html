@@ -190,10 +190,10 @@
         <canvas id="moonCanvas" width="180" height="180"></canvas>
       </div>
       <div class="moon-info-grid" id="moonInfoGrid">
-        <div class="moon-info-item"><div class="val" id="moonPhaseName">--</div><div class="lbl">月相名称</div></div>
-        <div class="moon-info-item"><div class="val" id="moonAge">--</div><div class="lbl">月龄（天）</div></div>
-        <div class="moon-info-item"><div class="val" id="moonIllum">--</div><div class="lbl">照明度%</div></div>
-        <div class="moon-info-item"><div class="val" id="moonNextNew">--</div><div class="lbl">距新月</div></div>
+        <div class="moon-info-item"><div class="val" id="moonPhaseName">--</div><div class="lbl" data-zh="月相名称">Phase name</div></div>
+        <div class="moon-info-item"><div class="val" id="moonAge">--</div><div class="lbl" data-zh="月龄（天）">Age (days)</div></div>
+        <div class="moon-info-item"><div class="val" id="moonIllum">--</div><div class="lbl" data-zh="照明度%">Illumination %</div></div>
+        <div class="moon-info-item"><div class="val" id="moonNextNew">--</div><div class="lbl" data-zh="距新月">Days to new moon</div></div>
       </div>
       <div class="phase-bar">
         <div class="phase-bar-fill" id="phaseBarFill" style="width:0%"></div>
@@ -641,6 +641,9 @@ function switchTab(name) {
 // ===== 1. Moon Phase =====
 var SYNODIC_MONTH = 29.530588;
 var REF_NEW_MOON = new Date('2000-01-06T18:14:00Z');
+function __astroIsEn(){ try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; } }
+var PHASE_EN = { '新月':'New moon','蛾眉月':'Waxing crescent','上弦月':'First quarter','盈凸月':'Waxing gibbous','满月':'Full moon','亏凸月':'Waning gibbous','下弦月':'Last quarter','残月':'Waning crescent' };
+var MON_EN = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
 function setToday() {
   var d = new Date();
@@ -785,10 +788,11 @@ function calcMoonPhase() {
   var date = new Date(Date.UTC(+parts[0], +parts[1]-1, +parts[2], 12, 0, 0));
   var data = getMoonPhaseData(date);
 
-  document.getElementById('moonPhaseName').textContent = data.phase;
+  var __enMoon = __astroIsEn();
+  document.getElementById('moonPhaseName').textContent = __enMoon ? (PHASE_EN[data.phase] || data.phase) : data.phase;
   document.getElementById('moonAge').textContent = data.age.toFixed(1);
   document.getElementById('moonIllum').textContent = data.illumination.toFixed(1);
-  document.getElementById('moonNextNew').textContent = data.daysToNextNew.toFixed(1) + '天';
+  document.getElementById('moonNextNew').textContent = data.daysToNextNew.toFixed(1) + (__enMoon ? ' days' : '天');
 
   var pct = (data.age / SYNODIC_MONTH) * 100;
   document.getElementById('phaseBarFill').style.width = pct + '%';
@@ -820,9 +824,9 @@ function calcMagnitude() {
         ? '<p>Object <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> is about <strong>' + brightStr + '</strong>× brighter than object ' + (m1 < m2 ? 'B' : 'A') + '.</p>'
         : '<p>即天体 <strong>' + (m1 < m2 ? 'A' : 'B') + '</strong> 比天体 ' + (m1 < m2 ? 'B' : 'A') + ' 亮约 <strong>' + brightStr + '</strong> 倍</p>');
 
-  const __h1='<p>星等 A = <strong>' + m1.toFixed(2) + '</strong>，星等 B = <strong>' + m2.toFixed(2) + '</strong></p>' +
-    '<p>亮度比（A/B）= 10<sup>(0.4×(' + m2.toFixed(2) + ' - ' + m1.toFixed(2) + '))</sup> = <strong>' + ratioStr + '</strong></p>' +
-    '<p style="font-size:12px;color:var(--text-secondary);">方向约定：A/B>1 表示 A 更亮；A/B<1 时用其倒数单独表述较亮天体，避免把「A 是 B 的 0.01 倍」误读成「B 只比 A 亮 0.01 倍」。</p>' + concl;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h1;
+  const __h1='<p>' + (__enMag?'Magnitude A = ':'星等 A = ') + '<strong>' + m1.toFixed(2) + '</strong>' + (__enMag?'':'，') + (__enMag?' Magnitude B = ':'星等 B = ') + '<strong>' + m2.toFixed(2) + '</strong></p>' +
+    '<p>' + (__enMag?'Brightness ratio (A/B) = ':'亮度比（A/B）= ') + '10<sup>(0.4×(' + m2.toFixed(2) + ' - ' + m1.toFixed(2) + '))</sup> = <strong>' + ratioStr + '</strong></p>' +
+    '<p style="font-size:12px;color:var(--text-secondary);">' + (__enMag?'Convention: A/B>1 means A is brighter; when A/B<1, the brighter object is stated separately using the reciprocal, so a ratio like "A is 0.01× of B" is not misread as "B is only 0.01× brighter than A".':'方向约定：A/B>1 表示 A 更亮；A/B<1 时用其倒数单独表述较亮天体，避免把「A 是 B 的 0.01 倍」误读成「B 只比 A 亮 0.01 倍」。') + '</p>' + concl;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('magResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('magResult').innerHTML=__h1;
 }
 
 // ===== 3. Meteor Crater Estimation =====
@@ -874,34 +878,34 @@ function calcCrater() {
   var tntEquiv = energy / 4.184e9; // tonnes of TNT
   var hiroshima = energy / (6.3e13); // Hiroshima bomb equivalent (~15 kt TNT)
 
-  var craterStr, craterNote;
+  var craterStr, craterNote, craterNoteEn;
   if (D_final < 0.001) {
     craterStr = (D_final * 1000).toFixed(3) + ' mm';
-    craterNote = '微型撞击坑';
+    craterNote = '微型撞击坑'; craterNoteEn = 'Micro crater';
   } else if (D_final < 1) {
     craterStr = (D_final * 100).toFixed(2) + ' cm';
-    craterNote = '小型撞击坑';
+    craterNote = '小型撞击坑'; craterNoteEn = 'Small crater';
   } else if (D_final < 1000) {
     craterStr = D_final.toFixed(2) + ' m';
-    craterNote = '中型撞击坑';
+    craterNote = '中型撞击坑'; craterNoteEn = 'Medium crater';
   } else if (D_final < 100000) {
     craterStr = (D_final / 1000).toFixed(3) + ' km';
-    craterNote = '大型撞击坑';
+    craterNote = '大型撞击坑'; craterNoteEn = 'Large crater';
   } else {
     craterStr = (D_final / 1000).toFixed(1) + ' km';
-    craterNote = '巨型撞击坑';
+    craterNote = '巨型撞击坑'; craterNoteEn = 'Huge crater';
   }
 
-  var tntStr = tntEquiv >= 1e6 ? (tntEquiv/1e6).toFixed(2) + ' 百万吨TNT' :
-               tntEquiv >= 1000 ? (tntEquiv/1000).toFixed(2) + ' 千吨TNT' :
-               tntEquiv >= 1 ? tntEquiv.toFixed(2) + ' 吨TNT' :
-               (tntEquiv * 1000).toFixed(2) + ' 公斤TNT';
+  var tntStr = tntEquiv >= 1e6 ? (tntEquiv/1e6).toFixed(2) + (en?' Mt TNT':' 百万吨TNT') :
+               tntEquiv >= 1000 ? (tntEquiv/1000).toFixed(2) + (en?' kt TNT':' 千吨TNT') :
+               tntEquiv >= 1 ? tntEquiv.toFixed(2) + (en?' t TNT':' 吨TNT') :
+               (tntEquiv * 1000).toFixed(2) + (en?' kg TNT':' 公斤TNT');
 
   var html =
-    '<p><strong>估算撞击坑直径</strong>：' + craterStr + '（' + craterNote + '）</p>' +
-    '<p><strong>撞击动能</strong>：' + ToolBox.formatNumber(energy, 0) + ' J（约 ' + tntStr + '，相当于 ' + ToolBox.formatNumber(hiroshima, 1) + ' 倍广岛原子弹）</p>' +
-    '<p><strong>陨石质量</strong>：' + ToolBox.formatNumber(mass, 1) + ' kg</p>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">注：按 Collins–Melosh–Marcus 标度律估算瞬态坑直径，θ 为相对地表的撞击角（90° 垂直），超过 2.5 km 时按塌陷后最终坑换算；模型未计大气减速、碎裂、地层含水与重力差异，结果仅供科普参考。</p>';
+    '<p><strong>' + (en?'Estimated crater diameter':'估算撞击坑直径') + '</strong>：' + craterStr + '（' + (en?craterNoteEn:craterNote) + '）</p>' +
+    '<p><strong>' + (en?'Kinetic energy':'撞击动能') + '</strong>：' + ToolBox.formatNumber(energy, 0) + ' J（' + (en?'about ':'约 ') + tntStr + (en?', equivalent to ':'，相当于 ') + ToolBox.formatNumber(hiroshima, 1) + (en?'× Hiroshima bomb':' 倍广岛原子弹') + '）</p>' +
+    '<p><strong>' + (en?'Meteoroid mass':'陨石质量') + '</strong>：' + ToolBox.formatNumber(mass, 1) + ' kg</p>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + (en?'Note: transient crater diameter from the Collins–Melosh–Marcus scaling law; θ is the impact angle relative to the surface (90° vertical). Above 2.5 km it is converted to the final crater after collapse; atmospheric deceleration, breakup, subsurface water and gravity differences are not included, so the estimate is for educational reference only.':'注：按 Collins–Melosh–Marcus 标度律估算瞬态坑直径，θ 为相对地表的撞击角（90° 垂直），超过 2.5 km 时按塌陷后最终坑换算；模型未计大气减速、碎裂、地层含水与重力差异，结果仅供科普参考。') + '</p>';
 
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('craterResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('craterResult').innerHTML=__h3;
 }
@@ -1003,10 +1007,11 @@ function convertLatLonToUTM() {
     return;
   }
   var result = latLonToUTM(lat, lon);
-  const __h6='<p><strong>UTM 区号</strong>：' + result.zone + result.letter + '</p>' +
-    '<p><strong>东移 (Easting)</strong>：' + ToolBox.formatNumber(result.easting, 3) + ' m</p>' +
-    '<p><strong>北移 (Northing)</strong>：' + ToolBox.formatNumber(result.northing, 3) + ' m</p>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">完整 UTM 坐标：' + result.zone + result.letter + ' ' + ToolBox.formatNumber(result.easting, 0) + 'E ' + ToolBox.formatNumber(result.northing, 0) + 'N</p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('utmResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmResult').innerHTML=__h6;
+  var __enUtm = __astroIsEn();
+  const __h6='<p><strong>' + (__enUtm?'UTM zone':'UTM 区号') + '</strong>：' + result.zone + result.letter + '</p>' +
+    '<p><strong>' + (__enUtm?'Easting':'东移 (Easting)') + '</strong>：' + ToolBox.formatNumber(result.easting, 3) + ' m</p>' +
+    '<p><strong>' + (__enUtm?'Northing':'北移 (Northing)') + '</strong>：' + ToolBox.formatNumber(result.northing, 3) + ' m</p>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + (__enUtm?'Full UTM coordinate: ':'完整 UTM 坐标：') + result.zone + result.letter + ' ' + ToolBox.formatNumber(result.easting, 0) + 'E ' + ToolBox.formatNumber(result.northing, 0) + 'N</p>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('utmResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmResult').innerHTML=__h6;
 
   // Auto-fill reverse conversion fields
   document.getElementById('utmZone').value = result.zone;
@@ -1055,9 +1060,9 @@ function convertUTMToLatLon() {
   var enZone=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var zoneNote=standardZone!==zone?(enZone?'<p style="color:var(--warning);">The standard UTM zone for this point is '+standardZone+', but zone '+zone+' was used: this is a cross-zone projection, and distortion grows with distance from the central meridian. Prefer the standard zone unless you have a specific reason.</p>':'<p style="color:var(--warning);">该点常规 UTM 分带为第 '+standardZone+' 带，当前按第 '+zone+' 带反算：属于跨带投影，离中央经线越远变形越大；无特殊要求时建议改用常规分带。</p>'):'';
 
-  const __h9='<p><strong>纬度</strong>：' + Math.abs(result.lat).toFixed(6) + '° ' + latDir + '</p>' +
-    '<p><strong>经度</strong>：' + Math.abs(result.lon).toFixed(6) + '° ' + lonDir + '</p>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">十进制：' + result.lat.toFixed(6) + ', ' + result.lon.toFixed(6) + '</p>' + zoneNote;if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('utmReverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmReverseResult').innerHTML=__h9;
+  const __h9='<p><strong>' + (enZone?'Latitude':'纬度') + '</strong>：' + Math.abs(result.lat).toFixed(6) + '° ' + latDir + '</p>' +
+    '<p><strong>' + (enZone?'Longitude':'经度') + '</strong>：' + Math.abs(result.lon).toFixed(6) + '° ' + lonDir + '</p>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + (enZone?'Decimal: ':'十进制：') + result.lat.toFixed(6) + ', ' + result.lon.toFixed(6) + '</p>' + zoneNote;if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('utmReverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('utmReverseResult').innerHTML=__h9;
 
   // Auto-fill forward conversion fields
   document.getElementById('latInput').value = result.lat.toFixed(6);
@@ -1073,8 +1078,11 @@ function calcPolar() {
   }
 
   var absLat = Math.abs(lat);
+  var enPolar = __astroIsEn();
   var hemisphere = lat >= 0 ? '北半球' : '南半球';
+  var hemisphereEn = lat >= 0 ? 'Northern hemisphere' : 'Southern hemisphere';
   var pole = lat >= 0 ? '北极圈' : '南极圈';
+  var poleEn = lat >= 0 ? 'Arctic Circle' : 'Antarctic Circle';
 
   if (absLat < 66.5) {
     var distToCircle = (66.5 - absLat).toFixed(1);
@@ -1155,6 +1163,7 @@ function calcPolar() {
   function dayToDate(dayOfYear) {
     var start = new Date(2024, 0, 1);
     start.setDate(dayOfYear);
+    if (enPolar) return MON_EN[start.getMonth()] + ' ' + start.getDate();
     return (start.getMonth()+1) + '月' + start.getDate() + '日';
   }
 
@@ -1178,12 +1187,12 @@ function calcPolar() {
   var pnDays = 365 - pdDays;
 
   var html =
-    '<p>纬度 <strong>' + lat.toFixed(1) + '°</strong>（' + hemisphere + '，位于' + pole + '内）</p>' +
-    '<div class="obs-card"><h4>☀️ 极昼日期范围</h4>' +
-    '<p><strong>' + pdStart + ' ~ ' + pdEnd + '</strong>（约 <strong>' + pdDays + '</strong> 天）</p></div>' +
-    '<div class="obs-card"><h4>🌙 极夜日期范围</h4>' +
-    '<p><strong>' + pnStart + ' ~ ' + pnEnd + '</strong>（约 <strong>' + pnDays + '</strong> 天）</p></div>' +
-    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">注：为简化计算，结果为近似值。实际日期因大气折射（太阳视直径约0.5°）会略有偏移，极昼实际起始日稍早，极夜稍晚。</p>';
+    '<p>' + (enPolar?'Latitude ':'纬度 ') + '<strong>' + lat.toFixed(1) + '°</strong>' + (enPolar?' ('+hemisphereEn+', inside '+poleEn+')':'（'+hemisphere+'，位于'+pole+'内）') + '</p>' +
+    '<div class="obs-card"><h4>☀️ ' + (enPolar?'Polar day dates':'极昼日期范围') + '</h4>' +
+    '<p><strong>' + pdStart + ' ~ ' + pdEnd + '</strong>' + (enPolar?' (about ':'（约 ') + '<strong>' + pdDays + '</strong>' + (enPolar?' days)':' 天）') + '</p></div>' +
+    '<div class="obs-card"><h4>🌙 ' + (enPolar?'Polar night dates':'极夜日期范围') + '</h4>' +
+    '<p><strong>' + pnStart + ' ~ ' + pnEnd + '</strong>' + (enPolar?' (about ':'（约 ') + '<strong>' + pnDays + '</strong>' + (enPolar?' days)':' 天）') + '</p></div>' +
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">' + (enPolar?'Note: simplified calculation, results are approximate. Actual dates shift slightly with atmospheric refraction (solar disc about 0.5°); polar day starts a little earlier and polar night a little later.':'注：为简化计算，结果为近似值。实际日期因大气折射（太阳视直径约0.5°）会略有偏移，极昼实际起始日稍早，极夜稍晚。') + '</p>';
 
   const __h13=html;if((typeof __h13==='number'&&!isFinite(__h13))||/Infinity/.test(String(__h13))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h13)){document.getElementById('polarResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('polarResult').innerHTML=__h13;
 }
@@ -1198,14 +1207,23 @@ function evaluateObservation() {
 
   // Score system: 0-100
   // Moon score (0-40)
+  var enObs = __astroIsEn();
   var moonScores = { new: 40, crescent: 32, quarter: 20, gibbous: 8, full: 0 };
   var moonLabels = { new: '新月（无月光）', crescent: '蛾眉月/残月', quarter: '上弦月/下弦月', gibbous: '盈凸月/亏凸月', full: '满月' };
+  var moonLabelsEn = { new: 'New moon (no moonlight)', crescent: 'Crescent / waning crescent', quarter: 'First / last quarter', gibbous: 'Waxing / waning gibbous', full: 'Full moon' };
   var moonTips = {
     new: '无月光干扰，是深空观测和银河摄影的最佳时机',
     crescent: '月光微弱，大部分时间适合观测，注意避开月亮方向',
     quarter: '半月照明，可以观测但不建议长时间深空摄影',
     gibbous: '月光较强，仅适合观测亮天体（行星、亮星）',
     full: '月光最强，不适合天文观测和摄影'
+  };
+  var moonTipsEn = {
+    new: 'No moonlight interference; the best time for deep-sky observing and Milky Way photography',
+    crescent: 'Faint moonlight; suitable most of the time, keep away from the Moon direction',
+    quarter: 'Half-lit; observable but not recommended for long deep-sky exposures',
+    gibbous: 'Strong moonlight; suitable only for bright objects (planets, bright stars)',
+    full: 'Strongest moonlight; not suitable for observing or photography'
   };
 
   var uncertain = (moonAbove === 'unknown' || cloud === 'unknown');
@@ -1216,43 +1234,59 @@ function evaluateObservation() {
 
   var totalScore = Math.max(0, Math.min(100, Math.round(moonScore + bortleScore + cloudAdj)));
 
-  var grade, gradeClass, gradeDesc;
+  var grade, gradeEn, gradeClass, gradeDesc, gradeDescEn;
   if (totalScore >= 80) {
-    grade = '优秀'; gradeClass = 'grade-excellent';
+    grade = '优秀'; gradeEn = 'Excellent'; gradeClass = 'grade-excellent';
     gradeDesc = '在已知月相、月亮地平线状态与光污染下条件很好；仍需结合实际云量、透明度和视宁度确认。';
+    gradeDescEn = 'Conditions are good given the known moon phase, Moon horizon state and light pollution; still confirm against actual cloud cover, transparency and seeing.';
   } else if (totalScore >= 55) {
-    grade = '良好'; gradeClass = 'grade-good';
+    grade = '良好'; gradeEn = 'Good'; gradeClass = 'grade-good';
     gradeDesc = '在已知条件下条件良好；深空目标仍受月光方向与低空透明度影响。';
+    gradeDescEn = 'Conditions are good given the known inputs; deep-sky targets are still affected by moonlight direction and low-altitude transparency.';
   } else if (totalScore >= 30) {
-    grade = '一般'; gradeClass = 'grade-pass';
+    grade = '一般'; gradeEn = 'Fair'; gradeClass = 'grade-pass';
     gradeDesc = '已知条件一般，亮天体更可行；深空目标需更暗天空与无月时段。';
+    gradeDescEn = 'Conditions are only fair given the known inputs; bright objects are more feasible; deep-sky targets need a darker sky and moonless period.';
   } else {
-    grade = '差'; gradeClass = 'grade-fail';
+    grade = '差'; gradeEn = 'Poor'; gradeClass = 'grade-fail';
     gradeDesc = '已知条件不佳，建议换时间、换目标或前往更暗地点。';
+    gradeDescEn = 'Conditions are poor; try another time, another target or a darker site.';
   }
 
   // Observation suggestions
   var suggestions = [];
+  var suggestionsEn = [];
   if (totalScore >= 70) {
     suggestions.push('适合观测银河、星云、星团等深空天体');
     suggestions.push('适合长曝光天文摄影');
     suggestions.push('可以尝试目视寻找暗弱天体');
+    suggestionsEn.push('Suitable for deep-sky objects such as galaxies, nebulae and star clusters');
+    suggestionsEn.push('Suitable for long-exposure astrophotography');
+    suggestionsEn.push('Try spotting faint objects visually');
   }
   if (totalScore >= 40 && totalScore < 70) {
     suggestions.push('适合观测行星、双星、变星');
     suggestions.push('可以观测较亮的深空天体（如猎户座大星云、仙女座星系）');
     suggestions.push('建议避开月光方向观测');
+    suggestionsEn.push('Suitable for observing planets, double stars and variable stars');
+    suggestionsEn.push('Brighter deep-sky objects can be observed (e.g. the Orion Nebula, Andromeda Galaxy)');
+    suggestionsEn.push('Observe away from the moonlight direction');
   }
   if (totalScore < 40) {
     suggestions.push('仅适合观测月球表面细节和明亮行星');
     suggestions.push('可以练习星座识别');
     suggestions.push('建议等待新月期间前往暗天环境观测');
+    suggestionsEn.push('Only suitable for lunar surface details and bright planets');
+    suggestionsEn.push('Practice constellation recognition');
+    suggestionsEn.push('Wait for a new-moon period and go to a dark site');
   }
   if (bortle <= 3 && totalScore >= 55) {
     suggestions.push('适合尝试流星雨观测');
+    suggestionsEn.push('Suitable for trying meteor observing');
   }
   if (bortle >= 7) {
     suggestions.push('光污染严重，考虑前往郊区或山区暗天地点');
+    suggestionsEn.push('Light pollution is heavy; consider a suburban or mountain dark site');
   }
 
   // Observable objects
@@ -1272,24 +1306,39 @@ function evaluateObservation() {
     : target === 'planet'
       ? '行星、月球和亮星受月光影响较小，主要受云量、透明度和视宁度限制。'
       : '广域与流星雨更依赖无月黑暗天空和低云量，月光会显著降低可见流星数。';
-  var unknownNote = uncertain ? '<p style="color:var(--warning,#b45309);font-size:13px;">月亮地平线状态或云量标记为不确定，本评分仅按已知项估算，不能据此得出确定性结论。</p>' : '';
+  var targetNoteEn = target === 'deep'
+    ? 'Deep-sky targets are most sensitive to moonlight, cloud cover and light pollution; faint nebulae/galaxies are basically unavailable when the full Moon is above the horizon.'
+    : target === 'planet'
+      ? 'Planets, the Moon and bright stars are less affected by moonlight, limited mainly by cloud cover, transparency and seeing.'
+      : 'Wide-field and meteor observing depend more on a moonless dark sky and low cloud cover; moonlight noticeably reduces the number of visible meteors.';
+  var unknownNote = uncertain ? (enObs
+    ? '<p style="color:var(--warning,#b45309);font-size:13px;">The Moon horizon state or cloud cover is marked unknown; this score is estimated from known items only and cannot support a definitive conclusion.</p>'
+    : '<p style="color:var(--warning,#b45309);font-size:13px;">月亮地平线状态或云量标记为不确定，本评分仅按已知项估算，不能据此得出确定性结论。</p>') : '';
+  var moonAboveText = moonAbove==='below'
+    ? (enObs?'Moon has set; counted as no moonlight, 40/40':'月亮已落下，按无月光计 40/40')
+    : moonAbove==='unknown'
+      ? (enObs?'Horizon state unknown; provisionally 20/40':'地平线状态未知，暂按 20/40')
+      : (enObs?'Moon score ':'月相得分 ') + moonScore + '/40';
+  var moonTipText = moonAbove==='below'
+    ? (enObs?'The Moon has set; there is currently no moonlight interference, treat it as moonless (do not apply the full-moon glare warning).':'月亮已落下，当前无月光干扰，可按无月光处理（不套用满月强光照提示）')
+    : (enObs?moonTipsEn[moonPhase]:moonTips[moonPhase]);
   var html =
     '<div class="obs-card" style="margin-bottom:16px;">' +
-    '<h4>简化参考评分：' +
-    '<span class="grade-tag ' + gradeClass + '">' + grade + ' (' + totalScore + '/100' + (uncertain?'，仅已知项':'') + ')</span></h4>' +
+    '<h4>' + (enObs?'Simplified reference score:':'简化参考评分：') +
+    '<span class="grade-tag ' + gradeClass + '">' + (enObs?gradeEn:grade) + ' (' + totalScore + '/100' + (uncertain?(enObs?', known items only':'，仅已知项'):'') + ')</span></h4>' +
     '<div class="obs-score-bar">' + scoreBars + '</div>' +
-    '<p>' + gradeDesc + '</p>' + unknownNote +
-    '<p style="font-size:13px;color:var(--text-secondary);">口径：月相 + 月亮地平线状态 + Bortle 光污染 + 已知云量；不包含实时天气、透明度、视宁度与目标高度，不作为确定性观测结论。</p>' +
-    '<p style="font-size:13px;color:var(--text-secondary);"><strong>目标差异：</strong>' + targetNote + '</p></div>' +
+    '<p>' + (enObs?gradeDescEn:gradeDesc) + '</p>' + unknownNote +
+    '<p style="font-size:13px;color:var(--text-secondary);">' + (enObs?'Scope: moon phase + Moon horizon state + Bortle light pollution + known cloud cover; it does not include real-time weather, transparency, seeing or target altitude, and is not a definitive observing conclusion.':'口径：月相 + 月亮地平线状态 + Bortle 光污染 + 已知云量；不包含实时天气、透明度、视宁度与目标高度，不作为确定性观测结论。') + '</p>' +
+    '<p style="font-size:13px;color:var(--text-secondary);"><strong>' + (enObs?'Target note:':'目标差异：') + '</strong>' + (enObs?targetNoteEn:targetNote) + '</p></div>' +
 
     '<div class="obs-card">' +
-    '<h4>月相影响</h4>' +
-    '<p>当前选择：<strong>' + moonLabels[moonPhase] + '</strong>（' + (moonAbove==='below'?'月亮已落下，按无月光计 40/40':moonAbove==='unknown'?'地平线状态未知，暂按 20/40':'月相得分 ' + moonScore + '/40') + '）</p>' +
-    '<p style="font-size:13px;color:var(--text-secondary);">' + (moonAbove==='below'?'月亮已落下，当前无月光干扰，可按无月光处理（不套用满月强光照提示）':moonTips[moonPhase]) + '</p></div>' +
+    '<h4>' + (enObs?'Moon effect':'月相影响') + '</h4>' +
+    '<p>' + (enObs?'Current selection: ':'当前选择：') + '<strong>' + (enObs?moonLabelsEn[moonPhase]:moonLabels[moonPhase]) + '</strong>（' + moonAboveText + '）</p>' +
+    '<p style="font-size:13px;color:var(--text-secondary);">' + moonTipText + '</p></div>' +
 
     '<div class="obs-card">' +
-    '<h4>光污染评估</h4>' +
-    '<p>Bortle 等级 <strong>' + bortle + '</strong>（光污染得分 ' + Math.round(bortleScore) + '/60）</p>';
+    '<h4>' + (enObs?'Light pollution':'光污染评估') + '</h4>' +
+    '<p>' + (enObs?'Bortle class ':'Bortle 等级 ') + '<strong>' + bortle + '</strong>' + (enObs?' (light-pollution score ':'（光污染得分 ') + Math.round(bortleScore) + '/60)</p>';
 
   // Sky quality description
   var bortleDescs = {
@@ -1303,28 +1352,40 @@ function evaluateObservation() {
     8: '天空灰白，只能看到最亮的恒星和行星',
     9: '天空被完全照亮，只能看到行星和最亮的几颗星'
   };
-  html += '<p style="font-size:13px;color:var(--text-secondary);">' + bortleDescs[bortle] + '</p></div>';
+  var bortleDescsEn = {
+    1: 'Extremely dark sky; the Milky Way is spectacular, many faint objects visible to the naked eye',
+    2: 'Very dark sky; the Milky Way is clear and the zodiacal light is obvious',
+    3: 'Fairly dark sky; the Milky Way is still visible but with less detail',
+    4: 'The Milky Way shows a faint outline; a noticeable glow near the horizon',
+    5: 'The Milky Way is barely visible; only the brightest nebulae can be seen',
+    6: 'The Milky Way is invisible; visible stars drop off clearly',
+    7: 'Clouds are lit by sky glow; only bright stars and planets are visible',
+    8: 'Grayish-white sky; only the brightest stars and planets are visible',
+    9: 'Fully lit sky; only planets and the very brightest stars are visible'
+  };
+  html += '<p style="font-size:13px;color:var(--text-secondary);">' + (enObs?bortleDescsEn[bortle]:bortleDescs[bortle]) + '</p></div>';
 
   // Observable objects
-  html += '<div class="obs-card"><h4>推荐观测目标</h4><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">';
+  html += '<div class="obs-card"><h4>' + (enObs?'Recommended targets':'推荐观测目标') + '</h4><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">';
   var targets = [
-    { label: '深空天体', ok: deepSky },
-    { label: '行星观测', ok: planets },
-    { label: '流星观测', ok: meteor },
-    { label: '银河摄影', ok: milkyWay },
-    { label: '星座识别', ok: true },
-    { label: '月面观测', ok: moonPhase !== 'new' }
+    { label: '深空天体', labelEn: 'Deep-sky objects', ok: deepSky },
+    { label: '行星观测', labelEn: 'Planets', ok: planets },
+    { label: '流星观测', labelEn: 'Meteors', ok: meteor },
+    { label: '银河摄影', labelEn: 'Milky Way photography', ok: milkyWay },
+    { label: '星座识别', labelEn: 'Constellations', ok: true },
+    { label: '月面观测', labelEn: 'Lunar surface', ok: moonPhase !== 'new' }
   ];
   targets.forEach(function(t) {
     var cls = t.ok ? 'tag' : 'tag';
     var style = t.ok ? 'background:rgba(16,185,129,0.1);color:var(--success);' : 'background:rgba(107,114,128,0.1);color:#6B7280;';
-    html += '<span class="' + cls + '" style="' + style + '">' + (t.ok ? '✓ ' : '✗ ') + t.label + '</span>';
+    html += '<span class="' + cls + '" style="' + style + '">' + (t.ok ? '✓ ' : '✗ ') + (enObs?t.labelEn:t.label) + '</span>';
   });
   html += '</div></div>';
 
   // Suggestions
-  html += '<div class="obs-card"><h4>观测建议</h4><ul style="font-size:13px;color:var(--text-secondary);padding-left:18px;line-height:1.8;">';
-  suggestions.forEach(function(s) {
+  html += '<div class="obs-card"><h4>' + (enObs?'Observing suggestions':'观测建议') + '</h4><ul style="font-size:13px;color:var(--text-secondary);padding-left:18px;line-height:1.8;">';
+  var suggList = enObs ? suggestionsEn : suggestions;
+  suggList.forEach(function(s) {
     html += '<li>' + s + '</li>';
   });
   html += '</ul></div>';

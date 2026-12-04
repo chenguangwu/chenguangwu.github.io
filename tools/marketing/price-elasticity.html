@@ -267,17 +267,18 @@
 
 <script>
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   var p1 = +document.getElementById('p1').value || 0;
   var q1 = +document.getElementById('q1').value || 0;
   var p2 = +document.getElementById('p2').value || 0;
   var q2 = +document.getElementById('q2').value || 0;
-  if(p1<=0||q1<=0||p2<=0||q2<=0){ document.getElementById('elasVal').textContent='—'; document.getElementById('elasLbl').innerHTML=''; document.getElementById('dataGrid').innerHTML=''; document.getElementById('gradeTip').className='tip-box tip-warn'; document.getElementById('gradeTip').textContent='请填写均大于 0 的原价、原销量、新价、新销量。'; return; }
+  if(p1<=0||q1<=0||p2<=0||q2<=0){ document.getElementById('elasVal').textContent='—'; document.getElementById('elasLbl').innerHTML=''; document.getElementById('dataGrid').innerHTML=''; document.getElementById('gradeTip').className='tip-box tip-warn'; document.getElementById('gradeTip').textContent=en?'Enter original price, original quantity, new price and new quantity, all greater than 0.':'请填写均大于 0 的原价、原销量、新价、新销量。'; return; }
   if(p2===p1){
     document.getElementById('elasVal').textContent='—';
     document.getElementById('elasLbl').innerHTML='';
     document.getElementById('dataGrid').innerHTML='';
     document.getElementById('gradeTip').className='tip-box tip-warn';
-    document.getElementById('gradeTip').textContent='价格未变化（P₁ = P₂），需求价格弹性无定义；请调整其中一个价格后再算。';
+    document.getElementById('gradeTip').textContent=en?'Price unchanged (P₁ = P₂); price elasticity is undefined. Adjust one of the prices before recalculating.':'价格未变化（P₁ = P₂），需求价格弹性无定义；请调整其中一个价格后再算。';
     return;
   }
 
@@ -289,26 +290,26 @@ function calc(){
 
   var grade, gradeClass, advice;
   if(absPed>1){
-    grade='富有弹性'; gradeClass='grade-bad';
+    grade=en?'Elastic':'富有弹性'; gradeClass='grade-bad';
   } else if(absPed<1){
-    grade='缺乏弹性'; gradeClass='grade-good';
+    grade=en?'Inelastic':'缺乏弹性'; gradeClass='grade-good';
   } else {
-    grade='单位弹性'; gradeClass='grade-pass';
+    grade=en?'Unit elastic':'单位弹性'; gradeClass='grade-pass';
   }
 
   var rev1 = p1*q1, rev2 = p2*q2;
   var revChange = rev2-rev1;
   var revPct = rev1>0?(revChange/rev1*100):0;
-  var advice = __peAdvice(ped, absPed, revChange, revPct, p2>p1, false);
+  var advice = __peAdvice(ped, absPed, revChange, revPct, p2>p1, en);
 
   const __g1=absPed.toFixed(3);document.getElementById('elasVal').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   document.getElementById('elasVal').style.color = absPed>1?'#B91C1C':(absPed<1?'#065F46':'#92400E');
-  const __g2='需求价格弹性 |PED|　·　<span class="grade-big '+gradeClass+'">'+grade+'</span>';document.getElementById('elasLbl').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __g2=(en?'Price elasticity |PED|　·　':'需求价格弹性 |PED|　·　')+'<span class="grade-big '+gradeClass+'">'+grade+'</span>';document.getElementById('elasLbl').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  const __g3=card('弹性系数 PED', ped.toFixed(3))+
-    card('原收入', fmt(rev1)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+
-    card('新收入', fmt(rev2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"))+
-    card('收入变化', (revChange>=0?'+':'')+fmt(revChange)+' 元 ('+revPct.toFixed(1)+'%)');document.getElementById('dataGrid').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  const __g3=card(en?'PED coefficient':'弹性系数 PED', ped.toFixed(3))+
+    card(en?'Original revenue':'原收入', fmt(rev1)+(en?" CNY":" 元"))+
+    card(en?'New revenue':'新收入', fmt(rev2)+(en?" CNY":" 元"))+
+    card(en?'Revenue change':'收入变化', (revChange>=0?'+':'')+fmt(revChange)+(en?' CNY':' 元')+' ('+revPct.toFixed(1)+'%)');document.getElementById('dataGrid').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var tipBox = document.getElementById('gradeTip');
   var tipClass = revChange>=0?'tip-success':'tip-error';
@@ -434,14 +435,19 @@ function copyResult(){
 }
 
 function buildRef(){
-  var rows = [
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+  var gradeEn={'富有弹性':'Elastic','单位弹性':'Unit elastic','缺乏弹性':'Inelastic','完全无弹性':'Perfectly inelastic','完全弹性':'Perfectly elastic'};
+  var goodsEn={'奢侈品、替代品多':'Luxury goods, many substitutes','一般商品':'General goods','必需品、替代品少':'Necessities, few substitutes','刚需、独家':'Staple / exclusive','完全竞争市场':'Perfectly competitive market'};
+  var stratEn={'降价增收':'Lower price raises revenue','收入不变':'Revenue unchanged','涨价增收':'Higher price raises revenue','价格不影响销量':'Price does not affect quantity','任何涨价丢失全部销量':'Any price rise loses all sales'};
+  var rawRows = [
     ['|PED| > 1','富有弹性','奢侈品、替代品多','降价增收'],
     ['|PED| = 1','单位弹性','一般商品','收入不变'],
     ['|PED| < 1','缺乏弹性','必需品、替代品少','涨价增收'],
     ['|PED| = 0','完全无弹性','刚需、独家','价格不影响销量'],
     ['|PED| = ∞','完全弹性','完全竞争市场','任何涨价丢失全部销量']
   ];
-  const __g5=ToolBox.createTable(['弹性值','类型','典型商品','定价策略'], rows);document.getElementById('refTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  var rows = rawRows.map(function(r){ return [r[0], en?(gradeEn[r[1]]||r[1]):r[1], en?(goodsEn[r[2]]||r[2]):r[2], en?(stratEn[r[3]]||r[3]):r[3]]; });
+  const __g5=ToolBox.createTable(en?['|PED|','Type','Typical goods','Pricing strategy']:['弹性值','类型','典型商品','定价策略'], rows);document.getElementById('refTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
 
 calc();

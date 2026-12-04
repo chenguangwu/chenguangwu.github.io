@@ -303,10 +303,11 @@ function syncCylInputs(){
   }
 }
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   syncCylInputs();
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var __numReq=['std','tol','rep','dur'];
-if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';var G=document.getElementById('distGrid'),F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;}
+if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the required inputs':'请填写必要的输入参数后再计算')+'</p>';var G=document.getElementById('distGrid'),F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');if(G)G.innerHTML='';if(F)F.innerHTML='';if(A)A.innerHTML='';return;}
 
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
@@ -320,15 +321,15 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var badInput=[];
   for(var ii=0;ii<n;ii++){
     var raw=String((document.getElementById('c'+(ii+1))||{}).value||'').trim();
-    if(raw===''){ badInput.push((ii+1)+' 缸喷油量未填'); }
-    else if(!Number.isFinite(c[ii])||c[ii]<0){ badInput.push((ii+1)+' 缸喷油量须为 ≥0 的数值'); }
+    if(raw===''){ badInput.push({zh:(ii+1)+' 缸喷油量未填',en:'Cylinder '+(ii+1)+' fuel flow not filled'}); }
+    else if(!Number.isFinite(c[ii])||c[ii]<0){ badInput.push({zh:(ii+1)+' 缸喷油量须为 ≥0 的数值',en:'Cylinder '+(ii+1)+' fuel flow must be ≥0'}); }
   }
-  if(!Number.isFinite(std)||std<=0) badInput.push('标准喷油量须 >0');
-  if(!Number.isFinite(tol)||tol<=0) badInput.push('容差须 >0');
-  if(!Number.isFinite(rep)||rep<1) badInput.push('计划测试次数须 ≥1');
-  if(!Number.isFinite(dur)||dur<=0) badInput.push('测量时长须 >0');
+  if(!Number.isFinite(std)||std<=0) badInput.push({zh:'标准喷油量须 >0',en:'Standard fuel flow must be >0'});
+  if(!Number.isFinite(tol)||tol<=0) badInput.push({zh:'容差须 >0',en:'Tolerance must be >0'});
+  if(!Number.isFinite(rep)||rep<1) badInput.push({zh:'计划测试次数须 ≥1',en:'Planned test repeats must be ≥1'});
+  if(!Number.isFinite(dur)||dur<=0) badInput.push({zh:'测量时长须 >0',en:'Measurement duration must be >0'});
   if(badInput.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请补齐有效数据：'+badInput.join('；')+'</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Complete valid data: ':'请补齐有效数据：')+badInput.map(function(b){return en?b.en:b.zh;}).join(en?'; ':'；')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
 
@@ -354,65 +355,65 @@ if(__numReq.some(function(k){var e=document.getElementById(k);return !e||String(
   var verdict, cls;
   var meanDev=std>0?(mean-std)/std*100:0;
   var commonDev=Math.abs(meanDev)>tol;
-  if(mean<=0){ verdict='各缸读数均为 0，无法判断均衡'; cls='bad'; }
+  if(mean<=0){ verdict=en?'All cylinder readings are 0; balance cannot be judged.':'各缸读数均为 0，无法判断均衡'; cls='bad'; }
   else {
-    var balanceText = bad>0 ? (Math.abs(maxDev)>10?'缸间堵塞或损坏，建议更换':'缸间明显失准，建议拆检清洗')
-              : (mild>0?'缸间轻微偏差，可免拆清洗观察':'缸间相对均衡');
-    verdict=commonDev?(balanceText+'；整体 '+(meanDev>0?'高于':'低于')+'标准值 '+fmtLocal(Math.abs(meanDev),2)+'%，超出 ±'+fmtLocal(tol,0)+'%'):balanceText;
+    var balanceText = bad>0 ? (Math.abs(maxDev)>10?(en?'Blocked or damaged between cylinders, recommend replacement':'缸间堵塞或损坏，建议更换'):(en?'Clearly out of balance between cylinders, inspect and clean':'缸间明显失准，建议拆检清洗'))
+              : (mild>0?(en?'Slight deviation between cylinders, clean without disassembly and observe':'缸间轻微偏差，可免拆清洗观察'):(en?'Relatively balanced between cylinders':'缸间相对均衡'));
+    verdict=commonDev?(balanceText+(en?'; overall ':'；整体 ')+(meanDev>0?(en?'above':'高于'):(en?'below':'低于'))+(en?' standard value ':'标准值 ')+fmtLocal(Math.abs(meanDev),2)+(en?'%, outside ±':'%，超出 ±')+fmtLocal(tol,0)+'%'):balanceText;
     cls=commonDev?'warn':(bad>0?(Math.abs(maxDev)>=2*tol?'bad':'warn'):(mild>0?'warn':'ok'));
   }
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">平均喷油量</div><div class="result-value">'+fmtLocal(mean,2)+' mL</div></div>'
-    +'<div class="result-item"><div class="result-label">最大偏差</div><div class="result-value">'+(maxDev>0?'+':'')+fmtLocal(maxDev,2)+' %（'+(maxI+1)+' 缸）</div></div>'
-    +'<div class="result-item"><div class="result-label">标准差 (n−1)</div><div class="result-value">'+fmtLocal(sd,3)+' mL</div></div>'
-    +'<div class="result-item"><div class="result-label">离散系数 CV</div><div class="result-value">'+fmtLocal(cv,2)+' %</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Average fuel flow':'平均喷油量')+'</div><div class="result-value">'+fmtLocal(mean,2)+' mL</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Max deviation':'最大偏差')+'</div><div class="result-value">'+(maxDev>0?'+':'')+fmtLocal(maxDev,2)+(en?' % (':' %（')+(maxI+1)+(en?' cyl)':' 缸）')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Std deviation (n−1)':'标准差 (n−1)')+'</div><div class="result-value">'+fmtLocal(sd,3)+' mL</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Coefficient of variation':'离散系数 CV')+'</div><div class="result-value">'+fmtLocal(cv,2)+' %</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>相对标准值</h4><p>'+(std>0?(mean>std?'+':'')+fmtLocal((mean-std)/std*100,2):'—')+' %</p><p>标准 '+fmtLocal(std,1)+' mL</p></div>'
-    +'<div class="dist-card"><h4>超差缸数</h4><p>'+bad+' / '+n+' 缸</p><p>容差 ±'+fmtLocal(tol,0)+'%</p></div>'
-    +'<div class="dist-card"><h4>最大与最小</h4><p>'+fmtLocal(Math.max.apply(null,c),2)+' / '+fmtLocal(Math.min.apply(null,c),2)+' mL</p><p>极差 '+fmtLocal(Math.max.apply(null,c)-Math.min.apply(null,c),2)+' mL</p></div>'
-    +'<div class="dist-card"><h4>均衡判定</h4><p style="font-size:12px;">'+verdict+'</p><p>'+fmtLocal(dur,0)+' s·计划 '+fmtLocal(rep,0)+' 次</p><p>当前为单次读数</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Vs standard value':'相对标准值')+'</h4><p>'+(std>0?(mean>std?'+':'')+fmtLocal((mean-std)/std*100,2):'—')+' %</p><p>'+(en?'Standard ':'标准 ')+fmtLocal(std,1)+' mL</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Out-of-tolerance cylinders':'超差缸数')+'</h4><p>'+bad+' / '+n+(en?' cyl':' 缸')+'</p><p>'+(en?'Tolerance ±':'容差 ±')+fmtLocal(tol,0)+'%</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Max & min':'最大与最小')+'</h4><p>'+fmtLocal(Math.max.apply(null,c),2)+' / '+fmtLocal(Math.min.apply(null,c),2)+' mL</p><p>'+(en?'Range ':'极差 ')+fmtLocal(Math.max.apply(null,c)-Math.min.apply(null,c),2)+' mL</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Balance verdict':'均衡判定')+'</h4><p style="font-size:12px;">'+verdict+'</p><p>'+fmtLocal(dur,0)+(en?' s · planned ':' s·计划 ')+fmtLocal(rep,0)+(en?' repeats':' 次')+'</p><p>'+(en?'Current reading is a single sample':'当前为单次读数')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
   for(var i=0;i<n;i++){
     var dv=dev[i], st,col;
-    if(mean<=0){ st='无读数'; col='#6B7280'; }
-    else if(Math.abs(dv)>tol){ st='超差'; col='#B91C1C'; }
-    else if(Math.abs(dv)>3){ st='轻微偏差'; col='#d97706'; }
-    else { st='正常'; col='#065F46'; }
+    if(mean<=0){ st=en?'No reading':'无读数'; col='#6B7280'; }
+    else if(Math.abs(dv)>tol){ st=en?'Out of tolerance':'超差'; col='#B91C1C'; }
+    else if(Math.abs(dv)>3){ st=en?'Slight deviation':'轻微偏差'; col='#d97706'; }
+    else { st=en?'Normal':'正常'; col='#065F46'; }
     var flow=dur>0?c[i]/(dur/60):0;
-    rows+='<tr><td style="padding:5px 8px;">'+(i+1)+' 缸</td>'
+    rows+='<tr><td style="padding:5px 8px;">'+(i+1)+(en?' cyl':' 缸')+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(c[i],2)+'</td>'
       +'<td style="padding:5px 8px;">'+(dv>0?'+':'')+fmtLocal(dv,2)+' %</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(flow,2)+'</td>'
       +'<td style="padding:5px 8px;color:'+col+';">'+st+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">均值 x̄ = Σxᵢ ÷ n；样本标准差 s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]；各缸偏差 = xᵢ − x̄</div>'
-    +'<div class="formula-line">平均喷油量 = Σ 各缸喷油量 ÷ 缸数</div>'
-    +'<div class="formula-line">各缸偏差率 = (该缸喷油量 − 平均喷油量) ÷ 平均喷油量 × 100%</div>'
-    +'<div class="formula-line">样本标准差 s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]；离散系数 CV = s ÷ x̄ × 100%</div>'
-    +'<div class="formula-line">折算流量 = 喷油量 ÷ (测量时长 ÷ 60)，单位 mL/min</div>'
-    +'<div class="formula-line">参与气缸数可选 3–6，至少 3 缸才能计算离散度；计划测试次数仅用于提示复测方案，本页不录入多次测量值，也不计算重复均值</div>'
+  const __g3='<div class="formula-title">'+(en?'📐 Calculation basis':'📐 计算口径')+'</div> <div class="formula-eq">'+(en?'Mean x̄ = Σxᵢ ÷ n; sample std s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]; per-cylinder deviation = xᵢ − x̄':'均值 x̄ = Σxᵢ ÷ n；样本标准差 s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]；各缸偏差 = xᵢ − x̄')+'</div>'
+    +'<div class="formula-line">'+(en?'Average fuel flow = Σ per-cylinder flow ÷ cylinder count':'平均喷油量 = Σ 各缸喷油量 ÷ 缸数')+'</div>'
+    +'<div class="formula-line">'+(en?'Per-cylinder deviation rate = (cylinder flow − average flow) ÷ average flow × 100%':'各缸偏差率 = (该缸喷油量 − 平均喷油量) ÷ 平均喷油量 × 100%')+'</div>'
+    +'<div class="formula-line">'+(en?'Sample std s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]; CV = s ÷ x̄ × 100%':'样本标准差 s = √[Σ(xᵢ − x̄)² ÷ (n − 1)]；离散系数 CV = s ÷ x̄ × 100%')+'</div>'
+    +'<div class="formula-line">'+(en?'Converted flow = fuel flow ÷ (duration ÷ 60), in mL/min':'折算流量 = 喷油量 ÷ (测量时长 ÷ 60)，单位 mL/min')+'</div>'
+    +'<div class="formula-line">'+(en?'3–6 cylinders selectable; dispersion needs at least 3 cylinders; planned repeats only hint at retest plan; this page does not enter repeated measurements or compute repeat means.':'参与气缸数可选 3–6，至少 3 缸才能计算离散度；计划测试次数仅用于提示复测方案，本页不录入多次测量值，也不计算重复均值')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">气缸</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">喷油量 (mL)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">偏差</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">折算流量 (mL/min)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">状态</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Cylinder':'气缸')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Fuel flow (mL)':'喷油量 (mL)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Deviation':'偏差')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Converted flow (mL/min)':'折算流量 (mL/min)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Status':'状态')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  if(mean<=0) ad+='<div class="tip-bad">⛔ 各缸读数均为 0，不能据此判断均衡。请确认喷油嘴已实际喷油、油压与测试台连接正常后重测；若确无喷油，应检查油泵、喷油嘴供电与堵塞。</div>';
-  else if(bad>0) ad+='<div class="tip-bad">⛔ '+(maxI+1)+' 缸偏差 '+fmtLocal(maxDev,2)+'%，超出 ±'+fmtLocal(tol,0)+'% 容差，判定「'+verdict+'」。清洗后须按同一时长复测，确认偏差回落至容差内。</div>';
-  else if(commonDev) ad+='<div class="tip-warn">⚠️ 各缸彼此相对均衡，但整体均值 '+fmtLocal(mean,2)+' mL 相对标准 '+fmtLocal(std,1)+' mL 偏离 '+fmtLocal(meanDev,2)+'%（超出 ±'+fmtLocal(tol,0)+'%）。这更像测试油压/时长/温度或标准值口径不一致，不能判为“均衡良好”；请统一测试条件后复测，或核对标准喷油量。</div>';
-  else if(mild>0) ad+='<div class="tip-warn">⚠️ 各缸均在容差内但存在 3% 以上偏差，离散系数 '+fmtLocal(cv,2)+'%，可先做免拆清洗并观察怠速抖动与失火计数。</div>';
-  else ad+='<div class="tip-info">✅ '+n+' 缸喷油量均衡（最大偏差 '+fmtLocal(maxDev,2)+'%，离散系数 '+fmtLocal(cv,2)+'%），无明显堵塞迹象。</div>';
-  if(cv>5) ad+='<div class="tip-warn">📊 离散系数 '+fmtLocal(cv,2)+'% 偏大，说明缸间一致性较差，建议结合故障码与失火计数进一步确认。</div>';
-  if(dur<30) ad+='<div class="tip-info">⏱️ 测量时长仅 '+fmtLocal(dur,0)+' s，短时长测量误差占比偏高，建议延长至 60 s 以上再比较。</div>';
-  if(rep>1) ad+='<div class="tip-info">🔁 计划按 '+fmtLocal(rep,0)+' 次重复测试；当前结果仅基于各缸单次读数，未计算重复均值。请另行记录每次测量并取均值后再比较。</div>';
+  if(mean<=0) ad+='<div class="tip-bad">⛔ '+(en?'All cylinder readings are 0; balance cannot be judged from this. Confirm injectors actually fire, oil pressure and test-bench connection are normal, then retest; if no injection, check the pump, injector supply and blockage.':'各缸读数均为 0，不能据此判断均衡。请确认喷油嘴已实际喷油、油压与测试台连接正常后重测；若确无喷油，应检查油泵、喷油嘴供电与堵塞。')+'</div>';
+  else if(bad>0) ad+='<div class="tip-bad">⛔ '+(maxI+1)+(en?' cyl deviation ':' 缸偏差 ')+fmtLocal(maxDev,2)+(en?'%, outside ±':'%，超出 ±')+fmtLocal(tol,0)+(en?'% tolerance; verdict "':'% 容差，判定「')+verdict+(en?'". After cleaning, retest at the same duration to confirm deviation returns within tolerance.':'」。清洗后须按同一时长复测，确认偏差回落至容差内。')+'</div>';
+  else if(commonDev) ad+='<div class="tip-warn">⚠️ '+(en?'Cylinders are relatively balanced, but the overall mean ':'各缸彼此相对均衡，但整体均值 ')+fmtLocal(mean,2)+(en?' mL vs standard ':' mL 相对标准 ')+fmtLocal(std,1)+(en?' mL deviates ':' mL 偏离 ')+fmtLocal(meanDev,2)+(en?'% (outside ±':'%（超出 ±')+fmtLocal(tol,0)+(en?'%). This more likely comes from inconsistent test pressure/duration/temperature or standard basis; it cannot be called "well balanced". Unify test conditions and retest, or verify the standard fuel flow.':'%）。这更像测试油压/时长/温度或标准值口径不一致，不能判为“均衡良好”；请统一测试条件后复测，或核对标准喷油量。')+'</div>';
+  else if(mild>0) ad+='<div class="tip-warn">⚠️ '+(en?'All cylinders are within tolerance but deviation exceeds 3%; CV ':'各缸均在容差内但存在 3% 以上偏差，离散系数 ')+fmtLocal(cv,2)+(en?'%; clean without disassembly first and observe idle shake and misfire count.':'%，可先做免拆清洗并观察怠速抖动与失火计数。')+'</div>';
+  else ad+='<div class="tip-info">✅ '+n+(en?' cylinders balanced (max deviation ':' 缸喷油量均衡（最大偏差 ')+fmtLocal(maxDev,2)+(en?'%, CV ':'%，离散系数 ')+fmtLocal(cv,2)+(en?'%), no obvious blockage.':'%），无明显堵塞迹象。')+'</div>';
+  if(cv>5) ad+='<div class="tip-warn">📊 '+(en?'CV ':'离散系数 ')+fmtLocal(cv,2)+(en?'% is high, indicating poor cylinder consistency; confirm further with fault codes and misfire count.':'% 偏大，说明缸间一致性较差，建议结合故障码与失火计数进一步确认。')+'</div>';
+  if(dur<30) ad+='<div class="tip-info">⏱️ '+(en?'Measurement duration is only ':'测量时长仅 ')+fmtLocal(dur,0)+(en?' s; short-duration error share is high, extend to 60 s+ before comparing.':' s，短时长测量误差占比偏高，建议延长至 60 s 以上再比较。')+'</div>';
+  if(rep>1) ad+='<div class="tip-info">🔁 '+(en?'Planned ':'计划按 ')+fmtLocal(rep,0)+(en?' repeats; current result is based on single per-cylinder readings, no repeat mean computed. Record each run and average before comparing.':' 次重复测试；当前结果仅基于各缸单次读数，未计算重复均值。请另行记录每次测量并取均值后再比较。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

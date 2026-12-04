@@ -273,9 +273,10 @@
 
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假评估结果
 var __numReq=['amount','wind'];
-if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写必要的输入参数后再计算</p>';return;}
+if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please fill in the required inputs before calculating.':'请填写必要的输入参数后再计算')+'</p>';return;}
   var chemIdx=+document.getElementById('chemical').value;
   var amount=parseFloat(document.getElementById('amount').value)||0;
   var scene=document.getElementById('scene').value;
@@ -313,64 +314,87 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
      ppe:'B级',ext:'减少蒸发，水喷雾驱散',dispose:'切断气源，若无法切断则稳定燃烧，水冷却周边',
      evac:'下风向至少 400m 警戒',special:'比空气重，沉积低洼处，爆炸极限范围宽，严禁火花'}
   ];
+  var DB_EN=[
+    {name:'Chlorine',hazard:'Highly toxic gas',class:'Class 2.3 toxic gas',pg:'PG I (highly toxic)',ext:'Absorbed by alkaline solution (NaOH/Na₂CO₃)',dispose:'Spray alkaline liquid to absorb; move the leaking cylinder to an alkaline bath',special:'Heavier than air; settles in low-lying areas. Never hose directly (secondary hazard).'},
+    {name:'Ammonia',hazard:'Toxic flammable gas',class:'Class 2.3 toxic gas',pg:'PG II (toxic)',ext:'Dilute with large-volume water spray',dispose:'Dilute with water spray; immerse the liquid ammonia cylinder in a water bath',special:'Soluble in water (alkaline); can be absorbed with large water, but note strong heat release.'},
+    {name:'Sulfuric acid',hazard:'Strong corrosive liquid',class:'Class 8 corrosive',pg:'PG II (corrosive)',ext:'Cover with dry sand/earth; neutralize with lime',dispose:'Cover with dry sand then neutralize with lime/soda ash; do not add water directly (violent heat release)',special:'Violent heat and splashing on contact with water; never rinse directly with water.'},
+    {name:'Hydrochloric acid',hazard:'Corrosive gas/liquid',class:'Class 8 corrosive',pg:'PG II (corrosive)',ext:'Neutralize with alkaline solution',dispose:'Spray alkaline neutralizer; flush and dilute with large water',special:'Fuming HCl is highly volatile; protect the respiratory tract.'},
+    {name:'Sodium hydroxide',hazard:'Strong corrosive solid/liquid',class:'Class 8 corrosive',pg:'PG II (corrosive)',ext:'Cover with dry sand; neutralize with weak acid',dispose:'Collect then neutralize with dilute HCl/acetic acid; rinse with a small amount of water',special:'Dissolves with strong heat release; avoid skin contact.'},
+    {name:'Formaldehyde',hazard:'Toxic flammable liquid',class:'Class 8+3 corrosive + flammable',pg:'PG II',ext:'Foam cover / activated carbon adsorption',dispose:'Use foam to cover vapor; collect with sand and incinerate',special:'Formalin solution (37%); strong pungent odor.'},
+    {name:'Benzene',hazard:'Flammable toxic liquid',class:'Class 3 flammable liquid',pg:'PG II',ext:'Foam cover; activated carbon adsorption',dispose:'Alcohol-resistant foam cover; collect with sand for specialist disposal',special:'Carcinogen! Vapor heavier than air, pools in low areas; keep away from ignition.'},
+    {name:'Acetone',hazard:'Extremely flammable liquid',class:'Class 3 flammable liquid',pg:'PG II',ext:'Foam cover; activated carbon adsorption',dispose:'Alcohol-resistant foam cover; collect with sand',special:'Flash point very low (-20°C); eliminate all ignition sources.'},
+    {name:'Methanol',hazard:'Flammable toxic liquid',class:'Class 3 flammable liquid',pg:'PG II',ext:'Foam cover; dilute with large water',dispose:'Alcohol-resistant foam cover; collect with sand and incinerate',special:'Toxic! Ingestion causes blindness; vapor can absorb through skin.'},
+    {name:'LPG',hazard:'Flammable gas',class:'Class 2.1 flammable gas',pg:'PG II',ext:'Reduce evaporation; disperse with water spray',dispose:'Shut off the gas source; if impossible, allow stable burning; cool surroundings with water',special:'Heavier than air, pools in low areas; wide explosive range; eliminate sparks.'}
+  ];
 
-  var c=DB[chemIdx];
-  var sceneNames={'indoor':'室内泄漏','outdoor':'室外泄漏','tank':'储罐泄漏','transport':'运输泄漏'};
+  var c=en?DB_EN[chemIdx]:DB[chemIdx];
+  var sceneNames={indoor:en?'Indoor spill':'室内泄漏',outdoor:en?'Outdoor spill':'室外泄漏',tank:en?'Tank spill':'储罐泄漏',transport:en?'Transport spill':'运输泄漏'};
 
   // 确定防护等级：统一归一化为 A/B/C，页面输出时再补「级」，避免「A级级」
-  var ppeLevel=((c.ppe||'B').match(/[A-Ca-c]/)||['B'])[0].toUpperCase();
+  var ppeLevel=((DB[chemIdx].ppe||'B').match(/[A-Ca-c]/)||['B'])[0].toUpperCase();
   if(amount>500)ppeLevel='A';
   if(scene==='indoor')ppeLevel='A';
 
   // 警戒距离调整：先取首个数字串，再按风速与泄漏量放大
-  var _dm=c.evac.match(/\d+/);
+  var _dm=DB[chemIdx].evac.match(/\d+/);
   var evacDist=_dm?parseInt(_dm[0],10):100;
   if(!isFinite(evacDist)||evacDist<=0)evacDist=100;
   if(wind>5)evacDist=Math.round(evacDist*1.5);
   if(amount>500)evacDist=Math.round(evacDist*1.3);
 
   var html='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val">'+c.formula+'</div><div class="lbl">化学式</div></div>';
-  html+='<div class="stat-card"><div class="val">'+ppeLevel+'级</div><div class="lbl">防护等级</div></div>';
-  html+='<div class="stat-card"><div class="val">'+evacDist+'m</div><div class="lbl">警戒距离</div></div>';
-  html+='<div class="stat-card"><div class="val">'+amount.toFixed(0)+'</div><div class="lbl">泄漏量(kg)</div></div>';
+  html+='<div class="stat-card"><div class="val">'+DB[chemIdx].formula+'</div><div class="lbl">'+(en?'Chemical formula':'化学式')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+ppeLevel+(en?' Level':'级')+'</div><div class="lbl">'+(en?'Protection level':'防护等级')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+evacDist+'m</div><div class="lbl">'+(en?'Exclusion distance':'警戒距离')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+amount.toFixed(0)+'</div><div class="lbl">'+(en?'Spilled amount (kg)':'泄漏量(kg)')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>化学品特性</h4>';
-  html+='<p>名称：'+c.name+'（'+c.formula+'）</p>';
-  html+='<p>危险性：'+c.hazard+'</p>';
-  html+='<p>危险类别：'+c.class+'</p>';
-  html+='<p>包装等级：<span class="grade-tag '+c.pgColor+'">'+c.pg+'</span></p>';
-  if(c.lel>0)html+='<p>爆炸下限 LEL：'+c.lel+'%</p>';
-  html+='<p>IDLH（立即危及生命浓度）：'+c.idl+' ppm</p>';
+  html+='<div class="ref-card"><h4>'+(en?'Chemical properties':'化学品特性')+'</h4>';
+  html+='<p>'+(en?'Name:':'名称：')+c.name+'（'+DB[chemIdx].formula+'）</p>';
+  html+='<p>'+(en?'Hazard:':'危险性：')+c.hazard+'</p>';
+  html+='<p>'+(en?'Hazard class:':'危险类别：')+c.class+'</p>';
+  html+='<p>'+(en?'Packing group:':'包装等级：')+'<span class="grade-tag '+DB[chemIdx].pgColor+'">'+c.pg+'</span></p>';
+  if(DB[chemIdx].lel>0)html+='<p>'+(en?'Lower explosive limit LEL:':'爆炸下限 LEL：')+DB[chemIdx].lel+'%</p>';
+  html+='<p>'+(en?'IDLH (Immediately Dangerous to Life or Health):':'IDLH（立即危及生命浓度）：')+DB[chemIdx].idl+' ppm</p>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>处置方案</h4>';
-  html+='<p><strong>灭火/抑制剂：</strong>'+c.ext+'</p>';
-  html+='<p><strong>处置方法：</strong>'+c.dispose+'</p>';
-  html+='<p><strong>个人防护：</strong>'+ppeLevel+'级防护（正压呼吸器+防化服）</p>';
-  html+='<p><strong>疏散警戒：</strong>下风向至少 '+evacDist+'m，划定热/温/冷三区</p>';
+  html+='<div class="ref-card"><h4>'+(en?'Response plan':'处置方案')+'</h4>';
+  html+='<p><strong>'+(en?'Extinguishing / suppressant:':'灭火/抑制剂：')+'</strong>'+c.ext+'</p>';
+  html+='<p><strong>'+(en?'Disposal method:':'处置方法：')+'</strong>'+c.dispose+'</p>';
+  html+='<p><strong>'+(en?'PPE:':'个人防护：')+'</strong>'+ppeLevel+(en?' Level protection (positive-pressure respirator + chemical suit)':'级防护（正压呼吸器+防化服）')+'</p>';
+  html+='<p><strong>'+(en?'Evacuation exclusion:':'疏散警戒：')+'</strong>'+(en?'At least '+evacDist+' m downwind; set up hot/warm/cold zones':'下风向至少 '+evacDist+'m，划定热/温/冷三区')+'</p>';
   html+='</div>';
 
-  html+='<div class="tip-box tip-warn"><strong>特别警示：</strong>'+c.special+'</div>';
+  html+='<div class="tip-box tip-warn"><strong>'+(en?'Special warning:':'特别警示：')+'</strong>'+c.special+'</div>';
 
   // 处置步骤
   var steps=[];
-  steps.push('1. 立即向上风向撤离，通知周边人员疏散');
-  steps.push('2. 切断电源/火源，禁止一切明火与火花');
-  steps.push('3. 穿戴'+ppeLevel+'级防护装备，携带气体检测仪');
-  steps.push('4. 从上风向接近泄漏源，判断泄漏情况');
-  steps.push('5. '+c.dispose);
-  steps.push('6. 设置洗消通道，救援人员/装备逐一洗消');
-  steps.push('7. 泄漏物收集后交专业危废处置单位处理');
-  steps.push('8. 现场检测达标后解除警戒');
+  if(en){
+    steps.push('1. Evacuate immediately upwind; alert surrounding people to evacuate.');
+    steps.push('2. Cut power/ignition sources; prohibit all open flames and sparks.');
+    steps.push('3. Wear Level '+ppeLevel+' protective equipment; carry a gas detector.');
+    steps.push('4. Approach the source from upwind; assess the leak.');
+    steps.push('5. '+c.dispose);
+    steps.push('6. Set up a decontamination line; decontaminate rescuers and equipment one by one.');
+    steps.push('7. Collected spill material goes to a licensed hazardous-waste disposal contractor.');
+    steps.push('8. Stand down the exclusion only after on-site monitoring confirms safe levels.');
+  }else{
+    steps.push('1. 立即向上风向撤离，通知周边人员疏散');
+    steps.push('2. 切断电源/火源，禁止一切明火与火花');
+    steps.push('3. 穿戴'+ppeLevel+'级防护装备，携带气体检测仪');
+    steps.push('4. 从上风向接近泄漏源，判断泄漏情况');
+    steps.push('5. '+c.dispose);
+    steps.push('6. 设置洗消通道，救援人员/装备逐一洗消');
+    steps.push('7. 泄漏物收集后交专业危废处置单位处理');
+    steps.push('8. 现场检测达标后解除警戒');
+  }
 
-  html+='<h3 style="margin:12px 0 8px;">处置步骤</h3>';
+  html+='<h3 style="margin:12px 0 8px;">'+(en?'Response steps':'处置步骤')+'</h3>';
   steps.forEach(function(s){html+='<div class="step-line">'+s+'</div>';});
 
-  html+='<div class="info-box"><strong>场景提示：</strong>'+sceneNames[scene]+'，风速 '+wind.toFixed(1)+'m/s。';
-  if(wind<1)html+=' 风速极低，气体不易扩散，警戒区应扩大。';
-  if(scene==='tank'&&amount>200)html+' 储罐大量泄漏，考虑是否可控燃烧。';
+  html+='<div class="info-box"><strong>'+(en?'Scene note:':'场景提示：')+'</strong>'+sceneNames[scene]+(en?', wind speed ':'，风速 ')+wind.toFixed(1)+'m/s。';
+  if(wind<1)html+=en?' Wind is very low, gas disperses poorly; expand the exclusion zone.':' 风速极低，气体不易扩散，警戒区应扩大。';
+  if(scene==='tank'&&amount>200){ if(en)html+=' Large tank spill; assess whether controlled burning is feasible.'; else html+' 储罐大量泄漏，考虑是否可控燃烧。'; }
   html+='</div>';
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));

@@ -237,63 +237,70 @@
 <script>
 // parasite: name, K(总积温), T0(起点温度), stages[{name,K}]
 const PAR={
-  ich:{name:'小瓜虫（白点病）',K:180,T0:10,stages:[{name:'掠食体(感染)',K:3},{name:'滋养体(寄生)',K:120},{name:'包囊(繁殖)',K:57}]},
-  dact:{name:'指环虫',K:120,T0:8,stages:[{name:'卵发育',K:60},{name:'纤毛幼虫',K:10},{name:'成虫寄生',K:50}]},
-  argu:{name:'鱼虱',K:220,T0:10,stages:[{name:'无节幼体',K:50},{name:'桡足幼体',K:90},{name:'成虫寄生',K:80}]},
-  tricho:{name:'车轮虫',K:90,T0:5,stages:[{name:'直接分裂繁殖',K:90}]}
+  ich:{name:'小瓜虫（白点病）',nameEn:'Ich (white spot disease)',K:180,T0:10,stages:[{name:'掠食体(感染)',nameEn:'Predator (infection)',K:3},{name:'滋养体(寄生)',nameEn:'Trophont (parasitic)',K:120},{name:'包囊(繁殖)',nameEn:'Cyst (reproduction)',K:57}]},
+  dact:{name:'指环虫',nameEn:'Dactylogyrus',K:120,T0:8,stages:[{name:'卵发育',nameEn:'Egg development',K:60},{name:'纤毛幼虫',nameEn:'Ciliated larva',K:10},{name:'成虫寄生',nameEn:'Adult parasitic',K:50}]},
+  argu:{name:'鱼虱',nameEn:'Fish louse',K:220,T0:10,stages:[{name:'无节幼体',nameEn:'Nauplius',K:50},{name:'桡足幼体',nameEn:'Copepodid',K:90},{name:'成虫寄生',nameEn:'Adult parasitic',K:80}]},
+  tricho:{name:'车轮虫',nameEn:'Trichodina',K:90,T0:5,stages:[{name:'直接分裂繁殖',nameEn:'Direct fission',K:90}]}
 };
 let lastResult='';
 function devTime(K,T,T0){const eff=T-T0;return eff>0?K/eff:Infinity;}
 function calc(){
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const p=PAR[document.getElementById('parasite').value];
   const Traw=String(document.getElementById('temp').value).trim();
   const T=Traw===''?NaN:+Traw;
   if(!isFinite(T)||T<0||T>40){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请填写 0–40℃ 的水温：留空或越界时无法代入积温模型。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please enter a water temp of 0–40 °C: left blank or out of range, the degree-day model cannot be applied.':'请填写 0–40℃ 的水温：留空或越界时无法代入积温模型。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
   const eff=T-p.T0;
-  let stageRows='<tr><th>阶段</th><th>积温(℃·天)</th><th>发育时间(天)</th></tr>';
+  let stageRows='<tr><th>'+(en?'Stage':'阶段')+'</th><th>'+(en?'Degree-day (°C·d)':'积温(℃·天)')+'</th><th>'+(en?'Development time (days)':'发育时间(天)')+'</th></tr>';
   let total=0,allFinite=true;
   p.stages.forEach(s=>{
     const dt=devTime(s.K,T,p.T0);
     if(!isFinite(dt)) allFinite=false;
     total+=isFinite(dt)?dt:0;
-    stageRows+=`<tr><td>${s.name}</td><td>${s.K}</td><td>${isFinite(dt)?dt.toFixed(1):'—(不发育)'}</td></tr>`;
+    stageRows+=`<tr><td>${en?s.nameEn:s.name}</td><td>${s.K}</td><td>${isFinite(dt)?dt.toFixed(1):(en?'—(no dev.)':'—(不发育)')}</td></tr>`;
   });
   const cycle=allFinite?total:Infinity;
   // 风险评估
   let risk,cls;
-  if(eff<=0||!allFinite){risk='⚪ 无法估计：有效温度不足，模型算不出有限发育时间，不能据此判定无繁殖风险';cls='warn';}
-  else if(cycle<3){risk='🔴 极高风险：世代极短，易爆发性增殖';cls='error';}
-  else if(cycle<7){risk='🟠 高风险：世代较短，需加强监测与预防';cls='error';}
-  else if(cycle<14){risk='🟡 中等风险：注意水质与鱼体状况';cls='warn';}
-  else {risk='🟢 低风险：世代较长，传播较慢';cls='success';}
+  if(eff<=0||!allFinite){risk=en?'⚪ Cannot estimate: effective temperature too low; model yields no finite development time, absence of breeding risk cannot be concluded':'⚪ 无法估计：有效温度不足，模型算不出有限发育时间，不能据此判定无繁殖风险';cls='warn';}
+  else if(cycle<3){risk=en?'🔴 Very high risk: very short generation, explosive growth likely':'🔴 极高风险：世代极短，易爆发性增殖';cls='error';}
+  else if(cycle<7){risk=en?'🟠 High risk: short generation; strengthen monitoring and prevention':'🟠 高风险：世代较短，需加强监测与预防';cls='error';}
+  else if(cycle<14){risk=en?'🟡 Moderate risk: watch water quality and fish condition':'🟡 中等风险：注意水质与鱼体状况';cls='warn';}
+  else {risk=en?'🟢 Low risk: long generation, slow spread':'🟢 低风险：世代较长，传播较慢';cls='success';}
   // 温度梯度表
-  let tempRows='<tr><th>水温(℃)</th><th>生活史周期(天)</th><th>风险</th></tr>';
+  let tempRows='<tr><th>'+(en?'Temp (°C)':'水温(℃)')+'</th><th>'+(en?'Cycle (days)':'生活史周期(天)')+'</th><th>'+(en?'Risk':'风险')+'</th></tr>';
   for(let t=Math.max(p.T0+1,10);t<=32;t+=2){
     const c=devTime(p.K,t,p.T0);
-    let r=c<3?'极高':c<7?'高':c<14?'中':'低';
+    let r=c<3?(en?'Very high':'极高'):c<7?(en?'High':'高'):c<14?(en?'Moderate':'中'):(en?'Low':'低');
     tempRows+=`<tr><td>${t}</td><td>${isFinite(c)?c.toFixed(1):'—'}</td><td>${r}</td></tr>`;
   }
-  lastResult=`寄生虫生活史模拟
+  lastResult=(en?`Parasite lifecycle simulation
+====================
+Parasite: ${p.nameEn}
+Temp: ${T} °C  Base temp: ${p.T0} °C  Total degree-day: ${p.K}
+Effective temp: ${eff.toFixed(1)} °C
+Lifecycle cycle: ${isFinite(cycle)?cycle.toFixed(1):'Cannot estimate'} days
+${risk}`:`寄生虫生活史模拟
 ====================
 寄生虫：${p.name}
 水温：${T}℃  起点温度：${p.T0}℃  总积温：${p.K}
 有效温度：${eff.toFixed(1)}℃
 生活史周期：${isFinite(cycle)?cycle.toFixed(1):'无法估计'} 天
-${risk}`;
+${risk}`);
   const __g1=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
-      <div style="font-size:26px;font-weight:700;">${isFinite(cycle)?cycle.toFixed(1)+' 天':'无法估计'}</div>
-      <div>生活史周期 · ${risk}</div>
+      <div style="font-size:26px;font-weight:700;">${isFinite(cycle)?cycle.toFixed(1)+(en?' d':' 天'):(en?'Cannot estimate':'无法估计')}</div>
+      <div>${en?'Lifecycle cycle · ':'生活史周期 · '}${risk}</div>
     </div>
-    <h3 style="margin-top:14px;">各阶段发育时间</h3>
+    <h3 style="margin-top:14px;">${en?'Stage development times':'各阶段发育时间'}</h3>
     <table>${stageRows}</table>
-    <h3 style="margin-top:14px;">温度梯度模拟</h3>
-    <table>${tempRows}</table>`+ (T>30?'<div class="tip-box tip-warn" style="margin-top:10px;">水温高于 30℃：多数鱼类寄生虫发育受抑甚至停止，积温模型在此区间仅作参考，实际风险需结合镜检与养殖观察。</div>':'');try{ if(typeof cycle==='number'&&isFinite(cycle)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:cycle,unit:'d',bands:[{"lo":0,"hi":3,"label":{"zh":"极高风险","en":"Very high risk"},"color":"#B91C1C"},{"lo":3,"hi":7,"label":{"zh":"高风险","en":"High risk"},"color":"#F97316"},{"lo":7,"hi":14,"label":{"zh":"中等风险","en":"Moderate risk"},"color":"#92400E"},{"lo":14,"hi":null,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+    <h3 style="margin-top:14px;">${en?'Temperature gradient simulation':'温度梯度模拟'}</h3>
+    <table>${tempRows}</table>`+ (T>30?(en?'<div class="tip-box tip-warn" style="margin-top:10px;">Water temp above 30 °C: most fish parasites are suppressed or stop developing; the degree-day model is only a reference in this range. Actual risk needs microscopy and farm observation.</div>':'<div class="tip-box tip-warn" style="margin-top:10px;">水温高于 30℃：多数鱼类寄生虫发育受抑甚至停止，积温模型在此区间仅作参考，实际风险需结合镜检与养殖观察。</div>'):'');try{ if(typeof cycle==='number'&&isFinite(cycle)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:cycle,unit:'d',bands:[{"lo":0,"hi":3,"label":{"zh":"极高风险","en":"Very high risk"},"color":"#B91C1C"},{"lo":3,"hi":7,"label":{"zh":"高风险","en":"High risk"},"color":"#F97316"},{"lo":7,"hi":14,"label":{"zh":"中等风险","en":"Moderate risk"},"color":"#92400E"},{"lo":14,"hi":null,"label":{"zh":"低风险","en":"Low risk"},"color":"#065F46"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg638'),'warning');return;}ToolBox.copyText(lastResult);}

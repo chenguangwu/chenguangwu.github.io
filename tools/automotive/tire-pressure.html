@@ -317,6 +317,7 @@ function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 var PSI=14.5038;
 function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var raw={};
@@ -324,44 +325,44 @@ function calc(){
   var f0=parseFloat(raw.f0),r0=parseFloat(raw.r0),fc=parseFloat(raw.fc),rc=parseFloat(raw.rc);
   var load=str('load'),season=str('season');
   var useAdj=!!(document.getElementById('useAdj')&&document.getElementById('useAdj').checked);
-  var bad=[];
-  if(raw.f0===''||!Number.isFinite(f0)||f0<=0) bad.push('标贴标准前胎压（>0）');
-  if(raw.r0===''||!Number.isFinite(r0)||r0<=0) bad.push('标贴标准后胎压（>0）');
-  if(raw.fc===''||!Number.isFinite(fc)||fc<0) bad.push('实测前胎压（≥0）');
-  if(raw.rc===''||!Number.isFinite(rc)||rc<0) bad.push('实测后胎压（≥0）');
+  var bad=[],badEn=[];
+  if(raw.f0===''||!Number.isFinite(f0)||f0<=0){bad.push('标贴标准前胎压（>0）');badEn.push('Label standard front pressure (>0)');}
+  if(raw.r0===''||!Number.isFinite(r0)||r0<=0){bad.push('标贴标准后胎压（>0）');badEn.push('Label standard rear pressure (>0)');}
+  if(raw.fc===''||!Number.isFinite(fc)||fc<0){bad.push('实测前胎压（≥0）');badEn.push('Measured front pressure (≥0)');}
+  if(raw.rc===''||!Number.isFinite(rc)||rc<0){bad.push('实测后胎压（≥0）');badEn.push('Measured rear pressure (≥0)');}
   if(bad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请修正：'+bad.join('；')+'。标贴值须为正数，实测值不得为负；异常时不给出补放气建议。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Fix: ':'请修正：')+(en?badEn.join('; '):bad.join('；'))+(en?'. Label values must be positive, measured values non-negative; no inflation/deflation advice when abnormal.':'。标贴值须为正数，实测值不得为负；异常时不给出补放气建议。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var adj=useAdj?((load==='full')?0.2:(load==='half'?0.1:0)):0;
   var se=useAdj?((season==='winter')?0.1:(season==='summer'?-0.05:0)):0;
   var tf=f0+adj+se, tr=r0+adj+se;
   var df=tf-fc, dr=tr-rc;
-  const __g5='<div class="safe-val">前 '+fmtLocal(tf,2)+' / 后 '+fmtLocal(tr,2)+' bar</div><div class="safe-sub">折合 前 '+fmtLocal(tf*PSI,1)+' / 后 '+fmtLocal(tr*PSI,1)+' psi；'+(useAdj?'已启用经验修正':'按标贴冷态值，未叠加经验修正')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(tf,2)+'</div><div class="l">建议前胎压 (bar)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(tr,2)+'</div><div class="l">建议后胎压 (bar)</div></div>'+
-    '<div class="dist-card"><div class="v">'+(df>=0?'+':'')+fmtLocal(df,2)+'</div><div class="l">前轮差额 (bar)</div></div>'+
-    '<div class="dist-card"><div class="v">'+(dr>=0?'+':'')+fmtLocal(dr,2)+'</div><div class="l">后轮差额 (bar)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  const __g7='<div class="fb-title">核算公式</div>'+
-    '<div class="fb-row">目标胎压 = 标贴标准 + 载重修正 + 季节修正</div>'+
-    '<div class="fb-row">载重修正：空载 0 / 半载 +0.1 / 满载 +0.2 bar</div>'+
-    '<div class="fb-row">季节修正：冬季 +0.1 / 常温 0 / 夏季 −0.05 bar</div>'+
-    '<div class="fb-row">差额 = 目标 − 实测（正值需补气，负值需放气）</div>'+
-    '<div class="fb-row">单位换算：psi = bar × 14.5038；kPa = bar × 100</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
-  function oneAdvice(label,diff,actual){
-    if(Math.abs(diff)<0.05) return label+'接近目标（偏差 '+fmtLocal(Math.abs(diff),2)+' bar），无需调整。';
-    if(diff>0) return label+'偏低 '+fmtLocal(diff,2)+' bar，需要补气后复测。';
-    return label+'偏高 '+fmtLocal(-diff,2)+' bar，需要放气后复测，不要按“低压漏气”处理。';
+  const __g5='<div class="safe-val">'+(en?'Front ':'前 ')+fmtLocal(tf,2)+' / '+(en?'rear ':'后 ')+fmtLocal(tr,2)+' bar</div><div class="safe-sub">'+(en?'Equivalent: front ':'折合 前 ')+fmtLocal(tf*PSI,1)+' / '+(en?'rear ':'后 ')+fmtLocal(tr*PSI,1)+' psi；'+(useAdj?(en?'Experience correction applied':'已启用经验修正'):(en?'Cold label value, no experience correction added':'按标贴冷态值，未叠加经验修正'))+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(tf,2)+'</div><div class="l">'+(en?'Recommended front (bar)':'建议前胎压 (bar)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(tr,2)+'</div><div class="l">'+(en?'Recommended rear (bar)':'建议后胎压 (bar)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+(df>=0?'+':'')+fmtLocal(df,2)+'</div><div class="l">'+(en?'Front difference (bar)':'前轮差额 (bar)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+(dr>=0?'+':'')+fmtLocal(dr,2)+'</div><div class="l">'+(en?'Rear difference (bar)':'后轮差额 (bar)')+'</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g7='<div class="fb-title">'+(en?'Basis':'核算公式')+'</div>'+
+    '<div class="fb-row">'+(en?'Target pressure = label standard + load correction + season correction':'目标胎压 = 标贴标准 + 载重修正 + 季节修正')+'</div>'+
+    '<div class="fb-row">'+(en?'Load: empty 0 / half +0.1 / full +0.2 bar':'载重修正：空载 0 / 半载 +0.1 / 满载 +0.2 bar')+'</div>'+
+    '<div class="fb-row">'+(en?'Season: winter +0.1 / normal 0 / summer −0.05 bar':'季节修正：冬季 +0.1 / 常温 0 / 夏季 −0.05 bar')+'</div>'+
+    '<div class="fb-row">'+(en?'Difference = target − measured (positive needs air, negative needs release)':'差额 = 目标 − 实测（正值需补气，负值需放气）')+'</div>'+
+    '<div class="fb-row">'+(en?'Conversion: psi = bar × 14.5038; kPa = bar × 100':'单位换算：psi = bar × 14.5038；kPa = bar × 100')+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  function oneAdvice(label,labelEn,diff,actual){
+    if(Math.abs(diff)<0.05) return (en?labelEn:label)+(en?' near target (deviation ':'接近目标（偏差 ')+fmtLocal(Math.abs(diff),2)+' bar）'+(en?', no adjustment needed.':'，无需调整。');
+    if(diff>0) return (en?labelEn:label)+(en?' low by ':'偏低 ')+fmtLocal(diff,2)+' bar，'+(en?'add air and retest.':'需要补气后复测。');
+    return (en?labelEn:label)+(en?' high by ':'偏高 ')+fmtLocal(-diff,2)+' bar，'+(en?'release air and retest; do not treat as "low-pressure leak".':'需要放气后复测，不要按“低压漏气”处理。');
   }
   var ad='';
   var worst=Math.max(Math.abs(df),Math.abs(dr));
-  if(worst<0.05){ ad='<div class="tip-success">✅ 已输入的实测前/后胎均接近目标值，无需调整；这不代表未输入的其他车轮正常，请逐轮冷态复测。</div>'; }
-  else if(worst<=0.2){ ad='<div class="tip-info">ℹ️ 存在小幅偏差：'+oneAdvice('前轮',df,fc)+oneAdvice('后轮',dr,rc)+'</div>'; }
-  else{ ad='<div class="tip-warn">⚠️ 偏差较大：'+oneAdvice('前轮',df,fc)+oneAdvice('后轮',dr,rc)+'胎压过低会费油、胎肩偏磨甚至驻波爆胎；过高会中央偏磨、抓地下降。</div>'; }
-  if(fc===0||rc===0){ ad+='<div class="tip-bad">⛔ 实测值出现 0 bar，按有效测量保留但明显异常：请确认胎压表读数、气门嘴与轮胎是否已严重失压，切勿据此正常行驶。</div>'; }
-  if(useAdj) ad+='<div class="tip-warn">⚠️ 已启用载重/季节经验修正（满载 +0.2、半载 +0.1、冬季 +0.1、夏季 −0.05 bar）；该修正仅在标贴值未对应当前载荷且手册允许时适用，不能替代制造商针对当前载荷的冷态标贴值。</div>';
-  else ad+='<div class="tip-info">ℹ️ 未启用经验修正：结果直接采用您填写的标贴值，适用于标贴已对应当前载荷的情况；若标贴未对应，请查手册对应载荷的冷态值，不要自行按固定系数叠加。</div>';
-  if(df>0.05||dr>0.05){ ad+='<div class="tip-warn">⚠️ 存在实测低于目标的轮胎（前 '+(df>0.05?fmtLocal(df,2):'0')+' / 后 '+(dr>0.05?fmtLocal(dr,2):'0')+' bar），注意排查气门嘴、胎唇与扎钉导致的慢漏气。</div>'; }
+  if(worst<0.05){ ad='<div class="tip-success">✅ '+(en?'Entered measured front/rear pressures are near target, no adjustment; this does not mean other unentered wheels are normal, retest each wheel cold.':'已输入的实测前/后胎均接近目标值，无需调整；这不代表未输入的其他车轮正常，请逐轮冷态复测。')+'</div>'; }
+  else if(worst<=0.2){ ad='<div class="tip-info">ℹ️ '+(en?'Small deviation: ':'存在小幅偏差：')+oneAdvice('前轮','Front',df,fc)+oneAdvice('后轮','Rear',dr,rc)+'</div>'; }
+  else{ ad='<div class="tip-warn">⚠️ '+(en?'Large deviation: ':'偏差较大：')+oneAdvice('前轮','Front',df,fc)+oneAdvice('后轮','Rear',dr,rc)+(en?'Too-low pressure wastes fuel, wears shoulders and risks treadwave blowout; too-high wears center and cuts grip.':'胎压过低会费油、胎肩偏磨甚至驻波爆胎；过高会中央偏磨、抓地下降。')+'</div>'; }
+  if(fc===0||rc===0){ ad+='<div class="tip-bad">⛔ '+(en?'A measured 0 bar is kept as a valid reading but clearly abnormal: verify gauge, valve and severe deflation; do not drive normally on it.':'实测值出现 0 bar，按有效测量保留但明显异常：请确认胎压表读数、气门嘴与轮胎是否已严重失压，切勿据此正常行驶。')+'</div>'; }
+  if(useAdj) ad+='<div class="tip-warn">⚠️ '+(en?'Load/season experience correction applied (full +0.2, half +0.1, winter +0.1, summer −0.05 bar); applies only when label does not match current load and manual allows; it cannot replace the manufacturer cold label for the current load.':'已启用载重/季节经验修正（满载 +0.2、半载 +0.1、冬季 +0.1、夏季 −0.05 bar）；该修正仅在标贴值未对应当前载荷且手册允许时适用，不能替代制造商针对当前载荷的冷态标贴值。')+'</div>';
+  else ad+='<div class="tip-info">ℹ️ '+(en?'No experience correction: results use your entered label value, suitable when the label already matches current load; if not, check the manual cold value for the load, do not stack fixed factors yourself.':'未启用经验修正：结果直接采用您填写的标贴值，适用于标贴已对应当前载荷的情况；若标贴未对应，请查手册对应载荷的冷态值，不要自行按固定系数叠加。')+'</div>';
+  if(df>0.05||dr>0.05){ ad+='<div class="tip-warn">⚠️ '+(en?'Some tires measure below target (front ':'存在实测低于目标的轮胎（前 ')+(df>0.05?fmtLocal(df,2):'0')+' / '+(en?'rear ':'后 ')+(dr>0.05?fmtLocal(dr,2):'0')+' bar）'+(en?', check valves, bead and puncture slow leaks.':'，注意排查气门嘴、胎唇与扎钉导致的慢漏气。')+'</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

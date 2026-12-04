@@ -279,19 +279,20 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var nw=val('newT'),cu=val('curT'),rateM=val('rateM'),mn=val('minT');
   var cond=parseFloat(str('cond')),kmRaw=String(document.getElementById('kmM').value||'').trim(),kmM=kmRaw===''?NaN:parseFloat(kmRaw);
   var kmKnown=kmRaw!==''&&Number.isFinite(kmM)&&kmM>=0;
-  var bad=[];
-  if(!Number.isFinite(nw)||nw<=0) bad.push('新品厚度（>0）');
-  if(!Number.isFinite(cu)||cu<0||cu>nw) bad.push('当前厚度（0～新品厚度）');
-  if(!Number.isFinite(rateM)||rateM<=0) bad.push('月均磨损量（>0）');
-  if(!Number.isFinite(mn)||mn<0||nw<=mn) bad.push('更换极限厚度（≥0 且小于新品厚度，按维修标准）');
-  if(kmRaw!==''&&(!Number.isFinite(kmM)||kmM<0)) bad.push('月均行驶里程（≥0；留空表示不折算里程）');
+  var bad=[],badEn=[];
+  if(!Number.isFinite(nw)||nw<=0){bad.push('新品厚度（>0）');badEn.push('New thickness (>0)');}
+  if(!Number.isFinite(cu)||cu<0||cu>nw){bad.push('当前厚度（0～新品厚度）');badEn.push('Current thickness (0 to new thickness)');}
+  if(!Number.isFinite(rateM)||rateM<=0){bad.push('月均磨损量（>0）');badEn.push('Average monthly wear (>0)');}
+  if(!Number.isFinite(mn)||mn<0||nw<=mn){bad.push('更换极限厚度（≥0 且小于新品厚度，按维修标准）');badEn.push('Wear-limit thickness (≥0 and below new thickness, per repair standard)');}
+  if(kmRaw!==''&&(!Number.isFinite(kmM)||kmM<0)){bad.push('月均行驶里程（≥0；留空表示不折算里程）');badEn.push('Average monthly mileage (≥0; blank skips mileage conversion)');}
   if(bad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请修正：'+bad.join('；')+'。极限厚度不能为负，必须采用适用车辆/零件的维修标准；无效时不生成寿命与里程结论。</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Fix: '+badEn.join('; ')+'. Limit thickness cannot be negative and must follow the applicable vehicle/part repair standard; invalid input yields no life or mileage conclusion.':'请修正：'+bad.join('；')+'。极限厚度不能为负，必须采用适用车辆/零件的维修标准；无效时不生成寿命与里程结论。')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var effRate=rateM;
@@ -301,26 +302,26 @@ function calc(){
   var wornPct=(nw-mn)>0?(nw-cu)/(nw-mn)*100:0;
   var kmLeft=kmKnown?months*kmM:null;
   var yearN=months/12;
-  const __g5='<div class="safe-val">'+(overLimit>0?'已到更换极限，剩余寿命按 0 计':'剩余寿命约 '+fmtLocal(months,1)+' 个月')+'</div>'+
-    '<div class="safe-sub">'+(overLimit>0?'已低于极限 '+fmtLocal(overLimit,1)+' mm':'剩余可用厚度 '+fmtLocal(left,1)+' mm')+'（工况系数 ×'+fmtLocal(cond,1)+' 仅记录，未参与计算）</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
-  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(months,1)+'</div><div class="l">剩余寿命 (月)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(left,1)+'</div><div class="l">剩余可用厚度 (mm)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(effRate,2)+'</div><div class="l">月均磨损 (mm/月)</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(wornPct,0)+'%</div><div class="l">已磨损占比</div></div>'+
-    '<div class="dist-card"><div class="v">'+(kmKnown?fmtLocal(kmLeft,0):'—')+'</div><div class="l">剩余里程 (km'+(kmKnown?'':'；未填月均里程')+')</div></div>'+
-    '<div class="dist-card"><div class="v">'+fmtLocal(yearN,1)+'</div><div class="l">剩余年限 (年)</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
-  const __g7='<div class="fb-title">核心公式</div>'+
-    '<div class="fb-row">剩余可用厚度 = max(0, 当前厚度 − 更换极限厚度)；低于极限时只记录超限幅度，不输出负寿命</div>'+
-    '<div class="fb-row">剩余寿命（月）= 剩余可用厚度 ÷ 月均磨损量</div>'+
-    '<div class="fb-row">工况仅作参考：本页直接用已实测月均磨损，不再乘工况系数</div>'+
-    '<div class="fb-row">剩余里程 = 剩余寿命（月）× 月均行驶里程</div>'+
-    '<div class="fb-row">本次：'+fmtLocal(cu,1)+' mm → 极限 '+fmtLocal(mn,1)+' mm，按 '+fmtLocal(effRate,2)+' mm/月 计</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
+  const __g5='<div class="safe-val">'+(overLimit>0?(en?'At replacement limit; remaining life counted as 0':'已到更换极限，剩余寿命按 0 计'):(en?'Remaining life ≈ ':'剩余寿命约 ')+fmtLocal(months,1)+(en?' months':' 个月'))+'</div>'+
+    '<div class="safe-sub">'+(overLimit>0?(en?'Below limit by ':'已低于极限 ')+fmtLocal(overLimit,1)+' mm':(en?'Remaining usable thickness ':'剩余可用厚度 ')+fmtLocal(left,1)+' mm')+(en?' (condition factor ×':'（工况系数 ×')+fmtLocal(cond,1)+(en?' recorded only, not used in calculation)':' 仅记录，未参与计算）')+'</div>';R.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+  const __g6='<div class="dist-card"><div class="v">'+fmtLocal(months,1)+'</div><div class="l">'+(en?'Remaining life (months)':'剩余寿命 (月)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(left,1)+'</div><div class="l">'+(en?'Remaining usable thickness (mm)':'剩余可用厚度 (mm)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(effRate,2)+'</div><div class="l">'+(en?'Monthly wear (mm/month)':'月均磨损 (mm/月)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(wornPct,0)+'%</div><div class="l">'+(en?'Worn share':'已磨损占比')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+(kmKnown?fmtLocal(kmLeft,0):'—')+'</div><div class="l">'+(en?'Remaining mileage (km':'剩余里程 (km')+(kmKnown?'':(en?'; monthly mileage not filled':'；未填月均里程'))+')</div></div>'+
+    '<div class="dist-card"><div class="v">'+fmtLocal(yearN,1)+'</div><div class="l">'+(en?'Remaining years':'剩余年限 (年)')+'</div></div>';G.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  const __g7='<div class="fb-title">'+(en?'Formulas':'核心公式')+'</div>'+
+    '<div class="fb-row">'+(en?'Usable thickness = max(0, current − limit); below limit only the overrun is recorded, no negative life':'剩余可用厚度 = max(0, 当前厚度 − 更换极限厚度)；低于极限时只记录超限幅度，不输出负寿命')+'</div>'+
+    '<div class="fb-row">'+(en?'Remaining life (months) = usable thickness ÷ monthly wear':'剩余寿命（月）= 剩余可用厚度 ÷ 月均磨损量')+'</div>'+
+    '<div class="fb-row">'+(en?'Condition is reference only: this page uses the measured monthly wear directly and does not multiply by condition factor':'工况仅作参考：本页直接用已实测月均磨损，不再乘工况系数')+'</div>'+
+    '<div class="fb-row">'+(en?'Remaining mileage = remaining life (months) × monthly mileage':'剩余里程 = 剩余寿命（月）× 月均行驶里程')+'</div>'+
+    '<div class="fb-row">'+(en?'This time: ':'本次：')+fmtLocal(cu,1)+' mm → '+(en?'limit ':'极限 ')+fmtLocal(mn,1)+' mm, '+(en?'at ':'按 ')+fmtLocal(effRate,2)+(en?' mm/month':' mm/月 计')+'</div>';F.innerHTML=(typeof __g7==='number'?(isFinite(__g7)?__g7:'—'):String(__g7).replace(/Infinity|NaN/g,'—'));
   var ad='';
-  if(cu<=mn){ ad='<div class="tip-warn">⚠️ 当前厚度 '+fmtLocal(cu,1)+' mm '+(overLimit>0?'已低于':'恰好达到')+'更换极限 '+fmtLocal(mn,1)+' mm'+(overLimit>0?'（超限 '+fmtLocal(overLimit,1)+' mm）':'')+'，必须立即更换；剩余寿命与剩余里程按 0 计。</div>'; }
-  else if(months<=3){ ad='<div class="tip-warn">⚠️ 剩余寿命仅约 '+fmtLocal(months,1)+' 个月，建议尽快安排更换，避免金属背板刮伤刹车盘。</div>'; }
-  else if(months<=8){ ad='<div class="tip-info">ℹ️ 剩余约 '+fmtLocal(months,1)+' 个月，可列入下次保养计划。</div>'; }
-  else{ ad='<div class="tip-success">✅ 剩余约 '+fmtLocal(months,1)+' 个月'+(kmKnown?'（'+fmtLocal(kmLeft,0)+' km）':'（未填月均里程，未折算里程）')+'，正常使用并定期复测即可。</div>'; }
-  if(cond>=1.3){ ad+='<div class="tip-info">ℹ️ 当前选择严苛工况（系数 ×'+fmtLocal(cond,1)+' 仅记录）；寿命仍按输入的实测月均磨损计算，未额外乘工况系数，避免重复修正。</div>'; }
+  if(cu<=mn){ ad='<div class="tip-warn">⚠️ '+(en?'Current thickness ':'当前厚度 ')+fmtLocal(cu,1)+' mm '+(overLimit>0?(en?'below ':'已低于'):(en?'at ':'恰好达到'))+(en?'replacement limit ':'更换极限 ')+fmtLocal(mn,1)+' mm'+(overLimit>0?(en?' (overlimit ':'（超限 ')+fmtLocal(overLimit,1)+' mm)':'')+(en?'; replace immediately; remaining life and mileage counted as 0.':'，必须立即更换；剩余寿命与剩余里程按 0 计。')+'</div>'; }
+  else if(months<=3){ ad='<div class="tip-warn">⚠️ '+(en?'Only ≈ ':'剩余寿命仅约 ')+fmtLocal(months,1)+(en?' months of life left; schedule replacement soon to avoid the metal backing plate scoring the rotor.':' 个月，建议尽快安排更换，避免金属背板刮伤刹车盘。')+'</div>'; }
+  else if(months<=8){ ad='<div class="tip-info">ℹ️ '+(en?'≈ ':'剩余约 ')+fmtLocal(months,1)+(en?' months left; include in the next maintenance plan.':' 个月，可列入下次保养计划。')+'</div>'; }
+  else{ ad='<div class="tip-success">✅ '+(en?'≈ ':'剩余约 ')+fmtLocal(months,1)+(en?' months left':' 个月')+(kmKnown?(en?' ('+fmtLocal(kmLeft,0)+' km)':'（'+fmtLocal(kmLeft,0)+' km）'):(en?'; monthly mileage not filled, mileage not converted':'（未填月均里程，未折算里程）'))+(en?'; use normally and recheck regularly.':'，正常使用并定期复测即可。')+'</div>'; }
+  if(cond>=1.3){ ad+='<div class="tip-info">ℹ️ '+(en?'Severe-duty condition selected (factor ×':'当前选择严苛工况（系数 ×')+fmtLocal(cond,1)+(en?' recorded only); life still uses the entered measured monthly wear without an extra condition multiplier, to avoid double correction.':' 仅记录）；寿命仍按输入的实测月均磨损计算，未额外乘工况系数，避免重复修正。')+'</div>'; }
   const __g8=ad;A.innerHTML=(typeof __g8==='number'?(isFinite(__g8)?__g8:'—'):String(__g8).replace(/Infinity|NaN/g,'—'));
 }
 calc();

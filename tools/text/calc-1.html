@@ -284,12 +284,13 @@ function fmtDiffLine(line) {
 }
 
 function compareText() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const a = splitLines(document.getElementById('textA').value);
   const b = splitLines(document.getElementById('textB').value);
   const result = document.getElementById('result');
 
   if (a.length === 0 && b.length === 0) {
-    result.innerHTML='<p style="color:var(--text-muted)">请输入两段文本进行对比。</p>';
+    result.innerHTML='<p style="color:var(--text-muted)">'+(en?'Enter two texts to compare.':'请输入两段文本进行对比。')+'</p>';
     return;
   }
 
@@ -297,9 +298,9 @@ function compareText() {
   const degraded = cells > MAX_DIFF_CELLS;
   const diff = degraded ? alignedDiff(a, b) : lcs(a, b);
   let html = degraded
-    ? '<p style="color:var(--text-muted)">文本规模超过 400 万单元，已切换为逐行位置对齐（仅比较相同序号的行，不检测行移动）。</p>'
+    ? (en?'<p style="color:var(--text-muted)">The text exceeds 4 million cells; switched to positional line alignment (only same-index lines are compared; moved lines are not detected).</p>':'<p style="color:var(--text-muted)">文本规模超过 400 万单元，已切换为逐行位置对齐（仅比较相同序号的行，不检测行移动）。</p>')
     : '';
-  html += '<table style="font-family:monospace;font-size:13px;"><thead><tr><th style="width:40px;">行号</th><th>A</th><th>B</th><th>内容</th></tr></thead><tbody>';
+  html += '<table style="font-family:monospace;font-size:13px;"><thead><tr><th style="width:40px;">'+(en?'#':'行号')+'</th><th>A</th><th>B</th><th>'+(en?'Content':'内容')+'</th></tr></thead><tbody>';
   let numA = 0, numB = 0;
   let changes = 0;
 
@@ -329,7 +330,8 @@ function compareText() {
   });
 
   html += '</tbody></table>';
-  html = '<p>共 <strong>' + changes + '</strong> 处差异（A：' + a.length + ' 行，B：' + b.length + ' 行）</p>' + html;
+  var headSummary = en?'<p><strong>' + changes + '</strong> change(s) (A: ' + a.length + ' lines, B: ' + b.length + ' lines)</p>':'<p>共 <strong>' + changes + '</strong> 处差异（A：' + a.length + ' 行，B：' + b.length + ' 行）</p>';
+  html = headSummary + html;
   // 纯文本差异工具：结果 HTML 来自用户输入行（已 escHtml），不存在数值计算。
   // 旧版对整段 HTML 做 NaN/Infinity 守卫，用户文本含「NaN」「Infinity」字样时
   // 整块被替换成「无效值」，差异无法比较（与第286批 Robots 同型 bug）。
@@ -352,9 +354,10 @@ function swapTexts() {
 }
 
 function copyDiffResult() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const a = splitLines(document.getElementById('textA').value);
   const b = splitLines(document.getElementById('textB').value);
-  if (a.length === 0 && b.length === 0) { ToolBox.showToast('没有可复制的差异', 'error'); return; }
+  if (a.length === 0 && b.length === 0) { ToolBox.showToast(en?'Nothing to copy':'没有可复制的差异', 'error'); return; }
   const cells = (a.length + 1) * (b.length + 1);
   const diff = cells > MAX_DIFF_CELLS ? alignedDiff(a, b) : lcs(a, b);
   let lines = [];
@@ -364,7 +367,7 @@ function copyDiffResult() {
     else if (item.type === 'add') { lines.push('+ ' + item.line); changes++; }
     else { lines.push('- ' + item.line); changes++; }
   });
-  const head = '共 ' + changes + ' 处差异（A：' + a.length + ' 行，B：' + b.length + ' 行）';
+  const head = en?changes + ' change(s) (A: ' + a.length + ' lines, B: ' + b.length + ' lines)':'共 ' + changes + ' 处差异（A：' + a.length + ' 行，B：' + b.length + ' 行）';
   ToolBox.copyText(head + '\n' + lines.join('\n'));
 }
 

@@ -298,24 +298,25 @@ function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFlo
 function val(id){return parseFloat(document.getElementById(id).value);}
 function str(id){return document.getElementById(id).value;}
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var vol=val('vol'), ppl=val('ppl'), amb=val('amb'), dt=val('dt'), cop=val('cop');
   var sun=val('sun'), ins=val('ins'), ref=val('ref');
   var plateRaw=String((document.getElementById('plate')||{}).value||'').trim();
   var plate=plateRaw===''?NaN:Number(plateRaw);
-  var bad=[];
-  if(!Number.isFinite(vol)||vol<0) bad.push('车室容积（≥0）');
-  if(!Number.isFinite(ppl)||ppl<0) bad.push('乘员人数（≥0）');
-  if(!Number.isFinite(amb)||amb<-30||amb>60) bad.push('环境温度（−30–60 ℃）');
-  if(!Number.isFinite(dt)||dt<0) bad.push('目标温降（≥0）');
-  if(!Number.isFinite(cop)||cop<=0) bad.push('COP（>0）');
-  if(!Number.isFinite(sun)||sun<0) bad.push('日照负荷（≥0）');
-  if(!Number.isFinite(ins)||ins<=0) bad.push('隔热系数（>0）');
-  if(!Number.isFinite(ref)||ref<=0) bad.push('制冷剂类型');
-  if(plateRaw!==''&&(!Number.isFinite(plate)||plate<0)) bad.push('铭牌充注量（≥0，留空不推算）');
+  var bad=[],badEn=[];
+  if(!Number.isFinite(vol)||vol<0){bad.push('车室容积（≥0）');badEn.push('Cabin volume (≥0)');}
+  if(!Number.isFinite(ppl)||ppl<0){bad.push('乘员人数（≥0）');badEn.push('Passengers (≥0)');}
+  if(!Number.isFinite(amb)||amb<-30||amb>60){bad.push('环境温度（−30–60 ℃）');badEn.push('Ambient temperature (−30–60 ℃)');}
+  if(!Number.isFinite(dt)||dt<0){bad.push('目标温降（≥0）');badEn.push('Target temperature drop (≥0)');}
+  if(!Number.isFinite(cop)||cop<=0){bad.push('COP（>0）');badEn.push('COP (>0)');}
+  if(!Number.isFinite(sun)||sun<0){bad.push('日照负荷（≥0）');badEn.push('Solar load (≥0)');}
+  if(!Number.isFinite(ins)||ins<=0){bad.push('隔热系数（>0）');badEn.push('Insulation factor (>0)');}
+  if(!Number.isFinite(ref)||ref<=0){bad.push('制冷剂类型');badEn.push('Refrigerant type');}
+  if(plateRaw!==''&&(!Number.isFinite(plate)||plate<0)){bad.push('铭牌充注量（≥0，留空不推算）');badEn.push('Nameplate charge (≥0; blank means not estimated)');}
   if(bad.length){
-    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">请填写有效参数：'+bad.join('、')+'；缺失或无效时不给冷负荷与选型建议</div>';
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Fill valid parameters: ':'请填写有效参数：')+(en?badEn.join('; '):bad.join('、'))+(en?'; no cooling load or selection advice when missing/invalid.':'；缺失或无效时不给冷负荷与选型建议')+'</div>';
     G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
   }
   var refName=str('ref')==='120'?'R134a':'R1234yf';
@@ -334,17 +335,17 @@ function calc(){
   var margin=heat*1.2;
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">总冷负荷</div><div class="result-value">'+fmtLocal(heat,2)+' kW</div></div>'
-    +'<div class="result-item"><div class="result-label">折合匹数</div><div class="result-value">'+fmtLocal(pi,2)+' 匹</div></div>'
-    +'<div class="result-item"><div class="result-label">压缩机功率</div><div class="result-value">'+fmtLocal(elec,2)+' kW</div></div>'
-    +'<div class="result-item"><div class="result-label">铭牌充注量</div><div class="result-value">'+(plateOk?fmtLocal(plate,0)+' g':'—（未填铭牌）')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Total cooling load':'总冷负荷')+'</div><div class="result-value">'+fmtLocal(heat,2)+' kW</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Equivalent hp':'折合匹数')+'</div><div class="result-value">'+fmtLocal(pi,2)+(en?' hp':' 匹')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Compressor power':'压缩机功率')+'</div><div class="result-value">'+fmtLocal(elec,2)+' kW</div></div>'
+    +'<div class="result-item"><div class="result-label">'+(en?'Nameplate charge':'铭牌充注量')+'</div><div class="result-value">'+(plateOk?fmtLocal(plate,0)+' g':(en?'— (nameplate not filled)':'—（未填铭牌）'))+'</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>车体传热</h4><p>'+fmtLocal(base+body,2)+' kW</p><p>容积 '+fmtLocal(vol,1)+' m³·温降 '+fmtLocal(dt,0)+' ℃</p></div>'
-    +'<div class="dist-card"><h4>人员散热</h4><p>'+fmtLocal(person,2)+' kW</p><p>'+fmtLocal(ppl,0)+' 人 × 0.13 kW</p></div>'
-    +'<div class="dist-card"><h4>日照与隔热</h4><p>'+fmtLocal(solar,2)+' kW × '+fmtLocal(ins,2)+'</p><p>合计贡献 '+fmtLocal((solar)*ins,2)+' kW</p></div>'
-    +'<div class="dist-card"><h4>选型建议（含余量）</h4><p>'+fmtLocal(margin,2)+' kW</p><p>约 '+fmtLocal(margin/2.5,2)+' 匹</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Body heat transfer':'车体传热')+'</h4><p>'+fmtLocal(base+body,2)+' kW</p><p>'+(en?'Volume ':'容积 ')+fmtLocal(vol,1)+' m³·'+(en?' drop ':'温降 ')+fmtLocal(dt,0)+' ℃</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Passenger heat':'人员散热')+'</h4><p>'+fmtLocal(person,2)+' kW</p><p>'+fmtLocal(ppl,0)+(en?' people':' 人')+' × 0.13 kW</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Solar & insulation':'日照与隔热')+'</h4><p>'+fmtLocal(solar,2)+' kW × '+fmtLocal(ins,2)+'</p><p>'+(en?'Combined contribution ':'合计贡献 ')+fmtLocal((solar)*ins,2)+' kW</p></div>'
+    +'<div class="dist-card"><h4>'+(en?'Selection (with margin)':'选型建议（含余量）')+'</h4><p>'+fmtLocal(margin,2)+' kW</p><p>'+(en?'≈ ':'约 ')+fmtLocal(margin/2.5,2)+(en?' hp':' 匹')+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
   var rows='';
@@ -355,29 +356,29 @@ function calc(){
       +'<td style="padding:5px 8px;">'+fmtLocal(h,2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(h/2.5,2)+'</td>'
       +'<td style="padding:5px 8px;">'+fmtLocal(h*1.2/2.5,2)+'</td>'
-      +'<td style="padding:5px 8px;">'+(plateOk?fmtLocal(plate,0):'查铭牌')+'</td></tr>';
+      +'<td style="padding:5px 8px;">'+(plateOk?fmtLocal(plate,0):(en?'Check nameplate':'查铭牌'))+'</td></tr>';
   }
-  const __g3='<div class="formula-title">📐 计算口径</div> <div class="formula-eq">车体传热负荷 = 车厢容积 × 0.40（kW）；温降附加 = 容积 × 0.012 × 最大(0, 温差)；人员散热 = 人数 × 0.13（kW）；总冷负荷 = 各项之和</div>'
-    +'<div class="formula-line">总冷负荷 = [容积 × 0.40 + 容积 × 0.012 × 温降 + 人数 × 0.13 + 日照] × 隔热系数</div>'
-    +'<div class="formula-line">折合匹数 = 冷负荷 ÷ 2.5（1 匹 ≈ 2.5 kW 制冷量）</div>'
-    +'<div class="formula-line">压缩机功率 = 冷负荷 ÷ 修正 COP（额定工况 35 ℃，环境每偏离 1 ℃ COP 约变化 1.5%，功耗变化按“额定 COP ÷ 修正 COP − 1”计算）</div>'
-    +'<div class="formula-line">制冷剂充注量不以车室容积推算；请填车型铭牌/维修手册标注值（g），留空显示—</div>'
+  const __g3='<div class="formula-title">📐 '+(en?'Calculation basis':'计算口径')+'</div> <div class="formula-eq">'+(en?'Body heat = cabin volume × 0.40 (kW); drop add-on = volume × 0.012 × max(0, ΔT); passenger heat = people × 0.13 (kW); total = sum of terms':'车体传热负荷 = 车厢容积 × 0.40（kW）；温降附加 = 容积 × 0.012 × 最大(0, 温差)；人员散热 = 人数 × 0.13（kW）；总冷负荷 = 各项之和')+'</div>'
+    +'<div class="formula-line">'+(en?'Total load = [volume × 0.40 + volume × 0.012 × drop + people × 0.13 + solar] × insulation':'总冷负荷 = [容积 × 0.40 + 容积 × 0.012 × 温降 + 人数 × 0.13 + 日照] × 隔热系数')+'</div>'
+    +'<div class="formula-line">'+(en?'Equivalent hp = load ÷ 2.5 (1 hp ≈ 2.5 kW cooling)':'折合匹数 = 冷负荷 ÷ 2.5（1 匹 ≈ 2.5 kW 制冷量）')+'</div>'
+    +'<div class="formula-line">'+(en?'Compressor power = load ÷ corrected COP (rated 35 ℃; COP shifts ≈1.5% per 1 ℃ off; power change = rated COP ÷ corrected COP − 1)':'压缩机功率 = 冷负荷 ÷ 修正 COP（额定工况 35 ℃，环境每偏离 1 ℃ COP 约变化 1.5%，功耗变化按“额定 COP ÷ 修正 COP − 1”计算）')+'</div>'
+    +'<div class="formula-line">'+(en?'Refrigerant charge is not estimated from cabin volume; enter the nameplate/manual value (g), blank shows —':'制冷剂充注量不以车室容积推算；请填车型铭牌/维修手册标注值（g），留空显示—')+'</div>'
     +'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;">'
-    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">容积 (m³)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">冷负荷 (kW)</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">匹数</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">含余量匹数</th>'
-    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">充注量 (g)</th></tr>'
+    +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Volume (m³)':'容积 (m³)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Cooling load (kW)':'冷负荷 (kW)')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'hp':'匹数')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'hp with margin':'含余量匹数')+'</th>'
+    +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+(en?'Charge (g)':'充注量 (g)')+'</th></tr>'
     +rows+'</table>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
-  ad+='<div class="tip-info">❄️ '+fmtLocal(vol,1)+' m³ 车室、'+fmtLocal(ppl,0)+' 人、环境 '+fmtLocal(amb,0)+' ℃ 时，估算冷负荷 '+fmtLocal(heat,2)+' kW（约 '+fmtLocal(pi,2)+' 匹），修正 COP '+fmtLocal(copEff,2)+' 下压缩机功率约 '+fmtLocal(elec,2)+' kW。</div>'+'<div class="tip-info">ℹ️ 制冷剂充注量仅显示铭牌/手册标注值；未填写时不按车室容积推算，避免把乘员舱空间误当系统管路容积。</div>';
-  ad+='<div class="tip-info">🔧 选型建议按 '+fmtLocal(margin,2)+' kW（约 '+fmtLocal(margin/2.5,2)+' 匹）配置，预留约 20% 余量以应对高温工况与长期衰减。</div>';
-  if(pi<1.0&&vol>5) ad+='<div class="tip-warn">⚠️ 该容积下制冷量与匹数偏低，高温天易出现「风机转但不凉」，建议提高压缩机排量或加强冷凝散热。</div>';
-  if(ins>1.05) ad+='<div class="tip-warn">⚠️ 车体隔热较差，冷负荷被放大 '+fmtLocal((ins-1)*100,0)+'%，建议加装隔热膜或检查车门密封条以降低能耗。</div>';
-  if(amb<20) ad+='<div class="tip-warn">⚠️ 环境温度低于 20 ℃，制冷需求较小，但低温下压缩机可能因低压保护不启动，属正常现象。</div>';
-  else if(amb>=35) ad+='<div class="tip-info">🌡️ 环境 '+fmtLocal(amb,0)+' ℃ 达到或高于额定工况 35 ℃，修正 COP 为 '+fmtLocal(copEff,2)+'，压缩机功耗较额定工况上升约 '+fmtLocal(Math.max(0,(cop/copEff-1))*100,1)+'%（额定/修正 − 1）。</div>';
-  else ad+='<div class="tip-info">🌡️ 环境 '+fmtLocal(amb,0)+' ℃ 低于额定工况 35 ℃，修正 COP 升至 '+fmtLocal(copEff,2)+'，同等冷负荷下压缩机功率更省。</div>';
+  ad+='<div class="tip-info">❄️ '+fmtLocal(vol,1)+' m³ '+(en?'cabin, ':'车室、')+fmtLocal(ppl,0)+(en?' people':' 人')+', '+(en?'ambient ':'环境 ')+fmtLocal(amb,0)+' ℃: '+(en?'estimated load ':'时，估算冷负荷 ')+fmtLocal(heat,2)+' kW '+(en?'(≈ ':'（约 ')+fmtLocal(pi,2)+(en?' hp':' 匹')+'）, '+(en?'at corrected COP ':'修正 COP ')+fmtLocal(copEff,2)+' '+(en?'compressor power ≈ ':'下压缩机功率约 ')+fmtLocal(elec,2)+' kW。</div>'+'<div class="tip-info">ℹ️ '+(en?'Charge shown only from nameplate/manual; if blank it is not estimated from cabin volume, to avoid treating cabin space as system line volume.':'制冷剂充注量仅显示铭牌/手册标注值；未填写时不按车室容积推算，避免把乘员舱空间误当系统管路容积。')+'</div>';
+  ad+='<div class="tip-info">🔧 '+(en?'Select at ':'选型建议按 ')+fmtLocal(margin,2)+' kW '+(en?'(≈ ':'（约 ')+fmtLocal(margin/2.5,2)+(en?' hp':' 匹')+'), '+(en?'with about 20% margin for high-temperature duty and long-term degradation.':'配置，预留约 20% 余量以应对高温工况与长期衰减。')+'</div>';
+  if(pi<1.0&&vol>5) ad+='<div class="tip-warn">⚠️ '+(en?'Cooling capacity and hp are low for this volume; in hot weather the fan may run without cooling — raise compressor displacement or improve condensing.':'该容积下制冷量与匹数偏低，高温天易出现「风机转但不凉」，建议提高压缩机排量或加强冷凝散热。')+'</div>';
+  if(ins>1.05) ad+='<div class="tip-warn">⚠️ '+(en?'Poor body insulation amplifies load by ':'车体隔热较差，冷负荷被放大 ')+fmtLocal((ins-1)*100,0)+'%, '+(en?'add insulation film or check door seals to cut energy use.':'建议加装隔热膜或检查车门密封条以降低能耗。')+'</div>';
+  if(amb<20) ad+='<div class="tip-warn">⚠️ '+(en?'Ambient below 20 ℃, cooling demand small; low temperature may keep the compressor off on low-pressure protection — normal.':'环境温度低于 20 ℃，制冷需求较小，但低温下压缩机可能因低压保护不启动，属正常现象。')+'</div>';
+  else if(amb>=35) ad+='<div class="tip-info">🌡️ '+(en?'Ambient ':'环境 ')+fmtLocal(amb,0)+' ℃ '+(en?'at/above rated 35 ℃; corrected COP ':'达到或高于额定工况 35 ℃，修正 COP 为 ')+fmtLocal(copEff,2)+(en?', compressor power up ≈ ':'，压缩机功耗较额定工况上升约 ')+fmtLocal(Math.max(0,(cop/copEff-1))*100,1)+(en?'% vs rated (rated/corrected − 1).':'%（额定/修正 − 1）。')+'</div>';
+  else ad+='<div class="tip-info">🌡️ '+(en?'Ambient ':'环境 ')+fmtLocal(amb,0)+' ℃ '+(en?'below rated 35 ℃; corrected COP rises to ':'低于额定工况 35 ℃，修正 COP 升至 ')+fmtLocal(copEff,2)+(en?', compressor power lower for the same load.':'，同等冷负荷下压缩机功率更省。')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

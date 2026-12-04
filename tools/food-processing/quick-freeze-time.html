@@ -280,6 +280,7 @@
 function num(id){ return parseFloat(document.getElementById(id).value) || 0; }
 
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var shape = document.getElementById('shape').value;
   var d = num('d') / 1000;            // m
   var Tf = num('Tf'), Tinf = num('Tinf'), h = num('h'), L = num('L') * 1000; // J/kg
@@ -314,30 +315,34 @@ function calc(){
   else if(tMin < 60) advice = '冻结较快，品质良好';
   else if(tMin < 120) advice = '普通冻结，冰晶较大';
   else advice = '⚠️ 冻结偏慢，建议提高换热或降低介质温度';
+  var adviceMap = {'✅ 速冻合格，冰晶细小，品质优良':'✅ Quick-freeze pass; fine ice crystals, excellent quality','冻结较快，品质良好':'Fast freezing; good quality','普通冻结，冰晶较大':'Ordinary freezing; larger ice crystals','⚠️ 冻结偏慢，建议提高换热或降低介质温度':'⚠️ Slow freezing; improve heat transfer or lower medium temperature'};
+  var adviceOut = en ? adviceMap[advice] : advice;
+  var shapeOut = shapeName(shape, en);
 
   var el = document.getElementById('result');
-  const __g1='<h3 style="text-align:center;margin-bottom:10px;">❄️ 冻结时间估算</h3>' +
+  const __g1='<h3 style="text-align:center;margin-bottom:10px;">' + (en?'❄️ Freezing Time Estimate':'❄️ 冻结时间估算') + '</h3>' +
     '<div class="stat-grid">' +
-      '<div class="stat-card"><div class="val">' + tMin.toFixed(1) + 'min</div><div class="lbl">相变冻结时间</div></div>' +
-      '<div class="stat-card"><div class="val">' + (t).toFixed(0) + 's</div><div class="lbl">总秒数</div></div>' +
-      '<div class="stat-card"><div class="val">' + dT.toFixed(1) + '℃</div><div class="lbl">温差</div></div>' +
-      '<div class="stat-card"><div class="val">' + shapeName(shape) + '</div><div class="lbl">形状</div></div>' +
+      '<div class="stat-card"><div class="val">' + tMin.toFixed(1) + 'min</div><div class="lbl">' + (en?'Phase-change freezing time':'相变冻结时间') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + (t).toFixed(0) + 's</div><div class="lbl">' + (en?'Total seconds':'总秒数') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + dT.toFixed(1) + '℃</div><div class="lbl">' + (en?'Temperature difference':'温差') + '</div></div>' +
+      '<div class="stat-card"><div class="val">' + shapeOut + '</div><div class="lbl">' + (en?'Shape':'形状') + '</div></div>' +
     '</div>' +
-    '<p style="margin-top:12px;">在 ' + Tinf + '℃ 介质中，' + (d*1000).toFixed(1) + 'mm ' + shapeName(shape) + ' 完成相变冻结约需 <strong>' + tMin.toFixed(1) + ' 分钟</strong>。</p>' +
-    '<p>评估：<strong>' + advice + '</strong></p>' +
-    '<p style="font-size:11px;color:var(--text-muted);">Plank 方程为理想近似，未计入显热与变物性，实际冻结时间需结合实测校正。</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+    '<p style="margin-top:12px;">' + (en ? 'In a medium at ' + Tinf + '°C, the ' + (d*1000).toFixed(1) + ' mm ' + shapeOut + ' reaches phase-change freezing in about <strong>' + tMin.toFixed(1) + ' min</strong>.' : '在 ' + Tinf + '℃ 介质中，' + (d*1000).toFixed(1) + 'mm ' + shapeOut + ' 完成相变冻结约需 <strong>' + tMin.toFixed(1) + ' 分钟</strong>。') + '</p>' +
+    '<p>' + (en?'Assessment: ':'评估：') + '<strong>' + adviceOut + '</strong></p>' +
+    '<p style="font-size:11px;color:var(--text-muted);">' + (en ? "The Plank equation is an ideal approximation; sensible heat and variable properties are not included. Correct the actual freezing time against measurement." : 'Plank 方程为理想近似，未计入显热与变物性，实际冻结时间需结合实测校正。') + '</p>';el.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
-function shapeName(s){ return s === 'slab' ? '平板' : (s === 'cyl' ? '圆柱' : '球体'); }
+function shapeName(s, en){ return s === 'slab' ? (en?'Slab':'平板') : (s === 'cyl' ? (en?'Cylinder':'圆柱') : (en?'Sphere':'球体')); }
 
 function copyResult(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var shape = document.getElementById('shape').value;
   var d = num('d')/1000, Tf = num('Tf'), Tinf = num('Tinf'), h = num('h'), L = num('L')*1000, rho = num('rho'), k = num('k');
   if(d<=0 || h<=0 || k<=0 || rho<=0 || L<=0){ ToolBox.showToast('请先填写有效的物性参数（均须大于 0）再复制','warning'); return; }
   if(Tf<=Tinf){ ToolBox.showToast('初始温度须高于冻结温度，未复制','warning'); return; }
   var P = shape==='slab'?0.5:(shape==='cyl'?0.25:1/6), R = shape==='slab'?0.125:(shape==='cyl'?0.0625:1/24);
   var t = (rho*L/(Tf-Tinf))*(P*d/h + R*d*d/k);
-  ToolBox.copyText('相变冻结时间: ' + (t/60).toFixed(1) + ' min', i18nText());
+  ToolBox.copyText(en ? ('Phase-change freezing time: ' + (t/60).toFixed(1) + ' min') : ('相变冻结时间: ' + (t/60).toFixed(1) + ' min'), i18nText());
 }
 
 calc();

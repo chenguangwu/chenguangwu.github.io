@@ -363,6 +363,7 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 function calc() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const price = parseFloat(document.getElementById('price').value);
   const margin = parseFloat(document.getElementById('margin').value);
   const roasRaw = String(document.getElementById('currentRoas').value==null?'':document.getElementById('currentRoas').value).trim();
@@ -372,12 +373,12 @@ function calc() {
   const r = document.getElementById('result');
 
   const errs = [];
-  if (!isFinite(price) || price <= 0) errs.push('请输入产品客单价（须大于 0）');
-  if (!isFinite(margin) || margin <= 0 || margin >= 100) errs.push('毛利率须在 0–100 之间（不含 0 与 100）');
-  if (roasRaw!=='' && (!isFinite(currentRoas) || currentRoas < 0)) errs.push('当前 ROAS 不能为负数（留空表示不做对比）');
-  if (profitRaw!=='' && (!isFinite(targetProfit) || targetProfit < 0)) errs.push('目标利润率不能为负数（留空表示不计算目标 ROAS）');
+  if (!isFinite(price) || price <= 0) errs.push(en?'Enter a valid unit price (greater than 0)':'请输入产品客单价（须大于 0）');
+  if (!isFinite(margin) || margin <= 0 || margin >= 100) errs.push(en?'Gross margin must be between 0 and 100 (exclusive)':'毛利率须在 0–100 之间（不含 0 与 100）');
+  if (roasRaw!=='' && (!isFinite(currentRoas) || currentRoas < 0)) errs.push(en?'Current ROAS cannot be negative (leave blank to skip comparison)':'当前 ROAS 不能为负数（留空表示不做对比）');
+  if (profitRaw!=='' && (!isFinite(targetProfit) || targetProfit < 0)) errs.push(en?'Target profit rate cannot be negative (leave blank to skip target ROAS)':'目标利润率不能为负数（留空表示不计算目标 ROAS）');
   if (errs.length) {
-    r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">' + errs.join('；') + '</p></div>';
+    r.innerHTML='<div class="metric-card"><p style="color:var(--danger);">' + errs.join(en?'; ':'；') + '</p></div>';
     return;
   }
 
@@ -393,85 +394,85 @@ function calc() {
   // 目标利润率 ≥ 毛利率时数学上不可达：说明原因，避免目标卡片静默消失。
   const targetHint = (targetProfit > 0 && targetProfit >= margin) ? `
     <div class="metric-card">
-      <div class="label">目标ROAS 无法计算</div>
+      <div class="label">${en?'Target ROAS not computable':'目标ROAS 无法计算'}</div>
       <div class="value" style="color:var(--danger);">—</div>
-      <div class="sub">目标利润率 ${targetProfit}% 不低于毛利率 ${margin}%，扣除广告费后不可能达到，请把目标利润率调到低于 ${margin}%</div>
+      <div class="sub">${en?'Target profit rate '+targetProfit+'% is not below gross margin '+margin+'%; after ad cost it cannot be reached. Set the target profit rate below '+margin+'%.':'目标利润率 ${targetProfit}% 不低于毛利率 ${margin}%，扣除广告费后不可能达到，请把目标利润率调到低于 ${margin}%'}</div>
     </div>
     ` : '';
 
   let currentStatus = null, currentColor = null, currentProfit = null;
   if (currentRoas > 0) {
     currentProfit = marginRatio - (1 / currentRoas);
-    if (currentRoas >= breakEvenRoas * 1.5) { currentStatus = '优秀'; currentColor = '#4caf50'; }
-    else if (currentRoas >= breakEvenRoas * 1.1) { currentStatus = '良好'; currentColor = '#2196f3'; }
-    else if (currentRoas >= breakEvenRoas) { currentStatus = '微利'; currentColor = '#92400E'; }
-    else { currentStatus = '亏损'; currentColor = '#f44336'; }
+    if (currentRoas >= breakEvenRoas * 1.5) { currentStatus = en?'Excellent':'优秀'; currentColor = '#4caf50'; }
+    else if (currentRoas >= breakEvenRoas * 1.1) { currentStatus = en?'Good':'良好'; currentColor = '#2196f3'; }
+    else if (currentRoas >= breakEvenRoas) { currentStatus = en?'Marginal profit':'微利'; currentColor = '#92400E'; }
+    else { currentStatus = en?'Loss':'亏损'; currentColor = '#f44336'; }
   }
 
   const __g2=`
     <div class="metric-card">
-      <div class="label">盈亏平衡ROAS</div>
+      <div class="label">${en?'Break-even ROAS':'盈亏平衡ROAS'}</div>
       <div class="value">${breakEvenRoas.toFixed(2)}</div>
-      <div class="sub">ROAS ≥ ${breakEvenRoas.toFixed(2)} 才能不亏钱</div>
+      <div class="sub">ROAS ≥ ${breakEvenRoas.toFixed(2)} ${en?'to break even':'才能不亏钱'}</div>
     </div>
 
     ${currentRoas > 0 ? `
     <div class="metric-card">
-      <div class="label">当前ROAS对比</div>
+      <div class="label">${en?'Current ROAS vs break-even':'当前ROAS对比'}</div>
       <div class="value" style="color:${currentColor};">${currentRoas.toFixed(2)} <span style="font-size:14px;font-weight:400;">(${currentStatus})</span></div>
-      <div class="sub">${currentRoas >= breakEvenRoas ? '高于盈亏线' + (currentProfit > 0 ? '，利润率 ' + (currentProfit * 100).toFixed(1) + '%' : '') : '低于盈亏线，亏损 ' + Math.abs(currentProfit * 100).toFixed(1) + '%'}</div>
+      <div class="sub">${en ? (currentRoas >= breakEvenRoas ? 'Above break-even line' + (currentProfit > 0 ? ', profit rate ' + (currentProfit * 100).toFixed(1) + '%' : '') : 'Below break-even line, loss ' + Math.abs(currentProfit * 100).toFixed(1) + '%') : (currentRoas >= breakEvenRoas ? '高于盈亏线' + (currentProfit > 0 ? '，利润率 ' + (currentProfit * 100).toFixed(1) + '%' : '') : '低于盈亏线，亏损 ' + Math.abs(currentProfit * 100).toFixed(1) + '%')}</div>
     </div>
     ` : ''}
 
     ${targetRoas ? `
     <div class="metric-card">
-      <div class="label">目标ROAS（利润率 ${targetProfit}%）</div>
+      <div class="label">${en?'Target ROAS':'目标ROAS'}（${targetProfit}%${en?' profit':'利润率'}）</div>
       <div class="value" style="color:#9c27b0;">${targetRoas.toFixed(2)}</div>
-      <div class="sub">ROAS ≥ ${targetRoas.toFixed(2)} 可达成 ${targetProfit}% 利润率</div>
+      <div class="sub">ROAS ≥ ${targetRoas.toFixed(2)} ${en?'to reach '+targetProfit+'% profit':'可达成 '+targetProfit+'% 利润率'}</div>
     </div>
     ` : ''}
     ${targetHint}
 
     <div class="metric-card">
-      <div class="label">详细数据</div>
+      <div class="label">${en?'Details':'详细数据'}</div>
       <table style="margin-top:8px;font-size:13px;width:100%;">
-        <tr><td style="padding:4px 0;color:var(--text-light);">产品售价</td><td style="text-align:right;font-weight:600;">¥${price.toFixed(2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">毛利率</td><td style="text-align:right;font-weight:600;">${margin}%</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">每单毛利</td><td style="text-align:right;font-weight:600;">¥${profitPerUnit.toFixed(2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">盈亏平衡ROAS</td><td style="text-align:right;font-weight:600;color:var(--primary);">${breakEvenRoas.toFixed(2)}</td></tr>
-        <tr><td style="padding:4px 0;color:var(--text-light);">每单最高广告成本</td><td style="text-align:right;font-weight:600;">¥${maxAdCostPerUnit.toFixed(2)}</td></tr>
-        ${targetRoas ? `<tr><td style="padding:4px 0;color:var(--text-light);">目标ROAS（${targetProfit}%利润）</td><td style="text-align:right;font-weight:600;color:#9c27b0;">${targetRoas.toFixed(2)}</td></tr>` : ''}
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Unit price':'产品售价'}</td><td style="text-align:right;font-weight:600;">¥${price.toFixed(2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Gross margin':'毛利率'}</td><td style="text-align:right;font-weight:600;">${margin}%</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Gross profit per order':'每单毛利'}</td><td style="text-align:right;font-weight:600;">¥${profitPerUnit.toFixed(2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Break-even ROAS':'盈亏平衡ROAS'}</td><td style="text-align:right;font-weight:600;color:var(--primary);">${breakEvenRoas.toFixed(2)}</td></tr>
+        <tr><td style="padding:4px 0;color:var(--text-light);">${en?'Max ad cost per order':'每单最高广告成本'}</td><td style="text-align:right;font-weight:600;">¥${maxAdCostPerUnit.toFixed(2)}</td></tr>
+        ${targetRoas ? `<tr><td style="padding:4px 0;color:var(--text-light);">${en?'Target ROAS':'目标ROAS'}（${targetProfit}%${en?' profit':'利润'}）</td><td style="text-align:right;font-weight:600;color:#9c27b0;">${targetRoas.toFixed(2)}</td></tr>` : ''}
       </table>
     </div>
 
     <div class="metric-card">
-      <div class="label">相关指标联动</div>
+      <div class="label">${en?'Related metrics':'相关指标联动'}</div>
       <div class="related-metrics">
         <div class="related-metric">
           <div class="val">${margin}%</div>
-          <div class="lbl">毛利率</div>
+          <div class="lbl">${en?'Gross margin':'毛利率'}</div>
         </div>
         <div class="related-metric">
           <div class="val">¥${profitPerUnit.toFixed(0)}</div>
-          <div class="lbl">每单毛利</div>
+          <div class="lbl">${en?'Gross profit per order':'每单毛利'}</div>
         </div>
         ${currentRoas > 0 ? `
         <div class="related-metric">
           <div class="val" style="color:${currentColor};">${currentStatus}</div>
-          <div class="lbl">当前状态</div>
+          <div class="lbl">${en?'Current status':'当前状态'}</div>
         </div>
         ` : ''}
         ${targetRoas ? `
         <div class="related-metric">
           <div class="val">${targetRoas.toFixed(1)}</div>
-          <div class="lbl">目标ROAS</div>
+          <div class="lbl">${en?'Target ROAS':'目标ROAS'}</div>
         </div>
         ` : ''}
       </div>
     </div>
 
     <div style="margin-top:12px;font-size:12px;color:var(--text-muted);text-align:center;">
-      公式：盈亏平衡ROAS = 1 ÷ 毛利率
+      ${en?'Formula: Break-even ROAS = 1 ÷ gross margin':'公式：盈亏平衡ROAS = 1 ÷ 毛利率'}
     </div>
   `;r.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
@@ -510,24 +511,25 @@ function getHistory() {
 }
 
 function renderHistory() {
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
   const history = getHistory();
   const container = document.getElementById('historyList');
 
   if (history.length === 0) {
-    container.innerHTML='<div class="empty-state">暂无历史记录<br><span style="font-size:12px;">在「计算」页点击「保存到历史」</span></div>';
+    container.innerHTML='<div class="empty-state">'+(en?'No history yet':'暂无历史记录')+'<br><span style="font-size:12px;">'+(en?'Click "Save to history" on the calculator tab':'在「计算」页点击「保存到历史」')+'</span></div>';
     return;
   }
 
   const __g4=history.map(item => `
     <div class="history-item">
       <div>
-        <div style="font-weight:600;">盈亏平衡ROAS = ${item.breakEvenRoas.toFixed(2)}</div>
-        <div class="info">¥${item.price} · 毛利率${item.margin}%${item.currentRoas > 0 ? ' · 当前' + item.currentRoas.toFixed(2) : ''}</div>
+        <div style="font-weight:600;">${en?'Break-even ROAS':'盈亏平衡ROAS'} = ${item.breakEvenRoas.toFixed(2)}</div>
+        <div class="info">¥${item.price} · ${en?'Gross margin':'毛利率'}${item.margin}%${item.currentRoas > 0 ? ' · '+(en?'Current':'当前')+item.currentRoas.toFixed(2) : ''}</div>
         <div class="info">${item.time}</div>
       </div>
       <div class="actions">
-        <button type="button" class="btn" onclick="loadHistory(${item.id})">使用</button>
-        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">删除</button>
+        <button type="button" class="btn" onclick="loadHistory(${item.id})">${en?'Use':'使用'}</button>
+        <button type="button" class="btn danger" onclick="deleteHistory(${item.id})">${en?'Delete':'删除'}</button>
       </div>
     </div>
   `).join('');container.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));

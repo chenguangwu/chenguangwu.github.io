@@ -237,16 +237,18 @@ function __faFee(r){
   return (l*pr).toFixed(1);
 }
 function renderRecords(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   const list=document.getElementById('recordList');
+  const L={date:en?'Date':'日期',mileage:en?'Mileage (km)':'里程(km)',liters:en?'Fuel (L)':'加油量(L)',price:en?'Price (CNY/L)':'油价(元/L)',cost:en?'Cost (CNY)':'油费(元)',full:en?'Full':'已加满'};
   const __g1=records.map((r,idx)=>`
     <div class="record-row">
-      <div><label>${idx===0?'日期':''}</label><input type="date" value="${r.date}" onchange="updateRec(${idx},'date',this.value)"></div>
-      <div><label>${idx===0?'里程(km)':''}</label><input type="number" value="${r.mileage}" min="0" onchange="updateRec(${idx},'mileage',this.value)" placeholder="如 ${r.mileage}"></div>
-      <div><label>${idx===0?'加油量(L)':''}</label><input type="number" value="${r.liters}" min="0" step="0.1" onchange="updateRec(${idx},'liters',this.value)" placeholder="如 ${r.liters}"></div>
-      <div><label>${idx===0?'油价(元/L)':''}</label><input type="number" value="${r.price}" min="0" step="0.01" onchange="updateRec(${idx},'price',this.value)" placeholder="如 ${r.price}"></div>
-      <div><label>${idx===0?'油费(元)':''}</label><input type="text" value="${__faFee(r)}" readonly style="opacity:0.6;" placeholder="如 327.6"></div>
-      <div><label>${idx===0?'已加满':''}</label><input type="checkbox" ${r.full===false?'':'checked'} onchange="updateRec(${idx},'full',this.checked)" style="width:auto;height:42px;" title="未加满时取消勾选，油量累计到下次加满"></div>
-      <button type="button" class="del-btn" onclick="delRec(${idx})" aria-label="删除">✕</button>
+      <div><label>${idx===0?L.date:''}</label><input type="date" value="${r.date}" onchange="updateRec(${idx},'date',this.value)"></div>
+      <div><label>${idx===0?L.mileage:''}</label><input type="number" value="${r.mileage}" min="0" onchange="updateRec(${idx},'mileage',this.value)" placeholder="${en?'e.g.':'如 '}${r.mileage}" aria-label="${en?'e.g.':'如 '}${r.mileage}"></div>
+      <div><label>${idx===0?L.liters:''}</label><input type="number" value="${r.liters}" min="0" step="0.1" onchange="updateRec(${idx},'liters',this.value)" placeholder="${en?'e.g.':'如 '}${r.liters}" aria-label="${en?'e.g.':'如 '}${r.liters}"></div>
+      <div><label>${idx===0?L.price:''}</label><input type="number" value="${r.price}" min="0" step="0.01" onchange="updateRec(${idx},'price',this.value)" placeholder="${en?'e.g.':'如 '}${r.price}" aria-label="${en?'e.g.':'如 '}${r.price}"></div>
+      <div><label>${idx===0?L.cost:''}</label><input type="text" value="${__faFee(r)}" readonly style="opacity:0.6;" placeholder="${en?'e.g. 327.6':'如 327.6'}" aria-label="${en?'e.g. 327.6':'如 327.6'}"></div>
+      <div><label>${idx===0?L.full:''}</label><input type="checkbox" ${r.full===false?'':'checked'} onchange="updateRec(${idx},'full',this.checked)" style="width:auto;height:42px;" title="${en?'Uncheck if not topped up; fuel accumulates to the next full fill.':'未加满时取消勾选，油量累计到下次加满'}"></div>
+      <button type="button" class="del-btn" onclick="delRec(${idx})" aria-label="${en?'Delete':'删除'}">✕</button>
     </div>
   `).join('');list.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -258,9 +260,10 @@ function __faValidRec(r){
   return Number.isFinite(r.mileage)&&r.mileage>=0&&Number.isFinite(r.liters)&&r.liters>0&&Number.isFinite(r.price)&&r.price>=0;
 }
 function __faMarkStale(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   __faStale=true;
   var btn=document.getElementById('faExportBtn'); if(btn) btn.disabled=true;
-  document.getElementById('result').innerHTML='<div class="history-empty">记录已修改，但输入尚未完成或数值无效；分析结果已过期，复制/导出已暂停。请补齐日期、里程（≥0）、加油量（>0）与油价（≥0）后重新分析。</div>';
+  document.getElementById('result').innerHTML='<div class="history-empty">'+(en?'Records changed, but entries are incomplete or invalid; the analysis is stale and copy/export are paused. Complete date, mileage (≥0), fuel (>0) and price (≥0), then re-analyze.':'记录已修改，但输入尚未完成或数值无效；分析结果已过期，复制/导出已暂停。请补齐日期、里程（≥0）、加油量（>0）与油价（≥0）后重新分析。')+'</div>';
 }
 function updateRec(idx,key,val){
   if(!records[idx]) return;
@@ -283,7 +286,7 @@ function addRecord(){
   calc();
 }
 function delRec(idx){records.splice(idx,1);renderRecords();calc();}
-function clearAll(){if(confirm('确定清空所有记录？')){records=[];renderRecords();document.getElementById('result').innerHTML='';}}
+function clearAll(){var en=false;try{en=TBKit.util.isEn();}catch(e){}if(confirm(en?'Clear all records?':'确定清空所有记录？')){records=[];renderRecords();document.getElementById('result').innerHTML='';}}
 
 function __faIntervals(){
   const sorted=[...records].sort((a,b)=>a.mileage-b.mileage);
@@ -305,10 +308,11 @@ function __faIntervals(){
 }
 
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   __faStale=false;
   var btn=document.getElementById('faExportBtn'); if(btn) btn.disabled=false;
   if(records.length<2){
-    document.getElementById('result').innerHTML='<div class="history-empty">至少需要2条记录才能计算油耗</div>';
+    document.getElementById('result').innerHTML='<div class="history-empty">'+(en?'At least 2 records are needed to compute consumption.':'至少需要2条记录才能计算油耗')+'</div>';
     return;
   }
   const badIdx=[];
@@ -317,13 +321,13 @@ function calc(){
   }
   if(badIdx.length){
     if(btn) btn.disabled=true;
-    document.getElementById('result').innerHTML='<div class="history-empty">第 '+badIdx.join('、')+' 条记录不完整或含非法值（日期为空、里程非有限数、加油量≤0、油价为负或非数值）。已停止统计，不清空为 0、不参与平均与异常判断；请补齐后重新分析。</div>';
+    document.getElementById('result').innerHTML='<div class="history-empty">'+(en?'Record(s) '+badIdx.join(', ')+' incomplete or contain invalid values (empty date, non-finite mileage, fuel ≤ 0, negative or non-numeric price). Statistics stopped; invalid entries are not zeroed, excluded from averaging and anomaly checks. Complete them and re-analyze.':'第 '+badIdx.join('、')+' 条记录不完整或含非法值（日期为空、里程非有限数、加油量≤0、油价为负或非数值）。已停止统计，不清空为 0、不参与平均与异常判断；请补齐后重新分析。')+'</div>';
     return;
   }
 
   const consumptions=__faIntervals();
   if(consumptions.length===0){
-    document.getElementById('result').innerHTML='<div class="history-empty">无法计算：满箱到满箱口径需要至少两次勾选「已加满」且里程递增的记录。部分加油请取消勾选并累计到下一次加满；请检查记录完整性。</div>';
+    document.getElementById('result').innerHTML='<div class="history-empty">'+(en?'Cannot compute: the full-to-full method needs at least two checked "full" records with increasing mileage. For partial fills, uncheck and accumulate to the next full fill; check record completeness.':'无法计算：满箱到满箱口径需要至少两次勾选「已加满」且里程递增的记录。部分加油请取消勾选并累计到下一次加满；请检查记录完整性。')+'</div>';
     return;
   }
 
@@ -345,19 +349,19 @@ function calc(){
   const anomalies=detectEnabled?consumptions.filter(c=>c.consumption>threshold):[];
 
   let html=`<div class="stat-grid">
-    <div class="stat-card"><div class="val">${avgConsumption.toFixed(1)}</div><div class="lbl">平均油耗（总油量÷总里程）</div></div>
-    <div class="stat-card"><div class="val">${minConsumption.toFixed(1)}~${maxConsumption.toFixed(1)}</div><div class="lbl">油耗范围</div></div>
-    <div class="stat-card"><div class="val">${sampleCount}</div><div class="lbl">有效区间样本(期)</div></div>
-    <div class="stat-card"><div class="val">¥${totalCost.toFixed(0)}</div><div class="lbl">总油费</div></div>
-    <div class="stat-card"><div class="val">${(totalCost/totalDist).toFixed(2)}</div><div class="lbl">每公里成本(元)</div></div>
+    <div class="stat-card"><div class="val">${avgConsumption.toFixed(1)}</div><div class="lbl">${en?'Average consumption (total fuel ÷ total distance)':'平均油耗（总油量÷总里程）'}</div></div>
+    <div class="stat-card"><div class="val">${minConsumption.toFixed(1)}~${maxConsumption.toFixed(1)}</div><div class="lbl">${en?'Consumption range':'油耗范围'}</div></div>
+    <div class="stat-card"><div class="val">${sampleCount}</div><div class="lbl">${en?'Valid intervals (samples)':'有效区间样本(期)'}</div></div>
+    <div class="stat-card"><div class="val">¥${totalCost.toFixed(0)}</div><div class="lbl">${en?'Total fuel cost':'总油费'}</div></div>
+    <div class="stat-card"><div class="val">${(totalCost/totalDist).toFixed(2)}</div><div class="lbl">${en?'Cost per km (CNY)':'每公里成本(元)'}</div></div>
   </div>`;
   if(!detectEnabled){
-    html+=`<div class="tip-box tip-warning" style="margin-top:12px;">⚠️ 仅 ${sampleCount} 期有效油耗区间，样本不足，无法可靠判断油耗稳定性；以下只展示计算结果，不启用 1.5σ 异常检测。建议累计至少 5 期后再看异常参考。</div>`;
+    html+=`<div class="tip-box tip-warning" style="margin-top:12px;">⚠️ ${en?'Only '+sampleCount+' valid fuel intervals; sample too small to judge consumption stability reliably. The following shows computed values only; 1.5σ anomaly detection is off. Accumulate at least 5 intervals before reading anomaly hints.':'仅 '+sampleCount+' 期有效油耗区间，样本不足，无法可靠判断油耗稳定性；以下只展示计算结果，不启用 1.5σ 异常检测。建议累计至少 5 期后再看异常参考。'}</div>`;
   }
 
   // 油耗趋势图
   const maxC=Math.max(...consumptions.map(c=>c.consumption),1);
-  html+=`<h3 style="margin-top:16px;">📈 油耗趋势</h3>`;
+  html+=`<h3 style="margin-top:16px;">${en?'📈 Consumption trend':'📈 油耗趋势'}</h3>`;
   consumptions.forEach(c=>{
     const w=c.consumption/maxC*100;
     const isAnomaly=detectEnabled&&c.consumption>threshold;
@@ -370,53 +374,53 @@ function calc(){
 
   // 平均线
   const avgW=avgConsumption/maxC*100;
-  html+=`<div class="bar-row"><span class="bar-lbl">平均值</span><div class="bar-bg"><div class="fuel-bar" style="width:${avgW}%;background:var(--info);">${avgConsumption.toFixed(1)}</div></div></div>`;
+  html+=`<div class="bar-row"><span class="bar-lbl">${en?'Average':'平均值'}</span><div class="bar-bg"><div class="fuel-bar" style="width:${avgW}%;background:var(--info);">${avgConsumption.toFixed(1)}</div></div></div>`;
 
   // 明细表
-  html+=`<h3 style="margin-top:16px;">📋 加油明细</h3><table><thead><tr><th>日期</th><th>里程</th><th>行驶</th><th>加油</th><th>油耗</th><th>油费</th></tr></thead><tbody>`;
+  html+=`<h3 style="margin-top:16px;">${en?'📋 Fueling details':'📋 加油明细'}</h3><table><thead><tr><th>${en?'Date':'日期'}</th><th>${en?'Mileage':'里程'}</th><th>${en?'Distance':'行驶'}</th><th>${en?'Fuel':'加油'}</th><th>${en?'Consumption':'油耗'}</th><th>${en?'Cost':'油费'}</th></tr></thead><tbody>`;
   consumptions.forEach(c=>{
     const isAnomaly=detectEnabled&&c.consumption>threshold;
-    html+=`<tr class="${isAnomaly?'anomaly-row':''}"><td>${c.date}</td><td>${c.mileage.toLocaleString()}</td><td>${c.distance}km</td><td>${c.liters}L${c.partialFills?'（含 '+c.partialFills+' 次未加满）':''}</td><td><strong style="color:${isAnomaly?'var(--danger)':'var(--text)'};">${c.consumption.toFixed(1)}</strong></td><td>¥${c.cost.toFixed(0)}</td></tr>`;
+    html+=`<tr class="${isAnomaly?'anomaly-row':''}"><td>${c.date}</td><td>${c.mileage.toLocaleString()}</td><td>${c.distance}km</td><td>${c.liters}L${c.partialFills?(en?' (incl. '+c.partialFills+' partial fills)':'（含 '+c.partialFills+' 次未加满）'):''}</td><td><strong style="color:${isAnomaly?'var(--danger)':'var(--text)'};">${c.consumption.toFixed(1)}</strong></td><td>¥${c.cost.toFixed(0)}</td></tr>`;
   });
   html+=`</tbody></table>`;
 
   // 异常分析
   if(detectEnabled&&anomalies.length>0){
     html+=`<div class="tip-box tip-error" style="margin-top:12px;">
-      <strong>🚨 检测到 ${anomalies.length} 次油耗异常（超过 ${threshold.toFixed(1)} L/100km）：</strong><br>`;
+      <strong>🚨 ${en?'Detected '+anomalies.length+' consumption anomaly(s) (above '+threshold.toFixed(1)+' L/100km):':'检测到 '+anomalies.length+' 次油耗异常（超过 '+threshold.toFixed(1)+' L/100km）：'}</strong><br>`;
     anomalies.forEach(a=>{
-      html+=`• ${a.date}：${a.consumption.toFixed(1)} L/100km（平均${avgConsumption.toFixed(1)}）<br>`;
+      html+='• '+a.date+(en?': ':'：')+a.consumption.toFixed(1)+' L/100km'+(en?' (avg ':'（平均')+avgConsumption.toFixed(1)+(en?')':'）')+'<br>';
     });
-    html+=`<br><strong>可能原因：</strong><br>
-    • 胎压不足（检查胎压）<br>
-    • 空气滤芯堵塞（更换空滤）<br>
-    • 火花塞老化（检查更换）<br>
-    • 驾驶习惯改变（急加速/拥堵路况）<br>
-    • 氧传感器故障（需OBD检测）<br>
-    • 机油粘度不合适<br>
-    • 空调使用增多（夏季正常）`;
+    html+=`<br><strong>${en?'Possible causes:':'可能原因：'}</strong><br>
+    • ${en?'Underinflated tires (check pressure)':'胎压不足（检查胎压）'}<br>
+    • ${en?'Clogged air filter (replace)':'空气滤芯堵塞（更换空滤）'}<br>
+    • ${en?'Worn spark plugs (inspect/replace)':'火花塞老化（检查更换）'}<br>
+    • ${en?'Changed driving habits (hard acceleration / traffic)':'驾驶习惯改变（急加速/拥堵路况）'}<br>
+    • ${en?'Faulty O2 sensor (needs OBD check)':'氧传感器故障（需OBD检测）'}<br>
+    • ${en?'Wrong oil viscosity':'机油粘度不合适'}<br>
+    • ${en?'More AC use (normal in summer)':'空调使用增多（夏季正常）'}`;
     html+=`</div>`;
   }else if(detectEnabled){
-    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ 在 ${sampleCount} 期样本中未触发 1.5σ 阈值，但这只表示未超过当前统计阈值，不等于车辆状态正常；工况变化或样本仍偏少时可能掩盖异常。</div>`;
+    html+=`<div class="tip-box tip-success" style="margin-top:12px;">✅ ${en?'No 1.5σ threshold triggered across '+sampleCount+' samples; this only means the current statistical threshold was not exceeded, not that the vehicle is healthy. Changed conditions or a small sample may mask anomalies.':'在 '+sampleCount+' 期样本中未触发 1.5σ 阈值，但这只表示未超过当前统计阈值，不等于车辆状态正常；工况变化或样本仍偏少时可能掩盖异常。'}</div>`;
   }
 
   // 油耗评价
   let evalText='';
-  if(!detectEnabled){evalText='样本不足，暂不评价油耗水平或稳定性';}
-  else if(avgConsumption<6){evalText='油耗表现优秀，属于节油水平';}
-  else if(avgConsumption<8){evalText='油耗表现良好，处于正常水平';}
-  else if(avgConsumption<10){evalText='油耗中等，有优化空间';}
-  else if(avgConsumption<12){evalText='油耗偏高，建议检查车辆状况';}
-  else{evalText='油耗过高，建议尽快检查';}
+  if(!detectEnabled){evalText=en?'Too few samples; level and stability not rated yet':'样本不足，暂不评价油耗水平或稳定性';}
+  else if(avgConsumption<6){evalText=en?'Excellent consumption, economical':'油耗表现优秀，属于节油水平';}
+  else if(avgConsumption<8){evalText=en?'Good consumption, normal level':'油耗表现良好，处于正常水平';}
+  else if(avgConsumption<10){evalText=en?'Moderate consumption, room to improve':'油耗中等，有优化空间';}
+  else if(avgConsumption<12){evalText=en?'Consumption on the high side; check the vehicle':'油耗偏高，建议检查车辆状况';}
+  else{evalText=en?'Consumption too high; inspect soon':'油耗过高，建议尽快检查';}
 
   html+=`<div class="tip-box tip-info" style="margin-top:8px;">
-    <strong>📊 油耗评价：</strong>${evalText}<br>
-    <strong>💡 省油建议：</strong><br>
-    • 保持匀速行驶，避免急加速急刹车<br>
-    • 胎压保持在标准值（每月检查）<br>
-    • 减少怠速时间，长时间等待可熄火<br>
-    • 定期保养，保持发动机良好状态<br>
-    • 减轻车内负重，拆除不必要的物品
+    <strong>${en?'📊 Consumption rating:':'📊 油耗评价：'}</strong>${evalText}<br>
+    <strong>${en?'💡 Fuel-saving tips:':'💡 省油建议：'}</strong><br>
+    • ${en?'Keep a steady speed, avoid hard acceleration and braking':'保持匀速行驶，避免急加速急刹车'}<br>
+    • ${en?'Keep tires at standard pressure (check monthly)':'胎压保持在标准值（每月检查）'}<br>
+    • ${en?'Reduce idle time; switch off during long waits':'减少怠速时间，长时间等待可熄火'}<br>
+    • ${en?'Service regularly to keep the engine in good condition':'定期保养，保持发动机良好状态'}<br>
+    • ${en?'Lighten the load, remove unnecessary items':'减轻车内负重，拆除不必要的物品'}
   </div>`;
 
   const __g5=html;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));

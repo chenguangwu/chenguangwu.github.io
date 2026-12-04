@@ -285,16 +285,22 @@ const CITIES = [
   { name: '哈尔滨', h: 3.8 },
   { name: '昆明', h: 4.8 },
 ];
+const CITIES_EN = {
+  '北京': 'Beijing', '上海': 'Shanghai', '广州': 'Guangzhou', '深圳': 'Shenzhen',
+  '成都': 'Chengdu', '拉萨': 'Lhasa', '乌鲁木齐': 'Urumqi', '哈尔滨': 'Harbin', '昆明': 'Kunming'
+};
 
 window._selectedCity = -1;
 window._selectedSunHours = 4.0;
 
 function cityLabel() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   if (window._selectedCity >= 0) {
     const c = CITIES[window._selectedCity];
-    return c.name + '（' + c.h + ' 小时峰值日照）';
+    const enName = en && CITIES_EN[c.name] ? CITIES_EN[c.name] : c.name;
+    return en ? enName + ' (' + c.h + ' peak sun hours)' : c.name + '（' + c.h + ' 小时峰值日照）';
   }
-  return '未选择城市（按默认 4.0 h 估算）';
+  return en ? 'No city selected (estimated at default 4.0 h)' : '未选择城市（按默认 4.0 h 估算）';
 }
 
 function renderCities() {
@@ -317,6 +323,7 @@ function loadCity(i) {
 }
 
 function calc() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const powerRaw = String(document.getElementById('power').value==null?'':document.getElementById('power').value).trim();
   const areaRaw = String(document.getElementById('area').value==null?'':document.getElementById('area').value).trim();
   const effRaw = String(document.getElementById('efficiency').value==null?'':document.getElementById('efficiency').value).trim();
@@ -342,11 +349,11 @@ function calc() {
   }
 
   if (powerRaw==='' || !isFinite(p) || p <= 0) { solarInvalid(i18nText('toast.msg813')); return; }
-  if (priceRaw==='' || !isFinite(price) || price <= 0) { solarInvalid('电价须为大于 0 的数值（元/kWh），请检查后再计算'); return; }
-  if (!isFinite(subsidy) || subsidy < 0 || subsidy > 2) { solarInvalid('补贴须为 0–2 元/kWh 之间的数值（留空按 0 元/kWh 计）'); return; }
-  if (!isFinite(effNum) || effNum < 50 || effNum > 100) { solarInvalid('系统效率须在 50–100% 之间'); return; }
-  if (!isFinite(a) || a < 0) { solarInvalid('面积不能为负数'); return; }
-  if (!isFinite(factor) || factor < 0) { solarInvalid('电网排放因子须为不小于 0 的数值（kg CO₂/kWh）'); return; }
+  if (priceRaw==='' || !isFinite(price) || price <= 0) { solarInvalid(en?'Electricity price must be a number > 0 (CNY/kWh); please check before calculating.':'电价须为大于 0 的数值（元/kWh），请检查后再计算'); return; }
+  if (!isFinite(subsidy) || subsidy < 0 || subsidy > 2) { solarInvalid(en?'Subsidy must be between 0 and 2 CNY/kWh (blank counts as 0 CNY/kWh).':'补贴须为 0–2 元/kWh 之间的数值（留空按 0 元/kWh 计）'); return; }
+  if (!isFinite(effNum) || effNum < 50 || effNum > 100) { solarInvalid(en?'System efficiency must be between 50 and 100%.':'系统效率须在 50–100% 之间'); return; }
+  if (!isFinite(a) || a < 0) { solarInvalid(en?'Area cannot be negative.':'面积不能为负数'); return; }
+  if (!isFinite(factor) || factor < 0) { solarInvalid(en?'Grid emission factor must be a number ≥ 0 (kg CO₂/kWh).':'电网排放因子须为不小于 0 的数值（kg CO₂/kWh）'); return; }
   const eff = effNum / 100;
 
   // 日发电量
@@ -371,66 +378,68 @@ function calc() {
   const co2 = lifetimeKwh * factor;
 
   // 月度发电分布 (季节性)
-  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月12月'.slice(0,2)];
+  const months = en ? ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] : ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
   const factors = [0.7, 0.75, 0.9, 1.05, 1.15, 1.2, 1.25, 1.2, 1.05, 0.95, 0.8, 0.7];
   const monthData = months.map((m, i) => ({ m, kwh: dailyKwh * 30 * factors[i] * 0.85 }));
   // 修正最后一个月
-  monthData[11] = { m: '12月', kwh: dailyKwh * 30 * 0.7 * 0.85 };
+  monthData[11] = { m: months[11], kwh: dailyKwh * 30 * 0.7 * 0.85 };
 
   const maxM = Math.max(...monthData.map(x => x.kwh));
+
+  const co2Txt = en ? co2.toFixed(0) + ' kg CO₂ (factor ' + factor.toFixed(3) + ')' : co2.toFixed(0) + ' kg CO₂（因子 ' + factor.toFixed(3) + '）';
 
   const __g3=`
     <div style="font-size:48px;">☀️</div>
     <div style="font-size:11px;color:#92400e;">${cityLabel()}</div>
-    <div style="font-size:11px;color:#92400e;">年发电 ${yearlyKwh.toFixed(0)} kWh · 峰值 ${sunHours}h</div>
+    <div style="font-size:11px;color:#92400e;">${en?'Annual generation ':'年发电 '}${yearlyKwh.toFixed(0)} kWh · ${en?'peak ':'峰值 '}${sunHours}h</div>
   `;document.getElementById('solarViz').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   const __g4=`
-    <h3 style="text-align:center;margin-bottom:12px;">🧮 发电收益</h3>
+    <h3 style="text-align:center;margin-bottom:12px;">${en?'🧮 Generation income':'🧮 发电收益'}</h3>
 
     <div class="result-block">
-      <div class="result-label">日发电量</div>
+      <div class="result-label">${en?'Daily generation':'日发电量'}</div>
       <div class="result-value">${dailyKwh.toFixed(1)} kWh</div>
     </div>
     <div class="result-block">
-      <div class="result-label">月发电量</div>
+      <div class="result-label">${en?'Monthly generation':'月发电量'}</div>
       <div class="result-value">${monthlyKwh.toFixed(0)} kWh</div>
     </div>
     <div class="result-block">
-      <div class="result-label">年发电量</div>
+      <div class="result-label">${en?'Yearly generation':'年发电量'}</div>
       <div class="result-value">${yearlyKwh.toFixed(0)} kWh</div>
     </div>
     <div class="result-block">
-      <div class="result-label">年收益 (含补贴)</div>
+      <div class="result-label">${en?'Annual income (incl. subsidy)':'年收益 (含补贴)'}</div>
       <div class="result-value" style="color:var(--warning);">¥ ${yearlyIncome.toFixed(0)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">月收益</div>
+      <div class="result-label">${en?'Monthly income':'月收益'}</div>
       <div class="result-value" style="font-size:14px;">¥ ${monthlyIncome.toFixed(0)}</div>
     </div>
 
-    <h4 style="margin:12px 0 6px;">💰 投资回报</h4>
+    <h4 style="margin:12px 0 6px;">${en?'💰 Investment return':'💰 投资回报'}</h4>
     <div class="result-block">
-      <div class="result-label">安装成本 (估)</div>
+      <div class="result-label">${en?'Install cost (est.)':'安装成本 (估)'}</div>
       <div class="result-value" style="font-size:14px;">¥ ${installCost.toFixed(0)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">回本周期</div>
-      <div class="result-value" style="font-size:14px;color:${isFinite(paybackYears)?'var(--success)':'var(--text-muted)'};">${isFinite(paybackYears)?paybackYears.toFixed(1)+' 年':'计算期内未回本'}</div>
+      <div class="result-label">${en?'Payback period':'回本周期'}</div>
+      <div class="result-value" style="font-size:14px;color:${isFinite(paybackYears)?'var(--success)':'var(--text-muted)'};">${isFinite(paybackYears)?paybackYears.toFixed(1)+(en?' years':' 年'):(en?'No payback within calculation period':'计算期内未回本')}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">25年总收益</div>
+      <div class="result-label">${en?'25-year net income':'25年总收益'}</div>
       <div class="result-value" style="font-size:14px;color:${totalProfit>=0?'var(--success)':'var(--danger)'};">¥ ${totalProfit.toFixed(0)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">25年减排（避免排放估算）</div>
-      <div class="result-value" style="font-size:14px;color:var(--success);">${co2.toFixed(0)} kg CO₂（因子 ${factor.toFixed(3)}）</div>
+      <div class="result-label">${en?'25-year avoided emissions (estimate)':'25年减排（避免排放估算）'}</div>
+      <div class="result-value" style="font-size:14px;color:var(--success);">${co2Txt}</div>
     </div>
     <div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:4px;">
-      按所填电网因子估算；0.581 为示例值，实际请按所在地区与年份的官方电网排放因子替换。本估算仅计光伏发电替代电网电量对应的避免排放，未计入组件制造、运输、安装与报废等上游全生命周期排放，也未扣除弃光限电与组件逐年衰减；25 年发电量未做衰减折减，结果为粗略示意，不等同于核证减排量。
+      ${en?'Estimated using the grid factor you entered; 0.581 is a sample value — replace it with the official grid emission factor for your region and year. This estimate counts only emissions avoided by replacing grid electricity with PV; it excludes module manufacturing, transport, installation and end-of-life upstream lifecycle emissions, and does not deduct curtailment or year-by-year module degradation. The 25-year generation is not discounted for degradation; figures are rough illustrations, not certified emission reductions.':'按所填电网因子估算；0.581 为示例值，实际请按所在地区与年份的官方电网排放因子替换。本估算仅计光伏发电替代电网电量对应的避免排放，未计入组件制造、运输、安装与报废等上游全生命周期排放，也未扣除弃光限电与组件逐年衰减；25 年发电量未做衰减折减，结果为粗略示意，不等同于核证减排量。'}
     </div>
 
-    <h4 style="margin:12px 0 6px;">📅 月度发电分布</h4>
+    <h4 style="margin:12px 0 6px;">${en?'📅 Monthly generation distribution':'📅 月度发电分布'}</h4>
     ${monthData.map(m => `
       <div style="font-size:11px;display:flex;justify-content:space-between;">
         <span>${m.m}</span><span>${m.kwh.toFixed(0)} kWh</span>

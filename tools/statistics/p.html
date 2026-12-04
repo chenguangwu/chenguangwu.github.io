@@ -240,9 +240,10 @@ function fmtP(v){
 }
 function __pvNum(id){var e=document.getElementById(id);var raw=String(e?e.value:'').trim();if(!raw)return NaN;var v=Number(raw);return isFinite(v)?v:NaN;}
 function __pvRead(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var z=__pvNum('z');
-  if(!isFinite(z)) return {error:'请填写有效的 Z 统计量（有限数值，0 合法）。'};
-  return {z:z};
+  if(!isFinite(z)) return {error:en?'Enter a valid Z statistic (a finite number; 0 is valid).':'请填写有效的 Z 统计量（有限数值，0 合法）。'};
+  return {z:z,en:en};
 }
 var __pvCurrent=null;
 function __pvClear(){
@@ -253,16 +254,18 @@ function calc(){
   __pvClear(); var __r=document.getElementById('result'); if(__r)__r.innerHTML='';
   var d=__pvRead();
   if(d.error){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+d.error+'</p>';return;}
+  var en=d.en;
   var pp=__pvP(d.z);
   window.__pvCurrent={z:d.z,left:pp.left,right:pp.right,two:pp.two};
-  document.getElementById('result').innerHTML='<p>左尾 p 值：<strong style="font-size:18px;color:var(--primary);">'+fmtP(pp.left)+'</strong></p>'+
-    '<p>右尾 p 值：<strong style="font-size:18px;color:var(--primary);">'+fmtP(pp.right)+'</strong></p>'+
-    '<p>双尾 p 值：<strong style="font-size:18px;color:var(--primary);">'+fmtP(pp.two)+'</strong></p>';
+  document.getElementById('result').innerHTML='<p>'+(en?'Left-tail p value: <strong style="font-size:18px;color:var(--primary);">':'左尾 p 值：<strong style="font-size:18px;color:var(--primary);">')+fmtP(pp.left)+'</strong></p>'+
+    '<p>'+(en?'Right-tail p value: <strong style="font-size:18px;color:var(--primary);">':'右尾 p 值：<strong style="font-size:18px;color:var(--primary);">')+fmtP(pp.right)+'</strong></p>'+
+    '<p>'+(en?'Two-tailed p value: <strong style="font-size:18px;color:var(--primary);">':'双尾 p 值：<strong style="font-size:18px;color:var(--primary);">')+fmtP(pp.two)+'</strong></p>';
 }
 function copyResult() {
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   const txt = document.getElementById('result').innerText;
   if (!txt) return;
-  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
+  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast(en?'Result copied':'已复制结果')).catch(() => {
     const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
     ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
   });
@@ -277,7 +280,8 @@ function __pvVerdict(html){var b=document.getElementById('pvVerdict');if(!b)retu
 function __pvExport(){
     if(typeof TBKit==='undefined')return;
     var d=window.__pvCurrent; if(!d)return;
-    var rows=[['Z 统计量',String(d.z)],['左尾 p',fmtP(d.left)],['右尾 p',fmtP(d.right)],['双尾 p',fmtP(d.two)],['公式','左尾=Φ(z)；右尾=1−Φ(z)；双尾=2×min(左尾,右尾)']];
+    var en=TBKit.util.isEn();
+    var rows=[[en?'Z statistic':'Z 统计量',String(d.z)],[en?'Left-tail p':'左尾 p',fmtP(d.left)],[en?'Right-tail p':'右尾 p',fmtP(d.right)],[en?'Two-tailed p':'双尾 p',fmtP(d.two)],[en?'Formula':'公式',en?'Left=Φ(z); Right=1−Φ(z); Two=2×min(Left,Right)':'左尾=Φ(z)；右尾=1−Φ(z)；双尾=2×min(左尾,右尾)']];
     try{TBKit.util.exportCsv('p-value-current.csv',rows);}catch(e){try{TBKit.util.exportTable('#pvTable','p-value-significance.csv');}catch(e2){}}
 }
 function __pvExtras(){

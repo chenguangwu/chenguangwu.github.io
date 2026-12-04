@@ -295,19 +295,44 @@ var CODES={
  'B0001':'安全气囊系统故障','B1000':'车身控制模块故障'
 };
 var SYS={P:'动力总成（发动机/变速箱）',C:'底盘（制动/转向/悬架）',B:'车身（门窗/空调/安全气囊）',U:'网络通信（CAN 总线）'};
+var SYS_EN={P:'Powertrain (engine/transmission)',C:'Chassis (brakes/steering/suspension)',B:'Body (doors/airbags/AC)',U:'Network (CAN bus)'};
+var CODES_EN={
+ 'P0101':'MAF sensor range/performance','P0102':'MAF signal low','P0103':'MAF signal high',
+ 'P0113':'Intake air temperature sensor circuit high','P0117':'Coolant temp sensor circuit low','P0118':'Coolant temp sensor circuit high',
+ 'P0120':'Throttle position sensor circuit fault','P0128':'Coolant below thermostat regulating temp',
+ 'P0130':'Upstream O2 sensor circuit fault','P0133':'Upstream O2 sensor slow response','P0135':'Upstream O2 sensor heater circuit fault',
+ 'P0136':'Downstream O2 sensor circuit fault','P0141':'Downstream O2 sensor heater circuit fault',
+ 'P0171':'System too lean (Bank 1)','P0172':'System too rich (Bank 1)','P0174':'System too lean (Bank 2)','P0175':'System too rich (Bank 2)',
+ 'P0300':'Random/multiple cylinder misfire','P0301':'Cylinder 1 misfire','P0302':'Cylinder 2 misfire','P0303':'Cylinder 3 misfire',
+ 'P0304':'Cylinder 4 misfire','P0305':'Cylinder 5 misfire','P0306':'Cylinder 6 misfire',
+ 'P0335':'Crankshaft position sensor circuit fault','P0340':'Camshaft position sensor circuit fault',
+ 'P0401':'EGR flow insufficient','P0420':'Catalyst efficiency below threshold (Bank 1)','P0430':'Catalyst efficiency below threshold (Bank 2)',
+ 'P0440':'EVAP system fault','P0442':'EVAP small leak','P0455':'EVAP large leak',
+ 'P0500':'Vehicle speed sensor fault','P0505':'Idle control system fault','P0507':'Idle speed higher than expected',
+ 'P0700':'Transmission control system fault','P0701':'Transmission control system range/performance',
+ 'U0100':'Lost communication with ECM','U0121':'Lost communication with ABS module','U0155':'Lost communication with instrument cluster',
+ 'C0035':'Left front wheel-speed sensor circuit fault','C0040':'Right front wheel-speed sensor circuit fault',
+ 'B0001':'Airbag system fault','B1000':'Body control module fault'
+};
 
 function parseCode(raw){
   var c=(raw||'').trim().toUpperCase();
   // 标准 OBD-II：P/B/C/U + 0–3 + 3 位十六进制；拒绝缺位、多位、含空格或符号的输入
   if(!/^[PBCU][0-3][0-9A-F]{3}$/.test(c)) return null;
-  var sys=SYS[c[0]]||'未知系统';
-  var sub={0:'燃油与空气计量',1:'燃油与空气计量',2:'燃油与空气计量',3:'点火系统/失火',4:'排放控制',
+  var en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e){}
+  var sys=en?(SYS_EN[c[0]]||'Unknown system'):(SYS[c[0]]||'未知系统');
+  var subZh={0:'燃油与空气计量',1:'燃油与空气计量',2:'燃油与空气计量',3:'点火系统/失火',4:'排放控制',
            5:'车速与怠速控制',6:'ECU 与输出电路',7:'变速箱',8:'变速箱'}[c[2]]||'其他子类';
+  var subEn={0:'Fuel & air metering',1:'Fuel & air metering',2:'Fuel & air metering',3:'Ignition/misfire',4:'Emission control',
+           5:'Speed & idle control',6:'ECU & output circuit',7:'Transmission',8:'Transmission'}[c[2]]||'Other subclass';
+  var sub=en?subEn:subZh;
   return {code:c, sys:sys, sub:sub, std:c[1]==='0'?'ISO 通用定义':'厂家自定义',
-          desc:CODES[c]||'（未收录该码，请对照车型维修手册）'};
+          desc:(en?(CODES_EN[c]||CODES[c]):CODES[c])||'（未收录该码，请对照车型维修手册）'};
 }
 
 function calc(){
+  var en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)en=TBKit.util.isEn();}catch(e){}
+  var tr=function(zh,enText){return en?enText:zh;};
   var R=document.getElementById('result'),G=document.getElementById('distGrid'),
       F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
   var raws=[str('code1'),str('code2'),str('code3'),str('code4')];
@@ -325,29 +350,29 @@ function calc(){
   }
   var ct=val('coolant'),stft=val('stft'),rpm=val('rpm'),tps=val('tps');
   var bad=[];
-  if(!Number.isFinite(ct)||ct<0||ct>150) bad.push('冷却液温度（0–150 ℃）');
-  if(!Number.isFinite(stft)||stft<-50||stft>50) bad.push('短期燃油修正（−50–+50 %）');
-  if(!Number.isFinite(rpm)||rpm<0||rpm>3000) bad.push('怠速转速（0–3000 rpm）');
-  if(!Number.isFinite(tps)||tps<0||tps>100) bad.push('节气门开度（0–100 %）');
+  if(!Number.isFinite(ct)||ct<0||ct>150) bad.push(tr('冷却液温度（0–150 ℃）','Coolant temperature (0–150 °C)'));
+  if(!Number.isFinite(stft)||stft<-50||stft>50) bad.push(tr('短期燃油修正（−50–+50 %）','Short-term fuel trim (−50 to +50 %)'));
+  if(!Number.isFinite(rpm)||rpm<0||rpm>3000) bad.push(tr('怠速转速（0–3000 rpm）','Idle speed (0–3000 rpm)'));
+  if(!Number.isFinite(tps)||tps<0||tps>100) bad.push(tr('节气门开度（0–100 %）','Throttle position (0–100 %)'));
   if(bad.length){
-    R.innerHTML='<p style="color:var(--danger)">⚠ 请先填写有效数据流：'+bad.join('；')+'。数据流缺失时不清空为 0、也不输出「正常/偏高/偏浓」等诊断，故障码可留空但四项数据须齐全。</p>';
+    R.innerHTML='<p style="color:var(--danger)">⚠ '+tr('请先填写有效数据流：','Please enter valid data stream: ')+bad.join(tr('；','; '))+tr('。数据流缺失时不清空为 0、也不输出「正常/偏高/偏浓」等诊断，故障码可留空但四项数据须齐全。',' When data is missing, values are not treated as 0 and no normal/high/rich verdict is issued; DTCs may be blank, but the four readings are required.')+'</p>';
     if(G)G.innerHTML=''; if(F)F.innerHTML=''; if(A)A.innerHTML=''; return;
   }
 
   var coolTxt, coolCls;
-  if(ct>=85&&ct<=100){coolTxt='正常';coolCls='ok';}
-  else if(ct<85){coolTxt='偏低（节温器常开或水温传感器偏差）';coolCls='warn';}
-  else {coolTxt='过高（散热系统异常）';coolCls='bad';}
+  if(ct>=85&&ct<=100){coolTxt=tr('正常','Normal');coolCls='ok';}
+  else if(ct<85){coolTxt=tr('偏低（节温器常开或水温传感器偏差）','Low (thermostat stuck open or sensor drift)');coolCls='warn';}
+  else {coolTxt=tr('过高（散热系统异常）','High (cooling system fault)');coolCls='bad';}
 
   var ftTxt, ftCls;
-  if(stft>10){ftTxt='偏稀（可能进气漏气、油压不足或喷油器堵塞）';ftCls='warn';}
-  else if(stft<-10){ftTxt='偏浓（可能喷油器渗漏、油压过高或空气计量偏大）';ftCls='warn';}
-  else {ftTxt='正常';ftCls='ok';}
+  if(stft>10){ftTxt=tr('偏稀（可能进气漏气、油压不足或喷油器堵塞）','Lean (possible air leak, low fuel pressure or clogged injector)');ftCls='warn';}
+  else if(stft<-10){ftTxt=tr('偏浓（可能喷油器渗漏、油压过高或空气计量偏大）','Rich (possible injector leak, high pressure or overstated air mass)');ftCls='warn';}
+  else {ftTxt=tr('正常','Normal');ftCls='ok';}
 
   var idleTxt, idleCls;
-  if(rpm>=700&&rpm<=900){idleTxt='正常';idleCls='ok';}
-  else if(rpm<700){idleTxt='偏低（积碳、节气门脏污或真空泄漏）';idleCls='warn';}
-  else {idleTxt='偏高（怠速控制阀或节气门匹配异常）';idleCls='warn';}
+  if(rpm>=700&&rpm<=900){idleTxt=tr('正常','Normal');idleCls='ok';}
+  else if(rpm<700){idleTxt=tr('偏低（积碳、节气门脏污或真空泄漏）','Low (carbon buildup, dirty throttle or vacuum leak)');idleCls='warn';}
+  else {idleTxt=tr('偏高（怠速控制阀或节气门匹配异常）','High (idle control valve or throttle adaptation fault)');idleCls='warn';}
 
   // 综合排查优先级
   var sysSet={},hasMisfire=false,hasLean=false,hasWheelSpeed=false,hasUnknownC=false,hasCamCrank=false;
@@ -360,47 +385,47 @@ function calc(){
     else if(list[i].code[0]==='C'&&/未收录/.test(list[i].desc)) hasUnknownC=true;
   }
   var acts=[];
-  if(hasMisfire) acts.push('失火码（P0300–P0306）：优先做点火线圈对调、火花塞间隙与缸压检查，确认失火是否随缸位转移；P0335/P0340 不属于失火码。');
-  if(hasCamCrank) acts.push('曲轴/凸轮轴位置传感器码：检查传感器间隙、信号齿圈、线束插接件与示波器波形；先排除同步信号异常，再判断点火或喷油问题。');
-  if(hasLean&&stft>10) acts.push('过稀码 + 燃油修正大幅偏正：优先查进气歧管与真空管路漏气、MAF 数据流是否偏低。');
-  if(sysSet['U']) acts.push('通信码：检查 CAN 总线插接件、线束短路/断路与模块供电搭铁。');
-  if(hasWheelSpeed) acts.push('已收录轮速码（C0035/C0040）：检查对应轮速传感器线束、插接件与齿圈，避免影响 ABS/ESP。');
-  if(hasUnknownC) acts.push('未收录的底盘码：C 仅表示底盘系统，可能涉及制动、转向、悬架或 ABS；请按具体码查阅对应车型维修资料，不以系统前缀推断轮速传感器。');
-  if(sysSet['B']) acts.push('车身码：检查对应模块供电、搭铁与开关回路。');
-  if(!acts.length) acts.push('未见高优先级组合特征，建议按故障码顺序逐条读取冻结帧数据后再定位。');
-  if(invalid.length) acts.push('无效故障码：'+invalid.join('、')+'。仅接受 5 位标准 OBD-II 格式（如 P0301 / C0035 / U0100），请核对后重填。');
+  if(hasMisfire) acts.push(tr('失火码（P0300–P0306）：优先做点火线圈对调、火花塞间隙与缸压检查，确认失火是否随缸位转移；P0335/P0340 不属于失火码。','Misfire codes (P0300–P0306): swap ignition coils, check plug gap and compression first, see whether the misfire follows the cylinder; P0335/P0340 are not misfire codes.'));
+  if(hasCamCrank) acts.push(tr('曲轴/凸轮轴位置传感器码：检查传感器间隙、信号齿圈、线束插接件与示波器波形；先排除同步信号异常，再判断点火或喷油问题。','Crank/camshaft position sensor codes: check sensor gap, reluctor ring, wiring connectors and scope waveform; rule out sync faults before blaming ignition or injection.'));
+  if(hasLean&&stft>10) acts.push(tr('过稀码 + 燃油修正大幅偏正：优先查进气歧管与真空管路漏气、MAF 数据流是否偏低。','Lean code plus high positive trim: check intake manifold and vacuum leaks, and a low MAF reading.'));
+  if(sysSet['U']) acts.push(tr('通信码：检查 CAN 总线插接件、线束短路/断路与模块供电搭铁。','Communication codes: check CAN connectors, wiring shorts/open circuits and module power/ground.'));
+  if(hasWheelSpeed) acts.push(tr('已收录轮速码（C0035/C0040）：检查对应轮速传感器线束、插接件与齿圈，避免影响 ABS/ESP。','Known wheel-speed codes (C0035/C0040): inspect the sensor wiring, connectors and reluctor ring; ABS/ESP may be affected.'));
+  if(hasUnknownC) acts.push(tr('未收录的底盘码：C 仅表示底盘系统，可能涉及制动、转向、悬架或 ABS；请按具体码查阅对应车型维修资料，不以系统前缀推断轮速传感器。','Unlisted chassis code: C denotes the chassis system (brakes, steering, suspension or ABS); consult the model service manual for the specific code, do not infer a wheel-speed sensor from the prefix alone.'));
+  if(sysSet['B']) acts.push(tr('车身码：检查对应模块供电、搭铁与开关回路。','Body codes: check the module power, ground and switch circuit.'));
+  if(!acts.length) acts.push(tr('未见高优先级组合特征，建议按故障码顺序逐条读取冻结帧数据后再定位。','No high-priority pattern found; read freeze-frame data code by code before locating the fault.'));
+  if(invalid.length) acts.push(tr('无效故障码：','Invalid DTC: ')+invalid.join(tr('、',', '))+tr('。仅接受 5 位标准 OBD-II 格式（如 P0301 / C0035 / U0100），请核对后重填。',' Only the 5-character standard OBD-II format is accepted (e.g. P0301 / C0035 / U0100); please recheck.'));
 
   var sysKeys=Object.keys(sysSet);
   var sysTxt=sysKeys.length?sysKeys.join(' / '):'—';
 
   const __g1='<div class="result-grid">'
-    +'<div class="result-item"><div class="result-label">已识别故障码</div><div class="result-value">'+list.length+' 条</div></div>'
-    +'<div class="result-item"><div class="result-label">涉及系统</div><div class="result-value">'+sysTxt+'</div></div>'
-    +'<div class="result-item"><div class="result-label">冷却液温度</div><div class="result-value">'+fmtLocal(ct,0)+' ℃</div></div>'
-    +'<div class="result-item"><div class="result-label">燃油修正</div><div class="result-value">'+(stft>0?'+':'')+fmtLocal(stft,0)+' %</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('已识别故障码','Identified DTCs')+'</div><div class="result-value">'+list.length+' '+tr('条','records')+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('涉及系统','Systems involved')+'</div><div class="result-value">'+sysTxt+'</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('冷却液温度','Coolant temp')+'</div><div class="result-value">'+fmtLocal(ct,0)+' ℃</div></div>'
+    +'<div class="result-item"><div class="result-label">'+tr('燃油修正','Fuel trim')+'</div><div class="result-value">'+(stft>0?'+':'')+fmtLocal(stft,0)+' %</div></div>'
     +'</div>';R.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   const __g2='<div class="dist-grid">'
-    +'<div class="dist-card"><h4>冷却液温度</h4><p style="font-size:12px;">'+coolTxt+'</p></div>'
-    +'<div class="dist-card"><h4>短期燃油修正</h4><p style="font-size:12px;">'+ftTxt+'</p></div>'
-    +'<div class="dist-card"><h4>怠速转速</h4><p style="font-size:12px;">'+idleTxt+'</p></div>'
-    +'<div class="dist-card"><h4>节气门开度</h4><p>'+fmtLocal(tps,0)+' %</p><p style="font-size:12px;">'+(tps<=15?'怠速区间':'非怠速工况，需结合转速判断')+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('冷却液温度','Coolant temp')+'</h4><p style="font-size:12px;">'+coolTxt+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('短期燃油修正','Short-term fuel trim')+'</h4><p style="font-size:12px;">'+ftTxt+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('怠速转速','Idle speed')+'</h4><p style="font-size:12px;">'+idleTxt+'</p></div>'
+    +'<div class="dist-card"><h4>'+tr('节气门开度','Throttle position')+'</h4><p>'+fmtLocal(tps,0)+' %</p><p style="font-size:12px;">'+(tps<=15?tr('怠速区间','Idle range'):tr('非怠速工况，需结合转速判断','Not idle; judge together with engine speed'))+'</p></div>'
     +'</div>';G.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 
-  const __g3='<div class="formula-title">📐 故障码解析结果</div> <div class="formula-eq">OBD-II 故障码解析与数据流综合排查<br>故障码结构：严格 5 位（P 动力/B 车身/C 底盘/U 通信 + 第 2 位 0–3 + 3 位十六进制）<br>　第 2 位 0=通用码 1=厂家码｜第 3 位子类｜第 4-5 位部件或缸号<br>去重：相同故障码只保留一条<br>冷却液温度判据：85~100℃ 正常｜<85 偏低（节温器常开/传感器偏差）｜>100 过高<br>短期燃油修正 STFT 判据：|STFT| ≤10% 正常｜>+10% 偏稀（进气漏气/油压不足）｜<−10% 偏浓<br>怠速判据：700~900 rpm 正常｜<700 偏低｜>700 偏高<br>节气门开度 ≤15% 视为怠速区间<br>组合特征优先级：P0300–P0306 失火码 → 点火线圈对调+火花塞+缸压<br>　P0171/P0174 过稀 + STFT 大幅偏正 → 进气歧管与真空管路漏气<br>　U 通信码 → CAN 总线插接件与线束｜C 底盘码 → 按已收录具体码；未收录码查阅车型维修资料，不按前缀推断轮速传感器｜B 车身码 → 供电搭铁<br>无组合特征时按码序逐条读取冻结帧</div>'
+  const __g3='<div class="formula-title">📐 '+tr('故障码解析结果','DTC Analysis Result')+'</div> <div class="formula-eq">'+tr('OBD-II 故障码解析与数据流综合排查','OBD-II DTC parsing and data-stream combined diagnosis')+'<br>'+tr('故障码结构：严格 5 位（P 动力/B 车身/C 底盘/U 通信 + 第 2 位 0–3 + 3 位十六进制）','DTC structure: strict 5 characters (P powertrain / B body / C chassis / U network + second digit 0–3 + 3 hex digits)')+'<br>　'+tr('第 2 位 0=通用码 1=厂家码｜第 3 位子类｜第 4-5 位部件或缸号','Second digit 0=generic, 1=manufacturer-specific | third digit subclass | digits 4–5 component or cylinder')+'<br>'+tr('去重：相同故障码只保留一条','Deduplication: identical codes are kept once')+'<br>'+tr('冷却液温度判据：85~100℃ 正常｜<85 偏低（节温器常开/传感器偏差）｜>100 过高','Coolant: 85~100 °C normal | <85 low (stuck-open thermostat / sensor drift) | >100 high')+'<br>'+tr('短期燃油修正 STFT 判据：|STFT| ≤10% 正常｜>+10% 偏稀（进气漏气/油压不足）｜<−10% 偏浓','STFT: |trim| ≤10% normal | >+10% lean (air leak / low pressure) | <−10% rich')+'<br>'+tr('怠速判据：700~900 rpm 正常｜<700 偏低｜>700 偏高','Idle: 700~900 rpm normal | <700 low | >700 high')+'<br>'+tr('节气门开度 ≤15% 视为怠速区间','Throttle ≤15% counts as idle range')+'<br>'+tr('组合特征优先级：P0300–P0306 失火码 → 点火线圈对调+火花塞+缸压','Priority: P0300–P0306 misfire → coil swap + plugs + compression')+'<br>　'+tr('P0171/P0174 过稀 + STFT 大幅偏正 → 进气歧管与真空管路漏气','P0171/P0174 lean + high positive trim → intake manifold / vacuum leak')+'<br>　'+tr('U 通信码 → CAN 总线插接件与线束｜C 底盘码 → 按已收录具体码；未收录码查阅车型维修资料，不按前缀推断轮速传感器｜B 车身码 → 供电搭铁','U communication → CAN connectors and wiring | C chassis → listed codes only; unlisted codes consult the service manual, do not infer wheel-speed sensor from prefix | B body → power and ground')+'<br>'+tr('无组合特征时按码序逐条读取冻结帧','Without a pattern, read freeze frames in code order')+'</div>'
     +(rows?'<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:6px;">'
-      +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">故障码</th>'
-      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">所属系统</th>'
-      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">子类</th>'
-      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">说明</th></tr>'
+      +'<tr><th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+tr('故障码','DTC')+'</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+tr('所属系统','System')+'</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+tr('子类','Subclass')+'</th>'
+      +'<th style="text-align:left;padding:5px 8px;border-bottom:1px solid var(--border,#e5e7eb);">'+tr('说明','Description')+'</th></tr>'
       +rows+'</table>'
-      :'<div class="formula-line">请输入至少一个故障码（如 P0301）。</div>')
-    +'<div class="formula-line" style="margin-top:10px;">结构：第 1 位系统 · 第 2 位 0=通用/1=厂家 · 第 3 位子类 · 第 4-5 位部件或缸号</div>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+      :'<div class="formula-line">'+tr('请输入至少一个故障码（如 P0301）。','Enter at least one DTC (e.g. P0301).')+'</div>')
+    +'<div class="formula-line" style="margin-top:10px;">'+tr('结构：第 1 位系统 · 第 2 位 0=通用/1=厂家 · 第 3 位子类 · 第 4-5 位部件或缸号','Structure: digit 1 system · digit 2 0=generic/1=OEM · digit 3 subclass · digits 4–5 component or cylinder')+'</div>';F.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 
   var ad='';
   for(var i=0;i<acts.length;i++) ad+='<div class="tip-info">🧭 '+acts[i]+'</div>';
   if(ftCls==='warn'||coolCls!=='ok'||idleCls!=='ok'||list.length===0)
-    ad+='<div class="tip-warn">⚠️ 数据流存在偏离或未输入有效故障码，建议在热车怠速稳定工况下重新采集后再判断。</div>';
+    ad+='<div class="tip-warn">⚠️ '+tr('数据流存在偏离或未输入有效故障码，建议在热车怠速稳定工况下重新采集后再判断。','Data stream deviates or no valid DTC entered; re-collect at warm idle before judging.')+'</div>';
   const __g4=ad;A.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 }
 calc();

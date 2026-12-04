@@ -282,8 +282,9 @@ function setOpt(btn,key,val){
 
 function calc(){
 // PEDCLR：核心测量值留空时不得给出分级/风险结论
+var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
 var __pdReq=['age'];
-if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写年龄</p>';return;}
+if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter the age.':'请填写年龄')+'</p>';return;}
   var age=parseFloat(document.getElementById('age').value)||0;
   var freq=parseFloat(document.getElementById('freq').value)||0;
   var type=opts.type;
@@ -300,14 +301,16 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   // 遗尿分型
   var enuresisType=type==='primary'?'原发性遗尿':'继发性遗尿';
   var symptomType=daytime?'非单症状性遗尿(伴日间症状)':'单症状性遗尿(仅夜间)';
+  var etMap={'原发性遗尿':en?'Primary enuresis':'原发性遗尿','继发性遗尿':en?'Secondary enuresis':'继发性遗尿'};
+  var stMap={'非单症状性遗尿(伴日间症状)':en?'Non-monosymptomatic (daytime symptoms)':'非单症状性遗尿(伴日间症状)','单症状性遗尿(仅夜间)':en?'Monosymptomatic (nighttime only)':'单症状性遗尿(仅夜间)'};
 
   // 是否需排除器质性疾病
-  var needWorkup=[];
-  if(daytime)needWorkup.push('日间症状需排查膀胱功能异常/神经源性膀胱');
-  if(thirst)needWorkup.push('多饮多尿需查尿比重/血糖排除糖尿病/尿崩症');
-  if(uti)needWorkup.push('尿路感染史需查尿常规/泌尿系超声');
-  if(snore)needWorkup.push('打鼾需排查阻塞性睡眠呼吸暂停(OSA)');
-  if(constipation)needWorkup.push('便秘需处理(常与遗尿共病)');
+  var needWorkup=[],needWorkupEn=[];
+  if(daytime){needWorkup.push('日间症状需排查膀胱功能异常/神经源性膀胱');needWorkupEn.push('Daytime symptoms: rule out bladder dysfunction/neurogenic bladder');}
+  if(thirst){needWorkup.push('多饮多尿需查尿比重/血糖排除糖尿病/尿崩症');needWorkupEn.push('Polydipsia/polyuria: check urine specific gravity/glucose to exclude diabetes/diabetes insipidus');}
+  if(uti){needWorkup.push('尿路感染史需查尿常规/泌尿系超声');needWorkupEn.push('UTI history: urinalysis/urinary tract ultrasound');}
+  if(snore){needWorkup.push('打鼾需排查阻塞性睡眠呼吸暂停(OSA)');needWorkupEn.push('Snoring: rule out obstructive sleep apnoea (OSA)');}
+  if(constipation){needWorkup.push('便秘需处理(常与遗尿共病)');needWorkupEn.push('Constipation: treat (often comorbid with enuresis)');}
 
   // 严重度
   var severity,sevColor;
@@ -315,84 +318,88 @@ if(__pdReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   else if(freq>=4){severity='中度(4-6次/周)';sevColor='#92400E';}
   else if(freq>=2){severity='轻度(2-3次/周)';sevColor='#4D7C0F';}
   else{severity='偶发(<2次/周)';sevColor='#065F46';}
+  var sevMap={'重度(每晚遗尿)':en?'Severe (every night)':'重度(每晚遗尿)','中度(4-6次/周)':en?'Moderate (4–6/week)':'中度(4-6次/周)','轻度(2-3次/周)':en?'Mild (2–3/week)':'轻度(2-3次/周)','偶发(<2次/周)':en?'Occasional (<2/week)':'偶发(<2次/周)'};
 
   // 治疗建议
-  var treatmentAdvice='';
+  var treatmentAdvice='',treatmentAdviceEn='';
   if(age<5){
     treatmentAdvice='5岁以下不建议诊断为遗尿症，以行为指导为主(限制睡前饮水、定时排尿)。';
+    treatmentAdviceEn:'Under 5 years enuresis is not diagnosed; behavioural guidance mainly (limit evening fluids, scheduled voiding).';
   }else if(age<6&&freq<3){
     treatmentAdvice='轻度遗尿可先观察，多数随年龄自行缓解(每年15%自愈率)。以行为干预为主。';
+    treatmentAdviceEn:'Mild enuresis: observe first; most remit with age (15% self-resolution per year). Behavioural intervention mainly.';
   }else{
     treatmentAdvice='符合遗尿症诊断，建议综合治疗。';
+    treatmentAdviceEn:'Meets enuresis diagnostic criteria; comprehensive treatment advised.';
   }
 
   var html='<div style="text-align:center;padding:20px;border-radius:12px;margin:12px 0;background:'+sevColor+'1a;border:1px solid '+sevColor+'66;">';
-  html+='<div style="font-size:20px;font-weight:700;color:'+sevColor+';">'+enuresisType+' / '+severity+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+symptomType+(isDiagnosed?' (符合诊断)':'')+'</div>';
+  html+='<div style="font-size:20px;font-weight:700;color:'+sevColor+';">'+etMap[enuresisType]+' / '+sevMap[severity]+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-light);margin-top:4px;">'+stMap[symptomType]+(isDiagnosed?(en?' (diagnosis met)':' (符合诊断)'):'')+'</div>';
   html+='</div>';
 
   html+='<div class="stat-grid">';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+age+'岁</div><div class="lbl">年龄(同龄正常控尿率'+normalRate+'%)</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+sevColor+';">'+freq+'次/周</div><div class="lbl">遗尿频率</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+sevColor+';">'+severity+'</div><div class="lbl">严重程度</div></div>';
-  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(needWorkup.length>0?'#92400E':'#065F46')+';">'+needWorkup.length+'</div><div class="lbl">需排查项</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:var(--text);">'+age+(en?' yrs':'岁')+'</div><div class="lbl">'+(en?'Age (continence rate among peers ':'年龄(同龄正常控尿率')+normalRate+'%)</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+sevColor+';">'+freq+(en?'/week':'次/周')+'</div><div class="lbl">'+(en?'Wetting frequency':'遗尿频率')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+sevColor+';">'+sevMap[severity]+'</div><div class="lbl">'+(en?'Severity':'严重程度')+'</div></div>';
+  html+='<div class="stat-card"><div class="val" style="font-size:16px;color:'+(needWorkup.length>0?'#92400E':'#065F46')+';">'+needWorkup.length+'</div><div class="lbl">'+(en?'Items to work up':'需排查项')+'</div></div>';
   html+='</div>';
 
-  html+='<div class="ref-card"><h4>评估详情</h4><ul>';
-  html+='<li>年龄：'+age+'岁 (≥5岁可诊断遗尿症)</li>';
-  html+='<li>遗尿频率：'+freq+'次/周 (诊断标准≥2次/周,持续≥3月)</li>';
-  html+='<li>分型：'+enuresisType+'</li>';
-  html+='<li>症状特征：'+symptomType+'</li>';
-  html+='<li>严重程度：'+severity+'</li>';
+  html+='<div class="ref-card"><h4>'+(en?'Details':'评估详情')+'</h4><ul>';
+  html+='<li>'+(en?'Age: ':'年龄：')+age+(en?' yrs (enuresis diagnosis at 5+)':'岁 (≥5岁可诊断遗尿症)')+'</li>';
+  html+='<li>'+(en?'Wetting frequency: ':'遗尿频率：')+freq+(en?'/week (criteria ≥2/week, ≥3 months)':'次/周 (诊断标准≥2次/周,持续≥3月)')+'</li>';
+  html+='<li>'+(en?'Type: ':'分型：')+etMap[enuresisType]+'</li>';
+  html+='<li>'+(en?'Symptom pattern: ':'症状特征：')+stMap[symptomType]+'</li>';
+  html+='<li>'+(en?'Severity: ':'严重程度：')+sevMap[severity]+'</li>';
   if(needWorkup.length>0){
-    html+='<li>需排查的问题：'+needWorkup.length+'项</li>';
+    html+='<li>'+(en?'Issues to work up: ':'需排查的问题：')+needWorkup.length+(en?' item(s)':'项')+'</li>';
   }
   html+='</ul></div>';
 
   if(needWorkup.length>0){
-    html+='<div class="ref-card"><h4>需进一步排查</h4><ul>';
-    needWorkup.forEach(function(w){html+='<li>'+w+'</li>';});
+    html+='<div class="ref-card"><h4>'+(en?'Further work-up':'需进一步排查')+'</h4><ul>';
+    (en?needWorkupEn:needWorkup).forEach(function(w){html+='<li>'+w+'</li>';});
     html+='</ul></div>';
   }
 
-  html+='<div class="ref-card"><h4>治疗方案</h4><ul>';
+  html+='<div class="ref-card"><h4>'+(en?'Treatment plan':'治疗方案')+'</h4><ul>';
   if(age<5){
-    html+='<li>5岁以下不诊断遗尿症，以行为指导为主</li>';
-    html+='<li>睡前2小时限制饮水</li>';
-    html+='<li>睡前排尿，建立良好排尿习惯</li>';
+    html+='<li>'+(en?'No enuresis diagnosis under 5; behavioural guidance mainly':'5岁以下不诊断遗尿症，以行为指导为主')+'</li>';
+    html+='<li>'+(en?'Limit fluids in the 2 h before bed':'睡前2小时限制饮水')+'</li>';
+    html+='<li>'+(en?'Void before bed; establish good voiding habits':'睡前排尿，建立良好排尿习惯')+'</li>';
   }else if(age<6&&freq<3){
-    html+='<li>行为干预为主(一线)</li>';
-    html+='<li>限制睡前饮水(睡前2小时)</li>';
-    html+='<li>定时排尿训练</li>';
-    html+='<li>奖励机制(干床日历)</li>';
-    html+='<li>每年约15%自行缓解</li>';
+    html+='<li>'+(en?'Behavioural intervention first-line':'行为干预为主(一线)')+'</li>';
+    html+='<li>'+(en?'Limit evening fluids (2 h before bed)':'限制睡前饮水(睡前2小时)')+'</li>';
+    html+='<li>'+(en?'Scheduled voiding training':'定时排尿训练')+'</li>';
+    html+='<li>'+(en?'Reward system (dry-bed calendar)':'奖励机制(干床日历)')+'</li>';
+    html+='<li>'+(en?'About 15% remit spontaneously each year':'每年约15%自行缓解')+'</li>';
   }else{
-    html+='<li>一线：遗尿报警器(唤醒训练,有效率高,复发率低)</li>';
-    html+='<li>一线药物：去氨加压素(DDAVP) 0.2-0.4mg睡前(6岁以上)</li>';
-    html+='<li>行为：限制睡前饮水、睡前排尿</li>';
-    html+='<li>如有便秘：先治疗便秘(可改善遗尿)</li>';
+    html+='<li>'+(en?'First-line: enuresis alarm (waking training; high response, low relapse)':'一线：遗尿报警器(唤醒训练,有效率高,复发率低)')+'</li>';
+    html+='<li>'+(en?'First-line medication: desmopressin (DDAVP) 0.2–0.4 mg at bedtime (6 y+)':'一线药物：去氨加压素(DDAVP) 0.2-0.4mg睡前(6岁以上)')+'</li>';
+    html+='<li>'+(en?'Behaviour: limit evening fluids, void before bed':'行为：限制睡前饮水、睡前排尿')+'</li>';
+    html+='<li>'+(en?'If constipation: treat it first (may improve enuresis)':'如有便秘：先治疗便秘(可改善遗尿)')+'</li>';
     if(daytime){
-      html+='<li>非单症状性：需排查膀胱功能，可能需抗胆碱药</li>';
+      html+='<li>'+(en?'Non-monosymptomatic: assess bladder function; anticholinergic may be needed':'非单症状性：需排查膀胱功能，可能需抗胆碱药')+'</li>';
     }
-    html+='<li>心理支持：避免责备，减轻心理负担</li>';
-    html+='<li>疗程：通常持续3-6月</li>';
+    html+='<li>'+(en?'Psychological support: avoid blame, reduce distress':'心理支持：避免责备，减轻心理负担')+'</li>';
+    html+='<li>'+(en?'Course: usually 3–6 months':'疗程：通常持续3-6月')+'</li>';
   }
   html+='</ul></div>';
 
-  html+='<div class="tip-box" style="border-color:'+sevColor+';color:'+sevColor+';background:'+sevColor+'1a;"><strong>'+enuresisType+' / '+severity+'</strong><br>'+treatmentAdvice+'</div>';
+  html+='<div class="tip-box" style="border-color:'+sevColor+';color:'+sevColor+';background:'+sevColor+'1a;"><strong>'+etMap[enuresisType]+' / '+sevMap[severity]+'</strong><br>'+(en?treatmentAdviceEn:treatmentAdvice)+'</div>';
 
   // 预后
   var selfResolveRate=Math.max(0,15-(age-5)*1);
   if(age<10){
-    html+='<div class="tip-box tip-info"><strong>预后</strong><br>原发性遗尿每年约15%自行缓解。'+age+'岁儿童约'+(100-normalRate)+'%同龄人仍有夜间遗尿，属常见现象。积极干预可加速缓解。</div>';
+    html+='<div class="tip-box tip-info"><strong>'+(en?'Prognosis':'预后')+'</strong><br>'+(en?('Primary enuresis remits spontaneously in about 15% each year. About '+(100-normalRate)+'% of age-'+age+' peers still wet at night; common. Early intervention speeds resolution.'):('原发性遗尿每年约15%自行缓解。'+age+'岁儿童约'+(100-normalRate)+'%同龄人仍有夜间遗尿，属常见现象。积极干预可加速缓解。'))+'</div>';
   }
 
   if(type==='secondary'){
-    html+='<div class="tip-box tip-warn"><strong>继发性遗尿提示</strong><br>继发性遗尿多由心理应激(家庭变故/入学)、疾病(UTI/糖尿病/便秘)或OSA引起，需查找诱因并针对性处理。</div>';
+    html+='<div class="tip-box tip-warn"><strong>'+(en?'Secondary enuresis note':'继发性遗尿提示')+'</strong><br>'+(en?'Secondary enuresis often follows psychological stress (family change/school entry), illness (UTI/diabetes/constipation) or OSA; identify and address the trigger.':'继发性遗尿多由心理应激(家庭变故/入学)、疾病(UTI/糖尿病/便秘)或OSA引起，需查找诱因并针对性处理。')+'</div>';
   }
 
   if(daytime){
-    html+='<div class="tip-box tip-error"><strong>非单症状性遗尿</strong><br>伴有日间症状提示可能存在膀胱功能障碍(过度活动膀胱/排尿功能障碍)，需尿动力学评估，治疗策略不同。</div>';
+    html+='<div class="tip-box tip-error"><strong>'+(en?'Non-monosymptomatic enuresis':'非单症状性遗尿')+'</strong><br>'+(en?'Daytime symptoms suggest possible bladder dysfunction (overactive bladder/voiding dysfunction); urodynamic assessment needed; treatment differs.':'伴有日间症状提示可能存在膀胱功能障碍(过度活动膀胱/排尿功能障碍)，需尿动力学评估，治疗策略不同。')+'</div>';
   }
 
   window.__EMR_SUM={age:age,freq:freq,sev:severity,et:enuresisType,st:symptomType,diag:isDiagnosed,wk:needWorkup.slice(0,5),adv:treatmentAdvice,rate:normalRate,typ:type};

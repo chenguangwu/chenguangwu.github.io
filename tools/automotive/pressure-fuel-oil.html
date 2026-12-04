@@ -224,11 +224,12 @@ function readInputs(){
   return vals;
 }
 function calc(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var iv=readInputs();
   var res=document.getElementById('res');
   if(!iv.valid){
     lastResult='';
-    res.innerHTML='<p style="color:var(--danger)">⚠ 输入缺失或超出合理范围（'+iv.badFields.join('、')+'）。已停止输出混合气结论与复制内容；空值不等于 0，负数不能代入计算。</p>';
+    res.innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Input missing or out of valid range (':'输入缺失或超出合理范围（')+iv.badFields.join(en?', ':'、')+(en?'). Mixture verdict and copy output stopped; blank ≠ 0, negatives cannot enter the calculation.':'）。已停止输出混合气结论与复制内容；空值不等于 0，负数不能代入计算。')+'</p>';
     return;
   }
   var pu=iv.pUnit, k=P_UNIT[pu];
@@ -236,7 +237,7 @@ function calc(){
   var diffBar=railBar-manBar;
   if(!(ratedBar>0)||!(diffBar>0)){
     lastResult='';
-    res.innerHTML='<p style="color:var(--danger)">⚠ 实际压差须大于 0（轨压 − 出口/歧管压力）；当前压差 '+diffBar.toFixed(3)+' bar，不能开方修正。</p>';
+    res.innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Actual differential pressure must be >0 (rail − outlet/manifold); current diff ':'实际压差须大于 0（轨压 − 出口/歧管压力）；当前压差 ')+diffBar.toFixed(3)+' bar, '+(en?'square-root correction unavailable.':'不能开方修正。')+'</p>';
     return;
   }
   var actualFlow=iv.flow*Math.sqrt(diffBar/ratedBar);
@@ -251,44 +252,44 @@ function calc(){
   var duty=avail>0?iv.pw/avail*100:0;
   if(duty>100){
     lastResult='';
-    res.innerHTML='<p style="color:var(--danger)">⚠ 喷油脉宽 '+iv.pw.toFixed(2)+' ms 超过该转速每循环可用窗口 '+avail.toFixed(1)+' ms（占空比 '+duty.toFixed(0)+'%，>100%）。该脉宽在四冲程循环内不可实现，已停止输出喷油量、空燃比与混合气结论；请检查脉宽/转速输入或改用理论上限 '+avail.toFixed(1)+' ms。</p>';
+    res.innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Injector pulse ':'喷油脉宽 ')+iv.pw.toFixed(2)+' ms '+(en?'exceeds the per-cycle available window at this rpm ':'超过该转速每循环可用窗口 ')+avail.toFixed(1)+' ms '+(en?'(duty ':'（占空比 ')+duty.toFixed(0)+'%, >100%)'+(en?'. This pulse is not realizable in a four-stroke cycle; fuel volume, AFR and mixture verdict stopped; check pulse/rpm inputs or use the theoretical limit ':'）。该脉宽在四冲程循环内不可实现，已停止输出喷油量、空燃比与混合气结论；请检查脉宽/转速输入或改用理论上限 ')+avail.toFixed(1)+(en?' ms.':' ms。')+'</p>';
     return;
   }
   var afr=fuelMassMin>0?airMassMin/fuelMassMin:null;
   var lambda=(afr!==null&&STOICH>0)?afr/STOICH:null;
   var status='',afrTip='';
-  if(iv.pw===0){status='<span class="grade-tag grade-pass">脉宽为 0，无喷油</span>';}
-  else if(fuelMassMin<=0){status='<span class="grade-tag grade-pass">燃油流量为 0，混合气不可定义</span>';}
-  else if(lambda===null){status='<span class="grade-tag grade-pass">数据不足</span>';}
+  if(iv.pw===0){status='<span class="grade-tag grade-pass">'+(en?'Pulse 0, no injection':'脉宽为 0，无喷油')+'</span>';}
+  else if(fuelMassMin<=0){status='<span class="grade-tag grade-pass">'+(en?'Fuel flow 0, mixture undefined':'燃油流量为 0，混合气不可定义')+'</span>';}
+  else if(lambda===null){status='<span class="grade-tag grade-pass">'+(en?'Insufficient data':'数据不足')+'</span>';}
   else{
-    if(lambda>1.1)status='<span class="grade-tag grade-pass">偏稀</span>';
-    else if(lambda<0.9)status='<span class="grade-tag grade-pass">偏浓</span>';
-    else status='<span class="grade-tag grade-excellent">混合气正常</span>';
-    afrTip='<div class="tip-box tip-info" style="margin-top:8px;">📊 空燃比 '+afr.toFixed(1)+':1（λ='+lambda.toFixed(3)+'），'+(lambda>1.1?'混合气偏稀，油耗低但动力下降、温度升高':(lambda<0.9?'混合气偏浓，动力强但油耗增加、排放升高':'混合气接近理论值，燃烧效率好'))+'。</div>';
+    if(lambda>1.1)status='<span class="grade-tag grade-pass">'+(en?'Lean':'偏稀')+'</span>';
+    else if(lambda<0.9)status='<span class="grade-tag grade-pass">'+(en?'Rich':'偏浓')+'</span>';
+    else status='<span class="grade-tag grade-excellent">'+(en?'Mixture normal':'混合气正常')+'</span>';
+    afrTip='<div class="tip-box tip-info" style="margin-top:8px;">📊 '+(en?'Air/fuel ratio ':'空燃比 ')+afr.toFixed(1)+':1（λ='+lambda.toFixed(3)+'），'+(lambda>1.1?(en?'mixture lean: lower fuel use but less power and higher temperature':'混合气偏稀，油耗低但动力下降、温度升高'):(lambda<0.9?(en?'mixture rich: more power but higher fuel use and emissions':'混合气偏浓，动力强但油耗增加、排放升高'):(en?'near stoichiometric, good combustion efficiency':'混合气接近理论值，燃烧效率好')))+'。</div>';
   }
-  if(afr===null){afrTip='<div class="tip-box tip-info" style="margin-top:8px;">'+(iv.pw===0?'喷油脉宽为 0，本次没有燃油喷射，空燃比与 λ 不可定义。':'燃油流量为 0，空燃比与 λ 不可定义，请检查流量或脉宽。')+'</div>';}
+  if(afr===null){afrTip='<div class="tip-box tip-info" style="margin-top:8px;">'+(iv.pw===0?(en?'Pulse 0, no fuel injection this time; AFR and λ undefined.':'喷油脉宽为 0，本次没有燃油喷射，空燃比与 λ 不可定义。'):(en?'Fuel flow 0; AFR and λ undefined — check flow or pulse.':'燃油流量为 0，空燃比与 λ 不可定义，请检查流量或脉宽。'))+'</div>';}
   var unitTxt=pu;
   const __g1='<div class="data-grid">'+
-    '<div class="data-card"><div class="num">'+perInj.toFixed(4)+'</div><div class="label">单次喷油量 (cc)</div></div>'+
-    '<div class="data-card"><div class="num">'+perInjMg.toFixed(2)+'</div><div class="label">单次喷油量 (mg)</div></div>'+
-    '<div class="data-card"><div class="num">'+actualFlow.toFixed(1)+'</div><div class="label">实际流量 (cc/min)</div></div>'+
-    '<div class="data-card"><div class="num">'+diffBar.toFixed(3)+'</div><div class="label">实际压差 (bar)</div></div>'+
+    '<div class="data-card"><div class="num">'+perInj.toFixed(4)+'</div><div class="label">'+(en?'Per-injection fuel (cc)':'单次喷油量 (cc)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+perInjMg.toFixed(2)+'</div><div class="label">'+(en?'Per-injection fuel (mg)':'单次喷油量 (mg)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+actualFlow.toFixed(1)+'</div><div class="label">'+(en?'Actual flow (cc/min)':'实际流量 (cc/min)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+diffBar.toFixed(3)+'</div><div class="label">'+(en?'Actual diff pressure (bar)':'实际压差 (bar)')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+fuelVolMin.toFixed(1)+'</div><div class="label">总燃油流量 (cc/min)</div></div>'+
-    '<div class="data-card"><div class="num">'+fuelLh.toFixed(2)+'</div><div class="label">燃油消耗 (L/h)</div></div>'+
-    '<div class="data-card"><div class="num">'+(afr===null?'—':afr.toFixed(1))+'</div><div class="label">空燃比 AFR</div></div>'+
-    '<div class="data-card"><div class="num">'+(lambda===null?'—':lambda.toFixed(3))+'</div><div class="label">λ 值</div></div>'+
+    '<div class="data-card"><div class="num">'+fuelVolMin.toFixed(1)+'</div><div class="label">'+(en?'Total fuel flow (cc/min)':'总燃油流量 (cc/min)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fuelLh.toFixed(2)+'</div><div class="label">'+(en?'Fuel consumption (L/h)':'燃油消耗 (L/h)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(afr===null?'—':afr.toFixed(1))+'</div><div class="label">'+(en?'Air/fuel ratio AFR':'空燃比 AFR')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(lambda===null?'—':lambda.toFixed(3))+'</div><div class="label">'+(en?'λ value':'λ 值')+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+airMassMin.toFixed(0)+'</div><div class="label">空气流量 (g/min)</div></div>'+
-    '<div class="data-card"><div class="num">'+fuelMassMin.toFixed(1)+'</div><div class="label">燃油流量 (g/min)</div></div>'+
-    '<div class="data-card" style="display:flex;flex-direction:column;justify-content:center;">'+status+'<div class="label" style="margin-top:6px;">混合气评估</div></div>'+
-    '<div class="data-card"><div class="num">'+avail.toFixed(1)+'</div><div class="label">可用脉宽 (ms)</div></div>'+
+    '<div class="data-card"><div class="num">'+airMassMin.toFixed(0)+'</div><div class="label">'+(en?'Air flow (g/min)':'空气流量 (g/min)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fuelMassMin.toFixed(1)+'</div><div class="label">'+(en?'Fuel flow (g/min)':'燃油流量 (g/min)')+'</div></div>'+
+    '<div class="data-card" style="display:flex;flex-direction:column;justify-content:center;">'+status+'<div class="label" style="margin-top:6px;">'+(en?'Mixture verdict':'混合气评估')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+avail.toFixed(1)+'</div><div class="label">'+(en?'Available pulse (ms)':'可用脉宽 (ms)')+'</div></div>'+
     '</div>'+
-    '<div class="tip-box tip-info" style="margin-top:8px;">压差口径：轨压、出口/歧管压力与额定测试压差均按 '+unitTxt+' 表压输入，内部统一换算为 bar 后计算实际压差；该近似假设出口压力在测试与运行中相同。</div>'+afrTip;
+    '<div class="tip-box tip-info" style="margin-top:8px;">'+(en?'Pressure basis: rail, outlet/manifold and rated test differential entered as gauge pressure in ':'压差口径：轨压、出口/歧管压力与额定测试压差均按 ')+unitTxt+(en?'; internally converted to bar for the actual diff; this approximation assumes outlet pressure is the same in test and operation.':' 表压输入，内部统一换算为 bar 后计算实际压差；该近似假设出口压力在测试与运行中相同。')+'</div>'+afrTip;
   res.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  lastResult='单次喷油: '+perInj.toFixed(4)+' cc ('+perInjMg.toFixed(2)+'mg)\n实际流量: '+actualFlow.toFixed(1)+' cc/min（压差 '+diffBar.toFixed(3)+' bar）\n总燃油: '+fuelVolMin.toFixed(1)+' cc/min ('+fuelLh.toFixed(2)+' L/h)\n'+(afr===null?'空燃比: 不可定义\n':'空燃比: '+afr.toFixed(1)+':1 (λ='+lambda.toFixed(3)+')\n')+'占空比: '+duty.toFixed(1)+'%';
+  lastResult=(en?'Per injection: ':'单次喷油: ')+perInj.toFixed(4)+' cc ('+perInjMg.toFixed(2)+'mg)\n'+(en?'Actual flow: ':'实际流量: ')+actualFlow.toFixed(1)+' cc/min ('+(en?'diff ':'压差 ')+diffBar.toFixed(3)+' bar)\n'+(en?'Total fuel: ':'总燃油: ')+fuelVolMin.toFixed(1)+' cc/min ('+fuelLh.toFixed(2)+' L/h)\n'+(afr===null?(en?'AFR: undefined\n':'空燃比: 不可定义\n'):(en?'AFR: ':'空燃比: ')+afr.toFixed(1)+':1 (λ='+lambda.toFixed(3)+')\n')+(en?'Duty: ':'占空比: ')+duty.toFixed(1)+'%';
   if(iv.valid) saveHistory();
 }
 function copyRes(){
@@ -325,21 +326,22 @@ function saveHistory(){
   }catch(e){}
 }
 function renderHistory(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
   var box=document.getElementById('historyBox');
   if(!box)return;
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
-    if(list.length===0){box.innerHTML='<div class="history-empty">暂无计算记录</div>';return;}
+    if(list.length===0){box.innerHTML='<div class="history-empty">'+(en?'No calculation records yet':'暂无计算记录')+'</div>';return;}
     var html='';
     list.forEach(function(h,i){
       var full=!!(h.inputs&&h.model==='fuel-injection-v2');
       html+='<div class="history-item" onclick="restoreHistory('+i+')">'+
-        '<div><div class="time">'+ToolBox.escHtml(h.time)+' · '+(full?'完整参数':'旧记录·仅部分')+'</div><div class="summary">'+h.rpm+'rpm / 脉宽'+h.pw+'ms / 轨压'+h.rail+'bar</div>'+
-        '<div class="detail">单次喷油 '+h.perInj+'cc / AFR '+h.afr+'</div></div>'+
-        '<span style="font-size:12px;color:var(--primary);">恢复</span></div>';
+        '<div><div class="time">'+ToolBox.escHtml(h.time)+' · '+(full?(en?'Full inputs':'完整参数'):(en?'Legacy record, partial only':'旧记录·仅部分'))+'</div><div class="summary">'+h.rpm+'rpm / '+(en?'pulse ':'脉宽')+h.pw+'ms / '+(en?'rail ':'轨压')+h.rail+'bar</div>'+
+        '<div class="detail">'+(en?'Per injection ':'单次喷油 ')+h.perInj+'cc / AFR '+h.afr+'</div></div>'+
+        '<span style="font-size:12px;color:var(--primary);">'+(en?'Restore':'恢复')+'</span></div>';
     });
     const __g3=html;box.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
+  }catch(e){box.innerHTML='<div class="history-empty">'+(en?'Failed to read records':'读取记录失败')+'</div>';}
 }
 function restoreHistory(idx){
   try{

@@ -230,8 +230,9 @@
   return __r;
 }
 function __tbInputGuardCore(_ids,_labels){
-  var __TPL='请填写「%s」后再计算。';
-  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var __gEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var __TPL=__gEn?'Please fill in "%s" before calculating.':'请填写「%s」后再计算。';
+  var __TPL2=__gEn?'<p style="color:var(--danger)">⚠ "%s" is the denominator in this calculation and cannot be 0.</p>':"<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
   var _vals=[],_firstBad=-1;
   var _REQ=['feed', 'fcr', 'discharge', 'codFactor', 'limit'];
   for(var _i=0;_i<_ids.length;_i++){
@@ -273,7 +274,7 @@ function __tbInputGuardCore(_ids,_labels){
   if(_nums.length>0){
     var _allZero=true;
     for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
-    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+    if(_allZero) return __gEn?'<p style="color:var(--danger)">⚠ Inputs cannot all be 0: at least one non-zero value is needed, otherwise the calculation is meaningless.</p>':"<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
   }
   for(var _k=0;_k<_ids.length;_k++){
     var _e2=document.getElementById(_ids[_k]);
@@ -285,7 +286,8 @@ function __tbInputGuardCore(_ids,_labels){
 
 let lastResult='';
 function calc(){
-    var __ig=__tbInputGuard(['feed', 'fcr', 'discharge', 'codFactor', 'limit'],["日均投饵量 (kg/天)", "饲料系数 FCR", "日均排水量 (m³/天)", "COD 产生系数 (kgCOD/kg饵)", "排放标准 (mg/L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+  var en=false;try{en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
+    var __ig=__tbInputGuard(['feed', 'fcr', 'discharge', 'codFactor', 'limit'],[en?"Average daily feed (kg/day)":"日均投饵量 (kg/天)", en?"Feed conversion ratio (FCR)":"饲料系数 FCR", en?"Average daily discharge (m³/day)":"日均排水量 (m³/天)", en?"COD generation coefficient (kgCOD/kg feed)":"COD 产生系数 (kgCOD/kg饵)", en?"Discharge standard (mg/L)":"排放标准 (mg/L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const feed=+document.getElementById('feed').value;
   const fcr=+document.getElementById('fcr').value;
   const discharge=+document.getElementById('discharge').value;
@@ -293,7 +295,7 @@ const feed=+document.getElementById('feed').value;
   const limit=+document.getElementById('limit').value;
   if([feed,fcr,discharge,factor,limit].some(isNaN)||feed<=0||fcr<=0||discharge<=0||factor<=0||limit<=0){
     lastResult='';
-    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">请检查输入：投饵量、FCR、排水量、COD 产生系数、排放标准均须 &gt;0；留空或为 0 时不计算。</p>';
+    document.getElementById('result').innerHTML='<p style="color:var(--danger,#B91C1C);">'+(en?'Please check inputs: feed, FCR, discharge, COD factor, discharge limit must all be >0; blank or 0 cannot be computed.':'请检查输入：投饵量、FCR、排水量、COD 产生系数、排放标准均须 &gt;0；留空或为 0 时不计算。')+'</p>';
     ToolBox.showToast(i18nText('toast.msg721'),'error');
     return;
   }
@@ -303,10 +305,18 @@ const feed=+document.getElementById('feed').value;
   const concMg=codLoad*1000/discharge; // mg/L
   const ratio=concMg/limit;
   let cls=ratio<=1?'success':ratio<=2?'warn':'error';
-  let txt=ratio<=1?'🟢 低于参考限值（估算，非合规判定）':ratio<=2?'🟡 接近/略超参考限值，建议复核监测':'🔴 显著高于参考限值，建议专业处理评估';
+  let txt=ratio<=1?(en?'🟢 Below reference limit (estimate, not compliance verdict)':'🟢 低于参考限值（估算，非合规判定）'):ratio<=2?(en?'🟡 Near/slightly above reference limit; verify monitoring':'🟡 接近/略超参考限值，建议复核监测'):(en?'🔴 Well above reference limit; professional treatment assessment recommended':'🔴 显著高于参考限值，建议专业处理评估');
   // 理论稀释水量（假设新增水 COD 为零、完全混合；非需处理原水量，不保证达标）
   const treatNeeded=ratio>1?(discharge*(ratio-1)):0;
-  lastResult=`养殖废水COD估算
+  lastResult=(en?`Wastewater COD estimate
+====================
+Feed: ${feed} kg/day  FCR: ${fcr}  Discharge: ${discharge} m³/day
+COD factor: ${factor} kg/kg
+COD load: ${codLoad.toFixed(2)} kg/day
+COD per unit yield: ${codPerKg.toFixed(2)} kg COD/kg fish (at FCR ${fcr})
+Estimated COD: ${concMg.toFixed(1)} mg/L
+Discharge limit: ${limit} mg/L
+${txt}`:`养殖废水COD估算
 ====================
 投饵量：${feed} kg/天  FCR：${fcr}  排水量：${discharge} m³/天
 COD产生系数：${factor} kg/kg
@@ -314,23 +324,23 @@ COD负荷：${codLoad.toFixed(2)} kg/天
 单位产量COD：${codPerKg.toFixed(2)} kg COD/kg 鱼（按 FCR ${fcr} 折算）
 估算COD浓度：${concMg.toFixed(1)} mg/L
 排放标准：${limit} mg/L
-${txt}`;
+${txt}`);
   const __g2=`
     <div class="tip-box tip-${cls}" style="text-align:center;">
       <div style="font-size:28px;font-weight:700;">${concMg.toFixed(1)} mg/L</div>
-      <div>估算COD浓度 · ${txt}</div>
+      <div>${en?'Estimated COD · ':'估算COD浓度 · '}${txt}</div>
     </div>
     <div class="stat-grid">
-      <div class="stat-card"><div class="val">${codLoad.toFixed(2)}</div><div class="lbl">COD负荷(kg/天)</div></div>
-      <div class="stat-card"><div class="val">${codPerKg.toFixed(2)}</div><div class="lbl">单位产量COD(kg/kg鱼)</div></div>
-      <div class="stat-card"><div class="val">${ratio.toFixed(2)}</div><div class="lbl">超标倍数</div></div>
-      <div class="stat-card"><div class="val">${limit}</div><div class="lbl">标准(mg/L)</div></div>
-      <div class="stat-card"><div class="val">${treatNeeded.toFixed(0)}</div><div class="lbl">理论稀释水量(m³)</div></div>
+      <div class="stat-card"><div class="val">${codLoad.toFixed(2)}</div><div class="lbl">${en?'COD load (kg/day)':'COD负荷(kg/天)'}</div></div>
+      <div class="stat-card"><div class="val">${codPerKg.toFixed(2)}</div><div class="lbl">${en?'COD per yield (kg/kg fish)':'单位产量COD(kg/kg鱼)'}</div></div>
+      <div class="stat-card"><div class="val">${ratio.toFixed(2)}</div><div class="lbl">${en?'Exceedance ratio':'超标倍数'}</div></div>
+      <div class="stat-card"><div class="val">${limit}</div><div class="lbl">${en?'Limit (mg/L)':'标准(mg/L)'}</div></div>
+      <div class="stat-card"><div class="val">${treatNeeded.toFixed(0)}</div><div class="lbl">${en?'Theoretical dilution water (m³)':'理论稀释水量(m³)'}</div></div>
     </div>
-    <div class="step-line">日投饵 ${feed}kg，COD产生系数 ${factor}，COD负荷 ${codLoad.toFixed(2)} kg/天；按 FCR ${fcr} 折合每公斤鱼 ${codPerKg.toFixed(2)} kg COD</div>
-    <div class="step-line">排水 ${discharge} m³/天，估算 COD <strong>${concMg.toFixed(1)} mg/L</strong></div>
-    <div class="step-line">标准 ${limit} mg/L，${ratio>1?`超标 ${ratio.toFixed(2)} 倍，建议复核监测与处理方案`:'低于参考限值（估算）'}</div>
-    ${ratio>1?`<div class="tip-box tip-warn">理论稀释水量约 ${treatNeeded.toFixed(0)} m³（假设新增水 COD 为零、完全混合；非需处理原水量，不保证达标）。实际处理须按当地规定与排水口监测确定。</div>`:''}`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    <div class="step-line">${en?'Daily feed ':'日投饵 '}${feed}${en?'kg, COD factor':'kg，COD产生系数 '}${factor}${en?', COD load':'，COD负荷 '}${codLoad.toFixed(2)} kg/${en?'day':'天'}${en?'; at FCR':'；按 FCR '}${fcr}${en?', per kg fish ':' 折合每公斤鱼 '}${codPerKg.toFixed(2)} kg COD</div>
+    <div class="step-line">${en?'Discharge ':'排水 '}${discharge} m³/${en?'day':'天'}${en?', estimated COD':'，估算 COD '}<strong>${concMg.toFixed(1)} mg/L</strong></div>
+    <div class="step-line">${en?'Limit ':'标准 '}${limit} mg/L，${ratio>1?(en?`exceeded ${ratio.toFixed(2)} times; verify monitoring and treatment plan`:`超标 ${ratio.toFixed(2)} 倍，建议复核监测与处理方案`):(en?'below reference limit (estimate)':'低于参考限值（估算）')}</div>
+    ${ratio>1?(en?`<div class="tip-box tip-warn">Theoretical dilution water about ${treatNeeded.toFixed(0)} m³ (assumes added water COD=0, fully mixed; not the raw water to be treated, compliance not guaranteed). Actual treatment must follow local rules and outlet monitoring.</div>`:`<div class="tip-box tip-warn">理论稀释水量约 ${treatNeeded.toFixed(0)} m³（假设新增水 COD 为零、完全混合；非需处理原水量，不保证达标）。实际处理须按当地规定与排水口监测确定。</div>`):''}`;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyResult(){if(!lastResult){ToolBox.showToast(i18nText('toast.msg607'),'warning');return;}ToolBox.copyText(lastResult);}
 calc();

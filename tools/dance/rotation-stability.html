@@ -290,41 +290,42 @@ function __rotClear(){
   ['dataGrid','rotation_stabilityTable','rotation_stabilityDiff','rotation_stabilityChart','rotation_stabilityHist'].forEach(function(id){var e=$(id);if(e)e.innerHTML='';});
 }
 function calc(){
+  var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
   var rr=String($('rotations').value==null?'':$('rotations').value).trim();
   var rt=String($('time').value==null?'':$('time').value).trim();
   var rh=String($('height').value==null?'':$('height').value).trim();
   var rot=Number(rr),t=Number(rt),h=Number(rh);
   var spin=$('spinType').value,lvl=Number($('level').value);
   var errs=[];
-  if(rr===''||!isFinite(rot)||rot<1||rot>50)errs.push('旋转圈数须为 1–50 的有限数');
-  if(rt===''||!isFinite(t)||t<0.5||t>60)errs.push('旋转时长须为 0.5–60 秒的有限数');
-  if(rh===''||!isFinite(h)||h<120||h>220)errs.push('身高须为 120–220 cm 的有限数');
-  if(!Number.isInteger(lvl)||lvl<0||lvl>3)errs.push('训练年限选项无效');
+  if(rr===''||!isFinite(rot)||rot<1||rot>50)errs.push(en?'Number of rotations must be a finite number from 1–50':'旋转圈数须为 1–50 的有限数');
+  if(rt===''||!isFinite(t)||t<0.5||t>60)errs.push(en?'Rotation duration must be a finite number of seconds from 0.5–60':'旋转时长须为 0.5–60 秒的有限数');
+  if(rh===''||!isFinite(h)||h<120||h>220)errs.push(en?'Height must be a finite number from 120–220 cm':'身高须为 120–220 cm 的有限数');
+  if(!Number.isInteger(lvl)||lvl<0||lvl>3)errs.push(en?'Invalid training-level option':'训练年限选项无效');
   var sf={spot:1.0,travel:0.85,chain:0.75,pirouette:1.1}[spin];
-  if(typeof sf!=='number')errs.push('旋转方式选项无效');
-  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join('；')+'。</p>';__rotClear();return;}
+  if(typeof sf!=='number')errs.push(en?'Invalid rotation type option':'旋转方式选项无效');
+  if(errs.length){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+errs.join(en?'; ':'；')+'。</p>';__rotClear();return;}
   var omega=2*Math.PI*rot/t,rpm=rot/t*60,radius=h/100*0.25,linearSpeed=omega*radius;
   var levelFactor=[0.5,0.7,0.85,1.0][lvl];
   var rawStab=Math.max(0,Math.min(100,100-(omega-5)*2.5));
   var stability=Math.max(0,Math.min(100,rawStab*levelFactor*sf));
   var dizzyRisk=Math.max(0,Math.min(100,100-stability+(omega>15?(omega-15)*3:0)));
-  var grade=stability>=85?'高（页面参考）':stability>=65?'中高（页面参考）':stability>=40?'中低（页面参考）':'低（页面参考）';
+  var grade=stability>=85?(en?'High (page ref.)':'高（页面参考）'):stability>=65?(en?'Medium-high (page ref.)':'中高（页面参考）'):stability>=40?(en?'Medium-low (page ref.)':'中低（页面参考）'):(en?'Low (page ref.)':'低（页面参考）');
   var gradeCls=stability>=85?'grade-excellent':stability>=65?'grade-good':stability>=40?'grade-pass':'grade-fail';
-  const __g2='<div class="data-card"><div class="num">'+omega.toFixed(2)+'</div><div class="label">角速度(rad/s)</div></div>'+
-    '<div class="data-card"><div class="num">'+rpm.toFixed(1)+'</div><div class="label">转速(RPM)</div></div>'+
-    '<div class="data-card"><div class="num">'+linearSpeed.toFixed(2)+'</div><div class="label">头部线速度(m/s)</div></div>'+
-    '<div class="data-card"><div class="num">'+stability.toFixed(0)+'</div><div class="label">稳定指数（自定义）</div></div>';$('dataGrid').innerHTML=__g2;
+  const __g2='<div class="data-card"><div class="num">'+omega.toFixed(2)+'</div><div class="label">'+(en?'Angular velocity (rad/s)':'角速度(rad/s)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+rpm.toFixed(1)+'</div><div class="label">'+(en?'Rotation speed (RPM)':'转速(RPM)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+linearSpeed.toFixed(2)+'</div><div class="label">'+(en?'Head linear speed (m/s)':'头部线速度(m/s)')+'</div></div>'+
+    '<div class="data-card"><div class="num">'+stability.toFixed(0)+'</div><div class="label">'+(en?'Stability index (custom)':'稳定指数（自定义）')+'</div></div>';$('dataGrid').innerHTML=__g2;
   var stabColor=stability>=65?'#065F46':stability>=40?'#92400E':'#B91C1C';
-  var html='<p>角速度：<strong>'+omega.toFixed(2)+' rad/s</strong>（'+rpm.toFixed(1)+' 转/分钟）</p>'+
-    '<p>头部线速度（几何近似）：约 <strong>'+linearSpeed.toFixed(2)+' m/s</strong>（半径按身高×0.25 = '+radius.toFixed(2)+' m；该半径不参与稳定指数）</p>'+
-    '<p>稳定指数：<strong>'+stability.toFixed(1)+'/100</strong> <span class="grade-tag '+gradeCls+'">'+grade+'</span></p>'+
+  var html='<p>'+(en?'Angular velocity: ':'角速度：')+'<strong>'+omega.toFixed(2)+' rad/s</strong>（'+rpm.toFixed(1)+(en?' rpm':' 转/分钟')+'）</p>'+
+    '<p>'+(en?'Head linear speed (geometric approx.): ':'头部线速度（几何近似）：')+(en?'about ':'约 ')+'<strong>'+linearSpeed.toFixed(2)+' m/s</strong>'+(en?' (radius = height×0.25 = ':'（半径按身高×0.25 = ')+radius.toFixed(2)+' m'+(en?'; this radius is not part of the stability index)':'；该半径不参与稳定指数）')+'</p>'+
+    '<p>'+(en?'Stability index: ':'稳定指数：')+'<strong>'+stability.toFixed(1)+'/100</strong> <span class="grade-tag '+gradeCls+'">'+grade+'</span></p>'+
     '<div class="stab-bar"><div class="stab-fill" style="width:'+stability+'%;background:'+stabColor+';">'+stability.toFixed(0)+'</div></div>'+
-    '<p>眩晕提示分：<strong style="color:'+(dizzyRisk>=60?'#B91C1C':dizzyRisk>=30?'#92400E':'#065F46')+'">'+dizzyRisk.toFixed(0)+'/100</strong>（页面启发式分数，不是发生眩晕的概率或医学风险）</p>'+
+    '<p>'+(en?'Dizziness alert score: ':'眩晕提示分：')+'<strong style="color:'+(dizzyRisk>=60?'#B91C1C':dizzyRisk>=30?'#92400E':'#065F46')+'">'+dizzyRisk.toFixed(0)+'/100</strong>'+(en?' (heuristic score on this page; not a probability of dizziness or a medical risk)':'（页面启发式分数，不是发生眩晕的概率或医学风险）')+'</p>'+
     '<div class="stab-bar"><div class="stab-fill" style="width:'+dizzyRisk+'%;background:#B91C1C;">'+dizzyRisk.toFixed(0)+'</div></div>';
-  if(dizzyRisk>=60){html+='<div class="tip-box tip-error"><strong>提示分偏高</strong>：可减少连续圈数、增加间歇；如出现头晕、恶心或失衡请立即停止并咨询专业人员。</div>';}
-  else if(dizzyRisk>=30){html+='<div class="tip-box tip-warn"><strong>提示分中等</strong>：注意旋转后稳定重心，避免立即反向或加速。</div>';}
-  else{html+='<div class="tip-box tip-success"><strong>提示分较低</strong>：仅表示本页自定义模型给出的分数较低，不代表医学上的安全结论。</div>';}
-  html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 稳定指数与眩晕提示分的系数、阈值均为页面自定义启发式，未做生物力学或临床验证；页面无质量分布、转动惯量输入，不构成力学分析。训练请以教师指导和身体感受为准。</p>';
+  if(dizzyRisk>=60){html+='<div class="tip-box tip-error"><strong>'+(en?'Alert score high':'提示分偏高')+'</strong>：'+(en?'Reduce consecutive rotations and add breaks; stop immediately and consult a professional if dizzy, nauseous or off-balance.':'可减少连续圈数、增加间歇；如出现头晕、恶心或失衡请立即停止并咨询专业人员。')+'</div>';}
+  else if(dizzyRisk>=30){html+='<div class="tip-box tip-warn"><strong>'+(en?'Alert score medium':'提示分中等')+'</strong>：'+(en?'Stabilize your center after spinning; avoid immediately reversing or speeding up.':'注意旋转后稳定重心，避免立即反向或加速。')+'</div>';}
+  else{html+='<div class="tip-box tip-success"><strong>'+(en?'Alert score low':'提示分较低')+'</strong>：'+(en?'Only means the score from this page’s custom model is low; not a medical safety verdict.':'仅表示本页自定义模型给出的分数较低，不代表医学上的安全结论。')+'</div>';}
+  html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">'+(en?'* Coefficients and thresholds for the stability index and dizziness score are custom heuristics on this page, not biomechanically or clinically validated; the page has no mass-distribution or moment-of-inertia input and is not a mechanics analysis. Follow the teacher’s guidance and your own body feedback when training.':'* 稳定指数与眩晕提示分的系数、阈值均为页面自定义启发式，未做生物力学或临床验证；页面无质量分布、转动惯量输入，不构成力学分析。训练请以教师指导和身体感受为准。')+'</p>';
   $('result').innerHTML=html;
 }
 function copyResult(){

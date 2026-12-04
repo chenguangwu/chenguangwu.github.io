@@ -256,6 +256,7 @@
 </div>
 <script>
 function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
   var proc=document.getElementById('procedure').value;
   var intensity=parseFloat(document.getElementById('intensity').value);
   var dateStr=document.getElementById('procDate').value;
@@ -276,6 +277,20 @@ function calc(){
     thread:{name:'线雕提拉',redness:3,swelling:3,crust:0,dryness:0,pihRisk:0,fullRecovery:14,sunblock:'SPF30+',care:'1周内不大笑夸张表情，避免侧睡，1月内不按摩'},
     meso:{name:'水光针/美塑',redness:2,swelling:1,crust:0,dryness:5,pihRisk:1,fullRecovery:7,sunblock:'SPF50+ 2周',care:'24h不沾水，3天清水洁面，密集保湿'}
   }[proc];
+  var procDB_EN={
+    laser_q:{name:'Q-switched / picosecond laser',sunblock:'SPF50+ PA++++ strict sunscreen',care:'Cold compress to soothe, moisturize/repair; avoid brightening products for 1 week'},
+    laser_co2:{name:'CO2 fractional laser',sunblock:'SPF50+ PA++++ for at least 3 months',care:'Intensive moisturizing; keep dry while crusting; repair barrier after crust sheds'},
+    laser_erbium:{name:'Er:YAG resurfacing',sunblock:'SPF50+ for at least 1 month',care:'Gentle cleanse, moisturize/repair, avoid friction'},
+    ipl:{name:'IPL photorejuvenation',sunblock:'SPF30+ daily sunscreen',care:'Keep dry 24 h, moisturize; avoid hot water within 1 week'},
+    rf:{name:'RF tightening',sunblock:'SPF30+',care:'Cold compress, moisturize; avoid hot sauna for 1 week'},
+    microneedle:{name:'Microneedling',sunblock:'SPF50+ 2 weeks',care:'Keep dry 24 h, water-only cleanse 48 h, barrier repair cream'},
+    peel_aha:{name:'AHA peel',sunblock:'SPF50+ at least 2 weeks',care:'Gentle moisturize, avoid peeling friction, stop acid products'},
+    peel_tca:{name:'TCA chemical peel',sunblock:'SPF50+ at least 3 months',care:'Keep dry before crusts; intensive moisturizing after crusts shed'},
+    botox:{name:'Botulinum injection',sunblock:'SPF30+',care:'Keep upright 4 h, do not rub 24 h, no sauna within 1 week'},
+    filler:{name:'HA filler',sunblock:'SPF30+',care:'Do not rub 24 h, ice 48 h, avoid strenuous exercise within 1 week'},
+    thread:{name:'Thread lift',sunblock:'SPF30+',care:'No big laughing/extreme expressions within 1 week, avoid side sleeping, no massage within 1 month'},
+    meso:{name:'Mesotherapy / skin booster',sunblock:'SPF50+ 2 weeks',care:'Keep dry 24 h, water-only cleanse 3 days, intensive moisturizing'}
+  }[proc]||{};
 
   // 应用强度修正
   var d={};
@@ -283,13 +298,13 @@ function calc(){
     if(typeof procDB[k]==='number') d[k]=procDB[k]*intensity;
     else d[k]=procDB[k];
   }
-  d.name=procDB.name;
-  d.sunblock=procDB.sunblock;
-  d.care=procDB.care;
+  d.name=en?(procDB_EN.name||procDB.name):procDB.name;
+  d.sunblock=en?(procDB_EN.sunblock||procDB.sunblock):procDB.sunblock;
+  d.care=en?(procDB_EN.care||procDB.care):procDB.care;
 
   // 光型PIH风险修正
   var pihMultiplier=[1.5,1.0,1.5][photo-1];
-  var pihRiskLevel=['低','中','高'][Math.min(2,Math.round(d.pihRisk*pihMultiplier-0.5))];
+  var pihRiskLevel=[en?'Low':'低',en?'Medium':'中',en?'High':'高'][Math.min(2,Math.round(d.pihRisk*pihMultiplier-0.5))];
 
   // 计算日期
   var baseDate = dateStr ? new Date(dateStr) : new Date();
@@ -299,7 +314,7 @@ function calc(){
     return r;
   }
   function fmt(date){
-    return (date.getMonth()+1)+'月'+date.getDate()+'日';
+    return en?(date.getMonth()+1)+'/'+date.getDate():(date.getMonth()+1)+'月'+date.getDate()+'日';
   }
 
   var redEnd=addDays(baseDate,d.redness);
@@ -310,46 +325,46 @@ function calc(){
 
   var html='<div style="text-align:center;margin-bottom:16px;">';
   html+='<div style="font-size:20px;font-weight:700;color:var(--primary);">'+d.name+'</div>';
-  html+='<div style="font-size:13px;color:var(--text-muted);">预计完全恢复：'+d.fullRecovery+'天 · PIH风险：'+pihRiskLevel+'</div>';
+  html+='<div style="font-size:13px;color:var(--text-muted);">'+(en?'Estimated full recovery: ':'预计完全恢复：')+d.fullRecovery+(en?' days · PIH risk: ':'天 · PIH风险：')+pihRiskLevel+'</div>';
   html+='</div>';
 
   // 时间线
-  html+='<div class="step-line"><strong>第 0 天（治疗当日）</strong> — '+fmt(baseDate)+'<br>'+d.care+'</div>';
+  html+='<div class="step-line"><strong>'+(en?'Day 0 (treatment day)':'第 0 天（治疗当日）')+'</strong> — '+fmt(baseDate)+'<br>'+d.care+'</div>';
 
   if(d.redness>0){
-    html+='<div class="step-line"><strong>红肿期</strong> — '+fmt(baseDate)+' 至 '+fmt(redEnd)+'（约'+Math.ceil(d.redness)+'天）<br>冷敷镇静，避免高温。红肿逐渐消退属正常反应。</div>';
+    html+='<div class="step-line"><strong>'+(en?'Redness phase':'红肿期')+'</strong> — '+fmt(baseDate)+(en?' to ':' 至 ')+fmt(redEnd)+(en?' (~':'（约')+Math.ceil(d.redness)+(en?' days)':'天）')+'<br>'+(en?'Cold compress, avoid heat. Gradual redness fading is normal.':'冷敷镇静，避免高温。红肿逐渐消退属正常反应。')+'</div>';
   }
   if(d.crust>0){
-    html+='<div class="step-line"><strong>结痂期</strong> — '+fmt(baseDate)+' 至 '+fmt(crustEnd)+'（约'+Math.ceil(d.crust)+'天）<br>⚠️ 结痂期间不沾水、不抓挠、不强行剥痂！让其自然脱落。</div>';
+    html+='<div class="step-line"><strong>'+(en?'Crusting phase':'结痂期')+'</strong> — '+fmt(baseDate)+(en?' to ':' 至 ')+fmt(crustEnd)+(en?' (~':'（约')+Math.ceil(d.crust)+(en?' days)':'天）')+'<br>'+(en?'⚠️ Keep dry, do not scratch or force crusts off; let them shed naturally.':'⚠️ 结痂期间不沾水、不抓挠、不强行剥痂！让其自然脱落。')+'</div>';
   }
   if(d.dryness>0){
-    html+='<div class="step-line"><strong>干燥脱屑期</strong> — '+fmt(addDays(baseDate,1))+' 至 '+fmt(dryEnd)+'（约'+Math.ceil(d.dryness)+'天）<br>密集保湿修复，使用含神经酰胺/透明质酸的修复产品。</div>';
+    html+='<div class="step-line"><strong>'+(en?'Dry/flaking phase':'干燥脱屑期')+'</strong> — '+fmt(addDays(baseDate,1))+(en?' to ':' 至 ')+fmt(dryEnd)+(en?' (~':'（约')+Math.ceil(d.dryness)+(en?' days)':'天）')+'<br>'+(en?'Intensive repair moisturizing; use ceramide/HA repair products.':'密集保湿修复，使用含神经酰胺/透明质酸的修复产品。')+'</div>';
   }
-  html+='<div class="step-line"><strong>完全恢复</strong> — '+fmt(fullEnd)+'（约'+d.fullRecovery+'天）<br>可恢复正常护肤 routine。继续防晒'+(d.pihRisk>=1.5?'至少3个月':'至少1个月')+'。</div>';
+  html+='<div class="step-line"><strong>'+(en?'Full recovery':'完全恢复')+'</strong> — '+fmt(fullEnd)+(en?' (~':'（约')+d.fullRecovery+(en?' days)':'天）')+'<br>'+(en?'Resume normal skincare routine. Keep sunscreen ':'可恢复正常护肤 routine。继续防晒')+(d.pihRisk>=1.5?(en?'for at least 3 months.':'至少3个月'):(en?'for at least 1 month.':'至少1个月'))+'</div>';
 
   // 护理指导卡片
   html+='<div class="data-grid" style="margin-top:16px;">';
-  html+='<div class="data-card"><div class="num">'+Math.ceil(d.redness)+'</div><div class="label">红肿(天)</div></div>';
-  html+='<div class="data-card"><div class="num">'+Math.ceil(d.crust)+'</div><div class="label">结痂(天)</div></div>';
-  html+='<div class="data-card"><div class="num">'+Math.ceil(d.dryness)+'</div><div class="label">干燥(天)</div></div>';
-  html+='<div class="data-card"><div class="num">'+d.fullRecovery+'</div><div class="label">完全恢复(天)</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.ceil(d.redness)+'</div><div class="label">'+(en?'Redness (days)':'红肿(天)')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.ceil(d.crust)+'</div><div class="label">'+(en?'Crusting (days)':'结痂(天)')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+Math.ceil(d.dryness)+'</div><div class="label">'+(en?'Dryness (days)':'干燥(天)')+'</div></div>';
+  html+='<div class="data-card"><div class="num">'+d.fullRecovery+'</div><div class="label">'+(en?'Full recovery (days)':'完全恢复(天)')+'</div></div>';
   html+='</div>';
 
   // 分阶段护理
-  html+='<div class="ref-card" style="margin-top:12px;"><h4>防晒要求</h4><p>'+d.sunblock+'</p></div>';
-  html+='<div class="ref-card"><h4>护理要点</h4><p>'+d.care+'</p></div>';
+  html+='<div class="ref-card" style="margin-top:12px;"><h4>'+(en?'Sunscreen requirement':'防晒要求')+'</h4><p>'+d.sunblock+'</p></div>';
+  html+='<div class="ref-card"><h4>'+(en?'Care points':'护理要点')+'</h4><p>'+d.care+'</p></div>';
 
   // 禁忌提醒
-  html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>术后禁忌：</strong><br>';
-  html+='• 严禁抓挠结痂，强行剥痂会导致色沉和瘢痕<br>';
-  html+='• 结痂期避免沾水和使用化妆品<br>';
-  html+='• 恢复期内禁用磨砂、酸类、美白类产品<br>';
-  html+='• 避免高温环境（桑拿、汗蒸、暴晒）<br>';
-  html+='• 避免剧烈运动（至少48-72小时）';
+  html+='<div class="tip-box tip-error" style="margin-top:8px;"><strong>'+(en?'Post-treatment contraindications:':'术后禁忌：')+'</strong><br>';
+  html+=(en?'• Never scratch crusts; forced peeling causes pigmentation and scars<br>':'• 严禁抓挠结痂，强行剥痂会导致色沉和瘢痕<br>');
+  html+=(en?'• Avoid water and cosmetics during crusting<br>':'• 结痂期避免沾水和使用化妆品<br>');
+  html+=(en?'• No scrubs, acids, or brightening products during recovery<br>':'• 恢复期内禁用磨砂、酸类、美白类产品<br>');
+  html+=(en?'• Avoid heat (sauna, steam room, sun exposure)<br>':'• 避免高温环境（桑拿、汗蒸、暴晒）<br>');
+  html+=(en?'• Avoid strenuous exercise (at least 48–72 h)':'• 避免剧烈运动（至少48-72小时）');
   html+='</div>';
 
   if(d.pihRisk*pihMultiplier>=1.5){
-    html+='<div class="tip-box tip-warn" style="margin-top:8px;">⚠️ 您的PIH（炎症后色素沉着）风险为<strong>'+pihRiskLevel+'</strong>。建议术后立即开始严格防晒，并使用含维C/烟酰胺的修复产品（结痂脱落后）预防色素沉着。</div>';
+    html+='<div class="tip-box tip-warn" style="margin-top:8px;">'+(en?'⚠️ Your PIH (post-inflammatory hyperpigmentation) risk is <strong>':'⚠️ 您的PIH（炎症后色素沉着）风险为<strong>')+pihRiskLevel+(en?'</strong>. Start strict sunscreen immediately post-op; use repair products with vit C/niacinamide (after crusts shed) to prevent pigmentation.':'</strong>。建议术后立即开始严格防晒，并使用含维C/烟酰胺的修复产品（结痂脱落后）预防色素沉着。')+'</div>';
   }
 
   const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
