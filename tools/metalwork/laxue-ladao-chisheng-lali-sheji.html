@@ -417,7 +417,12 @@ var e0=document.getElementById('v0'),e1=document.getElementById('v1');
   if(!isFinite(A)||!isFinite(B)||A<=0||B<=0){box.innerHTML='<div class="info-box" style="color:var(--danger)">单边余量与齿升量均须大于 0。</div>';return;}
   if(B>A){box.innerHTML='<div class="info-box" style="color:var(--danger)">齿升量不应大于单边余量：两者角色固定（余量在前、齿升在后），请检查是否填反。</div>';return;}
   var ratio=A/B;
-  var teeth=Math.ceil(ratio-1e-9); // 仅扣除浮点噪声（如 50.0000000001），真实超出整数的余量仍向上多取一齿
+  // 只吸附机器精度级别的浮点噪声：若比值与最近整数之差在 EPS×量级×8 内才视作整数；
+  // 真实的微小超出（如 2.0000000005）仍向上多取一齿，不能用固定 1e-9 把有效余量吃掉。
+  var __near=Math.round(ratio);
+  var __tol=Math.max(1,Math.abs(ratio))*Number.EPSILON*8;
+  if(Math.abs(ratio-__near)<=__tol) ratio=__near;
+  var teeth=Math.ceil(ratio);
   var residual=Math.min(B,Math.max(0,A-(teeth-1)*B)); // 前 teeth-1 齿各承担 B，末齿承担剩余量(mm)
   var items=[];
   items.push([teeth+" 齿", "所需拉刀齿数"]);
