@@ -845,7 +845,7 @@ const CASES = [
 },
 {
   slug: "food/syrup-brix-converter",
-  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var seg=h.slice(h.indexOf('function calculate()'));var ok=seg.indexOf(\"brixRaw === ''\")>=0&&seg.indexOf(\"baumeRaw === ''\")>=0&&seg.indexOf('maxBaume = 100 / 1.8')>=0&&seg.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='SYRSRC '+(ok?'OK':'BAD');"],
+  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/syrup-brix-converter.html','utf8');var seg=h.slice(h.indexOf('function calculate()'));var ok=seg.indexOf(\"brixRaw === ''\")>=0&&seg.indexOf(\"baumeRaw === ''\")>=0&&seg.indexOf('maxBaume = Math.round((100 / 1.8) * 10) / 10')>=0&&seg.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='SYRSRC '+(ok?'OK':'BAD');"],
   expect: ["SYRSRC OK"],
   ref: "第9批·源码锚：Brix/波美分支按空串与有限值校验并给出模型范围，移除 parseFloat(...)||0 静默回退与越界钳制；SG/RI 既有校验保留。"
 },
