@@ -231,7 +231,7 @@ function escH(s){var d=document.createElement('div');d.textContent=s==null?'':St
 function fmtQty(n){if(!isFinite(n))return '—';if(n===0)return '0';if(Math.abs(n)<0.01)return parseFloat(n.toPrecision(2)).toString();return parseFloat(n.toFixed(2)).toString();}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());var raw=document.getElementById('rows').value.replace(/\\r\\n/g,'\n').replace(/\\n/g,'\n');
-var lines=raw.split(/\r?\n/).map(function(x){return x.trim();}).filter(Boolean);
+var lines=raw.split(/\r?\n/).map(function(x,i){return {text:x.trim(),line:i+1};}).filter(function(x){return x.text;});
 var out=document.getElementById('result');
 var fRaw=document.getElementById('factor').value.trim();
 if(fRaw===''){out.innerHTML='<p>请填写缩放倍数后再计算。</p>';return;}
@@ -241,17 +241,18 @@ if(!lines.length){out.innerHTML='<p>请填写原料清单（每行「名称=数�
 var html='<div class="result-title">'+(en?'Scaled recipe (×':'缩放后配方（×')+f+(en?')':'）')+'</div><div style="font-size:13px;">';
 var any=false;
 for(var i=0;i<lines.length;i++){
-  var m=lines[i].match(/^(.+?)[=＝]\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?![\d.])\s*(.*)$/);
-  if(!m){html+='<p>第 '+(i+1)+' 行「'+escH(lines[i])+'」无法解析，请按 名称=数字（支持 1/2、1 1/2 或小数）单位 填写。</p>';continue;}
+  var item=lines[i], lineNo=item.line;
+  var m=item.text.match(/^(.+?)[=＝]\s*(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)(?![\d.])\s*(.*)$/);
+  if(!m){html+='<p>第 '+lineNo+' 行「'+escH(item.text)+'」无法解析，请按 名称=数字（支持 1/2、1 1/2 或小数）单位 填写。</p>';continue;}
   var q=m[2], unit=m[3], val=NaN;
-  if(/^\s*\//.test(unit)){html+='<p>第 '+(i+1)+' 行「'+escH(lines[i])+'」分数格式错误：多余的分数线被当成单位，请按 名称=1/2 单位 填写。</p>';continue;}
+  if(/^\s*\//.test(unit)){html+='<p>第 '+lineNo+' 行「'+escH(item.text)+'」分数格式错误：多余的分数线被当成单位，请按 名称=1/2 单位 填写。</p>';continue;}
   var mixed=q.match(/^(\d+)\s+(\d+)\/(\d+)$/), frac=q.match(/^(\d+)\/(\d+)$/);
-  if(mixed){var den=parseInt(mixed[3],10);if(den===0){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行分数分母为 0，无法计算。</p>';continue;}val=parseInt(mixed[1],10)+parseInt(mixed[2],10)/den;}
-  else if(frac){var den2=parseInt(frac[2],10);if(den2===0){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行分数分母为 0，无法计算。</p>';continue;}val=parseInt(frac[1],10)/den2;}
+  if(mixed){var den=parseInt(mixed[3],10);if(den===0){html+='<p style="color:#B91C1C;">⚠ 第 '+lineNo+' 行分数分母为 0，无法计算。</p>';continue;}val=parseInt(mixed[1],10)+parseInt(mixed[2],10)/den;}
+  else if(frac){var den2=parseInt(frac[2],10);if(den2===0){html+='<p style="color:#B91C1C;">⚠ 第 '+lineNo+' 行分数分母为 0，无法计算。</p>';continue;}val=parseInt(frac[1],10)/den2;}
   else val=parseFloat(q);
   any=true;
   var name=m[1];
-  if(!isFinite(val)){html+='<p style="color:#B91C1C;">⚠ 第 '+(i+1)+' 行数值无效，已跳过。</p>';continue;}
+  if(!isFinite(val)){html+='<p style="color:#B91C1C;">⚠ 第 '+lineNo+' 行数值无效，已跳过。</p>';continue;}
   var nv=(val*f);
   var disp=fmtQty(nv)+escH(unit);
   html+='<p style="margin:4px 0;"><b>'+escH(name)+'</b>：'+disp+'</p>';
