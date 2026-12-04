@@ -133,6 +133,13 @@ def _seo_clean_text(s):
 def _seo_skel(s):
     return re.sub(r'[^0-9a-zA-Z\u4e00-\u9fff]', '', s or '').lower()
 
+def _seo_split_clauses(src):
+    """按标点切分候选修饰；保护数字区间中的 en/em dash（如 0–360°），
+    避免标题在 0 处被截成半截范围。"""
+    src = re.sub(r'(\d)\s*[–—]\s*(\d)', '\\1\ue000\\2', src or '')
+    parts = re.split(r'[，。；：、！？,;|/—–\-（）()\[\]]', src)
+    return [p.replace('\ue000', '–') for p in parts]
+
 
 def _seo_ind_label(ind_label):
     """行业标签规整：去前缀英文（`IT 开发` -> `开发`）、去尾部「工具/在线」。"""
@@ -183,7 +190,7 @@ def _seo_modifier(name, intro, desc, ind_label):
     for src in (intro, desc):
         if not src:
             continue
-        for clause in re.split(r'[，。；：、！？,;|/—–\-（）()\[\]]', src):
+        for clause in _seo_split_clauses(src):
             clause = _seo_clean_text(clause)
             if name and _seo_skel(name) and _seo_skel(name) in _seo_skel(clause):
                 clause = _seo_clean_text(clause.replace(name, ''))
