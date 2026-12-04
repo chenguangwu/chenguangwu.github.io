@@ -479,11 +479,18 @@ function copyResult(){
   // 快照本次发起复制时的 Data URL：异步拒绝/回退前若改了 SVG 或尺寸清空了 lastDataURL，
   // 回退框仍要能复制发起请求时的那份文本，而不是空串或新结果。
   var snapshot=lastDataURL;
-  var okMsg=function(){ alert(__stpT('已复制 Base64 文本','Copied Base64 text')); };
+  var token=__genToken;
+  var okMsg=function(){ if(token!==__genToken) return; alert(__stpT('已复制 Base64 文本','Copied Base64 text')); };
   try{
     if(!navigator.clipboard||!navigator.clipboard.writeText) throw new Error('no clipboard');
-    navigator.clipboard.writeText(snapshot).then(okMsg).catch(function(){ __stpFallbackCopy(snapshot); });
-  }catch(e){ __stpFallbackCopy(snapshot); }
+    navigator.clipboard.writeText(snapshot).then(okMsg).catch(function(){
+      if(token!==__genToken||!lastDataURL) return;
+      __stpFallbackCopy(snapshot);
+    });
+  }catch(e){
+    if(token!==__genToken||!lastDataURL) return;
+    __stpFallbackCopy(snapshot);
+  }
 }
 function toggleToolTheme(){
   const cur = document.documentElement.getAttribute('data-theme');
