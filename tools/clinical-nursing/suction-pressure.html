@@ -305,7 +305,7 @@ var ranges = {
 var currentAge = 'adult';
 var __SUCTION_INPUT_UNIT = 'mmhg';
 
-function selectAge(age, btn){
+function selectAge(age, btn, skipCheck){
   if(!ranges[age]) age = ranges[currentAge] ? currentAge : 'adult';
   currentAge = age;
   document.querySelectorAll('.age-tab button').forEach(function(b){ b.classList.remove('active'); });
@@ -316,7 +316,7 @@ function selectAge(age, btn){
   var en=__emrEn();
   document.getElementById('rangeLabel').textContent = en ? (r.labelEn + ' reference range') : (r.label + '参考范围');
   document.getElementById('rangeDesc').textContent = en ? r.descEn : r.desc;
-  checkPressure();
+  if(!skipCheck) checkPressure();
 }
 
 function checkPressure(){
@@ -527,6 +527,8 @@ function __suction_pressureSnap(){
     }
     out.__tbState=currentAge;
     out.__tbUnit=__SUCTION_INPUT_UNIT;
+    // 保存未舍入的原始压力，回放时不按显示用的 0.1 精度重判
+    if(__EMR_S&&isFinite(__EMR_S.pRaw)) out.__tbPRaw=String(__EMR_S.pRaw);
     return out;
 }
 function __suction_pressureResText(){
@@ -572,14 +574,19 @@ function __suction_pressureRender(keys,rk,en){
                     });
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore'||k==='__tbUnit') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbUnit'||k==='__tbPRaw') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                selectAge();
+                // 先只刷新年龄档位文案，不按已舍入的 mmHg 字段重算；有原始压力时按原始 pRaw 复原判定
+                selectAge(currentAge,null,true);
+                if(rec.__tbPRaw!=null&&isFinite(parseFloat(rec.__tbPRaw))){
+                    __SUCTION_INPUT_UNIT=(rec.__tbUnit||__SUCTION_INPUT_UNIT);
+                    evaluate(parseFloat(rec.__tbPRaw));
+                }
             }catch(e2){}
             __suction_pressure_skip=false;
         });
@@ -630,6 +637,8 @@ function __suction_pressureExtras(){
 }
 function __suction_pressureExport(){
     if (typeof TBKit === 'undefined') return;
+    // 连续输入可能仍在 550ms 防抖窗口内，导出前先落盘最新快照，避免导出旧表
+    if(__suction_pressure_timer){clearTimeout(__suction_pressure_timer);__suction_pressure_timer=null;__suction_pressure_last=0;try{__suction_pressureExtras();}catch(e){}}
     try{
         var box=document.querySelector('#suction_pressureTable');
         if(!box||!box.querySelector('tr')){
