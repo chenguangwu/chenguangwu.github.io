@@ -748,6 +748,12 @@ const CASES = [
 },
 {
   slug: "food/analysis-menu",
+  inputs: {"menu": "坏行,abc,20"},
+  expect: ["以下 1 行已被拒绝", "坏行,abc,20 — 含非数字值"],
+  ref: "全无效菜单：旧实现只给通用录入提示，逐行收集的拒绝原因被丢弃；现全部行无效时仍列出原文与原因。与部分有效行用例互补。",
+},
+{
+  slug: "food/analysis-menu",
   inputs: {"menu": "红烧肉,18abc,48,60\n蒜蓉西兰花,6,22,95"},
   clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('已跳过 1 行无效数据')>=0&&h.indexOf('2,090.00')>=0&&h.indexOf('2,880.00')<0;document.getElementById('__tbProbe').textContent='MENUPARSE '+(ok?'OK':'BAD '+h.slice(0,120));"],
   expect: ["MENUPARSE OK"],
