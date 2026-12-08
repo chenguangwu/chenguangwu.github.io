@@ -612,9 +612,9 @@ const CASES = [
       "ct": "42"
     },
     "expect": [
-      "边缘厚度(mm)", "0.00"
+      "正镜边缘厚度为 -51.88 mm", "几何上不可行"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"power\":\"42\",\"diameter\":\"42\",\"ct\":\"42\"}，输出区含「.74 1.74 超高折 最薄树脂，超高度数首选 92.06」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "功率 42D、直径 42mm、中心厚 42mm：1.74 推荐档 sag≈93.88mm，边缘为负；旧实现 Math.max(0,ct-sag) 钳成 0.00 并继续推荐。现提示不可行、不输出推荐并清空比较表。"
   },
   {
     "slug": "optical/microscope-magnification",
@@ -1201,6 +1201,12 @@ const CASES = [
     clicks: ["var __cap=[];globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(){}},chart:{line:function(){}},history:{list:function(){return __cap;},last:function(){return null;},record:function(r){__cap.push(r);},mount:function(){}}};calc();document.getElementById('__tbProbe').textContent='RPCQTY '+((__cap.length===0)?'OK':'BAD cap='+__cap.length);"],
     expect: ["RPCQTY OK"],
     ref: "月销量 qty 留空：缺项不得记入历史；旧实现文本正则漏判，空状态被当成可记录结果。"
+  },
+  {
+    slug: "optical/lens-refractive-index",
+    inputs: { power: "6", diameter: "60", ct: "18" },
+    expect: ["基准 1.50 镜片的边缘厚度为 -3.60 mm（≤0），相对厚度百分比不可计算", "不可行（<0）", "—%"],
+    ref: "正镜 6D/60mm/ct18：1.50 基准边缘=18-21.60=-3.60，≤0 时相对厚度无定义；旧实现把负值钳成 0，仍显示 100% 并照常推荐。"
   },
   {
     slug: "optical/lens-refractive-index",
