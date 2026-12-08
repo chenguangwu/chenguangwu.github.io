@@ -27,7 +27,7 @@ window.INDUSTRY_INFO = {
   'automotive'           : { name: '汽车交通', icon: '🚗', hot: 598407 },
   'materials'            : { name: '材料科学', icon: '🧱', hot: 537662 },
   'general'              : { name: '通用工程', icon: '🛠️', hot: 520273 },
-  'optical'              : { name: '视光科学', icon: '👓', hot: 512044 },
+  'optical'              : { name: '视光科学', icon: '👓', hot: 512046 },
   'meteorology'          : { name: '气象天气', icon: '🌤️', hot: 497755 },
   'chemistry'            : { name: '化学', icon: '🧪', hot: 492855 },
   'realestate'           : { name: '房地产', icon: '🏘️', hot: 488600 },
