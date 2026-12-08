@@ -298,6 +298,10 @@ const CASES = [
 
   { slug: "beauty/analysis-cost-profit", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/beauty/analysis-cost-profit.html','utf8');var ok=h.indexOf('除以固定成本即得盈亏平衡客数')<0&&h.indexOf('固定成本 ÷ 单客边际贡献')>=0;document.getElementById('__tbProbe').textContent='BEFAQ '+(ok?'OK':'BAD');"], expect: ["BEFAQ OK"], ref: "复核失败：FAQ 把边际贡献与固定成本说反；统一为固定成本÷边际贡献，并注明边际贡献为正。" },
 
+  { slug: "beauty/analysis-cost-profit", inputs: {cus:"100",price:"100",mat:"50",labor:"3000",fixed:"2000"}, expect: ["营业利润：<strong style=\"color:var(--primary);\">0.00</strong> 元", "当前客数恰好达到盈亏平衡，营业利润为 0（按分取整比较）", "安全边际：<strong>0.00 人（0.00%）</strong>"], ref: "利润=5000-5000=0，旧实现按 profit>0 二分误判亏损；现按分取整为零判持平。" },
+  { slug: "beauty/analysis-cost-profit", inputs: {cus:"0",price:"100",mat:"50",labor:"10",fixed:"100"}, expect: ["安全边际：<strong>-2.20 人（不可计算（客数为 0））</strong>", "不可计算（营收为 0）"], ref: "客数为 0 时安全边际率分母为 0；旧实现写 0%，现标不可计算并保留 -2.20 人。" },
+  { slug: "beauty/analysis-cost-profit", inputs: {cus:"10",price:"50",mat:"50",labor:"0",fixed:"0"}, expect: ["单客边际贡献与固定成本均为 0：任意客数下营业利润均为 0"], ref: "cm=0 且固定成本=0 时任意客数利润均为 0，旧实现误称增加客数不能保本。" },
+
 {
   slug: "beauty/makeup-shade",
   clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/beauty/makeup-shade.html','utf8');var ok=h.indexOf('data-occasion=\"daily\" aria-pressed=\"true\"')>=0&&h.indexOf('data-occasion=\"work\" aria-pressed=\"false\"')>=0&&h.indexOf(\"b.setAttribute('aria-pressed',on?'true':'false')\")>=0;document.getElementById('__tbProbe').textContent='MAKEUPPRESS '+(ok?'OK':'BAD');"],
