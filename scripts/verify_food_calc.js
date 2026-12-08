@@ -34,6 +34,12 @@ const CASES = [
 },
 // food/beer-gravity-estimator 用例 2026-10-25 删除：原 inputs 键为模板串残留从未注入成功（锚 1.005 为历史巧合）；麦芽行为动态 id 且 stub 注入不可靠，OG 公式 kg→lb 缺陷已修复（×2.20462），待以 clicks 方式重建用例
 {
+  "slug": "food/beer-gravity-estimator",
+  "clicks": ["document.getElementById('water').value='5';calc();"],
+  "expect": ["超出该三次多项式已验证", "1.020–1.100"],
+  "ref": "5 L 水配默认麦芽使 OG 超出 ASBC 1.020–1.100 验证区间；须提示 °P 精度未知，默认 20 L 不命中。"
+},
+{
   "slug": "food/calc-concentration",
   "inputs": {
     "v1": "150",
