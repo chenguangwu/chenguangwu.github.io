@@ -349,10 +349,10 @@ const CASES = [
 {
   "slug": "library/stats-report",
   "clicks": [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/library/stats-report.html','utf8');var snapAll=h.indexOf('out[e.id]=v==null')>=0;var stable=h.indexOf('__tbResult')>=0;var reset=h.indexOf('__stats_reportResetAll')>=0;document.getElementById('__tbProbe').textContent=(snapAll&&stable&&reset)?'STATSOK OK':'STATSOK BAD:'+(snapAll?'':'snap')+(stable?'':'key')+(reset?'':'reset')"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/library/stats-report.html','utf8');var snapAll=h.indexOf('out[e.id]=v==null')>=0;var stable=h.indexOf('__tbResult')>=0;var reset=h.indexOf('__stats_reportResetAll')>=0;var legacy=h.indexOf('if(r==null) r=it.d')>=0&&h.indexOf(\"'结果'\")>=0&&h.indexOf('it.d.Result')>=0;document.getElementById('__tbProbe').textContent=(snapAll&&stable&&reset&&legacy)?'STATSOK OK':'STATSOK BAD:'+(snapAll?'':'snap')+(stable?'':'key')+(reset?'':'reset')+(legacy?'':'legacy')"
   ],
   "expect": ["STATSOK OK"],
-  "ref": "历史恢复回归：快照须保存空字段（旧实现跳过空串，恢复时可选馆藏沿用上一次输入）；结果键改用与语言无关的 __tbResult（旧用「结果/Result」随当前语言漂移，跨语言恢复丢结果）；恢复前 ResetAll 清空全部控件。桩内 history.mount 回调链不可驱动，故源码守卫；留空→填非零→回放的真机链路由无头浏览器探针覆盖（circCnt 清空、利用率不可计算）。"
+  "ref": "历史恢复回归：快照须保存空字段；结果键 __tbResult；恢复前 ResetAll；渲染兼容旧「结果/Result」键，旧记录结果列不再空白。桩内 history.mount 回调链不可驱动，故源码守卫；真机回放由无头浏览器探针覆盖。"
 },
 ];
 async function main() {
