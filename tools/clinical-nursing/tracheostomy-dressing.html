@@ -501,10 +501,26 @@ function __tracheostomy_dressingSnap(){
     if(p){ out.__planFirst=new Date(p.startTs).toLocaleString('zh-CN'); out.__planStartTs=p.startTs; out.__planLevel=p.level; out.__planInterval=p.interval+'h'; out.__planCount=p.items.length; out.__planJson=JSON.stringify(p.items); }
     return out;
 }
-function __tracheostomy_dressingResText(){
+function __tracheostomy_dressingResText(en){
     var p=window.__TRACHE_PLAN; if(!p||!p.items||!p.items.length) return '';
     function fmt(ts){ var d=new Date(ts); function q(x){return (x<10?'0':'')+x;} return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes()); }
-    return '分泌物 '+p.levelName+'；间隔 '+p.interval+'h；首次 '+fmt(p.startTs)+'；24h 计划：'+p.items.map(function(x){return fmt(x.t)+' '+x.label;}).join('；');
+    var lvName=(levels[p.level]?(en?levels[p.level].nameEn:levels[p.level].name):p.levelName)||'';
+    var plan=p.items.map(function(x,i){return fmt(x.t)+' '+(en?('Dressing '+(i+1)+(i===0?' (first)':'')):('第'+(i+1)+'次换药'+(i===0?'（首次）':'')));}).join(en?'; ':'；');
+    return en
+      ? ('Secretion '+lvName+'; interval '+p.interval+' h; first '+fmt(p.startTs)+'; 24 h plan: '+plan+'.')
+      : ('分泌物 '+lvName+'；间隔 '+p.interval+'h；首次 '+fmt(p.startTs)+'；24h 计划：'+plan+'。');
+}
+function __tracheostomy_planText(d,en){
+    if(!d||d.__planStartTs==null) return '';
+    function fmt(ts){ var x=new Date(ts); function q(v){return (v<10?'0':'')+v;} return x.getFullYear()+'-'+q(x.getMonth()+1)+'-'+q(x.getDate())+' '+q(x.getHours())+':'+q(x.getMinutes()); }
+    var lv=levels[d.__planLevel];
+    var lvName=lv?(en?lv.nameEn:lv.name):'';    var items=[];
+    try{ items=JSON.parse(d.__planJson||'[]'); }catch(e){ items=[]; }
+    if(!items.length && d.__planCount){ items=[]; for(var i=0;i<Number(d.__planCount);i++) items.push({t:d.__planStartTs+i*Number(d.__planInterval)*3600000}); }
+    var plan=items.map(function(x,i){return fmt(x.t)+' '+(en?('Dressing '+(i+1)+(i===0?' (first)':'')):('第'+(i+1)+'次换药'+(i===0?'（首次）':'')));}).join(en?'; ':'；');
+    return en
+      ? ('Secretion '+lvName+'; interval '+d.__planInterval+' h; first '+fmt(d.__planStartTs)+'; 24 h plan: '+plan+'.')
+      : ('分泌物 '+lvName+'；间隔 '+d.__planInterval+'h；首次 '+fmt(d.__planStartTs)+'；24h 计划：'+plan+'。');
 }
 function __tracheostomy_dressingScore(t){
     var s=String(t||'');
@@ -524,7 +540,11 @@ function __tracheostomy_dressingRender(keys,rk,en){
         var rows=arr.map(function(it){
             var row=[__tracheostomy_dressingTime(it.t)];
             for(var ci=0;ci<cols.length;ci++){var v=it.d[cols[ci]];row.push(v==null?'':v);}
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];
+            if(r==null) r=it.d['结果'];
+            if(r==null) r=it.d['Result'];
+            if(r==null) r=__tracheostomy_planText(it.d,en);
+            row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#tracheostomy_dressingTable',{head:head,rows:rows});
@@ -562,9 +582,9 @@ function __tracheostomy_dressingExtras(){
     var snap=__tracheostomy_dressingSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
-    var res=__tracheostomy_dressingResText();
-    if(!res) return;
     var en=TBKit.util.isEn();
+    var res=__tracheostomy_dressingResText(en);
+    if(!res) return;
     var rk=en?'Result':'结果';
     var now=Date.now();
     if(now-__tracheostomy_dressing_last<1000){
@@ -579,12 +599,12 @@ function __tracheostomy_dressingExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last[rk]!=null?last[rk]:(last['结果']!=null?last['结果']:last['Result']))===String(res)) return;
     }
     __tracheostomy_dressing_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
+    rec[rk]=res; rec['结果']=res; rec['Result']=res;
     TBKit.history.record(rec);
     __tracheostomy_dressingRender(keys,rk,en);
 }
