@@ -316,6 +316,10 @@ const CASES = [
     ref: "月龄留空：旧代码按 0 天输出新月 0% 照明；新增守卫后须提示。" },
 
 { "slug":"astronomy/convert-15", "inputs":{"val":"0","unit":"joule"}, "expect":["⚠ 能量必须大于 0 才能换算震级。"], "ref":"焦耳输入为 0 时 log10(E) 发散；新守卫应拒绝计算。默认 6 级→6.310e+13 J 不含该提示。" },
+  {"slug":"astronomy/solar-elevation","inputs":{"dateInput":"2024-06-21","timeInput":"12:00","latInput":"40","lonInput":"116"},
+    "clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');var en=h.indexOf('Solar elevation calculation')>=0&&h.indexOf('Polar day: the sun does not set all day')>=0&&h.indexOf('Polar night: the sun does not rise all day')>=0&&h.indexOf('function bearingDirEn')>=0;var zh=h.indexOf('太阳高度角计算结果')>=0&&h.indexOf('极昼，太阳全天不落')>=0&&h.indexOf('太阳方位角 A:')>=0;document.getElementById('__tbProbe').textContent='SOLE '+((en&&zh)?'OK':'BAD en='+en+' zh='+zh);"],
+    "expect":["SOLE OK"],
+    "ref":"本批卡：太阳高度复制报告须按当前语言生成（旧实现 copyResult 固定拼简体中文，英文态复制仍是中文）。真机行为（EN 复制无汉字、ZH 复制保留方位角 166.00°）由 puppeteer 覆盖；桩内做源码守卫，断言英文/中文两套模板与英文方位名分支同时存在，任一缺失即红。"},
 
   { slug: "astronomy/solar-elevation", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');document.getElementById('__tbProbe').textContent=(h.indexOf('输入的 UTC 偏移')>=0&&h.indexOf('太阳时=本地时间−估算时区')<0)?'SOLAR OK':'SOLAR BAD';"], expect: ["SOLAR OK"], ref: "复核失败：公式说明把手动时区写作估算时区；统一为输入的 UTC 偏移，经度估算仅作默认填充。" },
 

@@ -215,7 +215,9 @@
 </div>
 
 <script>
-var lastResult='';
+var lastResult='';var lastData=null;
+var MATVT_EN={steel:'Carbon steel',alloy:'Alloy steel',aluminum:'Aluminum alloy',castiron:'Cast iron'};
+function tbEn(){try{if(typeof isEnglishMode==='function'&&isEnglishMode())return true;}catch(e){}try{var l=(document.documentElement&&document.documentElement.lang)||'';if(/^en/i.test(l))return true;}catch(e2){}try{if(/[?&]lang=en/i.test(location.search))return true;}catch(e3){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e4){}return false;}
 var matData={
   steel:{alpha:12e-6,E:206e3,name:'碳钢'},
   alloy:{alpha:13e-6,E:210e3,name:'合金钢'},
@@ -235,7 +237,8 @@ function readInputs(){
 function fmt(v){if(v>=1e6)return (v/1e6).toFixed(2)+'M';if(v>=1e3)return (v/1e3).toFixed(2)+'k';if(v>=1)return v.toFixed(1);return v.toExponential(2);}
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（冷却速率>0, ΔT>0, C>0, β<0）</div>';lastResult='';return;}
+  var en=tbEn();
+  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">'+(en?'Enter valid parameters (cooling rate>0, ΔT>0, C>0, β<0).':'请输入有效参数（冷却速率>0, ΔT>0, C>0, β<0）')+'</div>';lastResult='';lastData=null;return;}
   var cool=iv.cool,dT=iv.dT,c=iv.c,beta=iv.beta,md=matData[iv.mat],cal=iv.cal;
   // 冷却速率影响系数: 基准1℃/s，速率越高热应变越大
   var kCr=1+0.3*Math.log10(cool+1);
@@ -249,28 +252,60 @@ function calc(){
   var thermalStress=md.alpha*dT*md.E; // MPa
   // 安全裕度: 与10^5循环比较
   var safetyMargin=Nf/1e5;
-  var advice;
-  if(Nf<1000){advice='按当前示例参数寿命极短，需改进冷却设计或核实选材';}
-  else if(Nf<1e4){advice='按当前示例参数寿命较短，注意监控裂纹';}
-  else if(Nf<1e5){advice='按当前示例参数寿命适中，定期检查';}
-  else{advice='按当前示例参数寿命较长；未经材料试验标定不得据此决策';}
-  var matName=md.name;
-  var calWarn=cal?'':'<div class="info-box" style="color:var(--danger);margin-bottom:8px;">⚠ C、β 尚未确认对应当前材料与试验条件：切换材料不会自动改变 C/β，本页寿命仅作相同参数下的示例比较，不得用于工程寿命决策。</div>';
+  var adviceZh,adviceEn;
+  if(Nf<1000){adviceZh='按当前示例参数寿命极短，需改进冷却设计或核实选材';adviceEn='With the current example parameters the life is extremely short; improve cooling design or verify the material';}
+  else if(Nf<1e4){adviceZh='按当前示例参数寿命较短，注意监控裂纹';adviceEn='With the current example parameters the life is short; monitor for cracking';}
+  else if(Nf<1e5){adviceZh='按当前示例参数寿命适中，定期检查';adviceEn='With the current example parameters the life is moderate; inspect periodically';}
+  else{adviceZh='按当前示例参数寿命较长；未经材料试验标定不得据此决策';adviceEn='With the current example parameters the life is long; do not base decisions on this without material-test calibration';}
+  var advice=en?adviceEn:adviceZh;
+  var matName=en?(MATVT_EN[iv.mat]||iv.mat):md.name;
+  var calWarn=cal?'':'<div class="info-box" style="color:var(--danger);margin-bottom:8px;">'+(en?'⚠ C and β have not been confirmed for this material and test condition: switching material does not change C/β, so the life shown is only an example comparison under identical parameters and must not be used for engineering life decisions.':'⚠ C、β 尚未确认对应当前材料与试验条件：切换材料不会自动改变 C/β，本页寿命仅作相同参数下的示例比较，不得用于工程寿命决策。')+'</div>';
+  var L=en?{nf:'Thermal fatigue life Nf (cycles)',dteq:'Equivalent temperature amplitude (℃)',eps:'Thermal strain amplitude (×10⁻³)',ts:'Thermal stress estimate (MPa)',kcr:'Cooling-rate coefficient',sm:'Safety margin (×10⁵)',alpha:'Linear expansion coefficient (×10⁻⁶/℃)',ev:'Assessment (example)'}:{nf:'热疲劳寿命 Nf (循环)',dteq:'等效温度幅值 (℃)',eps:'热应变幅值 (×10⁻³)',ts:'热应力估算 (MPa)',kcr:'冷却速率系数',sm:'安全裕度(×10⁵)',alpha:'线膨胀系数 (×10⁻⁶/℃)',ev:'评估（示例）'};
   const __g2=calWarn+'<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(Nf)+'</div><div class="label">热疲劳寿命 Nf (循环)</div></div>'+
-    '<div class="data-card"><div class="num">'+dTeq.toFixed(1)+'</div><div class="label">等效温度幅值 (℃)</div></div>'+
-    '<div class="data-card"><div class="num">'+(epsT*1e3).toFixed(3)+'</div><div class="label">热应变幅值 (×10⁻³)</div></div>'+
-    '<div class="data-card"><div class="num">'+thermalStress.toFixed(0)+'</div><div class="label">热应力估算 (MPa)</div></div>'+
+    '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(Nf)+'</div><div class="label">'+L.nf+'</div></div>'+
+    '<div class="data-card"><div class="num">'+dTeq.toFixed(1)+'</div><div class="label">'+L.dteq+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(epsT*1e3).toFixed(3)+'</div><div class="label">'+L.eps+'</div></div>'+
+    '<div class="data-card"><div class="num">'+thermalStress.toFixed(0)+'</div><div class="label">'+L.ts+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+kCr.toFixed(3)+'</div><div class="label">冷却速率系数</div></div>'+
-    '<div class="data-card"><div class="num">'+safetyMargin.toFixed(2)+'</div><div class="label">安全裕度(×10⁵)</div></div>'+
-    '<div class="data-card"><div class="num">'+(md.alpha*1e6).toFixed(1)+'</div><div class="label">线膨胀系数 (×10⁻⁶/℃)</div></div>'+
-    '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">评估（示例）</div></div>'+
+    '<div class="data-card"><div class="num">'+kCr.toFixed(3)+'</div><div class="label">'+L.kcr+'</div></div>'+
+    '<div class="data-card"><div class="num">'+safetyMargin.toFixed(2)+'</div><div class="label">'+L.sm+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(md.alpha*1e6).toFixed(1)+'</div><div class="label">'+L.alpha+'</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">'+L.ev+'</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='快冷材料热疲劳计算\n材料:'+matName+'\nC/β来源: '+(cal?'用户确认对应当前材料':'未确认（仅示例比较）')+'\n冷却速率='+cool+'℃/s, ΔT='+dT+'℃\n等效温度幅值='+dTeq.toFixed(1)+'℃\n热应变幅值='+(epsT*1e3).toFixed(3)+'×10⁻³\n热应力估算='+thermalStress.toFixed(0)+'MPa\n冷却速率系数='+kCr.toFixed(3)+'\n热疲劳寿命Nf='+fmt(Nf)+'循环\n安全裕度='+safetyMargin.toFixed(2)+'\n'+advice;
+  lastData={cool:cool,dT:dT,matKey:iv.mat,matName:matName,cal:cal,calEn:cal?'user-confirmed for current material':'not confirmed (example comparison only)',calZh:cal?'用户确认对应当前材料':'未确认（仅示例比较）',dTeq:dTeq,epsT:epsT,thermalStress:thermalStress,kCr:kCr,Nf:Nf,safetyMargin:safetyMargin,adviceZh:adviceZh,adviceEn:adviceEn};
+  lastResult=buildReport(en);
 }
-function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
+function buildReport(en){
+  var d=lastData;if(!d)return '';
+  if(typeof en!=='boolean')en=tbEn();
+  var adv=en?d.adviceEn:d.adviceZh,cal=en?d.calEn:d.calZh;
+  if(en){
+    return ['Fast-cooling thermal fatigue calculation',
+      'Material: '+d.matName,
+      'C/β source: '+cal,
+      'Cooling rate='+d.cool+' ℃/s, ΔT='+d.dT+' ℃',
+      'Equivalent temperature amplitude='+d.dTeq.toFixed(1)+' ℃',
+      'Thermal strain amplitude='+(d.epsT*1e3).toFixed(3)+' ×10⁻³',
+      'Thermal stress estimate='+d.thermalStress.toFixed(0)+' MPa',
+      'Cooling-rate coefficient='+d.kCr.toFixed(3),
+      'Thermal fatigue life Nf='+fmt(d.Nf)+' cycles',
+      'Safety margin='+d.safetyMargin.toFixed(2)+' ×10⁵ cycles',
+      'Assessment: '+adv].join('\n');
+  }
+  return ['快冷材料热疲劳计算',
+    '材料:'+d.matName,
+    'C/β来源: '+cal,
+    '冷却速率='+d.cool+'℃/s, ΔT='+d.dT+'℃',
+    '等效温度幅值='+d.dTeq.toFixed(1)+'℃',
+    '热应变幅值='+(d.epsT*1e3).toFixed(3)+'×10⁻³',
+    '热应力估算='+d.thermalStress.toFixed(0)+'MPa',
+    '冷却速率系数='+d.kCr.toFixed(3),
+    '热疲劳寿命Nf='+fmt(d.Nf)+'循环',
+    '安全裕度='+d.safetyMargin.toFixed(2),
+    '评估: '+adv].join('\n');
+}
+function copyRes(){if(!lastData){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(buildReport());}
 function resetAll(){
   document.getElementById('vCool').value=10;document.getElementById('vDT').value=300;
   document.getElementById('vMat').value='steel';document.getElementById('vC').value=100000;
@@ -284,6 +319,7 @@ function renderHistory(){var b=document.getElementById('historyBox');if(!b)retur
 function restoreHistory(i){try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=l[i];if(!h)return;document.getElementById('vCool').value=h.cool;document.getElementById('vDT').value=h.dT;document.getElementById('vMat').value=h.mat;document.getElementById('vC').value=h.c;document.getElementById('vBeta').value=h.beta;if(document.getElementById('vCal')&&typeof h.cal==='boolean')document.getElementById('vCal').checked=h.cal;calc();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();});
+if(window.addEventListener){window.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});}
 calc();
 
 var __lifespan_25_last=0,__lifespan_25_skip=false;

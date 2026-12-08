@@ -208,7 +208,9 @@
 </div>
 
 <script>
-var lastResult='';
+var lastResult='';var lastData=null;
+var MATCR_EN={crmo:'Cr-Mo steel',austenitic:'Austenitic stainless steel',nickel:'Nickel-base alloy',carbon:'Carbon steel'};
+function tbEn(){try{if(typeof isEnglishMode==='function'&&isEnglishMode())return true;}catch(e){}try{var l=(document.documentElement&&document.documentElement.lang)||'';if(/^en/i.test(l))return true;}catch(e2){}try{if(/[?&]lang=en/i.test(location.search))return true;}catch(e3){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e4){}return false;}
 var matData={
   crmo:{name:'Cr-Mo钢',tmelt:1510,typicalC:20,A:30000},
   austenitic:{name:'奥氏体不锈钢',tmelt:1450,typicalC:18,A:35000},
@@ -228,10 +230,11 @@ function readInputs(){
 function fmt(v){if(v>=1e6)return (v/1e6).toFixed(2)+'M';if(v>=1e3)return (v/1e3).toFixed(2)+'k';if(v>=1)return v.toFixed(1);return v.toExponential(3);}
 function calc(){
   var iv=readInputs();
-  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（温度>0, 应力>0, C>0, A>0）</div>';lastResult='';return;}
+  var en=tbEn();
+  if(!iv.valid){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">'+(en?'Enter valid parameters (temperature>0, stress>0, C>0, A>0).':'请输入有效参数（温度>0, 应力>0, C>0, A>0）')+'</div>';lastResult='';lastData=null;return;}
   var temp=iv.temp,stress=iv.stress,c=iv.c,a=iv.a,md=matData[iv.mat];
   var k=num('vK');
-  if(!(k>0)){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">应力敏感系数 k 须大于 0，并应由材料持久强度试验拟合得到。</div>';lastResult='';return;}
+  if(!(k>0)){document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">'+(en?'Stress sensitivity k must be greater than 0 and should be fitted from the material rupture-strength tests.':'应力敏感系数 k 须大于 0，并应由材料持久强度试验拟合得到。')+'</div>';lastResult='';lastData=null;return;}
   var TK=temp+273.15; // 开尔文
   // Larson-Miller参数: LMP = A - B*ln(stress), 简化模型
   // LMP = A - k * log(stress)
@@ -249,28 +252,56 @@ function calc(){
   // tmelt 为摄氏度，先转绝对温度再取 0.4 倍，最后转回摄氏度
   var creepThreshold=(md.tmelt+273.15)*0.4-273.15;
   var inCreepRegime=temp>creepThreshold;
-  var advice;
-  if(!inCreepRegime){advice='温度低于本页 0.4Tm 门槛估算值，蠕变贡献预计较小；仍须按材料持久强度数据确认';}
-  else if(tRupture<100){advice='蠕变寿命极短，需降低温度或应力';}
-  else if(tRupture<1e4){advice='蠕变寿命有限，需定期监测变形';}
-  else if(tRupture<1e5){advice='蠕变寿命适中，按设计寿命使用';}
-  else{advice='示例模型外推寿命较长，不构成长期使用安全保证';}
-  var matName=md.name;
+  var adviceZh,adviceEn;
+  if(!inCreepRegime){adviceZh='温度低于本页 0.4Tm 门槛估算值，蠕变贡献预计较小；仍须按材料持久强度数据确认';adviceEn='Temperature is below this page’s 0.4Tm threshold estimate, so creep is expected to be minor; confirm against the material rupture-strength data';}
+  else if(tRupture<100){adviceZh='蠕变寿命极短，需降低温度或应力';adviceEn='Creep life is extremely short; reduce temperature or stress';}
+  else if(tRupture<1e4){adviceZh='蠕变寿命有限，需定期监测变形';adviceEn='Creep life is limited; monitor deformation periodically';}
+  else if(tRupture<1e5){adviceZh='蠕变寿命适中，按设计寿命使用';adviceEn='Creep life is moderate; use within the design life';}
+  else{adviceZh='示例模型外推寿命较长，不构成长期使用安全保证';adviceEn='The example model extrapolates a long life; this is not a guarantee of long-term safe service';}
+  var advice=en?adviceEn:adviceZh;
+  var matName=en?(MATCR_EN[iv.mat]||iv.mat):md.name;
+  var L=en?{th:'Creep rupture life (h)',ty:'Creep rupture life (years)',lmp:'Larson-Miller parameter',rate:'Steady creep rate (×10⁻⁶/h)',strain:'Rupture strain (%)',tk:'Absolute temperature (K)',ct:'Creep threshold temperature (℃)',ev:'Assessment'}:{th:'蠕变断裂寿命 (h)',ty:'蠕变断裂寿命 (年)',lmp:'Larson-Miller参数',rate:'稳态蠕变速率 (×10⁻⁶/h)',strain:'断裂应变 (%)',tk:'绝对温度 (K)',ct:'蠕变门槛温度 (℃)',ev:'评估'};
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(tRupture)+'</div><div class="label">蠕变断裂寿命 (h)</div></div>'+
-    '<div class="data-card"><div class="num">'+(tRupture/8760).toFixed(2)+'</div><div class="label">蠕变断裂寿命 (年)</div></div>'+
-    '<div class="data-card"><div class="num">'+LMP.toFixed(0)+'</div><div class="label">Larson-Miller参数</div></div>'+
-    '<div class="data-card"><div class="num">'+(epsDot*1e6).toFixed(3)+'</div><div class="label">稳态蠕变速率 (×10⁻⁶/h)</div></div>'+
+    '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(tRupture)+'</div><div class="label">'+L.th+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(tRupture/8760).toFixed(2)+'</div><div class="label">'+L.ty+'</div></div>'+
+    '<div class="data-card"><div class="num">'+LMP.toFixed(0)+'</div><div class="label">'+L.lmp+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(epsDot*1e6).toFixed(3)+'</div><div class="label">'+L.rate+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    '<div class="data-card"><div class="num">'+(strainAtRupture*100).toFixed(3)+'</div><div class="label">断裂应变 (%)</div></div>'+
-    '<div class="data-card"><div class="num">'+TK.toFixed(1)+'</div><div class="label">绝对温度 (K)</div></div>'+
-    '<div class="data-card"><div class="num">'+creepThreshold.toFixed(0)+'</div><div class="label">蠕变门槛温度 (℃)</div></div>'+
-    '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">评估</div></div>'+
+    '<div class="data-card"><div class="num">'+(strainAtRupture*100).toFixed(3)+'</div><div class="label">'+L.strain+'</div></div>'+
+    '<div class="data-card"><div class="num">'+TK.toFixed(1)+'</div><div class="label">'+L.tk+'</div></div>'+
+    '<div class="data-card"><div class="num">'+creepThreshold.toFixed(0)+'</div><div class="label">'+L.ct+'</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">'+L.ev+'</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='高温蠕变寿命计算\n材料:'+matName+'\n温度='+temp+'℃ ('+TK.toFixed(1)+'K), 应力='+stress+'MPa\nLarson-Miller参数='+LMP.toFixed(0)+'\n蠕变断裂寿命='+fmt(tRupture)+'h ('+(tRupture/8760).toFixed(2)+'年)\n稳态蠕变速率='+(epsDot*1e6).toFixed(3)+'×10⁻⁶/h\n断裂应变='+(strainAtRupture*100).toFixed(3)+'%\n蠕变门槛温度='+creepThreshold.toFixed(0)+'℃\n'+advice;
+  lastData={temp:temp,TK:TK,stress:stress,matKey:iv.mat,matName:matName,LMP:LMP,tRupture:tRupture,epsDot:epsDot,strainAtRupture:strainAtRupture,creepThreshold:creepThreshold,inCreepRegime:inCreepRegime,adviceZh:adviceZh,adviceEn:adviceEn};
+  lastResult=buildReport(en);
 }
-function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
+function buildReport(en){
+  var d=lastData;if(!d)return '';
+  if(typeof en!=='boolean')en=tbEn();
+  var adv=en?d.adviceEn:d.adviceZh;
+  if(en){
+    return ['High-temperature creep life calculation',
+      'Material: '+d.matName,
+      'Temperature='+d.temp+' ℃ ('+d.TK.toFixed(1)+' K), stress='+d.stress+' MPa',
+      'Larson-Miller parameter='+d.LMP.toFixed(0),
+      'Creep rupture life='+fmt(d.tRupture)+' h ('+(d.tRupture/8760).toFixed(2)+' years)',
+      'Steady creep rate='+(d.epsDot*1e6).toFixed(3)+' ×10⁻⁶/h',
+      'Rupture strain='+(d.strainAtRupture*100).toFixed(3)+' %',
+      'Creep threshold temperature='+d.creepThreshold.toFixed(0)+' ℃',
+      'Assessment: '+adv].join('\n');
+  }
+  return ['高温蠕变寿命计算',
+    '材料:'+d.matName,
+    '温度='+d.temp+'℃ ('+d.TK.toFixed(1)+'K), 应力='+d.stress+'MPa',
+    'Larson-Miller参数='+d.LMP.toFixed(0),
+    '蠕变断裂寿命='+fmt(d.tRupture)+'h ('+(d.tRupture/8760).toFixed(2)+'年)',
+    '稳态蠕变速率='+(d.epsDot*1e6).toFixed(3)+'×10⁻⁶/h',
+    '断裂应变='+(d.strainAtRupture*100).toFixed(3)+'%',
+    '蠕变门槛温度='+d.creepThreshold.toFixed(0)+'℃',
+    '评估: '+adv].join('\n');
+}
+function copyRes(){if(!lastData){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(buildReport());}
 function resetAll(){
   document.getElementById('vTemp').value=550;document.getElementById('vStress').value=100;
   document.getElementById('vMat').value='crmo';document.getElementById('vC').value=20;
@@ -284,6 +315,7 @@ function renderHistory(){var b=document.getElementById('historyBox');if(!b)retur
 function restoreHistory(i){try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=l[i];if(!h)return;document.getElementById('vTemp').value=h.temp;document.getElementById('vStress').value=h.stress;document.getElementById('vMat').value=h.mat;document.getElementById('vC').value=h.c;document.getElementById('vA').value=h.a;document.getElementById('vK').value=(h.k==null?'':h.k);if(h.k==null)ToolBox.showToast('旧记录未保存应力敏感系数 k，已清空，请补充后重算','warning');calc();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();});
+if(window.addEventListener){window.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});}
 calc();
 
 var __lifespan_26_last=0,__lifespan_26_skip=false;

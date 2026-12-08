@@ -201,7 +201,10 @@
 </div>
 
 <script>
-var lastResult='';
+var lastResult='';var lastData=null;
+function tbEn(){try{if(typeof isEnglishMode==='function'&&isEnglishMode())return true;}catch(e){}try{var l=(document.documentElement&&document.documentElement.lang)||'';if(/^en/i.test(l))return true;}catch(e2){}try{if(/[?&]lang=en/i.test(location.search))return true;}catch(e3){}try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())return true;}catch(e4){}return false;}
+var TB_MAT_EN={steel:'Steel',aluminum:'Aluminum',castiron:'Cast iron',titanium:'Titanium'};
+var TB_MAT_ZH={steel:'钢',aluminum:'铝合金',castiron:'铸铁',titanium:'钛合金'};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function setInvalid(el,inv){if(!el)return;if(inv){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function readInputs(){
@@ -219,9 +222,10 @@ function readInputs(){
 function fmt(v){if(v>=1e9)return (v/1e9).toFixed(2)+'G';if(v>=1e6)return (v/1e6).toFixed(2)+'M';if(v>=1e3)return (v/1e3).toFixed(2)+'k';if(v>=1)return v.toFixed(1);return v.toExponential(3);}
 function calc(){
   var iv=readInputs();
+  var en=tbEn();
   if(!iv.valid){
-    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">请输入有效参数（σa>0, 0≤σm<σb, σb>0, σf\'>0, b<0）</div>';
-    lastResult='';return;
+    document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--danger);">'+(en?'Enter valid parameters (σa>0, 0≤σm<σb, σb>0, σf\'>0, b<0).':'请输入有效参数（σa>0, 0≤σm<σb, σb>0, σf\'>0, b<0）')+'</div>';
+    lastResult='';lastData=null;return;
   }
   var sa=iv.sa,sm=iv.sm,sb=iv.sb,sf=iv.sf,b=iv.b,sy=iv.sy;
   // Goodman修正等效应力幅
@@ -241,26 +245,61 @@ function calc(){
   var goodmanRatio=sa/fatigueLimit+sm/sb;
   var safetyFactor=1/goodmanRatio;
   // 评估
-  var advice;
-  if(saEq>sf){advice='等效应力幅超过疲劳强度系数，寿命极短';}
-  else if(saEq>fatigueLimit){advice='等效应力幅超过疲劳极限，属有限寿命设计';}
-  else{advice='等效应力幅低于默认 0.5σb 经验参考；这只是示例筛选，不能断言无限寿命，仍须按实测 S-N 曲线与修正因素评估';}
-  var matName=document.getElementById('vMat').selectedOptions[0].text;
+  var adviceZh,adviceEn;
+  if(saEq>sf){adviceZh='等效应力幅超过疲劳强度系数，寿命极短';adviceEn='Equivalent stress amplitude exceeds the fatigue strength coefficient; service life is extremely short';}
+  else if(saEq>fatigueLimit){adviceZh='等效应力幅超过疲劳极限，属有限寿命设计';adviceEn='Equivalent stress amplitude exceeds the fatigue limit; this is a finite-life design';}
+  else{adviceZh='等效应力幅低于默认 0.5σb 经验参考；这只是示例筛选，不能断言无限寿命，仍须按实测 S-N 曲线与修正因素评估';adviceEn='Equivalent stress amplitude is below the default 0.5σb reference; this is only an example screen and cannot prove infinite life — evaluate against measured S-N data and correction factors';}
+  var advice=en?adviceEn:adviceZh;
+  var matKey=document.getElementById('vMat').value;
+  var matName=en?(TB_MAT_EN[matKey]||matKey):(TB_MAT_ZH[matKey]||matKey);
+  var L=en?{nf:'Fatigue life Nf (cycles)',eq:'Goodman equivalent stress amplitude (MPa)',fl:'Default 0.5σb fatigue reference (MPa, not measured)',sf:'Goodman safety factor',sod:'Soderberg life Nf',na:'N/A',sodna:'Soderberg life (σm ≥ σy)',ger:'Gerber life Nf',use:'Goodman utilization',ev:'Assessment'}:{nf:'疲劳寿命 Nf (循环)',eq:'Goodman等效应力幅 (MPa)',fl:'默认0.5σb疲劳参考 (MPa，非实测)',sf:'Goodman安全系数',sod:'Soderberg寿命 Nf',na:'不适用',sodna:'Soderberg寿命（σm≥σy）',ger:'Gerber寿命 Nf',use:'Goodman利用率',ev:'评估'};
   const __g2='<div class="data-grid">'+
-    '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(Nf)+'</div><div class="label">疲劳寿命 Nf (循环)</div></div>'+
-    '<div class="data-card"><div class="num">'+saEq.toFixed(1)+'</div><div class="label">Goodman等效应力幅 (MPa)</div></div>'+
-    '<div class="data-card"><div class="num">'+fatigueLimit.toFixed(0)+'</div><div class="label">默认0.5σb疲劳参考 (MPa，非实测)</div></div>'+
-    '<div class="data-card"><div class="num">'+safetyFactor.toFixed(2)+'</div><div class="label">Goodman安全系数</div></div>'+
+    '<div class="data-card"><div class="num" style="color:#00796B;">'+fmt(Nf)+'</div><div class="label">'+L.nf+'</div></div>'+
+    '<div class="data-card"><div class="num">'+saEq.toFixed(1)+'</div><div class="label">'+L.eq+'</div></div>'+
+    '<div class="data-card"><div class="num">'+fatigueLimit.toFixed(0)+'</div><div class="label">'+L.fl+'</div></div>'+
+    '<div class="data-card"><div class="num">'+safetyFactor.toFixed(2)+'</div><div class="label">'+L.sf+'</div></div>'+
     '</div>'+
     '<div class="data-grid" style="margin-top:8px;">'+
-    (soderbergValid?'<div class="data-card"><div class="num">'+fmt(NfSoderberg)+'</div><div class="label">Soderberg寿命 Nf</div></div>':'<div class="data-card"><div class="num" style="font-size:14px;">不适用</div><div class="label">Soderberg寿命（σm≥σy）</div></div>')+
-    '<div class="data-card"><div class="num">'+fmt(NfGerber)+'</div><div class="label">Gerber寿命 Nf</div></div>'+
-    '<div class="data-card"><div class="num">'+(goodmanRatio*100).toFixed(1)+'%</div><div class="label">Goodman利用率</div></div>'+
-    '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">评估</div></div>'+
+    (soderbergValid?'<div class="data-card"><div class="num">'+fmt(NfSoderberg)+'</div><div class="label">'+L.sod+'</div></div>':'<div class="data-card"><div class="num" style="font-size:14px;">'+L.na+'</div><div class="label">'+L.sodna+'</div></div>')+
+    '<div class="data-card"><div class="num">'+fmt(NfGerber)+'</div><div class="label">'+L.ger+'</div></div>'+
+    '<div class="data-card"><div class="num">'+(goodmanRatio*100).toFixed(1)+'%</div><div class="label">'+L.use+'</div></div>'+
+    '<div class="data-card"><div class="num" style="font-size:14px;">'+advice+'</div><div class="label">'+L.ev+'</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  lastResult='材料疲劳寿命计算\n材料:'+matName+'\nσa='+sa+'MPa, σm='+sm+'MPa, σb='+sb+'MPa\nσf\'='+sf+'MPa, b='+b+'\nGoodman等效应力幅='+saEq.toFixed(1)+'MPa\n疲劳极限='+fatigueLimit.toFixed(0)+'MPa\n疲劳寿命Nf='+fmt(Nf)+'循环\nGoodman安全系数='+safetyFactor.toFixed(2)+'\nSoderberg寿命='+(soderbergValid?fmt(NfSoderberg):'不适用（σm≥σy）')+'\nGerber寿命='+fmt(NfGerber)+'\n'+advice;
+  lastData={sa:sa,sm:sm,sb:sb,sf:sf,b:b,sy:sy,matKey:matKey,saEq:saEq,fatigueLimit:fatigueLimit,safetyFactor:safetyFactor,Nf:Nf,NfSoderberg:NfSoderberg,NfGerber:NfGerber,goodmanRatio:goodmanRatio,soderbergValid:soderbergValid,adviceZh:adviceZh,adviceEn:adviceEn};
+  lastResult=buildReport(en);
 }
-function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
+function buildReport(en){
+  var d=lastData;if(!d)return '';
+  if(typeof en!=='boolean')en=tbEn();
+  var adv=en?d.adviceEn:d.adviceZh;
+  var mat=en?(TB_MAT_EN[d.matKey]||d.matKey):(TB_MAT_ZH[d.matKey]||d.matKey);
+  var nf=fmt(d.Nf),sod=d.soderbergValid?fmt(d.NfSoderberg):null;
+  if(en){
+    return ['Fatigue life calculation',
+      'Material: '+mat,
+      'σa='+d.sa+' MPa, σm='+d.sm+' MPa, σb='+d.sb+' MPa',
+      "σf'="+d.sf+' MPa, b='+d.b,
+      'Goodman equivalent stress amplitude='+d.saEq.toFixed(1)+' MPa',
+      'Fatigue limit (0.5σb reference, not measured)='+d.fatigueLimit.toFixed(0)+' MPa',
+      'Fatigue life Nf='+nf+' cycles',
+      'Goodman safety factor='+d.safetyFactor.toFixed(2),
+      'Soderberg life='+(d.soderbergValid?sod:'N/A (σm ≥ σy)'),
+      'Gerber life='+fmt(d.NfGerber),
+      'Assessment: '+adv].join('\n');
+  }
+  return ['材料疲劳寿命计算',
+    '材料:'+mat,
+    'σa='+d.sa+'MPa, σm='+d.sm+'MPa, σb='+d.sb+'MPa',
+    "σf'="+d.sf+'MPa, b='+d.b,
+    'Goodman等效应力幅='+d.saEq.toFixed(1)+'MPa',
+    '疲劳极限='+d.fatigueLimit.toFixed(0)+'MPa',
+    '疲劳寿命Nf='+nf+'循环',
+    'Goodman安全系数='+d.safetyFactor.toFixed(2),
+    'Soderberg寿命='+(d.soderbergValid?sod:'不适用（σm≥σy）'),
+    'Gerber寿命='+fmt(d.NfGerber),
+    '评估: '+adv].join('\n');
+}
+function copyRes(){if(!lastData){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(buildReport());}
 function resetAll(){
   document.getElementById('vSa').value=200;document.getElementById('vSm').value=100;
   document.getElementById('vSb').value=800;document.getElementById('vSf').value=1200;
@@ -274,6 +313,7 @@ function renderHistory(){var b=document.getElementById('historyBox');if(!b)retur
 function restoreHistory(i){try{var l=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=l[i];if(!h)return;document.getElementById('vSa').value=h.sa;document.getElementById('vSm').value=h.sm;document.getElementById('vSb').value=h.sb;document.getElementById('vSf').value=h.sf;document.getElementById('vB').value=h.b;document.getElementById('vMat').value=h.mat;if(h.syRaw==null){document.getElementById('vSy').value='';ToolBox.showToast('旧记录未保存屈服强度输入，已按留空（0.5σb）重算','warning');}else{document.getElementById('vSy').value=h.syRaw;}calc();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();});
+if(window.addEventListener){window.addEventListener('toolbox:langchange',function(){try{calc();}catch(e){}});}
 calc();
 
 var __lifespan_4_last=0,__lifespan_4_skip=false;

@@ -669,7 +669,23 @@ const CASES = [
   { slug:"materials/lifespan-25", inputs:{"vCool":"10","vDT":"300","vC":"100000","vBeta":"-0.6","vMat":"aluminum"}, expect:["C、β 尚未确认","不得用于工程寿命决策"], ref:"切换材料不会自动改变 C/β；未确认时必须给出警示。" },
   { slug:"materials/hardness-14", inputs:{"hvVal":"600","hvUnit":"HV","procType":"rough","workMat":"steel"}, expect:["钢（用户选择）","砂轮额定速度"], ref:"用户选择材质后应显示选择结果；伪“磨料硬度校验”应移除，改为查砂轮铭牌。" },
   { slug:"materials/detector-hardness-lifespan", inputs:{"v1":"20","v2":"8","v3":"2500"}, expect:["三项均在本页参考阈值内","不是标准判定"], ref:"三项均在参考阈值内只标参考比对通过，不再称标准合格。" },
-  { slug:"materials/detector-hardness-lifespan", inputs:{"v1":"20","v2":"-1","v3":"2500"}, expect:["无效（须非负数值）","暂不作综合判定"], ref:"负莫氏硬度无意义；不得按 0 处理或给综合结论。" }
+  { slug:"materials/detector-hardness-lifespan", inputs:{"v1":"20","v2":"-1","v3":"2500"}, expect:["无效（须非负数值）","暂不作综合判定"], ref:"负莫氏硬度无意义；不得按 0 处理或给综合结论。" },
+  { slug:"materials/lifespan-4", inputs:{"vSa":"200","vSm":"100","vSb":"800","vSf":"1200","vB":"-0.12","vMat":"steel"},
+    clicks:["var cap='';ToolBox.copyText=function(t){cap=t;};tbEn=function(){return true;};calc();copyRes();document.getElementById('__tbProbe').textContent='L4EN '+((cap&&cap.indexOf('Fatigue life calculation')>=0&&!/[\\u4e00-\\u9fa5]/.test(cap))?'OK':'BAD '+String(cap).slice(0,120).replace(/\\n/g,'|'));"],
+    expect:["L4EN OK"],
+    ref:"本批卡：复制报告须按当前语言生成，英文页不得复用固定中文 lastResult。断言核心为捕获的复制文本以 Fatigue life calculation 起头且不含汉字；旧实现（var lastResult 固定中文 + copyRes 直接复制）⇒ BAD。" },
+  { slug:"materials/lifespan-4", inputs:{"vSa":"200","vSm":"100","vSb":"800","vSf":"1200","vB":"-0.12","vMat":"steel"},
+    clicks:["var cap='';ToolBox.copyText=function(t){cap=t;};document.documentElement.lang='zh-CN';calc();copyRes();document.getElementById('__tbProbe').textContent='L4ZH '+((cap&&cap.indexOf('材料疲劳寿命计算')>=0&&cap.indexOf('疲劳寿命Nf=')>=0&&cap.indexOf('Goodman等效应力幅=')>=0)?'OK':'BAD '+String(cap).slice(0,120).replace(/\\n/g,'|'));"],
+    expect:["L4ZH OK"],
+    ref:"同一批：中文态复制报告须保留原有整句结构（材料/σa/疲劳寿命Nf/Goodman 等效应力幅），证明改为语言化模板后没有丢失中文字段。" },
+  { slug:"materials/lifespan-25", inputs:{"vCool":"10","vDT":"300","vC":"100000","vBeta":"-0.6","vMat":"steel"},
+    clicks:["var cap='';ToolBox.copyText=function(t){cap=t;};tbEn=function(){return true;};calc();copyRes();document.getElementById('__tbProbe').textContent='L25EN '+((cap&&cap.indexOf('Fast-cooling thermal fatigue calculation')>=0&&!/[\\u4e00-\\u9fa5]/.test(cap))?'OK':'BAD '+String(cap).slice(0,120).replace(/\\n/g,'|'));"],
+    expect:["L25EN OK"],
+    ref:"本批卡：快冷热疲劳页复制报告须按语言生成，英文态不得复用固定中文 lastResult；断言英文模板起头且无汉字。" },
+  { slug:"materials/lifespan-26", inputs:{"vTemp":"550","vStress":"100","vC":"20","vA":"30000","vK":"5000","vMat":"crmo"},
+    clicks:["var cap='';ToolBox.copyText=function(t){cap=t;};tbEn=function(){return true;};calc();copyRes();document.getElementById('__tbProbe').textContent='L26EN '+((cap&&cap.indexOf('High-temperature creep life calculation')>=0&&!/[\\u4e00-\\u9fa5]/.test(cap))?'OK':'BAD '+String(cap).slice(0,120).replace(/\\n/g,'|'));"],
+    expect:["L26EN OK"],
+    ref:"本批卡：蠕变寿命页复制报告须按语言生成，英文态不得复用固定中文 lastResult；断言英文模板起头且无汉字。" }
 ];
 ;
 ;

@@ -626,6 +626,17 @@
   }
 
   /* ============ 复制结果 ============ */
+  function copyLangEn(){
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) return true; }catch(e){}
+    try{ var l=document.documentElement.getAttribute('lang')||''; if(l && l.indexOf('zh')!==0) return true; }catch(e2){}
+    try{ if(typeof isEnglishMode==='function'&&isEnglishMode()) return true; }catch(e3){}
+    try{ if(/[?&]lang=en/i.test(location.search)) return true; }catch(e4){}
+    return false;
+  }
+  function bearingDirEn(b){
+    var dirs = ['N','NE','E','SE','S','SW','W','NW'];
+    return dirs[Math.round(b / 45) % 8];
+  }
   function copyResult(){
     if(!lastResult){
       ToolBox.showToast(i18nText('toast.msg686'), 'warning');
@@ -633,6 +644,31 @@
     }
     var r = lastResult;
     var lines = [];
+    var en = copyLangEn();
+    if(en){
+      lines.push('Solar elevation calculation');
+      lines.push('Date: ' + r.date.getFullYear() + '-' + pad2(r.date.getMonth()+1) + '-' + pad2(r.date.getDate()));
+      lines.push('Local time: ' + formatHours(r.localHours));
+      lines.push('Latitude: ' + r.lat.toFixed(4) + '°  Longitude: ' + r.lon.toFixed(4) + '°');
+      lines.push('Time zone: UTC' + (r.tz >= 0 ? '+' : '') + r.tz);
+      lines.push('Solar declination δ: ' + r.dec.toFixed(2) + '°');
+      lines.push('Hour angle H: ' + r.ha.toFixed(2) + '°');
+      lines.push('Solar time: ' + formatHours(r.st));
+      lines.push('Solar elevation α: ' + r.elev.toFixed(2) + '°');
+      lines.push('Solar azimuth A: ' + r.azi.toFixed(2) + '° (' + bearingDirEn(r.azi) + ')');
+      if(r.times.type === 'normal'){
+        lines.push('Sunrise: ' + formatHours(r.times.sunrise));
+        lines.push('Solar noon: ' + formatHours(r.times.noon) + '  Noon altitude: ' + r.times.noonElev.toFixed(2) + '°');
+        lines.push('Sunset: ' + formatHours(r.times.sunset));
+        lines.push('Day length: ' + formatHours(r.times.sunset - r.times.sunrise));
+      } else if(r.times.type === 'polarDay'){
+        lines.push('Polar day: the sun does not set all day');
+      } else {
+        lines.push('Polar night: the sun does not rise all day');
+      }
+      ToolBox.copyText(lines.join('\n'), i18nText('msg600'));
+      return;
+    }
     lines.push('太阳高度角计算结果');
     lines.push('日期: ' + r.date.getFullYear() + '-' + pad2(r.date.getMonth()+1) + '-' + pad2(r.date.getDate()));
     lines.push('当地时间: ' + formatHours(r.localHours));
