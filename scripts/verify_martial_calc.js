@@ -21,6 +21,13 @@ const CASES = [
     "ref": "独立复算：角度=asin(120/(54+60))=asin(1.05) 截断为 90.0°；腿长 54 → 高度比=120÷54=222.2%。"
   },
   {
+    "slug": "martial/kick-height",
+    "inputs": { "height": "" },
+    "clicks": ["calc();__kick_heightExport()"],
+    "expect": ["当前无有效计算结果，未导出", "「身高」不能为空"],
+    "ref": "身高为空时：清空数据卡/示意图/参考标尺，拒绝导出；旧实现保留旧标尺且导出从历史表重建。"
+  },
+  {
     "slug": "martial/routine-timer",
     "clicks": ["document.getElementById('standardTime').value='42';document.getElementById('tolerance').value='42';document.getElementById('manualTime').value='42';document.getElementById('routineType').value='nanquan';compare();"],
     "expect": ["完成时长： 42.0 秒", "扣分估算"],

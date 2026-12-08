@@ -294,7 +294,8 @@ function $(id){return document.getElementById(id);}
   function __maEn(){var en=false;try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}if(!en)en=/^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));return en;}
 function __maTr(h){if(!__maEn())return h;var p=[["高度比(身高)", "Height ratio (to standing height)"], ["高度比(腿长)", "Height ratio (to leg length)"], ["踢腿角度(°)", "Kick angle (°)"], ["离地高度(cm)", "Height above floor (cm)"], ["踢腿类型：", "Kick type: "], ["训练水平：", "Training level: "], ["腿长使用值：", "Leg length used: "], ["（按身高 45% 估算；如填具体腿长可改）", " (estimated as 45% of height; enter a measured leg length to override)"], ["（按输入值）", " (from input)"], ["高度比（身高）：", "Height ratio (standing height): "], ["高度比（腿长）：", "Height ratio (leg length): "], ["估算踢腿角度：", "Estimated kick angle: "], ["优秀", "Excellent"], ["良好", "Good"], ["及格", "Pass"], ["一般", "Fair"], ["较弱", "Weak"], ["初学", "Beginner"], ["中级", "Intermediate"], ["高级", "Advanced"], ["专业", "Professional"], ["前踢", "Front kick"], ["侧踢", "Side kick"], ["旋踢", "Roundhouse kick"], ["后踢", "Back kick"], ["高踢/朝天蹬", "High kick / upward kick"], ["踢腿高度超过身高，建议循序渐进训练，避免拉伤。", "Kick height exceeds standing height; progress gradually to avoid strain."], ["踢腿高度达到身高，建议循序渐进训练，避免拉伤。", "Kick height reaches standing height; progress gradually to avoid strain."], ["踢腿高度低于身高，建议循序渐进训练，避免拉伤。", "Kick height is below standing height; progress gradually to avoid strain."], ["✓ 高度超过身高", "✓ Above standing height"], ["：请循序渐进，避免拉伤。", ": progress gradually and avoid strain."], ["* 角度估算基于腿长与身高比例，实际踢腿角度受髋关节灵活度影响；等级只是输入高度的分组，不代表柔韧或技术实测。切勿盲目追求高度以免拉伤。", "* The angle estimate is based on leg length and standing height; actual kick angle depends on hip mobility. The grade only groups the input height and does not represent measured flexibility or technique. Do not chase height blindly to avoid strain."], ["地面", "Floor"], ["cm", "cm"]].slice().sort(function(a,b){return String(b[0]).length-String(a[0]).length;});for(var i=0;i<p.length;i++){h=String(h).split(p[i][0]).join(p[i][1]);}return h;}
 function calc(){
-  function err(msg,id){$('result').innerHTML='<p style="color:var(--danger);margin:8px 0;">⚠ '+msg+'</p>';$('dataGrid').innerHTML='';$('kickVis').innerHTML='';var el=id?$(id):null;if(el&&el.classList)el.classList.add('input-error');ToolBox.showToast(msg,'error');}
+  window.__KICK_HEIGHT_VALID=false;
+  function err(msg,id){$('result').innerHTML='<p style="color:var(--danger);margin:8px 0;">⚠ '+msg+'</p>';$('dataGrid').innerHTML='';$('kickVis').innerHTML='';var rb=$('resultRefBar');if(rb)rb.innerHTML='';try{var ae=document.querySelectorAll('#height,#kickHeight,#legLen');for(var ai=0;ai<ae.length;ai++){ae[ai].classList.remove('input-error');}}catch(e0){}var el=id?$(id):null;if(el&&el.classList)el.classList.add('input-error');ToolBox.showToast(msg,'error');}
   function req(id,label,min,max,allowZero){
     var el=$(id);var raw=String(el.value==null?'':el.value).trim();
     if(raw===''){err('「'+label+'」不能为空。',id);return null;}
@@ -345,6 +346,8 @@ var levelNames=['初学','中级','高级','专业'];
   html+='<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* 角度估算基于腿长与身高比例，实际踢腿角度受髋关节灵活度影响；等级只是输入高度的分组，不代表柔韧或技术实测。切勿盲目追求高度以免拉伤。</p>';
   $('result').innerHTML=__maTr(html);
 try{ if(typeof adjustedRatio==='number'&&isFinite(adjustedRatio)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:adjustedRatio,unit:'',bands:[{"lo":100-ease,"hi":Number.MAX_VALUE,"label":{"zh":"优秀","en":"Excellent"},"color":"#065F46"},{"lo":85-ease,"hi":100-ease,"label":{"zh":"良好","en":"Good"},"color":"#84CC16"},{"lo":70-ease,"hi":85-ease,"label":{"zh":"及格","en":"Pass"},"color":"#92400E"},{"lo":50-ease,"hi":70-ease,"label":{"zh":"一般","en":"Fair"},"color":"#F97316"},{"lo":-Number.MAX_VALUE,"hi":50-ease,"label":{"zh":"较弱","en":"Weak"},"color":"#B91C1C"}],min:0,max:Math.max(120,adjustedRatio),title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  window.__KICK_HEIGHT_VALID=true;
+  try{var okEls=document.querySelectorAll('#height,#kickHeight,#legLen');for(var oi=0;oi<okEls.length;oi++){okEls[oi].classList.remove('input-error');}}catch(e1){}
 }
 function renderKickVis(h,kh){
   var vis=$('kickVis');
@@ -509,6 +512,7 @@ function __kick_heightRender(keys,rk,en){
 function __kick_heightExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__kick_height_skip) return;
+    if (!window.__KICK_HEIGHT_VALID) return;
     var snap=__kick_heightSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -537,6 +541,11 @@ function __kick_heightExtras(){
 }
 function __kick_heightExport(){
     if (typeof TBKit === 'undefined') return;
+    var en0=(TBKit.util&&TBKit.util.isEn())?true:false;
+    if(!window.__KICK_HEIGHT_VALID){
+        document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+(en0?'No valid current result. Calculate before exporting.':'当前无有效计算结果，未导出；请先修正身高、踢腿高度或腿长并计算。')+'</p>';
+        return;
+    }
     try{
         var box=document.querySelector('#kick_heightTable');
         if(!box||!box.querySelector('tr')){
