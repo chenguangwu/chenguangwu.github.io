@@ -3383,6 +3383,12 @@ const CASES = [
     ref: "formatTime 先按 0.1 秒舍入总秒数再拆分：59.96→60.0→1 分 0.0 秒，避免 59 分 60.0 秒。",
   },
   {
+    slug: "science/calc-5",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};var a=formatTime(59.96),b=formatTime(3599.96),c=formatTime(0),d=formatTime(0.04);document.getElementById('res').innerHTML='TFEN '+a+'|'+b+'|'+c+'|'+d;"],
+    expect: ["TFEN 1 min 0.0 s|1 h 0 min 0.0 s|0.00 s|4.0000e-2 s"],
+    ref: "英文态分钟/小时不得残留中文单位：59.96 s、3599.96 s、0、0.04 s 分别输出 minute/h 英文组合，零与微小值保持有效数字。",
+  },
+  {
     slug: "science/chi-square-calculator",
     inputs: { obs: "10,20,20,40", rowsIn: "2", exp: "" },
     expect: ["χ² = 0，p = 1"],
