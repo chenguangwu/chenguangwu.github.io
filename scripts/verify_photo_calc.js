@@ -913,7 +913,7 @@ const CASES = [
     "expect": ["视场角须在 0 到 180 之间"],
     "ref": "P-N14 反解 FOV 越界：旧版 fov=200 时 f2 条件不满足被静默算成 0，显示「0.00 mm」看似合法结果。现越界显示「视场角须在 0 到 180 之间」提示；默认 fov=39.6 命中正常反解不命中本串。"
   },
-{ slug:"photo/golden-hour", inputs:{"lat":"","decl":"","twilightMin":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
+{ slug:"photo/golden-hour", inputs:{"lat":"","decl":"","twilightMin":""}, expect:["请填写纬度、赤纬与黄金时刻分钟；空白不等于 0"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug: "photo/field-of-view",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo/field-of-view.html','utf8');var ok=h.indexOf('Please fill in')>=0&&h.indexOf('denominator in this calculation')>=0&&h.indexOf('Inputs cannot all be 0')>=0&&h.indexOf('Focal length (mm)')>=0;document.getElementById('__tbProbe').textContent='FOVGB '+(ok?'OK':'BAD');"],
   expect: ["FOVGB OK"],
