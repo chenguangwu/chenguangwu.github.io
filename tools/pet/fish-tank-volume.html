@@ -324,9 +324,9 @@
 
 <script>
 const SHAPES = [
-  { id:'rect', name:'长方形', icon:'📦' },
-  { id:'cyl', name:'圆柱形', icon:'🛢️' },
-  { id:'bow', name:'弧形/前凸', icon:'hower' }
+  { id:'rect', name:'长方形', nameEn:'Rectangular', icon:'📦' },
+  { id:'cyl', name:'圆柱形', nameEn:'Cylindrical', icon:'🛢️' },
+  { id:'bow', name:'弧形/前凸', nameEn:'Bow-front', icon:'hower' }
 ];
 
 // 常见观赏鱼每条所需水量(升)
@@ -343,19 +343,35 @@ const FISH_TYPES = [
 
 let currentShape = 'rect';
 
+function __tankEn(){
+  try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; }
+}
 function renderShapes(){
   const grid = document.getElementById('shapeGrid');
+  const en = __tankEn();
+  grid.setAttribute('role','radiogroup');
+  grid.setAttribute('aria-label', en?'Tank shape':'鱼缸形状');
   const __g0=SHAPES.map(s => `
-    <div class="shape-card ${s.id === currentShape ? 'active' : ''}" onclick="selectShape('${s.id}')">
+    <div class="shape-card ${s.id === currentShape ? 'active' : ''}" role="radio" aria-checked="${s.id === currentShape ? 'true' : 'false'}" tabindex="0" aria-label="${en && s.nameEn ? s.nameEn : s.name}" onclick="selectShape('${s.id}')" onkeydown="__tankShapeKey(event,'${s.id}')">
       <div class="icon">${s.icon === 'hower' ? '📊' : s.icon}</div>
-      <div class="name">${s.name}</div>
+      <div class="name">${en && s.nameEn ? s.nameEn : s.name}</div>
     </div>
   `).join('');grid.innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
+}
+
+function __tankShapeKey(ev,id){
+  var k=ev.key;
+  if(k==='Enter'||k===' '||k==='Spacebar'){ ev.preventDefault(); selectShape(id); return; }
+  var order=SHAPES.map(function(s){return s.id;});
+  var i=order.indexOf(id), n=order.length;
+  if(k==='ArrowRight'||k==='ArrowDown'){ ev.preventDefault(); selectShape(order[(i+1)%n]); }
+  else if(k==='ArrowLeft'||k==='ArrowUp'){ ev.preventDefault(); selectShape(order[(i-1+n)%n]); }
 }
 
 function selectShape(id){
   currentShape = id;
   renderShapes();
+  try{ var card=document.querySelector('#shapeGrid .shape-card.active'); if(card) card.focus(); }catch(e){}
   document.getElementById('rectInputs').style.display = id === 'rect' ? 'block' : 'none';
   document.getElementById('cylInputs').style.display = id === 'cyl' ? 'block' : 'none';
   document.getElementById('bowInputs').style.display = id === 'bow' ? 'block' : 'none';
@@ -687,6 +703,10 @@ else document.addEventListener('DOMContentLoaded', __fish_tank_volumeBoot);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
+/* 同页切换语言：重建形状卡并重算，保持当前形状与输入 */
+document.addEventListener('toolbox:langchange',function(){
+  setTimeout(function(){ try{ renderShapes(); calc(); }catch(e){} },0);
+});
 /*TBKIT-INJECT-END*/</script>
 </body>
 </html>

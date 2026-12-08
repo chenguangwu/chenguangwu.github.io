@@ -291,8 +291,8 @@
 
 <script>
 const PET_TYPES = [
-  { id:'cat', name:'猫咪', icon:'🐱' },
-  { id:'dog', name:'狗狗', icon:'🐶' }
+  { id:'cat', name:'猫咪', nameEn:'Cat', icon:'🐱' },
+  { id:'dog', name:'狗狗', nameEn:'Dog', icon:'🐶' }
 ];
 
 // 猫年龄换算表（岁 -> 人类岁）
@@ -316,19 +316,34 @@ const LIFE_STAGES = [
 
 let currentPet = 'cat';
 
+function __petAgeEn(){
+  try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; }
+}
 function renderPetTypes(){
   const grid = document.getElementById('petTypeGrid');
+  const en = __petAgeEn();
+  grid.setAttribute('role','radiogroup');
+  grid.setAttribute('aria-label', en?'Pet type':'宠物类型');
   const __g0=PET_TYPES.map(p => `
-    <div class="pet-type-card ${p.id === currentPet ? 'active' : ''}" onclick="selectPet('${p.id}')">
+    <div class="pet-type-card ${p.id === currentPet ? 'active' : ''}" role="radio" aria-checked="${p.id === currentPet ? 'true' : 'false'}" tabindex="0" aria-label="${en && p.nameEn ? p.nameEn : p.name}" onclick="selectPet('${p.id}')" onkeydown="__petAgeKey(event,'${p.id}')">
       <div class="icon">${p.icon}</div>
-      <div class="name">${p.name}</div>
+      <div class="name">${en && p.nameEn ? p.nameEn : p.name}</div>
     </div>
   `).join('');grid.innerHTML=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
 }
 
+function __petAgeKey(ev,id){
+  var k=ev.key;
+  if(k==='Enter'||k===' '||k==='Spacebar'){ ev.preventDefault(); selectPet(id); return; }
+  var order=PET_TYPES.map(function(p){return p.id;});
+  var i=order.indexOf(id), n=order.length;
+  if(k==='ArrowRight'||k==='ArrowDown'){ ev.preventDefault(); selectPet(order[(i+1)%n]); }
+  else if(k==='ArrowLeft'||k==='ArrowUp'){ ev.preventDefault(); selectPet(order[(i-1+n)%n]); }
+}
 function selectPet(id){
   currentPet = id;
   renderPetTypes();
+  try{ var card=document.querySelector('#petTypeGrid .pet-type-card.active'); if(card) card.focus(); }catch(e){}
   document.getElementById('dogSizeRow').style.display = id === 'dog' ? 'block' : 'none';
   const __g1=id === 'cat' ? '🐱' : '🐶';document.getElementById('petIcon').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   calc();
@@ -649,6 +664,10 @@ else document.addEventListener('DOMContentLoaded', __pet_ageBoot);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
 })();
+/* 同页切换语言：重建选项卡并重算，保持当前宠物与年龄 */
+document.addEventListener('toolbox:langchange',function(){
+  setTimeout(function(){ try{ renderPetTypes(); calc(); }catch(e){} },0);
+});
 /*TBKIT-INJECT-END*/</script>
 </body>
 </html>

@@ -167,9 +167,9 @@
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据体重、活动量与生命阶段计算每日喂食量与喂食计划">Feeding Amount</p>
 
-    <div class="pet-tabs">
-      <div class="pet-tab active" onclick="setPet('dog')" id="tab-dog">🐕 狗狗</div>
-      <div class="pet-tab" onclick="setPet('cat')" id="tab-cat">🐱 猫咪</div>
+    <div class="pet-tabs" role="radiogroup" aria-label="宠物类型">
+      <div class="pet-tab active" role="radio" aria-checked="true" tabindex="0" onclick="setPet('dog')" onkeydown="__feedingPetKey(event,'dog')" id="tab-dog">🐕 狗狗</div>
+      <div class="pet-tab" role="radio" aria-checked="false" tabindex="0" onclick="setPet('cat')" onkeydown="__feedingPetKey(event,'cat')" id="tab-cat">🐱 猫咪</div>
     </div>
 
     <div class="input-grid">
@@ -297,58 +297,90 @@ var currentStage = 'adult';
 var currentActivity = 'normal';
 
 var DOG_STAGES = [
-  {id:'puppy', name:'幼犬（4月以下）', factor:3.0, desc:'快速生长期'},
-  {id:'juvenile', name:'幼犬（4-12月）', factor:2.0, desc:'生长期'},
-  {id:'adult', name:'成年犬', factor:1.6, desc:'1-7岁'},
-  {id:'senior', name:'老年犬', factor:1.3, desc:'7岁以上'},
-  {id:'pregnant', name:'孕期/哺乳期', factor:2.5, desc:'需增加营养'}
+  {id:'puppy', name:'幼犬（4月以下）', nameEn:'Puppy (under 4 months)', factor:3.0, desc:'快速生长期', descEn:'Rapid growth'},
+  {id:'juvenile', name:'幼犬（4-12月）', nameEn:'Puppy (4–12 months)', factor:2.0, desc:'生长期', descEn:'Growth phase'},
+  {id:'adult', name:'成年犬', nameEn:'Adult dog', factor:1.6, desc:'1-7岁', descEn:'1–7 years'},
+  {id:'senior', name:'老年犬', nameEn:'Senior dog', factor:1.3, desc:'7岁以上', descEn:'7+ years'},
+  {id:'pregnant', name:'孕期/哺乳期', nameEn:'Pregnant / lactating', factor:2.5, desc:'需增加营养', descEn:'Needs extra nutrition'}
 ];
 
 var CAT_STAGES = [
-  {id:'kitten', name:'幼猫（6月以下）', factor:2.5, desc:'快速生长期'},
-  {id:'juvenile', name:'幼猫（6-12月）', factor:1.8, desc:'生长期'},
-  {id:'adult', name:'成年猫', factor:1.4, desc:'1-8岁'},
-  {id:'senior', name:'老年猫', factor:1.1, desc:'8岁以上'},
-  {id:'pregnant', name:'孕期/哺乳期', factor:2.0, desc:'需增加营养'}
+  {id:'kitten', name:'幼猫（6月以下）', nameEn:'Kitten (under 6 months)', factor:2.5, desc:'快速生长期', descEn:'Rapid growth'},
+  {id:'juvenile', name:'幼猫（6-12月）', nameEn:'Kitten (6–12 months)', factor:1.8, desc:'生长期', descEn:'Growth phase'},
+  {id:'adult', name:'成年猫', nameEn:'Adult cat', factor:1.4, desc:'1-8岁', descEn:'1–8 years'},
+  {id:'senior', name:'老年猫', nameEn:'Senior cat', factor:1.1, desc:'8岁以上', descEn:'8+ years'},
+  {id:'pregnant', name:'孕期/哺乳期', nameEn:'Pregnant / lactating', factor:2.0, desc:'需增加营养', descEn:'Needs extra nutrition'}
 ];
 
 var ACTIVITIES = [
-  {id:'low', name:'低活动量', factor:0.8, desc:'室内饲养，很少运动'},
-  {id:'normal', name:'正常活动量', factor:1.0, desc:'每天散步/玩耍1小时'},
-  {id:'high', name:'高活动量', factor:1.2, desc:'工作犬/大量运动'},
-  {id:'very_high', name:'极高活动量', factor:1.4, desc:'竞技/狩猎犬'}
+  {id:'low', name:'低活动量', nameEn:'Low activity', factor:0.8, desc:'室内饲养，很少运动', descEn:'Indoor, little exercise'},
+  {id:'normal', name:'正常活动量', nameEn:'Normal activity', factor:1.0, desc:'每天散步/玩耍1小时', descEn:'About 1 hour of walking/play daily'},
+  {id:'high', name:'高活动量', nameEn:'High activity', factor:1.2, desc:'工作犬/大量运动', descEn:'Working dog / heavy exercise'},
+  {id:'very_high', name:'极高活动量', nameEn:'Very high activity', factor:1.4, desc:'竞技/狩猎犬', descEn:'Competition / hunting dog'}
 ];
 
+function __feedingEn(){
+  try{ return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }catch(e){ return false; }
+}
 function setPet(p){
   currentPet = p;
-  document.getElementById('tab-dog').classList.toggle('active', p === 'dog');
-  document.getElementById('tab-cat').classList.toggle('active', p === 'cat');
+  var d=document.getElementById('tab-dog'), c=document.getElementById('tab-cat');
+  d.classList.toggle('active', p === 'dog');
+  c.classList.toggle('active', p === 'cat');
+  d.setAttribute('aria-checked', p === 'dog' ? 'true' : 'false');
+  c.setAttribute('aria-checked', p === 'cat' ? 'true' : 'false');
   currentStage = (p === 'dog' ? 'adult' : 'adult');
   renderOptions();
   calc();
+  try{ (p === 'dog' ? d : c).focus(); }catch(e){}
+}
+function __feedingPetKey(ev,p){
+  if(ev.key==='Enter'||ev.key===' '||ev.key==='Spacebar'){ ev.preventDefault(); setPet(p); return; }
+  if(ev.key==='ArrowRight'||ev.key==='ArrowLeft'||ev.key==='ArrowDown'||ev.key==='ArrowUp'){ ev.preventDefault(); setPet(p==='dog'?'cat':'dog'); }
+}
+function __feedingStageKey(ev,id){
+  var k=ev.key;
+  if(k==='Enter'||k===' '||k==='Spacebar'){ ev.preventDefault(); selectStage(id); return; }
+  var order=(currentPet === 'dog' ? DOG_STAGES : CAT_STAGES).map(function(s){return s.id;});
+  var i=order.indexOf(id), n=order.length;
+  if(k==='ArrowRight'||k==='ArrowDown'){ ev.preventDefault(); selectStage(order[(i+1)%n]); }
+  else if(k==='ArrowLeft'||k==='ArrowUp'){ ev.preventDefault(); selectStage(order[(i-1+n)%n]); }
+}
+function __feedingActKey(ev,id){
+  var k=ev.key;
+  if(k==='Enter'||k===' '||k==='Spacebar'){ ev.preventDefault(); selectActivity(id); return; }
+  var order=ACTIVITIES.map(function(a){return a.id;});
+  var i=order.indexOf(id), n=order.length;
+  if(k==='ArrowRight'||k==='ArrowDown'){ ev.preventDefault(); selectActivity(order[(i+1)%n]); }
+  else if(k==='ArrowLeft'||k==='ArrowUp'){ ev.preventDefault(); selectActivity(order[(i-1+n)%n]); }
 }
 
 function renderOptions(){
+  var en = __feedingEn();
   var stages = currentPet === 'dog' ? DOG_STAGES : CAT_STAGES;
   var stageHtml = '';
+  var sl=document.getElementById('stageList');
+  if(sl){ sl.setAttribute('role','radiogroup'); sl.setAttribute('aria-label', en?'Life stage':'生命阶段'); }
   stages.forEach(function(s){
-    stageHtml += '<div class="opt-item' + (s.id === currentStage ? ' active' : '') + '" onclick="selectStage(\'' + s.id + '\')">' +
-      '<div><div class="name">' + s.name + '</div><div class="desc">' + s.desc + '</div></div>' +
+    stageHtml += '<div class="opt-item' + (s.id === currentStage ? ' active' : '') + '" role="radio" aria-checked="' + (s.id === currentStage ? 'true' : 'false') + '" tabindex="0" aria-label="' + (en && s.nameEn ? s.nameEn : s.name) + '" onclick="selectStage(\'' + s.id + '\')" onkeydown="__feedingStageKey(event,\'' + s.id + '\')">' +
+      '<div><div class="name">' + (en && s.nameEn ? s.nameEn : s.name) + '</div><div class="desc">' + (en && s.descEn ? s.descEn : s.desc) + '</div></div>' +
       '<span style="font-size:13px;color:var(--primary);font-weight:600;">×' + s.factor + '</span></div>';
   });
   const __g1=stageHtml;document.getElementById('stageList').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 
   var actHtml = '';
+  var al=document.getElementById('activityList');
+  if(al){ al.setAttribute('role','radiogroup'); al.setAttribute('aria-label', en?'Activity level':'活动量'); }
   ACTIVITIES.forEach(function(a){
-    actHtml += '<div class="opt-item' + (a.id === currentActivity ? ' active' : '') + '" onclick="selectActivity(\'' + a.id + '\')">' +
-      '<div><div class="name">' + a.name + '</div><div class="desc">' + a.desc + '</div></div>' +
+    actHtml += '<div class="opt-item' + (a.id === currentActivity ? ' active' : '') + '" role="radio" aria-checked="' + (a.id === currentActivity ? 'true' : 'false') + '" tabindex="0" aria-label="' + (en && a.nameEn ? a.nameEn : a.name) + '" onclick="selectActivity(\'' + a.id + '\')" onkeydown="__feedingActKey(event,\'' + a.id + '\')">' +
+      '<div><div class="name">' + (en && a.nameEn ? a.nameEn : a.name) + '</div><div class="desc">' + (en && a.descEn ? a.descEn : a.desc) + '</div></div>' +
       '<span style="font-size:13px;color:var(--primary);font-weight:600;">×' + a.factor + '</span></div>';
   });
   const __g2=actHtml;document.getElementById('activityList').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
-function selectStage(id){ currentStage = id; renderOptions(); calc(); }
-function selectActivity(id){ currentActivity = id; renderOptions(); calc(); }
+function selectStage(id){ currentStage = id; renderOptions(); calc(); try{ var it=document.querySelector('#stageList .opt-item.active'); if(it) it.focus(); }catch(e){} }
+function selectActivity(id){ currentActivity = id; renderOptions(); calc(); try{ var it=document.querySelector('#activityList .opt-item.active'); if(it) it.focus(); }catch(e){} }
 
 function num(id){
   var v = parseFloat(document.getElementById(id).value);
@@ -632,9 +664,13 @@ var __pet_feeding_calc_f0=(typeof calc==='function')?calc:null;
 if(__pet_feeding_calc_f0){
     calc=function(){ var __r=__pet_feeding_calc_f0.apply(null,arguments); try{ __pet_feeding_calcExtras(); }catch(e){} return __r; };
 }
-function __pet_feeding_calcBoot(){ try{ __pet_feeding_calcPresets(); }catch(e){} }
+function __pet_feeding_calcBoot(){ try{ __pet_feeding_calcPresets(); renderOptions(); calc(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __pet_feeding_calcBoot();
 else document.addEventListener('DOMContentLoaded', __pet_feeding_calcBoot);
+/* 同页切换语言：重建选项并重算，保持当前宠物、阶段与活动量 */
+document.addEventListener('toolbox:langchange',function(){
+  setTimeout(function(){ try{ renderOptions(); calc(); }catch(e){} },0);
+});
 </script>
 
 </body>
