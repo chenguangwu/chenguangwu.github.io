@@ -63,6 +63,11 @@ const CASES = [
     expect: ["-7.000"],
     ref: "v_rel=25−32=−7.000 m/s（负号表示物体1相对物体2后退）" },
 
+  { slug: "kinematics/relative-velocity-1d",
+    inputs: { v1: "2", v2: "1e-13" },
+    expect: ["20000000000000.0000"],
+    ref: "v₂=1e-13 非零：比例为 2e13，不得显示为“未定义（v₂=0）”" },
+
   { slug: "kinematics/relativistic-velocity-add",
     inputs: { up: "0.5", v: "0.5", c: "3e8" },
     expect: ["0.800000", "2.400e+8"],
