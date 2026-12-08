@@ -46,7 +46,7 @@ window.INDUSTRY_INFO = {
   'nuclear'              : { name: '核物理', icon: '☢️', hot: 413913 },
   'construction'         : { name: '建筑地产', icon: '🏗️', hot: 409250 },
   'investment'           : { name: '投资理财', icon: '💹', hot: 405602 },
-  'fishery'              : { name: '渔业水产', icon: '🎣', hot: 404208 },
+  'fishery'              : { name: '渔业水产', icon: '🎣', hot: 404210 },
   'fitness'              : { name: '健身运动', icon: '🏋️', hot: 398542 },
   'fire-rescue'          : { name: '消防救援', icon: '🚒', hot: 393518 },
   'aerospace'            : { name: '航空航天', icon: '🚀', hot: 378758 },
