@@ -685,7 +685,13 @@ const CASES = [
   { slug:"materials/lifespan-26", inputs:{"vTemp":"550","vStress":"100","vC":"20","vA":"30000","vK":"5000","vMat":"crmo"},
     clicks:["var cap='';ToolBox.copyText=function(t){cap=t;};tbEn=function(){return true;};calc();copyRes();document.getElementById('__tbProbe').textContent='L26EN '+((cap&&cap.indexOf('High-temperature creep life calculation')>=0&&!/[\\u4e00-\\u9fa5]/.test(cap))?'OK':'BAD '+String(cap).slice(0,120).replace(/\\n/g,'|'));"],
     expect:["L26EN OK"],
-    ref:"本批卡：蠕变寿命页复制报告须按语言生成，英文态不得复用固定中文 lastResult；断言英文模板起头且无汉字。" }
+    ref:"本批卡：蠕变寿命页复制报告须按语言生成，英文态不得复用固定中文 lastResult；断言英文模板起头且无汉字。" },
+  { slug:"materials/lifespan-9", inputs:{"vTemp":"150","vLoad":"0","vEa":"120","vTr":"150","vLr":"100000","vSmax":"200"},
+    expect:["教学演示（非等级、非认证）","100.00k","1.000","11.4"],
+    ref:"Lr 定义为参考温度 Tr、无外加应力（σ=0）下的基准寿命：T=Tr=150℃ 且 load=0 时温度因子=1、应力因子=1，estLife 必须等于 Lr=100000h（fmt 为 100.00k，11.4 年），证明公式与基准定义自洽；旧说明写“同一载荷下测得”却仍乘应力项，同条件只能得到 28.65k。分档已移除，只留教学演示标签。" },
+  { slug:"materials/lifespan-9", inputs:{"vTemp":"150","vLoad":"50","vEa":"120","vTr":"150","vLr":"100000","vSmax":"200"},
+    expect:["100.00k","28.65k","0.287"],
+    ref:"同一参考温度下把载荷改为 50MPa：温度因子仍为 1，应力因子=e^-1.25≈0.2865，estLife=100000×0.2865=28650.47h → 28.65k；与 σ=0 的 100.00k 对照，证明载荷相对零应力基准折减，而不是把同载荷 Lr 再乘一次应力因子。" }
 ];
 ;
 ;
