@@ -280,6 +280,24 @@ const CASES = [
     expect: ["129.1", "第 120 天预测体重 464.3 g"],
     ref: "注入非默认(默认 500/90)：指数生长拟合 W = 5.45 × e^(3.705·t/100)（初始体重 5.4 g，SGR ≈ 0.995/d）；达到 650 g 约需 129.1 天；第 120 天预测体重 464.3 g。默认态为 122.0 天 / 第 90 天 152.8 g。注意两处泄漏：拟合方程系数 5.45 与 SGR 0.995 是常数；且默认态的生长预测表第 120 行也含裸值 464.3 ⇒ 必须写成「第 120 天预测体重 464.3 g」完整串。"
   },
+  {
+    slug: "fishery/fish-growth-curve",
+    clicks: ["document.getElementById('points').innerHTML='';document.getElementById('points').dataset.json='[[0,100],[10,50]]';renderPoints();document.getElementById('target').value='25';calc();"],
+    expect: ["从最新观测第 10 天起，体重降至 25g 还需约 10.0 天", "约第 20.0 天"],
+    ref: "负增长两点 (0,100)、(10,50)：拟合 SGR=-6.931%/天，最新第 10 天拟合体重 50g；降至 25g 还需 ln(25/50)/-0.06931=10.0 天，绝对约第 20.0 天。不得以第 0 天截距 100g 为当前基准。"
+  },
+  {
+    slug: "fishery/fish-growth-curve",
+    clicks: ["document.getElementById('points').innerHTML='';document.getElementById('points').dataset.json='[[0,100],[10,50]]';renderPoints();document.getElementById('target').value='200';calc();"],
+    expect: ["拟合为负增长，未来体重不会达到 200g"],
+    ref: "同一负增长样本目标 200g 高于最新拟合体重 50g，未来不会达到；不得反解负数再用 Math.max 伪装 0 天。"
+  },
+  {
+    slug: "fishery/fish-growth-curve",
+    clicks: ["document.getElementById('points').innerHTML='';document.getElementById('points').dataset.json='[[10,100],[10,50]]';renderPoints();document.getElementById('target').value='25';calc();"],
+    expect: ["各称重点天数相同，自变量无差异，无法回归拟合"],
+    ref: "两个称重点天数都填 10，自变量方差为 0，必须直接拒绝回归并清空复制结果，不得输出 NaN/Infinity。"
+  },
   {"slug": "fishery/feed-protein-fat", "inputs": {"temp": "25"}, "clicks": ["document.getElementById('species').value='cold';document.getElementById('stage').value='growout';calc();"], "expect": ["40% 蛋白质 13% 脂肪 3.08 蛋脂比 15.76 可消化能(kJ/g)", "冷水性鱼 · 成体期：蛋白 40%、脂肪 13%"], "ref": "独立复算：REQ.cold.growout = [40,14]；水温 25℃ > 20 ⇒ 冷水鱼脂肪需求修正 f = 14−1 = 13（蛋白不修正，仍 40%）。蛋脂比 = 40/13 = 3.0769 ⇒ 3.08；可消化能 = (40×16.7 + 13×37.7 + 25×16.7)/100 = (668 + 490.1 + 417.5)/100 = 15.756 ⇒ 15.76 kJ/g（原代码 /1000 少算 10 倍，已修）。默认态（warm + fry + 25℃）为 38/7/5.43/13.16，两锚均不命中。select 的 species/stage 须走 clicks 赋值（桩无 option selected）。"},
   {"slug": "fishery/feed-protein-fat", "inputs": {"temp": "14"}, "clicks": ["document.getElementById('species').value='warm';document.getElementById('stage').value='fingerling';calc();"], "expect": ["30% 蛋白质 7% 脂肪 4.29 蛋脂比 11.82 可消化能(kJ/g)", "温水性鱼 · 鱼种期：蛋白 30%、脂肪 7%"], "ref": "独立复算：REQ.warm.fingerling = [32,7]；水温 14℃ < 18 ⇒ 温水鱼蛋白需求修正 p = 32−2 = 30（脂肪不修正，仍 7%）。蛋脂比 = 30/7 = 4.2857 ⇒ 4.29；可消化能 = (30×16.7 + 7×37.7 + 417.5)/100 = (501 + 263.9 + 417.5)/100 = 11.824 ⇒ 11.82 kJ/g（原代码 /1000，已修）。默认态（warm + fry + 25℃，无温度修正）为 38/7/5.43/13.16，两锚均不命中；本例与上一例互为对照，覆盖 warm 低温与 cold 高温两条修正分支。"},
 
@@ -484,9 +502,9 @@ const CASES = [
       "predDay": "42"
     },
     "expect": [
-      "/100) 达到 42g 约需 55.1 天 第 42 天预测体重 25"
+      "最新观测时点体重已达到 42g"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"target\":\"42\",\"predDay\":\"42\"}，输出区含「/100) 达到 42g 约需 55.1 天 第 42 天预测体重 25」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "默认四点(0/30/60/90 天)拟合后，第 90 天拟合体重约 154.8g，已高于目标 42g；页面须按最新观测时点判「当前已达到」，不得再用第 0 天截距反解出虚假未来天数。旧实现会输出「约需 55.1 天」。"
   },
   {
     "slug": "fishery/fish-disease-risk",

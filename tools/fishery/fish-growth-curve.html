@@ -289,22 +289,30 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const predDay=+document.getElementById('predDay').value;
   const w0=Math.exp(intercept);
   if(!isFinite(w0)||w0<=0){ failCalc(en?'Fit result is abnormal; check that weighing weights are positive and finite.':'拟合结果异常，请检查称重点重量是否为正且有限'); return; }
+  const lastT=pts[n-1][0];
+  const wLast=w0*Math.exp(sgr*lastT/100);
+  if(!isFinite(wLast)||wLast<=0){ failCalc(en?'Fitted weight at the latest observation is invalid; check the data.':'最新观测时点的拟合体重无效，请检查数据'); return; }
   let targetDayText='', predWText='', targetDaySummary='';
   if(target>0&&!isNaN(target)){
     if(Math.abs(sgr)<1e-9){
-      targetDayText='<div class="step-line">'+(en?'Body weight roughly constant (SGR≈0); the exponential model cannot predict days to target weight.':'体重基本恒定（SGR≈0），无法按指数模型推算达到目标体重的天数')+'</div>';
-      targetDaySummary=en?'Weight roughly constant (SGR≈0); days to target cannot be predicted':'体重基本恒定（SGR≈0），无法推算达到目标的天数';
+      if(Math.abs(target-wLast)<1e-9){
+        targetDayText=`<div class="step-line">${en?'Latest fitted weight already equals ':'最新观测时点体重即为 '}${target}${en?' g':'g'}</div>`;
+        targetDaySummary=en?`Latest fitted weight already equals ${target} g`:`最新观测时点体重即为 ${target}g`;
+      }else{
+        targetDayText='<div class="step-line">'+(en?'Body weight roughly constant (SGR≈0); the exponential model cannot predict days to target weight.':'体重基本恒定（SGR≈0），无法按指数模型推算达到目标体重的天数')+'</div>';
+        targetDaySummary=en?'Weight roughly constant (SGR≈0); days to target cannot be predicted':'体重基本恒定（SGR≈0），无法推算达到目标的天数';
+      }
     } else if(sgr<0){
-      if(target>w0){ targetDayText=`<div class="step-line">${en?'Fit shows negative growth; future weight will not reach '+target+' g':'拟合为负增长，未来体重不会达到 '+target+'g'}</div>`; targetDaySummary=en?`Negative growth; will not reach ${target} g`:`负增长，未来达不到 ${target}g`; }
-      else if(Math.abs(target-w0)<1e-9){ targetDayText=`<div class="step-line">${en?'Current weight already equals ':'当前体重即为 '}${target}${en?' g':'g'}</div>`; targetDaySummary=en?`Already at ${target} g`:`当前即为 ${target}g`; }
-      else { const day=Math.log(target/w0)*100/sgr; targetDayText=`<div class="step-line">${en?'Fit shows negative growth; about <strong>'+day.toFixed(1)+' days</strong> until weight falls to '+target+' g':'拟合为负增长，体重降至 '+target+'g 约需 <strong>'+day.toFixed(1)+' 天</strong>'}</div>`; targetDaySummary=en?`Negative growth; about ${day.toFixed(1)} days to fall to ${target} g`:`负增长，降至 ${target}g 约需 ${day.toFixed(1)} 天`; }
-    } else if(target<=w0){
-      targetDayText=`<div class="step-line">${en?'Current weight already reaches ':'当前体重已达到 '}${target}${en?' g':'g'}</div>`;
-      targetDaySummary=en?`Already reaches ${target} g`:`当前已达到 ${target}g`;
+      if(target>wLast){ targetDayText=`<div class="step-line">${en?'Fit shows negative growth; future weight will not reach '+target+' g':'拟合为负增长，未来体重不会达到 '+target+'g'}</div>`; targetDaySummary=en?`Negative growth; will not reach ${target} g`:`负增长，未来达不到 ${target}g`; }
+      else if(Math.abs(target-wLast)<1e-9){ targetDayText=`<div class="step-line">${en?'Latest fitted weight already equals ':'最新观测时点体重即为 '}${target}${en?' g':'g'}</div>`; targetDaySummary=en?`Latest fitted weight already equals ${target} g`:`最新观测时点体重即为 ${target}g`; }
+      else { const extra=Math.log(target/wLast)*100/sgr; const day=lastT+extra; targetDayText=`<div class="step-line">${en?'From the latest observation at day '+lastT+', about <strong>'+extra.toFixed(1)+' more days</strong> (around day '+day.toFixed(1)+') until weight falls to '+target+' g':'从最新观测第 '+lastT+' 天起，体重降至 '+target+'g 还需约 <strong>'+extra.toFixed(1)+' 天</strong>（约第 '+day.toFixed(1)+' 天）'}</div>`; targetDaySummary=en?`Negative growth; from day ${lastT}, about ${extra.toFixed(1)} more days (around day ${day.toFixed(1)}) to fall to ${target} g`:`负增长，从第 ${lastT} 天起还需约 ${extra.toFixed(1)} 天（约第 ${day.toFixed(1)} 天）降至 ${target}g`; }
+    } else if(target<=wLast){
+      targetDayText=`<div class="step-line">${en?'Latest fitted weight already reaches ':'最新观测时点体重已达到 '}${target}${en?' g':'g'}</div>`;
+      targetDaySummary=en?`Latest fitted weight already reaches ${target} g`:`最新观测时点体重已达到 ${target}g`;
     } else {
-      const day=Math.log(target/w0)*100/sgr;
-      targetDayText=`<div class="step-line">${en?'About <strong>'+day.toFixed(1)+' days</strong> to reach '+target+' g':'达到 '+target+'g 约需 <strong>'+day.toFixed(1)+' 天</strong>'}</div>`;
-      targetDaySummary=en?`About ${day.toFixed(1)} days to reach ${target} g`:`达到 ${target}g 约需 ${day.toFixed(1)} 天`;
+      const extra=Math.log(target/wLast)*100/sgr; const day=lastT+extra;
+      targetDayText=`<div class="step-line">${en?'From the latest observation at day '+lastT+', about <strong>'+extra.toFixed(1)+' more days</strong> (around day '+day.toFixed(1)+') to reach '+target+' g':'从最新观测第 '+lastT+' 天起，达到 '+target+'g 还需约 <strong>'+extra.toFixed(1)+' 天</strong>（约第 '+day.toFixed(1)+' 天）'}</div>`;
+      targetDaySummary=en?`From day ${lastT}, about ${extra.toFixed(1)} more days (around day ${day.toFixed(1)}) to reach ${target} g`:`从第 ${lastT} 天起还需约 ${extra.toFixed(1)} 天（约第 ${day.toFixed(1)} 天）达到 ${target}g`;
     }
   }
   if(predDay>0&&!isNaN(predDay)){
@@ -317,6 +325,7 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 Data points: ${n}
 SGR (specific growth rate): ${sgr.toFixed(3)} %/day
 Initial weight (W₀): ${w0.toFixed(2)} g
+Latest fitted weight at day ${lastT}: ${wLast.toFixed(2)} g
 R²: ${r2.toFixed(4)}
 Weight doubling time: ${doubling} days
 ${target>0?targetDaySummary:''}
@@ -325,6 +334,7 @@ ${predDay>0?`Predicted weight on day ${predDay}: ${(w0*Math.exp(sgr*predDay/100)
 数据点：${n} 组
 SGR(特定生长率)：${sgr.toFixed(3)} %/天
 初始体重(W₀)：${w0.toFixed(2)} g
+最新观测第 ${lastT} 天拟合体重：${wLast.toFixed(2)} g
 R²：${r2.toFixed(4)}
 体重倍增时间：${doubling} 天
 ${target>0?targetDaySummary:''}
@@ -344,6 +354,7 @@ ${predDay>0?`第 ${predDay} 天预测体重 ${w0*Math.exp(sgr*predDay/100).toFix
       <div class="stat-card"><div class="val">${doubling}</div><div class="lbl">${en?'Doubling days':'倍增天数'}</div></div>
     </div>
     <div class="step-line">${en?'Fit equation: W = '+w0.toFixed(2)+' × e^('+sgr.toFixed(3)+'·t/100)':'拟合方程：W = '+w0.toFixed(2)+' × e^('+sgr.toFixed(3)+'·t/100)'}</div>
+    <div class="step-line">${en?'Latest observation: day '+lastT+', fitted weight '+wLast.toFixed(1)+' g; target status below uses this time as the current point.':'最新观测：第 '+lastT+' 天，拟合体重 '+wLast.toFixed(1)+' g；下方目标判断以该时点为当前基准。'}</div>
     ${targetDayText}${predWText}
     ${projTable}`;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
