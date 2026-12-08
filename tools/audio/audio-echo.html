@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=audio,icon=🎧,bg=#e3f2fd">
+<meta name="description" content="音频回声效果工具是一款免费的在线音频处理工具，在线音频回声混响工具，调节干湿信号混合比与延迟参数添加空间感，上传音频实时预览并导出，适合配音与音乐制作，纯前端">
+<meta name="keywords" content="音频回声,音频混响,在线音频效果,Web Audio,ConvolverNode,DelayNode,回声效果,混响效果,WAV导出,音频处理">
+<title>音频回声混响效果 - 免费在线音频处理工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/audio/audio-echo.html">
+<meta property="og:title" content="音频回声混响效果 - 免费在线音频处理工具">
+<meta property="og:description" content="音频回声效果工具是一款免费的在线音频处理工具，在线音频回声混响工具，调节干湿信号混合比与延迟参数添加空间感，上传音频实时预览并导出，适合配音与音乐制作，纯前端">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/audio/audio-echo.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* ===== 本工具专用样式 ===== */
+.drop-zone{
+  border:2px dashed var(--border);
+  border-radius:16px;
+  padding:30px 20px;
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .25s,background .25s,transform .2s;
+  background:var(--result-bg);
+  position:relative;
+}
+.drop-zone:hover{border-color:var(--primary);background:var(--bg-hover);}
+.drop-zone.dragover{border-color:var(--primary);background:var(--bg-active);transform:scale(1.01);}
+.drop-zone .dz-icon{font-size:40px;line-height:1;margin-bottom:10px;display:block;}
+.drop-zone .dz-text{font-size:14px;color:var(--text-secondary);font-weight:500;}
+.drop-zone .dz-hint{font-size:12px;color:var(--text-muted);margin-top:6px;}
+.drop-zone .dz-name{font-size:13px;color:var(--primary);font-weight:600;margin-top:8px;word-break:break-all;}
+#fileInput{display:none;}
+
+/* 波形 */
+.waveform-wrap{
+  width:100%;
+  background:var(--result-bg);
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:8px 10px;
+  margin:10px 0 6px;
+  cursor:pointer;
+  position:relative;
+}
+.waveform-wrap canvas{display:block;width:100%;height:78px;}
+.time-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums;padding:0 4px;}
+
+/* 播放控制 */
+.player-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px;}
+.play-btn{
+  width:54px;height:54px;border-radius:50%;
+  background:var(--gradient-primary);color:#fff;border:none;cursor:pointer;
+  font-size:20px;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(255,107,53,.35);transition:transform .15s,box-shadow .2s;flex-shrink:0;
+}
+.play-btn:hover{transform:scale(1.06);box-shadow:0 6px 18px rgba(255,107,53,.45);}
+.play-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none;}
+.play-btn:active{transform:scale(.98);}
+.stop-btn{
+  width:42px;height:42px;border-radius:50%;
+  border:1.5px solid var(--border);background:var(--card-bg);color:var(--text);
+  cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:all .2s;
+}
+.stop-btn:hover{border-color:var(--primary);color:var(--primary);}
+.stop-btn:disabled{opacity:.5;cursor:not-allowed;}
+.player-meta{font-size:13px;color:var(--text-muted);margin-left:auto;}
+.player-meta strong{color:var(--text);font-weight:600;}
+
+/* 预设 */
+.preset-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px;margin-top:8px;}
+.preset-btn{
+  padding:12px 8px;border:1.5px solid var(--border);border-radius:12px;
+  background:var(--card-bg);cursor:pointer;transition:all .2s;
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  font-size:12.5px;color:var(--text);font-family:inherit;
+}
+.preset-btn:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-sm);}
+.preset-btn.active{border-color:var(--primary);background:var(--bg-active);color:var(--primary);font-weight:600;}
+.preset-btn .p-icon{font-size:22px;line-height:1;}
+
+/* 滑块 */
+.param-group{margin-top:14px;}
+.slider-row{margin-bottom:16px;}
+.slider-row:last-child{margin-bottom:4px;}
+.slider-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+.slider-label{font-size:13px;color:var(--text-secondary);font-weight:500;}
+.slider-value{font-size:13px;color:var(--primary);font-weight:700;font-variant-numeric:tabular-nums;}
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:6px;border-radius:3px;background:var(--border);
+  outline:none;cursor:pointer;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:18px;height:18px;border-radius:50%;
+  background:var(--primary);cursor:pointer;border:3px solid var(--card-bg);
+  box-shadow:0 2px 6px rgba(255,107,53,.4);transition:transform .15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.18);}
+input[type="range"]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;
+  background:var(--primary);cursor:pointer;border:3px solid var(--card-bg);
+  box-shadow:0 2px 6px rgba(255,107,53,.4);
+}
+input[type="range"]:disabled{opacity:.45;cursor:not-allowed;}
+input[type="range"]:disabled::-webkit-slider-thumb{background:var(--text-muted);box-shadow:none;}
+
+/* 信号链可视化 */
+.signal-chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--text-muted);}
+.signal-chain .node{padding:4px 10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);}
+.signal-chain .node.wet{border-color:var(--primary);color:var(--primary);}
+.signal-chain .arrow{color:var(--text-muted);}
+.signal-chain .node.dry{border-style:dashed;}
+
+.export-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;}
+.export-hint{font-size:12px;color:var(--text-muted);}
+@media(max-width:768px){
+  .waveform-wrap canvas{height:60px;}
+  .play-btn{width:48px;height:48px;font-size:18px;}
+  .stop-btn{width:40px;height:40px;}
+  .player-meta{margin-left:0;width:100%;font-size:12px;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="音频回声混响效果 - 免费在线音频处理工具">
+    <meta name="twitter:description" content="音频回声效果工具是一款免费的在线音频处理工具，在线音频回声混响工具，调节干湿信号混合比与延迟参数添加空间感，上传音频实时预览并导出，适合配音与音乐制作，纯前端">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"音频回声效果工具","url":"https://chenguangwu.github.io/tools/audio/audio-echo.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"音频回声效果工具是一款免费的在线音频处理工具，在线音频回声混响工具，调节干湿信号混合比与延迟参数添加空间感，上传音频实时预览并导出，适合配音与音乐制作，纯前端","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音频工具","item":"https://chenguangwu.github.io/tools/audio/index.html"},{"@type":"ListItem","position":3,"name":"音频回声混响效果","item":"https://chenguangwu.github.io/tools/audio/audio-echo.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Audio Echo">
+<meta name="desc-en" content="Add echo and delay effects to audio in the browser">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/audio/audio-echo.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/audio/audio-echo.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/audio/audio-echo.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/audio/audio-echo.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">音频回声效果工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 音频回声混响效果</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎧 音频工具</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">音频回声混响效果</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/audio-echo-guide.html">📖 查看「音频回声混响效果 使用指南」</a>
+</div>
+<div class="container" role="main">
+
+  <!-- 上传 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🎧 音频回声混响效果">Audio Echo Effect</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="基于 Web Audio API 的 ConvolverNode 与 DelayNode，为音频添加回声 / 混响效果，支持实时试听与 WAV 导出。纯前端处理，文件不上传。">Audio Echo</p>
+
+    <div class="drop-zone" id="dropZone">
+      <span class="dz-icon">🎵</span>
+      <div class="dz-text">拖拽音频文件到此处，或点击选择文件</div>
+      <div class="dz-hint">支持 MP3 / WAV / OGG / M4A / FLAC 等格式，文件不会上传</div>
+      <div class="dz-name" id="dzName"></div>
+    </div>
+    <input type="file" id="fileInput" accept="audio/*" aria-label="选择音频文件">
+  </div>
+
+  <!-- 播放器 -->
+  <div class="card">
+    <h3>▶ 播放控制</h3>
+    <div class="waveform-wrap" id="waveformWrap" title="点击波形可跳转播放位置" role="slider" tabindex="0" aria-label="播放进度，点击或方向键可跳转" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <canvas id="waveform"></canvas>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);margin:4px 0 2px;">波形展示全部声道幅度范围（各声道分别取峰值）</div>
+    <div class="time-row">
+      <span id="curTime">0:00</span>
+      <span id="durTime">0:00</span>
+    </div>
+    <div class="player-controls">
+      <button class="play-btn" id="playBtn" onclick="togglePlay()" disabled aria-label="播放/暂停">▶</button>
+      <button class="stop-btn" id="stopBtn" onclick="stopPlay()" disabled aria-label="停止">⏹</button>
+      <span class="player-meta" id="playerMeta">请先上传音频文件</span>
+      <span id="tailHint" style="display:none;font-size:12px;color:var(--primary,#FF6B35);font-weight:600;"></span>
+    </div>
+  </div>
+
+  <!-- 效果设置 -->
+  <div class="card">
+    <h3>🎛️ 效果设置</h3>
+
+    <div class="tabs" id="effectTabs">
+      <button type="button" class="tab-btn active" data-type="echo">🎧 回声 Echo</button>
+      <button type="button" class="tab-btn" data-type="reverb">🏛️ 混响 Reverb</button>
+    </div>
+
+    <label>快捷预设</label>
+    <div class="preset-grid" id="presetGrid"></div>
+
+    <div class="param-group" id="echoParams">
+      <div class="slider-row">
+        <div class="slider-head">
+          <span class="slider-label">延迟时间（Delay Time）</span>
+          <span class="slider-value" id="delayVal">0.30s</span>
+        </div>
+        <input type="range" id="delaySlider" min="0" max="2" step="0.01" value="0.30" aria-label="延迟时间（Delay Time）滑块">
+      </div>
+      <div class="slider-row">
+        <div class="slider-head">
+          <span class="slider-label">反馈量（Feedback）</span>
+          <span class="slider-value" id="feedbackVal">0.40</span>
+        </div>
+        <input type="range" id="feedbackSlider" min="0" max="0.9" step="0.01" value="0.40" aria-label="反馈量（Feedback）滑块">
+      </div>
+    </div>
+
+    <div class="param-group" id="reverbParams" style="display:none;">
+      <div class="slider-row">
+        <div class="slider-head">
+          <span class="slider-label">混响时长（Reverb Decay）</span>
+          <span class="slider-value" id="reverbVal">2.0s</span>
+        </div>
+        <input type="range" id="reverbSlider" min="0.3" max="6" step="0.1" value="2.0" aria-label="混响时长（Reverb Decay）滑块">
+      </div>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head">
+        <span class="slider-label">湿 / 干信号混合比（Wet / Dry Mix）</span>
+        <span class="slider-value" id="mixVal">40%</span>
+      </div>
+      <input type="range" id="mixSlider" min="0" max="100" step="1" value="40" aria-label="湿 / 干信号混合比（Wet / Dry Mix）滑块">
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;"><input type="checkbox" id="compEnable" checked style="width:auto;"> 动态压缩保护</label>
+      <span style="font-size:12px;color:var(--text-muted);">关闭后全干等信号不再经过压缩器；试听与导出同步。</span>
+    </div>
+
+    <div class="signal-chain" id="signalChain"></div>
+
+    <div class="param-group" id="echoGuideBox" style="margin-top:14px;">
+      <h4 id="echoGuideTitle" style="font-size:14px;font-weight:600;margin-bottom:10px;color:var(--heading,#333);"></h4>
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead><tr id="echoGuideHead"></tr></thead>
+          <tbody id="echoGuideBody"></tbody>
+        </table>
+      </div>
+      <p id="echoGuideNote" style="font-size:12px;color:var(--text-muted,#888);margin-top:8px;line-height:1.7;"></p>
+    </div>
+    <div class="info-box" style="margin-top:14px;">
+      <p><strong>干信号（Dry）</strong>：原始未处理音频；<strong>湿信号（Wet）</strong>：经过效果处理后的音频。混合比越大，效果越明显。</p>
+    </div>
+  </div>
+
+  <!-- 导出 -->
+  <div class="card">
+    <h3>💾 导出处理结果</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">使用 OfflineAudioContext 离线渲染整段音频（湿声大于 0 时包含效果尾音；纯干声按原时长导出），导出为 16-bit PCM WAV 文件。</p>
+    <div class="export-row">
+      <button class="btn primary" id="exportBtn" onclick="exportWav()">💾 导出 WAV</button>
+      <span class="export-hint" id="exportHint">上传音频后即可导出</span>
+      <span id="echoStorageNote" style="font-size:12px;color:var(--text-muted);"></span>
+    </div>
+  </div>
+
+  <!-- 使用说明 -->
+  <div class="card">
+    <h3>📖 使用说明</h3>
+    <div class="info-box" style="margin-top:8px;">
+      <p><strong>1.</strong> 拖拽或点击上传一段音频文件（文件仅在本地浏览器处理）</p>
+      <p><strong>2.</strong> 选择效果类型：回声（DelayNode + 反馈）或混响（ConvolverNode + 脉冲响应）</p>
+      <p><strong>3.</strong> 点击快捷预设快速套用效果，或拖动滑块自定义参数</p>
+      <p><strong>4.</strong> 点击播放按钮试听，调节参数实时生效，可点击波形跳转</p>
+      <p><strong>5.</strong> 满意后点击「导出 WAV」保存处理后的音频</p>
+    </div>
+  </div>
+
+  <!-- 注意事项 -->
+  <div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式说明" scope="col">Formula / Description</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="出处标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="反馈">Feedback</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="混响 = 原声 + 延迟反馈第 n 次">echo = src + delayed feedbackⁿ</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Digital Signal Processing</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="延迟">Delay</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="延迟时间决定反馈间隔">delay time sets echo spacing</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Reverb / Echo Model</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="衰减">Decay</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每次反馈乘衰减系数">each echo × decay factor</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Echo Decay Spec</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+    <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+    <ul>
+      <li>本工具纯前端运行，音频文件不会上传到服务器，保护隐私</li>
+      <li>建议使用 Chrome / Edge / Firefox / Safari 最新版本浏览器</li>
+      <li>首次播放时浏览器需要用户交互来启动音频上下文，属正常现象</li>
+      <li>反馈量过高时可能产生持续回授，可保留动态压缩器防止爆音，也可在效果设置中关闭压缩保护</li>
+      <li>湿声大于 0 时导出包含效果尾音，纯干声按原音频时长导出；多声道输入导出时下混为立体声</li>
+    </ul>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：音频回声混响效果</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>为配音或人声添加空间感，模拟房间、大厅或走廊的反射氛围。</li>
+<li>制作音乐时微调干湿比，让干声清晰、湿声提供包围感而不浑浊。</li>
+<li>快速预览不同延迟参数对听感的影响，挑选合适的回声长度。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">延迟与反馈示例</div><div class="dd-ex-body">回声本质是延迟线：把信号延迟 d 毫秒后与原始信号混合。设延迟 d=250ms、反馈系数 g=0.4，则第一声回声出现在 250ms、第二声在 500ms 且幅度为前一次的 0.4 倍，依次衰减。混响则常用多段随机延迟或卷积脉冲响应模拟早期反射与尾部。干湿比 0.3 表示最终输出中湿声占 30%。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>回声和混响有什么区别？</dt><dd>回声是可分辨的、离散的重复延迟（你能数出第一下、第二下）；混响是大量密集、不可分辨的反射叠加成的连续尾音，模拟房间声场。前者偏节奏感，后者偏空间感。</dd>
+<dt>为什么加完效果反而闷或脏？</dt><dd>多半是湿比过高或延迟设置与节奏冲突。降低干湿比、缩短延迟并避免与乐曲节拍打架通常能改善；若底噪被放大，可先降噪再施加效果。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="audio-recorder.html" class="related-tool-card">
+      <span class="rt-icon">🎨</span>
+      <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，试听支持暂停/继续，支持多段录音管理；</span></span>
+    </a>
+    <a href="audio-volume.html" class="related-tool-card">
+      <span class="rt-icon">🎧</span>
+      <span class="rt-info"><span class="rt-name">音频音量调节工具</span><span class="rt-desc">在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材…</span></span>
+    </a>
+    <a href="audio-cut.html" class="related-tool-card">
+      <span class="rt-icon">🎧</span>
+      <span class="rt-info"><span class="rt-name">音频剪切工具</span><span class="rt-desc">上传音频，在波形上拖选片段，试听后导出为 WAV。纯本地处理，文件不会上传</span></span>
+    </a>
+    <a href="audio-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">音频播放速度调节</span><span class="rt-desc">上传音频后可调节播放速度（0.25x–4x）；</span></span>
+    </a>
+    
+    <a href="audio-waveform.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">音频波形显示工具</span><span class="rt-desc">在线音频波形显示工具，基于 Web Audio API 实时绘制时域波形与频域频谱（FFT），支持本…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「音频回声混响效果」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+      <p>音频回声混响效果工具，基于浏览器原生 Web Audio API 实现。通过 DelayNode 构建带反馈的回声链路，通过 ConvolverNode 配合程序生成的脉冲响应（Impulse Response）实现混响效果，内置大厅混响、小房间、山谷回声、弹簧混响、板式混响等预设，可调节延迟时间、反馈量、干湿混合比，并使用 OfflineAudioContext 离线渲染导出 WAV 文件。全部处理在浏览器本地完成，音频文件不上传。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>Web Audio API 原生实现</li>
+        <li>回声 DelayNode + 反馈增益</li>
+        <li>混响 ConvolverNode + 程序生成 IR</li>
+        <li>6 种快捷效果预设</li>
+        <li>延迟 / 反馈 / 干湿比实时调节</li>
+        <li>波形可视化与点击跳转</li>
+        <li>OfflineAudioContext 离线渲染</li>
+        <li>导出 16-bit WAV 文件</li>
+        <li>动态压缩防爆音</li>
+        <li>纯前端，数据不上传</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>播客 / 配音添加空间感</li>
+        <li>音乐 demo 快速加效果试听</li>
+        <li>语音消息制作趣味回声</li>
+        <li>音频素材后期处理</li>
+        <li>学习 Web Audio API 原理</li>
+        <li>短视频音效快速生成</li>
+      </ul>
+      </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ===== 预设 ===== */
+var PRESETS = {
+  hall:   {label:'大厅混响', labelEn:'Hall reverb', icon:'🏛️', type:'reverb', irDuration:3.0, mix:45},
+  room:   {label:'小房间', labelEn:'Small room', icon:'🏠', type:'reverb', irDuration:0.7, mix:25},
+  plate:  {label:'板式混响', labelEn:'Plate reverb', icon:'🎹', type:'reverb', irDuration:2.0, mix:35},
+  valley: {label:'山谷回声', labelEn:'Valley echo', icon:'⛰️', type:'echo',   delay:0.45, feedback:0.55, mix:55},
+  spring: {label:'弹簧混响', labelEn:'Spring reverb', icon:'🌀', type:'echo',   delay:0.06, feedback:0.35, mix:40},
+  bypass: {label:'原声', labelEn:'Dry', icon:'🔈', type:'echo',   delay:0.10, feedback:0,    mix:0}
+};
+var IR_DECAY = 2.5; // 脉冲响应衰减指数
+
+/* ===== 状态 ===== */
+var audioCtx = null;
+var audioBuffer = null;
+var originalFileName = '';
+var source = null;
+var isPlaying = false;
+var startTime = 0;
+var pausedAt = 0;
+var rafId = null;
+
+// 持久节点
+var effectInput, dryGain, wetGain, masterGain, compressor;
+// 效果链节点
+var delayNode, feedbackGain, convolverNode;
+
+// 参数
+var effectType = 'echo';
+var delayTime = 0.30;
+var feedback = 0.40;
+var mix = 40;          // 0~100
+var irDuration = 2.0;  // 秒
+var compEnabled = true;
+var loadPending = false;
+var exportBusy = false;
+var tailActive = false;
+var tailTimer = null;
+
+// 波形
+var peaks = null;
+var wfCanvas = document.getElementById('waveform');
+document.getElementById('waveformWrap').addEventListener('keydown',function(e){
+  if(!audioBuffer) return;
+  var now=parseFloat(this.getAttribute('aria-valuenow')||'0')/100, step=e.shiftKey?0.1:0.02;
+  if(e.key==='ArrowRight'||e.key==='ArrowUp'){e.preventDefault();seek(Math.min(1,now+step));}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){e.preventDefault();seek(Math.max(0,now-step));}
+  else if(e.key==='Home'){e.preventDefault();seek(0);}
+  else if(e.key==='End'){e.preventDefault();seek(1);}
+});
+var wfCtx = wfCanvas.getContext('2d');
+
+/* ===== DOM ===== */
+var $ = function(id){ return document.getElementById(id); };
+var dropZone = $('dropZone');
+var fileInput = $('fileInput');
+var dzName = $('dzName');
+var playBtn = $('playBtn');
+var stopBtn = $('stopBtn');
+var playerMeta = $('playerMeta');
+var curTimeEl = $('curTime');
+var durTimeEl = $('durTime');
+var echoParamsEl = $('echoParams');
+var reverbParamsEl = $('reverbParams');
+var delaySlider = $('delaySlider');
+var feedbackSlider = $('feedbackSlider');
+var reverbSlider = $('reverbSlider');
+var mixSlider = $('mixSlider');
+var delayVal = $('delayVal');
+var feedbackVal = $('feedbackVal');
+var reverbVal = $('reverbVal');
+var mixVal = $('mixVal');
+var presetGrid = $('presetGrid');
+var tabBtns = document.querySelectorAll('#effectTabs .tab-btn');
+var signalChain = $('signalChain');
+var exportBtn = $('exportBtn');
+var exportHint = $('exportHint');
+var tailHint = $('tailHint');
+var echoStorageNote = $('echoStorageNote');
+function syncControls(){
+  if(playBtn) playBtn.disabled = !audioBuffer || loadPending;
+  if(stopBtn) stopBtn.disabled = loadPending || (!audioBuffer && !isPlaying && !tailActive);
+  if(exportBtn) exportBtn.disabled = !audioBuffer || loadPending || exportBusy;
+}
+function clearTail(){
+  tailActive = false;
+  if(tailTimer){ clearTimeout(tailTimer); tailTimer = null; }
+  if(tailHint){ tailHint.style.display='none'; tailHint.textContent=''; }
+}
+function echoTailSeconds(){
+  if(mix <= 0) return 0;
+  if(effectType === 'echo'){
+    var fb=Math.max(0,Math.min(0.99,feedback));
+    var reps=fb>0?Math.ceil(Math.log(0.001)/Math.log(fb)):1;
+    return Math.min(60, delayTime*Math.max(1,reps)+delayTime);
+  }
+  return Math.min(60, irDuration + 0.5);
+}
+function startTail(){
+  var secs=echoTailSeconds();
+  if(secs<=0 || mix<=0){ clearTail(); syncControls(); return; }
+  tailActive=true;
+  if(tailHint){
+    tailHint.style.display='inline';
+    tailHint.textContent=__echoT('尾音播放中…（点停止可立即截断）','Tail still playing… (press Stop to cut it)');
+    tailHint.style.color='var(--primary,#FF6B35)';
+  }
+  if(tailTimer) clearTimeout(tailTimer);
+  tailTimer=setTimeout(function(){
+    if(!tailActive) return;
+    tailTimer=null;
+    stopPlay();
+  }, secs*1000);
+  syncControls();
+}
+function updateTailHint(){ if(tailActive && tailHint){ tailHint.style.display='inline'; tailHint.textContent=__echoT('尾音播放中…（点停止可立即截断）','Tail still playing… (press Stop to cut it)'); } }
+function __echoStorageMsg(ok, detail){
+  if(!echoStorageNote) return;
+  echoStorageNote.textContent = ok ? '' : __echoT('当前浏览器无法保存参数，设置仅在本次页面有效。','This browser cannot save settings; changes last for this page only.');
+  echoStorageNote.style.color = ok ? 'var(--text-muted)' : 'var(--danger,#dc2626)';
+  if(!ok && detail) echoStorageNote.title = String(detail);
+}
+
+
+/* ===== 工具函数 ===== */
+function fmtTime(s){
+  if(!isFinite(s) || s<0) s=0;
+  var m = Math.floor(s/60);
+  var sec = Math.floor(s%60);
+  return m + ':' + (sec<10?'0':'') + sec;
+}
+function themeColors(){
+  var cs = getComputedStyle(document.documentElement);
+  return {
+    primary: (cs.getPropertyValue('--primary')||'#FF6B35').trim() || '#FF6B35',
+    muted: (cs.getPropertyValue('--text-muted')||'#9CA3AF').trim() || '#9CA3AF'
+  };
+}
+
+/* ===== AudioContext 初始化 ===== */
+function ensureCtx(){
+  if(audioCtx) return;
+  var AC = window.AudioContext || window.webkitAudioContext;
+  audioCtx = new AC();
+  createPersistentNodes();
+  rebuildWetChain();
+}
+function createPersistentNodes(){
+  effectInput = audioCtx.createGain();
+  dryGain = audioCtx.createGain();
+  wetGain = audioCtx.createGain();
+  masterGain = audioCtx.createGain();
+  compressor = audioCtx.createDynamicsCompressor();
+  // 压缩器参数：温和限制，防爆音
+  compressor.threshold.value = -10;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 6;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.25;
+
+  effectInput.connect(dryGain);
+  dryGain.connect(masterGain);
+  wetGain.connect(masterGain);
+  applyCompressorRouting();
+  applyMix();
+}
+
+function applyCompressorRouting(){
+  if(!masterGain || !audioCtx) return;
+  try{ masterGain.disconnect(); }catch(e){}
+  try{ compressor.disconnect(); }catch(e){}
+  if(compEnabled){
+    masterGain.connect(compressor);
+    compressor.connect(audioCtx.destination);
+  } else {
+    masterGain.connect(audioCtx.destination);
+  }
+}
+
+/* ===== 脉冲响应生成 ===== */
+function makeImpulse(ctx, duration, decay, channels, forcedRate){
+  // 采样率固定为源音频采样率；使用固定种子，保证同一参数下试听与导出、多次导出一致
+  var rate = forcedRate || ctx.sampleRate;
+  var len = Math.max(1, Math.floor(rate * duration));
+  channels = channels || 2;
+  var buf = ctx.createBuffer(channels, len, rate);
+  var seed = (Math.round(duration * 1000) * 1103515245 + Math.round(decay * 1000) * 12345 + channels * 97 + Math.round(rate)) >>> 0;
+  function rnd(){ seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }
+  for(var ch=0; ch<channels; ch++){
+    var data = buf.getChannelData(ch);
+    for(var i=0; i<len; i++){
+      var t = i/len;
+      // 指数衰减噪声
+      data[i] = (rnd()*2 - 1) * Math.pow(1 - t, decay);
+    }
+  }
+  return buf;
+}
+
+/* ===== 效果链重建（可在播放中切换） ===== */
+function rebuildWetChain(){
+  if(!audioCtx) return;
+  // 断开旧节点
+  if(delayNode){ try{delayNode.disconnect();}catch(e){} delayNode = null; }
+  if(feedbackGain){ try{feedbackGain.disconnect();}catch(e){} feedbackGain = null; }
+  if(convolverNode){ try{convolverNode.disconnect();}catch(e){} convolverNode = null; }
+  // 重连 effectInput 下游
+  try{ effectInput.disconnect(); }catch(e){}
+  effectInput.connect(dryGain);
+
+  if(effectType === 'echo'){
+    delayNode = audioCtx.createDelay(5.0);
+    delayNode.delayTime.value = delayTime;
+    feedbackGain = audioCtx.createGain();
+    feedbackGain.gain.value = feedback;
+    effectInput.connect(delayNode);
+    delayNode.connect(wetGain);
+    delayNode.connect(feedbackGain);
+    feedbackGain.connect(delayNode);
+  } else {
+    convolverNode = audioCtx.createConvolver();
+    var __irCh = (audioBuffer && audioBuffer.numberOfChannels === 1) ? 1 : 2;
+    convolverNode.buffer = makeImpulse(audioCtx, irDuration, IR_DECAY, __irCh, audioBuffer ? audioBuffer.sampleRate : audioCtx.sampleRate);
+    effectInput.connect(convolverNode);
+    convolverNode.connect(wetGain);
+  }
+  applyMix();
+  renderSignalChain();
+}
+
+/* ===== 参数应用 ===== */
+function applyMix(){
+  if(!dryGain) return;
+  var m = mix/100;
+  dryGain.gain.value = 1 - m;
+  wetGain.gain.value = m;
+}
+function applyEchoParams(){
+  if(delayNode) delayNode.delayTime.value = delayTime;
+  if(feedbackGain) feedbackGain.gain.value = feedback;
+}
+function applyReverbDecay(){
+  if(convolverNode && audioCtx){
+    var __irCh = (audioBuffer && audioBuffer.numberOfChannels === 1) ? 1 : 2;
+    convolverNode.buffer = makeImpulse(audioCtx, irDuration, IR_DECAY, __irCh, audioBuffer ? audioBuffer.sampleRate : audioCtx.sampleRate);
+  }
+}
+
+/* ===== 信号链可视化 ===== */
+function renderSignalChain(){
+  var wetNode = effectType === 'echo' ? __echoT('延迟','Delay') : __echoT('卷积','Convolver');
+  var html = '<span class="node">'+__echoT('音源','Source')+'</span><span class="arrow">→</span>'
+    + '<span class="node dry">'+__echoT('干','Dry')+'</span><span class="arrow">↘</span>'
+    + '<span class="node wet">' + wetNode + ' → ' + __echoT('湿','Wet') + '</span><span class="arrow">↙</span>'
+    + '<span class="node">'+__echoT('混合','Master')+'</span><span class="arrow">→</span>'
+    + (compEnabled ? '<span class="node">'+__echoT('压缩保护','Compressor')+'</span><span class="arrow">→</span>'  : '<span class="node" style="opacity:.6;border-style:dashed;">'+__echoT('压缩旁路','Compressor bypass')+'</span><span class="arrow">→</span>')
+    + '<span class="node">'+__echoT('输出','Output')+'</span>';
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){signalChain.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}signalChain.innerHTML=__h0;
+}
+
+/* ===== 文件加载 ===== */
+var __audioLoadSeq=0;
+function handleFile(file){
+  if(!file) return;
+  var okType = file.type && file.type.indexOf('audio') === 0;
+  var okExt = /\.(mp3|wav|ogg|oga|m4a|aac|flac|webm|opus)$/i.test(file.name);
+  if(!okType && !okExt){
+    ToolBox.showToast(i18nText('toast.msg954'), 'error');
+    return;
+  }
+  var __req=++__audioLoadSeq;
+  loadPending = true;
+  syncControls();
+  dzName.textContent = __echoT('加载中：'+file.name+' ...','Loading: '+file.name+' ...');
+  stopPlay();
+  var reader = new FileReader();
+  reader.onload = function(e){
+    if(__req!==__audioLoadSeq) return;
+    ensureCtx();
+    var arrayBuf = e.target.result;
+    var decode = audioCtx.decodeAudioData;
+    // Promise 形式；同步抛错也按解码失败处理，保留已加载音频
+    var p;
+    try{ p = decode.call(audioCtx, arrayBuf); }
+    catch(err){
+      loadPending=false; syncControls();
+      dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + __echoT('（保留）',' (kept)')) : '';
+      ToolBox.showToast(__echoT('音频解码失败，已保留当前音频：','Audio decode failed; the current audio was kept: ') + (err.message||err.name), 'error');
+      return;
+    }
+    p.then(function(decoded){
+      if(__req!==__audioLoadSeq) return;
+      audioBuffer = decoded;
+      pausedAt = 0;
+      peaks = computePeaks(decoded, 1000);
+      loadPending = false;
+      syncControls();
+      exportHint.textContent = __echoT('可导出 '+decoded.numberOfChannels+' 声道 / '+decoded.sampleRate+'Hz'+(decoded.numberOfChannels > 2 ? '；多声道将按近似矩阵下混为立体声（非标准布局，可能改变声像与电平）' : ''), 'Exportable: '+decoded.numberOfChannels+' channel(s) / '+decoded.sampleRate+' Hz'+(decoded.numberOfChannels > 2 ? '; multichannel is downmixed to stereo with an approximate matrix (not a standard layout; imaging and level may change)' : ''));
+      playerMeta.innerHTML='<strong>' + ToolBox.escHtml(file.name) + '</strong> · ' + decoded.duration.toFixed(1) + 's';
+      durTimeEl.textContent = fmtTime(decoded.duration);
+      curTimeEl.textContent = '0:00';
+      dzName.textContent = '✓ ' + file.name;
+      originalFileName = file.name;
+      drawWaveform();
+      ToolBox.showToast('tool.audio_load_ok');
+    }).catch(function(err){
+      if(__req!==__audioLoadSeq) return;
+      loadPending=false; syncControls();
+      dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + __echoT('（保留）',' (kept)')) : '';
+      ToolBox.showToast(__echoT('音频解码失败，已保留当前音频：','Audio decode failed; the current audio was kept: ') + (err.message||err.name), 'error');
+    });
+  };
+  reader.onerror = function(){
+    if(__req!==__audioLoadSeq) return;
+    loadPending=false; syncControls();
+    ToolBox.showToast(__echoT('文件读取失败，请重试或换一个文件。','File read failed; retry or choose another file.'), 'error');
+    dzName.textContent = audioBuffer ? ('✓ ' + originalFileName + __echoT('（保留）',' (kept)')) : '';
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ===== 波形 ===== */
+function computePeaks(buffer, n){
+  var total = buffer.length;
+  var channels = buffer.numberOfChannels;
+  var buckets = Math.min(n, Math.max(1, total));
+  var mins = new Float32Array(buckets);
+  var maxs = new Float32Array(buckets);
+  for(var x=0; x<buckets; x++){
+    // 比例边界覆盖全部采样，最后一桶包含尾部余数
+    var start = Math.floor(x * total / buckets);
+    var end = Math.floor((x + 1) * total / buckets);
+    if(end <= start) end = start + 1;
+    var mn = 0, mx = 0;
+    for(var ch=0; ch<channels; ch++){
+      var data = buffer.getChannelData(ch);
+      for(var i=start; i<end && i<data.length; i++){
+        var v = data[i];
+        if(v < mn) mn = v;
+        if(v > mx) mx = v;
+      }
+    }
+    mins[x] = mn; maxs[x] = mx;
+  }
+  return { mins: mins, maxs: maxs, n: buckets };
+}
+function drawWaveform(){
+  var en = /^en/i.test(document.documentElement.lang || '');
+  var dpr = window.devicePixelRatio || 1;
+  var rect = wfCanvas.getBoundingClientRect();
+  var w = rect.width, h = rect.height;
+  if(w < 1) w = wfCanvas.parentElement.clientWidth - 20;
+  if(h < 1) h = 78;
+  if(wfCanvas.width !== Math.round(w*dpr) || wfCanvas.height !== Math.round(h*dpr)){
+    wfCanvas.width = Math.round(w*dpr);
+    wfCanvas.height = Math.round(h*dpr);
+  }
+  var ctx = wfCtx;
+  ctx.save();
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+
+  if(!audioBuffer || !peaks){
+    var c0 = themeColors();
+    ctx.fillStyle = c0.muted;
+    ctx.font = '13px -apple-system,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(en ? 'Waveform appears after you upload audio' : '上传音频后显示波形', w/2, h/2);
+    ctx.restore();
+    return;
+  }
+
+  var dur = audioBuffer.duration;
+  var cur = isPlaying ? (audioCtx.currentTime - startTime) : pausedAt;
+  var pct = dur > 0 ? Math.max(0, Math.min(1, cur/dur)) : 0;
+  var playedX = pct * w;
+  var mid = h/2;
+  var cols = themeColors();
+  var n = peaks.n;
+  var barW = Math.max(1, w/n);
+  for(var i=0; i<n; i++){
+    var x = (i/n)*w;
+    var mn = peaks.mins[i], mx = peaks.maxs[i];
+    var y1 = (1 - mx) * mid;
+    var y2 = (1 - mn) * mid;
+    ctx.fillStyle = x <= playedX ? cols.primary : cols.muted;
+    ctx.fillRect(x, y1, barW + 0.5, Math.max(1, y2 - y1));
+  }
+  // 播放头
+  ctx.fillStyle = cols.primary;
+  ctx.fillRect(playedX - 0.75, 0, 1.5, h);
+  ctx.restore();
+
+  // 更新 aria
+  var wrap = document.getElementById('waveformWrap');
+  if(wrap) wrap.setAttribute('aria-valuenow', Math.round(pct*100));
+  window.__tbRedraw=function(){ if(typeof drawWaveform==='function') drawWaveform(); };
+  if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
+}
+
+/* ===== 播放控制 ===== */
+function togglePlay(){
+  if(loadPending){ ToolBox.showToast(__echoT('文件仍在加载，请稍候。','File is still loading; please wait.'),'warning'); return; }
+  if(!audioBuffer){ ToolBox.showToast('tool.audio_select_hint', 'warning'); return; }
+  if(isPlaying) pausePlay(); else startPlay();
+}
+function flushEffectTail(){
+  if(!audioCtx) return;
+  // 重建效果链：断开延迟反馈环/卷积节点，立即丢弃已产生的尾音
+  rebuildWetChain();
+}
+function startPlay(){
+  if(!audioBuffer || isPlaying || loadPending) return;
+  clearTail();
+  ensureCtx();
+  flushEffectTail();
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+  source = audioCtx.createBufferSource();
+  source.buffer = audioBuffer;
+  source.connect(effectInput);
+  source.onended = onSourceEnded;
+  var offset = Math.max(0, Math.min(pausedAt, audioBuffer.duration - 0.001));
+  source.start(0, offset);
+  startTime = audioCtx.currentTime - offset;
+  isPlaying = true;
+  updatePlayBtn();
+  startRaf();
+}
+function pausePlay(){
+  if(!isPlaying) return;
+  pausedAt = audioCtx.currentTime - startTime;
+  if(pausedAt < 0) pausedAt = 0;
+  if(pausedAt > audioBuffer.duration) pausedAt = audioBuffer.duration;
+  clearTail();
+  isPlaying = false;
+  if(source){ try{ source.onended = null; source.stop(); }catch(e){} source = null; }
+  flushEffectTail();
+  updatePlayBtn();
+  stopRaf();
+  curTimeEl.textContent = fmtTime(pausedAt);
+  drawWaveform();
+}
+function stopPlay(){
+  clearTail();
+  if(source){ try{ source.onended = null; source.stop(); }catch(e){} source = null; }
+  isPlaying = false;
+  pausedAt = 0;
+  flushEffectTail();
+  updatePlayBtn();
+  stopRaf();
+  curTimeEl.textContent = '0:00';
+  drawWaveform();
+}
+function onSourceEnded(){
+  // 源音频结束；湿声尾音仍可能继续
+  if(!isPlaying) return;
+  isPlaying = false;
+  pausedAt = 0;
+  stopRaf();
+  curTimeEl.textContent = '0:00';
+  drawWaveform();
+  startTail();
+  updatePlayBtn();
+}
+function updatePlayBtn(){
+  playBtn.textContent = isPlaying ? '⏸' : '▶';
+  playBtn.setAttribute('aria-label', isPlaying ? __echoT('暂停','Pause') : __echoT('播放','Play'));
+  syncControls();
+  updateTailHint();
+}
+function seek(pct){
+  if(!audioBuffer) return;
+  pct = Math.max(0, Math.min(1, pct));
+  var t = pct * audioBuffer.duration;
+  pausedAt = t;
+  if(isPlaying){
+    if(source){ try{ source.onended = null; source.stop(); }catch(e){} source = null; }
+    isPlaying = false;
+    startPlay();
+  } else {
+    curTimeEl.textContent = fmtTime(t);
+    drawWaveform();
+  }
+}
+
+/* ===== rAF 循环 ===== */
+function startRaf(){ stopRaf(); rafId = requestAnimationFrame(rafLoop); }
+function stopRaf(){ if(rafId){ cancelAnimationFrame(rafId); rafId = null; } }
+function rafLoop(){
+  if(!isPlaying) return;
+  var cur = audioCtx.currentTime - startTime;
+  var dur = audioBuffer.duration;
+  if(cur >= dur){ onSourceEnded(); return; }
+  pausedAt = cur;
+  curTimeEl.textContent = fmtTime(cur);
+  drawWaveform();
+  rafId = requestAnimationFrame(rafLoop);
+}
+
+/* ===== 效果类型切换 ===== */
+function setEffectType(type){
+  effectType = type;
+  for(var i=0;i<tabBtns.length;i++){
+    tabBtns[i].classList.toggle('active', tabBtns[i].dataset.type === type);
+  }
+  echoParamsEl.style.display = type === 'echo' ? '' : 'none';
+  reverbParamsEl.style.display = type === 'reverb' ? '' : 'none';
+  clearActivePreset();
+  rebuildWetChain();
+  drawWaveform();
+}
+
+/* ===== 预设 ===== */
+function buildPresets(){
+  var html = '';
+  Object.keys(PRESETS).forEach(function(key){
+    var p = PRESETS[key];
+    html += '<button type="button" class="preset-btn" data-preset="'+key+'">'
+      + '<span class="p-icon">'+p.icon+'</span><span>'+__echoT(p.label,p.labelEn)+'</span></button>';
+  });
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){presetGrid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}presetGrid.innerHTML=__h2;
+  var btns = presetGrid.querySelectorAll('.preset-btn');
+  btns.forEach(function(btn){
+    btn.addEventListener('click', function(){ applyPreset(btn.dataset.preset); });
+  });
+}
+function applyPreset(key){
+  var p = PRESETS[key];
+  if(!p) return;
+  effectType = p.type;
+  for(var i=0;i<tabBtns.length;i++){
+    tabBtns[i].classList.toggle('active', tabBtns[i].dataset.type === p.type);
+  }
+  echoParamsEl.style.display = p.type === 'echo' ? '' : 'none';
+  reverbParamsEl.style.display = p.type === 'reverb' ? '' : 'none';
+  if(p.type === 'echo'){
+    delayTime = p.delay; feedback = p.feedback;
+    delaySlider.value = delayTime; delayVal.textContent = delayTime.toFixed(2)+'s';
+    feedbackSlider.value = feedback; feedbackVal.textContent = feedback.toFixed(2);
+  } else {
+    irDuration = p.irDuration;
+    reverbSlider.value = irDuration; reverbVal.textContent = irDuration.toFixed(1)+'s';
+  }
+  mix = p.mix; mixSlider.value = mix; mixVal.textContent = mix+'%';
+  setActivePreset(key);
+  rebuildWetChain();
+  if(p.type === 'echo') applyEchoParams();
+  drawWaveform();
+  ToolBox.showToast(__echoT('已应用预设：'+p.label,'Preset applied: '+(p.labelEn||p.label)));
+}
+function setActivePreset(key){
+  var btns = presetGrid.querySelectorAll('.preset-btn');
+  btns.forEach(function(b){ b.classList.toggle('active', b.dataset.preset === key); });
+}
+function clearActivePreset(){
+  var btns = presetGrid.querySelectorAll('.preset-btn');
+  btns.forEach(function(b){ b.classList.remove('active'); });
+}
+
+/* ===== WAV 编码 ===== */
+function audioBufferToWav(buffer){
+  var numCh = buffer.numberOfChannels;
+  var sr = buffer.sampleRate;
+  var frames = buffer.length;
+  var bytesPerSample = 2;
+  var blockAlign = numCh * bytesPerSample;
+  var byteRate = sr * blockAlign;
+  var dataSize = frames * blockAlign;
+  var ab = new ArrayBuffer(44 + dataSize);
+  var view = new DataView(ab);
+  function ws(off, str){ for(var i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); }
+  ws(0,'RIFF'); view.setUint32(4, 36+dataSize, true); ws(8,'WAVE'); ws(12,'fmt ');
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, numCh, true);
+  view.setUint32(24, sr, true); view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true); view.setUint16(34, 16, true);
+  ws(36,'data'); view.setUint32(40, dataSize, true);
+  var channels = [];
+  for(var ch=0; ch<numCh; ch++) channels.push(buffer.getChannelData(ch));
+  var off = 44;
+  for(var i=0; i<frames; i++){
+    for(var c=0; c<numCh; c++){
+      var s = Math.max(-1, Math.min(1, channels[c][i]));
+      s = s < 0 ? s * 0x8000 : s * 0x7FFF;
+      view.setInt16(off, s, true);
+      off += 2;
+    }
+  }
+  return ab;
+}
+
+/* ===== 导出 ===== */
+function downmixForExport(ctx, buffer){
+  var nch = buffer.numberOfChannels;
+  if(nch <= 2) return buffer;
+  var out = ctx.createBuffer(2, buffer.length, buffer.sampleRate);
+  var left = out.getChannelData(0), right = out.getChannelData(1);
+  var src = [];
+  for(var c=0;c<nch;c++) src.push(buffer.getChannelData(c));
+  // 近似矩阵：0/1 为左右，2 为中央（平均分到左右），3 视为 LFE 不参与，
+  // 4/5 及后续环绕声道按左右交替混入；按最大权重归一化，避免简单求和削波。
+  var wL = 1, wR = 1;
+  if(nch >= 3){ wL += 0.5; wR += 0.5; }
+  for(var c3=4;c3<nch;c3++){
+    if(c3 === 3) continue;
+    if(c3 % 2 === 0) wL += 0.5; else wR += 0.5;
+  }
+  var norm = 1 / Math.max(wL, wR);
+  for(var i=0;i<buffer.length;i++){
+    var l = src[0][i], r = src[1][i];
+    if(nch >= 3){ l += src[2][i]*0.5; r += src[2][i]*0.5; }
+    for(var c4=4;c4<nch;c4++){
+      if(c4 % 2 === 0) l += src[c4][i]*0.5; else r += src[c4][i]*0.5;
+    }
+    left[i] = l * norm;
+    right[i] = r * norm;
+  }
+  return out;
+}
+function exportWav(){
+  var __srcBuffer=audioBuffer;
+  var __exportName=originalFileName || 'audio';
+  if(loadPending){ ToolBox.showToast(__echoT('文件仍在加载，请稍候。','File is still loading; please wait.'),'warning'); return; }
+  if(!__srcBuffer || exportBusy){ if(!__srcBuffer) ToolBox.showToast('tool.audio_select_hint', 'warning'); return; }
+  var __exportSeq=__audioLoadSeq;
+  var en = (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn) ? TBKit.util.isEn() : false;
+  exportBusy=true; syncControls();
+  // 启动时快照音频、文件名与全部效果参数，异步渲染期间切换文件/改参数不影响本次结果
+  var snap = {
+    buffer: __srcBuffer,
+    name: __exportName,
+    type: effectType,
+    mix: mix,
+    delay: delayTime,
+    feedback: feedback,
+    irDuration: irDuration,
+    compEnabled: compEnabled
+  };
+  exportBtn.disabled = true;
+  exportBtn.textContent = __echoT('正在渲染...','Rendering...');
+  exportHint.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Offline rendering in progress, please wait":"离线渲染中，请稍候");
+  try{
+    var sr = snap.buffer.sampleRate;
+    var srcCh = snap.buffer.numberOfChannels;
+    var numCh = srcCh > 2 ? 2 : srcCh;
+    var wetOn = snap.mix > 0;
+    var fbLevel = Math.max(0, Math.min(0.99, snap.feedback));
+    var repeats = fbLevel > 0 ? Math.ceil(Math.log(0.001) / Math.log(fbLevel)) : 1;
+    var tailNeeded = snap.type === 'reverb' ? (snap.irDuration + 0.5) : (snap.delay * Math.max(1, repeats) + snap.delay);
+    var tail = wetOn ? Math.min(60, tailNeeded) : 0;
+    var notes = [];
+    if(!wetOn){ notes.push(__echoT('湿声为 0%，按原音频时长导出，不追加效果尾音。','Wet mix is 0%; export uses the original duration with no effect tail.')); }
+    else if(tailNeeded>60){ notes.push(__echoT('尾音衰减需约 '+tailNeeded.toFixed(0)+' 秒，导出上限 60 秒，末段仍会被截断；可降低反馈量或延迟。','Tail decay needs about '+tailNeeded.toFixed(0)+' s; export caps at 60 s and the end will be cut. Lower feedback or delay.')); }
+    if(srcCh>2){ notes.push(__echoT('原音频 '+srcCh+' 声道，按近似矩阵下混为立体声（非标准布局，可能改变声像与电平，LFE 不参与）。','Original audio has '+srcCh+' channels; downmixed to stereo with an approximate matrix (not a standard layout; imaging and level may change; LFE is excluded).')); }
+    if(notes.length) exportHint.textContent = notes.join(' ');
+    var totalDur = snap.buffer.duration + tail;
+    var length = Math.ceil(totalDur * sr);
+    var OC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    var off = new OC(numCh, length, sr);
+
+    var src = off.createBufferSource();
+    src.buffer = srcCh > 2 ? downmixForExport(off, snap.buffer) : snap.buffer;
+    var dry = off.createGain();
+    var wet = off.createGain();
+    var master = off.createGain();
+    var comp = off.createDynamicsCompressor();
+    comp.threshold.value = -10; comp.knee.value = 12; comp.ratio.value = 6;
+    comp.attack.value = 0.003; comp.release.value = 0.25;
+    dry.connect(master); wet.connect(master);
+    if(snap.compEnabled){ master.connect(comp); comp.connect(off.destination); }
+    else { master.connect(off.destination); }
+    var m = snap.mix/100;
+    dry.gain.value = 1 - m; wet.gain.value = m;
+
+    if(snap.type === 'echo'){
+      var d = off.createDelay(5.0); d.delayTime.value = snap.delay;
+      var fb = off.createGain(); fb.gain.value = snap.feedback;
+      src.connect(d); d.connect(wet); d.connect(fb); fb.connect(d);
+    } else {
+      var irCh = numCh === 1 ? 1 : 2;
+      var c = off.createConvolver();
+      c.buffer = makeImpulse(off, snap.irDuration, IR_DECAY, irCh, sr);
+      src.connect(c); c.connect(wet);
+    }
+    src.connect(dry);
+    src.start(0);
+
+    var renderPromise = off.startRendering();
+    renderPromise.then(function(rendered){
+      exportBtn.textContent = __echoT('正在编码...','Encoding...');
+      var stale = __exportSeq !== __audioLoadSeq || snap.buffer !== audioBuffer;
+      try{
+        var wav = audioBufferToWav(rendered);
+        var blob = new Blob([wav], {type:'audio/wav'});
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        var base = snap.name.replace(/\.[^.]+$/, '');
+        a.href = url; a.download = base + (en ? '-effect.wav' : '-效果.wav');
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 0);
+        if(stale){
+          ToolBox.showToast(__echoT('旧文件导出完成：'+snap.name+'（当前界面保持新文件状态）','Previous file export complete: '+snap.name+' (current view keeps the new file state)'),'warning');
+        } else {
+          exportHint.textContent = (notes.length ? notes.join(' ') + ' ' : '') + __echoT('导出完成：','Export complete: ') + (rendered.duration).toFixed(1) + 's WAV';
+          ToolBox.showToast(i18nText('toast.msg139'));
+        }
+      }catch(encErr){
+        if(!stale) exportHint.textContent = __echoT('编码失败','Encoding failed');
+        ToolBox.showToast(__echoT('WAV 编码失败：','WAV encoding failed: ')+encErr.message, 'error');
+      }
+      exportBusy=false; syncControls();
+      exportBtn.textContent = __echoT('💾 导出 WAV','💾 Export WAV');
+    }).catch(function(err){
+      var stale = __exportSeq !== __audioLoadSeq || snap.buffer !== audioBuffer;
+      exportBusy=false; syncControls();
+      exportBtn.textContent = __echoT('💾 导出 WAV','💾 Export WAV');
+      if(!stale){ exportHint.textContent = __echoT('渲染失败','Render failed'); ToolBox.showToast(__echoT('渲染失败：','Render failed: ')+(err.message||err.name), 'error'); }
+      else ToolBox.showToast(__echoT('旧文件渲染失败；当前界面未更新。','Previous file render failed; the current view was not updated.'),'warning');
+    });
+  }catch(e){
+    exportBusy=false; syncControls();
+    exportBtn.textContent = __echoT('💾 导出 WAV','💾 Export WAV');
+    exportHint.textContent = __echoT('导出出错','Export error');
+    ToolBox.showToast(__echoT('导出失败：','Export failed: ')+e.message, 'error');
+  }
+}
+
+/* ===== 事件绑定 ===== */
+// 文件上传
+dropZone.addEventListener('click', function(){ fileInput.click(); });
+fileInput.addEventListener('change', function(){ if(fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value=''; });
+dropZone.addEventListener('dragover', function(e){ e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', function(){ dropZone.classList.remove('dragover'); });
+dropZone.addEventListener('drop', function(e){
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+// 效果类型 Tab
+tabBtns.forEach(function(btn){
+  btn.addEventListener('click', function(){ setEffectType(btn.dataset.type); });
+});
+
+// 滑块
+delaySlider.addEventListener('input', function(){
+  delayTime = +delaySlider.value;
+  delayVal.textContent = delayTime.toFixed(2)+'s';
+  applyEchoParams();
+  clearActivePreset();
+});
+feedbackSlider.addEventListener('input', function(){
+  feedback = +feedbackSlider.value;
+  feedbackVal.textContent = feedback.toFixed(2);
+  applyEchoParams();
+  clearActivePreset();
+});
+reverbSlider.addEventListener('input', function(){
+  irDuration = +reverbSlider.value;
+  reverbVal.textContent = irDuration.toFixed(1)+'s';
+  applyReverbDecay();
+  clearActivePreset();
+});
+mixSlider.addEventListener('input', function(){
+  mix = +mixSlider.value;
+  mixVal.textContent = mix+'%';
+  applyMix();
+  clearActivePreset();
+});
+var compEnableEl = document.getElementById('compEnable');
+if(compEnableEl){
+  compEnabled = compEnableEl.checked;
+  compEnableEl.addEventListener('change', function(){
+    compEnabled = this.checked;
+    applyCompressorRouting();
+    renderSignalChain();
+  });
+}
+
+// 波形点击跳转
+wfCanvas.addEventListener('click', function(e){
+  if(!audioBuffer) return;
+  var rect = wfCanvas.getBoundingClientRect();
+  seek((e.clientX - rect.left) / rect.width);
+});
+// 触摸跳转
+wfCanvas.addEventListener('touchend', function(e){
+  if(!audioBuffer || !e.changedTouches[0]) return;
+  var rect = wfCanvas.getBoundingClientRect();
+  var t = e.changedTouches[0];
+  seek((t.clientX - rect.left) / rect.width);
+  e.preventDefault();
+}, {passive:false});
+
+// 键盘空格播放/暂停
+document.addEventListener('keydown', function(e){
+  if(e.code === 'Space'){
+    var tag = document.activeElement ? document.activeElement.tagName : '';
+    if(/INPUT|TEXTAREA|SELECT|BUTTON/.test(tag)) return;
+    if(audioBuffer){ e.preventDefault(); togglePlay(); }
+  }
+});
+
+// 窗口尺寸变化重绘
+var resizeTimer;
+window.addEventListener('resize', function(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function(){ drawWaveform(); }, 150);
+});
+
+// 主题切换后重绘波形
+var mo = new MutationObserver(function(){ drawWaveform(); });
+mo.observe(document.documentElement, { attributes:true, attributeFilter:['data-theme'] });
+mo.observe(document.body, { attributes:true, attributeFilter:['class'] });
+
+/* ===== 初始化 ===== */
+buildPresets();
+renderSignalChain();
+drawWaveform();
+// F60: 参数效果对照表 + 参数本地持久化
+var ECHO_GUIDE = [
+  { zh: '回声 · 延迟时间', en: 'Echo · Delay time', rngZh: '0.05 - 0.10 s', rngEn: '0.05 - 0.10 s', feelZh: '厚实「加倍」效果（Slapback）', feelEn: 'Thick slapback doubling', useZh: '人声加厚、电台感', useEn: 'Vocal thickening, radio feel' },
+  { zh: '回声 · 延迟时间', en: 'Echo · Delay time', rngZh: '0.10 - 0.30 s', rngEn: '0.10 - 0.30 s', feelZh: '清晰可辨的重复回声', feelEn: 'Clear, distinct repeats', useZh: '歌曲尾句拖音', useEn: 'Trailing notes in songs' },
+  { zh: '回声 · 延迟时间', en: 'Echo · Delay time', rngZh: '0.30 s 以上', rngEn: 'Above 0.30 s', feelZh: '空旷场地的长回声', feelEn: 'Long echoes of open spaces', useZh: '山谷、礼堂氛围', useEn: 'Valley or hall ambience' },
+  { zh: '回声 · 反馈量', en: 'Echo · Feedback', rngZh: '0 - 0.30', rngEn: '0 - 0.30', feelZh: '干净、少量重复', feelEn: 'Clean, few repeats', useZh: '语音消息轻量处理', useEn: 'Light voice-message processing' },
+  { zh: '回声 · 反馈量', en: 'Echo · Feedback', rngZh: '0.30 - 0.60', rngEn: '0.30 - 0.60', feelZh: '多层渐衰回声', feelEn: 'Multi-layer fading echoes', useZh: '音乐氛围铺垫', useEn: 'Musical atmosphere' },
+  { zh: '湿/干混合比', en: 'Wet / dry mix', rngZh: '0 - 20%', rngEn: '0 - 20%', feelZh: '微妙空间感', feelEn: 'Subtle sense of space', useZh: '几乎无感的润色', useEn: 'Barely noticeable polish' },
+  { zh: '湿/干混合比', en: 'Wet / dry mix', rngZh: '20 - 50%', rngEn: '20 - 50%', feelZh: '效果明显、干湿平衡', feelEn: 'Obvious effect, dry/wet balanced', useZh: '大多数音频处理场景', useEn: 'Most audio processing' },
+  { zh: '混响 · 时长', en: 'Reverb · Decay', rngZh: '0.3 - 1.0 s', rngEn: '0.3 - 1.0 s', feelZh: '小房间 / 卧室感', feelEn: 'Small room / bedroom feel', useZh: '播客、语音近场感', useEn: 'Podcasts, intimate voice' },
+  { zh: '混响 · 时长', en: 'Reverb · Decay', rngZh: '1.0 - 3.0 s', rngEn: '1.0 - 3.0 s', feelZh: '大厅 / 礼堂感', feelEn: 'Hall / auditorium feel', useZh: '歌曲主唱空间', useEn: 'Lead vocal space' },
+  { zh: '混响 · 时长', en: 'Reverb · Decay', rngZh: '3.0 s 以上', rngEn: 'Above 3.0 s', feelZh: '教堂 / 山谷长混响', feelEn: 'Church / valley long reverb', useZh: '氛围音乐、音效设计', useEn: 'Ambient music, sound design' }
+];
+function __echoT(zh, en) { try { if (/[?&]lang=en/i.test(location.search)) return en; } catch(e){} return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? en : zh; }
+function __echoGuide() {
+  var head = document.getElementById('echoGuideHead'), body = document.getElementById('echoGuideBody');
+  if (!head || !body) return;
+  var cols = [__echoT('效果与参数', 'Effect & parameter'), __echoT('推荐区间', 'Recommended range'), __echoT('听感特征', 'Character'), __echoT('适用场景', 'Best for')];
+  head.innerHTML = cols.map(function (c) { return '<th style="padding:8px 10px;border-bottom:2px solid var(--border,#eee);text-align:left;white-space:nowrap;">' + c + '</th>'; }).join('');
+  var rows = '';
+  ECHO_GUIDE.forEach(function (g) {
+    rows += '<tr><td style="padding:7px 10px;border-bottom:1px solid var(--border,#eee);white-space:nowrap;font-weight:600;">' + __echoT(g.zh, g.en) + '</td>'
+      + '<td style="padding:7px 10px;border-bottom:1px solid var(--border,#eee);white-space:nowrap;">' + __echoT(g.rngZh, g.rngEn) + '</td>'
+      + '<td style="padding:7px 10px;border-bottom:1px solid var(--border,#eee);">' + __echoT(g.feelZh, g.feelEn) + '</td>'
+      + '<td style="padding:7px 10px;border-bottom:1px solid var(--border,#eee);">' + __echoT(g.useZh, g.useEn) + '</td></tr>';
+  });
+  body.innerHTML = rows;
+  document.getElementById('echoGuideTitle').textContent = __echoT('参数效果对照表', 'Parameter effect reference');
+  document.getElementById('echoGuideNote').textContent = __echoT('以上为常用起点区间：先按场景选延迟/混响时长，再用反馈量控制重复层数，最后用湿声比控制效果强度。参数会自动保存在本机浏览器，下次打开继续使用。', 'These are common starting ranges: pick delay/reverb time by scene, feedback for repeat layers, and wet mix for effect strength. Parameters are saved locally in your browser and restored next visit.');
+}
+var ECHO_PKEY = 'audioEchoParams';
+function __echoSave() {
+  try {
+    localStorage.setItem(ECHO_PKEY, JSON.stringify({ type: effectType, delay: delayTime, feedback: feedback, ir: irDuration, mix: mix }));
+    __echoStorageMsg(true);
+  } catch (e) { __echoStorageMsg(false, e && (e.name||e.message)); }
+}
+function __echoRestore() {
+  try {
+    var raw = localStorage.getItem(ECHO_PKEY); if (!raw) return;
+    var s = JSON.parse(raw);
+    if (!s || typeof s !== 'object') return;
+    if (s.type === 'echo' || s.type === 'reverb') { effectType = s.type; setEffectType(effectType); }
+    if (typeof s.delay === 'number') { delayTime = s.delay; delaySlider.value = delayTime; delayVal.textContent = delayTime.toFixed(2) + 's'; }
+    if (typeof s.feedback === 'number') { feedback = s.feedback; feedbackSlider.value = feedback; feedbackVal.textContent = feedback.toFixed(2); }
+    if (typeof s.ir === 'number') { irDuration = s.ir; reverbSlider.value = irDuration; reverbVal.textContent = irDuration.toFixed(1) + 's'; }
+    if (typeof s.mix === 'number') { mix = s.mix; mixSlider.value = mix; mixVal.textContent = mix + '%'; }
+    clearActivePreset();
+    rebuildWetChain();
+    if (effectType === 'echo') { try { applyEchoParams(); } catch (e) {} }
+    drawWaveform();
+  } catch (e) { __echoStorageMsg(false, e && (e.name||e.message)); }
+}
+var __echo_apply0 = applyPreset;
+applyPreset = function (k) { var r = __echo_apply0.apply(null, arguments); try { __echoSave(); } catch (e) {} return r; };
+var __echo_setfx0 = setEffectType;
+setEffectType = function (t) { var r = __echo_setfx0.apply(null, arguments); try { __echoSave(); } catch (e) {} return r; };
+['delaySlider', 'feedbackSlider', 'reverbSlider', 'mixSlider'].forEach(function (id) {
+  var el = $(id);
+  if (el) el.addEventListener('input', function () { try { __echoSave(); } catch (e) {} });
+});
+__echoGuide();
+__echoRestore();
+window.addEventListener('toolbox:langchange', function(){ try{__echoGuide();buildPresets();renderSignalChain();}catch(e){} });
+// 暴露到全局供 onclick 调用
+window.togglePlay = togglePlay;
+window.stopPlay = stopPlay;
+window.exportWav = exportWav;
+
+// tool-intro 折叠
+document.querySelectorAll('.tool-intro-header').forEach(function(h){
+  h.addEventListener('click', function(){ this.parentElement.classList.toggle('open'); });
+});
+
+})();
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "回声和混响有什么区别？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "回声是可分辨的、离散的重复延迟（你能数出第一下、第二下）；混响是大量密集、不可分辨的反射叠加成的连续尾音，模拟房间声场。前者偏节奏感，后者偏空间感。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么加完效果反而闷或脏？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "多半是湿比过高或延迟设置与节奏冲突。降低干湿比、缩短延迟并避免与乐曲节拍打架通常能改善；若底噪被放大，可先降噪再施加效果。"
+      }
+    }
+  ]
+}
+</script>
+</body>
+</html>

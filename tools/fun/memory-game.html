@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=game,industry=fun,icon=🎮,bg=#fff8e1">
+<meta name="description" content="记忆翻牌游戏是一款免费的在线娱乐游戏工具，翻牌记忆配对游戏：翻开两张牌寻找相同图案，全部配对成功即过关，锻炼记忆力，纯前端可离线游玩，适合休闲放松">
+<meta name="keywords" content="记忆翻牌游戏,记忆翻牌游戏在线,在线记忆翻牌游戏,游戏趣味,娱乐游戏,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/fun/memory-game.html">
+<meta property="og:title" content="记忆翻牌游戏 - 翻开两张牌寻找相同图案">
+<meta property="og:description" content="记忆翻牌游戏是一款免费的在线娱乐游戏工具，翻牌记忆配对游戏：翻开两张牌寻找相同图案，全部配对成功即过关，锻炼记忆力，纯前端可离线游玩，适合休闲放松">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/fun/memory-game.html">
+<meta name="twitter:card" content="summary">
+
+<title>记忆翻牌游戏 - 翻开两张牌寻找相同图案</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.difficulty-row,.theme-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+.diff-btn,.theme-btn-select{flex:1;min-width:70px;padding:8px;border:2px solid var(--border);border-radius:8px;background:var(--card-bg);cursor:pointer;font-size:12px;font-weight:500;color:var(--text);transition:all 0.2s;}
+.diff-btn:hover,.theme-btn-select:hover{border-color:var(--primary);}
+.diff-btn.active,.theme-btn-select.active{border-color:var(--primary);background:var(--primary);color:#fff;}
+.game-stats{display:flex;justify-content:space-around;margin:12px 0;font-size:14px;flex-wrap:wrap;gap:8px;}
+.stat-item{text-align:center;}
+.stat-item .val{font-size:22px;font-weight:700;color:var(--primary);}
+.stat-item .lbl{font-size:11px;color:var(--text-muted);}
+.grid{display:grid;gap:8px;max-width:480px;margin:12px auto;}
+.card-tile{aspect-ratio:1/1;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:32px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;user-select:none;transition:transform 0.3s,box-shadow 0.2s;position:relative;transform-style:preserve-3d;box-shadow:0 4px 12px rgba(102,126,234,0.3);}
+.card-tile:hover:not(.flipped):not(.matched){transform:translateY(-2px);box-shadow:0 6px 16px rgba(102,126,234,0.4);}
+.card-tile.flipped{transform:rotateY(180deg);background:var(--card-bg);color:var(--text);}
+.card-tile.matched{background:var(--success);color:#fff;cursor:default;animation:matchPulse 0.5s ease;}
+@keyframes matchPulse{0%{transform:scale(1);}50%{transform:scale(1.1);}100%{transform:scale(1);}}
+.card-tile .front,.card-tile .back{position:absolute;width:100%;height:100%;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;border-radius:10px;}
+.card-tile .front{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;font-size:24px;}
+.card-tile .back{background:var(--card-bg);color:var(--text);transform:rotateY(180deg);border:2px solid var(--border);}
+.card-tile.flipped{background:transparent;}
+.card-tile.matched .back{background:var(--success);color:#fff;border-color:var(--success);}
+.tab-row{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--border);}
+.tab-btn{padding:8px 16px;border:none;background:transparent;cursor:pointer;font-size:13px;color:var(--text-muted);border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab-btn.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
+.best-scores{font-size:13px;}
+.score-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);}
+.score-row:last-child{border-bottom:none;}
+.win-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.win-modal{background:var(--card-bg);border-radius:16px;padding:32px;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s ease;}
+@keyframes popIn{0%{transform:scale(0.5);opacity:0;}100%{transform:scale(1);opacity:1;}}
+.win-modal h2{font-size:28px;margin-bottom:8px;}
+.win-modal .big-emoji{font-size:64px;margin:16px 0;}
+.theme-preview{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;}
+.theme-preview span{font-size:18px;}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="记忆翻牌游戏 - 翻开两张牌寻找相同图案">
+    <meta name="twitter:description" content="记忆翻牌游戏是一款免费的在线娱乐游戏工具，翻牌记忆配对游戏：翻开两张牌寻找相同图案，全部配对成功即过关，锻炼记忆力，纯前端可离线游玩，适合休闲放松">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"记忆翻牌游戏","url":"https://chenguangwu.github.io/tools/fun/memory-game.html","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"记忆翻牌游戏是一款免费的在线娱乐游戏工具，翻牌记忆配对游戏：翻开两张牌寻找相同图案，全部配对成功即过关，锻炼记忆力，纯前端可离线游玩，适合休闲放松","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"娱乐游戏","item":"https://chenguangwu.github.io/tools/fun/index.html"},{"@type":"ListItem","position":3,"name":"记忆翻牌游戏","item":"https://chenguangwu.github.io/tools/fun/memory-game.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Memory Game">
+<meta name="desc-en" content="Flip two cards at a time to find matching pairs; clear the whole board to win. Trains memory and plays offline">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/fun/memory-game.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/fun/memory-game.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/fun/memory-game.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/fun/memory-game.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "和 emoji-memory 区别？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "规则相同，仅图案素材不同（本版通用图标、emoji-memory 用 Emoji），可任选。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "怎么记牌？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "翻第一张时脑中给位置编号，错配后记住那两张，下次直接配。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">记忆翻牌游戏</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 记忆翻牌游戏</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎮 娱乐游戏</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">记忆翻牌游戏</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/memory-game-guide.html">📖 查看「翻牌记忆配对游戏使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#EC4899;">
+    <h2 data-zh="🎮 记忆翻牌游戏">🎮 Memory Match Game</h2>
+    
+    <div class="tab-row">
+      <button type="button" class="tab-btn active" onclick="switchTab('game',this)">游戏</button>
+      <button type="button" class="tab-btn" onclick="switchTab('scores',this)">排行榜</button>
+      <button type="button" class="tab-btn" onclick="switchTab('help',this)">说明</button>
+    </div>
+
+    <div id="tab-game">
+      <label>难度</label>
+      <div class="difficulty-row">
+        <button type="button" class="diff-btn active" data-diff="easy" onclick="setDifficulty('easy',this)">简单 4×3</button>
+        <button type="button" class="diff-btn" data-diff="medium" onclick="setDifficulty('medium',this)">中等 4×4</button>
+        <button type="button" class="diff-btn" data-diff="hard" onclick="setDifficulty('hard',this)">困难 6×4</button>
+        <button type="button" class="diff-btn" data-diff="expert" onclick="setDifficulty('expert',this)">专家 6×6</button>
+      </div>
+
+      <label>主题</label>
+      <div class="theme-row">
+        <button class="theme-btn-select active" data-theme="animals" onclick="setTheme('animals',this)">🐾 动物</button>
+        <button class="theme-btn-select" data-theme="fruits" onclick="setTheme('fruits',this)">🍎 水果</button>
+        <button class="theme-btn-select" data-theme="numbers" onclick="setTheme('numbers',this)">🔢 数字</button>
+        <button class="theme-btn-select" data-theme="letters" onclick="setTheme('letters',this)">🔤 字母</button>
+        <button class="theme-btn-select" data-theme="emojis" onclick="setTheme('emojis',this)">😀 表情</button>
+      </div>
+
+      <div class="game-stats">
+        <div class="stat-item">
+          <div class="val" id="timer">00:00</div>
+          <div class="lbl">时间</div>
+        </div>
+        <div class="stat-item">
+          <div class="val" id="moves">0</div>
+          <div class="lbl">步数</div>
+        </div>
+        <div class="stat-item">
+          <div class="val" id="pairs">0/0</div>
+          <div class="lbl">配对</div>
+        </div>
+        <div class="stat-item">
+          <div class="val" id="bestScore">--</div>
+          <div class="lbl">最佳</div>
+        </div>
+      </div>
+      <div aria-live="polite" role="status" id="mgStatus" class="sr-only"></div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="startGame()">🎮 开始/重玩</button>
+        <button type="button" class="btn" onclick="shuffleCards()">🔀 洗牌</button>
+      </div>
+    </div>
+
+    <div id="tab-scores" style="display:none;">
+      <h3>🏆 最佳成绩</h3>
+      <div class="best-scores" id="bestScores">
+        <div class="score-row"><span>简单 (4×3)</span><span id="best-easy">--</span></div>
+        <div class="score-row"><span>中等 (4×4)</span><span id="best-medium">--</span></div>
+        <div class="score-row"><span>困难 (6×4)</span><span id="best-hard">--</span></div>
+        <div class="score-row"><span>专家 (6×6)</span><span id="best-expert">--</span></div>
+      </div>
+<div id="__tbnExtras" style="margin-top:12px"></div>
+
+      <div class="toolbar" style="margin-top:12px;">
+        <button type="button" class="btn danger" onclick="clearBestScores()">清除记录</button>
+      </div>
+    </div>
+
+    <div id="tab-help" style="display:none;">
+      <h3>🎮 游戏规则</h3>
+      <div class="step-line">点击卡片翻开，记住每张卡片的图案</div>
+      <div class="step-line">每次翻开两张相同的卡片即可配对成功</div>
+      <div class="step-line">配对所有卡片即为胜利</div>
+      <div class="step-line">用最少的步数和最短的时间完成游戏</div>
+      <h3 style="margin-top:12px;">💡 技巧提示</h3>
+      <div class="step-line">专注记忆位置，而不是图案</div>
+      <div class="step-line">从角落开始，逐步向中间推进</div>
+      <div class="step-line">遇到相同图案时优先配对</div>
+      <h3 style="margin-top:12px;">🗂️ 主题说明</h3>
+      <div class="step-line"><strong>动物</strong>：可爱的动物表情符号</div>
+      <div class="step-line"><strong>水果</strong>：新鲜的水果表情符号</div>
+      <div class="step-line"><strong>数字</strong>：1-9 数字，适合数字记忆训练</div>
+      <div class="step-line"><strong>字母</strong>：A-Z 字母，适合字母记忆训练</div>
+      <div class="step-line"><strong>表情</strong>：丰富的表情符号</div>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：翻牌记忆配对游戏</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>记忆训练：翻牌找出成对图案，练视觉记忆。</li>
+<li>关卡递增：对数随关卡增多。</li>
+<li>休闲放松：纯前端离线可玩。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">方法（配对规则）</div><div class="dd-ex-body">棋盘初始盖住，每次翻两张；相同消除、不同盖回，全部配对成功过关。与 emoji-memory 同源（本版用通用图案/图标）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">8 对（16 格）全配对过关；记录最短翻牌步数与用时，错翻越多步数越长。用「位置编码」减少回翻可提速。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>和 emoji-memory 区别？</dt><dd>规则相同，仅图案素材不同（本版通用图标、emoji-memory 用 Emoji），可任选。</dd>
+<dt>怎么记牌？</dt><dd>翻第一张时脑中给位置编号，错配后记住那两张，下次直接配。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#EC4899;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="最少步数">Minimum moves</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配对牌数为 n 时，理论最少翻牌次数为 2n">with n pairs the theoretical minimum is 2n flips</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Combinatorial reasoning">Combinatorial reasoning</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="记忆容量">Memory span</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="短时记忆容量约七加减二个组块">short-term memory holds about seven plus or minus two chunks</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Miller 1956">Miller 1956</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="翻牌计数">Move counting</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每翻开两张计为一步，重复翻同一张不计步">count a move per two revealed cards, not per repeated flip</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Game convention">Game convention</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<div id="winOverlay" class="win-overlay" style="display:none;">
+  <div class="win-modal">
+    <div class="big-emoji">🎉</div>
+    <h2>恭喜完成！</h2>
+    <p style="color:var(--text-muted);margin-bottom:16px;" data-zh="你太厉害了！">Flip two cards at a time to find matching pairs; clear the whole board to win. Trains memory and plays offline.</p>
+    <div style="display:flex;justify-content:space-around;margin:16px 0;">
+      <div><div style="font-size:24px;font-weight:700;color:var(--primary);" id="finalTime">00:00</div><div style="font-size:12px;color:var(--text-muted);">用时</div></div>
+      <div><div style="font-size:24px;font-weight:700;color:var(--primary);" id="finalMoves">0</div><div style="font-size:12px;color:var(--text-muted);">步数</div></div>
+    </div>
+    <p id="newRecord" style="color:var(--success);font-weight:600;display:none;">🏆 新纪录！</p>
+    <p id="saveFailed" style="color:#92400e;font-size:13px;display:none;"></p>
+    <div class="toolbar" style="margin-top:16px;margin-bottom:0;">
+      <button type="button" class="btn primary" onclick="startGame()">再玩一次</button>
+      <button type="button" class="btn" onclick="closeWin()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const themes = {
+  animals: ['🐶','🐱','🐭','🐹','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐮','🐷','🐸','🐵','🐔','🐧','🐦'],
+  fruits: ['🍎','🍊','🍋','🍇','🍓','🍑','🍒','🍍','🥝','🍌','🍉','🍐','🥭','🍈','🥥','🍅','🥑','🍆'],
+  numbers: ['1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','17','18'],
+  letters: ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R'],
+  emojis: ['😀','😎','🥳','😍','🤩','😇','🤗','😜','🤔','😴','🥳','😱','🤯','😇','🥰','😋','🤠','🤖']
+};
+
+const difficulties = {
+  easy: { cols:4, rows:3, pairs:6 },
+  medium: { cols:4, rows:4, pairs:8 },
+  hard: { cols:6, rows:4, pairs:12 },
+  expert: { cols:6, rows:6, pairs:18 }
+};
+
+let currentDiff = 'easy';
+let currentTheme = 'animals';
+let cards = [];
+let flipped = [];
+let matched = 0;
+let moves = 0;
+let lock = false;
+let timerInterval = null;
+let matchTimeout = null;
+let seconds = 0;
+let gameStarted = false;
+function mgEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); }catch(e){} return document.documentElement.getAttribute('lang')==='en-US'; }
+
+function switchTab(tab, btn){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['game','scores','help'].forEach(t=>{
+    document.getElementById('tab-'+t).style.display = t===tab?'block':'none';
+  });
+  if(tab==='scores') updateBestScoresDisplay();
+}
+
+function setDifficulty(diff, btn){
+  currentDiff = diff;
+  document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateBestScore();
+  // 切换难度后必须重建棋盘，否则已有盘面仍是旧难度、
+  // updateStats/checkMatch 却按新难度阈值统计（matched/新对数），
+  // 导致盘面永远无法通关。直接重开一局以同步盘面与统计。
+  startGame();
+}
+
+function setTheme(theme, btn){
+  currentTheme = theme;
+  document.querySelectorAll('.theme-btn-select').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // 切换主题同样重建棋盘，使卡面与主题一致。
+  startGame();
+}
+
+function startGame(){
+  clearTimeout(matchTimeout);
+  matchTimeout = null;
+  stopTimer();
+  seconds = 0;
+  moves = 0;
+  matched = 0;
+  flipped = [];
+  lock = false;
+  gameStarted = false;
+  
+  const diff = difficulties[currentDiff];
+  const themeCards = themes[currentTheme].slice(0, diff.pairs);
+  cards = [...themeCards, ...themeCards];
+  shuffleArray(cards);
+  
+  renderGrid();
+  updateStats();
+  updateTimerDisplay();
+  updateBestScore();
+  closeWin();
+  // 同步清空结算弹窗残留的上一局用时 / 步数 / 新纪录标记，避免新局重开后弹窗复用旧末值
+  document.getElementById('finalTime').textContent='00:00';
+  document.getElementById('finalMoves').textContent='0';
+  document.getElementById('newRecord').style.display='none';
+}
+
+function shuffleCards(){
+  // 洗牌按新局处理：统一重置计时、步数、匹配数与锁定状态，
+  // 计时器停止并清零显示，下一次翻牌时再启动；避免通关后洗牌沿用旧秒数、不再计时。
+  clearTimeout(matchTimeout);
+  matchTimeout = null;
+  stopTimer();
+  seconds = 0;
+  moves = 0;
+  matched = 0;
+  flipped = [];
+  lock = false;
+  gameStarted = false;
+  shuffleArray(cards);
+  renderGrid();
+  updateStats();
+  updateTimerDisplay();
+}
+
+function shuffleArray(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+}
+
+function renderGrid(){
+  const diff = difficulties[currentDiff];
+  const grid = document.getElementById('grid');
+  grid.style.gridTemplateColumns = `repeat(${diff.cols}, 1fr)`;
+  const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+  
+  cards.forEach((emoji,i)=>{
+    const card = document.createElement('div');
+    card.className = 'card-tile';
+    card.dataset.i = i;
+    card.dataset.emoji = emoji;
+    card.tabIndex = 0;
+    card.setAttribute('role','button');
+    card.setAttribute('aria-expanded','false');
+    card.setAttribute('aria-pressed','false');
+    syncCardA11y(card, i);
+    const __h1='<div class="front">?</div><div class="back">' + emoji + '</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){card.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}card.innerHTML=__h1;
+    card.onclick = ()=>flipCard(i, card);
+    card.onkeydown = (e)=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); flipCard(i, card); } };
+    grid.appendChild(card);
+  });
+}
+
+function syncCardA11y(el, i){
+  const diff=difficulties[currentDiff];
+  const row=Math.floor(i/diff.cols)+1, col=(i%diff.cols)+1;
+  const emoji=cards[i];
+  const en=mgEn();
+  const matched=el.classList.contains('matched');
+  const flipped=el.classList.contains('flipped');
+  let label;
+  if(matched) label=en?('Matched: '+emoji):('已配对：'+emoji);
+  else if(flipped) label=en?('Revealed: '+emoji):('已翻开：'+emoji);
+  else label=en?('Hidden card, Row '+row+' Column '+col):('未翻开，第 '+row+' 行第 '+col+' 列卡片');
+  el.setAttribute('aria-label',label);
+  el.setAttribute('aria-expanded', flipped?'true':'false');
+  el.setAttribute('aria-pressed', matched?'true':'false');
+}
+
+function flipCard(i, el){
+  if(lock || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+  
+  if(!gameStarted){
+    gameStarted = true;
+    startTimer();
+  }
+  
+  el.classList.add('flipped');
+  syncCardA11y(el, i);
+  flipped.push({i, el, emoji: cards[i]});
+  
+  if(flipped.length === 2){
+    moves++;
+    updateStats();
+    lock = true;
+    matchTimeout = setTimeout(checkMatch, 800);
+  }
+}
+
+function checkMatch(){
+  matchTimeout = null;
+  const [a,b] = flipped;
+  if(a.emoji === b.emoji){
+    a.el.classList.add('matched');
+    b.el.classList.add('matched');
+    syncCardA11y(a.el, a.i);
+    syncCardA11y(b.el, b.i);
+    matched++;
+    if(matched === difficulties[currentDiff].pairs){
+      stopTimer();
+      showWin();
+    }
+  }else{
+    a.el.classList.remove('flipped');
+    b.el.classList.remove('flipped');
+    syncCardA11y(a.el, a.i);
+    syncCardA11y(b.el, b.i);
+  }
+  flipped = [];
+  lock = false;
+  updateStats();
+}
+
+function startTimer(){
+  // 计时只启动一次：已有定时器时不重复建 interval，避免一局多表叠加。
+  if(timerInterval) return;
+  timerInterval = setInterval(()=>{
+    seconds++;
+    updateTimerDisplay();
+  }, 1000);
+}
+
+function stopTimer(){
+  if(timerInterval){ clearInterval(timerInterval); }
+  timerInterval = null;
+}
+
+function updateTimerDisplay(){
+  const mins = Math.floor(seconds/60).toString().padStart(2,'0');
+  const secs = (seconds%60).toString().padStart(2,'0');
+  document.getElementById('timer').textContent = mins + ':' + secs;
+}
+
+function updateStats(){
+  document.getElementById('moves').textContent = moves;
+  document.getElementById('pairs').textContent = matched + '/' + difficulties[currentDiff].pairs;
+  var st=document.getElementById('mgStatus');
+  if(st) st.textContent=mgEn()?('Moves '+moves+', pairs '+matched+'/'+difficulties[currentDiff].pairs):('步数 '+moves+'，配对 '+matched+'/'+difficulties[currentDiff].pairs);
+}
+
+function updateBestScore(){
+  const best = getBestScore(currentDiff);
+  document.getElementById('bestScore').textContent = best ? best.moves + '步' : '--';
+}
+
+function getBestScore(diff){
+  try{
+    const data = localStorage.getItem('memory_best_' + diff);
+    return data ? JSON.parse(data) : null;
+  }catch(e){ return null; }
+}
+
+function setBestScore(diff, time, moves){
+  let current = null;
+  try{ current = getBestScore(diff); }catch(e){ current = null; }
+  if(!current || moves < current.moves || (moves === current.moves && time < current.time)){
+    try{
+      localStorage.setItem('memory_best_' + diff, JSON.stringify({time, moves}));
+      return { record: true, saved: true };
+    }catch(e){
+      // 存储被禁用/配额满：本次成绩不落库，但不得中断通关流程
+      return { record: false, saved: false };
+    }
+  }
+  return { record: false, saved: true };
+}
+
+function updateBestScoresDisplay(){
+  ['easy','medium','hard','expert'].forEach(diff=>{
+    const best = getBestScore(diff);
+    const mins = best ? Math.floor(best.time/60).toString().padStart(2,'0') : '--';
+    const secs = best ? (best.time%60).toString().padStart(2,'0') : '--';
+    const timeStr = best ? mins + ':' + secs : '--';
+    const moveStr = best ? best.moves + '步' : '--';
+    document.getElementById('best-'+diff).textContent = timeStr + ' / ' + moveStr;
+  });
+}
+
+function clearBestScores(){
+  ['easy','medium','hard','expert'].forEach(diff=>{
+    try{ localStorage.removeItem('memory_best_' + diff); }catch(e){}
+  });
+  updateBestScoresDisplay();
+  updateBestScore();
+  ToolBox.showToast(i18nText('toast.history_cleared'));
+}
+
+function showWin(){
+  const res = setBestScore(currentDiff, seconds, moves);
+  const isNewRecord = res.record;
+  const mins = Math.floor(seconds/60).toString().padStart(2,'0');
+  const secs = (seconds%60).toString().padStart(2,'0');
+  document.getElementById('finalTime').textContent = mins + ':' + secs;
+  document.getElementById('finalMoves').textContent = moves;
+  document.getElementById('newRecord').style.display = isNewRecord ? 'block' : 'none';
+  const sf = document.getElementById('saveFailed');
+  if(!res.saved){
+    if(sf){
+      sf.textContent = mgEn() ? 'Best record could not be saved: local storage is unavailable. This result is shown for this session only.' : '最佳记录未能保存（本地存储不可用），本次成绩仅在本局展示。';
+      sf.style.display = 'block';
+    }
+  }else if(sf){
+    sf.style.display = 'none';
+  }
+  document.getElementById('winOverlay').style.display = 'flex';
+  updateBestScore();
+}
+
+function closeWin(){
+  document.getElementById('winOverlay').style.display = 'none';
+}
+
+startGame();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    
+    <a href="generator-2.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数独生成器 / 求解器</span><span class="rt-desc">数独生成器/求解器。一键生成不同难度的数独题目并给出参考答案，也可粘贴题目求解，用于数独练习与休闲…</span></span>
+    </a>
+    <a href="generator-laugh.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">笑声音效生成器（合成）</span><span class="rt-desc">笑声音效合成器。基于 Web Audio API 在浏览器内实时合成多样化笑声，可随机微调参数、下载…</span></span>
+    </a>
+    
+    <a href="../dance/choreography-timeline.html" class="related-tool-card">
+      <span class="rt-icon">💃</span>
+      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM、拍号与每段小节数生成分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
+    </a>
+    <a href="generator-24.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数字谜题生成（24点游戏）</span><span class="rt-desc">四个数字用 +−×÷ 四种运算符加括号组合，穷举规模约数千。</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「记忆翻牌游戏」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>记忆翻牌游戏。娱乐游戏工具，纯前端实现，无需安装，离线可玩。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>纯前端实现，无需安装</li>
+      <li>操作简单，上手快速</li>
+      <li>支持多种设备，随时随地使用</li>
+      <li>无需联网，离线可玩</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>休闲娱乐与放松</li>
+      <li>聚会互动小游戏</li>
+      <li>碎片时间的趣味消遣</li>
+      <li>概率与统计的学习辅助</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+<script>
+var __tbn=function(){
+  if(typeof TBKit==='undefined')return;
+  var acc=(function(){return typeof moves!=='undefined'?moves:NaN;})();
+  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+  var lab=(function(){var d={easy:'简单',medium:'中等',hard:'困难',expert:'专家'};return ((typeof currentDiff!=='undefined'&&d[currentDiff])||'')+' · '+(typeof seconds!=='undefined'?seconds:0)+'s';})();
+  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var LBL=EN?'Moves to Win':'记录通关步数(步)';
+  var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
+          :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
+  var KEY='__tbn_memory_game';
+  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
+  if(!Array.isArray(hist))hist=[];
+  var last=hist[hist.length-1];
+  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+  if(hist.length>30)hist=hist.slice(-30);
+  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
+  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+  var host=document.getElementById('__tbnExtras');
+  if(!host)return;
+  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'评估 2 次以上后显示成绩趋势图。')+'</p>';return;}
+  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+  var labels=hist.map(function(h,i){return '#'+(i+1);});
+  if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
+  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+  if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
+  var btn=document.createElement('button');
+  btn.type='button';btn.className='btn';btn.textContent=T.exp;
+  btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
+  host.appendChild(btn);
+};
+var __f0=showWin;showWin=function(){var __r=__f0.apply(null,arguments);__tbn();return __r;};
+</script>
+</body>
+</html>

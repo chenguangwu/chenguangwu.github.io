@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=automotive,icon=🚚,bg=#e3f2fd">
+<title>交通物流计算器 - 停车距离按平均制动减速度估算</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/automotive/transport-calculator.html">
+<meta property="og:title" content="交通物流计算器 - 停车距离按平均制动减速度估算">
+<meta property="og:description" content="交通物流计算器是一款免费的在线汽车交通工具，按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；停车距离按平均制动减速度估算，仅作参考">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/automotive/transport-calculator.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="交通物流计算器是一款免费的在线汽车交通工具，按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；停车距离按平均制动减速度估算，仅作参考">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.calc-section { margin-top: 16px; }
+.calc-section h3 { margin-bottom: 12px; font-size: 16px; color: var(--heading); display: flex; align-items: center; gap: 6px; }
+.quick-select { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+.quick-btn { padding: 6px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-bg); color: var(--text-secondary); font-size: 12px; cursor: pointer; transition: all 0.2s; font-weight: 500; }
+.quick-btn:hover { border-color: var(--primary); color: var(--primary); }
+.quick-btn.active { background: var(--gradient-primary); color: #fff; border-color: transparent; }
+.formula-box { background: var(--result-bg); border: 1px dashed var(--border); border-radius: 10px; padding: 12px 14px; margin-top: 10px; font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+.formula-box code { font-family: 'SF Mono', 'Courier New', monospace; background: rgba(255,107,53,0.08); padding: 2px 6px; border-radius: 4px; color: var(--primary); font-size: 12px; }
+.result-highlight { font-size: 28px; font-weight: 800; color: var(--primary); margin: 8px 0; line-height: 1.2; }
+.result-detail { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 12px; }
+.result-item { background: var(--result-bg); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+.result-item .r-val { font-size: 20px; font-weight: 700; color: var(--primary); }
+.result-item .r-lbl { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.compare-row { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; margin: 6px 0; font-size: 14px; }
+.compare-row.heavier { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); }
+.compare-row.lighter { background: var(--result-bg); border: 1px solid var(--border); }
+.compare-row .tag { padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 600; margin-left: auto; }
+.tag-winner { background: rgba(16,185,129,0.15); color:var(--success); }
+.speed-warn { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color:var(--warning); margin-top: 8px; }
+.speed-ok { background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.2); border-radius: 10px; padding: 10px 14px; font-size: 13px; color:var(--success); margin-top: 8px; }
+.direction-arrow { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 50%; background: var(--gradient-primary); color: #fff; font-size: 18px; margin: 12px auto; }
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="交通物流计算器 - 停车距离按平均制动减速度估算">
+    <meta name="twitter:description" content="交通物流计算器是一款免费的在线汽车交通工具，按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；停车距离按平均制动减速度估算，仅作参考">
+<!-- TOOLBOX-WEBAPP-LD -->
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "空载率怎么影响成本？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "吨公里成本按实载重量摊，空载率高则单位成本陡升。提升装载率与回程带货是降成本关键。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "固定成本要不要算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "折旧、保险、司机工时、路桥与装卸属燃油以外的成本。可在“其他成本”中录入这些费用，查看总吨公里成本；不要拿纯燃油成本直接与含固定成本的市场运价档位比较。"
+      }
+    }
+  ]
+}
+</script>
+<meta name="title-en" content="Traffic Logistics Calculator">
+<meta name="desc-en" content="Traffic and logistics calculators for braking, fuel cost, cargo and travel time">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/automotive/transport-calculator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/automotive/transport-calculator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/automotive/transport-calculator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/automotive/transport-calculator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"汽车交通","item":"https://chenguangwu.github.io/tools/automotive/index.html"},{"@type":"ListItem","position":3,"name":"交通物流计算器","item":"https://chenguangwu.github.io/tools/automotive/transport-calculator.html"}]}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"交通物流计算器","url":"https://chenguangwu.github.io/tools/automotive/transport-calculator.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"交通物流计算器是一款免费的在线汽车交通工具，按里程、油耗、载重/装载率或货物重量拆分燃油吨公里成本，并可录入其他成本查看总成本；停车距离按平均制动减速度估算，仅作参考","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">交通物流计算器</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 交通物流计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🚗 汽车交通</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">交通物流计算器</span>
+</nav>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#1565c0;">
+    <h2 data-zh="🚚 交通物流计算器">Traffic Logistics Calculator</h2><div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div>
+  <div class="formula-eq">油费 = 里程 ÷ 100 × 百公里油耗 × 油价；实载吨位按所选口径 = 额定载重 × 装载率 ÷ 100 或货物重量；燃油吨公里成本 = 油费 ÷ (实载 × 里程)</div>
+</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="涵盖刹车距离、油耗成本、货物换算、燃油效率、行驶时间、轮胎尺寸等多种交通物流常用计算。">Covers common traffic and logistics calculations: braking distance, fuel cost, cargo conversion, fuel efficiency, travel time, and tire size.</p>
+    <div class="input-row">
+      <div><div data-tb="preset" data-tb-presets='[{"label":"行驶里程(km)300·百公里油耗(L)20·油价(元/L…","labelEn":"km=300 · fc=20 · price=7.5 · speed=60 ·…","values":{"km":"300","fc":"20","price":"7.5","speed":"60","load":"5","rate":"60","v0":"60","rt":"1","vol":"10","wt":"6","tire":"205/55R16","mu":"6.5"}}]'></div>
+<label for="km">行驶里程 (km)</label><input type="number" id="km" value="300" oninput="calc()" min="0" step="any" placeholder="如 300"></div>
+      <div><label for="fc">百公里油耗 (L)</label><input type="number" id="fc" value="20" oninput="calc()" min="0" step="any" placeholder="如 20"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="price">油价 (元/L)</label><input type="number" id="price" value="7.5" oninput="calc()" min="0" step="0.01" placeholder="如 7.5"></div>
+      <div><label for="speed">平均车速 (km/h)</label><input type="number" id="speed" value="60" oninput="calc()" min="1" step="any" placeholder="如 60"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="load">额定载重 (吨)</label><input type="number" id="load" value="5" oninput="calc()" min="0" step="any" placeholder="如 5"></div>
+      <div><label for="rate">实际装载率 (%)</label><input type="number" id="rate" value="60" oninput="calc()" min="0" max="100" step="any" placeholder="如 60（0–100）"></div>
+      <div><label for="basis">实载吨位口径</label><select id="basis" onchange="calc()"><option value="rate">按装载率估算</option><option value="weight">按货物重量</option></select></div>
+    </div>
+    <div class="input-row">
+      <div><label for="v0">制动初速 (km/h)</label><input type="number" id="v0" value="60" oninput="calc()" min="0" step="any" placeholder="如 60"></div>
+      <div><label for="rt">驾驶员反应时间 (s)</label><input type="number" id="rt" value="1" oninput="calc()" min="0" step="0.1" placeholder="如 1"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="vol">货物体积 (m³)</label><input type="number" id="vol" value="10" oninput="calc()" min="0" step="any" placeholder="如 10"></div>
+      <div><label for="wt">货物重量 (吨)</label><input type="number" id="wt" value="6" oninput="calc()" min="0" step="any" placeholder="如 6"></div>
+      <div><label for="otherCost">其他成本（路桥/司机/装卸等，元）</label><input type="number" id="otherCost" value="0" oninput="calc()" min="0" step="0.01" placeholder="如 300"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="tire">轮胎规格（如 205/55R16）</label><input type="text" id="tire" value="205/55R16" oninput="calc()"></div>
+      <div><label for="mu">平均制动减速度 a (m/s²)</label><input type="number" id="mu" value="6.5" oninput="calc()" min="0" step="0.1" placeholder="e.g. 6.5 dry / 4.5 wet"></div>
+    </div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__transport_calculatorExport()">导出明细 CSV</button></div><div class="safe-main" id="result"></div> <div id="transport_calculatorTable"></div> <div id="transport_calculatorDiff"></div> <div id="transport_calculatorChart"></div> <div id="transport_calculatorHist"></div>
+    <div class="dist-grid" id="distGrid"></div>
+    <div class="formula-box" id="formulaBox"></div>
+    <div id="adviceBox"></div>
+  </div>
+  <div class="card">
+    <h3>📖 物流成本与安全距离参考</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:12px;">
+      <tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border,#e5e7eb);" scope="col">运价档位</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border,#e5e7eb);" scope="col">市场运价参考（含固定/分拣等）</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border,#e5e7eb);" scope="col">说明</th>
+      </tr>
+      <tr><td style="padding:6px 8px;">整车满载长途</td><td style="padding:6px 8px;">0.25 ~ 0.40 元</td><td style="padding:6px 8px;">装载率高，固定成本摊薄</td></tr>
+      <tr><td style="padding:6px 8px;">整车半载</td><td style="padding:6px 8px;">0.45 ~ 0.70 元</td><td style="padding:6px 8px;">空载率高，单位成本陡升</td></tr>
+      <tr><td style="padding:6px 8px;">零担拼货</td><td style="padding:6px 8px;">0.80 ~ 1.50 元</td><td style="padding:6px 8px;">含分拣、装卸与中转</td></tr>
+    </table>
+    <div class="scene-card">
+      <h4>🛑 刹车距离三要素</h4>
+      <p>总停车距离 = 反应距离（车速 × 反应时间）+ 制动距离（v²/2a），其中 a 为平均制动减速度（m/s²）。车速翻倍制动距离约变 4 倍，雨天附着下降还会进一步拉长；该模型仅作估算，不能作为唯一安全跟车依据。</p>
+    </div>
+    <div class="scene-card">
+      <h4>📦 轻泡货与重货</h4>
+      <p>密度低于约 0.3 t/m³ 属轻泡货，按体积计费更亏；高于 1 t/m³ 属重货，受载重限制。报价前先算密度再选计费方式。</p>
+    </div>
+    <div class="info-box">💡 默认吨公里成本只含燃油，卡片明确标为「燃油吨公里成本」；报价还须加折旧、保险、司机工时、路桥费与装卸费。可在“其他成本”填入这些费用，另行查看总成本口径。</div>
+  </div>
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：运输成本估算</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>配送前按里程、油耗与实载吨位拆分燃油吨公里成本，再填入路桥、司机、装卸等其他成本查看总成本。</li>
+<li>对比“按装载率”与“按货物重量”两种实载口径，发现货重与额定载重/装载率矛盾。</li>
+<li>用平均<a class="term-link" href="/tools/automotive/calc-5.html">制动减速度</a>估算停车距离作为参考，不把它当作唯一安全跟车依据。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">吨公里成本演算</div><div class="dd-ex-body">货车额定载重 5 吨、装载率 60%，实载 3 吨；百公里油耗 20L、油价 7.5 元/L，跑 300km 油费=300/100×20×7.5=450 元，燃油吨公里成本=450/(3×300)=0.5 元。另填其他成本 300 元，则总吨公里成本=(450+300)/(3×300)≈0.83 元。若货重 6 吨超过额定 5 吨，工具提示可能超载，不能直接用该组合报价。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>空载率怎么影响成本？</dt><dd>吨公里成本按实载重量摊，空载率高则单位成本陡升。提升装载率与回程带货是降成本关键。</dd>
+<dt>固定成本要不要算？</dt><dd>折旧、保险、司机工时、路桥与装卸属燃油以外的成本。可在“其他成本”中录入这些费用，查看总吨公里成本；不要拿纯燃油成本直接与含固定成本的市场运价档位比较。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#1565c0;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="装载单元">Loading unit</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="运输以标准集装箱或托盘为装载单元，尺寸与额定质量统一规定">transport uses standard containers or pallets with fixed dimensions and ratings</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 668:2020, freight containers classification">ISO 668:2020, freight containers classification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="成本构成">Cost structure</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="总成本含运输仓储与装卸，比较需统一包含范围">total cost covers transport storage and handling with a matched scope</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 28000:2022, supply chain security">ISO 28000:2022, supply chain security</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时效口径">Transit time basis</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时效按门到门或港到港计，口径不同结果不可直接比较">transit time may be door to door or port to port and scopes are not comparable</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 28000:2022, supply chain security">ISO 28000:2022, supply chain security</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+    <li>本工具纯前端运行，数据不会上传到服务器</li>
+    <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+    <li>吨公里成本仅含燃油费用，报价须另行覆盖折旧、保险、司机工时与路桥费</li>
+  </ul>
+</div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="recommender-6.html" class="related-tool-card">
+      <span class="rt-icon">🚗</span>
+      <span class="rt-info"><span class="rt-name">胎压（监测/充气）推荐</span><span class="rt-desc">根据车型、载重与季节推荐前后轮标准胎压，提示冷胎与热胎读数差异及充气注意事项，帮助延长轮胎寿命并保障…</span></span>
+    </a>
+    <a href="calc-2.html" class="related-tool-card">
+      <span class="rt-icon">⚡</span>
+      <span class="rt-info"><span class="rt-name">发动机功率/扭矩换算</span><span class="rt-desc">以 kW 为功率输入，换算 PS/hp；也可由扭矩与转速计算功率或由功率反推扭矩。</span></span>
+    </a>
+    <a href="countdown-engine-oil.html" class="related-tool-card">
+      <span class="rt-icon">📅</span>
+      <span class="rt-info"><span class="rt-name">机油更换里程倒计时</span><span class="rt-desc">按机油类型与驾驶习惯系数智能计算建议换油间隔与剩余里程，支持多车管理、数据本地保存</span></span>
+    </a>
+    
+    <a href="calc-3.html" class="related-tool-card">
+      <span class="rt-icon">🚗</span>
+      <span class="rt-info"><span class="rt-name">轮胎胎压换算</span><span class="rt-desc">在 bar、psi、kPa、kg/cm² 之间换算轮胎气压，并查看常用参考值</span></span>
+    </a>
+    <a href="wear-brake.html" class="related-tool-card">
+      <span class="rt-icon">🚗</span>
+      <span class="rt-info"><span class="rt-name">刹车盘磨损与更换</span><span class="rt-desc">按盘厚、MIN 极限与跳动量分别判断刹车盘状态并估算剩余可磨寿命；</span></span>
+    </a>
+  </div>
+</div>
+<script>
+// 此名不得与 common.js 全局 fmtNum 同名（保真模式会重绑，见 be1ead4b9b）
+function fmtLocal(n,d){d=d==null?2:d;if(!isFinite(n))return '--';return parseFloat(n.toFixed(d)).toString();}
+function val(id){return parseFloat(document.getElementById(id).value);}
+function str(id){return document.getElementById(id).value;}
+function calc(){
+var en=false;try{en=TBKit.util.isEn();}catch(e){}
+  var R=document.getElementById('result'),G=document.getElementById('distGrid'),
+      F=document.getElementById('formulaBox'),A=document.getElementById('adviceBox');
+  var km=val('km'),fc=val('fc'),price=val('price'),speed=val('speed');
+  var load=val('load'),rate=val('rate'),v0=val('v0'),rt=val('rt');
+  var vol=val('vol'),wt=val('wt'),mu=val('mu'),other=val('otherCost');
+  var basis=(document.getElementById('basis')||{}).value||'rate';
+  var tire=document.getElementById('tire').value;
+  var f=function(v,d){return (v===null||!isFinite(v))?'—':fmtLocal(v,d);};
+  if(!isFinite(km)||!isFinite(fc)||!isFinite(price)||km<=0||fc<=0||price<0){
+    R.innerHTML='<div class="safe-val">--</div><div class="safe-sub">'+(en?'Enter valid mileage, fuel consumption per 100 km and non-negative fuel price':'请输入有效里程、百公里油耗与非负油价')+'</div>';
+    G.innerHTML='';F.innerHTML='';A.innerHTML='';return;
+  }
+  var oilCost=km/100*fc*price;
+  var loaded=null,rateShown=null;
+  if(isFinite(load)&&load>0&&isFinite(rate)&&rate>=0&&rate<=100){
+    if(basis==='weight'&&isFinite(wt)&&wt>=0){ loaded=wt; rateShown=load>0?wt/load*100:null; }
+    else { loaded=load*rate/100; rateShown=rate; }
+  }
+  var tkm=loaded!==null&&loaded>0?oilCost/(loaded*km):null;
+  var tkmFull=isFinite(load)&&load>0?oilCost/(load*km):null;
+  var otherValid=isFinite(other)&&other>=0?other:null;
+  var totalCost=otherValid!==null?oilCost+otherValid:null;
+  var tkmTotal=(loaded!==null&&loaded>0&&totalCost!==null)?totalCost/(loaded*km):null;
+  var hours=(isFinite(speed)&&speed>0)?km/speed:null;
+  var vms=(isFinite(v0)&&v0>=0)?v0/3.6:null;
+  var react=(vms!==null&&isFinite(rt)&&rt>=0)?vms*rt:null;
+  var brake=(vms!==null&&isFinite(mu)&&mu>0)?vms*vms/(2*mu):null;
+  var stopDist=(react!==null&&brake!==null)?react+brake:null;
+  var density=(isFinite(vol)&&vol>0&&isFinite(wt)&&wt>=0)?wt/vol:null;
+  var m=tire.match(/(\d+)\s*\/\s*(\d+)\s*R\s*(\d+)/i);
+  var dia=null,circ=null,side=0;
+  if(m){
+    var w=parseFloat(m[1]),ar=parseFloat(m[2]),rim=parseFloat(m[3]);
+    side=w*ar/100;
+    dia=rim*25.4+2*side;
+    circ=Math.PI*dia/1000;
+  }
+  var main='<div class="safe-val">'+(en?'Fuel cost ':'燃油费 ')+f(oilCost,0)+(en?' CNY · Fuel per ton-km ':' 元 · 燃油吨公里 ')+f(tkm,2)+(en?' CNY':' 元')+'</div><div class="safe-sub">';
+  if(loaded===null){ main+=en?'Loaded tonnage invalid; ton-km cost cannot be computed.':'实载吨位无效，吨公里成本无法计算'; }
+  else { main+=(en?'Loaded ':'实载 ')+f(loaded,2)+(en?' t (':' 吨（')+((basis==='weight')?(en?'by cargo weight':'按货物重量'):(en?'load rate '+f(rateShown,0)+'%':'装载率 '+f(rateShown,0)+'%'))+(en?')':'）'); if(tkmTotal!==null)main+=(en?' · Total per ton-km incl. other costs ':' · 含其他成本的总吨公里 ')+f(tkmTotal,2)+(en?' CNY':' 元'); }
+  main+='</div>';R.innerHTML=main;
+  G.innerHTML='<div class="dist-card"><div class="v">'+f(oilCost,0)+'</div><div class="l">'+(en?'Fuel cost (CNY)':'燃油费用 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(tkm,2)+'</div><div class="l">'+(en?'Fuel per ton-km (CNY)':'燃油吨公里成本 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(tkmFull,2)+'</div><div class="l">'+(en?'Full-load fuel per ton-km (CNY)':'满载燃油吨公里 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(tkmTotal,2)+'</div><div class="l">'+(en?'Total per ton-km incl. other (CNY)':'含其他成本总吨公里 (元)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(hours,1)+'</div><div class="l">'+(en?'Travel time (h)':'行驶时间 (h)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(stopDist,1)+'</div><div class="l">'+(en?'Total stopping distance (m)':'停车总距离 (m)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(density,2)+'</div><div class="l">'+(en?'Cargo density (t/m³)':'货物密度 (t/m³)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(dia,0)+'</div><div class="l">'+(en?'Tyre diameter (mm)':'轮胎直径 (mm)')+'</div></div>'+
+    '<div class="dist-card"><div class="v">'+f(circ,3)+'</div><div class="l">'+(en?'Tyre circumference (m)':'轮胎周长 (m)')+'</div></div>';
+  F.innerHTML='<div class="fb-title">'+(en?'Core formulas':'核心公式')+'</div>'+
+    '<div class="fb-row">'+(en?'Fuel cost = mileage ÷ 100 × consumption per 100 km × fuel price':'燃油费用 = 里程 ÷ 100 × 百公里油耗 × 油价')+'</div>'+
+    '<div class="fb-row">'+(en?'Loaded tonnage = rated load × load rate ÷ 100, or cargo weight directly under weight basis':'实载吨位 = 额定载重 × 装载率 ÷ 100，或按货物重量口径直接取货重')+'</div>'+
+    '<div class="fb-row">'+(en?'Fuel per ton-km = fuel cost ÷ (loaded tons × mileage); total per ton-km = (fuel cost + other costs) ÷ (loaded × mileage)':'燃油吨公里成本 = 燃油费用 ÷（实载吨数 × 里程）；总吨公里 =（燃油费用 + 其他成本）÷（实载 × 里程）')+'</div>'+
+    '<div class="fb-row">'+(en?'Travel time = mileage ÷ average speed; shows — when speed invalid':'行驶时间 = 里程 ÷ 平均车速；平均车速无效时显示 —')+'</div>'+
+    '<div class="fb-row">'+(en?'Total stopping distance = speed × reaction time + speed² ÷ (2 × avg braking deceleration a)':'停车总距离 = 车速 × 反应时间 + 车速² ÷（2 × 平均制动减速度 a）')+'</div>'+
+    '<div class="fb-row">'+(en?'Cargo density = weight ÷ volume; shows — when volume is 0':'货物密度 = 重量 ÷ 体积；体积为 0 时显示 —')+'</div>'+
+    '<div class="fb-row">'+(en?'Tyre diameter = rim diameter × 25.4 + 2 × section width × aspect ratio; circumference = π × diameter':'轮胎直径 = 轮辋直径 × 25.4 + 2 × 断面宽 × 扁平比；周长 = π × 直径')+'</div>';
+  var ad='';
+  if(isFinite(wt)&&wt>=0&&isFinite(load)&&load>0){
+    if(wt>load){ ad+='<div class="tip-warn">⚠️ '+(en?'Cargo weight ':'货物重量 ')+f(wt,2)+(en?' t exceeds rated load ':' 吨超过额定载重 ')+f(load,2)+(en?' t; possible overload, this combination cannot be quoted directly.':' 吨，可能超载，不能直接用该组合报价。')+'</div>'; }
+    else if(basis==='rate'&&isFinite(rate)){ var wr=wt/load*100; if(Math.abs(wr-rate)>5){ ad+='<div class="tip-info">ℹ️ '+(en?'Cargo weight ':'货物重量 ')+f(wt,2)+(en?' t corresponds to about ':' 吨对应装载率约 ')+f(wr,0)+(en?'%, inconsistent with the entered ':'%，与填写的 ')+f(rate,0)+(en?'%; current calculation uses load-rate basis; verify or switch to "by cargo weight".':'% 不一致；当前按装载率口径计算，请核对或切换“按货物重量”。')+'</div>'; } }
+  }
+  if(tkm===null){ ad+='<div class="tip-warn">⚠️ '+(en?'Rated load or load rate invalid; ton-km cost cannot be computed, other valid sub-calculations kept.':'额定载重或装载率无效，无法计算吨公里成本，已保留其他有效子计算。')+'</div>'; }
+  else { ad+='<div class="tip-info">ℹ️ '+(en?'Default per-ton-km cost includes fuel only; do not compare directly with market rates that include fixed costs and handling. For a full quote fill "other costs" and check the total-cost basis.':'默认吨公里成本只含燃油，不与含固定成本、分拣装卸的市场运价档位直接比较；完整报价请填写“其他成本”并看总成本口径。')+'</div>'; }
+  if(hours===null){ ad+='<div class="tip-warn">⚠️ '+(en?'Average speed empty or non-positive; travel time cannot be computed.':'平均车速为空或非正，无法计算行驶时间。')+'</div>'; }
+  if(v0>0&&stopDist===null){ ad+='<div class="tip-warn">⚠️ '+(en?'Initial speed, reaction time or braking deceleration invalid; stopping distance cannot be computed.':'制动初速、反应时间或平均制动减速度无效，无法计算停车距离。')+'</div>'; }
+  else if(stopDist!==null){ ad+='<div class="tip-info">ℹ️ '+(en?'At ':'')+f(v0,0)+(en?' km/h, deceleration ':' km/h、减速度 ')+f(mu,1)+(en?' m/s², total stopping distance about ':' m/s² 时停车总距离约 ')+f(stopDist,1)+(en?' m (incl. ':' 米（含 ')+f(rt,1)+(en?' s reaction). This model is an estimate only, not the sole safety following-distance basis.':' 秒反应）。该模型仅作估算，不能作为唯一安全跟车依据。')+'</div>'; }
+  A.innerHTML=ad;
+}
+calc();
+
+var __transport_calculator_last=0,__transport_calculator_skip=false;
+function __transport_calculatorSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __transport_calculatorResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __transport_calculatorScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __transport_calculatorTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __transport_calculatorRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__transport_calculatorTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#transport_calculatorTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#transport_calculatorDiff');
+        TBKit.history.mount('#transport_calculatorHist',function(rec){
+            __transport_calculator_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __transport_calculator_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__transport_calculatorTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#transport_calculatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __transport_calculatorExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__transport_calculator_skip) return;
+    var snap=__transport_calculatorSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__transport_calculatorResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__transport_calculator_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __transport_calculator_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__transport_calculatorScore(res);
+    TBKit.history.record(rec);
+    __transport_calculatorRender(keys,rk,en);
+}
+function __transport_calculatorExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#transport_calculatorTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__transport_calculatorSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __transport_calculatorRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#transport_calculatorTable','transport-calculator.csv'); } catch(e){}
+}
+function __transport_calculatorPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#transport_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'km':'300', 'fc':'20', 'price':'7.5', 'speed':'60', 'load':'5', 'rate':'60', 'v0':'60', 'rt':'1', 'vol':'10', 'wt':'6', 'tire':'205/55R16', 'mu':'6.5'}},
+  {"label":"300km 20L/100km 满载","labelEn":"300km at 20L/100km full load","values":{"km":300,"fc":20,"price":7.5,"speed":60,"load":5,"rate":60,"v0":60,"rt":1,"vol":10,"wt":6,"tire":"205/55R16","mu":6.5}},
+  {"label":"1200km 长途重载","labelEn":"1200km long haul, heavy load","values":{"km":1200,"fc":30,"price":7.2,"speed":80,"load":20,"rate":80,"v0":60,"rt":1.5,"vol":30,"wt":20,"tire":"295/80R22.5","mu":10}},
+  {"label":"同城配送 50km 轻载","labelEn":"City delivery 50km light load","values":{"km":50,"fc":10,"price":7.8,"speed":40,"load":0.5,"rate":40,"v0":40,"rt":1,"vol":2,"wt":0.5,"tire":"195/65R15","mu":2}}],function(){ calc(); });
+}
+var __transport_calculator_f0=(typeof calc==='function')?calc:null;
+if(__transport_calculator_f0){
+    calc=function(){ var __r=__transport_calculator_f0.apply(null,arguments); try{ __transport_calculatorExtras(); }catch(e){} return __r; };
+}
+function __transport_calculatorBoot(){ try{ __transport_calculatorPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __transport_calculatorBoot();
+else document.addEventListener('DOMContentLoaded', __transport_calculatorBoot);
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "transport_calculatorChart"], "tbl": ["transport_calculatorTable"], "his": ["transport_calculatorHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

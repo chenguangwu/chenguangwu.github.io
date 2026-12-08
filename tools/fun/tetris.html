@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=game,industry=fun,icon=🎮,bg=#fff3e0">
+<meta name="description" content="俄罗斯方块是一款免费的在线娱乐游戏工具，经典消行益智游戏，移动旋转下落方块、填满整行消除得分，支持键盘与触控、难度随等级提升，纯前端离线可玩">
+<meta name="keywords" content="俄罗斯方块,Tetris,在线俄罗斯方块,经典游戏,消行游戏,游戏趣味,娱乐游戏,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/fun/tetris.html">
+<meta property="og:title" content="俄罗斯方块 - 免费在线娱乐游戏工具">
+<meta property="og:description" content="俄罗斯方块是一款免费的在线娱乐游戏工具，经典消行益智游戏，移动旋转下落方块、填满整行消除得分，支持键盘与触控、难度随等级提升，纯前端离线可玩">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/fun/tetris.html">
+<meta name="twitter:card" content="summary">
+
+<title>俄罗斯方块 - 免费在线娱乐游戏工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.game-wrapper{display:flex;justify-content:center;align-items:flex-start;gap:16px;margin-top:8px;}
+.game-board-area{display:flex;flex-direction:column;align-items:center;gap:8px;}
+#gameCanvas{border:3px solid var(--border);border-radius:12px;background:var(--card-bg);max-width:100%;touch-action:none;}
+.game-side{display:flex;flex-direction:column;gap:12px;min-width:120px;}
+.next-box{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center;}
+.next-box .next-label{font-size:12px;color:var(--text-muted);margin-bottom:8px;font-weight:500;}
+#nextCanvas{border-radius:8px;background:var(--card-bg);}
+.stat-row{display:flex;flex-direction:column;gap:8px;}
+.stat-item{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:10px 14px;text-align:center;}
+.stat-item .val{font-size:22px;font-weight:700;color:var(--primary);}
+.stat-item .lbl{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.controls-hint{font-size:12px;color:var(--text-muted);text-align:center;line-height:1.8;}
+.controls-hint kbd{display:inline-block;padding:2px 6px;background:var(--result-bg);border:1px solid var(--border);border-radius:4px;font-size:11px;font-family:inherit;font-weight:600;color:var(--text-secondary);}
+.game-over-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.3s ease;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+.game-over-modal{background:var(--card-bg);border-radius:20px;padding:32px;text-align:center;max-width:320px;width:90%;animation:popIn 0.4s ease;}
+@keyframes popIn{0%{transform:scale(0.5);opacity:0;}100%{transform:scale(1);opacity:1;}}
+.game-over-modal h2{font-size:24px;margin-bottom:8px;justify-content:center;}
+.game-over-modal .big-emoji{font-size:56px;margin:12px 0;}
+.game-over-modal .final-score{font-size:32px;font-weight:700;color:var(--primary);margin:8px 0;}
+.game-over-modal .final-label{font-size:13px;color:var(--text-muted);}
+.pause-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:2000;animation:fadeIn 0.2s ease;}
+.pause-text{background:var(--card-bg);border-radius:16px;padding:24px 40px;font-size:20px;font-weight:700;color:var(--heading);animation:popIn 0.3s ease;}
+.mobile-controls{display:none;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:6px;max-width:260px;margin:8px auto;width:100%;}
+.mobile-btn{aspect-ratio:1/1;border:2px solid var(--border);border-radius:12px;background:var(--card-bg);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.1s;user-select:none;-webkit-tap-highlight-color:transparent;}
+.mobile-btn:active{background:var(--primary);color:#fff;transform:scale(0.95);}
+.mobile-btn.empty{visibility:hidden;}
+.mobile-btn.wide{aspect-ratio:auto;grid-column:span 1;}
+@media(max-width:768px){
+  .game-wrapper{flex-direction:column;align-items:center;gap:10px;}
+  .game-side{flex-direction:row;flex-wrap:wrap;justify-content:center;min-width:auto;gap:8px;}
+  .next-box{min-width:100px;}
+  .stat-item{min-width:90px;padding:8px 12px;}
+  .stat-item .val{font-size:18px;}
+  .controls-hint{display:none;}
+  .mobile-controls{display:grid;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="俄罗斯方块 - 免费在线娱乐游戏工具">
+    <meta name="twitter:description" content="俄罗斯方块是一款免费的在线娱乐游戏工具，经典消行益智游戏，移动旋转下落方块、填满整行消除得分，支持键盘与触控、难度随等级提升，纯前端离线可玩">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"俄罗斯方块","url":"https://chenguangwu.github.io/tools/fun/tetris.html","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"俄罗斯方块是一款免费的在线娱乐游戏工具，经典消行益智游戏，移动旋转下落方块、填满整行消除得分，支持键盘与触控、难度随等级提升，纯前端离线可玩","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"娱乐游戏","item":"https://chenguangwu.github.io/tools/fun/index.html"},{"@type":"ListItem","position":3,"name":"俄罗斯方块","item":"https://chenguangwu.github.io/tools/fun/tetris.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Tetris">
+<meta name="desc-en" content="Classic line-clearing puzzle: move, rotate and drop tetrominoes to fill and clear rows for points. Keyboard and touch supported, with speed rising by level">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/fun/tetris.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/fun/tetris.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/fun/tetris.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/fun/tetris.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "有 Hold/预看吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "视实现而定；基础版支持旋转移动与硬降，进阶版可加暂存与下一块预览。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "会保存进度吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "最高分存本地；对局中断不续，纯前端娱乐。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">俄罗斯方块</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 俄罗斯方块</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎮 娱乐游戏</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">俄罗斯方块</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/tetris-guide.html">📖 查看「俄罗斯方块（消行）使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#EC4899;">
+    <h2 data-zh="🎮 俄罗斯方块">🎮 Tetris</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="经典消行游戏，支持键盘和触控操作">Classic line-clearing puzzle: move, rotate and drop tetrominoes to fill and clear rows for points. Keyboard and touch supported, with speed rising by level.</p>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="btnStart" onclick="startGame()">开始游戏</button>
+      <button type="button" class="btn" id="btnPause" onclick="togglePause()" disabled>暂停 (P)</button>
+      <button type="button" class="btn" id="btnRestart" onclick="restartGame()" disabled>重新开始</button>
+    </div>
+
+    <div class="game-wrapper">
+      <div class="game-board-area">
+        <canvas id="gameCanvas" width="250" height="500" tabindex="0" aria-label="游戏画布，使用方向键、空格和 P 键控制"></canvas>
+      </div>
+      <div class="game-side">
+        <div class="next-box">
+          <div class="next-label">下一个</div>
+          <canvas id="nextCanvas" width="100" height="100"></canvas>
+        </div>
+        <div class="stat-row">
+          <div class="stat-item">
+            <div class="val" id="scoreVal">0</div>
+<div id="__tbnExtras" style="margin-top:12px"></div>
+
+            <div class="lbl">分数</div>
+          </div>
+          <div class="stat-item">
+            <div class="val" id="levelVal">1</div>
+            <div class="lbl">等级</div>
+          </div>
+          <div class="stat-item">
+            <div class="val" id="linesVal">0</div>
+            <div class="lbl">消行</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls-hint">
+      <kbd>←</kbd> <kbd>→</kbd> 移动 &nbsp;
+      <kbd>↑</kbd> 旋转 &nbsp;
+      <kbd>↓</kbd> 软降 &nbsp;
+      <kbd>空格</kbd> 硬降 &nbsp;
+      <kbd>P</kbd> 暂停
+    </div>
+
+    <div class="mobile-controls" id="mobileControls">
+      <div class="mobile-btn" ontouchstart="mobileAction('rotate');event.preventDefault();" onmousedown="mobileAction('rotate')">↻</div>
+      <div class="mobile-btn" ontouchstart="mobileAction('left');event.preventDefault();" onmousedown="mobileAction('left')">←</div>
+      <div class="mobile-btn" ontouchstart="mobileAction('right');event.preventDefault();" onmousedown="mobileAction('right')">→</div>
+      <div class="mobile-btn" ontouchstart="mobileAction('drop');event.preventDefault();" onmousedown="mobileAction('drop')" style="font-size:16px;font-weight:700;">硬降</div>
+      <div class="mobile-btn" ontouchstart="mobileAction('down');event.preventDefault();" onmousedown="mobileAction('down')">↓</div>
+      <div class="mobile-btn" ontouchstart="togglePause();event.preventDefault();" onmousedown="togglePause()" style="font-size:16px;font-weight:700;">暂停</div>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：俄罗斯方块（消行）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>经典休闲益智</li>
+<li>反应与空间规划训练</li>
+<li>刷新最高分</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">七种方块（I/O/T/S/Z/J/L）下落，旋转移动填满整行即消除并得分；堆顶触顶结束。等级越高下落越快。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">一次同时消 4 行（Tetris）得 800×等级 分；等级 3 时单消 4 行得 2400 分。分数本地记录，不联网。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>有 Hold/预看吗？</dt><dd>视实现而定；基础版支持旋转移动与硬降，进阶版可加暂存与下一块预览。</dd>
+<dt>会保存进度吗？</dt><dd>最高分存本地；对局中断不续，纯前端娱乐。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#EC4899;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="旋转系统">Rotation system</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="现代实现采用超级旋转系统，允许贴墙与踢墙旋转">modern implementations use a super rotation system with wall kicks</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Tetris Guideline">Tetris Guideline</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="方块序列">Piece sequence</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="七袋随机保证每七块各出现一次，减少极端连续">a seven-bag randomiser deals each piece once per bag</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Tetris Guideline">Tetris Guideline</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="计分规则">Scoring</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="一次消 1/2/3/4 行分别得 100/300/500/800 分，并乘以当前等级；软降每格 +1、硬降每格 +2">clearing 1/2/3/4 lines scores 100/300/500/800 multiplied by the current level; soft drop +1 and hard drop +2 per cell</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Classic Tetris scoring">Classic Tetris scoring</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<!-- SEO 工具介绍 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    
+    <a href="generator-2.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数独生成器 / 求解器</span><span class="rt-desc">数独生成器/求解器。一键生成不同难度的数独题目并给出参考答案，也可粘贴题目求解，用于数独练习与休闲…</span></span>
+    </a>
+    <a href="generator-laugh.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">笑声音效生成器（合成）</span><span class="rt-desc">笑声音效合成器。基于 Web Audio API 在浏览器内实时合成多样化笑声，可随机微调参数、下载…</span></span>
+    </a>
+    
+    <a href="../dance/choreography-timeline.html" class="related-tool-card">
+      <span class="rt-icon">💃</span>
+      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM、拍号与每段小节数生成分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
+    </a>
+    <a href="generator-24.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数字谜题生成（24点游戏）</span><span class="rt-desc">四个数字用 +−×÷ 四种运算符加括号组合，穷举规模约数千。</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+  <div class="tool-intro-header" onclick="toggleIntro()">
+    <div class="intro-icon-wrap">
+      <span class="intro-icon">🟦</span>
+      <span>关于俄罗斯方块</span>
+    </div>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <p>俄罗斯方块（Tetris）是经典的益智游戏，玩家需要移动和旋转下落的方块，填满整行即可消除得分。随着等级提升，下落速度逐渐加快，挑战你的反应速度和策略思维。</p>
+    <h4>游戏规则</h4>
+    <ul class="intro-features">
+      <li>7种经典方块（I/O/T/S/Z/L/J）</li>
+      <li>填满整行自动消除</li>
+      <li>消1行100分 / 2行300分 / 3行500分 / 4行800分</li>
+      <li>每消除10行升一级，速度加快</li>
+      <li>方块堆到顶部则游戏结束</li>
+    </ul>
+    <h4>操作方式</h4>
+    <ul class="intro-scenes">
+      <li>键盘：方向键移动旋转，空格硬降</li>
+      <li>手机：触控按钮操作</li>
+      <li>暂停：P键或暂停按钮</li>
+      <li>幽灵方块显示落点预览</li>
+    </ul>
+    </div>
+</div>
+
+<script>
+/* ===== 俄罗斯方块 - 完整实现 ===== */
+(function() {
+  "use strict";
+
+  // === 常量 ===
+  var COLS = 10;
+  var ROWS = 20;
+  var CELL = 25; // 每格像素
+  var EMPTY = 0;
+  var SCORE_TABLE = [0, 100, 300, 500, 800]; // 0/1/2/3/4行得分
+  var LINES_PER_LEVEL = 10;
+
+  // === 方块定义（7种）===
+  var SHAPES = {
+    I: { cells: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], color: "#00BCD4" },
+    O: { cells: [[1,1],[1,1]], color: "#FFEB3B" },
+    T: { cells: [[0,1,0],[1,1,1],[0,0,0]], color: "#9C27B0" },
+    S: { cells: [[0,1,1],[1,1,0],[0,0,0]], color: "#4CAF50" },
+    Z: { cells: [[1,1,0],[0,1,1],[0,0,0]], color: "#F44336" },
+    L: { cells: [[0,0,1],[1,1,1],[0,0,0]], color: "#92400E" },
+    J: { cells: [[1,0,0],[1,1,1],[0,0,0]], color: "#2196F3" }
+  };
+  var PIECE_NAMES = ["I","O","T","S","Z","L","J"];
+  var pieceBag = []; // 七袋随机：每袋装 7 种方块各一次，洗牌后依次取用
+
+  // === 画布 ===
+  var canvas = document.getElementById("gameCanvas");
+  var ctx = canvas.getContext("2d");
+  var nextCanvas = document.getElementById("nextCanvas");
+  var nextCtx = nextCanvas.getContext("2d");
+
+  // === 游戏状态 ===
+  var board = [];
+  var currentPiece = null;
+  var nextPiece = null;
+  var score = 0;
+  var level = 1;
+  var lines = 0;
+  var gameRunning = false;
+  var gamePaused = false;
+  var gameOver = false;
+  var dropTimer = null;
+  var dropInterval = 800;
+  var lockDelay = 0;
+  var lockTimer = null;
+
+  // === 方块对象 ===
+  function createPiece(name) {
+    var shape = SHAPES[name];
+    var cells = shape.cells.map(function(r) { return r.slice(); });
+    return {
+      name: name,
+      cells: cells,
+      color: shape.color,
+      x: Math.floor((COLS - cells[0].length) / 2),
+      y: name === "I" ? -1 : 0
+    };
+  }
+
+  function randomPiece() {
+    if (pieceBag.length === 0) {
+      pieceBag = PIECE_NAMES.slice();
+      for (var i = pieceBag.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = pieceBag[i]; pieceBag[i] = pieceBag[j]; pieceBag[j] = t;
+      }
+    }
+    return createPiece(pieceBag.pop());
+  }
+
+  // === 棋盘操作 ===
+  function initBoard() {
+    board = [];
+    for (var r = 0; r < ROWS; r++) {
+      board[r] = [];
+      for (var c = 0; c < COLS; c++) {
+        board[r][c] = EMPTY;
+      }
+    }
+  }
+
+  function rotateCells(cells) {
+    var n = cells.length;
+    var rotated = [];
+    for (var r = 0; r < n; r++) {
+      rotated[r] = [];
+      for (var c = 0; c < n; c++) {
+        rotated[r][c] = cells[n - 1 - c][r];
+      }
+    }
+    return rotated;
+  }
+
+  function isValid(cells, px, py) {
+    for (var r = 0; r < cells.length; r++) {
+      for (var c = 0; c < cells[r].length; c++) {
+        if (!cells[r][c]) continue;
+        var nx = px + c;
+        var ny = py + r;
+        if (nx < 0 || nx >= COLS || ny >= ROWS) return false;
+        if (ny < 0) continue;
+        if (board[ny][nx] !== EMPTY) return false;
+      }
+    }
+    return true;
+  }
+
+  function lockPiece() {
+    var cells = currentPiece.cells;
+    for (var r = 0; r < cells.length; r++) {
+      for (var c = 0; c < cells[r].length; c++) {
+        if (!cells[r][c]) continue;
+        var ny = currentPiece.y + r;
+        var nx = currentPiece.x + c;
+        if (ny < 0) {
+          endGame();
+          return;
+        }
+        board[ny][nx] = currentPiece.color;
+      }
+    }
+    clearLines();
+    spawnPiece();
+  }
+
+  function clearLines() {
+    var cleared = 0;
+    for (var r = ROWS - 1; r >= 0; r--) {
+      var full = true;
+      for (var c = 0; c < COLS; c++) {
+        if (board[r][c] === EMPTY) { full = false; break; }
+      }
+      if (full) {
+        board.splice(r, 1);
+        var emptyRow = [];
+        for (var c2 = 0; c2 < COLS; c2++) emptyRow[c2] = EMPTY;
+        board.unshift(emptyRow);
+        cleared++;
+        r++; // 重新检查当前行
+      }
+    }
+    if (cleared > 0) {
+      score += SCORE_TABLE[cleared] * level;
+      lines += cleared;
+      var newLevel = Math.floor(lines / LINES_PER_LEVEL) + 1;
+      if (newLevel !== level) {
+        level = newLevel;
+        updateDropInterval();
+      }
+      updateStats();
+    }
+  }
+
+  function spawnPiece() {
+    currentPiece = nextPiece || randomPiece();
+    nextPiece = randomPiece();
+    if (!isValid(currentPiece.cells, currentPiece.x, currentPiece.y)) {
+      endGame();
+    }
+    drawNextPiece();
+  }
+
+  function getGhostY() {
+    var gy = currentPiece.y;
+    while (isValid(currentPiece.cells, currentPiece.x, gy + 1)) {
+      gy++;
+    }
+    return gy;
+  }
+
+  // === 移动操作 ===
+  function moveLeft() {
+    if (!currentPiece || gamePaused || gameOver) return;
+    if (isValid(currentPiece.cells, currentPiece.x - 1, currentPiece.y)) {
+      currentPiece.x--;
+      draw();
+    }
+  }
+
+  function moveRight() {
+    if (!currentPiece || gamePaused || gameOver) return;
+    if (isValid(currentPiece.cells, currentPiece.x + 1, currentPiece.y)) {
+      currentPiece.x++;
+      draw();
+    }
+  }
+
+  // 自然重力下落：不计软降分
+  function gravityStep() {
+    if (!currentPiece || gamePaused || gameOver) return false;
+    if (isValid(currentPiece.cells, currentPiece.x, currentPiece.y + 1)) {
+      currentPiece.y++;
+      draw();
+      return true;
+    } else {
+      lockPiece();
+      draw();
+      return false;
+    }
+  }
+
+  // 玩家主动软降（方向键 ↓ / 触控按钮）：每格 +1
+  function softDrop() {
+    if (!currentPiece || gamePaused || gameOver) return false;
+    if (isValid(currentPiece.cells, currentPiece.x, currentPiece.y + 1)) {
+      currentPiece.y++;
+      score += 1; // 仅主动软降加分
+      updateStats();
+      draw();
+      return true;
+    } else {
+      lockPiece();
+      draw();
+      return false;
+    }
+  }
+
+  function moveDown() { return softDrop(); }
+
+  function hardDrop() {
+    if (!currentPiece || gamePaused || gameOver) return;
+    var dropDist = 0;
+    while (isValid(currentPiece.cells, currentPiece.x, currentPiece.y + 1)) {
+      currentPiece.y++;
+      dropDist++;
+    }
+    score += dropDist * 2; // 硬降加分
+    updateStats();
+    lockPiece();
+    draw();
+  }
+
+  function rotate() {
+    if (!currentPiece || gamePaused || gameOver) return;
+    var rotated = rotateCells(currentPiece.cells);
+    // 踢墙表：先原位/横向（保持原手感），再向上踢墙（贴底/贴顶旋转必需）
+    var kicks = [
+      [0, 0],   // 原位
+      [-1, 0],  // 左 1
+      [1, 0],   // 右 1
+      [-2, 0],  // 左 2
+      [2, 0],   // 右 2
+      [0, -1],  // 上踢 1
+      [0, -2],  // 上踢 2（I 块贴底横转竖必需）
+      [-1, -1], // 左上
+      [1, -1],  // 右上
+      [-1, -2], // 左上 2
+      [1, -2]   // 右上 2
+    ];
+    for (var i = 0; i < kicks.length; i++) {
+      if (isValid(rotated, currentPiece.x + kicks[i][0], currentPiece.y + kicks[i][1])) {
+        currentPiece.cells = rotated;
+        currentPiece.x += kicks[i][0];
+        currentPiece.y += kicks[i][1];
+        draw();
+        return;
+      }
+    }
+  }
+
+  // === 渲染 ===
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawBoard();
+    drawGhost();
+    drawCurrentPiece();
+  }
+
+  function drawBoard() {
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var x = c * CELL;
+        var y = r * CELL;
+        if (board[r][c] !== EMPTY) {
+          drawCell(ctx, x, y, board[r][c]);
+        } else {
+          drawEmptyCell(ctx, x, y);
+        }
+      }
+    }
+  }
+
+  function drawEmptyCell(c, x, y) {
+    c.fillStyle = getComputedVar("--card-bg") || "#FFFFFF";
+    c.fillRect(x, y, CELL, CELL);
+    c.strokeStyle = getComputedVar("--border") || "#E5E7EB";
+    c.lineWidth = 0.5;
+    c.strokeRect(x + 0.5, y + 0.5, CELL - 1, CELL - 1);
+  }
+
+  function drawCell(c, x, y, color) {
+    // 主体填充
+    c.fillStyle = color;
+    c.fillRect(x + 1, y + 1, CELL - 2, CELL - 2);
+    // 高光（上边和左边）
+    c.fillStyle = "rgba(255,255,255,0.3)";
+    c.fillRect(x + 1, y + 1, CELL - 2, 2);
+    c.fillRect(x + 1, y + 1, 2, CELL - 2);
+    // 阴影（下边和右边）
+    c.fillStyle = "rgba(0,0,0,0.15)";
+    c.fillRect(x + 1, y + CELL - 3, CELL - 2, 2);
+    c.fillRect(x + CELL - 3, y + 1, 2, CELL - 2);
+  }
+
+  function drawGhost() {
+    if (!currentPiece) return;
+    var ghostY = getGhostY();
+    if (ghostY === currentPiece.y) return;
+    var cells = currentPiece.cells;
+    for (var r = 0; r < cells.length; r++) {
+      for (var c = 0; c < cells[r].length; c++) {
+        if (!cells[r][c]) continue;
+        var x = (currentPiece.x + c) * CELL;
+        var y = (ghostY + r) * CELL;
+        if (ghostY + r < 0) continue;
+        ctx.strokeStyle = currentPiece.color;
+        ctx.lineWidth = 1.5;
+        ctx.globalAlpha = 0.3;
+        ctx.strokeRect(x + 2, y + 2, CELL - 4, CELL - 4);
+        ctx.globalAlpha = 1.0;
+      }
+    }
+  }
+
+  function drawCurrentPiece() {
+    if (!currentPiece) return;
+    var cells = currentPiece.cells;
+    for (var r = 0; r < cells.length; r++) {
+      for (var c = 0; c < cells[r].length; c++) {
+        if (!cells[r][c]) continue;
+        var ny = currentPiece.y + r;
+        if (ny < 0) continue;
+        var x = (currentPiece.x + c) * CELL;
+        var y = ny * CELL;
+        drawCell(ctx, x, y, currentPiece.color);
+      }
+    }
+  }
+
+  function drawNextPiece() {
+    nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+    if (!nextPiece) return;
+    var cells = nextPiece.cells;
+    var cellSize = 22;
+    var offsetX = (nextCanvas.width - cells[0].length * cellSize) / 2;
+    var offsetY = (nextCanvas.height - cells.length * cellSize) / 2;
+    for (var r = 0; r < cells.length; r++) {
+      for (var c = 0; c < cells[r].length; c++) {
+        if (!cells[r][c]) continue;
+        var x = offsetX + c * cellSize;
+        var y = offsetY + r * cellSize;
+        nextCtx.fillStyle = nextPiece.color;
+        nextCtx.fillRect(x + 1, y + 1, cellSize - 2, cellSize - 2);
+        nextCtx.fillStyle = "rgba(255,255,255,0.3)";
+        nextCtx.fillRect(x + 1, y + 1, cellSize - 2, 2);
+        nextCtx.fillRect(x + 1, y + 1, 2, cellSize - 2);
+        nextCtx.fillStyle = "rgba(0,0,0,0.15)";
+        nextCtx.fillRect(x + 1, y + cellSize - 3, cellSize - 2, 2);
+        nextCtx.fillRect(x + cellSize - 3, y + 1, 2, cellSize - 2);
+      }
+    }
+  }
+
+  function getComputedVar(name) {
+    try {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    } catch(e) { return null; }
+  }
+
+  function updateStats() {
+    document.getElementById("scoreVal").textContent = score;
+    document.getElementById("levelVal").textContent = level;
+    document.getElementById("linesVal").textContent = lines;
+  }
+
+  // === 游戏循环 ===
+  function updateDropInterval() {
+    dropInterval = Math.max(80, 800 - (level - 1) * 70);
+    if (dropTimer) {
+      clearInterval(dropTimer);
+      dropTimer = setInterval(gameTick, dropInterval);
+    }
+  }
+
+  function gameTick() {
+    if (!gameRunning || gamePaused || gameOver) return;
+    gravityStep(); // 自然下落不走软降计分
+  }
+
+  // === 游戏控制 ===
+  window.startGame = function() {
+    initBoard();
+    score = 0;
+    level = 1;
+    lines = 0;
+    gameRunning = true;
+    gamePaused = false;
+    gameOver = false;
+    currentPiece = null;
+    nextPiece = null;
+    pieceBag = [];
+    updateStats();
+    dropInterval = 800;
+
+    // 移除已有的overlay
+    removeOverlays();
+
+    spawnPiece();
+    draw();
+
+    if (dropTimer) clearInterval(dropTimer);
+    dropTimer = setInterval(gameTick, dropInterval);
+
+    document.getElementById("btnStart").disabled = true;
+    document.getElementById("btnPause").disabled = false;
+    document.getElementById("btnRestart").disabled = false;
+
+    // 聚焦canvas以便接收键盘事件
+    canvas.focus();
+  };
+
+  window.restartGame = function() {
+    window.startGame();
+  };
+
+  window.togglePause = function() {
+    if (!gameRunning || gameOver) return;
+    gamePaused = !gamePaused;
+    var btn = document.getElementById("btnPause");
+    btn.textContent = gamePaused ? "继续 (P)" : "暂停 (P)";
+
+    if (gamePaused) {
+      showPauseOverlay();
+    } else {
+      removeOverlays();
+      canvas.focus();
+    }
+  };
+
+    var __ett=function(){
+    if(typeof TBKit==='undefined')return;
+    var acc=(function(){return typeof score!=='undefined'?score:NaN;})();
+    if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+    var lab=(function(){return '俄罗斯方块终局';})();
+    var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+    var LBL=EN?'Game Score':'记录本局得分(分)';
+    var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
+            :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
+    var KEY='__tbn_tetris';
+    var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
+    if(!Array.isArray(hist))hist=[];
+    var last=hist[hist.length-1];
+    if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+    if(hist.length>30)hist=hist.slice(-30);
+    try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
+    var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+    var host=document.getElementById('__tbnExtras');
+    if(!host)return;
+    if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'游戏 2 局以上后显示成绩趋势图。')+'</p>';return;}
+    host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+    var labels=hist.map(function(h,i){return '#'+(i+1);});
+    if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
+    var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
+    if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+    if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='btn';btn.textContent=T.exp;
+    btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
+    host.appendChild(btn);
+  };
+
+function endGame() {
+      __ett();
+    gameRunning = false;
+    gameOver = true;
+    if (dropTimer) { clearInterval(dropTimer); dropTimer = null; }
+    document.getElementById("btnStart").disabled = false;
+    document.getElementById("btnPause").disabled = true;
+    showGameOverOverlay();
+  }
+
+  function showGameOverOverlay() {
+    removeOverlays();
+    var overlay = document.createElement("div");
+    overlay.className = "game-over-overlay";
+    overlay.id = "gameOverOverlay";
+    const __h0='<div class="game-over-modal">' +
+      '<h2>游戏结束</h2>' +
+      '<div class="big-emoji">💥</div>' +
+      '<div class="final-label">最终得分</div>' +
+      '<div class="final-score">' + score + '</div>' +
+      '<div style="margin-top:6px;font-size:13px;color:var(--text-muted);">等级 ' + level + ' · 消行 ' + lines + '</div>' +
+      '<div style="margin-top:16px;display:flex;gap:8px;justify-content:center;">' +
+      '<button type="button" class="btn primary" onclick="restartGame()">再来一局</button>' +
+      '</div>' +
+      '</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){overlay.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}overlay.innerHTML=__h0;
+    document.body.appendChild(overlay);
+  }
+
+  function showPauseOverlay() {
+    removeOverlays();
+    var overlay = document.createElement("div");
+    overlay.className = "pause-overlay";
+    overlay.id = "pauseOverlay";
+    const __h1='<div class="pause-text">⏸ 已暂停<br><span style="font-size:14px;font-weight:400;color:var(--text-muted);">按 P 或点击继续</span></div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){overlay.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}overlay.innerHTML=__h1;
+    overlay.addEventListener("click", function() {
+      window.togglePause();
+    });
+    document.body.appendChild(overlay);
+  }
+
+  function removeOverlays() {
+    var go = document.getElementById("gameOverOverlay");
+    if (go) go.remove();
+    var po = document.getElementById("pauseOverlay");
+    if (po) po.remove();
+  }
+
+  // === 键盘控制 ===
+  document.addEventListener("keydown", function(e) {
+    var canvas = document.getElementById("gameCanvas");
+    if(e.target && e.target.closest && e.target.closest('input,textarea,select,button,a,[contenteditable="true"]')) return;
+    if(document.activeElement !== canvas && e.target !== canvas) return;
+    if (!gameRunning || gameOver) return;
+    if (e.key === "p" || e.key === "P") {
+      e.preventDefault();
+      window.togglePause();
+      return;
+    }
+    if (gamePaused) return;
+
+    switch(e.key) {
+      case "ArrowLeft":
+        e.preventDefault();
+        moveLeft();
+        break;
+      case "ArrowRight":
+        e.preventDefault();
+        moveRight();
+        break;
+      case "ArrowDown":
+        e.preventDefault();
+        moveDown();
+        break;
+      case "ArrowUp":
+        e.preventDefault();
+        rotate();
+        break;
+      case " ":
+        e.preventDefault();
+        hardDrop();
+        break;
+    }
+  });
+
+  // === 移动端触控 ===
+  window.mobileAction = function(action) {
+    if (!gameRunning || gamePaused || gameOver) return;
+    switch(action) {
+      case "left": moveLeft(); break;
+      case "right": moveRight(); break;
+      case "down": moveDown(); break;
+      case "rotate": rotate(); break;
+      case "drop": hardDrop(); break;
+    }
+  };
+
+  // === 自动化回归测试钩子（仅供 verify 脚本使用，不影响正常游戏逻辑）===
+  window.__tbTetris = {
+    piece: function() {
+      if (!currentPiece) return null;
+      return {
+        name: currentPiece.name,
+        x: currentPiece.x,
+        y: currentPiece.y,
+        cells: currentPiece.cells.map(function(r) { return r.slice(); })
+      };
+    },
+    setPiece: function(name, x, y) {
+      currentPiece = createPiece(name);
+      currentPiece.x = x;
+      currentPiece.y = y;
+      draw();
+    },
+    rotate: function() { rotate(); },
+    gravityStep: function() { return gravityStep(); },
+    softDrop: function() { return softDrop(); },
+    hardDrop: function() { hardDrop(); },
+    score: function() { return score; },
+    isRunning: function() { return gameRunning && !gameOver && !gamePaused; }
+  };
+
+  // === 工具介绍折叠 ===
+  window.toggleIntro = function() {
+    var el = document.getElementById("toolIntro");
+    el.classList.toggle("open");
+  };
+
+  // === 初始绘制 ===
+  initBoard();
+  draw();
+
+  // 绘制初始空棋盘
+  (function drawInitial() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        drawEmptyCell(ctx, c * CELL, r * CELL);
+      }
+    }
+    // 绘制"点击开始"文字
+    ctx.fillStyle = getComputedVar("--text-muted") || "#9CA3AF";
+    ctx.font = "600 16px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText('点击「开始游戏」', canvas.width / 2, canvas.height / 2 - 10);
+    ctx.font = "400 13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillText('开始经典俄罗斯方块', canvas.width / 2, canvas.height / 2 + 14);
+  })();
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

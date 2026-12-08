@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=generate,industry=music,icon=🎵,bg=#e3f2fd">
+<title>和弦进行生成器 - 免费在线音乐艺术工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/music/chord-progression.html">
+<meta property="og:title" content="和弦进行生成器 - 免费在线音乐艺术工具">
+<meta property="og:description" content="一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；不连接 MIDI 设备、不导出 MIDI 文件，也不提供吉他/钢琴指法。适用于编曲创作与灵感启发">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/music/chord-progression.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；不连接 MIDI 设备、不导出 MIDI 文件，也不提供吉他/钢琴指法。适用于编曲创作与灵感启发">
+<meta name="keywords" content="和弦进行生成器,流行和弦,和弦走向,音乐理论,和弦进行,吉他和弦,钢琴和弦,Web Audio">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"和弦进行生成器","url":"https://chenguangwu.github.io/tools/music/chord-progression.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；不连接 MIDI 设备、不导出 MIDI 文件，也不提供吉他/钢琴指法。适用于编曲创作与灵感启发","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<style>
+  .chord-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 10px;
+    margin: 12px 0;
+  }
+  .chord-card {
+    background: var(--result-bg);
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+    transition: all 0.25s ease;
+    cursor: default;
+    position: relative;
+  }
+  .chord-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+  }
+  .chord-card.playing {
+    border-color: var(--primary);
+    background: rgba(255,107,53,0.08);
+    box-shadow: 0 0 0 3px rgba(255,107,53,0.15);
+  }
+  .chord-card .chord-name {
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--primary);
+    margin-bottom: 4px;
+  }
+  .chord-card .chord-notes {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: 'SF Mono', 'Courier New', monospace;
+    letter-spacing: 1px;
+  }
+  .chord-card .chord-bar {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    opacity: 0.7;
+  }
+  .progression-name {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(255,107,53,0.08), rgba(124,58,237,0.08));
+    border: 1px solid rgba(255,107,53,0.15);
+    font-size: 12px;
+    color: var(--secondary);
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .playback-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    padding: 12px 14px;
+    background: var(--result-bg);
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .playback-bar .beat-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .playback-bar .beat-indicator.active {
+    background: var(--primary);
+    box-shadow: 0 0 8px rgba(255,107,53,0.5);
+  }
+  .bpm-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .bpm-control input[type="range"] {
+    flex: 1;
+    min-width: 80px;
+    height: 6px;
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--border);
+    border-radius: 3px;
+    outline: none;
+    padding: 0;
+    border: none;
+  }
+  .bpm-control input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--primary);
+    cursor: pointer;
+    border: 2px solid var(--card-bg);
+    box-shadow: 0 2px 6px rgba(255,107,53,0.3);
+  }
+  .bpm-value {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--primary);
+    min-width: 50px;
+    text-align: center;
+  }
+  .ref-section {
+    margin-top: 16px;
+  }
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .ref-card {
+    background: var(--result-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+  }
+  .ref-card:focus-visible {
+    outline: 3px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .ref-card[aria-pressed="true"] {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary) inset;
+  }
+  .ref-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+  .ref-card .ref-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--heading);
+    margin-bottom: 4px;
+  }
+  .ref-card .ref-numeral {
+    font-size: 13px;
+    color: var(--primary);
+    font-family: 'SF Mono', monospace;
+    margin-bottom: 2px;
+  }
+  .ref-card .ref-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .empty-state .empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+  @media (max-width: 768px) {
+    .chord-grid {
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px;
+    }
+    .chord-card { padding: 10px 8px; }
+    .chord-card .chord-name { font-size: 18px; }
+    .chord-card .chord-notes { font-size: 11px; }
+    .ref-grid { grid-template-columns: 1fr; }
+    .playback-bar { gap: 8px; }
+  }
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="和弦进行生成器 - 免费在线音乐艺术工具">
+    <meta name="twitter:description" content="一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；不连接 MIDI 设备、不导出 MIDI 文件，也不提供吉他/钢琴指法。适用于编曲创作与灵感启发">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音乐艺术","item":"https://chenguangwu.github.io/tools/music/index.html"},{"@type":"ListItem","position":3,"name":"和弦进行生成器","item":"https://chenguangwu.github.io/tools/music/chord-progression.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Chord Progression">
+<meta name="desc-en" content="Generate and audition common chord progressions">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/music/chord-progression.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/music/chord-progression.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/music/chord-progression.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/music/chord-progression.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "为什么 vi 级听起来悲伤？", "acceptedAnswer": {"@type": "Answer", "text": "vi 级是关系小和弦，I–V–vi–IV 里 vi 把大调色彩拉到小调，形成流行歌常用的情绪转折。"}}, {"@type": "Question", "name": "级数怎么对应具体和弦？", "acceptedAnswer": {"@type": "Answer", "text": "先定调（如 C 大调音阶 C D E F G A B），级数 1–7 依次取音为根，再按三度叠置加 3、5 音；小调级数同理用自然小调音阶。"}}]}
+</script>
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">和弦进行生成器</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">&#8592; ToolBox</a>
+  <span>/ 和弦进行生成器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">&#127769;</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎵 音乐艺术</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">和弦进行生成器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/chord-progression-guide.html">📖 查看「和弦进行生成器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🎶 和弦进行生成器">Chord Progression</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="随机生成流行和弦进行，支持播放试听，适用于吉他、钢琴等编曲创作。">Chord Progression</p>
+
+    <!-- 输入区域 -->
+    <div class="input-row">
+      <div style="flex:1;min-width:140px;">
+        <div data-tb="preset" data-tb-presets='[{"label":"小节数100·调式G·小节数4","labelEn":"bpmSlider=100 · selKey=G · selBars=4","values":{"bpmSlider":"100","selKey":"G","selBars":"4"}}]'></div>
+<label for="selKey">调式</label>
+        <select id="selKey">
+          <optgroup label="大调">
+            <option value="C">C 大调</option>
+            <option value="G" selected>G 大调</option>
+            <option value="D">D 大调</option>
+            <option value="A">A 大调</option>
+            <option value="E">E 大调</option>
+            <option value="B">B 大调</option>
+            <option value="F#">F# 大调</option>
+            <option value="F">F 大调</option>
+            <option value="Bb">降B 大调</option>
+            <option value="Eb">降E 大调</option>
+          </optgroup>
+          <optgroup label="小调">
+            <option value="Am">A 小调</option>
+            <option value="Em">E 小调</option>
+            <option value="Bm">B 小调</option>
+            <option value="F#m">F#m 小调</option>
+            <option value="C#m">C#m 小调</option>
+            <option value="G#m">G#m 小调</option>
+            <option value="Dm">D 小调</option>
+            <option value="Gm">G 小调</option>
+            <option value="Cm">C 小调</option>
+          </optgroup>
+        </select>
+      </div>
+      <div style="flex:0.6;min-width:100px;">
+        <label for="selBars">小节数</label>
+        <select id="selBars">
+          <option value="4" selected>4 小节</option>
+          <option value="8">8 小节</option>
+          <option value="16">16 小节</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="generate()">随机生成</button>
+      <button type="button" class="btn" id="btnPlay" onclick="togglePlay()" disabled>&#9654; 播放</button>
+      <button type="button" class="btn" id="btnStop" onclick="stopPlay()" disabled>&#9632; 停止</button>
+      <button type="button" class="btn" onclick="copyProgression()">&#128203; 复制</button>
+    </div>
+
+    <!-- 播放控制 -->
+    <div class="playback-bar" id="playbackBar">
+      <div class="bpm-control" style="flex:1;">
+        <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">BPM</span>
+        <input type="range" id="bpmSlider" min="60" max="200" value="100" oninput="updateBpm()" aria-label="BPM 滑块">
+        <span class="bpm-value" id="bpmValue">100</span>
+      </div>
+      <div id="beatDots" style="display:flex;gap:4px;align-items:center;"></div>
+    </div>
+
+    <!-- 结果区域 -->
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__chord_progressionExport()">导出明细 CSV</button></div><div class="result-box" id="result">
+      <div class="empty-state">
+        <div class="empty-icon">&#127925;</div>
+        <p>点击「随机生成」获取和弦进行</p>
+      </div>
+    </div> <div id="chord_progressionTable"></div> <div id="chord_progressionDiff"></div> <div id="chord_progressionChart"></div> <div id="chord_progressionHist"></div>
+  </div>
+
+  <!-- 和弦进行参考 -->
+  <div class="card">
+    <h3>&#128218; 经典和弦进行库</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">点击任意进行可快速应用到当前调式和小节数</p>
+    <div class="ref-grid" id="refGrid"></div>
+  </div>
+
+  <!-- 工具介绍（SEO） -->
+  
+</div>
+
+</div>
+
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="random-training-rhythm.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">节奏训练（随机节奏点击）</span><span class="rt-desc">随机播放节奏型要求跟点，训练节拍感与稳定度，统计准确率与速度，适合乐器入门，纯前端运行</span></span>
+    </a>
+    <a href="generator-1.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">音阶生成器（大调/小调/五声音阶）</span><span class="rt-desc">指定根音、调式与起始八度后生成按音级正确拼写的音名序列、十二平均律频率，并支持 Web Audio…</span></span>
+    </a>
+    <a href="bpm-converter.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">BPM速度转换器</span><span class="rt-desc">BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备</span></span>
+    </a>
+    <a href="convert-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">歌曲速度转换（BPM微调）</span><span class="rt-desc">输入原曲BPM与目标BPM，计算速度比例与新时长，给出提速/降速百分比，用于翻唱移调、练琴跟拍等音乐…</span></span>
+    </a>
+    <a href="audio-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">音频格式与容量估算</span><span class="rt-desc">对比 WAV/MP3/FLAC 等常见音频格式特点，输入采样率、位深与声道数计算 PCM 原始文件大…</span></span>
+    </a>
+    <a href="freq-note-converter.html" class="related-tool-card">
+      <span class="rt-icon">📡</span>
+      <span class="rt-info"><span class="rt-name">频率音符转换器</span><span class="rt-desc">Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="toggleIntro()">
+      <span class="intro-icon-wrap">
+        <span class="intro-icon">&#127926;</span>
+        关于和弦进行生成器
+      </span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>和弦进行（Chord Progression）是指一组和弦按照特定顺序排列，构成音乐的基本和声框架。不同风格的和弦进行能营造出截然不同的情感和氛围，是歌曲创作和编曲的核心元素。</p>
+      <h4><span class="h4-icon">&#127775;</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>支持 10 种大调 + 9 种小调</li>
+        <li>内置 8 种经典和弦进行</li>
+        <li>4/8/16 小节灵活配置</li>
+        <li>Web Audio API 实时试听</li>
+        <li>可调节 BPM 速度</li>
+        <li>一键复制和弦文本</li>
+      </ul>
+      <h4><span class="h4-icon">&#127914;</span> 适用场景</h4>
+      <ul class="intro-scenes">
+        <li>吉他弹唱编曲</li>
+        <li>钢琴伴奏创作</li>
+        <li>歌曲写作灵感</li>
+        <li>音乐理论学习</li>
+      </ul>
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：和弦进行生成器（级数走向）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>写歌/编配时按调内级数生成 I–V–vi–IV 等常见走向，快速搭出伴奏框架</li>
+<li>扒带后想找替代走向，对比 ii–V–I、I–vi–IV–V 等听感差异</li>
+<li>给和弦进行配每个和弦的组成音，方便钢琴/吉他弹奏</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">C 大调 I–V–vi–IV</div><div class="dd-ex-body">C 大调七级和弦：I=C、ii=Dm、iii=Em、IV=F、V=G、vi=Am、vii°=Bdim。经典流行走向 I–V–vi–IV = C → G → Am → F，每个和弦取三音（根+大/小三度+纯五度）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">级数转实际和弦</div><div class="dd-ex-body">G 大调 I–V–vi–IV：I=G、V=D、vi=Em、IV=C → G → D → Em → C；V 级 D 由 D F# A 构成（大三和弦 0/4/7 半音）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么 vi 级听起来悲伤？</dt><dd>vi 级是关系小和弦，I–V–vi–IV 里 vi 把大调色彩拉到小调，形成流行歌常用的情绪转折。</dd>
+<dt>级数怎么对应具体和弦？</dt><dd>先定调（如 C 大调音阶 C D E F G A B），级数 1–7 依次取音为根，再按三度叠置加 3、5 音；小调级数同理用自然小调音阶。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="音阶度数">Scale degree mapping</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="级数 = 音阶序号 × 音程">degree mapped to semitone offsets</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Standard diatonic scale theory</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="常用进行">Common progression</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="如 I–V–vi–IV">such as I-V-vi-IV</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Standard music theory cadences</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="移调换算">Transposition</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="新音高 = 原音高 + 移调半音数">new pitch = original pitch + semitone shift</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 16 acoustic reference frequency</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  function __cpEn(){ try { return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn) ? TBKit.util.isEn() : false; } catch(e) { return false; } }
+
+  // ============ 音符与音阶数据 ============
+
+  const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const NOTE_NAMES_FLAT = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+
+  // 和弦类型的三度偏移
+  const CHORD_TYPES = {
+    '':     [0, 4, 7],       // 大三和弦 Major
+    'm':    [0, 3, 7],       // 小三和弦 Minor
+    'dim':  [0, 3, 6],       // 减三和弦 Diminished
+    'aug':  [0, 4, 8],       // 增三和弦 Augmented
+    'm7':   [0, 3, 7, 10],   // 小七和弦 Minor 7th
+    '7':    [0, 4, 7, 10],   // 属七和弦 Dominant 7th
+    'maj7': [0, 4, 7, 11],   // 大七和弦 Major 7th
+  };
+
+  // 所有调式的根音索引
+  const KEY_MAP = {
+    'C':0,'C#':1,'D':2,'D#':3,'E':4,'F':5,'F#':6,'G':7,'G#':8,'A':9,'A#':10,'B':11,
+    'Bb':10,'Eb':3,'Ab':8,'Db':1,'Gb':6,'Fm':5,'Bbm':10,'Ebm':3,'Abm':8,
+    'Am':9,'Em':4,'Bm':11,'F#m':6,'C#m':1,'G#m':8,'Dm':2,'Gm':7,'Cm':0
+  };
+
+  // 使用降号的调式
+  const FLAT_KEYS = ['F','Bb','Eb','Ab','Db','Gb','Gm','Cm','Dm','Fm','Bbm','Ebm','Abm'];
+
+  // 大调音阶各级和弦：I ii iii IV V vi vii
+  const MAJOR_SCALE = [
+    { deg: 1, numeral: 'I',  type: '' },
+    { deg: 2, numeral: 'ii', type: 'm' },
+    { deg: 3, numeral: 'iii', type: 'm' },
+    { deg: 4, numeral: 'IV', type: '' },
+    { deg: 5, numeral: 'V',  type: '' },
+    { deg: 6, numeral: 'vi', type: 'm' },
+    { deg: 7, numeral: 'vii', type: 'dim' }
+  ];
+
+  // 小调音阶各级和弦：i ii III iv v VI VII
+  const MINOR_SCALE = [
+    { deg: 1, numeral: 'i',   type: 'm' },
+    { deg: 2, numeral: 'ii',  type: 'dim' },
+    { deg: 3, numeral: 'III', type: '' },
+    { deg: 4, numeral: 'iv',  type: 'm' },
+    { deg: 5, numeral: 'v',   type: 'm' },
+    { deg: 6, numeral: 'VI',  type: '' },
+    { deg: 7, numeral: 'VII', type: '' }
+  ];
+
+  // ============ 经典和弦进行库 ============
+
+  const PROGRESSIONS = [
+    {
+      name: '流行万能进行',
+      nameEn: 'Pop Universal Progression',
+      numeral: 'I - V - vi - IV',
+      degrees: [1, 5, 6, 4],
+      desc: '最流行的和弦进行，出现在数万首歌曲中',
+      descEn: 'The most popular progression, heard in tens of thousands of songs',
+      scales: ['major']
+    },
+    {
+      name: '经典 I-IV-V-I',
+      nameEn: 'Classic I-IV-V-I',
+      numeral: 'I - IV - V - I',
+      degrees: [1, 4, 5, 1],
+      desc: '布鲁斯与摇滚的基石',
+      descEn: 'The foundation of blues and rock',
+      scales: ['major']
+    },
+    {
+      name: '反流行进行',
+      nameEn: 'Reverse Pop Progression',
+      numeral: 'vi - IV - I - V',
+      degrees: [6, 4, 1, 5],
+      desc: 'I-V-vi-IV 的反向排列，同样悦耳',
+      descEn: 'The reverse order of I-V-vi-IV, just as pleasant',
+      scales: ['major']
+    },
+    {
+      name: '卡农进行',
+      nameEn: 'Canon Progression',
+      numeral: 'I - V - vi - iii - IV - I - IV - V',
+      degrees: [1, 5, 6, 3, 4, 1, 4, 5],
+      desc: '帕赫贝尔卡农的经典和弦走向',
+      descEn: 'The classic chord pattern from Pachelbel\'s Canon',
+      scales: ['major']
+    },
+    {
+      name: '爵士 ii-V-I',
+      nameEn: 'Jazz ii-V-I',
+      numeral: 'ii - V - I',
+      degrees: [2, 5, 1],
+      desc: '爵士乐中最核心的和弦进行',
+      descEn: 'The core progression in jazz',
+      scales: ['major', 'minor']
+    },
+    {
+      name: '50年代进行',
+      nameEn: '50s Progression',
+      numeral: 'I - vi - IV - V',
+      degrees: [1, 6, 4, 5],
+      desc: '经典复古风格，50-60年代流行',
+      descEn: 'Classic retro style, popular in the 1950s–60s',
+      scales: ['major']
+    },
+    {
+      name: '安达卢西亚',
+      nameEn: 'Andalusian Cadence',
+      numeral: 'vi - V - IV - III',
+      degrees: [6, 5, 4, 3],
+      desc: '弗拉门戈风格，紧张而有张力',
+      descEn: 'Flamenco style, tense and expressive',
+      scales: ['major']
+    },
+    {
+      name: '悲怆进行',
+      nameEn: 'Pathétique Progression',
+      numeral: 'I - iii - IV - iv',
+      degrees: [1, 3, 4, 4],
+      desc: '贝多芬悲怆奏鸣曲风格，小调iv替代大调IV',
+      descEn: 'Beethoven Pathétique Sonata style; minor iv replaces major IV',
+      scales: ['major'],
+      special: 'pathetique',
+      qualities: ['', 'm', '', 'm']
+    }
+  ];
+
+  // ============ 状态变量 ============
+
+  let currentProgression = null; // [{name, numeral, notes, degree}]
+  let currentProgName = '';
+  let audioCtx = null;
+  let isPlaying = false;
+  let playTimeout = null;
+  let currentPlayIndex = -1;
+  let scheduledOscillators = [];
+  let highlightTimeouts = [];
+
+  // ============ 工具函数 ============
+
+  function noteName(midiNote, useFlat) {
+    var idx = midiNote % 12;
+    var oct = Math.floor(midiNote / 12) - 1;
+    var name = useFlat ? NOTE_NAMES_FLAT[idx] : NOTE_NAMES[idx];
+    return name + oct;
+  }
+
+  var LETTERS = ['C','D','E','F','G','A','B'];
+  var LETTER_PC = [0,2,4,5,7,9,11];
+  var STEP_BY_SEMITONE = {0:0,1:1,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6};
+  function spellChordNote(rootName, rootPc, semitone) {
+    var letter = (rootName.charAt(0) || 'C').toUpperCase();
+    var acc = rootName.charAt(1) === '#' ? 1 : (rootName.charAt(1) === 'b' ? -1 : 0);
+    var li = LETTERS.indexOf(letter);
+    var base = ((semitone % 12) + 12) % 12;
+    var step = STEP_BY_SEMITONE[base];
+    if (step === undefined) step = 0;
+    var targetLetter = LETTERS[(li + step) % 7];
+    var natural = LETTER_PC[(li + step) % 7];
+    var targetPc = ((rootPc + base) % 12 + 12) % 12;
+    var diff = targetPc - natural;
+    if (diff > 6) diff -= 12;
+    if (diff < -6) diff += 12;
+    return targetLetter + (diff === 1 ? '#' : diff === 2 ? '##' : diff === -1 ? 'b' : diff === -2 ? 'bb' : '');
+  }
+
+  function getKeyInfo(keyName) {
+    var rootIdx = KEY_MAP[keyName];
+    // 小调键名以 'm' 结尾（已枚举的所有小调）
+    var minorKeys = ['Am','Em','Bm','F#m','C#m','G#m','Dm','Gm','Cm'];
+    var isMinor = minorKeys.indexOf(keyName) !== -1;
+    var useFlat = FLAT_KEYS.indexOf(keyName) !== -1;
+    var scale = isMinor ? MINOR_SCALE : MAJOR_SCALE;
+    return { rootIdx: rootIdx, isMinor: isMinor, useFlat: useFlat, scale: scale };
+  }
+
+  // ============ 生成和弦进行 ============
+
+  function buildProgression(keyName, prog, barCount) {
+    var info = getKeyInfo(keyName);
+    var chords = [];
+    var patternLen = prog.degrees.length;
+
+    for (var i = 0; i < barCount; i++) {
+      var degIdx = i % patternLen;
+      var degree = prog.degrees[degIdx];
+
+      // Handle special case: pathetique uses minor iv
+      var scaleInfo = info.scale.find(function(s) { return s.deg === degree; });
+      var type = scaleInfo ? scaleInfo.type : '';
+      if (prog.qualities && prog.qualities[degIdx]) type = prog.qualities[degIdx];
+
+      var intervals = info.isMinor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+      var chordRoot = info.rootIdx + intervals[degree - 1];
+      var chordType = type;
+      var chordIntervals = CHORD_TYPES[chordType] || [0, 4, 7];
+
+      var rootName = info.useFlat ? NOTE_NAMES_FLAT[chordRoot % 12] : NOTE_NAMES[chordRoot % 12];
+      var chordName = rootName + (chordType || '');
+
+      // Build numeral string
+      var numeralBase = scaleInfo ? scaleInfo.numeral : String(degree);
+      var numeral = (type === 'm' || type === 'm7') ? numeralBase.toLowerCase() : numeralBase.toUpperCase();
+
+      var notes = chordIntervals.map(function(iv) {
+        return 48 + chordRoot + iv;
+      });
+      var noteNames = chordIntervals.map(function(iv) {
+        return spellChordNote(rootName, chordRoot % 12, iv);
+      });
+
+      chords.push({
+        name: chordName,
+        numeral: numeral,
+        notes: notes,
+        noteNames: noteNames,
+        bar: i + 1
+      });
+    }
+
+    return chords;
+  }
+
+  // ============ 渲染 ============
+
+  function renderChords(chords, progName) {
+    var en = __cpEn();
+    var html = '<div class="progression-name">' + ToolBox.escHtml(progName) + '</div>';
+    html += '<div class="chord-grid" id="chordGrid">';
+    chords.forEach(function(ch, i) {
+      var notesStr = (ch.noteNames || ch.notes.map(function(n) { return noteName(n, false); })).join(' - ');
+      html += '<div class="chord-card" id="chordCard' + i + '">'
+        + '<div class="chord-name">' + ToolBox.escHtml(ch.name) + '</div>'
+        + '<div class="chord-notes">' + ToolBox.escHtml(notesStr) + '</div>'
+        + '<div class="chord-bar">' + (en ? 'Bar ' + ch.bar : '第 ' + ch.bar + ' 小节') + '</div>'
+        + '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  // ============ Web Audio 播放 ============
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function playChord(notes, startTime, duration) {
+    var ctx = getAudioCtx();
+
+    notes.forEach(function(note) {
+      var freq = midiToFreq(note);
+
+      // 主音（正弦波 + 少量锯齿波模拟钢琴）
+      var osc1 = ctx.createOscillator();
+      osc1.type = 'triangle';
+      osc1.frequency.value = freq;
+
+      var osc2 = ctx.createOscillator();
+      osc2.type = 'sine';
+      osc2.frequency.value = freq * 2; // 八度泛音
+
+      var gain1 = ctx.createGain();
+      var gain2 = ctx.createGain();
+
+      // ADSR 包络
+      var now = startTime;
+      gain1.gain.setValueAtTime(0, now);
+      gain1.gain.linearRampToValueAtTime(0.18, now + 0.02);
+      gain1.gain.exponentialRampToValueAtTime(0.1, now + 0.15);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      gain2.gain.setValueAtTime(0, now);
+      gain2.gain.linearRampToValueAtTime(0.06, now + 0.01);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.7);
+
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+
+      osc1.start(now);
+      osc1.stop(now + duration + 0.05);
+      osc2.start(now);
+      osc2.stop(now + duration + 0.05);
+
+      scheduledOscillators.push(osc1, osc2);
+    });
+  }
+
+  function playProgression() {
+    if (!currentProgression || currentProgression.length === 0) return;
+    isPlaying = true;
+    updatePlayButtons();
+    var bpm = parseInt(document.getElementById('bpmSlider').value) || 100;
+    var beatDuration = 60 / bpm; // 每拍秒数
+    var chordDuration = beatDuration * 4; // 每小节4拍
+    var ctx = getAudioCtx();
+    var startTime = ctx.currentTime + 0.1;
+
+    currentProgression.forEach(function(ch, i) {
+      var t = startTime + i * chordDuration;
+      playChord(ch.notes, t, chordDuration * 0.9);
+
+      // 高亮当前和弦卡片
+      (function(idx) {
+        var delay = (t - ctx.currentTime) * 1000;
+        highlightTimeouts.push(setTimeout(function() {
+          if (isPlaying) highlightChord(idx);
+        }, delay));
+      })(i);
+    });
+
+    // 播放完毕
+    var totalTime = currentProgression.length * chordDuration * 1000;
+    playTimeout = setTimeout(function() {
+      isPlaying = false;
+      currentPlayIndex = -1;
+      clearHighlight();
+      updatePlayButtons();
+    }, totalTime + 200);
+  }
+
+  function highlightChord(idx) {
+    if (!currentProgression) return;
+    // 清除之前高亮
+    for (var i = 0; i < currentProgression.length; i++) {
+      var el = document.getElementById('chordCard' + i);
+      if (el) el.classList.remove('playing');
+    }
+    var card = document.getElementById('chordCard' + idx);
+    if (card) {
+      card.classList.add('playing');
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    currentPlayIndex = idx;
+    updateBeatDots();
+  }
+
+  function clearHighlight() {
+    if (!currentProgression) return;
+    for (var i = 0; i < currentProgression.length; i++) {
+      var el = document.getElementById('chordCard' + i);
+      if (el) el.classList.remove('playing');
+    }
+    updateBeatDots();
+  }
+
+  function stopPlay() {
+    isPlaying = false;
+    currentPlayIndex = -1;
+    clearTimeout(playTimeout);
+    playTimeout = null;
+    highlightTimeouts.forEach(function(t) { clearTimeout(t); });
+    highlightTimeouts = [];
+    // 停止所有振荡器
+    scheduledOscillators.forEach(function(osc) {
+      try { osc.stop(); } catch(e) {}
+    });
+    scheduledOscillators = [];
+    clearHighlight();
+    updatePlayButtons();
+  }
+
+  function updatePlayButtons() {
+    var btnPlay = document.getElementById('btnPlay');
+    var btnStop = document.getElementById('btnStop');
+    if (isPlaying) {
+      const __h0=(__cpEn() ? '&#9632; Stop' : '&#9632; 停止');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){btnPlay.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}btnPlay.innerHTML=__h0;
+      btnStop.disabled = false;
+    } else {
+      const __h1='&#9654; 播放';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){btnPlay.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}btnPlay.innerHTML=__h1;
+      btnStop.disabled = !currentProgression;
+    }
+  }
+
+  function updateBpm() {
+    var val = document.getElementById('bpmSlider').value;
+    document.getElementById('bpmValue').textContent = val;
+    if (isPlaying) stopPlay();
+  }
+  // 内联 oninput="updateBpm()" 需全局可见（IIFE 内声明不会挂到 window）
+  window.updateBpm = updateBpm;
+
+  function updateBeatDots() {
+    var container = document.getElementById('beatDots');
+    if (!currentProgression) { const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h2; return; }
+    // Show dots for the current section (up to 8 dots)
+    var maxDots = Math.min(currentProgression.length, 8);
+    var html = '';
+    for (var i = 0; i < maxDots; i++) {
+      var cls = 'beat-indicator' + (i === currentPlayIndex ? ' active' : '');
+      html += '<div class="' + cls + '"></div>';
+    }
+    const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){container.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}container.innerHTML=__h3;
+  }
+
+  // ============ 公开函数 ============
+
+  window.generate = function() {
+    var keyName = document.getElementById('selKey').value;
+    var barCount = parseInt(document.getElementById('selBars').value) || 4;
+
+    // 随机选取一个和弦进行
+    var info = getKeyInfo(keyName);
+    var scaleType = info.isMinor ? 'minor' : 'major';
+    var compatible = PROGRESSIONS.filter(function(p) {
+      return p.scales.indexOf(scaleType) !== -1;
+    });
+    if (compatible.length === 0) compatible = PROGRESSIONS;
+    var prog = compatible[Math.floor(Math.random() * compatible.length)];
+
+    stopPlay();
+    currentProgression = buildProgression(keyName, prog, barCount);
+    currentProgName = (__cpEn() ? prog.nameEn : prog.name) + ' (' + prog.numeral + ')';
+
+    // 渲染
+    var resultEl = document.getElementById('result');
+    const __h4=renderChords(currentProgression, currentProgName);if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){resultEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultEl.innerHTML=__h4;
+
+    // 更新按钮状态
+    document.getElementById('btnPlay').disabled = false;
+    document.getElementById('btnStop').disabled = false;
+    updateBeatDots();
+    updatePlayButtons();
+    window.__cpCurrent = captureState();
+    try { __chord_progressionExtras(); } catch(e) {}
+  };
+
+  window.generateSpecific = function(progIdx) {
+    var prog = PROGRESSIONS[progIdx];
+    if (!prog) return;
+
+    var keyName = document.getElementById('selKey').value;
+    var barCount = parseInt(document.getElementById('selBars').value) || 4;
+
+    var info = getKeyInfo(keyName);
+    var scaleType = info.isMinor ? 'minor' : 'major';
+    if (prog.scales.indexOf(scaleType) === -1) {
+      ToolBox.showToast(i18nText('toast.saved', __cpEn() ? ('This progression only supports ' + (scaleType === 'major' ? 'major' : 'minor') + ' keys; please switch the mode') : ('该进行仅支持' + (scaleType === 'major' ? '大调' : '小调')) + '，请切换调式'), 'warning');
+      return;
+    }
+
+    // 停止当前播放
+    stopPlay();
+
+    currentProgression = buildProgression(keyName, prog, barCount);
+    currentProgName = (__cpEn() ? prog.nameEn : prog.name) + ' (' + prog.numeral + ')';
+
+    var resultEl = document.getElementById('result');
+    const __h5=renderChords(currentProgression, currentProgName);if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){resultEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultEl.innerHTML=__h5;
+
+    document.getElementById('btnPlay').disabled = false;
+    document.getElementById('btnStop').disabled = false;
+    updateBeatDots();
+    updatePlayButtons();
+    document.querySelectorAll('#refGrid .ref-card').forEach(function(btn, i) {
+      btn.setAttribute('aria-pressed', i === progIdx ? 'true' : 'false');
+    });
+
+    // 滚动到结果
+    resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    window.__cpCurrent = captureState();
+    try { __chord_progressionExtras(); } catch(e) {}
+  };
+
+  window.togglePlay = function() {
+    if (isPlaying) {
+      stopPlay();
+    } else {
+      if (!currentProgression || currentProgression.length === 0) {
+        ToolBox.showToast(i18nText(), 'warning');
+        return;
+      }
+      playProgression();
+    }
+  };
+
+  window.stopPlay = stopPlay;
+
+  function captureState() {
+    if (!currentProgression) return null;
+    return {
+      key: document.getElementById('selKey').value,
+      bars: parseInt(document.getElementById('selBars').value) || 4,
+      bpm: parseInt(document.getElementById('bpmSlider').value) || 100,
+      name: currentProgName,
+      chords: currentProgression.map(function(ch) {
+        return {name: ch.name, numeral: ch.numeral, notes: ch.notes.slice(), noteNames: (ch.noteNames || []).slice(), bar: ch.bar};
+      })
+    };
+  }
+
+  window.__cpSetState = function(state) {
+    if (!state || !Array.isArray(state.chords) || !state.chords.length) return false;
+    stopPlay();
+    var keyEl = document.getElementById('selKey');
+    var barsEl = document.getElementById('selBars');
+    var bpmEl = document.getElementById('bpmSlider');
+    if (state.key && keyEl) keyEl.value = state.key;
+    if (state.bars && barsEl) barsEl.value = String(state.bars);
+    if (state.bpm && bpmEl) { bpmEl.value = String(state.bpm); document.getElementById('bpmValue').textContent = String(state.bpm); }
+    currentProgName = state.name || '';
+    currentProgression = state.chords.map(function(ch) {
+      return {name: ch.name, numeral: ch.numeral, notes: ch.notes.slice(), noteNames: (ch.noteNames || []).slice(), bar: ch.bar};
+    });
+    var resultEl = document.getElementById('result');
+    resultEl.innerHTML = renderChords(currentProgression, currentProgName);
+    document.getElementById('btnPlay').disabled = false;
+    document.getElementById('btnStop').disabled = false;
+    updateBeatDots();
+    updatePlayButtons();
+    return true;
+  };
+
+  window.copyProgression = function() {
+    if (!currentProgression || currentProgression.length === 0) {
+      ToolBox.showToast(i18nText(), 'warning');
+      return;
+    }
+    var text = currentProgName + '\n';
+    var chordNames = currentProgression.map(function(ch) {
+      return ch.name;
+    });
+    text += chordNames.join(' | ');
+
+    ToolBox.copyText(text, i18nText());
+  };
+
+  window.__cpBuild = function(keyName, progIdx, bars) {
+    var prog = PROGRESSIONS[progIdx];
+    if (!prog) return [];
+    return buildProgression(keyName, prog, bars || 4).map(function(ch) {
+      return { name: ch.name, numeral: ch.numeral, notes: ch.noteNames, midi: ch.notes };
+    });
+  };
+  window.toggleIntro = function() {
+    var intro = document.getElementById('toolIntro');
+    intro.classList.toggle('open');
+  };
+
+  // ============ 渲染参考进行 ============
+
+  function renderRefGrid() {
+    var en = __cpEn();
+    var grid = document.getElementById('refGrid');
+    var html = '';
+    PROGRESSIONS.forEach(function(prog, idx) {
+      var scaleTag = prog.scales.map(function(s) {
+        return s === 'major' ? (en ? 'Major' : '大调') : (en ? 'Minor' : '小调');
+      }).join(' / ');
+      html += '<button type="button" class="ref-card" aria-pressed="false" aria-label="' + ToolBox.escHtml((en ? prog.nameEn : prog.name) + ' ' + prog.numeral) + '" onclick="generateSpecific(' + idx + ')">'
+        + '<div class="ref-name">' + ToolBox.escHtml(en ? prog.nameEn : prog.name) + '</div>'
+        + '<div class="ref-numeral">' + ToolBox.escHtml(prog.numeral) + '</div>'
+        + '<div class="ref-desc">' + ToolBox.escHtml(en ? prog.descEn : prog.desc) + ' (' + scaleTag + ')</div>'
+        + '</button>';
+    });
+    const __h6=html;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h6;
+  }
+
+  // ============ 初始化 ============
+
+  document.addEventListener('DOMContentLoaded', function() {
+    renderRefGrid();
+    updateBpm();
+    updateBeatDots();
+  });
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __chord_progression_last=0,__chord_progression_skip=false;
+function __chord_progressionSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __chord_progressionResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __chord_progressionScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __chord_progressionTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __chord_progressionRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys);
+        var rows=arr.map(function(it){
+            var row=[__chord_progressionTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            return row;
+        });
+        TBKit.matrix.table('#chord_progressionTable',{head:head,rows:rows});
+        TBKit.history.mount('#chord_progressionHist',function(rec){
+            __chord_progression_skip=true;
+            try{
+                if(rec.__cpState && typeof window.__cpSetState==='function' && window.__cpSetState(rec.__cpState)){
+                    __chord_progression_skip=false;
+                    return;
+                }
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore'||k==='__cpState') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                updateBpm();
+                ToolBox.showToast(en?'This legacy record lacks the progression and cannot be fully restored':'该历史记录缺少和弦进行，无法完整恢复','warning');
+            }catch(e2){}
+            __chord_progression_skip=false;
+        });
+        var chart=document.getElementById('chord_progressionChart'); if(chart) chart.innerHTML='';
+    }catch(e3){}
+}
+function __chord_progressionExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__chord_progression_skip) return;
+    var snap=__chord_progressionSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__chord_progressionResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__chord_progression_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __chord_progression_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__chord_progressionScore(res);
+    if(window.__cpCurrent) rec.__cpState=window.__cpCurrent;
+    TBKit.history.record(rec);
+    __chord_progressionRender(keys,rk,en);
+}
+function __chord_progressionExport(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var st=window.__cpCurrent;
+    if(!st||!Array.isArray(st.chords)||!st.chords.length){
+        ToolBox.showToast(en?'Generate a progression first':'请先生成和弦进行','warning');
+        return;
+    }
+    var rows=st.chords.map(function(ch){
+        return [ch.bar,ch.name,ch.numeral,(ch.noteNames||[]).join(' - ')];
+    });
+    var host=document.getElementById('chord_progressionCsv');
+    if(!host){host=document.createElement('div');host.id='chord_progressionCsv';host.style.display='none';document.body.appendChild(host);}
+    TBKit.matrix.table('#chord_progressionCsv',{head:[en?'Bar':'小节',en?'Chord':'和弦',en?'Degree':'级数',en?'Notes':'组成音'],rows:rows});
+    try { TBKit.util.exportTable('#chord_progressionCsv',en?'chord-progression.csv':'和弦进行明细.csv'); } catch(e){}
+}
+function __chord_progressionPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#chord_progressionPresets',[{label:'默认参数',labelEn:'Default',values:{'selBars':'4', 'bpmSlider':'100'}},
+  {"label":"C 大调 · 4 小节 · 100 BPM","labelEn":"C Major · 4 Bars · 100 BPM","values":{"selKey":"C","selBars":"4","bpmSlider":"100"}},
+  {"label":"A 小调 · 8 小节 · 72 BPM","labelEn":"A Minor · 8 Bars · 72 BPM","values":{"selKey":"Am","selBars":"8","bpmSlider":"72"}},
+  {"label":"G 大调 · 16 小节 · 140 BPM","labelEn":"G Major · 16 Bars · 140 BPM","values":{"selKey":"G","selBars":"16","bpmSlider":"140"}}],function(){ updateBpm(); generate(); });
+}
+var __chord_progression_f0=(typeof updateBpm==='function')?updateBpm:null;
+if(__chord_progression_f0){
+    updateBpm=function(){ var __r=__chord_progression_f0.apply(null,arguments); try{ __chord_progressionExtras(); }catch(e){} return __r; };
+}
+function __chord_progressionBoot(){ try{ __chord_progressionPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __chord_progressionBoot();
+else document.addEventListener('DOMContentLoaded', __chord_progressionBoot);
+</script>
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "chord_progressionChart"], "tbl": ["chord_progressionTable"], "his": ["chord_progressionHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

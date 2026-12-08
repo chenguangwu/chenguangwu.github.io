@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=finance,industry=finance,icon=📉,bg=#f5f5f5">
+<meta name="description" content="数据只保存在当前浏览器的 localStorage：换设备、清缓存或换浏览器都会丢失，请定期用「备份 JSON」导出；导入会先预览条数与冲突，再按资产 ID 合并（同 ID 覆盖、新 ID 追加），不会静默清空现有台账">
+<title>固定资产登记与折旧台账 - 免费在线金融财务工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/finance/register-depreciation.html">
+<meta property="og:title" content="固定资产登记与折旧台账 - 免费在线金融财务工具">
+<meta property="og:description" content="数据只保存在当前浏览器的 localStorage：换设备、清缓存或换浏览器都会丢失，请定期用「备份 JSON」导出；导入会先预览条数与冲突，再按资产 ID 合并（同 ID 覆盖、新 ID 追加），不会静默清空现有台账">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/finance/register-depreciation.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.asset-row{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr 1fr;gap:8px;margin-bottom:8px;}
+.asset-row > div{min-width:0;}
+.asset-row label{font-size:12px;}
+.filter-bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;}
+.filter-bar select{max-width:160px;}
+.asset-list-item{border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;background:var(--card-bg);transition:all 0.2s;}
+.asset-list-item:hover{border-color:var(--primary);box-shadow:var(--shadow-sm);}
+.asset-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;}
+.asset-title{font-weight:600;font-size:15px;color:var(--heading);}
+.asset-meta{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.asset-actions{display:flex;gap:6px;flex-shrink:0;}
+.mini-btn{padding:4px 10px;font-size:12px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);cursor:pointer;transition:all 0.2s;}
+.mini-btn:hover{border-color:var(--primary);color:var(--primary);}
+.mini-btn.danger:hover{border-color:var(--danger);color:var(--danger);}
+.dep-table th,.dep-table td{font-size:12px;padding:8px;text-align:center;}
+.dep-table .year-col{width:60px;}
+.book-val{color:var(--primary);font-weight:600;}
+.cat-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:var(--bg-active);color:var(--primary);font-weight:500;}
+@media(max-width:768px){
+  .asset-row{grid-template-columns:1fr 1fr;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="固定资产登记与折旧台账 - 免费在线金融财务工具">
+    <meta name="twitter:description" content="数据只保存在当前浏览器的 localStorage：换设备、清缓存或换浏览器都会丢失，请定期用「备份 JSON」导出；导入会先预览条数与冲突，再按资产 ID 合并（同 ID 覆盖、新 ID 追加），不会静默清空现有台账">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"固定资产登记与折旧台账","url":"https://chenguangwu.github.io/tools/finance/register-depreciation.html","applicationCategory":"FinanceApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"数据只保存在当前浏览器的 localStorage：换设备、清缓存或换浏览器都会丢失，请定期用「备份 JSON」导出；导入会先预览条数与冲突，再按资产 ID 合并（同 ID 覆盖、新 ID 追加），不会静默清空现有台账","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"行政管理","item":"https://chenguangwu.github.io/tools/admin/index.html"},{"@type":"ListItem","position":3,"name":"固定资产登记与折旧台账","item":"https://chenguangwu.github.io/tools/finance/register-depreciation.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Fixed Asset Register &amp; Depreciation Tool">
+<meta name="desc-en" content="Fixed Asset Register and Depreciation Ledger: supports straight-line, double-declining-balance and sum-of-the-years-digits depreciation, automatically…">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/finance/register-depreciation.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/finance/register-depreciation.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/finance/register-depreciation.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/finance/register-depreciation.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">固定资产登记与折旧台账</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 固定资产登记与折旧台账</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💰 行政管理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">固定资产登记与折旧台账</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/register-depreciation-guide.html">📖 查看「固定资产登记与折旧台账 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="📉 固定资产登记与折旧台账">Register Depreciation</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="登记资产后按直线法、双倍余额递减法或年数总和法生成逐年折旧明细，并按完整年度显示账面价值；不含盘点状态与月度计提。">Register Depreciation</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">直线法年折旧 = (原值−残值)/年限；双倍余额递减 = 账面值×2/年限；年数总和法 = (原值−残值)×剩余年数/(年限×(年限+1)/2)</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">固定资产登记与折旧台账：按直线法、双倍余额递减法、年数总和法生成逐年折旧明细，查看完整年度账面价值与折旧进度，支持筛选、搜索与CSV导出；不含盘点状态、月度计提或指定期间汇总</span><span class="t-en">Fixed-asset register and depreciation</span></div>
+    </div>
+    <div class="tip-box tip-warn" style="margin-bottom:12px;">
+      <strong>能力边界：</strong>本页是「登记 + 逐年折旧测算 + 资产清单」工具，不是完整固定资产管理系统。它不记录盘点状态/盘点差异，不按自然月自动计提，也不能按指定日期汇总折旧；表中的账面价值按<b>完整年度</b>计算（未满一年不按日折算）。需要月度计提或期间汇总时，请以财务系统/折旧明细表为准。
+    </div>
+
+    <h3>登记资产</h3>
+    <div class="asset-row">
+      <div><div data-tb="preset" data-tb-presets='[{"label":"办公电脑(直线法)","labelEn":"Office PC (straight-line)","values":{"aName":"联想笔记本","aDate":"2024-01-01","aCost":8000,"aSalvage":800,"aLife":5,"aCat":"电子设备","aMethod":"straight"}}]'></div>
+<label for="aName">资产名称</label><input type="text" id="aName" placeholder="如：联想笔记本"></div>
+      <div><label for="aCat">类别</label><select id="aCat">
+        <option value="电子设备">电子设备</option>
+        <option value="办公家具">办公家具</option>
+        <option value="车辆">车辆</option>
+        <option value="机械设备">机械设备</option>
+        <option value="房屋建筑">房屋建筑</option>
+        <option value="其他">其他</option>
+      </select></div>
+      <div><label for="aDate">购入日期</label><input type="date" id="aDate"></div>
+      <div><label for="aCost">原值（元）</label><input type="number" id="aCost" value="10000" step="0.01" min="0" placeholder="如 10000"></div>
+      <div><label for="aSalvage">残值（元）</label><input type="number" id="aSalvage" value="500" step="0.01" min="0" placeholder="如 500"></div>
+      <div><label for="aLife">使用年限</label><input type="number" id="aLife" value="5" step="1" min="1" placeholder="如 5"></div>
+    </div>
+    <div class="input-row">
+      <div style="flex:1;"><label for="aMethod">折旧方法</label><select id="aMethod">
+        <option value="straight">直线法（平均年限法）</option>
+        <option value="ddb">双倍余额递减法</option>
+        <option value="syd">年数总和法</option>
+      </select></div>
+    </div>
+    <div id="rdChart"></div>
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="saveAssetBtn" onclick="addAsset()">登记资产</button>
+      <button type="button" class="btn" id="cancelEditBtn" onclick="cancelEdit()" style="display:none;">取消编辑</button>
+      <button type="button" class="btn" onclick="exportAssets()">导出 CSV</button>
+      <button type="button" class="btn" onclick="backupAssets()">备份 JSON</button>
+      <button type="button" class="btn" onclick="document.getElementById('importFile').click()">导入备份</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="importAssets(event)" aria-label="选择文件">
+      <button type="button" class="btn danger" onclick="clearAssets()">清空全部</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:0 0 10px;">数据只保存在当前浏览器的 localStorage：换设备、清缓存或换浏览器都会丢失，请定期用「备份 JSON」导出；导入会先预览条数与冲突，再按资产 ID 合并（同 ID 覆盖、新 ID 追加），不会静默清空现有台账。</p>
+  </div>
+
+  <div class="card">
+    <h3>资产清单（筛选与搜索，不含盘点状态）</h3>
+    <div class="filter-bar">
+      <label style="margin:0;" for="filterCat">筛选类别：</label>
+      <select id="filterCat" onchange="renderList()">
+        <option value="all">全部类别</option>
+        <option value="电子设备">电子设备</option>
+        <option value="办公家具">办公家具</option>
+        <option value="车辆">车辆</option>
+        <option value="机械设备">机械设备</option>
+        <option value="房屋建筑">房屋建筑</option>
+        <option value="其他">其他</option>
+      </select>
+      <input type="search" id="searchKw" placeholder="搜索资产名称..." oninput="renderList()" style="max-width:240px;flex:1;" aria-label="搜索资产名称...">
+    </div>
+    <div class="stat-grid" id="summaryGrid"></div>
+    <div id="assetList"></div>
+  </div>
+
+  <div class="card" id="detailCard" style="display:none;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <h3 id="detailTitle" style="margin:0;"></h3>
+      <button type="button" class="mini-btn" onclick="closeDetail()">关闭</button>
+    </div>
+    <div id="detailBody"></div>
+  </div>
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#B23A08);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#B23A08);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：固定资产登记与折旧台账</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>新购笔记本、打印机等入账时，填入原值、残值、使用年限与<a class="term-link" href="/guides/depreciation-compare-guide.html">折旧方法</a>，自动算每年/每月折旧额，生成可归档的折旧台账。</li>
+<li>年度折旧测算后导出资产清单，供台账归档或与财务系统结果核对；本页不做逐月计提。</li>
+<li>按类别筛选车辆、设备，核对原值、累计折旧与完整年度账面价值，为减值/处置判断提供参考；盘点状态与差异需另行记录。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">笔记本直线法折旧测算</div><div class="dd-ex-body">资产：联想笔记本，类别电子设备，原值 6000 元，残值 600 元，使用年限 5 年，直线法。年折旧额 =（6000-600）/ 5 = 1080 元，月折旧额 = 90 元；5 年后账面残值恰为 600 元。若改用<a class="term-link" href="/tools/accounting/depreciation-declining.html">双倍余额递减</a>法，前两年折旧更高、后期递减。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>三种折旧方法有什么差别？</dt><dd>直线法每年等额；双倍余额递减法前期多提、后期少提（加速折旧）；<a class="term-link" href="/tools/accounting/depreciation-syd.html">年数总和法</a>也是加速但更平缓。会计折旧方法一经确定不得随意变更，税务折旧另有规定，具体以《<a class="term-link" href="/tools/tax/corporate-income-tax.html">企业所得税</a>法》及本单位财务制度为准，工具仅做计算演示。</dd>
+<dt>残值可以为 0 吗？</dt><dd>可以。若预计报废无残值，残值填 0，则年折旧 = 原值 / 使用年限。残值率过低或过高都会影响每期费用，建议参考同类资产历史处置价合理估计。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="折旧方法">Depreciation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="直线法=(原值−残值)/年限；双倍余额=净值×2/年限；年数总和=(原值−残值)×剩余年/Σ年数">SL=(C−S)/L; DDB=BV×2/L; SYD=(C−S)×rem/Σyrs</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="企业会计准则第4号·固定资产">CAS 4 Fixed Assets</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+    <li>本工具纯前端运行，数据不会上传到服务器</li>
+    <li>双倍余额递减法最后两年自动改为直线法（按中国会计准则惯例）</li>
+    <li>折旧按已满完整年度计提；购入未满一年时累计折旧为 0，满一年后按第 1 年末数</li>
+    <li>计算结果仅供参考，实际折旧请遵循企业会计政策</li>
+  </ul>
+</div>
+
+<script>
+var KEY = 'tb_assets';
+var MAX_LIFE = 100; // 使用年限硬上限：避免本地保存的超大年限让逐页折旧与汇总卡死
+var assets = [];
+var editingId = null;
+try { assets = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch(e) { assets = []; }
+if (!Array.isArray(assets)) assets = [];
+// 旧版本地数据可能含小数年限或超大年限：保留原记录不静默删除，但隔离展示、停止折旧循环；备份 JSON 仍包含全部记录。
+function __regEn(){ return (document.documentElement.lang==='en-US') || /lang=en-US/i.test(location.search) || !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()); }
+function validAssets() { return assets.filter(function(a){ return isValidAsset(a); }); }
+function invalidAssets() { return assets.filter(function(a){ return !isValidAsset(a); }); }
+function assetInvalidReason(a) {
+  var en=__regEn();
+  if (!a || typeof a !== 'object') return en?'Record is not an object':'记录不是对象';
+  if (!a.name || !String(a.name).trim()) return en?'Missing asset name':'缺少资产名称';
+  if (!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(String(a.date || ''))) return en?'Invalid purchase date format':'购入日期格式无效';
+  var cost = Number(a.cost), salvage = Number(a.salvage), life = Number(a.life);
+  if (!isFinite(cost) || cost <= 0) return en?'Cost must be positive':'原值须为正数';
+  if (!isFinite(salvage) || salvage < 0 || salvage >= cost) return en?'Salvage must be ≥0 and below cost':'残值须 ≥0 且小于原值';
+  if (!isFinite(life) || !Number.isInteger(life) || life < 1 || life > MAX_LIFE) return en?('Useful life must be an integer 1–'+MAX_LIFE+' years (current '+(isFinite(life)?life:'—')+')'):('使用年限须为 1–' + MAX_LIFE + ' 的整数年（当前 ' + (isFinite(life) ? life : '—') + '）');
+  if (['straight','ddb','syd'].indexOf(a.method) < 0) return en?'Invalid depreciation method':'折旧方法无效';
+  return en?'Does not meet current validation rules':'不符合当前校验规则';
+}
+
+function save() { try { localStorage.setItem(KEY, JSON.stringify(assets)); } catch(e) {} }
+
+function genId() { return 'A' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+
+function fmt(n, d) {
+  d = d != null ? d : 2;
+  if (isNaN(n)) n = 0;
+  return n.toLocaleString('zh-CN', {minimumFractionDigits: d, maximumFractionDigits: d});
+}
+
+/* === 折旧计算 === */
+function calcDepreciation(cost, salvage, life, method) {
+  var schedule = [];
+  life = Number(life);
+  if (!isFinite(life) || life < 1 || life > MAX_LIFE || !Number.isInteger(life)) return schedule;
+  var accDep = 0;
+  var bookVal = cost;
+  if (method === 'straight') {
+    var annual = (cost - salvage) / life;
+    for (var y = 1; y <= life; y++) {
+      accDep += annual;
+      bookVal = cost - accDep;
+      schedule.push({year: y, dep: annual, accDep: accDep, bookVal: Math.max(bookVal, salvage)});
+    }
+  } else if (method === 'ddb') {
+    var rate = 2 / life;
+    for (var y = 1; y <= life; y++) {
+      var dep;
+      if (y > life - 2) {
+        // 最后两年直线法
+        dep = (bookVal - salvage) / (life - y + 1);
+      } else {
+        dep = bookVal * rate;
+      }
+      if (dep < 0) dep = 0;
+      if (bookVal - dep < salvage) dep = bookVal - salvage;
+      accDep += dep;
+      bookVal = cost - accDep;
+      schedule.push({year: y, dep: dep, accDep: accDep, bookVal: Math.max(bookVal, salvage)});
+    }
+  } else if (method === 'syd') {
+    var totalYears = life * (life + 1) / 2;
+    for (var y = 1; y <= life; y++) {
+      var remaining = life - y + 1;
+      var dep = (cost - salvage) * (remaining / totalYears);
+      accDep += dep;
+      bookVal = cost - accDep;
+      schedule.push({year: y, dep: dep, accDep: accDep, bookVal: Math.max(bookVal, salvage)});
+    }
+  }
+  return schedule;
+}
+
+function methodLabel(m) {
+  return m === 'straight' ? '直线法' : m === 'ddb' ? '双倍余额递减法' : m === 'syd' ? '年数总和法' : m;
+}
+
+function parseLocalDate(s) {
+  var p = String(s).split('-');
+  return new Date(+p[0], (+p[1] || 1) - 1, +p[2] || 1);
+}
+
+function getCurrentBookValue(asset) {
+  var schedule = calcDepreciation(asset.cost, asset.salvage, asset.life, asset.method);
+  var today = new Date();
+  today.setHours(0, 0, 0, 0);
+  var purchaseDate = parseLocalDate(asset.date);
+  if (purchaseDate > today) {
+    return { bookVal: asset.cost, accDep: 0, yearIdx: -1, completedYears: 0, schedule: schedule };
+  }
+  var completedYears = today.getFullYear() - purchaseDate.getFullYear();
+  var anniversary = new Date(today.getFullYear(), purchaseDate.getMonth(), purchaseDate.getDate());
+  if (anniversary > today) completedYears--;
+  if (completedYears < 0) completedYears = 0;
+  if (completedYears > schedule.length) completedYears = schedule.length;
+  var yearIdx = completedYears - 1;
+  return {
+    bookVal: yearIdx < 0 ? asset.cost : schedule[yearIdx].bookVal,
+    accDep: yearIdx < 0 ? 0 : schedule[yearIdx].accDep,
+    yearIdx: yearIdx,
+    completedYears: completedYears,
+    schedule: schedule
+  };
+}
+
+function addAsset() {
+  var name = document.getElementById('aName').value.trim();
+  var cat = document.getElementById('aCat').value;
+  var date = document.getElementById('aDate').value;
+  var cost = parseFloat(document.getElementById('aCost').value);
+  var salvage = parseFloat(document.getElementById('aSalvage').value);
+  var lifeRaw = String(document.getElementById('aLife').value || '').trim();
+  var life = Number(lifeRaw);
+  var method = document.getElementById('aMethod').value;
+
+  if (!name) { ToolBox.showToast(i18nText('toast.msg912'), 'error'); return; }
+  if (!date) { ToolBox.showToast(i18nText('toast.msg951'), 'error'); return; }
+  if (isNaN(cost) || cost <= 0) { ToolBox.showToast(i18nText('toast.msg846'), 'error'); return; }
+  if (isNaN(salvage) || salvage < 0) { ToolBox.showToast(i18nText('toast.msg856'), 'error'); return; }
+  if (lifeRaw === '' || !isFinite(life) || !Number.isInteger(life) || life < 1 || life > MAX_LIFE) { ToolBox.showToast('使用年限须为 1–' + MAX_LIFE + ' 的整数年（不接受小数或超大年限）', 'error'); return; }
+  if (salvage >= cost) { ToolBox.showToast(i18nText('toast.msg466'), 'error'); return; }
+
+  var record = {
+    name: name, cat: cat, date: date,
+    cost: cost, salvage: salvage, life: life, method: method
+  };
+  if (editingId) {
+    var idx = assets.findIndex(function(a){ return a.id === editingId; });
+    if (idx < 0) { editingId = null; ToolBox.showToast('原记录已不存在，请重新登记', 'error'); return; }
+    record.id = editingId;
+    assets[idx] = record;
+    editingId = null;
+    document.getElementById('saveAssetBtn').textContent = '登记资产';
+    document.getElementById('cancelEditBtn').style.display = 'none';
+    ToolBox.showToast('已保存修改');
+  } else {
+    record.id = genId();
+    assets.push(record);
+    ToolBox.showToast(i18nText('toast.msg957'));
+  }
+  save();
+  document.getElementById('aName').value = '';
+  renderList();
+  renderSummary();
+}
+
+function editAsset(id) {
+  var a = assets.find(function(x){ return x.id === id; });
+  if (!a) return;
+  editingId = id;
+  document.getElementById('aName').value = a.name;
+  document.getElementById('aCat').value = a.cat;
+  document.getElementById('aDate').value = a.date;
+  document.getElementById('aCost').value = a.cost;
+  document.getElementById('aSalvage').value = a.salvage;
+  document.getElementById('aLife').value = a.life;
+  document.getElementById('aMethod').value = a.method;
+  document.getElementById('saveAssetBtn').textContent = '保存修改';
+  document.getElementById('cancelEditBtn').style.display = '';
+  document.getElementById('aName').focus();
+  var card = document.getElementById('aName').closest ? document.getElementById('aName').closest('.card') : null;
+  if (card && card.scrollIntoView) card.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function cancelEdit() {
+  editingId = null;
+  document.getElementById('aName').value = '';
+  document.getElementById('saveAssetBtn').textContent = '登记资产';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+}
+
+function backupAssets() {
+  if (!assets.length) { ToolBox.showToast(i18nText('toast.empty_export'), 'info'); return; }
+  var payload = {version: 1, exportedAt: new Date().toISOString(), count: assets.length, validCount: validAssets().length, invalidCount: invalidAssets().length, assets: assets};
+  var d = new Date();
+  var p = function(n){ return (n < 10 ? '0' : '') + n; };
+  ToolBox.downloadText('固定资产台账备份-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8');
+  ToolBox.showToast(i18nText('toast.saved'));
+}
+
+function isValidAsset(a) {
+  if (!a || typeof a !== 'object') return false;
+  if (!a.name || !String(a.name).trim()) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(a.date || ''))) return false;
+  var cost = Number(a.cost), salvage = Number(a.salvage), life = Number(a.life);
+  if (!isFinite(cost) || cost <= 0) return false;
+  if (!isFinite(salvage) || salvage < 0 || salvage >= cost) return false;
+  if (!isFinite(life) || life < 1 || life > MAX_LIFE || !Number.isInteger(life)) return false;
+  if (['straight','ddb','syd'].indexOf(a.method) < 0) return false;
+  return true;
+}
+
+function importAssets(ev) {
+  var input = ev && ev.target ? ev.target : document.getElementById('importFile');
+  var file = input && input.files ? input.files[0] : null;
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    var data;
+    try { data = JSON.parse(String(reader.result)); } catch (e) {
+      ToolBox.showToast('备份文件不是有效 JSON，已取消导入', 'error'); input.value = ''; return;
+    }
+    var list = Array.isArray(data) ? data : (data && Array.isArray(data.assets) ? data.assets : null);
+    if (!list) { ToolBox.showToast('备份文件缺少 assets 数组，已取消导入', 'error'); input.value = ''; return; }
+    var valid = [], invalid = 0, dup = 0;
+    list.forEach(function(a) {
+      if (!isValidAsset(a)) { invalid++; return; }
+      var id = a.id ? String(a.id) : genId();
+      var rec = {id:id, name:String(a.name).trim(), cat:a.cat || '其他', date:String(a.date), cost:Number(a.cost), salvage:Number(a.salvage), life:Number(a.life), method:a.method};
+      if (assets.some(function(x){ return x.id === id; })) dup++;
+      valid.push(rec);
+    });
+    var msg = '备份共 ' + list.length + ' 条，可导入 ' + valid.length + ' 条' + (invalid ? '，格式无效跳过 ' + invalid + ' 条' : '') + (dup ? '，与现有台账同 ID ' + dup + ' 条（将用备份覆盖）' : '') + '。确定合并导入吗？现有 ' + assets.length + ' 条不会被清空。';
+    if (!valid.length) { ToolBox.showToast('没有可导入的有效记录' + (invalid ? '（' + invalid + ' 条格式无效）' : ''), 'error'); input.value = ''; return; }
+    if (!confirm(msg)) { input.value = ''; return; }
+    valid.forEach(function(rec) {
+      var idx = assets.findIndex(function(x){ return x.id === rec.id; });
+      if (idx >= 0) assets[idx] = rec; else assets.push(rec);
+    });
+    save();
+    renderList();
+    renderSummary();
+    input.value = '';
+    ToolBox.showToast('导入完成：新增 ' + (valid.length - dup) + ' 条，覆盖 ' + dup + ' 条');
+  };
+  reader.onerror = function() { ToolBox.showToast('读取备份文件失败，已取消导入', 'error'); input.value = ''; };
+  reader.readAsText(file);
+}
+
+function delAsset(id) {
+  if (!confirm('确定删除该资产？')) return;
+  assets = assets.filter(function(a) { return a.id !== id; });
+  save();
+  renderList();
+  renderSummary();
+  closeDetail();
+  ToolBox.showToast(i18nText('toast.deleted'));
+}
+
+function clearAssets() {
+  if (!assets.length) { ToolBox.showToast(i18nText('toast.empty_data'), 'info'); return; }
+  if (!confirm('确定清空全部资产数据？此操作不可恢复！')) return;
+  assets = [];
+  save();
+  renderList();
+  renderSummary();
+  closeDetail();
+  ToolBox.showToast(i18nText('toast.cleared'));
+}
+
+function exportAssets() {
+  var list = validAssets();
+  if (!list.length) { ToolBox.showToast(i18nText('toast.empty_export'), 'info'); return; }
+  var lines = ['资产名称,类别,购入日期,原值,残值,使用年限,折旧方法,累计折旧,当前账面价值'];
+  list.forEach(function(a) {
+    var bv = getCurrentBookValue(a);
+    lines.push([ToolBox.csvCell(a.name), ToolBox.csvCell(a.cat), a.date, a.cost, a.salvage, a.life, ToolBox.csvCell(methodLabel(a.method)), bv.accDep.toFixed(2), bv.bookVal.toFixed(2)].join(','));
+  });
+  ToolBox.downloadText('固定资产清单.csv', '\uFEFF' + lines.join('\n'), 'text/csv;charset=utf-8');
+  var skipped = assets.length - list.length;
+  ToolBox.showToast(i18nText('toast.saved') + (skipped ? (__regEn()?(' ('+skipped+' record(s) needing correction skipped; keep them via "Backup JSON")'):('（' + skipped + ' 条待修正旧记录未导出，请用“备份 JSON”保留）')) : ''));
+}
+
+function showDetail(id) {
+  var asset = assets.find(function(a) { return a.id === id; });
+  if (!asset) return;
+  if (!isValidAsset(asset)) { ToolBox.showToast(__regEn()?'This legacy record does not meet current validation rules; depreciation is paused. Correct it or export a backup first.':'该旧记录不符合当前校验规则，已暂停折旧计算；请先修正或备份导出。', 'error'); return; }
+  var bv = getCurrentBookValue(asset);
+  document.getElementById('detailCard').style.display = '';
+  document.getElementById('detailTitle').textContent = asset.name + ' — 折旧明细';
+
+  var html = '<div style="margin-bottom:14px;">';
+  html += '<span class="cat-badge">' + asset.cat + '</span> ';
+  html += '<span style="font-size:13px;color:var(--text-muted);">购入：' + asset.date + ' · 原值：¥' + fmt(asset.cost) + ' · 残值：¥' + fmt(asset.salvage) + ' · ' + asset.life + '年 · ' + methodLabel(asset.method) + '</span>';
+  html += '</div>';
+
+  html += '<div class="data-grid">';
+  html += '<div class="data-card"><div class="num">¥' + fmt(bv.bookVal) + '</div><div class="label">当前账面价值</div></div>';
+  html += '<div class="data-card"><div class="num">¥' + fmt(bv.accDep) + '</div><div class="label">'+(__regEn()?'Accumulated depreciation':'累计折旧')+'</div></div>';
+  html += '<div class="data-card"><div class="num">' + bv.completedYears + '/' + asset.life + '</div><div class="label">当前年度</div></div>';
+  html += '<div class="data-card"><div class="num">' + ((bv.accDep / asset.cost) * 100).toFixed(1) + '%</div><div class="label">折旧进度</div></div>';
+  html += '</div>';
+
+  html += '<div class="progress-bar" style="margin-bottom:16px;"><div class="progress-fill" style="width:' + Math.min((bv.accDep / asset.cost) * 100, 100) + '%;"></div></div>';
+
+  html += '<table class="dep-table"><thead><tr><th class="year-col">年度</th><th>年折旧额</th><th>累计折旧</th><th>年末账面价值</th></tr></thead><tbody>';
+  bv.schedule.forEach(function(row, i) {
+    var cls = (i === bv.yearIdx) ? ' style="background:var(--bg-hover);font-weight:600;"' : '';
+    html += '<tr' + cls + '>';
+    html += '<td>第' + row.year + '年</td>';
+    html += '<td>¥' + fmt(row.dep) + '</td>';
+    html += '<td>¥' + fmt(row.accDep) + '</td>';
+    html += '<td class="book-val">¥' + fmt(row.bookVal) + '</td>';
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('detailBody').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailBody').innerHTML=__h0;
+  document.getElementById('detailCard').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+function closeDetail() {
+  document.getElementById('detailCard').style.display = 'none';
+}
+
+function renderSummary() {
+  if (!assets.length) { const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summaryGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summaryGrid').innerHTML=__h1; return; }
+  var list = validAssets();
+  var totalCost = 0, totalAccDep = 0, totalBookVal = 0;
+  list.forEach(function(a) {
+    var bv = getCurrentBookValue(a);
+    totalCost += a.cost;
+    totalAccDep += bv.accDep;
+    totalBookVal += bv.bookVal;
+  });
+  var html = '';
+  html += '<div class="data-card"><div class="num">' + list.length + '</div><div class="label">'+(__regEn()?'Assets':'资产总数')+'</div></div>';
+  html += '<div class="data-card"><div class="num">¥' + fmt(totalCost) + '</div><div class="label">'+(__regEn()?'Total cost':'原值合计')+'</div></div>';
+  html += '<div class="data-card"><div class="num">¥' + fmt(totalAccDep) + '</div><div class="label">'+(__regEn()?'Accumulated depreciation':'累计折旧')+'</div></div>';
+  html += '<div class="data-card"><div class="num">¥' + fmt(totalBookVal) + '</div><div class="label">'+(__regEn()?'Net book value':'账面净值合计')+'</div></div>';
+  if (invalidAssets().length) html += '<div class="data-card"><div class="num" style="color:var(--warning,#B45309)">' + invalidAssets().length + '</div><div class="label">'+(__regEn()?'Needs correction':'待修正旧记录')+'</div></div>';
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('summaryGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summaryGrid').innerHTML=__h2;
+}
+
+function renderList() {
+  var filterCat = document.getElementById('filterCat').value;
+  var kw = document.getElementById('searchKw').value.trim().toLowerCase();
+  var list = validAssets();
+  var filtered = list.filter(function(a) {
+    if (filterCat !== 'all' && a.cat !== filterCat) return false;
+    if (kw && a.name.toLowerCase().indexOf(kw) === -1) return false;
+    return true;
+  });
+
+  var html = '';
+  var bad = invalidAssets();
+  if (bad.length) {
+    html += '<div class="card" style="border-left:4px solid var(--warning,#B45309);margin-bottom:12px;">';
+    html += '<h3 style="margin:0 0 6px;">'+(__regEn()?('⚠ Records needing correction ('+bad.length+')'):('⚠ 待修正旧记录（' + bad.length + ' 条）'))+'</h3>';
+    html += '<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">'+(__regEn()?'These records do not meet current validation rules. Depreciation is paused, but they remain in the local ledger and JSON backup; adding, editing or deleting other assets will not discard them. Export the backup JSON, correct them, then import again.':'这些记录不符合当前校验规则，已暂停折旧计算，但仍完整保留在本地台账与 JSON 备份中；新增、编辑、删除其他资产不会丢弃它们。请用备份 JSON 导出后修正再导入。')+'</p><ul style="margin:0 0 8px;padding-left:18px;font-size:12px;">';
+    bad.forEach(function(a) {
+      var nm = (a && a.name) ? ToolBox.escHtml(String(a.name)) : '（无名称记录）';
+      html += '<li>' + nm + ' — ' + ToolBox.escHtml(assetInvalidReason(a)) + '</li>';
+    });
+    html += '</ul><button class="mini-btn" onclick="backupAssets()">'+(__regEn()?'⬇️ Backup JSON (all records)':'⬇️ 备份 JSON（含全部记录）')+'</button></div>';
+  }
+
+  if (!filtered.length) {
+    html += '<div class="empty-state">' + (assets.length ? (__regEn()?'No valid assets match the filters; adjust them.':'没有符合筛选条件的有效资产，请调整筛选') : (__regEn()?'No asset records yet; add one above.':'暂无资产记录，请在上方登记')) + '</div>';
+    document.getElementById('assetList').innerHTML = html;
+    return;
+  }
+
+  filtered.sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+
+  filtered.forEach(function(a) {
+    var bv = getCurrentBookValue(a);
+    html += '<div class="asset-list-item">';
+    html += '<div class="asset-head">';
+    html += '<div>';
+    html += '<div class="asset-title">' + ToolBox.escHtml(a.name) + ' <span class="cat-badge">' + a.cat + '</span></div>';
+    html += '<div class="asset-meta">购入：' + a.date + ' · 原值 ¥' + fmt(a.cost) + ' · ' + methodLabel(a.method) + '</div>';
+    html += '<div class="asset-meta">当前账面价值：<strong style="color:var(--primary);">¥' + fmt(bv.bookVal) + '</strong> · 累计折旧 ¥' + fmt(bv.accDep) + '</div>';
+    html += '</div>';
+    html += '<div class="asset-actions">';
+    html += '<button class="mini-btn" onclick="showDetail(\'' + a.id + '\')">折旧明细</button>';
+    html += '<button class="mini-btn" onclick="editAsset(\'' + a.id + '\')">编辑</button>';
+    html += '<button class="mini-btn danger" onclick="delAsset(\'' + a.id + '\')">删除</button>';
+    html += '</div>';
+    html += '</div>';
+    html += '</div>';
+  });
+  const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('assetList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('assetList').innerHTML=__h4;
+}
+
+// 初始化默认日期
+(function(){var d=new Date();var p=function(n){return (n<10?'0':'')+n;};document.getElementById('aDate').value=d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());})();
+renderList();
+renderSummary();
+</script>
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="../admin/supplies-forecast.html" class="related-tool-card">
+      <span class="rt-icon">🔮</span>
+      <span class="rt-info"><span class="rt-name">办公用品预测</span><span class="rt-desc">办公用品消耗预测器，输入历史月消耗，用移动平均预测下月需求，再按安全系数算缓冲与目标库存，扣除现有与…</span></span>
+    </a>
+    <a href="../admin/travel-subsidy.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">差旅补贴计算</span><span class="rt-desc">按城市类别与出差天数计算伙食、交通补助，住宿上限按单独填写的住宿夜数计算，可选填实际住宿费，区分补助…</span></span>
+    </a>
+    <a href="../admin/analysis-30.html" class="related-tool-card">
+      <span class="rt-icon">💰</span>
+      <span class="rt-info"><span class="rt-name">行政（费用/预算/节约）分析</span><span class="rt-desc">汇总行政办公费用与预算执行数据，输出费用结构、节约空间与异常预警，适用于行政预算管控、降本分析与部门…</span></span>
+    </a>
+    <a href="../admin/meeting-conflict.html" class="related-tool-card">
+      <span class="rt-icon">🔍</span>
+      <span class="rt-info"><span class="rt-name">会议冲突检测</span><span class="rt-desc">会议时间冲突检测工具，添加多个日程时间段自动检测重叠并可视化时间轴，帮助行政人员统筹排期、避免撞档</span></span>
+    </a>
+    <a href="../admin/detector-time.html" class="related-tool-card">
+      <span class="rt-icon">🔍</span>
+      <span class="rt-info"><span class="rt-name">会议时间冲突检测（多日程）</span><span class="rt-desc">添加多个会议日程，自动检测同一日期/星期下时间段重叠的冲突，并标注冲突对，辅助排会与日程协调</span></span>
+    </a>
+    <a href="../admin/checker-manager-training-hr.html" class="related-tool-card">
+      <span class="rt-icon">✅</span>
+      <span class="rt-info"><span class="rt-name">保密（协议/培训/检查）管理</span><span class="rt-desc">围绕保密协议签署、培训记录与定期检查，提供自查清单与完成度评分，结果仅表示本清单填写完成度，不构成法…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「固定资产登记与折旧台账」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>固定资产登记与折旧台账：支持直线法、双倍余额递减法、年数总和法三种折旧方式，自动生成逐年折旧明细表并按完整年度显示当前账面价值与折旧进度，可筛选、搜索和导出资产清单。本工具不含盘点状态/盘点差异、月度计提或指定期间折旧汇总。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>三种折旧方法自动计算</li>
+      <li>逐年折旧明细表与累计折旧</li>
+      <li>实时账面价值与折旧进度</li>
+      <li>按类别筛选与关键词搜索</li>
+      <li>资产清单CSV导出</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>企业固定资产台账管理</li>
+      <li>年度折旧测算与台账归档（月度计提需另用财务系统）</li>
+      <li>按类别筛选资产清单、核对原值与累计折旧</li>
+      <li>资产处置前账面价值确认</li>
+    </ul>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h) {
+    h.addEventListener('click', function() { this.parentElement.classList.toggle('open'); });
+  });
+});
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "三种折旧方法有什么差别？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "直线法每年等额；双倍余额递减法前期多提、后期少提（加速折旧）；年数总和法也是加速但更平缓。会计折旧方法一经确定不得随意变更，税务折旧另有规定，具体以《企业所得税法》及本单位财务制度为准，工具仅做计算演示。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "残值可以为 0 吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。若预计报废无残值，残值填 0，则年折旧 = 原值 / 使用年限。残值率过低或过高都会影响每期费用，建议参考同类资产历史处置价合理估计。"
+      }
+    }
+  ]
+}
+</script>
+<script>/*TBKIT-CHART-INJECT-RD*/
+function __rdDraw(){
+  if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line) return;
+  try{
+    var host=document.getElementById('rdChart');
+    if(!host) return;
+    var cost=parseFloat(document.getElementById('aCost').value);
+    var salvage=parseFloat(document.getElementById('aSalvage').value);
+    var life=parseInt(document.getElementById('aLife').value,10);
+    var method=document.getElementById('aMethod').value;
+    if(!(cost>0)||!(life>=1)||!(salvage>=0)||salvage>=cost) return;
+    var schedule=calcDepreciation(cost,salvage,life,method);
+    if(!schedule||!schedule.length) return;
+    var en=TBKit.util.isEn();
+    var mEn={straight:'Straight-line',ddb:'Double declining balance',syd:'Sum-of-years digits'};
+    var mZh={straight:'直线法',ddb:'双倍余额递减法',syd:'年数总和法'};
+    var labels=[],vals=[];
+    for(var i=0;i<schedule.length;i++){
+      labels.push(en?('Y'+schedule[i].year):('第'+schedule[i].year+'年'));
+      vals.push(schedule[i].bookVal);
+    }
+    TBKit.chart.line(host,{labels:labels,series:[{name:en?'Year-end book value':'年末账面净值',data:vals}],title:(en?'Book value by year - ':'逐年账面净值 - ')+(en?(mEn[method]||method):(mZh[method]||method))});
+  }catch(e){}
+}
+(function(){
+  var ids=['aCost','aSalvage','aLife','aMethod'];
+  function wire(){
+    ids.forEach(function(id){
+      var el=document.getElementById(id);
+      if(!el||el.getAttribute('data-rd-wired')) return;
+      el.setAttribute('data-rd-wired','1');
+      el.addEventListener('input',__rdDraw);
+      el.addEventListener('change',__rdDraw);
+    });
+  }
+  function b(){wire();try{__rdDraw();}catch(e){}}
+  wire();
+  if(document.readyState&&document.readyState!=='loading')b();else document.addEventListener('DOMContentLoaded',b);
+})();
+</script>
+</body>
+</html>

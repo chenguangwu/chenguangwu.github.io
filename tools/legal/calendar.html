@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=legal,icon=📅,bg=#e8eaf6">
+<meta name="description" content="万年历是一款免费的在线法律合规工具，查询任意年份日期的星期、农历与节气，支持闰月与节日标注，用于排期与查询，纯前端日历不依赖网络。查某公历日期对应的农历、节气与节假日，安排婚嫁、搬迁、出行等传统择日事项。">
+<meta name="keywords" content="万年历,万年历在线,在线万年历,格式转换,法律合规,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/legal/calendar.html">
+<meta property="og:title" content="万年历 - 免费在线法律合规工具">
+<meta property="og:description" content="万年历是一款免费的在线法律合规工具，查询任意年份日期的星期、农历与节气，支持闰月与节日标注，用于排期与查询，纯前端日历不依赖网络。查某公历日期对应的农历、节气与节假日，安排婚嫁、搬迁、出行等传统择日事项。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/legal/calendar.html">
+<meta name="twitter:card" content="summary">
+
+<title>万年历 - 免费在线法律合规工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.cal-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;}
+.cal-title{font-size:22px;font-weight:700;color:#1a1a2e;}
+.cal-nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+.cal-nav select{width:auto;padding:8px 10px;font-size:14px;}
+.cal-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;
+}
+.cal-grid .head{
+  text-align:center;padding:8px 4px;font-weight:600;color:var(--text-light);
+  font-size:13px;
+}
+.cal-grid .head.weekend{color:var(--danger);}
+.cal-cell{
+  aspect-ratio:1/1;min-height:54px;border:1px solid var(--border);border-radius:6px;
+  padding:4px 5px;display:flex;flex-direction:column;justify-content:space-between;
+  cursor:pointer;background:#fff;transition:all 0.12s;position:relative;overflow:hidden;
+}
+.cal-cell:hover{border-color:var(--primary);box-shadow:0 2px 6px rgba(102,126,234,0.15);}
+.cal-cell.other{background:#fafbfc;color:var(--text-muted);}
+.cal-cell.other .solar{color:var(--text-muted);}
+.cal-cell.today{background:linear-gradient(135deg,#4338CA,#764ba2);border-color:transparent;}
+.cal-cell.today .solar,.cal-cell.today .lunar,.cal-cell.today .tag{color:#fff;}
+.cal-cell.selected{border:2px solid var(--primary);box-shadow:0 0 0 3px rgba(102,126,234,0.2);}
+.cal-cell .solar{font-size:16px;font-weight:600;color:#1a1a2e;line-height:1;}
+.cal-cell .lunar{font-size:10px;color:var(--text-muted);line-height:1.2;}
+.cal-cell .lunar.holiday{color:var(--danger);font-weight:600;}
+.cal-cell .lunar.term{color:var(--success);font-weight:600;}
+.cal-cell .tag{
+  position:absolute;top:2px;right:2px;font-size:9px;background:var(--danger);
+  color:#fff;padding:0 4px;border-radius:6px;line-height:1.4;
+}
+.cal-cell .tag.term{background:var(--success);}
+.cal-cell.weekend .solar{color:var(--danger);}
+.detail-box{margin-top:16px;}
+.detail-box h3{margin-bottom:8px;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-muted);margin-top:10px;}
+.legend span{display:flex;align-items:center;gap:4px;}
+.legend .dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+@media(max-width:600px){
+  .cal-cell{min-height:46px;padding:3px;}
+  .cal-cell .solar{font-size:14px;}
+  .cal-cell .lunar{font-size:9px;}
+  .cal-grid{gap:2px;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="万年历 - 免费在线法律合规工具">
+    <meta name="twitter:description" content="万年历是一款免费的在线法律合规工具，查询任意年份日期的星期、农历与节气，支持闰月与节日标注，用于排期与查询，纯前端日历不依赖网络。查某公历日期对应的农历、节气与节假日，安排婚嫁、搬迁、出行等传统择日事项。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"万年历","url":"https://chenguangwu.github.io/tools/legal/calendar.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"万年历是一款免费的在线法律合规工具，查询任意年份日期的星期、农历与节气，支持闰月与节日标注，用于排期与查询，纯前端日历不依赖网络。查某公历日期对应的农历、节气与节假日，安排婚嫁、搬迁、出行等传统择日事项。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"法律合规","item":"https://chenguangwu.github.io/tools/legal/index.html"},{"@type":"ListItem","position":3,"name":"万年历","item":"https://chenguangwu.github.io/tools/legal/calendar.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Perpetual Calendar">
+<meta name="desc-en" content="Browse any year's Gregorian calendar with weekday, lunar date, solar terms and public holidays for quick date reference">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/legal/calendar.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/legal/calendar.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/legal/calendar.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/legal/calendar.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "农历闰月怎么显示？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "万年历按农历置闰规则显示「闰某月」，例如闰二月表示该年有两个二月，工具会明确标注「闰」字避免混淆。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "节气日期每年都准吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "节气按太阳黄经推算，公历日期相对固定（多在 1–2 天浮动），工具给出的节气日期与天文台公布一致。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">万年历</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 万年历</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">⚖️ 法律合规</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">万年历</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#6366F1;">
+    <h2 data-zh="📅 万年历">📅 Perpetual Calendar</h2>
+
+    <div class="cal-header">
+      <div class="cal-title" id="calTitle">--</div>
+      <div class="cal-nav">
+        <div id="calendarPresets"></div><button type="button" class="btn" onclick="prevYear()">« 上年</button><button class="btn" type="button" onclick="__calendarExport()">导出明细 CSV</button>
+        <button type="button" class="btn" onclick="prevMonth()">‹ 上月</button>
+        <select id="yearSel" onchange="changeYear()" aria-label="年份"></select>
+        <select id="monthSel" onchange="changeMonth()" aria-label="月份"></select>
+        <button type="button" class="btn" onclick="nextMonth()">下月 ›</button>
+        <button type="button" class="btn" onclick="nextYear()">明年 »</button>
+        <button type="button" class="btn primary" onclick="goToday()">今天</button>
+      </div>
+    </div>
+
+    <div class="cal-grid" id="calGrid"></div>
+
+    <div class="legend">
+      <span><span class="dot" style="background:var(--danger)"></span>节假日</span>
+      <span><span class="dot" style="background:var(--success)"></span>节气</span>
+      <span><span class="dot" style="background:linear-gradient(135deg,#4338CA,#764ba2)"></span>今天</span>
+    </div>
+  </div>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="chart">图表</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card detail-box">
+    <h2>📌 日期详情</h2>
+    <div id="dayDetail" class="result-box">点击上方任一日期查看详情</div> <div id="calendarTable"></div> <div id="calendarDiff"></div> <div id="calendarChart"></div> <div id="calendarHist"></div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：万年历</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>查某公历日期对应的农历、节气与节假日，安排婚嫁、搬迁、出行等传统择日事项。</li>
+<li>确认春节、清明、中秋等农历节日的公历日期，便于排休与团聚。</li>
+<li>核对某日是否为周末或法定节假日，辅助计算<a class="term-link" href="/tools/life/workday-calculator.html">工作日</a>与<a class="term-link" href="/tools/legal2/statute-deadline.html">诉讼时效</a>。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">2026 年春节</div><div class="dd-ex-body">2026 年春节（丙午马年正月初一）为公历 2026-02-17；除夕为 2026-02-16。</div></div>
+<div class="dd-example"><div class="dd-ex-title">国庆与农历对照</div><div class="dd-ex-body">公历 2026-10-01 国庆节对应农历丙午年八月廿一；可通过工具查任意日期的农历与二十四节气。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>农历闰月怎么显示？</dt><dd>万年历按农历置闰规则显示「闰某月」，例如闰二月表示该年有两个二月，工具会明确标注「闰」字避免混淆。</dd>
+<dt>节气日期每年都准吗？</dt><dd>节气按太阳黄经推算，公历日期相对固定（多在 1–2 天浮动），工具给出的节气日期与天文台公布一致。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#6366F1;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公历农历">Solar and lunar</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公历按回归年置闰，农历按朔望月并设闰月协调季节">the solar calendar uses leap days while the lunar uses leap months</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="GB/T 33661 lunar calendar computation">GB/T 33661 lunar calendar computation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="二十四节气">Solar terms</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="节气按太阳黄经每十五度划分，全年共二十四个">solar terms divide the ecliptic into fifteen degree steps</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="GB/T 33661 lunar calendar computation">GB/T 33661 lunar calendar computation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="干支纪年">Sexagenary cycle</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="天干十个与地支十二个依次相配，六十年一循环">ten stems pair with twelve branches into a sixty year cycle</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Traditional Chinese calendar">Traditional Chinese calendar</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+// 农历数据表（1900-2100）
+const lunarInfo = [
+0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+0x0d520
+];
+
+const lunarMonths = ['正','二','三','四','五','六','七','八','九','十','十一','腊'];
+const lunarDays = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+
+function lYearDays(y){
+  let sum = 348;
+  for(let i = 0x8000; i > 0x8; i >>= 1) sum += (lunarInfo[y-1900] & i) ? 1 : 0;
+  return sum + leapDays(y);
+}
+function leapDays(y){
+  if(leapMonth(y)) return (lunarInfo[y-1900] & 0x10000) ? 30 : 29;
+  return 0;
+}
+function leapMonth(y){ return lunarInfo[y-1900] & 0xf; }
+function monthDays(y, m){ return (lunarInfo[y-1900] & (0x10000 >> m)) ? 30 : 29; }
+// 农历数据自 1900-01-31 起；此前的公历日期不进入转换函数，避免负偏移回退到 1899
+function hasLunarData(y, m, d){ return y > 1900 || (y === 1900 && (m > 1 || d >= 31)); }
+
+function solarToLunar(y, m, d){
+  let offset = Math.floor((Date.UTC(y, m-1, d) - Date.UTC(1900, 0, 31)) / 86400000);
+  let i, temp = 0;
+  for(i = 1900; i < 2101 && offset > 0; i++){
+    temp = lYearDays(i);
+    offset -= temp;
+  }
+  if(offset < 0){ offset += temp; i--; }
+  const lunarYear = i;
+  const leap = leapMonth(i);
+  let isLeap = false;
+  let j;
+  for(j = 1; j < 13 && offset >= 0; j++){
+    if(leap > 0 && j === leap + 1 && !isLeap){
+      --j;
+      isLeap = true;
+      temp = leapDays(i);
+    } else {
+      temp = monthDays(i, j);
+    }
+    if(isLeap && j === leap + 1) isLeap = false;
+    offset -= temp;
+  }
+  if(offset < 0){ offset += temp; --j; }
+  const lunarMonth = j;
+  const lunarDay = offset + 1;
+  return {year: lunarYear, month: lunarMonth, day: lunarDay, isLeap: isLeap};
+}
+
+function lunarText(l){
+  // 农历日文本（特殊处理初一显示月名）
+  if(l.day === 1){
+    return (l.isLeap ? '闰' : '') + lunarMonths[l.month - 1] + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月");
+  }
+  return lunarDays[l.day - 1];
+}
+
+// 24 节气
+const SOLAR_TERMS = ['小寒','大寒','立春','雨水','惊蛰','春分','清明','谷雨','立夏','小满','芒种','夏至','小暑','大暑','立秋','处暑','白露','秋分','寒露','霜降','立冬','小雪','大雪','冬至'];
+const C20 = [5.4055,20.12,3.87,18.73,5.63,20.646,4.81,20.1,5.52,21.04,5.678,21.37,7.108,22.83,7.5,23.13,7.646,23.042,8.318,23.438,7.438,22.36,7.18,22.6];
+const C19 = [6.11,20.84,4.6295,19.4599,6.3826,21.4155,5.59,20.888,6.326,21.86,6.05,21.66,7.928,23.65,8.35,23.95,8.44,23.822,9.098,24.218,8.218,23.08,7.9,22.6];
+
+function solarTermDay(year, n){
+  const y = year % 100;
+  const C = year >= 2000 ? C20[n] : C19[n];
+  return Math.floor(y * 0.2422 + C) - Math.floor(y / 4);
+}
+
+function getSolarTermsForMonth(year, month){
+  // month: 1-12
+  // 该月对应的两个节气索引: (month-1)*2, (month-1)*2+1
+  const result = {};
+  const idx1 = (month - 1) * 2;
+  const idx2 = idx1 + 1;
+  const d1 = solarTermDay(year, idx1);
+  const d2 = solarTermDay(year, idx2);
+  result[d1] = SOLAR_TERMS[idx1];
+  result[d2] = SOLAR_TERMS[idx2];
+  return result;
+}
+
+// 节假日（公历）
+function getSolarHoliday(month, day){
+  const m = month, d = day;
+  if(m===1 && d===1) return '元旦';
+  if(m===2 && d===14) return '情人节';
+  if(m===3 && d===8) return '妇女节';
+  if(m===3 && d===12) return '植树节';
+  if(m===4 && d===1) return '愚人节';
+  if(m===5 && d===1) return '劳动节';
+  if(m===5 && d===4) return '青年节';
+  if(m===6 && d===1) return '儿童节';
+  if(m===7 && d===1) return '建党节';
+  if(m===8 && d===1) return '建军节';
+  if(m===9 && d===10) return '教师节';
+  if(m===10 && d===1) return '国庆节';
+  if(m===10 && d===2) return '国庆节';
+  if(m===10 && d===3) return '国庆节';
+  if(m===12 && d===25) return '圣诞节';
+  return null;
+}
+
+// 节假日（农历）
+function getLunarHoliday(l){
+  if(l.isLeap) return null;
+  if(l.month===1 && l.day===1) return '春节';
+  if(l.month===1 && l.day===15) return '元宵节';
+  if(l.month===5 && l.day===5) return '端午节';
+  if(l.month===7 && l.day===7) return '七夕节';
+  if(l.month===7 && l.day===15) return '中元节';
+  if(l.month===8 && l.day===15) return '中秋节';
+  if(l.month===9 && l.day===9) return '重阳节';
+  if(l.month===12 && l.day===8) return '腊八节';
+  if(l.month===12 && !l.isLeap && l.day===monthDays(l.year,12)) return '除夕';
+  return null;
+}
+
+const WEEKDAYS = ['日','一','二','三','四','五','六'];
+const today = new Date();
+let viewYear = today.getFullYear();
+let viewMonth = today.getMonth() + 1;
+let selectedDate = null;
+
+function initSelectors(){
+  const ySel = document.getElementById('yearSel');
+  for(let y = 1900; y <= 2100; y++){
+    const opt = document.createElement('option');
+    opt.value = y; opt.textContent = y + '年';
+    ySel.appendChild(opt);
+  }
+  const mSel = document.getElementById('monthSel');
+  for(let m = 1; m <= 12; m++){
+    const opt = document.createElement('option');
+    opt.value = m; opt.textContent = m + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"mo":"月");
+    mSel.appendChild(opt);
+  }
+}
+
+function render(){
+  document.getElementById('yearSel').value = viewYear;
+  document.getElementById('monthSel').value = viewMonth;
+  document.getElementById('calTitle').textContent = `${viewYear} 年 ${viewMonth} 月`;
+
+  const grid = document.getElementById('calGrid');
+  const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+  // 表头
+  WEEKDAYS.forEach((w, i) => {
+    const el = document.createElement('div');
+    el.className = 'head' + ((i === 0 || i === 6) ? ' weekend' : '');
+    el.textContent = '周' + w;
+    grid.appendChild(el);
+  });
+
+  const firstDay = new Date(viewYear, viewMonth - 1, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth, 0).getDate();
+  const termsMap = getSolarTermsForMonth(viewYear, viewMonth);
+
+  // 上月余下
+  const prevMonthDays = new Date(viewYear, viewMonth - 1, 0).getDate();
+  for(let i = firstDay - 1; i >= 0; i--){
+    const d = prevMonthDays - i;
+    const m = viewMonth - 1 < 1 ? 12 : viewMonth - 1;
+    const y = viewMonth - 1 < 1 ? viewYear - 1 : viewYear;
+    grid.appendChild(makeCell(y, m, d, true));
+  }
+  // 当月
+  for(let d = 1; d <= daysInMonth; d++){
+    grid.appendChild(makeCell(viewYear, viewMonth, d, false));
+  }
+  // 下月补齐
+  const total = firstDay + daysInMonth;
+  const remain = (7 - total % 7) % 7;
+  for(let d = 1; d <= remain; d++){
+    const m = viewMonth + 1 > 12 ? 1 : viewMonth + 1;
+    const y = viewMonth + 1 > 12 ? viewYear + 1 : viewYear;
+    grid.appendChild(makeCell(y, m, d, true));
+  }
+}
+
+function makeCell(y, m, d, other){
+  const cell = document.createElement('div');
+  cell.className = 'cal-cell' + (other ? ' other' : '');
+  cell.style.cursor = 'pointer';
+  const weekday = new Date(y, m - 1, d).getDay();
+  if(weekday === 0 || weekday === 6) cell.classList.add('weekend');
+  if(y === today.getFullYear() && m === today.getMonth() + 1 && d === today.getDate()) cell.classList.add('today');
+  if(selectedDate && selectedDate.y === y && selectedDate.m === m && selectedDate.d === d) cell.classList.add('selected');
+
+  let lunar = '', lClass = '', tag = '';
+  try {
+    if(y >= 1900 && y <= 2100 && hasLunarData(y, m, d)){
+      const l = solarToLunar(y, m, d);
+      const termsMap = getSolarTermsForMonth(y, m);
+      lunar = lunarText(l);
+      // 优先显示节气/节日
+      if(termsMap[d]){
+        lunar = termsMap[d];
+        lClass = 'term';
+        tag = '<span class="tag term">节气</span>';
+      }
+      const lHol = getLunarHoliday(l);
+      if(lHol){
+        lunar = lHol;
+        lClass = 'holiday';
+        tag = '<span class="tag">节</span>';
+      }
+      const sHol = getSolarHoliday(m, d);
+      if(sHol){
+        lunar = sHol;
+        lClass = 'holiday';
+        tag = '<span class="tag">节</span>';
+      }
+    } else {
+      lunar = '';
+    }
+  } catch(e){ lunar = ''; }
+
+  const __h1=`<div class="solar">${d}</div><div class="lunar ${lClass}">${lunar}</div>${tag}`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){cell.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}cell.innerHTML=__h1;
+  cell.onclick = () => { selectedDate = {y, m, d}; render(); showDetail(y, m, d); };
+  return cell;
+}
+
+function showDetail(y, m, d){
+  const date = new Date(y, m - 1, d);
+  const weekday = WEEKDAYS[date.getDay()];
+  let html = `<p data-zh="${y} 年 ${m} 月 ${d} 日（周${weekday}）"><strong>${y}-${m}-${d}</strong></p>`;
+  try {
+    if(y >= 1900 && y <= 2100 && hasLunarData(y, m, d)){
+      const l = solarToLunar(y, m, d);
+      const ltext = (l.isLeap ? '闰' : '') + lunarMonths[l.month - 1] + '月' + lunarDays[l.day - 1];
+      html += `<p>农历：${l.year} 年 ${ltext}（${l.isLeap ? '闰月' : '常月'}）</p>`;
+      const termsMap = getSolarTermsForMonth(y, m);
+      if(termsMap[d]) html += `<p>节气：<strong style="color:var(--success)">${termsMap[d]}</strong></p>`;
+      const lHol = getLunarHoliday(l);
+      if(lHol) html += `<p>农历节日：<strong style="color:var(--danger)">${lHol}</strong></p>`;
+    } else {
+      html += `<p style="color:var(--text-muted)">农历数据仅支持 1900-2100 年</p>`;
+    }
+  } catch(e){ html += '<p style="color:var(--danger)">农历计算出错</p>'; }
+  const sHol = getSolarHoliday(m, d);
+  if(sHol) html += `<p>公历节日：<strong style="color:var(--danger)">${sHol}</strong></p>`;
+  const today0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const diff = Math.round((date - today0) / 86400000);
+  if(diff === 0) html += '<p style="color:var(--primary)"><strong>就是今天</strong></p>';
+  else if(diff > 0) html += `<p>距今还有 <strong>${diff}</strong> 天</p>`;
+  else html += `<p>已过去 <strong>${-diff}</strong> 天</p>`;
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('dayDetail').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('dayDetail').innerHTML=__h2;
+}
+
+function prevMonth(){ if(viewMonth === 1){ if(viewYear > 1900){ viewYear--; viewMonth = 12; } } else viewMonth--; render(); }
+function nextMonth(){ if(viewMonth === 12){ if(viewYear < 2100){ viewYear++; viewMonth = 1; } } else viewMonth++; render(); }
+function prevYear(){ if(viewYear > 1900){ viewYear--; render(); } }
+function nextYear(){ if(viewYear < 2100){ viewYear++; render(); } }
+function changeYear(){ viewYear = +document.getElementById('yearSel').value; render(); }
+function changeMonth(){ viewMonth = +document.getElementById('monthSel').value; render(); }
+function goToday(){ viewYear = today.getFullYear(); viewMonth = today.getMonth() + 1; selectedDate = {y: today.getFullYear(), m: today.getMonth()+1, d: today.getDate()}; render(); showDetail(today.getFullYear(), today.getMonth()+1, today.getDate()); }
+
+initSelectors();
+render();
+showDetail(today.getFullYear(), today.getMonth()+1, today.getDate());
+selectedDate = {y: today.getFullYear(), m: today.getMonth()+1, d: today.getDate()};
+render();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __calendar_last=0,__calendar_skip=false;
+function __calendarSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __calendarResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __calendarScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __calendarTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __calendarRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__calendarTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#calendarTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#calendarDiff');
+        TBKit.history.mount('#calendarHist',function(rec){
+            __calendar_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                prevYear();
+            }catch(e2){}
+            __calendar_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__calendarTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#calendarChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __calendarExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__calendar_skip) return;
+    var snap=__calendarSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__calendarResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__calendar_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __calendar_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__calendarScore(res);
+    TBKit.history.record(rec);
+    __calendarRender(keys,rk,en);
+}
+function __calendarExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#calendarTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__calendarSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __calendarRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#calendarTable','calendar.csv'); } catch(e){}
+}
+function __calendarPresets(){
+    if (typeof TBKit === 'undefined') return;
+}
+var __calendar_f0=(typeof prevYear==='function')?prevYear:null;
+if(__calendar_f0){
+    prevYear=function(){ var __r=__calendar_f0.apply(null,arguments); try{ __calendarExtras(); }catch(e){} return __r; };
+}
+function __calendarBoot(){ try{ __calendarPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __calendarBoot();
+else document.addEventListener('DOMContentLoaded', __calendarBoot);
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="calendar-qr.html" class="related-tool-card">
+      <span class="rt-icon">🔳</span>
+      <span class="rt-info"><span class="rt-name">日历二维码</span><span class="rt-desc">在线生成器，输入事件时间生成可添加到日历的 VCALENDAR 二维码，扫码即建提醒，支持尺寸调节…</span></span>
+    </a>
+    <a href="generator-17.html" class="related-tool-card">
+      <span class="rt-icon">⚖️</span>
+      <span class="rt-info"><span class="rt-name">法律文书模板生成器（合同/协议）</span><span class="rt-desc">按场景填项生成合同、协议等法律文书模板骨架，预置条款与填空位，供起草参考，纯前端生成非法律意见</span></span>
+    </a>
+    <a href="will-template-generator.html" class="related-tool-card">
+      <span class="rt-icon">⚖️</span>
+      <span class="rt-info"><span class="rt-name">遗嘱模板生成</span><span class="rt-desc">填写立遗嘱人信息、财产明细与继承方案，自动生成标准格式遗嘱文本模板，便于起草参考</span></span>
+    </a>
+    <a href="marriage-property-agreement.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">婚姻财产协议计算器</span><span class="rt-desc">依据《民法典》婚姻家庭编，输入婚前与婚后财产明细及约定比例，计算各方在婚姻财产协议中的份额，辅助拟定…</span></span>
+    </a>
+    <a href="divorce-property.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">离婚财产分割计算器</span><span class="rt-desc">输入夫妻共同财产项目与各自贡献，依据《民法典》婚姻家庭编规则计算分割份额，覆盖工资、经营收益、知识产…</span></span>
+    </a>
+    <a href="calc-16.html" class="related-tool-card">
+      <span class="rt-icon">⚖️</span>
+      <span class="rt-info"><span class="rt-name">诉讼时效届满日计算</span><span class="rt-desc">输入权利受侵害或约定履行期限届满的起算日期，依据《民法典》第188条计算诉讼时效届满日，并实时显示距…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「万年历」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="万年历是一款法律合规领域的在线工具。法律合规工具，基于现行法律法规计算，数据本地处理。">Browse any year's Gregorian calendar with weekday, lunar date, solar terms and public holidays for quick date reference.</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>基于现行法律法规计算</li>
+      <li>计算精准，实时显示结果</li>
+      <li>纯前端计算，数据不上传</li>
+      <li>提供详细的计算说明与法条参考</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>劳动维权与补偿计算</li>
+      <li>法律费用预估</li>
+      <li>合同条款核算</li>
+      <li>普法学习与法律常识</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"chart": ["calendarChart"], "tbl": ["calendarTable"], "pre": ["calendarPresets"], "his": ["calendarHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

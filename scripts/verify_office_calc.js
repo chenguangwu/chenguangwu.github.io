@@ -1,0 +1,464 @@
+#!/usr/bin node
+"use strict";
+const fs = require("fs");
+const path = require("path");
+const { runCase } = require("./verify_it_calc.js");
+
+// ---------------------------------------------------------------- PNG 导出的静态结构断言
+// harness 里 canvas / SVG / Image 全是桩，做不到像素级断言：
+//   - 真实 SVG 的排版与字体度量依赖浏览器布局引擎，桩只能返回固定字符串；
+//   - canvas 的 toBlob 在 Node 无实现（makeEl 的桩固定回调 null，用来走失败分支）。
+// 因此这里只断言「PNG 导出链路能跑通所需的结构前提」，像素一致性交真机验证。
+// 用户要求的三条都落在下面：htmlLabels:false → foreignObject 为 0；toBlob 在 try/catch 内；
+// 失败 toast 取 e.name || e.message。
+const FLOWCHART_PATH = path.join(__dirname, "..", "tools", "office", "flowchart.html");
+const MINDMAP_PATH = path.join(__dirname, "..", "tools", "office", "mindmap.html");
+function mindmapStaticChecks() {
+  const src = fs.readFileSync(MINDMAP_PATH, "utf8");
+  return [
+    {
+      // 清空按钮会把空串写进 localStorage；恢复时必须区分「没有这个键」与「存了空草稿」。
+      // 降级分支与主分支都要按 key 存在性判断，任一处退回 truthy 判断都会让清空后刷新回到示例。
+      name: "思维导图两条初始化路径均恢复空草稿（按 key 存在性判断）",
+      ok: /__mmSaved\s*!==\s*null/.test(src)
+        && /saved\s*!==\s*null/.test(src)
+        && !/__mmSaved\s*&&\s*__mmSaved\.trim\(\)/.test(src)
+        && !/saved\s*&&\s*saved\.trim\(\)/.test(src),
+    },
+    {
+      // 清空/加载示例必须先确认，并保留「恢复上一版」快照。
+      name: "思维导图清空/示例覆盖前确认并可恢复上一版",
+      ok: /mmConfirmOverwrite\(/.test(src) && /mmTakeSnapshot\(/.test(src) && /mmRestoreSnapshot\(/.test(src),
+    },
+    {
+      // PNG 无法嵌入 foreignObject 图片，必须导出前列出并以占位文本显示。
+      name: "思维导图 PNG 导出前列出图片并以占位文本显示",
+      ok: /confirmPngImages\(/.test(src) && /Markdown 图片/.test(src)
+        && /\[.*mmMsg\("图片", "Image"\)/.test(src),
+    },
+    {
+      // 单光标 Shift+Tab 必须按当前行缩进处理，而不是继续插入两个空格。
+      name: "思维导图单光标 Shift+Tab 减少当前行缩进",
+      ok: /var lead = lineText\.match\(\/\^ \{1,2\}\/\)/.test(src)
+        && /mmReplaceRange\("", lineStart, lineStart \+ remove/.test(src),
+    },
+    {
+      // 卡片3：导出固定编辑器版本——捕获内容后同步渲染，克隆前校验版本号与内容未变，
+      // 导出锁在 finally 释放，避免快速输入后图片清单/适应画布/克隆取自新旧两版。
+      name: "思维导图导出固定版本：同步渲染、变更中止、finally 释放导出锁",
+      ok: /var exportVersion = 0/.test(src) && /var exporting = false/.test(src)
+        && /function renderMd\(/.test(src)
+        && /token !== exportVersion \|\| editor\.value !== sourceMd/.test(src)
+        && /finally \{ exporting = false; \}/.test(src),
+    },
+    {
+      // 卡片4：默认示例与五个场景模板各备中英文内容，按当前语言取；语言切换不重写已有草稿。
+      name: "思维导图示例与场景模板中英文双份并按当前语言选择",
+      ok: /SAMPLE_ZH\s*=/.test(src) && /SAMPLE_EN\s*=/.test(src)
+        && /function currentSample\(\)/.test(src)
+        && /mdEn:/.test(src) && /window\.__mmApplyPreset/.test(src),
+    },
+    {
+      // 卡片5：快照后再有编辑，恢复前必须确认；恢复前内容保留为新快照，可再撤回，不一次丢光。
+      name: "思维导图恢复前检测后续编辑并确认，保留恢复前内容可再撤回",
+      ok: /current !== prev/.test(src)
+        && /Restoring the previous version will overwrite/.test(src)
+        && /mmSnap = \(current !== prev\) \? \{ code: current \} : null/.test(src),
+    },
+  ];
+}
+const XFR_PATH = path.join(__dirname, "..", "tools", "office", "excel-formula-reference.html");
+function excelFormulaStaticChecks() {
+  const src = fs.readFileSync(XFR_PATH, "utf8");
+  return [
+    { name: "公式速查搜索去首尾空格、空结果与清除",
+      ok: /function norm\(/.test(src) && /\.trim\(\)/.test(src)
+        && /没有匹配结果/.test(src) && /xfrEmptyClear/.test(src) && /xfrClear/.test(src) },
+    { name: "公式速查每条含示例、复制与版本标签",
+      ok: /xfr-example/.test(src) && /data-copy="syntax"/.test(src) && /data-copy="example"/.test(src)
+        && /version:\[/.test(src) && /XLOOKUP/.test(src) && /COUNTIF/.test(src) && /FILTER/.test(src) },
+    { name: "公式速查中英文数据与本地化 CSV",
+      ok: /function isEn\(/.test(src) && /field\(item,'cat'\)/.test(src)
+        && /excel-formula-reference-en\.csv/.test(src) && /示例数据/.test(src) },
+    { name: "公式速查不记录搜索词、无通过率趋势",
+      ok: !/TBKit\.history\.record/.test(src) && !/__tbScore/.test(src) && !/chart\.line/.test(src)
+        && !/有效性趋势/.test(src) && /不记录搜索词/.test(src) },
+    { name: "公式速查不再承诺高亮并说明分隔符差异",
+      ok: !/即可筛选并高亮/.test(src) && /列表分隔符/.test(src) && /分号/.test(src) },
+  ];
+}
+
+function flowchartStaticChecks() {
+  const src = fs.readFileSync(FLOWCHART_PATH, "utf8");
+  const initCalls = [...src.matchAll(/mermaid\.initialize\(\{[\s\S]*?\}\);/g)].map((m) => m[0]);
+  return [
+    {
+      // Mermaid htmlLabels:true 会把节点文字渲染成 <foreignObject>，导出的 SVG/PNG 在
+      // Safari 下丢字；页面必须同时关掉全局与 flowchart 子配置。
+      name: "mermaid.initialize 全部 htmlLabels:false（含 flowchart 子配置）",
+      ok: initCalls.length > 0 && initCalls.every(
+        (s) => /htmlLabels:\s*false/.test(s) && /flowchart:\s*\{\s*htmlLabels:\s*false/.test(s)
+      ),
+    },
+    {
+      // htmlLabels:false 是「foreignObject 为 0」的充要前提：页面自身不得再构造该标签。
+      name: "页面不生成 foreignObject（htmlLabels:false 的必然结果）",
+      ok: !/foreignObject/.test(src),
+    },
+    {
+      // 空复制 / 空导出 / 空选页等分支不得再用无参 i18nText()，否则 showToast 静默跳过。
+      name: "流程图空操作均使用明确中英文提示（无裸 i18nText()）",
+      ok: !/i18nText\(\s*\)/.test(src) && /没有可复制的代码/.test(src) && /暂无可导出的图表/.test(src),
+    },
+    {
+      // getItem 返回 null = 从未保存；空字符串 = 用户明确保存的空白，必须原样恢复。
+      name: "流程图恢复已保存的空草稿（按 key 存在性判断）",
+      ok: /saved\.code\s*!==\s*null/.test(src) && /STORAGE_DRAFTS_KEY/.test(src),
+    },
+    {
+      // Tab 缩进默认关闭，不勾选时不得 preventDefault；Esc 退出缩进模式。
+      name: "流程图 Tab 缩进为可选模式，默认保留焦点导航",
+      ok: /indentMode\.checked = false/.test(src)
+        && /e\.key !== 'Tab' \|\| !indentMode\.checked/.test(src)
+        && /e\.key === 'Escape' && indentMode\.checked/.test(src),
+    },
+    {
+      // 卡片1：页面是 Mermaid 文本编辑，不得在标题/SEO/分享/LD 中承诺「拖拽节点与连线」绘图。
+      name: "流程图标题与描述不再承诺拖拽节点连线（改为 Mermaid 文本编辑口径）",
+      ok: !/拖拽节点与连线/.test(src) && !/draggable nodes/i.test(src)
+        && /Mermaid 文本代码/.test(src),
+    },
+    {
+      // 卡片2：七类图表各备中英文示例，初始化/切类型/加载示例时按当前语言取，不覆盖已有草稿。
+      name: "流程图七类示例中英文双份并按当前语言选择",
+      ok: /EXAMPLES_ZH\s*=/.test(src) && /EXAMPLES_EN\s*=/.test(src)
+        && /function currentExamples\(\)/.test(src)
+        && ["flowchart", "sequence", "gantt", "class", "state", "er", "pie"].every(function (t) {
+          return new RegExp("\\b" + t + ":").test(src);
+        }),
+    },
+    {
+      // toBlob 在部分浏览器会同步抛异常（画布超限/被安全策略拒绝），必须包 try/catch，
+      // 且失败提示优先取 e.name（TypeError 的 message 跨浏览器不稳定）。
+      name: "canvas.toBlob 处于 try/catch 内，失败 toast 取 e.name || e.message",
+      ok: /try\s*\{\s*canvas\.toBlob\(/.test(src)
+        && /catch\s*\(e\)\s*\{\s*ToolBox\.showToast\((?:'导出失败：'|fcMsg\('导出失败：',\s*'Export failed: '\))\s*\+\s*\(e\.name \|\| e\.message \|\| e\)/.test(src),
+    },
+  ];
+}
+
+// ---------------------------------------------------------------- PNG 导出的前置桩（内联原因）
+// 页面顶层直接引用 XMLSerializer / Image / URL.createObjectURL / canvasExportError，
+// 这些在 harness 默认路径下不存在（common.js 仅在 TB_STUB_FIDELITY=1 时注入）。
+// 仅在 flowchart 的 PNG 用例里补齐；runCase 结束会清理 globalThis 新增键。
+// ⚠ 必须逐条内联进 clicks，不能用外部常量 + 展开：scripts/selfcheck_false_pass.js 会
+// `eval(CASES 字面量)` 做静态体检，展开会引用到未定义标识符、整份用例集被跳过判红。
+const CASES = [
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "document.getElementById('__tbProbe').textContent='XFE '+window.__xfrData.length+'|'+(document.getElementById('xfrClear')?'Y':'N')+'|'+(document.getElementById('xfrEmpty')?'Y':'N')+'|'+(document.getElementById('xfrCount')?'Y':'N');"
+  ],
+  "expect": ["XFE 27|Y|Y|Y"],
+  "ref": "页面必须提供 27 条数据、清除按钮、无结果空态和结果计数；搜索语义由下面的静态断言与真机用例覆盖。"
+},
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var i=document.getElementById('keyword');i.value='xlookup';window.render();var n1=document.querySelectorAll('.formula-item').length;i.value='countif';window.render();var n2=document.querySelectorAll('.formula-item').length;i.value='filter';window.render();var n3=document.querySelectorAll('.formula-item').length;document.getElementById('__tbProbe').textContent='XFE2 '+n1+'|'+n2+'|'+n3;"
+  ],
+  "expect": ["XFE2 1|2|1"],
+  "ref": "覆盖页面承诺的 XLOOKUP、COUNTIF、FILTER；新函数显示版本标签，COUNTIF 搜索同时命中 COUNTIFS。"
+},
+{
+  "slug": "office/excel-formula-reference",
+  "inputs": {},
+  "clicks": [
+    "var ex=document.querySelectorAll('.xfr-example').length;var i=document.getElementById('keyword');i.value='zzz';window.render();var msg='';var old=ToolBox.showToast;ToolBox.showToast=function(m){msg=String(m);};__excel_formula_referenceExport();ToolBox.showToast=old;document.getElementById('__tbProbe').textContent='XFE3 '+msg+'|'+ex;"
+  ],
+  "expect": ["XFE3 当前筛选没有可导出的公式|27"],
+  "ref": "无匹配时导出只提示、不生成文件；每条公式都有示例区和语法/示例两个复制入口。"
+},
+{
+  // 降级渲染（CDN 被墙 / 离线）：库缺失分支不再只留一句报错，而是把 Markdown 渲染成
+  // 嵌套 <ul>，并绑定 input 实时刷新 ⇒ 注入 editor 后可在桩内断言真实产出。
+  "slug": "office/mindmap",
+  "inputs": {
+    "editor": "# 项目知识库\n## 双向链接\n- 笔记A\n- 笔记B\n## 层级结构\n### 子层级\n- 子项"
+  },
+  "expect": [
+    "双向链接",
+    "大纲节点：7"
+  ],
+  "ref": "降级大纲：7 个节点（一级标题 1 + 二级标题 2 + 三级标题 1 + 列表项 3）；"
+     + "「双向链接」与「大纲节点：7」都只在注入本文后出现（默认 editor 为空 ⇒ 大纲节点：0），"
+     + "因此 OR 语义下两条锚各自具备判别力（不再是「库加载失败」这种默认态文案）。"
+},
+{
+  // 反向用例：仅在本条用例内提供 window.markmap 桩 ⇒ 页面必须走 markmap 分支，
+  // 不得落入降级大纲（降级分支只有库缺失时才会执行）。
+  "slug": "office/mindmap",
+  "markmapStub": true,
+  "inputs": {
+    "editor": "# 根主题\n## 分支A\n- 子节点"
+  },
+  "expect": [
+    "MARKMAP-STUB-OK"
+  ],
+  "ref": "反向：markmapStub 在用例开始前把伪造的 window.markmap（Markmap.create 往 #mindmap 写 "
+     + "MARKMAP-STUB-OK）+ MutationObserver 挂到 globalThis，runCase 结束后立即删除，不泄漏到其它用例。"
+     + "该串只可能来自 markmap 分支；若页面误入降级分支则断言必失配。"
+},
+{
+  "slug": "office/pdf-split",
+  "inputs": {},
+  "clicks": [
+    "totalPages=20;document.getElementById('rangeInput').value='1,3,5-7';updateRangePreview();"
+  ],
+  "expect": [
+    "将提取 <strong>5</strong> 页",
+    "1, 3, 5, 6, 7"
+  ],
+  "ref": "（2026-09-24 记为「默认空态，只能断言「已选」」）updateRangePreview() 读 #rangeInput 文本 → parseRanges(input,totalPages) 解析页码区间 → 写 #rangePreview。totalPages 初始为 0（必须等真实 PDF 上传），但它是顶层 `let`，直接赋值即可；parseRanges 的越界校验按该值做（1/3/5-7 在 1..20 内合法）。独立复算：去重后 = [1,3,5,6,7] ⇒ 5 页。旧锚「已选」来自 updateThumbStatus() 的空态（selectedPages 为空），默认态必命中，判别力 0，已弃。",
+},
+{
+  "slug": "office/pdf-split",
+  // IT-D35：页面两处承诺「提取顺序即为填写顺序」，parseRanges 不得强制升序。
+  "inputs": {},
+  "clicks": [
+    "totalPages=20;document.getElementById('rangeInput').value='7-10,1';updateRangePreview();"
+  ],
+  "expect": [
+    "7, 8, 9, 10, 1"
+  ],
+  "ref": "IT-D35：注入非升序页码 `7-10,1`，页面承诺「提取顺序即为填写顺序」⇒ 预览必须是 7, 8, 9, 10, 1。旧实现末尾 .sort((a,b)=>a-b) 会输出 1, 7, 8, 9, 10，不命中。默认 rangeInput 为空 ⇒ 判别明确。",
+},
+{
+  "slug": "office/pdf-split",
+  // IT-D36：历史记录回填只恢复输入，不得触发 downloadResult()。
+  "inputs": {},
+  "clicks": [
+    "var s=String(__pdf_splitRender);var i=s.indexOf('history.mount');var tail=i>=0?s.slice(i):'';var hit=tail.indexOf('downloadResult')>=0;document.getElementById('rangePreview').textContent='HISTDL '+(hit?'1':'0');"
+  ],
+  "expect": [
+    "HISTDL 0"
+  ],
+  "ref": "IT-D36：注入一条历史记录 {rangeInput:'1,3'} 并触发 TBKit.history.mount 的回填回调 ⇒ downloadResult 调用次数必须为 0。旧实现在回填末尾直接调 downloadResult() ⇒ HISTDL 1。默认态不执行探针 ⇒ 判别明确。",
+},
+{
+  "slug": "office/pdf-split",
+  "inputs": {},
+  "clicks": [
+    "totalPages=3;document.getElementById('rangeInput').value='1.5';updateRangePreview();"
+  ],
+  "expect": [
+    "页码必须是正整数：1.5"
+  ],
+  "ref": "严格页码校验：小数不得被 parseInt 静默截成第 1 页。默认输入 1-3 合法，错误串只可能来自本条注入。"
+},
+{
+  "slug": "office/pdf-split",
+  "inputs": {},
+  "clicks": [
+    "totalPages=3;document.getElementById('rangeInput').value='1，3';updateRangePreview();"
+  ],
+  "expect": [
+    "1, 3"
+  ],
+  "ref": "全角逗号应作为分隔符接受，预览显示归一化后的 1, 3；旧实现只按半角逗号 split，会把 1，3 当作非法页码。"
+},
+{
+  "slug": "office/pdf-split",
+  "inputs": {},
+  "clicks": [
+    "totalPages=3;document.getElementById('rangeInput').value='1,,3';updateRangePreview();"
+  ],
+  "expect": [
+    "存在空页码段"
+  ],
+  "ref": "空页码段必须报错，不得静默跳过；默认合法输入不含该提示。"
+},
+{
+  "slug": "office/pdf-split",
+  "inputs": {},
+  "clicks": [
+    "extractedBytes=new Uint8Array([1]);document.getElementById('resultArea').style.display='block';document.getElementById('resultMsg').textContent='OLD';document.getElementById('rangeInput').value='2';updateRangePreview();document.getElementById('rangePreview').textContent='STALE '+document.getElementById('resultArea').style.display+' '+(extractedBytes===null)+' ['+document.getElementById('resultMsg').textContent+']';"
+  ],
+  "expect": [
+    "STALE none true []"
+  ],
+  "ref": "提取成功后改页码范围，旧结果必须失效：结果区隐藏、extractedBytes 置空、结果文案清空。默认无提取结果 ⇒ 该串不会命中。"
+},
+{
+  "slug": "office/pdf-rotate",
+  "inputs": {},
+  "clicks": [
+    "state.numPages=1;state.rotations=[90];state.pdfjsDoc=null;rotateOne(0,180);"
+  ],
+  "expect": [
+    "270°"
+  ],
+  "ref": "旋转角度累加取模：state.rotations[0]=90，rotateOne(0,180) ⇒ (90+180)%360=270，setAngle(0) 写入 #angle-0 徽标。默认态未上传 PDF 不生成缩略图 ⇒ 页面无任何 angle 徽标，「270°」只可能来自该次运算；renderThumbCanvas 无真实 pdfjsDoc，在自身 try 内失败，不影响徽标断言。"
+},
+// ---- office/flowchart：今天被改过两次却零用例（存储守卫 + PNG 导出失败分支）----
+// 像素级 PNG 断言为何不做：harness 的 SVG 由 mermaid 桩返回固定串（无排版/字体度量）、
+// canvas 由 makeEl 桩实现（toBlob 固定回调 null），既没有真实光栅化也没有像素缓冲，
+// 任何「导出图与预览图逐像素一致」的断言都只是断言桩常量。故只断言「失败分支存在且可见」，
+// 并由文件顶部的 flowchartStaticChecks() 断言 htmlLabels:false / try-catch / e.name 结构前提。
+{
+  "slug": "office/flowchart",
+  "inputs": {},
+  "storageFail": "quota",
+  "clicks": [
+    "saveCode();document.getElementById('errorBox').textContent='SAVE='+saveState.textContent;"
+  ],
+  "expect": [
+    "SAVE=未保存（本次计算不受影响）"
+  ],
+  "ref": "存储守卫：storageFail:'quota' 使 localStorage.setItem 抛 QuotaExceededError，saveCode() 进 catch 把 ok 置 false，saveState 必须是「未保存（本次计算不受影响）」而不是「已保存」。探针写成 'SAVE='+saveState.textContent，若回归成宣告已保存则前缀串不成立（'已保存' 不含于 '未保存' 且整串不等）。默认态 #saveState 为空（init 只 loadSaved+渲染，不调 saveCode），故该串只可能来自本次点击。"
+},
+{
+  "slug": "office/flowchart",
+  "inputs": {},
+  "clicks": [
+    "globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
+    "globalThis.URL.createObjectURL=function(){return 'blob:stub';};globalThis.URL.revokeObjectURL=function(){};",
+    "globalThis.canvasExportError=function(){return null;};",
+    "globalThis.Image=function(){var self=this;this.onload=null;this.onerror=null;Object.defineProperty(this,'src',{set:function(){setTimeout(function(){if(self.onload)self.onload();},0);}});};",
+    "window.ToolBox.showToast=function(m){document.getElementById('errorBox').textContent='TOAST:'+String(m);};",
+    "var __origCE=document.createElement;document.createElement=function(t){if(String(t)==='canvas'){return {width:0,height:0,getContext:function(){return {fillStyle:'#fff',fillRect:function(){},drawImage:function(){}};},toBlob:function(cb){cb(new Blob(['png'],{type:'image/png'}));}};}if(String(t)==='a'){return {href:'',download:'',click:function(){},remove:function(){}};}return __origCE(t);};",
+    "downloadPNG();"
+  ],
+  "expect": [
+    "TOAST:已导出 PNG"
+  ],
+  "ref": "PNG 成功路径能跑通（结构级）：XMLSerializer/Image/createObjectURL/canvasExportError 全部补齐，toBlob 回调一个真实 Blob ⇒ 走完 a.click()+remove() 收尾并提示「已导出 PNG」。不做像素断言（见本节首注释）。htmlLabels:false ⇒ mermaid 输出不含 foreignObject，由顶部静态断言守住。"
+},
+{
+  "slug": "office/flowchart",
+  "inputs": {},
+  "clicks": [
+    "globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
+    "globalThis.URL.createObjectURL=function(){return 'blob:stub';};globalThis.URL.revokeObjectURL=function(){};",
+    "globalThis.canvasExportError=function(){return null;};",
+    "globalThis.Image=function(){var self=this;this.onload=null;this.onerror=null;Object.defineProperty(this,'src',{set:function(){setTimeout(function(){if(self.onload)self.onload();},0);}});};",
+    "window.ToolBox.showToast=function(m){document.getElementById('errorBox').textContent='TOAST:'+String(m);};",
+    "downloadPNG();"
+  ],
+  "expect": [
+    "TOAST:导出失败：画布可能超出浏览器上限，请缩小画布后重试。"
+  ],
+  "ref": "PNG 失败分支 ①（toBlob 回调 null）：makeEl 的 canvas 桩固定 cb(null)，页面据此判定画布超限并弹可见 toast。默认态不调 downloadPNG、且无该文案 ⇒ 判别力来自本次点击。"
+},
+{
+  "slug": "office/flowchart",
+  "inputs": {},
+  "clicks": [
+    "globalThis.XMLSerializer=function(){return {serializeToString:function(){return '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"200\" height=\"100\"></svg>';}};};",
+    "globalThis.URL.createObjectURL=function(){return 'blob:stub';};globalThis.URL.revokeObjectURL=function(){};",
+    "globalThis.canvasExportError=function(){return null;};",
+    "globalThis.Image=function(){var self=this;this.onload=null;this.onerror=null;Object.defineProperty(this,'src',{set:function(){setTimeout(function(){if(self.onload)self.onload();},0);}});};",
+    "window.ToolBox.showToast=function(m){document.getElementById('errorBox').textContent='TOAST:'+String(m);};",
+    "var __origCE2=document.createElement;document.createElement=function(t){if(String(t)==='canvas'){return {width:0,height:0,getContext:function(){return {fillStyle:'#fff',fillRect:function(){},drawImage:function(){}};},toBlob:null};}return __origCE2(t);};",
+    "downloadPNG();"
+  ],
+  "expect": [
+    "TOAST:导出失败：TypeError"
+  ],
+  "ref": "PNG 失败分支 ②（注入 canvas.toBlob=null，即浏览器未实现/被安全策略禁用）：try 内抛 TypeError，catch 必须用 e.name || e.message 拼提示 ⇒ 文案恰为「导出失败：TypeError」。若回归成只用 e.message，则出现「canvas.toBlob is not a function」而不匹配本串。"
+},
+{
+  "slug": "office/mindmap",
+  "markmapStub": true,
+  "inputs": {},
+  "clicks": [
+    "window.confirm=function(){return true;};var ed=document.getElementById('editor');document.getElementById('btnSample').fire('click');var snapBase=ed.value;ed.value='EDITED_AFTER_SNAPSHOT';window.confirm=function(){return false;};document.getElementById('btnUndo').fire('click');var cancelled=(ed.value==='EDITED_AFTER_SNAPSHOT');window.confirm=function(){return true;};document.getElementById('btnUndo').fire('click');var restored=(ed.value===snapBase);var keptUndo=document.getElementById('btnUndo').style.display!=='none';document.getElementById('__tbProbe').textContent='MMRESTORE '+cancelled+'|'+restored+'|'+keptUndo;",
+  ],
+  "expect": ["MMRESTORE true|true|true"],
+  "ref": "卡片5：快照后再编辑，恢复前若有后续编辑必须先确认——confirm=false 时中止且内容不变（cancelled=true）；confirm=true 后恢复到快照内容（restored=true），且恢复前内容保留为新快照、撤销入口仍在（keptUndo=true）。旧实现无确认、恢复后清空快照 ⇒ cancelled=false、keptUndo=false，必失配。"
+},
+{
+  "slug": "office/mindmap",
+  "markmapStub": true,
+  "inputs": {},
+  "clicks": [
+    "var s=window.__mmTreeStats(['# 主题','## 分支一','- 子节点A','- 子节点B','## 分支二','- 子节点C'].join('\\n'));document.getElementById('mmRefTitle').textContent=s?('N:'+s.n+'|E:'+s.e+'|D:'+s.d):'NULL';"
+  ],
+  "expect": ["N:6|E:5|D:3"],
+  "ref": "结构验证：1 个 # + 2 个 ## + 3 个列表项 → 节点数 6、边数 5、层深 3；使用按标题和列表层级构树的测试桩。"
+}
+];
+// 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在
+// harness 内永不 settle，Node 事件循环一空就静默 exit 0（判别器报「无统计行」）。
+// 用 Promise.race 强制每个用例在有限时间内落地：超时计入 FAIL（不放宽判定），
+// 并让底层计时器在用例结束后被清理，避免正常路径被拖慢。
+const CASE_TIMEOUT = Number(process.env.TB_OFFICE_CASE_TIMEOUT || 5000);
+function runCaseWithTimeout(c) {
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error("CASE_TIMEOUT " + CASE_TIMEOUT + "ms")), CASE_TIMEOUT);
+  });
+  return Promise.race([runCase(c), timeout]).finally(() => clearTimeout(timer));
+}
+
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
+  for (const c of cases) {
+    // markmapStub：仅该条用例内提供「库存在」环境（反向验证不进入降级分支）。
+    // 必须在 runCase 之前挂到 globalThis（runCase 把它当 window），并在用例结束后删除，
+    // 否则会泄漏到后续用例（runCase 的 finally 只清理用例期间新增的键，清理不到预先存在的）。
+    const withMarkmap = !!c.markmapStub;
+    const prevMarkmap = globalThis.markmap;
+    const prevMO = globalThis.MutationObserver;
+    if (withMarkmap) {
+      globalThis.markmap = {
+        Transformer: function () {
+          this.transform = function (md) { return { root: { content: String(md || "") } }; };
+        },
+        Markmap: {
+          create: function (svg) {
+            if (svg) svg.innerHTML = '<div class="mm-stub">MARKMAP-STUB-OK</div>';
+            return { setData: function () {} };
+          },
+        },
+      };
+      globalThis.MutationObserver = function () { return { observe: function () {}, disconnect: function () {} }; };
+    }
+    try {
+      const r = await runCaseWithTimeout(c);
+      if (r.ok) { pass++; }
+      else {
+        fails.push(c.slug);
+        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
+        if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
+      }
+    } catch (e) {
+      fails.push(c.slug);
+      console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
+    } finally {
+      if (withMarkmap) {
+        // 必须还原而非一律 delete：MutationObserver 是运行环境预置全局（jsdom 提供），
+        // delete 会让后续 flowchart 用例整页初始化失败。
+        if (prevMarkmap === undefined) { try { delete globalThis.markmap; } catch (e) {} }
+        else { globalThis.markmap = prevMarkmap; }
+        if (prevMO === undefined) { try { delete globalThis.MutationObserver; } catch (e) {} }
+        else { globalThis.MutationObserver = prevMO; }
+      }
+    }
+  }
+
+  // 结构前提断言（PNG 导出前置 + 思维导图空草稿恢复）：与用例一起计入退出码，缺一即红。
+  const stat = flowchartStaticChecks().concat(mindmapStaticChecks()).concat(excelFormulaStaticChecks());
+  const staticFails = stat.filter((s) => !s.ok);
+  for (const s of staticFails) console.log("❌ [static] " + s.name);
+
+  console.log("==== office calc " + pass + "/" + cases.length + " ====");
+  if (staticFails.length) console.log("❌ static " + (stat.length - staticFails.length) + "/" + stat.length + " 未通过");
+  if (fails.length || staticFails.length) process.exit(1);
+}
+if (require.main === module) main();

@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=encode,industry=it,icon=🕵️,bg=#f3e5f5">
+<meta name="description" content="维吉尼亚密码可视化是一款免费的在线IT 开发工具，以可视化方阵展示维吉尼亚密码：行对应密钥字母、列对应明文字母，交叉点即密文字母。输入明文与关键词即可逐步演示多表替换加密过程，并给出密文">
+<meta name="keywords" content="维吉尼亚密码可视化,维吉尼亚密码可视化在线,在线维吉尼亚密码可视化,编码解码,IT开发,维吉尼亚密码,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/vigenere-visualizer.html">
+<meta property="og:title" content="维吉尼亚密码 - 免费在线开发工具">
+<meta property="og:description" content="维吉尼亚密码可视化是一款免费的在线IT 开发工具，以可视化方阵展示维吉尼亚密码：行对应密钥字母、列对应明文字母，交叉点即密文字母。输入明文与关键词即可逐步演示多表替换加密过程，并给出密文">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/vigenere-visualizer.html">
+<meta name="twitter:card" content="summary">
+
+<title>维吉尼亚密码 - 免费在线开发工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.mode-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.mode-tabs button{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:13px;flex:1;min-width:80px;}
+.mode-tabs button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.viz-table{font-family:'SF Mono','Courier New',monospace;font-size:12px;border-collapse:collapse;min-width:100%;}
+.viz-table th,.viz-table td{padding:4px 6px;border:1px solid var(--border);text-align:center;min-width:24px;}
+.viz-table .key-row{background:var(--th-bg);font-weight:600;}
+.viz-table .plain-row{color:var(--text-muted);}
+.viz-table .cipher-row{background:var(--result-bg);color:var(--primary);font-weight:600;}
+.viz-table .header-cell{background:var(--card-bg);font-weight:600;position:sticky;left:0;z-index:1;}
+.viz-table .highlight{background:var(--primary) !important;color:#fff !important;}
+.viz-table .highlight-col{background:rgba(102,126,234,0.15);}
+.viz-table .highlight-row{background:rgba(102,126,234,0.1);}
+.step-controls{display:flex;gap:8px;align-items:center;margin:12px 0;flex-wrap:wrap;}
+.step-controls button{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:13px;}
+.step-controls button.primary{background:var(--primary);color:#fff;border-color:var(--primary);}
+.step-controls button:disabled{opacity:0.5;cursor:not-allowed;}
+.step-info{padding:10px 14px;background:var(--result-bg);border-radius:8px;margin:10px 0;font-size:13px;line-height:1.8;}
+.step-info .step-num{display:inline-block;background:var(--primary);color:#fff;width:22px;height:22px;border-radius:50%;text-align:center;line-height:22px;font-size:12px;margin-right:8px;font-weight:600;}
+.step-info code{background:var(--card-bg);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:12px;color:var(--primary);}
+.vigenere-table-wrap{overflow-x:auto;max-height:400px;position:relative;}
+.history-item{padding:10px 12px;background:var(--result-bg);border-radius:6px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;transition:all 0.15s;border:1px solid var(--border);}
+.history-item:hover{border-color:var(--primary);}
+.history-item .info{flex:1;min-width:0;}
+.history-item .meta{font-size:11px;color:var(--text-muted);margin-bottom:4px;}
+.history-item .text{font-family:monospace;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-light);}
+.history-item .del-btn{font-size:12px;padding:4px 8px;border-radius:4px;border:none;background:transparent;color:var(--danger);cursor:pointer;}
+.principle-box{background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin-top:12px;}
+.principle-box h4{font-size:15px;margin-bottom:10px;color:var(--heading);}
+.principle-box p{font-size:13px;color:var(--text-light);line-height:1.8;margin-bottom:8px;}
+.principle-box code{background:var(--card-bg);padding:2px 6px;border-radius:4px;font-family:monospace;font-size:12px;color:var(--primary);}
+.formula-box{background:var(--card-bg);border-left:3px solid var(--primary);padding:12px 16px;margin:10px 0;border-radius:0 6px 6px 0;font-family:monospace;font-size:14px;}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="维吉尼亚密码 - 免费在线开发工具">
+    <meta name="twitter:description" content="维吉尼亚密码可视化是一款免费的在线IT 开发工具，以可视化方阵展示维吉尼亚密码：行对应密钥字母、列对应明文字母，交叉点即密文字母。输入明文与关键词即可逐步演示多表替换加密过程，并给出密文">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"维吉尼亚密码可视化","url":"https://chenguangwu.github.io/tools/it/vigenere-visualizer.html","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"维吉尼亚密码可视化是一款免费的在线IT 开发工具，以可视化方阵展示维吉尼亚密码：行对应密钥字母、列对应明文字母，交叉点即密文字母。输入明文与关键词即可逐步演示多表替换加密过程，并给出密文","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"维吉尼亚密码可视化","item":"https://chenguangwu.github.io/tools/it/vigenere-visualizer.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Vigenère Cipher Visualization">
+<meta name="desc-en" content="Visualize the Vigenere cipher on a tabula recta and encrypt text with a keyword">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/vigenere-visualizer.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/vigenere-visualizer.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/vigenere-visualizer.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/vigenere-visualizer.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script>
+(function(){try{var o=Storage.prototype.setItem;if(o&&!o.__tbSafe){var w=function(){try{if(window.__tbSyncWarned)return;window.__tbSyncWarned=true;if(window.ToolBox&&typeof window.ToolBox.showToast==='function')window.ToolBox.showToast('本次无法保存到本地存储，不影响本次计算','warning');}catch(_){}};var s=function(k,v){try{return o.call(this,k,v)}catch(e){var n=e&&e.name;if(n!=='QuotaExceededError'&&n!=='SecurityError'&&n!=='QUOTA_EXCEEDED_ERR'&&n!=='NS_ERROR_DOM_QUOTA_REACHED')throw e;try{window.__tbStorageWriteFailed=true}catch(_){}w();return undefined;}};s.__tbSafe=true;Storage.prototype.setItem=s;}}catch(e){}})();
+</script>
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "维吉尼亚如何被破？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "用卡西斯基试验或重合指数找密钥长度后逐位频分析。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "关键词越长越安全吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "在同一关键词下是的——重复周期越长，每个位置可用位移越多，频率分析越难奏效。但关键词必须随机且不与明文等长：若关键词长度等于明文且完全随机、只用一次，那就是真正不可破的一次性密码本；若关键词是有意义的词，无论多长都能被 Kasiski 或 Friedman 方法攻破。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">维吉尼亚密码可视化</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 维吉尼亚密码</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">维吉尼亚密码可视化</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🕵️ 维吉尼亚密码">🕵️ Vigenère Cipher Visualization</h2>
+    <div class="mode-tabs">
+      <div id="vigenere_visualizerPresets"></div><button class="active" data-mode="encrypt" onclick="setMode('encrypt')">加密</button><button class="btn" type="button" onclick="__vigenere_visualizerExport()">导出明细 CSV</button>
+      <button data-mode="decrypt" onclick="setMode('decrypt')">解密</button>
+    </div>
+
+    <label for="key">密钥</label>
+    <input type="text" id="key" value="LEMON" placeholder="字母密钥" oninput="onKeyChange()">
+
+    <label style="margin-top:12px;" id="inputLabel" for="input">明文</label>
+    <textarea id="input" placeholder="输入要加密的明文..." oninput="onInputChange()">ATTACKATDAWN</textarea>
+
+    <label style="margin-top:12px;" id="outputLabel" for="output">密文</label>
+    <textarea id="output" readonly style="min-height:80px;background:var(--result-bg);"></textarea> <div id="vigenere_visualizerTable"></div> <div id="vigenere_visualizerDiff"></div> <div id="vigenere_visualizerChart"></div> <div id="vigenere_visualizerHist"></div>
+
+    <div class="toolbar" style="margin-top:12px;">
+      <button type="button" class="btn primary" onclick="process()">加密/解密</button>
+      <button type="button" class="btn success" onclick="copyResult()">复制结果</button>
+      <button type="button" class="btn" onclick="swapText()">⇄ 交换</button>
+      <button type="button" class="btn" onclick="clearAll()">清空</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📊 加密过程分步演示</h2>
+    <div class="step-controls">
+      <button onclick="stepPrev()" id="prevBtn">◀ 上一步</button>
+      <button class="primary" onclick="stepNext()" id="nextBtn">下一步 ▶</button>
+      <button onclick="autoPlay()" id="playBtn">▶ 自动播放</button>
+      <button onclick="resetStep()">重置</button>
+      <span style="margin-left:auto;font-size:13px;color:var(--text-muted);">步骤: <span id="stepNum">0</span> / <span id="stepTotal">0</span></span>
+    </div>
+    <div class="step-info" id="stepInfo">点击"下一步"开始分步演示</div>
+    <div class="result-box" style="overflow-x:auto;padding:0;">
+      <table class="viz-table" id="vizTable"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📖 维吉尼亚方阵</h2>
+    <p style="font-size:13px;color:var(--text-light);margin-bottom:10px;" data-zh="行 = 密钥字母，列 = 明文字母，交叉点 = 密文字母">Encrypt and decrypt with the Vigenère cipher and see the key stream step by step, in your browser.</p>
+    <div class="vigenere-table-wrap">
+      <table class="viz-table" id="vigenereTable"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📚 算法原理</h2>
+    <div class="principle-box">
+      <h4>什么是维吉尼亚密码？</h4>
+      <p>维吉尼亚密码（Vigenère cipher）是一种多表替换密码，由法国密码学家布莱斯·德·维吉尼亚于16世纪完善。它使用一个关键词作为密钥，对明文的每个字母使用不同的凯撒密码进行加密。</p>
+      
+      <h4 style="margin-top:16px;">加密公式</h4>
+      <div class="formula-box">C<sub>i</sub> = (P<sub>i</sub> + K<sub>i</sub>) mod 26</div>
+      <p>其中 <code>C</code> 是密文，<code>P</code> 是明文，<code>K</code> 是密钥（循环重复）。</p>
+      
+      <h4 style="margin-top:16px;">解密公式</h4>
+      <div class="formula-box">P<sub>i</sub> = (C<sub>i</sub> - K<sub>i</sub> + 26) mod 26</div>
+      
+      <h4 style="margin-top:16px;">工作原理</h4>
+      <p>1. <strong>选择密钥</strong>：例如密钥为 "LEMON"<br>
+         2. <strong>重复密钥</strong>：将密钥重复直到与明文长度相同<br>
+         3. <strong>逐字符加密</strong>：每个明文字母与对应密钥字母在维吉尼亚方阵中查找交叉点<br>
+         4. <strong>得到密文</strong>：所有交叉点字母连接起来就是密文</p>
+      
+      <h4 style="margin-top:16px;">历史意义</h4>
+      <p>维吉尼亚密码曾被认为是"不可破译的"（法语：le chiffre indéchiffrable），直到19世纪被弗里德里希·卡西斯基和查尔斯·巴贝奇分别破解。它是古典密码学的巅峰之作。</p>
+      
+      <h4 style="margin-top:16px;">安全弱点</h4>
+      <p>• 密钥重复使用导致周期性<br>
+         • 卡西斯基试验和重合指数法可确定密钥长度<br>
+         • 确定密钥长度后，每一列都是一个凯撒密码，可通过频率分析破解</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 历史记录</h2>
+    <div id="historyList" style="max-height:300px;overflow-y:auto;"></div>
+    <div class="toolbar" style="margin-top:12px;">
+      <button type="button" class="btn danger" onclick="clearHistory()">清空历史</button>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：维吉尼亚密码</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>用关键词循环位移的多表代替密码，比凯撒更难破。</li>
+<li>讲清多表替换的原理：可视化展示关键词如何循环位移，理解它为何能抵抗简单的频率分析。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">加密 &quot;ATTACK&quot; key=KEY</div><div class="dd-ex-body">A+K=K、T+E=X、T+Y=R、A+K=K、C+E=G、K+Y=I → 输出 `KXRKGI`；密钥 KEY 按 K/E/Y/K/E/Y 循环。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>维吉尼亚如何被破？</dt><dd>用卡西斯基试验或重合指数找密钥长度后逐位频分析。</dd>
+<dt>关键词越长越安全吗？</dt><dd>在同一关键词下是的——重复周期越长，每个位置可用位移越多，频率分析越难奏效。但关键词必须随机且不与明文等长：若关键词长度等于明文且完全随机、只用一次，那就是真正不可破的一次性密码本；若关键词是有意义的词，无论多长都能被 Kasiski 或 Friedman 方法攻破。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="加密公式">Encryption</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="C_i = (P_i + K_i) mod 26">C_i = (P_i + K_i) mod 26</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Vigenere (1586)">Vigenere (1586)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="解密公式">Decryption</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="P_i = (C_i - K_i + 26) mod 26">P_i = (C_i - K_i + 26) mod 26</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Vigenere (1586)">Vigenere (1586)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="密钥周期">Key period</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="密钥循环使用，周期长度等于密钥长度">key repeats with period equal to its length</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Vigenere (1586)">Vigenere (1586)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+<script>
+let currentMode = 'encrypt';
+let currentStep = 0;
+let totalSteps = 0;
+let steps = [];
+let autoPlaying = false;
+let autoPlayTimer = null;
+const HISTORY_KEY = 'vigenere_history';
+const MAX_HISTORY = 20;
+
+function setMode(mode){
+  mode = mode || currentMode || 'encrypt';  // IT-N151: 无参（历史回填）不得置 undefined
+  currentMode = mode;
+  document.querySelectorAll('.mode-tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  document.getElementById('inputLabel').textContent = mode === 'encrypt' ? ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Plaintext":"明文") : ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Ciphertext":"密文");
+  document.getElementById('outputLabel').textContent = mode === 'encrypt' ? ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Ciphertext":"密文") : ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Plaintext":"明文");
+  process();
+}
+
+function onKeyChange(){
+  process();
+}
+
+function onInputChange(){
+  process();
+}
+
+function vigenere(text, key, encrypt){
+  key = (key || 'A').toUpperCase().replace(/[^A-Z]/g, '');
+  if(!key) key = 'A';
+  let ki = 0, out = '', stepData = [];
+  let plainArr = [], keyArr = [], cipherArr = [];
+  
+  for(const ch of text){
+    if(ch >= 'A' && ch <= 'Z'){
+      const k = key.charCodeAt(ki % key.length) - 65;
+      const p = ch.charCodeAt(0) - 65;
+      const c = encrypt ? (p + k) % 26 : (p - k + 26) % 26;
+      const result = String.fromCharCode(c + 65);
+      out += result;
+      stepData.push({
+        index: ki,
+        plain: ch,
+        key: key[ki % key.length],
+        cipher: result,
+        keyIdx: k,
+        plainIdx: p,
+        cipherIdx: c,
+        // IT-N164: 显式记录「输入/输出」角色，解密时 plain/cipher 字段含义反转，分步面板不得再直接使用
+        inLetter: ch, inIdx: p, outLetter: result, outIdx: c
+      });
+      plainArr.push(ch);
+      keyArr.push(key[ki % key.length]);
+      cipherArr.push(result);
+      ki++;
+    } else if(ch >= 'a' && ch <= 'z'){
+      const k = key.charCodeAt(ki % key.length) - 65;
+      const p = ch.charCodeAt(0) - 97;
+      const c = encrypt ? (p + k) % 26 : (p - k + 26) % 26;
+      const result = String.fromCharCode(c + 97);
+      out += result;
+      stepData.push({
+        index: ki,
+        plain: ch.toUpperCase(),
+        key: key[ki % key.length],
+        cipher: result.toUpperCase(),
+        keyIdx: k,
+        plainIdx: p,
+        cipherIdx: c,
+        // IT-N164: 小写输入同样记录输入/输出角色，展示统一用大写形式
+        inLetter: ch.toUpperCase(), inIdx: p, outLetter: result.toUpperCase(), outIdx: c
+      });
+      plainArr.push(ch.toUpperCase());
+      keyArr.push(key[ki % key.length]);
+      cipherArr.push(result.toUpperCase());
+      ki++;
+    } else {
+      out += ch;
+      plainArr.push(ch);
+      keyArr.push(' ');
+      cipherArr.push(ch);
+    }
+  }
+  
+  return {result: out, steps: stepData, plainArr, keyArr, cipherArr};
+}
+
+function process(){
+  const text = document.getElementById('input').value;
+  const key = document.getElementById('key').value;
+  const encrypt = currentMode === 'encrypt';
+
+  // IT-N166: vigenere() 会把空密钥（以及清洗后无字母的密钥）回退成 'A'，位移 0 等价于不加密，
+  // 旧实现仍把明文原样写进结果区与历史，用户会误以为加密成功。这里统一拒绝，并清掉上一轮残留结果。
+  const cleanKey = String(key || '').toUpperCase().replace(/[^A-Z]/g, '');
+  if(!cleanKey){
+    const __msg = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))
+      ? 'Please enter a key containing letters before calculating (an empty key means no shift).'
+      : '请输入含字母的密钥后再计算（空密钥相当于不加密）。');
+    steps = [];
+    totalSteps = 0;
+    document.getElementById('output').value = '';
+    document.getElementById('stepTotal').textContent = 0;
+    resetStep();
+    document.getElementById('stepInfo').innerHTML = '<span style="color:var(--danger)">⚠ ' + __msg + '</span>';
+    document.getElementById('vizTable').innerHTML = '';
+    if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__msg, 'error');
+    return;
+  }
+
+  const {result, steps: s, plainArr, keyArr, cipherArr} = vigenere(text, key, encrypt);
+  steps = s;
+  totalSteps = steps.length;
+  
+  document.getElementById('output').value = result;
+  document.getElementById('stepTotal').textContent = totalSteps;
+  
+  renderVizTable(plainArr, keyArr, cipherArr, -1);
+  resetStep();
+  
+  if(text && result){
+    __vigenere_visualizerScheduleHistory(text, result, key, currentMode);
+  }
+}
+
+function renderVizTable(plainArr, keyArr, cipherArr, highlightIdx){
+  let html = '<tr><td class="header-cell">明文</td>';
+  for(let i = 0; i < plainArr.length; i++){
+    const cls = i === highlightIdx ? 'plain-row highlight' : 'plain-row';
+    html += `<td class="${cls}">${plainArr[i] || ' '}</td>`;
+  }
+  html += '</tr><tr><td class="header-cell">密钥</td>';
+  for(let i = 0; i < keyArr.length; i++){
+    const cls = i === highlightIdx ? 'key-row highlight' : 'key-row';
+    html += `<td class="${cls}">${keyArr[i] || ' '}</td>`;
+  }
+  html += '</tr><tr><td class="header-cell">密文</td>';
+  for(let i = 0; i < cipherArr.length; i++){
+    const cls = i === highlightIdx ? 'cipher-row highlight' : 'cipher-row';
+    html += `<td class="${cls}">${cipherArr[i] || ' '}</td>`;
+  }
+  html += '</tr>';
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('vizTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('vizTable').innerHTML=__h0;
+}
+
+function stepNext(){
+  if(currentStep >= totalSteps) return;
+  currentStep++;
+  updateStepDisplay();
+}
+
+function stepPrev(){
+  if(currentStep <= 0) return;
+  currentStep--;
+  updateStepDisplay();
+}
+
+function updateStepDisplay(){
+  document.getElementById('stepNum').textContent = currentStep;
+  const __en = (typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+  const text = document.getElementById('input').value;
+  const key = document.getElementById('key').value;
+  const encrypt = currentMode === 'encrypt';
+  const {plainArr, keyArr, cipherArr} = vigenere(text, key, encrypt);
+  
+  let highlightIdx = -1;
+  if(currentStep > 0){
+    const step = steps[currentStep - 1];
+    highlightIdx = findHighlightIndex(plainArr, step.index);
+    
+    const info = document.getElementById('stepInfo');
+    const opName = __en ? (encrypt ? 'Encrypt' : 'Decrypt') : (encrypt ? '加密' : '解密');
+    const inLabel = __en ? (encrypt ? 'Plaintext letter' : 'Ciphertext letter') : (encrypt ? '明文字母' : '密文字母');
+    const keyLabel = __en ? 'Key letter' : '密钥字母';
+    const outLabel = __en ? 'Result' : '结果';
+    const posWord = __en ? 'index' : '位置';
+    // IT-N164: 统一用 in/out 角色字段，公式左右恒等；旧版解密把密文标成明文，且 (c-k+26)=p 左右不等
+    const formula = encrypt
+      ? `(${step.inIdx} + ${step.keyIdx}) mod 26 = ${step.outIdx}`
+      : `(${step.inIdx} - ${step.keyIdx} + 26) mod 26 = ${step.outIdx}`;
+    const head = __en
+      ? `${opName} step ${currentStep}:<br>`
+      : `${opName}第 ${currentStep} 个字符：<br>`;
+    const __h1=`
+      <span class="step-num">${currentStep}</span>
+      ${head}
+      ${inLabel}: <code>${step.inLetter}</code> (${posWord} ${step.inIdx})，
+      ${keyLabel}: <code>${step.key}</code> (${posWord} ${step.keyIdx})<br>
+      ${formula} → ${outLabel}: <code>${step.outLetter}</code> (${posWord} ${step.outIdx})
+    `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){info.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}info.innerHTML=__h1;
+  } else {
+    document.getElementById('stepInfo').textContent = __en ? 'Click "Next" to start the step-by-step demo' : '点击"下一步"开始分步演示';
+  }
+  
+  renderVizTable(plainArr, keyArr, cipherArr, highlightIdx);
+  highlightVigenereTable(currentStep > 0 ? steps[currentStep - 1] : null);
+  
+  document.getElementById('prevBtn').disabled = currentStep <= 0;
+  document.getElementById('nextBtn').disabled = currentStep >= totalSteps;
+}
+
+function findHighlightIndex(plainArr, stepIdx){
+  let alphaCount = 0;
+  for(let i = 0; i < plainArr.length; i++){
+    if(/[A-Za-z]/.test(plainArr[i])){
+      if(alphaCount === stepIdx) return i;
+      alphaCount++;
+    }
+  }
+  return -1;
+}
+
+function resetStep(){
+  currentStep = 0;
+  stopAutoPlay();
+  updateStepDisplay();
+}
+
+function autoPlay(){
+  if(autoPlaying){
+    stopAutoPlay();
+    return;
+  }
+  if(currentStep >= totalSteps) currentStep = 0;
+  autoPlaying = true;
+  document.getElementById('playBtn').textContent = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"⏸ Paused":"⏸ 暂停");
+  autoPlayTimer = setInterval(() => {
+    if(currentStep >= totalSteps){
+      stopAutoPlay();
+      return;
+    }
+    stepNext();
+  }, 800);
+}
+
+function stopAutoPlay(){
+  autoPlaying = false;
+  if(autoPlayTimer){
+    clearInterval(autoPlayTimer);
+    autoPlayTimer = null;
+  }
+  document.getElementById('playBtn').textContent = '▶ 自动播放';
+}
+
+function renderVigenereTable(){
+  let html = '<thead><tr><th></th>';
+  for(let i = 0; i < 26; i++){
+    html += `<th id="col-${i}">${String.fromCharCode(65+i)}</th>`;
+  }
+  html += '</tr></thead><tbody>';
+  for(let i = 0; i < 26; i++){
+    html += `<tr id="row-${i}"><th>${String.fromCharCode(65+i)}</th>`;
+    for(let j = 0; j < 26; j++){
+      html += `<td id="cell-${i}-${j}">${String.fromCharCode((i+j)%26+65)}</td>`;
+    }
+    html += '</tr>';
+  }
+  html += '</tbody>';
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('vigenereTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('vigenereTable').innerHTML=__h2;
+}
+
+function highlightVigenereTable(step){
+  for(let i = 0; i < 26; i++){
+    const row = document.getElementById(`row-${i}`);
+    const col = document.getElementById(`col-${i}`);
+    if(row) row.classList.remove('highlight-row');
+    if(col) col.classList.remove('highlight-col');
+    for(let j = 0; j < 26; j++){
+      const cell = document.getElementById(`cell-${i}-${j}`);
+      if(cell) cell.classList.remove('highlight');
+    }
+  }
+  
+  if(step){
+    // IT-N165: 方阵行=密钥字母、列=明文字母。解密时明文下标在 step.cipherIdx，密钥下标在 keyIdx；
+    // 旧版解密取 rowIdx=cipherIdx、colIdx=keyIdx，行列对调，与页面说明及列头字母矛盾。
+    const rowIdx = step.keyIdx;
+    const colIdx = currentMode === 'encrypt' ? step.plainIdx : step.cipherIdx;
+    
+    const row = document.getElementById(`row-${rowIdx}`);
+    const col = document.getElementById(`col-${colIdx}`);
+    if(row) row.classList.add('highlight-row');
+    if(col) col.classList.add('highlight-col');
+    
+    const cell = document.getElementById(`cell-${rowIdx}-${colIdx}`);
+    if(cell) cell.classList.add('highlight');
+    
+    const tableWrap = document.querySelector('.vigenere-table-wrap');
+    if(cell && tableWrap){
+      const cellRect = cell.getBoundingClientRect();
+      const wrapRect = tableWrap.getBoundingClientRect();
+      if(cellRect.right > wrapRect.right || cellRect.left < wrapRect.left){
+        cell.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'center'});
+      }
+    }
+  }
+}
+
+function copyResult(){
+  const text = document.getElementById('output').value;
+  if(!text){ showToast(i18nText('toast.copy_target_missing')); return; }
+  navigator.clipboard.writeText(text).then(() => showToast(i18nText('tool.copy_ok')));
+}
+
+function swapText(){
+  const input = document.getElementById('input');
+  const output = document.getElementById('output');
+  const temp = input.value;
+  input.value = output.value;
+  output.value = temp;
+  setMode(currentMode === 'encrypt' ? 'decrypt' : 'encrypt');
+}
+
+function clearAll(){
+  __vigenereCancelHistoryTimer();
+  document.getElementById('input').value = '';
+  document.getElementById('output').value = '';
+  steps = [];
+  totalSteps = 0;
+  resetStep();
+  const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('vizTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('vizTable').innerHTML=__h3;
+}
+
+function escapeHtml(text){
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// IT-N150: 500ms 防抖
+var __vigenereHistoryTimer = null;
+// 本地历史容量上限：明文/密文 2000 字符、密钥 200 字符；超出部分截断并标记 full=false，
+// 恢复时明确提示记录不完整，不再把截断数据当作完整结果静默回填。
+const HISTORY_TEXT_CAP = 2000;
+const HISTORY_KEY_CAP = 200;
+function __vigenereCancelHistoryTimer(){
+  if(__vigenereHistoryTimer){ clearTimeout(__vigenereHistoryTimer); __vigenereHistoryTimer=null; }
+}
+function __vigenere_visualizerScheduleHistory(input, output, key, mode){
+  __vigenereCancelHistoryTimer();
+  __vigenereHistoryTimer = setTimeout(function(){ __vigenereHistoryTimer=null; saveHistory(input, output, key, mode); }, 500);
+}
+function saveHistory(input, output, key, mode){
+  if(!input || !output) return;
+  let history = getHistory();
+  var full = input.length <= HISTORY_TEXT_CAP && output.length <= HISTORY_TEXT_CAP && key.length <= HISTORY_KEY_CAP;
+  const item = {
+    input: input.substring(0, HISTORY_TEXT_CAP),
+    output: output.substring(0, HISTORY_TEXT_CAP),
+    key: key.substring(0, HISTORY_KEY_CAP),
+    mode,
+    full: full,
+    time: Date.now()
+  };
+  var dup = history.findIndex(function(h){ return h.input === item.input && h.key === key && h.mode === mode; });
+  if(dup === 0) return;
+  if(dup > 0) history.splice(dup, 1);
+  history.unshift(item);
+  if(history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
+  try{
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  }catch(e){
+    // 本地配额不足：该条历史未能持久化，明确提示而非静默丢弃。
+    var __qMsg = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))
+      ? 'Local storage is full; this history entry was not saved.'
+      : '本地存储空间不足，该条历史未保存。');
+    if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__qMsg, 'warning');
+    return;
+  }
+  renderHistory();
+}
+
+function getHistory(){
+  try{
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  }catch(e){
+    return [];
+  }
+}
+
+function renderHistory(){
+  const history = getHistory();
+  const list = document.getElementById('historyList');
+  if(history.length === 0){
+    const __h4='<p style="color:var(--text-muted);text-align:center;padding:20px;font-size:13px;">暂无历史记录</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h4;
+    return;
+  }
+  const __h5=history.map((item, idx) => {
+    const modeText = item.mode === 'encrypt' ? '加密' : '解密';
+    const time = new Date(item.time).toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
+    const incomplete = item.full === false ? ' · 记录不完整' : '';
+    return `
+      <div class="history-item" onclick="loadHistory(${idx})">
+        <div class="info">
+          <div class="meta">密钥: ${escapeHtml(item.key)} · ${modeText} · ${time}${incomplete}</div>
+          <div class="text">${escapeHtml(item.input.substring(0, 50))}</div>
+        </div>
+        <button type="button" class="del-btn" onclick="event.stopPropagation();deleteHistory(${idx})">删除</button>
+      </div>
+    `;
+  }).join('');if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h5;
+}
+
+function loadHistory(idx){
+  const history = getHistory();
+  if(history[idx]){
+    const item = history[idx];
+    // 截断记录（或缺少 full 标记、长度触及旧截断阈值的旧记录）仅供预览，
+    // 不回填输入/密钥、不触发重算，避免把截断后的明文/密钥当作完整结果。
+    const incomplete = item.full === false || (item.full === undefined && (item.input.length >= 200 || item.key.length >= 50));
+    if(incomplete){
+      var __pMsg = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))
+        ? 'This history entry is truncated and is preview only; it cannot be restored for recomputation.'
+        : '该历史记录不完整，仅供预览，不能恢复后重新计算。');
+      if(typeof ToolBox!=='undefined' && ToolBox.showToast) ToolBox.showToast(__pMsg, 'warning');
+      return;
+    }
+    document.getElementById('input').value = item.input;
+    document.getElementById('key').value = item.key;
+    setMode(item.mode);
+  }
+}
+
+function deleteHistory(idx){
+  let history = getHistory();
+  history.splice(idx, 1);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  renderHistory();
+}
+
+function clearHistory(){
+  if(!confirm('确定清空所有历史记录吗？')) return;
+  __vigenereCancelHistoryTimer();
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistory();
+}
+
+function showToast(msg){
+  if(window.ToolBox && ToolBox.toast){
+    ToolBox.toast(msg);
+  } else {
+    alert(msg);
+  }
+}
+
+renderVigenereTable();
+renderHistory();
+process();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __vigenere_visualizer_last=0,__vigenere_visualizer_skip=false;
+function __vigenere_visualizerSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        // 隐私：WiFi 口令/密钥与明文密文只保留长度，不写入本地历史。
+        var __tbPrivate={'key':'密钥长度','input':'明文/密文长度'};
+        if(__tbPrivate[e.id]){ if(e.value) out[__tbPrivate[e.id]]=(e.value||'').length+' 字符（未存原文）'; continue; }
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __vigenere_visualizerResText(){
+    var r=document.getElementById('output');
+    if(!r) return '';
+    var isField=r.tagName==='INPUT'||r.tagName==='TEXTAREA'||r.tagName==='SELECT';
+    var t=((isField?r.value:r.textContent)||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __vigenere_visualizerScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __vigenere_visualizerTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __vigenere_visualizerRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__vigenere_visualizerTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#vigenere_visualizerTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#vigenere_visualizerDiff');
+        TBKit.history.mount('#vigenere_visualizerHist',function(rec){
+            __vigenere_visualizer_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore'||k==='__mode') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                setMode(rec.__mode || 'encrypt');
+            }catch(e2){}
+            __vigenere_visualizer_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__vigenere_visualizerTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#vigenere_visualizerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __vigenere_visualizerExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__vigenere_visualizer_skip) return;
+    var snap=__vigenere_visualizerSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__vigenere_visualizerResText();
+    if(!res) return;
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__vigenere_visualizer_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __vigenere_visualizer_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__vigenere_visualizerScore(res);
+    rec.__mode=currentMode;
+    TBKit.history.record(rec);
+    __vigenere_visualizerRender(keys,rk,en);
+}
+function __vigenere_visualizerExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#vigenere_visualizerTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__vigenere_visualizerSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+            __vigenere_visualizerRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#vigenere_visualizerTable','vigenere-visualizer.csv'); } catch(e){}
+}
+function __vigenere_visualizerPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#vigenere_visualizerPresets',[{label:'默认参数',labelEn:'Default',values:{'key':'LEMON'}},
+  {"label":"经典 LEMON 演示","labelEn":"Classic LEMON demo","values":{"key":"LEMON","input":"ATTACKATDAWN"}},
+  {"label":"短句流式加密","labelEn":"Short sentence encryption","values":{"key":"CHINA","input":"PANDABEAR"}},
+  {"label":"长文本逐字符推演","labelEn":"Long text step-by-step","values":{"key":"TOOLBOX","input":"THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG"}}],function(){ process(); });
+}
+var __vigenere_visualizer_f0=(typeof setMode==='function')?setMode:null;
+if(__vigenere_visualizer_f0){
+    setMode=function(){ var __r=__vigenere_visualizer_f0.apply(null,arguments); try{ __vigenere_visualizerExtras(); }catch(e){} return __r; };
+}
+var __vigenere_visualizer_m0=(typeof process==='function')?process:null;
+if(__vigenere_visualizer_m0){
+    process=function(){ var __r=__vigenere_visualizer_m0.apply(null,arguments); var __x=function(){ try{ __vigenere_visualizerExtras(); }catch(e){} }; if(__r&&typeof __r.then==='function'){ __r.then(__x,__x); } else { __x(); } return __r; };
+}
+function __vigenere_visualizerBoot(){ try{ __vigenere_visualizerPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __vigenere_visualizerBoot();
+else document.addEventListener('DOMContentLoaded', __vigenere_visualizerBoot);
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="css-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🧹</span>
+      <span class="rt-info"><span class="rt-name">CSS 压缩/格式化/美化工具</span><span class="rt-desc">在线 CSS 压缩与美化工具，去除注释空白压缩体积或重新格式化缩进，保留语义便于维护，适合前端构建与…</span></span>
+    </a>
+    <a href="css-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">CSS 格式化</span><span class="rt-desc">CSS 样式表格式化：规范化选择器缩进、对齐属性、支持 @media/@supports/@keyf…</span></span>
+    </a>
+    <a href="cron.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Cron 表达式生成器</span><span class="rt-desc">可视化生成/解析 5 段 Unix cron，默认按 Vixie cron 校验；</span></span>
+    </a>
+    <a href="graphql-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">GraphQL 格式化</span><span class="rt-desc">GraphQL 查询语言格式化：美化/压缩，支持 Query/Mutation/Subscripti…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「维吉尼亚密码可视化」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="以可视化方阵展示维吉尼亚密码：行对应密钥字母、列对应明文字母，交叉点即密文字母。输入明文与关键词即可逐步演示多表替换加密过程，并给出密文">以可视化方阵展示维吉尼亚密码：行对应密钥字母、列对应明文字母，交叉点即密文字母。输入明文与关键词即可逐步演示多表替换加密过程，并给出密文</p>
+    
+      </div>
+</div>
+<!-- /SEO 介绍区块 -->
+</body>
+</html>

@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=dev,industry=it,icon=💻,bg=#e3f2fd">
+<meta name="description" content="在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点，帮助理解代码结构，支持折叠与定位，纯前端">
+<meta name="keywords" content="AST查看器,抽象语法树,AST解析,JavaScript AST,acorn,代码分析,AST树,开发工具,在线工具">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/ast-viewer.html">
+<title>AST 抽象语法树查看器 - JavaScript 源码为抽象语法树</title>
+<meta property="og:title" content="AST 抽象语法树查看器 - JavaScript 源码为抽象语法树">
+<meta property="og:description" content="在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点，帮助理解代码结构，支持折叠与定位，纯前端">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/ast-viewer.html">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<script src="/vendor/acorn/8.19.0/acorn.min.js" integrity="sha384-k86/6qSZBWP6lSNk7q01t+wW1dZOeVvgo5ChYaieq4IwoYxOR7aCwlR+toVQBza9" crossorigin="anonymous"></script>
+<style>
+  /* 解析选项区 */
+  .ast-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px;}
+  .ast-options .opt-item label{margin-bottom:4px;}
+  .ast-options select{padding:9px 12px;font-size:13px;}
+  .ast-checkbox-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-bottom:12px;}
+  .ast-checkbox-row label{display:flex;align-items:center;gap:6px;cursor:pointer;font-weight:500;margin:0;font-size:13px;color:var(--text-secondary);}
+  .ast-checkbox-row input[type="checkbox"]{width:auto;accent-color:var(--primary);}
+
+  /* 视图切换标签 */
+  .view-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  .view-tab{padding:8px 18px;border-radius:10px;border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);cursor:pointer;font-size:13px;font-weight:500;transition:all 0.2s;}
+  .view-tab:hover{color:var(--primary);border-color:var(--primary);}
+  .view-tab.active{color:#fff;background:var(--gradient-primary);border-color:transparent;}
+  .view-pane{display:none;}
+  .view-pane.active{display:block;}
+
+  /* AST 树形视图 */
+  .ast-tree{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:12.5px;line-height:1.7;max-height:560px;overflow:auto;}
+  .ast-tree-empty{text-align:center;color:var(--text-muted);padding:40px 20px;font-size:14px;font-family:inherit;}
+  .ast-node{position:relative;}
+  .ast-children{margin-left:20px;border-left:1px dashed var(--border);padding-left:10px;margin-top:2px;}
+  .ast-node.collapsed > .ast-children{display:none;}
+  .ast-node-header{display:flex;align-items:center;flex-wrap:wrap;gap:6px;cursor:pointer;padding:3px 6px;border-radius:6px;transition:background 0.15s;}
+  .ast-node-header:hover{background:var(--bg-hover);}
+  .ast-node.selected > .ast-node-header{background:var(--bg-active);box-shadow:inset 2px 0 0 var(--primary);}
+  .ast-toggle{display:inline-block;width:14px;text-align:center;color:var(--text-muted);user-select:none;flex-shrink:0;font-size:10px;}
+  .ast-node.leaf > .ast-node-header .ast-toggle{visibility:hidden;}
+  .ast-type-tag{display:inline-block;padding:2px 8px;border-radius:6px;font-weight:600;font-size:11.5px;letter-spacing:0.2px;white-space:nowrap;}
+  .ast-decl{color:var(--info);background:rgba(59,130,246,0.12);}
+  .ast-expr{color:var(--success);background:rgba(16,185,129,0.12);}
+  .ast-stmt{color:#92400E;background:rgba(245,158,11,0.12);}
+  .ast-lit{color:#7C3AED;background:rgba(124,58,237,0.12);}
+  .ast-other{color:var(--text-muted);background:rgba(107,114,128,0.12);}
+  [data-theme="dark"] .ast-decl{color:#60A5FA;background:rgba(59,130,246,0.18);}
+  [data-theme="dark"] .ast-expr{color:#34D399;background:rgba(16,185,129,0.18);}
+  [data-theme="dark"] .ast-stmt{color:#FBBF24;background:rgba(245,158,11,0.18);}
+  [data-theme="dark"] .ast-lit{color:#A78BFA;background:rgba(124,58,237,0.18);}
+  [data-theme="dark"] .ast-other{color:var(--text-muted);background:rgba(156,163,175,0.18);}
+  .ast-attr{font-size:12px;color:var(--text-secondary);}
+  .ast-attr-key{color:var(--text-muted);}
+  .ast-attr-val{color:var(--text);font-weight:500;}
+  .ast-attr-val.str{color:var(--success);}
+  .ast-attr-val.bool{color:#7C3AED;}
+  .ast-attr-val.num{color:var(--warning);}
+  [data-theme="dark"] .ast-attr-val.str{color:#34D399;}
+  [data-theme="dark"] .ast-attr-val.bool{color:#A78BFA;}
+  [data-theme="dark"] .ast-attr-val.num{color:#FBBF24;}
+  .ast-pos{font-size:11px;color:var(--text-muted);background:var(--card-bg);padding:1px 6px;border-radius:5px;border:1px solid var(--border);}
+  .ast-key{display:inline-block;color:var(--text-muted);font-size:11.5px;margin-right:4px;}
+  .ast-key::before{content:'';}
+  .ast-empty{color:var(--text-muted);font-style:italic;font-size:11.5px;}
+
+  /* JSON 视图 */
+  .ast-json{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:12px;line-height:1.6;max-height:560px;overflow:auto;white-space:pre;}
+  .ast-json .jk{color:#1D4ED8;}
+  .ast-json .js{color:var(--success);}
+  .ast-json .jn{color:var(--warning);}
+  .ast-json .jb{color:#7C3AED;}
+  .ast-json .jnull{color:var(--text-muted);font-style:italic;}
+  [data-theme="dark"] .ast-json .jk{color:#60A5FA;}
+  [data-theme="dark"] .ast-json .js{color:#34D399;}
+  [data-theme="dark"] .ast-json .jn{color:#FBBF24;}
+  [data-theme="dark"] .ast-json .jb{color:#A78BFA;}
+
+  /* 统计区 */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:16px;}
+  .stat-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+  .stat-card .val{font-size:22px;font-weight:700;color:var(--primary);}
+  .stat-card .lbl{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .type-count-list{display:flex;flex-direction:column;gap:6px;}
+  .type-count-row{display:flex;align-items:center;gap:10px;font-size:12.5px;}
+  .type-count-row .tc-name{width:200px;flex-shrink:0;color:var(--text-secondary);font-family:'SF Mono','Courier New',monospace;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .type-count-row .tc-bar{flex:1;height:18px;background:var(--border);border-radius:5px;overflow:hidden;}
+  .type-count-row .tc-fill{height:100%;border-radius:5px;background:var(--gradient-primary);transition:width 0.4s ease;}
+  .type-count-row .tc-num{width:36px;text-align:right;font-weight:600;color:var(--text);flex-shrink:0;}
+
+  /* 错误提示 */
+  .ast-comments{border-top:1px solid var(--border);margin-top:12px;padding-top:2px;}
+  .ast-comment{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;padding:6px 0;font-size:12px;line-height:1.7;border-bottom:1px dashed var(--border);}
+  .ast-comment-type{flex:0 0 auto;color:var(--info);font-weight:600;}
+  .ast-comment code{flex:1 1 240px;white-space:pre-wrap;word-break:break-all;font-family:'SF Mono','Courier New',monospace;color:var(--text);}
+  .ast-comment .ast-pos{flex:0 0 auto;}
+  .ast-error{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.25);border-radius:12px;padding:14px 16px;margin-bottom:12px;color:#B91C1C;font-size:13px;line-height:1.7;}
+  .ast-error .err-title{font-weight:700;margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+  .ast-error .err-pos{font-size:12px;color:var(--text-muted);margin-top:4px;font-family:'SF Mono','Courier New',monospace;}
+  .ast-error .err-line{margin-top:8px;background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-family:'SF Mono','Courier New',monospace;font-size:12px;white-space:pre-wrap;word-break:break-all;color:var(--text);}
+  .ast-error .err-caret{color:#B91C1C;font-weight:700;}
+  [data-theme="dark"] .ast-error{background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.3);color:#F87171;}
+
+  /* 选中源码片段 */
+  .selected-src{background:var(--result-bg);border:1px solid var(--border);border-left:3px solid var(--primary);border-radius:10px;padding:10px 14px;margin-top:12px;font-family:'SF Mono','Courier New',monospace;font-size:12.5px;line-height:1.6;}
+  .selected-src .ss-label{font-size:11px;color:var(--text-muted);margin-bottom:4px;font-family:inherit;}
+  .selected-src .ss-code{white-space:pre-wrap;word-break:break-all;color:var(--text);}
+  .selected-src:empty{display:none;}
+
+  /* 代码输入框：Tab 缩进 */
+  #codeInput{tab-size:2;}
+  .code-hint{font-size:11.5px;color:var(--text-muted);margin-top:6px;}
+  .code-hint kbd{font-size:11px;}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="AST 抽象语法树查看器 - JavaScript 源码为抽象语法树">
+    <meta name="twitter:description" content="在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点，帮助理解代码结构，支持折叠与定位，纯前端">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"AST抽象语法树查看器","url":"https://chenguangwu.github.io/tools/it/ast-viewer.html","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点，帮助理解代码结构，支持折叠与定位，纯前端","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"AST抽象语法树查看器","item":"https://chenguangwu.github.io/tools/it/ast-viewer.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="AST AST View Device - AST ( Abstract Syntax Tree">
+<meta name="desc-en" content="Parse JavaScript source into an abstract syntax tree with acorn and explore the nodes">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/ast-viewer.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/ast-viewer.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/ast-viewer.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/ast-viewer.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "AST 用途？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "编译、格式化、静态分析都基于 AST。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "AST 与语法树、CST 是一回事吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不完全。CST（具体语法树）保留全部词法细节（括号、分号、注释），AST 则去掉不影响语义的节点、只保留结构。多数转译与静态分析工具基于 AST，因为更小更好遍历；需要无损格式化时才用 CST。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body data-no-persist>
+<h1 class="sr-only">AST抽象语法树查看器</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ AST抽象语法树查看器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">AST抽象语法树查看器</span>
+</nav>
+<div class="container" role="main">
+
+  <div class="card">
+    <h2 data-zh="💻 AST 抽象语法树查看器">💻 AST AST View Device - AST ( Abstract Syntax Tree</h2>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按所选 ECMA 版本与源码类型解析出 AST；节点判定为「含字符串 type 的非数组对象」；配色按 type 后缀分 Declaration / Expression / Statement / Literal 四类；渲染时跳过 type、start、end、loc、range、leadingComments 等键，标量属性直接展示、对象属性递归展开。统计：节点总数、类型种类数、源码行数与字符数；各类型占比 = 该类型计数 ÷ 节点总数 × 100%；定位跳转按 行号 × 行高 滚动，并上移三分之一视口高度</div>
+  <div class="formula-desc">把源代码解析成抽象语法树（AST），直观展示程序的语法结构。</div>
+  <ul class="formula-list">
+    <li><b>词法分析</b>：把源码切成 token（标识符、字面量、运算符、标点）。</li>
+    <li><b>语法分析</b>：按语法规则组装为树，节点含 <code>type</code>、起止位置 <code>start/end</code> 与子节点。</li>
+    <li><b>常见节点</b>：Program、FunctionDeclaration、VariableDeclaration、BinaryExpression、CallExpression。</li>
+    <li><b>用途</b>：理解编译流程、编写 Babel/ESLint 插件；注意 Acorn、Babel、TypeScript 解析器产出的结构不同。</li>
+  </ul>
+</div>
+
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入 JavaScript 代码，基于 acorn 解析器生成抽象语法树（AST），支持树形可视化、节点统计、JSON 导出与源码定位。纯前端运行，代码不会上传。">Visualize the abstract syntax tree (AST) of your code in your browser — see how parsers break it down.</p>
+
+    <div class="ast-options">
+      <div class="opt-item">
+        <label for="ecmaVersion">ECMAScript 版本</label>
+        <select id="ecmaVersion">
+          <option value="5">ES5</option>
+          <option value="2015">ES2015 (ES6)</option>
+          <option value="2020">ES2020</option>
+          <option value="2022" selected>ES2022</option>
+          <option value="latest">latest</option>
+        </select>
+      </div>
+      <div class="opt-item">
+        <label for="sourceType">SourceType</label>
+        <select id="sourceType">
+          <option value="script" selected>script</option>
+          <option value="module">module</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="ast-checkbox-row">
+      <label><input type="checkbox" id="optLocations"> 保留位置信息 (locations)</label>
+      <label><input type="checkbox" id="optComments"> 保留注释 (comments)</label>
+      <label><input type="checkbox" id="optPersist"> 在本机保留代码与设置</label>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+      <button type="button" class="btn" id="btnClearSaved">清除本地保存</button>
+      <span style="font-size:12px;color:var(--text-muted);">默认不保存源码；勾选后才会写入本机 localStorage，关闭页面仍可恢复。</span>
+    </div>
+
+    <div data-tb="preset" data-tb-presets='[{"label":"箭头函数与解构","labelEn":"Arrow and destructuring","values":{"ecmaVersion":"2022","sourceType":"script","optLocations":false,"optComments":false,"codeInput":"const users = [\n  { name: \"Ann\", age: 20 },\n  { name: \"Bob\", age: 31 }\n];\nconst names = users.map(({ name }) => name);\nconsole.log(names);"}},{"label":"类与继承","labelEn":"Class and extends","values":{"ecmaVersion":"2015","sourceType":"script","optLocations":false,"optComments":false,"codeInput":"class Animal {\n  constructor(name) {\n    this.name = name;\n  }\n  speak() {\n    return this.name + \" makes a sound\";\n  }\n}\nclass Dog extends Animal {\n  speak() {\n    return this.name + \" barks\";\n  }\n}"}},{"label":"模块导入导出","labelEn":"Module import export","values":{"ecmaVersion":"2022","sourceType":"module","optLocations":true,"optComments":false,"codeInput":"import { readFile } from \"node:fs\";\nexport const config = { retries: 3 };\nexport function load(path) {\n  return readFile(path, \"utf8\", () => {});\n}"}},{"label":"ES5 循环","labelEn":"ES5 loop","values":{"ecmaVersion":"5","sourceType":"script","optLocations":false,"optComments":false,"codeInput":"var total = 0;\nfor (var i = 1; i <= 5; i++) {\n  total += i;\n}\nfunction square(x) {\n  return x * x;\n}"}}]'></div>
+
+    <label for="codeInput">JavaScript 代码</label>
+    <textarea id="codeInput" rows="12" spellcheck="false" placeholder="在此输入 JavaScript 代码..."></textarea>
+    <div class="code-hint">提示：输入框内按 <kbd>Tab</kbd> 插入两个空格缩进。</div>
+
+    <div class="toolbar" style="margin-top:14px;">
+      <button class="btn primary" id="btnParse">解析 AST</button>
+      <button class="btn" id="btnExample">加载示例</button>
+      <button class="btn" id="btnClear">清空</button>
+      <button class="btn" id="btnCopyJson">复制 AST JSON</button>
+      <button class="btn" id="btnExpandAll">全部展开</button>
+      <button class="btn" id="btnCollapseAll">全部折叠</button>
+      <button class="btn" id="btnExportStats">⬇️ 导出统计 CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📊 统计信息</h3>
+    <div class="stat-grid" id="statGrid">
+      <div class="stat-card"><div class="val" id="statNodes">0</div><div class="lbl">节点总数</div></div>
+      <div class="stat-card"><div class="val" id="statTypes">0</div><div class="lbl">节点类型数</div></div>
+      <div class="stat-card"><div class="val" id="statLines">0</div><div class="lbl">代码行数</div></div>
+      <div class="stat-card"><div class="val" id="statChars">0</div><div class="lbl">字符数</div></div>
+    </div>
+    <label>节点类型分布（按数量降序）</label>
+    <div class="type-count-list" id="typeCountList">
+      <div class="ast-tree-empty">解析后显示节点类型统计</div>
+    </div>
+    <table id="astHidden" style="display:none"><thead><tr><th data-zh="分类" scope="col">Category</th><th data-zh="名称" scope="col">Name</th><th data-zh="数值" scope="col">Value</th><th scope="col">Percent</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card">
+    <h3>🌲 AST 可视化</h3>
+    <div id="errorBox"></div>
+    <div class="view-tabs">
+      <button class="view-tab active" data-view="tree">树形视图</button>
+      <button class="view-tab" data-view="json">JSON 视图</button>
+    </div>
+
+    <div class="view-pane active" id="paneTree">
+      <div class="ast-tree" id="astTree" tabindex="0" role="region" aria-label="AST 语法树" data-i18n-aria="ast.tree">
+        <div class="ast-tree-empty">点击「解析 AST」按钮生成语法树</div>
+      </div>
+      <div class="selected-src" id="selectedSrc"></div>
+    </div>
+
+    <div class="view-pane" id="paneJson">
+      <div class="ast-json" id="astJson">解析后将显示 AST 的 JSON 数据</div>
+    </div>
+
+    <div class="ast-comments" id="commentPanel" style="display:none;">
+      <h4 style="margin:10px 0 6px;font-size:14px;">💬 注释（独立列表）</h4>
+      <div id="commentList"></div>
+    </div>
+  </div>
+
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：AST 抽象语法树查看器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>把代码解析成 AST 理解结构。</li>
+<li>排查构建产物：把 Babel/TS 转译后的代码解析成 AST，确认装饰器、可选链等语法被降级成了什么形态，定位兼容性问题。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">查看</div><div class="dd-ex-body">`1+2*3` → Binary(+ , 1, Binary(*,2,3)) 树。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>AST 用途？</dt><dd>编译、格式化、静态分析都基于 AST。</dd>
+<dt>AST 与语法树、CST 是一回事吗？</dt><dd>不完全。CST（具体语法树）保留全部词法细节（括号、分号、注释），AST 则去掉不影响语义的节点、只保留结构。多数转译与静态分析工具基于 AST，因为更小更好遍历；需要无损格式化时才用 CST。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="节点模型">Node model</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ESTree 规范定义 Program / Identifier / CallExpression 等节点">ESTree defines Program, Identifier and CallExpression nodes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ESTree specification">ESTree specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="语法来源">Grammar</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="解析结果须与 ECMA-262 文法一致">parse trees must follow the ECMA-262 grammar</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ECMA-262">ECMA-262</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="遍历方式">Traversal</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="深度优先访问子节点，可先序或后序处理">depth-first child traversal in pre or post order</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ESTree specification">ESTree specification</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="css-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🧹</span>
+      <span class="rt-info"><span class="rt-name">CSS 压缩/格式化/美化工具</span><span class="rt-desc">在线 CSS 压缩与美化工具，去除注释空白压缩体积或重新格式化缩进，保留语义便于维护，适合前端构建与…</span></span>
+    </a>
+    <a href="css-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">CSS 格式化</span><span class="rt-desc">CSS 样式表格式化：规范化选择器缩进、对齐属性、支持 @media/@supports/@keyf…</span></span>
+    </a>
+    <a href="cron.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Cron 表达式生成器</span><span class="rt-desc">可视化生成/解析 5 段 Unix cron，默认按 Vixie cron 校验；</span></span>
+    </a>
+    <a href="graphql-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">GraphQL 格式化</span><span class="rt-desc">GraphQL 查询语言格式化：美化/压缩，支持 Query/Mutation/Subscripti…</span></span>
+    </a>
+    <a href="html-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🗜️</span>
+      <span class="rt-info"><span class="rt-name">HTML 压缩器</span><span class="rt-desc">移除注释、多余空白与换行，保留 pre/textarea/script/style 内容</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="gitignore-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">.gitignore 生成器</span><span class="rt-desc">生成后保存为项目根目录的 .gitignore 即可。可继续手动追加项目特有忽略项</span></span>
+    </a>
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="api-sign-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">API 签名生成器</span><span class="rt-desc">可选加入时间戳与随机数的接口签名</span></span>
+    </a>
+    <a href="ascii-tree-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">ASCII 目录树生成器</span><span class="rt-desc">把路径列表一键生成 ASCII 目录树（├── └── │ 风格），支持文件/文件夹标记，复制进 R…</span></span>
+    </a>
+    <a href="base64-file.html" class="related-tool-card">
+      <span class="rt-icon">🔤</span>
+      <span class="rt-info"><span class="rt-name">Base64 文件转换</span><span class="rt-desc">文件与 Base64 互转：图片/文档/压缩包转 Base64 字符串（含 data URI 前缀选…</span></span>
+    </a>
+    <a href="basic-auth-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Basic Auth 生成器</span><span class="rt-desc">一键生成 HTTP Basic 认证所需的 Authorization 头与 URL 形式：用户名+…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「AST抽象语法树查看器」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+      <p>AST（Abstract Syntax Tree，抽象语法树）是源代码的抽象语法结构的树状表现形式。本工具使用 acorn 解析器将 JavaScript 代码解析为 ESTree 规范的 AST，并以可折叠的树形结构直观展示每个节点的类型、属性与位置信息，是理解代码结构、开发编译插件、编写 Babel/ESLint 插件时的得力助手。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>基于 acorn 解析器，兼容 ESTree 规范</li>
+        <li>可折叠树形结构，节点层级一目了然</li>
+        <li>节点按类型分色高亮（声明/表达式/语句/字面量）</li>
+        <li>点击节点自动定位并高亮对应源码</li>
+        <li>节点类型统计与分布可视化</li>
+        <li>支持 ES5 至 latest 多版本切换</li>
+        <li>支持 script / module 两种源类型</li>
+        <li>树形视图与原始 JSON 视图自由切换</li>
+        <li>一键复制 AST JSON，便于二次开发</li>
+        <li>纯前端运行，代码不上传，安全可靠</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>学习编译原理，理解代码如何被解析</li>
+        <li>开发 Babel 插件前调试 AST 结构</li>
+        <li>编写 ESLint 自定义规则</li>
+        <li>分析代码复杂度与语法构成</li>
+        <li>调试代码转换与 AST 操作工具</li>
+        <li>教学演示 JavaScript 语法结构</li>
+      </ul>
+      </div>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const esc = ToolBox.escHtml;
+  function __astL(en, zh){ return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''))) ? en : zh; }
+
+  const codeInput = document.getElementById('codeInput');
+  const ecmaSel = document.getElementById('ecmaVersion');
+  const srcSel = document.getElementById('sourceType');
+  const locChk = document.getElementById('optLocations');
+  const cmtChk = document.getElementById('optComments');
+  const treeBox = document.getElementById('astTree');
+  if(treeBox) treeBox.setAttribute('aria-label', (/(?:^|[?&])lang=en/i.test(location.search)||/^en/i.test(document.documentElement.lang||'')) ? 'AST syntax tree' : 'AST 语法树');
+  const jsonBox = document.getElementById('astJson');
+  const errorBox = document.getElementById('errorBox');
+  const selectedSrc = document.getElementById('selectedSrc');
+  const typeCountList = document.getElementById('typeCountList');
+  const statNodes = document.getElementById('statNodes');
+  const statTypes = document.getElementById('statTypes');
+  const statLines = document.getElementById('statLines');
+  const statChars = document.getElementById('statChars');
+  const cmtPanel = document.getElementById('commentPanel');
+  const cmtList = document.getElementById('commentList');
+
+  let currentAst = null;
+  let currentComments = [];
+
+  const SAMPLE = `// 示例代码：包含常见语法结构
+function greet(name) {
+  if (name) {
+    return "Hello, " + name + "!";
+  }
+  return "Hello, World!";
+}
+
+const add = (a, b) => a + b;
+const nums = [1, 2, 3];
+
+for (let i = 0; i < nums.length; i++) {
+  console.log(nums[i]);
+}
+
+class Counter {
+  constructor() {
+    this.count = 0;
+  }
+  inc() {
+    this.count++;
+  }
+}`;
+
+  // 判断是否为 AST 节点（含 type 字符串的对象）
+  const isNode = v => v && typeof v === 'object' && typeof v.type === 'string' && !Array.isArray(v);
+
+  // 节点颜色分类
+  const typeClass = type => {
+    if (/Declaration$/.test(type)) return 'ast-decl';
+    if (/Expression$/.test(type)) return 'ast-expr';
+    if (/Statement$/.test(type)) return 'ast-stmt';
+    if (type === 'Literal' || /Literal$/.test(type)) return 'ast-lit';
+    return 'ast-other';
+  };
+
+  const SKIP_KEYS = ['type','start','end','loc','range','leadingComments','trailingComments','innerComments'];
+
+  // 递归渲染节点
+  function renderNode(node){
+    const el = document.createElement('div');
+    el.className = 'ast-node';
+
+    const header = document.createElement('div');
+    header.className = 'ast-node-header';
+
+    const toggle = document.createElement('span');
+    toggle.className = 'ast-toggle';
+    toggle.textContent = '▼';
+    header.appendChild(toggle);
+
+    const typeTag = document.createElement('span');
+    typeTag.className = 'ast-type-tag ' + typeClass(node.type);
+    typeTag.textContent = node.type;
+    header.appendChild(typeTag);
+
+    const simpleProps = [];
+    const childEntries = [];
+    Object.keys(node).forEach(k => {
+      if (SKIP_KEYS.indexOf(k) !== -1) return;
+      const v = node[k];
+      if (v === null || typeof v !== 'object') simpleProps.push({k,v});
+      else childEntries.push({k,v});
+    });
+
+    // 内联简单属性
+    simpleProps.forEach(({k,v}) => {
+      const attr = document.createElement('span');
+      attr.className = 'ast-attr';
+      let valClass = '';
+      let valStr = String(v);
+      if (typeof v === 'string'){ valClass = 'str'; valStr = '"' + v + '"'; }
+      else if (typeof v === 'boolean'){ valClass = 'bool'; }
+      else if (typeof v === 'number'){ valClass = 'num'; }
+      const __h0='<span class="ast-attr-key">' + esc(k) + ':</span> <span class="ast-attr-val ' + valClass + '">' + esc(valStr) + '</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){attr.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}attr.innerHTML=__h0;
+      header.appendChild(attr);
+    });
+
+    // 位置信息
+    if (node.start != null && node.end != null){
+      const pos = document.createElement('span');
+      pos.className = 'ast-pos';
+      let txt = '[' + node.start + '..' + node.end + ']';
+      if (node.loc) txt += ' L' + node.loc.start.line + ':' + node.loc.start.column;
+      pos.textContent = txt;
+      header.appendChild(pos);
+    }
+
+    el.appendChild(header);
+
+    // 子节点容器
+    const children = document.createElement('div');
+    children.className = 'ast-children';
+    childEntries.forEach(({k,v}) => {
+      const keySpan = document.createElement('span');
+      keySpan.className = 'ast-key';
+      keySpan.textContent = k + ':';
+      children.appendChild(keySpan);
+      if (Array.isArray(v)){
+        if (v.length === 0){
+          const empty = document.createElement('span');
+          empty.className = 'ast-empty';
+          empty.textContent = '[]';
+          children.appendChild(empty);
+        } else {
+          v.forEach(item => {
+            if (isNode(item)) children.appendChild(renderNode(item));
+            else {
+              const prim = document.createElement('span');
+              prim.className = 'ast-attr-val str';
+              prim.textContent = astPrimitiveText(item);
+              children.appendChild(prim);
+            }
+          });
+        }
+      } else if (isNode(v)){
+        children.appendChild(renderNode(v));
+      } else {
+        const empty = document.createElement('span');
+        empty.className = 'ast-empty';
+        empty.textContent = '{}';
+        children.appendChild(empty);
+      }
+    });
+    el.appendChild(children);
+
+    if (childEntries.length === 0){
+      el.classList.add('leaf');
+    }
+
+    // 点击 header：高亮源码 + 折叠/展开
+    header.addEventListener('click', function(e){
+      e.stopPropagation();
+      // 高亮源码
+      if (node.start != null && node.end != null){
+        highlightSource(node.start, node.end);
+      }
+      // 选中标记
+      document.querySelectorAll('.ast-node.selected').forEach(n => n.classList.remove('selected'));
+      el.classList.add('selected');
+      // 折叠切换（非叶子节点）
+      if (!el.classList.contains('leaf')){
+        const collapsed = el.classList.toggle('collapsed');
+        toggle.textContent = collapsed ? '▶' : '▼';
+      }
+    });
+
+    return el;
+  }
+
+  // 高亮源码区间
+  function highlightSource(start, end){
+    const ta = codeInput;
+    ta.focus();
+    try {
+      ta.setSelectionRange(start, end);
+      const prefix = ta.value.slice(0, start);
+      const lineNum = prefix.split('\n').length - 1;
+      const lh = parseFloat(getComputedStyle(ta).lineHeight) || 20;
+      ta.scrollTop = Math.max(0, lineNum * lh - ta.clientHeight / 3);
+    } catch(err){ /* ignore */ }
+    const snippet = ta.value.slice(start, end);
+    const __h1='<div class="ss-label">选中节点源码 [' + start + '..' + end + ']</div><div class="ss-code">' + esc(snippet) + '</div>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){selectedSrc.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}selectedSrc.innerHTML=__h1;
+  }
+
+  // 渲染整个树
+  function renderTree(ast){
+    const __h2='';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){treeBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}treeBox.innerHTML=__h2;
+    if (!ast){ const __h3='<div class="ast-tree-empty">无 AST 数据</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){treeBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}treeBox.innerHTML=__h3; return; }
+    treeBox.appendChild(renderNode(ast));
+  }
+
+  // 渲染 JSON 视图（带语法高亮）
+  // BigInt 不能被 JSON.stringify 序列化：统一转为带类型标记的字符串，避免精度丢失。
+  function astJsonStringify(value){
+    return JSON.stringify(value, function(k, v){
+      if (typeof v === 'bigint') return { __type: 'BigInt', value: String(v) };
+      return v;
+    }, 2);
+  }
+  function astPrimitiveText(v){
+    if (typeof v === 'bigint') return v.toString() + 'n';
+    try { return JSON.stringify(v); } catch(e) { return String(v); }
+  }
+  function astExportValue(ast){
+    // 注释作为独立列表与 AST 并列导出，避免把 acorn 的 onComment 结果塞进节点破坏 ESTree 形状。
+    if (cmtChk && cmtChk.checked && currentComments.length){
+      return { ast: ast, comments: currentComments };
+    }
+    return ast;
+  }
+  function renderJson(ast){
+    if (!ast){ jsonBox.textContent = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"The parsed AST JSON data will be displayed":"解析后将显示 AST 的 JSON 数据"); return; }
+    let jsonStr;
+    try { jsonStr = astJsonStringify(astExportValue(ast)); }
+    catch(err){ jsonStr = '⚠ JSON 序列化失败：' + (err && err.message ? err.message : String(err)); }
+    const highlighted=esc(jsonStr).replace(
+      /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)/g,
+      function(match){
+        let cls = 'jn';
+        if (/^"/.test(match)){
+          cls = /:$/.test(match) ? 'jk' : 'js';
+        } else if (/true|false/.test(match)){
+          cls = 'jb';
+        } else if (/null/.test(match)){
+          cls = 'jnull';
+        }
+        return '<span class="' + cls + '">' + match + '</span>';
+      }
+    );
+    jsonBox.innerHTML=highlighted;
+  }
+
+  // 统计节点
+  function computeStats(node, counts){
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)){ node.forEach(it => computeStats(it, counts)); return; }
+    if (typeof node.type === 'string'){
+      counts[node.type] = (counts[node.type] || 0) + 1;
+    }
+    Object.keys(node).forEach(k => {
+      if (SKIP_KEYS.indexOf(k) !== -1) return;
+      const v = node[k];
+      if (v && typeof v === 'object') computeStats(v, counts);
+    });
+  }
+
+  function renderStats(ast){
+    const code = codeInput.value;
+    const lines = code ? code.split('\n').length : 0;
+    const chars = code.length;
+    statLines.textContent = lines;
+    statChars.textContent = chars;
+
+    if (!ast){
+      statNodes.textContent = '0';
+      statTypes.textContent = '0';
+      const __h5='<div class="ast-tree-empty">解析后显示节点类型统计</div>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){typeCountList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeCountList.innerHTML=__h5;
+      return;
+    }
+
+    const all = {};
+    computeStats(ast, all);
+    let total = 0;
+    Object.keys(all).forEach(k => total += all[k]);
+    statNodes.textContent = total;
+    statTypes.textContent = Object.keys(all).length;
+
+    const sorted = Object.keys(all).sort((a,b) => all[b] - all[a]);
+    if (sorted.length === 0){
+      const __h6='<div class="ast-tree-empty">无节点</div>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){typeCountList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeCountList.innerHTML=__h6;
+      return;
+    }
+    const max = all[sorted[0]];
+    let html = '';
+    sorted.forEach(type => {
+      const cnt = all[type];
+      const pct = max > 0 ? Math.round(cnt / max * 100) : 0;
+      html += '<div class="type-count-row">'
+        + '<span class="tc-name" title="' + esc(type) + '">' + esc(type) + '</span>'
+        + '<span class="tc-bar"><span class="tc-fill" style="width:' + pct + '%"></span></span>'
+        + '<span class="tc-num">' + cnt + '</span>'
+        + '</div>';
+    });
+    const __h7=html;if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){typeCountList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeCountList.innerHTML=__h7;
+  }
+
+  function __astCharWidth(ch){
+    if(ch === '\t') return 0;
+    var cp = ch.codePointAt(0);
+    if(cp >= 0x0300 && cp <= 0x036F) return 0;
+    if((cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF) || (cp >= 0xAC00 && cp <= 0xD7A3) || (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE10 && cp <= 0xFE19) || (cp >= 0xFE30 && cp <= 0xFE6F) || (cp >= 0xFF00 && cp <= 0xFF60) || (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1FAFF)) return 2;
+    return 1;
+  }
+  function __astDisplayWidth(text){
+    var width = 0;
+    Array.from(String(text)).forEach(function(ch){
+      if(ch === '\t') width += 4 - (width % 4);
+      else width += __astCharWidth(ch);
+    });
+    return width;
+  }
+  function __astExpandTabs(text){
+    var out = '';
+    var width = 0;
+    Array.from(String(text)).forEach(function(ch){
+      if(ch === '\t'){
+        var n = 4 - (width % 4);
+        out += ' '.repeat(n);
+        width += n;
+      }else{
+        out += ch;
+        width += __astCharWidth(ch);
+      }
+    });
+    return out;
+  }
+
+  // 显示错误
+  function showError(err){
+    const code = codeInput.value;
+    let html = '<div class="ast-error"><div class="err-title">❌ 解析失败：' + esc(err.message || String(err)) + '</div>';
+    if (err.pos != null){
+      const prefix = code.slice(0, err.pos);
+      const lineNum = prefix.split('\n').length;
+      const lineStart = prefix.lastIndexOf('\n') + 1;
+      let lineEnd = code.indexOf('\n', err.pos);
+      if (lineEnd === -1) lineEnd = code.length;
+      const col = Math.max(0, Math.min(err.pos - lineStart, lineEnd - lineStart));
+      const lineText = code.slice(lineStart, lineEnd);
+      const shownLine = __astExpandTabs(lineText);
+      const caretWidth = __astDisplayWidth(lineText.slice(0, col));
+      const caret = ' '.repeat(caretWidth) + '^';
+      html += '<div class="err-pos">位置：第 ' + lineNum + ' 行，第 ' + (col + 1) + ' 列（字符偏移 ' + err.pos + '）</div>';
+      html += '<div class="err-line">' + esc(shownLine) + '\n<span class="err-caret">' + caret + '</span></div>';
+    }
+    html += '</div>';
+    const __h8=html;if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){errorBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}errorBox.innerHTML=__h8;
+  }
+
+  function clearError(){ const __h9='';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){errorBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}errorBox.innerHTML=__h9; }
+
+  function renderComments(){
+    if(!cmtPanel || !cmtList) return;
+    if(!cmtChk.checked || currentComments.length === 0){
+      cmtPanel.style.display = 'none';
+      cmtList.innerHTML = '';
+      return;
+    }
+    cmtPanel.style.display = 'block';
+    cmtList.innerHTML = currentComments.map(function(c){
+      var type = c.type === 'Block' ? __astL('Block comment','块注释') : __astL('Line comment','行注释');
+      var pos = c.loc && c.loc.start ? 'L' + c.loc.start.line + ':' + c.loc.start.column : '[' + c.start + '..' + c.end + ']';
+      return '<div class="ast-comment"><span class="ast-comment-type">' + esc(type) + '</span><code>' + esc(c.value || '') + '</code><span class="ast-pos">' + esc(pos) + '</span></div>';
+    }).join('');
+  }
+
+  function invalidateAst(message){
+    var msg = message || __astL('Input or options changed; parse again','输入或选项已改变，请重新解析');
+    currentAst = null;
+    currentComments = [];
+    if(cmtPanel) cmtPanel.style.display = 'none';
+    if(cmtList) cmtList.innerHTML = '';
+    treeBox.innerHTML = '<div class="ast-tree-empty">' + esc(msg) + '</div>';
+    jsonBox.textContent = msg;
+    typeCountList.innerHTML = '<div class="ast-tree-empty">' + esc(msg) + '</div>';
+    statNodes.textContent = '0';
+    statTypes.textContent = '0';
+    selectedSrc.innerHTML = '';
+    clearError();
+  }
+
+  // 解析
+  function parseCode(silent){
+    const code = codeInput.value;
+    if (!code.trim()){
+      ToolBox.showToast(i18nText('toast.msg684'), 'warning');
+      return;
+    }
+    if (typeof window.acorn === 'undefined'){
+      ToolBox.showToast(i18nText('toast.msg029'), 'error');
+      return;
+    }
+    clearError();
+    const __h10='';if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){selectedSrc.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}selectedSrc.innerHTML=__h10;
+
+    const ecmaVal = ecmaSel.value;
+    const opts = {
+      ecmaVersion: ecmaVal === 'latest' ? 'latest' : parseInt(ecmaVal, 10),
+      sourceType: srcSel.value,
+      locations: locChk.checked
+    };
+    currentComments = [];
+    if (cmtChk.checked){
+      opts.onComment = currentComments;
+    }
+
+    try {
+      const ast = window.acorn.parse(code, opts);
+      currentAst = ast;
+      renderTree(ast);
+      renderJson(ast);
+      renderStats(ast);
+      renderComments();
+      if(!silent) ToolBox.showToast('解析成功，共 ' + statNodes.textContent + ' 个节点', 'success');
+    } catch(err){
+      currentAst = null;
+      if(cmtPanel) cmtPanel.style.display = 'none';
+      if(cmtList) cmtList.innerHTML = '';
+      const __h11='<div class="ast-tree-empty">解析失败，请查看错误提示</div>';if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){treeBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}treeBox.innerHTML=__h11;
+      jsonBox.textContent = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Parse failed; see the error message":"解析失败，请查看错误提示");
+      const __h12='<div class="ast-tree-empty">解析失败</div>';if((typeof __h12==='number'&&!isFinite(__h12))||/Infinity/.test(String(__h12))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h12)){typeCountList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeCountList.innerHTML=__h12;
+      statNodes.textContent = '0';
+      statTypes.textContent = '0';
+      showError(err);
+      ToolBox.showToast('解析失败：' + (err.message || ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Syntax error":"语法错误")), 'error');
+    }
+  }
+
+  // 全部展开 / 折叠
+  function setAllCollapsed(collapsed){
+    const nodes = treeBox.querySelectorAll('.ast-node');
+    nodes.forEach(el => {
+      if (el.classList.contains('leaf')) return;
+      const toggle = el.querySelector(':scope > .ast-node-header > .ast-toggle');
+      if (collapsed){
+        el.classList.add('collapsed');
+        if (toggle) toggle.textContent = '▶';
+      } else {
+        el.classList.remove('collapsed');
+        if (toggle) toggle.textContent = '▼';
+      }
+    });
+  }
+
+  // 视图切换
+  document.querySelectorAll('.view-tab').forEach(btn => {
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.view-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const view = btn.getAttribute('data-view');
+      document.querySelectorAll('.view-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(view === 'tree' ? 'paneTree' : 'paneJson').classList.add('active');
+    });
+  });
+
+  // 工具栏按钮
+  document.getElementById('btnParse').addEventListener('click', parseCode);
+  document.getElementById('btnExample').addEventListener('click', function(){
+    codeInput.value = SAMPLE;
+    parseCode();
+  });
+  document.getElementById('btnClear').addEventListener('click', function(){
+    codeInput.value = '';
+    currentAst = null;
+    currentComments = [];
+    const __h13='<div class="ast-tree-empty">点击「解析 AST」按钮生成语法树</div>';if((typeof __h13==='number'&&!isFinite(__h13))||/Infinity/.test(String(__h13))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h13)){treeBox.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}treeBox.innerHTML=__h13;
+    jsonBox.textContent = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"The parsed AST JSON data will be displayed":"解析后将显示 AST 的 JSON 数据");
+    const __h14='<div class="ast-tree-empty">解析后显示节点类型统计</div>';if((typeof __h14==='number'&&!isFinite(__h14))||/Infinity/.test(String(__h14))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h14)){typeCountList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeCountList.innerHTML=__h14;
+    statNodes.textContent = '0';
+    statTypes.textContent = '0';
+    statLines.textContent = '0';
+    statChars.textContent = '0';
+    const __h15='';if((typeof __h15==='number'&&!isFinite(__h15))||/Infinity/.test(String(__h15))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h15)){selectedSrc.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}selectedSrc.innerHTML=__h15;
+    clearError();
+    codeInput.focus();
+  });
+  document.getElementById('btnCopyJson').addEventListener('click', function(){
+    if (!currentAst){
+      ToolBox.showToast(i18nText('toast.msg671'), 'warning');
+      return;
+    }
+    let jsonStr;
+    try { jsonStr = astJsonStringify(astExportValue(currentAst)); }
+    catch(err){ jsonStr = '⚠ JSON 序列化失败：' + (err && err.message ? err.message : String(err)); }
+    ToolBox.copyText(jsonStr, i18nText());
+  });
+  document.getElementById('btnExpandAll').addEventListener('click', function(){
+    if (!currentAst){ ToolBox.showToast(i18nText('toast.msg670'), 'warning'); return; }
+    setAllCollapsed(false);
+    ToolBox.showToast(i18nText('toast.msg158'), 'info');
+  });
+  document.getElementById('btnCollapseAll').addEventListener('click', function(){
+    if (!currentAst){ ToolBox.showToast(i18nText('toast.msg670'), 'warning'); return; }
+    setAllCollapsed(true);
+    ToolBox.showToast(i18nText('toast.msg159'), 'info');
+  });
+  document.getElementById('btnExportStats').addEventListener('click', function(){
+    if (typeof TBKit === 'undefined') return;
+    var rows = typeCountList.querySelectorAll('.type-count-row');
+    if (!rows.length){ ToolBox.showToast(i18nText('toast.msg670'), 'warning'); return; }
+    var en = (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var total = parseInt(statNodes.textContent, 10) || 0;
+    var tbody = document.querySelector('#astHidden tbody');
+    tbody.innerHTML = '';
+    function addRow(cat, name, val, pct){
+      var tr = document.createElement('tr');
+      [cat, name, val, pct].forEach(function(v){
+        var td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+    addRow('Summary', en?'Node Total':'节点总数', statNodes.textContent, '—');
+    addRow('Summary', en?'Node Types':'节点类型数', statTypes.textContent, '—');
+    addRow('Summary', en?'Code Lines':'代码行数', statLines.textContent, '—');
+    addRow('Summary', en?'Characters':'字符数', statChars.textContent, '—');
+    rows.forEach(function(r){
+      var name = r.querySelector('.tc-name');
+      var num = r.querySelector('.tc-num');
+      var cnt = parseInt(num ? num.textContent : '0', 10) || 0;
+      addRow(en?'Node Type':'节点类型', name ? name.textContent : '', cnt, total > 0 ? (cnt / total * 100).toFixed(2) + '%' : '—');
+    });
+    TBKit.util.exportTable('#astHidden', en?'ast-stats.csv':'AST统计.csv');
+  });
+
+  // 输入或解析选项变化后旧 AST 立即过期：树、JSON、统计、注释全部清空，复制/定位不再使用旧偏移。
+  function markAstStale(){
+    if(currentAst || currentComments.length) invalidateAst();
+  }
+  codeInput.addEventListener('input', markAstStale);
+  [ecmaSel, srcSel, locChk, cmtChk].forEach(function(el){
+    if(el) el.addEventListener('change', markAstStale);
+  });
+  document.addEventListener('tb:ast-restored', function(){
+    if(codeInput.value.trim()) parseCode(true);
+    else invalidateAst(__astL('Input is empty; paste code and parse again','输入为空，请粘贴代码后解析'));
+  });
+
+  // 介绍区折叠
+  const intro = document.getElementById('toolIntro');
+  if (intro){
+    intro.querySelector('.tool-intro-header').addEventListener('click', function(){
+      intro.classList.toggle('open');
+    });
+  }
+
+  // Tab 键缩进
+  codeInput.addEventListener('keydown', function(e){
+    if (e.key === 'Tab'){
+      e.preventDefault();
+      const s = this.selectionStart;
+      const en = this.selectionEnd;
+      this.value = this.value.slice(0, s) + '  ' + this.value.slice(en);
+      this.selectionStart = this.selectionEnd = s + 2;
+      this.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+  });
+
+  // 快捷键：Ctrl/Cmd + Enter 解析
+  codeInput.addEventListener('keydown', function(e){
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+      e.preventDefault();
+      parseCode();
+    }
+  });
+
+  // 初始化
+  window.__astParse = parseCode;
+  window.__astDisplayWidth = __astDisplayWidth;
+  window.__astInvalidate = invalidateAst;
+  window.__astState = function(){ return { hasAst: !!currentAst, comments: currentComments.length, stale: !currentAst && currentComments.length === 0 }; };
+  window.__astLastCaret = function(){
+    var t = errorBox.textContent;
+    var last = t.split(String.fromCharCode(10)).pop();
+    return last.length - last.trimStart().length;
+  };
+  codeInput.value = SAMPLE;
+  parseCode(true);
+})();
+</script>
+
+<script>
+(function(){try{
+  var NS="tools/it/ast-viewer.html";
+  var OPT_KEY='tb_ast_persist_optin';
+  function k(id){return 'tb_ast_persist_'+id;}
+  function persistOn(){
+    var el=document.getElementById('optPersist');
+    return !!(el && el.checked);
+  }
+  function clearSaved(){
+    try{
+      var prefix='tb_ast_persist_';
+      Object.keys(localStorage).forEach(function(key){
+        if(key.indexOf(prefix)===0) localStorage.removeItem(key);
+      });
+      localStorage.removeItem(OPT_KEY);
+    }catch(e){}
+  }
+  function save(el){try{
+    if(el.id==='optPersist'){
+      localStorage.setItem(OPT_KEY, el.checked?'1':'0');
+      if(!el.checked) clearSaved();
+      return;
+    }
+    if(!persistOn()) return;
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    var opt=document.getElementById('optPersist');
+    var on=localStorage.getItem(OPT_KEY)==='1';
+    if(opt) opt.checked=on;
+    if(!on){
+      // 迁移清理：旧版本会无条件自动保存源码，未主动勾选时必须删掉遗留数据。
+      clearSaved();
+      document.dispatchEvent(new Event('tb:ast-restored'));
+      return;
+    }
+    document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id || el.id==='optPersist')return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+    document.dispatchEvent(new Event('tb:ast-restored'));
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  window.__astPersistSave = save;
+  window.__astPersistClear = clearSaved;
+  var clearBtn=document.getElementById('btnClearSaved');
+  if(clearBtn) clearBtn.addEventListener('click',function(){
+    clearSaved();
+    var opt=document.getElementById('optPersist');
+    if(opt) opt.checked=false;
+    try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('已清除本机保存的代码与设置','info'); }catch(e){}
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script>
+</body>
+</html>

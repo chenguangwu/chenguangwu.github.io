@@ -1,0 +1,999 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=math,industry=science,icon=🧮,bg=#e1f5fe">
+<meta name="description" content="化学方程式配平器是一款免费的在线科学研究工具，输入未配平的化学方程式，自动求解最小整数化学计量数并验证原子守恒。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O">
+<meta name="keywords" content="化学方程式配平器,化学方程式配平,方程式配平,在线配平,化学计量数,原子守恒,化学计算,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/science/equation-balancer.html">
+<meta property="og:title" content="化学方程式配平器 - 解最小整数化学计量数">
+<meta property="og:description" content="化学方程式配平器是一款免费的在线科学研究工具，输入未配平的化学方程式，自动求解最小整数化学计量数并验证原子守恒。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/science/equation-balancer.html">
+<meta name="twitter:card" content="summary">
+
+<title>化学方程式配平器 - 解最小整数化学计量数</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.eq-input{font-family:'SF Mono','Courier New','Fira Code',monospace;font-size:18px;text-align:center;letter-spacing:1px;}
+.eq-examples{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px;}
+.eq-examples button{padding:6px 12px;font-size:12.5px;font-family:'SF Mono','Courier New',monospace;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text-secondary);cursor:pointer;transition:all .2s;}
+.eq-examples button:hover{border-color:var(--primary);color:var(--primary);background:var(--bg-hover);transform:translateY(-1px);}
+.eq-result{text-align:center;padding:22px 16px;background:var(--result-bg);border:1px solid var(--border);border-radius:12px;margin-top:12px;}
+.eq-result .label{font-size:12px;color:var(--text-muted);margin-bottom:10px;letter-spacing:.5px;}
+.eq-result .formula{font-family:'SF Mono','Courier New',monospace;font-size:26px;font-weight:700;color:var(--primary);line-height:1.7;word-break:break-word;}
+.eq-result .formula sub{font-size:.62em;font-weight:600;vertical-align:sub;}
+.eq-result .badge{display:inline-block;margin-top:12px;padding:4px 14px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(16,185,129,0.12);color:var(--success);border:1px solid rgba(16,185,129,0.3);}
+.eq-error{text-align:center;padding:18px;color:var(--danger);font-size:14px;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:12px;margin-top:12px;}
+.verify-table th,.verify-table td{text-align:center;}
+.verify-table .ok{color:var(--success);font-weight:700;}
+.verify-table .bad{color:var(--danger);font-weight:700;}
+.species-detail{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px;}
+.species-detail .sp-item{padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--result-bg);}
+.species-detail .sp-name{font-family:'SF Mono',monospace;font-weight:700;color:var(--primary);font-size:14px;margin-bottom:4px;}
+.species-detail .sp-counts{font-size:12px;color:var(--text-secondary);line-height:1.6;}
+.element-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;margin-top:10px;}
+.element-cell{padding:8px 4px;border:1px solid var(--border);border-radius:8px;text-align:center;background:var(--card-bg);transition:all .2s;}
+.element-cell:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow-sm);}
+.element-cell .num{font-size:10px;color:var(--text-muted);}
+.element-cell .sym{font-size:16px;font-weight:700;color:var(--primary);line-height:1.2;}
+.element-cell .name{font-size:11px;color:var(--text-secondary);margin-top:1px;}
+.section-title{font-size:14px;font-weight:600;color:var(--heading);margin:18px 0 8px;display:flex;align-items:center;gap:6px;}
+@media(max-width:768px){
+  .eq-input{font-size:16px;}
+  .eq-result{padding:16px 10px;}
+  .eq-result .formula{font-size:19px;}
+  .element-grid{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:5px;}
+  .species-detail{grid-template-columns:1fr;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="化学方程式配平器 - 解最小整数化学计量数">
+    <meta name="twitter:description" content="化学方程式配平器是一款免费的在线科学研究工具，输入未配平的化学方程式，自动求解最小整数化学计量数并验证原子守恒。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"化学方程式配平器","url":"https://chenguangwu.github.io/tools/science/equation-balancer.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"化学方程式配平器是一款免费的在线科学研究工具，输入未配平的化学方程式，自动求解最小整数化学计量数并验证原子守恒。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"科学研究","item":"https://chenguangwu.github.io/tools/science/index.html"},{"@type":"ListItem","position":3,"name":"化学方程式配平器","item":"https://chenguangwu.github.io/tools/science/equation-balancer.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Equation Balancer">
+<meta name="desc-en" content="Balance a chemical equation automatically to the smallest integer coefficients and verify atom conservation; supports brackets and hydrates">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/science/equation-balancer.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/science/equation-balancer.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/science/equation-balancer.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/science/equation-balancer.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "为什么配平？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "质量守恒，反应前后各元素原子数相等。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "氧化还原反应也能配吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以，但复杂氧化还原建议用化合价升降或半反应法辅助校验。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "欠定方程为啥可能提示找不到？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "线性方程有自由变量时可能有多个正整数解；本页只在 ±8/±5/±3 的权重范围搜索一组，未命中只说明超出该搜索范围，不等于方程式无解，也不保证全局最小系数。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">化学方程式配平器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 化学方程式配平器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🔬 科学研究</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">化学方程式配平器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/equation-balancer-guide.html">📖 查看「化学方程式配平器使用指南」</a>
+</div>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
+     <h2 data-zh="🧮 化学方程式配平器">🧮 Chemical Equation Balancer</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入未配平的化学方程式，按原子守恒求解整数化学计量数并验证；唯一解给出最小整数系数，欠定多解只在有限权重范围内寻找一组。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O。">Enter an unbalanced equation to find integer coefficients that conserve atoms; unique solutions use the smallest integers, underdetermined cases search a finite weight range for one solution. Supports brackets and hydrates.</p>    <div class="formula-box">
+      <div class="formula-title">📐 计算公式 / 原理</div>
+      <div class="formula-eq">化学方程式配平（本页代码口径，矩阵零空间算法）：按元素×物种构建原子守恒矩阵（反应物记正、生成物记负），高斯消元 RREF 求零空间基，再 LCM 通分、GCD 约化；唯一零空间基时结果为最小整数系数。多基向量时在 ±8（2 个基）/±5（3 个）/±3（≥4 个）范围穷举权重，取全正且最大系数最小的一组并标注「非唯一解」；该范围未命中不等于无解，也不保证找到全局最小系数。校验：须恰一个等号且两侧非空，未知元素符号报错，RREF 判定无非零解时才报「没有非零解」。</div>
+      <div class="formula-desc">配平即求解线性方程组：为每种元素列出原子守恒方程。唯一解直接输出最小正整数系数；欠定多解只在有限权重范围内找一组，未找到会明确说明是搜索范围未命中而非证明无解。</div>
+    </div>
+
+    <div class="input-row" style="flex-direction:column;align-items:stretch;">
+      <label for="eqInput">化学方程式（用 = 或 → 分隔，+ 连接各项，请勿输入化学计量数）</label>
+      <input type="text" id="eqInput" class="eq-input" value="H2 + O2 = H2O" placeholder="如：H2 + O2 = H2O" oninput="onInput()">
+    </div>
+
+    <div style="font-size:12px;color:var(--text-muted);margin-top:10px;">常见方程式示例：</div>
+    <div class="eq-examples" id="examples"></div>
+
+    <div class="toolbar" style="margin-top:14px;">
+      <button type="button" class="btn primary" onclick="balance()">🧮 配平</button>
+      <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+      <button type="button" class="btn" onclick="clearAll()">清空</button>
+      <button type="button" class="btn" id="ebExportCsv" onclick="ebExportCsv()">⬇️ 导出配平结果 CSV</button>
+    </div>
+
+    <div id="resultArea"></div>
+    <div id="eqChart" style="margin-top:12px;"></div>
+    <div id="verifyArea"></div>
+    <div id="detailArea"></div>
+    <table id="ebHidden" style="display:none;"><thead><tr><th scope="col">Element</th><th scope="col">Reactant Total</th><th scope="col">Product Total</th><th scope="col">Balanced</th></tr></thead><tbody></tbody></table>
+  </div>
+
+  <div class="card">
+    <h3>🧪 原子守恒验证</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">配平后反应前后各元素原子总数对照（配平成功后显示）。</p>
+    <div id="verifyTable"></div>
+  </div>
+
+  <div class="card">
+    <h3>📖 元素周期表（前40个元素）</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">内置常用元素符号与名称，用于化学式解析校验。</p>
+    <div class="element-grid" id="elementGrid"></div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：化学方程式配平器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>配平化学反应式（原子守恒）。</li>
+<li>化学作业与工艺配比中快速配平反应式。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">配平</div><div class="dd-ex-body">H₂+O₂→H₂O → 2H₂+O₂→2H₂O（H:4=4、O:2=2）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么配平？</dt><dd>质量守恒，反应前后各元素原子数相等。</dd>
+<dt>氧化还原反应也能配吗？</dt><dd>可以，但复杂氧化还原建议用化合价升降或半反应法辅助校验。</dd>
+<dt>欠定方程为啥可能提示找不到？</dt><dd>线性方程有自由变量时可能有多个正整数解；本页只在 ±8/±5/±3 的权重范围搜索一组，未命中只说明超出该搜索范围，不等于方程式无解，也不保证全局最小系数。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#06B6D4;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="质量守恒配平">Mass balance</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按元素原子数相等求整数系数；欠定多解仅在有限范围内搜索">Balance by equal atom count; underdetermined cases use a finite search</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="拉瓦锡 1789 质量守恒; 化学计量">Lavoisier 1789 conservation of mass; Stoichiometry</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div><script>
+/* ============================================================
+   化学方程式配平器
+   - 化学式解析（元素/下标/括号/水合物点号）
+   - 分数高斯消元求零空间（原子守恒方程组）
+   - 转最小正整数化学计量数
+   ============================================================ */
+
+// 前40个元素 + 常见扩展元素（符号 -> 中文名 + 原子序数）
+var ELEMENTS = {
+  H:['氢',1],He:['氦',2],Li:['锂',3],Be:['铍',4],B:['硼',5],C:['碳',6],N:['氮',7],
+  O:['氧',8],F:['氟',9],Ne:['氖',10],Na:['钠',11],Mg:['镁',12],Al:['铝',13],Si:['硅',14],
+  P:['磷',15],S:['硫',16],Cl:['氯',17],Ar:['氩',18],K:['钾',19],Ca:['钙',20],Sc:['钪',21],
+  Ti:['钛',22],V:['钒',23],Cr:['铬',24],Mn:['锰',25],Fe:['铁',26],Co:['钴',27],Ni:['镍',28],
+  Cu:['铜',29],Zn:['锌',30],Ga:['镓',31],Ge:['锗',32],As:['砷',33],Se:['硒',34],Br:['溴',35],
+  Kr:['氪',36],Rb:['铷',37],Sr:['锶',38],Y:['钇',39],Zr:['锆',40],
+  // 常见扩展
+  Ag:['银',47],Sn:['锡',50],I:['碘',53],Ba:['钡',56],Pt:['铂',78],Au:['金',79],
+  Hg:['汞',80],Pb:['铅',82],W:['钨',74],U:['铀',92]
+};
+
+/* ---------- 分数运算 ---------- */
+function gcd(a,b){
+  a=Math.abs(a);b=Math.abs(b);
+  while(b){var t=a%b;a=b;b=t;}
+  return a||1;
+}
+function lcm(a,b){return Math.abs(a*b)/gcd(a,b);}
+function Fraction(n,d){
+  if(d===undefined)d=1;
+  if(d===0){ // 容错：分母为0视为0
+    this.n=0;this.d=1;return;
+  }
+  if(d<0){n=-n;d=-d;}
+  var g=gcd(n,d);
+  this.n=n/g;this.d=d/g;
+}
+Fraction.prototype.add=function(o){return new Fraction(this.n*o.d+o.n*this.d,this.d*o.d);};
+Fraction.prototype.sub=function(o){return new Fraction(this.n*o.d-o.n*this.d,this.d*o.d);};
+Fraction.prototype.mul=function(o){return new Fraction(this.n*o.n,this.d*o.d);};
+Fraction.prototype.div=function(o){return new Fraction(this.n*o.d,this.d*o.n);};
+Fraction.prototype.neg=function(){return new Fraction(-this.n,this.d);};
+Fraction.prototype.isZero=function(){return this.n===0;};
+Fraction.prototype.clone=function(){return new Fraction(this.n,this.d);};
+
+/* ---------- 化学式解析 ---------- */
+// 解析单个分组字符串（含括号），返回 {元素:数量}
+function parseGroupString(s){
+  var i=0;
+  function readNumber(){
+    var num='';
+    while(i<s.length && s[i]>='0' && s[i]<='9'){num+=s[i];i++;}
+    if(num==='') return 1;
+    var n=parseInt(num,10);
+    if(!(n>0)) throw new Error('化学式 "'+s+'" 的下标必须为正整数，不能为 0');
+    return n;
+  }
+  function parse(){
+    var local={};
+    while(i<s.length){
+      var ch=s[i];
+      if(ch==='('||ch==='['){
+        var close=ch==='('?')':']';
+        i++;
+        var sub=parse();
+        if(i>=s.length || s[i]!==close){
+          throw new Error('化学式 "'+s+'" 的括号不匹配：缺少 "'+close+'"');
+        }
+        i++;
+        var num=readNumber();
+        for(var e in sub)local[e]=(local[e]||0)+sub[e]*num;
+      }else if(ch===')'||ch===']'){
+        break;
+      }else if(ch>='A'&&ch<='Z'){
+        var elem=ch;i++;
+        if(i<s.length && s[i]>='a' && s[i]<='z'){elem+=s[i];i++;}
+        var num=readNumber();
+        local[elem]=(local[elem]||0)+num;
+      }else if(ch>='0'&&ch<='9'){
+        throw new Error('化学式 "'+s+'" 中数字出现在非预期位置（仅支持元素或括号后的正整数下标）');
+      }else{
+        throw new Error('化学式 "'+s+'" 中含有无法识别的字符: "'+ch+'"');
+      }
+    }
+    return local;
+  }
+  var res=parse();
+  if(i<s.length){
+    throw new Error('化学式 "'+s+'" 存在多余的右括号或未消费字符: "'+s.slice(i)+'"');
+  }
+  return res;
+}
+
+// 解析完整化学式（支持水合物点号 · 和前导系数）
+function parseFormula(formula){
+  var result={};
+  formula=formula.replace(/[·•・.]/g,'·').replace(/\s+/g,'');
+  if(!formula)throw new Error('化学式不能为空');
+  var segments=formula.split('·');
+  if(segments.some(function(seg){return !seg;})){
+    throw new Error('化学式 "'+formula+'" 的水合物分段不能为空（检查连续点号或首尾点号）');
+  }
+  segments.forEach(function(seg){
+    var mult=1;
+    var m=seg.match(/^(\d+)/);
+    if(m){mult=parseInt(m[1],10);seg=seg.slice(m[1].length);}
+    if(!seg)throw new Error('化学式 "'+formula+'" 的分段缺少化学式主体');
+    if(!(mult>0))throw new Error('化学式 "'+formula+'" 的水合物系数必须为正整数');
+    var sub=parseGroupString(seg);
+    for(var e in sub)result[e]=(result[e]||0)+sub[e]*mult;
+  });
+  return result;
+}
+
+// 解析物种末尾的电荷标记：Fe^3+、SO4^2-、e^-。电荷只允许写在末尾，避免与下标歧义。
+function parseChargeSuffix(seg){
+  var m=seg.match(/^(.*)\^([0-9]*)([+-])$/);
+  if(!m) return {base:seg,charge:0};
+  if(!m[1]) throw new Error('电荷符号前缺少化学式，例如 Fe^3+、SO4^2-、e^-');
+  var mag=m[2]?parseInt(m[2],10):1;
+  if(!(mag>0)) throw new Error('电荷数必须为正整数，例如 Fe^3+、SO4^2-；零电荷不必标注');
+  return {base:m[1],charge:mag*(m[3]==='+'?1:-1)};
+}
+function parseSpecies(formula){
+  var t=String(formula||'').replace(/\s+/g,'');
+  var cs=parseChargeSuffix(t);
+  if(cs.base==='e'){ if(Math.abs(cs.charge)!==1 && cs.charge!==0) throw new Error('单个电子电荷只能是 e^-（-1），不能写作 e^2-；多个电子请写 2e^- 的系数'); return {comp:{},charge:cs.charge||-1,isElectron:true}; }
+  if(cs.base.indexOf('^')>=0) throw new Error('电荷符号只支持写在物种末尾，如 Fe^3+、SO4^2-、e^-');
+  return {comp:parseFormula(cs.base),charge:cs.charge,isElectron:false};
+}
+
+// 校验化学式中所有元素是否已知
+function validateElements(comp){
+  for(var e in comp){
+    if(!ELEMENTS[e])throw new Error('无法识别的元素符号: "'+e+'"');
+  }
+}
+
+/* ---------- 方程式解析 ---------- */
+function stripLeadingCoeff(list){
+  var stripped=false;
+  var out=list.map(function(s){
+    var m=s.match(/^(\d+)(?=[A-Z(（\[])/);
+    if(m){stripped=true;return s.slice(m[1].length);}
+    return s;
+  });
+  return {list:out,stripped:stripped};
+}
+function parseEquation(eq){
+  eq=eq.replace(/→|⟶|->|➡/g,'=').replace(/\s+/g,'');
+  // 电荷末尾的 +（Fe^3+、e^+）不是物种分隔符：先替换为哨兵，分割后再还原。
+  function protectCharges(x){return x.replace(/\^([0-9]*)\+/g,'^$1§');}
+  function restoreCharges(x){return x.replace(/§/g,'+');}
+  var sides=eq.split('=').map(protectCharges);
+  if(sides.length!==2)return {error:'方程式必须包含且仅包含一个等号 = 或箭头 →'};
+  if(!sides[0])return {error:'反应物不能为空'};
+  if(!sides[1])return {error:'生成物不能为空'};
+  var rawR=sides[0].split('+').map(restoreCharges), rawP=sides[1].split('+').map(restoreCharges);
+  if(rawR.some(function(s){return !s;})||rawP.some(function(s){return !s;})){
+    return {error:'物质之间只能用一个加号分隔，不能出现连续加号或首尾加号'};
+  }
+  var reactants=rawR.map(function(s){return s.trim();});
+  var products=rawP.map(function(s){return s.trim();});
+  var rr=stripLeadingCoeff(reactants),pp=stripLeadingCoeff(products);
+  return {reactants:rr.list,products:pp.list,strippedLeading:rr.stripped||pp.stripped};
+}
+
+/* ---------- 矩阵 RREF（分数） ---------- */
+function rref(M){
+  var m=M.length;if(m===0)return M;
+  var n=M[0].length;
+  var r=0;
+  for(var c=0;c<n&&r<m;c++){
+    var sel=-1;
+    for(var i=r;i<m;i++){if(!M[i][c].isZero()){sel=i;break;}}
+    if(sel===-1)continue;
+    var tmp=M[sel];M[sel]=M[r];M[r]=tmp;
+    var pv=M[r][c];
+    for(var j=0;j<n;j++)M[r][j]=M[r][j].div(pv);
+    for(var i2=0;i2<m;i2++){
+      if(i2!==r&&!M[i2][c].isZero()){
+        var f=M[i2][c];
+        for(var j2=0;j2<n;j2++)M[i2][j2]=M[i2][j2].sub(f.mul(M[r][j2]));
+      }
+    }
+    r++;
+  }
+  return M;
+}
+
+// 求矩阵零空间基（返回若干基向量，每个为 Fraction 数组）
+function findNullSpace(mat){
+  var m=mat.length;if(m===0)return [];
+  var n=mat[0].length;
+  var M=mat.map(function(row){return row.map(function(x){return x.clone();});});
+  M=rref(M);
+  var pivotCols=[];
+  var r=0;
+  for(var c=0;c<n&&r<m;c++){
+    if(!M[r][c].isZero()){
+      // 确认是主元（该列下方全0，上方已消元）——RREF后主元为1
+      pivotCols.push(c);
+      r++;
+    }
+  }
+  var isPivot={};
+  pivotCols.forEach(function(c){isPivot[c]=true;});
+  var freeCols=[];
+  for(var c2=0;c2<n;c2++){if(!isPivot[c2])freeCols.push(c2);}
+  var basis=[];
+  freeCols.forEach(function(fc){
+    var vec=[];
+    for(var c3=0;c3<n;c3++)vec.push(new Fraction(0));
+    vec[fc]=new Fraction(1);
+    for(var p=0;p<pivotCols.length;p++){
+      var pc=pivotCols[p];
+      vec[pc]=M[p][fc].neg();
+    }
+    basis.push(vec);
+  });
+  return basis;
+}
+
+// 将分数向量转为最小整数向量
+function toIntegers(vec){
+  var d=1;
+  vec.forEach(function(f){d=lcm(d,f.d);});
+  var ints=vec.map(function(f){return f.n*(d/f.d);});
+  var g=0;
+  ints.forEach(function(x){g=gcd(g,x);});
+  if(g>1)ints=ints.map(function(x){return x/g;});
+  return ints;
+}
+
+// 多基向量时搜索全正整数组合（小范围）
+function searchCombination(basis){
+  var k=basis.length;
+  var n=basis[0].length;
+  var range=k<=2?8:(k<=3?5:3);
+  var maxCombos=200000;
+  if(k>7||Math.pow(2*range+1,k)>maxCombos)return {budgetExceeded:true};
+  var visited=0,best=null,bestMax=Infinity,budgetExceeded=false;
+  function rec(idx,weights){
+    if(budgetExceeded)return;
+    visited++;
+    if(visited>maxCombos){budgetExceeded=true;return;}
+    if(idx===k){
+      if(weights.every(function(w){return w===0;}))return;
+      var vec=[];
+      for(var c=0;c<n;c++){
+        var f=new Fraction(0);
+        for(var b=0;b<k;b++)f=f.add(basis[b][c].mul(new Fraction(weights[b])));
+        vec.push(f);
+      }
+      var ints=toIntegers(vec);
+      if(ints.some(function(x){return x===0;}))return;
+      var allPos=ints.every(function(x){return x>0;});
+      var allNeg=ints.every(function(x){return x<0;});
+      if(!allPos&&!allNeg)return;
+      if(allNeg)ints=ints.map(function(x){return -x;});
+      var mx=Math.max.apply(null,ints);
+      if(mx<bestMax){bestMax=mx;best=ints.slice();}
+      return;
+    }
+    for(var w=-range;w<=range;w++){weights.push(w);rec(idx+1,weights);weights.pop();}
+  }
+  rec(0,[]);
+  return budgetExceeded?{budgetExceeded:true}:{coeffs:best};
+}
+
+/* ---------- 配平主流程 ---------- */
+function balanceEquation(eqStr){
+  var parsed=parseEquation(eqStr);
+  if(parsed.error)return {error:parsed.error};
+  var reactants=parsed.reactants,products=parsed.products;
+  var species=reactants.concat(products);
+  var nR=reactants.length,n=species.length;
+
+  // 解析每个化学式并校验元素
+  var parts,comps,charges;
+  try{
+    parts=species.map(parseSpecies);
+    comps=parts.map(function(p){return p.comp;});
+    charges=parts.map(function(p){return p.charge;});
+    comps.forEach(validateElements);
+  }catch(e){return {error:e.message};}
+
+  // 检查是否有空化学式（电子 e^- 允许无原子，仅参与电荷守恒）
+  for(var ci=0;ci<comps.length;ci++){
+    var keys=Object.keys(comps[ci]);
+    if(keys.length===0 && !parts[ci].isElectron)return {error:'化学式 "'+species[ci]+'" 解析失败，请检查拼写'};
+  }
+
+  // 收集所有元素
+  var elemSet={};
+  comps.forEach(function(p){for(var e in p)elemSet[e]=true;});
+  var elements=Object.keys(elemSet).sort();
+  var m=elements.length;
+
+  // 构建矩阵：反应物正、生成物负
+  var mat=[];
+  for(var r=0;r<m;r++){
+    var row=[];
+    for(var c=0;c<n;c++){
+      var cnt=comps[c][elements[r]]||0;
+      var sign=(c<nR)?1:-1;
+      row.push(new Fraction(cnt*sign));
+    }
+    mat.push(row);
+  }
+
+  var hasCharge=charges.some(function(x){return x!==0;});
+  if(hasCharge){
+    var crow=[];
+    for(var cc=0;cc<n;cc++){
+      var csign=(cc<nR)?1:-1;
+      crow.push(new Fraction(charges[cc]*csign));
+    }
+    mat.push(crow);
+  }
+
+  var basis=findNullSpace(mat);
+  if(basis.length===0){
+    return {error:'无法配平：方程式可能不正确（没有非零解），请检查反应物与生成物。'};
+  }
+
+  var coeffs=null;
+  if(basis.length===1){
+    var ints=toIntegers(basis[0]);
+    var nonZero=ints.filter(function(x){return x!==0;});
+    if(nonZero.length===0)return {error:'无法配平'};
+    var allPos=nonZero.every(function(x){return x>0;});
+    var allNeg=nonZero.every(function(x){return x<0;});
+    if(allNeg)ints=ints.map(function(x){return -x;});
+    if((allPos||allNeg)&&ints.every(function(x){return x!==0;}))coeffs=ints;
+  }else{
+    var sr=searchCombination(basis);
+    if(sr&&sr.budgetExceeded){
+      return {error:'该方程零空间维数较高，全正系数组合搜索已超过 200000 次预算并停止（未完成，不代表无解）。请减少独立物种或补充约束；也可用专业配平工具复核。'};
+    }
+    coeffs=sr?sr.coeffs:null;
+  }
+
+  if(!coeffs){
+    return {error:'有限搜索范围内未找到全正系数：这不等于方程式无解，也不保证不存在更优解。请改写为唯一解形式或人工求解；同时可检查反应物与生成物是否放反、化学式是否有误。'};
+  }
+
+  return {coeffs:coeffs,species:species,nR:nR,elements:elements,comps:comps,charges:charges,hasCharge:hasCharge,
+    strippedLeading:!!parsed.strippedLeading,underdetermined:basis.length>1};
+}
+
+/* ---------- 显示辅助 ---------- */
+function esc(ch){
+  return ch.replace(/[<>&]/g,function(c){return {'<':'&lt;','>':'&gt;','&':'&amp;'}[c];});
+}
+// 化学式转带下标的HTML（系数/水合物点号前的数字保持常规）
+function formatFormulaDisplay(formula){
+  var _cm=String(formula).match(/^(.*)\^([0-9]*)([+-])$/);
+  if(_cm){
+    return formatFormulaDisplay(_cm[1])+'<sup>'+((_cm[2]||'1')+_cm[3])+'</sup>';
+  }
+  formula=String(formula);
+  var out='';
+  for(var i=0;i<formula.length;i++){
+    var ch=formula[i];
+    if(ch>='0'&&ch<='9'){
+      var prev=i>0?formula[i-1]:'';
+      var isSub=(prev===')'||prev===']'||(prev>='a'&&prev<='z')||(prev>='A'&&prev<='Z'));
+      if(isSub){
+        var num='';
+        while(i<formula.length&&formula[i]>='0'&&formula[i]<='9'){num+=formula[i];i++;}
+        i--;
+        out+='<sub>'+num+'</sub>';
+      }else{
+        out+=esc(ch);
+      }
+    }else{
+      out+=esc(ch);
+    }
+  }
+  return out;
+}
+// 配平方程式纯文本（用于复制）
+function buildPlainEquation(species,coeffs,nR){
+  function part(start,end){
+    var arr=[];
+    for(var k=start;k<end;k++){
+      var c=coeffs[k];
+      arr.push((c===1?'':c)+species[k]);
+    }
+    return arr.join(' + ');
+  }
+  return part(0,nR)+' = '+part(nR,species.length);
+}
+// 配平方程式HTML
+function buildDisplayEquation(species,coeffs,nR){
+  function part(start,end){
+    var arr=[];
+    for(var k=start;k<end;k++){
+      var c=coeffs[k];
+      arr.push((c===1?'':'<span style="color:var(--secondary)">'+c+'</span>')+formatFormulaDisplay(species[k]));
+    }
+    return arr.join(' <span style="color:var(--text-muted)">+</span> ');
+  }
+  return part(0,nR)+' <span style="color:var(--text-muted)">→</span> '+part(nR,species.length);
+}
+
+/* ---------- UI 渲染 ---------- */
+var EXAMPLES=[
+  'H2 + O2 = H2O',
+  'Fe + O2 = Fe2O3',
+  'C3H8 + O2 = CO2 + H2O',
+  'Al + HCl = AlCl3 + H2',
+  'Ca(OH)2 + H3PO4 = Ca3(PO4)2 + H2O',
+  'Fe2(SO4)3 + NaOH = Fe(OH)3 + Na2SO4',
+  'CuSO4·5H2O = CuSO4 + H2O',
+  'Fe^3+ + e^- = Fe^2+'
+];
+
+function initExamples(){
+  var box=document.getElementById('examples');
+  box.innerHTML=EXAMPLES.map(function(e){
+    return '<button onclick="loadExample(\''+e.replace(/'/g,"\\'")+'\')">'+formatFormulaDisplay(e.replace(/=/g,' = ').replace(/\+/g,' + '))+'</button>';
+  }).join('');
+}
+function loadExample(eq){
+  document.getElementById('eqInput').value=eq;
+  balance();
+}
+
+function initElements(){
+  var grid=document.getElementById('elementGrid');
+  var first40=['H','He','Li','Be','B','C','N','O','F','Ne','Na','Mg','Al','Si','P','S','Cl','Ar','K','Ca','Sc','Ti','V','Cr','Mn','Fe','Co','Ni','Cu','Zn','Ga','Ge','As','Se','Br','Kr','Rb','Sr','Y','Zr'];
+  const __h1=first40.map(function(sym){
+    var info=ELEMENTS[sym];
+    return '<div class="element-cell"><div class="num">'+info[1]+'</div><div class="sym">'+sym+'</div><div class="name">'+info[0]+'</div></div>';
+  }).join('');if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h1;
+}
+
+var inputTimer=null;
+function onInput(){
+  clearTimeout(inputTimer);
+  inputTimer=setTimeout(balance,350);
+}
+
+/* ---------- 原子守恒对照图 ---------- */
+var lastBalanceRes=null;
+function __eqChart(forceSample){
+  if(typeof TBKit==='undefined'||!TBKit.chart)return;
+  var host=document.getElementById('eqChart'); if(!host)return;
+  var res=lastBalanceRes;
+  if(!res){
+    // 仅在首次加载显式要求时用示例展示；清空后切语言不得重绘旧图。
+    if(!forceSample)return;
+    try{ res=balanceEquation('H2 + O2 = H2O'); }catch(e){ res=null; }
+  }
+  if(!res||res.error||!res.elements||!res.elements.length){host.innerHTML='';return;}
+  var en=TBKit.util.isEn();
+  var labels=[],re=[],pr=[];
+  res.elements.forEach(function(e){
+    var rt=0,pt=0;
+    for(var k=0;k<res.species.length;k++){
+      var cnt=res.comps[k][e]||0;
+      if(k<res.nR)rt+=res.coeffs[k]*cnt;else pt+=res.coeffs[k]*cnt;
+    }
+    labels.push(e);
+    re.push(rt);
+    pr.push(pt);
+  });
+  TBKit.chart.bar('#eqChart',{
+    title: en?'Atom count per element: reactants vs products':'各元素反应前后原子数对照',
+    labels: labels,
+    series:[
+      {name: en?'Reactants':'反应物', data: re},
+      {name: en?'Products':'生成物', data: pr}
+    ]
+  });
+}
+
+function balance(){
+  var eqStr=document.getElementById('eqInput').value.trim();
+  var resultArea=document.getElementById('resultArea');
+  var verifyTable=document.getElementById('verifyTable');
+  var detailArea=document.getElementById('detailArea');
+  const __h2='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">配平后将在此显示原子守恒对照。</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){verifyTable.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}verifyTable.innerHTML=__h2;
+  const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){detailArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detailArea.innerHTML=__h3;
+  if(!eqStr){
+    lastBalanceRes=null;
+    var __eqc0=document.getElementById('eqChart'); if(__eqc0)__eqc0.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">输入方程式并配平后显示原子与电荷守恒图。</p>';
+    const __h4='';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){resultArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultArea.innerHTML=__h4;
+    return;
+  }
+  var res=balanceEquation(eqStr);
+  if(res.error){
+    lastBalanceRes=null;
+    var __eqc=document.getElementById('eqChart'); if(__eqc)__eqc.innerHTML='';
+    const __h5='<div class="eq-error">⚠️ '+ToolBox.escHtml(String(res.error))+'</div>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){resultArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}resultArea.innerHTML=__h5;
+    return;
+  }
+  lastBalanceRes=res;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var T=function(zh,eng){return en?eng:zh;};
+  var coeffs=res.coeffs,species=res.species,nR=res.nR,elements=res.elements,comps=res.comps,charges=res.charges||[];
+  try{ __eqChart(); }catch(e){}
+  var disp=buildDisplayEquation(species,coeffs,nR);
+  var plain=buildPlainEquation(species,coeffs,nR);
+  var notices='';
+  if(res.strippedLeading) notices+='<div class="step-line" style="color:var(--text-muted)">'+T('已忽略输入中的前导系数，按化学式本身重新配平','Leading coefficients in the input were ignored; balanced from the formulas themselves')+'</div>';
+  if(res.underdetermined) notices+='<div class="step-line" style="color:var(--danger)">'+T('该方程存在无穷多组配平系数（约束不足），以下为其中一组，非唯一解','This equation has infinitely many balancing coefficient sets (underdetermined); the set below is one of them, not unique')+'</div>';
+  resultArea.innerHTML=
+    '<div class="eq-result" id="eqResult">'+
+      '<div class="label">'+T('配平结果','Balancing result')+'</div>'+
+      '<div class="formula">'+disp+'</div>'+
+      '<div class="badge">✓ '+T('已配平 · ','Balanced · ')+(res.hasCharge?T('原子与电荷守恒','atoms and charge conserved'):T('原子守恒','atoms conserved'))+'</div>'+
+    '</div>'+
+    notices+
+    '<input id="plainEq" type="hidden" value="'+ToolBox.escHtml(plain)+'">';
+
+  // 原子守恒验证表
+  var rows='';
+  var allOk=true;
+  elements.forEach(function(e){
+    var reactTotal=0,prodTotal=0;
+    for(var k=0;k<species.length;k++){
+      var cnt=comps[k][e]||0;
+      if(k<nR)reactTotal+=coeffs[k]*cnt;else prodTotal+=coeffs[k]*cnt;
+    }
+    var ok=reactTotal===prodTotal;
+    if(!ok)allOk=false;
+    var name=ELEMENTS[e]?ELEMENTS[e][0]:'';
+    rows+='<tr><td>'+e+((!en&&name)?' ('+name+')':'')+'</td><td>'+reactTotal+'</td><td>'+prodTotal+'</td><td class="'+(ok?'ok':'bad')+'">'+T(ok?'✓ 相等':'✗ 不等',ok?'✓ Equal':'✗ Not equal')+'</td></tr>';
+  });
+  if(res.hasCharge){
+    var rq=0,pq=0;
+    for(var kq=0;kq<species.length;kq++){var cq=coeffs[kq]*charges[kq];if(kq<nR)rq+=cq;else pq+=cq;}
+    var qok=(rq===pq);if(!qok)allOk=false;
+    rows+='<tr><td>'+T('电荷 (e)','Charge (e)')+'</td><td>'+rq+'</td><td>'+pq+'</td><td class="'+(qok?'ok':'bad')+'">'+T(qok?'✓ 相等':'✗ 不等',qok?'✓ Equal':'✗ Not equal')+'</td></tr>';
+  }
+  const __h7='<table class="verify-table"><thead><tr><th>'+T('项目','Item')+'</th><th>'+T('反应物总数','Total reactants')+'</th><th>'+T('生成物总数','Total products')+'</th><th>'+T('守恒','Conserved')+'</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    (allOk?'<div class="tip-box tip-success" style="margin-top:10px;">'+T('所有元素原子数与电荷反应前后相等，方程式配平正确。','All element atom counts and charge are equal before and after the reaction; the equation is balanced correctly.')+'</div>':'<div class="tip-box tip-error" style="margin-top:10px;">'+T('存在元素或电荷不守恒，请检查化学式、离子电荷或反应方向。','Some element or charge is not conserved; check the formulas, ion charges, or reaction direction.')+'</div>');if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){verifyTable.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}verifyTable.innerHTML=__h7;
+
+  // 解析详情
+  var detailItems=species.map(function(sp,idx){
+    var comp=comps[idx];
+    var partsIsElectron=species[idx]==='e'||species[idx]==='e^-'||/^e\^1-/.test(species[idx]);
+    var parts=Object.keys(comp).sort().map(function(e){return e+'<sub>'+comp[e]+'</sub>';}).join(' · ')||(partsIsElectron?T('电子（仅参与电荷守恒）','Electron (charge conservation only)'):'');
+    var side=idx<nR?T('反应物','Reactant'):T('生成物','Product');
+    return '<div class="sp-item"><div class="sp-name">'+formatFormulaDisplay(sp)+' <span style="font-size:11px;color:var(--text-muted);font-weight:400;">['+side+']</span></div><div class="sp-counts">'+T('计量数','Stoich. coeff')+': <b style="color:var(--primary)">'+coeffs[idx]+'</b><br>'+T('组成','Composition')+': '+parts+'</div></div>';
+  }).join('');
+  const __h8='<div class="section-title">🔍 '+T('各物质解析详情','Species breakdown')+'</div><div class="species-detail">'+detailItems+'</div>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){detailArea.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}detailArea.innerHTML=__h8;
+}
+
+function copyResult(){
+  var hidden=document.getElementById('plainEq');
+  if(!hidden){ToolBox.showToast(i18nText(), 'warning');return;}
+  ToolBox.copyText(hidden.value, i18nText());
+}
+function clearAll(){
+  document.getElementById('eqInput').value='';
+  lastBalanceRes=null;
+  var __eqc1=document.getElementById('eqChart'); if(__eqc1)__eqc1.innerHTML='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">输入方程式并配平后显示原子与电荷守恒图。</p>';
+  const __h9='';if((typeof __h9==='number'&&!isFinite(__h9))||/Infinity/.test(String(__h9))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h9)){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultArea').innerHTML=__h9;
+  const __h10='<p style="color:var(--text-muted);font-size:13px;padding:8px 0;">配平后将在此显示原子守恒对照。</p>';if((typeof __h10==='number'&&!isFinite(__h10))||/Infinity/.test(String(__h10))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h10)){document.getElementById('verifyTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('verifyTable').innerHTML=__h10;
+  const __h11='';if((typeof __h11==='number'&&!isFinite(__h11))||/Infinity/.test(String(__h11))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h11)){document.getElementById('detailArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('detailArea').innerHTML=__h11;
+  document.getElementById('eqInput').focus();
+}
+
+// 折叠面板交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){this.parentElement.classList.toggle('open');});
+  });
+});
+
+initExamples();
+initElements();
+balance();
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',function(){try{__eqChart(true);}catch(e){}});}else{try{__eqChart(true);}catch(e){}}
+window.addEventListener('toolbox:langchange',function(){try{if(document.getElementById('eqInput').value.trim())balance();else __eqChart();}catch(e){}});
+</script>
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="barcode-pharmacode.html" class="related-tool-card">
+      <span class="rt-icon">🏷️</span>
+      <span class="rt-info"><span class="rt-name">Pharmacode 条形码</span><span class="rt-desc">输入 3~131070 的整数，生成单轨药品二进制条码</span></span>
+    </a>
+    
+    
+    
+    
+    
+    <a href="rc-time-constant.html" class="related-tool-card">
+      <span class="rt-icon">📡</span>
+      <span class="rt-info"><span class="rt-name">RC时间常数计算</span><span class="rt-desc">输入电阻 R 与电容 C，按 τ = R×C 计算 RC 电路的时间常数与充放电达到某百分比所需时间…</span></span>
+    </a>
+    <a href="si-unit-converter.html" class="related-tool-card">
+      <span class="rt-icon">🔄</span>
+      <span class="rt-info"><span class="rt-name">SI单位转换器</span><span class="rt-desc">国际单位（SI）转换器：覆盖 7 个 SI 基本量、词头（千/毫/微等）与导出单位换算，用于物理量单…</span></span>
+    </a>
+    <a href="science-pressure-converter.html" class="related-tool-card">
+      <span class="rt-icon">🎚️</span>
+      <span class="rt-info"><span class="rt-name">压力转换器</span><span class="rt-desc">输入压力数值，在帕斯卡、巴、PSI、标准大气压、毫米汞柱等单位间换算，用于工程、气象与医疗场景下的压…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「化学方程式配平器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="输入未配平的化学方程式，自动求解最小整数化学计量数并验证原子守恒。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O">输入未配平的化学方程式，自动求解最小整数化学计量数并验证原子守恒。支持括号 Ca(OH)₂、水合物 CuSO₄·5H₂O</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>采用标准科学计算公式</li>
+      <li>支持多种参数配置</li>
+      <li>实时计算，即时显示结果</li>
+      <li>数据不上传，安全可靠</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>科学实验数据分析</li>
+      <li>物理化学计算</li>
+      <li>学术研究辅助</li>
+      <li>学习科学知识</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<script>
+function ebExportCsv(){
+  if(typeof TBKit==='undefined')return;
+  var en=TBKit.util.isEn();
+  var tbody=document.querySelector('#ebHidden tbody');
+  if(!tbody)return;
+  tbody.innerHTML='';
+  var eqStr=document.getElementById('eqInput').value.trim();
+  if(!eqStr)return;
+  var res=balanceEquation(eqStr);
+  if(res.error||!res.elements)return;
+  var thead=document.querySelector('#ebHidden thead tr');
+  if(thead) thead.innerHTML=en?'<th scope="col">Element</th><th scope="col">Reactant Total</th><th scope="col">Product Total</th><th scope="col">Balanced</th>':'<th scope="col">元素</th><th scope="col">反应物总数</th><th scope="col">生成物总数</th><th scope="col">守恒</th>';
+  var coeffs=res.coeffs,species=res.species,nR=res.nR,elements=res.elements,comps=res.comps,charges=res.charges||[];
+  elements.forEach(function(e){
+    var reactTotal=0,prodTotal=0;
+    for(var k=0;k<species.length;k++){
+      var cnt=comps[k][e]||0;
+      if(k<nR)reactTotal+=coeffs[k]*cnt;else prodTotal+=coeffs[k]*cnt;
+    }
+    var ok=reactTotal===prodTotal;
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+e+'</td><td>'+reactTotal+'</td><td>'+prodTotal+'</td><td>'+(en?(ok?'Yes':'No'):(ok?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"):'否'))+'</td>';
+    tbody.appendChild(tr);
+  });
+  if(res.hasCharge){
+    var rq=0,pq=0;
+    for(var kq=0;kq<species.length;kq++){var cq=coeffs[kq]*charges[kq];if(kq<nR)rq+=cq;else pq+=cq;}
+    var qtr=document.createElement('tr');
+    qtr.innerHTML='<td>'+(en?'Charge (e)':'电荷 (e)')+'</td><td>'+rq+'</td><td>'+pq+'</td><td>'+(rq===pq?(en?'Yes':'是'):(en?'No':'否'))+'</td>';
+    tbody.appendChild(qtr);
+  }
+  TBKit.util.exportTable('#ebHidden', en?'balancing-result.csv':'配平结果.csv');
+}
+</script>
+
+<script>
+(function(){try{
+  var NS="tools/science/equation-balancer.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script></body>
+</html>

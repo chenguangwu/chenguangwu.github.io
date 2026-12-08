@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=reference,industry=life,icon=📅,bg=#fff3e0">
+<title>中国节假日日历 - 2027年法定节假日</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/life/holiday-calendar.html">
+<meta property="og:title" content="中国节假日日历 - 2027年法定节假日">
+<meta property="og:description" content="节假日日历是一款免费的在线日常生活工具，2024-2027年法定节假日、24节气、农历速查，支持月份切换与日历导航。查法定节假日与调休。安排年度出行前查法定节假日与调休日，避开出行高峰。">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/life/holiday-calendar.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="节假日日历是一款免费的在线日常生活工具，2024-2027年法定节假日、24节气、农历速查，支持月份切换与日历导航。查法定节假日与调休。安排年度出行前查法定节假日与调休日，避开出行高峰。">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* 日历网格 */
+.cal-layout{display:grid;grid-template-columns:1fr 280px;gap:16px;align-items:start;}
+@media(max-width:768px){.cal-layout{grid-template-columns:1fr;}}
+
+/* 月份导航 */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+.cal-nav .month-label{font-size:18px;font-weight:700;color:var(--heading);}
+.cal-nav .nav-btns{display:flex;gap:6px;align-items:center;}
+.cal-nav .nav-btn{
+  padding:8px 14px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card-bg);color:var(--text);cursor:pointer;font-size:13px;
+  font-weight:500;transition:all .2s;display:inline-flex;align-items:center;gap:4px;
+}
+.cal-nav .nav-btn:hover{border-color:var(--primary);background:var(--bg-hover);}
+.cal-nav .today-btn{background:var(--gradient-primary);color:#fff;border:none;}
+.cal-nav .today-btn:hover{box-shadow:0 4px 14px rgba(255,107,53,0.35);}
+
+/* 日历网格 */
+.cal-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;
+  user-select:none;
+}
+.cal-header{text-align:center;font-size:12px;font-weight:600;color:var(--text-muted);padding:8px 0;}
+.cal-header.weekend{color:var(--primary);}
+.cal-cell{
+  aspect-ratio:1;border-radius:10px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;cursor:pointer;
+  transition:all .2s;position:relative;border:2px solid transparent;
+  font-size:14px;color:var(--text);min-height:48px;
+}
+.cal-cell:hover{background:var(--bg-hover);transform:scale(1.05);}
+.cal-cell:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+.cal-detail{display:none;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg-hover);font-size:13px;line-height:1.6;}
+.cal-detail.show{display:block;}
+.cal-cell.other-month{color:var(--text-muted);opacity:.4;}
+.cal-cell.today{
+  border-color:var(--primary);
+  background:rgba(255,107,53,0.08);
+  font-weight:700;
+  box-shadow:0 0 0 3px rgba(255,107,53,0.12);
+}
+.cal-cell.weekend .cal-day{color:var(--primary);}
+.cal-cell.holiday{
+  background:rgba(255,107,53,0.12);
+  border-color:rgba(255,107,53,0.3);
+}
+.cal-cell.holiday .cal-day{font-weight:600;color:var(--primary);}
+.cal-cell .cal-day{font-size:14px;font-weight:500;line-height:1.2;}
+.cal-cell .cal-lunar{font-size:9px;color:var(--text-muted);line-height:1.1;margin-top:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cal-cell.holiday .cal-lunar{color:var(--primary);font-weight:500;}
+.cal-cell.solar-term .cal-lunar{color:var(--secondary);font-weight:500;}
+.cal-cell .cal-badge{
+  position:absolute;bottom:2px;width:4px;height:4px;border-radius:50%;
+  background:var(--primary);
+}
+.cal-cell.solar-term .cal-badge{background:var(--secondary);}
+
+/* 工具提示 */
+.cal-cell[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;
+  transform:translateX(-50%);background:var(--text-primary);color:var(--card-bg);
+  padding:4px 10px;border-radius:8px;font-size:11px;white-space:nowrap;
+  z-index:10;pointer-events:none;font-weight:500;box-shadow:0 4px 12px rgba(0,0,0,0.2);
+  animation:tipIn .15s ease;
+}
+.cal-cell[data-tip]:hover::before{
+  content:'';position:absolute;bottom:calc(100% + 2px);left:50%;
+  transform:translateX(-50%);border:4px solid transparent;
+  border-top-color:var(--text-primary);z-index:10;pointer-events:none;
+}
+@keyframes tipIn{from{opacity:0;transform:translateX(-50%) translateY(4px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+
+/* 右侧节日列表 */
+.holiday-panel{background:var(--result-bg);border:1px solid var(--border);border-radius:16px;padding:18px;}
+.holiday-panel h3{font-size:15px;font-weight:600;color:var(--heading);margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+.holiday-list{list-style:none;padding:0;margin:0;max-height:420px;overflow-y:auto;}
+.holiday-list li{
+  padding:10px 12px;border-radius:10px;margin-bottom:6px;
+  border:1px solid transparent;transition:all .2s;
+  display:flex;align-items:center;gap:10px;cursor:pointer;
+  font-size:13px;
+}
+.holiday-list li:hover{border-color:var(--border);background:var(--card-bg);}
+.holiday-list .h-icon{
+  width:32px;height:32px;border-radius:8px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.holiday-list .h-icon.spring{background:rgba(239,68,68,0.1);}
+.holiday-list .h-icon.qingming{background:rgba(16,185,129,0.1);}
+.holiday-list .h-icon.labor{background:rgba(245,158,11,0.1);}
+.holiday-list .h-icon.duanwu{background:rgba(16,185,129,0.1);}
+.holiday-list .h-icon.zhongqiu{background:rgba(255,107,53,0.1);}
+.holiday-list .h-icon.guoqing{background:rgba(239,68,68,0.1);}
+.holiday-list .h-icon.yuandan{background:rgba(59,130,246,0.1);}
+.holiday-list .h-icon.other{background:rgba(124,58,237,0.1);}
+.holiday-list .h-info{flex:1;min-width:0;}
+.holiday-list .h-name{font-weight:600;color:var(--heading);font-size:13px;}
+.holiday-list .h-date{font-size:12px;color:var(--text-muted);margin-top:1px;}
+.holiday-list .h-dur{font-size:11px;color:var(--primary);font-weight:500;margin-top:2px;}
+.holiday-list .empty-msg{text-align:center;padding:30px 10px;color:var(--text-muted);font-size:13px;}
+
+/* 年度统计 */
+.year-stats{margin-top:14px;}
+.year-stats h4{font-size:13px;font-weight:600;color:var(--heading);margin-bottom:10px;}
+.year-stats .stat-row{
+  display:flex;align-items:center;gap:8px;margin-bottom:6px;
+  font-size:12px;color:var(--text-secondary);
+}
+.year-stats .stat-row .s-label{width:60px;text-align:right;flex-shrink:0;}
+.year-stats .stat-row .s-bar{flex:1;height:18px;background:var(--border);border-radius:6px;overflow:hidden;}
+.year-stats .stat-row .s-fill{height:100%;border-radius:6px;display:flex;align-items:center;padding-left:8px;color:#fff;font-size:10px;font-weight:600;}
+
+/* 快捷年份选择 */
+.year-selector{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.year-selector .y-btn{
+  padding:6px 14px;border-radius:20px;border:1px solid var(--border);
+  background:var(--card-bg);color:var(--text);cursor:pointer;font-size:12px;
+  font-weight:500;transition:all .2s;
+}
+.year-selector .y-btn:hover{border-color:var(--primary);}
+.year-selector .y-btn.active{background:var(--gradient-primary);color:#fff;border:none;}
+
+/* 图例 */
+.cal-legend{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);}
+.cal-legend span{display:flex;align-items:center;gap:4px;}
+.cal-legend .dot{width:10px;height:10px;border-radius:4px;flex-shrink:0;}
+.cal-legend .dot.today-dot{border:2px solid var(--primary);background:rgba(255,107,53,0.08);}
+.cal-legend .dot.holiday-dot{background:rgba(255,107,53,0.2);border:1px solid rgba(255,107,53,0.4);}
+.cal-legend .dot.term-dot{background:rgba(124,58,237,0.2);border:1px solid rgba(124,58,237,0.4);}
+.cal-legend .dot.weekend-dot{background:var(--primary);}
+.cal-legend .dot.makeup-dot{background:rgba(185,28,28,0.18);border:1px solid rgba(185,28,28,0.55);}
+.cal-cell.makeup{box-shadow:inset 0 0 0 1px rgba(185,28,28,0.35);}
+.cal-work-badge{position:absolute;right:4px;top:4px;font-size:9px;line-height:1.2;padding:1px 3px;border-radius:3px;color:#fff;background:#B91C1C;font-weight:700;}
+.cal-source{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:12px;line-height:1.7;color:var(--text-secondary);background:var(--card-bg);}
+.cal-source strong{color:var(--text);}
+
+/* 月度信息 */
+.month-info{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;
+}
+.month-info .mi-card{
+  text-align:center;padding:10px;border-radius:10px;
+  background:var(--result-bg);border:1px solid var(--border);
+  transition:all .2s;
+}
+.month-info .mi-card:hover{border-color:var(--primary);}
+.month-info .mi-val{font-size:18px;font-weight:700;color:var(--primary);}
+.month-info .mi-lbl{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+@media(max-width:768px){
+  .cal-cell{min-height:40px;border-radius:8px;}
+  .cal-cell .cal-day{font-size:13px;}
+  .cal-cell .cal-lunar{font-size:8px;}
+  .cal-nav .month-label{font-size:16px;}
+  .month-info{grid-template-columns:repeat(3,1fr);gap:6px;}
+  .month-info .mi-card{padding:8px;}
+  .month-info .mi-val{font-size:16px;}
+  .holiday-list{max-height:300px;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="中国节假日日历 - 2027年法定节假日">
+    <meta name="twitter:description" content="节假日日历是一款免费的在线日常生活工具，2024-2027年法定节假日、24节气、农历速查，支持月份切换与日历导航。查法定节假日与调休。安排年度出行前查法定节假日与调休日，避开出行高峰。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"节假日日历","url":"https://chenguangwu.github.io/tools/life/holiday-calendar.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"节假日日历是一款免费的在线日常生活工具，2024-2027年法定节假日、24节气、农历速查，支持月份切换与日历导航。查法定节假日与调休。安排年度出行前查法定节假日与调休日，避开出行高峰。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"日常生活","item":"https://chenguangwu.github.io/tools/life/index.html"},{"@type":"ListItem","position":3,"name":"节假日日历","item":"https://chenguangwu.github.io/tools/life/holiday-calendar.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Holiday Calendar">
+<meta name="desc-en" content="View public holidays and observances for a selected region and year in a convenient calendar layout">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/life/holiday-calendar.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/life/holiday-calendar.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/life/holiday-calendar.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/life/holiday-calendar.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "调休怎么算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "放假前后周末补班，需看具体通知。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "每年放假安排一样吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不完全一样。国务院每年公布具体放假与调休安排，页面以当年公布为准，跨年需重新核对。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+<style id="mobile320-fix">
+@media (max-width:420px){
+.cal-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;width:100%}
+.cal-cell{min-height:40px;aspect-ratio:auto;border-radius:8px;font-size:12px}
+.cal-header{font-size:11px;padding:6px 0}
+}
+</style>
+</head>
+<body>
+<h1 class="sr-only">节假日日历</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 节假日日历</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🏠 日常生活</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">节假日日历</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/holiday-calendar-guide.html">📖 查看「中国节假日日历使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#1D4ED8;">
+    <h2 data-zh="📅 中国节假日日历">📅 Holiday Calendar</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="
+      2024-2027年法定节假日、24节气、农历速查，支持月份切换与日历导航
+    ">View public holidays and observances for a selected region and year in a convenient calendar layout.</p>
+
+    <!-- 月份导航 -->
+    <div class="cal-nav">
+      <div class="nav-btns">
+        <button type="button" class="nav-btn" onclick="prevMonth()" aria-label="上个月" data-i18n-aria="tool.aria.prev_month">◀</button>
+        <span class="month-label" id="monthLabel"></span>
+        <button type="button" class="nav-btn" onclick="nextMonth()" aria-label="下个月" data-i18n-aria="tool.aria.next_month">▶</button>
+      </div>
+      <div class="nav-btns">
+        <button type="button" class="today-btn nav-btn" onclick="goToday()">今天</button>
+      </div>
+    </div>
+
+    <!-- 月度信息 -->
+    <div class="month-info" id="monthInfo"></div>
+
+    <!-- 日历主体 -->
+    <div class="cal-layout">
+      <div>
+        <!-- 星期头 -->
+        <div class="cal-grid" id="calHeader"></div>
+        <!-- 日历格子 -->
+        <div class="cal-grid" id="calGrid"></div>
+        <div class="cal-detail" id="calDetail" role="status" aria-live="polite"></div>
+        <!-- 图例 -->
+        <div class="cal-legend">
+          <span><span class="dot today-dot"></span>今天</span>
+          <span><span class="dot holiday-dot"></span>法定假日</span>
+          <span><span class="dot term-dot"></span>节气</span>
+          <span><span class="dot weekend-dot"></span>周末</span>
+          <span><span class="dot makeup-dot"></span><span class="t-zh">调休上班</span><span class="t-en">Make-up workday</span></span>
+        </div>
+        <div class="cal-source" id="holidaySource" role="status"></div>
+      </div>
+
+      <!-- 右侧面板 -->
+      <div class="holiday-panel">
+        <h3>🗓 当月节日</h3>
+        <ul class="holiday-list" id="holidayList"></ul>
+
+        <div class="year-stats" id="yearStats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具介绍 -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="../funeral/grave-design.html" class="related-tool-card">
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">墓地碑文设计器</span><span class="rt-desc">按碑文格式生成墓碑设计，含抬头称谓（故先考/故先妣/显考/显妣）、正文与落款排版，便于刻碑参考</span></span>
+    </a>
+    <a href="../wedding/seating-chart.html" class="related-tool-card">
+      <span class="rt-icon">💒</span>
+      <span class="rt-info"><span class="rt-name">宾客座位图</span><span class="rt-desc">录入宾客名单并按亲友、同事等关系分组，设置桌数与每桌人数后自动排位生成座位图，避免宾客离散，用于婚宴…</span></span>
+    </a>
+    <a href="../it/password-generator.html" class="related-tool-card">
+      <span class="rt-icon">🔑</span>
+      <span class="rt-info"><span class="rt-name">密码生成器（IT）</span><span class="rt-desc">在线生成高强度随机密码与密码短语，所有计算在浏览器本地完成，密码不会上传服务器</span></span>
+    </a>
+    <a href="../funeral/ceremony-timeline.html" class="related-tool-card">
+      <span class="rt-icon">📜</span>
+      <span class="rt-info"><span class="rt-name">追悼会时间轴规划器</span><span class="rt-desc">规划追悼会告别仪式流程时间轴，自定义各环节与时长，数据本地保存，便于安排签到与告别顺序</span></span>
+    </a>
+    <a href="../it/random.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">随机数生成器</span><span class="rt-desc">在线随机数生成器，支持设定范围、数量与是否允许重复，生成整数或小数随机序列，每次结果独立随机、不可复…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="toggleIntro()">
+      <span class="intro-icon-wrap"><span class="intro-icon">📅</span> 工具介绍</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>中国节假日日历是一个纯前端的中国法定节假日、24节气、农历速查工具，内置2024-2027年完整数据，无需网络即可使用。</p>
+      <h4><span class="h4-icon">✨</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>月历网格视图</li>
+        <li>2024-2027法定假日</li>
+        <li>24节气标记</li>
+        <li>简化农历显示</li>
+        <li>今日/周末高亮</li>
+        <li>月度假日统计</li>
+        <li>年度假日统计</li>
+        <li>深色模式支持</li>
+      </ul>
+      <h4><span class="h4-icon">📋</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>规划假期安排</li>
+        <li>查看法定假日日期</li>
+        <li>查询24节气时间</li>
+        <li>农历日期速查</li>
+      </ul>
+    </div></div>
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：中国节假日日历</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>查法定节假日与调休。</li>
+<li>安排年度出行前查法定节假日与调休日，避开出行高峰。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">查</div><div class="dd-ex-body">2026 国庆 10/1–10/7 放假（以当年国务院安排为准）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>调休怎么算？</dt><dd>放假前后周末补班，需看具体通知。</dd>
+<dt>每年放假安排一样吗？</dt><dd>不完全一样。国务院每年公布具体放假与调休安排，页面以当年公布为准，跨年需重新核对。</dd>
+</dl>
+</div>
+</section>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="chart">图表</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+</div>
+<div class="card" id="tbHistCard">
+    <h3 id="tbHistTitle">📈 📈 节假日总表与记录</h3>
+    <p id="tbHistSub" style="font-size:12px;color:var(--text-muted);">每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。</p>
+        <div id="tbExtra"></div>
+
+    <div id="tbHistChart"></div>
+    <div id="tbHistTip"></div>
+    <div id="tbHistTable"></div>
+    <div class="toolbar" style="margin-top:12px;">
+            <button type="button" class="btn" id="tbSaveBtn" onclick="window.__tbHdSave()">保存本年度清单</button>
+
+      <button type="button" class="btn" id="tbExpBtn" onclick="window.__tbHistExport()">导出 CSV</button>
+      <button type="button" class="btn" id="tbClrBtn" onclick="window.__tbHistClear()">清空记录</button>
+    </div>
+  </div>
+
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#1D4ED8;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="法定假日">Statutory holidays</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="现行法定节假日共十一天，含元旦、春节、清明、劳动节、端午、中秋与国庆">eleven statutory days cover new year, spring festival, Qingming and others</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="State Council holiday arrangements">State Council holiday arrangements</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="调休安排">Make-up workdays</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="调休由年度安排公告确定，逐年不同，须按当年公告核对">make-up workdays follow the annual notice and change every year</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="State Council holiday arrangements">State Council holiday arrangements</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="加班工资">Overtime pay</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="法定节假日加班按不低于三倍工资支付，休息日为两倍">statutory holiday work pays at least triple, rest days double</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Labour Law article 44">Labour Law article 44</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function(){
+'use strict';
+
+// ========== 节假日数据 (2024-2027) ==========
+var COVERAGE_MIN=2024, COVERAGE_MAX=2027;
+var yearMeta = {
+  2024:{status:'official', statusText:'已公布', source:'国务院办公厅关于2024年部分节假日安排的通知', published:'2023-10'},
+  2025:{status:'official', statusText:'已公布', source:'国务院办公厅关于2025年部分节假日安排的通知', published:'2024-11'},
+  2026:{status:'official', statusText:'已公布', source:'国务院办公厅关于2026年部分节假日安排的通知', published:'2025-11'},
+  2027:{status:'pending', statusText:'待公布（预测占位）', source:'国务院办公厅尚未发布2027年部分节假日安排通知', published:'尚未公布'}
+};
+function calEn(){ return !!(typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+function inCoverage(y){return y>=COVERAGE_MIN&&y<=COVERAGE_MAX;}
+// 格式: 'YYYY-MM-DD': { name: '节日名', type: 'holiday类型' }
+// type 用于图标样式: spring/qingming/labor/duanwu/zhongqiu/guoqing/yuandan/other
+var holidayData = {
+  // === 2024 ===
+  '2024-01-01': {name:'元旦', type:'yuandan'},
+  '2024-02-10': {name:'春节', type:'spring'},
+  '2024-02-11': {name:'春节', type:'spring'},
+  '2024-02-12': {name:'春节', type:'spring'},
+  '2024-02-13': {name:'春节', type:'spring'},
+  '2024-02-14': {name:'春节', type:'spring'},
+  '2024-02-15': {name:'春节', type:'spring'},
+  '2024-02-16': {name:'春节', type:'spring'},
+  '2024-02-17': {name:'春节', type:'spring'},
+  '2024-04-04': {name:'清明节', type:'qingming'},
+  '2024-04-05': {name:'清明节', type:'qingming'},
+  '2024-04-06': {name:'清明节', type:'qingming'},
+  '2024-05-01': {name:'劳动节', type:'labor'},
+  '2024-05-02': {name:'劳动节', type:'labor'},
+  '2024-05-03': {name:'劳动节', type:'labor'},
+  '2024-05-04': {name:'劳动节', type:'labor'},
+  '2024-05-05': {name:'劳动节', type:'labor'},
+  '2024-06-08': {name:'端午节', type:'duanwu'},
+  '2024-06-09': {name:'端午节', type:'duanwu'},
+  '2024-06-10': {name:'端午节', type:'duanwu'},
+  '2024-09-15': {name:'中秋节', type:'zhongqiu'},
+  '2024-09-16': {name:'中秋节', type:'zhongqiu'},
+  '2024-09-17': {name:'中秋节', type:'zhongqiu'},
+  '2024-10-01': {name:'国庆节', type:'guoqing'},
+  '2024-10-02': {name:'国庆节', type:'guoqing'},
+  '2024-10-03': {name:'国庆节', type:'guoqing'},
+  '2024-10-04': {name:'国庆节', type:'guoqing'},
+  '2024-10-05': {name:'国庆节', type:'guoqing'},
+  '2024-10-06': {name:'国庆节', type:'guoqing'},
+  '2024-10-07': {name:'国庆节', type:'guoqing'},
+
+  // === 2025 ===
+  '2025-01-01': {name:'元旦', type:'yuandan'},
+  '2025-01-28': {name:'春节', type:'spring'},
+  '2025-01-29': {name:'春节', type:'spring'},
+  '2025-01-30': {name:'春节', type:'spring'},
+  '2025-01-31': {name:'春节', type:'spring'},
+  '2025-02-01': {name:'春节', type:'spring'},
+  '2025-02-02': {name:'春节', type:'spring'},
+  '2025-02-03': {name:'春节', type:'spring'},
+  '2025-02-04': {name:'春节', type:'spring'},
+  '2025-04-04': {name:'清明节', type:'qingming'},
+  '2025-04-05': {name:'清明节', type:'qingming'},
+  '2025-04-06': {name:'清明节', type:'qingming'},
+  '2025-05-01': {name:'劳动节', type:'labor'},
+  '2025-05-02': {name:'劳动节', type:'labor'},
+  '2025-05-03': {name:'劳动节', type:'labor'},
+  '2025-05-04': {name:'劳动节', type:'labor'},
+  '2025-05-05': {name:'劳动节', type:'labor'},
+  '2025-05-31': {name:'端午节', type:'duanwu'},
+  '2025-06-01': {name:'端午节', type:'duanwu'},
+  '2025-06-02': {name:'端午节', type:'duanwu'},
+  '2025-10-01': {name:'国庆节', type:'guoqing'},
+  '2025-10-02': {name:'国庆节', type:'guoqing'},
+  '2025-10-03': {name:'国庆节', type:'guoqing'},
+  '2025-10-04': {name:'国庆节', type:'guoqing'},
+  '2025-10-05': {name:'国庆节', type:'guoqing'},
+  '2025-10-06': {name:'国庆中秋', type:'guoqing'},
+  '2025-10-07': {name:'国庆节', type:'guoqing'},
+  '2025-10-08': {name:'国庆节', type:'guoqing'},
+
+  // === 2026 ===
+  '2026-01-01': {name:'元旦', type:'yuandan'},
+  '2026-01-02': {name:'元旦', type:'yuandan'},
+  '2026-01-03': {name:'元旦', type:'yuandan'},
+  '2026-02-15': {name:'春节', type:'spring'},
+  '2026-02-16': {name:'春节', type:'spring'},
+  '2026-02-17': {name:'春节', type:'spring'},
+  '2026-02-18': {name:'春节', type:'spring'},
+  '2026-02-19': {name:'春节', type:'spring'},
+  '2026-02-20': {name:'春节', type:'spring'},
+  '2026-02-21': {name:'春节', type:'spring'},
+  '2026-02-22': {name:'春节', type:'spring'},
+  '2026-02-23': {name:'春节', type:'spring'},
+  '2026-04-04': {name:'清明节', type:'qingming'},
+  '2026-04-05': {name:'清明节', type:'qingming'},
+  '2026-04-06': {name:'清明节', type:'qingming'},
+  '2026-05-01': {name:'劳动节', type:'labor'},
+  '2026-05-02': {name:'劳动节', type:'labor'},
+  '2026-05-03': {name:'劳动节', type:'labor'},
+  '2026-05-04': {name:'劳动节', type:'labor'},
+  '2026-05-05': {name:'劳动节', type:'labor'},
+  '2026-06-19': {name:'端午节', type:'duanwu'},
+  '2026-06-20': {name:'端午节', type:'duanwu'},
+  '2026-06-21': {name:'端午节', type:'duanwu'},
+  '2026-09-25': {name:'中秋节', type:'zhongqiu'},
+  '2026-09-26': {name:'中秋节', type:'zhongqiu'},
+  '2026-09-27': {name:'中秋节', type:'zhongqiu'},
+  '2026-10-01': {name:'国庆节', type:'guoqing'},
+  '2026-10-02': {name:'国庆节', type:'guoqing'},
+  '2026-10-03': {name:'国庆节', type:'guoqing'},
+  '2026-10-04': {name:'国庆节', type:'guoqing'},
+  '2026-10-05': {name:'国庆节', type:'guoqing'},
+  '2026-10-06': {name:'国庆节', type:'guoqing'},
+  '2026-10-07': {name:'国庆节', type:'guoqing'},
+
+  // === 2027 ===
+  '2027-01-01': {name:'元旦', type:'yuandan'},
+  '2027-01-02': {name:'元旦', type:'yuandan'},
+  '2027-01-03': {name:'元旦', type:'yuandan'},
+  '2027-02-05': {name:'除夕', type:'spring'},
+  '2027-02-06': {name:'春节', type:'spring'},
+  '2027-02-07': {name:'春节', type:'spring'},
+  '2027-02-08': {name:'春节', type:'spring'},
+  '2027-02-09': {name:'春节', type:'spring'},
+  '2027-02-10': {name:'春节', type:'spring'},
+  '2027-02-11': {name:'春节', type:'spring'},
+  '2027-02-12': {name:'春节', type:'spring'},
+  '2027-02-13': {name:'春节', type:'spring'},
+  '2027-04-03': {name:'清明节', type:'qingming'},
+  '2027-04-04': {name:'清明节', type:'qingming'},
+  '2027-04-05': {name:'清明节', type:'qingming'},
+  '2027-05-01': {name:'劳动节', type:'labor'},
+  '2027-05-02': {name:'劳动节', type:'labor'},
+  '2027-05-03': {name:'劳动节', type:'labor'},
+  '2027-05-04': {name:'劳动节', type:'labor'},
+  '2027-05-05': {name:'劳动节', type:'labor'},
+  '2027-06-09': {name:'端午节', type:'duanwu'},
+  '2027-09-15': {name:'中秋节', type:'zhongqiu'},
+  '2027-10-01': {name:'国庆节', type:'guoqing'},
+  '2027-10-02': {name:'国庆节', type:'guoqing'},
+  '2027-10-03': {name:'国庆节', type:'guoqing'},
+  '2027-10-04': {name:'国庆节', type:'guoqing'},
+  '2027-10-05': {name:'国庆节', type:'guoqing'},
+  '2027-10-06': {name:'国庆节', type:'guoqing'},
+  '2027-10-07': {name:'国庆节', type:'guoqing'},
+};
+
+// 调休上班日（周末补班）：依据国务院办公厅已正式公布的 2024–2027 安排
+var makeupWorkdays = {
+  '2024-02-04':1,'2024-02-18':1,'2024-04-07':1,'2024-04-28':1,'2024-05-11':1,
+  '2024-09-14':1,'2024-09-29':1,'2024-10-12':1,
+  '2025-01-26':1,'2025-02-08':1,'2025-04-27':1,'2025-10-11':1,
+  '2026-01-04':1,'2026-02-14':1,'2026-02-28':1,'2026-05-09':1,'2026-09-20':1,'2026-10-10':1,
+  '2027-01-31':1,'2027-02-14':1,'2027-05-08':1,'2027-09-26':1,'2027-10-09':1
+};
+
+// ========== 24节气数据 (2024-2027) ==========
+var solarTermData = {
+  // 2024
+  '2024-01-06':'小寒','2024-01-20':'大寒','2024-02-04':'立春','2024-02-19':'雨水',
+  '2024-03-05':'惊蛰','2024-03-20':'春分','2024-04-04':'清明','2024-04-19':'谷雨',
+  '2024-05-05':'立夏','2024-05-20':'小满','2024-06-05':'芒种','2024-06-21':'夏至',
+  '2024-07-06':'小暑','2024-07-22':'大暑','2024-08-07':'立秋','2024-08-22':'处暑',
+  '2024-09-07':'白露','2024-09-22':'秋分','2024-10-08':'寒露','2024-10-23':'霜降',
+  '2024-11-07':'立冬','2024-11-22':'小雪','2024-12-07':'大雪','2024-12-21':'冬至',
+  // 2025
+  '2025-01-05':'小寒','2025-01-20':'大寒','2025-02-03':'立春','2025-02-18':'雨水',
+  '2025-03-05':'惊蛰','2025-03-20':'春分','2025-04-04':'清明','2025-04-20':'谷雨',
+  '2025-05-05':'立夏','2025-05-21':'小满','2025-06-05':'芒种','2025-06-21':'夏至',
+  '2025-07-07':'小暑','2025-07-22':'大暑','2025-08-07':'立秋','2025-08-23':'处暑',
+  '2025-09-07':'白露','2025-09-22':'秋分','2025-10-08':'寒露','2025-10-23':'霜降',
+  '2025-11-07':'立冬','2025-11-22':'小雪','2025-12-07':'大雪','2025-12-22':'冬至',
+  // 2026
+  '2026-01-05':'小寒','2026-01-20':'大寒','2026-02-04':'立春','2026-02-18':'雨水',
+  '2026-03-05':'惊蛰','2026-03-20':'春分','2026-04-05':'清明','2026-04-20':'谷雨',
+  '2026-05-05':'立夏','2026-05-21':'小满','2026-06-05':'芒种','2026-06-21':'夏至',
+  '2026-07-07':'小暑','2026-07-23':'大暑','2026-08-07':'立秋','2026-08-23':'处暑',
+  '2026-09-07':'白露','2026-09-23':'秋分','2026-10-08':'寒露','2026-10-23':'霜降',
+  '2026-11-07':'立冬','2026-11-22':'小雪','2026-12-07':'大雪','2026-12-21':'冬至',
+  // 2027
+  '2027-01-05':'小寒','2027-01-20':'大寒','2027-02-04':'立春','2027-02-18':'雨水',
+  '2027-03-05':'惊蛰','2027-03-21':'春分','2027-04-05':'清明','2027-04-20':'谷雨',
+  '2027-05-05':'立夏','2027-05-21':'小满','2027-06-05':'芒种','2027-06-21':'夏至',
+  '2027-07-07':'小暑','2027-07-23':'大暑','2027-08-07':'立秋','2027-08-23':'处暑',
+  '2027-09-07':'白露','2027-09-23':'秋分','2027-10-08':'寒露','2027-10-23':'霜降',
+  '2027-11-07':'立冬','2027-11-22':'小雪','2027-12-07':'大雪','2027-12-22':'冬至'
+};
+
+// ========== 简化农历数据 ==========
+// 每月对应的农历月名和初一公历日期 (2024-2027)
+// lunarMonthFirsts[year][month_index_0based] = { lunarMonth: 1-12, lunarDay: 1, lunarName: '正月', firstDay: Date }
+// 简化方式：存储每月的农历月初对应的公历日期和农历月名
+var lunarInfo = {
+  2024: [
+    {m:'正月', d:'2024-02-10'}, {m:'二月', d:'2024-03-11'}, {m:'三月', d:'2024-04-10'},
+    {m:'四月', d:'2024-05-09'}, {m:'五月', d:'2024-06-07'}, {m:'六月', d:'2024-07-06'},
+    {m:'七月', d:'2024-08-04'}, {m:'八月', d:'2024-09-03'}, {m:'九月', d:'2024-10-02'},
+    {m:'十月', d:'2024-11-01'}, {m:'冬月', d:'2024-12-01'}, {m:'腊月', d:'2024-12-31'}
+  ],
+  2025: [
+    {m:'正月', d:'2025-01-29'}, {m:'二月', d:'2025-02-28'}, {m:'三月', d:'2025-03-29'},
+    {m:'四月', d:'2025-04-28'}, {m:'五月', d:'2025-05-27'}, {m:'六月', d:'2025-06-25'},
+    {m:'闰六月', d:'2025-07-25'}, {m:'七月', d:'2025-08-23'}, {m:'八月', d:'2025-09-22'},
+    {m:'九月', d:'2025-10-21'}, {m:'十月', d:'2025-11-20'}, {m:'冬月', d:'2025-12-20'}, {m:'腊月', d:'2026-01-19'}
+  ],
+  2026: [
+    {m:'腊月', d:'2026-01-19'}, {m:'正月', d:'2026-02-17'}, {m:'二月', d:'2026-03-19'},
+    {m:'三月', d:'2026-04-17'}, {m:'四月', d:'2026-05-17'}, {m:'五月', d:'2026-06-15'},
+    {m:'六月', d:'2026-07-15'}, {m:'七月', d:'2026-08-13'}, {m:'八月', d:'2026-09-12'},
+    {m:'九月', d:'2026-10-11'}, {m:'十月', d:'2026-11-10'}, {m:'冬月', d:'2026-12-10'}, {m:'腊月', d:'2027-01-08'}
+  ],
+  2027: [
+    {m:'正月', d:'2027-02-06'}, {m:'二月', d:'2027-03-08'}, {m:'三月', d:'2027-04-06'},
+    {m:'四月', d:'2027-05-06'}, {m:'五月', d:'2027-06-04'}, {m:'六月', d:'2027-07-04'},
+    {m:'七月', d:'2027-08-02'}, {m:'八月', d:'2027-09-01'}, {m:'九月', d:'2027-10-01'},
+    {m:'十月', d:'2027-10-30'}, {m:'冬月', d:'2027-11-29'}, {m:'腊月', d:'2027-12-29'}
+  ]
+};
+
+// 农历日名
+var lunarDayNames = {
+  1:'初一',2:'初二',3:'初三',4:'初四',5:'初五',6:'初六',7:'初七',8:'初八',9:'初九',10:'初十',
+  11:'十一',12:'十二',13:'十三',14:'十四',15:'十五',16:'十六',17:'十七',18:'十八',19:'十九',20:'二十',
+  21:'廿一',22:'廿二',23:'廿三',24:'廿四',25:'廿五',26:'廿六',27:'廿七',28:'廿八',29:'廿九',30:'三十'
+};
+
+// ========== 工具函数 ==========
+function dateKey(y, m, d) {
+  return y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+}
+
+function parseDateKey(key) {
+  var parts = key.split('-');
+  return new Date(+parts[0], +parts[1]-1, +parts[2]);
+}
+
+// 获取农历日期名称
+function getLunarDate(y, m, d) {
+  var key = dateKey(y, m, d);
+  // 跨公历年扫描所有农历月初，取不晚于查询日的最近一项。
+  // 不能只查 lunarInfo[y] 的最后一项：该数组可能以次年的腊月开头/结尾。
+  var prevMonth = null;
+  Object.keys(lunarInfo).forEach(function(yy){
+    lunarInfo[yy].forEach(function(item){
+      if(item.d <= key && (!prevMonth || item.d > prevMonth.d)) prevMonth = item;
+    });
+  });
+  if (!prevMonth) return '';
+  var firstDate = parseDateKey(prevMonth.d);
+  var curDate = new Date(y, m, d);
+  var diffDays = Math.round((curDate - firstDate) / 86400000);
+  if (diffDays < 0 || diffDays > 30) return '';
+  var lunarDay = diffDays + 1;
+  if (lunarDay === 1) return prevMonth.m;
+  return lunarDayNames[lunarDay] || '';
+}
+
+// ========== 状态 ==========
+var now = new Date();
+var currentYear = now.getFullYear();
+var currentMonth = now.getMonth(); // 0-based
+var weekDays = ['一','二','三','四','五','六','日'];
+
+// ========== 渲染星期头 ==========
+function renderHeader() {
+  var html = '';
+  for (var i = 0; i < 7; i++) {
+    var cls = 'cal-header';
+    if (i >= 5) cls += ' weekend';
+    html += '<div class="' + cls + '">周' + weekDays[i] + '</div>';
+  }
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('calHeader').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('calHeader').innerHTML=__h0;
+}
+
+// ========== 渲染日历 ==========
+function renderCalendar() {
+  var y = currentYear;
+  var m = currentMonth;
+  var en = calEn();
+  var meta = yearMeta[y];
+
+  // 月份标签
+  var monthNote = !inCoverage(y) ? (en?' (holiday/lunar/solar-term data not provided for this year)':'（该年节假日/农历/节气数据未提供）')
+    : (meta && meta.status==='pending' ? (en?' (schedule not published; dates are provisional)':'（该年安排尚未公布，日期为预测占位）') : '');
+  document.getElementById('monthLabel').textContent = (en?(y + '-' + String(m+1).padStart(2,'0')):(y + '年' + (m+1) + '月')) + monthNote;
+
+  // 本月第一天和最后一天
+  var firstDay = new Date(y, m, 1);
+  var lastDay = new Date(y, m + 1, 0);
+
+  // 周一为起始，计算偏移
+  var startWeekDay = firstDay.getDay(); // 0=Sun
+  var offset = startWeekDay === 0 ? 6 : startWeekDay - 1; // 转为周一=0
+
+  // 上月填充
+  var prevLastDay = new Date(y, m, 0).getDate();
+
+  var html = '';
+  var today = new Date();
+  var todayKey = dateKey(today.getFullYear(), today.getMonth(), today.getDate());
+
+  // 月度统计
+  var monthHolidays = 0;
+  var monthWeekends = 0;
+  var monthSolarTerms = 0;
+
+  // 上月填充
+  for (var i = offset - 1; i >= 0; i--) {
+    var d = prevLastDay - i;
+    var pm = m === 0 ? 11 : m - 1;
+    var py = m === 0 ? y - 1 : y;
+    var key = dateKey(py, pm, d);
+    var wk = (offset - 1 - i) % 7;
+    var isWk = wk >= 5;
+    var lunar = getLunarDate(py, pm, d);
+    var tip = holidayData[key] ? holidayData[key].name : (solarTermData[key] ? solarTermData[key] : '');
+    html += '<div class="cal-cell other-month' + (isWk ? ' weekend' : '') + '"' + (tip ? ' data-tip="' + tip + '"' : '') + '>'
+      + '<span class="cal-day">' + d + '</span>'
+      + '<span class="cal-lunar">' + (lunar || '') + '</span>'
+      + '</div>';
+  }
+
+  // 本月
+  for (var d = 1; d <= lastDay.getDate(); d++) {
+    var key = dateKey(y, m, d);
+    var wk = (offset + d - 1) % 7;
+    var isWk = wk >= 5;
+    var isToday = key === todayKey;
+    var isHoliday = !!holidayData[key];
+    var isTerm = !!solarTermData[key];
+    var isMakeup = !!makeupWorkdays[key];
+    var lunar = getLunarDate(y, m, d);
+
+    var cls = 'cal-cell';
+    if (isToday) cls += ' today';
+    if (isWk) cls += ' weekend';
+    if (isHoliday) cls += ' holiday';
+    if (isTerm) cls += ' solar-term';
+    if (isMakeup) cls += ' makeup';
+
+    // 显示优先级：节气 > 节假日名 > 农历初一(月名) > 农历日
+    var displayLunar = '';
+    if (isTerm) {
+      displayLunar = solarTermData[key];
+    } else if (isHoliday) {
+      displayLunar = holidayData[key].name;
+      // 如果农历是初一且节日不是春节，显示节日名
+      if (lunar && lunar.length <= 2 && holidayData[key].type !== 'spring') {
+        displayLunar = holidayData[key].name;
+      }
+    } else {
+      displayLunar = lunar;
+    }
+
+    var tip = '';
+    if (isHoliday) tip = holidayData[key].name;
+    if (isTerm) tip = (tip ? tip + ' | ' : '') + solarTermData[key] + (en?' (solar term)':'(节气)');
+    if (isMakeup) tip = (tip ? tip + ' | ' : '') + (en?'Make-up workday (weekend shift)':'调休上班（补班）');
+    if (lunar) tip = (tip ? tip + ' | ' : '') + (en?'Lunar ':'农历') + lunar;
+
+    if (isHoliday) monthHolidays++;
+    if (isWk) monthWeekends++;
+    if (isTerm) monthSolarTerms++;
+
+    html += '<div class="' + cls + '"' + (tip ? ' data-tip="' + tip + '"' : '') + '>'
+      + '<span class="cal-day">' + d + '</span>'
+      + '<span class="cal-lunar">' + displayLunar + '</span>'
+      + (isHoliday || isTerm ? '<span class="cal-badge"></span>' : '')
+      + (isMakeup ? '<span class="cal-work-badge" aria-hidden="true">'+(en?'Work':'班')+'</span>' : '')
+      + '</div>';
+  }
+
+  // 下月填充
+  var totalCells = offset + lastDay.getDate();
+  var remaining = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+  for (var i = 1; i <= remaining; i++) {
+    var nm = m === 11 ? 0 : m + 1;
+    var ny = m === 11 ? y + 1 : y;
+    var key = dateKey(ny, nm, i);
+    var wk = (offset + lastDay.getDate() + i - 1) % 7;
+    var isWk = wk >= 5;
+    var isMakeup = !!makeupWorkdays[key];
+    var lunar = getLunarDate(ny, nm, i);
+    var tip = holidayData[key] ? holidayData[key].name : (solarTermData[key] ? solarTermData[key] : '');
+    if(isMakeup) tip = (tip ? tip + ' | ' : '') + (en?'Make-up workday (weekend shift)':'调休上班（补班）');
+    html += '<div class="cal-cell other-month' + (isWk ? ' weekend' : '') + (isMakeup ? ' makeup' : '') + '"' + (tip ? ' data-tip="' + tip + '"' : '') + '>'
+      + '<span class="cal-day">' + i + '</span>'
+      + '<span class="cal-lunar">' + (lunar || '') + '</span>'
+      + (isMakeup ? '<span class="cal-work-badge" aria-hidden="true">'+(en?'Work':'班')+'</span>' : '')
+      + '</div>';
+  }
+
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('calGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('calGrid').innerHTML=__h1;
+
+  var detail=document.getElementById('calDetail');
+  if(detail){detail.className='cal-detail';detail.textContent='';}
+  document.querySelectorAll('#calGrid .cal-cell[data-tip]').forEach(function(cell){
+    cell.setAttribute('tabindex','0');
+    cell.setAttribute('role','button');
+    var label=(cell.innerText||'').replace(/\s+/g,' ').trim()+(en?': ':'：')+cell.getAttribute('data-tip');
+    cell.setAttribute('aria-label',label);
+    function show(){
+      if(!detail)return;
+      detail.textContent=label;
+      detail.classList.add('show');
+    }
+    cell.addEventListener('click',show);
+    cell.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();show();}
+    });
+  });
+
+  // 月度信息
+  renderMonthInfo(y, m, lastDay.getDate(), monthHolidays, monthWeekends, monthSolarTerms);
+
+  // 右侧节日列表
+  renderHolidayList(y, m);
+
+  // 年度统计
+  renderYearStats(y);
+  renderHolidaySource(y);
+  // 年份/月份切换后同步刷新本年度节假日总表（隐藏表与导出数据源），避免导出旧年份清单
+  if(typeof window.__tbHdTable==='function'){ try{ window.__tbHdTable(); }catch(e){} }
+}
+
+// ========== 月度信息卡片 ==========
+function renderMonthInfo(y, m, totalDays, holidays, weekends, terms) {
+  // 逐日判定：节假日落在周末不能和工作日重复扣减；调休补班的周末应计为工作日
+  var workdays = 0;
+  for(var d=1; d<=totalDays; d++){
+    var key = y + '-' + String(m+1).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    var dow = new Date(y, m, d).getDay();
+    if(makeupWorkdays[key]){ workdays++; continue; }
+    if(holidayData[key]) continue;
+    if(dow!==0 && dow!==6) workdays++;
+  }
+  const __h2='<div class="mi-card"><div class="mi-val">' + totalDays + '</div><div class="mi-lbl">总天数</div></div>' +
+    '<div class="mi-card"><div class="mi-val">' + holidays + '</div><div class="mi-lbl">节假日</div></div>' +
+    '<div class="mi-card"><div class="mi-val">' + workdays + '</div><div class="mi-lbl">工作日</div></div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('monthInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('monthInfo').innerHTML=__h2;
+}
+
+// ========== 右侧节日列表 ==========
+function renderHolidayList(y, m) {
+  var lastDay = new Date(y, m + 1, 0).getDate();
+  var found = [];
+  var seen = {};
+
+  for (var d = 1; d <= lastDay; d++) {
+    var key = dateKey(y, m, d);
+    var h = holidayData[key];
+    if (h && !seen[h.name]) {
+      seen[h.name] = true;
+      // 计算连续天数
+      var dur = 0;
+      for (var dd = d; dd <= lastDay; dd++) {
+        var kk = dateKey(y, m, dd);
+        if (holidayData[kk] && holidayData[kk].name === h.name) dur++;
+        else break;
+      }
+      // 检查是否跨月延续
+      found.push({
+        name: h.name,
+        date: (m+1) + '月' + d + '日',
+        dur: dur,
+        type: h.type,
+        key: key
+      });
+    }
+  }
+
+  // 也检查节气
+  var terms = [];
+  for (var d = 1; d <= lastDay; d++) {
+    var key = dateKey(y, m, d);
+    if (solarTermData[key]) {
+      terms.push({
+        name: solarTermData[key],
+        date: (m+1) + '月' + d + '日'
+      });
+    }
+  }
+
+  var html = '';
+  if (found.length === 0 && terms.length === 0) {
+    html = '<div class="empty-msg">本月无节假日</div>';
+  } else {
+    // 节假日图标映射
+    var iconMap = {
+      spring: '🧧', qingming: '🌿', labor: '⚒️', duanwu: '🐉',
+      zhongqiu: '🌕', guoqing: '🇨🇳', yuandan: '🎉', other: '🎊'
+    };
+    for (var i = 0; i < found.length; i++) {
+      var item = found[i];
+      var icon = iconMap[item.type] || iconMap.other;
+      html += '<li onclick="navigateToDate(\'' + item.key + '\')">'
+        + '<span class="h-icon ' + item.type + '">' + icon + '</span>'
+        + '<div class="h-info">'
+        + '<div class="h-name">' + item.name + '</div>'
+        + '<div class="h-date">' + item.date + '</div>'
+        + '<div class="h-dur">假期 ' + item.dur + ' 天</div>'
+        + '</div></li>';
+    }
+    // 节气
+    if (terms.length > 0) {
+      html += '<li style="border-top:1px solid var(--border);padding-top:10px;margin-top:8px;">'
+        + '<span class="h-icon other">🌾</span>'
+        + '<div class="h-info"><div class="h-name">当月节气</div>';
+      for (var j = 0; j < terms.length; j++) {
+        html += '<div class="h-date">' + terms[j].date + ' ' + terms[j].name + '</div>';
+      }
+      html += '</div></li>';
+    }
+  }
+
+  const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('holidayList').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('holidayList').innerHTML=__h3;
+}
+
+// ========== 年度统计 ==========
+function renderHolidaySource(y) {
+  var el = document.getElementById('holidaySource');
+  if(!el) return;
+  var meta = yearMeta[y];
+  var en = calEn();
+  if(!meta){
+    el.innerHTML = (en?'No official source is recorded for this year. ':'该年未登记官方来源。') +
+      (en?'Only '+COVERAGE_MIN+'–'+COVERAGE_MAX+' are covered; do not treat missing data as a zero-holiday year.':'仅覆盖 '+COVERAGE_MIN+'–'+COVERAGE_MAX+' 年，未收录不等于没有假期。');
+    return;
+  }
+  if(meta.status === 'pending'){
+    el.innerHTML = '<strong>' + y + (en?' schedule not published':' 年安排尚未公布') + '</strong>：' +
+      (en?'The holiday dates shown for this year are provisional placeholders, not an official schedule. Verify with the State Council notice before planning travel or work.':'当前该年日期为预测占位，不是正式安排；出行、请假或调休前请以国务院办公厅正式通知为准。') +
+      '<br><span style="color:var(--warning)">' + (en?'Source: ':'来源：') + meta.source + (en?' · Published: ':' · 发布：') + meta.published + '</span>';
+    return;
+  }
+  el.innerHTML = '<strong>' + y + (en?' schedule published':' 年安排已公布') + '</strong>：' +
+    (en?'Holiday dates and make-up workdays are compiled from the official notice; make-up workdays are marked “Work” on the calendar.':'节假日与调休补班按国务院办公厅通知整理；补班日在日历格以红色“班”标记。') +
+    '<br>' + (en?'Source: ':'来源：') + meta.source + (en?' · Published: ':' · 发布：') + meta.published;
+}
+
+function renderYearStats(y) {
+  if(!inCoverage(y)){
+    document.getElementById('yearStats').innerHTML='<h4>'+y+'年假期统计</h4><p style="color:var(--warning);">数据未提供：法定节假日、农历与节气仅覆盖 '+COVERAGE_MIN+'–'+COVERAGE_MAX+' 年。本工具不会把未收录数据展示为“合计 0 天”，请切换至范围内年份或查阅当年国务院公告。</p>';
+    return;
+  }
+  var total = 0;
+  var byName = {};
+  var prefix = y + '-';
+
+  for (var key in holidayData) {
+    if (key.indexOf(prefix) !== 0) continue;
+    total++;
+    var name = holidayData[key].name;
+    if (!byName[name]) byName[name] = 0;
+    byName[name]++;
+  }
+
+  // 按2024年国务院假期安排，实际放假天数 vs 公历天数
+  var names = Object.keys(byName);
+  var maxDays = 0;
+  for (var i = 0; i < names.length; i++) {
+    if (byName[names[i]] > maxDays) maxDays = byName[names[i]];
+  }
+
+  var colors = {
+    '元旦':'#1D4ED8', '春节':'#B91C1C', '清明节':'#065F46',
+    '劳动节':'#92400E', '端午节':'#065F46', '中秋节':'#FF6B35', '国庆节':'#B91C1C'
+  };
+
+  var html = '<h4>' + y + '年假期统计</h4>';
+  if(yearMeta[y] && yearMeta[y].status === 'pending'){
+    html += '<p style="font-size:12px;line-height:1.7;color:var(--warning);margin:6px 0;">' + (calEn()?'2027 schedule is not published; the following totals are provisional placeholders, not an official holiday count.':'2027 年安排尚未公布，以下合计为预测占位，不能当作正式假期天数。') + '</p>';
+  }
+  html += '<div class="stat-row"><span class="s-label">合计</span><span style="font-weight:700;color:var(--primary);">' + total + ' 天</span></div>';
+  for (var i = 0; i < names.length; i++) {
+    var n = names[i];
+    var c = colors[n] || '#7C3AED';
+    var pct = Math.round(byName[n] / maxDays * 100);
+    html += '<div class="stat-row">'
+      + '<span class="s-label">' + n + '</span>'
+      + '<span class="s-bar"><span class="s-fill" style="width:' + pct + '%;background:' + c + ';">' + byName[n] + '天</span></span>'
+      + '</div>';
+  }
+
+  const __h4=html;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('yearStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('yearStats').innerHTML=__h4;
+}
+
+// ========== 导航函数 ==========
+function prevMonth() {
+  currentMonth--;
+  if (currentMonth < 0) {
+    currentMonth = 11;
+    currentYear--;
+  }
+  renderCalendar();
+}
+
+function nextMonth() {
+  currentMonth++;
+  if (currentMonth > 11) {
+    currentMonth = 0;
+    currentYear++;
+  }
+  renderCalendar();
+}
+
+function goToday() {
+  var t = new Date();
+  currentYear = t.getFullYear();
+  currentMonth = t.getMonth();
+  renderCalendar();
+  ToolBox.showToast(i18nText('toast.msg306'), 'info');
+}
+
+// 点击节日列表跳转到对应月份
+window.navigateToDate = function(key) {
+  var parts = key.split('-');
+  currentYear = +parts[0];
+  currentMonth = +parts[1] - 1;
+  renderCalendar();
+};
+
+// 工具介绍折叠
+window.toggleIntro = function() {
+  var el = document.getElementById('toolIntro');
+  el.classList.toggle('open');
+};
+
+// 暴露导航函数
+window.prevMonth = prevMonth;
+window.nextMonth = nextMonth;
+window.goToday = goToday;
+
+// ========== 初始化 ==========
+renderHeader();
+renderCalendar();
+document.addEventListener('toolbox:langchange', function(){ try{ renderCalendar(); }catch(e){} });
+
+
+  /* 本年度节假日总表（表格 + 导出 + 保存快照） */
+  window.__tbHdRows = function () {
+    var rows = [], pre = String(currentYear) + '-';
+    for (var k in holidayData) {
+      if (!Object.prototype.hasOwnProperty.call(holidayData, k)) continue;
+      if (String(k).indexOf(pre) !== 0) continue;
+      var it = holidayData[k] || {}, d = parseDateKey(k);
+      rows.push([it.name || '', k, ['周日','周一','周二','周三','周四','周五','周六'][d.getDay()], it.type || '']);
+    }
+    rows.sort(function (a, b) { return a[1] < b[1] ? -1 : 1; });
+    return rows;
+  };
+  window.__tbHdTable = function () {
+    if (typeof TBKit === 'undefined') return;
+    try { TBKit.matrix.table('#tbExtra', { head: ['节日','日期','星期','类型'], rows: window.__tbHdRows() }); } catch (e) {}
+  };
+  window.__tbHdSave = function () {
+    window.__tbArmed = true;
+    var r = window.__tbHdRows();
+    window.__tbHistSave({ 时间: window.__tbTime(), 年份: String(currentYear), 节假日数: r.length + ' 个', __v: r.length });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', window.__tbHdTable);
+  else setTimeout(window.__tbHdTable, 0);
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<script>
+
+/* ═════ 本地记录 · 趋势 · 导出（数据只存本机浏览器，不上传服务器） ═════ */
+var __tbDict = {
+  '时间':['Time','时间'], '得分':['Score','得分'], '正确率':['Accuracy','正确率'],
+  '错题数':['Wrong','错题数'], '结果':['Result','结果'], '用时':['Duration','用时'],
+  '步数':['Moves','步数'], '难度':['Level','难度'], '模式':['Mode','模式'],
+  '评级':['Grade','评级'], '等级':['Grade','等级'], '备注':['Note','备注'],
+  '名称':['Name','名称'], '数值':['Value','数值'], '详情':['Detail','详情'],
+  '局数':['Rounds','局数'], '正确':['Correct','正确'], '错误':['Wrong','错误'],
+  '总分':['Total','总分'], '题数':['Questions','题数'], '答对':['Correct','答对'],
+  '分级':['Level','分级'], '高危项':['Top risks','高危项'], '设备':['Device','设备'],
+  '系统':['OS','系统'], '分辨率':['Resolution','分辨率'], '语言':['Language','语言'],
+  '剩余':['Remaining','剩余'], '日期':['Date','日期'], '类型':['Type','类型'],
+  '节日':['Festival','节日'], '星期':['Weekday','星期'], '剩余天数':['Days left','剩余天数'],
+  '最近节日':['Next event','最近节日'], '核心':['CPU cores','核心'], '浏览器':['Browser','浏览器'],
+  '时长':['Length','时长'], '曲目':['Track','曲目'], '按键':['Keys','按键'],
+  '命中':['Hits','命中'], '准确率':['Accuracy','准确率'], '速度':['Speed','速度'],
+  '关卡':['Stage','关卡'], '连击':['Combo','连击'], '字符':['Character','字符'],
+  '笔顺':['Stroke order','笔顺'], '成语':['Idiom','成语'], '回合':['Rounds','回合']
+};
+function __tbL(en, zh){ return (typeof TBKit !== 'undefined' && TBKit.util.isEn()) ? en : zh; }
+function __tbTr(k){ var d = __tbDict[k]; return d ? __tbL(d[0], d[1]) : k; }
+function __tbTime(){
+  var d = new Date();
+  function p(x){ return (x < 10 ? '0' : '') + x; }
+  return p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+/* 首次真实交互后才记账：避免页面加载时的自动 calc / 自动开局写进历史 */
+function __tbArm(){
+  if (window.__tbArmed) return;
+  window.__tbArmed = true;
+  try {
+    document.removeEventListener('pointerdown', __tbArm);
+    document.removeEventListener('keydown', __tbArm);
+    document.removeEventListener('change', __tbArm);
+  } catch (e) {}
+}
+try {
+  document.addEventListener('pointerdown', __tbArm);
+  document.addEventListener('keydown', __tbArm);
+  document.addEventListener('change', __tbArm);
+} catch (e) {}
+function __tbHistSave(rec){
+  if (typeof TBKit === 'undefined' || !rec || !window.__tbArmed) return;
+  try { TBKit.history.record(rec, window.__tbCoalesce || 0); } catch (e) {}
+  __tbHistRender();
+}
+function __tbHistRender(){
+  if (typeof TBKit === 'undefined') return;
+  var box = document.getElementById('tbHistTable');
+  if (!box) return;
+  var cbox = document.getElementById('tbHistChart');
+  var tip = document.getElementById('tbHistTip');
+  var arr = TBKit.history.list();
+  if (!arr.length) {
+    box.innerHTML = '<p style="font-size:12px;color:var(--text-muted);">' +
+      __tbL('No records yet — finish one round and it will be saved on this device.',
+            '暂无记录，完成一次后自动保存在本机。') + '</p>';
+    if (cbox) cbox.innerHTML = '';
+    if (tip) tip.innerHTML = '';
+    return;
+  }
+  var head = [];
+  for (var k0 in arr[0].d) {
+    if (k0 === '__v') continue;
+    if (Object.prototype.hasOwnProperty.call(arr[0].d, k0)) head.push(k0);
+  }
+  var rows = [], pts = [], labels = [];
+  for (var i = 0; i < arr.length; i++) {
+    var d = arr[i].d || {};
+    var row = [];
+    for (var j = 0; j < head.length; j++) row.push(d[head[j]] == null ? '' : String(d[head[j]]));
+    rows.push(row);
+    pts.push(typeof d.__v === 'number' ? d.__v : 0);
+    labels.push('#' + (arr.length - i));
+  }
+  rows.reverse(); pts.reverse(); labels.reverse();
+  if (!window.__tbNoChart && cbox && TBKit.chart && TBKit.chart.line) {
+    try { TBKit.chart.line(cbox, { labels: labels, series: [{ name: __tbL('Trend', '趋势'), data: pts }] }); } catch (e) {}
+  }
+  try { TBKit.matrix.table(box, { head: head.map(__tbTr), rows: rows }); } catch (e) {}
+  if (tip) {
+    var df = null;
+    try { df = TBKit.history.diffLast(['__v']); } catch (e) {}
+    if (df && df.__v) {
+      var dv = df.__v.delta;
+      tip.innerHTML = '<div class="tip-box ' + (dv > 0 ? 'tip-success' : (dv < 0 ? 'tip-error' : 'tip-warn')) +
+        '">' + __tbL('Change vs last round: ', '较上次：') + (dv > 0 ? '+' : '') + dv + '</div>';
+    } else { tip.innerHTML = ''; }
+  }
+}
+function __tbHistExport(){
+  if (typeof TBKit === 'undefined') return;
+  var ok = false;
+  try { ok = TBKit.util.exportTable('#tbHistTable', window.__tbCsvName || 'history.csv'); } catch (e) {}
+  if (!ok && typeof ToolBox !== 'undefined' && ToolBox.toast) {
+    try { ToolBox.toast(__tbL('No records to export yet', '暂无可导出的记录')); } catch (e) {}
+  }
+}
+function __tbHistClear(){
+  if (typeof TBKit === 'undefined') return;
+  try { TBKit.history.clear(); } catch (e) {}
+  __tbHistRender();
+}
+function __tbHistInit(){
+  try {
+    var h = document.getElementById('tbHistTitle');
+    if (h) h.textContent = __tbL(window.__tbEnTitle || 'Trend & History', window.__tbZhTitle || '成绩趋势与历史记录');
+    var p = document.getElementById('tbHistSub');
+    if (p) p.textContent = __tbL('Every round is saved locally on this device only. Export CSV for backup or clear anytime.',
+                                 '每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。');
+    var b1 = document.getElementById('tbExpBtn');
+    if (b1) b1.textContent = __tbL('Export CSV', '导出 CSV');
+    var b2 = document.getElementById('tbClrBtn');
+    if (b2) b2.textContent = __tbL('Clear records', '清空记录');
+    var xl = window.__tbExtraLabels || {};
+    for (var xid in xl) {
+      if (!Object.prototype.hasOwnProperty.call(xl, xid)) continue;
+      var xb = document.getElementById(xid);
+      if (xb) xb.textContent = __tbL(xl[xid][0], xl[xid][1]);
+    }
+  } catch (e) {}
+  __tbHistRender();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __tbHistInit);
+else setTimeout(__tbHistInit, 0);
+
+window.__tbCsvName = 'holiday-calendar.csv';
+
+window.__tbZhTitle = "📈 节假日总表与记录";
+window.__tbEnTitle = "📈 Holiday Table & Records";
+
+
+window.__tbHdTr = {节日:'Holiday', 日期:'Date', 星期:'Weekday', 类型:'Type'};
+window.__tbHistExport = function(){
+  if (typeof TBKit === 'undefined') return;
+  var ok = false;
+  try { ok = TBKit.util.exportTable('#tbExtra', window.__tbCsvName || 'holiday-calendar.csv'); } catch (e) {}
+  if (!ok) { try { ok = TBKit.util.exportTable('#tbHistTable', window.__tbCsvName); } catch (e) {} }
+};
+window.__tbExtraLabels = {tbSaveBtn:["Save this year's list",'保存本年度清单']};
+
+
+</script>
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"chart": ["tbHistChart"], "tbl": ["tbHistTable"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

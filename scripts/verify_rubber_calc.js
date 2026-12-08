@@ -1,0 +1,125 @@
+#!/usr/bin node
+"use strict";
+const { runCase } = require("./verify_it_calc.js");
+const CASES = [
+{
+  "slug": "rubber/abrasion-test",
+  "inputs": {
+    "wearValue": "3.15"
+  },
+  "expect": [ "阿克隆磨耗值 3.15" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/abrasion-test",
+  "inputs": { "method": "din", "wearValue": "20" },
+  "expect": [ "DIN磨耗值 20" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/abrasion-test",
+  "inputs": { "wearValue": "-1" },
+  "expect": [ "磨耗值须为非负数值" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/cure-time",
+  "inputs": {
+    "refTemp": "225",
+    "refTime": "20",
+    "actEnergy": "90",
+    "targetTemp": "160"
+  },
+  "expect": [
+    "1810.2"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/cure-time",
+  "inputs": { "refTime": "0" },
+  "expect": [ "基准硫化时间」须为大于 0 的数值" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/hardness-calc",
+  "inputs": {
+    "hardValue": "75",
+    "shoreA": "50"
+  },
+  "expect": [ "76 硬度区间：" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/hardness-calc",
+  "inputs": { "hardValue": "100" },
+  "expect": [ "IRHD： 不可换算" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/hardness-calc",
+  "inputs": { "hardType": "D", "hardValue": "60" },
+  "expect": [ "Shore D>50 反解超出" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/mixing-ratio",
+  "inputs": {
+    "totalWeight": "150"
+  },
+  "expect": [
+    "104.895"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/tensile-strength",
+  "inputs": {
+    "maxForce": "750",
+    "width": "6",
+    "thickness": "2",
+    "origLen": "25",
+    "breakLen": "125"
+  },
+  "expect": [
+    "62.50"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/tensile-strength",
+  "inputs": { "maxForce": "-10" },
+  "expect": [ "最大拉伸力不能为负" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rubber/tensile-strength",
+  "inputs": { "breakLen": "20" },
+  "expect": [ "断裂时标距不能小于原始标距" ],
+  "ref": "auto-restore"
+}
+];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
+  for (const c of cases) {
+    try {
+      const r = await runCase(c);
+      if (r.ok) { pass++; }
+      else {
+        fails.push(c.slug);
+        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
+        if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
+      }
+    } catch (e) {
+      fails.push(c.slug);
+      console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
+    }
+  }
+
+  console.log("==== rubber calc " + pass + "/" + cases.length + " ====");
+  if (fails.length) process.exit(1);
+}
+if (require.main === module) main();

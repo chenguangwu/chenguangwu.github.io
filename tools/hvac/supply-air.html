@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=hvac,icon=🏎️,bg=#e8f5e9">
+<meta name="description" content="送风量与风速设计计算器是一款免费的在线暖通空调工具，依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型">
+<meta name="keywords" content="送风量计算器,送风量计算,换气次数计算,空调送风量,风管风速,送风口数量,暖通设计,HVAC计算,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/hvac/supply-air.html">
+<meta property="og:title" content="送风量与风速设计计算器 - 空调系统送风量">
+<meta property="og:description" content="送风量与风速设计计算器是一款免费的在线暖通空调工具，依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/hvac/supply-air.html">
+<meta name="twitter:card" content="summary">
+
+<title>送风量与风速设计计算器 - 空调系统送风量</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+  /* 页面专属强调色 */
+  :root{ --tool-accent:#26A69A; --tool-accent-dark:#00897B; }
+  .formula-box{ background:var(--result-bg); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
+  .formula-box h4{ font-size:14px; font-weight:600; color:var(--heading); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .formula-line{ font-family:'SF Mono','Courier New',monospace; font-size:14px; text-align:center; padding:10px 8px; background:var(--card-bg); border:1px solid var(--border); border-radius:8px; margin:6px 0; color:var(--text); }
+  .formula-line .v{ color:var(--primary); font-weight:600; }
+  .param-note{ font-size:12px; color:var(--text-muted); margin-top:6px; line-height:1.6; }
+  .duct-grid{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
+  .duct-card{ background:var(--result-bg); border:1px solid var(--border); border-radius:12px; padding:14px; }
+  .duct-card h4{ font-size:14px; font-weight:600; color:var(--heading); margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .duct-card .duct-row{ display:flex; justify-content:space-between; align-items:baseline; font-size:13px; padding:4px 0; border-bottom:1px dashed var(--border); }
+  .duct-card .duct-row:last-child{ border-bottom:none; }
+  .duct-card .duct-row .k{ color:var(--text-light); }
+  .duct-card .duct-row .v{ color:var(--primary); font-weight:600; font-family:'SF Mono','Courier New',monospace; }
+  .vel-bar{ height:8px; border-radius:4px; background:var(--border); overflow:hidden; margin:6px 0 2px; position:relative; }
+  .vel-bar .fill{ height:100%; border-radius:4px; background:linear-gradient(90deg,var(--tool-accent),var(--primary)); }
+  .vel-range{ font-size:11px; color:var(--text-muted); display:flex; justify-content:space-between; }
+  .compare-wrap{ overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:12px; }
+  .compare-wrap table{ min-width:440px; }
+  .compare-wrap th,.compare-wrap td{ text-align:center; }
+  .compare-wrap td.cur{ background:rgba(255,107,53,0.07); font-weight:600; color:var(--primary); }
+  .eval-box{ display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-radius:12px; margin-top:12px; font-size:13px; line-height:1.6; }
+  .eval-box .eval-icon{ font-size:18px; flex-shrink:0; line-height:1.4; }
+  .eval-good{ background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--success); }
+  .eval-warn{ background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.25); color:var(--warning); }
+  .eval-bad{ background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:#B91C1C; }
+  [data-theme="dark"] .eval-good{ background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.3); color:#34D399; }
+  [data-theme="dark"] .eval-warn{ background:rgba(245,158,11,0.15); border-color:rgba(245,158,11,0.3); color:#FBBF24; }
+  [data-theme="dark"] .eval-bad{ background:rgba(239,68,68,0.15); border-color:rgba(239,68,68,0.3); color:#F87171; }
+  .input-hint{ font-size:11px; color:var(--text-muted); margin-top:4px; }
+  .preset-row{ display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .preset-btn{ padding:5px 10px; font-size:12px; border-radius:8px; border:1px solid var(--border); background:var(--card-bg); color:var(--text-light); cursor:pointer; transition:all 0.2s; }
+  .preset-btn:hover{ border-color:var(--primary); color:var(--primary); }
+  @media(max-width:768px){
+    .duct-grid{ grid-template-columns:1fr; }
+  }
+</style>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"送风量与风速设计计算器","url":"https://chenguangwu.github.io/tools/hvac/supply-air.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"送风量与风速设计计算器是一款免费的在线暖通空调工具，依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="送风量与风速设计计算器 - 空调系统送风量">
+    <meta name="twitter:description" content="送风量与风速设计计算器是一款免费的在线暖通空调工具，依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"暖通空调","item":"https://chenguangwu.github.io/tools/hvac/index.html"},{"@type":"ListItem","position":3,"name":"送风量与风速设计计算器","item":"https://chenguangwu.github.io/tools/hvac/supply-air.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Supply Air">
+<meta name="desc-en" content="Compute supply air volume, air changes and duct velocity from cooling load">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/hvac/supply-air.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/hvac/supply-air.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/hvac/supply-air.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/hvac/supply-air.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "换气次数取多少？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "按房间用途：办公室 6~10、实验室/药房更高，参考洁净度与人员密度。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "送风温差大好还是小好？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "大温差省风量但易吹风感，小温差舒适但风量大占地多，按舒适度与空间权衡。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+
+<!-- 导航栏 -->
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 送风量与风速设计计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">❄️ 暖通空调</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">送风量与风速设计计算器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/supply-air-guide.html">📖 查看「送风量与风速设计计算器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <h1 class="sr-only">送风量与风速设计计算器</h1>
+
+  <!-- 计算输入 -->
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="chart">图表</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h2 data-zh="🏎️ 送风量与风速设计计算器">Supply Air</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型。">Supply Air</p>
+
+    <div class="formula-box">
+      <h4>📐 计算公式</h4>
+      <div class="formula-line">送风量 L = Q / ( ρ × c<sub>p</sub> × Δt )</div>
+      <div class="param-note">
+        Q — 室内冷负荷 (W)　|　ρ — 空气密度 <span class="v" style="color:var(--primary);">1.2 kg/m³</span>　|　c<sub>p</sub> — 空气定压比热 <span style="color:var(--primary);">1.005 kJ/(kg·K)</span>　|　Δt — 送风温差 (°C)<br>
+        换气次数 n = L / V　|　送风口数量 = ⌈ L(m³/h) / 500 ⌉
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="coolLoad">室内冷负荷 Q (W)</label>
+        <input type="number" id="coolLoad" value="2500" min="0" step="100" placeholder="如 2500">
+        <div class="input-hint">1 W = 0.86 kcal/h，常见房间 80-150 W/m²</div>
+      </div>
+      <div>
+        <label for="deltaT">送风温差 Δt (°C)</label>
+        <input type="number" id="deltaT" value="8" min="1" max="20" step="0.5" placeholder="舒适空调 8-10°C">
+        <div class="input-hint">舒适空调推荐 8-10°C</div>
+      </div>
+      <div>
+        <label for="roomVol">房间体积 V (m³)</label>
+        <input type="number" id="roomVol" value="120" min="0" step="1" placeholder="用于换气次数计算">
+        <div class="input-hint">面积 × 层高，如 40m²×3m</div>
+      </div>
+    </div>
+
+    <div class="preset-row">
+      <span style="font-size:12px;color:var(--text-muted);align-self:center;margin-right:4px;">送风温差预设：</span>
+      <button class="preset-btn" onclick="setDT(6)">6°C</button>
+      <button class="preset-btn" onclick="setDT(8)">8°C</button>
+      <button class="preset-btn" onclick="setDT(10)">10°C</button>
+      <button class="preset-btn" onclick="setDT(12)">12°C</button>
+    </div>
+
+    <div class="toolbar">
+      <div id="supply_airPresets"></div><button class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__supply_airExport()">导出明细 CSV</button>
+      <button class="btn" onclick="copyResult()">复制结果</button>
+      <button class="btn" onclick="resetForm()">重置</button>
+    </div>
+
+    <div class="info-box" id="resultSummary" style="display:none;"></div> <div id="supply_airTable"></div> <div id="supply_airDiff"></div> <div id="supply_airChart"></div> <div id="supply_airHist"></div>
+  </div>
+
+  <!-- 结果数据卡片 -->
+  <div class="card" id="resultCard" style="display:none;">
+    <h2>📊 计算结果</h2>
+    <div class="data-grid" id="dataGrid"></div>
+    <div id="evalWrap"></div>
+  </div>
+
+  <!-- 风管风速设计 -->
+  <div class="card" id="ductCard" style="display:none;">
+    <h2>🌬️ 风管风速设计推荐</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">按主风管风速 6-10 m/s、支风管风速 4-6 m/s 推荐风管截面积与等效直径。</p>
+    <div class="duct-grid" id="ductGrid"></div>
+    <div class="tip-box tip-info" style="margin-top:12px;">
+      风管截面积 A = L(m³/s) / v；等效圆形风管直径 d = √(4A/π)。实际工程需结合消声、阻力及矩形风管宽高比综合确定。
+    </div>
+  </div>
+
+  <!-- 送风温差对比表 -->
+  <div class="card" id="compareCard" style="display:none;">
+    <h2>📋 不同送风温差风量对比</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">相同冷负荷下，送风温差越大所需风量越小（节能但需注意温度梯度与吹风感）。</p>
+    <div class="compare-wrap">
+      <table id="compareTable"></table>
+    </div>
+  </div>
+
+  <!-- 设计参考 -->
+  <div class="card">
+    <h2>📚 设计参考</h2>
+    <div class="ref-card">
+      <h4>换气次数评价（舒适空调）</h4>
+      <ul>
+        <li>n &lt; 5 次/h：偏低，可能换气不足、温度分布不均</li>
+        <li>5 ≤ n ≤ 10 次/h：适宜，常规舒适空调推荐区间</li>
+        <li>10 &lt; n ≤ 15 次/h：偏高，注意气流组织与噪声控制</li>
+        <li>n &gt; 15 次/h：过高，建议增大送风温差以降低风量</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h4>风管风速推荐（GB 50736 参考）</h4>
+      <ul>
+        <li>主风管（干管）：6-10 m/s，推荐 8 m/s</li>
+        <li>支风管：4-6 m/s，推荐 5 m/s</li>
+        <li>送风口颈部风速：2-5 m/s（依风口型式而定）</li>
+        <li>风速过高会增加噪声与阻力，过低则风管截面偏大、占地多</li>
+      </ul>
+    </div>
+    <div class="ref-card">
+      <h4>送风温差取值</h4>
+      <ul>
+        <li>舒适空调（定风量）：8-10°C</li>
+        <li>变风量系统（VAV）：8-12°C</li>
+        <li>高大空间/分层空调：可取 10-14°C</li>
+        <li>温差过大会导致工作区温度梯度大、产生吹风感</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：送风量与换气次数设计</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>按房间体积与换气次数反推所需送风量。</li>
+<li>由送风温差算显热送风量，校核风口数量与单口风量。</li>
+<li>对比不同换气次数下的能耗与舒适度。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">房间 2500 m³、换气 8 次/h</div><div class="dd-ex-body">送风量 L = 2500×8 = 20000 m³/h；若送风温差 8℃ 则显热风量另算，风口按单口 1000 m³/h 配约 20 个。</div></div>
+<div class="dd-example"><div class="dd-ex-title">风口数量</div><div class="dd-ex-body">总风量 20000 ÷ 单口 1000 = 20 个送风口，布置需均匀避免短路与死角。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>换气次数取多少？</dt><dd>按房间用途：办公室 6~10、实验室/药房更高，参考洁净度与人员密度。</dd>
+<dt>送风温差大好还是小好？</dt><dd>大温差省风量但易吹风感，小温差舒适但风量大占地多，按舒适度与空间权衡。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="送风量">Supply airflow</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按冷负荷与送风温差计算">From cooling load and supply temperature difference</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">supply air calculation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="风速">Air velocity</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="v = Q/A">v = Q/A</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">air velocity</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="换气次数">Air changes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="送风量/房间体积 次/h">Supply airflow/room volume per hour</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">air change rate</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="dehumidifier.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">除湿量计算器</span><span class="rt-desc">根据房间体积、温湿度与换气次数，计算除湿负荷并推荐除湿机容量。</span></span>
+    </a>
+    <a href="cooling-tower.html" class="related-tool-card">
+      <span class="rt-icon">❄️</span>
+      <span class="rt-info"><span class="rt-name">冷却塔计算器</span><span class="rt-desc">输入冷却水量、进出水温度与湿球温度，计算散热量及各项水损，并图表展示浓缩倍数对补水量的影响</span></span>
+    </a>
+    <a href="chiller-efficiency.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">冷机能效计算器</span><span class="rt-desc">🏭 冷机COP/EER能效计算器</span></span>
+    </a>
+    <a href="fresh-air-load.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">新风负荷计算器</span><span class="rt-desc">基于焓湿图公式计算新风全热 / 显热 / 潜热负荷，适用于暖通空调设计选型</span></span>
+    </a>
+    <a href="pump-calculator.html" class="related-tool-card">
+      <span class="rt-icon">💧</span>
+      <span class="rt-info"><span class="rt-name">水泵扬程流量计算器</span><span class="rt-desc">输入系统流量与管路参数，自动计算管内流速、管路阻力损失、水泵扬程与水泵轴功率。</span></span>
+    </a>
+    <a href="cooling-load.html" class="related-tool-card">
+      <span class="rt-icon">❄️</span>
+      <span class="rt-info"><span class="rt-name">空调负荷计算器</span><span class="rt-desc">输入房间尺寸、围护结构、人员设备散热与朝向等参数，按简化冷负荷系数法逐项计算围护结构、新风与室内热源…</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="chiller-efficiency.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">冷机能效计算器</span><span class="rt-desc">🏭 冷机COP/EER能效计算器</span></span>
+    </a>
+    <a href="zhilengshebeixuanxing.html" class="related-tool-card">
+      <span class="rt-icon">🚀</span>
+      <span class="rt-info"><span class="rt-name">制冷设备选型</span><span class="rt-desc">按制冷量与蒸发/冷凝温度估算卡诺与实际 COP、输入功率和冷凝热负荷，并推荐压缩机与制冷剂</span></span>
+    </a>
+    <a href="pressure-18.html" class="related-tool-card">
+      <span class="rt-icon">🚀</span>
+      <span class="rt-info"><span class="rt-name">制冷量选型计算</span><span class="rt-desc">根据房间面积、层高、朝向及人员密度快速估算冷负荷，推荐空调匹数和机型类型。</span></span>
+    </a>
+    <a href="fresh-air-load.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">新风负荷计算器</span><span class="rt-desc">基于焓湿图公式计算新风全热 / 显热 / 潜热负荷，适用于暖通空调设计选型</span></span>
+    </a>
+    <a href="pump-calculator.html" class="related-tool-card">
+      <span class="rt-icon">💧</span>
+      <span class="rt-info"><span class="rt-name">水泵扬程流量计算器</span><span class="rt-desc">输入系统流量与管路参数，自动计算管内流速、管路阻力损失、水泵扬程与水泵轴功率。</span></span>
+    </a>
+    <a href="dehumidifier.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">除湿量计算器</span><span class="rt-desc">根据房间体积、温湿度与换气次数，计算除湿负荷并推荐除湿机容量。</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「送风量与风速设计计算器」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型">依据室内冷负荷与送风温差计算空调系统送风量、换气次数、送风口数量及风管风速推荐，适用于舒适空调初步设计选型</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>采用标准送风量公式 L=Q/(ρ·cp·Δt)</li>
+        <li>自动换算 m³/s 与 m³/h 双单位</li>
+        <li>换气次数评价与设计建议</li>
+        <li>主风管/支风管风速与等效直径推荐</li>
+        <li>多送风温差风量对比表</li>
+        <li>送风口数量自动估算</li>
+        <li>支持深色模式与移动端响应式</li>
+        <li>纯前端计算，数据不上传</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>舒适性空调系统初步设计</li>
+        <li>空调送风量与风管尺寸估算</li>
+        <li>送风口数量与气流组织规划</li>
+        <li>暖通课程学习与设计作业</li>
+        <li>工程现场快速校核风量</li>
+        <li>变风量（VAV）系统温差比选</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+</div>
+
+<script>
+// 物性常数
+var RHO = 1.2;          // 空气密度 kg/m³
+var CP = 1005;          // 空气定压比热 J/(kg·K)，即 1.005 kJ/(kg·K)
+var RHOCP = RHO * CP;   // 1206 J·s/(m³·K)
+var OUTLET_MAX = 500;   // 单个送风口最大风量 m³/h
+var V_MAIN_MIN = 6, V_MAIN_MAX = 10, V_MAIN_REC = 8;   // 主风管风速 m/s
+var V_BRANCH_MIN = 4, V_BRANCH_MAX = 6, V_BRANCH_REC = 5; // 支风管风速 m/s
+
+function setDT(v){
+  document.getElementById('deltaT').value = v;
+  calc();
+}
+
+function num(id){
+  var el = document.getElementById(id);
+  var v = parseFloat(el.value);
+  if(isNaN(v) || v < 0){ ToolBox.markInvalid(el, ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid positive number":"请输入有效正数")); return null; }
+  ToolBox.clearInvalid(el);
+  return v;
+}
+
+function fmt(n, d){
+  if(n == null || isNaN(n)) return '—';
+  d = d == null ? 2 : d;
+  return Number(n).toLocaleString('zh-CN', {minimumFractionDigits:d, maximumFractionDigits:d});
+}
+
+function equivDiameter(area){
+  // d = sqrt(4A/π)，area 单位 m²，结果 m
+  if(area <= 0) return 0;
+  return Math.sqrt(4 * area / Math.PI);
+}
+
+function calc(){
+  if(['coolLoad','deltaT','roomVol'].every(function(id){var e=document.getElementById(id);return !e||String(e.value).trim()==='';})){var __sum=document.getElementById('resultSummary');if(__sum){__sum.style.display='';__sum.innerHTML='<p class="tip-error">请输入必要参数后再计算。</p>';}var __rc=document.getElementById('resultCard');if(__rc)__rc.style.display='none';var __dc=document.getElementById('ductCard');if(__dc)__dc.style.display='none';return;}
+  var Q = num('coolLoad');      // W
+  var dt = num('deltaT');       // °C
+  var V = num('roomVol');       // m³
+  if(Q == null || dt == null) return;
+  if(Q === 0){ ToolBox.showToast(i18nText('toast.msg075'), 'warning'); return; }
+  if(dt === 0){ ToolBox.showToast(i18nText('toast.msg974'), 'warning'); return; }
+
+  // 送风量
+  var Ls = Q / (RHOCP * dt);      // m³/s
+  var Lh = Ls * 3600;             // m³/h
+
+  // 换气次数
+  var hasVol = (V != null && V > 0);
+  var n = hasVol ? Lh / V : null; // 次/h
+
+  // 送风口数量
+  var outlets = Math.max(1, Math.ceil(Lh / OUTLET_MAX));
+  var perOutlet = Lh / outlets;   // 每个风口风量 m³/h
+
+  // —— 结果数据卡片 ——
+  document.getElementById('resultCard').style.display = '';
+  var grid = document.getElementById('dataGrid');
+  var cards = '';
+  cards += dataCard(fmt(Lh, 0), '送风量 L (m³/h)');
+  cards += dataCard(fmt(Ls, 3), '送风量 L (m³/s)');
+  cards += dataCard(hasVol ? fmt(n, 1) : '—', '换气次数 n (次/h)');
+  cards += dataCard(fmt(dt, 1), '送风温差 Δt (°C)');
+  cards += dataCard(outlets, '推荐送风口数量 (个)');
+  cards += dataCard(fmt(perOutlet, 0), '单风口风量 (m³/h)');
+  const __g1=cards;grid.innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+
+  // —— 换气次数评价 ——
+  var evalHtml = '';
+  if(hasVol){
+    if(n < 5){
+      evalHtml = evalBox('bad', '⚠️', '换气次数偏低（' + fmt(n,1) + ' 次/h），可能换气不足、温度分布不均。建议减小送风温差以增大风量，或复核冷负荷取值。');
+    } else if(n <= 10){
+      evalHtml = evalBox('good', '✅', '换气次数适宜（' + fmt(n,1) + ' 次/h），处于舒适空调推荐区间，气流组织良好。');
+    } else if(n <= 15){
+      evalHtml = evalBox('warn', '🟡', '换气次数偏高（' + fmt(n,1) + ' 次/h），注意气流组织与噪声控制，必要时增大送风温差。');
+    } else {
+      evalHtml = evalBox('bad', '⚠️', '换气次数过高（' + fmt(n,1) + ' 次/h），建议增大送风温差以降低风量，避免吹风感与能耗增加。');
+    }
+  } else {
+    evalHtml = evalBox('warn', 'ℹ️', '未填写房间体积，未计算换气次数。填入房间体积（面积×层高）可获得换气次数评价。');
+  }
+  const __g2=evalHtml;document.getElementById('evalWrap').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+
+  // —— 结果摘要 ——
+  var sum = document.getElementById('resultSummary');
+  sum.style.display = '';
+  const __g3='冷负荷 <strong>' + fmt(Q,0) + ' W</strong>，送风温差 <strong>' + fmt(dt,1) + ' °C</strong> → 送风量 <strong>' + fmt(Lh,0) + ' m³/h</strong>' + (hasVol ? '，换气次数 <strong>' + fmt(n,1) + ' 次/h</strong>' : '') + '，推荐送风口 <strong>' + outlets + ' 个</strong>。';sum.innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+
+  // —— 风管风速设计 ——
+  document.getElementById('ductCard').style.display = '';
+  var ductGrid = document.getElementById('ductGrid');
+
+  // 主风管：按总风量
+  var mainAreaMin = Ls / V_MAIN_MAX;   // 高风速 → 小截面
+  var mainAreaMax = Ls / V_MAIN_MIN;   // 低风速 → 大截面
+  var mainAreaRec = Ls / V_MAIN_REC;
+  var mainDmin = equivDiameter(mainAreaMin);
+  var mainDmax = equivDiameter(mainAreaMax);
+  var mainDrec = equivDiameter(mainAreaRec);
+
+  // 支风管：按单风口风量
+  var branchLs = perOutlet / 3600;     // 单风口 m³/s
+  var brAreaMin = branchLs / V_BRANCH_MAX;
+  var brAreaMax = branchLs / V_BRANCH_MIN;
+  var brAreaRec = branchLs / V_BRANCH_REC;
+  var brDmin = equivDiameter(brAreaMin);
+  var brDmax = equivDiameter(brAreaMax);
+  var brDrec = equivDiameter(brAreaRec);
+
+  const __g4=ductCard('主干风管', '🌀',
+      velRow('推荐风速', V_MAIN_REC, V_MAIN_MIN, V_MAIN_MAX),
+      [
+        ['截面积(推荐)', fmt(mainAreaRec*1e4,1) + ' cm²'],
+        ['等效直径(推荐)', fmt(mainDrec*1000,0) + ' mm'],
+        ['截面范围', fmt(mainAreaMin*1e4,0) + ' ~ ' + fmt(mainAreaMax*1e4,0) + ' cm²'],
+        ['直径范围', fmt(mainDmin*1000,0) + ' ~ ' + fmt(mainDmax*1000,0) + ' mm']
+      ]
+    ) +
+    ductCard('支管/送风口管', '🍃',
+      velRow('推荐风速', V_BRANCH_REC, V_BRANCH_MIN, V_BRANCH_MAX),
+      [
+        ['单管风量', fmt(perOutlet,0) + ' m³/h'],
+        ['截面积(推荐)', fmt(brAreaRec*1e4,1) + ' cm²'],
+        ['等效直径(推荐)', fmt(brDrec*1000,0) + ' mm'],
+        ['直径范围', fmt(brDmin*1000,0) + ' ~ ' + fmt(brDmax*1000,0) + ' mm']
+      ]
+    );ductGrid.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+
+  // —— 送风温差对比表 ——
+  document.getElementById('compareCard').style.display = '';
+  var dts = [6, 8, 10, 12, 14, 16];
+  var rows = '';
+  dts.forEach(function(d){
+    var l = Q / (RHOCP * d) * 3600;
+    var o = Math.max(1, Math.ceil(l / OUTLET_MAX));
+    var isCur = Math.abs(d - dt) < 0.001;
+    var cls = isCur ? ' class="cur"' : '';
+    rows += '<tr' + cls + '>'
+      + '<td>' + d + '°C' + (isCur ? ' ★' : '') + '</td>'
+      + '<td>' + fmt(l, 0) + '</td>'
+      + '<td>' + (hasVol ? fmt(l/V, 1) : '—') + '</td>'
+      + '<td>' + o + '</td>'
+      + '</tr>';
+  });
+  const __g5='<thead><tr><th>送风温差</th><th>送风量 (m³/h)</th><th>换气次数 (次/h)</th><th>送风口数量</th></tr></thead>'
+    + '<tbody>' + rows + '</tbody>';document.getElementById('compareTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+
+  // 滚动到结果
+  document.getElementById('resultCard').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function dataCard(val, label){
+  return '<div class="data-card"><div class="num">' + val + '</div><div class="label">' + label + '</div></div>';
+}
+
+function evalBox(type, icon, msg){
+  return '<div class="eval-box eval-' + type + '"><span class="eval-icon">' + icon + '</span><span>' + msg + '</span></div>';
+}
+
+function ductCard(title, icon, velBlock, rows){
+  var rowsHtml = rows.map(function(r){
+    return '<div class="duct-row"><span class="k">' + r[0] + '</span><span class="v">' + r[1] + '</span></div>';
+  }).join('');
+  return '<div class="duct-card">'
+    + '<h4>' + icon + ' ' + title + '</h4>'
+    + velBlock
+    + rowsHtml
+    + '</div>';
+}
+
+function velRow(label, rec, min, max){
+  var pct = ((rec - min) / (max - min)) * 100;
+  return '<div style="margin-bottom:8px;">'
+    + '<div class="duct-row"><span class="k">' + label + '</span><span class="v">' + fmt(rec,1) + ' m/s</span></div>'
+    + '<div class="vel-bar"><div class="fill" style="width:' + pct + '%"></div></div>'
+    + '<div class="vel-range"><span>' + min + ' m/s</span><span>范围 ' + min + '-' + max + ' m/s</span><span>' + max + ' m/s</span></div>'
+    + '</div>';
+}
+
+function copyResult(){
+  var Q = parseFloat(document.getElementById('coolLoad').value) || 0;
+  var dt = parseFloat(document.getElementById('deltaT').value) || 0;
+  var V = parseFloat(document.getElementById('roomVol').value) || 0;
+  if(Q <= 0 || dt <= 0){ ToolBox.showToast(i18nText('toast.msg620'), 'warning'); return; }
+  var Ls = Q / (RHOCP * dt);
+  var Lh = Ls * 3600;
+  var n = V > 0 ? Lh / V : null;
+  var outlets = Math.max(1, Math.ceil(Lh / OUTLET_MAX));
+  var mainAreaRec = Ls / V_MAIN_REC;
+  var mainDrec = equivDiameter(mainAreaRec);
+  var text = '送风量与风速设计计算结果\n'
+    + '冷负荷: ' + fmt(Q,0) + ' W\n'
+    + '送风温差: ' + fmt(dt,1) + ' °C\n'
+    + '送风量: ' + fmt(Lh,0) + ' m³/h (' + fmt(Ls,3) + ' m³/s)\n'
+    + (n != null ? '换气次数: ' + fmt(n,1) + ' 次/h\n' : '')
+    + '推荐送风口数量: ' + outlets + ' 个\n'
+    + '主风管(推荐风速' + V_MAIN_REC + 'm/s): 截面积 ' + fmt(mainAreaRec*1e4,1) + ' cm², 等效直径 ' + fmt(mainDrec*1000,0) + ' mm\n';
+  ToolBox.copyText(text, i18nText('msg600'));
+}
+
+function resetForm(){
+  document.getElementById('coolLoad').value = 2500;
+  document.getElementById('deltaT').value = 8;
+  document.getElementById('roomVol').value = 120;
+  ['coolLoad','deltaT','roomVol'].forEach(function(id){ ToolBox.clearInvalid(document.getElementById(id)); });
+  calc();
+  ToolBox.showToast(i18nText());
+}
+
+// tool-intro 折叠交互
+document.addEventListener('DOMContentLoaded', function(){
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click', function(){ this.parentElement.classList.toggle('open'); });
+  });
+  calc();
+});
+
+// 输入实时计算
+['coolLoad','deltaT','roomVol'].forEach(function(id){
+  document.getElementById(id).addEventListener('input', ToolBox.debounce(calc, 300));
+});
+
+var __supply_air_last=0,__supply_air_skip=false;
+function __supply_airSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __supply_airResText(){
+    var r=document.getElementById('resultSummary');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __supply_airScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __supply_airTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __supply_airRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__supply_airTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#supply_airTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#supply_airDiff');
+        TBKit.history.mount('#supply_airHist',function(rec){
+            __supply_air_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __supply_air_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__supply_airTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#supply_airChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __supply_airExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__supply_air_skip) return;
+    var snap=__supply_airSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__supply_airResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__supply_air_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __supply_air_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__supply_airScore(res);
+    TBKit.history.record(rec);
+    __supply_airRender(keys,rk,en);
+}
+function __supply_airExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#supply_airTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__supply_airSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __supply_airRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#supply_airTable','supply-air.csv'); } catch(e){}
+}
+function __supply_airPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#supply_airPresets',[{label:'默认参数',labelEn:'Default',values:{'coolLoad':'2500', 'deltaT':'8', 'roomVol':'120'}},{"label":"2200W 温差 7℃","labelEn":"2200 W delta 7 C","values":{"coolLoad":"2200","deltaT":"7","roomVol":"100"}},{"label":"4000W 温差 10℃","labelEn":"4000 W delta 10 C","values":{"coolLoad":"4000","deltaT":"10","roomVol":"200"}},{"label":"1500W 温差 6℃","labelEn":"1500 W delta 6 C","values":{"coolLoad":"1500","deltaT":"6","roomVol":"80"}}],function(){ calc(); });
+}
+var __supply_air_f0=(typeof calc==='function')?calc:null;
+if(__supply_air_f0){
+    calc=function(){ var __r=__supply_air_f0.apply(null,arguments); try{ __supply_airExtras(); }catch(e){} return __r; };
+}
+function __supply_airBoot(){ try{ __supply_airPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __supply_airBoot();
+else document.addEventListener('DOMContentLoaded', __supply_airBoot);
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"chart": ["supply_airChart"], "tbl": ["supply_airTable"], "pre": ["supply_airPresets"], "his": ["supply_airHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

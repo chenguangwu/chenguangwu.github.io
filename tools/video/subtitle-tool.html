@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=video,icon=🎬,bg=#B91C1C">
+<meta name="description" content="字幕工具是一款免费的在线视频处理工具，粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步">
+<meta name="keywords" content="字幕工具,字幕工具在线,在线字幕工具,视频处理,字幕时间轴调整,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/video/subtitle-tool.html">
+<meta property="og:title" content="字幕时间轴调整 - 粘贴或导入 SRT 字幕内容">
+<meta property="og:description" content="字幕工具是一款免费的在线视频处理工具，粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/video/subtitle-tool.html">
+<meta name="twitter:card" content="summary">
+
+<title>字幕时间轴调整 - 粘贴或导入 SRT 字幕内容</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.srt-area{font-family:'SF Mono','Courier New',monospace;font-size:12px;line-height:1.6;min-height:200px;}
+.subtitle-list{margin:12px 0;}
+.sub-item{background:var(--result-bg);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:8px;}
+.sub-item .time{font-size:12px;color:var(--primary);font-family:monospace;margin-bottom:4px;}
+.sub-item .text{font-size:14px;color:var(--text);}
+.sub-item .actions{margin-top:6px;display:flex;gap:6px;}
+.sub-item .actions button{padding:4px 8px;font-size:11px;border:1px solid var(--border);background:var(--card-bg);border-radius:4px;cursor:pointer;color:var(--text-light);}
+</style>
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "SRT 与 WebVTT 的时间格式差在哪？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "SRT 用逗号分隔毫秒（HH:MM:SS,mmm），WebVTT 用点号（HH:MM:SS.mmm）且需 WEBVTT 文件头；SRT 多用于外挂字幕，VTT 是 HTML5 <video> 原生支持格式。本工具一键互转，不必手动改分隔符。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "只做整体偏移为什么不会越往后越偏？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "整体偏移是「平移」（每条都加同一个毫秒数），不随时间累积；只有帧率/速度缩放（倍率≠1）才会按比例拉伸时间轴、产生累积偏移。若视频帧率变了，务必用速度倍率而非单纯偏移。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "解析失败或部分块被跳过怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "页面会按块给出起始行、原因和重叠警告：时间行必须是 HH:MM:SS,mmm --> HH:MM:SS,mmm，结束时间须晚于开始，文本不能为空。合法块会保留，非法块跳过并列出；全部非法、输入为空或偏移参数非法时会清空预览并禁用导出，避免拿旧字幕导出。"
+      }
+    }
+  ]
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "首页",
+      "item": "https://chenguangwu.github.io/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "视频处理",
+      "item": "https://chenguangwu.github.io/tools/video/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "字幕工具",
+      "item": "https://chenguangwu.github.io/tools/video/subtitle-tool.html"
+    }
+  ]
+}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"字幕工具","url":"https://chenguangwu.github.io/tools/video/subtitle-tool.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"字幕工具是一款免费的在线视频处理工具，粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="字幕时间轴调整 - 粘贴或导入 SRT 字幕内容">
+<meta name="twitter:description" content="字幕工具是一款免费的在线视频处理工具，粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="Subtitle">
+<meta name="desc-en" content="Shift or scale SRT subtitle timelines in bulk to fix audio-video sync drift">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/video/subtitle-tool.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/video/subtitle-tool.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/video/subtitle-tool.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/video/subtitle-tool.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">字幕工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 字幕工具</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎬 视频处理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">字幕工具</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/subtitle-tool-guide.html">📖 查看「字幕时间轴调整工具使用指南」</a>
+</div>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🎬 字幕时间轴调整">Subtitle</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="导入 SRT 字幕，批量调整时间轴偏移、修改格式">Subtitle - online utility on ToolBox.</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">按空行切分 SRT 块，每块第二行匹配 HH:MM:SS[,.]mmm --&gt; HH:MM:SS[,.]mmm 得起止时间，其余行合并为字幕文本；时间转毫秒 = 时 × 3600000 + 分 × 60000 + 秒 × 1000 + 毫秒；毫秒转回时按 时/分/秒/毫秒 四段补零（SRT 用逗号、VTT 用点号）。平移：新起点 = 原起点 × 倍速 + 偏移，新终点 = 原终点 × 倍速 + 偏移，未勾选时预览保留负时间（导出自动裁剪起点并跳过完全负区间的条目）；勾选「只保留正时间」时把部分越界起点裁到 0、完全移出时间轴的条目删除；任何时长为零或负的条目均移除</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步</span><span class="t-en">Shift or scale SRT subtitle timelines in bulk to fix audio-video sync drift</span></div>
+    </div>
+
+    <h3>SRT 字幕内容</h3>
+    <textarea id="srt-input" aria-label="SRT 字幕内容" oninput="if(!this.value.trim())clearParsed('输入为空，已清空预览与导出。')" class="srt-area" placeholder="粘贴 SRT 字幕内容...&#10;1&#10;00:00:01,000 --> 00:00:04,000&#10;Hello World"></textarea>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="parseSRT()">📝 解析字幕</button>
+      <button type="button" class="btn" onclick="loadSample()">📋 加载示例</button>
+    </div>
+    <div id="parse-report" class="tip-box" style="display:none;margin-top:8px;font-size:13px;"></div>
+
+    <div id="parsed-section" style="display:none;">
+      <h3>时间轴调整</h3>
+      <div class="input-row">
+        <div>
+          <label for="offset-ms">整体偏移(毫秒)</label>
+          <input type="number" id="offset-ms" value="0" step="100" oninput="applyOffset()" placeholder="如 0">
+        </div>
+        <div>
+          <label for="speed-factor">速度倍率</label>
+          <input type="number" id="speed-factor" value="1" step="0.1" min="0.1" oninput="applyOffset()" placeholder="如 1">
+        </div>
+      </div>
+      <div class="checkbox-row">
+        <label><input type="checkbox" id="shift-only-positive" onchange="applyOffset()"> 只保留正时间（完全移出时间轴的字幕删除）</label>
+      </div>
+      <div id="offset-warn" class="tip-box" style="display:none;margin-top:8px;font-size:13px;"></div>
+
+      <div class="subtitle-list" id="sub-list"></div>
+      <div id="subChart" style="margin-top:14px;"></div>
+
+      <div class="toolbar">
+        <button type="button" class="btn primary" id="exportSrtBtn" onclick="exportSRT()" disabled>⬇ 导出 SRT</button>
+        <button type="button" class="btn" id="exportVttBtn" onclick="exportVTT()" disabled>⬇ 导出 WebVTT</button>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px;">字幕格式说明</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <tr><th scope="col">格式</th><th scope="col">扩展名</th><th scope="col">时间格式</th><th scope="col">用途</th></tr>
+      <tr><td>SRT</td><td>.srt</td><td>HH:MM:SS,mmm</td><td>最通用，外挂字幕</td></tr>
+      <tr><td>WebVTT</td><td>.vtt</td><td>HH:MM:SS.mmm</td><td>HTML5 video 标签</td></tr>
+      <tr><td>ASS/SSA</td><td>.ass/.ssa</td><td>H:MM:SS.cc</td><td>样式丰富的字幕</td></tr>
+      <tr><td>SBV</td><td>.sbv</td><td>H:MM:SS.mmm</td><td>YouTube 字幕</td></tr>
+      <tr><td>LRC</td><td>.lrc</td><td>[mm:ss.xx]</td><td>歌词文件</td></tr>
+    </table>
+
+    <h3 style="margin-top:24px;">常用操作</h3>
+    <div class="info-box">
+      <p>⏩ <strong>整体提前 2 秒</strong>：偏移 = -2000 ms</p>
+      <p>⏪ <strong>整体延后 2 秒</strong>：偏移 = +2000 ms</p>
+      <p>🎬 <strong>25fps 转 24fps</strong>：速度倍率 = 25/24 = 1.0417</p>
+      <p>🎬 <strong>24fps 转 25fps</strong>：速度倍率 = 24/25 = 0.96</p>
+      <p>⏱ <strong>字幕慢了 0.5 秒</strong>：偏移 = -500 ms</p>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：字幕时间轴调整</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>外挂字幕与视频音轨不同步：下载的字幕整体偏早或偏晚，用「整体偏移」一次性把全部时间轴 +N / −N 毫秒对齐，无需逐条手改。</li>
+<li>帧率/倍速转换导致错位：源 25fps 视频转成 24fps 导出时，时间轴需按比例缩放（速度倍率 25/24≈1.0417），否则越往后偏移越大。</li>
+<li>双语或剪辑版字幕拼接：先批量偏移把两段时间轴接顺，再分别导出 SRT 与 WebVTT，适配外挂字幕与 HTML5 播放器。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">算例（示例字幕 00:00:05,000 → 00:00:08,500）</div><div class="dd-ex-body">该条 start=5000ms、end=8500ms。①整体提前 0.5 秒：偏移 −500ms、倍率 1 → start=4500ms(00:00:04,500)、end=8000ms(00:00:08,000)。②25fps 转 24fps：速度倍率 25/24≈1.0417 → start=5000×1.0417≈5208ms(00:00:05,208)、end=8500×1.0417≈8854ms(00:00:08,854)。③合并（偏移 −500 + 倍率 1.0417）：start≈4708ms(00:00:04,708)、end≈8354ms(00:00:08,354)。工具公式为 newTime = origTime × 倍率 + 偏移(ms)，先缩放后平移。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>SRT 与 WebVTT 的<a class="term-link" href="/tools/it/time-format-converter.html">时间格式</a>差在哪？</dt><dd>SRT 用逗号分隔毫秒（HH:MM:SS,mmm），WebVTT 用点号（HH:MM:SS.mmm）且需 WEBVTT 文件头；SRT 多用于外挂字幕，VTT 是 HTML5 &lt;video&gt; 原生支持格式。本工具一键互转，不必手动改分隔符。</dd>
+<dt>只做整体偏移为什么不会越往后越偏？</dt><dd>整体偏移是「平移」（每条都加同一个毫秒数），不随时间累积；只有帧率/速度缩放（倍率≠1）才会按比例拉伸时间轴、产生累积偏移。若<a class="term-link" href="/tools/video/video-fps.html">视频帧率</a>变了，务必用速度倍率而非单纯偏移。</dd>
+<dt>解析失败或部分块被跳过怎么办？</dt><dd>页面会按块给出起始行、原因和重叠警告：时间行必须是 HH:MM:SS,mmm --&gt; HH:MM:SS,mmm，结束时间须晚于开始，文本不能为空。合法块会保留，非法块跳过并列出；全部非法、输入为空或偏移参数非法时会清空预览并禁用导出，避免拿旧字幕导出。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时间转毫秒">Time→ms</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ms = 时×3600000 + 分×60000 + 秒×1000 + 毫秒">ms = h×3600000 + m×60000 + s×1000 + ms</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">SRT timecode</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏移调整">Offset</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏移 = ±毫秒（如提前2秒 = −2000ms）">Offset = ±ms (e.g. −2s = −2000ms)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Subtitle shift</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="帧率倍率">FPS rate</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="速度倍率 = 源fps ÷ 目标fps">Speed = src fps ÷ target fps</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">FPS conversion</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+let subtitles = [];
+let originalSubs = [];
+
+function loadSample() {
+  document.getElementById('srt-input').value = `1
+00:00:01,000 --> 00:00:04,000
+Hello World, 欢迎观看视频
+
+2
+00:00:05,000 --> 00:00:08,500
+今天我们来学习字幕工具的使用
+
+3
+00:00:09,000 --> 00:00:12,000
+首先导入 SRT 文件
+
+4
+00:00:13,000 --> 00:00:16,500
+然后调整时间轴偏移量
+
+5
+00:00:17,000 --> 00:00:20,000
+最后导出修改后的字幕`;
+  parseSRT();
+}
+
+function setExportEnabled(on){
+  ['exportSrtBtn','exportVttBtn'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=!on;});
+}
+function setParseReport(msg,isErr){
+  const el=document.getElementById('parse-report');
+  if(!el) return;
+  if(!msg){el.style.display='none';el.innerHTML='';return;}
+  el.style.display='';
+  el.style.color=isErr?'var(--danger)':'var(--text)';
+  el.innerHTML=msg;
+}
+function clearParsed(msg){
+  subtitles=[];
+  originalSubs=[];
+  setExportEnabled(false);
+  const sec=document.getElementById('parsed-section');
+  if(sec) sec.style.display='none';
+  const list=document.getElementById('sub-list');
+  if(list) list.innerHTML='';
+  const chart=document.getElementById('subChart');
+  if(chart) chart.innerHTML='';
+  const warn=document.getElementById('offset-warn');
+  if(warn){warn.style.display='none';warn.innerHTML='';}
+  if(msg) setParseReport('⚠ '+msg,true);
+}
+function splitBlocks(text){
+  const out=[];let start=0;const re=/\n[ \t]*\n/g;let m;
+  while((m=re.exec(text))){
+    const raw=text.slice(start,m.index);
+    if(raw.trim()) out.push({raw,line:text.slice(0,start).split('\n').length});
+    start=re.lastIndex;
+  }
+  const raw=text.slice(start);
+  if(raw.trim()) out.push({raw,line:text.slice(0,start).split('\n').length});
+  return out;
+}
+function parseSRT() {
+  const text = document.getElementById('srt-input').value.replace(/^\uFEFF/,'').trim();
+  if (!text) { clearParsed('输入为空，已清空预览与导出。'); ToolBox.showToast(i18nText() , 'warn'); return; }
+  const blocks=splitBlocks(text);
+  const errors=[],warnings=[];subtitles=[];let prevEnd=null;
+  blocks.forEach(function(block,bi){
+    const where='第 '+block.line+' 行起第 '+(bi+1)+' 块';
+    const lines=block.raw.split('\n');
+    if(lines.length<2){errors.push(where+'：缺少序号/时间行');return;}
+    const timeMatch=lines[1]&&lines[1].match(/(\d{2}:[0-5]\d:[0-5]\d[,.](\d{3}))\s*-->\s*(\d{2}:[0-5]\d:[0-5]\d[,.](\d{3}))/);
+    if(!timeMatch){errors.push(where+'：时间行应为 HH:MM:SS,mmm --> HH:MM:SS,mmm');return;}
+    const start=parseTime(timeMatch[1]),end=parseTime(timeMatch[3]);
+    if(start===null||end===null){errors.push(where+'：时间值不是合法时间码');return;}
+    if(end<=start){errors.push(where+'：结束时间须晚于开始时间');return;}
+    const content=lines.slice(2).join('\n').trim();
+    if(!content){errors.push(where+'：字幕文本为空');return;}
+    if(prevEnd!==null&&start<prevEnd){warnings.push(where+'：与上一条时间重叠（'+(prevEnd-start)+'ms）');}
+    subtitles.push({index:subtitles.length+1,start:start,end:end,text:content});
+    prevEnd=end;
+  });
+  originalSubs=JSON.parse(JSON.stringify(subtitles));
+  if(subtitles.length===0){
+    clearParsed('未解析到有效字幕；请按 SRT 格式检查时间行与文本。');
+    setParseReport('⚠ 解析失败，跳过 '+blocks.length+' 块。'+(errors.length?errors.slice(0,6).join('；'):''),true);
+    ToolBox.showToast(i18nText() , 'warn');
+    return;
+  }
+  document.getElementById('parsed-section').style.display='';
+  setExportEnabled(true);
+  applyOffset();
+  const bits=['解析到 '+subtitles.length+' 条字幕。'];
+  if(errors.length){bits.push('跳过 '+errors.length+' 块：'+errors.slice(0,6).join('；')+(errors.length>6?'；…':''));}
+  if(warnings.length){bits.push('有 '+warnings.length+' 处重叠：'+warnings.slice(0,4).join('；')+(warnings.length>4?'；…':''));}
+  setParseReport((errors.length||warnings.length?'⚠ ':'')+bits.join(' '),errors.length>0);
+  ToolBox.showToast(i18nText('toast.saved', '解析到 '+subtitles.length+' 条字幕'), 'success');
+}
+
+function parseTime(t) {
+  const m=String(t).match(/^(\d{2}):([0-5]\d):([0-5]\d)[,.](\d{3})$/);
+  if(!m) return null;
+  return (+m[1])*3600000+(+m[2])*60000+(+m[3])*1000+(+m[4]);
+}
+
+function formatTime(ms, sep) {
+  sep = sep || ',';
+  if (ms < 0) return '-' + formatTime(-ms, sep);
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  const mm = Math.floor(ms % 1000);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}${sep}${String(mm).padStart(3,'0')}`;
+}
+function applyOffset() {
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const offRaw=String(document.getElementById('offset-ms').value==null?'':document.getElementById('offset-ms').value).trim();
+  const facRaw=String(document.getElementById('speed-factor').value==null?'':document.getElementById('speed-factor').value).trim();
+  const offset=offRaw===''?NaN:parseFloat(offRaw);
+  const factor=facRaw===''?NaN:parseFloat(facRaw);
+  const onlyPositive = document.getElementById('shift-only-positive').checked;
+  const warn=document.getElementById('offset-warn');
+  if(!isFinite(offset)||!isFinite(factor)||factor<=0){
+    subtitles=[];renderSubs();setExportEnabled(false);
+    if(warn){warn.style.display='';warn.innerHTML=__en?'⚠ Enter a valid offset (ms) and speed factor (>0); preview cleared.':'⚠ 请填写有效的偏移（毫秒）与速度倍率（>0），已清空预览。';}
+    return;
+  }
+  let dropped=0, negPreview=0;
+  const out=[];
+  originalSubs.forEach(s=>{
+    let newStart=s.start*factor+offset;
+    let newEnd=s.end*factor+offset;
+    if(onlyPositive&&newEnd<=0){dropped++;return;}
+    if(onlyPositive&&newStart<0)newStart=0;
+    if(newEnd<=newStart){dropped++;return;}
+    if(newStart<0)negPreview++;
+    out.push({index:s.index,start:newStart,end:newEnd,text:s.text});
+  });
+  subtitles=out;renderSubs();
+  if(warn){
+    const bits=[];
+    if(dropped)bits.push(__en?dropped+' cue(s) removed (fully before 0 or zero/negative duration).':dropped+' 条字幕已移除（完全早于 0 或时长为零/负）。');
+    if(negPreview&&!onlyPositive)bits.push(__en?negPreview+' cue(s) keep negative preview times; export will clip start to 0 and drop fully negative cues.':negPreview+' 条字幕预览保留负时间；导出时会把起点裁到 0，完全在负区间的条目会被跳过。');
+    if(bits.length){warn.style.display='';warn.innerHTML='⚠ '+bits.join(__en?' ':' ');}else{warn.style.display='none';warn.innerHTML='';}
+  }
+}
+function exportableSubs(){
+  let skipped=0;const out=[];
+  subtitles.forEach(s=>{
+    if(s.end<=0){skipped++;return;}
+    const st=s.start<0?0:s.start;
+    if(s.end<=st){skipped++;return;}
+    out.push({index:s.index,start:st,end:s.end,text:s.text});
+  });
+  return {subs:out,skipped};
+}
+
+function renderSubs() {
+  const html = subtitles.map(s => `
+    <div class="sub-item">
+      <div class="time">${formatTime(s.start)} → ${formatTime(s.end)} <span style="color:var(--text-muted);">(${formatTime(s.end - s.start)})</span></div>
+      <div class="text">${escapeHtml(s.text)}</div>
+    </div>
+  `).join('');
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('sub-list').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sub-list').innerHTML=__h0;
+  try { __subChart(); } catch (e) {}
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function exportSRT() {
+  if (subtitles.length === 0) { ToolBox.showToast(i18nText() , 'warn'); return; }
+  const r=exportableSubs();
+  if(r.subs.length===0){ToolBox.showToast('所有字幕都在时间轴 0 之前或无有效时长，未导出。','warn');return;}
+  const text = r.subs.map((s, i) => `${i + 1}\n${formatTime(s.start, ',')} --> ${formatTime(s.end, ',')}\n${s.text}`).join('\n\n');
+  if(r.skipped)ToolBox.showToast(`已跳过 ${r.skipped} 条负时间/零时长字幕`,'warn');
+  ToolBox.downloadText(`subtitles-${Date.now()}.srt`, text);
+}
+
+function exportVTT() {
+  if (subtitles.length === 0) { ToolBox.showToast(i18nText() , 'warn'); return; }
+  const r=exportableSubs();
+  if(r.subs.length===0){ToolBox.showToast('所有字幕都在时间轴 0 之前或无有效时长，未导出。','warn');return;}
+  const text = `WEBVTT\n\n` + r.subs.map((s, i) => `${i + 1}\n${formatTime(s.start, '.')} --> ${formatTime(s.end, '.')}\n${s.text}`).join('\n\n');
+  if(r.skipped)ToolBox.showToast(`已跳过 ${r.skipped} 条负时间/零时长字幕`,'warn');
+  ToolBox.downloadText(`subtitles-${Date.now()}.vtt`, text);
+}
+
+function __subChart() {
+  if (typeof TBKit === 'undefined' || !TBKit.chart) { return; }
+  var host = document.getElementById('subChart');
+  if (!host) return;
+  if (!subtitles || subtitles.length === 0) { host.innerHTML = ''; return; }
+  var en = TBKit.util.isEn();
+  var labels = [], data = [];
+  subtitles.forEach(function (s) {
+    labels.push((en ? '#' : '第') + s.index + (en ? '' : '条'));
+    data.push(Math.max(0, Math.round((s.end - s.start) / 100) / 10));
+  });
+  TBKit.chart.bar('#subChart', {
+    title: en ? 'Each subtitle duration (seconds)' : '各条字幕时长（秒）',
+    labels: labels,
+    series: [{ name: en ? 's' : '秒', data: data }]
+  });
+}
+function __subInit() {
+  var ta = document.getElementById('srt-input');
+  if (ta && !ta.value.trim()) { try { loadSample(); } catch (e) {} }
+  try { __subChart(); } catch (e) {}
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', __subInit);
+} else {
+  __subInit();
+}
+window.addEventListener('toolbox:langchange', function () { try { __subChart(); } catch (e) {} });
+ToolBox.initToolTheme();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="video-speed.html" class="related-tool-card">
+      <span class="rt-icon">⏱️</span>
+      <span class="rt-info"><span class="rt-name">视频时长计算</span><span class="rt-desc">视频倍速时长计算器：输入原时长与倍速，算出实际观看时间、节省或增加的时间和时间码</span></span>
+    </a>
+    <a href="video-trimmer.html" class="related-tool-card">
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">视频剪切时间规划</span><span class="rt-desc">上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；…</span></span>
+    </a>
+    <a href="video-converter.html" class="related-tool-card">
+      <span class="rt-icon">📚</span>
+      <span class="rt-info"><span class="rt-name">视频格式转换参考</span><span class="rt-desc">对比MP4、MKV等常见视频格式特性，按平台给出分辨率与码率推荐，估算输出文件大小并一键生成ffmp…</span></span>
+    </a>
+    <a href="video-compressor.html" class="related-tool-card">
+      <span class="rt-icon">🗜️</span>
+      <span class="rt-info"><span class="rt-name">视频压缩参数</span><span class="rt-desc">输入视频时长、目标文件大小或可接受码率，估算比特率并推荐 CRF 参数，自动生成对应的 ffmpeg…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「字幕工具」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步">粘贴或导入 SRT 字幕内容，按毫秒整体平移时间轴，或按倍率缩放以匹配变速后的视频，也可批量调整字幕格式，用于修正字幕与画面不同步</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>纯前端处理，视频不上传</li>
+      <li>支持多种视频参数</li>
+      <li>实时预览效果</li>
+      <li>保护隐私，数据不离开设备</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>视频格式与参数处理</li>
+      <li>视频压缩与优化</li>
+      <li>视频信息查询</li>
+      <li>学习视频编码知识</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+<script>
+(function(){try{
+  var NS="tools/video/subtitle-tool.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script></body>
+</html>

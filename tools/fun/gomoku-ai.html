@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="toolbox" content="cat=game,industry=fun,icon=🎮,bg=#dcfce7,name=五子棋人机对战">
+  <title>五子棋人机对战 - 活三等棋型做启发式评估选点</title>
+  <link rel="stylesheet" href="../../css/common.css">
+  <script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+  <style>
+    .board {display:grid;grid-template-columns:repeat(15,1fr);gap:2px;max-width:500px;margin:auto;position:relative;}
+    .cell {width:100%;aspect-ratio:1;background:#f7fee7;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;}
+    .board.is-over .cell{cursor:default;opacity:.85;}
+    #gaOutcome{display:none;max-width:500px;margin:12px auto 0;padding:16px 18px;border-radius:14px;text-align:center;border:2px solid var(--border);background:var(--result-bg);animation:ga-pop .28s ease-out;}
+    #gaOutcome.show{display:block;}
+    #gaOutcome.win{border-color:#16a34a;background:rgba(22,163,74,.10);}
+    #gaOutcome.lose{border-color:#B91C1C;background:rgba(220,38,38,.10);}
+    #gaOutcome.draw{border-:var(--warning);background:rgba(245,158,11,.10);}
+    .gr-emoji{font-size:30px;line-height:1;display:block;margin-bottom:6px;}
+    .gr-title{font-size:21px;font-weight:800;letter-spacing:.5px;line-height:1.3;}
+    .gr-title.win{color:#16a34a;}
+    .gr-title.lose{color:#B91C1C;}
+    .gr-title.draw{color:#92400E;}
+    @keyframes ga-pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+  </style>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"娱乐游戏","item":"https://chenguangwu.github.io/tools/fun/index.html"},{"@type":"ListItem","position":3,"name":"五子棋人机对战","item":"https://chenguangwu.github.io/tools/fun/gomoku-ai.html"}]}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"五子棋人机对战","url":"https://chenguangwu.github.io/tools/fun/gomoku-ai.html","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"五子棋人机对战是一款免费的在线娱乐游戏工具，与 AI 在 15×15 标准棋盘上对弈五子棋，AI 按活四、活三等棋型做启发式评估选点，纯前端本地推理、可离线游玩","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="description" content="五子棋人机对战是一款免费的在线娱乐游戏工具，与 AI 在 15×15 标准棋盘上对弈五子棋，AI 按活四、活三等棋型做启发式评估选点，纯前端本地推理、可离线游玩">
+<meta property="og:title" content="五子棋人机对战 - 活三等棋型做启发式评估选点">
+<meta property="og:description" content="五子棋人机对战是一款免费的在线娱乐游戏工具，与 AI 在 15×15 标准棋盘上对弈五子棋，AI 按活四、活三等棋型做启发式评估选点，纯前端本地推理、可离线游玩">
+<meta name="twitter:title" content="五子棋人机对战 - 活三等棋型做启发式评估选点">
+<meta name="twitter:description" content="五子棋人机对战是一款免费的在线娱乐游戏工具，与 AI 在 15×15 标准棋盘上对弈五子棋，AI 按活四、活三等棋型做启发式评估选点，纯前端本地推理、可离线游玩">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/fun/gomoku-ai.html">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/fun/gomoku-ai.html">
+<meta name="twitter:card" content="summary">
+
+<meta name="title-en" content="Gomoku Ai">
+<meta name="desc-en" content="Play against a heuristic Gomoku AI on a 15x15 board. The engine scores open fours, open threes and other patterns to choose its moves">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/fun/gomoku-ai.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/fun/gomoku-ai.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/fun/gomoku-ai.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/fun/gomoku-ai.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "AI 水平如何？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "启发式评估（进攻 1.0 / 防守 1.15 权重），单层棋型打分，不加深层搜索；高水平玩家可用双活三/冲四逼其失误。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "能调整先手吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "玩家固定执黑先手，AI 执白后手应战；当前不提供先手切换与难度调节，定位为单一难度人机练习。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">五子棋人机对战</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 五子棋人机对战</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎮 娱乐游戏</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">五子棋人机对战</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/gomoku-ai-guide.html">📖 查看「五子棋人机对战使用指南」</a>
+</div>
+
+  <div class="card">
+    <h2 data-zh="🎮 五子棋人机对战">🎮 Gomoku AI</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="简化版人机五子棋，AI 按周围棋势打分。">Play against a heuristic Gomoku AI on a 15x15 board. The engine scores open fours, open threes and other patterns to choose its moves.</p>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div>
+      <div class="formula-eq">五子棋 AI 按棋型评分选点：活四（必胜）权重 10000、冲四 1000、活三 1000、眠三 100、活二 100、眠二 10；候选点得分 = 己方成五威胁分 × 攻击系数 + 对方威胁分 × 防守系数；在 15×15 棋盘上对距已有棋子 2 格内的空点逐一评分取最大，可叠加极小极大搜索与 alpha-beta 剪枝。</div>
+  
+</div>
+
+    <div class="toolbar">
+      <button class="btn primary" onclick="initGame()">开始新局</button>
+      <button class="btn" onclick="undo()">悔1手</button>
+    </div>
+    <div id="status" style="margin:10px 0;font-size:13px;color:var(--text-muted)"></div>
+    <div id="gaOutcome" role="status" aria-live="polite"></div>
+    <div class="board" id="board"></div>
+  </div>
+</div>
+
+
+<!-- 相关工具 -->
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="胜负判定">Win condition</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="任一方在横竖斜任意方向连成五子即胜">five in a row in any direction wins</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Gomoku rules">Gomoku rules</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="棋型评估">Pattern scoring</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按活三、冲四、活二等棋型赋予不同分值">patterns such as open three or four score different weights</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Game AI practice">Game AI practice</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="搜索剪枝">Search pruning</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="极小极大配合阿尔法贝塔剪枝可在有限深度内选出合理落点">minimax with alpha-beta pruning searches a limited depth</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Search algorithms">Search algorithms</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-24.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数字谜题生成（24点游戏）</span><span class="rt-desc">四个数字用 +−×÷ 四种运算符加括号组合，穷举规模约数千。</span></span>
+    </a>
+    <a href="generator-2.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数独生成器 / 求解器</span><span class="rt-desc">数独生成器/求解器。一键生成不同难度的数独题目并给出参考答案，也可粘贴题目求解，用于数独练习与休闲…</span></span>
+    </a>
+    <a href="generator-laugh.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">笑声音效生成器（合成）</span><span class="rt-desc">笑声音效合成器。基于 Web Audio API 在浏览器内实时合成多样化笑声，可随机微调参数、下载…</span></span>
+    </a>
+    <a href="riddle-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">谜语生成器</span><span class="rt-desc">从内置固定题库按分类或关键词筛选后随机抽题，附答案可切换显示，适合聚会互动与语文趣味，纯前端抽题可重…</span></span>
+    </a>
+    <a href="generator-3.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">迷宫生成器（自动生成并求解）</span><span class="rt-desc">迷宫生成器。在固定 15×11 网格上用递归回溯生成全连通迷宫，并用 BFS 求最短路径、高亮显示；</span></span>
+    </a>
+    <a href="random-name-gen.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">随机姓名生成器</span><span class="rt-desc">批量生成随机姓名，可选风格与数量，用于占位示例、角色起名、分组抽签等场景，全部在浏览器本地生成</span></span>
+    </a>
+  </div>
+</div>
+<script>
+const SIZE = 15;
+let board = [];
+let turn = 1;
+let history = [];
+let aiTimer = null;
+let gameOver = false;
+let focusR = Math.floor(SIZE / 2);
+let focusC = Math.floor(SIZE / 2);
+const EMPTY = 0;
+const BLACK = 1;
+const WHITE = -1;
+
+function initGame() {
+  clearTimeout(aiTimer);
+  aiTimer = null;
+  board = Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
+  history = [];
+  turn = BLACK;
+  gameOver = false;
+  clearResult();
+  renderBoard();
+  setStatus('你执黑，先手落子');
+}
+
+function setStatus(txt) {
+  document.getElementById('status').textContent = txt;
+}
+
+// 结果横幅：游戏结束时给出高感知反馈（大字 + 配色 + 重开提示），避免用户看不出对局已结束。
+function __gaText(zh, en) {
+  try { if (typeof window.__tbL === 'function') return window.__tbL(en, zh); } catch (e) {}
+  try { if (typeof __tbL === 'function') return __tbL(en, zh); } catch (e) {}
+  return zh;
+}
+function clearResult() {
+  var el = document.getElementById('gaOutcome');
+  var bd = document.getElementById('board');
+  if (el) { el.className = ''; el.innerHTML = ''; }
+  if (bd) bd.classList.remove('is-over');
+}
+function showResult(kind) {
+  var el = document.getElementById('gaOutcome');
+  var bd = document.getElementById('board');
+  if (!el) return;
+  var conf = kind === 'win'
+    ? ['win', '🏆', __gaText('你赢了！', 'You win!')]
+    : kind === 'lose'
+      ? ['lose', '🤖', __gaText('AI 获胜', 'AI wins')]
+      : ['draw', '🤝', __gaText('平局', 'Draw')];
+  el.className = 'show ' + conf[0];
+  el.innerHTML = '<span class="gr-emoji">' + conf[1] + '</span>' +
+    '<div class="gr-title ' + conf[0] + '">' + conf[2] + '</div>';
+  if (bd) bd.classList.add('is-over');
+}
+
+function cellLabel(r, c) {
+  const s = board[r][c];
+  const state = s === BLACK ? __gaText('黑子', 'Black') : s === WHITE ? __gaText('白子', 'White') : __gaText('空位', 'Empty');
+  return __gaText('第 ' + (r + 1) + ' 行第 ' + (c + 1) + ' 列，' + state, 'Row ' + (r + 1) + ' Column ' + (c + 1) + ', ' + state);
+}
+
+function focusCell() {
+  const root = document.getElementById('board');
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const el = root.children[r * SIZE + c];
+      if (el) el.tabIndex = (r === focusR && c === focusC) ? 0 : -1;
+    }
+  }
+  const cur = root.children[focusR * SIZE + focusC];
+  if (cur) cur.focus();
+}
+
+function onBoardKey(e, r, c) {
+  let handled = true;
+  if (e.key === 'ArrowUp') { focusR = Math.max(0, r - 1); }
+  else if (e.key === 'ArrowDown') { focusR = Math.min(SIZE - 1, r + 1); }
+  else if (e.key === 'ArrowLeft') { focusC = Math.max(0, c - 1); }
+  else if (e.key === 'ArrowRight') { focusC = Math.min(SIZE - 1, c + 1); }
+  else if (e.key === 'Enter' || e.key === ' ') { playerMove(r, c); }
+  else { handled = false; }
+  if (handled) { e.preventDefault(); focusCell(); }
+}
+
+function renderBoard(opts){
+  const root = document.getElementById('board');
+  // 重绘前记录焦点是否在棋盘内：仅当焦点原本就在棋盘上时，重绘后才把焦点交回对应棋位；
+  // AI 延时落子、新局等触发的重绘不得把已 Tab 到页面其他控件的焦点抢回棋盘。
+  const prevInBoard = !!(root && root.contains && root.contains(document.activeElement));
+  const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){root.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}root.innerHTML=__h0;
+  root.setAttribute('role', 'grid');
+  root.setAttribute('aria-label', __gaText('五子棋棋盘', 'Gomoku board'));
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      cell.setAttribute('role', 'gridcell');
+      cell.tabIndex = (r === focusR && c === focusC) ? 0 : -1;
+      cell.setAttribute('aria-label', cellLabel(r, c));
+      if (board[r][c] === BLACK) cell.textContent = '●';
+      if (board[r][c] === WHITE) cell.textContent = '○';
+      cell.addEventListener('click', () => { focusR = r; focusC = c; playerMove(r, c); });
+      cell.addEventListener('keydown', (e) => onBoardKey(e, r, c));
+      root.appendChild(cell);
+    }
+  }
+  if(prevInBoard && !(opts&&opts.noFocus)) focusCell();
+}
+
+function playerMove(r, c) {
+  if (gameOver || turn !== BLACK || board[r][c] !== EMPTY) return;
+  place(r, c, BLACK);
+}
+
+function place(r, c, color) {
+  board[r][c] = color;
+  history.push([r, c, color]);
+  renderBoard();
+
+  if (checkWin(r, c, color)) {
+    gameOver = true;
+    var won = color === BLACK;
+    setStatus(won ? '你赢了！' : 'AI 获胜！');
+    showResult(won ? 'win' : 'lose');
+    return;
+  }
+
+  if (history.length === SIZE * SIZE) {
+    gameOver = true;
+    setStatus('平局');
+    showResult('draw');
+    return;
+  }
+
+  turn = -color;
+  if (turn === WHITE) {
+    setStatus('AI 思考中...');
+    aiTimer = setTimeout(() => { aiTimer = null; aiMove(); }, 100);
+  } else {
+    setStatus('你的回合');
+  }
+}
+
+function checkWin(r, c, color) {
+  const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+  for (const [dr, dc] of dirs) {
+    let cnt = 1;
+    for (let k = 1; k < 5; k++) {
+      const nr = r + dr * k;
+      const nc = c + dc * k;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== color) break;
+      cnt += 1;
+    }
+    for (let k = 1; k < 5; k++) {
+      const nr = r - dr * k;
+      const nc = c - dc * k;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE || board[nr][nc] !== color) break;
+      cnt += 1;
+    }
+    if (cnt >= 5) return true;
+  }
+  return false;
+}
+
+// 评估在 (r,c) 落子 color 后各方向的棋型价值：连续子数 + 两端是否开放，不跨空格累加
+function lineScore(r, c, color) {
+  if (board[r][c] !== EMPTY) return -1e9;
+  const dirs = [[1,0],[0,1],[1,1],[1,-1]];
+  let total = 0;
+  for (const [dr, dc] of dirs) {
+    let count = 1;
+    let openA = false, openB = false;
+    let k = 1;
+    while (true) {
+      const nr = r + dr * k, nc = c + dc * k;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) break;
+      if (board[nr][nc] === color) { count++; k++; continue; }
+      if (board[nr][nc] === EMPTY) openA = true;
+      break;
+    }
+    k = 1;
+    while (true) {
+      const nr = r - dr * k, nc = c - dc * k;
+      if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) break;
+      if (board[nr][nc] === color) { count++; k++; continue; }
+      if (board[nr][nc] === EMPTY) openB = true;
+      break;
+    }
+    const bothOpen = openA && openB;
+    if (count >= 5) total += 1000000;
+    else if (count === 4) total += bothOpen ? 100000 : (openA || openB ? 10000 : 1000);
+    else if (count === 3) total += bothOpen ? 5000 : (openA || openB ? 500 : 50);
+    else if (count === 2) total += bothOpen ? 200 : (openA || openB ? 50 : 10);
+    else total += 1;
+  }
+  return total;
+}
+
+// 兼容旧调用名：单色棋型评估
+function score(r, c, color) {
+  return lineScore(r, c, color);
+}
+
+function aiMove() {
+  if (gameOver) return;
+  let best = -1e9;
+  let pickR = Math.floor(SIZE / 2);
+  let pickC = Math.floor(SIZE / 2);
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (board[r][c] !== EMPTY) continue;
+      // 防守权重大于进攻：优先堵对方的活四/活三，再考虑自己成四
+      const val = lineScore(r, c, WHITE) * 1.0 + lineScore(r, c, BLACK) * 1.15;
+      if (val > best) {
+        best = val;
+        pickR = r;
+        pickC = c;
+      }
+    }
+  }
+
+  place(pickR, pickC, WHITE);
+}
+
+function undo() {
+  if (!history.length) return;
+  clearTimeout(aiTimer);
+  aiTimer = null;
+  const last = history.pop();
+  board[last[0]][last[1]] = EMPTY;
+  // 若撤掉的是 AI(WHITE) 的应手，则把玩家(BLACK)那一手也一并撤掉，回到「玩家重新落子」的回合，
+  // 避免玩家在 AI 应手被撤后立刻再落一枚黑子、出现连续两手黑棋破坏回合制。
+  if (last[2] === WHITE && history.length && history[history.length - 1][2] === BLACK) {
+    const prev = history.pop();
+    board[prev[0]][prev[1]] = EMPTY;
+  }
+  turn = BLACK;
+  gameOver = false;
+  clearResult();
+  renderBoard();
+  setStatus('已悔1回合，当前轮到你');
+}
+
+initGame();
+
+
+/* ═════ 本地记录 · 趋势 · 导出（数据只存本机浏览器，不上传服务器） ═════ */
+var __tbDict = {
+  '时间':['Time','时间'], '得分':['Score','得分'], '正确率':['Accuracy','正确率'],
+  '错题数':['Wrong','错题数'], '结果':['Result','结果'], '用时':['Duration','用时'],
+  '步数':['Moves','步数'], '难度':['Level','难度'], '模式':['Mode','模式'],
+  '评级':['Grade','评级'], '等级':['Grade','等级'], '备注':['Note','备注'],
+  '名称':['Name','名称'], '数值':['Value','数值'], '详情':['Detail','详情'],
+  '局数':['Rounds','局数'], '正确':['Correct','正确'], '错误':['Wrong','错误'],
+  '总分':['Total','总分'], '题数':['Questions','题数'], '答对':['Correct','答对'],
+  '分级':['Level','分级'], '高危项':['Top risks','高危项'], '设备':['Device','设备'],
+  '系统':['OS','系统'], '分辨率':['Resolution','分辨率'], '语言':['Language','语言'],
+  '剩余':['Remaining','剩余'], '日期':['Date','日期'], '类型':['Type','类型'],
+  '节日':['Festival','节日'], '星期':['Weekday','星期'], '剩余天数':['Days left','剩余天数'],
+  '最近节日':['Next event','最近节日'], '核心':['CPU cores','核心'], '浏览器':['Browser','浏览器'],
+  '时长':['Length','时长'], '曲目':['Track','曲目'], '按键':['Keys','按键'],
+  '命中':['Hits','命中'], '准确率':['Accuracy','准确率'], '速度':['Speed','速度'],
+  '关卡':['Stage','关卡'], '连击':['Combo','连击'], '字符':['Character','字符'],
+  '笔顺':['Stroke order','笔顺'], '成语':['Idiom','成语'], '回合':['Rounds','回合']
+};
+function __tbL(en, zh){ return (typeof TBKit !== 'undefined' && TBKit.util.isEn()) ? en : zh; }
+function __tbTr(k){ var d = __tbDict[k]; return d ? __tbL(d[0], d[1]) : k; }
+function __tbTime(){
+  var d = new Date();
+  function p(x){ return (x < 10 ? '0' : '') + x; }
+  return p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+/* 首次真实交互后才记账：避免页面加载时的自动 calc / 自动开局写进历史 */
+function __tbArm(){
+  if (window.__tbArmed) return;
+  window.__tbArmed = true;
+  try {
+    document.removeEventListener('pointerdown', __tbArm);
+    document.removeEventListener('keydown', __tbArm);
+    document.removeEventListener('change', __tbArm);
+  } catch (e) {}
+}
+try {
+  document.addEventListener('pointerdown', __tbArm);
+  document.addEventListener('keydown', __tbArm);
+  document.addEventListener('change', __tbArm);
+} catch (e) {}
+function __tbHistSave(rec){
+  if (typeof TBKit === 'undefined' || !rec || !window.__tbArmed) return;
+  try { TBKit.history.record(rec, window.__tbCoalesce || 0); } catch (e) {}
+  __tbHistRender();
+}
+function __tbHistRender(){
+  if (typeof TBKit === 'undefined') return;
+  var box = document.getElementById('tbHistTable');
+  if (!box) return;
+  var cbox = document.getElementById('tbHistChart');
+  var tip = document.getElementById('tbHistTip');
+  var arr = TBKit.history.list();
+  if (!arr.length) {
+    box.innerHTML = '<p style="font-size:12px;color:var(--text-muted);">' +
+      __tbL('No records yet — finish one round and it will be saved on this device.',
+            '暂无记录，完成一次后自动保存在本机。') + '</p>';
+    if (cbox) cbox.innerHTML = '';
+    if (tip) tip.innerHTML = '';
+    return;
+  }
+  var head = [];
+  for (var k0 in arr[0].d) {
+    if (k0 === '__v') continue;
+    if (Object.prototype.hasOwnProperty.call(arr[0].d, k0)) head.push(k0);
+  }
+  var rows = [], pts = [], labels = [];
+  for (var i = 0; i < arr.length; i++) {
+    var d = arr[i].d || {};
+    var row = [];
+    for (var j = 0; j < head.length; j++) row.push(d[head[j]] == null ? '' : String(d[head[j]]));
+    rows.push(row);
+    pts.push(typeof d.__v === 'number' ? d.__v : 0);
+    labels.push('#' + (arr.length - i));
+  }
+  rows.reverse(); pts.reverse(); labels.reverse();
+  if (!window.__tbNoChart && cbox && TBKit.chart && TBKit.chart.line) {
+    try { TBKit.chart.line(cbox, { labels: labels, series: [{ name: __tbL('Trend', '趋势'), data: pts }] }); } catch (e) {}
+  }
+  try { TBKit.matrix.table(box, { head: head.map(__tbTr), rows: rows }); } catch (e) {}
+  if (tip) {
+    var df = null;
+    try { df = TBKit.history.diffLast(['__v']); } catch (e) {}
+    if (df && df.__v) {
+      var dv = df.__v.delta;
+      tip.innerHTML = '<div class="tip-box ' + (dv > 0 ? 'tip-success' : (dv < 0 ? 'tip-error' : 'tip-warn')) +
+        '">' + __tbL('Change vs last round: ', '较上次：') + (dv > 0 ? '+' : '') + dv + '</div>';
+    } else { tip.innerHTML = ''; }
+  }
+}
+function __tbHistExport(){
+  if (typeof TBKit === 'undefined') return;
+  var ok = false;
+  try { ok = TBKit.util.exportTable('#tbHistTable', window.__tbCsvName || 'history.csv'); } catch (e) {}
+  if (!ok && typeof ToolBox !== 'undefined' && ToolBox.toast) {
+    try { ToolBox.toast(__tbL('No records to export yet', '暂无可导出的记录')); } catch (e) {}
+  }
+}
+function __tbHistClear(){
+  if (typeof TBKit === 'undefined') return;
+  try { TBKit.history.clear(); } catch (e) {}
+  __tbHistRender();
+}
+function __tbHistInit(){
+  try {
+    var h = document.getElementById('tbHistTitle');
+    if (h) h.textContent = __tbL(window.__tbEnTitle || 'Trend & History', window.__tbZhTitle || '成绩趋势与历史记录');
+    var p = document.getElementById('tbHistSub');
+    if (p) p.textContent = __tbL('Every round is saved locally on this device only. Export CSV for backup or clear anytime.',
+                                 '每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。');
+    var b1 = document.getElementById('tbExpBtn');
+    if (b1) b1.textContent = __tbL('Export CSV', '导出 CSV');
+    var b2 = document.getElementById('tbClrBtn');
+    if (b2) b2.textContent = __tbL('Clear records', '清空记录');
+    var xl = window.__tbExtraLabels || {};
+    for (var xid in xl) {
+      if (!Object.prototype.hasOwnProperty.call(xl, xid)) continue;
+      var xb = document.getElementById(xid);
+      if (xb) xb.textContent = __tbL(xl[xid][0], xl[xid][1]);
+    }
+  } catch (e) {}
+  __tbHistRender();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __tbHistInit);
+else setTimeout(__tbHistInit, 0);
+
+window.__tbCsvName = 'gomoku-history.csv';
+
+window.__tbZhTitle = "📈 对战战绩与历史记录";
+window.__tbEnTitle = "📈 Match Records & History";
+
+/* 出结果后自动落一条本机记录（包装原 place，不改其计算逻辑） */
+var __tbF_place = (typeof place === 'function') ? place : null;
+if (__tbF_place) {
+  place = function () {
+    var a = arguments;
+    var __r = __tbF_place.apply(null, a);
+    try {
+      var r = a[0], c = a[1], color = a[2];
+      var win = (typeof checkWin === 'function') && checkWin(r, c, color);
+      var full = history.length === SIZE * SIZE;
+      if (!win && !full) return __r;
+      __tbHistSave({ 时间: __tbTime(), 结果: __tbL(win ? (color === BLACK ? 'Win' : 'Lose') : 'Draw', win ? (color === BLACK ? '胜' : '负') : '和棋'), 步数: history.length, __v: history.length });
+    } catch (e) {}
+    return __r;
+  };
+}
+
+</script>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="chart">图表</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+</div>
+<div class="card" id="tbHistCard">
+    <h3 id="tbHistTitle">📈 📈 对战战绩与历史记录</h3>
+    <p id="tbHistSub" style="font-size:12px;color:var(--text-muted);">每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。</p>
+    
+    <div id="tbHistChart"></div>
+    <div id="tbHistTip"></div>
+    <div id="tbHistTable"></div>
+    <div class="toolbar" style="margin-top:12px;">
+      
+      <button type="button" class="btn" id="tbExpBtn" onclick="window.__tbHistExport()">导出 CSV</button>
+      <button type="button" class="btn" id="tbClrBtn" onclick="window.__tbHistClear()">清空记录</button>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：五子棋人机对战</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>人机对战：与内置 AI 轮流落子，先连五子胜，适合单人练棋。</li>
+<li>策略观察：观察 AI 如何按棋型权重启发式（进攻 1.0 / 防守 1.15）优先堵活四、抢活三，理解启发式博弈。</li>
+<li>算法演示：观察 AI 如何优先堵活四、抢活三，理解启发式博弈。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">方法（AI 策略）</div><div class="dd-ex-body">规则同<a class="term-link" href="/tools/fun/gomoku.html">五子棋</a>；AI 启发式评估棋盘：优先成五 &gt; 堵对方活四 &gt; 自己做活四/活三 &gt; 堵冲四。当前为单一难度（无搜索深度参数），按棋型权重评估。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">玩家在 (3,3)(3,4)(3,5) 做成活三，AI 优先堵 (3,2) 或 (3,6) 防其成四；若玩家同时有 (5,5)(6,6) 另一活三，AI 只能堵一处，玩家趁另一方向成五获胜。制造「双活三」是赢 AI 的关键。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>AI 水平如何？</dt><dd>启发式评估（进攻 1.0 / 防守 1.15 权重），单层棋型打分，不加深层搜索；高水平玩家可用双活三/冲四逼其失误。</dd>
+<dt>能调整先手吗？</dt><dd>玩家固定执黑先手，AI 执白后手应战；当前不提供先手切换与难度调节，定位为单一难度人机练习。</dd>
+</dl>
+</div>
+</section>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"chart": ["tbHistChart"], "tbl": ["tbHistTable"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

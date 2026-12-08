@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=dev,industry=it,icon=✅,bg=#faf5ff">
+<title>PDF 签名检查 - 检查 PDF 文件是否包含数字签名</title>
+<meta name="description" content="检查 PDF 文件是否包含数字签名：解析 PDF 内部的 ByteRange 与 Contents 引用，识别签名存在性（不做密码学验证），纯本地解析不上传">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/pdf-signature-checker.html">
+<meta property="og:title" content="PDF 签名检查 - 检查 PDF 文件是否包含数字签名">
+<meta property="og:description" content="检查 PDF 文件是否包含数字签名：解析 PDF 内部的 ByteRange 与 Contents 引用，识别签名存在性（不做密码学验证），纯本地解析不上传">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/pdf-signature-checker.html">
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="PDF 签名检查 - 检查 PDF 文件是否包含数字签名">
+<meta name="twitter:description" content="检查 PDF 文件是否包含数字签名：解析 PDF 内部的 ByteRange 与 Contents 引用，识别签名存在性（不做密码学验证），纯本地解析不上传">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"PDF 签名检查","url":"https://chenguangwu.github.io/tools/it/pdf-signature-checker.html","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"检查 PDF 文件是否包含数字签名：解析 PDF 内部的 ByteRange 与 Contents 引用，识别签名存在性（不做密码学验证），纯本地解析不上传","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"PDF 签名检查","item":"https://chenguangwu.github.io/tools/it/pdf-signature-checker.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="PDF Signature Check">
+<meta name="desc-en" content="Check whether a PDF contains a digital signature by reading its ByteRange entries">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/pdf-signature-checker.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/pdf-signature-checker.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/pdf-signature-checker.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/pdf-signature-checker.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+
+
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "为什么“检测到签名”不等于验签通过？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "本工具只用正则查找 /ByteRange 和 /Contents，统计两段覆盖长度，不做摘要计算、PKCS#7 解析或证书链验证；完整验签需用专业 PDF 库。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么可能提示未检测到签名？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "签名值可能位于对象流、交叉引用流或增量更新中，正则读不到；未命中只代表本页的结构扫描未发现两项标记，不等于文件必然无签名，需用专业 PDF 库复核。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">PDF 签名检查</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ PDF 签名检查</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">PDF 签名检查</span>
+</nav>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h2 data-zh="✅ PDF 签名检查">✅ PDF Signature Check</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="检查 PDF 文件是否包含数字签名：解析 PDF 内部的 ByteRange 与 Contents 引用，识别签名存在性（不做密码学验证），纯本地解析不上传。">Detect whether a PDF contains signature structure (/ByteRange + /Contents) in your browser. Signer identity, certificates and cryptographic validity are not verified.</p>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">检测规则：文件头须匹配 %PDF-x.y 模式；正则提取 /ByteRange [偏移 长度 偏移 长度]，签名覆盖长度 = 两段长度之和（第 2 参数 + 第 4 参数）字节；提取 /Contents 十六进制串；ByteRange 与 Contents 兼具即判定含签名结构（不做摘要计算、PKCS#7 解析或证书链验证）</div>
+  <div class="formula-desc">检查 PDF 中是否存在签名结构（/ByteRange 与 /Contents）；不解析签名者、证书或时间戳，也不做密码学验签。</div>
+  <ul class="formula-list">
+    <li><b>检测项</b>：文件头格式、<code>/ByteRange</code> 四元组、<code>/Contents</code> 十六进制串，以及两段覆盖字节数之和。</li>
+    <li><b>不检测</b>：签名者姓名、签名时间、证书颁发者与有效期、PKCS#7/CAdES 内容、文档摘要是否匹配。</li>
+    <li><b>结论边界</b>：「检测到签名结构」不等于「签名有效」；文档被篡改也不会在本页报出来。</li>
+    <li><b>需要验签时</b>：请用 Adobe Acrobat、pdfsig 等具备信任链校验的专业工具。</li>
+  </ul>
+</div>
+
+    <div class="input-row">
+      <input type="file" id="file" accept=".pdf,application/pdf" onchange="check()" style="flex:2" aria-label="选择 PDF 文件">
+    </div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__pdf_signature_checkerExport()">导出明细 CSV</button></div><div class="result-box" id="result"></div> <div id="pdf_signature_checkerTable"></div> <div id="pdf_signature_checkerDiff"></div> <div id="pdf_signature_checkerChart"></div> <div id="pdf_signature_checkerHist"></div>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <tr style="background:rgba(0,0,0,.04);"><td style="padding:8px 10px;font-weight:600;">检查项</td><td style="padding:8px 10px;font-weight:600;">结果</td></tr>
+      <tr><td style="padding:8px 10px;">文件大小</td><td id="d_size" style="padding:8px 10px;">—</td></tr>
+      <tr><td style="padding:8px 10px;">PDF 头</td><td id="d_head" style="padding:8px 10px;">—</td></tr>
+      <tr><td style="padding:8px 10px;">/ByteRange 签名引用</td><td id="d_br" style="padding:8px 10px;">—</td></tr>
+      <tr><td style="padding:8px 10px;">/Contents 签名值</td><td id="d_ct" style="padding:8px 10px;">—</td></tr>
+      <tr><td style="padding:8px 10px;">签名区域字节数</td><td id="d_bytes" style="padding:8px 10px;">—</td></tr>
+    </table>
+    <p style="font-size:12px;color:var(--muted,#9CA3AF);margin-top:10px;">💡 本工具检测签名"是否存在"（基于 PDF 结构），不做签名内容有效性验证。文件仅在本机解析，绝不上传。</p>
+  </div>
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：PDF 签名检查</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>检查 PDF 中的 /ByteRange 与 /Contents 签名结构（不验证 PKCS#7 内容或证书链）。</li>
+<li>收到电子合同后先做结构核查：确认文件含签名结构、查看覆盖字节数，再用专业验签工具核对签名者与完整性。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">检查</div><div class="dd-ex-body">读取 /ByteRange 与 /Contents，判断签名结构是否存在，并显示签名区域覆盖字节数；不给出“有效/无效”的密码学结论。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么“检测到签名”不等于验签通过？</dt><dd>本工具只用正则查找 /ByteRange 和 /Contents，统计两段覆盖长度，不做摘要计算、PKCS#7 解析或证书链验证；完整验签需用专业 PDF 库。</dd>
+<dt>为什么可能提示未检测到签名？</dt><dd>签名值可能位于对象流、交叉引用流或增量更新中，正则读不到；未命中只代表本页的结构扫描未发现两项标记，不等于文件必然无签名，需用专业 PDF 库复核。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="签名结构">Signature structure</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="PKCS#7 或 CAdES 封装签名值、证书与时间戳（标准背景，本页不解析）">PKCS#7 or CAdES carries the signature, certificate and timestamp (background only; not parsed here)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 32000 / RFC 5652">ISO 32000 / RFC 5652</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="完整性校验">Integrity</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="签名字节范围可检测后续修改（需验签工具，本页不计算摘要）">a signed byte range can reveal later modification (requires a verifier; this page does not hash)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 32000">ISO 32000</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="信任判定">Trust decision</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="需验证证书链与吊销状态，通过才算可信">verify the chain and revocation status before trusting</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="RFC 5280">RFC 5280</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    
+    <a href="base64-file.html" class="related-tool-card">
+      <span class="rt-icon">🔤</span>
+      <span class="rt-info"><span class="rt-name">Base64 文件转换</span><span class="rt-desc">文件与 Base64 互转：图片/文档/压缩包转 Base64 字符串（含 data URI 前缀选…</span></span>
+    </a>
+    <a href="basic-auth-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Basic Auth 生成器</span><span class="rt-desc">一键生成 HTTP Basic 认证所需的 Authorization 头与 URL 形式：用户名+…</span></span>
+    </a>
+    <a href="bcrypt.html" class="related-tool-card">
+      <span class="rt-icon">#️⃣</span>
+      <span class="rt-info"><span class="rt-name">Bcrypt 哈希/校验</span><span class="rt-desc">Bcrypt 在线哈希与校验工具，前端本地对密码执行 Bcrypt 加盐哈希（可设成本因子），或校验…</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="gitignore-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">.gitignore 生成器</span><span class="rt-desc">生成后保存为项目根目录的 .gitignore 即可。可继续手动追加项目特有忽略项</span></span>
+    </a>
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="api-sign-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">API 签名生成器</span><span class="rt-desc">可选加入时间戳与随机数的接口签名</span></span>
+    </a>
+    <a href="ascii-tree-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">ASCII 目录树生成器</span><span class="rt-desc">把路径列表一键生成 ASCII 目录树（├── └── │ 风格），支持文件/文件夹标记，复制进 R…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="base64-file.html" class="related-tool-card">
+      <span class="rt-icon">🔤</span>
+      <span class="rt-info"><span class="rt-name">Base64 文件转换</span><span class="rt-desc">文件与 Base64 互转：图片/文档/压缩包转 Base64 字符串（含 data URI 前缀选…</span></span>
+    </a>
+  </div>
+</div>
+<script>
+function escH(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function fmtSize(n){return n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';}
+function setCell(id,v,color){var el=document.getElementById(id);el.textContent=v;el.style.color=color||'';}
+var __pdfSigReq=0;
+// 结构解析：只承认「同一个签名字典对象内同时出现 /ByteRange 与 /Contents」为关联签名；
+// 普通页面内容的 /Contents、注释或不相关对象里孤立出现的 /ByteRange 不能互相佐证。
+function __pdfSigAnalyze(text){
+  if(!text)return{head:false,br:null,ct:null,paired:false,brAny:false,ctAny:false};
+  var head=/^%PDF-\d\.\d/.test(text.slice(0,8));
+  var brRe=/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/;
+  var ctRe=/\/Contents\s*\[?\s*(<[0-9A-Fa-f\s]+>|\d+)\s*\]?/;
+  var brAny=text.match(brRe), ctAny=text.match(ctRe);
+  var paired=null, dictRe=/<<\s*([\s\S]*?)\s*>>/g, m;
+  while((m=dictRe.exec(text))){
+    var br=brRe.exec(m[1]), ct=ctRe.exec(m[1]);
+    if(br&&ct){paired={br:br,ct:ct};break;}
+  }
+  return {head:head, br:paired?paired.br:brAny, ct:paired?paired.ct:ctAny,
+          paired:!!paired, brAny:!!brAny, ctAny:!!ctAny};
+}
+function __pdfSigResetCells(){
+  ['d_head','d_size','d_br','d_ct','d_bytes'].forEach(function(id){var el=document.getElementById(id);if(el){el.textContent='—';el.style.color='';}});
+}
+function check(){
+  var out=document.getElementById('result');
+  var f=document.getElementById('file').files[0];
+  if(!f){__pdfSigReq++;__pdfSigResetCells();out.innerHTML='';return;}
+  var req=++__pdfSigReq;
+  out.innerHTML='';
+  setCell('d_size',fmtSize(f.size));
+  var reader=new FileReader();
+  reader.onload=function(e){
+    if(req!==__pdfSigReq)return; // 较新文件已选择，旧读取结果不得回写
+    var buf=new Uint8Array(e.target.result);
+    // IT-N315：%PDF-1.7 的前 8 字节本身已是完整版本号，直接取整段再做严格格式校验。
+    var head=String.fromCharCode.apply(null,Array.from(buf.slice(0,8)));
+    setCell('d_head',head,/^%PDF-\d\.\d$/.test(head)?'var(--success)':'var(--danger)');
+    var text='';
+    for(var i=0;i<buf.length;i++)text+=String.fromCharCode(buf[i]);
+    var a=__pdfSigAnalyze(text);
+    // IT-N316：ByteRange = [offset1 len1 offset2 len2]，覆盖长度是两段长度之和，不是后段长度减起点。
+    if(a.br){var signedBytes=(BigInt(a.br[2])+BigInt(a.br[4])).toString();setCell('d_br',a.br[0].replace(/\s+/g,' '),'var(--success)');setCell('d_bytes',signedBytes+' bytes','var(--success)');}
+    else{setCell('d_br','未找到','var(--danger)');setCell('d_bytes','—');}
+    if(a.ct){setCell('d_ct','已找到（'+a.ct[1].replace(/\s+/g,'').length+' hex 字符）','var(--success)');}
+    else{setCell('d_ct','未找到','var(--danger)');}
+    if(a.paired&&a.head){
+      out.innerHTML='<p style="color:var(--success)">✅ 检测到数字签名：定位到关联签名字典（ByteRange 与 Contents 同属一个签名对象）</p><p style="font-size:12px;color:var(--muted,#6B7280);">注：仅确认签名存在，未做签名有效性/证书链验证</p>';
+    }else if(a.brAny||a.ctAny){
+      out.innerHTML='<p style="color:var(--warning)">⚠️ 仅发现孤立的 /ByteRange 或 /Contents 字节标记，未定位到二者关联的签名字典；不能确认存在数字签名，请用专业 PDF 工具复核。</p>';
+    }else{
+      out.innerHTML='<p style="color:var(--warning)">⚠️ 未检测到数字签名（该 PDF 可能未签名）</p>';
+    }
+  };
+  reader.onerror=function(){
+    if(req!==__pdfSigReq)return;
+    out.innerHTML='<p style="color:var(--danger)">⚠ 文件读取失败，请重新选择 PDF 文件。</p>';
+  };
+  reader.readAsArrayBuffer(f);
+}
+
+var __pdf_signature_checker_last=0,__pdf_signature_checker_skip=false;
+function __pdf_signature_checkerSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __pdf_signature_checkerResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __pdf_signature_checkerScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __pdf_signature_checkerTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __pdf_signature_checkerRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__pdf_signature_checkerTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#pdf_signature_checkerTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#pdf_signature_checkerDiff');
+        TBKit.history.mount('#pdf_signature_checkerHist',function(rec){
+            __pdf_signature_checker_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                check();
+            }catch(e2){}
+            __pdf_signature_checker_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__pdf_signature_checkerTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#pdf_signature_checkerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __pdf_signature_checkerExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__pdf_signature_checker_skip) return;
+    var snap=__pdf_signature_checkerSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__pdf_signature_checkerResText();
+    if(!res) return;
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__pdf_signature_checker_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __pdf_signature_checker_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__pdf_signature_checkerScore(res);
+    TBKit.history.record(rec);
+    __pdf_signature_checkerRender(keys,rk,en);
+}
+function __pdf_signature_checkerExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#pdf_signature_checkerTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__pdf_signature_checkerSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+            __pdf_signature_checkerRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#pdf_signature_checkerTable','pdf-signature-checker.csv'); } catch(e){}
+}
+function __pdf_signature_checkerPresets(){
+    if (typeof TBKit === 'undefined') return;
+}
+var __pdf_signature_checker_f0=(typeof check==='function')?check:null;
+if(__pdf_signature_checker_f0){
+    check=function(){ var __r=__pdf_signature_checker_f0.apply(null,arguments); try{ __pdf_signature_checkerExtras(); }catch(e){} return __r; };
+}
+function __pdf_signature_checkerBoot(){ try{ __pdf_signature_checkerPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __pdf_signature_checkerBoot();
+else document.addEventListener('DOMContentLoaded', __pdf_signature_checkerBoot);
+</script>
+<style>.opt-result-interpret{max-width:960px;margin:16px auto;padding:0 16px;}
+.opt-result-interpret .ir-card{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow-sm,0 1px 3px rgba(0,0,0,.06));}
+.opt-result-interpret h2{font-size:18px;margin:0 0 12px;color:var(--heading,#1F2937);}
+.opt-result-interpret h3{font-size:14px;margin:14px 0 6px;color:var(--primary,#FF6B35);}
+.opt-result-interpret p{font-size:13.5px;line-height:1.75;color:var(--text-secondary,#6B7280);margin:0 0 4px;}
+.opt-result-interpret code{background:var(--result-bg,#f6f6f6);padding:1px 5px;border-radius:5px;font-size:12.5px;}</style>
+<section class="opt-result-interpret"><div class="ir-card">
+<h2>📊 结果解读</h2>
+<h3>结果含义</h3><p>PDF 签名结构检查：判断文档是否包含 ByteRange 与 Contents 两项签名结构，并统计被覆盖的字节范围。</p>
+<h3>用途</h3><p>用于合同、票据等文件的初步结构核查；本工具不给出“有效/无效”密码学结论，也不能替代专业验签。文件仅在本机解析，不上传。</p>
+</div></section>
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "pdf_signature_checkerChart"], "tbl": ["pdf_signature_checkerTable"], "his": ["pdf_signature_checkerHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

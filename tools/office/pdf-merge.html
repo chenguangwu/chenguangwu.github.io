@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=office,icon=🔀,bg=#f5f5f5">
+<meta name="description" content="PDF合并工具是一款免费的在线办公文档工具，选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。">
+<meta name="keywords" content="PDF合并,合并PDF,PDF合并在线,在线合并PDF,免费PDF合并,PDF工具,文档合并,纯前端,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/office/pdf-merge.html">
+<meta property="og:title" content="PDF合并工具 - 免费在线办公文档工具">
+<meta property="og:description" content="PDF合并工具是一款免费的在线办公文档工具，选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/office/pdf-merge.html">
+<meta name="twitter:card" content="summary">
+<title>PDF合并工具 - 免费在线办公文档工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<script src="/vendor/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+<script src="/js/tools/pdf-structure.js"></script>
+<script>
+/* 依赖兜底：pdf-lib 加载失败时给出可见提示，避免页面静默失效 */
+(function(){
+  function showDepTip(){
+    var en = /en-US/i.test(document.documentElement.lang || '') || /lang=en-US/i.test(location.search);
+    var tip = document.createElement('div');
+    tip.style.cssText = 'background:#ffebee;color:#c62828;border:1px solid #ffcdd2;padding:12px 14px;border-radius:8px;margin:0 0 14px;font-size:13px;line-height:1.6;';
+    tip.textContent = en
+      ? 'The pdf-lib library failed to load, so PDF merging is unavailable. Check your network or ad blocker, then reload.'
+      : 'PDF 处理库（pdf-lib）加载失败，合并功能暂不可用。请检查网络或关闭广告拦截后刷新重试。';
+    var host = document.querySelector('.container') || document.body;
+    if (host) host.insertBefore(tip, host.firstChild);
+  }
+  window.addEventListener('DOMContentLoaded', function(){
+    if (typeof PDFLib === 'undefined') showDepTip();
+  });
+})();
+</script>
+<style>
+  .drop-zone{
+    border:2px dashed var(--border);
+    border-radius:16px;
+    padding:36px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:all 0.2s ease;
+    background:var(--result-bg);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+  }
+  .drop-zone:hover{border-color:var(--primary);background:var(--bg-hover);}
+  .drop-zone.dragover{border-color:var(--primary);background:var(--bg-active);transform:scale(1.01);}
+  .drop-zone .dz-icon{font-size:38px;line-height:1;}
+  .drop-zone .dz-title{font-size:15px;font-weight:600;color:var(--heading);}
+  .drop-zone .dz-hint{font-size:12.5px;color:var(--text-muted);}
+  .drop-zone .dz-btn{margin-top:4px;}
+
+  .file-list{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+  .file-item{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--card-bg);
+    transition:border-color 0.2s,box-shadow 0.2s,opacity 0.2s;
+  }
+  .file-item.dragging{opacity:0.4;border-style:dashed;}
+  .file-item.drag-over{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,107,53,0.12);}
+  .file-item .drag-handle{
+    cursor:grab;
+    color:var(--text-muted);
+    font-size:18px;
+    line-height:1;
+    padding:4px 2px;
+    flex-shrink:0;
+    user-select:none;
+    transition:color 0.2s;
+  }
+  .file-item .drag-handle:hover{color:var(--primary);cursor:grabbing;}
+  .file-item .file-idx{
+    flex-shrink:0;
+    width:24px;height:24px;
+    border-radius:7px;
+    background:var(--gradient-primary);
+    color:#fff;
+    font-size:12px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .file-item .file-icon{font-size:22px;flex-shrink:0;}
+  .file-item .file-info{flex:1;min-width:0;}
+  .file-item .file-name{
+    font-size:13.5px;font-weight:600;color:var(--text);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .file-item .file-meta{font-size:12px;color:var(--text-muted);margin-top:2px;display:flex;gap:10px;flex-wrap:wrap;}
+  .file-item .file-meta .badge{
+    display:inline-flex;align-items:center;gap:3px;
+    padding:1px 8px;border-radius:20px;
+    background:var(--bg-hover);color:var(--text-secondary);font-size:11px;
+  }
+  .file-item .file-meta .badge.pages{background:rgba(255,107,53,0.1);color:var(--primary);}
+  .file-item .file-meta .badge.loading{background:rgba(59,130,246,0.1);color:var(--info);}
+  .file-item .file-meta .badge.error{background:rgba(239,68,68,0.1);color:var(--danger);}
+  .file-item .file-actions{display:flex;gap:4px;flex-shrink:0;}
+  .file-item .icon-btn{
+    width:30px;height:30px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:var(--card-bg);
+    color:var(--text-secondary);
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    font-size:14px;
+    transition:all 0.15s;
+    padding:0;
+  }
+  .file-item .icon-btn:hover{border-color:var(--primary);color:var(--primary);}
+  .file-item .icon-btn.danger:hover{border-color:var(--danger);color:var(--danger);background:rgba(239,68,68,0.06);}
+  .file-item .icon-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  .merge-panel{
+    position:sticky;
+    bottom:0;
+    background:var(--card-bg);
+    border:1px solid var(--border);
+    border-radius:16px;
+    padding:14px 16px;
+    margin-top:16px;
+    box-shadow:var(--shadow);
+    z-index:50;
+  }
+  .merge-progress{margin-top:10px;}
+  .merge-progress .mp-label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--text-secondary);margin-bottom:6px;}
+  .merge-progress .mp-status{font-size:12.5px;color:var(--text-muted);margin-top:6px;}
+
+  .stat-summary{
+    display:flex;gap:8px;flex-wrap:wrap;
+    margin-top:14px;
+  }
+  .stat-summary .ss-item{
+    flex:1;min-width:90px;
+    background:var(--result-bg);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:10px 12px;
+    text-align:center;
+  }
+  .stat-summary .ss-val{font-size:18px;font-weight:700;color:var(--primary);}
+  .stat-summary .ss-lbl{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+  .empty-hint{text-align:center;padding:20px;color:var(--text-muted);font-size:13px;}
+
+  @media(max-width:768px){
+    .drop-zone{padding:26px 16px;}
+    .drop-zone .dz-icon{font-size:32px;}
+    .file-item{padding:9px 10px;gap:8px;}
+    .file-item .file-name{font-size:13px;}
+    .file-item .icon-btn{width:32px;height:32px;}
+    .stat-summary .ss-item{min-width:calc(50% - 4px);}
+  }
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="PDF合并工具 - 免费在线办公文档工具">
+    <meta name="twitter:description" content="PDF合并工具是一款免费的在线办公文档工具，选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"PDF合并工具","url":"https://chenguangwu.github.io/tools/office/pdf-merge.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"PDF合并工具是一款免费的在线办公文档工具，选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"办公文档","item":"https://chenguangwu.github.io/tools/office/index.html"},{"@type":"ListItem","position":3,"name":"PDF合并工具","item":"https://chenguangwu.github.io/tools/office/pdf-merge.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="PDF Merge">
+<meta name="desc-en" content="Select multiple PDFs, drag to reorder, and merge them into one file locally in the browser; encrypted or damaged PDFs are skipped with a warning">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/office/pdf-merge.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/office/pdf-merge.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/office/pdf-merge.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/office/pdf-merge.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "合并后的页码顺序怎么定？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "合并顺序就是文件列表从上到下的顺序，序号①②③对应合并后的第 1、2、3 页；用拖拽或上移/下移可精准调整。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "加密或损坏的 PDF 能合并吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "加密或损坏的文件会被自动跳过并给出提示，不影响其他正常文件合并；建议先解密或修复后再加入。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">PDF合并工具</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ PDF合并工具</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">📄 办公文档</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">PDF合并工具</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/pdf-merge-guide.html">📖 查看「PDF合并工具 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h2 data-zh="🔀 PDF合并工具">PDF Merge</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。">PDF Merge - online utility on ToolBox.</p>
+
+    <!-- 上传区 -->
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="dz-icon">📄</div>
+      <div class="dz-title">点击选择 PDF 文件，或拖拽到此处</div>
+      <div class="dz-hint">支持选择多个 PDF 文件 · 纯前端处理 · 数据不上传</div>
+      <button type="button" class="btn primary dz-btn" onclick="event.stopPropagation();document.getElementById('fileInput').click();">+ 添加 PDF 文件</button>
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple style="display:none;" onchange="onFilePicked(event)" aria-label="选择 PDF 文件">
+    </div>
+
+    <!-- 文件列表 -->
+    <div class="file-list" id="fileList"></div>
+
+    <!-- 统计 -->
+    <div class="stat-summary" id="statSummary" style="display:none;"></div>
+
+    <div class="info-box" id="pdfStructNotice" role="note" style="display:none;margin-top:12px;font-size:12px;line-height:1.7;"></div>
+    <label id="pdfFlattenWrap" style="display:none;align-items:center;gap:8px;margin-top:8px;font-size:13px;">
+      <input type="checkbox" id="flattenForms" checked>
+      <span class="tb-bi"><span class="t-zh">检测到交互表单：合并前展平字段（保留外观，输出不再可编辑）</span><span class="t-en">Form fields detected: flatten before merging (keep appearance, output is no longer editable)</span></span>
+    </label>
+
+    <!-- 操作工具栏 -->
+    <div class="toolbar" id="actionBar" style="margin-top:16px;display:none;">
+      <button type="button" class="btn primary" id="mergeBtn" onclick="mergePDFs()" disabled>🔀 合并所有 PDF</button>
+      <div class="info-box" id="mergeGateHint" role="status" style="display:none;margin-top:8px;font-size:12px;line-height:1.6;"></div>
+      <div class="info-box" role="note" style="margin-top:10px;font-size:12px;line-height:1.6;">书签与内部页内跳转会尝试重建；交互表单默认展平保留外观（可取消勾选）；批注、附件与数字签名仍不保留，签名文档重写后将失效。Outlines and internal page links are rebuilt when possible; form fields are flattened by default to keep their appearance; comments, attachments and signatures are not preserved, and signed documents become invalid after rewriting.</div>
+      <button type="button" class="btn" onclick="clearAll()">🗑️ 清空列表</button>
+      <button type="button" class="btn" onclick="addMore()">+ 继续添加</button>
+    </div>
+
+    <!-- 合并进度 -->
+    <div class="merge-progress" id="mergeProgress" style="display:none;">
+      <div class="mp-label">
+        <span id="mpStatus">准备中...</span>
+        <span id="mpPercent">0%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="mpFill" style="width:0%;"></div></div>
+      <div class="mp-status" id="mpHint"></div>
+    </div>
+
+    <!-- 结果 -->
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__pdf_mergeExport()">导出明细 CSV</button></div><div class="result-box" id="result"></div> <div id="pdf_mergeTable"></div> <div id="pdf_mergeDiff"></div> <div id="pdf_mergeChart"></div> <div id="pdf_mergeHist"></div>
+
+    <div class="info-box">
+      所有 PDF 文件均在浏览器本地读取与合并，不会上传到任何服务器，请放心使用。
+    </div>
+  </div>
+
+  <!-- 注意事项 -->
+  <div class="tool-notes">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页数合并">Merged page count</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="总页数 = Σ 各文档页数">total pages = sum of document page counts</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 32000-1 PDF specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="合并文件大小">Merged file size</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="预估大小 = Σ 各文档大小">estimated size = sum of document sizes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 32000-1 PDF specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页面编号">Page numbering</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页序按合并顺序重排">page order renumbered by merge sequence</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 32000-1 PDF specification</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+    <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+    <ul>
+      <li>支持选择多个 PDF 文件，可拖拽列表项或使用上移/下移按钮调整合并顺序</li>
+      <li>合并顺序为列表中从上到下的顺序，序号①②③即为合并后的页码顺序</li>
+      <li>加密或损坏的 PDF 文件将被跳过并提示，不影响其他文件合并</li>
+      <li>文件越多、体积越大，合并耗时越长，处理过程中请勿关闭页面</li>
+      <li>建议在主流浏览器（Chrome / Safari / Firefox / Edge）中使用</li>
+    </ul>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：PDF合并工具</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。</li>
+<li>提交申报材料时，将封面、正文、附件按目录顺序拼合，避免页数错乱。</li>
+<li>整理会议纪要时，把多页图片型 PDF 合并为单文档，减少文件数量便于检索。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例：把三份文件按指定顺序合并</div><div class="dd-ex-body">依次添加「封面.pdf、正文.pdf、附件.pdf」，列表从上到下的顺序即合并后的页码顺序（序号 ①②③）。可用拖拽或上移/下移按钮调整；加密或损坏的文件会被跳过并提示，不影响其余文件。处理在浏览器本地完成，文件不上传服务器。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>合并后的页码顺序怎么定？</dt><dd>合并顺序就是文件列表从上到下的顺序，序号①②③对应合并后的第 1、2、3 页；用拖拽或上移/下移可精准调整。</dd>
+<dt>加密或损坏的 PDF 能合并吗？</dt><dd>加密或损坏的文件会被自动跳过并给出提示，不影响其他正常文件合并；建议先解密或修复后再加入。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="pdf-split.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF拆分工具</span><span class="rt-desc">上传 PDF 文件，按页码范围或可视化勾选提取指定页面，生成新的 PDF。</span></span>
+    </a>
+    <a href="pdf-rotate.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">PDF页面旋转工具</span><span class="rt-desc">纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器</span></span>
+    </a>
+    <a href="mindmap.html" class="related-tool-card">
+      <span class="rt-icon">👀</span>
+      <span class="rt-info"><span class="rt-name">思维导图编辑器</span><span class="rt-desc">在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出</span></span>
+    </a>
+    <a href="flowchart.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">流程图绘制工具</span><span class="rt-desc">在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「PDF合并工具」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。">选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器。把多份分散的合同、扫描件按顺序合并成一个文件，方便统一归档与发送。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>多文件批量合并</li>
+        <li>拖拽自由排序</li>
+        <li>上移/下移精准调整</li>
+        <li>实时显示页数与大小</li>
+        <li>合并进度可视化</li>
+        <li>一键下载合并结果</li>
+        <li>纯前端处理，零上传</li>
+        <li>支持深色模式</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>合并多个合同/协议为一份文档</li>
+        <li>整理扫描件按顺序归档</li>
+        <li>合并课程讲义与习题</li>
+        <li>汇总报告章节为完整 PDF</li>
+        <li>合并发票/收据便于管理</li>
+        <li>组合简历与附件材料</li>
+      </ul>
+      </div>
+  </div>
+</div>
+
+<script>
+const { PDFDocument } = PDFLib;
+function __pdfMsg(zh,en){try{return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?en:zh;}catch(e){return zh;}}
+
+let files = [];          // { id, file, name, size, pages, status:'loading'|'ok'|'error' }
+let dragSrcId = null;
+let isMerging = false;
+let lastMergeSnapshot = null;
+
+/* ---------- 工具函数 ---------- */
+function genId(){
+  return 'f_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,7);
+}
+function formatSize(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+}
+function esc(str){ return ToolBox.escHtml(str); }
+
+/* ---------- 文件添加 ---------- */
+function onFilePicked(e){
+  addFiles(e.target.files);
+  e.target.value = ''; // 允许重复选择同一文件
+}
+function addMore(){
+  document.getElementById('fileInput').click();
+}
+async function addFiles(fileList){
+  if(isMerging){
+    ToolBox.showToast(__pdfMsg('正在合并，请等待完成后再添加文件','Merge in progress; wait before adding files.'), 'warning');
+    return;
+  }
+  const selected = Array.from(fileList);
+  const isPdf = function(f){ return f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'); };
+  const arr = selected.filter(isPdf);
+  const skipped = selected.filter(function(f){ return !isPdf(f); });
+  const skippedText = skipped.slice(0, 3).map(function(f){ return f.name; }).join('、') + (skipped.length > 3 ? '…' : '');
+  if(arr.length === 0){
+    ToolBox.showToast(__pdfMsg(
+      '未添加文件：仅支持 PDF' + (skipped.length ? '，已跳过 ' + skipped.length + ' 个文件：' + skippedText : ''),
+      'Nothing added: PDF only' + (skipped.length ? '. Skipped ' + skipped.length + ' file(s): ' + skippedText : '')
+    ), 'warning');
+    return;
+  }
+  invalidateResult();
+  if(skipped.length){
+    ToolBox.showToast(__pdfMsg(
+      '已跳过 ' + skipped.length + ' 个非 PDF 文件：' + skippedText,
+      'Skipped ' + skipped.length + ' non-PDF file(s): ' + skippedText
+    ), 'warning');
+  }
+  const addedItems = [];
+  for(const f of arr){
+    const item = {
+      id: genId(),
+      file: f,
+      name: f.name,
+      size: f.size,
+      pages: null,
+      status: 'loading'
+    };
+    files.push(item);
+    addedItems.push(item);
+  }
+  renderList();
+  // 异步读取每个文件的页数
+  for(const item of addedItems){
+    await loadPageCount(item);
+  }
+}
+
+function getItemById(id){
+  return files.find(f => f.id === id);
+}
+
+async function loadPageCount(item){
+  if(!item) return;
+  try{
+    const buf = await item.file.arrayBuffer();
+    const doc = await PDFDocument.load(buf, { ignoreEncryption: true });
+    // pdf-lib 的 ignoreEncryption 只是跳过密码检查，copyPages 并不能解密；显式标错并跳过。
+    if(doc.isEncrypted) throw new Error('encrypted');
+    item.pages = doc.getPageCount();
+    item.features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(doc) : null;
+    item.status = 'ok';
+  }catch(err){
+    item.pages = null;
+    item.status = 'error';
+  }
+  renderList();
+}
+
+/* ---------- 结构提示 ---------- */
+function updateStructureNotice(okItems){
+  const box = document.getElementById('pdfStructNotice');
+  const wrap = document.getElementById('pdfFlattenWrap');
+  if(!box || !wrap) return;
+  if(!okItems || okItems.length === 0){
+    box.style.display = 'none';
+    wrap.style.display = 'none';
+    return;
+  }
+  const en = typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
+  if(typeof PDFStructure === 'undefined' || okItems.some(function(f){ return !f.features; })){
+    box.textContent = en ? 'Structure detection is unavailable or failed. Bookmarks and internal page links may be lost; form fields cannot be detected. Review the merged PDF before use.' : '结构检测不可用或失败：书签和内部页内跳转可能丢失，表单字段无法检测。请在合并后自行核对 PDF 内容。';
+    box.style.display = 'block';
+    wrap.style.display = 'none';
+    return;
+  }
+  let forms = 0, outlines = 0, internalLinks = 0;
+  okItems.forEach(function(f){
+    const ft = f.features || {};
+    forms += ft.forms || 0;
+    outlines += ft.outlines || 0;
+    internalLinks += ft.internalLinks || 0;
+  });
+  let text = '';
+  if(forms || outlines || internalLinks){
+    text = (en ? 'Detected: ' : '已检测：') +
+      (forms ? (en ? forms + ' form field(s)' : forms + ' 个表单字段') : '') +
+      (forms && (outlines || internalLinks) ? ' · ' : '') +
+      (outlines ? (en ? outlines + ' bookmark(s)' : outlines + ' 个书签') : '') +
+      (outlines && internalLinks ? ' · ' : '') +
+      (internalLinks ? (en ? internalLinks + ' internal page link(s)' : internalLinks + ' 个内部页内跳转') : '') +
+      (en ? '. Outlines and page links are rebuilt; form fields can be flattened below.' : '。书签与页内跳转会在合并时重建；表单可在下方选择展平。');
+  } else {
+    text = en ? 'No forms, bookmarks or internal page links detected.' : '未检测到表单、书签或内部页内跳转。';
+  }
+  box.textContent = text;
+  box.style.display = 'block';
+  wrap.style.display = forms > 0 ? 'flex' : 'none';
+}
+
+/* ---------- 结果失效 ---------- */
+function invalidateResult(){
+  if(isMerging) return;
+  window.__lastBlob = null;
+  window.__lastName = null;
+  lastMergeSnapshot = null;
+  const result = document.getElementById('result');
+  if(result) result.innerHTML = '';
+  hideProgress();
+}
+
+/* ---------- 列表渲染 ---------- */
+function renderList(){
+  const list = document.getElementById('fileList');
+  const bar = document.getElementById('actionBar');
+  const summary = document.getElementById('statSummary');
+  const en = typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
+
+  if(files.length === 0){
+    const __h0='';list.innerHTML=__h0;
+    bar.style.display = 'none';
+    summary.style.display = 'none';
+    document.getElementById('mergeBtn').disabled = true;
+    return;
+  }
+
+  bar.style.display = 'flex';
+
+  const __h1=files.map((f, i) => {
+    let metaBadge;
+    if(f.status === 'loading'){
+      metaBadge = '<span class="badge loading">' + (en ? 'Reading…' : '读取中...') + '</span>';
+    }else if(f.status === 'error'){
+      metaBadge = '<span class="badge error">' + (en ? 'Unreadable' : '无法解析') + '</span>';
+    }else{
+      metaBadge = '<span class="badge pages">' + (f.pages != null ? f.pages + (en ? (f.pages === 1 ? ' page' : ' pages') : ' 页') : '?') + '</span>';
+    }
+    return `
+      <div class="file-item" draggable="true" data-id="${f.id}"
+           ondragstart="onDragStart(event,'${f.id}')"
+           ondragover="onDragOver(event,'${f.id}')"
+           ondragleave="onDragLeave(event,'${f.id}')"
+           ondrop="onDrop(event,'${f.id}')"
+           ondragend="onDragEnd(event)">
+        <span class="drag-handle" title="${en ? 'Drag to reorder' : '拖拽排序'}">⠿</span>
+        <span class="file-idx">${i + 1}</span>
+        <span class="file-icon">📄</span>
+        <div class="file-info">
+          <div class="file-name" title="${esc(f.name)}">${esc(f.name)}</div>
+          <div class="file-meta">
+            ${metaBadge}
+            ${f.features && f.features.forms ? '<span class="badge">' + (en ? f.features.forms+' form'+(f.features.forms>1?'s':'') : f.features.forms+' 表单') + '</span>' : ''}
+            ${f.features && f.features.outlines ? '<span class="badge">' + (en ? f.features.outlines+' bookmark'+(f.features.outlines>1?'s':'') : f.features.outlines+' 书签') + '</span>' : ''}
+            <span class="badge">${formatSize(f.size)}</span>
+          </div>
+        </div>
+        <div class="file-actions">
+          <button class="icon-btn" title="${en ? 'Move up' : '上移'}" onclick="moveItem('${f.id}',-1)" ${i === 0 ? 'disabled' : ''} aria-label="${en ? 'Move up' : '上移'}">↑</button>
+          <button class="icon-btn" title="${en ? 'Move down' : '下移'}" onclick="moveItem('${f.id}',1)" ${i === files.length - 1 ? 'disabled' : ''} aria-label="${en ? 'Move down' : '下移'}">↓</button>
+          <button class="icon-btn danger" title="${en ? 'Remove' : '删除'}" onclick="removeItem('${f.id}')" aria-label="${en ? 'Remove' : '删除'}">✕</button>
+        </div>
+      </div>`;
+  }).join('');list.innerHTML=__h1;
+
+  // 统计
+  const okItems = files.filter(f => f.status === 'ok');
+  const totalPages = okItems.reduce((s, f) => s + (f.pages || 0), 0);
+  const totalSize = files.reduce((s, f) => s + f.size, 0);
+  const errCount = files.filter(f => f.status === 'error').length;
+  summary.style.display = 'flex';
+  const __h2=`
+    <div class="ss-item"><div class="ss-val">${files.length}</div><div class="ss-lbl">${en ? 'Files' : '文件总数'}</div></div>
+    <div class="ss-item"><div class="ss-val">${totalPages}</div><div class="ss-lbl">${en ? 'Total pages' : '合计页数'}</div></div>
+    <div class="ss-item"><div class="ss-val">${formatSize(totalSize)}</div><div class="ss-lbl">${en ? 'Total size' : '总大小'}</div></div>
+    ${errCount > 0 ? '<div class="ss-item"><div class="ss-val" style="color:var(--danger);">' + errCount + '</div><div class="ss-lbl">' + (en ? 'Unreadable' : '无法解析') + '</div></div>' : ''}
+  `;summary.innerHTML=__h2;
+
+  updateStructureNotice(okItems);
+
+  // 合并按钮：等全部文件校验完成；无法解析的文件必须先移除，避免静默漏页
+  const loadingCount = files.filter(f => f.status === 'loading').length;
+  const gateHint = document.getElementById('mergeGateHint');
+  let gateText = '';
+  if(loadingCount > 0){
+    gateText = __pdfMsg('还有 ' + loadingCount + ' 个文件正在读取，请等待全部完成', loadingCount + ' file(s) still loading; wait until all finish');
+  }else if(errCount > 0){
+    gateText = __pdfMsg('有 ' + errCount + ' 个文件无法解析，请先移除后再合并', 'Remove ' + errCount + ' unreadable file(s) before merging');
+  }
+  if(gateHint){
+    gateHint.textContent = gateText;
+    gateHint.style.display = gateText ? 'block' : 'none';
+  }
+  const mergeable = okItems.length >= 2 && loadingCount === 0 && errCount === 0 && !isMerging;
+  document.getElementById('mergeBtn').disabled = !mergeable;
+}
+
+/* ---------- 排序操作 ---------- */
+function moveItem(id, dir){
+  if(isMerging){
+    ToolBox.showToast(__pdfMsg('正在合并，请等待完成后再排序','Merge in progress; wait before reordering.'), 'warning');
+    return;
+  }
+  const idx = files.findIndex(f => f.id === id);
+  if(idx < 0) return;
+  const target = idx + dir;
+  if(target < 0 || target >= files.length) return;
+  invalidateResult();
+  [files[idx], files[target]] = [files[target], files[idx]];
+  renderList();
+}
+function removeItem(id){
+  if(isMerging){
+    ToolBox.showToast(__pdfMsg('正在合并，请等待完成后再删除文件','Merge in progress; wait before removing files.'), 'warning');
+    return;
+  }
+  invalidateResult();
+  files = files.filter(f => f.id !== id);
+  renderList();
+  ToolBox.showToast(__pdfMsg('已移除文件','File removed.'), 'info');
+}
+function clearAll(){
+  if(files.length === 0) return;
+  if(isMerging){
+    ToolBox.showToast(__pdfMsg('正在合并，请等待完成后再清空','Merge in progress; wait before clearing.'), 'warning');
+    return;
+  }
+  if(!confirm(__pdfMsg('确定要清空全部 ' + files.length + ' 个文件吗？', 'Clear all ' + files.length + ' file(s)?'))) return;
+  invalidateResult();
+  files = [];
+  renderList();
+  const __h3='';document.getElementById('result').innerHTML=__h3;
+  ToolBox.showToast(__pdfMsg('已清空文件列表','File list cleared.'), 'info');
+}
+
+/* ---------- 拖拽排序 ---------- */
+function onDragStart(e, id){
+  dragSrcId = id;
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  try{ e.dataTransfer.setData('text/plain', id); }catch(_){}
+}
+function onDragOver(e, id){
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  if(id !== dragSrcId){
+    document.querySelectorAll('.file-item').forEach(el => el.classList.remove('drag-over'));
+    e.currentTarget.classList.add('drag-over');
+  }
+}
+function onDragLeave(e, id){
+  e.currentTarget.classList.remove('drag-over');
+}
+function onDrop(e, id){
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if(isMerging){
+    ToolBox.showToast(__pdfMsg('正在合并，请等待完成后再排序','Merge in progress; wait before reordering.'), 'warning');
+    return;
+  }
+  if(!dragSrcId || dragSrcId === id) return;
+  const srcIdx = files.findIndex(f => f.id === dragSrcId);
+  const tgtIdx = files.findIndex(f => f.id === id);
+  if(srcIdx < 0 || tgtIdx < 0) return;
+  invalidateResult();
+  const [moved] = files.splice(srcIdx, 1);
+  files.splice(tgtIdx, 0, moved);
+  renderList();
+}
+function onDragEnd(e){
+  dragSrcId = null;
+  document.querySelectorAll('.file-item').forEach(el => {
+    el.classList.remove('dragging');
+    el.classList.remove('drag-over');
+  });
+}
+
+/* ---------- 拖拽上传区 ---------- */
+(function initDropZone(){
+  const dz = document.getElementById('dropZone');
+  ['dragenter','dragover'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation();
+    dz.classList.add('dragover');
+  }));
+  ['dragleave','drop'].forEach(ev => dz.addEventListener(ev, e => {
+    e.preventDefault(); e.stopPropagation();
+    if(ev === 'dragleave' && dz.contains(e.relatedTarget)) return;
+    dz.classList.remove('dragover');
+  }));
+  dz.addEventListener('drop', e => {
+    const dt = e.dataTransfer;
+    if(dt && dt.files && dt.files.length){
+      addFiles(dt.files);
+    }
+  });
+})();
+
+/* ---------- 合并 ---------- */
+function showProgress(done, total, status, hint){
+  const box = document.getElementById('mergeProgress');
+  box.style.display = 'block';
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  document.getElementById('mpFill').style.width = pct + '%';
+  document.getElementById('mpPercent').textContent = pct + '%';
+  document.getElementById('mpStatus').textContent = status;
+  document.getElementById('mpHint').textContent = hint || '';
+}
+function hideProgress(){
+  document.getElementById('mergeProgress').style.display = 'none';
+}
+
+async function mergePDFs(){
+  if(isMerging) return;
+  const okItems = files.filter(f => f.status === 'ok');
+  if(okItems.length < 2){
+    ToolBox.showToast(__pdfMsg('请至少添加 2 个可正常读取的 PDF 文件','Add at least two readable PDF files.'), 'warning');
+    return;
+  }
+  isMerging = true;
+  document.getElementById('mergeBtn').disabled = true;
+  const __h4='';document.getElementById('result').innerHTML=__h4;
+  const total = okItems.length;
+  const en = typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
+  let merged = null;
+  const flattenForms = !!(document.getElementById('flattenForms') && document.getElementById('flattenForms').checked);
+  let outlineStats = { items: 0, dropped: 0 };
+  let linkStats = { fixed: 0, dropped: 0, unsupported: 0 };
+  let flattenedFiles = 0, flattenFailed = 0, formsSkipped = 0;
+  let mergedFiles = 0;
+  const failedNames = [];
+
+  try{
+    merged = await PDFDocument.create();
+    for(let i = 0; i < okItems.length; i++){
+      const item = okItems[i];
+      showProgress(i, total, __pdfMsg('正在处理 (' + (i + 1) + '/' + total + ')', 'Processing (' + (i + 1) + '/' + total + ')'), __pdfMsg('读取：' + item.name, 'Reading: ' + item.name));
+      try{
+        const buf = await item.file.arrayBuffer();
+        const src = await PDFDocument.load(buf, { ignoreEncryption: true });
+        if(src.isEncrypted) throw new Error('encrypted');
+        const features = (typeof PDFStructure !== 'undefined') ? PDFStructure.detect(src) : (item.features || {});
+        if(flattenForms && features.forms > 0){
+          try{
+            src.getForm().flatten();
+            flattenedFiles++;
+          }catch(flatErr){
+            flattenFailed++;
+          }
+        } else if(!flattenForms && features.forms > 0){
+          formsSkipped++;
+        }
+        const indices = src.getPageIndices();
+        const copied = await merged.copyPages(src, indices);
+        const pairs = [];
+        copied.forEach((p, j) => {
+          merged.addPage(p);
+          pairs.push([j, merged.getPageCount() - 1]);
+        });
+        if(typeof PDFStructure !== 'undefined'){
+          const ls = PDFStructure.relinkPages(src, merged, pairs);
+          linkStats.fixed += ls.fixed; linkStats.dropped += ls.dropped; linkStats.unsupported += ls.unsupported;
+          const pageMap = new Map();
+          src.getPages().forEach((sp, j) => { if(copied[j]) pageMap.set(sp.ref.toString(), copied[j].ref); });
+          const os = PDFStructure.appendOutlines(src, merged, pageMap);
+          outlineStats.items += os.items; outlineStats.dropped += os.dropped;
+        }
+        mergedFiles++;
+      }catch(err){
+        // 单个文件失败只标记该文件，继续合并其余文件；最终按实际写入数报告。
+        item.status = 'error';
+        item.error = err && err.message === 'encrypted' ? 'encrypted' : 'unreadable';
+        failedNames.push(item.name);
+        renderList();
+        continue;
+      }
+    }
+    if(merged.getPageCount() === 0){
+      ToolBox.showToast((document.documentElement.lang||'').toLowerCase().startsWith('en') ? 'No readable pages to merge' : '没有可合并的页面，请检查文件是否加密或损坏', 'warning');
+      return;
+    }
+    showProgress(total, total, __pdfMsg('正在生成 PDF 文件...','Building PDF...'), '');
+    const outBytes = await merged.save();
+
+    // 下载
+    const blob = new Blob([outBytes], { type: 'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const ts = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const fname = 'merged-' + ts.getFullYear() + pad(ts.getMonth()+1) + pad(ts.getDate()) + '-' + pad(ts.getHours()) + pad(ts.getMinutes()) + pad(ts.getSeconds()) + '.pdf';
+    a.download = fname;
+    document.body.appendChild(a);
+
+    const totalPages = merged.getPageCount();
+    const sizeKb = (outBytes.byteLength / 1024).toFixed(1);
+    let structLine = '';
+    if(outlineStats.items || outlineStats.dropped || linkStats.fixed || linkStats.dropped || flattenedFiles || flattenFailed || formsSkipped){
+      structLine = '<p style="font-size:12px;line-height:1.7;">' +
+        (en
+          ? 'Bookmarks kept: <strong>' + outlineStats.items + '</strong>' + (outlineStats.dropped ? ' · dropped: ' + outlineStats.dropped : '') +
+            ' · Internal links fixed: <strong>' + linkStats.fixed + '</strong>' + (linkStats.dropped ? ' · dropped: ' + linkStats.dropped : '') +
+            (flattenedFiles ? ' · Forms flattened in ' + flattenedFiles + ' file(s)' : '') +
+            (formsSkipped ? ' · Forms left interactive in ' + formsSkipped + ' file(s); fields may be lost' : '') +
+            (flattenFailed ? ' · Form flattening failed in ' + flattenFailed + ' file(s); fields may be lost' : '')
+          : '书签保留：<strong>' + outlineStats.items + '</strong>' + (outlineStats.dropped ? ' · 目标页不在结果中而丢弃：' + outlineStats.dropped : '') +
+            ' · 内部页内跳转修正：<strong>' + linkStats.fixed + '</strong>' + (linkStats.dropped ? ' · 目标页不在结果中而移除：' + linkStats.dropped : '') +
+            (flattenedFiles ? ' · 已展平表单：' + flattenedFiles + ' 个文件' : '') +
+            (formsSkipped ? ' · 表单未展平：' + formsSkipped + ' 个文件，字段可能丢失' : '') +
+            (flattenFailed ? ' · 表单展平失败：' + flattenFailed + ' 个文件，字段可能丢失' : '')) +
+        '</p>';
+    }
+    const sizeText = (sizeKb >= 1024 ? (sizeKb/1024).toFixed(2) + ' MB' : sizeKb + ' KB');
+    const failedCount = okItems.length - mergedFiles;
+    const incomplete = failedCount > 0;
+    lastMergeSnapshot = {
+      time: new Date().toISOString(),
+      files: okItems.map(function(item, idx){
+        return { index: idx + 1, name: item.name, pages: item.pages, status: item.status, error: item.error || '' };
+      }),
+      mergedFiles: mergedFiles,
+      totalFiles: okItems.length,
+      totalPages: totalPages,
+      incomplete: incomplete
+    };
+    const __h5=(en
+      ? (incomplete
+          ? '<p style="color:var(--danger);">⚠ Merge incomplete: <strong>' + mergedFiles + '</strong> of <strong>' + okItems.length + '</strong> file(s) merged, <strong>' + totalPages + '</strong> page(s).</p>' +
+            '<p style="font-size:12px;color:var(--text-muted);">Failed: ' + esc(failedNames.join(', ')) + '</p>'
+          : '<p>✅ Merge complete! Merged <strong>' + mergedFiles + '</strong> file(s), <strong>' + totalPages + '</strong> page(s).</p>') +
+        '<p>File size: <strong>' + sizeText + '</strong></p>'
+      : (incomplete
+          ? '<p style="color:var(--danger);">⚠ 合并不完整：<strong>' + mergedFiles + '</strong> / <strong>' + okItems.length + '</strong> 个文件成功，共 <strong>' + totalPages + '</strong> 页。</p>' +
+            '<p style="font-size:12px;color:var(--text-muted);">失败文件：' + esc(failedNames.join('、')) + '</p>'
+          : '<p>✅ 合并成功！已合并 <strong>' + mergedFiles + '</strong> 个文件，共 <strong>' + totalPages + '</strong> 页。</p>') +
+        '<p>文件大小：<strong>' + sizeText + '</strong></p>') + structLine +
+      '<p style="color:var(--text-muted);font-size:12px;">' + (incomplete
+        ? (en ? 'Incomplete result was not downloaded automatically. Check the failed files, then download manually if needed.' : '结果不完整，未自动下载；请检查失败文件，确认后再手动下载。')
+        : (en ? 'Download started. If it did not start, use the button below.' : '文件已开始下载，如未自动下载请点击下方按钮。')) + '</p>' +
+      '<div class="toolbar" style="margin-top:8px;"><button class="btn primary" onclick="redownload()">⬇️ ' + (incomplete ? (en ? 'Download incomplete result' : '下载不完整结果') : (en ? 'Download again' : '重新下载')) + '</button></div>';
+    document.getElementById('result').innerHTML=__h5;
+
+    // 缓存最后一次结果供重新下载
+    window.__lastBlob = blob;
+    window.__lastName = fname;
+    if(!incomplete){
+      a.click();
+      showProgress(total, total, __pdfMsg('合并完成 ✓','Merge complete ✓'), __pdfMsg('共 ' + totalPages + ' 页，文件已下载', totalPages + ' page(s) downloaded'));
+      ToolBox.showToast(__pdfMsg('合并完成，文件已开始下载','Merge complete. Download started.'), 'success');
+    }else{
+      showProgress(total, total, __pdfMsg('合并不完整','Merge incomplete'), __pdfMsg(mergedFiles + '/' + okItems.length + ' 个文件成功', mergedFiles + '/' + okItems.length + ' file(s) merged'));
+      ToolBox.showToast(__pdfMsg('有文件处理失败，结果未自动下载','Some files failed; incomplete result was not downloaded.'), 'warning');
+    }
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+  }catch(err){
+    console.error(err);
+    const errText = String(err && err.message ? err.message : err);
+    const __h6 = en
+      ? '<p style="color:var(--danger);">❌ Merge failed: ' + esc(errText) + '</p>' +
+        '<p style="color:var(--text-muted);font-size:12px;">Check for damaged or encrypted files, then retry.</p>'
+      : '<p style="color:var(--danger);">❌ 合并失败：' + esc(errText) + '</p>' +
+        '<p style="color:var(--text-muted);font-size:12px;">请检查文件是否损坏或加密后重试。</p>';
+    document.getElementById('result').innerHTML=__h6;
+    showProgress(0, total, __pdfMsg('合并失败','Merge failed'), errText);
+    ToolBox.showToast(__pdfMsg('合并失败，请检查文件是否损坏或加密','Merge failed. Check for damaged or encrypted files.'), 'error');
+  }finally{
+    isMerging = false;
+    renderList();
+  }
+}
+
+function redownload(){
+  if(!window.__lastBlob){
+    ToolBox.showToast(__pdfMsg('暂无可重新下载的合并文件','No merged file available to download.'), 'warning');
+    return;
+  }
+  const url = URL.createObjectURL(window.__lastBlob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = window.__lastName || 'merged.pdf';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+}
+
+/* ---------- 初始化 ---------- */
+renderList();
+</script>
+<script>
+// tool-intro 折叠交互
+document.addEventListener('DOMContentLoaded', function(){
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click', function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __pdf_merge_last=0,__pdf_merge_skip=false;
+function __pdf_mergeSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __pdf_mergeResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __pdf_mergeScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __pdf_mergeTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __pdf_mergeRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__pdf_mergeTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#pdf_mergeTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#pdf_mergeDiff');
+        TBKit.history.mount('#pdf_mergeHist',function(rec){
+            __pdf_merge_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                onFilePicked();
+            }catch(e2){}
+            __pdf_merge_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__pdf_mergeTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#pdf_mergeChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __pdf_mergeExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__pdf_merge_skip) return;
+    var snap=__pdf_mergeSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__pdf_mergeResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__pdf_merge_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __pdf_merge_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__pdf_mergeScore(res);
+    TBKit.history.record(rec);
+    __pdf_mergeRender(keys,rk,en);
+}
+function __pdfMergeCsvCell(value){
+    var str = String(value == null ? '' : value);
+    if(/^[=+\-@]/.test(str)) str = "'" + str;
+    if(/[",\n\r]/.test(str)) str = '"' + str.replace(/"/g, '""') + '"';
+    return str;
+}
+function __pdf_mergeExport(){
+    if(!lastMergeSnapshot || !lastMergeSnapshot.files || !lastMergeSnapshot.files.length){
+        ToolBox.showToast(__pdfMsg('请先完成一次合并再导出明细','Complete a merge before exporting details.'), 'warning');
+        return;
+    }
+    var en = typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn();
+    var head = en ? ['No.','File name','Pages','Status','Failure reason','Merged pages in this run']
+                  : ['序号','文件名','页数','状态','失败原因','本次合并总页数'];
+    var rows = [head];
+    lastMergeSnapshot.files.forEach(function(f){
+        var status = f.status === 'error'
+            ? (en ? 'Failed' : '失败')
+            : (en ? 'Success' : '成功');
+        var reason = '';
+        if(f.error === 'encrypted') reason = en ? 'Encrypted / password protected' : '加密或需要密码';
+        else if(f.error === 'unreadable') reason = en ? 'Unreadable or damaged' : '无法解析或文件损坏';
+        else if(f.error) reason = f.error;
+        rows.push([f.index, f.name, f.pages == null ? '' : f.pages, status, reason, lastMergeSnapshot.totalPages]);
+    });
+    var csv = rows.map(function(row){ return row.map(__pdfMergeCsvCell).join(','); }).join('\r\n');
+    try{
+        ToolBox.downloadText('pdf-merge-details.csv', '\ufeff' + csv, 'text/csv;charset=utf-8');
+        ToolBox.showToast(__pdfMsg('已导出合并明细 CSV','Merge details CSV exported.'), 'success');
+    }catch(err){
+        ToolBox.showToast(__pdfMsg('导出失败：' + err.message, 'Export failed: ' + err.message), 'error');
+    }
+}
+function __pdf_mergePresets(){
+    if (typeof TBKit === 'undefined') return;
+}
+var __pdf_merge_f0=(typeof onFilePicked==='function')?onFilePicked:null;
+if(__pdf_merge_f0){
+    onFilePicked=function(){ var __r=__pdf_merge_f0.apply(null,arguments); try{ __pdf_mergeExtras(); }catch(e){} return __r; };
+}
+function __pdf_mergeBoot(){ try{ __pdf_mergePresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __pdf_mergeBoot();
+else document.addEventListener('DOMContentLoaded', __pdf_mergeBoot);
+</script>
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "pdf_mergeChart"], "tbl": ["pdf_mergeTable"], "his": ["pdf_mergeHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

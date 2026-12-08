@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=engineer,industry=transport,icon=🧊,bg=#eceff1">
+<meta name="description" content="由车道宽度、路肩、设计速度、重型车比例与单向车道数估算饱和流率与通行能力；先用 PHF 把小时交通量折算为高峰流率，再计算 V/C 与服务水平">
+<title>车道容量（饱和流率）估算 - C 与服务水平</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/transport/estimate-capacity.html">
+<meta property="og:title" content="车道容量（饱和流率）估算 - C 与服务水平">
+<meta property="og:description" content="由车道宽度、路肩、设计速度、重型车比例与单向车道数估算饱和流率与通行能力；先用 PHF 把小时交通量折算为高峰流率，再计算 V/C 与服务水平">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/transport/estimate-capacity.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="车道容量（饱和流率）估算 - C 与服务水平">
+    <meta name="twitter:description" content="由车道宽度、路肩、设计速度、重型车比例与单向车道数估算饱和流率与通行能力；先用 PHF 把小时交通量折算为高峰流率，再计算 V/C 与服务水平">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"车道容量（饱和流率）估算","url":"https://chenguangwu.github.io/tools/transport/estimate-capacity.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"由车道宽度、路肩、设计速度、重型车比例与单向车道数估算饱和流率与通行能力；先用 PHF 把小时交通量折算为高峰流率，再计算 V/C 与服务水平","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"交通运输","item":"https://chenguangwu.github.io/tools/transport/index.html"},{"@type":"ListItem","position":3,"name":"车道容量（饱和流率）估算","item":"https://chenguangwu.github.io/tools/transport/estimate-capacity.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Estimate Capacity">
+<meta name="desc-en" content="Estimate saturation flow and capacity from lane width, shoulder, design speed, heavy-vehicle share and lane count; convert hourly volume by PHF before computing">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/transport/estimate-capacity.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/transport/estimate-capacity.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/transport/estimate-capacity.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/transport/estimate-capacity.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "为什么要乘 0.85 得通行能力？", "acceptedAnswer": {"@type": "Answer", "text": "饱和流率是理想条件下的最大流率，实际道路难以长期维持；工程上通常取饱和流率的 0.85 左右作为可靠运行上限（对应 LOS D/E 边界附近）。"}}, {"@type": "Question", "name": "V/C 超过 1 意味着什么？", "acceptedAnswer": {"@type": "Answer", "text": "需求超过通行能力，出现持续排队与走走停停（LOS F）；此时延误急剧上升，需通过扩容车道、优化信号配时或交通需求管理来缓解。"}}]}
+</script>
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">车道容量（饱和流率）估算</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 车道容量估算</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🚚 交通运输</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">车道容量（饱和流率）估算</span>
+</nav>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#B23A08;--tool-accent-dark:#E55A25;">
+    <h2 data-zh="🛣️ 车道容量（饱和流率）估算">Estimate Capacity</h2>
+    <div class="formula-box">
+      <div class="formula-title">📐 计算公式</div>
+      <div class="formula-eq">车道饱和流率 S = 1900 × f_w × f_sw × f_HV（pc/h/ln）；f_w 按 lw≥3.6 取 1.0、3.0 ≤lw &lt;3.6 取 0.85+(lw−3.0)×0.25、lw &lt;3.0 取 0.85−(3.0−lw)×0.10（在 3.0 m 处连续）；f_sw 按 sw &lt;1.8 取 1−(1.8−sw)×0.06（下限 0.85）、否则 1.0；f_HV = 1 ÷ (1 + p×(2.0−1))（E_T=2.0，p 为重型车比例小数）。设计速度 &lt;100 km/h 时 S 再乘 0.95+(sp−100)×0.001；C单车道 = round(S×0.85)，C合计 = C单车道 × 单向车道数；高峰15分钟等效流率 = V ÷ PHF；V/C = (V ÷ PHF) ÷ C合计（PHF 不乘到容量上）。校验：车道宽 2.5–4.5 m、路肩 0–4 m、速度 40–140 km/h、重车 0–60%、交通量 ≥0 veh/h、PHF 0.5–1.0、单向车道数 1–8 整数；任一项缺失或越界即清空结果。分级：V/C ≤0.35 为 A、≤0.55 B、≤0.77 C、≤0.90 D、≤1.00 E、其余 F。</div>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于 HCM 公式，由车道宽度、路肩、设计速度与重型车比例估算饱和流率、通行能力与服务水平。">Estimate Capacity</p>
+
+    <div class="input-row">
+      <div>
+        <label for="laneW">车道宽度 (m)</label>
+        <input type="number" id="laneW" value="3.75" min="2.5" max="4.5" step="0.05" oninput="calc()" aria-label="车道宽度" placeholder="如 3.75（2.5–4.5）">
+      </div>
+      <div>
+        <label for="shoulder">路肩宽度 (m)</label>
+        <input type="number" id="shoulder" value="3.0" min="0" max="4" step="0.25" oninput="calc()" aria-label="路肩宽度" placeholder="如 3.0（0–4）">
+      </div>
+      <div>
+        <label for="speed">设计速度 (km/h)</label>
+        <input type="number" id="speed" value="120" min="40" max="140" step="10" oninput="calc()" aria-label="设计速度" placeholder="如 120（40–140）">
+      </div>
+      <div>
+        <label for="heavy">重型车比例 (%)</label>
+        <input type="number" id="heavy" value="10" min="0" max="60" step="1" oninput="calc()" aria-label="重型车比例" placeholder="如 10（0–60）">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="lanes">单向车道数（同向，1–8）</label>
+        <input type="number" id="lanes" value="1" min="1" max="8" step="1" oninput="calc()" aria-label="单向车道数" placeholder="如 1">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="volume">当前小时交通量 V (veh/h，合计)</label>
+        <input type="number" id="volume" value="1800" min="0" step="50" oninput="calc()" aria-label="当前交通量" placeholder="如 1800">
+      </div>
+      <div>
+        <label for="phf">高峰小时系数 PHF</label>
+        <input type="number" id="phf" value="0.92" min="0.5" max="1" step="0.01" oninput="calc()" aria-label="高峰小时系数" placeholder="如 0.92（0.5–1）">
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div id="estimate_capacityPresets"></div>
+      <button class="btn primary" type="button" onclick="calc()">🧮 计算容量</button>
+      <button class="btn" type="button" onclick="__estimate_capacityExport()">导出明细 CSV</button>
+      <button class="btn" type="button" onclick="copyRes()">📋 复制结果</button>
+      <button class="btn" type="button" onclick="resetAll()">🗑️ 重置</button>
+    </div>
+
+    <div class="result-box" id="res"></div>
+    <div id="estimate_capacityTable"></div>
+    <div id="estimate_capacityDiff"></div>
+    <div id="estimate_capacityChart"></div>
+    <div id="estimate_capacityHist"></div>
+    <div class="tip-box tip-info">💡 HCM 简化：S = 1900 × f_w × f_sw × f_HV（pc/h/ln）；单车道容量 C ≈ S × 0.85（veh/h/ln），合计容量 = 单车道容量 × 车道数；f_HV = 1/[1+P(E_T−1)]，E_T≈2.0。</div>
+  </div>
+
+  <div class="card">
+    <h3>🚦 服务水平（LOS）说明</h3>
+    <table>
+      <thead><tr><th scope="col">等级</th><th scope="col">V/C 比</th><th scope="col">状态描述</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>≤0.35</td><td>自由流，畅通</td></tr>
+        <tr><td>B</td><td>0.35-0.55</td><td>较好，略有延误</td></tr>
+        <tr><td>C</td><td>0.55-0.77</td><td>稳定流，可接受</td></tr>
+        <tr><td>D</td><td>0.77-0.90</td><td>接近不稳定，可接受延误</td></tr>
+        <tr><td>E</td><td>0.90-1.00</td><td>不稳定流，通行能力上限</td></tr>
+        <tr><td>F</td><td>&gt;1.00</td><td>强制流，拥堵</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="饱和流率">Saturation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="S = 1900 × f_w × f_sw × f_HV">S = 1900 × f_w × f_sw × f_HV</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Saturation flow</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="车道宽修正">Lane width</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="f_w 按车道宽修正（≥3.6 取 1.0）">f_w by lane width (≥3.6 → 1.0)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Capacity adj</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="通行能力">Capacity</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="通行能力 = S × 绿信比">Capacity = S × green ratio</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Highway capacity</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="convert-fuel-oil.html" class="related-tool-card">
+      <span class="rt-icon">⚡</span>
+      <span class="rt-info"><span class="rt-name">燃油效率单位转换（MPG ↔ L/100km）</span><span class="rt-desc">燃油效率单位在线转换器，支持 MPG（英里每加仑）与 L/100km（升每百公里）互转，以及 UK/…</span></span>
+    </a>
+    <a href="estimate-speed-time.html" class="related-tool-card">
+      <span class="rt-icon">🔮</span>
+      <span class="rt-info"><span class="rt-name">行驶时间估算</span><span class="rt-desc">输入距离、平均速度、出发日期与中途休息，计算纯驾驶、休息、总耗时及跨日到达日期时间</span></span>
+    </a>
+    <a href="convert-volume-weight.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">货物体积重量换算（实际重 vs 体积重）</span><span class="rt-desc">按实重与体积重取较大值给出未进位参考重量，可按自定义进位单位与件数估算；实际计费以承运商规则为准</span></span>
+    </a>
+    <a href="cycle-signal.html" class="related-tool-card">
+      <span class="rt-icon">📡</span>
+      <span class="rt-info"><span class="rt-name">交叉口（信号周期）配时方案</span><span class="rt-desc">基于 Webster 法计算信号周期与绿信比分配，并按各相位实际饱和度给出可行性提示；</span></span>
+    </a>
+    <a href="calculator-calc-speed.html" class="related-tool-card">
+      <span class="rt-icon">📏</span>
+      <span class="rt-info"><span class="rt-name">刹车距离计算器</span><span class="rt-desc">刹车距离在线计算器，输入车速、反应时间与路面摩擦系数，估算反应距离与制动距离之和的总停车距离，辅助安…</span></span>
+    </a>
+    <a href="noise.html" class="related-tool-card">
+      <span class="rt-icon">🔊</span>
+      <span class="rt-info"><span class="rt-name">交通噪声（Leq）预测</span><span class="rt-desc">按交通量、车速、重车比例、距离、地面类型、声环境功能区与昼夜时段估算交通噪声 Leq，并与参考限值对…</span></span>
+    </a>
+  </div>
+</div>
+<script>
+function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
+function losGrade(l){
+  return {A:'grade-excellent',B:'grade-excellent',C:'grade-good',D:'grade-pass',E:'grade-fail',F:'grade-fail'}[l]||'grade-pass';
+}
+function losLabel(vc){
+  if(vc<=0.35)return 'A';
+  if(vc<=0.55)return 'B';
+  if(vc<=0.77)return 'C';
+  if(vc<=0.90)return 'D';
+  if(vc<=1.00)return 'E';
+  return 'F';
+}
+function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  function raw(id){return String((document.getElementById(id)||{}).value==null?'':document.getElementById(id).value).trim();}
+  function bad(id){var r=raw(id);return r===''?NaN:Number(r);}
+  var lw=bad('laneW'),sw=bad('shoulder'),sp=bad('speed'),hv=bad('heavy'),vol=bad('volume'),phf=bad('phf'),lanes=bad('lanes');
+  var problems=[];
+  if(raw('laneW')==='')problems.push('车道宽度未填写');else if(!isFinite(lw)||lw<2.5||lw>4.5)problems.push('车道宽度须在 2.5–4.5 m');
+  if(raw('shoulder')==='')problems.push('路肩宽度未填写（可为 0）');else if(!isFinite(sw)||sw<0||sw>4)problems.push('路肩宽度须在 0–4 m');
+  if(raw('speed')==='')problems.push('设计速度未填写');else if(!isFinite(sp)||sp<40||sp>140)problems.push('设计速度须在 40–140 km/h');
+  if(raw('heavy')==='')problems.push('重型车比例未填写（可为 0）');else if(!isFinite(hv)||hv<0||hv>60)problems.push('重型车比例须在 0–60%');
+  if(raw('phf')==='')problems.push('PHF 未填写');else if(!isFinite(phf)||phf<0.5||phf>1)problems.push('PHF 须在 0.5–1.0');
+  if(raw('volume')==='')problems.push('当前小时交通量未填写（可为 0）');else if(!isFinite(vol)||vol<0)problems.push('当前小时交通量须 ≥0 veh/h');
+  if(raw('lanes')==='')problems.push('单向车道数未填写');else if(!Number.isInteger(lanes)||lanes<1||lanes>8)problems.push('单向车道数须为 1–8 的整数');
+  if(problems.length){document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+problems.join('；')+'。参数未通过校验，不输出容量或服务水平。</p>';return;}
+  var fw;
+  if(lw>=3.6)fw=1.0;
+  else if(lw>=3.0)fw=0.85+(lw-3.0)*0.25;
+  else fw=0.85-(3.0-lw)*0.10;
+  var fsw=1.0;
+  if(sw<1.8)fsw=1.0-(1.8-sw)*0.06;
+  if(fsw<0.85)fsw=0.85;
+  var p=hv/100,fHV=1/(1+p*(2.0-1));
+  var S=1900*fw*fsw*fHV;
+  if(sp<100)S=S*(0.95+(sp-100)*0.001);
+  S=Math.round(S);
+  var Cper=Math.round(S*0.85);
+  var Ctotal=Cper*lanes;
+  var peakFlow=vol/phf;
+  var vc=peakFlow/Ctotal;
+  var los=losLabel(vc),g=losGrade(los);
+  const __g2='<div class="data-grid">'+
+      '<div class="data-card"><div class="num">'+S.toLocaleString('zh-CN')+'</div><div class="label">饱和流率 (pc/h/ln)</div></div>'+
+      '<div class="data-card"><div class="num">'+Cper.toLocaleString('zh-CN')+'</div><div class="label">单车道容量 (veh/h/ln)</div></div>'+
+      '<div class="data-card"><div class="num">'+Ctotal.toLocaleString('zh-CN')+'</div><div class="label">'+lanes+' 车道合计容量 (veh/h)</div></div>'+
+      '<div class="data-card"><div class="num">'+vc.toFixed(2)+'</div><div class="label">V/C 饱和度</div></div>'+
+    '</div>'+
+    '<p style="margin-top:10px;">服务水平 LOS：<span class="grade-tag '+g+'">'+los+' - '+losDesc(los)+'</span></p>'+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">小时交通量 V='+vol.toLocaleString('zh-CN')+' veh/h；PHF='+phf.toFixed(2)+' → 高峰 15 分钟等效流率 V/PHF='+Math.round(peakFlow).toLocaleString('zh-CN')+' veh/h；容量 C='+Ctotal.toLocaleString('zh-CN')+' veh/h；V/C='+Math.round(peakFlow).toLocaleString('zh-CN')+' ÷ '+Ctotal.toLocaleString('zh-CN')+'='+vc.toFixed(2)+'。PHF 不乘到容量上，而是把小时交通量折算为高峰流率后再与容量比较。</p>'+
+    '<p style="font-size:12px;color:var(--text-muted);margin-top:4px;">修正系数：f_w='+fw.toFixed(3)+'，f_sw='+fsw.toFixed(3)+'，f_HV='+fHV.toFixed(3)+'；C 单车道按 S×0.85 折算，再乘单向车道数。模型为 HCM 简化估算，不代替实测与专业分析。</p>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+}
+
+function losDesc(l){
+  return {A:'自由流，畅通',B:'较好，略有延误',C:'稳定流，可接受',D:'接近不稳定',E:'不稳定流，达容量上限',F:'强制流，拥堵'}[l];
+}
+function copyRes(){
+  var t=document.getElementById('res').innerText;
+  if(!t.trim()){ToolBox.showToast(i18nText() ,'warning');return;}
+  ToolBox.copyText(t, i18nText());
+}
+function resetAll(){
+  document.getElementById('laneW').value=3.75;
+  document.getElementById('shoulder').value=3.0;
+  document.getElementById('speed').value=120;
+  document.getElementById('heavy').value=10;
+  document.getElementById('volume').value=1800;
+  document.getElementById('phf').value=0.92;
+  document.getElementById('lanes').value=1;
+  calc();
+  ToolBox.showToast(i18nText() ,'info');
+}
+calc();
+document.addEventListener('DOMContentLoaded',function(){calc();});
+
+var __estimate_capacity_last=0,__estimate_capacity_skip=false;
+function __estimate_capacitySnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __estimate_capacityResText(){
+    var r=document.getElementById('res');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __estimate_capacityScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __estimate_capacityTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __estimate_capacityRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__estimate_capacityTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#estimate_capacityTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#estimate_capacityDiff');
+        TBKit.history.mount('#estimate_capacityHist',function(rec){
+            __estimate_capacity_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __estimate_capacity_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__estimate_capacityTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#estimate_capacityChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __estimate_capacityExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__estimate_capacity_skip) return;
+    var snap=__estimate_capacitySnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__estimate_capacityResText();
+    if(!res) return;
+    var score=__estimate_capacityScore(res);
+    if(score===0) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__estimate_capacity_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __estimate_capacity_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=score;
+    TBKit.history.record(rec);
+    __estimate_capacityRender(keys,rk,en);
+}
+function __estimate_capacityExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#estimate_capacityTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__estimate_capacitySnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __estimate_capacityRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#estimate_capacityTable','estimate-capacity.csv'); } catch(e){}
+}
+function __estimate_capacityPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#estimate_capacityPresets',[{label:'默认参数',labelEn:'Default',values:{'laneW':'3.75', 'shoulder':'3.0', 'speed':'120', 'heavy':'10', 'volume':'1800', 'phf':'0.92'}},
+  {"label":"高速基本路段 · 高峰","labelEn":"Basic Freeway Segment · Peak","values":{"laneW":"3.75","shoulder":"3.0","speed":"120","heavy":"10","volume":"2100","phf":"0.92"}},
+  {"label":"山区重载路段","labelEn":"Mountain Heavy-Vehicle Segment","values":{"laneW":"3.5","shoulder":"1.5","speed":"80","heavy":"30","volume":"1200","phf":"0.88"}},
+  {"label":"城市快速路","labelEn":"Urban Expressway","values":{"laneW":"3.5","shoulder":"0.5","speed":"80","heavy":"5","volume":"3200","phf":"0.95"}}],function(){ calc(); });
+}
+var __estimate_capacity_f0=(typeof calc==='function')?calc:null;
+if(__estimate_capacity_f0){
+    calc=function(){ var __r=__estimate_capacity_f0.apply(null,arguments); try{ __estimate_capacityExtras(); }catch(e){} return __r; };
+}
+function __estimate_capacityBoot(){ try{ __estimate_capacityPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __estimate_capacityBoot();
+else document.addEventListener('DOMContentLoaded', __estimate_capacityBoot);
+</script>
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：车道容量（饱和流率）估算</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>按车道宽、路肩宽、设计速度与重型车比例修正饱和流率，估算单车道<a class="term-link" href="/tools/road/traffic-capacity.html">通行能力</a>。</li>
+<li>用高峰小时系数把通行能力折算为服务流率，与实际流量比较得饱和度 V/C。</li>
+<li>按 V/C 判定服务水平 LOS（A~F），识别拥堵路段与扩容需求。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">修正与容量公式</div><div class="dd-ex-body">车道宽修正 f_w：≥3.6 m 取 1.0；3.0~3.6 m 取 1+(w−3.6)/2；&lt;3.0 m 取 0.85−(3.0−w)×0.10。路肩修正 f_sw：&lt;1.8 m 时取 1.0−(1.8−sw)×0.06，下限 0.85。重型车修正 f_HV = 1/(1+p)，p 为重型车比例（小车当量 E_T=2.0）。饱和流率 S = 1900 × f_w × f_sw × f_HV（pc/h/ln）；设计速度 &lt;100 km/h 时再乘 (0.95+(v−100)×0.001)。通行能力 C = S × 0.85；服务流率 = C × PHF；V/C = 实际流量 ÷ C。LOS：≤0.35 A、≤0.55 B、≤0.77 C、≤0.90 D、≤1.00 E、&gt;1.00 F。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">车道宽 3.5 m、路肩 1.0 m、设计速度 80 km/h、重型车 10%、PHF 0.9：f_w = 1+(3.5−3.6)/2 = 0.95；f_sw = 1.0−(1.8−1.0)×0.06 = 0.952；f_HV = 1/1.1 ≈ 0.909。S = 1900×0.95×0.952×0.909 ≈ 1563 pc/h/ln；速度修正 ×(0.95−0.02) = ×0.93 → 1454；C = 1454×0.85 ≈ 1236 veh/h；服务流率 = 1236×0.9 ≈ 1112 veh/h。若实际流量 1100 veh/h，V/C ≈ 0.89 → LOS D（接近不稳定流）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么要乘 0.85 得通行能力？</dt><dd>饱和流率是理想条件下的最大流率，实际道路难以长期维持；工程上通常取饱和流率的 0.85 左右作为可靠运行上限（对应 LOS D/E 边界附近）。</dd>
+<dt>V/C 超过 1 意味着什么？</dt><dd>需求超过通行能力，出现持续排队与走走停停（LOS F）；此时延误急剧上升，需通过扩容车道、优化信号配时或交通需求管理来缓解。</dd>
+</dl>
+</div>
+</section>
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["res", "estimate_capacityChart"], "tbl": ["estimate_capacityTable"], "pre": ["estimate_capacityPresets"], "his": ["estimate_capacityHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

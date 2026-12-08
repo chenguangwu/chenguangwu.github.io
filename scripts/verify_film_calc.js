@@ -1,0 +1,169 @@
+#!/usr/bin node
+"use strict";
+const { runCase } = require("./verify_it_calc.js");
+const CASES = [
+{
+  "slug": "film/aspect-ratio",
+  "inputs": {
+    "width": "1920",
+    "height": "1080",
+    "srcWidth": "1920",
+    "srcHeight": "1080",
+    "ratio": "2.35"
+  },
+  "expect": [ "2,741,040 px" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "film/editing-timecode",
+  "inputs": {
+    "tcInput": "01:23:45:12",
+    "totalFrames": "181251"
+  },
+  "expect": [
+    "7552.125"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "film/editing-timecode",
+  "inputs": { "fps": "24", "tcInput": "01:23:45:12", "fps2": "24", "totalFrames": "120612" },
+  "clicks": ["calcTc();calcFt();document.getElementById('__tbProbe').textContent='PRESET24 tc='+window.__tcSnap.frames+' ft='+window.__ftSnap.frames;"],
+  "expect": ["PRESET24 tc=120612 ft=120612"],
+  "ref": "卡片⑦：24fps 01:23:45:12 按名义帧率复算 120612 帧，时间码侧与帧数侧一致"
+},
+{
+  "slug": "film/editing-timecode",
+  "inputs": { "fps": "25", "tcInput": "00:12:30:15", "fps2": "25", "totalFrames": "18765" },
+  "clicks": ["calcTc();calcFt();document.getElementById('__tbProbe').textContent='PRESET25 tc='+window.__tcSnap.frames+' ft='+window.__ftSnap.frames;"],
+  "expect": ["PRESET25 tc=18765 ft=18765"],
+  "ref": "卡片⑦：25fps 00:12:30:15 复算 18765 帧，两侧一致"
+},
+{
+  "slug": "film/editing-timecode",
+  "inputs": { "fps2": "24", "totalFrames": "181251" },
+  "clicks": [
+    "calcFt();window.__ftBefore=window._ftCopyText?'Y':'N';",
+    "document.getElementById('tcInput').value='99:99:99:99';document.getElementById('fps').value='24';calcTc();",
+    "document.getElementById('__tbProbe').textContent='PERSIST ft='+window.__ftBefore+' ftAfter='+(window._ftCopyText?'Y':'N')+' tcAfter='+(window._tcCopyText?'Y':'N');"
+  ],
+  "expect": ["PERSIST ft=Y ftAfter=Y tcAfter=N"],
+  "ref": "卡片④：帧数侧先出有效结果，时间码侧输入非法只清本侧复制缓存，另一侧结果与复制状态保留"
+},
+{
+  "slug": "film/editing-timecode",
+  "inputs": { "fps": "24", "tcInput": "01:23:45:12", "fps2": "24", "totalFrames": "181251" },
+  "clicks": [
+    "window.__rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){window.__rows=r;}}};",
+    "calcTc();calcFt();__editing_timecodeExport();",
+    "document.getElementById('__tbProbe').textContent='EXPORT rows='+window.__rows.length+' dirs='+window.__rows.slice(1).map(function(r){return r[0];}).join('|');"
+  ],
+  "expect": ["EXPORT rows=3 dirs=时间码 → 帧数|帧数 → 时间码"],
+  "ref": "卡片③：导出取当前双向已校验快照，两行方向齐全，不读截断历史"
+},
+{
+  "slug": "film/render-time",
+  "inputs": {
+    "totalFrames": "6480",
+    "frameTime": "8",
+    "nodes": "4",
+    "fps": "24",
+    "hoursPerDay": "24",
+    "retryRate": "5"
+  },
+  "expect": [
+    "54432"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "film/render-time",
+  "inputs": { "totalFrames": "1", "frameTime": "60", "nodes": "8", "fps": "24", "hoursPerDay": "24", "retryRate": "0" },
+  "expect": ["每节点批次数： 1 批", "墙钟时长（并行工期）： 1.0 小时", "节点利用率： 12.5%"],
+  "ref": "卡片⑧：单帧任务 8 节点不被均分缩短，批次数=1，墙钟=1 小时，利用率 1/8"
+},
+{
+  "slug": "film/render-time",
+  "inputs": { "totalFrames": "9", "frameTime": "4", "nodes": "8", "fps": "24", "hoursPerDay": "24", "retryRate": "0" },
+  "expect": ["每节点批次数： 2 批"],
+  "ref": "卡片⑧：9 帧 8 节点，批次数向上取整=2"
+},
+{
+  "slug": "film/aspect-ratio",
+  "inputs": { "srcWidth": "1920", "srcHeight": "1080", "targetRatio": "2.35" },
+  "clicks": [
+    "calcCrop();document.getElementById('srcWidth').value='1000';calcCrop();",
+    "document.getElementById('__tbProbe').textContent='CROP='+window._aspectCropCopyText;"
+  ],
+  "expect": ["CROP=裁剪换算: 1000 x 1080 → 2.35:1", "1000 × 426"],
+  "ref": "卡片⑤：改宽后复制串读取本轮结构化快照，方案B 输出 1000 × 426，不带旧 1920 结果"
+},
+{
+  "slug": "film/vfx-shot",
+  "inputs": { "shotCount": "1", "shotDuration": "0", "hoursPerShot": "240", "teamSize": "1", "dailyRate": "1000", "complexity": "1" },
+  "expect": ["中型项目（3 个月内）", "1.4 个月"],
+  "ref": "卡片⑥：30 工作日按 22 工作日/月口径落在 3 个月内（中型），月份估算 1.4 与等级同源；旧阈值会误判 1 个月内小型"
+},
+{
+  "slug": "film/vfx-shot",
+  "inputs": {
+    "shotCount": "180",
+    "shotDuration": "5",
+    "hoursPerShot": "40",
+    "teamSize": "8",
+    "dailyRate": "1500"
+  },
+  "expect": ["60.0 h 总人时： 10800 h", "168.8 工作日", "¥2,025,000"],
+  "ref": "auto-restore"
+},
+{
+  "slug": "film/aspect-ratio",
+  "inputs": {
+    "width": "0"
+  },
+  "expect": [
+    "请填写大于 0 的整数宽度"
+  ],
+  "ref": "宽度为空时不得渲染 0 × 0 / 0.00 MP（ASPCLR）"
+},
+{
+  "slug": "film/color-grading",
+  "clicks": [
+    "var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/film/color-grading.html','utf8');var optCount=h.split('<option value=\"').length-1;var vals=['','1D','3D','技术','创意','监视器'];var has=vals.every(function(v){return h.indexOf('<option value=\"'+v+'\">')>=0;});var stale=h.indexOf('柯达')>=0||h.indexOf('富士')>=0||h.indexOf('胶片模拟）')>=0;p.textContent='LUTFILT '+(optCount===6&&has&&!stale?'OK':'BAD count='+optCount+' stale='+stale);"
+  ],
+  "expect": ["LUTFILT OK"],
+  "ref": "卡片⑨：筛选下拉真实选项为 全部/1D/3D/技术/创意/监视器，说明不得宣称未实现的品牌胶片模拟或色彩空间筛选"
+},
+{
+  "slug": "film/color-grading",
+  "clicks": [
+    "var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}var dict=JSON.parse(globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/film/color-grading.json','utf8'));var map=dict.map;var cjk=/[\\u4e00-\\u9fff]/;var all=[].concat(lutData,csData,paramData);var hdrs=['LUT名称','维度','类型','转换方向','用途','色彩空间','位深','Gamma/EOTF','色域','参数','范围','默认值','说明'];var miss=[];all.forEach(function(r){r.forEach(function(c){if(cjk.test(c)&&!map[String(c).trim()])miss.push(c);});});hdrs.forEach(function(h){if(cjk.test(h)&&!map[h])miss.push('H:'+h);});p.textContent='LUTDICT '+(miss.length===0?'OK':'BAD '+miss.join('|'));"
+  ],
+  "expect": ["LUTDICT OK"],
+  "ref": "卡片⑩：三张动态表的表头与行内中文必须在第三层字典有英文译文，防止英文态残留汉字"
+}
+];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
+  for (const c of cases) {
+    try {
+      const r = await runCase(c);
+      if (r.ok) { pass++; }
+      else {
+        fails.push(c.slug);
+        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
+        if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
+      }
+    } catch (e) {
+      fails.push(c.slug);
+      console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
+    }
+  }
+
+  console.log("==== film calc " + pass + "/" + cases.length + " ====");
+  if (fails.length) process.exit(1);
+}
+if (require.main === module) main();

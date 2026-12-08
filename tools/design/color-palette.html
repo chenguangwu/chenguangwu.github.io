@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=design,industry=design,icon=🎨,bg=#fce4ec">
+<meta name="description" content="配色方案生成器是一款免费的在线设计创意工具，在色环上拖动圆点调整基础色相，自动生成包含互补、类似、三角等关系的配色方案，实时预览并导出色值，适合网页与品牌视觉的快速配色">
+<meta name="keywords" content="配色方案生成器,配色方案生成器在线,在线配色方案生成器,设计工具,设计创意,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/design/color-palette.html">
+<meta property="og:title" content="配色方案生成器 - 免费在线设计创意工具">
+<meta property="og:description" content="配色方案生成器是一款免费的在线设计创意工具，在色环上拖动圆点调整基础色相，自动生成包含互补、类似、三角等关系的配色方案，实时预览并导出色值，适合网页与品牌视觉的快速配色">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/design/color-palette.html">
+<meta name="twitter:card" content="summary">
+
+<title>配色方案生成器 - 免费在线设计创意工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.scheme-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+.scheme-tab{padding:8px 14px;border-radius:8px;border:1px solid var(--border);background:#fff;cursor:pointer;font-size:13px;font-weight:500;font:inherit;appearance:none;}
+.scheme-tab.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border:none;}
+.scheme-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.color-input-row{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap;}
+.color-input-row input[type="color"]{width:56px;height:42px;border:1px solid var(--border);border-radius:8px;background:#fff;cursor:pointer;padding:2px;}
+.color-input-row input[type="text"]{flex:1;min-width:160px;}
+.palette-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:12px;}
+.palette-item{display:block;width:100%;padding:0;border-radius:10px;overflow:hidden;border:1px solid var(--border);cursor:pointer;transition:transform 0.15s;background:var(--bg-card,#fff);font:inherit;text-align:left;appearance:none;}
+.palette-item:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(0,0,0,0.1);}
+.palette-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.palette-grid.is-stale{opacity:.55;filter:grayscale(.5);}
+.palette-item:disabled{cursor:not-allowed;}
+.palette-color{height:90px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;}
+.palette-info{padding:8px 10px;background:#fff;font-size:12px;}
+.palette-info .name{font-weight:600;color:var(--text);margin-bottom:2px;}
+.palette-info .hex{color:var(--text-muted);font-family:monospace;}
+.palette-info .rgb{color:var(--text-muted);font-family:monospace;font-size:11px;}
+.wheel-area{display:flex;gap:20px;flex-wrap:wrap;margin-top:12px;}
+.wheel-canvas{flex:1;min-width:280px;max-width:360px;}
+.wheel-info{flex:1;min-width:200px;}
+.wheel-info h4{font-size:14px;margin-bottom:8px;color:var(--text);}
+.wheel-info p{font-size:13px;color:var(--text-light);margin-bottom:6px;line-height:1.6;}
+.preset-section{margin-top:18px;}
+.preset-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center;}
+.preset-label{font-size:12px;color:var(--text-muted);width:90px;font-weight:600;}
+.preset-swatches{display:flex;gap:4px;flex:1;flex-wrap:wrap;}
+.preset-swatch{width:32px;height:24px;border-radius:4px;cursor:pointer;border:1px solid rgba(0,0,0,0.05);padding:0;appearance:none;}
+.preset-swatch:hover{transform:scale(1.1);}
+.preset-swatch:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#333;color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:3000;}
+.toast.show{opacity:1;}
+@media(max-width:600px){
+  .palette-grid{grid-template-columns:repeat(2,1fr);}
+  .preset-label{width:100%;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="配色方案生成器 - 免费在线设计创意工具">
+    <meta name="twitter:description" content="配色方案生成器是一款免费的在线设计创意工具，在色环上拖动圆点调整基础色相，自动生成包含互补、类似、三角等关系的配色方案，实时预览并导出色值，适合网页与品牌视觉的快速配色">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"配色方案生成器","url":"https://chenguangwu.github.io/tools/design/color-palette.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"配色方案生成器是一款免费的在线设计创意工具，在色环上拖动圆点调整基础色相，自动生成包含互补、类似、三角等关系的配色方案，实时预览并导出色值，适合网页与品牌视觉的快速配色","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"设计创意","item":"https://chenguangwu.github.io/tools/design/index.html"},{"@type":"ListItem","position":3,"name":"配色方案生成器","item":"https://chenguangwu.github.io/tools/design/color-palette.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Color Scheme Plan Generator">
+<meta name="desc-en" content="Drag a point on the colour wheel to set the base hue and get complementary, analogous and triadic schemes with live preview and values">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/design/color-palette.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/design/color-palette.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/design/color-palette.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/design/color-palette.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "能存自己的色板吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可临时编辑复制；持久化请保存到设计系统或导出。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "两种色对比度不够会提示吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "会按 WCAG 对比度自动为每块色卡文字选黑或白字色以保证可读，但不是任意两色的对比度等级检查；详细核验请用对比度检查器。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "会保存或上传我的内容吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">配色方案生成器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 配色方案生成器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎨 设计创意</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">配色方案生成器</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
+     <h2 data-zh="🎨 配色方案生成器">🎨 Color Scheme Generator</h2>
+    <div class="color-input-row">
+      <input type="color" id="baseColor" value="#4338CA" aria-label="基色选择器">
+      <input type="text" id="hexInput" value="#4338CA" placeholder="输入 HEX 颜色" aria-label="输入 HEX 颜色">
+      <button type="button" class="btn primary" onclick="randomBase()">🎲 随机</button>
+    </div>
+    <p id="inputStatus" style="font-size:12px;color:var(--text-muted);margin:-6px 0 12px;display:none;" aria-live="polite"></p>
+
+    <div class="scheme-tabs" id="schemeTabs" role="group" aria-label="配色方案">
+      <button type="button" class="scheme-tab active" data-scheme="complementary">互补色</button>
+      <button type="button" class="scheme-tab" data-scheme="analogous">类似色</button>
+      <button type="button" class="scheme-tab" data-scheme="triadic">三元色</button>
+      <button type="button" class="scheme-tab" data-scheme="tetradic">四元色</button>
+      <button type="button" class="scheme-tab" data-scheme="splitComplementary">分裂互补</button>
+      <button type="button" class="scheme-tab" data-scheme="monochromatic">单色</button>
+    </div>
+
+    <div class="palette-grid" id="paletteGrid"></div>
+  </div>
+
+  <div class="card">
+    <h2>🌈 HSL 色环可视化</h2>
+    <div class="wheel-area">
+      <canvas class="wheel-canvas" id="wheelCanvas" width="320" height="320"></canvas>
+      <div class="wheel-info">
+        <h4>当前配色方案</h4>
+        <p id="schemeDesc"></p>
+        <div style="margin:10px 0 6px;">
+          <label for="hueSlider" style="display:block;font-size:12px;color:var(--text-muted);margin-bottom:2px;">色相（键盘可调）</label>
+          <input type="range" id="hueSlider" min="0" max="359" step="1" value="235" style="width:100%;">
+        </div>    <div class="formula-box">
+      <div class="formula-title">📐 计算公式 / 原理</div>
+      <div class="formula-eq">互补 +180°；类似 ±30°；三角 +120° / +240°；分裂互补 +150° / +210°（HSV 色相环）</div>
+      <div class="formula-desc">基于 HSV 色相环的调和关系：在固定饱和度与明度下按色相角度偏移取色，得到互补、类似、三角等协调配色，实时预览并可导出色值，用于网页与品牌视觉的快速定调。</div>
+    </div>
+
+        <h4 style="margin-top:14px;">提示</h4>
+        <p>色环上的圆点代表当前配色方案中的颜色位置。点击色环可更改基础色色相。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Material Design 2014 风格预设</h2>
+    <div class="preset-section" id="presetSection"></div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：配色方案生成器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>挑选品牌色板。</li>
+<li>对照 Material/Tailwind 预设。</li>
+<li>给原型快速上色。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">浏览暖橙<a class="term-link" href="/tools/design/color-palette-generator.html">调色板</a></div><div class="dd-ex-body"><p><strong>输入：</strong>选暖橙预设。</p><p><strong>处理：</strong>列出明度梯度色。</p><p><strong>输出：</strong>色块与 HEX，可逐个复制。</p></div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>能存自己的色板吗？</dt><dd>可临时编辑复制；持久化请保存到设计系统或导出。结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
+<dt>两种色对比度不够会提示吗？</dt><dd>会按 WCAG 对比度自动为每块色卡文字选黑或白字色以保证可读，但不是任意两色的对比度等级检查；详细核验请用<a class="term-link" href="/tools/design/contrast-checker.html">对比度检查器</a>。</dd>
+<dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#7C3AED;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="配色关系">Harmony schemes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="互补 180 度、三角 120 度、四角 90 度、分裂互补 150 度">complementary 180, triadic 120, tetradic 90, split 150 degrees</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Itten colour theory">Itten colour theory</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="色彩空间">Colour space</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="sRGB 为 Web 默认色彩空间，白点 D65">sRGB is the Web default with a D65 white point</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="IEC 61966-2-1 (sRGB)">IEC 61966-2-1 (sRGB)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="可读性校验">Readability check</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="前景与背景对比度需满足 4.5:1 才可用于正文">foreground and background need 4.5:1 for body text</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="WCAG 2.2 (1.4.3)">WCAG 2.2 (1.4.3)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<div class="toast" id="toast">已复制</div>
+
+<script>
+let baseHex = '#4338CA';
+let currentScheme = 'complementary';
+
+const SCHEMES = {
+  complementary: {name:'互补色', desc:'色环上相距 180° 的两色，对比强烈。', angles:[0,180]},
+  analogous: {name:'类似色', desc:'色环上相邻 30° 内的颜色，和谐统一。', angles:[-30,0,30]},
+  triadic: {name:'三元色', desc:'色环上等距 120° 的三色，色彩平衡。', angles:[0,120,240]},
+  tetradic: {name:'四元色', desc:'色环上等距 90° 的四色，丰富对比。', angles:[0,90,180,270]},
+  splitComplementary: {name:'分裂互补', desc:'基础色与互补色两侧 30° 的两色。', angles:[0,150,210]},
+  monochromatic: {name:'单色', desc:'同一色相不同明度的变化。', angles:[0,0,0,0,0]}
+};
+
+function hexToRgb(hex){
+  hex = String(hex).replace('#','');
+  if(hex.length === 3) hex = hex.split('').map(c => c+c).join('');
+  // D-N33: 只校验长度不校验字符时 parseInt 得 NaN，NaN 数组为真值使调用处 if(rgb) 校验失效，产出 #NaNNaNNaN。
+  if(hex.length !== 6 || !/^[0-9a-fA-F]{6}$/.test(hex)) return null;
+  return [parseInt(hex.slice(0,2),16), parseInt(hex.slice(2,4),16), parseInt(hex.slice(4,6),16)];
+}
+
+function rgbToHex(r,g,b){
+  return '#' + [r,g,b].map(x => Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('');
+}
+
+function rgbToHsl(r,g,b){
+  r/=255;g/=255;b/=255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b);
+  let h,s,l=(max+min)/2;
+  if(max===min){h=s=0;}
+  else{
+    const d=max-min;
+    s = l>0.5 ? d/(2-max-min) : d/(max+min);
+    switch(max){
+      case r: h=(g-b)/d+(g<b?6:0); break;
+      case g: h=(b-r)/d+2; break;
+      case b: h=(r-g)/d+4; break;
+    }
+    h/=6;
+  }
+  return [Math.round(h*360), Math.round(s*100), Math.round(l*100)];
+}
+
+function hslToRgb(h,s,l){
+  h=h/360;s=s/100;l=l/100;
+  let r,g,b;
+  if(s===0){r=g=b=l;}
+  else{
+    const hue2rgb=(p,q,t)=>{
+      if(t<0)t+=1; if(t>1)t-=1;
+      if(t<1/6)return p+(q-p)*6*t;
+      if(t<1/2)return q;
+      if(t<2/3)return p+(q-p)*(2/3-t)*6;
+      return p;
+    };
+    const q=l<0.5?l*(1+s):l+s-l*s;
+    const p=2*l-q;
+    r=hue2rgb(p,q,h+1/3);
+    g=hue2rgb(p,q,h);
+    b=hue2rgb(p,q,h-1/3);
+  }
+  return [Math.round(r*255),Math.round(g*255),Math.round(b*255)];
+}
+
+function getLuminance(r,g,b){
+  const [rs,gs,bs] = [r,g,b].map(c=>{
+    c/=255;
+    return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);
+  });
+  return 0.2126*rs+0.7152*gs+0.0722*bs;
+}
+
+// 黑白字选择按 WCAG 对比度取较大者（与白 1.05/(L+0.05)、与黑 (L+0.05)/0.05），
+// 分界在 L≈0.179，不能用亮度 >0.5 的阈值。
+function pickTextColor(r,g,b){
+  const L = getLuminance(r,g,b);
+  const crWhite = 1.05 / (L + 0.05);
+  const crBlack = (L + 0.05) / 0.05;
+  const useBlack = crBlack >= crWhite;
+  return {
+    color: useBlack ? '#000' : '#fff',
+    crBlack: crBlack,
+    crWhite: crWhite
+  };
+}
+
+let paletteStale = false;
+function setInputStatus(msg, isError){
+  const el = document.getElementById('inputStatus');
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+  el.style.color = isError ? 'var(--danger)' : 'var(--text-muted)';
+}
+function markPaletteStale(msg){
+  paletteStale = true;
+  const grid = document.getElementById('paletteGrid');
+  grid.classList.add('is-stale');
+  grid.querySelectorAll('.palette-item').forEach(function(b){ b.disabled = true; b.setAttribute('aria-disabled','true'); });
+  setInputStatus(msg, true);
+}
+function syncHueSlider(){
+  const slider = document.getElementById('hueSlider');
+  const rgb = hexToRgb(baseHex);
+  if(!rgb || !slider) return;
+  const [h, s] = rgbToHsl(...rgb);
+  // 灰/白/黑为无彩色，色相无定义；保留滑杆当前值，避免把键盘刚调好的色相回写为 0。
+  if (s === 0) return;
+  slider.value = String(Math.round(h) % 360);
+}
+function generatePalette(scheme){
+  const rgb = hexToRgb(baseHex);
+  if(!rgb) return [];
+  const [h,s,l] = rgbToHsl(...rgb);
+  const cfg = SCHEMES[scheme];
+  if(scheme === 'monochromatic'){
+    const levels = [];
+    const baseL = l;
+    for(let i=3;i>=1;i--) levels.push(baseL * i / 4);
+    levels.push(baseL);
+    for(let i=1;i<=3;i++) levels.push(baseL + (100 - baseL) * i / 4);
+    const seen = {};
+    const uniq = levels.filter(function(v){
+      const key = Math.round(v * 10);
+      if(seen[key]) return false;
+      seen[key] = true;
+      return true;
+    }).sort(function(a,b){return a-b;});
+    const baseKey = Math.round(baseL * 10);
+    const darkLevels = uniq.filter(function(v){return v < baseL;});
+    const lightLevels = uniq.filter(function(v){return v > baseL;});
+    return uniq.map(function(ml){
+      const isBase = Math.round(ml * 10) === baseKey;
+      const nr = isBase ? rgb : hslToRgb(h, s, ml);
+      let name;
+      if(isBase) name = '主色';
+      else if(ml < baseL) name = ['极暗','暗色','次暗'][Math.min(darkLevels.indexOf(ml),2)];
+      else name = ['次亮','亮色','极亮'][Math.min(lightLevels.indexOf(ml),2)];
+      return {
+        name: name,
+        hex: rgbToHex(...nr),
+        rgb: nr,
+        hsl: [h,s,ml]
+      };
+    });
+  }
+  return cfg.angles.map((a,i) => {
+    let nh = (h + a + 360) % 360;
+    const nr = hslToRgb(nh, s, l);
+    return {
+      name: i===0 ? '主色' : `配色${i}`,
+      hex: rgbToHex(...nr),
+      rgb: nr,
+      hsl: [nh,s,l]
+    };
+  });
+}
+
+function renderPalette(){
+  const palette = generatePalette(currentScheme);
+  paletteStale = false;
+  document.getElementById('paletteGrid').classList.remove('is-stale');
+  const statusEl = document.getElementById('inputStatus');
+  statusEl.textContent = ''; statusEl.style.display = 'none';
+  document.getElementById('paletteGrid').innerHTML = palette.map(c => {
+    const pick = pickTextColor(...c.rgb);
+    const textColor = pick.color;
+    const okBlack = pick.crBlack >= 4.5;
+    const okWhite = pick.crWhite >= 4.5;
+    return `
+      <button type="button" class="palette-item" onclick="copyValue('${c.hex.toUpperCase()}')" aria-label="复制颜色 ${c.hex.toUpperCase()}">
+        <div class="palette-color" style="background:${c.hex};color:${textColor};">
+          ${c.name}
+        </div>
+        <div class="palette-info">
+          <div class="name">${c.name}</div>
+          <div class="hex">${c.hex.toUpperCase()}</div>
+          <div class="rgb">rgb(${c.rgb.join(', ')})</div>
+          <div class="rgb">hsl(${c.hsl[0]}, ${c.hsl[1]}%, ${c.hsl[2]}%)</div>
+          <div class="rgb"><span style="color:${okBlack ? 'inherit' : 'var(--danger)'}">黑字 ${pick.crBlack.toFixed(2)}:1 ${okBlack ? '✔' : '✘'}</span> · <span style="color:${okWhite ? 'inherit' : 'var(--danger)'}">白字 ${pick.crWhite.toFixed(2)}:1 ${okWhite ? '✔' : '✘'}</span></div>
+        </div>
+    </button>
+    `;
+  }).join('');
+  document.getElementById('schemeDesc').textContent = `${SCHEMES[currentScheme].name}：${SCHEMES[currentScheme].desc}`;
+  drawWheel(palette);
+  syncHueSlider();
+}
+
+function drawWheel(palette){
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const radius = Math.max(10, Math.min(cx, cy) - 20);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  // 绘制色环
+  const imgData = ctx.createImageData(canvas.width, canvas.height);
+  for(let y=0;y<canvas.height;y++){
+    for(let x=0;x<canvas.width;x++){
+      const dx = x - cx, dy = y - cy;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if(dist <= radius && dist >= radius - 30){
+        let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+        angle = (angle + 360) % 360;
+        const [r,g,b] = hslToRgb(angle, 80, 55);
+        const idx = (y * canvas.width + x) * 4;
+        imgData.data[idx] = r;
+        imgData.data[idx+1] = g;
+        imgData.data[idx+2] = b;
+        imgData.data[idx+3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  // 中心圆
+  ctx.fillStyle = baseHex;
+  ctx.beginPath();
+  ctx.arc(cx, cy, Math.max(4, radius - 50), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 标记当前配色
+  palette.forEach((c, i) => {
+    const angle = c.hsl[0] * Math.PI / 180;
+    const r = radius - 15;
+    const x = cx + Math.cos(angle) * r;
+    const y = cy + Math.sin(angle) * r;
+    ctx.fillStyle = c.hex;
+    ctx.beginPath();
+    ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+}
+
+// 色环点击更改基础色
+document.getElementById('wheelCanvas').addEventListener('click', (e) => {
+  const canvas = e.target;
+  const rect = canvas.getBoundingClientRect();
+  const x = (e.clientX - rect.left) * canvas.width / rect.width;
+  const y = (e.clientY - rect.top) * canvas.height / rect.height;
+  const cx = canvas.width / 2, cy = canvas.height / 2;
+  const dx = x - cx, dy = y - cy;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  const radius = Math.max(10, Math.min(cx, cy) - 20);
+  if(dist <= radius && dist >= radius - 30){
+    let angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    angle = (angle + 360) % 360;
+    const rgb = hexToRgb(baseHex);
+    const [, s, l] = rgbToHsl(...rgb);
+    const newRgb = hslToRgb(angle, s, l);
+    baseHex = rgbToHex(...newRgb);
+    document.getElementById('baseColor').value = baseHex;
+    document.getElementById('hexInput').value = baseHex;
+    renderPalette();
+  }
+});
+
+// Tab 切换
+document.querySelectorAll('.scheme-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.scheme-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentScheme = tab.dataset.scheme;
+    // 输入无效/过期时不重建可复制色块：保留旧基色会被误当作当前输入的结果。
+    if (!hexToRgb(baseHex) || paletteStale) {
+      markPaletteStale('HEX 未完成或格式无效（需 #RRGGBB）；下方结果已标记为过期，修正后自动恢复。');
+      return;
+    }
+    renderPalette();
+  });
+});
+
+// 输入响应
+document.getElementById('baseColor').addEventListener('input', (e) => {
+  baseHex = e.target.value;
+  document.getElementById('hexInput').value = baseHex;
+  renderPalette();
+});
+
+document.getElementById('hueSlider').addEventListener('input', (e) => {
+  const angle = Number(e.target.value);
+  const rgb = hexToRgb(baseHex);
+  if(!rgb || !isFinite(angle)) return;
+  const [, s, l] = rgbToHsl(...rgb);
+  // 无彩色（饱和度 0）没有可沿用的饱和度：调色相时取默认 50%，避免转回仍是灰色。
+  // 纯黑/纯白同样无彩色，亮度 0/100 会吞掉色相，一并取 50% 亮度，键盘调色相才可见。
+  const effS = s === 0 ? 50 : s;
+  const effL = s === 0 && (l === 0 || l === 100) ? 50 : l;
+  baseHex = rgbToHex(...hslToRgb(angle, effS, effL));
+  document.getElementById('baseColor').value = baseHex;
+  document.getElementById('hexInput').value = baseHex;
+  renderPalette();
+});
+
+document.getElementById('hexInput').addEventListener('input', (e) => {
+  const raw = e.target.value.trim();
+  if(raw === ''){
+    markPaletteStale('请输入 HEX 颜色（如 #4338CA）；下方结果已标记为过期。');
+    return;
+  }
+  let v = raw.startsWith('#') ? raw : '#' + raw;
+  const rgb = hexToRgb(v);
+  if(!rgb){
+    markPaletteStale('HEX 未完成或格式无效（需 #RRGGBB）；下方结果已标记为过期，修正后自动恢复。');
+    return;
+  }
+  baseHex = v.toLowerCase();
+  document.getElementById('baseColor').value = baseHex;
+  renderPalette();
+});
+
+function randomBase(){
+  const h = Math.floor(Math.random() * 360);
+  const s = 50 + Math.floor(Math.random() * 50);
+  const l = 40 + Math.floor(Math.random() * 30);
+  const rgb = hslToRgb(h, s, l);
+  baseHex = rgbToHex(...rgb);
+  document.getElementById('baseColor').value = baseHex;
+  document.getElementById('hexInput').value = baseHex;
+  renderPalette();
+}
+
+function fallbackCopy(text){
+  try{
+    const ta=document.createElement('textarea'); ta.value=text; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.left='-9999px'; document.body.appendChild(ta);
+    ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta);
+    if(ok){ showToast('已复制：' + text); return; }
+  }catch(e){}
+  try{ window.prompt('自动复制失败，请手动复制以下色值：', text); }
+  catch(e){ showToast('复制失败，请手动选择色值复制'); }
+}
+function copyValue(text){
+  if(paletteStale){ showToast('当前结果已过期，请先修正 HEX 输入'); return; }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(() => showToast('已复制：' + text)).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => toast.classList.remove('show'), 1500);
+}
+
+// Material Design 风格预设
+const PRESETS = [
+  {name:'Material Blue', colors:['#e3f2fd','#bbdefb','#90caf9','#64b5f6','#42a5f5','#2196f3','#1e88e5','#1976d2','#1565c0','#0d47a1']},
+  {name:'Material Purple', colors:['#f3e5f5','#e1bee7','#ce93d8','#ba68c8','#ab47bc','#9c27b0','#8e24aa','#7b1fa2','#6a1b9a','#4a148c']},
+  {name:'Material Green', colors:['#e8f5e9','#c8e6c9','#a5d6a7','#81c784','#66bb6a','#4caf50','#43a047','#388e3c','#2e7d32','#1b5e20']},
+  {name:'Material Orange', colors:['#fff3e0','#ffe0b2','#ffcc80','#ffb74d','#ffa726','#ff9800','#fb8c00','#f57c00','#ef6c00','#e65100']},
+  {name:'Material Red', colors:['#ffebee','#ffcdd2','#ef9a9a','#e57373','#ef5350','#f44336','#e53935','#d32f2f','#c62828','#b71c1c']},
+  {name:'Material Teal', colors:['#e0f2f1','#b2dfdb','#80cbc4','#4db6ac','#26a69a','#009688','#00897b','#00796b','#00695c','#004d40']},
+  {name:'Material Indigo', colors:['#e8eaf6','#c5cae9','#9fa8da','#7986cb','#5c6bc0','#3f51b5','#3949ab','#303f9f','#283593','#1a237e']},
+  {name:'Material Pink', colors:['#fce4ec','#f8bbd0','#f48fb1','#f06292','#ec407a','#e91e63','#d81b60','#c2185b','#ad1457','#880e4f']},
+  {name:'Material Cyan', colors:['#e0f7fa','#b2ebf2','#80deea','#4dd0e1','#26c6da','#00bcd4','#00acc1','#0097a7','#00838f','#006064']},
+  {name:'Material Amber', colors:['#fff8e1','#ffecb3','#ffe082','#ffd54f','#ffca28','#ffc107','#ffb300','#ffa000','#ff8f00','#ff6f00']},
+];
+
+document.getElementById('presetSection').innerHTML = PRESETS.map(p => `
+  <div class="preset-row">
+    <div class="preset-label">${p.name}</div>
+    <div class="preset-swatches">
+      ${p.colors.map(c => `<button type="button" class="preset-swatch" style="background:${c};" title="${c}" onclick="usePreset('${c}')" aria-label="使用预设颜色 ${c}"></button>`).join('')}
+    </div>
+  </div>
+`).join('');
+
+function usePreset(hex){
+  baseHex = hex;
+  document.getElementById('baseColor').value = baseHex;
+  document.getElementById('hexInput').value = baseHex;
+  renderPalette();
+}
+
+renderPalette();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-10.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">CSS 关键帧动画批量生成（随机）</span><span class="rt-desc">8 种内置动效模板，批量出码。</span></span>
+    </a>
+    
+    <a href="web-audio-metronome.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">Web Audio 节拍器</span><span class="rt-desc">在线节拍器，使用 Web Audio API 提供精准节拍并支持多种拍号，适合练习乐器与节奏训练</span></span>
+    </a>
+    <a href="../it/qrcode.html" class="related-tool-card">
+      <span class="rt-icon">🔳</span>
+      <span class="rt-info"><span class="rt-name">二维码生成器</span><span class="rt-desc">将文本、网址、名片等信息即时编码为可扫描的 QR 码，支持自定义尺寸与容错等级，纯前端生成，适合分享…</span></span>
+    </a>
+    <a href="../biz/barcode-generator.html" class="related-tool-card">
+      <span class="rt-icon">🏷️</span>
+      <span class="rt-info"><span class="rt-name">条形码生成器</span><span class="rt-desc">支持Code128、EAN-13、UPC-A、Code39等多种码制，纯前端生成可下载</span></span>
+    </a>
+    <a href="generator-6.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">盒子阴影批量生成器</span><span class="rt-desc">按「生成数量」随机产出多组多层 box-shadow 声明（含 inset 与 rgba 透明度）…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「配色方案生成器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>配色方案生成器。设计创意工具，可视化操作，一键生成 CSS 代码。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>可视化操作，所见即所得</li>
+      <li>支持实时预览与调试</li>
+      <li>一键复制 CSS 代码</li>
+      <li>纯前端运行，无需安装</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>前端开发中的样式设计</li>
+      <li>UI 设计师配色与布局参考</li>
+      <li>快速生成 CSS 效果代码</li>
+      <li>设计灵感探索与原型制作</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+<script>
+(function(){try{
+  var NS="tools/design/color-palette.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script></body>
+</html>

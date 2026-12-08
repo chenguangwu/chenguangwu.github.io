@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=text,industry=it,icon=🧮,bg=#e3f2fd">
+<title>文本相似度计算器 - 莱文斯坦距离和汉明距离</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/text-similarity.html">
+<meta property="og:title" content="文本相似度计算器 - 莱文斯坦距离和汉明距离">
+<meta property="og:description" content="文本相似度计算器是一款免费的在线IT 开发工具，支持余弦相似度、Jaccard相似度、莱文斯坦距离和汉明距离，中英文均可使用。用编辑距离/余弦算两段文本相似度。">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/text-similarity.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="文本相似度计算器是一款免费的在线IT 开发工具，支持余弦相似度、Jaccard相似度、莱文斯坦距离和汉明距离，中英文均可使用。用编辑距离/余弦算两段文本相似度。">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.text-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px;}
+.text-pair .input-group label{margin-bottom:6px;}
+.text-pair .char-count{font-size:12px;color:var(--text-muted);text-align:right;margin-top:4px;}
+.sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0;}
+.sim-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:16px;transition:all 0.2s;}
+.sim-card:hover{border-color:var(--primary);transform:translateY(-1px);}
+.sim-card .sim-title{font-size:13px;font-weight:600;color:var(--heading);margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.sim-card .sim-value{font-size:28px;font-weight:700;color:var(--primary);margin-bottom:6px;}
+.sim-card .sim-pct{font-size:13px;color:var(--text-muted);margin-bottom:8px;}
+.sim-card .sim-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.sim-card .sim-bar-fill{height:100%;border-radius:4px;background:var(--gradient-primary);transition:width 0.5s ease;}
+.diff-section{margin-top:16px;}
+.diff-label{font-size:13px;font-weight:600;color:var(--heading);margin-bottom:8px;}
+.diff-box{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;font-size:14px;line-height:1.8;word-break:break-all;min-height:60px;white-space:pre-wrap;font-family:'SF Mono','Courier New','Fira Code',monospace;}
+.diff-box .diff-same{color:var(--text);}
+.diff-box .diff-del{background:rgba(239,68,68,0.15);color:#B91C1C;text-decoration:line-through;border-radius:3px;padding:1px 2px;}
+.diff-box .diff-ins{background:rgba(16,185,129,0.15);color:var(--success);border-radius:3px;padding:1px 2px;}
+.diff-box .diff-empty{color:var(--text-muted);font-style:italic;}
+.lev-steps{margin-top:12px;font-size:13px;color:var(--text-secondary);line-height:1.8;}
+.lev-steps .step{padding:4px 8px;margin:2px 0;background:var(--result-bg);border-radius:6px;display:inline-block;}
+.ngram-option{display:none;}
+.settings-row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;}
+.settings-row > *{flex:1;min-width:120px;}
+.settings-row .ngram-field{flex:0 0 100px;}
+@media(max-width:768px){
+  .text-pair{grid-template-columns:1fr;gap:10px;}
+  .sim-grid{grid-template-columns:1fr;gap:10px;}
+  .sim-card .sim-value{font-size:24px;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="文本相似度计算器 - 莱文斯坦距离和汉明距离">
+    <meta name="twitter:description" content="文本相似度计算器是一款免费的在线IT 开发工具，支持余弦相似度、Jaccard相似度、莱文斯坦距离和汉明距离，中英文均可使用。用编辑距离/余弦算两段文本相似度。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"文本相似度计算器","url":"https://chenguangwu.github.io/tools/it/text-similarity.html","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"文本相似度计算器是一款免费的在线IT 开发工具，支持余弦相似度、Jaccard相似度、莱文斯坦距离和汉明距离，中英文均可使用。用编辑距离/余弦算两段文本相似度。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"文本相似度计算器","item":"https://chenguangwu.github.io/tools/it/text-similarity.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Text Similarity">
+<meta name="desc-en" content="Measure how similar two texts are with character and word overlap scores">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/text-similarity.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/text-similarity.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/text-similarity.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/text-similarity.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "哪种算法好？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "短文本用 Levenshtein，长文本用分词+余弦。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "编辑距离和余弦相似度怎么选？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "编辑距离衡量「改成一样要多少步」，适合拼写纠错、短文本与近似匹配；余弦相似度衡量「词袋分布有多接近」，适合长文本与主题比较，但不关心词序，中文还需先分词。实际系统常两者结合：先按相似度粗筛，再用编辑距离精排。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">文本相似度计算器</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">&larr; ToolBox</a>
+  <span>/ 文本相似度计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">&#127769;</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">文本相似度计算器</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/text-similarity-guide.html">📖 查看「文本相似度计算器使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🧮 文本相似度计算器">🧮 Text Similarity</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="支持余弦相似度、Jaccard相似度、莱文斯坦距离和汉明距离，中英文均可使用。">Measure text similarity in your browser — compare two strings with distance metrics.</p>
+<!-- TOOLBOX-POLISH -->
+
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">文本差异比对（LCS 动态规划）<br>dp[i][j] = dp[i−1][j−1] + 1（a[i−1] = b[j−1]）<br>否则 dp[i][j] = max(dp[i−1][j], dp[i][j−1])<br>回溯：字符相同 → 双方标记 same；否则优先标记插入(ins)，其余标记删除(del)<br>LCS 长度 = dp[m][n]；相似度可由 LCS 长度 ÷ 文本长度导出</div>
+  <div class="formula-desc">提供多种文本相似度度量：<b>余弦相似度</b>（向量空间，TF 或字符 n-gram，∈[0,1]）；<b>Jaccard</b>（交集÷并集）；<b>Levenshtein 编辑距离</b>（最少插入/删除/替换次数，越小越像）；<b>汉明距离</b>（等长串对应位差异数）。</div>
+  <ul class="formula-list">
+    <li>中英文均可；短文本建议用字符级 n-gram 或编辑距离。</li>
+    <li>余弦=1 表示方向完全一致，编辑距离=0 表示完全相同。</li>
+    <li>纯前端计算，数据不上传。</li>
+  </ul>
+</div>
+
+
+
+    <!-- 分词方式设置 -->
+    <div class="settings-row">
+      <div>
+        <label for="tokenMode">分词方式</label>
+        <select id="tokenMode" onchange="onTokenModeChange()">
+          <option value="char">按字符（中文适用）</option>
+          <option value="word">按单词（英文适用）</option>
+          <option value="bigram">2-gram</option>
+          <option value="trigram">3-gram</option>
+        </select>
+      </div>
+      <div>
+        <label for="compareMode">比较模式</label>
+        <select id="compareMode">
+          <option value="full">完整文本比较</option>
+          <option value="char">逐字符比较（差异高亮）</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- 文本输入 -->
+    <div class="text-pair">
+      <div class="input-group">
+        <label for="textA">文本 A</label>
+        <textarea id="textA" placeholder="输入第一段文本..." oninput="autoCalc()"></textarea>
+        <div class="char-count"><span id="countA">0</span> 字符</div>
+      </div>
+      <div class="input-group">
+        <label for="textB">文本 B</label>
+        <textarea id="textB" placeholder="输入第二段文本..." oninput="autoCalc()"></textarea>
+        <div class="char-count"><span id="countB">0</span> 字符</div>
+      </div>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="toolbar">
+      <div id="text_similarityPresets"></div><button type="button" class="btn primary" onclick="calculate()">&#128640; 计算相似度</button><button class="btn" type="button" onclick="__text_similarityExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="swapText()">&#128260; 交换文本</button>
+      <button type="button" class="btn" onclick="clearAll()">&#128465; 清空</button>
+      <button type="button" class="btn" onclick="copyResult()">&#128203; 复制结果</button>
+    </div>
+
+    <!-- 综合评分 -->
+    <div id="overallBox" style="display:none;">
+      <div class="stat-grid" id="overallGrid"></div>
+    </div>
+
+    <!-- 相似度结果 -->
+    <div id="resultBox" style="display:none;">
+      <h3 style="margin-top:16px;">相似度分析结果</h3>
+
+      <div class="sim-grid">
+        <div class="sim-card">
+          <div class="sim-title">&#128308; 余弦相似度</div>
+          <div class="sim-value" id="cosineVal">-</div>
+          <div class="sim-pct" id="cosinePct">-</div>
+          <div class="sim-bar"><div class="sim-bar-fill" id="cosineBar" style="width:0%"></div></div>
+        </div>
+        <div class="sim-card">
+          <div class="sim-title">&#128994; Jaccard 相似度</div>
+          <div class="sim-value" id="jaccardVal">-</div>
+          <div class="sim-pct" id="jaccardPct">-</div>
+          <div class="sim-bar"><div class="sim-bar-fill" id="jaccardBar" style="width:0%"></div></div>
+        </div>
+        <div class="sim-card">
+          <div class="sim-title">&#129351; 莱文斯坦相似度</div>
+          <div class="sim-value" id="levVal">-</div>
+          <div class="sim-pct" id="levPct">-</div>
+          <div class="sim-bar"><div class="sim-bar-fill" id="levBar" style="width:0%"></div></div>
+        </div>
+        <div class="sim-card">
+          <div class="sim-title">&#128302; 汉明距离</div>
+          <div class="sim-value" id="hammingVal">-</div>
+          <div class="sim-pct" id="hammingPct">-</div>
+          <div class="sim-bar"><div class="sim-bar-fill" id="hammingBar" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- 莱文斯坦编辑详情 -->
+      <div id="levDetail" class="result-box" style="display:none;">
+        <p><strong>莱文斯坦距离详情</strong></p>
+        <p id="levDistInfo"></p>
+        <p id="levStepsInfo" class="lev-steps"></p>
+      </div> <div id="text_similarityTable"></div> <div id="text_similarityDiff"></div> <div id="text_similarityChart"></div> <div id="text_similarityHist"></div>
+
+      <!-- 汉明距离详情 -->
+      <div id="hammingDetail" class="result-box" style="display:none;">
+        <p><strong>汉明距离详情</strong></p>
+        <p id="hammingDistInfo"></p>
+      </div>
+
+      <!-- 差异高亮 -->
+      <div class="diff-section">
+        <div class="diff-label">差异对比</div>
+        <div style="margin-bottom:8px;">
+          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;display:block;">文本 A</label>
+          <div class="diff-box" id="diffA"><span class="diff-empty">等待输入...</span></div>
+        </div>
+        <div>
+          <label style="font-size:12px;color:var(--text-muted);margin-bottom:4px;display:block;">文本 B</label>
+          <div class="diff-box" id="diffB"><span class="diff-empty">等待输入...</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具介绍（SEO） -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="css-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🧹</span>
+      <span class="rt-info"><span class="rt-name">CSS 压缩/格式化/美化工具</span><span class="rt-desc">在线 CSS 压缩与美化工具，去除注释空白压缩体积或重新格式化缩进，保留语义便于维护，适合前端构建与…</span></span>
+    </a>
+    <a href="css-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">CSS 格式化</span><span class="rt-desc">CSS 样式表格式化：规范化选择器缩进、对齐属性、支持 @media/@supports/@keyf…</span></span>
+    </a>
+    <a href="cron.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Cron 表达式生成器</span><span class="rt-desc">可视化生成/解析 5 段 Unix cron，默认按 Vixie cron 校验；</span></span>
+    </a>
+    <a href="graphql-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">GraphQL 格式化</span><span class="rt-desc">GraphQL 查询语言格式化：美化/压缩，支持 Query/Mutation/Subscripti…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="toggleIntro()">
+      <span class="intro-icon-wrap">
+        <span class="intro-icon">&#128218;</span>
+        <span>工具介绍与使用帮助</span>
+      </span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>文本相似度计算器是一款纯前端在线工具，支持多种经典算法同时计算两段文本的相似程度，所有数据在浏览器本地处理，不上传服务器。</p>
+
+      <h4><span class="h4-icon">&#127919;</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>余弦相似度（Cosine Similarity）</li>
+        <li>Jaccard 相似度</li>
+        <li>莱文斯坦距离（编辑距离）</li>
+        <li>汉明距离</li>
+        <li>多种分词方式（字符/单词/N-gram）</li>
+        <li>可视化进度条展示</li>
+        <li>逐字符差异高亮对比</li>
+        <li>编辑操作步骤详情</li>
+        <li>深色模式支持</li>
+      </ul>
+
+      <h4><span class="h4-icon">&#128100;</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>论文查重初筛</li>
+        <li>文案对比审查</li>
+        <li>代码片段比较</li>
+        <li>翻译质量评估</li>
+      </ul>
+
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：文本相似度计算器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>用编辑距离/余弦算两段文本相似度。</li>
+<li>排查重复录入：比对用户提交的相似条目，找出可能是同一条内容的重复数据，辅助去重。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">计算</div><div class="dd-ex-body">`kitten` 与 `sitting` 编辑距离 3 → 相似度约 1−3/7≈0.57。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>哪种算法好？</dt><dd>短文本用 Levenshtein，长文本用分词+余弦。</dd>
+<dt>编辑距离和<a class="term-link" href="/tools/ai/cosine-similarity.html">余弦相似度</a>怎么选？</dt><dd>编辑距离衡量「改成一样要多少步」，适合拼写纠错、短文本与近似匹配；余弦相似度衡量「词袋分布有多接近」，适合长文本与主题比较，但不关心词序，中文还需先分词。实际系统常两者结合：先按相似度粗筛，再用编辑距离精排。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Levenshtein">Levenshtein</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="相似度 = 1 - 编辑距离 / max(|A|,|B|)">similarity = 1 - distance / max(len(A), len(B))</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Levenshtein (1965)">Levenshtein (1965)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Jaccard">Jaccard</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="J(A,B) = |A∩B| / |A∪B|，按词或 n-gram 集合计">J(A,B) = |A n B| / |A u B| over token sets</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Jaccard (1901)">Jaccard (1901)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="余弦相似度">Cosine</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="cos = (A·B) / (|A|·|B|)，用于词频向量">cos = (A.B) / (|A| |B|) for term-frequency vectors</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Salton (1975)">Salton (1975)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+var lastResult = '';
+
+function onTokenModeChange() {
+  autoCalc();
+}
+
+function autoCalc() {
+  var a = document.getElementById('textA').value;
+  var b = document.getElementById('textB').value;
+  document.getElementById('countA').textContent = Array.from(a).length;
+  document.getElementById('countB').textContent = Array.from(b).length;
+  if (a.trim() && b.trim()) {
+    calculate();
+  }
+}
+
+function tokenize(text, mode) {
+  mode = mode || 'char';
+  if (!text) return [];
+  switch (mode) {
+    case 'char':
+      // 按码点分词（Array.from 不会把 emoji 的代理对拆成两半）
+      return Array.from(text.replace(/\s/g, ''));
+    case 'word':
+      // 按空格/标点分词
+      return text.toLowerCase().split(/[\s,.\-;:!?"'()\[\]{}\/\\]+/).filter(function(w) { return w.length > 0; });
+    case 'bigram':
+      return ngramize(text, 2);
+    case 'trigram':
+      return ngramize(text, 3);
+    default:
+      return Array.from(text);
+  }
+}
+
+function ngramize(text, n) {
+  // 按码点滑窗，避免把 emoji 切成半个代理
+  var cleaned = Array.from(text.replace(/\s/g, ''));
+  var result = [];
+  for (var i = 0; i <= cleaned.length - n; i++) {
+    result.push(cleaned.slice(i, i + n).join(''));
+  }
+  return result;
+}
+
+function tokensToFreqVec(tokens) {
+  // 无原型对象：constructor / toString / __proto__ 等词不能命中继承属性
+  var vec = Object.create(null);
+  tokens.forEach(function(t) {
+    vec[t] = (Object.prototype.hasOwnProperty.call(vec, t) ? vec[t] : 0) + 1;
+  });
+  return vec;
+}
+
+function tokensToSet(tokens) {
+  return new Set(tokens);
+}
+
+// 余弦相似度
+function cosineSimilarity(vec1, vec2) {
+  var dot = 0, mag1 = 0, mag2 = 0;
+  var allKeys = new Set([].concat(Object.keys(vec1), Object.keys(vec2)));
+  allKeys.forEach(function(k) {
+    var a = Object.prototype.hasOwnProperty.call(vec1, k) ? vec1[k] : 0;
+    var b = Object.prototype.hasOwnProperty.call(vec2, k) ? vec2[k] : 0;
+    dot += a * b;
+    mag1 += a * a;
+    mag2 += b * b;
+  });
+  return (mag1 && mag2) ? dot / (Math.sqrt(mag1) * Math.sqrt(mag2)) : 0;
+}
+
+// Jaccard 相似度
+function jaccardSimilarity(set1, set2) {
+  var inter = 0;
+  set1.forEach(function(x) { if (set2.has(x)) inter++; });
+  var union = new Set([].concat(Array.from(set1), Array.from(set2))).size;
+  return union ? inter / union : 0;
+}
+
+// 莱文斯坦距离
+function levenshtein(s1, s2) {
+  var m = s1.length, n = s2.length;
+  var d = [];
+  for (var i = 0; i <= m; i++) {
+    d[i] = [i];
+  }
+  for (var j = 0; j <= n; j++) {
+    d[0][j] = j;
+  }
+  for (var i = 1; i <= m; i++) {
+    for (var j = 1; j <= n; j++) {
+      var cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(
+        d[i - 1][j] + 1,     // 删除
+        d[i][j - 1] + 1,     // 插入
+        d[i - 1][j - 1] + cost // 替换/匹配
+      );
+    }
+  }
+  return { distance: d[m][n], matrix: d };
+}
+
+// 回溯编辑操作
+function backtrackOps(s1, s2, d) {
+  var ops = [];
+  var i = s1.length, j = s2.length;
+  var insertions = 0, deletions = 0, substitutions = 0;
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && s1[i - 1] === s2[j - 1]) {
+      ops.unshift({ type: 'match', from: s1[i - 1], to: s2[j - 1], pos: i - 1 });
+      i--; j--;
+    } else if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + 1) {
+      ops.unshift({ type: 'substitute', from: s1[i - 1], to: s2[j - 1], pos: i - 1 });
+      substitutions++;
+      i--; j--;
+    } else if (j > 0 && d[i][j] === d[i][j - 1] + 1) {
+      ops.unshift({ type: 'insert', from: '', to: s2[j - 1], pos: i });
+      insertions++;
+      j--;
+    } else {
+      ops.unshift({ type: 'delete', from: s1[i - 1], to: '', pos: i - 1 });
+      deletions++;
+      i--;
+    }
+  }
+  return { ops: ops, insertions: insertions, deletions: deletions, substitutions: substitutions };
+}
+
+// 汉明距离
+function hammingDistance(s1, s2) {
+  if (s1.length !== s2.length) return -1;
+  var dist = 0;
+  for (var i = 0; i < s1.length; i++) {
+    if (s1[i] !== s2[i]) dist++;
+  }
+  return dist;
+}
+
+// 差异高亮（LCS 基础）
+function computeDiff(textA, textB) {
+  var a = textA, b = textB;
+  var m = a.length, n = b.length;
+  // LCS DP
+  var dp = [];
+  for (var i = 0; i <= m; i++) {
+    dp[i] = [];
+    for (var j = 0; j <= n; j++) {
+      if (i === 0 || j === 0) dp[i][j] = 0;
+      else if (a[i - 1] === b[j - 1]) dp[i][j] = dp[i - 1][j - 1] + 1;
+      else dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  // Backtrack
+  var i = m, j = n;
+  var diffA = [], diffB = [];
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
+      diffA.unshift({ ch: a[i - 1], type: 'same' });
+      diffB.unshift({ ch: b[j - 1], type: 'same' });
+      i--; j--;
+    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+      diffB.unshift({ ch: b[j - 1], type: 'ins' });
+      j--;
+    } else {
+      diffA.unshift({ ch: a[i - 1], type: 'del' });
+      i--;
+    }
+  }
+  return { diffA: diffA, diffB: diffB };
+}
+
+// IT-N367：compareMode 此前只读不用，两个选项输出逐字节相同。
+// 这里补上「逐字符比较」的实现：按位置一一对比（不做 LCS 对齐），长度不等时
+// 多出的尾巴整段标为新增/删除 —— 与「差异高亮」的语义一致，也区别于 full 的 LCS 对齐。
+function computeDiffByPos(textA, textB) {
+  var a = textA, b = textB, diffA = [], diffB = [];
+  var n = Math.min(a.length, b.length);
+  for (var i = 0; i < n; i++) {
+    var same = a[i] === b[i];
+    diffA.push({ ch: a[i], type: same ? 'same' : 'del' });
+    diffB.push({ ch: b[i], type: same ? 'same' : 'ins' });
+  }
+  for (var k = n; k < a.length; k++) diffA.push({ ch: a[k], type: 'del' });
+  for (var q = n; q < b.length; q++) diffB.push({ ch: b[q], type: 'ins' });
+  return { diffA: diffA, diffB: diffB };
+}
+
+function renderDiff(diff, containerId) {
+  var el = document.getElementById(containerId);
+  if (!diff || diff.length === 0) {
+    const __h0='<span class="diff-empty">(无内容)</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h0;
+    return;
+  }
+  var html = '';
+  var inBlock = false, blockType = '';
+  diff.forEach(function(item) {
+    if (item.type === 'same') {
+      if (inBlock) { html += '</span>'; inBlock = false; }
+      html += ToolBox.escHtml(item.ch);
+    } else if (item.type === 'del') {
+      if (!inBlock || blockType !== 'del') {
+        if (inBlock) html += '</span>';
+        html += '<span class="diff-del">';
+        inBlock = true; blockType = 'del';
+      }
+      html += ToolBox.escHtml(item.ch);
+    } else if (item.type === 'ins') {
+      if (!inBlock || blockType !== 'ins') {
+        if (inBlock) html += '</span>';
+        html += '<span class="diff-ins">';
+        inBlock = true; blockType = 'ins';
+      }
+      html += ToolBox.escHtml(item.ch);
+    }
+  });
+  if (inBlock) html += '</span>';
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h1;
+}
+
+function getGrade(score) {
+  if (score >= 0.9) return { label: '极度相似', cls: 'grade-excellent' };
+  if (score >= 0.7) return { label: '高度相似', cls: 'grade-excellent' };
+  if (score >= 0.5) return { label: '中等相似', cls: 'grade-good' };
+  if (score >= 0.3) return { label: '低度相似', cls: 'grade-pass' };
+  return { label: '差异较大', cls: 'grade-fail' };
+}
+
+function calculate() {
+  var textA = document.getElementById('textA').value;
+  var textB = document.getElementById('textB').value;
+  var aUnits = Array.from(textA);
+  var bUnits = Array.from(textB);
+
+  // 空串快速路径：单侧为空时直接清空结果，不进入分词/向量与编辑距离矩阵。
+  if (!textA.trim() || !textB.trim()) {
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('overallBox').style.display = 'none';
+    return;
+  }
+
+  // IT-N366：levenshtein/computeDiff 各自分配 (m+1)×(n+1) 全矩阵，且 autoCalc 绑在 oninput。
+  // 除矩阵格数乘积外，再限制单侧码点长度：乘积只压住「双侧都长」，单侧超长配短文本时
+  // 乘积仍可能低于阈值，但长侧的行回溯、词频向量与差异渲染成本仍随长侧线性膨胀。
+  var MAX_UNITS = 20000;
+  if (aUnits.length > MAX_UNITS || bUnits.length > MAX_UNITS || aUnits.length * bUnits.length > 1000000) {
+    var rb0 = document.getElementById('resultBox'); if (rb0) rb0.style.display = 'none';
+    var ob0 = document.getElementById('overallBox'); if (ob0) ob0.style.display = 'none';
+    if (typeof ToolBox !== 'undefined' && ToolBox.showToast) {
+      ToolBox.showToast((typeof TBKit !== 'undefined' && (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))
+        ? 'Text too long: shorten inputs (edit-distance matrix would use too much memory)'
+        : '文本过长：请缩短输入（编辑距离矩阵会占用过多内存）');
+    }
+    return;
+  }
+
+  var mode = document.getElementById('tokenMode').value;
+  var compareMode = document.getElementById('compareMode').value;
+
+  // 分词
+  var tokensA = tokenize(textA, mode);
+  var tokensB = tokenize(textB, mode);
+
+  // 1. 余弦相似度
+  var freqA = tokensToFreqVec(tokensA);
+  var freqB = tokensToFreqVec(tokensB);
+  var cosScore = cosineSimilarity(freqA, freqB);
+
+  // 2. Jaccard 相似度
+  var setA = tokensToSet(tokensA);
+  var setB = tokensToSet(tokensB);
+  var jacScore = jaccardSimilarity(setA, setB);
+
+  // 3. 莱文斯坦距离（基于原始文本，按码点比较：emoji 记 1 个单位而非 2 个代理半体）
+  var levResult = levenshtein(aUnits, bUnits);
+  var levDist = levResult.distance;
+  var maxLen = Math.max(aUnits.length, bUnits.length);
+  var levScore = maxLen ? 1 - (levDist / maxLen) : (textA === textB ? 1 : 0);
+
+  // 4. 汉明距离（基于原始文本，按码点比较）
+  var hamDist = hammingDistance(aUnits, bUnits);
+  var hamScore = -1;
+  if (hamDist >= 0) {
+    hamScore = aUnits.length ? 1 - (hamDist / aUnits.length) : (textA === textB ? 1 : 0);
+  }
+
+  // 显示结果
+  document.getElementById('resultBox').style.display = 'block';
+  document.getElementById('overallBox').style.display = 'block';
+
+  // 余弦
+  document.getElementById('cosineVal').textContent = cosScore.toFixed(4);
+  document.getElementById('cosinePct').textContent = (cosScore * 100).toFixed(2) + '%';
+  document.getElementById('cosineBar').style.width = (cosScore * 100).toFixed(1) + '%';
+
+  // Jaccard
+  document.getElementById('jaccardVal').textContent = jacScore.toFixed(4);
+  document.getElementById('jaccardPct').textContent = (jacScore * 100).toFixed(2) + '%';
+  document.getElementById('jaccardBar').style.width = (jacScore * 100).toFixed(1) + '%';
+
+  // 莱文斯坦
+  document.getElementById('levVal').textContent = levScore.toFixed(4);
+  document.getElementById('levPct').textContent = (levScore * 100).toFixed(2) + '%  (距离: ' + levDist + ')';
+  document.getElementById('levBar').style.width = (levScore * 100).toFixed(1) + '%';
+
+  // 汉明
+  if (hamDist >= 0) {
+    document.getElementById('hammingVal').textContent = hamScore.toFixed(4);
+    document.getElementById('hammingPct').textContent = (hamScore * 100).toFixed(2) + '%  (距离: ' + hamDist + ')';
+    document.getElementById('hammingBar').style.width = (hamScore * 100).toFixed(1) + '%';
+  } else {
+    document.getElementById('hammingVal').textContent = 'N/A';
+    document.getElementById('hammingPct').textContent = ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Lengths differ; not applicable":"长度不等，不适用");
+    document.getElementById('hammingBar').style.width = '0%';
+  }
+
+  // 莱文斯坦编辑详情
+  var levDetail = document.getElementById('levDetail');
+  levDetail.style.display = 'block';
+  var ops = backtrackOps(aUnits, bUnits, levResult.matrix);
+  const __h2='编辑距离: <strong>' + levDist + '</strong> &nbsp;|&nbsp; ' +
+    '文本A长度: ' + aUnits.length + ' &nbsp;|&nbsp; ' +
+    '文本B长度: ' + bUnits.length;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('levDistInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('levDistInfo').innerHTML=__h2;
+  var stepsHtml = '操作统计: ';
+  if (ops.insertions > 0) stepsHtml += '<span class="step">插入 ' + ops.insertions + ' 次</span> ';
+  if (ops.deletions > 0) stepsHtml += '<span class="step">删除 ' + ops.deletions + ' 次</span> ';
+  if (ops.substitutions > 0) stepsHtml += '<span class="step">替换 ' + ops.substitutions + ' 次</span> ';
+  if (ops.insertions === 0 && ops.deletions === 0 && ops.substitutions === 0) {
+    stepsHtml += '<span class="step">完全一致</span>';
+  }
+  const __h3=stepsHtml;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('levStepsInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('levStepsInfo').innerHTML=__h3;
+
+  // 汉明详情
+  var hamDetail = document.getElementById('hammingDetail');
+  hamDetail.style.display = 'block';
+  if (hamDist >= 0) {
+    const __h4='汉明距离: <strong>' + hamDist + '</strong> &nbsp;|&nbsp; ' +
+      '不同位数: ' + hamDist + ' / ' + aUnits.length + ' (' + (hamDist / aUnits.length * 100).toFixed(1) + '%)';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('hammingDistInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hammingDistInfo').innerHTML=__h4;
+  } else {
+    const __h5='文本长度不等（A: ' + aUnits.length + ', B: ' + bUnits.length + '），汉明距离仅适用于等长字符串。';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('hammingDistInfo').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hammingDistInfo').innerHTML=__h5;
+  }
+
+  // 差异高亮（基于原始文本的逐码点对比）
+  // IT-N367：按「比较模式」选择对齐口径 —— full 用 LCS 对齐（可识别插入/删除位移），
+  // char 用等长逐位对比（错位即整段标红，正是「逐字符比较」的语义）。
+  var diff = (compareMode === 'char') ? computeDiffByPos(aUnits, bUnits) : computeDiff(aUnits, bUnits);
+  renderDiff(diff.diffA, 'diffA');
+  renderDiff(diff.diffB, 'diffB');
+  // IT-N367：把当前口径的差异计数显示出来 —— 既让「比较模式」切换有可感知的结果，
+  // 也让回归用例能断言（高亮样式在纯文本里不可见）。
+  var _cntA = diff.diffA.filter(function (x) { return x.type !== 'same'; }).length;
+  var _cntB = diff.diffB.filter(function (x) { return x.type !== 'same'; }).length;
+  var _da = document.getElementById('diffA');
+  if (_da && typeof _da.innerHTML === 'string') {
+    _da.innerHTML = String(_da.innerHTML) + '<div class="diff-summary" style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">比较口径：' +
+      (compareMode === 'char' ? '逐字符' : '完整文本') + ' · 差异合计 ' + (_cntA + _cntB) + ' 字符（A 侧 ' + _cntA + ' / B 侧 ' + _cntB + '）</div>';
+  }
+
+  // 综合评分
+  var avg = (cosScore + jacScore + levScore) / 3;
+  var grade = getGrade(avg);
+  const __h6='<div class="stat-card"><div class="val">' + avg.toFixed(2) + '</div><div class="lbl">综合相似度</div></div>' +
+    '<div class="stat-card"><div class="val">' + cosScore.toFixed(2) + '</div><div class="lbl">余弦</div></div>' +
+    '<div class="stat-card"><div class="val">' + jacScore.toFixed(2) + '</div><div class="lbl">Jaccard</div></div>' +
+    '<div class="stat-card"><div class="val">' + levScore.toFixed(2) + '</div><div class="lbl">莱文斯坦</div></div>' +
+    '<div class="stat-card"><div class="val"><span class="grade-tag ' + grade.cls + '">' + grade.label + '</span></div><div class="lbl">相似等级</div></div>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('overallGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('overallGrid').innerHTML=__h6;
+
+  // 保存结果文本
+  lastResult = '文本相似度计算结果\n' +
+    '====================\n' +
+    '余弦相似度: ' + (cosScore * 100).toFixed(2) + '%\n' +
+    'Jaccard相似度: ' + (jacScore * 100).toFixed(2) + '%\n' +
+    '莱文斯坦相似度: ' + (levScore * 100).toFixed(2) + '% (距离: ' + levDist + ')\n' +
+    '汉明距离: ' + (hamDist >= 0 ? (hamScore * 100).toFixed(2) + '% (距离: ' + hamDist + ')' : '不适用（长度不等）') + '\n' +
+    '综合相似度: ' + (avg * 100).toFixed(2) + '%\n' +
+    '相似等级: ' + grade.label + '\n' +
+    '分词方式: ' + document.getElementById('tokenMode').selectedOptions[0].text;
+}
+
+function swapText() {
+  var a = document.getElementById('textA');
+  var b = document.getElementById('textB');
+  var temp = a.value;
+  a.value = b.value;
+  b.value = temp;
+  document.getElementById('countA').textContent = Array.from(a.value).length;
+  document.getElementById('countB').textContent = Array.from(b.value).length;
+  autoCalc();
+  ToolBox.showToast(i18nText('toast.msg154'));
+}
+
+function clearAll() {
+  document.getElementById('textA').value = '';
+  document.getElementById('textB').value = '';
+  document.getElementById('countA').textContent = '0';
+  document.getElementById('countB').textContent = '0';
+  document.getElementById('resultBox').style.display = 'none';
+  document.getElementById('overallBox').style.display = 'none';
+  const __h7='<span class="diff-empty">等待输入...</span>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('diffA').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('diffA').innerHTML=__h7;
+  const __h8='<span class="diff-empty">等待输入...</span>';if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('diffB').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('diffB').innerHTML=__h8;
+  lastResult = '';
+  ToolBox.showToast(i18nText());
+}
+
+function copyResult() {
+  if (!lastResult) {
+    ToolBox.showToast(i18nText('toast.msg672'), 'warning');
+    return;
+  }
+  ToolBox.copyText(lastResult);
+}
+
+function toggleIntro() {
+  document.getElementById('toolIntro').classList.toggle('open');
+}
+
+// 页面加载初始化
+document.getElementById('textA').value = '今天天气真好，适合出去散步。';
+document.getElementById('textB').value = '今天天气不错，很适合出去走走。';
+document.getElementById('countA').textContent = Array.from(document.getElementById('textA').value).length;
+document.getElementById('countB').textContent = Array.from(document.getElementById('textB').value).length;
+calculate();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __text_similarity_last=0,__text_similarity_skip=false;
+function __text_similaritySnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __text_similarityResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __text_similarityScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __text_similarityTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __text_similarityRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__text_similarityTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#text_similarityTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#text_similarityDiff');
+        TBKit.history.mount('#text_similarityHist',function(rec){
+            __text_similarity_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calculate();
+            }catch(e2){}
+            __text_similarity_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__text_similarityTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#text_similarityChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __text_similarityExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__text_similarity_skip) return;
+    var snap=__text_similaritySnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__text_similarityResText();
+    if(!res) return;
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__text_similarity_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __text_similarity_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__text_similarityScore(res);
+    TBKit.history.record(rec);
+    __text_similarityRender(keys,rk,en);
+}
+function __text_similarityExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#text_similarityTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__text_similaritySnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+            __text_similarityRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#text_similarityTable','text-similarity.csv'); } catch(e){}
+}
+function __text_similarityPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#text_similarityPresets',[{label:'默认参数',labelEn:'Default',values:{'tokenMode':'char', 'compareMode':'full'}},
+  {"label":"中文按字符","labelEn":"Chinese by char","values":{"tokenMode":"char","compareMode":"full","textA":"今天天气真好，我们一起去公园散步吧。","textB":"今天天气不错，我们一块去公园散步。"}},
+  {"label":"英文按单词","labelEn":"English by word","values":{"tokenMode":"word","compareMode":"full","textA":"The quick brown fox jumps over the lazy dog","textB":"The quick brown fox jumps over a lazy cat"}},
+  {"label":"逐字符差异","labelEn":"Char-by-char diff","values":{"tokenMode":"char","compareMode":"char","textA":"abcdefghij","textB":"abXdeFGhij"}}],function(){ calculate(); });
+}
+var __text_similarity_f0=(typeof calculate==='function')?calculate:null;
+if(__text_similarity_f0){
+    calculate=function(){ var __r=__text_similarity_f0.apply(null,arguments); try{ __text_similarityExtras(); }catch(e){} return __r; };
+}
+function __text_similarityBoot(){ try{ __text_similarityPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __text_similarityBoot();
+else document.addEventListener('DOMContentLoaded', __text_similarityBoot);
+</script>
+
+
+</body>
+</html>

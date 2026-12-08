@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=design,industry=office,icon=📄,bg=#f5f5f5">
+<meta name="description" content="在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图等七种图表，左侧编辑代码、右侧实时预览，支持导出 PNG 与 SVG，纯前端本地运行，数据不上传">
+<meta name="keywords" content="流程图,Mermaid,流程图绘制,时序图,甘特图,类图,状态图,ER图,饼图,在线画图,图表生成,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/office/flowchart.html">
+<meta property="og:title" content="流程图绘制工具 - 免费在线办公文档工具">
+<meta property="og:description" content="在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图等七种图表，左侧编辑代码、右侧实时预览，支持导出 PNG 与 SVG，纯前端本地运行，数据不上传">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/office/flowchart.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="流程图绘制工具 - 免费在线办公文档工具">
+<meta name="twitter:description" content="在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图等七种图表，左侧编辑代码、右侧实时预览，支持导出 PNG 与 SVG，纯前端本地运行，数据不上传">
+
+<title>流程图绘制工具 - 免费在线办公文档工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<script src="/vendor/mermaid/10.9.8/mermaid.min.js" integrity="sha384-N3QqR/7q+xm3BGX+CBbNI8AUmRRqcsDzToy+0z1NLDI0QmTKW8zvwLvqulJgk3dP" crossorigin="anonymous"></script>
+<script>
+/* 依赖兜底：Mermaid 加载失败时给出可见提示，避免页面静默失效 */
+(function(){
+  function showDepTip(){
+    var en = /en-US/i.test(document.documentElement.lang || '') || /lang=en-US/i.test(location.search);
+    if (document.getElementById('depTip')) return;
+    var tip = document.createElement('div');
+    tip.id = 'depTip';
+    tip.style.cssText = 'background:#ffebee;color:#c62828;border:1px solid #ffcdd2;padding:12px 14px;border-radius:8px;margin:0 0 14px;font-size:13px;line-height:1.6;';
+    tip.textContent = en
+      ? 'The Mermaid library failed to load, so diagram rendering is unavailable. Check your network or ad blocker, then reload.'
+      : '流程图库（Mermaid）加载失败，图表渲染暂不可用。请检查网络或关闭广告拦截后刷新重试。';
+    var host = document.querySelector('.container') || document.body;
+    if (host) host.insertBefore(tip, host.firstChild);
+  }
+  window.addEventListener('DOMContentLoaded', function(){
+    if (typeof mermaid === 'undefined') showDepTip();
+  });
+})();
+</script>
+<style>
+/* 流程图工具局部样式：优先使用公共变量 */
+.flowchart-container{max-width:1200px;}
+.fc-header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px;}
+.fc-header h2{margin:0;}
+.fc-sub{font-size:13px;color:var(--text-muted);}
+.fc-split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;}
+.fc-pane{display:flex;flex-direction:column;min-width:0;}
+.fc-pane > label{font-size:13px;color:var(--text-secondary);margin-bottom:6px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.fc-hint{font-weight:400;color:var(--text-muted);font-size:12px;}
+#editor{
+  flex:1;min-height:440px;
+  font-family:'SF Mono','Fira Code','Courier New',monospace;
+  font-size:13px;line-height:1.65;resize:none;tab-size:2;
+  -moz-tab-size:2;
+}
+.fc-preview{
+  flex:1;min-height:440px;
+  background:var(--result-bg);
+  border:1.5px solid var(--border);
+  border-radius:12px;
+  padding:16px;overflow:auto;
+  display:flex;align-items:center;justify-content:center;
+  transition:border-color 0.2s;
+}
+.fc-preview svg{max-width:100%;height:auto;}
+.fc-preview .empty-tip{color:var(--text-muted);font-size:13px;text-align:center;line-height:1.8;}
+.fc-preview .empty-tip .big{font-size:28px;display:block;margin-bottom:8px;opacity:0.6;}
+.fc-error{
+  margin-top:10px;padding:12px 14px;border-radius:10px;
+  background:rgba(239,68,68,0.08);
+  border:1px solid rgba(239,68,68,0.28);
+  color:var(--danger);font-size:12.5px;
+  font-family:'SF Mono','Courier New',monospace;
+  white-space:pre-wrap;word-break:break-word;line-height:1.6;
+}
+.fc-save-state{font-size:11px;color:var(--text-muted);font-weight:400;}
+.fc-save-state.saved{color:var(--success);}
+.fc-label-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:6px;}
+.fc-label-row > label{margin:0;}
+.fc-indent-toggle{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--text);font-weight:500;cursor:pointer;user-select:none;}
+.fc-indent-toggle input{width:14px;height:14px;accent-color:var(--tool-accent,#FF6B35);cursor:pointer;}
+.fc-indent-toggle:focus-within{outline:2px solid var(--tool-accent,#FF6B35);outline-offset:2px;border-radius:4px;}
+/* 图表类型标签在移动端可横向滚动 */
+#typeTabs{margin-bottom:14px;}
+@media(max-width:768px){
+  .fc-split{grid-template-columns:1fr;}
+  #editor{min-height:240px;resize:vertical;font-size:14px;}
+  .fc-preview{min-height:300px;}
+  .flowchart-container{padding:0 12px;margin:14px auto 20px;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"流程图绘制工具","url":"https://chenguangwu.github.io/tools/office/flowchart.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图等七种图表，左侧编辑代码、右侧实时预览，支持导出 PNG 与 SVG，纯前端本地运行，数据不上传","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"办公文档","item":"https://chenguangwu.github.io/tools/office/index.html"},{"@type":"ListItem","position":3,"name":"流程图绘制工具（Mermaid）","item":"https://chenguangwu.github.io/tools/office/flowchart.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Flowchart Drawing Tool">
+<meta name="desc-en" content="Draw flowcharts with the open-source Mermaid diagram engine">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/office/flowchart.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/office/flowchart.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/office/flowchart.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/office/flowchart.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "支持哪些图表类型？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "内置七种图表类型可一键切换，涵盖流程图、时序图、类图、状态图等常见结构，切换后自动按对应语法重新渲染。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "绘制内容会丢失吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "编辑内容按图表类型分别自动保存到浏览器本地，刷新页面会恢复该类型草稿；切换图表类型不会互相覆盖，加载示例或清空会先确认并可恢复上一版。导出时支持 SVG（矢量、可二次编辑）、PNG（位图）和 .mmd 源码。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "切换图表类型会覆盖当前内容吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。流程图、时序图、甘特图、类图、状态图、ER 图、饼图各自保存独立草稿；切回某类型会载入该类型上次编辑的代码。加载示例或清空只在当前类型内操作，并先确认、保留「恢复上一版」。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Tab 键会困住键盘焦点吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "默认不会。Tab 缩进默认关闭，Tab/Shift+Tab 按浏览器常规移动焦点；勾选「Tab 缩进」后才拦截 Tab，按 Esc 可退出。选中多行时按 Tab/Shift+Tab 会按行增加或减少两个空格并保留选区，不再删除选中内容。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "可以导入或导出 Mermaid 源码吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可以。工具栏「导出源码」下载当前类型的 .mmd 文本；「导入源码」读取 .mmd/.txt 文件并载入编辑器。导入会覆盖当前内容前先确认，并保留「恢复上一版」。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">流程图绘制工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 流程图绘制</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/flowchart-guide.html">📖 查看「流程图绘制工具 使用指南」</a>
+</div>
+<div class="container flowchart-container" role="main">
+  
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">📄 办公文档</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">流程图绘制工具（Mermaid）</span>
+</nav>
+<div class="card">
+    <div class="fc-header">
+      <h2 data-zh="📄 流程图绘制工具">Flowchart Drawer (Mermaid)</h2>
+      <span class="fc-sub">基于 Mermaid · 左侧编写代码，右侧实时渲染</span>
+    </div>
+
+    <!-- 图表类型选择 -->
+    <div class="tabs" id="typeTabs" role="tablist">
+      <button type="button" class="tab-btn active" data-type="flowchart" onclick="selectType('flowchart')" role="tab">流程图</button>
+      <button type="button" class="tab-btn" data-type="sequence" onclick="selectType('sequence')" role="tab">时序图</button>
+      <button type="button" class="tab-btn" data-type="gantt" onclick="selectType('gantt')" role="tab">甘特图</button>
+      <button type="button" class="tab-btn" data-type="class" onclick="selectType('class')" role="tab">类图</button>
+      <button type="button" class="tab-btn" data-type="state" onclick="selectType('state')" role="tab">状态图</button>
+      <button type="button" class="tab-btn" data-type="er" onclick="selectType('er')" role="tab">ER 图</button>
+      <button type="button" class="tab-btn" data-type="pie" onclick="selectType('pie')" role="tab">饼图</button>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="loadExample()">📋 加载示例</button>
+      <button type="button" class="btn" id="undoBtn" onclick="restoreSnapshot()" style="display:none;">↩ 恢复上一版</button>
+      <button type="button" class="btn" onclick="clearEditor()">🗑️ 清空</button>
+      <button type="button" class="btn" onclick="copyCode()">📄 复制代码</button>
+      <button type="button" class="btn" onclick="downloadSVG()">⬇️ 下载 SVG</button>
+      <button type="button" class="btn" onclick="downloadPNG()">🖼️ 下载 PNG</button>
+      <button type="button" class="btn" onclick="exportSource()">⬇️ 导出源码</button>
+      <button type="button" class="btn" onclick="document.getElementById('sourceInput').click()">📥 导入源码</button>
+      <input type="file" id="sourceInput" accept=".mmd,.txt,text/plain" style="display:none" aria-label="选择文件">
+    </div>
+
+    <!-- 左右分栏 -->
+    <div class="fc-split">
+      <div class="fc-pane">
+        <div class="fc-label-row">
+          <label for="editor">Mermaid 代码 <span class="fc-hint">（自动保存 · 各类型草稿独立）</span></label>
+          <label class="fc-indent-toggle" for="indentMode" title="When checked, Tab inserts an indent; press Esc to exit"><input type="checkbox" id="indentMode"> <span>Tab 缩进</span></label>
+          <span class="fc-hint">默认关闭，Tab 可正常切换焦点；Esc 退出缩进</span>
+          <span class="fc-save-state" id="saveState" aria-live="polite"></span>
+        </div>
+        <textarea id="editor" placeholder="在此输入 Mermaid 代码，例如：&#10;flowchart TD&#10;    A[开始] --> B[结束]" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      </div>
+      <div class="fc-pane">
+        <label>渲染预览</label>
+        <div id="preview" class="fc-preview"></div>
+        <div id="errorBox" class="fc-error" style="display:none;" role="alert"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 使用说明 -->
+  <div class="info-box">
+    💡 提示：选择上方图表类型会载入该类型上次保存的草稿（各类型互不覆盖）；编辑代码后图表自动渲染（500ms 防抖）。Tab 缩进默认关闭，勾选后才拦截 Tab，按 Esc 可退出。加载示例或清空会先确认并保留「恢复上一版」。所有内容仅在本地浏览器处理，不会上传到服务器。
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：流程图绘制工具</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>梳理业务流程或审批流时，用图形把「开始→判断→处理→结束」的节点和分支画清楚，便于向团队讲解与对齐。</li>
+<li>做技术方案时绘制接口调用时序图，把多个服务之间的请求与响应顺序可视化，减少沟通歧义。</li>
+<li>准备项目汇报材料时，用架构图/类图表达模块关系，一键切换七种图表类型后导出图片插入文档。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例：用 Mermaid 语法画一张判断流程图</div><div class="dd-ex-body">输入：
+graph TD
+  A[开始] --&gt; B{条件判断}
+  B --&gt;|满足| C[执行处理]
+  B --&gt;|不满足| D[结束]
+页面会实时渲染（500ms 防抖），确认无误后点「导出 SVG / PNG」即可得到矢量或位图。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>支持哪些图表类型？</dt><dd>内置七种图表类型可一键切换，涵盖流程图、时序图、类图、状态图等常见结构，切换后自动按对应语法重新渲染。</dd>
+<dt>绘制内容会丢失吗？</dt><dd>编辑内容按图表类型分别自动保存到浏览器本地，刷新页面会恢复该类型草稿；切换图表类型不会互相覆盖，加载示例或清空会先确认并可恢复上一版。导出时支持 SVG（矢量、可二次编辑）、PNG（位图）和 .mmd 源码。</dd>
+<dt>切换图表类型会覆盖当前内容吗？</dt><dd>不会。流程图、时序图、甘特图、类图、状态图、ER 图、饼图各自保存独立草稿；切回某类型会载入该类型上次编辑的代码。加载示例或清空只在当前类型内操作，并先确认、保留「恢复上一版」。</dd>
+<dt>Tab 键会困住键盘焦点吗？</dt><dd>默认不会。Tab 缩进默认关闭，Tab/Shift+Tab 按浏览器常规移动焦点；勾选「Tab 缩进」后才拦截 Tab，按 Esc 可退出。选中多行时按 Tab/Shift+Tab 会按行增加或减少两个空格并保留选区，不再删除选中内容。</dd>
+<dt>可以导入或导出 Mermaid 源码吗？</dt><dd>可以。工具栏「导出源码」下载当前类型的 .mmd 文本；「导入源码」读取 .mmd/.txt 文件并载入编辑器。导入会覆盖当前内容前先确认，并保留「恢复上一版」。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="流程图符号">Flowchart symbols</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="矩形处理，菱形判断，圆角矩形起止">rectangle process, diamond decision, rounded terminal</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 5807 information processing flowchart symbols</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="判断分支">Decision branching</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="判断节点两个及以上分支">decision node with two or more branches</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 5807 flowchart symbols</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="连接线规则">Flow line rules</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="箭头表示方向，避免交叉">arrowhead shows direction, crossings avoided</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 5807 flowchart symbols</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="pdf-merge.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF合并工具</span><span class="rt-desc">选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器</span></span>
+    </a>
+    <a href="pdf-split.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF拆分工具</span><span class="rt-desc">上传 PDF 文件，按页码范围或可视化勾选提取指定页面，生成新的 PDF。</span></span>
+    </a>
+    <a href="pdf-rotate.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">PDF页面旋转工具</span><span class="rt-desc">纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器</span></span>
+    </a>
+    <a href="mindmap.html" class="related-tool-card">
+      <span class="rt-icon">👀</span>
+      <span class="rt-info"><span class="rt-name">思维导图编辑器</span><span class="rt-desc">在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="pdf-merge.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF合并工具</span><span class="rt-desc">选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器</span></span>
+    </a>
+    <a href="pdf-split.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF拆分工具</span><span class="rt-desc">上传 PDF 文件，按页码范围或可视化勾选提取指定页面，生成新的 PDF。</span></span>
+    </a>
+    <a href="pdf-rotate.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">PDF页面旋转工具</span><span class="rt-desc">纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器</span></span>
+    </a>
+    <a href="mindmap.html" class="related-tool-card">
+      <span class="rt-icon">👀</span>
+      <span class="rt-info"><span class="rt-name">思维导图编辑器</span><span class="rt-desc">在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出</span></span>
+    </a>
+    <a href="excel-formula-reference.html" class="related-tool-card">
+      <span class="rt-icon">📊</span>
+      <span class="rt-info"><span class="rt-name">Excel 公式速查表</span><span class="rt-desc">搜索 27 个常用 Excel 函数，查看语法、可复制示例、预期结果与版本</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「流程图绘制工具」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+      <p data-zh="流程图绘制工具基于开源图表引擎 Mermaid，通过编写简洁的文本代码即可生成专业美观的图表。支持流程图、时序图、甘特图、类图、状态图、ER 图、饼图共七种常用图表类型，左侧编辑代码、右侧实时预览，所见即所得，并可一键导出 SVG 矢量图与 PNG 图片。全部计算与渲染均在浏览器本地完成，数据不上传，安全私密。">Draw flowcharts with the open-source Mermaid diagram engine.</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>七种图表类型一键切换</li>
+        <li>实时渲染（500ms 防抖）</li>
+        <li>可选 Tab 缩进（默认关闭，保留正常焦点导航）</li>
+        <li>自动保存到本地，刷新不丢失</li>
+        <li>跟随深色 / 浅色主题</li>
+        <li>导出 SVG 与 PNG</li>
+        <li>纯前端运行，数据不上传</li>
+        <li>移动端响应式布局</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>梳理业务流程与决策分支</li>
+        <li>绘制接口调用时序图</li>
+        <li>规划项目开发甘特图</li>
+        <li>设计数据库 ER 模型</li>
+        <li>描述对象类与继承关系</li>
+        <li>梳理订单状态机流转</li>
+        <li>可视化数据占比饼图</li>
+        <li>编写技术文档与方案</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+</div>
+
+<script>
+/* ===== 初始化 Mermaid ===== */
+if (typeof mermaid !== 'undefined') {
+  mermaid.initialize({ startOnLoad: false, theme: 'default', htmlLabels: false, flowchart: { htmlLabels: false, useMaxWidth: false } });
+}
+
+/* ===== DOM 引用 ===== */
+const editor = document.getElementById('editor');
+const preview = document.getElementById('preview');
+const errorBox = document.getElementById('errorBox');
+const saveState = document.getElementById('saveState');
+const indentMode = document.getElementById('indentMode');
+const undoBtn = document.getElementById('undoBtn');
+const sourceInput = document.getElementById('sourceInput');
+
+function fcMsg(zh, en){
+  try { if (typeof TBKit !== 'undefined' && TBKit.util.isEn()) return en; } catch (e) {}
+  return zh;
+}
+
+/* ===== 常量 ===== */
+const STORAGE_KEY = 'toolbox_flowchart_code';
+const STORAGE_TYPE_KEY = 'toolbox_flowchart_type';
+const STORAGE_DRAFTS_KEY = 'toolbox_flowchart_drafts';
+const TYPE_NAMES = { flowchart:'流程图', sequence:'时序图', gantt:'甘特图', class:'类图', state:'状态图', er:'ER 图', pie:'饼图' };
+const TYPE_NAMES_EN = { flowchart:'flowchart', sequence:'sequence diagram', gantt:'Gantt chart', class:'class diagram', state:'state diagram', er:'ER diagram', pie:'pie chart' };
+let lastSnapshot = null;
+let renderVersion = 0;
+let renderInFlight = false;
+let previewStale = true;
+
+/* ===== 各图表类型示例代码（中文 / 英文，按当前语言选择；已有草稿不被覆盖） ===== */
+const EXAMPLES_ZH = {
+  flowchart:
+`flowchart TD
+    A[开始] --> B{是否已登录?}
+    B -->|是| C[进入首页]
+    B -->|否| D[跳转登录页]
+    D --> E[输入账号密码]
+    E --> F{验证通过?}
+    F -->|是| C
+    F -->|否| D
+    C --> G[结束]`,
+  sequence:
+`sequenceDiagram
+    participant U as 用户
+    participant F as 前端
+    participant B as 后端
+    participant D as 数据库
+    U->>F: 点击登录
+    F->>B: 提交账号密码
+    B->>D: 查询用户信息
+    D-->>B: 返回用户记录
+    B-->>F: 签发 Token
+    F-->>U: 登录成功`,
+  gantt:
+`gantt
+    title 项目开发计划
+    dateFormat YYYY-MM-DD
+    section 需求阶段
+    需求调研     :a1, 2024-01-01, 7d
+    需求评审     :a2, after a1, 3d
+    section 开发阶段
+    前端开发     :a3, after a2, 10d
+    后端开发     :a4, after a2, 12d
+    section 测试上线
+    联调测试     :a5, after a4, 5d
+    上线部署     :a6, after a5, 2d`,
+  class:
+`classDiagram
+    class Animal {
+      +String name
+      +int age
+      +eat() void
+      +sleep() void
+    }
+    class Dog {
+      +String breed
+      +bark() void
+    }
+    class Cat {
+      +String color
+      +meow() void
+    }
+    Animal <|-- Dog
+    Animal <|-- Cat`,
+  state:
+`stateDiagram-v2
+    [*] --> 待支付
+    待支付 --> 已支付: 用户付款
+    已支付 --> 已发货: 商家发货
+    已发货 --> 已签收: 用户签收
+    已签收 --> 已完成: 确认收货
+    待支付 --> 已取消: 超时取消
+    已支付 --> 已取消: 用户取消
+    已取消 --> [*]
+    已完成 --> [*]`,
+  er:
+`erDiagram
+    USER ||--o{ ORDER : places
+    ORDER ||--|{ ORDER_ITEM : contains
+    PRODUCT ||--o{ ORDER_ITEM : included_in
+    USER {
+      int id PK
+      string name
+      string email
+    }
+    ORDER {
+      int id PK
+      int user_id FK
+      string status
+    }
+    PRODUCT {
+      int id PK
+      string name
+      decimal price
+    }
+    ORDER_ITEM {
+      int id PK
+      int order_id FK
+      int product_id FK
+      int quantity
+    }`,
+  pie:
+`pie title 浏览器市场占有率
+    "Chrome" : 65
+    "Safari" : 18
+    "Edge" : 7
+    "Firefox" : 4
+    "其他" : 6`
+};
+const EXAMPLES_EN = {
+  flowchart:
+`flowchart TD
+    A[Start] --> B{Logged in?}
+    B -->|Yes| C[Go to Home]
+    B -->|No| D[Go to Login]
+    D --> E[Enter credentials]
+    E --> F{Verified?}
+    F -->|Yes| C
+    F -->|No| D
+    C --> G[End]`,
+  sequence:
+`sequenceDiagram
+    participant U as User
+    participant F as Frontend
+    participant B as Backend
+    participant D as Database
+    U->>F: Click login
+    F->>B: Submit credentials
+    B->>D: Look up user
+    D-->>B: Return user record
+    B-->>F: Issue token
+    F-->>U: Logged in`,
+  gantt:
+`gantt
+    title Project Plan
+    dateFormat YYYY-MM-DD
+    section Requirements
+    Research       :a1, 2024-01-01, 7d
+    Review         :a2, after a1, 3d
+    section Development
+    Frontend       :a3, after a2, 10d
+    Backend        :a4, after a2, 12d
+    section Testing and Release
+    Integration    :a5, after a4, 5d
+    Deployment     :a6, after a5, 2d`,
+  class:
+`classDiagram
+    class Animal {
+      +String name
+      +int age
+      +eat() void
+      +sleep() void
+    }
+    class Dog {
+      +String breed
+      +bark() void
+    }
+    class Cat {
+      +String color
+      +meow() void
+    }
+    Animal <|-- Dog
+    Animal <|-- Cat`,
+  state:
+`stateDiagram-v2
+    [*] --> AwaitingPayment
+    AwaitingPayment --> Paid: User pays
+    Paid --> Shipped: Merchant ships
+    Shipped --> Delivered: User receives
+    Delivered --> Completed: Confirm receipt
+    AwaitingPayment --> Cancelled: Timeout cancel
+    Paid --> Cancelled: User cancels
+    Cancelled --> [*]
+    Completed --> [*]`,
+  er:
+`erDiagram
+    USER ||--o{ ORDER : places
+    ORDER ||--|{ ORDER_ITEM : contains
+    PRODUCT ||--o{ ORDER_ITEM : included_in
+    USER {
+      int id PK
+      string name
+      string email
+    }
+    ORDER {
+      int id PK
+      int user_id FK
+      string status
+    }
+    PRODUCT {
+      int id PK
+      string name
+      decimal price
+    }
+    ORDER_ITEM {
+      int id PK
+      int order_id FK
+      int product_id FK
+      int quantity
+    }`,
+  pie:
+`pie title Browser Market Share
+    "Chrome" : 65
+    "Safari" : 18
+    "Edge" : 7
+    "Firefox" : 4
+    "Other" : 6`
+};
+function fcIsEn() {
+  try {
+    if (/lang=en(-US)?/i.test(location.search)) return true;
+    var l = (document.documentElement && document.documentElement.lang) || "";
+    if (/^en/i.test(l)) return true;
+  } catch (e) {}
+  return false;
+}
+function currentExamples() { return fcIsEn() ? EXAMPLES_EN : EXAMPLES_ZH; }
+
+let currentType = 'flowchart';
+
+/* ===== 主题相关 ===== */
+function currentMermaidTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark'
+    || document.body.classList.contains('dark');
+  return isDark ? 'dark' : 'default';
+}
+
+function applyMermaidTheme() {
+  if (typeof mermaid === 'undefined') return;
+  mermaid.initialize({ startOnLoad: false, theme: currentMermaidTheme(), htmlLabels: false, flowchart: { htmlLabels: false, useMaxWidth: false } });
+  renderChart();
+}
+
+/* ===== 渲染逻辑 ===== */
+async function renderChart() {
+  const token = ++renderVersion;
+  renderInFlight = true;
+  const code = editor.value.trim();
+  if (!code) {
+    if (token !== renderVersion) return;
+    preview.innerHTML = '<div class="empty-tip"><span class="big">📊</span>' + fcMsg('在左侧输入 Mermaid 代码，<br>这里会实时渲染图表...', 'Enter Mermaid code on the left; the diagram renders here in real time...') + '</div>';
+    errorBox.style.display = 'none';
+    errorBox.textContent = '';
+    previewStale = false;
+    renderInFlight = false;
+    return;
+  }
+  if (typeof mermaid === 'undefined') {
+    if (token !== renderVersion) return;
+    preview.innerHTML = '<div class="empty-tip"><span class="big">⚠️</span>' + fcMsg('流程图库（Mermaid）加载失败，图表渲染暂不可用', 'The Mermaid library failed to load; diagram rendering is unavailable') + '</div>';
+    errorBox.style.display = 'none';
+    previewStale = false;
+    renderInFlight = false;
+    return;
+  }
+  // 清理 Mermaid 上次渲染残留的临时节点，避免重复 id 冲突
+  const old = document.getElementById('graphDiv');
+  if (old) old.remove();
+  const oldD = document.getElementById('dgraphDiv');
+  if (oldD) oldD.remove();
+  try {
+    const { svg } = await mermaid.render('graphDiv', code);
+    if (token !== renderVersion) return;
+    if (editor.value.trim() !== code) { previewStale = true; renderInFlight = false; return; }
+    preview.innerHTML = svg;
+    errorBox.style.display = 'none';
+    errorBox.textContent = '';
+    previewStale = false;
+    renderInFlight = false;
+  } catch (err) {
+    if (token !== renderVersion) return;
+    if (editor.value.trim() !== code) { previewStale = true; renderInFlight = false; return; }
+    preview.innerHTML = '<div class="empty-tip"><span class="big">⚠️</span>' + fcMsg('图表渲染失败，请检查代码语法', 'Diagram rendering failed; please check the code syntax') + '</div>';
+    errorBox.style.display = 'block';
+    errorBox.textContent = err && (err.message || err.str) ? (err.message || err.str) : String(err);
+    previewStale = false;
+    renderInFlight = false;
+  }
+}
+
+const renderDebounced = ToolBox.debounce(renderChart, 500);
+function scheduleRender() {
+  // 编辑发生即作废在途旧渲染令牌；旧渲染完成前若源码已变，不得再清除导出保护。
+  renderVersion++;
+  previewStale = true;
+  renderDebounced();
+}
+function exportReady() {
+  if (renderInFlight || previewStale) {
+    ToolBox.showToast(fcMsg('预览正在更新，请等待渲染完成后再导出', 'Preview is updating; wait for rendering to finish before exporting.'), 'warning');
+    return false;
+  }
+  return true;
+}
+
+/* ===== 本地存储（按图表类型分草稿） ===== */
+function readDrafts() {
+  try {
+    const raw = localStorage.getItem(STORAGE_DRAFTS_KEY);
+    if (!raw) return {};
+    const obj = JSON.parse(raw);
+    return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+function writeDrafts(drafts) {
+  try { localStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(drafts)); return true; } catch (e) { return false; }
+}
+function saveDraft(type, code) {
+  const drafts = readDrafts();
+  drafts[type] = code;
+  return writeDrafts(drafts);
+}
+function saveCode() {
+  let ok = false;
+  try {
+    saveDraft(currentType, editor.value);
+    localStorage.setItem(STORAGE_KEY, editor.value);
+    localStorage.setItem(STORAGE_TYPE_KEY, currentType);
+    // 共享层会吞掉配额异常，只有回读一致才算真的写入成功
+    ok = localStorage.getItem(STORAGE_KEY) === editor.value;
+  } catch (e) {
+    ok = false;
+  }
+  if (ok) {
+    saveState.textContent = fcMsg('已保存', 'Saved');
+    saveState.classList.add('saved');
+  } else {
+    saveState.textContent = fcMsg('未保存（本次计算不受影响）', 'Not saved (this session is unaffected)');
+    saveState.classList.remove('saved');
+  }
+}
+function loadSaved() {
+  try {
+    return {
+      code: localStorage.getItem(STORAGE_KEY),
+      type: localStorage.getItem(STORAGE_TYPE_KEY),
+      drafts: readDrafts()
+    };
+  } catch (e) {
+    return { code: null, type: null, drafts: {} };
+  }
+}
+
+/* ===== 撤销覆盖 ===== */
+function takeSnapshot() {
+  lastSnapshot = { type: currentType, code: editor.value };
+  updateUndoButton();
+}
+function updateUndoButton() {
+  if (!undoBtn) return;
+  undoBtn.style.display = lastSnapshot ? '' : 'none';
+  undoBtn.textContent = fcMsg('↩ 恢复上一版', '↩ Restore previous');
+}
+function restoreSnapshot() {
+  if (!lastSnapshot) {
+    ToolBox.showToast(fcMsg('没有可恢复的版本', 'No previous version to restore.'), 'info');
+    return;
+  }
+  const prev = lastSnapshot.code;
+  const prevType = lastSnapshot.type;
+  const current = editor.value;
+  const curType = currentType;
+  const changed = current !== prev;
+  if (changed) {
+    const confirmed = window.confirm(fcMsg('恢复上一版将覆盖当前未保存的修改，是否继续？', 'Restoring the previous version will overwrite your current unsaved changes. Continue?'));
+    if (!confirmed) return;
+  }
+  currentType = prevType;
+  editor.value = prev;
+  // 保留恢复前内容为新快照，可再撤回，避免一次操作丢光后续编辑。
+  lastSnapshot = changed ? { type: curType, code: current } : null;
+  document.querySelectorAll('#typeTabs .tab-btn').forEach(function (btn) {
+    btn.classList.toggle('active', btn.dataset.type === currentType);
+  });
+  saveCode();
+  renderChart();
+  updateUndoButton();
+  ToolBox.showToast(fcMsg('已恢复上一版', 'Previous version restored.'), 'success');
+}
+
+/* ===== 图表类型切换 ===== */
+function selectType(type) {
+  if (type === currentType) return;
+  const draftOk = saveDraft(currentType, editor.value);
+  currentType = type;
+  document.querySelectorAll('#typeTabs .tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.type === type);
+  });
+  const drafts = readDrafts();
+  editor.value = Object.prototype.hasOwnProperty.call(drafts, type) ? drafts[type] : (currentExamples()[type] || '');
+  saveCode();
+  renderChart();
+  const name = fcMsg(TYPE_NAMES[type] || type, TYPE_NAMES_EN[type] || type);
+  ToolBox.showToast(draftOk
+    ? fcMsg('已切换到' + name + '，该类型草稿已保留', 'Switched to ' + name + '; drafts are kept per type.')
+    : fcMsg('已切换到' + name + '，上一类型草稿未能写入本地（仅本次会话保留）', 'Switched to ' + name + '; the previous draft could not be saved locally and lasts only this session.'), draftOk ? 'info' : 'warning');
+}
+
+/* ===== 工具栏操作 ===== */
+function loadExample() {
+  const example = currentExamples()[currentType] || currentExamples().flowchart;
+  if (editor.value === example) {
+    ToolBox.showToast(fcMsg('当前已经是该类型示例', 'This example is already loaded.'), 'info');
+    return;
+  }
+  if (editor.value.trim() && !window.confirm(fcMsg('加载示例会覆盖当前内容，是否继续？', 'Loading the example will overwrite the current content. Continue?'))) return;
+  takeSnapshot();
+  editor.value = example;
+  saveCode();
+  renderChart();
+  const name = fcMsg(TYPE_NAMES[currentType] || currentType, TYPE_NAMES_EN[currentType] || currentType);
+  ToolBox.showToast(fcMsg('已加载' + name + '示例，可用「恢复上一版」返回', 'Loaded the ' + name + ' example; use "Restore previous" to go back.'), 'success');
+}
+
+function clearEditor() {
+  if (!editor.value) {
+    ToolBox.showToast(fcMsg('编辑器已经是空的', 'The editor is already empty.'), 'info');
+    return;
+  }
+  takeSnapshot();
+  editor.value = '';
+  saveCode();
+  renderChart();
+  editor.focus();
+  ToolBox.showToast(fcMsg('已清空编辑器，可用「恢复上一版」返回', 'Editor cleared; use "Restore previous" to go back.'), 'info');
+}
+
+function copyCode() {
+  const code = editor.value;
+  if (!code.trim()) {
+    ToolBox.showToast(fcMsg('没有可复制的代码，请先输入 Mermaid 代码', 'No code to copy; enter Mermaid code first.'), 'warning');
+    return;
+  }
+  ToolBox.copyText(code, fcMsg('已复制代码', 'Code copied.'));
+}
+
+function downloadSVG() {
+  if (!exportReady()) return;
+  const svgEl = preview.querySelector('svg');
+  if (!svgEl) {
+    ToolBox.showToast(fcMsg('暂无可导出的图表，请先输入代码并等待渲染完成', 'No diagram to export; enter code and wait for rendering to finish.'), 'warning');
+    return;
+  }
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  let svgStr = new XMLSerializer().serializeToString(clone);
+  if (svgStr.indexOf('<?xml') === -1) {
+    svgStr = '<?xml version="1.0" encoding="UTF-8"?>\n' + svgStr;
+  }
+  ToolBox.downloadText('flowchart.svg', svgStr, 'image/svg+xml;charset=utf-8');
+  ToolBox.showToast(fcMsg('已导出 SVG', 'SVG exported.'), 'success');
+}
+
+function parseDim(val) {
+  if (!val) return NaN;
+  const s = String(val);
+  if (s.indexOf('%') !== -1) return NaN;
+  const n = parseFloat(s);
+  return isNaN(n) ? NaN : n;
+}
+
+function canvasLimitMessage(w, h) {
+  if (!isFinite(w) || !isFinite(h) || w <= 0 || h <= 0) {
+    return fcMsg('画布尺寸无效，请检查输入', 'Invalid canvas size; check the input.');
+  }
+  if (w > 16384 || h > 16384 || w * h > 268435456) {
+    const size = Math.round(w) + '×' + Math.round(h);
+    return fcMsg('当前 ' + size + ' 超出浏览器画布上限（单边 16384 / 总像素 2.68 亿），请降低尺寸',
+      'Current ' + size + ' exceeds the browser canvas limit (16384 px per side / 268 million pixels); reduce the size.');
+  }
+  return '';
+}
+
+function downloadPNG() {
+  if (!exportReady()) return;
+  const svgEl = preview.querySelector('svg');
+  if (!svgEl) {
+    ToolBox.showToast(fcMsg('暂无可导出的图表，请先输入代码并等待渲染完成', 'No diagram to export; enter code and wait for rendering to finish.'), 'warning');
+    return;
+  }
+  const clone = svgEl.cloneNode(true);
+  // 解析尺寸：优先 width/height 属性，其次 viewBox
+  let w = parseDim(clone.getAttribute('width'));
+  let h = parseDim(clone.getAttribute('height'));
+  const vb = clone.viewBox && clone.viewBox.baseVal;
+  if ((isNaN(w) || w <= 0) && vb && vb.width) w = vb.width;
+  if ((isNaN(h) || h <= 0) && vb && vb.height) h = vb.height;
+  if (isNaN(w) || w <= 0) w = 800;
+  if (isNaN(h) || h <= 0) h = 600;
+  clone.setAttribute('width', w);
+  clone.setAttribute('height', h);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const svgStr = new XMLSerializer().serializeToString(clone);
+  const url = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
+  const img = new Image();
+  img.onload = function () {
+    const scale = 2; // 2 倍清晰度
+    const limitMsg = canvasLimitMessage(Math.round(w * scale), Math.round(h * scale));
+    if (limitMsg) { URL.revokeObjectURL(url); ToolBox.showToast(limitMsg, 'error'); return; }
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext('2d');
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    ctx.fillStyle = isDark ? '#1A1A2E' : '#FFFFFF';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    URL.revokeObjectURL(url);
+    try {
+      canvas.toBlob(function (blob) {
+        if (!blob) {
+          ToolBox.showToast(fcMsg('导出失败：画布可能超出浏览器上限，请缩小画布后重试。', 'Export failed: the canvas may exceed the browser limit; reduce the size and retry.'), 'error');
+          return;
+        }
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'flowchart.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        // 延迟释放：部分浏览器在 click 后立即 revoke 会取消下载
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        ToolBox.showToast(fcMsg('已导出 PNG', 'PNG exported.'), 'success');
+      }, 'image/png');
+    } catch (e) {
+      ToolBox.showToast(fcMsg('导出失败：', 'Export failed: ') + (e.name || e.message || e), 'error');
+    }
+  };
+  img.onerror = function () {
+    URL.revokeObjectURL(url);
+    ToolBox.showToast(fcMsg('导出失败：画布渲染出错，请重试', 'Export failed: canvas rendering error; please retry.'), 'error');
+  };
+  img.src = url;
+}
+
+function exportSource() {
+  if (!editor.value.trim()) {
+    ToolBox.showToast(fcMsg('没有可导出的源码，请先输入 Mermaid 代码', 'No source to export; enter Mermaid code first.'), 'warning');
+    return;
+  }
+  const name = 'flowchart-' + currentType + '.mmd';
+  ToolBox.downloadText(name, editor.value, 'text/plain;charset=utf-8');
+  ToolBox.showToast(fcMsg('已导出源码 ' + name, 'Source exported: ' + name), 'success');
+}
+
+let importSeq = 0;
+async function importSource(file) {
+  if (!file) return;
+  const seq = ++importSeq;
+  const importType = currentType;
+  try {
+    const text = await file.text();
+    // 读取期间已切换类型或又选了别的文件：丢弃这次过期读取，避免覆盖其他草稿。
+    if (seq !== importSeq || currentType !== importType) {
+      ToolBox.showToast(fcMsg('导入已过期（期间切换了类型或选择了其他文件）', 'Import expired (type changed or another file was selected).'), 'info');
+      return;
+    }
+    if (editor.value.trim() && !window.confirm(fcMsg('导入源码会覆盖当前内容，是否继续？', 'Importing source will overwrite the current content. Continue?'))) {
+      sourceInput.value = '';
+      return;
+    }
+    takeSnapshot();
+    editor.value = text;
+    saveCode();
+    renderChart();
+    ToolBox.showToast(fcMsg('已导入源码 ' + file.name, 'Source imported: ' + file.name), 'success');
+  } catch (e) {
+    ToolBox.showToast(fcMsg('读取源码失败，请检查文件', 'Failed to read the source file; please check it.'), 'error');
+  } finally {
+    sourceInput.value = '';
+  }
+}
+
+sourceInput.addEventListener('change', function () {
+  importSource(this.files && this.files[0]);
+});
+
+/* ===== 可选 Tab 缩进（默认关闭，保留正常焦点导航） ===== */
+function selectedLineRange(value, start, end) {
+  const first = value.lastIndexOf('\n', start - 1) + 1;
+  let endPos = end;
+  if (end > start && value[end - 1] === '\n') endPos = end - 1;
+  const nl = value.indexOf('\n', endPos);
+  const last = nl === -1 ? value.length : nl;
+  return { first: first, last: last };
+}
+
+function indentSelectedLines() {
+  const value = editor.value;
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const range = selectedLineRange(value, start, end);
+  const block = value.slice(range.first, range.last);
+  const lines = block.split('\n');
+  const newBlock = lines.map(function (line) { return '  ' + line; }).join('\n');
+  replaceEditorRange(newBlock, range.first, range.last, start + 2, end + 2 * lines.length);
+}
+
+function unindentSelectedLines() {
+  const value = editor.value;
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const range = selectedLineRange(value, start, end);
+  const block = value.slice(range.first, range.last);
+  const lines = block.split('\n');
+  let removedTotal = 0;
+  let removedFirst = 0;
+  const newBlock = lines.map(function (line, idx) {
+    const match = line.match(/^ {1,2}/);
+    const removed = match ? match[0].length : 0;
+    if (idx === 0) removedFirst = removed;
+    removedTotal += removed;
+    return line.slice(removed);
+  }).join('\n');
+  replaceEditorRange(newBlock, range.first, range.last, Math.max(range.first, start - removedFirst), Math.max(range.first, end - removedTotal));
+}
+
+function replaceEditorRange(text, from, to, selStart, selEnd) {
+  editor.focus();
+  editor.setSelectionRange(from, to);
+  let ok = false;
+  try {
+    ok = text === '' ? document.execCommand('delete', false) : document.execCommand('insertText', false, text);
+  } catch (e) {
+    ok = false;
+  }
+  if (!ok) editor.setRangeText(text, from, to, 'end');
+  const max = editor.value.length;
+  editor.setSelectionRange(Math.min(Math.max(selStart, 0), max), Math.min(Math.max(selEnd, 0), max));
+}
+
+editor.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && indentMode.checked) {
+    indentMode.checked = false;
+    ToolBox.showToast(fcMsg('已退出 Tab 缩进模式，Tab 可正常切换焦点', 'Tab indent mode off; Tab now moves focus normally.'), 'info');
+    return;
+  }
+  if (e.key !== 'Tab' || !indentMode.checked) return;
+  e.preventDefault();
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  if (e.shiftKey) {
+    if (start === end) {
+      const lineStart = editor.value.lastIndexOf('\n', start - 1) + 1;
+      const before = editor.value.slice(lineStart, start);
+      const remove = /^ *$/.test(before) ? Math.min(2, before.length) : 0;
+      if (remove) {
+        replaceEditorRange('', start - remove, start, start - remove, start - remove);
+      }
+    } else {
+      unindentSelectedLines();
+    }
+  } else {
+    if (start === end) {
+      replaceEditorRange('  ', start, end, start + 2, start + 2);
+    } else {
+      indentSelectedLines();
+    }
+  }
+  scheduleRender();
+  saveCode();
+});
+
+/* ===== 输入事件 ===== */
+editor.addEventListener('input', function () {
+  scheduleRender();
+  saveCode();
+});
+
+/* ===== 主题变化监听：Mermaid 跟随切换 ===== */
+const themeObserver = new MutationObserver(ToolBox.debounce(function () {
+  if (typeof mermaid === 'undefined') return;
+  mermaid.initialize({ startOnLoad: false, theme: currentMermaidTheme(), htmlLabels: false, flowchart: { htmlLabels: false, useMaxWidth: false } });
+  renderChart();
+}, 200));
+themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+/* ===== 折叠面板交互 ===== */
+document.querySelectorAll('.tool-intro-header').forEach(function (h) {
+  h.addEventListener('click', function () {
+    this.parentElement.classList.toggle('open');
+  });
+});
+
+/* ===== 初始化 ===== */
+(function init() {
+  const saved = loadSaved();
+  if (saved.type && currentExamples()[saved.type]) {
+    currentType = saved.type;
+    document.querySelectorAll('#typeTabs .tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.type === saved.type);
+    });
+  }
+  let code;
+  if (saved.code !== null) {
+    // getItem 返回 null = 从未保存；空字符串 = 用户明确保存了空白，必须原样恢复
+    code = saved.code;
+    saved.drafts[currentType] = code;
+    writeDrafts(saved.drafts);
+  } else if (Object.prototype.hasOwnProperty.call(saved.drafts, currentType)) {
+    code = saved.drafts[currentType];
+  } else {
+    code = currentExamples()[currentType];
+  }
+  editor.value = code;
+  indentMode.checked = false;
+  updateUndoButton();
+  applyMermaidTheme();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=game,industry=music,icon=🎮,bg=#e3f2fd">
+<title>节奏训练器 - 免费在线音乐艺术工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/music/rhythm-trainer.html">
+<meta property="og:title" content="节奏训练器 - 免费在线音乐艺术工具">
+<meta property="og:description" content="节奏训练器是一款免费的在线音乐艺术工具，跟随节拍器敲击（空格键或点击），实时反馈击打与节拍的偏差，训练节奏稳定性与律动感。用于鼓手、器乐练习者的节奏感专项训练">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/music/rhythm-trainer.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="节奏训练器是一款免费的在线音乐艺术工具，跟随节拍器敲击（空格键或点击），实时反馈击打与节拍的偏差，训练节奏稳定性与律动感。用于鼓手、器乐练习者的节奏感专项训练">
+<meta name="keywords" content="节奏训练,节拍器,音乐练习,Web Audio,鼓点练习,节奏准确度">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"节奏训练器","url":"https://chenguangwu.github.io/tools/music/rhythm-trainer.html","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"节奏训练器是一款免费的在线音乐艺术工具，跟随节拍器敲击（空格键或点击），实时反馈击打与节拍的偏差，训练节奏稳定性与律动感。用于鼓手、器乐练习者的节奏感专项训练","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<style>
+  /* 节奏网格 */
+  .rhythm-grid-wrap {
+    background: var(--result-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 16px 0;
+    overflow-x: auto;
+  }
+  .rhythm-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: fit-content;
+  }
+  .rhythm-measure {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .rhythm-measure-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    width: 24px;
+    flex-shrink: 0;
+    text-align: right;
+    margin-right: 8px;
+  }
+  .rhythm-beats {
+    display: flex;
+    gap: 2px;
+    flex: 1;
+  }
+  .rhythm-cell {
+    width: 36px;
+    height: 36px;
+    border-radius: 6px;
+    background: var(--border);
+    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: default;
+  }
+  .rhythm-cell.note {
+    background: var(--primary);
+    box-shadow: 0 2px 6px rgba(255,107,53,0.25);
+  }
+  .rhythm-cell.current {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 2px var(--primary), 0 2px 8px rgba(255,107,53,0.3);
+  }
+  .rhythm-cell.rest {
+    background: var(--border);
+  }
+  .rhythm-cell.user-hit {
+    background: var(--success);
+    box-shadow: 0 2px 6px rgba(16,185,129,0.25);
+  }
+  .rhythm-cell.user-miss {
+    background: var(--danger);
+    box-shadow: 0 2px 6px rgba(239,68,68,0.25);
+  }
+  /* 拍号分隔线 */
+  .rhythm-cell.beat-start {
+    border-left: 2px solid var(--text-muted);
+    margin-left: 4px;
+  }
+  /* 敲击按钮 */
+  .tap-btn {
+    width: 100%;
+    max-width: 280px;
+    margin: 20px auto;
+    padding: 24px 32px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #FF6B35, #7C3AED);
+    color: #fff;
+    font-size: 18px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    transition: all 0.12s ease;
+    box-shadow: 0 6px 20px rgba(255,107,53,0.3);
+    user-select: none;
+    -webkit-user-select: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .tap-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255,107,53,0.4);
+  }
+  .tap-btn:active {
+    transform: scale(0.96);
+    box-shadow: 0 2px 8px rgba(255,107,53,0.2);
+  }
+  .tap-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .tap-btn .tap-hint {
+    font-size: 12px;
+    font-weight: 400;
+    opacity: 0.8;
+  }
+  /* 进度指示 */
+  .progress-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 12px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .progress-indicator .beat-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--border);
+    transition: background 0.15s, transform 0.15s;
+  }
+  .progress-indicator .beat-dot.active {
+    background: var(--primary);
+    transform: scale(1.3);
+  }
+  .progress-indicator .beat-dot.accent {
+    background: var(--danger);
+  }
+  /* 评分卡片 */
+  .score-display {
+    text-align: center;
+    padding: 20px;
+  }
+  .score-display .score-value {
+    font-size: 56px;
+    font-weight: 800;
+    line-height: 1;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .score-display .score-unit {
+    font-size: 20px;
+    color: var(--text-muted);
+    margin-left: 4px;
+  }
+  .score-display .score-grade {
+    margin-top: 8px;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  /* 偏差列表 */
+  .hit-list {
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 8px;
+  }
+  .hit-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    background: var(--result-bg);
+    transition: background 0.15s;
+  }
+  .hit-item:hover {
+    background: var(--bg-hover);
+  }
+  .hit-item .hit-index {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .hit-item .hit-index.good { background: var(--success); }
+  .hit-item .hit-index.ok { background: var(--warning); }
+  .hit-item .hit-index.bad { background: var(--danger); }
+  .hit-item .hit-time { font-family: 'SF Mono', 'Courier New', monospace; font-size: 12px; color: var(--text-muted); }
+  .hit-item .hit-deviation { margin-left: auto; font-weight: 600; font-size: 13px; }
+  .hit-item .hit-deviation.good { color: var(--success); }
+  .hit-item .hit-deviation.ok { color: var(--warning); }
+  .hit-item .hit-deviation.bad { color: var(--danger); }
+  /* 状态文字 */
+  .status-text {
+    text-align: center;
+    font-size: 14px;
+    color: var(--text-secondary);
+    padding: 12px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .status-text .countdown {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--primary);
+    min-width: 32px;
+    text-align: center;
+  }
+  /* 难度选择 */
+  .difficulty-selector {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .diff-btn {
+    flex: 1;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .diff-btn:hover {
+    border-color: var(--primary);
+    background: var(--bg-hover);
+  }
+  .diff-btn.active {
+    background: var(--gradient-primary);
+    color: #fff;
+    border-color: transparent;
+    box-shadow: 0 4px 14px rgba(255,107,53,0.25);
+  }
+  .diff-btn small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+  /* 可视化波形 */
+  .wave-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 60px;
+    padding: 8px 0;
+  }
+  .wave-bar .bar {
+    flex: 1;
+    background: var(--primary);
+    border-radius: 3px 3px 0 0;
+    min-height: 4px;
+    transition: height 0.1s ease;
+    opacity: 0.6;
+  }
+  .wave-bar .bar.hit {
+    opacity: 1;
+    background: var(--accent);
+  }
+  /* 响应式 */
+  @media (max-width: 768px) {
+    .rhythm-cell {
+      width: 28px;
+      height: 28px;
+    }
+    .tap-btn {
+      max-width: 100%;
+      padding: 20px 24px;
+      font-size: 16px;
+    }
+    .score-display .score-value {
+      font-size: 44px;
+    }
+    .rhythm-grid-wrap {
+      padding: 14px;
+    }
+    .difficulty-selector {
+      gap: 4px;
+    }
+  }
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="节奏训练器 - 免费在线音乐艺术工具">
+    <meta name="twitter:description" content="节奏训练器是一款免费的在线音乐艺术工具，跟随节拍器敲击（空格键或点击），实时反馈击打与节拍的偏差，训练节奏稳定性与律动感。用于鼓手、器乐练习者的节奏感专项训练">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音乐艺术","item":"https://chenguangwu.github.io/tools/music/index.html"},{"@type":"ListItem","position":3,"name":"节奏训练器","item":"https://chenguangwu.github.io/tools/music/rhythm-trainer.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Rhythm Trainer">
+<meta name="desc-en" content="Tap along to a metronome and get real time feedback on timing accuracy">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/music/rhythm-trainer.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/music/rhythm-trainer.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/music/rhythm-trainer.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/music/rhythm-trainer.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "节拍器为什么重要？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "它提供稳定参照拍点，让你暴露并纠正拖拍/抢拍；长期跟练把稳定律动内化，演奏更整齐。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "偏差多少算好？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "业余跟弹 ±20–30 ms 可接受，专业 ±10 ms 内；关键看标准差持续下降，而非单次偶然准。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">节奏训练器</h1>
+
+
+<!-- 导航栏 -->
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 节奏训练器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎵 音乐艺术</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">节奏训练器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/rhythm-trainer-guide.html">📖 查看「节奏训练器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <!-- 主卡片：控制面板 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🎮 节奏训练器">Rhythm Trainer</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="跟随节拍敲击，训练你的节奏感。支持空格键 / 点击敲击。">Rhythm Trainer</p>
+
+    <!-- 难度选择 -->
+    <div class="difficulty-selector" id="diffSelector">
+      <button type="button" class="diff-btn active" data-diff="easy" onclick="setDifficulty('easy')">
+        简单
+        <small>4 分音符</small>
+      </button>
+      <button type="button" class="diff-btn" data-diff="medium" onclick="setDifficulty('medium')">
+        中等
+        <small>8 分音符</small>
+      </button>
+      <button type="button" class="diff-btn" data-diff="hard" onclick="setDifficulty('hard')">
+        困难
+        <small>16 分音符</small>
+      </button>
+    </div>
+
+    <!-- BPM 控制 -->
+    <div class="input-row">
+      <div data-tb="preset" data-tb-presets='[{"label":"BPM速度90·小节数4","labelEn":"bpmInput=90 · measureCount=4","values":{"bpmInput":"90","measureCount":"4"}}]'></div>
+<label for="bpmInput">BPM 速度</label>
+      <input type="number" id="bpmInput" value="90" min="60" max="200" step="5" placeholder="如 90（60–200）">
+      <button type="button" class="btn" onclick="adjustBPM(-5)">-5</button>
+      <button type="button" class="btn" onclick="adjustBPM(5)">+5</button>
+    </div>
+
+    <!-- 小节数 -->
+    <div class="input-row">
+      <label for="measureCount">小节数</label>
+      <select id="measureCount" style="max-width:120px;">
+        <option value="2">2 小节</option>
+        <option value="4" selected>4 小节</option>
+        <option value="8">8 小节</option>
+      </select>
+    </div>
+
+    <!-- 操作按钮 -->
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="startBtn" onclick="startTraining()">▶ 开始训练</button>
+      <button type="button" class="btn" id="stopBtn" onclick="stopTraining()" disabled>⏹ 停止</button>
+    </div>
+  </div>
+
+  <!-- 状态文字 -->
+  <div class="card" id="statusCard" style="display:none;">
+    <div class="status-text" id="statusText">准备开始...</div>
+    <div class="progress-indicator" id="beatIndicator"></div>
+  </div>
+
+  <!-- 节奏网格 -->
+  <div class="card" id="gridCard" style="display:none;">
+    <h3>📋 节奏型</h3>
+    <div class="rhythm-grid-wrap">
+      <div class="rhythm-grid" id="rhythmGrid"></div>
+    </div>
+  </div>
+
+  <!-- 敲击按钮 -->
+  <div id="tapArea" style="display:none;">
+    <button type="button" class="tap-btn" id="tapBtn" onclick="onTap()" disabled>
+      🥁 敲击
+      <span class="tap-hint">或按空格键</span>
+    </button>
+  </div>
+
+  <!-- 评分结果 -->
+  <div class="card" id="resultCard" style="display:none;">
+    <h3>📊 评分结果</h3>
+    <div class="score-display" id="scoreDisplay"></div>
+    <div class="stat-grid" id="scoreStats"></div>
+    <h3 style="margin-top:16px;">🔍 每次敲击偏差</h3>
+    <div class="hit-list" id="hitList"></div>
+    <div class="toolbar" style="margin-top:16px;">
+      <button type="button" class="btn primary" onclick="startTraining()">🔄 再来一次</button>
+    </div>
+  </div>
+
+  <!-- 使用说明 -->
+  <div class="tip-box tip-info" style="margin-top:16px;">
+    <strong>使用说明：</strong>
+    1. 选择难度和 BPM 速度 → 点击"开始训练"
+    2. 听 4 拍预备拍后，节奏开始播放
+    3. 在听到鼓点时按 <strong>空格键</strong> 或点击 <strong>敲击按钮</strong>
+    4. 播放结束后查看评分和偏差分析
+  </div>
+
+  <!-- SEO 工具介绍 -->
+  
+</div>
+
+</div>
+
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="chord-progression.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">和弦进行生成器</span><span class="rt-desc">一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；</span></span>
+    </a>
+    <a href="random-training-rhythm.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">节奏训练（随机节奏点击）</span><span class="rt-desc">随机播放节奏型要求跟点，训练节拍感与稳定度，统计准确率与速度，适合乐器入门，纯前端运行</span></span>
+    </a>
+    <a href="generator-1.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">音阶生成器（大调/小调/五声音阶）</span><span class="rt-desc">指定根音、调式与起始八度后生成按音级正确拼写的音名序列、十二平均律频率，并支持 Web Audio…</span></span>
+    </a>
+    <a href="bpm-converter.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">BPM速度转换器</span><span class="rt-desc">BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备</span></span>
+    </a>
+    <a href="convert-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">歌曲速度转换（BPM微调）</span><span class="rt-desc">输入原曲BPM与目标BPM，计算速度比例与新时长，给出提速/降速百分比，用于翻唱移调、练琴跟拍等音乐…</span></span>
+    </a>
+    <a href="audio-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">音频格式与容量估算</span><span class="rt-desc">对比 WAV/MP3/FLAC 等常见音频格式特点，输入采样率、位深与声道数计算 PCM 原始文件大…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="intro-icon-wrap"><span class="intro-icon">🥁</span>关于节奏训练器</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>节奏训练器是一款基于 Web Audio API 的纯前端节奏练习工具，帮助音乐学习者和爱好者提升节奏感。通过随机生成不同难度的节奏型并实时评估敲击准确度，让节奏训练变得简单有趣。</p>
+      <h4><span class="h4-icon">✨</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>三种难度级别</li>
+        <li>BPM 自由调节</li>
+        <li>Web Audio 实时音效</li>
+        <li>精确偏差分析</li>
+        <li>纯前端无上传</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span> 适用场景</h4>
+      <ul class="intro-scenes">
+        <li>乐器练习前热身</li>
+        <li>节奏感基础训练</li>
+        <li>视唱练耳辅助</li>
+        <li>音乐课堂演示</li>
+      </ul>
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：节奏训练器（偏差反馈）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>跟节拍器敲击，实时看与拍点的偏差毫秒改善时值</li>
+<li>练复杂节奏型（切分、三连音）的稳定性</li>
+<li>记录准确率与<a class="term-link" href="/tools/it/standard-deviation.html">标准差</a>，跟踪一段时间进步</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">偏差与标准差</div><div class="dd-ex-body">100 BPM（拍 600 ms）连敲 8 次，偏差 [+12,−8,+5,−15,+9,−3,+7,−10] ms → 平均 +0.375、标准差约 9.4 ms；标准差越小越稳。</div></div>
+<div class="dd-example"><div class="dd-ex-title">切分练习</div><div class="dd-ex-body">在 120 BPM 两拍里弹「长-短-短」(占 500/250/250 ms)，击打点应落在 0、500、750 ms；偏前/偏后由反馈纠正。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>节拍器为什么重要？</dt><dd>它提供稳定参照拍点，让你暴露并纠正拖拍/抢拍；长期跟练把稳定律动内化，演奏更整齐。</dd>
+<dt>偏差多少算好？</dt><dd>业余跟弹 ±20–30 ms 可接受，专业 ±10 ms 内；关键看标准差持续下降，而非单次偶然准。</dd>
+</dl>
+</div>
+</section>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="chart">图表</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+</div>
+<div class="card" id="tbHistCard">
+    <h3 id="tbHistTitle">📈 📈 节奏训练成绩与历史</h3>
+    <p id="tbHistSub" style="font-size:12px;color:var(--text-muted);">每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。</p>
+    
+    <div id="tbHistChart"></div>
+    <div id="tbHistTip"></div>
+    <div id="tbHistTable"></div>
+    <div class="toolbar" style="margin-top:12px;">
+      
+      <button type="button" class="btn" id="tbExpBtn" onclick="window.__tbHistExport()">导出 CSV</button>
+      <button type="button" class="btn" id="tbClrBtn" onclick="window.__tbHistClear()">清空记录</button>
+    </div>
+  </div>
+
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="节拍时长">Beat interval</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="t = 60 ÷ BPM">t = 60 / BPM (seconds per beat)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏差计算">Timing deviation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏差 = |实际时刻 − 理论时刻|">deviation = |actual - expected|</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="节奏稳定度">Rhythm stability</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="稳定度 = 100 − (标准差 ÷ 拍长 × 100)">stability = 100 - (std dev / beat * 100)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ========== 状态变量 ==========
+  let audioCtx = null;
+  let difficulty = 'easy';
+  let bpm = 90;
+  let measures = 4;
+  let subdivision = 1; // 1=easy(4th), 2=medium(8th), 4=hard(16th)
+  let rhythmPattern = []; // boolean[], true=note, false=rest
+  let notePositions = []; // the beat indices that have notes
+  let userTaps = []; // timestamps of user taps
+  let startTime = 0; // audio start time
+  let isPlaying = false;
+  let isRecording = false;
+  let schedulerTimer = null;
+  let currentCellIndex = -1;
+  let countdownTimer = null;
+  let pendingTimers = [];
+
+  // ========== Audio Context ==========
+  function later(fn,ms){const id=setTimeout(()=>{pendingTimers=pendingTimers.filter(x=>x!==id);if(fn)fn();},ms);pendingTimers.push(id);}
+  function killAudio(){pendingTimers.forEach(clearTimeout);pendingTimers=[];try{if(audioCtx)audioCtx.close();}catch(e){}audioCtx=null;}
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  // ========== Sound Generation ==========
+  function playClick(ctx, time, freq, duration, gain) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    g.gain.setValueAtTime(gain, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + duration);
+    osc.start(time);
+    osc.stop(time + duration);
+  }
+
+  // 鼓点声（低频噪音 + 音调）
+  function playDrum(ctx, time) {
+    // 低音
+    playClick(ctx, time, 150, 0.12, 0.7);
+    // 高频 attack
+    playClick(ctx, time, 800, 0.04, 0.3);
+  }
+
+  // 节拍器嘀声（预备拍）
+  function playTick(ctx, time, accent) {
+    playClick(ctx, time, accent ? 1000 : 800, 0.06, accent ? 0.5 : 0.35);
+  }
+
+  // 敲击反馈声
+  function playTapSound() {
+    const ctx = getAudioCtx();
+    playClick(ctx, ctx.currentTime, 600, 0.05, 0.3);
+  }
+
+  // ========== Difficulty ==========
+  function setDifficulty(diff) {
+    difficulty = diff;
+    const btns = document.querySelectorAll('.diff-btn');
+    btns.forEach(b => b.classList.toggle('active', b.dataset.diff === diff));
+    switch (diff) {
+      case 'easy': subdivision = 1; break;
+      case 'medium': subdivision = 2; break;
+      case 'hard': subdivision = 4; break;
+    }
+  }
+
+  function adjustBPM(delta) {
+    const input = document.getElementById('bpmInput');
+    let val = parseInt(input.value) || 90;
+    val = Math.max(60, Math.min(200, val + delta));
+    input.value = val;
+    bpm = val;
+  }
+
+  // ========== Generate Rhythm ==========
+  function generateRhythm() {
+    const beatsPerMeasure = 4;
+    const cellsPerBeat = subdivision;
+    const cellsPerMeasure = beatsPerMeasure * cellsPerBeat;
+    const totalCells = cellsPerMeasure * measures;
+
+    rhythmPattern = [];
+    notePositions = [];
+
+    for (let i = 0; i < totalCells; i++) {
+      const beatPos = i % cellsPerBeat;
+      const isDownbeat = (i % cellsPerMeasure) === 0;
+      const isBeatStart = beatPos === 0;
+
+      let hasNote = false;
+      if (difficulty === 'easy') {
+        // 简单：每拍至少一个音，偶尔休止
+        hasNote = isBeatStart ? (Math.random() > 0.15) : false;
+      } else if (difficulty === 'medium') {
+        // 中等：8分音符，每拍0-2个音
+        if (isBeatStart) {
+          hasNote = Math.random() > 0.1;
+        } else {
+          hasNote = Math.random() > 0.55;
+        }
+      } else {
+        // 困难：16分音符，更多变化
+        hasNote = Math.random() > 0.5;
+        // 确保不是全空
+      }
+
+      rhythmPattern.push(hasNote);
+      if (hasNote) {
+        notePositions.push(i);
+      }
+    }
+
+    // 确保至少有一些音符（至少30%）
+    if (notePositions.length < totalCells * 0.3) {
+      for (let i = 0; i < totalCells && notePositions.length < totalCells * 0.3; i += cellsPerBeat) {
+        if (!rhythmPattern[i]) {
+          rhythmPattern[i] = true;
+          notePositions.push(i);
+        }
+      }
+    }
+  }
+
+  // ========== Render Grid ==========
+  function renderGrid() {
+    const grid = document.getElementById('rhythmGrid');
+    const cellsPerBeat = subdivision;
+    const cellsPerMeasure = 4 * cellsPerBeat;
+    const totalCells = cellsPerMeasure * measures;
+
+    let html = '';
+    for (let m = 0; m < measures; m++) {
+      html += '<div class="rhythm-measure">';
+      html += '<span class="rhythm-measure-label">' + (m + 1) + '</span>';
+      html += '<div class="rhythm-beats">';
+      for (let i = 0; i < cellsPerMeasure; i++) {
+        const idx = m * cellsPerMeasure + i;
+        const isNote = rhythmPattern[idx];
+        const beatPos = i % cellsPerBeat;
+        const isBeatStart = beatPos === 0 && i > 0;
+        const cls = [
+          'rhythm-cell',
+          isNote ? 'note' : 'rest',
+          isBeatStart ? 'beat-start' : ''
+        ].filter(Boolean).join(' ');
+        html += '<div class="' + cls + '" data-idx="' + idx + '" id="cell-' + idx + '"></div>';
+      }
+      html += '</div></div>';
+    }
+    const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
+  }
+
+  // ========== Highlight Cell ==========
+  function highlightCell(idx) {
+    // Remove previous highlight
+    if (currentCellIndex >= 0) {
+      const prev = document.getElementById('cell-' + currentCellIndex);
+      if (prev) prev.classList.remove('current');
+    }
+    currentCellIndex = idx;
+    const el = document.getElementById('cell-' + idx);
+    if (el) el.classList.add('current');
+  }
+
+  // ========== Beat Indicator ==========
+  function initBeatIndicator() {
+    const el = document.getElementById('beatIndicator');
+    let html = '';
+    for (let i = 0; i < 4; i++) {
+      html += '<div class="beat-dot" id="beatDot-' + i + '"></div>';
+    }
+    const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h1;
+  }
+
+  function updateBeatIndicator(beat) {
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById('beatDot-' + i);
+      if (!dot) continue;
+      dot.classList.toggle('active', i === beat);
+      dot.classList.toggle('accent', i === 0 && beat === 0);
+    }
+  }
+
+  function clearBeatIndicator() {
+    for (let i = 0; i < 4; i++) {
+      const dot = document.getElementById('beatDot-' + i);
+      if (dot) {
+        dot.classList.remove('active', 'accent');
+      }
+    }
+  }
+
+  // ========== Play ==========
+  function startTraining() {
+    if (isPlaying) return;
+
+    // Read settings：严格校验，避免静默回退到 90 或截断
+    var bpmEl=document.getElementById('bpmInput');
+    var raw=String(bpmEl.value==null?'':bpmEl.value).trim();
+    var parsed=Number(raw);
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
+    if(raw===''||!isFinite(parsed)||Math.floor(parsed)!==parsed||parsed<60||parsed>200){
+      bpmEl.setAttribute('aria-invalid','true');
+      document.getElementById('statusCard').style.display='';
+      document.getElementById('statusText').textContent=en?'Enter an integer BPM from 60 to 200.':'请输入 60–200 的整数 BPM。';
+      document.getElementById('startBtn').disabled=false;
+      document.getElementById('stopBtn').disabled=true;
+      return;
+    }
+    bpmEl.setAttribute('aria-invalid','false');
+    bpm = parsed;
+    measures = parseInt(document.getElementById('measureCount').value) || 4;
+
+    // Generate rhythm
+    generateRhythm();
+    renderGrid();
+
+    // Show UI
+    document.getElementById('statusCard').style.display = '';
+    document.getElementById('gridCard').style.display = '';
+    document.getElementById('tapArea').style.display = '';
+    document.getElementById('resultCard').style.display = 'none';
+    document.getElementById('startBtn').disabled = true;
+    document.getElementById('stopBtn').disabled = false;
+    document.getElementById('tapBtn').disabled = true;
+
+    // Reset
+    userTaps = [];
+    isPlaying = true;
+    isRecording = false;
+    currentCellIndex = -1;
+    initBeatIndicator();
+
+    const ctx = getAudioCtx();
+    const beatDuration = 60.0 / bpm; // duration of one quarter note
+    const cellDuration = beatDuration / subdivision;
+    const totalCells = 4 * subdivision * measures;
+    const countInBeats = 4; // 4 beat count-in
+    const countInDuration = countInBeats * beatDuration;
+
+    // Show countdown
+    const statusEl = document.getElementById('statusText');
+    const __h2='🎵 预备拍 <span class="countdown">4</span>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){statusEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}statusEl.innerHTML=__h2;
+
+    // Schedule count-in
+    const now = ctx.currentTime;
+    for (let i = 0; i < countInBeats; i++) {
+      playTick(ctx, now + i * beatDuration, i === 0);
+    }
+
+    // Countdown animation
+    let countNum = 4;
+    clearInterval(countdownTimer);
+    countdownTimer = setInterval(() => {
+      countNum--;
+      if (countNum > 0) {
+        const __h3='🎵 预备拍 <span class="countdown">' + countNum + '</span>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){statusEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}statusEl.innerHTML=__h3;
+        updateBeatIndicator(countNum - 1);
+      } else {
+        clearInterval(countdownTimer);
+      }
+    }, beatDuration * 1000);
+
+    // After count-in, start the rhythm；预备拍结束前保持倒计时文案
+    startTime = now + countInDuration;
+
+    // Schedule all notes
+    for (let i = 0; i < totalCells; i++) {
+      const noteTime = startTime + i * cellDuration;
+      if (rhythmPattern[i]) {
+        playDrum(ctx, noteTime);
+      }
+      // Visual highlight scheduling
+      const cellIdx = i;
+      const delay = (noteTime - now) * 1000;
+      later(() => {
+        if (!isPlaying) return;
+        highlightCell(cellIdx);
+        // Update beat indicator
+        const beatInMeasure = Math.floor((cellIdx % (4 * subdivision)) / subdivision);
+        updateBeatIndicator(beatInMeasure);
+      }, delay);
+    }
+
+    // Enable recording after count-in
+    later(() => {
+      if (!isPlaying) return;
+      isRecording = true;
+      document.getElementById('tapBtn').disabled = false;
+      const __h5='🥁 跟着节奏敲击！';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){statusEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}statusEl.innerHTML=__h5;
+    }, countInDuration * 1000);
+
+    // Schedule end
+    const totalDuration = countInDuration + totalCells * cellDuration;
+    later(() => {
+      if (!isPlaying) return;
+      endTraining();
+    }, totalDuration * 1000 + 200);
+  }
+
+  function stopTraining() {
+    isPlaying = false;
+    killAudio();
+    isRecording = false;
+    clearInterval(countdownTimer);
+    if (currentCellIndex >= 0) {
+      const prev = document.getElementById('cell-' + currentCellIndex);
+      if (prev) prev.classList.remove('current');
+    }
+    clearBeatIndicator();
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('stopBtn').disabled = true;
+    document.getElementById('tapBtn').disabled = true;
+    document.getElementById('statusText').textContent = '已停止';
+  }
+
+  function endTraining() {
+    isPlaying = false;
+    killAudio();
+    isRecording = false;
+    clearInterval(countdownTimer);
+    clearBeatIndicator();
+
+    // Reset cells
+    if (currentCellIndex >= 0) {
+      const prev = document.getElementById('cell-' + currentCellIndex);
+      if (prev) prev.classList.remove('current');
+    }
+
+    document.getElementById('startBtn').disabled = false;
+    document.getElementById('stopBtn').disabled = true;
+    document.getElementById('tapBtn').disabled = true;
+    document.getElementById('statusText').textContent = '训练完成！查看结果 ↓';
+
+    // Calculate score
+    calculateScore();
+  }
+
+  // ========== Tap Handler ==========
+  function onTap() {
+    if (!isRecording) return;
+    // FE-N70 修复：统一用 AudioContext 时钟（与 startTime 同一起点），
+    // 原 performance.now()/1000 与 ctx.currentTime 原点相差「开页到点击开始」的时长，整体平移导致几乎全部判漏击
+    const now = getAudioCtx().currentTime;
+    userTaps.push(now);
+    playTapSound();
+  }
+
+  // ========== Calculate Score ==========
+  function calculateScore() {
+    const beatDuration = 60.0 / bpm;
+    const cellDuration = beatDuration / subdivision;
+    const totalCells = 4 * subdivision * measures;
+
+    // Convert notePositions to absolute times
+    const noteTimes = notePositions.map(idx => startTime + idx * cellDuration);
+
+    // Match user taps to expected note times using greedy nearest-match
+    const cellDurationMs = cellDuration * 1000;
+    const toleranceMs = Math.max(cellDurationMs * 0.8, 80); // tolerance window
+
+    // 全局有序匹配：先最大化有效命中数，再最小化总绝对偏差。
+    // 容差窗口可能重叠，逐个目标贪心会抢走后续目标的敲击。
+    const results = noteTimes.map((t, i) => ({
+      noteIndex: notePositions[i],
+      deviation: null,
+      absDeviation: null,
+      hit: false
+    }));
+    const usedTapIndices = new Set();
+    const n = noteTimes.length;
+    const m = userTaps.length;
+
+    function betterState(a, b) {
+      if (!b) return true;
+      if (!a) return false;
+      if (a.hits !== b.hits) return a.hits > b.hits;
+      if (a.cost !== b.cost) return a.cost < b.cost;
+      return a.priority > b.priority;
+    }
+
+    const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(null));
+    dp[0][0] = { hits: 0, cost: 0, from: null, action: null, priority: 0 };
+    for (let i = 1; i <= n; i++) {
+      dp[i][0] = { hits: 0, cost: 0, from: [i - 1, 0], action: 'skipNote', priority: 0 };
+    }
+    for (let j = 1; j <= m; j++) {
+      dp[0][j] = { hits: 0, cost: 0, from: [0, j - 1], action: 'skipTap', priority: 0 };
+    }
+    for (let i = 1; i <= n; i++) {
+      const expectedMs = noteTimes[i - 1] * 1000;
+      for (let j = 1; j <= m; j++) {
+        let best = null;
+        // 跳过当前目标
+        const skipNote = dp[i - 1][j];
+        if (skipNote) best = { hits: skipNote.hits, cost: skipNote.cost, from: [i - 1, j], action: 'skipNote', priority: 1 };
+        // 跳过当前敲击
+        const skipTap = dp[i][j - 1];
+        const candSkipTap = skipTap ? { hits: skipTap.hits, cost: skipTap.cost, from: [i, j - 1], action: 'skipTap', priority: 1 } : null;
+        if (betterState(candSkipTap, best)) best = candSkipTap;
+        // 匹配当前目标与敲击（边界含等号）
+        const tapMs = userTaps[j - 1] * 1000;
+        const diff = Math.abs(tapMs - expectedMs);
+        if (diff <= toleranceMs) {
+          const prev = dp[i - 1][j - 1];
+          if (prev) {
+            const candMatch = {
+              hits: prev.hits + 1,
+              cost: prev.cost + diff,
+              from: [i - 1, j - 1],
+              action: 'match',
+              priority: 2
+            };
+            if (betterState(candMatch, best)) best = candMatch;
+          }
+        }
+        dp[i][j] = best;
+      }
+    }
+
+    let ti = n;
+    let tj = m;
+    while (ti > 0 || tj > 0) {
+      const state = dp[ti][tj];
+      if (!state) break;
+      const action = state.action;
+      if (action === 'match') {
+        const tapIdx = tj - 1;
+        const noteIdx = ti - 1;
+        usedTapIndices.add(tapIdx);
+        const deviation = userTaps[tapIdx] * 1000 - noteTimes[noteIdx] * 1000;
+        results[noteIdx].deviation = deviation;
+        results[noteIdx].absDeviation = Math.abs(deviation);
+        results[noteIdx].hit = true;
+        ti -= 1;
+        tj -= 1;
+      } else if (action === 'skipNote') {
+        ti -= 1;
+      } else if (action === 'skipTap') {
+        tj -= 1;
+      } else {
+        break;
+      }
+    }
+
+    // 未匹配任何目标音符的敲击：休止处误击或重复敲击，计入评分分母
+    const extraTapIndices = [];
+    for (let j = 0; j < userTaps.length; j++) {
+      if (!usedTapIndices.has(j)) extraTapIndices.push(j);
+    }
+    const extraCount = extraTapIndices.length;
+
+    // Calculate accuracy
+    const hitResults = results.filter(r => r.hit);
+    const scoredUnits = results.length + extraCount;
+
+    // Score based on deviation
+    let avgDeviation = 0;
+    let totalScore = 0;
+
+    for (const r of results) {
+      if (!r.hit) {
+        totalScore += 0;
+      } else if (r.absDeviation < 30) {
+        totalScore += 100;
+      } else if (r.absDeviation < 60) {
+        totalScore += 90;
+      } else if (r.absDeviation < 100) {
+        totalScore += 70;
+      } else if (r.absDeviation < 150) {
+        totalScore += 50;
+      } else if (r.absDeviation < 200) {
+        totalScore += 30;
+      } else {
+        totalScore += 10;
+      }
+    }
+
+    const accuracy = scoredUnits > 0 ? Math.round(totalScore / scoredUnits) : 0;
+
+    if (hitResults.length > 0) {
+      avgDeviation = Math.round(hitResults.reduce((sum, r) => sum + r.absDeviation, 0) / hitResults.length);
+    }
+
+    // Grade
+    let grade, gradeClass;
+    if (accuracy >= 90) { grade = '🎉 完美！'; gradeClass = 'grade-excellent'; }
+    else if (accuracy >= 80) { grade = '👏 优秀'; gradeClass = 'grade-good'; }
+    else if (accuracy >= 60) { grade = '👍 良好'; gradeClass = 'grade-pass'; }
+    else { grade = '💪 继续练习'; gradeClass = 'grade-fail'; }
+
+    // Color cells based on results
+    for (const r of results) {
+      const cell = document.getElementById('cell-' + r.noteIndex);
+      if (!cell) continue;
+      cell.classList.remove('note');
+      if (r.hit) {
+        cell.classList.add(r.absDeviation < 60 ? 'user-hit' : (r.absDeviation < 150 ? 'note' : 'user-miss'));
+      } else {
+        cell.classList.add('user-miss');
+      }
+    }
+
+    // Render score display
+    const scoreDisplay = document.getElementById('scoreDisplay');
+    const __h6='<span class="score-value">' + accuracy + '</span>' +
+      '<span class="score-unit">%</span>' +
+      '<div class="score-grade"><span class="grade-tag ' + gradeClass + '">' + grade + '</span></div>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){scoreDisplay.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}scoreDisplay.innerHTML=__h6;
+
+    // Stats
+    const missed = results.filter(r => !r.hit).length;
+    const perfect = hitResults.filter(r => r.absDeviation < 30).length;
+    const __h7='<div class="stat-card"><div class="num">' + notePositions.length + '</div><div class="lbl">总音符数</div></div>' +
+      '<div class="stat-card"><div class="num">' + userTaps.length + '</div><div class="lbl">敲击次数</div></div>' +
+      '<div class="stat-card"><div class="num" style="color:var(--success);">' + perfect + '</div><div class="lbl">完美命中</div></div>' +
+      '<div class="stat-card"><div class="num" style="color:var(--danger);">' + missed + '</div><div class="lbl">漏击</div></div>' +
+      '<div class="stat-card"><div class="num" style="color:var(--danger);">' + extraCount + '</div><div class="lbl">' + __tbL('Extra taps', '额外点击') + '</div></div>' +
+      '<div class="stat-card"><div class="num">' + avgDeviation + '<small style="font-size:12px;color:var(--text-muted);">ms</small></div><div class="lbl">平均偏差</div></div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('scoreStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('scoreStats').innerHTML=__h7;
+
+    // Hit list
+    const hitList = document.getElementById('hitList');
+    let listHtml = '';
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      let cls, devText;
+      if (!r.hit) {
+        cls = 'bad';
+        devText = '未击中';
+      } else if (r.absDeviation < 60) {
+        cls = 'good';
+        devText = (r.deviation > 0 ? '+' : '') + Math.round(r.deviation) + 'ms';
+      } else if (r.absDeviation < 150) {
+        cls = 'ok';
+        devText = (r.deviation > 0 ? '+' : '') + Math.round(r.deviation) + 'ms';
+      } else {
+        cls = 'bad';
+        devText = (r.deviation > 0 ? '+' : '') + Math.round(r.deviation) + 'ms';
+      }
+      const beatIdx = Math.floor(r.noteIndex / subdivision) + 1;
+      // FE-N71 修复：beatIdx 为 1 基拍号，小节号需以 (beatIdx-1) 为基准，原 Math.floor(beatIdx/4)+1 使每小节第 4 拍被错标到下一小节
+      const measureNum = Math.floor((beatIdx - 1) / 4) + 1;
+      const beatInMeasure = ((beatIdx - 1) % 4) + 1;
+      listHtml += '<div class="hit-item">' +
+        '<span class="hit-index ' + cls + '">' + (i + 1) + '</span>' +
+        '<span class="hit-time">第' + measureNum + '小节 第' + beatInMeasure + '拍</span>' +
+        '<span class="hit-deviation ' + cls + '">' + devText + '</span>' +
+        '</div>';
+    }
+    if (extraCount > 0) {
+      listHtml += '<div class="hit-item">' +
+        '<span class="hit-index bad">+' + extraCount + '</span>' +
+        '<span class="hit-time">' + __tbL('Extra taps (rests or repeats)', '额外点击（休止处误击或重复敲击）') + '</span>' +
+        '<span class="hit-deviation bad">' + __tbL('not scored', '不计分') + '</span>' +
+        '</div>';
+    }
+    const __h8=listHtml;if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){hitList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}hitList.innerHTML=__h8;
+
+    // Show result
+    document.getElementById('resultCard').style.display = '';
+    document.getElementById('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ========== Keyboard ==========
+  document.addEventListener('keydown', function(e) {
+    if (e.code === 'Space' && !e.repeat && !e.target.matches('input, textarea, select')) {
+      e.preventDefault();
+      onTap();
+    }
+  });
+
+  // ========== BPM input sync ==========
+  document.getElementById('bpmInput').addEventListener('change', function() {
+    bpm = Math.max(60, Math.min(200, parseInt(this.value) || 90));
+    this.value = bpm;
+  });
+
+  // ========== Expose ==========
+  window.setDifficulty = setDifficulty;
+  window.adjustBPM = adjustBPM;
+  window.startTraining = startTraining;
+  window.stopTraining = stopTraining;
+  window.onTap = onTap;
+
+
+  /* 训练结束自动落一条本机记录 */
+  var __tbF_endTraining = (typeof endTraining === 'function') ? endTraining : null;
+  if (__tbF_endTraining) {
+    endTraining = function () {
+      var __r = __tbF_endTraining.apply(null, arguments);
+      try {
+        var el = document.getElementById('scoreDisplay');
+        var v = el && el.querySelector ? el.querySelector('.score-value') : null;
+        var acc = v ? parseInt(v.textContent, 10) : NaN;
+        if (isFinite(acc)) window.__tbHistSave({ 时间: window.__tbTime(), 难度: difficulty,
+          BPM: bpm, 准确率: acc + '%', 敲击: userTaps.length, __v: acc });
+      } catch (e) {}
+      return __r;
+    };
+  }
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<script>
+
+/* ═════ 本地记录 · 趋势 · 导出（数据只存本机浏览器，不上传服务器） ═════ */
+var __tbDict = {
+  '时间':['Time','时间'], '得分':['Score','得分'], '正确率':['Accuracy','正确率'],
+  '错题数':['Wrong','错题数'], '结果':['Result','结果'], '用时':['Duration','用时'],
+  '步数':['Moves','步数'], '难度':['Level','难度'], '模式':['Mode','模式'],
+  '评级':['Grade','评级'], '等级':['Grade','等级'], '备注':['Note','备注'],
+  '名称':['Name','名称'], '数值':['Value','数值'], '详情':['Detail','详情'],
+  '局数':['Rounds','局数'], '正确':['Correct','正确'], '错误':['Wrong','错误'],
+  '总分':['Total','总分'], '题数':['Questions','题数'], '答对':['Correct','答对'],
+  '分级':['Level','分级'], '高危项':['Top risks','高危项'], '设备':['Device','设备'],
+  '系统':['OS','系统'], '分辨率':['Resolution','分辨率'], '语言':['Language','语言'],
+  '剩余':['Remaining','剩余'], '日期':['Date','日期'], '类型':['Type','类型'],
+  '节日':['Festival','节日'], '星期':['Weekday','星期'], '剩余天数':['Days left','剩余天数'],
+  '最近节日':['Next event','最近节日'], '核心':['CPU cores','核心'], '浏览器':['Browser','浏览器'],
+  '时长':['Length','时长'], '曲目':['Track','曲目'], '按键':['Keys','按键'],
+  '命中':['Hits','命中'], '准确率':['Accuracy','准确率'], '速度':['Speed','速度'],
+  '关卡':['Stage','关卡'], '连击':['Combo','连击'], '字符':['Character','字符'],
+  '笔顺':['Stroke order','笔顺'], '成语':['Idiom','成语'], '回合':['Rounds','回合']
+};
+function __tbL(en, zh){ return (typeof TBKit !== 'undefined' && TBKit.util.isEn()) ? en : zh; }
+function __tbTr(k){ var d = __tbDict[k]; return d ? __tbL(d[0], d[1]) : k; }
+function __tbTime(){
+  var d = new Date();
+  function p(x){ return (x < 10 ? '0' : '') + x; }
+  return p(d.getMonth()+1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+/* 首次真实交互后才记账：避免页面加载时的自动 calc / 自动开局写进历史 */
+function __tbArm(){
+  if (window.__tbArmed) return;
+  window.__tbArmed = true;
+  try {
+    document.removeEventListener('pointerdown', __tbArm);
+    document.removeEventListener('keydown', __tbArm);
+    document.removeEventListener('change', __tbArm);
+  } catch (e) {}
+}
+try {
+  document.addEventListener('pointerdown', __tbArm);
+  document.addEventListener('keydown', __tbArm);
+  document.addEventListener('change', __tbArm);
+} catch (e) {}
+function __tbHistSave(rec){
+  if (typeof TBKit === 'undefined' || !rec || !window.__tbArmed) return;
+  try { TBKit.history.record(rec, window.__tbCoalesce || 0); } catch (e) {}
+  __tbHistRender();
+}
+function __tbHistRender(){
+  if (typeof TBKit === 'undefined') return;
+  var box = document.getElementById('tbHistTable');
+  if (!box) return;
+  var cbox = document.getElementById('tbHistChart');
+  var tip = document.getElementById('tbHistTip');
+  var arr = TBKit.history.list();
+  if (!arr.length) {
+    box.innerHTML = '<p style="font-size:12px;color:var(--text-muted);">' +
+      __tbL('No records yet — finish one round and it will be saved on this device.',
+            '暂无记录，完成一次后自动保存在本机。') + '</p>';
+    if (cbox) cbox.innerHTML = '';
+    if (tip) tip.innerHTML = '';
+    return;
+  }
+  var head = [];
+  for (var k0 in arr[0].d) {
+    if (k0 === '__v') continue;
+    if (Object.prototype.hasOwnProperty.call(arr[0].d, k0)) head.push(k0);
+  }
+  var rows = [], pts = [], labels = [];
+  for (var i = 0; i < arr.length; i++) {
+    var d = arr[i].d || {};
+    var row = [];
+    for (var j = 0; j < head.length; j++) row.push(d[head[j]] == null ? '' : String(d[head[j]]));
+    rows.push(row);
+    pts.push(typeof d.__v === 'number' ? d.__v : 0);
+    labels.push('#' + (arr.length - i));
+  }
+  rows.reverse(); pts.reverse(); labels.reverse();
+  if (!window.__tbNoChart && cbox && TBKit.chart && TBKit.chart.line) {
+    try { TBKit.chart.line(cbox, { labels: labels, series: [{ name: __tbL('Trend', '趋势'), data: pts }] }); } catch (e) {}
+  }
+  try { TBKit.matrix.table(box, { head: head.map(__tbTr), rows: rows }); } catch (e) {}
+  if (tip) {
+    var df = null;
+    try { df = TBKit.history.diffLast(['__v']); } catch (e) {}
+    if (df && df.__v) {
+      var dv = df.__v.delta;
+      tip.innerHTML = '<div class="tip-box ' + (dv > 0 ? 'tip-success' : (dv < 0 ? 'tip-error' : 'tip-warn')) +
+        '">' + __tbL('Change vs last round: ', '较上次：') + (dv > 0 ? '+' : '') + dv + '</div>';
+    } else { tip.innerHTML = ''; }
+  }
+}
+function __tbHistExport(){
+  if (typeof TBKit === 'undefined') return;
+  var ok = false;
+  try { ok = TBKit.util.exportTable('#tbHistTable', window.__tbCsvName || 'history.csv'); } catch (e) {}
+  if (!ok && typeof ToolBox !== 'undefined' && ToolBox.toast) {
+    try { ToolBox.toast(__tbL('No records to export yet', '暂无可导出的记录')); } catch (e) {}
+  }
+}
+function __tbHistClear(){
+  if (typeof TBKit === 'undefined') return;
+  try { TBKit.history.clear(); } catch (e) {}
+  __tbHistRender();
+}
+function __tbHistInit(){
+  try {
+    var h = document.getElementById('tbHistTitle');
+    if (h) h.textContent = __tbL(window.__tbEnTitle || 'Trend & History', window.__tbZhTitle || '成绩趋势与历史记录');
+    var p = document.getElementById('tbHistSub');
+    if (p) p.textContent = __tbL('Every round is saved locally on this device only. Export CSV for backup or clear anytime.',
+                                 '每次完成后自动保存在本机浏览器，可导出 CSV 备份或随时清空。');
+    var b1 = document.getElementById('tbExpBtn');
+    if (b1) b1.textContent = __tbL('Export CSV', '导出 CSV');
+    var b2 = document.getElementById('tbClrBtn');
+    if (b2) b2.textContent = __tbL('Clear records', '清空记录');
+    var xl = window.__tbExtraLabels || {};
+    for (var xid in xl) {
+      if (!Object.prototype.hasOwnProperty.call(xl, xid)) continue;
+      var xb = document.getElementById(xid);
+      if (xb) xb.textContent = __tbL(xl[xid][0], xl[xid][1]);
+    }
+  } catch (e) {}
+  __tbHistRender();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', __tbHistInit);
+else setTimeout(__tbHistInit, 0);
+
+window.__tbCsvName = 'rhythm-trainer-history.csv';
+
+window.__tbZhTitle = "📈 节奏训练成绩与历史";
+window.__tbEnTitle = "📈 Rhythm Training Scores & History";
+
+</script>
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"chart": ["tbHistChart"], "tbl": ["tbHistTable"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

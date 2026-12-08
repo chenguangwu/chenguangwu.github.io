@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=health,icon=🏋️,bg=#fff3e0">
+<meta name="description" content="输入某次能完成的重复次数与对应重量，使用 Epley、Brzycki 等多种公式估算单次最大力量 1RM，并推算各次数对应的最大重量，用于力量训练计划制定">
+<meta name="keywords" content="1RM 计算器,1RM 计算器在线,在线1RM 计算器,数学计算,健康医疗,1RM,计算器,最大力量计算器,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/health/one-rep-max.html">
+<meta property="og:title" content="1RM 最大力量计算器 - 免费在线健康医疗工具">
+<meta property="og:description" content="输入某次能完成的重复次数与对应重量，使用 Epley、Brzycki 等多种公式估算单次最大力量 1RM，并推算各次数对应的最大重量，用于力量训练计划制定">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/health/one-rep-max.html">
+<meta name="twitter:card" content="summary">
+
+<title>1RM 最大力量计算器 - 免费在线健康医疗工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.formula-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:12px 0;}
+.formula-card{padding:12px;border-radius:8px;background:var(--result-bg);text-align:center;border:2px solid transparent;cursor:pointer;transition:all 0.2s;}
+.formula-card.active{border-color:var(--primary);background:var(--card-bg);}
+.formula-card .formula-name{font-size:12px;color:var(--text-muted);margin-bottom:4px;}
+.formula-card .formula-val{font-size:18px;font-weight:700;color:var(--primary);}
+.formula-card .formula-unit{font-size:11px;color:var(--text-muted);}
+.level-badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:13px;font-weight:600;color:#fff;}
+.level-novice{background:#9e9e9e;}
+.level-beginner{background:#2196f3;}
+.level-intermediate{background:#4caf50;}
+.level-advanced{background:#92400E;}
+.level-elite{background:#9c27b0;}
+.percent-table{margin-top:12px;overflow-x:auto;}
+.percent-table table{font-size:12px;}
+.percent-table td,.percent-table th{text-align:center;padding:6px 8px;}
+.rm-table{margin-top:12px;overflow-x:auto;}
+.rm-table table{font-size:12px;}
+.rm-table td,.rm-table th{text-align:center;padding:6px 8px;}
+.training-tip{padding:12px;border-radius:8px;background:var(--result-bg);margin:8px 0;border-left:4px solid;}
+.training-tip h4{font-size:14px;margin-bottom:6px;}
+.training-tip p{font-size:12px;color:var(--text-light);line-height:1.6;}
+.gender-tabs{display:flex;gap:8px;margin-bottom:12px;}
+.gender-tabs button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:14px;color:var(--text-light);}
+.gender-tabs button.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-color:transparent;}
+.exercise-select{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;margin-bottom:12px;}
+.exercise-btn{padding:10px 8px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:12px;text-align:center;transition:all 0.2s;}
+.exercise-btn.active{border-color:var(--primary);background:var(--result-bg);}
+.exercise-btn .ex-icon{font-size:18px;margin-bottom:2px;}
+@media(max-width:600px){
+  .formula-compare{grid-template-columns:repeat(2,1fr);}
+  .exercise-select{grid-template-columns:repeat(3,1fr);}
+}
+</style>
+
+
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "哪个 1RM 公式最准？", "acceptedAnswer": {"@type": "Answer", "text": "次数越少（≤5 次）估算越准，Epley/Brzycki 在 1–10 次区间常用。次数越多误差越大，超过 10 次不建议反推 1RM。多公式取中值比单公式更稳。"}}, {"@type": "Question", "name": "为什么不直接测真实 1RM？", "acceptedAnswer": {"@type": "Answer", "text": "真实 1RM 测试风险高、需充分热身与保护，且神经疲劳大。由亚极限组推算既安全又足以指导配负荷（如 80% 1RM 做力量耐力），新手尤其应避免频繁冲极限。"}}]}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "首页",
+      "item": "https://chenguangwu.github.io/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "健康医疗",
+      "item": "https://chenguangwu.github.io/tools/health/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "1RM 计算器",
+      "item": "https://chenguangwu.github.io/tools/health/one-rep-max.html"
+    }
+  ]
+}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"1RM 计算器","url":"https://chenguangwu.github.io/tools/health/one-rep-max.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"输入某次能完成的重复次数与对应重量，使用 Epley、Brzycki 等多种公式估算单次最大力量 1RM，并推算各次数对应的最大重量，用于力量训练计划制定","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="1RM 最大力量计算器 - 免费在线健康医疗工具">
+<meta name="twitter:description" content="输入某次能完成的重复次数与对应重量，使用 Epley、Brzycki 等多种公式估算单次最大力量 1RM，并推算各次数对应的最大重量，用于力量训练计划制定">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="1RM Calculator">
+<meta name="desc-en" content="Estimate your one-rep max from a weight lifted for reps, compare several established formulas, and derive training loads as percentages of 1RM">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/health/one-rep-max.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/health/one-rep-max.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/health/one-rep-max.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/health/one-rep-max.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">1RM 计算器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 1RM 计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">❤️ 健康医疗</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">1RM 计算器</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/one-rep-max-guide.html">📖 查看「1RM 最大力量计算器使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#065F46;">
+    <h2 data-zh="🏋️ 1RM 最大力量计算器">🏋️ One-Rep Max (1RM) Calculator</h2>
+    <div class="formula-box">
+      <div class="formula-title">📐 计算公式</div>
+      <div class="formula-eq">Epley：1RM = W × (1 + R ÷ 30)　　Brzycki：W × 36 ÷ (37 − R)<br>Lombardi：W × R^0.10　　O'Conner：W × (1 + R ÷ 40)　　Mayhew：W × 100 ÷ (52.2 + 41.9e^(−0.055R))</div>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据多次重复重量估算单次最大重量，支持多种公式对比">Estimate your one-rep max from a weight lifted for reps, compare several established formulas, and derive training loads as percentages of 1RM.</p>
+    
+    <div class="gender-tabs">
+      <button class="active" data-gender="male" onclick="setGender('male')">👨 男性</button>
+      <button data-gender="female" onclick="setGender('female')">👩 女性</button>
+    </div>
+
+    <div data-tb="preset" data-tb-presets='[{"label": "80kg·5次", "labelEn": "80kg · 5 reps", "values": {"weight": "80", "reps": "5"}}]'></div>
+<label>训练动作</label>
+    <div class="exercise-select" id="exerciseSelect">
+      <div class="exercise-btn active" data-ex="bench" onclick="setExercise('bench')"><div class="ex-icon">🏋️</div>卧推</div>
+      <div class="exercise-btn" data-ex="squat" onclick="setExercise('squat')"><div class="ex-icon">🦵</div>深蹲</div>
+      <div class="exercise-btn" data-ex="deadlift" onclick="setExercise('deadlift')"><div class="ex-icon">💪</div>硬拉</div>
+      <div class="exercise-btn" data-ex="ohp" onclick="setExercise('ohp')"><div class="ex-icon">🙆</div>推举</div>
+      <div class="exercise-btn" data-ex="other" onclick="setExercise('other')"><div class="ex-icon">⚙️</div>其他</div>
+    </div>
+
+    <div class="input-row">
+      <div><label for="weight">举起重量 (kg)</label><input type="number" id="weight" value="80" min="1" step="0.5" oninput="calc()" placeholder="如 80"></div>
+      <div><label for="reps">重复次数</label><input type="number" id="reps" value="5" min="1" max="20" oninput="calc()" placeholder="如 5（1–20）"></div>
+      <div><label for="bodyweight">体重 (kg，用于体重比)</label><input type="number" id="bodyweight" value="70" min="20" max="300" step="0.5" oninput="calc()" placeholder="如 70"></div>
+    </div>
+
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__one_rep_maxExport()">导出明细 CSV</button></div>
+    <div class="result-box" style="text-align:center;padding:24px;margin-top:16px;">
+      <div style="font-size:14px;color:var(--text-muted);margin-bottom:4px;">估算 1RM</div>
+      <div style="font-size:48px;font-weight:700;color:var(--primary);" id="onermVal">--</div>
+      <div style="font-size:14px;color:var(--text-muted);">kg</div>
+      <div style="margin-top:8px;" id="levelBadge"></div>
+    </div>
+    <div id="one_rep_maxTable"></div>
+    <div id="one_rep_maxDiff"></div>
+    <div id="one_rep_maxChart"></div>
+    <div id="one_rep_maxHist"></div>
+
+    <h3 style="margin-top:16px;margin-bottom:8px;">📊 多公式结果对比</h3>
+    <div class="formula-compare" id="formulaCompare"></div>
+  </div>
+
+  <div class="card">
+    <h3>📈 1-20RM 重量对照表</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">基于当前1RM估算各次数最大重量</p>
+    <div class="rm-table" id="rmTable"></div>
+  </div>
+
+  <div class="card">
+    <h3>📊 百分比重量表</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">1RM的各百分比对应重量及训练用途</p>
+    <div class="percent-table" id="percentTable"></div>
+  </div>
+
+  <div class="card">
+    <h3>💪 训练周期处方表</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">基于当前 1RM 自动换算常见组次方案的实际负重区间</p>
+    <div class="percent-table" id="programTable"></div>
+  </div>
+
+  <div class="card">
+    <h3>💪 力量等级评估</h3>
+    <div id="levelInfo"></div>
+  </div>
+
+  <div class="card">
+    <h3>📝 训练建议</h3>
+    <div id="trainingTips"></div>
+  </div>
+
+  <div class="card" style="background:var(--result-bg);border-left:4px solid var(--primary);">
+    <h3 style="color:var(--primary);">💡 健康建议</h3>
+    <p style="font-size:13px;color:var(--text-light);line-height:1.8;">
+      <strong>重要提示：</strong>本计算器仅供参考，不能替代专业教练或医生的建议。<br>
+      • 力量训练前请充分热身，避免受伤<br>
+      • 初学者建议在专业教练指导下进行<br>
+      • 不要盲目追求大重量，动作规范更重要<br>
+      • 训练后注意休息和营养补充<br>
+      • 如有腰背、关节等旧伤，请遵医嘱
+    </p>
+  </div>
+
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Epley 公式">Epley formula</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="1RM = w × (1 + r/30)，w 为重量 kg、r 为次数">1RM = w × (1 + r/30), w = load, r = reps</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Epley 1985（NSCA 力量训练基础）">Epley 1985 (NSCA strength training literature)</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Brzycki 公式">Brzycki formula</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="1RM = w × 36 ÷ (37 − r)，次数≤10 时最准">1RM = w × 36 ÷ (37 − r); most accurate ≤10 reps</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Brzycki 1993, JOPERD">Brzycki 1993, JOPERD</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="适用范围">Applicability</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="次数 &gt;10 次误差显著放大（耐力成分混入），建议 3~6 RM 实测">Above 10 reps error grows markedly (endurance admixture); test 3–6 RM instead</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="NSCA Essentials of Strength Training">NSCA Essentials of Strength Training</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="训练百分比">Training percentages</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="力量 85%~95% 1RM×3~5 次；肌肥大 67%~85%×6~12 次；耐力 ≤67%×12+">Strength 85%–95%×3–5; hypertrophy 67%–85%×6–12; endurance ≤67%×12+</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="ACSM 抗阻训练立场声明">ACSM resistance-training position stand</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：1RM 最大力量计算器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>举重/力量训练者由多次重复重量反推单次最大(1RM)，制定各<a class="term-link" href="/tools/life/percentage-calculator.html">百分比</a>训练负荷。</li>
+<li>用多公式（Epley/Brzycki 等）交叉验证，减少单一公式偏差。</li>
+<li>周期性复测 1RM 跟踪力量进步，调整周期化计划。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">可复现算例：推算 1RM</div><div class="dd-ex-body">输入：某动作完成 80 kg × 5 次。
+Epley = 80×(1+5/30) = 93.3 kg；Brzycki = 80×36/(37−5) = 90 kg；Lombardi = 80×5^0.1 = 94 kg；Mayhew ≈ 95.2 kg；O'Conner = 80×(1+5/40) = 90 kg。
+结论：该动作 1RM 约 90–95 kg（取中值约 93 kg）；若练 85% 强度则负荷约 79 kg。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>哪个 1RM 公式最准？</dt><dd>次数越少（≤5 次）估算越准，Epley/Brzycki 在 1–10 次区间常用。次数越多误差越大，超过 10 次不建议反推 1RM。多公式取中值比单公式更稳。</dd>
+<dt>为什么不直接测真实 1RM？</dt><dd>真实 1RM 测试风险高、需充分热身与保护，且神经疲劳大。由亚极限组推算既安全又足以指导配负荷（如 80% 1RM 做力量耐力），新手尤其应避免频繁冲极限。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#065F46;">
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+<script>
+let gender = 'male';
+let exercise = 'bench';
+let selectedFormula = 'epley';
+
+const formulas = {
+  epley: {name:'Epley', calc:(w,r)=>w*(1+r/30)},
+  brzycki: {name:'Brzycki', calc:(w,r)=>w*(36/(37-r))},
+  lombardi: {name:'Lombardi', calc:(w,r)=>w*Math.pow(r,0.10)},
+  mayhew: {name:'Mayhew', calc:(w,r)=>w*(100/(52.2+41.9*Math.exp(-0.055*r)))},
+  oconnor: {name:"O'Conner", calc:(w,r)=>w*(1+r/40)}
+};
+
+const exerciseStandards = {
+  bench: {
+    male: [{level:'新手',min:0,max:0.5,color:'level-novice',desc:'刚开始接触卧推训练'},{level:'初级',min:0.5,max:0.8,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:0.8,max:1.2,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:1.2,max:1.6,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:1.6,max:99,color:'level-elite',desc:'接近或达到竞技水平'}],
+    female: [{level:'新手',min:0,max:0.3,color:'level-novice',desc:'刚开始接触卧推训练'},{level:'初级',min:0.3,max:0.5,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:0.5,max:0.8,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:0.8,max:1.1,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:1.1,max:99,color:'level-elite',desc:'接近或达到竞技水平'}]
+  },
+  squat: {
+    male: [{level:'新手',min:0,max:0.8,color:'level-novice',desc:'刚开始接触深蹲训练'},{level:'初级',min:0.8,max:1.2,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:1.2,max:1.6,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:1.6,max:2.0,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:2.0,max:99,color:'level-elite',desc:'接近或达到竞技水平'}],
+    female: [{level:'新手',min:0,max:0.5,color:'level-novice',desc:'刚开始接触深蹲训练'},{level:'初级',min:0.5,max:0.8,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:0.8,max:1.2,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:1.2,max:1.6,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:1.6,max:99,color:'level-elite',desc:'接近或达到竞技水平'}]
+  },
+  deadlift: {
+    male: [{level:'新手',min:0,max:1.0,color:'level-novice',desc:'刚开始接触硬拉训练'},{level:'初级',min:1.0,max:1.5,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:1.5,max:2.0,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:2.0,max:2.5,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:2.5,max:99,color:'level-elite',desc:'接近或达到竞技水平'}],
+    female: [{level:'新手',min:0,max:0.7,color:'level-novice',desc:'刚开始接触硬拉训练'},{level:'初级',min:0.7,max:1.0,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:1.0,max:1.5,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:1.5,max:2.0,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:2.0,max:99,color:'level-elite',desc:'接近或达到竞技水平'}]
+  },
+  ohp: {
+    male: [{level:'新手',min:0,max:0.4,color:'level-novice',desc:'刚开始接触推举训练'},{level:'初级',min:0.4,max:0.6,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:0.6,max:0.8,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:0.8,max:1.1,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:1.1,max:99,color:'level-elite',desc:'接近或达到竞技水平'}],
+    female: [{level:'新手',min:0,max:0.25,color:'level-novice',desc:'刚开始接触推举训练'},{level:'初级',min:0.25,max:0.4,color:'level-beginner',desc:'训练3-6个月，掌握基本动作'},{level:'中级',min:0.4,max:0.6,color:'level-intermediate',desc:'训练1-2年，力量稳步提升'},{level:'高级',min:0.6,max:0.8,color:'level-advanced',desc:'训练2年以上，具备较强力量'},{level:'精英',min:0.8,max:99,color:'level-elite',desc:'接近或达到竞技水平'}]
+  },
+  other: {
+    male: [{level:'新手',min:0,max:0.5,color:'level-novice',desc:'刚开始力量训练'},{level:'初级',min:0.5,max:0.8,color:'level-beginner',desc:'训练3-6个月'},{level:'中级',min:0.8,max:1.2,color:'level-intermediate',desc:'训练1-2年'},{level:'高级',min:1.2,max:1.6,color:'level-advanced',desc:'训练2年以上'},{level:'精英',min:1.6,max:99,color:'level-elite',desc:'精英水平'}],
+    female: [{level:'新手',min:0,max:0.3,color:'level-novice',desc:'刚开始力量训练'},{level:'初级',min:0.3,max:0.6,color:'level-beginner',desc:'训练3-6个月'},{level:'中级',min:0.6,max:0.9,color:'level-intermediate',desc:'训练1-2年'},{level:'高级',min:0.9,max:1.2,color:'level-advanced',desc:'训练2年以上'},{level:'精英',min:1.2,max:99,color:'level-elite',desc:'精英水平'}]
+  }
+};
+
+const percentUses = [
+  {p:50,use:'热身/恢复训练',reps:'10-15次'},
+  {p:60,use:'肌耐力训练',reps:'12-15次'},
+  {p:65,use:'肌肥大训练',reps:'8-12次'},
+  {p:70,use:'肌肥大训练',reps:'8-10次'},
+  {p:75,use:'力量基础',reps:'6-8次'},
+  {p:80,use:'力量训练',reps:'4-6次'},
+  {p:85,use:'力量训练',reps:'3-5次'},
+  {p:90,use:'最大力量',reps:'2-3次'},
+  {p:95,use:'最大力量测试',reps:'1-2次'},
+  {p:100,use:'1RM测试',reps:'1次'}
+];
+
+const trainingTips = [
+  {title:'新手入门建议',color:'#2196f3',content:'从50-60% 1RM的轻重量开始，专注动作规范。每周训练2-3次，每次8-12组，组间休息60-90秒。'},
+  {title:'增肌训练方案',color:'#4caf50',content:'使用65-80% 1RM的重量，每组8-12次，3-4组。组间休息60-90秒。保证蛋白质摄入（每kg体重1.6-2g）。'},
+  {title:'力量提升方案',color:'#92400E',content:'使用80-90% 1RM的重量，每组3-6次，4-6组。组间休息2-4分钟。注意充分热身和训练后恢复。'},
+  {title:'周期化训练',color:'#9c27b0',content:'建议采用周期化训练：肌肥大期(8-12周)→力量期(6-8周)→峰值期(2-3周)→减量期(1周)，循环进行。'},
+  {title:'恢复与营养',color:'#f44336',content:'保证7-9小时睡眠，训练后30-60分钟内补充蛋白质和碳水。大重量训练后至少休息48小时再训练同一肌群。'}
+];
+
+function setGender(g){
+  gender = g;
+  document.querySelectorAll('.gender-tabs button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.gender === g);
+  });
+  calc();
+}
+
+function setExercise(e){
+  exercise = e;
+  document.querySelectorAll('.exercise-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.ex === e);
+  });
+  calc();
+}
+
+function getLevel(onerm, bodyweight){
+  const ratio = onerm / bodyweight;
+  const standards = exerciseStandards[exercise][gender];
+  for(let i = standards.length - 1; i >= 0; i--){
+    if(ratio >= standards[i].min) return {...standards[i], ratio: ratio};
+  }
+  return {...standards[0], ratio: ratio};
+}
+
+function calc(){
+  const w = parseFloat(document.getElementById('weight').value);
+  const __rRaw=String(document.getElementById('reps').value==null?'':document.getElementById('reps').value).trim();
+  const r = parseFloat(__rRaw);
+  const bw = parseFloat(document.getElementById('bodyweight').value);
+  const rIsInt = __rRaw!=='' && Number.isInteger(r) && r>=1 && r<=20;
+  if(!w || !rIsInt || !bw || w <= 0 || !rIsInt || bw < 20 || bw > 300){
+    document.getElementById('onermVal').textContent='--';
+    document.getElementById('levelBadge').innerHTML='';
+    document.getElementById('formulaCompare').innerHTML='';
+    var rt=document.getElementById('rmTable'), pt=document.getElementById('percentTable');
+    var li=document.getElementById('levelInfo'), pg=document.getElementById('programTable');
+    if(rt) rt.innerHTML='<p style="padding:12px;color:var(--text-muted);">请输入有效重量、1–20 次重复与 20–300 kg 体重。</p>';
+    if(pt) pt.innerHTML='';
+    // 分级说明与训练方案也依赖旧 1RM，无效输入时必须一并清空，不能只清表格。
+    if(li) li.innerHTML='';
+    if(pg) pg.innerHTML='';
+    return;
+  }
+  
+  const results = {};
+  Object.keys(formulas).forEach(key=>{
+    results[key] = Math.round(formulas[key].calc(w, r) * 10) / 10;
+  });
+  
+  const onerm = results[selectedFormula];
+  const __g0=onerm;document.getElementById('onermVal').textContent=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));
+  
+  let compareHtml = '';
+  Object.keys(formulas).forEach(key=>{
+    compareHtml += '<div class="formula-card '+(key===selectedFormula?'active':'')+'" onclick="selectFormula(\''+key+'\')">'+
+      '<div class="formula-name">'+formulas[key].name+'</div>'+
+      '<div class="formula-val">'+results[key]+'</div>'+
+      '<div class="formula-unit">kg</div>'+
+      '</div>';
+  });
+  const __g1=compareHtml;document.getElementById('formulaCompare').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  
+  const bodyweight = bw;
+  const level = getLevel(onerm, bodyweight);
+  const __g2='<span class="level-badge '+level.color+'">'+level.level+'</span>';document.getElementById('levelBadge').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  
+  let levelHtml = '<div style="padding:16px;background:var(--result-bg);border-radius:8px;">';
+  levelHtml += '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">';
+  levelHtml += '<span class="level-badge '+level.color+'">'+level.level+'</span>';
+  levelHtml += '<span style="font-size:13px;color:var(--text-muted);">体重比：'+(level.ratio*1).toFixed(2)+'x</span>';
+  levelHtml += '</div>';
+  levelHtml += '<p style="font-size:13px;color:var(--text-light);">'+level.desc+'</p>';
+  levelHtml += '<div style="margin-top:12px;">';
+  const standards = exerciseStandards[exercise][gender];
+  standards.forEach(s=>{
+    const isCurrent = s.level === level.level;
+    levelHtml += '<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">';
+    levelHtml += '<span style="width:4px;height:16px;border-radius:2px;background:var(--'+s.color.replace('level-','')+');"></span>';
+    levelHtml += '<span style="font-size:12px;flex:1;color:'+(isCurrent?'var(--primary)':'var(--text-light)')+';">'+s.level+'</span>';
+    levelHtml += '<span style="font-size:12px;color:var(--text-muted);">'+s.min+'x - '+(s.max===99?'∞':s.max+'x')+'</span>';
+    levelHtml += '</div>';
+  });
+  levelHtml += '</div></div>';
+  const __g3=levelHtml;document.getElementById('levelInfo').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  
+  let rmHtml = '<table><thead><tr><th>RM</th><th>重量(kg)</th><th>%1RM</th><th>训练类型</th></tr></thead><tbody>';
+  for(let i = 1; i <= 20; i++){
+    const rm = Math.round(onerm / formulas[selectedFormula].calc(1, i) * 10) / 10;
+    const percent = Math.round((rm / onerm) * 100);
+    let type = '';
+    if(i <= 3) type = '最大力量';
+    else if(i <= 6) type = '力量训练';
+    else if(i <= 12) type = '肌肥大';
+    else type = '肌耐力';
+    rmHtml += '<tr><td>'+i+'RM</td><td>'+rm+'</td><td>'+percent+'%</td><td>'+type+'</td></tr>';
+  }
+  rmHtml += '</tbody></table>';
+  const __g4=rmHtml;document.getElementById('rmTable').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  
+  let pHtml = '<table><thead><tr><th>%1RM</th><th>重量(kg)</th><th>训练用途</th><th>建议次数</th></tr></thead><tbody>';
+  percentUses.forEach(p=>{
+    const pw = Math.round(onerm * p.p / 100 * 10) / 10;
+    pHtml += '<tr><td>'+p.p+'%</td><td>'+pw+'</td><td>'+p.use+'</td><td>'+p.reps+'</td></tr>';
+  });
+  pHtml += '</tbody></table>';
+  const __g5=pHtml;document.getElementById('percentTable').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+
+  const programs = [
+    {name:'5×5 力量', sets:5, reps:5, lo:80, hi:85, use:'增力/肌肥大'},
+    {name:'3×5 力量', sets:3, reps:5, lo:75, hi:80, use:'神经适应/力量'},
+    {name:'3×8 肌肥大', sets:3, reps:8, lo:65, hi:70, use:'肌肥大'},
+    {name:'4×10 肌耐力', sets:4, reps:10, lo:60, hi:65, use:'肌耐力'}
+  ];
+  let prHtml = '<table><thead><tr><th>方案</th><th>组×次</th><th>强度(%1RM)</th><th>建议重量(kg)</th><th>用途</th></tr></thead><tbody>';
+  programs.forEach(function(p){
+    const wLo = Math.round(onerm * p.lo / 100 * 10) / 10;
+    const wHi = Math.round(onerm * p.hi / 100 * 10) / 10;
+    prHtml += '<tr><td>'+p.name+'</td><td>'+p.sets+'×'+p.reps+'</td><td>'+p.lo+'-'+p.hi+'%</td><td>'+wLo+'-'+wHi+'</td><td>'+p.use+'</td></tr>';
+  });
+  prHtml += '</tbody></table>';
+  const __g5b=prHtml;document.getElementById('programTable').innerHTML=(typeof __g5b==='number'?(isFinite(__g5b)?__g5b:'—'):String(__g5b).replace(/Infinity|NaN/g,'—'));
+  
+  let tipHtml = '';
+  trainingTips.forEach(t=>{
+    tipHtml += '<div class="training-tip" style="border-color:'+t.color+';">'+
+      '<h4 style="color:'+t.color+';">'+t.title+'</h4>'+
+      '<p>'+t.content+'</p>'+
+      '</div>';
+  });
+  const __g6=tipHtml;document.getElementById('trainingTips').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+}
+
+function selectFormula(f){
+  selectedFormula = f;
+  calc();
+}
+
+calc();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __one_rep_max_last=0,__one_rep_max_skip=false;
+function __one_rep_maxSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __one_rep_maxResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __one_rep_maxScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __one_rep_maxTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __one_rep_maxRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__one_rep_maxTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#one_rep_maxTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#one_rep_maxDiff');
+        TBKit.history.mount('#one_rep_maxHist',function(rec){
+            __one_rep_max_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __one_rep_max_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__one_rep_maxTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#one_rep_maxChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __one_rep_maxExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__one_rep_max_skip) return;
+    var snap=__one_rep_maxSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__one_rep_maxResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__one_rep_max_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __one_rep_max_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__one_rep_maxScore(res);
+    TBKit.history.record(rec);
+    __one_rep_maxRender(keys,rk,en);
+}
+function __one_rep_maxExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#one_rep_maxTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__one_rep_maxSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __one_rep_maxRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#one_rep_maxTable','one-rep-max.csv'); } catch(e){}
+}
+function __one_rep_maxPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#one_rep_maxPresets',[{label:'默认参数',labelEn:'Default',values:{'weight':'80', 'reps':'5'}},
+  {'label':'大重量少次','labelEn':'Heavy low reps','values':{'weight':'100','reps':'3'}},
+  {'label':'中等','labelEn':'Medium','values':{'weight':'70','reps':'8'}},
+  {'label':'轻重量多次','labelEn':'Light high reps','values':{'weight':'60','reps':'12'}}],function(){ calc(); });
+}
+var __one_rep_max_f0=(typeof calc==='function')?calc:null;
+if(__one_rep_max_f0){
+    calc=function(){ var __r=__one_rep_max_f0.apply(null,arguments); try{ __one_rep_maxExtras(); }catch(e){} return __r; };
+}
+function __one_rep_maxBoot(){ try{ __one_rep_maxPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __one_rep_maxBoot();
+else document.addEventListener('DOMContentLoaded', __one_rep_maxBoot);
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="breath-timer.html" class="related-tool-card">
+      <span class="rt-icon">🫁</span>
+      <span class="rt-info"><span class="rt-name">呼吸计时器</span><span class="rt-desc">提供 4-7-8 呼吸法、箱式呼吸、平静呼吸等多种引导模式，按设定节奏提示吸气、屏息与呼气，帮助缓解…</span></span>
+    </a>
+    <a href="../accessibility/voice-synthesis.html" class="related-tool-card">
+      <span class="rt-icon">♿</span>
+      <span class="rt-info"><span class="rt-name">语音合成</span><span class="rt-desc">使用浏览器报告为本地服务的语音朗读文字，动态状态与字数随界面语言显示；</span></span>
+    </a>
+    <a href="rehab-timer.html" class="related-tool-card">
+      <span class="rt-icon">🦿</span>
+      <span class="rt-info"><span class="rt-name">康复训练计时器</span><span class="rt-desc">支持自定义训练项目、组数和休息时间，记录每日康复训练的计时打卡与连续坚持天数，帮助患者建立规律康复习…</span></span>
+    </a>
+    <a href="stretch-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">拉伸动作生成器</span><span class="rt-desc">选择身体部位与训练时长，一键生成随机拉伸方案，每次动作组合各不相同，让日常拉伸锻炼更有趣味、覆盖更全…</span></span>
+    </a>
+    <a href="../sports/yoga-pose-generator.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">瑜伽体式随机生成</span><span class="rt-desc">选择难度与练习时长，随机生成含 30+ 常见体式的瑜伽序列，给出体式顺序建议，用于居家练习与课程编排…</span></span>
+    </a>
+    <a href="../sports/climbing-grade-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧗</span>
+      <span class="rt-info"><span class="rt-name">攀岩难度等级转换</span><span class="rt-desc">攀岩难度等级互转，支持 V 级抱石、YDS、法式、英式等主流系统对照(V0入门至V16顶级)，便于跨…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「1RM 计算器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>1RM 计算器。健康指标计算工具，基于权威医学标准，数据本地处理保护隐私。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>基于权威健康标准计算</li>
+      <li>支持多种参数输入</li>
+      <li>提供详细的健康参考建议</li>
+      <li>健康数据不上传，隐私安全</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>日常健康监测与管理</li>
+      <li>健身计划制定参考</li>
+      <li>体检报告解读辅助</li>
+      <li>健康知识学习</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+</body>
+</html>

@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>星等亮度对比器 - 免费在线天文观测工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html">
+<meta property="og:title" content="星等亮度对比器 - 免费在线天文观测工具">
+<meta property="og:description" content="根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html">
+<meta name="twitter:card" content="summary">
+<meta name="toolbox" content="cat=reference,industry=astronomy,icon=⚖️,bg=#e3f2fd">
+<meta name="description" content="根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍">
+<meta name="keywords" content="星等,视星等,亮度比,亮度计算,星等差,2.512,波格森比率,天体亮度,天文计算器,星等对比,恒星亮度,星等亮度公式">
+<meta name="author" content="ToolBox">
+<meta name="robots" content="index, follow">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" type="image/x-icon">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* ===== 星等对比器专属样式 ===== */
+:root{
+  --star-accent:#1D4ED8;
+  --star-accent-dark:#1D4ED8;
+  --star-glow:rgba(59,130,246,0.18);
+}
+[data-theme="dark"]{
+  --star-accent:#60A5FA;
+  --star-accent-dark:#1D4ED8;
+  --star-glow:rgba(96,165,250,0.22);
+}
+
+/* 目标选择分段控件 */
+.mag-targets{display:inline-flex;gap:4px;padding:4px;background:var(--result-bg);border:1px solid var(--border);border-radius:12px;margin-bottom:14px;}
+.mag-targets .seg-btn{
+  padding:8px 16px;border:none;background:none;cursor:pointer;
+  font-size:13px;font-weight:600;color:var(--text-secondary);
+  border-radius:9px;transition:all .2s;white-space:nowrap;
+}
+.mag-targets .seg-btn:hover{color:var(--star-accent);}
+.mag-targets .seg-btn.active{background:var(--star-accent);color:#fff;box-shadow:0 2px 8px var(--star-glow);}
+
+/* 对象输入双栏 */
+.obj-grid{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;}
+.obj-col{background:var(--result-bg);border:1px solid var(--border);border-radius:14px;padding:14px;transition:all .2s;}
+.obj-col.target-on{border-color:var(--star-accent);box-shadow:0 0 0 3px var(--star-glow);}
+.obj-col .obj-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#fff;background:var(--star-accent);padding:3px 10px;border-radius:20px;margin-bottom:10px;}
+.obj-col .obj-name{margin-bottom:8px;}
+.obj-col .obj-mag{margin-bottom:0;}
+.obj-swap-btn{
+  width:42px;height:42px;border-radius:50%;border:1px solid var(--border);
+  background:var(--card-bg);color:var(--star-accent);cursor:pointer;font-size:18px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  transition:all .25s;align-self:center;
+}
+.obj-swap-btn:hover{background:var(--star-accent);color:#fff;border-color:var(--star-accent);transform:rotate(180deg);}
+
+/* 星表速选网格 */
+.star-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:6px;}
+.star-btn{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;
+  padding:10px 12px;border-radius:12px;border:1px solid var(--border);
+  background:var(--card-bg);cursor:pointer;transition:all .2s;text-align:left;
+  font-family:inherit;
+}
+.star-btn:hover{border-color:var(--star-accent);background:var(--bg-hover);transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.06);}
+.star-btn:active{transform:translateY(0);}
+.star-btn .sb-head{display:flex;align-items:center;gap:6px;width:100%;}
+.star-btn .sb-icon{font-size:16px;line-height:1;}
+.star-btn .sb-name{font-size:13px;font-weight:600;color:var(--heading);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.star-btn .sb-mag{font-size:12px;color:var(--star-accent);font-weight:700;font-variant-numeric:tabular-nums;}
+.star-btn .sb-cat{font-size:10.5px;color:var(--text-muted);}
+
+/* 星表分组标题 */
+.star-group-title{font-size:12.5px;font-weight:600;color:var(--text-secondary);margin:14px 0 8px;display:flex;align-items:center;gap:6px;}
+.star-group-title:first-child{margin-top:4px;}
+
+/* 亮度条形图（对数刻度） */
+.mag-bars{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+.mag-bar-row{display:flex;flex-direction:column;gap:6px;}
+.mag-bar-head{display:flex;justify-content:space-between;align-items:center;font-size:13px;}
+.mag-bar-head .mb-name{font-weight:600;color:var(--heading);display:flex;align-items:center;gap:6px;}
+.mag-bar-head .mb-name .mb-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.mag-bar-head .mb-meta{color:var(--text-muted);font-size:12px;font-variant-numeric:tabular-nums;}
+.mag-bar-track{height:26px;background:var(--border);border-radius:8px;overflow:hidden;position:relative;}
+.mag-bar-fill{
+  height:100%;border-radius:8px;transition:width .6s cubic-bezier(0.4,0,0.2,1);
+  display:flex;align-items:center;justify-content:flex-end;padding-right:10px;
+  color:#fff;font-size:11px;font-weight:600;white-space:nowrap;
+}
+.mag-bar-fill.fill-a{background:linear-gradient(90deg,#FF6B35,#FF8A5C);}
+.mag-bar-fill.fill-b{background:linear-gradient(90deg,#1D4ED8,#60A5FA);}
+[data-theme="dark"] .mag-bar-fill.fill-a{background:linear-gradient(90deg,#FF8A5C,#FFB088);}
+[data-theme="dark"] .mag-bar-fill.fill-b{background:linear-gradient(90deg,#60A5FA,#93C5FD);}
+.mag-bar-scale{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-muted);margin-top:4px;padding:0 2px;}
+
+/* 结果统计卡 */
+.mag-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:12px 0;}
+.mag-stat{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;}
+.mag-stat .ms-val{font-size:20px;font-weight:700;color:var(--star-accent);font-variant-numeric:tabular-nums;word-break:break-all;}
+.mag-stat .ms-lbl{font-size:11.5px;color:var(--text-muted);margin-top:4px;}
+.mag-conclusion{font-size:14px;line-height:1.7;color:var(--text);margin-top:10px;}
+.mag-conclusion strong{color:var(--star-accent);}
+
+@media(max-width:768px){
+  .obj-grid{grid-template-columns:1fr;gap:10px;}
+  .obj-swap-btn{transform:rotate(90deg);margin:0 auto;}
+  .obj-swap-btn:hover{transform:rotate(270deg);}
+  .star-grid{grid-template-columns:repeat(2,1fr);}
+  .mag-stats{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="星等亮度对比器 - 免费在线天文观测工具">
+    <meta name="twitter:description" content="根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"星等亮度对比器","url":"https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"天文观测","item":"https://chenguangwu.github.io/tools/astronomy/index.html"},{"@type":"ListItem","position":3,"name":"星等亮度对比器","item":"https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Magnitude Comparator">
+<meta name="desc-en" content="Compare apparent magnitudes with the F2/F1 = 2.512 power brightness ratio">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/astronomy/magnitude-comparator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/astronomy/magnitude-comparator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+
+<h1 class="sr-only">星等亮度对比器</h1>
+
+<div class="nav">
+  <a href="../../index.html">&larr; ToolBox</a>
+  <span>/ 星等亮度对比器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🔭 天文观测</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">星等亮度对比器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/magnitude-comparator-guide.html">📖 查看「星等亮度对比器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <!-- 输入区 -->
+  <div class="card tool-card-accent" style="--tool-accent:#1D4ED8;">
+    <h2 data-zh="⚖️ 星等亮度对比器">Magnitude Comparator</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍。">Magnitude Comparator</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">波格森比率取 2.512。亮度比 F₂/F₁ = 2.512^(m₁ − m₂)；亮度比大于 1 表示对象 B 更亮，小于 1 表示对象 A 更亮；由亮度反算星等差 Δm = −2.5 × log₁₀(F₂/F₁)；相对亮度的对数刻度 = −0.4 × m。条形图宽度 = (该星等的对数亮度 − 最小对数亮度) ÷ 量程 × 100%，并钳制在 1.5–100 之间；|Δm| &lt; 0.001 判为等亮；比值过大时改用科学计数法（×10^n）展示</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍</span><span class="t-en">Compare apparent magnitudes with the F2/F1 = 2.512 power brightness ratio</span></div>
+    </div>
+
+    <!-- 填入目标选择 -->
+    <div class="mag-targets" role="tablist" aria-label="选择填入目标">
+      <button type="button" class="seg-btn active" id="segA" onclick="setTarget('A')">填入对象 A</button>
+      <button type="button" class="seg-btn" id="segB" onclick="setTarget('B')">填入对象 B</button>
+    </div>
+
+    <!-- 对象输入双栏 -->
+    <div class="obj-grid">
+      <div class="obj-col target-on" id="colA">
+        <span class="obj-tag">🅰️ 对象 A</span>
+        <div class="obj-name">
+          <label for="nameA">名称</label>
+          <input type="text" id="nameA" value="太阳" placeholder="天体名称" oninput="calc()">
+        </div>
+        <div class="obj-mag">
+          <label for="magA">视星等 m₁</label>
+          <input type="number" id="magA" value="-26.7" step="0.01" oninput="calc()" placeholder="如 -26.7">
+        </div>
+      </div>
+      <button class="obj-swap-btn" id="swapBtn" title="互换 A / B" aria-label="互换 A 与 B" onclick="swapAB()">⇄</button>
+      <div class="obj-col" id="colB">
+        <span class="obj-tag">🅱️ 对象 B</span>
+        <div class="obj-name">
+          <label for="nameB">名称</label>
+          <input type="text" id="nameB" value="满月" placeholder="天体名称" oninput="calc()">
+        </div>
+        <div class="obj-mag">
+          <label for="magB">视星等 m₂</label>
+          <input type="number" id="magB" value="-12.6" step="0.01" oninput="calc()" placeholder="如 -12.6">
+        </div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin-top:14px;">
+      <div id="magnitude_comparatorPresets"></div><button type="button" class="btn primary" onclick="calc()">🔍 计算亮度比</button><button class="btn" type="button" onclick="__magnitude_comparatorExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="swapAB()">⇄ 互换 A/B</button>
+      <button type="button" class="btn" onclick="resetInputs()">清空</button>
+      <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+    </div>
+  </div>
+
+  <!-- 星表速选 -->
+  <div class="card">
+    <h3>🌌 常见天体星表（点击填入当前对象）</h3>
+    <p style="font-size:12.5px;color:var(--text-muted);margin-bottom:6px;">当前填入目标：<strong id="targetHint" style="color:var(--star-accent);">对象 A</strong>。点击下方天体可快速填入对比。</p>
+    <div id="starCatalog"></div>
+  </div>
+
+  <!-- 结果与可视化 -->
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h3>📊 亮度对比结果</h3>
+    <div class="result-box" id="result"></div> <div id="magnitude_comparatorTable"></div> <div id="magnitude_comparatorDiff"></div> <div id="magnitude_comparatorChart"></div> <div id="magnitude_comparatorHist"></div>
+    <div class="info-box" style="margin-top:12px;">
+      💡 <strong>波格森比率（Pogson Ratio）</strong>：星等每相差 1 等，亮度相差 2.512 倍；相差 5 等正好相差 100 倍。公式 F₂/F₁ = 2.512^(m₁−m₂)，结果 &gt; 1 表示对象 B 更亮，&lt; 1 表示对象 A 更亮。
+    </div>
+  </div>
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：星等亮度对比器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>根据两颗星的视星等差，计算它们的亮度比 F₂/F₁=2.512^(m₁−m₂)。</li>
+<li>直观理解「星等每差 5 等亮度差 100 倍」的 Pogson 标度。</li>
+<li>在观测计划里判断亮星对暗星观测的干扰程度。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例：星等差 2.5 等的亮度比</div><div class="dd-ex-body">F₂/F₁=2.512^(m₁−m₂)=2.512^2.5≈10。即相差 2.5 星等时，较亮星约为较暗星的 10 倍亮度（每差 1 等约 2.512 倍，越小的数字越亮）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么星等数字越小越亮？</dt><dd>历史沿用肉眼可见的亮星定为小数值；Pogson 标度规定亮 100 倍对应星等差 5，故数值越小越亮。</dd>
+<dt>2.512 这个底数怎么来的？</dt><dd>由 100^(1/5)≈2.512 定义，确保星等差 5 恰好对应亮度比 100，是 Pogson 在 1856 年确定的约定。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<!-- Formula reference card -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式引据">Formula Reference</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="星等-亮度关系">Magnitude-brightness relation</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="m1 − m2 = −2.5·log10(F1 / F2)，每 5 等亮度差 100 倍">m1 − m2 = −2.5·log10(F1 / F2); 5 magnitudes = factor 100 in flux</td><td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Norman Pogson (1856)">Norman Pogson (1856)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="tool-notes" style="max-width:960px;margin:0 auto 20px;padding:14px 16px;">
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+    <li>本工具使用<strong>视星等（apparent magnitude）</strong>，即从地球观测的亮度，非绝对光度</li>
+    <li>行星、月球星等为接近最大亮度的参考值，实际会随相位、距离变化</li>
+    <li>亮度比为能量通量之比，条形图采用<strong>对数刻度</strong>以容纳巨大差异（如太阳与北极星相差约 10¹⁰ 倍）</li>
+    <li>本工具纯前端运行，数据不上传服务器，可放心使用</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="convert-15.html" class="related-tool-card">
+      <span class="rt-icon">⚡</span>
+      <span class="rt-info"><span class="rt-name">地震震级与能量换算（里氏焦耳）</span><span class="rt-desc">在里氏震级与释放能量（焦耳）之间换算，输入震级估算对应能量，用于地震科普与震级—能量关系的直观理解</span></span>
+    </a>
+    <a href="convert-18.html" class="related-tool-card">
+      <span class="rt-icon">🎚️</span>
+      <span class="rt-info"><span class="rt-name">大气压与海拔转换（气压计读数）</span><span class="rt-desc">根据气压计读数换算对应海拔高度，或反过来由海拔估算标准大气压，用于野外测绘、登山与气象观测中的高度推…</span></span>
+    </a>
+    <a href="../edu/convert-1.html" class="related-tool-card">
+      <span class="rt-icon">⏲️</span>
+      <span class="rt-info"><span class="rt-name">时区转换（内置世界主要时区）</span><span class="rt-desc">选择源时区与时间点，按固定标准偏移换算为世界主要城市的目标时间并标注跨日天数，不含夏令时，便于跨国沟…</span></span>
+    </a>
+    <a href="earth-curvature.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">地球曲率计算器</span><span class="rt-desc">输入观察者高度与目标距离/高度，计算地平线可视距离、地球曲率下降量及目标被遮挡高度，并绘制曲率示意图</span></span>
+    </a>
+    <a href="observation-conditions.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">天文观测条件计算器</span><span class="rt-desc">输入观测日期、经纬度与光污染环境，估算月相、月升月落时间及综合观测条件评分，依据IDA暗空标准帮助天…</span></span>
+    </a>
+    <a href="solar-elevation.html" class="related-tool-card">
+      <span class="rt-icon">📏</span>
+      <span class="rt-info"><span class="rt-name">太阳高度角计算器</span><span class="rt-desc">输入日期、时间与经纬度，计算太阳高度角、方位角、赤纬、时角，并绘制当日太阳轨迹</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro" style="max-width:960px;margin:0 auto 20px;padding:0 16px;">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">⭐</span>关于「星等亮度对比器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍">根据视星等计算两天体亮度比。公式：F₂/F₁ = 2.512^(m₁−m₂)，即亮度比 = 2.512 的「星等差」次方。星等越小越亮，每差 5 个星等亮度相差 100 倍</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>波格森公式精确计算亮度比</li>
+      <li>内置 20+ 常见天体视星等星表</li>
+      <li>点击星表一键填入对象 A 或 B</li>
+      <li>对数刻度条形图可视化亮度差异</li>
+      <li>支持 A/B 一键互换与结果复制</li>
+      <li>大跨度比值自动科学计数法显示</li>
+      <li>纯前端处理，数据不上传</li>
+      <li>支持深色模式与移动端响应式</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>天文爱好者比较恒星亮度</li>
+      <li>学生学习星等与亮度换算</li>
+      <li>科普讲解视星等概念</li>
+      <li>观测前评估目标天体可见性</li>
+      <li>验证行星与恒星亮度关系</li>
+      <li>天文摄影曝光参考估算</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>
+(function(){
+'use strict';
+
+/* ===== 星表数据（视星等，参考值） ===== */
+var STARS = [
+  {group:'太阳系天体', groupEn:'Solar System bodies', items:[
+    {name:'太阳', mag:-26.74, icon:'☀️'},
+    {name:'满月', mag:-12.6, icon:'🌕'},
+    {name:'金星(最大)', mag:-4.4, icon:'✨'},
+    {name:'木星(最大)', mag:-2.8, icon:'🪐'},
+    {name:'火星(最大)', mag:-2.9, icon:'🔴'},
+    {name:'水星(最大)', mag:-2.5, icon:'☿️'},
+    {name:'土星(最大)', mag:0.4, icon:'🪐'},
+    {name:'天王星(最大)', mag:5.5, icon:'🔵'},
+    {name:'海王星(最大)', mag:7.8, icon:'🔷'}
+  ]},
+  {group:'全天最亮恒星', groupEn:'Brightest stars', items:[
+    {name:'天狼星', mag:-1.46, icon:'⭐'},
+    {name:'老人星', mag:-0.74, icon:'⭐'},
+    {name:'南门二', mag:-0.27, icon:'⭐'},
+    {name:'大角星', mag:-0.05, icon:'⭐'},
+    {name:'织女星', mag:0.03, icon:'⭐'},
+    {name:'五车二', mag:0.08, icon:'⭐'},
+    {name:'参宿七', mag:0.13, icon:'⭐'},
+    {name:'南河三', mag:0.34, icon:'⭐'},
+    {name:'参宿四', mag:0.5, icon:'⭐'},
+    {name:'水委一', mag:0.46, icon:'⭐'}
+  ]},
+  {group:'著名恒星 & 参考', groupEn:'Notable stars & references', items:[
+    {name:'牛郎星', mag:0.77, icon:'⭐'},
+    {name:'毕宿五', mag:0.86, icon:'⭐'},
+    {name:'心宿二', mag:1.06, icon:'⭐'},
+    {name:'北落师门', mag:1.16, icon:'⭐'},
+    {name:'天津四', mag:1.25, icon:'⭐'},
+    {name:'轩辕十四', mag:1.36, icon:'⭐'},
+    {name:'北极星', mag:2.0, icon:'🌟'},
+    {name:'0 等参考', mag:0.0, icon:'📏'},
+    {name:'肉眼极限', mag:6.5, icon:'👁️'}
+  ]}
+];
+
+var STAR_EN={
+  '太阳':'Sun','满月':'Full Moon','金星(最大)':'Venus (max)','木星(最大)':'Jupiter (max)','火星(最大)':'Mars (max)','水星(最大)':'Mercury (max)','土星(最大)':'Saturn (max)','天王星(最大)':'Uranus (max)','海王星(最大)':'Neptune (max)',
+  '天狼星':'Sirius','老人星':'Canopus','南门二':'Alpha Centauri','大角星':'Arcturus','织女星':'Vega','五车二':'Capella','参宿七':'Rigel','南河三':'Procyon','参宿四':'Betelgeuse','水委一':'Achernar',
+  '牛郎星':'Altair','毕宿五':'Aldebaran','心宿二':'Antares','北落师门':'Fomalhaut','天津四':'Deneb','轩辕十四':'Regulus','北极星':'Polaris','0 等参考':'0-mag reference','肉眼极限':'Naked-eye limit'
+};
+var POGSON = 2.512;            // 波格森比率
+var currentTarget = 'A';       // 当前填入目标
+
+function __mcEn(){ try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn) return TBKit.util.isEn(); } catch(e){} try { if (/lang=en/i.test(location.search)) return true; } catch(e){} return (document.documentElement.getAttribute('lang')||'zh-CN').indexOf('zh')!==0; }
+
+/* ===== DOM 引用 ===== */
+function $(id){ return document.getElementById(id); }
+
+/* ===== 渲染星表 ===== */
+function renderCatalog(){
+  var en=__mcEn();
+  var html = '';
+  STARS.forEach(function(g){
+    html += '<div class="star-group-title">🏷️ ' + (en?g.groupEn:g.group) + '</div>';
+    html += '<div class="star-grid">';
+    g.items.forEach(function(s){
+      var label=en?(STAR_EN[s.name]||s.name):s.name;
+      html += '<button type="button" class="star-btn" data-name="' + ToolBox.escHtml(s.name) + '" data-name-en="' + ToolBox.escHtml(STAR_EN[s.name]||s.name) + '" data-mag="' + s.mag + '" onclick="pickStar(this)">'
+        + '<div class="sb-head"><span class="sb-icon">' + s.icon + '</span>'
+        + '<span class="sb-name">' + ToolBox.escHtml(label) + '</span></div>'
+        + '<span class="sb-mag">m = ' + formatMag(s.mag) + '</span>'
+        + '</button>';
+    });
+    html += '</div>';
+  });
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){$('starCatalog').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check the inputs.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}$('starCatalog').innerHTML=__h0;
+}
+
+/* ===== 星等格式化 ===== */
+function formatMag(m){
+  return (m >= 0 ? '+' : '') + Number(m).toFixed(2);
+}
+
+/* ===== 设置填入目标 ===== */
+window.setTarget = function(t){
+  currentTarget = t;
+  $('segA').classList.toggle('active', t === 'A');
+  $('segB').classList.toggle('active', t === 'B');
+  $('colA').classList.toggle('target-on', t === 'A');
+  $('colB').classList.toggle('target-on', t === 'B');
+  $('targetHint').textContent = (__mcEn()?'Target ':'对象 ') + t;
+};
+
+/* ===== 点击星表填入 ===== */
+window.pickStar = function(btn){
+  var en=__mcEn();
+  var name = en?(btn.getAttribute('data-name-en')||btn.getAttribute('data-name')):btn.getAttribute('data-name');
+  var mag = parseFloat(btn.getAttribute('data-mag'));
+  if(currentTarget === 'A'){
+    $('nameA').value = name;
+    $('magA').value = mag;
+  } else {
+    $('nameB').value = name;
+    $('magB').value = mag;
+  }
+  calc();
+  ToolBox.showToast(en?('Filled target '+currentTarget+': '+name):('已填入对象 ' + currentTarget + '：' + name), 'success');
+};
+
+/* ===== 互换 A/B ===== */
+window.swapAB = function(){
+  var tn = $('nameA').value, tm = $('magA').value;
+  $('nameA').value = $('nameB').value;
+  $('magA').value = $('magB').value;
+  $('nameB').value = tn;
+  $('magB').value = tm;
+  calc();
+  ToolBox.showToast(i18nText('toast.msg151'), 'info');
+};
+
+/* ===== 清空 ===== */
+window.resetInputs = function(){
+  $('nameA').value = '';
+  $('magA').value = '';
+  $('nameB').value = '';
+  $('magB').value = '';
+  const __h1='<p style="color:var(--text-muted);">'+(__mcEn()?'Enter the apparent magnitudes of two bodies, or pick one from the catalog.':'请输入两个天体的视星等，或从星表中选择。')+'</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+( __mcEn()?'The result contains invalid values; please check the inputs.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}$('result').innerHTML=__h1;
+  ToolBox.showToast(i18nText('toast.msg282'), 'info');
+};
+
+/* ===== 数字格式化 ===== */
+function formatRatio(r){
+  if(!isFinite(r)) return '∞';
+  if(r === 0) return '0';
+  if(r >= 100000 || r < 0.00001){
+    return r.toExponential(4).replace('e+', '×10^').replace('e-', '×10^-');
+  }
+  if(r >= 1){
+    return r.toLocaleString('zh-CN', {maximumFractionDigits:3});
+  }
+  return r.toLocaleString('zh-CN', {maximumFractionDigits:6});
+}
+
+/* ===== 对数亮度（log10 通量，以 0 等为 1） ===== */
+// F = 2.512^(-m)  =>  log10(F) = -m * log10(2.512) = -0.4 * m
+function logFlux(m){
+  return -0.4 * m;
+}
+
+/* ===== 计算 ===== */
+window.calc = function(){
+  var en=__mcEn();
+  var m1 = parseFloat($('magA').value);
+  var m2 = parseFloat($('magB').value);
+  var n1 = $('nameA').value.trim() || (en?'Target A':'对象 A');
+  var n2 = $('nameB').value.trim() || (en?'Target B':'对象 B');
+
+  if(isNaN(m1) || isNaN(m2) || !isFinite(m1) || !isFinite(m2)){
+    const __h2='<p style="color:var(--danger);">⚠️ '+(en?'Please enter valid apparent magnitudes for both targets.':'请输入有效的视星等数值（两个对象都需填写）。')+'</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'The result contains invalid values; please check the inputs.':'计算结果含无效值，请检查输入是否为有效正数。')+'</p>';return;}$('result').innerHTML=__h2;
+    return;
+  }
+
+  var dMag = m1 - m2;                 // 星等差
+  if(!isFinite(dMag)){const __e='<p style="color:var(--danger);">⚠️ '+(en?'The magnitude difference is outside the computable range; narrow the interval.':'星等差超出可计算范围，请缩小区间。')+'</p>';$('result').innerHTML=__e;return;}
+  var ratio = Math.pow(POGSON, dMag); // F2/F1
+  if(!isFinite(ratio)||ratio<=0){const __e2='<p style="color:var(--danger);">⚠️ '+(en?'The brightness ratio overflows or underflows; narrow the interval.':'亮度比溢出或下溢，请缩小区间。')+'</p>';$('result').innerHTML=__e2;return;}
+
+  // 谁更亮：ratio>=1 表示对象 B 更亮
+  var factor, brighterName, dimmerName, brighterIsB;
+  if(ratio >= 1){
+    factor = ratio; brighterIsB = true;
+    brighterName = n2; dimmerName = n1;
+  } else {
+    factor = 1 / ratio; brighterIsB = false;
+    brighterName = n1; dimmerName = n2;
+  }
+  // 反向倍数（1/ratio）仍可能超出浮点表示范围；此时不报 ∞，改标超出数值范围
+  var factorFinite = isFinite(factor);
+
+  // 对数刻度条形图：默认参考 m=-27～+30，输入越界时自动扩展，避免不同值都被裁到边界
+  var REF_BRIGHT_M = -27;   // 最亮参考（略亮于太阳）
+  var REF_DIM_M = 30;       // 最暗参考
+  var extended = m1 < REF_BRIGHT_M || m1 > REF_DIM_M || m2 < REF_BRIGHT_M || m2 > REF_DIM_M;
+  var domainBright = Math.min(REF_BRIGHT_M, m1, m2) - (extended ? 1 : 0);
+  var domainDim = Math.max(REF_DIM_M, m1, m2) + (extended ? 1 : 0);
+  var refMax = logFlux(domainBright); // 正值大
+  var refMin = logFlux(domainDim);    // 负值小
+  var range = refMax - refMin;
+  function barPct(m){
+    var v = (logFlux(m) - refMin) / range * 100;
+    return Math.max(1.5, Math.min(100, v));
+  }
+  var pctA = barPct(m1);
+  var pctB = barPct(m2);
+
+  // 等亮判定
+  var equalNote = Math.abs(dMag) < 0.001
+    ? (en?'The two bodies have nearly equal apparent magnitudes and about the same brightness.':'两个天体视星等几乎相等，亮度基本相同。')
+    : '';
+
+  var ratioStr = formatRatio(ratio);
+  var factorStr = factorFinite ? formatRatio(factor) : (en?'beyond numeric range':'超出数值表示范围');
+
+  // 结论文字
+  var conclusion;
+  if(equalNote){
+    conclusion = '<div class="mag-conclusion">' + equalNote + '</div>';
+  } else if(!factorFinite){
+    conclusion = '<div class="mag-conclusion"><strong>' + ToolBox.escHtml(brighterName) + '</strong> ' + (en?'is brighter than':'比') + ' <strong>' + ToolBox.escHtml(dimmerName) + '</strong>，' + (en?'the brightness factor exceeds the representable numeric range (log scale only).':'亮度倍数超出数值表示范围（仅可按对数刻度比较）。')
+      + (brighterIsB ? (en?' (Target B is brighter)':'（对象 B 更亮）') : (en?' (Target A is brighter)':'（对象 A 更亮）')) + '</div>';
+  } else if(en){
+    conclusion = '<div class="mag-conclusion"><strong>' + ToolBox.escHtml(brighterName) + '</strong> is about <strong>' + factorStr + '</strong> times brighter than <strong>' + ToolBox.escHtml(dimmerName) + '</strong>.'
+      + (brighterIsB ? ' (Target B is brighter)' : ' (Target A is brighter)') + '</div>';
+  } else {
+    conclusion = '<div class="mag-conclusion"><strong>' + ToolBox.escHtml(brighterName) + '</strong> 比 <strong>' + ToolBox.escHtml(dimmerName) + '</strong> 亮约 <strong>' + factorStr + '</strong> 倍。'
+      + (brighterIsB ? '（对象 B 更亮）' : '（对象 A 更亮）') + '</div>';
+  }
+
+  const __h3='<div class="mag-stats">'
+    + '<div class="mag-stat"><div class="ms-val">' + formatMag(m1) + '</div><div class="ms-lbl">m₁ · ' + ToolBox.escHtml(n1) + '</div></div>'
+    + '<div class="mag-stat"><div class="ms-val">' + formatMag(m2) + '</div><div class="ms-lbl">m₂ · ' + ToolBox.escHtml(n2) + '</div></div>'
+    + '<div class="mag-stat"><div class="ms-val">' + formatMag(dMag) + '</div><div class="ms-lbl">'+(en?'Magnitude Δm = m₁−m₂':'星等差 Δm = m₁−m₂')+'</div></div>'
+    + '<div class="mag-stat"><div class="ms-val">' + ratioStr + '</div><div class="ms-lbl">'+(en?'Brightness ratio F₂/F₁':'亮度比 F₂/F₁')+'</div></div>'
+    + '</div>'
+    + conclusion
+    + '<h4 style="margin:16px 0 8px;font-size:14px;color:var(--heading);">🔆 '+(en?'Relative brightness (log scale)':'相对亮度可视化（对数刻度）')+'</h4>'
+    + '<div class="mag-bars">'
+    + renderBar(n1, m1, pctA, 'a')
+    + renderBar(n2, m2, pctB, 'b')
+    + '</div>'
+    + '<div class="mag-bar-scale"><span>'+(en?'Dim ← log brightness scale → Bright':'暗 ← 对数亮度刻度 → 亮')+'</span><span>'+(en?'Bar length mapped to log₁₀(flux)':'条长按 log₁₀(通量) 映射')+'</span></div>'
+    + '<div class="mag-bar-scale" style="margin-top:4px;color:'+(extended?'var(--warning)':'var(--text-muted)')+';"><span>'+(en?'Scale m = ':'刻度范围 m = ')+formatMag(domainBright)+' ～ '+formatMag(domainDim)+'</span><span>'+(extended?(en?'Extended to fit the out-of-range inputs':'已按输入扩展，两个越界值可区分'):(en?'Default range −27 to +30':'默认范围 −27 ～ +30'))+'</span></div>';
+  // 只校验数值；对象名称允许为 NaN / Infinity 等合法字符串，不应触发结果无效
+  $('result').innerHTML=__h3;
+};
+
+function renderBar(name, mag, pct, key){
+  var colorClass = key === 'a' ? 'fill-a' : 'fill-b';
+  var dotColor = key === 'a' ? '#FF6B35' : '#1D4ED8';
+  return '<div class="mag-bar-row">'
+    + '<div class="mag-bar-head"><span class="mb-name"><span class="mb-dot" style="background:' + dotColor + ';"></span>'
+    + ToolBox.escHtml(name) + '</span>'
+    + '<span class="mb-meta">m = ' + formatMag(mag) + '</span></div>'
+    + '<div class="mag-bar-track"><div class="mag-bar-fill ' + colorClass + '" style="width:' + pct.toFixed(2) + '%;"></div></div>'
+    + '</div>';
+}
+
+/* ===== 复制结果 ===== */
+window.copyResult = function(){
+  var en=__mcEn();
+  var m1 = parseFloat($('magA').value);
+  var m2 = parseFloat($('magB').value);
+  if(isNaN(m1) || isNaN(m2) || !isFinite(m1) || !isFinite(m2)){
+    ToolBox.showToast(i18nText('toast.msg691'), 'error');
+    return;
+  }
+  var n1 = $('nameA').value.trim() || (en?'Target A':'对象 A');
+  var n2 = $('nameB').value.trim() || (en?'Target B':'对象 B');
+  var dMag = m1 - m2;
+  if(!isFinite(dMag)){ToolBox.showToast(en?'Magnitude difference is outside the computable range.':'星等差超出可计算范围。','error');return;}
+  var ratio = Math.pow(POGSON, dMag);
+  if(!isFinite(ratio)||ratio<=0){ToolBox.showToast(en?'Brightness ratio overflows or underflows; narrow the interval.':'亮度比溢出或下溢，请缩小区间。','error');return;}
+  var ratioTxt = ratio.toExponential(4);
+  var txt = (en?'Magnitude brightness comparison\n':'星等亮度对比\n')
+    + (en?'Target A: ':'对象A：') + n1 + '（m₁=' + m1 + '）\n'
+    + (en?'Target B: ':'对象B：') + n2 + '（m₂=' + m2 + '）\n'
+    + (en?'Magnitude Δm = ':'星等差 Δm = ') + dMag.toFixed(4) + '\n'
+    + (en?'Brightness ratio F₂/F₁ = 2.512^':'亮度比 F₂/F₁ = 2.512^') + dMag.toFixed(4) + ' = ' + ratioTxt;
+  ToolBox.copyText(txt, i18nText('msg228'));
+};
+
+/* ===== tool-intro 折叠交互 ===== */
+document.addEventListener('DOMContentLoaded', function(){
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click', function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+/* ===== 初始化 ===== */
+function __mcLocalizeDefaults(){
+  var en=__mcEn();
+  var a=document.getElementById('nameA'), b=document.getElementById('nameB');
+  if(!a||!b) return;
+  if(en){
+    if(a.value==='太阳') a.value='Sun';
+    if(b.value==='满月') b.value='Full Moon';
+  } else {
+    if(a.value==='Sun') a.value='太阳';
+    if(b.value==='Full Moon') b.value='满月';
+  }
+}
+renderCatalog();
+__mcLocalizeDefaults();
+calc();
+
+})();
+
+var __magnitude_comparator_last=0,__magnitude_comparator_skip=false;
+function __magnitude_comparatorSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __magnitude_comparatorResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __magnitude_comparatorScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __magnitude_comparatorTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __magnitude_comparatorRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__magnitude_comparatorTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#magnitude_comparatorTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#magnitude_comparatorDiff');
+        TBKit.history.mount('#magnitude_comparatorHist',function(rec){
+            __magnitude_comparator_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __magnitude_comparator_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__magnitude_comparatorTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#magnitude_comparatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __magnitude_comparatorExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__magnitude_comparator_skip) return;
+    var snap=__magnitude_comparatorSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__magnitude_comparatorResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__magnitude_comparator_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __magnitude_comparator_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__magnitude_comparatorScore(res);
+    TBKit.history.record(rec);
+    __magnitude_comparatorRender(keys,rk,en);
+}
+function __magnitude_comparatorExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+        var m1=parseFloat(document.getElementById('magA').value);
+        var m2=parseFloat(document.getElementById('magB').value);
+        // 仅导出当前有效结果；清空/无效时不把历史旧行冒充当前明细
+        if(isNaN(m1)||isNaN(m2)||!isFinite(m1)||!isFinite(m2)){
+            ToolBox.showToast(en?'No valid current result to export.':'当前无有效结果可导出。','warning');
+            return;
+        }
+        var n1=document.getElementById('nameA').value.trim()||(en?'Target A':'对象 A');
+        var n2=document.getElementById('nameB').value.trim()||(en?'Target B':'对象 B');
+        var dMag=m1-m2, ratio=Math.pow(2.512,dMag);
+        // 与主计算同口径：亮度比溢出/下溢时当前结果无效，不得导出“超出范围”或 0
+        if(!isFinite(ratio)||ratio<=0){
+            ToolBox.showToast(en?'Brightness ratio overflows or underflows; no valid result to export.':'亮度比溢出或下溢，当前无有效结果可导出。','warning');
+            return;
+        }
+        var ratioTxt=ratio.toExponential(4);
+        var head=en?['Target','Name','Apparent magnitude','Δm','F₂/F₁']:['对象','名称','视星等','星等差 Δm','亮度比 F₂/F₁'];
+        var rows=[head,['A',n1,m1,dMag.toFixed(4),ratioTxt],['B',n2,m2,'','']];
+        TBKit.util.exportCsv('magnitude-comparator.csv',rows);
+    }catch(e){}
+}
+function __magnitude_comparatorPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#magnitude_comparatorPresets',[{label:'默认参数',labelEn:'Default',values:{'nameA':'太阳', 'magA':'-26.7', 'nameB':'满月', 'magB':'-12.6'}},{"label":"小规模","labelEn":"Small scale","values":{"magA":"-13.35"}},{"label":"大规模","labelEn":"Large scale","values":{"magA":"-40.05"}},{"label":"极端工况","labelEn":"Extreme case","values":{"magA":"-53.4"}}],function(){ __mcLocalizeDefaults(); calc(); });
+}
+var __magnitude_comparator_f0=(typeof calc==='function')?calc:null;
+if(__magnitude_comparator_f0){
+    calc=function(){ var __r=__magnitude_comparator_f0.apply(null,arguments); try{ __magnitude_comparatorExtras(); }catch(e){} return __r; };
+}
+function __magnitude_comparatorBoot(){ try{ __magnitude_comparatorPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __magnitude_comparatorBoot();
+else document.addEventListener('DOMContentLoaded', __magnitude_comparatorBoot);
+</script>
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "为什么星等数字越小越亮？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "历史沿用肉眼可见的亮星定为小数值；Pogson 标度规定亮 100 倍对应星等差 5，故数值越小越亮。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "2.512 这个底数怎么来的？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "由 100^(1/5)≈2.512 定义，确保星等差 5 恰好对应亮度比 100，是 Pogson 在 1856 年确定的约定。"
+      }
+    }
+  ]
+}
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "magnitude_comparatorChart"], "tbl": ["magnitude_comparatorTable"], "pre": ["magnitude_comparatorPresets"], "his": ["magnitude_comparatorHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

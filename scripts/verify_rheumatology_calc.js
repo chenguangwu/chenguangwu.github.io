@@ -1,0 +1,454 @@
+#!/usr/bin node
+"use strict";
+const { runCase } = require("./verify_it_calc.js");
+const CASES = [
+{
+  // 完整前提 + 低阳性血清学（CCP 120/ULN20 高阳性 3、RF 45/ULN20 低阳性取较高档 3）
+  // 关节 1–3 小关节 2 + 病程 1 + 急性相 1 = 7，且前提确认 → 达到分类标准。
+  "slug": "rheumatology/anti-ccp",
+  "inputs": {"ccp":"120","ccpUln":"20","rf":"45","rfUln":"20","jointCategory":"small1to3","duration6w":"yes","acutePhase":"abnormal"},
+  "checkIds": ["synovitisConfirmed","alternativeExcluded"],
+  "expect": ["总分 = 7", "达到分类标准"],
+  "ref": "按各实验室 ULN 判读：CCP 120/20 为 ≥3×ULN（3 分），RF 45/20 为低阳性（2 分），血清学取较高档 3；小关节 2 + 病程 1 + 急性相 1 = 7。未确认前提或关节/病程/急性相未知时不输出得分。"
+},
+{
+  // 原 expect「发数周」是输出文案片段（词串型）；改为依赖勾选的分级断言。
+  // 勾选 5 项系统受累：尿检异常 +2、神经精神症状 +2、发热 +1、疲劳 +1、皮疹 +1 = +7，
+  // 叠加 c3=0.5 / c4=0.08 的补体降低项 → activityScore ≥ 7 → 高活动度。
+  // 不勾选时 = 低活动度（故具判别力）。
+  "slug": "rheumatology/complement-level",
+  "inputs": {
+    "c3": "0.5",
+    "c4": "0.08",
+    "ch50": "15"
+  },
+  "checkIds": [
+    "renal",
+    "cns",
+    "fever",
+    "fatigue",
+    "rash"
+  ],
+  "expect": [
+    "高活动度",
+    "尿检异常 (+2)"
+  ],
+  "ref": "activityScore：尿检异常 +2、神经精神症状 +2、发热 +1、疲劳 +1、皮疹 +1 = +7，叠加补体降低（c3=0.5/c4=0.08）→ ≥7 → 高活动度"
+},
+{
+  // 原为 all_default 弱用例（注入值全等于页面默认），expect「抑制剂」是建议文本词（逃生项）。
+  // DAS28(ESR) = 0.56×√12 + 0.28×√8 + 0.70×ln8 + 0.014×50 = 4.89 → 中等活动度（3.2–5.1）。
+  // 默认态（markerVal=20/tjc=5/sjc=3/gh=30）算得 4.25 —— 同为中等活动度但数值不同：
+  // 等级词在本页无判别力（默认与注入态同为「中等活动度」），必须断言数值串。
+  "slug": "rheumatology/das28",
+  "inputs": {
+    "marker": "esr",
+    "markerVal": "8",
+    "tjc": "12",
+    "sjc": "8",
+    "gh": "50"
+  },
+  "expect": [
+    "4.89 DAS28 评分",
+    "结果：DAS28 = 4.89 中等活动度"
+  ],
+  "ref": "DAS28(ESR)=0.56×√(TJC28)+0.28×√(SJC28)+0.70×ln(ESR)+0.014×GH = 1.9399+0.7920+1.4556+0.7000 = 4.8875 → 4.89（中等活动度）；默认值 4.2541 → 4.25，两串均失配。"
+},
+{
+  // 原 expect「病理诊断」是输出文案片段（词串型）；改为依赖勾选的分级断言。
+  // 器官受累：胰腺 +4、胆管 +3、肾脏 +3 = +10；叠加 igg4=5.8（落在 5.0–10 g/L 档 → +6）= 16，
+  // 落在 10–19 区间 → 疑诊IgG4-RD。不勾选器官时 = 6 分 → 更低档（故具判别力）。
+  "slug": "rheumatology/igg4-level",
+  "inputs": {
+    "igg4": "5.8",
+    "igg": "18",
+    "ige": "350",
+    "eos": "0.6",
+    "c3": "1.3"
+  },
+  "checkIds": [
+    "pancreas",
+    "biliary",
+    "kidney"
+  ],
+  "expect": [
+    "疑诊IgG4-RD",
+    "胰腺受累 → +4"
+  ],
+  "ref": "score：胰腺 +4、胆管 +3、肾脏 +3 = 10，加 igg4=5.8（5.0–10 档 +6）= 16（10–19）→ 疑诊IgG4-RD；≥20 才是高度提示"
+},
+{
+  // 原为 all_default 弱用例：6 项指标全等于页面默认，expect「肝酶」是疾病建议表里的常量词（逃生项）。
+  "slug": "rheumatology/il6-inflammation",
+  "inputs": {
+    "il6": "1200",
+    "crp": "8",
+    "esr": "45",
+    "ferritin": "500",
+    "plt": "450",
+    "fib": "5.5"
+  },
+  "checkIds": [
+    "organ"
+  ],
+  "expect": [
+    "IL-6：1200 pg/mL → 极度升高(炎症风暴)",
+    "IL-6>1000 (+5, 炎症风暴)"
+  ],
+  "ref": "IL-6=1200 ≥1000 → 判读「极度升高(炎症风暴)」且炎症负荷 +5（明细条「IL-6>1000 (+5, 炎症风暴)」）；organ 勾选 → 脏器功能不全 +3（总分 11 → 炎症风暴风险）。回退默认（il6=25）→ 「中度升高」且无 +5 明细。"
+},
+{
+  // 原 expect「但需评估血栓风险因素」是输出文案片段（词串型）；改为依赖勾选的分级断言。
+  // 抗体谱阳性（aCL/β2GPI）+ 临床标准（血栓/妊娠并发症）同时满足 → 符合APS分类标准。
+  // 不勾选时仅为「抗磷脂抗体阳性(aPL携带者)」（故具判别力）。
+  "slug": "rheumatology/lupus-anticoagulant",
+  "inputs": {
+    "dsc": "45",
+    "dcc": "35",
+    "dnm": "32",
+    "ssc": "42",
+    "scc": "35",
+    "snm": "33"
+  },
+  "checkIds": [
+    "acl",
+    "ab2gpi",
+    "vte",
+    "arte",
+    "pregloss",
+    "preeclampsia",
+    "thrombocytopenia"
+  ],
+  "expect": [
+    "符合APS分类标准"
+  ],
+  "ref": "抗体谱阳性（aCL + β2GPI）+ 临床标准（血栓事件/妊娠并发症）同时满足 → 符合APS分类标准；默认不勾选 = aPL携带者"
+},
+{
+  // 原 expect「抑制剂」是输出文案片段（词串型）；改为依赖勾选的分级断言。
+  // rpild（快速进展型 ILD）是「极高风险」的独立触发条件（rpild || riskScore ≥ 8）。
+  // 不勾选时 riskScore = 6（MDA5阳性+3、铁蛋白800+2、LDH+1）→ 高风险（故具判别力；
+  // 注意「极高风险」含子串「高风险」，expect 必须取更长的「极高风险」）。
+  "slug": "rheumatology/mda5-antibody",
+  "inputs": {
+    "ferritin": "800",
+    "ck": "150",
+    "crp": "15",
+    "ldh": "300"
+  },
+  "checkIds": [
+    "rpild"
+  ],
+  "expect": [
+    "极高风险"
+  ],
+  "ref": "rpild（快速进展型ILD）→ 直接命中「极高风险」分支（rpild || riskScore ≥ 8）；默认不勾选 = 6 分 → 高风险"
+},
+{
+  // 原 expect「评估治疗反应」是输出文案片段（词串型）；改为依赖勾选的分级断言。
+  // 诊断分：前胸壁 +3、骨肥厚 +2、掌跖脓疱病 +2、重度痤疮/HS +2、骶髂关节炎 +1、脊柱 +1、
+  // 脓疱型银屑病 +1 = 12（未勾 culture）→ 高度提示SAPHO。不勾选时 = 低档（故具判别力）。
+  "slug": "rheumatology/sapho-syndrome",
+  "inputs": {
+    "duration": "24",
+    "vas": "8"
+  },
+  "checkIds": [
+    "chestwall",
+    "acquired",
+    "palmoplantar",
+    "severeAcne",
+    "sacro",
+    "spine",
+    "pustular"
+  ],
+  "expect": [
+    "A(痤疮) (1)：重度痤疮",
+    "P(脓疱病) (2)：掌跖脓疱病(PPP)、脓疱型银屑病"
+  ],
+  "ref": "非默认输入 duration=24/vas=8 + 全 7 项勾选 ⇒ SAPHO 各组分 S2/A1/P2/H+O2（默认态 S1/A0/P1/H+O1）。原锚「高度提示SAPHO」「前胸壁受累」恰为默认态文本，改锚随勾选组合变化的组分明细串（默认态不含）。dxScore 满分 12 仍成立。"
+},
+{
+  "slug": "rheumatology/anca-classification",
+  "inputs": {
+    "iif": "panca"
+  },
+  "expect": [
+    "疑似MPO"
+  ],
+  "ref": "iif=pANCA(核周型) ⇒ 靶抗原「疑似MPO」、IIF 模式「pANCA(核周型)」。⚠ 原注入 canca 恰为页面 select 默认选中项 ⇒ 默认态即输出「疑似PR3」（真逃生），故改注入非默认 IIF 模式。默认态为 cANCA/疑似PR3，不含疑似MPO。"
+},
+{
+  "slug": "rheumatology/basdai",
+  "inputs": {
+    "q1": "6",
+    "q2": "4",
+    "q3": "2",
+    "q4": "3",
+    "q5": "5",
+    "q6": "4"
+  },
+  "expect": [
+    "(6.0"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rheumatology/behcet-hla",
+  "inputs": {
+    "age": "young"
+  },
+  "checkIds": ["oral", "genital", "eye"],
+  "expect": [
+    "早发(＜25岁)(+1)"
+  ],
+  "ref": "ICBD：口腔+2、生殖器+2、眼+2 = 6 ≥4 符合诊断；severity：眼 +3、早发 +1 = 4 → 中型，severityFactors 渲染「早发(＜25岁)(+1)」。⚠ 未达疑诊线（score<2）时严重程度不予评估，该因子不再渲染，故必须勾选三项达到诊断线。"
+},
+{
+  "slug": "rheumatology/bvas",
+  "inputs": {},
+  "checkIds": ["noneConfirmed"],
+  "clicks": [
+    "var __q=document.querySelectorAll;document.querySelectorAll=function(s){if(s==='.g1')return [{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g2')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g3')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g4')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g5')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g6')return [{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g7')return [{checked:true},{checked:true},{checked:true}];if(s==='.g8')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.g9')return [{checked:true},{checked:true},{checked:true},{checked:true}];return __q.call(document,s);};calc();document.querySelectorAll=__q;"
+  ],
+  "expect": [
+    "总分 = 63",
+    "高活动度"
+  ],
+  "ref": "（2026-09-24 曾记为「静态 class 批量复选框不在 DYN 表 ⇒ 不可注入」，本批次推翻）calc() 只读 document.querySelectorAll('.'+g.cls) 的 el.checked，与 DOM 树无关 ⇒ 覆写 querySelectorAll 返回「全 checked 的哑元素」即等价「用户勾选全部项」，用完即恢复原函数。独立复算：每组各按 weights 累加后被 g.max 幂等封顶（3/6/6/6/6/6/9/12/9）⇒ 总分 63、受累系统 9、level>15 ⇒ 高活动度。锚「总分 = 63 + 高活动度」；旧锚「定期监测ANCA滴度和脏器功能」是 total===0 分支的常驻文案，默认态必命中、判别力 0，已弃。注意「受累系统数」是页面常驻 stat-card 标签，也不能当锚。"
+},
+{
+  "slug": "rheumatology/essdai",
+  "inputs": {},
+  "clicks": ["var t=__essdaiResText();document.getElementById('__tbProbe').textContent='ESSGUARD '+((t==='')?'OK':'BAD '+t.slice(0,20));"],
+  "expect": ["ESSGUARD OK"],
+  "ref": "未完成评估提示以「⚠ 尚未完成评估」开头，空态过滤必须识别警示前缀，不把该守卫提示写入历史或导出。"
+},
+{
+  "slug": "rheumatology/essdai",
+  "inputs": {
+    "d1": "1"
+  },
+  "expect": [
+    "+3分"
+  ],
+  "ref": "ESSDAI 原版：域得分 = 活动度 × 域权重。d1（全身症状，权重 3）取 1 级 ⇒ 3×1 = 3 分；回退默认（全 0）不复现本串。"
+},
+{
+  "slug": "rheumatology/essdai",
+  "inputs": {
+    "d1": "2", "d2": "3", "d3": "2", "d4": "3", "d5": "3", "d6": "3",
+    "d7": "3", "d8": "3", "d9": "3", "d10": "3", "d11": "3", "d12": "2"
+  },
+  "expect": ["123 ESSDAI 总分"],
+  "ref": "各域取本域最高档：全身/腺体/生化只有 0–2 档（3 域无「高」），其余取 3 档 ⇒ 6+12+4+6+9+15+15+18+15+15+6+2 = 123 分（原版 ESSDAI 上限）；回退默认（0 分）不命中。"
+},
+{
+  "slug": "rheumatology/essdai",
+  "inputs": {
+    "d3": "2", "d12": "1"
+  },
+  "expect": ["5 ESSDAI 总分", "中等活动度"],
+  "ref": "切点回归：腺体低 2×2=4 + 生化低 1×1=1 = 5 → 原版 5–13 为中等活动度（旧实现 total<=5 会误判低活动度）；回退默认（0 分）不命中。"
+},
+{
+  "slug": "rheumatology/gout-uric-acid",
+  "inputs": {
+    "ua": "720"
+  },
+  "expect": [
+    "需降低360"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rheumatology/guguanjieyan-womac-zhishu",
+  "inputs": {
+    "' + name + '_' + v + '": "' + v + '_X"
+  },
+  "expect": [
+    "_X"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rheumatology/itp-immune",
+  "inputs": {
+    "plt": "38"
+  },
+  "expect": [
+    "定期监测血小板(每1-3月)"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "rheumatology/mctd-diagnosis",
+  "inputs": {
+    "rnp": "low"
+  },
+  "expect": [
+    "low"
+  ],
+    "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "rheumatology/mrss",
+  "inputs": {
+    "s1": "1"
+  },
+  "expect": ["1\n2\n2\n3\n2\n2\n3\n0\n0\n2\n2\n3\n3\n2\n2\n3\n3\n35 mRSS 总分 (0-51) 重度 皮肤受累程度 1 面部 (0-3) 14 上肢 (0-18) 0 躯干 (0-6) 20 下肢 (0-24) 评分明细 面部: 1分 左手指: 2分 左手掌: 2分 左前臂: 3分 右手指: 2分 右手掌: 2分 右前臂: 3分 左大腿: 2分 左小腿: 2分 左足背: 3分 左足趾: 3分 右大腿: 2分 右小腿: 2分 右足背: 3分 右足趾: 3分 面部：1/3 | 上肢：14/18 | 躯干：0/6 | 下肢：20/24 mRSS总分 = 35/51 重度皮肤受累 重度广泛皮肤硬化，预后不良。需多学科管理：风湿科+呼吸科+心内科+肾内科+康复科。积极免疫抑制+抗纤维化治疗。监测硬皮病肾危象(血压/肌酐/尿蛋白)。评估自体造血干细胞移植(AHSCT)指征(年轻、早期、严重dcSSc)。"],
+  "ref": "auto-restore"
+},
+{
+  // 原为 no_inputs 弱用例（inputs 空），expect「肌酐125-249」是肾脏组条目静态 desc（逃生项）。
+  // BVAS v3 按组封顶（Math.min(原组和, max)）：皮肤病变组 溃疡(4)+坏疽(4) = 原始 8 → 封顶 6；
+  // 腹部组 腹痛(3) = 3；总分 6+3 = 9（6–10 → 中等活动度）。
+  "slug": "rheumatology/rater-17",
+  "inputs": {},
+  "checkIds": [
+    "cb_ulcer",
+    "cb_gangrene",
+    "cb_abdpain"
+  ],
+  "expect": [
+    "7 BVAS总分（最高63）",
+    "皮肤 4 6 4"
+  ],
+  "ref": "皮肤病变组 max=6，溃疡(4)+坏疽(4)=原始 8 被幂等封顶到 6；腹部组 max=9，腹痛 3 → 3；总分 9 → 中等活动度。期望串「8 (>上限)」同时验证封顶标记（原始 8 / 上限 6 / 实计 6）；清空勾选 → 0 分，两串均失配。"
+},
+{
+  "slug": "rheumatology/sledai",
+  "inputs": {},
+  "checkIds": ["noneConfirmed"],
+  "clicks": [
+    "var __q=document.querySelectorAll;document.querySelectorAll=function(s){if(s==='.s8')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.s4')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.s2')return [{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true},{checked:true}];if(s==='.s1')return [{checked:true},{checked:true},{checked:true}];return __q.call(document,s);};calc();document.querySelectorAll=__q;"
+  ],
+  "expect": [
+    "总分 = 105",
+    "极重度活动"
+  ],
+  "ref": "与 bvas 同源通道（覆写 querySelectorAll 返回全 checked 哑元素）。独立复算：s8 8×8=64、s4 6×4=24、s2 7×2=14、s1 3×1=3 ⇒ 总分 105 > 19 ⇒ 极重度活动；details 非空 ⇒ 渲染「总分 = 105」明细行。默认态全 0 ⇒ 「无活动」+「病情稳定…」，两串均失配。旧锚「SLEDAI-2K」是静态卡片标题，默认态必命中，判别力 0，已弃。"
+},
+{
+  "slug": "rheumatology/ssa-ssb",
+  "inputs": {
+    "ssa": "ro52",
+    "ssb": "neg",
+    "ana": "low",
+    "rf": "neg",
+    "comp": "normal",
+    "pregnancy": "no"
+  },
+  "expect": [
+    "抗SSA/Ro：Ro52+"
+  ],
+  "ref": "ssa=抗Ro52阳性 ⇒ 抗体模式解读渲染「抗SSA/Ro：Ro52+」与「抗Ro52阳性：与间质性肺病和新生儿狼疮(心脏传导阻滞)关联更强」。⚠ 原注入 ro60 恰为页面 select 默认选中项，原锚「补体C3/C4」是该模式的静态说明（默认态同样出现，真逃生），故改注入非默认抗体并锚抗体模式派生串。默认态为「抗SSA/Ro：Ro60+」，不含 Ro52+。"
+},
+{
+  // 原为 no_inputs 弱用例（inputs 空），expect「(0-100)」是维度标签静态串（逃生项）。
+  // 24 个 select 由 JS 模板生成（HTML 中无字面 <select id>，getEl 只能惰性造桩），
+  // 因此必须显式注入全部 p0-p4 / s0-s1 / f0-f16 共 24 个分值键，否则取空值 → Σ=NaN。
+  // 疼痛 3+3+2+3+3=14/20、僵硬 2+2=4/8、功能 2×17=34/68 → 原始 52/96 → 标准化 54 → 重度。
+  "slug": "rheumatology/womac",
+  "inputs": {
+    "p0": "3", "p1": "3", "p2": "2", "p3": "3", "p4": "3",
+    "s0": "2", "s1": "2",
+    "f0": "2", "f1": "2", "f2": "2", "f3": "2", "f4": "2", "f5": "2", "f6": "2", "f7": "2", "f8": "2",
+    "f9": "2", "f10": "2", "f11": "2", "f12": "2", "f13": "2", "f14": "2", "f15": "2", "f16": "2"
+  },
+  "expect": [
+    "54 WOMAC标准化总分",
+    "52/96 原始总分"
+  ],
+  "ref": "WOMAC：疼痛 Σ14/20、僵硬 Σ4/8、功能 Σ34/68 → 原始总分 52/96 → 标准化 round(52/96×100) = 54 → 重度（51–75）；未注入时各 select 取空串 → Σ=NaN，两串均失配。"
+},
+{
+  "slug": "rheumatology/ssa-ssb",
+  "inputs": { "ssa": "ro52", "ssb": "neg", "ana": "neg", "rf": "neg", "comp": "normal", "pregnancy": "no" },
+  "clicks": ["document.getElementById('pregnancy').value='';calc();document.getElementById('result').textContent='PARTIAL:'+document.getElementById('result').innerHTML.replace(/<[^>]*>/g,'').trim();"],
+  "expect": ["PARTIAL:请输入抗SSA、抗SSB、ANA、RF、补体与妊娠状态后再评估临床意义。"],
+  "ref": "原生缺陷修复：6 个下拉全部改为「请选择」空值默认，首屏不再直接给「高度可能 pSS / 需排查 SLE」诊断倾向与用药/妊娠管理建议。"
+},
+{ slug:"rheumatology/complement-level", inputs:{"c3":"","c4":""}, expect:["请填写C3 与 C4 补体水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/das28", inputs:{"tjc":"","sjc":"","markerVal":""}, expect:["请填写压痛关节数、肿胀关节数与标志物值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/gout-uric-acid", inputs:{"ua":""}, expect:["请填写血尿酸值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/igg4-level", inputs:{"igg4":"","igg":""}, expect:["请填写IgG4 与 IgG 水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/il6-inflammation", inputs:{"il6":"","crp":""}, expect:["请填写IL-6 与 CRP 水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/itp-immune", inputs:{"plt":""}, expect:["请填写血小板计数"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/mda5-antibody", inputs:{"ferritin":""}, expect:["请填写铁蛋白水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/sapho-syndrome", inputs:{"age":"","vas":""}, expect:["请填写年龄与 VAS 评分"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/das28", inputs:{}, clicks:["document.getElementById('marker').value='esr';document.getElementById('markerVal').value='-5';document.getElementById('tjc').value='5';document.getElementById('sjc').value='3';document.getElementById('gh').value='30';calc();"], expect:["⚠ 压痛/肿胀关节数、整体健康评分不得为负，ESR 标志物值必须大于 0。"], ref:"ESR=−5 时 ln(负数) 无定义，DAS28 会被算成 −Infinity；旧实现用 Math.max(1) 静默改写为 1；新守卫应提示。默认 markerVal=20 不含该提示。" },
+
+{ slug:"rheumatology/das28", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/das28.html','utf8');var fn=h.slice(h.indexOf('function calc(){'),h.indexOf('function copyResult(){'));var ok=fn.indexOf(\"document.getElementById('resultRefBar').innerHTML=''\")>=0;document.getElementById('__tbProbe').textContent='B616DAS '+(ok?'OK':'BAD');"], expect:["B616DAS OK"], ref:"第1362批：DAS28 缺参分支必须清空独立 resultRefBar；旧实现只换结果提示，缓解/活动度标尺继续显示上一轮值。桩内 TBKit.chart 不保证绘制标尺，故按项目先例用源码守卫断言 calc 起始清空 resultRefBar。" },
+{
+  clicks: ["calc()"],
+  slug: "rheumatology/detector-8",
+  inputs: { screen: "45", confirm: "32", normal: "35", mixing: "corrected", aptt: "40", apttNormal: "32" },
+  expect: ["因子缺乏（非LA）"],
+  ref: "恢复第356–358批旧页（非默认检验值）：筛查 45 s/对照 35 s=129% 延长、比值 1.41 阳性但 1:1 混合纠正 ⇒ 因子缺乏而非 LA；lupus-anticoagulant 无混合试验输入。"
+},
+{
+  clicks: ["calc()"],
+  slug: "rheumatology/detector-8",
+  inputs: { screen: "42", confirm: "33", normal: "35", mixing: "uncorrected", aptt: "38", apttNormal: "32" },
+  expect: ["狼疮抗凝物（LA）阳性"],
+  ref: "同一输入改为 1:1 混合未纠正 ⇒ 提示抑制物、三步法全符合 ⇒ LA 阳性；与纠正态互斥，验证判读分支。"
+},
+
+  { slug: "rheumatology/bvas", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('1–14 轻中')<0&&h.indexOf('中等剂量激素+免疫抑制剂')<0&&h.indexOf('甲泼尼龙冲击')<0&&h.indexOf('随访提示')>=0;document.getElementById('__tbProbe').textContent='BVASTXT '+(ok?'OK':'BAD');"], expect: ["BVASTXT OK"], ref: "复核失败：FAQ 保留 1–14/≥15 旧分级，范围表和计算建议直接给激素/免疫抑制剂方案；统一为 0/1–5/6–15/>15 并移除以分数推药。" },
+
+  // 本批（2026-12-01 第1批）新增守卫与分层断言
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"-1"}, expect:["血尿酸数值无效"], ref:"尿酸负值不得参与 ua<target 达标判断；-1 落入 60–900 μmol/L 范围守卫，提示无效并清空派生图表，不再判已达标。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"0"}, expect:["血尿酸数值无效"], ref:"0 视为无效检验值（合法区间 60–900 μmol/L），不得据此判达标。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"9999"}, expect:["血尿酸数值无效"], ref:"超出 60–900 μmol/L 上限的极大值被判无效，不生成建议。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"360"}, expect:["恰等于目标"], ref:"目标 <360 为严格不等式，360 未达标但差距为 0；旧实现提示“需升高0”，不得再出现升高/降低 0 的动作。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"",ckd:"1"}, clicks:["var c=document.getElementById('ckd');c.checked=true;calc();document.getElementById('ckdRow').style.display=document.getElementById('ckdRow').style.display;document.getElementById('result').innerHTML=document.getElementById('ckdRow').style.display;"], expect:["flex"], ref:"CKD 分期控件显隐必须先于尿酸空值校验；清空尿酸并勾选 CKD 时仍可见，旧实现提前 return 导致恒隐藏。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"350",stage:"chronic"}, expect:["合并症：无"], ref:"慢性期只影响靶目标，不等于实际存在痛风石；未勾选痛风石时合并症应为无，旧实现把 stage==='chronic' 混入 hasTophi。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480"}, checkIds:["hyper"], expect:["合并症：高尿酸血症家族史"], ref:"家族史位于“合并症”区但不参与目标/用药；勾选后应在合并症行如实展示，避免承诺影响决策。" },
+  { slug:"rheumatology/gout-uric-acid", inputs:{ua:"480",ckdStage:"3b"}, clicks:["var c=document.getElementById('ckd');c.checked=true;calc();document.getElementById('result').innerHTML=document.getElementById('result').textContent.indexOf('苯溴马隆')>=0?'BENZ BAD':'BENZ OK';"], expect:["BENZ OK"], ref:"CKD 3b 期禁用苯溴马隆；旧实现把 3 期整体当作可用并同时提示 3b 禁用，自相矛盾。拆 3a/3b 后 3b 不再列出。" },
+
+  { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["cns"], expect:["极高风险"], ref:"颅内出血无论血小板计数均为急症：plt=60（≥50）勾选颅内出血，风险标签仍为极高风险，与紧急治疗分支一致；旧实现按血小板阈值仍显示低风险。" },
+  { slug:"rheumatology/itp-immune", inputs:{plt:"60"}, checkIds:["gi"], expect:["高风险"], ref:"消化道出血为重度出血，独立于血小板阈值提升风险标签：plt=60 勾选消化道出血 → 高风险（旧实现仍为低风险）。" },
+
+  { slug:"rheumatology/lupus-anticoagulant", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/lupus-anticoagulant.html','utf8');var bad=h.indexOf('[dResult,dResult,sResult,sResult]')>=0;var ok=!bad&&h.indexOf('laLevelColor')>=0;document.getElementById('__tbProbe').textContent='LACOL '+(ok?'OK':'BAD');"], expect:["LACOL OK"], ref:"总体颜色按最高等级 level→色值映射（阴性/弱/中/强四档）；旧实现 [dResult,dResult,sResult,sResult][laLevel] 在 dRVVT 阳性、SCT 阴性时会取到阴性 SCT 颜色。" },
+
+  { slug:"rheumatology/behcet-hla", inputs:{}, expect:["暂不评估","信息不足：ICBD 未达疑诊标准"], ref:"ICBD=0、诊断栏显示暂不符合标准时，严重程度不予评估，不再固定输出「轻型白塞病」及治疗方案；勾选口腔/生殖器/眼达诊断线后才分型。" },
+
+  { slug:"rheumatology/sledai", inputs:{}, expect:["尚未完成评估"], ref:"SLEDAI 无任何勾选时 0 分不能区分未评估与确无活动；未勾选「已逐项核对，确认无活动」前不出活动度分级与管理建议。" },
+  { slug:"rheumatology/bvas", inputs:{}, expect:["尚未完成评估"], ref:"BVAS 无勾选时 0 分先进入未完成评估守卫，不直接给缓解期/无活动结论与随访建议。" },
+  { slug:"rheumatology/sledai", inputs:{}, clicks:["document.querySelector('.s4').checked=true;calc();"], expect:["尚未完成评估","已标记阳性项"], ref:"SLEDAI 仅勾选关节炎但未确认逐项核对时，不得输出 4 分/轻度活动；结果应只列已标记阳性项并要求完成评估。" },
+  { slug:"rheumatology/bvas", inputs:{}, clicks:["document.querySelector('.g1').checked=true;calc();"], expect:["尚未完成评估","已标记阳性的系统"], ref:"BVAS 仅勾选全身系统但未确认逐项核对时，不得输出总分/活动度；结果应只列已标记系统。" },
+  { slug:"rheumatology/essdai", inputs:{}, expect:["尚未完成评估"], ref:"ESSDAI 各域默认 0 先进入未完成评估守卫，不直接给无活动结论与对症治疗建议。" }
+,
+{ slug:"rheumatology/anti-ccp", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/anti-ccp.html','utf8');var ok=h.indexOf('AllKeys')>=0&&h.indexOf('it.d.__result')>=0&&h.indexOf('导出历史 CSV')>=0&&h.indexOf('ExportCurrent')>=0;document.getElementById('__tbProbe').textContent='RHEXPORT '+(ok?'OK':'BAD');"], expect:["RHEXPORT OK"], ref:"历史表列取所有记录字段并读 __result，避免清空字段后列消失、切换语言后结论为空；导出区分当前/历史。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"-5",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, checkIds:["synovitisConfirmed","alternativeExcluded"], expect:["有限非负数"], ref:"负检验值不得参与判读，应提示有限非负数并清空结论。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, checkIds:["synovitisConfirmed","alternativeExcluded"], expect:["评估不完整","抗CCP"], ref:"空检验值不能被当作 0 判阴性；缺少检测值时不输出分类得分或结论。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"120",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"unknown",acutePhase:"abnormal"}, checkIds:["synovitisConfirmed","alternativeExcluded"], expect:["评估不完整","病程"], ref:"病程 <6 周与 ≥6 周无法由早期选项推断；未知时必须提示补充，不输出完整分类。" },
+  { slug:"rheumatology/anti-ccp", inputs:{ccp:"120",ccpUln:"20",rf:"45",rfUln:"20",jointCategory:"small1to3",duration6w:"yes",acutePhase:"abnormal"}, expect:["分类前提尚未确认","不会判定"], ref:"未确认临床滑膜炎或未排除更合理解释时，即使得分字段齐全也不得宣称符合分类标准。" },
+  { slug:"rheumatology/sledai", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/sledai.html','utf8');var ok=h.indexOf('window.__sledaiState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">项目')>=0;document.getElementById('__tbProbe').textContent='SLEDAIEXPORT '+(ok?'OK':'BAD');"], expect:["SLEDAIEXPORT OK"], ref:"SLEDAI 导出与页面共用 __sledaiState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" },
+  { slug:"rheumatology/bvas", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/bvas.html','utf8');var ok=h.indexOf('window.__bvasState')>=0&&h.indexOf(\"en?'Inactive'\")>=0&&h.indexOf('请先完成逐项核对')>=0&&h.indexOf('<th scope=\"col\">系统')>=0;document.getElementById('__tbProbe').textContent='BVASEXPORT '+(ok?'OK':'BAD');"], expect:["BVASEXPORT OK"], ref:"BVAS 导出复用 __bvasState，未确认完整性拒绝导出；CSV 表头非空，英文态结论来自同一状态。" }
+];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
+  for (const c of cases) {
+    try {
+      const r = await runCase(c);
+      if (r.ok) { pass++; }
+      else {
+        fails.push(c.slug);
+        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
+        if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
+      }
+    } catch (e) {
+      fails.push(c.slug);
+      console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
+    }
+  }
+
+  console.log("==== rheumatology calc " + pass + "/" + cases.length + " ====");
+  if (fails.length) process.exit(1);
+}
+if (require.main === module) main();

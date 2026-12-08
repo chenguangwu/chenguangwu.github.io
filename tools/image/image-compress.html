@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=image,industry=image,icon=🗜️,bg=#e3f2fd">
+<meta name="description" content="压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量处理；GIF/BMP 输出为静态帧，所有处理在浏览器本地完成，图片不上传服务器">
+<meta name="keywords" content="图片压缩,在线图片压缩,图片压缩工具,JPEG压缩,WebP压缩,PNG压缩,批量压缩图片,图片优化,压缩图片,缩小图片,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/image/image-compress.html">
+<meta property="og:title" content="图片压缩（图像） - 尺寸限制与批量处理">
+<meta property="og:description" content="压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量处理；GIF/BMP 输出为静态帧，所有处理在浏览器本地完成，图片不上传服务器">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/image/image-compress.html">
+<meta name="twitter:card" content="summary">
+
+<title>图片压缩（图像） - 尺寸限制与批量处理</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* 拖拽上传区 */
+.drop-zone{
+  border:2px dashed var(--border);
+  border-radius:14px;
+  padding:36px 20px;
+  text-align:center;
+  color:var(--text-muted);
+  cursor:pointer;
+  transition:all .2s;
+  background:var(--result-bg);
+}
+.drop-zone:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
+.drop-zone:hover,.drop-zone.dragover{
+  border-color:var(--primary);
+  background:rgba(255,107,53,0.06);
+  color:var(--primary);
+}
+.drop-zone .dz-icon{font-size:38px;display:block;margin-bottom:8px;}
+.drop-zone .dz-text{font-size:15px;font-weight:600;color:var(--text-primary);margin-bottom:4px;}
+.drop-zone .dz-hint{font-size:12px;color:var(--text-muted);}
+.drop-zone .dz-formats{margin-top:10px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+.drop-zone .dz-formats span{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg-hover);color:var(--text-secondary);}
+
+/* 设置区 */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;}
+.setting-item{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+.setting-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.setting-head label{margin:0;font-weight:600;color:var(--text-primary);}
+.quality-val{font-size:15px;font-weight:700;color:var(--primary);font-variant-numeric:tabular-nums;}
+.setting-item select{padding:9px 12px;}
+input[type="range"]{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:6px;border-radius:3px;
+  background:var(--border);outline:none;cursor:pointer;margin:4px 0;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--gradient-primary);cursor:pointer;
+  border:2px solid #fff;box-shadow:0 2px 6px rgba(255,107,53,.4);
+  transition:transform .15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover{transform:scale(1.15);}
+input[type="range"]::-moz-range-thumb{
+  width:20px;height:20px;border-radius:50%;
+  background:#FF6B35;cursor:pointer;border:2px solid #fff;
+  box-shadow:0 2px 6px rgba(255,107,53,.4);
+}
+input[type="range"]:disabled{opacity:.45;cursor:not-allowed;}
+input[type="range"]:disabled::-webkit-slider-thumb{cursor:not-allowed;}
+
+/* 对比滑块 */
+.cmp-slider:focus-visible{outline:3px solid var(--primary, #2563EB);outline-offset:3px;}
+.cmp-slider{
+  position:relative;width:100%;overflow:hidden;
+  border-radius:12px;background:var(--bg-hover);
+  cursor:ew-resize;user-select:none;line-height:0;
+  max-height:480px;
+}
+.cmp-img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;}
+.cmp-before{position:absolute;top:0;left:0;clip-path:inset(0 50% 0 0);}
+.cmp-tag{
+  position:absolute;top:10px;padding:3px 10px;border-radius:20px;
+  font-size:11px;font-weight:600;line-height:1.6;letter-spacing:.5px;
+  background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(4px);z-index:5;
+}
+.cmp-tag-l{left:10px;}
+.cmp-tag-r{right:10px;}
+.cmp-handle{
+  position:absolute;top:0;bottom:0;width:2px;
+  background:#fff;box-shadow:0 0 8px rgba(0,0,0,.4);
+  transform:translateX(-1px);z-index:6;pointer-events:none;
+}
+.cmp-arrow{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:36px;height:36px;border-radius:50%;
+  background:var(--gradient-primary);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:700;
+  box-shadow:0 2px 10px rgba(255,107,53,.5);
+}
+.cmp-hint{text-align:center;font-size:12px;color:var(--text-muted);margin:8px 0 4px;}
+
+/* 批量列表 */
+.batch-list{margin-top:12px;}
+.batch-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px;border:1px solid var(--border);
+  border-radius:12px;margin-bottom:8px;
+  background:var(--card-bg);transition:all .2s;
+}
+.batch-item:hover{border-color:var(--primary);box-shadow:var(--shadow-sm);}
+.batch-thumb{
+  width:56px;height:56px;border-radius:8px;object-fit:cover;
+  flex-shrink:0;background:var(--bg-hover);border:1px solid var(--border);
+}
+.batch-thumb.placeholder{
+  display:flex;align-items:center;justify-content:center;font-size:22px;
+}
+.batch-info{flex:1;min-width:0;}
+.batch-name{font-size:13px;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.batch-meta{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.batch-saved{
+  font-size:15px;font-weight:700;flex-shrink:0;min-width:56px;text-align:center;
+  font-variant-numeric:tabular-nums;
+}
+.batch-actions{display:flex;gap:6px;flex-shrink:0;}
+.batch-actions .btn{padding:7px 12px;font-size:12px;}
+
+.saved-positive{color:var(--success);}
+.saved-negative{color:var(--warning);}
+
+@media(max-width:768px){
+  .settings-grid{grid-template-columns:1fr;gap:10px;}
+  .batch-item{flex-wrap:wrap;}
+  .batch-info{flex:1 1 calc(100% - 68px);}
+  .batch-saved{order:3;}
+  .batch-actions{order:4;margin-left:auto;}
+  .drop-zone{padding:28px 16px;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="图片压缩（图像） - 尺寸限制与批量处理">
+    <meta name="twitter:description" content="压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量处理；GIF/BMP 输出为静态帧，所有处理在浏览器本地完成，图片不上传服务器">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"图片压缩工具","url":"https://chenguangwu.github.io/tools/image/image-compress.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量处理；GIF/BMP 输出为静态帧，所有处理在浏览器本地完成，图片不上传服务器","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"图像处理","item":"https://chenguangwu.github.io/tools/image/index.html"},{"@type":"ListItem","position":3,"name":"图片压缩（图像）","item":"https://chenguangwu.github.io/tools/image/image-compress.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Image Compress">
+<meta name="desc-en" content="Compress JPEG, PNG, WebP and GIF images in the browser with quality, maximum-dimension and batch controls; files stay on your device">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/image/image-compress.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/image/image-compress.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/image/image-compress.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/image/image-compress.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "质量系数越高越好吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "质量 80–85 通常体积与清晰度平衡最好；超过 90 体积翻倍但肉眼难辨，纯浪费。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么限制最大宽能大幅变小？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "像素数 = 宽×高，长边从 4096 降到 1920，像素数约降到 1/4.5，体积随之大幅下降。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">图片压缩工具</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 图片压缩</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🖼️ 图像处理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">图片压缩（图像）</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/image-compress-guide.html">📖 查看「图片压缩使用指南」</a>
+</div>
+
+  <!-- 上传与设置 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🗜️ 图片压缩（图像）">Image Compressor</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="在线压缩图片，支持 JPEG / WebP / PNG 格式、质量调节、尺寸限制与批量处理，所有处理在浏览器本地完成，图片不上传服务器。">Image Compress ( Image )</p>
+
+    <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="选择图片文件，或拖放到此处" data-i18n-aria="tool.image_select_hint" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('file-input').click();}">
+      <span class="dz-icon">📁</span>
+      <div class="dz-text">点击或拖拽图片到这里</div>
+      <div class="dz-hint">支持多张图片批量上传 · 可选 JPEG / PNG / WebP / GIF 等</div>
+      <div class="dz-formats">
+        <span>JPEG</span><span>PNG</span><span>WebP</span><span>GIF</span><span>BMP</span>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:8px;" data-zh="GIF 动画仅取首帧输出为静态图片；BMP 可解码时同样输出所选静态格式。">GIF animations are exported as a single static frame; BMP inputs produce the selected static format when decodable.</div>
+      </div>
+      <div data-tb="preset" data-tb-presets='[{"label":"压缩质量80·输出格式webp·最大尺寸（等比缩放）1920","labelEn":"quality=80 · fmt=webp · max-size=1920","values":{"quality":"80","fmt":"webp","max-size":"1920"}}]'></div>
+<input type="file" id="file-input" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp,.bmp" multiple style="display:none;" aria-label="选择图片文件">
+    </div>
+
+    <div class="settings-grid">
+      <div class="setting-item">
+        <div class="setting-head">
+          <label for="fmt">输出格式</label>
+        </div>
+        <select id="fmt">
+          <option value="webp">WebP（现代格式 · 推荐）</option>
+          <option value="jpeg">JPEG（照片 · 有损）</option>
+          <option value="png">PNG（无损 · 透明）</option>
+        </select>
+      </div>
+      <div class="setting-item">
+        <div class="setting-head">
+          <label for="max-size">最大尺寸（等比缩放）</label>
+        </div>
+        <select id="max-size">
+          <option value="0">不限制</option>
+          <option value="4096">4096px（4K）</option>
+          <option value="1920" selected>1920px（全高清）</option>
+          <option value="1280">1280px（高清）</option>
+          <option value="800">800px（网页）</option>
+          <option value="480">480px（缩略图）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="setting-item" id="bg-row" style="margin-top:14px;display:none;">
+      <div class="setting-head">
+        <label for="bgColor"><span class="tb-bi"><span class="t-zh">JPEG 背景色（不支持透明）</span><span class="t-en">JPEG background (no alpha)</span></span></label>
+        <span class="quality-val" id="bg-color-val" style="font-size:12px;color:var(--text-muted);">#FFFFFF</span>
+      </div>
+      <input type="color" id="bgColor" value="#ffffff" oninput="onSettingsChange()" aria-label="JPEG background color">
+      <p style="font-size:11.5px;color:var(--text-muted);margin-top:6px;" class="tb-bi"><span class="t-zh">仅 JPEG 使用；PNG/WebP 保留透明通道。默认白色。</span><span class="t-en">JPEG only; PNG/WebP keep their alpha channel. White by default.</span></p>
+    </div>
+
+    <div class="setting-item" id="quality-row" style="margin-top:14px;">
+      <div class="setting-head">
+        <label for="quality">压缩质量</label>
+        <span class="quality-val" id="quality-val">80%</span>
+      </div>
+      <input type="range" id="quality" min="1" max="100" value="80">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:2px;">
+        <span>更小体积</span>
+        <span>更高质量</span>
+      </div>
+    </div>
+
+    <div class="setting-item" style="margin-top:14px;" id="target-size-row">
+      <div class="setting-head">
+        <label for="targetSize">目标体积（KB，选填）</label>
+        <span class="quality-val" id="target-size-note" style="font-size:12px;color:var(--text-muted);">不启用</span>
+      </div>
+      <input type="number" id="targetSize" min="1" max="20000" step="1" placeholder="如 200" oninput="onSettingsChange()">
+      <p style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">填写后按目标体积在 1~当前质量值之间二分搜索（当前质量为上限）；PNG 为无损格式，不支持目标体积。</p>
+    </div>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="card" id="results-card" style="display:none;">
+    <div id="single-view" style="display:none;"></div>
+    <div id="batch-view" style="display:none;"></div>
+  </div>
+
+  <!-- 注意事项 -->
+  <div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="压缩率">Compression ratio</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="(原始大小-压缩后)/原始 ×100%">(original-compressed)/original ×100%</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="压缩率定义">Compression ratio definition</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="目标大小">Target size</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按限制设定为 KB">Set in KB according to the limit</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="输出体积上限">Output size limit</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="质量系数">Quality factor</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="在 0 到 1 之间取值">Value between 0 and 1</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="JPEG 质量因子">JPEG quality factor</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+    <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+    <ul>
+      <li>本工具纯前端运行，图片不会上传到任何服务器，保护隐私安全</li>
+      <li class="tb-bi"><span class="t-zh">JPEG 为有损格式，不支持透明背景（透明区域填充所选背景色，默认白色）</span><span class="t-en">JPEG is lossy and has no alpha channel; transparent areas are filled with the selected background (white by default).</span></li>
+      <li>WebP 兼容现代浏览器（Chrome/Edge/Firefox/Safari 14+），压缩率最优</li>
+      <li>PNG 为无损格式，质量滑块不生效；对照片压缩效果有限</li>
+      <li>「最大尺寸」会等比缩放图片，使长边不超过设定值</li>
+      <li>部分旧浏览器可能不支持 WebP 输出，如遇失败请改选 JPEG</li>
+    </ul>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：图片压缩（WebP/JPEG/PNG 有损/无损）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>网页图片太大拖慢加载，需要压到合适体积又不太糊。</li>
+<li>微信/邮箱对附件大小有限制，发图前先瘦身。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">WebP 质量 80 压 4MB 图</div><div class="dd-ex-body">原图 4096KB 的 JPEG，转 WebP 质量 80，体积降到约 700KB（压缩率约 83%），肉眼几乎无差。</div></div>
+<div class="dd-example"><div class="dd-ex-title">JPEG 质量 85 上限宽 1920</div><div class="dd-ex-body">长边 4096 的图，限制最大宽 1920 后等比重采样，再 JPEG 质量 85，体积从 3.2MB 降到 380KB。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>质量系数越高越好吗？</dt><dd>质量 80–85 通常体积与清晰度平衡最好；超过 90 体积翻倍但肉眼难辨，纯浪费。</dd>
+<dt>为什么限制最大宽能大幅变小？</dt><dd>像素数 = 宽×高，长边从 4096 降到 1920，像素数约降到 1/4.5，体积随之大幅下降。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-15.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">圆角图片（生成带圆角的PNG）</span><span class="rt-desc">上传 1–12 张 PNG/JPEG/WebP，按短边百分比或固定像素生成圆角，四角透明并导出 PN…</span></span>
+    </a>
+    
+    <a href="image-converter.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">图片转换</span><span class="rt-desc">把 PNG/JPEG/WebP/GIF 图片转换为 JPEG/PNG/WebP，可一次输出多种格式…</span></span>
+    </a>
+    <a href="gif-split.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">GIF分解工具</span><span class="rt-desc">在线 GIF 分解工具，浏览器本地解析 GIF89a 逐帧提取画面，支持单帧下载 PNG 与批量导出…</span></span>
+    </a>
+    <a href="image-collage.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">图片拼图合成工具</span><span class="rt-desc">上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载</span></span>
+    </a>
+    <a href="image-rotate.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">图片旋转工具</span><span class="rt-desc">在线图片旋转工具，上传图片按任意角度或 90° 倍数旋转并校正，支持翻转与本地预览下载，适合照片排版…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「图片压缩」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="在线压缩图片，支持 JPEG / WebP / PNG 格式、质量调节、尺寸限制与批量处理，所有处理在浏览器本地完成，图片不上传服务器">在线压缩图片，支持 JPEG / WebP / PNG 格式、质量调节、尺寸限制与批量处理，所有处理在浏览器本地完成，图片不上传服务器</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>纯前端 Canvas 压缩，图片不上传</li>
+        <li>支持 JPEG / WebP / PNG 三种格式</li>
+        <li>质量滑块 1%～100% 实时调节</li>
+        <li>最大尺寸等比缩放限制</li>
+        <li>拖拽滑块对比压缩前后效果</li>
+        <li>批量压缩多张图片</li>
+        <li>显示压缩率、节省体积、尺寸变化</li>
+        <li>一键下载压缩结果</li>
+        <li>支持深色模式与响应式布局</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>网页图片优化，提升加载速度</li>
+        <li>邮件附件体积过大需要缩小</li>
+        <li>社交媒体上传前压缩图片</li>
+        <li>批量处理产品图、文章配图</li>
+        <li>将 PNG 截图转为 WebP 减小体积</li>
+        <li>博客/网站素材压缩优化</li>
+        <li>手机照片压缩节省存储空间</li>
+        <li>隐私敏感图片的本地处理</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+
+</div>
+
+<script>
+function __imgEn(){ return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false; }
+/* ===== 状态管理 ===== */
+var images = [];   // {id,file,name,origSize,origType,img,url,origW,origH,blob,compUrl,compW,compH,compSize,compType,status,error}
+var nextId = 1;
+var compressTimer = null;
+var settingsVersion = 0;
+
+/* 滑块对比状态（document 级监听，仅初始化一次） */
+var sliderState = { active:false, slider:null, before:null, handle:null, lastPct:50 };
+
+/* ===== 工具函数 ===== */
+function formatSize(b){
+  if(b < 1024) return b + ' B';
+  if(b < 1048576) return (b/1024).toFixed(1) + ' KB';
+  return (b/1048576).toFixed(2) + ' MB';
+}
+function mimeFor(fmt){ return fmt==='jpeg'?'image/jpeg':fmt==='webp'?'image/webp':'image/png'; }
+function extFor(fmt){ return fmt==='jpeg'?'jpg':fmt==='webp'?'webp':'png'; }
+function fmtLabel(fmt){ return fmt==='jpeg'?'JPEG':fmt==='webp'?'WebP':'PNG'; }
+function fmtLabelByMime(t){ return t==='image/jpeg'?'JPEG':t==='image/webp'?'WebP':'PNG'; }
+function extForMime(t){ return t==='image/jpeg'?'jpg':t==='image/webp'?'webp':'png'; }
+
+function getSettings(){
+  var fmt = document.getElementById('fmt').value;
+  var rawQ = parseInt(document.getElementById('quality').value,10);
+  if(!isFinite(rawQ)) rawQ = 80;
+  // 质量参数边界：限制在 1–100，避免 0 / 负数 / 超出范围传给 toBlob
+  var quality = Math.min(100, Math.max(1, rawQ)) / 100;
+  var maxSize = parseInt(document.getElementById('max-size').value,10)||0;
+  var rawBg = (document.getElementById('bgColor')||{}).value || '#ffffff';
+  var bg = /^#[0-9a-fA-F]{6}$/.test(rawBg) ? rawBg : '#ffffff';
+  return { format:fmt, quality:quality, maxSize:maxSize, bg:bg };
+}
+
+function loadImage(file,item){
+  return new Promise(function(resolve,reject){
+    var img = new Image();
+    var url = URL.createObjectURL(file);
+    if(item) item.pendingUrl = url;
+    img.onload = function(){
+      if(item){ item.url = url; item.pendingUrl = null; }
+      resolve(img);
+    };
+    img.onerror = function(){
+      try{ URL.revokeObjectURL(url); }catch(e){}
+      if(item) item.pendingUrl = null;
+      reject(new Error(__imgEn()?'Image failed to load or decode':'图片加载/解码失败'));
+    };
+    img.src = url;
+  });
+}
+
+function calcDims(w,h,s){
+  if(!s.maxSize || (w<=s.maxSize && h<=s.maxSize)) return {w:w,h:h};
+  var ratio = w/h;
+  if(w>=h) return {w:s.maxSize, h:Math.max(1, Math.round(s.maxSize/ratio))};
+  return {h:s.maxSize, w:Math.max(1, Math.round(s.maxSize*ratio))};
+}
+
+function compressImage(img,s){
+  return new Promise(function(resolve,reject){
+    var d = calcDims(img.naturalWidth,img.naturalHeight,s);
+    var canvas = document.createElement('canvas');
+    canvas.width = d.w; canvas.height = d.h;
+    var ctx = canvas.getContext('2d');
+    // JPEG 无透明，填充用户选择的背景色
+    if(s.format==='jpeg'){ ctx.fillStyle=(s.bg||'#ffffff'); ctx.fillRect(0,0,d.w,d.h); }
+    ctx.drawImage(img,0,0,d.w,d.h);
+    var mime = mimeFor(s.format);
+    var q = s.format==='png' ? undefined : s.quality;
+    canvas.toBlob(function(blob){
+      if(!blob){ reject(new Error(__imgEn()?('Compression failed; this browser cannot encode '+fmtLabel(s.format)):('压缩失败，浏览器可能不支持 '+fmtLabel(s.format)+' 输出'))); return; }
+      resolve({blob:blob,w:d.w,h:d.h,type:blob.type||mime,fallbackFrom:(blob.type && blob.type!==mime)?mime:null});
+    }, mime, q);
+  });
+}
+
+/* ===== 文件处理 ===== */
+function __svgFileBlocked(file){
+  var t = String(file.type || '').toLowerCase(), n = String(file.name || '').toLowerCase();
+  if (t.indexOf('image/svg') === 0 || /\.svg$/i.test(n)) {
+    ToolBox.showToast(__imgEn()?'Only bitmap images (PNG/JPG/WebP) are supported; SVG is not.':'仅支持位图（PNG/JPG/WebP），不支持 SVG', 'error');
+    return true;
+  }
+  return false;
+}
+/* 仅测试钩子：供 verify 用例调用，不参与任何运行时分支 */
+window.__svgFileBlocked=__svgFileBlocked;
+function addFiles(fileList){
+  var files = Array.from(fileList).filter(function(f){ return (f.type.startsWith('image/') || /\.bmp$/i.test(f.name||'')) && !__svgFileBlocked(f); });
+  if(!files.length){ ToolBox.showToast(i18nText('toast.msg942'),'warning'); return; }
+  ToolBox.showToast(__imgEn()?('Added '+files.length+' image(s)'):('已添加 '+files.length+' 张图片'),'success');
+  files.forEach(function(file){
+    var item = {
+      id: nextId++, file: file, name: file.name,
+      origSize: file.size, origType: file.type, status:'loading', phase:'load', decodeError:false, gen:0, stale:false
+    };
+    images.push(item);
+    loadImage(file,item).then(function(img){
+      if(images.indexOf(item)<0) { if(item.url) URL.revokeObjectURL(item.url); return; }
+      item.img = img;
+      item.origW = img.naturalWidth;
+      item.origH = img.naturalHeight;
+      item.status = 'ready';
+      item.phase = 'compress';
+      compressOne(item);
+    }).catch(function(e){
+      if(images.indexOf(item)<0) return;
+      item.status = 'error';
+      item.decodeError = true; // 解码失败不可通过调整压缩参数恢复
+      item.error = e.message;
+      renderResults();
+    });
+  });
+  document.getElementById('results-card').style.display = '';
+  renderResults();
+}
+
+function getTargetInfo(){
+  var el = document.getElementById('targetSize');
+  var raw = el ? String(el.value||'').trim() : '';
+  if(raw === '') return {enabled:false};
+  if(!/^\d+$/.test(raw)) return {enabled:false,error:__imgEn()?'Target size must be an integer from 1 to 20000 KB':'目标体积必须是 1–20000 的整数（KB）'};
+  var n = Number(raw);
+  if(!isFinite(n) || n < 1 || n > 20000) return {enabled:false,error:__imgEn()?'Target size must be between 1 and 20000 KB':'目标体积需在 1–20000 KB 之间'};
+  return {enabled:true,kb:n,bytes:n*1024};
+}
+function compressToTarget(img,s,targetBytes){
+  return new Promise(function(resolve,reject){
+    var lo=1, hi=Math.max(1,Math.min(100,Math.round(s.quality*100))), best=null, tries=0;
+    function step(){
+      if(lo>hi || tries++>=7){
+        if(best){ resolve(best); }
+        else { reject(new Error(__imgEn()?'Target size is too small even at the lowest quality; reduce the maximum dimension or raise the target':'目标体积过小，当前尺寸下最低质量仍超出；请降低最大尺寸或放宽目标体积')); }
+        return;
+      }
+      var mid=Math.round((lo+hi)/2);
+      compressImage(img,{format:s.format,quality:mid/100,maxSize:s.maxSize,bg:s.bg}).then(function(res){
+        var requested = mimeFor(s.format);
+        // 浏览器不支持 WebP 编码会静默回落 PNG；PNG 的质量参数无效，停止无意义搜索
+        if(res.blob && res.blob.type && res.blob.type !== requested){
+          res.fallbackFrom = requested;
+          res.metTarget = res.blob.size <= targetBytes;
+          resolve(res);
+          return;
+        }
+        if(res.blob && res.blob.size<=targetBytes){ best=res; best.quality=mid; best.metTarget=true; lo=mid+1; }
+        else { hi=mid-1; }
+        setTimeout(step,0);
+      }).catch(reject);
+    }
+    step();
+  });
+}
+
+function compressOne(item){
+  // 只有“解码失败”才不可重试；目标体积/尺寸不合适导致的压缩失败应在参数变化后重试
+  if(!item.img || item.decodeError) return;
+  var fmt = document.getElementById('fmt').value;
+  var ti = getTargetInfo();
+  if(fmt !== 'png' && ti.error){
+    item.gen++;
+    item.status = 'error';
+    item.phase = 'compress';
+    item.error = ti.error;
+    item.stale = true;
+    renderResults();
+    return;
+  }
+  var gen = ++item.gen;
+  var ver = settingsVersion;
+  item.status = 'loading';
+  item.phase = 'compress';
+  item.error = '';
+  item.stale = false;
+  var s = getSettings();
+  var useTarget = ti.enabled && fmt !== 'png';
+  var task = useTarget ? compressToTarget(item.img,s,ti.bytes) : compressImage(item.img,s);
+  task.then(function(res){
+    if(gen !== item.gen || ver !== settingsVersion) return; // 参数快速变化时丢弃旧任务结果
+    if(item.compUrl) URL.revokeObjectURL(item.compUrl);
+    item.blob = res.blob;
+    item.compUrl = URL.createObjectURL(res.blob);
+    item.compW = res.w;
+    item.compH = res.h;
+    // 记录 blob 实际 MIME：浏览器不支持 WebP 时可能静默回落 PNG
+    item.compType = (res.blob && res.blob.type) || res.type;
+    item.compSize = res.blob.size;
+    item.compQuality = (item.compType === 'image/png') ? null : (res.quality != null ? res.quality : Math.round(s.quality * 100));
+    item.compBg = (item.compType === 'image/jpeg') ? (s.bg || '#ffffff') : null;
+    item.fallbackFrom = res.fallbackFrom || null;
+    item.metTarget = useTarget ? (res.metTarget !== false) : true;
+    item.targetKB = useTarget ? ti.kb : 0;
+    item.stale = false;
+    item.status = 'done';
+    renderResults();
+  }).catch(function(e){
+    if(gen !== item.gen || ver !== settingsVersion) return;
+    item.status = 'error';
+    item.error = e.message;
+    item.stale = true;
+    renderResults();
+  });
+}
+
+function compressAll(){ images.forEach(compressOne); }
+function recompressAll(){ ToolBox.showToast(i18nText('toast.msg981'),'info'); compressAll(); }
+
+function onSettingsChange(){
+  var q = document.getElementById('quality');
+  var fmt = document.getElementById('fmt').value;
+  var note = document.getElementById('target-size-note');
+  var ti = getTargetInfo();
+  if(note){
+    if(fmt === 'png'){ note.textContent = __imgEn()?'PNG is lossless; target size is not supported':'PNG 无损，不支持目标体积'; note.style.color='var(--text-muted)'; }
+    else if(ti.error){ note.textContent = ti.error; note.style.color='var(--danger, #B91C1C)'; }
+    else { note.textContent = ti.enabled ? ('≤ ' + ti.kb + ' KB') : (__imgEn()?'Not enabled':'不启用'); note.style.color='var(--text-muted)'; }
+  }
+  document.getElementById('quality-val').textContent = (fmt==='png') ? (__imgEn()?'Lossless':'无损') : q.value + '%';
+  var qRow = document.getElementById('quality-row');
+  qRow.style.opacity = (fmt==='png') ? '0.45' : '1';
+  q.disabled = (fmt==='png');
+  var bgRow = document.getElementById('bg-row');
+  if(bgRow) bgRow.style.display = (fmt==='jpeg') ? '' : 'none';
+  var bgVal = document.getElementById('bg-color-val');
+  var bgInput = document.getElementById('bgColor');
+  if(bgVal && bgInput) bgVal.textContent = (bgInput.value || '#ffffff').toUpperCase();
+
+  // 参数变化立即把旧结果标记为过期并禁用下载，防抖只用于延迟重新计算
+  settingsVersion++;
+  window.__compressTargetError = (fmt !== 'png' && ti.error) ? ti.error : '';
+  images.forEach(function(i){ i.gen++; i.stale = true; });
+  renderResults();
+  clearTimeout(compressTimer);
+  if(fmt !== 'png' && ti.error) return;
+  compressTimer = setTimeout(compressAll, 300);
+}
+
+/* ===== 渲染 ===== */
+function renderResults(){
+  var card = document.getElementById('results-card');
+  if(!images.length){ card.style.display='none'; sliderState.slider=null; return; }
+  card.style.display = '';
+  if(images.length===1){ renderSingle(images[0]); }
+  else { renderBatch(); }
+}
+
+function renderSingle(item){
+  document.getElementById('batch-view').style.display='none';
+  var sv = document.getElementById('single-view');
+  sv.style.display='';
+  var en = __imgEn();
+
+  if(item.status==='loading'){
+    sv.innerHTML = '<div class="empty-state">⏳ '+(item.phase==='load'?(en?'Loading image...':'图片加载中...'):(en?'Compressing...':'压缩处理中...'))+'</div>'+
+      '<div class="toolbar" style="margin-top:12px;"><button class="btn danger" onclick="removeItem('+item.id+')">✕ '+(en?'Cancel / remove':'取消并移除')+'</button></div>';
+    sliderState.slider = null;
+    return;
+  }
+  if(item.status==='error'){
+    var retry = item.decodeError ? '' : '<button class="btn primary" onclick="retryItem('+item.id+')">🔄 '+(en?'Retry':'重试')+'</button>';
+    sv.innerHTML = '<div class="empty-state">⚠️ ' + ToolBox.escHtml(item.error||(en?'Image processing failed':'图片处理失败')) +
+      '<div style="margin-top:12px;">'+retry+
+      '<button class="btn danger" onclick="removeItem('+item.id+')">✕ '+(en?'Remove':'移除')+'</button>'+
+      '<button class="btn" onclick="document.getElementById(\'file-input\').click()">'+(en?'Choose another image':'重新选择图片')+'</button></div></div>';
+    sliderState.slider = null;
+    return;
+  }
+  if(item.status==='ready' && !item.blob){
+    sv.innerHTML = '<div class="empty-state">⏳ '+(en?'Compressing...':'压缩处理中...')+'</div>'+
+      '<div class="toolbar" style="margin-top:12px;"><button class="btn danger" onclick="removeItem('+item.id+')">✕ '+(en?'Cancel / remove':'取消并移除')+'</button></div>';
+    sliderState.slider = null;
+    return;
+  }
+
+  var saved = item.origSize - item.compSize;
+  var savedPct = item.origSize>0 ? (saved/item.origSize*100) : 0;
+  var dimSame = (item.origW===item.compW && item.origH===item.compH);
+  var dimText = dimSame ? (en?'Same size':'尺寸不变') : item.origW+'×'+item.origH+' → '+item.compW+'×'+item.compH;
+  var sClass = savedPct>=0 ? 'saved-positive' : 'saved-negative';
+  var sText = savedPct>=0 ? ((en?'Saved ':'节省 ')+Math.abs(savedPct).toFixed(1)+'%') : ((en?'Larger ':'增大 ')+Math.abs(savedPct).toFixed(1)+'%');
+  var actualFmt = fmtLabelByMime(item.compType);
+  var qualityText = (item.compType==='image/png') ? (en?'Lossless (PNG ignores quality)':'无损（PNG 不使用质量参数）') : ((item.compQuality!=null ? item.compQuality : Math.round(getSettings().quality*100))+'%');
+  var canDownload = item.status==='done' && !item.stale;
+  var staleNote = item.stale ? '<p class="batch-meta" style="color:var(--danger,#B91C1C);margin-top:8px;">'+ (en?'Settings changed. Download is disabled until recompression finishes.':'设置已变更，重新压缩完成前下载/复制已禁用。')+'</p>' : '';
+  var targetNote = (item.targetKB && item.metTarget===false) ? '<p class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Target not reached at the selected quality bound; lower the max dimension or raise the target.':'当前质量上限内未达到目标体积；可降低最大尺寸或放宽目标体积。')+'</p>' : '';
+  var fallbackNote = item.fallbackFrom ? '<p class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Browser could not encode WebP; PNG was used and quality search was skipped.':'浏览器无法编码 WebP，已回落 PNG，质量搜索已跳过。')+'</p>' : '';
+
+  sv.innerHTML = '<div class="cmp-slider" id="cmp-slider" role="slider" tabindex="0" aria-label="'+(en?'Before/after comparison slider':'压缩前后对比滑块')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">' +
+      '<img class="cmp-img cmp-after" id="cmp-after" src="'+item.compUrl+'" alt="'+(en?'Compressed image':'压缩后图片')+'">' +
+      '<img class="cmp-img cmp-before" id="cmp-before" src="'+item.url+'" alt="'+(en?'Original image':'原始图片')+'">' +
+      '<span class="cmp-tag cmp-tag-l">'+(en?'Original':'原图')+'</span>' +
+      '<span class="cmp-tag cmp-tag-r">'+(en?'Compressed':'压缩后')+'</span>' +
+      '<div class="cmp-handle" id="cmp-handle"><div class="cmp-arrow">⇄</div></div>' +
+    '</div>' +
+    '<div class="cmp-hint">'+(en?'Drag the handle or use ←/→ keys to compare':'← 拖动中间滑块，或聚焦后按 ←/→ 键对比 →')+'</div>' +
+    '<div class="data-grid">' +
+      '<div class="data-card"><div class="num">'+formatSize(item.origSize)+'</div><div class="label">'+(en?'Original size':'原始大小')+'</div></div>' +
+      '<div class="data-card"><div class="num">'+formatSize(item.compSize)+'</div><div class="label">'+(en?'Compressed size':'压缩后大小')+'</div></div>' +
+      '<div class="data-card"><div class="num '+sClass+'">'+sText+'</div><div class="label">'+(en?'Compression ratio':'压缩率')+'</div></div>' +
+      '<div class="data-card"><div class="num" style="font-size:15px;">'+dimText+'</div><div class="label">'+(en?'Dimensions':'尺寸变化')+'</div></div>' +
+    '</div>' +
+    '<div class="result-box">' +
+      '<p>'+(en?'File: ':'文件名：')+'<strong>'+ToolBox.escHtml(item.name)+'</strong></p>' +
+      '<p>'+(en?'Format: ':'格式：')+'<strong>'+ToolBox.escHtml(item.origType||'unknown')+'</strong> → <strong>'+actualFmt+'</strong>（'+item.compType+'）</p>' +
+      '<p>'+(en?'Dimensions: ':'尺寸：')+'<strong>'+item.origW+' × '+item.origH+'px</strong> → <strong>'+item.compW+' × '+item.compH+'px</strong></p>' +
+      '<p>'+(en?'Quality: ':'质量参数：')+'<strong>'+qualityText+'</strong></p>' +
+      (item.compBg ? '<p>' + (__imgEn()?'JPEG background: ':'JPEG 背景色：') + '<strong>'+item.compBg.toUpperCase()+'</strong></p>' : '') +
+    '</div>'+staleNote+targetNote+fallbackNote+
+    ' <div id="image_compressTable"></div> <div id="image_compressDiff"></div> <div id="image_compressChart"></div> <div id="image_compressHist"></div>' +
+    '<div class="toolbar" style="margin-top:12px;">' +
+      '<div id="image_compressPresets"></div><button class="btn primary" onclick="downloadItem('+item.id+')" '+(canDownload?'':'disabled')+'>⬇ '+(en?'Download compressed image':'下载压缩图片')+'</button><button class="btn" type="button" onclick="__image_compressExport()">'+(en?'Export CSV':'导出明细 CSV')+'</button>' +
+      '<button class="btn" onclick="copyResult('+item.id+')" '+(canDownload?'':'disabled')+'>📋 '+(en?'Copy compression info':'复制压缩信息')+'</button>' +
+    '</div>';
+  initSlider();
+}
+
+function renderBatch(){
+  document.getElementById('single-view').style.display='none';
+  sliderState.slider = null;
+  var bv = document.getElementById('batch-view');
+  bv.style.display='';
+  var en = __imgEn();
+
+  var done = images.filter(function(i){ return i.status==='done' && !i.stale; });
+  var totalOrig = done.reduce(function(s,i){ return s+i.origSize; },0);
+  var totalComp = done.reduce(function(s,i){ return s+i.compSize; },0);
+  var totalSaved = totalOrig - totalComp;
+  var totalPct = totalOrig>0 ? (totalSaved/totalOrig*100) : 0;
+  var targetErr = window.__compressTargetError || '';
+
+  var summary = '';
+  if(targetErr){
+    summary = '<div class="batch-meta" style="color:var(--danger,#B91C1C);margin-bottom:8px;">'
+      + (en?'Invalid target size; fix it before compressing. Previous results are excluded from the summary.':'目标体积无效，请先修正；旧结果不计入当前汇总。') + '</div>';
+  }
+  if(done.length){
+    var tClass = totalPct>=0?'saved-positive':'saved-negative';
+    var tText = totalPct>=0?(en?'Saved ':'节省 '):(en?'Larger ':'增大 ');
+    summary = '<div class="data-grid">' +
+      '<div class="data-card"><div class="num">'+images.length+'</div><div class="label">'+(en?'Total images':'图片总数')+'</div></div>' +
+      '<div class="data-card"><div class="num">'+done.length+'</div><div class="label">'+(en?'Ready':'可下载')+'</div></div>' +
+      '<div class="data-card"><div class="num">'+formatSize(totalOrig)+'</div><div class="label">'+(en?'Original total':'原始总大小')+'</div></div>' +
+      '<div class="data-card"><div class="num">'+formatSize(totalComp)+'</div><div class="label">'+(en?'Compressed total':'压缩后总大小')+'</div></div>' +
+      '<div class="data-card"><div class="num '+tClass+'">'+tText+Math.abs(totalPct).toFixed(1)+'%</div><div class="label">'+(en?'Overall ratio':'总压缩率')+'</div></div>' +
+    '</div>';
+  }
+
+  var list = images.map(function(item){
+    var removeBtn = '<button class="btn danger" onclick="removeItem('+item.id+')" aria-label="'+(en?'Remove':'删除')+'">✕</button>';
+    if(item.status==='loading'){
+      return '<div class="batch-item"><div class="batch-thumb placeholder">⏳</div><div class="batch-info"><div class="batch-name">'+ToolBox.escHtml(item.name)+'</div><div class="batch-meta">'+(item.phase==='load'?(en?'Loading...':'加载中...'):(en?'Compressing...':'压缩中...'))+'</div></div><div class="batch-actions">'+removeBtn+'</div></div>';
+    }
+    if(item.status==='error'){
+      var retry = item.decodeError ? '' : '<button class="btn" onclick="retryItem('+item.id+')">🔄</button>';
+      return '<div class="batch-item"><div class="batch-thumb placeholder">⚠️</div><div class="batch-info"><div class="batch-name">'+ToolBox.escHtml(item.name)+'</div><div class="batch-meta">'+ToolBox.escHtml(item.error||(en?'Processing failed':'处理失败'))+'</div></div><div class="batch-actions">'+retry+removeBtn+'</div></div>';
+    }
+    if(item.status==='ready' && !item.blob){
+      return '<div class="batch-item"><div class="batch-thumb placeholder">⏳</div><div class="batch-info"><div class="batch-name">'+ToolBox.escHtml(item.name)+'</div><div class="batch-meta">'+(en?'Compressing...':'压缩中...')+'</div></div><div class="batch-actions">'+removeBtn+'</div></div>';
+    }
+    var saved = item.origSize - item.compSize;
+    var pct = item.origSize>0 ? (saved/item.origSize*100) : 0;
+    var sClass = pct>=0?'saved-positive':'saved-negative';
+    var sText = pct>=0 ? '-'+Math.abs(pct).toFixed(0)+'%' : '+'+Math.abs(pct).toFixed(0)+'%';
+    var dimSame = (item.origW===item.compW && item.origH===item.compH);
+    var dimText = dimSame ? item.origW+'×'+item.origH : item.origW+'×'+item.origH+'→'+item.compW+'×'+item.compH;
+    var stale = item.stale ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'
+      + (targetErr ? (en?'Invalid target size; fix it to recompress.':'目标体积无效，修正后再压缩。') : (en?'Settings changed; recompressing...':'设置已变更，等待重新压缩')) + '</div>' : '';
+    var actualFmt = fmtLabelByMime(item.compType) + (item.compType ? ' ('+item.compType+')' : '');
+    var targetNote = (item.targetKB && item.metTarget===false) ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Target size not reached; lower the max dimension or raise the target.':'未达到目标体积；可降低最大尺寸或放宽目标体积。')+'</div>' : '';
+    var fallbackNote = item.fallbackFrom ? '<div class="batch-meta" style="color:var(--danger,#B91C1C);">'+(en?'Browser could not encode WebP; PNG was used.':'浏览器无法编码 WebP，已回落 PNG。')+'</div>' : '';
+    return '<div class="batch-item">' +
+      '<img class="batch-thumb" src="'+item.compUrl+'" alt="'+ToolBox.escHtml(item.name)+'">' +
+      '<div class="batch-info">' +
+        '<div class="batch-name">'+ToolBox.escHtml(item.name)+'</div>' +
+        '<div class="batch-meta">'+dimText+' · '+actualFmt+' · '+formatSize(item.origSize)+' → '+formatSize(item.compSize)+'</div>'+stale+targetNote+fallbackNote+
+      '</div>' +
+      '<div class="batch-saved '+sClass+'">'+sText+'</div>' +
+      '<div class="batch-actions">' +
+        '<button class="btn primary" onclick="downloadItem('+item.id+')" '+(item.stale?'disabled':'')+'>'+(en?'Download':'下载')+'</button>' + removeBtn +
+      '</div>' +
+    '</div>';
+  }).join('');
+
+  bv.innerHTML = summary +
+    '<div class="toolbar">' +
+      '<button class="btn primary" onclick="downloadAll()">⬇ '+(en?'Download all ready':'全部下载（仅就绪）')+'</button>' +
+      '<button class="btn" onclick="recompressAll()">🔄 '+(en?'Recompress all':'重新压缩')+'</button>' +
+      '<button class="btn danger" onclick="clearAll()">🗑 '+(en?'Clear all':'清空全部')+'</button>' +
+    '</div>' +
+    '<div class="batch-list">'+list+'</div>';
+}
+
+/* ===== 对比滑块 ===== */
+function setSliderPos(p){
+  var pct = Math.max(0,Math.min(100,p));
+  sliderState.lastPct = pct;
+  if(sliderState.before) sliderState.before.style.clipPath = 'inset(0 '+(100-pct)+'% 0 0)';
+  if(sliderState.handle) sliderState.handle.style.left = pct+'%';
+  if(sliderState.slider) sliderState.slider.setAttribute('aria-valuenow', String(Math.round(pct)));
+}
+function initSlider(){
+  sliderState.slider = document.getElementById('cmp-slider');
+  sliderState.before = document.getElementById('cmp-before');
+  sliderState.handle = document.getElementById('cmp-handle');
+  sliderState.active = false;
+  setSliderPos(sliderState.lastPct);
+  var sl = sliderState.slider;
+  if(!sl) return;
+  sl.addEventListener('keydown',function(e){
+    var pct = sliderState.lastPct;
+    if(e.key==='ArrowLeft'||e.key==='ArrowDown') pct -= (e.shiftKey?10:2);
+    else if(e.key==='ArrowRight'||e.key==='ArrowUp') pct += (e.shiftKey?10:2);
+    else if(e.key==='Home') pct = 0;
+    else if(e.key==='End') pct = 100;
+    else return;
+    e.preventDefault();
+    setSliderPos(pct);
+  });
+}
+(function(){
+  function getXPct(e){
+    if(!sliderState.slider) return 50;
+    var rect = sliderState.slider.getBoundingClientRect();
+    var cx = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+    return ((cx - rect.left)/rect.width)*100;
+  }
+  document.addEventListener('mousedown',function(e){
+    if(!sliderState.slider) return;
+    if(e.target.closest('.cmp-slider')){
+      sliderState.active = true;
+      setSliderPos(getXPct(e));
+    }
+  });
+  document.addEventListener('mousemove',function(e){
+    if(sliderState.active) setSliderPos(getXPct(e));
+  });
+  document.addEventListener('mouseup',function(){ sliderState.active=false; });
+  document.addEventListener('touchstart',function(e){
+    if(!sliderState.slider) return;
+    if(e.target.closest('.cmp-slider')){
+      sliderState.active = true;
+      setSliderPos(getXPct(e));
+      e.preventDefault();
+    }
+  },{passive:false});
+  document.addEventListener('touchmove',function(e){
+    if(sliderState.active){ setSliderPos(getXPct(e)); e.preventDefault(); }
+  },{passive:false});
+  document.addEventListener('touchend',function(){ sliderState.active=false; });
+})();
+
+/* ===== 下载与管理 ===== */
+function __triggerBlobDownload(blob,fname){
+  if(!blob) return false;
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url; a.download = fname;
+  document.body.appendChild(a);
+  a.click(); a.remove();
+  setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 4000);
+  return true;
+}
+function __compressOutName(baseName, ext, used){
+  var base = String(baseName||'image').replace(/\.[^.]+$/,'') || 'image';
+  var fname = base + '_compressed.' + ext;
+  if(!used[fname]){ used[fname]=1; return fname; }
+  used[fname]++;
+  return base + '_compressed-' + used[fname] + '.' + ext;
+}
+function downloadItem(id){
+  var item = images.find(function(i){ return i.id===id; });
+  if(!item || !item.blob){ ToolBox.showToast(__imgEn()?'No compressed image to download':'没有可下载的压缩图片','warning'); return; }
+  if(item.stale){ ToolBox.showToast(__imgEn()?'Settings changed; download is disabled until recompression':'设置已变更，重新压缩完成前不能下载','warning'); return; }
+  var s = getSettings();
+  var baseName = item.name.replace(/\.[^.]+$/,'');
+  var ext = item.compType ? extForMime(item.compType) : extFor(s.format);
+  var fname = baseName + '_compressed.' + ext;
+  var a = document.createElement('a');
+  a.href = item.compUrl;
+  a.download = fname;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  ToolBox.showToast(__imgEn()?('Downloaded: '+fname):('已下载：'+fname),'success');
+}
+function downloadAll(){
+  var ready = images.filter(function(i){ return i.status==='done' && !i.stale && i.blob; });
+  var failed = images.filter(function(i){ return i.status==='error'; }).length;
+  var pending = images.filter(function(i){ return i.status!=='error' && (i.status==='loading' || (i.status==='ready' && !i.blob) || i.stale); }).length;
+  if(!ready.length){ ToolBox.showToast(__imgEn()?'No ready images to download':'没有已就绪、可下载的图片','warning'); return; }
+  var notMet = ready.filter(function(i){ return i.metTarget===false; }).length;
+  // 快照：定时器触发期间改参数、删除或清空都不会改变本次要下载的内容和文件名
+  var snaps = ready.map(function(item){
+    return {blob:item.blob,name:item.name,type:item.compType||'',format:item.compFormat||''};
+  });
+  var msg = __imgEn()
+    ? ('Downloading '+snaps.length+' ready image(s)'+(pending?('; skipped '+pending+' pending/stale'):'')+(failed?(' and '+failed+' failed'):'')+(notMet?('; '+notMet+' did not reach the target size'):'')+'...')
+    : ('开始下载 '+snaps.length+' 张就绪图片'+(pending?('；跳过 '+pending+' 张处理中/设置已变更'):'')+(failed?('、'+failed+' 张失败'):'')+(notMet?('；'+notMet+' 张未达到目标体积'):'')+'...');
+  ToolBox.showToast(msg, pending||failed||notMet?'warning':'info');
+  var usedNames = {};
+  snaps.forEach(function(snap,idx){
+    setTimeout(function(){
+      var ext = extForMime(snap.type) || (snap.format?extFor(snap.format):'png');
+      var fname = __compressOutName(snap.name, ext, usedNames);
+      __triggerBlobDownload(snap.blob, fname);
+    }, idx*500);
+  });
+}
+function copyResult(id){
+  var item = images.find(function(i){ return i.id===id; });
+  if(!item || !item.blob) return;
+  if(item.stale){ ToolBox.showToast(__imgEn()?'Settings changed; copy is disabled until recompression':'设置已变更，重新压缩完成前不能复制','warning'); return; }
+  var en = __imgEn();
+  var saved = item.origSize - item.compSize;
+  var pct = item.origSize>0 ? (saved/item.origSize*100).toFixed(1) : '0';
+  var text = (en?'Image compression result\n':'图片压缩结果\n') +
+    (en?'File: ':'文件名: ')+item.name+'\n' +
+    (en?'Original: ':'原始: ')+formatSize(item.origSize)+' ('+item.origW+'×'+item.origH+' '+item.origType+')\n' +
+    (en?'Compressed: ':'压缩后: ')+formatSize(item.compSize)+' ('+item.compW+'×'+item.compH+' '+item.compType+')\n' +
+    (item.compBg ? (en?'JPEG background: ':'JPEG 背景色: ')+item.compBg.toUpperCase()+'\n' : '') +
+    (pct>=0 ? (en?'Saved: ':'节省: ')+pct+'%' : (en?'Larger: ':'增大: ')+Math.abs(pct)+'%');
+  ToolBox.copyText(text, en?'Copied compression info':'已复制压缩信息');
+}
+function retryItem(id){
+  var item = images.find(function(i){ return i.id===id; });
+  if(!item || item.decodeError) return;
+  compressOne(item);
+}
+function removeItem(id){
+  var idx = images.findIndex(function(i){ return i.id===id; });
+  if(idx<0) return;
+  var item = images[idx];
+  item.gen++; // 让迟到的加载/压缩回调失效
+  if(item.url) URL.revokeObjectURL(item.url);
+  if(item.pendingUrl) URL.revokeObjectURL(item.pendingUrl);
+  if(item.compUrl) URL.revokeObjectURL(item.compUrl);
+  images.splice(idx,1);
+  renderResults();
+}
+function clearAll(){
+  images.forEach(function(item){
+    item.gen++;
+    if(item.url) URL.revokeObjectURL(item.url);
+    if(item.pendingUrl) URL.revokeObjectURL(item.pendingUrl);
+    if(item.compUrl) URL.revokeObjectURL(item.compUrl);
+  });
+  images = [];
+  renderResults();
+  ToolBox.showToast(__imgEn()?'Cleared all images':'已清空全部图片','info');
+}
+
+/* ===== 事件绑定 ===== */
+var dropZone = document.getElementById('drop-zone');
+var fileInput = document.getElementById('file-input');
+dropZone.addEventListener('click',function(){ fileInput.click(); });
+dropZone.addEventListener('dragover',function(e){ e.preventDefault(); this.classList.add('dragover'); });
+dropZone.addEventListener('dragleave',function(){ this.classList.remove('dragover'); });
+dropZone.addEventListener('drop',function(e){
+  e.preventDefault();
+  this.classList.remove('dragover');
+  if(e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change',function(){
+  if(this.files.length) addFiles(this.files);
+  this.value = '';
+});
+document.getElementById('fmt').addEventListener('change',onSettingsChange);
+document.getElementById('quality').addEventListener('input',onSettingsChange);
+document.getElementById('max-size').addEventListener('change',onSettingsChange);
+
+// tool-intro 折叠交互
+document.querySelectorAll('.tool-intro-header').forEach(function(h){
+  h.addEventListener('click',function(){ this.parentElement.classList.toggle('open'); });
+});
+
+ToolBox.initToolTheme();
+
+var __image_compress_last=0,__image_compress_skip=false;
+function __image_compressSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __image_compressResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __image_compressScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __image_compressTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __image_compressRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__image_compressTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#image_compressTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#image_compressDiff');
+        TBKit.history.mount('#image_compressHist',function(rec){
+            __image_compress_skip=true;
+            try{
+                var restored=[];
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; // 本地文件无法由历史恢复，跳过避免赋值触发安全异常
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                    restored.push(k);
+                }
+                if(restored.length){
+                    onSettingsChange(); // 同步界面状态、把旧结果标记过期并防抖触发重压缩；历史不恢复原图、不自动下载
+                    ToolBox.showToast(__imgEn()?'Settings restored from history; the source image cannot be restored, please re-select it.':'已从历史恢复参数；原图无法由历史恢复，如需处理请重新选择图片。','info');
+                }
+            }catch(e2){}
+            __image_compress_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__image_compressTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#image_compressChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __image_compressExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__image_compress_skip) return;
+    var snap=__image_compressSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__image_compressResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__image_compress_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __image_compress_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__image_compressScore(res);
+    TBKit.history.record(rec);
+    __image_compressRender(keys,rk,en);
+}
+function __image_compressExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#image_compressTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__image_compressSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __image_compressRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#image_compressTable','image-compress.csv'); } catch(e){}
+}
+function __compressPresetView(){
+  if(images.length) return; // 已有结果时不覆盖结果区，交由重新压缩刷新
+  try{
+    var fmt=document.getElementById('fmt').value;
+    var ms=document.getElementById('max-size').value;
+    var q=document.getElementById('quality').value;
+    var isEn=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+    var box=document.querySelector('.result-box')||document.getElementById('results-card');
+    if(!box) return;
+    box.style.display='block';
+    var cap=(ms==='0'?(isEn?'no resize':'不限制'):(ms+'px'));
+    box.innerHTML=isEn
+      ? '<p>Ready · '+fmt.toUpperCase()+' · max '+cap+' · quality '+q+'% · upload images to compress.</p>'
+      : '<p>待生成 · '+fmt.toUpperCase()+' · 最长边 '+cap+' · 质量 '+q+'% · 上传图片后开始压缩。</p>';
+  }catch(e){}
+}
+function __image_compressPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#image_compressPresets',[{label:'默认参数',labelEn:'Default',values:{'fmt':'webp', 'max-size':'1920', 'quality':'80'}},
+  {"label":"WebP · 1280px · 质量 80","labelEn":"WebP · 1280px · Quality 80","values":{"fmt":"webp","max-size":"1280","quality":"80"}},
+  {"label":"JPEG · 800px · 质量 60","labelEn":"JPEG · 800px · Quality 60","values":{"fmt":"jpeg","max-size":"800","quality":"60"}},
+  {"label":"PNG · 不限制 · 质量 100","labelEn":"PNG · No Resize · Quality 100","values":{"fmt":"png","max-size":"0","quality":"100"}}],function(){ __compressPresetView(); onSettingsChange(); });
+}
+var __image_compress_f0=(typeof downloadItem==='function')?downloadItem:null;
+if(__image_compress_f0){
+    downloadItem=function(){ var __r=__image_compress_f0.apply(null,arguments); try{ __image_compressExtras(); }catch(e){} return __r; };
+}
+function __image_compressBoot(){ try{ __image_compressPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __image_compressBoot();
+else document.addEventListener('DOMContentLoaded', __image_compressBoot);
+</script>
+</body>
+</html>

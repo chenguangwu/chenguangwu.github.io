@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=math,industry=science,icon=📏,bg=#e8f5e9">
+<title>地理距离计算器 - 免费在线科学研究工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/science/geo-distance-calculator.html">
+<meta property="og:title" content="地理距离计算器 - 免费在线科学研究工具">
+<meta property="og:description" content="地理距离计算器是一款免费的在线科学研究工具，基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化。多点到点距离/半径圈。">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/science/geo-distance-calculator.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="地理距离计算器是一款免费的在线科学研究工具，基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化。多点到点距离/半径圈。">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.point-section {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 14px;
+  transition: border-color 0.2s;
+}
+.point-section:hover {
+  border-color: rgba(255,107,53,0.3);
+}
+.point-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--heading);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.coord-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.coord-row > div {
+  flex: 1;
+  min-width: 0;
+}
+.coord-row label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  display: block;
+}
+.coord-row input {
+  font-size: 14px;
+  padding: 10px 12px;
+}
+.preset-wrap {
+  margin-top: 10px;
+}
+.preset-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.preset-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.preset-tag {
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.preset-tag:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+}
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.result-item {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.result-item:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+.result-item .val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.2;
+}
+.result-item .lbl {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.bearing-result {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.bearing-compass {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  position: relative;
+  flex-shrink: 0;
+  background: var(--card-bg);
+}
+.bearing-needle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 24px;
+  background: linear-gradient(to top, var(--primary), var(--danger));
+  transform-origin: bottom center;
+  border-radius: 1px;
+  margin-left: -1px;
+  margin-top: -24px;
+  transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+.bearing-needle::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--heading);
+}
+.bearing-n {
+  position: absolute;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--danger);
+}
+.bearing-info .bearing-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.bearing-info .bearing-dir {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.bearing-info .bearing-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.map-wrap {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--card-bg);
+}
+.map-header {
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--heading);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-canvas-wrap {
+  position: relative;
+  width: 100%;
+  padding-bottom: 50%;
+}
+.map-status{font-size:12px;color:var(--text-muted);padding:6px 2px 0;line-height:1.5;}
+.map-canvas-wrap canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.error-msg {
+  color: var(--danger);
+  font-size: 13px;
+  margin-top: 8px;
+  display: none;
+}
+.error-msg.show {
+  display: block;
+}
+.swap-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 14px;
+}
+.swap-btn button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 18px;
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+}
+.swap-btn button:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--bg-active);
+}
+@media (max-width: 768px) {
+  .coord-row {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .result-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .bearing-result {
+    flex-direction: column;
+    text-align: center;
+  }
+  .preset-grid {
+    gap: 5px;
+  }
+  .preset-tag {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="地理距离计算器 - 免费在线科学研究工具">
+    <meta name="twitter:description" content="地理距离计算器是一款免费的在线科学研究工具，基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化。多点到点距离/半径圈。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"地理距离计算器","url":"https://chenguangwu.github.io/tools/science/geo-distance-calculator.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"地理距离计算器是一款免费的在线科学研究工具，基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化。多点到点距离/半径圈。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"科学研究","item":"https://chenguangwu.github.io/tools/science/index.html"},{"@type":"ListItem","position":3,"name":"地理距离计算器","item":"https://chenguangwu.github.io/tools/science/geo-distance-calculator.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Geography Distance Calculator">
+<meta name="desc-en" content="Compute the great-circle distance between two coordinates with the Haversine formula, plus bearing and a map preview">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/science/geo-distance-calculator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/science/geo-distance-calculator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/science/geo-distance-calculator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/science/geo-distance-calculator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "含海拔吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "一般按球面，不计海拔差。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "与导航里程为何不同？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "这里算的是球面大圆距离，实际路程还包含道路绕行与地形起伏。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">地理距离计算器</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 地理距离计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🔬 科学研究</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">地理距离计算器</span>
+</nav>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#06B6D4;">
+     <h2 data-zh="📏 地理距离计算器">📏 Geography Distance Calculator</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化">Compute the great-circle distance between two coordinates with the Haversine formula, plus bearing and a map preview.</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 计算公式</div>
+      <div class="formula-eq">Haversine 大圆距离与方位角（本页代码口径）：a=sin²(Δφ÷2)+cosφ₁×cosφ₂×sin²(Δλ÷2)（先化弧度），c=2×atan2(√a,√(1−a))，d=6371×c（km）；联动量：英里=d×0.621371、海里=d×0.539957；方位角 θ=atan2(sinΔλ×cosφ₂, cosφ₁×sinφ₂−sinφ₁×cosφ₂×cosΔλ) 化度后 mod 360。校验：四坐标任一非数字即提示输入有效数字并整体显示 —。判据：方位角按 idx=round(θ÷22.5) mod 16 映射 16 方位表（正北…西北偏北）。</div>
+      <div class="formula-desc">基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化</div>
+    </div>
+
+    <!-- 地点A -->
+    <div class="point-section">
+      <div class="point-label">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--primary);color:#fff;font-size:12px;font-weight:700;">A</span>
+        地点 A
+      </div>
+      <div class="coord-row">
+        <div>
+          <label for="lat1">纬度 (Latitude)</label>
+          <input type="number" id="lat1" value="39.9042" step="0.0001" min="-90" max="90" placeholder="-90 ~ 90" oninput="calculate()">
+        </div>
+        <div>
+          <label for="lon1">经度 (Longitude)</label>
+          <input type="number" id="lon1" value="116.4074" step="0.0001" min="-180" max="180" placeholder="-180 ~ 180" oninput="calculate()">
+        </div>
+      </div>
+      <div class="error-msg" id="error1"></div>
+      <div class="preset-wrap">
+        <div class="preset-label">快速填入：</div>
+        <div class="preset-grid" id="presets-a"></div>
+      </div>
+    </div>
+
+    <!-- 交换按钮 -->
+    <div class="swap-btn">
+      <button onclick="swapPoints()">⇅ 交换 A / B</button>
+    </div>
+
+    <!-- 地点B -->
+    <div class="point-section">
+      <div class="point-label">
+        <span style="display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--secondary);color:#fff;font-size:12px;font-weight:700;">B</span>
+        地点 B
+      </div>
+      <div class="coord-row">
+        <div>
+          <label for="lat2">纬度 (Latitude)</label>
+          <input type="number" id="lat2" value="31.2304" step="0.0001" min="-90" max="90" placeholder="-90 ~ 90" oninput="calculate()">
+        </div>
+        <div>
+          <label for="lon2">经度 (Longitude)</label>
+          <input type="number" id="lon2" value="121.4737" step="0.0001" min="-180" max="180" placeholder="-180 ~ 180" oninput="calculate()">
+        </div>
+      </div>
+      <div class="error-msg" id="error2"></div>
+      <div class="preset-wrap">
+        <div class="preset-label">快速填入：</div>
+        <div class="preset-grid" id="presets-b"></div>
+      </div>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <div id="geo_distance_calculatorPresets"></div><button type="button" class="btn primary" onclick="calculate()">🔄 计算距离</button><button class="btn" type="button" onclick="__geo_distance_calculatorExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+      <button type="button" class="btn" onclick="clearAll()">🗑️ 清空</button>
+    </div>
+
+    <!-- 距离结果 -->
+    <div class="result-grid">
+      <div class="result-item">
+        <div class="val" id="result-km">-</div>
+        <div class="lbl">公里 (km)</div>
+      </div>
+      <div class="result-item">
+        <div class="val" id="result-mile">-</div>
+        <div class="lbl">英里 (mi)</div>
+      </div>
+      <div class="result-item">
+        <div class="val" id="result-nm">-</div>
+        <div class="lbl">海里 (NM)</div>
+      </div>
+    </div>
+
+    <!-- 方位角结果 -->
+    <div class="bearing-result" id="bearing-box">
+      <div class="bearing-compass">
+        <span class="bearing-n">N</span>
+        <div class="bearing-needle" id="bearing-needle"></div>
+      </div>
+      <div class="bearing-info">
+        <div class="bearing-val" id="bearing-val">-</div>
+        <div class="bearing-dir" id="bearing-dir">-</div>
+        <div class="bearing-desc">从 A 到 B 的初始方位角</div>
+      </div>
+    </div>
+
+    <!-- 地图可视化 -->
+    <div class="map-wrap">
+      <div class="map-header">🗺️ 投影示意</div>
+      <div class="map-canvas-wrap">
+        <canvas id="map-canvas"></canvas>
+        <div class="map-status" id="mapStatus" role="status">待输入：请输入有效坐标后重新绘制路线</div>
+      </div>
+    </div>
+
+    <!-- 计算详情 -->
+    <div class="result-box" id="detail-box" style="margin-top:14px;display:none;"></div> <div id="geo_distance_calculatorTable"></div> <div id="geo_distance_calculatorDiff"></div> <div id="geo_distance_calculatorChart"></div> <div id="geo_distance_calculatorHist"></div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：地理距离计算器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>多点到点距离/半径圈。</li>
+<li>物流或旅行中估算两点间的地面直线距离。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">计算</div><div class="dd-ex-body">北京→上海 ≈1067 km（同 Haversine）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>含海拔吗？</dt><dd>一般按球面，不计海拔差。</dd>
+<dt>与导航里程为何不同？</dt><dd>这里算的是球面大圆距离，实际路程还包含道路绕行与地形起伏。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#06B6D4;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="大圆距离">Great-circle distance</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="d = R·arccos(sinφ1·sinφ2+cosφ1·cosφ2·cosΔλ)">d = R·arccos(sinφ1·sinφ2 + cosφ1·cosφ2·cosΔλ)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="球面三角学; WGS84 R=6371 km">Spherical trigonometry; WGS84 R=6371 km</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+// ===== 城市预设数据 =====
+var PRESETS = [
+  {name: '北京', lat: 39.9042, lon: 116.4074},
+  {name: '上海', lat: 31.2304, lon: 121.4737},
+  {name: '广州', lat: 23.1291, lon: 113.2644},
+  {name: '深圳', lat: 22.5431, lon: 114.0579},
+  {name: '成都', lat: 30.5728, lon: 104.0668},
+  {name: '武汉', lat: 30.5928, lon: 114.3055},
+  {name: '西安', lat: 34.3416, lon: 108.9398},
+  {name: '杭州', lat: 30.2741, lon: 120.1551},
+  {name: '纽约', lat: 40.7128, lon: -74.0060},
+  {name: '伦敦', lat: 51.5074, lon: -0.1278},
+  {name: '东京', lat: 35.6762, lon: 139.6503},
+  {name: '巴黎', lat: 48.8566, lon: 2.3522}
+];
+
+var EARTH_RADIUS_KM = 6371;
+var DEG2RAD = Math.PI / 180;
+var RAD2DEG = 180 / Math.PI;
+
+var lastResult = null;
+function __t(zh,en){try{return (typeof TBKit!=='undefined'&&TBKit.util&&typeof TBKit.util.isEn==='function'&&TBKit.util.isEn())?en:zh;}catch(e){return zh;}}
+
+// ===== 初始化预设标签 =====
+function initPresets() {
+  var htmlA = '';
+  var htmlB = '';
+  PRESETS.forEach(function(city) {
+    htmlA += '<span class="preset-tag" onclick="fillPreset(\'a\',' + city.lat + ',' + city.lon + ')">' + city.name + '</span>';
+    htmlB += '<span class="preset-tag" onclick="fillPreset(\'b\',' + city.lat + ',' + city.lon + ')">' + city.name + '</span>';
+  });
+  const __h0=htmlA;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('presets-a').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('presets-a').innerHTML=__h0;
+  const __h1=htmlB;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('presets-b').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('presets-b').innerHTML=__h1;
+}
+
+function fillPreset(point, lat, lon) {
+  if (point === 'a') {
+    document.getElementById('lat1').value = lat;
+    document.getElementById('lon1').value = lon;
+  } else {
+    document.getElementById('lat2').value = lat;
+    document.getElementById('lon2').value = lon;
+  }
+  calculate();
+}
+
+function swapPoints() {
+  var lat1 = document.getElementById('lat1').value;
+  var lon1 = document.getElementById('lon1').value;
+  var lat2 = document.getElementById('lat2').value;
+  var lon2 = document.getElementById('lon2').value;
+  document.getElementById('lat1').value = lat2;
+  document.getElementById('lon1').value = lon2;
+  document.getElementById('lat2').value = lat1;
+  document.getElementById('lon2').value = lon1;
+  calculate();
+  ToolBox.showToast(i18nText(), 'info');
+}
+
+function clearAll() {
+  clearMapState();
+  document.getElementById('lat1').value = '';
+  document.getElementById('lon1').value = '';
+  document.getElementById('lat2').value = '';
+  document.getElementById('lon2').value = '';
+  document.getElementById('result-km').textContent = '-';
+  document.getElementById('result-mile').textContent = '-';
+  document.getElementById('result-nm').textContent = '-';
+  document.getElementById('bearing-val').textContent = '-';
+  document.getElementById('bearing-dir').textContent = __t('待输入：请输入有效坐标后显示路线','No input: enter valid coordinates to show the route');
+  document.getElementById('bearing-needle').style.transform = 'rotate(0deg)';
+  document.getElementById('error1').classList.remove('show');
+  document.getElementById('error2').classList.remove('show');
+  document.getElementById('detail-box').style.display = 'none';
+  lastResult = null;
+  clearMapState();
+  ToolBox.showToast(i18nText(), 'info');
+}
+
+// ===== 输入验证 =====
+// lat1/lon1 共用 error1、lat2/lon2 共用 error2：逐字段保存错误，再按组聚合渲染，
+// 避免 lon1 合法时把同组 lat1 的错误提示抹掉。
+var geoFieldErrors = {lat1:'',lon1:'',lat2:'',lon2:''};
+function geoRenderErrors(errorId, ids) {
+  var el = document.getElementById(errorId);
+  if (!el) return;
+  var msgs = [];
+  for (var i = 0; i < ids.length; i++) {
+    if (geoFieldErrors[ids[i]]) msgs.push(geoFieldErrors[ids[i]]);
+  }
+  if (msgs.length) {
+    el.textContent = msgs.join('；');
+    el.classList.add('show');
+  } else {
+    el.textContent = '';
+    el.classList.remove('show');
+  }
+}
+function geoGroupIds(errorId) {
+  return errorId === 'error1' ? ['lat1','lon1'] : ['lat2','lon2'];
+}
+function validateInput(id, errorId) {
+  var val = parseFloat(document.getElementById(id).value);
+  var ids = geoGroupIds(errorId);
+  geoFieldErrors[id] = '';
+
+  if (isNaN(val)) {
+    geoFieldErrors[id] = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter a valid number":"请输入有效的数字");
+    geoRenderErrors(errorId, ids);
+    return null;
+  }
+
+  var isLat = id.startsWith('lat');
+  var min = isLat ? -90 : -180;
+  var max = isLat ? 90 : 180;
+  var name = isLat ? __t('纬度','Latitude') : __t('经度','Longitude');
+
+  if (val < min || val > max) {
+    geoFieldErrors[id] = name + __t('范围应为 ',' must be in the range ') + min + ' ~ ' + max;
+    geoRenderErrors(errorId, ids);
+    return null;
+  }
+  geoRenderErrors(errorId, ids);
+  return val;
+}
+
+// ===== Haversine 公式 =====
+function haversine(lat1, lon1, lat2, lon2) {
+  var dLat = (lat2 - lat1) * DEG2RAD;
+  var dLon = (lon2 - lon1) * DEG2RAD;
+  var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * DEG2RAD) * Math.cos(lat2 * DEG2RAD) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  a = Math.min(1, Math.max(0, a)); // 对跖点浮点误差可能 >1，clamp 后才能求距离
+  var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return EARTH_RADIUS_KM * c;
+}
+
+// ===== 方位角计算 =====
+function bearing(lat1, lon1, lat2, lon2) {
+  var dLon = (lon2 - lon1) * DEG2RAD;
+  var y = Math.sin(dLon) * Math.cos(lat2 * DEG2RAD);
+  var x = Math.cos(lat1 * DEG2RAD) * Math.sin(lat2 * DEG2RAD) -
+    Math.sin(lat1 * DEG2RAD) * Math.cos(lat2 * DEG2RAD) * Math.cos(dLon);
+  var brng = Math.atan2(y, x) * RAD2DEG;
+  return (brng + 360) % 360;
+}
+
+// ===== 方位角方向描述 =====
+function bearingDirection(deg) {
+  var zh = ['正北 (N)', '东北偏北 (NNE)', '东北 (NE)', '东北偏东 (ENE)',
+              '正东 (E)', '东南偏东 (ESE)', '东南 (SE)', '东南偏南 (SSE)',
+              '正南 (S)', '西南偏南 (SSW)', '西南 (SW)', '西南偏西 (WSW)',
+              '正西 (W)', '西北偏西 (WNW)', '西北 (NW)', '西北偏北 (NNW)'];
+  var en = ['North (N)', 'North-Northeast (NNE)', 'Northeast (NE)', 'East-Northeast (ENE)',
+              'East (E)', 'East-Southeast (ESE)', 'Southeast (SE)', 'South-Southeast (SSE)',
+              'South (S)', 'South-Southwest (SSW)', 'Southwest (SW)', 'West-Southwest (WSW)',
+              'West (W)', 'West-Northwest (WNW)', 'Northwest (NW)', 'North-Northwest (NNW)'];
+  var idx = Math.round(deg / 22.5) % 16;
+  return __t(zh[idx], en[idx]);
+}
+
+// ===== 核心计算 =====
+function calculate() {
+  var lat1 = validateInput('lat1', 'error1');
+  var lon1 = validateInput('lon1', 'error1');
+  var lat2 = validateInput('lat2', 'error2');
+  var lon2 = validateInput('lon2', 'error2');
+
+  if (lat1 === null || lon1 === null || lat2 === null || lon2 === null) {
+    document.getElementById('result-km').textContent = '-';
+    document.getElementById('result-mile').textContent = '-';
+    document.getElementById('result-nm').textContent = '-';
+    document.getElementById('bearing-val').textContent = '-';
+    document.getElementById('bearing-dir').textContent = __t('待输入：请输入有效坐标后显示路线','No input: enter valid coordinates to show the route');
+    clearMapState();
+    var pendingBox = document.getElementById('detail-box');
+    pendingBox.innerHTML = '<p>'+__t('待输入：请输入有效坐标后显示路线；路线图与方位指针已清空。','No input: enter valid coordinates to show the route; the map and bearing pointer have been cleared.')+'</p>';
+    pendingBox.style.display = 'block';
+    lastResult = null;
+    return;
+  }
+
+  var distKm = haversine(lat1, lon1, lat2, lon2);
+  var distMile = distKm * 0.621371;
+  var distNm = distKm * 0.539957;
+  var brng = bearing(lat1, lon1, lat2, lon2);
+  var dLonAbs = Math.abs((((lon2-lon1)%360)+360)%360);
+  var bothPole = Math.abs(Math.abs(lat1)-90)<1e-9 && Math.abs(lat2-lat1)<1e-9;
+  var coincident = (Math.abs(lat1-lat2) < 1e-12 && dLonAbs < 1e-12) || bothPole;
+  var antipodal = Math.abs(lat1+lat2) < 1e-9 && Math.abs(dLonAbs-180) < 1e-9;
+  // 距对跖点 0.5 km 内时，初始方位角对经纬度扰动极度敏感（条件数发散）；
+  // 距离仍照常计算，但方位角按“数值不稳定、无唯一可信值”处理，避免给出看似精确的错误方向。
+  var nearAntipodal = !antipodal && Math.abs(distKm - Math.PI * EARTH_RADIUS_KM) < 0.5;
+  var bearingUndefined = coincident || antipodal || nearAntipodal;
+  var brngText = bearingUndefined ? '—' : brng.toFixed(2) + '°';
+  var dir = coincident ? __t('两点重合：方位无唯一解','Coincident points: bearing has no unique solution') : antipodal ? __t('对跖点：方位无唯一解','Antipodal points: bearing has no unique solution') : nearAntipodal ? __t('近对跖点：方位角数值不稳定，无唯一可信值','Near-antipodal: bearing is numerically unstable with no unique reliable value') : bearingDirection(brng);
+
+  document.getElementById('result-km').textContent = distKm.toFixed(2);
+  document.getElementById('result-mile').textContent = distMile.toFixed(2);
+  document.getElementById('result-nm').textContent = distNm.toFixed(2);
+  document.getElementById('bearing-val').textContent = brngText;
+  document.getElementById('bearing-dir').textContent = dir;
+  document.getElementById('bearing-needle').style.transform = 'rotate(' + (bearingUndefined?0:brng) + 'deg)';
+
+  // 计算详情
+  var detailHtml = '<p style="font-weight:600;margin-bottom:6px;">📊 计算详情</p>' +
+    '<p>📍 地点 A：(' + lat1.toFixed(4) + '°, ' + lon1.toFixed(4) + '°)</p>' +
+    '<p>📍 地点 B：(' + lat2.toFixed(4) + '°, ' + lon2.toFixed(4) + '°)</p>' +
+    '<p>📏 大圆距离：<strong>' + distKm.toFixed(4) + ' km</strong></p>' +
+    '<p>🧭 初始方位角：<strong>' + (bearingUndefined?'—':brng.toFixed(4) + '°') + '</strong> (' + dir + ')</p>' +
+    '<p>🌐 地球半径：6,371 km</p>' +
+    '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">'+__t('公式：Haversine 大圆距离公式 | 海里换算系数：1 km ≈ 0.539957 NM | 英里换算系数：1 km ≈ 0.621371 mi','Formula: Haversine great-circle distance | Nautical-mile factor: 1 km ≈ 0.539957 NM | Mile factor: 1 km ≈ 0.621371 mi')+'</p>';
+  const __h2=detailHtml;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('detail-box').innerHTML='<p style="color:var(--danger)">'+__t('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ The result contains an invalid value; check whether the inputs are valid positive numbers.')+'</p>';return;}document.getElementById('detail-box').innerHTML=__h2;
+  document.getElementById('detail-box').style.display = 'block';
+
+  lastResult = {
+    lat1: lat1, lon1: lon1,
+    lat2: lat2, lon2: lon2,
+    distKm: distKm,
+    distMile: distMile,
+    distNm: distNm,
+    bearing: bearingUndefined ? null : brng,
+    direction: dir
+  };
+
+  drawMap(lat1, lon1, lat2, lon2);
+}
+
+// ===== 复制结果 =====
+function copyResult() {
+  if (!lastResult) {
+    ToolBox.showToast(i18nText(), 'warning');
+    return;
+  }
+  var r = lastResult;
+  var text = '地理距离计算结果\n' +
+    '地点A：(' + r.lat1.toFixed(4) + ', ' + r.lon1.toFixed(4) + ')\n' +
+    '地点B：(' + r.lat2.toFixed(4) + ', ' + r.lon2.toFixed(4) + ')\n' +
+    '距离：' + r.distKm.toFixed(2) + ' km / ' + r.distMile.toFixed(2) + ' mi / ' + r.distNm.toFixed(2) + ' NM\n' +
+    '方位角：' + (r.bearing==null?'—（无唯一解）':r.bearing.toFixed(2) + '°') + ' (' + r.direction + ')';
+  ToolBox.copyText(text, i18nText());
+}
+
+// ===== 地图可视化 =====
+function clearCanvas() {
+  var canvas = document.getElementById('map-canvas');
+  var wrap = canvas.parentElement;
+  canvas.width = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+  var ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+// 输入无效时清空上次路线并复位方位指针，画布显示待输入状态
+function clearMapState() {
+  var canvas = document.getElementById('map-canvas');
+  var needle = document.getElementById('bearing-needle');
+  if (needle) needle.style.transform = 'rotate(0deg)';
+  if (!canvas) return;
+  clearCanvas();
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var isDark = document.body.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
+  ctx.fillStyle = isDark ? '#1E293B' : '#F0F9FF';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = isDark ? '#94A3B8' : '#64748B';
+  ctx.font = '14px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(__t('输入有效坐标后显示路线','Enter valid coordinates to show the route'), W / 2, H / 2);
+  canvas.setAttribute('aria-label', __t('地图已清空：请输入有效坐标后重新绘制路线','Map cleared: enter valid coordinates to redraw the route'));
+  var status = document.getElementById('mapStatus');
+  if (status) status.textContent = __t('待输入：请输入有效坐标后重新绘制路线','No input: enter valid coordinates to redraw the route');
+}
+
+function __geoGcPoint(lat1, lon1, lat2, lon2, f) {
+  var phi1=lat1*DEG2RAD, lam1=lon1*DEG2RAD, phi2=lat2*DEG2RAD, lam2=lon2*DEG2RAD;
+  var dRad=haversine(lat1,lon1,lat2,lon2)/EARTH_RADIUS_KM;
+  var sinD=Math.sin(dRad), phi, lam;
+  if(sinD<1e-9){
+    phi=phi1+(phi2-phi1)*f; lam=lam1+(lam2-lam1)*f;
+  } else {
+    var A=Math.sin((1-f)*dRad)/sinD, B=Math.sin(f*dRad)/sinD;
+    var x=A*Math.cos(phi1)*Math.cos(lam1)+B*Math.cos(phi2)*Math.cos(lam2);
+    var y=A*Math.cos(phi1)*Math.sin(lam1)+B*Math.cos(phi2)*Math.sin(lam2);
+    var z=A*Math.sin(phi1)+B*Math.sin(phi2);
+    phi=Math.atan2(z,Math.sqrt(x*x+y*y)); lam=Math.atan2(y,x);
+  }
+  return {lat: phi/DEG2RAD, lon: lam/DEG2RAD};
+}
+function drawMap(lat1, lon1, lat2, lon2) {
+  var canvas = document.getElementById('map-canvas');
+  var status = document.getElementById('mapStatus');
+  if (status) status.textContent = __t('已绘制：路线与方位指针来自当前有效坐标','Drawn: route and bearing pointer are based on the current valid coordinates');
+  var wrap = canvas.parentElement;
+  var W = wrap.clientWidth;
+  var H = wrap.clientHeight;
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  var ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  var isDark = document.body.classList.contains('dark') || document.documentElement.getAttribute('data-theme') === 'dark';
+
+  // 背景
+  ctx.fillStyle = isDark ? '#1E293B' : '#F0F9FF';
+  ctx.fillRect(0, 0, W, H);
+
+  // 绘制经纬网格（等距圆柱投影）
+  var bgGrid = isDark ? 'rgba(100,116,139,0.25)' : 'rgba(148,163,184,0.3)';
+  ctx.strokeStyle = bgGrid;
+  ctx.lineWidth = 0.5;
+
+  // 经线（每30度）
+  for (var lon = -180; lon <= 180; lon += 30) {
+    var x = ((lon + 180) / 360) * W;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  // 纬线（每30度）
+  for (var lat = -90; lat <= 90; lat += 30) {
+    var y = ((90 - lat) / 180) * H;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+
+  // 赤道加粗
+  ctx.strokeStyle = isDark ? 'rgba(100,116,139,0.45)' : 'rgba(100,116,184,0.4)';
+  ctx.lineWidth = 1;
+  var eqY = H / 2;
+  ctx.beginPath();
+  ctx.moveTo(0, eqY);
+  ctx.lineTo(W, eqY);
+  ctx.stroke();
+
+  // 本初子午线
+  var pmX = W / 2;
+  ctx.beginPath();
+  ctx.moveTo(pmX, 0);
+  ctx.lineTo(pmX, H);
+  ctx.stroke();
+
+  // 经纬度转画布坐标
+  function toXY(lat, lon) {
+    return {
+      x: ((lon + 180) / 360) * W,
+      y: ((90 - lat) / 180) * H
+    };
+  }
+
+  // 球面大圆插值（非经纬度线性插值）
+  var pA = toXY(lat1, lon1);
+  var pB = toXY(lat2, lon2);
+  function greatCirclePoints(n){
+    var pts=[], prevLon=null;
+    for(var i=0;i<=n;i++){
+      var g=__geoGcPoint(lat1,lon1,lat2,lon2,i/n);
+      var lonDeg=g.lon;
+      if(prevLon!==null){ while(lonDeg-prevLon>180) lonDeg-=360; while(lonDeg-prevLon<-180) lonDeg+=360; }
+      prevLon=lonDeg;
+      pts.push(toXY(g.lat, lonDeg));
+    }
+    return pts;
+  }
+  var gcPts=greatCirclePoints(60);
+  window.__geoPathPoints=gcPts;
+  // 日期变更线处经度连续展开后 x 可能越界；在 -W/0/+W 三个投影副本上各画一遍，跨线两侧自然续接
+  ctx.strokeStyle='#7C3AED';
+  ctx.lineWidth=2.5;
+  ctx.setLineDash([6,4]);
+  for(var shift=-1;shift<=1;shift++){
+    ctx.beginPath();
+    for(var gi=0;gi<gcPts.length;gi++){
+      var gx=gcPts[gi].x+shift*W, gy=gcPts[gi].y;
+      if(gi===0) ctx.moveTo(gx,gy); else ctx.lineTo(gx,gy);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  var nearAntipodal=(Math.abs(haversine(lat1,lon1,lat2,lon2)/EARTH_RADIUS_KM-Math.PI)<1e-6);
+  if(status) status.textContent = nearAntipodal
+    ? __t('已绘制：近对跖点大圆路径不唯一，图示取一条球面示意线','Drawn: near-antipodal great-circle path is not unique; one schematic sphere line is shown')
+    : __t('已绘制：大圆路径球面示意（跨日期变更线自动断开续画）','Drawn: schematic great-circle path (auto-split and resumed across the date line)');
+
+  // 绘制地点A
+  drawPoint(ctx, pA.x, pA.y, '#FF6B35', 'A', isDark);
+
+  // 绘制地点B
+  drawPoint(ctx, pB.x, pB.y, '#7C3AED', 'B', isDark);
+
+  // 网格标签
+  ctx.font = '10px sans-serif';
+  ctx.fillStyle = isDark ? 'rgba(148,163,184,0.6)' : 'rgba(100,116,139,0.6)';
+  ctx.textAlign = 'center';
+  for (var lon = -150; lon <= 150; lon += 30) {
+    var x = ((lon + 180) / 360) * W;
+    ctx.fillText(lon + '°', x, H - 4);
+  }
+  ctx.textAlign = 'left';
+  for (var lat = -60; lat <= 60; lat += 30) {
+    if (lat === 0) continue;
+    var y = ((90 - lat) / 180) * H;
+    ctx.fillText(lat + '°', 4, y - 2);
+  }
+}
+
+function drawPoint(ctx, x, y, color, label, isDark) {
+  // 光晕
+  var glow = ctx.createRadialGradient(x, y, 0, x, y, 18);
+  glow.addColorStop(0, canvasColorWithAlpha(color, '#FF6B35', 0.25));
+  glow.addColorStop(1, canvasColorWithAlpha(color, '#FF6B35', 0));
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(x, y, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 外环
+  ctx.beginPath();
+  ctx.arc(x, y, 8, 0, Math.PI * 2);
+  ctx.fillStyle = color + '30';
+  ctx.fill();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 内点
+  ctx.beginPath();
+  ctx.arc(x, y, 4, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+
+  // 标签
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center';
+  ctx.fillText(label, x, y - 14);
+}
+
+// ===== 窗口大小变化时重绘 =====
+var resizeTimer;
+window.addEventListener('resize', function() {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function() {
+    if (lastResult) {
+      drawMap(lastResult.lat1, lastResult.lon1, lastResult.lat2, lastResult.lon2);
+    } else {
+      clearMapState();
+    }
+  }, 200);
+});
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', function() {
+  initPresets();
+  calculate();
+});
+</script>
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="barcode-pharmacode.html" class="related-tool-card">
+      <span class="rt-icon">🏷️</span>
+      <span class="rt-info"><span class="rt-name">Pharmacode 条形码</span><span class="rt-desc">输入 3~131070 的整数，生成单轨药品二进制条码</span></span>
+    </a>
+    
+    
+    
+    
+    
+    <a href="rc-time-constant.html" class="related-tool-card">
+      <span class="rt-icon">📡</span>
+      <span class="rt-info"><span class="rt-name">RC时间常数计算</span><span class="rt-desc">输入电阻 R 与电容 C，按 τ = R×C 计算 RC 电路的时间常数与充放电达到某百分比所需时间…</span></span>
+    </a>
+    <a href="si-unit-converter.html" class="related-tool-card">
+      <span class="rt-icon">🔄</span>
+      <span class="rt-info"><span class="rt-name">SI单位转换器</span><span class="rt-desc">国际单位（SI）转换器：覆盖 7 个 SI 基本量、词头（千/毫/微等）与导出单位换算，用于物理量单…</span></span>
+    </a>
+    <a href="science-pressure-converter.html" class="related-tool-card">
+      <span class="rt-icon">🎚️</span>
+      <span class="rt-info"><span class="rt-name">压力转换器</span><span class="rt-desc">输入压力数值，在帕斯卡、巴、PSI、标准大气压、毫米汞柱等单位间换算，用于工程、气象与医疗场景下的压…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「地理距离计算器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化。多点到点距离/半径圈。">基于 Haversine 公式计算两点间大圆距离，支持方位角计算与地图可视化。多点到点距离/半径圈。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>采用标准科学计算公式</li>
+      <li>支持多种参数配置</li>
+      <li>实时计算，即时显示结果</li>
+      <li>数据不上传，安全可靠</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>科学实验数据分析</li>
+      <li>物理化学计算</li>
+      <li>学术研究辅助</li>
+      <li>学习科学知识</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __geo_distance_calculator_last=0,__geo_distance_calculator_skip=false;
+function __geo_distance_calculatorSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __geo_distance_calculatorResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __geo_distance_calculatorScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __geo_distance_calculatorTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __geo_distance_calculatorRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__geo_distance_calculatorTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#geo_distance_calculatorTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#geo_distance_calculatorDiff');
+        TBKit.history.mount('#geo_distance_calculatorHist',function(rec){
+            __geo_distance_calculator_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calculate();
+            }catch(e2){}
+            __geo_distance_calculator_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__geo_distance_calculatorTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#geo_distance_calculatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __geo_distance_calculatorExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__geo_distance_calculator_skip) return;
+    var snap=__geo_distance_calculatorSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__geo_distance_calculatorResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__geo_distance_calculator_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __geo_distance_calculator_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__geo_distance_calculatorScore(res);
+    TBKit.history.record(rec);
+    __geo_distance_calculatorRender(keys,rk,en);
+}
+function __geo_distance_calculatorExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#geo_distance_calculatorTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__geo_distance_calculatorSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __geo_distance_calculatorRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#geo_distance_calculatorTable','geo-distance-calculator.csv'); } catch(e){}
+}
+function __geo_distance_calculatorPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#geo_distance_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'lat1':'39.9042', 'lon1':'116.4074', 'lat2':'31.2304', 'lon2':'121.4737'}},
+  {"label":"北京→广州","labelEn":"Beijing to Guangzhou","values":{"lat2":23.1291,"lon2":113.2644}},
+  {"label":"上海→纽约","labelEn":"Shanghai to New York","values":{"lat1":31.2304,"lon1":121.4737,"lat2":40.7128,"lon2":-74.006}},
+  {"label":"拉萨→乌鲁木齐","labelEn":"Lhasa to Urumqi","values":{"lat1":29.652,"lon1":91.1721,"lat2":43.8256,"lon2":87.6168}}],function(){ calculate(); });
+}
+var __geo_distance_calculator_f0=(typeof calculate==='function')?calculate:null;
+if(__geo_distance_calculator_f0){
+    calculate=function(){ var __r=__geo_distance_calculator_f0.apply(null,arguments); try{ __geo_distance_calculatorExtras(); }catch(e){} return __r; };
+}
+function __geo_distance_calculatorBoot(){ try{ __geo_distance_calculatorPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __geo_distance_calculatorBoot();
+else document.addEventListener('DOMContentLoaded', __geo_distance_calculatorBoot);
+</script>
+
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["detail-box", "geo_distance_calculatorChart"], "tbl": ["geo_distance_calculatorTable"], "pre": ["geo_distance_calculatorPresets"], "his": ["geo_distance_calculatorHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

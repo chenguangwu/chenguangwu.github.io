@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=math,industry=math,icon=🧮,bg=#7c3aed">
+<meta name="description" content="微积分工具是一款免费的在线数学计算工具，集支持函数求导、不定积分、极限与级数展开计算，输入表达式实时输出结果，适合高等数学学习、作业验算与工程函数分析">
+<meta name="keywords" content="微积分工具,微积分工具在线,在线微积分工具,数学计算,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/math/calculus-tools.html">
+<meta property="og:title" content="微积分工具 - 免费在线数学计算工具">
+<meta property="og:description" content="微积分工具是一款免费的在线数学计算工具，集支持函数求导、不定积分、极限与级数展开计算，输入表达式实时输出结果，适合高等数学学习、作业验算与工程函数分析">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/math/calculus-tools.html">
+<meta name="twitter:card" content="summary">
+
+<title>微积分工具 - 免费在线数学计算工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.func-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:16px; }
+.func-btn { padding:8px 4px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:6px; cursor:pointer; text-align:center; font-size:11px; }
+.func-btn:hover { background:var(--bg-hover); }
+.func-btn.active { background:var(--primary); color:white; }
+.func-input { width:100%; padding:8px; font-family:monospace; border:1px solid var(--border-color); border-radius:6px; background:var(--bg-body); color:var(--text-primary); font-size:13px; }
+.viz { background:var(--bg-card); border-radius:8px; padding:12px; margin:8px 0; text-align:center; }
+.viz svg { max-width:100%; max-height:200px; }
+.result-block { background:var(--bg-card); padding:12px; border-radius:8px; margin-bottom:8px; }
+.result-label { font-size:11px; color:var(--text-muted); }
+.result-value { font-size:18px; color:var(--primary); font-weight:bold; }
+</style>
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "数值求导的误差来源？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "主要来自步长 h：h 过大截断误差大，h 过小舍入误差放大。中心差分比前向差分精度高一个量级，常用 h≈1e-5 平衡两类误差。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "梯形法积分精度如何？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "梯形法误差约 O(1/n²)，n 越大越准。对平滑函数足够；对有尖点/奇点的函数需分段或换更优方法（辛普森）。本工具固定 n=1000。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么极限不直接代入 x=0？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "极限描述的是趋近行为而不是该点的取值。f 在 0 处可以无定义却仍有极限（如 sin(x)/x → 1），所以本工具只在 x=±1e-6 两侧对称采样，两侧结果接近才认为极限存在；1/x 这类两侧发散到 ±∞ 的判为不存在。"
+      }
+    }
+  ]
+}
+</script>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"数学计算","item":"https://chenguangwu.github.io/tools/math/index.html"},{"@type":"ListItem","position":3,"name":"微积分工具","item":"https://chenguangwu.github.io/tools/math/calculus-tools.html"}]}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"微积分工具","url":"https://chenguangwu.github.io/tools/math/calculus-tools.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"微积分工具是一款免费的在线数学计算工具，集支持函数求导、不定积分、极限与级数展开计算，输入表达式实时输出结果，适合高等数学学习、作业验算与工程函数分析","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="微积分工具 - 免费在线数学计算工具">
+<meta name="twitter:description" content="微积分工具是一款免费的在线数学计算工具，集支持函数求导、不定积分、极限与级数展开计算，输入表达式实时输出结果，适合高等数学学习、作业验算与工程函数分析">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="Calculus Tools">
+<meta name="desc-en" content="Compute derivative and integral approximations for common functions">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/math/calculus-tools.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/math/calculus-tools.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/math/calculus-tools.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/math/calculus-tools.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">微积分工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 微积分</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🧮 数学计算</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">微积分工具</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/calculus-tools-guide.html">📖 查看「微积分工具 使用指南」</a>
+</div>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🧮 微积分工具">🧮 Calculus Tools</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="求导/积分/极限/级数展开">Compute derivative and integral approximations for common functions.</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 计算公式</div>
+      <div class="formula-eq">微积分数值方法（按运算下拉分派，表达式由受限解析器支持 ^/** 与 sin/cos/log/sqrt 等白名单函数及常量 pi/e，不支持 Math.xxx 成员访问、赋值或其他变量名）：导数用中心差分 [f(x+h)−f(x−h)]÷2h（h=10⁻⁵）；积分用梯形法则（n=1000）；极限在 x=±10⁻⁶ 对称采样、两侧差 ≤10⁻³×max(1,|中值|) 才取均值否则判不存在；泰勒展开在 x=0 处 5 阶（各阶导数按中心差分 h=0.01 再除 n!）；求根用二分法 [−5,5]、精度 10⁻⁶、两端同号判无解；面积取 |∫[a,b]|。校验：函数式与数值项非空守卫。判据：无固定分级。</div>
+      <p class="formula-desc">求导/积分/极限/级数展开</p>
+    </div>
+
+    <p style="font-size:13px;margin-bottom:8px;">预设函数</p>
+    <div class="func-grid" id="funcGrid"></div>
+
+    <div class="input-row">
+      <label for="func">函数 f(x)</label>
+      <input type="text" class="func-input" id="func" value="x^3 - 2*x + 1">
+    </div>
+
+    <div class="input-row">
+      <label for="op">操作</label>
+      <select id="op">
+        <option value="deriv">求导 f'(x)</option>
+        <option value="integrate">定积分 ∫f(x)dx</option>
+        <option value="limit">极限 lim x→0</option>
+        <option value="taylor">泰勒展开 (x=0, 5阶)</option>
+        <option value="root">求根 (数值)</option>
+        <option value="area">曲线下面积 (数值)</option>
+      </select>
+    </div>
+
+    <div class="input-row" id="rangeInputs">
+      <label for="a">积分下限 a</label>
+      <input type="number" id="a" value="0" step="0.1" placeholder="如 0">
+      <label for="b">积分上限 b</label>
+      <input type="number" id="b" value="2" step="0.1" placeholder="如 2">
+    </div>
+
+    <div class="input-row">
+      <label for="x0">求值点 x₀</label>
+      <input type="number" id="x0" value="1" step="0.1" placeholder="如 1">
+    </div>
+
+    <div class="toolbar">
+      <div id="calculus_toolsPresets"></div><button type="button" class="btn primary" onclick="calc()">🧮 计算</button><button class="btn" type="button" onclick="__calculus_toolsExport()">导出明细 CSV</button>
+    </div>
+
+    <div class="viz" id="viz">
+      <p style="text-align:center;color:var(--text-muted);">👆 计算后显示</p>
+    </div>
+
+    <div class="result-box" id="result">
+      <p style="text-align:center;color:var(--text-muted);">结果</p>
+    </div> <div id="calculus_toolsTable"></div> <div id="calculus_toolsDiff"></div> <div id="calculus_toolsChart"></div> <div id="calculus_toolsHist"></div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：微积分工具</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>数值求导、积分、极限与泰勒展开是物理建模、工程优化与经济边际分析的基础工具。</li>
+<li>解析解难求时（如含超越函数），数值法给出可用近似，代价是截断/舍入误差。</li>
+<li>导数看瞬时变化率，积分看累积量，极限看趋近行为，泰勒用于局部多项式逼近。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">算例：f(x)=x² 的导数为 6（x=3）</div><div class="dd-ex-body">中心差分 f'(3) = [f(3+1e-5)−f(3−1e-5)]/(2×1e-5) = 6.000000；解析解 2x 在 x=3 亦为 6，吻合。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例：∫₀¹ x²dx 与 lim x→0 x²</div><div class="dd-ex-body">梯形法（n=1000）∫₀¹ x²dx = 0.333333（解析值 1/3）；lim x→0 x² = 0.000000（在 x=±1e-6 处对称采样，不再把 x=0 代入平均 —— 否则 sin(x)/x 这类在 0 处无定义的函数会被误判为「极限不存在」，而真实极限为 1）；f(x)=x² 在 x=0 的 5 阶泰勒展开即 x²。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>数值求导的误差来源？</dt><dd>主要来自步长 h：h 过大截断误差大，h 过小舍入误差放大。中心差分比前向差分精度高一个量级，常用 h≈1e-5 平衡两类误差。</dd>
+<dt>梯形法积分精度如何？</dt><dd>梯形法误差约 O(1/n²)，n 越大越准。对平滑函数足够；对有尖点/奇点的函数需分段或换更优方法（辛普森）。本工具固定 n=1000。</dd>
+<dt>为什么极限不直接代入 x=0？</dt><dd>极限描述的是趋近行为而不是该点的取值。f 在 0 处可以无定义却仍有极限（如 sin(x)/x → 1），所以本工具只在 x=±1e-6 两侧对称采样，两侧结果接近才认为极限存在；1/x 这类两侧发散到 ±∞ 的判为不存在。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="导数">Derivative</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="f'(x) = lim(h→0) [f(x+h) − f(x)] ÷ h">f'(x) = lim(h to 0) (f(x+h) - f(x)) / h</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 80000-2 mathematical signs</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="定积分">Definite integral</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="∫_a^b f(x)dx 用辛普森 / 梯形法逼近">Integral approximated by Simpson or trapezoid rule</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">NIST Digital Library of Mathematical Functions</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="泰勒展开">Taylor expansion</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="f(x) = Σ f^(n)(a)(x−a)^n ÷ n!">f(x) = sum of f^(n)(a)(x-a)^n / n!</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">NIST Digital Library of Mathematical Functions</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+<script>function __tbInputGuard(_ids,_labels){
+  var __r=__tbInputGuardCore(_ids,_labels);
+  if(__r){var __t=document.getElementById('calculus_toolsTable');if(__t)__t.innerHTML='';}
+  return __r;
+}
+function __tbInputGuardCore(_ids,_labels){
+  var __TPL='请填写「%s」后再计算。';
+  var __TPL2="<p style=\"color:var(--danger)\">⚠ 「%s」是本计算的分母，不能为 0。</p>";
+  var _vals=[],_firstBad=-1;
+  var _REQ=['a', 'b', 'x0'];
+  for(var _i=0;_i<_ids.length;_i++){
+    var _e=document.getElementById(_ids[_i]);
+    if(!_e) continue;
+    var _raw=String(_e.value==null?'':_e.value).trim();
+    var _num=parseFloat(_raw);
+    var _need=(_REQ.indexOf(_ids[_i])>=0);
+    if(_raw===''){ if(_need&&_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+    if(_e.type==='number'||_e.tagName==='TEXTAREA'){
+      if(_need&&isNaN(_num)){ if(_firstBad<0)_firstBad=_i; _vals.push(NaN); continue; }
+      _vals.push(_num);
+    } else _vals.push(_raw);
+  }
+  if(_firstBad>=0){
+    var _bad=_firstBad;
+    var _lbl=(_labels&&_labels[_bad])||_ids[_bad];
+    var __msg=__TPL.replace('%s',_lbl);
+    var _fe=document.getElementById(_ids[_bad]);
+    if(_fe&&_fe.classList&&_fe.classList.add)_fe.classList.add('input-error');
+    return __msg;
+  }
+  // 分母项：__D 由真浏览器逐项置零探测得出，命中即说明该输入在此页作分母
+  var __D={};
+  for(var _d=0;_d<_ids.length;_d++){
+    if(!(_ids[_d] in __D)) continue;
+    var _de=document.getElementById(_ids[_d]);
+    if(!_de) continue;
+    if(_de.classList&&_de.classList.remove)_de.classList.remove('input-error');
+    if(parseFloat(String(_de.value==null?'':_de.value).trim())===0){
+      if(_de.classList&&_de.classList.add)_de.classList.add('input-error');
+      return __TPL2.replace('%s',__D[_ids[_d]]);
+    }
+  }
+  // 全零：任何一项作分母都会得到 Infinity/NaN。页面公式本身没错，是输入无意义
+  var _nums=[];
+  for(var _z=0;_z<_vals.length;_z++){ if(typeof _vals[_z]==='number'&&!isNaN(_vals[_z])) _nums.push(_vals[_z]); }
+  if(!_nums.length) return '';
+  if(_nums.length>0){
+    var _allZero=true;
+    for(var _z2=0;_z2<_nums.length;_z2++){ if(_nums[_z2]!==0){ _allZero=false; break; } }
+    if(_allZero) return "<p style=\"color:var(--danger)\">⚠ 输入不能全为 0：至少需要一项非零数值，否则计算无意义。</p>";
+  }
+  for(var _k=0;_k<_ids.length;_k++){
+    var _e2=document.getElementById(_ids[_k]);
+    if(_e2&&_e2.classList&&_e2.classList.remove)_e2.classList.remove('input-error');
+  }
+  return '';
+}
+
+
+const FUNCTIONS = [
+  { n: 'x³ - 2x + 1', f: 'x^3 - 2*x + 1' },
+  { n: 'sin(x)', f: 'sin(x)' },
+  { n: 'e^x', f: 'exp(x)' },
+  { n: 'ln(x)', f: 'log(x)' },
+  { n: 'x²·eˣ', f: 'x^2 * exp(x)' },
+  { n: '1/x', f: '1/x' },
+  { n: '√x', f: 'sqrt(x)' },
+  { n: 'x·sin(x)', f: 'x * sin(x)' },
+  { n: 'cos(x²)', f: 'cos(x^2)' },
+];
+
+let selectedFn = 'x^3 - 2*x + 1';
+function renderFns() {
+  const __g1=FUNCTIONS.map(f =>
+    `<div class="func-btn ${f.f === selectedFn ? 'active' : ''}" onclick="selectFn('${f.f}')">${f.n}</div>`
+  ).join('');document.getElementById('funcGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
+function selectFn(f) { selectedFn = f; document.getElementById('func').value = f; renderFns(); calc(); }
+
+// 受限表达式解析：仅放行运算符、数学函数与变量 x，禁止任意标识符 / 成员访问 / 动态执行
+function compileMathExpr(src, varNames){
+  var s = String(src == null ? '' : src).replace(/\*\*/g, '^');
+  var pos = 0;
+  var FNS = {
+    sin:Math.sin, cos:Math.cos, tan:Math.tan, asin:Math.asin, acos:Math.acos, atan:Math.atan,
+    sinh:Math.sinh, cosh:Math.cosh, tanh:Math.tanh, sqrt:Math.sqrt, cbrt:Math.cbrt,
+    abs:Math.abs, exp:Math.exp, log:Math.log, log2:Math.log2, log10:Math.log10,
+    floor:Math.floor, ceil:Math.ceil, round:Math.round, sign:Math.sign,
+    min:Math.min, max:Math.max, pow:Math.pow, atan2:Math.atan2
+  };
+  var VARS = varNames || {x:1};
+  function ws(){ while(pos<s.length && /\s/.test(s.charAt(pos))) pos++; }
+  function fail(){ throw new Error('表达式不合法'); }
+  function parseExpr(){
+    var node = parseTerm();
+    while(true){ ws(); var c = s.charAt(pos);
+      if(c === '+' || c === '-'){ pos++; node = {t:'bin', op:c, a:node, b:parseTerm()}; }
+      else break; }
+    return node;
+  }
+  function parseTerm(){
+    var node = parseUnary();
+    while(true){ ws(); var c = s.charAt(pos);
+      if(c === '*' || c === '/' || c === '%'){ pos++; node = {t:'bin', op:c, a:node, b:parseUnary()}; }
+      else if(c === '(' || /[A-Za-z]/.test(c)){ node = {t:'bin', op:'*', a:node, b:parseUnary()}; }
+      else break; }
+    return node;
+  }
+  function parseUnary(){
+    ws(); var c = s.charAt(pos);
+    if(c === '-'){ pos++; return {t:'neg', a:parseUnary()}; }
+    if(c === '+'){ pos++; return parseUnary(); }
+    return parsePow();
+  }
+  function parsePow(){
+    var base = parseAtom(); ws();
+    if(s.charAt(pos) === '^'){ pos++; return {t:'bin', op:'^', a:base, b:parseUnary()}; }
+    return base;
+  }
+  function parseAtom(){
+    ws(); var c = s.charAt(pos);
+    if(c === '('){ pos++; var e = parseExpr(); ws(); if(s.charAt(pos) !== ')') fail(); pos++; return e; }
+    var num = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(pos));
+    if(num){ pos += num[0].length; return {t:'num', v:Number(num[0])}; }
+    var id = /^[A-Za-z_][A-Za-z0-9_]*/.exec(s.slice(pos));
+    if(!id) fail();
+    var name = id[0]; pos += name.length; var lower = name.toLowerCase();
+    ws();
+    if(s.charAt(pos) === '('){
+      if(!FNS.hasOwnProperty(lower)) fail();
+      pos++; var args = []; ws();
+      if(s.charAt(pos) !== ')'){
+        args.push(parseExpr());
+        while(true){ ws(); if(s.charAt(pos) === ','){ pos++; args.push(parseExpr()); } else break; }
+      }
+      ws(); if(s.charAt(pos) !== ')') fail(); pos++;
+      return {t:'fn', name:lower, args:args};
+    }
+    if(VARS.hasOwnProperty(lower)) return {t:'var', name:lower};
+    if(lower === 'pi') return {t:'num', v:Math.PI};
+    if(lower === 'e') return {t:'num', v:Math.E};
+    fail();
+  }
+  function evalNode(n, env){
+    if(n.t === 'num') return n.v;
+    if(n.t === 'var') return env[n.name];
+    if(n.t === 'neg') return -evalNode(n.a, env);
+    if(n.t === 'fn'){ var a = n.args.map(function(x){ return evalNode(x, env); }); return FNS[n.name].apply(null, a); }
+    var l = evalNode(n.a, env), r = evalNode(n.b, env);
+    if(n.op === '+') return l + r;
+    if(n.op === '-') return l - r;
+    if(n.op === '*') return l * r;
+    if(n.op === '/') return l / r;
+    if(n.op === '%') return l % r;
+    return Math.pow(l, r);
+  }
+  var ast = (function(){ var a = parseExpr(); ws(); if(pos < s.length) fail(); return a; })();
+  return function(env){ return evalNode(ast, env || {}); };
+}
+
+function __calEn(){try{return !!(window.TBKit&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return false;}}
+var __calExprCache = {};
+function safeEval(expr, x) {
+  try {
+    var key = String(expr);
+    var fn = __calExprCache[key];
+    if(!fn){ fn = compileMathExpr(key, {x:1}); __calExprCache[key] = fn; }
+    var v = fn({x:x});
+    return typeof v === 'number' ? v : NaN;
+  } catch (e) { return NaN; }
+}
+
+function derivative(f, x, h = 1e-5) {
+  return (safeEval(f, x + h) - safeEval(f, x - h)) / (2 * h);
+}
+
+function integrate(f, a, b, n = 1000) {
+  const h = (b - a) / n;
+  let sum = (safeEval(f, a) + safeEval(f, b)) / 2;
+  for (let i = 1; i < n; i++) sum += safeEval(f, a + i * h);
+  return sum * h;
+}
+
+function root(f, a, b, tol = 1e-6) {
+  let fa = safeEval(f, a), fb = safeEval(f, b);
+  if (fa * fb > 0) return null;
+  for (let i = 0; i < 100; i++) {
+    const c = (a + b) / 2;
+    const fc = safeEval(f, c);
+    if (Math.abs(fc) < tol) return c;
+    if (fa * fc < 0) { b = c; fb = fc; }
+    else { a = c; fa = fc; }
+  }
+  return (a + b) / 2;
+}
+function integrateAbs(f, a, b, n = 1000) {
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const h = (hi - lo) / n;
+  let sum = (Math.abs(safeEval(f, lo)) + Math.abs(safeEval(f, hi))) / 2;
+  for (let i = 1; i < n; i++) sum += Math.abs(safeEval(f, lo + i * h));
+  return sum * h;
+}
+function __calFindRoots(f, a, b, n) {
+  n = n || 2000;
+  const roots = [];
+  const tol = 1e-8;
+  const addRoot = function(r, kind) {
+    if (!isFinite(r)) return;
+    if (roots.some(function(q){ return Math.abs(q.r - r) <= 1e-7 * Math.max(1, Math.abs(r)); })) return;
+    const fr = safeEval(f, r);
+    const fl = safeEval(f, r - 1e-6), frr = safeEval(f, r + 1e-6);
+    const amp = Math.max(Math.abs(fl), Math.abs(frr), Math.abs(fr), 1e-30);
+    const residual = Math.abs(fr);
+    const tol = 1e-6 * amp; // 残差容差只按局部幅值取相对量，绝对下限会放过小幅值假根
+    const continuous = isFinite(fl) && isFinite(frr) && Math.abs(fl - fr) <= 1e3 * amp && Math.abs(frr - fr) <= 1e3 * amp;
+    roots.push({ r: r, kind: kind, residual: residual, continuous: continuous, tol: tol });
+  };
+  let xPrev = a, fPrev = safeEval(f, a);
+  for (let i = 1; i <= n; i++) {
+    const x = a + (b - a) * i / n;
+    const fx = safeEval(f, x);
+    if (isFinite(fPrev) && isFinite(fx)) {
+      if (fx === 0) addRoot(x, 'sample-zero');
+      else if (fPrev * fx < 0) {
+        let l = xPrev, u = x, fl = fPrev;
+        for (let k = 0; k < 100; k++) {
+          const m = (l + u) / 2, fm = safeEval(f, m);
+          if (fm === 0 || u - l <= 1e-12 * Math.max(1, Math.abs(m))) { addRoot(m, 'sign-change'); break; }
+          if (fl * fm < 0) { u = m; } else { l = m; fl = fm; }
+        }
+      }
+    }
+    xPrev = x; fPrev = fx;
+  }
+  // 偶重根：端点不变号，但在局部 |f| 极小且接近 0（如 x²）
+  for (let i = 2; i < n; i++) {
+    const x = a + (b - a) * i / n;
+    const fm1 = Math.abs(safeEval(f, a + (b - a) * (i - 1) / n));
+    const f0 = Math.abs(safeEval(f, x));
+    const fp1 = Math.abs(safeEval(f, a + (b - a) * (i + 1) / n));
+    if (isFinite(f0) && f0 <= fm1 && f0 <= fp1 && f0 < 1e-2) {
+      let l = a + (b - a) * (i - 1) / n, u = a + (b - a) * (i + 1) / n;
+      for (let k = 0; k < 100; k++) {
+        const m1 = l + (u - l) / 3, m2 = u - (u - l) / 3;
+        const g1 = Math.abs(safeEval(f, m1)), g2 = Math.abs(safeEval(f, m2));
+        if (g1 < g2) u = m2; else l = m1;
+      }
+      const cand = (l + u) / 2;
+      if (Math.abs(safeEval(f, cand)) <= Math.max(tol, 1e-6 * Math.max(1, Math.abs(cand)))) addRoot(cand, 'even-minimum');
+    }
+  }
+  return roots.filter(function(q){ return q.residual <= q.tol; });
+}
+
+function taylor(f, x, order = 5) {
+  const terms = [];
+  for (let n = 0; n <= order; n++) {
+    let coef = 1;
+    for (let k = 1; k <= n; k++) coef *= k;
+    const h = 0.01;
+    let dn = 0;
+    for (let j = 0; j <= n; j++) {
+      const c = (j % 2 === 0 ? 1 : -1) * comb(n, j);
+      dn += c * safeEval(f, x + (n / 2 - j) * h);
+    }
+    dn = dn / Math.pow(h, n);
+    terms.push(dn / coef);
+  }
+  return terms;
+}
+function __taylorStr(terms) {
+  return terms.map(function(v, n) {
+    const body = (n === 0 ? '' : (n === 1 ? '·x' : '·x^' + n));
+    if (n === 0) return v.toFixed(4);
+    return (v < 0 ? ' − ' : ' + ') + Math.abs(v).toFixed(4) + body;
+  }).join('');
+}
+
+function comb(n, k) {
+  if (k > n) return 0;
+  let r = 1;
+  for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1);
+  return r;
+}
+
+function drawViz(f, op) {
+  const W = 500, H = 200, padL = 30, padR = 10, padT = 20, padB = 30;
+  const xs = [], ys = [];
+  for (let px = 0; px <= W; px += 4) {
+    const x = (px - padL) / (W - padL - padR) * 4 - 2;
+    const y = safeEval(f, x);
+    if (isFinite(y)) { xs.push(x); ys.push(y); }
+  }
+  // 无有限采样点（或区间退化）时坐标无法求值，跳过绘制，避免把 "—" 写进 SVG 属性
+  if(!ys.length){ document.getElementById('viz').innerHTML = ''; return; }
+  const yMin = Math.min(...ys), yMax = Math.max(...ys);
+  const yRange = (isFinite(yMax - yMin) && yMax - yMin) ? yMax - yMin : 1;
+  const toX = (x) => padL + (x + 2) / 4 * (W - padL - padR);
+  const toY = (y) => padT + (1 - (y - yMin) / yRange) * (H - padT - padB);
+  const path = xs.map((x, i) => `${i === 0 ? 'M' : 'L'} ${toX(x)} ${toY(ys[i])}`).join(' ');
+
+  const __g2=`
+    <svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+      <line x1="${padL}" y1="${toY(0)}" x2="${W-padR}" y2="${toY(0)}" stroke="currentColor" opacity="0.3"/>
+      <line x1="${toX(0)}" y1="${padT}" x2="${toX(0)}" y2="${H-padB}" stroke="currentColor" opacity="0.3"/>
+      <path d="${path}" fill="none" stroke="#7c3aed" stroke-width="2"/>
+      <text x="${W-10}" y="${H-10}" text-anchor="end" font-size="10" fill="currentColor">y: ${yMin.toFixed(2)}~${yMax.toFixed(2)}</text>
+    </svg>
+  `;document.getElementById('viz').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+}
+
+function calc() {
+  var __ig=__tbInputGuard(['func', 'a', 'b', 'x0'],["函数 f(x)", "积分下限 a", "积分上限 b", "求值点 x₀"]);if(__ig){const __g3=__ig;ToolBox.setResult("result",(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));return;}
+  const f = document.getElementById('func').value;
+  const op = document.getElementById('op').value;
+  const a = +document.getElementById('a').value;
+  const b = +document.getElementById('b').value;
+  const x0 = +document.getElementById('x0').value;
+  const en = __calEn();
+  let html = '';
+
+  if (op === 'deriv') {
+    const d = derivative(f, x0);
+    html = `<h3>📐 ${en?'Numerical derivative':'数值求导'}</h3>
+      <div class="result-block"><div class="result-label">f'(${x0})</div><div class="result-value">${d.toFixed(6)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Method':'说明'}</div><div class="result-value" style="font-size:12px;">${en?'Central difference [f(x+h)−f(x−h)]/(2h), h=1e-5':'中心差分 [f(x+h)−f(x−h)]/(2h), h=1e-5'}</div></div>`;
+  } else if (op === 'integrate') {
+    const s = integrate(f, a, b);
+    html = `<h3>📐 ${en?'Numerical integration':'数值积分'}</h3>
+      <div class="result-block"><div class="result-label">∫[${a}, ${b}] f(x)dx</div><div class="result-value">${s.toFixed(6)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Method':'方法'}</div><div class="result-value" style="font-size:12px;">${en?'Trapezoidal rule, n=1000':'梯形法则, n=1000'}</div></div>`;
+  } else if (op === 'limit') {
+    const epsList = [2,3,4,5,6,7,8].map(function(k){ return Math.pow(10, -k); });
+    const samples = epsList.map(function(e){
+      const fp = safeEval(f, e), fm = safeEval(f, -e);
+      return {e:e,fp:fp,fm:fm,mid:(isFinite(fp)&&isFinite(fm))?(fp+fm)/2:NaN,diff:(isFinite(fp)&&isFinite(fm))?Math.abs(fp-fm):NaN};
+    });
+    let verdict = en?'Cannot determine reliably (possible divergence, discontinuity or oscillation; multi-scale evidence is insufficient)':'无法可靠判定（可能发散、间断或振荡；多尺度采样证据不足）';
+    let estimate = null;
+    const last3 = samples.slice(-3);
+    if (last3.every(function(q){ return isFinite(q.mid) && isFinite(q.diff); })) {
+      const midScale = Math.max(1, Math.abs(last3[2].mid));
+      const diffsSmall = last3.every(function(q){ return q.diff <= 1e-3 * Math.max(1, Math.abs(q.mid)); });
+      let changesSmall = true;
+      for (let i = 1; i < last3.length; i++) {
+        if (Math.abs(last3[i].mid - last3[i-1].mid) > 1e-3 * midScale) changesSmall = false;
+      }
+      if (diffsSmall && changesSmall) { estimate = last3[2].mid; verdict = en?'Numerical estimate: multi-scale left/right samples stabilize (not a rigorous proof)':'数值估计：多尺度左右采样趋于稳定（不构成严格证明）'; }
+      else verdict = en?'Cannot determine reliably (left/right difference or scale-to-scale behavior is unstable; possible divergence/jump/oscillation)':'无法可靠判定（左右差异或不同尺度间不稳定，可能是发散/跳跃/振荡）';
+    }
+    const rows = samples.map(function(q){ return '<div class="result-block"><div class="result-label">ε=10⁻'+String(Math.round(-Math.log10(q.e)))+'</div><div class="result-value" style="font-size:12px;">f(+ε)='+(isFinite(q.fp)?q.fp.toFixed(6):(en?'undefined':'无定义'))+'，f(−ε)='+(isFinite(q.fm)?q.fm.toFixed(6):(en?'undefined':'无定义'))+(en?', ':'，')+(en?'diff=':'左右差=')+(isFinite(q.diff)?q.diff.toExponential(3):'—')+'</div></div>'; }).join('');
+    html = `<h3>📐 ${en?'Limit':'极限'}</h3>
+      <div class="result-block"><div class="result-label">lim x→0 f(x)</div><div class="result-value">${estimate!==null?estimate.toFixed(6):(en?'Cannot determine':'无法判定')}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Nature of conclusion':'结论性质'}</div><div class="result-value" style="font-size:12px;">${verdict}</div></div>${rows}`;
+  } else if (op === 'taylor') {
+    const terms = taylor(f, 0, 5);
+    const t = __taylorStr(terms);
+    html = `<h3>📐 ${en?'Taylor expansion (x=0)':'泰勒展开 (x=0)'}</h3>
+      <div class="result-block"><div class="result-label">${en?'Order 5':'5 阶'}</div><div class="result-value" style="font-size:11px;font-family:monospace;">${t}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Value at x₀=0':'x₀=0 处的值'}</div><div class="result-value" style="font-size:14px;">${safeEval(f, 0).toFixed(4)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Note':'说明'}</div><div class="result-value" style="font-size:12px;">${en?'Derivatives use central-difference weights (−1)ʲC(n,j) with h=0.01; high-order differences carry rounding error, so coefficients are numerical approximations.':'各阶导数用中心差分权重 (−1)ʲC(n,j)、步长 h=0.01；高阶差分有舍入误差，系数为数值近似'}</div></div>`;
+  } else if (op === 'root') {
+    const rs = __calFindRoots(f, -5, 5, 2000);
+    const list = rs.filter(function(q){ return q.continuous; });
+    const empty = en?'No reliable root found (same-sign endpoints do NOT prove no root; an even-multiplicity root, discontinuity or no root in the interval are all possible)':'未找到可靠根（端点同号不代表无根；可能是偶重根、间断或区间内无根）';
+    const body = list.length ? list.map(function(q,i){ return 'x'+(i+1)+' = '+q.r.toFixed(6)+(en?' (|f|=':'（|f|=')+q.residual.toExponential(3)+(q.kind==='even-minimum'?(en?', even-root candidate':', 偶重根候选'):'')+(en?')':'）'); }).join('<br/>') : empty;
+    html = `<h3>📐 ${en?'Numerical root finding':'数值求根'}</h3>
+      <div class="result-block"><div class="result-label">${en?'Roots found in [-5,5] (numerical estimates)':'[-5,5] 内找到的根（数值估计）'}</div><div class="result-value" style="font-size:14px;">${body}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Method and limitations':'方法与局限'}</div><div class="result-value" style="font-size:12px;">${en?'Scan 2000 subintervals in [-5,5] for sign changes and bisect; also probe local minima of |f| for even-multiplicity roots. Every root is checked for residual and left/right continuity. Numerical methods may miss roots; completeness is not claimed.':'-5,5] 等分 2000 段扫描变号区间并二分，另用局部 |f| 极小探测偶重根；逐根复核残差与左右连续性。数值方法可能漏根，不宣称结果完整。'}</div></div>`;
+  } else if (op === 'area') {
+    const signed = integrate(f, a, b);
+    const geom = integrateAbs(f, a, b);
+    html = `<h3>📐 ${en?'Area under curve':'曲线下面积'}</h3>
+      <div class="result-block"><div class="result-label">${en?'Signed integral':'有向定积分'} ∫[${a}, ${b}] f(x)dx</div><div class="result-value">${signed.toFixed(6)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Geometric area':'几何面积'} ∫|f(x)|dx</div><div class="result-value">${geom.toFixed(6)}</div></div>
+      <div class="result-block"><div class="result-label">${en?'Note':'说明'}</div><div class="result-value" style="font-size:12px;">${en?'A signed integral cancels area above and below the x-axis; the geometric area integrates |f|. Both are trapezoidal-rule (n=1000) numerical approximations.':'有向积分会让 x 轴上下面积抵消；几何面积取 |f| 后积分。两者均为梯形法 n=1000 的数值近似。'}</div></div>`;
+  }
+
+  drawViz(f, op);
+  const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+}
+
+renderFns();
+calc();
+ToolBox.initToolTheme();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __calculus_tools_last=0,__calculus_tools_skip=false;
+function __calculus_toolsSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __calculus_toolsResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __calculus_toolsScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __calculus_toolsTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __calculus_toolsRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__calculus_toolsTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#calculus_toolsTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#calculus_toolsDiff');
+        TBKit.history.mount('#calculus_toolsHist',function(rec){
+            __calculus_tools_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __calculus_tools_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__calculus_toolsTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#calculus_toolsChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __calculus_toolsExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__calculus_tools_skip) return;
+    var snap=__calculus_toolsSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__calculus_toolsResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__calculus_tools_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __calculus_tools_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__calculus_toolsScore(res);
+    TBKit.history.record(rec);
+    __calculus_toolsRender(keys,rk,en);
+}
+function __calculus_toolsExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#calculus_toolsTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__calculus_toolsSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __calculus_toolsRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#calculus_toolsTable','calculus-tools.csv'); } catch(e){}
+}
+function __calculus_toolsPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#calculus_toolsPresets',[{label:'默认参数',labelEn:'Default',values:{'func':'x^3 - 2*x + 1', 'op':'deriv', 'a':'0', 'b':'2', 'x0':'1'}},
+  {"label":"多项式求导 x³−2x+1","labelEn":"Derivative of cubic","values":{"func":"x^3 - 2*x + 1","op":"deriv","a":"0","b":"2","x0":"1"}},
+  {"label":"定积分 ∫₀² x²dx","labelEn":"Definite integral x^2 0..2","values":{"func":"x^2","op":"integrate","a":"0","b":"2","x0":"1"}},
+  {"label":"sin(x)/x 当 x→0 的极限","labelEn":"Limit sin(x)/x at 0","values":{"func":"sin(x)/x","op":"limit","a":"0","b":"2","x0":"0"}}],function(){ calc(); });
+}
+var __calculus_tools_f0=(typeof calc==='function')?calc:null;
+if(__calculus_tools_f0){
+    calc=function(){ var __r=__calculus_tools_f0.apply(null,arguments); try{ __calculus_toolsExtras(); }catch(e){} return __r; };
+}
+function __calculus_toolsBoot(){ try{ __calculus_toolsPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __calculus_toolsBoot();
+else document.addEventListener('DOMContentLoaded', __calculus_toolsBoot);
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="geometry-calculator.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">几何计算器</span><span class="rt-desc">支持常见 2D/3D 图形的面积、体积与周长计算，覆盖圆、三角形、球、柱等，适合学习、工程与日常几何…</span></span>
+    </a>
+    <a href="calc-3.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">勾股定理</span><span class="rt-desc">输入直角三角形任意两条边长，自动计算第三条边及两个锐角度数，用于几何与工程测量</span></span>
+    </a>
+    <a href="calc-4.html" class="related-tool-card">
+      <span class="rt-icon">📏</span>
+      <span class="rt-info"><span class="rt-name">圆的面积/周长</span><span class="rt-desc">输入半径、直径、面积或周长中的任意一项，自动计算其余三项，用于圆的几何参数换算</span></span>
+    </a>
+    <a href="formula-calculator.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">常用公式</span><span class="rt-desc">速查：内置数学、物理、化学、几何公式，填参数即算，附单位口径提示</span></span>
+    </a>
+    <a href="equation-solver.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">方程求解器</span><span class="rt-desc">支持一元一次/二次、二元及三元线性方程组求解，输入系数实时输出根或解，适合数学作业、工程计算与方程组…</span></span>
+    </a>
+    <a href="calc-2.html" class="related-tool-card">
+      <span class="rt-icon">🔢</span>
+      <span class="rt-info"><span class="rt-name">比例计算</span><span class="rt-desc">依据比例式 A:B=C:D，输入任意三项求解第四项未知数，适用于配方缩放、地图比例与相似图形计算等比…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「微积分工具」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="集支持函数求导、不定积分、极限与级数展开计算，输入表达式实时输出结果，适合高等数学学习、作业验算与工程函数分析">集支持函数求导、不定积分、极限与级数展开计算，输入表达式实时输出结果，适合高等数学学习、作业验算与工程函数分析</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>采用标准数学公式</li>
+      <li>支持多种参数输入</li>
+      <li>实时计算，结果即时显示</li>
+      <li>支持图表可视化</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>数学学习与作业验证</li>
+      <li>工程计算辅助</li>
+      <li>数据分析与统计</li>
+      <li>日常数学计算需求</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "calculus_toolsChart"], "tbl": ["calculus_toolsTable"], "pre": ["calculus_toolsPresets"], "his": ["calculus_toolsHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

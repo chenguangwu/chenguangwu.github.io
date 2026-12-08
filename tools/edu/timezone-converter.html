@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=edu,icon=⏲️,bg=#e8eaf6">
+<title>时区转换器 - 免费在线教育学习工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/edu/timezone-converter.html">
+<meta property="og:title" content="时区转换器 - 免费在线教育学习工具">
+<meta property="og:description" content="时区转换器是一款免费的在线教育学习工具，基于浏览器本地时区，选择源时区与时间点转换到目标时区，并同屏显示世界主要城市当前时间，便于跨时区协作">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/edu/timezone-converter.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="时区转换器是一款免费的在线教育学习工具，基于浏览器本地时区，选择源时区与时间点转换到目标时区，并同屏显示世界主要城市当前时间，便于跨时区协作">
+<meta name="keywords" content="时区转换,世界时钟,时差计算,UTC,timezone converter,时区对照表">
+<link rel="icon" href="../../favicon.ico" type="image/x-icon">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* 页面内自定义样式 */
+.local-time-display {
+  text-align: center;
+  padding: 20px 0 8px;
+}
+.local-time-display .time-big {
+  font-size: 42px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.local-time-display .date-info {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.tz-select-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tz-select-grid .input-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 0;
+}
+.swap-btn-wrap {
+  display: flex;
+  align-items: flex-end;
+  padding-bottom: 4px;
+}
+.swap-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--card-bg);
+  color: var(--primary);
+  cursor: pointer;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.25s;
+  flex-shrink: 0;
+}
+.swap-btn:hover {
+  border-color: var(--primary);
+  background: var(--bg-hover);
+  transform: rotate(180deg);
+}
+.datetime-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+.datetime-inputs label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+.format-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+.format-toggle button {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+.format-toggle button.active {
+  background: var(--gradient-primary);
+  color: #fff;
+  border-color: transparent;
+}
+/* 世界时钟网格 */
+.world-clock-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+.world-clock-item {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  transition: all 0.2s;
+}
+.world-clock-item:hover {
+  border-color: var(--primary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+.world-clock-item .city {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--heading);
+  margin-bottom: 2px;
+}
+.world-clock-item .offset {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.world-clock-item .clock-time {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.world-clock-item .clock-date {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.world-clock-item .dst-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.12);
+  color:var(--warning);
+  margin-top: 4px;
+  font-weight: 500;
+}
+/* 时差结果 */
+.diff-result {
+  text-align: center;
+  padding: 16px;
+}
+.diff-result .diff-value {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.diff-result .diff-desc {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 6px;
+  line-height: 1.6;
+}
+.diff-result .diff-detail {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+/* 转换结果高亮 */
+.convert-result-highlight {
+  text-align: center;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(255,107,53,0.06) 0%, rgba(124,58,237,0.06) 100%);
+  border-radius: 12px;
+  margin-top: 12px;
+}
+.convert-result-highlight .result-time {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 1px;
+}
+.convert-result-highlight .result-date {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+.convert-result-highlight .result-city {
+  font-size: 15px;
+  color: var(--heading);
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.convert-result-highlight .dst-note {
+  font-size: 12px;
+  color:var(--warning);
+  margin-top: 6px;
+}
+@media (max-width: 768px) {
+  .local-time-display .time-big {
+    font-size: 32px;
+  }
+  .tz-select-grid {
+    grid-template-columns: 1fr;
+  }
+  .datetime-inputs {
+    grid-template-columns: 1fr;
+  }
+  .world-clock-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .convert-result-highlight .result-time {
+    font-size: 28px;
+  }
+  .diff-result .diff-value {
+    font-size: 28px;
+  }
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="时区转换器 - 免费在线教育学习工具">
+    <meta name="twitter:description" content="时区转换器是一款免费的在线教育学习工具，基于浏览器本地时区，选择源时区与时间点转换到目标时区，并同屏显示世界主要城市当前时间，便于跨时区协作">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"时区转换器","url":"https://chenguangwu.github.io/tools/edu/timezone-converter.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"时区转换器是一款免费的在线教育学习工具，基于浏览器本地时区，选择源时区与时间点转换到目标时区，并同屏显示世界主要城市当前时间，便于跨时区协作","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"教育学习","item":"https://chenguangwu.github.io/tools/edu/index.html"},{"@type":"ListItem","position":3,"name":"时区转换器","item":"https://chenguangwu.github.io/tools/edu/timezone-converter.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Time Zone Converter">
+<meta name="desc-en" content="Show the current local time in a chosen zone and convert across time zones">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/edu/timezone-converter.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/edu/timezone-converter.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/edu/timezone-converter.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/edu/timezone-converter.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "实时？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "基于设备时间推算各城时刻。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "夏令时？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "标注实行夏令时城市偏移。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "用途？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "跨国会议与亲友通话排期。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">时区转换器</h1>
+
+
+<!-- 导航栏 -->
+<div class="nav">
+  <a href="../../index.html">&larr; ToolBox</a>
+  <span>/ 时区转换器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">&#127769;</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">📖 教育学习</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">时区转换器</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/timezone-converter-guide.html">📖 查看「时区转换器 使用指南」</a>
+</div>
+
+
+  <!-- 当前时间卡片 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="⏲️ 当前本地时间">⏲️ Current Local Time &amp; Time Zone Converter</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="基于您的浏览器本地时区，实时更新">Show the current local time in a chosen zone and convert across time zones.</p>
+    <div class="local-time-display">
+      <div class="time-big" id="localTime">--:--:--</div>
+      <div class="date-info" id="localDate">----年--月--日 星期-</div>
+    </div>
+    <div class="format-toggle" style="justify-content:center;margin-top:12px;">
+      <span>时间格式：</span>
+      <button id="fmt24" class="active" onclick="setFormat(24)">24小时制</button>
+      <button id="fmt12" onclick="setFormat(12)">12小时制</button>
+    </div>
+  </div>
+
+  <!-- 选项卡导航 -->
+  <div class="tabs">
+    <button type="button" class="tab-btn active" onclick="switchTab('convert')">&#128260; 时区转换</button>
+    <button type="button" class="tab-btn" onclick="switchTab('worldclock')">&#127758; 世界时钟</button>
+    <button type="button" class="tab-btn" onclick="switchTab('diff')">&#128279; 时差计算</button>
+  </div>
+
+  <!-- 时区转换 -->
+  <div class="tab-content active" id="tab-convert">
+    <div class="card">
+      <h2>&#128260; 时区转换</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">选择源时区和时间，转换到目标时区</p>
+
+      <div class="tz-select-grid">
+        <div class="input-row">
+          <label for="srcTz">源时区（城市）</label>
+          <select id="srcTz" onchange="onTzChange()"></select>
+        </div>
+        <div class="swap-btn-wrap">
+          <button type="button" class="swap-btn" onclick="swapTimezones()" title="交换源和目标时区" aria-label="交换源和目标时区">&#8644;</button>
+        </div>
+        <div class="input-row">
+          <label for="dstTz">目标时区（城市）</label>
+          <select id="dstTz" onchange="onTzChange()"></select>
+        </div>
+      </div>
+
+      <div style="margin-top:16px;">
+        <label>输入时间（源时区）</label>
+        <div class="datetime-inputs">
+          <div>
+            <label style="font-size:12px;color:var(--text-muted);margin-bottom:2px;" for="inpHour">时</label>
+            <input type="number" id="inpHour" min="0" max="23" value="12" oninput="editTime()" placeholder="如 12（0–23）">
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--text-muted);margin-bottom:2px;" for="inpMin">分</label>
+            <input type="number" id="inpMin" min="0" max="59" value="0" oninput="editTime()" placeholder="如 0（0–59）">
+          </div>
+          <div>
+            <label style="font-size:12px;color:var(--text-muted);margin-bottom:2px;" for="inpSec">秒</label>
+            <input type="number" id="inpSec" min="0" max="59" value="0" oninput="editTime()" placeholder="如 0（0–59）">
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label for="inpDate">日期（可选，默认今天）</label>
+        <input type="date" id="inpDate" oninput="editTime()">
+      </div>
+
+      <div style="margin-top:16px;">
+        <div class="checkbox-row">
+          <label><input type="checkbox" id="chkNow" checked onchange="useNowTime()"> 使用当前时间</label>
+        </div>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">UTC 偏移按所选日期实时取自 IANA 时区数据库，夏令时自动生效，无需手动勾选。</p>
+      </div>
+
+      <div class="toolbar" style="margin-top:12px;">
+        <button type="button" class="btn primary" onclick="doConvert()">&#128260; 转换</button>
+        <button type="button" class="btn" onclick="copyResult()">&#128203; 复制结果</button>
+        <button type="button" class="btn" onclick="setNowTime()">&#9200; 当前时间</button>
+      </div>
+
+      <div class="result-box" id="convertResult" style="display:none;"></div> <div id="timezone_converterTable"></div> <div id="timezone_converterDiff"></div> <div id="timezone_converterChart"></div> <div id="timezone_converterHist"></div>
+    </div>
+  </div>
+
+  <!-- 世界时钟 -->
+  <div class="tab-content" id="tab-worldclock">
+    <div class="card">
+      <h2>&#127758; 世界时钟</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">同时查看世界主要城市当前时间</p>
+      <div class="card formula-box">
+  <div class="formula-title">📐 计算方式</div> <div class="formula-eq">时区换算<br>时差(分钟) = 目标时区 UTC 偏移 − 源时区 UTC 偏移<br>目标时间 = 源时间 + 时差（跨日自动进位）<br>UTC 偏移由浏览器 Intl.DateTimeFormat 按所选日期查 IANA 时区数据库实时得到，自动包含夏令时<br>时差为正 → B 比 A 快；为负 → 慢；为 0 → 同时区</div>
+  <p>目标地当地时刻 = 本地时刻 + (目标地 UTC 偏移 − 本地 UTC 偏移)；UTC 偏移含半小时制与夏令时调整，跨日时自动进位。</p>
+</div>
+<div class="card formula-box">
+  <div class="formula-title">🌐 取值口径</div>
+  <p>每个城市绑定一个 IANA 时区标识（如 America/New_York、Asia/Kolkata），偏移支持半小时与 45 分钟制地区；夏令时期间的具体偏移由数据库按日期给出，而非按月份粗判。</p>
+</div>
+<div class="tip-box tip-info" style="margin-bottom:16px;">
+        &#9888;&#65039; 夏令时说明：本工具不再使用静态月份表，而是按所选日期与 IANA 时区数据库实时取偏移；3 月/10 月/11 月等夏令时切换日附近的换算同样准确。
+      </div>
+      <div class="world-clock-grid" id="worldClockGrid"></div>
+    </div>
+  </div>
+
+  <!-- 时差计算 -->
+  <div class="tab-content" id="tab-diff">
+    <div class="card">
+      <h2>&#128279; 时差计算</h2>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">选择两个时区，计算它们之间的时差</p>
+
+      <div class="input-row">
+        <div class="input-row">
+          <label for="diffTzA">时区 A</label>
+          <select id="diffTzA" onchange="calcDiff()"></select>
+        </div>
+        <div class="input-row">
+          <label for="diffTzB">时区 B</label>
+          <select id="diffTzB" onchange="calcDiff()"></select>
+        </div>
+      </div>
+
+      <p style="font-size:12px;color:var(--text-muted);">时差按当前日期的实际 UTC 偏移计算，夏令时由 IANA 时区数据库自动处理。</p>
+
+      <div class="toolbar">
+        <div id="timezone_converterPresets"></div><button type="button" class="btn primary" onclick="calcDiff()">&#128279; 计算时差</button><button class="btn" type="button" onclick="__timezone_converterExport()">导出明细 CSV</button>
+        <button type="button" class="btn" onclick="swapDiff()">&#8644; 交换</button>
+      </div>
+
+      <div class="result-box" id="diffResult" style="display:none;"></div>
+    </div>
+
+    <!-- UTC 偏移对照表 -->
+    <div class="card">
+      <h3>&#128203; 世界主要时区 UTC 偏移对照表</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">标准时间偏移与夏令时偏移一览</p>
+      <div id="offsetTable"></div>
+    </div>
+  </div>
+
+  <!-- SEO 工具介绍 -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="pinyin-typing-practice.html" class="related-tool-card">
+      <span class="rt-icon">⌨️</span>
+      <span class="rt-info"><span class="rt-name">拼音打字练习</span><span class="rt-desc">提供中文打字练习与速度、正确率统计并支持多种文本</span></span>
+    </a>
+    <a href="english-vocabulary.html" class="related-tool-card">
+      <span class="rt-icon">📖</span>
+      <span class="rt-info"><span class="rt-name">英语单词测试</span><span class="rt-desc">内置四六级/考研/托福词库随机抽题测试并支持生词本，纯前端判分、数据不上传，辅助背单词</span></span>
+    </a>
+    <a href="study-planner.html" class="related-tool-card">
+      <span class="rt-icon">📖</span>
+      <span class="rt-info"><span class="rt-name">学习计划制定</span><span class="rt-desc">支持科目管理、每日每周计划与进度追踪，辅助学习时间安排与自律管理</span></span>
+    </a>
+    <a href="../it/summary-generator.html" class="related-tool-card">
+      <span class="rt-icon">#️⃣</span>
+      <span class="rt-info"><span class="rt-name">摘要生成器</span><span class="rt-desc">粘贴长文章后，工具依据句子权重算法评估每句重要程度，自动抽取关键句并按原文顺序生成摘要，同时展示每个…</span></span>
+    </a>
+    <a href="../library/archive-label.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">档案盒标签生成</span><span class="rt-desc">按《档号编制规则》生成档案盒脊背标签，支持档号、题名、年度等字段竖排排版，可直接打印在 A4 纸上裁…</span></span>
+    </a>
+    <a href="../kids/memory-palace.html" class="related-tool-card">
+      <span class="rt-icon">🔤</span>
+      <span class="rt-info"><span class="rt-name">记忆宫殿编码</span><span class="rt-desc">为数字生成虚拟格子位置编码，结合图像记忆法，帮助快速记忆长串数字或词表，提升记力</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="intro-icon-wrap"><span class="intro-icon">&#128336;</span> 工具介绍与常见问题</span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>时区转换器是一款纯前端在线工具，可帮助用户在世界主要城市时区之间快速转换时间，查看世界时钟，计算不同时区之间的时差。所有计算均在浏览器本地完成，无需后端服务。</p>
+       <ul class="intro-features">
+        <li>支持 15 个世界主要城市时区</li>
+        <li>按 IANA 时区数据库实时取偏移，自动含夏令时</li>
+        <li>24/12 小时制自由切换</li>
+        <li>世界时钟实时刷新</li>
+        <li>时差可视化展示</li>
+        <li>夏令时切换日附近换算仍准确</li>
+        
+      </ul>
+       <ul class="intro-scenes">
+        <li>跨国会议时间安排</li>
+        <li>国际航班时间换算</li>
+        <li>远程协作排期参考</li>
+        <li>海外亲友通话时间</li>
+      </ul>
+      </div>
+  </div>
+
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：展示世界主要城市当前本地时间与相互时差，辅助跨国沟通与时间安排。</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li><a class="term-link" href="/tools/life/world-clock.html">世界时钟</a>：多城当前时间。</li>
+<li>时差：两两比较。</li>
+<li>夏令时：标注偏移。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例</div><div class="dd-ex-body">示例：北京当前 20:00，纽约同日 08:00（夏令时差 12h）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>实时？</dt><dd>基于设备时间推算各城时刻。</dd>
+<dt>夏令时？</dt><dd>标注实行夏令时城市偏移。</dd>
+<dt>用途？</dt><dd>跨国会议与亲友通话排期。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="偏移规则">Offset rules</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="各时区偏移以 IANA 数据库为准，含历史变更与夏令时">offsets follow the IANA database including historical changes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="IANA Time Zone Database">IANA Time Zone Database</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="标准表示">Standard representation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="带偏移的时刻按标准格式书写，与本地时间区分明确">offset timestamps use the standard format distinct from local time</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 8601-1:2019, date and time">ISO 8601-1:2019, date and time</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="跨日提示">Day shift</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="换算可能跨日，日期与时刻需一并调整而非只改小时">conversion can cross dates so day and time change together</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 8601-1:2019, date and time">ISO 8601-1:2019, date and time</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ====== 世界主要城市时区数据 ======
+  // tz: IANA 时区标识；UTC 偏移（含夏令时）全部由浏览器 Intl.DateTimeFormat
+  //     按「所选日期 + IANA 时区数据库」实时计算，不再使用静态月份表粗判。
+  var TIMEZONES = [
+    { city: '北京', country: '中国', tz: 'Asia/Shanghai', emoji: '&#127464;&#127475;' },
+    { city: '东京', country: '日本', tz: 'Asia/Tokyo', emoji: '&#127471;&#127477;' },
+    { city: '首尔', country: '韩国', tz: 'Asia/Seoul', emoji: '&#127472;&#127479;' },
+    { city: '新加坡', country: '新加坡', tz: 'Asia/Singapore', emoji: '&#127480;&#127468;' },
+    { city: '孟买', country: '印度', tz: 'Asia/Kolkata', emoji: '&#127470;&#127475;' },
+    { city: '迪拜', country: '阿联酋', tz: 'Asia/Dubai', emoji: '&#127462;&#127466;' },
+    { city: '莫斯科', country: '俄罗斯', tz: 'Europe/Moscow', emoji: '&#127477;&#127473;' },
+    { city: '伦敦', country: '英国', tz: 'Europe/London', emoji: '&#127468;&#127463;' },
+    { city: '巴黎', country: '法国', tz: 'Europe/Paris', emoji: '&#127467;&#127479;' },
+    { city: '柏林', country: '德国', tz: 'Europe/Berlin', emoji: '&#127465;&#127466;' },
+    { city: '圣保罗', country: '巴西', tz: 'America/Sao_Paulo', emoji: '&#127463;&#127479;' },
+    { city: '纽约', country: '美国', tz: 'America/New_York', emoji: '&#127482;&#127480;' },
+    { city: '芝加哥', country: '美国', tz: 'America/Chicago', emoji: '&#127482;&#127480;' },
+    { city: '洛杉矶', country: '美国', tz: 'America/Los_Angeles', emoji: '&#127482;&#127480;' },
+    { city: '悉尼', country: '澳大利亚', tz: 'Australia/Sydney', emoji: '&#127462;&#127482;' }
+  ];
+
+  var timeFormat = 24; // 24 or 12
+  var clockTimer = null;
+
+  // ====== 工具函数 ======
+  function offsetToStr(minutes) {
+    var sign = minutes >= 0 ? '+' : '-';
+    var absMin = Math.abs(minutes);
+    var h = Math.floor(absMin / 60);
+    var m = absMin % 60;
+    return 'UTC' + sign + h + (m > 0 ? ':' + String(m).padStart(2, '0') : '');
+  }
+
+  // 按 IANA 时区数据库取某一时刻的 UTC 偏移（分钟），自动包含夏令时
+  function zoneOffsetMinutes(iana, dateMs) {
+    if (!isFinite(dateMs)) return NaN;
+    var baseMs = Math.floor(dateMs / 1000) * 1000;
+    var dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: iana,
+      hour12: false,
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit'
+    });
+    var map = {};
+    dtf.formatToParts(new Date(baseMs)).forEach(function (p) { map[p.type] = p.value; });
+    var h = parseInt(map.hour, 10);
+    if (h === 24) h = 0; // 部分引擎午夜返回 24
+    var wallUTC = Date.UTC(
+      parseInt(map.year, 10), parseInt(map.month, 10) - 1, parseInt(map.day, 10),
+      h, parseInt(map.minute, 10), parseInt(map.second, 10)
+    );
+    return Math.round((wallUTC - baseMs) / 60000);
+  }
+
+  // 标准偏移：取 1 月与 7 月偏移中较小者（夏令时总是把时钟拨快）
+  function stdOffsetMinutes(iana, year) {
+    return Math.min(
+      zoneOffsetMinutes(iana, Date.UTC(year, 0, 1)),
+      zoneOffsetMinutes(iana, Date.UTC(year, 6, 1))
+    );
+  }
+
+  // 枚举转换附近出现的偏移，再反验墙上时间；跳时无解，回拨可有两个解。
+  function wallToInstant(iana, year, month, day, hours, minutes, seconds) {
+    var wall = Date.UTC(year, month - 1, day, hours, minutes, seconds);
+    var offsets = [], matches = [];
+    for (var delta = -48; delta <= 48; delta += 6) {
+      var off = zoneOffsetMinutes(iana, wall + delta * 3600000);
+      if (offsets.indexOf(off) < 0) offsets.push(off);
+    }
+    offsets.forEach(function (off) {
+      var candidate = wall - off * 60000;
+      if (zoneOffsetMinutes(iana, candidate) === off) matches.push(candidate);
+    });
+    return matches.length === 1 ? matches[0] : (matches.length ? 'ambiguous' : 'nonexistent');
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function formatTime(hours, minutes, seconds, use12) {
+    if (use12) {
+      var ampm = hours >= 12 ? 'PM' : 'AM';
+      var h12 = hours % 12;
+      if (h12 === 0) h12 = 12;
+      return pad(h12) + ':' + pad(minutes) + ':' + pad(seconds) + ' ' + ampm;
+    }
+    return pad(hours) + ':' + pad(minutes) + ':' + pad(seconds);
+  }
+
+  function formatDate(year, month, day, weekdayIndex) {
+    var weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+    return year + '年' + pad(month) + '月' + pad(day) + '日 星期' + weekdays[weekdayIndex];
+  }
+
+  function convertWallTime(srcIana, dstIana, year, month, day, hours, minutes, seconds) {
+    // 源时区墙上时间 → 真实 UTC 时刻 → 目标时区墙上时间；
+    // 两端偏移均由 IANA 时区数据库按真实时刻即时取得，夏令时自然生效。
+    var realUTC = wallToInstant(srcIana, year, month, day, hours, minutes, seconds);
+    if (typeof realUTC !== 'number') return {error: realUTC};
+    var srcOffset = zoneOffsetMinutes(srcIana, realUTC);
+    var dstOffset = zoneOffsetMinutes(dstIana, realUTC);
+    var d = new Date(realUTC + dstOffset * 60000);
+    return {
+      year: d.getUTCFullYear(),
+      month: d.getUTCMonth() + 1,
+      day: d.getUTCDate(),
+      weekday: d.getUTCDay(),
+      hours: d.getUTCHours(),
+      minutes: d.getUTCMinutes(),
+      seconds: d.getUTCSeconds(),
+      srcOffset: srcOffset,
+      dstOffset: dstOffset,
+      dayDiff: Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(year, month - 1, day)) / 86400000)
+    };
+  }
+
+  // ====== 初始化 ======
+  function init() {
+    populateSelects();
+    setDefaultDate();
+    setNowTime();
+    renderWorldClock();
+    renderOffsetTable();
+    startClock();
+    doConvert();
+    calcDiff();
+  }
+
+  function populateSelects() {
+    var selects = ['srcTz', 'dstTz', 'diffTzA', 'diffTzB'];
+    selects.forEach(function(id) {
+      var sel = document.getElementById(id);
+      if (!sel) return;
+      const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h0;
+      TIMEZONES.forEach(function(tz, i) {
+        var opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = tz.city + '（' + tz.country + '）' + offsetToStr(zoneOffsetMinutes(tz.tz, Date.now()));
+        sel.appendChild(opt);
+      });
+    });
+    // 默认：北京 -> 纽约
+    document.getElementById('srcTz').value = 0; // 北京
+    document.getElementById('dstTz').value = 11; // 纽约
+    document.getElementById('diffTzA').value = 0;
+    document.getElementById('diffTzB').value = 11;
+  }
+
+  function setDefaultDate() {
+    var now = new Date();
+    var yyyy = now.getFullYear();
+    var mm = pad(now.getMonth() + 1);
+    var dd = pad(now.getDate());
+    document.getElementById('inpDate').value = yyyy + '-' + mm + '-' + dd;
+  }
+
+  // ====== 时钟 ======
+  function startClock() {
+    function tick() {
+      var now = new Date();
+      var h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+      document.getElementById('localTime').textContent = formatTime(h, m, s, timeFormat === 12);
+      document.getElementById('localDate').textContent = formatDate(
+        now.getFullYear(), now.getMonth() + 1, now.getDate(), now.getDay()
+      );
+      updateWorldClock(now);
+    }
+    tick();
+    clockTimer = setInterval(tick, 1000);
+  }
+
+  function updateWorldClock(now) {
+    // now 是本地当前时间，转为 UTC 毫秒
+    var utcNow = now.getTime();
+    var items = document.querySelectorAll('.world-clock-item');
+    items.forEach(function(item) {
+      var idx = parseInt(item.dataset.tzIndex);
+      var tz = TIMEZONES[idx];
+      if (!tz) return;
+      var offset = zoneOffsetMinutes(tz.tz, utcNow);
+      // 目标城市墙上时间 = UTC + offset
+      var tzTime = new Date(utcNow + offset * 60000);
+      // 使用 UTC 访问器，避免浏览器本地时区干扰
+      var h = tzTime.getUTCHours(), m = tzTime.getUTCMinutes();
+      item.querySelector('.clock-time').textContent = formatTime(h, m, 0, timeFormat === 12);
+      item.querySelector('.clock-date').textContent = pad(tzTime.getUTCMonth() + 1) + '/' + pad(tzTime.getUTCDate());
+    });
+  }
+
+  function renderWorldClock() {
+    var grid = document.getElementById('worldClockGrid');
+    var html = '';
+    var nowMs = Date.now();
+    var nowYear = new Date(nowMs).getUTCFullYear();
+    TIMEZONES.forEach(function(tz, i) {
+      var offset = zoneOffsetMinutes(tz.tz, nowMs);
+      var dstNote = offset > stdOffsetMinutes(tz.tz, nowYear)
+        ? '<div class="dst-badge">&#9728;&#65039; 夏令时生效</div>' : '';
+      html += '<div class="world-clock-item" data-tz-index="' + i + '">'
+        + '<div class="city">' + tz.emoji + ' ' + tz.city + '</div>'
+        + '<div class="offset">' + offsetToStr(offset) + '</div>'
+        + '<div class="clock-time">--:--</div>'
+        + '<div class="clock-date">--/--</div>'
+        + dstNote
+        + '</div>';
+    });
+    const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h1;
+  }
+
+  // ====== 时区转换 ======
+  window.doConvert = function doConvert() {
+    var srcIdx = parseInt(document.getElementById('srcTz').value);
+    var dstIdx = parseInt(document.getElementById('dstTz').value);
+    var srcTz = TIMEZONES[srcIdx];
+    var dstTz = TIMEZONES[dstIdx];
+
+    var english = String(document.documentElement.lang||'').toLowerCase().indexOf('en') === 0;
+    function fieldError(id, label, min, max) {
+      var raw = String(document.getElementById(id).value == null ? '' : document.getElementById(id).value).trim();
+      if (raw === '') return (english ? label + ' is required' : label + '不能为空');
+      if (!/^\d+$/.test(raw)) return (english ? label + ' must be a whole number' : label + '须为整数');
+      var n = Number(raw);
+      if (n < min || n > max) return (english ? label + ' must be ' + min + '-' + max : label + '须在 ' + min + '–' + max + ' 之间');
+      return null;
+    }
+    var err = fieldError('inpHour','小时',0,23) || fieldError('inpMin','分钟',0,59) || fieldError('inpSec','秒',0,59);
+    var dateVal = document.getElementById('inpDate').value;
+    var now = new Date();
+    var year = now.getFullYear(), month = now.getMonth() + 1, day = now.getDate();
+    if (dateVal) {
+      var parts = dateVal.split('-');
+      year = parseInt(parts[0]); month = parseInt(parts[1]); day = parseInt(parts[2]);
+      var maxDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+      if (!(year >= 1900 && year <= 2200 && month >= 1 && month <= 12 && day >= 1 && day <= maxDay)) {
+        err = err || (english ? 'Date is invalid' : '日期无效');
+      }
+    }
+    if (err) {
+      var errorEl = document.getElementById('convertResult');
+      errorEl.style.display = 'block';
+      errorEl.innerHTML = '<p style="color:var(--danger,#c62828);margin:0;">⚠ ' + err + (english ? '' : '，请修正后再换算。') + '</p>';
+      return;
+    }
+    var h = parseInt(document.getElementById('inpHour').value, 10);
+    var m = parseInt(document.getElementById('inpMin').value, 10);
+    var s = parseInt(document.getElementById('inpSec').value, 10);
+
+    var result = convertWallTime(srcTz.tz, dstTz.tz, year, month, day, h, m, s);
+    if (result.error) {
+      var errorEl = document.getElementById('convertResult');
+      var english = String(document.documentElement.lang||'').toLowerCase().indexOf('en') === 0;
+      errorEl.style.display = 'block';
+      errorEl.textContent = result.error === 'ambiguous'
+        ? (english ? 'This local time occurs twice due to a clock change; choose another time.' : '该本地时间因时钟回拨出现两次，请选择其他时间。')
+        : (english ? 'This local time does not exist due to a clock change; choose another time.' : '该本地时间因时钟跳变不存在，请选择其他时间。');
+      return;
+    }
+    var srcOffset = result.srcOffset;
+    var dstOffset = result.dstOffset;
+    var diffMinutes = dstOffset - srcOffset;
+
+    var dayDiffText = '';
+    if (result.dayDiff > 0) dayDiffText = ' +' + result.dayDiff + ' 天';
+    else if (result.dayDiff < 0) dayDiffText = ' ' + result.dayDiff + ' 天';
+
+    var dstNote = '';
+    if (dstOffset > stdOffsetMinutes(dstTz.tz, result.year)) {
+      dstNote = '<div class="dst-note">&#9728;&#65039; 目标时区夏令时生效：' + offsetToStr(dstOffset) + '</div>';
+    }
+    if (srcOffset > stdOffsetMinutes(srcTz.tz, result.year)) {
+      dstNote += '<div class="dst-note" style="margin-top:2px;">&#9728;&#65039; 源时区夏令时生效：' + offsetToStr(srcOffset) + '</div>';
+    }
+
+    var el = document.getElementById('convertResult');
+    el.style.display = 'block';
+    const __h2='<div class="convert-result-highlight">'
+      + '<div class="result-city">' + dstTz.city + '（' + dstTz.country + '）' + offsetToStr(dstOffset) + '</div>'
+      + '<div class="result-time">' + formatTime(result.hours, result.minutes, result.seconds, timeFormat === 12) + '</div>'
+      + '<div class="result-date">' + formatDate(result.year, result.month, result.day, result.weekday) + dayDiffText + '</div>'
+      + dstNote
+      + '</div>'
+      + '<p style="margin-top:12px;font-size:13px;color:var(--text-muted);">'
+      + srcTz.city + ' ' + pad(h) + ':' + pad(m) + ':' + pad(s)
+      + ' (' + offsetToStr(srcOffset) + ') &rarr; '
+      + dstTz.city + ' ' + formatTime(result.hours, result.minutes, result.seconds, timeFormat === 12)
+      + ' (' + offsetToStr(dstOffset) + ')'
+      + '</p>'
+      + '<p style="font-size:13px;color:var(--text-secondary);">时差：' + formatDiffMinutes(diffMinutes) + '</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h2;
+  };
+
+  window.copyResult = function copyResult() {
+    var el = document.getElementById('convertResult');
+    if (!el || el.style.display === 'none') {
+      ToolBox.showToast(i18nText('toast.msg623'), 'warning');
+      return;
+    }
+    var text = el.innerText;
+    ToolBox.copyText(text, i18nText('msg618'));
+  };
+
+  window.setNowTime = function setNowTime() {
+    var now = new Date();
+    var src = TIMEZONES[parseInt(document.getElementById('srcTz').value)] || TIMEZONES[0];
+    var parts;
+    try{
+      parts = new Intl.DateTimeFormat('en-US', { timeZone: src.tz, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).formatToParts(now)
+        .reduce(function(acc,p){ acc[p.type]=p.value; return acc; }, {});
+    }catch(e){ parts=null; }
+    if(parts && parts.year){
+      document.getElementById('inpDate').value = parts.year+'-'+String(parts.month).padStart(2,'0')+'-'+String(parts.day).padStart(2,'0');
+      document.getElementById('inpHour').value = String(parts.hour==='24'?'00':parts.hour);
+      document.getElementById('inpMin').value = parts.minute;
+      document.getElementById('inpSec').value = parts.second;
+    }else{
+      document.getElementById('inpHour').value = now.getHours();
+      document.getElementById('inpMin').value = now.getMinutes();
+      document.getElementById('inpSec').value = now.getSeconds();
+      setDefaultDate();
+    }
+    doConvert();
+  };
+
+  window.useNowTime = function useNowTime() {
+    var checked = document.getElementById('chkNow').checked;
+    if (checked) setNowTime();
+  };
+
+  window.editTime = function editTime() {
+    var c = document.getElementById('chkNow');
+    if (c && c.checked) c.checked = false;
+    doConvert();
+  };
+
+  window.onTzChange = function onTzChange() {
+    doConvert();
+  };
+
+  window.swapTimezones = function swapTimezones() {
+    var srcSel = document.getElementById('srcTz');
+    var dstSel = document.getElementById('dstTz');
+    var tmp = srcSel.value;
+    srcSel.value = dstSel.value;
+    dstSel.value = tmp;
+    doConvert();
+  };
+
+  // ====== 时差计算 ======
+  function formatDiffMinutes(mins) {
+    var abs = Math.abs(mins);
+    var h = Math.floor(abs / 60);
+    var m = abs % 60;
+    var sign = mins >= 0 ? '' : '-';
+    var str = '';
+    if (h > 0) str += h + ' 小时';
+    if (m > 0) str += m + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" min":" 分钟");
+    if (!str) str = '0 分钟';
+    return sign + str;
+  }
+
+  window.calcDiff = function calcDiff() {
+    var idxA = parseInt(document.getElementById('diffTzA').value);
+    var idxB = parseInt(document.getElementById('diffTzB').value);
+    var tzA = TIMEZONES[idxA];
+    var tzB = TIMEZONES[idxB];
+
+    var nowMs = Date.now();
+    var nowYear = new Date(nowMs).getUTCFullYear();
+    var offsetA = zoneOffsetMinutes(tzA.tz, nowMs);
+    var offsetB = zoneOffsetMinutes(tzB.tz, nowMs);
+    var diff = offsetB - offsetA;
+
+    var direction = '';
+    if (diff > 0) direction = tzB.city + ' 比 ' + tzA.city + ' 快';
+    else if (diff < 0) direction = tzB.city + ' 比 ' + tzA.city + ' 慢';
+    else direction = tzA.city + ' 与 ' + tzB.city + ' 时区相同';
+
+    var absDiff = Math.abs(diff);
+    var diffH = Math.floor(absDiff / 60);
+    var diffM = absDiff % 60;
+
+    // 计算当 tzA 为 12:00 时 tzB 的时间
+    var sampleTotal = 12 * 60 + diff; // 分钟
+    var sampleH = Math.floor(((sampleTotal % 1440) + 1440) % 1440 / 60);
+    var sampleM = ((sampleTotal % 1440) + 1440) % 1440 % 60;
+    var sampleTimeStr = pad(sampleH) + ':' + pad(sampleM);
+
+    var dstNote = '';
+    if (offsetA > stdOffsetMinutes(tzA.tz, nowYear) || offsetB > stdOffsetMinutes(tzB.tz, nowYear)) {
+      dstNote = '<div class="dst-note" style="margin-top:8px;font-size:12px;color:var(--warning);">&#9728;&#65039; 已按当前日期自动应用夏令时</div>';
+    }
+
+    var el = document.getElementById('diffResult');
+    el.style.display = 'block';
+    const __h3='<div class="diff-result">'
+      + '<div class="diff-value">' + (diff >= 0 ? '+' : '-') + diffH + 'h' + (diffM > 0 ? diffM + 'm' : '') + '</div>'
+      + '<div class="diff-desc">' + direction + '</div>'
+      + '<div class="diff-detail">'
+      + tzA.city + '（' + offsetToStr(offsetA) + '） &harr; ' + tzB.city + '（' + offsetToStr(offsetB) + '）'
+      + '</div>'
+      + dstNote
+      + '</div>'
+      + '<div class="tip-box tip-info" style="margin-top:12px;">'
+      + '<strong>举例：</strong>当 ' + tzA.city + ' 为 12:00 时，' + tzB.city + ' 为 ' + sampleTimeStr
+      + '。即 ' + tzB.city + ' 比 ' + tzA.city + (diff > 0 ? '快 ' : (diff < 0 ? '慢 ' : '同时区')) + formatDiffMinutes(Math.abs(diff)) + '。'
+      + '</div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){el.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}el.innerHTML=__h3;
+  };
+
+  window.swapDiff = function swapDiff() {
+    var selA = document.getElementById('diffTzA');
+    var selB = document.getElementById('diffTzB');
+    var tmp = selA.value;
+    selA.value = selB.value;
+    selB.value = tmp;
+    calcDiff();
+  };
+
+  // ====== 偏移对照表 ======
+  function renderOffsetTable() {
+    var headers = ['城市', '国家', 'IANA 时区', '当前偏移', '标准偏移', '当前夏令时'];
+    var nowMs = Date.now();
+    var nowYear = new Date(nowMs).getUTCFullYear();
+    var rows = TIMEZONES.map(function(tz) {
+      var off = zoneOffsetMinutes(tz.tz, nowMs);
+      var std = stdOffsetMinutes(tz.tz, nowYear);
+      return [
+        tz.city,
+        tz.country,
+        tz.tz,
+        offsetToStr(off),
+        offsetToStr(std),
+        off > std ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是") : '否'
+      ];
+    });
+    const __h4=ToolBox.createTable(headers, rows);if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('offsetTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('offsetTable').innerHTML=__h4;
+  }
+
+  // ====== Tab 切换 ======
+  window.switchTab = function switchTab(tabName) {
+    var tabs = document.querySelectorAll('.tab-btn');
+    var contents = document.querySelectorAll('.tab-content');
+    var map = { convert: 0, worldclock: 1, diff: 2 };
+    var idx = map[tabName];
+    tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+    contents.forEach(function(c, i) { c.classList.toggle('active', i === idx); });
+  };
+
+  // ====== 时间格式切换 ======
+  window.setFormat = function setFormat(fmt) {
+    timeFormat = fmt;
+    document.getElementById('fmt24').classList.toggle('active', fmt === 24);
+    document.getElementById('fmt12').classList.toggle('active', fmt === 12);
+    doConvert();
+    // 更新世界时钟
+    var now = new Date();
+    updateWorldClock(now);
+  };
+
+  // ====== 启动 ======
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __timezone_converter_last=0,__timezone_converter_skip=false;
+function __timezone_converterSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __timezone_converterResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __timezone_converterScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __timezone_converterTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __timezone_converterRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__timezone_converterTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#timezone_converterTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#timezone_converterDiff');
+        TBKit.history.mount('#timezone_converterHist',function(rec){
+            __timezone_converter_skip=true;
+            try{
+                // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
+                // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
+                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
+                for(var __ci=0;__ci<__cbs.length;__ci++){
+                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                }
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                doConvert();
+            }catch(e2){}
+            __timezone_converter_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__timezone_converterTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#timezone_converterChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __timezone_converterExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__timezone_converter_skip) return;
+    var snap=__timezone_converterSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__timezone_converterResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__timezone_converter_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __timezone_converter_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__timezone_converterScore(res);
+    TBKit.history.record(rec);
+    __timezone_converterRender(keys,rk,en);
+}
+function __timezone_converterExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#timezone_converterTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__timezone_converterSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __timezone_converterRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#timezone_converterTable','timezone-converter.csv'); } catch(e){}
+}
+function __timezone_converterPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#timezone_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'inpHour':'12', 'inpMin':'0', 'inpSec':'0'}},
+  {"label":"上午 09:00","labelEn":"09:00 morning","values":{"inpHour":9,"inpMin":0,"inpSec":0}},
+  {"label":"下午 15:30","labelEn":"15:30 afternoon","values":{"inpHour":15,"inpMin":30,"inpSec":0}},
+  {"label":"晚上 21:45","labelEn":"21:45 evening","values":{"inpHour":21,"inpMin":45,"inpSec":0}}],function(){ doConvert(); });
+}
+var __timezone_converter_f0=(typeof calcDiff==='function')?calcDiff:null;
+if(__timezone_converter_f0){
+    calcDiff=function(){ var __r=__timezone_converter_f0.apply(null,arguments); try{ __timezone_converterExtras(); }catch(e){} return __r; };
+}
+function __timezone_converterBoot(){ try{ __timezone_converterPresets(); }catch(e){}
+  try{ setInterval(function(){ var c=document.getElementById('chkNow'); if(c&&c.checked) setNowTime(); },1000); }catch(e){}
+}
+if (document.readyState && document.readyState !== 'loading') __timezone_converterBoot();
+else document.addEventListener('DOMContentLoaded', __timezone_converterBoot);
+</script>
+
+</body>
+</html>

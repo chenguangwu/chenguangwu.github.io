@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SQLite 在线执行 - 免费在线开发工具</title>
+<meta name="toolbox" content="cat=dev,industry=it,icon=🗄️,bg=#e3f2fd">
+<meta name="description" content="工具基于 sql.js 在浏览器内存中运行完整 SQLite 引擎，支持编写并执行多条 SQL、查看结果表，无需安装与联网，适合学习 SQL 与原型验证">
+<meta name="keywords" content="SQLite在线执行,SQLite在线工具,SQLite运行,sql.js,在线SQLite,SQLite浏览器,SQL执行工具,SQLite练习,在线数据库,开发工具">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/sqlite-runner.html">
+<meta property="og:title" content="SQLite 在线执行 - 免费在线开发工具">
+<meta property="og:description" content="工具基于 sql.js 在浏览器内存中运行完整 SQLite 引擎，支持编写并执行多条 SQL、查看结果表，无需安装与联网，适合学习 SQL 与原型验证">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/sqlite-runner.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SQLite 在线执行 - 免费在线开发工具">
+<meta name="twitter:description" content="工具基于 sql.js 在浏览器内存中运行完整 SQLite 引擎，支持编写并执行多条 SQL、查看结果表，无需安装与联网，适合学习 SQL 与原型验证">
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<script src="../../vendor/sql.js/1.8.0/sql-wasm.js"></script>
+<style>
+/* 状态徽标 */
+.db-status{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;}
+.db-status.loading{background:rgba(245,158,11,0.12);color:var(--warning);}
+.db-status.ready{background:rgba(16,185,129,0.12);color:var(--success);}
+.db-status.error{background:rgba(239,68,68,0.12);color:var(--danger);}
+.db-status .dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block;}
+.db-status.loading .dot{animation:pulse 1.1s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+.header-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px;}
+.header-row h2{margin:0;}
+
+/* SQL 编辑器（高亮叠加层） */
+.sql-editor-wrap{position:relative;margin-bottom:8px;}
+.sql-highlight,#sqlInput{
+  font-family:'SF Mono','Courier New','Fira Code',monospace;
+  font-size:14px;
+  line-height:1.6;
+  padding:12px 14px;
+  border-radius:12px;
+  border:1.5px solid var(--border);
+  white-space:pre-wrap;
+  word-break:break-word;
+  tab-size:2;
+  -moz-tab-size:2;
+  margin:0;
+  box-sizing:border-box;
+  width:100%;
+  letter-spacing:normal;
+}
+.sql-highlight{
+  position:absolute;
+  top:0;left:0;
+  height:100%;
+  background:transparent;
+  color:var(--text);
+  overflow:auto;
+  scrollbar-width:none;
+  pointer-events:none;
+  z-index:0;
+  border-color:transparent;
+}
+.sql-highlight::-webkit-scrollbar{display:none;}
+#sqlInput{
+  position:relative;
+  z-index:1;
+  background:transparent;
+  color:transparent;
+  caret-color:var(--text);
+  resize:vertical;
+  min-height:200px;
+  -webkit-text-fill-color:transparent;
+}
+#sqlInput::selection{background:rgba(255,107,53,0.25);-webkit-text-fill-color:transparent;}
+.sql-keyword{color:#7C3AED;font-weight:600;}
+.sql-string{color:var(--success);}
+.sql-number{color:#FF6B35;}
+.sql-comment{color:var(--text-muted);font-style:italic;}
+[data-theme="dark"] .sql-keyword{color:#C4B5FD;}
+[data-theme="dark"] .sql-string{color:#34D399;}
+[data-theme="dark"] .sql-number{color:#FB923C;}
+
+.editor-hint{font-size:12px;color:var(--text-muted);display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;}
+.editor-hint kbd{font-size:11px;}
+
+/* 表列表 */
+.table-chips{display:flex;flex-wrap:wrap;gap:8px;}
+.table-chip{padding:6px 14px;border-radius:20px;background:var(--result-bg);border:1px solid var(--border);font-size:13px;color:var(--text);cursor:pointer;transition:all 0.2s;font-family:'SF Mono','Courier New',monospace;display:inline-flex;align-items:center;gap:6px;}
+.table-chip:hover{border-color:var(--primary);color:var(--primary);transform:translateY(-1px);}
+.table-empty{font-size:13px;color:var(--text-muted);}
+
+/* 执行输出 */
+.exec-output{margin-top:12px;}
+.exec-item{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;overflow:auto;}
+.exec-meta{font-size:12px;color:var(--text-muted);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.exec-meta .tag{padding:2px 8px;border-radius:6px;font-weight:600;font-size:11px;}
+.exec-meta .tag.q{background:rgba(124,58,237,0.12);color:#7C3AED;}
+.exec-meta .tag.m{background:rgba(255,107,53,0.12);color:var(--primary);}
+.exec-meta .tag.e{background:rgba(239,68,68,0.12);color:var(--danger);}
+[data-theme="dark"] .exec-meta .tag.q{color:#C4B5FD;}
+.exec-meta .time{color:var(--text-secondary);}
+.exec-meta .rows{color:var(--success);font-weight:600;}
+.exec-sql{font-family:'SF Mono','Courier New',monospace;font-size:12px;color:var(--text-secondary);background:var(--card-bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:8px;white-space:pre-wrap;word-break:break-word;max-height:120px;overflow:auto;}
+.exec-item table{margin-top:4px;}
+.exec-error{color:var(--danger);font-size:13px;font-family:'SF Mono','Courier New',monospace;background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.2);border-radius:8px;padding:10px 12px;word-break:break-word;}
+.exec-summary{font-size:13px;color:var(--text-secondary);padding:10px 14px;background:var(--result-bg);border:1px solid var(--border);border-radius:12px;margin-top:10px;}
+.exec-summary strong{color:var(--primary);}
+
+/* 历史记录 */
+.history-list{max-height:280px;overflow-y:auto;}
+.history-item{padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;cursor:pointer;transition:all 0.2s;background:var(--card-bg);}
+.history-item:hover{border-color:var(--primary);transform:translateX(2px);box-shadow:var(--shadow-sm);}
+.history-item .h-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;gap:8px;}
+.history-item .h-time{font-size:11px;color:var(--text-muted);}
+.history-item .h-status{font-size:11px;padding:2px 8px;border-radius:6px;font-weight:600;}
+.history-item .h-status.ok{background:rgba(16,185,129,0.12);color:var(--success);}
+.history-item .h-status.err{background:rgba(239,68,68,0.12);color:var(--danger);}
+.history-item .h-sql{font-family:'SF Mono','Courier New',monospace;font-size:12px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+@media(max-width:768px){
+  #sqlInput,.sql-highlight{font-size:16px;padding:12px;}
+  .editor-hint{gap:10px;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"SQLite在线执行工具","url":"https://chenguangwu.github.io/tools/it/sqlite-runner.html","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"工具基于 sql.js 在浏览器内存中运行完整 SQLite 引擎，支持编写并执行多条 SQL、查看结果表，无需安装与联网，适合学习 SQL 与原型验证","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"SQLite 在线执行工具","item":"https://chenguangwu.github.io/tools/it/sqlite-runner.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="SQLite Runner">
+<meta name="desc-en" content="Run SQL against a full SQLite engine compiled to WebAssembly, with no install">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/sqlite-runner.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/sqlite-runner.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/sqlite-runner.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/sqlite-runner.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "能建表吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "可，运行于内存库，刷新即清空。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "数据会保存吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会。运行在浏览器内存（或临时库）中，刷新页面即丢失，且不上传任何内容——这是它适合临时验证与教学演示的原因，也意味着不能当作持久化存储使用。需要保留结果请手动导出 SQL 或 CSV。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">SQLite在线执行工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ SQLite 在线执行</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">SQLite 在线执行工具</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/sqlite-runner-guide.html">📖 查看「SQLite 在线执行使用指南」</a>
+</div>
+
+  <div class="card">
+    <div class="header-row">
+      <h2 data-zh="🗄️ SQLite 在线执行">🗄️ SQLite Runner</h2>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">浏览器内用 sql.js 建立内存数据库（new SQL.Database()），交由 SQLite 自身逐条 prepare/step（不手写分号切分），因此触发器 BEGIN…END、方括号/反引号标识符内的分号不会被拆坏；单条耗时 = performance.now() 前后差值（保留两位小数 ms），总耗时为各条之和；结果集渲染为表格，异常时按错误类别提示。历史最多保留 10 条</div>
+  <div class="formula-desc">在浏览器中直接执行 SQL 语句。</div>
+  <ul class="formula-list">
+    <li><b>实现</b>：基于编译为 WebAssembly 的 SQLite 引擎，完全在浏览器内运行。</li>
+    <li><b>隐私</b>：数据只存在于本地内存，不会上传到任何服务器。</li>
+    <li><b>能力</b>：支持标准 SQL 语法与 SQLite 内置函数，可建表、插入与查询。</li>
+    <li><b>注意</b>：页面刷新后数据即丢失，重要结果需及时导出保存。</li>
+  </ul>
+</div>
+
+      <span id="dbStatus" class="db-status loading"><span class="dot"></span>数据库加载中…</span>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于 sql.js (WebAssembly) 在浏览器内存中运行完整 SQLite 引擎，支持多条 SQL 语句、结果表格、执行耗时、历史记录与数据库导出。所有数据均在本地处理，不上传服务器。">Run SQLite queries in your browser (WASM) — experiment with a real database, no server.</p>
+
+    <div class="toolbar">
+      <div id="sqlite_runnerPresets"></div><button type="button" class="btn primary" id="runBtn" onclick="executeSQL()" disabled>▶ 执行 (Ctrl+Enter)</button><button class="btn" type="button" onclick="__sqlite_runnerExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="loadSample()">加载示例</button>
+      <button type="button" class="btn" onclick="clearSQL()">清空 SQL</button>
+      <button type="button" class="btn warning" onclick="resetDB()">清空数据库</button>
+      <button type="button" class="btn success" onclick="exportDB()">导出 .sqlite</button>
+    </div>
+
+    <div class="sql-editor-wrap">
+      <pre class="sql-highlight" id="sqlHighlight" aria-hidden="true"></pre>
+      <textarea id="sqlInput" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="-- 在此输入 SQL 语句，多条语句用分号 ; 分隔&#10;CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT);&#10;INSERT INTO users (name) VALUES ('ToolBox');&#10;SELECT * FROM users;" aria-label="SQL 语句"></textarea>
+    </div>
+    <div class="editor-hint">
+      <span><kbd>Tab</kbd> 缩进</span>
+      <span><kbd>Ctrl</kbd>+<kbd>Enter</kbd> 执行</span>
+      <span>多条语句用 <kbd>;</kbd> 分隔</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📋 数据表</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:10px;">当前数据库中的表（点击表名快速查询前 100 行）</p>
+    <div id="tableList" class="table-chips"><span class="table-empty">暂无数据表，执行 CREATE TABLE 语句后此处会显示。</span></div>
+  </div>
+
+  <div class="card">
+    <h3>📤 执行结果</h3>
+    <div id="result" class="exec-output">
+      <div class="exec-summary">等待执行 SQL 语句…</div>
+    </div> <div id="sqlite_runnerTable"></div> <div id="sqlite_runnerDiff"></div> <div id="sqlite_runnerChart"></div> <div id="sqlite_runnerHist"></div>
+  </div>
+
+  <div class="card">
+    <div class="history-header">
+      <h3>🕑 执行历史</h3>
+      <button type="button" class="btn" style="padding:6px 12px;font-size:12px;" onclick="clearHistory()">清空历史</button>
+    </div>
+    <div id="historyList" class="history-list"></div>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：SQLite 在线执行</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>浏览器内跑 <a class="term-link" href="/guides/sql-formatter-guide.html">SQL</a>，快速验证查询。</li>
+<li>验证一段查询逻辑：不用起数据库服务，直接在浏览器里建表、插数据、跑 SQL，快速确认结果是否符合预期。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">执行</div><div class="dd-ex-body">`SELECT 1+1;` → 2；`SELECT date('now')` → 当前日期。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>能建表吗？</dt><dd>可，运行于内存库，刷新即清空。</dd>
+<dt>数据会保存吗？</dt><dd>不会。运行在浏览器内存（或临时库）中，刷新页面即丢失，且不上传任何内容——这是它适合临时验证与教学演示的原因，也意味着不能当作持久化存储使用。需要保留结果请手动导出 SQL 或 CSV。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="执行模型">Execution model</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="语句分 DDL 与 DML，事务包裹保证原子性">DDL and DML statements run atomically inside transactions</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="SQLite documentation">SQLite documentation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="类型亲和">Type affinity</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="列亲和性影响存储类别，非强制类型">column affinity guides storage class, it is not strict typing</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="SQLite documentation">SQLite documentation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="沙箱约束">Sandbox limits</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="浏览器内执行应限制语句数量与结果集大小">cap statement count and result size in browser sandboxes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="OWASP guidance">OWASP guidance</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="css-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🧹</span>
+      <span class="rt-info"><span class="rt-name">CSS 压缩/格式化/美化工具</span><span class="rt-desc">在线 CSS 压缩与美化工具，去除注释空白压缩体积或重新格式化缩进，保留语义便于维护，适合前端构建与…</span></span>
+    </a>
+    <a href="css-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">CSS 格式化</span><span class="rt-desc">CSS 样式表格式化：规范化选择器缩进、对齐属性、支持 @media/@supports/@keyf…</span></span>
+    </a>
+    <a href="cron.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Cron 表达式生成器</span><span class="rt-desc">可视化生成/解析 5 段 Unix cron，默认按 Vixie cron 校验；</span></span>
+    </a>
+    <a href="graphql-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">GraphQL 格式化</span><span class="rt-desc">GraphQL 查询语言格式化：美化/压缩，支持 Query/Mutation/Subscripti…</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="gitignore-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">.gitignore 生成器</span><span class="rt-desc">生成后保存为项目根目录的 .gitignore 即可。可继续手动追加项目特有忽略项</span></span>
+    </a>
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="api-sign-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">API 签名生成器</span><span class="rt-desc">可选加入时间戳与随机数的接口签名</span></span>
+    </a>
+    <a href="ascii-tree-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">ASCII 目录树生成器</span><span class="rt-desc">把路径列表一键生成 ASCII 目录树（├── └── │ 风格），支持文件/文件夹标记，复制进 R…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="base64-file.html" class="related-tool-card">
+      <span class="rt-icon">🔤</span>
+      <span class="rt-info"><span class="rt-name">Base64 文件转换</span><span class="rt-desc">文件与 Base64 互转：图片/文档/压缩包转 Base64 字符串（含 data URI 前缀选…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「SQLite 在线执行工具」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+      <p>SQLite 在线执行工具基于 sql.js（将 SQLite 编译为 WebAssembly）实现，在浏览器内存中运行完整的 SQLite 数据库引擎。无需安装任何软件、无需注册账号，打开网页即可编写并执行 SQL 语句，实时查看查询结果。所有数据均在浏览器本地处理，不会上传到任何服务器。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>基于 WebAssembly 的完整 SQLite 引擎</li>
+        <li>支持多条 SQL 语句一次性执行</li>
+        <li>SELECT 结果以表格形式展示</li>
+        <li>显示执行耗时与影响行数</li>
+        <li>SQL 关键字语法高亮</li>
+        <li>执行历史记录（本地保存最近 10 条）</li>
+        <li>一键导出 .sqlite 数据库文件</li>
+        <li>支持深色模式与响应式布局</li>
+        <li>纯前端运行，数据不上传</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>学习与练习 SQL 语法</li>
+        <li>快速验证 SQL 查询逻辑</li>
+        <li>本地测试建表与数据操作</li>
+        <li>面试笔试 SQL 题目演练</li>
+        <li>数据库课程教学演示</li>
+        <li>临时数据分析与查询</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+
+</div>
+
+<script>
+(function(){
+'use strict';
+
+const SAMPLE_SQL = `-- 创建用户表
+CREATE TABLE users (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  age INTEGER,
+  email TEXT UNIQUE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 插入示例数据
+INSERT INTO users (name, age, email) VALUES
+  ('张三', 28, 'zhangsan@example.com'),
+  ('李四', 35, 'lisi@example.com'),
+  ('王五', 22, 'wangwu@example.com');
+
+-- 查询 25 岁及以上的用户
+SELECT id, name, age, email FROM users
+WHERE age >= 25
+ORDER BY age DESC;`;
+
+const KEYWORDS = new Set([
+  'SELECT','FROM','WHERE','INSERT','INTO','VALUES','CREATE','TABLE','DROP','UPDATE','SET',
+  'DELETE','AND','OR','NOT','NULL','PRIMARY','KEY','FOREIGN','REFERENCES','INTEGER','INT',
+  'TEXT','REAL','BLOB','NUMERIC','VARCHAR','CHAR','FLOAT','DOUBLE','BOOLEAN','DATE','DATETIME',
+  'TIME','TIMESTAMP','UNIQUE','DEFAULT','AUTOINCREMENT','CONSTRAINT','CHECK','INDEX','JOIN',
+  'LEFT','RIGHT','INNER','OUTER','FULL','CROSS','ON','GROUP','BY','HAVING','ORDER','ASC','DESC',
+  'LIMIT','OFFSET','DISTINCT','AS','UNION','ALL','CASE','WHEN','THEN','ELSE','END','COUNT',
+  'SUM','AVG','MIN','MAX','TOTAL','GROUP_CONCAT','LIKE','GLOB','IN','BETWEEN','IS','EXISTS',
+  'BEGIN','COMMIT','ROLLBACK','TRANSACTION','PRAGMA','ALTER','ADD','COLUMN','RENAME','TO',
+  'VIEW','TRIGGER','BEFORE','AFTER','ATTACH','DETACH','EXPLAIN','QUERY','PLAN','EXCEPT',
+  'INTERSECT','REPLACE','COLLATE','CAST','CONFLICT','ABORT','FAIL','IGNORE','CASCADE'
+]);
+
+const HISTORY_KEY = 'sqlite_runner_history';
+const MAX_HISTORY = 10;
+
+let db = null;
+let history = [];
+let tableNames = [];
+
+const $ = id => document.getElementById(id);
+const sqlInput = $('sqlInput');
+const sqlHighlight = $('sqlHighlight');
+const dbStatus = $('dbStatus');
+const runBtn = $('runBtn');
+
+/* ---------- 数据库初始化（本地 WASM + SHA-256 完整性校验） ---------- */
+const SQL_WASM_URL = '../../vendor/sql.js/1.8.0/sql-wasm.wasm';
+const SQL_WASM_SHA256 = '18fc45ef410e6015296dad9fa775684c96e71e7007b99f2d87799a18a354e750';
+
+async function loadVerifiedWasm(){
+  const res = await fetch(SQL_WASM_URL, { cache: 'no-cache' });
+  if(!res.ok) throw new Error('WASM 文件请求失败 HTTP ' + res.status);
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+  if(hex !== SQL_WASM_SHA256){
+    throw new Error('WASM 完整性校验失败：期望 ' + SQL_WASM_SHA256 + '，实际 ' + hex);
+  }
+  return bytes;
+}
+
+async function initDB(){
+  setStatus('loading', '数据库加载中…');
+  try{
+    const wasmBinary = await loadVerifiedWasm();
+    const SQL = await initSqlJs({ wasmBinary });
+    db = new SQL.Database();
+    setStatus('ready', '数据库就绪');
+    runBtn.disabled = false;
+    refreshTables();
+  }catch(e){
+    const failed = /完整性校验失败/.test(e && e.message || '');
+    setStatus('error', failed ? '校验失败：拒绝启动' : '加载失败');
+    try{ ToolBox.showToast(i18nText('toast.msg016'), 'error'); }catch(_){}
+    console.error(e);
+  }
+}
+
+function setStatus(type, text){
+  dbStatus.className = 'db-status ' + type;
+  const __h0='<span class="dot"></span>' + text;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){dbStatus.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}dbStatus.innerHTML=__h0;
+}
+
+/* ---------- SQL 高亮 ---------- */
+function highlightSQL(code){
+  const pattern = /(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^']|'')*'|"(?:[^"]|"")*")|(\b\d+(?:\.\d+)?\b)|([A-Za-z_]\w*)/g;
+  let result = '';
+  let last = 0;
+  let m;
+  while((m = pattern.exec(code)) !== null){
+    result += ToolBox.escHtml(code.slice(last, m.index));
+    const full = m[0];
+    const comment = m[1], str = m[2], num = m[3], ident = m[4];
+    if(comment){
+      result += '<span class="sql-comment">' + ToolBox.escHtml(comment) + '</span>';
+    }else if(str){
+      result += '<span class="sql-string">' + ToolBox.escHtml(str) + '</span>';
+    }else if(num){
+      result += '<span class="sql-number">' + ToolBox.escHtml(num) + '</span>';
+    }else if(ident){
+      if(KEYWORDS.has(ident.toUpperCase())){
+        result += '<span class="sql-keyword">' + ToolBox.escHtml(ident) + '</span>';
+      }else{
+        result += ToolBox.escHtml(ident);
+      }
+    }
+    last = m.index + full.length;
+  }
+  result += ToolBox.escHtml(code.slice(last));
+  return result;
+}
+
+function updateHighlight(){
+  let code = sqlInput.value;
+  let html = highlightSQL(code);
+  // 处理尾部换行，保证高亮层与输入框高度一致
+  if(code.endsWith('\n')) html += ' ';
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){sqlHighlight.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sqlHighlight.innerHTML=__h1;
+  sqlHighlight.scrollTop = sqlInput.scrollTop;
+  sqlHighlight.scrollLeft = sqlInput.scrollLeft;
+}
+
+function stmtType(sql){
+  const m = sql.trim().match(/^(\w+)/);
+  return m ? m[1].toUpperCase() : 'SQL';
+}
+
+const DML_TYPES = {'INSERT':'插入','UPDATE':'更新','DELETE':'删除','REPLACE':'替换'};
+const DDL_TYPES = {'CREATE':'创建','DROP':'删除','ALTER':'修改','ATTACH':'附加','DETACH':'分离','PRAGMA':'PRAGMA'};
+
+/* ---------- 执行 SQL ---------- */
+function executeSQL(){
+  if(!db){ ToolBox.showToast(i18nText('toast.msg387'), 'warning'); return; }
+  const raw = sqlInput.value.trim();
+  if(!raw){ ToolBox.showToast(i18nText('toast.msg750'), 'warning'); return; }
+
+  let html = '';
+  let successCount = 0, errorCount = 0, totalCount = 0;
+  const t0 = performance.now();
+
+  // 不再手写按分号切分：CREATE TRIGGER ... BEGIN ...; ...; END、方括号/反引号标识符里的分号
+  // 都会被误切。交给 SQLite 自身逐条 prepare（iterateStatements），由引擎判断语句边界。
+  let iter;
+  try{
+    iter = db.iterateStatements(raw);
+  }catch(e){
+    $('result').innerHTML = '<div class="exec-item"><div class="exec-error">' + ToolBox.escHtml(e.message || String(e)) + '</div></div>';
+    ToolBox.showToast('SQL 解析失败', 'warning');
+    return;
+  }
+  for(const stmt of iter){
+    const stmtText = (typeof stmt.getSQL === 'function' ? stmt.getSQL() : '') || '';
+    const type = stmtType(stmtText);
+    totalCount++;
+    const st0 = performance.now();
+    let columns = [], rows = [];
+    try{
+      columns = stmt.getColumnNames();
+      while(stmt.step()) rows.push(stmt.get());
+    }catch(e){
+      const elapsed = (performance.now() - st0).toFixed(2);
+      errorCount++;
+      html += renderError(totalCount, type, stmtText, e.message, elapsed);
+      continue;
+    }
+    const elapsed = (performance.now() - st0).toFixed(2);
+    successCount++;
+    if(columns.length > 0){
+      html += renderTable(totalCount, type, stmtText, columns, rows, elapsed);
+    }else{
+      const affected = db.getRowsModified();
+      html += renderAffected(totalCount, type, stmtText, affected, elapsed);
+    }
+  }
+  if(totalCount === 0){ ToolBox.showToast(i18nText('toast.msg750'), 'warning'); return; }
+
+  const totalElapsed = (performance.now() - t0).toFixed(2);
+  const summary = `<div class="exec-summary">共执行 <strong>${totalCount}</strong> 条语句 · 成功 <strong>${successCount}</strong> 条 · 失败 <strong>${errorCount}</strong> 条 · 总耗时 <strong>${totalElapsed}ms</strong></div>`;
+
+  const __h2=html + summary;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){$('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('result').innerHTML=__h2;
+  saveHistory(raw, errorCount === 0);
+  refreshTables();
+  ToolBox.showToast(errorCount === 0 ? '执行完成' : `执行完成，${errorCount} 条失败`, errorCount === 0 ? 'success' : 'warning');
+}
+
+function renderTable(no, type, stmt, columns, values, elapsed){
+  const rowCount = values.length;
+  let tableHtml = '<table><thead><tr>';
+  columns.forEach(c => { tableHtml += '<th>' + ToolBox.escHtml(c) + '</th>'; });
+  tableHtml += '</tr></thead><tbody>';
+  values.forEach(row => {
+    tableHtml += '<tr>';
+    row.forEach(cell => {
+      const v = cell === null ? '<span style="color:var(--text-muted);font-style:italic;">NULL</span>' : ToolBox.escHtml(String(cell));
+      tableHtml += '<td>' + v + '</td>';
+    });
+    tableHtml += '</tr>';
+  });
+  tableHtml += '</tbody></table>';
+  return `<div class="exec-item">
+    <div class="exec-meta"><span class="tag q">${type}</span> 语句 #${no} · <span class="time">${elapsed}ms</span> · <span class="rows">${rowCount} 行</span></div>
+    <div class="exec-sql">${ToolBox.escHtml(stmt)}</div>
+    ${tableHtml}
+  </div>`;
+}
+
+function renderAffected(no, type, stmt, affected, elapsed){
+  const label = DML_TYPES[type] || DDL_TYPES[type] || '执行';
+  const affectedText = (type in DML_TYPES) ? ` · 影响 <span class="rows">${affected} 行</span>` : '';
+  return `<div class="exec-item">
+    <div class="exec-meta"><span class="tag m">${type}</span> 语句 #${no} · ${label}成功 · <span class="time">${elapsed}ms</span>${affectedText}</div>
+    <div class="exec-sql">${ToolBox.escHtml(stmt)}</div>
+  </div>`;
+}
+
+function renderError(no, type, stmt, msg, elapsed){
+  return `<div class="exec-item">
+    <div class="exec-meta"><span class="tag e">${type}</span> 语句 #${no} · 执行失败 · <span class="time">${elapsed}ms</span></div>
+    <div class="exec-sql">${ToolBox.escHtml(stmt)}</div>
+    <div class="exec-error">${ToolBox.escHtml(msg)}</div>
+  </div>`;
+}
+
+/* ---------- 数据表列表 ---------- */
+function refreshTables(){
+  if(!db){ return; }
+  const list = $('tableList');
+  try{
+    const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name");
+    if(res.length === 0 || res[0].values.length === 0){
+      const __h3='<span class="table-empty">暂无数据表，执行 CREATE TABLE 语句后此处会显示。</span>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;
+      return;
+    }
+    tableNames = res[0].values.map(r => r[0]);
+    const __h4=tableNames.map((name, idx) =>
+      `<span class="table-chip" onclick="queryTable(${idx})">🗂️ ${ToolBox.escHtml(name)}</span>`
+    ).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h4;
+  }catch(e){
+    const __h5='<span class="table-empty">读取表列表失败</span>';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h5;
+  }
+}
+
+// 内联 onclick 需要全局可见（IIFE 内的 function 声明不会挂到 window）
+window.executeSQL = executeSQL;
+
+window.queryTable = function(idx){
+  const name = tableNames[idx];
+  if(!name) return;
+  const safe = String(name).replace(/"/g, '""');
+  sqlInput.value = `SELECT * FROM "${safe}" LIMIT 100;`;
+  updateHighlight();
+  executeSQL();
+  sqlInput.scrollIntoView({behavior:'smooth', block:'center'});
+};
+
+/* ---------- 按钮操作 ---------- */
+window.loadSample = function(){
+  sqlInput.value = SAMPLE_SQL;
+  updateHighlight();
+  ToolBox.showToast(i18nText('toast.msg181'), 'info');
+};
+
+window.clearSQL = function(){
+  sqlInput.value = '';
+  updateHighlight();
+  sqlInput.focus();
+};
+
+window.resetDB = function(){
+  if(!db) return;
+  if(!confirm(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Clear the current database? All tables and data will be deleted and cannot be recovered.":"确定要清空当前数据库吗？所有表和数据将被删除，且无法恢复。"))) return;
+  try{
+    const res = db.exec("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+    if(res.length > 0){
+      res[0].values.forEach(r => {
+        try{ db.run(`DROP TABLE IF EXISTS "${r[0]}"`); }catch(e){}
+      });
+    }
+  }catch(e){}
+  refreshTables();
+  const __h6='<div class="exec-summary">数据库已重置，所有表和数据已清空。</div>';if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){$('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}$('result').innerHTML=__h6;
+  ToolBox.showToast(i18nText('toast.msg389'), 'success');
+};
+
+window.exportDB = function(){
+  if(!db){ ToolBox.showToast(i18nText('toast.msg387'), 'warning'); return; }
+  try{
+    const data = db.export();
+    const blob = new Blob([data], {type:'application/x-sqlite3'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'toolbox-' + Date.now() + '.sqlite';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 0);
+    ToolBox.showToast(i18nText('toast.msg388'), 'success');
+  }catch(e){
+    ToolBox.showToast('导出失败：' + e.message, 'error');
+  }
+};
+
+/* ---------- 历史记录 ---------- */
+function loadHistory(){
+  try{
+    const raw = localStorage.getItem(HISTORY_KEY);
+    history = raw ? JSON.parse(raw) : [];
+  }catch(e){ history = []; }
+  renderHistory();
+}
+
+function saveHistory(sql, ok){
+  history.unshift({ sql: sql, time: Date.now(), ok: ok });
+  if(history.length > MAX_HISTORY) history = history.slice(0, MAX_HISTORY);
+  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }catch(e){}
+  renderHistory();
+}
+
+function renderHistory(){
+  const list = $('historyList');
+  if(history.length === 0){
+    const __h7='<div class="history-empty">暂无执行历史，执行 SQL 后将自动记录最近 10 条。</div>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h7;
+    return;
+  }
+  const __h8=history.map((h, idx) => {
+    const d = new Date(h.time);
+    const time = d.toLocaleString('zh-CN', {month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const preview = h.sql.replace(/\s+/g, ' ').slice(0, 120);
+    return `<div class="history-item" onclick="loadHistoryItem(${idx})">
+      <div class="h-head">
+        <span class="h-time">${time}</span>
+        <span class="h-status ${h.ok ? 'ok' : 'err'}">${h.ok ? '成功' : '有错误'}</span>
+      </div>
+      <div class="h-sql">${ToolBox.escHtml(preview)}</div>
+    </div>`;
+  }).join('');if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h8;
+}
+
+window.loadHistoryItem = function(idx){
+  if(!history[idx]) return;
+  sqlInput.value = history[idx].sql;
+  updateHighlight();
+  sqlInput.focus();
+  ToolBox.showToast(i18nText('toast.msg313'), 'info');
+};
+
+window.clearHistory = function(){
+  history = [];
+  try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+  renderHistory();
+  ToolBox.showToast(i18nText(), 'success');
+};
+
+/* ---------- 编辑器交互 ---------- */
+sqlInput.addEventListener('input', updateHighlight);
+sqlInput.addEventListener('scroll', () => {
+  sqlHighlight.scrollTop = sqlInput.scrollTop;
+  sqlHighlight.scrollLeft = sqlInput.scrollLeft;
+});
+
+sqlInput.addEventListener('keydown', e => {
+  if(e.key === 'Tab'){
+    e.preventDefault();
+    const start = sqlInput.selectionStart;
+    const end = sqlInput.selectionEnd;
+    const indent = '  ';
+    sqlInput.value = sqlInput.value.slice(0, start) + indent + sqlInput.value.slice(end);
+    sqlInput.selectionStart = sqlInput.selectionEnd = start + indent.length;
+    updateHighlight();
+  }else if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    executeSQL();
+  }
+});
+
+/* ---------- tool-intro 折叠 ---------- */
+document.querySelectorAll('.tool-intro-header').forEach(h => {
+  h.addEventListener('click', function(){ this.parentElement.classList.toggle('open'); });
+});
+
+/* ---------- 启动 ---------- */
+sqlInput.value = SAMPLE_SQL;
+updateHighlight();
+loadHistory();
+initDB();
+
+})();
+
+var __sqlite_runner_last=0,__sqlite_runner_skip=false;
+function __sqlite_runnerSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __sqlite_runnerResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __sqlite_runnerScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __sqlite_runnerTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __sqlite_runnerRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__sqlite_runnerTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#sqlite_runnerTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#sqlite_runnerDiff');
+        TBKit.history.mount('#sqlite_runnerHist',function(rec){
+            __sqlite_runner_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                executeSQL();
+            }catch(e2){}
+            __sqlite_runner_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__sqlite_runnerTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#sqlite_runnerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __sqlite_runnerExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__sqlite_runner_skip) return;
+    var snap=__sqlite_runnerSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__sqlite_runnerResText();
+    if(!res) return;
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__sqlite_runner_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __sqlite_runner_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__sqlite_runnerScore(res);
+    TBKit.history.record(rec);
+    __sqlite_runnerRender(keys,rk,en);
+}
+function __sqlite_runnerExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#sqlite_runnerTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__sqlite_runnerSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+            __sqlite_runnerRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#sqlite_runnerTable','sqlite-runner.csv'); } catch(e){}
+}
+function __sqlite_runnerPresets(){
+    if (typeof TBKit === 'undefined') return;
+}
+var __sqlite_runner_f0=(typeof executeSQL==='function')?executeSQL:null;
+if(__sqlite_runner_f0){
+    executeSQL=function(){ var __r=__sqlite_runner_f0.apply(null,arguments); try{ __sqlite_runnerExtras(); }catch(e){} return __r; };
+}
+function __sqlite_runnerBoot(){ try{ __sqlite_runnerPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __sqlite_runnerBoot();
+else document.addEventListener('DOMContentLoaded', __sqlite_runnerBoot);
+</script>
+
+</body>
+</html>

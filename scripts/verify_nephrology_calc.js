@@ -1,0 +1,538 @@
+#!/usr/bin node
+"use strict";
+const { runCase } = require("./verify_it_calc.js");
+const fs = require("fs");
+globalThis.__tbFs = fs;
+const CASES = [
+{
+  "slug": "nephrology/ca-p-product",
+  "inputs": {
+    "calcium": "5.2",
+    "phosphorus": "1.8",
+    "albumin": "35",
+    "pth": "300", "ckdStage": "g4"
+  },
+  "expect": [
+    "5.30",
+    "钙磷乘积 9.54 mmol²/L² → 落在 显著升高"
+  ],
+  "ref": "校正血钙 = 5.2 + 0.02×(40−35) = 5.30 mmol/L；Ca×P = 5.30 × 1.8 = 9.54 mmol²/L² ⇒ 落在「显著升高」带（≥5.5）"
+},
+{
+  "slug": "nephrology/calc-1",
+  "inputs": {
+    "scrValue": "150",
+    "age": "66",
+    "sex": "female"
+  },
+  "expect": [
+    "eGFR： 32.9 mL/min/1.73m² CKD 分期： G3b（中-重度下降）"
+  ],
+  "ref": "独立复算：Scr 150 μmol/L ÷88.4 = 1.697 mg/dL，女性 66 岁，CKD-EPI 2021 ⇒ max(1.697/0.7,1)^−1.200=0.3456，142×0.3456×0.9938^66×1.012 ≈ 32.9 ⇒ G3b（30–44）。修复前公式实为 CKD-EPI 2009（141/−1.209/0.993/1.018）得 31.0，与页面自称的 2021 及引据表不符；本用例现锁定 2021 结果。默认态预填 88.4/58/男 ⇒ 不含该串 ⇒ 无逃生。"
+},
+{
+  "slug": "nephrology/ckd-staging",
+  "inputs": {
+    "egfr": "68",
+    "uacr": "150"
+  },
+  "expect": [ "2 肾功能轻度下降" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/ckd-staging",
+  "inputs": {
+    "egfr": "28",
+    "uacr": "400",
+    "baseDate": "2024-01-15"
+  },
+  "expect": [
+    "随访计划（基线 2024-01-15，很高风险）",
+    "第1次复查：2024-05-15"
+  ],
+  "ref": "随访计划生成器（03-52）：egfr=28→G4、uacr=400→A3 ⇒ 很高风险 ⇒ 间隔 4 个月×3 次。2024-01-15 +4/+8/+12 个月 = 2024-05-15 / 2024-09-15 / 2025-01-15（2024 闰年含 2/29 不影响月加法）。默认 baseDate 为空 ⇒ 日程块不渲染，两条锚均随注入出现、零交集。"
+},
+{
+  "slug": "nephrology/creatinine-clearance",
+  "inputs": {
+    "uCr24": "15",
+    "uVol": "1500",
+    "scr": "100",
+    "bsa": "1.73"
+  },
+  "expect": [
+    "(10000",
+    "校正Ccr 104.2 mL/min → 落在 正常"
+  ],
+  "ref": "Ccr=(10000×1.04)/100=104.2 mL/min（BSA 1.73 无需校正）；参考区间定位：落在「正常」带（80–120 mL/min）"
+},
+{
+  "slug": "nephrology/dialysis-ktv",
+  "inputs": {
+    "preBUN": "38",
+    "postBUN": "8",
+    "duration": "240",
+    "weightLoss": "2",
+    "postWeight": "65"
+  },
+  "expect": [
+    "透析充分（理想）"
+  ],
+  "ref": "spKt/V = -ln(8/38 - 0.008×4) + (4-3.5×0.2105)×2/65 ≈ 1.82 ≥ 目标1.2+0.2=1.4（freq 默认3次/周）→ 透析充分（理想）。原用例 expect 为派生公式片段「(4-3.5×0.2105)×2/65」，偏弱，改为充分性结论强串；默认参数算得不同 spKt/V，与「透析充分（理想）」零交集。S3 标尺 refBar(#ktvRefBar) 已加（bands: 不足/临界/达标/理想，max2.5）。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": {
+    "fromDose": "60"
+  },
+  "expect": [
+    "60 × (40/40) = 60mg"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/edema-grading",
+  "inputs": {
+    "depth": "7",
+    "recovery": "120", "location": "ankle", "bilateral": "yes"
+  },
+  "expect": [
+    "3+"
+  ],
+  "ref": "auto-restore"
+},
+{"slug": "nephrology/edema-grading", "inputs": {"depth": "0", "recovery": "120", "location": "ankle", "bilateral": "yes"}, "expect": ["0（无可测凹陷）"], "ref": "Calzon 2023 凹陷深度分档；恢复时间不改变结果"},
+{"slug": "nephrology/edema-grading", "inputs": {"depth": "1", "recovery": "120", "location": "ankle", "bilateral": "yes"}, "expect": ["½+"], "ref": "Calzon 2023 凹陷深度分档；恢复时间不改变结果"},
+{"slug": "nephrology/edema-grading", "inputs": {"depth": "2", "recovery": "120", "location": "ankle", "bilateral": "yes"}, "expect": ["1+"], "ref": "Calzon 2023 凹陷深度分档；恢复时间不改变结果"},
+{"slug": "nephrology/edema-grading", "inputs": {"depth": "4", "recovery": "120", "location": "ankle", "bilateral": "yes"}, "expect": ["2+"], "ref": "Calzon 2023 凹陷深度分档；恢复时间不改变结果"},
+{"slug": "nephrology/edema-grading", "inputs": {"depth": "6", "recovery": "120", "location": "ankle", "bilateral": "yes"}, "expect": ["3+"], "ref": "Calzon 2023 凹陷深度分档；恢复时间不改变结果"},
+{"slug": "nephrology/edema-grading", "inputs": {"depth": "8", "recovery": "120", "location": "ankle", "bilateral": "yes"}, "expect": ["4+"], "ref": "Calzon 2023 凹陷深度分档；恢复时间不改变结果"},
+{
+  "slug": "nephrology/hematuria-source",
+  "inputs": {
+    "rbcCount": "50",
+    "dysmorphic": "80",
+    "g1": "8",
+    "protein": "1.2"
+  },
+  "expect": [
+    "畸变红细胞80%"
+  ],
+  "ref": "auto-restore；百分比须在 0–100% 内"
+},
+{ slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"","g1":"8","protein":"1.2"}, expect:["畸变红细胞未检测 → 不计分"], ref:"缺项按未检测处理，不被当作 0% 阴性证据" },
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": {
+    "baseline": "120",
+    "current": "180",
+    "weight": "70",
+    "uo6": "",
+    "uo12": "",
+    "uo24": "", "hours": "24", "rrt": "no"
+  },
+  "expect": [
+    "1.5-1.9"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": {
+    "baseline": "80", "current": "110", "weight": "70", "hours": "48", "rrt": "no"
+  },
+  "expect": ["48 小时内 ≥26.5"],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": {
+    "baseline": "80", "current": "110", "weight": "70", "hours": "240", "rrt": "no"
+  },
+  "expect": ["未确认（肌酐时间窗超出7天）"],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": {
+    "baseline": "80", "current": "110", "weight": "70", "hours": "", "rrt": "no"
+  },
+  "expect": ["未确认（肌酐时间窗缺失）"],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": {
+    "baseline": "", "current": "", "weight": "", "hours": "-1", "rrt": "yes"
+  },
+  "expect": ["AKI 3 期", "已开始肾脏替代治疗"],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/manager-1",
+  "inputs": {
+    "patientAge": "83"
+  },
+  "expect": [
+    "83"
+  ],
+    "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "nephrology/microalbuminuria",
+  "inputs": {
+    "uacrVal": "68", "disease": "dm",
+    "uacrMmol": "7.7",
+    "concVal": "30",
+    "h24Val": "40"
+  },
+  "expect": [ "参考区间定位 68.0" ],
+  "ref": "UACR 68 mg/g 落在微量白蛋白尿带（30–300 mg/g）；7.7 mg/mmol×8.84≈68.1 mg/g，与 mg/g 框一致；参考区间定位文本随 uacrVal 联动"
+},
+{
+  "slug": "nephrology/nephrotic-syndrome",
+  "inputs": {
+    "age": "young", "onset": "insidious", "lm": "normal", "if": "negative", "em": "foot_fusion"
+  },
+  "expect": [
+    "但成人起效慢(需8-16周)"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/peritoneal-equilibrium",
+  "inputs": {
+    "dialysateCr": "675",
+    "plasmaCr": "800",
+    "dialysateGlu": "25",
+    "initialGlu": "75",
+    "dpAlb": "0.03"
+  },
+  "expect": [
+    "短时多次交换(每次留腹1-2h)"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/proteinuria-24h",
+  "inputs": {
+    "protein24h": "5.5",
+    "uVol": "1500"
+  },
+  "expect": [ "5.50 24h尿蛋白" ],
+  "ref": "auto-restore"
+},
+{
+  // 0.15 g/d 边界：<0.15 为正常，恰好 0.15 应落入轻度
+  "slug": "nephrology/proteinuria-24h",
+  "inputs": { "protein24h": "0.15", "uVol": "1500" },
+  "expect": [ "轻度蛋白尿" ],
+  "ref": "代码为 prot<0.15 正常、prot<0.5 轻度，故 0.15 应判「轻度蛋白尿」。默认 2.5 → 中度，回退默认不命中。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": {
+    "hgb": "128",
+    "weight": "65",
+    "ferritin": "200",
+    "tsat": "25"
+  },
+  "expect": [
+    "当前HGB(128)接近或达到目标(110)"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/renal-biopsy",
+  "inputs": {
+    "lmGlomerular": "mesangial_prolif"
+  },
+  "expect": [
+    "mesangial_prolif"
+  ],
+    "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "nephrology/renal-tubular-acidosis",
+  "inputs": {
+    "bloodpH": "11.3",
+    "hco3": "17",
+    "urinepH": "6.5",
+    "potassium": "3.2",
+    "uag": "25",
+    "feHco3": "2"
+  },
+  "expect": [ "17 血钾=3.2" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/shenxiaoqiulvguolv-24h-jiganqingchu-ccr",
+  "inputs": {
+    "scr": "120",
+    "ucr": "8.8",
+    "vol": "1500",
+    "height": "170",
+    "weight": "65",
+    "age": "40", "sex": "m"
+  },
+  "expect": [
+    "76.4"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/urine-electrolyte",
+  "inputs": {
+    "uNa": "75",
+    "uK": "40",
+    "uCl": "60",
+    "uVol": "1500",
+    "sNa": "138",
+    "sCr": "90",
+    "uCr": "8"
+  },
+  "expect": [
+    "0.61%"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/urine-osmolality",
+  "inputs": {
+    "uOsm": "525",
+    "sOsm": "295",
+    "uVol": "60"
+  },
+  "expect": [
+    "-0.78"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "nephrology/vascular-calcification",
+  "inputs": {
+    "l1a": "3",
+    "l1p": "0",
+    "l2a": "2",
+    "l2p": "1",
+    "l3a": "2",
+    "l3p": "1",
+    "l4a": "1",
+    "l4p": "0"
+  },
+  "expect": [
+    "总分10分"
+  ],
+  "ref": "auto-restore"
+}
+,
+{
+  "slug": "nephrology/uacr",
+  "inputs": { "albumin": "30", "ucr": "10" },
+  "expect": ["26.5 UACR (mg/g)"],
+  "ref": "注入非默认白蛋白30/尿肌酐10（默认35/8.8）→ UACR=30/(8.8×0.113)=30/0.994≈26.5 mg/g（默认35.2）；26.5 为转换后数值，默认态不含，0 逃生。"
+},
+{
+  "slug": "nephrology/proteinuria-24h",
+  "inputs": { "protein24h": "" },
+  "expect": ["留空不判读"],
+  "ref": "空值不得按 0 判为正常：默认 2.5 g/d，注入空串后应显示「留空不判读」；discriminator 回退默认 2.5 即不再命中。"
+},
+{
+  "slug": "nephrology/microalbuminuria",
+  "inputs": { "uacrVal": "68", "disease": "dm" },
+  "clicks": ["document.getElementById('uacrVal').value='';document.getElementById('uacrMmol').value='';calc();document.getElementById('result').textContent='PARTIAL:'+document.getElementById('result').innerHTML.replace(/<[^>]+>/g,' ').trim();"],
+  "expect": ["PARTIAL:请选择基础疾病，并按所选单位填写有效的白蛋白尿数值"],
+  "ref": "已选择基础疾病但清空 UACR 时应显示必填提示，不得按 0 判为正常。"
+},
+{
+  "slug": "nephrology/ckd-staging",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/ckd-staging.html','utf8');var ok=h.indexOf('function __ckdRefBar(egfr)')>=0&&h.indexOf('try{ __ckdRefBar(parseFloat(')>=0&&h.indexOf('__ckdGBands')>=0;document.getElementById('__tbProbe').textContent='CKDREFBAR '+(ok?'OK':'BAD');"],
+  "expect": ["CKDREFBAR OK"],
+  "ref": "12-N29 同类时序缺陷：eGFR 分级标尺须在 TBKit 就绪后重绘；旧版 boot 只挂预设、bands 封闭在 calc 内 ⇒ 变红。默认态不产生该串，零逃生。"
+},
+{
+  "slug": "nephrology/edema-grading",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/edema-grading.html','utf8');var ok=h.indexOf('value:score')>=0&&h.indexOf('min:0,max:4')>=0&&h.indexOf('lo:0.5,hi:1')>=0&&h.indexOf('{\"lo\":0,\"hi\":3')<0;document.getElementById('__tbProbe').textContent='EDEMABAR '+(ok?'OK':'BAD');"],
+  "expect": ["EDEMABAR OK"],
+  "ref": "12-N114：结果分级取深度/回弹较重档 score=1..4，参考标尺必须使用同一 score 与 1/2/3/4 分带；旧版按 depth 且用 0/3/5/7 分带 ⇒ 变红。默认态不产生该串，零逃生。"
+},
+{
+    "slug": "nephrology/ckd-staging",
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/ckd-staging.html','utf8');var dd=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/nephrology/ckd-staging.json','utf8');var d=JSON.parse(dd)['nephrology/ckd-staging'];var b1=d.examples[0].body,b2=d.examples[1].body;var ok=h.indexOf('cat=health,industry=nephrology,icon=🫘')>=0&&h.indexOf('applicationCategory\":\"MedicalApplication')>=0&&h.indexOf('UACR 不能留空')>=0&&h.indexOf('gStage==='+String.fromCharCode(39)+'G3a'+String.fromCharCode(39))>=0&&h.indexOf('risk='+String.fromCharCode(39)+'很高风险'+String.fromCharCode(39))>=0&&b1.indexOf('高风险')>=0&&b1.indexOf('2 次/年')>=0&&b1.indexOf('中风险')<0&&b2.indexOf('很高风险')>=0&&en.indexOf('high risk; follow up twice a year')>=0;document.getElementById('__tbProbe').textContent='CKDMETA '+(ok?'OK':'BAD');"],
+    "expect": ["CKDMETA OK"],
+    "ref": "12-N33/N34/N35/N36：风险矩阵按 A 分期区分 G3a+A3=很高风险、G3b+A1=高风险（与 KDIGO 热图一致），UACR 空值早退不落 A1；深解算例同步为 G3a+A2 高风险 2次/年、G4+A3 很高风险 ≥3次/年；分类 health/MedicalApplication，图标 🫘 不再被财务「分期→🏠」规则误伤。旧版任一旧串命中即红；默认态不产生该哨兵。"
+  },
+{ slug:"nephrology/hematuria-source", inputs:{"rbcCount":"","dysmorphic":"","g1":"","protein":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" }
+,
+{
+  "slug": "nephrology/dialysis-ktv",
+  "inputs": {
+    "preBUN": "30", "postBUN": "10", "duration": "240",
+    "frequency": "2", "weightLoss": "2", "postWeight": "65"
+  },
+  "expect": ["透析不充分", "目标spKt/V：1.8"],
+  "ref": "node 实跑：R=10/30=0.3333，t=4h，spKt/V=-ln(0.3333-0.032)+(4-3.5×0.3333)×2/65≈1.29；每周2次目标 1.8，1.29<1.6（目标−0.2）⇒ 透析不充分。标尺分带与主结论共用 1.8 目标。默认 freq=3、预填 25/8 ⇒ spKt/V 1.33 判「充分」，两态零交集。"
+},
+{
+  "slug": "nephrology/dialysis-ktv",
+  "clicks": ["document.getElementById('preBUN').value='20';document.getElementById('postBUN').value='25';calc();var rb=document.getElementById('ktvRefBar');var msg=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='KTVCLR '+((rb&&rb.innerHTML===''&&msg.indexOf('请输入有效的BUN数值')>=0)?'OK':'BAD');"],
+  "expect": ["KTVCLR OK"],
+  "ref": "BUN 前后倒置（post≥pre）走校验早退：旧标尺 #ktvRefBar 必须清空，不得与错误提示同屏。默认态标尺有内容，探针串仅注入态出现。"
+},
+{
+  "slug": "nephrology/ca-p-product",
+  "inputs": { "calcium": "2.2", "phosphorus": "1.8", "albumin": "-5", "ckdStage": "g3" },
+  "expect": ["血清白蛋白输入无效"],
+  "ref": "白蛋白 -5 g/L 属非法录入：旧逻辑 parseFloat||0 + albumin>0 静默跳过校正并出结论；修复后拦截提示、不出校正钙/乘积结论。默认白蛋白留空 ⇒ 走必填守卫，不命中该提示。"
+},
+{
+  "slug": "nephrology/ca-p-product",
+  "inputs": { "calcium": "2.3", "phosphorus": "1.2", "albumin": "", "ckdStage": "g3" },
+  "expect": ["白蛋白未填写：校正钙按测得钙", "测得血钙（未校正）"],
+  "ref": "白蛋白留空=未测定：按测得钙 2.30 计校正钙，Ca×P=2.76 达标；结果须明确标注未做白蛋白校正。默认态血钙留空先命中必填守卫，不产生该「未填写」句，零交集。"
+},
+{
+  "slug": "nephrology/nephrotic-syndrome",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/nephrotic-syndrome.html','utf8');var ok=h.indexOf('type=\"radio\" name=\"steroidStatus\"')>=0&&h.indexOf('id=\"steroidNone\"')>=0&&h.indexOf('type=\"checkbox\" id=\"steroidResponse\"')<0;document.getElementById('__tbProbe').textContent='NEPHRADIO '+(ok?'OK':'BAD');"],
+  "expect": ["NEPHRADIO OK"],
+  "ref": "激素敏感/依赖/抵抗为互斥状态，改为单选组（含「未评估」默认项），不再允许同时勾选敏感与抵抗；旧三复选框标记须消失。默认态无探针串。"
+},
+{
+  "slug": "nephrology/peritoneal-equilibrium",
+  "inputs": { "dialysateCr": "450", "plasmaCr": "800", "dialysateGlu": "25", "initialGlu": "75", "dpAlb": "-0.03" },
+  "expect": ["D/P 白蛋白输入无效"],
+  "ref": "D/P 白蛋白 -0.03 非法：旧逻辑 parseFloat||0 后 dpAlb>0 静默跳过；修复后该指标标注无效、不参与解读，D/P Cr=0.56（低平均转运）等其他指标照常输出。默认 0.03 提供值 ⇒ 不命中。"
+},
+{
+  "slug": "nephrology/peritoneal-equilibrium",
+  "inputs": { "dialysateCr": "450", "plasmaCr": "800", "dialysateGlu": "25", "initialGlu": "75", "dpAlb": "" },
+  "expect": ["D/P 白蛋白未填写：该指标未评估"],
+  "ref": "留空=未评估：明确标注该指标未评估且不影响 Cr/Glu 分型；0 作为合法零值单独走数值分支，不在本用例。默认 0.03 提供值 ⇒ 不命中。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": { "fromDose": "1", "fromDrug": "furosemide", "toDrug": "bumetanide" },
+  "expect": [ "0.0250 mg" ],
+  "ref": "呋塞米 1 mg → 布美他尼 1/40=0.025 mg；旧 toFixed(1) 显示 0.0 mg 掩盖非零小剂量，动态精度保留 4 位有效数字。默认 40 mg 兑托拉塞米 ⇒ 不含 0.0250。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": { "fromDose": "1.234", "fromDrug": "furosemide", "toDrug": "torasemide" },
+  "expect": [ "1.234 × (40/40) = 1.234mg", "1.234 × (20/40) = 0.617mg" ],
+  "ref": "换算过程必须使用未舍入中间值，算式左右相等；旧版显示 1.2 × … = 0.617，过程与结果不一致。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": { "fromDose": "0.000001", "fromDrug": "furosemide", "toDrug": "bumetanide" },
+  "expect": [ "2.500e-8 mg" ],
+  "ref": "呋塞米 1 µg → 布美他尼 1e-6×1/40=2.5e-8 mg；微小非零剂量须用科学计数显示，不得四舍五入成 0。"
+},
+{
+  "slug": "nephrology/diuretic-conversion",
+  "inputs": { "fromDose": "1.23456789", "fromDrug": "furosemide", "toDrug": "torasemide" },
+  "expect": [ "1.23456789 × (40/40) = 1.23456789mg", "1.23456789 × (20/40) = 0.617283945mg" ],
+  "ref": "换算过程按 12 位有效数字展示，输入 8 位小数须逐位复算、不得截到 6 位小数。"
+},
+{
+  "slug": "nephrology/ckd-staging",
+  "inputs": { "egfr": "28", "uacr": "400", "baseDate": "2025-10-31" },
+  "expect": [ "第1次复查：2026-02-28" ],
+  "ref": "月底跨月钳制：2025-10-31 +4 个月，2 月无 31 日，钳到 2026-02-28（非 3 月 3 日溢出）；很高风险间隔 4 个月×3 次。默认 baseDate 为空 ⇒ 日程块不渲染，锚点零交集。"
+},
+{
+  "slug": "nephrology/manager-1",
+  "inputs": { "patientAge": "55", "scr": "120", "acr": "", "acrUnit": "mgmmol" },
+  "expect": [ "需ACR评估" ],
+  "ref": "mg/mmol 下 ACR 留空：先判空再换算，两单位一致标未检测并暂停 ACR 风险分级，不落 A3；结果显示「需ACR评估」。默认 ACR 30 mg/g ⇒ 风险分层有结论，不命中。"
+},
+{
+  "slug": "nephrology/manager-1",
+  "inputs": { "patientAge": "55", "scr": "120", "acr": "30", "acrUnit": "mgg" },
+  "clicks": ["var r=getRiskLevel('G3a','A2');var h=__tbFs.readFileSync(process.cwd()+'/tools/nephrology/manager-1.html','utf8');var ok=r&&r.name==='高风险'&&h.indexOf('中风险年度随访')<0&&h.indexOf('对照风险热图属高风险')>=0;document.getElementById('__tbProbe').textContent='CKDRISK '+(ok?'OK':'BAD');"],
+  "expect": [ "CKDRISK OK" ],
+  "ref": "G3a/A2 风险矩阵为高风险，旧深度解析却写「CKD-EPI 2021 得 G3a…中风险年度随访」且未提供公式输入；现示例按给定 eGFR/ACR 分期并对照热图，静态锁住矩阵与文案一致。"
+},
+{
+  "slug": "nephrology/manager-1",
+  "clicks": ["localStorage.removeItem('tb_ckd_patients');document.getElementById('patientAge').value='17';document.getElementById('scr').value='120';savePatient();var n=JSON.parse(localStorage.getItem('tb_ckd_patients')||'[]').length;document.getElementById('__tbProbe').textContent='CKDSAVE '+(n===0?'OK':'BAD '+n);"],
+  "expect": [ "CKDSAVE OK" ],
+  "ref": "保存与计算校验统一：年龄 17（<18）虽能填输入框，保存必须拒绝、不写本地记录；旧逻辑只查年龄零值/肌酐 NaN 会把无效 eGFR 持久化。默认 localStorage 为空 ⇒ 探针串仅注入态出现。"
+},
+{
+  "slug": "nephrology/microalbuminuria",
+  "inputs": { "uacrVal": "", "uacrMmol": "5.1", "disease": "dm" },
+  "expect": [ "45.1" ],
+  "ref": "只填 mg/mmol：5.1×8.84=45.08 mg/g，换算到统一口径参与分级（微量 30–300）；旧逻辑只读 mg/g 框、要求必填。默认两框均空 ⇒ 守卫提示，不命中 45.1。"
+},
+{
+  "slug": "nephrology/microalbuminuria",
+  "inputs": { "uacrVal": "68", "uacrMmol": "5.1", "disease": "dm" },
+  "expect": [ "两个 UACR 输入不一致" ],
+  "ref": "两框冲突：5.1 mg/mmol×8.84=45.2 mg/g，与 68 mg/g 相差 >10%，须提示核对单位与数值，不得静默采用某一框。默认两框空 ⇒ 守卫提示，不命中冲突句。"
+},
+{
+  "slug": "nephrology/urine-osmolality",
+  "inputs": { "uOsm": "400", "sOsm": "300", "uVol": "40", "scenario": "morning" },
+  "expect": [ "低于晨尿正常下限" ],
+  "ref": "场景代号须映射为中文场景名：晨尿正常下限 600 mOsm/kg，400 低于该下限但 ≥200 不属严重低渗；旧版直接拼接内部值 morning 形成中英混杂。默认随机尿场景 ⇒ 不含「晨尿」。"
+},
+{
+  "slug": "nephrology/calc-1",
+  "inputs": { "scrValue": "150", "age": "150", "sex": "male" },
+  "expect": [ "18–120 岁" ],
+  "ref": "年龄上限校验：控件 max=120，计算须拒绝 >120；旧版只拒 <18，150 岁仍进公式出分级。默认年龄留空 ⇒ 走必填守卫，不命中该句。"
+},
+{
+  "slug": "nephrology/jixingshensunshang-kdigo-fenqi",
+  "inputs": { "baseline": "", "current": "", "weight": "", "hours": "", "rrt": "yes" },
+  "expect": [ "AKI 3 期", "已开始肾脏替代治疗", "未评估" ],
+  "ref": "RRT 独立判 3 期，但缺失肌酐的倍数/差值不得写成 0.00/0：肌酐行标「未评估」、数值卡为 —。旧版显示肌酐倍数 0.00、升高 0。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "inputs": { "hgb": "128", "weight": "65", "ferritin": "200", "tsat": "25" },
+  "expect": [ "EPO单次剂量（暂不需要）", "EPO周总量（暂不需要）" ],
+  "ref": "HGB 达标、暂不需要 EPO 时不展示可执行剂量：单次/周总量卡为「暂不需要」，不给出非零给药量。默认 hgb 85 ⇒ needsEPO=true，不命中该标签。"
+},
+{
+  "slug": "nephrology/hematuria-source",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/hematuria-source.html','utf8');var ids=['cylinder','proteinuria','hypertension','dysuria','clot','pain'];var ok=ids.every(function(id){var m=h.match(new RegExp('id=\\\"'+id+'\\\"[^>]*'));return m&&m[0].indexOf('onchange=\\\"calc()\\\"')>=0;});document.getElementById('__tbProbe').textContent='HEMACB '+(ok?'OK':'BAD');"],
+  "expect": [ "HEMACB OK" ],
+  "ref": "六个伴随表现复选框须绑定 onchange=calc()，勾选/取消后立即重算，不能留旧结果待手动点击。"
+},
+{
+  "slug": "nephrology/edema-grading",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/edema-grading.html','utf8');var ok=h.indexOf('by indentation depth only')>=0&&h.indexOf('rebound time')>=0&&h.indexOf('from depth, rebound time')<0;document.getElementById('__tbProbe').textContent='EDEMAEN '+(ok?'OK':'BAD');"],
+  "expect": [ "EDEMAEN OK" ],
+  "ref": "英文 SEO 摘要须与实际口径一致：仅按凹陷深度分级，恢复时间/部位/对称性单独记录；旧版 desc-en 称三者共同分级。"
+},
+  { slug: "nephrology/manager-1", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/manager-1.html','utf8');var n=(h.match(/ageRaw/g)||[]).length;var ok=h.indexOf('age > 120')>=0&&h.indexOf('Number.isInteger(age)')>=0&&n>=6;document.getElementById('__tbProbe').textContent='CKDAGE '+(ok?'OK':'BAD '+n);"], expect: ["CKDAGE OK"], ref: "CKD 评估、保存与导出都要求 18–120 的整数年龄：121 岁、18.5 岁都不得进入 eGFR 估算，不能只校验下限或用 parseInt 截断。" }  ,
+  { slug: "nephrology/jixingshensunshang-kdigo-fenqi", inputs: { baseline: "120", current: "120", weight: "70", hours: "24", rrt: "no", uo6: "", uo12: "", uo24: "" }, expect: ["未确认（尿量未评估）", "不能判定为无 AKI"], ref: "肌酐按时间窗未达标准但尿量未提供时，不能把零期尿量当成阴性证据并显示「无 AKI」；应给出未确认并提示补尿量。旧实现显示「无 AKI」，修复后命中未确认串。" },
+  { slug: "nephrology/jixingshensunshang-kdigo-fenqi", inputs: { baseline: "120", current: "120", weight: "70", hours: "24", rrt: "maintenance", uo6: "", uo12: "", uo24: "" }, expect: ["未确认（尿量未评估）", "肌酐未在本工具内分期"], ref: "既往维持性透析不属于本次 AKI 新启动 RRT，本工具也不计算其肌酐分期；不能显示「无 AKI」，应提示肌酐未评估/需专科结合既往基线。旧实现显示「无 AKI」，修复后命中未确认串。" }
+
+];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
+  for (const c of cases) {
+    try {
+      const r = await runCase(c);
+      if (r.ok) { pass++; }
+      else {
+        fails.push(c.slug);
+        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
+        if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
+      }
+    } catch (e) {
+      fails.push(c.slug);
+      console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
+    }
+  }
+
+  console.log("==== nephrology calc " + pass + "/" + cases.length + " ====");
+  if (fails.length) process.exit(1);
+}
+if (require.main === module) main();

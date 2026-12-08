@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=image,industry=image,icon=🧩,bg=#e3f2fd">
+<meta name="description" content="图片拼图合成工具是一款免费的在线图像处理工具，上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。">
+<title>图片拼图合成工具 - 免费在线图像处理工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/image/image-collage.html">
+<meta property="og:title" content="图片拼图合成工具 - 免费在线图像处理工具">
+<meta property="og:description" content="图片拼图合成工具是一款免费的在线图像处理工具，上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/image/image-collage.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* 工具专属样式 */
+.upload-area{border:2px dashed var(--border);border-radius:14px;padding:30px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--result-bg);margin-top:14px;}
+.upload-area:hover,.upload-area.dragover{border-color:var(--primary);background:var(--bg-hover);}
+.upload-icon{font-size:36px;line-height:1;margin-bottom:8px;}
+.upload-text{font-size:14px;color:var(--text);font-weight:600;}
+.upload-hint{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.img-list{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.img-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:var(--card-bg);transition:all .2s;}
+.img-item:hover{border-color:var(--primary);}
+.img-item.drag-over{border-color:var(--primary);border-style:solid;background:var(--bg-active);}
+.img-item.dragging{opacity:.45;}
+.img-idx{width:22px;height:22px;border-radius:6px;background:var(--gradient-primary);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.img-item img{width:48px;height:48px;object-fit:cover;border-radius:8px;flex-shrink:0;background:var(--bg-hover);}
+.img-meta{flex:1;min-width:0;}
+.img-name{font-size:13px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.img-size{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.img-focus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:5px;}
+.img-focus label{display:flex;flex-direction:column;gap:1px;font-size:10px;color:var(--text-muted);}
+.img-focus input[type=range]{height:20px;padding:0;}
+.import-report{margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg-hover);font-size:12px;line-height:1.7;color:var(--text-secondary);word-break:break-word;}
+.import-report b{color:var(--text);}
+.img-actions{display:flex;gap:4px;flex-shrink:0;}
+.img-actions button{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);color:var(--text);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:all .15s;padding:0;}
+.img-actions button:hover{border-color:var(--primary);color:var(--primary);}
+.img-actions button.del:hover{border-color:var(--danger);color:var(--danger);}
+.settings-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px;}
+.settings-grid > div{display:flex;flex-direction:column;}
+.grid-size-row,.fixed-size-row{display:flex;gap:8px;}
+.grid-size-row > div,.fixed-size-row > div{flex:1;min-width:0;}
+input[type="range"]{width:100%;accent-color:var(--primary);cursor:pointer;height:42px;padding:0;}
+input[type="color"]{width:100%;height:42px;padding:4px;border-radius:12px;border:1.5px solid var(--border);background:var(--card-bg);cursor:pointer;}
+input[type="color"]:disabled{opacity:.45;cursor:not-allowed;}
+.cb-label{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;font-size:13px;color:var(--text-secondary);margin:0;}
+.cb-label input[type="checkbox"]{width:18px;height:18px;accent-color:var(--primary);cursor:pointer;}
+.preview-wrap{margin-top:14px;border:1px solid var(--border);border-radius:12px;background:var(--result-bg);padding:12px;max-height:72vh;overflow:auto;text-align:center;}
+#canvas{max-width:100%;height:auto;border-radius:6px;box-shadow:var(--shadow-sm);display:inline-block;}
+.preview-empty{padding:48px 20px;color:var(--text-muted);font-size:14px;}
+.section-title{font-size:13px;font-weight:600;color:var(--heading);margin:18px 0 4px;display:flex;align-items:center;gap:6px;}
+@media(max-width:768px){
+  .settings-grid{grid-template-columns:1fr;}
+  .preview-wrap{max-height:60vh;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="图片拼图合成工具 - 免费在线图像处理工具">
+    <meta name="twitter:description" content="图片拼图合成工具是一款免费的在线图像处理工具，上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"图片拼图合成工具","url":"https://chenguangwu.github.io/tools/image/image-collage.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"图片拼图合成工具是一款免费的在线图像处理工具，上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"图像处理","item":"https://chenguangwu.github.io/tools/image/index.html"},{"@type":"ListItem","position":3,"name":"图片拼图合成工具","item":"https://chenguangwu.github.io/tools/image/image-collage.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Image Collage Synthesis">
+<meta name="desc-en" content="Stitch several images into one collage">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/image/image-collage.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/image/image-collage.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/image/image-collage.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/image/image-collage.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "合成画布尺寸怎么估算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "固定宽度/高度模式按输入值精确输出画布；自适应模式以 300px 基准格高，按实际参与图片的平均宽高比算格宽，再用“边距×2 + 格宽×列数 + 间距×(列数−1)”计算画布。导出前可直接看预览下方的实际尺寸。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "透明底和纯色底怎么选？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "需要叠加到其他背景用透明底（PNG）；单独成图用纯色底更干净。JPG 不支持透明，导出时会自动垫白底。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">图片拼图合成工具</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 图片拼图合成工具</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🖼️ 图像处理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">图片拼图合成工具</span>
+</nav>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h2 data-zh="🧩 图片拼图合成工具">Image Collage Synthesis</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。">Image Collage Synthesis</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">图片拼图布局与画布尺寸计算<br>垂直堆叠(v)：统一内容宽 = min(1600, 各图最大宽) 或 固定画布宽 − 边距×2<br>　各图高 = round(统一内容宽 ÷ 原宽 × 原高)；画布高 = Σ各图高 + gap×(n−1) + 边距×2<br>水平排列(h)：统一内容高 = min(1600, 各图最大高) 或 固定画布高 − 边距×2；画布宽 = Σ各图宽 + gap×(n−1) + 边距×2<br>网格(grid)：平均宽高比 = 实际参与图片的 Σ(宽/高) ÷ 张数<br>　固定宽度：格宽 = (固定画布宽 − 边距×2 − gap×(列数−1)) ÷ 列数，格高 = 格宽 ÷ 平均宽高比<br>　固定高度：格高同理反算格宽<br>　自适应：格高基准 300，按平均宽高比算格宽；画布最长边超过 3000px 时整体等比缩小<br>画布尺寸 = 边距×2 + 列数×格宽 + gap×(列数−1)（高度同理）<br>填充方式 cover/contain 由 drawImageFit 决定裁剪或留白；焦点与缩放对纵向、横向、网格均生效（拉伸填充需放大后才可见位移）<br>安全预算：任一边 > 8000px 或总像素 > 1600 万时拒绝渲染并提示<br>图片数超过格子数时仅合成前 行×列 张</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。</span><span class="t-en">Stitch several images into one collage</span></div>
+    </div>
+
+    <div class="info-box">🔒 所有图片仅在浏览器本地处理，不会上传到服务器，请放心使用。</div>
+
+    <!-- 上传区 -->
+    <div class="upload-area" id="uploadArea" role="button" tabindex="0" aria-label="点击或拖拽上传图片">
+      <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp,image/gif" multiple style="display:none" aria-label="选择图片文件">
+      <div class="upload-icon">📁</div>
+      <div class="upload-text">点击选择图片或拖拽到此处</div>
+      <div class="upload-hint" data-zh="支持 PNG / JPG / WEBP / GIF，可多选；GIF/动画 WebP 按静态首帧合成，导出仍为静态图片">Supports PNG / JPG / WEBP / GIF, multiple files; GIF/animated WebP is composited from the first static frame and exported as a still image</div>
+      <div id="loadStatus" role="status" aria-live="polite" style="display:none;font-size:12px;color:var(--text-muted);margin-top:6px;"></div>
+    </div>
+
+    <!-- 图片列表 -->
+    <div id="listToolbar" style="display:none;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button type="button" class="btn" onclick="CollageTool.sortNames()">🔤 按名称排序</button>
+      <button type="button" class="btn" onclick="CollageTool.reverse()">↕ 反转顺序</button>
+      <button type="button" class="btn" id="collageUndoBtn" onclick="CollageTool.undo()">↩ 撤销</button>
+      <button type="button" class="btn" data-zh="🧹 清理撤销历史" onclick="CollageTool.clearHistory()">🧹 Clear undo history</button>
+      <span id="collageHistHint" style="font-size:12px;color:var(--text-muted);align-self:center;"></span>
+    </div>
+    <div class="img-list" id="imgList"></div>
+    <div class="import-report" id="importReport" style="display:none;" role="status" aria-live="polite"></div>
+
+    <div class="section-title">⚙️ 合成设置</div>
+    <div class="settings-grid">
+      <div>
+        <label for="layout">布局模板</label>
+        <select id="layout">
+          <option value="v">竖排拼接（长图）</option>
+          <option value="h">横排拼接</option>
+          <option value="2x2" selected>2×2 网格</option>
+          <option value="3x3">3×3 网格</option>
+          <option value="custom">自定义网格</option>
+        </select>
+      </div>
+      <div id="gridSizeRow" class="grid-size-row" style="display:none">
+        <div><label for="rows">行数</label><input type="number" id="rows" value="2" min="1" max="20" placeholder="如 2（1–20）"></div>
+        <div><label for="cols">列数</label><input type="number" id="cols" value="3" min="1" max="20" placeholder="如 3（1–20）"></div>
+      </div>
+      <div>
+        <label for="sizeMode">尺寸模式</label>
+        <select id="sizeMode"><option value="auto">自适应</option></select>
+      </div>
+      <div id="fixedRow" class="fixed-size-row" style="display:none">
+        <div><label id="fixedLabel" for="fixedVal">画布宽度(px)</label><input type="number" id="fixedVal" value="1200" min="100" max="8000" step="1" placeholder="如 1200（100–8000）"></div>
+        <p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;" data-zh="固定尺寸指最终导出画布尺寸，包含外边距与图片间距。">Fixed size is the final exported canvas size, including outer margins and image gaps.</p>
+      </div>
+      <div id="fitRow">
+        <label for="fitMode">适应方式（网格）</label>
+        <select id="fitMode">
+          <option value="contain">完整显示（留白）</option>
+          <option value="cover">填满裁剪</option>
+          <option value="fill">拉伸填充</option>
+        </select>
+      </div>
+      <div>
+        <label for="bgColor">背景色</label>
+        <input type="color" id="bgColor" value="#ffffff">
+      </div>
+      <div>
+        <label for="gap">图片间距 <span id="gapVal" style="color:var(--primary);font-weight:700;">8</span> px</label>
+        <input type="range" id="gap" min="0" max="50" value="8">
+      </div>
+      <div>
+        <label for="margin">外边距 <span id="marginVal" style="color:var(--primary);font-weight:700;">10</span> px</label>
+        <input type="range" id="margin" min="0" max="100" value="10">
+      </div>
+      <div style="grid-column:1/-1;">
+        <label class="cb-label"><input type="checkbox" id="transparentBg"> 透明背景（仅 PNG 有效，JPG 下载时自动填充白底）</label>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="render()">🔄 生成预览</button>
+      <div id="image_collagePresets"></div><button type="button" class="btn" onclick="download('png')">⬇️ 下载 PNG</button><button class="btn" type="button" onclick="__image_collageExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="download('jpeg')">⬇️ 下载 JPG</button>
+      <button type="button" class="btn danger" onclick="clearAll()">🗑️ 清空</button>
+    </div>
+
+    <!-- 预览 -->
+    <div class="preview-wrap" id="previewWrap">
+      <div class="preview-empty" id="previewEmpty">请先上传图片，合成预览将显示在此处</div>
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+    <div class="result-box" id="infoBox" style="display:none;"></div> <div id="image_collageTable"></div> <div id="image_collageDiff"></div> <div id="image_collageChart"></div> <div id="image_collageHist"></div>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：图片拼图合成（网格/横向/纵向）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>把多张旅行照拼成一张长图发朋友圈或做对比图。</li>
+<li>电商做多 SKU 合集图，统一间距与边距更整齐。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">2×2 拼四张</div><div class="dd-ex-body">四张 600×600 图，选 2×2 网格、间距 10px、边距 20px，自适应输出画布为 650×650px（每格 300×300，含边距与间距）。</div></div>
+<div class="dd-example"><div class="dd-ex-title">3×3 拼九张</div><div class="dd-ex-body">九张 400×400，3×3 网格间距 8px 边距 16px，自适应输出 948×948px（每格 300×300，含边距与间距）。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>合成画布尺寸怎么估算？</dt><dd>固定宽度/高度模式按输入值精确输出画布；自适应模式以 300px 基准格高，按实际参与图片的平均宽高比算格宽，再用“边距×2 + 格宽×列数 + 间距×(列数−1)”计算画布。导出前可直接看预览下方的实际尺寸。</dd>
+<dt>透明底和纯色底怎么选？</dt><dd>需要叠加到其他背景用透明底（PNG）；单独成图用纯色底更干净。JPG 不支持透明，导出时会自动垫白底。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="画布尺寸">Canvas size</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="行数 × 列数 × 单元尺寸">Rows × columns × cell size</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">collage layout</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="单元尺寸">Cell size</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="画布宽/列数">Canvas width / number of columns</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">collage cell</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="间距">Gap</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="以 px 为单位的间距">Spacing in px</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">collage spacing</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-15.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">圆角图片（生成带圆角的PNG）</span><span class="rt-desc">上传 1–12 张 PNG/JPEG/WebP，按短边百分比或固定像素生成圆角，四角透明并导出 PN…</span></span>
+    </a>
+    
+    <a href="image-converter.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">图片转换</span><span class="rt-desc">把 PNG/JPEG/WebP/GIF 图片转换为 JPEG/PNG/WebP，可一次输出多种格式…</span></span>
+    </a>
+    <a href="gif-split.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">GIF分解工具</span><span class="rt-desc">在线 GIF 分解工具，浏览器本地解析 GIF89a 逐帧提取画面，支持单帧下载 PNG 与批量导出…</span></span>
+    </a>
+    <a href="image-compress.html" class="related-tool-card">
+      <span class="rt-icon">🗜️</span>
+      <span class="rt-info"><span class="rt-name">图片压缩工具</span><span class="rt-desc">压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量…</span></span>
+    </a>
+    <a href="image-rotate.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">图片旋转工具</span><span class="rt-desc">在线图片旋转工具，上传图片按任意角度或 90° 倍数旋转并校正，支持翻转与本地预览下载，适合照片排版…</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-15.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">圆角图片（生成带圆角的PNG）</span><span class="rt-desc">上传 1–12 张 PNG/JPEG/WebP，按短边百分比或固定像素生成圆角，四角透明并导出 PN…</span></span>
+    </a>
+    <a href="image-converter.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">图片转换</span><span class="rt-desc">把 PNG/JPEG/WebP/GIF 图片转换为 JPEG/PNG/WebP，可一次输出多种格式…</span></span>
+    </a>
+    <a href="gif-split.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">GIF分解工具</span><span class="rt-desc">在线 GIF 分解工具，浏览器本地解析 GIF89a 逐帧提取画面，支持单帧下载 PNG 与批量导出…</span></span>
+    </a>
+    <a href="nine-grid-cutter.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">九宫格切图</span><span class="rt-desc">按 1–6 行 × 1–6 列自定义切图，支持九宫格、四宫格、横竖六宫格预设，可调裁切取景、适应留白…</span></span>
+    </a>
+    <a href="wechat-cover-maker.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">公众号封面生成器</span><span class="rt-desc">按所选尺寸实时排版：标题/副标题超长时缩小并省略，署名过长会截断并提示</span></span>
+    </a>
+    <a href="image-compress.html" class="related-tool-card">
+      <span class="rt-icon">🗜️</span>
+      <span class="rt-info"><span class="rt-name">图片压缩工具</span><span class="rt-desc">压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「图片拼图合成工具」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。">上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载。把多张旅行照拼成一张长图发朋友圈或做对比图。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>多图上传，支持拖拽排序与上下移动</li>
+        <li>竖排拼接、横排拼接、2×2 / 3×3 / 自定义网格</li>
+        <li>可调图片间距（0~50px）与外边距</li>
+        <li>自定义背景色，支持透明背景（PNG）</li>
+        <li>自适应尺寸或固定宽度/高度</li>
+        <li>网格适应方式：完整显示、填满裁剪、拉伸</li>
+        <li>实时预览，一键下载 PNG / JPG</li>
+        <li>纯前端处理，图片不上传，保护隐私</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>将多张截图竖排拼接为长图分享</li>
+        <li>制作朋友圈、小红书九宫格拼图</li>
+        <li>产品多图合成一张展示图</li>
+        <li>组合证件照、签证照排版</li>
+        <li>旅行照片拼接成长卷预览</li>
+        <li>课程笔记、聊天记录合并为长图</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+
+/* 自定义网格的行/列：必须是 1–20 的整数。空值、小数、越界一律明确报错并阻止生成，
+   不再用 clamp(+value||1) 静默修正——2.5 列会让 Math.floor(idx/cols) 排不出完整网格。 */
+function resolveGridAxis(raw, label){
+  var s = (raw == null ? '' : String(raw)).trim();
+  if(s === '') return {valid:false, value:0, error:label + '不能为空，请填写 1–20 的整数。'};
+  var n = Number(s);
+  if(!isFinite(n)) return {valid:false, value:0, error:label + '请输入 1–20 的整数（当前“' + s + '”）。'};
+  if(Math.floor(n) !== n) return {valid:false, value:0, error:label + '必须是整数（当前“' + s + '”），小数无法排出完整网格。'};
+  if(n < 1 || n > 20) return {valid:false, value:0, error:label + '需在 1–20 之间（当前“' + s + '”）。'};
+  return {valid:true, value:n, error:''};
+}
+function resolveGridSize(rowsRaw, colsRaw){
+  var r = resolveGridAxis(rowsRaw, '行数'), c = resolveGridAxis(colsRaw, '列数');
+  return {
+    valid: r.valid && c.valid,
+    rows: r.valid ? r.value : 0,
+    cols: c.valid ? c.value : 0,
+    rowsValid: r.valid,
+    colsValid: c.valid,
+    error: r.error || c.error
+  };
+}
+function isEn(){ return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()) ? true : false; }
+function tr(zh,en){ return isEn()?en:zh; }
+function showRenderError(msg){
+  var canvas = $('canvas'), empty = $('previewEmpty'), info = $('infoBox');
+  lastRenderOk = false;
+  if(canvas) canvas.style.display = 'none';
+  if(empty) empty.style.display = 'none';
+  if(info){ info.style.display = 'block'; info.innerHTML = '<p style="color:var(--danger)">⚠️ ' + ToolBox.escHtml(msg) + '</p>'; }
+}
+function resolveFixedSize(raw){
+  var s = (raw == null ? '' : String(raw)).trim();
+  if(s === '') return {valid:false,error:tr('画布尺寸不能为空，请填写 100–8000 的整数。','Canvas size is required; enter an integer from 100 to 8000.')};
+  if(!/^\d+$/.test(s)) return {valid:false,error:tr('画布尺寸必须是 100–8000 的整数（当前“'+s+'”）。','Canvas size must be an integer from 100 to 8000 (current “'+s+'”).')};
+  var n = Number(s);
+  if(!isFinite(n) || n < 100 || n > 8000) return {valid:false,error:tr('画布尺寸需在 100–8000 之间（当前“'+s+'”）。','Canvas size must be between 100 and 8000 (current “'+s+'”).')};
+  return {valid:true,value:n};
+}
+
+var images = []; // {img,url,name,w,h,focusX,focusY,zoom}
+var history = [];  // 顺序/删除操作快照，最多 20 步
+var managed = [];  // 所有已解码图片资源，用于 history/current 均不再引用后释放 object URL
+var pendingUrls = [];
+var loadGen = 0, batchSeq = 0, batches = []; // 解码队列，按批次选择顺序提交
+var dragIdx = null;
+var renderRaf = null, lastRenderOk = false;
+
+/* ---------- 历史与资源 ---------- */
+function liveUrls(){
+  var live = {};
+  images.forEach(function(i){ live[i.url] = 1; });
+  history.forEach(function(snap){ snap.forEach(function(i){ if(i && i.url) live[i.url] = 1; }); });
+  batches.forEach(function(b){ (b.entries||[]).forEach(function(e){ if(e && e.item && e.item.url) live[e.item.url] = 1; }); });
+  return live;
+}
+function revokeOrphans(){
+  var live = liveUrls(), keep = [];
+  managed.forEach(function(item){
+    if(item && item.url && !live[item.url]){ try{ URL.revokeObjectURL(item.url); }catch(e){} }
+    else keep.push(item);
+  });
+  managed = keep;
+  pendingUrls = pendingUrls.filter(function(u){ return !live[u]; });
+}
+function pushHistory(skipRelease){
+  history.push(images.slice());
+  if(history.length > 20){ history.shift(); }
+  if(!skipRelease) revokeOrphans();
+  updateHistHint();
+}
+function updateHistHint(){
+  var h = $('collageHistHint'), tb = $('listToolbar'), undo = $('collageUndoBtn');
+  if(tb){ tb.style.display = (images.length || history.length) ? 'flex' : 'none'; }
+  if(undo){ undo.disabled = !history.length; undo.style.opacity = history.length ? '' : '.5'; }
+  if(h){ h.textContent = history.length ? tr('可撤销 ' + history.length + ' 步',''+history.length+' undo step(s)') : tr('暂无可撤销操作','Nothing to undo'); }
+}
+function orderLoaded(entries){
+  var out = [];
+  (entries || []).slice().sort(function(a, b){ return (a && a.index || 0) - (b && b.index || 0); })
+    .forEach(function(e){ if(e && e.item) out.push(e.item); });
+  return out;
+}
+
+/* ---------- 文件处理 ---------- */
+function __svgFileBlocked(file){
+  var t = String(file.type || '').toLowerCase(), n = String(file.name || '').toLowerCase();
+  return (t.indexOf('image/svg') === 0 || /\.svg$/i.test(n));
+}
+/* 仅测试钩子：供 verify 用例调用，不参与任何运行时分支 */
+window.__svgFileBlocked=__svgFileBlocked;
+var SUPPORTED_EXT = /\.(png|jpe?g|webp|gif|bmp)$/i;
+function untrackPending(url){
+  for(var i=pendingUrls.length-1;i>=0;i--){ if(pendingUrls[i]===url) pendingUrls.splice(i,1); }
+}
+function updateLoadStatus(){
+  var el = $('loadStatus');
+  if(!el) return;
+  var pending = 0;
+  batches.forEach(function(b){ pending += b.pending || 0; });
+  if(pending){ el.style.display = 'block'; el.textContent = tr('正在解码 '+pending+' 张图片…','Decoding '+pending+' image(s)…'); }
+  else { el.style.display = 'none'; el.textContent = ''; }
+}
+function showImportReport(batch, items){
+  var box = $('importReport');
+  if(!box) return;
+  var en = isEn();
+  var parts = [];
+  (items || []).forEach(function(it){ parts.push('<div>✅ ' + ToolBox.escHtml(it.name) + '</div>'); });
+  (batch.skipped || []).forEach(function(sk){ parts.push('<div>⏭ ' + ToolBox.escHtml(sk.name) + '：' + ToolBox.escHtml(sk.reason) + '</div>'); });
+  (batch.failed || []).forEach(function(name){ parts.push('<div>❌ ' + ToolBox.escHtml(name) + '：' + (en?'decode failed':'解码失败') + '</div>'); });
+  if(!parts.length){ box.style.display = 'none'; return; }
+  var summary = '<div><b>'+ (en?'Import result':'导入结果') +'</b>：' + (en?'added ':'成功 ')+(items||[]).length + (en?', skipped ':'，跳过 ')+(batch.skipped||[]).length + (en?', failed ':'，失败 ')+(batch.failed||[]).length + '</div>';
+  box.innerHTML = summary + parts.join('') + ((batch.skipped&&batch.skipped.length || batch.failed&&batch.failed.length) ? '<div style="margin-top:6px;"><button type="button" class="btn" onclick="document.getElementById(\'fileInput\').click()">'+ (en?'Choose files again':'重新选择文件') +'</button></div>' : '');
+  box.style.display = 'block';
+  var msg = (en?'Added ':( '已添加 '))+((items||[]).length)+ (en?' image(s)':' 张图片');
+  if((batch.skipped||[]).length) msg += en?('; skipped '+batch.skipped.length):('；跳过 '+batch.skipped.length+' 张');
+  if((batch.failed||[]).length) msg += en?('; failed '+batch.failed.length):('；失败 '+batch.failed.length+' 张');
+  ToolBox.showToast(msg, (batch.skipped&&batch.skipped.length)||(batch.failed&&batch.failed.length) ? 'warning':'success');
+}
+function flushBatches(){
+  while(batches.length && batches[0].ready){
+    var b = batches.shift();
+    var items = orderLoaded(b.entries);
+    if(b.gen !== loadGen){
+      items.forEach(function(it){ try{ URL.revokeObjectURL(it.url); }catch(e){} });
+      continue;
+    }
+    if(items.length){
+      // 先写入历史快照，再追加；追加前不要回收尚未进入 images 的新资源
+      pushHistory(true);
+      items.forEach(function(it){ images.push(it); });
+      revokeOrphans();
+    }
+    if(items.length || b.skipped.length || b.failed.length){ showImportReport(b, items); }
+    if(items.length){ pushHistoryDone(items); }
+  }
+  revokeOrphans();
+  updateHistHint();
+  updateLoadStatus();
+}
+function pushHistoryDone(items){
+  // 追加图片后的撤销点已在加入前压栈；这里只负责重绘与提示
+  renderList(); render();
+}
+function handleFiles(files){
+  var en = isEn();
+  var skipped = [], accepted = [];
+  Array.prototype.forEach.call(files, function(f){
+    var name = f && f.name ? f.name : '';
+    if(__svgFileBlocked(f)){ skipped.push({name:name,reason:en?'SVG is not supported':'不支持 SVG'}); return; }
+    var type = String(f.type || '').toLowerCase();
+    if(!(type.indexOf('image/') === 0 || SUPPORTED_EXT.test(name))){ skipped.push({name:name,reason:en?'Unsupported file type':'不支持的文件类型'}); return; }
+    accepted.push(f);
+  });
+  if(!accepted.length){
+    if(skipped.length) showImportReport({skipped:skipped,failed:[]}, []);
+    else ToolBox.showToast(i18nText('toast.msg933'), 'error');
+    return;
+  }
+  var batch = {gen:loadGen, entries:[], pending:accepted.length, ready:false, skipped:skipped, failed:[]};
+  batches.push(batch);
+  updateLoadStatus();
+  accepted.forEach(function(f, idx){
+    var url = '';
+    try { url = URL.createObjectURL(f); }
+    catch(e){
+      if(batch.gen === loadGen) batch.failed.push(f.name);
+      batch.pending--;
+      if(batch.pending === 0){ batch.ready = true; if(batch.gen === loadGen) flushBatches(); }
+      updateLoadStatus();
+      return;
+    }
+    pendingUrls.push(url);
+    var im = new Image();
+    function done(){
+      batch.pending--;
+      if(batch.pending === 0){ batch.ready = true; flushBatches(); updateLoadStatus(); }
+      else updateLoadStatus();
+    }
+    im.onload = function(){
+      untrackPending(url);
+      if(batch.gen !== loadGen){ try{ URL.revokeObjectURL(url); }catch(e){} batch.pending--; if(batch.pending===0){batch.ready=true;} updateLoadStatus(); return; }
+      var item = {img:im, url:url, name:f.name, w:im.naturalWidth, h:im.naturalHeight, focusX:0.5, focusY:0.5, zoom:1};
+      managed.push(item); batch.entries.push({index:idx,item:item}); done();
+    };
+    im.onerror = function(){
+      untrackPending(url);
+      try{ URL.revokeObjectURL(url); }catch(e){}
+      if(batch.gen === loadGen) batch.failed.push(f.name);
+      batch.pending--; if(batch.pending===0){ batch.ready=true; if(batch.gen===loadGen) flushBatches(); } updateLoadStatus();
+    };
+    im.src = url;
+  });
+}
+
+function renderList(){
+  var list = $('imgList'), en = isEn();
+  list.innerHTML = '';
+  images.forEach(function(item, idx){
+    var div = document.createElement('div');
+    div.className = 'img-item';
+    div.draggable = true;
+    div.dataset.idx = idx;
+    var fx = Math.round((item.focusX==null?0.5:item.focusX)*100);
+    var fy = Math.round((item.focusY==null?0.5:item.focusY)*100);
+    var zm = Math.round((item.zoom==null?1:item.zoom)*100);
+    div.innerHTML = '<span class="img-idx">' + (idx+1) + '</span>' +
+      '<img src="' + item.url + '" alt="' + ToolBox.escHtml(item.name) + '">' +
+      '<div class="img-meta"><div class="img-name">' + ToolBox.escHtml(item.name) + '</div>' +
+      '<div class="img-size">' + item.w + ' × ' + item.h + ' px</div>' +
+      '<div class="img-focus">' +
+        '<label>'+tr('焦点X','Focus X')+'<input type="range" min="0" max="100" step="1" value="'+fx+'" aria-label="'+ToolBox.escHtml(item.name)+' '+tr('水平焦点','horizontal focus')+'" oninput="CollageTool.setFocus('+idx+',\'x\',this.value)"></label>' +
+        '<label>'+tr('焦点Y','Focus Y')+'<input type="range" min="0" max="100" step="1" value="'+fy+'" aria-label="'+ToolBox.escHtml(item.name)+' '+tr('垂直焦点','vertical focus')+'" oninput="CollageTool.setFocus('+idx+',\'y\',this.value)"></label>' +
+        '<label>'+tr('缩放','Zoom')+'<input type="range" min="100" max="200" step="1" value="'+zm+'" aria-label="'+ToolBox.escHtml(item.name)+' '+tr('缩放百分比','zoom percent')+'" oninput="CollageTool.setFocus('+idx+',\'zoom\',this.value)"></label>' +
+      '</div></div>' +
+      '<div class="img-actions">' +
+        '<button title="'+tr('上移','Move up')+'" aria-label="'+tr('上移','Move up')+'" onclick="CollageTool.move(' + idx + ',-1)">↑</button>' +
+        '<button title="'+tr('下移','Move down')+'" aria-label="'+tr('下移','Move down')+'" onclick="CollageTool.move(' + idx + ',1)">↓</button>' +
+        '<button title="'+tr('重置焦点','Reset focus')+'" aria-label="'+tr('重置焦点','Reset focus')+'" onclick="CollageTool.resetFocus('+idx+')">🎯</button>' +
+        '<button title="'+tr('删除','Remove')+'" class="del" aria-label="'+tr('删除','Remove')+'" onclick="CollageTool.remove(' + idx + ')">✕</button>' +
+      '</div>';
+    (function(index){
+      div.addEventListener('dragstart', function(e){
+        if(e.target && e.target.closest && e.target.closest('input,button,label')){ e.preventDefault(); return; }
+        dragIdx = index; div.classList.add('dragging'); if(e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      });
+      div.addEventListener('dragend', function(){ div.classList.remove('dragging'); });
+      div.addEventListener('dragover', function(e){ e.preventDefault(); div.classList.add('drag-over'); });
+      div.addEventListener('dragleave', function(){ div.classList.remove('drag-over'); });
+      div.addEventListener('drop', function(e){
+        e.preventDefault(); div.classList.remove('drag-over');
+        if(dragIdx!==null && dragIdx!==index){
+          pushHistory();
+          var moved = images.splice(dragIdx,1)[0];
+          images.splice(index,0,moved);
+          renderList(); render();
+        }
+        dragIdx = null;
+      });
+    })(idx);
+    list.appendChild(div);
+  });
+  updateHistHint();
+}
+
+function removeImg(idx){
+  if(idx<0 || idx>=images.length) return;
+  pushHistory();
+  images.splice(idx,1); renderList(); render(); revokeOrphans();
+}
+function moveImg(idx, dir){
+  var t = idx + dir;
+  if(t<0 || t>=images.length) return;
+  pushHistory();
+  var m = images.splice(idx,1)[0];
+  images.splice(t,0,m);
+  renderList(); render();
+}
+function setFocus(idx,key,val){
+  var item = images[idx]; if(!item) return;
+  var n = Number(val);
+  if(key==='zoom') item.zoom = Math.max(1, Math.min(2, isFinite(n)?n/100:1));
+  else if(key==='x') item.focusX = Math.max(0, Math.min(1, isFinite(n)?n/100:0.5));
+  else item.focusY = Math.max(0, Math.min(1, isFinite(n)?n/100:0.5));
+  scheduleRender();
+}
+function resetFocus(idx){
+  var item = images[idx]; if(!item) return;
+  item.focusX=0.5; item.focusY=0.5; item.zoom=1;
+  renderList(); render();
+}
+function clearAll(){
+  if(!images.length && !batches.length){ ToolBox.showToast(i18nText('toast.msg344'), 'info'); return; }
+  if(images.length) pushHistory();
+  loadGen++; // 让所有正在解码的旧批次失效
+  batches = [];
+  pendingUrls.forEach(function(u){ try{ URL.revokeObjectURL(u); }catch(e){} });
+  pendingUrls = [];
+  images = []; renderList(); render(); revokeOrphans();
+  ToolBox.showToast(tr('已清空图片，可用撤销恢复','Cleared images; use Undo to restore'));
+}
+function clearHistory(){
+  if(!history.length){ ToolBox.showToast(tr('没有可清理的撤销历史','No undo history to clear'), 'info'); return; }
+  history = [];
+  revokeOrphans(); updateHistHint();
+  ToolBox.showToast(tr('已清理撤销历史并释放旧图片资源','Undo history cleared and old image resources released'));
+}
+/* ---------- UI 联动 ---------- */
+function updateUI(){
+  var layout = $('layout').value;
+  var sel = $('sizeMode');
+  var prev = sel.value;
+  var opts;
+  if(layout==='v') opts = [['auto','自适应'],['fixed-w','固定宽度']];
+  else if(layout==='h') opts = [['auto','自适应'],['fixed-h','固定高度']];
+  else opts = [['auto','自适应'],['fixed-w','固定宽度'],['fixed-h','固定高度']];
+  const __h2=opts.map(function(o){ return '<option value="'+o[0]+'">'+o[1]+'</option>'; }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){sel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}sel.innerHTML=__h2;
+  if(opts.some(function(o){ return o[0]===prev; })) sel.value = prev; else sel.value = 'auto';
+
+  $('gridSizeRow').style.display = layout==='custom' ? 'flex' : 'none';
+  var isGrid = !(layout==='v' || layout==='h');
+  $('fitRow').style.display = isGrid ? 'block' : 'none';
+  $('fixedRow').style.display = sel.value==='auto' ? 'none' : 'flex';
+  $('fixedLabel').textContent = sel.value==='fixed-h' ? tr('画布高度(px)','Canvas height (px)') : tr('画布宽度(px)','Canvas width (px)');
+  var trans = $('transparentBg').checked;
+  $('bgColor').disabled = trans;
+}
+
+/* ---------- 渲染 ---------- */
+/* 单格绘制几何（纯函数）：返回目标矩形与严格裁剪矩形。
+   cover / fill 的目标矩形会超出单格（如 200×100 图填入 100×100 格会画到 −50..150），
+   必须裁到格子范围（含间距内边），否则会覆盖相邻格与间距。 */
+function fitPlan(iw, ih, x, y, cw, ch, fit, fx, fy, zoom){
+  var dw, dh;
+  if(fit==='fill'){
+    dw = cw; dh = ch;
+  } else {
+    var sAspect = cw/ch, iAspect = iw/ih;
+    if(fit==='contain'){
+      if(iAspect > sAspect){ dw = cw; dh = cw/iAspect; } else { dh = ch; dw = ch*iAspect; }
+    } else { // cover
+      if(iAspect > sAspect){ dh = ch; dw = ch*iAspect; } else { dw = cw; dh = cw/iAspect; }
+    }
+  }
+  dw = Math.max(1, dw); dh = Math.max(1, dh);
+  var zoom = (zoom==null || !isFinite(zoom)) ? 1 : Math.max(1, Math.min(2, zoom));
+  dw *= zoom; dh *= zoom;
+  var focusX = (fx==null || !isFinite(fx)) ? 0.5 : Math.max(0, Math.min(1, fx));
+  var focusY = (fy==null || !isFinite(fy)) ? 0.5 : Math.max(0, Math.min(1, fy));
+  var dx, dy;
+  dx = x + (cw-dw)*focusX; dy = y + (ch-dh)*focusY;
+  return { dx: dx, dy: dy, dw: dw, dh: dh, clip: { x: x, y: y, w: cw, h: ch } };
+}
+
+function drawImageFit(ctx, img, x, y, cw, ch, fit, item){
+  var plan = fitPlan(img.naturalWidth, img.naturalHeight, x, y, cw, ch, fit, item&&item.focusX, item&&item.focusY, item&&item.zoom);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(plan.clip.x, plan.clip.y, plan.clip.w, plan.clip.h);
+  ctx.clip();
+  ctx.drawImage(img, plan.dx, plan.dy, plan.dw, plan.dh);
+  ctx.restore();
+}
+
+function layoutLabel(l){
+  var map = isEn() ? {v:'Vertical', h:'Horizontal', '2x2':'2×2 grid', '3x3':'3×3 grid', custom:'Custom grid'} : {v:'竖排拼接', h:'横排拼接', '2x2':'2×2 网格', '3x3':'3×3 网格', custom:'自定义网格'};
+  return map[l] || l;
+}
+
+function scheduleRender(){
+  if(renderRaf) return;
+  renderRaf = (typeof requestAnimationFrame==='function') ? requestAnimationFrame(function(){ renderRaf=null; render(); }) : setTimeout(function(){ renderRaf=null; render(); },16);
+}
+function render(){
+  var canvas = $('canvas');
+  var empty = $('previewEmpty');
+  var info = $('infoBox');
+  lastRenderOk = false;
+  if(!images.length){
+    canvas.style.display = 'none';
+    empty.style.display = 'block';
+    info.style.display = 'none';
+    return;
+  }
+
+  var layout = $('layout').value;
+  var gap = +$('gap').value;
+  var margin = +$('margin').value;
+  var bg = $('bgColor').value;
+  var fitMode = $('fitMode').value;
+  var sizeMode = $('sizeMode').value;
+  var transparent = $('transparentBg').checked;
+  var fixedVal = 0;
+  if(sizeMode !== 'auto'){
+    var fs = resolveFixedSize($('fixedVal').value);
+    $('fixedVal').setAttribute('aria-invalid', fs.valid ? 'false' : 'true');
+    if(!fs.valid){ showRenderError(fs.error); return; }
+    fixedVal = fs.value;
+  } else {
+    $('fixedVal').setAttribute('aria-invalid','false');
+  }
+
+  var dims;
+  if(layout==='v') dims = { type:'sv', rows:images.length, cols:1 };
+  else if(layout==='h') dims = { type:'sh', rows:1, cols:images.length };
+  else if(layout==='2x2') dims = { type:'grid', rows:2, cols:2 };
+  else if(layout==='3x3') dims = { type:'grid', rows:3, cols:3 };
+  else {
+    var gs = resolveGridSize($('rows').value, $('cols').value);
+    if($('rows')) $('rows').setAttribute('aria-invalid', gs.rowsValid ? 'false' : 'true');
+    if($('cols')) $('cols').setAttribute('aria-invalid', gs.colsValid ? 'false' : 'true');
+    if(!gs.valid){ showRenderError(gs.error); return; }
+    dims = { type:'grid', rows:gs.rows, cols:gs.cols };
+  }
+
+  var plan;
+  if(dims.type==='sv'){
+    var commonW = (sizeMode==='fixed-w') ? (fixedVal - margin*2) : Math.min(1600, Math.max.apply(null, images.map(function(i){ return i.w; })));
+    if(commonW < 1){ showRenderError(tr('画布宽度不足以容纳两侧外边距，请增大尺寸或减小边距','Canvas width is too small for the side margins; increase the size or reduce margins')); return; }
+    var scaled = images.map(function(i){ return { w: commonW, h: Math.max(1, Math.round(commonW / i.w * i.h)) }; });
+    var totalH = scaled.reduce(function(s,x){ return s+x.h; },0) + gap*(scaled.length-1);
+    var cW = (sizeMode==='fixed-w') ? fixedVal : commonW + margin*2;
+    var cH = totalH + margin*2;
+    plan = { canvasW:cW, canvasH:cH, draw:function(ctx){
+      for(var i=0;i<scaled.length;i++){
+        var y = margin;
+        for(var j=0;j<i;j++) y += scaled[j].h + gap;
+        drawImageFit(ctx, images[i].img, margin, y, scaled[i].w, scaled[i].h, fitMode, images[i]);
+      }
+    }};
+  } else if(dims.type==='sh'){
+    var commonH = (sizeMode==='fixed-h') ? (fixedVal - margin*2) : Math.min(1600, Math.max.apply(null, images.map(function(i){ return i.h; })));
+    if(commonH < 1){ showRenderError(tr('画布高度不足以容纳上下外边距，请增大尺寸或减小边距','Canvas height is too small for the top and bottom margins; increase the size or reduce margins')); return; }
+    var scaled2 = images.map(function(i){ return { h: commonH, w: Math.max(1, Math.round(commonH / i.h * i.w)) }; });
+    var totalW = scaled2.reduce(function(s,x){ return s+x.w; },0) + gap*(scaled2.length-1);
+    var cW2 = totalW + margin*2;
+    var cH2 = (sizeMode==='fixed-h') ? fixedVal : commonH + margin*2;
+    plan = { canvasW:cW2, canvasH:cH2, draw:function(ctx){
+      for(var i=0;i<scaled2.length;i++){
+        var x = margin;
+        for(var j=0;j<i;j++) x += scaled2[j].w + gap;
+        drawImageFit(ctx, images[i].img, x, margin, scaled2[i].w, scaled2[i].h, fitMode, images[i]);
+      }
+    }};
+  } else {
+    var rows = dims.rows, cols = dims.cols;
+    var count = Math.min(rows*cols, images.length);
+    var used = images.slice(0, count);
+    // 只统计实际参与合成的图片，避免第 N+1 张图改变网格比例
+    var avgAspect = used.reduce(function(s,i){ return s + i.w/i.h; },0) / used.length;
+    var cellW, cellH;
+    if(sizeMode==='fixed-w'){
+      cellW = (fixedVal - margin*2 - gap*(cols-1))/cols;
+      if(cellW < 1){ showRenderError(tr('画布宽度不足以容纳外边距和列间距，请增大尺寸或减小边距/间距','Canvas width cannot fit margins and column gaps; increase the size or reduce margins/gaps')); return; }
+      cellH = cellW / avgAspect;
+    } else if(sizeMode==='fixed-h'){
+      cellH = (fixedVal - margin*2 - gap*(rows-1))/rows;
+      if(cellH < 1){ showRenderError(tr('画布高度不足以容纳外边距和行间距，请增大尺寸或减小边距/间距','Canvas height cannot fit margins and row gaps; increase the size or reduce margins/gaps')); return; }
+      cellW = cellH * avgAspect;
+    } else {
+      cellH = 300; cellW = Math.max(1, Math.round(cellH * avgAspect));
+      var tw = margin*2 + cols*cellW + gap*(cols-1);
+      var th = margin*2 + rows*cellH + gap*(rows-1);
+      var maxDim = 3000;
+      if(Math.max(tw,th) > maxDim){
+        var s = maxDim / Math.max(tw,th);
+        cellW = Math.max(1, cellW*s);
+        cellH = Math.max(1, cellH*s);
+      }
+    }
+    var gW = (sizeMode==='fixed-w') ? fixedVal : margin*2 + cols*cellW + gap*(cols-1);
+    var gH = (sizeMode==='fixed-h') ? fixedVal : margin*2 + rows*cellH + gap*(rows-1);
+    plan = { canvasW:gW, canvasH:gH, draw:function(ctx){
+      for(var idx=0; idx<count; idx++){
+        var r = Math.floor(idx/cols), c = idx%cols;
+        var x = margin + c*(cellW+gap);
+        var y = margin + r*(cellH+gap);
+        drawImageFit(ctx, images[idx].img, x, y, cellW, cellH, fitMode, images[idx]);
+      }
+    }};
+  }
+
+  // 资源预算：同时限制最长边与总像素，避免 8000×8000 画布导致内存耗尽
+  var MAX_DIM = 8000, MAX_PIXELS = 16000000;
+  if(Math.max(plan.canvasW, plan.canvasH) > MAX_DIM || plan.canvasW*plan.canvasH > MAX_PIXELS){
+    showRenderError(tr('画布 '+Math.round(plan.canvasW)+'×'+Math.round(plan.canvasH)+' 超出安全预算（最长边 8000px、总像素 1600 万）。请降低固定尺寸、行列数或图片数量。','Canvas '+Math.round(plan.canvasW)+'×'+Math.round(plan.canvasH)+' exceeds the safe budget (max side 8000px, 16 megapixels). Reduce the fixed size, rows/columns or image count.'));
+    return;
+  }
+  canvas.width = Math.max(1, Math.round(plan.canvasW));
+  canvas.height = Math.max(1, Math.round(plan.canvasH));
+  var ctx = canvas.getContext('2d');
+  ctx.setTransform(1,0,0,1,0,0);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  if(!transparent){
+    ctx.fillStyle = bg;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+  plan.draw(ctx);
+
+  canvas.style.display = 'inline-block';
+  empty.style.display = 'none';
+  info.style.display = 'block';
+  lastRenderOk = true;
+
+  var cells = (dims.type==='grid') ? dims.rows*dims.cols : images.length;
+  var truncTip = images.length > cells ? tr(' ｜ ⚠️ 图片超过 ' + cells + ' 张，仅合成前 ' + cells + ' 张', ' | WARNING: more than ' + cells + ' images; only the first ' + cells + ' are used') : '';
+  info.innerHTML = '<p>' + tr('画布尺寸','Canvas size') + '：<strong>' + canvas.width + ' × ' + canvas.height + '</strong> px</p>' +
+    '<p>' + tr('图片数量','Images') + '：' + images.length + tr(' 张',' ') + ' ｜ ' + tr('布局','Layout') + '：' + layoutLabel(layout) + truncTip + '</p>';
+}
+
+/* ---------- 下载 ---------- */
+function download(type){
+  if(type!=='png' && type!=='jpeg'){ ToolBox.showToast(tr('请明确选择 PNG 或 JPG 下载','Choose PNG or JPG explicitly'), 'warning'); return; }
+  if(!images.length){ ToolBox.showToast(i18nText('toast.msg644'), 'error'); return; }
+  if(!lastRenderOk){ ToolBox.showToast(tr('当前参数无效或画布超出预算，未生成可下载图片','Current settings are invalid or the canvas exceeds the budget; nothing to download'), 'error'); return; }
+  if($('layout').value === 'custom'){
+    var gsDl = resolveGridSize($('rows').value, $('cols').value);
+    if(!gsDl.valid){ ToolBox.showToast(gsDl.error, 'error'); return; }
+  }
+  if($('sizeMode').value !== 'auto'){
+    var fsDl = resolveFixedSize($('fixedVal').value);
+    if(!fsDl.valid){ ToolBox.showToast(fsDl.error, 'error'); return; }
+  }
+  var src = $('canvas');
+  var transparent = $('transparentBg').checked;
+  var mime = type==='png' ? 'image/png' : 'image/jpeg';
+  var ext = type==='png' ? 'png' : 'jpg';
+  var flattened = false;
+  if(type==='jpeg' && transparent){
+    // 直接在原画布上垫白底，避免再建一张同尺寸临时画布；完成后 render() 恢复透明预览
+    var fctx = src.getContext('2d');
+    fctx.save();
+    fctx.setTransform(1,0,0,1,0,0);
+    fctx.globalCompositeOperation = 'destination-over';
+    fctx.fillStyle = '#ffffff';
+    fctx.fillRect(0,0,src.width,src.height);
+    fctx.restore();
+    flattened = true;
+  }
+  try { src.toBlob(function(blob){
+    if(flattened) render();
+    if(!blob){ ToolBox.showToast(i18nText('toast.msg511'), 'error'); return; }
+    var url;
+    var a = document.createElement('a');
+    try {
+      url = URL.createObjectURL(blob);
+      a.href = url; a.download = 'collage-' + Date.now() + '.' + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ try{URL.revokeObjectURL(url);}catch(e){} }, 0);
+    } catch (e) {
+      if(url){try{URL.revokeObjectURL(url);}catch(ignored){}}
+      if(a.parentNode)a.remove();
+      ToolBox.showToast(tr('导出失败：无法创建或触发下载链接。','Export failed: could not create or trigger the download link.'), 'error');
+      return;
+    }
+    ToolBox.showToast(tr('已下载 '+ext.toUpperCase()+' 图片','Downloaded '+ext.toUpperCase()+' image'));
+  }, mime, 0.92); } catch (e) { if(flattened) render(); ToolBox.showToast(tr('导出失败：'+((e && (e.name || e.message)) || '未知错误'),'Export failed: '+((e && (e.name || e.message)) || 'Unknown error')), 'error'); }
+}
+
+/* ---------- 暴露 ---------- */
+window.CollageTool = {
+  sortNames: function(){
+    if(images.length < 2){ ToolBox.showToast(tr('至少需要 2 张图片','At least 2 images are required'), 'info'); return; }
+    pushHistory();
+    images.sort(function(a,b){
+      var an = String(a.name||''), bn = String(b.name||'');
+      return an.localeCompare(bn, 'zh-Hans-CN', {numeric:true, sensitivity:'base'});
+    });
+    renderList(); render();
+  },
+  reverse: function(){
+    if(images.length < 2){ ToolBox.showToast(tr('至少需要 2 张图片','At least 2 images are required'), 'info'); return; }
+    pushHistory(); images.reverse(); renderList(); render();
+  },
+  undo: function(){
+    if(!history.length){ ToolBox.showToast(tr('没有可撤销的操作','Nothing to undo'), 'info'); return; }
+    images = history.pop(); revokeOrphans(); renderList(); render(); updateHistHint(); ToolBox.showToast(tr('已撤销上一步','Undid the last action'));
+  },
+  clearHistory: clearHistory,
+  setFocus: setFocus,
+  resetFocus: resetFocus,
+  move: moveImg,
+  remove: removeImg,
+  fitPlan: fitPlan,
+  orderLoaded: orderLoaded,
+  gridSize: resolveGridSize
+};
+
+/* ---------- 初始化 ---------- */
+document.addEventListener('DOMContentLoaded', function(){
+  var ua = $('uploadArea');
+  ua.addEventListener('click', function(){ $('fileInput').click(); });
+  ua.addEventListener('keydown', function(e){ if(e.key==='Enter' || e.key===' '){ e.preventDefault(); $('fileInput').click(); } });
+  ua.addEventListener('dragover', function(e){ e.preventDefault(); ua.classList.add('dragover'); });
+  ua.addEventListener('dragleave', function(){ ua.classList.remove('dragover'); });
+  ua.addEventListener('drop', function(e){ e.preventDefault(); ua.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+  $('fileInput').addEventListener('change', function(e){ handleFiles(e.target.files); e.target.value = ''; });
+
+  function onChange(id, fn){ $(id).addEventListener('change', fn); }
+  function onInput(id, fn){ $(id).addEventListener('input', fn); }
+  onChange('layout', function(){ updateUI(); scheduleRender(); });
+  onChange('sizeMode', function(){ updateUI(); scheduleRender(); });
+  onChange('fitMode', scheduleRender);
+  onChange('bgColor', scheduleRender);
+  onChange('transparentBg', function(){ updateUI(); scheduleRender(); });
+  onInput('rows', scheduleRender); onChange('rows', scheduleRender);
+  onInput('cols', scheduleRender); onChange('cols', scheduleRender);
+  onInput('fixedVal', scheduleRender); onChange('fixedVal', scheduleRender);
+  onInput('gap', function(){ $('gapVal').textContent = $('gap').value; scheduleRender(); });
+  onInput('margin', function(){ $('marginVal').textContent = $('margin').value; scheduleRender(); });
+
+  // tool-intro 折叠
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click', function(){ this.parentElement.classList.toggle('open'); });
+  });
+
+  updateUI();
+  render();
+});
+
+// 暴露给 onclick
+window.render = render;
+window.updateUI = updateUI;
+window.download = download;
+window.clearAll = clearAll;
+})();
+
+var __image_collage_last=0,__image_collage_skip=false;
+function __image_collageSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __image_collageResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __image_collageScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __image_collageTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __image_collageRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__image_collageTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#image_collageTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#image_collageDiff');
+        TBKit.history.mount('#image_collageHist',function(rec){
+            __image_collage_skip=true;
+            try{
+                // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
+                // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
+                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
+                for(var __ci=0;__ci<__cbs.length;__ci++){
+                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                }
+                // 先恢复布局并重建尺寸模式有效选项，再恢复其余参数，避免旧尺寸模式在新布局下无选项可赋
+                if(rec.layout){ var __le=document.getElementById('layout'); if(__le) __le.value=rec.layout; }
+                updateUI();
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore'||k==='layout') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                updateUI();
+                render();
+                ToolBox.showToast(tr('历史仅恢复参数，不保存图片本身，请重新添加图片','History restores settings only; images are not stored, please add them again'),'info');
+            }catch(e2){}
+            __image_collage_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__image_collageTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#image_collageChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __image_collageExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__image_collage_skip) return;
+    var snap=__image_collageSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__image_collageResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__image_collage_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __image_collage_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__image_collageScore(res);
+    TBKit.history.record(rec);
+    __image_collageRender(keys,rk,en);
+}
+function __image_collageExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#image_collageTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__image_collageSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __image_collageRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#image_collageTable','image-collage.csv'); } catch(e){}
+}
+function __image_collagePresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#image_collagePresets',[{label:'默认参数',labelEn:'Default',values:{'layout':'2x2', 'rows':'2', 'cols':'3', 'sizeMode':'auto', 'fixedVal':'1200', 'fitMode':'contain', 'bgColor':'#ffffff', 'gap':'8', 'margin':'10'}},{"label":"低值","labelEn":"Low","values":{"margin":"5"}},{"label":"高值","labelEn":"High","values":{"margin":"20"}},{"label":"极端值","labelEn":"Extreme","values":{"margin":"30"}}],function(){ updateUI(); render(); });
+}
+var __image_collage_f0=(typeof download==='function')?download:null;
+if(__image_collage_f0){
+    download=function(){ var __r=__image_collage_f0.apply(null,arguments); try{ __image_collageExtras(); }catch(e){} return __r; };
+}
+function __image_collageBoot(){ try{ __image_collagePresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __image_collageBoot();
+else document.addEventListener('DOMContentLoaded', __image_collageBoot);
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["infoBox", "image_collageChart"], "tbl": ["image_collageTable"], "pre": ["image_collagePresets"], "his": ["image_collageHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

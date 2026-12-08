@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=reference,industry=music,icon=🔄,bg=#e3f2fd">
+<meta name="description" content="和弦音符转换器是一款免费的在线音乐艺术工具，输入和弦名称（如 Cmaj7、Am），解析其组成音、各音频率并在钢琴键盘上高亮显示。用于学习和弦构成、伴奏编配与视唱练耳">
+<meta name="keywords" content="和弦音符,和弦分析,和弦查询,钢琴和弦,chord notes,和弦组成音,和弦频率,在线和弦工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/music/chord-notes.html">
+<meta property="og:title" content="和弦音符转换器 - 免费在线音乐艺术工具">
+<meta property="og:description" content="和弦音符转换器是一款免费的在线音乐艺术工具，输入和弦名称（如 Cmaj7、Am），解析其组成音、各音频率并在钢琴键盘上高亮显示。用于学习和弦构成、伴奏编配与视唱练耳">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/music/chord-notes.html">
+<meta name="twitter:card" content="summary">
+
+<title>和弦音符转换器 - 免费在线音乐艺术工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* 和弦输入区 */
+.chord-input-wrap{position:relative;margin-bottom:16px;}
+.chord-input-wrap input{font-size:18px;font-weight:600;padding:14px 16px;letter-spacing:1px;font-family:'SF Mono','Courier New',monospace;}
+.chord-input-wrap .input-hint{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--text-muted);pointer-events:none;}
+.chord-input-wrap input:focus ~ .input-hint{display:none;}
+
+/* 音符结果展示 */
+.notes-display{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0;justify-content:center;}
+.note-badge{
+  display:inline-flex;flex-direction:column;align-items:center;gap:4px;
+  padding:12px 16px;border-radius:14px;min-width:80px;
+  background:var(--result-bg);border:2px solid var(--border);transition:all 0.2s;cursor:pointer;
+}
+.note-badge:hover{border-color:var(--primary);transform:translateY(-2px);box-shadow:var(--shadow);}
+.note-badge .note-name{font-size:22px;font-weight:700;color:var(--primary);font-family:'SF Mono',monospace;}
+.note-badge .note-freq{font-size:11px;color:var(--text-muted);}
+.note-badge .note-degree{font-size:10px;color:var(--text-light);background:var(--bg-hover);padding:2px 8px;border-radius:8px;}
+.note-badge.playing{border-color:var(--secondary);background:rgba(124,58,237,0.1);animation:notePulse 0.4s ease;}
+@keyframes notePulse{0%{transform:scale(1);}50%{transform:scale(1.06);}100%{transform:scale(1);}}
+
+/* 钢琴键盘 */
+.piano-container{margin:16px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:4px 0;}
+.piano{position:relative;display:flex;height:140px;margin:0 auto;max-width:100%;}
+.piano-octave{position:relative;display:flex;height:140px;flex-shrink:0;}
+.white-key,.black-key,.note-badge{padding:0;font:inherit;appearance:none;}
+.white-key{
+  width:44px;height:140px;background:var(--card-bg);border:1px solid var(--border);
+  border-radius:0 0 6px 6px;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:flex-end;padding-bottom:8px;
+  transition:background 0.15s;position:relative;z-index:1;flex-shrink:0;
+}
+.white-key:hover{background:var(--bg-hover);}
+.white-key.highlighted{background:linear-gradient(180deg,#FFE0CC 0%,#FFDAB9 100%);border-color:var(--primary);z-index:1;}
+.white-key.highlighted .key-label{color:var(--primary);font-weight:700;}
+.white-key.playing{background:linear-gradient(180deg,#D4A8FF 0%,#C084FC 100%);border-color:var(--secondary);}
+.white-key .key-label{font-size:11px;color:var(--text-muted);font-weight:500;pointer-events:none;}
+.white-key .key-short{font-size:9px;color:var(--text-muted);opacity:0.6;pointer-events:none;}
+.black-key{
+  position:absolute;top:0;width:28px;height:88px;
+  background:linear-gradient(180deg,#2D2D3A 0%,#1A1A24 100%);
+  border:1px solid #111;border-radius:0 0 4px 4px;cursor:pointer;z-index:2;
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  padding-bottom:6px;transition:background 0.15s;
+}
+.black-key:hover{background:linear-gradient(180deg,#3D3D5A 0%,#2A2A3E 100%);}
+.black-key.highlighted{background:linear-gradient(180deg,#FF6B35 0%,#E55A25 100%);border-color:var(--primary);}
+.black-key.highlighted .key-label{color:#fff;}
+.black-key.playing{background:linear-gradient(180deg,#7C3AED 0%,#6B2FD9 100%);}
+.black-key .key-label{font-size:9px;color:#999;font-weight:500;pointer-events:none;}
+
+/* 和弦类型标签 */
+.chord-type-badge{
+  display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;
+  background:rgba(124,58,237,0.1);color:var(--secondary);border:1px solid rgba(124,58,237,0.2);margin:8px 0;
+}
+
+/* 速查表 */
+.chord-quick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin:12px 0;}
+.chord-quick-btn{
+  padding:8px 4px;border-radius:10px;border:1px solid var(--border);background:var(--card-bg);
+  cursor:pointer;font-size:12px;font-weight:600;color:var(--text);text-align:center;
+  transition:all 0.15s;font-family:'SF Mono',monospace;
+}
+.chord-quick-btn:hover{border-color:var(--primary);background:var(--bg-hover);transform:translateY(-1px);}
+.chord-quick-btn.active{background:var(--gradient-primary);color:#fff;border-color:transparent;}
+
+/* 和弦规则表 */
+.chord-rule-table{font-size:12px;}
+.chord-rule-table td,.chord-rule-table th{padding:8px 10px;}
+.chord-rule-table code{font-size:12px;background:var(--bg-hover);padding:2px 6px;border-radius:4px;font-family:'SF Mono',monospace;}
+
+/* 音程信息 */
+.interval-info{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center;}
+.interval-tag{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;
+  font-size:11px;font-weight:600;background:var(--result-bg);border:1px solid var(--border);color:var(--text-secondary);
+}
+.interval-tag .semitones{font-size:10px;color:var(--text-muted);}
+
+/* 移动端适配 */
+@media(max-width:768px){
+  .chord-input-wrap input{font-size:16px;padding:12px 14px;}
+  .note-badge{padding:10px 12px;min-width:68px;}
+  .note-badge .note-name{font-size:18px;}
+  .note-badge .note-freq{font-size:10px;}
+  .piano{height:120px;}
+  .piano-octave{height:120px;}
+  .white-key{width:34px;height:120px;}
+  .black-key{width:22px;height:72px;}
+  .white-key .key-label{font-size:9px;}
+  .black-key .key-label{font-size:8px;}
+  .chord-quick-grid{grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:4px;}
+  .chord-quick-btn{padding:7px 3px;font-size:11px;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="和弦音符转换器 - 免费在线音乐艺术工具">
+    <meta name="twitter:description" content="和弦音符转换器是一款免费的在线音乐艺术工具，输入和弦名称（如 Cmaj7、Am），解析其组成音、各音频率并在钢琴键盘上高亮显示。用于学习和弦构成、伴奏编配与视唱练耳">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"和弦音符转换器","url":"https://chenguangwu.github.io/tools/music/chord-notes.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"和弦音符转换器是一款免费的在线音乐艺术工具，输入和弦名称（如 Cmaj7、Am），解析其组成音、各音频率并在钢琴键盘上高亮显示。用于学习和弦构成、伴奏编配与视唱练耳","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音乐艺术","item":"https://chenguangwu.github.io/tools/music/index.html"},{"@type":"ListItem","position":3,"name":"和弦音符转换器","item":"https://chenguangwu.github.io/tools/music/chord-notes.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Chord Notes">
+<meta name="desc-en" content="Show the notes and frequencies in a chord">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/music/chord-notes.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/music/chord-notes.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/music/chord-notes.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/music/chord-notes.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "和弦名里的数字什么意思？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "数字指叠加的音程（以根音为 1）：7=属七（小七度）、maj7=大七度、9/11/13 为延伸音；m 为小三和弦、dim 减、aug 增。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "怎么快速写任意根音和弦？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "记住间隔模板，把根音音名按半音数往后数：如根=A，大三 [0,4,7] → A、A+4(半音)=C♯、A+7=E → A C♯ E。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">和弦音符转换器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 和弦音符转换器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎵 音乐艺术</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">和弦音符转换器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/chord-notes-guide.html">📖 查看「和弦音符转换器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <!-- 主卡片：输入与结果 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🔄 和弦音符转换器">Chord Notes</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入和弦名称，查看组成音符、频率，并在钢琴键盘上可视化">Chord Notes</p>
+
+    <!-- 输入区 -->
+    <div class="chord-input-wrap">
+      <input type="text" id="chordInput" value="C" placeholder="输入和弦名称，如 C、Am、F#m7、G7、Dm7b5..."
+        oninput="onChordInput()" autofocus aria-label="和弦输入">
+      <span class="input-hint">回车分析</span>
+      <span class="input-hint" id="chordError" role="status" aria-live="polite"></span>
+    </div>
+
+    <!-- 工具栏 -->
+    <div class="toolbar">
+      <div id="chord_notesPresets"></div><button type="button" class="btn primary" onclick="analyzeChord()">🔍 分析和弦</button><button class="btn" type="button" onclick="__chord_notesExport()">导出明细 CSV</button><button class="btn" type="button" onclick="__chord_notesExportHistory()">导出历史 CSV</button>
+      <button type="button" class="btn" onclick="playChord()">🔊 播放和弦</button>
+      <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+      <button type="button" class="btn" onclick="clearInput()">✕ 清空</button>
+    </div>
+
+    <!-- 和弦类型标签 -->
+    <div id="chordTypeLabel" style="text-align:center;"></div>
+
+    <!-- 音符结果 -->
+    <div id="notesDisplay" class="notes-display"></div>
+
+    <!-- 音程信息 -->
+    <div id="intervalInfo" class="interval-info"></div>
+
+    <!-- 钢琴键盘 -->
+    <h3 style="margin-top:16px;">🎹 钢琴键盘</h3>
+    <div class="piano-container">
+      <div id="piano" class="piano"></div>
+    </div>
+  </div>
+
+  <!-- 速查表 -->
+  <div class="card">
+    <h3>⚡ 常见和弦速查表</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">点击快速填入和弦名称并分析</p>
+
+    <div class="tabs" id="quickTabs">
+      <button type="button" class="tab-btn active" onclick="switchQuickTab('triad',this)">三和弦</button>
+      <button type="button" class="tab-btn" onclick="switchQuickTab('seventh',this)">七和弦</button>
+      <button type="button" class="tab-btn" onclick="switchQuickTab('sus',this)">挂留/附加</button>
+      <button type="button" class="tab-btn" onclick="switchQuickTab('extended',this)">扩展</button>
+    </div>
+
+    <div id="quickContent-triad" class="tab-content active">
+      <div class="chord-quick-grid" id="triadGrid"></div>
+    </div>
+    <div id="quickContent-seventh" class="tab-content">
+      <div class="chord-quick-grid" id="seventhGrid"></div>
+    </div>
+    <div id="quickContent-sus" class="tab-content">
+      <div class="chord-quick-grid" id="susGrid"></div>
+    </div>
+    <div id="quickContent-extended" class="tab-content">
+      <div class="chord-quick-grid" id="extendedGrid"></div>
+    </div>
+  </div>
+
+  <!-- 和弦规则参考 -->
+  <div class="card">
+    <h3>📖 和弦音程规则参考</h3>
+    <div class="result-box" style="margin-top:0;">
+      <table class="chord-rule-table">
+        <thead>
+          <tr><th scope="col">和弦类型</th><th scope="col">标记示例</th><th scope="col">音程（半音）</th><th scope="col">结构</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>大三和弦</td><td>C</td><td>0, 4, 7</td><td>根-大三-纯五</td></tr>
+          <tr><td>小三和弦</td><td>Am</td><td>0, 3, 7</td><td>根-小三-纯五</td></tr>
+          <tr><td>增三和弦</td><td>Caug</td><td>0, 4, 8</td><td>根-大三-增五</td></tr>
+          <tr><td>减三和弦</td><td>Bdim</td><td>0, 3, 6</td><td>根-小三-减五</td></tr>
+          <tr><td>大七和弦</td><td>Cmaj7</td><td>0, 4, 7, 11</td><td>大三+大七</td></tr>
+          <tr><td>小七和弦</td><td>Am7</td><td>0, 3, 7, 10</td><td>小三+小七</td></tr>
+          <tr><td>属七和弦</td><td>G7</td><td>0, 4, 7, 10</td><td>大三+小七</td></tr>
+          <tr><td>减七和弦</td><td>Bdim7</td><td>0, 3, 6, 9</td><td>减三+减七</td></tr>
+          <tr><td>半减七和弦</td><td>Dm7b5</td><td>0, 3, 6, 10</td><td>减三+小七</td></tr>
+          <tr><td>挂二和弦</td><td>Csus2</td><td>0, 2, 7</td><td>根-大二-纯五</td></tr>
+          <tr><td>挂四和弦</td><td>Csus4</td><td>0, 5, 7</td><td>根-纯四-纯五</td></tr>
+          <tr><td>加九和弦</td><td>Cadd9</td><td>0, 2, 4, 7</td><td>大三+九音</td></tr>
+          <tr><td>六和弦</td><td>C6</td><td>0, 4, 7, 9</td><td>大三+六音</td></tr>
+          <tr><td>小六和弦</td><td>Am6</td><td>0, 3, 7, 9</td><td>小三+六音</td></tr>
+        </tbody>
+      </table>
+    </div> <div id="chord_notesTable"></div> <div id="chord_notesDiff"></div> <div id="chord_notesChart"></div> <div id="chord_notesHist"></div>
+  </div>
+
+  <!-- SEO 工具介绍 -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="chord-progression.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">和弦进行生成器</span><span class="rt-desc">一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；</span></span>
+    </a>
+    <a href="random-training-rhythm.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">节奏训练（随机节奏点击）</span><span class="rt-desc">随机播放节奏型要求跟点，训练节拍感与稳定度，统计准确率与速度，适合乐器入门，纯前端运行</span></span>
+    </a>
+    <a href="generator-1.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">音阶生成器（大调/小调/五声音阶）</span><span class="rt-desc">指定根音、调式与起始八度后生成按音级正确拼写的音名序列、十二平均律频率，并支持 Web Audio…</span></span>
+    </a>
+    <a href="bpm-converter.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">BPM速度转换器</span><span class="rt-desc">BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备</span></span>
+    </a>
+    <a href="convert-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">歌曲速度转换（BPM微调）</span><span class="rt-desc">输入原曲BPM与目标BPM，计算速度比例与新时长，给出提速/降速百分比，用于翻唱移调、练琴跟拍等音乐…</span></span>
+    </a>
+    <a href="audio-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">音频格式与容量估算</span><span class="rt-desc">对比 WAV/MP3/FLAC 等常见音频格式特点，输入采样率、位深与声道数计算 PCM 原始文件大…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="toggleIntro()">
+      <div class="intro-icon-wrap">
+        <span class="intro-icon">🎵</span>
+        <span>工具介绍与使用说明</span>
+      </div>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>和弦音符转换器是一款纯前端音乐理论工具，支持解析 15 种常见和弦类型，可显示组成音符及其频率，并在虚拟钢琴键盘上高亮可视化。所有计算均在浏览器本地完成，无需网络请求，数据安全。</p>
+      <h4><span class="h4-icon">✨</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>支持大三、小三、增减、七和弦、挂留等 15 种和弦类型</li>
+        <li>显示每个音符名称与对应频率（基于 A4=440Hz）</li>
+        <li>钢琴键盘可视化，高亮显示和弦组成音</li>
+        <li>Web Audio API 试听播放，点击单个音符或整个和弦</li>
+        <li>常见和弦速查表，一键填入分析</li>
+        <li>纯前端处理，无需后端服务，保护隐私</li>
+      </ul>
+      <h4><span class="h4-icon">📌</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>学习音乐理论，快速查询和弦组成</li>
+        <li>编曲创作时确认和弦音</li>
+        <li>乐器练习时参考和弦指法</li>
+        <li>音乐教学辅助工具</li>
+      </ul>
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：和弦组成音查询</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>输入 C、Am、G7、F#m7 等和弦名，查实际组成音与频率</li>
+<li>编配时确认和弦拼写，避免漏/多加音</li>
+<li>配合钢琴/吉他指法，看各音在键盘/指板的位置</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">三和弦构成</div><div class="dd-ex-body">从根音起三度叠置：大三和弦间隔 [0,4,7]→C = C E G；小三和弦 [0,3,7]→Am = A C E；减三 [0,3,6]、增三 [0,4,8]。</div></div>
+<div class="dd-example"><div class="dd-ex-title">七和弦</div><div class="dd-ex-body">属七 dom7 [0,4,7,10]→G7 = G B D F；小七 m7 [0,3,7,10]→Am7 = A C E G；大七 maj7 [0,4,7,11]→Cmaj7 = C E G B。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>和弦名里的数字什么意思？</dt><dd>数字指叠加的音程（以根音为 1）：7=属七（小七度）、maj7=大七度、9/11/13 为延伸音；m 为小三和弦、dim 减、aug 增。</dd>
+<dt>怎么快速写任意根音和弦？</dt><dd>记住间隔模板，把根音音名按半音数往后数：如根=A，大三 [0,4,7] → A、A+4(半音)=C♯、A+7=E → A C♯ E。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="十二平均律频率">Equal temperament frequency</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="f = 440 × 2^((n − 69) ÷ 12)">f = 440 * 2^((n - 69) / 12) Hz</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 16 acoustic reference frequency</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="大三和弦音程">Major triad intervals</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="根音 + 大三度(4) + 纯五度(7)">root plus 4 and 7 semitones</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Standard music theory triad definition</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="属七和弦">Seventh chord</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="根音 + 4 + 7 + 10">root plus 4, 7 and 10 semitones</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Standard music theory seventh chord</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ===== 常量定义 ===== */
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const NOTE_ALIASES = { 'Db': 'C#', 'Eb': 'D#', 'Gb': 'F#', 'Ab': 'G#', 'Bb': 'A#', 'Cb': 'B', 'Fb': 'E', 'E#': 'F', 'B#': 'C' };
+  const LETTERS = ['C','D','E','F','G','A','B'];
+  const LETTER_PC = [0,2,4,5,7,9,11];
+  const STEP_BY_SEMITONE = {0:0,1:1,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:5,10:6,11:6};
+  // 和弦功能对应的音级（字母级数）：同一音高类在不同和弦里可能有不同拼写，
+  // 例如 dim7 的第 4 音必须是七度（Bbb），不能按半音数推成六度（A）。
+  const DEGREES_BY_INTERVALS = {
+    '0,4,7':[0,2,4], '0,3,7':[0,2,4], '0,4,8':[0,2,4], '0,3,6':[0,2,4],
+    '0,4,7,11':[0,2,4,6], '0,4,7,10':[0,2,4,6], '0,3,7,10':[0,2,4,6],
+    '0,3,6,9':[0,2,4,6], '0,3,6,10':[0,2,4,6],
+    '0,2,7':[0,1,4], '0,5,7':[0,3,4], '0,2,4,7':[0,1,2,4],
+    '0,4,7,10,14':[0,2,4,6,1], '0,3,7,10,14':[0,2,4,6,1],
+    '0,4,7,9':[0,2,4,5], '0,3,7,9':[0,2,4,5], '0,7':[0,4]
+  };
+  function spellFromRoot(rootLetter, rootPc, semitone, degreeStep) {
+    var base = ((semitone % 12) + 12) % 12;
+    var step = (typeof degreeStep === 'number') ? degreeStep : STEP_BY_SEMITONE[base];
+    if (step === undefined) step = 0;
+    var li = LETTERS.indexOf(rootLetter);
+    var targetLetter = LETTERS[(li + step) % 7];
+    var targetPc = ((rootPc + base) % 12 + 12) % 12;
+    var natural = LETTER_PC[(li + step) % 7];
+    var diff = targetPc - natural;
+    if (diff > 6) diff -= 12;
+    if (diff < -6) diff += 12;
+    if (diff === 0) return targetLetter;
+    if (diff === 1) return targetLetter + '#';
+    if (diff === 2) return targetLetter + '##';
+    if (diff === -1) return targetLetter + 'b';
+    if (diff === -2) return targetLetter + 'bb';
+    return targetLetter;
+  }
+  const DEGREE_NAMES = ['根音', '九音', '二音', '小三', '大三', '纯四', '增四/减五', '纯五', '小六', '大六', '小七', '大七'];
+
+  /* 音程名：扩展音按原始半音数映射（>=12 半音为九/十一/十三音），避免 add9/9/m9 的 +2/+14 都误标成「二音」；
+     add9 的 +2 约定为「九音」，而挂二和弦(sus2)的 +2 仍标「二音」。 */
+  function degreeName(s, type) {
+
+      if ((type === 'dim7' || type === '°7') && (s % 12 === 9)) return '减七';
+    var base = ((s % 12) + 12) % 12;
+    var oct = Math.floor(s / 12);
+    if (oct >= 1) {
+      var EXT = { 1: '九音', 2: '九音', 5: '十一音', 9: '十三音' };
+      if (EXT[base]) return EXT[base];
+      return DEGREE_NAMES[base];
+    }
+    if (s === 2 && (type === 'add9' || type === '9' || type === 'm9')) return '九音';
+    return DEGREE_NAMES[base];
+  }
+
+  /* 和弦类型定义：标记 -> { intervals, name } */
+  const CHORD_TYPES = {
+    '':         { intervals: [0, 4, 7],        name: '大三和弦' },
+    'M':        { intervals: [0, 4, 7],        name: '大三和弦' },
+    'm':        { intervals: [0, 3, 7],        name: '小三和弦' },
+    'min':      { intervals: [0, 3, 7],        name: '小三和弦' },
+    '-':        { intervals: [0, 3, 7],        name: '小三和弦' },
+    'aug':      { intervals: [0, 4, 8],        name: '增三和弦' },
+    '+':        { intervals: [0, 4, 8],        name: '增三和弦' },
+    'dim':      { intervals: [0, 3, 6],        name: '减三和弦' },
+    '°':        { intervals: [0, 3, 6],        name: '减三和弦' },
+    'maj7':     { intervals: [0, 4, 7, 11],    name: '大七和弦' },
+    'M7':       { intervals: [0, 4, 7, 11],    name: '大七和弦' },
+    'Δ':        { intervals: [0, 4, 7, 11],    name: '大七和弦' },
+    '7':        { intervals: [0, 4, 7, 10],    name: '属七和弦' },
+    'dom7':     { intervals: [0, 4, 7, 10],    name: '属七和弦' },
+    'm7':       { intervals: [0, 3, 7, 10],    name: '小七和弦' },
+    'min7':     { intervals: [0, 3, 7, 10],    name: '小七和弦' },
+    '-7':       { intervals: [0, 3, 7, 10],    name: '小七和弦' },
+    'dim7':     { intervals: [0, 3, 6, 9],     name: '减七和弦' },
+    '°7':       { intervals: [0, 3, 6, 9],     name: '减七和弦' },
+    'm7b5':     { intervals: [0, 3, 6, 10],    name: '半减七和弦' },
+    'ø7':       { intervals: [0, 3, 6, 10],    name: '半减七和弦' },
+    'm7♭5':     { intervals: [0, 3, 6, 10],    name: '半减七和弦' },
+    'sus2':     { intervals: [0, 2, 7],        name: '挂二和弦' },
+    'sus4':     { intervals: [0, 5, 7],        name: '挂四和弦' },
+    'sus':      { intervals: [0, 5, 7],        name: '挂四和弦' },
+    '2':        { intervals: [0, 2, 7],        name: '挂二和弦' },
+    '4':        { intervals: [0, 5, 7],        name: '挂四和弦' },
+    'add9':     { intervals: [0, 2, 4, 7],     name: '加九和弦' },
+    '9':        { intervals: [0, 4, 7, 10, 14], name: '属九和弦' },
+    'm9':       { intervals: [0, 3, 7, 10, 14], name: '小九和弦' },
+    '6':        { intervals: [0, 4, 7, 9],     name: '六和弦' },
+    'm6':       { intervals: [0, 3, 7, 9],     name: '小六和弦' },
+    '5':        { intervals: [0, 7],           name: '五度（强力和弦）' }
+  };
+
+  Object.keys(CHORD_TYPES).forEach(function(k){
+    CHORD_TYPES[k].degrees = DEGREES_BY_INTERVALS[CHORD_TYPES[k].intervals.join(',')] || null;
+  });
+
+  /* 速查表数据 */
+  const QUICK_CHORDS = {
+    triad: [
+      'C','C#','D','D#','E','F','F#','G','G#','A','A#','B',
+      'Cm','C#m','Dm','D#m','Em','Fm','F#m','Gm','G#m','Am','A#m','Bm',
+      'Caug','Daug','Eaug','Faug','Gaug','Aaug','Baug',
+      'Cdim','Ddim','Edim','Fdim','Gdim','Adim','Bdim'
+    ],
+    seventh: [
+      'C7','D7','E7','F7','G7','A7','B7',
+      'Cmaj7','Dmaj7','Emaj7','Fmaj7','Gmaj7','Amaj7','Bmaj7',
+      'Cm7','Dm7','Em7','Fm7','Gm7','Am7','Bm7',
+      'Cdim7','Ddim7','Edim7','Fdim7','Gdim7','Adim7','Bdim7',
+      'Dm7b5','Em7b5','F#m7b5','Am7b5','Bm7b5'
+    ],
+    sus: [
+      'Csus2','Dsus2','Esus2','Fsus2','Gsus2','Asus2','Bsus2',
+      'Csus4','Dsus4','Esus4','Fsus4','Gsus4','Asus4','Bsus4',
+      'Cadd9','Dadd9','Eadd9','Fadd9','Gadd9','Aadd9','Badd9'
+    ],
+    extended: [
+      'C6','D6','E6','F6','G6','A6','B6',
+      'Cm6','Dm6','Em6','Fm6','Gm6','Am6','Bm6',
+      'C9','D9','E9','F9','G9','A9','B9',
+      'Cm9','Dm9','Em9','Fm9','Gm9','Am9','Bm9',
+      'C5','D5','E5','F5','G5','A5','B5'
+    ]
+  };
+
+  /* ===== Web Audio ===== */
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    return audioCtx;
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function playNote(freq, duration, delay) {
+    const ctx = getAudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+    gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+    gain.gain.linearRampToValueAtTime(0.3, ctx.currentTime + delay + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime + delay);
+    osc.stop(ctx.currentTime + delay + duration);
+  }
+
+  /* ===== 和弦解析 ===== */
+  function parseChord(input) {
+    if (!input) return null;
+    input = input.trim();
+
+    /* 匹配根音：1-2 个字符，可含 # 或 b */
+    const rootMatch = input.match(/^([A-Ga-g])(#|b)?/);
+    if (!rootMatch) return null;
+
+    let rootName = rootMatch[1].toUpperCase();
+    let accidental = rootMatch[2] || '';
+    let root = rootName + accidental;
+
+    let suffix = input.substring(rootMatch[0].length);
+    const rootLetter = rootMatch[1].toUpperCase();
+    const accVal = accidental === '#' ? 1 : (accidental === 'b' ? -1 : 0);
+    let rootIndex = ((LETTER_PC[LETTERS.indexOf(rootLetter)] + accVal) % 12 + 12) % 12;
+    if (LETTERS.indexOf(rootLetter) < 0) return null;
+
+    /* 尝试匹配和弦类型（优先匹配更长的后缀） */
+    const suffixes = Object.keys(CHORD_TYPES).sort((a, b) => b.length - a.length);
+    let matched = null;
+    for (const s of suffixes) {
+      if (suffix === s) {
+        matched = { type: s, intervals: CHORD_TYPES[s].intervals, name: CHORD_TYPES[s].name, degrees: CHORD_TYPES[s].degrees };
+        break;
+      }
+    }
+
+    /* 未匹配时尝试变体匹配（同样要求完整匹配，避免 maj 被前缀 m 误判为小三和弦） */
+    if (!matched) {
+      const normalized = suffix
+        .replace('major', 'M')
+        .replace('minor', 'm')
+        .replace('maj', 'M')
+        .replace('min', 'm')
+        .replace('dom', '');
+      for (const s of suffixes) {
+        if (normalized === s) {
+          matched = { type: s, intervals: CHORD_TYPES[s].intervals, name: CHORD_TYPES[s].name, degrees: CHORD_TYPES[s].degrees };
+          break;
+        }
+      }
+    }
+
+    if (!matched) {
+      if (suffix === '') {
+        /* 仅空前缀（如 "C"）默认大三和弦 */
+        matched = { type: '', intervals: [0, 4, 7], name: '大三和弦', degrees: [0, 2, 4] };
+      } else {
+        /* 未知后缀不再静默降级为大三和弦，直接返回无结果（FE-N8 修复） */
+        return null;
+      }
+    }
+
+    /* 计算组成音符 */
+    const notes = matched.intervals.map((semitone, noteIdx) => {
+      const noteIndex = (rootIndex + semitone) % 12;
+      /* 选择合适的八度显示（第4八度附近） */
+      const midi = 60 + rootIndex + semitone;
+      const name = spellFromRoot(rootLetter, rootIndex, semitone, matched.degrees ? matched.degrees[noteIdx] : undefined);
+      return {
+        name: name,
+        pc: ((rootIndex + semitone) % 12 + 12) % 12,
+        semitone: semitone,
+        midi: midi,
+        freq: midiToFreq(midi)
+      };
+    });
+
+    return {
+      root: root,
+      rootDisplay: rootLetter + (accidental || ''),
+      type: matched.type,
+      typeName: matched.name,
+      intervals: matched.intervals,
+      notes: notes
+    };
+  }
+
+  /* ===== 渲染 ===== */
+  let currentChord = null;
+
+  function renderResult(chord) {
+    currentChord = chord;
+
+    /* 和弦类型标签 */
+    const typeLabel = document.getElementById('chordTypeLabel');
+    if (chord) {
+      const __h0='<span class="chord-type-badge">' + ToolBox.escHtml(chord.rootDisplay + chord.type) +
+        ' · ' + ToolBox.escHtml(chord.typeName) + '</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){typeLabel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeLabel.innerHTML=__h0;
+    } else {
+      const __h1='';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){typeLabel.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}typeLabel.innerHTML=__h1;
+    }
+
+    /* 音符展示 */
+    const notesEl = document.getElementById('notesDisplay');
+    if (chord && chord.notes.length > 0) {
+      const __h2=chord.notes.map(function(note, i) {
+        return '<button type="button" class="note-badge" onclick="playSingleNote(' + i + ')" title="点击播放 ' + note.name + '" aria-label="' + note.name + ' ' + note.freq.toFixed(2) + ' Hz">' +
+          '<span class="note-name">' + note.name + '</span>' +
+          '<span class="note-freq">' + note.freq.toFixed(2) + ' Hz</span>' +
+          '<span class="note-degree">' + degreeName(note.semitone, chord.type) + '</span>' +
+          '</button>';
+      }).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){notesEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}notesEl.innerHTML=__h2;
+    } else {
+      const __h3='';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){notesEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}notesEl.innerHTML=__h3;
+    }
+
+    /* 音程信息 */
+    const intervalEl = document.getElementById('intervalInfo');
+    if (chord) {
+      const __h4='<span style="font-size:12px;color:var(--text-muted);margin-right:4px;">音程：</span>' +
+        chord.intervals.map(function(s) {
+          return '<span class="interval-tag">' + degreeName(s, chord.type) +
+            ' <span class="semitones">(' + s + '半音)</span></span>';
+        }).join('');if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){intervalEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}intervalEl.innerHTML=__h4;
+    } else {
+      const __h5='';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){intervalEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}intervalEl.innerHTML=__h5;
+    }
+
+    /* 钢琴键盘 */
+    renderPiano(chord);
+  }
+
+  function renderPiano(chord) {
+    const pianoEl = document.getElementById('piano');
+    /* 显示两个八度：C3-B3 和 C4-B4 */
+    const highlightedNotes = new Set();
+    if (chord) {
+      chord.notes.forEach(function(n) { highlightedNotes.add(n.pc); });
+    }
+
+    /* 每个白键在八度内的索引 -> 是否有黑键紧跟其后，以及黑键信息 */
+    /* 白键顺序: C(0) D(1) E(2) F(3) G(4) A(5) B(6) */
+    const blackAfterWhite = {
+      0: { name: 'C#', semitone: 1 },  /* C# 在 C 和 D 之间 */
+      1: { name: 'D#', semitone: 3 },  /* D# 在 D 和 E 之间 */
+      2: null,                          /* E 和 F 之间无黑键 */
+      3: { name: 'F#', semitone: 6 },  /* F# 在 F 和 G 之间 */
+      4: { name: 'G#', semitone: 8 },  /* G# 在 G 和 A 之间 */
+      5: { name: 'A#', semitone: 10 }, /* A# 在 A 和 B 之间 */
+      6: null                           /* B 和 C 之间无黑键 */
+    };
+
+    /* 先生成所有白键 */
+    let html = '';
+    const startMidi = 48; /* C3 */
+    const endMidi = 72;    /* C5 (exclusive)，即到 B4 */
+    const whiteKeysData = []; /* 记录白键的 midi 和位置信息 */
+
+    for (let midi = startMidi; midi < endMidi; midi++) {
+      const noteName = NOTE_NAMES[midi % 12];
+      if (noteName.includes('#')) continue; /* 跳过黑键，稍后单独处理 */
+
+      const octave = Math.floor(midi / 12) - 1;
+      const isHighlighted = highlightedNotes.has(((midi % 12) + 12) % 12);
+
+      html += '<button type="button" class="white-key' + (isHighlighted ? ' highlighted' : '') +
+        '" data-midi="' + midi + '" onclick="playPianoKey(' + midi + ',this)" aria-label="' + noteName + octave + '">' +
+        '<span class="key-label">' + noteName + octave + '</span></button>';
+
+      whiteKeysData.push({ midi: midi, noteName: noteName });
+    }
+
+    const __h6=html;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){pianoEl.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}pianoEl.innerHTML=__h6;
+
+    /* 获取渲染后的白键 DOM 用于定位黑键 */
+    const whiteKeyEls = pianoEl.querySelectorAll('.white-key');
+
+    /* 叠加黑键 */
+    whiteKeysData.forEach(function(wk, idx) {
+      const whiteIndexInOctave = ((wk.midi - startMidi) % 12);
+      /* 将 MIDI 偏移映射到白键序号 0-6 */
+      const octaveWhiteIdx = [0, 2, 4, 5, 7, 9, 11].indexOf(whiteIndexInOctave);
+      const bkInfo = blackAfterWhite[octaveWhiteIdx];
+
+      if (bkInfo && whiteKeyEls[idx]) {
+        const bMidi = wk.midi + (bkInfo.semitone - whiteIndexInOctave);
+        const isHighlighted = highlightedNotes.has(((bMidi % 12) + 12) % 12);
+
+        const bk = document.createElement('button');
+        bk.type = 'button';
+        bk.className = 'black-key' + (isHighlighted ? ' highlighted' : '');
+        bk.setAttribute('data-midi', bMidi);
+        bk.setAttribute('aria-label', bkInfo.name);
+        bk.onclick = function() { playPianoKey(bMidi, this); };
+        const __h7='<span class="key-label">' + bkInfo.name + '</span>';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){bk.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}bk.innerHTML=__h7;
+        /* 黑键定位：在当前白键右边缘，居中偏移 */
+        const leftPos = whiteKeyEls[idx].offsetLeft + whiteKeyEls[idx].offsetWidth - 14;
+        bk.style.left = leftPos + 'px';
+        pianoEl.appendChild(bk);
+      }
+    });
+  }
+
+  /* 判断某音名是否属于当前和弦（按音名匹配，忽略八度） */
+  function isNoteInChord(chord, noteName, midi) {
+    if (!chord) return false;
+    for (let i = 0; i < chord.notes.length; i++) {
+      if (chord.notes[i].name === noteName) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /* ===== 播放 ===== */
+  function chordMsg(kind) {
+    const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn());
+    const zh = {
+      empty: '请输入和弦，例如 C、Am、G7、Cmaj7',
+      invalid: '无法识别该和弦，请尝试 C、Am、G7、Cmaj7 等写法',
+      noresult: '请先分析出有效和弦，再播放或复制'
+    };
+    const enUS = {
+      empty: 'Enter a chord such as C, Am, G7, or Cmaj7',
+      invalid: 'Unrecognized chord. Try C, Am, G7, or Cmaj7',
+      noresult: 'Analyze a valid chord before playing or copying'
+    };
+    return en ? enUS[kind] : zh[kind];
+  }
+
+  function setChordError(msg) {
+    const el = document.getElementById('chordError');
+    const input = document.getElementById('chordInput');
+    if (el) el.textContent = msg || '';
+    if (input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+  }
+
+  function playChord() {
+    if (!currentChord || !currentChord.notes.length) {
+      ToolBox.showToast(chordMsg('noresult'), 'warning');
+      return;
+    }
+    currentChord.notes.forEach(function(note, i) {
+      playNote(note.freq, 1.5, i * 0.08);
+    });
+
+    /* 高亮动画 */
+    const badges = document.querySelectorAll('.note-badge');
+    badges.forEach(function(b, i) {
+      setTimeout(function() {
+        b.classList.add('playing');
+        setTimeout(function() { b.classList.remove('playing'); }, 500);
+      }, i * 80);
+    });
+  }
+
+  function playSingleNote(index) {
+    if (!currentChord || !currentChord.notes[index]) return;
+    const note = currentChord.notes[index];
+    playNote(note.freq, 1.0, 0);
+
+    const badges = document.querySelectorAll('.note-badge');
+    if (badges[index]) {
+      badges[index].classList.add('playing');
+      setTimeout(function() { badges[index].classList.remove('playing'); }, 500);
+    }
+  }
+
+  function playPianoKey(midi, el) {
+    playNote(midiToFreq(midi), 1.0, 0);
+    el.classList.add('playing');
+    setTimeout(function() { el.classList.remove('playing'); }, 500);
+  }
+
+  /* ===== 工具栏功能 ===== */
+  function analyzeChord() {
+    const input = document.getElementById('chordInput').value.trim();
+    if (!input) {
+      renderResult(null);
+      setChordError(chordMsg('empty'));
+      ToolBox.showToast(chordMsg('empty'), 'warning');
+      return;
+    }
+    const chord = parseChord(input);
+    if (!chord) {
+      setChordError(chordMsg('invalid'));
+      ToolBox.showToast(chordMsg('invalid'), 'error');
+      renderResult(null);
+      return;
+    }
+    setChordError('');
+    renderResult(chord);
+    ToolBox.showToast(chord.rootDisplay + chord.type + ' = ' + chord.notes.map(function(n) { return n.name; }).join(' '), 'success');
+  }
+
+  function clearInput() {
+    document.getElementById('chordInput').value = '';
+    setChordError('');
+    renderResult(null);
+  }
+
+  function chordTypeNameEn(name) {
+    const map = {
+      '大三和弦': 'Major triad', '小三和弦': 'Minor triad', '增三和弦': 'Augmented triad',
+      '减三和弦': 'Diminished triad', '大七和弦': 'Major seventh', '属七和弦': 'Dominant seventh',
+      '小七和弦': 'Minor seventh', '减七和弦': 'Diminished seventh', '半减七和弦': 'Half-diminished seventh',
+      '挂二和弦': 'Suspended second', '挂四和弦': 'Suspended fourth', '加九和弦': 'Add ninth',
+      '属九和弦': 'Dominant ninth', '小九和弦': 'Minor ninth', '六和弦': 'Major sixth',
+      '小六和弦': 'Minor sixth', '五度（强力和弦）': 'Power chord (fifth)'
+    };
+    return map[name] || name;
+  }
+
+  function copyResult() {
+    if (!currentChord) {
+      ToolBox.showToast(chordMsg('noresult'), 'warning');
+      return;
+    }
+    const chord = currentChord;
+    const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) ? true : false;
+    const typeName = en ? chordTypeNameEn(chord.typeName) : chord.typeName;
+    let text = chord.rootDisplay + chord.type + ' (' + typeName + ')\n';
+    text += (en ? 'Notes: ' : '组成音符：') + chord.notes.map(function(n) { return n.name; }).join(' - ') + '\n';
+    text += (en ? 'Intervals: ' : '音程：') + chord.intervals.join(', ') + (en ? ' (semitones)\n' : ' (半音)\n');
+    text += (en ? 'Frequencies:\n' : '频率：\n');
+    chord.notes.forEach(function(n) {
+      text += '  ' + n.name + ': ' + n.freq.toFixed(2) + ' Hz\n';
+    });
+    ToolBox.copyText(text, i18nText());
+  }
+
+  function onChordInput() {
+    const input = document.getElementById('chordInput').value.trim();
+    if (!input) {
+      renderResult(null);
+      setChordError('');
+      return;
+    }
+    /* 实时解析（不弹 toast） */
+    const chord = parseChord(input);
+    if (chord) {
+      setChordError('');
+      renderResult(chord);
+    } else {
+      setChordError('');
+      renderResult(null);
+    }
+  }
+
+  /* ===== 速查表 ===== */
+  function switchQuickTab(tab, btn) {
+    document.querySelectorAll('#quickTabs .tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('[id^="quickContent-"]').forEach(function(c) { c.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('quickContent-' + tab).classList.add('active');
+  }
+
+  function buildQuickGrids() {
+    Object.keys(QUICK_CHORDS).forEach(function(category) {
+      const grid = document.getElementById(category + 'Grid');
+      if (!grid) return;
+      const chords = QUICK_CHORDS[category];
+      const __h8=chords.map(function(ch) {
+        return '<button type="button" class="chord-quick-btn" onclick="quickFill(\'' + ch + '\',this)">' + ch + '</button>';
+      }).join('');if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h8;
+    });
+  }
+
+  function quickFill(chordName, btn) {
+    document.getElementById('chordInput').value = chordName;
+    /* 高亮当前按钮 */
+    document.querySelectorAll('.chord-quick-btn').forEach(function(b) { b.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    onChordInput();
+  }
+
+  /* ===== 工具介绍折叠 ===== */
+  function toggleIntro() {
+    document.getElementById('toolIntro').classList.toggle('open');
+  }
+
+  /* ===== 键盘事件 ===== */
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && document.activeElement === document.getElementById('chordInput')) {
+      analyzeChord();
+    }
+  });
+
+  /* ===== 初始化 ===== */
+  buildQuickGrids();
+  analyzeChord();
+
+  /* 暴露到全局 */
+  window.analyzeChord = analyzeChord;
+  window.playChord = playChord;
+  window.playSingleNote = playSingleNote;
+  window.playPianoKey = playPianoKey;
+  window.copyResult = copyResult;
+  window.clearInput = clearInput;
+  window.__getChordNotesCurrent = function(){ return currentChord; };
+  window.__chordNotesTypeNameEn = chordTypeNameEn;
+  window.onChordInput = onChordInput;
+  window.switchQuickTab = switchQuickTab;
+  window.quickFill = quickFill;
+  window.toggleIntro = toggleIntro;
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __chord_notes_last=0,__chord_notes_skip=false;
+function __chord_notesSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __chord_notesResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __chord_notesScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __chord_notesTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __chord_notesRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__chord_notesTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#chord_notesTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#chord_notesDiff');
+        TBKit.history.mount('#chord_notesHist',function(rec){
+            __chord_notes_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                analyzeChord();
+            }catch(e2){}
+            __chord_notes_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__chord_notesTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#chord_notesChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __chord_notesExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__chord_notes_skip) return;
+    var snap=__chord_notesSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__chord_notesResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__chord_notes_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __chord_notes_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__chord_notesScore(res);
+    TBKit.history.record(rec);
+    __chord_notesRender(keys,rk,en);
+}
+function __chord_notesExport(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var chord=(typeof window.__getChordNotesCurrent==='function')?window.__getChordNotesCurrent():null;
+    if(!chord||!chord.notes||!chord.notes.length){
+        ToolBox.showToast(en?'Analyze a chord first, then export its details.':'请先分析和弦，再导出当前明细。','warning');
+        return;
+    }
+    var typeName=en&&typeof window.__chordNotesTypeNameEn==='function'?window.__chordNotesTypeNameEn(chord.typeName):chord.typeName;
+    var chordName=chord.rootDisplay+chord.type+' ('+typeName+')';
+    var rows=[[en?'Chord':'和弦',en?'Note':'音符',en?'Interval (semitones)':'音程（半音）',en?'Frequency (Hz)':'频率（Hz）']];
+    chord.notes.forEach(function(n,i){
+        rows.push([chordName,n.name,chord.intervals[i],n.freq.toFixed(2)]);
+    });
+    try{ TBKit.export.csv('chord-notes.csv',rows); }catch(e){}
+}
+function __chord_notesExportHistory(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var box=document.getElementById('chord_notesTable');
+    if(!box||!box.querySelector('tr')){
+        ToolBox.showToast(en?'No history to export yet.':'暂无历史记录可导出。','warning');
+        return;
+    }
+    try{ TBKit.util.exportTable('#chord_notesTable','chord-notes-history.csv'); }catch(e){}
+}
+function __chord_notesPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#chord_notesPresets',[{label:'默认参数',labelEn:'Default',values:{'chordInput':'C'}},
+  {"label":"Am 小三和弦","labelEn":"Am Minor Triad","values":{"chordInput":"Am"}},
+  {"label":"Dm7 小七和弦","labelEn":"Dm7 Minor Seventh","values":{"chordInput":"Dm7"}},
+  {"label":"G7 属七和弦","labelEn":"G7 Dominant Seventh","values":{"chordInput":"G7"}}],function(){ analyzeChord(); });
+}
+var __chord_notes_f0=(typeof analyzeChord==='function')?analyzeChord:null;
+if(__chord_notes_f0){
+    analyzeChord=function(){ var __r=__chord_notes_f0.apply(null,arguments); try{ __chord_notesExtras(); }catch(e){} return __r; };
+}
+function __chord_notesBoot(){ try{ __chord_notesPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __chord_notesBoot();
+else document.addEventListener('DOMContentLoaded', __chord_notesBoot);
+</script>
+
+</body>
+</html>

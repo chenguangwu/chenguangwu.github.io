@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=office,icon=🖼️,bg=#f5f5f5">
+<meta name="description" content="PDF页面旋转工具是一款免费的在线办公文档工具，纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。">
+<meta name="keywords" content="PDF旋转,PDF页面旋转,旋转PDF,PDF旋转工具,在线PDF旋转,免费PDF旋转,PDF方向调整,纯前端PDF工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/office/pdf-rotate.html">
+<meta property="og:title" content="PDF页面旋转工具 - 免费在线办公文档工具">
+<meta property="og:description" content="PDF页面旋转工具是一款免费的在线办公文档工具，纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/office/pdf-rotate.html">
+<meta name="twitter:card" content="summary">
+<title>PDF页面旋转工具 - 免费在线办公文档工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<script src="/vendor/pdf-lib/1.17.1/pdf-lib.min.js" integrity="sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI" crossorigin="anonymous"></script>
+<script type="module">
+// pdf.js 4.2.67（CVE-2024-4367 修复版）改为自托管 ESM：4.x 官方只发布 .mjs，
+// 无法挂 integrity 到 import 语句，故把文件纳入本站 vendor（同源、无第三方供应链环节）。
+import * as pdfjsLib from '/vendor/pdfjs/4.2.67/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/vendor/pdfjs/4.2.67/pdf.worker.min.mjs';
+window.pdfjsLib = pdfjsLib;
+</script>
+<style>
+.drop-zone{border:2px dashed var(--border);border-radius:14px;padding:40px 20px;text-align:center;color:var(--text-muted);cursor:pointer;transition:all .2s;background:var(--result-bg);width:100%;font:inherit;display:block;}
+.drop-zone:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
+.load-status{margin-top:10px;font-size:12.5px;color:var(--primary);display:none;}
+.doc-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:13px;color:var(--text-muted);}
+.doc-nav label{color:var(--text-secondary);}
+.doc-nav input[type="number"]{width:90px;}
+.doc-nav input[type="text"]{width:150px;}
+.doc-nav .thumb-status{font-size:12.5px;color:var(--text-muted);}
+.doc-nav .btn{padding:6px 10px;font-size:12px;}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--primary);background:var(--bg-hover);color:var(--primary);}
+.drop-zone .dz-icon{font-size:42px;margin-bottom:8px;line-height:1;}
+.drop-zone .dz-title{font-size:15px;font-weight:600;color:var(--text);}
+.drop-zone .dz-hint{font-size:12px;margin-top:4px;}
+.pdf-info{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0;}
+.pdf-info .pi-item{background:var(--result-bg);border:1px solid var(--border);border-radius:10px;padding:10px 12px;}
+.pdf-info .pi-label{font-size:11px;color:var(--text-muted);}
+.pdf-info .pi-value{font-size:14px;font-weight:600;color:var(--text);margin-top:2px;word-break:break-all;}
+.thumb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;margin-top:14px;}
+.thumb-item{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--card-bg);transition:all .2s;}
+.thumb-item.selected{border-color:var(--primary);box-shadow:0 0 0 2px rgba(255,107,53,.18);}
+.thumb-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:6px;}
+.thumb-head .thumb-check{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text);}
+.thumb-head .thumb-check input{width:auto;accent-color:var(--primary);margin:0;}
+.angle-badge{font-size:11px;padding:2px 9px;border-radius:10px;background:var(--bg-active);color:var(--primary);font-weight:700;white-space:nowrap;}
+.thumb-canvas-wrap{background:#fff;border-radius:8px;min-height:130px;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:8px;border:1px solid var(--border);}
+.thumb-canvas-wrap canvas{max-width:100%;height:auto;display:block;}
+.thumb-loading,.thumb-error{font-size:12px;color:var(--text-muted);padding:30px 0;}
+.thumb-error{color:var(--danger);}
+.thumb-actions{display:flex;gap:6px;}
+.thumb-actions .btn{flex:1;padding:7px 0;font-size:12px;justify-content:center;}
+.thumb-actions .btn:focus-visible,.doc-nav .btn:focus-visible{outline:3px solid var(--primary);outline-offset:2px;}
+.sel-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:13px;color:var(--text-light);}
+.sel-bar .sel-count{font-weight:700;color:var(--primary);}
+.panel-wrap{position:relative;}
+.loading-overlay{position:absolute;inset:0;background:rgba(255,255,255,.72);display:none;align-items:center;justify-content:center;font-size:13px;color:var(--primary);border-radius:12px;z-index:2;font-weight:600;}
+[data-theme="dark"] .loading-overlay{background:rgba(37,37,64,.72);}
+@media(max-width:768px){
+  .thumb-grid{grid-template-columns:repeat(2,1fr);gap:10px;}
+  .drop-zone{padding:28px 14px;}
+  .toolbar .btn{flex:1 1 calc(50% - 4px);}
+  .toolbar .btn.primary{flex:1 1 100%;}
+}
+</style>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "旋转会改动原文内容吗？", "acceptedAnswer": {"@type": "Answer", "text": "不会。旋转仅改变页面方向（视觉角度），文字、图片等内容保持不变，可随时一键重置回原始方向。"}}, {"@type": "Question", "name": "支持哪些旋转模式？", "acceptedAnswer": {"@type": "Answer", "text": "提供单页、批量、全部三种模式，可逐页微调也可整体校正；大文件生成缩略图可能需数秒，请耐心等待。"}},{"@type":"Question","name":"旋转带数字签名的 PDF 会影响签名吗？","acceptedAnswer":{"@type":"Answer","text":"保存旋转结果会重新写出 PDF，原有数字签名可能不再有效或无法通过验证；请保留原始文件，并在 PDF 阅读器中检查输出文件的签名状态。具体表现取决于签名方式与阅读器。"}}]}
+</script>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"办公文档","item":"https://chenguangwu.github.io/tools/office/index.html"},{"@type":"ListItem","position":3,"name":"PDF页面旋转工具","item":"https://chenguangwu.github.io/tools/office/pdf-rotate.html"}]}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"PDF页面旋转工具","url":"https://chenguangwu.github.io/tools/office/pdf-rotate.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"PDF页面旋转工具是一款免费的在线办公文档工具，纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="PDF页面旋转工具 - 免费在线办公文档工具">
+<meta name="twitter:description" content="PDF页面旋转工具是一款免费的在线办公文档工具，纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="PDF Rotate">
+<meta name="desc-en" content="Rotate PDF pages in your browser. Adjust a single page, a selected batch, or the whole document; preview thumbnails and angles live, reset to the original…">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/office/pdf-rotate.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/office/pdf-rotate.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/office/pdf-rotate.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/office/pdf-rotate.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">PDF页面旋转工具</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ PDF页面旋转</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">📄 办公文档</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">PDF页面旋转工具</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/pdf-rotate-guide.html">📖 查看「PDF页面旋转工具 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🖼️ PDF页面旋转工具">PDF Rotate</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。">PDF Rotate</p>
+
+    <button type="button" class="drop-zone" id="dropZone" aria-label="选择 PDF 文件">
+      <div class="dz-icon" aria-hidden="true">📄</div>
+      <div class="dz-title" id="dropTitle">点击或拖拽 PDF 文件到这里</div>
+      <div class="dz-hint" id="dropHint">支持 .pdf 格式，所有处理在浏览器本地完成</div>
+    </button>
+    <input type="file" id="fileInput" accept="application/pdf,.pdf" style="display:none;" onchange="handleFile(this.files[0])" aria-label="选择 PDF 文件">
+    <div class="load-status" id="loadStatus" role="status" aria-live="polite">正在加载 PDF…</div>
+
+    <div id="pdfPanel" style="display:none;">
+      <div class="pdf-info" id="pdfInfo"></div>
+<div id="__tbnExtras" style="margin-top:12px"></div>
+
+
+      <div class="toolbar" style="margin-top:6px;">
+        <button type="button" class="btn" id="rotateAllLeft" onclick="rotateAll(-90)">↺ 全部左转90°</button>
+        <button type="button" class="btn" id="rotateAllRight" onclick="rotateAll(90)">↻ 全部右转90°</button>
+        <button type="button" class="btn" id="rotateSelLeft" onclick="rotateSelected(-90)">↺ 选中左转</button>
+        <button type="button" class="btn" id="rotateSelRight" onclick="rotateSelected(90)">↻ 选中右转</button>
+        <button type="button" class="btn" id="selectAllBtn" onclick="selectAll()">☑ 全选</button>
+        <button type="button" class="btn" id="deselectAllBtn" onclick="deselectAll()">☐ 取消全选</button>
+        <button type="button" class="btn" id="resetRotateBtn" onclick="resetAll()">⟲ 重置旋转</button>
+        <button type="button" class="btn" id="resetFileBtn" onclick="resetFile()">📁 重新上传</button>
+        <button type="button" class="btn primary" id="downloadBtn" onclick="downloadPdf()">⬇ 下载旋转后的PDF</button>
+      </div>
+
+      <div class="sel-bar"><span id="selLabel">已选</span> <span class="sel-count" id="selCount">0</span> / <span id="totalCount">0</span> <span id="selUnit">页</span></div>
+
+      <div class="doc-nav">
+        <label for="jumpPage" id="jumpLabel">跳转页码</label>
+        <input type="number" id="jumpPage" min="1" step="1" placeholder="Page number">
+        <button type="button" class="btn" id="jumpBtn" onclick="jumpToPage()">跳转</button>
+        <span class="thumb-status" id="thumbRenderStatus" role="status" aria-live="polite"></span>
+        <button type="button" class="btn" id="thumbToggle" onclick="toggleThumbRendering()">暂停渲染</button>
+      </div>
+      <div class="doc-nav">
+        <label for="selectRangeInput" id="rangeLabel">范围选择</label>
+        <input type="text" id="selectRangeInput" placeholder="e.g. 1-3, 5">
+        <button type="button" class="btn" id="selectRangeBtn" onclick="selectRange()">选中范围</button>
+      </div>
+
+      <div class="panel-wrap">
+        <div class="loading-overlay" id="loadingOverlay" role="status">正在加载…</div>
+        <div class="thumb-grid" id="thumbGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="旋转角度">Rotation angle</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="角度按 90 度递增修正">angle corrected in 90 degree increments</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 32000-1 PDF specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页面旋转属性">Page rotate attribute</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="/Rotate 取 0 / 90 / 180 / 270">/Rotate value 0, 90, 180 or 270</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 32000-1 PDF page dictionary</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="页面方向">Orientation judgement</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="宽 > 高 为横向，否则纵向">width over height is landscape, else portrait</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 32000-1 PDF media box</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+    <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+    <ul>
+      <li>本工具纯前端运行，PDF 文件不会上传到任何服务器，隐私安全有保障</li>
+      <li>旋转操作仅改变页面方向，不会修改文字、图片等内容；保存会重新写出 PDF</li>
+      <li>含数字签名的 PDF 旋转后签名可能失效，请保留原件并检查输出文件的签名状态</li>
+      <li>大文件（页数较多）渲染缩略图可能需要数秒，请耐心等待</li>
+      <li>建议在主流浏览器（Chrome / Safari / Firefox / Edge 最新版本）中使用</li>
+    </ul>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：PDF页面旋转工具</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。</li>
+<li>批量处理一份全部倒装的文档时，用「全部旋转」模式一次性校正。</li>
+<li>个别页面方向异常时，用「单页旋转」单独微调，不影响其余页面。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例：把横向扫描页调正</div><div class="dd-ex-body">选中目标页面后点「左转 90°」或「右转 90°」，缩略图实时预览旋转效果并显示当前角度；支持单页、批量、全部三种模式，可一键重置为原始方向。旋转只改变页面方向，不修改文字与图片内容。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>旋转会改动原文内容吗？</dt><dd>不会。旋转仅改变页面方向（视觉角度），文字、图片等内容保持不变，可随时一键重置回原始方向。</dd>
+<dt>支持哪些旋转模式？</dt><dd>提供单页、批量、全部三种模式，可逐页微调也可整体校正；大文件生成缩略图可能需数秒，请耐心等待。</dd>
+<dt>旋转带数字签名的 PDF 会影响签名吗？</dt><dd>保存旋转结果会重新写出 PDF，原有数字签名可能不再有效或无法通过验证；请保留原始文件，并在 PDF 阅读器中检查输出文件的签名状态。具体表现取决于签名方式与阅读器。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="pdf-merge.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF合并工具</span><span class="rt-desc">选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器</span></span>
+    </a>
+    <a href="pdf-split.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF拆分工具</span><span class="rt-desc">上传 PDF 文件，按页码范围或可视化勾选提取指定页面，生成新的 PDF。</span></span>
+    </a>
+    <a href="mindmap.html" class="related-tool-card">
+      <span class="rt-icon">👀</span>
+      <span class="rt-info"><span class="rt-name">思维导图编辑器</span><span class="rt-desc">在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出</span></span>
+    </a>
+    <a href="flowchart.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">流程图绘制工具</span><span class="rt-desc">在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「PDF页面旋转工具」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。">纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器。扫描件方向不统一（横竖交错）时，逐页或批量旋转到正确方向，便于阅读打印。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>纯前端处理，PDF 不上传服务器</li>
+        <li>单页、批量、全部三种旋转模式</li>
+        <li>缩略图实时预览旋转效果</li>
+        <li>显示每页当前旋转角度</li>
+        <li>一键重置为原始方向</li>
+        <li>支持深色模式与移动端响应式</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>扫描 PDF 页面方向颠倒时纠正</li>
+        <li>横向页面需要统一为纵向</li>
+        <li>批量调整电子书、资料页面方向</li>
+        <li>手机拍照转 PDF 后方向错误的修正</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+</div>
+
+<script>
+// pdf-lib 由本站以 UMD 挂到 window.PDFLib，用到时再取；避免加载失败时整页内联脚本中断
+
+// pdf.js 4.x 为 ESM，模块脚本延迟执行；此处只等待加载完成，不做 worker 配置（交给上方 module）
+function pdfjsReady(timeoutMs) {
+  return new Promise(function (resolve, reject) {
+    if (window.pdfjsLib) return resolve(window.pdfjsLib);
+    var t0 = Date.now();
+    (function poll() {
+      if (window.pdfjsLib) return resolve(window.pdfjsLib);
+      if (Date.now() - t0 > (timeoutMs || 10000)) return reject(new Error('pdfjs-not-ready'));
+      setTimeout(poll, 50);
+    })();
+  });
+}
+
+let state = {
+  file:null, fileBuffer:null, pdfjsDoc:null,
+  rotations:[], originalRotations:[],
+  numPages:0, fileName:'', fileSize:0,
+  selected:new Set(), renderedPages:new Set(), version:0
+};
+let stateVersion = 0;
+let loadToken = 0;
+let exportToken = 0;
+let exporting = false;
+let thumbObserver = null;
+let thumbPaused = false;
+let pageRenderToken = new Map();
+
+const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('dropZone');
+
+function isEn(){
+  try { return !!(typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
+  catch(e){ return false; }
+}
+function M(zh, en){ return isEn() ? en : zh; }
+
+function applyUiLanguage(){
+  const en = isEn();
+  const setText = function(id, text){ const el = document.getElementById(id); if(el) el.textContent = text; };
+  setText('dropTitle', en ? 'Click or drop a PDF here' : '点击或拖拽 PDF 文件到这里');
+  setText('dropHint', en ? 'PDF only · all processing happens locally in your browser' : '支持 .pdf 格式，所有处理在浏览器本地完成');
+  setText('selLabel', en ? 'Selected' : '已选');
+  setText('selUnit', en ? 'pages' : '页');
+  setText('jumpLabel', en ? 'Jump to page' : '跳转页码');
+  setText('rangeLabel', en ? 'Select range' : '范围选择');
+  setText('jumpBtn', en ? 'Go' : '跳转');
+  setText('selectRangeBtn', en ? 'Select range' : '选中范围');
+  setText('rotateAllLeft', en ? '↺ Rotate all left 90°' : '↺ 全部左转90°');
+  setText('rotateAllRight', en ? '↻ Rotate all right 90°' : '↻ 全部右转90°');
+  setText('rotateSelLeft', en ? '↺ Rotate selected left' : '↺ 选中左转');
+  setText('rotateSelRight', en ? '↻ Rotate selected right' : '↻ 选中右转');
+  setText('selectAllBtn', en ? '☑ Select all' : '☑ 全选');
+  setText('deselectAllBtn', en ? '☐ Clear selection' : '☐ 取消全选');
+  setText('resetRotateBtn', en ? '⟲ Reset rotation' : '⟲ 重置旋转');
+  setText('resetFileBtn', en ? '📁 Choose another PDF' : '📁 重新上传');
+  setText('downloadBtn', en ? '⬇ Download rotated PDF' : '⬇ 下载旋转后的PDF');
+  setText('thumbToggle', thumbPaused ? (en ? 'Resume rendering' : '继续渲染') : (en ? 'Pause rendering' : '暂停渲染'));
+  setText('loadStatus', en ? 'Loading PDF…' : '正在加载 PDF…');
+  const jp = document.getElementById('jumpPage'); if(jp) jp.placeholder = en ? 'Page' : '页码';
+  const sr = document.getElementById('selectRangeInput'); if(sr) sr.placeholder = en ? 'e.g. 1-3, 5' : '例如 1-3, 5';
+  if(dropZone) dropZone.setAttribute('aria-label', en ? 'Choose a PDF file' : '选择 PDF 文件');
+  if(fileInput) fileInput.setAttribute('aria-label', en ? 'Choose a PDF file' : '选择 PDF 文件');
+  updateRenderProgress();
+}
+
+function setLoadStatus(on, text){
+  const el = document.getElementById('loadStatus');
+  if(!el) return;
+  el.textContent = text || M('正在加载 PDF…','Loading PDF…');
+  el.style.display = on ? 'block' : 'none';
+}
+function showLoading(show, text){
+  const el = document.getElementById('loadingOverlay');
+  if(!el) return;
+  el.textContent = text || M('正在加载…','Loading…');
+  el.style.display = show ? 'flex' : 'none';
+}
+function setControlsDisabled(on){
+  const nodes = document.querySelectorAll('#pdfPanel button, #pdfPanel input, #pdfPanel select');
+  for(let i=0;i<nodes.length;i++) nodes[i].disabled = !!on;
+  if(dropZone) dropZone.disabled = !!on;
+  if(fileInput) fileInput.disabled = !!on;
+}
+function setLoadingState(on, text){
+  setLoadStatus(on, text);
+  showLoading(on, text);
+  setControlsDisabled(on);
+}
+
+dropZone.addEventListener('click', function(){ fileInput.click(); });
+dropZone.addEventListener('dragover', e=>{ e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', ()=>dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e=>{
+  e.preventDefault();
+  dropZone.classList.remove('dragover');
+  if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+function handleFile(file){
+  if(!file) return;
+  if(file.type !== 'application/pdf' && !/\.pdf$/i.test(file.name)){
+    ToolBox.showToast(M('请选择 PDF 文件（仅支持 .pdf）','Choose a PDF file (.pdf only).'), 'warning');
+    return;
+  }
+  fileInput.value = '';
+  loadPdf(file);
+}
+
+function formatSize(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1024/1024).toFixed(2) + ' MB';
+}
+
+async function loadPdf(file){
+  const token = ++loadToken;
+  exportToken++;                 // 取消在途导出
+  exporting = false;
+  const version = ++stateVersion; // 使旧缩略图/渲染立即失效
+  if(state) state.version = version;
+  if(thumbObserver){ thumbObserver.disconnect(); thumbObserver = null; }
+  thumbPaused = false;
+  pageRenderToken.clear();
+
+  const prevDoc = state ? state.pdfjsDoc : null;
+  let pendingDoc = null;
+  setLoadingState(true, M('正在加载 PDF…','Loading PDF…'));
+
+  try{
+    const raw = await file.arrayBuffer();
+    if(token !== loadToken) return;
+
+    const pdfjsData = new Uint8Array(raw.slice(0));
+    const pdfLibData = raw.slice(0);
+
+    const pdfjsDoc = await (await pdfjsReady()).getDocument({ data: pdfjsData }).promise;
+    pendingDoc = pdfjsDoc;
+    if(token !== loadToken){
+      try{ await pdfjsDoc.destroy(); }catch(e){}
+      return;
+    }
+
+    const { PDFDocument } = window.PDFLib;
+    const pdfLibDoc = await PDFDocument.load(pdfLibData, { ignoreEncryption:true });
+    if(token !== loadToken){
+      try{ await pdfjsDoc.destroy(); }catch(e){}
+      return;
+    }
+
+    const pages = pdfLibDoc.getPages();
+    const rotations = [];
+    const originalRotations = [];
+    for(let i=0;i<pages.length;i++){
+      const a = pages[i].getRotation().angle;
+      rotations.push(a);
+      originalRotations.push(a);
+    }
+
+    // 原子提交：文件、buffer、文档、页数与角度一次性对齐
+    state = {
+      file, fileBuffer:raw, pdfjsDoc,
+      rotations, originalRotations,
+      numPages:pdfjsDoc.numPages,
+      fileName:file.name, fileSize:file.size,
+      selected:new Set(), renderedPages:new Set(), version
+    };
+    if(prevDoc && prevDoc !== pdfjsDoc){
+      Promise.resolve(prevDoc.destroy()).catch(function(){});
+    }
+
+    document.getElementById('pdfPanel').style.display = '';
+    renderInfo();
+    renderAllThumbs();
+    setLoadingState(false);
+    ToolBox.showToast(M('PDF 加载完成，共 ' + state.numPages + ' 页','PDF loaded: ' + state.numPages + ' page(s).'), 'success');
+  }catch(e){
+    if(pendingDoc && pendingDoc !== (state && state.pdfjsDoc)){
+      try{ Promise.resolve(pendingDoc.destroy()).catch(function(){}); }catch(e2){}
+    }
+    if(token !== loadToken) return;
+    console.error(e);
+    setLoadingState(false);
+    const msg = (e && e.message === 'pdfjs-not-ready')
+      ? M('PDF 解析引擎加载失败，请刷新页面重试','PDF engine failed to load. Refresh the page and retry.')
+      : M('PDF 加载失败：' + ((e && e.message) || e), 'PDF load failed: ' + ((e && e.message) || e));
+    ToolBox.showToast(msg, 'error');
+  }
+}
+
+function renderInfo(){
+  const en = isEn();
+  document.getElementById('pdfInfo').innerHTML =
+    '<div class="pi-item"><div class="pi-label">' + (en ? 'File name' : '文件名') + '</div><div class="pi-value">' + ToolBox.escHtml(state.fileName) + '</div></div>' +
+    '<div class="pi-item"><div class="pi-label">' + (en ? 'Pages' : '总页数') + '</div><div class="pi-value">' + state.numPages + (en ? (state.numPages === 1 ? ' page' : ' pages') : ' 页') + '</div></div>' +
+    '<div class="pi-item"><div class="pi-label">' + (en ? 'File size' : '文件大小') + '</div><div class="pi-value">' + formatSize(state.fileSize) + '</div></div>';
+  document.getElementById('totalCount').textContent = state.numPages;
+  updateSelCount();
+}
+
+async function renderAllThumbs(){
+  const grid = document.getElementById('thumbGrid');
+  if(thumbObserver){ thumbObserver.disconnect(); thumbObserver = null; }
+  grid.innerHTML = '';
+  state.renderedPages = new Set();
+  thumbPaused = false;
+  applyUiLanguage();
+
+  for(let i=0;i<state.numPages;i++){
+    grid.appendChild(createThumbItem(i));
+  }
+  updateRenderProgress();
+
+  if(!('IntersectionObserver' in window)){
+    for(let i=0;i<state.numPages;i++) renderThumbCanvas(i);
+    return;
+  }
+
+  const version = state.version;
+  thumbObserver = new IntersectionObserver(function(entries){
+    if(thumbPaused || version !== state.version) return;
+    entries.forEach(function(entry){
+      const item = entry.target;
+      const i = parseInt(item.dataset.page, 10);
+      if(!entry.isIntersecting){
+        if(item.dataset.rendered === '1' && item.dataset.dirty !== '1'){
+          const wrap = document.getElementById('wrap-' + i);
+          if(wrap && wrap.querySelector('canvas')){
+            wrap.innerHTML = '<div class="thumb-loading">' + M('滚动到此处加载','Scroll to load') + '</div>';
+            item.dataset.rendered = '0';
+            state.renderedPages.delete(i);
+            updateRenderProgress();
+          }
+        }
+        return;
+      }
+      if(item.dataset.dirty === '1' || item.dataset.rendered !== '1') renderThumbCanvas(i);
+    });
+  }, { rootMargin:'300px 0px' });
+
+  document.querySelectorAll('#thumbGrid .thumb-item').forEach(function(item){ thumbObserver.observe(item); });
+}
+
+function createThumbItem(i){
+  const en = isEn();
+  const div = document.createElement('div');
+  div.className = 'thumb-item';
+  div.id = 'thumb-' + i;
+  div.dataset.page = i;
+  div.dataset.dirty = '1';
+  div.dataset.rendered = '0';
+  div.innerHTML =
+    '<div class="thumb-head">' +
+      '<label class="thumb-check"><input type="checkbox" data-page="' + i + '" onchange="onCheckChange(' + i + ', this.checked)" aria-label="' + (en ? 'Select page ' + (i+1) : '选择第 ' + (i+1) + ' 页') + '"><span>' + (en ? 'Page ' + (i+1) : '第 ' + (i+1) + ' 页') + '</span></label>' +
+      '<span class="angle-badge" id="angle-' + i + '">' + state.rotations[i] + '°</span>' +
+    '</div>' +
+    '<div class="thumb-canvas-wrap" id="wrap-' + i + '"><div class="thumb-loading">' + (en ? 'Scroll to load' : '滚动到此处加载') + '</div></div>' +
+    '<div class="thumb-actions">' +
+      '<button type="button" class="btn" onclick="rotateOne(' + i + ', -90)" title="' + (en ? 'Rotate left 90°' : '左转90°') + '" aria-label="' + (en ? 'Rotate left 90°' : '左转90°') + '">↺ ' + (en ? 'Left 90°' : '左转') + '</button>' +
+      '<button type="button" class="btn" onclick="rotateOne(' + i + ', 90)" title="' + (en ? 'Rotate right 90°' : '右转90°') + '" aria-label="' + (en ? 'Rotate right 90°' : '右转90°') + '">↻ ' + (en ? 'Right 90°' : '右转') + '</button>' +
+    '</div>';
+  return div;
+}
+
+async function renderThumbCanvas(i){
+  const st = state;
+  if(!st || !st.pdfjsDoc) return;
+  const doc = st.pdfjsDoc;
+  const version = st.version;
+  const angle = st.rotations[i];
+  const item = document.getElementById('thumb-' + i);
+  const wrap = document.getElementById('wrap-' + i);
+  if(!item || !wrap || !wrap.isConnected) return;
+
+  const myToken = (pageRenderToken.get(i) || 0) + 1;
+  pageRenderToken.set(i, myToken);
+
+  wrap.innerHTML = '<div class="thumb-loading">' + M('渲染中…','Rendering…') + '</div>';
+  try{
+    const page = await doc.getPage(i+1);
+    if(myToken !== pageRenderToken.get(i) || version !== state.version || doc !== state.pdfjsDoc || !wrap.isConnected) return;
+
+    const base = page.getViewport({ scale:1 });
+    const scale = Math.min(1.6, 230 / Math.max(base.width, 1));
+    const viewport = page.getViewport({ scale });
+
+    const off = document.createElement('canvas');
+    off.width = Math.max(1, Math.floor(viewport.width));
+    off.height = Math.max(1, Math.floor(viewport.height));
+    const offCtx = off.getContext('2d');
+    offCtx.fillStyle = '#ffffff';
+    offCtx.fillRect(0,0,off.width,off.height);
+    await page.render({ canvasContext:offCtx, viewport }).promise;
+
+    // 每个 await 后校验：文件代次、页面令牌、角度快照、DOM 仍是同一容器
+    if(myToken !== pageRenderToken.get(i) || version !== state.version || doc !== state.pdfjsDoc) return;
+    if(angle !== state.rotations[i] || !wrap.isConnected || document.getElementById('wrap-' + i) !== wrap) return;
+
+    const extra = (((angle - st.originalRotations[i]) % 360) + 360) % 360;
+    const isSide = extra === 90 || extra === 270;
+
+    const disp = document.createElement('canvas');
+    if(isSide){
+      disp.width = off.height;
+      disp.height = off.width;
+    }else{
+      disp.width = off.width;
+      disp.height = off.height;
+    }
+    const ctx = disp.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0,0,disp.width,disp.height);
+    ctx.translate(disp.width/2, disp.height/2);
+    ctx.rotate(extra * Math.PI / 180);
+    ctx.translate(-off.width/2, -off.height/2);
+    ctx.drawImage(off, 0, 0);
+
+    if(!isThumbVisible(item)){
+      wrap.innerHTML = '<div class="thumb-loading">' + M('滚动到此处加载','Scroll to load') + '</div>';
+      item.dataset.rendered = '0';
+      return;
+    }
+    wrap.innerHTML = '';
+    wrap.appendChild(disp);
+    state.renderedPages.add(i);
+    item.dataset.rendered = '1';
+    item.dataset.dirty = '0';
+    updateRenderProgress();
+  }catch(e){
+    if(myToken !== pageRenderToken.get(i) || version !== state.version || doc !== state.pdfjsDoc || !wrap.isConnected) return;
+    console.error('render page', i, e);
+    wrap.innerHTML = '<div class="thumb-error">' + M('渲染失败','Render failed') + '</div>';
+    item.dataset.dirty = '1';
+  }
+}
+
+function setAngle(i){
+  const el = document.getElementById('angle-' + i);
+  if(el) el.textContent = state.rotations[i] + '°';
+}
+
+function updateRenderProgress(){
+  const el = document.getElementById('thumbRenderStatus');
+  if(!el) return;
+  if(!state || !state.numPages){ el.textContent = ''; return; }
+  const rendered = state.renderedPages.size;
+  el.textContent = thumbPaused
+    ? M('已暂停 · 已渲染 ' + rendered + ' / ' + state.numPages, 'Paused · rendered ' + rendered + ' / ' + state.numPages)
+    : M('已渲染 ' + rendered + ' / ' + state.numPages + '（滚动加载）', 'Rendered ' + rendered + ' / ' + state.numPages + ' (lazy)');
+}
+
+function isThumbVisible(item){
+  if(!item) return false;
+  const r = item.getBoundingClientRect();
+  return r.bottom > -300 && r.top < (window.innerHeight || document.documentElement.clientHeight) + 300;
+}
+
+function markThumbDirty(i, renderNow){
+  const item = document.getElementById('thumb-' + i);
+  if(!item) return;
+  item.dataset.dirty = '1';
+  if(renderNow || isThumbVisible(item)) renderThumbCanvas(i);
+}
+
+function rotateOne(i, delta){
+  if(!state || i < 0 || i >= state.numPages) return;
+  state.rotations[i] = (((state.rotations[i] + delta) % 360) + 360) % 360;
+  setAngle(i);
+  markThumbDirty(i, true);
+}
+
+async function rotateAll(delta){
+  if(!state || !state.numPages) return;
+  for(let i=0;i<state.numPages;i++){
+    state.rotations[i] = (((state.rotations[i] + delta) % 360) + 360) % 360;
+    setAngle(i);
+    markThumbDirty(i, false);
+  }
+  updateRenderProgress();
+}
+
+async function rotateSelected(delta){
+  if(!state) return;
+  if(state.selected.size === 0){
+    ToolBox.showToast(M('请先勾选要旋转的页面','Select pages before rotating.'), 'warning');
+    return;
+  }
+  const idx = Array.from(state.selected).sort((a,b)=>a-b);
+  for(const i of idx){
+    state.rotations[i] = (((state.rotations[i] + delta) % 360) + 360) % 360;
+    setAngle(i);
+    markThumbDirty(i, false);
+  }
+  updateRenderProgress();
+}
+
+async function resetAll(){
+  if(!state || !state.numPages){
+    ToolBox.showToast(M('请先加载 PDF 文件','Load a PDF file first.'), 'warning');
+    return;
+  }
+  for(let i=0;i<state.numPages;i++){
+    state.rotations[i] = state.originalRotations[i];
+    setAngle(i);
+    markThumbDirty(i, false);
+  }
+  updateRenderProgress();
+  ToolBox.showToast(M('已重置为原始方向','Rotation reset to original orientation.'), 'info');
+}
+
+function onCheckChange(i, checked){
+  if(!state) return;
+  if(checked) state.selected.add(i); else state.selected.delete(i);
+  const item = document.getElementById('thumb-' + i);
+  if(item) item.classList.toggle('selected', checked);
+  updateSelCount();
+}
+
+function selectAll(){
+  if(!state) return;
+  for(let i=0;i<state.numPages;i++){
+    state.selected.add(i);
+    const cb = document.querySelector('input[data-page="' + i + '"]');
+    if(cb) cb.checked = true;
+    const item = document.getElementById('thumb-' + i);
+    if(item) item.classList.add('selected');
+  }
+  updateSelCount();
+}
+
+function deselectAll(){
+  if(!state) return;
+  state.selected.clear();
+  document.querySelectorAll('input[data-page]').forEach(cb=>cb.checked=false);
+  document.querySelectorAll('.thumb-item').forEach(el=>el.classList.remove('selected'));
+  updateSelCount();
+}
+
+function normalizeRangeText(input){
+  return String(input || '')
+    .replace(/[，、]/g, ',')
+    .replace(/[－—–]/g, '-')
+    .replace(/[０-９]/g, function(ch){ return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); });
+}
+
+function selectRange(){
+  if(!state || !state.numPages) return;
+  const input = document.getElementById('selectRangeInput').value.trim();
+  if(!input){ ToolBox.showToast(M('请输入页码范围','Enter a page range.'), 'warning'); return; }
+  const normalized = normalizeRangeText(input);
+  const set = new Set();
+  try{
+    for(const part of normalized.split(',')){
+      const t = part.trim();
+      if(!t) throw new Error(M('存在空页码段，请检查逗号分隔','Empty page segment; check commas.'));
+      if(t.indexOf('-') >= 0){
+        const seg = t.split('-');
+        if(seg.length !== 2 || !/^\d+$/.test(seg[0].trim()) || !/^\d+$/.test(seg[1].trim())) throw new Error(M('页码格式错误：' + t, 'Invalid page range: ' + t));
+        const a = parseInt(seg[0], 10), b = parseInt(seg[1], 10);
+        if(a < 1 || b > state.numPages || a > b) throw new Error(M('页码超出范围：' + t, 'Page out of range: ' + t));
+        for(let i=a;i<=b;i++) set.add(i-1);
+      }else{
+        if(!/^\d+$/.test(t)) throw new Error(M('页码格式错误：' + t, 'Invalid page number: ' + t));
+        const p = parseInt(t, 10);
+        if(p < 1 || p > state.numPages) throw new Error(M('页码超出范围：' + t, 'Page out of range: ' + t));
+        set.add(p-1);
+      }
+    }
+  }catch(e){
+    ToolBox.showToast(e.message, 'error');
+    return;
+  }
+  if(!set.size){ ToolBox.showToast(M('未选择任何有效页码','No valid page selected.'), 'warning'); return; }
+  state.selected = set;
+  document.querySelectorAll('#thumbGrid input[data-page]').forEach(function(cb){
+    cb.checked = set.has(parseInt(cb.dataset.page, 10));
+  });
+  document.querySelectorAll('.thumb-item').forEach(function(item){
+    item.classList.toggle('selected', set.has(parseInt(item.dataset.page, 10)));
+  });
+  updateSelCount();
+}
+
+function jumpToPage(){
+  if(!state || !state.numPages) return;
+  const p = parseInt(document.getElementById('jumpPage').value, 10);
+  if(!isFinite(p) || p < 1 || p > state.numPages){
+    ToolBox.showToast(M('请输入 1-' + state.numPages + ' 之间的页码','Enter a page from 1 to ' + state.numPages + '.'), 'warning');
+    return;
+  }
+  const item = document.getElementById('thumb-' + (p-1));
+  if(!item) return;
+  item.scrollIntoView({ behavior:'auto', block:'center' });
+  if(item.dataset.rendered !== '1') renderThumbCanvas(p-1);
+}
+
+function toggleThumbRendering(){
+  if(!state || !state.numPages) return;
+  if(!thumbObserver) return;
+  thumbPaused = !thumbPaused;
+  if(thumbPaused){
+    thumbObserver.disconnect();
+  }else{
+    const version = state.version;
+    thumbObserver = new IntersectionObserver(function(entries){
+      if(thumbPaused || version !== state.version) return;
+      entries.forEach(function(entry){
+        const item = entry.target;
+        const i = parseInt(item.dataset.page, 10);
+        if(!entry.isIntersecting){
+          if(item.dataset.rendered === '1' && item.dataset.dirty !== '1'){
+            const wrap = document.getElementById('wrap-' + i);
+            if(wrap && wrap.querySelector('canvas')){
+              wrap.innerHTML = '<div class="thumb-loading">' + M('滚动到此处加载','Scroll to load') + '</div>';
+              item.dataset.rendered = '0';
+              state.renderedPages.delete(i);
+              updateRenderProgress();
+            }
+          }
+          return;
+        }
+        if(item.dataset.dirty === '1' || item.dataset.rendered !== '1') renderThumbCanvas(i);
+      });
+    }, { rootMargin:'300px 0px' });
+    document.querySelectorAll('#thumbGrid .thumb-item').forEach(function(item){
+      if(item.dataset.dirty === '1' || item.dataset.rendered !== '1') thumbObserver.observe(item);
+    });
+  }
+  applyUiLanguage();
+  updateRenderProgress();
+}
+
+function updateSelCount(){
+  document.getElementById('selCount').textContent = state ? state.selected.size : 0;
+}
+
+function resetFile(){
+  loadToken++;
+  exportToken++;
+  exporting = false;
+  const version = ++stateVersion;
+  if(thumbObserver){ thumbObserver.disconnect(); thumbObserver = null; }
+  thumbPaused = false;
+  pageRenderToken.clear();
+  if(state && state.pdfjsDoc){
+    Promise.resolve(state.pdfjsDoc.destroy()).catch(function(){});
+  }
+  state = { file:null, fileBuffer:null, pdfjsDoc:null, rotations:[], originalRotations:[], numPages:0, fileName:'', fileSize:0, selected:new Set(), renderedPages:new Set(), version };
+  document.getElementById('pdfPanel').style.display = 'none';
+  document.getElementById('thumbGrid').innerHTML = '';
+  document.getElementById('pdfInfo').innerHTML = '';
+  document.getElementById('loadStatus').style.display = 'none';
+  setLoadingState(false);
+  fileInput.value = '';
+}
+
+async function downloadPdf(){
+  if(!state || !state.fileBuffer){
+    ToolBox.showToast(M('请先加载 PDF 文件','Load a PDF file first.'), 'warning');
+    return;
+  }
+  if(exporting) return;
+
+  // 点击瞬间固定文件、名称、全部角度，后续异步阶段不再读可变 state
+  const snapshot = {
+    buffer: state.fileBuffer.slice(0),
+    name: state.fileName,
+    rotations: state.rotations.slice(),
+    version: state.version
+  };
+  const token = exportToken;
+  exporting = true;
+  ToolBox.showToast(M('正在生成旋转后的 PDF…','Preparing the rotated PDF…'), 'info');
+
+  try{
+    const { PDFDocument, degrees } = window.PDFLib;
+    const doc = await PDFDocument.load(snapshot.buffer, { ignoreEncryption:true });
+    if(token !== exportToken) return;
+
+    const pages = doc.getPages();
+    for(let i=0;i<pages.length;i++){
+      const target = (((snapshot.rotations[i] || 0) % 360) + 360) % 360;
+      pages[i].setRotation(degrees(target));
+    }
+    const bytes = await doc.save();
+    if(token !== exportToken) return;  // 导出期间重置/换文件，丢弃旧结果
+
+    const blob = new Blob([bytes], { type:'application/pdf' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = snapshot.name.replace(/\.pdf$/i,'') + '-rotated.pdf';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 0);
+    ToolBox.showToast(M('已开始下载 ' + a.download, 'Downloading ' + a.download), 'success');
+  }catch(e){
+    if(token !== exportToken) return;
+    console.error(e);
+    ToolBox.showToast(M('下载失败：' + (e.message || e), 'Download failed: ' + (e.message || e)), 'error');
+  }finally{
+    if(token === exportToken) exporting = false;
+  }
+}
+
+applyUiLanguage();
+setLoadingState(false);
+ToolBox.initToolTheme();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){ this.parentElement.classList.toggle('open'); });
+  });
+});
+</script>
+<script>
+(function(){try{
+  var NS="tools/office/pdf-rotate.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script>
+<script>
+var __epr=function(acc,lab){
+  if(typeof TBKit==='undefined')return;
+  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+  if(typeof lab!=='string')lab='';
+  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var LBL=EN?'PDF Pages Rotated':'记录PDF旋转页数(页)';
+  var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
+          :{hist:'操作历史',sc:'数值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
+  var KEY='__tbn_pdf_rotate';
+  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
+  if(!Array.isArray(hist))hist=[];
+  var last=hist[hist.length-1];
+  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab});}
+  if(hist.length>30)hist=hist.slice(-30);
+  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
+  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+  var host=document.getElementById('__tbnExtras');
+  if(!host)return;
+  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'操作 2 次以上后显示趋势图。')+'</p>';return;}
+  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+  var labels=hist.map(function(h,i){return '#'+(i+1);});
+  if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
+  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l];});
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+  if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
+  var btn=document.createElement('button');
+  btn.type='button';btn.className='btn';btn.textContent=T.exp;
+  btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
+  host.appendChild(btn);
+};
+var __f0_rotateAll=rotateAll;rotateAll=function(){var __r=__f0_rotateAll.apply(null,arguments);__epr((typeof state!=='undefined'&&state.numPages)?state.numPages:NaN,((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Rotate all ':'全部旋转 ')+Math.abs(arguments[0])+'° · '+(typeof state!=='undefined'?state.numPages:0)+' 页');return __r;};
+var __f0_rotateSelected=rotateSelected;rotateSelected=function(){var __r=__f0_rotateSelected.apply(null,arguments);__epr((typeof state!=='undefined'&&state.selected&&state.selected.size)?state.selected.size:NaN,((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Rotate selected ':'旋转选中 ')+Math.abs(arguments[0])+'°');return __r;};
+var __f0_rotateOne=rotateOne;rotateOne=function(){var __r=__f0_rotateOne.apply(null,arguments);__epr(1,((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Rotate single page ':'单页旋转 ')+Math.abs(arguments[1])+'°');return __r;};
+</script>
+</body>
+</html>

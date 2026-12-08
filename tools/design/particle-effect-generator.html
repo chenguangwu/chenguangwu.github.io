@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=design,industry=design,icon=✨,bg=#e0f7fa">
+<title>粒子特效生成器 - 免费在线设计创意工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/design/particle-effect-generator.html">
+<meta property="og:title" content="粒子特效生成器 - 免费在线设计创意工具">
+<meta property="og:description" content="页面内实时 Canvas 粒子预览，支持连续/爆发/螺旋发射、鼠标交互与预设效果，参数调整即时应用到现有粒子；导出功能仅提供参数 JSON 记录，成品代码需自行实现">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/design/particle-effect-generator.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="页面内实时 Canvas 粒子预览，支持连续/爆发/螺旋发射、鼠标交互与预设效果，参数调整即时应用到现有粒子；导出功能仅提供参数 JSON 记录，成品代码需自行实现">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* 页面专用样式 */
+.particle-layout {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+.particle-canvas-wrap {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #1E1E2E;
+}
+.particle-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 480px;
+  cursor: crosshair;
+}
+.canvas-overlay-info {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  pointer-events: none;
+  backdrop-filter: blur(4px);
+}
+.particle-controls {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ctrl-group {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  transition: box-shadow 0.2s;
+}
+.ctrl-group:hover {
+  box-shadow: var(--shadow-sm);
+}
+.ctrl-group h3 {
+  font-size: 13px;
+  margin-bottom: 10px;
+  color: var(--heading);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ctrl-row {
+  margin-bottom: 10px;
+}
+.ctrl-row:last-child {
+  margin-bottom: 0;
+}
+.ctrl-row label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-light);
+  margin-bottom: 5px;
+}
+.ctrl-row label .val {
+  font-weight: 600;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+  transition: background 0.2s;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(255,107,53,0.3);
+  transition: transform 0.15s;
+}
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 6px rgba(255,107,53,0.3);
+}
+input[type="color"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 36px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 2px;
+  cursor: pointer;
+  background: var(--card-bg);
+  transition: border-color 0.2s;
+}
+input[type="color"]:hover {
+  border-color: var(--primary);
+}
+input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 2px;
+}
+input[type="color"]::-webkit-color-swatch {
+  border: none;
+  border-radius: 7px;
+}
+.mode-btns {
+  display: flex;
+  gap: 4px;
+  background: var(--result-bg);
+  border-radius: 10px;
+  padding: 3px;
+}
+.mode-btn {
+  flex: 1;
+  padding: 7px 6px;
+  border: none;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  background: transparent;
+  color: var(--text-light);
+  transition: all 0.2s;
+}
+.mode-btn:hover {
+  color: var(--text);
+  background: var(--bg-hover);
+}
+.mode-btn.active {
+  background: var(--gradient-primary);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(255,107,53,0.25);
+}
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.preset-btn {
+  padding: 8px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+  cursor: pointer;
+  background: var(--card-bg);
+  color: var(--text);
+  transition: all 0.2s;
+  text-align: center;
+  font-weight: 500;
+}
+.preset-btn:hover {
+  border-color: var(--primary);
+  background: var(--bg-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+.preset-btn.active {
+  border-color: var(--primary);
+  background: linear-gradient(135deg, rgba(255,107,53,0.08), rgba(124,58,237,0.08));
+  color: var(--primary);
+  font-weight: 600;
+}
+.action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.action-row .btn {
+  flex: 1;
+  justify-content: center;
+  font-size: 12px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.mouse-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-light);
+}
+.mouse-toggle .toggle-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+.mouse-toggle .toggle-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.mouse-toggle .toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--border);
+  border-radius: 11px;
+  transition: background 0.25s;
+}
+.mouse-toggle .toggle-slider::before {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  top: 3px;
+  left: 3px;
+  transition: transform 0.25s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.mouse-toggle .toggle-switch input:checked + .toggle-slider {
+  background: var(--primary);
+}
+.mouse-toggle .toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(18px);
+}
+
+/* 移动端适配 */
+@media (max-width: 900px) {
+  .particle-layout {
+    flex-direction: column;
+  }
+  .particle-controls {
+    width: 100%;
+  }
+  .particle-canvas-wrap canvas {
+    height: 320px;
+  }
+  .preset-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 768px) {
+  .particle-canvas-wrap canvas {
+    height: 260px;
+  }
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="粒子特效生成器 - 免费在线设计创意工具">
+    <meta name="twitter:description" content="页面内实时 Canvas 粒子预览，支持连续/爆发/螺旋发射、鼠标交互与预设效果，参数调整即时应用到现有粒子；导出功能仅提供参数 JSON 记录，成品代码需自行实现">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"粒子特效生成器","url":"https://chenguangwu.github.io/tools/design/particle-effect-generator.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"页面内实时 Canvas 粒子预览，支持连续/爆发/螺旋发射、鼠标交互与预设效果，参数调整即时应用到现有粒子；导出功能仅提供参数 JSON 记录，成品代码需自行实现","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"设计创意","item":"https://chenguangwu.github.io/tools/design/index.html"},{"@type":"ListItem","position":3,"name":"粒子特效生成器","item":"https://chenguangwu.github.io/tools/design/particle-effect-generator.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Particle Effect Generator">
+<meta name="desc-en" content="A real-time Canvas particle system with multiple emitters, mouse interaction and presets, with every parameter adjustable live">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/design/particle-effect-generator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/design/particle-effect-generator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/design/particle-effect-generator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/design/particle-effect-generator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "移动端卡吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "粒子越多越耗性能，移动端建议降低数量与频率。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "能导出图片吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "本工具只复制/下载参数 JSON，不导出当前帧 PNG 或成品动画代码；成品效果需自行实现。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "会保存或上传我的内容吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。"
+      }
+    }
+  ]
+}
+</script>
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">粒子特效生成器</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 粒子特效生成器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎨 设计创意</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">粒子特效生成器</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
+     <h2 data-zh="✨ 粒子特效生成器">✨ Interactive Canvas Particle System</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="实时 Canvas 粒子系统，支持多种发射模式、鼠标交互和预设效果，参数实时调整即时生效">A real-time Canvas particle system with multiple emitters, mouse interaction and presets, with every parameter adjustable live.</p>    <div class="formula-box">
+      <div class="formula-title">📐 计算公式 / 原理</div> <div class="formula-eq">粒子初始化：速度分量 = (random − 0.5) × 速度 × 2；尺寸 = 基准尺寸 × (0.5 + random × 0.5)；寿命 = 基准寿命 × (0.7 + random × 0.3)（勾选“无限寿命”时记 −1；否则由秒数换算为 60fps 帧数）；角度 = random × 2π，角速度 = (random − 0.5) × 0.02。更新：vy 每帧加 重力 × 0.1；鼠标交互在 120 px 内按 (120 − 距离) ÷ 120 × 0.8 施力做吸引或排斥；速度每帧乘 0.99 阻尼；寿命递减到 0 移除，越出 ±50 px 边界时有寿粒子移除、无限寿粒子从对侧回绕。绘制：不透明度 = 剩余寿命 ÷ 初始寿命（无限寿命取 1），发光模糊 = 尺寸 × 2；连线仅当粒子数 &lt; 300 时生效，线透明度 = (1 − 距离 ÷ 连线距离) × 0.4</div>
+      <div class="formula-desc">基于 Canvas 的实时粒子系统：支持多种发射模式与鼠标交互，参数实时调整即时生效；用于动态背景与视觉特效。</div>
+    </div>
+
+
+    <div class="particle-layout">
+      <!-- Canvas 预览区 -->
+      <div class="particle-canvas-wrap">
+        <canvas id="particleCanvas"></canvas>
+        <div class="canvas-overlay-info" id="canvasInfo">粒子: 0 | FPS: 0</div>
+      </div>
+
+      <!-- 控制面板 -->
+      <div class="particle-controls">
+        <!-- 基础参数 -->
+        <div class="ctrl-group">
+          <h3>⚙️ 基础参数</h3>
+          <div class="ctrl-row">
+            <label for="count">粒子数量 <span class="val" id="countVal">150</span></label>
+            <input type="range" id="count" min="10" max="500" value="150" oninput="onParamChange()">
+          </div>
+          <div class="ctrl-row">
+            <label for="psize">粒子大小 <span class="val" id="sizeVal">4</span></label>
+            <input type="range" id="psize" min="1" max="20" value="4" step="0.5" oninput="onParamChange()">
+          </div>
+          <div class="ctrl-row">
+            <label for="speed">运动速度 <span class="val" id="speedVal">2</span></label>
+            <input type="range" id="speed" min="0.1" max="5" value="2" step="0.1" oninput="onParamChange()">
+          </div>
+          <div class="ctrl-row">
+            <label for="gravity">重力 <span class="val" id="gravityVal">0</span></label>
+            <input type="range" id="gravity" min="-1" max="1" value="0" step="0.05" oninput="onParamChange()">
+          </div>
+          <div class="ctrl-row">
+            <label for="lifetime">粒子寿命 <span class="val" id="lifetimeVal">∞</span></label>
+            <input type="range" id="lifetime" min="0.5" max="10" value="5" step="0.1" oninput="onParamChange()">
+            <label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-top:6px;"><input type="checkbox" id="infiniteLife" checked onchange="onParamChange()"> 无限寿命（勾选时忽略秒数）</label>
+          </div>
+          <div class="ctrl-row">
+            <label for="linkDist">连线距离 <span class="val" id="linkVal">0</span></label>
+            <input type="range" id="linkDist" min="0" max="200" value="0" oninput="onParamChange()">
+          </div>
+        </div>
+
+        <!-- 颜色设置 -->
+        <div class="ctrl-group">
+          <h3>🎨 颜色设置</h3>
+          <div class="ctrl-row">
+            <label for="pColor">粒子颜色</label>
+            <input type="color" id="pColor" value="#FF6B35" oninput="onParamChange()">
+          </div>
+          <div class="ctrl-row">
+            <label for="bgColor">背景颜色</label>
+            <input type="color" id="bgColor" value="#1E1E2E" oninput="onParamChange()">
+          </div>
+        </div>
+        <div id="pgPresets" style="margin:10px 0;"></div>
+        <div id="pgRefTbl" style="margin-top:12px;"></div>
+        <input type="hidden" id="pgSel" value="">
+
+        <!-- 发射模式 -->
+        <div class="ctrl-group">
+          <h3>🚀 发射模式</h3>
+          <div class="mode-btns">
+            <button type="button" class="mode-btn active" data-mode="continuous" onclick="setMode('continuous',this)">连续</button>
+            <button type="button" class="mode-btn" data-mode="burst" onclick="setMode('burst',this)">爆发</button>
+            <button type="button" class="mode-btn" data-mode="spiral" onclick="setMode('spiral',this)">螺旋</button>
+          </div>
+        </div>
+
+        <!-- 鼠标交互 -->
+        <div class="ctrl-group">
+          <h3>🖱️ 鼠标交互</h3>
+          <div class="mouse-toggle">
+            <label class="toggle-switch">
+              <input type="checkbox" id="mouseEnabled" checked onchange="onParamChange()">
+              <span class="toggle-slider"></span>
+            </label>
+            <span id="mouseModeLabel">吸引模式</span>
+            <button type="button" class="btn" style="margin-left:auto;padding:5px 12px;font-size:11px;" onclick="toggleMouseMode()">切换</button>
+          </div>
+        </div>
+
+        <!-- 预设效果 -->
+        <div class="ctrl-group">
+          <h3>✨ 预设效果</h3>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn" onclick="applyPreset('firework',this)">🎆 烟花</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('starry',this)">🌌 星空</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('snow',this)">❄️ 雪花</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('fountain',this)">⛲ 喷泉</button>
+            <button type="button" class="preset-btn" onclick="applyPreset('nebula',this)">🌌 星云</button>
+          </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="action-row">
+          <button type="button" class="btn primary" onclick="resetParticles()">🔄 重置</button>
+          <button type="button" class="btn" onclick="pauseResume()" id="pauseBtn">⏸ 暂停</button>
+          <button type="button" class="btn warning" onclick="exportConfig()" title="仅导出参数 JSON，不含可直接运行的成品代码">📥 导出参数 JSON</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：粒子特效生成器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>活动页背景。</li>
+<li>落地页氛围。</li>
+<li>参数化粒子预览与效果试验。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">生成上浮粒子</div><div class="dd-ex-body"><p><strong>输入：</strong>粒子 80、慢速、橙白。</p><p><strong>处理：</strong>页面内 Canvas 实时绘制。</p><p><strong>输出：</strong>Canvas 预览与参数 <a class="term-link" href="/tools/data/calc-2.html">JSON</a>（不是可直接运行的成品代码）。</p></div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>移动端卡吗？</dt><dd>粒子越多越耗性能，移动端建议降低数量与频率。</dd>
+<dt>能导出图片吗？</dt><dd>本工具只复制/下载参数 JSON，不导出当前帧 PNG 或成品动画代码；成品效果需自行实现。</dd>
+<dt>会保存或上传我的内容吗？</dt><dd>结果以浏览器实时计算为准，纯前端本地处理、数据不上传；生成的样式与代码仅作快速产出参考，正式项目请以设计系统、规范与浏览器实测为准。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#7C3AED;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="运动积分">Motion integration</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="每帧按 p += v x dt、v += a x dt 更新粒子状态">update with p += v x dt and v += a x dt each frame</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Numerical integration practice">Numerical integration practice</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="帧率无关">Frame-rate independence</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="以真实时间差 dt 归一，避免高低刷新率速度不一致">scale by real elapsed time so high refresh rates stay consistent</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Animation timing practice">Animation timing practice</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="性能预算">Performance budget</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="绘制开销随粒子数线性增长，移动端宜控制数量">cost grows linearly with particle count, keep it low on mobile</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Rendering practice">Rendering practice</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ====== 状态变量 ======
+  var canvas = document.getElementById('particleCanvas');
+  var ctx = canvas.getContext('2d');
+  var particles = [];
+  var animId = null;
+  var paused = false;
+  var spiralAngle = 0;
+  var burstTimer = 0;
+  var mouseAttract = true; // true=吸引, false=排斥
+  var mouseX = -9999, mouseY = -9999;
+  var lastTime = 0, frameCount = 0, fps = 0;
+  // 连线 O(n²)：500 个粒子约 12.5 万对，仍可维持流畅；超过才停用并给出提示
+  var LINK_MAX = 500;
+  var prevTs = 0;
+
+  // 当前参数（从控件读取）
+  var opts = {
+    count: 150,
+    size: 4,
+    speed: 2,
+    color: '#FF6B35',
+    bgColor: '#1E1E2E',
+    gravity: 0,
+    lifetime: -1, // -1 表示无限
+    linkDist: 0,
+    mode: 'continuous',
+    mouseEnabled: true
+  };
+
+  // ====== Canvas 尺寸 ======
+  function resizeCanvas() {
+    var rect = canvas.parentElement.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = canvas.offsetHeight * dpr;
+    ctx.scale(dpr, dpr);
+  }
+
+  // ====== 读取控件参数 ======
+  function readParams() {
+    opts.count = parseInt(document.getElementById('count').value, 10);
+    opts.size = parseFloat(document.getElementById('psize').value);
+    opts.speed = parseFloat(document.getElementById('speed').value);
+    opts.color = document.getElementById('pColor').value;
+    opts.bgColor = document.getElementById('bgColor').value;
+    opts.gravity = parseFloat(document.getElementById('gravity').value);
+    var lifeVal = parseFloat(document.getElementById('lifetime').value);
+    var infinite = document.getElementById('infiniteLife').checked;
+    opts.lifetime = infinite ? -1 : Math.round(lifeVal * 60); // -1 表示无限，否则 60fps 帧数
+    opts.linkDist = parseInt(document.getElementById('linkDist').value, 10);
+    opts.mouseEnabled = document.getElementById('mouseEnabled').checked;
+
+    // 更新显示值
+    document.getElementById('countVal').textContent = opts.count;
+    document.getElementById('sizeVal').textContent = opts.size;
+    document.getElementById('speedVal').textContent = opts.speed;
+    document.getElementById('gravityVal').textContent = opts.gravity.toFixed(2);
+    document.getElementById('linkVal').textContent = opts.linkDist;
+    var lifeDisp = document.getElementById('lifetime').value;
+    document.getElementById('lifetimeVal').textContent = infinite ? '∞' : parseFloat(lifeDisp).toFixed(1) + 's';
+  }
+
+  // ====== 创建粒子 ======
+  function createParticle(x, y) {
+    var p = {
+      x: x,
+      y: y,
+      vx: (Math.random() - 0.5) * opts.speed * 2,
+      vy: (Math.random() - 0.5) * opts.speed * 2,
+      size: opts.size * (0.5 + Math.random() * 0.5),
+      sizeRatio: (Math.random() * 0.5 + 0.5),
+      life: opts.lifetime > 0 ? opts.lifetime * (0.7 + Math.random() * 0.3) : -1,
+      maxLife: opts.lifetime > 0 ? opts.lifetime : -1,
+      color: opts.color,
+      originX: x,
+      originY: y,
+      angle: Math.random() * Math.PI * 2,
+      angularSpeed: (Math.random() - 0.5) * 0.02
+    };
+    return p;
+  }
+
+  function spawnParticles(dtFactor) {
+    // 380 复核重做：爆发计时与螺旋角度须按时间差推进，而非每帧固定增量。
+    // 原实现 60Hz 约 0.5 秒爆发一次，120Hz 变 0.25 秒、低帧率更慢；dtFactor 以 60fps 为 1。
+    var step = (typeof dtFactor === 'number' && isFinite(dtFactor)) ? dtFactor : 1;
+    var w = canvas.offsetWidth;
+    var h = canvas.offsetHeight;
+    var cx = w / 2, cy = h / 2;
+
+    if (opts.mode === 'continuous') {
+      // 保持粒子数量
+      while (particles.length < opts.count) {
+        particles.push(createParticle(
+          Math.random() * w,
+          Math.random() * h
+        ));
+      }
+      // 精确收敛到目标数量，避免无限寿命粒子长期高于用户设置
+      while (particles.length > opts.count) {
+        particles.shift();
+      }
+    } else if (opts.mode === 'burst') {
+      burstTimer += step;
+      if (burstTimer >= 30) { // 每约 0.5 秒爆发一次（30 帧@60fps，按 dt 归一）
+        burstTimer = 0;
+        var burstCount = Math.min(opts.count, 60);
+        for (var i = 0; i < burstCount; i++) {
+          var angle = (Math.PI * 2 / burstCount) * i + Math.random() * 0.3;
+          var p = createParticle(cx, cy);
+          p.vx = Math.cos(angle) * opts.speed * (1 + Math.random());
+          p.vy = Math.sin(angle) * opts.speed * (1 + Math.random());
+          particles.push(p);
+        }
+      }
+      // 清除超出数量的旧粒子
+      while (particles.length > opts.count * 2) {
+        particles.shift();
+      }
+    } else if (opts.mode === 'spiral') {
+      spiralAngle += 0.05 * step;
+      while (particles.length < opts.count) {
+        var r = 50 + Math.random() * 80;
+        var a = spiralAngle + particles.length * 0.15;
+        var px = cx + Math.cos(a) * r;
+        var py = cy + Math.sin(a) * r;
+        var sp = createParticle(px, py);
+        // 给螺旋模式加一点切线速度
+        sp.vx = -Math.sin(a) * opts.speed * 0.5 + (Math.random() - 0.5) * opts.speed * 0.5;
+        sp.vy = Math.cos(a) * opts.speed * 0.5 + (Math.random() - 0.5) * opts.speed * 0.5;
+        particles.push(sp);
+      }
+      while (particles.length > opts.count) {
+        particles.shift();
+      }
+    }
+  }
+
+  // ====== 更新粒子 ======
+  function updateParticles(dtFactor) {
+    // dtFactor：以 60fps 为 1.0 的时间归一因子（高刷屏 <1、掉帧 >1），保证速度(px/s)与寿命(秒)不随刷新率漂移
+    dtFactor = (typeof dtFactor === 'number' && isFinite(dtFactor) && dtFactor > 0) ? dtFactor : 1;
+    var w = canvas.offsetWidth;
+    var h = canvas.offsetHeight;
+
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+
+      // 重力
+      p.vy += opts.gravity * 0.1 * dtFactor;
+
+      // 鼠标交互
+      if (opts.mouseEnabled && mouseX > 0 && mouseY > 0) {
+        var dx = p.x - mouseX;
+        var dy = p.y - mouseY;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 120 && dist > 1) {
+          var force = (120 - dist) / 120 * 0.8;
+          if (mouseAttract) {
+            // 吸引
+            p.vx -= (dx / dist) * force * dtFactor;
+            p.vy -= (dy / dist) * force * dtFactor;
+          } else {
+            // 排斥
+            p.vx += (dx / dist) * force * dtFactor;
+            p.vy += (dy / dist) * force * dtFactor;
+          }
+        }
+      }
+
+      // 轻微阻力：按时间指数衰减，帧率无关（0.99^dtFactor 等价 60fps 下每帧 ×0.99）
+      var damp = Math.pow(0.99, dtFactor);
+      p.vx *= damp;
+      p.vy *= damp;
+
+      p.x += p.vx * dtFactor;
+      p.y += p.vy * dtFactor;
+
+      // 寿命：life 以「60fps 帧」为单位，按 dtFactor 递减 ⇒ 真实秒数恒定（1.5s 即 90 帧，120Hz 下每帧减 0.5）
+      if (p.life > 0) {
+        p.life -= dtFactor;
+      }
+
+      // 边界回弹或移除
+      if (p.maxLife > 0 && p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      if (p.x < -50 || p.x > w + 50 || p.y < -50 || p.y > h + 50) {
+        if (p.life > 0) {
+          particles.splice(i, 1);
+        } else {
+          // 无限寿命的粒子在连续模式下回弹
+          if (p.x < -50) p.x = w + 49;
+          if (p.x > w + 50) p.x = -49;
+          if (p.y < -50) p.y = h + 49;
+          if (p.y > h + 50) p.y = -49;
+        }
+      }
+    }
+  }
+
+  // ====== 绘制 ======
+  function drawParticles() {
+    var w = canvas.offsetWidth;
+    var h = canvas.offsetHeight;
+
+    // 清除背景（带半透明拖尾效果）
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = opts.bgColor;
+    ctx.fillRect(0, 0, w, h);
+
+    // 连线
+    if (opts.linkDist > 0 && particles.length <= LINK_MAX) {
+      for (var i = 0; i < particles.length; i++) {
+        for (var j = i + 1; j < particles.length; j++) {
+          var dx = particles[i].x - particles[j].x;
+          var dy = particles[i].y - particles[j].y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < opts.linkDist) {
+            var lineAlpha = (1 - dist / opts.linkDist) * 0.4;
+            ctx.globalAlpha = lineAlpha;
+            ctx.strokeStyle = particles[i].color;
+            ctx.lineWidth = 0.6;
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // 绘制粒子
+    for (var k = 0; k < particles.length; k++) {
+      var p = particles[k];
+      var alpha = p.maxLife > 0 ? Math.max(0, p.life / p.maxLife) : 1;
+
+      ctx.globalAlpha = alpha;
+
+      // 发光效果
+      ctx.shadowBlur = p.size * 2;
+      ctx.shadowColor = p.color;
+
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, Math.max(0.5, p.size), 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 关闭阴影
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  }
+
+  // ====== 动画循环 ======
+  function animate(timestamp) {
+    if (paused) {
+      // 暂停时不再排下一帧，避免前台空转耗电
+      animId = null;
+      return;
+    }
+
+    // FPS 计算
+    frameCount++;
+    if (timestamp - lastTime >= 1000) {
+      fps = frameCount;
+      frameCount = 0;
+      lastTime = timestamp;
+    }
+
+    // 时间归一：首帧按 60fps 基准（16.7ms）；dt 上限 100ms，避免切回标签页时粒子瞬移
+    var __dtMs = prevTs ? Math.min(100, Math.max(1, timestamp - prevTs)) : 16.7;
+    prevTs = timestamp;
+    var dtFactor = __dtMs / 16.6667;
+
+    spawnParticles(dtFactor);
+    updateParticles(dtFactor);
+    drawParticles();
+
+    // 更新信息
+    // 连线超上限时明确告知，避免又变成「参数被静默忽略」
+    var __linkWarn = (opts.linkDist > 0 && particles.length > LINK_MAX)
+      ? ((typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn())
+          ? ' | link lines off (particles > ' + LINK_MAX + ')'
+          : ' | 连线已停用（粒子 > ' + LINK_MAX + '）')
+      : '';
+    document.getElementById('canvasInfo').textContent =
+      __pgT('粒子: ' + particles.length + ' | FPS: ' + fps, 'Particles: ' + particles.length + ' | FPS: ' + fps) + __linkWarn;
+
+    animId = requestAnimationFrame(animate);
+  }
+
+  // ====== 公开方法 ======
+
+  // 参数变化回调
+  window.onParamChange = function() {
+    var old = { size: opts.size, speed: opts.speed };
+    readParams();
+    // 参数调整即时应用到画布中的现有粒子；连续模式下不再依赖「等旧粒子消失」。
+    var speedScale = old.speed > 0 ? opts.speed / old.speed : 1;
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      p.color = opts.color;
+      p.size = opts.size * (p.sizeRatio || 0.75);
+      p.vx *= speedScale;
+      p.vy *= speedScale;
+      if (opts.lifetime > 0) {
+        if (p.maxLife > 0) {
+          var ratio = p.life > 0 ? p.life / p.maxLife : 1;
+          p.maxLife = opts.lifetime;
+          // 保持原剩余比例，不再为濒死粒子兜底 20% 下限；仅寿命滑杆变化时按比例重算。
+          p.life = Math.max(1, opts.lifetime * Math.min(1, ratio));
+        } else {
+          p.maxLife = opts.lifetime;
+          p.life = opts.lifetime * (0.7 + Math.random() * 0.3);
+        }
+      } else {
+        p.maxLife = -1;
+        p.life = -1;
+      }
+    }
+    // 数量下调立即裁剪多余粒子：暂停期间无后续帧，不能只依赖 spawnParticles 收敛
+    while (particles.length > opts.count) particles.pop();
+    // 暂停态没有 rAF 循环，参数/颜色/大小变化必须主动重绘一次，否则继续前仍显示旧画面
+    if (paused) drawParticles(); if (paused) { var __info=document.getElementById('canvasInfo'); if(__info) __info.textContent=__pgT('粒子: '+particles.length+' | 已暂停','Particles: '+particles.length+' | Paused'); }
+  };
+
+  // 预设区在 IIFE 外：统一入口清空旧粒子、重读参数并重绘（暂停态也立即生效）
+  window.__pgPresetChanged = function() {
+    particles.length = 0;
+    burstTimer = 0;
+    spiralAngle = 0;
+    readParams();
+    window.onParamChange();
+  };
+
+  // 切换发射模式
+  window.setMode = function(mode, btn) {
+    opts.mode = mode;
+    var btns = btn.parentElement.querySelectorAll('.mode-btn');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('active', btns[i] === btn);
+    }
+    // 切换模式时清空粒子重新开始
+    particles.length = 0;
+    burstTimer = 0;
+    spiralAngle = 0;
+    if (paused) drawParticles();
+  };
+
+  // 切换鼠标交互模式
+  window.toggleMouseMode = function() {
+    mouseAttract = !mouseAttract;
+    document.getElementById('mouseModeLabel').textContent =
+      mouseAttract ? __pgT('吸引模式','Attract mode') : __pgT('排斥模式','Repel mode');
+  };
+
+  // 重置粒子
+  window.resetParticles = function() {
+    particles.length = 0;
+    burstTimer = 0;
+    spiralAngle = 0;
+    if (paused) drawParticles();
+    ToolBox.showToast(i18nText('toast.msg536'));
+  };
+
+  // 暂停/继续
+  window.pauseResume = function() {
+    paused = !paused;
+    if (paused) {
+      if (animId) { cancelAnimationFrame(animId); animId = null; }
+    } else if (!animId && !document.hidden) {
+      // 继续时只恢复一条循环，并重置时间基准避免首帧 dt 突跳
+      prevTs = 0; lastTime = 0; frameCount = 0;
+      animId = requestAnimationFrame(animate);
+    }
+    document.getElementById('pauseBtn').textContent =
+      paused ? __pgT('▶ 继续','▶ Resume') : __pgT('⏸ 暂停','⏸ Pause');
+    ToolBox.showToast(paused ? __pgT('已暂停','Paused') : __pgT('已继续','Resumed'), 'info');
+  };
+
+  // 标签页隐藏时自动停帧，回到前台且未被手动暂停则恢复
+  var hiddenPause = false;
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) {
+      if (!paused && animId) { cancelAnimationFrame(animId); animId = null; hiddenPause = true; }
+    } else if (hiddenPause) {
+      hiddenPause = false;
+      if (!paused && !animId) { prevTs = 0; lastTime = 0; frameCount = 0; animId = requestAnimationFrame(animate); }
+    }
+  });
+
+  // 导出配置
+  window.exportConfig = function() {
+    var config = {
+      count: opts.count,
+      size: opts.size,
+      speed: opts.speed,
+      color: opts.color,
+      bgColor: opts.bgColor,
+      gravity: opts.gravity,
+      lifetime: opts.lifetime > 0 ? (opts.lifetime / 60).toFixed(1) + 's' : 'infinite',
+      infiniteLifetime: opts.lifetime < 0,
+      linkDistance: opts.linkDist,
+      mode: opts.mode,
+      mouseInteraction: opts.mouseEnabled,
+      mouseMode: mouseAttract ? 'attract' : 'repel'
+    };
+    var jsonStr = JSON.stringify(config, null, 2);
+    ToolBox.copyText(jsonStr, i18nText('msg640'));
+    ToolBox.downloadText('particle-config.json', jsonStr, 'application/json');
+    ToolBox.showToast(i18nText('toast.msg980'));
+  };
+
+  // 预设效果
+  window.applyPreset = function(name, btn) {
+    var presets = {
+      firework: {
+        count: 300, size: 3, speed: 5, color: '#FFD700',
+        bgColor: '#0A0A1A', gravity: 0.3, lifetime: 1.5,
+        linkDist: 0, mode: 'burst'
+      },
+      starry: {
+        count: 200, size: 2, speed: 0.2, color: '#FFFFFF',
+        bgColor: '#0B0D2E', gravity: 0, lifetime: -1,
+        linkDist: 80, mode: 'continuous'
+      },
+      snow: {
+        count: 250, size: 4, speed: 1.5, color: '#E8F4FD',
+        bgColor: '#1A2332', gravity: 0.15, lifetime: -1,
+        linkDist: 0, mode: 'continuous'
+      },
+      fountain: {
+        count: 200, size: 3.5, speed: 4, color: '#00796B',
+        bgColor: '#0D1B2A', gravity: 0.5, lifetime: 2.5,
+        linkDist: 0, mode: 'burst'
+      },
+      nebula: {
+        count: 400, size: 5, speed: 0.8, color: '#9B6CF5',
+        bgColor: '#0F0A1E', gravity: 0, lifetime: -1,
+        linkDist: 100, mode: 'continuous'
+      }
+    };
+
+    var p = presets[name];
+    if (!p) return;
+
+    // 设置控件值
+    document.getElementById('count').value = p.count;
+    document.getElementById('psize').value = p.size;
+    document.getElementById('speed').value = p.speed;
+    document.getElementById('pColor').value = p.color;
+    document.getElementById('bgColor').value = p.bgColor;
+    document.getElementById('gravity').value = p.gravity;
+    if (p.lifetime > 0) {
+      document.getElementById('lifetime').value = p.lifetime;
+      document.getElementById('infiniteLife').checked = false;
+    } else {
+      document.getElementById('lifetime').value = 5;
+      document.getElementById('infiniteLife').checked = true;
+    }
+    document.getElementById('lifetimeVal').textContent = p.lifetime > 0 ? p.lifetime.toFixed(1) + 's' : '∞';
+    document.getElementById('linkDist').value = p.linkDist;
+
+    // 切换模式
+    var modeBtns = document.querySelectorAll('.mode-btn');
+    for (var i = 0; i < modeBtns.length; i++) {
+      modeBtns[i].classList.toggle('active',
+        modeBtns[i].getAttribute('data-mode') === p.mode);
+    }
+
+    // 高亮预设按钮
+    var presetBtns = document.querySelectorAll('.preset-btn');
+    for (var j = 0; j < presetBtns.length; j++) {
+      presetBtns[j].classList.remove('active');
+    }
+    if (btn) btn.classList.add('active');
+
+    readParams();
+    opts.mode = p.mode;
+    particles.length = 0;
+    burstTimer = 0;
+    spiralAngle = 0;
+
+    ToolBox.showToast(__pgT('已应用预设：','Preset applied:') + (btn ? btn.textContent.trim() : name));
+  };
+
+  // ====== 鼠标事件 ======
+  canvas.addEventListener('mousemove', function(e) {
+    var rect = canvas.getBoundingClientRect();
+    mouseX = e.clientX - rect.left;
+    mouseY = e.clientY - rect.top;
+  });
+  canvas.addEventListener('mouseleave', function() {
+    mouseX = -9999;
+    mouseY = -9999;
+  });
+  canvas.addEventListener('touchmove', function(e) {
+    e.preventDefault();
+    var rect = canvas.getBoundingClientRect();
+    var touch = e.touches[0];
+    mouseX = touch.clientX - rect.left;
+    mouseY = touch.clientY - rect.top;
+  }, { passive: false });
+  canvas.addEventListener('touchend', function() {
+    mouseX = -9999;
+    mouseY = -9999;
+  });
+
+  // ====== 点击产生爆发粒子 ======
+  canvas.addEventListener('click', function(e) {
+    var rect = canvas.getBoundingClientRect();
+    var cx = e.clientX - rect.left;
+    var cy = e.clientY - rect.top;
+    var burstCount = 20;
+    for (var i = 0; i < burstCount; i++) {
+      var angle = (Math.PI * 2 / burstCount) * i;
+      var sp = createParticle(cx, cy);
+      sp.vx = Math.cos(angle) * opts.speed * 2;
+      sp.vy = Math.sin(angle) * opts.speed * 2;
+      sp.life = opts.lifetime > 0 ? opts.lifetime * 0.6 : 60;
+      sp.maxLife = sp.life > 0 ? sp.life : -1;
+      particles.push(sp);
+    }
+  });
+
+  // ====== 窗口 resize ======
+  window.addEventListener('resize', function() {
+    resizeCanvas();
+  });
+
+  // ====== 初始化 ======
+  function init() {
+    resizeCanvas();
+    readParams();
+    animId = requestAnimationFrame(animate);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+
+// F63: 粒子参数预设 + 预设参数速查表
+var PG_SKEY='particlePreset';
+function __pgT(zh,en){return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?en:zh;}
+var PG_PRESETS=[
+  {key:'firework',zh:'烟花',en:'Fireworks',values:{count:'200',gravity:'-0.3',lifetime:'3',linkDist:'0',pColor:'#FFD700',bgColor:'#0B1026'}},
+  {key:'star',zh:'星空',en:'Starry sky',values:{count:'300',gravity:'0',lifetime:'5',linkDist:'60',pColor:'#88CCFF',bgColor:'#05060F'}},
+  {key:'snow',zh:'雪花',en:'Snow',values:{count:'150',gravity:'0.4',lifetime:'4',linkDist:'0',pColor:'#FFFFFF',bgColor:'#1E293B'}},
+  {key:'grid',zh:'网格连线',en:'Grid network',values:{count:'120',gravity:'0',lifetime:'5',linkDist:'120',pColor:'#FF6B35',bgColor:'#111827'}}
+];
+function __pgFind(key){for(var i=0;i<PG_PRESETS.length;i++){if(PG_PRESETS[i].key===key)return PG_PRESETS[i];}return null;}
+function __pgApplyPreset(p){
+  for(var k in p.values){if(!Object.prototype.hasOwnProperty.call(p.values,k))continue;var el=document.getElementById(k);if(el){el.value=p.values[k];}}
+  // 参数区预设的寿命均为有限秒数（见速查表「寿命(秒)」）：取消默认勾选的无限寿命，
+  // 避免 readParams 仍按 -1 处理，造成控件显示 ∞、导出 infinite 与速查表 5 秒不一致。
+  var ilEl=document.getElementById('infiniteLife');if(ilEl)ilEl.checked=false;
+  // 预设区不在粒子 IIFE 作用域内，必须走公开入口：清空旧粒子、重读参数，暂停态也立即重绘
+  if(typeof window.__pgPresetChanged==='function') window.__pgPresetChanged();
+  try{localStorage.setItem(PG_SKEY,p.key);}catch(e){}
+  if(typeof ToolBox!=='undefined'&&ToolBox.showToast){ToolBox.showToast(__pgT('已应用粒子预设「'+p.zh+'」','Particle preset "'+p.en+'" applied'),'info');}
+}
+function __pgAfter(){var key=document.getElementById('pgSel').value;var p=__pgFind(key);if(p)__pgApplyPreset(p);}
+function __pgPresets(){
+  if(typeof TBKit==='undefined'||!TBKit.preset||!TBKit.preset.bar)return;
+  var host=document.getElementById('pgPresets');if(!host)return;
+  TBKit.preset.bar(host,PG_PRESETS.map(function(p){return {label:p.zh,labelEn:p.en,values:{pgSel:p.key}};}),__pgAfter);
+}
+function __pgRefTbl(){
+  var host=document.getElementById('pgRefTbl');if(!host)return;
+  var en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  var rows=PG_PRESETS.map(function(p){return [__pgT(p.zh,p.en),p.values.count,(p.values.gravity.indexOf('-')===0?p.values.gravity:p.values.gravity),p.values.lifetime,p.values.linkDist,p.values.pColor];});
+  var head=en?['Preset','Particles','Gravity','Lifetime(s)','Link dist','Color']:['预设','粒子数','重力','寿命(秒)','连线距离','主色'];
+  var html='<h4 style="font-size:14px;font-weight:600;margin:14px 0 8px;color:var(--heading,#333);">'+__pgT('粒子预设参数速查','Particle preset parameters')+'</h4>'
+    +'<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:13px;"><thead><tr>';
+  head.forEach(function(h){html+='<th style="border:1px solid var(--border,#eee);padding:6px 8px;text-align:left;background:var(--bg-subtle,#f9fafb);white-space:nowrap;">'+h+'</th>';});
+  html+='</tr></thead><tbody>';
+  rows.forEach(function(r){html+='<tr>';r.forEach(function(c){html+='<td style="border:1px solid var(--border,#eee);padding:6px 8px;white-space:nowrap;">'+c+'</td>';});html+='</tr>';});
+  html+='</tbody></table></div>';
+  host.innerHTML=html;
+}
+try{
+  __pgPresets();
+  if(typeof TBKit!=='undefined')__pgRefTbl();
+  document.addEventListener('DOMContentLoaded',function(){try{__pgPresets();if(typeof TBKit!=='undefined')__pgRefTbl();}catch(e){}});
+  document.addEventListener('toolbox:langchange',function(){try{__pgPresets();__pgRefTbl();}catch(e){}});
+}catch(e){}
+})();
+</script>
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-10.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">CSS 关键帧动画批量生成（随机）</span><span class="rt-desc">8 种内置动效模板，批量出码。</span></span>
+    </a>
+    
+    <a href="web-audio-metronome.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">Web Audio 节拍器</span><span class="rt-desc">在线节拍器，使用 Web Audio API 提供精准节拍并支持多种拍号，适合练习乐器与节奏训练</span></span>
+    </a>
+    <a href="../it/qrcode.html" class="related-tool-card">
+      <span class="rt-icon">🔳</span>
+      <span class="rt-info"><span class="rt-name">二维码生成器</span><span class="rt-desc">将文本、网址、名片等信息即时编码为可扫描的 QR 码，支持自定义尺寸与容错等级，纯前端生成，适合分享…</span></span>
+    </a>
+    <a href="../biz/barcode-generator.html" class="related-tool-card">
+      <span class="rt-icon">🏷️</span>
+      <span class="rt-info"><span class="rt-name">条形码生成器</span><span class="rt-desc">支持Code128、EAN-13、UPC-A、Code39等多种码制，纯前端生成可下载</span></span>
+    </a>
+    <a href="generator-6.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">盒子阴影批量生成器</span><span class="rt-desc">按「生成数量」随机产出多组多层 box-shadow 声明（含 inset 与 rgba 透明度）…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「粒子特效生成器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="页面内实时 Canvas 粒子预览，支持连续/爆发/螺旋发射、鼠标交互与预设效果，参数调整即时应用到现有粒子；导出功能仅提供参数 JSON 记录，成品代码需自行实现。">Live Canvas particle preview in the page with continuous, burst and spiral emitters, mouse interaction and presets; parameter changes apply to existing particles immediately. Export only produces a parameter JSON record, not runnable production code.</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>可视化操作，所见即所得</li>
+      <li>支持实时预览与调试</li>
+      <li>一键导出参数 JSON 记录</li>
+      <li>纯前端运行，无需安装</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>前端开发中的样式设计</li>
+      <li>UI 设计师配色与布局参考</li>
+      <li>参数化粒子效果试验与参考</li>
+      <li>设计灵感探索与原型制作</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<script>
+(function(){try{
+  var NS="tools/design/particle-effect-generator.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script>
+</body>
+</html>

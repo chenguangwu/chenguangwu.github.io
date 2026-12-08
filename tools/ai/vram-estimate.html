@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=math,industry=ai,icon=🔮,bg=#ede9fe">
+<title>模型显存估算 - 批量大小设定与显存溢出预警</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/ai/vram-estimate.html">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="description" content="模型显存估算是一款免费的在线AI 人工智能工具，按参数量、精度字节数与激活占用估算模型权重与推理显存，适用于部署硬件选型、批量大小设定与显存溢出预警">
+    <meta property="og:title" content="模型显存估算 - 批量大小设定与显存溢出预警">
+    <meta property="og:description" content="模型显存估算是一款免费的在线AI 人工智能工具，按参数量、精度字节数与激活占用估算模型权重与推理显存，适用于部署硬件选型、批量大小设定与显存溢出预警">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://chenguangwu.github.io/tools/ai/vram-estimate.html">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="模型显存估算 - 批量大小设定与显存溢出预警">
+    <meta name="twitter:description" content="模型显存估算是一款免费的在线AI 人工智能工具，按参数量、精度字节数与激活占用估算模型权重与推理显存，适用于部署硬件选型、批量大小设定与显存溢出预警">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"模型显存估算","url":"https://chenguangwu.github.io/tools/ai/vram-estimate.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"模型显存估算是一款免费的在线AI 人工智能工具，按参数量、精度字节数与激活占用估算模型权重与推理显存，适用于部署硬件选型、批量大小设定与显存溢出预警","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"AI 人工智能","item":"https://chenguangwu.github.io/tools/ai/index.html"},{"@type":"ListItem","position":3,"name":"模型显存估算","item":"https://chenguangwu.github.io/tools/ai/vram-estimate.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Vram Estimate">
+<meta name="desc-en" content="Estimate the VRAM needed for model weights and inference from parameter count, precision bytes and activation overhead, to choose deployment hardware">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/ai/vram-estimate.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/ai/vram-estimate.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/ai/vram-estimate.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/ai/vram-estimate.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">模型显存估算</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 模型显存估算</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🤖 人工智能</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">模型显存估算</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/vram-estimate-guide.html">📖 查看「模型显存估算使用指南」</a>
+</div>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h2 data-zh="🔮 模型显存估算">🔮 Model VRAM Estimator</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按参数量与字节数估算权重显存。">Estimate the VRAM needed for model weights and inference from parameter count, precision bytes and activation overhead, to choose deployment hardware.</p>
+        <div class="formula-box">
+      <div class="formula-title">📐 计算公式 / 原理</div>
+      <div class="formula-eq" data-i18n="tool.ai_vram_note" data-i18n-fb="显存估算（本页代码口径）：权重显存 W=参数量(十亿)×每参数字节数（FP32=4、FP16=2、INT8=1）；总显存=W+激活MB÷1000×重计算系数（关闭 1、开启 0.5）+KV缓存GB+优化器/梯度GB÷ZeRO卡数。目标显存可填 8/16/24/48GB，结果给出余量或超出量。校验：参数量、每参数字节>0 才渲染图表；空值按 0 兜底。注意：序列并行（SP/Ulysses）可再按并行度摊薄单卡激活，但通信与流水气泡未建模；本页结果仍需用同规模实测显存复核。">
+      <div class="formula-desc">推理显存主要由权重决定：FP16 为 2 字节、INT8 为 1 字节、FP32 为 4 字节。训练还要加梯度与 Adam 状态（各再占 1 份与 2 份权重），加上随批量与序列长度增长的激活值，常是权重本身的数倍。</div>
+    </div>
+<div class="input-row"><label for="params">参数量(十亿)</label><input type="number" id="params" value="10" step="any" oninput="calc()" placeholder="如 10"></div>
+    <div class="input-row"><label for="bytes">每参数字节</label><input type="number" id="bytes" value="2" step="any" oninput="calc()" placeholder="如 2"></div>
+    <div class="input-row"><label for="act">激活 MB</label><input type="number" id="act" value="500" step="any" oninput="calc()" placeholder="如 500"></div>
+    <div class="input-row"><label for="kv">KV 缓存 GB（推理，可选）</label><input type="number" id="kv" value="0" step="any" min="0" oninput="calc()" placeholder="如 2"></div>
+    <div class="input-row"><label for="opt">优化器/梯度 GB（训练，可选）</label><input type="number" id="opt" value="0" step="any" min="0" oninput="calc()" placeholder="如 56"></div>
+    <div class="input-row"><label for="vram">目标显存 GB</label><input type="number" id="vram" value="24" step="any" min="0" oninput="calc()" placeholder="如 24"></div>
+    <div class="input-row"><label for="recompute">激活重计算</label><select id="recompute" onchange="calc()"><option value="1">关闭（完整激活）</option><option value="0.5">开启（激活约减半）</option></select></div>
+    <div class="input-row"><label for="zero">ZeRO 分片卡数（1=不开启）</label><input type="number" id="zero" value="1" step="1" min="1" oninput="calc()" placeholder="如 4"></div>
+    <div id="vePresets"></div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="calc()">计算</button>
+      <button class="btn" onclick="copyResult()">复制结果</button>
+      <button class="btn" onclick="__veExport()">导出 CSV</button>
+    </div>
+    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0"></div>
+    <div id="veChart" role="img" aria-label="结果可视化"></div>
+    <div id="veTable"></div>
+    <div id="veDiff"></div>
+    <div id="veHist"></div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>📋 主流开源模型速查</h3>
+      <p style="font-size:13px;color:var(--text-muted);">静态参数/权重体积对照，便于按显存档位选模型。权重 GB = 参数量 × 字节/参（FP16=2、INT8=1、INT4=0.5），不含 KV 缓存与激活。</p>
+      <div class="input-row" style="display:flex;gap:10px;flex-wrap:wrap;">
+        <input type="text" id="msSearch" placeholder="按模型名筛选，如 llama" oninput="renderModelSpecs()" style="flex:1;min-width:180px;padding:8px;border:1px solid var(--border);border-radius:6px;" aria-label="模型搜索">
+        <select id="msSize" onchange="renderModelSpecs()" style="padding:8px;border:1px solid var(--border);border-radius:6px;" aria-label="模型规格">
+          <option value="all">全部规模</option>
+          <option value="lt10">&lt; 10B</option>
+          <option value="10to40">10–40B</option>
+          <option value="40to100">40–100B</option>
+          <option value="gte100">≥ 100B</option>
+        </select>
+      </div>
+      <div id="msSummary" style="font-size:13px;color:var(--text-muted);margin:8px 0;"></div>
+      <div style="overflow-x:auto;">
+        <table id="msTable" style="width:100%;border-collapse:collapse;font-size:13px;">
+          <thead><tr>
+            <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">模型</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">总参数 B</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">激活 B</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">层数</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">Hidden</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">上下文</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">FP16 GB</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">INT8 GB</th>
+            <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);" scope="col">INT4 GB</th>
+          </tr></thead>
+          <tbody id="msBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="card formula-box">
+    <h3>📐 计算公式与说明</h3>
+    <div data-i18n="tool.ai_vram_reading" data-i18n-fb="显存判读（与上式互补）：总显存随参数量线性增长，页面按 1/3/7/13/30/70B 参数量扫描出折线；每十亿参数显存=每参数字节数（GB），激活以 MB 输入后 ÷1000 折算 GB 计入总量；激活重计算开启按 0.5 系数、ZeRO 分片按卡数摊薄优化器/梯度。校验：与上方一致，参数量、每参数字节>0 才渲染。判据：无固定分级，精度字节减半权重显存同比例减半，预设含 FP16 推理、FP32 训练、INT8 量化、LoRA、QLoRA、70B INT4 六档真实场景。" class="formula-eq">显存判读（与上式互补）：总显存随参数量线性增长，页面按 1/3/7/13/30/70B 参数量扫描出折线；每十亿参数显存=每参数字节数（GB），激活以 MB 输入后 ÷1000 折算 GB 计入总量；激活重计算开启按 0.5 系数、ZeRO 分片按卡数摊薄优化器/梯度。校验：与上方一致，参数量、每参数字节&gt;0 才渲染。判据：无固定分级，精度字节减半权重显存同比例减半，预设含 FP16 推理、FP32 训练、INT8 量化、LoRA、QLoRA、70B INT4 六档真实场景。</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">训练还需优化器状态（通常 2–4 倍权重）。</p>
+  </div>
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：模型显存估算</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>权重显存≈参数量×每参数字节数(FP16=2, INT8=1, FP32=4)。</li>
+<li>推理显存还需加激活/KV 缓存，训练另需梯度与优化器状态(常数倍于权重)。</li>
+<li>估算用于硬件选型、batch 设定与显存溢出预警。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">7B 模型显存</div><div class="dd-ex-body">7B 参数 FP16：权重≈7e9×2=14GB；加 KV 缓存与激活后推理约 16~18GB，可在 24GB 显卡跑；若训则需额外梯度+优化器(约 3~4 倍权重)。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么训练显存远大于推理？</dt><dd>训练需保留前向激活供反向、存梯度(同尺寸)与优化器状态(Adam 约 2 倍权重)，常使总显存达权重 3~4 倍；推理只需权重+少量激活。</dd>
+<dt>显存不够怎么办？</dt><dd>量化降权重字节数、用梯度检查点换计算省激活、降 batch、或模型并行/张量并行分片；必要时上更大显存或分布式。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="权重占用">Weight footprint</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="权重字节数等于参数量乘每参数字节数，半精为二字节单精为四字节">weight bytes equal parameter count times bytes per parameter</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="IEEE 754-2019 floating point">IEEE 754-2019 floating point</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="激活占用">Activation footprint</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="激活占用随批次与序列长度线性增长，往往超过权重本身">activation memory grows with batch and sequence length and often exceeds the weights</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Korthikanti et al. 2022, activation recomputation">Korthikanti et al. 2022, activation recomputation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="预留余量">Headroom</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="框架缓存与碎片需要额外预留，实际可用显存应留出余量">framework caching and fragmentation need headroom beyond the theoretical total</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="PyTorch CUDA memory management docs">PyTorch CUDA memory management docs</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="dropout.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">Dropout 保留期望</span><span class="rt-desc">Dropout 期望输出计算器，输入保留概率求 dropout 后的期望输出与推理期缩放因子，辅助神…</span></span>
+    </a>
+    <a href="l1-l2.html" class="related-tool-card">
+      <span class="rt-icon">🔍</span>
+      <span class="rt-info"><span class="rt-name">L1 L2 正则化惩罚</span><span class="rt-desc">L1/L2 正则化惩罚计算器，输入权重与正则系数求对损失函数的惩罚项，对比 Lasso 与 Ridg…</span></span>
+    </a>
+    <a href="rag.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">RAG 召回率</span><span class="rt-desc">输入相关文档数与检索命中数求召回率，评估检索增强生成的检索覆盖质量</span></span>
+    </a>
+    <a href="roc-auc.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">ROC AUC 近似</span><span class="rt-desc">输入正负样本预测得分，估算 ROC 曲线下面积 AUC，评估分类器排序能力，适用于模型选型、阈值无关…</span></span>
+    </a>
+    <a href="relu-leakyrelu.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">ReLU 与 LeakyReLU</span><span class="rt-desc">R ReLU 与 LeakyReLU</span></span>
+    </a>
+    <a href="sigmoid.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">Sigmoid 输出</span><span class="rt-desc">Sigmoid 函数计算器，输入任意实数求 Sigmoid 输出值与分类阈值，将数值映射到 (0,1…</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+
+<script>
+function calc(){
+  /* TB_EMPTY_GUARD：关键输入全部为空时不输出 0/结论 */
+  var __emptyIds=['params','bytes','act','kv','opt','vram'];
+  if(__emptyIds.every(function(id){var el=document.getElementById(id);return !el||String(el.value).trim()==='';})){
+    var __rz=document.getElementById('result');
+    if(__rz)__rz.innerHTML='<p style="color:var(--text-muted);font-size:13px;">请输入参数后再计算。</p>';
+    return;
+  }
+
+  const params = +document.getElementById('params').value || 0;
+  const bytes = +document.getElementById('bytes').value || 0;
+  const act = +document.getElementById('act').value || 0;
+  const kv = +document.getElementById('kv').value || 0;
+  const opt = +document.getElementById('opt').value || 0;
+  const vram = +document.getElementById('vram').value || 0;
+  const recompute = +document.getElementById('recompute').value || 1;
+  const zero = Math.max(1, Math.floor(+document.getElementById('zero').value || 1));
+  const __cvL=(typeof __veL==='function')?__veL:function(en,zh){return zh;};
+  let html = '';
+  const __v0 = (params*bytes);
+  const __actGB = act/1000*recompute;
+  const __optPer = opt/zero;
+  const __v1 = (__v0 + __actGB + kv + __optPer);
+  html += `<p>${__cvL('Weight VRAM:','权重显存：')}<strong style="font-size:18px;color:var(--primary);">${__v0.toFixed(1)}</strong> GB</p>`;
+  html += `<p>${__cvL('Activations:','激活显存：')}<strong>${__actGB.toFixed(2)}</strong> GB（${recompute<1?'重计算 ×0.5':'完整'}） · ${__cvL('KV cache:','KV 缓存：')}<strong>${kv.toFixed(1)}</strong> GB · ${__cvL('Optimizer/grad:','优化器/梯度：')}<strong>${__optPer.toFixed(1)}</strong> GB（ZeRO ×${zero}）</p>`;
+  html += `<p>${__cvL('Total VRAM estimate:','总显存估算：')}<strong style="font-size:18px;color:var(--primary);">${__v1.toFixed(1)}</strong> GB</p>`;
+  if(vram>0){
+    const __margin=vram-__v1;
+    html += `<p>${__cvL('Target VRAM:','目标显存：')}<strong>${vram.toFixed(1)}</strong> GB · ${__margin>=0?__cvL('Headroom:','余量：'):__cvL('Over by:','超出：')}<strong style="color:${__margin>=0?'var(--primary)':'var(--danger)'};">${Math.abs(__margin).toFixed(1)}</strong> GB</p>`;
+  }
+  const __g1=html;document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
+function copyResult() {
+  const txt = document.getElementById('result').innerText;
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  });
+}
+calc();
+
+function __veN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __veList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
+function __veL(en,zh){var __en=false;try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)__en=TBKit.util.isEn();}catch(e){}if(!__en){try{__en=/lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}return __en?en:zh;}
+
+
+function __veExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#veTable','vram-estimate.csv');}catch(e){} }
+function __veExtras(){
+    if(typeof TBKit==='undefined')return;
+    try{
+        var params=__veN('params'), bytes=__veN('bytes'), act=__veN('act'), kv=__veN('kv')||0, opt=__veN('opt')||0, vram=__veN('vram')||0;
+        var recompute=parseFloat((document.getElementById('recompute')||{}).value)||1;
+        var zero=Math.max(1,Math.floor(__veN('zero')||1));
+        if(!(params>0&&bytes>0))return;
+        var w=params*bytes, actGB=act/1000*recompute, optPer=opt/zero, total=params*bytes+actGB+kv+optPer;
+        var ps=[1,3,7,13,30,70];
+        var labels=ps.map(function(p){return p+'B';});
+        var data=ps.map(function(p){return p*bytes+actGB+kv+optPer;});
+        TBKit.chart.line('#veChart',{labels:labels,series:[{name:__veL('VRAM (GB)','显存 (GB)'),data:data}],height:230,title:__veL('Total VRAM vs model size','总显存随参数量增长')});
+        var rows=__veL(
+            [['params (B)',params.toFixed(2)],['bytes per param',bytes.toFixed(1)],['weight VRAM (GB)',w.toFixed(1)],['activations (GB)',actGB.toFixed(2)],['KV cache (GB)',kv.toFixed(1)],['optimizer/grad (GB)',optPer.toFixed(1)],['total VRAM (GB)',total.toFixed(1)],['target VRAM (GB)',vram?vram.toFixed(1):'—'],['headroom (GB)',vram?(vram-total).toFixed(1):'—']],
+            [['参数量 (B)',params.toFixed(2)],['每参数字节',bytes.toFixed(1)],['权重显存 (GB)',w.toFixed(1)],['激活显存 (GB)',actGB.toFixed(2)],['KV 缓存 (GB)',kv.toFixed(1)],['优化器/梯度 (GB)',optPer.toFixed(1)],['总显存 (GB)',total.toFixed(1)],['目标显存 (GB)',vram?vram.toFixed(1):'—'],['余量 (GB)',vram?(vram-total).toFixed(1):'—']]);
+        TBKit.matrix.table('#veTable',{head:__veL(['Metric','Value'],['指标',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值")]),rows:rows});
+        TBKit.history.record({total:Number(total.toFixed(1)),params:params,bytes:bytes,act:act,kv:kv,opt:opt,vram:vram,recompute:recompute,zero:zero});
+        TBKit.util.diffBox('#veDiff',['total']);
+        TBKit.history.mount('#veHist',function(v){ if(v.total!=null){document.getElementById('params').value=v.params==null?'':v.params;document.getElementById('bytes').value=v.bytes==null?'':v.bytes;document.getElementById('act').value=v.act==null?'':v.act;document.getElementById('kv').value=v.kv==null?0:v.kv;document.getElementById('opt').value=v.opt==null?0:v.opt;document.getElementById('vram').value=v.vram==null?24:v.vram;document.getElementById('recompute').value=v.recompute||1;document.getElementById('zero').value=v.zero||1;} calc(); });
+    }catch(e){}
+}
+function __vePresets(){
+    if(typeof TBKit==='undefined')return;
+    try{
+        TBKit.preset.bar('#vePresets',[
+            {label:'FP16 推理 7B act=2GB',labelEn:'FP16 inference 7B act=2GB',values:{params:7,bytes:2,act:2000,kv:2,opt:0,vram:24}},
+            {label:'FP32 训练 7B act=24GB',labelEn:'FP32 training 7B act=24GB',values:{params:7,bytes:4,act:24000,kv:0,opt:56,vram:80}},
+            {label:'INT8 量化 7B act=1GB',labelEn:'INT8 quantized 7B act=1GB',values:{params:7,bytes:1,act:1000,kv:2,opt:0,vram:16}},
+            {label:'7B LoRA 微调 bf16 act=14GB',labelEn:'7B LoRA finetune bf16 act=14GB',values:{params:7,bytes:2,act:14000,kv:0,opt:12,vram:24}},
+            {label:'13B QLoRA 4bit act=8GB',labelEn:'13B QLoRA 4-bit act=8GB',values:{params:13,bytes:0.5,act:8000}},
+            {label:'70B INT4 推理 act=1GB',labelEn:'70B INT4 inference act=1GB',values:{params:70,bytes:0.5,act:1000}}
+        ],function(){ calc(); });
+    }catch(e){}
+}
+
+var __tb_ve0 = calc;
+calc = function(){ __tb_ve0(); try{ __veExtras(); }catch(e){} };
+var __MS_MODELS=[
+  {name:'Llama 3.1 8B',p:8.0,active:8.0,layers:32,hidden:4096,ctx:131072},
+  {name:'Llama 3.1 70B',p:70.6,active:70.6,layers:80,hidden:8192,ctx:131072},
+  {name:'Mistral 7B v0.3',p:7.2,active:7.2,layers:32,hidden:4096,ctx:32768},
+  {name:'Qwen2.5 7B',p:7.6,active:7.6,layers:28,hidden:3584,ctx:131072},
+  {name:'Qwen2.5 72B',p:72.7,active:72.7,layers:80,hidden:8192,ctx:131072},
+  {name:'Gemma 2 9B',p:9.2,active:9.2,layers:42,hidden:3584,ctx:8192},
+  {name:'Phi-3.5 mini',p:3.8,active:3.8,layers:32,hidden:3072,ctx:131072},
+  {name:'Yi-1.5 34B',p:34.0,active:34.0,layers:60,hidden:7168,ctx:32768},
+  {name:'Mixtral 8x7B',p:46.7,active:12.9,layers:32,hidden:4096,ctx:32768},
+  {name:'DeepSeek-V3',p:671.0,active:37.0,layers:61,hidden:7168,ctx:131072}
+];
+function renderModelSpecs(){
+  var box=document.getElementById('msBody'); if(!box) return;
+  var q=((document.getElementById('msSearch')||{}).value||'').toLowerCase();
+  var sz=((document.getElementById('msSize')||{}).value||'all');
+  var rows=__MS_MODELS.filter(function(m){
+    if(q && m.name.toLowerCase().indexOf(q)<0) return false;
+    if(sz==='lt10') return m.p<10;
+    if(sz==='10to40') return m.p>=10 && m.p<40;
+    if(sz==='40to100') return m.p>=40 && m.p<100;
+    if(sz==='gte100') return m.p>=100;
+    return true;
+  });
+  var html='';
+  rows.forEach(function(m){
+    html+='<tr>'+
+      '<td style="padding:6px 8px;border-bottom:1px solid var(--border);">'+m.name+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+m.p.toFixed(1)+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+m.active.toFixed(1)+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+m.layers+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+m.hidden+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+(m.ctx/1024).toFixed(0)+'K</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+(m.p*2).toFixed(1)+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+(m.p*1).toFixed(1)+'</td>'+
+      '<td style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border);">'+(m.p*0.5).toFixed(1)+'</td>'+
+    '</tr>';
+  });
+  box.innerHTML=html || '<tr><td colspan="9" style="padding:10px;color:var(--text-muted);">'+((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No matching models. Adjust the filters.':'没有匹配的模型，请调整筛选条件。')+'</td></tr>';
+  var sum=rows.reduce(function(a,m){return a+m.p;},0);
+  var sm=document.getElementById('msSummary');
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(sm) sm.textContent=en
+    ? rows.length+' models · total '+sum.toFixed(1)+' B parameters · '+ (sum*2).toFixed(1)+' GB in FP16 weights (theoretical, excluding KV/activations)'
+    : '共 '+rows.length+' 个模型 · 总参数合计 '+sum.toFixed(1)+' B · FP16 权重合计 '+(sum*2).toFixed(1)+' GB（理论值，不含 KV/激活）';
+}
+function __veBoot(){ try{ __vePresets(); }catch(e){} try{ renderModelSpecs(); }catch(e){} try{ calc(); }catch(e){} }
+// readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
+// 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
+// ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走
+// addEventListener；已加载完（complete/interactive）⇒ 立即启动。
+if (document.readyState && document.readyState !== "loading") __veBoot();
+else document.addEventListener("DOMContentLoaded", __veBoot);
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "为什么训练显存远大于推理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "训练需保留前向激活供反向、存梯度(同尺寸)与优化器状态(Adam 约 2 倍权重)，常使总显存达权重 3~4 倍；推理只需权重+少量激活。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "显存不够怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "量化降权重字节数、用梯度检查点换计算省激活、降 batch、或模型并行/张量并行分片；必要时上更大显存或分布式。"
+      }
+    }
+  ]
+}
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "veChart"], "tbl": ["veTable"], "pre": ["vePresets"], "his": ["veHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

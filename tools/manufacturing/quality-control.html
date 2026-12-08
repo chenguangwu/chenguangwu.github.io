@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=engineer,industry=manufacturing,icon=⚖️,bg=#065F46">
+<meta name="description" content="CPK过程能力计算是一款免费的在线制造业工具，输入规格上下限、样本均值与标准差，计算制程能力指数CPK（合格线≥1.33），评估生产过程是否满足质量要求与稳定性">
+<meta name="keywords" content="CPK过程能力计算,CPK过程能力计算在线,在线CPK过程能力计算,数学计算,制造业,CPK,过程能力指数,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/manufacturing/quality-control.html">
+<meta property="og:title" content="CPK 过程能力指数 - 生产过程是否满足质量要求">
+<meta property="og:description" content="CPK过程能力计算是一款免费的在线制造业工具，输入规格上下限、样本均值与标准差，计算制程能力指数CPK（合格线≥1.33），评估生产过程是否满足质量要求与稳定性">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/manufacturing/quality-control.html">
+<meta name="twitter:card" content="summary">
+
+<title>CPK 过程能力指数 - 生产过程是否满足质量要求</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.type-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:16px; }
+.type-btn { padding:10px 4px; background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; cursor:pointer; text-align:center; font-size:12px; }
+.type-btn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+.chart-box { position:relative; height:120px; background:var(--bg-card); border-radius:6px; margin:12px 0; padding:20px 12px 24px; }
+.dist-bar { position:absolute; bottom:24px; left:50%; transform:translateX(-50%); height:80px; width:80%; background:linear-gradient(90deg,transparent,var(--primary),transparent); border-radius:50% 50% 0 0; opacity:0.3; }
+.spec-line { position:absolute; top:20px; bottom:24px; width:2px; background:var(--danger); }
+.spec-label { position:absolute; bottom:6px; font-size:10px; color:var(--text-muted); transform:translateX(-50%); }
+.center-line { position:absolute; top:20px; bottom:24px; width:2px; background:var(--primary); left:50%; }
+.result-block { background:var(--bg-card); padding:12px; border-radius:8px; margin-bottom:8px; }
+.result-label { font-size:11px; color:var(--text-muted); }
+.result-value { font-size:18px; color:var(--primary); font-weight:bold; }
+</style>
+
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "CPK 和 CP 有什么不同？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "CP 只看公差宽度与过程离散度（潜力），不考虑均值偏移；CPK = min(CPU,CPL) 同时考虑偏移，更能反映实际能力。均值居中时 CPK=CP，偏移越大 CPK 越小。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "CPK 达到多少算合格？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "一般工业：CPK≥1.33 合格（推荐），≥1.67 能力过剩可放宽公差，1.0–1.33 临界需改进，<1.0 不足。汽车等行业常要求 ≥1.33 甚至 ≥1.67。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "理论良率 99.99% 就是 6σ 吗？1.5σ 漂移怎么处理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不是。良率由本页输入的均值、短期 σ 与规格按正态分布积分得到；是否采用 1.5σ 漂移由“良率口径”选择，默认不漂移，选“采用 1.5σ 漂移”时把均值上移 1.5σ 再算。六西格玛常说的 3.4 DPMO 是“长期含 1.5σ 漂移”的约定口径，不能仅凭良率超过 99.99% 就标 6σ。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "样本数 n 会改变 CPK 吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不会改变 CPK 点估计，但会影响估计不确定性。本页给出 CPK 的 95% 近似区间；n 越小，区间越宽。PPK 在 n<30 时另有参考性提示。要判断过程是否稳定，仍需连续子组、控制图与时间序列，而不是只看 CPK。"
+      }
+    }
+  ]
+}
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "首页",
+      "item": "https://chenguangwu.github.io/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "制造业",
+      "item": "https://chenguangwu.github.io/tools/manufacturing/index.html"
+    },
+    {
+      "@type": "ListItem",
+      "position": 3,
+      "name": "CPK过程能力计算",
+      "item": "https://chenguangwu.github.io/tools/manufacturing/quality-control.html"
+    }
+  ]
+}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"CPK过程能力计算","url":"https://chenguangwu.github.io/tools/manufacturing/quality-control.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"CPK过程能力计算是一款免费的在线制造业工具，输入规格上下限、样本均值与标准差，计算制程能力指数CPK（合格线≥1.33），评估生产过程是否满足质量要求与稳定性","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="CPK 过程能力指数 - 生产过程是否满足质量要求">
+<meta name="twitter:description" content="CPK过程能力计算是一款免费的在线制造业工具，输入规格上下限、样本均值与标准差，计算制程能力指数CPK（合格线≥1.33），评估生产过程是否满足质量要求与稳定性">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="Quality Control">
+<meta name="desc-en" content="Calculate Cpk and process performance from specification limits and sample data">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/manufacturing/quality-control.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/manufacturing/quality-control.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/manufacturing/quality-control.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/manufacturing/quality-control.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">CPK过程能力计算</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ CPK过程能力</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🏭 制造业</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">CPK过程能力计算</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/quality-control-guide.html">📖 查看「CPK 过程能力指数 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="⚖️ CPK 过程能力指数">Process Capability Cpk</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="评估制程能力,CPK≥1.33 为合格">Quality Control</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">过程能力指数 CP/CPK/PPK 与良率<br>公差 T = USL − LSL<br>CP（潜在能力）= T ÷ (6 × 组内标准差 σ)<br>CPU = (USL − μ) ÷ (3σ)；CPL = (μ − LSL) ÷ (3σ)<br>CPK（综合能力）= min(CPU, CPL)<br>CA 偏移系数 = |μ − M| ÷ (T/2)，M = (USL + LSL) ÷ 2<br>PPK（长期能力）= T ÷ (6 × σ_总体)，σ_总体 为选填的长期/总体标准差；未填时 PPK 显示「未计算」，不以短期 σ 近似代替<br>理论良率 = 1 − Φ((USL−μ)/σ) − Φ((LSL−μ)/σ)<br>CPK 判定：≥1.67 过剩｜≥1.33 合格｜≥1.00 临界｜≥0.67 不足｜其他 严重不足<br>约束：σ > 0、USL > LSL，长期 σ 若填写须 > 0</div>
+      <p class="formula-desc" data-zh="核心计算公式（按输入变量）：|(mean - M)| ÷ (T ÷ 2)；min(CPU, CPL)；(USL + LSL) ÷ 2">Key formulas: |(mean - M)| ÷ (T ÷ 2); min(CPU, CPL); (USL + LSL) ÷ 2</p>
+    </div>
+
+    <p style="font-size:13px;margin-bottom:8px;">规格类型</p>
+    <div class="type-grid" id="typeGrid"></div>
+
+    <div class="input-row">
+      <label for="usl">规格上限 (USL)</label>
+      <input type="number" id="usl" value="10.5" step="0.01" placeholder="如 10.5">
+    </div>
+    <div class="input-row">
+      <label for="lsl">规格下限 (LSL)</label>
+      <input type="number" id="lsl" value="9.5" step="0.01" placeholder="如 9.5">
+    </div>
+    <div class="input-row">
+      <label for="mean">样本平均值</label>
+      <input type="number" id="mean" value="10.0" step="0.01" placeholder="如 10.0">
+    </div>
+    <div class="input-row">
+      <label for="stddev">样本标准差 (σ)</label>
+      <input type="number" id="stddev" value="0.15" step="0.0001" min="0.0001" placeholder="如 0.15">
+    </div>
+    <div class="input-row">
+      <label for="n">样本数</label>
+      <input type="number" id="n" value="30" min="2" placeholder="如 30">
+    </div>
+    <div class="input-row">
+      <label for="sigmaOverall">长期/总体标准差 σ_总体（选填）</label>
+      <input type="number" id="sigmaOverall" step="0.01" min="0.0001" placeholder="如 0.18（留空则 PPK 不计算）">
+    </div>
+    <div class="input-row">
+      <label for="driftMode">良率口径（是否计入 1.5σ 漂移）</label>
+      <select id="driftMode">
+        <option value="0" selected>不采用 1.5σ 漂移（均值不变）</option>
+        <option value="1">采用 1.5σ 漂移（均值上移 1.5σ）</option>
+      </select>
+    </div>
+
+    <div class="toolbar">
+      <div id="quality_controlPresets"></div><button type="button" class="btn primary" onclick="calc()">⚖️ 计算 CPK</button><button class="btn" type="button" onclick="__quality_controlExport()">导出明细 CSV</button>
+    </div>
+
+    <div class="result-box" id="result">
+      <p style="text-align:center;color:var(--text-muted);">👆 输入规格与样本数据</p>
+    </div> <div id="quality_controlTable"></div> <div id="quality_controlDiff"></div> <div id="quality_controlChart"></div> <div id="quality_controlHist"></div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：CPK 过程能力指数</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>来料或过程质量判定时，用 CPK/CP 评估过程能力是否满足规格，决定接收或调整工艺。</li>
+<li>过程居中性核查时，用 CA 偏移系数判断均值是否偏离公差中心，指导设备/参数调校。</li>
+<li>长期波动对比时，用 PPK（长期 σ）与 CPK（短期 σ）的差距提示漂移风险；但能力指数本身不能证明过程稳定，稳定性须另看控制图/时间序列。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">轴径过程能力示例</div><div class="dd-ex-body">某轴径规格 9.5–10.5mm、实测均值 10.0mm、<a class="term-link" href="/tools/it/standard-deviation.html">标准差</a> 0.1mm、样本 30 件。公差 T = 10.5−9.5 = 1.0mm；CP = 1.0÷(6×0.1) = 1.67；CPU = (10.5−10.0)÷(3×0.1) = 1.67，CPL = (10.0−9.5)÷0.3 = 1.67，CPK = min = 1.67；公差中心 10.0mm，CA = |10.0−10.0|÷(1.0÷2) = 0%（居中无偏移）；若另填长期/总体标准差 0.12mm（比短期 σ 大 20%），PPK = 1.0÷(6×0.12) = 1.389；未填长期 σ 时页面不计算 PPK（不以短期 σ 近似代替）。理论良率按正态、均值不变、双侧规格计算约 99.99966%（<a class="term-link" href="/tools/process/dpmo-calc.html">DPMO</a>≈3.4），这是该组 σ/均值下的模型结果，不是“CPK≥1.67 即 6σ 良率”的通用换算；若改选均值上移 1.5σ，良率会明显下降。结论：CPK≥1.33 能力合格且居中良好，但样本 30 件的区间仍宽，稳定性须看控制图。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>CPK 和 CP 有什么不同？</dt><dd>CP 只看公差宽度与过程离散度（潜力），不考虑均值偏移；CPK = min(CPU,CPL) 同时考虑偏移，更能反映实际能力。均值居中时 CPK=CP，偏移越大 CPK 越小。</dd>
+<dt>CPK 达到多少算合格？</dt><dd>一般工业：CPK≥1.33 合格（推荐），≥1.67 能力过剩可放宽公差，1.0–1.33 临界需改进，&lt;1.0 不足。汽车等行业常要求 ≥1.33 甚至 ≥1.67。</dd>
+<dt>理论良率 99.99% 就是 6σ 吗？1.5σ 漂移怎么处理？</dt><dd>不是。良率由本页输入的均值、短期 σ 与规格按<a class="term-link" href="/tools/it/normal-distribution.html">正态分布</a>积分得到；是否采用 1.5σ 漂移由“良率口径”选择，默认不漂移，选“采用 1.5σ 漂移”时把均值上移 1.5σ 再算。六西格玛常说的 3.4 DPMO 是“长期含 1.5σ 漂移”的约定口径，不能仅凭良率超过 99.99% 就标 6σ。</dd>
+<dt>样本数 n 会改变 CPK 吗？</dt><dd>不会改变 CPK 点估计，但会影响估计不确定性。本页给出 CPK 的 95% 近似区间；n 越小，区间越宽。PPK 在 n&lt;30 时另有参考性提示。要判断过程是否稳定，仍需连续子组、控制图与时间序列，而不是只看 CPK。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="过程能力指数 Cp">Cp</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="(USL-LSL)/(6σ)">(USL-LSL)/(6·sigma)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">process capability</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="过程能力指数 Cpk">Cpk</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="min(USL-μ, μ-LSL)/(3σ)">min(USL-mu, mu-LSL)/(3·sigma)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">process capability index</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="合格判定">Acceptance</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Cpk ≥ 1.33 通常可接受">Cpk of 1.33 or more is usually acceptable</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">capability requirement</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+<script>
+function __mfgEn(){var en=false;try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}if(!en)en=/^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));return en;}
+function __mfgTr(h){if(!__mfgEn())return h;var p=[["🎯 过程能力分析", "🎯 Process capability analysis"], ["⚠️ 不足", "⚠️ Insufficient"], ["🏆 过剩 (可放宽)", "🏆 Excessive (may relax)"], ["✅ 合格 (推荐)", "✅ Capable (recommended)"], ["🟡 临界 (需改进)", "🟡 Marginal (needs improvement)"], ["⚠️ 不足 (需改善)", "⚠️ Insufficient (needs improvement)"], ["当前视图：", "Current view: "], ["CPK 综合能力（短期 σ，同时计入偏移）", "CPK overall capability (short-term σ, with centering shift)"], ["CP 潜在能力（未扣除均值偏移）", "CP potential capability (without mean shift）"], ["CA 偏移系数（只看居中性）", "CA centering coefficient (centering only）"], ["PPK 长期能力（需填 σ_总体）", "PPK long-term capability (requires overall σ)"], ["理论良率（正态假设，", "Theoretical yield (normal assumption, "], ["计入 1.5σ 漂移", "with 1.5σ drift"], ["不计漂移", "without drift"], ["）", "）"], ["；口径为", "; basis: "], ["均值上移 1.5σ 后", "mean shifted up 1.5σ, "], ["均值不变、", "mean unchanged, "], ["双侧规格，不是“6σ=99.99%”的通用换算。", "two-sided specification; this is not the generic \"6σ=99.99%\" conversion."], ["样本数 ", "Sample size "], [" 的估计约束", " estimation constraint"], ["CPK 95% 近似区间 ", "CPK 95% approximate interval "], ["样本数只影响估计不确定性，不直接改变 CPK 点估计；n 越小，区间越宽，不宜据此单独判定稳定。", "Sample size affects estimation uncertainty only and does not directly change the CPK point estimate; smaller n gives a wider interval and should not be used alone to judge stability."], ["CP (潜在能力)", "CP (potential capability)"], ["公差 T=", "Tolerance T="], ["、σ=", "; σ="], ["；CP 只看离散度，均值偏移时 CPK 会低于 CP，不能用 CP 代替实际能力。", "; CP reflects spread only. When the mean is off-center, CPK is lower than CP, so CP cannot replace actual capability."], ["CA (偏移系数)", "CA (centering coefficient)"], ["✅ 居中良好", "✅ Well centered"], ["⚠️ 中心偏移", "⚠️ Off-center"], ["公差中心 M=", "Tolerance center M="], ["、均值 μ=", "; mean μ="], ["、偏移量 ", "; offset "], ["；CA 不反映离散度，不能单独判断能力。", "; CA does not reflect spread and cannot judge capability alone."], ["PPK (长期能力)", "PPK (long-term capability)"], ["PP 使用长期/总体 σ，反映长期波动；与短期 CPK 对比可看漂移，但需连续子组/时间序列才能证明稳定。", "PPK uses long-term/overall σ and reflects long-term variation; compare with short-term CPK to see drift, but stable performance requires consecutive subgroups/time series."], ["未计算（未填长期标准差）", "Not calculated (overall standard deviation not provided)"], ["本页不以短期 σ 近似代替长期 σ；请填写 σ_总体或改用 CPK 视图。", "This page does not substitute short-term σ for long-term σ; enter overall σ or use the CPK view."], ["CPK (综合能力指数)", "CPK (overall capability index)"], ["CP 与 CPK 的差距反映均值偏移。", "The gap between CP and CPK reflects the mean shift."], ["📊 判定与适用条件", "📊 Decision and applicability"], ["CPK ≥ 1.67 : 能力过剩；1.33 ≤ CPK &lt; 1.67 : 合格；1.00 ≤ CPK &lt; 1.33 : 临界；CPK &lt; 1.00 : 不足。", "CPK ≥ 1.67: excessive; 1.33 ≤ CPK &lt; 1.67: capable; 1.00 ≤ CPK &lt; 1.33: marginal; CPK &lt; 1.00: insufficient."], ["以上假设过程近似正态、短期 σ 可代表当前波动；良率与 CPK 不能证明过程稳定，稳定性须看控制图/时间序列。", "These assume an approximately normal process and that short-term σ represents current variation; yield and CPK do not prove stability — use control charts/time series for that."], ["样本数 n&lt;30，长期能力估计参考性有限。", "Sample size n&lt;30; the long-term capability estimate is only indicative."], ["CA 偏移较大，优先调均值再谈降σ。", "CA offset is large; center the mean first, then reduce σ."], ["⚠ ", "⚠ "]].slice().sort(function(a,b){return String(b[0]).length-String(a[0]).length;});for(var i=0;i<p.length;i++){h=String(h).split(p[i][0]).join(p[i][1]);}return h;}
+const TYPES = [
+  { k: 'cpk', n: 'CPK 综合', nEn: 'CPK overall' },
+  { k: 'cp', n: 'CP 潜在', nEn: 'CP potential' },
+  { k: 'ca', n: 'CA 偏移', nEn: 'CA centering' },
+  { k: 'ppk', n: 'PPK 长期', nEn: 'PPK long-term' },
+];
+let cur = 'cpk';
+function renderTypes() {
+  const __g1=TYPES.map(m =>
+    `<div class="type-btn ${m.k===cur?'active':''}" onclick="cur='${m.k}';renderTypes();calc();">${__mfgEn()?(m.nEn||m.n):m.n}</div>`
+  ).join('');document.getElementById('typeGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
+function calc() {
+  function bad(msg, id){
+    const r = document.getElementById('result');
+    r.innerHTML = '<p style="color:var(--danger);margin:8px 0;">⚠ ' + msg + '</p>';
+    r.style.display = 'block';
+    const tb = document.getElementById('quality_controlTable'); if (tb) tb.innerHTML = '';
+    if (id) {
+      const el = document.getElementById(id);
+      if (el && el.classList) el.classList.add('input-error');
+    }
+    ToolBox.showToast(msg, 'error');
+  }
+  function req(id, label, min, integer, allowZero){
+    const el = document.getElementById(id);
+    const raw = String(el.value == null ? '' : el.value).trim();
+    if (raw === '') { bad('「' + label + '」不能为空，请明确填写（0 也是合法值）。', id); return null; }
+    if (!/^-?(?:\d+|\d*\.\d+)$/.test(raw)) { bad('「' + label + '」须为有限数值，不能含单位或字母。', id); return null; }
+    const v = Number(raw);
+    if (!isFinite(v)) { bad('「' + label + '」须为有限数值。', id); return null; }
+    if (integer && !Number.isInteger(v)) { bad('「' + label + '」须为整数。', id); return null; }
+    if (allowZero ? v < min : v <= min) { bad('「' + label + '」须' + (allowZero ? '不小于 ' : '大于 ') + min + '。', id); return null; }
+    return v;
+  }
+  const USL = req('usl', '规格上限 USL', -Infinity, false, true);
+  if (USL === null) return;
+  const LSL = req('lsl', '规格下限 LSL', -Infinity, false, true);
+  if (LSL === null) return;
+  const mean = req('mean', '样本平均值', -Infinity, false, true);
+  if (mean === null) return;
+  const sigma = req('stddev', '样本标准差 σ', 0, false, false);
+  if (sigma === null) return;
+  const n = req('n', '样本数', 1, true, false);
+  if (n === null) return;
+  const sRaw = String(document.getElementById('sigmaOverall').value == null ? '' : document.getElementById('sigmaOverall').value).trim();
+  let sOverall = null;
+  if (sRaw !== '') {
+    if (!/^\d+(?:\d*\.\d+)?$/.test(sRaw) || !(Number(sRaw) > 0)) { bad('「长期/总体标准差」须大于 0，留空则不计算 PPK。', 'sigmaOverall'); return; }
+    sOverall = Number(sRaw);
+  }
+  if (USL <= LSL) { bad('规格上限 USL 须大于规格下限 LSL。', 'usl'); return; }
+
+  const drift = document.getElementById('driftMode').value === '1';
+  const T = USL - LSL;
+  const CP = T / (6 * sigma);
+  const CPU = (USL - mean) / (3 * sigma);
+  const CPL = (mean - LSL) / (3 * sigma);
+  const CPK = Math.min(CPU, CPL);
+  const M = (USL + LSL) / 2;
+  const CA = Math.abs(mean - M) / (T / 2);
+  const hasPPK = sOverall !== null;
+  const PP = hasPPK ? T / (6 * sOverall) : null;
+  const PPK = hasPPK ? Math.min((USL - mean) / (3 * sOverall), (mean - LSL) / (3 * sOverall)) : null;
+  const shift = drift ? 1.5 * sigma : 0;
+  const effMean = mean + shift;
+  const yieldUSL = 1 - normalCdf((USL - effMean) / sigma);
+  const yieldLSL = normalCdf((LSL - effMean) / sigma);
+  const yieldTotal = Math.max(0, Math.min(1, 1 - yieldUSL - yieldLSL));
+  const dpmo = Math.round((1 - yieldTotal) * 1e6);
+  const cpkSe = Math.sqrt(1 / (9 * n) + (CPK * CPK) / (2 * (n - 1)));
+  const cpkLo = CPK - 1.96 * cpkSe;
+  const cpkHi = CPK + 1.96 * cpkSe;
+
+  let level = '⚠️ 不足';
+  let color = '#B91C1C';
+  if (CPK >= 1.67) { level = '🏆 过剩 (可放宽)'; color = '#065F46'; }
+  else if (CPK >= 1.33) { level = '✅ 合格 (推荐)'; color = '#22c55e'; }
+  else if (CPK >= 1.0) { level = '🟡 临界 (需改进)'; color = '#92400E'; }
+  else if (CPK >= 0.67) { level = '⚠️ 不足 (需改善)'; color = '#fb923c'; }
+
+  const head = `<h3 style="text-align:center;margin-bottom:8px;">🎯 过程能力分析</h3>
+    <p style="text-align:center;font-size:12px;color:${color};margin-bottom:12px;">${level}</p>`;
+  const yieldBlock = `<div class="result-block">
+      <div class="result-label">理论良率（正态假设，${drift ? '计入 1.5σ 漂移' : '不计漂移'}）</div>
+      <div class="result-value">${(yieldTotal * 100).toFixed(3)}%</div>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">DPMO ≈ ${dpmo.toLocaleString()}；口径为${drift ? '均值上移 1.5σ 后' : '均值不变、'}双侧规格，不是“6σ=99.99%”的通用换算。</p>
+    </div>`;
+  const sampleBlock = `<div class="result-block">
+      <div class="result-label">样本数 ${n} 的估计约束</div>
+      <div class="result-value" style="font-size:15px;">CPK 95% 近似区间 ${cpkLo.toFixed(3)} – ${cpkHi.toFixed(3)}</div>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">样本数只影响估计不确定性，不直接改变 CPK 点估计；n 越小，区间越宽，不宜据此单独判定稳定。</p>
+    </div>`;
+  let modeBody = '';
+  let modeTitle = '';
+  if (cur === 'cp') {
+    modeTitle = 'CP 潜在能力（未扣除均值偏移）';
+    modeBody = `<div class="result-block"><div class="result-label">CP (潜在能力)</div><div class="result-value">${CP.toFixed(3)}</div></div>
+      <p style="font-size:12px;color:var(--text-muted);">公差 T=${T}、σ=${sigma}；CP 只看离散度，均值偏移时 CPK 会低于 CP，不能用 CP 代替实际能力。</p>`;
+  } else if (cur === 'ca') {
+    modeTitle = 'CA 偏移系数（只看居中性）';
+    modeBody = `<div class="result-block"><div class="result-label">CA (偏移系数)</div><div class="result-value">${(CA * 100).toFixed(1)}%</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">${CA < 0.1 ? '✅ 居中良好' : '⚠️ 中心偏移'}</p></div>
+      <p style="font-size:12px;color:var(--text-muted);">公差中心 M=${M}、均值 μ=${mean}、偏移量 ${Math.abs(mean - M)}；CA 不反映离散度，不能单独判断能力。</p>`;
+  } else if (cur === 'ppk') {
+    modeTitle = 'PPK 长期能力（需填 σ_总体）';
+    modeBody = hasPPK
+      ? `<div class="result-block"><div class="result-label">PPK (长期能力)</div><div class="result-value">${PPK.toFixed(3)}</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">PP=${PP.toFixed(2)} / PPU=${((USL - mean) / (3 * sOverall)).toFixed(2)} / PPL=${((mean - LSL) / (3 * sOverall)).toFixed(2)}</p></div>
+        <p style="font-size:12px;color:var(--text-muted);">PPK 使用长期/总体 σ，反映长期波动；与短期 CPK 对比可看漂移，但需连续子组/时间序列才能证明稳定。</p>`
+      : `<div class="result-block"><div class="result-label">PPK (长期能力)</div><div class="result-value" style="font-size:14px;color:var(--text-muted);">未计算（未填长期标准差）</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">本页不以短期 σ 近似代替长期 σ；请填写 σ_总体或改用 CPK 视图。</p></div>`;
+  } else {
+    modeTitle = 'CPK 综合能力（短期 σ，同时计入偏移）';
+    modeBody = `<div class="result-block"><div class="result-label">CPK (综合能力指数)</div><div class="result-value" style="color:${color};">${CPK.toFixed(3)}</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">CPU=${CPU.toFixed(2)} / CPL=${CPL.toFixed(2)}</p></div>
+      <div class="result-block"><div class="result-label">CP (潜在能力)</div><div class="result-value">${CP.toFixed(3)}</div><p style="font-size:11px;color:var(--text-muted);margin-top:4px;">CP 与 CPK 的差距反映均值偏移。</p></div>
+      <div class="result-block"><div class="result-label">PPK (长期能力)</div><div class="result-value">${hasPPK ? PPK.toFixed(3) : '<span style="font-size:14px;color:var(--text-muted);">未计算（未填长期标准差）</span>'}</div>${hasPPK ? '<p style="font-size:11px;color:var(--text-muted);margin-top:4px;">PP=' + PP.toFixed(2) + ' / PPU=' + ((USL - mean) / (3 * sOverall)).toFixed(2) + ' / PPL=' + ((mean - LSL) / (3 * sOverall)).toFixed(2) + '</p>' : ''}</div>`;
+  }
+
+  const html = head + `<p style="font-size:12px;color:var(--text-muted);margin:0 0 8px;">当前视图：${modeTitle}</p>` + modeBody + yieldBlock + sampleBlock + `
+    <div style="background:var(--bg-card);padding:12px;border-radius:8px;margin-top:8px;">
+      <h4 style="margin-bottom:6px;">📊 判定与适用条件</h4>
+      <p style="font-size:12px;line-height:1.8;color:var(--text-secondary);">
+        CPK ≥ 1.67 : 能力过剩；1.33 ≤ CPK &lt; 1.67 : 合格；1.00 ≤ CPK &lt; 1.33 : 临界；CPK &lt; 1.00 : 不足。<br>
+        以上假设过程近似正态、短期 σ 可代表当前波动；良率与 CPK 不能证明过程稳定，稳定性须看控制图/时间序列。<br>
+        ${hasPPK && n < 30 ? '样本数 n&lt;30，长期能力估计参考性有限。<br>' : ''}
+        ${CA >= 0.1 ? 'CA 偏移较大，优先调均值再谈降σ。<br>' : ''}
+      </p>
+    </div>`;
+  document.getElementById('result').innerHTML = __mfgTr(html);
+  document.getElementById('result').style.display = 'block';
+}
+// 正态分布累积函数 (近似)
+function normalCdf(z) {
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const d = 0.3989423 * Math.exp(-z*z/2);
+  const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - p : p;
+}
+renderTypes();
+ToolBox.initToolTheme();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __quality_control_last=0,__quality_control_skip=false;
+function __quality_controlSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __quality_controlResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __quality_controlScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __quality_controlTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __quality_controlRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__quality_controlTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#quality_controlTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#quality_controlDiff');
+        TBKit.history.mount('#quality_controlHist',function(rec){
+            __quality_control_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __quality_control_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__quality_controlTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#quality_controlChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __quality_controlExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__quality_control_skip) return;
+    var snap=__quality_controlSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__quality_controlResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__quality_control_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __quality_control_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__quality_controlScore(res);
+    TBKit.history.record(rec);
+    __quality_controlRender(keys,rk,en);
+}
+function __quality_controlExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#quality_controlTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__quality_controlSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __quality_controlRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#quality_controlTable','quality-control.csv'); } catch(e){}
+}
+function __quality_controlPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#quality_controlPresets',[{label:'默认参数',labelEn:'Default',values:{'usl':'10.5', 'lsl':'9.5', 'mean':'10.0', 'stddev':'0.15', 'n':'30'}},
+  {"label":"稳定过程 · 高精度","labelEn":"Stable Process · High Precision","values":{"usl":"10.5","lsl":"9.5","mean":"10.0","stddev":"0.10","n":"50"}},
+  {"label":"均值偏移过程","labelEn":"Shifted Mean Process","values":{"usl":"10.5","lsl":"9.5","mean":"10.2","stddev":"0.20","n":"30"}},
+  {"label":"放宽公差 · 小样本","labelEn":"Wide Tolerance · Small Sample","values":{"usl":"11.0","lsl":"9.0","mean":"10.0","stddev":"0.25","n":"20"}}],function(){ calc(); });
+}
+var __quality_control_f0=(typeof calc==='function')?calc:null;
+if(__quality_control_f0){
+    calc=function(){ var __r=__quality_control_f0.apply(null,arguments); try{ __quality_controlExtras(); }catch(e){} return __r; };
+}
+function __quality_controlBoot(){ try{ __quality_controlPresets(); }catch(e){} try{ if(typeof calc==='function') calc(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __quality_controlBoot();
+else document.addEventListener('DOMContentLoaded', __quality_controlBoot);
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="production-efficiency.html" class="related-tool-card">
+      <span class="rt-icon">⚡</span>
+      <span class="rt-info"><span class="rt-name">OEE生产效率计算</span><span class="rt-desc">输入可用率、性能率与合格率，按 OEE=可用率×性能率×合格率计算综合设备效率(世界级≥85%)，定…</span></span>
+    </a>
+    <a href="defect-rate.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">不良率/DPMO计算</span><span class="rt-desc">输入缺陷数与机会数，计算直通率、DPMO、PPM、CPK及对应西格玛水平，用于质量水平评估与六西格玛…</span></span>
+    </a>
+    <a href="capacity-planning.html" class="related-tool-card">
+      <span class="rt-icon">📐</span>
+      <span class="rt-info"><span class="rt-name">产能规划计算</span><span class="rt-desc">输入设备数量、工时、班次与设备效率，评估产线产能利用率并规划设备、工时与班次安排，用于制造产能规划与…</span></span>
+    </a>
+    <a href="inventory-calculator.html" class="related-tool-card">
+      <span class="rt-icon">🏬</span>
+      <span class="rt-info"><span class="rt-name">库存计算器</span><span class="rt-desc">基于 EOQ 经济订货量模型计算最优订货量、安全库存与再订货点，结合年需求与服务水平，适合制造业与仓…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「CPK过程能力计算」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="输入规格上下限、样本均值与标准差，计算制程能力指数CPK（合格线≥1.33），评估过程能力是否满足规格，不替代控制图稳定性判断">输入规格上下限、样本均值与标准差，计算制程能力指数CPK（合格线≥1.33），评估过程能力是否满足规格，不替代控制图稳定性判断</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>支持多种生产参数</li>
+      <li>计算精准，实时显示结果</li>
+      <li>纯前端处理，数据不上传</li>
+      <li>支持手机使用，车间随时算</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>生产参数计算</li>
+      <li>材料成本估算</li>
+      <li>工艺流程优化</li>
+      <li>质量控制分析</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "quality_controlChart"], "tbl": ["quality_controlTable"], "pre": ["quality_controlPresets"], "his": ["quality_controlHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

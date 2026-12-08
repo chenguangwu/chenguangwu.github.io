@@ -1,0 +1,844 @@
+#!/usr/bin node
+"use strict";
+const { runCase } = require("./verify_it_calc.js");
+const CASES = [
+{
+  "slug": "travel/aim-trainer",
+  "inputs": {},
+  "clicks": [
+    "startTime=Date.now()-15000;tick();"
+  ],
+  "expect": [
+    "15.0s"
+  ],
+  "ref": "（2026-09-24 曾判「静态无 input/select/textarea ⇒ 结构性不可注入」，本批次推翻）无静态控件属实，但 tick() 只算 `DURATION-(Date.now()-startTime)/1000` 再写 #time ⇒ 倒推 startTime 即可控制读数，无需 start()（start() 会 setInterval，桩下进程不退出）。硬编码 startTime 前移 15 秒 ⇒ left=15.0 ⇒ #time = 「15.0s」；默认态 #time = 「30s」（reset() 写 DURATION+'s'，无 toFixed）⇒ 两态必然区分。旧锚「30.0s」恰是默认读数，判别力 0，已弃。"
+},
+{
+  "slug": "travel/aim-trainer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/aim-trainer.html','utf8');var ok=h.indexOf('let hits,expired,emptyClick,spawned,state')>=0&&h.indexOf('const hitRate=spawned>0?Math.round(hits/spawned*100)')>=0&&h.indexOf('reactionTimes.push(Date.now()-born)')>=0&&h.indexOf('aim_best')>=0&&h.indexOf('id=\"emptyClick\"')>=0;document.getElementById('__tbProbe').textContent='AIMSPLIT '+(ok?'OK':'BAD');"],
+  "expect": ["AIMSPLIT OK"],
+  "ref": "超时目标与空击分别计数，命中率分母为出现目标数、点击准确率分母为命中+空击，结束时统计剩余目标；记录各次反应时间并给出平均反应，本机最佳命中数持久化可重置。阈值（250ms 优秀）沿用页面既有口径；重复空击与最后一刻目标边界真机复核。源码守卫断言。"
+},
+{
+  "slug": "travel/aim-trainer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/aim-trainer.html','utf8');var ok=h.indexOf('var denom=hits+emptyClick;return denom>0?Math.round(hits/denom*100):0')>=0&&h.indexOf('+emptyClick+\\'空击\\'')>=0&&h.indexOf('typeof miss')<0&&h.indexOf('hist.push({t:Date.now(),v:acc,l:lab||\\'\\'})')>=0;document.getElementById('__tbProbe').textContent='AIMHIST '+(ok?'OK':'BAD');"],
+  "expect": ["AIMHIST OK"],
+  "ref": "历史准确率改用现存空击变量 emptyClick 作分母（与主结果点击准确率一致），备注按命中/空击记录；不再读取已删除的 miss 变量；每局独立记录一次、连续相同成绩不去重。源码守卫断言；有命中+空击+超时局面下主结果/历史/趋势/下载对照真机复核。"
+},
+{
+  "slug": "travel/aim-trainer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/aim-trainer.html','utf8');var ok=h.indexOf(\"const t=document.createElement('button');\")>=0&&h.indexOf(\"t.setAttribute('aria-label','🎯 Target '+spawned)\")>=0&&h.indexOf('.target:focus-visible')>=0&&h.indexOf('id=\"field\" tabindex=\"-1\"')>=0;document.getElementById('__tbProbe').textContent='AIMKEY '+(ok?'OK':'BAD');"],
+  "expect": ["AIMKEY OK"],
+  "ref": "靶子改为可聚焦按钮，具可访问名称，Enter/Space 可原生触发命中；有明确焦点样式；目标过期或命中移除时焦点回到靶面，不丢失。源码守卫断言；纯键盘从开始到结束、焦点可见与过期后焦点位置真机复核。"
+},
+{
+  "slug": "travel/business-name-generator",
+  "inputs": {
+    "count": "15"
+  },
+  "expect": [
+    "15"
+  ],
+    "ref": "⚠ 输入回显（结构性不可修）：注入态与默认态输出逐字节相同，无依赖输入的派生量可锚，维持原断言不制造逃生。 [auto-restore]"
+},
+{
+  "slug": "travel/business-name-generator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('var __bnNames=[];')>=0&&h.indexOf('__bnNames.push(name)')>=0&&h.indexOf('names.join(')>=0&&h.indexOf('id=\"keyword\"')>=0;document.getElementById('__tbProbe').textContent='BNGCOPY '+(ok?'OK':'BAD');"],
+  "expect": ["BNGCOPY OK"],
+  "ref": "复制改为按候选数组换行拼接，剪贴板不可用/拒绝时给出反馈并兜底；新增选填关键词输入融入名称；SEO/正文移除『可供注册』口径，标注仅供灵感参考、不保证可注册。本地中文词库扩充与候选收藏留待后续。源码守卫断言；多条/单条/空结果复制真机复核。"
+},
+{
+  "slug": "travel/business-name-generator",
+  "inputs": { "keyword": "Infinity", "count": "5" },
+  "expect": ["Infinity"],
+  "ref": "关键词 Infinity/NaN 是合法名称文本，不得扫描渲染 HTML 触发「计算结果含无效值」错误；候选名前缀应原样保留该词。注入 keyword=Infinity 后输出仍含 Infinity，旧实现会命中错误提示而不含正常候选 ⇒ 判别。"
+},
+{
+  "slug": "travel/business-name-generator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/business-name-generator.html','utf8');var ok=h.indexOf('/Infinity/.test(String(__h0))')<0&&h.indexOf('(^|[^A-Za-z])NaN')<0;document.getElementById('__tbProbe').textContent='BNGNAN '+(ok?'OK':'BAD');"],
+  "expect": ["BNGNAN OK"],
+  "ref": "移除对名称/渲染 HTML 的 Infinity、独立 NaN 扫描；有限性校验只针对真正参与计算的数值字段。源码守卫断言；Infinity/NaN 关键词、特殊字符、空关键词下显示/复制/CSV 三语言真机复核。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "inputs": {},
+  "clicks": [ "setLang('ko');" ],
+  "expect": [ "알레르기가 있어요" ],
+  "ref": "覆盖对齐：韩语原表缺「我过敏」条目；统一关键场景清单补齐后，韩语态应渲染过敏短语「알레르기가 있어요」。旧韩语表不含该串即不命中。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "inputs": {},
+  "clicks": [ "setLang('es');" ],
+  "expect": [ "He perdido mi pasaporte", "Llame a una ambulancia" ],
+  "ref": "覆盖对齐：西语原表缺「我丢了护照」「叫救护车」；补齐后西语态应同时渲染护照与救护车短语。旧西语表不含这两串即不命中。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "inputs": {},
+  "clicks": [ "setScene('medical');" ],
+  "expect": [ "我过敏", "我需要医生", "叫救护车" ],
+  "ref": "场景筛选：切到医疗场景后仅展示医疗类条目（就医/救护车/过敏），三条中文场景锚点都应出现；日常类「你好」不在医疗列表内。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": {
+    "bill": "150",
+    "people": "1"
+  },
+  "expect": [ "$176.25 含小费总计" ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "country": "US", "service": "hotel", "bill": "300", "people": "2", "currency": "USD" },
+  "expect": ["$2 - $5 / 每房每晚", "不按账单百分比计算"],
+  "ref": "酒店/行李员固定额口径：美国酒店小费按每房每晚 $2–5，不按账单 2%–5% 计算；旧实现 bill=300 会输出 $6–$15 百分比结果，不命中固定额锚。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "country": "US", "service": "restaurant", "bill": "100.50", "people": "1", "currency": "CNY" },
+  "expect": ["¥118.09 含小费总计"],
+  "ref": "人民币角分精度：账单 100.50 元、US 餐厅均值 17.5%，小费 17.5875、合计 118.0875，CNY 保留两位小数显示 ¥118.09，不再零位四舍五入。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "country": "US", "service": "restaurant", "bill": "120", "people": "4", "currency": "USD" },
+  "expect": ["$5.25 人均小费", "$35.25 人均总额", "$141.00 含小费总计"],
+  "ref": "人均口径同源：账单 120、4 人、小费均值 21 ⇒ 人均小费 21÷4=$5.25；人均总额 (120+21)÷4=$35.25；含小费总计 $141.00。旧实现把总额/人均口径混标：人均小费只能是 tipAvg÷people，人均总额才是 (bill+tipAvg)÷people。三锚互斥可复算。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": { "bill": "150", "people": "2.5" },
+  "expect": ["分摊人数为≥1 的整数"],
+  "ref": "人数不得 parseInt 静默截断：2.5 人应被判为非法并提示整数，不得按 2 人分摊。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "inputs": { "l": "", "w": "40", "h": "20", "wt": "7" },
+  "expect": ["请填写有效尺寸"],
+  "ref": "空值边界：长清空时不得按 0 计算并输出「符合要求」，应提示长宽高均需大于 0、空值不当 0。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "inputs": {
+    "flightHours": "12",
+    "fromTz": "9"
+  },
+  "expect": ["预计恢复 1 天（时差）+ 0.5 天（长途飞行疲劳）= 1.5 天 · 向西飞行（较易）", "按出发地生物钟估算，落地时约 20:00", "📅 恢复期建议（共1.5天）"],
+  "ref": "auto-restore"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "inputs": { "flightHours": "12.5", "departTime": "morning" },
+  "expect": ["落地时约 20:30"],
+  "ref": "半小时航程保留分钟：08:00 出发 +12.5h = 20:30；旧实现 Math.floor(bodyArrive) 固定拼 :00 会丢成 20:00。锚含具体分钟 20:30，整小时用例不命中。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "inputs": { "flightHours": "12", "fromTz": "8", "toTz": "8", "departTime": "morning" },
+  "expect": ["同时区，主要恢复飞行疲劳", "同时区无需倒时差"],
+  "ref": "p16 卡4/5：出发地=目的地（diff=0）旧实现落入向西分支，仍要求推迟睡眠/傍晚接触光线。现单独处理同时区：只给飞行疲劳恢复建议，不推东/西作息；历史 data 补存 departTime 并在回填时恢复。默认 9→-5 不命中该提示 ⇒ 强判别。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "inputs": {
+    "l": "83",
+    "w": "40",
+    "h": "20",
+    "wt": "7"
+  },
+  "expect": [
+    "83×40×20cm"
+  ],
+  "ref": "auto-restore"
+},
+{
+  // 三边和口径：120+30+8=158，恰好等于国际航司托运三边和上限，应通过。
+  "slug": "travel/luggage-size-checker",
+  "inputs": {
+    "l": "120",
+    "w": "30",
+    "h": "8",
+    "wt": "7"
+  },
+  "clicks": [
+    "currentType='checkin';check();"
+  ],
+  "expect": [
+    "国泰航空 CX ✅ 符合要求",
+    "托运 三边和158cm 限重23kg 您的：120×30×8cm (7kg) · 三边和 158cm · 最长边 120cm · 体积 28.8L"
+  ],
+  "ref": "120×30×8cm、7kg 选托运行李：三边和=158 ≤ 国泰限值 158(+1 容差) 应通过；旧逻辑拿宽 30 与限值 0 逐边比较 ⇒ 恒判不符合。体积=120×30×8÷1000=28.8L。锚点均含「托运 + 三边和158cm」，随身态（尺寸文案为随身 56×36×23cm）不会命中，确保必须切到托运分支。"
+},
+{
+  // 同一组输入下「三边和」航司不通过、「逐边」航司通过，验证双口径并存。
+  "slug": "travel/luggage-size-checker",
+  "inputs": {
+    "l": "100",
+    "w": "40",
+    "h": "30",
+    "wt": "7"
+  },
+  "clicks": [
+    "currentType='checkin';check();"
+  ],
+  "expect": [
+    "国泰航空 CX ❌ 不符合 托运 三边和158cm",
+    "中国国航 CA ✅ 符合要求",
+    "三边和 170cm 超过上限 158cm"
+  ],
+  "ref": "100×40×30cm、7kg 选托运行李：三边和=170 > 158 ⇒ 国泰（三边和口径）不符合并列出超限项；国航托运为 100×60×40cm 逐边口径，100≤100、40≤60、30≤40、7≤20 ⇒ 符合，证明逐边（最长边）判定仍保留。锚点「CX ❌ 不符合 托运 三边和158cm」与「CA ✅ 符合」均只在托运态成立，随身态不命中，避免输入事件阶段误判通过。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "inputs": { "l": "40", "w": "100", "h": "40", "wt": "7" },
+  "clicks": [ "currentType='checkin';check();" ],
+  "expect": [ "中国国航 CA ✅ 符合要求" ],
+  "ref": "可旋转边长：输入 40×100×40，国航托运限值 100×60×40；旧实现按输入长宽高固定顺序比较，宽 100 > 61 判不符合；新实现两边都按从长到短排序后逐一匹配（100≤100、40≤60、40≤40）判符合。锚点「CA ✅ 符合」只在旋转排序后成立。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "inputs": { "l": "111", "w": "40", "h": "8", "wt": "7" },
+  "clicks": [ "currentType='checkin';check();" ],
+  "expect": [ "三边和 159cm 接近上限 158cm" ],
+  "ref": "严格判定不另加容差：三边和=159 已超国泰限值 158（旧实现 +1cm 容差会把 159 判通过）；159 在限值 +3cm 内标「接近上限」预警。锚点含「159cm 接近上限 158cm」，旧通过态不输出超限项。"
+},
+{
+  "slug": "travel/estimate-15",
+  "inputs": { "v0": "500", "v1": "10", "v2": "3", "v3": "7.8", "v4": "" },
+  "expect": [ "未校核", "未填写起退点，无法校核退税资格" ],
+  "ref": "起退点留空记为未校核：旧实现空阈值 `>0?amt>=threshold:true` 把空值当 0 ⇒ 恒判达标；新实现阈值未填时资格显示「未校核」并提示无法校核资格，金额仍按比例估算。锚点「未校核」+ 提示句只在留空态成立。"
+},
+{
+  "slug": "travel/estimate-15",
+  "inputs": { "v0": "300", "v1": "10", "v2": "3", "v3": "7.8", "v4": "500" },
+  "expect": [ "未达标", "购物金额未达起退点 500" ],
+  "ref": "低于起退点：300 < 500 ⇒ 未达标、不予退税；锚点「未达标」与「未达起退点 500」只在未达标分支输出。"
+},
+{
+  "slug": "travel/estimate-15",
+  "inputs": { "v0": "500", "v1": "-5", "v2": "3", "v3": "7.8", "v4": "" },
+  "expect": [ "退税率需为 0–100 之间的数字" ],
+  "ref": "税率口径：退税率 -5 不在 0–100 区间，应拦截提示，不参与退税估算；旧实现负数税率直接代入乘法。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": [
+    "toggleItem(0,0);toggleItem(0,1);toggleItem(0,2);renderList();"
+  ],
+  "expect": [
+    "3 / 36 项已打包"
+  ],
+  "ref": "去默认化（推翻 2026-09-24 travel 批「结构性不可注入」误判，且修正首版 checkAll 写法被判别器误判逃生项）：勾选靠无 id 的 div.checkbox 的 toggleItem(catIdx,itemIdx) onclick，clicks 直接调 toggleItem(0,0/0,1/0,2) 勾第 0 分类前 3 项后 renderList()，progressText 渲染「3 / 36 项已打包（8%）」；默认 0 项显示「0 / 36 项已打包（0%）」，注入失败即不命中。注：首版用 checkAll() 锚「36/36」，但 checkAll 不读任何输入、兜底阶段被重调恒出 36/36 致误判逃生，故改锚具体勾选数 3/36（兜底 checkAll 出 36/36 不命中）。"
+},
+{
+  "slug": "travel/passport-validator",
+  "inputs": {
+    "input": "E12345678"
+  },
+  "expect": [
+    "输入： E12345678 长度： 9 字符 匹配格式： ✅ 中国（CN）：1 字母 + 8 数字"
+  ],
+  "ref": "去默认化（原 expect「等待输入...」＝空输入分支，注入失败仍命中 → 逃生项）：注入 E12345678（1 字母 + 8 数字）后 validate() 按 PASSPORT_FORMATS 逐条正则匹配，同时命中中国 CN（/^[EeKkGgDd]\\d{8}$/）与通用 ICAO 9303（/^[A-Z0-9<]{9}$/）两项。⚠️ G06-S1 起首屏预填 G1234567X（9 位，仅命中通用 ICAO）⇒ 原 expect 第二条「通用 ICAO 9303（XX）：9 位机器可读字符」是**静态格式说明串**，默认态同样命中（逃生）；且第一条也因格式说明与注入值无关而逃生。改为「输入行 + 长度 + 匹配格式结论」的整串，判别力全部落在被注入的号码上。"
+},
+{
+  "slug": "travel/recommender-10",
+  "inputs": {
+    "cnt": "8"
+  },
+  "expect": [
+    "6."
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "travel/recommender-10",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-10.html','utf8');var ok=h.indexOf('morning')<0&&h.indexOf('早上来一碗提神醒脑')>=0;document.getElementById('__tbProbe').textContent='RECNOTE '+(ok?'OK':'BAD');"],
+  "expect": ["RECNOTE OK"],
+  "ref": "重庆小面中文说明去掉夹杂的英文 morning，改为完整中文句子。源码守卫断言；语言切换与重新生成动态结果真机复核。"
+},
+{
+  "slug": "travel/recommender-9",
+  "inputs": {
+    "cnt": "8"
+  },
+  "expect": [
+    "8. "
+  ],
+  "ref": "auto-restore（原断言为静态标题，注入失败仍命中 → 逃生项；改为断言条数/第8条）"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": {
+    "distance": "750",
+    "consumption": "8",
+    "price": "7.5",
+    "tolls": "200",
+    "people": "2"
+  },
+  "expect": [
+    "60.0 L",
+    "¥650",
+    "¥325"
+  ],
+  "ref": "总距离 750 km、油耗 8 L/100km ⇒ 所需油量 750×8/100=60.0 L；油费 60×7.5=¥450，加通行费 ¥200 ⇒ 总费用 ¥650；2 人分摊每人 ¥325。默认 500 km ⇒ 40.0 L / ¥500 / ¥250，三条锚均不命中（原期望「60.0L」缺空格，与页面「60.0 L」渲染不符，且无派生费用锚）。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": {},
+  "clicks": [
+    "localStorage.removeItem(HISTORY_KEY);localStorage.removeItem(COMPARE_KEY);document.getElementById('carType').value='sedan';applyPreset();saveToHistory();document.getElementById('carType').value='ev';applyPreset();loadHistory(0);document.getElementById('__tbProbe').textContent='HIST '+document.getElementById('consLabel').textContent+'|'+document.getElementById('priceLabel').textContent;"
+  ],
+  "expect": [
+    "HIST 百公里油耗 (L/100km)|油价 (元/L)"
+  ],
+  "ref": "历史恢复标签回归：先保存一条燃油车记录，再切到纯电（标签变电耗/电价），loadHistory(0) 恢复燃油记录后原实现只调 calc()、不调 syncUnitLabels()，标签仍停在「百公里电耗/电价」，与输入和结果矛盾。修复后恢复燃油记录时标签同步回油耗/油价；默认态为燃油车，但注入探针串「HIST …」只在点击流程产生。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": {},
+  "clicks": [
+    "clearCompare();document.getElementById('carType').value='ev';applyPreset();document.getElementById('distance').value='300';document.getElementById('consumption').value='15';document.getElementById('price').value='1.2';document.getElementById('tolls').value='100';document.getElementById('people').value='2';addToCompare();renderCompare();document.getElementById('__tbProbe').textContent='CMP '+document.getElementById('compareList').textContent;"
+  ],
+  "expect": [
+    "CMP",
+    "耗电量",
+    "45.0kWh"
+  ],
+  "ref": "EV 对比卡单位回归：纯电方案 300km×15kWh/100km ⇒ 45.0kWh，原 compare 卡固定渲染 `${item.fuel}L` / 「耗油量」/「油费」/「百公里油耗」，把电量与油量混用。修复后按 item.carType 输出 kWh、耗电量、电费、百公里电耗；旧实现不含「耗电量」「45.0kWh」即不命中。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "", "consumption": "8", "price": "7.5", "tolls": "0", "people": "2" },
+  "expect": ["请填写有效的总距离（大于 0 的数字）。"],
+  "ref": "空值防守：总距离留空时不得按 0 计算并出总费用，应提示填写有效距离；旧实现 `+value||0` 把空里程当 0，结果栏出 ¥0，不命中该错误锚。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "100", "consumption": "8", "price": "-1", "tolls": "0", "people": "2" },
+  "expect": ["油价/电价不能为负数，请检查输入。"],
+  "ref": "负值防守：油价为负时拦截并提示，不参与费用合计；旧实现负数直接代入乘法，不命中该错误锚。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "100", "consumption": "8", "price": "7.5", "tolls": "0", "people": "1.5" },
+  "expect": ["乘车人数须为不小于 1 的正整数。"],
+  "ref": "人数口径：乘车人数须为正整数，1.5 人应拦截；旧实现 `+value||1` 把非整数当 1.5 直接分摊，不命中该错误锚。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/travel/road-trip-gas-cost.html','utf8');var a=h.indexOf('function addToCompare'),b=h.indexOf('function renderCompare'),seg=h.slice(a,b);var p=seg.indexOf('compareList.push(data)'),q=seg.indexOf('__roadTripCompareLoaded = true');var ok=p>=0&&q>p;document.getElementById('__tbProbe').textContent='CMPLOAD '+(ok?'OK':'BAD');"],
+  "expect": ["CMPLOAD OK"],
+  "ref": "会话优先：用户在首次进入对比页前加入车辆时，addToCompare 应立刻把 __roadTripCompareLoaded 置真；否则首次 renderCompare 会用 localStorage 覆盖会话列表，存储失败时刚加入车辆消失。真机已模拟 setItem 抛配额错并核验 count/cards 均为 1。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "inputs": {
+    "input": "Asia/Tokyo"
+  },
+  "expect": [
+    "日本标准时间",
+    "+09:00（标准偏移 +09:00；已按当前日期计算夏令时）"
+  ],
+  "ref": "去默认化（原 expect「等待输入...」＝空输入分支，注入失败仍命中 → 逃生项）：注入 IANA 名 Asia/Tokyo，validate() 走 TIMEZONES[raw] 精确命中分支，输出名称「日本标准时间」+「UTC 偏移：+09:00（UTC+9）」；默认空输入只输出「等待输入...」。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "inputs": {
+    "input": "加尔各答"
+  },
+  "expect": [
+    "印度标准时间",
+    "代表城市：加尔各答/新德里"
+  ],
+  "ref": "重复键回归：TIMEZONES 原有两个 `Asia/Kolkata`，后者 city=新德里 覆盖前者的「加尔各答/新德里」，按城市搜「加尔各答」恒返回「未找到匹配的时区」。删除重复键后精确命中印度标准时间，且代表城市含加尔各答；默认态不含该串。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "inputs": {},
+  "clicks": [
+    "var R=Date;globalThis.Date=function(a,b,c,d,e,f,g){if(arguments.length===0)return new R(1704067200000);return new R(a,b,c,d,e,f,g);};globalThis.Date.prototype=R.prototype;globalThis.Date.now=R.now;document.getElementById('input').value='Asia/Tokyo';validate();globalThis.Date=R;"
+  ],
+  "expect": [
+    "09:00"
+  ],
+  "ref": "宿主时区双计修复：原公式 `now.getTime() + (now.getTimezoneOffset() + r.offset*60)*60000` 把宿主偏移再加一遍（UTC+8 主机查东京会得 17:00）。点击探针把 Date 固定到 2024-01-01T00:00:00Z 后注入 Asia/Tokyo，正确结果 09:00；旧实现按宿主偏移偏移，在 UTC+8 下为 17:00 即不命中。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "inputs": {
+    "input": "Asia/Almaty"
+  },
+  "expect": [
+    "+05:00（标准偏移 +05:00；已按当前日期计算夏令时）"
+  ],
+  "ref": "哈萨克斯坦 2024-03-01 起全国统一 UTC+5，阿拉木图原表仍写 UTC+6 属过期数据；改为 +05:00 后命中，旧值 +06:00（UTC+6）不命中。"
+},
+{
+  "slug": "travel/travel-adapter-guide",
+  "inputs": { "search": "日本" },
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('if(!list||!Object.keys(list).length)')>=0&&h.indexOf('function filter()')>=0;document.getElementById('__tbProbe').textContent='ADFILTER '+(ok?'OK':'BAD');"],
+  "expect": [
+    "ADFILTER OK"
+  ],
+  "ref": "去默认化 + P0 缺陷修复：原 render(list) 用 if(!list.length) 判空，而 plugs/filter 传入的是**对象**（无 length ⇒ 恒 truthy ⇒ 恒判空）⇒ 整页搜索无论输入什么都只显示「未找到」，默认态亦然（原 expect 正是这个「未找到」）。已修：if(!list||!Object.keys(list).length)。修复后注入 search=日本 只渲染日本一张卡（Type A/B、⚡100V），默认态（搜索框空）渲染全部 35 国、不含「日本\\n日本 …」这种回显紧邻卡片的排布 ⇒ 注入失败即不命中。"
+},
+{
+  "slug": "travel/travel-adapter-guide",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf(\"'中国':'China'\")>=0&&h.indexOf(\"'中国香港':'Hong Kong'\")>=0&&h.indexOf(\"'中国澳门':'Macau'\")>=0&&h.indexOf(\"'中国台湾':'Taiwan'\")>=0&&h.indexOf(\"'中国香港':['hong kong'\")>=0&&h.indexOf(\"'中国澳门':['macau'\")>=0&&h.indexOf(\"'中国台湾':['taiwan'\")>=0;document.getElementById('__tbProbe').textContent='ADENNAME '+(ok?'OK':'BAD');"],
+  "expect": ["ADENNAME OK"],
+  "ref": "中国/中国香港/中国澳门/中国台湾补齐英文展示名与检索别名：英文态不再回退中文名，China/Hong Kong/Macau/Taiwan 及常用别名可命中。源码守卫断言；英文检索四词、空搜索列表无中文、语言切换真机复核。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "inputs": {
+    "days": "11",
+    "people": "2",
+    "nights": "6",
+    "transport": "3000",
+    "accommodation": "500",
+    "food": "200",
+    "tickets": "800",
+    "shopping": "1000",
+    "emergency": "1000"
+  },
+  "expect": [
+    "(22.7%)"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "inputs": {
+    "start": "2026-10-01",
+    "end": "2026-10-05"
+  },
+  "expect": [
+    "5 天 (4晚)",
+    "📅 2026-10-01 出发"
+  ],
+  "ref": "去默认化（原 expect「8 天 (7晚)」＝页面默认值 start=2024-06-22 / end=2024-06-29 的行程时长，注入失败仍命中 → 逃生项）：注入 2026-10-01 → 2026-10-05，calc() 算 days = ceil(4 天)+1 = 5、nights = 4，卡片显示「5 天 (4晚)」+ 详情行「📅 2026-10-01 出发」。两串均与注入日期绑定、且与真实当天无关（不锚「距离出发还有 N 天」这类随 now 漂移的分支）；默认 2024-06-22/29 得 8 天 7 晚，注入失败即不命中。"
+},
+{
+  "slug": "travel/travel-insurance-comparison",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('Math.floor(days) !== days')>=0;document.getElementById('__tbProbe').textContent='INSGUARD '+(ok?'OK':'BAD');"],
+  "expect": ["INSGUARD OK"],
+  "ref": "天数要求 1–365 整数（拒绝小数）；描述去除不存在的人数输入口径，改为单人被保人估算；示例方案标注教学模拟数据、非真实报价，移除『满足申根签证最低要求』等未核验合规断言。源码守卫断言；空值/小数/边界天数真机复核。"
+},
+{
+  "slug": "travel/travel-insurance-comparison",
+  "inputs": { "days": "7", "delay": "none" },
+  "expect": ["不包含"],
+  "ref": "延误保障选「不需要」时，推荐卡片与详细对比都不再显示非零延误金额（统一走 __delayCover，none 显示不包含）；选 basic/high 仍按 0.5/1.5 折算。注入 delay=none 后方案行应为「不包含」，默认 high 态不含该串 ⇒ 强判别。"
+},
+{
+  "slug": "travel/travel-insurance-comparison",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('function __delayCover(p)')>=0&&h.indexOf('function __validDays()')>=0&&h.indexOf('if (!__validDays()) {')>=0&&h.indexOf('if (!__validDays()) {\\n    ToolBox.showToast')>=0;document.getElementById('__tbProbe').textContent='INSNONE '+(ok?'OK':'BAD');"],
+  "expect": ["INSNONE OK"],
+  "ref": "① 延误 none 分支在推荐卡片与详细对比共用同一口径，不显示方案延误金额；② 保存前统一校验天数，非法值不写历史；详细对比在天数无效时不渲染；历史回放遇旧非法天数提示而非静默还原。源码守卫断言；空/0/小数/366/合法 1 与 365、历史回放与 CSV 真机复核。"
+},
+{
+  "slug": "travel/travel-photo-storage",
+  "inputs": {
+    "days": "11",
+    "perDay": "100",
+    "videoMin": "10"
+  },
+  "expect": [
+    "1100"
+  ],
+  "ref": "auto-restore"
+},
+{
+  "slug": "travel/travel-photo-storage",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-photo-storage.html','utf8');var ok=h.indexOf(\"const videoMBTotal=vid==='none'?0:days*vidMin*vPerMin;\")>=0&&h.indexOf('function __isEn()')>=0&&h.indexOf('Photos used')>=0&&h.indexOf('Video used')>=0&&h.indexOf('Range')>=0;document.getElementById('__tbProbe').textContent='PHOTOCAP '+(ok?'OK':'BAD');"],
+  "expect": ["PHOTOCAP OK"],
+  "ref": "选择不拍视频时视频占用固定 0，忽略视频时长与自定义速率；动态结果标签、建议文案与校验错误按当前语言生成，英文态不残留中文（范围译 Range 而非 Scope）。源码守卫断言；不拍视频配/无自定义速率、拍视频 0/正速率、英文态默认/清空/非法值真机复核。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "inputs": { "search": "菲律宾" },
+  "expect": [ "菲律宾", "有条件免签" ],
+  "ref": "分类纠偏：菲律宾持美/日/澳等特定签证才可免 7 天，属有条件免签而非普通免签；旧数据 type=free 计入免签统计并打免签徽章。过滤后该行徽章应为「有条件免签」。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "inputs": { "search": "尼泊尔" },
+  "expect": [ "尼泊尔", "落地签" ],
+  "ref": "分类纠偏：尼泊尔为免费落地签，仍需抵达口岸走落地签流程，不等于普通免签；旧数据 type=free。过滤后徽章应为「落地签」。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "inputs": { "search": "俄罗斯" },
+  "expect": [ "俄罗斯", "有条件免签" ],
+  "ref": "分类纠偏：俄罗斯仅指定旅游团队可免签 15 天，个人行仍需签证，属有条件免签；旧数据 type=free。过滤后徽章应为「有条件免签」。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "inputs": {
+    "localTime": "14:30",
+    "localDate": "2026-10-01"
+  },
+  "expect": [
+    "10月1日周四"
+  ],
+  "ref": "去默认化（原 expect「北京/上海」是卡片里恒显示的静态城市名标签，注入失败仍命中 → 逃生项）：注入 localTime=14:30 / localDate=2026-10-01 后 render() 走 now=new Date('2026-10-01T14:30') 分支（不再回填当天），六个默认城市卡片的日期全部由该基准日推出（北京/上海 10月1日周四、洛杉矶 9月30日周三 昨天）；默认态基于当天显示 6月15日周六，注入失败即不命中。（注：harness 环境下 toTimeString() 被桩成固定串故时刻段恒为 00:00，因此只锚日期段。）"
+  },
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "America/New_York", "toTz": "Asia/Shanghai", "fromTime": "2024-03-10T03:00" },
+  "expect": ["目标时区 Asia/Shanghai： 2024/03/10 中国标准时间 15:00"],
+  "ref": "DST 切换日防守：纽约 2024-03-10 03:00 已是 EDT（-240），对应 UTC 07:00、上海 15:00。旧实现把当地时刻当 UTC 先取到 EST（-300）会显示 16:00，本锚可区分。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "Asia/Shanghai", "toTz": "America/New_York", "fromTime": "2026-03-15T09:00" },
+  "expect": ["目标时区 America/New_York： 2026/03/14 北美东部夏令时间 21:00"],
+  "ref": "去默认化（推翻 BATCH377「new Option()+select.add() 动态填充、harness 缺 Option 桩 ⇒ 结构性不可注入」误判）：本批次给 harness 补 globalThis.Option 构造器 + makeEl.add() 方法，initSelects() 的 new Option()/select.add() 不再抛错、fromTz/toTz 被正确填充。注入 fromTime 置末位触发 convert() 用全输入：上海 09:00（UTC+8）→ 纽约 EDT（UTC-4）显示前一日 21:00；默认态（init 用冻结日期 setNow）日期不同，注入失败即不命中。锚取「目标时区 America/New_York： 2026/03/14 北美东部夏令时间 21:00」整串（含具体日期，与默认态冻结日期天然区分）。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "Asia/Shanghai", "toTz": "Asia/Tokyo", "fromTime": "2026-03-15T09:00" },
+  "expect": ["目标时区 Asia/Tokyo： 2026/03/15 日本标准时间 10:00"],
+  "ref": "东京 UTC+9：上海 09:00 → 东京 10:00（同日）。锚含具体日期 2026/03/15，默认态冻结日期不命中。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "UTC", "toTz": "Asia/Shanghai", "fromTime": "2026-03-15T00:00" },
+  "expect": ["目标时区 Asia/Shanghai： 2026/03/15 中国标准时间 08:00"],
+  "ref": "UTC 00:00 → 北京 UTC+8 08:00（同日）。锚含具体日期，默认态不命中。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "Europe/London", "toTz": "America/Los_Angeles", "fromTime": "2026-07-01T12:00" },
+  "expect": ["目标时区 America/Los_Angeles： 2026/07/01 北美太平洋夏令时间 04:00"],
+  "ref": "伦敦 BST（UTC+1）12:00 → 洛杉矶 PDT（UTC-7）04:00（同日）。锚含具体日期，默认态不命中。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "America/New_York", "toTz": "Europe/Paris", "fromTime": "2026-12-15T15:00" },
+  "expect": ["目标时区 Europe/Paris： 2026/12/15 中欧标准时间 21:00"],
+  "ref": "纽约 EST（UTC-5）15:00 → 巴黎 CET（UTC+1）21:00（同日，冬令时）。锚含具体日期，默认态不命中。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "inputs": { "fromTz": "Asia/Dubai", "toTz": "Asia/Kolkata", "fromTime": "2026-03-15T10:00" },
+  "expect": ["目标时区 Asia/Kolkata： 2026/03/15 印度时间 11:30"],
+  "ref": "迪拜 UTC+4 10:00 → 印度 UTC+5:30 11:30（半时区，同日）。锚含具体日期，默认态不命中。"
+},
+  {
+    slug: "travel/zhangpengfangfengxishu",
+    inputs: { ttype: "four", pmat: "carbon", pcount: "4", setup: "wind" },
+    expect: ["106 最大抗风风速 km/h"],
+    ref: "注入非默认(默认 ultra/fiberglass/2/normal→不同)：四季帐·碳纤维·4根·迎风优化 → 最大抗风 106 km/h。默认态组合不同，不命中 106。"
+  },
+
+  {
+    "slug": "travel/zhangpengfangfengxishu",
+    "inputs": {
+      "ttype": "three",
+      "pmat": "al7001",
+      "pcount": "3",
+      "setup": "wind"
+    },
+    "expect": [
+      "s 防风等级：抗风良好 📌 可应对疾风/大风环境，适合三季常规露营，避免暴露山脊。 📋 配置：三季帐 · 铝合金7001 · 3根 · 迎风优化（基础抗风 50"
+    ],
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"ttype\":\"three\",\"pmat\":\"al7001\",\"pcount\":\"3\",\"setup\":\"wind\"}，输出区含「s 防风等级：抗风良好 📌 可应对疾风/大风环境，适合三季常规露营，避免暴露山…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+  },
+  {
+    // 2026-11-05：夏令时判定由「月份经验式死代码 isDST()」改为 IANA 实时偏移，此用例直接锚偏移值。
+    "slug": "travel/world-timezone-converter",
+    "inputs": {},
+    "clicks": [
+      "document.getElementById('localTime').value='ZO:'+['2026-03-01','2026-07-01','2026-10-31','2026-06-01'].map(function(d,i){return zoneOffset(new Date(d+'T12:00:00Z'), i<2?'America/New_York':'Europe/London');}).join('|');"
+    ],
+    "expect": ["ZO:-5|-4|0|1"],
+    "ref": "IANA 夏令时偏移（zoneOffset 读 Intl shortOffset，与宿主时区无关）：纽约 2026-03-01 冬令时 −5、2026-07-01 夏令时 −4；"
+       + "伦敦 2026-10-31 夏令时已于 10/25 结束 ⇒ 0、2026-06-01 ⇒ +1。旧 isDST() 按月份经验且从未被调用（死代码），伦敦 10/31 会误判 +1。"
+       + "默认页面无该探测串 ⇒ 判别力来自注入。"
+  }
+,
+{
+  "slug": "travel/luggage-size",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('多数可随身；28 寸')<0&&h.indexOf('20 寸约 50 × 34 × 24 cm')>=0&&h.indexOf('厚度 24cm 超过常见 20cm 随身限')>=0&&h.indexOf('短途可考虑 20 寸')>=0;document.getElementById('__tbProbe').textContent='LUGSYNC '+(ok?'OK':'BAD');"],
+  "expect": ["LUGSYNC OK"],
+  "ref": "第216批·20寸厚度与随身建议矛盾修复：公式框、场景列表与算例统一为 50×34×24、三边和108、厚度超常见20cm需核对航司；旧算例「多数可随身」与表项冲突 ⇒ BAD。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/international-tip-calculator.html','utf8');var i=h.indexOf('function __international_tip_calculatorPresets');var seg=i>=0?h.slice(i,i+700):'';var ok=seg.indexOf('USD')>=0&&seg.indexOf(String.fromCharCode(36))<0;document.getElementById('__tbProbe').textContent='TIPPRESET '+(ok?'OK':'BAD');"],
+  "expect": ["TIPPRESET OK"],
+  "ref": "第218批·默认预设 currency:'$' 非合法 option 修复：默认预设改为 USD，与下拉 option 对齐；旧值会把币种清空并回退无符号 ⇒ BAD。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('导出速查表 CSV')>=0&&h.indexOf('土查表')<0;document.getElementById('__tbProbe').textContent='CCSBTN '+(ok?'OK':'BAD');"],
+  "expect": ["CCSBTN OK"],
+  "ref": "C片 导出按钮中文错字：旧版写成「导出土查表 CSV」，改为「导出速查表 CSV」。源码守卫断言；简/繁/英态与无障碍名称复核。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf(\"lastLabel='距返回还有'\")>=0&&h.indexOf('lastVal=Math.round((endD-nowD)')>=0&&h.indexOf('天前结束')>=0;document.getElementById('__tbProbe').textContent='TRIPDAYS '+(ok?'OK':'BAD');"],
+  "expect": ["TRIPDAYS OK"],
+  "ref": "C片 行程进行中误显负数天前结束：末格旧版按 untilStart 是否非负二选一，进行中取 sinceEnd=now-end（负值）标「天前结束」。修复后分未出发/进行中/已结束三态取值，进行中显示距返回剩余天数。源码守卫断言；出发前/首日/中途/返回日/结束后真机复核。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-lookup.html','utf8');var ok=h.indexOf('setInterval(validate,30000)')>=0&&h.indexOf('visibilitychange')>=0&&h.indexOf('clearInterval(window.__tzTimer)')>=0;document.getElementById('__tbProbe').textContent='TZREFRESH '+(ok?'OK':'BAD');"],
+  "expect": ["TZREFRESH OK"],
+  "ref": "C片 当前时间未自动刷新：validate() 仅取一次当前时间，长时间打开停留旧时刻。修复后有匹配结果每 30 秒重算刷新，页面隐藏停表、回前台立即刷新。源码守卫断言；多结果时间展示与定时刷新真机复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var i=h.indexOf('function saveToHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('lRaw')>=0&&s.indexOf('请先填写有效尺寸再保存历史')>=0&&s.indexOf('|| 0')<0;document.getElementById('__tbProbe').textContent='LUGEMPTY '+(ok?'OK':'BAD');"],
+  "expect": ["LUGEMPTY OK"],
+  "ref": "C片 历史将空输入保存为零：旧版 saveToHistory 用 `+value||0` 回退，清空尺寸仍存 0 尺寸记录。修复后复用主检查校验，空值/非有限/长宽高≤0/重量<0 拒绝落历史并提示。源码守卫断言；空值与有效记录恢复真机复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf(\"<button type=\\\"button\\\" class=\\\"history-item\\\"\")>=0&&h.indexOf('aria-label=\"${ariaLabel}\"')>=0&&h.indexOf('i18nText()')<0&&h.indexOf('历史已保存')>=0&&h.indexOf('History saved')>=0;document.getElementById('__tbProbe').textContent='LUGHISTKEY '+(ok?'OK':'BAD');"],
+  "expect": ["LUGHISTKEY OK"],
+  "ref": "历史条目改为可聚焦按钮，具含尺寸的可访问名称，Enter/Space 原生触发恢复；历史保存/恢复/清空提示为明确双语文案，不再是空串 i18nText()。源码守卫断言；纯键盘 Tab 进入历史、回车恢复、提示文案与空历史真机复核。"
+},
+{
+  "slug": "travel/passport-validator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf(\"if(e.id==='input') continue;\")>=0&&h.indexOf('(输入|Input)')>=0;document.getElementById('__tbProbe').textContent='PASSPORTMASK '+(ok?'OK':'BAD');"],
+  "expect": ["PASSPORTMASK OK"],
+  "ref": "C片 证件号明文入本地历史：旧版快照与结果摘要都含号码，共享设备有残留风险。修复后快照跳过 input 字段、结果摘要剥离号码本身，历史/导出只留长度与匹配格式等非敏感结论。源码守卫断言；虚构号码输入/刷新/历史/导出真机复核；存量明文历史需在浏览器手动清除。"
+},
+{
+  "slug": "travel/passport-validator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf('通用格式（仅字符/长度）')>=0&&h.indexOf('value=\"E12345678\"')>=0&&h.indexOf('以上仅为格式匹配，不代表证件真实有效')>=0&&h.indexOf('G1234567X')<0;document.getElementById('__tbProbe').textContent='PASSPORTLABEL '+(ok?'OK':'BAD');"],
+  "expect": ["PASSPORTLABEL OK"],
+  "ref": "通用九字符规则降级为字符范围/长度检查（中性标记，不与国家格式或真伪结论混同）；默认值与深度示例改为符合中国正则的 E12345678 / G12345678，并声明示例仅演示格式。源码守卫断言；正反例命中与通用规则提示真机复核。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('Number.isInteger(days)')>=0&&h.indexOf('daysRaw')>=0&&h.indexOf('Total')>=0;document.getElementById('__tbProbe').textContent='BUDGETVAL '+(ok?'OK':'BAD');"],
+  "expect": ["BUDGETVAL OK"],
+  "ref": "C片 空费用/小数人数被当有效输入，且英文态总计仍为中文：旧版 `+value` 把空串转 0，天数/人数/晚数未校验整数；总计标签硬编码中文。修复后空值暂停结论、天数/人数/晚数须为整数、费用允许零与小数；总计标签按语言双语。源码守卫断言；清空/零值/小数人数/越界/恢复输入与英文态重算真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var i=h.indexOf('function saveToHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('rateInput<=0')>=0&&s.indexOf('rate: rateInput')>=0;document.getElementById('__tbProbe').textContent='CCSHIST '+(ok?'OK':'BAD');"],
+  "expect": ["CCSHIST OK"],
+  "ref": "保存历史前复用速查表汇率校验：空值/0/负数/非有限数不写入历史；历史恢复仍可识别并删除无效旧记录。源码守卫断言；空值、零、负数与有效值保存/恢复真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('!isFinite(n) || n <= 0')>=0&&h.indexOf('__ccsBadAmounts')>=0&&h.indexOf('没有可换算的有效金额')>=0;document.getElementById('__tbProbe').textContent='CCSAMT '+(ok?'OK':'BAD');"],
+  "expect": ["CCSAMT OK"],
+  "ref": "自定义金额逐项校验有限正数，非法/负数/零记录为无效片段；全部无效时给出明确提示并禁用导出，不再静默过滤后留空表。源码守卫断言；中英文逗号、小数、空白、非法值与非有限值复核。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var i=h.indexOf('function saveToHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('hoursRaw')>=0&&s.indexOf('!isFinite(hours) || hours <= 0')>=0&&s.indexOf('flightHours: hours')>=0;document.getElementById('__tbProbe').textContent='JLGHRS '+(ok?'OK':'BAD');"],
+  "expect": ["JLGHRS OK"],
+  "ref": "保存历史前复用 calc() 飞行时长校验：空值/非数值/不大于零拒绝落历史并提示原因；仅保存可重现有效计划的完整参数。源码守卫断言；清空、零值、非数值与有效记录恢复真机复核。"
+},
+{
+  "slug": "travel/estimate-15",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/estimate-15.html','utf8');var i=h.indexOf('function saveHistory(');var s=h.slice(i,i+600);var ok=s.indexOf('thP=parseNum(thRaw)')>=0&&s.indexOf('!thP.ok||thP.v<0')>=0;document.getElementById('__tbProbe').textContent='EST15TH '+(ok?'OK':'BAD');"],
+  "expect": ["EST15TH OK"],
+  "ref": "退税估算仅在计算通过校验时落历史：金额/税率/手续费率/汇率及起退点任一无效即不保存；空输入不再经 getV 回退成 0 写入。源码守卫断言；非正数、越界税率、无效起退点与有效记录恢复真机复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
+  "expect": ["LUGA11Y OK"],
+  "ref": "C片 航司筛选/行李类型原为绑定 onclick 的 span/div，键盘不可达。改为原生 button（自带 Enter/Space 激活与焦点），CSS 重置按钮 UA 样式。源码守卫断言；键盘 Tab/Enter/Space 与焦点可见性真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"currency-card\"')>=0&&h.indexOf('aria-label=\"选择')>=0&&h.indexOf('<div class=\"currency-card\"')<0;document.getElementById('__tbProbe').textContent='CCSA11Y '+(ok?'OK':'BAD');"],
+  "expect": ["CCSA11Y OK"],
+  "ref": "C片 币种卡片原为 onclick div，键盘无法选择。改为原生 button 并带币种名 aria-label，CSS 重置按钮样式。源码守卫断言；键盘选择后焦点与速查表定位真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('演示参考汇率')>=0&&h.indexOf('not a live quote')>=0&&h.indexOf('内置数值为演示参考汇率')>=0;document.getElementById('__tbProbe').textContent='CCSLIVE '+(ok?'OK':'BAD');"],
+  "expect": ["CCSLIVE OK"],
+  "ref": "内置固定汇率标注为演示参考汇率（非实时牌价、无基准日期），正文/FAQ/表格移除实时口径并提示买卖价差与手续费。源码守卫断言；英文态措辞真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('function fmtVal(v){return v.toFixed(2);}')>=0;document.getElementById('__tbProbe').textContent='CCSPREC '+(ok?'OK':'BAD');"],
+  "expect": ["CCSPREC OK"],
+  "ref": "外币换算结果不再按 10/10 以上取整或一位小数，统一保留两位小数（100÷7.20≈13.89），表格与 CSV 沿用同一精度。源码守卫断言；小面额/低汇率/大额金额舍入真机复核。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('class=\"checkbox ')>=0&&h.indexOf('aria-pressed=')>=0&&h.indexOf('class=\"delete-btn\"')>=0&&h.indexOf('aria-label=\"删除')>=0&&h.indexOf('<div class=\"checkbox')<0;document.getElementById('__tbProbe').textContent='PKGKEY '+(ok?'OK':'BAD');"],
+  "expect": ["PKGKEY OK"],
+  "ref": "C片 勾选/删除原为 onclick div/span，缺原生语义与键盘支持。勾选改为 button + aria-pressed，删除改为 button + 物品名 aria-label；CSS 重置按钮样式。源码守卫断言；连续键盘勾选/删除与重绘焦点保留真机复核（重绘焦点恢复留待真机优化）。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var i=h.indexOf('function saveList(');var s=h.slice(i,i+1400);var ok=s.indexOf('persisted = false')>=0&&s.indexOf('HISTORY_KEY, JSON.stringify(history)')>=0&&s.indexOf('本地存储不可用')>=0;document.getElementById('__tbProbe').textContent='PKGSTORE '+(ok?'OK':'BAD');"],
+  "expect": ["PKGSTORE OK"],
+  "ref": "C片 历史写入无异常处理，存储禁用/配额不足时可能中断操作。修复后清单写入失败保留会话内状态并 toast 提示未保存，历史写入独立 try/catch 不阻断清单操作。源码守卫断言；禁用存储、配额不足、刷新恢复真机复核。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf('__tdcCurrent')>=0&&h.indexOf(\"ToolBox.downloadText('travel-days-counter.csv'\")>=0&&h.indexOf('exportTable(#travel_days_counterTable')<0;document.getElementById('__tbProbe').textContent='TDCEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["TDCEXPORT OK"],
+  "ref": "C片 导出原指向历史记录表（结果文本截断 80 字符），不保证含当前行程日期/天数/晚数/状态。修复后导出从当前有效计算快照 __tdcCurrent 生成 CSV（出发/返回/含首尾天数/晚数/周数/折算小时/分钟/状态），无有效行程时拦截并提示，不再导历史摘要。源码守卫断言；进行前/中/后与空输入导出复核。"
+},
+{
+  "slug": "travel/travel-days-counter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-days-counter.html','utf8');var ok=h.indexOf('小时(按日历天折算)')>=0&&h.indexOf('<div class=\"l\">小时</div>')<0;document.getElementById('__tbProbe').textContent='TDCHOUR '+(ok?'OK':'BAD');"],
+  "expect": ["TDCHOUR OK"],
+  "ref": "C片 未录入出发/返回时刻，页面却把日历天数直接 ×24 显示为小时、×60 显示分钟，当天往返误显 24 小时。修复后小时/分钟明确标注为按日历天折算的估值；SEO 场景列表移除无对应功能的「时区转换」表述。源码守卫断言；当日往返、跨天行程与英文态标签复核。"
+},
+{
+  "slug": "travel/luggage-size-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('exportTable(#luggage_size_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size-checker.csv'\")>=0;document.getElementById('__tbProbe').textContent='LCEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["LCEXPORT OK"],
+  "ref": "C片 导出原指向历史记录表、文本截断 80 字符，不导出当前尺寸/重量判定。修复后从当前输入快照 + 当前判定文本生成 CSV 经 downloadText 下载，无有效结果拦截提示；不再导历史摘要。源码守卫断言；多航司、筛选、无结果与中英文导出真机复核。"
+},
+{
+  "slug": "travel/luggage-size",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('exportTable(#luggage_sizeTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size.csv'\")>=0;document.getElementById('__tbProbe').textContent='LSEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["LSEXPORT OK"],
+  "ref": "C片 行李箱尺寸对照导出原指向附加历史表，不含当前尺寸规格/三边和/参考规则。修复后导出当前输入快照 + 当前结果文本 CSV；历史记录另由历史入口查看。源码守卫断言；各尺寸规格与参考规则导出完整性真机复核。"
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('exportTable(#jet_lag_recoveryTable')<0&&h.indexOf(\"ToolBox.downloadText('jet-lag-recovery.csv'\")>=0;document.getElementById('__tbProbe').textContent='JLEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["JLEXPORT OK"],
+  "ref": "C片 时差恢复导出原调用历史表导出逻辑，可能得到历史摘要或空表。修复后导出当前输入快照 + 当前恢复计划文本 CSV；无有效计划拦截提示。源码守卫断言；完整计划与每日时间表导出、时区/日期标注真机复核。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('exportTable(#travel_budget_calculatorTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-budget-calculator.csv'\")>=0;document.getElementById('__tbProbe').textContent='BDEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["BDEXPORT OK"],
+  "ref": "C片 旅行预算导出原指向历史表，历史为空或与当前不同步时导出内容不反映当前计划。修复后导出当前输入快照 + 当前预算分项/合计文本 CSV；空态明确提示不生成误导明细。源码守卫断言；各费用分项、占比、总额与人数天数导出真机复核。"
+},
+{
+  "slug": "travel/timezone-lookup",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-lookup.html','utf8');var ok=h.indexOf('exportTable(#timezone_lookupTable')<0&&h.indexOf(\"ToolBox.downloadText('timezone-lookup.csv'\")>=0;document.getElementById('__tbProbe').textContent='TZEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["TZEXPORT OK"],
+  "ref": "C片 时区查询导出原指向历史记录表。修复后导出当前输入快照 + 当前查询结果文本 CSV（downloadText），无有效结果拦截提示。源码守卫断言；城市/时区查询导出完整性真机复核。"
+},
+{
+  "slug": "travel/travel-photo-storage",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-photo-storage.html','utf8');var ok=h.indexOf('exportTable(#travel_photo_storageTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-photo-storage.csv'\")>=0;document.getElementById('__tbProbe').textContent='PHEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PHEXPORT OK"],
+  "ref": "C片 照片存储导出原指向历史表。修复后导出当前输入快照 + 当前容量/照片数结果文本 CSV；空态拦截提示。源码守卫断言；照片数量、容量单位与分项结果导出真机复核。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('exportTable(#packing_listTable')<0&&h.indexOf(\"ToolBox.downloadText('packing-list.csv'\")>=0&&h.indexOf('cat.items.forEach')>=0;document.getElementById('__tbProbe').textContent='PKEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["PKEXPORT OK"],
+  "ref": "C片 清单导出原指向历史表，不含当前物品明细。修复后按 currentData 逐分类导出物品名/数量/已打包状态 CSV；无有效清单拦截提示。源码守卫断言；连续增删勾选后导出与中英文态真机复核。"
+},
+{
+  "slug": "travel/travel-adapter-guide",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('exportTable(#travel_adapter_guideTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-adapter-guide.csv'\")>=0;document.getElementById('__tbProbe').textContent='ADEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["ADEXPORT OK"],
+  "ref": "C片 插头指南导出原调用搜索历史表导出逻辑。修复后导出当前输入快照 + 当前检索结果文本 CSV；无有效目的地拦截提示。源码守卫断言；各国插头/频率/适配结论导出完整性真机复核。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('exportTable(#visa_requirement_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('visa-requirement-checker.csv'\")>=0&&h.indexOf('sc>=1')<0&&h.indexOf('有效性趋势')<0;document.getElementById('__tbProbe').textContent='VISAEXPORT '+(ok?'OK':'BAD');"],
+  "expect": ["VISAEXPORT OK"],
+  "ref": "C片 签证查询导出原指历史表；附加历史逻辑还按错误关键词生成「通过/未通过」与「有效性趋势」，易被理解为资格判定。修复后导出当前筛选目的地/类型/期限/地区/备注 CSV；移除无依据的通过结论列与趋势图。源码守卫断言；搜索/类型筛选导出与历史恢复真机复核。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('签证类型')>=0&&h.indexOf('<li>时区转换与行程安排</li>')<0&&h.indexOf(\"'泰国', type: 'arrival'\")>=0&&h.indexOf(\"'日本', type: 'required'\")>=0&&h.indexOf(\"'美国', type: 'required'\")>=0&&h.indexOf('泰国 arrival（落地签）、日本 required')>=0;document.getElementById('__tbProbe').textContent='VISADESC '+(ok?'OK':'BAD');"],
+  "expect": ["VISADESC OK"],
+  "ref": "搜索/社交/结构化描述移除无关的时区转换与行程安排承诺，改为签证类型与停留期限口径；深度示例的泰国/日本/美国类型与内置列表一致。逐条政策来源链接与核验日期属无权威依据项，留待裁断。源码守卫断言；中英文描述真机复核。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/timezone-converter-advanced.html','utf8');var ok=h.indexOf('var __lastMs=null;')>=0&&h.indexOf('__lastMs = utcMs')>=0&&h.indexOf('tzParts(fromSel.value, __lastMs)')>=0&&h.indexOf('id=\"fromTz\" onchange=\"convert()\"')>=0&&h.indexOf('t.replace(/(\\d+)')<0;document.getElementById('__tbProbe').textContent='ADVTC '+(ok?'OK':'BAD');"],
+  "expect": ["ADVTC OK"],
+  "ref": "源时区下拉绑定变更事件，切换后即时重算；交换时区改用上次计算的同一时刻与目标时区结构化分量回填，不再用正则解析本地化显示文本。源码守卫断言；跨日期/不同地区格式/夏令时边界真机复核。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function()')>=0&&h.indexOf('No voice pack detected')>=0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
+  "expect": ["EMGVOICE OK"],
+  "ref": "朗读检测目标语言语音包并监听播放错误，不可用时给出查看文字/复制的替代反馈；离线能力文案改为取决于设备与已装语音包。源码守卫断言；缺语音包/离线/移动端环境真机复核。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('Array.isArray(raw)')>=0&&h.indexOf('cities[c]')>=0&&h.indexOf('fmtLocalDate(tt)')>=0&&h.indexOf('data.tz')>=0&&h.indexOf(\"ToolBox.downloadText('world-timezone.csv'\")>=0;document.getElementById('__tbProbe').textContent='WTCVALID '+(ok?'OK':'BAD');"],
+  "expect": ["WTCVALID OK"],
+  "ref": "C片 ① 城市列表读取边界校验：JSON 合法但类型错误（null/对象）或含未知城市时不再中断初始化，过滤未知项并去重，空列表回退默认；② 导出补齐完整日期（年-月-日）、目标 IANA 时区与本机时区/源本地时刻，不再只用月日星期。源码守卫断言；损坏 JSON、类型错误、未知项、空列表及跨年/半小时时区导出真机复核。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('const cityName=__en?(EN_CITY[c]||c):c;')>=0&&h.indexOf(\"'Remove ':'删除 '}${cityName}\")>=0&&h.indexOf('sel.focus()')>=0;document.getElementById('__tbProbe').textContent='WTCDEL '+(ok?'OK':'BAD');"],
+  "expect": ["WTCDEL OK"],
+  "ref": "删除按钮无障碍名称带具体城市名（删除 东京 / Remove Tokyo），不再只写「删除/Remove」；删除后焦点回到添加城市入口。源码守卫断言；多城按钮名称、键盘焦点与删除后焦点真机复核。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('function __tzNow(){')>=0&&h.indexOf('if(!__tzManual) return new Date();')>=0&&h.indexOf('document.addEventListener(\\'visibilitychange\\'')>=0&&h.indexOf('var now=__tzNow();')>=0;document.getElementById('__tbProbe').textContent='WTCLIVE '+(ok?'OK':'BAD');"],
+  "expect": ["WTCLIVE OK"],
+  "ref": "实时模式每次渲染/图表/表格/导出都取当前时间戳，不沿用控件首次写入的旧值；仅手动模式解析用户输入；页面从后台恢复可见时重新同步。源码守卫断言；跨分钟/跨午夜/后台恢复真机复核。"
+},
+  {
+    slug: "travel/visa-requirement-checker",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var q=String.fromCharCode(39);var ok=h.indexOf('const easy = rc.filter(c => c.type === '+q+'free'+q+').length')>=0&&h.indexOf('c.type === '+q+'free'+q+' || c.type === '+q+'arrival'+q)<0;document.getElementById('__tbProbe').textContent='VISEASY '+(ok?'OK':'BAD');"],
+    expect: ["VISEASY OK"],
+    ref: "地区便利度只统计普通免签 free：有条件免签与落地签都需额外条件/流程，不能并进普通便利度。"
+  },
+{
+  "slug": "travel/recommender-9",
+  "inputs": {"cnt": "abc"},
+  "clicks": ["gen();var bad=!__r9Valid&&__r9Current.length===0;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-9.html','utf8');var exp=src.indexOf('exportCsv')>=0&&src.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='TRV9V '+(bad&&exp?'OK':'BAD');"],
+  "expect": ["TRV9V OK"],
+  "ref": "非整数数量拒绝态：__r9Valid=false、快照清空，复制/导出被拦截；导出走当前快照 exportCsv，不再读限长历史表。"
+},
+{
+  "slug": "travel/recommender-9",
+  "inputs": {"cnt": "4"},
+  "clicks": ["gen();var ok=__r9Valid===true&&__r9Current.length===5&&__r9Current[1][0]==='1'&&__r9Current[4][0]==='4';document.getElementById('__tbProbe').textContent='TRV9VK '+(ok?'OK':'BAD');"],
+  "expect": ["TRV9VK OK"],
+  "ref": "合法数量 4：快照含表头 + 4 条当前推荐，导出/回放可还原本次结果。"
+},
+{
+  "slug": "travel/recommender-10",
+  "inputs": {"cnt": "99"},
+  "clicks": ["gen();var bad=!__r10Valid&&__r10Current.length===0;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-10.html','utf8');var exp=src.indexOf('exportCsv')>=0&&src.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='TRV10V '+(bad&&exp?'OK':'BAD');"],
+  "expect": ["TRV10V OK"],
+  "ref": "数量 99 超出 1–50 拒绝态：旧实现仍复制错误提示；现有效态标志与快照清空，导出走当前快照。"
+},
+{
+  "slug": "travel/recommender-10",
+  "inputs": {"cnt": "3"},
+  "clicks": ["gen();var ok=__r10Valid===true&&__r10Current.length===4&&__r10Current[1][1].length>0;document.getElementById('__tbProbe').textContent='TRV10VK '+(ok?'OK':'BAD');"],
+  "expect": ["TRV10VK OK"],
+  "ref": "合法数量 3：快照表头 + 3 条当前城市/菜品推荐。"
+}
+];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
+  for (const c of cases) {
+    try {
+      const r = await runCase(c);
+      if (r.ok) { pass++; }
+      else {
+        fails.push(c.slug);
+        console.log("❌ " + c.slug + "  " + (r.why || "no expect match"));
+        if (r.errs && r.errs.length) console.log("     errs: " + JSON.stringify(r.errs));
+        if (r.sample) console.log("     got: " + String(r.sample).slice(0, 300));
+      }
+    } catch (e) {
+      fails.push(c.slug);
+      console.log("❌ " + c.slug + "  THROWN: " + ((e && e.message) ? e.message : String(e)));
+    }
+  }
+
+  console.log("==== travel calc " + pass + "/" + cases.length + " ====");
+  if (fails.length) process.exit(1);
+}
+if (require.main === module) main();

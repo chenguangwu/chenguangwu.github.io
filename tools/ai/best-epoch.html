@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=math,industry=ai,icon=🚀,bg=#ede9fe">
+<title>最佳轮次选择 - 训练过程复盘与部署权重确定</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/ai/best-epoch.html">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="description" content="最佳轮次选择是一款免费的在线AI 人工智能工具，输入各训练轮次的验证指标，自动选出最优轮次并给出早停建议，适用于模型 checkpoint 选择、训练过程复盘与部署权重确定">
+    <meta property="og:title" content="最佳轮次选择 - 训练过程复盘与部署权重确定">
+    <meta property="og:description" content="最佳轮次选择是一款免费的在线AI 人工智能工具，输入各训练轮次的验证指标，自动选出最优轮次并给出早停建议，适用于模型 checkpoint 选择、训练过程复盘与部署权重确定">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://chenguangwu.github.io/tools/ai/best-epoch.html">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="最佳轮次选择 - 训练过程复盘与部署权重确定">
+    <meta name="twitter:description" content="最佳轮次选择是一款免费的在线AI 人工智能工具，输入各训练轮次的验证指标，自动选出最优轮次并给出早停建议，适用于模型 checkpoint 选择、训练过程复盘与部署权重确定">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"最佳轮次选择","url":"https://chenguangwu.github.io/tools/ai/best-epoch.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"最佳轮次选择是一款免费的在线AI 人工智能工具，输入各训练轮次的验证指标，自动选出最优轮次并给出早停建议，适用于模型 checkpoint 选择、训练过程复盘与部署权重确定","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"AI 人工智能","item":"https://chenguangwu.github.io/tools/ai/index.html"},{"@type":"ListItem","position":3,"name":"最佳轮次选择","item":"https://chenguangwu.github.io/tools/ai/best-epoch.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Best Epoch">
+<meta name="desc-en" content="Paste per-epoch validation metrics and let the tool pick the best epoch, with an early-stopping recommendation for your next run">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/ai/best-epoch.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/ai/best-epoch.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/ai/best-epoch.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/ai/best-epoch.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">最佳轮次选择</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 最佳轮次选择</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🤖 人工智能</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">最佳轮次选择</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/best-epoch-guide.html">📖 查看「最佳轮次选择使用指南」</a>
+</div>
+
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="pre">预设</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card">
+    <h2 data-zh="🚀 最佳轮次选择">🚀 Best Epoch Selector</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="从若干轮损失中选出最优轮次。">Paste per-epoch validation metrics and let the tool pick the best epoch, with an early-stopping recommendation for your next run.</p>
+        <div class="formula-box">
+      <div class="formula-title">📐 计算公式 / 原理</div>
+      <div class="formula-eq">最佳轮次判定（argmin 完整口径）：最小验证损失 minLoss = min(l₁…l₅)；最佳轮次 = 线性扫描取最小值所在轮（严格小于比较 a[i]&lt;a[m]，并列时保留更早出现的轮次，下标+1 即轮号）。校验：五轮验证损失均须填写为非负数值，空值/负数拒绝计算，不按 0 兜底。判据：无分级，minLoss 保留四位小数、最佳轮次取整数轮。</div>
+      <div class="formula-desc">取验证损失最低的轮次而非最后一轮，是早停的标准做法。若多个轮次损失接近，优先选更靠后的（通常更稳）或按次要指标（F1）再筛；注意"用验证集选轮次"本身会轻微乐观，严格评估应留出独立测试集。</div>
+    </div>
+<div class="input-row"><label for="l1">loss 轮1</label><input type="number" id="l1" value="0.5" step="any" oninput="calc()" placeholder="如 0.5"></div>
+    <div class="input-row"><label for="l2">loss 轮2</label><input type="number" id="l2" value="0.4" step="any" oninput="calc()" placeholder="如 0.4"></div>
+    <div class="input-row"><label for="l3">loss 轮3</label><input type="number" id="l3" value="0.45" step="any" oninput="calc()" placeholder="如 0.45"></div>
+    <div class="input-row"><label for="l4">loss 轮4</label><input type="number" id="l4" value="0.38" step="any" oninput="calc()" placeholder="如 0.38"></div>
+    <div class="input-row"><label for="l5">loss 轮5</label><input type="number" id="l5" value="0.39" step="any" oninput="calc()" placeholder="如 0.39"></div>
+    <div id="bePresets"></div>
+    <div class="toolbar">
+      <button class="btn primary" onclick="calc()">计算</button>
+      <button class="btn" onclick="copyResult()">复制结果</button>
+      <button class="btn" onclick="__beExport()">导出 CSV</button>
+    </div>
+    <div class="result-box" id="result" data-viz="bar" data-viz-max="100" data-viz-min="0"></div>
+<div id="beChart" role="img" aria-label="结果可视化"></div>
+    <div id="beTable"></div>
+    <div id="beDiff"></div>
+    <div id="beHist"></div>
+
+  </div>
+  <div class="card formula-box">
+    <h3>📐 计算公式与说明</h3>
+    <div class="formula-eq">早停判读口径：最佳轮次 = 五轮验证损失中最小者所在轮；损失随轮次递减说明仍在收敛、可继续训练，触底回升即出现过拟合拐点，应早停并回滚到该轮权重（并列取更早轮更稳妥）。校验：五轮损失均须填写，未填不按 0 计，缺项拒绝计算。判据：无固定分级，最佳轮次同时用于评估泛化——训练损失续降而验证损失回升即泛化开始劣化。</div>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">应结合验证集，避免过拟合轮次。</p>
+  </div>
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：最佳轮次选择</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>在记录中各轮验证指标(如验证 loss/F1)取最优轮次，作为部署权重。</li>
+<li>监控指标上升即早停，并回退到最佳轮 checkpoint，避免用<a class="term-link" href="/tools/ai/ai-11.html">过拟合</a>权重。</li>
+<li>若多指标冲突(如 loss 最低但 F1 非最高)，按业务优先级选定主指标。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">选最优轮</div><div class="dd-ex-body">10 轮验证 F1 为 [0.80,0.83,0.85,0.86,0.87,0.87,0.86,0.85,0.84,0.83]，最佳为第 6 轮(0.87)，应加载第 6 轮权重而非最后一轮。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>用 loss 还是 F1 选最佳轮？</dt><dd>看目标。回归用验证 loss/RMSE；分类常看 F1/Accuracy；若关注误杀率则看精确率。主指标应直接对应业务收益。</dd>
+<dt>验证指标波动怎么选？</dt><dd>取平滑后的最优且要求持续优势(patience)，避免单点噪声误导；也可在最佳轮附近做少量额外验证确认稳定。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="选择依据">Selection rule</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="以验证集损失或指标最优的轮次作为部署权重">deploy the epoch with the best validation metric</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Model selection practice">Model selection practice</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="早停配合">Early stopping</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="连续若干轮无改善即停止，最优权重另行保存">stop after several flat epochs and keep the best checkpoint</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Prechelt 1998">Prechelt 1998</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="波动风险">Noise risk</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="验证集较小时指标波动大，宜用平滑或多次评估确认">small validation sets fluctuate, so smooth or re-evaluate</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Model selection practice">Model selection practice</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="dropout.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">Dropout 保留期望</span><span class="rt-desc">Dropout 期望输出计算器，输入保留概率求 dropout 后的期望输出与推理期缩放因子，辅助神…</span></span>
+    </a>
+    <a href="l1-l2.html" class="related-tool-card">
+      <span class="rt-icon">🔍</span>
+      <span class="rt-info"><span class="rt-name">L1 L2 正则化惩罚</span><span class="rt-desc">L1/L2 正则化惩罚计算器，输入权重与正则系数求对损失函数的惩罚项，对比 Lasso 与 Ridg…</span></span>
+    </a>
+    <a href="rag.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">RAG 召回率</span><span class="rt-desc">输入相关文档数与检索命中数求召回率，评估检索增强生成的检索覆盖质量</span></span>
+    </a>
+    <a href="roc-auc.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">ROC AUC 近似</span><span class="rt-desc">输入正负样本预测得分，估算 ROC 曲线下面积 AUC，评估分类器排序能力，适用于模型选型、阈值无关…</span></span>
+    </a>
+    <a href="relu-leakyrelu.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">ReLU 与 LeakyReLU</span><span class="rt-desc">R ReLU 与 LeakyReLU</span></span>
+    </a>
+    <a href="sigmoid.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">Sigmoid 输出</span><span class="rt-desc">Sigmoid 函数计算器，输入任意实数求 Sigmoid 输出值与分类阈值，将数值映射到 (0,1…</span></span>
+    </a>
+  </div>
+</div>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="dropout.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">Dropout 保留期望</span><span class="rt-desc">Dropout 期望输出计算器，输入保留概率求 dropout 后的期望输出与推理期缩放因子，辅助神…</span></span>
+    </a>
+    <a href="l1-l2.html" class="related-tool-card">
+      <span class="rt-icon">🔍</span>
+      <span class="rt-info"><span class="rt-name">L1 L2 正则化惩罚</span><span class="rt-desc">L1/L2 正则化惩罚计算器，输入权重与正则系数求对损失函数的惩罚项，对比 Lasso 与 Ridg…</span></span>
+    </a>
+    <a href="rag.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">RAG 召回率</span><span class="rt-desc">输入相关文档数与检索命中数求召回率，评估检索增强生成的检索覆盖质量</span></span>
+    </a>
+    <a href="roc-auc.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">ROC AUC 近似</span><span class="rt-desc">输入正负样本预测得分，估算 ROC 曲线下面积 AUC，评估分类器排序能力，适用于模型选型、阈值无关…</span></span>
+    </a>
+    <a href="relu-leakyrelu.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">ReLU 与 LeakyReLU</span><span class="rt-desc">R ReLU 与 LeakyReLU</span></span>
+    </a>
+  </div>
+</div>
+<script>
+function calc(){
+  function num(id){const e=document.getElementById(id);if(!e||e.value.trim()==='')return NaN;const v=Number(e.value);return Number.isFinite(v)?v:NaN;}
+  const ids=['l1','l2','l3','l4','l5'], losses=ids.map(num);
+  const bad=ids.filter((id,i)=>!Number.isFinite(losses[i])||losses[i]<0);
+  if(bad.length){document.getElementById('result').innerHTML='<p style="color:var(--danger);">⚠ '+bad.map(id=>id.toUpperCase()).join('、')+' 的 loss 必须填写为非负数值；已清除旧结果。</p>';return;}
+  let min=losses[0],idx=0;
+  for(let i=1;i<losses.length;i++)if(losses[i]<min){min=losses[i];idx=i;}
+  let html='';
+  html+=`<p>最小 loss：<strong style="font-size:18px;color:var(--primary);">${min.toFixed(4)}</strong> </p>`;
+  html+=`<p>最佳轮次：<strong style="font-size:18px;color:var(--primary);">${idx+1}</strong> 轮</p>`;
+  html+='<p style="font-size:12px;color:var(--text-muted);">五轮 loss 均须填写；并列最小取最早轮次，缺项不按 0 参与比较。</p>';
+  document.getElementById('result').innerHTML=html;
+}
+function copyResult() {
+  const txt = document.getElementById('result').innerText;
+  if (!txt) return;
+  navigator.clipboard.writeText(txt).then(() => ToolBox.toast && ToolBox.toast('已复制结果')).catch(() => {
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  });
+}
+calc();
+
+function __beN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
+function __beList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(function(v){return isFinite(v);});}
+function __beL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+
+
+function __beExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#beTable','best-epoch.csv');}catch(e){} }
+function __beExtras(){
+    if(typeof TBKit==='undefined')return;
+    try{
+        var ls=[__beN('l1'),__beN('l2'),__beN('l3'),__beN('l4'),__beN('l5')];
+        if(ls.some(function(x){return !isFinite(x);}))return;
+        var mn=Math.min.apply(null,ls), mi=ls.indexOf(mn);
+        var over = ls[ls.length-1]>mn*1.05;
+        TBKit.chart.bar('#beChart',{labels:['E1','E2','E3','E4','E5'],series:[{name:__beL('loss','损失'),data:ls}],height:220,title:__beL('Validation loss per epoch','各轮验证损失')});
+        var rows=__beL(
+            [['E1 loss',ls[0].toFixed(4)],['E2 loss',ls[1].toFixed(4)],['E3 loss',ls[2].toFixed(4)],['E4 loss',ls[3].toFixed(4)],['E5 loss',ls[4].toFixed(4)],['min loss',mn.toFixed(4)],['best epoch',(mi+1).toFixed(0)],['overfitting?',over?'likely (loss rising)':'no']],
+            [['第 1 轮 loss',ls[0].toFixed(4)],['第 2 轮 loss',ls[1].toFixed(4)],['第 3 轮 loss',ls[2].toFixed(4)],['第 4 轮 loss',ls[3].toFixed(4)],['第 5 轮 loss',ls[4].toFixed(4)],['最小 loss',mn.toFixed(4)],['最佳轮次',(mi+1).toFixed(0)],['过拟合迹象',over?'疑似（loss 回升）':'无']]);
+        TBKit.matrix.table('#beTable',{head:__beL(['Metric','Value'],['指标',((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Value":"数值")]),rows:rows});
+        TBKit.history.record({best:Number(mn.toFixed(4))});
+        TBKit.util.diffBox('#beDiff',['best']);
+        TBKit.history.mount('#beHist',function(v){ if(v.best!=null){[1,2,3,4,5].forEach(function(i){document.getElementById('l'+i).value=v['l'+i];});} calc(); });
+    }catch(e){}
+}
+function __bePresets(){
+    if(typeof TBKit==='undefined')return;
+    try{
+        TBKit.preset.bar('#bePresets',[
+            {label:'正常收敛 0.5→0.30',labelEn:'Converging 0.5→0.30',values:{l1:0.5,l2:0.4,l3:0.35,l4:0.32,l5:0.30}},
+            {label:'过拟合 0.38 后回升',labelEn:'Overfitting after 0.38',values:{l1:0.5,l2:0.35,l3:0.30,l4:0.33,l5:0.38}},
+            {label:'震荡 0.45→0.41',labelEn:'Oscillating 0.45→0.41',values:{l1:0.5,l2:0.45,l3:0.42,l4:0.43,l5:0.41}}
+        ],function(){ calc(); });
+    }catch(e){}
+}
+
+var __tb_be0 = calc;
+calc = function(){ __tb_be0(); try{ __beExtras(); }catch(e){} };
+function __beBoot(){ try{ __bePresets(); }catch(e){} try{ calc(); }catch(e){} }
+// readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
+// 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
+// ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走
+// addEventListener；已加载完（complete/interactive）⇒ 立即启动。
+if (document.readyState && document.readyState !== "loading") __beBoot();
+else document.addEventListener("DOMContentLoaded", __beBoot);
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "用 loss 还是 F1 选最佳轮？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "看目标。回归用验证 loss/RMSE；分类常看 F1/Accuracy；若关注误杀率则看精确率。主指标应直接对应业务收益。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "验证指标波动怎么选？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "取平滑后的最优且要求持续优势(patience)，避免单点噪声误导；也可在最佳轮附近做少量额外验证确认稳定。"
+      }
+    }
+  ]
+}
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "beChart"], "tbl": ["beTable"], "pre": ["bePresets"], "his": ["beHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

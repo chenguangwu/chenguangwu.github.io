@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=game,industry=fun,icon=🎯,bg=#fff3e0">
+<meta name="description" content="太空射击是一款免费的在线娱乐游戏工具，纵向太空射击游戏：驾驶飞船移动射击，消灭一波波外星敌人并收集道具刷新最高分，纯前端可离线游玩，适合休闲挑战">
+<meta name="keywords" content="太空射击,飞机大战,射击游戏,小游戏,Canvas游戏,太空游戏">
+<meta name="author" content="ToolBox">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
+<title>太空射击 - 免费在线娱乐游戏工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/fun/space-shooter.html">
+<meta property="og:title" content="太空射击 - 免费在线娱乐游戏工具">
+<meta property="og:description" content="太空射击是一款免费的在线娱乐游戏工具，纵向太空射击游戏：驾驶飞船移动射击，消灭一波波外星敌人并收集道具刷新最高分，纯前端可离线游玩，适合休闲挑战">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/fun/space-shooter.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"太空射击","url":"https://chenguangwu.github.io/tools/fun/space-shooter.html","applicationCategory":"GameApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"太空射击是一款免费的在线娱乐游戏工具，纵向太空射击游戏：驾驶飞船移动射击，消灭一波波外星敌人并收集道具刷新最高分，纯前端可离线游玩，适合休闲挑战","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<style>
+  .game-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .game-hud {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 600px;
+  }
+  .hud-item {
+    background: var(--result-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+    text-align: center;
+    min-width: 90px;
+  }
+  .hud-item .hud-val {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .hud-item .hud-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .hud-item.hud-lives .hud-val { color:var(--danger); }
+  .hud-item.hud-level .hud-val { color: var(--secondary); }
+  .hud-item.hud-power .hud-val { color: var(--accent); font-size: 14px; }
+  #gameCanvas {
+    border-radius: 16px;
+    border: 2px solid var(--border);
+    background: #0a0a1a;
+    max-width: 100%;
+    height: auto;
+    touch-action: none;
+    cursor: crosshair;
+  }
+  .game-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .game-controls .btn {
+    min-width: 100px;
+    justify-content: center;
+  }
+  .mobile-controls {
+    display: none;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 600px;
+    margin-top: 4px;
+  }
+  .mobile-controls .ctrl-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .mobile-btn {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--card-bg);
+    color: var(--text);
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: all 0.15s;
+  }
+  .mobile-btn:active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+    transform: scale(0.92);
+  }
+  .mobile-btn.fire-btn {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #FF6B35, #E55A25);
+    color: #fff;
+    border: 2px solid rgba(255,255,255,0.3);
+    box-shadow: 0 4px 16px rgba(255,107,53,0.3);
+    margin-left: 20px;
+  }
+  .mobile-btn.fire-btn:active {
+    transform: scale(0.9);
+    box-shadow: 0 2px 8px rgba(255,107,53,0.4);
+  }
+  .pause-btn {
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .pause-btn:active {
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+  }
+  @media (max-width: 768px) {
+    .mobile-controls { display: flex; flex-direction: column; align-items: center; }
+    .game-controls { display: none; }
+    #gameCanvas { border-radius: 12px; }
+  }
+  @media (pointer: coarse) {
+    .mobile-controls { display: flex; flex-direction: column; align-items: center; }
+    .game-controls { display: none; }
+  }
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="太空射击 - 免费在线娱乐游戏工具">
+    <meta name="twitter:description" content="太空射击是一款免费的在线娱乐游戏工具，纵向太空射击游戏：驾驶飞船移动射击，消灭一波波外星敌人并收集道具刷新最高分，纯前端可离线游玩，适合休闲挑战">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"娱乐游戏","item":"https://chenguangwu.github.io/tools/fun/index.html"},{"@type":"ListItem","position":3,"name":"太空射击","item":"https://chenguangwu.github.io/tools/fun/space-shooter.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Space Shooter">
+<meta name="desc-en" content="Vertical space shooter: fly, shoot and wipe out wave after wave of alien enemies while collecting power-ups to beat your high score">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/fun/space-shooter.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/fun/space-shooter.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/fun/space-shooter.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/fun/space-shooter.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "分数会保存吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "最高分存浏览器本地，不联网、不上传；清缓存会重置。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "卡顿怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "降低画质/关闭特效或换设备；游戏纯前端 Canvas 渲染，性能取决于浏览器与硬件。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">太空射击</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">ToolBox</a>
+  <span>/ 太空射击</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎮 娱乐游戏</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">太空射击</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/space-shooter-guide.html">📖 查看「太空射击（休闲）使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#EC4899;">
+    <h2 data-zh="🎯 太空射击">🎯 Space Shooter</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="驾驶飞船消灭敌人，收集道具，挑战最高分！">Vertical space shooter: fly, shoot and wipe out wave after wave of alien enemies while collecting power-ups to beat your high score.</p>
+
+    <div class="game-wrapper">
+      <div class="game-hud">
+        <div class="hud-item hud-score">
+          <div class="hud-val" id="hudScore">0</div>
+          <div class="hud-label">分数</div>
+        </div>
+        <div class="hud-item hud-lives">
+          <div class="hud-val" id="hudLives">❤️❤️❤️</div>
+          <div class="hud-label">生命</div>
+        </div>
+        <div class="hud-item hud-level">
+          <div class="hud-val" id="hudLevel">1</div>
+          <div class="hud-label">等级</div>
+        </div>
+        <div class="hud-item hud-power">
+          <div class="hud-val" id="hudPower">--</div>
+          <div class="hud-label">道具</div>
+        </div>
+        <div class="hud-item">
+          <div class="hud-val" id="hudBest">0</div>
+          <div class="hud-label">最高分</div>
+        </div>
+      </div>
+
+      <canvas id="gameCanvas" width="600" height="700" tabindex="0" role="application" aria-label="太空射击游戏区域，方向键移动，空格射击" data-i18n-aria="tool.aria.game_area"></canvas>
+
+      <div class="game-controls">
+        <button type="button" class="btn primary" id="btnStart" onclick="startGame()">开始游戏</button>
+        <button type="button" class="btn" id="btnPause" onclick="togglePause()">暂停</button>
+        <button type="button" class="btn" id="btnRestart" onclick="restartGame()">重新开始</button>
+      </div>
+
+      <div class="mobile-controls">
+        <div class="ctrl-row">
+          <button type="button" class="mobile-btn" id="mLeft" ontouchstart="mobileKeyDown('left')" ontouchend="mobileKeyUp('left')" ontouchcancel="mobileKeyUp('left')" aria-label="向左移动" data-i18n-aria="tool.aria.move_left">◀</button>
+          <button type="button" class="mobile-btn pause-btn" id="mPause" onclick="togglePause()" aria-label="暂停" data-i18n-aria="tool.aria.pause">⏸</button>
+          <button type="button" class="mobile-btn" id="mRight" ontouchstart="mobileKeyDown('right')" ontouchend="mobileKeyUp('right')" ontouchcancel="mobileKeyUp('right')" aria-label="向右移动" data-i18n-aria="tool.aria.move_right">▶</button>
+          <button type="button" class="mobile-btn fire-btn" id="mFire" ontouchstart="mobileFireDown()" ontouchend="mobileFireUp()" ontouchcancel="mobileFireUp()">FIRE</button>
+        </div>
+      </div>
+    </div>
+<div id="__tbnExtras" style="margin-top:12px"></div>
+
+  </div>
+
+  <div class="tip-box tip-info" style="margin-top:12px;">
+    <strong>操作说明</strong>：桌面端使用 ← → 方向键移动，空格键射击，P 键暂停。移动端使用下方虚拟按钮操控。
+  </div>
+
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    
+    <a href="generator-2.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数独生成器 / 求解器</span><span class="rt-desc">数独生成器/求解器。一键生成不同难度的数独题目并给出参考答案，也可粘贴题目求解，用于数独练习与休闲…</span></span>
+    </a>
+    <a href="generator-laugh.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">笑声音效生成器（合成）</span><span class="rt-desc">笑声音效合成器。基于 Web Audio API 在浏览器内实时合成多样化笑声，可随机微调参数、下载…</span></span>
+    </a>
+    
+    <a href="../dance/choreography-timeline.html" class="related-tool-card">
+      <span class="rt-icon">💃</span>
+      <span class="rt-info"><span class="rt-name">编舞时间线</span><span class="rt-desc">规划器，按 BPM、拍号与每段小节数生成分段时间轴并支持自定义段落，辅助舞蹈编排与教学</span></span>
+    </a>
+    <a href="generator-24.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">数字谜题生成（24点游戏）</span><span class="rt-desc">四个数字用 +−×÷ 四种运算符加括号组合，穷举规模约数千。</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro">
+    <div class="tool-intro-header" onclick="this.parentElement.classList.toggle('open')">
+      <div class="intro-icon-wrap">
+        <div class="intro-icon">🚀</div>
+        <span>关于太空射击</span>
+      </div>
+      <div class="arrow">▼</div>
+    </div>
+    <div class="tool-intro-body">
+      <p>太空射击是一款经典的纵向射击游戏。驾驶你的太空飞船，在浩瀚的星空中消灭一波又一波的外星敌人！</p>
+      <h4><span class="h4-icon">✨</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>三种敌人类型：普通、快速、强壮</li>
+        <li>三种道具：三连射、护盾、加命</li>
+        <li>等级递增系统</li>
+        <li>爆炸粒子特效</li>
+        <li>动态星空背景</li>
+        <li>移动端触控支持</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span> 游戏规则</h4>
+      <ul class="intro-scenes">
+        <li>击中敌人获得分数</li>
+        <li>敌人到达底部或碰撞玩家减命</li>
+        <li>每500分升一级，难度递增</li>
+        <li>3条命用完游戏结束</li>
+        <li>收集道具增强能力</li>
+        <li>护盾可抵挡一次伤害</li>
+      </ul>
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：太空射击（休闲）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>碎片时间放松挑战</li>
+<li>刷新最高分攀比</li>
+<li>演示碰撞检测与对象池</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">飞船左右移动并发射子弹，敌机按计时器从顶部持续随机出现；击毁敌机得分，每 500 分升一级，敌机漏过或相撞会减少生命，生命耗尽结束。</div></div>
+<div class="dd-example"><div class="dd-ex-title">算例（演示）</div><div class="dd-ex-body">假设连续游戏中击毁 5 架普通敌机（各 10 分）、2 架快速机（各 20 分）和 2 架厚甲机（各 30 分，需 3 发命中），累计 50 + 40 + 60 = 150 分；敌机类型和出现顺序随机，并非固定编组。三种道具：三连射（一次发三颗）、护盾（抵挡一次伤害）、加命（+1 条命），均不直接加分，射速固定不变。本局结束后可在本地记录成绩。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>分数会保存吗？</dt><dd>最高分存浏览器本地，不联网、不上传；清缓存会重置。</dd>
+<dt>卡顿怎么办？</dt><dd>降低画质/关闭特效或换设备；游戏纯前端 Canvas 渲染，性能取决于浏览器与硬件。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#EC4899;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="碰撞检测">Collision</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="以包围盒或圆形距离判定子弹与目标的接触">bounding boxes or circle distance detect bullet hits</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Game programming practice">Game programming practice</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="对象复用">Object pooling</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="子弹与敌人循环复用，避免频繁创建引发卡顿">pool bullets and enemies to avoid allocation stalls</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Game programming practice">Game programming practice</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="难度曲线">Difficulty curve</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="生成频率与速度随存活时间递增，需设上限防止不可玩">spawn rate rises with survival time and should be capped</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Game design practice">Game design practice</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============ CANVAS SETUP ============
+  var canvas = document.getElementById('gameCanvas');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width;
+  var H = canvas.height;
+
+  // ============ GAME STATE ============
+  var STATE = { MENU: 0, PLAYING: 1, PAUSED: 2, GAMEOVER: 3 };
+  var gameState = STATE.MENU;
+  var score = 0;
+  var highScore = 0;
+  try{ highScore = parseInt(localStorage.getItem("toolbox_space_shooter_best")||"0",10)||0; }catch(e){}
+  var lives = 3;
+  var level = 1;
+  var animFrameId = null;
+  var lastTime = 0;
+  var enemySpawnTimer = 0;
+  var enemySpawnInterval = 1200;
+  var powerUpChance = 0.15;
+
+  // ============ INPUT ============
+  var keys = {};
+  var mobileKeys = { left: false, right: false, fire: false };
+  var firePressed = false;
+  var fireTimer = 0;
+  var fireInterval = 250;
+
+  // 清空全部键盘 / 触控按下状态：切出窗口、页面隐藏、失焦时调用，避免松键事件丢失导致飞机持续移动/射击。
+  function clearInputState() {
+    for (var k in keys) { keys[k] = false; }
+    mobileKeys.left = false;
+    mobileKeys.right = false;
+    mobileKeys.fire = false;
+  }
+
+  // 失焦 / 隐藏出口：清状态并暂停；恢复后需手动开始或继续，沿用旧键位会被清空。
+  function pauseOnInterrupt() {
+    clearInputState();
+    if (gameState === STATE.PLAYING) {
+      gameState = STATE.PAUSED;
+      lastTime = 0;
+    }
+  }
+
+  // ============ ENTITIES ============
+  var player = null;
+  var bullets = [];
+  var enemies = [];
+  var particles = [];
+  var powerUps = [];
+  var stars = [];
+
+  // ============ POWER-UP EFFECTS ============
+  var activePower = { type: null, timer: 0 };
+  var shieldActive = false;
+
+  // ============ STAR FIELD ============
+  function initStars() {
+    stars = [];
+    for (var i = 0; i < 120; i++) {
+      stars.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        size: Math.random() * 2 + 0.5,
+        speed: Math.random() * 1.5 + 0.3,
+        brightness: Math.random() * 0.7 + 0.3
+      });
+    }
+  }
+
+  function updateStars(dt) {
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.y += s.speed * dt * 60;
+      if (s.y > H) {
+        s.y = 0;
+        s.x = Math.random() * W;
+      }
+    }
+  }
+
+  function drawStars() {
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      ctx.fillStyle = 'rgba(255,255,255,' + s.brightness + ')';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ============ PLAYER ============
+  function createPlayer() {
+    return {
+      x: W / 2,
+      y: H - 70,
+      w: 40,
+      h: 44,
+      speed: 5
+    };
+  }
+
+  function drawPlayer(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    // Engine flame
+    var flicker = Math.sin(Date.now() * 0.02) * 4;
+    ctx.fillStyle = '#FF6B35';
+    ctx.beginPath();
+    ctx.moveTo(-8, p.h / 2);
+    ctx.lineTo(0, p.h / 2 + 14 + flicker);
+    ctx.lineTo(8, p.h / 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#FFD93D';
+    ctx.beginPath();
+    ctx.moveTo(-4, p.h / 2);
+    ctx.lineTo(0, p.h / 2 + 8 + flicker * 0.5);
+    ctx.lineTo(4, p.h / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ship body
+    ctx.fillStyle = '#1D4ED8';
+    ctx.beginPath();
+    ctx.moveTo(0, -p.h / 2);
+    ctx.lineTo(-p.w / 2, p.h / 2);
+    ctx.lineTo(-p.w / 4, p.h / 3);
+    ctx.lineTo(p.w / 4, p.h / 3);
+    ctx.lineTo(p.w / 2, p.h / 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cockpit
+    ctx.fillStyle = '#60A5FA';
+    ctx.beginPath();
+    ctx.moveTo(0, -p.h / 2 + 8);
+    ctx.lineTo(-8, p.h / 4);
+    ctx.lineTo(8, p.h / 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Wings accent
+    ctx.fillStyle = '#1D4ED8';
+    ctx.beginPath();
+    ctx.moveTo(-p.w / 2, p.h / 2);
+    ctx.lineTo(-p.w / 2 - 6, p.h / 2 + 4);
+    ctx.lineTo(-p.w / 4, p.h / 3);
+    ctx.closePath();
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(p.w / 2, p.h / 2);
+    ctx.lineTo(p.w / 2 + 6, p.h / 2 + 4);
+    ctx.lineTo(p.w / 4, p.h / 3);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shield effect
+    if (shieldActive) {
+      ctx.strokeStyle = 'rgba(0,201,167,0.6)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(0,201,167,0.1)';
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  function updatePlayer(dt) {
+    if (!player) return;
+    var moving = keys['ArrowLeft'] || keys['a'] || mobileKeys.left;
+    var movingR = keys['ArrowRight'] || keys['d'] || mobileKeys.right;
+    if (moving) player.x -= player.speed * dt * 60;
+    if (movingR) player.x += player.speed * dt * 60;
+    player.x = Math.max(player.w / 2, Math.min(W - player.w / 2, player.x));
+  }
+
+  // ============ BULLETS ============
+  function spawnBullet(x, y, angle) {
+    angle = angle || -Math.PI / 2;
+    var speed = 8;
+    bullets.push({
+      x: x, y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      r: 3,
+      life: 1
+    });
+  }
+
+  function playerShoot() {
+    if (!player || gameState !== STATE.PLAYING) return;
+    if (activePower.type === 'triple') {
+      spawnBullet(player.x, player.y - player.h / 2, -Math.PI / 2);
+      spawnBullet(player.x, player.y - player.h / 2, -Math.PI / 2 - 0.2);
+      spawnBullet(player.x, player.y - player.h / 2, -Math.PI / 2 + 0.2);
+    } else {
+      spawnBullet(player.x, player.y - player.h / 2);
+    }
+  }
+
+  function updateBullets(dt) {
+    for (var i = bullets.length - 1; i >= 0; i--) {
+      var b = bullets[i];
+      b.x += b.vx * dt * 60;
+      b.y += b.vy * dt * 60;
+      if (b.y < -10 || b.y > H + 10 || b.x < -10 || b.x > W + 10) {
+        bullets.splice(i, 1);
+      }
+    }
+  }
+
+  function drawBullets() {
+    for (var i = 0; i < bullets.length; i++) {
+      var b = bullets[i];
+      var grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r * 3);
+      grad.addColorStop(0, '#FFD93D');
+      grad.addColorStop(0.5, '#FF6B35');
+      grad.addColorStop(1, 'rgba(255,107,53,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r * 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // ============ ENEMIES ============
+  var ENEMY_TYPES = {
+    normal: { hp: 1, speed: 1.5, size: 20, score: 10, color: '#B91C1C', innerColor: '#F87171' },
+    fast: { hp: 1, speed: 3, size: 16, score: 20, color: '#92400E', innerColor: '#FBBF24' },
+    tough: { hp: 3, speed: 0.8, size: 26, score: 30, color: '#7C3AED', innerColor: '#A78BFA' }
+  };
+
+  function spawnEnemy() {
+    var rand = Math.random();
+    var type;
+    if (rand < 0.15 + level * 0.02) {
+      type = 'fast';
+    } else if (rand < 0.3 + level * 0.03) {
+      type = 'tough';
+    } else {
+      type = 'normal';
+    }
+    var cfg = ENEMY_TYPES[type];
+    var sizeMulti = 1 + (level - 1) * 0.05;
+    enemies.push({
+      x: Math.random() * (W - 60) + 30,
+      y: -30,
+      type: type,
+      hp: cfg.hp,
+      maxHp: cfg.hp,
+      speed: cfg.speed * (1 + (level - 1) * 0.08) * sizeMulti,
+      size: cfg.size,
+      score: cfg.score,
+      color: cfg.color,
+      innerColor: cfg.innerColor,
+      wobble: Math.random() * Math.PI * 2,
+      wobbleSpeed: (Math.random() * 0.02 + 0.01) * (type === 'fast' ? 2 : 1)
+    });
+  }
+
+  function updateEnemies(dt) {
+    enemySpawnTimer -= dt * 1000;
+    if (enemySpawnTimer <= 0) {
+      spawnEnemy();
+      enemySpawnTimer = Math.max(300, enemySpawnInterval - level * 60);
+    }
+    for (var i = enemies.length - 1; i >= 0; i--) {
+      var e = enemies[i];
+      e.y += e.speed * dt * 60;
+      e.wobble += e.wobbleSpeed * dt * 60;
+      // 横向摆动同样按时间步积分（0.8 px/帧 标定 → px/秒），刷新率不同时轨迹一致；
+      // 并把敌机约束在画布内，避免摆动漂移出界。
+      e.x += Math.sin(e.wobble) * 0.8 * dt * 60;
+      if (e.x < e.size) e.x = e.size;
+      if (e.x > W - e.size) e.x = W - e.size;
+      if (e.y > H + 30) {
+        enemies.splice(i, 1);
+        loseLife();
+      }
+    }
+  }
+
+  function drawEnemies() {
+    for (var i = 0; i < enemies.length; i++) {
+      var e = enemies[i];
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      // Glow
+      var glow = ctx.createRadialGradient(0, 0, e.size * 0.3, 0, 0, e.size * 1.5);
+      glow.addColorStop(0, canvasColorWithAlpha(e.color, '#FF6B35', 0.2));
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, e.size * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (e.type === 'normal') {
+        // Diamond shape
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -e.size);
+        ctx.lineTo(e.size, 0);
+        ctx.lineTo(0, e.size);
+        ctx.lineTo(-e.size, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = e.innerColor;
+        ctx.beginPath();
+        ctx.moveTo(0, -e.size * 0.5);
+        ctx.lineTo(e.size * 0.5, 0);
+        ctx.lineTo(0, e.size * 0.5);
+        ctx.lineTo(-e.size * 0.5, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (e.type === 'fast') {
+        // Triangle pointing down
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.moveTo(0, e.size);
+        ctx.lineTo(-e.size, -e.size * 0.6);
+        ctx.lineTo(e.size, -e.size * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = e.innerColor;
+        ctx.beginPath();
+        ctx.moveTo(0, e.size * 0.5);
+        ctx.lineTo(-e.size * 0.5, -e.size * 0.2);
+        ctx.lineTo(e.size * 0.5, -e.size * 0.2);
+        ctx.closePath();
+        ctx.fill();
+      } else if (e.type === 'tough') {
+        // Hexagon
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        for (var j = 0; j < 6; j++) {
+          var angle = (Math.PI / 3) * j - Math.PI / 6;
+          var px = Math.cos(angle) * e.size;
+          var py = Math.sin(angle) * e.size;
+          if (j === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = e.innerColor;
+        ctx.beginPath();
+        for (var j = 0; j < 6; j++) {
+          var angle = (Math.PI / 3) * j - Math.PI / 6;
+          var px = Math.cos(angle) * e.size * 0.55;
+          var py = Math.sin(angle) * e.size * 0.55;
+          if (j === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        // HP bar for tough enemies
+        if (e.hp < e.maxHp) {
+          var bw = e.size * 1.5;
+          ctx.fillStyle = 'rgba(0,0,0,0.5)';
+          ctx.fillRect(-bw / 2, -e.size - 8, bw, 4);
+          ctx.fillStyle = '#065F46';
+          ctx.fillRect(-bw / 2, -e.size - 8, bw * (e.hp / e.maxHp), 4);
+        }
+      }
+
+      ctx.restore();
+    }
+  }
+
+  // ============ COLLISIONS ============
+  function checkCollisions() {
+    if (gameState !== STATE.PLAYING) return;
+    // Bullets vs enemies
+    for (var i = bullets.length - 1; i >= 0; i--) {
+      var b = bullets[i];
+      for (var j = enemies.length - 1; j >= 0; j--) {
+        var e = enemies[j];
+        var dx = b.x - e.x;
+        var dy = b.y - e.y;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < e.size + b.r) {
+          bullets.splice(i, 1);
+          e.hp--;
+          if (e.hp <= 0) {
+            score += e.score;
+            spawnExplosion(e.x, e.y, e.color, e.size);
+            if (Math.random() < powerUpChance + level * 0.005) {
+              spawnPowerUp(e.x, e.y);
+            }
+            enemies.splice(j, 1);
+            checkLevelUp();
+            updateHUD();
+          } else {
+            // Hit flash particles
+            for (var k = 0; k < 4; k++) {
+              particles.push(createParticle(e.x, e.y, e.innerColor, 1.5));
+            }
+          }
+          break;
+        }
+      }
+    }
+
+    // Enemies vs player
+    if (!player) return;
+    for (var j = enemies.length - 1; j >= 0; j--) {
+      var e = enemies[j];
+      var dx = player.x - e.x;
+      var dy = player.y - e.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < e.size + 16) {
+        spawnExplosion(e.x, e.y, e.color, e.size);
+        enemies.splice(j, 1);
+        loseLife();
+      }
+    }
+
+    // 终局后同帧不再拾取道具（避免结束后同帧加命/改分）
+    if (gameState !== STATE.PLAYING) return;
+
+    // Player vs powerups
+    for (var j = powerUps.length - 1; j >= 0; j--) {
+      var p = powerUps[j];
+      var dx = player.x - p.x;
+      var dy = player.y - p.y;
+      var dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < p.size + 20) {
+        applyPowerUp(p.type);
+        powerUps.splice(j, 1);
+      }
+    }
+  }
+
+  // ============ POWER-UPS ============
+  function spawnPowerUp(x, y) {
+    var types = ['triple', 'shield', 'life'];
+    var weights = [0.5, 0.3, 0.2];
+    var rand = Math.random();
+    var type;
+    if (rand < weights[0]) type = 'triple';
+    else if (rand < weights[0] + weights[1]) type = 'shield';
+    else type = 'life';
+
+    powerUps.push({
+      x: x, y: y,
+      type: type,
+      size: 14,
+      speed: 1.2,
+      time: 0
+    });
+  }
+
+  function applyPowerUp(type) {
+    if (type === 'triple') {
+      activePower.type = 'triple';
+      activePower.timer = 8000;
+      ToolBox.showToast(i18nText('toast.msg037'), 'info');
+    } else if (type === 'shield') {
+      shieldActive = true;
+      ToolBox.showToast(i18nText('toast.msg372'), 'success');
+    } else if (type === 'life') {
+      lives = Math.min(5, lives + 1);
+      ToolBox.showToast(i18nText('toast.msg507'), 'success');
+    }
+    updateHUD();
+  }
+
+  function updatePowerUps(dt) {
+    for (var i = powerUps.length - 1; i >= 0; i--) {
+      var p = powerUps[i];
+      p.y += p.speed * dt * 60;
+      p.time += dt * 1000;
+      if (p.y > H + 20) powerUps.splice(i, 1);
+    }
+    // Active power timer
+    if (activePower.type) {
+      activePower.timer -= dt * 1000;
+      if (activePower.timer <= 0) {
+        activePower.type = null;
+        activePower.timer = 0;
+      }
+    }
+  }
+
+  function drawPowerUps() {
+    for (var i = 0; i < powerUps.length; i++) {
+      var p = powerUps[i];
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      var pulse = Math.sin(p.time * 0.005) * 0.2 + 1;
+
+      var colors = { triple: '#FBBF24', shield: '#00796B', life: '#B91C1C' };
+      var icons = { triple: 'T', shield: 'S', life: '+' };
+      var c = colors[p.type];
+
+      // Outer glow
+      ctx.fillStyle = c + '33';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size * 1.8 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Body
+      ctx.fillStyle = c;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Icon
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(icons[p.type], 0, 1);
+
+      ctx.restore();
+    }
+  }
+
+  // ============ PARTICLES / EXPLOSIONS ============
+  function createParticle(x, y, color, sizeMulti) {
+    var angle = Math.random() * Math.PI * 2;
+    var speed = Math.random() * 3 + 1;
+    return {
+      x: x, y: y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      life: 1,
+      decay: Math.random() * 0.02 + 0.015,
+      size: (Math.random() * 3 + 1) * (sizeMulti || 1),
+      color: color
+    };
+  }
+
+  function spawnExplosion(x, y, color, size) {
+    var count = Math.floor(size * 1.5) + 8;
+    for (var i = 0; i < count; i++) {
+      particles.push(createParticle(x, y, color, 1.2));
+    }
+    // White flash particles
+    for (var i = 0; i < 5; i++) {
+      particles.push(createParticle(x, y, '#ffffff', 0.8));
+    }
+  }
+
+  function updateParticles(dt) {
+    for (var i = particles.length - 1; i >= 0; i--) {
+      var p = particles[i];
+      p.x += p.vx * dt * 60;
+      p.y += p.vy * dt * 60;
+      p.life -= p.decay * dt * 60;
+      p.vx *= 0.98;
+      p.vy *= 0.98;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+  }
+
+  function drawParticles() {
+    for (var i = 0; i < particles.length; i++) {
+      var p = particles[i];
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ============ GAME LOGIC ============
+  function loseLife() {
+    // 终局守卫：同一帧内多架敌机连续触发时，结束逻辑只执行一次，
+    // 不再重复扣命、重复结算写入历史。
+    if (gameState !== STATE.PLAYING) return;
+    if (shieldActive) {
+      shieldActive = false;
+      spawnExplosion(player.x, player.y, '#00796B', 20);
+      ToolBox.showToast(i18nText('toast.msg373'), 'warning');
+      updateHUD();
+      return;
+    }
+    lives--;
+    spawnExplosion(player.x, player.y, '#1D4ED8', 25);
+    updateHUD();
+    if (lives <= 0) {
+      gameOver();
+    }
+  }
+
+  function checkLevelUp() {
+    var newLevel = Math.floor(score / 500) + 1;
+    if (newLevel > level) {
+      level = newLevel;
+      ToolBox.showToast('升级！等级 ' + level, 'success');
+      updateHUD();
+    }
+  }
+
+    var __ess=function(){
+    if(typeof TBKit==='undefined')return;
+    var acc=(function(){return typeof score!=='undefined'?score:NaN;})();
+    if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+    var lab=(function(){return '等级 '+(typeof level!=='undefined'?level:1)+' · 余命'+(typeof lives!=='undefined'?lives:0);})();
+    var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+    var LBL=EN?'Game Score':'记录本局得分(分)';
+    var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
+            :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
+    var KEY='__tbn_space_shooter';
+    var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
+    if(!Array.isArray(hist))hist=[];
+    var last=hist[hist.length-1];
+    if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+    if(hist.length>30)hist=hist.slice(-30);
+    try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
+    var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
+    var host=document.getElementById('__tbnExtras');
+    if(!host)return;
+    if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'游戏 2 局以上后显示成绩趋势图。')+'</p>';return;}
+    host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+    var labels=hist.map(function(h,i){return '#'+(i+1);});
+    if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
+    var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
+    if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+    if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='btn';btn.textContent=T.exp;
+    btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
+    host.appendChild(btn);
+  };
+
+function gameOver() {
+      if (gameState === STATE.GAMEOVER) return;
+      __ess();
+    try{ if(score>highScore){highScore=score;localStorage.setItem('toolbox_space_shooter_best',String(highScore));} }catch(e){}
+    gameState = STATE.GAMEOVER;
+    updateHUD();
+    var b = document.getElementById('btnStart');
+    if (b) { b.disabled = false; b.textContent = '开始游戏'; }
+  }
+
+  function updateHUD() {
+    document.getElementById('hudScore').textContent = score;
+    var hb=document.getElementById('hudBest'); if(hb) hb.textContent = highScore;
+    var hearts = '';
+    for (var i = 0; i < lives; i++) hearts += '❤️';
+    if (lives === 0) hearts = '💀';
+    document.getElementById('hudLives').textContent = hearts || '💀';
+    document.getElementById('hudLevel').textContent = level;
+    var powerText = '--';
+    if (activePower.type === 'triple') powerText = '三连射 ' + Math.ceil(activePower.timer / 1000) + 's';
+    else if (shieldActive) powerText = '护盾';
+    document.getElementById('hudPower').textContent = powerText;
+  }
+
+  // ============ DRAW OVERLAYS ============
+  function drawOverlay(title, subtitle, action) {
+    ctx.fillStyle = 'rgba(0,0,0,0.65)';
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 36px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title, W / 2, H / 2 - 40);
+
+    ctx.font = '16px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fillText(subtitle, W / 2, H / 2 + 10);
+
+    ctx.font = '14px sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText(action, W / 2, H / 2 + 50);
+  }
+
+  function drawMenuScreen() {
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(0, 0, W, H);
+
+    // Title
+    ctx.fillStyle = '#FF6B35';
+    ctx.font = 'bold 42px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    var EN = /^en/i.test(document.documentElement.lang || '');
+    ctx.fillText(EN ? '🚀 Space Shooter' : '🚀 太空射击', W / 2, H / 2 - 60);
+
+    // Instructions
+    ctx.fillStyle = '#fff';
+    ctx.font = '16px sans-serif';
+    var instructions = EN ? [
+      '← → Move ship',
+      'Space to shoot',
+      'P to pause'
+    ] : [
+      '← → 移动飞船',
+      '空格键 射击',
+      'P 暂停游戏'
+    ];
+    for (var i = 0; i < instructions.length; i++) {
+      ctx.fillText(instructions[i], W / 2, H / 2 + i * 28);
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.font = '14px sans-serif';
+    ctx.fillText(EN ? 'Click "Start" or press Enter to begin' : '点击「开始游戏」或按 Enter 开始', W / 2, H / 2 + 120);
+  }
+
+  // ============ MAIN LOOP ============
+  function EN_GAME() { return /^en/i.test(document.documentElement.lang || ''); }
+  window.__tbRedraw = function () { if (typeof drawMenuScreen === 'function') drawMenuScreen(); };
+  if (!window.__tbLangBound) {
+    window.__tbLangBound = 1;
+    window.addEventListener('toolbox:langchange', function () { if (window.__tbRedraw) window.__tbRedraw(); });
+  }
+  function gameLoop(timestamp) {
+    animFrameId = requestAnimationFrame(gameLoop);
+    if (!lastTime) lastTime = timestamp;
+    var dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+    lastTime = timestamp;
+
+    // Clear
+    ctx.fillStyle = '#0a0a1a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Always update and draw stars
+    updateStars(dt);
+    drawStars();
+
+    if (gameState === STATE.PLAYING) {
+      updatePlayer(dt);
+
+      // Fire
+      fireTimer -= dt * 1000;
+      var wantFire = keys[' '] || keys['ArrowUp'] || mobileKeys.fire;
+      if (wantFire && fireTimer <= 0) {
+        playerShoot();
+        fireTimer = fireInterval;
+      }
+
+      updateBullets(dt);
+      updateEnemies(dt);
+      updatePowerUps(dt);
+      updateParticles(dt);
+      checkCollisions();
+
+      drawBullets();
+      drawEnemies();
+      drawPowerUps();
+      drawParticles();
+      if (player) drawPlayer(player);
+
+      // Update power HUD timer
+      if (activePower.type) updateHUD();
+    } else if (gameState === STATE.MENU) {
+      drawMenuScreen();
+    } else if (gameState === STATE.PAUSED) {
+      // Draw frozen state
+      drawBullets();
+      drawEnemies();
+      drawPowerUps();
+      drawParticles();
+      if (player) drawPlayer(player);
+      drawOverlay(EN_GAME() ? '⏸ Paused' : '⏸ 暂停', (EN_GAME() ? 'Score: ' : '分数: ') + score + (EN_GAME() ? '  |  Level: ' : '  |  等级: ') + level, EN_GAME() ? 'Press P or click "Pause" to resume' : '按 P 或点击「暂停」继续');
+    } else if (gameState === STATE.GAMEOVER) {
+      drawBullets();
+      drawEnemies();
+      drawPowerUps();
+      drawParticles();
+      drawOverlay(EN_GAME() ? '💀 Game over' : '💀 游戏结束', (EN_GAME() ? 'Final score: ' : '最终分数: ') + score + (EN_GAME() ? '  |  Best level: ' : '  |  最高等级: ') + level, EN_GAME() ? 'Click "Start" to play again' : '点击「开始游戏」再战一次');
+    }
+  }
+
+  // ============ PUBLIC FUNCTIONS ============
+  window.startGame = function() {
+    if (gameState === STATE.PLAYING) return;
+    score = 0;
+    lives = 3;
+    level = 1;
+    enemySpawnTimer = 0;
+    enemySpawnInterval = 1200;
+    bullets = [];
+    enemies = [];
+    particles = [];
+    powerUps = [];
+    activePower = { type: null, timer: 0 };
+    shieldActive = false;
+    player = createPlayer();
+    gameState = STATE.PLAYING;
+    lastTime = 0;
+    updateHUD();
+    if (canvas && canvas.focus) canvas.focus();
+    document.getElementById('btnStart').textContent = '游戏中...';
+    document.getElementById('btnStart').disabled = true;
+  };
+
+  window.togglePause = function() {
+    if (gameState === STATE.PLAYING) {
+      gameState = STATE.PAUSED;
+    } else if (gameState === STATE.PAUSED) {
+      gameState = STATE.PLAYING;
+      lastTime = 0;
+    }
+  };
+
+  window.restartGame = function() {
+    gameState = STATE.MENU;
+    player = null;
+    bullets = [];
+    enemies = [];
+    particles = [];
+    powerUps = [];
+    activePower = { type: null, timer: 0 };
+    shieldActive = false;
+    score = 0;
+    lives = 3;
+    level = 1;
+    updateHUD();
+    document.getElementById('btnStart').textContent = '开始游戏';
+    document.getElementById('btnStart').disabled = false;
+  };
+
+  // ============ MOBILE CONTROLS ============
+  window.mobileKeyDown = function(dir) {
+    mobileKeys[dir] = true;
+  };
+  window.mobileKeyUp = function(dir) {
+    mobileKeys[dir] = false;
+  };
+  window.mobileFireDown = function() {
+    mobileKeys.fire = true;
+  };
+  window.mobileFireUp = function() {
+    mobileKeys.fire = false;
+  };
+
+  // ============ KEYBOARD EVENTS ============
+  // 按键监听只挂在游戏画布上：画布获得焦点时才响应游戏按键，
+  // 不再在 document 上全局截获，避免妨碍正文方向键滚动、输入框光标移动与按钮空格激活。
+  function isControlTarget(t) {
+    return t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' ||
+                 t.tagName === 'TEXTAREA' || t.tagName === 'BUTTON' ||
+                 t.tagName === 'A' || t.isContentEditable);
+  }
+
+  canvas.addEventListener('keydown', function(e) {
+    if (isControlTarget(e.target)) return;
+
+    keys[e.key] = true;
+
+    if (e.key === 'Enter' && gameState === STATE.MENU) {
+      window.startGame();
+    }
+    if ((e.key === 'p' || e.key === 'P') && (gameState === STATE.PLAYING || gameState === STATE.PAUSED)) {
+      window.togglePause();
+    }
+    if (e.key === 'Enter' && gameState === STATE.GAMEOVER) {
+      window.restartGame();
+      window.startGame();
+    }
+    // 方向键与空格仅在游戏进行中、由游戏消费时阻止页面滚动；菜单/暂停/结束态放行页面滚动
+    if (gameState === STATE.PLAYING && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].indexOf(e.key) !== -1) {
+      e.preventDefault();
+    }
+  });
+
+  canvas.addEventListener('keyup', function(e) {
+    keys[e.key] = false;
+  });
+
+  // 画布失焦时清空键盘与触控状态并暂停，避免方向 / 射击键卡在按下状态
+  canvas.addEventListener('blur', pauseOnInterrupt);
+
+  // 窗口失焦、页面隐藏（切后台 / 切走标签）、即将卸载三个出口同样清状态并暂停，
+  // 防止在外部松开按键时页面收不到 keyup / touchend，返回后飞机持续移动或射击。
+  window.addEventListener('blur', pauseOnInterrupt);
+  document.addEventListener('visibilitychange', function() {
+    if (document.hidden) pauseOnInterrupt();
+  });
+  window.addEventListener('pagehide', pauseOnInterrupt);
+
+  // ============ TOUCH CONTROLS FOR CANVAS ============
+  (function() {
+    var touchLeft = false;
+    var touchRight = false;
+    var touchFire = false;
+
+    canvas.addEventListener('touchstart', function(e) {
+      e.preventDefault();
+      var rect = canvas.getBoundingClientRect();
+      var scaleX = W / rect.width;
+      for (var i = 0; i < e.touches.length; i++) {
+        var tx = (e.touches[i].clientX - rect.left) * scaleX;
+        if (tx < W * 0.3) {
+          mobileKeys.left = true;
+          touchLeft = true;
+        } else if (tx > W * 0.7) {
+          mobileKeys.right = true;
+          touchRight = true;
+        } else {
+          mobileKeys.fire = true;
+          touchFire = true;
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', function(e) {
+      e.preventDefault();
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', function(e) {
+      e.preventDefault();
+      if (e.touches.length === 0) {
+        mobileKeys.left = false;
+        mobileKeys.right = false;
+        mobileKeys.fire = false;
+        touchLeft = false;
+        touchRight = false;
+        touchFire = false;
+      } else {
+        // Recalculate remaining touches
+        mobileKeys.left = false;
+        mobileKeys.right = false;
+        mobileKeys.fire = false;
+        var rect = canvas.getBoundingClientRect();
+        var scaleX = W / rect.width;
+        for (var i = 0; i < e.touches.length; i++) {
+          var tx = (e.touches[i].clientX - rect.left) * scaleX;
+          if (tx < W * 0.3) mobileKeys.left = true;
+          else if (tx > W * 0.7) mobileKeys.right = true;
+          else mobileKeys.fire = true;
+        }
+      }
+    }, { passive: false });
+
+    // 系统中断手势触发 touchcancel：与 touchend 同路径清空触控方向 / 射击状态，避免挡板 / 飞机继续移动
+    canvas.addEventListener('touchcancel', function(e) {
+      e.preventDefault();
+      mobileKeys.left = false;
+      mobileKeys.right = false;
+      mobileKeys.fire = false;
+      touchLeft = false;
+      touchRight = false;
+      touchFire = false;
+    }, { passive: false });
+  })();
+
+  // ============ INIT ============
+  initStars();
+  updateHUD();
+  animFrameId = requestAnimationFrame(gameLoop);
+
+  // Cleanup on page unload
+  window.addEventListener('beforeunload', function() {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+  });
+
+})();
+</script>
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+</body>
+</html>

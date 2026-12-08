@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>音频音量调节 - 免费在线音频处理工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/audio/audio-volume.html">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/audio/audio-volume.html">
+<meta name="twitter:card" content="summary">
+<meta name="toolbox" content="cat=convert,industry=audio,icon=🎧,bg=#e3f2fd">
+<meta name="description" content="音频音量调节工具是一款免费的在线音频处理工具，在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材处理，纯前端">
+<meta name="keywords" content="音频音量调节,音量放大,音频增益,Web Audio API,GainNode,导出WAV,VU表,淡入淡出,在线音频工具">
+<meta name="author" content="ToolBox">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="音频音量调节 - 免费在线音频处理工具">
+<meta property="og:description" content="音频音量调节工具是一款免费的在线音频处理工具，在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材处理，纯前端">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../../favicon.ico" type="image/x-icon">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"音频音量调节工具","url":"https://chenguangwu.github.io/tools/audio/audio-volume.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"音频音量调节工具是一款免费的在线音频处理工具，在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材处理，纯前端","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<style>
+/* ===== 音量工具专属样式 ===== */
+:root{
+  --vol-accent:#1D4ED8;
+  --vol-accent-dark:#1D4ED8;
+}
+[data-theme="dark"]{
+  --vol-accent:#60A5FA;
+  --vol-accent-dark:#1D4ED8;
+}
+.vol-tool .card{overflow:hidden;}
+
+/* 拖拽上传区 */
+.dropzone{
+  border:2px dashed var(--border);
+  border-radius:16px;
+  padding:36px 20px;
+  text-align:center;
+  cursor:pointer;
+  transition:all .25s;
+  background:var(--result-bg);
+  position:relative;
+}
+.dropzone:hover{border-color:var(--primary);background:var(--bg-hover);}
+.dropzone.dragover{
+  border-color:var(--vol-accent);
+  background:rgba(59,130,246,0.08);
+  transform:scale(1.01);
+}
+.dropzone .dz-icon{font-size:44px;line-height:1;margin-bottom:10px;display:block;}
+.dropzone .dz-title{font-size:15px;font-weight:600;color:var(--heading);margin-bottom:4px;}
+.dropzone .dz-hint{font-size:12.5px;color:var(--text-muted);}
+.dropzone input[type=file]{display:none;}
+
+/* 文件信息条 */
+.file-info{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 14px;border-radius:12px;
+  background:var(--result-bg);border:1px solid var(--border);
+  margin-bottom:14px;font-size:13px;flex-wrap:wrap;
+}
+.file-info .fi-name{font-weight:600;color:var(--heading);word-break:break-all;flex:1;min-width:140px;}
+.file-info .fi-meta{color:var(--text-muted);font-size:12px;display:flex;gap:10px;flex-wrap:wrap;}
+.file-info .fi-clear{
+  border:none;background:var(--bg-hover);color:var(--text-muted);
+  width:28px;height:28px;border-radius:8px;cursor:pointer;font-size:14px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;
+}
+.file-info .fi-clear:hover{background:rgba(239,68,68,0.1);color:var(--danger);}
+
+/* 播放器 */
+.player{display:flex;flex-direction:column;gap:14px;}
+.player-controls{display:flex;align-items:center;gap:12px;}
+.play-btn{
+  width:52px;height:52px;border-radius:50%;
+  background:var(--gradient-primary);color:#fff;border:none;
+  font-size:22px;cursor:pointer;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(255,107,53,0.3);transition:all .2s;
+}
+.play-btn:hover{transform:scale(1.06);box-shadow:0 6px 18px rgba(255,107,53,0.4);}
+.play-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none;}
+.player-time{font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums;white-space:nowrap;}
+.player-time .cur{color:var(--primary);font-weight:600;}
+
+/* 进度条 */
+.progress-wrap{flex:1;min-width:0;}
+.progress-track{
+  height:8px;background:var(--border);border-radius:4px;
+  position:relative;cursor:pointer;margin:6px 0;
+}
+.progress-track:hover .progress-thumb{transform:translate(-50%,-50%) scale(1.2);}
+.progress-track:focus-visible{outline:3px solid var(--primary,#2563eb);outline-offset:2px;}
+.progress-fill-audio{
+  height:100%;border-radius:4px;
+  background:var(--gradient-primary);
+  width:0%;transition:width .1s linear;
+}
+.progress-thumb{
+  position:absolute;top:50%;left:0%;
+  width:14px;height:14px;border-radius:50%;
+  background:#fff;border:2px solid var(--primary);
+  transform:translate(-50%,-50%);
+  box-shadow:0 2px 6px rgba(0,0,0,0.15);
+  transition:transform .15s;
+}
+
+/* 音量滑块 */
+.volume-section{margin-top:6px;}
+.volume-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.volume-head .vh-label{font-size:14px;font-weight:600;color:var(--heading);display:flex;align-items:center;gap:6px;}
+.volume-head .vh-value{
+  font-size:18px;font-weight:700;color:var(--vol-accent);
+  font-variant-numeric:tabular-nums;min-width:64px;text-align:right;
+}
+.volume-slider-wrap{position:relative;padding:6px 0;}
+input[type=range].vol-range{
+  -webkit-appearance:none;appearance:none;
+  width:100%;height:8px;border-radius:4px;outline:none;
+  background:linear-gradient(to right,var(--vol-accent) 0%,var(--vol-accent) var(--p,50%),var(--border) var(--p,50%),var(--border) 100%);
+  cursor:pointer;
+}
+input[type=range].vol-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:22px;height:22px;border-radius:50%;
+  background:#fff;border:3px solid var(--vol-accent);
+  box-shadow:0 2px 8px rgba(59,130,246,0.35);
+  cursor:pointer;transition:transform .15s;
+}
+input[type=range].vol-range::-webkit-slider-thumb:hover{transform:scale(1.15);}
+input[type=range].vol-range::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;border:3px solid var(--vol-accent);
+  background:#fff;box-shadow:0 2px 8px rgba(59,130,246,0.35);cursor:pointer;
+}
+.volume-presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.vol-preset{
+  padding:8px 14px;border-radius:10px;border:1px solid var(--border);
+  background:var(--card-bg);color:var(--text);font-size:12.5px;
+  cursor:pointer;transition:all .2s;font-weight:500;min-width:54px;
+}
+.vol-preset:hover{border-color:var(--vol-accent);color:var(--vol-accent);transform:translateY(-1px);}
+.vol-preset.active{background:var(--vol-accent);color:#fff;border-color:var(--vol-accent);}
+
+/* 渐入渐出 */
+.fade-section{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;}
+.fade-item{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;}
+.fade-item label{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-size:13px;}
+.fade-item .fade-val{color:var(--vol-accent);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums;}
+.fade-item input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:3px;
+  background:var(--border);outline:none;cursor:pointer;
+}
+.fade-item input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;width:18px;height:18px;border-radius:50%;
+  background:var(--vol-accent);cursor:pointer;
+}
+.fade-item input[type=range]::-moz-range-thumb{
+  width:18px;height:18px;border-radius:50%;background:var(--vol-accent);border:none;cursor:pointer;
+}
+
+/* VU 表 */
+.vu-section{margin-top:14px;}
+.vu-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.vu-head .vu-title{font-size:13px;font-weight:600;color:var(--heading);display:flex;align-items:center;gap:6px;}
+.vu-head .vu-status{font-size:12px;color:var(--text-muted);font-variant-numeric:tabular-nums;}
+.vu-meter{
+  display:flex;gap:3px;height:26px;align-items:flex-end;
+  padding:6px;border-radius:8px;background:var(--bg);border:1px solid var(--border);
+}
+.vu-segment{
+  flex:1;height:100%;border-radius:2px;
+  background:var(--border);transition:background .05s,opacity .05s;
+}
+.vu-segment.on{opacity:1;}
+.vu-scale{display:flex;justify-content:space-between;font-size:10px;color:var(--text-muted);margin-top:4px;padding:0 2px;}
+
+/* 导出区 */
+.export-section{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);}
+.export-progress{margin-top:10px;}
+.export-progress .ep-bar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.export-progress .ep-fill{height:100%;background:var(--vol-accent);width:0%;transition:width .2s;border-radius:4px;}
+.export-progress .ep-text{font-size:12px;color:var(--text-muted);margin-top:6px;text-align:center;}
+
+/* 信息卡片网格 */
+.audio-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin:12px 0;}
+.audio-stat{background:var(--result-bg);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center;}
+.audio-stat .as-val{font-size:18px;font-weight:700;color:var(--vol-accent);font-variant-numeric:tabular-nums;}
+.audio-stat .as-lbl{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+@media(max-width:768px){
+  .fade-section{grid-template-columns:1fr;}
+  .play-btn{width:48px;height:48px;font-size:20px;}
+  .player-controls{gap:10px;}
+  .dropzone{padding:28px 16px;}
+  .dropzone .dz-icon{font-size:36px;}
+  .audio-stats{grid-template-columns:repeat(2,1fr);}
+  .volume-presets .vol-preset{flex:1;min-width:0;padding:8px 6px;font-size:12px;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="音频音量调节 - 免费在线音频处理工具">
+    <meta name="twitter:description" content="音频音量调节工具是一款免费的在线音频处理工具，在线音频音量调节工具，上传音频统一增减音量或归一化响度，避免削波失真，预览后导出，适合录音后期与素材处理，纯前端">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音频工具","item":"https://chenguangwu.github.io/tools/audio/index.html"},{"@type":"ListItem","position":3,"name":"音频音量调节工具","item":"https://chenguangwu.github.io/tools/audio/audio-volume.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Audio Volume">
+<meta name="desc-en" content="Adjust audio volume, normalize loudness, and preview changes">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/audio/audio-volume.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/audio/audio-volume.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/audio/audio-volume.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/audio/audio-volume.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+
+<h1 class="sr-only">音频音量调节工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">&larr; ToolBox</a>
+  <span>/ 音频音量调节</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">&#127769;</button>
+</div>
+
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/audio-volume-guide.html">📖 查看「音频音量调节 使用指南」</a>
+</div>
+<div class="container vol-tool" role="main">
+  <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div class="card tool-card-accent" style="--tool-accent:#1D4ED8;">
+    <h2 data-zh="🎧 音频音量调节">Audio Volume Adjuster</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于 Web Audio API 的 GainNode 实时调节音频音量（0% ~ 200%），支持渐入渐出、VU 表可视化与 WAV 导出。纯前端处理，文件不上传。">Audio Volume</p>
+
+    <!-- 拖拽上传区 -->
+    <div class="dropzone" id="dropzone">
+      <span class="dz-icon">&#128194;</span>
+      <div class="dz-title">拖拽音频文件到此处，或点击选择</div>
+      <div class="dz-hint">支持 MP3 / WAV / OGG / M4A / FLAC 等格式，文件不会上传服务器</div>
+      <input type="file" id="fileInput" accept="audio/*" aria-label="选择音频文件">
+    </div>
+
+    <!-- 文件信息 -->
+    <div id="fileInfoWrap" style="display:none;margin-top:14px;">
+      <div class="file-info">
+        <span style="font-size:20px;">&#127925;</span>
+        <div style="flex:1;min-width:120px;">
+          <div class="fi-name" id="fiName">--</div>
+          <div class="fi-meta" id="fiMeta"></div>
+        </div>
+        <button class="fi-clear" id="fiClear" title="移除文件" aria-label="移除文件">&#10005;</button>
+      </div>
+
+      <!-- 播放器 -->
+      <div class="player">
+        <div class="player-controls">
+          <button class="play-btn" id="playBtn" onclick="togglePlay()" disabled title="播放/暂停" aria-label="播放/暂停">
+            <span id="playIcon">&#9654;&#65039;</span>
+          </button>
+          <div class="progress-wrap">
+            <div class="progress-track" id="progressTrack" role="slider" tabindex="0" aria-label="播放进度" data-i18n-aria="tool.aria.play_progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill-audio" id="progressFill"></div>
+              <div class="progress-thumb" id="progressThumb"></div>
+            </div>
+          </div>
+          <div class="player-time">
+            <span class="cur" id="curTime">0:00</span> / <span id="durTime">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 音频信息 -->
+      <div class="audio-stats">
+        <div class="audio-stat"><div class="as-val" id="statDuration">--</div><div class="as-lbl">时长</div></div>
+        <div class="audio-stat"><div class="as-val" id="statSampleRate">--</div><div class="as-lbl">采样率</div></div>
+        <div class="audio-stat"><div class="as-val" id="statChannels">--</div><div class="as-lbl">声道数</div></div>
+        <div class="audio-stat"><div class="as-val" id="statPeak">--</div><div class="as-lbl">峰值电平</div></div>
+      </div>
+    </div>
+
+    <!-- 音量调节区 -->
+    <div id="volumeArea" style="display:none;margin-top:18px;">
+      <div class="volume-section">
+        <div class="volume-head">
+          <span class="vh-label">&#128267; 音量增益</span>
+          <span class="vh-value" id="volValue">100%</span>
+        </div>
+        <div class="volume-slider-wrap">
+          <input type="range" class="vol-range" id="volRange" min="0" max="200" value="100" step="1" oninput="setVolume(this.value)" aria-label="🔋 音量增益滑块">
+        </div>
+        <div class="volume-presets">
+          <button class="vol-preset" data-vol="0" onclick="setVolume(0)">&#128263; 静音</button>
+          <button class="vol-preset" data-vol="50" onclick="setVolume(50)">50%</button>
+          <button class="vol-preset active" data-vol="100" onclick="setVolume(100)">100%</button>
+          <button class="vol-preset" data-vol="150" onclick="setVolume(150)">150%</button>
+          <button class="vol-preset" data-vol="200" onclick="setVolume(200)">200%</button>
+        </div>
+      </div>
+
+      <!-- 渐入渐出 -->
+      <div class="fade-section">
+        <div class="fade-item">
+          <label for="fadeInRange">&#128260; 淡入时间 <span class="fade-val" id="fadeInVal">0.0s</span></label>
+          <input type="range" id="fadeInRange" min="0" max="10" step="0.1" value="0" oninput="updateFadeIn(this.value)">
+        </div>
+        <div class="fade-item">
+          <label for="fadeOutRange">&#128260; 淡出时间 <span class="fade-val" id="fadeOutVal">0.0s</span></label>
+          <input type="range" id="fadeOutRange" min="0" max="10" step="0.1" value="0" oninput="updateFadeOut(this.value)">
+        </div>
+      </div>
+      <div class="info-box" style="margin-top:10px;font-size:12.5px;">
+        淡入/淡出同时作用于<strong>试听</strong>与<strong>导出 WAV</strong>，暂停、拖动进度后从头续播会按当前位置重新计算包络。可调节范围 0 ~ 10 秒。
+      </div>
+
+      <!-- VU 表 -->
+      <div class="vu-section">
+        <div class="vu-head">
+          <span class="vu-title">&#128208; 实时音量电平表 (VU)</span>
+          <span class="vu-status" id="vuStatus">待机</span>
+        </div>
+        <div class="vu-meter" id="vuMeter"></div>
+        <div class="vu-scale"><span>-∞</span><span>-24</span><span>-12</span><span>-6</span><span>-3</span><span>0 dB</span></div>
+      </div>
+    </div>
+
+    <!-- 导出区 -->
+    <div class="export-section" id="exportSection" style="display:none;">
+      <div class="toolbar">
+        <button type="button" class="btn primary" id="exportBtn" onclick="exportWav()">&#11015; 导出调整后的 WAV</button>
+        <button type="button" class="btn" onclick="resetSettings()">重置设置</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-secondary);">
+          <input type="checkbox" id="limitClip" checked> 导出自动限幅（预测削波时整体缩放到 0.99）
+        </label>
+      </div>
+      <div class="export-progress" id="exportProgress" style="display:none;">
+        <div class="ep-bar"><div class="ep-fill" id="epFill"></div></div>
+        <div class="ep-text" id="epText">正在处理音频...</div>
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__audio_volumeExport()">导出明细 CSV</button></div><div class="result-box" id="result"></div> <div id="audio_volumeTable"></div> <div id="audio_volumeDiff"></div> <div id="audio_volumeChart"></div> <div id="audio_volumeHist"></div>
+  </div>
+
+  <!-- 使用说明 -->
+  
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎧 音频工具</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">音频音量调节工具</span>
+</nav>
+<div class="card">
+    <h3>&#128218; 使用说明</h3>
+    <div class="info-box" style="margin-top:8px;">
+      <p><strong>1.</strong> 拖拽或点击上传一个音频文件（MP3/WAV/OGG/M4A 等）</p>
+      <p><strong>2.</strong> 使用音量滑块或预设按钮实时调节增益（0% 静音 ~ 200% 放大）</p>
+      <p><strong>3.</strong> 可选设置淡入/淡出时间，导出时会自动应用渐变效果</p>
+      <p><strong>4.</strong> 点击「导出调整后的 WAV」将处理后的音频下载为 WAV 文件</p>
+      <p><strong>5.</strong> 播放时 VU 表会实时显示当前音量电平</p>
+    </div>
+  </div>
+</div>
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="audio-recorder.html" class="related-tool-card">
+      <span class="rt-icon">🎨</span>
+      <span class="rt-info"><span class="rt-name">在线录音工具</span><span class="rt-desc">使用浏览器麦克风在本地录音，实时显示波形与音量，试听支持暂停/继续，支持多段录音管理；</span></span>
+    </a>
+    <a href="audio-cut.html" class="related-tool-card">
+      <span class="rt-icon">🎧</span>
+      <span class="rt-info"><span class="rt-name">音频剪切工具</span><span class="rt-desc">上传音频，在波形上拖选片段，试听后导出为 WAV。纯本地处理，文件不会上传</span></span>
+    </a>
+    <a href="audio-echo.html" class="related-tool-card">
+      <span class="rt-icon">🎧</span>
+      <span class="rt-info"><span class="rt-name">音频回声效果工具</span><span class="rt-desc">在线音频回声混响工具，调节干湿信号混合比与延迟参数添加空间感，上传音频实时预览并导出，适合配音与音乐…</span></span>
+    </a>
+    <a href="audio-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">音频播放速度调节</span><span class="rt-desc">上传音频后可调节播放速度（0.25x–4x）；</span></span>
+    </a>
+    
+    <a href="audio-waveform.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">音频波形显示工具</span><span class="rt-desc">在线音频波形显示工具，基于 Web Audio API 实时绘制时域波形与频域频谱（FFT），支持本…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro" style="max-width:960px;margin:0 auto 20px;padding:0 16px;">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">&#128266;</span>关于「音频音量调节工具」</span>
+    <span class="arrow">&#9660;</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">&#128221;</span>工具简介</h4>
+    <p>音频音量调节工具基于浏览器原生 Web Audio API 的 GainNode 节点，实时调节音频文件的音量增益，范围从 0%（静音）到 200%（放大两倍）。支持播放控制、进度拖动、渐入渐出、VU 音量表可视化，并可将调整后的音频导出为标准 WAV 文件。所有处理均在浏览器本地完成，音频文件不会上传到任何服务器。</p>
+    <h4><span class="h4-icon">&#10024;</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>Web Audio API GainNode 实时增益</li>
+      <li>音量范围 0% ~ 200%</li>
+      <li>静音/50%/100%/150%/200% 快捷预设</li>
+      <li>播放/暂停与进度条拖动</li>
+      <li>渐入渐出效果（0-10 秒）</li>
+      <li>VU 表实时电平可视化</li>
+      <li>OfflineAudioContext 导出 WAV</li>
+      <li>纯前端处理，文件不上传</li>
+      <li>支持深色模式与响应式布局</li>
+    </ul>
+    <h4><span class="h4-icon">&#127919;</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>音频音量过小需要放大</li>
+      <li>录音文件音量过大需要降低</li>
+      <li>制作带淡入淡出效果的音频</li>
+      <li>统一多个音频素材的基础增益（响度标准化需另行测量 LUFS）</li>
+      <li>音频后期处理与剪辑</li>
+      <li>播客/视频配音音量调整</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：音频音量调节</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>统一一批录音素材的响度，避免剪辑后一段大一段小。</li>
+<li>把过轻的人声整体提升，同时监控峰值防止导出后削波失真。</li>
+<li>对素材做归一化，让最响处到达目标电平（如 −1dBFS）便于分发。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">增益与归一化示例</div><div class="dd-ex-body">音量调节本质是采样值乘以增益系数 g。若用 dB 表示增益，则 g=10^(dB/20)；例如 +6dB 对应 g≈1.995（约翻倍振幅）。归一化到峰值 −1dBFS：先找当前最大采样绝对值 A_max，目标峰值 10^(−1/20)≈0.891，则增益 g=0.891/A_max。若 g 过大使某采样超过 ±1.0 会被削平产生失真，故提升后需检查峰值。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>音量和响度是一回事吗？</dt><dd>不是。音量是简单的振幅增益，响度是人体感知的 loudness（常用 LUFS 度量）。单纯加倍振幅不一定听感上响一倍。分发前建议用响度标准化（如 −14LUFS）而非只看峰值。</dd>
+<dt>为什么调大音量后声音破了？</dt><dd>因为采样值被乘数放大后超过 ±1.0，超出可表示范围被硬削平（削波），产生刺耳失真。应先留足余量，用软削波或先降再升，提升后检查峰值不超过 0dBFS。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="max-width:960px;margin:0 auto 20px;padding:14px 16px;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式说明" scope="col">Formula / Description</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="出处标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="增益">Gain (dB)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="增益(dB) = 20 × log10(P/P0)">gain(dB) = 20 × log10(P/P0)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Decibel Definition (ISO 80000)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="峰值">dBFS</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ධBFS 以0 dBFS 为满量">dBFS: 0 dBFS = full scale</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">dBFS Convention</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="响度">Loudness</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="响度采 LUFS 计量">loudness in LUFS</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ITU-R BS.1770 / EBU R128</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">&#9888;&#65039; 使用说明与注意事项</div>
+  <ul>
+    <li>本工具纯前端运行，音频文件不会上传到服务器，隐私安全</li>
+    <li>增益超过 100% 可能产生削波失真，建议适度调整</li>
+    <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge 最新版）中使用</li>
+    <li>大文件导出 WAV 需要一定处理时间，请耐心等待</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+
+<script>
+(function(){
+'use strict';
+
+/* ===== 状态变量 ===== */
+var audioCtx = null;       // AudioContext（实时播放）
+var gainNode = null;       // GainNode（实时增益）
+var analyser = null;       // AnalyserNode（VU 表）
+var sourceNode = null;     // BufferSource（实时播放）
+var audioBuffer = null;    // 解码后的 AudioBuffer
+var fileName = '';         // 当前文件名
+var isPlaying = false;     // 播放状态
+var startTime = 0;         // 播放开始的时间戳（audioCtx.currentTime 基准）
+var pauseOffset = 0;       // 暂停时的偏移（秒）
+var currentVolume = 1.0;   // 当前音量 0~2
+var fadeInTime = 0;        // 淡入秒数
+var fadeOutTime = 0;       // 淡出秒数
+var rafId = null;          // requestAnimationFrame id（进度+VU）
+var vuSegments = [];       // VU 段 DOM 引用
+var peakLinear = 0;        // 全量扫描的真实峰值（线性 0~1）
+var loadPending = false;
+var exportBusy = false;
+var exportTaskId = 0;
+var exportHideTimer = null;
+var lastExportFail = false;
+
+/* ===== DOM 引用 ===== */
+var $ = function(id){ return document.getElementById(id); };
+var dropzone = $('dropzone');
+var fileInput = $('fileInput');
+var fileInfoWrap = $('fileInfoWrap');
+var fiName = $('fiName');
+var fiMeta = $('fiMeta');
+var fiClear = $('fiClear');
+var playBtn = $('playBtn');
+var playIcon = $('playIcon');
+var progressTrack = $('progressTrack');
+var progressFill = $('progressFill');
+var progressThumb = $('progressThumb');
+var curTimeEl = $('curTime');
+var durTimeEl = $('durTime');
+var statDuration = $('statDuration');
+var statSampleRate = $('statSampleRate');
+var statChannels = $('statChannels');
+var statPeak = $('statPeak');
+var volumeArea = $('volumeArea');
+var exportSection = $('exportSection');
+var volRange = $('volRange');
+var volValue = $('volValue');
+var vuMeter = $('vuMeter');
+var vuStatus = $('vuStatus');
+var result = $('result');
+
+/* ===== 初始化 VU 表段 ===== */
+var VU_COUNT = 24;
+function initVuMeter(){
+  const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){vuMeter.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}vuMeter.innerHTML=__h0;
+  vuSegments = [];
+  for(var i=0;i<VU_COUNT;i++){
+    var seg = document.createElement('div');
+    seg.className = 'vu-segment';
+    vuMeter.appendChild(seg);
+    vuSegments.push(seg);
+  }
+}
+
+/* ===== 时间格式化 ===== */
+function fmtTime(sec){
+  if(!isFinite(sec) || sec < 0) sec = 0;
+  var m = Math.floor(sec/60);
+  var s = Math.floor(sec%60);
+  return m + ':' + (s<10?'0':'') + s;
+}
+
+/* ===== 格式化文件大小 ===== */
+function fmtSize(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(2) + ' MB';
+}
+
+/* ===== 拖拽上传 ===== */
+dropzone.addEventListener('click', function(){ fileInput.click(); });
+dropzone.addEventListener('dragover', function(e){ e.preventDefault(); dropzone.classList.add('dragover'); });
+dropzone.addEventListener('dragleave', function(){ dropzone.classList.remove('dragover'); });
+dropzone.addEventListener('drop', function(e){
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  var files = e.dataTransfer.files;
+  if(files && files.length) handleFile(files[0]);
+});
+fileInput.addEventListener('change', function(){
+  if(this.files && this.files.length) handleFile(this.files[0]);
+});
+
+/* ===== 移除文件 ===== */
+fiClear.addEventListener('click', function(e){
+  e.stopPropagation();
+  resetAll();
+});
+
+/* ===== 处理音频文件 ===== */
+var __audioLoadSeq=0;
+function handleFile(file){
+  if(!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|m4a|flac|aac|opus|webm)$/i.test(file.name)){
+    ToolBox.showToast('tool.audio_type_error', 'error');
+    return;
+  }
+  // 停止当前播放，读取/解码期间禁用旧素材的试听与导出
+  stopPlayback();
+  var __req=++__audioLoadSeq;
+  loadPending = true;
+  syncVolumeControls();
+  ToolBox.showToast(i18nText('toast.msg463'), 'info');
+  var reader = new FileReader();
+  reader.onload = function(e){
+    if(__req!==__audioLoadSeq) return;
+    var arrayBuffer = e.target.result;
+    // 创建/复用 AudioContext
+    if(!audioCtx || audioCtx.state === 'closed'){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    var decodePromise = audioCtx.decodeAudioData(arrayBuffer, function(buffer){
+      if(__req!==__audioLoadSeq) return;
+      audioBuffer = buffer;
+      fileName = file.name;
+      onAudioDecoded(file);
+    }, function(err){
+      if(__req!==__audioLoadSeq) return;
+      loadPending = false; syncVolumeControls();
+      ToolBox.showToast((volEn()?'Decode failed; the current file was kept: ':'解码失败，已保留当前文件：') + (audioBuffer && fileName ? fileName : (volEn()?'none':'无')), 'error');
+      fileInput.value='';
+      console.error('Decode error:', err);
+    });
+    if(decodePromise && typeof decodePromise.catch==='function') decodePromise.catch(function(){});
+  };
+  reader.onerror = function(){
+    if(__req!==__audioLoadSeq) return;
+    loadPending = false; syncVolumeControls();
+    ToolBox.showToast(volEn()?'File read failed; retry or choose another file.':'文件读取失败，请重试或换一个文件。', 'error');
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+/* ===== 音频解码完成 ===== */
+function onAudioDecoded(file){
+  // 显示文件信息
+  fileInfoWrap.style.display = 'block';
+  fiName.textContent = file.name;
+  const __h1='<span>' + fmtSize(file.size) + '</span><span>' + audioBuffer.sampleRate + ' Hz</span><span>' + audioBuffer.numberOfChannels + (volEn()?' channel(s)':' 声道') + '</span>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){fiMeta.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}fiMeta.innerHTML=__h1;
+
+  // 统计信息
+  statDuration.textContent = fmtTime(audioBuffer.duration);
+  statSampleRate.textContent = (audioBuffer.sampleRate/1000).toFixed(1) + 'k';
+  statChannels.textContent = audioBuffer.numberOfChannels;
+  peakLinear = computePeak(audioBuffer);
+  statPeak.textContent = peakLinear > 0 ? (20*Math.log10(peakLinear)).toFixed(1) + ' dBFS' : '-∞ dBFS';
+  showVolumeInfo(Math.round(currentVolume*100));
+
+  // 显示音量区与导出区
+  volumeArea.style.display = 'block';
+  exportSection.style.display = 'block';
+  loadPending = false;
+  syncVolumeControls();
+
+  // 重置进度
+  pauseOffset = 0;
+  durTimeEl.textContent = fmtTime(audioBuffer.duration);
+  curTimeEl.textContent = '0:00';
+  updateProgress(0);
+
+  ToolBox.showToast('tool.audio_load_ok', 'success');
+}
+
+/* ===== 计算峰值电平 ===== */
+function computePeak(buffer){
+  var peak = 0;
+  for(var ch=0; ch<buffer.numberOfChannels; ch++){
+    var data = buffer.getChannelData(ch);
+    for(var i=0; i<data.length; i++){
+      var v = Math.abs(data[i]);
+      if(v > peak) peak = v;
+    }
+  }
+  return peak;
+}
+
+/* ===== 创建音频图（实时播放）===== */
+function buildGraph(){
+  if(!audioCtx || audioCtx.state === 'closed'){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if(audioCtx.state === 'suspended') audioCtx.resume();
+
+  sourceNode = audioCtx.createBufferSource();
+  sourceNode.buffer = audioBuffer;
+
+  gainNode = audioCtx.createGain();
+  gainNode.gain.value = currentVolume;
+
+  analyser = audioCtx.createAnalyser();
+  analyser.fftSize = 1024;
+  analyser.smoothingTimeConstant = 0.6;
+
+  sourceNode.connect(gainNode);
+  gainNode.connect(analyser);
+  analyser.connect(audioCtx.destination);
+
+  sourceNode.onended = function(){
+    if(isPlaying){
+      // 自然播放结束
+      isPlaying = false;
+      pauseOffset = 0;
+      const __h2='&#9654;&#65039;';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){playIcon.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}playIcon.innerHTML=__h2;
+      updateProgress(0);
+      curTimeEl.textContent = '0:00';
+      vuStatus.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Stopped":"已停止");
+      stopRaf();
+      resetVu();
+    }
+  };
+}
+
+function applyRealtimeEnvelope(offset){
+  if(!gainNode || !audioCtx || !audioBuffer) return;
+  var dur=audioBuffer.duration, f=effectiveFades(dur);
+  var now=audioCtx.currentTime;
+  gainNode.gain.cancelScheduledValues(now);
+  var inT=f.in, outT=f.out, outStart=dur-outT;
+  if(inT>0 && offset<inT){
+    gainNode.gain.setValueAtTime(currentVolume*Math.max(0,offset/inT), now);
+    gainNode.gain.linearRampToValueAtTime(currentVolume, now+(inT-offset));
+  } else {
+    gainNode.gain.setValueAtTime(currentVolume, now);
+  }
+  if(outT>0){
+    if(offset<outStart){
+      gainNode.gain.setValueAtTime(currentVolume, now+(outStart-offset));
+      gainNode.gain.linearRampToValueAtTime(0, now+(dur-offset));
+    } else {
+      gainNode.gain.setValueAtTime(currentVolume*Math.max(0,(dur-offset)/outT), now);
+      gainNode.gain.linearRampToValueAtTime(0, now+(dur-offset));
+    }
+  }
+}
+function refreshRealtimeEnvelope(){
+  if(!isPlaying || !audioCtx) return;
+  applyRealtimeEnvelope(Math.max(0,audioCtx.currentTime-startTime));
+}
+
+/* ===== 播放/暂停切换 ===== */
+window.togglePlay = function(){
+  if(!audioBuffer) return;
+  if(!isPlaying){
+    play();
+  } else {
+    pause();
+  }
+};
+
+function play(){
+  buildGraph();
+  applyRealtimeEnvelope(pauseOffset);
+  sourceNode.start(0, pauseOffset);
+  startTime = audioCtx.currentTime - pauseOffset;
+  isPlaying = true;
+  const __h3='&#9208;&#65039;';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){playIcon.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}playIcon.innerHTML=__h3;
+  vuStatus.textContent = '播放中';
+  startRaf();
+}
+
+function pause(){
+  if(sourceNode){
+    try { sourceNode.onended = null; sourceNode.stop(); } catch(e){}
+  }
+  pauseOffset = audioCtx.currentTime - startTime;
+  if(pauseOffset > audioBuffer.duration) pauseOffset = 0;
+  isPlaying = false;
+  const __h4='&#9654;&#65039;';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){playIcon.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}playIcon.innerHTML=__h4;
+  vuStatus.textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Paused":"已暂停");
+  stopRaf();
+  resetVu();
+}
+
+function stopPlayback(){
+  if(sourceNode){
+    try { sourceNode.onended = null; sourceNode.stop(); } catch(e){}
+    sourceNode = null;
+  }
+  isPlaying = false;
+  pauseOffset = 0;
+  const __h5='&#9654;&#65039;';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){playIcon.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}playIcon.innerHTML=__h5;
+  stopRaf();
+  resetVu();
+}
+
+/* ===== RAF 循环：更新进度 + VU 表 ===== */
+function startRaf(){
+  stopRaf();
+  rafId = requestAnimationFrame(updateLoop);
+}
+function stopRaf(){
+  if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+}
+
+function updateLoop(){
+  if(!isPlaying || !audioBuffer){ stopRaf(); return; }
+  var elapsed = audioCtx.currentTime - startTime;
+  if(elapsed >= audioBuffer.duration){ elapsed = audioBuffer.duration; }
+  updateProgress(elapsed / audioBuffer.duration);
+  curTimeEl.textContent = fmtTime(elapsed);
+  updateVuMeter();
+  rafId = requestAnimationFrame(updateLoop);
+}
+
+function updateProgress(ratio){
+  ratio = Math.max(0, Math.min(1, ratio));
+  var pct = ratio * 100;
+  progressFill.style.width = pct + '%';
+  progressThumb.style.left = pct + '%';
+  progressTrack.setAttribute('aria-valuenow', pct.toFixed(1));
+}
+
+/* ===== 进度条点击/拖动 ===== */
+var dragging = false;
+progressTrack.addEventListener('mousedown', function(e){
+  if(!audioBuffer) return;
+  dragging = true;
+  seekTo(e);
+});
+document.addEventListener('mousemove', function(e){
+  if(dragging) seekTo(e);
+});
+document.addEventListener('mouseup', function(){ dragging = false; });
+progressTrack.addEventListener('touchstart', function(e){
+  if(!audioBuffer) return;
+  dragging = true;
+  seekTo(e.touches[0]);
+  }, {passive:true});
+progressTrack.addEventListener('keydown', function(e){
+  if(!audioBuffer) return;
+  var step = e.shiftKey ? 1 : 5;
+  var delta = 0;
+  if(e.key==='ArrowLeft'||e.key==='ArrowDown') delta=-step;
+  else if(e.key==='ArrowRight'||e.key==='ArrowUp') delta=step;
+  else if(e.key==='Home') delta=-audioBuffer.duration;
+  else if(e.key==='End') delta=audioBuffer.duration;
+  else return;
+  e.preventDefault();
+  var t = Math.max(0, Math.min(audioBuffer.duration, pauseOffset + delta));
+  var rect = progressTrack.getBoundingClientRect();
+  seekTo({clientX: rect.left + (rect.width ? (t/audioBuffer.duration)*rect.width : 0)});
+});
+document.addEventListener('touchmove', function(e){
+  if(dragging) seekTo(e.touches[0]);
+}, {passive:true});
+document.addEventListener('touchend', function(){ dragging = false; });
+
+function seekTo(e){
+  if(!audioBuffer) return;
+  var rect = progressTrack.getBoundingClientRect();
+  var ratio = (e.clientX - rect.left) / rect.width;
+  ratio = Math.max(0, Math.min(1, ratio));
+  pauseOffset = ratio * audioBuffer.duration;
+  updateProgress(ratio);
+  curTimeEl.textContent = fmtTime(pauseOffset);
+  if(isPlaying){
+    // 重新从新位置播放
+    if(sourceNode){
+      try { sourceNode.onended = null; sourceNode.stop(); } catch(err){}
+    }
+    isPlaying = false;
+    play();
+  }
+}
+
+/* ===== 音量调节 ===== */
+window.setVolume = function(val){
+  currentVolume = (+val) / 100;
+  volValue.textContent = val + '%';
+  volRange.value = val;
+  // 更新滑块填充
+  volRange.style.setProperty('--p', (val/200*100) + '%');
+  // 实时更新 gain
+  if(gainNode){
+    gainNode.gain.setTargetAtTime(currentVolume, audioCtx.currentTime, 0.01);
+  }
+  // 预设高亮
+  var presets = document.querySelectorAll('.vol-preset');
+  var n = Math.round(+val);
+  presets.forEach(function(b){
+    b.classList.toggle('active', parseInt(b.getAttribute('data-vol'), 10) === n);
+  });
+  // 结果显示
+  showVolumeInfo(val);
+};
+
+function volEn(){ return typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn(); }
+function escapeVolHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c];}); }
+function syncVolumeControls(){
+  var pb=$('playBtn'), ex=$('exportBtn');
+  if(pb) pb.disabled = !audioBuffer || loadPending;
+  if(ex) ex.disabled = !audioBuffer || loadPending || exportBusy;
+}
+
+function showVolumeInfo(val){
+  var db = currentVolume > 0 ? (20 * Math.log10(currentVolume)).toFixed(1) : '-∞';
+  var note = '';
+  if(val == 0) note = volEn()?' (Muted)':'（静音）';
+  else if(val < 100) note = volEn()?' (Attenuated)':'（衰减）';
+  else if(val == 100) note = volEn()?' (Original level)':'（原始音量）';
+  else note = volEn()?' (Boost '+(val/100).toFixed(1)+'x)':'（放大' + (val/100).toFixed(1) + '倍）';
+  var peakOut = peakLinear * currentVolume;
+  var peakOutDb = peakOut > 0 ? (20*Math.log10(peakOut)).toFixed(1) : '-∞';
+  var srcDb = peakLinear > 0 ? (20*Math.log10(peakLinear)).toFixed(1) : '-∞';
+  var clip = '';
+  var limitOn = $('limitClip') ? !!$('limitClip').checked : true;
+  if(peakOut > 0.99 && peakLinear > 0 && limitOn){
+    var limitScale = 0.99 / peakOut;
+    clip = volEn()
+      ? '<p style="color:var(--danger);">⚠ Predicted peak ' + peakOutDb + ' dBFS is above the 0.99 limit: auto-limit will scale the whole file by ' + limitScale.toFixed(4) + '× to 0.99 full scale (' + (20*Math.log10(limitScale)).toFixed(1) + ' dB).</p>'
+      : '<p style="color:var(--danger);">⚠ 预计峰值 ' + peakOutDb + ' dBFS 超过 0.99 限幅阈值：自动限幅会将整体缩放 ' + limitScale.toFixed(4) + ' 倍至 0.99 满量程（约 ' + (20*Math.log10(limitScale)).toFixed(1) + ' dB）。</p>';
+  } else if(peakOut > 1 && peakLinear > 0){
+    clip = volEn()
+      ? '<p style="color:var(--danger);">⚠ Predicted peak ' + peakOutDb + ' dBFS exceeds 0 dBFS and auto-limit is off: 16-bit hard clipping will occur.</p>'
+      : '<p style="color:var(--danger);">⚠ 预计峰值 ' + peakOutDb + ' dBFS 超过 0 dBFS，且自动限幅已关闭：将发生 16bit 硬截幅。</p>';
+  } else if(peakLinear > 0){
+    clip = volEn()
+      ? '<p style="font-size:12px;color:var(--text-muted);">Predicted peak ' + peakOutDb + ' dBFS, within the 0.99 limit.</p>'
+      : '<p style="font-size:12px;color:var(--text-muted);">预计峰值 ' + peakOutDb + ' dBFS，未超过 0.99 限幅阈值。</p>';
+  }
+  const __h6= volEn()
+    ? '<p>Current volume: <strong>' + val + '%</strong>' + note + '</p>' +
+      '<p>Gain: <strong>' + db + ' dB</strong></p>' +
+      '<p style="font-size:12px;color:var(--text-muted);">Factor: ' + currentVolume.toFixed(3) + ' × source; source peak ' + srcDb + ' dBFS</p>' + clip
+    : '<p>当前音量：<strong>' + val + '%</strong>' + note + '</p>' +
+      '<p>增益：<strong>' + db + ' dB</strong></p>' +
+      '<p style="font-size:12px;color:var(--text-muted);">系数：' + currentVolume.toFixed(3) + ' × 原始信号；源峰值 ' + srcDb + ' dBFS</p>' + clip;result.innerHTML=__h6;
+}
+function effectiveFades(duration){
+  var fi=fadeInTime, fo=fadeOutTime, changed=false;
+  if(fi+fo>duration){
+    fi=Math.min(fi, duration/2); fo=Math.min(fo, duration/2);
+    if(fi+fo>duration){ fi=duration/2; fo=duration/2; }
+    fadeInTime=fi; fadeOutTime=fo; changed=true;
+    var ir=$('fadeInRange'), or=$('fadeOutRange');
+    if(ir) ir.value=fi; if(or) or.value=fo;
+    $('fadeInVal').textContent=fi.toFixed(1)+'s';
+    $('fadeOutVal').textContent=fo.toFixed(1)+'s';
+  }
+  return {in:fi, out:fo};
+}
+/* ===== 渐入渐出 ===== */
+window.updateFadeIn = function(val){
+  if(val==null || val===''){ var el=$('fadeInRange'); val=el?el.value:0; }
+  if(!isFinite(+val)) val=0;
+  fadeInTime = Math.max(0, +val);
+  $('fadeInVal').textContent = fadeInTime.toFixed(1) + 's';
+  refreshRealtimeEnvelope();
+};
+window.updateFadeOut = function(val){
+  if(val==null || val===''){ var el=$('fadeOutRange'); val=el?el.value:0; }
+  if(!isFinite(+val)) val=0;
+  fadeOutTime = Math.max(0, +val);
+  $('fadeOutVal').textContent = fadeOutTime.toFixed(1) + 's';
+  refreshRealtimeEnvelope();
+};
+
+/* ===== VU 表更新 ===== */
+function updateVuMeter(){
+  if(!analyser) return;
+  var buf = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteTimeDomainData(buf);
+  // 计算 RMS
+  var sum = 0;
+  for(var i=0; i<buf.length; i++){
+    var v = (buf[i] - 128) / 128;
+    sum += v * v;
+  }
+  var rms = Math.sqrt(sum / buf.length);
+  // 转换为 dB (0~1 -> -∞~0dB)
+  var db = rms > 0 ? 20 * Math.log10(rms) : -100;
+  // 映射到段数：-60dB ~ 0dB -> 0 ~ VU_COUNT
+  var range = 60;
+  var level = Math.max(0, Math.min(1, (db + range) / range));
+  var activeCount = Math.round(level * VU_COUNT);
+
+  for(var i=0; i<VU_COUNT; i++){
+    if(i < activeCount){
+      vuSegments[i].classList.add('on');
+      // 颜色分级：绿、黄、红
+      var ratio = i / VU_COUNT;
+      if(ratio < 0.6){
+        vuSegments[i].style.background = '#065F46';
+      } else if(ratio < 0.85){
+        vuSegments[i].style.background = '#92400E';
+      } else {
+        vuSegments[i].style.background = '#B91C1C';
+      }
+    } else {
+      vuSegments[i].classList.remove('on');
+      vuSegments[i].style.background = '';
+    }
+  }
+  vuStatus.textContent = '播放中 | ' + (db > -99 ? db.toFixed(1) + ' dB' : '-∞ dB');
+}
+
+function resetVu(){
+  for(var i=0; i<vuSegments.length; i++){
+    vuSegments[i].classList.remove('on');
+    vuSegments[i].style.background = '';
+  }
+}
+
+/* ===== 导出 WAV（OfflineAudioContext）===== */
+window.exportWav = function(){
+  if(!audioBuffer){
+    ToolBox.showToast('tool.audio_select_hint', 'error');
+    return;
+  }
+  if(loadPending){ ToolBox.showToast(volEn()?'File is still loading; please wait.':'文件仍在加载，请稍候。','warning'); return; }
+  if(exportBusy) return;
+  var exportBtn = $('exportBtn');
+  var exportProgress = $('exportProgress');
+  var epFill = $('epFill');
+  var epText = $('epText');
+  var progressTimer = null;
+
+  // 启动时冻结所有处理参数，渲染期间改文件/音量/渐变不影响本次结果
+  var snapBuffer = audioBuffer;
+  var snapName = fileName;
+  var snapVolume = currentVolume;
+  var snapSeq = __audioLoadSeq;
+  var duration = snapBuffer.duration;
+  var fades = effectiveFades(duration);
+  var snapFadeIn = fades.in, snapFadeOut = fades.out;
+  var snapLimit = $('limitClip') ? !!$('limitClip').checked : true;
+  var task = ++exportTaskId;
+  exportBusy = true;
+  if(exportHideTimer){ clearTimeout(exportHideTimer); exportHideTimer = null; }
+
+  function failExport(err){
+    if(progressTimer){ clearInterval(progressTimer); progressTimer=null; }
+    if(task !== exportTaskId) return;
+    exportProgress.style.display = 'none';
+    epFill.style.width = '0%';
+    exportBusy = false;
+    syncVolumeControls();
+    var msg = err && err.message ? err.message : (volEn()?'Unknown error':'未知错误');
+    var stale = snapSeq !== __audioLoadSeq || snapBuffer !== audioBuffer;
+    if(stale){
+      ToolBox.showToast(volEn()?'The previous file export failed; the current view was left unchanged.':'旧文件导出失败；当前界面未受影响。','warning');
+      console.error('Stale export error:', err);
+      return;
+    }
+    result.textContent = (volEn()?'Export failed: ':'导出失败：') + msg;
+    ToolBox.showToast((volEn()?'Export failed: ':'导出失败：') + msg, 'error');
+    console.error('Export error:', err);
+  }
+
+  exportBtn.disabled = true;
+  exportProgress.style.display = 'block';
+  epFill.style.width = '0%';
+  epText.textContent = volEn()?'Initializing offline render…':'正在初始化离线渲染...';
+
+  try{
+    var OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    if(!OfflineCtx) throw new Error(volEn()?'OfflineAudioContext is not supported':'当前浏览器不支持 OfflineAudioContext');
+
+    var offlineCtx = new OfflineCtx(snapBuffer.numberOfChannels, Math.max(1,Math.ceil(duration * snapBuffer.sampleRate)), snapBuffer.sampleRate);
+    var oSource = offlineCtx.createBufferSource();
+    oSource.buffer = snapBuffer;
+
+    var oGain = offlineCtx.createGain();
+    var gainParam = oGain.gain;
+    var fadeOutStart = duration - snapFadeOut;
+
+    if(snapFadeIn > 0){
+      gainParam.setValueAtTime(0, 0);
+      gainParam.linearRampToValueAtTime(snapVolume, snapFadeIn);
+    } else {
+      gainParam.setValueAtTime(snapVolume, 0);
+    }
+    // 两段恰好相接（fadeOutStart === snapFadeIn）时也必须安排淡出
+    if(snapFadeOut > 0 && fadeOutStart >= snapFadeIn){
+      gainParam.setValueAtTime(snapVolume, fadeOutStart);
+      gainParam.linearRampToValueAtTime(0, duration);
+    } else if(snapFadeOut <= 0){
+      gainParam.setValueAtTime(snapVolume, duration);
+    }
+
+    oSource.connect(oGain);
+    oGain.connect(offlineCtx.destination);
+    oSource.start(0);
+
+    progressTimer = setInterval(function(){
+      var cur = parseFloat(epFill.style.width) || 0;
+      if(cur < 90){ epFill.style.width = (cur + 5) + '%'; }
+    }, 100);
+    epText.textContent = (volEn()?'Rendering audio ':'正在渲染音频（') + (volEn()?'(gain ':'（增益 ') + Math.round(snapVolume*100) + '%, ' + (volEn()?'fade-in ':'淡入 ') + snapFadeIn.toFixed(1) + 's, ' + (volEn()?'fade-out ':'淡出 ') + snapFadeOut.toFixed(1) + 's)...';
+
+    offlineCtx.startRendering().then(function(renderedBuffer){
+      if(progressTimer){ clearInterval(progressTimer); progressTimer=null; }
+      epFill.style.width = '100%';
+      epText.textContent = volEn()?'Encoding WAV file...':'正在编码 WAV 文件...';
+
+      var renderedPeak = computePeak(renderedBuffer);
+      var scale = 1;
+      if(snapLimit && renderedPeak > 0.99) scale = 0.99 / renderedPeak;
+      var wav = audioBufferToWav(renderedBuffer, scale);
+      var blob = new Blob([wav], {type:'audio/wav'});
+      var url = URL.createObjectURL(blob);
+
+      var baseName = (snapName || 'audio').replace(/\.[^.]+$/, '') || 'audio';
+      var volTag = Math.round(snapVolume*100);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = baseName + '_vol' + volTag + '.wav';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 0);
+
+      var stale = snapSeq !== __audioLoadSeq || snapBuffer !== audioBuffer;
+      exportBusy = false;
+      if(stale){
+        syncVolumeControls();
+        setTimeout(function(){ if(task===exportTaskId) exportProgress.style.display = 'none'; }, 1500);
+        ToolBox.showToast(volEn()?'The previous file finished exporting; the current view was left unchanged.':'旧文件导出完成，当前界面未更新。','warning');
+        return;
+      }
+      syncVolumeControls();
+      setTimeout(function(){ if(task===exportTaskId) exportProgress.style.display = 'none'; }, 1500);
+      var appliedScale = (snapLimit && renderedPeak > 0.99) ? 0.99 / renderedPeak : 1;
+      var limitNote;
+      if(appliedScale < 1){
+        limitNote = volEn()
+          ? 'Auto-limit applied: scale ' + appliedScale.toFixed(4) + '× (' + (20*Math.log10(appliedScale)).toFixed(1) + ' dB) to 0.99 full scale.'
+          : '已应用自动限幅：整体缩放 ' + appliedScale.toFixed(4) + ' 倍（' + (20*Math.log10(appliedScale)).toFixed(1) + ' dB）至 0.99 满量程。';
+      } else if(renderedPeak > 1){
+        limitNote = volEn() ? 'Hard-clipped because auto-limit is off.' : '自动限幅已关闭，按 16bit 硬截幅。';
+      } else {
+        limitNote = volEn() ? 'No limiting applied; peak is within 0.99 full scale.' : '未应用限幅；峰值在 0.99 满量程以内。';
+      }
+      result.innerHTML = '<p>✅ '+(volEn()?'Export complete':'导出成功')+'</p>' +
+        '<p>'+ (volEn()?'Gain ':'增益 ') + Math.round(snapVolume*100) + '%, ' + (volEn()?'fade-in ':'淡入 ') + snapFadeIn.toFixed(1) + 's / ' + (volEn()?'fade-out ':'淡出 ') + snapFadeOut.toFixed(1) + 's</p>' +
+        '<p>'+ (volEn()?'Rendered peak ':'渲染峰值 ') + (renderedPeak>0?(20*Math.log10(renderedPeak)).toFixed(1):'-∞') + ' dBFS' + (volEn()?'. ':'；') + limitNote + '</p>' +
+        '<p style="font-size:12px;color:var(--text-muted);">'+ (volEn()?'File ':'文件 ') + escapeVolHtml(baseName) + '_vol' + volTag + '.wav · ' + fmtSize(blob.size) + '</p>';
+      ToolBox.showToast(i18nText('toast.msg023'), 'success');
+    }).catch(function(err){ failExport(err); });
+  }catch(err){
+    failExport(err);
+  }
+};
+
+/* ===== AudioBuffer 转 WAV ===== */
+function audioBufferToWav(buffer, scale){
+  var numChannels = buffer.numberOfChannels;
+  var sampleRate = buffer.sampleRate;
+  var format = 1; // PCM
+  var bitDepth = 16;
+
+  var numSamples = buffer.length;
+  var blockAlign = numChannels * bitDepth / 8;
+  var byteRate = sampleRate * blockAlign;
+  var dataSize = numSamples * blockAlign;
+  var bufferSize = 44 + dataSize;
+
+  var arrayBuffer = new ArrayBuffer(bufferSize);
+  var view = new DataView(arrayBuffer);
+
+  // RIFF header
+  writeString(view, 0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeString(view, 8, 'WAVE');
+  // fmt chunk
+  writeString(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, format, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, byteRate, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bitDepth, true);
+  // data chunk
+  writeString(view, 36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  // 交错采样数据
+  var channels = [];
+  for(var i=0; i<numChannels; i++){
+    channels.push(buffer.getChannelData(i));
+  }
+
+  var offset = 44;
+  for(var s=0; s<numSamples; s++){
+    for(var c=0; c<numChannels; c++){
+      var sample = channels[c][s] * (scale || 1);
+      // 钳制到 [-1, 1]
+      sample = Math.max(-1, Math.min(1, sample));
+      // 16-bit PCM
+      sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+      view.setInt16(offset, sample, true);
+      offset += 2;
+    }
+  }
+
+  return arrayBuffer;
+}
+
+function writeString(view, offset, str){
+  for(var i=0; i<str.length; i++){
+    view.setUint8(offset + i, str.charCodeAt(i));
+  }
+}
+
+/* ===== 重置设置 ===== */
+window.resetSettings = function(){
+  setVolume(100);
+  fadeInTime = 0;
+  fadeOutTime = 0;
+  $('fadeInRange').value = 0;
+  $('fadeOutRange').value = 0;
+  $('fadeInVal').textContent = '0.0s';
+  $('fadeOutVal').textContent = '0.0s';
+  var lc=$('limitClip'); if(lc) lc.checked=true;
+  showVolumeInfo(100);
+  ToolBox.showToast(i18nText('toast.msg599'), 'info');
+};
+
+/* ===== 重置全部 ===== */
+function resetAll(){
+  __audioLoadSeq++;
+  loadPending = false;
+  exportBusy = false;
+  stopPlayback();
+  if(audioCtx && audioCtx.state !== 'closed'){
+    audioCtx.close();
+    audioCtx = null;
+  }
+  audioBuffer = null;
+  fileName = '';
+  peakLinear = 0;
+  fileInput.value = '';
+  fileInfoWrap.style.display = 'none';
+  volumeArea.style.display = 'none';
+  exportSection.style.display = 'none';
+  const __h7='';if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){result.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}result.innerHTML=__h7;
+  playBtn.disabled = true;
+  statPeak.textContent = '--';
+  pauseOffset = 0;
+  resetVu();
+  vuStatus.textContent = '待机';
+  ToolBox.showToast(i18nText('toast.msg293'), 'info');
+}
+
+/* ===== 初始化 ===== */
+initVuMeter();
+// 设置滑块初始填充
+volRange.style.setProperty('--p', '50%');
+showVolumeInfo(100);
+
+// tool-intro 折叠交互
+document.addEventListener('DOMContentLoaded', function(){
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click', function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+// 页面卸载时清理
+window.addEventListener('beforeunload', function(){
+  stopPlayback();
+  if(audioCtx && audioCtx.state !== 'closed'){
+    audioCtx.close();
+  }
+});
+
+})();
+
+var __audio_volume_last=0,__audio_volume_skip=false;
+function __audio_volumeSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __audio_volumeResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __audio_volumeScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __audio_volumeTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __audio_volumeRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__audio_volumeTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#audio_volumeTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#audio_volumeDiff');
+        TBKit.history.mount('#audio_volumeHist',function(rec){
+            __audio_volume_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                var vEl=$('volRange');
+                var vRaw=vEl?parseFloat(vEl.value):100;
+                if(!isFinite(vRaw)) vRaw=100;
+                setVolume(Math.max(0,Math.min(200,vRaw)));
+                var fiEl=$('fadeInRange'), foEl=$('fadeOutRange');
+                var fi=fiEl?parseFloat(fiEl.value):0; if(!isFinite(fi)) fi=0;
+                var fo=foEl?parseFloat(foEl.value):0; if(!isFinite(fo)) fo=0;
+                updateFadeIn(fi); updateFadeOut(fo);
+                refreshRealtimeEnvelope();
+            }catch(e2){}
+            __audio_volume_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__audio_volumeTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#audio_volumeChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __audio_volumeExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__audio_volume_skip) return;
+    var snap=__audio_volumeSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__audio_volumeResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__audio_volume_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __audio_volume_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__audio_volumeScore(res);
+    TBKit.history.record(rec);
+    __audio_volumeRender(keys,rk,en);
+}
+function __audio_volumeExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#audio_volumeTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__audio_volumeSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __audio_volumeRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#audio_volumeTable','audio-volume.csv'); } catch(e){}
+}
+function __audio_volumePresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#audio_volumePresets',[{label:'默认参数',labelEn:'Default',values:{'volRange':'100', 'fadeInRange':'0', 'fadeOutRange':'0'}},
+  {"label":"播客原始音量 淡入 2 秒","labelEn":"Podcast original level, 2 s fade-in","values":{"volRange":100,"fadeInRange":2,"fadeOutRange":0}},
+  {"label":"背景音乐 35% 淡入淡出","labelEn":"Background music 35% with fades","values":{"volRange":35,"fadeInRange":3,"fadeOutRange":5}},
+  {"label":"铃声放大 150%","labelEn":"Ringtone boost to 150%","values":{"volRange":150,"fadeInRange":0,"fadeOutRange":1}}],function(){
+    var v=+document.getElementById('volRange').value;
+    setVolume(v);
+    updateFadeIn(document.getElementById('fadeInRange').value);
+    updateFadeOut(document.getElementById('fadeOutRange').value);
+  });
+}
+var __audio_volume_f0=(typeof updateFadeIn==='function')?updateFadeIn:null;
+if(__audio_volume_f0){
+    updateFadeIn=function(){ var __r=__audio_volume_f0.apply(null,arguments); try{ __audio_volumeExtras(); }catch(e){} return __r; };
+}
+function __audio_volumeBoot(){ try{ __audio_volumePresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __audio_volumeBoot();
+else document.addEventListener('DOMContentLoaded', __audio_volumeBoot);
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "音量和响度是一回事吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不是。音量是简单的振幅增益，响度是人体感知的 loudness（常用 LUFS 度量）。单纯加倍振幅不一定听感上响一倍。分发前建议用响度标准化（如 −14LUFS）而非只看峰值。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么调大音量后声音破了？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "因为采样值被乘数放大后超过 ±1.0，超出可表示范围被硬削平（削波），产生刺耳失真。应先留足余量，用软削波或先降再升，提升后检查峰值不超过 0dBFS。"
+      }
+    }
+  ]
+}
+</script>
+
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["result", "audio_volumeChart"], "tbl": ["audio_volumeTable"], "his": ["audio_volumeHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

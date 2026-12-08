@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=dev,industry=it,icon=💻,bg=#e8eaf6">
+<title>在线代码运行器 - 免费在线开发工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/code-runner.html">
+<meta property="og:title" content="在线代码运行器 - 免费在线开发工具">
+<meta property="og:description" content="在线代码运行器是一款免费的在线IT 开发工具，在线编写 HTML / CSS / JavaScript 代码，实时预览运行结果，支持控制台输出捕获">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/code-runner.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="在线代码运行器是一款免费的在线IT 开发工具，在线编写 HTML / CSS / JavaScript 代码，实时预览运行结果，支持控制台输出捕获">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* ===== Code Runner Layout ===== */
+.runner-wrapper{
+  display:flex;
+  gap:0;
+  height:560px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  margin-top:12px;
+}
+.editor-panel{
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  min-width:0;
+  border-right:1px solid var(--border);
+}
+.preview-panel{
+  display:flex;
+  flex-direction:column;
+  flex:1;
+  min-width:0;
+}
+
+/* Editor Tabs */
+.editor-tabs{
+  display:flex;
+  background:var(--result-bg);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.editor-tab{
+  padding:8px 18px;
+  font-size:13px;
+  font-weight:500;
+  cursor:pointer;
+  border:none;
+  background:none;
+  color:var(--text-muted);
+  border-bottom:2px solid transparent;
+  transition:all 0.2s;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  white-space:nowrap;
+}
+.editor-tab:hover{
+  color:var(--text-primary);
+  background:var(--bg-hover);
+}
+.editor-tab.active{
+  color:var(--primary);
+  border-bottom-color:var(--primary);
+  background:var(--card-bg);
+}
+.editor-tab .dot{
+  width:8px;height:8px;border-radius:50%;flex-shrink:0;
+}
+.dot-html{background:#E44D26;}
+.dot-css{background:#264DE4;}
+.dot-js{background:#F7DF1E;}
+
+/* Code Editor */
+.editor-area{
+  display:none;
+  flex:1;
+  flex-direction:column;
+  min-height:0;
+}
+.editor-area.active{
+  display:flex;
+}
+.editor-area textarea{
+  flex:1;
+  width:100%;
+  padding:14px;
+  font-family:'SF Mono','Fira Code','Courier New',monospace;
+  font-size:13.5px;
+  line-height:1.7;
+  resize:none;
+  border:none;
+  border-radius:0;
+  background:var(--card-bg);
+  color:var(--text);
+  tab-size:2;
+  outline:none;
+  min-height:0;
+}
+.editor-area textarea:focus{
+  box-shadow:none;
+  border-color:transparent;
+}
+
+/* Preview Header */
+.preview-header{
+  display:flex;
+  align-items:center;
+  padding:8px 14px;
+  background:var(--result-bg);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  font-size:13px;
+  font-weight:500;
+  color:var(--text-secondary);
+  gap:8px;
+}
+.preview-header .status-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0;
+}
+.preview-header .preview-title{flex:1;}
+
+/* Preview iframe */
+.preview-iframe-wrap{
+  flex:1;
+  min-height:0;
+  background:#fff;
+  position:relative;
+}
+.preview-iframe-wrap iframe{
+  width:100%;
+  height:100%;
+  border:none;
+  display:block;
+}
+
+/* Console Panel */
+.console-panel{
+  height:180px;
+  border-top:1px solid var(--border);
+  display:flex;
+  flex-direction:column;
+  flex-shrink:0;
+}
+.console-header{
+  display:flex;
+  align-items:center;
+  padding:6px 14px;
+  background:var(--result-bg);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+  cursor:pointer;
+  gap:8px;
+  transition:background 0.2s;
+}
+.console-header:hover{background:var(--bg-hover);}
+.console-header .console-label{
+  font-size:12px;
+  font-weight:600;
+  color:var(--text-secondary);
+  flex:1;
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.console-header .console-count{
+  padding:1px 7px;
+  border-radius:10px;
+  font-size:11px;
+  font-weight:600;
+  background:var(--border);
+  color:var(--text-muted);
+}
+.console-header .console-clear{
+  padding:2px 10px;
+  border-radius:6px;
+  border:1px solid var(--border);
+  background:var(--card-bg);
+  color:var(--text-muted);
+  font-size:11px;
+  cursor:pointer;
+  transition:all 0.2s;
+}
+.console-header .console-clear:hover{
+  border-color:var(--danger);
+  color:var(--danger);
+}
+.console-body{
+  flex:1;
+  overflow-y:auto;
+  padding:6px 0;
+  font-family:'SF Mono','Fira Code','Courier New',monospace;
+  font-size:12px;
+  line-height:1.6;
+}
+.console-line{
+  padding:3px 14px;
+  border-bottom:1px solid rgba(0,0,0,0.04);
+  word-break:break-all;
+}
+.console-line.log{color:var(--text);}
+.console-line.warn{color:var(--warning);background:rgba(245,158,11,0.05);}
+.console-line.error{color:var(--danger);background:rgba(239,68,68,0.05);}
+.console-line .console-prefix{
+  margin-right:8px;
+  font-weight:600;
+  opacity:1;
+}
+.console-empty{
+  padding:20px 14px;
+  text-align:center;
+  color:var(--text-muted);
+  font-size:12px;
+}
+
+/* Options Row */
+.options-row{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+.options-row label{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  font-size:13px;
+  color:var(--text-secondary);
+  cursor:pointer;
+  margin-bottom:0;
+}
+.options-row input[type="checkbox"]{
+  width:auto;
+  accent-color:var(--primary);
+}
+
+/* Sample selector */
+.sample-select{
+  padding:8px 12px;
+  border:1px solid var(--border);
+  border-radius:10px;
+  font-size:13px;
+  background:var(--card-bg);
+  color:var(--text);
+  outline:none;
+  cursor:pointer;
+  transition:border-color 0.2s;
+  width:auto;
+  min-width:0;
+  flex:1;
+}
+.sample-select:focus{
+  border-color:var(--primary);
+}
+
+/* Toolbar adjustments */
+.runner-toolbar{
+  display:flex;
+  gap:8px;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.runner-toolbar .btn{
+  padding:8px 16px;
+  font-size:13px;
+}
+
+/* Description */
+.runner-desc{
+  font-size:13px;
+  color:var(--text-secondary);
+  margin-bottom:12px;
+  line-height:1.6;
+}
+
+/* ===== Mobile ===== */
+@media(max-width:768px){
+  .runner-wrapper{
+    height:auto;
+    flex-direction:column;
+    border-radius:12px;
+  }
+  .editor-panel{
+    border-right:none;
+    border-bottom:1px solid var(--border);
+    height:280px;
+  }
+  .preview-panel{
+    height:300px;
+  }
+  .console-panel{
+    height:150px;
+  }
+  .editor-tab{
+    padding:7px 14px;
+    font-size:12.5px;
+  }
+  .editor-area textarea{
+    font-size:13px;
+    padding:10px;
+  }
+  .runner-toolbar .btn{
+    padding:8px 12px;
+    font-size:12.5px;
+    flex:1 1 calc(50% - 4px);
+    justify-content:center;
+  }
+  .runner-toolbar .btn.primary{
+    flex:1 1 100%;
+  }
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="在线代码运行器 - 免费在线开发工具">
+    <meta name="twitter:description" content="在线代码运行器是一款免费的在线IT 开发工具，在线编写 HTML / CSS / JavaScript 代码，实时预览运行结果，支持控制台输出捕获">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"在线代码运行器","url":"https://chenguangwu.github.io/tools/it/code-runner.html","applicationCategory":"DeveloperApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"在线代码运行器是一款免费的在线IT 开发工具，在线编写 HTML / CSS / JavaScript 代码，实时预览运行结果，支持控制台输出捕获","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"在线代码运行器","item":"https://chenguangwu.github.io/tools/it/code-runner.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Code Runner">
+<meta name="desc-en" content="Write and run code snippets in the browser and see the output immediately">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/code-runner.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/code-runner.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/code-runner.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/code-runner.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "能访问网络/文件吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不能，沙箱隔离，仅纯计算。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "输出结果稳定可复现吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "取决于代码本身。运行环境为浏览器内置 JavaScript 引擎，引擎版本随浏览器而变；涉及随机数、当前时间、浮点精度或对象遍历顺序的逻辑，不同时刻或不同引擎可能给出不同结果。需要可复现时，应显式设定随机种子、固定时间与排序规则。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">在线代码运行器</h1>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">载入时写入默认的 HTML / CSS / JS 三段样例代码，绑定自动运行监听，并在 100 毫秒后执行一次运行；运行时取三个编辑框的当前内容，拼装成完整文档后交给隔离 iframe 执行，实现即时预览</div>
+  <div class="formula-desc">在浏览器沙箱中执行代码片段并查看输出。</div>
+  <ul class="formula-list">
+    <li><b>执行方式</b>：<code>new Function</code>、Web Worker 或 iframe sandbox，隔离程度依次增强。</li>
+    <li><b>安全</b>：运行不可信代码必须隔离，防止访问主页面 DOM、Cookie 与同源数据。</li>
+    <li><b>限制</b>：预览 iframe 不含 <code>allow-same-origin</code>，不能读取父页或本地文件；<b>sandbox 本身不阻断网络</b>，因此本工具在预览文档内注入 CSP <code>default-src 'none'</code>，默认禁止外部 fetch/图片/字体等出站请求，也<b>没有提供“允许网络”开关</b>。如代码需要外部资源，请自行在本地环境验证。</li>
+    <li><b>超时</b>：本工具无超时终止，死循环会冻结当前标签页，请勿运行不可信或无限循环代码。</li>
+    <li><b>用途</b>：片段验证与教学演示，切勿执行来源不明的脚本。</li>
+  </ul>
+</div>
+
+
+<div class="nav">
+  <a href="../../index.html">&larr; ToolBox</a>
+  <span>/ 在线代码运行器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">&#127769;</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">在线代码运行器</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="💻 在线代码运行器">💻 Code Runner</h2>
+    <p class="runner-desc" data-zh="在线编写 HTML / CSS / JavaScript 代码，实时预览运行结果，支持控制台输出捕获。">Run small code snippets in your browser sandbox — quick experiments without installing anything.</p>
+
+    <!-- Toolbar -->
+    <div class="runner-toolbar">
+      <select class="sample-select" id="sampleSelect" onchange="loadSample()" aria-label="示例代码">
+        <option value="">-- 加载示例代码 --</option>
+        <option value="animation">CSS 动画效果</option>
+        <option value="clock">实时时钟</option>
+        <option value="todo">待办清单</option>
+        <option value="canvas">Canvas 画板</option>
+        <option value="gradient">渐变背景生成器</option>
+      </select>
+      <button type="button" class="btn primary" onclick="runCode()">&#9654; 运行</button>
+      <button type="button" class="btn" onclick="undoSample()" id="undoSampleBtn" disabled>&#8617;&#65039; 撤销示例</button>
+      <button type="button" class="btn" onclick="copyAllCode()">&#128203; 复制代码</button>
+      <button type="button" class="btn danger" onclick="clearAll()">&#128465;&#65039; 清空并清除草稿</button>
+    </div>
+
+    <!-- Options -->
+    <div class="options-row">
+      <label>
+        <input type="checkbox" id="autoRun" onchange="toggleAutoRun()">
+        实时预览
+      </label>
+      <label>
+        <input type="checkbox" id="showConsole" checked onchange="toggleConsole()">
+        显示控制台
+      </label>
+    </div>
+
+    <!-- Main Layout: Editor + Preview -->
+    <div class="runner-wrapper">
+      <!-- Left: Editor -->
+      <div class="editor-panel">
+        <div class="editor-tabs">
+          <button class="editor-tab active" onclick="switchTab('html')" id="tabHtml">
+            <span class="dot dot-html"></span>HTML
+          </button>
+          <button class="editor-tab" onclick="switchTab('css')" id="tabCss">
+            <span class="dot dot-css"></span>CSS
+          </button>
+          <button class="editor-tab" onclick="switchTab('js')" id="tabJs">
+            <span class="dot dot-js"></span>JavaScript
+          </button>
+        </div>
+        <div class="editor-area active" id="areaHtml">
+          <textarea id="codeHtml" spellcheck="false" placeholder="在此编写 HTML..." aria-label="在此编写 HTML..."></textarea>
+        </div>
+        <div class="editor-area" id="areaCss">
+          <textarea id="codeCss" spellcheck="false" placeholder="在此编写 CSS..." aria-label="在此编写 CSS..."></textarea>
+        </div>
+        <div class="editor-area" id="areaJs">
+          <textarea id="codeJs" spellcheck="false" placeholder="在此编写 JavaScript..." aria-label="在此编写 JavaScript..."></textarea>
+        </div>
+      </div>
+
+      <!-- Right: Preview + Console -->
+      <div class="preview-panel">
+        <div class="preview-header">
+          <span class="status-dot"></span>
+          <span class="preview-title">预览</span>
+        </div>
+        <div class="preview-iframe-wrap">
+          <iframe id="preview" sandbox="allow-scripts allow-modals" title="代码运行结果预览" data-i18n-title="tool.title.code_preview"></iframe>
+        </div>
+        <div class="console-panel" id="consolePanel">
+          <div class="console-header" role="button" tabindex="0" aria-expanded="true" aria-controls="consoleBody" onclick="toggleConsoleBody()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleConsoleBody();}">
+            <span class="console-label">&#128187; 控制台</span>
+            <span class="console-count" id="consoleCount">0</span>
+            <button class="console-clear" onclick="event.stopPropagation();clearConsole()">清空</button>
+          </div>
+          <div class="console-body" id="consoleBody">
+            <div class="console-empty">控制台输出将显示在这里</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEO Intro -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="css-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🧹</span>
+      <span class="rt-info"><span class="rt-name">CSS 压缩/格式化/美化工具</span><span class="rt-desc">在线 CSS 压缩与美化工具，去除注释空白压缩体积或重新格式化缩进，保留语义便于维护，适合前端构建与…</span></span>
+    </a>
+    <a href="css-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">CSS 格式化</span><span class="rt-desc">CSS 样式表格式化：规范化选择器缩进、对齐属性、支持 @media/@supports/@keyf…</span></span>
+    </a>
+    <a href="cron.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Cron 表达式生成器</span><span class="rt-desc">可视化生成/解析 5 段 Unix cron，默认按 Vixie cron 校验；</span></span>
+    </a>
+    <a href="graphql-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">GraphQL 格式化</span><span class="rt-desc">GraphQL 查询语言格式化：美化/压缩，支持 Query/Mutation/Subscripti…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="intro-icon-wrap">
+        <span class="intro-icon">&#9654;&#65039;</span>
+        <span>工具介绍</span>
+      </span>
+      <span class="arrow">&#9660;</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>在线代码运行器是一款纯前端代码编辑与预览工具，支持 HTML、CSS、JavaScript 三种语言的实时编辑和运行。</p>
+      <h4><span class="h4-icon">&#128293;</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>三栏代码编辑（HTML / CSS / JS）</li>
+        <li>iframe 沙箱隔离 + CSP 默认禁网</li>
+        <li>console.log / warn / error 输出捕获</li>
+        <li>实时预览模式（300ms 防抖）</li>
+        <li>5 套内置示例代码，切换前保留可撤销草稿</li>
+        <li>编辑内容本地自动保存，刷新不丢失；可一键清除</li>
+        <li>多行 Tab / Shift+Tab 缩进与反缩进</li>
+        <li>一键复制 / 清空代码</li>
+        <li>深色模式支持</li>
+        <li>移动端自适应布局</li>
+      </ul>
+      <h4><span class="h4-icon">&#127968;</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>快速测试 HTML/CSS/JS 代码片段</li>
+        <li>前端学习与教学演示</li>
+        <li>调试 UI 组件和动画效果</li>
+        <li>代码面试在线手写验证</li>
+      </ul>
+      </div></div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：在线代码运行器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>临时跑片段验证逻辑（沙箱、无网络）。</li>
+<li>与他人讨论算法时贴一段可运行片段，让对方直接看到输出，比截图或文字描述更省沟通成本。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">运行</div><div class="dd-ex-body">`console.log(2 ** 10)` → 输出 `1024`。注意：本工具用 iframe 沙箱即时预览，没有超时终止机制；`while(true)` 等死循环会冻结当前标签页，请勿运行不可信或无限循环代码。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>能访问网络/文件吗？</dt><dd>不能，沙箱隔离，仅纯计算。</dd>
+<dt>输出结果稳定可复现吗？</dt><dd>取决于代码本身。运行环境为浏览器内置 <a class="term-link" href="/tools/it/js-formatter.html">JavaScript</a> 引擎，引擎版本随浏览器而变；涉及<a class="term-link" href="/tools/it/random.html">随机数</a>、当前时间、浮点精度或对象遍历顺序的逻辑，不同时刻或不同引擎可能给出不同结果。需要可复现时，应显式设定随机种子、固定时间与排序规则。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="执行隔离">Execution isolation</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="不可信代码须在沙箱中运行，限制网络与文件访问">untrusted code must run sandboxed without network or file access</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="OWASP guidance">OWASP guidance</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="资源限制">Resource limits</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="无 CPU 时间或内存限制；无限循环可能使页面失去响应">no CPU time or memory limits; infinite loops may make the page unresponsive</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="OWASP guidance">OWASP guidance</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="同源策略">Same-origin policy</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="在浏览器内执行时受同源策略与 CSP 约束">in-browser execution is bounded by SOP and CSP</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="W3C CSP Level 3">W3C CSP Level 3</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+/* ===== State ===== */
+var autoRunEnabled = false;
+var autoRunTimer = null;
+var consoleCount = 0;
+var activePreviewFrame = null;
+var currentTab = 'html';
+var __crUndoDraft = null;
+var __crSaveTimer = null;
+var __crDraftKey = 'codeRunnerDraftV1';
+
+/* ===== Sample Code ===== */
+var samples = {
+  animation: {
+    html: '<div class="box">\n  <div class="inner"></div>\n</div>\n<p class="text">CSS Bounce Animation</p>',
+    css: 'body {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  height: 100vh;\n  margin: 0;\n  background: linear-gradient(135deg, #4338CA, #764ba2);\n  font-family: sans-serif;\n}\n.box {\n  width: 80px;\n  height: 80px;\n  border-radius: 16px;\n  background: rgba(255,255,255,0.2);\n  backdrop-filter: blur(10px);\n  display: flex;\n  align-items: center;\n  justify-content: center;\n}\n.inner {\n  width: 40px;\n  height: 40px;\n  border-radius: 50%;\n  background: #fff;\n  animation: bounce 1.4s ease-in-out infinite;\n}\n@keyframes bounce {\n  0%, 100% { transform: translateY(0) scale(1); }\n  50% { transform: translateY(-30px) scale(1.1); }\n}\n.text {\n  color: #fff;\n  margin-top: 24px;\n  font-size: 18px;\n  font-weight: 600;\n  letter-spacing: 2px;\n}',
+    js: '// Animation runs via pure CSS\nconsole.log("Animation loaded!");'
+  },
+  clock: {
+    html: '<div class="clock">\n  <div class="time" id="time">00:00:00</div>\n  <div class="date" id="date"></div>\n</div>',
+    css: 'body {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  height: 100vh;\n  margin: 0;\n  background: #1a1a2e;\n  font-family: "Courier New", monospace;\n}\n.clock {\n  text-align: center;\n}\n.time {\n  font-size: 56px;\n  font-weight: 700;\n  color: #00fff5;\n  text-shadow: 0 0 20px rgba(0,255,245,0.4);\n  letter-spacing: 6px;\n}\n.date {\n  font-size: 16px;\n  color: #a0a0c0;\n  margin-top: 12px;\n}',
+    js: 'function update() {\n  var now = new Date();\n  var h = String(now.getHours()).padStart(2, "0");\n  var m = String(now.getMinutes()).padStart(2, "0");\n  var s = String(now.getSeconds()).padStart(2, "0");\n  document.getElementById("time").textContent = h + ":" + m + ":" + s;\n  var days = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];\n  var months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];\n  document.getElementById("date").textContent =\n    days[now.getDay()] + ", " + months[now.getMonth()] + " " + now.getDate() + ", " + now.getFullYear();\n  console.log("Tick: " + h + ":" + m + ":" + s);\n}\nupdate();\nsetInterval(update, 1000);'
+  },
+  todo: {
+    html: '<div class="app">\n  <h2>My Todo List</h2>\n  <div class="input-wrap">\n    <input type="text" id="input" placeholder="Add a task..." aria-label="Add a task...">\n    <button onclick="addTodo()">Add</button>\n  </div>\n  <ul id="list"></ul>\n  <p class="info" id="info"></p>\n</div>',
+    css: 'body {\n  max-width: 420px;\n  margin: 40px auto;\n  padding: 0 20px;\n  font-family: -apple-system, sans-serif;\n  background: #fafafa;\n}\nh2 { color: #333; margin-bottom: 20px; }\n.input-wrap {\n  display: flex;\n  gap: 8px;\n  margin-bottom: 16px;\n}\n.input-wrap input {\n  flex: 1;\n  padding: 10px 14px;\n  border: 2px solid #e0e0e0;\n  border-radius: 10px;\n  font-size: 14px;\n  outline: none;\n  transition: border 0.2s;\n}\n.input-wrap input:focus { border-color: #ff6b35; }\n.input-wrap button {\n  padding: 10px 20px;\n  background: #ff6b35;\n  color: #fff;\n  border: none;\n  border-radius: 10px;\n  font-size: 14px;\n  cursor: pointer;\n}\nul { list-style: none; padding: 0; }\nli {\n  padding: 12px 14px;\n  background: #fff;\n  border-radius: 10px;\n  margin-bottom: 8px;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  border: 1px solid #eee;\n  cursor: pointer;\n  transition: all 0.2s;\n}\nli:hover { border-color: #ff6b35; }\nli.done span { text-decoration: line-through; opacity: 0.5; }\nli .check {\n  width: 20px; height: 20px;\n  border-radius: 50%;\n  border: 2px solid #ccc;\n  flex-shrink: 0;\n  transition: all 0.2s;\n}\nli.done .check {\n  background: #065F46;\n  border-color: #065F46;\n}\nli .del {\n  margin-left: auto;\n  color: #dc2626;\n  cursor: pointer;\n  font-weight: 600;\n  opacity: 1;\n}\n.info { color: #888; font-size: 13px; margin-top: 8px; }',
+    js: 'var todos = [];\nvar input = document.getElementById("input");\nvar list = document.getElementById("list");\nvar info = document.getElementById("info");\n\ninput.addEventListener("keydown", function(e) {\n  if (e.key === "Enter") addTodo();\n});\n\nfunction addTodo() {\n  var text = input.value.trim();\n  if (!text) return;\n  todos.push({ text: text, done: false });\n  input.value = "";\n  render();\n  console.log("Added: " + text);\n}\n\nfunction toggleTodo(i) {\n  todos[i].done = !todos[i].done;\n  render();\n}\n\nfunction deleteTodo(i) {\n  console.log("Deleted: " + todos[i].text);\n  todos.splice(i, 1);\n  render();\n}\n\nfunction render() {\n  list.innerHTML = "";\n  todos.forEach(function(todo, i) {\n    var li = document.createElement("li");\n    if (todo.done) li.className = "done";\n    li.innerHTML = \'<div class="check"></div><span>\' + todo.text + \'</span><span class="del">x</span>\';\n    li.querySelector(".check").addEventListener("click", function() { toggleTodo(i); });\n    li.querySelector(".del").addEventListener("click", function(e) { e.stopPropagation(); deleteTodo(i); });\n    list.appendChild(li);\n  });\n  var done = todos.filter(function(t) { return t.done; }).length;\n  info.textContent = todos.length ? (done + "/" + todos.length + " completed") : "";\n}\n\nconsole.log("Todo app initialized!");'
+  },
+  canvas: {
+    html: '<canvas id="c" width="400" height="400"></canvas>\n<p class="hint">Click and drag to draw</p>',
+    css: 'body {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  height: 100vh;\n  margin: 0;\n  background: #f0f0f0;\n  font-family: sans-serif;\n}\ncanvas {\n  border: 2px solid #ccc;\n  border-radius: 12px;\n  cursor: crosshair;\n  background: #fff;\n  box-shadow: 0 4px 12px rgba(0,0,0,0.08);\n}\n.hint {\n  margin-top: 12px;\n  color: #888;\n  font-size: 14px;\n}',
+    js: 'var canvas = document.getElementById("c");\nvar ctx = canvas.getContext("2d");\nvar drawing = false;\nvar color = "#FF6B35";\nvar size = 4;\n\nfunction getPos(e) {\n  var rect = canvas.getBoundingClientRect();\n  var x = (e.clientX || e.touches[0].clientX) - rect.left;\n  var y = (e.clientY || e.touches[0].clientY) - rect.top;\n  return { x: x * (canvas.width / rect.width), y: y * (canvas.height / rect.height) };\n}\n\nfunction startDraw(e) {\n  e.preventDefault();\n  drawing = true;\n  var pos = getPos(e);\n  ctx.beginPath();\n  ctx.moveTo(pos.x, pos.y);\n}\nfunction draw(e) {\n  if (!drawing) return;\n  e.preventDefault();\n  var pos = getPos(e);\n  ctx.lineWidth = size;\n  ctx.lineCap = "round";\n  ctx.strokeStyle = color;\n  ctx.lineTo(pos.x, pos.y);\n  ctx.stroke();\n}\nfunction stopDraw() {\n  drawing = false;\n}\n\ncanvas.addEventListener("mousedown", startDraw);\ncanvas.addEventListener("mousemove", draw);\ncanvas.addEventListener("mouseup", stopDraw);\ncanvas.addEventListener("mouseleave", stopDraw);\ncanvas.addEventListener("touchstart", startDraw);\ncanvas.addEventListener("touchmove", draw);\ncanvas.addEventListener("touchend", stopDraw);\n\nconsole.log("Canvas ready! Draw something.");'
+  },
+  gradient: {
+    html: '<div class="preview" id="previewBox"></div>\n<div class="controls">\n  <label>Color 1: <input type="color" id="c1" value="#ff6b35" oninput="update()"></label>\n  <label>Color 2: <input type="color" id="c2" value="#7c3aed" oninput="update()"></label>\n  <label>Angle: <input type="range" id="angle" min="0" max="360" value="135" oninput="update()"><span id="angleVal">135</span>&deg;</label>\n  <button onclick="copyCSS()">Copy CSS</button>\n</div>',
+    css: 'body {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  justify-content: center;\n  height: 100vh;\n  margin: 0;\n  background: #f5f5f5;\n  font-family: sans-serif;\n}\n.preview {\n  width: 300px;\n  height: 300px;\n  border-radius: 24px;\n  box-shadow: 0 12px 40px rgba(0,0,0,0.15);\n  margin-bottom: 24px;\n  transition: background 0.3s;\n}\n.controls {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  font-size: 14px;\n  color: #333;\n}\n.controls label {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.controls input[type="color"] {\n  width: 36px;\n  height: 36px;\n  border: none;\n  border-radius: 8px;\n  cursor: pointer;\n  padding: 0;\n}\n.controls input[type="range"] {\n  flex: 1;\n}\n.controls button {\n  padding: 10px 24px;\n  background: #333;\n  color: #fff;\n  border: none;\n  border-radius: 10px;\n  cursor: pointer;\n  font-size: 14px;\n}\n.controls button:hover { background: #555; }',
+    js: 'function update() {\n  var c1 = document.getElementById("c1").value;\n  var c2 = document.getElementById("c2").value;\n  var angle = document.getElementById("angle").value;\n  document.getElementById("angleVal").textContent = angle;\n  var css = "linear-gradient(" + angle + "deg, " + c1 + ", " + c2 + ")";\n  document.getElementById("previewBox").style.background = css;\n  console.log("Gradient: " + css);\n}\nfunction copyCSS() {\n  var c1 = document.getElementById("c1").value;\n  var c2 = document.getElementById("c2").value;\n  var angle = document.getElementById("angle").value;\n  var css = "background: linear-gradient(" + angle + "deg, " + c1 + ", " + c2 + ");";\n  navigator.clipboard.writeText(css).then(function() {\n    console.log("Copied: " + css);\n  });\n}\nupdate();'
+  }
+};
+
+/* ===== Tab Switching ===== */
+function switchTab(tab) {
+  if (!tab) return;
+  currentTab = tab;
+  var tabs = ['html', 'css', 'js'];
+  tabs.forEach(function(t) {
+    var tabEl = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    var areaEl = document.getElementById('area' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (t === tab) {
+      tabEl.classList.add('active');
+      areaEl.classList.add('active');
+    } else {
+      tabEl.classList.remove('active');
+      areaEl.classList.remove('active');
+    }
+  });
+  /* Focus the active textarea */
+  var textareaId = 'code' + tab.charAt(0).toUpperCase() + tab.slice(1);
+  var ta = document.getElementById(textareaId);
+  if (ta) ta.focus();
+}
+
+/* ===== Run Code ===== */
+function runCode() {
+  // 手动运行或载入示例后，取消排队中的自动运行，避免重复执行。
+  __crCancelAutoTimer();
+  var html = document.getElementById('codeHtml').value;
+  var css = document.getElementById('codeCss').value;
+  var js = document.getElementById('codeJs').value;
+  executeInIframe(html, css, js);
+}
+
+function executeInIframe(html, css, js) {
+  // 每次运行都换成全新的 iframe（= 全新 window）：
+  // ① doc.open() 只换 document 不换 window，旧示例的 setInterval / rAF 会继续跑
+  //    （切走「实时时钟」后每秒抛一次 getElementById(...) is null，控制台被刷屏）；
+  // ② 全新 window 的 console 是原生状态，从根上杜绝重复 patch 造成递归。
+  var oldFrame = document.getElementById('preview');
+  if (!oldFrame) return;
+  var iframe = oldFrame.cloneNode(false);
+  // 沙箱不含 allow-same-origin：iframe 为不透明源，父页无法通过 contentDocument 写文档，
+  // 改用 srcdoc 注入本页拼好的源码；iframe 内的 postMessage 用 "*" 目标仍可送达父页。
+
+  /* Console intercept script */
+  // ⚠ 幂等守卫：doc.open() 只换 document 不换 window，第二次运行时 console.log 已是补丁版，
+  // 若再取 origLog = console.log 就会形成「补丁调自己」的无限递归
+  // （表现：控制台瞬间刷出上万行 + RangeError: Maximum call stack size exceeded）
+  var consoleScript = '<script>' +
+    'if(!window.__tbConsoleHooked){' +
+    'window.__tbConsoleHooked=1;' +
+    'var origLog = console.log;' +
+    'var origWarn = console.warn;' +
+    'var origErr = console.error;' +
+    'var origInfo = console.info;' +
+    'function sendMsg(method, args) {' +
+    '  var data = Array.prototype.slice.call(args).map(function(a) {' +
+    '    if (a === null) return "null";' +
+    '    if (a === undefined) return "undefined";' +
+    '    if (typeof a === "object") try { return JSON.stringify(a, null, 2); } catch(e) { return String(a); }' +
+    '    return String(a);' +
+    '  });' +
+    '  window.parent.postMessage({type:"console", method:method, data:data}, "*");' +
+    '}' +
+    'console.log = function(){ sendMsg("log", arguments); origLog.apply(console, arguments); };' +
+    'console.warn = function(){ sendMsg("warn", arguments); origWarn.apply(console, arguments); };' +
+    'console.error = function(){ sendMsg("error", arguments); origErr.apply(console, arguments); };' +
+    'console.info = function(){ sendMsg("log", arguments); origInfo.apply(console, arguments); };' +
+    'window.onerror = function(msg, src, line, col, err) {' +
+    '  window.parent.postMessage({type:"console", method:"error", data:[msg + " (line:" + line + ")"]}, "*");' +
+    '  return true;' +
+    '};' +
+    'window.addEventListener("unhandledrejection", function(ev) {' +
+    '  var r = ev && ev.reason;' +
+    '  var msg = r instanceof Error ? (r.name + ": " + r.message) : (r === null ? "null" : (r === undefined ? "undefined" : String(r)));' +
+    '  window.parent.postMessage({type:"console", method:"error", data:["Uncaught (in promise) " + msg]}, "*");' +
+    '  if(ev && ev.preventDefault) ev.preventDefault();' +
+    '});' +
+    '}' +
+    '<\/script>';
+
+  // 用户源码里若出现 <\/script> / <\/style>，HTML 解析器会提前关闭对应元素（即使它在 JS 字符串或注释里），
+  // 造成代码被截断。注入前把结束标签改写为 <\/script、<\/style：JS 字符串/注释中 \/ 等价于 /，
+  // CSS 中 \/ 也是转义的斜杠，运行时值不变，但 HTML 解析器不再识别为结束标签。
+  var safeCss = String(css).replace(/<\/style/gi, '<\\/style');
+  var safeJs = String(js).replace(/<\/script/gi, '<\\/script');
+  var doc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; connect-src \'none\';"><style>' + safeCss + '</style></head><body>' + consoleScript + html + '<script>' + safeJs + '<\/script></body></html>';
+  window.__lastPreviewDoc = doc;
+  if (!oldFrame.parentNode || typeof oldFrame.parentNode.replaceChild !== 'function') {
+    // 测试桩/受限环境：没有 replaceChild 时直接更新现有 iframe，仍保持新文档与 CSP。
+    oldFrame.srcdoc = doc;
+    activePreviewFrame = oldFrame;
+    return;
+  }
+  oldFrame.parentNode.replaceChild(iframe, oldFrame);
+  activePreviewFrame = iframe;
+  iframe.srcdoc = doc;
+}
+
+/* ===== Console ===== */
+window.addEventListener('message', function(e) {
+  // 只接受当前预览 iframe 的消息；窗口重建后旧窗口的延迟消息一律丢弃。
+  if (!activePreviewFrame || e.source !== activePreviewFrame.contentWindow) return;
+  if (!e.data || e.data.type !== 'console') return;
+  var method = e.data.method === 'warn' || e.data.method === 'error' ? e.data.method : 'log';
+  if (!Array.isArray(e.data.data)) return;
+  addConsoleLog(method, e.data.data.slice(0, 50));
+});
+
+function addConsoleLog(method, data) {
+  if (method !== 'log' && method !== 'warn' && method !== 'error') method = 'log';
+  if (!Array.isArray(data)) data = [];
+  data = data.slice(0, 50).map(function(d){ var s = String(d == null ? '' : d); return s.length > 2000 ? s.slice(0, 2000) + '…' : s; });
+  var body = document.getElementById('consoleBody');
+  /* Remove empty message */
+  var emptyEl = body.querySelector('.console-empty');
+  if (emptyEl) emptyEl.remove();
+
+  var line = document.createElement('div');
+  line.className = 'console-line ' + method;
+
+  var prefix = '';
+  if (method === 'log') prefix = '<span class="console-prefix" style="color:#1D4ED8">LOG</span>';
+  else if (method === 'warn') prefix = '<span class="console-prefix" style="color:#92400E">WARN</span>';
+  else if (method === 'error') prefix = '<span class="console-prefix" style="color:#B91C1C">ERR</span>';
+
+  var text = data.map(function(d) {
+    return '<span>' + escapeConsoleHtml(d) + '</span>';
+  }).join(' ');
+
+  line.innerHTML = prefix + text;
+  body.appendChild(line);
+  body.scrollTop = body.scrollHeight;
+
+  consoleCount++;
+  document.getElementById('consoleCount').textContent = consoleCount;
+}
+
+function escapeConsoleHtml(str) {
+  var div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function clearConsole() {
+  var body = document.getElementById('consoleBody');
+  body.innerHTML = '<div class="console-empty">控制台输出将显示在这里</div>';
+  consoleCount = 0;
+  document.getElementById('consoleCount').textContent = '0';
+}
+
+function toggleConsoleBody() {
+  var body = document.getElementById('consoleBody');
+  var head = document.querySelector('.console-header');
+  var open = body.style.display === 'none';
+  body.style.display = open ? 'block' : 'none';
+  if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function toggleConsole() {
+  var panel = document.getElementById('consolePanel');
+  var checked = document.getElementById('showConsole').checked;
+  panel.style.display = checked ? 'flex' : 'none';
+}
+
+/* ===== Auto Run ===== */
+function __crCancelAutoTimer() {
+  if (autoRunTimer) { clearTimeout(autoRunTimer); autoRunTimer = null; }
+}
+function toggleAutoRun() {
+  autoRunEnabled = document.getElementById('autoRun').checked;
+  // 关闭实时预览时取消已排队的待执行回调，避免旧代码在开关关闭后仍被运行。
+  if (!autoRunEnabled) __crCancelAutoTimer();
+  if (autoRunEnabled) {
+    runCode();
+  }
+}
+
+function setupAutoRunListeners() {
+  var textareas = ['codeHtml', 'codeCss', 'codeJs'];
+  textareas.forEach(function(id) {
+    var el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', function() {
+        if (autoRunEnabled) {
+          clearTimeout(autoRunTimer);
+          autoRunTimer = setTimeout(function() {
+            // 回调执行前再次检查开关：排队期间若关闭实时预览，不再运行。
+            if (autoRunEnabled) runCode();
+          }, 300);
+        }
+      });
+      /* Tab / Shift+Tab：单光标插入或回退两个空格；多行选区按行缩进/反缩进并保留选区 */
+      el.addEventListener('keydown', function(e) {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          applyTabIndent(this, e.shiftKey);
+        }
+      });
+      /* 草稿本地持久化（300ms 防抖） */
+      el.addEventListener('input', function() {
+        clearTimeout(__crSaveTimer);
+        __crSaveTimer = setTimeout(saveDraft, 300);
+      });
+    }
+  });
+}
+
+function replaceRange(el, text, start, end) {
+  if (typeof el.setRangeText === 'function') {
+    el.setRangeText(text, start, end, 'end');
+  } else {
+    el.value = el.value.slice(0, start) + text + el.value.slice(end);
+  }
+}
+
+function applyTabIndent(el, outdent) {
+  var val = el.value;
+  var start = el.selectionStart, end = el.selectionEnd;
+  var lineStart = val.lastIndexOf('\n', start - 1) + 1;
+  if (start === end) {
+    if (!outdent) {
+      replaceRange(el, '  ', start, end);
+      if (typeof el.setSelectionRange === 'function') el.setSelectionRange(start + 2, start + 2);
+    } else {
+      var remove = 0;
+      while (remove < 2 && val.charAt(lineStart + remove) === ' ') remove++;
+      if (remove) {
+        replaceRange(el, '', lineStart, lineStart + remove);
+        var pos = Math.max(lineStart, start - remove);
+        if (typeof el.setSelectionRange === 'function') el.setSelectionRange(pos, pos);
+      }
+    }
+    if (typeof el.dispatchEvent === 'function') el.dispatchEvent(new Event('input'));
+    return;
+  }
+  var blockEnd = end;
+  if (blockEnd > lineStart && val.charAt(blockEnd - 1) === '\n') blockEnd--;
+  var block = val.slice(lineStart, blockEnd);
+  var lines = block.split('\n');
+  var replacement, removedFirst = 0, removedTotal = 0, added = 0;
+  if (!outdent) {
+    replacement = lines.map(function(line) { return '  ' + line; }).join('\n');
+    added = 2 * lines.length;
+  } else {
+    replacement = lines.map(function(line, i) {
+      var m = line.match(/^([ \t]{1,2})/);
+      var n = m ? m[1].length : 0;
+      if (i === 0) removedFirst = n;
+      removedTotal += n;
+      return line.slice(n);
+    }).join('\n');
+  }
+  replaceRange(el, replacement, lineStart, blockEnd);
+  var newStart = Math.max(lineStart, start + (outdent ? -removedFirst : 2));
+  var newEnd = Math.max(newStart, end + (outdent ? -removedTotal : added));
+  if (typeof el.setSelectionRange === 'function') el.setSelectionRange(newStart, newEnd);
+  if (typeof el.dispatchEvent === 'function') el.dispatchEvent(new Event('input'));
+}
+
+function getDraft() {
+  return {
+    html: document.getElementById('codeHtml').value,
+    css: document.getElementById('codeCss').value,
+    js: document.getElementById('codeJs').value
+  };
+}
+
+function saveDraft() {
+  try { localStorage.setItem(__crDraftKey, JSON.stringify(getDraft())); } catch (e) {}
+}
+
+function restoreDraft() {
+  try {
+    var raw = localStorage.getItem(__crDraftKey);
+    if (!raw) return false;
+    var d = JSON.parse(raw);
+    if (!d || typeof d.html !== 'string') return false;
+    document.getElementById('codeHtml').value = d.html;
+    document.getElementById('codeCss').value = d.css || '';
+    document.getElementById('codeJs').value = d.js || '';
+    return true;
+  } catch (e) { return false; }
+}
+
+function setUndoState() {
+  var btn = document.getElementById('undoSampleBtn');
+  if (btn) btn.disabled = !__crUndoDraft;
+}
+
+function undoSample() {
+  if (!__crUndoDraft) return;
+  document.getElementById('codeHtml').value = __crUndoDraft.html;
+  document.getElementById('codeCss').value = __crUndoDraft.css;
+  document.getElementById('codeJs').value = __crUndoDraft.js;
+  document.getElementById('sampleSelect').value = '';
+  __crUndoDraft = null;
+  setUndoState();
+  saveDraft();
+  runCode();
+}
+
+/* ===== Load Sample ===== */
+function loadSample() {
+  var sel = document.getElementById('sampleSelect');
+  var key = sel.value;
+  if (!key || !samples[key]) return;
+
+  var prev = getDraft();
+  if (prev.html || prev.css || prev.js) {
+    __crUndoDraft = prev;
+    setUndoState();
+  }
+  var sample = samples[key];
+  document.getElementById('codeHtml').value = sample.html;
+  document.getElementById('codeCss').value = sample.css;
+  document.getElementById('codeJs').value = sample.js;
+  saveDraft();
+  runCode();
+  ToolBox.showToast(i18nText('toast.msg524'));
+}
+
+/* ===== Copy All Code ===== */
+function copyAllCode() {
+  var html = document.getElementById('codeHtml').value;
+  var css = document.getElementById('codeCss').value;
+  var js = document.getElementById('codeJs').value;
+  var output = '<!-- HTML -->\n' + html + '\n\n/* CSS */\n' + css + '\n\n// JavaScript\n' + js;
+  ToolBox.copyText(output, i18nText('msg134'));
+}
+
+/* ===== Clear ===== */
+function clearAll() {
+  document.getElementById('codeHtml').value = '';
+  document.getElementById('codeCss').value = '';
+  document.getElementById('codeJs').value = '';
+  document.getElementById('sampleSelect').value = '';
+  __crUndoDraft = null;
+  setUndoState();
+  try { localStorage.removeItem(__crDraftKey); } catch (e) {}
+  __crCancelAutoTimer();
+  clearConsole();
+  /* Clear iframe */
+  var iframe = document.getElementById('preview');
+  iframe.srcdoc = '<!DOCTYPE html><html><head></head><body></body></html>';
+  ToolBox.showToast(i18nText('toast.msg274'));
+}
+
+/* ===== Init ===== */
+(function init() {
+  /* 优先恢复本地草稿；没有草稿才载入默认示例 */
+  var restored = restoreDraft();
+  if (!restored) {
+    document.getElementById('codeHtml').value = '<div class="greeting">\n  <h2>Hello, World!</h2>\n  <p>Edit this code and click Run.</p>\n</div>';
+    document.getElementById('codeCss').value = 'body {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  height: 100vh;\n  margin: 0;\n  background: linear-gradient(135deg, #4338CA, #764ba2);\n  font-family: sans-serif;\n}\n.greeting {\n  text-align: center;\n  color: #fff;\n}\n.greeting h1 {\n  font-size: 36px;\n  margin-bottom: 12px;\n}\n.greeting p {\n  font-size: 16px;\n  opacity: 0.85;\n}';
+    document.getElementById('codeJs').value = 'console.log("Hello from Code Runner!");\nconsole.log("Edit the code and click Run to see changes.");';
+  }
+
+  /* Setup auto-run listeners */
+  setupAutoRunListeners();
+
+  /* Run default code on load */
+  setTimeout(function() {
+    runCode();
+  }, 100);
+})();
+
+var __code_runner_last=0,__code_runner_skip=false;
+function __code_runnerSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __code_runnerResText(){
+    var r=document.getElementById('list');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __code_runnerScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __code_runnerTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __code_runnerRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__code_runnerTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#code_runnerTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#code_runnerDiff');
+        TBKit.history.mount('#code_runnerHist',function(rec){
+            __code_runner_skip=true;
+            try{
+                // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
+                // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
+                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
+                for(var __ci=0;__ci<__cbs.length;__ci++){
+                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                }
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                loadSample();
+            }catch(e2){}
+            __code_runner_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__code_runnerTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#code_runnerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __code_runnerExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__code_runner_skip) return;
+    var snap=__code_runnerSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__code_runnerResText();
+    if(!res) return;
+    var en=(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__code_runner_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __code_runner_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__code_runnerScore(res);
+    TBKit.history.record(rec);
+    __code_runnerRender(keys,rk,en);
+}
+function __code_runnerExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#code_runnerTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__code_runnerSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+            __code_runnerRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#code_runnerTable','code-runner.csv'); } catch(e){}
+}
+function __code_runnerPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#code_runnerPresets',[{label:'默认参数',labelEn:'Default',values:{'c1':'#ff6b35', 'c2':'#7c3aed', 'angle':'135'}},
+  {"label":"动画","labelEn":"Animation","values":{"sampleSelect":"animation","c1":"#ff6b35","c2":"#7c3aed","angle":"135"}},
+  {"label":"时钟","labelEn":"Clock","values":{"sampleSelect":"clock","c1":"#22c55e","c2":"#0ea5e9","angle":"45"}},
+  {"label":"渐变","labelEn":"Gradient","values":{"sampleSelect":"gradient","c1":"#92400E","c2":"#B91C1C","angle":"90"}}],function(){ loadSample(); });
+}
+var __code_runner_f0=(typeof loadSample==='function')?loadSample:null;
+if(__code_runner_f0){
+    loadSample=function(){ var __r=__code_runner_f0.apply(null,arguments); try{ __code_runnerExtras(); }catch(e){} return __r; };
+}
+function __code_runnerBoot(){ try{ __code_runnerPresets(); }catch(e){} try{ if(typeof update==='function') update(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __code_runnerBoot();
+else document.addEventListener('DOMContentLoaded', __code_runnerBoot);
+</script></body>
+</html>

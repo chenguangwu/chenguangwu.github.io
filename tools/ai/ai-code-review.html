@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=ai,icon=💻,bg=#06b6d4">
+<meta name="description" content="按内置逐行正则规则检查 JS/TS 代码中的动态求值、调试残留、不安全比较、var、console/alert、TODO 等模式；不做作用域、控制流或空值分析">
+<meta name="keywords" content="AI 代码审查,AI 代码审查在线,在线AI 代码审查,AI人工智能,AI,代码审查,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/ai/ai-code-review.html">
+<meta property="og:title" content="AI 代码审查 - TS 代码中的动态求值">
+<meta property="og:description" content="按内置逐行正则规则检查 JS/TS 代码中的动态求值、调试残留、不安全比较、var、console/alert、TODO 等模式；不做作用域、控制流或空值分析">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/ai/ai-code-review.html">
+<meta name="twitter:card" content="summary">
+
+<title>AI 代码审查 - TS 代码中的动态求值</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.code-area { width: 100%; min-height: 250px; padding: 10px; border: 1px solid var(--border-color); border-radius: 6px; font-family: 'SF Mono', Monaco, monospace; font-size: 13px; resize: vertical; background: var(--bg-body); color: var(--text-primary); }
+.issue-item { padding: 10px 12px; margin: 8px 0; border-radius: 6px; border-left: 3px solid; background: var(--bg-hover); }
+.issue-item.error { border-left-color: var(--danger); }
+.issue-item.warn { border-left-color: var(--warning); }
+.issue-item.info { border-left-color: var(--info); }
+.issue-item h5 { margin: 0 0 4px; font-size: 13px; }
+.issue-item .line { font-size: 11px; color: var(--text-muted); }
+.issue-item .desc { font-size: 13px; line-height: 1.5; margin: 4px 0; }
+.issue-item .fix { font-size: 12px; color: var(--text-muted); font-style: italic; }
+.score-display { display: flex; align-items: center; gap: 20px; margin: 16px 0; padding: 16px; background: var(--bg-hover); border-radius: 8px; }
+.score-circle { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; color: white; }
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="AI 代码审查 - TS 代码中的动态求值">
+    <meta name="twitter:description" content="按内置逐行正则规则检查 JS/TS 代码中的动态求值、调试残留、不安全比较、var、console/alert、TODO 等模式；不做作用域、控制流或空值分析">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"AI 代码审查","url":"https://chenguangwu.github.io/tools/ai/ai-code-review.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"按内置逐行正则规则检查 JS/TS 代码中的动态求值、调试残留、不安全比较、var、console/alert、TODO 等模式；不做作用域、控制流或空值分析","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"AI 人工智能","item":"https://chenguangwu.github.io/tools/ai/index.html"},{"@type":"ListItem","position":3,"name":"AI 代码审查","item":"https://chenguangwu.github.io/tools/ai/ai-code-review.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Ai Code Review">
+<meta name="desc-en" content="Check JavaScript/TypeScript locally with built-in line-by-line regex rules for patterns such as dynamic eval, debugger, unsafe equality, var, console/alert…">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/ai/ai-code-review.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/ai/ai-code-review.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/ai/ai-code-review.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/ai/ai-code-review.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">AI 代码审查</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ AI 代码审查</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🤖 人工智能</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">AI 代码审查</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/ai-code-review-guide.html">📖 查看「AI 代码审查使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="💻 AI 代码审查">💻 AI Code Review</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按内置逐行正则规则检查 JS/TS 代码中的常见模式">Check JavaScript/TypeScript locally with built-in line-by-line regex rules for common patterns; it does not perform scope, control-flow, type or null analysis.</p>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">逐条规则用正则对每行代码求匹配，命中行号记入该规则；评分（满分 100）= max(0, 100 − 错误规则数 × 15 − 警告规则数 × 5 − 提示规则数)。分级：eval()、debugger 判错误；innerHTML 赋值、document.write、with、循环内创建函数判警告；console 调用、alert、for...in、new Array(n)、var、==、大数魔数、超长行（&gt; 150 字符）、TODO/FIXME、空代码块判提示</div>
+  <p class="formula-desc">本工具在浏览器本地用内置逐行正则规则匹配动态求值(eval)、debugger、innerHTML、document.write、with、console/alert、for...in、new Array(n)、循环内函数、var、==、魔数、超长行、TODO/FIXME、空代码块等模式；不做作用域、控制流、类型或空值分析，模板字符串插值内容不参与匹配；纯前端运行，代码不上传服务器。</p>
+</div>
+
+    <div class="input-row">
+      <label for="lang">选择语言</label>
+      <select id="lang" style="width:100%;padding:6px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text-primary);">
+        <option value="javascript">JavaScript</option>
+        <option value="typescript">TypeScript</option>
+      </select>
+    </div>
+
+    <div class="input-row">
+      <label for="code">粘贴代码</label>
+      <textarea id="code" class="code-area" placeholder="粘贴需要审查的代码..."></textarea>
+    </div>
+
+    <div id="crPresets"></div>
+    <div class="toolbar">
+      <button type="button" class="btn" onclick="__crExport()">导出 CSV</button>
+      <button type="button" class="btn primary" onclick="review()">开始审查</button>
+      <button type="button" class="btn" onclick="clearCode()">清空</button>
+      <button type="button" class="btn" onclick="loadSample()">示例代码</button>
+    </div>
+
+    <div id="scoreBox"></div>
+    <div class="result-box" id="result"></div>
+<div id="crTable"></div>
+    <div id="crDiff"></div>
+    <div id="crHist"></div>
+
+  </div>
+
+<div class="aicr-tabs" style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+<button type="button" class="tab-btn" data-pane="chart">📊 图表</button>
+<button type="button" class="tab-btn" data-pane="table">📋 数据表</button>
+</div>
+<div id="aicrChart" style="margin-top:8px;"></div>
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：AI 代码审查</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>在浏览器本地用内置逐行正则规则检查 JS/TS 代码，覆盖动态求值、调试语句、不安全比较、var、console/alert、魔数、超长行、TODO/FIXME、空块等模式；不做作用域、控制流或空值分析。</li>
+<li>纯前端运行，代码不上传，适合隐私敏感与离线场景的轻量自查。</li>
+<li>审查结果应作为人工复核的辅助，不能替代团队 Code Review 与安全测试。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">规则命中示例</div><div class="dd-ex-body">输入 var x = 1; if (a == b) { eval(code); }：工具会分别提示「使用 var」「使用 == 而非 ===」「使用 eval()」，并列出行号与规则说明；是否修改由开发者确认。本工具不判断变量是否未初始化、分支是否冗余或空值是否可能为空。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>它能发现所有 bug 吗？</dt><dd>不能。静态分析只能捕获模式化、确定性问题，无法理解业务语义与运行时行为；深度缺陷仍需单测、集成测试与人工评审。</dd>
+<dt>为什么强调纯前端不上传？</dt><dd>代码常含商业逻辑与密钥风险，本地处理避免源码外泄；但仅本地也意味着无法调用云端大模型做更深入的语义理解。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="规则覆盖的模式">Patterns covered by the rules</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="动态求值(eval)、debugger、innerHTML、document.write、with、console/alert、for...in、new Array(n)、循环内函数、var、==、魔数、超长行、TODO/FIXME、空代码块">dynamic eval, debugger, innerHTML, document.write, with, console/alert, for...in, new Array(n), functions in loops, var, ==, magic numbers, overlong lines, TODO/FIXME, empty blocks</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="本页内置规则表">Built-in rule table on this page</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="分析局限">Analysis limits</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="逐行正则不做作用域、控制流、类型推导或空值分析；模板字符串 ${...} 插值内容不参与匹配">Line-by-line regex does no scope, control-flow, type-inference or null analysis; ${...} interpolation inside template strings is not matched</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="本页实现">This page's implementation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="人工复核">Human review</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="规则命中仅作修改线索，须人工确认并经测试覆盖后再合入">Rule hits are only leads; confirm manually and cover with tests before merging</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="通用工程实践">Common engineering practice</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+const RULES = [
+  // 严重问题
+  { id: 'eval', severity: 'error', pattern: /\beval\s*\(/, title: '使用 eval()', desc: 'eval() 是危险函数，可能执行任意代码，是 XSS 攻击的主要途径。', fix: '若数据为 JSON 文本，使用 JSON.parse()；不要用 Function 构造器等其他动态执行方式替代；确需动态求值时应在隔离沙箱中严格校验输入。' },
+  { id: 'innerHTML', severity: 'warn', pattern: /\.innerHTML\s*=/, title: '使用 innerHTML', desc: '直接设置 innerHTML 可能导致 XSS 攻击。', fix: '使用 textContent 或 DOM API 替代。' },
+  { id: 'docWrite', severity: 'warn', pattern: /document\.write/, title: '使用 document.write', desc: 'document.write 会阻塞页面加载，且难以维护。', fix: '使用 DOM API 动态创建元素。' },
+  { id: 'with', severity: 'warn', pattern: /\bwith\s*\(/, title: '使用 with 语句', desc: 'with 语句会显著降低性能，且在严格模式下被禁用。', fix: '将变量显式赋值给局部变量。' },
+  // 安全问题
+  { id: 'console', severity: 'info', pattern: /console\.(log|debug|info)/, title: '存在 console 调用', desc: '生产环境中应移除调试用的 console 调用。', fix: '使用专门的日志库，或在打包时移除。' },
+  { id: 'debugger', severity: 'error', pattern: /\bdebugger\b/, title: '存在 debugger 语句', desc: 'debugger 会暂停执行，生产环境必须移除。', fix: '删除 debugger 语句或使用条件判断。' },
+  { id: 'alert', severity: 'info', pattern: /\balert\s*\(/, title: '使用 alert()', desc: 'alert 阻塞 UI，影响用户体验。', fix: '使用自定义的提示组件。' },
+  // 性能问题
+  { id: 'forIn', severity: 'info', pattern: /for\s*\(\s*\w+\s+in\s+/, title: 'for...in 循环', desc: 'for...in 会遍历原型链上的属性，可能导致意外结果。', fix: '使用 Object.keys() + forEach 或 for...of。' },
+  { id: 'newArray', severity: 'info', pattern: /new\s+Array\s*\(\s*\d+\s*\)/, title: '使用 new Array()', desc: 'new Array(n) 创建稀疏数组，容易出错。', fix: '使用 Array(n).fill() 或 Array.from()。' },
+  { id: 'funcInLoop', severity: 'warn', pattern: /for\s*\([^)]*\)[^}]*\{[^}]*function\s*\(/, title: '循环中创建函数', desc: '循环中创建函数会导致不必要的内存分配。', fix: '将函数定义移到循环外。' },
+  // 代码质量
+  { id: 'var', severity: 'info', pattern: /\bvar\s+/, title: '使用 var', desc: 'var 没有块级作用域，容易导致变量提升问题。', fix: '使用 const 或 let 替代。' },
+  { id: '==', severity: 'info', pattern: /[^=!]==[^=]/, title: '使用 == 而非 ===', desc: '== 会进行类型转换，可能导致意外结果。', fix: '使用 === 严格相等。' },
+  { id: 'magicNum', severity: 'info', pattern: /[\+\-\*\/]\s*\d{3,}/, title: '可能的魔数', desc: '代码中出现大数字常量，应提取为命名常量。', fix: '将魔数提取为有意义的常量。' },
+  { id: 'longLine', severity: 'info', pattern: /^.{150,}$/m, title: '代码行过长', desc: '单行代码超过 150 字符难以阅读。', fix: '拆分为多行。' },
+  { id: 'todo', severity: 'info', pattern: /TODO|FIXME|XXX/, title: '存在 TODO/FIXME', desc: '代码中存在未完成的标记。', fix: '完成相关任务或创建 issue 跟踪。' },
+  { id: 'empty', severity: 'info', pattern: /\{\s*\}/, title: '空代码块', desc: '代码中存在空块。', fix: '添加代码或删除空块。' },
+];
+
+// AI-N17：TypeScript 选择器必须接线。仅在 ts 模式追加 TS 专属规则，JS 模式保持原规则集。
+const TS_RULES = [
+  { id: 'tsAny', severity: 'warn', pattern: /\bany\b/, title: '使用 any 类型', desc: 'any 会关闭类型检查，削弱 TypeScript 的主要收益。', fix: '改用具体类型、unknown 或泛型约束。' },
+  { id: 'tsNonNull', severity: 'info', pattern: /\w!\s*(\.|\[|\()/, title: '使用非空断言', desc: '! 断言会让编译器跳过空值检查，运行时仍可能抛出异常。', fix: '改为显式空值判断或可选链。' },
+  { id: 'tsAs', severity: 'info', pattern: /\bas\s+[A-Z]\w*/, title: '使用类型断言', desc: 'as 断言绕过类型推导，断言错误不会被编译器发现。', fix: '优先用类型守卫或泛型让类型自然推导。' },
+];
+
+function maskCode(code, keepComments) {
+  code = String(code == null ? '' : code);
+  let out = '', i = 0, state = 'code';
+  while (i < code.length) {
+    const c = code[i], n = code[i+1];
+    if (state === 'code') {
+      if (c === '/' && n === '/') { state = 'line'; out += keepComments ? '//' : '  '; i += 2; continue; }
+      if (c === '/' && n === '*') { state = 'block'; out += keepComments ? '/*' : '  '; i += 2; continue; }
+      if (c === "'" || c === '"' || c === '`') { state = c; out += ' '; i++; continue; }
+      out += c; i++; continue;
+    }
+    if (state === 'line') {
+      if (c === '\n') { state = 'code'; out += c; } else out += keepComments ? c : ' ';
+      i++; continue;
+    }
+    if (state === 'block') {
+      if (c === '*' && n === '/') { state = 'code'; out += keepComments ? '*/' : '  '; i += 2; continue; }
+      out += (keepComments || c === '\n') ? c : ' '; i++; continue;
+    }
+    // string / template: mask content but keep newlines and closing quote
+    if (c === '\\') { out += keepComments ? '  ' : '  '; i += 2; continue; }
+    if (c === state) { state = 'code'; out += ' '; i++; continue; }
+    out += c === '\n' ? '\n' : ' ';
+    i++;
+  }
+  return out;
+}
+
+// 最近一次有效审查结果：主结果 / 表格 / 图表 / 历史共用同一次分析，不再各自重复扫描源码。
+var __crResult = null;
+
+function __crAnalyze(code, isTS) {
+  const rules = isTS ? RULES.concat(TS_RULES) : RULES;
+  const lines = code.split('\n');
+  const codeOnly = maskCode(code, false).split('\n');
+  const commentsOnly = maskCode(code, true).split('\n');
+  const issues = [];
+
+  for (const rule of rules) {
+    const matches = [];
+    const pool = rule.id === 'todo' ? commentsOnly : codeOnly;
+    for (let i = 0; i < lines.length; i++) {
+      if (pool[i] && rule.pattern.test(pool[i])) {
+        matches.push(i + 1);
+      }
+    }
+    if (matches.length > 0) {
+      issues.push({ ...rule, lineNums: matches, count: matches.length });
+    }
+  }
+
+  const errorCount = issues.filter(i => i.severity === 'error').length;
+  const warnCount = issues.filter(i => i.severity === 'warn').length;
+  const infoCount = issues.filter(i => i.severity === 'info').length;
+  const score = Math.max(0, 100 - errorCount * 15 - warnCount * 5 - infoCount);
+  return { issues: issues, score: score, e: errorCount, w: warnCount, inf: infoCount, lines: lines.length, chars: code.length, isTS: isTS };
+}
+
+function __crClearViews() {
+  ['crTable', 'crDiff', 'aicrChart'].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = ''; });
+}
+
+function review() {
+  const code = document.getElementById('code').value;
+  const langEl = document.getElementById('lang');
+  const isTS = !!(langEl && langEl.value === 'typescript');
+  if (!code.trim()) {
+    ToolBox.showToast(i18nText('toast.msg733'), 'warn');
+    __crResult = null;
+    document.getElementById('scoreBox').innerHTML = '';
+    document.getElementById('result').innerHTML = '';
+    __crClearViews();
+    return;
+  }
+
+  const st = __crAnalyze(code, isTS);
+  __crResult = st;
+
+  // 评分显示
+  const __crEn = !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const color = st.score >= 80 ? '#065F46' : st.score >= 60 ? '#92400E' : '#B91C1C';
+  document.getElementById('scoreBox').innerHTML = `
+    <div class="score-display">
+      <div class="score-circle" style="background:${color}">${st.score}</div>
+      <div>
+        <div style="font-size:16px;font-weight:600;margin-bottom:6px;">规则命中评分（非安全评分）</div>
+        <div style="font-size:13px;color:var(--text-muted);">
+          🔴 严重问题：<strong>${st.e}</strong>　
+          🟡 警告：<strong>${st.w}</strong>　
+          🔵 建议：<strong>${st.inf}</strong>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px;">
+          ${__crEn?'Code lines: '+st.lines+'　Characters: '+st.chars:'代码行数：'+st.lines+'　字符数：'+st.chars}<br>分数仅由规则命中数加权，不能证明代码安全或质量合格。
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 详细问题
+  let html = '<h4 style="margin:12px 0 8px;font-size:14px;">📋 详细问题</h4>';
+  if (st.issues.length === 0) {
+    html += '<div style="padding:20px;text-align:center;color:var(--text-muted);">🎉 未发现当前规则集覆盖的问题。这不等于代码安全；字符串/注释中的内容不会被当作代码命中。</div>';
+  } else {
+    const order = { error: 0, warn: 1, info: 2 };
+    st.issues.sort((a, b) => order[a.severity] - order[b.severity]);
+
+    for (const issue of st.issues) {
+      const icon = issue.severity === 'error' ? '🔴' : issue.severity === 'warn' ? '🟡' : '🔵';
+      const lineText = issue.lineNums.length <= 3
+        ? `${__crEn?'Lines ':'第 '}${issue.lineNums.join(', ')}${__crEn?'':' 行'}`
+        : `${__crEn?'Lines ':'第 '}${issue.lineNums[0]}...${issue.lineNums[issue.lineNums.length-1]}${__crEn?' ('+issue.count+' occurrences)':' 行（'+issue.count+' 处）'}`;
+      html += `<div class="issue-item ${issue.severity}">
+        <h5>${icon} ${issue.title}</h5>
+        <div class="line">${lineText}</div>
+        <div class="desc">${issue.desc}</div>
+        <div class="fix">💡 建议：${issue.fix}</div>
+      </div>`;
+    }
+  }
+
+  document.getElementById('result').innerHTML = html;
+}
+
+function clearCode() {
+  document.getElementById('code').value = '';
+  __crResult = null;
+  document.getElementById('result').innerHTML = '';
+  document.getElementById('scoreBox').innerHTML = '';
+  __crClearViews();
+}
+
+function loadSample() {
+  document.getElementById('code').value = `function getUserInfo(id) {
+  var data = fetch('/api/user/' + id);
+  if (data == null) {
+    return { error: 'Not found' };
+  }
+  console.log('User data:', data);
+  document.getElementById('userName').textContent = data.name;
+  for (var i = 0; i < 1000000; i++) {
+    var result = eval("Math.sqrt(" + i + ")");
+  }
+  debugger;
+  return data;
+}`;
+  review();
+}
+
+ToolBox.initToolTheme();
+
+function __crT(id){var e=document.getElementById(id);return e?(e.value||''):'';}
+function __crR(id){var e=document.getElementById(id);return e?(e.innerText||e.textContent||''):'';}
+function __crSent(t){return String(t||'').split(/[。！？.!?\n]+/).filter(function(s){return s.trim();}).length;}
+function __crL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
+
+function __crPresets(){
+    if(typeof TBKit==='undefined')return;
+    try{
+        TBKit.preset.bar('#crPresets',[
+            {label:'问题代码（含 eval/var）',labelEn:'Smelly code (eval/var)',values:{code:'function getUserInfo(id) {\n  var data = fetch("/api/user/" + id);\n  if (data == null) {\n    return { error: "Not found" };\n  }\n  var result = eval("Math.sqrt(" + id + ")");\n  console.log(data);\n  return data;\n}'}},
+            {label:'规范代码',labelEn:'Clean code',values:{code:'function add(a, b) {\n  const sum = a + b;\n  return sum;\n}\n\nconst total = add(1, 2);\nconsole.log("total:", total);'}},
+            {label:'含死循环风险',labelEn:'Loop risk',values:{code:'function run() {\n  for (var i = 0; i < 10; i--) {\n    console.log(i);\n  }\n  while (true) {\n    break;\n  }\n}'}}
+        ],function(){ review(); });
+    }catch(e){}
+}
+
+function __crExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#crTable','code-review.csv');}catch(e){} }
+function __crExtras(){
+    if(typeof TBKit==='undefined')return;
+    try{
+        var st=__crResult;
+        if(!st){ __crClearViews(); return; }
+        var rows=__crL(
+            [['lines',st.lines],['chars',st.chars],['issues found',st.issues.length],['🔴 error',st.e],['🟡 warn',st.w],['🔵 info',st.inf]],
+            [['代码行数',st.lines],['字符数',st.chars],['问题总数',st.issues.length],['🔴 严重',st.e],['🟡 警告',st.w],['🔵 提示',st.inf]]);
+        TBKit.matrix.table('#crTable',{head:__crL(['Metric','Value'],['指标','数值']),rows:rows});
+        // 历史只保存统计摘要，不保存源码，避免敏感代码写入 localStorage
+        TBKit.history.record({issues:st.issues.length, error:st.e, warn:st.w, info:st.inf, lines:st.lines, chars:st.chars}, 800);
+        TBKit.util.diffBox('#crDiff',['issues']);
+        TBKit.history.mount('#crHist',function(){ /* 摘要历史不含源码，不回填代码框 */ });
+    }catch(e){}
+}
+
+var __tb_cr0 = review;
+review = function(){
+  var __p = null;
+  try { __p = __tb_cr0.apply(this, arguments); } catch(e) {}
+  if (__p && typeof __p.then === "function") { __p.then(function(){ setTimeout(function(){ try{ __crExtras(); }catch(e){} }, 80); }); }
+  else { try{ __crExtras(); }catch(e){} }
+  return __p;
+};
+function __crBoot(){ try{ __crPresets(); }catch(e){} try{ __crExtras(); }catch(e){} }
+// readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
+// 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init
+// ⇒ 元素创建顺序改变 ⇒ 跨元素多行 expect 失配。生产浏览器解析期 readyState==="loading" ⇒ 走
+// addEventListener；已加载完（complete/interactive）⇒ 立即启动。
+if (document.readyState && document.readyState !== "loading") __crBoot();
+else document.addEventListener("DOMContentLoaded", __crBoot);
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="ai-prompt-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">AI 提示词生成器</span><span class="rt-desc">选择应用场景并填写关键信息后按模板拼接生成专业 Prompt，提升大模型对话与创作的任务表达质量</span></span>
+    </a>
+    <a href="ai-text-summarizer.html" class="related-tool-card">
+      <span class="rt-icon">#️⃣</span>
+      <span class="rt-info"><span class="rt-name">AI 文本摘要</span><span class="rt-desc">中文文本自动摘要工具，基于 TextRank 算法在浏览器本地抽取关键句生成摘要</span></span>
+    </a>
+    <a href="dropout.html" class="related-tool-card">
+      <span class="rt-icon">🤖</span>
+      <span class="rt-info"><span class="rt-name">Dropout 保留期望</span><span class="rt-desc">Dropout 期望输出计算器，输入保留概率求 dropout 后的期望输出与推理期缩放因子，辅助神…</span></span>
+    </a>
+    <a href="l1-l2.html" class="related-tool-card">
+      <span class="rt-icon">🔍</span>
+      <span class="rt-info"><span class="rt-name">L1 L2 正则化惩罚</span><span class="rt-desc">L1/L2 正则化惩罚计算器，输入权重与正则系数求对损失函数的惩罚项，对比 Lasso 与 Ridg…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「AI 代码审查」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="在浏览器本地用内置逐行正则规则检查 JavaScript/TypeScript 代码中的动态求值、调试残留、不安全比较、var 声明、console/alert、for...in、魔数、超长行、TODO/FIXME、空代码块等模式；不做作用域、控制流、类型或空值分析，结果仅供人工复核。">在浏览器本地用内置逐行正则规则检查 JavaScript/TypeScript 代码中的动态求值、调试残留、不安全比较、var 声明、console/alert、for...in、魔数、超长行、TODO/FIXME、空代码块等模式；不做作用域、控制流、类型或空值分析，结果仅供人工复核。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>可视化展示算法原理</li>
+      <li>支持参数调节与对比</li>
+      <li>纯前端运算，无需 GPU</li>
+      <li>结果可导出用于学习</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>AI 算法学习与原理理解</li>
+      <li>模型参数调试与对比</li>
+      <li>数据处理流程演示</li>
+      <li>课程作业与实验辅助</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "它能发现所有 bug 吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "不能。静态分析只能捕获模式化、确定性问题，无法理解业务语义与运行时行为；深度缺陷仍需单测、集成测试与人工评审。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么强调纯前端不上传？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "代码常含商业逻辑与密钥风险，本地处理避免源码外泄；但仅本地也意味着无法调用云端大模型做更深入的语义理解。"
+      }
+    }
+  ]
+}
+</script>
+<script>/*TBKIT-INJECT-START*/
+function __aicrChart(){
+  if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.bar)return;
+  var host=document.getElementById('aicrChart');
+  var st=__crResult;
+  if(!st){ if(host) host.innerHTML=''; return; }
+  var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
+  TBKit.chart.bar('#aicrChart',{title:en?'Code issue severity breakdown':'代码问题严重度分布',labels:en?['error','warn','info']:['严重','警告','提示'],series:[{name:en?'count':'数量',data:[st.e,st.w,st.inf]}]});
+}
+
+function __aicrShow(which){
+  var c=document.getElementById('aicrChart'), t=document.getElementById('crTable');
+  if(!c||!t)return;
+  if(which==='table'){c.style.display='none';t.style.display='';}
+  else{c.style.display='';t.style.display='none';}
+}
+function __aicrTabInit(){
+  var btns=document.querySelectorAll('.aicr-tabs .tab-btn');
+  if(!btns||!btns.length)return;
+  for(var i=0;i<btns.length;i++){
+    (function(b){b.addEventListener('click',function(){__aicrShow(b.getAttribute('data-pane')||'chart');});})(btns[i]);
+  }
+  __aicrShow('chart');
+  try{__aicrChart();}catch(e){}
+}
+var __aicrFn=review;review=function(){
+  var __p=null;try{__p=__aicrFn.apply(this,arguments);}catch(e){}
+  function __draw(){try{__aicrChart();}catch(e){}}
+  if(__p&&typeof __p.then==='function'){__p.then(function(){setTimeout(__draw,80);});}
+  else{__draw();}
+  return __p;
+};
+document.addEventListener('toolbox:langchange',function(){try{__aicrChart();}catch(e){}});
+try{__aicrTabInit();}catch(e){}
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

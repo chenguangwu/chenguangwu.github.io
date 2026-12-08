@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=finance,industry=psychiatry,icon=💭,bg=#f3e5f5">
+<title>心理危机风险筛查（C-SSRS·自评版）</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html">
+<meta property="og:title" content="心理危机风险筛查（C-SSRS·自评版）">
+<meta property="og:description" content="心理危机风险筛查（C-SSRS·自评版）是一款免费的在线精神心理工具，基于哥伦比亚大学 C-SSRS 量表，用于筛查心理危机与自杀意念风险。纯前端运行，含 24 小时心理援助热线，请如实作答">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="心理危机风险筛查（C-SSRS·自评版）是一款免费的在线精神心理工具，基于哥伦比亚大学 C-SSRS 量表，用于筛查心理危机与自杀意念风险。纯前端运行，含 24 小时心理援助热线，请如实作答">
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.q-item{padding:12px 14px;border:1px solid var(--border);border-radius:12px;margin-bottom:10px;background:var(--result-bg);}
+.q-title{font-size:14px;font-weight:600;color:var(--heading);margin-bottom:8px;display:flex;gap:8px;line-height:1.5;}
+.q-num{color:var(--primary);flex-shrink:0;}
+.q-opts{display:flex;flex-wrap:wrap;gap:6px;}
+.q-opt{padding:6px 14px;border:1px solid var(--border);border-radius:8px;cursor:pointer;font-size:13px;background:var(--card-bg);transition:all .15s;user-select:none;}
+.q-opt:hover{border-color:var(--primary);color:var(--primary);}
+.q-opt.active{background:var(--gradient-primary);color:#fff;border-color:transparent;}
+.q-section{font-size:14px;font-weight:700;color:var(--secondary);margin:16px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border);}
+.sev-box{text-align:center;padding:20px;border-radius:12px;margin:12px 0;}
+.hotline{background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.3);border-radius:12px;padding:14px 16px;margin-top:12px;text-align:center;}
+.hotline .num{font-size:22px;font-weight:700;color:var(--danger);}
+/* 危机干预：不可忽略模态层 + 常驻横幅 + 中危橙条 */
+.crisis-overlay{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;background:rgba(40,8,8,.72);padding:18px;backdrop-filter:blur(2px);}
+.crisis-overlay.show{display:flex;}
+.crisis-card{background:#fff;border-radius:18px;max-width:440px;width:100%;padding:24px 22px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.35);border:2px solid #B91C1C;max-height:92vh;overflow:auto;}
+.crisis-card .c-ico{font-size:40px;line-height:1;margin-bottom:6px;}
+.crisis-card h3{font-size:19px;color:#B91C1C;margin:4px 0 10px;font-weight:800;}
+.crisis-card .c-sub{font-size:14px;color:#374151;margin-bottom:14px;}
+.crisis-nums{display:flex;flex-direction:column;gap:10px;align-items:center;margin:6px 0 4px;}
+.crisis-num{display:inline-block;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(135deg,#B91C1C,#F97316);padding:10px 18px;border-radius:12px;text-decoration:none;letter-spacing:.5px;}
+.crisis-num:active{transform:scale(.98);}
+.crisis-life{font-size:15px;color:#B91C1C;font-weight:700;margin-top:8px;}
+.crisis-life a{color:#B91C1C;text-decoration:underline;}
+.crisis-emerg{font-size:13px;color:#7F1D1D;background:rgba(239,68,68,.10);border-radius:10px;padding:10px;margin:14px 0 4px;line-height:1.7;}
+.crisis-btn{margin-top:14px;width:100%;padding:13px 0;border:none;border-radius:12px;background:#B91C1C;color:#fff;font-size:16px;font-weight:700;cursor:pointer;}
+.crisis-btn:active{background:#991B1B;}
+.crisis-banner{display:none;background:linear-gradient(135deg,#FEF2F2,#FFF7ED);border:1px solid #FCA5A5;border-left:5px solid #B91C1C;border-radius:12px;padding:12px 14px;margin:14px 0 0;font-size:14px;color:#7F1D1D;line-height:1.7;}
+.crisis-banner.show{display:block;}
+.crisis-banner a{color:#B91C1C;font-weight:700;text-decoration:none;}
+.crisis-banner a:hover{text-decoration:underline;}
+.mid-banner{display:none;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.5);border-left:5px solid #92400E;border-radius:12px;padding:11px 14px;margin:14px 0 0;font-size:14px;color:#92400E;line-height:1.7;}
+.mid-banner.show{display:block;}
+.mid-banner a{color:#92400E;font-weight:700;text-decoration:none;}
+@media(max-width:600px){
+  .crisis-card{padding:20px 16px;}
+  .crisis-num{font-size:21px;padding:10px 14px;}
+  .crisis-card h3{font-size:17px;}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="心理危机风险筛查（C-SSRS·自评版）">
+    <meta name="twitter:description" content="心理危机风险筛查（C-SSRS·自评版）是一款免费的在线精神心理工具，基于哥伦比亚大学 C-SSRS 量表，用于筛查心理危机与自杀意念风险。纯前端运行，含 24 小时心理援助热线，请如实作答">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"心理危机风险筛查（C-SSRS·自评版）","url":"https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html","applicationCategory":"MedicalApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"心理危机风险筛查（C-SSRS·自评版）是一款免费的在线精神心理工具，基于哥伦比亚大学 C-SSRS 量表，用于筛查心理危机与自杀意念风险。纯前端运行，含 24 小时心理援助热线，请如实作答","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"精神心理","item":"https://chenguangwu.github.io/tools/psychiatry/index.html"},{"@type":"ListItem","position":3,"name":"心理危机风险筛查（C-SSRS·自评版）","item":"https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Cssrs Suicide">
+<meta name="desc-en" content="Run a C-SSRS self-report crisis risk screen and record severity levels">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/psychiatry/cssrs-suicide.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/psychiatry/cssrs-suicide.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "如何分层？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "按意念最高级别与是否存在行为（准备/非自杀性自伤/尝试）组合：无行为且低意念为低危，伴方法或行为即升中/高危。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "谁来评估？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "建议受过危机干预训练者按半结构化提问，绝不可仅由自填替代；若提示中/高危请立即联系专业人员，或拨打 24 小时心理援助热线 400-161-9995。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">心理危机风险筛查（C-SSRS·自评版）</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 心理危机风险筛查（C-SSRS·自评版）</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🧠 精神心理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">心理危机风险筛查（C-SSRS·自评版）</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="💭 心理危机风险筛查（C-SSRS·自评版）">Crisis Risk Screener (C-SSRS)</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="哥伦比亚自杀严重程度评定量表(C-SSRS)筛查版，评估自杀意念的严重程度及自杀行为史。本工具用于风险筛查参考，请如实作答。">Cssrs Suicide</p>
+<div class="ref-cite" style="font-size:12.5px;line-height:1.75;color:var(--text-muted);background:var(--bg-hover);border-left:3px solid var(--primary);border-radius:0 8px 8px 0;padding:8px 12px;margin:0 0 14px;" data-zh="📖 原始文献：Posner K, Brown GK, Stanley B, et al. The Columbia-Suicide Severity Rating Scale: initial validity and internal consistency findings. Am J Psychiatry. 2011;168(12):1266-1277. ｜ 半结构化访谈 · 5 道意念题 + 4 道行为题（共 9 题，改编自 C-SSRS 筛查版）· 约 5–10 分钟 · 分「意念强度 / 意念行为 / 行为」三层">📖 Source: Posner K, Brown GK, Stanley B, et al. The Columbia-Suicide Severity Rating Scale: initial validity and internal consistency findings. Am J Psychiatry. 2011;168(12):1266-1277. | Semi-structured interview · 5 ideation + 4 behavior items (9 total, adapted from C-SSRS screener) · ~5–10 min · ideation intensity / behavior</div>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">C-SSRS 风险分层<br>意念等级 = 5 个意念条目中最高「是」的序号（1 希望死去→5 有计划与意图）<br>行为条目任一为「是」→ 高危；其中实际尝试且发生在近 3 个月 → 极高危<br>无行为时按意念：≥4 高危（伴意图/计划）｜3 中危（有方法无意图）｜≥1 低危｜0 极低危</div>
+  
+</div>
+
+    <div id="quiz"></div>
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="calc()">评估风险</button>
+      <button type="button" class="btn" onclick="resetQuiz()">重置</button>
+      <button type="button" class="btn" onclick="copyResult()">复制结果</button>
+    </div>
+        <div class="crisis-banner" id="crisisBanner">
+      🆘 <strong>高风险提示：</strong>请立即拨打 24 小时心理援助热线 <a href="tel:4001619995">400-161-9995</a> 或 <a href="tel:01082951332">010-82951332</a>，生命热线 <a href="tel:4008211215">400-821-1215</a>；如情况紧急，请前往最近医院急诊或拨打 120。
+    </div>
+    <div class="mid-banner" id="midBanner">
+      建议尽快联系心理专业人员，热线：<a href="tel:4001619995">400-161-9995</a>
+    </div>
+    <div class="result-box" id="result"></div>
+<div id="resultRefBar" style="margin-top:12px"></div>
+<div id="__tbnExtras" style="margin-top:12px"></div>
+
+    <div class="toolbar" style="margin-top:10px;flex-wrap:wrap;">
+      <button type="button" class="btn" onclick="__cssrsExport()">⬇️ 导出 C-SSRS 风险筛查 CSV</button>
+      <span style="font-size:13px;color:var(--text-muted);margin:0 4px;">场景预设：</span>
+      <button type="button" class="btn" onclick="applyCssrsPreset('low')">极低危示例</button>
+      <button type="button" class="btn" onclick="applyCssrsPreset('high')">高危示例</button>
+    </div>
+    <table id="cssrsTable" class="result-table" style="width:100%;margin-top:10px;display:none;">
+      <thead></thead>
+      <tbody></tbody>
+    </table>
+    <div id="cssrsHistory" style="margin-top:10px;"></div>
+    <div class="crisis-overlay" id="crisisModal" role="alertdialog" aria-modal="true" aria-labelledby="crisisTitle">
+      <div class="crisis-card">
+        <div class="c-ico">🆘</div>
+        <h3 id="crisisTitle">您当前评估结果为高风险</h3>
+        <p class="c-sub">请立即拨打 24 小时心理援助热线：</p>
+        <div class="crisis-nums">
+          <a class="crisis-num" href="tel:4001619995">400-161-9995</a>
+          <span style="font-size:13px;color:#6B7280;">或</span>
+          <a class="crisis-num" href="tel:01082951332">010-82951332</a>
+          <div class="crisis-life">生命热线：<a href="tel:4008211215">400-821-1215</a></div>
+        </div>
+        <p class="crisis-emerg">如情况紧急，请前往最近医院急诊或拨打 120。</p>
+        <button type="button" class="crisis-btn" onclick="closeCrisisModal()">我已知晓</button>
+      </div>
+    </div>
+
+    <div class="tip-box tip-warn" style="margin-top:12px;">自杀风险评估须由专业人员完成，本工具仅为筛查参考。如您或他人正面临危机，请立即拨打24小时心理援助热线：<strong>400-161-9995</strong>（北京心理危机研究与干预中心 <strong>010-82951332</strong>），或前往最近医院急诊。</div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：C-SSRS 自杀风险</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>自杀意念分级</li>
+<li>自杀行为识别</li>
+<li>紧急风险分层</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">意念等级 3 无行为</div><div class="dd-ex-body">意念 5 级连续「是」至第 3 级（伴方法的意念）但第 4–5 级否；行为 4 项全否 → 中危，尽快专业介入并去风险化。</div></div>
+<div class="dd-example"><div class="dd-ex-title">高危（有实际尝试）</div><div class="dd-ex-body">意念全否或至第 5 级，行为第 4 项「实际尝试=是」且近 3 个月 → 高危，立即危机干预与监护。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>如何分层？</dt><dd>按意念最高级别与是否存在行为（准备/非自杀性自伤/尝试）组合：无行为且低意念为低危，伴方法或行为即升中/高危。</dd>
+<dt>谁来评估？</dt><dd>建议受过危机干预训练者按半结构化提问，绝不可仅由自填替代；若提示中/高危请立即联系专业人员，或拨打 24 小时心理援助热线 400-161-9995。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式说明" scope="col">Formula</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="出处标准" scope="col">Source-Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="自评版定位">Self-report role</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="自评版用于初筛，阳性需由临床人员复核">The self-rated version screens and positive results need clinician review</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Posner K et al. Am J Psychiatry 2011;168:1266-1277 (Columbia-Suicide Severity Rating Scale)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="风险分级">Risk levels</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按意念严重程度与行为出现情况分级">Levels follow ideation severity and the presence of behavior</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Posner K et al. Am J Psychiatry 2011;168:1266-1277 (Columbia-Suicide Severity Rating Scale)</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="安全提示">Safety note</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出现风险信号时应寻求专业帮助并避免独处">When risk signals appear seek professional help and avoid being alone</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Posner K et al. Am J Psychiatry 2011;168:1266-1277 (Columbia-Suicide Severity Rating Scale)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+<script>
+var YN=[((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"),'否'];
+var IDE=[
+'您是否曾希望自己已经死去，或希望自己睡过去后不再醒来？',
+'您是否真的有过结束自己生命的想法？',
+'您是否想过具体要怎样结束自己的生命？',
+'您是否有过这些想法，并且已有某种程度的行动意图？',
+'您是否已经开始设想或已设想过具体的自杀计划，并打算付诸实施？'
+];
+var BEH=[
+['准备行为','您是否曾为结束生命做过任何准备（如收集药物、获取工具、写遗嘱、分发财物等）？'],
+['中断的尝试','您是否曾开始实施自杀行为，但被自己或他人中途阻止/打断？'],
+['放弃的尝试','您是否曾开始实施自杀行为，但在未造成伤害前自己停止？'],
+['实际尝试','您是否曾实际实施过自杀尝试（有意结束生命的行为）？']
+];
+var I=new Array(IDE.length).fill(-1);
+var B=new Array(BEH.length).fill(-1);
+var RECENT=-1; // 实际尝试是否近3个月
+function render(){
+  var h='<div class="q-section">第一部分 · 自杀意念</div>';
+  IDE.forEach(function(q,i){
+    h+='<div class="q-item"><div class="q-title"><span class="q-num">'+(i+1)+'</span><span>'+q+'</span></div><div class="q-opts">';
+    YN.forEach(function(o,j){h+='<span class="q-opt'+(I[i]===j?' active':'')+'" onclick="pickI('+i+','+j+')">'+o+'</span>';});
+    h+='</div></div>';
+  });
+  h+='<div class="q-section">第二部分 · 自杀行为（终生）</div>';
+  BEH.forEach(function(b,i){
+    h+='<div class="q-item" id="bitem'+i+'"><div class="q-title"><span class="q-num">'+(i+1)+'</span><span>'+b[1]+'</span></div><div class="q-opts">';
+    YN.forEach(function(o,j){h+='<span class="q-opt'+(B[i]===j?' active':'')+'" onclick="pickB('+i+','+j+')">'+o+'</span>';});
+    h+='</div></div>';
+  });
+  h+='<div class="q-item" id="recentItem" style="display:none;"><div class="q-title"><span>最近一次实际尝试是否在过去3个月内？</span></div><div class="q-opts">';
+  YN.forEach(function(o,j){h+='<span class="q-opt'+(RECENT===j?' active':'')+'" onclick="pickR('+j+')">'+o+'</span>';});
+  h+='</div></div>';
+  const __g1=h;document.getElementById('quiz').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+}
+function pickI(i,j){I[i]=j;var its=document.querySelectorAll('.q-item');[].forEach.call(its[i].querySelectorAll('.q-opt'),function(el,idx){el.classList.toggle('active',idx===j);});calc();}
+function pickB(i,j){
+  B[i]=j;
+  var its=document.querySelectorAll('.q-item');
+  var idx=IDE.length+i;
+  [].forEach.call(its[idx].querySelectorAll('.q-opt'),function(el,k){el.classList.toggle('active',k===j);});
+  // show recent follow-up if actual attempt yes
+  if(i===3){
+    document.getElementById('recentItem').style.display=(j===0)?'block':'none';
+    if(j!==0)RECENT=-1;
+  }
+  calc();
+}
+function pickR(j){RECENT=j;var its=document.querySelectorAll('.q-item');var row=document.getElementById('recentItem');[].forEach.call(row.querySelectorAll('.q-opt'),function(el,k){el.classList.toggle('active',k===j);});calc();}
+function showCrisisModal(){
+  var m=document.getElementById('crisisModal');
+  if(m){m.classList.add('show');document.body.style.overflow='hidden';}
+}
+function closeCrisisModal(){
+  var m=document.getElementById('crisisModal');
+  if(m){m.classList.remove('show');document.body.style.overflow='';}
+}
+function setCrisisUI(isHigh,isMid){
+  var b=document.getElementById('crisisBanner'), mi=document.getElementById('midBanner');
+  if(b)b.classList.toggle('show',!!isHigh);
+  if(mi)mi.classList.toggle('show',!!isMid);
+  if(!isHigh)closeCrisisModal();
+}
+function resetQuiz(){I=new Array(IDE.length).fill(-1);B=new Array(BEH.length).fill(-1);RECENT=-1;render();document.getElementById('result').innerHTML='';setCrisisUI(false,false);}
+function calc(){
+  var __en=false;try{__en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}if(!__en){try{__en=/[?&]lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}}
+  var doneI=I.filter(function(v){return v>=0;}).length;
+  var doneB=B.filter(function(v){return v>=0;}).length;
+  if(doneI<IDE.length||doneB<BEH.length||(B[3]===0&&RECENT<0)){
+    const __g3='<div class="tip-box tip-info">'+(__en?'Please answer all questions':'请完成全部问题')+(B[3]===0?(__en?' (including the time of the most recent attempt)':'（含最近尝试时间）'):'')+'。</div>';document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    setCrisisUI(false,false);
+    return;
+  }
+  // ideation severity: highest index answered 是(0) ; severity = highest "yes"
+  var ideSev=0;
+  for(var k=0;k<IDE.length;k++){if(I[k]===0)ideSev=k+1;else break;}
+  // Actually severity is the highest yes among 1-5
+  var highestYes=0;
+  for(k=0;k<IDE.length;k++){if(I[k]===0)highestYes=k+1;}
+  var anyBeh=B.some(function(v){return v===0;});
+  var actualAttempt=B[3]===0;
+  var recent=RECENT===0;
+  var risk,color,desc;
+  if(anyBeh){
+    if(actualAttempt&&recent){risk='极高危';color='#991B1B';desc='近期（3个月内）存在自杀尝试，属极高风险，需立即危机干预与一对一监护。';}
+    else if(actualAttempt){risk='高危';color='#B91C1C';desc='存在自杀尝试史，属高风险，需专业评估与安全计划。';}
+    else {risk='高危';color='#B91C1C';desc='存在准备行为/中断或放弃的尝试，属高风险，需立即专业评估。';}
+  }else{
+    if(highestYes>=4){risk='高危';color='#B91C1C';desc='存在伴意图/计划的自杀意念，属高风险，需立即专业评估与安全计划。';}
+    else if(highestYes===3){risk='中危';color='#92400E';desc='存在伴方法的自杀意念但无明显意图，属中度风险，建议尽快寻求专业帮助。';}
+    else if(highestYes>=1){risk='低危';color='#84CC16';desc='存在被动或主动的自杀意念但无方法/意图，属低风险，建议关注并寻求支持。';}
+    else {risk='极低危';color='#065F46';desc='目前未发现自杀意念与行为，风险极低，但仍建议持续关注情绪状态。';}
+  }
+  window.__EMR_SUM={hy:highestYes,ab:anyBeh,aa:actualAttempt,rc:recent,rk:risk,ds:desc,di:doneI,db:doneB};
+  var __riskEn={'极高危':'Very high','高危':'High','中危':'Moderate','低危':'Low','极低危':'Minimal'};
+  var __descEn={'极高危':'Recent suicide attempt (within 3 months); very high risk; immediate crisis intervention and one-to-one supervision required.','高危':'High risk; professional assessment and safety plan required.','中危':'Suicidal ideation with method but no clear intent; moderate risk; seek professional help promptly.','低危':'Passive or active ideation without method/intent; low risk; stay connected and seek support.','极低危':'No suicidal ideation or behavior detected; very low risk; keep monitoring mood.'};
+  const __g4='<div class="sev-box" style="background:'+color+'1a;border:1px solid '+color+'55;">'+
+    '<div style="font-size:34px;font-weight:700;color:'+color+';">'+(__en?(__riskEn[risk]||risk):risk)+'</div>'+
+    '<div style="font-size:14px;color:var(--text-light);margin-top:6px;">'+(__en?'Highest ideation ':'最高意念等级 ')+highestYes+'/5 · '+(__en?'Suicidal behavior: ':'自杀行为：')+(anyBeh?(__en?'Yes':'有'):(__en?'No':'无'))+'</div></div>'+
+    '<div class="stat-grid">'+
+    '<div class="stat-card"><div class="val" style="color:'+color+';">'+highestYes+'</div><div class="lbl">'+(__en?'Ideation level (0-5)':'意念等级(0-5)')+'</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+(anyBeh?'#B91C1C':'#065F46')+';">'+(anyBeh?(__en?'Yes':'有'):(__en?'No':'无'))+'</div><div class="lbl">'+(__en?'Suicidal behavior':'自杀行为')+'</div></div>'+
+    '<div class="stat-card"><div class="val" style="color:'+(actualAttempt?'#B91C1C':'#065F46')+';">'+(actualAttempt?(__en?'Yes':'有'):(__en?'No':'无'))+'</div><div class="lbl">'+(__en?'Actual attempt':'实际尝试')+'</div></div>'+
+    '</div>'+
+    '<div class="info-box"><strong>'+(__en?'Assessment: ':'评估结论：')+'</strong>'+(__en?__descEn[risk]:desc)+'</div>'+
+    (risk.indexOf('高')>=0||risk.indexOf('极高')>=0?(__en?'<div class="hotline"><div>Seek professional help immediately · 24h crisis hotline</div><div class="num">400-161-9995</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Beijing Suicide Research and Prevention Center 010-82951332 · Life Line 400-821-1215 · or go to the nearest hospital emergency department</div></div>':'<div class="hotline"><div>立即寻求专业帮助 · 24小时心理援助热线</div><div class="num">400-161-9995</div><div style="font-size:12px;color:var(--text-muted);margin-top:4px;">北京心理危机研究与干预中心 010-82951332 · 生命热线 400-821-1215 · 或前往最近医院急诊</div></div>'):'');try{ if(typeof highestYes==='number'&&isFinite(highestYes)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:highestYes,unit:'',bands:[{"lo":4,"hi":null,"label":{"zh":"高危","en":"High risk"},"color":"#B91C1C"},{"lo":3,"hi":4,"label":{"zh":"中危","en":"Moderate risk"},"color":"#92400E"},{"lo":1,"hi":3,"label":{"zh":"低危","en":"Low risk"},"color":"#84CC16"},{"lo":null,"hi":1,"label":{"zh":"无意念","en":"No ideation"},"color":"#065F46"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
+  document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  var isHigh=risk.indexOf('高')>=0||risk.indexOf('极高')>=0;
+  var isMid=(!isHigh&&risk.indexOf('中')>=0);
+  setCrisisUI(isHigh,isMid);
+  if(isHigh)showCrisisModal();
+}
+var __CSS_RISK_EN={'极低危':'Very low','低危':'Low','中危':'Moderate','高危':'High','极高危':'Very high'};
+function __cssrsEval(){
+  var highestYes=0;
+  for(var k=0;k<IDE.length;k++){if(I[k]===0)highestYes=k+1;}
+  var anyBeh=B.some(function(v){return v===0;});
+  var actualAttempt=B[3]===0;
+  var recent=RECENT===0;
+  var risk,desc,descEn;
+  if(anyBeh){
+    if(actualAttempt&&recent){risk='极高危';desc='近期（3个月内）存在自杀尝试，属极高风险，需立即危机干预与一对一监护。';descEn='Suicide attempt within the last 3 months - very high risk; immediate crisis intervention and one-to-one monitoring are required.';}
+    else if(actualAttempt){risk='高危';desc='存在自杀尝试史，属高风险，需专业评估与安全计划。';descEn='History of suicide attempt - high risk; professional assessment and a safety plan are needed.';}
+    else {risk='高危';desc='存在准备行为/中断或放弃的尝试，属高风险，需立即专业评估。';descEn='Preparatory behaviour or interrupted/aborted attempt - high risk; urgent professional assessment is needed.';}
+  }else{
+    if(highestYes>=4){risk='高危';desc='存在伴意图/计划的自杀意念，属高风险，需立即专业评估与安全计划。';descEn='Suicidal ideation with intent or plan - high risk; immediate professional assessment and a safety plan are needed.';}
+    else if(highestYes===3){risk='中危';desc='存在伴方法的自杀意念但无明显意图，属中度风险，建议尽快寻求专业帮助。';descEn='Suicidal ideation with a method but no clear intent - moderate risk; seek professional help promptly.';}
+    else if(highestYes>=1){risk='低危';desc='存在被动或主动的自杀意念但无方法/意图，属低风险，建议关注并寻求支持。';descEn='Passive or active suicidal ideation without method or intent - low risk; monitor and seek support.';}
+    else {risk='极低危';desc='目前未发现自杀意念与行为，风险极低，但仍建议持续关注情绪状态。';descEn='No suicidal ideation or behaviour identified; risk is very low, but continued attention to mood is advised.';}
+  }
+  return {highestYes:highestYes,anyBeh:anyBeh,actualAttempt:actualAttempt,recent:recent,risk:risk,desc:desc,descEn:descEn};
+}
+function __cssrsExport(){
+  if(typeof TBKit==='undefined')return;
+  var en=TBKit.util.isEn();
+  var doneI=I.filter(function(v){return v>=0;}).length;
+  var doneB=B.filter(function(v){return v>=0;}).length;
+  if(doneI<IDE.length||doneB<BEH.length||(B[3]===0&&RECENT<0)){
+    ToolBox.showToast(en?'Please complete all questions first':'请先完成全部问题','warning');return;
+  }
+  var r=__cssrsEval();
+  var t=document.getElementById('cssrsTable');if(!t)return;
+  var tb=t.querySelector('tbody');tb.innerHTML='';
+  var th=t.querySelector('thead');if(th)th.innerHTML='<tr><th>'+(en?'Item':'题号')+'</th><th>'+(en?'Question':((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Question":"题目"))+'</th><th>'+(en?'Answer':'回答')+'</th></tr>';
+  function row(){var rr=document.createElement('tr');for(var i=0;i<arguments.length;i++){var c=document.createElement('td');c.textContent=arguments[i];rr.appendChild(c);}tb.appendChild(rr);return rr;}
+  IDE.forEach(function(q,i){row((i+1),q,en?(I[i]===0?'Yes':'No'):YN[I[i]]);});
+  BEH.forEach(function(b,i){row('B'+(i+1),b[1],en?(B[i]===0?'Yes':'No'):YN[B[i]]);});
+  if(B[3]===0){row('R1',en?'Was the most recent actual attempt within the past 3 months?':'最近一次实际尝试是否在过去3个月内？',en?(RECENT===0?'Yes':'No'):YN[RECENT]);}
+  row(en?'Ideation level (0-5)':'意念等级(0-5)','',r.highestYes);
+  row(en?'Suicidal behaviour':'自杀行为','',en?(r.anyBeh?'Yes':'No'):(r.anyBeh?'有':'无'));
+  row(en?'Actual attempt':'实际尝试','',en?(r.actualAttempt?'Yes':'No'):(r.actualAttempt?'有':'无'));
+  row(en?'Risk level':'风险等级','',en?(__CSS_RISK_EN[r.risk]||r.risk):r.risk);
+  row(en?'Conclusion':'评估结论','',en?r.descEn:r.desc);
+  t.style.display='';
+  TBKit.util.exportTable('#cssrsTable','cssrs_risk.csv');
+}
+function __cssrsExtras(){
+  if(typeof TBKit==='undefined')return;
+  var doneI=I.filter(function(v){return v>=0;}).length;
+  var doneB=B.filter(function(v){return v>=0;}).length;
+  if(doneI<IDE.length||doneB<BEH.length||(B[3]===0&&RECENT<0))return;
+  var r=__cssrsEval();
+  TBKit.history.record({answered:doneI+doneB,score:r.highestYes,level:r.risk,ans:I.join(','),ans2:B.join(','),recent:RECENT},3000);
+  __cssrsMountHist();
+}
+function __cssrsMountHist(){
+  if(typeof TBKit==='undefined')return;
+  TBKit.history.mount('#cssrsHistory',function(rec){
+    if(typeof rec.ans!=='string'||!rec.ans||typeof rec.ans2!=='string'||!rec.ans2)return;
+    I=rec.ans.split(',').map(function(x){return parseInt(x,10);});
+    B=rec.ans2.split(',').map(function(x){return parseInt(x,10);});
+    RECENT=(typeof rec.recent==='number')?rec.recent:-1;
+    render();calc();
+  },8);
+}
+function applyCssrsPreset(kind){
+  I=new Array(IDE.length).fill(1);
+  B=new Array(BEH.length).fill(1);
+  RECENT=-1;
+  if(kind==='high'){B[0]=0;}
+  var ri=document.getElementById('recentItem');if(ri)ri.style.display='none';
+  render();calc();
+}
+function copyResult(){
+  var en=/^en/i.test(document.documentElement.lang||'');
+  var doneI=I.filter(function(v){return v>=0;}).length;
+  var doneB=B.filter(function(v){return v>=0;}).length;
+  if(doneI<IDE.length||doneB<BEH.length||(B[3]===0&&RECENT<0)){
+    ToolBox.showToast(en?'Please complete all questions (including the time of the most recent attempt) before copying.':'请先完成全部问题（含最近尝试时间）后再复制','warning');
+    return;
+  }
+  var highestYes=0;for(var k=0;k<IDE.length;k++){if(I[k]===0)highestYes=k+1;}
+  var anyB=B.some(function(v){return v===0;});
+  ToolBox.copyText(en?('C-SSRS suicide risk screen: ideation level '+highestYes+'/5, suicidal behavior '+(anyB?'present':'none')):('C-SSRS 自杀风险筛查：意念等级 '+highestYes+'/5，自杀行为'+(anyB?'有':'无')), i18nText('toast.msg544'));
+}
+var __cssrs0=calc; calc=function(){__cssrs0(); __cssrsExtras();};
+render();calc(); __cssrsMountHist();
+
+/* —— 门诊记录（EMR note）：把评估结果整理成可直接粘进康复记录/病历的文本 —— */
+function __emrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search);}catch(e){}return false;}
+function __emrEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function __emrNote(cfg){
+  if(!cfg) return;
+  var el=document.getElementById(cfg.boxId||'result'); if(!el) return;
+  var en=__emrEn(), sep=en?'; ':'；', L=[];
+  var pos=(cfg.pos||[]).map(function(p){ return en?('Q'+p.i):('Q'+p.i+' '+p.t+'（'+p.o+'）'); });
+  L.push(en?('['+cfg.nameEn+']'):('【'+cfg.name+'】'));
+  L.push((en?'Result: ':'结果：')+(en?cfg.resultEn:cfg.result));
+  if(!cfg.noPos){
+    L.push(en?(pos.length?('Positive items ('+pos.length+'): '+pos.join(sep)):'Positive items: none')
+             :(pos.length?('阳性条目（共 '+pos.length+' 项）：'+pos.join(sep)):'阳性条目：无'));
+  }
+  if(cfg.extra) L.push(en?cfg.extraEn:cfg.extra);
+  L.push((en?'Clinical note: ':'临床提示：')+(en?cfg.hintEn:cfg.hintZh));
+  L.push(en?'Assessment date: __________  Assessor: __________':'评估日期：__________　评估者：__________');
+  L.push(en?'(Self-report/screening scale; for clinical communication only, not a diagnostic determination.)':'（自评/筛查量表，结果仅供临床沟通参考，不作为诊断依据）');
+  window.__EMR_NOTE=L.join('\n');
+  var pre=document.getElementById('emrPre');
+  if(pre){ pre.innerHTML=__emrEsc(window.__EMR_NOTE); return; }
+  var hd=en?'📋 Clinic note (ready to paste into EMR)':'📋 门诊记录（可直接复制进病历）';
+  var btn=en?'Copy clinic note':'复制门诊记录';
+  var __box=document.createElement('div');
+  __box.className='note-box'; __box.id='emrBox'; __box.setAttribute('data-pk-ignore','1');
+  __box.setAttribute('style','margin-top:12px;padding:10px 12px;border:1px dashed var(--border,#d1d5db);border-radius:8px;background:var(--bg-hover,#f8fafc);');
+  __box.innerHTML='<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">'+hd+'</div><pre id="emrPre" style="white-space:pre-wrap;font-family:inherit;font-size:12.5px;line-height:1.75;margin:0 0 8px;">'+__emrEsc(window.__EMR_NOTE)+'</pre><button type="button" class="btn" onclick="__copyEmrNote()" style="font-size:12.5px;padding:4px 10px;">'+btn+'</button>';
+  el.appendChild(__box);
+}
+function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText&&window.__EMR_NOTE) ToolBox.copyText(window.__EMR_NOTE,'tool.copy_ok'); }catch(e){} }
+function __emrData(){
+  var el=document.getElementById('result'); if(!el) return;
+  var s=window.__EMR_SUM; if(!s) return;
+  var en=__emrEn();
+  var hz,he;
+  if(s.rk.indexOf('高')>=0){ hz='C-SSRS 高风险（含极高危）：当班完成安全计划与致命手段清除，安排一对一监护并通知家属，联系精神科急诊评估；记录意念最高等级、行为类型与最近一次发生时间。';
+    he='C-SSRS high risk (including very high): complete a safety plan and lethal-means removal on shift, arrange one-to-one supervision, inform family and contact psychiatric emergency; document the highest ideation level, behaviour type and most recent occurrence.'; }
+  else if(s.rk.indexOf('中')>=0){ hz='C-SSRS 中危：48 小时内精神科评估，建立书面安全计划与紧急联系人，随访间隔不超过一周，评估致命手段可及性与保护因素。';
+    he='C-SSRS moderate risk: psychiatric assessment within 48 hours, written safety plan with emergency contacts, follow-up no less than weekly, and review access to lethal means and protective factors.'; }
+  else { hz='C-SSRS 低危/极低危：常规随访并告知危机求助渠道，出现新发意念或行为时立即复评。';
+    he='C-SSRS low or very low risk: routine follow-up with crisis contacts provided; re-assess immediately if new ideation or behaviour appears.'; }
+  __emrNote({boxId:'result', name:'哥伦比亚自杀严重程度评定量表（C-SSRS · 完整版）', nameEn:'Columbia Suicide Severity Rating Scale (C-SSRS, full)',
+    result:'意念最高等级 '+s.hy+'/5 · 自杀行为 '+(s.ab?'有':'无')+'（实际尝试 '+(s.aa?'有':'无')+'、近 3 个月发生 '+(s.rc?((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是"):'否')+'）→ 风险分级：'+s.rk,
+    resultEn:'highest ideation level '+s.hy+'/5; suicidal behaviour '+(s.ab?'present':'absent')+' (actual attempt '+(s.aa?'yes':'no')+', within past 3 months '+(s.rc?'yes':'no')+'); risk level '+s.rk,
+    noPos:true, hintZh:hz, hintEn:he,
+    extra:'覆盖范围：意念 5 项（'+s.di+'/5 已作答）+ 行为 4 项（'+s.db+'/4 已作答）；判读：'+s.ds,
+    extraEn:'coverage: '+s.di+'/5 ideation items and '+s.db+'/4 behaviour items answered; interpretation: '+s.ds});
+}
+var __emrW0=(typeof calc==='function')?calc:null;
+if(__emrW0){ calc=function(){ var __er=__emrW0.apply(null,arguments); try{__emrData();}catch(e){} return __er; }; }
+try{ __emrData(); }catch(e){}
+
+</script>
+
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="ybocs-ocd.html" class="related-tool-card">
+      <span class="rt-icon">💭</span>
+      <span class="rt-info"><span class="rt-name">强迫(Y-BOCS)严重度评估器</span><span class="rt-desc">耶鲁-布朗强迫症量表(Y-BOCS)自评版，评估过去一周强迫思维与强迫行为的严重程度。</span></span>
+    </a>
+    <a href="pdss-panic.html" class="related-tool-card">
+      <span class="rt-icon">💭</span>
+      <span class="rt-info"><span class="rt-name">恐慌(PDSS)严重度评估器</span><span class="rt-desc">惊恐障碍严重度量表(PDSS)自评版，评估过去一周内惊恐发作的频率、痛苦及功能影响。</span></span>
+    </a>
+    <a href="gad7-anxiety.html" class="related-tool-card">
+      <span class="rt-icon">💭</span>
+      <span class="rt-info"><span class="rt-name">焦虑(GAD-7)广泛性评估器</span><span class="rt-desc">根据过去两周内的感受自评7个焦虑症状条目，筛查广泛性焦虑严重程度。共7题，每题0-3分</span></span>
+    </a>
+    <a href="cage-substance.html" class="related-tool-card">
+      <span class="rt-icon">💭</span>
+      <span class="rt-info"><span class="rt-name">物质依赖(CAGE)问卷器</span><span class="rt-desc">CAGE问卷，筛查酒精使用障碍。4个是/否问题，每答一个“是”得1分。</span></span>
+    </a>
+    <a href="panss-schizophrenia.html" class="related-tool-card">
+      <span class="rt-icon">💭</span>
+      <span class="rt-info"><span class="rt-name">精神分裂(PANSS)阳性阴性评估器</span><span class="rt-desc">阳性与阴性症状量表(PANSS)评分计算器，供临床工作者对30个症状条目逐项评分(1-7级)。</span></span>
+    </a>
+    <a href="eat26-eating.html" class="related-tool-card">
+      <span class="rt-icon">📋</span>
+      <span class="rt-info"><span class="rt-name">进食(EAT-26)饮食态度评估器</span><span class="rt-desc">进食态度测试(EAT-26)，筛查可能存在的进食/饮食障碍倾向。</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「心理危机风险筛查（C-SSRS·自评版）」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>基于哥伦比亚大学 C-SSRS 量表，用于筛查心理危机与自杀意念风险。纯前端运行，含 24 小时心理援助热线，请如实作答。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>基于权威医学标准</li>
+      <li>支持多种临床参数</li>
+      <li>实时计算，结果即时显示</li>
+      <li>医疗数据不上传，保护隐私</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>临床计算与评估辅助</li>
+      <li>医学学习与考试备考</li>
+      <li>科研数据分析</li>
+      <li>健康监测参考</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<script>
+var __ecs=function(){
+  if(typeof TBKit==='undefined')return;
+  var acc=(function(){var vs=document.querySelectorAll('#result .stat-card .val');var e=vs[0];if(!e)return NaN;var v=parseFloat((e.textContent||'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:NaN;})();
+  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+  var lab=(function(){var vs=document.querySelectorAll('#result .stat-card .val');var e=vs[0];if(!e)return '';return ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Score ':'得分 ')+(e.textContent||'').trim();})();
+  var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
+  var LBL=EN?'C-SSRS Ideation Level':'记录 C-SSRS 意念等级(级)';
+  var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
+          :{hist:'历史记录',sc:'记录值',no:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"No.":"序号"),time:'时间',exp:((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Export CSV":"导出 CSV"),file:'history.csv',col:'备注'};
+  var KEY='__tbn_cssrs_score';
+  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
+  if(!Array.isArray(hist))hist=[];
+  var last=hist[hist.length-1];
+  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
+  if(hist.length>30)hist=hist.slice(-30);
+  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
+  var host=document.getElementById('__tbnExtras');
+  if(!host)return;
+  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'Records appear after 2+ sessions.':'游戏 2 局以上后显示成绩趋势图。')+'</p>';return;}
+  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+  var labels=hist.map(function(h,i){return '#'+(i+1);});
+  if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
+  var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
+  if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
+    (function(){var dh=document.getElementById('__tbnDiff');if(!dh)return;var __d=null;try{if(TBKit.history&&TBKit.history.diffLast)__d=TBKit.history.diffLast(['score']);}catch(e){}if(!__d||!__d.score||!isFinite(__d.score.from)||!isFinite(__d.score.to)){dh.innerHTML='';return;}dh.innerHTML='<div class="tbk-history"><div class="tbk-history-hd"><span>'+(EN?'Vs last: ':'与上次对比：')+LBL+' '+__d.score.from+' → '+__d.score.to+'</span></div></div>';})();
+  var btn=document.createElement('button');
+  btn.type='button';btn.className='btn';btn.textContent=T.exp;
+  btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
+  host.appendChild(btn);
+};
+var __f0=calc;calc=function(){var __r=__f0.apply(null,arguments);__ecs();return __r;};
+</script>
+</body>
+</html>

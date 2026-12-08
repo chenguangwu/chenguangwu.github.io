@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=reference,industry=edu,icon=⏰,bg=#e8f5e9">
+<meta name="description" content="错题本自动归类与重练提醒是一款免费的在线教育学习工具，添加错题后自动按学科和错误类型归类，基于间隔重复算法(1/3/7/14天)安排复习，到期打开页面查看提醒">
+<title>错题本自动归类与重练提醒 - 期打开页面查看提醒</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/edu/reminder-1.html">
+<meta property="og:title" content="错题本自动归类与重练提醒 - 期打开页面查看提醒">
+<meta property="og:description" content="错题本自动归类与重练提醒是一款免费的在线教育学习工具，添加错题后自动按学科和错误类型归类，基于间隔重复算法(1/3/7/14天)安排复习，到期打开页面查看提醒">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/edu/reminder-1.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+  .q-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;transition:all 0.2s;}
+  .q-card:hover{border-color:var(--primary);}
+  .q-card .q-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;}
+  .q-card .q-subj{font-weight:700;font-size:14px;color:var(--primary);}
+  .q-card .q-type{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--bg-active);color:var(--text-secondary);white-space:nowrap;}
+  .q-card .q-body{font-size:13px;color:var(--text);line-height:1.6;margin-bottom:6px;}
+  .q-card .q-ans{font-size:12px;color:var(--success);margin-bottom:4px;}
+  .q-card .q-meta{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--text-muted);align-items:center;}
+  .q-card .q-meta .tag{padding:2px 6px;border-radius:6px;}
+  .tag-due{background:rgba(239,68,68,0.12);color:var(--danger);}
+  .tag-soon{background:rgba(245,158,11,0.12);color:var(--warning);}
+  .tag-done{background:rgba(16,185,129,0.12);color:var(--success);}
+  .tag-future{background:var(--th-bg);color:var(--text-muted);}
+  .q-actions{display:flex;gap:6px;margin-top:8px;}
+  .q-actions .icon-btn{border:1px solid var(--border);background:var(--card-bg);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:12px;color:var(--text-secondary);transition:all 0.2s;}
+  .q-actions .icon-btn:hover{border-color:var(--primary);color:var(--primary);}
+  .q-actions .icon-btn.review-btn{border-color:var(--success);color:var(--success);}
+  .subj-filter{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;}
+  .subj-chip{padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);transition:all 0.2s;}
+  .subj-chip:hover{border-color:var(--primary);}
+  .subj-chip.active{background:var(--gradient-primary);color:#fff;border:none;}
+  .stat-mini{display:flex;flex-direction:column;align-items:center;}
+  .stat-mini .v{font-size:22px;font-weight:700;color:var(--primary);}
+  .stat-mini .l{font-size:11px;color:var(--text-muted);margin-top:2px;}
+  .subj-bar .bar-lbl{width:70px;font-size:12px;}
+  .review-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:600;}
+  .badge-overdue{background:rgba(239,68,68,0.15);color:var(--danger);}
+  .badge-today{background:rgba(255,107,53,0.15);color:var(--primary);}
+  .badge-soon{background:rgba(245,158,11,0.15);color:var(--warning);}
+  .badge-future{background:var(--th-bg);color:var(--text-muted);}
+  .empty-state{text-align:center;padding:30px 20px;color:var(--text-muted);font-size:14px;}
+  .filter-tabs{display:flex;gap:4px;margin-bottom:14px;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .filter-tab{padding:8px 16px;border-radius:10px;font-size:13px;cursor:pointer;border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);white-space:nowrap;transition:all 0.2s;font-weight:500;}
+  .filter-tab:hover{border-color:var(--primary);color:var(--primary);}
+  .filter-tab.active{background:var(--gradient-primary);color:#fff;border:none;}
+  .filter-tab .cnt{display:inline-block;background:rgba(255,255,255,0.3);border-radius:10px;padding:0 6px;font-size:11px;margin-left:4px;}
+  .filter-tab:not(.active) .cnt{background:var(--th-bg);color:var(--text-muted);}
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;}
+  .modal-overlay.show{display:flex;}
+  .modal-box{background:var(--card-bg);border-radius:20px;padding:24px;max-width:500px;width:100%;max-height:85vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.3);}
+  .modal-box h3{margin-bottom:14px;}
+  .modal-close{float:right;cursor:pointer;font-size:20px;color:var(--text-muted);border:none;background:none;}
+  .modal-close:hover{color:var(--danger);}
+  .review-stage{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;}
+  .stage-0{background:rgba(59,130,246,0.12);color:#1D4ED8;}
+  .stage-1{background:rgba(16,185,129,0.12);color:var(--success);}
+  .stage-2{background:rgba(245,158,11,0.12);color:var(--warning);}
+  .stage-3{background:rgba(124,58,237,0.12);color:#7C3AED;}
+  .stage-4{background:rgba(0,201,167,0.12);color:#00A387;}
+  @media(max-width:768px){
+    .stat-mini .v{font-size:18px;}
+    .q-card{padding:12px;}
+    .modal-box{border-radius:16px;padding:18px;}
+  }
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="错题本自动归类与重练提醒 - 期打开页面查看提醒">
+    <meta name="twitter:description" content="错题本自动归类与重练提醒是一款免费的在线教育学习工具，添加错题后自动按学科和错误类型归类，基于间隔重复算法(1/3/7/14天)安排复习，到期打开页面查看提醒">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"错题本自动归类与重练提醒","url":"https://chenguangwu.github.io/tools/edu/reminder-1.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"错题本自动归类与重练提醒是一款免费的在线教育学习工具，添加错题后自动按学科和错误类型归类，基于间隔重复算法(1/3/7/14天)安排复习，到期打开页面查看提醒","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"教育学习","item":"https://chenguangwu.github.io/tools/edu/index.html"},{"@type":"ListItem","position":3,"name":"错题本自动归类与重练提醒","item":"https://chenguangwu.github.io/tools/edu/reminder-1.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Wrong-Answer Notebook Auto-Categorizer">
+<meta name="desc-en" content="Auto-classify wrong-answer notes by topic and schedule spaced review reminders">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/edu/reminder-1.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/edu/reminder-1.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/edu/reminder-1.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/edu/reminder-1.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "原理？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "间隔重复强化薄弱点，降低遗忘。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "提醒？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "到期在本地提醒，需打开页面查看。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "数据？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "存浏览器本地，不上传。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">错题本自动归类与重练提醒</h1>
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 错题本</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">📖 教育学习</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">错题本自动归类与重练提醒</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/reminder-1-guide.html">📖 查看「错题本自动归类与重练提醒 使用指南」</a>
+</div>
+
+  <div class="card">
+    <h2 data-zh="⏰ 错题本自动归类与重练提醒">⏰ Mistake Notebook Auto-Classifier &amp; Review Reminder</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:14px;" data-zh="添加错题后自动按学科和错误类型归类，基于间隔重复算法(1/3/7/14天)安排复习，打开页面查看到期提醒。">Auto-classify wrong-answer notes by topic and schedule spaced review reminders.</p>
+    <p style="font-size:12px;color:var(--text-muted);margin:-6px 0 12px;" data-zh="⏰ 到期提醒在打开本页面时显示；关闭页面后不会在后台主动通知。">⏰ Due reminders appear only while this page is open; there is no background notification after you close it.</p>
+
+    <div class="stat-grid" id="statGrid">
+      <div class="data-card"><div class="num" id="stTotal">0</div><div class="label">错题总数</div></div>
+      <div class="data-card"><div class="num" id="stToday" style="color:var(--danger);">0</div><div class="label">今日待复习</div></div>
+      <div class="data-card"><div class="num" id="stDone" style="color:var(--success);">0</div><div class="label">已掌握</div></div>
+      <div class="data-card"><div class="num" id="stRate" style="color:var(--secondary);">0%</div><div class="label">复习完成率</div></div>
+    </div>
+
+    <div class="toolbar">
+      <div id="reminder_1Presets"></div><button type="button" class="btn primary" onclick="openAddModal()">+ 添加错题</button><button class="btn" type="button" onclick="__reminder_1Export()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="exportData()">导出数据</button>
+      <button type="button" class="btn" onclick="document.getElementById('importFile').click()">导入数据</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(this)" aria-label="选择文件">
+      <button type="button" class="btn danger" onclick="clearAll()">清空全部</button>
+    </div>
+  </div>
+
+  <div class="card" id="reviewCard" style="display:none;">
+    <h3>🔔 今日待复习</h3>
+    <div id="reviewList"></div>
+  </div>
+
+  <div class="card">
+    <h3>📋 全部错题</h3>
+    <div class="filter-tabs" id="filterTabs">
+      <div class="filter-tab active" data-filter="all" onclick="setFilter('all')">全部<span class="cnt" id="cntAll">0</span></div>
+      <div class="filter-tab" data-filter="overdue" onclick="setFilter('overdue')">已逾期<span class="cnt" id="cntOverdue">0</span></div>
+      <div class="filter-tab" data-filter="today" onclick="setFilter('today')">今日到期<span class="cnt" id="cntToday">0</span></div>
+      <div class="filter-tab" data-filter="soon" onclick="setFilter('soon')">3天内<span class="cnt" id="cntSoon">0</span></div>
+      <div class="filter-tab" data-filter="done" onclick="setFilter('done')">已掌握<span class="cnt" id="cntDone">0</span></div>
+    </div>
+    <div class="subj-filter" id="subjFilter"></div>
+    <div class="subj-filter" id="errTypeFilter"></div>
+    <div id="qList"></div>
+  </div>
+
+  <div class="card" id="statDetailCard" style="display:none;">
+    <h3>📊 学科分布</h3>
+    <div id="subjStats"></div>
+  </div>
+
+  <div class="card" id="errStatDetailCard" style="display:none;">
+    <h3>📊 错因分布</h3>
+    <div id="errTypeStats"></div>
+  </div>
+</div>
+
+<!-- 添加/编辑错题模态框 -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeAddModal()" aria-label="关闭">×</button>
+    <h3 id="modalTitle">添加错题</h3>
+    <div class="input-row">
+      <div>
+        <label for="qSubject">学科 <span style="color:var(--danger);">*</span></label>
+        <select id="qSubject">
+          <option value="数学">数学</option>
+          <option value="语文">语文</option>
+          <option value="英语">英语</option>
+          <option value="物理">物理</option>
+          <option value="化学">化学</option>
+          <option value="生物">生物</option>
+          <option value="历史">历史</option>
+          <option value="地理">地理</option>
+          <option value="政治">政治</option>
+          <option value="其他">其他</option>
+        </select>
+      </div>
+      <div>
+        <label for="qErrorType">错误类型</label>
+        <select id="qErrorType">
+          <option value="概念不清">概念不清</option>
+          <option value="计算错误">计算错误</option>
+          <option value="审题失误">审题失误</option>
+          <option value="方法不当">方法不当</option>
+          <option value="粗心大意">粗心大意</option>
+          <option value="知识遗漏">知识遗漏</option>
+          <option value="时间不够">时间不够</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label for="qText">题目内容 <span style="color:var(--danger);">*</span></label>
+      <textarea id="qText" placeholder="输入题目内容..." style="min-height:80px;" maxlength="2000"></textarea>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label for="qAnswer">正确答案</label>
+      <textarea id="qAnswer" placeholder="输入正确答案或解析..." style="min-height:60px;" maxlength="2000"></textarea>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="saveQuestion()">保存</button>
+      <button type="button" class="btn" onclick="closeAddModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 复习确认模态框 -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeReviewModal()" aria-label="关闭">×</button>
+    <h3>复习确认</h3>
+    <div id="reviewContent"></div>
+    <div class="toolbar" style="margin-top:14px;">
+      <button type="button" class="btn success" onclick="markReview(true)">✓ 已掌握</button>
+      <button type="button" class="btn warning" onclick="markReview(false)">✗ 仍不熟</button>
+      <button type="button" class="btn" onclick="closeReviewModal()">稍后再说</button>
+    </div>
+  </div>
+</div>
+
+<div class="tool-notes">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="错因归类">Error classification</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="错题按知识点与错因两维归类，单一维度难以定位薄弱环节">errors classify by topic and cause with one dimension rarely enough</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 30401:2018, knowledge management systems">ISO 30401:2018, knowledge management systems</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="重练间隔">Retry interval</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="错题应按递增间隔重练，连续答对后逐步延长">missed items repeat at lengthening intervals as correct answers accumulate</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="Ebbinghaus 1885, memory experiment">Ebbinghaus 1885, memory experiment</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="记录完整">Record completeness</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="记录需含题目原文错选与正确解析，否则重练时无法复盘">records keep the item the wrong choice and the explanation for review</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ISO 30401:2018, knowledge management systems">ISO 30401:2018, knowledge management systems</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+  <div class="tool-notes-title">⚠️ 使用说明</div>
+  <ul>
+    <li>所有数据保存在浏览器本地（localStorage），不上传服务器，更换浏览器/设备不会同步</li>
+    <li>复习间隔相对上次复习日期：第1次→1天后，第2次→3天后，第3次→7天后，第4次→14天后；第4次成功复习后标记为已掌握</li>
+    <li>选择"已掌握"累计一次成功复习并顺延阶段，满 4 次进入已掌握；选择"仍不熟"重置为第1阶段（1天后再复习）</li>
+    <li>建议每天打开工具查看"今日待复习"，及时巩固薄弱知识点</li>
+  </ul>
+</div>
+
+<script>
+var KEY='tb_edu_wrongbook';
+var REVIEW_INTERVALS=[1,3,7,14]; // 天
+var questions=[];
+var currentFilter='all';
+var currentSubjFilter='all';
+var currentErrTypeFilter='all';
+var editingId=null;
+var reviewingId=null;
+
+try{questions=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){questions=[];}
+
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(questions)); return true; }
+  catch(e){ return false; }
+}
+function __rmSnapshot(){ try{ return JSON.stringify(questions); }catch(e){ return null; } }
+function __rmRestore(snap){ if(!snap) return; try{ questions=JSON.parse(snap); }catch(e){} }
+function __rmSaveFailed(){ ToolBox.showToast('保存失败（存储被禁用或空间不足），本次修改未生效','error'); }
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function rmEsc(s){return ToolBox.escHtml(String(s==null?'':s));}
+function rmSafeId(id){return /^[A-Za-z0-9_-]{1,40}$/.test(String(id==null?'':id))?String(id):uid();}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function addDays(dateStr,days){var d=new Date(dateStr+'T00:00:00');d.setDate(d.getDate()+days);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function daysBetween(d1,d2){var a=new Date(d1+'T00:00:00'),b=new Date(d2+'T00:00:00');return Math.round((b-a)/86400000);}
+
+function getReviewStage(q){
+  if(q.stage>=REVIEW_INTERVALS.length)return 4; // 已掌握
+  return q.stage;
+}
+
+function getNextReviewDate(q){
+  var stage=getReviewStage(q);
+  if(stage>=4)return null;
+  var interval=REVIEW_INTERVALS[stage];
+  return addDays(q.lastReview||q.addDate,interval);
+}
+
+function getReviewStatus(q){
+  var stage=getReviewStage(q);
+  if(stage>=4)return {type:'done',label:'已掌握',days:0};
+  var next=getNextReviewDate(q);
+  var today=todayStr();
+  var diff=daysBetween(today,next);
+  if(diff<0)return {type:'overdue',label:'逾期'+(-diff)+'天',days:diff};
+  if(diff===0)return {type:'today',label:'今日到期',days:0};
+  if(diff<=3)return {type:'soon',label:diff+'天后',days:diff};
+  return {type:'future',label:diff+'天后',days:diff};
+}
+
+// 添加错题
+function openAddModal(id){
+  editingId=id||null;
+  if(id){
+    var q=findQ(id);
+    if(!q)return;
+    document.getElementById('modalTitle').textContent='编辑错题';
+    document.getElementById('qSubject').value=q.subject;
+    document.getElementById('qErrorType').value=q.errorType;
+    document.getElementById('qText').value=q.text;
+    document.getElementById('qAnswer').value=q.answer||'';
+  }else{
+    document.getElementById('modalTitle').textContent='添加错题';
+    document.getElementById('qSubject').value='数学';
+    document.getElementById('qErrorType').value='概念不清';
+    document.getElementById('qText').value='';
+    document.getElementById('qAnswer').value='';
+  }
+  document.getElementById('addModal').classList.add('show');
+}
+
+function closeAddModal(){
+  document.getElementById('addModal').classList.remove('show');
+  editingId=null;
+}
+
+function saveQuestion(){
+  var __before=__rmSnapshot();
+  var subject=document.getElementById('qSubject').value;
+  var errorType=document.getElementById('qErrorType').value;
+  var text=document.getElementById('qText').value.trim();
+  var answer=document.getElementById('qAnswer').value.trim();
+  if(!text){ToolBox.showToast(i18nText('toast.msg925'),'warning');return;}
+  if(editingId){
+    var q=findQ(editingId);
+    if(q){
+      q.subject=subject;q.errorType=errorType;q.text=text;q.answer=answer;
+    }
+  }else{
+    questions.push({
+      id:uid(),
+      subject:subject,
+      errorType:errorType,
+      text:text,
+      answer:answer,
+      addDate:todayStr(),
+      stage:0,
+      lastReview:todayStr(),
+      reviewCount:0
+    });
+  }
+  if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
+  ToolBox.showToast(editingId?i18nText('toast.msg247'):i18nText('toast.msg269'));
+  closeAddModal();
+  render();
+}
+
+function findQ(id){for(var i=0;i<questions.length;i++){if(questions[i].id===id)return questions[i];}return null;}
+
+function delQuestion(id){
+  if(!confirm('确定删除这道错题？'))return;
+  var __before=__rmSnapshot();
+  for(var i=0;i<questions.length;i++){if(questions[i].id===id){questions.splice(i,1);break;}}
+  if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
+  render();ToolBox.showToast(i18nText('toast.deleted'));
+}
+
+// 复习
+function openReviewModal(id){
+  var q=findQ(id);
+  if(!q)return;
+  reviewingId=id;
+  var stage=getReviewStage(q);
+  var stageNames=['新错题','第1轮复习','第2轮复习','第3轮复习','已掌握'];
+  var stageColors=['stage-0','stage-1','stage-2','stage-3','stage-4'];
+  var html='<div style="margin-bottom:10px;"><span class="review-stage '+stageColors[stage]+'">'+stageNames[stage]+'</span></div>';
+  html+='<div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">学科：'+rmEsc(q.subject)+' · 错误类型：'+rmEsc(q.errorType)+'</div>';
+  html+='<div class="result-box" style="margin-bottom:10px;"><p style="font-weight:600;margin-bottom:6px;">题目：</p><p style="white-space:pre-wrap;">'+ToolBox.escHtml(q.text)+'</p></div> <div id="reminder_1Table"></div> <div id="reminder_1Diff"></div> <div id="reminder_1Chart"></div> <div id="reminder_1Hist"></div>';
+  if(q.answer){
+    html+='<div id="reviewAnswerBox" class="result-box" style="display:none;background:rgba(16,185,129,0.06);border-color:rgba(16,185,129,0.2);"><p style="font-weight:600;margin-bottom:6px;color:var(--success);">正确答案：</p><p style="white-space:pre-wrap;">'+ToolBox.escHtml(q.answer)+'</p></div>';
+    html+='<div style="margin:10px 0;"><button type="button" class="btn" id="showAnswerBtn" onclick="revealReviewAnswer()">先回忆，再查看答案</button></div>';
+  }else{
+    html+='<div class="tip-box tip-info" style="margin-bottom:10px;">本题未保存标准答案，请先独立回忆，再按自己的掌握程度自评。</div>';
+  }
+  var nextInfo='';
+  if(stage<4){
+    var nextText = (stage+1>=REVIEW_INTERVALS.length)
+      ? '选择"已掌握"→标记为已掌握，不再安排复习'
+      : '选择"已掌握"→'+REVIEW_INTERVALS[stage+1]+'天后再复习';
+    nextInfo='<div class="tip-box tip-info" style="margin-top:10px;">'+nextText+'；选择"仍不熟"→重置为1天后复习</div>';
+  }
+  html+=nextInfo;
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('reviewContent').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('reviewContent').innerHTML=__h0;
+  document.getElementById('reviewModal').classList.add('show');
+}
+
+function revealReviewAnswer(){
+  var box=document.getElementById('reviewAnswerBox');
+  var btn=document.getElementById('showAnswerBtn');
+  if(box){ box.style.display='block'; box.setAttribute('aria-hidden','false'); }
+  if(btn){ btn.disabled=true; btn.textContent='答案已展开'; }
+}
+function closeReviewModal(){
+  document.getElementById('reviewModal').classList.remove('show');
+  reviewingId=null;
+}
+
+function markReview(mastered){
+  if(!reviewingId)return;
+  var q=findQ(reviewingId);
+  if(!q)return;
+  var __before=__rmSnapshot();
+  var __wasStage=q.stage, __wasCount=q.reviewCount, __wasLast=q.lastReview;
+  q.reviewCount++;
+  if(mastered){
+    q.stage++;
+    if(q.stage>4)q.stage=4;
+    q.lastReview=todayStr();
+  }else{
+    q.stage=0;
+    q.lastReview=todayStr();
+  }
+  if(!save()){ q.stage=__wasStage; q.reviewCount=__wasCount; q.lastReview=__wasLast; __rmSaveFailed(); return; }
+  if(mastered){
+    if(q.stage>=4) ToolBox.showToast(i18nText('toast.msg249'));
+    else ToolBox.showToast('已掌握，下次复习：'+getNextReviewDate(q));
+  }else{
+    ToolBox.showToast(i18nText('toast.msg331'));
+  }
+  closeReviewModal();
+  render();
+}
+
+// 筛选
+function setFilter(f){currentFilter=f;render();}
+
+function setSubjFilter(s){
+  currentSubjFilter=(currentSubjFilter===s&&s!=='all')?'all':s;
+  render();
+}
+
+function setErrTypeFilter(t){
+  currentErrTypeFilter=(currentErrTypeFilter===t&&t!=='all')?'all':t;
+  render();
+}
+
+function getFilteredQuestions(){
+  var list=[];
+  for(var i=0;i<questions.length;i++){
+    var q=questions[i];
+    var st=getReviewStatus(q);
+    var match=true;
+    if(currentFilter==='overdue')match=(st.type==='overdue');
+    else if(currentFilter==='today')match=(st.type==='today'||st.type==='overdue');
+    else if(currentFilter==='soon')match=(st.type==='overdue'||st.type==='today'||st.type==='soon');
+    else if(currentFilter==='done')match=(st.type==='done');
+    if(match&&currentSubjFilter!=='all')match=(q.subject===currentSubjFilter);
+    if(match&&currentErrTypeFilter!=='all')match=(q.errorType===currentErrTypeFilter);
+    if(match)list.push(q);
+  }
+  list.sort(function(a,b){
+    var sa=getReviewStatus(a),sb=getReviewStatus(b);
+    var order={overdue:0,today:1,soon:2,future:3,done:4};
+    if(order[sa.type]!==order[sb.type])return order[sa.type]-order[sb.type];
+    return sa.days-sb.days;
+  });
+  return list;
+}
+
+// 渲染
+function render(){
+  // 统计
+  var total=questions.length;
+  var todayCount=0,todayOnly=0,doneCount=0,overdueCount=0,soonCount=0;
+  var subjMap={};
+  var errTypeMap={};
+  for(var i=0;i<questions.length;i++){
+    var q=questions[i];
+    var st=getReviewStatus(q);
+    if(st.type==='today'||st.type==='overdue')todayCount++;
+    if(st.type==='today')todayOnly++;
+    if(st.type==='overdue')overdueCount++;
+    if(st.type==='soon')soonCount++;
+    if(st.type==='done')doneCount++;
+    subjMap[q.subject]=(subjMap[q.subject]||0)+1;
+    errTypeMap[q.errorType]=(errTypeMap[q.errorType]||0)+1;
+  }
+  var reviewRate=total>0?Math.round(doneCount/total*100):0;
+
+  document.getElementById('stTotal').textContent=total;
+  document.getElementById('stToday').textContent=todayCount;
+  document.getElementById('stDone').textContent=doneCount;
+  document.getElementById('stRate').textContent=reviewRate+'%';
+
+  // 筛选计数
+  document.getElementById('cntAll').textContent=total;
+  document.getElementById('cntOverdue').textContent=overdueCount;
+  document.getElementById('cntToday').textContent=todayOnly;
+  document.getElementById('cntSoon').textContent=todayOnly+soonCount;
+  document.getElementById('cntDone').textContent=doneCount;
+
+  // 筛选tab高亮
+  var tabs=document.querySelectorAll('.filter-tab');
+  tabs.forEach(function(t){
+    t.classList.toggle('active',t.dataset.filter===currentFilter);
+  });
+
+  // 学科筛选
+  var subjHtml='<div class="subj-chip'+(currentSubjFilter==='all'?' active':'')+'" onclick="setSubjFilter(\'all\')">全部学科</div>';
+  var subjects=Object.keys(subjMap).sort();
+  subjects.forEach(function(s){
+    subjHtml+='<div class="subj-chip'+(currentSubjFilter===s?' active':'')+'" data-subj="'+rmEsc(s)+'" onclick="setSubjFilter(this.dataset.subj)">'+rmEsc(s)+' ('+subjMap[s]+')</div>';
+  });
+  const __h1=subjHtml;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('subjFilter').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('subjFilter').innerHTML=__h1;
+
+  // 错误类型筛选（与学科筛选取交集）
+  var etHtml='<div class="subj-chip'+(currentErrTypeFilter==='all'?' active':'')+'" onclick="setErrTypeFilter(\'all\')">全部错因</div>';
+  var errTypes=Object.keys(errTypeMap).sort();
+  errTypes.forEach(function(t){
+    var safeT=ToolBox.escHtml(t);
+    etHtml+='<div class="subj-chip'+(currentErrTypeFilter===t?' active':'')+'" data-err-type="'+safeT+'" onclick="setErrTypeFilter(this.dataset.errType)">'+safeT+' ('+errTypeMap[t]+')</div>';
+  });
+  const __h1b=etHtml;if((typeof __h1b==='number'&&!isFinite(__h1b))||/Infinity/.test(String(__h1b))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1b)){document.getElementById('errTypeFilter').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('errTypeFilter').innerHTML=__h1b;
+
+  // 今日待复习
+  var reviewList=document.getElementById('reviewList');
+  var reviewQs=questions.filter(function(q){
+    var st=getReviewStatus(q);
+    return st.type==='today'||st.type==='overdue';
+  }).sort(function(a,b){
+    var sa=getReviewStatus(a),sb=getReviewStatus(b);
+    return sa.days-sb.days;
+  });
+  if(reviewQs.length===0){
+    document.getElementById('reviewCard').style.display='none';
+  }else{
+    document.getElementById('reviewCard').style.display='';
+    var rh='';
+    reviewQs.forEach(function(q){
+      var st=getReviewStatus(q);
+      var badgeClass=st.type==='overdue'?'badge-overdue':'badge-today';
+      rh+='<div class="q-card" style="border-left:3px solid var(--danger);">';
+      rh+='<div class="q-head"><div class="q-subj">'+rmEsc(q.subject)+'</div>';
+      rh+='<span class="review-badge '+badgeClass+'">'+st.label+'</span></div>';
+      rh+='<div class="q-body">'+ToolBox.escHtml(q.text.length>80?q.text.slice(0,80)+'...':q.text)+'</div>';
+      rh+='<div class="q-meta"><span class="q-type">'+rmEsc(q.errorType)+'</span>';
+      rh+='<span>已复习 '+q.reviewCount+' 次</span></div>';
+      rh+='<div class="q-actions"><button class="icon-btn review-btn" onclick="openReviewModal(\''+rmSafeId(q.id)+'\')">开始复习</button>';
+      rh+='<button class="icon-btn" onclick="openAddModal(\''+rmSafeId(q.id)+'\')">编辑</button>';
+      rh+='<button class="icon-btn" onclick="delQuestion(\''+rmSafeId(q.id)+'\')">删除</button></div>';
+      rh+='</div>';
+    });
+    const __h2=rh;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){reviewList.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}reviewList.innerHTML=__h2;
+  }
+
+  // 全部错题列表
+  var filtered=getFilteredQuestions();
+  var ql=document.getElementById('qList');
+  if(filtered.length===0){
+    const __h3='<div class="empty-state">📝 暂无错题<br><span style="font-size:12px;">点击"添加错题"开始记录</span></div>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){ql.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}ql.innerHTML=__h3;
+  }else{
+    var h='';
+    filtered.forEach(function(q){
+      var st=getReviewStatus(q);
+      var stage=getReviewStage(q);
+      var stageNames=['新','R1','R2','R3','掌握'];
+      var stageColors=['stage-0','stage-1','stage-2','stage-3','stage-4'];
+      var tagClass='tag-'+st.type;
+      h+='<div class="q-card">';
+      h+='<div class="q-head"><div class="q-subj">'+rmEsc(q.subject)+'</div>';
+      h+='<div style="display:flex;gap:4px;align-items:center;">';
+      h+='<span class="review-stage '+stageColors[stage]+'">'+stageNames[stage]+'</span>';
+      h+='<span class="q-type">'+rmEsc(q.errorType)+'</span></div></div>';
+      h+='<div class="q-body">'+ToolBox.escHtml(q.text.length>120?q.text.slice(0,120)+'...':q.text)+'</div>';
+      if(q.answer){
+        h+='<div class="q-ans">✓ '+ToolBox.escHtml(q.answer.length>60?q.answer.slice(0,60)+'...':q.answer)+'</div>';
+      }
+      h+='<div class="q-meta">';
+      h+='<span>添加：'+q.addDate+'</span>';
+      h+='<span>复习：'+q.reviewCount+'次</span>';
+      if(st.type!=='done'){
+        h+='<span class="tag '+tagClass+'">'+st.label+'</span>';
+      }else{
+        h+='<span class="tag tag-done">已掌握</span>';
+      }
+      h+='</div>';
+      h+='<div class="q-actions">';
+      if(st.type!=='done'){
+        h+='<button class="icon-btn review-btn" onclick="openReviewModal(\''+rmSafeId(q.id)+'\')">复习</button>';
+      }
+      h+='<button class="icon-btn" onclick="openAddModal(\''+rmSafeId(q.id)+'\')">编辑</button>';
+      h+='<button class="icon-btn" onclick="delQuestion(\''+rmSafeId(q.id)+'\')">删除</button>';
+      h+='</div>';
+      h+='</div>';
+    });
+    const __h4=h;if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){ql.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}ql.innerHTML=__h4;
+  }
+
+  // 学科统计
+  var sd=document.getElementById('statDetailCard');
+  if(total===0){
+    sd.style.display='none';
+  }else{
+    sd.style.display='';
+    var maxCount=Math.max.apply(null,Object.values(subjMap));
+    var sh='';
+    subjects.forEach(function(s){
+      var cnt=subjMap[s];
+      var pct=Math.round(cnt/maxCount*100);
+      var doneInSubj=questions.filter(function(q){return q.subject===s&&getReviewStage(q)>=4;}).length;
+      var reviewPct=cnt>0?Math.round(doneInSubj/cnt*100):0;
+      sh+='<div class="bar-row"><div class="bar-lbl">'+rmEsc(s)+'</div>';
+      sh+='<div class="bar-bg"><div class="bar-fill" style="width:'+pct+'%;">'+cnt+'题</div></div>';
+      sh+='<div style="font-size:11px;color:var(--text-muted);width:56px;text-align:right;">掌握'+reviewPct+'%</div></div>';
+    });
+    const __h5=sh;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('subjStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('subjStats').innerHTML=__h5;
+  }
+
+  // 错因分布：条长按最多错因归一化，右侧百分比按全部错题计
+  var ed=document.getElementById('errStatDetailCard');
+  if(total===0){
+    ed.style.display='none';
+  }else{
+    ed.style.display='';
+    var maxErrCount=Math.max.apply(null,errTypes.map(function(t){return errTypeMap[t];}));
+    var eh='';
+    errTypes.forEach(function(t){
+      var cnt=errTypeMap[t];
+      var barPct=Math.round(cnt/maxErrCount*100);
+      var sharePct=Math.round(cnt/total*100);
+      var safeT=ToolBox.escHtml(t);
+      eh+='<div class="bar-row"><div class="bar-lbl">'+safeT+'</div>';
+      eh+='<div class="bar-bg"><div class="bar-fill" style="width:'+barPct+'%;">'+cnt+'题</div></div>';
+      eh+='<div style="font-size:11px;color:var(--text-muted);width:56px;text-align:right;">'+sharePct+'%</div></div>';
+    });
+    const __h6=eh;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('errTypeStats').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('errTypeStats').innerHTML=__h6;
+  }
+}
+
+function exportData(){
+  if(!questions.length){ToolBox.showToast(i18nText('toast.empty_data'),'warning');return;}
+  ToolBox.downloadText('wrongbook-'+todayStr()+'.json',JSON.stringify(questions,null,2),'application/json');
+}
+
+
+function importData(input){
+  var file=input.files&&input.files[0];
+  if(!file){return;}
+  if(file.size>5*1024*1024){ToolBox.showToast('导入文件过大（上限 5 MB），请检查备份文件','error');input.value='';return;}
+  var reader=new FileReader();
+  reader.onload=function(){
+    var parsed;
+    try{ parsed=JSON.parse(String(reader.result||'')); }catch(e){ToolBox.showToast('导入失败：文件不是有效的 JSON','error');input.value='';return;}
+    var list=Array.isArray(parsed)?parsed:(parsed&&Array.isArray(parsed.questions)?parsed.questions:null);
+    if(!list){ToolBox.showToast('导入失败：未找到错题数组（应为导出文件或包含 questions 数组）','error');input.value='';return;}
+    var valid=[],bad=0;
+    list.forEach(function(raw){
+      if(!raw||typeof raw!=='object'||typeof raw.text!=='string'||!raw.text.trim()){bad++;return;}
+      var q={
+        id:rmSafeId(raw.id),
+        subject:(typeof raw.subject==='string'&&raw.subject?raw.subject:'其他').slice(0,20),
+        errorType:(typeof raw.errorType==='string'&&raw.errorType?raw.errorType:'未分类').slice(0,20),
+        text:raw.text.trim(),
+        answer:typeof raw.answer==='string'?raw.answer:'',
+        addDate:/^\d{4}-\d{2}-\d{2}$/.test(raw.addDate||'')?raw.addDate:todayStr(),
+        stage:Number.isInteger(raw.stage)?Math.max(0,Math.min(4,raw.stage)):0,
+        lastReview:/^\d{4}-\d{2}-\d{2}$/.test(raw.lastReview||'')?raw.lastReview:todayStr(),
+        reviewCount:Number.isFinite(raw.reviewCount)?Math.max(0,Math.floor(raw.reviewCount)):0
+      };
+      valid.push(q);
+    });
+    if(!valid.length){ToolBox.showToast('导入失败：文件中没有可用的错题记录'+(bad?'（'+bad+' 条字段不完整）':''),'error');input.value='';return;}
+    var overwrite=confirm('将导入 '+valid.length+' 条错题'+(bad?'（跳过 '+bad+' 条无效记录）':'')+'。\n\n点击「确定」覆盖当前全部数据；点击「取消」与当前数据合并（同一 ID 以导入数据为准）。');
+    var __before=__rmSnapshot();
+    if(overwrite){
+      questions=valid;
+    }else{
+      var byId={};questions.forEach(function(q){byId[q.id]=q;});
+      valid.forEach(function(q){byId[q.id]=q;});
+      questions=Object.keys(byId).map(function(k){return byId[k];});
+    }
+    if(!save()){ __rmRestore(__before); __rmSaveFailed(); input.value='';return; }
+    currentFilter='all';currentSubjFilter='all';currentErrTypeFilter='all';
+    render();ToolBox.showToast('已导入 '+valid.length+' 条错题'+(overwrite?'（覆盖）':'（合并）'),'success');
+    input.value='';
+  };
+  reader.onerror=function(){ToolBox.showToast('读取文件失败，请重试或重新导出备份','error');input.value='';};
+  reader.readAsText(file,'utf-8');
+}
+
+function clearAll(){
+  if(!questions.length)return;
+  if(!confirm('确定清空全部错题？此操作不可恢复。'))return;
+  var __before=__rmSnapshot();
+  questions=[];
+  if(!save()){ __rmRestore(__before); __rmSaveFailed(); return; }
+  render();ToolBox.showToast(i18nText('toast.cleared'));
+}
+
+// 点击模态框外部关闭
+document.getElementById('addModal').addEventListener('click',function(e){
+  if(e.target===this)closeAddModal();
+});
+document.getElementById('reviewModal').addEventListener('click',function(e){
+  if(e.target===this)closeReviewModal();
+});
+
+// ESC关闭模态框
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){closeAddModal();closeReviewModal();}
+});
+
+render();
+</script>
+
+
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：错题本归类与间隔复习提醒</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>自动归类：按学科与错因分组。</li>
+<li>间隔排期：到期智能提醒。</li>
+<li>重练：到期推送复习。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例</div><div class="dd-ex-body">示例：数学计算错归「计算」组，安排第 1/3/7 天复习。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>原理？</dt><dd>间隔重复强化薄弱点，降低遗忘。</dd>
+<dt>提醒？</dt><dd>到期在本地提醒，需打开页面查看。</dd>
+<dt>数据？</dt><dd>存浏览器本地，不上传。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="pinyin-typing-practice.html" class="related-tool-card">
+      <span class="rt-icon">⌨️</span>
+      <span class="rt-info"><span class="rt-name">拼音打字练习</span><span class="rt-desc">提供中文打字练习与速度、正确率统计并支持多种文本</span></span>
+    </a>
+    <a href="english-vocabulary.html" class="related-tool-card">
+      <span class="rt-icon">📖</span>
+      <span class="rt-info"><span class="rt-name">英语单词测试</span><span class="rt-desc">内置四六级/考研/托福词库随机抽题测试并支持生词本，纯前端判分、数据不上传，辅助背单词</span></span>
+    </a>
+    <a href="study-planner.html" class="related-tool-card">
+      <span class="rt-icon">📖</span>
+      <span class="rt-info"><span class="rt-name">学习计划制定</span><span class="rt-desc">支持科目管理、每日每周计划与进度追踪，辅助学习时间安排与自律管理</span></span>
+    </a>
+    <a href="../it/summary-generator.html" class="related-tool-card">
+      <span class="rt-icon">#️⃣</span>
+      <span class="rt-info"><span class="rt-name">摘要生成器</span><span class="rt-desc">粘贴长文章后，工具依据句子权重算法评估每句重要程度，自动抽取关键句并按原文顺序生成摘要，同时展示每个…</span></span>
+    </a>
+    <a href="../library/archive-label.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">档案盒标签生成</span><span class="rt-desc">按《档号编制规则》生成档案盒脊背标签，支持档号、题名、年度等字段竖排排版，可直接打印在 A4 纸上裁…</span></span>
+    </a>
+    <a href="../kids/memory-palace.html" class="related-tool-card">
+      <span class="rt-icon">🔤</span>
+      <span class="rt-info"><span class="rt-name">记忆宫殿编码</span><span class="rt-desc">为数字生成虚拟格子位置编码，结合图像记忆法，帮助快速记忆长串数字或词表，提升记力</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「错题本自动归类与重练提醒」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>记录各学科错题，自动按学科和错误类型归类，基于间隔重复算法（1天/3天/7天/14天）智能安排复习计划，打开页面查看到期提醒，帮助高效巩固薄弱知识点。</p>
+     <ul class="intro-features">
+      <li>按学科和错误类型自动归类</li>
+      <li>间隔重复算法智能排期</li>
+      <li>今日待复习清单一目了然</li>
+      <li>复习掌握度分阶段跟踪</li>
+      <li>学科分布与掌握率统计</li>
+      <li>数据导出为JSON备份</li>
+    </ul>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){h.addEventListener('click',function(){this.parentElement.classList.toggle('open');});});
+});
+
+var __reminder_1_last=0,__reminder_1_skip=false;
+function __reminder_1Snap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __reminder_1ResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __reminder_1Score(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __reminder_1Time(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __reminder_1Render(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__reminder_1Time(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#reminder_1Table',{head:head,rows:rows});
+        TBKit.util.diffBox('#reminder_1Diff');
+        TBKit.history.mount('#reminder_1Hist',function(rec){
+            __reminder_1_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                openAddModal();
+            }catch(e2){}
+            __reminder_1_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__reminder_1Time(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#reminder_1Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __reminder_1Extras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__reminder_1_skip) return;
+    var snap=__reminder_1Snap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__reminder_1ResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__reminder_1_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __reminder_1_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__reminder_1Score(res);
+    TBKit.history.record(rec);
+    __reminder_1Render(keys,rk,en);
+}
+function __reminder_1Export(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#reminder_1Table');
+        if(!box||!box.querySelector('tr')){
+            var snap=__reminder_1Snap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __reminder_1Render(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#reminder_1Table','reminder-1.csv'); } catch(e){}
+}
+// 场景预填：只打开录入框展示预设内容，不重置已填字段（openAddModal 无参时会清空表单）
+function openPresetModal(){
+    window.editingId=null;
+    var t=document.getElementById('modalTitle');
+    if(t)t.textContent='添加错题';
+    var m=document.getElementById('addModal');
+    if(m)m.classList.add('show');
+}
+function __reminder_1Presets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#reminder_1Presets',[{label:'默认参数',labelEn:'Default',values:{'qSubject':'数学', 'qErrorType':'概念不清'}},
+  {"label":"数学计算错误","labelEn":"Math calculation error","values":{"qSubject":"数学","qErrorType":"计算错误","qText":"二次函数顶点式求错","qAnswer":"y=(x-2)^2+3"}},
+  {"label":"英语审题失误","labelEn":"English misread question","values":{"qSubject":"英语","qErrorType":"审题失误","qText":"完形填空第 3 空","qAnswer":"B"}},
+  {"label":"物理概念不清","labelEn":"Physics concept gap","values":{"qSubject":"物理","qErrorType":"概念不清","qText":"摩擦力方向判断","qAnswer":"沿接触面阻碍相对运动"}}],function(){ openPresetModal(); });
+}
+var __reminder_1_f0=(typeof openAddModal==='function')?openAddModal:null;
+if(__reminder_1_f0){
+    openAddModal=function(){ var __r=__reminder_1_f0.apply(null,arguments); try{ __reminder_1Extras(); }catch(e){} return __r; };
+}
+function __reminder_1Boot(){ try{ __reminder_1Presets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __reminder_1Boot();
+else document.addEventListener('DOMContentLoaded', __reminder_1Boot);
+</script>
+</body>
+</html>

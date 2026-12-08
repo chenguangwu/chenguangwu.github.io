@@ -1,0 +1,1503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=image,industry=image,icon=🏋️,bg=#e3f2fd">
+<meta name="description" content="在图片上添加文字或图片水印：九宫格/自定义坐标、单点或全图平铺、描边颜色、旋转与透明度可调，PNG/JPEG/WebP 本地导出；JPEG 自动铺白底，图片不上传">
+<title>图片水印工具 - 免费在线图像处理工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/image/image-watermark.html">
+<meta property="og:title" content="图片水印工具 - 免费在线图像处理工具">
+<meta property="og:description" content="在图片上添加文字或图片水印：九宫格/自定义坐标、单点或全图平铺、描边颜色、旋转与透明度可调，PNG/JPEG/WebP 本地导出；JPEG 自动铺白底，图片不上传">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/image/image-watermark.html">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+/* ===== 页面专用样式 ===== */
+.img-drop{
+  border:2px dashed var(--border);
+  border-radius:14px;
+  padding:32px 20px;
+  text-align:center;
+  cursor:pointer;
+  transition:all .25s;
+  color:var(--text-muted);
+  font-size:14px;
+  position:relative;
+}
+.img-drop:hover,.img-drop.dragover{
+  border-color:var(--primary);
+  background:rgba(255,107,53,0.05);
+  color:var(--primary);
+}
+.img-drop .drop-icon{font-size:38px;margin-bottom:10px;display:block;}
+.img-drop input[type="file"]{display:none;}
+.img-drop small{color:var(--text-muted);font-size:12px;}
+
+/* 文件信息 */
+.file-info{
+  display:none;
+  margin-top:14px;
+  padding:14px 16px;
+  background:var(--result-bg);
+  border:1px solid var(--border);
+  border-radius:12px;
+  font-size:13px;
+}
+.file-info.show{display:block;}
+.file-info .fi-name{font-weight:600;color:var(--text-primary);word-break:break-all;margin-bottom:6px;display:flex;align-items:center;gap:6px;}
+.file-info .fi-meta{display:flex;flex-wrap:wrap;gap:10px 18px;color:var(--text-secondary);font-size:12.5px;}
+.file-info .fi-meta span{display:inline-flex;align-items:center;gap:4px;}
+.file-info .fi-meta b{color:var(--primary);font-weight:600;}
+
+/* 设置区两栏 */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.settings-grid > .full{grid-column:1 / -1;}
+
+/* 水印类型切换 */
+.wm-type-tabs{display:flex;gap:6px;margin-bottom:14px;}
+.wm-type-tab{
+  appearance:none;font:inherit;cursor:pointer;
+  flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:10px;
+  background:var(--card-bg);color:var(--text-secondary);cursor:pointer;font-size:13px;
+  font-weight:500;transition:all .2s;text-align:center;
+}
+.wm-type-tab:hover{border-color:var(--primary);color:var(--primary);}
+.wm-type-tab.active{background:var(--gradient-primary);color:#fff;border-color:transparent;}
+
+/* 范围滑块行 */
+.range-row{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.range-row label{margin:0;flex-shrink:0;font-size:13px;min-width:64px;}
+.range-row input[type="range"]{flex:1;accent-color:var(--primary);height:6px;}
+.range-row .range-val{font-size:13px;color:var(--primary);font-weight:600;min-width:46px;text-align:right;font-variant-numeric:tabular-nums;}
+
+/* 颜色输入 */
+.color-row{display:flex;align-items:center;gap:10px;}
+.color-row input[type="color"]{width:46px;height:40px;padding:2px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;background:var(--card-bg);flex-shrink:0;}
+.color-row input[type="text"]{flex:1;}
+
+/* 9宫格定位 */
+.pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:220px;margin:6px 0 0;}
+.pos-cell{
+  aspect-ratio:1/1;border:1.5px solid var(--border);border-radius:10px;
+  background:var(--result-bg);cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--text-muted);
+}
+.pos-cell:hover{border-color:var(--primary);color:var(--primary);}
+.pos-cell.active{background:var(--gradient-primary);border-color:transparent;color:#fff;}
+.pos-cell .dot{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.5;}
+.pos-cell.active .dot{opacity:1;}
+
+/* 预览区 */
+.preview-wrap{
+  margin-top:10px;border-radius:12px;overflow:hidden;
+  background:var(--result-bg);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;min-height:160px;
+  background-image:linear-gradient(45deg,var(--border) 25%,transparent 25%),linear-gradient(-45deg,var(--border) 25%,transparent 25%),linear-gradient(45deg,transparent 75%,var(--border) 75%),linear-gradient(-45deg,transparent 75%,var(--border) 75%);
+  background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0;
+}
+.preview-wrap canvas{display:block;max-width:100%;max-height:520px;object-fit:contain;}
+.preview-empty{color:var(--text-muted);font-size:14px;padding:40px 20px;text-align:center;}
+
+/* 下载格式 */
+.download-format{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+
+/* 子区块标题 */
+.sub-title{font-size:14px;font-weight:600;color:var(--heading);margin:0 0 10px;display:flex;align-items:center;gap:6px;}
+.sub-section{margin-bottom:16px;}
+.sub-section:last-child{margin-bottom:0;}
+
+/* 自定义坐标输入 */
+.xy-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;}
+
+/* 水印图片上传小卡 */
+.wm-upload{
+  border:1.5px dashed var(--border);border-radius:10px;padding:16px;text-align:center;
+  cursor:pointer;transition:all .2s;color:var(--text-muted);font-size:13px;position:relative;
+}
+.wm-upload:hover{border-color:var(--primary);color:var(--primary);}
+.wm-upload input[type="file"]{display:none;}
+.wm-upload .wm-thumb{max-width:100%;max-height:80px;border-radius:8px;margin-top:8px;display:none;}
+.wm-upload .wm-thumb.show{display:block;}
+
+@media(max-width:768px){
+  .img-drop{padding:24px 14px;}
+  .img-drop .drop-icon{font-size:30px;}
+  .settings-grid{grid-template-columns:1fr;gap:14px;}
+  .pos-grid{max-width:100%;}
+  .preview-wrap canvas{max-height:360px;}
+  .wm-type-tab{padding:9px 10px;font-size:12.5px;}
+}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="图片水印工具 - 免费在线图像处理工具">
+    <meta name="twitter:description" content="在图片上添加文字或图片水印：九宫格/自定义坐标、单点或全图平铺、描边颜色、旋转与透明度可调，PNG/JPEG/WebP 本地导出；JPEG 自动铺白底，图片不上传">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"图片水印工具","url":"https://chenguangwu.github.io/tools/image/image-watermark.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"在图片上添加文字或图片水印：九宫格/自定义坐标、单点或全图平铺、描边颜色、旋转与透明度可调，PNG/JPEG/WebP 本地导出；JPEG 自动铺白底，图片不上传","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"图像处理","item":"https://chenguangwu.github.io/tools/image/index.html"},{"@type":"ListItem","position":3,"name":"图片水印添加工具","item":"https://chenguangwu.github.io/tools/image/image-watermark.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Image Watermark Tool">
+<meta name="desc-en" content="Add text or image watermarks with 9-grid/custom placement, tiling, stroke, rotation and opacity; export PNG/JPEG/WebP locally.">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/image/image-watermark.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/image/image-watermark.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/image/image-watermark.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/image/image-watermark.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "透明度多少不碍观感？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "文字水印 0.2–0.35 既能防盗又不妨碍主体；Logo 类 0.4–0.6 更醒目但别压关键内容。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "描边有什么用？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "浅色图上白字看不清时，1px 深色描边能提升对比，保证水印在任意背景可读。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+
+<h1 class="sr-only">图片水印工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 图片水印工具</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🖼️ 图像处理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">图片水印添加工具</span>
+</nav>
+<div class="container" role="main">
+
+  <!-- 上传区 -->
+  <div class="card">
+    <h2 data-zh="🖼️ 图片水印工具">🖼️ Image Watermark</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="在图片上添加文字或图片水印：九宫格/自定义坐标、单点或全图平铺、描边颜色、旋转与透明度可调，PNG/JPEG/WebP 本地导出；JPEG 自动铺白底，图片不上传。">Add text or image watermarks with 9-grid/custom placement, single or tiled coverage, separate stroke color, rotation and opacity, then export PNG/JPEG/WebP locally; JPEG is flattened onto white and images never leave your device.</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">画布尺寸取原图 naturalWidth × naturalHeight，先清空再按原尺寸绘制底图；勾选平铺时走平铺绘制算法铺满整幅，否则按单点位置绘制一处水印；结果提示包含原图宽高、水印类型（文字 / 图片）与绘制模式（平铺 / 单点）</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">上传图片后添加文字或图片水印，支持 9 宫格定位、自定义坐标、全图平铺与旋转，实时预览并导出。纯本地处理，图片不会上传</span><span class="t-en">Add tiled, positioned or rotated watermarks and export the image locally</span></div>
+    </div>
+
+    <div class="img-drop" id="imgDrop" onclick="document.getElementById('imgFileInput').click()">
+      <span class="drop-icon">🖼️</span>
+      <span>点击或拖拽图片到此处</span>
+      <br><small>支持 PNG / JPG / WEBP / GIF / BMP 等浏览器可解码格式</small>
+      <input type="file" id="imgFileInput" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleImgSelect(event)" aria-label="选择图片文件">
+    </div>
+
+    <div class="file-info" id="fileInfo">
+      <div class="fi-name">📄 <span id="fiName">—</span></div>
+      <div class="fi-meta">
+        <span>尺寸：<b id="fiSize">—</b></span>
+        <span>类型：<b id="fiType">—</b></span>
+        <span>文件大小：<b id="fiFile">—</b></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 水印设置 -->
+  <div class="card" id="settingsCard" style="display:none;">
+    <h3>🎨 水印设置</h3>
+
+    <!-- 类型切换 -->
+    <div class="wm-type-tabs" role="tablist" aria-label="水印类型">
+      <button type="button" class="wm-type-tab active" data-type="text" role="tab" aria-selected="true" tabindex="0" onclick="switchType('text')">📝 文字水印</button>
+      <button type="button" class="wm-type-tab" data-type="image" role="tab" aria-selected="false" tabindex="-1" onclick="switchType('image')">🖼️ 图片水印</button>
+    </div>
+
+    <div class="settings-grid">
+      <!-- 左栏：水印内容 -->
+      <div>
+        <!-- 文字水印设置 -->
+        <div id="textSettings" class="sub-section">
+          <div class="sub-title">📝 文字内容</div>
+          <div style="margin-bottom:12px;">
+            <input type="text" id="wmText" value="ToolBox 水印" placeholder="输入水印文字" oninput="scheduleRender()" aria-label="输入水印文字">
+          </div>
+          <div style="margin-bottom:12px;">
+            <label for="wmFont">字体</label>
+            <select id="wmFont" onchange="scheduleRender()">
+              <option value="Microsoft YaHei, 微软雅黑, sans-serif">微软雅黑</option>
+              <option value="SimSun, 宋体, serif">宋体</option>
+              <option value="SimHei, 黑体, sans-serif">黑体</option>
+              <option value="KaiTi, 楷体, serif">楷体</option>
+              <option value="FangSong, 仿宋, serif">仿宋</option>
+              <option value="Arial, sans-serif">Arial</option>
+              <option value="Times New Roman, serif">Times New Roman</option>
+              <option value="Courier New, monospace">Courier New</option>
+              <option value="Georgia, serif">Georgia</option>
+            </select>
+          </div>
+          <div class="range-row">
+            <label for="wmFontSize">字号</label>
+            <input type="range" id="wmFontSize" min="8" max="200" value="32" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="wmFontSizeVal">32px</span>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label>颜色</label>
+            <div class="color-row">
+              <input type="color" id="wmColor" value="#FF6B35" oninput="document.getElementById('wmColorHex').value=this.value;scheduleRender()" aria-label="水印颜色选择器">
+              <input type="text" id="wmColorHex" value="#FF6B35" oninput="syncColorHex(this)" placeholder="#FFFFFF" aria-label="#FFFFFF">
+            </div>
+          </div>
+          <div class="range-row">
+            <label for="wmOpacity">透明度</label>
+            <input type="range" id="wmOpacity" min="0" max="100" value="50" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="wmOpacityVal">50%</span>
+          </div>
+          <div class="range-row">
+            <label for="wmStroke">描边</label>
+            <input type="range" id="wmStroke" min="0" max="20" value="0" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="wmStrokeVal">0px</span>
+          </div>
+          <div class="range-row">
+            <label for="wmStrokeColor">描边颜色</label>
+            <input type="color" id="wmStrokeColor" value="#000000" oninput="syncStrokeHex(this);scheduleRender()" aria-label="描边颜色选择器">
+            <input type="text" id="wmStrokeColorHex" value="#000000" oninput="syncStrokeColorHex(this)" placeholder="#000000" aria-label="描边颜色十六进制">
+          </div>
+        </div>
+
+        <!-- 图片水印设置 -->
+        <div id="imageSettings" class="sub-section" style="display:none;">
+          <div class="sub-title">🖼️ 水印图片</div>
+          <div class="wm-upload" id="wmUpload" onclick="document.getElementById('wmFileInput').click()">
+            <span>点击上传水印图片（建议 PNG 透明底）</span>
+            <input type="file" id="wmFileInput" accept="image/png,image/jpeg,image/webp,image/gif" onchange="handleWmSelect(event)" aria-label="水印图片文件">
+            <img class="wm-thumb" id="wmThumb" alt="水印预览">
+          </div>
+          <div class="range-row" style="margin-top:12px;">
+            <label for="wmImgScale">大小</label>
+            <input type="range" id="wmImgScale" min="5" max="100" value="30" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="wmImgScaleVal">30%</span>
+          </div>
+          <div class="range-row">
+            <label for="wmImgOpacity">透明度</label>
+            <input type="range" id="wmImgOpacity" min="0" max="100" value="80" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="wmImgOpacityVal">80%</span>
+          </div>
+          <p class="hint-text" id="wmImageStatus">尚未选择水印图片；选择后才能导出带图片水印的结果。</p>
+        </div>
+      </div>
+
+      <!-- 右栏：位置与平铺 -->
+      <div>
+        <div class="sub-section">
+          <div class="sub-title">📍 位置</div>
+          <div class="checkbox-row" style="margin-bottom:10px;">
+            <label><input type="checkbox" id="tileMode" onchange="onTileToggle()"> 平铺水印（全图覆盖）</label>
+          </div>
+          <input type="hidden" id="wmTypeState" value="text">
+          <input type="hidden" id="wmPosState" value="br">
+          <div id="posSection">
+            <div class="checkbox-row" style="margin-bottom:10px;">
+              <label><input type="radio" id="posModeGrid" name="posMode" value="grid" checked onchange="onPosModeChange()"> 9 宫格定位</label>
+              <label><input type="radio" id="posModeCustom" name="posMode" value="custom" onchange="onPosModeChange()"> 自定义坐标</label>
+            </div>
+            <div id="gridPosWrap">
+              <div class="pos-grid" id="posGrid" role="radiogroup" aria-label="水印九宫格位置">
+                <div class="pos-cell" data-pos="tl" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('tl')" onkeydown="onPosKeydown(event)" title="左上"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="tc" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('tc')" onkeydown="onPosKeydown(event)" title="中上"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="tr" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('tr')" onkeydown="onPosKeydown(event)" title="右上"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="ml" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('ml')" onkeydown="onPosKeydown(event)" title="左中"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="mc" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('mc')" onkeydown="onPosKeydown(event)" title="居中"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="mr" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('mr')" onkeydown="onPosKeydown(event)" title="右中"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="bl" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('bl')" onkeydown="onPosKeydown(event)" title="左下"><span class="dot"></span></div>
+                <div class="pos-cell" data-pos="bc" role="radio" aria-checked="false" tabindex="-1" onclick="selectPos('bc')" onkeydown="onPosKeydown(event)" title="中下"><span class="dot"></span></div>
+                <div class="pos-cell active" data-pos="br" role="radio" aria-checked="true" tabindex="0" onclick="selectPos('br')" onkeydown="onPosKeydown(event)" title="右下"><span class="dot"></span></div>
+              </div>
+              <div class="range-row" style="margin-top:12px;">
+                <label for="wmMargin">边距</label>
+                <input type="range" id="wmMargin" min="0" max="200" value="20" oninput="syncRange(this);scheduleRender()">
+                <span class="range-val" id="wmMarginVal">20px</span>
+              </div>
+            </div>
+            <div id="customPosWrap" style="display:none;">
+              <div class="xy-inputs">
+                <div><label for="wmX">X 坐标 (px)</label><input type="number" id="wmX" value="20" min="0" oninput="scheduleRender()" placeholder="如 20"></div>
+                <div><label for="wmY">Y 坐标 (px)</label><input type="number" id="wmY" value="20" min="0" oninput="scheduleRender()" placeholder="如 20"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-section" id="tileSettings" style="display:none;">
+          <div class="sub-title">🔲 平铺设置</div>
+          <div class="range-row">
+            <label for="tileGapX">间距 X</label>
+            <input type="range" id="tileGapX" min="0" max="500" value="120" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="tileGapXVal">120px</span>
+          </div>
+          <div class="range-row">
+            <label for="tileGapY">间距 Y</label>
+            <input type="range" id="tileGapY" min="0" max="500" value="120" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="tileGapYVal">120px</span>
+          </div>
+          <div class="range-row">
+            <label for="tileAngle">旋转</label>
+            <input type="range" id="tileAngle" min="-180" max="180" value="-30" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="tileAngleVal">-30°</span>
+          </div>
+          <div class="range-row">
+            <label for="tileStagger">偏移错位</label>
+            <input type="range" id="tileStagger" min="0" max="100" value="50" oninput="syncRange(this);scheduleRender()">
+            <span class="range-val" id="tileStaggerVal">50%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 预览与下载 -->
+  <div class="card" id="previewCard" style="display:none;">
+    <h3>👁️ 实时预览</h3>
+    <div class="preview-wrap" id="previewWrap">
+      <div class="preview-empty" id="previewEmpty">请先上传图片</div>
+      <canvas id="canvas" style="display:none;"></canvas>
+    </div>
+    <p class="hint-text" id="wmBoundsNote" style="display:none;"></p>
+    <div class="toolbar" style="margin-top:14px;">
+      <div id="image_watermarkPresets"></div><button type="button" class="btn primary" onclick="downloadImg('png')"><span>⬇</span> 下载 PNG</button><button class="btn" type="button" onclick="__image_watermarkExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="downloadImg('jpeg')"><span>⬇</span> 下载 JPEG</button>
+      <button type="button" class="btn" onclick="downloadImg('webp')"><span>⬇</span> 下载 WebP</button>
+      <button type="button" class="btn" onclick="resetAll()"><span>↺</span> 重新开始</button>
+    </div>
+    <div class="result-box" id="resultBox"></div> <div id="image_watermarkTable"></div> <div id="image_watermarkDiff"></div> <div id="image_watermarkChart"></div> <div id="image_watermarkHist"></div>
+    <div class="info-box">🔒 所有图片处理均在浏览器本地完成，文件不会被上传到任何服务器。JPEG 格式为有损压缩，水印需要高保真时建议导出 PNG。</div>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：图片水印（文字/图片/透明度/描边）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>原创图防盗用，加半透明文字或 Logo 水印。</li>
+<li>活动海报署名，水印位置和样式要统一。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">文字水印 半透明</div><div class="dd-ex-body">文字「ToolBox 水印」，字号 24、颜色 #ffffff、透明度 0.3、描边 1px，斜铺右下角，原图几乎不被遮挡。</div></div>
+<div class="dd-example"><div class="dd-ex-title">图片 Logo 水印</div><div class="dd-ex-body">上传 Logo 作水印图，缩放至原图宽 15%，透明度 0.5，置于左下角留白区。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>透明度多少不碍观感？</dt><dd>文字水印 0.2–0.35 既能防盗又不妨碍主体；Logo 类 0.4–0.6 更醒目但别压关键内容。</dd>
+<dt>描边有什么用？</dt><dd>浅色图上白字看不清时，1px 深色描边能提升对比，保证水印在任意背景可读。</dd>
+</dl>
+</div>
+</section>
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="generator-15.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">圆角图片（生成带圆角的PNG）</span><span class="rt-desc">上传 1–12 张 PNG/JPEG/WebP，按短边百分比或固定像素生成圆角，四角透明并导出 PN…</span></span>
+    </a>
+    
+    <a href="image-converter.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">图片转换</span><span class="rt-desc">把 PNG/JPEG/WebP/GIF 图片转换为 JPEG/PNG/WebP，可一次输出多种格式…</span></span>
+    </a>
+    <a href="gif-split.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">GIF分解工具</span><span class="rt-desc">在线 GIF 分解工具，浏览器本地解析 GIF89a 逐帧提取画面，支持单帧下载 PNG 与批量导出…</span></span>
+    </a>
+    <a href="image-compress.html" class="related-tool-card">
+      <span class="rt-icon">🗜️</span>
+      <span class="rt-info"><span class="rt-name">图片压缩工具</span><span class="rt-desc">压缩 JPEG / WebP / PNG / GIF / BMP 图片，支持质量调节、尺寸限制与批量…</span></span>
+    </a>
+    <a href="image-collage.html" class="related-tool-card">
+      <span class="rt-icon">🧩</span>
+      <span class="rt-info"><span class="rt-name">图片拼图合成工具</span><span class="rt-desc">上传多张图片，选择布局模板合成为一张拼图，支持间距、边距、背景色与拖拽排序，一键下载</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span> 关于「图片水印工具」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span> 工具简介</h4>
+    <p data-zh="在图片上添加文字或图片水印：九宫格/自定义坐标、单点或全图平铺、描边颜色、旋转与透明度可调，PNG/JPEG/WebP 本地导出；JPEG 自动铺白底，图片不上传。">Add text or image watermarks with 9-grid/custom placement, single or tiled coverage, separate stroke color, rotation and opacity, then export PNG/JPEG/WebP locally; JPEG is flattened onto white and images never leave your device.</p>
+      <h4><span class="h4-icon">✨</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>拖拽或点击上传图片</li>
+        <li>文字水印：字体/字号/颜色/透明度/描边与独立描边颜色</li>
+        <li>图片水印：上传水印图/缩放/透明度</li>
+        <li>9 宫格快速定位</li>
+        <li>自定义 X/Y 坐标精确定位</li>
+        <li>全图平铺与旋转角度</li>
+        <li>平铺偏移错位效果</li>
+        <li>实时预览，所见即所得</li>
+        <li>导出 PNG / JPEG / WebP</li>
+        <li>纯本地处理，数据不上传</li>
+        <li>支持深色模式与响应式</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>给摄影作品添加版权水印</li>
+        <li>电商商品图防盗用保护</li>
+        <li>证件照、资料图标注用途</li>
+        <li>社交媒体图片加个人标识</li>
+        <li>设计稿预览加 Logo 印记</li>
+        <li>批量图片全图平铺防盗</li>
+      </ul>
+      </div>
+  </div>
+
+  <!-- 注意事项 -->
+  <div class="tool-notes">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="水印位置">Watermark position</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按九宫格锚点设定">Set by a nine grid anchor point</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">watermark placement</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="不透明度">Opacity</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="alpha 取 0 到 1">Alpha from 0 to 1</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">watermark opacity</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="边距">Margin</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="距边缘的像素 px">Distance from the edge in px</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">watermark margin</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+    <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+    <ul>
+      <li>本工具纯前端运行，图片文件不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome / Safari / Firefox / Edge）中使用</li>
+      <li>JPEG 格式不支持透明，导出时背景为白色</li>
+      <li>超大图片处理可能需要数秒，请耐心等待预览刷新</li>
+      <li>调整任意参数会实时刷新预览，所见即所得</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+'use strict';
+
+// ===== 全局状态 =====
+var sourceImg = null;      // 源图片 Image 对象
+var sourceName = '';       // 源文件名
+var sourceType = '';       // 源文件类型
+var sourceFile = 0;        // 源文件大小
+var wmImg = null;          // 水印图片 Image 对象
+var wmType = 'text';       // 'text' | 'image'
+var pos = 'br';            // 9宫格位置代码
+var canvas, ctx;
+var renderTimer = null;
+var imgLoadSeq = 0, wmLoadSeq = 0;
+var imgLoading = false, wmLoading = false;
+var renderBlocked = false, lastWatermarkRect = null, lastTileCells = 0;
+var wmTextEdited = false;
+var DEFAULT_TEXT_ZH = 'ToolBox 水印', DEFAULT_TEXT_EN = 'ToolBox Watermark';
+function __wmIsEn(){ return /^en/i.test(document.documentElement.lang || ''); }
+function __wmT(zh, en){ return __wmIsEn() ? en : zh; }
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', function() {
+  canvas = document.getElementById('canvas');
+  ctx = canvas.getContext('2d');
+
+  // 折叠面板
+  var headers = document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h) {
+    h.addEventListener('click', function() { this.parentElement.classList.toggle('open'); });
+  });
+
+  // 拖拽上传源图片
+  var drop = document.getElementById('imgDrop');
+  drop.addEventListener('dragover', function(e) { e.preventDefault(); drop.classList.add('dragover'); });
+  drop.addEventListener('dragleave', function() { drop.classList.remove('dragover'); });
+  drop.addEventListener('drop', function(e) {
+    e.preventDefault();
+    drop.classList.remove('dragover');
+    var f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) loadSourceImage(f);
+    else ToolBox.showToast(i18nText('toast.msg731'), 'warning');
+  });
+
+  // 水印图片拖拽
+  var wmDrop = document.getElementById('wmUpload');
+  wmDrop.addEventListener('dragover', function(e) { e.preventDefault(); wmDrop.style.borderColor = 'var(--primary)'; });
+  wmDrop.addEventListener('dragleave', function() { wmDrop.style.borderColor = ''; });
+  wmDrop.addEventListener('drop', function(e) {
+    e.preventDefault();
+    wmDrop.style.borderColor = '';
+    var f = e.dataTransfer.files[0];
+    if (f && f.type.startsWith('image/')) loadWmImage(f);
+    else ToolBox.showToast(i18nText('toast.msg731'), 'warning');
+  });
+
+  // 同步初始 range 显示
+  document.querySelectorAll('input[type="range"]').forEach(syncRange);
+  __wmApplyTextDefault();
+  __wmBindA11y();
+  __wmSetStatus();
+  var wt = document.getElementById('wmText');
+  if(wt){ wt.addEventListener('input', function(){ wmTextEdited = true; }); }
+});
+
+// ===== Range 显示同步 =====
+function syncRange(el) {
+  var id = el.id + 'Val';
+  var valEl = document.getElementById(id);
+  if (!valEl) return;
+  var suffix = 'px';
+  if (el.id === 'wmOpacity' || el.id === 'wmImgOpacity' || el.id === 'wmImgScale' || el.id === 'tileStagger') suffix = '%';
+  if (el.id === 'tileAngle') suffix = '°';
+  valEl.textContent = el.value + suffix;
+}
+
+function syncColorHex(el) {
+  var v = el.value.trim();
+  if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+    document.getElementById('wmColor').value = v;
+    scheduleRender();
+  }
+}
+function syncStrokeHex(el) {
+  var v = el.value.trim();
+  if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+    document.getElementById('wmStrokeColorHex').value = v;
+    document.getElementById('wmStrokeColor').value = v;
+    scheduleRender();
+  }
+}
+function syncStrokeColorHex(el) {
+  var v = el.value.trim();
+  if (/^#[0-9A-Fa-f]{6}$/.test(v)) {
+    document.getElementById('wmStrokeColor').value = v;
+    scheduleRender();
+  }
+}
+
+// 语言切换时只替换“从未编辑过的默认示例”，用户输入原文始终保留。
+function __wmApplyTextDefault(){
+  var el = document.getElementById('wmText');
+  if(!el || wmTextEdited) return;
+  var want = __wmIsEn() ? DEFAULT_TEXT_EN : DEFAULT_TEXT_ZH;
+  if(el.value === DEFAULT_TEXT_ZH || el.value === DEFAULT_TEXT_EN || el.value === '') el.value = want;
+}
+function __wmTextValue(){
+  var el = document.getElementById('wmText');
+  return el ? el.value : '';
+}
+function __wmOpacityValue(){
+  var el = document.getElementById(wmType === 'text' ? 'wmOpacity' : 'wmImgOpacity');
+  return el ? Number(el.value) : 0;
+}
+function __wmCustomCoord(id){
+  var el=document.getElementById(id); if(!el) return {ok:false,blank:true,value:0};
+  var raw=String(el.value).trim();
+  if(raw==='') return {ok:false,blank:true,value:0};
+  var n=Number(raw);
+  if(!isFinite(n)) return {ok:false,blank:false,value:0};
+  return {ok:true,blank:false,value:n};
+}
+function __wmCustomValid(){
+  if(pos!=='custom') return true;
+  return __wmCustomCoord('wmX').ok && __wmCustomCoord('wmY').ok;
+}
+function __wmReady(){
+  if(!sourceImg) return false;
+  if(!__wmCustomValid()) return false;
+  if(__wmOpacityValue() <= 0) return false;
+  if(wmType === 'text') return __wmTextValue().trim() !== '';
+  return !!wmImg;
+}
+function __wmStatusText(){
+  if(!sourceImg) return '';
+  if(wmType === 'image' && !wmImg){
+    return __wmT('尚未选择水印图片；选择后才能导出带图片水印的结果。','Choose a watermark image before exporting an image watermark.');
+  }
+  if(wmType === 'text' && !__wmTextValue().trim()){
+    return __wmT('水印文字为空，当前不会绘制文字水印，也不能导出。','The watermark text is empty; no text watermark will be drawn and export is disabled.');
+  }
+  if(pos==='custom' && !__wmCustomValid()){
+    var bx=__wmCustomCoord('wmX'), by=__wmCustomCoord('wmY');
+    if(bx.blank || by.blank) return __wmT('自定义坐标不能留空；请填写 X 和 Y，明确居中请填 0。','Custom coordinates cannot be blank; enter both X and Y, and enter 0 explicitly to place at the origin.');
+    return __wmT('自定义坐标必须是有限数值；请修正 X 或 Y 后再导出。','Custom coordinates must be finite numbers; correct X or Y before exporting.');
+  }
+  if(__wmOpacityValue() <= 0){
+    return __wmT('水印不透明度为 0%，不会产生可见水印，导出已禁用；请调高不透明度。','Watermark opacity is 0%, so no visible watermark would be produced; export is disabled. Raise the opacity.');
+  }
+  if(imgLoading) return __wmT('正在加载新底图，完成后再导出，避免旧图串入。','A new base image is loading; wait before exporting to avoid exporting the previous image.');
+  if(wmLoading) return __wmT('正在加载水印图片，完成后再导出。','The watermark image is loading; wait before exporting.');
+  return '';
+}
+function __wmSetStatus(){
+  var status = document.getElementById('wmImageStatus');
+  if(status){
+    status.textContent = wmType === 'image'
+      ? (wmImg ? __wmT('已加载水印图片，可以导出图片水印。','Watermark image loaded; image-watermark export is available.') : __wmT('尚未选择水印图片；选择后才能导出带图片水印的结果。','Choose a watermark image before exporting an image watermark.'))
+      : '';
+    status.style.display = wmType === 'image' ? '' : 'none';
+  }
+  document.getElementById('wmTypeState').value = wmType;
+  document.getElementById('wmPosState').value = pos;
+  ['wmX','wmY'].forEach(function(id){
+    var el=document.getElementById(id); if(!el) return;
+    var bad=(pos==='custom') && !__wmCustomCoord(id).ok;
+    el.setAttribute('aria-invalid', bad?'true':'false');
+  });
+  var ready = __wmReady() && !imgLoading && !wmLoading && !renderBlocked;
+  document.querySelectorAll('button[onclick^="downloadImg"]').forEach(function(b){
+    b.disabled = !ready;
+    b.setAttribute('aria-disabled', ready ? 'false' : 'true');
+    b.style.opacity = ready ? '' : '0.55';
+    b.title = ready ? '' : __wmT('请先完成底图和有效水印，再导出','Finish the base image and a valid watermark before exporting');
+  });
+}
+function __wmUpdateBoundsNote(){
+  var note = document.getElementById('wmBoundsNote');
+  if(!note) return;
+  var tile = document.getElementById('tileMode').checked;
+  if(tile || !lastWatermarkRect || !sourceImg){ note.style.display = 'none'; note.textContent = ''; return; }
+  var r = lastWatermarkRect, W = sourceImg.naturalWidth, H = sourceImg.naturalHeight;
+  var out = r.x < -0.5 || r.y < -0.5 || r.x + r.w > W + 0.5 || r.y + r.h > H + 0.5;
+  if(out){
+    note.style.display = '';
+    note.textContent = __wmT('水印超出画面，超出部分会被裁掉；可减小字号/水印图、调整边距或改用平铺。','The watermark extends beyond the image and will be clipped; reduce its size, adjust the margin, or use tiling.');
+  } else {
+    note.style.display = 'none'; note.textContent = '';
+  }
+}
+
+// ===== 类型切换 =====
+function switchType(type) {
+  wmType = type;
+  document.querySelectorAll('.wm-type-tab').forEach(function(t) {
+    var on = t.dataset.type === type;
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.tabIndex = on ? 0 : -1;
+  });
+  document.getElementById('textSettings').style.display = type === 'text' ? 'block' : 'none';
+  document.getElementById('imageSettings').style.display = type === 'image' ? 'block' : 'none';
+  if (type === 'image' && !wmImg) {
+    ToolBox.showToast(__wmT('图片水印尚未选择水印图，导出按钮会保持禁用。','Choose a watermark image; export stays disabled until one is chosen.'), 'info');
+  }
+  __wmSetStatus();
+  scheduleRender();
+}
+
+// ===== 位置切换 =====
+function selectPos(p) {
+  pos = p;
+  document.querySelectorAll('.pos-cell').forEach(function(c) {
+    var on = c.dataset.pos === p;
+    c.classList.toggle('active', on);
+    c.setAttribute('aria-checked', on ? 'true' : 'false');
+    c.tabIndex = on ? 0 : -1;
+  });
+  __wmSetStatus();
+  scheduleRender();
+}
+function onPosKeydown(e){
+  var keys = ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End',' ','Enter'];
+  if(keys.indexOf(e.key) < 0) return;
+  var cells = Array.prototype.slice.call(document.querySelectorAll('.pos-cell'));
+  var cur = cells.indexOf(e.currentTarget);
+  if(cur < 0) return;
+  var next = cur;
+  if(e.key === 'ArrowLeft') next = (cur + 8) % 9;
+  else if(e.key === 'ArrowRight') next = (cur + 1) % 9;
+  else if(e.key === 'ArrowUp') next = (cur + 6) % 9;
+  else if(e.key === 'ArrowDown') next = (cur + 3) % 9;
+  else if(e.key === 'Home') next = 0;
+  else if(e.key === 'End') next = 8;
+  if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); selectPos(e.currentTarget.dataset.pos); return; }
+  e.preventDefault();
+  cells[next].focus();
+  selectPos(cells[next].dataset.pos);
+}
+function __wmBindA11y(){
+  var tabs = document.querySelectorAll('.wm-type-tab');
+  tabs.forEach(function(t){
+    t.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+        e.preventDefault(); e.stopPropagation();
+        var arr = Array.prototype.slice.call(tabs);
+        var i = arr.indexOf(t), n = e.key === 'ArrowRight' ? (i + 1) % arr.length : (i + arr.length - 1) % arr.length;
+        arr[n].focus(); switchType(arr[n].dataset.type);
+      } else if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault(); e.stopPropagation(); switchType(t.dataset.type);
+      }
+    });
+  });
+  var cells = document.querySelectorAll('.pos-cell');
+  cells.forEach(function(c){ c.addEventListener('keydown', onPosKeydown); });
+}
+
+function onPosModeChange() {
+  var checked = document.querySelector('input[name="posMode"]:checked');
+  var mode = checked ? checked.value : 'grid';
+  document.getElementById('gridPosWrap').style.display = mode === 'grid' ? 'block' : 'none';
+  document.getElementById('customPosWrap').style.display = mode === 'custom' ? 'block' : 'none';
+  scheduleRender();
+}
+
+function onTileToggle() {
+  var tile = document.getElementById('tileMode').checked;
+  document.getElementById('tileSettings').style.display = tile ? 'block' : 'none';
+  document.getElementById('posSection').style.opacity = tile ? '0.4' : '1';
+  document.getElementById('posSection').style.pointerEvents = tile ? 'none' : 'auto';
+  scheduleRender();
+}
+
+// ===== 文件处理 =====
+function handleImgSelect(e) {
+  var f = e.target.files[0];
+  if (f) loadSourceImage(f);
+  e.target.value = '';
+}
+
+function handleWmSelect(e) {
+  var f = e.target.files[0];
+  if (f) loadWmImage(f);
+  e.target.value = '';
+}
+
+function __svgFileBlocked(file) {
+  var t = String(file.type || '').toLowerCase(), n = String(file.name || '').toLowerCase();
+  if (t.indexOf('image/svg') === 0 || /\.svg$/i.test(n)) {
+    ToolBox.showToast(__wmT('仅支持位图（PNG/JPG/WebP），不支持 SVG','Only raster images (PNG/JPG/WebP) are supported; SVG is not.'), 'error');
+    return true;
+  }
+  return false;
+}
+/* 仅测试钩子：供 verify 用例调用，不参与任何运行时分支 */
+window.__svgFileBlocked=__svgFileBlocked;
+function loadSourceImage(file) {
+  if (__svgFileBlocked(file)) { return; }
+  var seq = ++imgLoadSeq;
+  imgLoading = true;
+  __wmSetStatus();
+  var name = file.name, type = file.type || 'image/png', size = file.size;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    if(seq !== imgLoadSeq) return;
+    var img = new Image();
+    img.onload = function() {
+      if(seq !== imgLoadSeq) return;
+      sourceImg = img;
+      sourceName = name; sourceType = type; sourceFile = size;
+      imgLoading = false;
+      showFileInfo();
+      document.getElementById('settingsCard').style.display = 'block';
+      document.getElementById('previewCard').style.display = 'block';
+      ToolBox.showToast(i18nText('tool.image_load_ok'), 'success');
+      render();
+    };
+    img.onerror = function() {
+      if(seq !== imgLoadSeq) return;
+      imgLoading = false;
+      ToolBox.showToast(i18nText('tool.image_load_error'), 'error');
+      if(!sourceImg){
+        document.getElementById('settingsCard').style.display = 'none';
+        document.getElementById('previewCard').style.display = 'none';
+      }
+      __wmSetStatus();
+    };
+    img.src = e.target.result;
+  };
+  reader.onerror = function() {
+    if(seq !== imgLoadSeq) return;
+    imgLoading = false;
+    ToolBox.showToast(i18nText('toast.msg393'), 'error');
+    __wmSetStatus();
+  };
+  reader.readAsDataURL(file);
+}
+
+function loadWmImage(file) {
+  if (__svgFileBlocked(file)) { return; }
+  var seq = ++wmLoadSeq;
+  wmLoading = true;
+  __wmSetStatus();
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    if(seq !== wmLoadSeq) return;
+    var img = new Image();
+    img.onload = function() {
+      if(seq !== wmLoadSeq) return;
+      wmImg = img;
+      wmLoading = false;
+      var thumb = document.getElementById('wmThumb');
+      thumb.src = e.target.result;
+      thumb.classList.add('show');
+      ToolBox.showToast(i18nText('toast.msg469'), 'success');
+      __wmSetStatus();
+      render();
+    };
+    img.onerror = function() {
+      if(seq !== wmLoadSeq) return;
+      wmLoading = false;
+      wmImg = null;
+      var thumb = document.getElementById('wmThumb');
+      thumb.classList.remove('show'); thumb.src = '';
+      ToolBox.showToast(i18nText('toast.msg468'), 'error');
+      __wmSetStatus();
+      if(sourceImg) render();
+    };
+    img.src = e.target.result;
+  };
+  reader.onerror = function() {
+    if(seq !== wmLoadSeq) return;
+    wmLoading = false; wmImg = null;
+    ToolBox.showToast(i18nText('toast.msg393'), 'error');
+    __wmSetStatus();
+    if(sourceImg) render();
+  };
+  reader.readAsDataURL(file);
+}
+
+function showFileInfo() {
+  if (!sourceImg) return;
+  document.getElementById('fileInfo').classList.add('show');
+  document.getElementById('fiName').textContent = sourceName;
+  document.getElementById('fiSize').textContent = sourceImg.naturalWidth + ' × ' + sourceImg.naturalHeight;
+  document.getElementById('fiType').textContent = sourceType.replace('image/', '').toUpperCase();
+  document.getElementById('fiFile').textContent = formatSize(sourceFile);
+}
+
+// ===== 渲染调度（防抖） =====
+function scheduleRender() {
+  if (!sourceImg) return;
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(render, 80);
+}
+function __wmFlushRender(){
+  if(renderTimer){ clearTimeout(renderTimer); renderTimer = null; }
+  if(sourceImg) render();
+}
+function __wmLimitMessage(w,h){
+  var msg = (typeof canvasExportError === 'function') ? canvasExportError(w,h) : '';
+  if(!msg) return '';
+  return __wmIsEn() ? 'The image is too large to process safely in this browser; reduce its size first.' : msg;
+}
+
+// ===== 核心渲染 =====
+function render() {
+  if (!sourceImg) return;
+  var W = sourceImg.naturalWidth;
+  var H = sourceImg.naturalHeight;
+  var limit = __wmLimitMessage(W,H);
+  if(limit){
+    renderBlocked = true;
+    canvas.style.display = 'none';
+    var pe = document.getElementById('previewEmpty');
+    if(pe){ pe.style.display = ''; pe.textContent = limit; }
+    document.getElementById('wmBoundsNote').style.display = 'none';
+    setResult('<p style="color:var(--danger)">⚠ ' + limit + '</p>');
+    __wmSetStatus();
+    return;
+  }
+  renderBlocked = false;
+  lastWatermarkRect = null; lastTileCells = 0;
+  var pe2 = document.getElementById('previewEmpty');
+  if(pe2) pe2.textContent = __wmT('请先上传图片','Upload an image first');
+  canvas.width = W;
+  canvas.height = H;
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(sourceImg, 0, 0, W, H);
+
+  var tile = document.getElementById('tileMode').checked;
+  var ready = __wmReady();
+  if (tile) {
+    if(ready) drawTiled(W, H);
+  } else {
+    if(ready) drawSingle(W, H);
+  }
+
+  canvas.style.display = 'block';
+  document.getElementById('previewEmpty').style.display = 'none';
+  var status = __wmStatusText();
+  var typeText = wmType === 'text' ? __wmT('文字','Text') : __wmT('图片','Image');
+  var modeText = tile ? __wmT('平铺','Tiled') : __wmT('单点','Single');
+  var result = __wmIsEn()
+    ? 'Image size <strong>' + W + '×' + H + '</strong>, watermark <strong>' + typeText + '</strong>, mode <strong>' + modeText + '</strong>. PNG/WebP keep transparency; JPEG is flattened onto white.'
+    : '图片尺寸 <strong>' + W + '×' + H + '</strong>，水印类型 <strong>' + typeText + '</strong>，模式 <strong>' + modeText + '</strong>。导出 PNG/WebP 保留透明背景，JPEG 自动铺白底。';
+  if(status) result = '<span style="color:var(--warning,#b45309)">' + status + '</span><br>' + result;
+  setResult(result);
+  __wmUpdateBoundsNote();
+  __wmSetStatus();
+  window.__tbRedraw = function(){ if (sourceImg) render(); };
+  if(!window.__tbLangBound){
+    window.__tbLangBound = 1;
+    window.addEventListener('toolbox:langchange', function(){ __wmApplyTextDefault(); if(window.__tbRedraw) window.__tbRedraw(); });
+  }
+}
+
+// 单点水印
+function drawSingle(W, H) {
+  var margin = +document.getElementById('wmMargin').value;
+  var mode = document.querySelector('input[name="posMode"]:checked').value;
+
+  if (wmType === 'text') {
+    drawTextWatermark(W, H, margin, mode);
+  } else {
+    drawImageWatermark(W, H, margin, mode);
+  }
+}
+
+function drawTextWatermark(W, H, margin, mode) {
+  var text = __wmTextValue();
+  if(!text.trim()){ lastWatermarkRect = null; return; }
+  var font = document.getElementById('wmFont').value;
+  var fontSize = +document.getElementById('wmFontSize').value;
+  var color = document.getElementById('wmColor').value;
+  var strokeColor = document.getElementById('wmStrokeColor').value || '#000000';
+  var opacity = +document.getElementById('wmOpacity').value / 100;
+  var stroke = +document.getElementById('wmStroke').value;
+
+  // 字号按图片尺寸自适应：以 1080 为基准缩放，但保留用户设定的相对大小
+  var scale = Math.max(W, H) / 1080;
+  scale = Math.max(0.5, Math.min(scale, 4));
+  var realFontSize = Math.max(8, fontSize * scale);
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.font = 'bold ' + realFontSize + 'px ' + font;
+  ctx.textBaseline = 'top';
+  var metrics = ctx.measureText(text);
+  var tw = metrics.width;
+  var th = realFontSize * 1.25;
+
+  var pos = computePos(W, H, tw, th, margin, mode);
+  var x = pos.x;
+  var y = pos.y;
+
+  if (stroke > 0) {
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = Math.max(1, stroke * scale);
+    ctx.lineJoin = 'round';
+    ctx.strokeText(text, x, y);
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+  lastWatermarkRect = { x: x, y: y, w: tw, h: th };
+}
+
+function drawImageWatermark(W, H, margin, mode) {
+  if (!wmImg) return;
+  var scalePct = +document.getElementById('wmImgScale').value / 100;
+  var opacity = +document.getElementById('wmImgOpacity').value / 100;
+
+  // 水印宽度为源图宽度的 scalePct 比例
+  var wmW = W * scalePct;
+  var wmH = wmW * (wmImg.naturalHeight / wmImg.naturalWidth);
+
+  var pos = computePos(W, H, wmW, wmH, margin, mode);
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(wmImg, pos.x, pos.y, wmW, wmH);
+  ctx.restore();
+  lastWatermarkRect = { x: pos.x, y: pos.y, w: wmW, h: wmH };
+}
+
+// 计算单点位置
+function computePos(W, H, wmW, wmH, margin, mode) {
+  if (mode === 'custom') {
+    var cx = __wmCustomCoord('wmX'), cy = __wmCustomCoord('wmY');
+    return { x: cx.ok ? cx.value : 0, y: cy.ok ? cy.value : 0 };
+  }
+  var x, y;
+  switch (pos) {
+    case 'tl': x = margin; y = margin; break;
+    case 'tc': x = (W - wmW) / 2; y = margin; break;
+    case 'tr': x = W - wmW - margin; y = margin; break;
+    case 'ml': x = margin; y = (H - wmH) / 2; break;
+    case 'mc': x = (W - wmW) / 2; y = (H - wmH) / 2; break;
+    case 'mr': x = W - wmW - margin; y = (H - wmH) / 2; break;
+    case 'bl': x = margin; y = H - wmH - margin; break;
+    case 'bc': x = (W - wmW) / 2; y = H - wmH - margin; break;
+    case 'br': x = W - wmW - margin; y = H - wmH - margin; break;
+    default: x = margin; y = margin;
+  }
+  return { x: x, y: y };
+}
+
+// 平铺水印
+function drawTiled(W, H) {
+  var __en = /^en/i.test(document.documentElement.lang || '');
+  var gapX = +document.getElementById('tileGapX').value;
+  var gapY = +document.getElementById('tileGapY').value;
+  var angle = +document.getElementById('tileAngle').value * Math.PI / 180;
+  var stagger = +document.getElementById('tileStagger').value / 100;
+
+  // 先在离屏画布绘制单个水印，再平铺旋转贴回主画布
+  var stepX, stepY, unitW, unitH;
+
+  if (wmType === 'text') {
+    var text = __wmTextValue();
+    if(!text.trim()) return;
+    var font = document.getElementById('wmFont').value;
+    var fontSize = +document.getElementById('wmFontSize').value;
+    var color = document.getElementById('wmColor').value;
+    var strokeColor = document.getElementById('wmStrokeColor').value || '#000000';
+    var opacity = +document.getElementById('wmOpacity').value / 100;
+    var stroke = +document.getElementById('wmStroke').value;
+
+    var scale = Math.max(W, H) / 1080;
+    scale = Math.max(0.5, Math.min(scale, 4));
+    var realFontSize = Math.max(8, fontSize * scale);
+
+    ctx.save();
+    ctx.font = 'bold ' + realFontSize + 'px ' + font;
+    var metrics = ctx.measureText(text);
+    ctx.restore();
+
+    unitW = metrics.width;
+    unitH = realFontSize * 1.25;
+    stepX = unitW + gapX * Math.max(0.5, scale);
+    stepY = unitH + gapY * Math.max(0.5, scale);
+
+    drawTiledPattern(W, H, angle, stagger, stepX, stepY, function(x, y) {
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.font = 'bold ' + realFontSize + 'px ' + font;
+      ctx.textBaseline = 'top';
+      if (stroke > 0) {
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = Math.max(1, stroke * scale);
+        ctx.lineJoin = 'round';
+        ctx.strokeText(text, x, y);
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }, unitW, unitH);
+  } else {
+    if (!wmImg) return;
+    var scalePct = +document.getElementById('wmImgScale').value / 100;
+    var opacity = +document.getElementById('wmImgOpacity').value / 100;
+    unitW = W * scalePct;
+    unitH = unitW * (wmImg.naturalHeight / wmImg.naturalWidth);
+    stepX = unitW + gapX;
+    stepY = unitH + gapY;
+
+    drawTiledPattern(W, H, angle, stagger, stepX, stepY, function(x, y) {
+      ctx.save();
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(wmImg, x, y, unitW, unitH);
+      ctx.restore();
+    }, unitW, unitH);
+  }
+}
+
+// 平铺绘制核心：只遍历旋转后真正覆盖画布的局部边界，避免长图/小间距空转。
+function __wmRotatedBounds(W, H, angle) {
+  var ca = Math.cos(angle), sa = Math.sin(angle);
+  var xs = [-W/2, W/2, -W/2, W/2], ys = [-H/2, -H/2, H/2, H/2];
+  var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (var i = 0; i < 4; i++) {
+    // 画布 rotate(angle) 的逆变换：局部坐标 = R(-angle) * 屏幕坐标
+    var lx = xs[i] * ca + ys[i] * sa;
+    var ly = -xs[i] * sa + ys[i] * ca;
+    if (lx < minX) minX = lx; if (lx > maxX) maxX = lx;
+    if (ly < minY) minY = ly; if (ly > maxY) maxY = ly;
+  }
+  return { minX: minX, minY: minY, maxX: maxX, maxY: maxY };
+}
+function drawTiledPattern(W, H, angle, stagger, stepX, stepY, drawFn, unitW, unitH) {
+  if (stepX <= 0) stepX = 10;
+  if (stepY <= 0) stepY = 10;
+  var padX = Math.max(1, unitW || 1), padY = Math.max(1, unitH || 1);
+
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.rotate(angle);
+
+  var b = __wmRotatedBounds(W, H, angle);
+  var startX = Math.floor((b.minX - padX) / stepX) * stepX;
+  var endX = Math.ceil((b.maxX + padX) / stepX) * stepX;
+  var startY = Math.floor((b.minY - padY) / stepY) * stepY;
+  var endY = Math.ceil((b.maxY + padY) / stepY) * stepY;
+  var cols = Math.max(1, Math.ceil((endX - startX) / stepX) + 1);
+  var rows = Math.max(1, Math.ceil((endY - startY) / stepY) + 1);
+
+  // 防止极端参数把主线程卡死：逐步增大间距，仍保持覆盖和旋转错位。
+  var MAX_CELLS = 60000;
+  while (cols * rows > MAX_CELLS) {
+    stepX *= 1.2; stepY *= 1.2;
+    cols = Math.max(1, Math.ceil((endX - startX) / stepX) + 1);
+    rows = Math.max(1, Math.ceil((endY - startY) / stepY) + 1);
+  }
+  lastTileCells = cols * rows;
+
+  for (var r = 0; r <= rows; r++) {
+    var rowY = startY + r * stepY;
+    var offsetX = (r % 2 === 1) ? stepX * stagger : 0;
+    for (var c = 0; c <= cols; c++) {
+      var x = startX + c * stepX + offsetX;
+      drawFn(x, rowY);
+    }
+  }
+  ctx.restore();
+}
+
+// 导出策略：仅 JPEG 不支持透明通道，需要铺白底；PNG/WebP 直接复用带 alpha 的画布
+function exportPlan(format) {
+  return format === 'jpeg'
+    ? { flatten: true, background: '#FFFFFF' }
+    : { flatten: false, background: null };
+}
+
+// ===== 下载 =====
+function downloadImg(format) {
+  if (!sourceImg) { ToolBox.showToast(i18nText('tool.file_upload_hint'), 'warning'); return; }
+  if (imgLoading || wmLoading) { ToolBox.showToast(__wmT('图片仍在加载，请稍候再导出。','The image is still loading; wait before exporting.'), 'warning'); return; }
+  if (!__wmReady()) { ToolBox.showToast(__wmT('当前没有有效水印，已阻止导出原图。','No valid watermark is active; export was blocked.'), 'warning'); return; }
+  if (renderBlocked) { ToolBox.showToast(__wmT('图片尺寸超出浏览器画布上限，无法导出。','The image exceeds the browser canvas limit and cannot be exported.'), 'error'); return; }
+  // 先同步完成待执行的防抖渲染，避免快速输入后导出旧画布。
+  __wmFlushRender();
+  if (!__wmReady() || renderBlocked) { ToolBox.showToast(__wmT('水印尚未就绪，未导出。','The watermark is not ready; nothing was exported.'), 'warning'); return; }
+  var formatOk = format === 'png' || format === 'jpeg' || format === 'webp';
+  if(!formatOk) format = 'png';
+  var mime = format === 'png' ? 'image/png' : (format === 'jpeg' ? 'image/jpeg' : 'image/webp');
+  var baseName = (sourceName || 'image').replace(/\.[^.]+$/, '');
+  var plan = exportPlan(format);
+  var W = canvas.width, H = canvas.height;
+  var limitMsg = __wmLimitMessage(W, H);
+  if (limitMsg) { ToolBox.showToast(limitMsg, 'error'); return; }
+  if (W <= 0 || H <= 0) { ToolBox.showToast(__wmT('画布尺寸无效，无法导出。','Invalid canvas size; export stopped.'), 'error'); return; }
+
+  var exportCanvas = canvas;
+  if (plan.flatten) {
+    exportCanvas = document.createElement('canvas');
+    exportCanvas.width = W;
+    exportCanvas.height = H;
+    var ec = exportCanvas.getContext('2d');
+    ec.fillStyle = plan.background;
+    ec.fillRect(0, 0, W, H);
+    ec.drawImage(canvas, 0, 0);
+  }
+
+  var quality = format === 'png' ? undefined : 0.92;
+  try {
+    exportCanvas.toBlob(function(blob) {
+      if (!blob) { ToolBox.showToast(i18nText('toast.msg138'), 'error'); return; }
+      // 浏览器可能把不支持的 WebP 编码回退为 PNG；按实际 MIME 决定扩展名和提示。
+      var actual = (blob.type || '').toLowerCase();
+      var actualFmt = actual.indexOf('webp') >= 0 ? 'webp' : (actual.indexOf('png') >= 0 ? 'png' : (actual.indexOf('jpeg') >= 0 ? 'jpeg' : ''));
+      if(!actualFmt){ ToolBox.showToast(__wmT('无法确认导出图片的实际格式，已停止下载。','The actual export format could not be confirmed; download stopped.'), 'error'); return; }
+      var ext = actualFmt === 'png' ? 'png' : (actualFmt === 'jpeg' ? 'jpg' : 'webp');
+      var url;
+      var a = document.createElement('a');
+      try {
+        url = URL.createObjectURL(blob);
+        a.href = url;
+        a.download = baseName + '_watermark.' + ext;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function() { try{URL.revokeObjectURL(url);}catch(e){} }, 0);
+      } catch (e) {
+        if(url){try{URL.revokeObjectURL(url);}catch(ignored){}}
+        if(a.parentNode)a.remove();
+        ToolBox.showToast(__wmT('导出失败：无法创建或触发下载链接。','Export failed: could not create or trigger the download link.'), 'error');
+        return;
+      }
+      var suffix = '';
+      if(actualFmt !== format) suffix = __wmT('（当前浏览器未返回所选格式，已按实际格式保存）',' (the browser returned a different format; saved as the actual format)');
+      ToolBox.showToast(ext.toUpperCase() + __wmT(' 导出成功（',' export complete (') + formatSize(blob.size) + ')' + suffix, 'success');
+    }, mime, quality);
+  } catch (e) {
+    ToolBox.showToast(__wmT('导出失败：','Export failed: ') + ((e && (e.name || e.message)) || __wmT('未知错误','Unknown error')), 'error');
+  }
+}
+
+// ===== 重置 =====
+function resetAll() {
+  imgLoadSeq++; wmLoadSeq++;
+  imgLoading = false; wmLoading = false;
+  if(renderTimer){ clearTimeout(renderTimer); renderTimer = null; }
+  sourceImg = null;
+  wmImg = null;
+  sourceName = ''; sourceType = ''; sourceFile = 0;
+  renderBlocked = false; lastWatermarkRect = null; lastTileCells = 0;
+  wmTextEdited = false;
+  document.getElementById('fileInfo').classList.remove('show');
+  document.getElementById('settingsCard').style.display = 'none';
+  document.getElementById('previewCard').style.display = 'none';
+  document.getElementById('imgFileInput').value = '';
+  document.getElementById('wmFileInput').value = '';
+  document.getElementById('wmThumb').classList.remove('show');
+  document.getElementById('wmThumb').src = '';
+  document.getElementById('wmText').value = __wmIsEn() ? DEFAULT_TEXT_EN : DEFAULT_TEXT_ZH;
+  wmType = 'text'; pos = 'br';
+  switchType('text'); selectPos('br');
+  var canvasEl = document.getElementById('canvas'); canvasEl.style.display = 'none'; canvasEl.width = 0; canvasEl.height = 0;
+  var pe = document.getElementById('previewEmpty'); pe.style.display = ''; pe.textContent = __wmT('请先上传图片','Upload an image first');
+  document.getElementById('wmBoundsNote').style.display = 'none';
+  document.getElementById('resultBox').innerHTML = '';
+  __wmSetStatus();
+  ToolBox.showToast(i18nText('toast.msg332'), 'info');
+}
+
+// ===== 工具函数 =====
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function setResult(html) {
+  const __h1='<p>' + html + '</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
+}
+
+var __image_watermark_last=0,__image_watermark_skip=false;
+function __image_watermarkSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='file') continue;
+        if(t==='hidden' && e.id!=='wmTypeState' && e.id!=='wmPosState') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __image_watermarkResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __image_watermarkScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __image_watermarkTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __image_watermarkRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__image_watermarkTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#image_watermarkTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#image_watermarkDiff');
+        TBKit.history.mount('#image_watermarkHist',function(rec){
+            __image_watermark_skip=true;
+            try{
+                // 恢复前先清空未记录的勾选：旧记录是稀疏的（只存勾选中的项），
+                // 不清理会把当前多勾的权限带过来（600→777→恢复 600 仍显示 777）。
+                var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
+                for(var __ci=0;__ci<__cbs.length;__ci++){
+                    if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
+                }
+                if(rec.wmTypeState) switchType(String(rec.wmTypeState));
+                if(rec.wmPosState) selectPos(String(rec.wmPosState));
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='file') continue; // 本地图片无法由历史恢复，跳过避免安全异常
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                // 回填后同步滑杆/颜色标签与平铺、坐标模式可见性；历史不恢复原图/水印图、不触发下载。
+                document.querySelectorAll('input[type=range]').forEach(function(r){ syncRange(r); });
+                onTileToggle(); onPosModeChange();
+                render();
+                ToolBox.showToast(__wmT('已从历史恢复参数；原图与水印图无法由历史恢复，如需处理请重新选择。','Settings restored from history; source and watermark images cannot be restored, please re-select them.'),'info');
+            }catch(e2){}
+            __image_watermark_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__image_watermarkTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#image_watermarkChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __image_watermarkExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__image_watermark_skip) return;
+    var snap=__image_watermarkSnap();
+    snap.wmTypeState=wmType;
+    snap.wmPosState=pos;
+    var stateKeys=['wmTypeState','wmPosState'];
+    var keys=stateKeys.concat(Object.keys(snap).filter(function(k){return stateKeys.indexOf(k)<0;}));
+    if(!keys.length) return;
+    var res=__image_watermarkResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__image_watermark_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __image_watermark_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__image_watermarkScore(res);
+    TBKit.history.record(rec);
+    __image_watermarkRender(keys,rk,en);
+}
+function __image_watermarkExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#image_watermarkTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__image_watermarkSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __image_watermarkRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#image_watermarkTable','image-watermark.csv'); } catch(e){}
+}
+function __image_watermarkPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#image_watermarkPresets',[{label:'默认参数',labelEn:'Default',values:{'wmText':'ToolBox 水印', 'wmFont':'Microsoft YaHei, 微软雅黑, sans-serif', 'wmFontSize':'32', 'wmColor':'#FF6B35', 'wmColorHex':'#FF6B35', 'wmOpacity':'50', 'wmStroke':'0', 'wmImgScale':'30', 'wmImgOpacity':'80'}},{"label":"小规模","labelEn":"Small scale","values":{"wmFontSize":"16"}},{"label":"大规模","labelEn":"Large scale","values":{"wmFontSize":"48"}},{"label":"极端工况","labelEn":"Extreme case","values":{"wmFontSize":"64"}}],function(){ render(); });
+}
+var __image_watermark_f0=(typeof downloadImg==='function')?downloadImg:null;
+if(__image_watermark_f0){
+    downloadImg=function(){ var __r=__image_watermark_f0.apply(null,arguments); try{ __image_watermarkExtras(); }catch(e){} return __r; };
+}
+function __image_watermarkBoot(){ try{ __image_watermarkPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __image_watermarkBoot();
+else document.addEventListener('DOMContentLoaded', __image_watermarkBoot);
+</script>
+
+</body>
+</html>

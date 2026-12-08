@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=health,icon=🧮,bg=#e8f5e9">
+<meta name="description" content="哑铃配重计算器是一款免费的在线健康医疗工具，输入目标总重量和杠铃杆重量，自动生成双侧对称配重片组合方案（贪心算法）。给定目标总重与杠铃杆重，自动拆分每侧配重片组合，实现对称精确配重。">
+<meta name="keywords" content="哑铃配重计算器,杠铃配重计算器,哑铃配重,杠铃配重,配重片组合,配重方案生成器,健身配重计算,杠铃片计算器,哑铃重量计算,双侧对称配重,贪心算法配重,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html">
+<meta property="og:title" content="哑铃配重计算器 - 双侧对称配重片组合方案">
+<meta property="og:description" content="哑铃配重计算器是一款免费的在线健康医疗工具，输入目标总重量和杠铃杆重量，自动生成双侧对称配重片组合方案（贪心算法）。给定目标总重与杠铃杆重，自动拆分每侧配重片组合，实现对称精确配重。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html">
+<meta name="twitter:card" content="summary">
+
+<title>哑铃配重计算器 - 双侧对称配重片组合方案</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.plate-select{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:12px 0;}
+.plate-btn{padding:12px 6px;border-radius:12px;border:2px solid var(--border);background:var(--card-bg);cursor:pointer;text-align:center;transition:all 0.2s;user-select:none;}
+.plate-btn:hover{border-color:var(--primary);transform:translateY(-2px);}
+.plate-btn.active{border-color:var(--primary);background:var(--result-bg);box-shadow:0 2px 8px rgba(255,107,53,0.12);}
+.plate-btn .plate-val{font-size:20px;font-weight:700;color:var(--primary);}
+.plate-btn .plate-unit{font-size:11px;color:var(--text-muted);margin-top:2px;}
+.bar-select{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0;}
+.bar-btn{padding:12px 10px;border-radius:12px;border:2px solid var(--border);background:var(--card-bg);cursor:pointer;text-align:center;transition:all 0.2s;}
+.bar-btn:hover{border-color:var(--primary);}
+.bar-btn.active{border-color:var(--primary);background:var(--result-bg);box-shadow:0 2px 8px rgba(255,107,53,0.12);}
+.bar-btn .bar-name{font-size:13px;font-weight:600;color:var(--text);}
+.bar-btn .bar-weight{font-size:12px;color:var(--text-muted);margin-top:2px;}
+.summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0;}
+.summary-card{background:var(--result-bg);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center;transition:all 0.2s;}
+.summary-card:hover{border-color:var(--primary);transform:translateY(-2px);}
+.summary-card .num{font-size:26px;font-weight:700;color:var(--primary);}
+.summary-card .label{font-size:12px;color:var(--text-muted);margin-top:4px;}
+.summary-card.ok .num{color:var(--success);}
+.summary-card.err .num{color:var(--danger);}
+.plate-vis{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap;padding:20px 12px;background:var(--result-bg);border-radius:12px;margin:12px 0;min-height:80px;}
+.bar-shaft{width:40px;height:10px;background:var(--text-muted);border-radius:3px;flex-shrink:0;}
+.bar-sleeve{width:8px;height:6px;background:var(--text-muted);border-radius:2px;flex-shrink:0;}
+.plate-chip{display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:12px;font-weight:600;color:#fff;min-width:32px;height:42px;box-shadow:0 1px 3px rgba(0,0,0,0.15);}
+.plate-detail-table{margin-top:12px;overflow-x:auto;}
+.plate-detail-table table{font-size:13px;}
+.plate-detail-table td,.plate-detail-table th{text-align:center;padding:8px 10px;}
+.error-banner{padding:12px 16px;border-radius:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.25);color:var(--warning);font-size:13px;margin:12px 0;display:flex;align-items:center;gap:8px;}
+.success-banner{padding:12px 16px;border-radius:12px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);color:var(--success);font-size:13px;margin:12px 0;display:flex;align-items:center;gap:8px;}
+.empty-result{text-align:center;padding:40px 20px;color:var(--text-muted);font-size:14px;}
+@media(max-width:600px){
+  .plate-select{grid-template-columns:repeat(2,1fr);}
+  .bar-select{grid-template-columns:repeat(2,1fr);}
+  .summary-grid{grid-template-columns:repeat(2,1fr);}
+  .plate-chip{height:36px;min-width:28px;font-size:11px;}
+  .bar-shaft{width:28px;}
+}
+</style>
+
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "为什么必须两侧对称配重？", "acceptedAnswer": {"@type": "Answer", "text": "左右不对称会使杠铃重心偏移，卧推/深蹲时一侧肌肉代偿、脊柱受力不均，长期易伤肩腰。本工具强制两侧相等并计算误差，提示「精确配重成功」才安全上重量。"}}, {"@type": "Question", "name": "没有刚好 20 kg 片怎么办？", "acceptedAnswer": {"@type": "Answer", "text": "可用组合凑出 20 kg（如 10+5+2.5+2.5）。本工具按现有片规格做最接近拆分并标注误差；若误差过大应主动下调到可精确凑出的重量，切勿靠「估堆」凑数。"}}]}
+</script>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"健康医疗","item":"https://chenguangwu.github.io/tools/health/index.html"},{"@type":"ListItem","position":3,"name":"哑铃配重计算器","item":"https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html"}]}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"哑铃配重计算器","url":"https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"哑铃配重计算器是一款免费的在线健康医疗工具，输入目标总重量和杠铃杆重量，自动生成双侧对称配重片组合方案（贪心算法）。给定目标总重与杠铃杆重，自动拆分每侧配重片组合，实现对称精确配重。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="哑铃配重计算器 - 双侧对称配重片组合方案">
+<meta name="twitter:description" content="哑铃配重计算器是一款免费的在线健康医疗工具，输入目标总重量和杠铃杆重量，自动生成双侧对称配重片组合方案（贪心算法）。给定目标总重与杠铃杆重，自动拆分每侧配重片组合，实现对称精确配重。">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="Dumbbell Weight Calculator">
+<meta name="desc-en" content="Work out which plates to load on each side to reach a target barbell weight, given the bar weight and the plate sizes available in your gym">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/health/dumbbell-weight-calculator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/health/dumbbell-weight-calculator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">哑铃配重计算器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 哑铃配重计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">❤️ 健康医疗</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">哑铃配重计算器</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/dumbbell-weight-calculator-guide.html">📖 查看「哑铃配重计算器使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#065F46;">
+    <h2 data-zh="🧮 哑铃配重计算器">🧮 Dumbbell and Barbell Plate Calculator</h2>
+    <div class="formula-box">
+      <div class="formula-title">📐 计算公式</div>
+      <div class="formula-eq">每侧配重(kg) = (目标总重量 − 杆重) ÷ 2<br>按所选片规格从大到小贪心组合，余数无对应片时给出最接近方案</div>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入目标总重量和杠铃杆重量，自动生成双侧对称配重片组合方案（贪心算法）">Work out which plates to load on each side to reach a target barbell weight, given the bar weight and the plate sizes available in your gym.</p>
+
+    <div class="input-row">
+      <div>
+        <label for="targetWeight">目标总重量 (kg)</label>
+        <input type="number" id="targetWeight" value="60" min="0" step="0.25" oninput="calc()" placeholder="如 60">
+      </div>
+      <div>
+        <label for="barWeight">杠铃杆重量 (kg)</label>
+        <input type="number" id="barWeight" value="20" min="0" step="0.5" oninput="calc()" placeholder="如 20">
+      </div>
+    </div>
+
+    <label>杠铃杆类型快速选择</label>
+    <div class="bar-select" id="barSelect">
+      <div class="bar-btn active" data-bar="20" onclick="setBar(20)"><div class="bar-name">标准杠铃杆</div><div class="bar-weight">20 kg</div></div>
+      <div class="bar-btn" data-bar="15" onclick="setBar(15)"><div class="bar-name">女子杆</div><div class="bar-weight">15 kg</div></div>
+      <div class="bar-btn" data-bar="10" onclick="setBar(10)"><div class="bar-name">EZ 杆</div><div class="bar-weight">10 kg</div></div>
+      <div class="bar-btn" data-bar="5" onclick="setBar(5)"><div class="bar-name">短杆</div><div class="bar-weight">5 kg</div></div>
+      <div class="bar-btn" data-bar="2" onclick="setBar(2)"><div class="bar-name">哑铃杆</div><div class="bar-weight">2 kg</div></div>
+    </div>
+
+    <label style="margin-top:16px;">可用配重片规格（点击选择）</label>
+    <div class="plate-select" id="plateSelect">
+      <div class="plate-btn active" data-plate="25" onclick="togglePlate(25)"><div class="plate-val">25</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="20" onclick="togglePlate(20)"><div class="plate-val">20</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="15" onclick="togglePlate(15)"><div class="plate-val">15</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="10" onclick="togglePlate(10)"><div class="plate-val">10</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="5" onclick="togglePlate(5)"><div class="plate-val">5</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="2.5" onclick="togglePlate(2.5)"><div class="plate-val">2.5</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="1.25" onclick="togglePlate(1.25)"><div class="plate-val">1.25</div><div class="plate-unit">kg</div></div>
+      <div class="plate-btn active" data-plate="0.5" onclick="togglePlate(0.5)"><div class="plate-val">0.5</div><div class="plate-unit">kg</div></div>
+    </div>
+
+    <label>每侧每种配重片数量上限</label>
+    <div class="input-row" style="max-width:240px;">
+      <div>
+        <select id="plateLimit" onchange="calc()" aria-label="每侧每种配重片数量上限">
+          <option value="1">每侧每种最多 1 片</option>
+          <option value="2" selected>每侧每种最多 2 片</option>
+          <option value="3">每侧每种最多 3 片</option>
+          <option value="4">每侧每种最多 4 片</option>
+          <option value="5">每侧每种最多 5 片</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar" style="margin-top:16px;">
+      <div id="dumbbell_weight_calculatorPresets"></div>
+      <button type="button" class="btn primary" onclick="calc()">🔄 计算配重方案</button>
+      <button class="btn" type="button" onclick="__dumbbell_weight_calculatorExport()">导出明细 CSV</button>
+      <button type="button" class="btn" onclick="copyResult()">📋 复制结果</button>
+      <button type="button" class="btn" onclick="selectAllPlates()">✅ 全选配重片</button>
+      <button type="button" class="btn" onclick="clearPlates()">🗑️ 清空选择</button>
+    </div>
+
+    <div class="result-box" id="result"></div>
+    <div id="dumbbell_weight_calculatorTable"></div>
+    <div id="dumbbell_weight_calculatorDiff"></div>
+    <div id="dumbbell_weight_calculatorChart"></div>
+    <div id="dumbbell_weight_calculatorHist"></div>
+  </div>
+
+  <div class="card" style="background:var(--result-bg);border-left:4px solid var(--primary);">
+    <h3 style="color:var(--primary);">💡 配重小贴士</h3>
+    <p style="font-size:13px;color:var(--text-light);line-height:1.8;">
+      • <strong>标准杠铃杆</strong>重 20kg（男子奥运杆），女子奥运杆 15kg，EZ 杆约 10kg<br>
+      • <strong>双侧对称原则</strong>：配重片必须两侧对称安装，否则受力不均易受伤<br>
+      • <strong>贪心算法</strong>：从大配重片开始尝试，能用大片就不用小片，减少配重片数量<br>
+      • <strong>配不上时</strong>：会显示最接近方案和误差，可勾选更多规格的配重片<br>
+      • <strong>加载顺序</strong>：先装大配重片靠近杆端，小配重片靠外侧
+    </p>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：哑铃配重计算器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>给定目标总重与杠铃杆重，自动拆分每侧配重片组合，实现对称精确配重。</li>
+<li>用现有配重片规格反推可凑出的最接近重量，减少来回试错。</li>
+<li>校验两侧总和与目标误差，避免左右不对称导致发力偏斜。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">可复现算例：杠铃配重拆分</div><div class="dd-ex-body">输入：目标总重量 60 kg、杠铃杆重 20 kg。
+每侧需配重 = (60 − 20) ÷ 2 = 20 kg。
+若配重片规格含 20 kg 单片，则每侧 1 片共 2 片，合计 40 kg 配重 + 杆 20 kg = 60 kg，误差 0。
+结论：目标 60 kg 用 20 kg 杆 + 每侧 20 kg 配重即可精确达成，左右对称无误差。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>为什么必须两侧对称配重？</dt><dd>左右不对称会使杠铃重心偏移，卧推/深蹲时一侧肌肉代偿、脊柱受力不均，长期易伤肩腰。本工具强制两侧相等并计算误差，提示「精确配重成功」才安全上重量。</dd>
+<dt>没有刚好 20 kg 片怎么办？</dt><dd>可用组合凑出 20 kg（如 10+5+2.5+2.5）。本工具按现有片规格做最接近拆分并标注误差；若误差过大应主动下调到可精确凑出的重量，切勿靠「估堆」凑数。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#065F46;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="总配重">Total plate weight</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="(目标重量 - 杆重)/2">(target weight - bar weight)/2</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">per side calculation</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="单片重量">Plate per side</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="按两侧对称分配">Split evenly between both sides</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">symmetric loading</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="组合方案">Plate combination</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="由大到小依次组合">Combine from the largest plate down</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">plate combination</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+<script>
+var availablePlates = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5];
+var selectedPlates = new Set([25, 20, 15, 10, 5, 2.5, 1.25, 0.5]);
+var plateColors = {
+  25: "#B71C1C",
+  20: "#1565C0",
+  15: "#F9A825",
+  10: "#2E7D32",
+  5: "#6A1B9A",
+  2.5: "#9A3412",
+  1.25: "#4E342E",
+  0.5: "#37474F"
+};
+var lastResultText = "";
+
+function setBar(w){
+  document.getElementById("barWeight").value = w;
+  document.querySelectorAll(".bar-btn").forEach(function(b){
+    b.classList.toggle("active", parseFloat(b.dataset.bar) === w);
+  });
+  calc();
+}
+
+function togglePlate(p){
+  p = parseFloat(p);
+  if(selectedPlates.has(p)){
+    selectedPlates.delete(p);
+  } else {
+    selectedPlates.add(p);
+  }
+  document.querySelectorAll(".plate-btn").forEach(function(b){
+    b.classList.toggle("active", selectedPlates.has(parseFloat(b.dataset.plate)));
+  });
+  calc();
+}
+
+function selectAllPlates(){
+  availablePlates.forEach(function(p){ selectedPlates.add(p); });
+  document.querySelectorAll(".plate-btn").forEach(function(b){
+    b.classList.add("active");
+  });
+  calc();
+}
+
+function clearPlates(){
+  selectedPlates.clear();
+  document.querySelectorAll(".plate-btn").forEach(function(b){
+    b.classList.remove("active");
+  });
+  calc();
+}
+
+function fmt(n){
+  if(n % 1 === 0) return String(n);
+  return n.toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
+}
+
+function greedyPlates(target, plates, limit){
+  // 组合搜索：每种规格 0..limit 片枚举，优先精确命中；无精确解时取不超过目标的最大组合
+  var vals = plates.slice().sort(function(a,b){ return b - a; });
+  var best = { used: [], sum: 0 };
+  var combo = [];
+  function dfs(idx, remain){
+    if(idx === vals.length){
+      var s = target - remain;
+      if(s > best.sum + 1e-9){ best = { used: combo.slice(), sum: s }; }
+      return;
+    }
+    var v = vals[idx];
+    var maxC = Math.max(0, Math.min(limit, Math.floor((remain + 1e-9) / v)));
+    for(var c = maxC; c >= 0; c--){
+      for(var k = 0; k < c; k++) combo.push(v);
+      dfs(idx + 1, remain - c * v);
+      combo.splice(combo.length - c, c);
+    }
+  }
+  dfs(0, target);
+  return { used: best.used, remaining: Math.round((target - best.sum) * 1000) / 1000 };
+}
+
+function calc(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var target = parseFloat(document.getElementById("targetWeight").value);
+  var bar = parseFloat(document.getElementById("barWeight").value);
+  var limit = parseInt(document.getElementById("plateLimit").value);
+
+  var resultEl = document.getElementById("result");
+
+  if(isNaN(target) || isNaN(bar) || target <= 0 || bar < 0){
+    resultEl.innerHTML='<div class="empty-result">'+(en?'Enter a valid target weight and bar weight.':'请输入有效的目标重量和杠铃杆重量')+'</div>';
+    lastResultText = "";
+    return;
+  }
+
+  if(target <= bar){
+    resultEl.innerHTML='<div class="empty-result">'+(en?'Target total weight must exceed the bar weight; no plates needed.':'目标总重量需大于杠铃杆重量，无需添加配重片')+'</div>';
+    lastResultText = "";
+    return;
+  }
+
+  if(selectedPlates.size === 0){
+    resultEl.innerHTML='<div class="empty-result">'+(en?'Select at least one plate size.':'请至少选择一种配重片规格')+'</div>';
+    lastResultText = "";
+    return;
+  }
+
+  var perSideTarget = (target - bar) / 2;
+  var platesArr = Array.from(selectedPlates);
+
+  var r = greedyPlates(perSideTarget, platesArr, limit);
+
+  var perSideActual = perSideTarget - r.remaining;
+  var totalActual = bar + perSideActual * 2;
+  var error = r.remaining;
+
+  var html = "";
+
+  // 验证总览
+  html += '<div class="summary-grid">';
+  html += '<div class="summary-card ' + (Math.abs(error) < 0.005 ? "ok" : "err") + '"><div class="num">' + fmt(totalActual) + '</div><div class="label">'+(en?'Actual total weight (kg)':'实际总重量 (kg)')+'</div></div>';
+  html += '<div class="summary-card"><div class="num">' + fmt(bar) + '</div><div class="label">'+(en?'Bar weight (kg)':'杠铃杆重量 (kg)')+'</div></div>';
+  html += '<div class="summary-card"><div class="num">' + fmt(perSideActual) + '</div><div class="label">'+(en?'Per side plates (kg)':'每侧配重 (kg)')+'</div></div>';
+  html += '<div class="summary-card ' + (Math.abs(error) < 0.005 ? "ok" : "err") + '"><div class="num">' + fmt(Math.abs(error)) + '</div><div class="label">'+(en?'Error per side (kg)':'每侧误差 (kg)')+'</div></div>';
+  html += '</div>';
+
+  // 状态提示
+  if(Math.abs(error) < 0.005){
+    html += '<div class="success-banner">✅ '+(en?'Exact match! Actual total weight ':'精确配重成功！实际总重量 ')+ fmt(totalActual) + ' kg，' + (en?'exactly on target.':'与目标完全一致。')+'</div>';
+  } else {
+    var dir = error > 0 ? (en?'short':'不足') : (en?'over':'超出');
+    html += '<div class="error-banner">⚠️ '+(en?'Exact match not possible; per side ':'无法精确配重，每侧') + dir + ' ' + fmt(Math.abs(error)) + ' kg。'+(en?' Actual total weight ':'实际总重量 ')+ fmt(totalActual) + ' kg（' + (en?'target ':'目标 ') + fmt(target) + ' kg）。'+(en?' Try adding more plate sizes or raising the per-size plate limit.':'请尝试增加配重片规格或增加每种配重片数量上限。')+'</div>';
+  }
+
+  if(r.used.length === 0){
+    html += '<div class="empty-result" style="padding:20px;">'+(en?'The selected plate sizes cannot combine to '+'':'所选配重片规格无法组合出每侧 ') + fmt(perSideTarget) + ' kg '+(en?'per side; choose smaller plates.':'的配重，请选择更小的配重片。')+'</div>';
+  } else {
+    // 可视化
+    html += '<h3 style="margin-top:16px;">👁️ '+(en?'Plate visualization (one side)':'配重片可视化（单侧）')+'</h3>';
+    html += '<div class="plate-vis">';
+    html += '<div class="bar-sleeve"></div>';
+    for(var k = r.used.length - 1; k >= 0; k--){
+      var pp = r.used[k];
+      html += '<div class="plate-chip" style="background:' + (plateColors[pp] || "#666") + ';">' + fmt(pp) + '</div>';
+    }
+    html += '<div class="bar-shaft"></div>';
+    for(var j = 0; j < r.used.length; j++){
+      var pp2 = r.used[j];
+      html += '<div class="plate-chip" style="background:' + (plateColors[pp2] || "#666") + ';">' + fmt(pp2) + '</div>';
+    }
+    html += '<div class="bar-sleeve"></div>';
+    html += '</div>';
+    html += '<p style="font-size:12px;color:var(--text-muted);text-align:center;margin-top:-8px;margin-bottom:8px;">'+(en?'↑ Bar centered; plates arranged symmetrically on both sides.':'↑ 杠铃杆居中，两侧对称排列配重片')+'</p>';
+
+    // 明细表
+    var counts = {};
+    r.used.forEach(function(p){
+      counts[p] = (counts[p] || 0) + 1;
+    });
+    var sortedKeys = Object.keys(counts).sort(function(a,b){ return parseFloat(b) - parseFloat(a); });
+
+    html += '<h3 style="margin-top:16px;">📋 '+(en?'Plate details':'配重片明细')+'</h3>';
+    html += '<div class="plate-detail-table">';
+    html += '<table><thead><tr><th>'+(en?'Plate':'配重片')+'</th><th>'+(en?'Per side count':'每侧数量')+'</th><th>'+(en?'Both sides':'两侧合计')+'</th><th>'+(en?'Subtotal both sides (kg)':'两侧小计(kg)')+'</th></tr></thead><tbody>';
+    var totalCount = 0;
+    sortedKeys.forEach(function(k){
+      var p = parseFloat(k);
+      var c = counts[k];
+      totalCount += c * 2;
+      html += '<tr>';
+      html += '<td><span class="plate-chip" style="background:' + (plateColors[p] || "#666") + ';height:28px;min-width:24px;font-size:11px;display:inline-flex;">' + fmt(p) + ' kg</span></td>';
+      html += '<td>' + c + ' '+(en?'pcs':'片')+'</td>';
+      html += '<td>' + (c * 2) + ' '+(en?'pcs':'片')+'</td>';
+      html += '<td>' + fmt(p * c * 2) + ' kg</td>';
+      html += '</tr>';
+    });
+    html += '<tr style="font-weight:600;background:var(--th-bg);"><td>'+(en?'Total':'合计')+'</td><td>' + r.used.length + ' '+(en?'pcs':'片')+'</td><td>' + totalCount + ' '+(en?'pcs':'片')+'</td><td>' + fmt(perSideActual * 2) + ' kg</td></tr>';
+    html += '</tbody></table>';
+    html += '</div>';
+
+    // 文本结果（用于复制）
+    lastResultText = (en?'Dumbbell/barbell plate plan\n':'哑铃/杠铃配重方案\n');
+    lastResultText += "========================\n";
+    lastResultText += (en?'Target total weight: ':'目标总重量：') + fmt(target) + " kg\n";
+    lastResultText += (en?'Bar weight: ':'杠铃杆重量：') + fmt(bar) + " kg\n";
+    lastResultText += (en?'Plates per side (target): ':'每侧目标配重：') + fmt(perSideTarget) + " kg\n";
+    lastResultText += (en?'Plates per side (actual): ':'每侧实际配重：') + fmt(perSideActual) + " kg\n";
+    lastResultText += (en?'Actual total weight: ':'实际总重量：') + fmt(totalActual) + " kg\n";
+    lastResultText += (en?'Error per side: ':'每侧误差：') + fmt(Math.abs(error)) + " kg\n";
+    lastResultText += (en?'Total plates: ':'配重片总数：') + totalCount + (en?' pcs\n':' 片\n');
+    lastResultText += "------------------------\n";
+    lastResultText += (en?'Plates per side: ':'每侧配重片明细：\n');
+    sortedKeys.forEach(function(k){
+      var p = parseFloat(k);
+      lastResultText += "  " + fmt(p) + " kg × " + counts[k] + (en?' pcs\n':' 片\n');
+    });
+    if(Math.abs(error) < 0.005){
+      lastResultText += "------------------------\n";
+      lastResultText += en?"✅ Exact match!\n":"✅ 精确配重成功！\n";
+    } else {
+      lastResultText += "------------------------\n";
+      lastResultText += en?"⚠️ Exact match not possible; there is an error\n":"⚠️ 无法精确配重，存在误差\n";
+    }
+  }
+
+  const __g4=html;resultEl.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+}
+
+function copyResult(){
+  if(!lastResultText){
+    ToolBox.showToast(i18nText('toast.copy_target_missing'), "warning");
+    return;
+  }
+  ToolBox.copyText(lastResultText, i18nText('msg641'));
+}
+
+calc();
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function(){
+  var headers = document.querySelectorAll(".tool-intro-header");
+  headers.forEach(function(h){
+    h.addEventListener("click", function(){
+      this.parentElement.classList.toggle("open");
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="breath-timer.html" class="related-tool-card">
+      <span class="rt-icon">🫁</span>
+      <span class="rt-info"><span class="rt-name">呼吸计时器</span><span class="rt-desc">提供 4-7-8 呼吸法、箱式呼吸、平静呼吸等多种引导模式，按设定节奏提示吸气、屏息与呼气，帮助缓解…</span></span>
+    </a>
+    <a href="../accessibility/voice-synthesis.html" class="related-tool-card">
+      <span class="rt-icon">♿</span>
+      <span class="rt-info"><span class="rt-name">语音合成</span><span class="rt-desc">使用浏览器报告为本地服务的语音朗读文字，动态状态与字数随界面语言显示；</span></span>
+    </a>
+    <a href="rehab-timer.html" class="related-tool-card">
+      <span class="rt-icon">🦿</span>
+      <span class="rt-info"><span class="rt-name">康复训练计时器</span><span class="rt-desc">支持自定义训练项目、组数和休息时间，记录每日康复训练的计时打卡与连续坚持天数，帮助患者建立规律康复习…</span></span>
+    </a>
+    <a href="stretch-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">拉伸动作生成器</span><span class="rt-desc">选择身体部位与训练时长，一键生成随机拉伸方案，每次动作组合各不相同，让日常拉伸锻炼更有趣味、覆盖更全…</span></span>
+    </a>
+    <a href="../sports/yoga-pose-generator.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">瑜伽体式随机生成</span><span class="rt-desc">选择难度与练习时长，随机生成含 30+ 常见体式的瑜伽序列，给出体式顺序建议，用于居家练习与课程编排…</span></span>
+    </a>
+    <a href="../sports/climbing-grade-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧗</span>
+      <span class="rt-info"><span class="rt-name">攀岩难度等级转换</span><span class="rt-desc">攀岩难度等级互转，支持 V 级抱石、YDS、法式、英式等主流系统对照(V0入门至V16顶级)，便于跨…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「哑铃配重计算器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>哑铃配重计算器。健康指标计算工具，基于权威医学标准，数据本地处理保护隐私。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>基于权威健康标准计算</li>
+      <li>支持多种参数输入</li>
+      <li>提供详细的健康参考建议</li>
+      <li>健康数据不上传，隐私安全</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>日常健康监测与管理</li>
+      <li>健身计划制定参考</li>
+      <li>体检报告解读辅助</li>
+      <li>健康知识学习</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __dumbbell_weight_calculator_last=0,__dumbbell_weight_calculator_skip=false;
+function __dumbbell_weight_calculatorSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __dumbbell_weight_calculatorResText(){
+    var r=document.getElementById('result');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __dumbbell_weight_calculatorScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __dumbbell_weight_calculatorTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __dumbbell_weight_calculatorRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__dumbbell_weight_calculatorTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#dumbbell_weight_calculatorTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#dumbbell_weight_calculatorDiff');
+        TBKit.history.mount('#dumbbell_weight_calculatorHist',function(rec){
+            __dumbbell_weight_calculator_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calc();
+            }catch(e2){}
+            __dumbbell_weight_calculator_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__dumbbell_weight_calculatorTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#dumbbell_weight_calculatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __dumbbell_weight_calculatorExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__dumbbell_weight_calculator_skip) return;
+    var snap=__dumbbell_weight_calculatorSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__dumbbell_weight_calculatorResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__dumbbell_weight_calculator_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __dumbbell_weight_calculator_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__dumbbell_weight_calculatorScore(res);
+    TBKit.history.record(rec);
+    __dumbbell_weight_calculatorRender(keys,rk,en);
+}
+function __dumbbell_weight_calculatorExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#dumbbell_weight_calculatorTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__dumbbell_weight_calculatorSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __dumbbell_weight_calculatorRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#dumbbell_weight_calculatorTable','dumbbell-weight-calculator.csv'); } catch(e){}
+}
+function __dumbbell_weight_calculatorPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#dumbbell_weight_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'targetWeight':'60', 'barWeight':'20', 'plateLimit':'2'}},
+  {'label':'大重量','labelEn':'Heavy','values':{'targetWeight':'100','barWeight':'20','plateLimit':'4'}},
+  {'label':'小重量','labelEn':'Light','values':{'targetWeight':'40','barWeight':'15','plateLimit':'2'}},
+  {'label':'中等','labelEn':'Medium','values':{'targetWeight':'70','barWeight':'25','plateLimit':'3'}}],function(){ calc(); });
+}
+var __dumbbell_weight_calculator_f0=(typeof calc==='function')?calc:null;
+if(__dumbbell_weight_calculator_f0){
+    calc=function(){ var __r=__dumbbell_weight_calculator_f0.apply(null,arguments); try{ __dumbbell_weight_calculatorExtras(); }catch(e){} return __r; };
+}
+function __dumbbell_weight_calculatorBoot(){ try{ __dumbbell_weight_calculatorPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __dumbbell_weight_calculatorBoot();
+else document.addEventListener('DOMContentLoaded', __dumbbell_weight_calculatorBoot);
+</script>
+
+</body>
+</html>

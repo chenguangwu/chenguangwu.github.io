@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=design,industry=office,icon=👀,bg=#f5f5f5">
+<meta name="description" content="思维导图编辑器是一款免费的在线办公文档工具，在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出。做读书笔记或头脑风暴时，用 # 标题与 - 列表的缩进直接表达层级，右侧自动生成思维导图，比手动画节点更快。">
+<meta name="keywords" content="思维导图,markmap,在线思维导图,Markdown思维导图,脑图,思维导图在线,导图编辑器,SVG导出,PNG导出,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/office/mindmap.html">
+<meta property="og:title" content="思维导图编辑器 - 免费在线办公文档工具">
+<meta property="og:description" content="思维导图编辑器是一款免费的在线办公文档工具，在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出。做读书笔记或头脑风暴时，用 # 标题与 - 列表的缩进直接表达层级，右侧自动生成思维导图，比手动画节点更快。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/office/mindmap.html">
+<meta name="twitter:card" content="summary">
+<title>思维导图编辑器 - 免费在线办公文档工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<style>
+.mm-split{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:stretch;}
+.mm-pane{display:flex;flex-direction:column;min-width:0;}
+.mm-pane > label{font-size:13px;color:var(--text-secondary);margin-bottom:6px;font-weight:500;display:flex;align-items:center;gap:6px;}
+.mm-pane > label .hint{font-size:12px;color:var(--text-muted);font-weight:400;margin-left:auto;}
+#editor{width:100%;flex:1;min-height:440px;font-family:'SF Mono','Fira Code','Courier New',monospace;font-size:14px;line-height:1.75;resize:vertical;border-radius:12px;tab-size:2;}
+.mm-view-wrap{position:relative;background:var(--result-bg);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:480px;}
+#mindmap{width:100%;flex:1;min-height:440px;display:block;background:transparent;}
+.mm-error{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-size:14px;color:var(--text-muted);}
+.mm-fit-btn{position:absolute;top:10px;right:10px;z-index:5;padding:6px 12px;border-radius:8px;font-size:12px;border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);cursor:pointer;display:inline-flex;align-items:center;gap:4px;box-shadow:var(--shadow-sm);transition:all 0.2s;}
+.mm-fit-btn:hover{border-color:var(--primary);color:var(--primary);}
+.kbd-row{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:12px;color:var(--text-muted);margin-top:10px;}
+.kbd-row span{display:inline-flex;align-items:center;gap:4px;}
+@media(max-width:768px){
+  .mm-split{grid-template-columns:1fr;}
+  #editor{min-height:240px;font-size:15px;}
+  .mm-view-wrap{min-height:340px;}
+  #mindmap{min-height:300px;}
+}
+</style>
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<script src="/vendor/d3/7.9.2/d3.min.js" integrity="sha384-LxfWGZyh6PaLjBRPf7NWiEYs9Mn0UQ6ZmqbLLZhxlOBBNWF2a2K0Pfc5efkrNnhQ" crossorigin="anonymous"></script>
+<script src="/vendor/markmap/0.17.2/markmap-view.js" integrity="sha384-f/G/pSqt4DsaSKUriX2u1niV+tlKt1zApiaNgneSF37ZeOjgmY4DIwtqeWuuzfAe" crossorigin="anonymous"></script>
+<script src="/vendor/markmap/0.17.2/markmap-lib.iife.js" integrity="sha384-j7/R51sDlwtsBZWW8UGwtuNFgGORgZstaNIDnYzCkxRHsGX03nwXqEDWbgVV94fz" crossorigin="anonymous"></script>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="思维导图编辑器 - 免费在线办公文档工具">
+    <meta name="twitter:description" content="思维导图编辑器是一款免费的在线办公文档工具，在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出。做读书笔记或头脑风暴时，用 # 标题与 - 列表的缩进直接表达层级，右侧自动生成思维导图，比手动画节点更快。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"思维导图编辑器","url":"https://chenguangwu.github.io/tools/office/mindmap.html","applicationCategory":"MultimediaApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"思维导图编辑器是一款免费的在线办公文档工具，在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出。做读书笔记或头脑风暴时，用 # 标题与 - 列表的缩进直接表达层级，右侧自动生成思维导图，比手动画节点更快。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"办公文档","item":"https://chenguangwu.github.io/tools/office/index.html"},{"@type":"ListItem","position":3,"name":"思维导图","item":"https://chenguangwu.github.io/tools/office/mindmap.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Mindmap">
+<meta name="desc-en" content="Turn indented text into a live mind map">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/office/mindmap.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/office/mindmap.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/office/mindmap.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/office/mindmap.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "如何调整节点层级？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "用 # 表示标题层级、用 - 列表表示子节点，缩进越多层级越深；Tab 增加当前行层级，Shift+Tab 减少当前行缩进（无选区也生效，光标保持在当前行）。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "怎么导出完整思维导图？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "支持导出 SVG 与 PNG；导出 PNG 前建议先点「适应屏幕」，确保所有内容落在画布内不被裁切。SVG 会保留 Markdown 图片；PNG 受浏览器安全限制，图片会以占位文本显示，导出前会列出无法保留的图片并提供 SVG 替代。草稿保存在 localStorage。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "清空或加载示例会覆盖草稿吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "会先弹出确认，确认后才替换当前草稿，并保留「恢复上一版」入口；误触后点「恢复上一版」即可撤回，刷新页面仍恢复最后一次保存的内容。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">思维导图编辑器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 思维导图</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">📄 办公文档</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">思维导图</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/mindmap-guide.html">📖 查看「思维导图编辑器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#7C3AED;">
+    <h2 data-zh="👀 思维导图编辑器">Mindmap</h2>
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;" data-zh="在左侧用 Markdown 缩进书写层级，右侧实时生成思维导图，支持缩放、拖拽与导出。">Mindmap - online utility on ToolBox.</p>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" id="btnSample">加载示例</button>
+      <button type="button" class="btn" id="btnUndo" style="display:none;">↩ 恢复上一版</button>
+      <button type="button" class="btn" id="btnClear">清空</button>
+      <button type="button" class="btn" id="btnCopy">复制 Markdown</button>
+      <button type="button" class="btn" id="btnSvg">下载 SVG</button>
+      <button type="button" class="btn" id="btnPng">下载 PNG</button>
+      <button type="button" class="btn" id="btnFit">适应屏幕</button>
+    </div>
+    <div id="mmPresets" style="margin:10px 0;"></div>
+
+    <div class="mm-split">
+      <div class="mm-pane">
+        <label for="editor">Markdown 编辑区<span class="hint">Tab 增加层级 / Shift+Tab 减少</span><span id="mmSaveState" class="hint" role="status"></span></label>
+        <textarea id="editor" placeholder="# 主题&#10;## 分支一&#10;- 子节点&#10;## 分支二" spellcheck="false"></textarea>
+      </div>
+      <div class="mm-pane">
+        <label>思维导图预览<span class="hint">滚轮缩放 · 拖拽平移 · 单击折叠</span></label>
+        <div class="mm-view-wrap" id="mmWrap">
+          <button type="button" class="mm-fit-btn" id="btnFitInner" title="适应屏幕" aria-label="适应屏幕">⤢ 适应</button>
+          <svg id="mindmap" class="markmap"></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-box">
+      所有内容仅在浏览器本地处理，不会上传到服务器；输入会自动保存到本地，刷新不丢失。清空或加载示例会先确认，并可点「恢复上一版」撤回。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 id="mmRefTitle"></h2>
+    <table class="data-table">
+      <thead><tr><th id="mmRefTh0" scope="col"></th><th id="mmRefTh1" scope="col"></th><th id="mmRefTh2" scope="col"></th><th id="mmRefTh3" scope="col"></th></tr></thead>
+      <tbody id="mmRefTbody"></tbody>
+    </table>
+    <p id="mmRefNote" style="font-size:12px;color:var(--text-muted);margin-top:8px;"></p>
+  </div>
+
+  <!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：思维导图编辑器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>做读书笔记或头脑风暴时，用 # 标题与 - 列表的缩进直接表达层级，右侧自动生成思维导图，比手动画节点更快。</li>
+<li>整理会议议题时，把中心主题放在一级、讨论点放在子级，缩进越深层级越深，结构一目了然。</li>
+<li>准备汇报大纲时，先把要点写成 Markdown 大纲再导出图片，配合缩放、拖拽、节点折叠展开做演示。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">示例：用缩进语法写一张思维导图</div><div class="dd-ex-body"># 产品规划
+## 用户增长
+- 渠道投放
+- 活动裂变
+## 体验优化
+- 性能
+- 交互
+
+左侧按缩进书写，右侧实时生成导图；滚轮缩放、拖拽平移、单击圆点可折叠/展开子节点。导出 PNG 前先点「适应屏幕」让内容完整显示。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>如何调整节点层级？</dt><dd>用 # 表示标题层级、用 - 列表表示子节点，缩进越多层级越深；Tab 增加当前行层级，Shift+Tab 减少当前行缩进（无选区也生效，光标保持在当前行）。</dd>
+<dt>怎么导出完整思维导图？</dt><dd>支持导出 SVG 与 PNG；导出 PNG 前建议先点「适应屏幕」，确保所有内容落在画布内不被裁切。SVG 会保留 Markdown 图片；PNG 受浏览器安全限制，图片会以<a class="term-link" href="/tools/text/lorem-ipsum-generator.html">占位文本</a>显示，导出前会列出无法保留的图片并提供 SVG 替代。草稿保存在 localStorage。</dd>
+<dt>清空或加载示例会覆盖草稿吗？</dt><dd>会先弹出确认，确认后才替换当前草稿，并保留「恢复上一版」入口；误触后点「恢复上一版」即可撤回，刷新页面仍恢复最后一次保存的内容。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+  <div class="tool-notes">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="思维导图结构">Mind map structure</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="中心主题 → 分支 → 子节点">central topic to branches to child nodes</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO/IEC 29500 drawing markup</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="层级深度">Hierarchy depth</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="层级数 = 根节点到叶节点路径长度">depth = path length from root to leaf</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO/IEC 29500 drawing markup</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="子节点数量">Child node count</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="分支数 = 直接子节点数量">branch count = direct child node count</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO/IEC 29500 drawing markup</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+    <div class="tool-notes-title">⚠️ 使用说明</div>
+    <ul>
+      <li>用 <kbd>#</kbd> 标题或 <kbd>-</kbd> 列表表示层级，缩进越多层级越深</li>
+      <li>思维导图支持鼠标滚轮缩放、按住拖拽平移、单击圆点折叠/展开子节点</li>
+      <li>导出 PNG 前建议先点击「适应屏幕」让内容完整显示</li>
+      <li>PNG 导出受浏览器安全限制：Markdown 图片会以占位文本显示；需要保留图片请用「下载 SVG」</li>
+      <li>清空或加载示例会先确认，并可点「恢复上一版」撤回</li>
+      <li>数据本地保存于 localStorage，清除浏览器数据会丢失草稿</li>
+    </ul>
+  </div>
+
+  <!-- SEO 介绍区块 -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    
+    <a href="pdf-merge.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF合并工具</span><span class="rt-desc">选择多个 PDF 文件，拖拽调整顺序后一键合并。所有处理在浏览器本地完成，文件不会上传到服务器</span></span>
+    </a>
+    <a href="pdf-split.html" class="related-tool-card">
+      <span class="rt-icon">🔀</span>
+      <span class="rt-info"><span class="rt-name">PDF拆分工具</span><span class="rt-desc">上传 PDF 文件，按页码范围或可视化勾选提取指定页面，生成新的 PDF。</span></span>
+    </a>
+    <a href="pdf-rotate.html" class="related-tool-card">
+      <span class="rt-icon">🖼️</span>
+      <span class="rt-info"><span class="rt-name">PDF页面旋转工具</span><span class="rt-desc">纯前端旋转 PDF 页面方向，支持单页、批量、全部旋转，实时预览，文件不上传服务器</span></span>
+    </a>
+    <a href="flowchart.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">流程图绘制工具</span><span class="rt-desc">在线流程图绘制工具，通过编写 Mermaid 文本代码快速生成流程、时序、甘特、类、状态、ER、饼图…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+    <div class="tool-intro-header">
+      <span class="intro-icon-wrap"><span class="intro-icon">🧠</span>关于「思维导图编辑器」</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <h4><span class="h4-icon">📝</span>工具简介</h4>
+      <p>思维导图编辑器基于 markmap 引擎，将 Markdown 文本实时转换为可交互的思维导图。无需安装、无需注册，打开即用，适合快速梳理思路与知识结构。</p>
+      <h4><span class="h4-icon">✨</span>功能特点</h4>
+      <ul class="intro-features">
+        <li>Markdown 实时渲染</li>
+        <li>缩放拖拽交互</li>
+        <li>节点折叠展开</li>
+        <li>SVG / PNG 导出</li>
+        <li>本地自动保存</li>
+        <li>Tab 快捷缩进</li>
+        <li>深色模式适配</li>
+        <li>纯前端零上传</li>
+      </ul>
+      <h4><span class="h4-icon">🎯</span>使用场景</h4>
+      <ul class="intro-scenes">
+        <li>学习笔记与知识梳理</li>
+        <li>项目方案头脑风暴</li>
+        <li>会议提纲与任务分解</li>
+        <li>产品功能结构梳理</li>
+        <li>读书笔记与读后总结</li>
+        <li>课程大纲与教学准备</li>
+      </ul>
+      </div>
+  </div>
+  <!-- /SEO 介绍区块 -->
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var STORAGE_KEY = "toolbox_mindmap_md";
+  var editor = document.getElementById("editor");
+  var svgEl = document.getElementById("mindmap");
+  var mmWrap = document.getElementById("mmWrap");
+
+  var SAMPLE_ZH = "# ToolBox 思维导图\n" +
+    "\n## 核心功能\n- Markdown 实时渲染\n- 缩放与拖拽交互\n- 自动保存草稿\n## 导出能力\n### 矢量导出\n- SVG 矢量图\n- PNG 高清图\n### 文本操作\n- 复制 Markdown\n- 一键清空重置\n## 快捷键\n- `Tab` 增加缩进层级\n- `Shift+Tab` 减少缩进层级\n## 应用场景\n- 学习笔记整理\n- 项目方案脑暴\n- 知识体系梳理";
+  var SAMPLE_EN = "# ToolBox Mind Map\n" +
+    "\n## Core Features\n- Real-time Markdown rendering\n- Zoom and pan interaction\n- Auto-saved draft\n## Export Options\n### Vector Export\n- SVG vector image\n- HD PNG image\n### Text Actions\n- Copy Markdown\n- Clear and reset\n## Shortcuts\n- `Tab` to increase indent level\n- `Shift+Tab` to decrease indent level\n## Use Cases\n- Study notes\n- Project brainstorming\n- Knowledge structure";
+
+  function mmIsEn(){
+    try {
+      if (/lang=en(-US)?/i.test(location.search)) return true;
+      var l = (document.documentElement && document.documentElement.lang) || "";
+      if (/^en/i.test(l)) return true;
+    } catch(e) {}
+    return false;
+  }
+  function currentSample(){ return mmIsEn() ? SAMPLE_EN : SAMPLE_ZH; }
+
+  function mmMsg(zh, en){
+    try { if (typeof TBKit !== 'undefined' && TBKit.util.isEn()) return en; } catch(e) {}
+    return zh;
+  }
+  var mmSnap = null;
+  var __mmFallback = false;
+  var btnUndo = document.getElementById("btnUndo");
+  function mmSetSaveState(ok){
+    var el = document.getElementById("mmSaveState");
+    if (!el) return;
+    if (ok) { el.textContent = ""; el.style.color = ""; }
+    else { el.textContent = mmMsg("草稿未能保存到本地（存储不可用或空间不足），内容仅在当前页面有效", "Draft could not be saved locally (storage unavailable or full); it lasts only in this tab."); el.style.color = "var(--danger)"; }
+  }
+  function mmUpdateUndo(){
+    if (!btnUndo) return;
+    btnUndo.style.display = mmSnap ? "" : "none";
+    btnUndo.textContent = mmMsg("↩ 恢复上一版", "↩ Restore previous");
+  }
+  function mmTakeSnapshot(){
+    mmSnap = { code: editor.value };
+    mmUpdateUndo();
+  }
+  function mmSaveNow(){
+    try { localStorage.setItem(STORAGE_KEY, editor.value); mmSetSaveState(true); } catch(e){ mmSetSaveState(false); }
+  }
+  function mmRepaint(){
+    if (__mmFallback && typeof __mmPaint === "function") { __mmPaint(); return; }
+    if (window.markmap && typeof render === "function") { render(); }
+    else if (typeof __mmPaint === "function") { __mmPaint(); }
+  }
+  function mmRestoreSnapshot(){
+    if (!mmSnap) {
+      ToolBox.showToast(mmMsg("没有可恢复的版本", "No previous version to restore."), "info");
+      return;
+    }
+    var prev = mmSnap.code;
+    var current = editor.value;
+    // 快照产生后若有后续编辑，恢复前先确认会覆盖这些未保存修改。
+    if (current !== prev) {
+      var confirmed = window.confirm(mmMsg("恢复上一版将覆盖当前未保存的修改，是否继续？", "Restoring the previous version will overwrite your current unsaved changes. Continue?"));
+      if (!confirmed) return;
+    }
+    editor.value = prev;
+    // 保留恢复前内容：再点一次「恢复上一版」即可取回，避免一次操作丢失未保存修改。
+    mmSnap = (current !== prev) ? { code: current } : null;
+    mmRepaint();
+    mmSaveNow();
+    mmUpdateUndo();
+    ToolBox.showToast(mmMsg("已恢复上一版", "Previous version restored."), "success");
+  }
+  function mmConfirmOverwrite(kind){
+    if (!editor.value.trim()) return true;
+    var text = kind === "clear"
+      ? mmMsg("清空会覆盖当前草稿，是否继续？", "Clearing will overwrite the current draft. Continue?")
+      : mmMsg("加载示例会覆盖当前草稿，是否继续？", "Loading the example will overwrite the current draft. Continue?");
+    return window.confirm(text);
+  }
+  if (btnUndo) btnUndo.addEventListener("click", mmRestoreSnapshot);
+
+  // 校验 markmap 库是否加载成功
+  if (!window.markmap || !window.markmap.Markmap || !window.markmap.Transformer) {
+    __mmFallback = true;
+    const __h0='<div class="mm-error">思维导图库加载失败，请检查网络连接后刷新页面重试。</div>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){mmWrap.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}mmWrap.innerHTML=__h0;
+    // 降级渲染：CDN 被墙 / 离线时库不可用，若只留一句报错页面对用户毫无价值。
+    // 这里用纯 JS 把 Markdown 大纲渲染成嵌套 <ul>，并保持输入实时刷新（Tab 缩进等
+    // 依赖库的功能不可用，但内容始终可见）。不改 PNG/SVG 导出路径（库缺失时按钮已禁用）。
+    var __mmEsc = function(s){
+      return String(s == null ? "" : s)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    };
+    var __mmIsEnNow = function(){
+      return /^en/i.test((document.documentElement && document.documentElement.lang) || "") ||
+        /[?&]lang=en/i.test((window.location && window.location.search) || "");
+    };
+    var __mmOutline = function(md, en){
+      var nodes = [];
+      var cur = 0;
+      String(md || "").split(/\r?\n/).forEach(function(line){
+        var t = line.replace(/\t/g, "  ");
+        var h = t.match(/^\s{0,3}(#{1,6})\s+(\S.*)$/);
+        if (h) { cur = h[1].length; nodes.push({ level: cur, text: h[2] }); return; }
+        var li = t.match(/^\s*([-*+])\s+(\S.*)$/);
+        if (li) {
+          var indent = (t.match(/^\s*/) || [""])[0].length;
+          nodes.push({ level: cur + 1 + Math.floor(indent / 2), text: li[2] });
+        }
+      });
+      var html = '<div class="mm-fallback">';
+      html += '<p class="mm-fallback-note" data-zh="思维导图库未加载，已降级为纯文本大纲（仍可继续编辑）。">' +
+        (en ? "Mindmap library failed to load; showing a plain outline instead." : "思维导图库未加载，已降级为纯文本大纲（仍可继续编辑）。") + '</p>';
+      html += '<div class="mm-fallback-meta" data-zh="大纲节点：' + nodes.length + '">' +
+        (en ? "Outline nodes: " : "大纲节点：") + nodes.length + '</div>';
+      if (nodes.length) {
+        html += '<ul class="mm-fallback-list">';
+        var depth = 0, prev = 0;
+        nodes.forEach(function(n, i){
+          var lv = Math.max(1, n.level);
+          if (i === 0) lv = 1;
+          else if (lv > prev + 1) lv = prev + 1;
+          if (lv > depth) { while (depth < lv) { html += "<ul>"; depth++; } }
+          else { while (depth > lv) { html += "</ul></li>"; depth--; } html += "</li>"; }
+          html += '<li data-level="' + lv + '">' + __mmEsc(n.text);
+          prev = lv;
+        });
+        while (depth > 0) { html += "</li></ul>"; depth--; }
+      }
+      return html + '</div>';
+    };
+    var __mmSaved = null;
+    try { __mmSaved = localStorage.getItem(STORAGE_KEY); } catch(e){}
+    if (__mmSaved !== null) editor.value = __mmSaved;
+    var __mmPaint = function(){
+      var en = __mmIsEnNow();
+      var err = '<div class="mm-error">' + (en ? 'The mindmap library failed to load; check your connection and reload.' : '思维导图库加载失败，请检查网络连接后刷新页面重试。') + '</div>';
+      mmWrap.innerHTML = err + __mmOutline(editor.value, en);
+    };
+    var __mmSave = function(){ try { localStorage.setItem(STORAGE_KEY, editor.value); mmSetSaveState(true); } catch(e){ mmSetSaveState(false); } };
+    __mmPaint();
+    editor.addEventListener("input", function(){ __mmPaint(); __mmSave(); });
+    document.addEventListener('toolbox:langchange', __mmPaint);
+    ['btnSvg','btnPng','btnFit','btnFitInner'].forEach(function(id){var b=document.getElementById(id);if(b)b.disabled=true;});
+    var __mmBind = function(id, fn){
+      var b = document.getElementById(id);
+      if (b) b.addEventListener("click", fn);
+    };
+    __mmBind('btnSample', function(){
+      if (!mmConfirmOverwrite('sample')) return;
+      mmTakeSnapshot();
+      editor.value = currentSample();
+      __mmPaint(); __mmSave(); mmUpdateUndo();
+      ToolBox.showToast(mmMsg('已加载示例，可用「恢复上一版」返回', 'Example loaded; use "Restore previous" to go back.'), 'success');
+    });
+    __mmBind('btnClear', function(){
+      if (!editor.value) { ToolBox.showToast(mmMsg('草稿已经是空的', 'The draft is already empty.'), 'info'); return; }
+      if (!mmConfirmOverwrite('clear')) return;
+      mmTakeSnapshot();
+      editor.value = '';
+      __mmPaint(); __mmSave(); mmUpdateUndo();
+      ToolBox.showToast(mmMsg('已清空草稿，可用「恢复上一版」返回', 'Draft cleared; use "Restore previous" to go back.'), 'info');
+    });
+    __mmBind('btnCopy', function(){
+      ToolBox.copyText(editor.value, i18nText('toast.copy_success'));
+    });
+    window.__mmApplyPreset = function(p){
+      if (!mmConfirmOverwrite('sample')) return;
+      mmTakeSnapshot();
+      var md = (mmIsEn() && p && p.mdEn) ? p.mdEn : ((p && p.md) || "");
+      editor.value = md;
+      __mmPaint(); __mmSave(); mmUpdateUndo();
+    };
+    return;
+  }
+
+  var Markmap = window.markmap.Markmap;
+  var Transformer = window.markmap.Transformer;
+  var transformer = new Transformer();
+  var mm = null;
+
+  var opts = {
+    duration: 300,
+    maxWidth: 320,
+    initialExpandLevel: -1,
+    spacingHorizontal: 80,
+    spacingVertical: 8,
+    paddingX: 8,
+    zoom: true,
+    pan: true
+  };
+
+  function transformMd(md){
+    try {
+      var r = transformer.transform(md || "");
+      return r ? r.root : null;
+    } catch(e){
+      console.error("markmap transform error:", e);
+      return null;
+    }
+  }
+
+  /* 仅测试钩子：供 verify 用例调用，不参与任何运行时分支 */
+  window.__mmTreeStats = function(md){
+    var root = transformMd(md);
+    if(!root) return null;
+    var n = 0, e = 0, d = 0;
+    (function walk(node, depth){
+      n++; if(depth > d) d = depth;
+      (node.children || []).forEach(function(c){ e++; walk(c, depth + 1); });
+    })(root, 1);
+    return { n: n, e: e, d: d };
+  };
+
+  function syncDark(){
+    var dark = document.body.classList.contains("dark") ||
+      document.documentElement.getAttribute("data-theme") === "dark";
+    mmWrap.classList.toggle("markmap-dark", dark);
+  }
+
+  function render(){
+    var root = transformMd(editor.value);
+    if (!root) { return; }
+    if (!mm) {
+      mm = Markmap.create(svgEl, opts, root);
+    } else {
+      mm.setData(root);
+    }
+    syncDark();
+    lastRenderedMd = editor.value;
+  }
+
+  var renderDebounced = ToolBox.debounce(render, 300);
+  var saveDebounced = ToolBox.debounce(function(){
+    try { localStorage.setItem(STORAGE_KEY, editor.value); mmSetSaveState(true); } catch(e){ mmSetSaveState(false); }
+  }, 500);
+
+  /* 导出版本固定：导出前先按捕获的编辑器内容同步渲染一版，收集图片 / 适应画布 /
+     克隆都基于这一版本；延迟期间若内容或版本号变化则中止导出，避免新旧版本混用。 */
+  var exportVersion = 0;
+  var exporting = false;
+  var lastRenderedMd = ''; // 画布当前实际对应的编辑器文本，导出时须与 sourceMd 一致
+  function renderMd(md){
+    var root = transformMd(md);
+    if (!root) return false;
+    if (!mm) { mm = Markmap.create(svgEl, opts, root); }
+    else { mm.setData(root); }
+    syncDark();
+    lastRenderedMd = md;
+    return true;
+  }
+
+  // 主题变化同步思维导图配色
+  var themeObs = new MutationObserver(function(){ syncDark(); });
+  themeObs.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // 输入实时渲染
+  editor.addEventListener("input", function(){
+    renderDebounced();
+    saveDebounced();
+  });
+
+  // Tab / Shift+Tab 缩进（Shift+Tab 无选区时减少当前行缩进）
+  function mmLineRange(value, start, end){
+    var first = value.lastIndexOf("\n", start - 1) + 1;
+    var endPos = end;
+    if (end > start && value[end - 1] === "\n") endPos = end - 1;
+    var nl = value.indexOf("\n", endPos);
+    var last = nl === -1 ? value.length : nl;
+    return { first: first, last: last };
+  }
+  function mmReplaceRange(text, from, to, selStart, selEnd){
+    editor.focus();
+    editor.setRangeText(text, from, to, "end");
+    var max = editor.value.length;
+    editor.setSelectionRange(Math.min(Math.max(selStart, 0), max), Math.min(Math.max(selEnd, 0), max));
+  }
+  editor.addEventListener("keydown", function(e){
+    if (e.key !== "Tab") { return; }
+    e.preventDefault();
+    var start = this.selectionStart;
+    var end = this.selectionEnd;
+    var val = this.value;
+    if (start === end) {
+      if (e.shiftKey) {
+        var lineStart = val.lastIndexOf("\n", start - 1) + 1;
+        var lineEnd = val.indexOf("\n", start);
+        if (lineEnd === -1) lineEnd = val.length;
+        var lineText = val.slice(lineStart, lineEnd);
+        var lead = lineText.match(/^ {1,2}/);
+        var remove = lead ? lead[0].length : 0;
+        if (!remove) return;
+        var newPos = Math.max(lineStart, start - remove);
+        mmReplaceRange("", lineStart, lineStart + remove, newPos, newPos);
+      } else {
+        mmReplaceRange("  ", start, end, start + 2, start + 2);
+      }
+    } else {
+      var range = mmLineRange(val, start, end);
+      var block = val.slice(range.first, range.last);
+      var lines = block.split("\n");
+      var removedTotal = 0, removedFirst = 0;
+      var newText;
+      if (e.shiftKey) {
+        newText = lines.map(function(l, idx){
+          var m = l.match(/^ {1,2}/);
+          var n = m ? m[0].length : 0;
+          if (idx === 0) removedFirst = n;
+          removedTotal += n;
+          return l.slice(n);
+        }).join("\n");
+      } else {
+        newText = lines.map(function(l){ return "  " + l; }).join("\n");
+      }
+      var shiftStart = e.shiftKey ? -removedFirst : 2;
+      var shiftEnd = e.shiftKey ? -removedTotal : 2 * lines.length;
+      mmReplaceRange(newText, range.first, range.last, Math.max(range.first, start + shiftStart), Math.max(range.first, end + shiftEnd));
+    }
+    renderDebounced();
+    saveDebounced();
+  });
+
+  // 工具栏按钮
+  document.getElementById("btnSample").addEventListener("click", function(){
+    if (!mmConfirmOverwrite('sample')) return;
+    mmTakeSnapshot();
+    editor.value = currentSample();
+    render();
+    saveDebounced();
+    mmSaveNow();
+    mmUpdateUndo();
+    ToolBox.showToast(mmMsg('已加载示例，可用「恢复上一版」返回', 'Example loaded; use "Restore previous" to go back.'), 'success');
+  });
+
+  // 场景预设：按当前语言取对应 Markdown 内容（由预设条回调触发）。
+  window.__mmApplyPreset = function(p){
+    if (!mmConfirmOverwrite('sample')) return;
+    mmTakeSnapshot();
+    var md = (mmIsEn() && p && p.mdEn) ? p.mdEn : ((p && p.md) || "");
+    editor.value = md;
+    render();
+    saveDebounced();
+    mmSaveNow();
+    mmUpdateUndo();
+  };
+
+  document.getElementById("btnClear").addEventListener("click", function(){
+    if (!editor.value) { ToolBox.showToast(mmMsg('草稿已经是空的', 'The draft is already empty.'), 'info'); return; }
+    if (!mmConfirmOverwrite('clear')) return;
+    mmTakeSnapshot();
+    editor.value = "";
+    render();
+    saveDebounced();
+    mmSaveNow();
+    mmUpdateUndo();
+    ToolBox.showToast(mmMsg('已清空草稿，可用「恢复上一版」返回', 'Draft cleared; use "Restore previous" to go back.'), "info");
+  });
+
+  document.getElementById("btnCopy").addEventListener("click", function(){
+    ToolBox.copyText(editor.value, i18nText('toast.copy_success'));
+  });
+
+  function fitView(){
+    if (mm && typeof mm.fit === "function") { mm.fit(); }
+  }
+  document.getElementById("btnFit").addEventListener("click", fitView);
+  document.getElementById("btnFitInner").addEventListener("click", fitView);
+
+  // 导出 SVG：先固定本次导出对应的编辑器版本并同步渲染，等待布局完成后再克隆。
+  document.getElementById("btnSvg").addEventListener("click", function(){
+    if (!mm) { ToolBox.showToast(i18nText('toast.invalid_input'), "warning"); return; }
+    if (exporting) { ToolBox.showToast(mmMsg("正在导出，请稍候", "Export in progress; please wait."), "info"); return; }
+    var sourceMd = editor.value;
+    var token = ++exportVersion;
+    if (!renderMd(sourceMd)) { ToolBox.showToast(i18nText('toast.invalid_input'), "warning"); return; }
+    if (typeof mm.fit === "function") mm.fit();
+    exporting = true;
+    setTimeout(function(){
+      try {
+        if (token !== exportVersion || editor.value !== sourceMd || lastRenderedMd !== sourceMd) {
+          ToolBox.showToast(mmMsg("导出期间内容已修改，请重新导出", "The content changed during export; please export again."), "warning");
+          return;
+        }
+        var clone = svgEl.cloneNode(true);
+        var rect = svgEl.getBoundingClientRect();
+        clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+        clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+        clone.setAttribute("width", Math.ceil(rect.width));
+        clone.setAttribute("height", Math.ceil(rect.height));
+        clone.classList.remove("markmap-dark");
+        var data = new XMLSerializer().serializeToString(clone);
+        ToolBox.downloadText("mindmap.svg", '<?xml version="1.0" encoding="UTF-8"?>\n' + data, "image/svg+xml;charset=utf-8");
+        ToolBox.showToast(i18nText('toast.saved'));
+      } finally { exporting = false; }
+    }, 360);
+  });
+
+  function collectPngImages(){
+    var imgs = svgEl.querySelectorAll("foreignObject img");
+    var labels = [];
+    for (var k = 0; k < imgs.length; k++) {
+      var img = imgs[k];
+      var alt = (img.getAttribute("alt") || img.getAttribute("title") || "").trim();
+      var src = img.getAttribute("src") || "";
+      if (!alt) {
+        if (/^data:/i.test(src)) alt = "data URI image";
+        else if (src) alt = src.split("/").pop().split("?")[0] || src;
+      }
+      labels.push(alt || "image");
+    }
+    return labels;
+  }
+  function confirmPngImages(labels){
+    if (!labels.length) return true;
+    var shown = labels.slice(0, 3).join("、");
+    var extra = labels.length > 3 ? " 等" : "";
+    var msg = mmMsg(
+      "PNG 导出无法嵌入 " + labels.length + " 张 Markdown 图片（浏览器安全限制），导出时会以占位文本显示：" + shown + extra + "。\n\n需要保留图片请改用「下载 SVG」。是否继续导出不含图片的 PNG？",
+      "PNG export cannot embed " + labels.length + " Markdown image(s) due to browser security limits; they will appear as placeholder text: " + shown + (labels.length > 3 ? " and more" : "") + ".\n\nUse \"Download SVG\" to keep the images. Continue exporting a PNG without them?"
+    );
+    return window.confirm(msg);
+  }
+
+  // PNG 导出专用：把 markmap 的 foreignObject（HTML 文本）转成原生 SVG <text>。
+  // 含 foreignObject 的 SVG 经 blob URL 画入 canvas 会被浏览器判定为跨域污染（tainted），
+  // toBlob 必抛 SecurityError —— 必须在序列化前彻底移除 foreignObject。
+  function buildPngClone(){
+    var clone = svgEl.cloneNode(true);
+    var svgRect = svgEl.getBoundingClientRect();
+    var fos = svgEl.querySelectorAll("foreignObject");
+    var fosC = clone.querySelectorAll("foreignObject");
+    var NS = "http://www.w3.org/2000/svg";
+    var dark = svgEl.classList.contains("markmap-dark");
+    for (var i = fos.length - 1; i >= 0; i--) {
+      var fo = fos[i];
+      if (fo.querySelector("img")) { try { console.warn("[mindmap] image node skipped in PNG export (use SVG export to keep it)"); } catch(e){} }
+      var r = fo.getBoundingClientRect();
+      // 必须用父节点局部坐标：markmap 的节点包在带 translate 的 <g> 里，
+      // 复用屏幕坐标会被父级 translate 整体平移，导致文字飞出画布。
+      var bb = { x: 0, y: 0, width: 0, height: 0 };
+      try { bb = fo.getBBox(); } catch(e){}
+      var x = bb.x;
+      var y = bb.y;
+      var foH = bb.height || r.height;
+      var inner = fo.querySelector("div") || fo;
+      var st = null;
+      try { st = window.getComputedStyle(inner); } catch(e){}
+      var fill = dark ? "#222222" : (st && st.color ? st.color : "#222222");
+      var fs = (st && parseFloat(st.fontSize)) || 14;
+      var lh = (st && parseFloat(st.lineHeight)) || fs * 1.4;
+      if (!(lh > 0)) { lh = fs * 1.4; }
+      var txt = (fo.innerText || fo.textContent || "").replace(/\u00a0/g, " ").trim();
+      var imgNode = fo.querySelector("img");
+      if (imgNode) {
+        var imgAlt = (imgNode.getAttribute("alt") || imgNode.getAttribute("title") || "").trim();
+        txt = (txt ? txt + " " : "") + "[" + mmMsg("图片", "Image") + (imgAlt ? ": " + imgAlt : "") + "]";
+      }
+      var t = document.createElementNS(NS, "text");
+      t.setAttribute("x", x + 4);
+      t.setAttribute("y", y + foH / 2 + fs * 0.35);
+      t.setAttribute("font-size", fs);
+      t.setAttribute("font-family", (st && st.fontFamily) || "sans-serif");
+      t.setAttribute("fill", fill);
+      if (st && st.fontWeight && st.fontWeight !== "400" && st.fontWeight !== "normal") { t.setAttribute("font-weight", st.fontWeight); }
+      var align = st && st.textAlign;
+      if (align === "center") { t.setAttribute("text-anchor", "middle"); }
+      else if (align === "right" || align === "end") { t.setAttribute("text-anchor", "end"); }
+      var lines = txt.split(/\n/).filter(function(s){ return s.trim().length > 0; });
+      if (!lines.length) { lines = [" "]; }
+      for (var j = 0; j < lines.length; j++) {
+        var ts = document.createElementNS(NS, "tspan");
+        ts.setAttribute("x", x + 4);
+        var dy = 0;
+        if (j === 0) { dy = -(lines.length - 1) * lh / 2; }
+        else { dy = lh; }
+        if (dy) { ts.setAttribute("dy", dy); }
+        ts.textContent = lines[j].trim();
+        t.appendChild(ts);
+      }
+      if (fosC[i] && fosC[i].parentNode) { fosC[i].parentNode.replaceChild(t, fosC[i]); }
+    }
+    return clone;
+  }
+
+  // 导出 PNG
+  document.getElementById("btnPng").addEventListener("click", function(){
+    if (!mm) { ToolBox.showToast(i18nText('toast.invalid_input'), "warning"); return; }
+    if (exporting) { ToolBox.showToast(mmMsg("正在导出，请稍候", "Export in progress; please wait."), "info"); return; }
+    var sourceMd = editor.value;
+    var token = ++exportVersion;
+    if (!renderMd(sourceMd)) { ToolBox.showToast(i18nText('toast.invalid_input'), "warning"); return; }
+    var images = collectPngImages();
+    if (!confirmPngImages(images)) return;
+    var skippedImages = images.length;
+    if (typeof mm.fit === "function") mm.fit();
+    exporting = true;
+    setTimeout(function(){
+      try {
+      if (token !== exportVersion || editor.value !== sourceMd || lastRenderedMd !== sourceMd) {
+        ToolBox.showToast(mmMsg("导出期间内容已修改，请重新导出", "The content changed during export; please export again."), "warning");
+        return;
+      }
+      var clone = buildPngClone();
+      var rect = svgEl.getBoundingClientRect();
+      var w = Math.ceil(rect.width);
+      var h = Math.ceil(rect.height);
+      if (w < 1 || h < 1) { ToolBox.showToast(i18nText('toast.export_failed'), "error"); return; }
+      clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+      clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+      clone.setAttribute("width", w);
+      clone.setAttribute("height", h);
+      clone.classList.remove("markmap-dark");
+      var data = new XMLSerializer().serializeToString(clone);
+      var svgBlob = new Blob([data], { type: "image/svg+xml;charset=utf-8" });
+      var url = URL.createObjectURL(svgBlob);
+      var img = new Image();
+      img.onload = function(){
+        var scale = 2;
+        var limitMsg = canvasExportError(w * scale, h * scale);
+        if (limitMsg) { URL.revokeObjectURL(url); ToolBox.showToast(limitMsg, "error"); return; }
+        var canvas = document.createElement("canvas");
+        canvas.width = w * scale;
+        canvas.height = h * scale;
+        var ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        var done = false;
+        try {
+          canvas.toBlob(function(blob){
+            done = true;
+            if (!blob) { ToolBox.showToast(i18nText('toast.export_failed'), "error"); return; }
+            var a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "mindmap.png";
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 0);
+            ToolBox.showToast(skippedImages
+              ? mmMsg('PNG 已导出（' + skippedImages + ' 张图片以占位文本显示；保留图片请用 SVG）', 'PNG exported with ' + skippedImages + ' image(s) shown as placeholder text; use SVG to keep images.')
+              : mmMsg('已导出 PNG', 'PNG exported.'), 'success');
+          }, "image/png");
+        } catch (err) {
+          if (!done) { URL.revokeObjectURL(url); ToolBox.showToast(i18nText('toast.export_failed') + (err.name || err.message || ''), "error"); }
+        }
+      };
+      img.onerror = function(){
+        URL.revokeObjectURL(url);
+        ToolBox.showToast(i18nText('toast.export_failed'), "error");
+      };
+      img.src = url;
+      } catch (e) {
+        ToolBox.showToast(i18nText('toast.export_failed') + (e.name || e.message || ''), "error");
+      } finally {
+        exporting = false;
+      }
+    }, 360);
+  });
+
+  // tool-intro 折叠交互
+  var introHeader = document.querySelector(".tool-intro-header");
+  if (introHeader) {
+    introHeader.addEventListener("click", function(){
+      document.getElementById("toolIntro").classList.toggle("open");
+    });
+  }
+
+  // 初始化：读取本地草稿或加载示例
+  var saved = null;
+  try { saved = localStorage.getItem(STORAGE_KEY); } catch(e){}
+  editor.value = (saved !== null) ? saved : currentSample();
+  render();
+})();
+</script>
+<script>
+(function(){
+  var MM_TPLP={
+    meeting:{label:'\ud83d\udccb \u4f1a\u8bae\u7eaa\u8981',labelEn:'Meeting notes',md:"# 项目周会纪要\n## 会议信息\n- 时间：本周五 14:00\n- 参会：产品 / 设计 / 前端 / 后端\n## 议题讨论\n### 需求评审\n- 结论：同意 V1.2 需求范围\n- 待确认：第三方登录排期\n### 体验问题\n- 首屏加载偏慢，需拆分资源\n## 行动项\n- 产品：更新 PRD 并同步全员\n- 前端：拆分首屏资源加载\n- 后端：提供登录接口时间表",mdEn:"# Weekly Project Meeting Notes\n## Meeting Info\n- Time: This Friday 14:00\n- Attendees: Product / Design / Frontend / Backend\n## Agenda\n### Requirements Review\n- Decision: V1.2 scope approved\n- To confirm: third-party login schedule\n### Experience Issues\n- Slow first paint; split assets\n## Action Items\n- Product: update PRD and sync everyone\n- Frontend: split first-load assets\n- Backend: provide login API timeline"},
+    reading:{label:'\ud83d\udcda \u8bfb\u4e66\u7b14\u8bb0',labelEn:'Reading notes',md:"# 《认知觉醒》读书笔记\n## 核心观点\n- 元认知：审视自己的思考过程\n- 舒适区边缘：成长发生在拉伸区\n## 金句摘录\n- 焦虑的根源是想同时做很多事，又想立即看到效果\n## 行动计划\n- 每日晨间日记 10 分钟\n- 用清单法拆解复杂任务",mdEn:"# Notes on Cognitive Awakening\n## Key Ideas\n- Metacognition: review your own thinking process\n- Edge of the comfort zone: growth happens in the stretch zone\n## Highlights\n- Anxiety comes from wanting to do many things at once and seeing results immediately\n## Action Plan\n- 10-minute morning journal daily\n- Break complex tasks into checklists"},
+    project:{label:'\ud83c\udfaf \u9879\u76ee\u8ba1\u5212',labelEn:'Project plan',md:"# 新版官网改版计划\n## 阶段一 · 调研\n- 用户访谈 8 人\n- 竞品分析 3 家\n## 阶段二 · 设计\n- 信息架构梳理\n- 视觉规范输出\n## 阶段三 · 开发\n- 组件库搭建\n- 页面开发与联调\n## 里程碑\n- 10/20 设计评审\n- 11/10 提测",mdEn:"# New Website Redesign Plan\n## Phase 1 · Research\n- 8 user interviews\n- 3 competitor analyses\n## Phase 2 · Design\n- Information architecture\n- Visual spec output\n## Phase 3 · Development\n- Component library\n- Page development and integration\n## Milestones\n- 10/20 design review\n- 11/10 test handoff"},
+    weekly:{label:'\ud83d\udcc4 \u5de5\u4f5c\u5468\u62a5',labelEn:'Weekly report',md:"# 第 42 周工作周报\n## 本周完成\n- 搜索模块拼音容错上线\n- 修复 3 个 P1 级缺陷\n## 数据变化\n- 跳出率下降 4.2%\n## 下周计划\n- 工具页 A 级率提升至 75%\n- 启动英文 i18n 抽检\n## 风险与阻塞\n- 第三方接口文档延迟",mdEn:"# Week 42 Weekly Report\n## Completed This Week\n- Pinyin tolerance for the search module shipped\n- Fixed 3 P1 bugs\n## Data Changes\n- Bounce rate down 4.2%\n## Next Week Plan\n- Raise A-grade tool pages to 75%\n- Start English i18n spot check\n## Risks and Blockers\n- Third-party API documentation delayed"},
+    brainstorm:{label:'\ud83d\udca1 \u5934\u8111\u98ce\u66b4',labelEn:'Brainstorm',md:"# 新产品头脑风暴\n## 目标用户\n- 需要快速处理表格的运营\n## 痛点\n- 重复格式整理耗时\n- 跨表数据比对困难\n## 创意方向\n- 模板化一键美化\n- 自然语言查询表格\n## 筛选标准\n- 实现成本低\n- 两周内可上线验证",mdEn:"# New Product Brainstorm\n## Target Users\n- Operators who process spreadsheets quickly\n## Pain Points\n- Repetitive formatting takes time\n- Cross-sheet comparison is hard\n## Creative Directions\n- One-click templated formatting\n- Natural language spreadsheet queries\n## Selection Criteria\n- Low implementation cost\n- Validatable within two weeks"},
+  };
+  var MM_TEMPLATES=Object.keys(MM_TPLP).map(function(k){var o=MM_TPLP[k];return {label:o.label,labelEn:o.labelEn,md:o.md,mdEn:o.mdEn,values:{}};});
+  function mmPresetAfter(p){ if (typeof window.__mmApplyPreset === 'function') { try { window.__mmApplyPreset(p); } catch(e){} } }
+  function mmAll(){
+    if(typeof TBKit==='undefined'||!TBKit.preset||!TBKit.preset.bar)return;
+    TBKit.preset.bar('#mmPresets',MM_TEMPLATES,mmPresetAfter);
+  }
+  document.addEventListener('DOMContentLoaded',mmAll);
+  document.addEventListener('toolbox:langchange',mmAll);
+})();
+</script>
+<script>
+var mmRef={
+  t:function(zh,en){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;},
+  rows:[[
+  ['<code># 主题</code>','1 级','导图中心主题','每张图只有一个'],
+  ['<code>## 分支</code>','2 级','一级分支','主要分类'],
+  ['<code>### 子分支</code>','3 级','二级分支','更细的分类'],
+  ['<code>- 节点</code>','叶节点','普通节点','最常用的写法'],
+  ['<code>- [ ] 待办</code>','叶节点','未勾选节点','计划类内容'],
+  ['<code>- [x] 完成</code>','叶节点','已勾选节点','复盘类内容'],
+  ['两个空格缩进','更深一层','挂到上方节点','Tab / Shift+Tab 快捷调整'],
+  ['<code>`代码`</code>','行内','等宽文本','适合放接口名、命令'],
+  ['三反引号包裹','代码块','多行等宽','贴示例代码片段']
+],[
+  ['<code># Topic</code>','Level 1','Root node (map center)','Only one per map'],
+  ['<code>## Branch</code>','Level 2','First-level branch','Main category'],
+  ['<code>### Sub-branch</code>','Level 3','Second-level branch','Finer category'],
+  ['<code>- Node</code>','Leaf','Plain node','Most common form'],
+  ['<code>- [ ] Todo</code>','Leaf','Unchecked node','For plans'],
+  ['<code>- [x] Done</code>','Leaf','Checked node','For reviews'],
+  ['Two-space indent','One level deeper','Nested under the node above','Tab / Shift+Tab to adjust'],
+  ['<code>`code`</code>','Inline','Monospace text','API names, commands'],
+  ['Triple backticks','Code block','Multi-line monospace','Paste sample code']
+]],
+  cols:[['\u5199\u6cd5','Syntax'],['\u5c42\u7ea7','Level'],['\u6e32\u67d3\u4e3a','Renders as'],['\u8bf4\u660e','Notes']],
+  tz:'\u2328\ufe0f Markdown \u5c42\u7ea7\u8bed\u6cd5\u901f\u67e5',te:'\u2328\ufe0f Markdown Syntax Cheatsheet',nz:'\u5de6\u4fa7\u7f16\u8f91\u5668\u652f\u6301 # \u6807\u9898\u5c42\u7ea7\u4e0e - \u5217\u8868\u7f29\u8fdb\uff1b\u9009\u4e2d\u884c\u540e Tab \u589e\u52a0\u5c42\u7ea7\u3001Shift+Tab \u51cf\u5c11\u5c42\u7ea7\u3002',ne:'The editor supports # heading levels and - list indentation. Select a line and press Tab to go one level deeper, Shift+Tab to go back.',
+  go:function(){
+    if(typeof TBKit==='undefined')return;
+    try{
+      var en=TBKit.util.isEn();
+      var R=this.rows[en?1:0],C=this.cols;
+      var tb=document.getElementById('mmRefTbody');
+      if(tb)tb.innerHTML=R.map(function(r){
+        return '<tr>'+r.map(function(c,i){return '<td>'+(i===0?'<strong>'+c+'</strong>':c)+'</td>';}).join('')+'</tr>';
+      }).join('');
+      var hs=[['mmRefTh0',this.t(C[0][0],C[0][1])],['mmRefTh1',this.t(C[1][0],C[1][1])],['mmRefTh2',this.t(C[2][0],C[2][1])],['mmRefTh3',this.t(C[3][0],C[3][1])]];
+      hs.forEach(function(p){var el=document.getElementById(p[0]);if(el)el.textContent=p[1];});
+      var nt=document.getElementById('mmRefNote');
+      if(nt)nt.textContent=this.t(this.nz,this.ne);
+    }catch(e){}
+  }
+};
+document.addEventListener('DOMContentLoaded',function(){var f=document.getElementById('mmRefTitle');if(f)f.textContent=mmRef.t(mmRef.tz,mmRef.te);mmRef.go();});
+document.addEventListener('toolbox:langchange',function(){var f=document.getElementById('mmRefTitle');if(f)f.textContent=mmRef.t(mmRef.tz,mmRef.te);mmRef.go();});
+</script>
+</body>
+</html>

@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=engineer,industry=music,icon=🎵,bg=#e3f2fd">
+<title>节拍细分计算器 - 每种细分音符的精确时长</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/music/beat-subdivision.html">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/music/beat-subdivision.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="选择音符时值（四分、八分、三连音、附点等）与速度（BPM），计算每种细分音符的精确时长并可视化小节结构，可点击播放跟练。用于乐理学习与节奏训练">
+<meta name="keywords" content="节拍细分,音符时值,BPM计算器,附点音符,三连音,节拍器,音乐节拍,拍号,音符时长">
+<meta property="og:title" content="节拍细分计算器 - 每种细分音符的精确时长">
+<meta property="og:description" content="选择音符时值（四分、八分、三连音、附点等）与速度（BPM），计算每种细分音符的精确时长并可视化小节结构，可点击播放跟练。用于乐理学习与节奏训练">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" type="image/x-icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"节拍细分计算器","url":"https://chenguangwu.github.io/tools/music/beat-subdivision.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"选择音符时值（四分、八分、三连音、附点等）与速度（BPM），计算每种细分音符的精确时长并可视化小节结构，可点击播放跟练。用于乐理学习与节奏训练","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<style>
+  /* 细分表格行高亮 */
+  .sub-table tr.highlight td { background: rgba(255,107,53,0.06); font-weight: 600; }
+  .sub-table tr:hover td { background: var(--bg-hover); }
+  .sub-table td, .sub-table th { text-align: center; white-space: nowrap; }
+  .sub-table td:first-child, .sub-table th:first-child { text-align: left; }
+  .note-symbol { font-size: 15px; }
+
+  /* 可视化小节方格 */
+  .viz-bar {
+    display: flex; gap: 2px; padding: 12px; background: var(--result-bg);
+    border-radius: 12px; overflow-x: auto; align-items: stretch; flex-wrap: wrap;
+  }
+  .viz-beat {
+    display: flex; gap: 1px; flex: 1; min-width: 60px;
+  }
+  .viz-cell {
+    flex: 1; min-width: 10px; height: 36px; border-radius: 4px;
+    background: var(--border); transition: all 0.2s; cursor: pointer; position: relative;
+  }
+  .viz-cell:hover { opacity: 0.8; transform: scaleY(1.1); }
+  .viz-cell.active { animation: vizPulse 0.15s ease; }
+  @keyframes vizPulse {
+    0% { transform: scaleY(0.7); } 50% { transform: scaleY(1.15); } 100% { transform: scaleY(1); }
+  }
+  .viz-beat-label {
+    text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 4px;
+    font-weight: 600;
+  }
+
+  /* 节拍器控制 */
+  .metronome-ctrl {
+    display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  }
+  .metro-btn { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--primary);
+    background: var(--card-bg); color: var(--primary); font-size: 20px; cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .metro-btn:hover { background: var(--bg-hover); transform: scale(1.05); }
+  .metro-btn.playing { background: var(--primary); color: #fff; animation: metroPulse 0.3s ease; }
+  @keyframes metroPulse { 0%{box-shadow:0 0 0 0 rgba(255,107,53,0.4);} 100%{box-shadow:0 0 0 12px rgba(255,107,53,0);} }
+
+  /* BPM 对比 */
+  .compare-arrow { font-size: 20px; color: var(--primary); font-weight: 700; text-align: center; }
+  .compare-diff { color: var(--primary); font-weight: 700; }
+
+  /* 音符类型选择器 */
+  .note-type-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px;
+  }
+  .note-type-item {
+    padding: 10px; border-radius: 12px; border: 1.5px solid var(--border);
+    background: var(--card-bg); cursor: pointer; text-align: center;
+    transition: all 0.2s; font-size: 13px;
+  }
+  .note-type-item:hover { border-color: var(--primary); transform: translateY(-1px); }
+  .note-type-item.selected { border-color: var(--primary); background: var(--bg-active); color: var(--primary); font-weight: 600; }
+  .note-type-item .note-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+
+  /* 速度指示 */
+  .tempo-label { font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+  .tempo-name { color: var(--primary); font-weight: 600; }
+
+  @media(max-width:768px){
+    .viz-bar { padding: 10px; }
+    .viz-cell { height: 28px; min-width: 8px; }
+    .metro-btn { width: 48px; height: 48px; font-size: 18px; }
+    .note-type-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+.note-type-item{padding:0;font:inherit;appearance:none;}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="节拍细分计算器 - 每种细分音符的精确时长">
+    <meta name="twitter:description" content="选择音符时值（四分、八分、三连音、附点等）与速度（BPM），计算每种细分音符的精确时长并可视化小节结构，可点击播放跟练。用于乐理学习与节奏训练">
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音乐艺术","item":"https://chenguangwu.github.io/tools/music/index.html"},{"@type":"ListItem","position":3,"name":"节拍细分计算器","item":"https://chenguangwu.github.io/tools/music/beat-subdivision.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Beat Subdivision">
+<meta name="desc-en" content="Compute note lengths, dots and triplets">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/music/beat-subdivision.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/music/beat-subdivision.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/music/beat-subdivision.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/music/beat-subdivision.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "附点为什么是×1.5？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "附点把原音符延长一半时值，四分附点 = 四分 + 八分 = 500+250 = 750 ms，即原时长×1.5。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "三连音和正常八分怎么区分？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "正常八分 2 个占 1 拍（250 ms/个），八分三连音 3 个占 1 拍（≈166.7 ms/个），后者更密、等距 3 份。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">节拍细分计算器</h1>
+
+
+<!-- 导航栏 -->
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 节拍细分计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎵 音乐艺术</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">节拍细分计算器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/beat-subdivision-guide.html">📖 查看「节拍细分计算器 使用指南」</a>
+</div>
+<div class="container" role="main">
+
+  <!-- 主控制卡片 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🎵 节拍细分计算器">Beat Subdivision</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算各种音符时值、附点、三连音的精确时长，可视化小节结构">Beat Subdivision</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">节拍时值计算<br>四分音符时长(ms) = 60000 ÷ BPM<br>八分音符 = 四分 ÷ 2；x/8 拍号（6/8、9/8、12/8）以八分音符为基准拍<br>小节时长(ms)：x/8 拍 = 拍数 × 八分音符；其他拍号 = 拍数 × 四分音符<br>每小节拍数：x/8 拍 = 拍数 ÷ 3（6/8→2 拍、9/8→3 拍、12/8→4 拍）<br>细分音符表（十六分、三连音、附点等）按每拍个数 × 拍值派生<br>速度术语按 BPM 分段（Grave <40 … Prestissimo >200）</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">选择音符时值（四分、八分、三连音、附点等）与速度（BPM），计算每种细分音符的精确时长并可视化小节结构，可点击播放跟练。用于乐理学习与节奏训练</span><span class="t-en">Compute note lengths, dots and triplets</span></div>
+    </div>
+
+    <div class="input-row">
+      <div style="flex:1;min-width:120px;">
+        <div data-tb="preset" data-tb-presets='[{"label":"BPM（速度）120·节拍器BPM120·重拍音量80·弱…","labelEn":"bpm=120 · metroBpm=120 · metroAccVol=80…","values":{"bpm":"120","metroBpm":"120","metroAccVol":"80","metroBeatVol":"50","bpmA":"100","bpmB":"140","timeSig":"4/4","vizDivision":"quarter"}}]'></div>
+<label for="bpm">BPM（速度）</label>
+        <input type="number" id="bpm" value="120" min="1" max="999" oninput="calculate()" placeholder="如 120（1–999）">
+      </div>
+      <div style="flex:1;min-width:120px;">
+        <label for="timeSig">拍号</label>
+        <select id="timeSig" onchange="calculate()">
+          <option value="2/4">2/4</option>
+          <option value="3/4">3/4</option>
+          <option value="4/4" selected>4/4</option>
+          <option value="5/4">5/4</option>
+          <option value="6/8">6/8</option>
+          <option value="7/8">7/8</option>
+          <option value="3/8">3/8</option>
+          <option value="9/8">9/8</option>
+          <option value="12/8">12/8</option>
+        </select>
+      </div>
+      <div style="flex:1;min-width:120px;display:none;" id="group7Wrap">
+        <label for="group7">7/8 分组</label>
+        <select id="group7" onchange="calculate()">
+          <option value="2+2+3" selected>2+2+3</option>
+          <option value="3+2+2">3+2+2</option>
+          <option value="2+3+2">2+3+2</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="calculate()">计算</button>
+      <button type="button" class="btn" onclick="ToolBox.copyText(generateTextReport())">复制结果</button>
+      <button type="button" class="btn" onclick="ToolBox.downloadText('beat-subdivision.txt', generateTextReport())">导出文本</button>
+    </div>
+
+    <div class="tempo-label" id="tempoLabel"></div>
+  </div>
+
+  <!-- 统计概览 -->
+  <div class="stat-grid" id="statGrid"></div>
+  <div id="bsChart" style="margin-top:14px;"></div>
+
+  <!-- 选项卡 -->
+  <div class="card">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="switchTab('table')">音符时值表</button>
+      <button type="button" class="tab-btn" onclick="switchTab('visual')">小节可视化</button>
+      <button type="button" class="tab-btn" onclick="switchTab('metronome')">节拍器</button>
+      <button type="button" class="tab-btn" onclick="switchTab('compare')">BPM 对比</button>
+    </div>
+
+    <!-- 音符时值表 -->
+    <div class="tab-content active" id="tab-table">
+      <h3>音符时长对照表</h3>
+      <div style="overflow-x:auto;" id="tableContainer"></div>
+      <div class="toolbar" style="margin-top:12px;"><button type="button" class="btn" id="bsExportCsv" onclick="bsExportCsv()">⬇️ 导出节拍细分 CSV</button></div>
+      <table id="bsHidden" style="display:none"><thead><tr><th scope="col">Note Type</th><th data-zh="符号" scope="col">Symbol</th><th scope="col">Duration (ms)</th><th scope="col">Duration (s)</th><th scope="col">Per Beat</th><th scope="col">Per Measure</th></tr></thead><tbody></tbody></table>
+      <div class="tip-box tip-info" style="margin-top:12px;">
+        <strong>提示：</strong>附点音符 = 原时值 × 1.5；三连音 = 原时值 × 2/3（将原音符均分为三等份）。八分音符三连音常用于 Solo 填充，十六分音符三连音常见于爵士乐。
+      </div>
+    </div>
+
+    <!-- 小节可视化 -->
+    <div class="tab-content" id="tab-visual">
+      <h3>小节细分结构</h3>
+      <div class="input-row" style="margin-bottom:12px;">
+        <div style="flex:1;min-width:150px;">
+          <label for="vizDivision">细分精度</label>
+          <select id="vizDivision" onchange="renderVisualization()">
+            <option value="whole">全音符</option>
+            <option value="half">二分音符</option>
+            <option value="quarter" selected>四分音符</option>
+            <option value="eighth">八分音符</option>
+            <option value="sixteenth">十六分音符</option>
+            <option value="triplet-quarter">四分三连音</option>
+            <option value="triplet-eighth">八分三连音</option>
+            <option value="triplet-sixteenth">十六分三连音</option>
+          </select>
+        </div>
+      </div>
+      <div id="vizContainer"></div>
+      <div class="tip-box tip-info" style="margin-top:12px;">
+        <strong>说明：</strong>点击方格可播放对应细分的声音。每拍用空格分隔，数字表示拍号位置。颜色越深代表越靠后的细分。
+      </div>
+    </div>
+
+    <!-- 节拍器 -->
+    <div class="tab-content" id="tab-metronome">
+      <h3>节拍器</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">选择细分类型，点击播放按钮开始练习</p>
+
+      <div class="note-type-grid" id="noteTypeGrid"></div>
+
+      <div class="metronome-ctrl" style="margin-top:16px;">
+        <button type="button" class="metro-btn" id="metroBtn" onclick="toggleMetronome()" aria-label="播放" data-i18n-aria="tool.aria.play">▶</button>
+        <div style="flex:1;">
+          <label for="metroBpm">节拍器 BPM</label>
+          <input type="range" id="metroBpm" min="20" max="300" value="120" oninput="updateMetroBpm()" style="width:100%;height:6px;accent-color:var(--primary);padding:0;border:none;">
+          <div class="tempo-label" id="metroBpmLabel">120 BPM</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px;">
+        <label>重拍音量</label>
+        <div class="input-row">
+          <input type="range" id="metroAccVol" min="0" max="100" value="80" oninput="document.getElementById('accVolVal').textContent=this.value+'%'" style="flex:1;height:6px;accent-color:var(--primary);padding:0;border:none;" aria-label="重拍音量滑块">
+          <span style="font-size:12px;color:var(--text-muted);min-width:40px;" id="accVolVal">80%</span>
+        </div>
+      </div>
+      <div>
+        <label>弱拍音量</label>
+        <div class="input-row">
+          <input type="range" id="metroBeatVol" min="0" max="100" value="50" oninput="document.getElementById('beatVolVal').textContent=this.value+'%'" style="flex:1;height:6px;accent-color:var(--primary);padding:0;border:none;" aria-label="弱拍音量滑块">
+          <span style="font-size:12px;color:var(--text-muted);min-width:40px;" id="beatVolVal">50%</span>
+        </div>
+      </div>
+
+      <div class="tip-box tip-warn" style="margin-top:12px;">
+        <strong>注意：</strong>请确保设备未静音，使用耳机效果更佳。节拍器使用 Web Audio API，无需网络连接。
+      </div>
+    </div>
+
+    <!-- BPM 对比 -->
+    <div class="tab-content" id="tab-compare">
+      <h3>BPM 时长差异对比</h3>
+      <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;">输入两个 BPM，查看各种音符的时长差异</p>
+      <div class="input-row">
+        <div style="flex:1;min-width:100px;">
+          <label for="bpmA">BPM A</label>
+          <input type="number" id="bpmA" value="100" min="1" max="999" oninput="compareBPM()" placeholder="如 100（1–999）">
+        </div>
+        <div class="compare-arrow" style="min-width:30px;">vs</div>
+        <div style="flex:1;min-width:100px;">
+          <label for="bpmB">BPM B</label>
+          <input type="number" id="bpmB" value="140" min="1" max="999" oninput="compareBPM()" placeholder="如 140（1–999）">
+        </div>
+      </div>
+      <div style="overflow-x:auto;" id="compareContainer"></div>
+    </div>
+  </div>
+
+  <!-- 工具介绍 (SEO) -->
+  
+</div>
+
+</div>
+
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="chord-progression.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">和弦进行生成器</span><span class="rt-desc">一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；</span></span>
+    </a>
+    <a href="random-training-rhythm.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">节奏训练（随机节奏点击）</span><span class="rt-desc">随机播放节奏型要求跟点，训练节拍感与稳定度，统计准确率与速度，适合乐器入门，纯前端运行</span></span>
+    </a>
+    <a href="generator-1.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">音阶生成器（大调/小调/五声音阶）</span><span class="rt-desc">指定根音、调式与起始八度后生成按音级正确拼写的音名序列、十二平均律频率，并支持 Web Audio…</span></span>
+    </a>
+    <a href="bpm-converter.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">BPM速度转换器</span><span class="rt-desc">BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备</span></span>
+    </a>
+    <a href="convert-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">歌曲速度转换（BPM微调）</span><span class="rt-desc">输入原曲BPM与目标BPM，计算速度比例与新时长，给出提速/降速百分比，用于翻唱移调、练琴跟拍等音乐…</span></span>
+    </a>
+    <a href="audio-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">音频格式与容量估算</span><span class="rt-desc">对比 WAV/MP3/FLAC 等常见音频格式特点，输入采样率、位深与声道数计算 PCM 原始文件大…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro">
+    <div class="tool-intro-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="intro-icon-wrap">
+        <span class="intro-icon">🎵</span>
+        <span>工具介绍与使用指南</span>
+      </span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>节拍细分计算器帮助音乐人、作曲者和学习者精确计算各种音符时值。无论是标准音符、附点音符还是三连音，都能给出毫秒级的精确时长，配合可视化小节图和内置节拍器，让节奏练习更高效。</p>
+      <h4><span class="h4-icon">✦</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>支持 9 种拍号（2/4、3/4、4/4、5/4、6/8、7/8、3/8、9/8、12/8）</li>
+        <li>计算 18 种音符时值（普通、附点、三连音各 6 种）</li>
+        <li>小节结构可视化方格图</li>
+        <li>Web Audio API 节拍器，支持细分练习</li>
+        <li>BPM 对比功能，快速看差异</li>
+        <li>导出计算结果为文本文件</li>
+      </ul>
+      <h4><span class="h4-icon">⟶</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>MIDI 制作中精确设置音符时值</li>
+        <li>练习复杂节奏型前计算时长</li>
+        <li>对比不同速度下的演奏难度</li>
+        <li>编曲时确认节拍细分是否正确</li>
+        <li>教学中讲解音符时值关系</li>
+        <li>乐队排练统一速度参考</li>
+      </ul>
+      </div>
+  </div>
+
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：节拍细分计算器（音符毫秒）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>读谱时把 BPM 与音符时值换算成毫秒，对齐工程网格</li>
+<li>练连音/附点搞不清时秒查每个音的时长</li>
+<li>给鼓机/音序器设各细分步长（如十六分 125 ms）</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">常规细分</div><div class="dd-ex-body">120 BPM → 四分音符 500 ms；八分 = 250 ms、十六分 = 125 ms、附点四分 = 750 ms、附点八分 = 375 ms。</div></div>
+<div class="dd-example"><div class="dd-ex-title">三连音</div><div class="dd-ex-body">120 BPM 下把一拍(500 ms)三等分 → 八分三连音每个 ≈ 166.7 ms（3 个占 1 拍）；四分三连音 3 个占 2 拍 ≈ 333.3 ms/个。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>附点为什么是×1.5？</dt><dd>附点把原音符延长一半时值，四分附点 = 四分 + 八分 = 500+250 = 750 ms，即原时长×1.5。</dd>
+<dt>三连音和正常八分怎么区分？</dt><dd>正常八分 2 个占 1 拍（250 ms/个），八分三连音 3 个占 1 拍（≈166.7 ms/个），后者更密、等距 3 份。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="拍长">Beat duration</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="t = 60 ÷ BPM">t = 60 / BPM (seconds per beat)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="细分时值">Subdivision value</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="t_sub = 60 ÷ BPM ÷ n">t_sub = 60 / BPM / n</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="延迟换算">Delay time from tempo</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ms = 60000 ÷ BPM ÷ n">ms = 60000 / BPM / n</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+/* ========== 全局状态 ========== */
+let audioCtx = null;
+let metroTimer = null;
+let isPlaying = false;
+let metroBeatIndex = 0;
+let metroStartAt = 0;
+let metroNextAt = 0;
+let metroSigKey = '';
+let selectedNoteType = 'quarter';
+
+/* 音符类型定义 */
+const NOTE_TYPES = [
+  { key: 'whole', name: '全音符', symbol: '𝅝', beats: 4, msMult: 4 },
+  { key: 'half', name: '二分音符', symbol: '𝅗𝅥', beats: 2, msMult: 2 },
+  { key: 'quarter', name: '四分音符', symbol: '♩', beats: 1, msMult: 1 },
+  { key: 'eighth', name: '八分音符', symbol: '♪', beats: 0.5, msMult: 0.5 },
+  { key: 'sixteenth', name: '十六分音符', symbol: '𝅘𝅥𝅯', beats: 0.25, msMult: 0.25 },
+  { key: 'thirtysecond', name: '三十二分音符', symbol: '𝅘𝅥𝅰', beats: 0.125, msMult: 0.125 }
+];
+
+/* 节拍器可选细分 */
+const METRO_TYPES = [
+  { key: 'quarter', name: '四分音符', symbol: '♩', perBeat: 1 },
+  { key: 'eighth', name: '八分音符', symbol: '♪', perBeat: 2 },
+  { key: 'sixteenth', name: '十六分音符', symbol: '𝅘𝅥𝅯', perBeat: 4 },
+  { key: 'triplet-quarter', name: '四分三连音', symbol: '♩³', perBeat: 3 },
+  { key: 'triplet-eighth', name: '八分三连音', symbol: '♪³', perBeat: 3 },
+  { key: 'dotted-quarter', name: '附点四分', symbol: '♩.', perBeat: 1.5 },
+  { key: 'dotted-eighth', name: '附点八分', symbol: '♪.', perBeat: 1.5 }
+];
+
+/* ========== 核心计算 ========== */
+
+function readBpm(id, min, max) {
+  const el = document.getElementById(id);
+  if (!el) return null;
+  const raw = String(el.value == null ? '' : el.value).trim();
+  if (raw === '') return null;
+  const n = Number(raw);
+  if (!isFinite(n) || n < (min == null ? 1 : min) || n > (max == null ? 999 : max)) return null;
+  return n;
+}
+
+function getQuarterMs() {
+  const bpm = readBpm('bpm', 1, 999);
+  return bpm == null ? NaN : 60000 / bpm;
+}
+
+function parseTimeSig() {
+  const sig = document.getElementById('timeSig').value;
+  const [beats, unit] = sig.split('/').map(Number);
+  return { beats, unit, text: sig };
+}
+
+/* 小节分组：x/4 按四分拍；x/8 按八分单位，返回各组合的八分音符数 */
+function getMeterGroups() {
+  const { beats, unit } = parseTimeSig();
+  if (unit === 4) return Array.from({ length: beats }, () => 1);
+  if (beats === 7) {
+    const g = (document.getElementById('group7') && document.getElementById('group7').value) || '2+2+3';
+    const parts = g.split('+').map(Number).filter(n => n > 0);
+    if (parts.length && parts.reduce((a, b) => a + b, 0) === 7) return parts;
+    return [2, 2, 3];
+  }
+  if (beats % 3 === 0) return Array.from({ length: beats / 3 }, () => 3);
+  return [beats];
+}
+
+function updateGroupVisibility() {
+  const { beats, unit } = parseTimeSig();
+  const wrap = document.getElementById('group7Wrap');
+  if (wrap) wrap.style.display = (unit === 8 && beats === 7) ? '' : 'none';
+}
+
+/* 八分音符基准拍（用于 6/8 等） */
+function getEighthMs() {
+  return getQuarterMs() / 2;
+}
+
+/* 当前拍号下的基准拍时长：x/4 用四分拍，x/8 用八分拍 */
+function getBeatMs() {
+  const { unit } = parseTimeSig();
+  return unit === 8 ? getEighthMs() : getQuarterMs();
+}
+
+/* 根据 6/8 或 x/8 拍号计算每小节时长 */
+function getMeasureMs() {
+  const { beats, unit } = parseTimeSig();
+  if (unit === 8) {
+    return beats * getEighthMs();
+  }
+  return beats * getQuarterMs();
+}
+
+/* 根据拍号返回"每小节多少拍"的合理拍数 */
+function getBeatsPerMeasure() {
+  return getMeterGroups().length;
+}
+
+/* ========== 速度术语 ========== */
+function getTempoName(bpm) {
+  if (bpm < 40) return 'Grave（极缓慢）';
+  if (bpm < 55) return 'Largo（广板）';
+  if (bpm < 65) return 'Larghetto（小广板）';
+  if (bpm < 73) return 'Adagio（柔板）';
+  if (bpm < 85) return 'Andante（行板）';
+  if (bpm < 98) return 'Andantino（小行板）';
+  if (bpm < 109) return 'Moderato（中板）';
+  if (bpm < 132) return 'Allegro（快板）';
+  if (bpm < 140) return 'Allegro vivace（活泼的快板）';
+  if (bpm < 178) return 'Vivace（甚快板）';
+  if (bpm < 200) return 'Presto（急板）';
+  return 'Prestissimo（最急板）';
+}
+
+/* ========== 主计算 ========== */
+function calculate() {
+  updateGroupVisibility();
+  const bpm = readBpm('bpm', 1, 999);
+  if (bpm == null) {
+    document.getElementById('tempoLabel').innerHTML = '<span style="color:var(--danger)">请输入 1–999 之间的有效 BPM</span>';
+    document.getElementById('statGrid').innerHTML = '';
+    document.getElementById('tableContainer').innerHTML = '<div class="tip-box tip-warn">BPM 无效，已清除计算结果。请输入 1–999 之间的数字。</div>';
+    document.getElementById('vizContainer').innerHTML = '';
+    if (typeof TBKit !== 'undefined' && TBKit.chart) { try { TBKit.chart.bar('#bsChart', { labels: [], series: [{ name: 'ms', data: [] }] }); } catch (e) {} }
+    return;
+  }
+  const qMs = getQuarterMs();
+  const { beats, unit, text } = parseTimeSig();
+  const measureMs = getMeasureMs();
+  const beatsPerMeasure = getBeatsPerMeasure();
+
+  // 速度标签
+  const __h0=`${bpm} BPM — <span class="tempo-name">${getTempoName(bpm)}</span> | 拍号 ${text}${unit === 8 ? '（分组 ' + getMeterGroups().join('+') + ' 八分）' : ''} | 小节时长 ${(measureMs / 1000).toFixed(2)}s`;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('tempoLabel').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tempoLabel').innerHTML=__h0;
+
+  // 统计概览
+  const __h1=`
+    <div class="stat-card"><div class="val">${bpm}</div><div class="lbl">BPM</div></div>
+    <div class="stat-card"><div class="val">${qMs.toFixed(1)}</div><div class="lbl">四分音符(ms)</div></div>
+    <div class="stat-card"><div class="val">${(measureMs/1000).toFixed(2)}s</div><div class="lbl">小节时长</div></div>
+    <div class="stat-card"><div class="val">${beatsPerMeasure}</div><div class="lbl">${unit === 8 ? '每小节组数' : '每小节拍数'}</div></div>
+  `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('statGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('statGrid').innerHTML=__h1;
+
+  renderTable();
+  renderVisualization();
+  try { __bsChart(); } catch (e) {}
+}
+
+/* ========== 音符时长图表 ========== */
+function __bsChart() {
+  if (typeof TBKit === 'undefined' || !TBKit.chart) { return; }
+  var qMs = getQuarterMs();
+  var en = TBKit.util.isEn();
+  var ENNAME = { whole: 'Whole', half: 'Half', quarter: 'Quarter', eighth: 'Eighth', sixteenth: 'Sixteenth', thirtysecond: 'Thirty-second' };
+  var labels = NOTE_TYPES.map(function (nt) { return en ? ENNAME[nt.key] : nt.name; });
+  var data = NOTE_TYPES.map(function (nt) { return +(qMs * nt.msMult).toFixed(2); });
+  TBKit.chart.bar('#bsChart', {
+    title: en ? 'Note duration at current BPM (ms)' : '当前 BPM 下各音符时长 (ms)',
+    labels: labels,
+    series: [{ name: en ? 'ms' : '毫秒', data: data }]
+  });
+}
+window.addEventListener('toolbox:langchange', function () { try { __bsChart(); } catch (e) {} });
+
+/* ========== 音符时值表 ========== */
+function renderTable() {
+  const qMs = getQuarterMs();
+  const { beats, unit, text } = parseTimeSig();
+
+  let html = '<table class="sub-table"><thead><tr>';
+  html += '<th>音符类型</th><th>符号</th><th>时长(ms)</th><th>时长(s)</th><th>每拍数量（x/4 四分拍，x/8 八分拍）</th><th>每小节数量</th>';
+  html += '</tr></thead><tbody>';
+
+  const measureMs = getMeasureMs();
+  const beatsPerMeasure = getBeatsPerMeasure();
+  const baseUnit = unit === 8 ? '八分音符' : '四分音符';
+
+  NOTE_TYPES.forEach(nt => {
+    const ms = qMs * nt.msMult;
+    const perBeat = getBeatMs() / (qMs * nt.msMult);
+    const perMeasure = measureMs / ms;
+
+    // 普通音符
+    html += `<tr class="${nt.key === 'quarter' ? 'highlight' : ''}">`;
+    html += `<td>${nt.name}</td>`;
+    html += `<td><span class="note-symbol">${nt.symbol}</span></td>`;
+    html += `<td>${ms.toFixed(2)}</td>`;
+    html += `<td>${(ms/1000).toFixed(3)}</td>`;
+    html += `<td>${formatRatio(perBeat)}</td>`;
+    html += `<td>${formatRatio(perMeasure)}</td>`;
+    html += '</tr>';
+
+    // 附点版本
+    const dottedMs = ms * 1.5;
+    const dottedPerBeat = perBeat / 1.5;
+    const dottedPerMeasure = perMeasure / 1.5;
+    html += `<tr>`;
+    html += `<td style="color:var(--text-muted);">附点${nt.name}</td>`;
+    html += `<td><span class="note-symbol">${nt.symbol}.</span></td>`;
+    html += `<td>${dottedMs.toFixed(2)}</td>`;
+    html += `<td>${(dottedMs/1000).toFixed(3)}</td>`;
+    html += `<td>${formatRatio(dottedPerBeat)}</td>`;
+    html += `<td>${formatRatio(dottedPerMeasure)}</td>`;
+    html += '</tr>';
+
+    // 三连音版本
+    const tripMs = ms * 2 / 3;
+    const tripPerBeat = perBeat * 3 / 2;
+    const tripPerMeasure = perMeasure * 3 / 2;
+    html += `<tr>`;
+    html += `<td style="color:var(--text-muted);">${nt.name}三连音</td>`;
+    html += `<td><span class="note-symbol">${nt.symbol}³</span></td>`;
+    html += `<td>${tripMs.toFixed(2)}</td>`;
+    html += `<td>${(tripMs/1000).toFixed(3)}</td>`;
+    html += `<td>${formatRatio(tripPerBeat)}</td>`;
+    html += `<td>${formatRatio(tripPerMeasure)}</td>`;
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('tableContainer').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tableContainer').innerHTML=__h2;
+}
+
+function formatRatio(n) {
+  if (n === Infinity || isNaN(n)) return '∞';
+  if (Number.isInteger(n)) return String(n);
+  // 尝试显示分数
+  const frac = toFraction(n);
+  if (frac) return frac;
+  return n.toFixed(2);
+}
+
+function toFraction(decimal) {
+  const tolerance = 1e-6;
+  let numerator = 1, denominator = 1;
+  let bestNum = 1, bestDen = 1, bestErr = Math.abs(decimal - 1);
+  for (let d = 1; d <= 64; d++) {
+    const n = Math.round(decimal * d);
+    const err = Math.abs(decimal - n / d);
+    if (err < bestErr) {
+      bestErr = err;
+      bestNum = n;
+      bestDen = d;
+      if (err < tolerance) break;
+    }
+  }
+  if (bestErr < tolerance && bestDen > 1) {
+    return bestNum + '/' + bestDen;
+  }
+  return null;
+}
+
+/* ========== 小节可视化 ========== */
+function renderVisualization() {
+  const div = document.getElementById('vizDivision').value;
+  const { beats, unit, text } = parseTimeSig();
+  const qMs = getQuarterMs();
+  if (!isFinite(qMs) || qMs <= 0) {
+    document.getElementById('vizContainer').innerHTML = '<div class="tip-box tip-warn">请先输入有效 BPM。</div>';
+    return;
+  }
+  const measureMs = getMeasureMs();
+  const eighthMs = qMs / 2;
+  const groups = getMeterGroups();
+
+  const DIV_MS = {
+    whole: qMs * 4, half: qMs * 2, quarter: qMs, eighth: qMs / 2,
+    sixteenth: qMs / 4, 'triplet-quarter': qMs * 2 / 3,
+    'triplet-eighth': qMs / 3, 'triplet-sixteenth': qMs / 6
+  };
+  const cellNoteMs = DIV_MS[div] || qMs;
+  const irregular8 = unit === 8 && beats === 7;
+  let cells = irregular8 ? beats : Math.round(measureMs / cellNoteMs);
+  if (!isFinite(cells) || cells < 1) cells = 1;
+  if (cells > 96) {
+    document.getElementById('vizContainer').innerHTML = '<div class="tip-box tip-warn">该细分精度下小节包含 ' + cells + ' 个格子，数量过多无法显示。请选择更大的音符类型。</div>';
+    return;
+  }
+
+  const cellMs = irregular8 ? eighthMs : measureMs / cells;
+  const groupUnitMs = unit === 8 ? eighthMs : qMs;
+  let cumulative = 0;
+  const boundaryIdx = new Set([0]);
+  groups.forEach((g) => { cumulative += g; boundaryIdx.add(Math.min(cells - 1, Math.round(cumulative * groupUnitMs / cellMs))); });
+
+  const colorBase = [255, 107, 53], colorEnd = [124, 58, 237];
+  let cellsHtml = '', labelsHtml = '';
+  for (let i = 0; i < cells; i++) {
+    const ratio = cells > 1 ? i / (cells - 1) : 0;
+    const r = Math.round(colorBase[0] + (colorEnd[0] - colorBase[0]) * ratio);
+    const g = Math.round(colorBase[1] + (colorEnd[1] - colorBase[1]) * ratio);
+    const b = Math.round(colorBase[2] + (colorEnd[2] - colorBase[2]) * ratio);
+    const sep = boundaryIdx.has(i) && i > 0 ? 'border-left:3px solid var(--card-bg,#fff);' : '';
+    cellsHtml += `<div class="viz-cell" style="background:rgb(${r},${g},${b});${sep}" data-ms="${cellMs.toFixed(2)}" onclick="playClick(this)" title="${cellMs.toFixed(1)}ms"></div>`;
+  }
+  if (cells < groups.length) {
+    labelsHtml = `<span style="flex:1;text-align:center;">整小节（${beats}${unit === 8 ? '八分' : '拍'}）</span>`;
+  } else if (unit === 4) {
+    for (let i = 0; i < groups.length; i++) labelsHtml += `<span style="flex:1;text-align:center;">拍${i + 1}</span>`;
+  } else {
+    for (let i = 0; i < groups.length; i++) labelsHtml += `<span style="flex:${groups[i]};text-align:center;">组${i + 1}（${groups[i]}八分）</span>`;
+  }
+  const note = unit === 8
+    ? `拍号 ${text} 按 ${groups.join('+')} 分组，红/紫渐变每格 ${cellMs.toFixed(2)}ms${irregular8 ? '（7/8 固定以八分音符为格）' : ''}`
+    : `拍号 ${text}，每格 ${cellMs.toFixed(2)}ms`;
+  document.getElementById('vizContainer').innerHTML =
+    `<div class="viz-bar" id="vizBar">${cellsHtml}</div>` +
+    `<div class="viz-beat-labels" style="display:flex;gap:2px;padding:0 12px;margin-top:6px;font-size:11px;color:var(--text-muted);">${labelsHtml}</div>` +
+    `<div style="font-size:12px;color:var(--text-muted);margin-top:8px;">共 ${cells} 个细分格子 · ${note}</div>`;
+}
+
+/* ========== 节拍器 ========== */
+function initMetroTypes() {
+  let html = '';
+  METRO_TYPES.forEach(mt => {
+    html += `<button type="button" class="note-type-item${mt.key === selectedNoteType ? ' selected' : ''}" data-key="${mt.key}" aria-pressed="${mt.key === selectedNoteType}" onclick="selectNoteType('${mt.key}')">
+      <span class="note-icon">${mt.symbol}</span>
+      ${mt.name}
+    </button>`;
+  });
+  const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('noteTypeGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('noteTypeGrid').innerHTML=__h5;
+}
+
+function selectNoteType(key) {
+  selectedNoteType = key;
+  document.querySelectorAll('.note-type-item').forEach(el => {
+    el.classList.toggle('selected', el.dataset.key === key);
+    el.setAttribute('aria-pressed', el.dataset.key === key ? 'true' : 'false');
+  });
+  const target = document.querySelector('.note-type-item[data-key="' + key + '"]');
+  if (target) target.focus({ preventScroll: true });
+  // 如果正在播放，重启
+  if (isPlaying) {
+    stopMetronome();
+    startMetronome();
+  }
+}
+
+function updateMetroBpm() {
+  const val = document.getElementById('metroBpm').value;
+  document.getElementById('metroBpmLabel').textContent = val + ' BPM';
+  if (isPlaying) retimeMetronome();
+}
+
+function retimeMetronome() {
+  const st = metroSettings();
+  if (!st) { stopMetronome(); return; }
+  if (metroTimer) { clearTimeout(metroTimer); metroTimer = null; }
+  metroBeatIndex = metroBeatIndex % st.totalClicks;
+  metroNextAt = performance.now() + st.interval;
+  metroTimer = setTimeout(metroTick, st.interval);
+}
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  return audioCtx;
+}
+
+function playClick(el) {
+  const ms = parseFloat(el.dataset.ms) || 500;
+  playBeep(ms, 1.0);
+  el.classList.add('active');
+  setTimeout(() => el.classList.remove('active'), 150);
+}
+
+function playBeep(durationMs, volume) {
+  const ctx = getAudioCtx();
+  if (ctx.state === 'suspended') ctx.resume();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.frequency.value = 1000;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(Math.max(0, Math.min(1, volume * 0.5)), ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + durationMs / 1000);
+}
+
+function playAccentBeep(durationMs, volume) {
+  const ctx = getAudioCtx();
+  if (ctx.state === 'suspended') ctx.resume();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.frequency.value = 1200;
+  osc.type = 'sine';
+  gain.gain.setValueAtTime(Math.max(0, Math.min(1, volume * 0.7)), ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+
+  osc.start(ctx.currentTime);
+  osc.stop(ctx.currentTime + durationMs / 1000);
+}
+
+function toggleMetronome() {
+  if (isPlaying) {
+    stopMetronome();
+  } else {
+    startMetronome();
+  }
+}
+
+function metroSettings() {
+  const bpm = readBpm('metroBpm', 20, 300);
+  if (bpm == null) return null;
+  const metroType = METRO_TYPES.find(m => m.key === selectedNoteType);
+  if (!metroType) return null;
+  const { beats, unit, text } = parseTimeSig();
+  const groups = getMeterGroups();
+  const qMs = 60000 / bpm;
+  const measureMs = unit === 8 ? beats * (qMs / 2) : beats * qMs;
+  const baseInterval = qMs / metroType.perBeat;
+  const totalClicks = Math.max(1, Math.round(measureMs / baseInterval));
+  const interval = measureMs / totalClicks;
+  const unitMs = unit === 8 ? qMs / 2 : qMs;
+  const boundaries = [];
+  let cum = 0;
+  groups.forEach(g => { boundaries.push(cum * unitMs); cum += g; });
+  let accentIndices = [0];
+  if (unit === 8) {
+    const grouped = [];
+    boundaries.forEach(b => {
+      const idx = Math.round(b / interval);
+      if (Math.abs(b / interval - idx) < 1e-6 && idx >= 0 && idx < totalClicks) grouped.push(idx);
+    });
+    accentIndices = Array.from(new Set(grouped.concat([0]))).sort((a, b) => a - b);
+  }
+  return { bpm, metroType, unit, text, qMs, measureMs, totalClicks, interval, boundaries, accentIndices, sigKey: text + '|' + groups.join('+') + '|' + metroType.key };
+}
+
+window.__bsMetroInfo = function() {
+  const st = metroSettings();
+  if (!st) return 'INVALID';
+  return st.bpm + '|' + st.totalClicks + '|' + st.interval.toFixed(2) + '|' + st.boundaries.map(b => b.toFixed(1)).join(',');
+};
+
+window.__bsMetroPlan = function() {
+  const st = metroSettings();
+  if (!st) return 'INVALID';
+  return st.totalClicks + '|' + st.accentIndices.join(',');
+};
+
+function startMetronome() {
+  const st = metroSettings();
+  if (!st) {
+    if (window.ToolBox && ToolBox.showToast) ToolBox.showToast('节拍器 BPM 需在 20–300 之间', 'warning');
+    return;
+  }
+  isPlaying = true;
+  metroBeatIndex = 0;
+  metroStartAt = performance.now();
+  metroNextAt = metroStartAt;
+  metroSigKey = st.sigKey;
+  const btn = document.getElementById('metroBtn');
+  btn.textContent = '⏸';
+  btn.setAttribute('aria-label', (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) ? 'Pause metronome' : '暂停节拍器');
+  btn.classList.add('playing');
+  metroTick();
+}
+
+function metroTick() {
+  if (!isPlaying) return;
+  const st = metroSettings();
+  if (!st) { stopMetronome(); return; }
+  if (st.sigKey !== metroSigKey) {
+    metroSigKey = st.sigKey;
+    metroStartAt = performance.now();
+    metroNextAt = metroStartAt;
+    metroBeatIndex = 0;
+  }
+  const now = performance.now();
+  if (now - metroNextAt > st.interval * 2) metroNextAt = now + st.interval;
+  const isAccent = st.accentIndices.indexOf(metroBeatIndex) >= 0;
+  const accVol = parseFloat(document.getElementById('metroAccVol').value) / 100;
+  const beatVol = parseFloat(document.getElementById('metroBeatVol').value) / 100;
+  if (isAccent) playAccentBeep(Math.min(st.interval * 0.3, 100), isFinite(accVol) ? accVol : 0.8);
+  else playBeep(Math.min(st.interval * 0.3, 80), isFinite(beatVol) ? beatVol : 0.5);
+  metroBeatIndex = (metroBeatIndex + 1) % st.totalClicks;
+  metroNextAt += st.interval;
+  metroTimer = setTimeout(metroTick, Math.max(0, metroNextAt - performance.now()));
+}
+
+function stopMetronome() {
+  isPlaying = false;
+  if (metroTimer) {
+    clearTimeout(metroTimer);
+    metroTimer = null;
+  }
+  const btn = document.getElementById('metroBtn');
+  btn.textContent = '▶';
+  btn.setAttribute('aria-label', (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) ? 'Play metronome' : '播放节拍器');
+  btn.classList.remove('playing');
+}
+
+/* ========== BPM 对比 ========== */
+function compareBPM() {
+  const a = readBpm('bpmA', 1, 999);
+  const b = readBpm('bpmB', 1, 999);
+  if (a == null || b == null) {
+    document.getElementById('compareContainer').innerHTML = '<div class="tip-box tip-warn">BPM A 与 BPM B 都需填写 1–999 之间的有效数字。</div>';
+    return;
+  }
+  const qMsA = 60000 / a;
+  const qMsB = 60000 / b;
+
+  let html = '<table class="sub-table"><thead><tr>';
+  html += '<th>音符类型</th><th>符号</th>';
+  html += `<th>BPM ${a} 时长(ms)</th><th>BPM ${b} 时长(ms)</th><th>差值(ms)</th><th>差异比例</th>`;
+  html += '</tr></thead><tbody>';
+
+  NOTE_TYPES.forEach(nt => {
+    const msA = qMsA * nt.msMult;
+    const msB = qMsB * nt.msMult;
+    const diff = msA - msB;
+    const pct = ((diff / msA) * 100).toFixed(1);
+
+    html += `<tr>`;
+    html += `<td>${nt.name}</td>`;
+    html += `<td><span class="note-symbol">${nt.symbol}</span></td>`;
+    html += `<td>${msA.toFixed(2)}</td>`;
+    html += `<td>${msB.toFixed(2)}</td>`;
+    html += `<td class="compare-diff">${diff > 0 ? '+' : ''}${diff.toFixed(2)}</td>`;
+    html += `<td class="compare-diff">${diff > 0 ? '+' : ''}${pct}%</td>`;
+    html += '</tr>';
+
+    // 附点
+    const dmsA = msA * 1.5;
+    const dmsB = msB * 1.5;
+    const ddiff = dmsA - dmsB;
+    const dpct = ((ddiff / dmsA) * 100).toFixed(1);
+    html += `<tr><td style="color:var(--text-muted);">附点${nt.name}</td>`;
+    html += `<td><span class="note-symbol">${nt.symbol}.</span></td>`;
+    html += `<td>${dmsA.toFixed(2)}</td><td>${dmsB.toFixed(2)}</td>`;
+    html += `<td class="compare-diff">${ddiff > 0 ? '+' : ''}${ddiff.toFixed(2)}</td>`;
+    html += `<td class="compare-diff">${ddiff > 0 ? '+' : ''}${dpct}%</td></tr>`;
+  });
+
+  html += '</tbody></table>';
+  const __h6=html;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('compareContainer').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('compareContainer').innerHTML=__h6;
+}
+
+/* ========== 选项卡切换 ========== */
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    const tabs = ['table', 'visual', 'metronome', 'compare'];
+    btn.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (name === 'visual') renderVisualization();
+  if (name === 'compare') compareBPM();
+}
+
+/* ========== 导出文本 ========== */
+function tempoNameEn(bpm) {
+  if (bpm < 40) return 'Grave';
+  if (bpm < 55) return 'Largo';
+  if (bpm < 65) return 'Larghetto';
+  if (bpm < 73) return 'Adagio';
+  if (bpm < 85) return 'Andante';
+  if (bpm < 98) return 'Andantino';
+  if (bpm < 109) return 'Moderato';
+  if (bpm < 132) return 'Allegro';
+  if (bpm < 140) return 'Allegro vivace';
+  if (bpm < 178) return 'Vivace';
+  if (bpm < 200) return 'Presto';
+  return 'Prestissimo';
+}
+
+function generateTextReport() {
+  const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn());
+  const bpm = readBpm('bpm', 1, 999);
+  if (bpm == null) return en ? 'Invalid BPM: enter a number from 1 to 999.' : 'BPM 无效：请输入 1–999 之间的数字。';
+  const { text } = parseTimeSig();
+  const qMs = getQuarterMs();
+  const measureMs = getMeasureMs();
+  const ENNAME={whole:'Whole note',half:'Half note',quarter:'Quarter note',eighth:'Eighth note',sixteenth:'Sixteenth note',thirtysecond:'Thirty-second note'};
+  let txt = en ? 'Beat subdivision results\n' : '节拍细分计算结果\n';
+  txt += `BPM: ${bpm} | ${en?'Time signature':'拍号'}: ${text} | ${en?'Measure duration':'小节时长'}: ${(measureMs/1000).toFixed(3)}s\n`;
+  txt += `${en?'Tempo term':'速度术语'}: ${en?tempoNameEn(bpm):getTempoName(bpm)}\n`;
+  txt += `${en?'Quarter note':'四分音符'}: ${qMs.toFixed(2)}ms\n\n`;
+
+  txt += en ? '--- Note duration table ---\n' : '--- 音符时值表 ---\n';
+  NOTE_TYPES.forEach(nt => {
+    const ms = qMs * nt.msMult;
+    txt += `${en?ENNAME[nt.key]:nt.name}: ${ms.toFixed(2)}ms (${(ms/1000).toFixed(3)}s)\n`;
+    txt += en ? `  Dotted: ${(ms*1.5).toFixed(2)}ms | Triplet: ${(ms*2/3).toFixed(2)}ms\n` : `  附点: ${(ms*1.5).toFixed(2)}ms | 三连音: ${(ms*2/3).toFixed(2)}ms\n`;
+  });
+
+  return txt;
+}
+
+/* ========== 初始化 ========== */
+document.addEventListener('DOMContentLoaded', () => {
+  calculate();
+  initMetroTypes();
+  compareBPM();
+});
+</script>
+
+
+<script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+
+<script>
+function bsExportCsv(){
+  if(typeof TBKit==='undefined'){return;}
+  var en=TBKit.util.isEn();
+  var qMs=getQuarterMs();
+  if(!isFinite(qMs)||qMs<=0){if(TBKit.util.toast)TBKit.util.toast('请先输入有效 BPM');return;}
+  var measureMs=getMeasureMs();
+  var ENNAME={whole:'Whole Note',half:'Half Note',quarter:'Quarter Note',eighth:'Eighth Note',sixteenth:'Sixteenth Note',thirtysecond:'Thirty-second Note'};
+  var tbody=document.querySelector('#bsHidden tbody'); if(!tbody){return;}
+  tbody.innerHTML='';
+  function row(name,sym,msv,pb,pm){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+name+'</td><td>'+sym+'</td><td>'+msv.toFixed(2)+'</td><td>'+(msv/1000).toFixed(3)+'</td><td>'+formatRatio(pb)+'</td><td>'+formatRatio(pm)+'</td>';
+    tbody.appendChild(tr);
+  }
+  NOTE_TYPES.forEach(function(nt){
+    var ms=qMs*nt.msMult;
+    var perBeat=getBeatMs()/ms;
+    var perMeasure=measureMs/ms;
+    var baseName=en?ENNAME[nt.key]:nt.name;
+    row(baseName, nt.symbol, ms, perBeat, perMeasure);
+    row((en?'Dotted ':'附点')+baseName, nt.symbol+'.', ms*1.5, perBeat/1.5, perMeasure/1.5);
+    row(baseName+(en?' Triplet':'三连音'), nt.symbol+'³', ms*2/3, perBeat*3/2, perMeasure*3/2);
+  });
+  TBKit.util.exportTable('#bsHidden', en?'beat-subdivision.csv':'节拍细分.csv');
+}
+</script>
+<script>
+(function(){try{
+  var NS="tools/music/beat-subdivision.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script></body>
+</html>

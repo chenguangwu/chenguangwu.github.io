@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=agriculture,icon=🌾,bg=#f1f8e9">
+<title>农业计算器 - 免费在线农业种植工具</title>
+<link rel="canonical" href="https://chenguangwu.github.io/tools/agriculture/agri-calculator.html">
+<meta property="og:title" content="农业计算器 - 免费在线农业种植工具">
+<meta property="og:description" content="农业计算器是一款免费的在线农业种植工具，涵盖肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗等常用农业计算。肥料配比：按 N-P-K 含量、每亩用量与面积折算施肥总量与各养分纯量。">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/agriculture/agri-calculator.html">
+<meta name="twitter:card" content="summary">
+<meta name="description" content="农业计算器是一款免费的在线农业种植工具，涵盖肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗等常用农业计算。肥料配比：按 N-P-K 含量、每亩用量与面积折算施肥总量与各养分纯量。">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.agri-tabs { display: flex; gap: 4px; margin-bottom: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: wrap; }
+.agri-tab { padding: 10px 16px; background: none; border: none; cursor: pointer; font-size: 13px; color: var(--text-light); border-radius: 10px; white-space: nowrap; transition: all 0.2s; font-weight: 500; }
+.agri-tab:hover { color: var(--primary); background: var(--bg-hover); }
+.agri-tab.active { color: #fff; background: var(--gradient-primary); }
+.agri-panel { display: none; }
+.agri-panel.active { display: block; }
+.agri-sub-title { font-size: 15px; font-weight: 600; color: var(--heading); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.agri-formula { font-size: 12px; color: var(--text-muted); margin-bottom: 12px; padding: 8px 12px; background: var(--result-bg); border-radius: 8px; border: 1px solid var(--border); }
+.agri-formula code { color: var(--primary); font-weight: 600; }
+.incubation-day { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; transition: all 0.2s; }
+.incubation-day.current { border-color: var(--primary); background: var(--bg-active); }
+.incubation-day .day-num { width: 36px; height: 36px; border-radius: 50%; background: var(--gradient-primary); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.incubation-day .day-num.done { background: var(--success); }
+.incubation-day .day-num.future { background: var(--border); color: var(--text-muted); }
+.incubation-day .day-info { flex: 1; }
+.incubation-day .day-label { font-size: 13px; font-weight: 600; color: var(--heading); }
+.incubation-day .day-desc { font-size: 12px; color: var(--text-light); margin-top: 2px; }
+.progress-ring { width: 100%; max-width: 200px; margin: 0 auto 16px; }
+.nutrient-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+.nutrient-card { background: var(--result-bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; text-align: center; transition: all 0.2s; }
+.nutrient-card:hover { border-color: var(--primary); transform: translateY(-2px); }
+.nutrient-card .nutrient-name { font-size: 13px; font-weight: 600; color: var(--heading); margin-bottom: 4px; }
+.nutrient-card .nutrient-val { font-size: 22px; font-weight: 700; color: var(--primary); }
+.nutrient-card .nutrient-unit { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.nutrient-card.n-nutrient { border-left: 3px solid #1D4ED8; }
+.nutrient-card.n-nutrient .nutrient-val { color:var(--info); }
+.nutrient-card.p-nutrient { border-left: 3px solid #92400E; }
+.nutrient-card.p-nutrient .nutrient-val { color:var(--warning); }
+.nutrient-card.k-nutrient { border-left: 3px solid #8B5CF6; }
+.nutrient-card.k-nutrient .nutrient-val { color: #8B5CF6; }
+@media(max-width:768px){
+  .nutrient-grid { grid-template-columns: 1fr; }
+  .agri-tabs { overflow-x: auto; flex-wrap: nowrap; margin: 0 -18px 16px; padding: 0 18px 4px; gap: 6px; }
+  .agri-tab { padding: 9px 14px; font-size: 13px; flex-shrink: 0; white-space: nowrap; }
+}
+
+.tool-intro-header{width:100%;background:none;border:0;font-family:inherit;color:inherit;text-align:left;cursor:pointer;}
+</style>
+
+
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta property="og:type" content="website">
+    <meta name="twitter:title" content="农业计算器 - 免费在线农业种植工具">
+    <meta name="twitter:description" content="农业计算器是一款免费的在线农业种植工具，涵盖肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗等常用农业计算。肥料配比：按 N-P-K 含量、每亩用量与面积折算施肥总量与各养分纯量。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"农业计算器","url":"https://chenguangwu.github.io/tools/agriculture/agri-calculator.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"农业计算器是一款免费的在线农业种植工具，涵盖肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗等常用农业计算。肥料配比：按 N-P-K 含量、每亩用量与面积折算施肥总量与各养分纯量。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"农业种植","item":"https://chenguangwu.github.io/tools/agriculture/index.html"},{"@type":"ListItem","position":3,"name":"农业计算器","item":"https://chenguangwu.github.io/tools/agriculture/agri-calculator.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+
+<meta name="title-en" content="Agriculture Calculator">
+<meta name="desc-en" content="A multi-purpose agriculture calculator covering fertilizer ratio, planting density, pesticide dilution, irrigation water, incubation countdown and machinery…">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/agriculture/agri-calculator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/agriculture/agri-calculator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/agriculture/agri-calculator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/agriculture/agri-calculator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+<meta name="theme-color" content="#FF6B35">
+</head>
+<body>
+<h1 class="sr-only">农业计算器</h1>
+
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 农业计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🌾 农业种植</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">农业计算器</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/agri-calculator-guide.html">📖 查看「农业计算器使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🌾 农业计算器">🌾 Agriculture Calculator</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="涵盖肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗等常用农业计算">A multi-purpose agriculture calculator covering fertilizer ratio, planting density, pesticide dilution, irrigation water, incubation countdown and machinery fuel use.</p>
+
+    <div class="agri-tabs" id="agriTabs">
+      <button class="agri-tab active" onclick="switchTab(0)">🧪 肥料配比</button>
+      <button class="agri-tab" onclick="switchTab(1)">🌱 种植密度</button>
+      <button class="agri-tab" onclick="switchTab(2)">⚗️ 农药稀释</button>
+      <button class="agri-tab" onclick="switchTab(3)">💧 灌溉水量</button>
+      <button class="agri-tab" onclick="switchTab(4)">🥚 孵化倒计时</button>
+      <button class="agri-tab" onclick="switchTab(5)">🚜 农机油耗</button>
+    </div>
+
+    <!-- 1. 肥料配比计算器 -->
+    <div class="agri-panel active" id="panel0">
+      <div class="agri-sub-title">🧪 肥料配比计算器</div>
+      <div class="agri-formula">计算公式：<code>各元素用量 = 肥料总量 × (元素含量% / 100)</code></div>
+          <div class="formula-box">
+      <div class="formula-title">📐 计算公式 / 原理</div>
+      <div class="formula-eq">肥料总量 = 面积 × 每亩用量；养分用量 = 总量 × 含量%；密度 = 1 ÷ (株距×行距)；稀释倍数 = 原药浓度 ÷ 目标浓度；灌溉水量 = 面积 × 灌水深度；油耗 = 作业面积 × 亩耗油</div>
+      <div class="formula-desc">综合页含 6 组子计算器：① 肥料配比按「总量 = 面积 × 每亩用量」，氮/磷/钾分别取含量百分比；② 种植密度按株距 × 行距换算单株占地面积；③ 农药稀释按原药浓度与目标浓度之比得稀释倍数，再乘目标水量得用药量；④ 灌溉用水按面积 × 灌水深度（mm）折算容积，并按利用系数放大为毛用水量；⑤ 孵化倒计时以入孵日为起点逐日推进 21 天；⑥ 农机油耗按作业面积 × 亩耗油，再按油价折算成本。各子项口径互相独立，汇总展示于同一结果区。</div>
+    </div>
+<div class="input-row">
+        <div><label for="fert_n">氮(N)含量 (%)</label><input type="number" id="fert_n" value="15" min="0" max="100" oninput="calcFertilizer()" placeholder="如 15（0–100）"></div>
+        <div><label for="fert_p">磷(P₂O₅)含量 (%)</label><input type="number" id="fert_p" value="15" min="0" max="100" oninput="calcFertilizer()" placeholder="如 15（0–100）"></div>
+        <div><label for="fert_k">钾(K₂O)含量 (%)</label><input type="number" id="fert_k" value="15" min="0" max="100" oninput="calcFertilizer()" placeholder="如 15（0–100）"></div>
+      </div>
+      <div class="input-row">
+        <div><label for="fert_area">施肥面积 (亩)</label><input type="number" id="fert_area" value="10" min="0" step="0.1" oninput="calcFertilizer()" placeholder="如 10"></div>
+        <div><label for="fert_per_mu">每亩用量 (kg/亩)</label><input type="number" id="fert_per_mu" value="25" min="0" step="0.1" oninput="calcFertilizer()" placeholder="如 25"></div>
+      </div>
+      <div class="toolbar">
+        <div id="agri_calculatorPresets"></div><button type="button" class="btn primary" onclick="calcFertilizer()">计算配比</button><button class="btn" type="button" onclick="__agri_calculatorExport()">导出明细 CSV</button>
+        <button type="button" class="btn" onclick="copyFertResult()">复制结果</button>
+      </div>
+      <div class="result-box" id="fertResult"></div> <div id="agri_calculatorTable"></div> <div id="agri_calculatorDiff"></div> <div id="agri_calculatorChart"></div> <div id="agri_calculatorHist"></div>
+    </div>
+
+    <!-- 2. 种植密度计算器 -->
+    <div class="agri-panel" id="panel1">
+      <div class="agri-sub-title">🌱 种植密度计算器</div>
+      <div class="agri-formula">计算公式：<code>株数 = 面积(m²) / (株距(m) × 行距(m))</code>，1亩 = 666.67m²</div>
+      <div class="input-row">
+        <div><label for="plant_spacing">株距 (cm)</label><input type="number" id="plant_spacing" value="30" min="1" oninput="calcDensity()" placeholder="如 30"></div>
+        <div><label for="plant_row">行距 (cm)</label><input type="number" id="plant_row" value="50" min="1" oninput="calcDensity()" placeholder="如 50"></div>
+      </div>
+      <div class="input-row">
+        <div><label for="plant_area">面积</label><input type="number" id="plant_area" value="10" min="0" step="0.1" oninput="calcDensity()" placeholder="如 10"></div>
+        <div><label for="plant_unit">面积单位</label>
+          <select id="plant_unit" onchange="calcDensity()">
+            <option value="mu">亩</option>
+            <option value="sqm">平方米</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="calcDensity()">计算密度</button>
+        <button type="button" class="btn" onclick="copyDensityResult()">复制结果</button>
+      </div>
+      <div class="result-box" id="densityResult"></div>
+    </div>
+
+    <!-- 3. 农药稀释浓度计算器 -->
+    <div class="agri-panel" id="panel2">
+      <div class="agri-sub-title">⚗️ 农药稀释浓度计算器</div>
+      <div class="agri-formula">计算公式：<code>原药用量 = (目标浓度 × 配制药液量) / 原药浓度</code></div>
+      <div class="input-row">
+        <div><label for="pest_content">农药有效成分含量 (%)</label><input type="number" id="pest_content" value="40" min="0.01" max="100" step="0.01" oninput="calcPesticide()" placeholder="如 40（0.01–100）"></div>
+        <div><label for="pest_unit">浓度单位</label>
+          <select id="pest_unit" onchange="calcPesticide()">
+            <option value="ppm">ppm</option>
+            <option value="pct">%</option>
+          </select>
+        </div>
+      </div>
+      <div class="input-row">
+        <div><label for="pest_target">目标浓度</label><input type="number" id="pest_target" value="1000" min="0.01" step="0.01" oninput="calcPesticide()" placeholder="如 1000"></div>
+        <div><label for="pest_volume">需配制药液量 (L)</label><input type="number" id="pest_volume" value="30" min="0.01" step="0.1" oninput="calcPesticide()" placeholder="如 30"></div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="calcPesticide()">计算用量</button>
+        <button type="button" class="btn" onclick="copyPestResult()">复制结果</button>
+      </div>
+      <div class="result-box" id="pestResult"></div>
+      <div class="tip-box tip-warn" style="margin-top:12px;">注意：配药时请穿戴防护装备，严格按照推荐浓度使用，避免药害或残留超标。</div>
+    </div>
+
+    <!-- 4. 灌溉用水量估算 -->
+    <div class="agri-panel" id="panel3">
+      <div class="agri-sub-title">💧 灌溉用水量估算</div>
+      <div class="agri-formula">计算公式：<code>用水量(m³) = 面积(亩) × 灌溉深度(mm) × 0.667</code>，1mm水深 × 1亩 = 0.667m³</div>
+      <div class="input-row">
+        <div><label for="irr_area">灌溉面积 (亩)</label><input type="number" id="irr_area" value="10" min="0" step="0.1" oninput="calcIrrigation()" placeholder="如 10"></div>
+        <div><label for="irr_depth">灌溉深度 (mm)</label><input type="number" id="irr_depth" value="50" min="0" step="1" oninput="calcIrrigation()" placeholder="如 50"></div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="calcIrrigation()">计算水量</button>
+        <button type="button" class="btn" onclick="copyIrrResult()">复制结果</button>
+      </div>
+      <div class="result-box" id="irrResult"></div>
+      <div class="tip-box tip-info" style="margin-top:12px;">参考值：苗期灌溉深度一般 10-20mm，生长期 30-50mm，开花坐果期 40-60mm。</div>
+    </div>
+
+    <!-- 5. 鸡蛋孵化倒计时 -->
+    <div class="agri-panel" id="panel4">
+      <div class="agri-sub-title">🥚 鸡蛋孵化倒计时</div>
+      <div class="agri-formula">正常孵化周期：<code>21天</code>（鸡），入孵后自动计算各阶段进度</div>
+      <div class="input-row">
+        <div><label for="hatch_date">入孵日期</label><input type="date" id="hatch_date" onchange="calcIncubation()"></div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="setToday()">设为今天</button>
+        <button type="button" class="btn" onclick="calcIncubation()">刷新计算</button>
+      </div>
+      <div class="result-box" id="hatchResult"></div>
+      <div id="hatchStages"></div>
+    </div>
+
+    <!-- 6. 农机油耗估算 -->
+    <div class="agri-panel" id="panel5">
+      <div class="agri-sub-title">🚜 农机油耗估算</div>
+      <div class="agri-formula">计算公式：<code>总油耗 = 作业面积 × 每亩油耗</code>，<code>总费用 = 总油耗 × 油价</code></div>
+      <div class="input-row">
+        <div><label for="fuel_area">作业面积 (亩)</label><input type="number" id="fuel_area" value="50" min="0" step="0.1" oninput="calcFuel()" placeholder="如 50"></div>
+        <div><label for="fuel_per_mu">每亩油耗 (L/亩)</label><input type="number" id="fuel_per_mu" value="1.5" min="0" step="0.1" oninput="calcFuel()" placeholder="如 1.5"></div>
+      </div>
+      <div class="input-row">
+        <div><label for="fuel_price">油价 (元/L)</label><input type="number" id="fuel_price" value="7.5" min="0" step="0.1" oninput="calcFuel()" placeholder="如 7.5"></div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="calcFuel()">计算费用</button>
+        <button type="button" class="btn" onclick="copyFuelResult()">复制结果</button>
+      </div>
+      <div class="result-box" id="fuelResult"></div>
+      <div class="tip-box tip-info" style="margin-top:12px;">参考值：旋耕作业约 0.8-1.2 L/亩，播种约 0.5-0.8 L/亩，收割约 1.5-2.5 L/亩。</div>
+    </div>
+
+  </div>
+
+  <!-- 工具介绍（SEO） -->
+  
+</div>
+
+</div>
+
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="calc-37.html" class="related-tool-card">
+      <span class="rt-icon">🧮</span>
+      <span class="rt-info"><span class="rt-name">光照累积量（每日光积分DLI）计算</span><span class="rt-desc">按光照时段内的平均 PAR 与时长积分计算每日光积分 DLI，支持再填一个时段相加；</span></span>
+    </a>
+    <a href="dry-matter-conversion.html" class="related-tool-card">
+      <span class="rt-icon">🔄</span>
+      <span class="rt-info"><span class="rt-name">农产品干物质含量换算器</span><span class="rt-desc">农产品干物质换算器，输入鲜重、干重或含水率快速互转并支持标准含水率折算，用于粮食收购与饲草计量</span></span>
+    </a>
+    
+    
+    <a href="temp-time-2.html" class="related-tool-card">
+      <span class="rt-icon">🌡️</span>
+      <span class="rt-info"><span class="rt-name">大棚卷膜时间（温度/风速）建议</span><span class="rt-desc">输入棚内外温度、风速与棚膜面积，估算温差驱动的经验通风需求与卷膜开度；</span></span>
+    </a>
+    <a href="calc-15.html" class="related-tool-card">
+      <span class="rt-icon">📅</span>
+      <span class="rt-info"><span class="rt-name">播种日期计算器（按收获日倒推）</span><span class="rt-desc">倒推播种日期并给出通用生育阶段示意，安全起始日仅作下限核验，不代表完整安全窗口</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <button type="button" class="tool-intro-header" aria-expanded="false" aria-controls="toolIntroBody">
+      <span class="intro-icon-wrap"><span class="intro-icon">🌾</span> 工具介绍与使用说明</span>
+      <span class="arrow">▼</span>
+    </button>
+    <div class="tool-intro-body" id="toolIntroBody">
+      <p>农业计算器是一款专为农民、农业技术人员和种植户设计的多功能在线计算工具，涵盖施肥、种植、灌溉、病虫害防治、养殖和农机作业等六大场景。</p>
+      <h4><span class="h4-icon">✨</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>肥料配比计算</li>
+        <li>种植密度测算</li>
+        <li>农药稀释配比</li>
+        <li>灌溉水量估算</li>
+        <li>鸡蛋孵化倒计时</li>
+        <li>农机油耗费用估算</li>
+        <li>纯前端离线可用</li>
+        <li>数据不上传保护隐私</li>
+      </ul>
+      <h4><span class="h4-icon">📋</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>大田作物施肥方案制定</li>
+        <li>果园蔬菜种植密度规划</li>
+        <li>病虫害防治配药参考</li>
+        <li>农田灌溉用水预算</li>
+        <li>禽类养殖孵化管理</li>
+        <li>农机作业成本核算</li>
+      </ul>
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：农业生产综合计算器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>肥料配比：按 N-P-K 含量、每亩用量与面积折算施肥总量与各养分纯量。</li>
+<li>种植密度：按行距 × 株距折算每亩株数（666.67 ÷ 单株占地面积）。</li>
+<li>农药稀释、灌溉水量：按推荐浓度/灌水定额折算用药量与总需水量。</li>
+<li>孵化<a class="term-link" href="/guides/countdown-timer-guide.html">倒计时</a>与农机油耗：按入孵时间、作业面积与油耗定额估算。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">种植密度折算</div><div class="dd-ex-body">行距 20 cm、株距 20 cm ⇒ 单株占地 0.2×0.2 = 0.04 m²，每亩 666.67 ÷ 0.04 ≈ 16667 株。若改为 30×50 cm（0.15 m²）⇒ 666.67 ÷ 0.15 ≈ 4444 株/亩。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>这个计算器包含哪些面板？</dt><dd>肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗共 6 个面板，切换页签即可分别计算；目前仅肥料配比面板的计算会写入本地历史并支持回填重算，其余五个面板暂不记入历史。</dd>
+<dt>结果能保存和导出吗？</dt><dd>肥料配比面板的计算会写入本地历史记录（可回填重算），并可导出明细 CSV；其余五个面板当前只显示计算结果，暂不写入历史或导出。所有数据只在浏览器本地处理。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式说明" scope="col">Formula / Description</th>
+        <th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="出处标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="产量">Yield</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="产量 = 面积 × 单产">yield = area × unit-yield</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Agronomic Yield Model</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="收益">Revenue</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="收益 = 产量 × 单价 - 成本">revenue = yield × price - cost</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Agricultural Economics</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="成本效益">Cost-benefit</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="净收益 = 收入 − 成本（本页不计算）">net return = revenue - cost (not computed on this page)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Farm Management Analysis</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+// ===== 标签页切换 =====
+var currentTab = 0;
+function switchTab(idx) {
+  currentTab = idx;
+  var tabs = document.querySelectorAll('.agri-tab');
+  var panels = document.querySelectorAll('.agri-panel');
+  tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+  panels.forEach(function(p, i) { p.classList.toggle('active', i === idx); });
+  var calcs = [calcFertilizer, calcDensity, calcPesticide, calcIrrigation, calcIncubation, calcFuel];
+  if (calcs[idx]) { try { calcs[idx](); } catch (e) {} }
+}
+
+// ===== 工具介绍折叠 =====
+function toggleIntro() {
+  document.getElementById('toolIntro').classList.toggle('open');
+}
+
+// ===== 1. 肥料配比计算器 =====
+var lastFertText = '';
+function calcFertilizer() {
+  // AGCALCLR：配方/面积/用量留空时不得输出 0-0-0 与 0 kg 的假方案
+  var __need=['fert_n','fert_p','fert_k','fert_area','fert_per_mu'];
+  if(__need.some(function(k){var el=document.getElementById(k);return !el||String(el.value).trim()==='';})){
+    document.getElementById('fertResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写氮磷钾配比、施肥面积与每亩用量</p>';lastFertText='';
+    return;
+  }
+  var n = Number(document.getElementById('fert_n').value);
+  var p = Number(document.getElementById('fert_p').value);
+  var k = Number(document.getElementById('fert_k').value);
+  var area = Number(document.getElementById('fert_area').value);
+  var perMu = Number(document.getElementById('fert_per_mu').value);
+  if(![n,p,k,area,perMu].every(isFinite)||n<0||p<0||k<0||n>100||p>100||k>100||n+p+k>100||n+p+k<=0||area<=0||perMu<0){
+    document.getElementById('fertResult').innerHTML='<p style="color:var(--danger)">⚠ 各项含量须为 0–100% 且 N+P₂O₅+K₂O 合计 ≤100%，面积须大于 0，每亩用量不得为负。</p>';lastFertText='';return;
+  }
+
+  var totalKg = area * perMu;
+  var nKg = totalKg * n / 100;
+  var pKg = totalKg * p / 100;
+  var kKg = totalKg * k / 100;
+
+  var ratio = n + '-' + p + '-' + k;
+  var text = '肥料配方：' + ratio + ' | 施肥面积：' + area + '亩 | 每亩用量：' + perMu + 'kg'
+    + '\n肥料总量：' + totalKg.toFixed(1) + 'kg'
+    + '\n氮(N)用量：' + nKg.toFixed(2) + 'kg'
+    + '\n磷(P₂O₅)用量：' + pKg.toFixed(2) + 'kg'
+    + '\n钾(K₂O)用量：' + kKg.toFixed(2) + 'kg';
+  lastFertText = text;
+
+  var html = '<div class="nutrient-grid">'
+    + '<div class="nutrient-card n-nutrient"><div class="nutrient-name">氮 (N)</div><div class="nutrient-val">' + nKg.toFixed(2) + '</div><div class="nutrient-unit">kg</div></div>'
+    + '<div class="nutrient-card p-nutrient"><div class="nutrient-name">磷 (P₂O₅)</div><div class="nutrient-val">' + pKg.toFixed(2) + '</div><div class="nutrient-unit">kg</div></div>'
+    + '<div class="nutrient-card k-nutrient"><div class="nutrient-name">钾 (K₂O)</div><div class="nutrient-val">' + kKg.toFixed(2) + '</div><div class="nutrient-unit">kg</div></div>'
+    + '</div>'
+    + '<p>配方比例：<strong>' + ratio + '</strong></p>'
+    + '<p>施肥面积：<strong>' + area + '</strong> 亩</p>'
+    + '<p>每亩用量：<strong>' + perMu + '</strong> kg/亩</p>'
+    + '<p>肥料总量：<strong>' + totalKg.toFixed(1) + '</strong> kg</p>';
+  const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('fertResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';lastFertText='';return;}document.getElementById('fertResult').innerHTML=__h0;
+}
+function copyFertResult() {
+  if (lastFertText) ToolBox.copyText(lastFertText, i18nText('msg564'));
+}
+
+// ===== 2. 种植密度计算器 =====
+var lastDensityText = '';
+function calcDensity() {
+  // AGCALCLR2：株行距/面积留空时不得输出 0 株数、0 面积
+  var __dn=['plant_spacing','plant_row','plant_area'];
+  if(__dn.some(function(k){var el=document.getElementById(k);return !el||String(el.value).trim()==='';})){
+    document.getElementById('densityResult').innerHTML='<p style="color:var(--danger)">⚠ 请填写株距、行距与面积</p>';lastDensityText='';
+    return;
+  }
+  var spacing = Number(document.getElementById('plant_spacing').value);
+  var rowDist = Number(document.getElementById('plant_row').value);
+  var area = Number(document.getElementById('plant_area').value);
+  if(![spacing,rowDist,area].every(isFinite)||spacing<=0||rowDist<=0||area<=0){
+    document.getElementById('densityResult').innerHTML='<p style="color:var(--danger)">⚠ 株距、行距与面积都必须大于 0；不能为负或零。</p>';lastDensityText='';return;
+  }
+  var unit = document.getElementById('plant_unit').value;
+
+  var sqm = unit === 'mu' ? area * 666.67 : area;
+  var spacingM = spacing / 100;
+  var rowM = rowDist / 100;
+  var singleArea = spacingM * rowM;
+  var count = singleArea > 0 ? Math.floor(sqm / singleArea) : 0;
+  var perMu = singleArea > 0 ? Math.floor(666.67 / singleArea) : 0;
+  var muCount = unit === 'sqm' ? (area / 666.67).toFixed(2) : area;
+
+  var text = '株距：' + spacing + 'cm | 行距：' + rowDist + 'cm | 面积：' + area + (unit === 'mu' ? '亩' : '平方米')
+    + '\n种植面积：' + sqm.toFixed(1) + '平方米（' + muCount + '亩）'
+    + '\n种植株数：' + ToolBox.formatNumber(count) + '株'
+    + '\n每亩株数：' + ToolBox.formatNumber(perMu) + '株';
+  lastDensityText = text;
+
+  var html = '<div class="stat-grid">'
+    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(count) + '</div><div class="lbl">总株数（株）</div></div>'
+    + '<div class="stat-card"><div class="val">' + ToolBox.formatNumber(perMu) + '</div><div class="lbl">每亩株数</div></div>'
+    + '<div class="stat-card"><div class="val">' + sqm.toFixed(1) + '</div><div class="lbl">面积（m²）</div></div>'
+    + '</div>'
+    + '<p>株距 <strong>' + spacing + 'cm</strong> × 行距 <strong>' + rowDist + 'cm</strong>，每株占地 <strong>' + (singleArea * 10000).toFixed(1) + '</strong> cm²</p>';
+  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('densityResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';lastDensityText='';return;}document.getElementById('densityResult').innerHTML=__h1;
+}
+function copyDensityResult() {
+  if (lastDensityText) ToolBox.copyText(lastDensityText, i18nText('msg537'));
+}
+
+// ===== 3. 农药稀释浓度计算器 =====
+var lastPestText = '';
+function calcPesticide() {
+  var content = Number(document.getElementById('pest_content').value);
+  var targetVal = Number(document.getElementById('pest_target').value);
+  var volume = Number(document.getElementById('pest_volume').value);
+  var unit = document.getElementById('pest_unit').value;
+
+  // 目标浓度统一换算为百分比
+  // ppm -> % : 1% = 10000ppm
+  if(![content,targetVal,volume].every(isFinite)||!(content>0&&content<=100)||!(targetVal>0)||!(volume>0)){document.getElementById('pestResult').innerHTML='<p style="color:var(--danger)">⚠ 原药含量须在 0–100%（不含 0），目标浓度与配制量都必须大于 0。</p>';lastPestText='';return;}
+  var targetPct = unit === 'ppm' ? targetVal / 10000 : targetVal;
+  if(targetPct>content){document.getElementById('pestResult').innerHTML='<p style="color:var(--danger)">⚠ 目标浓度不能高于原药有效成分含量；请先稀释原药或降低目标浓度。</p>';lastPestText='';return;}
+
+  // 公式: 原药量(ml) = (目标浓度% / 100) × 配制总量(ml) / (原药含量% / 100)
+  //     = (目标浓度% × 配制总量ml) / 原药含量%
+  // 假设药液密度近似水 (1g/ml)
+  var totalMl = volume * 1000;
+  var needed = content > 0 ? (targetPct * totalMl) / content : 0;
+
+  var targetDisplay = unit === 'ppm' ? targetVal + 'ppm' : targetVal + '%';
+  var text = '原药含量：' + content + '% | 目标浓度：' + targetDisplay + ' | 配制量：' + volume + 'L'
+    + '\n需原药量：' + needed.toFixed(2) + 'ml(g)'
+    + '\n加水定容至：' + volume + 'L（估算加水量约 ' + (volume * 1000 - needed).toFixed(0) + ' ml，假设药液密度近似水）';
+  lastPestText = text;
+
+  var html = '<div class="stat-grid">'
+    + '<div class="stat-card"><div class="val">' + needed.toFixed(2) + '</div><div class="lbl">需原药量 (ml/g)</div></div>'
+    + '<div class="stat-card"><div class="val">' + volume + '</div><div class="lbl">配制药液量 (L)</div></div>'
+    + '<div class="stat-card"><div class="val">' + targetDisplay + '</div><div class="lbl">目标浓度</div></div>'
+    + '</div>'
+    + '<p>原药有效成分含量：<strong>' + content + '%</strong></p>'
+    + '<p>需量取原药：<strong>' + needed.toFixed(2) + ' ml(g)</strong></p>'
+    + '<p>加清水至：<strong>' + volume + '</strong> 升，搅拌均匀即可使用</p>';
+  const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('pestResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';lastPestText='';return;}document.getElementById('pestResult').innerHTML=__h2;
+}
+function copyPestResult() {
+  if (lastPestText) ToolBox.copyText(lastPestText, i18nText('msg156'));
+}
+
+// ===== 4. 灌溉用水量估算 =====
+var lastIrrText = '';
+function calcIrrigation() {
+  var area = parseFloat(document.getElementById('irr_area').value) || 0;
+  var depth = parseFloat(document.getElementById('irr_depth').value) || 0;
+
+  if(!(area>0)||!(depth>0)){document.getElementById('irrResult').innerHTML='<p style="color:var(--danger)">⚠ 灌溉面积与灌溉深度都必须大于 0。</p>';lastIrrText='';return;}
+  var waterM3 = area * depth * 0.667;
+  var waterT = waterM3; // 1 m³ 水≈1 吨
+  var perMuM3 = depth * 0.667;
+
+  var text = '灌溉面积：' + area + '亩 | 灌溉深度：' + depth + 'mm'
+    + '\n总用水量：' + waterM3.toFixed(1) + '立方米（' + waterT.toFixed(3) + '吨）'
+    + '\n每亩用水：' + perMuM3.toFixed(1) + '立方米';
+  lastIrrText = text;
+
+  var html = '<div class="stat-grid">'
+    + '<div class="stat-card"><div class="val">' + waterM3.toFixed(1) + '</div><div class="lbl">总用水量 (m³)</div></div>'
+    + '<div class="stat-card"><div class="val">' + waterT.toFixed(2) + '</div><div class="lbl">总用水量 (吨)</div></div>'
+    + '<div class="stat-card"><div class="val">' + perMuM3.toFixed(1) + '</div><div class="lbl">每亩用水 (m³)</div></div>'
+    + '</div>'
+    + '<p>灌溉面积：<strong>' + area + '</strong> 亩</p>'
+    + '<p>灌溉深度：<strong>' + depth + '</strong> mm</p>'
+    + '<p>总用水量：<strong>' + waterM3.toFixed(1) + '</strong> m³（约 <strong>' + waterT.toFixed(2) + '</strong> 吨）</p>';
+  const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('irrResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';lastIrrText='';return;}document.getElementById('irrResult').innerHTML=__h3;
+}
+function copyIrrResult() {
+  if (lastIrrText) ToolBox.copyText(lastIrrText, i18nText('msg494'));
+}
+
+// ===== 5. 鸡蛋孵化倒计时 =====
+var TOTAL_DAYS = 21;
+function setToday() {
+  var today = new Date();
+  var dateStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  document.getElementById('hatch_date').value = dateStr;
+  calcIncubation();
+}
+
+function calcIncubation() {
+  var dateVal = document.getElementById('hatch_date').value;
+  if (!dateVal) {
+    const __h4='<p style="color:var(--text-muted);">请选择入孵日期</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('hatchResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hatchResult').innerHTML=__h4;
+    const __h5='';if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('hatchStages').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hatchStages').innerHTML=__h5;
+    return;
+  }
+
+  var startParts=/^(\d{4})-(\d{2})-(\d{2})$/.exec(dateVal);
+  if(!startParts){document.getElementById('hatchResult').innerHTML='<p style="color:var(--danger)">⚠ 入孵日期格式无效。</p>';document.getElementById('hatchStages').innerHTML='';return;}
+  var startDate=new Date(+startParts[1],+startParts[2]-1,+startParts[3]);
+  var today=new Date();today.setHours(0,0,0,0);
+  var dayDiff=function(a,b){return Math.round((Date.UTC(a.getFullYear(),a.getMonth(),a.getDate())-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/86400000);};
+  var diffDays=dayDiff(today,startDate);
+  var hatchDate=new Date(startDate);hatchDate.setDate(hatchDate.getDate()+TOTAL_DAYS);
+  var hatchStr=hatchDate.getFullYear()+'-'+String(hatchDate.getMonth()+1).padStart(2,'0')+'-'+String(hatchDate.getDate()).padStart(2,'0');
+  var remainDays = TOTAL_DAYS - diffDays;
+
+  var status = '';
+  var statusClass = '';
+  if (diffDays < 0) {
+    status = '尚未入孵';
+    statusClass = 'tip-info';
+  } else if (diffDays >= TOTAL_DAYS) {
+    status = '已到出雏日';
+    statusClass = 'tip-success';
+  } else {
+    status = '孵化中';
+    statusClass = 'tip-warn';
+  }
+
+  var progressPct = Math.max(0, Math.min(100, (diffDays / TOTAL_DAYS) * 100));
+
+  var html = '<div class="stat-grid">'
+    + '<div class="stat-card"><div class="val">' + Math.max(0, diffDays) + '</div><div class="lbl">孵化天数</div></div>'
+    + '<div class="stat-card"><div class="val">' + Math.max(0, remainDays) + '</div><div class="lbl">剩余天数</div></div>'
+    + '<div class="stat-card"><div class="val">' + hatchStr + '</div><div class="lbl">预计出雏日</div></div>'
+    + '</div>'
+    + '<div class="progress-bar" style="margin-top:12px;"><div class="progress-fill" style="width:' + progressPct.toFixed(1) + '%"></div></div>'
+    + '<p style="font-size:13px;color:var(--text-light);margin-top:4px;">孵化进度 ' + progressPct.toFixed(1) + '% | 当前状态：<strong>' + status + '</strong></p>';
+
+  const __h6=html;if((typeof __h6==='number'&&!isFinite(__h6))||/Infinity/.test(String(__h6))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h6)){document.getElementById('hatchResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hatchResult').innerHTML=__h6;
+
+  // 孵化阶段详情
+  var stages = [
+    { start: 1, end: 3, label: '第1-3天', desc: '温度 37.8-38.5℃，湿度 50-60%，此期不需要翻蛋', icon: '🌡️' },
+    { start: 4, end: 7, label: '第4-7天', desc: '开始照蛋第一次检查（白壳蛋），温度 37.8℃，每天翻蛋 3-4 次', icon: '🔍' },
+    { start: 8, end: 12, label: '第8-12天', desc: '温度 37.8℃，湿度 50-55%，继续每天翻蛋，尿囊合拢期', icon: '🔄' },
+    { start: 13, end: 16, label: '第13-16天', desc: '第二次照蛋（看胚胎发育），温度 37.5-37.8℃，翻蛋至第18天止', icon: '🥚' },
+    { start: 17, end: 18, label: '第17-18天', desc: '移盘准备，停止翻蛋，温度降至 37.2-37.5℃，湿度提高至 60-65%', icon: '📋' },
+    { start: 19, end: 21, label: '第19-21天', desc: '出雏期，温度 37-37.2℃，湿度 65-75%，保持安静，不要频繁开箱', icon: '🐣' }
+  ];
+
+  var stageHtml = '';
+  stages.forEach(function(s) {
+    var isCurrent = diffDays >= s.start && diffDays <= s.end;
+    var isDone = diffDays > s.end;
+    var cls = isCurrent ? ' current' : '';
+    var numCls = isDone ? ' done' : (diffDays < s.start ? ' future' : '');
+    var badge = isDone ? ' ✅' : (isCurrent ? ' 🔵 当前阶段' : '');
+    stageHtml += '<div class="incubation-day' + cls + '">'
+      + '<div class="day-num' + numCls + '">' + (isDone ? '✓' : s.start + '-' + s.end) + '</div>'
+      + '<div class="day-info">'
+      + '<div class="day-label">' + s.icon + ' ' + s.label + badge + '</div>'
+      + '<div class="day-desc">' + s.desc + '</div>'
+      + '</div></div>';
+  });
+  const __h7=stageHtml;if((typeof __h7==='number'&&!isFinite(__h7))||/Infinity/.test(String(__h7))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h7)){document.getElementById('hatchStages').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('hatchStages').innerHTML=__h7;
+}
+
+// ===== 6. 农机油耗估算 =====
+var lastFuelText = '';
+function calcFuel() {
+  var areaRaw=String(document.getElementById('fuel_area').value).trim();
+  var perMuRaw=String(document.getElementById('fuel_per_mu').value).trim();
+  var priceRaw=String(document.getElementById('fuel_price').value).trim();
+  var area=Number(areaRaw),perMu=Number(perMuRaw),price=Number(priceRaw);
+  if(areaRaw===''||perMuRaw===''||priceRaw===''||![area,perMu,price].every(isFinite)||area<=0||perMu<0||price<0){
+    document.getElementById('fuelResult').innerHTML='<p style="color:var(--danger)">⚠ 作业面积须大于 0，亩油耗与油价须为非负数；空值不能按 0 计算。</p>';lastFuelText='';return;
+  }
+
+  var totalFuel = area * perMu;
+  var totalCost = totalFuel * price;
+  var costPerMu = perMu * price;
+
+  var text = '作业面积：' + area + '亩 | 每亩油耗：' + perMu + 'L/亩 | 油价：' + price + '元/L'
+    + '\n总油耗：' + totalFuel.toFixed(1) + 'L'
+    + '\n总费用：' + totalCost.toFixed(2) + '元'
+    + '\n每亩费用：' + costPerMu.toFixed(2) + '元/亩';
+  lastFuelText = text;
+
+  var html = '<div class="stat-grid">'
+    + '<div class="stat-card"><div class="val">' + totalFuel.toFixed(1) + '</div><div class="lbl">总油耗 (L)</div></div>'
+    + '<div class="stat-card"><div class="val">' + totalCost.toFixed(2) + '</div><div class="lbl">总费用 (元)</div></div>'
+    + '<div class="stat-card"><div class="val">' + costPerMu.toFixed(2) + '</div><div class="lbl">每亩费用 (元)</div></div>'
+    + '</div>'
+    + '<p>作业面积：<strong>' + area + '</strong> 亩</p>'
+    + '<p>每亩油耗：<strong>' + perMu + '</strong> L</p>'
+    + '<p>油价：<strong>' + price + '</strong> 元/L</p>'
+    + '<p>总油耗：<strong>' + totalFuel.toFixed(1) + '</strong> L</p>'
+    + '<p>总费用：<strong style="color:var(--primary);">' + totalCost.toFixed(2) + '</strong> 元</p>';
+  const __h8=html;if((typeof __h8==='number'&&!isFinite(__h8))||/Infinity/.test(String(__h8))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h8)){document.getElementById('fuelResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('fuelResult').innerHTML=__h8;
+}
+function copyFuelResult() {
+  if (lastFuelText) ToolBox.copyText(lastFuelText, i18nText('msg155'));
+}
+
+// ===== 初始化 =====
+document.addEventListener('DOMContentLoaded', function() {
+  calcFertilizer();
+  calcDensity();
+  calcPesticide();
+  calcIrrigation();
+  calcFuel();
+  setToday();
+});
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      var open=this.parentElement.classList.toggle('open');
+      this.setAttribute('aria-expanded',open?'true':'false');
+    });
+  });
+});
+
+var __agri_calculator_last=0,__agri_calculator_skip=false;
+function __agri_calculatorSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __agri_calculatorResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __agri_calculatorScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __agri_calculatorTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __agri_calculatorRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__agri_calculatorTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#agri_calculatorTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#agri_calculatorDiff');
+        TBKit.history.mount('#agri_calculatorHist',function(rec){
+            __agri_calculator_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calcFertilizer();
+                [calcDensity, calcPesticide, calcIrrigation, calcIncubation, calcFuel].forEach(function(fn){ try{ fn(); }catch(e3){} });
+            }catch(e2){}
+            __agri_calculator_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__agri_calculatorTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#agri_calculatorChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __agri_calculatorExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__agri_calculator_skip) return;
+    var snap=__agri_calculatorSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__agri_calculatorResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__agri_calculator_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __agri_calculator_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__agri_calculatorScore(res);
+    TBKit.history.record(rec);
+    __agri_calculatorRender(keys,rk,en);
+}
+function __agri_calculatorExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#agri_calculatorTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__agri_calculatorSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __agri_calculatorRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#agri_calculatorTable','agri-calculator.csv'); } catch(e){}
+}
+function __agri_calculatorPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#agri_calculatorPresets',[{label:'默认参数',labelEn:'Default',values:{'fert_n':'15', 'fert_p':'15', 'fert_k':'15', 'fert_area':'10', 'fert_per_mu':'25', 'plant_spacing':'30', 'plant_row':'50', 'plant_area':'10', 'plant_unit':'mu', 'pest_content':'40', 'pest_unit':'ppm', 'pest_target':'1000'}},
+  {"label":"水稻追肥 尿素 46%N","labelEn":"Rice topdressing urea 46%N","values":{"fert_n":46,"fert_p":0,"fert_k":0,"fert_area":20,"fert_per_mu":15}},
+  {"label":"果树基肥 20-10-15","labelEn":"Orchard base fertilizer 20-10-15","values":{"fert_n":20,"fert_p":10,"fert_k":15,"fert_area":5,"fert_per_mu":40}},
+  {"label":"大棚蔬菜 18-18-18","labelEn":"Greenhouse vegetable 18-18-18","values":{"fert_n":18,"fert_p":18,"fert_k":18,"fert_area":8,"fert_per_mu":30}}],function(){ calcFertilizer(); });
+}
+var __agri_calculator_f0=(typeof calcFertilizer==='function')?calcFertilizer:null;
+if(__agri_calculator_f0){
+    calcFertilizer=function(){ var __r=__agri_calculator_f0.apply(null,arguments); try{ __agri_calculatorExtras(); }catch(e){} return __r; };
+}
+function __agri_calculatorBoot(){ try{ __agri_calculatorPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __agri_calculatorBoot();
+else document.addEventListener('DOMContentLoaded', __agri_calculatorBoot);
+</script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "这个计算器包含哪些面板？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "肥料配比、种植密度、农药稀释、灌溉水量、孵化倒计时、农机油耗共 6 个面板，切换页签即可分别计算；目前仅肥料配比面板的计算会写入本地历史并支持回填重算，其余五个面板暂不记入历史。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "结果能保存和导出吗？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "肥料配比面板的计算会写入本地历史记录（可回填重算），并可导出明细 CSV；其余五个面板当前只显示计算结果，暂不写入历史或导出。所有数据只在浏览器本地处理。"
+      }
+    }
+  ]
+}
+</script>
+</body>
+</html>

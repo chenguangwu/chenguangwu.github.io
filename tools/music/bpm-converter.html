@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=music,icon=🏎️,bg=#e3f2fd">
+<meta name="description" content="BPM速度转换器是一款免费的在线音乐艺术工具，BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备。编曲时把 BPM 转成四分音符毫秒，对齐音符网格与延迟时间。">
+<meta name="keywords" content="BPM转换器,BPM计算器,音符时长,延迟时间,LFO频率,采样长度,音乐制作,DJ工具,节拍计算,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/music/bpm-converter.html">
+<meta property="og:title" content="BPM 速度转换器 - BPM 与音符时长">
+<meta property="og:description" content="BPM速度转换器是一款免费的在线音乐艺术工具，BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备。编曲时把 BPM 转成四分音符毫秒，对齐音符网格与延迟时间。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/music/bpm-converter.html">
+<meta name="twitter:card" content="summary">
+
+<title>BPM 速度转换器 - BPM 与音符时长</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.note-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 12px 0; }
+.note-card {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+.note-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.note-card, .lfo-card, .sample-card { font: inherit; color: inherit; width: 100%; }
+.note-card:focus-visible, .lfo-card:focus-visible, .sample-card:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.note-card .note-val { font-size: 22px; font-weight: 700; color: var(--primary); }
+.note-card .note-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.note-card .note-ms { font-size: 11px; color: var(--text-light); margin-top: 4px; }
+.note-card .copy-hint {
+  position: absolute; top: 6px; right: 8px; font-size: 10px; color: var(--text-muted);
+  opacity: 0; transition: opacity 0.2s;
+}
+.note-card:hover .copy-hint { opacity: 1; }
+.delay-table-wrap { overflow-x: auto; margin: 12px 0; }
+.lfo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0; }
+.lfo-card {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.lfo-card:hover { border-color: var(--secondary); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.lfo-card .lfo-val { font-size: 20px; font-weight: 700; color: var(--secondary); }
+.lfo-card .lfo-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.sample-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin: 12px 0; }
+.sample-card {
+  background: var(--result-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+.sample-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.sample-card .sample-val { font-size: 20px; font-weight: 700; color: var(--accent); }
+.sample-card .sample-label { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.reverse-result {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary);
+  text-align: center;
+  padding: 16px;
+}
+.reverse-sub { font-size: 14px; color: var(--text-muted); text-align: center; margin-top: 4px; }
+.bpm-slider-wrap { margin: 8px 0; }
+.bpm-slider {
+  width: 100%;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+  cursor: pointer;
+}
+.bpm-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(255,107,53,0.3);
+}
+.bpm-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--gradient-primary);
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 2px 6px rgba(255,107,53,0.3);
+}
+.section-divider { border: none; border-top: 1px solid var(--border); margin: 0 0 16px; }
+.quick-btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+.quick-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text);
+  transition: all 0.2s;
+  font-weight: 500;
+}
+.quick-btn:hover { border-color: var(--primary); background: var(--bg-hover); }
+.quick-btn.active { background: var(--gradient-primary); color: #fff; border-color: transparent; }
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="BPM 速度转换器 - BPM 与音符时长">
+    <meta name="twitter:description" content="BPM速度转换器是一款免费的在线音乐艺术工具，BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备。编曲时把 BPM 转成四分音符毫秒，对齐音符网格与延迟时间。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"BPM速度转换器","url":"https://chenguangwu.github.io/tools/music/bpm-converter.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"BPM速度转换器是一款免费的在线音乐艺术工具，BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备。编曲时把 BPM 转成四分音符毫秒，对齐音符网格与延迟时间。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音乐艺术","item":"https://chenguangwu.github.io/tools/music/index.html"},{"@type":"ListItem","position":3,"name":"BPM速度转换器","item":"https://chenguangwu.github.io/tools/music/bpm-converter.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="BPM Speed Converter">
+<meta name="desc-en" content="Convert BPM to note durations and delay times for music production">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/music/bpm-converter.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/music/bpm-converter.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/music/bpm-converter.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/music/bpm-converter.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "BPM 和毫秒怎么互转？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "四分音符毫秒 = 60000 / BPM；已知某音符毫秒 ms，对应 BPM = 60000 × 该音符的拍数 / ms（如八分音符拍数 0.5）。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "LFO 同步频率怎么算？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "周期毫秒 = 四分音符毫秒 × 倍数（每拍=1、每两拍=2），频率(Hz) = 1000 / 周期毫秒；如每小节(4 拍)一次 = 1000/(500×4)=0.5 Hz。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">BPM速度转换器</h1>
+
+<!-- 导航栏 -->
+<div class="nav">
+  <a href="../../index.html">&larr; ToolBox</a>
+  <span>/ BPM速度转换器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">&#127769;</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎵 音乐艺术</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">BPM速度转换器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/bpm-converter-guide.html">📖 查看「BPM 速度转换器 使用指南」</a>
+</div>
+<div class="container" role="main">
+
+  <!-- BPM 输入卡片 -->
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="🏎️ BPM 速度转换器">BPM Tempo Converter</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备">BPM Speed Converter</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">四分音符时长 = 60000 ÷ BPM（ms），BPM 输入钳制在 40–300；各音符时长按四分音符乘系数：全音符 ×4、二分 ×2、四分 ×1、八分 ÷2、十六分 ÷4、三连音 ÷3、附点四分 ×1.5、4/4 小节 ×4。采样点数 = round(时长 ms ÷ 1000 × 采样率)；LFO 频率按音符时长的倒数换算；反推 BPM 时由时长与所选音符类型解出每分钟拍数</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备。编曲时把 BPM 转成四分音符毫秒，对齐音符网格与延迟时间。</span><span class="t-en">Convert BPM to note durations and delay times for music production</span></div>
+    </div>
+
+    <div class="input-row">
+      <div style="flex:1;min-width:180px;">
+        <label for="bpmInput">BPM 数值 (40-300)</label>
+        <input type="number" id="bpmInput" min="40" max="300" step="0.1" value="120" oninput="onBpmChange()" onchange="onBpmCommit()" placeholder="如 120（40–300）">
+      </div>
+      <div style="flex:1;min-width:120px;">
+        <label>&nbsp;</label>
+        <div class="bpm-slider-wrap">
+          <input type="range" class="bpm-slider" id="bpmSlider" min="40" max="300" step="0.1" value="120" oninput="onSliderChange()" aria-label="BPM 数值 (40-300)滑块">
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-btns">
+      <button type="button" class="quick-btn" onclick="setBpm(60)">60</button>
+      <button type="button" class="quick-btn" onclick="setBpm(80)">80</button>
+      <button type="button" class="quick-btn" onclick="setBpm(90)">90</button>
+      <button type="button" class="quick-btn active" onclick="setBpm(120)">120</button>
+      <button type="button" class="quick-btn" onclick="setBpm(128)">128</button>
+      <button type="button" class="quick-btn" onclick="setBpm(140)">140</button>
+      <button type="button" class="quick-btn" onclick="setBpm(160)">160</button>
+      <button type="button" class="quick-btn" onclick="setBpm(180)">180</button>
+      <button type="button" class="quick-btn" onclick="setBpm(200)">200</button>
+    </div>
+    <div id="bpmError" role="alert" style="min-height:18px;font-size:12px;color:var(--danger);margin-top:4px;"></div>
+  </div>
+
+  <!-- 音符时长卡片 -->
+  <div class="card">
+    <h3>&#127926; 音符时长</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">点击任意卡片可复制数值</p>
+    <div class="note-grid" id="noteGrid"></div>
+  </div>
+
+  <!-- 延迟时间卡片 -->
+  <div class="card">
+    <h3>&#9202; 延迟时间 (Delay)</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">适合设置延迟效果的同步时间值</p>
+    <div class="delay-table-wrap" id="delayTable"></div>
+  </div>
+
+  <!-- LFO 频率卡片 -->
+  <div class="card">
+    <h3>&#127752; LFO 频率</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:4px;">将 BPM 转为 LFO 同步频率 (Hz)，点击可复制</p>
+    <div class="lfo-grid" id="lfoGrid"></div>
+  </div>
+
+  <!-- 采样长度卡片 -->
+  <div class="card">
+    <h3>&#127911; 采样长度</h3>
+    <div class="input-row">
+      <label for="sampleRate">采样率</label>
+      <select id="sampleRate" onchange="calcAll()" style="max-width:200px;">
+        <option value="44100" selected>44100 Hz (CD)</option>
+        <option value="48000">48000 Hz (DVD)</option>
+        <option value="96000">96000 Hz (Hi-Res)</option>
+      </select>
+    </div>
+    <div class="sample-grid" id="sampleGrid"></div>
+  </div>
+
+  <!-- 反向计算卡片 -->
+  <div class="card">
+    <h3>&#128256; 反向计算：时长转 BPM</h3>
+    <p style="font-size:12px;color:var(--text-muted);margin-bottom:12px;">输入时长 (ms)，自动计算对应的 BPM</p>
+    <div class="input-row">
+      <div style="flex:1;min-width:140px;">
+        <label for="reverseMs">时长 (ms)</label>
+        <input type="number" id="reverseMs" min="1" step="0.01" value="500" oninput="calcReverse()" placeholder="如 500">
+      </div>
+      <div style="flex:1;min-width:140px;">
+        <label for="reverseNote">音符类型</label>
+        <select id="reverseNote" onchange="calcReverse()" style="max-width:200px;">
+          <option value="quarter" selected>四分音符</option>
+          <option value="eighth">八分音符</option>
+          <option value="sixteenth">十六分音符</option>
+          <option value="triplet">三连音</option>
+          <option value="dotted">附点四分</option>
+          <option value="bar">一小节 (4/4)</option>
+        </select>
+      </div>
+    </div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__bpm_converterExport()">导出明细 CSV</button><button class="btn" type="button" onclick="__bpm_converterExportHistory()">导出历史 CSV</button></div><div class="result-box" id="reverseResult"></div> <div id="bpm_converterTable"></div> <div id="bpm_converterDiff"></div> <div id="bpm_converterChart"></div> <div id="bpm_converterHist"></div>
+  </div>
+
+  <!-- 工具介绍（SEO） -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="chord-progression.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">和弦进行生成器</span><span class="rt-desc">一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；</span></span>
+    </a>
+    <a href="random-training-rhythm.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">节奏训练（随机节奏点击）</span><span class="rt-desc">随机播放节奏型要求跟点，训练节拍感与稳定度，统计准确率与速度，适合乐器入门，纯前端运行</span></span>
+    </a>
+    <a href="generator-1.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">音阶生成器（大调/小调/五声音阶）</span><span class="rt-desc">指定根音、调式与起始八度后生成按音级正确拼写的音名序列、十二平均律频率，并支持 Web Audio…</span></span>
+    </a>
+    <a href="convert-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">歌曲速度转换（BPM微调）</span><span class="rt-desc">输入原曲BPM与目标BPM，计算速度比例与新时长，给出提速/降速百分比，用于翻唱移调、练琴跟拍等音乐…</span></span>
+    </a>
+    <a href="audio-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">音频格式与容量估算</span><span class="rt-desc">对比 WAV/MP3/FLAC 等常见音频格式特点，输入采样率、位深与声道数计算 PCM 原始文件大…</span></span>
+    </a>
+    <a href="freq-note-converter.html" class="related-tool-card">
+      <span class="rt-icon">📡</span>
+      <span class="rt-info"><span class="rt-name">频率音符转换器</span><span class="rt-desc">Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="toggleIntro()">
+      <div class="intro-icon-wrap">
+        <div class="intro-icon">&#9201;&#65039;</div>
+        <span>关于 BPM 速度转换器</span>
+      </div>
+      <div class="arrow">&#9660;</div>
+    </div>
+    <div class="tool-intro-body">
+      <p>BPM（Beats Per Minute，每分钟节拍数）是音乐制作中最基础的速度指标。本工具帮助你在 BPM 与各种时间值之间快速转换，适用于音乐制作、DJ 混音、编曲和音频工程。</p>
+
+      <h4><span class="h4-icon">&#11088;</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>BPM 与音符时长互转</li>
+        <li>Delay 延迟时间同步计算</li>
+        <li>LFO 低频振荡器频率转换</li>
+        <li>采样长度精确计算</li>
+        <li>反向时长推算 BPM</li>
+        <li>快捷预设常用速度</li>
+        <li>一键复制各项结果</li>
+        <li>支持多种采样率</li>
+      </ul>
+
+      <h4><span class="h4-icon">&#127916;</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>编曲时计算音符精确时长</li>
+        <li>DJ 混音匹配两首歌的 BPM</li>
+        <li>设置延迟效果器的同步时间</li>
+        <li>LFO 参数与 BPM 同步</li>
+        <li>音频采样循环对齐节拍</li>
+        <li>MIDI 时值与毫秒互转</li>
+      </ul>
+
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：BPM 速度转换器（时长/LFO/采样）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>编曲时把 BPM 转成四分音符毫秒，对齐音符网格与延迟时间</li>
+<li>给 LFO/颤音设与 BPM 同步的频率（如每拍一次的滤波扫频）</li>
+<li>按采样率算某音符占多少采样点，做精准切片</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">BPM 转音符时长</div><div class="dd-ex-body">120 BPM → 四分音符 = 60000/120 = 500 ms；八分 = 250 ms、十六分 = 125 ms、附点四分 = 500×1.5 = 750 ms。</div></div>
+<div class="dd-example"><div class="dd-ex-title">LFO 与采样数</div><div class="dd-ex-body">120 BPM 下每拍 500 ms；要 LFO 每拍一个周期，频率 = 1000/500 = 2 Hz。44100 Hz 采样率下四分音符 = round(500/1000×44100) = 22050 个采样点。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>BPM 和毫秒怎么互转？</dt><dd>四分音符毫秒 = 60000 / BPM；已知某音符毫秒 ms，对应 BPM = 60000 × 该音符的拍数 / ms（如八分音符拍数 0.5）。</dd>
+<dt>LFO 同步频率怎么算？</dt><dd>周期毫秒 = 四分音符毫秒 × 倍数（每拍=1、每两拍=2），频率(Hz) = 1000 / 周期毫秒；如每小节(4 拍)一次 = 1000/(500×4)=0.5 Hz。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="拍长与速度">Beat duration and tempo</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="t = 60 ÷ BPM，BPM = 60 ÷ t">t = 60 / BPM, BPM = 60 / t</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="小节时长">Bar duration</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="T = 60 ÷ BPM × 拍号拍数">T = 60 / BPM * beats per bar</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="调速变化率">Tempo change ratio</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="变化率 = (BPM_2 − BPM_1) ÷ BPM_1 × 100">ratio = (BPM2 - BPM1) / BPM1 * 100</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">MIDI timing specification</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // 获取 BPM 输入值
+  function getBpm() {
+    var val = parseFloat(document.getElementById('bpmInput').value);
+    if (isNaN(val) || val < 40) val = 40;
+    if (val > 300) val = 300;
+    return val;
+  }
+
+  function bpmEn() {
+    return (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) || /(?:^|[?&])lang=en/i.test(location.search);
+  }
+  function showBpmError(msg) { var el=document.getElementById('bpmError'); if(el) el.textContent=msg||''; }
+
+  // 同步滑块和输入框
+  window.onBpmChange = function() {
+    var input = document.getElementById('bpmInput');
+    var val = parseFloat(input.value);
+    if (input.value.trim() === '' || !Number.isFinite(val) || val < 40 || val > 300) {
+      updateQuickBtns(null);
+      showBpmError(input.value.trim()==='' ? (bpmEn()?'Enter a BPM value (40–300); the slider keeps the last valid value':'请输入 BPM（40–300）；滑块保留上次有效值') : (bpmEn()?'BPM must be between 40 and 300; the slider keeps the last valid value':'BPM 需在 40–300 之间；滑块保留上次有效值'));
+      calcAll();
+      return;
+    }
+    showBpmError('');
+    document.getElementById('bpmSlider').value = val;
+    updateQuickBtns(val);
+    calcAll();
+  };
+
+  window.onBpmCommit = function() {
+    var input = document.getElementById('bpmInput');
+    var raw = parseFloat(input.value);
+    if (input.value.trim() === '' || !Number.isFinite(raw)) {
+      updateQuickBtns(null);
+      showBpmError(bpmEn()?'Enter a BPM value (40–300)':'请输入 BPM（40–300）');
+      calcAll();
+      return;
+    }
+    var val = Math.min(300, Math.max(40, raw));
+    input.value = String(val);
+    document.getElementById('bpmSlider').value = val;
+    updateQuickBtns(val);
+    showBpmError(raw===val ? '' : (bpmEn()?('Adjusted to '+val+' (allowed 40–300)'):('已调整为 '+val+'（允许 40–300）')));
+    calcAll();
+  };
+
+  window.onSliderChange = function() {
+    var val = parseFloat(document.getElementById('bpmSlider').value);
+    document.getElementById('bpmInput').value = val;
+    updateQuickBtns(val);
+    showBpmError('');
+    calcAll();
+  };
+
+  window.setBpm = function(val) {
+    document.getElementById('bpmInput').value = val;
+    document.getElementById('bpmSlider').value = val;
+    updateQuickBtns(val);
+    showBpmError('');
+    calcAll();
+  };
+
+  // 更新快捷按钮高亮
+  function updateQuickBtns(val) {
+    var btns = document.querySelectorAll('.quick-btn');
+    btns.forEach(function(btn) {
+      var bv = parseFloat(btn.textContent);
+      var active = Number.isFinite(val) && bv === val;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  // 计算音符时长
+  function calcNoteDuration(bpm, divisions) {
+    var quarter = 60000 / bpm;
+    return quarter * divisions;
+  }
+
+  // 格式化数值，保留合适的小数位
+  function fmt(val, unit) {
+    if (val >= 1000) return val.toFixed(1) + ' ' + unit;
+    if (val >= 100) return val.toFixed(2) + ' ' + unit;
+    if (val >= 10) return val.toFixed(2) + ' ' + unit;
+    return val.toFixed(3) + ' ' + unit;
+  }
+
+  // 复制数值
+  function copyVal(text,label,unit) {
+    var en=bpmEn();
+    var body=String(text)+(unit?(' '+unit):'');
+    var name=label?((en?'Copied: ':'已复制: ')+label+' = '+body):((en?'Copied: ':'已复制: ')+body);
+    ToolBox.copyText(body, name);
+  }
+
+  // 音符时长计算
+  function renderNotes(bpm) {
+    var quarter = 60000 / bpm;
+    var en=bpmEn();
+    var notes = [
+      { zh: '全音符', en: 'Whole note', ms: quarter * 4, symbol: '&#119133;' },
+      { zh: '二分音符', en: 'Half note', ms: quarter * 2, symbol: '&#119134;' },
+      { zh: '四分音符', en: 'Quarter note', ms: quarter, symbol: '&#119135;' },
+      { zh: '八分音符', en: 'Eighth note', ms: quarter / 2, symbol: '&#119136;' },
+      { zh: '十六分音符', en: 'Sixteenth note', ms: quarter / 4, symbol: '&#119137;' },
+      { zh: '三连音', en: 'Triplet', ms: quarter / 3, symbol: '&#9833;' },
+      { zh: '附点四分', en: 'Dotted quarter', ms: quarter * 1.5, symbol: '&#119135;.' },
+      { zh: '每小节(4/4)', en: 'Per bar (4/4)', ms: quarter * 4, symbol: '&#9836;' }
+    ];
+
+    var html = '';
+    notes.forEach(function(n) {
+      var label=en?n.en:n.zh;
+      html += '<button type="button" class="note-card" aria-label="'+(en?'Copy ':'复制 ')+label+' '+n.ms.toFixed(3)+' ms" onclick="copyVal(' + n.ms.toFixed(3) + ',\'' + label + '\',\'ms\')" title="'+(en?'Click to copy ':'点击复制 ')+n.ms.toFixed(3)+' ms">'
+        + '<span class="copy-hint">'+(en?'Copy':'复制')+'</span>'
+        + '<div class="note-val">' + fmt(n.ms, 'ms') + '</div>'
+        + '<div class="note-label">' + label + '</div>'
+        + '<div class="note-ms">' + n.symbol + '</div>'
+        + '</button>';
+    });
+    const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('noteGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('noteGrid').innerHTML=__h0;
+  }
+
+  // 延迟时间表格
+  function renderDelay(bpm) {
+    var quarter = 60000 / bpm;
+    var en=bpmEn();
+    var rows = [
+      [en?'1/1 (whole)':'1/1 (全音符)', quarter * 4],
+      [en?'1/2 (half)':'1/2 (二分音符)', quarter * 2],
+      [en?'1/4 (quarter)':'1/4 (四分音符)', quarter],
+      [en?'1/4D (dotted quarter)':'1/4D (附点四分)', quarter * 1.5],
+      [en?'1/8 (eighth)':'1/8 (八分音符)', quarter / 2],
+      [en?'1/8D (dotted eighth)':'1/8D (附点八分)', quarter / 4 * 3],
+      [en?'1/8T (eighth triplet)':'1/8T (八分三连)', quarter / 3],
+      [en?'1/16 (sixteenth)':'1/16 (十六分音符)', quarter / 4],
+      [en?'1/16D (dotted sixteenth)':'1/16D (附点十六)', quarter / 8 * 3],
+      [en?'1/16T (sixteenth triplet)':'1/16T (十六分三连)', quarter / 6],
+      [en?'1/32 (thirty-second)':'1/32 (三十二分音符)', quarter / 8]
+    ];
+
+    var html = '<table><thead><tr><th>'+(en?'Note':'音符')+'</th><th>'+(en?'Time (ms)':'时间 (ms)')+'</th><th>'+(en?'Time (s)':'时间 (秒)')+'</th></tr></thead><tbody>';
+    rows.forEach(function(r) {
+      var ms = r[1];
+      html += '<tr>'
+        + '<td>' + r[0] + '</td>'
+        + '<td><strong style="color:var(--primary)">' + ms.toFixed(2) + '</strong></td>'
+        + '<td>' + (ms / 1000).toFixed(4) + '</td>'
+        + '</tr>';
+    });
+    html += '</tbody></table>';
+    const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('delayTable').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('delayTable').innerHTML=__h1;
+  }
+
+  // LFO 频率计算
+  function renderLfo(bpm) {
+    var quarter = 60000 / bpm; // ms
+    var en=bpmEn();
+    var items = [
+      { zh: '一小节 (4拍)', en: 'One bar (4 beats)', mult: 4 },
+      { zh: '二分音符', en: 'Half note', mult: 2 },
+      { zh: '四分音符 (1拍)', en: 'Quarter note (1 beat)', mult: 1 },
+      { zh: '八分音符', en: 'Eighth note', mult: 0.5 },
+      { zh: '十六分音符', en: 'Sixteenth note', mult: 0.25 },
+      { zh: '三连音', en: 'Triplet', mult: 1 / 3 }
+    ];
+
+    var html = '';
+    items.forEach(function(item) {
+      var ms = quarter * item.mult;
+      var hz = 1000 / ms;
+      var label=en?item.en:item.zh;
+      html += '<button type="button" class="lfo-card" aria-label="'+(en?'Copy ':'复制 ')+label+' '+hz.toFixed(6)+' Hz" onclick="copyVal(' + hz.toFixed(6) + ',\'' + label + '\',\'Hz\')" title="'+(en?'Click to copy ':'点击复制 ')+hz.toFixed(6)+' Hz">'
+        + '<div class="lfo-val">' + fmt(hz, 'Hz') + '</div>'
+        + '<div class="lfo-label">' + label + '</div>'
+        + '</button>';
+    });
+    const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('lfoGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('lfoGrid').innerHTML=__h2;
+  }
+
+  // 采样长度计算
+  function renderSamples(bpm) {
+    var quarter = 60000 / bpm; // ms
+    var rate = parseInt(document.getElementById('sampleRate').value);
+    var en=bpmEn();
+    var items = [
+      { zh: '一拍 (四分音符)', en: 'One beat (quarter note)', ms: quarter },
+      { zh: '一小节 (4/4)', en: 'One bar (4/4)', ms: quarter * 4 },
+      { zh: '八分音符', en: 'Eighth note', ms: quarter / 2 },
+      { zh: '十六分音符', en: 'Sixteenth note', ms: quarter / 4 },
+      { zh: '全音符', en: 'Whole note', ms: quarter * 4 },
+      { zh: '三连音', en: 'Triplet', ms: quarter / 3 }
+    ];
+
+    var html = '';
+    items.forEach(function(item) {
+      var samples = Math.round(item.ms / 1000 * rate);
+      var label=en?item.en:item.zh;
+      html += '<button type="button" class="sample-card" aria-label="'+(en?'Copy ':'复制 ')+label+' '+ToolBox.formatNumber(samples, 0)+(en?' samples':' 采样')+'" onclick="copyVal(' + samples + ',\'' + label + '\',\''+(en?'samples':'采样')+'\')" title="'+(en?'Click to copy ':'点击复制 ')+ToolBox.formatNumber(samples, 0)+(en?' samples':' 采样')+'">'
+        + '<div class="sample-val">' + ToolBox.formatNumber(samples, 0) + '</div>'
+        + '<div class="sample-label">' + label + '</div>'
+        + '<div class="note-ms" style="font-size:11px;color:var(--text-light);margin-top:4px;">' + fmt(item.ms, 'ms') + '</div>'
+        + '</button>';
+    });
+    const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('sampleGrid').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('sampleGrid').innerHTML=__h3;
+  }
+
+  // 反向计算：时长转 BPM
+  window.calcReverse = function() {
+    var ms = parseFloat(document.getElementById('reverseMs').value);
+    var noteType = document.getElementById('reverseNote').value;
+
+    if (!Number.isFinite(ms) || ms <= 0) {
+      clearTimeout(__bpm_converter_tail); __bpm_converter_tail = null;
+      const __h4='<p style="color:var(--danger);text-align:center;">请输入有效的时长值</p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){document.getElementById('reverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('reverseResult').innerHTML=__h4;
+      return;
+    }
+
+    var divisions = {
+      'quarter': 1,
+      'eighth': 0.5,
+      'sixteenth': 0.25,
+      'triplet': 1 / 3,
+      'dotted': 1.5,
+      'bar': 4
+    };
+
+    var div = divisions[noteType] || 1;
+    // BPM = 60000 / (ms / div) = 60000 * div / ms
+    var bpm = 60000 * div / ms;
+
+    var en=bpmEn();
+    var noteNames = en ? {
+      'quarter': 'quarter note', 'eighth': 'eighth note', 'sixteenth': 'sixteenth note',
+      'triplet': 'triplet', 'dotted': 'dotted quarter', 'bar': 'bar (4/4)'
+    } : {
+      'quarter': '四分音符', 'eighth': '八分音符', 'sixteenth': '十六分音符',
+      'triplet': '三连音', 'dotted': '附点四分', 'bar': '一小节 (4/4)'
+    };
+
+    var name = noteNames[noteType] || (en?'quarter note':'四分音符');
+    var quarterMs = ms / div;
+
+    var html = '<div class="reverse-result">' + bpm.toFixed(2) + ' BPM</div>'
+      + '<div class="reverse-sub">' + ms.toFixed(2) + ' ms = 1 ' + name + ' &rarr; BPM = ' + bpm.toFixed(4) + '</div>'
+      + '<div style="margin-top:10px;font-size:13px;color:var(--text-light);text-align:center;">'
+      + (en?'Quarter note: ':'四分音符时长: ') + fmt(quarterMs, 'ms')
+      + ' &nbsp;|&nbsp; ' + (en?'Bar (4/4): ':'一小节(4/4): ') + fmt(quarterMs * 4, 'ms')
+      + '</div>';
+
+    const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){document.getElementById('reverseResult').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('reverseResult').innerHTML=__h5;
+    // FE-N5 修复：反向计算也触发历史/表格/图表/CSV 记录（reverseResult 即 .result-box，被 __bpm_converterResText 采集）；用 typeof 守卫避免页面初始化时该函数尚未定义
+    if (typeof __bpm_converterExtras === 'function') __bpm_converterExtras();
+  };
+
+  // 综合计算
+  function calcAll() {
+    var input = document.getElementById('bpmInput');
+    var raw = parseFloat(input.value);
+    if (input.value.trim() === '' || !Number.isFinite(raw) || raw < 40 || raw > 300) {
+      ['noteGrid', 'delayTable', 'lfoGrid', 'sampleGrid'].forEach(function(id) { document.getElementById(id).textContent = ''; });
+      return;
+    }
+    var bpm = raw;
+    renderNotes(bpm);
+    renderDelay(bpm);
+    renderLfo(bpm);
+    renderSamples(bpm);
+  }
+  // 内联 onchange="calcAll()" 需全局可见（IIFE 内声明不会挂到 window）
+  window.calcAll = calcAll;
+
+  // 切换工具介绍展开/折叠
+  window.toggleIntro = function() {
+    var el = document.getElementById('toolIntro');
+    el.classList.toggle('open');
+  };
+
+  // 内联 onclick 需要全局可见（IIFE 内的 function 声明不会挂到 window）
+  window.copyVal = copyVal;
+
+  // 页面加载时自动计算
+  updateQuickBtns(parseFloat(document.getElementById('bpmInput').value));
+  calcAll();
+  calcReverse();
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __bpm_converter_last=0,__bpm_converter_skip=false,__bpm_converter_tail=null;
+function __bpm_converterSnap(){
+    var out={};
+    var ids=['bpmInput','bpmSlider','sampleRate','reverseMs','reverseNote'];
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]);
+        if(!e) continue;
+        var v=e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __bpm_converterMainValid(){
+    var e=document.getElementById('bpmInput');
+    if(!e) return false;
+    var v=parseFloat(e.value);
+    return e.value.trim()!==''&&isFinite(v)&&v>=40&&v<=300;
+}
+function __bpm_converterReverseValid(){
+    var e=document.getElementById('reverseMs');
+    if(!e) return false;
+    var v=parseFloat(e.value);
+    return e.value.trim()!==''&&isFinite(v)&&v>0;
+}
+function __bpm_converterNodeText(e){
+    if(!e) return '';
+    var t=(e.textContent!=null?String(e.textContent):'');
+    if(!t&&e.innerHTML) t=String(e.innerHTML).replace(/<[^>]+>/g,' ');
+    return t;
+}
+function __bpm_converterClean(t){
+    t=String(t||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text|请输入有效的时长值)/.test(t)) return '';
+    return t;
+}
+function __bpm_converterResText(){
+    var parts=[];
+    if(__bpm_converterMainValid()){
+        var n=document.getElementById('noteGrid');
+        var vals=n?Array.prototype.map.call(n.querySelectorAll('.note-val'),function(x){return __bpm_converterClean(__bpm_converterNodeText(x));}).filter(Boolean).slice(0,3):[];
+        var en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn();
+        if(vals.length) parts.push((en?'Main ':'主结果 ')+vals.join(' / '));
+    }
+    if(__bpm_converterReverseValid()){
+        var r=document.getElementById('reverseResult');
+        var u=r?__bpm_converterClean(__bpm_converterNodeText(r)):'';
+        if(u) parts.push((en?'Reverse ':'反向 ')+u.slice(0,50));
+    }
+    return parts.join(' | ').slice(0,160);
+}
+function __bpm_converterScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __bpm_converterTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __bpm_converterRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__bpm_converterTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#bpm_converterTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#bpm_converterDiff');
+        TBKit.history.mount('#bpm_converterHist',function(rec){
+            clearTimeout(__bpm_converter_tail); __bpm_converter_tail=null;
+            __bpm_converter_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                calcAll();
+                calcReverse();
+            }catch(e2){}
+            __bpm_converter_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__bpm_converterTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#bpm_converterChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __bpm_converterExtras(force){
+    if (typeof TBKit === 'undefined') return;
+    if (__bpm_converter_skip) return;
+    var mainOk=__bpm_converterMainValid(), reverseOk=__bpm_converterReverseValid();
+    if(!mainOk && !reverseOk){
+        clearTimeout(__bpm_converter_tail); __bpm_converter_tail=null;
+        return;
+    }
+    var snap=__bpm_converterSnap();
+    if(!mainOk){ delete snap.bpmInput; delete snap.bpmSlider; delete snap.sampleRate; }
+    if(!reverseOk){ delete snap.reverseMs; delete snap.reverseNote; }
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__bpm_converterResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(!force && now-__bpm_converter_last<1000){
+        clearTimeout(__bpm_converter_tail);
+        __bpm_converter_tail=setTimeout(function(){__bpm_converter_tail=null;__bpm_converterExtras();},1000-(now-__bpm_converter_last));
+        return;
+    }
+    clearTimeout(__bpm_converter_tail); __bpm_converter_tail=null;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __bpm_converter_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__bpm_converterScore(res);
+    TBKit.history.record(rec);
+    __bpm_converterRender(keys,rk,en);
+}
+window.addEventListener('pagehide',function(){
+    if(__bpm_converter_tail) __bpm_converterExtras(true);
+});
+function __bpm_converterDetailRows(){
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?true:false;
+    var mainOk=__bpm_converterMainValid(), reverseOk=__bpm_converterReverseValid();
+    var rows=[[en?'Section':'部分',en?'Item':'项目',en?'Value':'数值',en?'Unit':'单位',en?'Input / assumption':'输入/说明']];
+    if(mainOk){
+        var bpm=parseFloat(document.getElementById('bpmInput').value);
+        var quarter=60000/bpm;
+        var noteItems=[
+            [en?'Whole note':'全音符',quarter*4,'ms'],
+            [en?'Half note':'二分音符',quarter*2,'ms'],
+            [en?'Quarter note':'四分音符',quarter,'ms'],
+            [en?'Eighth note':'八分音符',quarter/2,'ms'],
+            [en?'Sixteenth note':'十六分音符',quarter/4,'ms'],
+            [en?'Triplet':'三连音',quarter/3,'ms'],
+            [en?'Dotted quarter':'附点四分',quarter*1.5,'ms'],
+            [en?'Per bar (4/4)':'每小节(4/4)',quarter*4,'ms']
+        ];
+        noteItems.forEach(function(it){rows.push([en?'Note duration':'音符时长',it[0],it[1].toFixed(3),it[2],'BPM '+bpm]);});
+        var delay=[[en?'1/1 (whole)':'1/1 (全音符)',quarter*4],[en?'1/2 (half)':'1/2 (二分音符)',quarter*2],[en?'1/4 (quarter)':'1/4 (四分音符)',quarter],[en?'1/4D (dotted quarter)':'1/4D (附点四分)',quarter*1.5],[en?'1/8 (eighth)':'1/8 (八分音符)',quarter/2],[en?'1/8D (dotted eighth)':'1/8D (附点八分)',quarter/4*3],[en?'1/8T (eighth triplet)':'1/8T (八分三连)',quarter/3],[en?'1/16 (sixteenth)':'1/16 (十六分音符)',quarter/4],[en?'1/16D (dotted sixteenth)':'1/16D (附点十六)',quarter/8*3],[en?'1/16T (sixteenth triplet)':'1/16T (十六分三连)',quarter/6],[en?'1/32 (thirty-second)':'1/32 (三十二分音符)',quarter/8]];
+        delay.forEach(function(it){rows.push([en?'Delay time':'延迟时间',it[0],it[1].toFixed(2),'ms','BPM '+bpm]);});
+        var lfo=[[en?'One bar (4 beats)':'一小节 (4拍)',4],[en?'Half note':'二分音符',2],[en?'Quarter note (1 beat)':'四分音符 (1拍)',1],[en?'Eighth note':'八分音符',0.5],[en?'Sixteenth note':'十六分音符',0.25],[en?'Triplet':'三连音',1/3]];
+        lfo.forEach(function(it){var hz=1000/(quarter*it[1]);rows.push([en?'LFO frequency':'LFO 频率',it[0],hz.toFixed(6),'Hz','BPM '+bpm]);});
+        var rate=parseInt(document.getElementById('sampleRate').value)||44100;
+        var samples=[[en?'One beat (quarter note)':'一拍 (四分音符)',quarter],[en?'One bar (4/4)':'一小节 (4/4)',quarter*4],[en?'Eighth note':'八分音符',quarter/2],[en?'Sixteenth note':'十六分音符',quarter/4],[en?'Whole note':'全音符',quarter*4],[en?'Triplet':'三连音',quarter/3]];
+        samples.forEach(function(it){rows.push([en?'Sample length':'采样长度',it[0],Math.round(it[1]/1000*rate),en?'samples':'采样','BPM '+bpm+', '+rate+' Hz']);});
+    }
+    if(reverseOk){
+        var ms=parseFloat(document.getElementById('reverseMs').value);
+        var type=document.getElementById('reverseNote').value;
+        var div={'quarter':1,'eighth':0.5,'sixteenth':0.25,'triplet':1/3,'dotted':1.5,'bar':4}[type]||1;
+        var bpm=60000*div/ms;
+        rows.push([en?'Reverse':'反向换算',en?'Input duration':'输入时长',ms.toFixed(2),'ms',type]);
+        rows.push([en?'Reverse':'反向换算',en?'Computed BPM':'计算 BPM',bpm.toFixed(4),'BPM',en?'duration ÷ note value':'时长 ÷ 音符时值']);
+        rows.push([en?'Reverse':'反向换算',en?'Quarter note':'四分音符',(ms/div).toFixed(2),'ms',en?'duration ÷ note value':'时长 ÷ 音符时值']);
+        rows.push([en?'Reverse':'反向换算',en?'Bar (4/4)':'一小节(4/4)',(ms/div*4).toFixed(2),'ms',en?'duration ÷ note value × 4':'时长 ÷ 音符时值 × 4']);
+    }
+    return rows.length>1?rows:[];
+}
+function __bpm_converterExport(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var rows=__bpm_converterDetailRows();
+    if(!rows.length){
+        ToolBox.showToast(en?'Enter a valid BPM or duration before exporting details.':'请先输入有效的 BPM 或时长值，再导出当前明细。','warning');
+        return;
+    }
+    try{ TBKit.export.csv('bpm-converter-detail.csv',rows); }catch(e){}
+}
+function __bpm_converterExportHistory(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    var box=document.getElementById('bpm_converterTable');
+    if(!box||!box.querySelector('tr')){
+        ToolBox.showToast(en?'No history to export yet.':'暂无历史记录可导出。','warning');
+        return;
+    }
+    try{ TBKit.util.exportTable('#bpm_converterTable','bpm-converter-history.csv'); }catch(e){}
+}
+function __bpm_converterPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#bpm_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'bpmInput':'120', 'bpmSlider':'120', 'sampleRate':'44100', 'reverseMs':'500', 'reverseNote':'quarter'}},{"label":"小规模","labelEn":"Small scale","values":{"bpmInput":"60", "bpmSlider":"60"}},{"label":"大规模","labelEn":"Large scale","values":{"bpmInput":"180", "bpmSlider":"180"}},{"label":"极端工况","labelEn":"Extreme case","values":{"bpmInput":"240", "bpmSlider":"240"}}],function(){ calcAll(); });
+}
+var __bpm_converter_f0=(typeof calcAll==='function')?calcAll:null;
+if(__bpm_converter_f0){
+    calcAll=function(){ var __r=__bpm_converter_f0.apply(null,arguments); try{ __bpm_converterExtras(); }catch(e){} return __r; };
+}
+function __bpm_converterBoot(){ try{ __bpm_converterPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __bpm_converterBoot();
+else document.addEventListener('DOMContentLoaded', __bpm_converterBoot);
+</script>
+
+</body>
+</html>

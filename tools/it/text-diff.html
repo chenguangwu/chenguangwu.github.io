@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=it,icon=⚖️,bg=#e3f2fd">
+<meta name="description" content="文本对比工具是一款免费的在线IT 开发工具，在线文本对比工具，逐行或字符级高亮两段文本差异，快速定位增删改，适合代码评审与文档校订。逐行对比两份文本差异。">
+<meta name="keywords" content="文本对比工具,文本对比工具在线,在线文本对比工具,IT开发,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/it/text-diff.html">
+<meta property="og:title" content="文本对比工具 - 逐行或字符级高亮两段文本差异">
+<meta property="og:description" content="文本对比工具是一款免费的在线IT 开发工具，在线文本对比工具，逐行或字符级高亮两段文本差异，快速定位增删改，适合代码评审与文档校订。逐行对比两份文本差异。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/it/text-diff.html">
+<meta name="twitter:card" content="summary">
+
+<title>文本对比工具 - 逐行或字符级高亮两段文本差异</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.textareas-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.textareas-row textarea{min-height:200px;font-size:13px;line-height:1.6;}
+.view-tabs{display:flex;gap:4px;margin:16px 0;border-bottom:2px solid var(--border);padding-bottom:0;}
+.view-tab{padding:8px 16px;cursor:pointer;border-radius:8px 8px 0 0;font-size:14px;color:var(--text-light);background:transparent;border:0;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all 0.15s;font-family:inherit;}
+.view-tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600;}
+.view-tab:hover{color:var(--primary);}
+.view-tab:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.char-degrade{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:4px;background:rgba(255,152,0,0.18);color:var(--text-muted);font-size:11px;font-weight:400;}
+.diff-container{background:var(--card-bg);border:1px solid var(--border);border-radius:8px;overflow:auto;max-height:500px;font-family:'SF Mono','Courier New',monospace;font-size:13px;line-height:1.6;}
+.diff-line{display:flex;padding:2px 12px;}
+.diff-line .ln{width:40px;text-align:right;color:var(--text-muted);padding-right:12px;flex-shrink:0;user-select:none;border-right:1px solid var(--border);margin-right:12px;}
+.diff-line.add{background:rgba(76,175,80,0.1);}
+.diff-line.add .content{color:#2e7d32;}
+.diff-line.remove{background:rgba(244,67,54,0.1);}
+.diff-line.remove .content{color:#c62828;}
+.diff-line.modify{background:rgba(255,152,0,0.1);}
+.diff-line.modify .content{color:#9A3412;}
+.diff-line.empty{background:var(--result-bg);}
+.diff-line.empty .content{color:var(--text-muted);}
+.side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:0;}
+.side-by-side .diff-panel{overflow:auto;max-height:500px;}
+.side-by-side .diff-panel:first-child{border-right:2px solid var(--border);}
+.panel-header{padding:8px 12px;background:var(--th-bg);font-weight:600;font-size:13px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1;}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:13px;}
+.legend-item{display:flex;align-items:center;gap:6px;}
+.legend-color{width:16px;height:16px;border-radius:3px;border:1px solid var(--border);}
+.legend-color.add{background:rgba(76,175,80,0.3);}
+.legend-color.remove{background:rgba(244,67,54,0.3);}
+.legend-color.modify{background:rgba(255,152,0,0.3);}
+.history-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border:0;border-bottom:1px solid var(--border);cursor:pointer;width:100%;background:transparent;text-align:left;font-family:inherit;font-size:inherit;color:inherit;}
+.history-item:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
+.history-item:last-child{border-bottom:none;}
+.history-item:hover{background:var(--result-bg);}
+.history-item .h-info{flex:1;min-width:0;}
+.history-item .h-preview{font-size:12px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.history-item .h-time{font-size:11px;color:var(--text-muted);}
+.history-item .h-options{font-size:11px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+@media(max-width:768px){
+  .textareas-row{grid-template-columns:1fr;}
+  .side-by-side{grid-template-columns:1fr;}
+  .side-by-side .diff-panel:first-child{border-right:none;border-bottom:2px solid var(--border);}
+}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="文本对比工具 - 逐行或字符级高亮两段文本差异">
+    <meta name="twitter:description" content="文本对比工具是一款免费的在线IT 开发工具，在线文本对比工具，逐行或字符级高亮两段文本差异，快速定位增删改，适合代码评审与文档校订。逐行对比两份文本差异。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"文本对比工具","url":"https://chenguangwu.github.io/tools/it/text-diff.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"文本对比工具是一款免费的在线IT 开发工具，在线文本对比工具，逐行或字符级高亮两段文本差异，快速定位增删改，适合代码评审与文档校订。逐行对比两份文本差异。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"IT 开发","item":"https://chenguangwu.github.io/tools/it/index.html"},{"@type":"ListItem","position":3,"name":"文本对比工具","item":"https://chenguangwu.github.io/tools/it/text-diff.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Text Compare">
+<meta name="desc-en" content="Highlight line or character differences between two texts for review and proofing">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/it/text-diff.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/it/text-diff.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/it/text-diff.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/it/text-diff.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "字符级对比？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "部分工具支持词/字符级。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么整段都被标成修改？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "通常是缩进（空格 vs 制表符）、行尾空格或换行符风格（LF/CRLF）造成的观感差异。本页会先把 CRLF/CR 统一为 LF 再逐行比较，换行符本身不会让每一行都被判为修改；若仍整段标红，多是空白或缩进差异，可勾选「忽略空白」后再比。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+
+<script src="/js/hot-tool-enhancements.js" defer></script>
+<!-- TOOLBOX-HOT-TOOL-UX -->
+</head>
+<body>
+<h1 class="sr-only">文本对比工具</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 文本对比</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">💻 开发</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">文本对比工具</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/text-diff-guide.html">📖 查看「文本差异对比使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="⚖️ 文本对比工具">⚖️ Text Compare</h2>
+<div class="formula-box">
+  <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">先把 CRLF/CR 行尾统一为 LF，再按选项对每一行做归一化（可选忽略空白、忽略大小写），再用最长公共子序列动态规划求行级差异：二维表第 i 行第 j 列在两行相同时取左上角加 1，否则取上方与左方的较大值；随后从右下角回溯，得到相同、新增、删除三类块序列。回溯结果再做一次合并：相邻的一对「删除 + 新增」合并为修改块。渲染时左右分栏逐块输出行号与内容，修改块按删除与新增分别高亮，新增块左侧留空、删除块右侧留空；开启字符级差异时，再对修改行的新旧文本做字符级对比后分别着色</div>
+  <div class="formula-desc">对比两段文本并标出差异。</div>
+  <ul class="formula-list">
+    <li><b>算法</b>：使用最长公共子序列（LCS）动态规划求最小编辑脚本；本页实际实现为 LCS，未使用 Myers 差分。</li>
+    <li><b>展示</b>：标出新增、删除与未变更部分，通常按行粒度对比。</li>
+    <li><b>输出</b>：并排对比或统一 diff 格式（<code>+</code> 表示新增、<code>-</code> 表示删除）。</li>
+    <li><b>用途</b>：版本对比、配置变更审查、文档校订。</li>
+  </ul>
+</div>
+
+    
+    <div class="textareas-row">
+      <div>
+        <label for="text1">原始文本（左侧）</label>
+        <textarea id="text1" placeholder="输入原始文本..." rows="8"></textarea>
+      </div>
+      <div>
+        <label for="text2">修改文本（右侧）</label>
+        <textarea id="text2" placeholder="输入修改后的文本..." rows="8"></textarea>
+      </div>
+    </div>
+
+    <div class="checkbox-row" style="margin-top:12px;">
+      <label><input type="checkbox" id="ignoreWhitespace"> 忽略空白数量（合并连续空白、去行首尾）</label>
+      <label><input type="checkbox" id="ignoreAllWhitespace"> 忽略所有空白（a b 与 ab 视为相同）</label>
+      <label><input type="checkbox" id="ignoreCase"> 忽略大小写</label>
+      <label><input type="checkbox" id="charDiff"> 逐字符对比</label>
+    </div>
+
+    <div data-tb="preset" data-tb-presets='[{"label":"配置端口变更","labelEn":"Config port change","values":{"ignoreWhitespace":false,"ignoreCase":false,"charDiff":false,"text1":"server:\n  host: localhost\n  port: 8080\n  debug: false","text2":"server:\n  host: localhost\n  port: 9090\n  debug: true"}},{"label":"函数重构","labelEn":"Function refactor","values":{"ignoreWhitespace":false,"ignoreCase":false,"charDiff":true,"text1":"function sum(arr) {\n  var total = 0;\n  for (var i = 0; i < arr.length; i++) {\n    total += arr[i];\n  }\n  return total;\n}","text2":"function sum(arr) {\n  return arr.reduce(function (a, b) {\n    return a + b;\n  }, 0);\n}"}},{"label":"忽略大小写与空白","labelEn":"Ignore case and spaces","values":{"ignoreWhitespace":true,"ignoreCase":true,"charDiff":false,"text1":"Hello   World\nStatus: OK","text2":"hello world\nStatus: FAILED"}},{"label":"新增段落","labelEn":"Added paragraph","values":{"ignoreWhitespace":false,"ignoreCase":false,"charDiff":false,"text1":"第一段：项目简介\n第二段：安装步骤","text2":"第一段：项目简介\n第二段：安装步骤\n第三段：常见问题"}}]'></div>
+
+    <div class="toolbar">
+      <button type="button" class="btn primary" onclick="doDiff()">开始对比</button>
+      <button type="button" class="btn success" onclick="copyDiff()">复制差异摘要</button>
+      <button type="button" class="btn success" onclick="copyUnifiedPatch()">复制统一补丁</button>
+      <button type="button" class="btn" onclick="swapTexts()">交换文本</button>
+      <button type="button" class="btn" onclick="loadSample()">示例</button>
+      <button type="button" class="btn danger" onclick="clearAll()">清空</button>
+      <button type="button" class="btn" onclick="window.__tdExport()">⬇️ 导出差异明细 CSV</button>
+    </div>
+    <div id="tdStale" style="display:none;margin-top:10px;padding:9px 12px;border:1px solid var(--warning,#D97706);border-radius:8px;background:rgba(217,119,6,.08);font-size:13px;color:var(--text,#333);" data-zh="输入或对比选项已更改，下方旧差异已失效；请重新点击「开始对比」，复制与导出在重新对比前不可用。">Input or comparison options changed, so the diff below is stale. Run the diff again; copying and export stay disabled until you do.</div>
+    <table id="tdHidden" style="display:none;"><thead><tr><th data-zh="类型" scope="col">Type</th><th scope="col">Old Line</th><th scope="col">New Line</th><th scope="col">Old Value</th><th scope="col">New Value</th></tr></thead><tbody></tbody></table>
+
+    <div class="stat-grid" id="stats" style="display:none;margin-top:12px;">
+      <div class="stat-card">
+        <div class="val" id="statAdd">0</div>
+        <div class="lbl">新增行</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="statRemove">0</div>
+        <div class="lbl">删除行</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="statSame">0</div>
+        <div class="lbl">相同行</div>
+      </div>
+      <div class="stat-card">
+        <div class="val" id="statTotal">0</div>
+        <div class="lbl">总行数</div>
+      </div>
+    </div>
+
+    <div id="diffNotice" style="display:none;margin:10px 0;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--result-bg);font-size:13px;color:var(--text-muted);"></div>
+
+    <div class="view-tabs" role="tablist" aria-label="Comparison view">
+      <button type="button" class="view-tab active" id="tab-unified" role="tab" aria-selected="true" aria-controls="view-unified" onclick="switchView('unified', this)">合并视图</button>
+      <button type="button" class="view-tab" id="tab-split" role="tab" aria-selected="false" tabindex="-1" aria-controls="view-split" onclick="switchView('split', this)">并排视图</button>
+    </div>
+
+    <div id="view-unified" class="diff-view" role="tabpanel" aria-labelledby="tab-unified">
+      <div class="diff-container" id="unifiedDiff">
+        <p style="padding:40px;text-align:center;color:var(--text-muted);" data-zh="点击&quot;开始对比&quot;查看差异">Find line and word differences between two texts with color-coded output, entirely in your browser.</p>
+      </div>
+    </div>
+
+    <div id="view-split" class="diff-view" role="tabpanel" aria-labelledby="tab-split" style="display:none;">
+      <div class="side-by-side">
+        <div class="diff-panel">
+          <div class="panel-header">原始文本</div>
+          <div id="leftDiff"></div>
+        </div>
+        <div class="diff-panel">
+          <div class="panel-header">修改文本</div>
+          <div id="rightDiff"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-color add"></div> 新增</div>
+      <div class="legend-item"><div class="legend-color remove"></div> 删除</div>
+      <div class="legend-item"><div class="legend-color modify"></div> 修改</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📜 历史记录</h2>
+    <div class="toolbar">
+      <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:0;"><input type="checkbox" id="saveHistory" style="width:auto;margin:0;"> 主动保存完整文本到本机历史（默认关闭）</label>
+      <button type="button" class="btn danger" onclick="clearHistory()">清空历史</button>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin:8px 0 0;">关闭时对比不会写入 localStorage；开启后完整两侧文本仅保存在当前浏览器，可随时用“清空历史”删除。</p>
+    <div style="margin-top:12px;" id="historyList">
+      <p style="padding:24px;text-align:center;color:var(--text-muted);">暂无历史记录</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📖 文本对比知识</h2>
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="val">LCS</div>
+        <div class="lbl">最长公共子序列</div>
+      </div>
+      <div class="stat-card">
+        <div class="val">diff</div>
+        <div class="lbl">Unix 标准工具</div>
+      </div>
+      <div class="stat-card">
+        <div class="val">O(nm)</div>
+        <div class="lbl">LCS 动态规划复杂度</div>
+      </div>
+      <div class="stat-card">
+        <div class="val">Patch</div>
+        <div class="lbl">补丁格式</div>
+      </div>
+    </div>
+    <ul style="padding-left:20px;font-size:14px;line-height:2;color:var(--text-light);margin-top:12px;">
+      <li><strong>Diff 算法:</strong> 基于最长公共子序列（LCS）算法，找出两个文本之间的差异</li>
+      <li><strong>合并视图:</strong> 以统一的格式显示差异，+表示新增，-表示删除</li>
+      <li><strong>并排视图:</strong> 左右两栏分别显示原始文本和修改文本，便于对照</li>
+      <li><strong>应用场景:</strong> 代码审查、文档版本对比、配置文件差异分析</li>
+      <li><strong>忽略空白数量:</strong> 合并连续空格/制表符并去掉行首尾空白，但保留词间空格；<strong>忽略所有空白:</strong> 删除全部空白，使 <code>a b</code> 与 <code>ab</code> 视为相同。</li>
+    </ul>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：文本对比工具</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>逐行对比两份<a class="term-link" href="/tools/text/calc-1.html">文本差异</a>。</li>
+<li>核对两个版本的配置或文案：逐行看清增改删，确认改动范围符合预期，再提交或发布。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">对比</div><div class="dd-ex-body">左 `a
+b` 右 `a
+c` → `b` 删、`c` 增。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>字符级对比？</dt><dd>部分工具支持词/字符级。</dd>
+<dt>为什么整段都被标成修改？</dt><dd>通常是缩进（空格 vs 制表符）、行尾空格或<a class="term-link" href="/tools/it/line-ending-converter.html">换行符</a>风格（LF/CRLF）造成的观感差异。本页会先把 CRLF/CR 统一为 LF 再逐行比较，换行符本身不会让每一行都被判为修改；若仍整段标红，多是空白或缩进差异，可勾选「忽略空白」后再比。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="最长公共子序列">LCS</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="编辑距离基于 LCS：d = |A| + |B| - 2·|LCS|">edit distance via LCS: d = |A| + |B| - 2*|LCS|</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="本页为 LCS 动态规划；Myers (1986) 为经典 diff 参考">LCS dynamic programming (this page); Myers (1986) reference</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="统一格式">Unified format</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="以 @@ 定位块头，- 行为删除、+ 行为新增">@@ hunk headers; - removed, + added lines</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="POSIX diff / unified diff">POSIX diff / unified diff</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="上下文行">Context lines</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="默认保留 3 行上下文，可用 -U 调整">3 lines of context by default; adjusted with -U</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="GNU diffutils">GNU diffutils</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+const HISTORY_KEY = 'text_diff_history';
+const MAX_HISTORY = 10;
+
+let currentDiff = null;
+let diffStale = false;
+let currentFinalNewline = { old: false, new: false };
+function tdIsEn() { try { if (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''))) return true; } catch (e) {} return /lang=en-US/i.test(location.search); }
+
+function switchView(view, tab) {
+  document.querySelectorAll('.view-tab').forEach(t => {
+    const on = (t.getAttribute('aria-controls') === 'view-' + view);
+    t.classList.toggle('active', on);
+    t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.setAttribute('tabindex', on ? '0' : '-1');
+  });
+  document.querySelectorAll('.diff-view').forEach(v => v.style.display = 'none');
+  document.getElementById('view-' + view).style.display = 'block';
+}
+
+function getDiffOptions() {
+  return {
+    ignoreWhitespace: document.getElementById('ignoreWhitespace').checked,
+    ignoreAllWhitespace: document.getElementById('ignoreAllWhitespace').checked,
+    ignoreCase: document.getElementById('ignoreCase').checked,
+    charDiff: document.getElementById('charDiff').checked
+  };
+}
+document.querySelectorAll('.view-tab').forEach(t => {
+  t.addEventListener('keydown', function(e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const tabs = Array.prototype.slice.call(document.querySelectorAll('.view-tab'));
+    const idx = tabs.indexOf(document.activeElement);
+    const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+    if (next) { switchView(next.getAttribute('aria-controls').replace('view-', ''), next); next.focus(); }
+  });
+});
+
+function normalizeText(text, options) {
+  if(typeof text!=="string") return "";
+  options=options||{};
+  let result = text;
+  if (options.ignoreAllWhitespace) {
+    result = result.replace(/\s+/g, '');
+  } else if (options.ignoreWhitespace) {
+    result = result.replace(/[ \t]+/g, ' ').replace(/^ +| +$/gm, '');
+  }
+  if (options.ignoreCase) {
+    result = result.toLowerCase();
+  }
+  return result;
+}
+
+function lcsLength(a, b) {
+  if(!Array.isArray(a)||!Array.isArray(b)) return [];
+  const m = a.length;
+  const n = b.length;
+  const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+  
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      if (a[i - 1] === b[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+      }
+    }
+  }
+  
+  return dp;
+}
+
+// LCS 矩阵按 (m+1)×(n+1) 分配；超过 400 万单元时二维 DP 既占内存又阻塞主线程，
+// 改用 O(m+n) 逐行位置对齐，并明确告知不再检测行移动。
+const MAX_DIFF_CELLS = 4000000;
+function backtrack(dp, a, b, i, j) {
+  const out = [];
+  // 迭代回溯：避免 4000 行级差异时递归深度超出调用栈。
+  while (i > 0 || j > 0) {
+    if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
+      out.push({ type: 'same', value: a[i - 1], oldIndex: i - 1, newIndex: j - 1 });
+      i--; j--;
+    } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+      out.push({ type: 'add', value: b[j - 1], newIndex: j - 1 });
+      j--;
+    } else {
+      out.push({ type: 'remove', value: a[i - 1], oldIndex: i - 1 });
+      i--;
+    }
+  }
+  return out.reverse();
+}
+
+function alignedLineDiff(a, b) {
+  if(!Array.isArray(a)||!Array.isArray(b)) return [];
+  const out = [], len = Math.max(a.length, b.length);
+  for (let k = 0; k < len; k++) {
+    if (k < a.length && k < b.length) {
+      out.push(a[k] === b[k]
+        ? { type: 'same', value: a[k], oldIndex: k, newIndex: k }
+        : { type: 'modify', oldValue: a[k], newValue: b[k], oldIndex: k, newIndex: k });
+    } else if (k < a.length) out.push({ type: 'remove', value: a[k], oldIndex: k });
+    else out.push({ type: 'add', value: b[k], newIndex: k });
+  }
+  return out;
+}
+
+function anchoredLineDiff(normA, normB, a, b) {
+  if(!Array.isArray(normA)||!Array.isArray(normB)) return [];
+  // 大文本不建 LCS 矩阵：用滑动窗口向前找 500 行内的插入/删除锚点。
+  // 开头插入一行时，后续内容仍能逐行命中，避免按行号比较导致的连锁 modify。
+  const out = [];
+  const LOOK = 500;
+  let i = 0, j = 0;
+  while (i < normA.length || j < normB.length) {
+    if (i < normA.length && j < normB.length && normA[i] === normB[j]) {
+      out.push({ type: 'same', value: a[i], oldIndex: i, newIndex: j }); i++; j++; continue;
+    }
+    let addCount = -1, removeCount = -1;
+    // b 侧多出若干行：A 当前行出现在 B 的后面 ⇒ 先把 B 前面的新增行输出。
+    for (let k = 1; k <= LOOK && j + k < normB.length && i < normA.length; k++) {
+      if (normA[i] === normB[j + k]) { addCount = k; break; }
+    }
+    // a 侧多出若干行：B 当前行出现在 A 的后面 ⇒ 先把 A 前面的删除行输出。
+    for (let k = 1; k <= LOOK && i + k < normA.length && j < normB.length; k++) {
+      if (normA[i + k] === normB[j]) { removeCount = k; break; }
+    }
+    if (addCount > 0 && (removeCount < 0 || addCount <= removeCount)) {
+      for (let k = 0; k < addCount; k++) { out.push({ type: 'add', value: b[j], newIndex: j }); j++; }
+      continue;
+    }
+    if (removeCount > 0) {
+      for (let k = 0; k < removeCount; k++) { out.push({ type: 'remove', value: a[i], oldIndex: i }); i++; }
+      continue;
+    }
+    if (i < normA.length && j < normB.length) {
+      out.push({ type: 'modify', oldValue: a[i], newValue: b[j], oldIndex: i, newIndex: j }); i++; j++;
+    } else if (i < normA.length) {
+      out.push({ type: 'remove', value: a[i], oldIndex: i }); i++;
+    } else {
+      out.push({ type: 'add', value: b[j], newIndex: j }); j++;
+    }
+  }
+  return out;
+}
+
+const MAX_CHAR_CELLS = 250000;
+function showDiffNotice(msg) {
+  const el = document.getElementById('diffNotice');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.style.display = msg ? 'block' : 'none';
+}
+
+function charDiffLine(oldLine, newLine) {
+  if(typeof oldLine!=="string"||typeof newLine!=="string") return {oldHtml:"",newHtml:""};
+  // 按码点切分：Array.from 不会把 emoji 的代理对拆成两个半体
+  const oldChars = Array.from(oldLine);
+  const newChars = Array.from(newLine);
+  // 单行过长时字符级 DP 同样会爆内存：退回整行删除/新增高亮。
+  if ((oldChars.length + 1) * (newChars.length + 1) > MAX_CHAR_CELLS) {
+    return { degraded: true,
+             oldHtml: '<span style="background:rgba(244,67,54,0.3);text-decoration:line-through;">' + ToolBox.escHtml(oldLine) + '</span>',
+             newHtml: '<span style="background:rgba(76,175,80,0.3);">' + ToolBox.escHtml(newLine) + '</span>' };
+  }
+  const dp = lcsLength(oldChars, newChars);
+  const diff = backtrack(dp, oldChars, newChars, oldChars.length, newChars.length);
+  
+  let oldHtml = '';
+  let newHtml = '';
+  
+  diff.forEach(chunk => {
+    const ch = ToolBox.escHtml(chunk.value);
+    if (chunk.type === 'same') {
+      oldHtml += ch;
+      newHtml += ch;
+    } else if (chunk.type === 'remove') {
+      oldHtml += `<span style="background:rgba(244,67,54,0.3);text-decoration:line-through;">${ch}</span>`;
+    } else if (chunk.type === 'add') {
+      newHtml += `<span style="background:rgba(76,175,80,0.3);">${ch}</span>`;
+    }
+  });
+  
+  return { oldHtml, newHtml, degraded: false };
+}
+
+function splitInputLines(text) {
+  const t = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+  // 真正的空文件是零行，不能把 split('') 得到的 [''] 当成一条空白行；
+  // 含一个换行（'\n'）才是一条空白行，二者区分开，避免 LCS/统计/补丁多出虚构行。
+  if (t === '') return { lines: [], finalNewline: false };
+  const finalNewline = t.endsWith('\n');
+  const lines = t.split('\n');
+  if (finalNewline) lines.pop();
+  return { lines: lines, finalNewline: finalNewline };
+}
+
+function doDiff() {
+  const text1 = document.getElementById('text1').value;
+  const text2 = document.getElementById('text2').value;
+  
+  const options = getDiffOptions();
+  
+  // 行尾统一为 LF；末尾换行单独记录，避免 split 产生的空哨兵干扰补丁。
+  const source1 = String(text1).replace(/\r\n?/g, '\n'), source2 = String(text2).replace(/\r\n?/g, '\n');
+  const info1 = splitInputLines(source1);
+  const info2 = splitInputLines(source2);
+  const lines1 = info1.lines;
+  const lines2 = info2.lines;
+  currentFinalNewline = { old: info1.finalNewline, new: info2.finalNewline };
+  
+  const norm1 = lines1.map(l => normalizeText(l, options));
+  const norm2 = lines2.map(l => normalizeText(l, options));
+  
+  const cells = (norm1.length + 1) * (norm2.length + 1);
+  let diff;
+  if (cells > MAX_DIFF_CELLS) {
+    diff = anchoredLineDiff(norm1, norm2, lines1, lines2);
+    showDiffNotice(tdIsEn() ? 'Large input: over 4 million cells (about 2000×2000 lines). Switched to a sliding-window anchor alignment; inserts/deletes are found within 500 lines, and content beyond that falls back to positional comparison.' : '文本规模超过 400 万单元（约 2000×2000 行），已切换为滑动窗口锚点对齐：在 500 行范围内识别插入/删除，超出窗口的内容仍会降级为按位置比较。');
+  } else {
+    showDiffNotice('');
+    const dp = lcsLength(norm1, norm2);
+    diff = backtrack(dp, norm1, norm2, norm1.length, norm2.length);
+  }
+  // alignedLineDiff 直接给 modify；下面的 remove+add 合并只处理 LCS 结果。
+
+  
+  const result = [];
+  let i = 0;
+  while (i < diff.length) {
+    if (diff[i].type === 'modify') {
+      result.push({
+        type: 'modify',
+        oldValue: lines1[diff[i].oldIndex],
+        newValue: lines2[diff[i].newIndex],
+        oldIndex: diff[i].oldIndex,
+        newIndex: diff[i].newIndex
+      });
+      i++;
+    } else if (diff[i].type === 'remove' && i + 1 < diff.length && diff[i + 1].type === 'add') {
+      result.push({
+        type: 'modify',
+        oldValue: lines1[diff[i].oldIndex],
+        newValue: lines2[diff[i + 1].newIndex],
+        oldIndex: diff[i].oldIndex,
+        newIndex: diff[i + 1].newIndex
+      });
+      i += 2;
+    } else {
+      result.push({
+        type: diff[i].type,
+        oldValue: diff[i].type !== 'add' ? lines1[diff[i].oldIndex] : undefined,
+        newValue: diff[i].type !== 'remove' ? lines2[diff[i].newIndex] : undefined,
+        oldIndex: diff[i].oldIndex,
+        newIndex: diff[i].newIndex
+      });
+      i++;
+    }
+  }
+  
+  // 仅末尾换行不同：最后一行内容相同也必须前移为 modify，否则统一补丁无法表达尾部换行差异。
+  if (info1.finalNewline !== info2.finalNewline && lines1.length && lines2.length) {
+    const lastOld = lines1.length - 1, lastNew = lines2.length - 1;
+    for (let k = result.length - 1; k >= 0; k--) {
+      const ch = result[k];
+      if (ch.type === 'same' && ch.oldIndex === lastOld && ch.newIndex === lastNew) {
+        result[k] = { type: 'modify', oldValue: lines1[lastOld], newValue: lines2[lastNew], oldIndex: lastOld, newIndex: lastNew };
+        break;
+      }
+    }
+  }
+  currentDiff = result;
+  clearDiffStale();
+  renderUnifiedDiff(result, options);
+  renderSplitDiff(result, options);
+  updateStats(result);
+  addToHistory(text1, text2, options);
+}
+
+function markDiffStale(){
+  if(!currentDiff) return;
+  diffStale = true;
+  const b=document.getElementById('tdStale');
+  if(b) b.style.display='block';
+}
+function clearDiffStale(){
+  diffStale = false;
+  const b=document.getElementById('tdStale');
+  if(b) b.style.display='none';
+}
+function renderUnifiedDiff(diff, options) {
+  if(!Array.isArray(diff)) return;
+  const container = document.getElementById('unifiedDiff');
+  let html = '';
+  let oldLn = 1;
+  let newLn = 1;
+  
+  diff.forEach(chunk => {
+    const lineClass = chunk.type;
+    const prefix = chunk.type === 'add' ? '+' : chunk.type === 'remove' ? '-' : ' ';
+    
+    if (chunk.type === 'modify') {
+      if (options.charDiff) {
+        const cd = charDiffLine(chunk.oldValue || '', chunk.newValue || '');
+        html += `<div class="diff-line remove"><span class="ln">${oldLn++}</span><span class="content">${cd.oldHtml}${cd.degraded ? '<span class="char-degrade">字符级对比已降级：单行超出 25 万字符单元，仅整行高亮</span>' : ''}</span></div>`;
+        html += `<div class="diff-line add"><span class="ln">${newLn++}</span><span class="content">${cd.newHtml}</span></div>`;
+      } else {
+        html += `<div class="diff-line remove"><span class="ln">${oldLn++}</span><span class="content">- ${ToolBox.escHtml(chunk.oldValue || '')}</span></div>`;
+        html += `<div class="diff-line add"><span class="ln">${newLn++}</span><span class="content">+ ${ToolBox.escHtml(chunk.newValue || '')}</span></div>`;
+      }
+    } else if (chunk.type === 'same') {
+      // 统一 diff 采用新文件侧文本：忽略大小写/空白后判为相同，右侧新写法才是用户当前内容。
+      html += `<div class="diff-line same"><span class="ln">${oldLn++}</span><span class="content">  ${ToolBox.escHtml(chunk.newValue != null ? chunk.newValue : (chunk.oldValue || ''))}</span></div>`;
+      newLn++;
+    } else if (chunk.type === 'add') {
+      html += `<div class="diff-line add"><span class="ln">${newLn++}</span><span class="content">+ ${ToolBox.escHtml(chunk.newValue || '')}</span></div>`;
+    } else if (chunk.type === 'remove') {
+      html += `<div class="diff-line remove"><span class="ln">${oldLn++}</span><span class="content">- ${ToolBox.escHtml(chunk.oldValue || '')}</span></div>`;
+    }
+  });
+  
+  const __h0=html || '<p style="padding:40px;text-align:center;color:var(--text-muted);">两段文本完全相同</p>';container.innerHTML=__h0;
+}
+
+function renderSplitDiff(diff, options) {
+  if(!Array.isArray(diff)) return;
+  const leftContainer = document.getElementById('leftDiff');
+  const rightContainer = document.getElementById('rightDiff');
+  let leftHtml = '';
+  let rightHtml = '';
+  let oldLn = 1;
+  let newLn = 1;
+  
+  diff.forEach(chunk => {
+    if (chunk.type === 'modify') {
+      if (options.charDiff) {
+        const cd = charDiffLine(chunk.oldValue || '', chunk.newValue || '');
+        leftHtml += `<div class="diff-line remove"><span class="ln">${oldLn++}</span><span class="content">${cd.oldHtml}${cd.degraded ? '<span class="char-degrade">字符级对比已降级：单行超出 25 万字符单元，仅整行高亮</span>' : ''}</span></div>`;
+        rightHtml += `<div class="diff-line add"><span class="ln">${newLn++}</span><span class="content">${cd.newHtml}</span></div>`;
+      } else {
+        leftHtml += `<div class="diff-line remove"><span class="ln">${oldLn++}</span><span class="content">${ToolBox.escHtml(chunk.oldValue || '')}</span></div>`;
+        rightHtml += `<div class="diff-line add"><span class="ln">${newLn++}</span><span class="content">${ToolBox.escHtml(chunk.newValue || '')}</span></div>`;
+      }
+    } else if (chunk.type === 'same') {
+      leftHtml += `<div class="diff-line same"><span class="ln">${oldLn++}</span><span class="content">${ToolBox.escHtml(chunk.oldValue || '')}</span></div>`;
+      rightHtml += `<div class="diff-line same"><span class="ln">${newLn++}</span><span class="content">${ToolBox.escHtml(chunk.newValue || '')}</span></div>`;
+    } else if (chunk.type === 'add') {
+      leftHtml += `<div class="diff-line empty"><span class="ln"></span><span class="content">&nbsp;</span></div>`;
+      rightHtml += `<div class="diff-line add"><span class="ln">${newLn++}</span><span class="content">${ToolBox.escHtml(chunk.newValue || '')}</span></div>`;
+    } else if (chunk.type === 'remove') {
+      leftHtml += `<div class="diff-line remove"><span class="ln">${oldLn++}</span><span class="content">${ToolBox.escHtml(chunk.oldValue || '')}</span></div>`;
+      rightHtml += `<div class="diff-line empty"><span class="ln"></span><span class="content">&nbsp;</span></div>`;
+    }
+  });
+  
+  const __h1=leftHtml;leftContainer.innerHTML=__h1;
+  const __h2=rightHtml;rightContainer.innerHTML=__h2;
+}
+
+function updateStats(diff) {
+  if(!Array.isArray(diff)) return;
+  let add = 0, remove = 0, same = 0, modify = 0;
+  
+  diff.forEach(chunk => {
+    if (chunk.type === 'add') add++;
+    else if (chunk.type === 'remove') remove++;
+    else if (chunk.type === 'same') same++;
+    else if (chunk.type === 'modify') { modify++; add++; remove++; }
+  });
+  
+  document.getElementById('stats').style.display = 'grid';
+  document.getElementById('statAdd').textContent = add;
+  document.getElementById('statRemove').textContent = remove;
+  document.getElementById('statSame').textContent = same;
+  document.getElementById('statTotal').textContent = same + add + remove - modify;
+}
+
+function __tdExport(){
+  if(diffStale){ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?'Input or options changed; run the diff again before exporting.':'输入或选项已更改，请重新对比后再导出。','warning');return;}
+  if(typeof TBKit==='undefined')return;
+  var en=(typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')));
+  if(!currentDiff||currentDiff.length===0){ToolBox.showToast(en?'Please run diff first':'请先点击「开始对比」');return;}
+  // 直接从 diff 数据生成 CSV：保留行首尾空白、制表符与换行，避免 exportTable 读取 DOM 时 trim 掉真实差异。
+  function csvCell(v){
+    var t=(v==null?'':String(v));
+    // 电子表格公式注入：以 = + - @ 开头的单元格前置单引号，Excel 按文本显示。
+    if(/^[=+\-@]/.test(t)) t="'"+t;
+    return '"'+t.replace(/"/g,'""')+'"';
+  }
+  var rows=[['type','oldLine','newLine','oldValue','newValue'].map(csvCell).join(',')];
+  currentDiff.forEach(function(ch){
+    var oldLn=ch.oldIndex!=null?ch.oldIndex+1:'';
+    var newLn=ch.newIndex!=null?ch.newIndex+1:'';
+    rows.push([ch.type,oldLn,newLn,ch.oldValue==null?'':ch.oldValue,ch.newValue==null?'':ch.newValue].map(csvCell).join(','));
+  });
+  TBKit.util.downloadText(en?'text-diff.csv':'文本差异明细.csv',rows.join('\r\n'),'text/csv;charset=utf-8');
+}
+function copyDiff() {
+  if (diffStale) { ToolBox.showToast(i18nText('toast.msg696'), 'warning'); return; }
+  if (!currentDiff) {
+    ToolBox.showToast(i18nText('toast.msg696'), 'warning');
+    return;
+  }
+  
+  let text = '';
+  currentDiff.forEach(chunk => {
+    if (chunk.type === 'same') {
+      text += '  ' + (chunk.newValue != null ? chunk.newValue : (chunk.oldValue || '')) + '\n';
+    } else if (chunk.type === 'add') {
+      text += '+ ' + (chunk.newValue || '') + '\n';
+    } else if (chunk.type === 'remove') {
+      text += '- ' + (chunk.oldValue || '') + '\n';
+    } else if (chunk.type === 'modify') {
+      text += '- ' + (chunk.oldValue || '') + '\n';
+      text += '+ ' + (chunk.newValue || '') + '\n';
+    }
+  });
+  
+  ToolBox.copyText(text, i18nText('msg235'));
+}
+
+function buildUnifiedPatch() {
+  if (!Array.isArray(currentDiff) || currentDiff.length === 0) return '';
+  const oldCount = currentDiff.filter(c => c.type === 'same' || c.type === 'remove' || c.type === 'modify').length;
+  const newCount = currentDiff.filter(c => c.type === 'same' || c.type === 'add' || c.type === 'modify').length;
+  const oldLast = Math.max(0, oldCount - 1), newLast = Math.max(0, newCount - 1);
+  function line(prefix, value, isLast, finalNewline) {
+    let out = prefix + String(value == null ? '' : value) + '\n';
+    if (isLast && !finalNewline) out += '\\ No newline at end of file\n';
+    return out;
+  }
+  // 统一 diff 的文件头：空文件的起始行是 0（@@ -0,0 +1,N @@），不能固定写 1。
+  const oldStart = oldCount === 0 ? 0 : 1;
+  const newStart = newCount === 0 ? 0 : 1;
+  let out = '--- a.txt\n+++ b.txt\n@@ -' + oldStart + ',' + oldCount + ' +' + newStart + ',' + newCount + ' @@\n';
+  currentDiff.forEach(chunk => {
+    if (chunk.type === 'same') {
+      const v = chunk.oldValue != null ? chunk.oldValue : (chunk.newValue || '');
+      const isOldLast = chunk.oldIndex === oldLast;
+      const isNewLast = chunk.newIndex === newLast;
+      if (isOldLast && isNewLast) {
+        out += line(' ', v, true, currentFinalNewline.old && currentFinalNewline.new);
+      } else if (isOldLast) {
+        // 仅旧侧末行：上下文行同时代表两侧，不能只对旧侧标无尾换行；
+        // 拆成 - 旧行与 + 新行，旧侧按旧末行标记、新侧后续仍有行不带标记。
+        out += line('-', v, true, currentFinalNewline.old);
+        out += line('+', v, false, true);
+      } else if (isNewLast) {
+        // 仅新侧末行：反向拆分，新侧按新末行标记，旧侧后续仍有行。
+        out += line('-', v, false, true);
+        out += line('+', v, true, currentFinalNewline.new);
+      } else {
+        out += line(' ', v, false, true);
+      }
+    } else if (chunk.type === 'add') {
+      out += line('+', chunk.newValue || '', chunk.newIndex === newLast, currentFinalNewline.new);
+    } else if (chunk.type === 'remove') {
+      out += line('-', chunk.oldValue || '', chunk.oldIndex === oldLast, currentFinalNewline.old);
+    } else if (chunk.type === 'modify') {
+      out += line('-', chunk.oldValue || '', chunk.oldIndex === oldLast, currentFinalNewline.old);
+      out += line('+', chunk.newValue || '', chunk.newIndex === newLast, currentFinalNewline.new);
+    }
+  });
+  return out;
+}
+
+function copyUnifiedPatch() {
+  if (diffStale) { ToolBox.showToast(i18nText('toast.msg696'), 'warning'); return; }
+  const opts = getDiffOptions();
+  if (opts.ignoreWhitespace || opts.ignoreAllWhitespace || opts.ignoreCase) {
+    const en = tdIsEn();
+    ToolBox.showToast(en ? 'Ignore options are on; the generated patch would not apply. Turn them off to copy a unified patch.' : '已启用忽略空白或大小写，生成的补丁无法与原文件上下文对齐；请关闭忽略选项后再复制统一补丁。', 'warning');
+    return;
+  }
+  const patch = buildUnifiedPatch();
+  if (!patch) { ToolBox.showToast(i18nText('toast.msg696'), 'warning'); return; }
+  ToolBox.copyText(patch, i18nText('msg235'));
+}
+
+function swapTexts() {
+  const t1 = document.getElementById('text1').value;
+  const t2 = document.getElementById('text2').value;
+  document.getElementById('text1').value = t2;
+  document.getElementById('text2').value = t1;
+  if (currentDiff) doDiff();
+}
+
+function clearAll() {
+  document.getElementById('text1').value = '';
+  document.getElementById('text2').value = '';
+  const __h3='<p style="padding:40px;text-align:center;color:var(--text-muted);">点击"开始对比"查看差异</p>';document.getElementById('unifiedDiff').innerHTML=__h3;
+  const __h4='';document.getElementById('leftDiff').innerHTML=__h4;
+  const __h5='';document.getElementById('rightDiff').innerHTML=__h5;
+  document.getElementById('stats').style.display = 'none';
+  currentDiff = null;
+  clearDiffStale();
+}
+
+function loadSample() {
+  document.getElementById('text1').value = `function fibonacci(n) {
+  if (n <= 1) return n;
+  return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+console.log(fibonacci(10));`;
+  document.getElementById('text2').value = `function fibonacci(n) {
+  if (n <= 1) return n;
+  let a = 0, b = 1;
+  for (let i = 2; i <= n; i++) {
+    [a, b] = [b, a + b];
+  }
+  return b;
+}
+
+console.log(fibonacci(20));`;
+  doDiff();
+}
+
+function addToHistory(t1, t2, options) {
+  const saveBox=document.getElementById('saveHistory');
+  if(!saveBox || !saveBox.checked) return;
+  try {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    const preview = t1.substring(0, 50) + ' → ' + t2.substring(0, 50);
+    const opts = options ? { ignoreWhitespace: !!options.ignoreWhitespace, ignoreAllWhitespace: !!options.ignoreAllWhitespace, ignoreCase: !!options.ignoreCase, charDiff: !!options.charDiff } : null;
+    if (history.length > 0 && history[0].t1 === t1 && history[0].t2 === t2 && JSON.stringify(history[0].options || null) === JSON.stringify(opts)) return;
+    history.unshift({
+      t1: t1,
+      t2: t2,
+      preview: preview,
+      options: opts,
+      time: Date.now()
+    });
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, MAX_HISTORY)));
+    renderHistory();
+  } catch(e) {}
+}
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  try {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (history.length === 0) {
+      const __h6='<p style="padding:24px;text-align:center;color:var(--text-muted);">暂无历史记录</p>';list.innerHTML=__h6;
+      return;
+    }
+    const __h7=history.map((item, i) => {
+      const date = new Date(item.time);
+      // 首屏渲染可能早于 defer 的 tool-kit.js（TBKit 尚未定义），故用 location.search 兜底判语言。
+      const __en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''))) || /lang=en-US/i.test(location.search);
+      const timeStr = date.toLocaleString(__en ? 'en-US' : 'zh-CN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      return `
+        <button type="button" class="history-item" onclick="loadHistory(${i})">
+          <div class="h-info">
+            <div class="h-preview">${ToolBox.escHtml(item.preview)}</div>
+            <div class="h-options">${item.options ? (item.options.ignoreAllWhitespace ? '忽略所有空白 · ' : (item.options.ignoreWhitespace ? '忽略空白数量 · ' : '')) + (item.options.ignoreCase ? '忽略大小写 · ' : '') + (item.options.charDiff ? '逐字符' : '逐行') : '旧记录：未保存对比选项'}</div>
+            <div class="h-time">${timeStr}</div>
+          </div>
+        </button>
+      `;
+    }).join('');list.innerHTML=__h7;
+  } catch(e) {
+    const __h8='<p style="padding:24px;text-align:center;color:var(--text-muted);">加载历史记录失败</p>';list.innerHTML=__h8;
+  }
+}
+
+function loadHistory(index) {
+  try {
+    const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    if (history[index]) {
+      document.getElementById('text1').value = history[index].t1;
+      document.getElementById('text2').value = history[index].t2;
+      const opt = history[index].options;
+      if (opt) {
+        document.getElementById('ignoreWhitespace').checked = !!opt.ignoreWhitespace;
+        document.getElementById('ignoreAllWhitespace').checked = !!opt.ignoreAllWhitespace;
+        document.getElementById('ignoreCase').checked = !!opt.ignoreCase;
+        document.getElementById('charDiff').checked = !!opt.charDiff;
+      }
+      doDiff();
+      ToolBox.showToast(opt ? (tdIsEn() ? 'History restored and re-compared with its saved options.' : '已恢复历史记录，并按保存的选项重新对比。') : (tdIsEn() ? 'This old record has no saved options; re-compared with current options.' : '旧记录未保存对比选项，已按当前选项重新比较。'));
+    }
+  } catch(e) {}
+}
+
+function clearHistory() {
+  localStorage.removeItem(HISTORY_KEY);
+  renderHistory();
+  ToolBox.showToast(tdIsEn() ? 'History cleared.' : '历史记录已清空。');
+}
+
+renderHistory();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  ['text1','text2','ignoreWhitespace','ignoreAllWhitespace','ignoreCase','charDiff'].forEach(function(id){var e=document.getElementById(id);if(e){e.addEventListener('input',markDiffStale);e.addEventListener('change',markDiffStale);}});
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="properties-parser.html" class="related-tool-card">
+      <span class="rt-icon">📄</span>
+      <span class="rt-info"><span class="rt-name">.properties 解析器</span><span class="rt-desc">Java .properties 文件解析：支持 key=value、key:value、整行注释（…</span></span>
+    </a>
+    <a href="ast-viewer.html" class="related-tool-card">
+      <span class="rt-icon">💻</span>
+      <span class="rt-info"><span class="rt-name">AST抽象语法树查看器</span><span class="rt-desc">在线 AST 查看器，用 acorn 解析 JavaScript 源码为抽象语法树并可视化展开节点…</span></span>
+    </a>
+    <a href="css-minifier.html" class="related-tool-card">
+      <span class="rt-icon">🧹</span>
+      <span class="rt-info"><span class="rt-name">CSS 压缩/格式化/美化工具</span><span class="rt-desc">在线 CSS 压缩与美化工具，去除注释空白压缩体积或重新格式化缩进，保留语义便于维护，适合前端构建与…</span></span>
+    </a>
+    <a href="css-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">CSS 格式化</span><span class="rt-desc">CSS 样式表格式化：规范化选择器缩进、对齐属性、支持 @media/@supports/@keyf…</span></span>
+    </a>
+    <a href="cron.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">Cron 表达式生成器</span><span class="rt-desc">可视化生成/解析 5 段 Unix cron，默认按 Vixie cron 校验；</span></span>
+    </a>
+    <a href="graphql-formatter.html" class="related-tool-card">
+      <span class="rt-icon">🏋️</span>
+      <span class="rt-info"><span class="rt-name">GraphQL 格式化</span><span class="rt-desc">GraphQL 查询语言格式化：美化/压缩，支持 Query/Mutation/Subscripti…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「文本对比工具」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="在线文本对比工具，逐行或字符级高亮两段文本差异，快速定位增删改，适合代码评审与文档校订。逐行对比两份文本差异。">在线文本对比工具，逐行或字符级高亮两段文本差异，快速定位增删改，适合代码评审与文档校订。逐行对比两份文本差异。</p>
+    
+      </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>try{ if(typeof loadSample==='function') loadSample(); }catch(e){}</script>
+</body>
+</html>

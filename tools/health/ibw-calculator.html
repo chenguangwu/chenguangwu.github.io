@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=health,icon=⚖️,bg=#f3e5f5">
+<meta name="description" content="理想体重（IBW）计算器。按性别与身高用 Devine 公式估算理想体重（男 IBW=50+2.3×(h−152.4)/2.54 等），用于用药剂量与体重目标参考">
+<meta name="keywords" content="IBW 理想体重计算器,IBW 理想体重计算器在线,在线IBW 理想体重计算器,数学计算,健康医疗,IBW,理想体重计算器,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/health/ibw-calculator.html">
+<meta property="og:title" content="IBW 理想体重计算器 - 免费在线健康医疗工具">
+<meta property="og:description" content="理想体重（IBW）计算器。按性别与身高用 Devine 公式估算理想体重（男 IBW=50+2.3×(h−152.4)/2.54 等），用于用药剂量与体重目标参考">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/health/ibw-calculator.html">
+<meta name="twitter:card" content="summary">
+
+<title>IBW 理想体重计算器 - 免费在线健康医疗工具</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.gender-tabs{display:flex;gap:8px;margin-bottom:12px;}
+.gender-tabs button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--card-bg);cursor:pointer;font-size:14px;color:var(--text-light);}
+.gender-tabs button.active{background:linear-gradient(135deg,var(--primary),var(--primary-dark));color:#fff;border-color:transparent;}
+.result-main{text-align:center;padding:24px;background:var(--result-bg);border-radius:12px;margin-top:12px;}
+.result-value{font-size:48px;font-weight:700;color:var(--primary);line-height:1.2;}
+.result-label{font-size:16px;font-weight:600;margin-top:8px;color:var(--text-light);}
+.tabs{display:flex;gap:4px;margin-bottom:12px;background:var(--bg);padding:4px;border-radius:8px;}
+.tabs button{flex:1;padding:8px 12px;border-radius:6px;border:none;background:transparent;cursor:pointer;font-size:13px;color:var(--text-light);}
+.tabs button.active{background:var(--card-bg);color:var(--primary);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,0.08);}
+.section-title{font-size:15px;font-weight:600;color:var(--heading);margin:16px 0 8px;display:flex;align-items:center;gap:6px;}
+.detail-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13px;}
+.detail-row:last-child{border-bottom:none;}
+.detail-row .label{color:var(--text-light);}
+.detail-row .value{font-weight:600;}
+.advice-box{background:var(--result-bg);border-radius:8px;padding:12px;margin-top:8px;font-size:13px;line-height:1.6;}
+.advice-box strong{color:var(--primary);}
+.formula-card{background:var(--result-bg);border-radius:8px;padding:12px;margin-top:8px;}
+.formula-card .formula-name{font-weight:600;color:var(--primary);font-size:14px;margin-bottom:4px;}
+.formula-card .formula-text{font-family:'SF Mono',monospace;font-size:12px;color:var(--text-light);padding:8px;background:var(--card-bg);border-radius:6px;}
+.formula-card .formula-desc{font-size:12px;color:var(--text-muted);margin-top:6px;}
+.comparison-bar{display:flex;align-items:center;gap:8px;margin:12px 0;}
+.comparison-bar .bar-bg{flex:1;height:28px;background:var(--border);border-radius:6px;overflow:hidden;position:relative;}
+.comparison-bar .bar-ibw{height:100%;background:linear-gradient(90deg,#4338CA,#764ba2);border-radius:6px;}
+.comparison-bar .bar-actual{position:absolute;top:0;bottom:0;width:3px;background:#f44336;transition:left 0.3s;}
+.comparison-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);margin-top:4px;}
+.weight-indicator{display:inline-block;padding:4px 12px;border-radius:20px;font-size:12px;font-weight:600;}
+.indicator-normal{background:#e8f5e9;color:#2e7d32;}
+.indicator-over{background:#fff8e1;color:#f57f17;}
+.indicator-under{background:#e3f2fd;color:#1565c0;}
+.dose-example{background:var(--card-bg);border-radius:6px;padding:10px;margin-top:8px;font-size:12px;}
+.dose-example .drug-name{font-weight:600;color:var(--primary);}
+@media(max-width:600px){
+  .result-value{font-size:38px;}
+}
+</style>
+
+
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "IBW 和 BMI 理想体重有什么区别？", "acceptedAnswer": {"@type": "Answer", "text": "IBW（如 Devine）是临床剂量经验公式，与身高线性相关；BMI 理想体重是「健康 BMI 区间×身高²」得到的范围（如 53.5–69.1 kg）。前者用于给药，后者用于体重管理，数值接近但不等同。"}}, {"@type": "Question", "name": "肌肉型人 IBW 偏低，按 IBW 给药会不会太少？", "acceptedAnswer": {"@type": "Answer", "text": "对肌肉量明显超常者，单纯 IBW 会低估，临床常用「校正体重 = IBW + 0.4×(实际−IBW)」折中。本工具给 IBW 基准，具体给药方案须由医师按体成分调整。"}}]}
+</script>
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"健康医疗","item":"https://chenguangwu.github.io/tools/health/index.html"},{"@type":"ListItem","position":3,"name":"IBW 理想体重计算器","item":"https://chenguangwu.github.io/tools/health/ibw-calculator.html"}]}
+</script>
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"IBW 理想体重计算器","url":"https://chenguangwu.github.io/tools/health/ibw-calculator.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"理想体重（IBW）计算器。按性别与身高用 Devine 公式估算理想体重（男 IBW=50+2.3×(h−152.4)/2.54 等），用于用药剂量与体重目标参考","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+
+<meta name="twitter:title" content="IBW 理想体重计算器 - 免费在线健康医疗工具">
+<meta name="twitter:description" content="理想体重（IBW）计算器。按性别与身高用 Devine 公式估算理想体重（男 IBW=50+2.3×(h−152.4)/2.54 等），用于用药剂量与体重目标参考">
+
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+<meta name="title-en" content="IBW Ideal Weight Calculator">
+<meta name="desc-en" content="Compute ideal body weight with the Devine formula and related methods, then show adjusted body weight, the gap against actual weight and the corresponding BMI">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/health/ibw-calculator.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/health/ibw-calculator.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/health/ibw-calculator.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/health/ibw-calculator.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">IBW 理想体重计算器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ IBW 理想体重计算器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+
+
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">❤️ 健康医疗</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">IBW 理想体重计算器</span>
+</nav>
+<div class="container" role="main">
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/ibw-calculator-guide.html">📖 查看「IBW 理想体重计算器使用指南」</a>
+</div>
+
+  <div class="card tool-card-accent" style="--tool-accent:#065F46;">
+    <h2 data-zh="⚖️ IBW 理想体重计算器">⚖️ Ideal Body Weight Calculator</h2>
+    <div class="formula-box" data-polish="TOOLBOX-POLISH">
+<h3>📐 工作原理与说明</h3>
+<p data-zh="理想体重 IBW常用 Devine(1974)公式(单位 kg):">Compute ideal body weight with the Devine formula and related methods, then show adjusted body weight, the gap against actual weight and the corresponding BMI.</p>
+<p><code>男 IBW = 50 + 2.3 × (身高cm − 152.4) / 2.54</code></p>
+<p><code>女 IBW = 45.5 + 2.3 × (身高cm − 152.4) / 2.54</code></p>
+<ul>
+<li>变体 Hamwi / Robinson 系数略有差异。</li>
+<li>IBW 多用于部分药物剂量(如肌松药)、营养支持与透析评估的<strong>基准</strong>,并非"健康体重目标"。</li>
+</ul>
+<p>个体肌肉量、骨架差异大,IBW 仅为统计参考。</p>
+</div>
+      <div class="formula-eq">IBW = 50 + 2.3 × (身高in - 60) kg 女性 IBW = 45.5 + 2.3 × (身高in - 60) kg</div>
+    </div>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-i18n="health.ibw-calculator.intro" data-i18n-fb="理想体重（IBW）计算器。按性别与身高用 Devine 公式估算理想体重（男 IBW=50+2.3×(h−152.4)/2.54 等），用于用药剂量与体重目标参考。">Compute ideal body weight with the Devine formula and related methods, then show adjusted body weight, the gap against actual weight and the corresponding BMI.</p>
+    
+    <div class="gender-tabs">
+      <button class="active" data-gender="male" onclick="setGender('male')">👨 男性</button>
+      <button data-gender="female" onclick="setGender('female')">👩 女性</button>
+    </div>
+
+    <div class="input-row">
+      <div><div data-tb="preset" data-tb-presets='[{"label": "170cm·实际70kg", "labelEn": "170cm · actual 70kg", "values": {"height": "170", "actualWeight": "70"}}, {"label": "160cm·实际55kg", "labelEn": "160cm · actual 55kg", "values": {"height": "160", "actualWeight": "55"}}, {"label": "180cm·实际90kg", "labelEn": "180cm · actual 90kg", "values": {"height": "180", "actualWeight": "90"}}, {"label": "190cm·实际75kg", "labelEn": "190cm · actual 75kg", "values": {"height": "190", "actualWeight": "75"}}]'></div>
+<label for="height">身高 (cm)</label><input type="number" id="height" value="170" oninput="calc()" placeholder="如 170"></div>
+      <div><label for="actualWeight">实际体重 (kg)</label><input type="number" id="actualWeight" value="70" oninput="calc()" placeholder="如 70"></div>
+    </div>
+
+    <div class="result-main">
+      <div class="result-value" id="ibwValue">--</div>
+      <div class="result-label">Devine 理想体重 (IBW)</div>
+    </div>
+
+    <div class="stat-grid" style="margin-top:16px;">
+      <div class="stat-card"><div class="val" id="abwVal">--</div><div class="lbl">调整体重 ABW</div></div>
+      <div class="stat-card"><div class="val" id="diffVal">--</div><div class="lbl">与IBW差值</div></div>
+      <div class="stat-card"><div class="val" id="bmiVal">--</div><div class="lbl">BMI</div></div>
+      <div class="stat-card"><div class="val" id="statusVal">--</div><div class="lbl">体重状态</div></div>
+    </div>
+    <div style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <button type="button" class="btn" data-zh="⬇️ 导出理想体重计算结果 CSV" onclick="__ibwExport()">⬇️ Export IBW Results CSV</button>
+      <span style="font-size:12px;color:var(--text-muted);" data-zh="各公式理想体重与 BMI 可导出为 CSV">Per-formula IBW and BMI can be exported as CSV</span>
+    </div>
+    <table id="ibwTable" class="result-table" style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;display:none;"></table>
+
+    <div id="comparisonSection" style="margin-top:16px;display:none;">
+      <div class="section-title">📊 体重对比</div>
+      <div class="comparison-bar">
+        <div class="bar-bg">
+          <div class="bar-ibw" id="barIbw"></div>
+          <div class="bar-actual" id="barActual"></div>
+        </div>
+      </div>
+      <div class="comparison-labels" id="comparisonLabels">
+        <span>0 kg</span><span>IBW</span><span>--</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 详细信息</h2>
+    <div class="tabs">
+      <button class="active" onclick="switchTab('formulas',this)">计算公式</button>
+      <button onclick="switchTab('clinical',this)">临床应用</button>
+      <button onclick="switchTab('reference',this)">参考数据</button>
+    </div>
+
+    <div id="tabFormulas">
+      <div class="section-title">📐 Devine 公式 (1974) - 最常用</div>
+      <div class="formula-card">
+        <div class="formula-text">男性 IBW = 50 + 2.3 × (身高in - 60) kg<br>女性 IBW = 45.5 + 2.3 × (身高in - 60) kg</div>
+        <div class="formula-desc">Devine公式是临床最常用的IBW计算公式，最初用于计算茶碱、地高辛等药物的剂量。适用于大多数成年患者。</div>
+      </div>
+
+      <div class="section-title">📐 调整体重 (ABW) 公式</div>
+      <div class="formula-card">
+        <div class="formula-text">ABW = IBW + 0.4 × (实际体重 - IBW)</div>
+        <div class="formula-desc">对于肥胖患者（实际体重 &gt; IBW 的 120%），建议使用调整体重计算某些药物剂量，因为脂肪组织对药物的分布容积影响不同。系数0.4表示超重部分中约40%参与药物分布。</div>
+      </div>
+
+      <div class="section-title">📐 其他IBW公式</div>
+      <div class="formula-card">
+        <div class="formula-text"><strong>Robinson:</strong> 男 52 + 1.9×(in-60) | 女 49 + 1.7×(in-60)<br><strong>Miller:</strong> 男 56.2 + 1.41×(in-60) | 女 53.1 + 1.36×(in-60)<br><strong>Hamwi:</strong> 男 48 + 2.7×(in-60) | 女 45.5 + 2.2×(in-60)</div>
+        <div class="formula-desc">不同公式基于不同人群样本，结果略有差异。Devine是临床药物剂量计算的金标准。</div>
+      </div>
+
+      <div class="section-title">💡 使用场景</div>
+      <div class="advice-box">
+        <strong>什么时候用IBW？什么时候用ABW？</strong><br>
+        • <strong>实际体重 ≤ IBW × 1.2</strong>：使用实际体重或IBW<br>
+        • <strong>实际体重 &gt; IBW × 1.2</strong>（肥胖）：考虑使用ABW<br>
+        • 具体药物请参考药品说明书或临床指南
+      </div>
+    </div>
+
+    <div id="tabClinical" style="display:none;">
+      <div class="section-title">💊 常用药物剂量计算参考</div>
+      <div class="advice-box">
+        <strong>以下药物通常基于IBW或ABW计算剂量：</strong>
+      </div>
+      
+      <div class="dose-example">
+        <span class="drug-name">茶碱 (Theophylline)</span><br>
+        负荷剂量：5 mg/kg IBW，静脉输注30分钟以上<br>
+        维持剂量：非吸烟者 0.5 mg/kg/h，吸烟者 0.8 mg/kg/h
+      </div>
+      
+      <div class="dose-example">
+        <span class="drug-name">地高辛 (Digoxin)</span><br>
+        口服负荷量：10-15 μg/kg IBW（分3-4次）<br>
+        维持量：2.5-5 μg/kg IBW/日
+      </div>
+      
+      <div class="dose-example">
+        <span class="drug-name">氨基糖苷类抗生素</span><br>
+        庆大霉素/妥布霉素：5-7 mg/kg ABW/日（肥胖者）<br>
+        阿米卡星：15-20 mg/kg ABW/日
+      </div>
+      
+      <div class="dose-example">
+        <span class="drug-name">万古霉素 (Vancomycin)</span><br>
+        15-20 mg/kg ABW，每8-12小时一次<br>
+        肥胖患者建议使用ABW计算
+      </div>
+
+      <div class="section-title">⚠️ 重要提示</div>
+      <div class="advice-box">
+        <strong>注意事项：</strong><br>
+        • 本计算器仅供临床参考，实际用药请遵医嘱<br>
+        • 特殊人群（老人、儿童、肝肾功能不全）需调整剂量<br>
+        • 建议进行治疗药物监测(TDM)以确保疗效和安全<br>
+        • IBW不适用于运动员、肌肉极度发达者
+      </div>
+    </div>
+
+    <div id="tabReference" style="display:none;">
+      <div class="section-title">📊 常见身高IBW速查表（男性）</div>
+      <table>
+        <thead><tr><th scope="col">身高(cm)</th><th scope="col">Devine IBW(kg)</th><th scope="col">Robinson(kg)</th><th scope="col">Miller(kg)</th><th scope="col">Hamwi(kg)</th></tr></thead>
+        <tbody>
+          <tr><td>160</td><td>57.2</td><td>57.7</td><td>61.8</td><td>56.6</td></tr>
+          <tr><td>165</td><td>61.7</td><td>61.4</td><td>64.6</td><td>62.0</td></tr>
+          <tr><td>170</td><td>66.2</td><td>65.2</td><td>67.4</td><td>67.3</td></tr>
+          <tr><td>175</td><td>70.8</td><td>68.9</td><td>70.1</td><td>72.6</td></tr>
+          <tr><td>180</td><td>75.3</td><td>72.7</td><td>72.9</td><td>78.0</td></tr>
+          <tr><td>185</td><td>79.8</td><td>76.4</td><td>75.7</td><td>83.3</td></tr>
+          <tr><td>190</td><td>84.3</td><td>80.1</td><td>78.5</td><td>88.6</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">📊 常见身高IBW速查表（女性）</div>
+      <table>
+        <thead><tr><th scope="col">身高(cm)</th><th scope="col">Devine IBW(kg)</th><th scope="col">Robinson(kg)</th><th scope="col">Miller(kg)</th><th scope="col">Hamwi(kg)</th></tr></thead>
+        <tbody>
+          <tr><td>150</td><td>46.4</td><td>49.0</td><td>51.8</td><td>47.2</td></tr>
+          <tr><td>155</td><td>50.9</td><td>52.3</td><td>54.5</td><td>51.6</td></tr>
+          <tr><td>160</td><td>55.5</td><td>55.7</td><td>57.2</td><td>55.9</td></tr>
+          <tr><td>165</td><td>60.0</td><td>59.0</td><td>59.9</td><td>60.2</td></tr>
+          <tr><td>170</td><td>64.5</td><td>62.4</td><td>62.6</td><td>64.6</td></tr>
+          <tr><td>175</td><td>69.0</td><td>65.7</td><td>65.3</td><td>68.9</td></tr>
+          <tr><td>180</td><td>73.6</td><td>69.1</td><td>67.9</td><td>73.2</td></tr>
+        </tbody>
+      </table>
+
+      <div class="section-title">💡 小知识</div>
+      <div class="advice-box">
+        <strong>IBW的历史：</strong><br>
+        Devine公式于1974年由Dr. Bernard Devine提出，最初只是用于快速估算茶碱剂量的经验公式。由于其简单易用，逐渐成为临床计算IBW的金标准。但需注意，IBW不等于"健康体重"，它只是药物剂量计算的参考值。
+      </div>
+    </div>
+  </div>
+
+  <div class="info-box">
+    ⚠️ 本工具仅供医学专业人员参考，不能替代专业医疗建议。实际用药剂量请遵医嘱，必要时进行治疗药物监测(TDM)。</div>
+
+<!-- Formula & Standard References -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="项目" scope="col">Item</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="公式 / 说明" scope="col">Formula / Note</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="出处 / 标准" scope="col">Source / Standard</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Devine 公式">Devine formula</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="男 IBW = 50 + 2.3×(身高超过5英尺英寸数)；女 = 45.5 + 2.3×同项（kg）">Male IBW = 50 + 2.3×(inches over 5 ft); female = 45.5 + 2.3×same (kg)</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Devine 1974, Drug Intell Clin Pharm">Devine 1974, Drug Intell Clin Pharm</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Hamwi 公式">Hamwi formula</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="男 48 + 2.7×(超过5英尺英寸数)；女 45.5 + 2.2×同项">Male 48 + 2.7×(in over 5 ft); female 45.5 + 2.2×same</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="Hamwi 1964（美国饮食协会）">Hamwi 1964 (American Dietetic Association)</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="BMI 22 法">BMI-22 method</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="IBW = 22 × 身高(m)²，对应 WHO 正常体重中值">IBW = 22 × height(m)², mid-point of WHO normal range</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="WHO BMI 分类 18.5~24.9">WHO BMI classification 18.5–24.9</span></td></tr>
+        <tr><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="临床用途">Clinical use</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="氨基糖苷类等药物按 IBW 计算负荷剂量；呼吸机潮气量按 IBW 设定">Aminoglycoside loading doses and ventilator tidal volumes are set on IBW</span></td><td style="padding:6px 8px;border-bottom:1px solid var(--border);"><span data-zh="ARDSNet 2000, NEJM">ARDSNet 2000, NEJM</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：IBW 理想体重计算器</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>临床用药（尤其麻醉、化疗）按<a class="term-link" href="/guides/ideal-weight-guide.html">理想体重</a>(IBW)或校正体重给药，避免按实际体重过量。</li>
+<li>机械通气潮气量按 IBW 设定，防止肺损伤（ARDS 患者尤需）。</li>
+<li>区分 IBW 与实际体重，识别「体重正常但 IBW 偏高」的肌肉量差异。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">可复现算例：理想体重</div><div class="dd-ex-body">输入：身高 170 cm、实际体重 70 kg（男性）。
+Devine 公式 IBW = 50 + 0.9×(170−152.4) = 50 + 15.84 ≈ 66 kg；Robinson ≈ 66.7 kg、Miller ≈ 66 kg、Hamwi ≈ 66.7 kg。
+结论：该男性理想体重约 66 kg，实际 70 kg 略高于健康上限（<a class="term-link" href="/tools/healthcare/bmi-calculator.html">BMI</a> 参考 53.5–69.1），用药/通气应按约 66 kg（或校正体重）核算而非 70 kg。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>IBW 和 BMI 理想体重有什么区别？</dt><dd>IBW（如 Devine）是临床剂量经验公式，与身高线性相关；BMI 理想体重是「健康 BMI 区间×身高²」得到的范围（如 53.5–69.1 kg）。前者用于给药，后者用于体重管理，数值接近但不等同。</dd>
+<dt>肌肉型人 IBW 偏低，按 IBW 给药会不会太少？</dt><dd>对肌肉量明显超常者，单纯 IBW 会低估，临床常用「校正体重 = IBW + 0.4×(实际−IBW)」折中。本工具给 IBW 基准，具体给药方案须由医师按体成分调整。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#065F46;">
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+let gender = 'male';
+let currentTab = 'formulas';
+
+function setGender(g){
+  gender = g;
+  document.querySelectorAll('.gender-tabs button').forEach(b => 
+    b.classList.toggle('active', b.dataset.gender === g)
+  );
+  calc();
+}
+
+function switchTab(tab, btn){
+  currentTab = tab;
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  ['formulas','clinical','reference'].forEach(t => {
+    document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? 'block' : 'none';
+  });
+}
+
+function calcIBW(hCm){
+  if(!isFinite(hCm) || hCm < 100 || hCm > 250) return null;
+  const inches = hCm / 2.54;
+  const devine = gender === 'male' ? 50 + 2.3 * (inches - 60) : 45.5 + 2.3 * (inches - 60);
+  const robinson = gender === 'male' ? 52 + 1.9 * (inches - 60) : 49 + 1.7 * (inches - 60);
+  const miller = gender === 'male' ? 56.2 + 1.41 * (inches - 60) : 53.1 + 1.36 * (inches - 60);
+  const hamwi = gender === 'male' ? 48 + 2.7 * (inches - 60) : 45.5 + 2.2 * (inches - 60);
+  return { devine, robinson, miller, hamwi };
+}
+
+function calc(){
+  const h = parseFloat(document.getElementById('height').value);
+  const w = parseFloat(document.getElementById('actualWeight').value);
+  const ibwData = calcIBW(h);
+  
+  if(!ibwData){
+    ['ibwValue','abwVal','diffVal','bmiVal'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='—';});
+    var st=document.getElementById('statusVal'); if(st) st.textContent='请填写有效身高（100–250 cm）后再计算';
+    var cs=document.getElementById('comparisonSection'); if(cs) cs.style.display='none';
+    var cl=document.getElementById('comparisonLabels'); if(cl) cl.innerHTML='';
+    return;
+  }
+  
+  const ibw = ibwData.devine;
+  
+  const __g1=ibw.toFixed(1) + ' kg';document.getElementById('ibwValue').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
+  
+  if(w && w > 0){
+    const abw = ibw + 0.4 * (w - ibw);
+    const diff = w - ibw;
+    const diffPct = (diff / ibw) * 100;
+    const bmi = w / ((h/100) ** 2);
+    
+    const __g2=abw.toFixed(1);document.getElementById('abwVal').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+    const __g3=(diff > 0 ? '+' : '') + diff.toFixed(1);document.getElementById('diffVal').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+    document.getElementById('diffVal').style.color = diff > 0 ? '#f44336' : diff < 0 ? '#2196f3' : '#4caf50';
+    const __g4=bmi.toFixed(1);document.getElementById('bmiVal').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+    
+    let status = '', statusColor = '';
+    if(w < ibw * 0.9){ status = '低于IBW'; statusColor = '#2196f3'; }
+    else if(w <= ibw * 1.1){ status = '接近IBW'; statusColor = '#4caf50'; }
+    else if(w <= ibw * 1.2){ status = '略高于IBW'; statusColor = '#92400E'; }
+    else{ status = '肥胖 - 建议用ABW'; statusColor = '#f44336'; }
+    const __g5=status;document.getElementById('statusVal').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    document.getElementById('statusVal').style.color = statusColor;
+    
+    const compSection = document.getElementById('comparisonSection');
+    compSection.style.display = 'block';
+    
+    const maxW = Math.max(w, ibw) * 1.2;
+    const ibwPct = (ibw / maxW) * 100;
+    const actualPct = (w / maxW) * 100;
+    
+    document.getElementById('barIbw').style.width = ibwPct + '%';
+    document.getElementById('barActual').style.left = actualPct + '%';
+    const __g6='<span>0</span><span>IBW ' + ibw.toFixed(0) + 'kg</span><span>' + maxW.toFixed(0) + ' kg</span>';document.getElementById('comparisonLabels').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+  } else {
+    document.getElementById('abwVal').textContent = '--';
+    document.getElementById('diffVal').textContent = '--';
+    document.getElementById('diffVal').style.color = '';
+    document.getElementById('bmiVal').textContent = '--';
+    document.getElementById('statusVal').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Enter weight':'输入体重');
+    document.getElementById('statusVal').style.color = '';
+    document.getElementById('comparisonSection').style.display = 'none';
+  }
+}
+
+calc();
+</script>
+<script>
+function __ibwExport(){
+  if(typeof TBKit==='undefined') return;
+  try{
+    var h=parseFloat(document.getElementById('height').value);
+    var w=parseFloat(document.getElementById('actualWeight').value);
+    var d=calcIBW(h);
+    if(!d) return;
+    var ibw=d.devine;
+    var rows=[
+      ['身高 (cm)', h.toFixed(1)],
+      ['实际体重 (kg)', (w&&w>0)?w.toFixed(1):'—'],
+      ['Devine 理想体重 (kg)', ibw.toFixed(1)],
+      ['Robinson 理想体重 (kg)', d.robinson.toFixed(1)],
+      ['Miller 理想体重 (kg)', d.miller.toFixed(1)],
+      ['Hamwi 理想体重 (kg)', d.hamwi.toFixed(1)]
+    ];
+    if(w&&w>0){
+      var abw=ibw+0.4*(w-ibw);
+      var diff=w-ibw;
+      var bmi=w/Math.pow(h/100,2);
+      var status=w<ibw*0.9?'低于IBW':(w<=ibw*1.1?'接近IBW':(w<=ibw*1.2?'略高于IBW':'肥胖 - 建议用ABW'));
+      rows.push(['调整体重 ABW (kg)', abw.toFixed(1)]);
+      rows.push(['与IBW差值 (kg)', (diff>0?'+':'')+diff.toFixed(1)]);
+      rows.push(['BMI (kg/m²)', bmi.toFixed(1)]);
+      rows.push(['体重状态', status]);
+    }
+    var tb=document.getElementById('ibwTable');
+    if(!tb) return;
+    var html='<thead><tr><th>项目</th><th>数值</th></tr></thead><tbody>';
+    for(var k=0;k<rows.length;k++){ html+='<tr><td>'+rows[k][0]+'</td><td>'+rows[k][1]+'</td></tr>'; }
+    html+='</tbody>';
+    tb.innerHTML=html;
+    TBKit.util.exportTable('#ibwTable','ideal-body-weight.csv');
+  }catch(e){}
+}
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="breath-timer.html" class="related-tool-card">
+      <span class="rt-icon">🫁</span>
+      <span class="rt-info"><span class="rt-name">呼吸计时器</span><span class="rt-desc">提供 4-7-8 呼吸法、箱式呼吸、平静呼吸等多种引导模式，按设定节奏提示吸气、屏息与呼气，帮助缓解…</span></span>
+    </a>
+    <a href="../accessibility/voice-synthesis.html" class="related-tool-card">
+      <span class="rt-icon">♿</span>
+      <span class="rt-info"><span class="rt-name">语音合成</span><span class="rt-desc">使用浏览器报告为本地服务的语音朗读文字，动态状态与字数随界面语言显示；</span></span>
+    </a>
+    <a href="rehab-timer.html" class="related-tool-card">
+      <span class="rt-icon">🦿</span>
+      <span class="rt-info"><span class="rt-name">康复训练计时器</span><span class="rt-desc">支持自定义训练项目、组数和休息时间，记录每日康复训练的计时打卡与连续坚持天数，帮助患者建立规律康复习…</span></span>
+    </a>
+    <a href="stretch-generator.html" class="related-tool-card">
+      <span class="rt-icon">✨</span>
+      <span class="rt-info"><span class="rt-name">拉伸动作生成器</span><span class="rt-desc">选择身体部位与训练时长，一键生成随机拉伸方案，每次动作组合各不相同，让日常拉伸锻炼更有趣味、覆盖更全…</span></span>
+    </a>
+    <a href="../sports/yoga-pose-generator.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">瑜伽体式随机生成</span><span class="rt-desc">选择难度与练习时长，随机生成含 30+ 常见体式的瑜伽序列，给出体式顺序建议，用于居家练习与课程编排…</span></span>
+    </a>
+    <a href="../sports/climbing-grade-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧗</span>
+      <span class="rt-info"><span class="rt-name">攀岩难度等级转换</span><span class="rt-desc">攀岩难度等级互转，支持 V 级抱石、YDS、法式、英式等主流系统对照(V0入门至V16顶级)，便于跨…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「IBW 理想体重计算器」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p>IBW 理想体重计算器。健康指标计算工具，基于权威医学标准，数据本地处理保护隐私。</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>基于权威健康标准计算</li>
+      <li>支持多种参数输入</li>
+      <li>提供详细的健康参考建议</li>
+      <li>健康数据不上传，隐私安全</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>日常健康监测与管理</li>
+      <li>健身计划制定参考</li>
+      <li>体检报告解读辅助</li>
+      <li>健康知识学习</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+<script>
+(function(){try{
+  var NS="tools/health/ibw-calculator.html";
+  function k(id){return 'tb_uxp_'+NS+'#'+id;}
+  function save(el){try{
+    if(el.type==='checkbox'){localStorage.setItem(k(el.id),el.checked?'1':'0');}
+    else if(el.type==='radio'){if(el.checked)localStorage.setItem(k(el.id),el.value);}
+    else{localStorage.setItem(k(el.id),el.value);}
+  }catch(e){}}
+  function restore(){try{
+    document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+      if(!el.id)return;
+      var v=localStorage.getItem(k(el.id));if(v===null)return;
+      try{
+        if(el.type==='checkbox'){el.checked=(v==='1');}
+        else if(el.type==='radio'){el.checked=(el.value===v);}
+        else{el.value=v;}
+        el.dispatchEvent(new Event('input',{bubbles:true}));
+        el.dispatchEvent(new Event('change',{bubbles:true}));
+      }catch(e){}
+    });
+  }catch(e){}}
+  document.querySelectorAll('input:not([type=password]):not([type=file]):not([type=button]):not([type=submit]):not([type=reset]):not([type=hidden]):not([readonly]):not([disabled]),textarea:not([readonly]):not([disabled]),select').forEach(function(el){
+    if(!el.id)return;
+    el.addEventListener('input',function(){save(el);});
+    el.addEventListener('change',function(){save(el);});
+  });
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',restore);
+  else restore();
+}catch(e){}})();
+</script></body>
+</html>

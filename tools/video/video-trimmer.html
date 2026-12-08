@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=calculator,industry=video,icon=📐,bg=#B91C1C">
+<meta name="description" content="上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；本工具只做时间规划，不生成新视频、不上传文件，-c copy 的关键帧限制会在页面与导出中提示">
+<meta name="keywords" content="视频剪切,视频剪切在线,在线视频剪切,视频处理,视频剪切时间规划,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/video/video-trimmer.html">
+<meta property="og:title" content="视频剪切时间规划（只做规划，不裁剪文件）">
+<meta property="og:description" content="上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；本工具只做时间规划，不生成新视频、不上传文件，-c copy 的关键帧限制会在页面与导出中提示">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/video/video-trimmer.html">
+<meta name="twitter:card" content="summary">
+
+<title>视频剪切时间规划（只做规划，不裁剪文件）</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.video-box{background:#000;border-radius:10px;overflow:hidden;margin:12px 0;}
+.video-box video{width:100%;display:block;}
+.timeline{position:relative;height:40px;background:var(--result-bg);border-radius:6px;margin:12px 0;overflow:hidden;}
+.timeline .seg{position:absolute;top:0;height:100%;background:rgba(102,126,234,0.3);border-left:2px solid var(--primary);border-right:2px solid var(--primary);}
+.timeline .marker{position:absolute;top:0;width:2px;height:100%;background:var(--danger);}
+.time-row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap;}
+.time-row label{font-size:13px;color:var(--text-light);min-width:80px;}
+.time-row input{flex:1;min-width:80px;}
+.seg-list{margin:12px 0;}
+.seg-item{display:flex;align-items:center;padding:10px;background:var(--result-bg);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;gap:10px;}
+.seg-item .idx{width:24px;text-align:center;font-weight:600;color:var(--primary);}
+.seg-item .info{flex:1;font-size:13px;}
+.seg-item .dur{font-size:13px;color:var(--primary);font-weight:600;}
+.seg-item button{padding:4px 8px;font-size:12px;border:1px solid var(--border);background:var(--card-bg);color:var(--danger);border-radius:4px;cursor:pointer;}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="视频剪切时间规划（只做规划，不裁剪文件）">
+    <meta name="twitter:description" content="上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；本工具只做时间规划，不生成新视频、不上传文件，-c copy 的关键帧限制会在页面与导出中提示">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"视频剪切时间规划","url":"https://chenguangwu.github.io/tools/video/video-trimmer.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"上传视频后按毫秒精度标记多个片段的起止时间，导出可直接执行的 ffmpeg 剪切清单；本工具只做时间规划，不生成新视频、不上传文件，-c copy 的关键帧限制会在页面与导出中提示","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"视频处理","item":"https://chenguangwu.github.io/tools/video/index.html"},{"@type":"ListItem","position":3,"name":"视频剪切","item":"https://chenguangwu.github.io/tools/video/video-trimmer.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Video Trimmer">
+<meta name="desc-en" content="Mark millisecond-precise start and end points for multiple clips and export an executable ffmpeg cut list; this tool only plans timing, does not create a new…">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/video/video-trimmer.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/video/video-trimmer.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/video/video-trimmer.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/video/video-trimmer.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "剪切时间以什么精度为准？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "输入支持时、分、秒、毫秒四段，显示与导出的 ffmpeg 命令精确到毫秒（HH:MM:SS.mmm）。「设为当前」也按播放头毫秒取值，不再向下取整到秒。需要帧级对齐时，可在剪辑软件里按帧微调；本工具不直接生成新视频。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "删减比例怎么算、有什么用？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "删减比例 =（原始总时长 − 保留时长）÷ 原始总时长 × 100%。它直观反映「砍掉了多少」，用于评估成品信息密度或是否满足平台体积/时长限制（如微信单条 ≤5 分钟，需据此反推保留哪些片段）。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "为什么 -c copy 的起点可能不准？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "流复制（-c copy）只能在关键帧处切分，ffmpeg 会从请求时间之前最近的关键帧开始，成片起点可能提前几十毫秒到数秒。要帧级精确，需去掉 -c copy 重新编码；本工具的时间表与命令会明确提示这一限制。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">视频剪切时间规划</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 视频剪切</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎬 视频处理</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">视频剪切</span>
+</nav>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="📐 视频剪切时间规划（只做规划，不裁剪文件）">Video Trimming Planner</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="上传视频后标记剪切片段，导出剪切时间表供剪辑使用">Video Trimmer</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">时分秒转秒数 = 时 × 3600 + 分 × 60 + 秒；秒数转时间串 = floor(秒 ÷ 3600) : floor((秒 mod 3600) ÷ 60) : floor(秒 mod 60)，三段均补零至两位，非法值回退为 00:00:00；播放头位置百分比 = 视频当前时间 ÷ 总时长 × 100</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">上传视频后标记多个剪切片段的起止时间（如 00:01:30 至 00:02:45），生成结构化剪切时间表，供剪辑软件批量裁切或 ffmpeg 脚本使用</span><span class="t-en">Trim video clips in the browser with precise start and end points</span></div>
+    </div>
+
+    <div data-tb="preset" data-tb-presets='[{"label":"开始时间0·开始时间0·开始时间0·结束时间0·结束时间0…","labelEn":"start-h=0 · start-m=0 · start-s=0 · end…","values":{"start-h":"0","start-m":"0","start-s":"0","end-h":"0","end-m":"0","end-s":"0"}}]'></div>
+<label class="btn primary" style="cursor:pointer;">
+      📁 选择视频文件
+      <input type="file" id="file-input" accept="video/*" style="display:none;" onchange="handleFile(this.files[0])">
+    </label>
+
+    <style id="tbk-tab-style">.tbk-tabbar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 8px}.tbk-tab{appearance:none;border:1px solid var(--border,#e5e7eb);background:var(--bg,#fff);color:var(--text,#374151);padding:7px 14px;border-radius:10px;font-size:14px;cursor:pointer;transition:.15s}.tbk-tab:hover{border-color:var(--accent,#1D4ED8)}.tbk-tab.active{background:var(--accent,#1D4ED8);color:#fff;border-color:var(--accent,#1D4ED8)}.tbk-panel{margin-top:6px}</style>
+<div class="tbk-tabbar" role="tablist">
+  <button type="button" class="tbk-tab" data-pane="res">结果</button>
+  <button type="button" class="tbk-tab" data-pane="tbl">数据表</button>
+  <button type="button" class="tbk-tab" data-pane="his">历史</button>
+</div>
+<div id="video-section" style="display:none;">
+      <div class="video-box">
+        <video id="video-player" controls></video>
+      </div>
+
+      <div class="timeline" id="timeline" onclick="seekVideo(event)">
+        <div class="marker" id="playhead" style="left:0%;"></div>
+      </div>
+
+      <div class="time-row">
+        <label for="start-h">开始时间</label>
+        <input type="number" id="start-h" placeholder="时" value="0" min="0" style="flex:0.3;">
+        <input type="number" id="start-m" placeholder="分" value="0" min="0" max="59" style="flex:0.3;" aria-label="开始时间（分）">
+        <input type="number" id="start-s" placeholder="秒" value="0" min="0" max="59" style="flex:0.3;" aria-label="开始时间（秒）">
+        <input type="number" id="start-ms" placeholder="毫秒" value="0" min="0" max="999" step="1" style="flex:0.35;" aria-label="开始时间（毫秒）">
+        <button type="button" class="btn" onclick="setCurrentAs('start')">⏱ 设为当前</button>
+      </div>
+      <div class="time-row">
+        <label for="end-h">结束时间</label>
+        <input type="number" id="end-h" placeholder="时" value="0" min="0" style="flex:0.3;">
+        <input type="number" id="end-m" placeholder="分" value="0" min="0" max="59" style="flex:0.3;" aria-label="结束时间（分）">
+        <input type="number" id="end-s" placeholder="秒" value="0" min="0" max="59" style="flex:0.3;" aria-label="结束时间（秒）">
+        <input type="number" id="end-ms" placeholder="毫秒" value="0" min="0" max="999" step="1" style="flex:0.35;" aria-label="结束时间（毫秒）">
+        <button type="button" class="btn" onclick="setCurrentAs('end')">⏱ 设为当前</button>
+      </div>
+
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="addSegment()">➕ 添加片段</button>
+        <button type="button" class="btn" onclick="exportSegments()">📤 导出时间表</button>
+        <button type="button" class="btn" onclick="clearSegments()">🗑 清空</button>
+      </div>
+
+      <div class="seg-list" id="seg-list"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__video_trimmerExport()">导出明细 CSV</button></div><div class="result-box" id="total-info"></div> <div id="video_trimmerTable"></div> <div id="video_trimmerDiff"></div> <div id="video_trimmerChart"></div> <div id="video_trimmerHist"></div>
+    </div>
+
+    <div class="info-box" style="margin-top:16px;">
+      💡 提示：本工具只做时间规划并导出剪切清单，不直接生成新视频、不上传文件。浏览器内的 MediaRecorder/WebCodecs 可做重编码裁剪，但通常受实时编码、算力、格式与精度限制，本工具不内置该能力；实际裁剪请用 ffmpeg 或剪辑软件。
+    </div>
+
+    <h3 style="margin-top:24px;">ffmpeg 剪切命令参考</h3>
+    <div class="result-box" style="font-family:monospace;font-size:12px;">
+      <p># 剪切 00:01:30 到 00:02:45 的片段</p>
+      <p>ffmpeg -i input.mp4 -ss 00:01:30 -to 00:02:45 -c copy output.mp4</p>
+      <br>
+      <p># 从 00:00:30 开始剪切 60 秒</p>
+      <p>ffmpeg -i input.mp4 -ss 00:00:30 -t 60 -c copy output.mp4</p>
+      <br>
+      <p># 注意：-c copy 会从最近关键帧开始，起点可能偏移；需要帧级精确时去掉 -c copy 重新编码</p>
+      <br>
+      <p># 精确剪切（重新编码，避免关键帧问题）</p>
+      <p>ffmpeg -i input.mp4 -ss 00:01:30 -to 00:02:45 -c:v libx264 -c:a aac output.mp4</p>
+    </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：视频剪切时间规划</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>录屏去头去尾：剪掉开场缓冲 30 秒与结尾 1 分钟，规划保留中段，避免导出后还有冗余。</li>
+<li>拆条多发：把 1 小时直播切成 3 段高光，逐段算时长，控制单条不超平台上限（如抖音 60 分钟、微信 5 分钟）。</li>
+<li>保留精华片段：多段非连续片段拼接，算累计保留时长与删减比例，评估信息密度。</li>
+<li>能力边界：本工具只规划时间并导出清单，不上传、不裁剪文件；浏览器内 MediaRecorder/WebCodecs 可重编码裁剪，但受实时编码、算力、格式与精度限制，未内置。</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title">算例（60 分钟视频，切 3 段）</div><div class="dd-ex-body">片段 A 00:05:00–00:10:00 = 5 分钟；片段 B 00:20:00–00:28:00 = 8 分钟；片段 C 00:40:00–00:46:00 = 6 分钟。累计保留 = 5+8+6 = 19 分钟；删减 = 总长 60 − 保留 19 = 41 分钟；删减比例 = 41÷60×100% ≈ 68.3%。工具按「结束−开始」逐段求时长并汇总，给出保留/删减/比例三项。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>剪切时间以什么精度为准？</dt><dd>输入支持时、分、秒、毫秒四段，显示与导出的 ffmpeg 命令精确到毫秒（HH:MM:SS.mmm）。「设为当前」也按播放头毫秒取值，不再向下取整到秒。需要帧级对齐时，可在剪辑软件里按帧微调；本工具不直接生成新视频。</dd>
+<dt>删减比例怎么算、有什么用？</dt><dd>删减比例 =（原始总时长 − 保留时长）÷ 原始总时长 × 100%。它直观反映「砍掉了多少」，用于评估成品信息密度或是否满足平台体积/时长限制（如微信单条 ≤5 分钟，需据此反推保留哪些片段）。</dd>
+<dt>为什么 -c copy 的起点可能不准？</dt><dd>流复制（-c copy）只能在关键帧处切分，ffmpeg 会从请求时间之前最近的关键帧开始，成片起点可能提前几十毫秒到数秒。要帧级精确，需去掉 -c copy 重新编码；本工具的时间表与命令会明确提示这一限制。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时分秒转秒">Time→sec</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="秒数 = 时×3600 + 分×60 + 秒">Sec = h×3600 + m×60 + s</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Timecode</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="时间串格式化">Format</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="三段 floor 并补零至两位（非法回退 00:00:00）">3-seg floor & zero-pad; invalid → 00:00:00</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Timecode format</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="播放头定位">Playhead</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="播放头百分比 = 当前 ÷ 总时长">Playhead % = current ÷ total</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">Trimming</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+let video = null;
+let videoUrl = null;
+let segments = [];
+let loadedDuration = null;
+
+function handleFile(file) {
+  if (!file || !file.type.startsWith('video/')) {
+    ToolBox.showToast('请选择视频文件', 'warn');
+    return;
+  }
+  if (segments.length && !confirm('切换视频会清空已添加的 ' + segments.length + ' 个片段，是否继续？')) return;
+  if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+  segments = [];
+  loadedDuration = null;
+  resetTimeInputs();
+  renderSegments();
+  document.getElementById('video-section').style.display = 'none';
+  video = document.getElementById('video-player');
+  videoUrl = URL.createObjectURL(file);
+  video.src = videoUrl;
+  video.onloadedmetadata = () => {
+    loadedDuration = isFinite(video.duration) ? video.duration : null;
+    if (!loadedDuration) {
+      video.onerror && video.onerror();
+      return;
+    }
+    document.getElementById('video-section').style.display = '';
+    video.ontimeupdate = updatePlayhead;
+    renderSegments();
+    ToolBox.showToast('视频已加载，已清空旧片段', 'success');
+  };
+  video.onerror = () => {
+    loadedDuration = null;
+    segments = [];
+    renderSegments();
+    document.getElementById('video-section').style.display = 'none';
+    ToolBox.showToast('视频加载失败，请换一个文件', 'warn');
+  };
+}
+
+function resetTimeInputs() {
+  ['start-h','start-m','start-s','start-ms','end-h','end-m','end-s','end-ms'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = 0;
+  });
+  const ph = document.getElementById('playhead');
+  if (ph) ph.style.left = '0%';
+}
+
+function seekVideo(e) {
+  if (!video || !loadedDuration) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+  video.currentTime = pct * loadedDuration;
+  updatePlayhead();
+}
+
+function updatePlayhead() {
+  if (!video || !loadedDuration) return;
+  const pct = Math.max(0, Math.min(100, (video.currentTime / loadedDuration) * 100));
+  document.getElementById('playhead').style.left = pct + '%';
+}
+
+function setCurrentAs(type) {
+  if (!video || !loadedDuration) return;
+  const totalMs = Math.round(Math.max(0, video.currentTime) * 1000);
+  const h = Math.floor(totalMs / 3600000);
+  const m = Math.floor(totalMs / 60000) % 60;
+  const s = Math.floor(totalMs / 1000) % 60;
+  const ms = totalMs % 1000;
+  document.getElementById(`${type}-h`).value = h;
+  document.getElementById(`${type}-m`).value = m;
+  document.getElementById(`${type}-s`).value = s;
+  document.getElementById(`${type}-ms`).value = ms;
+}
+
+function readTime(prefix) {
+  const labels = { h: '时', m: '分', s: '秒', ms: '毫秒' };
+  const parts = {};
+  for (const k of ['h','m','s','ms']) {
+    const raw = String(document.getElementById(`${prefix}-${k}`).value == null ? '' : document.getElementById(`${prefix}-${k}`).value).trim();
+    if (raw === '') return { ok: false, msg: `请填写${prefix === 'start' ? '开始' : '结束'}时间的${labels[k]}` };
+    const v = Number(raw);
+    if (!isFinite(v)) return { ok: false, msg: `${labels[k]}必须是有效数字` };
+    if (!Number.isInteger(v)) return { ok: false, msg: `${labels[k]}必须是整数` };
+    if (v < 0) return { ok: false, msg: `${labels[k]}不能为负数` };
+    if ((k === 'm' || k === 's') && v > 59) return { ok: false, msg: `${labels[k]}须在 0–59 之间` };
+    if (k === 'ms' && v > 999) return { ok: false, msg: '毫秒须在 0–999 之间' };
+    parts[k] = v;
+  }
+  return { ok: true, seconds: parts.h * 3600 + parts.m * 60 + parts.s + parts.ms / 1000 };
+}
+
+function fieldError(msg) {
+  document.getElementById('total-info').innerHTML = '<p style="color:var(--danger)">' + msg + '</p>';
+  ToolBox.showToast(msg, 'warn');
+}
+function addSegment() {
+  const st = readTime('start');
+  const en = readTime('end');
+  if (!st.ok) { fieldError(st.msg); return; }
+  if (!en.ok) { fieldError(en.msg); return; }
+  if (en.seconds <= st.seconds) { fieldError('结束时间必须大于开始时间'); return; }
+  if (loadedDuration && en.seconds > loadedDuration + 0.0005) { fieldError('结束时间超出视频长度 ' + fmt(loadedDuration)); return; }
+  segments.push({ start: st.seconds, end: en.seconds });
+  renderSegments();
+  ToolBox.showToast('已添加片段', 'success');
+}
+
+function renderSegments() {
+  const html = segments.length === 0
+    ? '<div style="text-align:center;color:var(--text-muted);padding:20px;font-size:13px;">还没有片段，添加一个开始吧</div>'
+    : segments.map((s, i) => `
+      <div class="seg-item">
+        <div class="idx">${i + 1}</div>
+        <div class="info">${fmt(s.start)} → ${fmt(s.end)}</div>
+        <div class="dur">${fmt(s.end - s.start)}</div>
+        <button onclick="removeSegment(${i})">删除</button>
+      </div>
+    `).join('');
+  document.getElementById('seg-list').innerHTML = html;
+
+  const tl = document.getElementById('timeline');
+  tl.querySelectorAll('.seg').forEach(s => s.remove());
+  if (loadedDuration) {
+    segments.forEach(s => {
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      seg.style.left = (s.start / loadedDuration * 100) + '%';
+      seg.style.width = ((s.end - s.start) / loadedDuration * 100) + '%';
+      tl.appendChild(seg);
+    });
+  }
+
+  let info = '';
+  if (segments.length) {
+    const total = segments.reduce((sum, s) => sum + (s.end - s.start), 0);
+    info = `
+      <p>片段数: <strong>${segments.length}</strong></p>
+      <p>总时长: <strong>${fmt(total)}</strong></p>
+      <p>原始视频: <strong>${loadedDuration ? fmt(loadedDuration) : '-'}</strong></p>
+      <p>保留比例: <strong>${loadedDuration ? ((total / loadedDuration) * 100).toFixed(1) + '%' : '未加载视频'}</strong></p>
+    `;
+  }
+  document.getElementById('total-info').innerHTML = info;
+}
+
+function removeSegment(i) {
+  segments.splice(i, 1);
+  renderSegments();
+}
+
+function clearSegments(showToast) {
+  segments = [];
+  renderSegments();
+  if (showToast !== false) ToolBox.showToast('已清空片段', 'success');
+}
+
+function exportSegments() {
+  if (segments.length === 0) { ToolBox.showToast('请先添加片段', 'warn'); return; }
+  const sorted = [...segments].sort((a, b) => a.start - b.start);
+  let text = `# 视频剪切时间表（仅时间规划，不裁剪文件）\n# 生成时间: ${new Date().toLocaleString('zh-CN')}\n# 片段数: ${segments.length}\n# 注意: -c copy 从最近关键帧开始，起点可能偏移；需精确请重编码。\n\n`;
+  sorted.forEach((s, i) => {
+    text += `# 片段 ${i + 1}: ${fmt(s.start)} - ${fmt(s.end)} (${fmt(s.end - s.start)})\n`;
+    text += `ffmpeg -i input.mp4 -ss ${fmt(s.start)} -to ${fmt(s.end)} -c copy clip_${i + 1}.mp4\n\n`;
+  });
+  const total = segments.reduce((sum, s) => sum + (s.end - s.start), 0);
+  text += `# 总时长: ${fmt(total)}\n`;
+  ToolBox.downloadText(`video-cuts-${Date.now()}.txt`, text);
+}
+
+function fmt(s) {
+  if (!isFinite(s)) return '00:00:00.000';
+  const neg = s < 0;
+  let totalMs = Math.round(Math.abs(s) * 1000);
+  const h = Math.floor(totalMs / 3600000);
+  const m = Math.floor(totalMs / 60000) % 60;
+  const sec = Math.floor(totalMs / 1000) % 60;
+  const ms = totalMs % 1000;
+  return (neg ? '-' : '') + `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}.${String(ms).padStart(3,'0')}`;
+}
+
+renderSegments();
+ToolBox.initToolTheme();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __video_trimmer_last=0,__video_trimmer_skip=false;
+function __video_trimmerSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __video_trimmerResText(){
+    var r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __video_trimmerScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __video_trimmerTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __video_trimmerRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__video_trimmerTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#video_trimmerTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#video_trimmerDiff');
+        TBKit.history.mount('#video_trimmerHist',function(rec){
+            __video_trimmer_skip=true;
+            try{
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                }
+                handleFile();
+            }catch(e2){}
+            __video_trimmer_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__video_trimmerTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#video_trimmerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __video_trimmerExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__video_trimmer_skip) return;
+    var snap=__video_trimmerSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__video_trimmerResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__video_trimmer_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __video_trimmer_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__video_trimmerScore(res);
+    TBKit.history.record(rec);
+    __video_trimmerRender(keys,rk,en);
+}
+function __video_trimmerExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#video_trimmerTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__video_trimmerSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __video_trimmerRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#video_trimmerTable','video-trimmer.csv'); } catch(e){}
+}
+function __video_trimmerPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#video_trimmerPresets',[{label:'默认参数',labelEn:'Default',values:{'start-h':'0', 'start-m':'0', 'start-s':'0', 'end-h':'0', 'end-m':'0', 'end-s':'0'}},
+  {"label":"片头 0:00-0:15","labelEn":"Opening 0:00-0:15","values":{"start-h":0,"start-m":0,"start-s":0,"end-h":0,"end-m":0,"end-s":15}},
+  {"label":"精彩片段 1:20-2:45","labelEn":"Highlight 1:20-2:45","values":{"start-h":0,"start-m":1,"start-s":20,"end-h":0,"end-m":2,"end-s":45}},
+  {"label":"片尾 9:30-10:00","labelEn":"Ending 9:30-10:00","values":{"start-h":0,"start-m":9,"start-s":30,"end-h":0,"end-m":10,"end-s":0}}],function(){ handleFile(); });
+}
+var __video_trimmer_f0=(typeof handleFile==='function')?handleFile:null;
+if(__video_trimmer_f0){
+    handleFile=function(){ var __r=__video_trimmer_f0.apply(null,arguments); try{ __video_trimmerExtras(); }catch(e){} return __r; };
+}
+function __video_trimmerBoot(){ try{ __video_trimmerPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __video_trimmerBoot();
+else document.addEventListener('DOMContentLoaded', __video_trimmerBoot);
+</script>
+<!-- SEO 介绍区块 -->
+
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="subtitle-tool.html" class="related-tool-card">
+      <span class="rt-icon">🎬</span>
+      <span class="rt-info"><span class="rt-name">字幕工具</span><span class="rt-desc">导入 SRT 内容，批量平移或缩放时间轴，修正音画不同步</span></span>
+    </a>
+    <a href="analysis-69.html" class="related-tool-card">
+      <span class="rt-icon">⚖️</span>
+      <span class="rt-info"><span class="rt-name">竞品（分析/对标/差异化）研究</span><span class="rt-desc">视频竞品研究工具：结构化对标竞品内容、选题与差异化策略，输出研究结论，辅助视频创作定位</span></span>
+    </a>
+    <a href="video-speed.html" class="related-tool-card">
+      <span class="rt-icon">⏱️</span>
+      <span class="rt-info"><span class="rt-name">视频时长计算</span><span class="rt-desc">视频倍速时长计算器：输入原时长与倍速，算出实际观看时间、节省或增加的时间和时间码</span></span>
+    </a>
+    <a href="video-compressor.html" class="related-tool-card">
+      <span class="rt-icon">🗜️</span>
+      <span class="rt-info"><span class="rt-name">视频压缩参数</span><span class="rt-desc">输入视频时长、目标文件大小或可接受码率，估算比特率并推荐 CRF 参数，自动生成对应的 ffmpeg…</span></span>
+    </a>
+    <a href="video-converter.html" class="related-tool-card">
+      <span class="rt-icon">📚</span>
+      <span class="rt-info"><span class="rt-name">视频格式转换参考</span><span class="rt-desc">对比MP4、MKV等常见视频格式特性，按平台给出分辨率与码率推荐，估算输出文件大小并一键生成ffmp…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro open" id="toolIntro">
+  <div class="tool-intro-header">
+    <span class="intro-icon-wrap"><span class="intro-icon">📖</span>关于「视频剪切」</span>
+    <span class="arrow">▼</span>
+  </div>
+  <div class="tool-intro-body">
+    <h4><span class="h4-icon">📝</span>工具简介</h4>
+    <p data-zh="上传视频后标记多个剪切片段的起止时间（如 00:01:30 至 00:02:45），生成结构化剪切时间表，供剪辑软件批量裁切或 ffmpeg 脚本使用">上传视频后标记多个剪切片段的起止时间（如 00:01:30 至 00:02:45），生成结构化剪切时间表，供剪辑软件批量裁切或 ffmpeg 脚本使用</p>
+    <h4><span class="h4-icon">✨</span>功能特点</h4>
+    <ul class="intro-features">
+      <li>纯前端处理，视频不上传</li>
+      <li>支持多种视频参数</li>
+      <li>实时预览效果</li>
+      <li>保护隐私，数据不离开设备</li>
+    </ul>
+    <h4><span class="h4-icon">🎯</span>使用场景</h4>
+    <ul class="intro-scenes">
+      <li>视频格式与参数处理</li>
+      <li>视频压缩与优化</li>
+      <li>视频信息查询</li>
+      <li>学习视频编码知识</li>
+    </ul>
+    </div>
+</div>
+<!-- /SEO 介绍区块 -->
+
+<script>/*TBKIT-INJECT-START*/
+(function(){
+  var P={"res": ["total-info", "video_trimmerChart"], "tbl": ["video_trimmerTable"], "his": ["video_trimmerHist"]};
+  var L={res:['结果','Result'],chart:['图表','Chart'],tbl:['数据表','Data'],pre:['预设','Presets'],his:['历史','History']};
+  function tabify(){
+    var bar=document.querySelector('.tbk-tabbar');
+    if(!bar||!bar.querySelectorAll) return;
+    var btns=bar.querySelectorAll('.tbk-tab');
+    if(!btns||!btns.length) return;
+    var en=false;
+    try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) en=TBKit.util.isEn(); }catch(e){}
+    if(!en&&document.documentElement&&(document.documentElement.lang||'').indexOf('en')>=0) en=true;
+    for(var i=0;i<btns.length;i++){var p=btns[i].getAttribute('data-pane');btns[i].textContent=en?L[p][1]:L[p][0];}
+    function show(pane){
+      for(var k in P){var ids=P[k];for(var i=0;i<ids.length;i++){var el=document.getElementById(ids[i]);if(el&&el.style)el.style.display=(k===pane?'':'none');}}
+      for(var j=0;j<btns.length;j++){btns[j].className='tbk-tab'+(btns[j].getAttribute('data-pane')===pane?' active':'');}
+    }
+    for(var i=0;i<btns.length;i++){(function(b){b.addEventListener('click',function(){show(b.getAttribute('data-pane'));});})(btns[i]);}
+    show(btns[0].getAttribute('data-pane'));
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',tabify);else tabify();
+})();
+/*TBKIT-INJECT-END*/</script>
+</body>
+</html>

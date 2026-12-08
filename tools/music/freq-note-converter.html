@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+
+<script src="/js/tool-page-runtime.js" defer></script>
+<!-- TOOLBOX-TOOL-RUNTIME -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="toolbox" content="cat=convert,industry=music,icon=📡,bg=#e3f2fd">
+<meta name="description" content="频率音符转换器是一款免费的在线音乐艺术工具，Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听。调音/音频工程里把测到的频率反查成音名与偏差音分。">
+<meta name="keywords" content="频率转换,音符转换,A4频率,十二平均律,MIDI,音高,Hz转音符,音符转Hz,在线工具,免费工具,ToolBox">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://chenguangwu.github.io/tools/music/freq-note-converter.html">
+<meta property="og:title" content="频率音符转换器 - 十二平均律 · Web Audio 试听">
+<meta property="og:description" content="频率音符转换器是一款免费的在线音乐艺术工具，Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听。调音/音频工程里把测到的频率反查成音名与偏差音分。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chenguangwu.github.io/tools/music/freq-note-converter.html">
+<meta name="twitter:card" content="summary">
+
+<title>频率音符转换器 - 十二平均律 · Web Audio 试听</title>
+<meta name="theme-color" content="#FF6B35">
+<link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+<link rel="icon" href="../../favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+<link rel="stylesheet" href="../../css/common.css">
+<script src="/js/toolbox-stub.js"></script><!-- TOOLBOX-API-STUB -->
+<script src="../../js/common.js" defer></script>
+<style>
+.ref-table-wrap{max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;margin-top:8px;}
+.ref-table-wrap::-webkit-scrollbar{width:6px;}
+.ref-table-wrap::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+.ref-table-wrap::-webkit-scrollbar-thumb:hover{background:var(--text-muted);}
+.ref-table{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap;}
+.ref-table th,.ref-table td{padding:8px 10px;text-align:center;border:1px solid var(--border);}
+.ref-table th{background:var(--th-bg);position:sticky;top:0;z-index:1;font-weight:600;color:var(--heading);}
+.ref-table td{cursor:pointer;transition:all 0.15s;}
+.ref-table td:hover{background:var(--bg-hover);color:var(--primary);}
+.ref-table td.sharp{background:var(--bg-hover);}
+.ref-table td.sharp:hover{background:var(--bg-active);}
+.ref-table .oct-label{background:var(--th-bg);font-weight:600;color:var(--heading);cursor:default;position:sticky;left:0;z-index:2;}
+.playing-cell{background:rgba(255,107,53,0.2)!important;color:var(--primary)!important;}
+.ref-legend{display:flex;gap:16px;margin-top:8px;font-size:12px;color:var(--text-muted);flex-wrap:wrap;}
+.ref-legend span{display:flex;align-items:center;gap:4px;}
+.ref-legend .dot{width:12px;height:12px;border-radius:3px;border:1px solid var(--border);}
+.dot-white{background:var(--card-bg);}
+.dot-sharp{background:var(--bg-hover);}
+.tuning-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px;}
+.tuning-row label{margin:0;white-space:nowrap;}
+.tuning-preset{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap;}
+.tuning-preset button{padding:6px 14px;border-radius:8px;font-size:12px;cursor:pointer;border:1px solid var(--border);background:var(--card-bg);color:var(--text-secondary);transition:all 0.15s;font-weight:500;}
+.tuning-preset button:hover{border-color:var(--primary);color:var(--primary);}
+.tuning-preset button.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+.cents-bar{height:10px;background:var(--border);border-radius:5px;overflow:hidden;margin:8px 0;width:100%;max-width:300px;position:relative;}
+.cents-indicator{position:absolute;top:0;height:100%;width:3px;background:var(--primary);border-radius:2px;transition:left 0.3s;}
+.cents-center{position:absolute;top:0;left:50%;width:1px;height:100%;background:var(--text-muted);transform:translateX(-50%);}
+.cents-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);max-width:300px;}
+.result-note-display{display:flex;align-items:baseline;gap:8px;margin:8px 0;}
+.result-note-name{font-size:28px;font-weight:800;color:var(--primary);letter-spacing:1px;}
+.result-note-freq{font-size:16px;color:var(--text);font-weight:600;}
+.result-note-cents{font-size:14px;padding:3px 10px;border-radius:20px;font-weight:600;}
+.cents-flat{background:rgba(59,130,246,0.1);color:#1D4ED8;}
+.cents-sharp{background:rgba(239,68,68,0.1);color:#B91C1C;}
+.cents-in-tune{background:rgba(16,185,129,0.1);color:var(--success);}
+[data-theme="dark"] .cents-flat{background:rgba(59,130,246,0.2);color:#60A5FA;}
+[data-theme="dark"] .cents-sharp{background:rgba(239,68,68,0.2);color:#F87171;}
+[data-theme="dark"] .cents-in-tune{background:rgba(16,185,129,0.2);color:#34D399;}
+.freq-input-group{display:flex;gap:10px;align-items:flex-end;}
+.freq-input-group input{flex:1;}
+.freq-input-group .unit-label{font-size:14px;color:var(--text-muted);font-weight:500;padding-bottom:14px;}
+.note-select-row{display:flex;gap:10px;align-items:flex-end;}
+.note-select-row select{flex:1;}
+.octave-input{width:80px;flex:none!important;}
+.stop-btn{padding:8px 16px;border-radius:10px;font-size:12px;cursor:pointer;border:1px solid var(--danger);color:var(--danger);background:rgba(239,68,68,0.08);transition:all 0.15s;font-weight:500;}
+.stop-btn:hover{background:rgba(239,68,68,0.15);}
+@media(max-width:768px){
+  .result-note-name{font-size:22px;}
+  .result-note-freq{font-size:14px;}
+  .tuning-row{flex-direction:column;align-items:stretch;}
+  .note-select-row{flex-direction:column;align-items:stretch;}
+  .octave-input{width:100%;}
+  .freq-input-group{flex-direction:column;align-items:stretch;}
+  .freq-input-group .unit-label{padding-bottom:0;}
+}
+.ref-tone-btn{all:unset;display:block;width:100%;text-align:center;cursor:pointer;padding:4px 2px;border-radius:4px;font:inherit;}
+.ref-tone-btn:focus-visible{outline:2px solid var(--primary);outline-offset:1px;}
+</style>
+
+<meta property="og:image" content="https://chenguangwu.github.io/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ToolBox - 5000+免费在线工具">
+<meta name="twitter:image" content="https://chenguangwu.github.io/og-image.png">
+<meta name="twitter:image:alt" content="ToolBox - 5000+免费在线工具">
+    <meta name="twitter:title" content="频率音符转换器 - 十二平均律 · Web Audio 试听">
+    <meta name="twitter:description" content="频率音符转换器是一款免费的在线音乐艺术工具，Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听。调音/音频工程里把测到的频率反查成音名与偏差音分。">
+<!-- TOOLBOX-WEBAPP-LD -->
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"WebApplication","name":"频率音符转换器","url":"https://chenguangwu.github.io/tools/music/freq-note-converter.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"频率音符转换器是一款免费的在线音乐艺术工具，Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听。调音/音频工程里把测到的频率反查成音名与偏差音分。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+</script>
+<meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=(), interest-cohort=()">
+<!-- TOOLBOX-SECURITY -->
+
+<script src="/js/privacy.js" defer></script>
+<!-- TOOLBOX-PRIVACY-SCRIPT -->
+
+<script src="/js/metrics.js" defer></script>
+<!-- TOOLBOX-METRICS-SCRIPT -->
+
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://chenguangwu.github.io/"},{"@type":"ListItem","position":2,"name":"音乐艺术","item":"https://chenguangwu.github.io/tools/music/index.html"},{"@type":"ListItem","position":3,"name":"频率音符转换器","item":"https://chenguangwu.github.io/tools/music/freq-note-converter.html"}]}
+</script>
+
+<script src="../../js/i18n.js" defer></script>
+<script src="../../js/tool-i18n.js" defer></script>
+<!-- TOOLBOX-I18N-SCRIPT -->
+
+<meta name="title-en" content="Freq Note Converter">
+<meta name="desc-en" content="Convert between note names and frequencies using twelve-tone equal temperament">
+<!-- TOOLBOX-HREFLANG -->
+<link rel="alternate" hreflang="zh-CN" href="https://chenguangwu.github.io/tools/music/freq-note-converter.html">
+<link rel="alternate" hreflang="zh-TW" href="https://chenguangwu.github.io/zh-tw/tools/music/freq-note-converter.html">
+<link rel="alternate" hreflang="en-US" href="https://chenguangwu.github.io/tools/music/freq-note-converter.html?lang=en-US">
+<link rel="alternate" hreflang="x-default" href="https://chenguangwu.github.io/tools/music/freq-note-converter.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="zh_TW">
+<meta property="og:locale:alternate" content="en_US">
+<link rel="preload" as="style" href="/css/nav-menu.css" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="/css/nav-menu.css"></noscript>
+<script src="/js/industry-info.js" defer></script>
+<script src="/js/nav-menu.js" defer></script>
+
+<script src="/js/tool-ux.js" defer></script>
+<!-- TOOLBOX-TOOL-UX -->
+
+<script src="/js/analytics.js" defer></script>
+<!-- TOOLBOX-CLARITY -->
+
+<script src="/js/tool-kit.js" defer></script>
+<!-- TOOLBOX-TOOL-KIT -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "什么是音分（cent）？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "1 半音 = 100 音分，是相对音高的对数单位；音分 = 1200·log2(实测频率/标准频率)，±5 音分内人耳基本听不出偏差。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "432 Hz 和 440 Hz 哪个准？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "440 Hz 是现代国际标准音高（A4）；432 Hz 是另类调律，音频绝对值不同但音程关系一致，没有对错，按作品需求选。"
+      }
+    }
+  ]
+}
+</script>
+<meta property="og:site_name" content="ToolBox">
+</head>
+<body>
+<h1 class="sr-only">频率音符转换器</h1>
+
+<div class="nav">
+  <a href="../../index.html">← ToolBox</a>
+  <span>/ 频率音符转换器</span>
+  <button class="theme-btn" onclick="ToolBox.toggleToolTheme()" aria-label="切换主题" title="切换主题" data-i18n-aria="nav.theme" data-i18n-title="nav.theme">🌙</button>
+</div>
+
+<nav class="breadcrumb" aria-label="面包屑导航" data-breadcrumb="1">
+  <a href="../../index.html">首页</a>
+  <span class="bc-sep">‹</span>
+  <a href="index.html">🎵 音乐艺术</a>
+  <span class="bc-sep">‹</span>
+  <span class="bc-current" aria-current="page">频率音符转换器</span>
+</nav>
+
+<div class="tool-guide-link" data-guide-link="1">
+  <a href="../../guides/freq-note-converter-guide.html">📖 查看「频率音符转换器 使用指南」</a>
+</div>
+<div class="container" role="main">
+  <div class="card tool-card-accent" style="--tool-accent:#B23A08;">
+    <h2 data-zh="📡 频率音符转换器">Freq Note Converter</h2>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听">Freq Note Converter</p>
+    <div class="formula-box">
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">MIDI 与频率互转：f = f_A4 × 2^((m − 69) ÷ 12)，m = 69 + 12 × log₂(f ÷ f_A4)（f ≤ 0 返回 −1）；音名：四舍五入后音级 = ((m % 12) + 12) % 12，八度 = ⌊m ÷ 12⌋ − 1；音分偏差 = 1200 × log₂(f ÷ 该 MIDI 的精确频率)；音名转频率时 MIDI = (八度 + 1) × 12 + 音级。试听仅支持 20–20000 Hz，超出范围不播放并提示；音分指针位置 = 50 + 音分 ÷ 50 × 50（钳制 0–100）</div>
+      <div class="formula-desc tb-bi"><span class="t-zh">Hz 频率与音符名称双向转换 · 十二平均律 · Web Audio 试听。调音/音频工程里把测到的频率反查成音名与偏差音分。</span><span class="t-en">Convert between note names and frequencies using twelve-tone equal temperament</span></div>
+    </div>
+
+    <!-- A4 参考频率 -->
+    <h3>A4 参考频率</h3>
+    <div class="tuning-preset" id="tuningPresets">
+      <button class="active" data-freq="440">440 Hz（标准）</button>
+      <button data-freq="432">432 Hz</button>
+      <button data-freq="442">442 Hz</button>
+      <button data-freq="443">443 Hz</button>
+      <button data-freq="415">415 Hz（巴洛克）</button>
+    </div>
+    <div class="tuning-row">
+      <label for="a4Input">自定义：</label>
+      <input type="number" id="a4Input" value="440" min="200" max="1000" step="0.1" oninput="onCustomA4()" onblur="finishA4Edit()" style="width:120px;" placeholder="如 440（200–1000）">
+      <span style="font-size:13px;color:var(--text-muted);">Hz</span>
+    </div>
+
+    <!-- 模式切换 -->
+    <div class="tabs">
+      <button type="button" class="tab-btn active" onclick="switchMode('freq')">频率 → 音符</button>
+      <button type="button" class="tab-btn" onclick="switchMode('note')">音符 → 频率</button>
+    </div>
+
+    <!-- 频率→音符 -->
+    <div class="tab-content active" id="tab-freq">
+      <div class="freq-input-group">
+        <label for="freqInput">输入频率</label>
+        <input type="number" id="freqInput" value="440" min="16" max="20000" step="0.1" oninput="calcFreq2Note()" placeholder="如 440（16–20000）">
+        <span class="unit-label">Hz</span>
+      </div>
+      <div class="toolbar">
+        <div id="freq_note_converterPresets"></div><button type="button" class="btn primary" onclick="calcFreq2Note()">转换</button><button class="btn" type="button" onclick="__freq_note_converterExportDetail()">导出当前明细 CSV</button><button class="btn" type="button" onclick="__freq_note_converterExport()">导出历史 CSV</button>
+        <button type="button" class="btn" onclick="playFreq()">试听</button>
+        <button type="button" class="btn stop-btn" onclick="stopAudio()">停止</button>
+        <button type="button" class="btn" onclick="copyResult('freq2note')">复制结果</button>
+      </div>
+      <div class="result-box" id="freq2note"></div> <div id="freq_note_converterTable"></div> <div id="freq_note_converterDiff"></div> <div id="freq_note_converterChart"></div> <div id="freq_note_converterHist"></div>
+    </div>
+
+    <!-- 音符→频率 -->
+    <div class="tab-content" id="tab-note">
+      <div class="note-select-row">
+        <div>
+          <label for="noteSelect">音符</label>
+          <select id="noteSelect" onchange="calcNote2Freq()">
+            <option>C</option><option>C# / Db</option><option>D</option>
+            <option>D# / Eb</option><option>E</option><option>F</option>
+            <option>F# / Gb</option><option>G</option><option>G# / Ab</option>
+            <option>A</option><option>A# / Bb</option><option>B</option>
+          </select>
+        </div>
+        <div>
+          <label for="octaveInput">八度</label>
+          <input type="number" id="octaveInput" class="octave-input" value="4" min="0" max="8" step="1" oninput="calcNote2Freq()" placeholder="如 4（0–8）">
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn primary" onclick="calcNote2Freq()">计算</button>
+        <button type="button" class="btn" onclick="playNoteFreq()">试听</button>
+        <button type="button" class="btn stop-btn" onclick="stopAudio()">停止</button>
+        <button type="button" class="btn" onclick="copyResult('note2freq')">复制结果</button>
+      </div>
+      <div class="result-box" id="note2freq"></div>
+    </div>
+  </div>
+
+  <!-- 十二平均律参考表 -->
+  <div class="card">
+    <h3>十二平均律参考表</h3>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">点击任意音符可试听（A4 = <span id="tableA4Label">440</span> Hz）</p>
+    <div class="ref-table-wrap" id="refTableWrap">
+      <table class="ref-table" id="refTable"></table>
+    </div>
+    <div class="ref-legend">
+      <span><span class="dot dot-white"></span>自然音</span>
+      <span><span class="dot dot-sharp"></span>升/降音</span>
+    </div>
+  </div>
+
+  <!-- 工具介绍 SEO -->
+  
+</div>
+
+</div>
+
+<!-- 相关工具 -->
+<div class="related-tools" data-related-tools="1">
+  <h3 class="related-tools-title">🔗 相关工具</h3>
+  <div class="related-tools-grid">
+    <a href="chord-progression.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">和弦进行生成器</span><span class="rt-desc">一键随机生成常用流行和弦进行，用浏览器合成试听并展示和弦构成音；</span></span>
+    </a>
+    <a href="random-training-rhythm.html" class="related-tool-card">
+      <span class="rt-icon">🎲</span>
+      <span class="rt-info"><span class="rt-name">节奏训练（随机节奏点击）</span><span class="rt-desc">随机播放节奏型要求跟点，训练节拍感与稳定度，统计准确率与速度，适合乐器入门，纯前端运行</span></span>
+    </a>
+    <a href="generator-1.html" class="related-tool-card">
+      <span class="rt-icon">🎵</span>
+      <span class="rt-info"><span class="rt-name">音阶生成器（大调/小调/五声音阶）</span><span class="rt-desc">指定根音、调式与起始八度后生成按音级正确拼写的音名序列、十二平均律频率，并支持 Web Audio…</span></span>
+    </a>
+    <a href="bpm-converter.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">BPM速度转换器</span><span class="rt-desc">BPM 与音符时长、延迟时间、LFO 频率、采样长度互转，音乐制作与 DJ 必备</span></span>
+    </a>
+    <a href="convert-speed.html" class="related-tool-card">
+      <span class="rt-icon">🏎️</span>
+      <span class="rt-info"><span class="rt-name">歌曲速度转换（BPM微调）</span><span class="rt-desc">输入原曲BPM与目标BPM，计算速度比例与新时长，给出提速/降速百分比，用于翻唱移调、练琴跟拍等音乐…</span></span>
+    </a>
+    <a href="audio-converter.html" class="related-tool-card">
+      <span class="rt-icon">🧊</span>
+      <span class="rt-info"><span class="rt-name">音频格式与容量估算</span><span class="rt-desc">对比 WAV/MP3/FLAC 等常见音频格式特点，输入采样率、位深与声道数计算 PCM 原始文件大…</span></span>
+    </a>
+  </div>
+</div>
+<div class="tool-intro" id="toolIntro">
+    <div class="tool-intro-header" onclick="toggleIntro()">
+      <span class="intro-icon-wrap"><span class="intro-icon">📖</span> 工具介绍与常见问题</span>
+      <span class="arrow">▼</span>
+    </div>
+    <div class="tool-intro-body">
+      <p>频率音符转换器基于十二平均律（Equal Temperament），实现 Hz 频率与音符名称的双向转换，适用于音乐调音、音频工程、乐器校准等场景。</p>
+      <h4><span class="h4-icon">✦</span> 功能特点</h4>
+      <ul class="intro-features">
+        <li>频率→音符转换（含偏差 cents 显示）</li>
+        <li>音符→频率转换（C0 ~ B8）</li>
+        <li>A4 参考频率可调（432/440/442/443/415/自定义）</li>
+        <li>十二平均律全表（C0 到 B8）</li>
+        <li>Web Audio API 实时试听</li>
+        <li>纯前端运算，数据不上传</li>
+      </ul>
+      <h4><span class="h4-icon">✦</span> 使用场景</h4>
+      <ul class="intro-scenes">
+        <li>乐器调音时确认标准频率</li>
+        <li>音频工程中的音高参考</li>
+        <li>学习乐理与十二平均律</li>
+        <li>电子音乐制作频率查询</li>
+      </ul>
+      </div>
+  </div>
+
+<!-- TOOLBOX-DEEP-DIVE -->
+<style>
+.deep-dive{max-width:960px;margin:16px auto 0;padding:0;}
+.deep-dive > .card{margin-bottom:0;}
+@media(max-width:600px){.deep-dive{margin:14px auto 0;}}
+.deep-dive .dd-list{margin:8px 0 16px;padding-left:20px;}
+.deep-dive .dd-list li{margin:6px 0;line-height:1.75;}
+.deep-dive .dd-example{background:var(--card-bg,#fff);border:1px solid var(--border,#eee);border-radius:10px;padding:12px 14px;margin:8px 0 16px;}
+.deep-dive .dd-ex-title{font-weight:600;color:var(--tool-accent,#FF6B35);margin-bottom:6px;}
+.deep-dive .dd-ex-body{font-size:13px;line-height:1.85;color:var(--text,#333);word-break:break-word;}
+.deep-dive .dd-faq{margin:8px 0 4px;}
+.deep-dive .dd-faq dt{font-weight:600;margin-top:10px;color:var(--text,#333);}
+.deep-dive .dd-faq dd{margin:4px 0 0;font-size:13px;line-height:1.85;color:var(--text-muted,#666);}
+.deep-dive a.term-link{color:var(--tool-accent,#FF6B35);text-decoration:none;border-bottom:1px dashed currentColor;}
+.deep-dive a.term-link:hover{border-bottom-style:solid;}
+
+</style>
+<section class="deep-dive" data-deep-dive="1">
+<div class="card">
+<h2>📚 深度解析：Hz 频率与音符双向转换（十二平均律）</h2>
+<h3>💡 常见使用场景</h3>
+<ul class="dd-list">
+<li>调音/音频工程里把测到的频率反查成音名与偏差音分</li>
+<li>给合成器输入目标音名取对应频率，或反过来</li>
+<li>比较 432 Hz 与 440 Hz 标准 A 的音分差</li>
+</ul>
+<div class="dd-example"><div class="dd-ex-title"><a class="term-link" href="/tools/acoustics/freq-to-note.html">频率转音名</a></div><div class="dd-ex-body">十二平均律 f = 440 × 2^((n−69)/12)，n 为 MIDI 号（A4=69）。261.63 Hz → n = 69 + 12·log2(261.63/440) = 60 → C4；440 Hz → A4。</div></div>
+<div class="dd-example"><div class="dd-ex-title">音分偏差</div><div class="dd-ex-body">实测 446 Hz 对 A4(440)：音分 = 1200·log2(446/440) ≈ +24.6 cents（偏高约 1/4 半音）；432 Hz 对 A4 ≈ −31.8 cents。</div></div>
+<h3>❓ 常见问题（FAQ）</h3>
+<dl class="dd-faq">
+<dt>什么是音分（cent）？</dt><dd>1 半音 = 100 音分，是相对音高的对数单位；音分 = 1200·log2(实测频率/标准频率)，±5 音分内人耳基本听不出偏差。</dd>
+<dt>432 Hz 和 440 Hz 哪个准？</dt><dd>440 Hz 是现代国际标准音高（A4）；432 Hz 是另类调律，音频绝对值不同但音程关系一致，没有对错，按作品需求选。</dd>
+</dl>
+</div>
+</section>
+<!-- 注意事项区块 -->
+<div class="tool-notes" style="--tool-accent:#B23A08;">
+<div class="card" id="constRefBox">
+  <h3 data-zh="📐 公式与标准引据">Formula &amp; Standard References</h3>
+  <div style="overflow-x:auto;">
+    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+      <thead><tr><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="项目" scope="col">Item</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="公式" scope="col">Formula</th><th style="padding:6px 8px;border-bottom:1px solid var(--border);text-align:left;" data-zh="来源 / 标准" scope="col">Source / Standard</th></tr></thead>
+      <tbody>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="音高与频率">Note to frequency</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="f = 440 × 2^((n − 69) ÷ 12)">f = 440 * 2^((n - 69) / 12) Hz</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 16 acoustic reference frequency</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="频率反推音名">Frequency to note</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="n = 69 + 12 log2(f ÷ 440)">n = 69 + 12 log2(f / 440)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 16 acoustic reference frequency</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="音分偏差">Deviation in cents</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="cents = 1200 × log2(f ÷ f_0)">cents = 1200 * log2(f / f0)</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);">ISO 16 acoustic reference frequency</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+  <div class="tool-notes-title">⚠️ 使用说明与注意事项</div>
+  <ul>
+      <li>本工具纯前端运行，数据不会上传到服务器</li>
+      <li>建议在主流浏览器（Chrome/Safari/Firefox/Edge）中使用</li>
+      <li>计算结果仅供参考，请以实际应用场景为准</li>
+  </ul>
+</div>
+<!-- /注意事项区块 -->
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  /* ===== 常量 ===== */
+  var NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  var NOTE_LABELS = ['C','C#/Db','D','D#/Eb','E','F','F#/Gb','G','G#/Ab','A','A#/Bb','B'];
+  var A4_MIDI = 69; // A4 的 MIDI 编号
+  var a4Freq = 440; // 当前 A4 参考频率
+  var AUDIBLE_MIN = 20, AUDIBLE_MAX = 20000;
+  var audioCtx = null;
+  var currentOsc = null;
+  var currentGain = null;
+
+  /* ===== 工具函数 ===== */
+  function midiToFreq(midi) {
+    return a4Freq * Math.pow(2, (midi - A4_MIDI) / 12);
+  }
+
+  function freqToMidi(freq) {
+    if (freq <= 0) return -1;
+    return 69 + 12 * Math.log2(freq / a4Freq);
+  }
+
+  function midiToNoteName(midi) {
+    var rounded = Math.round(midi);
+    var noteIndex = ((rounded % 12) + 12) % 12;
+    var octave = Math.floor(rounded / 12) - 1;
+    return { name: NOTE_NAMES[noteIndex], fullName: NOTE_NAMES[noteIndex] + octave, octave: octave, noteIndex: noteIndex };
+  }
+
+  function freqToNote(freq) {
+    var midi = freqToMidi(freq);
+    if (midi < 0) return null;
+    var rounded = Math.round(midi);
+    var exactFreq = midiToFreq(rounded);
+    var cents = 1200 * Math.log2(freq / exactFreq);
+    var info = midiToNoteName(rounded);
+    return {
+      name: info.fullName,
+      noteName: info.name,
+      octave: info.octave,
+      exactFreq: exactFreq,
+      cents: cents,
+      midi: rounded
+    };
+  }
+
+  function noteToFreq(noteIndex, octave) {
+    var midi = (octave + 1) * 12 + noteIndex;
+    return midiToFreq(midi);
+  }
+
+  /* ===== Tab 切换 ===== */
+  window.switchMode = function(mode) {
+    var tabs = document.querySelectorAll('.tab-btn');
+    tabs.forEach(function(t) { t.classList.remove('active'); });
+    var contents = document.querySelectorAll('.tab-content');
+    contents.forEach(function(c) { c.classList.remove('active'); });
+
+    if (mode === 'freq') {
+      tabs[0].classList.add('active');
+      document.getElementById('tab-freq').classList.add('active');
+    } else {
+      tabs[1].classList.add('active');
+      document.getElementById('tab-note').classList.add('active');
+    }
+  };
+
+  /* ===== A4 参考频率 ===== */
+  function initTuningPresets() {
+    var btns = document.querySelectorAll('#tuningPresets button');
+    btns.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var freq = parseFloat(this.dataset.freq);
+        setA4(freq);
+        btns.forEach(function(b) { b.classList.remove('active'); });
+        this.classList.add('active');
+      });
+    });
+  }
+
+  function setA4(freq) {
+    a4Freq = freq;
+    document.getElementById('a4Input').value = freq;
+    document.getElementById('tableA4Label').textContent = freq;
+    calcFreq2Note();
+    calcNote2Freq();
+    buildRefTable();
+  }
+
+  window.__fncSetA4 = setA4;
+
+  window.onCustomA4 = function() {
+    var val = parseFloat(document.getElementById('a4Input').value);
+    if (val && val >= 200 && val <= 1000) {
+      document.querySelectorAll('#tuningPresets button').forEach(function(b) { b.classList.remove('active'); });
+      setA4(val);
+    }
+  };
+
+  // 失焦时收口自定义 A4：空值/越界不能让输入框显示无效而内部仍沿用旧参考频率。
+  window.finishA4Edit = function() {
+    var el = document.getElementById('a4Input');
+    var raw = String(el.value == null ? '' : el.value).trim();
+    var val = raw === '' ? NaN : parseFloat(raw);
+    if (!isFinite(val) || val < 200 || val > 1000) {
+      ToolBox.showToast('A4 参考频率需在 200–1000 Hz，已恢复标准 440 Hz', 'error');
+      document.querySelectorAll('#tuningPresets button').forEach(function(b) { b.classList.remove('active'); });
+      var std = document.querySelector('#tuningPresets button[data-freq="440"]');
+      if (std) std.classList.add('active');
+      setA4(440);
+    } else if (val !== a4Freq) {
+      setA4(val);
+    }
+  };
+
+  /* ===== 频率→音符 ===== */
+  window.calcFreq2Note = function() {
+    var freq = parseFloat(document.getElementById('freqInput').value);
+    var box = document.getElementById('freq2note');
+    if (box) { try { delete box.dataset.copyValue; } catch (e) {} } // 先清旧复制值，避免输入非法时仍复制上一次的结果
+    if (!isFinite(freq) || freq < 16 || freq > 20000) {
+      const __h0='<p style="color:var(--text-muted);">' + ((typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn()) ? 'Enter a finite frequency between 16 and 20000 Hz' : '频率需为 16–20000 Hz 的有限数值') + '</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h0;
+      return;
+    }
+    var result = freqToNote(freq);
+    if (!result) {
+      const __h1='<p style="color:var(--danger);">频率超出可识别范围</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h1;
+      return;
+    }
+
+    var centsClass = 'cents-in-tune';
+    var centsSign = '';
+    if (result.cents > 2) { centsClass = 'cents-sharp'; centsSign = '+'; }
+    else if (result.cents < -2) { centsClass = 'cents-flat'; }
+
+    var centsPercent = Math.max(0, Math.min(100, 50 + (result.cents / 50) * 50));
+
+    const __h2='<div class="result-note-display">' +
+        '<span class="result-note-name">' + result.name + '</span>' +
+        '<span class="result-note-freq">' + result.exactFreq.toFixed(4) + ' Hz</span>' +
+        '<span class="result-note-cents ' + centsClass + '">' + centsSign + result.cents.toFixed(1) + ' cents</span>' +
+      '</div>' +
+      '<div class="cents-bar">' +
+        '<div class="cents-center"></div>' +
+        '<div class="cents-indicator" style="left:' + centsPercent + '%"></div>' +
+      '</div>' +
+      '<div class="cents-labels"><span>-50 cents</span><span>0</span><span>+50 cents</span></div>' +
+      '<p style="margin-top:8px;">MIDI 编号：<strong>' + result.midi + '</strong></p>' +
+      '<p>输入频率：<strong>' + freq + ' Hz</strong> → 最接近 <strong>' + result.name + '</strong>（' + result.exactFreq.toFixed(4) + ' Hz）</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h2;
+
+    box.dataset.copyValue = result.name + ' ' + result.exactFreq.toFixed(4) + ' Hz, ' + centsSign + result.cents.toFixed(1) + ' cents';
+  };
+
+  /* ===== 音符→频率 ===== */
+  window.calcNote2Freq = function() {
+    var sel = document.getElementById('noteSelect');
+    var noteIndex = sel.selectedIndex;
+    var octaveRaw = String(document.getElementById('octaveInput').value == null ? '' : document.getElementById('octaveInput').value).trim();
+    var octave = Number(octaveRaw);
+    var octaveValid = octaveRaw !== '' && isFinite(octave) && Math.floor(octave) === octave && octave >= 0 && octave <= 8;
+    var box = document.getElementById('note2freq');
+    if (box) { try { delete box.dataset.copyValue; } catch (e) {} } // 先清旧复制值，避免八度非法时仍复制上一次的结果
+
+    if (!octaveValid) {
+      const __h3='<p style="color:var(--text-muted);">八度需为 0–8 的整数；小数或越界输入不会参与计算</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h3;
+      return;
+    }
+
+    var freq = noteToFreq(noteIndex, octave);
+    var noteName = NOTE_NAMES[noteIndex] + octave;
+    var midi = (octave + 1) * 12 + noteIndex;
+
+    const __h4='<div class="result-note-display">' +
+        '<span class="result-note-name">' + noteName + '</span>' +
+        '<span class="result-note-freq">' + freq.toFixed(4) + ' Hz</span>' +
+      '</div>' +
+      '<p>MIDI 编号：<strong>' + midi + '</strong></p>' +
+      '<p>A4 参考：<strong>' + a4Freq + ' Hz</strong></p>' +
+      '<p>计算公式：<strong>' + a4Freq + ' × 2^(' + (midi - 69) + '/12) = ' + freq.toFixed(4) + ' Hz</strong></p>';if((typeof __h4==='number'&&!isFinite(__h4))||/Infinity/.test(String(__h4))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h4)){box.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}box.innerHTML=__h4;
+
+    box.dataset.copyValue = noteName + ' = ' + freq.toFixed(4) + ' Hz';
+  };
+
+  /* ===== 复制结果 ===== */
+  window.copyResult = function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    // 只复制最近一次成功转换写入的值；无值（非法输入/初始态）时不复制任何内容，
+    // 避免把上一次的旧结果或错误提示当调音数据复制出去
+    if (el.dataset && el.dataset.copyValue) {
+      ToolBox.copyText(el.dataset.copyValue);
+    }
+  };
+
+  /* ===== Web Audio 试听 ===== */
+  function getAudioCtx() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration) {
+    window.__fncAuditionAttempts = (window.__fncAuditionAttempts || 0) + 1;
+    if (!isFinite(freq) || freq < 20 || freq > 20000) {
+      var en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn());
+      ToolBox.showToast(en ? 'Audition supports 20–20000 Hz only' : '试听仅支持 20–20000 Hz', 'warning');
+      return;
+    }
+    stopAudio();
+    var ctx = getAudioCtx();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (duration || 1));
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + (duration || 1));
+    currentOsc = osc;
+    currentGain = gain;
+  }
+
+  function canAudition(freq) {
+    return isFinite(freq) && freq >= AUDIBLE_MIN && freq <= AUDIBLE_MAX;
+  }
+
+  window.playFreq = function() {
+    var raw = String(document.getElementById('freqInput').value == null ? '' : document.getElementById('freqInput').value).trim();
+    var freq = raw === '' ? NaN : Number(raw);
+    if (!isFinite(freq) || freq <= 0) { if (window.ToolBox) ToolBox.showToast('请输入有效频率后再试听', 'warning'); return; }
+    if (!canAudition(freq)) {
+      if (window.ToolBox) ToolBox.showToast('试听仅支持 ' + AUDIBLE_MIN + '–' + AUDIBLE_MAX + ' Hz，当前 ' + freq + ' Hz 超出范围，未播放', 'warning');
+      return;
+    }
+    playTone(freq, 1.5);
+  };
+
+  window.playNoteFreq = function() {
+    var sel = document.getElementById('noteSelect');
+    var noteIndex = sel.selectedIndex;
+    var raw = String(document.getElementById('octaveInput').value == null ? '' : document.getElementById('octaveInput').value).trim();
+    var octave = Number(raw);
+    if (raw === '' || !isFinite(octave) || Math.floor(octave) !== octave || octave < 0 || octave > 8) {
+      if (window.ToolBox) ToolBox.showToast('八度需为 0–8 的整数', 'warning');
+      return;
+    }
+    var freq = noteToFreq(noteIndex, octave);
+    if (!canAudition(freq)) {
+      if (window.ToolBox) ToolBox.showToast('该音符频率 ' + freq.toFixed(1) + ' Hz 超出试听范围 ' + AUDIBLE_MIN + '–' + AUDIBLE_MAX + ' Hz，未播放', 'warning');
+      return;
+    }
+    playTone(freq, 1.5);
+  };
+
+  window.stopAudio = function() {
+    try {
+      if (currentOsc) { currentOsc.stop(); currentOsc = null; }
+    } catch(e) { currentOsc = null; }
+  };
+
+  /* ===== 十二平均律参考表 ===== */
+  function buildRefTable() {
+    var table = document.getElementById('refTable');
+    var html = '<thead><tr><th>八度</th>';
+    for (var i = 0; i < 12; i++) {
+      html += '<th>' + NOTE_LABELS[i] + '</th>';
+    }
+    html += '</tr></thead><tbody>';
+
+    for (var oct = 0; oct <= 8; oct++) {
+      html += '<tr><td class="oct-label">' + oct + '</td>';
+      for (var n = 0; n < 12; n++) {
+        var midi = (oct + 1) * 12 + n;
+        var freq = midiToFreq(midi);
+        var isSharp = NOTE_NAMES[n].includes('#');
+        var cls = isSharp ? 'sharp' : '';
+        html += '<td class="' + cls + '" data-midi="' + midi + '"><button type="button" class="ref-tone-btn" data-freq="' + freq.toFixed(4) + '" onclick="playTableCell(this)" title="' + NOTE_NAMES[n] + oct + ' = ' + freq.toFixed(4) + ' Hz" aria-label="' + NOTE_NAMES[n] + oct + ' ' + freq.toFixed(1) + ' Hz">' +
+          freq.toFixed(1) + '</button></td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody>';
+    const __h5=html;if((typeof __h5==='number'&&!isFinite(__h5))||/Infinity/.test(String(__h5))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h5)){table.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}table.innerHTML=__h5;
+  }
+
+  window.playTableCell = function(el) {
+    var btn = el && el.dataset && el.dataset.freq != null ? el : (el && el.querySelector ? el.querySelector('.ref-tone-btn') : null);
+    if (!btn) return;
+    var td = btn.closest ? btn.closest('td') : null;
+    var freq = parseFloat(btn.dataset.freq);
+    playTone(freq, 0.8);
+    var prev = document.querySelector('.playing-cell');
+    if (prev) prev.classList.remove('playing-cell');
+    if (td) td.classList.add('playing-cell');
+    setTimeout(function() { if (td) td.classList.remove('playing-cell'); }, 800);
+  };
+
+  /* ===== 工具介绍折叠 ===== */
+  window.toggleIntro = function() {
+    var el = document.getElementById('toolIntro');
+    if (el) el.classList.toggle('open');
+  };
+
+  /* ===== 初始化 ===== */
+  initTuningPresets();
+  calcFreq2Note();
+  calcNote2Freq();
+  buildRefTable();
+
+})();
+</script><script>
+// tool-intro折叠交互
+document.addEventListener('DOMContentLoaded',function(){
+  var headers=document.querySelectorAll('.tool-intro-header');
+  headers.forEach(function(h){
+    h.addEventListener('click',function(){
+      this.parentElement.classList.toggle('open');
+    });
+  });
+});
+
+var __freq_note_converter_last=0,__freq_note_converter_skip=false;
+function __freq_note_converterSnap(){
+    var out={};
+    var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+    for(var i=0;i<els.length;i++){
+        var e=els[i];
+        var t=(e.type||'').toLowerCase();
+        if(t==='button'||t==='submit'||t==='hidden') continue;
+        var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
+        if(v!==''&&v!=null) out[e.id]=v;
+    }
+    return out;
+}
+function __freq_note_converterResText(){
+    var active=document.querySelector('.tab-content.active');
+    var r=active?active.querySelector('.result-box'):null;
+    if(!r) r=document.querySelector('.result-box');
+    if(!r) return '';
+    var t=(r.textContent||'').replace(/\s+/g,' ').trim();
+    if(!t||t==='--'||t==='—'||t==='-') return '';
+    if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    return t.slice(0, 2000);
+}
+function __freq_note_converterScore(t){
+    var s=String(t||'');
+    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    return 1;
+}
+function __freq_note_converterTime(t){
+    var d=new Date(t);
+    function q(x){return (x<10?'0':'')+x;}
+    return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
+}
+function __freq_note_converterRender(keys,rk,en){
+    try{
+        var arr=TBKit.history.list().slice(0,10);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var rows=arr.map(function(it){
+            var row=[__freq_note_converterTime(it.t)];
+            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var sc=parseFloat(it.d.__tbScore);
+            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var r=it.d[rk];row.push(r==null?'':r);
+            return row;
+        });
+        TBKit.matrix.table('#freq_note_converterTable',{head:head,rows:rows});
+        TBKit.util.diffBox('#freq_note_converterDiff');
+        TBKit.history.mount('#freq_note_converterHist',function(rec){
+            __freq_note_converter_skip=true;
+            try{
+                var a4=null;
+                for(var k in rec){
+                    if(k===rk||k==='__tbScore') continue;
+                    var e=document.getElementById(k);
+                    if(!e) continue;
+                    var t=(e.type||'').toLowerCase();
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+                    else{e.value=rec[k];}
+                    if(k==='a4Input') a4=parseFloat(rec[k]);
+                }
+                if(a4!=null && isFinite(a4) && a4>=200 && a4<=1000 && typeof window.__fncSetA4==='function'){
+                    window.__fncSetA4(a4);
+                } else {
+                    calcFreq2Note();
+                    calcNote2Freq();
+                }
+            }catch(e2){}
+            __freq_note_converter_skip=false;
+        });
+        var nums=[],labels=[];
+        for(var j=arr.length-1;j>=0;j--){
+            var v=parseFloat(arr[j].d.__tbScore);
+            if(isFinite(v)){nums.push(v);labels.push(__freq_note_converterTime(arr[j].t));}
+        }
+        if(nums.length>=2){
+            TBKit.chart.line('#freq_note_converterChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        }
+    }catch(e3){}
+}
+function __freq_note_converterExtras(){
+    if (typeof TBKit === 'undefined') return;
+    if (__freq_note_converter_skip) return;
+    var snap=__freq_note_converterSnap();
+    var keys=Object.keys(snap);
+    if(!keys.length) return;
+    var res=__freq_note_converterResText();
+    if(!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var now=Date.now();
+    if(now-__freq_note_converter_last<1000) return;
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        if(same&&String(last[rk])===String(res)) return;
+    }
+    __freq_note_converter_last=now;
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__freq_note_converterScore(res);
+    TBKit.history.record(rec);
+    __freq_note_converterRender(keys,rk,en);
+}
+function __freq_note_converterExport(){
+    if (typeof TBKit === 'undefined') return;
+    try{
+        var box=document.querySelector('#freq_note_converterTable');
+        if(!box||!box.querySelector('tr')){
+            var snap=__freq_note_converterSnap(); var keys=Object.keys(snap);
+            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+            __freq_note_converterRender(keys,en?'Result':'结果',en);
+        }
+    }catch(e){}
+    try { TBKit.util.exportTable('#freq_note_converterTable','freq-note-converter.csv'); } catch(e){}
+}
+function __freq_note_converterExportDetail(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    function txt(id){var e=document.getElementById(id);return e?(e.textContent||'').replace(/\s+/g,' ').trim():'';}
+    var a4=document.getElementById('a4Input');a4=a4?a4.value:'';
+    var rows=[[en?'Item':'项目',en?'Value':'值'],
+      [en?'A4 reference (Hz)':'A4 参考 (Hz)',a4],
+      [en?'Frequency to note':'频率→音符',txt('freq2note')],
+      [en?'Note to frequency':'音符→频率',txt('note2freq')]];
+    try{ TBKit.export.csv('freq-note-detail.csv',rows); }catch(e){}
+}
+function __freq_note_converterPresets(){
+    if (typeof TBKit === 'undefined') return;
+    TBKit.preset.bar('#freq_note_converterPresets',[{label:'默认参数',labelEn:'Default',values:{'a4Input':'440', 'freqInput':'440', 'octaveInput':'4'}},{"label":"小规模","labelEn":"Small scale","values":{"a4Input":"400"}},{"label":"大规模","labelEn":"Large scale","values":{"a4Input":"480"}},{"label":"极端工况","labelEn":"Extreme case","values":{"a4Input":"480"}}],function(){ calcFreq2Note(); });
+}
+var __freq_note_converter_f0=(typeof calcFreq2Note==='function')?calcFreq2Note:null;
+if(__freq_note_converter_f0){
+    calcFreq2Note=function(){ var __r=__freq_note_converter_f0.apply(null,arguments); try{ __freq_note_converterExtras(); }catch(e){} return __r; };
+}
+var __freq_note_converter_n0=(typeof calcNote2Freq==='function')?calcNote2Freq:null;
+if(__freq_note_converter_n0){
+    calcNote2Freq=function(){ var __r=__freq_note_converter_n0.apply(null,arguments); try{ __freq_note_converterExtras(); }catch(e){} return __r; };
+}
+function __freq_note_converterBoot(){ try{ __freq_note_converterPresets(); }catch(e){} }
+if (document.readyState && document.readyState !== 'loading') __freq_note_converterBoot();
+else document.addEventListener('DOMContentLoaded', __freq_note_converterBoot);
+</script>
+
+</body>
+</html>
