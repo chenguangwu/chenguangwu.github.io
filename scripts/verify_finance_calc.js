@@ -7143,6 +7143,12 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   },
   {
     slug: "finance/loan-amortization",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var i=h.indexOf('function __laBindLang');var s=h.slice(i,i+520);var ok=s.indexOf(\"typeof calc==='function'\")>=0&&s.indexOf('window.__tbRedraw')>=0;document.getElementById('__tbProbe').textContent='LALANG '+(ok?'OK':'BAD');"],
+    expect: ["LALANG OK"],
+    ref: "语言切换监听不得只依赖图表曾绘制时赋值的 __tbRedraw：首次加载即无效输入时，切换语言须直接调用 calc() 刷新提示。"
+  },
+  {
+    slug: "finance/loan-amortization",
     inputs: { loanAmount: "1000000", annualRate: "4.9", loanYears: "30", prepayMonth: "30.5", prepayAmount: "10000" },
     clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};document.getElementById('prepayCard').style.display='block';calc();document.getElementById('prepayMonth').value='30.5';calcPrepay();var h=String(document.getElementById('prepayResult').innerHTML);document.getElementById('__tbProbe').textContent='AMORTPP '+(h.indexOf('decimals are not accepted')>=0&&h.indexOf('不支持小数')<0?'OK':'BAD');"],
     expect: ["AMORTPP OK"],
