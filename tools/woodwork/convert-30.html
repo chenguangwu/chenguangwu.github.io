@@ -197,6 +197,7 @@ function onDirectionChange(){
   calc();
 }
 function calc(){
+window.__convert_30Ok=false;
 // NUMCLR：全部输入留空时不得输出 0/0.00 的假结果
 var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
 var __numReq=['mci','mcf','k','k2','orig'];
@@ -219,16 +220,17 @@ const ns=orig*(1-shrink/100),ns2=orig*(1-shrink2/100);
 const area=orig*orig*(1-shrink/100)*(1-shrink2/100);
 const dirName={tangential:'弦向（切向）',radial:'径向',longitudinal:'纵向',custom:'自定义'}[document.getElementById('dir').value];
 const dirNameEn={tangential:'Tangential',radial:'Radial',longitudinal:'Longitudinal',custom:'Custom'}[document.getElementById('dir').value];
-let note='';
-if(mci>FSP)note='初始含水率高于纤维饱和点（约 30%）：超出部分不产生收缩，按 30% 起算。';
-if(mci>=FSP&&mcf>=FSP)note='初始与终了含水率均高于纤维饱和点：木材尺寸基本不变，按 0 处理。';
-if(delta<0)note=(note?note+' ':'')+'终了含水率高于初始有效含水率：本次为吸湿膨胀，负“收缩”表示尺寸增大。';
+var note='';var noteEn='';
+if(mci>FSP){note='初始含水率高于纤维饱和点（约 30%）：超出部分不产生收缩，按 30% 起算。';noteEn='Initial moisture is above the fibre saturation point (~30%); the excess does not cause shrinkage, so the calculation starts from 30%.';}
+if(mci>=FSP&&mcf>=FSP){note='初始与终了含水率均高于纤维饱和点：木材尺寸基本不变，按 0 处理。';noteEn='Both initial and final moisture are above the fibre saturation point: dimensions are essentially unchanged (treated as 0).';}
+if(delta<0){note=(note?note+' ':'')+'终了含水率高于初始有效含水率：本次为吸湿膨胀，负“收缩”表示尺寸增大。';noteEn=(noteEn?noteEn+' ':'')+'Final moisture is above the effective initial moisture: this is absorption/expansion; negative shrinkage means a larger size.';}
 var zeroZh='',zeroEn='';
 if(k===0)zeroZh='第一方向收缩系数为 0：该方向尺寸不变。';
 if(k2===0)zeroZh+=(zeroZh?' ':'')+'第二方向收缩系数为 0：该方向尺寸不变。';
 if(k===0)zeroEn='First-direction coefficient is 0: that direction does not change size.';
 if(k2===0)zeroEn+=(zeroEn?' ':'')+'Second-direction coefficient is 0: that direction does not change size.';
 if(zeroZh)note=(note?note+' ':'')+zeroZh;
+if(zeroEn)noteEn=(noteEn?noteEn+' ':'')+zeroEn;
 const isExp=shrink<0;
 const state=shrink>0?'shrink':(shrink<0?'expand':'flat');
 let h='<p>纹理方向：'+dirName+'；第一方向 k='+k+'，第二方向 k₂='+k2+'（%/1%MC）</p>';
@@ -255,9 +257,10 @@ if(en){
     '<p>Second-direction size: <strong>'+ns2.toFixed(2)+' cm</strong></p>'+
     '<p>Dimensional change: <strong>'+Math.abs(orig-ns).toFixed(2)+' cm</strong> ('+(delta>0?'shrinkage':(delta<0?'expansion':'no change'))+'; signed '+(orig-ns).toFixed(2)+' cm, positive = shrinkage, negative = expansion)</p>'+
     '<p>Estimated square cross-section area: <strong>'+area.toFixed(1)+' cm²</strong> (square assumption: both directions use the original size, each shrunk by its own coefficient; for a real rectangular section with two different dimensions, calculate each direction separately)</p>'+
-    (note?'<p style="font-size:12px;color:var(--warning);">⚠ '+(zeroEn?zeroEn+' ':'')+(mci>=FSP&&mcf>=FSP?'Both moisture contents are above the fibre saturation point, so dimensions are essentially unchanged.':(delta<0?'The final moisture is above the effective initial moisture: this is absorption/expansion; negative shrinkage means a larger size.':'Moisture above the fibre saturation point does not cause shrinkage; the calculation starts from 30%.'))+'</p>':'')+
+    (noteEn?'<p style="font-size:12px;color:var(--warning);">⚠ '+noteEn+'</p>':'')+
     '<p style="font-size:12px;color:var(--text-muted);">The model is a linear approximation below the fibre saturation point; actual shrinkage varies with species, grain, moisture history and drying stress. Use it only for an initial process allowance, not as a substitute for measurement.</p>';
 }
+window.__convert_30Ok=true;
 document.getElementById('res').innerHTML=h;
 }
 </script>
@@ -350,8 +353,11 @@ function __convert_30ResText(){
     return t.slice(0, 2000);
 }
 function __convert_30Score(t){
+    // 以计算成功状态为准：合法零系数/超饱和/膨胀结果可能带 ⚠ 提示，不能据此判失败
+    if(window.__convert_30Ok===true) return 1;
+    if(window.__convert_30Ok===false) return 0;
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(/[❌]|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
 }
 function __convert_30Time(t){

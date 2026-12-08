@@ -618,6 +618,12 @@ const CASES = [
 },
 {
   slug: "hydraulic/area-capacity",
+  inputs: { target: "12", data: "\n0,0\n10,abc" },
+  expect: ["第 3 行", "含非数字字符"],
+  ref: "首部空行保留物理行号：非法行在编辑器第 3 行，旧实现先整体 trim 会误报第 2 行；默认数据无前导空行 ⇒ 不命中。",
+},
+{
+  slug: "hydraulic/area-capacity",
   inputs: { target: "12", data: "0,0\n10,5\n20,8\n30,6\n40,0\n10,7" },
   expect: ["数据未通过校验", "水位 10 m 与第 2 行重复"],
   ref: "水位重复会让梯形积分重复计面积，旧实现静默接受；修复后逐行报重复行号并整体停止。默认数据水位唯一 ⇒ 不命中。",
