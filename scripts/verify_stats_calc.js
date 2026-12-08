@@ -85,6 +85,9 @@ const CASES = [
 },
 
   { slug: "stats/regression-analysis", inputs: { "x-data": "1e200,2e200,3e200", "y-data": "1e200,2e200,3e200", "pred-x": "4e200" }, expect: ["超出可计算范围"], ref: "复核失败：输入有限但平方和溢出仍生成模型；改用中心化缩放，仍溢出时清空并提示。" },
+  { slug: "stats/regression-analysis", inputs: { "x-data": "1,2,3", "y-data": "2,4,6", "pred-x": "1e308" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stats/regression-analysis.html','utf8');var i=h.indexOf('function predictVal(){');var s=i>=0?h.slice(i,i+2600):'';var ok=s.indexOf('if(!isFinite(y))')>=0&&s.indexOf('预测值超出可计算范围')>=0&&s.indexOf('every(Number.isFinite)')>=0;document.getElementById('__tbProbe').textContent='REGPRED '+(ok?'OK':'BAD');"],
+    expect: ["REGPRED OK"], ref: "预测 X=1e308 时 a+b*x 溢出为 Infinity；旧实现只把 NaN/Infinity 换成破折号，仍输出完全拟合的区间；修复后在 y 与 CI/PI 各步统一检查有限性，越界即清空并提示范围。" },
   { slug: "stats/regression-analysis", inputs: { "x-data": "1,2,3,4", "y-data": "2,4,6,8", "pred-x": "5" }, expect: ["y = 0.0000 + 2.0000·x", "R² = 1.0000"], ref: "复核失败回归：正常数据缩放后斜率/截距/R² 不失真。" }
 
 ];

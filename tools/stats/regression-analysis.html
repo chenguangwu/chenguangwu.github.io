@@ -436,15 +436,24 @@ function predictVal(){
  const x = +__raw;
  if(!isFinite(x)){document.getElementById('pred-result').innerHTML='<p style="color:var(--danger)">请输入有效的 X 数值。</p>';return;}
  const y = model.a + model.b * x;
+ const E=__regEn();
+ const predFail = (zh,en) => {
+  document.getElementById('pred-result').innerHTML='<p style="color:var(--danger)">'+(E?en:zh)+'</p>';
+ };
+ const msgRangeZh='预测值超出可计算范围，请缩小 |X| 或先对数据做缩放。';
+ const msgRangeEn='Prediction exceeds the calculable range. Try a smaller |X| or rescale the data.';
+ if(!isFinite(y)){ predFail(msgRangeZh,msgRangeEn); return; }
  const outside = x < model.xMin || x > model.xMax;
  let ciLine='', piLine='', warnLine='';
- const E=__regEn();
  if(model.se>0){
   const h = (x - model.mx)/model.sx;
   const meanSE = model.se * Math.sqrt(1/model.n + h*h/model.sxxD);
   const predSE = model.se * Math.sqrt(1 + 1/model.n + h*h/model.sxxD);
-  ciLine = (E?'Mean response 95% CI: ':'均值响应 95% CI: ')+'['+(y-model.tCrit*meanSE).toFixed(4)+', '+(y+model.tCrit*meanSE).toFixed(4)+']<br>';
-  piLine = (E?'New observation 95% PI: ':'新观测 95% PI: ')+'['+(y-model.tCrit*predSE).toFixed(4)+', '+(y+model.tCrit*predSE).toFixed(4)+']<br>';
+  const ciLo=y-model.tCrit*meanSE, ciHi=y+model.tCrit*meanSE;
+  const piLo=y-model.tCrit*predSE, piHi=y+model.tCrit*predSE;
+  if(![h,meanSE,predSE,ciLo,ciHi,piLo,piHi].every(Number.isFinite)){ predFail(msgRangeZh,msgRangeEn); return; }
+  ciLine = (E?'Mean response 95% CI: ':'均值响应 95% CI: ')+'['+ciLo.toFixed(4)+', '+ciHi.toFixed(4)+']<br>';
+  piLine = (E?'New observation 95% PI: ':'新观测 95% PI: ')+'['+piLo.toFixed(4)+', '+piHi.toFixed(4)+']<br>';
  } else {
   ciLine = E?'Mean-response interval: N/A (zero residual variance)<br>':'均值响应区间：不适用（残差方差为 0）<br>';
   piLine = E?('New-observation interval: point prediction '+y.toFixed(4)+' (perfect fit; the interval collapses to a point)<br>'):('新观测区间：点预测 '+y.toFixed(4)+'（模型完全拟合，区间退化为一个点）<br>');
