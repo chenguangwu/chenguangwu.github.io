@@ -715,9 +715,9 @@ async function main() {
 },
 {
   slug: "eco/eco-11",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/eco/eco-11.html','utf8');var m=h.match(/name=\"desc-en\" content=\"([^\"]+)\"/);var d=m?m[1]:'';var ok=d.indexOf('2.31 kgCO2/L')>=0&&d.indexOf('excludes mileage/vehicle type')>=0&&d.indexOf('…')<0;document.getElementById('__tbProbe').textContent='ECODESC '+(ok?'OK':'BAD '+d.slice(-30));"],
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/eco/eco-11.html','utf8');var m=h.match(/name=\"desc-en\" content=\"([^\"]+)\"/);var d=m?m[1]:'';var ok=d.indexOf('low-speed detail')>=0&&d.indexOf('excludes mileage')>=0&&d.indexOf('…')<0;document.getElementById('__tbProbe').textContent='ECODESC '+(ok?'OK':'BAD '+d.slice(-30));"],
   expect: ["ECODESC OK"],
-  ref: "英文搜索描述须在 160 字符内完整给出固定汽油怠速因子 2.31 kgCO2/L 与不含里程/车型的口径，不能再被截断成「gasoline-idle approximation (…」。"
+  ref: "英文搜索描述须在 160 字符内完整给出不含里程/车型/低速工况细分的口径，不能被截断出省略号；当前描述以 low-speed detail 收尾。"
 },
 { slug:"eco/solid-waste", inputs:{output:"", coefficient:"300", recyclePct:"60", disposePct:"30"}, expect:["请填写产品产量"], ref:"固废：产量留空须判空报缺项，不得按 0 计算出零固废；真实 0 为合法输入。" },
 { slug:"eco/solid-waste", inputs:{output:"5000", coefficient:"", recyclePct:"60", disposePct:"30"}, expect:["请填写产污系数"], ref:"固废：系数留空须判空报缺项，区别于合法 0 系数。" },

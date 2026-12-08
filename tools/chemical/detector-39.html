@@ -266,6 +266,7 @@ function __purityRender(purity,threshold,formulaLine){
   var over=purity>100;
   __purityOk=thOk&&!over;
   var pass=thOk&&!over&&purity>=threshold;
+  __purityStatus=(!thOk||over)?'undetermined':(pass?'pass':'fail');
   var color=pass?'var(--success)':'var(--danger)';
   var verdict;
   if(!thOk) verdict='未判定：请填写 0–100% 的合格阈值';
@@ -292,7 +293,7 @@ function calcT(){
   var n=parseFloat(document.getElementById('ratio').value);
   var threshold=parseFloat(document.getElementById('threshold').value);
   if(!isFinite(c)||!isFinite(V)||!isFinite(m)||!isFinite(M)||!isFinite(n)||c<=0||V<=0||m<=0||M<=0||n<=0){
-    __purityOk=false;
+    __purityOk=false;__purityStatus='undetermined';
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效的滴定剂浓度、消耗体积、样品质量、摩尔质量与计量比（均须大于 0）。</p>';
     return;
   }
@@ -305,7 +306,7 @@ function calcG(){
   var F=parseFloat(document.getElementById('g_factor').value);
   var threshold=parseFloat(document.getElementById('g_threshold').value);
   if(!isFinite(m1)||!isFinite(m2)||!isFinite(F)||m1<=0||m2<0||F<=0){
-    __purityOk=false;
+    __purityOk=false;__purityStatus='undetermined';
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写有效的样品质量（>0）、干燥后质量（≥0）与换算因子（>0）。</p>';
     return;
   }
@@ -425,7 +426,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __detector_39_last=0,__detector_39_skip=false,__purityOk=false;
+var __detector_39_last=0,__detector_39_skip=false,__purityOk=false,__purityStatus='undetermined';
 function __detector_39Snap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -448,7 +449,7 @@ function __detector_39ResText(){
 }
 function __detector_39Score(t){
     var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|未判定|数据异常|异常|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
+    if(/[❌]|⚠️|⚠|无效|未通过|未判定|数据异常|异常|不合格|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
 }
 function __detector_39Time(t){
@@ -464,7 +465,9 @@ function __detector_39Render(keys,rk,en){
             var row=[__detector_39Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            var st=it.d.__tbStatus;
+            if(st!=='pass'&&st!=='fail'&&st!=='undetermined'){st=isFinite(sc)&&sc>=1?'pass':'undetermined';}
+            row.push(en?{pass:'Pass',fail:'Fail',undetermined:'Undetermined'}[st]:{pass:'合格',fail:'不合格',undetermined:'未判定'}[st]);
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -474,7 +477,7 @@ function __detector_39Render(keys,rk,en){
             __detector_39_skip=true;
             try{
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__tbStatus') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -522,6 +525,7 @@ function __detector_39Extras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__detector_39Score(res);
+    rec.__tbStatus=__purityStatus;
     TBKit.history.record(rec);
     __detector_39Render(keys,rk,en);
 }
