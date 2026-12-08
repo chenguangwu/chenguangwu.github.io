@@ -527,9 +527,20 @@ const CASES = [
   },
   {
     slug: "surveying/coordinate-convert",
-    inputs: { zone: "custom", cm: "120" },
-    expect: ["x = 4425075.885 m"],
-    ref: '自定义中央子午线 L0=120°，独立复算 x=4425075.885 m，默认 3度带 L0=117° 得 4419060.118 m，zone 与 cm 均非默认'
+    inputs: { lon: "118", lat: "39.9042", zone: "custom", cm: "120" },
+    expect: ["x = 4420807.372 m"],
+  },
+  {
+    slug: "surveying/coordinate-convert",
+    inputs: { lon: "170", lat: "10", zone: "custom", cm: "-170" },
+    expect: ["归一化后经差 |L−L0| 为 20.0000°"],
+    ref: "L=170°、L0=−170° 跨 ±180°，归一化经差为 −20°，超过本页 ±3°（6° 带半带宽）即拒绝，不输出伪精确平面坐标；旧实现直接用 340° 代入级数。"
+  },
+  {
+    slug: "surveying/coordinate-convert",
+    inputs: { lon: "170", lat: "10", zone: "custom", cm: "172" },
+    expect: ["L0 = 172°"],
+    ref: "跨日界线附近合法组合 L=170°、L0=172°，归一化经差 −2°，应正常输出并显示 L0=172°；用于避免把跨经差一律拒绝。"
   },
   {
     slug: "surveying/coordinate-convert",
