@@ -224,6 +224,18 @@ const CASES = [
   },
   {
     "slug": "ecommerce/analysis-70",
+    "inputs": { "data": "A,100,10,1,5,extra" },
+    "expect": ["恰好 5 列", "第 1 行"],
+    "ref": "六列输入应拒绝并报原始行号；旧实现只取前五列静默计算。"
+  },
+  {
+    "slug": "ecommerce/analysis-70",
+    "inputs": { "data": ",100,10,1,5" },
+    "expect": ["期次不能为空"],
+    "ref": "空期次不得自动命名，应明确提示；默认 S1 等不命中。"
+  },
+  {
+    "slug": "ecommerce/analysis-70",
     "inputs": {},
     "clicks": ["applyPreset(0)"],
     "expect": ["增长依赖客单价", "¥113,000"],
