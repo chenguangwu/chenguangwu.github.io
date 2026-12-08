@@ -677,7 +677,7 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __cold_compress_timer_last=0,__cold_compress_timer_skip=false;
+var __cold_compress_timer_last=0,__cold_compress_timer_skip=false,__cold_compress_timer_timer=null,__cold_compress_timer_pending=null;
 function __cold_compress_timerSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -760,6 +760,26 @@ function __cold_compress_timerRender(keys,rk,en){
         }
     }catch(e3){}
 }
+function __cold_compress_timerCommit(snap,keys,res,en,rk){
+    var last=null;
+    try{ last=TBKit.history.last(); }catch(e){}
+    if(last){
+        var same=true;
+        for(var i=0;i<keys.length;i++){
+            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
+        }
+        var lastRes=last[rk]!=null?last[rk]:(last['结果']!=null?last['结果']:last['Result']);
+        if(same&&String(lastRes)===String(res)) return;
+    }
+    __cold_compress_timer_last=Date.now();
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res; rec['结果']=res; rec['Result']=res;
+    rec.__part=currentPart;
+    rec.__timerState=__coldTimerState();
+    TBKit.history.record(rec);
+    __cold_compress_timerRender(keys,rk,en);
+}
 function __cold_compress_timerExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__cold_compress_timer_skip) return;
@@ -770,28 +790,23 @@ function __cold_compress_timerExtras(){
     if(!res) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
-    var now=Date.now();
-    if(now-__cold_compress_timer_last<1000) return;
-    var last=null;
-    try{ last=TBKit.history.last(); }catch(e){}
-    if(last){
-        var same=true;
-        for(var i=0;i<keys.length;i++){
-            if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
-        }
-        if(same&&String(last[rk])===String(res)) return;
-    }
-    __cold_compress_timer_last=now;
-    var rec={};
-    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
-    rec.__part=currentPart;
-    rec.__timerState=__coldTimerState();
-    TBKit.history.record(rec);
-    __cold_compress_timerRender(keys,rk,en);
+    __cold_compress_timer_pending={snap:snap,keys:keys,res:res,en:en,rk:rk};
+    if(__cold_compress_timer_timer) clearTimeout(__cold_compress_timer_timer);
+    // 尾随保存：快速开始→暂停→重置后保留最终状态，而不是丢弃窗口内的转换
+    __cold_compress_timer_timer=setTimeout(function(){
+        __cold_compress_timer_timer=null;
+        var p=__cold_compress_timer_pending; __cold_compress_timer_pending=null;
+        if(p){ try{ __cold_compress_timerCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
+    },400);
+}
+function __cold_compress_timerFlush(){
+    if(__cold_compress_timer_timer){ clearTimeout(__cold_compress_timer_timer); __cold_compress_timer_timer=null; }
+    var p=__cold_compress_timer_pending; __cold_compress_timer_pending=null;
+    if(p){ try{ __cold_compress_timerCommit(p.snap,p.keys,p.res,p.en,p.rk); }catch(e){} }
 }
 function __cold_compress_timerExport(){
     if (typeof TBKit === 'undefined') return;
+    __cold_compress_timerFlush();
     try{
         var box=document.querySelector('#cold_compress_timerTable');
         if(!box||!box.querySelector('tr')){
