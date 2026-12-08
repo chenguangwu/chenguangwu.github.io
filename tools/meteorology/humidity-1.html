@@ -192,15 +192,17 @@
 
 <script>
 var lastResult='';
+var __humidityValid=false;
 function getNum(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function clamp(x,a,b){return Math.max(a,Math.min(b,x));}
 function calc(){
   var rawT=document.getElementById('t').value.trim(),rawRH=document.getElementById('rh').value.trim();
   var T=parseFloat(rawT),RH=parseFloat(rawRH);
   var __res=document.getElementById('res');
-  if(rawT===''||rawRH===''||!isFinite(T)||!isFinite(RH)){if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 气温与相对湿度都必须为有效数值</p>';lastResult='';return;}
-  if(RH<0||RH>100){if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 相对湿度 RH 必须在 0%–100% 之间</p>';lastResult='';return;}
-  if(T<=-237.3){if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 气温必须高于 −237.3 °C（Magnus 分母定义域）</p>';lastResult='';return;}
+  if(rawT===''||rawRH===''||!isFinite(T)||!isFinite(RH)){__humidityValid=false;if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 气温与相对湿度都必须为有效数值</p>';var __h1=document.getElementById('humidity_1Table');if(__h1)__h1.innerHTML='';lastResult='';return;}
+  if(RH<0||RH>100){__humidityValid=false;if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 相对湿度 RH 必须在 0%–100% 之间</p>';var __h2=document.getElementById('humidity_1Table');if(__h2)__h2.innerHTML='';lastResult='';return;}
+  if(T<=-237.3){__humidityValid=false;if(__res)__res.innerHTML='<p style="color:var(--danger)">⚠ 气温必须高于 −237.3 °C（Magnus 分母定义域）</p>';var __h3=document.getElementById('humidity_1Table');if(__h3)__h3.innerHTML='';lastResult='';return;}
+  __humidityValid=true;
   // 露点 Magnus（RH=0 时露点无有限值，不伪造数值）
   var Td=NaN;
   if(RH>0){var gamma=Math.log(RH/100)+17.27*T/(237.3+T);Td=237.3*gamma/(17.27-gamma);}
@@ -377,6 +379,7 @@ function __humidity_1Extras(){
     if(!keys.length) return;
     var res=__humidity_1ResText();
     if(!res) return;
+    if(!__humidityValid || __humidity_1Score(res)<1) return;
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
@@ -400,6 +403,11 @@ function __humidity_1Extras(){
 }
 function __humidity_1Export(){
     if (typeof TBKit === 'undefined') return;
+    var en0=(TBKit.util&&TBKit.util.isEn())?true:false;
+    if(!__humidityValid){
+        document.getElementById('res').innerHTML='<p style="color:var(--danger)">'+(en0?'No valid current result. Calculate before exporting.':'当前无有效计算结果，未导出；请先输入有效气温与相对湿度并计算。')+'</p>';
+        return;
+    }
     try{
         var box=document.querySelector('#humidity_1Table');
         if(!box||!box.querySelector('tr')){
