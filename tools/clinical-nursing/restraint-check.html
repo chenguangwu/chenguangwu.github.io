@@ -505,17 +505,42 @@ function copyResult(){
   var items = checkItems[site.value];
   if(!checkedState[site.value]) checkedState[site.value] = {};
   var tr=en&&checkItemsEn[site.value]?checkItemsEn[site.value]:null;
-  var assessedCount = 0, issueCount = 0, lines=[];
+  var assessedCount = 0, issueCount = 0, normalCount = 0, lines=[];
   items.forEach(function(item, i){
     var st=__checkNorm(checkedState[site.value][i]);
-    if(st==='normal'||st==='abnormal'||st==='unable') assessedCount++;
-    if(st==='abnormal'||st==='unable') issueCount++;
+    if(st==='normal'){ normalCount++; assessedCount++; }
+    else if(st==='abnormal'||st==='unable'){ assessedCount++; issueCount++; }
     lines.push((i+1)+'. '+(tr?tr[i][0]:item.title)+' — '+__checkLabel(st,en)+(st==='abnormal'||st==='unable'?(en?' (handle and document)':'（需处理并记录）'):''));
   });
-  var status = issueCount>0 ? (en?'abnormal / unable-to-assess items recorded ('+issueCount+'); not a pass':'已记录异常/无法评估 '+issueCount+' 项，不得视为通过') : (assessedCount === items.length ? (en?'all items assessed normal (clinical judgment still required)':'全部项目记录为正常（仍需临床判断）') : (en?assessedCount+'/'+items.length+' assessed; incomplete':'已完成 '+assessedCount+'/'+items.length+' 项，未完成'));
+  var chestFitEl=document.getElementById('chestFit');
+  var chestFit=chestFitEl?chestFitEl.value:'applicable';
+  var chestSpecial=(site.value==='chest'&&chestFit!=='applicable');
+  var chestOrder=String((document.getElementById('chestOrder')||{}).value||'').trim();
+  var spo2Target=String((document.getElementById('spo2Target')||{}).value||'').trim();
+  var spo2Actual=String((document.getElementById('spo2Actual')||{}).value||'').trim();
+  var chestMissing=(site.value==='chest'&&(!chestOrder||!spo2Target||!spo2Actual));
+  var chestLines=[];
+  if(site.value==='chest'){
+    chestLines.push((en?'Ordered position limit / target: ':'医嘱体位限制 / 目标：')+(chestOrder||(en?'not documented':'未填写')));
+    chestLines.push((en?'Target SpO2: ':'目标 SpO₂：')+(spo2Target||(en?'not documented':'未填写'))+'%');
+    chestLines.push((en?'Actual SpO2: ':'实测 SpO₂：')+(spo2Actual||(en?'not documented':'未填写'))+'%');
+    chestLines.push((en?'Chest applicability: ':'胸部项目适用性：')+(en?{applicable:'applicable, item-by-item check',notapp:'not applicable (document reason and follow institutional policy)',abnormal:'abnormal / unable to complete (follow institutional policy)'}[chestFit]:{applicable:'适用，按项目核查',notapp:'不适用（记录原因，按机构流程）',abnormal:'异常/不能完成（按机构流程处理）'}[chestFit]));
+  }
+  var status;
+  if(chestSpecial){
+    status=en?'chest items recorded as not applicable or abnormal/unable; do not treat as completed or safe':'胸部项目记录为不适用或异常/不能完成，不得视为已完成或安全';
+  } else if(issueCount>0){
+    status=en?'abnormal / unable-to-assess items recorded ('+issueCount+'); not a pass':'已记录异常/无法评估 '+issueCount+' 项，不得视为通过';
+  } else if(chestMissing){
+    status=en?'chest restraint requires the ordered position limit, target SpO2 and actual SpO2 before a conclusion':'胸衣约束需先填写医嘱体位限制、目标 SpO₂ 与实测 SpO₂ 后再判断';
+  } else if(normalCount===items.length){
+    status=en?'all items assessed normal; clinical judgment still required':'全部项目记录为正常（仍需临床判断）';
+  } else {
+    status=en?assessedCount+'/'+items.length+' assessed; incomplete':'已完成 '+assessedCount+'/'+items.length+' 项，未完成';
+  }
   var text = en
-    ? ('Restraint tightness check record\nSite: '+siteName+'\nStatus: '+status+'\nItems:\n'+lines.join('\n')+'\nChecked at: '+new Date().toLocaleString('en-US')+'\nNote: recording normal is not an automatic safety conclusion.')
-    : ('约束带松紧度检查记录\n约束部位：'+siteName+'\n检查状态：'+status+'\n逐项：\n'+lines.join('\n')+'\n检查时间：'+new Date().toLocaleString('zh-CN')+'\n说明：记录正常不等于自动安全结论，仍需临床判断。');
+    ? ('Restraint tightness check record\nSite: '+siteName+'\nStatus: '+status+'\n'+(chestLines.length?'Chest details:\n'+chestLines.join('\n')+'\n':'')+'Items:\n'+lines.join('\n')+'\nChecked at: '+new Date().toLocaleString('en-US')+'\nNote: recording normal is not an automatic safety conclusion.')
+    : ('约束带松紧度检查记录\n约束部位：'+siteName+'\n检查状态：'+status+'\n'+(chestLines.length?'胸部个体信息：\n'+chestLines.join('\n')+'\n':'')+'逐项：\n'+lines.join('\n')+'\n检查时间：'+new Date().toLocaleString('zh-CN')+'\n说明：记录正常不等于自动安全结论，仍需临床判断。');
   ToolBox.copyText(text, i18nText('toast.copy_success'));
 }
 
