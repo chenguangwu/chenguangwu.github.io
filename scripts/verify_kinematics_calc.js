@@ -641,6 +641,18 @@ const CASES = [
     "ref": "卡⑥ 零速度：at2(0,0) 方向未定义，不得显示 0.00°；分量比同样未定义。"
   },
   {
+    "slug": "kinematics/projectile-velocity-components",
+    "inputs": { "v": "1e-13", "th": "45" },
+    "expect": ["7.071e-14", "45.00"],
+    "ref": "卡⑥ 极小但非零速度：v=1e-13、θ=45°，分量 7.071e-14 m/s，方向仍为 45.00°，不得判零向量或把分量显示成 0.000。"
+  },
+  {
+    "slug": "kinematics/projectile-velocity-components",
+    "inputs": { "v": "1e-13", "th": "0" },
+    "expect": ["1.000e-13", "未定义（vᵧ=0）"],
+    "ref": "卡⑥ 极小水平速度：分量保留科学记数 1.000e-13；vᵧ 按相对容差判零，比值未定义。"
+  },
+  {
     "slug": "kinematics/tangential-velocity",
     "inputs": { "w": "10", "r": "0.01" },
     "expect": ["0.100", "10.0000"],
