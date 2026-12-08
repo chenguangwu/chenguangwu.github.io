@@ -211,6 +211,12 @@ function gradeHalf(h){
   if(h<10)return {t:'偏长半衰期（参考档）',c:'grade-pass'};
   return {t:'长半衰期（参考档）',c:'grade-fail'};
 }
+function gradeHalfEn(h){
+  if(h<2)return 'Short half-life (reference band)';
+  if(h<5)return 'Medium half-life (reference band)';
+  if(h<10)return 'Long half-life (reference band)';
+  return 'Very long half-life (reference band)';
+}
 function calc(){
   var v0=getVal('v0'),vt=getVal('vt'),t=getVal('t');
   setInvalid('v0',v0===null);setInvalid('vt',vt===null);setInvalid('t',t===null);
@@ -223,6 +229,7 @@ function calc(){
   var g=gradeHalf(halfLife);
   var remainAtHalf=halfLife<v0?v0/2:0;
   lastResult='静电半衰期 = '+halfLife.toFixed(3)+' s\n衰减率 = '+decayRate.toFixed(2)+'%\n电压比 V₀/Vt = '+ratio.toFixed(3)+'\n半衰期参考档 = '+g.t;
+  window._lastData={halfLife:halfLife,decayRate:decayRate,ratio:ratio,gradeEn:gradeHalfEn(halfLife),v0:v0,vt:vt,t:t};
   const __g4='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+halfLife.toFixed(3)+' s</div><div class="label">静电半衰期</div></div>'+
     '<div class="data-card"><div class="num">'+decayRate.toFixed(1)+'%</div><div class="label">衰减率</div></div>'+
@@ -236,7 +243,13 @@ function calc(){
 }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}
-  ToolBox.copyText(lastResult);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var d=window._lastData;
+  if(!en||!d){ToolBox.copyText(lastResult);return;}
+  ToolBox.copyText('Static decay half-life = '+d.halfLife.toFixed(3)+' s\nDecay rate = '+d.decayRate.toFixed(2)+
+    '%\nVoltage ratio V0/Vt = '+d.ratio.toFixed(3)+'\nHalf-life band = '+d.gradeEn+
+    '\nMeasured under '+d.v0+' V → '+d.vt+' V over '+d.t+' s'+
+    '\nNote: half-life is derived from an exponential decay model V(t) = V0·e^(−λt); the band is an empirical reference, not a formal antistatic performance rating or certification.');
 }
 function resetAll(){
   document.getElementById('v0').value=1000;

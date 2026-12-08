@@ -212,22 +212,30 @@ function refBand(r){
   if(r>=60)return '偏低利用区间（参考，建议复核排料）';
   return '低利用区间（参考，建议重排或核对版型）';
 }
+function refBandEn(r){
+  if(r>=90)return 'High utilization (reference for regular styles)';
+  if(r>=80)return 'Medium utilization (reference for regular styles)';
+  if(r>=60)return 'Low utilization (reference; review the marker)';
+  return 'Very low utilization (reference; re-marker or check the pattern)';
+}
 function calc(){
   var width=getVal('width'),length=getVal('length'),pieces=getVal('pieces');
   setInvalid('width',width===null);setInvalid('length',length===null);setInvalid('pieces',pieces===null);
-  if(width===null||length===null||pieces===null){__pendingSave=false;lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
-  if(width<=0||length<=0||pieces<0){__pendingSave=false;lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">幅宽与排料长度须大于 0</p>';return;}
+  if(width===null||length===null||pieces===null){__pendingSave=false;lastResult='';window._lastData=null;document.getElementById('res').innerHTML='<p style="color:var(--danger);">请填写完整数据</p>';return;}
+  if(width<=0||length<=0||pieces<0){__pendingSave=false;lastResult='';window._lastData=null;document.getElementById('res').innerHTML='<p style="color:var(--danger);">幅宽与排料长度须大于 0</p>';return;}
   var fabricArea=width/100*length;
   var rate=fabricArea>0?pieces/fabricArea*100:0;
   if(rate>100){
     __pendingSave=false;
     lastResult='';
+    window._lastData=null;
     document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ 样片总面积 '+pieces.toFixed(2)+' m² 已超过面料面积 '+fabricArea.toFixed(2)+' m²（利用率 '+rate.toFixed(1)+'%）。该组合无法排入，请核对面积或加长排料，不给出利用率评级。</p>';
     return;
   }
   var waste=100-rate;
   var band=rate>=100?'理论满排（需几何复核）':refBand(rate);
   lastResult='面料总面积 = '+fabricArea.toFixed(2)+' m²\n利用率 = '+rate.toFixed(2)+'%\n损耗率 = '+waste.toFixed(2)+'%';
+  window._lastData={width:width,length:length,pieces:pieces,fabricArea:fabricArea,rate:rate,waste:waste,bandEn:(rate>=100?'Theoretical full coverage (geometry needs checking)':refBandEn(rate))};
   const __g3='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+rate.toFixed(2)+'%</div><div class="label">利用率</div></div>'+
     '<div class="data-card"><div class="num">'+waste.toFixed(2)+'%</div><div class="label">损耗率</div></div>'+
@@ -242,7 +250,11 @@ function calc(){
 function confirmCalc(){ __pendingSave=true; calc(); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}
-  ToolBox.copyText(lastResult);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var d=window._lastData;
+  if(!en||!d){ToolBox.copyText(lastResult);return;}
+  ToolBox.copyText('Cutting utilization\nFabric area = '+d.fabricArea.toFixed(2)+' m²\nUtilization = '+d.rate.toFixed(2)+
+    '%\nWaste rate = '+d.waste.toFixed(2)+'%\nReference band: '+d.bandEn);
 }
 function resetAll(){
   document.getElementById('width').value=150;

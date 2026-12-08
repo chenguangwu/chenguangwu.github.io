@@ -197,7 +197,7 @@ function calc(){
   var partName=document.getElementById('partName').value||'部位';
   var baseSize=getVal('baseSize'),grade=getVal('grade');
   setInvalid('baseSize',baseSize===null);setInvalid('grade',grade===null);
-  function fail(msg){__pendingSave=false;lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>';}
+  function fail(msg){__pendingSave=false;lastResult='';window._lastData=null;document.getElementById('res').innerHTML='<p style="color:var(--danger);">⚠ '+msg+'</p>';}
   if(baseSize===null||grade===null){fail('请填写完整数据；校验失败已清除上次结果，复制不可用');return;}
   if(baseSize<=0){fail('基准尺寸须大于 0');return;}
   if(grade<0){fail('档差须为非负数值（0 合法；负档差会产生反向号型，本工具不支持）');return;}
@@ -217,6 +217,7 @@ function calc(){
     lines.push(s.code+': '+txt+' cm');
   }
   lastResult=partName+' 推挡结果（基准 M = '+baseSize+'cm，档差 '+grade+'cm）\n'+lines.join('\n');
+  window._lastData={partName:partName,baseSize:baseSize,grade:grade,lines:lines};
   var html='<p style="margin-bottom:8px;"><strong>'+ToolBox.escHtml(partName)+'</strong> 推挡表（基准 M = '+baseSize+'cm，档差 '+grade+'cm/码）</p>';
   html+=ToolBox.createTable(['号型',partName+' (cm)','码差'],rows);
   html+='<p style="font-size:13px;color:var(--text-light);margin-top:8px;">XS '+rows[0][1]+'cm → XXL '+rows[5][1]+'cm，全码跨度 '+(grade*5).toFixed(dp)+'cm。档差越大，体型覆盖范围越广。</p>';
@@ -228,7 +229,10 @@ function calc(){
 function confirmCalc(){ __pendingSave=true; calc(); }
 function copyRes(){
   if(!lastResult){ToolBox.showToast(i18nText() ,'warning');return;}
-  ToolBox.copyText(lastResult);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var d=window._lastData;
+  if(!en||!d){ToolBox.copyText(lastResult);return;}
+  ToolBox.copyText('Size grading — '+d.partName+' (base M = '+d.baseSize+' cm, increment '+d.grade+' cm)\n'+d.lines.join('\n'));
 }
 function resetAll(){
   document.getElementById('partName').value='胸围';
