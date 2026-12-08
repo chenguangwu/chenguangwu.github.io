@@ -2968,8 +2968,18 @@ const CASES = [
     ref: "第3批：前测 0.1 cm（|A|<1 cm 阈值）→ 后测 1.1 cm，进步 1.00 cm、平均前屈 0.60 cm；百分比分母过小（旧版 1000.00%），现显示「—」并提示百分比不稳定。默认 5/9 ⇒ 300.00%，不含「百分比不稳定」⇒ 零逃生。" },
   // 周计划热量：MET × 体重 × 时长，典型值 ±20%，不再用模板固定 kcal ÷45 缩放
   { slug: "sports/sports-schedule", inputs: { goal: "muscle", frequency: "4", duration: "45", weight: "70" },
-    expect: ["1261", "MET × 70 kg"],
-    ref: "第3批：增肌 4 天 × 45 min、70 kg，前 4 个训练日 MET=6/6/7/5 ⇒ 315+315+368+263=1261 kcal；结果区须出现 MET × 体重 × 时长 估算说明与 ±20% 个体差异提示。默认减脂模板不含 1261 ⇒ 零逃生。" },
+    expect: ["1261", "热量按 MET × 体重 × 时长估算"],
+    ref: "第3批：增肌 4 天 × 45 min、70 kg，前 4 个训练日 MET=6/6/7/5 ⇒ 315+315+368+263=1261 kcal；结果区须出现 MET × 体重 × 时长估算说明，不再宣称固定 ±20% 误差范围。默认减脂模板不含 1261 ⇒ 零逃生。" },
+  // 周计划：日期对应真实星期、HIIT 为拉伸留时、无效体重停止估算
+  { slug: "sports/sports-schedule", inputs: { startDate: "2026-12-11", goal: "weight_loss", frequency: "5", duration: "30", weight: "70" },
+    expect: ["周五", "20min + 拉伸 10min"],
+    ref: "2026-12-11 为周五：首列须显示周五（旧版固定从周一开始）；减脂 HIIT 30 分钟须拆成 20min 间歇 + 10min 拉伸，不得把 30min 全算作间歇。" },
+  { slug: "sports/sports-schedule", inputs: { startDate: "2026-12-31", goal: "muscle", frequency: "3", duration: "60", weight: "70" },
+    expect: ["周四", "1/1"],
+    ref: "2026-12-31 为周四、跨年到 1/1：首列星期与日期均须按实际日期生成。" },
+  { slug: "sports/sports-schedule", inputs: { startDate: "2026-12-11", goal: "muscle", frequency: "4", duration: "45", weight: "0" },
+    expect: ["30–200 kg"],
+    ref: "体重 0 属无效：须提示 30–200 kg 并停止生成，不得静默按 70 kg 估算热量。" },
   // 纵跳滞空：理想抛体、起跳=落地质心等高假设，t=2√(2h/g)
   { slug: "sports/baofali-zongtiao-lidingtiaoyuan",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/baofali-zongtiao-lidingtiaoyuan.html','utf8');var ok=h.indexOf('理想抛体')>=0&&h.indexOf('落地质心等高')>=0&&h.indexOf('2√(2h/g)')>=0&&h.indexOf('估算')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BAO '+(ok?'OK':'BAD');"],

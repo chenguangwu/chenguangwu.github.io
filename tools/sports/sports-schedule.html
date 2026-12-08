@@ -134,7 +134,7 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
         <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">周训练量 = 训练日 × 单次时长；单次热量 = MET × 体重(kg) × 时长(h)（MET 取该类活动典型强度值），周热量为各训练日之和</div>
-      <div class="formula-desc">以下为按目标与可训练天数排布的通用示例模板；热量按 MET × 体重 × 时长 估算，MET 为典型强度取值、非个体代谢实测，个体差异约 ±20%；本页不采集 RPE/心率、训练经验或恢复状态，也不评估连日负荷，训练与休息日请按个人状态调整。</div>
+      <div class="formula-desc">以下为按目标与可训练天数排布的通用示例模板；热量按 MET × 体重 × 时长 估算，MET 为示例强度、非个体代谢实测；本页未采集个人强度、训练经验或恢复状态，热量仅作量级参考，不宣称固定误差范围；训练与休息日请按个人状态调整。</div>
     </div>
 <div class="input-row">
       <div>
@@ -274,7 +274,7 @@ const templates = {
   weight_loss: {
     name: '减脂塑形',
     plan: [
-      { type: 'HIIT 有氧', detail: '高强度间歇 20min + 拉伸', met: 10 },
+      { type: 'HIIT 有氧', detail: '高强度间歇 + 拉伸（按所选总时长分配）', met: 10, split: { main: '高强度间歇', stretch: '拉伸', mainMet: 10, stretchMet: 3 } },
       { type: '力量训练', detail: '全身循环训练,大肌群', met: 6 },
       { type: '中等有氧', detail: '跑步/骑行 40min 中等强度', met: 8 },
       { type: '核心训练', detail: '腹部+腰部+背部核心', met: 5 },
@@ -339,7 +339,7 @@ const templatesEn = {
   weight_loss: {
     name: 'Fat loss & toning',
     plan: [
-      { type: 'HIIT cardio', detail: '20-min HIIT + stretching', met: 10 },
+      { type: 'HIIT cardio', detail: 'HIIT + stretching (split by selected duration)', met: 10, split: { main: 'HIIT', stretch: 'stretch', mainMet: 10, stretchMet: 3 } },
       { type: 'Strength', detail: 'Full-body circuit, major muscle groups', met: 6 },
       { type: 'Moderate cardio', detail: '40-min run/cycle at moderate intensity', met: 8 },
       { type: 'Core', detail: 'Abdominals, lower back and posterior core', met: 5 },
@@ -407,19 +407,25 @@ function generate() {
   const goal = document.getElementById('goal').value;
   const freq = +document.getElementById('frequency').value;
   const duration = +document.getElementById('duration').value;
+  const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn) ? TBKit.util.isEn() : false;
   const weightRaw = +document.getElementById('weight').value;
-  const weight = (isFinite(weightRaw) && weightRaw > 0) ? weightRaw : 70;
+  if (!isFinite(weightRaw) || weightRaw < 30 || weightRaw > 200) {
+    document.getElementById('weekGrid').innerHTML='<p style="color:var(--danger)">'+(en?'Enter a valid body weight (30–200 kg) before generating the plan; calories are not estimated without it.':'请填写 30–200 kg 的有效体重后再生成计划；未填写体重不估算热量。')+'</p>';
+    document.getElementById('summary').style.display='none';
+    document.getElementById('calNote').textContent='';
+    return;
+  }
+  const weight = weightRaw;
   // valueAsDate 以 UTC 午夜表示，负时区会退到前一天；改为按本地年月日构造
   const rawDate = String(document.getElementById('startDate').value || '').trim();
   const dm = rawDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!dm) {
-    document.getElementById('weekGrid').innerHTML='<p style="color:var(--danger)">请选择起始日期后再生成计划；未选择日期不生成安排。</p>';
+    document.getElementById('weekGrid').innerHTML='<p style="color:var(--danger)">'+(en?'Select a start date before generating the plan; no schedule is generated without a date.':'请选择起始日期后再生成计划；未选择日期不生成安排。')+'</p>';
     document.getElementById('summary').style.display='none';
+    document.getElementById('calNote').textContent='';
     return;
   }
   const startDate = new Date(+dm[1], +dm[2]-1, +dm[3]);
-
-  const en = (typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn) ? TBKit.util.isEn() : false;
   const template = en ? templatesEn[goal] : templates[goal];
   const grid = document.getElementById('weekGrid');
   const __h0='';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){grid.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}grid.innerHTML=__h0;
@@ -449,8 +455,14 @@ function generate() {
     if (daysActive.includes(i)) {
       const plan = trainPlans[trainingIdx % trainPlans.length];
       trainingIdx++;
-      const adjustedCal = Math.round(plan.met * weight * duration / 60);
-      const detailText = plan.detail.replace(/\d+(?:\s*-\s*\d+)?\s*-?\s*min/gi, duration + 'min');
+      const mainMin = plan.split ? Math.max(5, Math.round(duration * 0.67 / 5) * 5) : duration;
+      const stretchMin = plan.split ? duration - mainMin : 0;
+      const adjustedCal = plan.split
+        ? Math.round((plan.split.mainMet * mainMin + plan.split.stretchMet * stretchMin) * weight / 60)
+        : Math.round(plan.met * weight * duration / 60);
+      const detailText = plan.split
+        ? (en ? `${plan.split.main} ${mainMin}min + ${plan.split.stretch} ${stretchMin}min` : `${plan.split.main} ${mainMin}min + ${plan.split.stretch} ${stretchMin}min`)
+        : plan.detail.replace(/\d+(?:\s*-\s*\d+)?\s*-?\s*min/gi, duration + 'min');
       item = `<div class="workout-item">
         <div class="type">${plan.type}</div>
         <div class="time">${duration}min · ${adjustedCal} kcal</div>
@@ -465,7 +477,8 @@ function generate() {
       </div>`;
     }
 
-    const __h1=`<div class="day-name">${en?dayNamesEn[i]:dayNames[i]}</div>
+    const dayIdx=(dayDate.getDay()+6)%7;
+    const __h1=`<div class="day-name">${en?dayNamesEn[dayIdx]:dayNames[dayIdx]}</div>
       <div class="day-date">${dateStr}</div>
       ${item}`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){col.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}col.innerHTML=__h1;
     grid.appendChild(col);
@@ -476,8 +489,8 @@ function generate() {
   document.getElementById('sMinutes').textContent = workoutDays * duration;
   document.getElementById('sCals').textContent = totalCals;
   document.getElementById('calNote').textContent = en
-    ? `Calories = MET × ${weight} kg × ${duration} min ÷ 60; MET values are typical intensity estimates, individual metabolic variation is about ±20%, and this is not a measured metabolic rate.`
-    : `热量 = MET × ${weight} kg × ${duration} 分钟 ÷ 60；MET 为典型强度取值，个体代谢差异约 ±20%，非实测代谢值，仅供参考。`;
+    ? `Calories use MET × weight × time; MET values are example intensities and not measured individual metabolism. No personal intensity, training experience or recovery state is collected, so calories are only an order-of-magnitude reference with no stated fixed error range.`
+    : `热量按 MET × 体重 × 时长估算；MET 为示例强度、非个体实测代谢。本页未采集个人强度、训练经验或恢复状态，热量仅作量级参考，不宣称固定误差范围。`;
   const __h2=`<strong>${template.name}${en?' advice:':' 建议:'}</strong><br>${template.tip}`;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('tips').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('tips').innerHTML=__h2;
 }
 
