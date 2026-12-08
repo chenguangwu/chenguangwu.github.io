@@ -220,7 +220,14 @@ const CASES = [
     slug: "fishery/feed-calculator",
     inputs: { weight: "1500", temp: "21", rate: "2.5", feedPrice: "9", days: "45" },
     expect: ["37.50", "1687.50", "15187.50"],
-    ref: "注入非默认(默认 1000/25/3/8/30)：日投喂 = 1500 kg × 2.50% = 37.50 kg（建议分 2-3 次）；45 天饲料需求 = 37.50×45 = 1687.50 kg；成本 = 1687.50×9 = ¥15187.50。默认态 30.00/900.00/7200.00 均不命中。"
+    ref: "手动投喂率 2.5%：1500×2.5%=37.50 kg/日；×45=1687.50 kg；×9=15187.50 元。手动路径不受自动表区间限制。"
+  },
+  {
+    slug: "fishery/feed-calculator",
+    inputs: { species: "grass", weight: "1000", temp: "35", feedPrice: "8", days: "30" },
+    checkIds: ["autoRate"],
+    expect: ["水温 35℃ 超出草鱼投喂率表的 10–32℃ 适用区间", "本页不外推自动投喂率"],
+    ref: "草鱼表温度上限 32℃；旧实现 >32℃ 直接沿用末档 2.5% 并继续给推荐，现拒绝外推。"
   },
   {
     slug: "fishery/feed-calculator",
