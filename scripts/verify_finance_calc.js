@@ -290,6 +290,12 @@ const CASES = [
   },
   {
     slug: "finance/loan-amortization",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var ok=h.indexOf('已恢复原始还款计划')>=0&&h.indexOf('have been restored to the original plan')>=0;document.getElementById('__tbProbe').textContent='LAPPNOTE '+(ok?'OK':'BAD');"],
+    expect: ["LAPPNOTE OK"],
+    ref: "F88：提前还款无效时提示须明确「明细与图表已恢复原始还款计划」，中英文均覆盖；此处为源码守卫，真机表现另测。"
+  },
+  {
+    slug: "finance/loan-amortization",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/loan-amortization.html','utf8');var i=h.indexOf('function togglePrepay()');var s=h.slice(i,i+600);var ok=s.indexOf('__laRestoreOriginal()')>=0&&s.indexOf('originalScheduleData.length')>=0;document.getElementById('__tbProbe').textContent='LACLOSE '+(ok?'OK':'BAD');"],
     expect: ["LACLOSE OK"],
     ref: "C片 关闭提前还款面板即取消模拟：旧版 togglePrepay 仅隐藏卡片，scheduleData/表格/图表/CSV 仍是提前还款计划。修复后关闭分支在有原始计划时调 __laRestoreOriginal() 恢复原始计划并清空 prepayResult。源码守卫断言；关闭→重开→改主参数→CSV 全链路由真机复核。"

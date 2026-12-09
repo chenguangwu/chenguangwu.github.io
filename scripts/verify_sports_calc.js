@@ -945,6 +945,13 @@ const CASES = [
   },
   {
     slug: "sports/training-load",
+    inputs: { load: "120", rest: "24" },
+    clicks: ["calc();var a=document.getElementById('copyResultBtn').disabled;document.getElementById('load').value='';calc();var b=document.getElementById('copyResultBtn').disabled;document.getElementById('load').value='120';calc();var c=document.getElementById('copyResultBtn').disabled;document.getElementById('__tbProbe').textContent='TLCopy '+(a===false&&b===true&&c===false?'OK':'BAD '+a+'/'+b+'/'+c);"],
+    expect: ["TLCopy OK"],
+    ref: "F88：有效计算启用复制按钮，无效输入禁用并清空缓存，恢复有效后重新启用；旧实现仅清 lastResult 不禁用按钮。"
+  },
+  {
+    slug: "sports/training-load",
     inputs: { load: "120", rest: "0" },
     expect: ["48 当前残余疲劳", "-48 净体能变化"],
     ref: "恢复时间 0 小时为合法输入（模型在 t=0 有定义）：F0=120×0.40=48，残余疲劳=48、增益=0、净体能=-48；仅拒绝负值。零/正数/空值提示真机复核。"
