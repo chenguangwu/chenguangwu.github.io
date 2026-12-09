@@ -1245,6 +1245,13 @@ const CASES = [
   expect: ["WHTR OK"],
   ref: "腰高比 90/170=0.529：英文态须输出 Elevated 与「本页 0.49–<0.54 分层 vs 心血管风险 WHtR≥0.5 是另一套界限、不可互换/不可单独诊断」的说明。旧版只称≥0.5风险增加，未解释 0.49–0.54 偏高带，且状态名仍中文 ⇒ BAD。"
 }
+,{
+  slug: "healthcare/bmi-calculator",
+  inputs: { height: "1", weight: "70" },
+  clicks: ["calc();var t=document.getElementById('idealWeightContent').innerHTML;var ok=t.indexOf('100–250')>=0&&t.indexOf('已清除')>=0&&t.indexOf('Devine')<0&&t.indexOf('-87.1')<0;document.getElementById('__tbProbe').textContent='BMIEXT '+(ok?'OK':'BAD '+t.slice(0,80));"],
+  expect: ["BMIEXT OK"],
+  ref: "身高 1 cm 极端输入：理想体重区须提示成人公式范围 100–250 cm、检查单位并清除结论，不得显示 Devine −87.1 kg 等负值。旧版仅判非零有限 ⇒ BAD。"
+},
 
 ];
 
