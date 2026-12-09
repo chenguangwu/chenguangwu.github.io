@@ -16,3 +16,5 @@
 - 动态高分提示保留「不能仅凭分数决定停药、改用特定药物或左心耳封堵」的否定性说明，不推荐具体药物或操作。
 - 同步 `i18n/tools/content_deepdive.json` 与 `i18n/tools/en/cardiology/has-bled.json`。
 - 验证：Puppeteer 5 分（当前页面最高组合）显示极高危 + 多学科评估，不出现 DOAC/左心耳封堵推荐；静态旧串 0；`node scripts/verify_cardiology_calc.js` 150/150。
+
+补充（2026-12-09，第155批）：`has-bled.html` info-box 残留的「DOAC 较华法林颅内出血风险更低，高危患者可优先考虑」已在第155批一并清除，页面现无按分数优先选药表述。
