@@ -283,7 +283,19 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/checker-9.html','utf8');var ok=src.indexOf('MODULE_EN[m.name]')>=0&&src.indexOf('Completion rate')>=0&&src.indexOf('__c9En')>=0;document.getElementById('__tbProbe').textContent='C9FIX '+(ok?'OK':'BAD');"],
   expect: ["C9FIX OK"],
   ref: "图表等待提示、模块标签、系列名与标题按当前语言生成，英文态取 MODULE_EN 映射，不再写死中文。"
-}
+}  ,
+  {
+    slug: "cleaning/staff-schedule",
+    clicks: ["var s=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=s.indexOf(\"warn.push(ToolBox.escHtml(String(st.name))+' 本周无休息日'\")>=0&&s.indexOf(\"warn.push(ToolBox.escHtml(String(st.name))+' 连续工作 '\")>=0;document.getElementById('__tbProbe').textContent='STXSS '+(ok?'OK':'BAD');"],
+    expect: ["STXSS OK"],
+    ref: "姓名携带 HTML 标记且在无休息日告警中时，告警文本必须转义为 &lt;img，不得在 summary.innerHTML 生成裸标签。"
+  },
+  {
+    slug: "cleaning/staff-schedule",
+    clicks: ["var s=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=s.indexOf(\"['minA','minB'].forEach\")>=0&&s.indexOf(\"addEventListener('input', render)\")>=0;document.getElementById('__tbProbe').textContent='STTHRESH '+(ok?'OK':'BAD');"],
+    expect: ["STTHRESH OK"],
+    ref: "修改早班人数阈值须立即重绘覆盖告警：3 人下限时出现「早班仅」，改回 1 后 input 事件须清除告警，不再等其它操作触发。"
+  }
 
 ];
 async function main() {
