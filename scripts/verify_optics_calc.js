@@ -546,7 +546,14 @@ const CASES = [
   { slug:"optics/young-fringe", inputs:{lam:"550",L:"1",d:"0"}, clicks:["calcTool();var t=document.getElementById('young_fringeTable'),c=document.getElementById('ygfChart');document.getElementById('__tbProbe').textContent='YGFV '+((t.innerHTML===''&&c.innerHTML==='')?'OK':'BAD');"], expect:["YGFV OK"], ref:"缝距 d=0 拒绝态：明细与情景图/图表一并清空，不沿用上一次有效曲线与表格。" },
   { slug:"optics/malus-law", inputs:{I0:"100",th:"60"}, clicks:["try{globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},matrix:{table:function(){}},history:{record:function(){},mount:function(){},last:function(){return null},list:function(){return []}},chart:{line:function(){}},preset:{bar:function(){}}};calcTool();var el=document.getElementById('result');var t=(el.innerHTML||'');var ok=t.indexOf('Transmitted intensity I')>=0&&t.indexOf('Absorbed intensity')>=0&&t.indexOf('Amplitude transmission')>=0&&t.indexOf('透射光强')<0;document.getElementById('__tbProbe').textContent='MLWEN '+(ok?'OK':'BAD');}catch(e){document.getElementById('__tbProbe').textContent='MLWEN EX '+e.message;}"], expect:["MLWEN OK"], ref:"英文态结果行名随语言切换：旧实现四行行名固定中文，英文页结果中英混合。" },
   { slug:"optics/rayleigh-criterion", inputs:{lam:"550e-9",D:"0"}, clicks:["calcTool();var t=document.getElementById('rayleigh_criterionTable'),c=document.getElementById('rycChart');document.getElementById('__tbProbe').textContent='RYCV '+((t.innerHTML===''&&c.innerHTML==='')?'OK':'BAD');"], expect:["RYCV OK"], ref:"孔径 D=0 拒绝态：比较明细表与图表同步清空，不保留旧曲线/旧表。" }
-
+,
+{
+    slug: "optics/mirror-equation",
+    inputs: { f: "0.35", do: "1" },
+    clicks: ["var s=__meqSweep();var ok=!!(s&&s.dI.length===8&&s.dI[1]!==null&&s.dI[2]===null&&s.dI[3]!==null&&s.pole);document.getElementById('__tbProbe').textContent='MEQSPAN '+(ok?'OK':'BAD');"],
+    expect: ["MEQSPAN OK"],
+    ref: "卡4/2026-12-08复核：f=0.35 m 时极点落在 0.30 与 0.40 两采样点之间，二者分母异号且各自有限；必须在 0.40 处插入 null 断线，不能跨渐近线连接。",
+  }
 ];
 
 async function main() {
