@@ -159,25 +159,26 @@
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="基于90分钟睡眠周期原理，计算最佳入睡和起床时间">Work backwards from your wake time - or forwards from bedtime - to find the 90-minute sleep cycle boundaries, so you wake at the end of a cycle rather than mid-cycle.</p>
     
-    <div class="mode-tabs" role="tablist" aria-label="计算模式">
-      <button type="button" class="mode-tab active" id="tabWake" role="tab" aria-selected="true" onclick="setMode('wake')">
+    <div class="mode-tabs" role="group" aria-label="计算模式">
+      <button type="button" class="mode-tab active" id="tabWake" aria-pressed="true" aria-controls="wakeInput" onclick="setMode('wake')">
         <div style="font-size:20px;">⏰</div>
         <div>我想起床时间</div>
       </button>
-      <button type="button" class="mode-tab" id="tabSleep" role="tab" aria-selected="false" onclick="setMode('sleep')">
+      <button type="button" class="mode-tab" id="tabSleep" aria-pressed="false" aria-controls="sleepInput" onclick="setMode('sleep')">
         <div style="font-size:20px;">🛏️</div>
         <div>我现在睡觉</div>
       </button>
     </div>
 
-    <div id="wakeInput">
+    <p id="sleepModeHint" style="font-size:11px;color:var(--text-muted);margin:4px 0 12px;">提示：切到「我现在睡觉」只在时间为空时自动填入当前时刻；页面长时间打开后，请按页面中的当前时刻按钮刷新，已手动填写的时间不会被覆盖。</p>
+<div id="wakeInput" role="region" aria-label="按起床时间计算">
       <div data-tb="preset" data-tb-presets='[{"label": "7点起床·15分钟入睡", "labelEn": "wake 07:00 · 15min to sleep", "values": {"wakeTime": "07:00", "fallAsleep": "15"}}]'></div>
 <label for="wakeTime">计划起床时间</label>
       <input type="time" id="wakeTime" value="07:00" oninput="calc()">
       <p style="font-size:12px;color:var(--text-muted);margin-top:6px;">计算应该在什么时间入睡，才能在起床时刚好完成完整睡眠周期</p>
     </div>
 
-    <div id="sleepInput" style="display:none;">
+    <div id="sleepInput" role="region" aria-label="按入睡时间计算" style="display:none;">
       <label for="sleepTime">上床时间</label>
       <input type="time" id="sleepTime" oninput="calc()">
       <button type="button" class="btn" style="margin-top:6px;" onclick="fillNowSleepTime()">🕐 填入现在时间</button>
@@ -459,8 +460,8 @@ function setMode(m){
   mode = m;
   document.getElementById('tabWake').classList.toggle('active', m==='wake');
   document.getElementById('tabSleep').classList.toggle('active', m==='sleep');
-  document.getElementById('tabWake').setAttribute('aria-selected', m==='wake'?'true':'false');
-  document.getElementById('tabSleep').setAttribute('aria-selected', m==='sleep'?'true':'false');
+  document.getElementById('tabWake').setAttribute('aria-pressed', m==='wake'?'true':'false');
+  document.getElementById('tabSleep').setAttribute('aria-pressed', m==='sleep'?'true':'false');
   document.getElementById('wakeInput').style.display = m==='wake'?'block':'none';
   document.getElementById('sleepInput').style.display = m==='sleep'?'block':'none';
   // 切到入睡模式时仅在时间为空时补当前时刻；不覆盖用户已编辑的值
@@ -480,6 +481,17 @@ function addMin(time, min){
 
 function subMin(time, min){
   return addMin(time, -min);
+}
+function __sleepMinOf(t){ var a=String(t||'').split(':'); return (parseInt(a[0],10)||0)*60+(parseInt(a[1],10)||0); }
+function __sleepRelDay(t, ref, en){
+  var d=__sleepMinOf(t)-__sleepMinOf(ref);
+  if(d>720) return en?'previous day':'前一天';
+  if(d<-720) return en?'next day':'次日';
+  return '';
+}
+function __sleepTimeLabel(t, ref, en){
+  var tag=__sleepRelDay(t, ref, en);
+  return t+(tag?'（'+tag+'）':'');
 }
 
 function __sleepClearResult(msg){
@@ -513,8 +525,8 @@ let html = '';
       const st = subMin(wt, item.c*90 + fallAsleep);
       const asleep = addMin(st, fallAsleep);
       html += '<div class="sleep-result '+item.cls+'">';
-      html += '<div class="sleep-time">'+st+'</div>';
-      html += '<div class="sleep-info">'+(en?'Go to bed ':'上床 ')+st+(en?' · asleep about ':' → 约 ')+asleep+(en?' · ':' 睡着 → ')+(en?item.labelEn:item.labelZh)+(en?' · wake ':' → ')+wt+(en?'':' 起床')+'</div>';
+      html += '<div class="sleep-time">'+__sleepTimeLabel(st,wt,en)+'</div>';
+      html += '<div class="sleep-info">'+(en?'Go to bed ':'上床 ')+__sleepTimeLabel(st,wt,en)+(en?' · asleep about ':' → 约 ')+__sleepTimeLabel(asleep,wt,en)+(en?' · ':' 睡着 → ')+(en?item.labelEn:item.labelZh)+(en?' · wake ':' → ')+wt+(en?'':' 起床')+'</div>';
       html += '<div class="sleep-badge">'+(en?item.badgeEn:item.badgeZh)+'</div>';
       html += '</div>';
     });
@@ -527,7 +539,7 @@ let html = '';
 
     const actualSleep = addMin(st, fallAsleep);
 
-    html = '<p style="margin-bottom:12px;font-size:14px;">'+(en?'If you go to bed at <strong>':'如果 <strong>')+st+'</strong>'+(en?' (asleep about '+actualSleep+'), wake at the times below:':' 上床（约'+actualSleep+'睡着），建议在以下时间起床：')+'</p>';
+    html = '<p style="margin-bottom:12px;font-size:14px;">'+(en?'If you go to bed at <strong>':'如果 <strong>')+st+'</strong>'+(en?' (asleep about '+__sleepTimeLabel(actualSleep,st,en)+'), wake at the times below:':' 上床（约'+__sleepTimeLabel(actualSleep,st,en)+'睡着），建议在以下时间起床：')+'</p>';
 
     const cycles = [
       {c:3, labelZh:'3个周期 (4.5小时)', labelEn:'3 cycles (4.5 h)', cls:'', badgeZh:'不足', badgeEn:'Insufficient'},
@@ -539,8 +551,8 @@ let html = '';
     cycles.forEach(item=>{
       const wt = addMin(actualSleep, item.c*90);
       html += '<div class="sleep-result '+item.cls+'">';
-      html += '<div class="sleep-time">'+wt+'</div>';
-      html += '<div class="sleep-info">'+(en?'Go to bed ':'上床 ')+st+(en?' · asleep about ':' → 约 ')+actualSleep+(en?' · ':' 睡着 → ')+(en?item.labelEn:item.labelZh)+(en?' · wake ':' → ')+wt+(en?'':' 起床')+'</div>';
+      html += '<div class="sleep-time">'+__sleepTimeLabel(wt,st,en)+'</div>';
+      html += '<div class="sleep-info">'+(en?'Go to bed ':'上床 ')+st+(en?' · asleep about ':' → 约 ')+__sleepTimeLabel(actualSleep,st,en)+(en?' · ':' 睡着 → ')+(en?item.labelEn:item.labelZh)+(en?' · wake ':' → ')+__sleepTimeLabel(wt,st,en)+(en?'':' 起床')+'</div>';
       html += '<div class="sleep-badge">'+(en?item.badgeEn:item.badgeZh)+'</div>';
       html += '</div>';
     });
@@ -606,9 +618,9 @@ function __sleep_cycle_calculatorTime(t){
 function __sleep_cycle_calculatorRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间',en?'Mode':'模式'].concat(keys).concat([en?'Verdict':'结论',rk]);
         var rows=arr.map(function(it){
-            var row=[__sleep_cycle_calculatorTime(it.t)];
+            var row=[__sleep_cycle_calculatorTime(it.t),it.d.__tbMode==='sleep'?(en?'Sleep':'入睡'):(it.d.__tbMode==='wake'?(en?'Wake':'起床'):(en?'Not recorded':'未记录'))];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
