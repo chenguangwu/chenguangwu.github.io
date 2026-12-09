@@ -431,8 +431,11 @@ const CASES = [
     "clicks": ["var d=document.getElementById;function o(r,t,g){d('r').value=r;d('th').value=t;d('g').value=g;calcTool();return String(d('result').innerHTML);}var nd=o('-50','30','-9.81'),h=o('50','90','9.81'),z=o('50','0','9.81'),v=o('50','30','9.81');var ok=nd.indexOf('必须为正')>=0&&h.indexOf('必须为正')>=0&&z.indexOf('0.00')>=0&&z.indexOf('无倾角')>=0&&v.indexOf('16.8')>=0;document.getElementById('__tbProbe').textContent='BKCB '+(ok?'OK':'BAD '+nd.slice(0,30)+'|'+z.slice(0,40));"],
     "expect": ["BKCB OK"],
     "ref": "第864批：负半径/负重力、90° 倾角拦截；0° 合法输出设计速度 0 并说明仅靠轮胎侧向力；30° 仍约 16.8 m/s。"
-  }
-
+  },
+{ slug: "dynamics/moment-of-inertia-point",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/dynamics/moment-of-inertia-point.html','utf8');var ok=h.indexOf('Math.max(m,1e-12)')<0&&h.indexOf('Math.max(r,1e-9)')<0&&h.indexOf('m>0?Math.sqrt(I/m)')>=0&&h.indexOf('rm<0||rr<0')>=0&&h.indexOf('\"r\": \"半径 r (m)\"')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='MOI '+(ok?'OK':'BAD');"],
+  expect: ["MOI OK"],
+  ref: "复核失败：零分母钳制使零质量回转半径显示 0、极小质量被放大；负质量仍写入明细。现零分母显示不适用、非零用真实分母、半径负数与全零被校验拦截，非法时清空明细。" }
 ];
 
 async function main() {
