@@ -23593,6 +23593,13 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash-multi.html','utf8');var ok=h.indexOf(\"__hmEn()?'Computing…':'计算中…'\")>=0&&h.indexOf('still computing')>=0&&h.indexOf(\"push(label,'—','computing')\")<0;document.getElementById('__tbProbe').textContent='HMSTAT '+(ok?'OK':'BAD');"],
     expect: ["HMSTAT OK"],
     ref: "IT-NHSTAT：SHA 等待期间逐项显示本地化『计算中…』，汇总显示仍在计算数量；旧实现占位符仅『—』，汇总称已计算 0 种。",
+  },,
+{
+    slug: "it/hash",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf('function invalidateBatch')>=0&&h.indexOf('__hashSeq.batch++')>=0&&h.split('invalidateBatch();').length-1>=3&&h.indexOf('配置已更改，请重新计算批量结果')>=0;document.getElementById('__tbProbe').textContent='HMCFG '+(ok?'OK':'BAD');"],
+    expect: ["HMCFG OK"],
+    ref: "IT-NHCFG：算法勾选、HMAC 开关、密钥输入变化须递增批量代次并清掉已完成批量结果，防止旧配置异步回包覆盖/与新配置混排。",
   },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
