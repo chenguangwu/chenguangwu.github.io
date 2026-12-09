@@ -153,12 +153,16 @@
           <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">Z = (X − M)/SD　T = 50 + 10Z（本页只做 T 分数换算）</div>
-      <div class="formula-desc">把原始分数换算为 T 分数：以均值 50、标准差 10 为标尺（T = 50 + 10z）。本页不计算单样本 t 统计量或自由度，也没有样本量 n 输入。</div>
+      <div class="formula-desc">把原始分数换算为 T 分数：以均值 50、标准差 10 为标尺（T = 50 + 10z）。可选输入实际样本，按中位秩（低于 X 的个数 + 并列个数 × 0.5）/ n 计算经验百分位；本页仍不计算单样本 t 统计量或自由度。</div>
     </div>
 <div class="input-row">
         <div><label for="x">原始分数 X</label><input type="number" id="x" value="85" step="any" placeholder="如 85"></div>
         <div><label for="M">样本均值 M</label><input type="number" id="M" value="70" step="any" placeholder="如 70"></div>
         <div><label for="sd">样本标准差 SD（&gt;0）</label><input type="number" id="sd" value="10" step="any" min="0.0001" placeholder="如 10"></div>
+      </div>
+      <div style="margin-top:10px;">
+        <label for="sampleData">实际样本（可选，逗号/空格/换行分隔，用于经验百分位）</label>
+        <textarea id="sampleData" rows="2" placeholder="如 60, 70, 70, 85, 91" style="width:100%;box-sizing:border-box;"></textarea>
       </div>
     </div>
     <div id="mode1" style="display:none;">
@@ -280,6 +284,18 @@ function erf(x){
   return s*y;
 }
 function normCdf(x){ return 0.5*(1+erf(x/Math.SQRT2)); }
+function parseSampleData(raw){
+  var parts=String(raw==null?'':raw).split(/[\s,，;；、]+/).filter(function(x){return x!=='';});
+  if(!parts.length) return {empty:true,values:[]};
+  var vals=parts.map(Number);
+  if(vals.some(function(v){return !isFinite(v);})) return {invalid:true,values:[]};
+  return {empty:false,invalid:false,values:vals};
+}
+function empiricalPercentile(x,arr){
+  var below=0,equal=0;
+  for(var i=0;i<arr.length;i++){ if(arr[i]<x) below++; else if(arr[i]===x) equal++; }
+  return {p:(below+0.5*equal)/arr.length*100,below:below,equal:equal,n:arr.length};
+}
 function calculate(){
   const out=document.getElementById('output');
   let z,t;
@@ -313,6 +329,14 @@ function calculate(){
     html+=`<div class="step-line"><strong>${__t('解读：','Interpretation: ')}</strong>${lvl}</div>`;
     html+=`<div class="step-line"><strong>${__t('百分位（正态模型估计）：','Percentile (normal-model estimate): ')}</strong>${__t('若原始分数服从均值 M、标准差 SD 的正态分布，低于该分数的估计比例 = Φ(Z) = Φ(','If the raw score follows a normal distribution with mean M and SD, the estimated proportion below this score = Φ(Z) = Φ(')}${fmt(z)}) = ${pct.toFixed(2)}%</div>`;
     html+=`<div class="step-line" style="color:var(--text-muted);">${__t('线性标准化不会把偏态数据变成正态；仅凭均值与标准差无法确定真实百分位，偏态分布请用实际样本的经验分位。','Linear standardization does not make skewed data normal; the true percentile cannot be determined from mean and SD alone — for skewed distributions use empirical sample quantiles.')}</div>`;
+    var smp=parseSampleData(document.getElementById('sampleData')?document.getElementById('sampleData').value:'');
+    if(smp.invalid){
+      html+=`<div class="step-line" style="color:var(--danger);">${__t('实际样本含非数值项，未计算经验百分位；请用逗号、空格或换行分隔数字。','The sample contains a non-numeric value, so the empirical percentile was not calculated; separate numbers with commas, spaces or new lines.')}</div>`;
+    }else if(!smp.empty){
+      var ep=empiricalPercentile(x,smp.values);
+      html+=`<div class="step-line"><strong>${__t('经验百分位（实际样本）：','Empirical percentile (actual sample): ')}</strong>${__t('样本 n=','n=')}${ep.n}${__t('；低于 X 的 ','; below X: ')}${ep.below}${__t(' 个，等于 X 的 ',' equal to X: ')}${ep.equal}${__t(' 个，并列按 0.5 个计 → (',' tied, counted as 0.5 each → (')}${ep.below} + 0.5×${ep.equal}) / ${ep.n} = ${ep.p.toFixed(2)}%</div>`;
+      html+=`<div class="step-line" style="color:var(--text-muted);">${__t('该经验百分位只反映本次输入的样本构成，不等于总体或常模排名；样本过小、抽样偏差与并列处理都会影响结果。','This empirical percentile reflects only the sample entered, not the population or norm ranking; small samples, sampling bias and tie handling all affect it.')}</div>`;
+    }
     const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
   } else {
     z=parseFloat(document.getElementById('zIn').value);
