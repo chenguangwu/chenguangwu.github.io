@@ -134,19 +134,17 @@ const CASES = [
   ],
   "expect": ["CLICKLOCK OK"],
   "ref": "修复前错过/命中反馈的 600–800 ms 等待期内点击，会因 dotActive=false 把反馈文字覆盖为「太早了」；现反馈期 feedbackLock 忽略点击，保持结果最短可见，scheduleNext/停止时释放。"
-}
-
+},
+{ slug: "pet-training/treat-calories",
+  inputs: { petType:"dog", weight:"10", treatCal:"15", treatCount:"5", activity:"normal", neutered:"no" },
+  clicks: ["document.getElementById('petType').value='cat';document.getElementById('vetTarget').value='500';document.getElementById('stapleCal').value='400';document.getElementById('lifeStage').value='senior';__treat_caloriesResetPresetOnly();document.getElementById('__tbProbe').textContent='TPRST '+((document.getElementById('vetTarget').value===''&&document.getElementById('stapleCal').value===''&&document.getElementById('lifeStage').value==='adult')?'OK':'BAD');"],
+  expect: ["TPRST OK"],
+  ref: "复核失败：切预设沿用旧兽医目标/主粮/生命阶段。现每次点预设先重置这三项为空/adult，再套用预设自身声明的宠物/体重/零食/活动/绝育。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
-  { slug: "pet-training/treat-calories",
-    inputs: { petType:"dog", weight:"10", treatCal:"15", treatCount:"5", activity:"normal", neutered:"no" },
-    clicks: ["document.getElementById('petType').value='cat';document.getElementById('vetTarget').value='500';document.getElementById('stapleCal').value='400';document.getElementById('lifeStage').value='senior';__treat_caloriesResetPresetOnly();document.getElementById('__tbProbe').textContent='TPRST '+((document.getElementById('vetTarget').value===''&&document.getElementById('stapleCal').value===''&&document.getElementById('lifeStage').value==='adult')?'OK':'BAD');"],
-    expect: ["TPRST OK"],
-    ref: "复核失败：切预设沿用旧兽医目标/主粮/生命阶段。现每次点预设先重置这三项为空/adult，再套用预设自身声明的宠物/体重/零食/活动/绝育。" },
-];
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);
