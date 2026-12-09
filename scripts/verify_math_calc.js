@@ -68,6 +68,7 @@ const CASES = [
   { slug: "math/exponent-solve", inputs: { a: "3", b: "1" }, expect: ["0.0000", "不唯一（b=1"], ref: "第60批：b=1 ⇒ x=0，反推底数 b^(1/x) 不唯一（任意 a≠1 都成立），不再显示 1.0000 的伪唯一答案。" },
   { slug: "math/exponent-solve", inputs: { a: "1.0000000000005", b: "2" }, expect: ["129699.58", "2.0000e+0", "精度提示"], ref: "第64批：a−1=5e-13 是合法近 1 底数，log1p=5.0004445e-13，x=ln2/分母=1,386,171,129,699.5825；旧阈值误判 a=1 拒绝。复核补充：近 1 底数须输出浮点精度受限提示。" },
   { slug: "math/exponent-solve", inputs: { a: "1e-20", b: "2" }, expect: ["-0.0151", "2.0000e+0"], ref: "复核：a=1e-20 是合法小底数；旧 log1p(a−1) 因 a−1 舍入为 −1 得 −Infinity，x=−0、回代 1。按 |a−1|<0.5 分流：远离 1 用 Math.log(a)，x=ln2/ln(1e-20)=−0.0151，回代 a^x=2。" },
+  { slug: "math/exponent-solve", inputs: { a: "2", b: "0.5" }, expect: ["-1.0000", "-1.4427"], ref: "复核：x=ln0.5/ln2=-1；比值 x/ln(a)=ln(b)/[ln(a)]²=-1.4427，验证比值符号随 b<1 为负，而 0.5,8 的比值为正 4.3281。" },
   { slug: "math/exponent-solve", inputs: { a: "1", b: "1.0000000000005" }, expect: ["a 不能恰好等于 1"], ref: "第64批：只有 a 恰等于 1 才拒绝，文案明确「恰好」；b 是否近 1 不再影响 a 的判定。" },
 
 
