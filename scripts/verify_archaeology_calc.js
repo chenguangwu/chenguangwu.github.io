@@ -259,7 +259,11 @@ async function main() {
     clicks: ["var v=smValidateImport({units:['A>B','C>D','E＞F','G→H','I\nJ','正常'],relations:[['A>B','C>D']]});var rej=v.errors.filter(function(e){return e.indexOf('分隔符')>=0||e.indexOf('separator')>=0;}).length;var ok=smValidateImport({units:['A','B'],relations:[['A','B']]});document.getElementById('__tbProbe').textContent='SMIMPORT '+(rej===4&&ok.errors.length===0?'OK':'BAD rej='+rej+' okerr='+ok.errors.length);"],
     expect: ["SMIMPORT OK"],
     ref: "复核失败：导入 JSON 单位名含 >、＞、→ 或换行时，写入逐行文本后会被关系解析拆错；现导入校验拒绝此类名称，关系解析也同步拦截。" },
-
+  { slug: "archaeology/stratum-identify",
+    clicks: ["var a=globalThis.__tbFs.readFileSync('tools/archaeology/stratum-identify.html','utf8');var b=globalThis.__tbFs.readFileSync('guides/stratum-identify-guide.html','utf8');var c=globalThis.__tbFs.readFileSync('i18n/tools/content_deepdive.json','utf8');var bad=a.indexOf('被打破的单位晚于打破它的单位')>=0||b.indexOf('被打破的单位晚于打破它的单位')>=0||c.indexOf('被打破的单位晚于打破它的单位')>=0;var ok=a.indexOf('打破者晚于被打破单位')>=0&&a.indexOf('灰坑 B 打破堆积 A')>=0&&b.indexOf('打破者晚于被打破单位')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATORDER '+((ok&&!bad)?'OK':'BAD ok='+ok+' bad='+bad);"],
+    expect: ["STRATORDER OK"],
+    ref: "复核失败：正文把切割先后写反。现统一为打破者晚于被打破单位，并给出灰坑 B 打破堆积 A、填土 C 晚于 B 的示例；工具页、指南、深度解析数据源均无旧口径。"
+  }
 ];
   for (const c of cases) {
     try {
