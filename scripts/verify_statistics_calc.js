@@ -1668,7 +1668,7 @@ const CASES = [
   {
     slug: "statistics/one-sample-t-test",
     inputs: { xbar: "1000", mu0: "0", sd: "1", n: "1000" },
-    expect: ["<1e-300 双侧 p 值"],
+    expect: ["<1e-300", "双侧 p 值（数值近似）"],
     ref: "第1070批：t=31622.78、df=999 时双侧 p 在双精度下下溢为 0；必须显示上限 <1e-300，不能显示 0.0000。",
   },
   {
