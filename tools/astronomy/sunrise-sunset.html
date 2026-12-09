@@ -426,16 +426,16 @@ function minToTime(min){
   var m = Math.floor(min % 60);
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 }
-function formatDuration(hours){
-  if(hours >= 23.999) return '24小时00分';
-  if(hours <= 0.001) return '0小时00分';
+function formatDuration(hours,en){
+  if(hours >= 23.999) return en?'24h 00m':'24小时00分';
+  if(hours <= 0.001) return en?'0h 00m':'0小时00分';
   var h = Math.floor(hours);
   var m = Math.round((hours - h) * 60);
   if(m === 60){ h++; m = 0; }
-  return h + '小时' + String(m).padStart(2, '0') + '分';
+  return en ? (h + 'h ' + String(m).padStart(2, '0') + 'm') : (h + '小时' + String(m).padStart(2, '0') + '分');
 }
-function azimuthDirection(az){
-  var dirs = ['北','东北','东','东南','南','西南','西','西北','北'];
+function azimuthDirection(az,en){
+  var dirs = en ? ['N','NE','E','SE','S','SW','W','NW','N'] : ['北','东北','东','东南','南','西南','西','西北','北'];
   return dirs[Math.round(az / 45)];
 }
 
@@ -546,8 +546,8 @@ function renderResult(r){
     sunriseStr = minToTime(r.sunrise);
     sunsetStr = minToTime(r.sunset);
     noonStr = minToTime(r.solarNoon);
-    daylightStr = formatDuration(r.daylight);
-    sunshineStr = formatDuration(r.sunshine) + (en?' (' + r.sunshine.toFixed(2) + ' h)':'（' + r.sunshine.toFixed(2) + ' h）');
+    daylightStr = formatDuration(r.daylight,en);
+    sunshineStr = formatDuration(r.sunshine,en) + (en?' (' + r.sunshine.toFixed(2) + ' h)':'（' + r.sunshine.toFixed(2) + ' h）');
   } else if(r.status === 'polarDay'){
     sunriseStr = '——';
     sunsetStr = '——';
@@ -571,8 +571,8 @@ function renderResult(r){
     '<div class="data-card"><div class="num">' + sunshineStr + '</div><div class="label">'+(en?'Sunshine (geometric)':'日照时长（几何）')+'</div></div>' +
     '</div>' +
     '<div class="info-box" style="margin-top:14px;">' +
-      '📍 '+(en?'Location: ':'位置：') + Math.abs(r.lat).toFixed(2) + '°' + (r.lat >= 0 ? 'N' : 'S') + '，' + Math.abs(r.lon).toFixed(2) + '°' + (r.lon >= 0 ? 'E' : 'W') + '（' + hemi + '，UTC' + (r.tz >= 0 ? '+' : '') + r.tz + '）<br>' +
-      '🌞 '+(en?'Solar declination δ = ':'太阳赤纬 δ = ')+'<strong>' + r.decl.toFixed(3) + '°</strong>　|　⏱ '+(en?'Equation of time EoT = ':'时差方程 EoT = ')+'<strong>' + (r.EoT >= 0 ? '+' : '') + r.EoT.toFixed(2) + (en?' min':' 分钟') + '</strong>' +
+      '📍 '+(en?'Location: ':'位置：') + Math.abs(r.lat).toFixed(2) + '°' + (r.lat >= 0 ? 'N' : 'S') + (en?', ':'，') + Math.abs(r.lon).toFixed(2) + '°' + (r.lon >= 0 ? 'E' : 'W') + (en?' (':'（') + hemi + (en?', UTC':'，UTC') + (r.tz >= 0 ? '+' : '') + r.tz + (en?')':')') + '<br>' +
+      '🌞 '+(en?'Solar declination δ = ':'太阳赤纬 δ = ')+'<strong>' + r.decl.toFixed(3) + '°</strong>'+(en?' | ':'　|　')+'⏱ '+(en?'Equation of time EoT = ':'时差方程 EoT = ')+'<strong>' + (r.EoT >= 0 ? '+' : '') + r.EoT.toFixed(2) + (en?' min':' 分钟') + '</strong>' +
     '</div>';
 
   if(r.status !== 'normal'){
@@ -632,10 +632,11 @@ function renderTimeline(r){
   var ssRaw = r.status === 'normal' ? ((r.sunset % 1440) + 1440) % 1440 : null;
   var cross = srRaw !== null && srRaw > ssRaw;
   var __en=__ssEn();
+  var sep=__en?' | ':'　|　';
   const __g2=(__en?'Local time: <strong>':'当前当地时间：<strong>') + minToTime(r.localMin) + '</strong>' +
-    (__en?'　|　Sunrise <strong>':'　|　日出 <strong>') + (r.status === 'normal' ? minToTime(r.sunrise) : '—') + '</strong>' +
-    (__en?'　|　Noon <strong>':'　|　正午 <strong>') + minToTime(r.solarNoon) + '</strong>' +
-    (__en?'　|　Sunset <strong>':'　|　日落 <strong>') + (r.status === 'normal' ? minToTime(r.sunset) : '—') + '</strong>' +
+    sep + (__en?'Sunrise <strong>':'日出 <strong>') + (r.status === 'normal' ? minToTime(r.sunrise) : '—') + '</strong>' +
+    sep + (__en?'Noon <strong>':'正午 <strong>') + minToTime(r.solarNoon) + '</strong>' +
+    sep + (__en?'Sunset <strong>':'日落 <strong>') + (r.status === 'normal' ? minToTime(r.sunset) : '—') + '</strong>' +
     (cross ? (__en?'<br><span style="color:var(--warning);">Daylight crosses midnight: sunset falls on the next calendar day; the bar is split at 00:00.</span>':'<br><span style="color:var(--warning);">白昼跨午夜：日落落在次日，时间轴在 00:00 处拆成两段。</span>') : '');infoEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
@@ -691,7 +692,7 @@ function renderSunPosition(r){
     '<div class="pos-card">' +
       '<div class="num">' + az.toFixed(1) + '°</div>' +
       '<div class="sub">'+(en?'Azimuth':'方位角')+'</div>' +
-      '<div class="dir">' + azimuthDirection(az) + (en?'':'方向') + '</div>' +
+      '<div class="dir">' + azimuthDirection(az,en) + (en?'':'方向') + '</div>' +
     '</div>' +
     '<div class="pos-card">' +
       '<div class="num">' + minToTime(r.localMin) + '</div>' +
@@ -708,11 +709,14 @@ function renderSunPosition(r){
   if(isUp){
     tipEl.className = 'tip-box tip-success';
     var upTail = el > 60 ? (en?"Sun is high; UV is strong, wear sunscreen.":"太阳较高，紫外线强烈，注意防晒。") : el > 30 ? (en?"Sun elevation is moderate.":"太阳高度适中。") : (en?'Sun is low; light is soft.':'太阳较低，光线柔和。');
-    const __g5='☀️ '+(en?'The Sun is above the horizon at this time on the selected date, elevation ':'所选日期该时刻太阳位于地平线以上，高度角 ') + el.toFixed(1) + '°，' + (en?'azimuth ':'方位 ') + az.toFixed(1) + '°（' + azimuthDirection(az) + '）。' + upTail;tipEl.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
+    const __g5=en?('☀️ The Sun is above the horizon at this time on the selected date, elevation '+el.toFixed(1)+'°, azimuth '+az.toFixed(1)+'° ('+azimuthDirection(az,true)+'). '+upTail)
+      :('☀️ 所选日期该时刻太阳位于地平线以上，高度角 '+el.toFixed(1)+'°，方位 '+az.toFixed(1)+'°（'+azimuthDirection(az,false)+'）。'+upTail);tipEl.innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   } else {
     tipEl.className = 'tip-box tip-error';
-    const __g6='🌙 '+(en?'The Sun is below the horizon at this time on the selected date (elevation ':'所选日期该时刻太阳位于地平线以下（高度角 ') + el.toFixed(1) + '°），' + (en?'nighttime.':'为夜间时段。') +
-      (r.status === 'polarDay' ? (en?"It is polar day; the sun being momentarily below the horizon at the selected time is normal numerical fluctuation.":"当日为极昼，但所选时刻太阳瞬时位于地平线下方属正常数值波动。") : '');tipEl.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
+    const __g6=en?('🌙 The Sun is below the horizon at this time on the selected date (elevation '+el.toFixed(1)+'°), nighttime.'+
+      (r.status === 'polarDay' ? ' It is polar day; the sun being momentarily below the horizon at the selected time is normal numerical fluctuation.' : ''))
+      :('🌙 所选日期该时刻太阳位于地平线以下（高度角 '+el.toFixed(1)+'°），为夜间时段。'+
+      (r.status === 'polarDay' ? '当日为极昼，但所选时刻太阳瞬时位于地平线下方属正常数值波动。' : ''));tipEl.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }
 }
 
@@ -766,11 +770,11 @@ function copyResult(){
   lines.push((en?'Sunrise: ':'日出：') + (r.status === 'normal' ? minToTime(r.sunrise) : (r.status === 'polarDay' ? (en?'Polar day':'极昼') : (en?'Polar night':'极夜'))));
   lines.push((en?'Sunset: ':'日落：') + (r.status === 'normal' ? minToTime(r.sunset) : (r.status === 'polarDay' ? (en?'Polar day':'极昼') : (en?'Polar night':'极夜'))));
   lines.push((en?'Solar noon: ':'太阳正午：') + minToTime(r.solarNoon));
-  lines.push((en?'Daylength: ':'白昼时长：') + formatDuration(r.daylight));
-  lines.push((en?'Sunshine (geometric): ':'日照时长(几何)：') + formatDuration(r.sunshine));
+  lines.push((en?'Daylength: ':'白昼时长：') + formatDuration(r.daylight,en));
+  lines.push((en?'Sunshine (geometric): ':'日照时长(几何)：') + formatDuration(r.sunshine,en));
   lines.push((en?'Solar declination: ':'太阳赤纬：') + r.decl.toFixed(3) + '°');
   lines.push((en?'Equation of time: ':'时差方程：') + (r.EoT >= 0 ? '+' : '') + r.EoT.toFixed(2) + (en?' min':' 分钟'));
-  lines.push((en?'Sun at this time: elevation ':'所选日期该时刻太阳：高度 ') + r.pos.elevation.toFixed(1) + '°, ' + (en?'azimuth ':'方位 ') + r.pos.azimuth.toFixed(1) + '° (' + azimuthDirection(r.pos.azimuth) + ')');
+  lines.push((en?'Sun at this time: elevation ':'所选日期该时刻太阳：高度 ') + r.pos.elevation.toFixed(1) + '°, ' + (en?'azimuth ':'方位 ') + r.pos.azimuth.toFixed(1) + '° (' + azimuthDirection(r.pos.azimuth,en) + ')');
   ToolBox.copyText(lines.join('\n'), i18nText('msg600'));
 }
 
@@ -991,7 +995,7 @@ function __sunrise_sunsetExport(){
         var sr=r.status==='normal'?minToTime(r.sunrise):(r.status==='polarDay'?(en?'Polar day':'极昼'):(en?'Polar night':'极夜'));
         var ss=r.status==='normal'?minToTime(r.sunset):(r.status==='polarDay'?(en?'Polar day':'极昼'):(en?'Polar night':'极夜'));
         var head=en?['Date','Latitude','Longitude','UTC offset','Sunrise','Sunset','Solar noon','Daylength','Sunshine (geom.)','Declination δ']:['日期','纬度','经度','时区偏移','日出','日落','太阳正午','白昼时长','日照时长(几何)','赤纬 δ'];
-        var rows=[head,[r.date,r.lat.toFixed(4),r.lon.toFixed(4),r.tz,sr,ss,minToTime(r.solarNoon),formatDuration(r.daylight),formatDuration(r.sunshine),r.decl.toFixed(3)]];
+        var rows=[head,[r.date,r.lat.toFixed(4),r.lon.toFixed(4),r.tz,sr,ss,minToTime(r.solarNoon),formatDuration(r.daylight,en),formatDuration(r.sunshine,en),r.decl.toFixed(3)]];
         TBKit.util.exportCsv('sunrise-sunset.csv',rows);
     }catch(e){}
 }
@@ -1004,6 +1008,10 @@ if(__sunrise_sunset_f0){
     calc=function(){ var __r=__sunrise_sunset_f0.apply(null,arguments); try{ __sunrise_sunsetExtras(); }catch(e){} return __r; };
 }
 function __sunrise_sunsetBoot(){ try{ __sunrise_sunsetPresets(); }catch(e){} }
+window.addEventListener('toolbox:langchange',function(){
+  var old=__sunrise_sunset_skip; __sunrise_sunset_skip=true;
+  try{ calc(); }catch(e){} finally{ __sunrise_sunset_skip=old; }
+});
 if (document.readyState && document.readyState !== 'loading') __sunrise_sunsetBoot();
 else document.addEventListener('DOMContentLoaded', __sunrise_sunsetBoot);
 </script>

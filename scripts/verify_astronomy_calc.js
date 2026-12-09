@@ -342,7 +342,11 @@ const CASES = [
 { slug: "astronomy/humidity-calculator",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/humidity-calculator.html','utf8');var ok=h.indexOf('toolbox:langchange')>=0&&h.indexOf('__humidity_calculator_skip=true')>=0&&h.indexOf('calc(); }catch(e){} finally')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HUMLANG '+(ok?'OK':'BAD');"],
   expect: ["HUMLANG OK"],
-  ref: "复核失败：解析期 calc() 后无语言事件重绘，首个英文态和切换后动态明细停留旧语言。现监听 toolbox:langchange，重绘时临时置 skip，避免重复写历史。" }
+  ref: "复核失败：解析期 calc() 后无语言事件重绘，首个英文态和切换后动态明细停留旧语言。现监听 toolbox:langchange，重绘时临时置 skip，避免重复写历史。" },
+{ slug: "astronomy/sunrise-sunset",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/sunrise-sunset.html','utf8');var ok=h.indexOf('function formatDuration(hours,en)')>=0&&h.indexOf('function azimuthDirection(az,en)')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SSLANG '+(ok?'OK':'BAD');"],
+  expect: ["SSLANG OK"],
+  ref: "复核失败：英文态结果卡/位置/时间轴/太阳提示混入中文标点、方向名与时长单位，语言切换也不重绘。现时长、方位、标点全部按语言生成，监听工具箱语言事件重算且不重复写历史。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
