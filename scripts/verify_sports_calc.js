@@ -3104,6 +3104,11 @@ async function main() {
     expect: ["STDATE OK"],
     ref: "复核失败：运动记录默认日期用 valueAsDate=Date() 取 UTC，北京时间凌晨会填前一天。现改为本地年月日字符串赋 value，保留手选日期。源码守卫断言。"
   },
+
+  { slug: "sports/taiquandao-hengti-xiapi-defen",
+    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var b=document.querySelector('button[onclick=\"swapValues()\"]');var ok=n0===0&&n1===0&&b&&b.title.indexOf('得分、尝试及有效次数')>=0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
+    expect: ["TKDH OK"],
+    ref: "复核失败：resetAll 调用 calc() 默认保存，重置会新增默认记录。现改 calc(false)，且互换按钮文案明确同时交换得分、尝试及有效次数。" },
 ];
   for (const c of cases) {
     try {

@@ -243,7 +243,7 @@ function calc(){
     '<div class="data-card"><div class="num">'+totalCost.toFixed(2)+'</div><div class="label">苗木费用估算（元，非全造林成本）</div></div>'+
     '<div class="data-card"><div class="num">'+costPerMu.toFixed(2)+'</div><div class="label">每亩成本（元/亩）</div></div>'+
     '</div>';document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  saveHistory('每亩 '+perMu.toFixed(0)+' 株，备苗 '+orderN+' 株，苗木费 '+totalCost.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), {species:document.getElementById('species').value,sp:sp,rp:rp,area:area,cost:cost,loss:loss});
+  if(!__density_6_histSuppress) saveHistory('每亩 '+perMu.toFixed(0)+' 株，备苗 '+orderN+' 株，苗木费 '+totalCost.toFixed(0)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元"), {species:document.getElementById('species').value,sp:sp,rp:rp,area:area,cost:cost,loss:loss});
 }
 function copyRes(){if(!lastResult){ToolBox.showToast(i18nText(),'warning');return;}ToolBox.copyText(lastResult);}
 function resetAll(){
@@ -266,11 +266,14 @@ function renderHistory(){
   const __g4=html;box.innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));box.querySelectorAll('.history-item').forEach(function(el){el.addEventListener('click',function(){restoreHistory(parseInt(this.dataset.idx));});});
   }catch(e){box.innerHTML='<div class="history-empty">读取记录失败</div>';}
 }
+var __density_6_histSuppress=false;
 function restoreHistory(idx){
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;
-  if(h.inputs){for(var id in h.inputs){var el=document.getElementById(id);if(el)el.value=h.inputs[id];}}
-  calc();ToolBox.showToast(i18nText(),'info');}catch(e){}
-}
+  var missing=[];
+  if(h.inputs){for(var id in h.inputs){var el=document.getElementById(id);if(el)el.value=h.inputs[id];}if(!Object.prototype.hasOwnProperty.call(h.inputs,'loss'))missing.push('补植损耗');}
+  __density_6_histSuppress=true;
+  try{calc();}finally{__density_6_histSuppress=false;}
+  ToolBox.showToast(missing.length?('旧记录缺少'+missing.join('、')+'，已沿用当前值重算，未新增历史'):i18nText(), missing.length?'warning':'info');}catch(e){__density_6_histSuppress=false;}}
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();calc();});
 

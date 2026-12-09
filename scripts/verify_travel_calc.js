@@ -821,7 +821,12 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "travel/currency-cheat-sheet",
+    clicks: ["localStorage.setItem(HISTORY_KEY,JSON.stringify([{code:'USD',name:'美元',flag:'US',rate:7.2,amountType:'custom',customAmounts:'',isSwapped:true,time:Date.now()}]));loadHistory(0);var ok=document.getElementById('amountType').value==='custom'&&document.getElementById('customAmounts').value===''&&document.getElementById('customAmountsWrap').style.display==='block';document.getElementById('__tbProbe').textContent='CURCFG '+(ok?'OK':'BAD');"],
+    expect: ["CURCFG OK"],
+    ref: "复核失败：历史未保存 isSwapped、空自定义金额用真值判断被沿用当前值、切换类型未同步输入框显隐。现保存 isSwapped，按 !==undefined 恢复含空串的自定义金额并同步显隐。真机另验旧记录提示。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

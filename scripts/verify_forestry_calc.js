@@ -281,7 +281,12 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "forestry/density-6",
+    clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,JSON.stringify([{time:'t0',summary:'old',inputs:{species:'杉木',sp:2,rp:3,area:100,cost:2.5}},{time:'t1',summary:'new',inputs:{species:'杉木',sp:2,rp:3,area:100,cost:2.5,loss:10}}]));var n0=JSON.parse(localStorage.getItem(k)).length;restoreHistory(0);var n1=JSON.parse(localStorage.getItem(k)).length;document.getElementById('__tbProbe').textContent='DEN6H '+(n0===2&&n1===2?'OK':'BAD n0='+n0+' n1='+n1);"],
+    expect: ["DEN6H OK"],
+    ref: "复核失败：旧记录缺补植损耗时沿用当前值且回放 calc 会新写一条历史。现回放抑制保存、缺 loss 提示沿用当前值，历史条数不变。真机另验。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
