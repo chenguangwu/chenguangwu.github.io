@@ -494,6 +494,18 @@ const CASES = [
   "ref": "复核：新增项目数量空值/0/负数必须拒绝不写入（旧 `+v||1` 静默兜底、负数真值保留）；新增/删除/编辑/清空任一改动后模板撤销快照即失效，撤销不得覆盖其后的新改动。"
 },
 {
+  "slug": "home/renovation-budget",
+  "clicks": ["try{localStorage.removeItem('home_budget_items')}catch(e){};document.getElementById('new-name').value='瓷砖';document.getElementById('new-price').value='100';document.getElementById('new-qty').value='0.5';addItem();document.getElementById('__tbProbe').textContent='RENQINTA count='+getItems().length;"],
+  "expect": ["RENQINTA count=0"],
+  "ref": "F86：新增数量 0.5 与控件 min=1 step=1 冲突，须拒绝写入，不得保存小数数量。"
+},
+{
+  "slug": "home/renovation-budget",
+  "clicks": ["try{localStorage.setItem('home_budget_items',JSON.stringify([{id:1,name:'瓷砖',price:100,qty:2}]))}catch(e){};renderItems();updateItem(1,'qty','2.5');document.getElementById('__tbProbe').textContent='RENQINTU qty='+getItems()[0].qty;"],
+  "expect": ["RENQINTU qty=2"],
+  "ref": "F86：编辑数量 2.5 须恢复上次有效整数 2，不得保存小数。"
+},
+{
   "slug": "home/washer-capacity",
   "inputs": {"people": "4"},
   "expect": ["8–9 kg", "81 L"],

@@ -2634,6 +2634,12 @@ const CASES = [
   },
   {
     slug: "sports/strength-5",
+    inputs: { total: "100", days: "2.0000000001" },
+    expect: ["请填写有效的整数分钟"],
+    ref: "F86：接近整数的小数不得被 1e-9 容差当作整数后取整生成计划；历史与计划须一致。"
+  },
+  {
+    slug: "sports/strength-5",
     inputs: { total: "100", days: "3.5" },
     expect: ["请填写有效的整数分钟"],
     ref: "第826批：天数 3.5 旧实现 Math.round 成 4 并生成计划；现要求总时间与天数为整数，非整数直接停算。"
