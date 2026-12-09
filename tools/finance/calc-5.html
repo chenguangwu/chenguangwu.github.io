@@ -134,7 +134,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">ROI = (最终价值 − 投资成本 − 其他成本) / (投资成本 + 其他成本) × 100%；其他成本按追加投入计入总投入</div>
-      <div class="formula-desc">基于投资回报率定义：ROI 为净收益与全部投入之比；其他成本按追加投入计入总投入分母（若属于期间费用，净收益已扣除但分母口径不同，需另行测算）。年化 ROI 消除期限差异，按复利方式估算，便于不同项目横向比较。</div>
+      <div class="formula-desc">基于投资回报率定义：ROI 为净收益与全部投入之比；其他成本按追加投入计入总投入分母（若属于期间费用，净收益已扣除但分母口径不同，需另行测算）。年化 ROI 消除期限差异，按复利方式估算，便于不同项目横向比较；年化假设期初一次性投入、期末一次性收回净额，不处理中途现金流，不等同 IRR。</div>
     </div>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入投资成本与最终价值，计算总回报与年化回报">Measure return on investment from gain and cost, with an annualised figure for comparing projects of different lengths.</p>
 
@@ -309,8 +309,19 @@ save();
     return;
   }
   const value = parseFloat($('value').value)||0;
-  const extra = parseFloat($('extra').value)||0;
-  const years = parseFloat($('years').value)||0;
+  const __enX = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  const extraRaw = String($('extra').value == null ? '' : $('extra').value).trim();
+  const extra = extraRaw === '' ? 0 : parseFloat(extraRaw);
+  if(extraRaw !== '' && (!isFinite(extra) || extra < 0)){
+    ToolBox.setResult('res', __enX ? '<p style="color:var(--danger)">Other costs must be a number ≥ 0 (or left blank).</p>' : '<p style="color:var(--danger)">其他成本须为 ≥0 的数值，或留空。</p>');
+    const __dgm=document.getElementById('summary'); if(__dgm) __dgm.innerHTML=''; return;
+  }
+  const yearsRaw = String($('years').value == null ? '' : $('years').value).trim();
+  const years = yearsRaw === '' ? 0 : parseFloat(yearsRaw);
+  if(yearsRaw !== '' && (!isFinite(years) || years <= 0 || years > 100)){
+    ToolBox.setResult('res', __enX ? '<p style="color:var(--danger)">Holding period must be greater than 0 and no more than 100 years, or left blank.</p>' : '<p style="color:var(--danger)">持有年限须为大于 0 且不超过 100 年的数值，或留空。</p>');
+    const __dgy=document.getElementById('summary'); if(__dgy) __dgy.innerHTML=''; return;
+  }
   // 口径：其他成本按追加投入计入总投入，总投入 = 投资成本 + 其他成本；净收益 = 最终价值 - 总投入。
   const totalInvested = cost + extra;
   if(!(totalInvested > 0)){
@@ -325,7 +336,7 @@ save();
   let annualText='';
   if(years>0 && roi>=-1){
     annualized = Math.pow(1+roi, 1/years) - 1;
-    annualText = `<p>年化回报率（复利）：<strong>${fmt(annualized*100,2)}%</strong></p>`;
+    annualText = `<p>${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Annualized return (compound)':'年化回报率（复利）'}：<strong>${fmt(annualized*100,2)}%</strong></p><p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Annualization assumes one initial investment and one net amount at the end; interim dividends or contributions are not modeled, and it is <strong>not IRR</strong>.':'年化假设：期初一次性投入、期末一次性收回净额；不处理中途分红/追加投入，<strong>不等同 IRR</strong>。'}</p>`;
   } else if(years>0){
     // 亏损超过本金时，负数不能按一般复利公式计算年化。
     const __en = (typeof TBKit!=='undefined'&&TBKit.util.isEn());
@@ -464,7 +475,7 @@ function __calc_5Presets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#calc_5Presets',[{label:'默认参数',labelEn:'Default',values:{'cost':'100000', 'value':'150000', 'years':'5', 'extra':'0'}},
   {"label":"设备投资 10 万→15 万·5 年","labelEn":"Equipment 100k to 150k 5y","values":{"cost":"100000","value":"150000","years":"5","extra":"0"}},
-  {"label":"店铺 30 万→45 万+分红 3 万·3 年","labelEn":"Shop 300k to 450k plus 30k 3y","values":{"cost":"300000","value":"450000","years":"3","extra":"30000"}},
+  {"label":"店铺 30 万→48 万（含分红 3 万）·3 年","labelEn":"Shop 300k to 480k incl. 30k dividend 3y","values":{"cost":"300000","value":"480000","years":"3","extra":"0"}},
   {"label":"基金 5 万→6.2 万·2 年","labelEn":"Fund 50k to 62k 2y","values":{"cost":"50000","value":"62000","years":"2","extra":"0"}}],function(){ calc(); });
 }
 var __calc_5_f0=(typeof calc==='function')?calc:null;

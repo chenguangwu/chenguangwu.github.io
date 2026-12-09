@@ -553,7 +553,14 @@ const CASES = [
 
   { slug: "banking/loan-total-interest", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/banking/loan-total-interest.html','utf8');var ok=h.indexOf('总利息随年限指数增长')<0&&h.indexOf('exponential growth')<0&&h.indexOf('不同期限的总利息与月供')>=0;document.getElementById('__tbProbe').textContent='LTITITLE '+(ok?'OK':'BAD');"], expect: ["LTITITLE OK"], ref: "复核失败：图表标题误称总利息随期限指数增长；改为中性的总利息与月供。" },
   { slug: "banking/growing-annuity-pv", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/banking/growing-annuity-pv.html','utf8');var ok=h.indexOf('0.62249')>=0&&h.indexOf('7,550.13')>=0&&h.indexOf('0.6188')<0&&h.indexOf('7,624')<0;document.getElementById('__tbProbe').textContent='GAPV '+(ok?'OK':'BAD');"], expect: ["GAPV OK"], ref: "复核失败：增长年金示例 0.6188/7,624 与公式不符；重算为 0.62249/7,550.13 并同步指南与词典。" },
-
+{ slug: "banking/effective-annual-rate",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/banking/effective-annual-rate.html','utf8');var ok=h.indexOf('if (!__earOk) return;')>=0&&h.indexOf('Math.expm1')>=0&&h.indexOf('No valid EAR result')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='EARFIX '+(ok?'OK':'BAD');"],
+  expect: ["EARFIX OK"],
+  ref: "复核失败：无效利率/次数仍重建附加表与历史、导出不拦截，零利率图表残留，r 定义写错。现主校验门槛、稳定 expm1、清图与导出守卫。" },
+{ slug: "banking/loan-tenure",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/banking/loan-tenure.html','utf8');var ok=h.indexOf('if (!__loanTenureValid) return;')>=0&&h.indexOf('Math.max(1, Math.ceil(n - 1e-9))')>=0&&h.indexOf('275.2')>=0&&h.indexOf('PMT 恰好等于月息时本金不再减少')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TENFIX '+(ok?'OK':'BAD');"],
+  expect: ["TENFIX OK"],
+  ref: "复核失败：负月利率仍生成零利率表、极短期限 0 期、图表利息用小数期、示例算错。现主校验门槛、最少 1 期、图表整期模型、示例与措辞更正。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

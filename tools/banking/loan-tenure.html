@@ -109,7 +109,7 @@
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
       <div class="formula-eq">等额本息、仅按月还款（本页代码口径）：n = −ln(1−P×r÷PMT)÷ln(1+r)（期，P 本金、r 月利率小数、PMT 每月还款额）；r=0 时 n=P÷PMT。联动量：还款年限 = 实际期数÷12（年）、合计还款 = 前 k−1 期月供 + 末期结清额。校验：本金/月供须大于 0；PMT≤P×r 时贷款永远还不完。</div>
-      <p class="formula-desc">n=ln(PMT÷(PMT−P·r))÷ln(1+r)，P 本金、r 月利率、PMT 每月还款。r=0 时 n=P÷PMT；若月供≤月息（PMT≤P·r）则无解，本金越欠越多，须提高月供。</p>
+      <p class="formula-desc">n=ln(PMT÷(PMT−P·r))÷ln(1+r)，P 本金、r 月利率、PMT 每月还款。r=0 时 n=P÷PMT；若月供≤月息（PMT≤P·r）则无解：等于月息时本金不再减少，低于月息且利息滚入本金时才可能越欠越多，须提高月供。</p>
     </div>
 
     <div class="input-row">
@@ -297,7 +297,7 @@ const P=num('P'),r=num('r'),PMT=num('PMT');
                 return;
             }
             // 理论期数是连续值；实际按整数期还款，末期按剩余本金 + 当期利息结清
-            const kPay = Math.ceil(n - 1e-9);
+            const kPay = Math.max(1, Math.ceil(n - 1e-9));
             const balAfter = r > 1e-12
                 ? P*Math.pow(1+r,kPay-1) - PMT*(Math.pow(1+r,kPay-1)-1)/r
                 : P - PMT*(kPay-1);
@@ -349,27 +349,51 @@ calcTool();
 <li>规划车贷/房贷还款节奏。</li>
 <li>对比提高月供后期限缩短的幅度。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">贷款 50 万、月利 0.4%、月供 3,000 的还清期数</div><div class="dd-ex-body">n=ln(PMT÷(PMT−P·r))÷ln(1+r)=ln(3,000÷(3,000−500,000×0.004))÷ln(1.004)=ln(3,000÷2,000)÷0.003992≈ln(1.5)÷0.003992≈101.7 期，约 8.5 年。</div></div>
+<div class="dd-example"><div class="dd-ex-title">贷款 50 万、月利 0.4%、月供 3,000 的还清期数</div><div class="dd-ex-body">n=ln(PMT÷(PMT−P·r))÷ln(1+r)=ln(3,000÷(3,000−500,000×0.004))÷ln(1.004)=ln(3,000÷1,000)÷0.003992≈ln(3)÷0.003992≈275.2 期，约 22.9 年。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>月供低于利息会怎样？</dt><dd>若 PMT≤P·r（月息），分母 PMT−P·r≤0，公式无解——本金永远还不清、越欠越多，即「利滚利」恶性循环，须提高月供。</dd>
+<dt>月供低于利息会怎样？</dt><dd>若 PMT≤P·r（月息），分母 PMT−P·r≤0，公式无解。PMT 恰好等于月息时本金不再减少；低于月息且利息滚入本金时才可能越欠越多，须提高月供。</dd>
 <dt>n 不是整数怎么办？</dt><dd>最后一期按剩余本金单独结算。通常前 n−1 期按整额月供，末期用剩余本金+利息凑平，金额略异。</dd>
 </dl>
 </div>
 </section>
 
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "月供低于利息会怎样？", "acceptedAnswer": {"@type": "Answer", "text": "若 PMT≤P·r（月息），分母 PMT−P·r≤0，公式无解——本金永远还不清、越欠越多，即「利滚利」恶性循环，须提高月供。"}}, {"@type": "Question", "name": "n 不是整数怎么办？", "acceptedAnswer": {"@type": "Answer", "text": "最后一期按剩余本金单独结算。通常前 n−1 期按整额月供，末期用剩余本金+利息凑平，金额略异。"}}]}</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "月供低于利息会怎样？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "若 PMT≤P·r（月息），分母 PMT−P·r≤0，公式无解。PMT 恰好等于月息时本金不再减少；低于月息且利息滚入本金时才可能越欠越多，须提高月供。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "n 不是整数怎么办？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "最后一期按剩余本金单独结算。通常前 n−1 期按整额月供，末期用剩余本金+利息凑平，金额略异。"
+      }
+    }
+  ]
+}
+</script>
 <script>
 function __loan_tenureNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __loan_tenureExtras(){
     function __loan_tenureRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
+    if (!__loanTenureValid) return;
     var P=num('P'),r=num('r'),PMT=num('PMT');
     // 与主计算同口径：零利率合法（n = P/PMT），并给出整数期数与末期结清额
     var n = r > 1e-12 ? -Math.log(1-P*r/PMT)/Math.log(1+r) : (PMT > 0 ? P/PMT : NaN);
     if (!isFinite(__loan_tenureNum('P')) || !isFinite(__loan_tenureNum('r')) || !isFinite(__loan_tenureNum('PMT'))) { __loanTenureClearOutputs(); return; }
     if (!isFinite(n) || n <= 0) { __loanTenureClearOutputs(); return; }
-    var kPay = Math.ceil(n - 1e-9);
+    var kPay = Math.max(1, Math.ceil(n - 1e-9));
     var balAfter = r > 1e-12
         ? P*Math.pow(1+r,kPay-1) - PMT*(Math.pow(1+r,kPay-1)-1)/r
         : P - PMT*(kPay-1);
@@ -425,16 +449,20 @@ function __ltSweep(){
     if(PMT<=P*r) continue; // 月供不高于当期利息时本金永远还不清，不能进入对数与绘图
     var n=-Math.log(1-P*r/PMT)/Math.log(1+r);
     if(!isFinite(n)||n<=0) continue;
+    var k=Math.max(1,Math.ceil(n-1e-9));
+    var bal=P*Math.pow(1+r,k-1)-PMT*(Math.pow(1+r,k-1)-1)/r;
+    var total=PMT*(k-1)+bal*(1+r);
     labels.push((Math.round(PMT*100)/100).toFixed(0));
-    dN.push(Math.round(n*100)/100);
-    dInt.push(Math.round((PMT*n-P)*100)/100);
-    rows.push([(Math.round(PMT*100)/100).toFixed(0),(Math.round(n*100)/100).toFixed(2),(Math.round((PMT*n-P)*100)/100).toFixed(2)]);
+    dN.push(k);
+    dInt.push(Math.round((total-P)*100)/100);
+    rows.push([(Math.round(PMT*100)/100).toFixed(0),k.toFixed(0),(Math.round((total-P)*100)/100).toFixed(2)]);
   }
   return {labels:labels,dN:dN,dInt:dInt,rows:rows};
 }
 function __ltChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__ltSweep(); if(!s||s.dN.length<2)return;
+  var s=__ltSweep();
+  if(!s||s.dN.length<2){var c0=document.getElementById('ltChart');if(c0)c0.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#ltChart',{title:en?'Loan Tenure vs Payment (logarithmic decay n=-ln(1-Pr/PMT)/ln(1+r))':'贷款期数随月供对数反比下降（仅显示可还清且 n>0 的点，n=-ln(1-Pr/PMT)/ln(1+r)）',labels:s.labels,series:[{name:en?'Periods n':'期数 n',data:s.dN},{name:en?'Total interest (元)':'总利息 (元)',data:s.dInt}]});
 }

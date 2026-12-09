@@ -263,26 +263,12 @@ function calc(){
   // F-N70：期限须 >0 且保留小数（2.5 年 = 30 期）。旧 parseInt(...)||1 把 0/空/非数字
   // 兜成 1 年、截断小数、负期限还会产出负期数与负月供。拒绝态清残留并停止计算。
   if(!isFinite(years) || years <= 0 || years > 100){
-    const __en = (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn());
-    $('summary').innerHTML = '';
-    const __tb = $('schedule') && $('schedule').querySelector('tbody');
-    if(__tb) __tb.innerHTML = '';
-    $('res').innerHTML = __en
-      ? '<p style="color:var(--danger);">⚠ Loan term must be a number greater than 0 and no more than 100 years (decimals allowed, e.g. 2.5). Calculation stopped.</p>'
-      : '<p style="color:var(--danger);">⚠ 贷款期限须为大于 0 且不超过 100 年的数值（支持小数，如 2.5 年）。计算已停止。</p>';
-    return;
+    return __calc4Stop('贷款期限须为大于 0 且不超过 100 年的数值（支持小数，如 2.5 年）。');
   }
   const n = Math.round(years * 12);
   // 第210批：小于半个月的正年限会被舍入成 0 期，不能输出「0 期 / 还款总额 0.00」的无效结论。
   if(n < 1){
-    const __en4 = (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn());
-    $('summary').innerHTML = '';
-    const __tb4 = $('schedule') && $('schedule').querySelector('tbody');
-    if(__tb4) __tb4.innerHTML = '';
-    $('res').innerHTML = __en4
-      ? '<p style="color:var(--danger);">⚠ Loan term too short: it rounds to 0 periods. Use at least half a month (about 0.042 years). Calculation stopped.</p>'
-      : '<p style="color:var(--danger);">⚠ 贷款期限过短，舍入后为 0 期；请至少输入半个月（约 0.042 年）以上。计算已停止。</p>';
-    return;
+    return __calc4Stop('贷款期限过短，舍入后为 0 期；请至少输入半个月（约 0.042 年）以上。');
   }
   save();
   const type = $('type').value;
@@ -322,7 +308,8 @@ function calc(){
   ];
   if(type==='equal-principal') summary[0].num = fmt(firstMonth,2)+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?" CNY":" 元");
   const __g1=summary.map(s=>`<div class="data-card"><div class="num">${s.num}</div><div class="label">${s.label}</div></div>`).join('');$('summary').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-  const __g2=`<p>首月还款：<strong>${fmt(firstMonth,2)} 元</strong>${type==='equal-principal'?`，末月还款 <strong>${fmt(lastMonth,2)} 元</strong>`:''}</p><p>还款总额：<strong>${fmt(totalPayment,2)} 元</strong>（利息 ${fmt(totalInterest,2)} 元）</p><p>贷款本金：<strong>${fmt(P,2)} 元</strong></p>`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  const __rounded = Math.abs(years*12-n) > 1e-9;
+  const __g2=`<p>首月还款：<strong>${fmt(firstMonth,2)} 元</strong>${type==='equal-principal'?`，末月还款 <strong>${fmt(lastMonth,2)} 元</strong>`:''}</p><p>还款总额：<strong>${fmt(totalPayment,2)} 元</strong>（利息 ${fmt(totalInterest,2)} 元）</p><p>贷款本金：<strong>${fmt(P,2)} 元</strong></p>${__rounded?`<p style="font-size:12px;color:var(--text-muted);">${(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?`Term uses whole months: ${years} years rounds to ${n} periods (${(n/12).toFixed(2)} years).`:`期限按整月计息：输入 ${years} 年按四舍五入采用 ${n} 期（${(n/12).toFixed(2)} 年）。`}</p>`:''}`;$('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const tbody = $('schedule').querySelector('tbody');
   const shown = schedule.length>13 ? schedule.filter(r=>r.i<=12||r.i===schedule.length) : schedule;
   let rows = shown.map(r=>`<tr><td>第 ${r.i} 期</td><td>${fmt(r.monthly,2)}</td><td>${fmt(r.principal,2)}</td><td>${fmt(r.interest,2)}</td><td>${fmt(r.balance,2)}</td></tr>`);
@@ -378,7 +365,7 @@ function __calc_4Score(t){
     if(/❌|校验失败|含非法字符|请填写「|后再计算|格式不符|长度必须|不能为 0|不能全为 0|年龄顺序无效|校验和失败|mod-97 校验失败|Luhn 校验失败|Waiting|Please enter|must be/.test(__fs)) return 0;
     // 第210批：Math.round(years*12) 舍入后不足 1 期（如 0.01 年）属无效期限，不得记为通过。
     var a=parseFloat(document.getElementById('amount').value),r=parseFloat(document.getElementById('rate').value),y=parseFloat(document.getElementById('years').value);
-    if(!isFinite(a)||a<=0||!isFinite(r)||r<0||!isFinite(y)||y<=0||y>100) return 0;
+    if(!isFinite(a)||a<=0||!isFinite(r)||r<0||r>100||!isFinite(y)||y<=0||y>100) return 0;
     if(Math.round(y*12)<1) return 0;                       // 零期 → 拒绝
     return 1;
 }

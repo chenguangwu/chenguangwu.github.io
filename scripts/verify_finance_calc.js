@@ -7372,7 +7372,15 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
 { slug: "finance/vat-calculator",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/finance/vat-calculator.html','utf8');var ok=h.indexOf('safeInput')>=0&&h.indexOf('^[=+')>=0&&h.indexOf('amt<0||/金额须为/')>=0&&h.indexOf('Tax-inclusive amount (CNY)')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('t.tabIndex = 0')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='VATFIX '+(ok?'OK':'BAD');"],
   expect: ["VATFIX OK"],
-  ref: "复核失败：CSV 错误行可被公式解释、零金额拒绝保存、金额错误评分可通过、页签无键盘入口、英文动态仍中文。现公式前缀转义、零金额可存、金额纳入评分、页签键盘可用、错误与标签双语。" }
+  ref: "复核失败：CSV 错误行可被公式解释、零金额拒绝保存、金额错误评分可通过、页签无键盘入口、英文动态仍中文。现公式前缀转义、零金额可存、金额纳入评分、页签键盘可用、错误与标签双语。" },
+{ slug: "finance/calc-4",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/finance/calc-4.html','utf8');var ok=h.indexOf('贷款期限须为')>=0&&h.indexOf('r>100')>=0&&h.indexOf('期限按整月计息')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='LOAN4FIX '+(ok?'OK':'BAD');"],
+  expect: ["LOAN4FIX OK"],
+  ref: "复核失败：期限无效分支不清隐藏计划、利率>100 评分可通过、整月舍入未说明。现统一停止路径、评分上限与整月提示。" },
+{ slug: "finance/calc-5",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/finance/calc-5.html','utf8');var ok=h.indexOf('480000')>=0&&h.indexOf('extra < 0')>=0&&h.indexOf('不等同 IRR')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ROIFIX '+(ok?'OK':'BAD');"],
+  expect: ["ROIFIX OK"],
+  ref: "复核失败：分红预设被当成本、负成本虚增收益、年化时点未说明。现预设含分红入收益、范围校验、期初期末假设披露。" }
 ];
 
 // ---------------------------------------------------------------- main
