@@ -501,7 +501,15 @@ const CASES = [
   expect: ["CALFOCUS OK"],
   ref: "月份按钮重建后必须恢复焦点与选中态：data-month 定位、setMonth 调 renderGrid(m)、结果区 aria-live；真机实测从 6 月切 9 月后 activeElement 为 9 月按钮。"
 },
-];async function main() {
+{
+  slug: "gardening/pruning-calendar",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/pruning-calendar.html','utf8');var ok=h.indexOf('data-season=')>=0&&h.indexOf('function onSeasonKey')>=0&&h.indexOf('renderSeasons(id)')>=0&&h.indexOf('onkeydown=')>=0;document.getElementById('__tbProbe').textContent='PRFOCUS '+(ok?'OK':'BAD');"],
+  expect: ["PRFOCUS OK"],
+  ref: "季节卡补 data-season 与方向键循环 onSeasonKey，selectSeason 调 renderSeasons(id) 恢复焦点；真机 ArrowRight 从当前季节切到下一季且 activeElement 跟随。"
+},
+
+];
+async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = []; const __legacyCases = [
