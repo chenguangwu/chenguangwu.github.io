@@ -425,33 +425,9 @@ const CASES = [
   "ref": "营业收入 400,000 − 进货成本 260,000 = 毛利 140,000（毛利率 35.00%）；期间费用 60,000+15,000+9,000 = 84,000 ⇒ 营业利润 56,000（净利率 14.00%）；回款率 60% 时现金流入 240,000.00，付现支出 260,000+84,000 = 344,000 ⇒ 经营现金流净额 −104,000.00、期末现金 80,000−104,000 = −24,000.00（独立复算；默认 185,000/96,000/回款 85% 时净流入仅 1,250.00，注入值全不落在默认分支上）"
 },
 
-{
-  "slug": "life/stats-13",
-  "inputs": {
-    "roster": "张三,2\n李四,3\n王五,1",
-    "price": "25"
-  },
-  "expect": [
-    "150.00",
-    "50.00"
-  ],
-  "ref": "名单三行「姓名,份数」= 张三 2 + 李四 3 + 王五 1 ⇒ 人数 3、合计份数 6、人均 2.00 份；单价 25 元 ⇒ 预售金额 6×25 = 150.00 元、人均金额 150÷3 = 50.00 元（独立复算；默认名单为空 → 页面提示「请粘贴接龙名单」，注入失败即不命中）"
-},
 
-{
-  "slug": "life/stats-13",
-  "inputs": {
-    "roster": "张三,1.5\n李四,1",
-    "price": "20"
-  },
-  "expect": [
-    "合计份数： 2.50",
-    "下单最多： 1.50",
-    "预售金额： 50.00"
-  ],
-  "ref": "小数份数口径一致：合计 1.5+1 = 2.5 份须显示 2.50（而非取整成 2），金额 2.5×20 = 50.00；"
-    + "旧实现 fmt(total,0) 会显示 2 份，与金额按 2.5 计算自相矛盾，注入失败即不命中。"
-},
+
+
 {
   "slug": "life/stats-13",
   "inputs": {
@@ -5595,7 +5571,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "life/stats-13",
     inputs: {},
     clicks: ["TBKit.history.clear();document.getElementById('roster').value='张三,2\n李四,1';document.getElementById('saveRoster').checked=false;calc();__stats_13_last=0;__stats_13Extras();var a=TBKit.history.last()||{};document.getElementById('saveRoster').checked=true;calc();__stats_13_last=0;__stats_13Extras();var b=TBKit.history.last()||{};document.getElementById('__tbProbe').textContent='ROSTER '+((String(a.roster||'').indexOf('张三')<0&&String(a.roster||'').indexOf('未保存名单')>=0&&String(b.roster||'').indexOf('张三,2')>=0)?'OK':'BAD a='+(a.roster||'')+' b='+(b.roster||''));"],

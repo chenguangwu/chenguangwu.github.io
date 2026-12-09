@@ -515,7 +515,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "nephrology/ca-p-product",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/ca-p-product.html','utf8');var a=h.indexOf(\"out[e.id]=(v==null?'':String(v));\")>=0;var b=h.indexOf('if(Object.prototype.hasOwnProperty.call(rec,e0.id)) continue;')>=0;document.getElementById('__tbProbe').textContent='CAPSNAP '+((a&&b)?'OK':'BAD a='+a+' b='+b);"],
     expect: ["CAPSNAP OK"],

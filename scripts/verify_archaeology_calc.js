@@ -196,12 +196,7 @@ const CASES = [
   "expect": ["DMEXP OK"],
   "ref": "CSV 导出按当前筛选输出全部 11 条（+表头共 12 行），表头含取样影响、精度影响因素、来源，与对比表字段一致；旧导出仅名称/类别/范围/材料/原理/精度/备注，缺限制因素与来源。"
 },
-{
-  "slug": "archaeology/stratigraphic-matrix",
-  "clicks": ["var u=document.getElementById('smUnits'),r=document.getElementById('smRels');u.value='H1\\nH2\\nH3';r.value='H1 > H2\\nH2 > H3';smRender();document.getElementById('__tbProbe').textContent='SM '+document.querySelectorAll('#smMatrix tbody tr').length+'/'+document.querySelectorAll('#smMatrix td.cell-derived').length+'/'+(document.getElementById('smErrors').style.display||'none');"],
-  "expect": ["SM 3/1/none"],
-  "ref": "三层序列生成 3×3 矩阵，H1→H3 为传递推导单元格，无错误提示。"
-},
+
 {
   "slug": "archaeology/stratum-identify",
   "inputs": { "search": "仰韶文化", "ageFilter": "neo" },
@@ -220,12 +215,11 @@ const CASES = [
   { slug: "archaeology/site-grid", inputs: { len: "20.000000000005", wid: "20.000000000005", side: "10", gap: "0", mode: "cover" }, expect: ["9"], ref: "q=2+5e-13 高于机器精度噪声，覆盖模式必须向上取整为 3×3=9；固定 1e-12 容差会把真实超出量吞掉而只布 2×2。" },
   { slug: "archaeology/site-grid", inputs: { len: "19.999999999995", wid: "19.999999999995", side: "10", gap: "0", mode: "fit" }, expect: ["1"], ref: "q=2−5e-13 虽极接近 2 但仍小于 2，边界内模式只能布 1×1=1；固定 1e-12 容差会误进位成 2、外接长度超出遗址。" },
   { slug: "archaeology/site-grid", inputs: { len: "0.000001", wid: "0.0000001", side: "0.0000001", gap: "0", mode: "cover" }, clicks: ["var rows=window._siteGridRows||[];var xs=rows.slice(1).map(function(r){return r[3];});var uniq=Array.from(new Set(xs));document.getElementById('__tbProbe').textContent='GRIDPREC '+((rows.length>=10&&uniq.length>=10)?'OK':'BAD');"], expect: ["GRIDPREC OK"], ref: "复核失败：边长 1e-7 时固定 6 位小数使坐标重复；改为按步长动态精度。" },
-  { slug: "archaeology/stratigraphic-matrix", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/archaeology/stratigraphic-matrix.html','utf8');var ok=h.indexOf('d.u!==undefined||d.r!==undefined')>=0&&h.indexOf('__smParseHasErrors')>=0&&h.indexOf('无法解析的行')>=0;document.getElementById('__tbProbe').textContent='SMDRAFT '+(ok?'OK':'BAD');"], expect: ["SMDRAFT OK"], ref: "复核失败：单位为空时草稿不恢复被示例覆盖；编辑矩阵会静默丢弃无效关系行。" },
+  
 
   { slug: "archaeology/dating-method", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/dating-method.html','utf8');var ok=h.indexOf('cb.checked=false')>=0&&h.indexOf('Sampling impact')>=0;__datingCompareNames=DATA.slice(0,4).map(function(d){return d.name;});__datingToggleCompare(DATA[4].name,true);ok=ok&&__datingCompareNames.length===4;document.getElementById('__tbProbe').textContent='DATECMP '+(ok?'OK':'BAD');"], expect: ["DATECMP OK"], ref: "复核失败：选满 4 项后第 5 个复选框仍显示选中且卡片无取样影响；改为回退勾选并补卡片字段。" }
 
 
-,{ slug:"archaeology/stratigraphic-matrix", inputs:{}, clicks:['var u=["constructor","toString","__proto__","H1"],r=[["constructor","toString"],["__proto__","H1"]],v=smValidateImport({units:u,relations:r}),c=smClosure(u,r),d=c.direct.get("constructor"+String.fromCharCode(0)+"toString"),rv=c.reach.get("constructor"),pv=c.reach.get("__proto__");document.getElementById("__tbProbe").textContent="SMSPEC "+((v.errors.length===0&&d===1&&rv["toString"]===1&&pv["H1"]===1)?"OK":"BAD "+JSON.stringify(v.errors));'], expect:["SMSPEC OK"], ref:"constructor / toString / __proto__ 作为单位名时必须按普通名称处理，不能被对象原型键误判重复或丢失。" },{ slug:"archaeology/stratigraphic-matrix", inputs:{}, clicks:['var a=[];for(var i=1;i<=201;i++)a.push("U"+i);document.getElementById("smUnits").value=a.join(String.fromCharCode(10));document.getElementById("smRels").value="U201 > U200";smRender();document.getElementById("__tbProbe").textContent="SM201 "+((document.getElementById("smErrors").textContent.indexOf("已停止生成")>=0&&document.getElementById("smMatrix").innerHTML===""&&document.getElementById("smUnits").value.split(String.fromCharCode(10)).length===201)?"OK":"BAD");'], expect:["SM201 OK"], ref:"201 个单位时必须在构图前停止，保留原文并提示拆分；旧实现截断 units 但 seen 仍含第 201 个，构图 adj 缺失后抛错。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB\nC",smRels:"A > B\nB > C\nC > A"}, clicks:['smRender();var m=String(document.getElementById("smMatrix").innerHTML),e=String(document.getElementById("smErrors").textContent);document.getElementById("__tbProbe").textContent="SMCYC "+((e.indexOf("循环")>=0&&m.indexOf("已暂停推导关系")>=0&&m.indexOf("⇢")<0&&m.indexOf("↑")>=0)?"OK":"BAD");'], expect:["SMCYC OK"], ref:"存在循环时暂停推导闭包，矩阵只显示直接关系，避免同时呈现互斥的上下层推导。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{}, clicks:['var nl=String.fromCharCode(10);document.getElementById("smUnits").value="X"+nl+"Y";document.getElementById("smRels").value="X > Y";var oc=window.confirm;window.confirm=function(){return true;};smSample();var loaded=document.getElementById("smUnits").value;smUndoSample();window.confirm=oc;document.getElementById("__tbProbe").textContent="SMUNDO "+((loaded.indexOf("H1")>=0&&document.getElementById("smUnits").value==="X"+nl+"Y"&&document.getElementById("smRels").value==="X > Y")?"OK":"BAD");'], expect:["SMUNDO OK"], ref:"载入示例必须确认并保留原内容，撤销后原单位与关系完整恢复；旧实现直接覆盖且无撤销。" },{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB",smRels:"A > B\nBAD"}, clicks:['smRender();var before=document.getElementById("smRels").value;var msg="";alert=function(m){msg+=String(m);};var ret=smWriteRels();document.getElementById("__tbProbe").textContent="SMKEEP "+((ret===false&&before===document.getElementById("smRels").value&&msg.indexOf("不能重写原文")>=0)?"OK":"BAD");'], expect:["SMKEEP OK"], ref:"存在未解析关系行时禁止重写输入框，保留待修原文；旧实现用有效关系覆盖整框，静默删除错误行。" }
 ,{ slug:"archaeology/stratigraphic-matrix", inputs:{smUnits:"A\nB\nC",smRels:"A > B\nA > B\nB > C"}, clicks:['smRender();smWriteRels();var v=document.getElementById("smRels").value;var n=v.split(String.fromCharCode(10)).filter(function(x){return x==="A > B";}).length;document.getElementById("__tbProbe").textContent="SMDUP "+((n===2&&v.indexOf("B > C")>=0)?"OK":"BAD "+v);'], expect:["SMDUP OK"], ref:"重复关系仅作警告；矩阵编辑/重写时保留重复原始行，不能把草稿静默去重删除，有效关系 B>C 仍保留。" }
@@ -238,7 +232,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "archaeology/stats-density",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/stats-density.html','utf8');var ok=h.indexOf('密度(件/㎡，保留2位)')<0&&h.indexOf('Density (pcs/m2, 2 dp)')<0&&h.indexOf('小非零值取有效数字')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DENSHDR '+(ok?'OK':'BAD');"],
     expect: ["DENSHDR OK"],

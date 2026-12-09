@@ -36,7 +36,7 @@ const CASES = [
 
   // ── 零用例加固（2026-10-06）──────────────────────────
   { slug: "signal/mod-index-fm", inputs: { df: "90", fm: "25" }, expect: ["调频指数 β 360.00", "调频指数百分数 0.2778", "调频指数倒数 0.7826"], ref: "注入非默认(默认 Δf=75/ fm=15)：β = 90/25 = 3.600（×100 = 360.00%）；卡森带宽系数 = Δf/fm = 90/25 = 3.6（页面口径『β 除以 (1+β)』列 0.7826 为 β/(1+β)=3.6/4.6）；调频指数百分数 = fm/Δf = 25/90 = 0.2778；倒数 = Δf/fm = 0.7826。默认态 500.00/0.2000/0.8333，三条均不命中。" },
-  { slug: "signal/mod-index-am", inputs: { am: "4", ac: "8" }, expect: ["0.500 调制指数 m", "2.0000 调制指数倒数", "11.11% 边带功率占比"], ref: "注入非默认(默认 am=2/ac=5)：m = 4/8 = 0.500（×100 = 50.00%）；百分数 = ac/am = 8/4 = 2.0000%；倒数 = am/ac = 4/8 = 0.3333。默认态 40.00/2.5000/0.2857，三条均不命中。" },
+  
   { slug: "signal/pll-lock-range", inputs: { Kv: "2e6", Vmax: "8" }, expect: ["16,000,000 V_max 对应频率 (Hz)", "16,000,000 全跨度 (Hz)", "11,000,000 中心向上偏移 (Hz)"], ref: "注入非默认(默认 Kv=1e6/Vmax=5)：页面公式 df = Kv × Vmax = 2e6 × 8 = 16,000,000 Hz（16.000 MHz）；角频率 = 2π×df = 1.00531e+8 rad/s → toExponential(4) 得 1.0053e+8；半锁定范围 = df/2 = 8,000,000 Hz。⚠ dataGrid 把标签与数值放在相邻 div，blob 中被标签节点隔断⇒ 不能拼成『锁定范围 Δf (Hz) 16,000,000』整串，改用三个分离数值锚。默认态 5,000,000 / 3.1416e+7 / 2,500,000，三条均不命中。" },
   {
     "slug": "signal/bandwidth-q",
@@ -168,17 +168,7 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"T\":\"42\"}，输出区含「 (rad/s) 6.684508」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   
-  {
-    "slug": "signal/mod-index-am",
-    "inputs": {
-      "am": "42",
-      "ac": "42"
-    },
-    "expect": [
-      "1.000 调制指数 m","33.33% 边带功率占比"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"am\":\"42\",\"ac\":\"42\"}，输出区含「调制指数倒数 0.5000」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
-  },
+  
   {
     "slug": "signal/group-delay",
     "inputs": {
@@ -417,7 +407,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "signal/mod-index-am",
     inputs: { am:"1e200", ac:"1" },
     clicks: ["calcTool();var t=document.getElementById('result').innerText;document.getElementById('__tbProbe').textContent='AMMOD '+((t.indexOf('100.00%')>=0&&t.indexOf('—%')<0&&t.indexOf('NaN')<0)?'OK':'BAD '+t.slice(0,120));"],

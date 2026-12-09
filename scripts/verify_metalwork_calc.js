@@ -951,7 +951,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "metalwork/tangxue-tangdao-tanggan-jingdu-kongzhi",
     clicks: ["document.getElementById('v0').value='50';document.getElementById('v1').value='7.0000000000000001';calc();"],
     expect: ["IT 等级需为 5–10 的整数。"],

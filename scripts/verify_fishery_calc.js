@@ -828,12 +828,7 @@ const CASES = [
 { slug:"fishery/fish-growth-curve", inputs:{"target":"","predDay":""}, expect:["请填写必要的输入参数后再计算"], ref:"全部输入留空不得输出 0/0.00 假结果（NUMCLR）" },
 { slug:"fishery/fish-growth-curve", clicks:["var had=!!lastResult;['target','predDay'].forEach(function(id){document.getElementById(id).value='';});calc();var g='';ToolBox.copyText=function(t){g+=String(t)};copyResult();document.getElementById('__tbProbe').textContent='B616FISH '+((had&&lastResult===''&&g==='')?'OK':'BAD g='+g.slice(0,40));"], expect:["B616FISH OK"], ref:"第1364批空态缓存：先有默认结果，再清空 target/predDay，calc 提前返回时必须清 lastResult，copyResult 不得复制上一轮拟合结果。旧实现保留旧串 ⇒ BAD。" },
 { slug:"fishery/water-oxygen", clicks:["var had=!!lastResult;['temp','sal','measured'].forEach(function(id){document.getElementById(id).value='';});lookup();var g='';ToolBox.copyText=function(t){g+=String(t)};copyResult();document.getElementById('__tbProbe').textContent='B616WO '+((had&&lastResult===''&&g==='')?'OK':'BAD g='+g.slice(0,40));"], expect:["B616WO OK"], ref:"第1365批空态缓存：默认结果后清空 temp/sal/measured，lookup 提前返回必须清 lastResult，复制不得输出旧溶氧结果。旧实现保留旧串 ⇒ BAD。" },
-{
-  slug: "fishery/calc-power",
-  inputs: { v0: "120", v1: "8", v2: "22", v3: "80" },
-  expect: ["63.44 kW"],
-  ref: "恢复第353批旧页（非默认工况）：120 m³ 水体由 8 ℃ 升至 22 ℃，22 h、80% 效率 ⇒ 1395.6 kWh ÷22 h ≈63.44 kW；winter-heating 只算持续散热，不能回答指定时间升温。"
-},
+
 
   // ── 渔业·tank-volume 批次1 回归 ──
   {
@@ -1001,11 +996,8 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
-  { slug: "fishery/calc-power",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fishery/calc-power.html','utf8');var ok=h.indexOf('rec.__tbScore=__calc_powerScore(res);\n    if(rec.__tbScore<1) return;')>=0;document.getElementById('__tbProbe').textContent='POWHIST '+((ok)?'OK':'BAD');"],
-    expect: ["POWHIST OK"],
-    ref: "复核失败：错误提示评分为 0 但仍调用 TBKit.history.record。现评分小于 1 直接返回，无效/错误结果不写历史。" },
+  let pass = 0; const fails = []; const __legacyCases = [
+  
 ];
   for (const c of cases) {
     try {

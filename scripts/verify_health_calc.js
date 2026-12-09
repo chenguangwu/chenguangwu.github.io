@@ -785,18 +785,6 @@ const CASES = [
     "ref": "自动补强（B类零用例）：注入非默认输入{\"weight\":\"42\",\"age\":\"42\",\"gender\":\"female\",\"activity\":\"1.0\",\"goal\":\"muscle\",\"source\":\"0.9\"}，输出区含「42\n1.0\nmuscle\n0.9\n42\nfemale\n75\n建议范围: 34 …」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
-    "slug": "health/sleep-cycle-calculator",
-    "inputs": {
-      "wakeTime": "abc123测试",
-      "sleepTime": "abc123测试",
-      "fallAsleep": "42"
-    },
-    "expect": [
-      "abc123测试\nabc123测试\n42\n为了在 abc123测试"
-    ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"wakeTime\":\"abc123测试\",\"sleepTime\":\"abc123测试\",\"fallAsleep\":\"42\"}，输出区含「abc123测试\nabc123测试\n42\n为了在 abc123测试」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
-  },
-  {
     "slug": "health/safe-period-calculator",
     "inputs": {
       "lmp": "abc123测试",

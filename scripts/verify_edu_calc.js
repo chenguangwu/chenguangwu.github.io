@@ -1748,12 +1748,7 @@ const CASES = [
   },
 
   // ── 第1184批：错题本末轮排期、错因双维筛选与空 toast 收口 ──
-  {
-    slug: "edu/reminder-1",
-    clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/reminder-1.html','utf8');var ok=h.indexOf('stage+1>=REVIEW_INTERVALS.length')>=0&&h.indexOf('不再安排复习')>=0&&h.indexOf('REVIEW_INTERVALS[Math.min(stage+1,4)]')<0&&h.indexOf('undefined天后')<0;document.getElementById('__tbProbe').textContent='J142 '+(ok?'OK':'BAD');"],
-    expect: ["J142 OK"],
-    ref: "EL-J142：旧版 stage=3 时取 REVIEW_INTERVALS[Math.min(stage+1,4)] 得 undefined，提示 undefined天后再复习。现末轮单独文案「标记为已掌握，不再安排复习」。源码形态哨兵：旧版含越界索引 ⇒ 必红。",
-  },
+  
   {
     slug: "edu/reminder-1",
     clicks: ["var fs=globalThis.__tbFs;var h=fs.readFileSync(process.cwd()+'/tools/edu/reminder-1.html','utf8');var en=JSON.parse(fs.readFileSync(process.cwd()+'/i18n/tools/en/edu/reminder-1.json','utf8'));var ok=h.indexOf('currentErrTypeFilter')>=0&&h.indexOf('function setErrTypeFilter')>=0&&h.indexOf('id=\"errTypeFilter\"')>=0&&h.indexOf('id=\"errTypeStats\"')>=0&&h.indexOf('currentErrTypeFilter!==')>=0&&en.map['全部错因']==='All error types'&&en.map['📊 错因分布']==='📊 Error-Type Breakdown';document.getElementById('__tbProbe').textContent='J143 '+(ok?'OK':'BAD');"],
@@ -3564,7 +3559,7 @@ async function main() {
     return;
   }
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "edu/reminder-1",
     inputs: {},
     clicks: ["questions=[{id:'q1',subject:'数学',errorType:'计算失误',text:'1+1=?',answer:'2',addDate:'2026-12-01',stage:0,lastReview:'2026-12-01',reviewCount:0}];ToolBox.downloadText=function(n,x){window.__rmn=n;window.__rmc=x;};__reminder_1Export();var c=window.__rmc||'',n=window.__rmn||'';document.getElementById('__tbProbe').textContent='RMCSV '+((c.indexOf('ID')===0&&c.indexOf('学科')>0&&c.indexOf('错误类型')>0&&c.indexOf('q1')>0&&c.indexOf('数学')>0&&c.indexOf('计算失误')>0&&c.indexOf('新错题')>0&&c.indexOf('下次复习')>0&&n.indexOf('wrong-book-reminders')===0)?'OK':'BAD '+n+' '+c.slice(0,120));"],

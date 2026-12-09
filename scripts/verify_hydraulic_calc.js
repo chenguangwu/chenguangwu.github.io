@@ -1606,7 +1606,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "hydraulic/continuity-pipe",
     inputs: { A1:"0.2", v1:"1", A2:"0.1" },
     clicks: ["document.getElementById('A2').value='';__cntpChart();var c=document.getElementById('cntpChart').innerHTML;document.getElementById('__tbProbe').textContent='CNTPEMPTY '+((c==='')?'OK':'BAD '+c.slice(0,40));"],

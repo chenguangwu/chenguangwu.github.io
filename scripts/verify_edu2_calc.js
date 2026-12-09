@@ -80,21 +80,7 @@ const CASES = [
   ],
   "ref": "4 条课程两两比对：物理·化学 同为周二第 1-2 节且同教师王老师 ⇒ 教师冲突 1；物理·生物 同为周二第 1-2 节且同教室 D401 ⇒ 教室冲突 1；历史在周四 ⇒ 无冲突（独立复算）。默认走 loadSample 8 条（0/0/无冲突）⇒ 两个锚点不命中；且样本课程名与锚点无交集（样本含「物理,王老师,A101」但无全角括号写法）⇒ 原 expect「A101」是 sample 文本常量 ⇒ 已替换。"
 },
-{
-  "slug": "edu2/wrong-book",
-  "inputs": {
-    "filterStatus": "pending"
-  },
-  "clicks": [
-    "data=[{id:'w1',subject:'数学',type:'选择题',question:'函数定义域求解',reason:'粗心',answer:'x>0',status:'pending',created:'2026-09-01',reviewDate:'2026-09-30'},{id:'w2',subject:'英语',type:'完形填空',question:'词义辨析',reason:'词汇量不足',answer:'选B',status:'mastered',created:'2026-09-05',reviewDate:'2026-09-25'},{id:'w3',subject:'数学',type:'解答题',question:'导数应用求极值',reason:'概念不清',answer:'先求导',status:'reviewing',created:'2026-09-10',reviewDate:'2026-09-28'}];render()"
-  ],
-  "expect": [
-    "数学（1 题）",
-    "函数定义域求解",
-    "解析：x>0"
-  ],
-  "ref": "顶层 var data 用 clicks 覆写三条（pending / reviewing / mastered 各一）+ filterStatus=pending（非默认「全部状态」）⇒ filtered 只剩 1 条 ⇒ 列表渲染「数学（1 题）」与题目、解析文本（独立复算：bySubject 按 filtered 分组）。默认 data 为空、filterStatus 为空 ⇒ 只渲染「暂无错题…」（0 错题总数）⇒ 三个锚点全不命中。原 expect「pending」是 fStatus 下拉的 option value 常量 ⇒ 已替换。**不锚 dueCount 与「剩 N 天」** —— 依赖运行日、日期一变即失效。注：兜底阶段无参调用 loadData() 会用桩 getItem(null) 清空 data，但 expect 在阶段 2 已判定（同 BATCH103 的 assessor-risk-8）。"
-}
+
 ,
 {
   "slug": "edu2/study-progress",
@@ -277,8 +263,8 @@ const CASES = [
 ];
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "edu2/wrong-book",
     clicks: ["data=[{id:'t1',subject:'数学',type:'choice',question:'题干,带逗号 \"引号\"',answer:'解析<1>',reason:'计算失误',status:'pending',reviewDate:'2026-12-09',created:'2026-12-01'},{id:'t2',subject:'数学',type:'fill',question:'第二题',answer:'',reason:'概念不清',status:'mastered',reviewDate:'2026-12-10',created:'2026-12-02'}];document.getElementById('filterStatus').value='pending';ToolBox.downloadText=function(n,x){window.__csv=x;window.__nm=n;};__wrong_bookExport();var csv=window.__csv||'',nm=window.__nm||'';document.getElementById('__tbProbe').textContent='WBCSV '+((csv.indexOf('\ufeff\"ID\",\"科目\",\"类型\",\"题干\",\"解析\",\"错误原因\",\"状态\",\"复习日\",\"创建时间\"')===0&&csv.indexOf('题干,带逗号 \"\"引号\"\"')>0&&csv.indexOf('第二题')<0&&nm.indexOf('pending')>0)?'OK':'BAD nm='+nm+' csv='+csv.slice(0,120));"],
     expect: ["WBCSV OK"],

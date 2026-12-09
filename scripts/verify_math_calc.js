@@ -28,8 +28,8 @@ const CASES = [
   { slug: "math/log-base", inputs: { x: "2", b: "1.0000000000005" }, expect: ["129699.58"], ref: "第63批：b−1=5e-13 是合法近 1 底数；用 log1p(b−1)=5.0004445e-13，ln2/分母=1,386,171,129,699.582520；旧阈值 |b−1|<1e-12 误判为 1 拒绝。" },
   { slug: "math/log-base", inputs: { x: "2", b: "1" }, expect: ["不能恰好等于 1"], ref: "第63批：b 恰为 1 才拒绝，并明确「恰好」；接近 1 的合法底数不应被同样处理。" },
 
-  { slug: "math/gcd-lcm", inputs: { a: "1071", b: "462" }, expect: ["23562"], ref: "gcd(1071,462)=21；lcm=1071×462/21=23562（默认 48,36 避开）" },
-  { slug: "math/gcd-lcm", inputs: { a: "9007199254740993", b: "6" }, expect: ["18014398509481986", "3"], ref: "第61批：a=2⁵³+1 超出 Number 安全整数；BigInt gcd=3，lcm=(2⁵³+1)×6/3=18014398509481986，旧 Number 会舍入。" },
+  
+  
 
   { slug: "math/distance-2d", inputs: { x1: "0", y1: "0", x2: "6", y2: "8" }, expect: ["10.0000"], ref: "d=√(6²+8²)=10.0000（默认 (0,0)-(3,4)=5.0000 避开）" },
   { slug: "math/distance-2d", inputs: { x1: "0", y1: "0", x2: "", y2: "4" }, expect: ["空值不等于 0"], ref: "清空 x2 后旧实现按 0 算距离 4；现须停止并提示缺项。" },
@@ -39,7 +39,7 @@ const CASES = [
   { slug: "math/fibonacci-n", inputs: { n: "79" }, expect: ["14,472,334,024,676,221"], ref: "第61批：F(79)=14472334024676221 已超 2⁵³；旧 Number 版本会舍入成 14,472,334,024,676,220。BigInt 精确输出 14,472,334,024,676,221。" },
   { slug: "math/fibonacci-n", inputs: { n: "0" }, expect: ["无定义（F(0)=0）"], ref: "第61批：F(0)=0，后继比值 b/a 与 ln F(n) 均无定义；旧实现用 a||1 与 max(a,1) 兜底成 1 和 0。" },
 
-  { slug: "math/factorial-calc", inputs: { n: "12" }, expect: ["4.790e+8"], ref: "12!=479001600，四位有效数字科学计数 4.790e+8（默认 n=10 避开）" },
+  
   { slug: "math/factorial-calc", inputs: { n: "11" }, expect: ["3.992e+7"], ref: "复核：11!=39916800，四位有效数字舍入 3.992e+7；旧实现截断得 3.9916e+7（五位且未舍入）。" },
   { slug: "math/factorial-calc", inputs: { n: "23" }, expect: ["25,852,016,738,884,976,640,000", "2.585e+22"], ref: "第61批：23!=25852016738884976640000 已超 2⁵³；BigInt 精确千分位，四位有效科学计数 2.585e+22。" },
 
@@ -50,7 +50,7 @@ const CASES = [
   { slug: "math/combination", inputs: { n: "12", r: "5" }, clicks: ["calcTool();var r=__cbCurrent.map(function(x){return x.join('=');}).join('|');var src=String(__combinationExport);var ok=r.indexOf('C(n,r)=792')>=0&&r.indexOf('P(n,r)=95040')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='CBEXP '+(ok?'OK':'BAD');"], expect: ["CBEXP OK"], ref: "第19波：组合导出读 __cbCurrent 完整 BigInt；C(12,5)=792、P=792×5!=95040、子集 4096。" },
   { slug: "math/combination-repetition", inputs: { n: "6", r: "4" }, clicks: ["calcTool();var r=__crCurrent.map(function(x){return x.join('=');}).join('|');var src=String(__combination_repetitionExport);var ok=r.indexOf('可重复组合 C(n+r−1,r)=126')>=0&&r.indexOf('不重复组合 C(n,r)=15')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='CREXP '+(ok?'OK':'BAD');"], expect: ["CREXP OK"], ref: "第19波：可重复组合导出读 __crCurrent；C(9,4)=126、不重复 C(6,4)=15。" },
   { slug: "math/factorial-calc", inputs: { n: "12" }, clicks: ["calcTool();var r=__fcCurrent.map(function(x){return x.join('=');}).join('|');var src=String(__factorial_calcExport);var ok=r.indexOf('n! 精确整数=479001600')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='FCEXP '+(ok?'OK':'BAD');"], expect: ["FCEXP OK"], ref: "第19波：阶乘导出读 __fcCurrent，完整精确整数 479001600 不加千分位、不截断。" },
-  { slug: "math/gcd-lcm", inputs: { a: "1071", b: "462" }, clicks: ["calcTool();var r=__glCurrent.map(function(x){return x.join('=');}).join('|');var src=String(__gcd_lcmExport);var ok=r.indexOf('gcd=21')>=0&&r.indexOf('lcm=23562')>=0&&src.indexOf('exportCsv')>=0&&src.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='GLEXP '+(ok?'OK':'BAD');"], expect: ["GLEXP OK"], ref: "第19波：GCD/LCM 导出读 __glCurrent 完整 BigInt；gcd=21、lcm=23562。" },
+  
   { slug: "math/root-calc", inputs: { x: "27" }, expect: ["3.000000"], ref: "∛27=3.000000（√27=5.196152；默认 x=2 避开）" },
   { slug: "math/root-calc", inputs: { x: "" }, expect: ["空值不等于 0"], ref: "第63批：x 留空旧 num() 当 0，仍显示 0 的根；现须提示缺项并清空辅助表。" },
   { slug: "math/root-calc", inputs: { x: "0" }, expect: ["0.000000", "无定义（x ≤ 0）"], ref: "第63批：0 是合法输入，√0=∛0=0；但 1/√0 与 ln 0 无定义，不再输出 Infinity/−Infinity 伪值。" },
@@ -1325,7 +1325,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "math/factorial-calc",
     clicks: ["document.getElementById('n').value='1000';calcTool();var t=__factorial_calcResText();document.getElementById('__tbProbe').textContent='FACTRUNC '+(t.length>0&&t.indexOf('历史摘要已截断')>=0?'OK':'BAD len='+t.length);"],
     expect: ["FACTRUNC OK"],

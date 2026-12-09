@@ -7,8 +7,9 @@
 import { JSDOM, VirtualConsole } from 'jsdom';
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // 横跨分类的固定样本（进 run_gates 做防复发哨兵；全量 823 页另有审计脚本）
 const SAMPLE = [

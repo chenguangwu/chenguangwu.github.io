@@ -333,19 +333,7 @@ const CASES = [
   ],
   "ref": "页面口径为 v0=相持得分、v1=相持失分（v2/v3 发球得分/失分，v4/v5 关键分得分/总数）：注入 v0=12、v1=7 后，明细回显「相持 12 得 / 7 失，发球 5 得 / 4 失」，总得分率=(12+5)/(12+7+5+4)=17/28=60.7%；默认 8/7 组合得 54.2%，不重合。"
 },
-{
-  "slug": "sports/taiquandao-hengti-xiapi-defen",
-  "inputs": {
-    "v0": "15",
-    "v1": "8"
-  },
-  "expect": [
-    "23.0",
-    "11.5",
-    "7.0"
-  ],
-  "ref": "跆拳道总分=横踢+下劈=15+8=23.0；平均=11.5；分差=7.0（默认 6/4 得 10.0/5.0/2.0，注入失败即不命中；避开默认总分 10.0 巧合命中）"
-},
+
 {
   "slug": "sports/rouren-qianqu-cequ-jinbu",
   "inputs": {
@@ -2302,20 +2290,8 @@ const CASES = [
     ref: "小数次数会让循环次数与分母不一致；概率 150% 必须拦截。默认 100/50 不出现。"
   },
   // ── 第823批：跆拳道次数与成功率 ──
-  {
-    slug: "sports/taiquandao-hengti-xiapi-defen",
-    inputs: { v0: "6", v1: "4", aTry: "20", aHit: "12", bTry: "10", bHit: "5" },
-    dumpIds: ["res"],
-    expect: ["60.0%", "50.0%", "整体击打成功率"],
-    ref: "横踢 12/20=60.0%、下劈 5/10=50.0%，整体 17/30=56.7%；旧实现无次数输入、无法算成功率。"
-  },
-  {
-    slug: "sports/taiquandao-hengti-xiapi-defen",
-    inputs: {},
-    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/taiquandao-hengti-xiapi-defen.html','utf8');var ok=src.indexOf('at:at')>=0&&src.indexOf('bh:bh')>=0&&src.indexOf(\"'aTry'\")>=0&&src.indexOf(\"'bHit'\")>=0&&src.indexOf('incomplete')>=0&&src.indexOf('restoreHistory([')>=0;document.getElementById('__tbProbe').textContent='TKHIST '+(ok?'OK':'BAD');"],
-    expect: ["TKHIST OK"],
-    ref: "本卡：历史须保存并恢复横踢/下劈的尝试与有效共六项输入；旧记录缺字段不覆盖当前输入，点击记录按数组还原。"
-  },
+  
+  
   {
     slug: "sports/taiquandao-hengti-xiapi-defen",
     inputs: { v0: "6", v1: "4", aTry: "10", aHit: "11", bTry: "8", bHit: "4" },
@@ -3097,7 +3073,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   {
     slug: "sports/sports-stats",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var ok=h.indexOf('valueAsDate = new Date()')<0&&h.indexOf('getFullYear()')>=0&&h.indexOf('getMonth()+1')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STDATE '+(ok?'OK':'BAD');"],

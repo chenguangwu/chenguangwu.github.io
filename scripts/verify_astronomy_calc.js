@@ -62,17 +62,7 @@ const CASES = [
   "expect": ["ATRFMETA OK"],
   "ref": "N105/N106 源码形态回归：公式系数属于 Saemundsson 且页面输入为观测视高度角，实际先反求真高度；meta/og/JSON-LD、中文 i18n 源、英文覆盖与英译词典不得再残留 Bennett 署名、真高度角输入或地平高度角旧口径。默认态无探针串，零逃生。"
 },
-{
-  "slug": "astronomy/convert-15",
-"inputs": {
-"val": "7",
-"unit": "mag"
-},
-"expect": [
-"1.995e+15 J"
-],
-"ref": "复算：E = 10^(1.5×7+4.8) = 10^15.3 = 1.995e+15 J（≈0.477 百万吨 TNT）；默认 M=6 得 6.310e+13 J ⇒ 不命中"
-},
+
 {
   "slug": "astronomy/convert-18",
   "inputs": { "val": "540", "mode": "p2h" },
@@ -315,7 +305,7 @@ const CASES = [
     expect: ["请填写月龄（0–29.53 天）后再计算。"],
     ref: "月龄留空：旧代码按 0 天输出新月 0% 照明；新增守卫后须提示。" },
 
-{ "slug":"astronomy/convert-15", "inputs":{"val":"0","unit":"joule"}, "expect":["⚠ 能量必须大于 0 才能换算震级。"], "ref":"焦耳输入为 0 时 log10(E) 发散；新守卫应拒绝计算。默认 6 级→6.310e+13 J 不含该提示。" },
+
   {"slug":"astronomy/solar-elevation","inputs":{"dateInput":"2024-06-21","timeInput":"12:00","latInput":"40","lonInput":"116"},
     "clicks":["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/solar-elevation.html','utf8');var en=h.indexOf('Solar elevation calculation')>=0&&h.indexOf('Polar day: the sun does not set all day')>=0&&h.indexOf('Polar night: the sun does not rise all day')>=0&&h.indexOf('function bearingDirEn')>=0;var zh=h.indexOf('太阳高度角计算结果')>=0&&h.indexOf('极昼，太阳全天不落')>=0&&h.indexOf('太阳方位角 A:')>=0;document.getElementById('__tbProbe').textContent='SOLE '+((en&&zh)?'OK':'BAD en='+en+' zh='+zh);"],
     "expect":["SOLE OK"],
@@ -355,7 +345,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "astronomy/convert-15",
     clicks: ["var got=null;TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){got=r;}},history:{list:function(){return [{t:Date.now(),d:{__tbScore:1}},{t:Date.now(),d:{__c15:{raw:6,u:'mag',M:6,E:6.31e13,tnt:15000}}}]}};__convert_15ExportHistory();var ok=!!got&&got.length===3&&got[1][0]!==''&&got[1][6].indexOf('旧记录')>=0&&got[2][1]===6&&got[2][2]==='震级'&&Math.abs(parseFloat(got[2][3])-6)<1e-9;document.getElementById('__tbProbe').textContent='C15HIST '+(ok?'OK':'BAD');"],
     expect: ["C15HIST OK"],

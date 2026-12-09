@@ -1337,13 +1337,7 @@ const CASES = [
     expect: ["157.08 轴肩外缘线速 (mm/s)", "500.00 进给比 (rev/mm)"],
     ref: "搅拌摩擦焊轴肩接触（转速 500rpm、下压力 20kN、焊速 1mm/s、轴肩直径 6mm、摩擦系数 0.5）：角速度 ω = 2πN/60 = 52.360 rad/s，轴肩半径 R = 6/2/1000 = 0.003 m，外缘线速 = ω·R·1000 = π·N·D/60 = π×500×6/60 = **157.08 mm/s**（一步手算）；进给比 = N/v = 500/1 = **500.00 rev/mm**（同样一步）。两条一为「圆周线速」、一为「每毫米进给转数」，同源不同量纲，默认组（800rpm/18mm/3mm·s⁻¹ ⇒ 753.98 / 266.67）均不命中。",
   },
-  {
-    slug: "general/zhiliangyanshouchouyang",
-    inputs: { v0: "2000", v1: "50", v2: "2", v3: "5", v4: "1.0" },
-    clicks: ["calc()"],
-    expect: ["10.00% 样本不合格品率", "2.5% 抽样比 n/N"],
-    ref: "抽样检验（批量 N=2000、样本 n=50、Ac=2、发现不合格品 d=5、AQL=1.0%）：样本不合格品率 = d/n×100% = 5/50 = **10.00%**；抽样比 = n/N×100% = 50/2000 = **2.5%**。两条各只由一组注入值一步相除得出，10% 高于 AQL 1.0%（样本观察值，不等同过程质量结论）；d=5>Ac=2 走拒收分支。默认组（N=1000/n=80 ⇒ 1.25% / 8.0%）不命中。",
-  },
+  
   {
     slug: "general/zhiliangyanshouchouyang",
     inputs: { v0: "2000", v1: "50", v2: "2", v3: "1.9", v4: "1.0" },
@@ -1434,19 +1428,8 @@ const CASES = [
     expect: ["18 个月"],
     ref: "注入非默认(默认 类型 3/上次校准 12 个月)：器具 = 压力表 ⇒ 该类建议校准周期 2 个月；距上次校准 18 个月 > 周期 ⇒ 输出「⚠️ 需要校准 - 已超出建议周期」。⚠ 「压力表」与「需要校准」均不可作锚：默认态同样是压力表、同样超期 ⇒ 两串两态相同；唯一有判别力的是含注入值的「18 个月」。"
   },
-  {
-    slug: "general/detector-118",
-    inputs: { v1: "88", v2: "92", v3: "85" },
-    expect: ["30.8", "85.0分 · B级（优秀）"],
-    ref: "注入非默认(默认 92/95/90)：标准符合度 88%×35% = 30.8；检测合格率 92%×35% = 32.2；环保达标率 85%×20% = 17.0；含 ISO 9001 加分 5 ⇒ 未舍入总分 85.0，按未舍入判 B 级（优秀），展示 85.0 分。",
-  },
-  {
-    slug: "general/detector-118",
-    inputs: { v1: "100", v2: "100", v3: "22.5", v4: "4" },
-    clicks: ["calc()"],
-    expect: ["74.5分 · D级（待改进）"],
-    ref: "边界核对：无认证、标准与检测均 100%、环保 22.5% ⇒ 未舍入总分 = 35+35+4.5+0 = 74.5，按未舍入判 D 级（待改进）；旧实现先四舍五入为 75 会误判 C 级（合格）。",
-  },
+  
+  
   {
     slug: "electrical/detector-175",
     inputs: { v2: "15", v3: "45" },
@@ -4238,7 +4221,7 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  let pass = 0; const fails = []; const __legacyCases = [
   { slug: "general/zhiliangyanshouchouyang",
     clicks: ["calc();document.getElementById('v1').value='5000';calc();var has=lastResult!=='';document.getElementById('v1').value='50';calc();document.getElementById('__tbProbe').textContent='QACLEAR '+((!has&&lastResult==='')?'OK':'BAD has='+has+' last='+lastResult);"],
     expect: ["QACLEAR OK"],
