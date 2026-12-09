@@ -147,7 +147,13 @@ const CASES = [
   "inputs": { "fatal": "-1" },
   "expect": ["不能为负数"],
   "ref": "12-L5：负伤亡人数原先减少伤亡合计并拉低 FR/LTIFR；现在拒绝。默认 fatal=0 合法不出现该文案。"
-}
+},
+{
+  slug: "safety/haxijisuan",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/safety/haxijisuan.html','utf8');var ok=h.indexOf('function process(fromUser)')>=0&&h.indexOf('if(!t&&!fromUser)')>=0&&h.indexOf('process(true)')>=0&&h.indexOf('TextEncoder')>=0&&h.indexOf('本页不读取本地文件')>=0;document.getElementById('__tbProbe').textContent='HASHFILE '+(ok?'OK':'BAD');"],
+  expect: ["HASHFILE OK"],
+  ref: "第107批·哈希页能力边界：初始空态仍提示输入，点击计算允许空字符串（空字节摘要）；页面不再声称支持文件，文案统一为文本哈希；UTF-8 编码改用 TextEncoder，孤立代理码元按 U+FFFD 处理。源码守卫断言；空串/emoji/孤立代理/hello 真机与 Node crypto 对照。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

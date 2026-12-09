@@ -126,7 +126,7 @@ window.INDUSTRY_INFO = {
   'pet'                  : { name: '宠物养护', icon: '🐾', hot: 122542 },
   'chemical'             : { name: '化工材料', icon: '⚗️', hot: 122392 },
   'leather'              : { name: '皮革加工', icon: '👜', hot: 122010 },
-  'safety'               : { name: '安全生产', icon: '🦺', hot: 121036 },
+  'safety'               : { name: '安全生产', icon: '🦺', hot: 121631 },
   'decor'                : { name: '室内装修', icon: '🛋️', hot: 119659 },
   'restaurant'           : { name: '餐饮经营', icon: '🍽️', hot: 114948 },
   'dyeing'               : { name: '印染染色', icon: '🎨', hot: 114131 },
