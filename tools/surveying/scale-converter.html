@@ -31,6 +31,7 @@
 .scale-presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
 .scale-tag{padding:5px 12px;border-radius:20px;font-size:12px;background:var(--card-bg);border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;font-weight:500;}
 .scale-tag:hover{border-color:var(--primary);color:var(--primary);}
+.scale-tag.active{border-color:var(--primary);background:var(--primary);color:#fff;}
 @media(max-width:768px){.field-grid{grid-template-columns:1fr;}}
 </style>
 
@@ -366,10 +367,22 @@ function renderPresets(){
   // 求比例尺模式没有比例尺分母输入框，不适用分母快捷项，避免点击无反馈
   if(mode==='scale'){box.innerHTML='';return;}
   const __g1=PRESETS.map(function(n){
-    return '<button type="button" class="scale-tag" onclick="setN('+n+')">1:'+n.toLocaleString()+'</button>';
-  }).join('');box.innerHTML=__g1;
+    return '<button type="button" class="scale-tag" data-n="'+n+'" aria-pressed="false" onclick="setN('+n+')">1:'+n.toLocaleString()+'</button>';
+  }).join('');box.innerHTML=__g1;__scSyncPresetState();
 }
-function setN(n){var el=document.getElementById('n');if(el){el.value=n;calc();}}
+function __scSyncPresetState(){
+  var box=document.getElementById('presets'),el=document.getElementById('n');
+  if(!box)return;
+  var cur=el?parseFloat(el.value):NaN;
+  var btns=box.querySelectorAll('.scale-tag');
+  for(var i=0;i<btns.length;i++){
+    var n=parseFloat(btns[i].getAttribute('data-n'));
+    var on=isFinite(cur)&&isFinite(n)&&Math.abs(cur-n)<1e-9;
+    btns[i].classList.toggle('active',on);
+    btns[i].setAttribute('aria-pressed',on?'true':'false');
+  }
+}
+function setN(n){var el=document.getElementById('n');if(el){el.value=n;}calc();__scSyncPresetState();}
 function v(id){return parseFloat(document.getElementById(id).value);}
 function fmt(n){if(typeof n!=='number'||!isFinite(n))return '—';return n.toLocaleString('zh-CN',{maximumFractionDigits:4});}
 function fmtSig(n){return Number(n).toLocaleString('zh-CN',{maximumSignificantDigits:6,maximumFractionDigits:10});}
@@ -429,7 +442,7 @@ function copyResult(){
   if(!t){ToolBox.showToast(i18nText(), 'warning');return;}
   ToolBox.copyText(t, i18nText());
 }
-renderPresets();renderPanel();calc();
+renderPresets();renderPanel();calc();__scSyncPresetState();
 
 function __scN(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __scVal(id){var e=document.getElementById(id);return e?e.value:'';}
@@ -507,7 +520,7 @@ function __scPresets(){
 }
 
 var __tb_sc0 = calc;
-calc = function(){ __tb_sc0(); try{ __scExtras(); }catch(e){} };
+calc = function(){ __tb_sc0(); try{ __scExtras(); }catch(e){} try{ __scSyncPresetState(); }catch(e){} };
 function __scBoot(){ try{ __scPresets(); }catch(e){} try{ renderPanel(); }catch(e){} try{ calc(); }catch(e){} }
 // readyState 判定须防「桩环境无 readyState」：harness 的 document 桩不提供 readyState（undefined），
 // 旧写法 `=== "loading"` 会走 else 在脚本求值时立即启动 boot，早于页面自身 DOMContentLoaded init

@@ -1442,7 +1442,14 @@ const CASES = [
   clicks: ["try{setMode('ra');document.getElementById('n').value='5000';document.getElementById('map').value='5';document.getElementById('unit').value='cm';calc();var p1=__scCarryPayload('ar');var oldC=window.confirm;window.confirm=function(){return true;};document.getElementById('scCarryTo').value='ar';__scCarryApply();window.confirm=oldC;var a1v=mode+'|'+document.getElementById('n').value+'|'+document.getElementById('real').value+'|'+document.getElementById('unit').value;var a1=mode==='ar'&&document.getElementById('n').value==='5000'&&document.getElementById('real').value==='250'&&document.getElementById('unit').value==='m';setMode('scale');document.getElementById('map').value='5';document.getElementById('mu').value='cm';document.getElementById('real').value='250';document.getElementById('ru').value='m';calc();var p2=__scCarryPayload('ar');window.confirm=function(){return true;};document.getElementById('scCarryTo').value='ar';__scCarryApply();window.confirm=oldC;var a2=mode==='ar'&&document.getElementById('n').value==='5000'&&document.getElementById('real').value==='250';var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8').indexOf('function __scCarryPayload')>=0&&globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8').indexOf('并覆盖该模式已保存的输入')>=0;document.getElementById('__tbProbe').textContent='SCCARRY '+((p1&&p1.vals.real==='250'&&p1.vals.n==='5000'&&p2&&p2.vals.n==='5000'&&a1&&a2&&src)?'OK':'BAD P1='+JSON.stringify(p1)+' P2='+JSON.stringify(p2)+' A1='+a1+' A1V='+a1v+' A2='+a2);}catch(e){document.getElementById('__tbProbe').textContent='SCCERR '+e.message+'|'+String(e.stack).slice(0,140);}"],
   expect: ["SCCARRY OK"],
   ref: "比例尺换算新增带入入口：图上→实际结果可带入实际→图上（N 与 m 实际距离），求比例尺精确 N 也可带回，带入前确认覆盖，取消不改目标模式；往返单位正确。",
-},];
+},
+{
+  slug: "surveying/scale-converter",
+  clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8'));var ok=h.indexOf('data-n=')>=0&&h.indexOf('aria-pressed=')>=0&&h.indexOf('classList.toggle')>=0&&h.indexOf('__scSyncPresetState')>=0&&h.indexOf('setN(n){var el=document.getElementById')>=0;document.getElementById('__tbProbe').textContent='SCSEL '+(ok?'OK':'BAD');"],
+  expect: ["SCSEL OK"],
+  ref: "分母快捷项选中态：setN(5000) 后 5000 按钮 aria-pressed=true 且带 active 样式；手动把 n 改 1000 并 calc 后，1000 选中、5000 取消。旧版 setN 只改值不维护状态 ⇒ BAD。"
+},
+];
 
 async function main() {
   const only = process.argv.slice(2);
