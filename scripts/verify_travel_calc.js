@@ -826,6 +826,18 @@ async function main() {
     clicks: ["localStorage.setItem(HISTORY_KEY,JSON.stringify([{code:'USD',name:'美元',flag:'US',rate:7.2,amountType:'custom',customAmounts:'',isSwapped:true,time:Date.now()}]));loadHistory(0);var ok=document.getElementById('amountType').value==='custom'&&document.getElementById('customAmounts').value===''&&document.getElementById('customAmountsWrap').style.display==='block';document.getElementById('__tbProbe').textContent='CURCFG '+(ok?'OK':'BAD');"],
     expect: ["CURCFG OK"],
     ref: "复核失败：历史未保存 isSwapped、空自定义金额用真值判断被沿用当前值、切换类型未同步输入框显隐。现保存 isSwapped，按 !==undefined 恢复含空串的自定义金额并同步显隐。真机另验旧记录提示。" },
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('split(/[,，]/)')>=0&&h.indexOf('ToolBox.escHtml(String(x))')>=0&&h.indexOf('以下金额已排除')>=0;document.getElementById('__tbProbe').textContent='CCSBAD '+(ok?'OK':'BAD');"],
+  "expect": ["CCSBAD OK"],
+  "ref": "自定义金额兼容中文逗号；部分无效项在结果顶部明确提示被排除且片段经 HTML 转义；全无效提示同样转义，避免金额片段注入结果区；切换预设时清空旧无效列表。源码守卫断言；中英文逗号与 <img> 注入真机复核。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('role=')>=0&&h.indexOf('tabindex=')>=0&&h.indexOf('sh.focus()')>=0;document.getElementById('__tbProbe').textContent='CCSFOCUS '+(ok?'OK':'BAD');"],
+  "expect": ["CCSFOCUS OK"],
+  "ref": "货币卡片选币后切回速查标签，焦点从已隐藏的卡片迁到结果区 #sheet（tabindex=-1、region、aria-live），键盘用户不迷失。源码守卫断言；Tab/Enter/Space 与窄屏真机复核。"
+},
 ];
   for (const c of cases) {
     try {

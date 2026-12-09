@@ -198,7 +198,7 @@
       </div>
       <table id="ccsHidden" style="display:none;"><thead><tr><th scope="col">Direction</th><th scope="col">Amount</th><th scope="col">Converted</th><th data-zh="比率" scope="col">Rate</th></tr></thead><tbody></tbody></table>
 
-      <div id="sheet"></div>
+      <div id="sheet" role="region" aria-live="polite" tabindex="-1"></div>
     </div>
 
     <div id="tab-currencies" class="tab-content">
@@ -431,11 +431,11 @@ document.getElementById('amountType').addEventListener('change', function() {
 let __ccsBadAmounts = [];
 function getAmounts() {
   const type = document.getElementById('amountType').value;
-  if (type === 'small') return [1, 5, 10, 20, 50, 100];
-  if (type === 'large') return [100, 200, 500, 1000, 2000, 5000];
+  if (type === 'small') { __ccsBadAmounts=[]; return [1, 5, 10, 20, 50, 100]; }
+  if (type === 'large') { __ccsBadAmounts=[]; return [100, 200, 500, 1000, 2000, 5000]; }
   if (type === 'custom') {
     // 逐项校验：非有限数、0、负数一律排除并记录片段；空白项忽略，不在结果里静默丢失。
-    const parts = document.getElementById('customAmounts').value.split(',');
+    const parts = document.getElementById('customAmounts').value.split(/[,，]/);
     const nums = []; const bad = [];
     parts.forEach(function(p){
       const t = p.trim();
@@ -446,7 +446,7 @@ function getAmounts() {
     __ccsBadAmounts = bad;
     return nums;
   }
-  return [10, 50, 100, 200, 500, 1000];
+  __ccsBadAmounts=[]; return [10, 50, 100, 200, 500, 1000];
 }
 
 function gen() {
@@ -465,12 +465,18 @@ function gen() {
     var __en0=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn());
     var msg0 = __en0 ? 'No valid amount: enter numbers greater than 0; invalid/negative/zero entries were excluded.'
                      : '没有可换算的有效金额：请输入大于 0 的数值，非法项、负数与零已排除。';
-    if(__ccsBadAmounts.length) msg0 += '（未参与：' + __ccsBadAmounts.slice(0,5).join('、') + '）';
-    document.getElementById('sheet').innerHTML='<p style="color:var(--danger)">'+msg0+'</p>';
+    var __badSafe=__ccsBadAmounts.slice(0,5).map(function(x){return ToolBox.escHtml(String(x));}).join('、');
+    if(__badSafe) msg0 += (__en0?' (Excluded: ':'（未参与：') + __badSafe + (__en0?')':'）');
+    document.getElementById('sheet').innerHTML='<p style="color:var(--danger)">'+ToolBox.escHtml(__en0?'No valid amount: enter numbers greater than 0; invalid/negative/zero entries were excluded.':'没有可换算的有效金额：请输入大于 0 的数值，非法项、负数与零已排除。')+(__badSafe?(__en0?(' (Excluded: '+__badSafe+')'):('（未参与：'+__badSafe+'）')):'')+'</p>';
     return;
   }
 
   let html = '';
+  if(__ccsBadAmounts.length){
+    var __badSafe2=__ccsBadAmounts.slice(0,5).map(function(x){return ToolBox.escHtml(String(x));}).join('、');
+    var __enP=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    html += '<p style="color:var(--danger);margin:0 0 8px;">'+(__enP?('Some amounts were excluded (must be > 0): '):('以下金额已排除（须大于 0）：'))+__badSafe2+'</p>';
+  }
   
   if (!isSwapped) {
     html += `<h3 style="margin:16px 0 8px;font-size:14px;">${flag} ${code} ${fullName} → 人民币 (CNY)</h3><div class="cheat-grid">`;
@@ -542,6 +548,8 @@ function selectCurrency(code) {
     }
   }
   document.querySelectorAll('.tab-btn')[0].click();
+  var sh=document.getElementById('sheet');
+  if(sh) setTimeout(function(){try{sh.focus();}catch(e){}},0);
 }
 
 function saveToHistory() {
