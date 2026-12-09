@@ -1333,7 +1333,14 @@ const CASES = [
     inputs: { tilt: "8", pd: "62", pupilHeight: "22", pdLeft: "32", pdRight: "33.5" },
     expect: ["实测单眼瞳距：左 32.0 mm / 右 33.5 mm（合计 65.5 mm）", "相差 3.5 mm"],
     ref: "左右实测单眼 PD：填写 32/33.5 时不再按总 PD 62 平分，显示左 32.0、右 33.5、合计 65.5，并与总 PD 差 3.5 mm 提示核对；光心高度仍按 8° 下移 4 mm 得 18.0。旧版只平分总 PD ⇒ 本用例必红。"
-  }
+  },{
+  slug: "optical/pupil-height",
+  inputs: { pupilToBottom: "12", frameB: "30" },
+  clicks: ["calc();var t=String(document.getElementById('result').innerHTML);var ok=t.indexOf('瞳孔中心低于镜框几何中心')>=0&&t.indexOf('光学中心相对瞳孔偏上')>=0&&t.indexOf('光学中心偏上')<0&&t.indexOf('镜框几何中心高度')>=0;document.getElementById('__tbProbe').textContent='PHDIR '+(ok?'OK':'BAD');"],
+  expect: ["PHDIR OK"],
+  ref: "瞳高 12/B30=40%（<50%）：瞳孔中心在几何中心下方，按几何中心装配时光心相对瞳孔偏上。旧版写成「光学中心偏上」把瞳孔位置与光心混为一谈且方向相反 ⇒ BAD。"
+},
+
 ];
 
 async function main() {
