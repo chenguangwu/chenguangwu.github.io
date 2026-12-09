@@ -182,7 +182,7 @@
     <h2 data-zh="🍳 食品烹饪计算器">Food Calculator</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="烘焙缩放 / 热量计算 / 咖啡萃取 / 盐度计算 / 辣度换算 / 保质期推算">Food Calculator</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">保质期天数按储藏条件取值：常温取 room、冷藏取 cold、冷冻取 freeze；到期日 = 起始日历日 + 天数（直接在年/月/日上加天，不按毫秒累加，避免跨夏令时时钟回拨导致到期日提前一天；蜂蜜在密封未开封、干燥无污染条件下可长期存放，非绝对安全结论、品质随时间下降）。剩余天数 = ⌈(到期日历日 0 点 − 当前日历日 0 点) ÷ 86400000⌉；状态仅为按时间的估计分级：剩余 &gt; 3 天为尚可存放、&gt; 0 天为即将到期、否则为已过期（取绝对值显示天数），分级不构成可食用安全结论，须结合包装标注与气味/色泽/是否污染判断。天数 ≥ 30 时按「天 ÷ 30」保留一位小数以月为单位展示；冷冻天数为 0 的食物（鸡蛋、酱油/醋等）提示「不建议冷冻」，不按「到期当天」计算；未填起始日期时不出新鲜/过期结论；起始日期晚于今天时仅显示预计开始/到期，不评定当前新鲜程度；烘焙缩放未填模具高度时按等高（面糊厚度不变）假设，膨胀率未建模；填了日期但未填具体起始时间时，按当天 00:00 估算并标注口径，结果仅供参考</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">保质期天数按储藏条件取值：常温取 room、冷藏取 cold、冷冻取 freeze；到期日：整天按起始日历日 + 天数（在年/月/日上加天，不按毫秒累加，避免跨夏令时时钟回拨导致到期日提前一天）；不足 1 天时按起始时刻 + 小数天精确累加，保留时分。剩余时间：整天按 ⌈(到期日历日 0 点 − 当前日历日 0 点) ÷ 86400000⌉；不足 1 天按到期时刻与当前时刻的分钟差显示小时/分钟。状态仅为按时间的估计分级：整天剩余 &gt; 3 天为尚可存放、&gt; 0 天为即将到期、否则为已过期；不足 1 天显示剩余小时/分钟或已过期时长，分级不构成可食用安全结论，须结合包装标注与气味/色泽/是否污染判断。天数 ≥ 30 时按「天 ÷ 30」保留一位小数以月为单位展示；冷冻天数为 0 的食物（鸡蛋、酱油/醋等）提示「不建议冷冻」，不按「到期当天」计算；未填起始日期时不出新鲜/过期结论；起始日期或时刻晚于当前时仅显示预计开始/到期，不评定当前新鲜程度；不足 1 天且未填起始时间时不出新鲜/过期结论，提示补充时间；填了日期但未填具体起始时间且保质期 ≥1 天时，按当天 00:00 估算（未填起始时间）并标注仅供参考。烘焙缩放未填模具高度时按等高（面糊厚度不变）假设，膨胀率未建模。</div>
       <div class="formula-desc tb-bi"><span class="t-zh">烘焙缩放 / 热量计算 / 咖啡萃取 / 盐度计算 / 辣度换算 / 保质期推算。烤模尺寸缩放配方量。</span><span class="t-en">Compute cooking time and temperature adjustments for food preparation</span></div>
     </div>
 
@@ -1221,9 +1221,12 @@ function calcShelf() {
       return;
     }
     expiryDate = null; // 蜂蜜：密封未开封可长期存放（非绝对安全结论）
+  } else if (days > 0 && days < 1) {
+    // 不足 1 天的短保质期按毫秒精确累加，保留起始时分与小数天，避免 setDate 把 0.3 天截成 0 天
+    expiryDate = new Date(startDate.getTime() + days * 86400000);
   } else {
-    // 按日历天推算到期日（直接在年/月/日上加天数），避免跨夏令时时钟回拨时按毫秒相加导致到期日提前一天
-    expiryDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+    // 整天按日历天推算到期日（直接在年/月/日上加天数），避免跨夏令时时钟回拨时按毫秒相加导致到期日提前一天
+    expiryDate = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate(), startDate.getHours(), startDate.getMinutes());
     expiryDate.setDate(expiryDate.getDate() + days);
   }
 
@@ -1231,6 +1234,12 @@ function calcShelf() {
   var daysLeft = 0;
   var statusText = '';
   var statusClass = '';
+  var __shelfFmt = function (d, withTime) {
+    var __s = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    if (withTime) __s += ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return __s;
+  };
+  var __withTime = !!timeStr || (days > 0 && days < 1);
 
   if (days === 0 && foodType === 'honey') {
     __shelfReset('长期存放（估计，非绝对安全结论）', 'shelf-status-fresh');
@@ -1239,40 +1248,58 @@ function calcShelf() {
     return;
   }
 
+  if (expiryDate && startDate.getTime() > now.getTime()) {
+    var expiryStrF = __shelfFmt(expiryDate, __withTime);
+    var daysDisplayF = days >= 30 ? (days / 30).toFixed(1) + '个月' : (days < 1 ? (days * 24).toFixed(1) + '小时' : days + '天');
+    daysEl.textContent = daysDisplayF;
+    expEl.textContent = expiryStrF;
+    statusEl.textContent = '尚未开始（预计 ' + __shelfFmt(startDate, !!timeStr) + ' 开始，' + expiryStrF + ' 到期；开始前不评定新鲜程度或剩余保质期）';
+    statusEl.className = 'value shelf-status-warning';
+    return;
+  }
+
+  // 不足 1 天且未填起始时间：无法确定具体到期时刻，不给「已过期/新鲜」结论
+  if (days > 0 && days < 1 && !timeStr) {
+    daysEl.textContent = days.toFixed(1) + '天（约' + (days * 24).toFixed(1) + '小时）';
+    expEl.textContent = '需起始时间';
+    statusEl.textContent = '该食物保质期不足 1 天，未填起始时间时无法确定具体到期时刻；请补充起始时间后再判断，勿据此作食用安全结论。';
+    statusEl.className = 'value shelf-status-warning';
+    return;
+  }
+
   if (expiryDate) {
-    // 剩余天数按当地日历日（当日 00:00 口径）取整，避免夏令时小时差影响天数判定
-    var __tbDayMs = function (d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
-    var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var startStr = startDate.getFullYear() + '-' + String(startDate.getMonth() + 1).padStart(2, '0') + '-' + String(startDate.getDate()).padStart(2, '0');
-    if (__tbDayMs(startDate) > __tbDayMs(todayStart)) {
-      var expiryStrF = expiryDate.getFullYear() + '-' + String(expiryDate.getMonth() + 1).padStart(2, '0') + '-' + String(expiryDate.getDate()).padStart(2, '0');
-      var daysDisplayF = days >= 30 ? (days / 30).toFixed(1) + '个月' : days + '天';
-      daysEl.textContent = daysDisplayF;
-      expEl.textContent = expiryStrF;
-      statusEl.textContent = '尚未开始（预计 ' + startStr + ' 开始，' + expiryStrF + ' 到期；开始前不评定新鲜程度或剩余保质期）';
-      statusEl.className = 'value shelf-status-warning';
-      return;
-    }
-    daysLeft = Math.ceil((__tbDayMs(expiryDate) - __tbDayMs(now)) / 86400000);
-
-    if (daysLeft > 3) {
-      statusText = '新鲜（剩余' + daysLeft + '天）';
-      statusClass = 'value shelf-status-fresh';
-    } else if (daysLeft > 0) {
-      statusText = '即将到期（剩' + daysLeft + '天）';
-      statusClass = 'value shelf-status-warning';
+    if (days > 0 && days < 1) {
+      var __remainMs = expiryDate.getTime() - now.getTime();
+      var __mins = Math.max(1, Math.round(Math.abs(__remainMs) / 60000));
+      var __remainTxt = __mins >= 60 ? (__mins / 60).toFixed(1) + '小时' : __mins + '分钟';
+      if (__remainMs > 0) {
+        statusText = '即将到期（剩' + __remainTxt + '）';
+        statusClass = 'value shelf-status-warning';
+      } else {
+        statusText = '已过期' + __remainTxt;
+        statusClass = 'value shelf-status-expired';
+      }
     } else {
-      statusText = '已过期' + Math.abs(daysLeft) + '天';
-      statusClass = 'value shelf-status-expired';
+      // 整天剩余天数按当地日历日（当日 00:00 口径）取整，避免夏令时小时差影响天数判定
+      var __tbDayMs = function (d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+      var todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      daysLeft = Math.ceil((__tbDayMs(expiryDate) - __tbDayMs(now)) / 86400000);
+      if (daysLeft > 3) {
+        statusText = '新鲜（剩余' + daysLeft + '天）';
+        statusClass = 'value shelf-status-fresh';
+      } else if (daysLeft > 0) {
+        statusText = '即将到期（剩' + daysLeft + '天）';
+        statusClass = 'value shelf-status-warning';
+      } else {
+        statusText = '已过期' + Math.abs(daysLeft) + '天';
+        statusClass = 'value shelf-status-expired';
+      }
+      // 未填具体起始时间时，按当天 00:00 估算，明确标注口径，不作为安全判断
+      if (!timeStr) statusText += '（未填起始时间，按当天 00:00 估算，仅供参考）';
     }
-    // 未填具体起始时间时，结果按当天 00:00 估算，明确标注口径，不作为安全判断
-    if (!timeStr) statusText += '（未填起始时间，按当天 00:00 估算，仅供参考）';
 
-    var expiryStr = expiryDate.getFullYear() + '-' +
-      String(expiryDate.getMonth() + 1).padStart(2, '0') + '-' +
-      String(expiryDate.getDate()).padStart(2, '0');
-
-    var daysDisplay = days >= 30 ? (days / 30).toFixed(1) + '个月' : days + '天';
+    var expiryStr = __shelfFmt(expiryDate, __withTime);
+    var daysDisplay = days >= 30 ? (days / 30).toFixed(1) + '个月' : (days < 1 ? (days * 24).toFixed(1) + '小时' : days + '天');
 
     daysEl.textContent = daysDisplay;
     expEl.textContent = expiryStr;

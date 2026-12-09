@@ -137,12 +137,29 @@ const CASES = [
 {
   "slug": "food/food-calculator",
   "clicks": [
-    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcShelf()'),h.indexOf('function copyShelfResult()'));var ok=/setDate\\(expiryDate\\.getDate\\(\\) \\+ days\\)/.test(seg)&&!/days \\* 24 \\* 60 \\* 60 \\* 1000/.test(seg)&&/__tbDayMs/.test(seg);document.getElementById('__tbProbe').textContent='SHELFDAY '+(ok?'OK':'BAD');"
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcShelf()'),h.indexOf('function copyShelfResult()'));var ok=/setDate\\(expiryDate\\.getDate\\(\\) \\+ days\\)/.test(seg)&&/days < 1/.test(seg)&&/days \\* 86400000/.test(seg)&&!/days \\* 24 \\* 60 \\* 60 \\* 1000/.test(seg)&&/__tbDayMs/.test(seg);document.getElementById('__tbProbe').textContent='SHELFDAY '+(ok?'OK':'BAD');"
   ],
   "expect": [
     "SHELFDAY OK"
   ],
-  "ref": "保质期：到期日按日历天 setDate 加天，不再用毫秒累加（跨夏令时回拨不提前一天）；剩余天数按当日 0 点 UTC 口径取整"
+  "ref": "保质期：整天到期日按日历天 setDate 加天（跨夏令时回拨不提前一天），不足 1 天按起始时刻 + 小数天精确累加；整天剩余按当日 0 点 UTC 口径取整"
+},
+{
+  "slug": "food/food-calculator",
+  "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcShelf()'),h.indexOf('function copyShelfResult()'));var ok=/days > 0 && days < 1 && !timeStr/.test(seg)&&seg.indexOf(\"expEl.textContent = '需起始时间'\")>=0&&seg.indexOf('未填起始时间时无法确定具体到期时刻')>=0&&seg.indexOf('已过期')<seg.indexOf('未填起始时间时无法确定具体到期时刻');document.getElementById('__tbProbe').textContent='SHELFSHORT '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["SHELFSHORT OK"],
+  "ref": "短保质期（生鱼常温 0.3 天）且未填起始时间：源码守卫须在「已过期」判定之前返回，到期日标「需起始时间」并提示补充时间。桩内日期/时间联动初始化不稳定，故用源码守卫 + Puppeteer 真机双轨覆盖。"
+},
+{
+  "slug": "food/food-calculator",
+  "inputs": { "shelfFood": "fish_raw", "shelfCondition": "room", "shelfDate": "2026-12-01", "shelfTime": "12:00" },
+  "clicks": [
+    "calcShelf();var e=document.getElementById('shelfExpiry').textContent;document.getElementById('__tbProbe').textContent='SHELFTIMEEX '+((e==='2026-12-01 19:12')?'OK':'BAD '+e);"
+  ],
+  "expect": ["SHELFTIMEEX OK"],
+  "ref": "短保质期 0.3 天 + 起始 12:00：到期时刻应为 12:00 + 7.2 h = 19:12，并显示日期与时分；旧实现 setDate 截断成当天 00:00。"
 },
 {
   "slug": "food/food-calculator",
