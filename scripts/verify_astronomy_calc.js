@@ -338,7 +338,11 @@ const CASES = [
 { slug: "astronomy/convert-15",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/convert-15.html','utf8');var ok=h.indexOf('if(tnt===0&&E>0)')>=0&&h.indexOf('无法给出 TNT 数值')>=0&&h.indexOf('cannot be represented')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TNTUNDER '+(ok?'OK':'BAD');"],
   expect: ["TNTUNDER OK"],
-  ref: "复核失败：非零能量换算 TNT 下溢为 0 后仍标为有效。现检测 tnt===0 且 E>0 时停止输出、提示无法表示，并禁止记录/导出。" }
+  ref: "复核失败：非零能量换算 TNT 下溢为 0 后仍标为有效。现检测 tnt===0 且 E>0 时停止输出、提示无法表示，并禁止记录/导出。" },
+{ slug: "astronomy/humidity-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/humidity-calculator.html','utf8');var ok=h.indexOf('toolbox:langchange')>=0&&h.indexOf('__humidity_calculator_skip=true')>=0&&h.indexOf('calc(); }catch(e){} finally')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='HUMLANG '+(ok?'OK':'BAD');"],
+  expect: ["HUMLANG OK"],
+  ref: "复核失败：解析期 calc() 后无语言事件重绘，首个英文态和切换后动态明细停留旧语言。现监听 toolbox:langchange，重绘时临时置 skip，避免重复写历史。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
