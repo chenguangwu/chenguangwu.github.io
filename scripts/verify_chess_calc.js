@@ -122,8 +122,11 @@ const CASES = [
   },
   { slug:"chess/bridge-scoring", inputs:{level:"1",tricks:"7",doubled:"0",vulnerable:"0"}, clicks:["globalThis.TBKit={util:{isEn:function(){return true;}}};curSuit='NT';calc();var __t=document.getElementById('result').innerHTML||'';var ok=__t.indexOf('+10 first trick')>=0&&!/[\u4e00-\u9fff]/.test(__t);document.getElementById('__tbProbe').textContent='BREN '+(ok?'OK':'BAD');"], expect:["BREN OK"], ref:"无将定约首墩加分在英文态必须输出“+10 first trick”，不能拼中文“+10首墩”；同时保留中文分支。旧实现英文结果夹中文，修复后源码两分支均命中。" }
   ,
-  { slug:"chess/go-territory", inputs:{komi:"6.5",blackTerritory:"50",blackCaptures:"3",whiteTerritory:"48",whiteCaptures:"5"}, clicks:["globalThis.TBKit={util:{isEn:function(){return true;}}};calc();var __t=document.getElementById('result').innerHTML||'';var ok=!/[\u4e00-\u9fff]/.test(__t);document.getElementById('__tbProbe').textContent='GOEN '+(ok?'OK':'BAD');"], expect:["GOEN OK","White wins","Margin"], ref:"围棋默认日本规则英文态动态结果不得残留中文；含“Margin”“Black wins”“White”等英文，且无任何汉字。旧实现胜负提示用中文冒号“：”，修复后中英分支分别取冒号。" }
-
+  { slug:"chess/go-territory", inputs:{komi:"6.5",blackTerritory:"50",blackCaptures:"3",whiteTerritory:"48",whiteCaptures:"5"}, clicks:["globalThis.TBKit={util:{isEn:function(){return true;}}};calc();var __t=document.getElementById('result').innerHTML||'';var ok=!/[\u4e00-\u9fff]/.test(__t);document.getElementById('__tbProbe').textContent='GOEN '+(ok?'OK':'BAD');"], expect:["GOEN OK","White wins","Margin"], ref:"围棋默认日本规则英文态动态结果不得残留中文；含“Margin”“Black wins”“White”等英文，且无任何汉字。旧实现胜负提示用中文冒号“：”，修复后中英分支分别取冒号。" },
+{ slug: "chess/bridge-scoring",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/chess/bridge-scoring.html','utf8');var ok=h.indexOf('__bridge_scoring_timer=setTimeout')>=0&&h.indexOf('__bridge_scoringCancelTail')>=0&&h.indexOf('1000-(now-__bridge_scoring_last)+20')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BRIDGETAIL '+(ok?'OK':'BAD');"],
+  expect: ["BRIDGETAIL OK"],
+  ref: "复核失败：1 秒节流内直接返回，无尾随保存，快速改级别后最终 5♣ 漏记。现节流时安排尾随定时器，无效输入/历史回放取消，去重仍按完整快照。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

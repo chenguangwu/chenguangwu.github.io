@@ -492,7 +492,8 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __bridge_scoring_last=0,__bridge_scoring_skip=false;
+var __bridge_scoring_last=0,__bridge_scoring_skip=false,__bridge_scoring_timer=null;
+function __bridge_scoringCancelTail(){if(__bridge_scoring_timer){clearTimeout(__bridge_scoring_timer);__bridge_scoring_timer=null;}}
 function __bridge_scoringSnap(){
     var out={};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
@@ -568,8 +569,8 @@ function __bridge_scoringRender(keys,rk,en){
 }
 function __bridge_scoringExtras(){
     if (typeof TBKit === 'undefined') return;
-    if (__bridge_scoring_skip) return;
-    if (window.__bridge_scoring_invalid) return;
+    if (__bridge_scoring_skip) { __bridge_scoringCancelTail(); return; }
+    if (window.__bridge_scoring_invalid) { __bridge_scoringCancelTail(); return; }
     var snap=__bridge_scoringSnap();
     var keys=Object.keys(snap).filter(function(k){return k.indexOf('__')!==0;});
     if(!keys.length) return;
@@ -578,7 +579,12 @@ function __bridge_scoringExtras(){
     var en=TBKit.util.isEn();
     var rk=en?'Result':'结果';
     var now=Date.now();
-    if(now-__bridge_scoring_last<1000) return;
+    if(now-__bridge_scoring_last<1000){
+        __bridge_scoringCancelTail();
+        __bridge_scoring_timer=setTimeout(function(){__bridge_scoring_timer=null;__bridge_scoringExtras();},1000-(now-__bridge_scoring_last)+20);
+        return;
+    }
+    __bridge_scoringCancelTail();
     var last=null;
     try{ last=TBKit.history.last(); }catch(e){}
     if(last){
