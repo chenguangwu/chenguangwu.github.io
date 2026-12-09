@@ -130,11 +130,11 @@
 
   <div class="card">
     <h2 data-zh="由相邻级距税额差与收入差求边际税率">Marginal Tax Rate Calculator</h2>
-    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入两级收入及对应应纳税额，求边际税率。">Find the marginal tax rate from the change in tax and the change in income: MTR = (T₂ − T₁) / (Y₂ − Y₁).</p>
+    <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="输入两级收入及对应应纳税额，求两点之间的平均增量税额比例；跨税档时须回到税率表确定单点边际税率。">Find the marginal tax rate from the change in tax and the change in income: MTR = (T₂ − T₁) / (Y₂ − Y₁).</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">边际税率：MTR = (税额₂ − 税额₁) ÷ (收入₂ − 收入₁) × 100（%），即新增一元收入中纳税所占比例；例 收入增 5 万、税额增 1.5 万 → 30%。校验：前后两期收入与税额四项必填守卫，收入差作为隐含分母不得为 0。判据：无固定分级，累进税制下 MTR 随收入档位抬升、恒不低于平均税率，结果保留两位小数。</div>
-      <p class="formula-desc">输入两级收入及对应应纳税额，求边际税率。</p>
+      <div class="formula-eq">区间平均增量税率（跨税档时不是单点边际税率）：MTR = (税额₂ − 税额₁) ÷ (收入₂ − 收入₁) × 100（%），即新增收入中纳税所占比例；例 收入增 5 万、税额增 1.5 万 → 30%。校验：前后两期收入与税额四项必填守卫，收入差作为隐含分母不得为 0。判据：无固定分级，累进税制下 MTR 随收入档位抬升、恒不低于平均税率，结果保留两位小数。</div>
+      <p class="formula-desc">输入两级收入及对应应纳税额，求两点之间的平均增量税额比例；跨税档时须回到税率表确定单点边际税率。</p>
     </div>
 
     <div class="input-row">
@@ -163,10 +163,10 @@
     <div class="toolbar">
       <button class="btn primary" onclick="calcTool()">计算</button>
       <button class="btn" onclick="resetForm()">重置</button>
-      <button class="btn" onclick="__marginal_tax_rateExport()">导出明细 CSV</button>
+      <button class="btn" id="mtrExportBtn" onclick="__marginal_tax_rateExport()">导出明细 CSV</button>
     </div>
 
-    <div style="margin:12px 0 0;padding:9px 12px;border:1px solid var(--border,#e5e7eb);border-left:4px solid #92400E;border-radius:8px;font-size:12px;line-height:1.7;color:var(--text-muted,#666);background:var(--card-bg,#fff);" data-zh="📅 税率口径：本页税率与速算扣除数截至 2026-10（中国现行税制快照）；税制调整后请以最新政策与税务机关公告为准。">📅 Tax rules snapshot as of Oct 2026 (current PRC tax rules); after any reform, defer to the latest official announcements.</div>
+    <div style="margin:12px 0 0;padding:9px 12px;border:1px solid var(--border,#e5e7eb);border-left:4px solid #92400E;border-radius:8px;font-size:12px;line-height:1.7;color:var(--text-muted,#666);background:var(--card-bg,#fff);" data-zh="📅 口径提示：本页只按两组收入与税额求区间平均增量税额比例，不套用税率表；税制或政策调整后以最新官方公告为准。">📅 Tax rules snapshot as of Oct 2026 (current PRC tax rules); after any reform, defer to the latest official announcements.</div>
     <div class="result-box" id="result"></div>
     <div id="marginal_tax_rateTable"></div>
     <div id="marginal_tax_rateDiff"></div>
@@ -319,9 +319,10 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
 function calcTool(){
-              var __ig=__tbInputGuard(['Y1', 'T1', 'Y2', 'T2'],["收入1 Y₁ (元)", "税额1 T₁ (元)", "收入2 Y₂ (元)", "税额2 T₂ (元)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
+              var __ig=__tbInputGuard(['Y1', 'T1', 'Y2', 'T2'],["收入1 Y₁ (元)", "税额1 T₁ (元)", "收入2 Y₂ (元)", "税额2 T₂ (元)"]);if(__ig){window.__mtrValid=false;const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const Y1=num('Y1'),T1=num('T1'),Y2=num('Y2'),T2=num('T2');
-            if(!isFinite(Y1)||!isFinite(T1)||!isFinite(Y2)||!isFinite(T2)||Y1<=0||Y2<=0||T1<0||T2<0||Y2<=Y1){ToolBox.setResult('result','<p class="tip-error">⚠ 两组收入均须大于 0 且收入2 > 收入1，税额须为 ≥0 的数值。</p>');return;}
+            if(!isFinite(Y1)||!isFinite(T1)||!isFinite(Y2)||!isFinite(T2)||Y1<=0||Y2<=0||T1<0||T2<0||Y2<=Y1){window.__mtrValid=false;ToolBox.setResult('result','<p class="tip-error">⚠ 两组收入均须大于 0 且收入2 > 收入1，税额须为 ≥0 的数值。</p>');return;}
+            window.__mtrValid=true;
             const MTR=(T2-T1)/(Y2-Y1);
             const __g2=dataGrid([
                 [(MTR*100).toFixed(2),'区间平均增量税率 (%)']
@@ -340,13 +341,22 @@ function __marginal_tax_rateExtras(){
     function __marginal_tax_rateRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var Y1=num('Y1'),T1=num('T1'),Y2=num('Y2'),T2=num('T2');
+    var r1=__marginal_tax_rateNum('Y1'),r2=__marginal_tax_rateNum('T1'),r3=__marginal_tax_rateNum('Y2'),r4=__marginal_tax_rateNum('T2');
+    var __mtrOk=window.__mtrValid===true && isFinite(r1)&&isFinite(r2)&&isFinite(r3)&&isFinite(r4)&&r1>0&&r3>0&&r2>=0&&r4>=0&&r3>r1;
+    var __mtrTable=document.getElementById('marginal_tax_rateTable');
+    var __mtrExp=document.getElementById('mtrExportBtn');
+    if(!__mtrOk){
+      if(__mtrTable) __mtrTable.innerHTML='';
+      if(__mtrExp) __mtrExp.disabled=true;
+      return;
+    }
+    if(__mtrExp) __mtrExp.disabled=false;
     var MTR=(T2-T1)/(Y2-Y1);
-    if (!isFinite(__marginal_tax_rateNum('Y1')) || !isFinite(__marginal_tax_rateNum('T1')) || !isFinite(__marginal_tax_rateNum('Y2')) || !isFinite(__marginal_tax_rateNum('T2'))) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#marginal_tax_rateTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
-            ['边际税率 MTR (%)', (MTR*100).toFixed(2)],
+            [(en?'Interval average incremental rate (%)':'区间平均增量税率 (%)'), (MTR*100).toFixed(2)],
         ]
     });
     TBKit.history.record({Y1:__marginal_tax_rateRaw('Y1'), T1:__marginal_tax_rateRaw('T1'), Y2:__marginal_tax_rateRaw('Y2'), T2:__marginal_tax_rateRaw('T2'), MTR:MTR});
@@ -356,7 +366,8 @@ function __marginal_tax_rateExtras(){
 }
 function __marginal_tax_rateExport(){
     if (typeof TBKit === 'undefined') return;
-    try { TBKit.util.exportTable('#marginal_tax_rateTable','marginal-tax-rate.csv'); } catch(e){}
+    if(window.__mtrValid!==true){ToolBox.showToast('当前输入无效，请先修正后再导出');return;}
+    try { TBKit.util.exportTable('#marginal_tax_rateTable','marginal-tax-rate-interval-average.csv'); } catch(e){}
 }
 function __marginal_tax_ratePresets(){
     if (typeof TBKit === 'undefined') return;

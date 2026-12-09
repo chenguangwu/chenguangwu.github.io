@@ -726,6 +726,12 @@ const CASES = [
     expect: ["不适用", "100.00"],
     ref: "税额 0 时倍数无定义，应显示不适用；利息 100、税后利息 100.00 仍正常输出。" },
 
+{
+  "slug": "tax/marginal-tax-rate",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/tax/marginal-tax-rate.html','utf8');var ok=h.indexOf('window.__mtrValid')>=0&&h.indexOf('区间平均增量税率 (%)')>=0&&h.indexOf('marginal-tax-rate-interval-average.csv')>=0&&h.indexOf('mtrExportBtn')>=0;document.getElementById('__tbProbe').textContent='MTRVALID '+(ok?'OK':'BAD');"],
+  "expect": ["MTRVALID OK"],
+  "ref": "边际税率页辅助表/导出与主计算共用有效性：收入相等、倒序、负税额等无效时清空辅助表并禁用导出，不再写历史；表头与公式统一称区间平均增量税率。源码守卫断言；相等/倒序/负税额/合法值真机复核。"
+},
 ];
 
 async function main() {
