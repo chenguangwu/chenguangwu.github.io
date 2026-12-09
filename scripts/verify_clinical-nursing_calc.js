@@ -2334,7 +2334,13 @@ const CASES = [
     inputs: { volume: "1", hours: "0", minutes: "0.25", dropFactor: "20" },
     clicks: ["calc();var t=document.getElementById('totalMin').textContent;ToolBox.copyText=function(x){window.__cp=x;};copyResult();var cp=window.__cp||'';document.getElementById('__tbProbe').textContent='IVMIN '+((t==='0.25'&&cp.indexOf('0.25 分钟')>=0&&cp.indexOf('(0.25 min)')>=0)?'OK':'BAD t='+t+' cp='+cp.slice(0,80));"],
     expect: ["IVMIN OK"],
-    ref: "复核失败：0.25 分钟参与计算但显示/复制取整为 0 分钟。现总分钟与复制时间按最多 4 位小数呈现计算实际所用时长。" },
+    ref: "复核失败：0.25 分钟参与计算但显示/复制取整为 0 分钟。现总分钟与复制时间按最多 4 位小数呈现计算实际所用时长。" },{
+  slug: "clinical-nursing/fall-emergency-flow",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/fall-emergency-flow.html','utf8');var ok=h.indexOf('__feActive')>=0&&h.indexOf('stopTimer(); startTime = null; pausedElapsed = 0; replayElapsed = null;')>=0&&h.indexOf('计时从 00:00 重新开始')>=0&&h.indexOf('历史与导出也按新场景记录')>=0&&h.indexOf('切换场景会清空当前已完成标记')<0;document.getElementById('__tbProbe').textContent='FALLSCENE '+(ok?'OK':'BAD');"],
+  expect: ["FALLSCENE OK"],
+  ref: "切换场景：运行中/有进度/有暂停用时都须确认「结束当前演练、清空进度并重新计时」，确认后 stopTimer、startTime=null、pausedElapsed=0、replayElapsed=null、计时归零、按钮回开始态，并提示历史/导出按新场景记录。旧版仅清完成标记、保留旧用时 ⇒ BAD。"
+},
+
 ];
   for (const c of cases) {
     try {
