@@ -4640,6 +4640,13 @@ const CASES = [
     ref: "第84批：5° 是允许边界，应正常输出角度修正因子与坑径；与 -10°/120° 的报错用例互斥。",
   },
   {
+    slug: "science/meteor-crater-estimator",
+    inputs: {},
+    clicks: ["__targetDensityAuto=true;document.getElementById('impactAngle').value='';document.getElementById('targetType').value='crystalline';__meteorOnTargetTypeChange();document.getElementById('__tbProbe').textContent='METEORSW density='+document.getElementById('targetDensity').value+' hint='+document.getElementById('targetDensityHint').textContent;"],
+    expect: ["METEORSW density=3000", "hint=自动推荐：3000"],
+    ref: "F85：撞击角为空时切换地表类型，密度推荐与提示须立即更新为结晶岩 3000，不被 calc 的早退守卫阻断。"
+  },
+  {
     slug: "science/heat-transfer-calculator",
     inputs: {},
     clicks: ["mode='radiation';document.getElementById('mode-radiation').style.display='block';document.getElementById('radTs').value='25';document.getElementById('radTsurr').value='25';calc();"],

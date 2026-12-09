@@ -125,6 +125,13 @@ const CASES = [
   "ref": "关键词“漩涡纹”在中期文化中唯一命中马家窑文化；旧实现只匹配中文，英文用户无法检索。"
 },
 {
+  "slug": "archaeology/pottery-typology",
+  "inputs": {},
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/pottery-typology.html','utf8');var ok=src.indexOf('id=\"potteryQuickPresets\"')>=0&&src.indexOf('potteryQuickPresets')>=0&&src.indexOf(\"values:{'search':'','stageFilter':'all'}\")>=0&&src.indexOf('setTimeout(function(){ try{ render(); }')>=0;document.getElementById('__tbProbe').textContent='POTP '+(ok?'OK':'BAD');"],
+  "expect": ["POTP OK"],
+  "ref": "F85：声明式彩陶预设点击后须刷新列表；默认参数须同时清空搜索词与阶段；源码守卫覆盖容器 id、默认 values 与点击刷新回调。"
+},
+{
   "slug": "archaeology/stats-density",
   "inputs": { "data": "1,0.4\n2,2" },
   "clicks": ["calc();"],
