@@ -3097,7 +3097,14 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  {
+    slug: "sports/sports-stats",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/sports-stats.html','utf8');var ok=h.indexOf('valueAsDate = new Date()')<0&&h.indexOf('getFullYear()')>=0&&h.indexOf('getMonth()+1')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STDATE '+(ok?'OK':'BAD');"],
+    expect: ["STDATE OK"],
+    ref: "复核失败：运动记录默认日期用 valueAsDate=Date() 取 UTC，北京时间凌晨会填前一天。现改为本地年月日字符串赋 value，保留手选日期。源码守卫断言。"
+  },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

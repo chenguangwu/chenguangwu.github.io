@@ -2353,7 +2353,21 @@ const CASES = [
 ];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "1", hours: "100", minutes: "0", dropFactor: "custom", dropFactorCustom: "1" },
+    clicks: ["calc()"],
+    expect: ["泵速 0.01 mL/h"],
+    ref: "复核失败：1 mL / 1 滴/mL / 100 h ⇒ 0.01 mL/h 被 toFixed(1) 显示 0.0。现泵速走有效数字格式，页面/复制/摘要统一显示 0.01。"
+  },
+  {
+    slug: "clinical-nursing/iv-drip-rate",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/iv-drip-rate.html','utf8'));var ok=h.indexOf('pumpRate.toFixed(1)')<0&&h.indexOf('s.pr.toFixed')<0&&h.indexOf('__ivFmtRate(pumpRate)')>=0;document.getElementById('__tbProbe').textContent='IVPUMP '+((ok)?'OK':'BAD');"],
+    expect: ["IVPUMP OK"],
+    ref: "低泵速精度：泵速及复制/摘要不再固定一位小数，统一有效数字，避免非零低值显示 0.0。源码守卫断言。"
+  },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

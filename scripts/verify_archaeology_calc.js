@@ -238,7 +238,13 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "archaeology/stats-density",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/archaeology/stats-density.html','utf8');var ok=h.indexOf('密度(件/㎡，保留2位)')<0&&h.indexOf('Density (pcs/m2, 2 dp)')<0&&h.indexOf('小非零值取有效数字')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='DENSHDR '+(ok?'OK':'BAD');"],
+    expect: ["DENSHDR OK"],
+    ref: "复核失败：CSV 表头仍写固定两位小数，与 fmtDensity 对小非零值取有效数字不符。现表头明确常规两位、小非零值有效数字。源码守卫断言。"
+  },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
