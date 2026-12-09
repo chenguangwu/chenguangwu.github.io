@@ -94,7 +94,17 @@
     }
     var n = values.length;
     if (!n) return;
-    function px(i) { return padL + (n === 1 ? cw / 2 : cw * i / (n - 1)); }
+    // 可选数值横轴：xValues 长度与 values 一致时按真实数值比例定位，避免等距字符串标签掩盖间隔。
+    var xv = (cfg.xValues && cfg.xValues.length === n) ? cfg.xValues.map(Number) : null;
+    var xmin = 0, xmax = 1;
+    if (xv && xv.every(function (v) { return isFinite(v); })) {
+      xmin = Math.min.apply(null, xv); xmax = Math.max.apply(null, xv);
+    } else { xv = null; }
+    function px(i) {
+      if (!xv) return padL + (n === 1 ? cw / 2 : cw * i / (n - 1));
+      if (xmax === xmin) return padL + cw / 2;
+      return padL + cw * ((xv[i] - xmin) / (xmax - xmin));
+    }
     function py(v) { return padT + ch - ch * ((v - min) / (max - min || 1)); }
     // area
     var grad = ctx.createLinearGradient(0, padT, 0, padT + ch);

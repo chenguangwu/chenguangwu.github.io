@@ -691,7 +691,13 @@ const CASES = [
     ref:"Lr 定义为参考温度 Tr、无外加应力（σ=0）下的基准寿命：T=Tr=150℃ 且 load=0 时温度因子=1、应力因子=1，estLife 必须等于 Lr=100000h（fmt 为 100.00k，11.4 年），证明公式与基准定义自洽；旧说明写“同一载荷下测得”却仍乘应力项，同条件只能得到 28.65k。分档已移除，只留教学演示标签。" },
   { slug:"materials/lifespan-9", inputs:{"vTemp":"150","vLoad":"50","vEa":"120","vTr":"150","vLr":"100000","vSmax":"200"},
     expect:["100.00k","28.65k","0.287"],
-    ref:"同一参考温度下把载荷改为 50MPa：温度因子仍为 1，应力因子=e^-1.25≈0.2865，estLife=100000×0.2865=28650.47h → 28.65k；与 σ=0 的 100.00k 对照，证明载荷相对零应力基准折减，而不是把同载荷 Lr 再乘一次应力因子。" }
+    ref:"同一参考温度下把载荷改为 50MPa：温度因子仍为 1，应力因子=e^-1.25≈0.2865，estLife=100000×0.2865=28650.47h → 28.65k；与 σ=0 的 100.00k 对照，证明载荷相对零应力基准折减，而不是把同载荷 Lr 再乘一次应力因子。" },
+  { slug:"materials/fourier-conduction", inputs:{k:"16",A:"0.5",dT:"45",L:"0.0001"},
+  clicks:["if(typeof TBKit==='undefined')globalThis.TBKit={};TBKit.util={isEn:function(){return false;}};var cap=null;TBKit.chart={line:function(sel,cfg){cap=cfg;}};__fcChart();var x=cap&&cap.xValues;document.getElementById('__tbProbe').textContent='FCAXIS '+((x&&x.length===7&&Math.abs(x[0]-0.000025)<1e-12&&Math.abs(x[6]-0.0004)<1e-12&&cap.title.indexOf('L（m）')>=0)?'OK':'BAD '+JSON.stringify(cap&&cap.xValues));"],
+  expect:["FCAXIS OK"], ref:"厚度扫描须向折线图传原始数值横轴（0.25×0.0001=0.000025 到 4×0.0001=0.0004），标题标注 L（m），不能只传格式化字符串标签。" },
+  { slug:"materials/engineering-strain", inputs:{L:"0.01",L0:"0.01"},
+  clicks:["if(typeof TBKit==='undefined')globalThis.TBKit={};TBKit.util={isEn:function(){return false;}};var cap=null;TBKit.chart={line:function(sel,cfg){cap=cfg;}};__esChart();var x=cap&&cap.xValues;document.getElementById('__tbProbe').textContent='ESAXIS '+((x&&x.length===7&&Math.abs(x[0]-0.0025)<1e-12&&Math.abs(x[6]-0.04)<1e-12&&cap.title.indexOf('L（mm）')>=0)?'OK':'BAD '+JSON.stringify(cap&&cap.xValues));"],
+  expect:["ESAXIS OK"], ref:"长度扫描须向折线图传原始数值横轴（0.25×0.01=0.0025 到 4×0.01=0.04），标题标注 L（mm），不能只传一位小数标签。" },
 ];
 ;
 ;
