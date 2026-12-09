@@ -1319,7 +1319,14 @@ const CASES = [
     clicks: ["var __cp=[];globalThis.ToolBox=globalThis.ToolBox||{};ToolBox.copyText=function(t){__cp.push(t);};ToolBox.setResult=function(){};gen();var h=String(document.getElementById('res').innerHTML);copyRes();document.getElementById('__tbProbe').textContent='RC1QTY '+((h.indexOf('1–50')>=0&&__cp.length===0)?'OK':'BAD cp='+__cp.length+' h='+h.slice(0,60));"],
     expect: ["RC1QTY OK"],
     ref: "数量 0 非法：须提示 1–50 整数，不得静默回退；无效态不得复制。旧实现 parseInt||5 静默截断小数并夹到边界。"
-  }
+  }  ,
+  {
+    slug: "optical/lens-power-diopter",
+    inputs: { f: "0" },
+    clicks: ["var __cap=[],__tab=null;globalThis.TBKit={util:{isEn:function(){return false;}},matrix:{table:function(id,o){__tab=o&&o.rows;}},chart:{line:function(){},bar:function(){}},history:{record:function(r){__cap.push(r);},mount:function(){},list:function(){return[];},last:function(){return null;}}};calcTool();var ok=__tab&&__tab.length===0&&__cap.length===0;document.getElementById('f').value='-500';calcTool();ok=ok&&__tab&&__tab.length===5&&__tab[3][1]==='-0.500000'&&__cap.length===1;document.getElementById('__tbProbe').textContent='LPZERO '+(ok?'OK':'BAD tab='+(__tab&&__tab.length)+' cap='+__cap.length);"],
+    expect: ["LPZERO OK"],
+    ref: "零焦距附表/历史一致性：f=0 主守卫拒绝后，附表必须清空且不写历史（旧实现附表仍算 P=Infinity、1/P=0 并记录）；改为 f=-500 恢复 5 行且带符号焦距 -0.500000。"
+  },
 ];
 
 async function main() {
