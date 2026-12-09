@@ -7369,7 +7369,10 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     expect: ["CURTRAP OK"],
     ref: "第十四波卡7：模态实现焦点循环（Tab/Shift+Tab 在 .detail-card 内首尾循环）、背景 inert、Escape 关闭并恢复触发控件焦点；保留 role=dialog/aria-modal 与 __curLastFocus 回退。真机 Tab 循环由 Puppeteer 复核。"
   },
-
+{ slug: "finance/vat-calculator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/finance/vat-calculator.html','utf8');var ok=h.indexOf('safeInput')>=0&&h.indexOf('^[=+')>=0&&h.indexOf('amt<0||/金额须为/')>=0&&h.indexOf('Tax-inclusive amount (CNY)')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('t.tabIndex = 0')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='VATFIX '+(ok?'OK':'BAD');"],
+  expect: ["VATFIX OK"],
+  ref: "复核失败：CSV 错误行可被公式解释、零金额拒绝保存、金额错误评分可通过、页签无键盘入口、英文动态仍中文。现公式前缀转义、零金额可存、金额纳入评分、页签键盘可用、错误与标签双语。" }
 ];
 
 // ---------------------------------------------------------------- main

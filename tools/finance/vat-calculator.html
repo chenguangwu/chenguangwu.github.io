@@ -408,6 +408,8 @@ function __vatTbkRepaint(){
 }
 var VAT_RATE_MSG = '⚠ 税率须为 0–100 之间的数字，请修正后再计算。';
 var VAT_AMOUNT_MSG = '⚠ 金额须为 ≥0 的数字，请修正后再计算。';
+function __vatRateMsg(){ return __vatIsEn() ? '⚠ VAT rate must be a number between 0 and 100. Correct it and recalculate.' : VAT_RATE_MSG; }
+function __vatAmountMsg(){ return __vatIsEn() ? '⚠ Amount must be a number ≥ 0. Correct it and recalculate.' : VAT_AMOUNT_MSG; }
 
 // 统一校验：页面、复制与批量导出共用同一口径，避免非法值被 parseFloat||0 静默吞掉。
 function __vatParse(v){
@@ -426,6 +428,7 @@ function __vatShowError(hostId, msg){
 function switchTab(tab){
   document.querySelectorAll('.page-tabs .tab').forEach(function(t){
     t.classList.toggle('active', t.dataset.tab === tab);
+    t.setAttribute('aria-selected', t.dataset.tab === tab ? 'true' : 'false');
   });
   ['single','batch','history','reference','explain'].forEach(function(t){
     document.getElementById('tab-'+t).style.display = t === tab ? '' : 'none';
@@ -433,6 +436,13 @@ function switchTab(tab){
   if(tab === 'history') renderHistory();
   if(tab === 'batch') calcBatch();
 }
+document.querySelectorAll('.page-tabs .tab').forEach(function(t){
+  t.tabIndex = 0;
+  t.setAttribute('role','tab');
+  t.addEventListener('keydown', function(e){
+    if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); switchTab(this.dataset.tab); }
+  });
+});
 
 document.querySelectorAll('.rate-chip').forEach(function(chip){
   chip.addEventListener('click', function(){
@@ -460,15 +470,16 @@ function calcSingle(){
   var dir = document.getElementById('dir').value;
   var amt = __vatParse(document.getElementById('amount').value);
   var rate = currentRate;
+  var en = __vatIsEn();
   var label = document.getElementById('inputLabel');
-  label.textContent = dir === 'inclusive' ? '含税金额 (元)' : '不含税金额 (元)';
+  label.textContent = en ? (dir === 'inclusive' ? 'Tax-inclusive amount (CNY)' : 'Tax-exclusive amount (CNY)') : (dir === 'inclusive' ? '含税金额 (元)' : '不含税金额 (元)');
 
   var rateEl = document.getElementById('customRate');
   if(rateEl && rateEl.classList) rateEl.classList.toggle('input-error', !__vatRateOK(rate));
-  if(!__vatRateOK(rate)){ __vatShowError('singleResult', VAT_RATE_MSG); return; }
+  if(!__vatRateOK(rate)){ __vatShowError('singleResult', __vatRateMsg()); return; }
   var amtEl = document.getElementById('amount');
   if(amtEl && amtEl.classList) amtEl.classList.toggle('input-error', !__vatAmountOK(amt));
-  if(!__vatAmountOK(amt)){ __vatShowError('singleResult', VAT_AMOUNT_MSG); return; }
+  if(!__vatAmountOK(amt)){ __vatShowError('singleResult', __vatAmountMsg()); return; }
   if(rateEl && rateEl.classList) rateEl.classList.remove('input-error');
   if(amtEl && amtEl.classList) amtEl.classList.remove('input-error');
 
@@ -484,10 +495,10 @@ function calcSingle(){
   }
 
   var html = '';
-  html += '<div class="result-item"><div class="label">不含税价</div><div class="value">' + ToolBox.formatNumber(ex, 2) + '</div></div>';
-  html += '<div class="result-item"><div class="label">' + (__vatIsEn() ? 'VAT (rate-based split)' : '增值税额（按输入税率拆分）') + '</div><div class="value" style="color:var(--danger);">' + ToolBox.formatNumber(tax, 2) + '</div></div>';
-  html += '<div class="result-item highlight"><div class="label">含税价</div><div class="value">' + ToolBox.formatNumber(incl, 2) + '</div></div>';
-  html += '<div class="result-item"><div class="label">税率</div><div class="value" style="font-size:18px;">' + rate + '%</div></div>';
+  html += '<div class="result-item"><div class="label">'+(en?'Tax-exclusive price':'不含税价')+'</div><div class="value">' + ToolBox.formatNumber(ex, 2) + '</div></div>';
+  html += '<div class="result-item"><div class="label">' + (en ? 'VAT (rate-based split)' : '增值税额（按输入税率拆分）') + '</div><div class="value" style="color:var(--danger);">' + ToolBox.formatNumber(tax, 2) + '</div></div>';
+  html += '<div class="result-item highlight"><div class="label">'+(en?'Tax-inclusive price':'含税价')+'</div><div class="value">' + ToolBox.formatNumber(incl, 2) + '</div></div>';
+  html += '<div class="result-item"><div class="label">'+(en?'VAT rate':'税率')+'</div><div class="value" style="font-size:18px;">' + rate + '%</div></div>';
   html += '<p style="font-size:12px;color:var(--text-muted);margin-top:10px;line-height:1.6;">' + (__vatIsEn()
     ? 'Note: this is only a price/tax split at the entered rate. It ignores input VAT credits, collection method, tax incentives and filing rules, and <strong>is not the actual VAT payable</strong>. Use the tax system or professional advice for invoicing and filing.'
     : '说明：以上仅为按所填税率进行的价税拆分，未考虑进项抵扣、征收方式、税收优惠和申报口径，<strong>不等于实际应纳（应缴）税额</strong>；开票与报税请以税务系统及专业意见为准。') + '</p>';
@@ -498,9 +509,8 @@ function saveToHistory(){
   var dir = document.getElementById('dir').value;
   var amt = __vatParse(document.getElementById('amount').value);
   var rate = currentRate;
-  if(!__vatRateOK(rate)){ ToolBox.showToast(VAT_RATE_MSG, 'warning'); return; }
-  if(!__vatAmountOK(amt)){ ToolBox.showToast(VAT_AMOUNT_MSG, 'warning'); return; }
-  if(!amt){ ToolBox.showToast(i18nText('toast.msg920'), 'warning'); return; }
+  if(!__vatRateOK(rate)){ ToolBox.showToast(__vatRateMsg(), 'warning'); return; }
+  if(!__vatAmountOK(amt)){ ToolBox.showToast(__vatAmountMsg(), 'warning'); return; }
   var record = {
     time: new Date().toISOString(),
     dir: dir,
@@ -606,8 +616,8 @@ function copyResult(){
   var dir = document.getElementById('dir').value;
   var amt = __vatParse(document.getElementById('amount').value);
   var rate = currentRate;
-  if(!__vatRateOK(rate)){ __vatShowError('singleResult', VAT_RATE_MSG); return; }
-  if(!__vatAmountOK(amt)){ __vatShowError('singleResult', VAT_AMOUNT_MSG); return; }
+  if(!__vatRateOK(rate)){ __vatShowError('singleResult', __vatRateMsg()); return; }
+  if(!__vatAmountOK(amt)){ __vatShowError('singleResult', __vatAmountMsg()); return; }
   var incl, ex, tax;
   if(dir === 'inclusive'){ incl = amt; ex = incl/(1+rate/100); tax = incl-ex; }
   else{ ex = amt; tax = ex*rate/100; incl = ex+tax; }
@@ -636,7 +646,7 @@ function calcBatch(){
   var dir = document.getElementById('batchDir').value;
   var rate = __vatParse(document.getElementById('batchRate').value);
   var scan = __vatBatchScan();
-  if(!__vatRateOK(rate)){ __vatShowError('batchResult', VAT_RATE_MSG); return; }
+  if(!__vatRateOK(rate)){ __vatShowError('batchResult', __vatRateMsg()); return; }
   if(!scan.lines.length && !scan.errors.length){
     const __h2='<div class="empty-history">请输入金额</div>';document.getElementById('batchResult').innerHTML=__h2;
     return;
@@ -719,7 +729,7 @@ function exportBatchCSV(){
   var dir = document.getElementById('batchDir').value;
   var rate = __vatParse(document.getElementById('batchRate').value);
   var scan = __vatBatchScan();
-  if(!__vatRateOK(rate)){ ToolBox.showToast(VAT_RATE_MSG, 'warning'); return; }
+  if(!__vatRateOK(rate)){ ToolBox.showToast(__vatRateMsg(), 'warning'); return; }
   if(!scan.lines.length){ ToolBox.showToast('没有可导出的金额（须为 ≥0 的数字）。', 'warning'); return; }
   var csv = '\uFEFF原行号,输入金额,不含税价,增值税额（按输入税率）,含税价\n';
   var sumEx = 0, sumTax = 0, sumIncl = 0;
@@ -735,7 +745,9 @@ function exportBatchCSV(){
   if(scan.errors.length){
     csv += '\n错误行,原行号,原始输入,原因\n';
     scan.errors.forEach(function(e){
-      csv += '错误行,' + e.lineNo + ',"' + String(e.input).replace(/"/g,'""') + '",' + e.reason + '\n';
+      var safeInput=String(e.input);
+      if(/^[=+\-@\t\r]/.test(safeInput)) safeInput="'"+safeInput;
+      csv += '错误行,' + e.lineNo + ',"' + safeInput.replace(/"/g,'""') + '",' + e.reason + '\n';
     });
   }
   ToolBox.downloadText('增值税批量计算_' + rate + '%_' + Date.now() + '.csv', csv, 'text/csv');
@@ -747,7 +759,7 @@ function copyBatchResult(){
   var dir = document.getElementById('batchDir').value;
   var rate = __vatParse(document.getElementById('batchRate').value);
   var scan = __vatBatchScan();
-  if(!__vatRateOK(rate)){ ToolBox.showToast(VAT_RATE_MSG, 'warning'); return; }
+  if(!__vatRateOK(rate)){ ToolBox.showToast(__vatRateMsg(), 'warning'); return; }
   if(!scan.lines.length){ ToolBox.showToast(i18nText('toast.msg487'), 'warning'); return; }
   var text = '增值税批量计算（税率' + rate + '%）\n';
   text += '原行号\t输入金额\t不含税价\t增值税额（按输入税率）\t含税价\n';
@@ -822,6 +834,8 @@ function __vat_calculatorScore(t){
     // 必须按业务输入判定，否则非法税率会被记成通过。
     var rt=parseFloat(document.getElementById('customRate').value);
     if(!isFinite(rt)||rt<0||rt>100||/税率须为/.test(String(t||''))) return 0;
+    var amt=__vatParse(document.getElementById('amount').value);
+    if(!isFinite(amt)||amt<0||/金额须为/.test(String(t||''))) return 0;
     var s=String(t||'');
     if(/[❌]|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
     return 1;
@@ -944,6 +958,9 @@ var __vat_calculator_f0=(typeof calcSingle==='function')?calcSingle:null;
 if(__vat_calculator_f0){
     calcSingle=function(){ var __r=__vat_calculator_f0.apply(null,arguments); try{ __vat_calculatorExtras(); }catch(e){} return __r; };
 }
+window.addEventListener('toolbox:langchange',function(){
+  try{ var old=__vat_calculator_skip; __vat_calculator_skip=true; calcSingle(); __vat_calculator_skip=old; }catch(e){}
+});
 function __vat_calculatorBoot(){ try{ __vat_calculatorPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __vat_calculatorBoot();
 else document.addEventListener('DOMContentLoaded', __vat_calculatorBoot);
