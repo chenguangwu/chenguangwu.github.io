@@ -983,6 +983,12 @@ const CASES = [
     ref: "预设/连续变更只保存最终组合：造口类型→内容物→底盘状态在一秒内连续变化，尾随 550ms 后历史必须是最终三项一致，而不是中途组合。旧实现 1 秒硬跳过且无补写。"
   },
   {
+    slug: "clinical-nursing/ostomy-bag-timing",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/ostomy-bag-timing.html','utf8');var ok=h.indexOf('__OSTOMY_KEYS.indexOf(e.id)>=0')>=0&&h.indexOf('Object.prototype.hasOwnProperty.call(rec,k)')>=0&&h.indexOf('e.value='+String.fromCharCode(39)+String.fromCharCode(39)+';')>=0;document.getElementById('result').innerHTML+='<div>OSTSNAP '+(ok?'OK':'BAD')+'</div>';"],
+    expect: ["OSTSNAP OK"],
+    ref: "F87：历史快照须保存全部造口字段（含空时间），回放时对记录缺失/空字段显式清空，避免旧记录沿用当前草稿的上次更换时间。"
+  },
+  {
     slug: "clinical-nursing/iv-drip-rate",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/iv-drip-rate.html','utf8');document.getElementById('result').innerHTML+='<div>IVH '+((h.indexOf('__iv_drip_rate_timer=setTimeout')>=0&&h.indexOf(',550)')>=0)?'OK':'BAD')+'</div>';"],
     expect: ["IVH OK"],
