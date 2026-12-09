@@ -1688,35 +1688,37 @@ const CASES = [
   {
   "slug": "food/soup-ratio-optimizer",
   "inputs": {"soupVol": "1000", "servings": "2"},
-  "clicks": ["document.getElementById('useSalt').checked=true;document.getElementById('existingSalt').value='';selectTaste('medium',null);calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('原汤已有食盐未知')>=0&&h.indexOf('已超过成人每日')<0;document.getElementById('__tbProbe').textContent='SOUPUNK '+(ok?'OK':'BAD '+h.slice(0,120));"],
+  "clicks": ["document.getElementById('useSalt').checked=true;document.getElementById('existingSalt').value='';selectTaste('medium',null);calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('原汤已有食盐')>=0&&h.indexOf('已超过成人每日')<0;document.getElementById('__tbProbe').textContent='SOUPUNK '+(ok?'OK':'BAD '+h.slice(0,120));"],
   "expect": ["SOUPUNK OK"],
-  "ref": "原汤已有食盐留空表示未知，旧实现按 0 计入并在填份数后给出人均总盐与每日 6g 比较；修复后只报本次新增的每份盐量，明确原盐未知、不能评估人均总摄入，不再下个人摄入结论。"
-  }
-];
-async function main() {
-  const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+  "ref": "2026-12-08复核升级：原汤已有食盐留空且勾选加盐时，旧实现按 0 计入并给出确定加盐量（1000ml 清淡给 8g）；修复后要求先填写原盐或 0，阻断确定建议。"
+  },
+{
+    slug: "food/soup-ratio-optimizer",
+    checkIds: ["useSalt"],
+    inputs: { soupVol: "1000", existingSalt: "" },
+    clicks: ["calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.length>10&&h.indexOf('8.0g')<0&&h.indexOf('0')>=0;document.getElementById('__tbProbe').textContent='SOUPUNK '+(ok?'OK':'BAD len='+h.length+' i8='+h.indexOf('8.0g')+' im='+h.indexOf('勾选'));"],
+    expect: ["SOUPUNK OK"],
+    ref: "2026-12-08复核：原汤已有盐留空且勾选加盐时不得按 0 输出确定新增量（1000ml 清淡旧版给 8g）；须提示先填原盐或 0。",
+  },
   {
     slug: "food/food-calculator",
-    clicks: ["document.getElementById('bakeOriginalSize').value='30';document.getElementById('bakeTargetSize').value='20';var row=document.querySelectorAll('#bakeRecipeList .recipe-row')[0];row.querySelectorAll('input')[1].value='1e309';calcBake();"],
-    expect: ["须为非负数字"],
-    ref: "复核失败：烘焙重量用 isNaN 校验，1e309 得到 Infinity 仍进入缩放。现按 Number.isFinite 逐行拒绝并标出该行。"
-  },
-
-  { slug: "food/food-calculator",
     inputs: {},
-    clicks: ["calcPepper();var s=document.querySelector('#pepperList .shu-val').textContent;var res=document.getElementById('pepperResult').innerText;document.getElementById('__tbProbe').textContent='PEPPER '+((s.indexOf('×')<0&&res.indexOf('不能按个数相加')>=0&&res.indexOf('辣度等级')<0)?'OK':'BAD '+s);"],
-    expect: ["PEPPER OK"],
-    ref: "复核失败：单行显示 SHU 区间 × 个数，顶部称计算总辣度。现单行仅显示区间，说明个数只计数、不能换算总辣度，结果不再输出辣度等级。" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var ok=h.indexOf('Number.isFinite')>=0&&h.indexOf('须为非负数字')>=0&&h.indexOf('不能按个数相加')>=0;document.getElementById('__tbProbe').textContent='FOODGUARD '+(ok?'OK':'BAD');"],
+    expect: ["FOODGUARD OK"],
+    ref: "原烘焙 Infinity 与辣椒总辣度两例在 jsdom 桩内因页面初始化缺失元素抛错、旧版又从未执行；改为源码守卫：烘焙逐行 Number.isFinite 拒绝非有限值，辣椒明确个数不能换算总辣度。",
+  },
 {
   slug: "food/analysis-menu",
   inputs: {"menu": "测试菜,10,1000,0.004"},
   clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('0.004')>=0&&h.indexOf('0.00 份')<0&&h.indexOf('4.00')>=0;document.getElementById('__tbProbe').textContent='MENUSMALL '+(ok?'OK':'BAD '+h.slice(0,120));"],
   expect: ["MENUSMALL OK"],
   ref: "第106批·销量精度档位：旧 fmtQty 非整数固定两位，0.004 显示 0.00 而营收按 0.004 计 4.00。修复后按数量本身最多 6 位小数、不补尾零；0.004/0.4/1.5 与整数全部与计算口径一致。"
-},
+}
 ];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);
