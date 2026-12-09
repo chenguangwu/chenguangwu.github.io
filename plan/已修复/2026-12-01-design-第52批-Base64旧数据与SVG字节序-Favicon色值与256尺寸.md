@@ -81,3 +81,10 @@
 ## 再次复核失败（静态源码）
 
 有效颜色下复制 Data URL，若自动和旧式复制均失败，`tools/design/favicon-generator.html:791-797` 会保留可手动复制的旧图数据；随后输入无效颜色，`:512-525,483-508` 未清除此回退框，仍可复制旧颜色图像。剪贴板异步失败回调（`:807-815`）也可能在颜色变无效后迟到显示旧数据。仅作静态推导，未运行页面或测试。
+
+## 修复记录（2026-12-09，第168批）
+
+- `tools/design/favicon-generator.html` 新增 `fvCopySeq` 复制请求代次：`copyDataURL()` 每次发起 `const seq = ++fvCopySeq;`，成功 `done` 与失败 `fallback` 都先校验 `seq === fvCopySeq && state.bgValid && state.fgValid`，颜色变无效或任何 `render()`（文本/形状/字号/尺寸等图像变化）都会使旧请求失效。
+- 迟到的剪贴板 Promise 失败回调不再先 `legacyCopy(dataUrl)` 复制旧图，也不会展示旧图 Data URL 回退框。
+- `scripts/verify_design_calc.js` 新增 FVCOPY 源码守卫；并修掉该脚本 `fails` 初始化把一条待执行用例当既存失败的 bug，清理 `},,` 空洞。
+- 验证：`node scripts/verify_design_calc.js` 535/535，exit 0。原卡 Base64/BOM、无效色值、256 尺寸三项沿用前批修复，本轮未再改动。

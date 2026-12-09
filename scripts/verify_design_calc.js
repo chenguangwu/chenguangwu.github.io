@@ -4801,6 +4801,17 @@ const CASES = [
     "clicks": ["var src=String(__spacing_scaleExport);var ok=/exportCsv/.test(src)&&/__spCurrent/.test(src)&&!/exportTable/.test(src);document.getElementById('__tbProbe').textContent='SPEXP '+(ok?'OK':'BAD');"],
     "expect": ["SPEXP OK"],
     "ref": "间距阶梯明细导出由当前阶梯快照 __spCurrent 生成（exportCsv），不读限长历史表 #spacing_scaleTable；__spacingFail 清空快照阻断导出。"
+  },
+{
+  slug: "design/favicon-generator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/favicon-generator.html','utf8');var ok=h.indexOf('let fvCopySeq = 0;')>=0&&h.indexOf('seq === fvCopySeq && state.bgValid && state.fgValid')>=0&&h.indexOf('const seq = ++fvCopySeq;')>=0&&h.indexOf('fvCopyBump();')>=0;document.getElementById('__tbProbe').textContent='FVCOPY '+(ok?'OK':'BAD');"],
+  expect: ["FVCOPY OK"],
+  ref: "2026-12-08复核：Data URL 异步复制失败回调可能迟到，颜色变更后 legacyCopy 仍复制旧图；现每条复制请求带递增代次，done/fallback 均校验代次与双色有效，任何 render 触发的图像变化使旧请求失效。",
+},
+  { slug: "design/color-shade-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-shade-generator.html','utf8');var ok=h.indexOf('CSS Color 4 方式映射/裁剪')<0&&h.indexOf('逐通道夹到 0–255')>=0&&h.indexOf('色相与彩度可能偏移')>=0;document.getElementById('__tbProbe').textContent='SHADEGAMUT '+(ok?'OK':'BAD');"],
+    expect: ["SHADEGAMUT OK"],
+    ref: "复核失败：页面称按 CSS Color 4 映射/裁剪，实际逐通道夹到 0–255。现文案明确逐通道裁剪并非 CSS Color 4 感知映射，并提示裁剪后色相/彩度可能偏移。"
   }
 ];
 
@@ -4872,13 +4883,7 @@ function paletteSourceChecks() {
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
-  { slug: "design/color-shade-generator",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-shade-generator.html','utf8');var ok=h.indexOf('CSS Color 4 方式映射/裁剪')<0&&h.indexOf('逐通道夹到 0–255')>=0&&h.indexOf('色相与彩度可能偏移')>=0;document.getElementById('__tbProbe').textContent='SHADEGAMUT '+(ok?'OK':'BAD');"],
-    expect: ["SHADEGAMUT OK"],
-    ref: "复核失败：页面称按 CSS Color 4 映射/裁剪，实际逐通道夹到 0–255。现文案明确逐通道裁剪并非 CSS Color 4 感知映射，并提示裁剪后色相/彩度可能偏移。"
-  },
-];
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);

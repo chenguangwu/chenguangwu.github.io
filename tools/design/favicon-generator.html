@@ -489,6 +489,7 @@ function roundRect(ctx, x, y, w, h, r){
 }
 
 function render(){
+  fvCopyBump();
   // 文本摘要先落盘：即使浏览器禁用 / 限制 canvas，也有可读的结果状态
   const __sum = document.getElementById('faviconSummary');
   if(__sum) __sum.textContent = (state.text || '—') + ' · ' + state.shape + ' · ' + state.bgColor + ' · ' + (state.sizes.length ? (state.sizes.length + ' × ' + Math.min.apply(null, state.sizes) + '–' + Math.max.apply(null, state.sizes) + 'px') : '0 size selected');
@@ -541,6 +542,9 @@ function fvApplyColor(kind, v){
 }
 function syncBg(v){ fvApplyColor('bg', v); }
 function syncFg(v){ fvApplyColor('fg', v); }
+let fvCopySeq = 0;
+function fvCopyBump(){ fvCopySeq++; }
+
 function fvColorReady(){
   if(state.bgValid && state.fgValid) return true;
   favToast(fvMsg('颜色无效：请先修正背景 / 前景色，导出仍使用上一次有效颜色','Invalid colour: fix the background / foreground colour first; exports keep the last valid colour'));
@@ -559,6 +563,7 @@ document.getElementById('textInput').addEventListener('input', e => {
   render();
 });
 document.getElementById('bgColor').addEventListener('input', e => {
+  fvCopyBump();
   state.bgColor = e.target.value;
   state.bgValid = true;
   var __be = document.getElementById('bgHexErr'); if(__be) __be.hidden = true;
@@ -566,6 +571,7 @@ document.getElementById('bgColor').addEventListener('input', e => {
   render();
 });
 document.getElementById('fgColor').addEventListener('input', e => {
+  fvCopyBump();
   state.fgColor = e.target.value;
   state.fgValid = true;
   var __fe = document.getElementById('fgHexErr'); if(__fe) __fe.hidden = true;
@@ -820,8 +826,11 @@ function copyDataURL(){
   let dataUrl;
   try { dataUrl = canvas.toDataURL('image/png'); }
   catch (e) { favToast(fvMsg('复制失败：', 'Copy failed: ') + ((e && (e.name || e.message)) || fvMsg('未知错误','Unknown error'))); return; }
-  const done = () => favToast(i18nText('toast.msg193'));
+  const seq = ++fvCopySeq;
+  const alive = () => seq === fvCopySeq && state.bgValid && state.fgValid;
+  const done = () => { if(!alive()) return; favToast(i18nText('toast.msg193')); };
   const fallback = () => {
+    if(!alive()) return;
     if(legacyCopy(dataUrl)) done();
     else showDataUrlFallback(dataUrl);
   };
