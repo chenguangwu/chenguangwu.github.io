@@ -242,8 +242,14 @@ canvas{width:100%;max-width:100%;}
 
   <div class="card" id="historyCard" style="display:none;">
     <h2>📊 BMI 历史记录</h2>
+    <div class="tip-box tip-info" style="margin-bottom:10px;">
+      <strong>本地历史范围：</strong>「保存记录」手动保存最近 50 条（日期、时间、性别、身高、体重、BMI、单位）到本页 <code>bmi_history</code>；页面每次有效计算还会自动保存最近 20 条快照到本页专属 TBKit 历史键（包含身高、体重、性别、单位及结果）。两者都只存在本机浏览器 localStorage，不上传服务器，刷新后仍在；清除浏览器站点数据会一并删除。
+      <label style="display:inline-flex;align-items:center;gap:6px;margin-top:8px;font-size:13px;"><input type="checkbox" id="bmiAutoHistOff" onchange="__bmiToggleAutoHistory(this.checked)"> 关闭自动快照保存（已保存的快照仍保留，可单独清除）</label>
+    </div>
     <div class="toolbar">
-      <button type="button" class="btn danger" onclick="clearHistory()">🗑️ 清空记录</button>
+      <button type="button" class="btn danger" onclick="clearHistory()">🗑️ 清空全部记录</button>
+      <button type="button" class="btn" onclick="clearManualHistory()">清空手动记录</button>
+      <button type="button" class="btn" onclick="clearAutoHistory()">清空自动快照</button>
       <button type="button" class="btn" onclick="exportHistory()">📤 导出数据</button>
     </div>
     <canvas id="historyChart" height="180" style="margin-top:12px;display:none;"></canvas>
@@ -838,11 +844,29 @@ function drawHistoryChart(history){
   });
 }
 
-function clearHistory(){
-  if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Clear all history?":"确定要清空所有历史记录吗？"))) return;
+function __bmiIsEn(){return !!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}
+function clearManualHistory(){
   localStorage.removeItem('bmi_history');
   renderHistory();
-  ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'History cleared':'历史记录已清空','success');
+  ToolBox.showToast(__bmiIsEn()?'Manual records cleared':'手动记录已清空','success');
+}
+function clearAutoHistory(){
+  if(typeof TBKit!=='undefined'&&TBKit.history&&typeof TBKit.history.clear==='function')TBKit.history.clear();
+  var t=document.getElementById('bmi_calculatorTable'),d=document.getElementById('bmi_calculatorDiff'),h=document.getElementById('bmi_calculatorHist'),c=document.getElementById('bmi_calculatorChart');
+  if(t)t.innerHTML=''; if(d)d.innerHTML=''; if(h)h.innerHTML='';
+  if(c&&c.getContext){try{var ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);}catch(e){}}
+  ToolBox.showToast(__bmiIsEn()?'Automatic snapshots cleared':'自动快照已清空','success');
+}
+function clearHistory(){
+  if(!confirm((__bmiIsEn())?"Clear all history?":"确定要清空全部历史记录（手动记录与自动快照）吗？")) return;
+  localStorage.removeItem('bmi_history');
+  clearAutoHistory();
+  renderHistory();
+  ToolBox.showToast(__bmiIsEn()?'All history cleared':'全部历史记录已清空','success');
+}
+function __bmiToggleAutoHistory(off){
+  try{localStorage.setItem('bmi_auto_history_off',off?'1':'0');}catch(e){}
+  ToolBox.showToast(__bmiIsEn()?(off?'Automatic history disabled':'Automatic history enabled'):(off?'已关闭自动快照保存':'已开启自动快照保存'),'success');
 }
 
 function exportHistory(){
@@ -965,6 +989,7 @@ function __bmi_calculatorRender(keys,rk,en){
 }
 function __bmi_calculatorExtras(){
     if (typeof TBKit === 'undefined') return;
+    try{if(localStorage.getItem('bmi_auto_history_off')==='1')return;}catch(e0){}
     if (__bmi_calculator_skip) return;
     var snap=__bmi_calculatorSnap();
     var keys=Object.keys(snap);
@@ -1022,7 +1047,7 @@ var __bmi_calculator_f0=(typeof calc==='function')?calc:null;
 if(__bmi_calculator_f0){
     calc=function(){ var __r=__bmi_calculator_f0.apply(null,arguments); try{ __bmi_calculatorExtras(); }catch(e){} return __r; };
 }
-function __bmi_calculatorBoot(){ try{ __bmi_calculatorPresets(); }catch(e){} }
+function __bmi_calculatorBoot(){ try{ var __cb=document.getElementById('bmiAutoHistOff'); if(__cb){try{__cb.checked=localStorage.getItem('bmi_auto_history_off')==='1';}catch(e){}} }catch(e){} try{ __bmi_calculatorPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __bmi_calculatorBoot();
 else document.addEventListener('DOMContentLoaded', __bmi_calculatorBoot);
 </script>

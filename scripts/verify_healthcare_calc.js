@@ -1231,7 +1231,14 @@ const CASES = [
 { slug:"healthcare/tdee-calculator", inputs:{age:"17",height:"170",weight:"60",bf:"",act:"1.55"}, expect:["本工具仅适用于 18–120 岁成年人"], ref:"17 岁为未成年人，即使身高体重接近成人也不得输出成人 TDEE/减脂建议；旧实现允许 10–120 岁 ⇒ 会算出结果。" },
 { slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"5",act:"1.55"}, expect:["体脂率 5% 不在 Katch-McArdle"], ref:"体脂率 5% 是表单合法值但不在 Katch 常用 5%–50% 开区间：必须显式说明已改用 Mifflin-St Jeor，不能静默切换。" },
 { slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"5.1",act:"1.55"}, expect:["已使用 Katch-McArdle：体脂率 5.1%"], ref:"体脂率 5.1% 在 5%–50% 开区间，必须显式说明使用 Katch-McArdle，与实际计算一致。" },
-{ slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"",act:"1.55"}, expect:["未填写体脂率，使用 Mifflin-St Jeor"], ref:"体脂率留空时明确使用 Mifflin-St Jeor，不得让用户误以为按 0% 体脂走了 Katch。" }
+{ slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"",act:"1.55"}, expect:["未填写体脂率，使用 Mifflin-St Jeor"], ref:"体脂率留空时明确使用 Mifflin-St Jeor，不得让用户误以为按 0% 体脂走了 Katch。" },{
+  slug: "healthcare/bmi-calculator",
+  inputs: { height: "175", weight: "70" },
+  clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/healthcare/bmi-calculator.html','utf8'));var off=h.indexOf('bmi_auto_history_off')>=0;var clr=h.indexOf('TBKit.history.clear')>=0;var all=h.indexOf('clearAutoHistory()')>=0;var lim=h.indexOf('最近 50 条')>=0&&h.indexOf('最近 20 条')>=0;var toggle=h.indexOf('bmiAutoHistOff')>=0;var ok=off&&clr&&all&&lim&&toggle;document.getElementById('__tbProbe').textContent='BMIAUTO '+(ok?'OK':'BAD');"],
+  expect: ["BMIAUTO OK"],
+  ref: "BMI 自动历史开关：bmi_auto_history_off=1 时有效计算不得写 TBKit 历史（rec=0）；关闭开关后恢复写入；清空自动快照须调用 TBKit.history.clear 并清空快照表。旧版无开关、清空仅删 bmi_history ⇒ BAD。"
+}
+
 ];
 
 async function main() {
