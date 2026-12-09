@@ -347,9 +347,9 @@ const CASES = [
   },
   {
     slug: "fun/random-picker",
-    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8'));var ok=src.indexOf('rec.__tbResult')>=0&&src.indexOf('Result')>=0&&src.indexOf('结果')>=0;document.getElementById('__tbProbe').textContent='RPRESTORE '+(ok?'OK':'BAD');"],
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8'));var ok=src.indexOf('rec.__tbResult')>=0&&src.indexOf('Result')>=0&&src.indexOf('结果')>=0&&src.indexOf('slice(0,2000)')<0&&src.indexOf('substring(0,2000)')<0;document.getElementById('__tbProbe').textContent='RPRESTORE '+(ok?'OK':'BAD');"],
     expect: ["RPRESTORE OK"],
-    ref: "第5批·历史恢复不重抽回归锁：mount 回调恢复输入后只回放当次结果快照，不再调用 start() 重新抽选，也不消耗不重复模式候选池；结果另存稳定键 __tbResult，跨语言回放兼容旧记录的 Result/结果键。源码判别快照回退分支存在；真机脚本覆盖恢复后结果与池不变。",
+    ref: "第5批·历史恢复不重抽回归锁：mount 回调恢复输入后只回放当次结果快照，不再调用 start() 重新抽选，也不消耗不重复模式候选池；结果另存稳定键 __tbResult，跨语言回放兼容旧记录的 Result/结果键。源码判别快照回退分支存在；另断言无 2000 字符截断，真机以 3000 字结果写入历史后 __tbResult 长度仍为 3000、内容逐字一致。",
   },
   {
     slug: "fun/random-picker",
