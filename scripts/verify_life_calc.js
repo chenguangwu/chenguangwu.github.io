@@ -5585,7 +5585,11 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/world-clock.html','utf8');var ok=h.indexOf('Date.UTC(')<0&&h.indexOf('function __wcUtcMs(')>=0;document.getElementById('__tbProbe').textContent='WCYEARGUARD '+(ok?'OK':'BAD');"],
   expect: ["WCYEARGUARD OK"],
   ref: "第六批（年份构造源码守卫）：年份/日期时刻构造不得再走会把 0–99 年映射到 1900–1999 的 Date.UTC 构造，统一走保留完整年份的 __wcUtcMs。修复前含 Date.UTC( ⇒ BAD；默认态无探针 ⇒ 零逃生。"
-}
+},
+{ slug: "life/frequency-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/life/frequency-converter.html','utf8');var ok=h.indexOf('换算结果超出数值可表示范围')>=0&&h.indexOf('__frequency_converterValid = true')>=0&&h.indexOf('frequency-converter-current.csv')>=0&&h.indexOf('ratio>=0.95 && ratio<=1.05')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FREQLANG '+(ok?'OK':'BAD');"],
+  expect: ["FREQLANG OK"],
+  ref: "复核失败：1e308 GHz 溢出后仍显示 -- 与周期 0，参照把 5 Hz 写成约等于 20 Hz，导出只有截断历史，英文动态仍中文。现溢出拦截、比例表述、当前完整 CSV、动态双语与语言重绘。" }
 ];
 // ---------------------------------------------------------------- main
 async function main() {

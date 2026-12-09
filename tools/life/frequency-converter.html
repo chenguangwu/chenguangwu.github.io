@@ -262,6 +262,8 @@ const factors = {
   rpm: 1/60
 };
 const names = {Hz:'赫兹', kHz:'千赫', MHz:'兆赫', GHz:'吉赫', rpm:'转每分'};
+const namesEn = {Hz:'Hertz', kHz:'kilohertz', MHz:'megahertz', GHz:'gigahertz', rpm:'revolutions per minute'};
+function __fcEn(){ try { if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); } catch(e){} return /lang=en/i.test(location.search); }
 
 function fmt(n){
   if(!isFinite(n)) return '--';
@@ -274,24 +276,56 @@ function fmt(n){
 function convert(){
   const v = parseFloat(document.getElementById('inputVal').value);
   const from = document.getElementById('fromUnit').value;
-  if(isNaN(v)){
+  const en = __fcEn();
+  window.__frequency_converterValid = false;
+  window.__frequency_converterCurrent = null;
+  if(!isFinite(v)){
     const __h0=((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'<p style="color:var(--danger);">Enter a valid number.</p>':'<p style="color:var(--danger);">请输入有效数值</p>');if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
   const base = v * factors[from];
-  let html = `<p>基准：<strong>${fmt(v)} ${from}</strong> = <strong>${fmt(base)} Hz</strong></p>`;
+  if(!isFinite(base)){
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">'+(en?'The converted value exceeds the numeric range (overflow). Reduce the magnitude or choose a smaller unit.':'换算结果超出数值可表示范围（溢出），请减小数值或改用更小的单位。')+'</p>';
+    return;
+  }
+  const conv = {};
+  let bad = false;
+  Object.keys(factors).forEach(k => {
+    if(k !== from){
+      const r = base / factors[k];
+      if(!isFinite(r)) bad = true;
+      conv[k] = r;
+    }
+  });
+  if(bad){
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger);">'+(en?'At least one unit conversion exceeds the numeric range; no partial result is shown. Reduce the magnitude or choose a smaller unit.':'至少一个单位换算超出数值可表示范围，已停止输出不完整结果；请减小数值或改用更小的单位。')+'</p>';
+    return;
+  }
+  let html = '<p>'+(en?'Base: ':'基准：')+'<strong>'+fmt(v)+' '+from+'</strong> = <strong>'+fmt(base)+' Hz</strong></p>';
   html += '<hr style="border:none;border-top:1px solid var(--border);margin:8px 0;">';
   Object.keys(factors).forEach(k => {
     if(k !== from){
-      html += `<p>${names[k]}：<strong>${fmt(base / factors[k])} ${k}</strong></p>`;
+      html += '<p>'+(en?namesEn[k]:names[k])+(en?': ':'：')+'<strong>'+fmt(conv[k])+' '+k+'</strong></p>';
     }
   });
+  let periodMs = null;
   if(base > 0){
-    html += `<p>周期：<strong>${fmt(1000 / base)} ms</strong>（T = 1 ÷ f）</p>`;
+    periodMs = 1000 / base;
+    if(isFinite(periodMs)){
+      html += '<p>'+(en?'Period: ':'周期：')+'<strong>'+fmt(periodMs)+' ms</strong>'+(en?' (T = 1 / f)':'（T = 1 ÷ f）')+'</p>';
+    }else{
+      html += '<p style="color:var(--danger);">'+(en?'The period is below the smallest representable value; it cannot be shown.':'周期小于可表示的最小值，无法给出数值。')+'</p>';
+    }
   }else{
-    html += '<p style="color:var(--danger);">周期：频率必须大于 0 才能按 T = 1 ÷ f 计算。</p>';
+    html += '<p style="color:var(--danger);">'+(en?'Period: frequency must be greater than 0 to use T = 1 / f.':'周期：频率必须大于 0 才能按 T = 1 ÷ f 计算。')+'</p>';
   }
-  const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
+  document.getElementById('resultBox').innerHTML=html;
+  window.__frequency_converterValid = true;
+  const rows=[];
+  rows.push([en?'Base':'基准', fmt(v)+' '+from, fmt(base)+' Hz']);
+  Object.keys(factors).forEach(k=>{ if(k!==from) rows.push([en?namesEn[k]:names[k], fmt(conv[k])+' '+k, '']); });
+  if(periodMs!=null) rows.push([en?'Period':'周期', fmt(periodMs)+' ms', 'T = 1 / f']);
+  window.__frequency_converterCurrent={en:en,rows:rows};
 }
 
 function clearAll(){
@@ -384,6 +418,7 @@ function __frequency_converterRender(keys,rk,en){
 function __frequency_converterExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__frequency_converter_skip) return;
+    if (!window.__frequency_converterValid) return;
     var snap=__frequency_converterSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -412,7 +447,17 @@ function __frequency_converterExtras(){
 }
 function __frequency_converterExport(){
     if (typeof TBKit === 'undefined') return;
+    var __en=TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn();
+    if(!window.__frequency_converterValid||!window.__frequency_converterCurrent){
+        ToolBox.showToast(__en?'No valid current result to export.':'当前没有可导出的有效换算结果。','error');
+        return;
+    }
     try{
+        var cur=window.__frequency_converterCurrent;
+        var head=cur.en?['Quantity','Value','Note']:['项目','数值','备注'];
+        TBKit.util.exportCsv('frequency-converter-current.csv',[head].concat(cur.rows));
+        return;
+
         var box=document.querySelector('#frequency_converterTable');
         if(!box||!box.querySelector('tr')){
             var snap=__frequency_converterSnap(); var keys=Object.keys(snap);
@@ -434,6 +479,10 @@ if(__frequency_converter_f0){
     convert=function(){ var __r=__frequency_converter_f0.apply(null,arguments); try{ __frequency_converterExtras(); }catch(e){} return __r; };
 }
 function __frequency_converterBoot(){ try{ __frequency_converterPresets(); }catch(e){} }
+window.addEventListener('toolbox:langchange',function(){
+  var old=__frequency_converter_skip; __frequency_converter_skip=true;
+  try{ convert(); }catch(e){} finally{ __frequency_converter_skip=old; }
+});
 if (document.readyState && document.readyState !== 'loading') __frequency_converterBoot();
 else document.addEventListener('DOMContentLoaded', __frequency_converterBoot);
 </script>
@@ -487,10 +536,10 @@ else document.addEventListener('DOMContentLoaded', __frequency_converterBoot);
     </ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
-      <li>日常生活中的计算需求</li>
-      <li>购物消费的比价与换算</li>
-      <li>出行规划与时间管理</li>
-      <li>家居生活的实用工具</li>
+      <li>电子与无线频段：CPU 主频、Wi‑Fi/蓝牙、FM 广播与音频采样率</li>
+      <li>电机与机械转速：rpm 与 Hz 互换，核对主轴、风机与皮带轮转速</li>
+      <li>信号与周期：按 T = 1/f 在频率与周期（ms）之间换算</li>
+      <li>教学与实验：比较声、光、无线电等频段的数量级差异</li>
     </ul>
     </div>
 </div>
@@ -530,6 +579,7 @@ else document.addEventListener('DOMContentLoaded', __frequency_converterBoot);
   var BASE = ["赫兹", "Hz"];
   var FACTS = ["1 赫兹 = 每秒 1 次；1 转/分(rpm) = 1/60 赫兹；人耳可听范围约 20 Hz–20 kHz。", "1 Hz = one cycle per second; 1 rpm = 1/60 Hz; human hearing spans ~20 Hz–20 kHz."];
   function isEn(){
+    try { if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return TBKit.util.isEn(); } catch(e){}
     try { return new URLSearchParams(location.search).get('lang')==='en-US'; } catch(e){ return false; }
   }
   function fmt(n){
@@ -567,7 +617,7 @@ else document.addEventListener('DOMContentLoaded', __frequency_converterBoot);
       }
       if(best){
         var ratio=base/best.v;
-        if(ratio>=0.1 && ratio<=10){
+        if(ratio>=0.95 && ratio<=1.05){
           html+='<p style="font-weight:600;color:var(--primary);">💡 ≈ '+best[en?'en':'zh']+' ('+best.d+' '+bname+')</p>';
         } else if(ratio>1e6){
           html+='<p style="font-weight:600;color:var(--primary);">💡 '+(en?'Far larger than ':'远大于 ')+best[en?'en':'zh']+(en?' (about '+fmt(ratio)+'×; order-of-magnitude only)':'（约 '+fmt(ratio)+' 倍；仅作数量级比较，不表示近似相等）')+'</p>';
