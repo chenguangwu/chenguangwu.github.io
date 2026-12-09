@@ -1238,6 +1238,13 @@ const CASES = [
   expect: ["BMIAUTO OK"],
   ref: "BMI 自动历史开关：bmi_auto_history_off=1 时有效计算不得写 TBKit 历史（rec=0）；关闭开关后恢复写入；清空自动快照须调用 TBKit.history.clear 并清空快照表。旧版无开关、清空仅删 bmi_history ⇒ BAD。"
 }
+,{
+  slug: "healthcare/bmi-calculator",
+  inputs: { height: "170", weight: "65", waist: "90" },
+  clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};calc();var t=String(document.getElementById('adviceContent').innerHTML);var ok=t.indexOf('≠')<0&&t.indexOf('separate risk threshold')>=0&&t.indexOf('not interchangeable')>=0&&t.indexOf('Elevated')>=0;document.getElementById('__tbProbe').textContent='WHTR '+(ok?'OK':'BAD');"],
+  expect: ["WHTR OK"],
+  ref: "腰高比 90/170=0.529：英文态须输出 Elevated 与「本页 0.49–<0.54 分层 vs 心血管风险 WHtR≥0.5 是另一套界限、不可互换/不可单独诊断」的说明。旧版只称≥0.5风险增加，未解释 0.49–0.54 偏高带，且状态名仍中文 ⇒ BAD。"
+}
 
 ];
 
