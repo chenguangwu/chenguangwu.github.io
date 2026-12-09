@@ -698,21 +698,33 @@ function calcRegular(){
   drawRegularChart();
 }
 
-function drawRegularChart(){
-  const en = /^en/i.test(document.documentElement.lang || '');
-  const canvas = document.getElementById('regularChart');
-  if(!canvas) return;
-  const pmt = parseFloat(document.getElementById('monthly').value) || 0;
+function __roiRegularParse(){
+  const raw = function(id){ const el=document.getElementById(id); return el ? String(el.value == null ? '' : el.value).trim() : ''; };
+  const pmtRaw = raw('monthly'), rateRaw = raw('annualRate'), periodRaw = raw('period');
+  if(pmtRaw === '' || rateRaw === '' || periodRaw === '') return {ok:false};
+  const pmt = Number(pmtRaw), annualRate = Number(rateRaw), period = Number(periodRaw);
+  if(!isFinite(pmt) || !isFinite(annualRate) || !isFinite(period) || pmt <= 0 || period <= 0) return {ok:false};
+  if(annualRate <= -100 || annualRate > 1000 || period > 50) return {ok:false};
   const freq = document.getElementById('freq').value;
-  const annualRate = parseFloat(document.getElementById('annualRate').value) || 0;
-  const period = parseFloat(document.getElementById('period').value) || 0;
-  if(pmt <= 0 || period <= 0) return;
   let n, ratePer;
   switch(freq){
     case 'monthly': n = period*12; ratePer = annualRate/100/12; break;
     case 'weekly': n = period*52; ratePer = annualRate/100/52; break;
     case 'yearly': n = period; ratePer = annualRate/100; break;
+    default: return {ok:false};
   }
+  if(n < 1) return {ok:false};
+  return {ok:true, pmt:pmt, freq:freq, annualRate:annualRate, period:period, n:n, ratePer:ratePer};
+}
+function drawRegularChart(){
+  const en = /^en/i.test(document.documentElement.lang || '');
+  const canvas = document.getElementById('regularChart');
+  if(!canvas) return;
+  const parsed = __roiRegularParse();
+  const clear = function(){ const cx=canvas.getContext('2d'); if(cx) cx.clearRect(0,0,canvas.width,canvas.height); };
+  if(!parsed.ok){ clear(); return; }
+  const pmt = parsed.pmt, freq = parsed.freq, annualRate = parsed.annualRate, period = parsed.period;
+  let n = parsed.n, ratePer = parsed.ratePer;
   const dpr = window.devicePixelRatio || 1;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   canvas.width = w*dpr; canvas.height = h*dpr;
@@ -1207,11 +1219,11 @@ function __investment_roiExport(){
 function __investment_roiPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#investment_roiPresets',[
-      {label:'默认参数',labelEn:'Default',values:{'cost':'10000', 'return':'13000', 'years':'2', 'unit':'year', 'discount':'5', 'monthly':'1000', 'freq':'monthly', 'annualRate':'8', 'period':'5', 'aCost':'10000', 'aRate':'8', 'aYears':'5', 'aAdd':'0', 'bCost':'10000', 'bRate':'12', 'bYears':'5', 'bAdd':'0'}},
-      {label:'股票2年·5万买入·6.8万卖出',labelEn:'Stock · buy 50k · sell 68k · 2y',values:{'cost':'50000', 'return':'68000', 'years':'2', 'unit':'year', 'discount':'5', 'monthly':'1000', 'freq':'monthly', 'annualRate':'10', 'period':'5', 'aCost':'50000', 'aRate':'10', 'aYears':'2', 'aAdd':'0', 'bCost':'50000', 'bRate':'15', 'bYears':'2', 'bAdd':'0'}},
-      {label:'定投基金·每月3000·12%·10年',labelEn:'Fund DCA · 3000/mo · 12% · 10y',values:{'cost':'10000', 'return':'13000', 'years':'2', 'unit':'year', 'discount':'5', 'monthly':'3000', 'freq':'monthly', 'annualRate':'12', 'period':'10', 'aCost':'10000', 'aRate':'12', 'aYears':'10', 'aAdd':'3000', 'bCost':'10000', 'bRate':'4', 'bYears':'10', 'bAdd':'3000'}},
-      {label:'项目对比·各10万·8% vs 15%',labelEn:'Project A/B · 100k each · 8% vs 15%',values:{'cost':'100000', 'return':'130000', 'years':'3', 'unit':'year', 'discount':'8', 'monthly':'1000', 'freq':'monthly', 'annualRate':'8', 'period':'3', 'aCost':'100000', 'aRate':'8', 'aYears':'3', 'aAdd':'0', 'bCost':'100000', 'bRate':'15', 'bYears':'3', 'bAdd':'0'}}
-    ],function(){ try{ calcSimple(); calcRegular(); calcCompare(); }catch(e){} });
+      {label:'默认参数',labelEn:'Default',panel:'simple',values:{'cost':'10000', 'return':'13000', 'years':'2', 'unit':'year', 'discount':'5', 'monthly':'1000', 'freq':'monthly', 'annualRate':'8', 'period':'5', 'aCost':'10000', 'aRate':'8', 'aYears':'5', 'aAdd':'0', 'bCost':'10000', 'bRate':'12', 'bYears':'5', 'bAdd':'0'}},
+      {label:'股票2年·5万买入·6.8万卖出',labelEn:'Stock · buy 50k · sell 68k · 2y',panel:'simple',values:{'cost':'50000', 'return':'68000', 'years':'2', 'unit':'year', 'discount':'5'}},
+      {label:'定投基金·每月3000·12%·10年',labelEn:'Fund DCA · 3000/mo · 12% · 10y',panel:'regular',values:{'monthly':'3000', 'freq':'monthly', 'annualRate':'12', 'period':'10'}},
+      {label:'项目对比·各10万·8% vs 15%',labelEn:'Project A/B · 100k each · 8% vs 15%',panel:'compare',values:{'aCost':'100000', 'aRate':'8', 'aYears':'3', 'aAdd':'0', 'bCost':'100000', 'bRate':'15', 'bYears':'3', 'bAdd':'0'}}
+    ],function(p){ try{ if(p&&p.panel) switchTab(p.panel); calcSimple(); calcRegular(); calcCompare(); }catch(e){} });
 }
 var __investment_roi_f0=(typeof calcSimple==='function')?calcSimple:null;
 if(__investment_roi_f0){
