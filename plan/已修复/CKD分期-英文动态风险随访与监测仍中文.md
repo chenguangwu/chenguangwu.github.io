@@ -25,3 +25,7 @@
 ### 二次修复（2026-12-03）
 
 - 仍保留裁断：动态结果/标签/提示的英文资源须在临床表述核定后补齐；本批未改源码、未翻译临床结论与术语。 裁断依据：UACR 300 边界端点与指南版本、风险分层/随访间隔须核验；英文风险随访与监测建议待核定。
+
+## 修复记录（2026-12-09，第142批）
+
+`tools/nephrology/ckd-staging.html`：① `__ckdRefBar` 的标题改为语言感知（英文 `eGFR reference scale (mL/min/1.73m²)`，中文保留原题），分段标签沿用 `TBKit.chart.refBar` 的 `{zh,en}` 双语对象；② 补 `toolbox:langchange` 监听，调用原始计算函数，切换后结果、风险与随访重绘。Puppeteer 以真实 `document.documentElement.lang='en-US'` + 语言事件验证：eGFR 150/UACR 20 结果全英文（G1/A1/Low risk），参考标尺为 `G1 Normal … G5 Failure`，无汉字；页面无报错。`verify_nephrology_calc.js` 67/67。UACR 300 端点、风险分层与随访间隔的指南版本仍待专业裁断，本轮未擅改。
