@@ -241,12 +241,28 @@ function randColor() {
 var __g11RandCache=[];
 var __g11CssItems=[];
 var __g11BatchSeq=0;
+// 每次生成用「持久序号 + 随机盐」构造全局唯一批次标识：
+// 刷新后序号从 localStorage 续上，双标签并发即使读到同一序号也靠随机盐区分；
+// 存储不可用时退化为时间戳 + 随机盐，仍保证不撞车。
+function __g11NextBatch(){
+  var salt=Math.random().toString(36).slice(2,8);
+  try{
+    var k='toolbox_g11_batch_seq';
+    var n=parseInt(localStorage.getItem(k)||'0',10);
+    n=(Number.isFinite(n)&&n>0&&n<1e12)?n:0;
+    n++;
+    localStorage.setItem(k,String(n));
+    __g11BatchSeq=n;
+    return n+'-'+salt;
+  }catch(e){
+    __g11BatchSeq++;
+    return Date.now().toString(36)+'-'+salt;
+  }
+}
 function gen(regenerate) {
   __g11CssItems=[];
-  // 每次生成都自增批次号：控件变更触发的重生成也换新类名，避免前后两份 CSS
-  // 复用 .texture-<batch>-<index> 选择器、合并时互相覆盖。
-  __g11BatchSeq++;
-  const batch=__g11BatchSeq;
+  // 控件变更触发的重生成也换新类名；批次标识跨刷新/标签页唯一。
+  const batch=__g11NextBatch();
   const n = Math.min(Math.max(parseInt(document.getElementById('cnt').value) || 5, 1), 50);
   if(regenerate) __g11RandCache.length=0;
   const elVal=function(id){var e=document.getElementById(id);return e?String(e.value).trim():'';};

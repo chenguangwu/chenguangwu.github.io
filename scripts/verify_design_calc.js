@@ -1319,9 +1319,9 @@ const CASES = [
   },
   {
     slug: "design/generator-11",
-    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/generator-11.html','utf8');var bump=h.indexOf('__g11BatchSeq++;')>=0;var noCond=/regenerate \\|\\| !__g11BatchSeq/.test(h);document.getElementById('__tbProbe').textContent='G11BATCH '+(bump&&!noCond?'OK':'BAD');"],
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/design/generator-11.html','utf8');var bump=h.indexOf('function __g11NextBatch')>=0&&h.indexOf('localStorage.getItem')>=0&&h.indexOf('Date.now().toString(36)')>=0;var noCond=/regenerate \\|\\| !__g11BatchSeq/.test(h);document.getElementById('__tbProbe').textContent='G11BATCH '+(bump&&!noCond?'OK':'BAD');"],
     expect: ["G11BATCH OK"],
-    ref: "第44批复核：控件变更触发的 gen() 也必须自增批次号，使前后两份纹理 CSS 类名不冲突；旧实现仅 regenerate/首跑才增批次，两次结果复用 .texture-1-1 ⇒ BAD。",
+    ref: "本卡：批次标识改为「localStorage 持久序号 + 随机盐」，刷新/双标签/存储不可用三种场景均不撞类名；旧实现批次号只在内存、刷新后重置为 1，两份 .texture-1-1 合并互相覆盖。",
   },
   {
     slug: "design/stripe-pattern",
