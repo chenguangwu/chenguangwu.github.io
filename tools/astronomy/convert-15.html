@@ -119,7 +119,7 @@
   <div class="formula-note">古登堡–里希特能量式；每差 1 级能量相差 10^1.5 ≈ 31.6 倍，差 2 级恰为 1000 倍。</div>
 </div>
 <div class="input-row"><div><label for="val">输入数值</label><input type="number" id="val" value="6" step="any" oninput="calc()" placeholder="如 6"></div><div><label for="unit">当前量</label><select id="unit" onchange="calc()"><option value="mag">震级 M（里氏）</option><option value="joule">能量 E（焦耳）</option><option value="tnt">等效 TNT（吨）</option></select></div></div>
-<div class="toolbar"><div id="convert_15Presets"></div><button type="button" class="btn primary" onclick="calc()">换算</button><button class="btn" type="button" onclick="__convert_15Export()">导出明细 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
+<div class="toolbar"><div id="convert_15Presets"></div><button type="button" class="btn primary" onclick="calc()">换算</button><button class="btn" type="button" onclick="__convert_15Export()">导出明细 CSV</button><button type="button" class="btn" onclick="__convert_15ExportHistory()">导出历史 CSV</button><button type="button" class="btn" onclick="copyRes()">复制</button></div>
 <div class="result-box" id="res"></div> <div id="convert_15Table"></div> <div id="convert_15Diff"></div> <div id="convert_15Chart"></div> <div id="convert_15Hist"></div>
   </div>
 
@@ -403,10 +403,33 @@ function __convert_15Extras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    if(window.__c15Last) rec.__c15=window.__c15Last;
     rec.__tbScore=__convert_15Score(res);
     if(rec.__tbScore<1) return;
     TBKit.history.record(rec);
     __convert_15Render(keys,rk,en);
+}
+function __convert_15ExportHistory(){
+    if (typeof TBKit === 'undefined') return;
+    var en=(TBKit.util&&TBKit.util.isEn())?true:false;
+    try{
+        var arr=TBKit.history.list()||[];
+        if(!arr.length){ToolBox.showToast(en?'No history to export.':'当前没有可导出的历史记录。','warning');return;}
+        var head=en?['Time','Input','Unit','Magnitude M','Energy E (J)','Equivalent TNT','Note']:['时间','输入','当前量','震级 M','释放能量 E (J)','等效 TNT','说明'];
+        var rows=[head];
+        for(var i=0;i<arr.length;i++){
+            var it=arr[i], d=it.d||{}, L=d.__c15;
+            var row=[__convert_15Time(it.t)];
+            if(L&&isFinite(L.M)&&isFinite(L.E)){
+                var uLabel=L.u==='mag'?(en?'Magnitude':'震级'):L.u==='joule'?(en?'Joules':'焦耳'):(en?'TNT (t)':'等效 TNT');
+                row.push(L.raw, uLabel, L.M.toFixed(3), L.E.toExponential(3), __c15Tnt(L.tnt,en), '');
+            }else{
+                row.push('', '', '', '', '', en?'Legacy record: structured fields unavailable':'旧记录：缺少结构化字段，未从当前输入补造');
+            }
+            rows.push(row);
+        }
+        TBKit.util.exportCsv('convert-15-history.csv',rows);
+    }catch(e){}
 }
 function __convert_15Export(){
     if (typeof TBKit === 'undefined') return;

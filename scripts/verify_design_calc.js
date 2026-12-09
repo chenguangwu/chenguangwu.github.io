@@ -4872,7 +4872,13 @@ function paletteSourceChecks() {
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "design/color-shade-generator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/color-shade-generator.html','utf8');var ok=h.indexOf('CSS Color 4 方式映射/裁剪')<0&&h.indexOf('逐通道夹到 0–255')>=0&&h.indexOf('色相与彩度可能偏移')>=0;document.getElementById('__tbProbe').textContent='SHADEGAMUT '+(ok?'OK':'BAD');"],
+    expect: ["SHADEGAMUT OK"],
+    ref: "复核失败：页面称按 CSS Color 4 映射/裁剪，实际逐通道夹到 0–255。现文案明确逐通道裁剪并非 CSS Color 4 感知映射，并提示裁剪后色相/彩度可能偏移。"
+  },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

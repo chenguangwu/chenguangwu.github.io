@@ -339,7 +339,13 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "astronomy/convert-15",
+    clicks: ["var got=null;TBKit={util:{isEn:function(){return false;},exportCsv:function(n,r){got=r;}},history:{list:function(){return [{t:Date.now(),d:{__tbScore:1}},{t:Date.now(),d:{__c15:{raw:6,u:'mag',M:6,E:6.31e13,tnt:15000}}}]}};__convert_15ExportHistory();var ok=!!got&&got.length===3&&got[1][0]!==''&&got[1][6].indexOf('旧记录')>=0&&got[2][1]===6&&got[2][2]==='震级'&&Math.abs(parseFloat(got[2][3])-6)<1e-9;document.getElementById('__tbProbe').textContent='C15HIST '+(ok?'OK':'BAD');"],
+    expect: ["C15HIST OK"],
+    ref: "复核失败：历史只存结果文本，无结构化输入/单位/结果，也无独立历史导出。现每条记录附带 __c15 结构化快照，新增导出历史 CSV；缺快照旧记录标注「旧记录：缺少结构化字段」而不从当前输入补造。"
+  },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

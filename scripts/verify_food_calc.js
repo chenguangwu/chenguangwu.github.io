@@ -1696,7 +1696,14 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  {
+    slug: "food/food-calculator",
+    clicks: ["document.getElementById('bakeOriginalSize').value='30';document.getElementById('bakeTargetSize').value='20';var row=document.querySelectorAll('#bakeRecipeList .recipe-row')[0];row.querySelectorAll('input')[1].value='1e309';calcBake();"],
+    expect: ["须为非负数字"],
+    ref: "复核失败：烘焙重量用 isNaN 校验，1e309 得到 Infinity 仍进入缩放。现按 Number.isFinite 逐行拒绝并标出该行。"
+  },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
