@@ -288,6 +288,11 @@ async function main() {
     clicks: ["localStorage.setItem('toolbox_wrong_book',JSON.stringify([{id:'real1',subject:'数学',type:'choice',question:'真实题',answer:'A',reason:'粗心大意',status:'pending',reviewDate:'2026-12-20',created:'2026-12-01'}]));data=JSON.parse(localStorage.getItem('toolbox_wrong_book'));var okConfirm=false;globalThis.confirm=function(){okConfirm=true;return true;};__wrong_bookLoadScene();var bk=localStorage.getItem('toolbox_wrong_book_pre_preset')||'';var hasDemo=data.length>1&&String(data[0].id).indexOf('demo_')===0;var btn=document.getElementById('wrong_bookRestorePreset').style.display;localStorage.setItem('toolbox_wrong_book',JSON.stringify(data));__wrong_bookRestorePreset();var back=data.length===1&&data[0].id==='real1';document.getElementById('__tbProbe').textContent='WBPRESET '+((okConfirm&&bk.indexOf('real1')>0&&hasDemo&&btn===''&&back&&localStorage.getItem('toolbox_wrong_book_pre_preset')===null)?'OK':'BAD confirm='+okConfirm+' bk='+bk.slice(0,30)+' demo='+hasDemo+' btn='+btn+' back='+back);"],
     expect: ["WBPRESET OK"],
     ref: "复核失败：预设无提示替换真实错题，随后保存会永久覆盖。现载入前确认并把真实数据备份到独立 localStorage 键，显示“恢复载入前数据”，恢复时校验备份、保存并清除备份。" },
+
+  { slug: "edu2/wrong-book",
+    clicks: ["data=[{id:'real1',subject:'数学',type:'choice',question:'真实题',answer:'A',reason:'粗心大意',status:'pending',reviewDate:'2026-12-20',created:'2026-12-01'}];render();var row=document.querySelector('.history-item');var role=row&&row.getAttribute('role'),ti=row&&row.tabIndex,di=row&&row.getAttribute('data-wb-id');openEdit('real1',row);var aria=document.getElementById('formModal').getAttribute('aria-hidden');closeForm(false);var src=String(closeForm);document.getElementById('__tbProbe').textContent='WBFOCUS '+((role==='button'&&ti===0&&di==='real1'&&aria==='false'&&src.indexOf('__wbReturnFocus')>=0)?'OK':'BAD role='+role+' ti='+ti+' di='+di+' aria='+aria);"],
+    expect: ["WBFOCUS OK"],
+    ref: "复核失败：条目仅可点击、弹窗开合不管理焦点。现条目保留 role=button/tabindex/data-wb-id，openEdit 记录触发元素并把焦点移入首个字段，closeForm 归还条目，保存/删除后焦点落到对应条目或添加按钮。" },
 ];
   for (const c of cases) {
     try {

@@ -141,7 +141,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="按科目自动归类错题，记录错误原因与掌握状态，到期自动提醒重练。数据保存在本地浏览器。">Wrong Book</p>
 
     <div class="toolbar" style="margin-top:12px;">
-      <div id="wrong_bookPresets"></div><button type="button" class="btn primary" onclick="openAdd()">+ 添加错题</button><button class="btn" type="button" onclick="__wrong_bookExport()">导出明细 CSV</button>
+      <div id="wrong_bookPresets"></div><button type="button" class="btn primary" id="wrong_bookAddBtn" onclick="openAdd()">+ 添加错题</button><button class="btn" type="button" onclick="__wrong_bookExport()">导出明细 CSV</button>
       <button class="btn" type="button" id="wrong_bookRestorePreset" style="display:none" onclick="__wrong_bookRestorePreset()">恢复载入前数据</button>
       <button type="button" class="btn" onclick="exportData()">导出</button>
       <button type="button" class="btn" onclick="clearAllData()">清空全部</button>
@@ -243,7 +243,7 @@
 </div>
 
 <!-- 添加/编辑表单模态 -->
-<div id="formModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;align-items:center;justify-content:center;padding:16px;">
+<div id="formModal" role="dialog" aria-modal="true" aria-labelledby="formTitle" aria-hidden="true" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:2000;align-items:center;justify-content:center;padding:16px;" onkeydown="if(event.key==='Escape'){closeForm()}">
   <div class="card" style="max-width:520px;width:100%;margin:0;max-height:90vh;overflow-y:auto;">
     <h3 id="formTitle">添加错题</h3>
     <div class="input-row">
@@ -432,7 +432,7 @@ function render(){
         }
         var statusTag = it.status==='mastered'?'grade-excellent':(it.status==='reviewing'?'grade-good':'grade-pass');
         var statusText = it.status==='mastered'?(en?'Mastered':'已掌握'):(it.status==='reviewing'?(en?'Reviewing':'复习中'):(en?'To re-practice':'待重练'));
-        listHtml += '<div class="history-item" role="button" tabindex="0" style="cursor:pointer;" onclick="openEdit(\''+it.id+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openEdit(\''+it.id+'\')}">';
+        listHtml += '<div class="history-item" role="button" tabindex="0" data-wb-id="'+ToolBox.escHtml(String(it.id))+'" style="cursor:pointer;" onclick="openEdit(\''+it.id+'\',this)" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openEdit(\''+it.id+'\',this)}">';
         listHtml += '<div class="time">#'+(idx+1)+' · '+ToolBox.escHtml(it.type||(en?'Uncategorized':'未分类'))+' · '+fmtDate(new Date(it.created))+'</div>';
         listHtml += '<div class="summary">'+ToolBox.escHtml(it.question)+'</div>';
         listHtml += '<div class="detail">'+(en?'Reason: ':'原因：')+ToolBox.escHtml(en?((it.reason&&REASON_EN[it.reason])||it.reason||'Not recorded'):(it.reason||'未记录'))+'</div>';
@@ -448,7 +448,16 @@ function render(){
 }
 
 var editingId = null;
+var __wbReturnFocus = null;
+function __wbModalShow(on){
+  var m=document.getElementById('formModal');
+  if(!m) return;
+  m.style.display = on?'flex':'none';
+  m.setAttribute('aria-hidden', on?'false':'true');
+  if(on){ var f=document.getElementById('fSubject'); if(f) setTimeout(function(){try{f.focus();}catch(e){}},0); }
+}
 function openAdd(){
+  __wbReturnFocus = (document.activeElement&&document.activeElement.focus)?document.activeElement:null;
   editingId = null;
   document.getElementById('formTitle').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Add to wrong-list":"添加错题");
   document.getElementById('fSubject').value = '';
@@ -460,11 +469,12 @@ function openAdd(){
   var __d=new Date(); __d.setHours(0,0,0,0); __d.setDate(__d.getDate()+3);
   document.getElementById('fReviewDate').value = fmtDate(__d);
   document.getElementById('delBtn').style.display = 'none';
-  document.getElementById('formModal').style.display = 'flex';
+  __wbModalShow(true);
 }
-function openEdit(id){
+function openEdit(id,trigger){
   var it = data.filter(function(x){return x.id===id;})[0];
   if(!it) return;
+  __wbReturnFocus = trigger || ((document.activeElement&&document.activeElement.focus)?document.activeElement:null);
   editingId = id;
   document.getElementById('formTitle').textContent = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Edit wrong items":"编辑错题");
   document.getElementById('fSubject').value = it.subject||'';
@@ -476,10 +486,21 @@ function openEdit(id){
   var today = new Date(); today.setHours(0,0,0,0);
   document.getElementById('fReviewDate').value = it.reviewDate || fmtDate(today);
   document.getElementById('delBtn').style.display = 'inline-flex';
-  document.getElementById('formModal').style.display = 'flex';
+  __wbModalShow(true);
 }
-function closeForm(){
-  document.getElementById('formModal').style.display = 'none';
+function closeForm(restore){
+  __wbModalShow(false);
+  if(restore===false) return;
+  var target=__wbReturnFocus;
+  var id=editingId;
+  setTimeout(function(){
+    try{
+      if(target&&document.documentElement.contains(target)&&target.focus){ target.focus(); return; }
+      var row=id?document.querySelector('[data-wb-id="'+String(id).replace(/"/g,'\\"')+'"]'):null;
+      if(row&&row.focus){ row.focus(); return; }
+      var add=document.getElementById('wrong_bookAddBtn'); if(add) add.focus();
+    }catch(e){}
+  },0);
 }
 function saveForm(){
   var subject = document.getElementById('fSubject').value.trim();
@@ -517,9 +538,11 @@ function saveForm(){
     ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Save failed: browser storage is unavailable or full. Your edits are kept; export a backup and retry.':'保存失败：浏览器存储不可用或空间不足。当前编辑内容仍保留，请先导出备份后重试。'),'error');
     return;
   }
-  closeForm();
+  var focusId=editingId;
+  closeForm(false);
   render();
-  ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?(editingId?'Updated':'Added'):(editingId?'已更新':'已添加')),'success');
+  if(focusId){ var row=document.querySelector('[data-wb-id="'+String(focusId).replace(/"/g,'\\"')+'"]'); if(row&&row.focus) row.focus(); }
+  ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?(focusId?'Updated':'Added'):(focusId?'已更新':'已添加')),'success');
 }
 function deleteForm(){
   if(!editingId) return;
@@ -531,8 +554,9 @@ function deleteForm(){
     ToolBox.showToast(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Delete failed: browser storage is unavailable or full. The item is kept; export a backup and retry.':'删除失败：浏览器存储不可用或空间不足。该错题仍保留，请先导出备份后重试。'),'error');
     return;
   }
-  closeForm();
+  closeForm(false);
   render();
+  var addBtn=document.getElementById('wrong_bookAddBtn'); if(addBtn) addBtn.focus();
   ToolBox.showToast(i18nText(),'info');
 }
 function exportData(){
