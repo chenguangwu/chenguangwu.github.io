@@ -303,6 +303,13 @@ const CASES = [
     "clicks": ["document.getElementById('v0').value='9'.repeat(308);document.getElementById('v1').value='45';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='ST12OVF '+((r.indexOf('量级过大')>=0&&r.indexOf('Infinity')<0&&typeof __tbOk!=='undefined'&&__tbOk!==true)?'OK':'BAD');"],
     "expect": ["ST12OVF OK"],
     "ref": "剥离力=1e308、宽度=45 时 F×25 溢出为 Infinity；旧实现继续置 __tbOk=true。现三项派生值与基准偏差任一非有限即停止，不复制、不写历史。"
+  },
+  {
+    "slug": "packaging/shousuomo-shousuolv-refeng-canshu",
+    "inputs": {},
+    "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/packaging/shousuomo-shousuolv-refeng-canshu.html','utf8');var ok=s.indexOf('opt.textContent.trim()')>=0&&s.indexOf(\"k==='v2'\")>=0&&s.indexOf(\"'both'\")<0;document.getElementById('__tbProbe').textContent='SHDIR '+(ok?'OK':'BAD');"],
+    "expect": ["SHDIR OK"],
+    "ref": "导出明细的收缩方向必须使用当前语言选项名称，不再写内部值 single/both/unknown。"
   }
 ];
 async function main() {
