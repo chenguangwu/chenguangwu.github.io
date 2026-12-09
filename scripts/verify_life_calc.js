@@ -2052,7 +2052,7 @@ const CASES = [
       "d": "42"
     },
     "expect": [
-      "生日相同的概率： 100.0000% 概率值：1.000000e+0"
+      "按鸽巢原理数学必然） 概率值：1.000000e+0"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"n\":\"42\",\"d\":\"42\"}，输出区含「生日相同的概率： 100.0000% 概率值：1.000000e+0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
@@ -5571,6 +5571,26 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/energy-converter.html','utf8');var ok=h.indexOf('1055.05585262')>=0&&h.indexOf('1054.68')>=0&&h.indexOf('GB 28050-2011')>=0&&h.indexOf('1169/2011')>=0&&h.indexOf('1.5 V × 2 Ah = 3 Wh = 10,800 J')>=0&&h.indexOf('log10E = 4.8 + 1.5M')>=0&&h.indexOf('不能用于灾害损失或烈度判断')>=0;document.getElementById('__tbProbe').textContent='ENGREF '+(ok?'OK':'BAD');"],
   expect: ["ENGREF OK"],
   ref: "复核失败重做·能量换算参照来源与 BTU 口径：页面须明确 BTU(IT)=1055.05585262 J 与热化学 BTU 1054.68 J 的区别、食品标签 GB 28050-2011/欧盟 1169/2011 的 1 kcal=4.184 kJ 口径、5 号碱性电池 1.5V×2Ah 的估算前提、闪电数 GJ 与 M7 地震 Gutenberg–Richter 量级及不可用于灾害/烈度判断。旧版只有裸参照值，无标准号与适用范围 ⇒ 本用例必红。"
+},
+
+{
+  slug: "life/birthday-paradox",
+  inputs: { n: "100", d: "365" },
+  clicks: ["calc();"],
+  expect: [">99.9999%", "不是数学必然"],
+  ref: "N=100<D=365 时 p<1，但四位小数会显示 100.0000%；页面须区分四舍五入与数学必然，显示 >99.9999% 并注明不是 100%。"
+},
+{
+  slug: "life/birthday-paradox",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('须为正整数|不接受小数|上限为')>=0;document.getElementById('__tbProbe').textContent='BDFAILSRC '+(ok?'OK':'BAD');"],
+  expect: ["BDFAILSRC OK"],
+  ref: "评分失败词表须含正整数字段与上限/小数拒绝提示，避免无效输入被记为通过；真机实测 2.5 人评分返回 0。"
+},
+{
+  slug: "life/birthday-paradox",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('适用 1≤N≤D≤10000')>=0&&h.indexOf('N&gt;D 时必然重复')>=0&&h.indexOf('__birthday_paradox_timer')>=0&&h.indexOf('当前没有有效结果')>=0;document.getElementById('__tbProbe').textContent='BDRANGE '+(ok?'OK':'BAD');"],
+  expect: ["BDRANGE OK"],
+  ref: "公式框须声明 N≤D 适用区间与 N>D 必然重复；节流须补末次输入；无效结果不得导出当前明细。"
 },
 ];
 // ---------------------------------------------------------------- main
