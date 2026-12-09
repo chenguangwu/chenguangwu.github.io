@@ -1370,6 +1370,10 @@ const CASES = [
   { slug:"energy/energy-calculator",
     inputs:{ch_capacity:"3000",ch_cap_unit:"mAh",ch_current:"5",ch_cur_unit:"W",ch_voltage:""},
     expect:["请填写大于 0 的电池/充电电压"], ref:"mAh 容量 + W 功率：容量侧仍需电压换算 Wh，电压留空须报错。" },
+  { slug:"energy/energy-calculator",
+    inputs:{ch_capacity:"5500",ch_cap_unit:"mAh",ch_current:"2500",ch_cur_unit:"mA",ch_voltage:"5",ch_charger_voltage:"4",ch_efficiency:"85"},
+    expect:["电池侧电压 5.0 V","充电器输出端电压 4.0 V","3h 14m"],
+    ref:"两侧电压分离：mAh 容量按电池侧 5 V 得 27.5 Wh；mA 电流按充电器输出端 4 V 得 10.0 W；效率 85% ⇒ 27.5/(10×0.85)=3.235 h=3h14m。旧单一电压会误算 12.5 W/2h35m，故本例可判别。" },
 
   // ── energy 第6批（2026-12-02）：电池续航错误态清图示 / 负载场景功率与基准 / 净化器系数精度同源 / 光伏负值拦截附表历史导出 / 比热示例单位一致 ──
   { slug:"energy/battery-life",

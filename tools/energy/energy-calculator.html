@@ -252,8 +252,12 @@
       </div>
       <div class="input-row">
         <div>
-          <label for="ch_voltage">单一电压 (V，mAh 或 mA 模式需要；电池侧/充电器侧共用)</label>
+          <label for="ch_voltage">电池侧标称电压 (V，mAh 模式需要)</label>
           <input type="number" id="ch_voltage" value="3.7" min="0" step="0.1" placeholder="如 3.7" oninput="calcCharging()">
+        </div>
+        <div>
+          <label for="ch_charger_voltage">充电器输出端电压 (V，mA 模式需要；留空=同电池电压)</label>
+          <input type="number" id="ch_charger_voltage" value="" min="0" step="0.1" placeholder="留空=同电池电压" oninput="calcCharging()">
         </div>
         <div>
           <label for="ch_efficiency">充电效率 (%)</label>
@@ -262,8 +266,8 @@
       </div>
       <div class="formula-box">
         时间 = 电池侧能量(Wh) / 充电器侧输出功率(W) / 充电效率<br>
-        mAh &times; V &divide; 1000 = Wh；mA &times; V &divide; 1000 = W（仅 mAh/mA 模式需要电压；Wh/W 模式不参与电压换算）<br>
-        <span style="font-size:12px;color:var(--text-muted);">注：按恒流近似估算，充电后期会降流，实际耗时可能略长；电池侧标称电压与充电器输出电压未单独区分。</span>
+        mAh &times; 电池侧标称电压 &divide; 1000 = Wh；mA &times; 充电器输出端电压 &divide; 1000 = W（Wh/W 模式不参与电压换算）<br>
+        <span style="font-size:12px;color:var(--text-muted);">注：按恒流近似估算，充电后期会降流，实际耗时可能略长。电流/功率按充电器输出端测量；效率定义为「电池侧能量 ÷ 充电器输出端能量」，已含输出端到电池的转换与线损，不含适配器输入侧损耗。</span>
       </div>
       <div class="toolbar">
         <button type="button" class="btn primary" onclick="calcCharging()">计算充电时间</button>
@@ -658,14 +662,29 @@ function calcCharging() {
   var capUnit = document.getElementById('ch_cap_unit').value;
   var current = parseFloat(document.getElementById('ch_current').value) || 0;
   var curUnit = document.getElementById('ch_cur_unit').value;
-  var needVoltage = (capUnit === 'mAh') || (curUnit === 'mA');
+  var needBattV = (capUnit === 'mAh');
+  var needChgV = (curUnit === 'mA');
   var __vRaw = String(document.getElementById('ch_voltage').value==null?'':document.getElementById('ch_voltage').value).trim();
-  var voltage = parseFloat(__vRaw);
-  if (needVoltage && (__vRaw === '' || !Number.isFinite(voltage) || voltage <= 0)) {
-    document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 当前使用 mAh 容量或 mA 电流，请填写大于 0 的电池/充电电压 (V)。</p>';
+  var battV = parseFloat(__vRaw);
+  var __cvRaw = String(document.getElementById('ch_charger_voltage').value==null?'':document.getElementById('ch_charger_voltage').value).trim();
+  var chgV = parseFloat(__cvRaw);
+  if (needBattV && (__vRaw === '' || !Number.isFinite(battV) || battV <= 0)) {
+    document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 当前使用 mAh 容量，请填写大于 0 的电池/充电电压 (V)（电池侧标称电压）。</p>';
     chargingResultText=''; return;
   }
-  if (!needVoltage) voltage = 0;
+  if (needChgV) {
+    if (__cvRaw === '') {
+      if (!needBattV || !Number.isFinite(battV) || battV <= 0) {
+        document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 当前使用 mA 电流，请填写大于 0 的电池/充电电压 (V)（充电器输出端电压或电池侧电压）。</p>';
+        chargingResultText=''; return;
+      }
+      chgV = battV;
+    } else if (!Number.isFinite(chgV) || chgV <= 0) {
+      document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 当前使用 mA 电流，请填写大于 0 的电池/充电电压 (V)（充电器输出端电压）。</p>';
+      chargingResultText=''; return;
+    }
+  } else { chgV = 0; }
+  if (!needBattV) battV = 0;
   var __effRaw=String(document.getElementById('ch_efficiency').value==null?'':document.getElementById('ch_efficiency').value).trim();
   var efficiency = (__effRaw===''?90:parseFloat(__effRaw)) / 100;
 
@@ -679,13 +698,13 @@ function calcCharging() {
   var powerW = 0;
 
   if (capUnit === 'mAh') {
-    energyWh = capacity * voltage / 1000;
+    energyWh = capacity * battV / 1000;
   } else {
     energyWh = capacity; // already Wh
   }
 
   if (curUnit === 'mA') {
-    powerW = current * voltage / 1000;
+    powerW = current * chgV / 1000;
   } else {
     powerW = current; // already W
   }
@@ -705,17 +724,18 @@ function calcCharging() {
   html += '<div class="result-item"><div class="r-val">' + hoursInt + 'h ' + minutes + 'm</div><div class="r-label">预计充电时间</div></div>';
   html += '</div>';
   html += '<p style="margin-top:12px;font-size:13px;color:var(--text-secondary);">';
-  html += '口径区分：电池侧能量 = 存入电池的能量（Wh）；充电器侧输出功率 = 充电器送到电池端的功率（W）；充电效率 = 电池侧能量 ÷ 充电器侧输入能量的比值。输入侧（适配器/电网）功率未单独计入，本模型沿用单一电压，未区分电池侧标称电压与充电器输出电压。';
+  html += '口径区分：电池侧能量 = 容量(mAh)×电池侧标称电压/1000（Wh）；充电器侧输出功率 = 电流(mA)×充电器输出端电压/1000（W）；充电效率 = 电池侧能量 ÷ 充电器输出端能量，已含输出端到电池的转换与线损。适配器/电网输入侧功率与效率未单独计入。';
   html += '</p><p style="margin-top:8px;font-size:13px;color:var(--text-secondary);">';
   html += '电池容量 <strong>' + ToolBox.formatNumber(capacity, 0) + ' ' + capUnit + '</strong>，';
-  if (needVoltage) html += '电压 <strong>' + ToolBox.formatNumber(voltage, 1) + ' V</strong>，';
+  if (needBattV) html += '电池侧电压 <strong>' + ToolBox.formatNumber(battV, 1) + ' V</strong>，';
+  if (needChgV) html += '充电器输出端电压 <strong>' + ToolBox.formatNumber(chgV, 1) + ' V' + (__cvRaw === '' ? '（沿用电池侧）' : '') + '</strong>，';
   html += '充电器侧输出功率 <strong>' + ToolBox.formatNumber(powerW, 1) + ' W</strong>，';
   html += '充电效率 <strong>' + ToolBox.formatNumber(efficiency * 100, 0) + '%</strong>，';
   html += '预计充满约 <strong>' + hoursInt + ' 小时 ' + minutes + ' 分钟</strong>。';
   html += '</p>';
 
   const __h3=html;if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){document.getElementById('charging-result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';chargingResultText='';return;}document.getElementById('charging-result').innerHTML=__h3;
-  chargingResultText = '电池侧能量' + ToolBox.formatNumber(energyWh, 1) + 'Wh，充电器侧输出功率' + ToolBox.formatNumber(powerW, 1) + 'W，充电效率' + ToolBox.formatNumber(efficiency * 100, 0) + '%，预计充电' + hoursInt + '小时' + minutes + '分钟';
+  chargingResultText = '电池侧能量' + ToolBox.formatNumber(energyWh, 1) + 'Wh，充电器侧输出功率' + ToolBox.formatNumber(powerW, 1) + 'W' + (needChgV ? '（输出端电压' + ToolBox.formatNumber(chgV, 1) + 'V）' : '') + '，充电效率' + ToolBox.formatNumber(efficiency * 100, 0) + '%，预计充电' + hoursInt + '小时' + minutes + '分钟';
 }
 function copyChargingResult() {
   if (chargingResultText) ToolBox.copyText(chargingResultText);
