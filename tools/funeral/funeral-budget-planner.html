@@ -563,17 +563,17 @@ function __funeral_budget_plannerRender(keys,rk,en){
         TBKit.history.mount('#funeral_budget_plannerHist',function(rec){
             __funeral_budget_planner_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
+                var parsed=__funeral_budget_plannerReadRecord(rec);
+                if(!parsed){
+                    var raw=rec&&rec.__budgetItems;
+                    var hasRaw=typeof raw==='string'&&raw!=='';
+                    ToolBox.showToast(hasRaw?(en?'The saved budget list is invalid and cannot be restored.':'该记录预算明细无效，无法恢复；当前预算保持不变。'):(en?'This legacy record has no full budget list and cannot be restored.':'该旧记录未保存完整预算明细，无法恢复；当前预算保持不变。'),'warning');
+                    return;
                 }
-                addItem();
-            }catch(e2){}
-            __funeral_budget_planner_skip=false;
+                if(items.length && !confirm(en?'Restoring this record will replace the current budget. Continue?':'恢复该记录会替换当前全部预算，确定继续？')) return;
+                __funeral_budget_plannerApplyRecord(parsed);
+                ToolBox.showToast(en?'Budget restored from history.':'已从历史记录恢复完整预算。','info');
+            }catch(e2){} finally { __funeral_budget_planner_skip=false; }
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
@@ -609,22 +609,53 @@ function __funeral_budget_plannerExtras(){
     __funeral_budget_planner_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__budgetItems=JSON.stringify(items);
     rec[rk]=res;
     rec.__tbScore=__funeral_budget_plannerScore(res);
     TBKit.history.record(rec);
     __funeral_budget_plannerRender(keys,rk,en);
 }
+function __funeral_budget_plannerReadRecord(rec){
+    var raw=rec&&rec.__budgetItems, parsed=null;
+    if(typeof raw==='string'){ try{ parsed=JSON.parse(raw); }catch(eP){} }
+    if(!Array.isArray(parsed)) return null;
+    var valid=parsed.every(function(x){return x&&typeof x.name==='string'&&typeof x.cat==='string'&&isFinite(Number(x.amt))&&Number(x.amt)>=0;});
+    return valid?parsed:null;
+}
+function __funeral_budget_plannerApplyRecord(parsed){
+    items=parsed.map(function(x,i){return {id:Date.now()+i,name:x.name,cat:x.cat,amt:Math.round(Number(x.amt)*100)/100};});
+    saveStorage(); render();
+}
+function __funeral_budget_plannerBuildExport(en){
+    if(!lastBudget) return null;
+    var tbl=document.createElement('table'); tbl.id='funeral_budget_plannerExport';
+    var thead=document.createElement('thead'), tbody=document.createElement('tbody');
+    var hr=document.createElement('tr');
+    [en?'Category':'分类',en?'Item':'项目',en?'Amount (CNY)':'金额（元）'].forEach(function(v){var th=document.createElement('th');th.textContent=v;hr.appendChild(th);});
+    thead.appendChild(hr);
+    lastBudget.items.forEach(function(it){
+        var tr=document.createElement('tr');
+        [it.cat,it.name,it.amt.toFixed(2)].forEach(function(v){var td=document.createElement('td');td.textContent=v;tr.appendChild(td);});
+        tbody.appendChild(tr);
+    });
+    [[en?'Budget total':'预算总计',lastBudget.total],[en?'Contingency (10%)':'机动费用（10%）',lastBudget.reserve],[en?'Grand total':'含机动总预算',lastBudget.grand]].forEach(function(row){
+        var tr=document.createElement('tr');
+        var td0=document.createElement('td');td0.textContent=row[0];tr.appendChild(td0);
+        var td1=document.createElement('td');td1.textContent='';tr.appendChild(td1);
+        var td2=document.createElement('td');td2.textContent=Number(row[1]).toFixed(2);tr.appendChild(td2);
+        tbody.appendChild(tr);
+    });
+    tbl.appendChild(thead); tbl.appendChild(tbody); return tbl;
+}
 function __funeral_budget_plannerExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#funeral_budget_plannerTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__funeral_budget_plannerSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __funeral_budget_plannerRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#funeral_budget_plannerTable','funeral-budget-planner.csv'); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+    render();
+    if(!lastBudget){ ToolBox.showToast(en?'No current budget to export.':'当前没有可导出的预算明细。','warning'); return; }
+    var tbl=__funeral_budget_plannerBuildExport(en); if(!tbl) return;
+    tbl.style.display='none'; document.body.appendChild(tbl);
+    try { TBKit.util.exportTable('#funeral_budget_plannerExport','funeral-budget-planner.csv'); } catch(e){}
+    setTimeout(function(){ if(tbl.parentNode) tbl.parentNode.removeChild(tbl); },0);
 }
 function __funeral_budget_plannerPresets(){
     if (typeof TBKit === 'undefined') return;

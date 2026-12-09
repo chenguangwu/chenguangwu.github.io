@@ -190,9 +190,13 @@ const CASES = [
     ],
     "expect": ["MDFAQ OK"],
     "ref": "FAQ 与结构化数据口径必须与真实能力一致：仅支持公历输入、农历仅用于周年推算；页面与指南页都不得再宣称「输入农历即给出公历」。源码级断言。"
-  }
-
-];
+  },
+{
+  slug: "funeral/funeral-budget-planner",
+  clicks: ["items=[{id:1,name:'接运',cat:'basic',amt:800},{id:2,name:'花圈',cat:'ritual',amt:1200}];render();var tbl=__funeral_budget_plannerBuildExport(false);var cap=tbl?tbl.innerHTML:'';var legacy=__funeral_budget_plannerReadRecord({});var okRec=__funeral_budget_plannerReadRecord({__budgetItems:'[{\"name\":\"新项\",\"cat\":\"service\",\"amt\":500}]'});__funeral_budget_plannerApplyRecord(okRec);var replaced=items.length===1&&items[0].name==='新项'&&document.getElementById('itemList').textContent.indexOf('接运')<0;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/funeral/funeral-budget-planner.html','utf8');var src=h.indexOf('rec.__budgetItems=JSON.stringify(items)')>=0&&h.indexOf('该旧记录未保存完整预算明细，无法恢复')>=0&&h.indexOf('恢复该记录会替换当前全部预算')>=0;var ex=cap.indexOf('接运')>=0&&cap.indexOf('花圈')>=0&&cap.indexOf('预算总计')>=0&&cap.indexOf('机动费用')>=0;document.getElementById('__tbProbe').textContent='FBEXP '+((ex&&legacy===null&&okRec&&okRec.length===1&&replaced&&src)?'OK':'BAD CAP='+cap.slice(0,160)+' EX='+ex+' SRC='+src+' REP='+replaced+' L='+legacy+' R='+okRec.length);"],
+  expect: ["FBEXP OK"],
+  ref: "丧葬预算导出改为当前 items 的分类/项目/金额/总额/机动，不再导出历史摘要表；历史记录写入 __budgetItems 完整列表，恢复前校验并确认替换，旧记录缺明细则明确拒绝且不动当前预算。",
+},];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
