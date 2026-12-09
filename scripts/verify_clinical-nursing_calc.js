@@ -2367,6 +2367,11 @@ const CASES = [
     expect: ["IVPUMP OK"],
     ref: "低泵速精度：泵速及复制/摘要不再固定一位小数，统一有效数字，避免非零低值显示 0.0。源码守卫断言。"
   },
+
+  { slug: "clinical-nursing/fall-emergency-flow",
+    clicks: ["var fn=null;TBKit={util:{isEn:function(){return true;},exportTable:function(sel,f){fn=f;}}};feAll();var b=document.getElementById('feExport');b.click();document.getElementById('__tbProbe').textContent='FEEXPORT '+(fn==='fall_emergency_steps.csv'?'OK':'BAD '+String(fn));"],
+    expect: ["FEEXPORT OK"],
+    ref: "复核失败：导出监听只在首次绑定时捕获 en，语言切换后文件名仍用旧语言。现每次点击读取当前语言，中英切换后文件名与表格一致。" },
 ];
   for (const c of cases) {
     try {

@@ -250,6 +250,11 @@ async function main() {
     clicks: ["calc();"],
     expect: ["0.01234"],
     ref: "复核失败：长宽比 0.01234 结果卡固定两位显示 0.01，记录却是 0.01234。现结果卡改用与记录一致的四位有效数字格式。" },
+
+  { slug: "archaeology/pottery-typology",
+    clicks: ["var a=DATA.filter(function(d){return __pottery_typologyMatch(d,'彩陶不存在','all');}).length;var b=DATA.filter(function(d){return __pottery_typologyMatch(d,'彩陶','all');}).length;var c=DATA.filter(function(d){return __pottery_typologyMatch(d,'彩陶 红山','all');}).length;document.getElementById('__tbProbe').textContent='POTKW '+(a===0&&b>0&&c>=0?'OK':'BAD a='+a+' b='+b+' c='+c);"],
+    expect: ["POTKW OK"],
+    ref: "复核失败：彩陶别名分支丢弃其余关键词，搜「彩陶不存在」仍导出四项。现别名命中后保留剩余关键词继续匹配，列表与导出共用同一函数。" },
 ];
   for (const c of cases) {
     try {

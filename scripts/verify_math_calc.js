@@ -1325,7 +1325,16 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "math/factorial-calc",
+    clicks: ["document.getElementById('n').value='1000';calcTool();var t=__factorial_calcResText();document.getElementById('__tbProbe').textContent='FACTRUNC '+(t.length>0&&t.indexOf('历史摘要已截断')>=0?'OK':'BAD len='+t.length);"],
+    expect: ["FACTRUNC OK"],
+    ref: "复核失败：1000! 结果文本截到 2000 字符且历史无提示。现截断时追加「历史摘要已截断；完整结果请查看当前页面或重新计算」，输入快照仍可回算。" },
+  { slug: "math/gcd-lcm",
+    clicks: ["var a='9'.repeat(900);var b='3'.repeat(900);document.getElementById('a').value=a;document.getElementById('b').value=b;calcTool();var t=__gcd_lcmResText();document.getElementById('__tbProbe').textContent='GCDTRUNC '+(t.length>0&&t.indexOf('历史摘要已截断')>=0?'OK':'BAD len='+t.length);"],
+    expect: ["GCDTRUNC OK"],
+    ref: "复核失败：超长 GCD/LCM 历史摘要截到 2000 字符且无提示。现截断时标注完整结果需回看当前页面或重新计算。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
