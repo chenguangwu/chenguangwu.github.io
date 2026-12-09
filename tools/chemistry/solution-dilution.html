@@ -286,11 +286,16 @@ function __tbInputGuardCore(_ids,_labels){
 
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __solution_dilutionClearInvalid(){
+  var t=document.getElementById('solution_dilutionTable'); if(t)t.innerHTML='';
+  var d=document.getElementById('solution_dilutionDiff'); if(d)d.innerHTML='';
+}
 function calcTool(){
               var __ig=__tbInputGuard(['C1', 'V1', 'C2'],["原浓度 (mol/L)", "原体积 (mL)", "目标浓度 (mol/L)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
 const C1 = num('C1'), V1 = num('V1'), C2 = num('C2');
-            if(!(C1>0)||!(V1>0)||!(C2>0)){ToolBox.setResult('result','<p class="tip-error">原浓度、原体积与目标浓度都须大于 0，空白不按 0 处理。</p>');return;}
-            if(C2>C1){ToolBox.setResult('result','<p class="tip-error">目标浓度高于原浓度，稀释无法实现；请改填更低的目标浓度。</p>');return;}
+            if(!(C1>0)||!(V1>0)||!(C2>0)){__solution_dilutionClearInvalid();ToolBox.setResult('result','<p class="tip-error">原浓度、原体积与目标浓度都须大于 0，空白不按 0 处理。</p>');return;}
+            if(C2>C1){__solution_dilutionClearInvalid();ToolBox.setResult('result','<p class="tip-error">目标浓度高于原浓度，稀释无法实现；请改填更低的目标浓度。</p>');return;}
+            if(Math.abs(C2-C1)<1e-12){__solution_dilutionClearInvalid();ToolBox.setResult('result','<p class="tip-error">目标浓度等于原浓度，无需稀释；稀释倍数为 1，但本页要求目标浓度低于原浓度。</p>');return;}
             const V2 = C1 * V1 / C2;
             const __g2=dataGrid([
                 [V2.toFixed(2), '稀释后体积 V₂ (mL)'],
@@ -309,7 +314,7 @@ function __solution_dilutionExtras(){
     function __solution_dilutionRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var C1 = num('C1'), V1 = num('V1'), C2 = num('C2');
-    if(!(C1>0)||!(V1>0)||!(C2>0)||C2>C1)return;
+    if(!(C1>0)||!(V1>0)||!(C2>0)||C2>C1){__solution_dilutionClearInvalid();return;}
     var V2 = C1 * V1 / C2;
     if (!isFinite(__solution_dilutionNum('C1')) || !isFinite(__solution_dilutionNum('V1')) || !isFinite(__solution_dilutionNum('C2'))) return;
     var en=TBKit.util.isEn();
@@ -328,6 +333,11 @@ function __solution_dilutionExtras(){
 }
 function __solution_dilutionExport(){
     if (typeof TBKit === 'undefined') return;
+    var tb=document.getElementById('solution_dilutionTable');
+    if(!tb||!tb.querySelector||!tb.querySelector('tr')){
+        if(window.ToolBox&&ToolBox.showToast)ToolBox.showToast('当前没有有效的稀释结果，请先输入可稀释的浓度与体积。','warning');
+        return;
+    }
     try { TBKit.util.exportTable('#solution_dilutionTable','solution-dilution.csv'); } catch(e){}
 }
 function __solution_dilutionPresets(){

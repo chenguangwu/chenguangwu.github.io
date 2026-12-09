@@ -591,9 +591,9 @@ const CASES = [
       "C2": "42"
     },
     "expect": [
-      "溶剂量 (mL) 1.0"
+      "目标浓度等于原浓度，无需稀释"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"C1\":\"42\",\"V1\":\"42\",\"C2\":\"42\"}，输出区含「溶剂量 (mL) 1.0」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "C2=C1=42 属无需稀释边界：主结果须明确提示等浓度、不生成 V2/加水量；旧版照样算 V2=V1、加水 0 并当有效稀释 ⇒ 改为边界提示后本断言生效。"
   },
   {
     "slug": "chemistry/boiling-point-elevation",
@@ -787,7 +787,14 @@ const CASES = [
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/standard-curve.html','utf8');var ok=h.indexOf('estY')>=0&&h.indexOf('clampPx')>=0&&h.indexOf('clampPy')>=0&&h.indexOf('外推')>=0;document.getElementById('__tbProbe').textContent='SCCHART '+(ok?'OK':'BAD');"],
     expect: ["SCCHART OK"],
-    ref: "图布范围：纵轴须纳入未知样本响应，外推点裁剪进绘图区并标注「外推」；不得让红点落在画布之外。" },
+    ref: "图布范围：纵轴须纳入未知样本响应，外推点裁剪进绘图区并标注「外推」；不得让红点落在画布之外。" },{
+  slug: "chemistry/solution-dilution",
+  inputs: { C1: "2", V1: "100", C2: "0.5" },
+  clicks: ["var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/solution-dilution.html','utf8'));var ok=src.split('__solution_dilutionClearInvalid()').length>=5&&src.indexOf('目标浓度等于原浓度，无需稀释')>=0&&src.indexOf('tb.querySelector('+String.fromCharCode(39)+'tr'+String.fromCharCode(39)+')')>=0&&src.indexOf('当前没有有效的稀释结果')>=0;document.getElementById('__tbProbe').textContent='SDSTALE '+(ok?'OK':'BAD');"],
+  expect: ["SDSTALE OK"],
+  ref: "稀释旧明细：2→0.5 有效后改 C2=3（高于原浓度）重算，明细须清空且导出被拦截；C2=2（等于原浓度）也须清空并提示无需稀释；恢复 0.5 才重新生成并可导出。旧版 invalid 分支只改结果文字、不透明细，导出仍给旧 4 倍表 ⇒ 本用例必红。"
+},
+
 ];
 
 async function main() {
