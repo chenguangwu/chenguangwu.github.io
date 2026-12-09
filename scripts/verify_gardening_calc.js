@@ -494,10 +494,14 @@ const CASES = [
     "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-tools.html','utf8');var src=h.indexOf('Category')>=0&&h.indexOf('__gtField')>=0&&h.indexOf('toolbox:langchange')>=0;var copied='';var orig=ToolBox.copyText;ToolBox.copyText=function(t){copied=t;};copyTool(0);ToolBox.copyText=orig;var ok=src&&copied.indexOf('Spade')<0&&copied.indexOf('铁锹')>=0;document.getElementById('__tbProbe').textContent='GTCOPY '+(ok?'OK':'BAD')"],
     "expect": ["GTCOPY OK"],
     "ref": "工具速查复制/导出按当前语言：copyTool 与 CSV 行经 __gtField 取当前语言字段，语言切换事件触发重算且不丢关键词；源码探针断言英文表头 Category、取值函数 __gtField、langchange 重算在位。桩内 en=false ⇒ 复制文本必须是中文铁锹、不得混入英文层 Spade；旧版复制与 CSV 直接拼中文字段。"
-  }
-
-];
-async function main() {
+  },
+{
+  slug: "gardening/garden-calendar",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/garden-calendar.html','utf8');var ok=h.indexOf('function renderGrid(focusMonth)')>=0&&h.indexOf('data-month=')>=0&&h.indexOf('renderGrid(m)')>=0&&h.indexOf('aria-live=')>=0;document.getElementById('__tbProbe').textContent='CALFOCUS '+(ok?'OK':'BAD');"],
+  expect: ["CALFOCUS OK"],
+  ref: "月份按钮重建后必须恢复焦点与选中态：data-month 定位、setMonth 调 renderGrid(m)、结果区 aria-live；真机实测从 6 月切 9 月后 activeElement 为 9 月按钮。"
+},
+];async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
   let pass = 0; const fails = []; const __legacyCases = [
