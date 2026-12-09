@@ -762,6 +762,13 @@ const CASES = [
     expect: ["剩余年限须为 1–50 的整数年，不支持截断小数"],
     ref: "第827批：旧实现 Math.floor(10.5)=10 静默截断；现拒绝小数年限。默认 n=10 ⇒ 不命中。"
   },
+  {
+    slug: "securities/position-sizing",
+    inputs: { winRate: "55", winLossRatio: "1.5", totalCapital: "100000", riskPerTrade: "2000", capital2: "100000", riskPct: "2", entryPrice: "10", stopPrice: "9.99", targetPrice: "12", feeRate: "0" },
+    expect: ["风险预算上限 = 2,000 ÷ 0.0100 = 200,000 股", "资金上限 = 100,000 ÷ (10.00 × (1 + 0.000%)) = 10,000 股", "建议买入股数 = min(风险预算上限, 资金上限) = 10,000 股"],
+    ref: "资金 10 万、风险 2%、买入 10、止损 9.99、零费率：风险预算商为 200,000 股，资金上限 10,000 股；必须分别展示两个上限并用 min 取 10,000，不能把 2,000÷0.0100 直接写成 10,000 的结果。"
+  },
+
 ];
 
 async function main() {
