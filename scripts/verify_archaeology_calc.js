@@ -244,6 +244,12 @@ async function main() {
     expect: ["DENSHDR OK"],
     ref: "复核失败：CSV 表头仍写固定两位小数，与 fmtDensity 对小非零值取有效数字不符。现表头明确常规两位、小非零值有效数字。源码守卫断言。"
   },
+
+  { slug: "archaeology/artifact-measurement",
+    inputs: { len: "1.234", wid: "100", thk: "1", mass: "100" },
+    clicks: ["calc();"],
+    expect: ["0.01234"],
+    ref: "复核失败：长宽比 0.01234 结果卡固定两位显示 0.01，记录却是 0.01234。现结果卡改用与记录一致的四位有效数字格式。" },
 ];
   for (const c of cases) {
     try {
