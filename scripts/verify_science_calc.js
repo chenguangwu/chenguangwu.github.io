@@ -5497,7 +5497,13 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/coulomb-force.html','utf8');var ok=h.indexOf('相对介电常数')>=0&&h.indexOf('均匀、线性、各向同性介质')>=0&&h.indexOf('真空中两点电荷间静电力大小')<0;document.getElementById('q1').value='CLF85DESC '+(ok?'OK':'BAD');"],
     expect: ["CLF85DESC OK"],
     ref: "库仑定律 SEO 描述必须说明均匀/线性/各向同性介质与相对介电常数 εr，不再只写真空公式。"
-  }
+  },{
+  slug: "science/chi-square-calculator",
+  inputs: { obs: "10,20,20,40", exp: "22.5,22.5,22.5,22.5", rowsIn: "2" },
+  expect: ["自定义期望", "df=(2−1)(2−1)=1"],
+  ref: "2×2 手填期望 22.5：结果说明必须标注「自定义期望」而非仍称期望由行列边际生成；df 仍按列联表 (r−1)(c−1)=1。旧版固定输出标准边际模型说明 ⇒ BAD。"
+},
+,
 ];
 
 // ---------------------------------------------------------------- main

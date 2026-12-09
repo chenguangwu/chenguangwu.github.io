@@ -145,7 +145,7 @@ table{margin-top:10px;}
     <div id="mode0">
       <label for="obs">观察频数 O（逗号分隔，每行一类目）</label>
       <textarea id="obs" rows="3">30, 25, 20, 15, 10</textarea>
-      <label style="margin-top:12px;" for="exp">期望频数 E（与 O 等长；拟合优度留空则等概率，列联表 r≥2 留空按行/列合计自动计算）</label>
+      <label style="margin-top:12px;" for="exp">期望频数 E（与 O 等长；拟合优度留空则等概率，列联表 r≥2 留空按行/列合计自动计算，手填则标注为自定义期望）</label>
       <input type="text" id="exp" placeholder="例如：20, 20, 20, 20, 20">
       <div class="input-row" style="margin-top:12px;">
         <div><label data-zh="列联表行数 r（拟合优度填 1）" for="rowsIn">Rows r (use 1 for goodness-of-fit)</label><input type="number" id="rowsIn" value="1" min="1" step="1" placeholder="e.g. 2 (2x2)"></div>
@@ -365,6 +365,7 @@ function calculate(){
     if(obs.some(v=>v<0)){out.innerHTML='<p style="color:var(--danger)">'+__t('观察频数不能为负数','Observed counts cannot be negative')+'</p>';return;}
     if(obs.length<2){const __h0='<p style="color:var(--danger)" data-zh="至少需要 2 个观察频数">At least 2 observed frequencies required.</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ The result contains an invalid value; check whether the inputs are valid positive numbers.')+'</p>';return;}out.innerHTML=__h0;return;}
     let exps=null;
+    const manualExp=expStr!=='';
     const total=obs.reduce((a,b)=>a+b,0);
     if(total<=0){out.innerHTML='<p style="color:var(--danger)">'+__t('观察频数总和为 0，无法生成期望频数','The observed total is 0; expected counts cannot be generated')+'</p>';return;}
     if(expStr){
@@ -465,7 +466,7 @@ function calculate(){
     obs.forEach((o,i)=>{const d=o-exps[i];html+=`<tr><td>${i+1}</td><td>${fmt(o)}</td><td>${fmt(exps[i])}</td><td>${fmt(d)}</td><td>${fmt(d*d)}</td><td>${fmt(d*d/exps[i])}</td></tr>`;});
     html+=`<tr><td colspan="5"><strong>${__t('合计 χ²','Total χ²')}</strong></td><td><strong>${fmt(chi)}</strong></td></tr></table>`;
     html+=`<div class="step-line"><strong>${__t('步骤：','Steps:')}</strong>χ² = Σ (O−E)²/E = ${fmt(chi)}，df = ${r>1?'(r−1)(c−1) = ('+(r-1)+')×('+(obs.length/r-1)+') = '+df:'k−1−m = '+obs.length+'−1−'+est+' = '+df}</div>`;
-    html+=`<div class="step-line" style="color:var(--text-muted);">${__t('判定口径：拟合优度检验（r=1）比较观测分布与指定/均匀期望；列联表独立性检验（r≥2）的期望由行合计×列合计÷总数生成，检验两分类变量是否相关。','Model note: goodness-of-fit (r = 1) compares the observed distribution with specified or uniform expected counts; a contingency test (r ≥ 2) derives E from row total × column total ÷ grand total and tests association between two categorical variables.')}</div>`;
+    html+=`<div class="step-line" style="color:var(--text-muted);">${manualExp&&r>1?__t('判定口径：本次使用手填期望频数（自定义期望），自由度仍按列联表维度 df=(r−1)(c−1) 计算；仅当手填 E 与行/列边际一致时才等价于标准独立性检验，否则请按自定义模型复核。','Model note: this run uses user-supplied expected counts (custom expected values) while df still follows the contingency dimensions (r−1)(c−1). It equals a standard independence test only when the supplied E agrees with the row/column margins; otherwise verify it as a custom model.') : __t('判定口径：拟合优度检验（r=1）比较观测分布与指定/均匀期望；列联表独立性检验（r≥2）的期望由行合计×列合计÷总数生成，检验两分类变量是否相关。','Model note: goodness-of-fit (r = 1) compares the observed distribution with specified or uniform expected counts; a contingency test (r ≥ 2) derives E from row total × column total ÷ grand total and tests association between two categorical variables.')}</div>`;
     html+=`<div class="step-line"><strong>${__t('解读：','Interpretation: ')}</strong>${p<0.05?'<span style="color:var(--danger)">'+__t('p &lt; 0.05，拒绝原假设，观察与期望分布有显著差异','p &lt; 0.05; reject the null: observed and expected distributions differ significantly')+'</span>':'<span style="color:var(--success)">'+__t('p ≥ 0.05，不拒绝原假设，观察与期望分布无显著差异','p ≥ 0.05; do not reject the null: no significant difference between observed and expected distributions')+'</span>'}</div>`;
     const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ The result contains an invalid value; check whether the inputs are valid positive numbers.')+'</p>';return;}out.innerHTML=__h2;
   } else {
