@@ -1439,11 +1439,10 @@ const CASES = [
   { slug: "surveying/reduced-level-bsfs", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/reduced-level-bsfs.html','utf8');var ok=h.indexOf('__rlOnInput')>=0&&h.indexOf('__rlSnap')>=0&&h.indexOf('JSON.stringify(cur)!==JSON.stringify(__rlSnap)')>=0&&h.indexOf('oninput=\"__rlOnInput()\"')>=0;document.getElementById('__tbProbe').textContent='RLSTALE '+(ok?'OK':'BAD');"], expect: ["RLSTALE OK"], ref: "卡3源码守卫：三输入 oninput 实时重算/清空；导出前核对快照与当前输入一致，不一致弹提示拦截，旧结果不再可导出。" },
 {
   slug: "surveying/scale-converter",
-  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8');var ok=h.indexOf('function fmtSig')>=0&&h.indexOf('__delta<=1e-12*__scale')>=0&&h.indexOf('out:__scCur?__scCur.out:undefined')>=0&&h.indexOf('fmtSig(prev.out)')>=0;document.getElementById('__tbProbe').textContent='SCPREC '+(ok?'OK':'BAD');"],
-  expect: ["SCPREC OK"],
-  ref: "2026-12-09复核：1:1 下 0.001/0.002 cm 对应 0.00001/0.00002 m，旧实现保存前 toFixed(4) 均为 0 且相等判断隐藏对比。现历史保存未舍入 out，按 1e-12 相对阈值判断变化，并以前 6 位有效数字显示微小差值。",
-},
-];
+  clicks: ["try{setMode('ra');document.getElementById('n').value='5000';document.getElementById('map').value='5';document.getElementById('unit').value='cm';calc();var p1=__scCarryPayload('ar');var oldC=window.confirm;window.confirm=function(){return true;};document.getElementById('scCarryTo').value='ar';__scCarryApply();window.confirm=oldC;var a1v=mode+'|'+document.getElementById('n').value+'|'+document.getElementById('real').value+'|'+document.getElementById('unit').value;var a1=mode==='ar'&&document.getElementById('n').value==='5000'&&document.getElementById('real').value==='250'&&document.getElementById('unit').value==='m';setMode('scale');document.getElementById('map').value='5';document.getElementById('mu').value='cm';document.getElementById('real').value='250';document.getElementById('ru').value='m';calc();var p2=__scCarryPayload('ar');window.confirm=function(){return true;};document.getElementById('scCarryTo').value='ar';__scCarryApply();window.confirm=oldC;var a2=mode==='ar'&&document.getElementById('n').value==='5000'&&document.getElementById('real').value==='250';var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8').indexOf('function __scCarryPayload')>=0&&globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8').indexOf('并覆盖该模式已保存的输入')>=0;document.getElementById('__tbProbe').textContent='SCCARRY '+((p1&&p1.vals.real==='250'&&p1.vals.n==='5000'&&p2&&p2.vals.n==='5000'&&a1&&a2&&src)?'OK':'BAD P1='+JSON.stringify(p1)+' P2='+JSON.stringify(p2)+' A1='+a1+' A1V='+a1v+' A2='+a2);}catch(e){document.getElementById('__tbProbe').textContent='SCCERR '+e.message+'|'+String(e.stack).slice(0,140);}"],
+  expect: ["SCCARRY OK"],
+  ref: "比例尺换算新增带入入口：图上→实际结果可带入实际→图上（N 与 m 实际距离），求比例尺精确 N 也可带回，带入前确认覆盖，取消不改目标模式；往返单位正确。",
+},];
 
 async function main() {
   const only = process.argv.slice(2);

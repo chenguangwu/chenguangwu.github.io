@@ -153,6 +153,12 @@
       <button type="button" class="tab-btn" onclick="setMode('ar')">实际→图上</button>
       <button type="button" class="tab-btn" onclick="setMode('scale')">图上+实际→比例尺</button>
     </div>
+    <div class="carry-row" id="scCarryRow" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0;font-size:13px;">
+      <label for="scCarryTo" style="font-weight:600;">带入结果到</label>
+      <select id="scCarryTo" style="max-width:220px;"></select>
+      <button type="button" class="btn" onclick="__scCarryApply()">带入并切换</button>
+      <span style="color:var(--text-muted);">带入前会核对目标单位并弹窗确认，取消则不改动目标模式已保存的输入。</span>
+    </div>
     <div id="panel"></div>
     <div class="scale-presets" id="presets"></div>
     <div id="scPresets"></div>
@@ -293,6 +299,51 @@ function setMode(m){
   document.querySelectorAll('.tab-btn').forEach(function(b,i){b.classList.toggle('active',['ra','ar','scale'].indexOf(m)===i);});
   renderPanel();renderPresets();calc();
 }
+function __scCarryPayload(target){
+  if(!__scCur||typeof __scCur.out!=='number'||!isFinite(__scCur.out)) return null;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  if(mode==='ra'&&target==='ar'){
+    var N1=Number(document.getElementById('n').value);
+    return {vals:{n:String(N1),real:String(Number(__scCur.out.toPrecision(12))),unit:'m'},desc:(en?'N='+N1+', ground distance '+fmtSig(__scCur.out)+' m':'N='+N1+'，实际距离 '+fmtSig(__scCur.out)+' m')};
+  }
+  if(mode==='ar'&&target==='ra'){
+    var N2=Number(document.getElementById('n').value);
+    return {vals:{n:String(N2),map:String(Number(__scCur.out.toPrecision(12))),unit:'cm'},desc:(en?'N='+N2+', map distance '+fmtSig(__scCur.out)+' cm':'N='+N2+'，图上距离 '+fmtSig(__scCur.out)+' cm')};
+  }
+  if(mode==='scale'){
+    var N3=__scCur.out, map=document.getElementById('map').value, mu=document.getElementById('mu').value;
+    var real=document.getElementById('real').value, ru=document.getElementById('ru').value;
+    if(target==='ra') return {vals:{n:String(Number(N3.toPrecision(12))),map:map,unit:mu},desc:(en?'N='+fmtSig(N3)+', map '+map+' '+mu:'N='+fmtSig(N3)+'，图上 '+map+' '+mu)};
+    if(target==='ar') return {vals:{n:String(Number(N3.toPrecision(12))),real:real,unit:ru},desc:(en?'N='+fmtSig(N3)+', ground '+real+' '+ru:'N='+fmtSig(N3)+'，实际 '+real+' '+ru)};
+  }
+  return null;
+}
+function __scCarrySync(){
+  var row=document.getElementById('scCarryRow'), sel=document.getElementById('scCarryTo');
+  if(!row||!sel) return;
+  if(!__scCur){row.style.display='none';sel.innerHTML='';return;}
+  var targets=mode==='ra'?['ar']:(mode==='ar'?['ra']:['ra','ar']);
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var names=en?{ra:'Map → ground',ar:'Ground → map'}:{ra:'图上→实际',ar:'实际→图上'};
+  sel.innerHTML=targets.map(function(t){return '<option value="'+t+'">'+names[t]+'</option>';}).join('');
+  row.style.display='flex';
+}
+function __scCarryApply(){
+  var sel=document.getElementById('scCarryTo');
+  var p=__scCarryPayload(sel?sel.value:'');
+  if(!p){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No current result to carry.':'当前没有可带入的结果。','warning'); return; }
+  var en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
+  var name=en?({ra:'Map → ground',ar:'Ground → map'})[sel.value]:({ra:'图上→实际',ar:'实际→图上'})[sel.value];
+  if(!confirm((en?'Carry the current result into “'+name+'” and overwrite its saved inputs. ':'将当前结果带入“'+name+'”，并覆盖该模式已保存的输入。')+p.desc)) return;
+  var merged={}; var base=__scSaved[sel.value]||{};
+  Object.keys(base).forEach(function(k){merged[k]=base[k];});
+  Object.keys(p.vals).forEach(function(k){merged[k]=p.vals[k];});
+  __scSaved[sel.value]=merged;
+  setMode(sel.value);
+  Object.keys(p.vals).forEach(function(k){ var e=document.getElementById(k); if(e) e.value=p.vals[k]; });
+  __scSnapshot(); calc();
+  ToolBox.showToast(en?'Result carried over. Check the target unit before calculating.':'已带入结果，请核对目标单位后再计算。','info');
+}
 function renderPanel(){
   var cfg=FIELDS[mode];
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
@@ -320,7 +371,7 @@ function renderPresets(){
 }
 function setN(n){var el=document.getElementById('n');if(el){el.value=n;calc();}}
 function v(id){return parseFloat(document.getElementById(id).value);}
-function fmt(n){return n.toLocaleString('zh-CN',{maximumFractionDigits:4});}
+function fmt(n){if(typeof n!=='number'||!isFinite(n))return '—';return n.toLocaleString('zh-CN',{maximumFractionDigits:4});}
 function fmtSig(n){return Number(n).toLocaleString('zh-CN',{maximumSignificantDigits:6,maximumFractionDigits:10});}
 function calc(){
   var __EN=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
@@ -328,7 +379,7 @@ function calc(){
   var CMF={cm:1,mm:0.1,m:100,km:100000};
   if(mode==='ra'){
     var N=v('n'),map=v('map'),unit=document.getElementById('unit').value;
-    if(isNaN(N)||isNaN(map)||N<=0||map<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;}
+    if(isNaN(N)||isNaN(map)||N<=0||map<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;__scCarrySync();return;}
     var mapCm=map*CMF[unit];
     var realCm=mapCm*N;
     var realM=realCm/100, realKm=realM/1000;
@@ -340,7 +391,7 @@ function calc(){
       (__EN?'<p>Ground distance = '+mapCm.toFixed(2)+' cm × '+fmt(N)+' = <strong>'+fmt(realM)+' m</strong> ('+fmt(realKm)+' km)</p>':'<p>实地距离 = '+mapCm.toFixed(2)+' cm × '+fmt(N)+' = <strong>'+fmt(realM)+' m</strong>（'+fmt(realKm)+' km）</p>');det.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
   }else if(mode==='ar'){
     var N=v('n'),real=v('real'),unit=document.getElementById('unit').value;
-    if(isNaN(N)||isNaN(real)||N<=0||real<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;}
+    if(isNaN(N)||isNaN(real)||N<=0||real<=0){__scCur=null;grid.innerHTML='';det.innerHTML='';return;__scCarrySync();return;}
     var realCm=real*CMF[unit];
     var mapCm=realCm/N;
     __scCur={mode:'ar',out:mapCm,outUnit:'cm'};
@@ -354,7 +405,7 @@ function calc(){
     if(isNaN(map)||isNaN(real)||map<=0||real<=0){
       __scCur=null;grid.innerHTML='';
       det.innerHTML=__EN?'<p>⚠ Both map distance and ground distance must be greater than 0; a zero or negative length cannot form a scale.</p>':'<p>⚠ 图上距离与实际距离均须大于 0；0 或负值无法构成比例尺。</p>';
-      return;
+      __scCarrySync();return;
     }
     var mapCm=unitToCm(map,mu),realCm=unitToCm(real,ru);
     var N=realCm/mapCm;
@@ -371,6 +422,7 @@ function calc(){
       (__EN?'<p>In cm: '+mapCm.toFixed(2)+' cm vs '+realCm.toFixed(2)+' cm</p>':'<p>统一折算厘米：图上 '+mapCm.toFixed(2)+' cm，实际 '+realCm.toFixed(2)+' cm</p>')+
       (__EN?'<p>Denominator N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+N.toFixed(4)+'</strong> (unrounded); ≈ 1:'+fmt(Nint)+' (rounded to the nearest integer)</p>':'<p>比例尺分母 N = '+realCm.toFixed(2)+' ÷ '+mapCm.toFixed(2)+' = <strong>'+N.toFixed(4)+'</strong>（未取整），四舍五入约 1:'+fmt(Nint)+'（近似整数）</p>');det.innerHTML=(typeof __g14==='number'?(isFinite(__g14)?__g14:'—'):String(__g14).replace(/Infinity|NaN/g,'—'));
   }
+  __scCarrySync();
 }
 function copyResult(){
   var t=document.getElementById('detail').innerText;
