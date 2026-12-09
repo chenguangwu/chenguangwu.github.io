@@ -301,7 +301,14 @@ const CASES = [
   "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cleaning/checker-10.html','utf8');var ok=src.indexOf('min:0,max:100')>=0&&src.indexOf('≥70 为合格')>=0&&src.indexOf('≥80 为合格')<0;document.getElementById('__tbProbe').textContent='C10RANGE '+(ok?'OK':'BAD');"],
   "expect": ["C10RANGE OK"],
   "ref": "清洁评分标尺：refBar 必须显式百分制 min:0/max:100，60 分等低分不再被共享组件按 70/80/90 推导为 68 并夹取；FAQ 合格线须与页面 70 分口径一致，不得再写 ≥80。旧调用缺 min/max 且 FAQ 写 80 ⇒ BAD。"
+},{
+  "slug": "cleaning/supply-usage",
+  "inputs": {"area":"200","freq":"1","period":"30","safety":"7","binCount":"20","personCount":"50"},
+  "clicks": ["var el=document.getElementById('rate_0');el.value='5';calc();var ok=__lastRows[0].rate===5&&Math.round(__lastRows[0].periodUse)===30000&&document.getElementById('supplyTable').innerHTML.indexOf('30000')>=0;el.value='';calc();ok=ok&&__lastRows[0].rate===2.5&&Math.round(__lastRows[0].periodUse)===15000;el.value='-1';calc();ok=ok&&document.getElementById('supplyTable').innerHTML===''&&document.getElementById('statGrid').innerHTML.indexOf('单位消耗率')>=0;document.getElementById('__tbProbe').textContent='SUPRATE '+(ok?'OK':'BAD r='+(__lastRows[0]&&__lastRows[0].rate));"],
+  "expect": ["SUPRATE OK"],
+  "ref": "清洁用品分项消耗率可调：默认全能清洁剂 2.5 ml/㎡，200㎡×30天=15000 ml；填 5 后 30000 ml、行内显示 5 且 __lastRows.rate=5；清空恢复 2.5；填 -1 须清空表格并提示单位消耗率错误。旧版 rate 硬编码无输入、不支持覆盖 ⇒ BAD。"
 },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -194,6 +194,11 @@
         <input type="number" id="personCount" value="50" min="0" step="1" oninput="calc()" placeholder="hand soap/gloves estimated per person">
       </div>
     </div>
+    <details class="rate-editor" style="margin:10px 0 4px;">
+      <summary style="cursor:pointer;font-weight:600;">⚙️ 分项单位消耗率（高级，选填）</summary>
+      <p style="font-size:13px;color:var(--text-muted);margin:6px 0;">留空使用默认经验值；填写后本页按新值估算。模型仍为「基准数量 × 单位消耗 × 每日频次」，洗手液/手套按使用人数、垃圾袋按垃圾桶数，无法反映实际洗手人次或单桶更换差异；分项值来自现场实测或合同定额时再替换，本页不把默认值当行业标准。</p>
+      <div id="rateGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;"></div>
+    </details>
 
     <div class="toolbar">
       <div id="supply_usagePresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__supply_usageExport()">导出明细 CSV</button>
@@ -306,6 +311,15 @@ var SUPPLIES = [
   {name:'拖布头', unit:'个', rate:0.005, packSize:5, packUnit:'包', icon:'🧽', basis:'area'},
   {name:'手套', unit:'双', rate:0.2, packSize:100, packUnit:'盒', icon:'🧤', basis:'person'}
 ];
+function renderRateInputs(){
+  var host=document.getElementById('rateGrid'); if(!host) return;
+  var html='';
+  SUPPLIES.forEach(function(s,i){
+    html+='<label style="font-size:13px;display:block;">'+s.icon+' '+s.name+'（'+s.unit+'/单位）'
+      +'<input type="number" id="rate_'+i+'" min="0" step="0.01" oninput="calc()" placeholder="默认 '+s.rate+'" style="width:100%;margin-top:3px;"></label>';
+  });
+  host.innerHTML=html;
+}
 
 function __suIsEn(){ try { if(/lang=en-US/i.test(location.search)) return true; var l=(document.documentElement&&document.documentElement.lang)||''; return /^en/i.test(l); } catch(e){ return false; } }
 var SUPPLY_EN = {
@@ -360,6 +374,17 @@ function calc(){
   else if(binRaw===''||!isFinite(binCount)||binCount<0||binCount%1!==0) err='垃圾桶数量须为不小于 0 的整数';
   else if(personRaw===''||!isFinite(personCount)||personCount<0||personCount%1!==0) err='日常使用人数须为不小于 0 的整数';
 
+  var rates=[], rateErr='';
+  SUPPLIES.forEach(function(s,i){
+    var e=document.getElementById('rate_'+i);
+    var rawv=e?String(e.value==null?'':e.value).trim():'';
+    if(rawv===''){rates[i]=s.rate;if(e&&e.classList)e.classList.remove('input-error');return;}
+    var v=parseFloat(rawv);
+    if(!isFinite(v)||v<0){rates[i]=null;rateErr='「'+s.name+'」的单位消耗率须为不小于 0 的数值';if(e&&e.classList)e.classList.add('input-error');}
+    else {rates[i]=v;if(e&&e.classList)e.classList.remove('input-error');}
+  });
+  if(!err&&rateErr) err=rateErr;
+
   if(err){
     __lastValid=false; __lastRows=[];
     document.getElementById('supplyTable').innerHTML='';
@@ -372,24 +397,25 @@ function calc(){
   var head = ['item','basis','rate','period','total','packs'].map(__sul);
   var html = '<thead><tr><th>' + head.join('</th><th>') + '</th></tr></thead><tbody>';
 
-  SUPPLIES.forEach(function(s){
+  SUPPLIES.forEach(function(s,i){
     var baseVal, baseLabel;
     if(s.basis==='bin'){baseVal=binCount;baseLabel=__suBasisLabel('bin',binCount);}
     else if(s.basis==='person'){baseVal=personCount;baseLabel=__suBasisLabel('person',personCount);}
     else {baseVal=area;baseLabel=__suBasisLabel('area',area);}
-    var dailyUse = baseVal * s.rate * freq;
+    var rateUsed=rates[i];
+    var dailyUse = baseVal * rateUsed * freq;
     if(s.unit==='ml') totalLiquid+=dailyUse; else { countByUnit[s.unit]=(countByUnit[s.unit]||0)+dailyUse; }
     var periodUse = dailyUse * period;
     var safetyStock = dailyUse * safety;
     var totalNeed = periodUse + safetyStock;
     var packs = Math.ceil(totalNeed / s.packSize);
     totalPacks+=packs;
-    __lastRows.push({name:s.name, unit:s.unit, packUnit:s.packUnit, packSize:s.packSize, icon:s.icon, basis:s.basis, baseVal:baseVal, dailyUse:dailyUse, periodUse:periodUse, safetyStock:safetyStock, totalNeed:totalNeed, packs:packs});
+    __lastRows.push({name:s.name, unit:s.unit, packUnit:s.packUnit, packSize:s.packSize, icon:s.icon, basis:s.basis, baseVal:baseVal, rate:rateUsed, dailyUse:dailyUse, periodUse:periodUse, safetyStock:safetyStock, totalNeed:totalNeed, packs:packs});
 
     html += '<tr>' +
       '<td class="iname">' + s.icon + ' ' + __suName(s) + '</td>' +
       '<td>' + baseLabel + '</td>' +
-      '<td>' + s.rate + ' ' + __suUnit(s.unit) + (__suIsEn()?'/unit':'/单位') + '</td>' +
+      '<td>' + rateUsed + ' ' + __suUnit(s.unit) + (__suIsEn()?'/unit':'/单位') + '</td>' +
       '<td>' + (Math.round(periodUse*100)/100) + ' ' + __suUnit(s.unit) + '</td>' +
       '<td>' + (Math.round(totalNeed*100)/100) + ' ' + __suUnit(s.unit) + '</td>' +
       '<td class="qty">' + packs + ' ' + __suPack(s.packUnit) + ' (' + s.packSize + __suUnit(s.unit) + '/' + __suPack(s.packUnit) + ')</td>' +
@@ -418,6 +444,7 @@ function copyResult(){
   ToolBox.copyText(lines.join('\n'), i18nText('toast.copy_success'));
 }
 
+try{renderRateInputs();}catch(e){}
 calc();
 </script>
 <script>
@@ -609,7 +636,7 @@ var __supply_usage_f0=(typeof calc==='function')?calc:null;
 if(__supply_usage_f0){
     calc=function(){ var __r=__supply_usage_f0.apply(null,arguments); try{ __supply_usageExtras(); }catch(e){} return __r; };
 }
-function __supply_usageBoot(){ try{ __supply_usagePresets(); }catch(e){} }
+function __supply_usageBoot(){ try{ renderRateInputs(); }catch(e){} try{ __supply_usagePresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __supply_usageBoot();
 else document.addEventListener('DOMContentLoaded', __supply_usageBoot);
 </script>
