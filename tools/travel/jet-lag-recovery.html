@@ -576,11 +576,12 @@ function renderHistory() {
       const from = (en?tzNamesEn:tzNames)[item.fromTz] || 'UTC' + item.fromTz;
       const to = (en?tzNamesEn:tzNames)[item.toTz] || 'UTC' + item.toTz;
       const diff = +item.toTz - +item.fromTz;
+      const missingDepart = item.departTime == null;
       return `
         <div class="history-item" onclick="loadHistory(${idx})">
           <div class="time">${timeStr} · ${en?'Flight '+item.flightHours+' h':'飞行'+item.flightHours+'小时'}</div>
           <div class="summary">${from} → ${to} (${diff > 0 ? '+' : ''}${diff}h)</div>
-          <div class="detail">${en?'Adaptation: ':'适应度：'}${lvlLabel(item)}</div>
+          <div class="detail">${en?'Adaptation: ':'适应度：'}${lvlLabel(item)}${missingDepart?(en?' · departure time unknown':' · 出发时间未知'):''}</div>
         </div>
       `;
     }).join('');list.innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
@@ -598,7 +599,16 @@ function loadHistory(idx) {
     document.getElementById('toTz').value = item.toTz;
     document.getElementById('flightHours').value = item.flightHours;
     document.getElementById('adaptLevel').value = item.adaptLevel;
-    if(item.departTime!=null) document.getElementById('departTime').value = item.departTime;
+    var __dep = document.getElementById('departTime');
+    if(item.departTime!=null){
+      __dep.value = item.departTime;
+    }else{
+      __dep.value = '';
+      document.querySelectorAll('.tab-btn')[0].click();
+      if(typeof __dep.focus === 'function') __dep.focus();
+      ToolBox.showToast(en?'This older record has no departure time. Confirm the departure time before recalculating.':'该历史记录缺少出发时间，已标记为未知；请先确认出发时间再重新计算。');
+      return;
+    }
     calc();
     document.querySelectorAll('.tab-btn')[0].click();
     ToolBox.showToast(i18nText() );

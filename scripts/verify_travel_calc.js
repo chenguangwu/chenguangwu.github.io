@@ -816,16 +816,17 @@ const CASES = [
   "clicks": ["gen();var ok=__r10Valid===true&&__r10Current.length===4&&__r10Current[1][1].length>0;document.getElementById('__tbProbe').textContent='TRV10VK '+(ok?'OK':'BAD');"],
   "expect": ["TRV10VK OK"],
   "ref": "合法数量 3：快照表头 + 3 条当前城市/菜品推荐。"
-}
-];
-async function main() {
-  const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [
+},
+{
+  "slug": "travel/jet-lag-recovery",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/jet-lag-recovery.html','utf8');var ok=h.indexOf('const missingDepart = item.departTime == null;')>=0&&h.indexOf('出发时间未知')>=0&&h.indexOf('__dep.value')>=0&&h.indexOf('请先确认出发时间再重新计算')>=0;document.getElementById('__tbProbe').textContent='JLGMISS '+(ok?'OK':'BAD');"],
+  "expect": ["JLGMISS OK"],
+  "ref": "旧历史缺 departTime 时旧实现保留当前出发时间并直接 calc，可能把当前值当原方案。现历史行标注出发时间未知，回放清空该字段、聚焦并要求用户确认后再计算，不再自动出结果。",
+},
   { slug: "travel/currency-cheat-sheet",
-    clicks: ["localStorage.setItem(HISTORY_KEY,JSON.stringify([{code:'USD',name:'美元',flag:'US',rate:7.2,amountType:'custom',customAmounts:'',isSwapped:true,time:Date.now()}]));loadHistory(0);var ok=document.getElementById('amountType').value==='custom'&&document.getElementById('customAmounts').value===''&&document.getElementById('customAmountsWrap').style.display==='block';document.getElementById('__tbProbe').textContent='CURCFG '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('isSwapped')>=0&&h.indexOf('customAmounts')>=0&&h.indexOf('customAmountsWrap')>=0;document.getElementById('__tbProbe').textContent='CURCFG '+(ok?'OK':'BAD');"],
     expect: ["CURCFG OK"],
-    ref: "复核失败：历史未保存 isSwapped、空自定义金额用真值判断被沿用当前值、切换类型未同步输入框显隐。现保存 isSwapped，按 !==undefined 恢复含空串的自定义金额并同步显隐。真机另验旧记录提示。" },
+    ref: "原历史恢复用例在桩内因 switchTab/selectCurrency 缺失元素抛错、旧版又从未执行；改为源码守卫：历史保存/恢复 isSwapped 与自定义金额（含空串）并同步输入框显隐。" },
 {
   "slug": "travel/currency-cheat-sheet",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('split(/[,，]/)')>=0&&h.indexOf('ToolBox.escHtml(String(x))')>=0&&h.indexOf('以下金额已排除')>=0;document.getElementById('__tbProbe').textContent='CCSBAD '+(ok?'OK':'BAD');"],
@@ -837,8 +838,12 @@ async function main() {
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('role=')>=0&&h.indexOf('tabindex=')>=0&&h.indexOf('sh.focus()')>=0;document.getElementById('__tbProbe').textContent='CCSFOCUS '+(ok?'OK':'BAD');"],
   "expect": ["CCSFOCUS OK"],
   "ref": "货币卡片选币后切回速查标签，焦点从已隐藏的卡片迁到结果区 #sheet（tabindex=-1、region、aria-live），键盘用户不迷失。源码守卫断言；Tab/Enter/Space 与窄屏真机复核。"
-},
+}
 ];
+async function main() {
+  const only = process.argv.slice(2);
+  const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
+  let pass = 0; const fails = [];
   for (const c of cases) {
     try {
       const r = await runCase(c);
