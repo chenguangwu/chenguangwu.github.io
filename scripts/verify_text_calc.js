@@ -282,7 +282,14 @@ const CASES = [
   clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/text/analysis-density.html','utf8');document.getElementById('__tbProbe').textContent='DENOK '+((src.indexOf('健康区间')<0&&src.indexOf('堆砌被降权')<0&&src.indexOf('over = stuffing')<0&&src.indexOf('反而降权')<0&&src.indexOf('容易被搜索引擎判定为堆砌')<0)?'OK':'BAD');"],
   expect: ["DENOK OK"],
   ref: "卡5（阈值口径）：源码不得残留 1%–5% 健康区间、>5% 堆砌/降权等固定排名阈值断言；工具只输出描述性次数与密度，不做排名或处罚结论。"
-}
+},
+{
+  slug: "text/text-to-ascii-art",
+  inputs: {"src":"AB","ch":"#"},
+  clicks: ["calcTool();var raw=window.__text_to_ascii_artRaw||'';var lines=raw.split('\\n');var fn=String(__text_to_ascii_artExportArt);var ok=lines.length===5&&raw.indexOf('#')>=0&&raw.indexOf('  ')>=0&&fn.indexOf('window.__text_to_ascii_artRaw')>=0&&fn.indexOf('text/plain')>=0;document.getElementById('src').value='';calcTool();var empty=window.__text_to_ascii_artRaw||'';ok=ok&&empty.replace(/\\s/g,'')==='';document.getElementById('__tbProbe').textContent='ARTRAW '+(ok?'OK':'BAD lines='+lines.length+' raw='+raw.length);"],
+  expect: ["ARTRAW OK"],
+  ref: "复核失败重做·ASCII 艺术字导出丢布局：当前字符画原始文本须保留 5 行、点阵填充符与列间空格；导出 .txt 直接读取该原始文本（text/plain），空输入时不导出空白。旧版只提供折叠空白后的历史 CSV，raw 不含连续空格/换行 ⇒ 本用例必红。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -144,6 +144,7 @@
     <div class="toolbar">
       <div id="text_to_ascii_artPresets"></div>
       <button class="btn primary" onclick="calcTool()">计算</button>
+      <button class="btn" type="button" onclick="__text_to_ascii_artExportArt()">导出字符画 (.txt)</button>
       <button class="btn" type="button" onclick="__text_to_ascii_artExport()">导出明细 CSV</button>
       <button class="btn" onclick="resetForm()">重置</button>
     </div>
@@ -255,7 +256,8 @@ if(missing.length){
   var uniq=missing.filter(function(v,i,a){return a.indexOf(v)===i;});
   html+='<p class="muted" style="color:var(--warning,#B45309);">'+(en?'Ignored '+missing.length+' unsupported character(s):':'已忽略 '+missing.length+' 个不支持字符：')+escH(uniq.slice(0,20).join(' '))+(uniq.length>20?' …':'')+(en?'. The font supports only A–Z and 0–9; lowercase is uppercased, spaces stay as separators.':'。当前字库仅支持 A–Z 与 0–9，小写会自动转大写，空格保留为间隔。')+'</p>';
 }
-const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));}
+const __g2=html;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+window.__text_to_ascii_artRaw=rows.join('\n');}
 function resetForm(){document.getElementById('src').value='HELLO';
       document.getElementById('ch').value='#';
       calcTool();}
@@ -356,9 +358,26 @@ function __text_to_ascii_artExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    try{ rec.__art=window.__text_to_ascii_artRaw||''; }catch(e){}
     rec.__tbScore=__text_to_ascii_artScore(res);
     TBKit.history.record(rec);
     __text_to_ascii_artRender(keys,rk,en);
+}
+function __text_to_ascii_artExportArt(){
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var raw=window.__text_to_ascii_artRaw||'';
+    if(!raw.replace(/\s/g,'')){ ToolBox.showToast(en?'Enter text to render ASCII art first.':'请先输入要转换的文本。','info'); return; }
+    try{
+        var blob=new Blob([raw],{type:'text/plain;charset=utf-8'});
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='ascii-art.txt';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){ try{ URL.revokeObjectURL(a.href); a.remove(); }catch(e){} },0);
+        ToolBox.showToast(en?'ASCII art exported as .txt (spaces and line breaks preserved).':'已导出 .txt，空格与换行原样保留。','success');
+    }catch(e){
+        ToolBox.showToast(en?'Export failed. Your browser may not support local downloads.':'导出失败，当前浏览器可能不支持本地下载。','error');
+    }
 }
 function __text_to_ascii_artExport(){
     if (typeof TBKit === 'undefined') return;
