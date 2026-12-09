@@ -220,7 +220,14 @@ const CASES = [
     ],
     "expect": ["WBNAME OK"],
     "ref": "源码守卫：13 个预设对象均含 nameEn（烛光–深阴影）；旧版只有中文名，英文选择器/复制回退 undefined。"
-  }
+  },{
+  "slug": "photo2/white-balance",
+  "inputs": {"kelvin":"500"},
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;}}};copyResult();var t=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='WBCOPY '+(t.indexOf('Enter a color temperature between 1000 and 40000 K before copying')>=0&&t.indexOf('复制前')<0?'OK':'BAD');"],
+  "expect": ["WBCOPY OK"],
+  "ref": "英文态（isEn=true）复制无效色温 500：须输出英文提示，旧版在校验分支先写死中文 ⇒ BAD；默认 5500 有效态不含该串。"
+}
+
 ];
 async function main() {
   const only = process.argv.slice(2);
