@@ -148,7 +148,7 @@ input[type="number"],input[type="text"],select{font-size:16px;}
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="根据房间面积、瓷砖尺寸、缝隙宽度与损耗率，计算所需瓷砖数量。">Compute the required tile count from room area, tile size, joint width and waste rate.</p>
     <div class="formula-box">
       <div class="formula-title">📐 工作原理与说明</div>
-  <div class="formula-eq">单块连缝面积 = (砖长 + 缝宽) × (砖宽 + 缝宽)；净块数 = 铺贴面积 ÷ 单块连缝面积；采购块数 = ⌈净块数 × (1 + 损耗%)⌉；箱数 = ⌈块数 ÷ 每箱块数⌉</div>
+  <div class="formula-eq">单块连缝面积 = (砖长 + 缝宽) × (砖宽 + 缝宽)；净块数 = 铺贴面积 ÷ 单块连缝面积；采购块数 = ⌈净块数 × (1 + 损耗%)⌉；箱数 = ⌈块数 ÷ 每箱块数⌉；实购片数 = 箱数 × 每箱片数；瓷砖净面积 = 实购片数 × 砖长 × 砖宽（不含缝）；含缝覆盖面积 = 实购片数 × 单块连缝面积</div>
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：((p.tLen+p.gap)×(p.tWid+p.gap))÷1000000；Math.ceil(net×(1+p.waste÷100))；Math.ceil(total÷p.perBox)">Key formulas: ((p.tLen+p.gap)×(p.tWid+p.gap))÷1000000; Math.ceil(net×(1+p.waste÷100)); Math.ceil(total÷p.perBox)</p>
     </div>
     <div class="input-row">
@@ -198,29 +198,41 @@ function num(id){
   setInvalid(el,isNaN(v)||v<0);
   return isNaN(v)?0:v;
 }
+function __dosageRaw(id){
+  var e=document.getElementById(id);
+  return e?String(e.value==null?'':e.value).trim():'';
+}
 function getParams(){
-  var area=num('area'),tLen=num('tLen'),tWid=num('tWid'),gap=num('gap'),waste=num('waste'),perBox=num('perBox');
-  var valid=area>0&&tLen>0&&tWid>0&&gap>=0&&waste>=0&&waste<=50&&perBox>=1&&Number.isInteger(perBox);
+  var raws={area:__dosageRaw('area'),tLen:__dosageRaw('tLen'),tWid:__dosageRaw('tWid'),gap:__dosageRaw('gap'),waste:__dosageRaw('waste'),perBox:__dosageRaw('perBox')};
+  var area=Number(raws.area),tLen=Number(raws.tLen),tWid=Number(raws.tWid),gap=Number(raws.gap),waste=Number(raws.waste),perBox=Number(raws.perBox);
+  var filled=raws.area!==''&&raws.tLen!==''&&raws.tWid!==''&&raws.gap!==''&&raws.waste!==''&&raws.perBox!=='';
+  var valid=filled&&area>0&&tLen>0&&tWid>0&&gap>=0&&waste>=0&&waste<=50&&perBox>=1&&Number.isInteger(perBox);
   return {area:area,tLen:tLen,tWid:tWid,gap:gap,waste:waste,perBox:perBox,valid:valid};
 }
 function calc(){
   var p=getParams();
   if(!p.valid){lastResult='';document.getElementById('res').innerHTML='<p style="color:var(--danger);">请输入有效的面积、瓷砖尺寸；损耗率 0–50，每箱片数为 ≥1 整数</p>';return;}
   var unitArea=((p.tLen+p.gap)*(p.tWid+p.gap))/1000000;
+  var tileNetArea=(p.tLen*p.tWid)/1000000;
   var net=p.area/unitArea;
   var total=Math.ceil(net*(1+p.waste/100));
   var boxes=Math.ceil(total/p.perBox);
-  var buyArea=total*unitArea;
-  lastResult='瓷砖铺贴用量计算结果\n房间面积：'+p.area+' m²\n瓷砖规格：'+p.tLen+'×'+p.tWid+'mm，缝宽 '+p.gap+'mm\n单块含缝面积：'+unitArea.toFixed(4)+' m²\n净用量：'+net.toFixed(1)+' 片\n损耗率：'+p.waste+'%\n总用量：'+total+' 片（'+boxes+' 箱，每箱 '+p.perBox+' 片）\n采购面积：'+buyArea.toFixed(2)+' m²';
+  var purchasedPieces=boxes*p.perBox;
+  var purchasedNetArea=purchasedPieces*tileNetArea;
+  var purchasedCoverageArea=purchasedPieces*unitArea;
+  lastResult='瓷砖铺贴用量计算结果\n房间面积：'+p.area+' m²\n瓷砖规格：'+p.tLen+'×'+p.tWid+'mm，缝宽 '+p.gap+'mm\n单块净面积：'+tileNetArea.toFixed(4)+' m²\n单块含缝面积：'+unitArea.toFixed(4)+' m²\n净用量：'+net.toFixed(1)+' 片\n损耗率：'+p.waste+'%\n计损耗后需求：'+total+' 片\n采购箱数：'+boxes+' 箱（每箱 '+p.perBox+' 片）\n实购片数：'+purchasedPieces+' 片\n瓷砖净面积：'+purchasedNetArea.toFixed(2)+' m²\n含缝覆盖面积：'+purchasedCoverageArea.toFixed(2)+' m²';
   var html='<div class="data-grid">'+
     '<div class="data-card"><div class="num">'+unitArea.toFixed(4)+'</div><div class="label">单块含缝面积 (m²)</div></div>'+
     '<div class="data-card"><div class="num">'+net.toFixed(1)+'</div><div class="label">净用量 (片)</div></div>'+
-    '<div class="data-card"><div class="num">'+total+'</div><div class="label">总用量 (片)</div></div>'+
+    '<div class="data-card"><div class="num">'+total+'</div><div class="label">计损耗后需求 (片)</div></div>'+
     '<div class="data-card"><div class="num">'+boxes+'</div><div class="label">采购箱数</div></div>'+
+    '<div class="data-card"><div class="num">'+purchasedPieces+'</div><div class="label">实购片数 (片)</div></div>'+
+    '<div class="data-card"><div class="num">'+purchasedNetArea.toFixed(2)+'</div><div class="label">瓷砖净面积 (m²)</div></div>'+
+    '<div class="data-card"><div class="num">'+purchasedCoverageArea.toFixed(2)+'</div><div class="label">含缝覆盖面积 (m²)</div></div>'+
     '</div>';
   html+='<p style="margin-top:8px;">含缝尺寸 '+(p.tLen+p.gap)+'×'+(p.tWid+p.gap)+'mm，单块面积 <strong>'+unitArea.toFixed(4)+' m²</strong>。</p>';
   html+='<p>净用量 '+net.toFixed(1)+' 片 × (1 + '+p.waste+'%)，向上取整 = <strong style="color:var(--primary);">'+total+' 片</strong>。</p>';
-  html+='<p>每箱 '+p.perBox+' 片，需采购 <strong style="color:var(--primary);">'+boxes+' 箱</strong>，采购面积约 '+buyArea.toFixed(2)+' m²。</p>';
+  html+='<p>每箱 '+p.perBox+' 片，需采购 <strong style="color:var(--primary);">'+boxes+' 箱</strong>，实购 <strong>'+purchasedPieces+' 片</strong>；按瓷砖净面积（不含缝）约 <strong>'+purchasedNetArea.toFixed(2)+' m²</strong>，按单块含缝面积估算可覆盖 <strong>'+purchasedCoverageArea.toFixed(2)+' m²</strong>。</p>';
   const __g2=html;document.getElementById('res').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 function copyRes(){

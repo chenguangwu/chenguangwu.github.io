@@ -95,9 +95,11 @@ const CASES = [
     "perBox": "4"
   },
   "expect": [
-    "31.53"
+    "31.89",
+    "31.68",
+    "实购片数"
   ],
-  "ref": "auto-restore"
+  "ref": "30㎡/600×600/缝2mm/损耗5%/每箱4片：净用量 82.8→损耗后 87 片→22 箱→实购 88 片；瓷砖净面积 88×0.36=31.68㎡，含缝覆盖 88×0.362404=31.89㎡。旧版按需求 87×0.3624=31.53 称采购面积 ⇒ 本断言必红。"
 },
 {
   "slug": "electrical/calc-power-voltage",
@@ -805,7 +807,20 @@ const CASES = [
   ],
   "expect": [ "BPDIR2 OK" ],
   "ref": "F-BPDIR2 无效分支清空旧表格/差异/图表，历史记录与分析导出均被 __bpValid 门控，失败不保留可导出的旧结论。"
-}
+},
+{
+  "slug": "construction/calc-dosage-1",
+  "inputs": {"area":"1.8","tLen":"600","tWid":"600","gap":"0","waste":"0","perBox":"4"},
+  "expect": ["8 片", "2 箱", "2.88"],
+  "ref": "零缝/零损耗边界：1.8㎡÷0.36=5 片，计损耗后仍 5 片，每箱 4 片向上取整 2 箱，实购 8 片；瓷砖净面积与含缝覆盖均为 8×0.36=2.88㎡。验证零值允许且整箱多出 3 片被计入，旧版仍按 5 片显示采购面积 1.80㎡ ⇒ 本断言必红。"
+},
+{
+  "slug": "construction/calc-dosage-1",
+  "inputs": {"area":"20","tLen":"600","tWid":"600","gap":"","waste":"5","perBox":"4"},
+  "expect": ["请输入有效的面积、瓷砖尺寸"],
+  "ref": "空缝宽不得按 0 静默：gap 留空时须判无效并提示，不得继续用 0 算采购；同时 lastResult 清空，复制按钮不得回放旧结果。显式填 0 才走零缝分支（见上一用例）。"
+},
+
 ];
 async function main() {
   const only = process.argv.slice(2);
