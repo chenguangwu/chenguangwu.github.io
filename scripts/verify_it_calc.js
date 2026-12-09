@@ -9087,7 +9087,7 @@ const CASES = [
   },
   {
     slug: "it/hash",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf('currentFileData = null;')>=0&&h.indexOf('reader.onerror')>=0&&h.indexOf('var fseq = __hashSeq.file;')>=0;document.getElementById('__tbProbe').textContent='HASHFILE '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf('currentFileData = null;')>=0&&h.indexOf('reader.onerror')>=0&&(h.indexOf('var fseq = __hashSeq.file;')>=0||h.indexOf('var fseq = ++__hashSeq.file;')>=0);document.getElementById('__tbProbe').textContent='HASHFILE '+(ok?'OK':'BAD');"],
     expect: ["HASHFILE OK"],
     ref: "IT-NFILE：选择新文件立即清空旧摘要与旧二进制（读取期间旧结果不可见、不可复制），读取失败有错误分支；算法重算回包受文件代次守卫。旧实现读取期间旧摘要仍可见可复制，且文件页算法变更重算未记录/检查文件代次。",
   },
@@ -22438,7 +22438,7 @@ const CASES = [
     clicks: ["convertBinToText();var n=document.getElementById('outputText').placeholder||'';document.getElementById('__tbProbe').textContent='BIN1060 '+((!document.getElementById('outputText').value&&/二进制字符/.test(n))?'OK':'BAD '+n);"],
     expect: ["BIN1060 OK"],
     ref: "第1060批：0100000X 必须整段校验报错，不能 parseInt 部分解析后补齐成零字节；错误提示定位第 8 个非法字符。",
-  },,
+  },
   // ── 第1061批：字符编码文本守卫 / 十六进制 BOM 保留 ──
   {
     slug: "it/char-encoder",
@@ -23586,20 +23586,27 @@ const CASES = [
     clicks: ["var q=String.fromCharCode(34);var ok0=true;try{assertSafeJsonNumbers('{'+q+'v'+q+':0e2}')}catch(e){ok0=false}var msg='';try{assertSafeJsonNumbers('{'+q+'v'+q+':3e-324}')}catch(e){msg=e.message}document.getElementById('__tbProbe').textContent='CSVSUB '+((ok0&&/亚正规|Subnormal/.test(msg))?'OK':'FAIL:'+ok0+'|'+msg);"],
     expect: ["CSVSUB OK"],
     ref: "第112批·零指数与亚正规数：0e2 是合法真零应放行；3e-324 会被 JSON.parse 舍入为 5e-324，不能无损，必须拒绝并提示改字符串。"
-  },,
+  },
 {
     slug: "it/hash-multi",
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash-multi.html','utf8');var ok=h.indexOf(\"__hmEn()?'Computing…':'计算中…'\")>=0&&h.indexOf('still computing')>=0&&h.indexOf(\"push(label,'—','computing')\")<0;document.getElementById('__tbProbe').textContent='HMSTAT '+(ok?'OK':'BAD');"],
     expect: ["HMSTAT OK"],
     ref: "IT-NHSTAT：SHA 等待期间逐项显示本地化『计算中…』，汇总显示仍在计算数量；旧实现占位符仅『—』，汇总称已计算 0 种。",
-  },,
+  },
 {
     slug: "it/hash",
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf('function invalidateBatch')>=0&&h.indexOf('__hashSeq.batch++')>=0&&h.split('invalidateBatch();').length-1>=3&&h.indexOf('配置已更改，请重新计算批量结果')>=0;document.getElementById('__tbProbe').textContent='HMCFG '+(ok?'OK':'BAD');"],
     expect: ["HMCFG OK"],
     ref: "IT-NHCFG：算法勾选、HMAC 开关、密钥输入变化须递增批量代次并清掉已完成批量结果，防止旧配置异步回包覆盖/与新配置混排。",
+  },
+{
+    slug: "it/hash",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf('var fseq = ++__hashSeq.file;')>=0&&h.indexOf('fseq !== __hashSeq.file')>=0;document.getElementById('__tbProbe').textContent='HMFSEQ '+(ok?'OK':'BAD');"],
+    expect: ["HMFSEQ OK"],
+    ref: "IT-NHFSEQ：文件页算法变化重算必须在发起时递增文件代次，绑定本次文件与配置；旧实现只读取现有代次，两次重算共享，乱序回包可覆盖。",
   },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
