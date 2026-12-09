@@ -503,7 +503,13 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "paper/carbon-5",
+    inputs: { v0:"1e308", v1:"20", v2:"70" },
+    clicks: ["calc();var snap=(typeof __carbon_5Snapshot==='string')?__carbon_5Snapshot:'';var ok=(typeof __carbon_5Valid!=='undefined')&&__carbon_5Valid===false&&snap==='';document.getElementById('__tbProbe').textContent='PAPEROVF '+((ok)?'OK':'BAD valid='+(typeof __carbon_5Valid)+' snap='+snap.slice(0,30));"],
+    expect: ["PAPEROVF OK"],
+    ref: "复核失败：1e308×20% 溢出仍置有效并复制。现先计算全部派生量并逐一 isFinite，溢出即 fail 清空有效态和快照，不保存历史。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
