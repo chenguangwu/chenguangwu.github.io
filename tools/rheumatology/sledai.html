@@ -483,37 +483,62 @@ function applySledaiPreset(kind){
 </script>
 
 <script>
-var __esl=function(){
+var __eslScore=function(){
+  var st=window.__sledaiState;
+  if(st&&typeof st.score==='number'&&isFinite(st.score)&&st.confirmed)return st.score;
+  var e=document.querySelector('#result .stat-card .val');
+  if(!e)return NaN;var v=parseFloat((e.textContent||'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:NaN;
+};
+var __eslLabel=function(){
+  var en=false;try{en=TBKit.util.isEn();}catch(e){}
+  var st=window.__sledaiState;
+  var a=(st&&typeof st.score==='number')?String(st.score):'';
+  var b=(st&&st.level)?(' · '+st.level):'';
+  return en?('Score '+a+b):('得分 '+a+b);
+};
+var __eslHist=function(){var KEY='__tbn_sledai_score';var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}return Array.isArray(hist)?hist:[];};
+var __eslRender=function(){
   if(typeof TBKit==='undefined')return;
-  var acc=(function(){var e=document.querySelector('#result .stat-card .val');if(!e)return NaN;var v=parseFloat((e.textContent||'').replace(/[^0-9.\-]/g,''));return isFinite(v)?v:NaN;})();
-  if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
-  var lab=(function(){var vs=document.querySelectorAll('#result .stat-card .val');if(!vs.length)return '';var a=(vs[0].textContent||'').trim();var b=vs.length>1?(' · '+(vs[1].textContent||'').trim()):'';return ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Score ':'得分 ')+a+b;})();
+  var host=document.getElementById('__tbnExtras');if(!host)return;
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}
   var LBL=EN?'SLEDAI-2K Total':'记录 SLEDAI-2K 总分(分)';
   var T=EN?{hist:'History',sc:'Score',no:'#',time:'Time',exp:'Export CSV',file:'history.csv',col:'Type'}
           :{hist:'历史记录',sc:'记录值',no:'序号',time:'时间',exp:'导出 CSV',file:'history.csv',col:'备注'};
-  var KEY='__tbn_sledai_score';
-  var hist=[];try{hist=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){hist=[];}
-  if(!Array.isArray(hist))hist=[];
-  var last=hist[hist.length-1];
-  if(!last||last.v!==acc||(lab&&last.l!==lab)){hist.push({t:Date.now(),v:acc,l:lab||''});}
-  if(hist.length>30)hist=hist.slice(-30);
-  try{localStorage.setItem(KEY,JSON.stringify(hist));}catch(e){}
-  var __rec={};__rec[LBL]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);
-  var host=document.getElementById('__tbnExtras');
-  if(!host)return;
-  if(hist.length<2){host.innerHTML='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'The activity trend chart appears after 2+ assessments.':'至少完成 2 次 SLEDAI 评估后显示活动度趋势图。')+'</p>';return;}
-  host.innerHTML='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+  var hist=__eslHist();
+  var canSave=!!(window.__sledaiState&&window.__sledaiState.confirmed);
+  var html='';
+  if(canSave){
+    html+='<div style="margin:8px 0 10px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-secondary);"><strong>'+(EN?'Save this assessment':'保存本次评估')+'</strong><p style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">'+(EN?'Only click when the current item-by-item review is a distinct completed assessment. Editing a draft will not add a trend point.':'仅当你确认当前逐项核对已构成一次独立完成的评估时点击；编辑草稿不会自动新增趋势点。')+'</p><button type="button" class="btn primary" onclick="__eslSave()">'+(EN?'Save assessment':'保存本次评估')+'</button></div>';
+  }
+  if(hist.length<2){
+    html+='<p style="color:var(--text-muted);font-size:13px;margin:8px 0">'+(EN?'The activity trend chart appears after 2+ saved assessments.':'至少保存 2 次独立评估后显示活动度趋势图。')+'</p>';
+    host.innerHTML=html;return;
+  }
+  html+='<h3 style="font-size:15px;margin:8px 0">'+T.hist+'（'+LBL+'）</h3><div id="__tbnChart"></div><div id="__tbnTable"></div><div id="__tbnDiff"></div>';
+  host.innerHTML=html;
   var labels=hist.map(function(h,i){return '#'+(i+1);});
   if(TBKit.chart&&TBKit.chart.line){try{TBKit.chart.line('#__tbnChart',{labels:labels,series:[{name:LBL,data:hist.map(function(h){return h.v;})}]});}catch(e){}}
   var rows=hist.map(function(h,i){return ['#'+(i+1),new Date(h.t).toLocaleString(),h.v,h.l||''];});
   if(TBKit.matrix&&TBKit.matrix.table){try{TBKit.matrix.table('#__tbnTable',{head:[T.no,T.time,T.sc,T.col],rows:rows,search:false});}catch(e){}}
   if(TBKit.util&&TBKit.util.diffBox)TBKit.util.diffBox('#__tbnDiff',[LBL]);
-  var btn=document.createElement('button');
-  btn.type='button';btn.className='btn';btn.textContent=T.exp;
+  var btn=document.createElement('button');btn.type='button';btn.className='btn';btn.textContent=T.exp;
   btn.onclick=function(){if(TBKit.export&&TBKit.export.csv)TBKit.export.csv(T.file,rows);};
   host.appendChild(btn);
 };
+var __eslSave=function(){
+  if(typeof TBKit==='undefined')return;
+  var st=window.__sledaiState;if(!st||!st.confirmed)return;
+  var acc=__eslScore();if(typeof acc!=='number'||!isFinite(acc)||acc<0)return;
+  var hist=__eslHist();
+  hist.push({t:Date.now(),v:acc,l:__eslLabel()});
+  if(hist.length>30)hist=hist.slice(-30);
+  try{localStorage.setItem('__tbn_sledai_score',JSON.stringify(hist));}catch(e){}
+  try{var __rec={};__rec[(TBKit.util.isEn()?'SLEDAI-2K Total':'记录 SLEDAI-2K 总分(分)')]=acc;if(TBKit.history&&TBKit.history.record)TBKit.history.record(__rec);}catch(e){}
+  try{TBKit.showToast&&TBKit.showToast(TBKit.util.isEn()?'Assessment saved; trend updated.':'本次评估已保存，趋势已更新。');}catch(e){}
+  __eslRender();
+};
+var __esl=function(){__eslRender();};
+window.__eslSave=__eslSave;
 var __f0=calc;calc=function(){var __r=__f0.apply(null,arguments);__esl();return __r;};
 </script>
 </body>
