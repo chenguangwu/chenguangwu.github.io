@@ -1703,6 +1703,12 @@ async function main() {
     expect: ["须为非负数字"],
     ref: "复核失败：烘焙重量用 isNaN 校验，1e309 得到 Infinity 仍进入缩放。现按 Number.isFinite 逐行拒绝并标出该行。"
   },
+
+  { slug: "food/food-calculator",
+    inputs: {},
+    clicks: ["calcPepper();var s=document.querySelector('#pepperList .shu-val').textContent;var res=document.getElementById('pepperResult').innerText;document.getElementById('__tbProbe').textContent='PEPPER '+((s.indexOf('×')<0&&res.indexOf('不能按个数相加')>=0&&res.indexOf('辣度等级')<0)?'OK':'BAD '+s);"],
+    expect: ["PEPPER OK"],
+    ref: "复核失败：单行显示 SHU 区间 × 个数，顶部称计算总辣度。现单行仅显示区间，说明个数只计数、不能换算总辣度，结果不再输出辣度等级。" },
 ];
   for (const c of cases) {
     try {
