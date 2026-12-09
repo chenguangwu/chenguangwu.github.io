@@ -5476,6 +5476,20 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/logic-gate-simulator.html','utf8');var i=h.indexOf('function setComboWire');var j=h.indexOf('function clearCombo',i);var seg=h.slice(i,j);var ok=seg.indexOf('__lgSave()')>=0;document.getElementById('__tbProbe').textContent='LGSAVE '+(ok?'OK':'BAD');"],
     expect: ["LGSAVE OK"],
     ref: "setComboWire 改接输入来源是连线变更，必须在函数内立即 __lgSave，不能等下一次增删门或开关才落盘。"
+  },
+  {
+    slug: "science/exp-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/exp-calculator.html','utf8');var ok=h.indexOf('任意正底数')>=0&&h.indexOf('双曲函数')>=0&&h.indexOf('e 为底的指数运算')<0;document.getElementById('x').value='EXP85DESC '+(ok?'OK':'BAD');"],
+    expect: ["EXP85DESC OK"],
+    ref: "构建期 SEO 描述必须与实际功能一致：承诺任意正底数、指数系数与双曲函数，且删除旧「e 为底的指数运算」占位。"
+  },
+  {
+    slug: "science/exp-calculator",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/coulomb-force.html','utf8');var ok=h.indexOf('相对介电常数')>=0&&h.indexOf('均匀、线性、各向同性介质')>=0&&h.indexOf('真空中两点电荷间静电力大小')<0;document.getElementById('q1').value='CLF85DESC '+(ok?'OK':'BAD');"],
+    expect: ["CLF85DESC OK"],
+    ref: "库仑定律 SEO 描述必须说明均匀/线性/各向同性介质与相对介电常数 εr，不再只写真空公式。"
   }
 ];
 
