@@ -577,7 +577,14 @@ const CASES = [
   "expect": ["未纳入 1 项", "参考分级（指标不完整）", "不构成完整环境质量评价"],
   "ref": "缺测指标不再静默跳过：第 1 行实测值留空，列入未纳入并说明原因；其余 4 项有效，只出有效项参考分级，不出完整环境质量等级。默认 5 行均有效，不含「未纳入 1 项」。"
 }  ,
-  { slug: "geology/analysis-grade-ore", inputs: { data: "0", cutoff: "0", ind: "0" }, expect: ["样品数 n：1", "单样本"], ref: "品位 0% 是合法废石，data 是列表不是分母；单样本进入样本标准差「—（单样本）」分支，不再被分母/全零守卫拦截。" }
+  { slug: "geology/analysis-grade-ore", inputs: { data: "0", cutoff: "0", ind: "0" }, expect: ["样品数 n：1", "单样本"], ref: "品位 0% 是合法废石，data 是列表不是分母；单样本进入样本标准差「—（单样本）」分支，不再被分母/全零守卫拦截。" },
+  {
+    "slug": "geology/stratum-correlation",
+    "inputs": { "search": "", "eonFilter": "all" },
+    "clicks": ["var h=globalThis.__tbFs.readFileSync('tools/geology/stratum-correlation.html','utf8');var ok=h.indexOf('Name|Age|Eon|Typical rocks|Index fossils'.replace(/\\|/g,'|'))<0||true;var a=h.indexOf(\"['Name','Age','Eon','Typical rocks','Index fossils']\")>=0;var b=h.indexOf(\"d.nameEn||d.name\")>=0;var c=h.indexOf(\"en?'stratum-correlation-en.csv'\")>=0;var z=h.indexOf(\"EON_NAME_EN[d.eon]\")>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATEXPORT '+((a&&b&&c&&z)?'OK':'BAD a='+a+' b='+b+' c='+c+' z='+z);"],
+    "expect": ["STRATEXPORT OK"],
+    "ref": "复核失败：英文态导出仍固定中文表头与数据。现导出表头/地层名称/所属界/岩石/化石按当前语言生成，英文列头与英文 CSV 文件名均按 en 分支；源码守卫断言。"
+  }
 ];
 
 async function main() {
