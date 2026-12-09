@@ -9265,11 +9265,18 @@ const CASES = [
   },
   {
     slug: "it/uuid-v5-generator",
-    inputs: { ns: "6ba7b810-9dad-11d1-80b4-00c04fd430c8", name: "example.com" },
+    inputs: { ns: "6ba7b810-9dad-11d1-80b4-00c04fd430c8", name: "example.com\nexample.org" },
     awaitClicks: true,
-    clicks: ["generate().then(function(){var t=lastCopyLines.join('\\n');document.getElementById('output').value='V5LINES n='+lastCopyLines.length+' sep='+t.split('\\n').length+' first='+t.split('\\n')[0].slice(0,12);})"],
+    clicks: ["(function(){return new Promise(function(res){setTimeout(function(){generate().then(function(){var t=lastCopyLines.join('\\n');document.getElementById('output').value='V5LINES n='+lastCopyLines.length+' sep='+t.split('\\n').length+' first='+t.split('\\n')[0].slice(0,12);res();});},80);});})()"],
     expect: ["V5LINES n=2 sep=2 first=example.com"],
     ref: "第801批：v5 复制按「名称 → UUID」逐行序列化（lastCopyLines），明确保留名称与结果的对应关系；不能取容器 textContent 把多行粘连。旧实现没有结构化数组 ⇒ 探针不出现。",
+  },
+  {
+    slug: "it/uuid-v5-generator",
+    inputs: { ns: "6ba7b810-9dad-11d1-80b4-00c04fd430c8", name: "example.com" },
+    clicks: ["var s=String(generate);var g=s.indexOf('const gen=++__v5Gen')>=0;var c=(s.match(/gen!==__v5Gen/g)||[]).length;var l=s.indexOf('lastCopyLines=lines')>=0;document.getElementById('__tbProbe').textContent='V5GEN '+((g&&c>=2&&l)?'OK':'BAD '+g+'/'+c+'/'+l);"],
+    expect: ["V5GEN OK"],
+    ref: "连续生成/改输入时用代次令牌作废旧请求：generate 取 gen、每次 await 后与末尾更新前都比对 gen!==__v5Gen，只有当前代次能写 lastCopyLines 与 output。"
   },
   {
     slug: "it/uuid-v5-generator",

@@ -269,8 +269,9 @@ async function uuidv5(ns,name){
   return h.slice(0,4).join('')+'-'+h.slice(4,6).join('')+'-'+h.slice(6,8).join('')+'-'+h.slice(8,10).join('')+'-'+h.slice(10,16).join('');
 }
 let lastCopyLines=[];
-// 输入/命名空间/预设变更使旧结果失效：清空结果区与复制列表，避免旧请求延迟完成后覆盖新结果。
-function __v5Invalidate(){lastCopyLines=[];const o=document.getElementById('output');if(o)o.innerHTML='';}
+let __v5Gen=0;
+// 输入/命名空间/预设变更使旧结果失效：清空结果区与复制列表，并递增代次令等待中的请求作废。
+function __v5Invalidate(){__v5Gen++;lastCopyLines=[];const o=document.getElementById('output');if(o)o.innerHTML='';}
 async function generate(){
   const ns=document.getElementById('ns').value;
   // 名称首尾空格参与确定性哈希，不做 trim；仅按行拆分并跳过完全空白的行。
@@ -283,15 +284,19 @@ async function generate(){
     document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ '+msg+'</p>';
     alert(msg);return;
   }
+  const gen=++__v5Gen;
+  const lines=[];
   let html='';
-  lastCopyLines=[];
   for(const name of names){
     let id=await uuidv5(ns,name);
+    if(gen!==__v5Gen)return;
     if(!id){alert(((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"Namespace UUID format error":"命名空间 UUID 格式错误"));return;}
     if(upper)id=id.toUpperCase();
     html+='<div class="code-row">'+escapeHtml(name)+' → '+escapeHtml(id)+'</div>';
-    lastCopyLines.push(name+' → '+id);
+    lines.push(name+' → '+id);
   }
+  if(gen!==__v5Gen)return;
+  lastCopyLines=lines;
   document.getElementById('output').innerHTML=html;
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
