@@ -1713,7 +1713,13 @@ const CASES = [
   clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('0.004')>=0&&h.indexOf('0.00 份')<0&&h.indexOf('4.00')>=0;document.getElementById('__tbProbe').textContent='MENUSMALL '+(ok?'OK':'BAD '+h.slice(0,120));"],
   expect: ["MENUSMALL OK"],
   ref: "第106批·销量精度档位：旧 fmtQty 非整数固定两位，0.004 显示 0.00 而营收按 0.004 计 4.00。修复后按数量本身最多 6 位小数、不补尾零；0.004/0.4/1.5 与整数全部与计算口径一致。"
-}
+},
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["var b=document.getElementById('tab-brix'),g=document.getElementById('tab-sg');var ev={key:'ArrowRight',preventDefault:function(){}};syrupTabKey(ev,b);var ok=currentInput==='sg'&&g.getAttribute('aria-selected')==='true'&&b.getAttribute('aria-selected')==='false'&&g.getAttribute('tabindex')==='0'&&b.getAttribute('tabindex')==='-1';var ev2={key:'Home',preventDefault:function(){}};syrupTabKey(ev2,g);ok=ok&&currentInput==='brix'&&b.getAttribute('aria-selected')==='true'&&b.getAttribute('tabindex')==='0'&&g.getAttribute('tabindex')==='-1';document.getElementById('__tbProbe').textContent='SYPHTAB '+(ok?'OK':'BAD');"],
+  expect: ["SYPHTAB OK"],
+  ref: "复核失败重做·糖度换算输入标签缺方向键：标签组须 roving tabindex（选中 0、其余 -1），ArrowRight/ArrowDown 循环到下一标签并同步 aria-selected/面板，Home 回首个标签；旧版仅 onclick、全部可 Tab 且方向键无效 ⇒ 本用例必红。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

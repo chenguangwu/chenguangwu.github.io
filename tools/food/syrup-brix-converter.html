@@ -146,11 +146,11 @@
       <div class="formula-desc tb-bi"><span class="t-zh">输入糖浆的白利度(Brix)、比重(SG)、波美度(°Bé)或折射率(RI)中任一值，转换为其余浓度指标，用于烘焙、酿酒与饮料调配中糖浓度的统一对照</span><span class="t-en">Convert syrup concentration between Brix, specific gravity, Baume and refractive index</span></div>
     </div>
 
-    <div class="conv-tabs" role="tablist" aria-label="输入方式">
-      <button type="button" class="conv-tab active" role="tab" id="tab-brix" data-mode="brix" aria-selected="true" aria-controls="panel-brix" onclick="switchInput('brix')">Brix 输入</button>
-      <button type="button" class="conv-tab" role="tab" id="tab-sg" data-mode="sg" aria-selected="false" aria-controls="panel-sg" onclick="switchInput('sg')">比重(SG)输入</button>
-      <button type="button" class="conv-tab" role="tab" id="tab-baume" data-mode="baume" aria-selected="false" aria-controls="panel-baume" onclick="switchInput('baume')">波美度输入</button>
-      <button type="button" class="conv-tab" role="tab" id="tab-ri" data-mode="ri" aria-selected="false" aria-controls="panel-ri" onclick="switchInput('ri')">折射率(RI)输入</button>
+    <div class="conv-tabs" role="tablist" aria-label="输入方式" aria-orientation="horizontal">
+      <button type="button" class="conv-tab active" role="tab" id="tab-brix" data-mode="brix" aria-selected="true" aria-controls="panel-brix" tabindex="0" onclick="switchInput('brix')" onkeydown="syrupTabKey(event,this)">Brix 输入</button>
+      <button type="button" class="conv-tab" role="tab" id="tab-sg" data-mode="sg" aria-selected="false" aria-controls="panel-sg" tabindex="-1" onclick="switchInput('sg')" onkeydown="syrupTabKey(event,this)">比重(SG)输入</button>
+      <button type="button" class="conv-tab" role="tab" id="tab-baume" data-mode="baume" aria-selected="false" aria-controls="panel-baume" tabindex="-1" onclick="switchInput('baume')" onkeydown="syrupTabKey(event,this)">波美度输入</button>
+      <button type="button" class="conv-tab" role="tab" id="tab-ri" data-mode="ri" aria-selected="false" aria-controls="panel-ri" tabindex="-1" onclick="switchInput('ri')" onkeydown="syrupTabKey(event,this)">折射率(RI)输入</button>
     </div>
 
     <div id="panel-brix" role="tabpanel" aria-labelledby="tab-brix">
@@ -367,12 +367,16 @@ function currentBrixValue() {
 }
 
 // 仅切换当前模式与面板/按钮态，不做读数换算；历史回放先切模式再回填字段时复用
+var SYRUP_TAB_DEFS=[['tab-brix','brix'],['tab-sg','sg'],['tab-baume','baume'],['tab-ri','ri']];
 function __syrupSetMode(type) {
   currentInput = type;
-  document.querySelectorAll('.conv-tab').forEach(function(t) {
-    var on = t.getAttribute('data-mode') === type;
+  SYRUP_TAB_DEFS.forEach(function(def) {
+    var t=document.getElementById(def[0]); if(!t) return;
+    var on = def[1] === type;
     t.classList.toggle('active', on);
     t.setAttribute('aria-selected', on ? 'true' : 'false');
+    t.setAttribute('tabindex', on ? '0' : '-1');
+    t.tabIndex = on ? 0 : -1;
   });
   document.getElementById('panel-brix').style.display = type === 'brix' ? 'block' : 'none';
   document.getElementById('panel-sg').style.display = type === 'sg' ? 'block' : 'none';
@@ -380,6 +384,21 @@ function __syrupSetMode(type) {
   document.getElementById('panel-ri').style.display = type === 'ri' ? 'block' : 'none';
 }
 
+function syrupTabKey(e,btn){
+  if(!e||!btn) return;
+  var tabs=SYRUP_TAB_DEFS.map(function(def){return document.getElementById(def[0]);});
+  var i=tabs.indexOf(btn); if(i<0) return;
+  var k=e.key, ni=i;
+  if(k==='ArrowRight'||k==='ArrowDown') ni=(i+1)%tabs.length;
+  else if(k==='ArrowLeft'||k==='ArrowUp') ni=(i-1+tabs.length)%tabs.length;
+  else if(k==='Home') ni=0;
+  else if(k==='End') ni=tabs.length-1;
+  else return;
+  e.preventDefault();
+  var t=tabs[ni];
+  switchInput(SYRUP_TAB_DEFS[ni][1]);
+  try{ t.focus(); }catch(err){}
+}
 function switchInput(type) {
   var brix = currentBrixValue();
   __syrupSetMode(type);
