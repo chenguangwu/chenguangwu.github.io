@@ -5565,7 +5565,13 @@ const CASES = [
 { slug: "life/frequency-converter",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/life/frequency-converter.html','utf8');var ok=h.indexOf('换算结果超出数值可表示范围')>=0&&h.indexOf('__frequency_converterValid = true')>=0&&h.indexOf('frequency-converter-current.csv')>=0&&h.indexOf('ratio>=0.95 && ratio<=1.05')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='FREQLANG '+(ok?'OK':'BAD');"],
   expect: ["FREQLANG OK"],
-  ref: "复核失败：1e308 GHz 溢出后仍显示 -- 与周期 0，参照把 5 Hz 写成约等于 20 Hz，导出只有截断历史，英文动态仍中文。现溢出拦截、比例表述、当前完整 CSV、动态双语与语言重绘。" }
+  ref: "复核失败：1e308 GHz 溢出后仍显示 -- 与周期 0，参照把 5 Hz 写成约等于 20 Hz，导出只有截断历史，英文动态仍中文。现溢出拦截、比例表述、当前完整 CSV、动态双语与语言重绘。" },
+{
+  slug: "life/energy-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/energy-converter.html','utf8');var ok=h.indexOf('1055.05585262')>=0&&h.indexOf('1054.68')>=0&&h.indexOf('GB 28050-2011')>=0&&h.indexOf('1169/2011')>=0&&h.indexOf('1.5 V × 2 Ah = 3 Wh = 10,800 J')>=0&&h.indexOf('log10E = 4.8 + 1.5M')>=0&&h.indexOf('不能用于灾害损失或烈度判断')>=0;document.getElementById('__tbProbe').textContent='ENGREF '+(ok?'OK':'BAD');"],
+  expect: ["ENGREF OK"],
+  ref: "复核失败重做·能量换算参照来源与 BTU 口径：页面须明确 BTU(IT)=1055.05585262 J 与热化学 BTU 1054.68 J 的区别、食品标签 GB 28050-2011/欧盟 1169/2011 的 1 kcal=4.184 kJ 口径、5 号碱性电池 1.5V×2Ah 的估算前提、闪电数 GJ 与 M7 地震 Gutenberg–Richter 量级及不可用于灾害/烈度判断。旧版只有裸参照值，无标准号与适用范围 ⇒ 本用例必红。"
+},
 ];
 // ---------------------------------------------------------------- main
 async function main() {
@@ -5576,7 +5582,7 @@ async function main() {
     inputs: {},
     clicks: ["TBKit.history.clear();document.getElementById('roster').value='张三,2\n李四,1';document.getElementById('saveRoster').checked=false;calc();__stats_13_last=0;__stats_13Extras();var a=TBKit.history.last()||{};document.getElementById('saveRoster').checked=true;calc();__stats_13_last=0;__stats_13Extras();var b=TBKit.history.last()||{};document.getElementById('__tbProbe').textContent='ROSTER '+((String(a.roster||'').indexOf('张三')<0&&String(a.roster||'').indexOf('未保存名单')>=0&&String(b.roster||'').indexOf('张三,2')>=0)?'OK':'BAD a='+(a.roster||'')+' b='+(b.roster||''));"],
     expect: ["ROSTER OK"],
-    ref: "复核失败：含名单快照直接进入本地历史。现默认关闭保存，历史以“未保存名单”替代姓名；显式勾选才保存原始名单，另有清除本地历史按钮。" },
+    ref: "复核失败：含名单快照直接进入本地历史。现默认关闭保存，历史以“未保存名单”替代姓名；显式勾选才保存原始名单，另有清除本地历史按钮。" }
 ];
   for (const c of cases) {
     try {
