@@ -530,7 +530,12 @@
     var rec=best[modeKey];
     var isNewBest=false;
     if(win){
-      if(!rec || steps<rec.steps){ rec={steps:steps,won:true}; best[modeKey]=rec; isNewBest=setBest(best); }
+      if(!rec || steps<rec.steps){
+        rec={steps:steps,won:true}; best[modeKey]=rec;
+        var __g2BestSaved=setBest(best);
+        isNewBest=__g2BestSaved;
+        if(!__g2BestSaved) toast(g2T('最佳成绩保存失败：浏览器存储不可用或空间不足，本次成绩刷新后可能丢失。','Could not save your best score: browser storage is unavailable or full. It may be lost after reload.'));
+      }
     }
     var modeLabel=(cfg.len+(cfg.unique?'N':'D')).toUpperCase();
     lastOutcome={type:'finish', win:win, newBest:isNewBest, modeLabel:modeLabel};
@@ -653,14 +658,15 @@
   function g2En(){ try{ return (typeof TBKit!=='undefined' && TBKit.util.isEn()); }catch(e){ return false; } }
   function g2T(zh,en){ return g2En()?en:zh; }
   function g2GamesLoad(){ try{ var a=JSON.parse(localStorage.getItem(G2_GKEY)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
-  function g2GamesSave(a){ try{ localStorage.setItem(G2_GKEY, JSON.stringify(a.slice(0,100))); }catch(e){} }
+  function g2GamesSave(a){ try{ localStorage.setItem(G2_GKEY, JSON.stringify(a.slice(0,100))); return true; }catch(e){ return false; } }
   function g2FmtDate(t){ var d=new Date(t); function q(x){return (x<10?'0':'')+x;} return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate()); }
   function g2ResLabel(r){ if(r.gave) return g2T('放弃','Gave up'); return r.win? g2T('猜中','Won') : g2T('未猜中','Lost'); }
 
   function __g2RecordGame(win, gave){
     var a=g2GamesLoad();
     a.unshift({ t:Date.now(), mode:modeKey, win:!!win, gave:!!gave, steps:steps, secret:secret.join('') });
-    a=a.slice(0,100); g2GamesSave(a);
+    a=a.slice(0,100);
+    if(!g2GamesSave(a)) toast(g2T('对局历史保存失败：浏览器存储不可用或空间不足，本局不会出现在统计中。','Could not save game history: browser storage is unavailable or full. This game will not appear in the stats.'));
     __g2RenderStats();
   }
 
@@ -733,7 +739,8 @@
 
   window.__g2ClearGames=function(){
     if(!confirm(g2T('确定清空最近 100 局对局历史吗？最佳成绩会单独保留。','Clear the last 100 game records? Your best score is kept separately.'))) return;
-    g2GamesSave([]); __g2RenderStats();
+    if(!g2GamesSave([])) toast(g2T('清空对局历史失败：浏览器存储不可用或空间不足。','Could not clear game history: browser storage is unavailable or full.'));
+    __g2RenderStats();
   };
 
   var __g2finish0=finish;

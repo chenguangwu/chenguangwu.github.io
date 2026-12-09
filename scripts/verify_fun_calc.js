@@ -1854,8 +1854,13 @@ const CASES = [
   { slug: "fun/hangman", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/hangman.html','utf8');var ok=h.indexOf('currentItem=item')>=0&&h.indexOf('currentItem?(hmEn()?currentItem.hEn:currentItem.h):hint')>=0;document.getElementById('__tbProbe').textContent='HMLANG '+(ok?'OK':'BAD');"], expect: ["HMLANG OK"], ref: "猜单词开局按当时语言写死 hint，切换语言只重绘不重选提示；现保存当前词条，render 时按当前语言重新取 hEn/h。" },
   { slug: "fun/bingo-generator", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8');var ok=h.indexOf('hist.forEach(function(x){var r=Number(x&&x.round);')>=0&&h.indexOf('if(roundLogged){')>=0&&h.indexOf('last.v=acc')>=0&&h.indexOf('acc>0?lab')>=0;document.getElementById('__tbProbe').textContent='BINGOROUND '+(ok?'OK':'BAD');"], expect: ["BINGOROUND OK"], ref: "宾果局次刷新后从 0 重编会与持久历史撞号；现载入历史推进 roundSeq，已入账局在连线取消到 0 时也更新最终快照。" },
   { slug: "fun/anagram-game", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/anagram-game.html','utf8');var ok=h.indexOf('now-__anagram_game_last<1000')<0&&h.indexOf('__anagram_game_timer=setTimeout')<0&&h.indexOf('String(last.puzzle)===String(puzzle)')>=0;document.getElementById('__tbProbe').textContent='ANAHIST '+(ok?'OK':'BAD');"], expect: ["ANAHIST OK"], ref: "正常提交包括错误提交都要逐次写入历史：不能再用 1 秒尾随限流合并两次不同提交，否则中间快照丢失；同状态重复仍由 last 对比去重。" },
-  { slug:"fun/random-picker", inputs:{}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8');var ok=h.indexOf('抽中行移出一份')>=0&&h.indexOf('不再出现，直到候选池抽空')<0;document.getElementById('__tbProbe').textContent='RPDUP '+(ok?'OK':'BAD');"], expect:["RPDUP OK"], ref:"随机选择按行候选池，重复行只移除抽中一份；深度解析原称“抽中项不再出现”与行模型矛盾。修复后说明改为抽中行移出一份、重复行只减一份。" }
-
+  { slug:"fun/random-picker", inputs:{}, clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/fun/random-picker.html','utf8');var ok=h.indexOf('抽中行移出一份')>=0&&h.indexOf('不再出现，直到候选池抽空')<0;document.getElementById('__tbProbe').textContent='RPDUP '+(ok?'OK':'BAD');"], expect:["RPDUP OK"], ref:"随机选择按行候选池，重复行只移除抽中一份；深度解析原称“抽中项不再出现”与行模型矛盾。修复后说明改为抽中行移出一份、重复行只减一份。" },
+{
+  slug: "fun/1a2b-guess",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('__g2BestSaved')>=0&&h.indexOf('最佳成绩保存失败')>=0&&h.indexOf('function g2GamesSave(a){ try{ localStorage.setItem')>=0&&h.indexOf('return false; } }')>=0&&h.indexOf('对局历史保存失败')>=0;document.getElementById('__tbProbe').textContent='G2STOREFAIL '+(ok?'OK':'BAD');"],
+  expect: ["G2STOREFAIL OK"],
+  ref: "第109批·存储写失败提示：最佳成绩保存失败时不再显示新纪录并提示可能丢失；对局历史保存失败明确提示本局不会进入统计；清空失败也提示。源码守卫断言；Puppeteer 分别注入 tb_g2_best / tb_g2_games_v1 写失败并通过解谜获胜复核。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
