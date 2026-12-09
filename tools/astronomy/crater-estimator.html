@@ -269,21 +269,21 @@
 
   // 已知撞击坑（最终直径 km）
   var KNOWN = [
-    {name:'通古斯（空爆）', d:0, note:'空爆无坑'},
-    {name:'巴林杰陨石坑', d:1.2},
-    {name:'洛纳尔湖', d:1.8},
-    {name:'内里斯坑', d:24},
-    {name:'清水湖', d:36},
-    {name:'波皮盖', d:100},
-    {name:'萨德伯里', d:130},
-    {name:'希克苏鲁伯', d:180},
-    {name:'弗里德堡', d:300}
+    {name:'通古斯（空爆）', nameEn:'Tunguska (airburst)', d:0, note:'空爆无坑', noteEn:'Airburst, no crater'},
+    {name:'巴林杰陨石坑', nameEn:'Barringer Crater', d:1.2},
+    {name:'洛纳尔湖', nameEn:'Lonar Lake', d:1.8},
+    {name:'内里斯坑', nameEn:'Ries Crater', d:24},
+    {name:'清水湖', nameEn:'Clearwater Lakes', d:36},
+    {name:'波皮盖', nameEn:'Popigai', d:100},
+    {name:'萨德伯里', nameEn:'Sudbury', d:130},
+    {name:'希克苏鲁伯', nameEn:'Chicxulub', d:180},
+    {name:'弗里德堡', nameEn:'Vredefort', d:300}
   ];
 
   var PRESETS = {
-    tunguska: {d:50, rho:3000, v:27, ang:45, target:'1800', name:'通古斯大爆炸（1908）', airburst:true},
-    barringer:{d:40, rho:7800, v:17, ang:45, target:'2400', name:'巴林杰陨石坑（亚利桑那）'},
-    chicxulub:{d:10000, rho:3000, v:20, ang:45, target:'2400', name:'希克苏鲁伯（恐龙灭绝）'}
+    tunguska: {d:50, rho:3000, v:27, ang:45, target:'1800', name:'通古斯大爆炸（1908）', nameEn:'Tunguska explosion (1908)', airburst:true},
+    barringer:{d:40, rho:7800, v:17, ang:45, target:'2400', name:'巴林杰陨石坑（亚利桑那）', nameEn:'Barringer Crater (Arizona)'},
+    chicxulub:{d:10000, rho:3000, v:20, ang:45, target:'2400', name:'希克苏鲁伯（恐龙灭绝）', nameEn:'Chicxulub (dinosaur extinction)'}
   };
 
   var lastSummary = '';
@@ -295,6 +295,7 @@
     dec = (dec==null) ? 2 : dec;
     var abs = Math.abs(n);
     if(abs !== 0 && (abs >= 1e15 || abs < 1e-4)) return n.toExponential(3);
+    if(abs !== 0 && abs < 0.01) return n.toPrecision(3);
     return n.toLocaleString('zh-CN', {maximumFractionDigits:dec, minimumFractionDigits:0});
   }
   function fmtDist(m){
@@ -321,7 +322,8 @@
   function calc(airburst){
     lastSummary = '';
     var en=__crEn();
-    currentAirburst = !!airburst;
+    if(typeof airburst !== 'undefined') currentAirburst = !!airburst;
+    window.__crater_estimatorAirburst = currentAirburst;
     var __cb=document.getElementById('craterCopyBtn'); if(__cb) __cb.disabled = true;
     var out = $('output');
     var D = parseFloat($('diameter').value);
@@ -350,7 +352,7 @@
              * Math.pow(G, -0.22) * Math.pow(Math.sin(ang*Math.PI/180), 1/3);
 
     // 极端输入溢出/下溢：任一关键量非有限即拦截，不输出结论
-    if(!isFinite(m)||!isFinite(E)||!isFinite(mt)||!isFinite(Dt)||E<=0){
+    if(!isFinite(m)||!isFinite(E)||!isFinite(mt)||!isFinite(Dt)||E<=0||mt<=0||Dt<=0){
       out.innerHTML='<p style="color:var(--danger);">'+(en?'The inputs are outside the computable range (energy or crater size overflowed/underflowed); narrow the diameter, density or velocity.':'输入超出可计算范围（能量或坑径溢出/下溢），请缩小直径、密度或速度后重试。')+'</p>';
       $('compareBody').innerHTML='';
       return;
@@ -388,7 +390,7 @@
       wh += '<h3 style="margin-top:14px;">'+(en?'Step-by-step':'分步计算')+'</h3>';
       wh += '<div class="step-line"><strong>'+(en?'① Mass:':'① 质量：')+'</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
       wh += '<div class="step-line"><strong>'+(en?'② Kinetic energy:':'② 动能：')+'</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
-      wh += '<div class="step-line"><strong>'+(en?'③ Damage radii:':'③ 破坏半径：')+'</strong>'+(en?'Severe ':'严重 ')+fmtNum(rSevere,2)+' km ／ '+(en?'moderate ':'中度 ')+fmtNum(rModerate,2)+' km ／ '+(en?'light ':'轻度 ')+fmtNum(rLight,1)+' km</div>';
+      wh += '<div class="step-line"><strong>'+(en?'③ Damage radii:':'③ 破坏半径：')+'</strong>'+(en?'Severe ':'严重 ')+fmtNum(rSevere,2)+' km '+(en?'/':'／')+' '+(en?'moderate ':'中度 ')+fmtNum(rModerate,2)+' km '+(en?'/':'／')+' '+(en?'light ':'轻度 ')+fmtNum(rLight,1)+' km</div>';
       wh += '<div class="step-line"><strong>'+(en?'④ Seabed crater:':'④ 海底坑径：')+'</strong>'+(en?'Needs water depth, seabed geology and a water-body crater model; not estimated here.':'需补充水深、海底地质与水体成坑模型，本工具不估算。')+'</div>';
       wh += '<h3 style="margin-top:14px;">'+(en?'Blast damage range':'冲击波破坏范围')+'</h3>';
       wh += renderBar(en?'Severe (20 psi, structural collapse)':'严重破坏（20 psi，建筑摧毁）', rSevere, rLight, 'var(--danger)');
@@ -431,8 +433,8 @@
     html += '<div class="step-line"><strong>'+(en?'① Mass:':'① 质量：')+'</strong>m = ρ·(π/6)·D³ = ' + fmtNum(rho_i,0) + ' × (π/6) × ' + fmtNum(D,2) + '³ = ' + fmtSci(m,3) + ' kg</div>';
     html += '<div class="step-line"><strong>'+(en?'② Kinetic energy:':'② 动能：')+'</strong>E = ½mv² = ' + fmtSci(E,3) + ' J ≈ ' + fmtTNT(mt) + '</div>';
     html += '<div class="step-line"><strong>'+(en?'③ Transient crater:':'③ 瞬态坑径：')+'</strong>Dt = 1.161·(ρᵢ/ρₜ)^⅓·D^0.78·v^0.44·g^-0.22·(sinθ)^⅓ = ' + fmtDist(Dt) + '</div>';
-    html += '<div class="step-line"><strong>'+(en?'④ Morphology:':'④ 形态修正：')+'</strong>' + typeLabel + '，Df ≈ ' + (isSimple?'1.1':'1.7') + '·Dt = ' + fmtDist(Df) + '，' + (en?'depth ≈ ':'深度 ≈ ') + fmtDist(depth) + '</div>';
-    html += '<div class="step-line"><strong>'+(en?'⑤ Damage radii:':'⑤ 破坏半径：')+'</strong>'+(en?'Severe ':'严重 ')+fmtNum(rSevere,2)+' km ／ '+(en?'moderate ':'中度 ')+fmtNum(rModerate,2)+' km ／ '+(en?'light ':'轻度 ')+fmtNum(rLight,1)+' km</div>';
+    html += '<div class="step-line"><strong>'+(en?'④ Morphology:':'④ 形态修正：')+'</strong>' + typeLabel + (en?', Df ≈ ':'，Df ≈ ') + (isSimple?'1.1':'1.7') + '·Dt = ' + fmtDist(Df) + (en?', depth ≈ ':'，深度 ≈ ') + fmtDist(depth) + '</div>';
+    html += '<div class="step-line"><strong>'+(en?'⑤ Damage radii:':'⑤ 破坏半径：')+'</strong>'+(en?'Severe ':'严重 ')+fmtNum(rSevere,2)+' km '+(en?'/':'／')+' '+(en?'moderate ':'中度 ')+fmtNum(rModerate,2)+' km '+(en?'/':'／')+' '+(en?'light ':'轻度 ')+fmtNum(rLight,1)+' km</div>';
 
     // 破坏半径条形
     html += '<h3 style="margin-top:14px;">'+(en?'Blast damage range':'冲击波破坏范围')+'</h3>';
@@ -464,8 +466,9 @@
   }
 
   function renderCompare(userKm){
-    var list = KNOWN.map(function(k){ return {name:k.name, d:k.d, note:k.note}; });
-    list.push({name:'本次估算', d:userKm, user:true});
+    var en=__crEn();
+    var list = KNOWN.map(function(k){ return {name:en?(k.nameEn||k.name):k.name, d:k.d, note:en?(k.noteEn||k.note):k.note}; });
+    list.push({name:en?'This estimate':'本次估算', d:userKm, user:true});
     list.sort(function(a,b){ return b.d - a.d; });
     var maxD = 1;
     list.forEach(function(k){ if(k.d > maxD) maxD = k.d; });
@@ -490,7 +493,8 @@
     $('angle').value = p.ang;
     $('target').value = p.target;
     calc(p.airburst === true);
-    ToolBox.showToast((__crEn()?'Preset loaded: ':'已加载预设：') + p.name);
+    var __en=__crEn();
+    ToolBox.showToast((__en?'Preset loaded: ':'已加载预设：') + ((__en&&p.nameEn)?p.nameEn:p.name));
   }
 
   function resetInputs(){
@@ -499,7 +503,7 @@
     $('velocity').value = 20;
     $('angle').value = 45;
     $('target').value = '2700';
-    calc();
+    calc(false);
     ToolBox.showToast('toast.reset');
   }
 
@@ -659,7 +663,7 @@ function __crater_estimatorRender(keys,rk,en){
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
-                calc();
+                calc(rec.__airburst==='1'||rec.__airburst===true);
             }catch(e2){}
             __crater_estimator_skip=false;
         });
@@ -698,6 +702,7 @@ function __crater_estimatorExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__airburst=window.__crater_estimatorAirburst===true?'1':'0';
     rec.__tbScore=__crater_estimatorScore(res);
     TBKit.history.record(rec);
     __crater_estimatorRender(keys,rk,en);
@@ -723,6 +728,10 @@ if(__crater_estimator_f0){
     calc=function(){ var __r=__crater_estimator_f0.apply(null,arguments); try{ __crater_estimatorExtras(); }catch(e){} return __r; };
 }
 function __crater_estimatorBoot(){ try{ __crater_estimatorPresets(); }catch(e){} }
+window.addEventListener('toolbox:langchange',function(){
+  var old=__crater_estimator_skip; __crater_estimator_skip=true;
+  try{ calc(window.__crater_estimatorAirburst===true); }catch(e){} finally{ __crater_estimator_skip=old; }
+});
 if (document.readyState && document.readyState !== 'loading') __crater_estimatorBoot();
 else document.addEventListener('DOMContentLoaded', __crater_estimatorBoot);
 </script>

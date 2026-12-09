@@ -346,7 +346,11 @@ const CASES = [
 { slug: "astronomy/sunrise-sunset",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/sunrise-sunset.html','utf8');var ok=h.indexOf('function formatDuration(hours,en)')>=0&&h.indexOf('function azimuthDirection(az,en)')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='SSLANG '+(ok?'OK':'BAD');"],
   expect: ["SSLANG OK"],
-  ref: "复核失败：英文态结果卡/位置/时间轴/太阳提示混入中文标点、方向名与时长单位，语言切换也不重绘。现时长、方位、标点全部按语言生成，监听工具箱语言事件重算且不重复写历史。" }
+  ref: "复核失败：英文态结果卡/位置/时间轴/太阳提示混入中文标点、方向名与时长单位，语言切换也不重绘。现时长、方位、标点全部按语言生成，监听工具箱语言事件重算且不重复写历史。" },
+{ slug: "astronomy/crater-estimator",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/crater-estimator.html','utf8');var ok=h.indexOf('__crater_estimatorAirburst')>=0&&h.indexOf('mt<=0||Dt<=0')>=0&&h.indexOf('nameEn:')>=0&&h.indexOf('toolbox:langchange')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='CRLANG '+(ok?'OK':'BAD');"],
+  expect: ["CRLANG OK"],
+  ref: "复核失败：空爆预设常规重算/历史回放丢失场景，极端小当量仍出结论，英文态结果与复制摘要不随语言切换。现持久化空爆状态、拦截 mt/Dt 下溢、译已知坑名并监听语言事件重绘。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
