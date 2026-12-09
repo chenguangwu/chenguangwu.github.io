@@ -1725,6 +1725,12 @@ const CASES = [
   expect: ["SYRLEGACY OK"],
   ref: "旧历史无 __tbMode：回放不得静默按 Brix 重算，须提示模式缺失并提供 Brix/SG/Baumé/RI 选择；选 SG 后 currentInput=sg、SG 输入恢复 1.2 并正常计算。旧版 rec.__tbMode||'brix' ⇒ 直接按 Brix 读错框 ⇒ BAD。"
 },
+{
+  slug: "food/syrup-brix-converter",
+  clicks: ["switchInput('baume');document.getElementById('inp-baume').value='55.6';fromBaume();var r=document.getElementById('result').innerHTML;var ok=r.indexOf('100.08')>=0&&r.indexOf('边界')>=0&&r.indexOf('不是静默截断')>=0&&r.indexOf('100.0')>=0;document.getElementById('__tbProbe').textContent='SYRB556 '+(ok?'OK':'BAD '+r.slice(0,80));"],
+  expect: ["SYRB556 OK"],
+  ref: "波美上限边界：55.6 °Bé×1.8=100.08 °Brix，须明确显示 100.08、标注边界舍入而非静默截断，并提示改用 55.5/Brix/SG。旧版 Math.min(100) 后无任何说明 ⇒ BAD。"
+},
 
 ];
 async function main() {
