@@ -3546,8 +3546,14 @@ const CASES = [
   expect: ["EDURESTNULL OK"],
   ref: "恢复历史必须保留未填学分的空值：null 不能经 Number(null) 变成 0，否则草稿课程看起来像 0 学分。"
 },
-  { slug: "edu/assessor-27", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var g=fs.readFileSync(process.cwd()+'/guides/assessor-27-guide.html','utf8');var m=fs.readFileSync(process.cwd()+'/json/guides.json','utf8');var ok=g.indexOf('知识管理成熟度自评使用指南')>=0&&g.indexOf('知识（审计/缺口/评估）工具')<0&&m.indexOf('知识管理成熟度自评使用指南')>=0;document.getElementById('__tbProbe').textContent='KMSEOG '+(ok?'OK':'BAD');"], expect: ["KMSEOG OK"], ref: "知识管理自评的指南标题仍是「知识（审计/缺口/评估）工具使用指南」，与具体工具名和英文 Self-Assessment 名称不一致；现统一中文指南名并同步索引数据。" }
+  { slug: "edu/assessor-27", inputs: {}, clicks: ["var fs=globalThis.__tbFs;var g=fs.readFileSync(process.cwd()+'/guides/assessor-27-guide.html','utf8');var m=fs.readFileSync(process.cwd()+'/json/guides.json','utf8');var ok=g.indexOf('知识管理成熟度自评使用指南')>=0&&g.indexOf('知识（审计/缺口/评估）工具')<0&&m.indexOf('知识管理成熟度自评使用指南')>=0;document.getElementById('__tbProbe').textContent='KMSEOG '+(ok?'OK':'BAD');"], expect: ["KMSEOG OK"], ref: "知识管理自评的指南标题仍是「知识（审计/缺口/评估）工具使用指南」，与具体工具名和英文 Self-Assessment 名称不一致；现统一中文指南名并同步索引数据。" },
+{
+  slug: "edu/word-memory",
+  clicks: ["var bad=false;try{__word_memoryParseBackup(JSON.stringify({__wordMemoryBackup:false}));}catch(e){bad=true;}var p=__word_memoryParseBackup(JSON.stringify({__wordMemoryBackup:true,currentBook:'custom',customWords:[{word:'zeta'}],progress:{cet4:[{level:3}],custom:[{reviewCount:2}]}}));var a=String(__word_memoryApplyBackup),i=String(__word_memoryImport);var ok=bad&&p.customWords.length===1&&p.currentBook==='custom'&&p.progress.cet4[0].level===3&&a.indexOf('pack.progress')>=0&&a.indexOf('saveData')>=0&&i.indexOf('confirm')>=0;document.getElementById('__tbProbe').textContent='WMBACK '+(ok?'OK':'BAD '+bad+' '+p.customWords.length);"],
 
+  expect: ["WMBACK OK"],
+  ref: "复核失败重做·单词记忆备份口径：页面必须提供完整 JSON 备份入口，导入须拒绝非本工具备份、校验自定义词与进度数组，并在确认后覆盖恢复；旧版仅把历史摘要 CSV 称为备份、无导入入口 ⇒ 本用例必红。"
+},
 ];
 
 async function main() {

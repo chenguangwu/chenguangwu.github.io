@@ -271,7 +271,7 @@
       </div>
 
       <h3 style="font-size:14px;margin-bottom:10px;">掌握程度分布</h3>
-      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__word_memoryExport()">导出明细 CSV</button></div><div class="result-box" id="levelDistribution"></div> <div id="word_memoryTable"></div> <div id="word_memoryDiff"></div> <div id="word_memoryChart"></div> <div id="word_memoryHist"></div>
+      <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__word_memoryBackup()">导出完整备份 (.json)</button><label class="btn" style="cursor:pointer;">导入备份<input type="file" accept=".json,application/json" style="display:none;" onchange="__word_memoryImport(this)"></label><button class="btn" type="button" onclick="__word_memoryExport()">导出历史摘要 CSV</button></div><div class="result-box" id="levelDistribution"></div> <div id="word_memoryTable"></div> <div id="word_memoryDiff"></div> <div id="word_memoryChart"></div> <div id="word_memoryHist"></div>
     </div>
   </div>
 
@@ -455,7 +455,7 @@ function saveData(){
     localStorage.setItem(DATA_KEY, JSON.stringify(userData));
     return true;
   }catch(e){
-    try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('本地保存失败（存储被禁用或空间不足）；本次修改仅在当前页面有效，请导出备份或稍后重试','warn'); }catch(_){}
+    try{ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('本地保存失败（存储被禁用或空间不足）；本次修改仅在当前页面有效，可点「导出完整备份 (.json)」保存当前词库与进度到本地，稍后再导入恢复','warn'); }catch(_){}
     return false;
   }
 }
@@ -914,6 +914,65 @@ function __word_memoryExtras(){
     rec.__tbScore=__word_memoryScore(res);
     TBKit.history.record(rec);
     __word_memoryRender(keys,rk,en);
+}
+function __word_memoryBackup(){
+  try{
+    saveData();
+    var payload={__wordMemoryBackup:true,version:1,exportedAt:new Date().toISOString(),currentBook:currentBook,customWords:wordBooks.custom.words,progress:userData};
+    var blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='word-memory-backup-'+new Date().toISOString().slice(0,10)+'.json';
+    document.body.appendChild(a);a.click();
+    setTimeout(function(){try{URL.revokeObjectURL(a.href);a.remove();}catch(e){}},0);
+    ToolBox.showToast('已导出完整备份（含自定义词库与全部学习进度）','success');
+  }catch(e){
+    ToolBox.showToast('导出备份失败：当前浏览器可能不支持本地下载','error');
+  }
+}
+function __word_memoryParseBackup(text){
+  var parsed=JSON.parse(String(text||''));
+  if(!parsed||parsed.__wordMemoryBackup!==true||!parsed.progress||typeof parsed.progress!=='object') throw new Error('format');
+  var custom=Array.isArray(parsed.customWords)?parsed.customWords.filter(function(w){return w&&typeof w.word==='string'&&w.word.trim();}):[];
+  var data={};
+  Object.keys(wordBooks).forEach(function(k){
+    if(!Array.isArray(parsed.progress[k])) return;
+    data[k]=parsed.progress[k].slice(0,wordBooks[k].words.length).map(function(p){
+      p=p||{};
+      var level=Math.max(0,Math.min(3,parseInt(p.level,10)||0));
+      var rc=Math.max(0,parseInt(p.reviewCount,10)||0);
+      var lr=isFinite(+p.lastReview)?+p.lastReview:0;
+      return {level:level,reviewCount:rc,lastReview:lr};
+    });
+  });
+  return {progress:data,currentBook:(parsed.currentBook&&wordBooks[parsed.currentBook])?parsed.currentBook:'cet4',customWords:custom};
+}
+function __word_memoryApplyBackup(pack){
+  userData=pack.progress||{};
+  userData.currentBook=pack.currentBook||'cet4';
+  userData.customWords=pack.customWords||[];
+  wordBooks.custom.words=pack.customWords||[];
+  currentBook=userData.currentBook;
+  if(!saveData()) throw new Error('save');
+  loadCurrentBook();
+}
+function __word_memoryImport(input){
+  var file=input&&input.files&&input.files[0];
+  if(!file) return;
+  function fail(msg){ try{input.value='';}catch(e){} ToolBox.showToast(msg,'error'); }
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var pack=__word_memoryParseBackup(reader.result);
+      if(!confirm('导入将覆盖当前自定义词库与全部学习进度，确定继续？')){ input.value=''; return; }
+      __word_memoryApplyBackup(pack);
+      ToolBox.showToast('完整备份已导入：自定义词库 '+pack.customWords.length+' 个，学习进度已恢复','success');
+    }catch(e){
+      fail(e&&e.message==='save'?'导入内容已载入当前页面，但本地保存失败；请检查存储权限后重试':'备份文件格式无效或已损坏，请选择本工具导出的 .json 文件');
+    }
+    try{input.value='';}catch(e){}
+  };
+  reader.onerror=function(){ fail('读取备份文件失败，请重试'); };
+  reader.readAsText(file,'utf-8');
 }
 function __word_memoryExport(){
     if (typeof TBKit === 'undefined') return;
