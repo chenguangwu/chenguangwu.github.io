@@ -1332,8 +1332,11 @@ const CASES = [
 
   // ── 第2批 energy：电价/补贴范围校验、错误态清快照、零用电均价、非饮用用途分级 ──
   { slug:"energy/solar-calculator",
-    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='-0.2';document.getElementById('subsidy').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLPRICE '+(h.indexOf('电价须为大于 0')>=0?'OK':'BAD');"],
-    expect:["SOLPRICE OK"], ref:"电价 ≤0 须提示并中止，不得输出收益/回本结论。" },
+    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='-0.2';document.getElementById('subsidy').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLPRICE '+(h.indexOf('电价须为不小于 0')>=0?'OK':'BAD');"],
+    expect:["SOLPRICE OK"], ref:"电价负值须提示并中止；0 为合法情景，不再与负值共用 <=0 守卫。" },
+  { slug:"energy/solar-calculator",
+    clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='0';document.getElementById('subsidy').value='0';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLZERO '+((h.indexOf('电价须')<0&&h.indexOf('计算期内未回本')>=0)?'OK':'BAD');"],
+    expect:["SOLZERO OK"], ref:"零电价 + 零补贴是合法情景：收益为 0，回本标「计算期内未回本」，不得当作电价非法拦截。" },
   { slug:"energy/solar-calculator",
     clicks:["document.getElementById('power').value='5000';document.getElementById('price').value='0.5';document.getElementById('subsidy').value='-0.05';calc();var h=String(document.getElementById('result').innerHTML);document.getElementById('__tbProbe').textContent='SOLSUB '+(h.indexOf('补贴须为 0–2')>=0?'OK':'BAD');"],
     expect:["SOLSUB OK"], ref:"补贴为负须提示并中止；补贴留空按 0 计属合法。" },
