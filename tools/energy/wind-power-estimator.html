@@ -151,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据风速、叶片参数估算该风速下的理论风功率与估算输出功率">Estimate the theoretical wind power and estimated output at the entered wind speed from wind speed, blade radius, air density, power coefficient and capacity factor, with a rough annual energy estimate.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">风功率估算（本页代码口径）：扫风面积 A=π×叶轮半径²；理论风功率=0.5·ρ·A·v³（W）；估算输出功率=理论×Cp，Cp 须在 0–0.593 贝茨极限内，超范围拦截、不静默截断；空气密度、Cp、容量系数均为必填项，留空不套用默认值；年发电量 MWh=估算输出功率 kW×8760 h×容量系数÷1000。校验：空值/非数提示重填，风速与半径不能为负、空气密度须为正、容量系数须在 0–1；风速 0（静风）是合法场景，按零瞬时功率与零年发电量计算。假设说明：输入风速假定为叶轮轮毂高度处风速，未做风切变（高度修正）；本页未建模额定功率、功率曲线与电气损耗；容量系数对应全年平均利用水平，瞬时风速不能代表全年风况，年发电量为粗略估算。</div>
+      <div class="formula-eq">风功率估算（本页代码口径）：扫风面积 A=π×叶轮半径²；理论风功率=0.5·ρ·A·v³（W）；估算输出功率=理论×Cp，Cp 须在 0–0.593 贝茨极限内，超范围拦截、不静默截断；空气密度、Cp、容量系数与机组额定功率均为必填项，留空不套用默认值；年发电量 MWh=机组额定功率 kW×8760 h×容量系数÷1000，**不再用输入风速下的瞬时功率外推全年**。校验：空值/非数提示重填，风速与半径不能为负、空气密度须为正、容量系数须在 0–1；风速 0（静风）是合法场景，按零瞬时功率与零年发电量计算。假设说明：输入风速假定为叶轮轮毂高度处风速，未做风切变（高度修正）；本页的瞬时输出未按额定功率封顶，也不建模功率曲线与电气损耗；年发电量按单独输入的额定功率与容量系数计算，不把瞬时风速外推到全年，仍属粗略估算。</div>
       <p class="formula-desc">根据风速、叶片参数估算该风速下的理论风功率与估算输出功率</p>
     </div>
 
@@ -182,6 +182,10 @@
       </div>
     </div>
     <div class="input-row">
+      <div>
+        <label for="ratedPower">机组额定功率 (kW)</label>
+        <input type="number" id="ratedPower" value="2000" min="0.1" step="1" oninput="calc()" placeholder="如 2000">
+      </div>
       <div>
         <label for="cfValue">容量系数（0–1）</label>
         <input type="number" id="cfValue" value="0.30" min="0" max="1" step="0.01" oninput="calc()" placeholder="如 0.30（0–1）">
@@ -289,11 +293,11 @@
 <script>
 function __wpeRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
 function __wpeValid(){
-  var vR=__wpeRaw('windSpeed'), rR=__wpeRaw('bladeRadius'), rhoR=__wpeRaw('airDensity'), cpR=__wpeRaw('cpValue'), cfR=__wpeRaw('cfValue');
-  if(vR===''||rR===''||rhoR===''||cpR===''||cfR==='')return false;
-  var v=Number(vR),r=Number(rR),rho=Number(rhoR),cp=Number(cpR),cf=Number(cfR);
-  if(!Number.isFinite(v)||!Number.isFinite(r)||!Number.isFinite(rho)||!Number.isFinite(cp)||!Number.isFinite(cf))return false;
-  return r>0&&rho>0&&v>=0&&cp>=0&&cp<=0.593&&cf>=0&&cf<=1;
+  var vR=__wpeRaw('windSpeed'), rR=__wpeRaw('bladeRadius'), rhoR=__wpeRaw('airDensity'), cpR=__wpeRaw('cpValue'), cfR=__wpeRaw('cfValue'), ratedR=__wpeRaw('ratedPower');
+  if(vR===''||rR===''||rhoR===''||cpR===''||cfR===''||ratedR==='')return false;
+  var v=Number(vR),r=Number(rR),rho=Number(rhoR),cp=Number(cpR),cf=Number(cfR),rated=Number(ratedR);
+  if(!Number.isFinite(v)||!Number.isFinite(r)||!Number.isFinite(rho)||!Number.isFinite(cp)||!Number.isFinite(cf)||!Number.isFinite(rated))return false;
+  return r>0&&rho>0&&v>=0&&cp>=0&&cp<=0.593&&cf>=0&&cf<=1&&rated>0;
 }
 function __wpeClear(){['wind_power_estimatorTable','wind_power_estimatorDiff','wind_power_estimatorChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});}
 function calc() {
@@ -304,6 +308,7 @@ function calc() {
   const cp = isFinite(cpIn)?cpIn:0;
   const cfIn = Number(__wpeRaw('cfValue'));
   const cf = isFinite(cfIn)?cfIn:0;
+  const ratedR = {raw:__wpeRaw('ratedPower'), num:Number(__wpeRaw('ratedPower'))};
   const rho = rhoR.num;
 
   const vizText = document.getElementById('vizText');
@@ -342,6 +347,10 @@ function calc() {
     __wpeBad("Cp cannot exceed the Betz limit 0.593","Cp 不能超过贝茨极限 0.593，请按 0–0.593 输入；本页不自动截断超范围取值。","Cp 超范围");
     return;
   }
+  if(ratedR.raw === '' || !isFinite(ratedR.num) || ratedR.num <= 0){
+    __wpeBad("Enter a valid rated power (kW)","请输入有效的机组额定功率（kW，须大于 0）；年发电量按额定功率与容量系数计算，不用瞬时功率外推全年。","请输入有效参数");
+    return;
+  }
   // 容量系数：留空/非数/越界判无效；0–1
   if(__wpeRaw('cfValue') === '' || !isFinite(cfIn) || cfIn < 0 || cfIn > 1){
     __wpeBad("Enter a valid capacity factor (0–1)","请输入有效的容量系数（0–1，留空不会采用默认值）。","请输入有效参数");
@@ -354,8 +363,8 @@ function calc() {
   const pActual = pTheory * cp;
   const pKW = pActual / 1000;
   const sweepArea = A;
-  const annualEnergy = pKW * 8760 * cf; // 年发电量 = 代表功率 × 全年小时数 × 容量系数
-  const annualMWh = annualEnergy / 1000;
+  // 年发电量按机组额定功率 × 全年小时数 × 容量系数，而不是把该风速瞬时功率外推到全年
+  const annualMWh = ratedR.num * 8760 * cf / 1000;
 
   if (v === 0) {
     vizText.textContent = (__enWind?'Calm, 0.0 m/s wind speed | Estimated output 0.0 W':'静风 0.0 m/s 风速 | 估算输出 0.0 W');
@@ -368,9 +377,9 @@ function calc() {
 
   let html = '<div class="stat-grid">';
   html += '<div class="stat-card"><div class="val">' + formatPower(pTheory) + '</div><div class="lbl">' + (__enWind?'Theoretical wind power':'理论风功率') + '</div></div>';
-  html += '<div class="stat-card"><div class="val">' + formatPower(pActual) + '</div><div class="lbl">' + (__enWind?'Estimated output (at this wind speed)':'估算输出功率（该风速）') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + formatPower(pActual) + '</div><div class="lbl">' + (__enWind?'Estimated output (at this wind speed)':'该风速估算输出（未按额定封顶）') + '</div></div>';
   html += '<div class="stat-card"><div class="val">' + __wpeFmt(sweepArea) + '</div><div class="lbl">' + (__enWind?'Swept area m²':'扫风面积 m²') + '</div></div>';
-  html += '<div class="stat-card"><div class="val">' + annualMWh.toFixed(1) + '</div><div class="lbl">' + (__enWind?'Annual generation MWh':'年发电量 MWh') + '</div></div>';
+  html += '<div class="stat-card"><div class="val">' + annualMWh.toFixed(1) + '</div><div class="lbl">' + (__enWind?'Annual generation at rated power MWh':'年发电量（按额定功率）MWh') + '</div></div>';
   html += '</div>';
 
   html += '<div style="margin-top:12px;font-size:13px;color:var(--text-secondary);line-height:1.8;">';
@@ -378,11 +387,11 @@ function calc() {
   html += '<p>' + (__enWind?'Swept area A = π × r² = π × ':'扫风面积 A = π × r² = π × ') + __wpeFmt(r) + '² = <strong>' + __wpeFmt(A) + ' m²</strong></p>';
   html += '<p>' + (__enWind?'Wind power = 0.5 × ':'风能功率 = 0.5 × ') + rho.toFixed(3) + ' × ' + __wpeFmt(A) + ' × ' + v.toFixed(2) + '³ = <strong>' + formatPower(pTheory) + '</strong></p>';
   html += '<p>' + (__enWind?'Estimated output = ':'估算输出 = ') + formatPower(pTheory) + ' × ' + cp.toFixed(3) + ' = <strong>' + formatPower(pActual) + '</strong></p>';
-  html += '<p>' + (__enWind?'Annual generation = ':'年发电量 = ') + pKW.toFixed(2) + ' kW × 8760 h × ' + (__enWind?'capacity factor ':'容量系数 ') + cf.toFixed(2) + ' ÷ 1000 = <strong>' + annualMWh.toFixed(1) + ' MWh</strong></p>';
+  html += '<p>' + (__enWind?'Annual generation = rated power ':'年发电量 = 额定功率 ') + __wpeFmt(ratedR.num) + ' kW × 8760 h × ' + (__enWind?'capacity factor ':'容量系数 ') + cf.toFixed(2) + ' ÷ 1000 = <strong>' + annualMWh.toFixed(1) + ' MWh</strong></p>';
   html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (__enWind?'Note: coefficients Cp, air density, swept area, wind speed and capacity factor are computed from the entered raw values; displayed figures are rounded. Recalculating from shown numbers may carry rounding error; use the unrounded calculation parameters as the basis.':'注：系数 Cp、空气密度、扫风面积、风速与容量系数均按输入原值参与计算，上述展示数值已四舍五入；按显示数字复算可能存在取整误差，以未舍入的计算参数为准。') + '</p>';
-  html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (__enWind?'Assumptions and limits: the entered wind speed is assumed to be at rotor hub height, without wind shear (height correction); this page does not model rated power, power curve or electrical losses. Instantaneous power at this wind speed does not represent the whole-year wind regime; annual generation is a rough estimate discounted by the capacity factor, and actual values depend on wind resource distribution, turbine power curve and O&M level.':'假设与边界：输入风速假定为叶轮轮毂高度处风速，未做风切变（高度修正）；本页未建模额定功率、功率曲线与电气损耗；该风速下的瞬时功率不能代表全年风况，年发电量为按容量系数折算的粗略估算，实际值取决于风资源分布、机组功率曲线与运维水平。') + '</p>';
+  html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (__enWind?'Assumptions and limits: the entered wind speed is assumed to be at rotor hub height, without wind shear (height correction); this page does not model rated power, power curve or electrical losses. Instantaneous power at this wind speed does not represent the whole-year wind regime; annual generation is a rough estimate discounted by the capacity factor, and actual values depend on wind resource distribution, turbine power curve and O&M level.':'假设与边界：输入风速假定为叶轮轮毂高度处风速，未做风切变（高度修正）；本页的瞬时输出不建模额定功率封顶、功率曲线与电气损耗，只代表该风速下的理想机械功率估计；年发电量按单独输入的额定功率与容量系数计算，不把瞬时功率外推到全年，实际值仍取决于风资源分布、机组功率曲线与运维水平。') + '</p>';
   if (v === 0) {
-    html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (__enWind?'Calm (0 m/s): no inflow to the rotor; instantaneous theoretical/estimated output is 0; annual generation counts as 0 under the selected capacity factor; the turbine is stopped or on standby during calm periods.':'静风（0 m/s）：叶轮无来流，瞬时理论/估算输出均为 0；年发电量按所选容量系数计为 0，实际静风时段机组处于停机或待机状态。') + '</p>';
+    html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (__enWind?'Calm (0 m/s): no inflow to the rotor; instantaneous theoretical/estimated output is 0; annual generation counts as 0 under the selected capacity factor; the turbine is stopped or on standby during calm periods.':'静风（0 m/s）：叶轮无来流，该风速下的瞬时理论/估算输出为 0；年发电量由额定功率与容量系数计算，不因某一时刻静风而归零，实际静风时段机组处于停机或待机状态。') + '</p>';
   } else {
     html += '<p style="margin-top:6px;font-size:12px;color:var(--text-muted);">' + (__enWind?'Annual generation is estimated using the selected capacity factor (actual values depend on wind farm conditions and O&M level).':'年发电量按所选容量系数估算（实际值取决于风场条件和运维水平）。') + '</p>';
   }
@@ -410,6 +419,7 @@ function resetAll() {
   document.getElementById('bladeRadius').value = 40;
   document.getElementById('airDensity').value = 1.225;
   document.getElementById('cpValue').value = 0.40;
+  document.getElementById('ratedPower').value = 2000;
   document.getElementById('cfValue').value = 0.30;
   calc();
   ToolBox.showToast(i18nText());

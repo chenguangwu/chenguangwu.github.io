@@ -1677,8 +1677,10 @@ const CASES = [
   { slug:"energy/carbon-footprint", inputs:{},
     clicks:["var h=__tbFs.readFileSync(process.cwd()+'/tools/energy/carbon-footprint.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"preset-btn\"')>=0&&h.indexOf('<div class=\"preset-btn\"')<0&&h.indexOf('nameEn')>=0;document.getElementById('__tbProbe').textContent='CFPRESET '+(ok?'OK':'BAD');"],
     expect:["CFPRESET OK"],
-    ref:"第18批：情景预设须用 button type=button 承载（可 Tab 聚焦、Enter/空格触发、带按钮角色与名称），旧实现为 div+onclick 键盘不可达；真实 Tab/Enter/空格由 Puppeteer 真机覆盖。" }
+    ref:"第18批：情景预设须用 button type=button 承载（可 Tab 聚焦、Enter/空格触发、带按钮角色与名称），旧实现为 div+onclick 键盘不可达；真实 Tab/Enter/空格由 Puppeteer 真机覆盖。" },
 
+  { slug:"energy/wind-power-estimator", inputs:{windSpeed:"0", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40", ratedPower:"2000", cfValue:"0.30"},
+    expect:["年发电量（按额定功率）", "5256.0"], ref:"第37批·年发电量改用额定功率×容量系数：2000 kW×8760 h×0.30÷1000=5256.0 MWh；静风瞬时输出为 0，但年发电量不再被某一时刻风速推成 0。" },
 ];
 
 async function main() {
