@@ -177,9 +177,13 @@
 
     <div class="toolbar">
       <button type="button" class="btn primary" onclick="loadSample()">载入示例</button>
-      <button type="button" class="btn" onclick="clearAll()">清空</button>
+      <button type="button" class="btn" onclick="clearAll()">清空输入</button>
+      <button type="button" class="btn" onclick="__examClearHistory()">清除本地历史</button>
       <div id="exam_analysisPresets"></div><button type="button" class="btn" onclick="calc()">分析</button><button class="btn" type="button" onclick="__exam_analysisExport()">导出明细 CSV</button>
     </div>
+
+    <div style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;" data-zh="成绩只在本机浏览器处理；默认不写入历史。勾选后才把本次成绩与分析结果保存到本机历史，可随时用“清除本地历史”删除。">Scores are processed only in this browser. History is off by default; tick below to save this analysis locally, and use “Clear local history” to delete it.</div>
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:8px;"><input type="checkbox" id="saveHistory" style="width:auto;"> <span data-zh="保存本次成绩到本机历史（默认不保存）">Save this analysis to local history (off by default)</span></label>
 
     <div class="result-box" id="result" style="display:none;"></div> <div id="exam_analysisTable"></div> <div id="exam_analysisDiff"></div> <div id="exam_analysisChart"></div> <div id="exam_analysisHist"></div>
   </div>
@@ -599,9 +603,22 @@ function __exam_analysisRender(keys,rk,en){
         }
     }catch(e3){}
 }
+function __examClearHistory(){
+    if(typeof TBKit==='undefined'||!TBKit.history||!TBKit.history.clear) return;
+    var en=TBKit.util.isEn();
+    if(!confirm(en?'Delete all locally saved exam-score history? This cannot be undone.':'删除本机保存的全部成绩历史？此操作不可撤销。')) return;
+    try{ TBKit.history.clear(); }catch(e){}
+    var h=document.getElementById('exam_analysisHist'); if(h) h.innerHTML='';
+    var tb=document.querySelector('#exam_analysisTable'); if(tb) tb.innerHTML='';
+    var ch=document.getElementById('exam_analysisChart'); if(ch) ch.innerHTML='';
+    var df=document.getElementById('exam_analysisDiff'); if(df) df.innerHTML='';
+    ToolBox.showToast(en?'Local exam-score history cleared.':'本机成绩历史已清除。','info');
+}
 function __exam_analysisExtras(force){
     if (typeof TBKit === 'undefined') return;
     if (__exam_analysis_skip) return;
+    var consent=document.getElementById('saveHistory');
+    if(!consent || !consent.checked) return;
     var snap=__exam_analysisSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
