@@ -341,14 +341,34 @@ function renderItems(){
     var shown=(cur===null||typeof cur!=='number')?(en?'Not set':'未选'):String(cur);
     html += '<div class="score-item"><h3>' + (en?dim.nameEn:dim.name) + ' <span class="item-score" id="score_' + dim.key + '">' + shown + '</span></h3>';
     html += '<div class="option-row" role="radiogroup" aria-label="'+(en?dim.nameEn:dim.name)+'">';
-    dim.options.forEach(function(opt){
+    dim.options.forEach(function(opt, oi){
       var active = cur === opt.val ? ' active' : '';
-      html += '<button type="button" class="option-btn' + active + '" role="radio" aria-checked="'+(cur===opt.val?'true':'false')+'" data-key="'+dim.key+'" data-val="'+opt.val+'" onclick="selectScore(\'' + dim.key + '\',' + opt.val + ')"><span class="opt-val">' + opt.val + (en?' pts':'分') + '</span>' + (en?opt.textEn:opt.text) + '</button>';
+      var ti = (cur===opt.val || (cur===null && oi===0)) ? '0' : '-1';
+      html += '<button type="button" class="option-btn' + active + '" role="radio" tabindex="'+ti+'" aria-checked="'+(cur===opt.val?'true':'false')+'" data-key="'+dim.key+'" data-val="'+opt.val+'" onclick="selectScore(\'' + dim.key + '\',' + opt.val + ')" onkeydown="barthelKey(event,this)"><span class="opt-val">' + opt.val + (en?' pts':'分') + '</span>' + (en?opt.textEn:opt.text) + '</button>';
     });
     html += '</div></div>';
   });
   document.getElementById('items').innerHTML=html;
   if(fk&&fv!==null&&fv!==undefined){var nb=document.querySelector('.option-btn[data-key="'+fk+'"][data-val="'+fv+'"]');if(nb&&nb.focus)nb.focus();}
+}
+
+function barthelKey(e, btn){
+  var keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End',' ','Enter'];
+  if(keys.indexOf(e.key)<0) return;
+  var row=btn.parentElement;
+  var btns=Array.prototype.slice.call(row.querySelectorAll('.option-btn'));
+  var i=btns.indexOf(btn), n=btns.length, next=null;
+  if(e.key===' '||e.key==='Enter'){ e.preventDefault(); btn.click(); return; }
+  if(e.key==='Home') next=btns[0];
+  else if(e.key==='End') next=btns[n-1];
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp') next=btns[(i-1+n)%n];
+  else next=btns[(i+1)%n];
+  if(!next) return;
+  e.preventDefault();
+  btns.forEach(function(b){ b.tabIndex=-1; });
+  next.tabIndex=0;
+  next.focus();
+  next.click();
 }
 
 function selectScore(key, val){
