@@ -5624,6 +5624,18 @@ const CASES = [
   expect: ["DCalBF OK"],
   ref: "BMR 面板须提供可选已知体脂率字段，并让 Katch 分支优先实测值；FAQ 不再暗示只能由 BMI 估算体脂。"
 },
+{
+  slug: "life/ring-size-converter",
+  inputs: { inputVal: "200" },
+  expect: ["仅作外推参考", "直径(mm)： 63.662"],
+  ref: "内周长 200 mm 远超 44–76 mm 常见成人范围，全部换算须标注「仅作外推参考、不代表可购买尺码」，不能把外推值当权威结果。"
+},
+{
+  slug: "life/ring-size-converter",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/ring-size-converter.html','utf8');document.getElementById('__tbProbe').textContent='RINGREF '+((src.indexOf('非官方尺码表')>=0&&src.indexOf('半号与品牌差异未建模')>=0&&src.indexOf('仅作外推参考')>=0)?'OK':'BAD');"],
+  expect: ["RINGREF OK"],
+  ref: "美码/英码/港码/意码系数须标为非官方线性近似或对照表，不能暗示已按品牌/ISO 权威表逐条核验。"
+},
 ];
 // ---------------------------------------------------------------- main
 async function main() {
