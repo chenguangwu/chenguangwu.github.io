@@ -154,9 +154,12 @@
         <input id="cfP" type="number" min="0" step="0.1" placeholder="蛋白g(可选)" aria-label="蛋白质克数(可选)" style="padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text);width:110px;">
         <input id="cfF" type="number" min="0" step="0.1" placeholder="脂肪g(可选)" aria-label="脂肪克数(可选)" style="padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text);width:110px;">
         <input id="cfC" type="number" min="0" step="0.1" placeholder="碳水g(可选)" aria-label="碳水克数(可选)" style="padding:6px 8px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text);width:110px;">
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--text-muted);"><input type="checkbox" id="cfSave"> 保存为常用条目</label>
         <button type="button" class="btn primary" onclick="addCustomFood()">添加自填条目</button>
       </div>
+      <div id="customFoodsList" style="margin-top:8px;font-size:12px;"></div>
     </div>
+    <p id="fcPortionNote" style="font-size:11px;color:var(--text-muted);margin:0 0 8px;"></p>
     <div id="foodSections"></div>
 
     <h4 style="margin:16px 0 8px;font-size:14px;">📋 今日饮食</h4>
@@ -303,6 +306,70 @@ const FOODS = {
   ],
 };
 
+function __fcLoadCustom(){
+  let arr = null;
+  try { arr = JSON.parse(localStorage.getItem('toolbox_custom_foods') || 'null'); } catch(e){ arr = null; }
+  if(!Array.isArray(arr)) arr = [];
+  return arr.filter(function(f){ return f && typeof f.name === 'string' && isFinite(f.cal) && f.cal >= 0; }).map(function(f, i){
+    return { id: typeof f.id === 'string' ? f.id : 'cf' + i, name: f.name, cal: f.cal,
+      p: (typeof f.p === 'number' && isFinite(f.p)) ? f.p : null,
+      f: (typeof f.f === 'number' && isFinite(f.f)) ? f.f : null,
+      c: (typeof f.c === 'number' && isFinite(f.c)) ? f.c : null };
+  });
+}
+let customFoods = __fcLoadCustom();
+function __fcSaveCustom(list){
+  const payload = JSON.stringify(list);
+  try {
+    localStorage.setItem('toolbox_custom_foods', payload);
+    const back = JSON.parse(localStorage.getItem('toolbox_custom_foods') || 'null');
+    if(!back || JSON.stringify(back) !== payload) throw new Error('readback mismatch');
+    customFoods = list; return true;
+  } catch(e){
+    ToolBox.showToast(__fcEn() ? 'Could not save the custom food list on this device.' : '常用条目保存失败：本机存储不可用，请检查隐私模式或剩余空间。', 'error');
+    return false;
+  }
+}
+function renderCustomFoods(){
+  const host = document.getElementById('customFoodsList'); if(!host) return;
+  const en = __fcEn();
+  host.innerHTML = customFoods.length ? customFoods.map(function(f){
+    return '<div style="display:flex;gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--border-color);">'+
+      '<span style="flex:1;">'+ToolBox.escHtml(f.name)+' · '+f.cal+(en?' kcal':' 千卡')+'</span>'+
+      '<button type="button" class="btn" style="padding:2px 8px;font-size:11px;" onclick="editCustomFood(\''+f.id+'\')">'+(en?'Edit':'编辑')+'</button>'+
+      '<button type="button" class="btn" style="padding:2px 8px;font-size:11px;" onclick="deleteCustomFood(\''+f.id+'\')">'+(en?'Delete':'删除')+'</button></div>';
+  }).join('') : '';
+}
+function editCustomFood(id){
+  const item = customFoods.filter(function(f){ return f.id === id; })[0]; if(!item) return;
+  const en = __fcEn();
+  const name = __fcPrompt(en?'Food name':'食物名称', item.name); if(name === null) return;
+  const calRaw = __fcPrompt(en?'Calories per portion (kcal)':'每份热量（千卡）', String(item.cal)); if(calRaw === null) return;
+  const cal = Number(calRaw);
+  if(!name.trim() || !isFinite(cal) || cal < 0){ ToolBox.showToast(en?'Name and a nonnegative calorie value are required.':'名称与每份非负热量均为必填', 'error'); return; }
+  const next = customFoods.map(function(f){ return f.id === id ? Object.assign({}, f, { name: name.trim(), cal: cal }) : f; });
+  if(!__fcSaveCustom(next)) return;
+  renderCustomFoods(); renderFoods();
+}
+function deleteCustomFood(id){
+  const en = __fcEn();
+  if(!__fcConfirm(en?'Delete this saved food? Records already added are kept.':'删除这条常用食物？已加入今日的记录不受影响。')) return;
+  if(!__fcSaveCustom(customFoods.filter(function(f){ return f.id !== id; }))) return;
+  renderCustomFoods(); renderFoods();
+}
+function addSavedFood(id){
+  const f = customFoods.filter(function(x){ return x.id === id; })[0]; if(!f) return;
+  const anyMacro = (typeof f.p === 'number' && isFinite(f.p)) || (typeof f.f === 'number' && isFinite(f.f)) || (typeof f.c === 'number' && isFinite(f.c));
+  const snap = __fcSnapshot();
+  meals.push({ name: f.name, base: f.cal, portions: 1, cal: f.cal, unit: __fcEn()?'saved custom':'常用自填', emoji: '⭐',
+    p: f.p, f: f.f, c: f.c, hm: anyMacro, custom: true, time: new Date().toLocaleTimeString(__fcEn()?'en-US':'zh-CN',{hour:'2-digit',minute:'2-digit'}) });
+  if(!saveMeals()){ __fcRestore(snap); render(); return; }
+  render();
+  ToolBox.showToast('+ '+f.cal+(__fcEn()?' kcal':' 千卡'), 'success');
+}
+
+function __fcConfirm(msg){ try{ return (typeof confirm==='function') ? confirm(msg) : false; }catch(e){ return false; } }
+function __fcPrompt(msg,def){ try{ return (typeof prompt==='function') ? prompt(msg,def) : null; }catch(e){ return null; } }
 function __fcToday(){
   const d = new Date();
   const p = n => String(n).padStart(2, '0');
@@ -390,7 +457,7 @@ function renderHistory(){
 function copyDay(d){
   const prev = mealsByDate[d];
   if(!prev || !prev.length){ ToolBox.showToast(__fcEn()?'No record on that date':'该日没有可沿用的记录', 'error'); return; }
-  if(meals.length && !confirm((__fcEn()?'Append ' + prev.length + ' items from ' + d + ' to today?':'确定追加 ' + d + ' 的 ' + prev.length + ' 条记录到今日？'))) return;
+  if(meals.length && !__fcConfirm((__fcEn()?'Append ' + prev.length + ' items from ' + d + ' to today?':'确定追加 ' + d + ' 的 ' + prev.length + ' 条记录到今日？'))) return;
   const snap = __fcSnapshot();
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   meals = meals.concat(prev.map(function(m){ return { name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, p: m.p, f: m.f, c: m.c, hm: !!m.hm, time: nowTime }; }));
@@ -400,7 +467,7 @@ function copyDay(d){
 }
 
 function deleteDay(d){
-  if(!confirm(__fcEn()?'Delete all records on ' + d + '? This cannot be undone locally.':'确定删除 ' + d + ' 的全部记录？本机操作，不可撤销。')) return;
+  if(!__fcConfirm(__fcEn()?'Delete all records on ' + d + '? This cannot be undone locally.':'确定删除 ' + d + ' 的全部记录？本机操作，不可撤销。')) return;
   const snap = __fcSnapshot();
   delete mealsByDate[d];
   if(!saveMeals()){ render(); renderHistory(); return; }
@@ -444,7 +511,7 @@ function onBackupFile(input){
         added += cleaned.length;
       });
       if(added === 0){ ToolBox.showToast(__fcEn()?'Backup contains no valid records':'备份中没有可导入的有效记录', 'error'); return; }
-      if(!confirm((__fcEn()?'Import ' + added + ' backup items? Same-day existing records are kept and merged.':'导入备份 ' + added + ' 条记录？同日已有记录将合并保留。'))) return;
+      if(!__fcConfirm((__fcEn()?'Import ' + added + ' backup items? Same-day existing records are kept and merged.':'导入备份 ' + added + ' 条记录？同日已有记录将合并保留。'))) return;
       const snap = __fcSnapshot();
       mealsByDate = merged;
       meals = mealsByDate[__fcToday()] || [];
@@ -463,7 +530,16 @@ function onBackupFile(input){
 function renderFoods() {
   const container = document.getElementById('foodSections');
   const q = ((document.getElementById('foodSearch') && document.getElementById('foodSearch').value) || '').trim().toLowerCase();
+  const note = document.getElementById('fcPortionNote');
+  if(note) note.textContent = __fcEn() ? 'Items marked “weight not stated” use the page default portion (e.g. 1 bowl or 1 piece) and are not converted to grams; for precise intake, add a custom entry with the weighed calorie value.' : '标有「份量未标明」的条目按页面预设一份估算（如 1 碗/1 个），未按克重换算；需要精确记录时，请按实际称重热量使用自填条目。';
   let html = '';
+  const customMatched = customFoods.filter(f => !q || f.name.toLowerCase().includes(q));
+  if(customMatched.length){
+    html += `<div class="meal-section"><div class="meal-title">${__fcEn()?'⭐ Saved custom foods':'⭐ 常用自填'}</div><div class="food-grid">` +
+      customMatched.map(f => `<button type="button" class="food-btn" onclick="addSavedFood('${f.id}')" aria-label="${ToolBox.escHtml(f.name)}，每份 ${f.cal} 千卡">
+        <span class="emoji">⭐</span>${ToolBox.escHtml(f.name)}<div class="cals">${f.cal} 千卡</div>
+        <div style="font-size:11px;color:var(--text-muted);">${__fcEn()?'saved portion':'常用自填一份'}</div></button>`).join('') + '</div></div>';
+  }
   for (const [cat, foods] of Object.entries(FOODS)) {
     const matched = foods.map((f, i) => ({f, i})).filter(x => !q || (x.f.name + ' ' + ((x.f.alias||[]).join(' '))).toLowerCase().includes(q));
     if (!matched.length) continue;
@@ -476,6 +552,7 @@ function renderFoods() {
             ${f.name}
             <div class="cals">${f.cal} 千卡</div>
             <div style="font-size:11px;color:var(--text-muted);">${f.unit}</div>
+            ${(/\d\s*(g|ml)/i.test(f.unit)) ? '' : '<div style="font-size:10px;color:var(--warning);">份量未标明</div>'}
           </button>
         `).join('')}
       </div>
@@ -502,15 +579,25 @@ function addCustomFood() {
   }
   const p = __cfOpt('cfP'), f = __cfOpt('cfF'), c = __cfOpt('cfC');
   const hasMacro = (p !== null || f !== null || c !== null);
+  const saveEl = document.getElementById('cfSave');
+  if (saveEl && saveEl.checked) {
+    const dup = customFoods.filter(function(x){ return x.name.trim().toLowerCase() === name.toLowerCase(); })[0];
+    if (dup && !__fcConfirm(__fcEn() ? 'A saved food with this name exists. Replace it?' : '已有同名常用条目，是否覆盖？')) return;
+    const next = dup ? customFoods.map(function(x){ return x.id === dup.id ? Object.assign(x, {name:name,cal:Math.round(cal),p:p,f:f,c:c}) : x; })
+      : customFoods.concat([{ id: 'cf' + Date.now().toString(36), name: name, cal: Math.round(cal), p: p, f: f, c: c }]);
+    if (!__fcSaveCustom(next)) return;
+    renderCustomFoods(); renderFoods();
+  }
   const snap = __fcSnapshot();
   meals.push({
     name: name, base: Math.round(cal), portions: 1, cal: Math.round(cal), unit: '自填', emoji: '✏️',
-    p: hasMacro ? p : null, f: hasMacro ? f : null, c: hasMacro ? c : null, hm: hasMacro, custom: true,
-    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+    p: p, f: f, c: c, hm: hasMacro, custom: true,
+    time: new Date().toLocaleTimeString(__fcEn()?'en-US':'zh-CN', { hour: '2-digit', minute: '2-digit' }),
   });
   if (!saveMeals()) { __fcRestore(snap); render(); return; }
   nameEl.value = ''; calEl.value = '';
   ['cfP', 'cfF', 'cfC'].forEach(function (id) { const el = document.getElementById(id); if (el) el.value = ''; });
+  if (saveEl) saveEl.checked = false;
   render();
   ToolBox.showToast(`+ ${Math.round(cal)} 千卡（自填）`, 'success');
 }
@@ -522,7 +609,7 @@ function copyYesterday() {
   const key = d.getFullYear() + '-' + p(d.getMonth()+1) + '-' + p(d.getDate());
   const prev = mealsByDate[key];
   if (!prev || !prev.length) { ToolBox.showToast(__fcEn() ? 'No record yesterday to carry over' : '昨日没有可沿用的记录', 'error'); return; }
-  if (meals.length && !confirm(__fcEn() ? 'Today already has records. Append ' + prev.length + ' records from yesterday?' : '今日已有记录，确定追加昨日 ' + prev.length + ' 条？')) return;
+  if (meals.length && !__fcConfirm(__fcEn() ? 'Today already has records. Append ' + prev.length + ' records from yesterday?' : '今日已有记录，确定追加昨日 ' + prev.length + ' 条？')) return;
   const snap = __fcSnapshot();
   const nowTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
   meals = meals.concat(prev.map(m => ({ name: m.name, base: m.base, portions: m.portions, cal: m.cal, unit: m.unit, emoji: m.emoji, p: m.p, f: m.f, c: m.c, hm: !!m.hm, time: nowTime })));
@@ -591,7 +678,7 @@ function removeMeal(idx) {
 
 function clearMeals() {
   if (meals.length === 0) return;
-  if (confirm('确定清空今日记录？')) {
+  if (__fcConfirm('确定清空今日记录？')) {
     const snap = __fcSnapshot();
     meals = [];
     if(!saveMeals()){ render(); return; }
@@ -615,25 +702,27 @@ function render() {
   __fcEnsureDay();
   // 统计：总热量按记录份量 × 每份热量汇总；宏量只累计有组成数据的食材，缺数据记未知，不按固定比例反推
   const total = meals.reduce((s, m) => s + m.cal, 0);
-  let totP = 0, totF = 0, totC = 0, hasMacro = false, missingMacro = 0;
+  let totP = 0, totF = 0, totC = 0;
+  const known = { p: false, f: false, c: false }, miss = { p: 0, f: 0, c: 0 };
   meals.forEach(m => {
-    if (!m.hm) { missingMacro++; return; }
     const p = (typeof m.portions === 'number' && isFinite(m.portions)) ? m.portions : 1;
-    totP += (m.p || 0) * p;
-    totF += (m.f || 0) * p;
-    totC += (m.c || 0) * p;
-    hasMacro = true;
+    ['p','f','c'].forEach(function(k){
+      const v = m[k];
+      if (typeof v === 'number' && isFinite(v)) { if(k==='p') totP += v*p; else if(k==='f') totF += v*p; else totC += v*p; known[k] = true; }
+      else { miss[k]++; }
+    });
   });
-  const macro = v => hasMacro ? Math.round(v) + 'g' : '—';
-  const macroNote = (hasMacro && missingMacro === 0) ? '' : '<p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;">' + (hasMacro
-    ? (__fcEn() ? missingMacro + ' recorded item(s) lack composition data and are excluded from the macro totals; the figures cover known items only.' : '另有 ' + missingMacro + ' 项缺少组成数据，未计入宏量合计；上方数值仅为已知项合计。')
-    : (__fcEn() ? 'No recorded food has composition data; macros are shown as unknown rather than estimated by a fixed ratio.' : '所记食物缺少组成数据，宏量营养素显示未知，不按固定比例估算。')) + '</p>';
+  const macro = (v,k) => known[k] ? Math.round(v) + 'g' : '—';
+  const lbl = (name, k) => known[k] ? name + ' g' : name + (__fcEn()?' (unknown)':'（未知）');
+  const macroNote = (meals.length && !(known.p && known.f && known.c && miss.p===0 && miss.f===0 && miss.c===0)) ? '<p style="font-size:11px;color:var(--text-muted);margin:4px 0 0;">' + (__fcEn()
+    ? 'Macros are tracked per nutrient: totals cover items with data only. Unknown counts — protein: ' + miss.p + ', fat: ' + miss.f + ', carbs: ' + miss.c + '. Missing values are not filled by a fixed dietary ratio.'
+    : '宏量营养素按单项分别累计：合计仅含已有数据的条目。缺少数据的项数——蛋白质：' + miss.p + '，脂肪：' + miss.f + '，碳水：' + miss.c + '；无组成数据的项按未知处理，缺失项不按固定膳食比例补齐。') + '</p>' : '';
 
   const __h1=`
     <div class="totals-card"><div class="n">${total}</div><div class="l">总热量 (千卡)</div></div>
-    <div class="totals-card"><div class="n">${macro(totP)}</div><div class="l">蛋白质 ${hasMacro ? 'g' : '(无组成数据)'}</div></div>
-    <div class="totals-card"><div class="n">${macro(totF)}</div><div class="l">脂肪 ${hasMacro ? 'g' : '(无组成数据)'}</div></div>
-    <div class="totals-card"><div class="n">${macro(totC)}</div><div class="l">碳水 ${hasMacro ? 'g' : '(无组成数据)'}</div></div>
+    <div class="totals-card"><div class="n">${macro(totP,'p')}</div><div class="l">${lbl('蛋白质','p')}</div></div>
+    <div class="totals-card"><div class="n">${macro(totF,'f')}</div><div class="l">${lbl('脂肪','f')}</div></div>
+    <div class="totals-card"><div class="n">${macro(totC,'c')}</div><div class="l">${lbl('碳水','c')}</div></div>
   ` + macroNote;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('totals').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('totals').innerHTML=__h1;
   renderHistory();
 
@@ -666,6 +755,7 @@ function render() {
 }
 
 ToolBox.initToolTheme();
+renderCustomFoods();
 renderFoods();
 render();
 </script><script>
