@@ -909,6 +909,13 @@ const CASES = [
   expect: ["WXAT OK"],
   ref: "负风速与奇点低温拒绝；图表/辅助视图按原始值守卫，恢复有效后主结果与辅助视图一致。"
 },
+
+{
+  slug: "meteorology/apparent-temperature",
+  clicks: ["var __cap=[];window.TBKit={util:{isEn:function(){return false;}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};document.getElementById('T').value='30';document.getElementById('RH').value='70';document.getElementById('ws').value='2';calcTool();var first=__cap.length;document.getElementById('apparent_temperatureTable').innerHTML='STALE';document.getElementById('apparent_temperatureDiff').innerHTML='STALE';document.getElementById('T').value='-237.7';calcTool();var inv=!(__apteState.valid);var noRec=(__cap.length===first);var cleared=(document.getElementById('apparent_temperatureTable').innerHTML===''&&document.getElementById('apparent_temperatureDiff').innerHTML==='');var res=String(document.getElementById('result').innerHTML);var warn=res.indexOf('⚠')>=0||res.indexOf('danger')>=0;document.getElementById('T').value='30';calcTool();var ok=!!(__apteState.valid);document.getElementById('__tbProbe').textContent='WXAT2 '+((first===1&&inv&&noRec&&cleared&&warn&&ok)?'OK':'BAD '+first+'/'+inv+'/'+noRec+'/'+cleared+'/'+warn+'/'+ok);"],
+  expect: ["WXAT2 OK"],
+  ref: "气温等于奇点 −237.7 ℃ 必须拒绝并清除上次明细与差值；无效输入不得新增历史记录，恢复 30 ℃ 后主计算与历史链恢复。"
+},
 {
   slug: "meteorology/calc-55",
   clicks: ["var __cap=[];window.TBKit={util:{isEn:function(){return false;}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return __cap;},last:function(){return __cap.length?__cap[__cap.length-1]:null;},record:function(r){__cap.push(r);},mount:function(){}},preset:{bar:function(){}}};try{localStorage.removeItem(historyKey());}catch(e){}document.getElementById('mode').value='age';document.getElementById('ageIn').value='-3';calc();var inv=!(__moonValid);var res=String(document.getElementById('res').innerHTML);var warn=res.indexOf('⚠')>=0||res.indexOf('tip-error')>=0||res.indexOf('danger')>=0;saveHistory();var n=0;try{n=JSON.parse(localStorage.getItem(historyKey())||'[]').length;}catch(e){}var histOk=(__cap.length===0&&n===0);document.getElementById('ageIn').value='12';calc();var ok=!!(__moonValid);document.getElementById('__tbProbe').textContent=\"WXMOON \"+((inv&&warn&&histOk&&ok)?'OK':'BAD');"],
