@@ -255,6 +255,11 @@ async function main() {
     clicks: ["var a=DATA.filter(function(d){return __pottery_typologyMatch(d,'彩陶不存在','all');}).length;var b=DATA.filter(function(d){return __pottery_typologyMatch(d,'彩陶','all');}).length;var c=DATA.filter(function(d){return __pottery_typologyMatch(d,'彩陶 红山','all');}).length;document.getElementById('__tbProbe').textContent='POTKW '+(a===0&&b>0&&c>=0?'OK':'BAD a='+a+' b='+b+' c='+c);"],
     expect: ["POTKW OK"],
     ref: "复核失败：彩陶别名分支丢弃其余关键词，搜「彩陶不存在」仍导出四项。现别名命中后保留剩余关键词继续匹配，列表与导出共用同一函数。" },
+  { slug: "archaeology/stratigraphic-matrix",
+    clicks: ["var v=smValidateImport({units:['A>B','C>D','E＞F','G→H','I\nJ','正常'],relations:[['A>B','C>D']]});var rej=v.errors.filter(function(e){return e.indexOf('分隔符')>=0||e.indexOf('separator')>=0;}).length;var ok=smValidateImport({units:['A','B'],relations:[['A','B']]});document.getElementById('__tbProbe').textContent='SMIMPORT '+(rej===4&&ok.errors.length===0?'OK':'BAD rej='+rej+' okerr='+ok.errors.length);"],
+    expect: ["SMIMPORT OK"],
+    ref: "复核失败：导入 JSON 单位名含 >、＞、→ 或换行时，写入逐行文本后会被关系解析拆错；现导入校验拒绝此类名称，关系解析也同步拦截。" },
+
 ];
   for (const c of cases) {
     try {
