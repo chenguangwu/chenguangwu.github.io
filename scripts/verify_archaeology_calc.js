@@ -263,6 +263,11 @@ async function main() {
     clicks: ["var a=globalThis.__tbFs.readFileSync('tools/archaeology/stratum-identify.html','utf8');var b=globalThis.__tbFs.readFileSync('guides/stratum-identify-guide.html','utf8');var c=globalThis.__tbFs.readFileSync('i18n/tools/content_deepdive.json','utf8');var bad=a.indexOf('被打破的单位晚于打破它的单位')>=0||b.indexOf('被打破的单位晚于打破它的单位')>=0||c.indexOf('被打破的单位晚于打破它的单位')>=0;var ok=a.indexOf('打破者晚于被打破单位')>=0&&a.indexOf('灰坑 B 打破堆积 A')>=0&&b.indexOf('打破者晚于被打破单位')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATORDER '+((ok&&!bad)?'OK':'BAD ok='+ok+' bad='+bad);"],
     expect: ["STRATORDER OK"],
     ref: "复核失败：正文把切割先后写反。现统一为打破者晚于被打破单位，并给出灰坑 B 打破堆积 A、填土 C 晚于 B 的示例；工具页、指南、深度解析数据源均无旧口径。"
+  },
+  { slug: "archaeology/stratum-identify",
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/archaeology/stratum-identify.html','utf8');var blocks=h.match(/data-tb-presets='([^']+)'/);var ok=false;if(blocks){try{var list=JSON.parse(blocks[1]);ok=list.length>=2&&list.every(function(p){return p.values&&p.values.regionFilter==='all'&&p.values.evidenceFilter==='all'&&p.values.ageFilter;});}catch(e){}}var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='STRATPRESET '+(ok?'OK':'BAD');"],
+    expect: ["STRATPRESET OK"],
+    ref: "复核失败：预设只改搜索/时代，残留地域或证据筛选导致空结果。现默认与仰韶两个预设都完整重置 search/ageFilter/regionFilter/evidenceFilter，点击后四项同时生效。"
   }
 ];
   for (const c of cases) {
