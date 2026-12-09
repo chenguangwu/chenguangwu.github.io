@@ -126,7 +126,11 @@ const CASES = [
 { slug: "chess/bridge-scoring",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/chess/bridge-scoring.html','utf8');var ok=h.indexOf('__bridge_scoring_timer=setTimeout')>=0&&h.indexOf('__bridge_scoringCancelTail')>=0&&h.indexOf('1000-(now-__bridge_scoring_last)+20')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='BRIDGETAIL '+(ok?'OK':'BAD');"],
   expect: ["BRIDGETAIL OK"],
-  ref: "复核失败：1 秒节流内直接返回，无尾随保存，快速改级别后最终 5♣ 漏记。现节流时安排尾随定时器，无效输入/历史回放取消，去重仍按完整快照。" }
+  ref: "复核失败：1 秒节流内直接返回，无尾随保存，快速改级别后最终 5♣ 漏记。现节流时安排尾随定时器，无效输入/历史回放取消，去重仍按完整快照。" },
+{ slug: "chess/go-territory",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/chess/go-territory.html','utf8');var ok=h.indexOf('if(!(k in rec))')>=0&&h.indexOf('该旧记录缺少部分字段')>=0&&h.indexOf('out[e.id]=v;')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='GOFIELDS '+(ok?'OK':'BAD');"],
+  expect: ["GOFIELDS OK"],
+  ref: "复核失败：历史快照省略空字段，旧记录回放时沿用当前活子值且无提示。现快照保留全部空值，旧记录缺失字段按空值回放并提示，回放仍先同步规则显隐再计算。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

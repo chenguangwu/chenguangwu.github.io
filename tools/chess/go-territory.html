@@ -469,7 +469,7 @@ function __go_territorySnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        out[e.id]=v;
     }
     return out;
 }
@@ -505,17 +505,28 @@ function __go_territoryRender(keys,rk,en){
         TBKit.util.diffBox('#go_territoryDiff');
         TBKit.history.mount('#go_territoryHist',function(rec){
             __go_territory_skip=true;
+            var missing=false;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
+                var els=document.querySelectorAll('input[id],select[id],textarea[id]');
+                for(var i=0;i<els.length;i++){
+                    var e=els[i];
                     var t=(e.type||'').toLowerCase();
+                    if(t==='button'||t==='submit'||t==='hidden') continue;
+                    var k=e.id;
+                    if(!k) continue;
+                    if(!(k in rec)){
+                        if(k!=='method'){e.value='';missing=true;}
+                        continue;
+                    }
                     if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
                     else{e.value=rec[k];}
                 }
                 toggleMethod();
                 calc();
+                if(missing){
+                    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+                    ToolBox.showToast(en?'This old record lacks some fields; they were restored as blank.':'该旧记录缺少部分字段，已按空值回放，请检查后重算。',(en?'warning':'warning'));
+                }
             }catch(e2){}
             __go_territory_skip=false;
         });
