@@ -1001,7 +1001,12 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "fishery/calc-power",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fishery/calc-power.html','utf8');var ok=h.indexOf('rec.__tbScore=__calc_powerScore(res);\n    if(rec.__tbScore<1) return;')>=0;document.getElementById('__tbProbe').textContent='POWHIST '+((ok)?'OK':'BAD');"],
+    expect: ["POWHIST OK"],
+    ref: "复核失败：错误提示评分为 0 但仍调用 TBKit.history.record。现评分小于 1 直接返回，无效/错误结果不写历史。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

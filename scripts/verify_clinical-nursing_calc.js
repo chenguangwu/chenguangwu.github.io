@@ -2372,6 +2372,12 @@ const CASES = [
     clicks: ["var fn=null;TBKit={util:{isEn:function(){return true;},exportTable:function(sel,f){fn=f;}}};feAll();var b=document.getElementById('feExport');b.click();document.getElementById('__tbProbe').textContent='FEEXPORT '+(fn==='fall_emergency_steps.csv'?'OK':'BAD '+String(fn));"],
     expect: ["FEEXPORT OK"],
     ref: "复核失败：导出监听只在首次绑定时捕获 en，语言切换后文件名仍用旧语言。现每次点击读取当前语言，中英切换后文件名与表格一致。" },
+
+  { slug: "clinical-nursing/iv-drip-rate",
+    inputs: { volume: "1", hours: "0", minutes: "0.25", dropFactor: "20" },
+    clicks: ["calc();var t=document.getElementById('totalMin').textContent;ToolBox.copyText=function(x){window.__cp=x;};copyResult();var cp=window.__cp||'';document.getElementById('__tbProbe').textContent='IVMIN '+((t==='0.25'&&cp.indexOf('0.25 分钟')>=0&&cp.indexOf('(0.25 min)')>=0)?'OK':'BAD t='+t+' cp='+cp.slice(0,80));"],
+    expect: ["IVMIN OK"],
+    ref: "复核失败：0.25 分钟参与计算但显示/复制取整为 0 分钟。现总分钟与复制时间按最多 4 位小数呈现计算实际所用时长。" },
 ];
   for (const c of cases) {
     try {

@@ -4238,7 +4238,12 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "general/zhiliangyanshouchouyang",
+    clicks: ["calc();document.getElementById('v1').value='5000';calc();var has=lastResult!=='';document.getElementById('v1').value='50';calc();document.getElementById('__tbProbe').textContent='QACLEAR '+((!has&&lastResult==='')?'OK':'BAD has='+has+' last='+lastResult);"],
+    expect: ["QACLEAR OK"],
+    ref: "复核失败：n>N/Ac>=n/d>n 三个关系错误分支只提示不清复制缓存。现所有关系错误统一 lastResult=''；有效结果后触发关系错误不能再复制旧结论。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
