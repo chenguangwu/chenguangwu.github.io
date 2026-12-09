@@ -1437,12 +1437,17 @@ const CASES = [
   { slug: "surveying/reduced-level-bsfs", inputs: { BM: "50", BS: "2.35", FS: "1.15" }, clicks: ["calcTool();var snapOk=__rlSnap&&__rlSnap.BM==='50'&&__rlSnap.BS==='2.35'&&__rlSnap.FS==='1.15';document.getElementById('BM').value='200';var cur={BM:'200',BS:__rlRaw('BS'),FS:__rlRaw('FS')};var stale=JSON.stringify(cur)!==JSON.stringify(__rlSnap);document.getElementById('__tbProbe').textContent='RLSNAP '+(snapOk&&stale?'OK':'BAD snap='+JSON.stringify(__rlSnap)+' stale='+stale);"], expect: ["RLSNAP OK"], ref: "卡3：有效计算后快照记录当前原始输入；BM 改为 200 后快照与当前输入不一致 ⇒ 导出被守卫拦截，不会把旧 RL 101.000 当新结果导出。" },
   { slug: "surveying/reduced-level-bsfs", inputs: {}, clicks: ["var called=false;globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){called=true;},diffBox:function(){}},chart:{bar:function(){}},matrix:{table:function(){}},history:{record:function(){},list:function(){return[];},mount:function(){}},preset:{bar:function(){}}};calcTool();__rlSnap=null;__rlExport();document.getElementById('__tbProbe').textContent='RLGUARD '+(called===false?'OK':'BAD called='+called);"], expect: ["RLGUARD OK"], ref: "卡3：快照缺失（结果已过期/无效）时导出直接拦截，不调用 exportTable；有效态快照一致才放行。" },
   { slug: "surveying/reduced-level-bsfs", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/reduced-level-bsfs.html','utf8');var ok=h.indexOf('__rlOnInput')>=0&&h.indexOf('__rlSnap')>=0&&h.indexOf('JSON.stringify(cur)!==JSON.stringify(__rlSnap)')>=0&&h.indexOf('oninput=\"__rlOnInput()\"')>=0;document.getElementById('__tbProbe').textContent='RLSTALE '+(ok?'OK':'BAD');"], expect: ["RLSTALE OK"], ref: "卡3源码守卫：三输入 oninput 实时重算/清空；导出前核对快照与当前输入一致，不一致弹提示拦截，旧结果不再可导出。" },
-
+{
+  slug: "surveying/scale-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8');var ok=h.indexOf('function fmtSig')>=0&&h.indexOf('__delta<=1e-12*__scale')>=0&&h.indexOf('out:__scCur?__scCur.out:undefined')>=0&&h.indexOf('fmtSig(prev.out)')>=0;document.getElementById('__tbProbe').textContent='SCPREC '+(ok?'OK':'BAD');"],
+  expect: ["SCPREC OK"],
+  ref: "2026-12-09复核：1:1 下 0.001/0.002 cm 对应 0.00001/0.00002 m，旧实现保存前 toFixed(4) 均为 0 且相等判断隐藏对比。现历史保存未舍入 out，按 1e-12 相对阈值判断变化，并以前 6 位有效数字显示微小差值。",
+},
 ];
 
 async function main() {
   const only = process.argv.slice(2);
-  const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
+  const cases = (only.length ? CASES.filter((c) => c && only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
   let pass = 0; const fails = [];
   for (const c of cases) {
     try {
