@@ -712,7 +712,7 @@ const CASES = [
 },
 {
   "slug": "travel/travel-budget-calculator",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('exportTable(#travel_budget_calculatorTable')<0&&h.indexOf(\"ToolBox.downloadText('travel-budget-calculator.csv'\")>=0;document.getElementById('__tbProbe').textContent='BDEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-budget-calculator.html','utf8');var ok=h.indexOf('__travel_budget_calculatorBudget')>=0&&h.indexOf('travel-budget-current.csv')>=0&&h.indexOf('费用项')>=0&&h.indexOf('travel-budget-history.csv')>=0;document.getElementById('__tbProbe').textContent='BDEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["BDEXPORT OK"],
   "ref": "C片 旅行预算导出原指向历史表，历史为空或与当前不同步时导出内容不反映当前计划。修复后导出当前输入快照 + 当前预算分项/合计文本 CSV；空态明确提示不生成误导明细。源码守卫断言；各费用分项、占比、总额与人数天数导出真机复核。"
 },
@@ -845,7 +845,13 @@ const CASES = [
   "expect": ["RTRIPEN OK"],
   "ref": "2026-12-09复核：车型对比卡空态、删除、费用/能耗、人数、比较结论与说明必须按当前语言渲染；英文态不得残留中文字段，语言切换后重绘。",
 },
-
+{
+  slug: "travel/travel-budget-calculator",
+  inputs: {"days":"5","people":"2","nights":"4","transport":"1000","accommodation":"300","food":"100","tickets":"200","shopping":"0","emergency":"500"},
+  clicks: ["var cap='';var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_budget_calculatorExport();var ok=cap.indexOf('\"旅行天数\",\"5\"')>=0&&cap.indexOf('\"费用项\",\"金额\",\"占比\"')>=0&&cap.indexOf('\"交通\",\"1000.00\"')>=0&&cap.indexOf('\"住宿\",\"1200.00\"')>=0&&cap.indexOf('\"合计\",\"3900.00\",\"100.0%\"')>=0&&cap.indexOf('\"25.6%\"')>=0;var warned='';ToolBox.showToast=function(m){warned=m;};document.getElementById('days').value='';calc();cap='';__travel_budget_calculatorExport();ok=ok&&cap===''&&warned.length>0;ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='BUDGETCSV '+(ok?'OK':'BAD');"],
+  expect: ["BUDGETCSV OK"],
+  ref: "复核失败重做·旅行预算导出未分列费用：当前有效预算须导出天数/人数/晚数/总额/人均/日均，并按费用项逐行输出金额与占比（交通1000、住宿1200、合计3900、交通25.6%）；空态不得导出旧数据且须提示。旧版仅把 breakdown 文本塞进单格 ⇒ 本用例必红。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);

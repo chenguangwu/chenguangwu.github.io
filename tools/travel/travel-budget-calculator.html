@@ -203,7 +203,7 @@
       <div class="per-day" id="perDay">人均每天 ¥ 0</div>
     </div>
 
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__travel_budget_calculatorExport()">导出明细 CSV</button></div><div class="breakdown" id="breakdown"></div> <div id="travel_budget_calculatorTable"></div> <div id="travel_budget_calculatorDiff"></div> <div id="travel_budget_calculatorChart"></div> <div id="travel_budget_calculatorHist"></div>
+    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__travel_budget_calculatorExport()">导出当前预算明细 CSV</button><button class="btn" type="button" onclick="__travel_budget_calculatorExportHistory()">导出历史摘要 CSV</button></div><div class="breakdown" id="breakdown"></div> <div id="travel_budget_calculatorTable"></div> <div id="travel_budget_calculatorDiff"></div> <div id="travel_budget_calculatorChart"></div> <div id="travel_budget_calculatorHist"></div>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -307,6 +307,7 @@ function calc(){
     document.getElementById('totalAmount').textContent='—';
     document.getElementById('perDay').textContent='请检查天数/人数/晚数及费用：天数≥1、人数≥1、晚数0–365、各项费用≥0';
     document.getElementById('breakdown').innerHTML='';
+    window.__travel_budget_calculatorBudget=null;
     return;
   }
   const hotel=hotelPerNight*nights;
@@ -318,6 +319,7 @@ function calc(){
     document.getElementById('totalAmount').textContent='—';
     document.getElementById('perDay').textContent='金额超出可计算范围，请调小各项费用后重试。';
     document.getElementById('breakdown').innerHTML='';
+    window.__travel_budget_calculatorBudget=null;
     return;
   }
   const en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
@@ -328,6 +330,7 @@ function calc(){
   ] : [
     ['交通',transport],['住宿',hotel],['餐饮',food],['门票',tickets],['购物',shopping],['备用',emergency]
   ];
+  window.__travel_budget_calculatorBudget={days:days,people:people,nights:nights,total:total,perPerson:perPerson,perDay:perDay,items:items.map(function(x){return {name:x[0],amount:x[1],pct:total>0?x[1]/total*100:0};})};
   let html='';
   items.forEach(([name,v],i)=>{
     const pct=total>0?(v/total*100).toFixed(1):0;
@@ -456,20 +459,31 @@ function __travel_budget_calculatorExtras(){
     __travel_budget_calculatorRender(keys,rk,en);
 }
 function __travel_budget_calculatorExport(){
-    var snap=__travel_budget_calculatorSnap();
-    var resEl=document.getElementById('breakdown');
-    var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
-    if(Object.keys(snap).length===0||!resText){
-        var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current budget to export.':'当前没有可导出的有效预算，请先填写费用与人数天数。';
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var b=window.__travel_budget_calculatorBudget;
+    if(!b||!b.items||!b.items.length){
+        var msg=en?'No valid current budget to export. Fill in days, people and costs first.':'当前没有可导出的有效预算，请先填写天数、人数与各项费用。';
         if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
         return;
     }
-    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
     var rows=[[en?'Field':'项目',en?'Value':'值']];
-    Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
-    rows.push([en?'Current budget':'当前预算',resText]);
-    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
-    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('travel-budget-calculator.csv',csv,'text/csv;charset=utf-8');}
+    rows.push([en?'Days':'旅行天数',String(b.days)]);
+    rows.push([en?'People':'人数',String(b.people)]);
+    rows.push([en?'Nights':'住宿晚数',String(b.nights)]);
+    rows.push([en?'Total budget':'总预算',b.total.toFixed(2)]);
+    rows.push([en?'Per person':'人均',b.perPerson.toFixed(2)]);
+    rows.push([en?'Per day':'日均',b.perDay.toFixed(2)]);
+    rows.push([]);
+    rows.push([en?'Cost item':'费用项',en?'Amount':'金额',en?'Share':'占比']);
+    b.items.forEach(function(it){rows.push([it.name,it.amount.toFixed(2),it.pct.toFixed(1)+'%']);});
+    rows.push([en?'Total':'合计',b.total.toFixed(2),'100.0%']);
+    var csv=rows.map(function(r){return r.map(q).join(',');}).join('\n');
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('travel-budget-current.csv',csv,'text/csv;charset=utf-8');}
+}
+function __travel_budget_calculatorExportHistory(){
+    try{ if(typeof __travel_budget_calculatorRender==='function'){var snap=__travel_budget_calculatorSnap();var keys=Object.keys(snap);var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;if(keys.length)__travel_budget_calculatorRender(keys,en?'Result':'结果',en);} }catch(e){}
+    try { if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.exportTable) TBKit.util.exportTable('#travel_budget_calculatorTable','travel-budget-history.csv'); } catch(e){}
 }
 function __travel_budget_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;
