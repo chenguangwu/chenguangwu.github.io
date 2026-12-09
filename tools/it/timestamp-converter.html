@@ -254,7 +254,7 @@
         </div>
       </div>
       <div class="toolbar">
-        <div id="timestamp_converterPresets"></div><button type="button" class="btn primary" onclick="calculateDate()">计算</button><button class="btn" type="button" onclick="__timestamp_converterExport()">导出明细 CSV</button>
+        <div id="timestamp_converterPresets"></div><button type="button" class="btn primary" onclick="calculateDate()">计算</button><button class="btn" type="button" onclick="__timestamp_converterExportCurrent()">导出当前明细 CSV</button><button class="btn" type="button" onclick="__timestamp_converterExport()">导出历史摘要 CSV</button>
       </div>
       <div id="calcResult1" class="result-box" style="margin-top:12px;"></div>
       <div id="timestamp_converterTable"></div> <div id="timestamp_converterDiff"></div> <div id="timestamp_converterChart"></div> <div id="timestamp_converterHist"></div>
@@ -1020,6 +1020,38 @@ function __timestamp_converterExtras(){
     rec.__tbScore=__timestamp_converterScore(res);
     TBKit.history.record(rec);
     __timestamp_converterRender(keys,rk,en);
+}
+function __timestamp_converterExportCurrent(){
+    var K=(typeof globalThis!=='undefined'&&globalThis.TBKit)?globalThis.TBKit:(typeof TBKit!=='undefined'?TBKit:null);
+    if (!K||!K.util) return;
+    var out=document.getElementById('calcResult1');
+    var ms=Number((typeof window!=='undefined'&&window.__lastCalcResult!=null)?window.__lastCalcResult:globalThis.__lastCalcResult);
+    var en=(K.util&&(K.util.isEn()||/[?&]lang=en-US/.test(location.search||'')))?true:false;
+    if(!out||!out.textContent.trim()||out.querySelector('p[style*="danger"]')||!isFinite(ms)){
+        if(ToolBox&&ToolBox.showToast)ToolBox.showToast(en?'No valid current date calculation. Calculate first; history is exported separately.':'当前没有有效的日期加减结果。请先完成一次计算；历史摘要请用右侧「导出历史摘要 CSV」。','warning');
+        return;
+    }
+    var start=document.getElementById('calcStartDate').value||'';
+    var op=(document.getElementById('calcOp')||{}).value||'';
+    var amt=(document.getElementById('calcAmount')||{}).value||'';
+    var unit=(document.getElementById('calcUnit')||{}).value||'';
+    var ruleEl=document.getElementById('calcMonthRule');
+    var rule=ruleEl?ruleEl.value:'';
+    var h=out.querySelector('p strong')&&out.querySelectorAll('p strong')[2]?String(out.querySelectorAll('p strong')[2].parentNode.textContent).replace(/^[^:：]*[:：]\s*/,''):'';
+    var rows=[
+      [en?'Field':'字段',en?'Value':'值'],
+      [en?'Start datetime':'起始日期时间',start],
+      [en?'Operation':'操作',op==='add'?(en?'Add':'加'):op==='subtract'?(en?'Subtract':'减'):op],
+      [en?'Amount':'数量',amt],
+      [en?'Unit':'单位',unit],
+      [en?'Month-end rule':'月末规则',rule||'-'],
+      [en?'Result datetime':'计算结果',formatDateTime(new Date(ms))],
+      [en?'Unix timestamp (s)':'Unix 时间戳（秒）',formatSecMs(ms)],
+      [en?'Calculation note':'计算口径',h],
+      [en?'Scope':'数据范围',en?'Current date add/subtract result only; not history summary':'仅本次日期加减结果，不含历史摘要'],
+      [en?'Exported at':'导出时间',formatDateTime(new Date())]
+    ];
+    try{K.util.exportCsv('timestamp-converter-current.csv',rows);}catch(e){}
 }
 function __timestamp_converterExport(){
     if (typeof TBKit === 'undefined') return;

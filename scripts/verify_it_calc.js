@@ -23608,6 +23608,18 @@ const CASES = [
     expect: ["HMFSEQ OK"],
     ref: "IT-NHFSEQ：文件页算法变化重算必须在发起时递增文件代次，绑定本次文件与配置；旧实现只读取现有代次，两次重算共享，乱序回包可覆盖。",
   },
+{
+  slug: "it/timestamp-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/timestamp-converter.html','utf8');var ok=h.indexOf('function __timestamp_converterExportCurrent')>=0&&h.indexOf('timestamp-converter-current.csv')>=0&&h.indexOf('!out||!out.textContent.trim()')>=0&&h.indexOf('导出历史摘要 CSV')>=0;document.getElementById('__tbProbe').textContent='TSEXCURSRC '+(ok?'OK':'BAD');"],
+  expect: ["TSEXCURSRC OK"],
+  ref: "当前明细导出仅读 calcResult1 与 __lastCalcResult，无有效结果时拦截并提示改用历史摘要入口；旧版单一导出回退到历史表。"
+},
+{
+  slug: "it/timestamp-converter",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/timestamp-converter.html','utf8');var ok=h.indexOf('导出当前明细 CSV')>=0&&h.indexOf('导出历史摘要 CSV')>=0&&h.indexOf('function __timestamp_converterExportCurrent')>=0&&h.indexOf('timestamp-converter-current.csv')>=0;document.getElementById('__tbProbe').textContent='TSEXUI '+(ok?'OK':'BAD');"],
+  expect: ["TSEXUI OK"],
+  ref: "UI 必须把「导出当前明细」与「导出历史摘要」拆成两个明确入口；旧版单一「导出明细 CSV」实际导出历史表。"
+},
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
