@@ -957,7 +957,7 @@ function __parseEnvValue(raw) {
         else if (n === '\\') out += '\\';
         else if (n === '$') out += '$';
         else if (n === '`') out += '`';
-        else out += n; // 未知转义：保留字面字符，不吞反斜杠
+        else out += '\\' + n; // 未知转义：原样保留反斜杠与字符，不静默去转义
         i += 2;
       } else { out += ch; i++; }
     }
@@ -985,8 +985,8 @@ window.parseImport = function() {
     trimmed = trimmed.replace(/^export\s+/, '');
     const eqIdx = trimmed.indexOf('=');
     if (eqIdx < 1) { skips.push({ line: lineNo, reason: '缺少等号（不是 KEY=VALUE 形态）' }); return; }
-    // 保留键名原始大小写（环境变量名区分大小写），只压缩内部空白为下划线。
-    let key = trimmed.substring(0, eqIdx).trim().replace(/\s+/g, '_');
+    // 保留键名原始大小写（环境变量名区分大小写），不做空白替换：含空格即非法并报行号。
+    let key = trimmed.substring(0, eqIdx).trim();
     let value = __parseEnvValue(trimmed.substring(eqIdx + 1));
     if (!key || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) { skips.push({ line: lineNo, reason: '变量名不合法（须以字母/下划线开头，仅含字母、数字、下划线）' }); return; }
     if (existingKeys.has(key)) { skips.push({ line: lineNo, reason: '重复变量名，已跳过' }); return; }

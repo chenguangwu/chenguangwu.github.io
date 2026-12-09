@@ -22507,6 +22507,14 @@ const CASES = [
     ref: "独立复算：第 2 行 1BAD=x 键名以数字开头不合法、第 4 行 DUP=2 与第 3 行重复，两条都应进跳过清单并显示行号/原因；旧实现静默跳过、无报告元素 ⇒ 探针 BAD。",
   },
   {
+    slug: "it/env-generator",
+    // 未知转义必须原样保留；含空格键名不得先改写成下划线再接受，必须报行号跳过。
+    inputs: { importText: "A=\"a\\q\"\nA B=1" },
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/env-generator.html','utf8');var q=String.fromCharCode(92);var esc=h.indexOf(\"else out += '\"+q+q+\"' + n\")>=0;var i=h.indexOf('window.parseImport');var blk=i>=0?h.slice(i,i+4000):'';var key=blk.indexOf(\"let key = trimmed.substring(0, eqIdx).trim();\")>=0&&blk.indexOf('trim().replace(/'+String.fromCharCode(92)+'s+/g')<0;parseImport();var r=window.__envImportReport||{};var rep=document.getElementById('importReport');var txt=rep?rep.innerHTML:'';var ok=esc&&key&&r.added===1&&r.skips&&r.skips.length===1&&/第 2 行/.test(txt)&&/不合法/.test(txt);document.getElementById('__tbProbe').textContent='ENVESC '+((ok?'OK':'BAD esc='+esc+' key='+key+' added='+r.added+' skips='+(r.skips?r.skips.length:'?')));"],
+    expect: ["ENVESC OK"],
+    ref: "本卡：双引号内未知转义 A=\"a\\q\" 旧实现 else out += n 吞掉反斜杠得 aq；修复后原样保留 a\\q。键名 A B 旧实现先 replace(/\\s+/g,'_') 变 A_B 并通过校验；修复后不做空白替换，按非法键名报第 2 行跳过。真机另行实测导入两行：预览输出含 A=\"a\\q\"（未被吞成 aq），计数 1 个变量，报告「第 2 行：变量名不合法」。",
+  },
+  {
     slug: "it/regex",
     // 端到端耗时含 Worker 创建/消息传递/主线程调度，不是纯正则引擎耗时；Worker 内匹配计算耗时另列。
     clicks: ["var src=testRegex.toString();var wk=!!document.getElementById('workTime');var ok=/workTime/.test(src)&&wk;document.getElementById('__tbProbe').textContent='REGXTIME '+(ok?'OK':'BAD');"],
