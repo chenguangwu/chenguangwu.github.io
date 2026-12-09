@@ -109,6 +109,12 @@ const CASES = [
     "ref": "第1099批·无效输入守卫：脚长 100 越界后复制与导出都必须被拦截，提示包含 200；附表清空，不能复制错误提示或导出上一轮表格。"
   },
 
+{
+  slug: "daily-goods/shoe-size",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/daily-goods/shoe-size.html','utf8');var ok=h.indexOf('__sizeData')>=0&&h.indexOf(\"rec['结果']\")>=0&&h.indexOf(\"rec['Result']\")>=0&&h.indexOf('legacy record')>=0;document.getElementById('__tbProbe').textContent='SHOESIZEHIST '+(ok?'OK':'BAD');"],
+  expect: ["SHOESIZEHIST OK"],
+  ref: "第111批·语言无关历史：记录同时保存结构化 __sizeData 与中英完整结果，切换语言按当前语言渲染；旧记录缺当前语言键时回退另一语言并标注 legacy。源码守卫断言；Puppeteer 中英切换与旧记录回退复核。"
+},
 ];
 
 async function main() {

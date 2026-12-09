@@ -401,6 +401,15 @@ function __shoe_sizeSnap(){
     }
     return out;
 }
+function __shoe_sizeText(c,en){
+    if(!c) return '';
+    var na=(en?'Not applicable (outside adult estimate; check the brand chart)':'不适用（超出成人经验范围，请查品牌尺码表）');
+    var g=en?(c.gender==='w'?'women':'men'):(c.gender==='w'?'女':'男');
+    var usShow=(c.gender==='w'?c.usW:c.usM);
+    return en
+      ? 'Foot length: '+c.len+' mm ('+c.cm+' cm); CN '+c.cn.toFixed(1)+'; EU '+c.eu+'; US ('+g+') '+(usShow>0?usShow:na)+'; UK '+(c.uk>0?c.uk:na)+'. These estimates are not brand sizes; check the brand chart.'
+      : '脚长：'+c.len+' mm（'+c.cm+' cm）；中国码 CN '+c.cn.toFixed(1)+'；欧盟码 EU '+c.eu+'；美码 US（'+g+'）'+(usShow>0?usShow:na)+'；英码 UK '+(c.uk>0?c.uk:na)+'。以上仅为经验估算，不是品牌尺码或购买建议；请查具体品牌及鞋款尺码表。';
+}
 function __shoe_sizeResText(){
     var r=document.getElementById('result');
     if(!r) return '';
@@ -428,7 +437,15 @@ function __shoe_sizeRender(keys,rk,en){
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];
+            if(r==null||r===''){
+                var other=it.d[en?'结果':'Result'];
+                if(other) r=other+(en?' (legacy record: saved in the other language)':'（旧记录：仅以另一语言保存）');
+                else{
+                    try{ var c=JSON.parse(it.d.__sizeData||'null'); if(c) r=__shoe_sizeText(c,en); }catch(e4){}
+                }
+            }
+            row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#shoe_sizeTable',{head:head,rows:rows});
@@ -480,7 +497,14 @@ function __shoe_sizeExtras(){
     }
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
+    var c=__shoe_size_current;
+    if(c){
+        rec.__sizeData=JSON.stringify(c);
+        rec['结果']=__shoe_sizeText(c,false);
+        rec['Result']=__shoe_sizeText(c,true);
+    }else{
+        rec[rk]=res;
+    }
     rec.__tbScore=__shoe_sizeScore(res);
     TBKit.history.record(rec);
     __shoe_sizeRender(keys,rk,en);
