@@ -586,9 +586,9 @@ const CASES = [
   // ── 1a2b 进行中离开须记放弃 + 统计口径标注 ─────────────────────
   {
     slug: "fun/1a2b-guess",
-    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('function abandonCurrent()')>=0&&h.indexOf('abandonCurrent();')>=0&&h.indexOf('局数(近100)')>=0&&h.indexOf('放弃局不计入分母')>=0&&h.indexOf('Starting a new game abandons')>=0;document.getElementById('__tbProbe').textContent='G2ABANDON '+(ok?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('function abandonCurrent()')>=0&&h.indexOf('abandonCurrent();')>=0&&h.indexOf('局数(近100)')>=0&&h.indexOf('放弃局不计入分母')>=0&&h.indexOf('Starting a new game abandons')>=0&&h.indexOf('den>0?Math.round(s.win/den*100)')>=0;document.getElementById('__tbProbe').textContent='G2ABANDON '+(ok?'OK':'BAD');"],
     expect: ["G2ABANDON OK"],
-    ref: "第6批·重开/切模式放弃归档回归锁：进行中点「新一局」原先直接 newGame() 清空历史、不记放弃；修复后先 confirm，确认调 abandonCurrent()→__g2RecordGame(false,true)；切模式确认后同样归档。统计表列头标「局数(近100)」，并在表下注明胜率分母=猜中/(猜中+未猜中)、放弃不计入、仅留近 100 局。源码形态锚定助手、调用点、列头与口径说明；运行时 IIFE 闭包不可达内部记录。"
+    ref: "第6批·重开/切模式放弃归档回归锁：进行中点「新一局」原先直接 newGame() 清空历史、不记放弃；修复后先 confirm，确认调 abandonCurrent()→__g2RecordGame(false,true)；切模式确认后同样归档。统计表列头标「局数(近100)」，并在表下注明胜率分母=猜中/(猜中+未猜中)、放弃不计入、仅留近 100 局。源码形态锚定助手、调用点、列头与口径说明；分母为 0（仅放弃/无胜负）时胜率显示「—」而非 0%，真机以仅放弃记录复测行文本为「4N 1 0 0 1 — — —」，不含 0%。"
   },
 
   // ── 图案记忆：旧定时器统一句柄 + 格子键盘 ──────────────────────
