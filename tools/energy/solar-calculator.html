@@ -151,7 +151,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="估算光伏系统发电量和收益">Estimate annual photovoltaic generation and payback from installed power, efficiency, sunlight hours, tariff and subsidy; area is recorded for reference only.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">光伏发电与收益估算（本页代码口径，按峰值日照小时）：日发电量=装机功率 P(W)×峰值日照小时×系统效率÷1000（kWh），峰值日照小时按城市选择、缺省 4.0h——面积输入仅作记录展示、不参与发电计算；月/年发电=日发电×30/×365；年收益=年发电×(电价+补贴)；安装成本=P×8（按 8 元/W）；回本年限=成本÷年收益；25 年避免排放=25 年总发电×可输入电网排放因子（默认 0.581 kg CO₂/kWh 示例值，需按所在地区与年份的官方因子替换；仅计发电替代电量对应的避免排放，未含组件制造/运输/报废等上游全生命周期排放，也未扣除弃光限电与组件逐年衰减），月度分布按季节权重归一化分摊年发电量，12 个月合计恰等于年发电（不再另乘 0.85 折减）。校验：功率≤0、电价为空或负值（0 合法）、补贴为负或超出 0–2 元/kWh、效率超出 50–100%、排放因子为负均提示并中止；年收益≤0 时不展示负回本年限，标注「计算期内未回本」。判据：无固定分级，收益随电价与补贴线性增加。</div>
+      <div class="formula-eq">光伏发电与收益估算（本页代码口径，按峰值日照小时）：日发电量=装机功率 P(W)×峰值日照小时×系统效率÷1000（kWh），峰值日照小时按城市选择、缺省 4.0h——面积输入仅作记录展示、不参与发电计算；月/年发电=日发电×30/×365；年收益=年发电×(电价+补贴)；安装成本=P×8（按 8 元/W）；回本年限=成本÷年收益；25 年避免排放=25 年总发电×可输入电网排放因子（默认 0.581 kg CO₂/kWh 示例值，需按所在地区与年份的官方因子替换；仅计发电替代电量对应的避免排放，未含组件制造/运输/报废等上游全生命周期排放，也未扣除弃光限电与组件逐年衰减），月度分布按季节权重归一化分摊年发电量，12 个月合计恰等于年发电（不再另乘 0.85 折减）。校验：功率≤0、电价为空或负值（0 合法）、补贴为负或超出 0–2 元/kWh、效率留空或超出 0–100%、排放因子为负均提示并中止；效率 0% 为理论无输出（可计算但发电与收益均为 0），50–100% 为常见系统效率范围、低于 50% 会提示核对损失口径；年收益≤0 时不展示负回本年限，标注「计算期内未回本」。判据：无固定分级，收益随电价与补贴线性增加。</div>
       <p class="formula-desc">估算光伏系统发电量和收益</p>
     </div>
 
@@ -168,7 +168,7 @@
     </div>
     <div class="input-row">
       <label for="efficiency">系统效率 (%)</label>
-      <input type="number" id="efficiency" value="80" min="50" max="100" placeholder="如 80（50–100）">
+      <input type="number" id="efficiency" value="80" min="0" max="100" placeholder="如 80（常见 50–100）">
     </div>
     <div class="input-row">
       <label for="price">电价 (元/kWh)</label>
@@ -333,7 +333,7 @@ function calc() {
 
   const p = parseFloat(powerRaw);
   const a = areaRaw === '' ? 0 : parseFloat(areaRaw);
-  const effNum = effRaw === '' ? 80 : parseFloat(effRaw);
+  const effNum = effRaw === '' ? NaN : parseFloat(effRaw);
   const price = parseFloat(priceRaw);
   const subsidy = subsidyRaw === '' ? 0 : parseFloat(subsidyRaw);
   const factor = factorRaw === '' ? 0.581 : parseFloat(factorRaw);
@@ -351,7 +351,8 @@ function calc() {
   if (powerRaw==='' || !isFinite(p) || p <= 0) { solarInvalid(i18nText('toast.msg813')); return; }
   if (priceRaw==='' || !isFinite(price) || price < 0) { solarInvalid(en?'Electricity price must be a number ≥ 0 (CNY/kWh); 0 is allowed, blank or negative is rejected.':'电价须为不小于 0 的数值（元/kWh）；0 合法，空值或负值会被拒绝'); return; }
   if (!isFinite(subsidy) || subsidy < 0 || subsidy > 2) { solarInvalid(en?'Subsidy must be between 0 and 2 CNY/kWh (blank counts as 0 CNY/kWh).':'补贴须为 0–2 元/kWh 之间的数值（留空按 0 元/kWh 计）'); return; }
-  if (!isFinite(effNum) || effNum < 50 || effNum > 100) { solarInvalid(en?'System efficiency must be between 50 and 100%.':'系统效率须在 50–100% 之间'); return; }
+  if (effRaw==='' || !isFinite(effNum)) { solarInvalid(en?'System efficiency cannot be blank; enter 0–100% (50–100% is the common range).':'系统效率不能留空，请填写 0–100%（50–100% 为常见系统效率范围）。'); return; }
+  if (effNum < 0 || effNum > 100) { solarInvalid(en?'System efficiency must be between 0 and 100%; 0% means no output.':'系统效率须在 0–100% 之间；0% 表示没有输出。'); return; }
   if (!isFinite(a) || a < 0) { solarInvalid(en?'Area cannot be negative.':'面积不能为负数'); return; }
   if (!isFinite(factor) || factor < 0) { solarInvalid(en?'Grid emission factor must be a number ≥ 0 (kg CO₂/kWh).':'电网排放因子须为不小于 0 的数值（kg CO₂/kWh）'); return; }
   const eff = effNum / 100;
@@ -415,7 +416,8 @@ function calc() {
       <div class="result-label">${en?'Annual income (incl. subsidy)':'年收益 (含补贴)'}</div>
       <div class="result-value" style="color:var(--warning);">¥ ${yearlyIncome.toFixed(0)}</div>
       ${subsidyRaw===''?'<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+(en?'Subsidy not entered; calculated as 0 CNY/kWh.':'补贴未填写，当前按 0 元/kWh 计算。')+'</div>':''}
-      ${effRaw===''?'<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+(en?'System efficiency not entered; calculated as 80%.':'系统效率未填写，当前按 80% 计算。')+'</div>':''}
+      ${effNum===0?'<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+(en?'System efficiency is 0%: theoretical no-output case, so generation and income are zero.':'系统效率为 0%：这是理论无输出情形，发电量与收益均为 0。')+'</div>':''}
+      ${(effNum>0&&effNum<50)?'<div style="font-size:12px;color:var(--text-muted);margin-top:4px;">'+(en?'System efficiency is below the common 50–100% range; check whether inverter, wiring and other losses are included.':'系统效率低于常见 50–100% 范围，请核对是否已计入逆变器、线路等损失。')+'</div>':''}
     </div>
     <div class="result-block">
       <div class="result-label">${en?'Monthly income':'月收益'}</div>

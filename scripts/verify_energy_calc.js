@@ -1681,7 +1681,12 @@ const CASES = [
 
   { slug:"energy/wind-power-estimator", inputs:{windSpeed:"0", bladeRadius:"40", airDensity:"1.225", cpValue:"0.40", ratedPower:"2000", cfValue:"0.30"},
     expect:["年发电量（按额定功率）", "5256.0"], ref:"第37批·年发电量改用额定功率×容量系数：2000 kW×8760 h×0.30÷1000=5256.0 MWh；静风瞬时输出为 0，但年发电量不再被某一时刻风速推成 0。" },
-];
+{
+  slug: "energy/solar-calculator",
+  clicks: ["document.getElementById('power').value='5000';document.getElementById('efficiency').value='';calc();var h=String(document.getElementById('result').innerHTML);var a=h.indexOf('系统效率不能留空')>=0;document.getElementById('efficiency').value='0';calc();h=String(document.getElementById('result').innerHTML);var b=h.indexOf('系统效率为 0%')>=0&&h.indexOf('0 kWh')>=0;document.getElementById('efficiency').value='30';calc();h=String(document.getElementById('result').innerHTML);var c=h.indexOf('低于常见 50–100%')>=0;document.getElementById('efficiency').value='120';calc();h=String(document.getElementById('result').innerHTML);var d=h.indexOf('系统效率须在 0–100%')>=0;document.getElementById('__tbProbe').textContent='SOLEFF '+((a&&b&&c&&d)?'OK':'BAD '+a+'|'+b+'|'+c+'|'+d);"],
+  expect: ["SOLEFF OK"],
+  ref: "光伏系统效率不再把留空静默按 80%：留空直接提示；0% 作为理论无输出可计算且注明发电/收益为 0；30% 计算结果但提示低于常见 50–100%；120% 越界拦截。",
+},];
 
 async function main() {
   const only = process.argv.slice(2);
