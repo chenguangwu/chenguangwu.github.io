@@ -413,6 +413,7 @@ function filterAirlines(filter, el) {
   check();
 }
 
+var __luggage_size_checkerRows=[];
 function check() {
   const lRaw=document.getElementById('l').value.trim();
   const wRaw=document.getElementById('w').value.trim();
@@ -437,6 +438,7 @@ function check() {
   let passCount = 0;
   let warnCount = 0;
   let failCount = 0;
+  __luggage_size_checkerRows=[];
 
   let html = '';
   filteredAirlines.forEach(a => {
@@ -473,6 +475,7 @@ function check() {
       ? `托运 三边和${al}cm`
       : (currentType === 'cabin' ? `随身 ${al}×${aw}×${ah}cm` : `托运 ${al}×${aw}×${ah}cm`);
     const weightText = awt > 0 ? `限重${awt}kg` : '重量无明确限制';
+    __luggage_size_checkerRows.push({name:a.name,iata:a.iata,type:a.type,limit:sizeText,weight:weightText,status:status,over:over.join('；'),cls:cls});
 
     html += `<div class="airline-card ${cls}">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -728,19 +731,26 @@ function __luggage_size_checkerExtras(){
 }
 function __luggage_size_checkerExport(){
     var snap=__luggage_size_checkerSnap();
-    var resEl=document.getElementById('summary')||document.getElementById('results');
-    var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
-    if(Object.keys(snap).length===0||!resText){
+    var resText=(document.getElementById('results')&&document.getElementById('results').textContent||'').replace(/\s+/g,' ').trim();
+    if(Object.keys(snap).length===0||!__luggage_size_checkerRows.length||!resText){
         var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current result to export.':'当前没有可导出的有效判定结果，请先填写尺寸与重量。';
         if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
         return;
     }
     var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
-    var rows=[[en?'Field':'项目',en?'Value':'值']];
-    Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
-    rows.push([en?'Current result':'当前判定',resText]);
+    var typ={domestic:'国内航司',international:'国际航司',lcc:'廉价航空'};
+    var typEn={domestic:'Domestic',international:'International',lcc:'Low-cost'};
+    var statusEn={pass:'Pass',warn:'Near limit',fail:'Fail'};
+    var statusZh={pass:'符合要求',warn:'接近上限',fail:'不符合'};
+    var rows=[[en?'Airline':'航空公司',en?'IATA':'IATA',en?'Airline type':'航司类型',en?'Checked baggage type':'检查行李类型',en?'Airline limit':'航司限值',en?'Weight limit':'限重',en?'Your size (cm)':'输入尺寸(cm)',en?'Your weight (kg)':'输入重量(kg)',en?'Sum of dimensions (cm)':'三边和(cm)',en?'Longest edge (cm)':'最长边(cm)',en?'Verdict':'判定',en?'Over-limit items':'超限项',en?'Rule source':'规则来源',en?'Rule verified date':'规则核验日期']];
+    __luggage_size_checkerRows.forEach(function(a){
+        var s=snap;
+        var sum=(parseFloat(s.l)+parseFloat(s.w)+parseFloat(s.h));
+        var maxEdge=Math.max(parseFloat(s.l),parseFloat(s.w),parseFloat(s.h));
+        rows.push([a.name,a.iata,en?(typEn[a.type]||a.type):(typ[a.type]||a.type),en?(currentType==='cabin'?'Cabin':'Checked'):(currentType==='cabin'?'随身':'托运'),a.limit,a.weight,(s.l||'')+'×'+(s.w||'')+'×'+(s.h||''),s.wt||'',isFinite(sum)?sum.toFixed(0):'',isFinite(maxEdge)?maxEdge.toFixed(0):'',en?(statusEn[a.cls]||a.status):(statusZh[a.cls]||a.status),a.over,en?'Built-in airline table on this page':'本页内置航司规定表',en?'Unknown (not individually verified)':'未知（未逐条核验）']);
+    });
     var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
-    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('luggage-size-checker.csv',csv,'text/csv;charset=utf-8');}
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('luggage-size-airlines.csv',csv,'text/csv;charset=utf-8');}
 }
 function __luggage_size_checkerPresets(){
     if (typeof TBKit === 'undefined') return;

@@ -148,6 +148,7 @@ const CASES = [
     "h": "20",
     "wt": "7"
   },
+  "clicks": ["document.getElementById('l').value='83';document.getElementById('w').value='40';document.getElementById('h').value='20';document.getElementById('wt').value='7';currentType='cabin';check();"],
   "expect": [
     "83×40×20cm"
   ],
@@ -694,7 +695,7 @@ const CASES = [
 },
 {
   "slug": "travel/luggage-size-checker",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('exportTable(#luggage_size_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size-checker.csv'\")>=0;document.getElementById('__tbProbe').textContent='LCEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('exportTable(#luggage_size_checkerTable')<0&&h.indexOf(\"ToolBox.downloadText('luggage-size-airlines.csv'\")>=0;document.getElementById('__tbProbe').textContent='LCEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["LCEXPORT OK"],
   "ref": "C片 导出原指向历史记录表、文本截断 80 字符，不导出当前尺寸/重量判定。修复后从当前输入快照 + 当前判定文本生成 CSV 经 downloadText 下载，无有效结果拦截提示；不再导历史摘要。源码守卫断言；多航司、筛选、无结果与中英文导出真机复核。"
 },
