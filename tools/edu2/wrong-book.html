@@ -142,6 +142,7 @@
 
     <div class="toolbar" style="margin-top:12px;">
       <div id="wrong_bookPresets"></div><button type="button" class="btn primary" onclick="openAdd()">+ 添加错题</button><button class="btn" type="button" onclick="__wrong_bookExport()">导出明细 CSV</button>
+      <button class="btn" type="button" id="wrong_bookRestorePreset" style="display:none" onclick="__wrong_bookRestorePreset()">恢复载入前数据</button>
       <button type="button" class="btn" onclick="exportData()">导出</button>
       <button type="button" class="btn" onclick="clearAllData()">清空全部</button>
     </div>
@@ -566,6 +567,7 @@ function clearAllData(){
 
 loadData();
 render();
+__wrong_bookRefreshRestoreBtn();
 </script>
 
 <!-- SEO 介绍区块 -->
@@ -747,8 +749,42 @@ function __wrong_bookExport(){
     });
     ToolBox.downloadText('wrong-book_'+(fSub||'all')+'_'+(fStatus||'all')+'_'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+lines.join('\r\n'));
 }
+var WRONG_BOOK_PRESET_BACKUP='toolbox_wrong_book_pre_preset';
+function __wrong_bookHasBackup(){ try{ var r=localStorage.getItem(WRONG_BOOK_PRESET_BACKUP); if(!r) return false; var a=JSON.parse(r); return Array.isArray(a); }catch(e){ return false; } }
+function __wrong_bookRefreshRestoreBtn(){
+  var b=document.getElementById('wrong_bookRestorePreset');
+  if(!b) return;
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  b.textContent=en?'Restore pre-sample data':'恢复载入前数据';
+  b.style.display=__wrong_bookHasBackup()?'':'none';
+}
+function __wrong_bookRestorePreset(){
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+  if(!__wrong_bookHasBackup()){ ToolBox.showToast(en?'No pre-sample backup found.':'没有载入示例前的备份。','info'); return; }
+  if(!confirm(en?'Restore the wrong items saved before loading the sample set? Current sample items will be replaced.':'恢复载入示例前的错题？当前示例错题将被替换。')) return;
+  try{
+    var prev=JSON.parse(localStorage.getItem(WRONG_BOOK_PRESET_BACKUP));
+    if(!Array.isArray(prev)) throw new Error('bad backup');
+    data=prev;
+    if(!saveData()) throw new Error('storage');
+    localStorage.removeItem(WRONG_BOOK_PRESET_BACKUP);
+    try{render();}catch(e){}
+    __wrong_bookRefreshRestoreBtn();
+    ToolBox.showToast(en?'Restored the pre-sample data.':'已恢复载入示例前的数据。','success');
+  }catch(e){
+    ToolBox.showToast(en?'Restore failed: browser storage is unavailable. The backup is kept.':'恢复失败：浏览器存储不可用，备份仍保留。','error');
+  }
+}
 function __wrong_bookLoadScene(){
   try{
+    var __en0=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    if(data.length){
+      if(!confirm(__en0?('Load a sample set of '+data.length+' existing items will be replaced. A backup is kept so you can restore them. Continue?'):('载入示例将替换当前 '+data.length+' 条错题；会先备份，可点“恢复载入前数据”还原。继续？'))) return;
+      if(!__wrong_bookHasBackup()){
+        try{ localStorage.setItem(WRONG_BOOK_PRESET_BACKUP,JSON.stringify(data)); }
+        catch(e){ ToolBox.showToast(__en0?'Cannot back up current items; sample load cancelled.':'无法备份当前错题，已取消载入示例。','error'); return; }
+      }
+    }
     var st=(document.getElementById('filterStatus')||{}).value||'pending';
     var cfg={pending:[8,6,1,1],reviewing:[10,2,6,2],mastered:[12,1,2,9]}[st]||[8,6,1,1];
     var isEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
@@ -773,6 +809,7 @@ function __wrong_bookLoadScene(){
     }
     data=arr;
     try{render();}catch(e){}
+    __wrong_bookRefreshRestoreBtn();
   }catch(e){}
 }
 function __wrong_bookPresets(){

@@ -283,6 +283,11 @@ async function main() {
     clicks: ["data=[{id:'t1',subject:'数学',type:'choice',question:'题干,带逗号 \"引号\"',answer:'解析<1>',reason:'计算失误',status:'pending',reviewDate:'2026-12-09',created:'2026-12-01'},{id:'t2',subject:'数学',type:'fill',question:'第二题',answer:'',reason:'概念不清',status:'mastered',reviewDate:'2026-12-10',created:'2026-12-02'}];document.getElementById('filterStatus').value='pending';ToolBox.downloadText=function(n,x){window.__csv=x;window.__nm=n;};__wrong_bookExport();var csv=window.__csv||'',nm=window.__nm||'';document.getElementById('__tbProbe').textContent='WBCSV '+((csv.indexOf('\ufeff\"ID\",\"科目\",\"类型\",\"题干\",\"解析\",\"错误原因\",\"状态\",\"复习日\",\"创建时间\"')===0&&csv.indexOf('题干,带逗号 \"\"引号\"\"')>0&&csv.indexOf('第二题')<0&&nm.indexOf('pending')>0)?'OK':'BAD nm='+nm+' csv='+csv.slice(0,120));"],
     expect: ["WBCSV OK"],
     ref: "复核失败：明细 CSV 从历史表导出且不随筛选。现直接从当前错题数组按筛选生成，含 ID/科目/类型/题干/解析/原因/状态/复习日/创建时间，字段转义，文件名带筛选范围。" },
+
+  { slug: "edu2/wrong-book",
+    clicks: ["localStorage.setItem('toolbox_wrong_book',JSON.stringify([{id:'real1',subject:'数学',type:'choice',question:'真实题',answer:'A',reason:'粗心大意',status:'pending',reviewDate:'2026-12-20',created:'2026-12-01'}]));data=JSON.parse(localStorage.getItem('toolbox_wrong_book'));var okConfirm=false;globalThis.confirm=function(){okConfirm=true;return true;};__wrong_bookLoadScene();var bk=localStorage.getItem('toolbox_wrong_book_pre_preset')||'';var hasDemo=data.length>1&&String(data[0].id).indexOf('demo_')===0;var btn=document.getElementById('wrong_bookRestorePreset').style.display;localStorage.setItem('toolbox_wrong_book',JSON.stringify(data));__wrong_bookRestorePreset();var back=data.length===1&&data[0].id==='real1';document.getElementById('__tbProbe').textContent='WBPRESET '+((okConfirm&&bk.indexOf('real1')>0&&hasDemo&&btn===''&&back&&localStorage.getItem('toolbox_wrong_book_pre_preset')===null)?'OK':'BAD confirm='+okConfirm+' bk='+bk.slice(0,30)+' demo='+hasDemo+' btn='+btn+' back='+back);"],
+    expect: ["WBPRESET OK"],
+    ref: "复核失败：预设无提示替换真实错题，随后保存会永久覆盖。现载入前确认并把真实数据备份到独立 localStorage 键，显示“恢复载入前数据”，恢复时校验备份、保存并清除备份。" },
 ];
   for (const c of cases) {
     try {

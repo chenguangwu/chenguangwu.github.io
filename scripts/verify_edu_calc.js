@@ -3564,7 +3564,13 @@ async function main() {
     return;
   }
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "edu/reminder-1",
+    inputs: {},
+    clicks: ["questions=[{id:'q1',subject:'数学',errorType:'计算失误',text:'1+1=?',answer:'2',addDate:'2026-12-01',stage:0,lastReview:'2026-12-01',reviewCount:0}];ToolBox.downloadText=function(n,x){window.__rmn=n;window.__rmc=x;};__reminder_1Export();var c=window.__rmc||'',n=window.__rmn||'';document.getElementById('__tbProbe').textContent='RMCSV '+((c.indexOf('ID')===0&&c.indexOf('学科')>0&&c.indexOf('错误类型')>0&&c.indexOf('q1')>0&&c.indexOf('数学')>0&&c.indexOf('计算失误')>0&&c.indexOf('新错题')>0&&c.indexOf('下次复习')>0&&n.indexOf('wrong-book-reminders')===0)?'OK':'BAD '+n+' '+c.slice(0,120));"],
+    expect: ["RMCSV OK"],
+    ref: "复核失败：明细 CSV 从共享历史表导出且弹窗未打开时表不存在。现直接从 questions 当前错题生成 ID/学科/错因/题目/答案/日期/阶段/上次复习/次数/下次复习，含 UTF-8 BOM 与转义。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
