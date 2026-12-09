@@ -295,8 +295,13 @@ const CASES = [
     clicks: ["var s=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/staff-schedule.html','utf8');var ok=s.indexOf(\"['minA','minB'].forEach\")>=0&&s.indexOf(\"addEventListener('input', render)\")>=0;document.getElementById('__tbProbe').textContent='STTHRESH '+(ok?'OK':'BAD');"],
     expect: ["STTHRESH OK"],
     ref: "修改早班人数阈值须立即重绘覆盖告警：3 人下限时出现「早班仅」，改回 1 后 input 事件须清除告警，不再等其它操作触发。"
-  }
-
+  },
+{
+  "slug": "cleaning/checker-10",
+  "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/cleaning/checker-10.html','utf8');var ok=src.indexOf('min:0,max:100')>=0&&src.indexOf('≥70 为合格')>=0&&src.indexOf('≥80 为合格')<0;document.getElementById('__tbProbe').textContent='C10RANGE '+(ok?'OK':'BAD');"],
+  "expect": ["C10RANGE OK"],
+  "ref": "清洁评分标尺：refBar 必须显式百分制 min:0/max:100，60 分等低分不再被共享组件按 70/80/90 推导为 68 并夹取；FAQ 合格线须与页面 70 分口径一致，不得再写 ≥80。旧调用缺 min/max 且 FAQ 写 80 ⇒ BAD。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
