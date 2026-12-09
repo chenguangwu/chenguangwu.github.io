@@ -157,6 +157,10 @@
         <label for="load">负载功率 (W)</label>
         <input type="number" id="load" value="100" step="10" placeholder="如 100">
       </div>
+      <div>
+        <label for="usable">可用容量系数 (%)，含放电深度/转换损耗</label>
+        <input type="number" id="usable" value="100" min="1" max="100" step="1" placeholder="如 80（1–100）">
+      </div>
     </div>
 
     <div id="battery_capacity_whPresets"></div>
@@ -308,22 +312,26 @@ function calcTool(){
             var labels=mode==='wh2ah'?["能量 (Wh)","电压 (V) (V)","负载功率 (W)"]:["容量 (Ah) (Ah)","电压 (V) (V)","负载功率 (W)"];
             var __ig=__tbInputGuard(ids,labels);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
             var v=num('v'),L=num('load');
+            var __usableRaw=String(document.getElementById('usable').value==null?'':document.getElementById('usable').value).trim();
+            var __usable=parseFloat(__usableRaw);
+            if(__usableRaw===''||!isFinite(__usable)||__usable<=0||__usable>100){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 可用容量系数须为 1–100 的数值（默认 100）；留空不按 100 兜底。</p>');return;}
             var ah=mode==='wh2ah'?(v>0?num('wh')/v:NaN):num('ah');
             if(!isFinite(ah)){ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 电压须大于 0 才能由 Wh 反算 Ah。</p>');return;}
             if(mode==='wh2ah'){var __ae=document.getElementById('ah');if(__ae)__ae.value=ah.toFixed(4);}
-            const wh=ah*v;
+            const wh=ah*v*__usable/100;
             const runtimeApplicable=L>0;
             const hrs=runtimeApplicable?wh/L:NaN;
             const hrsStr=runtimeApplicable?hrs.toFixed(2):'不适用';
             const minStr=runtimeApplicable?(hrs*60).toFixed(0):'不适用';
-            var __rows=[[wh.toFixed(0),'能量 (Wh)']];
+            var __rows=[[wh.toFixed(0),'可用能量 (Wh)']];
             if(mode==='wh2ah'){ __rows.push([ah.toFixed(4),'反算容量 (Ah)']); }
-            __rows.push([hrsStr,'续航 (h)'],[minStr,'续航 (min)']);
+            __rows.push([hrsStr,'可用续航 (h)'],[minStr,'可用续航 (min)']);
             const __g2=dataGrid(__rows);ToolBox.setResult('result',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){var m=document.getElementById('mode');if(m)m.value='ah2wh';document.getElementById('ah').value = '50';document.getElementById('wh').value = '600';
       document.getElementById('v').value = '12';
       document.getElementById('load').value = '100';
+      document.getElementById('usable').value = '100';
       calcTool();}
 (function(){var m=document.getElementById('mode');if(m){m.addEventListener('change',function(){var w2=m.value==='wh2ah';document.getElementById('ahWrap').style.display=w2?'none':'';document.getElementById('whWrap').style.display=w2?'':'none';calcTool();});}})();
 calcTool();
@@ -333,7 +341,7 @@ function __battery_capacity_whExtras(){
     function __battery_capacity_whRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var mode=(document.getElementById('mode')||{}).value||'ah2wh';
-    var reqIds=mode==='wh2ah'?['wh','v','load']:['ah','v','load'];
+    var reqIds=(mode==='wh2ah'?['wh','v','load']:['ah','v','load']).concat(['usable']);
     var badReq=reqIds.some(function(id){return !isFinite(__battery_capacity_whNum(id));});
     if (badReq) { var __bt=document.getElementById('battery_capacity_whTable'); if(__bt)__bt.innerHTML=''; return; }
     var ah=num('ah'),v=num('v'),L=num('load');
@@ -420,9 +428,9 @@ else document.addEventListener('DOMContentLoaded', __battery_capacity_whBoot);
 </section>
 <script>
 function __bcwSweep(){
-  var ah=num('ah'), v=num('v');
-  if(!isFinite(ah)||!isFinite(v)||ah<=0||v<=0)return null;
-  var wh=ah*v;
+  var ah=num('ah'), v=num('v'), u=num('usable');
+  if(!isFinite(ah)||!isFinite(v)||!isFinite(u)||ah<=0||v<=0||u<=0||u>100)return null;
+  var wh=ah*v*u/100;
   var labels=[],dH=[],dW=[];
   var ls=[10,30,50,80,120,160,200];
   for(var k=0;k<ls.length;k++){
@@ -431,7 +439,7 @@ function __bcwSweep(){
     dH.push(Math.round(wh/lv*100)/100);
     dW.push(Math.round(wh*100)/100);
   }
-  return {labels:labels,dH:dH,dW:dW};
+  return {labels:labels,dH:dH,dW:dW,u:u};
 }
 function __bcwChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
@@ -442,8 +450,8 @@ function __bcwChart(){
     document.getElementById('bcwChart2').innerHTML='';
     return;
   }
-  TBKit.chart.line('#bcwChart',{title:(en?'Ideal runtime vs load power (W) — Ah×V, no conversion loss':'理想续航随负载功率 (W) 变化（按 Ah×V，未计转换损耗与可用容量）'),labels:s.labels,series:[{name:en?'Runtime (h)':'续航 (h)',data:s.dH}]});
-  TBKit.chart.line('#bcwChart2',{title:(en?'Nominal energy capacity vs load power (W), rated capacity fixed':'标称能量容量随负载功率 (W) 变化（额定容量固定）'),labels:s.labels,series:[{name:en?'Energy capacity (Wh)':'能量 (Wh)',data:s.dW}]});
+  TBKit.chart.line('#bcwChart',{xValues:s.labels.map(Number),title:(en?('Usable runtime vs load power (W) — Ah×V×usable '+u+'%, includes derating'):('可用续航随负载功率 (W) 变化（横轴 W；Ah×V×可用系数 '+u+'%，已计入放电深度/转换损耗）')),labels:s.labels,series:[{name:en?'Usable runtime (h)':'可用续航 (h)',data:s.dH}]});
+  TBKit.chart.line('#bcwChart2',{xValues:s.labels.map(Number),title:(en?('Usable energy vs load power (W) — Ah×V×usable '+u+'%'):('可用能量随负载功率 (W) 变化（横轴 W；Ah×V×可用系数 '+u+'%）')),labels:s.labels,series:[{name:en?'Usable energy (Wh)':'可用能量 (Wh)',data:s.dW}]});
 }
 
 function __bcwShow(which){

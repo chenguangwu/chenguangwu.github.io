@@ -751,9 +751,9 @@ const CASES = [
       "load": "42"
     },
     "expect": [
-      "42\n42\n42\n1764 能量 (Wh) 42"
+      "42\n42\n42\n100\n1764 可用能量 (Wh) 42"
     ],
-    "ref": "自动补强（B类零用例）：注入非默认输入{\"ah\":\"42\",\"v\":\"42\",\"load\":\"42\"}，输出区含「42\n42\n42\n1764 能量 (Wh) 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
+    "ref": "自动补强（B类零用例）：注入非默认输入{\"ah\":\"42\",\"v\":\"42\",\"load\":\"42\"}，输出区含「42\n42\n42\n100\n1764 可用能量 (Wh) 42」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },
   {
     "slug": "energy/battery-life",
@@ -1702,6 +1702,30 @@ const CASES = [
   clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/daily-irradiation.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 h/日')>=0&&h.indexOf('固定峰值 G=')>=0&&h.indexOf('return {labels:labels,dH:dH,dF:dF,g:g}')>=0;document.getElementById('__tbProbe').textContent='DAIAXIS '+(ok?'OK':'BAD');"],
   expect:["DAIAXIS OK"],
   ref:"日辐照量时长采样 1/2/3/4.5/6/8 h 非等间隔，必须用 xValues 数值横坐标，标题补 h/日与当前固定峰值 G，参数变化重绘。"
+},
+{
+  slug:"energy/battery-capacity-wh",
+  inputs:{ah:"50",v:"12",load:"100",usable:"80"},
+  expect:["480","4.80","可用容量系数"],
+  ref:"可用容量系数 80%：50 Ah×12 V×0.8=480 Wh，100 W 负载可用续航 4.80 h；旧实现用 600 Wh/6.00 h，且无系数输入。默认 100% 下既有 1440/12.00 用例不变。"
+},
+{
+  slug:"energy/battery-capacity-wh",
+  inputs:{ah:"50",v:"12",load:"100",usable:""},
+  expect:["可用容量系数须为 1–100"],
+  ref:"可用容量系数留空须明确报错，不静默按 100% 兜底，也不得沿用旧图表/历史结果。"
+},
+{
+  slug:"energy/battery-capacity-wh",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/battery-capacity-wh.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 W')>=0&&h.indexOf('可用系数')>=0;document.getElementById('__tbProbe').textContent='BCWAXIS '+(ok?'OK':'BAD');"],
+  expect:["BCWAXIS OK"],
+  ref:"负载采样 10/30/50/80/120/160/200 W 非等间隔，两张图表都须用 xValues 数值横轴，标题注明可用系数与固定条件。"
+},
+{
+  slug:"energy/energy-density",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/energy-density.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 kg')>=0&&h.indexOf('固定总能量')>=0;document.getElementById('__tbProbe').textContent='EDNAXIS '+(ok?'OK':'BAD');"],
+  expect:["EDNAXIS OK"],
+  ref:"质量采样 0.5/1/2/3/4/5 kg 非等间隔，两张图表都须用 xValues 数值横轴，并在标题注明固定总能量前提，避免误解为同一材料随质量变化。"
 },];
 
 async function main() {
