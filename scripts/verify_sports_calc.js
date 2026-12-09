@@ -3085,6 +3085,11 @@ async function main() {
     clicks: ["var k='tb_history_'+location.pathname;localStorage.setItem(k,'[]');var n0=JSON.parse(localStorage.getItem(k)).length;resetAll();var n1=JSON.parse(localStorage.getItem(k)).length;var b=document.querySelector('button[onclick=\"swapValues()\"]');var ok=n0===0&&n1===0&&b&&b.title.indexOf('得分、尝试及有效次数')>=0;document.getElementById('__tbProbe').textContent='TKDH '+(ok?'OK':'BAD n1='+n1);"],
     expect: ["TKDH OK"],
     ref: "复核失败：resetAll 调用 calc() 默认保存，重置会新增默认记录。现改 calc(false)，且互换按钮文案明确同时交换得分、尝试及有效次数。" },
+  { slug: "sports/shejiansanbubanjing", inputs: { data: "1,0\n3,0\n5,0" },
+    clicks: ["var __ref=0;globalThis.TBKit={chart:{refBar:function(id,o){__ref++;document.getElementById('resRefBar').innerHTML='BAR';}},util:{isEn:function(){return false;}}};calc();var bar=document.getElementById('resRefBar');var ok=__ref===1&&bar.innerHTML==='BAR';__arcClearRef();ok=ok&&bar.innerHTML===''&&lastResult==='';calc();ok=ok&&__ref===2&&bar.innerHTML==='BAR';document.getElementById('data').value='1,0';calc();ok=ok&&bar.innerHTML===''&&lastResult==='';document.getElementById('__tbProbe').textContent='ARCSTALE '+(ok?'OK':'BAD ref='+__ref+' bar='+bar.innerHTML);"],
+    expect: ["ARCSTALE OK"],
+    ref: "射箭标尺过期：有效计算后 input 变更为无效坐标并重算，旧参考区间标尺须清空、lastResult 同步清空；补算前再清一次。旧版仅清结果文字与复制缓存，resRefBar 仍保留旧评级标尺 ⇒ 本用例必红。" },
+
 ];
   for (const c of cases) {
     try {
