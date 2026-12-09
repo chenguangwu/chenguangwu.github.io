@@ -240,7 +240,7 @@
       <div class="toolbar">
         <button type="button" class="btn danger" onclick="clearHistory()">清空历史</button>
       </div>
-      <p style="font-size:12px;color:var(--text-muted);padding:0 4px 10px;">专用历史对每批保存完整列表；列表区只展示首条并提供「复制首条」。清空仅删除本页专用历史，不影响导出明细 CSV 的通用历史。</p>
+      <p style="font-size:12px;color:var(--text-muted);padding:0 4px 10px;" data-zh="专用历史对每批保存完整列表；列表区只展示首条并提供「复制首条」。清空会同时删除本页专用历史与旧版通用历史（可能含曾保存的名称、命名空间和结果），不会删除其他工具的历史。">Dedicated history saves the full list for each batch; the preview shows the first item with a copy action. Clearing removes both this page's dedicated history and its legacy shared history (which may contain previously saved names, namespaces and results); other tools' history is untouched.</p>
       <div class="card" style="margin:0;padding:0;">
         <div id="historyList"></div>
       </div>
@@ -350,6 +350,14 @@
 <script>
 const HISTORY_KEY = 'uuid_generator_history';
 const MAX_HISTORY = 50;
+
+// 旧版曾把名称、命名空间与完整结果写入共享通用历史（tbk_hist_<当前页路径>）。
+// 本页现已不再写入该类记录，但老浏览器里可能仍残留；加载时只清理本页精确键，
+// 不按前缀批量删除，避免误伤其他工具历史。
+function purgeUuidLegacyHistory(){
+  try{ localStorage.removeItem('tbk_hist_' + (location.pathname || 'p')); }catch(e){}
+}
+purgeUuidLegacyHistory();
 
 function switchTab(tab, btn) {
   // 先清除旧选中态，再按目标标签设置按钮与面板的 active，避免添加后被全量移除而失去高亮。
@@ -805,6 +813,10 @@ function copyHistory(uuid) {
 
 function clearHistory() {
   localStorage.removeItem(HISTORY_KEY);
+  purgeUuidLegacyHistory();
+  try{
+    if (typeof TBKit !== 'undefined' && TBKit.history && typeof TBKit.history.clear === 'function') TBKit.history.clear();
+  }catch(e){}
   renderHistory();
   ToolBox.showToast(i18nText());
 }

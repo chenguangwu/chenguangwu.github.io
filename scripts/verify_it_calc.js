@@ -783,6 +783,13 @@ const CASES = [
     ref: "IT-N409 复核重做：首尾带空格的合法 DNS 命名空间，旧实现入口 trim 通过但生成时读未 trim 原值 ⇒ generateUuidV5 抛 Invalid namespace UUID 且异步异常未捕获。现校验与 SHA-1 共用规范化结果，并用 try/catch 兜住异步异常；产物命中 RFC 4122 / Python uuid5(NAMESPACE_DNS, \"www.example.com\") 标准向量 2ed6657d-e927-568b-95e1-2665a8aea6a2。默认 v4 随机值不命中。",
   },
   {
+    slug: "it/uuid-generator",
+    inputs: {},
+    clicks: ["var p=String(purgeUuidLegacyHistory),c=String(clearHistory);var ok=p.indexOf('tbk_hist_')>=0&&p.indexOf('location.pathname')>=0&&c.indexOf('purgeUuidLegacyHistory')>=0&&c.indexOf('TBKit.history.clear')>=0;document.getElementById('__tbProbe').textContent='UUIDLEG '+(ok?'OK':'BAD');"],
+    expect: ["UUIDLEG OK"],
+    ref: "旧版曾把名称/命名空间/结果写入共享通用历史；purgeUuidLegacyHistory 只删当前页精确键，clearHistory 同时调用专用与通用清理，不得误删其他工具历史。"
+  },
+  {
     slug: "it/matrix-inverter",
     inputs: {},
     clicks: ["var A=[[1e13,1e13],[1e13,2e13]],r=inverse(A),I=r.inv,P=[];for(var i=0;i<2;i++)for(var j=0;j<2;j++){var s=0;for(var k=0;k<2;k++)s+=A[i][k]*I[k][j];P.push(Math.round(s*1e6)/1e6);}document.getElementById('__tbProbe').textContent='MI='+P.join(',')+' INV='+I.map(function(x){return x.map(function(y){return y.toExponential(1);}).join(',');}).join('|');"],
