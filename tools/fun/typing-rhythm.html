@@ -158,7 +158,8 @@
     </div>
 
     <label for="typeInput">在此输入（请尽量连贯地打出整句）</label>
-    <textarea class="type-input" id="typeInput" placeholder="点击此处，照着上面文本逐字打字…" onkeydown="onKeyDn(event)" oninput="onInput()"></textarea>
+    <textarea class="type-input" id="typeInput" placeholder="点击此处，照着上面文本逐字打字…" onkeydown="onKeyDn(event)" oninput="onInput()" onbeforeinput="onBeforeInput(event)" oncompositionstart="onCompositionStart()" oncompositionend="onCompositionEnd()"></textarea>
+    <p id="typingNote" style="font-size:12px;color:var(--text-muted);margin-top:6px;min-height:18px;"></p>
 
     <div class="chart-box"><canvas id="chart" width="600" height="140"></canvas></div>
 
@@ -268,12 +269,36 @@ var samples=[
 ];
 var times=[]; // keystroke timestamps
 var lastVal='';
+var __typingComposing=false;
+var __typingPositionReset=false;
+function setTypingNote(msg){ var el=document.getElementById('typingNote'); if(el) el.textContent=msg||''; }
+function onCompositionStart(){ __typingComposing=true; setTypingNote('输入法正在组合；组合过程中的中间文本不计入击键时间戳。'); }
+function onCompositionEnd(){
+  __typingComposing=false;
+  times=[];
+  var v=document.getElementById('typeInput').value;
+  lastVal=v;
+  setTypingNote('输入法组合上屏的字符可能没有逐字击键时间戳，不计入 WPM/节奏样本；速度只按可直接计时的拉丁击键估算。');
+  onInput();
+}
+function onBeforeInput(e){
+  var t=document.getElementById('typeInput');
+  var type=(e&&e.inputType)||'';
+  var ranged=t && typeof t.selectionStart==='number' && t.selectionStart!==t.selectionEnd;
+  if(ranged && (type.indexOf('delete')>=0 || type.indexOf('insertFromPaste')>=0 || type.indexOf('insertReplacementText')>=0)){
+    times=[]; __typingPositionReset=true;
+    setTypingNote('检测到选区删除/替换：旧击键与剩余字符的对应关系已失效，计时样本已重置，请从当前文本重新连续输入；被替换文本不计入速度。');
+  } else if(type==='insertFromPaste'){
+    __typingPositionReset=true; setTypingNote('粘贴文本没有逐字击键时间戳，不计入 WPM/节奏样本。');
+  }
+}
 function newSample(){
   document.getElementById('sample').textContent=samples[Math.floor(Math.random()*samples.length)];
   clearAll();
 }
 var NAV_KEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End','PageUp','PageDown','Delete','Escape','Enter','Insert','NumLock','ScrollLock','Pause'];
 function onKeyDn(e){
+  if(!__typingComposing){ __typingPositionReset=false; }
   // ignore modifier keys
   var k=e.key;
   if(k==='Shift'||k==='Control'||k==='Alt'||k==='Meta'||k==='CapsLock'||k==='Tab')return;
@@ -294,9 +319,10 @@ function onKeyDn(e){
 }
 function onInput(){
   var v=document.getElementById('typeInput').value;
+  if(__typingComposing){ lastVal=v; return; }
   lastVal=v;
   // G10：清空输入框 ⇒ 旧评分/旧结果一律作废
-  if(!v){ times=[]; resetScore(); return; }
+  if(!v){ times=[]; __typingPositionReset=false; setTypingNote(''); resetScore(); return; }
   syncTimesToValue();
   refreshAnalysis();
 }

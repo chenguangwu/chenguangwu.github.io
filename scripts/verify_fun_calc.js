@@ -1873,7 +1873,20 @@ const CASES = [
   ref: "字母拼词相邻不重复：Math.random 恒为 0 时，第一次与第二次 newRound 的字母组必须不同；实现须先 filter 掉 lastLetters 再从剩余池抽取，仅当池为空才回退全题库。旧版随机重试达到题库长度后返回最后抽到的同一题 ⇒ 本用例必红。"
 },
 
+{
+  slug: "fun/typing-rhythm",
+  clicks: ["times=[100,200,300];onCompositionStart();document.getElementById('typeInput').value='中文';onInput();var n1=times.length;var note1=document.getElementById('typingNote').textContent;onCompositionEnd();var n2=times.length;var note2=document.getElementById('typingNote').textContent;var ok=n1===3&&n2===0&&note1.indexOf('组合')>=0&&note2.indexOf('上屏')>=0;document.getElementById('__tbProbe').textContent='TYPINGIME '+(ok?'OK':'BAD '+n1+'/'+n2);"],
+  expect: ["TYPINGIME OK"],
+  ref: "IME 组合过程中 onInput 不得新增击键时间戳（组合中间文本不计速）；compositionend 后提示上屏字符无逐字时间戳，旧 times 不虚增。"
+},
+{
+  slug: "fun/typing-rhythm",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/typing-rhythm.html','utf8');var ok=h.indexOf('onbeforeinput')>=0&&h.indexOf('oncompositionstart')>=0&&h.indexOf('oncompositionend')>=0&&h.indexOf('检测到选区删除/替换')>=0&&h.indexOf('粘贴文本没有逐字击键时间戳')>=0;document.getElementById('__tbProbe').textContent='TYPINGEDIT '+(ok?'OK':'BAD');"],
+  expect: ["TYPINGEDIT OK"],
+  ref: "输入法组合、选区删除/替换与粘贴均须有明确口径：组合中间不计数，选区替换重置失效时间戳，粘贴标记为未计时；缺任一入口即 BAD。"
+},
 ];
+
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
