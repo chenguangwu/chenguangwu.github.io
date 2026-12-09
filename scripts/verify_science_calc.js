@@ -3718,6 +3718,20 @@ const CASES = [
     ref: "大数相关溢出：X=Y=(0,1e100)，偏差 ±5e99；旧版 sxx·syy≈2.5e399 上溢 Infinity，r=sxy/Infinity=0。现按 maxDx/maxDy 归一化后 u=v=(−1,1)，Σuᵢvᵢ=Σuᵢ²=Σvᵢ²=2，r=1、r²=1；与原始口径 sxy=5e199、sxx=syy=5e199、r=5e199/5e199 等价。"
   },
   {
+    slug: "science/correlation-calculator",
+    inputs: { xData: "0, 1e-200", yData: "0, 1e-200" },
+    clicks: ["document.getElementById('xData').value='0, 1e-200';document.getElementById('yData').value='0, 1e-200';calculate()"],
+    expect: ["r = 1", "≈5.000e-401", "原始平方和"],
+    ref: "本卡：X=Y=(0,1e-200)，真实 Σ(x−x̄)²=Σ(y−ȳ)²=Σ交叉积=5e-401，双精度平方下溢为 0。现按归一化 suu/svv/suv 与 scale 对数还原量级，明细/原始平方和显示 ≈5.000e-401，不再静默显示 0。"
+  },
+  {
+    slug: "science/correlation-calculator",
+    inputs: { xData: "0, 1e200", yData: "0, 1e200" },
+    clicks: ["document.getElementById('xData').value='0, 1e200';document.getElementById('yData').value='0, 1e200';calculate()"],
+    expect: ["r = 1", "≈5.000e+399", "原始平方和"],
+    ref: "本卡：X=Y=(0,1e200)，真实平方和 5e399 超出双精度。现显示 ≈5.000e+399 对数估算并标注超出范围，不再当作数学未定义。"
+  },
+  {
     slug: "science/lcm-calculator",
     inputs: { nums: "999999937,999999929" },
     clicks: ["calculate()"],

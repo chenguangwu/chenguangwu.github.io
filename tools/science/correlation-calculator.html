@@ -313,20 +313,42 @@ function calculate(){
   html+=`<div class="step-line"><strong>${en?'Step 3 (normalized)':'步骤 3（归一化）'}：</strong>uᵢ=(xᵢ−x̄)/${fmt(maxDx)}，vᵢ=(yᵢ−ȳ)/${fmt(maxDy)}；Σuᵢ² = ${fmt(suu)}；Σvᵢ² = ${fmt(svv)}</div>`;
   html+=`<div class="step-line"><strong>${__t('步骤 4：','Step 4: ')}</strong>r = ${fmt(suv)} / √(${fmt(suu)} × ${fmt(svv)}) = ${fmt(suv)} / ${fmt(Math.sqrt(suu*svv))} = ${fmt(r)}</div>`;
   html+=`<div class="step-line"><strong>${__t('步骤 5：','Step 5: ')}</strong>r² = ${fmt(r*r)}${__t('（Y 的变化中 ',' (')}${fmt(r*r*100)}%${__t(' 可由 X 线性解释）',' of Y variation is linearly explained by X)')}</div>`;
-  // 数据表
+  // 原始量纲的偏差/平方和可能超出双精度范围（~1e±200 样本平方后即上溢/下溢）：
+  // 保留双精度可表示时直接显示，否则按对数量级标注估算，不能静默显示 0 或“未定义”。
+  const scaleX = xInfo.tiny ? xInfo.mx : maxDx;
+  const scaleY = yInfo.tiny ? yInfo.mx : maxDy;
+  function __fmtSciLog(logv, neg){
+    if(!isFinite(logv)) return '—';
+    let e=Math.floor(logv), m=Math.pow(10,logv-e);
+    if(m>=9.9995){m=1;e++;}
+    return (neg?'-':'')+m.toFixed(3)+'e'+(e>=0?'+':'')+e;
+  }
+  function __fmtRaw(dimless, scale, power){
+    const v=dimless*Math.pow(scale,power);
+    if(isFinite(v)&&v!==0) return fmt(v);
+    if(dimless===0) return fmt(0);
+    const lg=Math.log10(Math.abs(dimless))+power*Math.log10(scale);
+    return '≈'+__fmtSciLog(lg,dimless<0)+__t('（超出双精度范围，按对数估算）',' (beyond double range; log estimate)');
+  }
+  function __fmtRawCross(dimless, sx, sy){
+    const v=dimless*sx*sy;
+    if(isFinite(v)&&v!==0) return fmt(v);
+    if(dimless===0) return fmt(0);
+    const lg=Math.log10(Math.abs(dimless))+Math.log10(sx)+Math.log10(sy);
+    return '≈'+__fmtSciLog(lg,dimless<0)+__t('（超出双精度范围，按对数估算）',' (beyond double range; log estimate)');
+  }
   html+=`<h3 style="margin-top:14px;">${__t('数据明细','Data detail')}</h3><table><tr><th>#</th><th>X</th><th>Y</th><th>x−x̄</th><th>y−ȳ</th><th>(x−x̄)(y−ȳ)</th></tr>`;
   for(let i=0;i<n;i++){
-    const dx=xs[i]-xMean, dy=ys[i]-yMean;
-    html+=`<tr><td>${i+1}</td><td>${fmt(xs[i])}</td><td>${fmt(ys[i])}</td><td>${fmt(dx)}</td><td>${fmt(dy)}</td><td>${fmt(dx*dy)}</td></tr>`;
+    const u=dxs[i]/maxDx, v=dys[i]/maxDy;
+    html+=`<tr><td>${i+1}</td><td>${fmt(xs[i])}</td><td>${fmt(ys[i])}</td><td>${__fmtRaw(u,scaleX,1)}</td><td>${__fmtRaw(v,scaleY,1)}</td><td>${__fmtRawCross(u*v,scaleX,scaleY)}</td></tr>`;
   }
   const __sumDx=xs.reduce((a,x)=>a+(x-xMean),0), __sumDy=ys.reduce((a,y)=>a+(y-yMean),0);
   const __sumCross=xs.reduce((a,x,i)=>a+(x-xMean)*(ys[i]-yMean),0);
-  const __ssx=xs.reduce((a,x)=>a+Math.pow(x-xMean,2),0);
-  const __ssy=ys.reduce((a,y)=>a+Math.pow(y-yMean,2),0);
-  html+=`<tr><td colspan="3"><strong>${__t('合计（列和 / 原始交叉积）','Total (column sums / raw cross-product)')}</strong></td><td>${fmt(__sumDx)}</td><td>${fmt(__sumDy)}</td><td>${fmt(__sumCross)}</td></tr>`;
-  html+=`<tr><td colspan="3" style="color:var(--text-muted);">${en?'Raw sums of squares':'原始平方和'}</td><td>${fmt(__ssx)}</td><td>${fmt(__ssy)}</td><td>${fmt(__sumCross)}</td></tr>`;
+  const ssxLabel=__fmtRaw(suu,scaleX,2), ssyLabel=__fmtRaw(svv,scaleY,2), crossLabel=__fmtRawCross(suv,scaleX,scaleY);
+  html+=`<tr><td colspan="3"><strong>${__t('合计（列和 / 原始交叉积）','Total (column sums / raw cross-product)')}</strong></td><td>${fmt(__sumDx)}</td><td>${fmt(__sumDy)}</td><td>${crossLabel}</td></tr>`;
+  html+=`<tr><td colspan="3" style="color:var(--text-muted);">${en?'Raw sums of squares':'原始平方和'}</td><td>${ssxLabel}</td><td>${ssyLabel}</td><td>${crossLabel}</td></tr>`;
   html+=`<tr><td colspan="3" style="color:var(--text-muted);">${en?'Normalized sums (used by r)':'归一化求和（用于 r）'}</td><td>${fmt(suu)}</td><td>${fmt(svv)}</td><td>${fmt(suv)}${en?' (normalized)':'（归一化）'}</td></tr></table>`;
-  html+=`<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${__t('偏差列合计应接近 0（数值误差范围内）；Σ(x−x̄)²、Σ(y−ȳ)² 与 Σ(x−x̄)(y−ȳ) 是平方和/交叉积，单独列出，不与列和混用。','The deviation columns should sum to about 0 (within numerical error). Σ(x−x̄)², Σ(y−ȳ)² and Σ(x−x̄)(y−ȳ) are sums of squares / cross-products, listed separately and not mixed with column sums.')}</p>`;
+  html+=`<p style="font-size:12px;color:var(--text-muted);margin-top:6px;">${__t('偏差列合计应接近 0（数值误差范围内）；Σ(x−x̄)²、Σ(y−ȳ)² 与 Σ(x−x̄)(y−ȳ) 是平方和/交叉积，单独列出，不与列和混用。样本量级过大或过小时原始平方和可能超出双精度表示范围，此时按对数给出估算并明确标注，不当作 0 或数学未定义。','The deviation columns should sum to about 0 (within numerical error). Σ(x−x̄)², Σ(y−ȳ)² and Σ(x−x̄)(y−ȳ) are sums of squares / cross-products, listed separately and not mixed with column sums. For very large or very small samples the raw sums may exceed double precision; they are then shown as log-scale estimates with a clear note, not as 0 or mathematically undefined.')}</p>`;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">'+__t('⚠ 计算结果含无效值，请检查输入是否为有效正数。','⚠ The result contains an invalid value; check whether the inputs are valid positive numbers.')+'</p>';return;}out.innerHTML=__h2;
 }
 function toggleToolTheme(){
