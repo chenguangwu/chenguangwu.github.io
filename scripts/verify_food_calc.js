@@ -809,7 +809,7 @@ const CASES = [
 {
   slug: "food/analysis-menu",
   inputs: {"menu": "测试菜,10,25,0.4"},
-  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('10.00')>=0&&h.indexOf('0.40')>=0;document.getElementById('__tbProbe').textContent='MENUQTY '+(ok?'OK':'BAD '+h.slice(0,120));"],
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('10.00')>=0&&h.indexOf('0.4')>=0&&h.indexOf('0.40')<0;document.getElementById('__tbProbe').textContent='MENUQTY '+(ok?'OK':'BAD '+h.slice(0,120));"],
   expect: ["MENUQTY OK"],
   ref: "第6批·销量精度一致：销量 0.4、售价 25 ⇒ 营收 10.00；旧实现销量按整数显示成 0，与按 0.4 计算的营收矛盾。修复后小数销量保留两位显示 0.40，与计算口径一致；整数销量仍按整数显示（既有 60/95/40 用例覆盖）。"
 },
@@ -1709,6 +1709,13 @@ async function main() {
     clicks: ["calcPepper();var s=document.querySelector('#pepperList .shu-val').textContent;var res=document.getElementById('pepperResult').innerText;document.getElementById('__tbProbe').textContent='PEPPER '+((s.indexOf('×')<0&&res.indexOf('不能按个数相加')>=0&&res.indexOf('辣度等级')<0)?'OK':'BAD '+s);"],
     expect: ["PEPPER OK"],
     ref: "复核失败：单行显示 SHU 区间 × 个数，顶部称计算总辣度。现单行仅显示区间，说明个数只计数、不能换算总辣度，结果不再输出辣度等级。" },
+{
+  slug: "food/analysis-menu",
+  inputs: {"menu": "测试菜,10,1000,0.004"},
+  clicks: ["calc();var h=document.getElementById('res').innerHTML;var ok=h.indexOf('0.004')>=0&&h.indexOf('0.00 份')<0&&h.indexOf('4.00')>=0;document.getElementById('__tbProbe').textContent='MENUSMALL '+(ok?'OK':'BAD '+h.slice(0,120));"],
+  expect: ["MENUSMALL OK"],
+  ref: "第106批·销量精度档位：旧 fmtQty 非整数固定两位，0.004 显示 0.00 而营收按 0.004 计 4.00。修复后按数量本身最多 6 位小数、不补尾零；0.004/0.4/1.5 与整数全部与计算口径一致。"
+},
 ];
   for (const c of cases) {
     try {
