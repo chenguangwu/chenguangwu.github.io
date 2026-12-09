@@ -143,7 +143,7 @@
 <div class="formula-box">
   
   
-<div class="formula-eq">镜架前倾角补偿：每 1° 前倾角需下移光学中心约 0.5mm，调整后瞳高 = 原瞳高 + 前倾角 × 0.5；偏心棱镜效应 P(Δ) = c(cm) × D 由 Prentice 法则估算。</div></div>
+<div class="formula-eq">约定：瞳高 H 从镜框底缘向上量、向上为正；每 1° 前倾角（pantoscopic tilt，正值镜片下缘向前）把光学中心相对瞳孔下移约 0.5 mm。因此光心高度 O = H − 0.5×tilt（负倾角时上移）；两者不同：H 是瞳孔位置，O 是光心位置。偏心棱镜 P(Δ) = c(cm) × D 由 Prentice 法则估算，c 为瞳孔到光心的垂直偏心量。0.5 mm/° 是常用经验系数而非统一标准，最终须由视光专业人员结合镜架、镜片设计与佩戴姿势核定。</div></div>
 
     <div class="input-row">
       <div>
@@ -156,8 +156,16 @@
         <input type="number" id="pd" value="62" step="0.5" oninput="calc()" placeholder="如 62">
       </div>
       <div>
-        <label for="pupilHeight">瞳高 (mm)</label>
+        <label for="pupilHeight">瞳孔高度 H（镜框底缘向上，mm）</label>
         <input type="number" id="pupilHeight" value="22" step="0.5" oninput="calc()" placeholder="如 22">
+      </div>
+      <div>
+        <label for="pdLeft">左眼单眼 PD（选填）</label>
+        <input type="number" id="pdLeft" step="0.5" min="0" oninput="calc()" placeholder="如 31">
+      </div>
+      <div>
+        <label for="pdRight">右眼单眼 PD（选填）</label>
+        <input type="number" id="pdRight" step="0.5" min="0" oninput="calc()" placeholder="如 31">
       </div>
       <div>
         <label for="lensPower">镜片度数 D（选填）</label>
@@ -359,6 +367,10 @@ function calc(){
   var pd=__pdRaw==='' ? NaN : parseFloat(__pdRaw);
   var __phRaw=String(document.getElementById('pupilHeight').value==null?'':document.getElementById('pupilHeight').value).trim();
   var pupilHeight=__phRaw==='' ? NaN : parseFloat(__phRaw);
+  var __pdlRaw=String(document.getElementById('pdLeft').value==null?'':document.getElementById('pdLeft').value).trim();
+  var __pdrRaw=String(document.getElementById('pdRight').value==null?'':document.getElementById('pdRight').value).trim();
+  var pdLeft=__pdlRaw===''?NaN:parseFloat(__pdlRaw);
+  var pdRight=__pdrRaw===''?NaN:parseFloat(__pdrRaw);
   if(!isFinite(tilt)||!isFinite(pd)||pd<=0||!isFinite(pupilHeight)||pupilHeight<=0){
     ToolBox.setResult('result','<p style="color:var(--danger)">'+((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Enter valid tilt, PD and pupil height":"请输入有效的倾角、瞳距与瞳高")+'</p>');
     return;
@@ -366,8 +378,8 @@ function calc(){
 
   // 每度前倾角需下移光心0.5mm
   var shift = tilt * 0.5;
-  // 调整后瞳高 = 原瞳高 + 下移量
-  var adjustedHeight = pupilHeight + shift;
+  // 光心高度：瞳高以镜框底缘为起点，光心相对瞳孔下移 shift，故 O = H - shift
+  var adjustedHeight = pupilHeight - shift;
 
   // 棱镜效应估算（Prentice 法则 P(Δ) = c(cm) × D）；镜度为选填，未填时不出棱镜数值。
   var __lpRaw=String(document.getElementById('lensPower').value==null?'':document.getElementById('lensPower').value).trim();
@@ -380,16 +392,23 @@ function calc(){
   html += '<div class="data-grid">';
   html += '<div class="data-card"><div class="num">'+tilt.toFixed(1)+'°</div><div class="label">前倾角</div></div>';
   html += '<div class="data-card"><div class="num">'+shift.toFixed(1)+'</div><div class="label">光心下移量 (mm)</div></div>';
-  html += '<div class="data-card"><div class="num">'+adjustedHeight.toFixed(1)+'</div><div class="label">调整后瞳高 (mm)</div></div>';
+  html += '<div class="data-card"><div class="num">'+adjustedHeight.toFixed(1)+'</div><div class="label">光心高度 O (mm)</div></div>';
   if(prism!==null){ html += '<div class="data-card"><div class="num">'+prism.toFixed(2)+'Δ</div><div class="label">估算棱镜效应</div></div>'; }
   html += '</div>';
 
   html += '<div class="result-box" style="margin-top:10px;">';
   html += '<p>前倾角：<strong>'+tilt.toFixed(1)+'°</strong></p>';
   html += '<p>光心下移量 = '+tilt.toFixed(1)+' × 0.5 = <strong>'+shift.toFixed(1)+' mm</strong></p>';
-  html += '<p>调整后瞳高 = '+pupilHeight.toFixed(1)+' + '+shift.toFixed(1)+' = <strong>'+adjustedHeight.toFixed(1)+' mm</strong></p>';
-  if(pd > 0){
-    html += '<p>单眼瞳距：<strong>'+(pd/2).toFixed(1)+' mm</strong>（总PD '+pd+'mm）</p>';
+  html += '<p>光心高度 O = 瞳高 H '+pupilHeight.toFixed(1)+' − 下移量 '+shift.toFixed(1)+' = <strong>'+adjustedHeight.toFixed(1)+' mm</strong></p>';
+  var monoL=isFinite(pdLeft)&&pdLeft>0?pdLeft:null;
+  var monoR=isFinite(pdRight)&&pdRight>0?pdRight:null;
+  if(monoL!==null&&monoR!==null){
+    var sumMR=monoL+monoR;
+    html += '<p>实测单眼瞳距：左 <strong>'+monoL.toFixed(1)+' mm</strong> / 右 <strong>'+monoR.toFixed(1)+' mm</strong>（合计 '+sumMR.toFixed(1)+' mm）</p>';
+    if(pd>0&&Math.abs(sumMR-pd)>0.5){html += '<p style="color:var(--warning)">实测左右之和与总 PD '+pd+' mm 相差 '+(sumMR-pd).toFixed(1)+' mm，以实测单眼值为准，请核对验配单。</p>';}
+  } else {
+    html += '<p>单眼瞳距：<strong>'+(pd/2).toFixed(1)+' mm</strong>（按总 PD '+pd+' mm 平分估算；左右实测请在选填框填写左/右单眼 PD）</p>';
+    if((monoL!==null)!==(monoR!==null)){html += '<p style="color:var(--warning)">只填写了一侧单眼 PD，需左右同时填写才按实测计算。</p>';}
   }
   if(prism!==null){
     html += '<p>棱镜效应（Prentice 估算）：c = '+shiftCm.toFixed(2)+' cm，D = '+lensPower.toFixed(2)+' D ⇒ <strong>'+prism.toFixed(2)+'Δ</strong>（方向随镜片正负而相反）</p>';
@@ -557,8 +576,8 @@ function __frame_tiltExport(){
 function __frame_tiltPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#frame_tiltPresets',[{label:'默认参数',labelEn:'Default',values:{'tilt':'8', 'pd':'62', 'pupilHeight':'22'}},
-  {"label":"倾斜角 12° 大瞳高","labelEn":"Tilt 12 deg high pupil","values":{"tilt":12,"pd":64,"pupilHeight":18}},
-  {"label":"倾斜角 5° 低瞳高","labelEn":"Tilt 5 deg low pupil","values":{"tilt":5,"pd":60,"pupilHeight":26}},
+  {"label":"倾斜角 12° · 低瞳高 18 mm","labelEn":"Tilt 12 deg · low pupil height 18 mm","values":{"tilt":12,"pd":64,"pupilHeight":18}},
+  {"label":"倾斜角 5° · 高瞳高 26 mm","labelEn":"Tilt 5 deg · high pupil height 26 mm","values":{"tilt":5,"pd":60,"pupilHeight":26}},
   {"label":"倾斜角 8° 常规","labelEn":"Tilt 8 deg regular","values":{"tilt":8,"pd":62,"pupilHeight":22}}],function(){ calc(); });
 }
 var __frame_tilt_f0=(typeof calc==='function')?calc:null;
