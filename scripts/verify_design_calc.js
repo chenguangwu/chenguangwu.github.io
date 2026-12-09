@@ -1292,6 +1292,13 @@ const CASES = [
     ref: "刷新后首批必须使用新批次号：页面初始化调用 gen(true)，不能带旧持久化批次号生成同名 class/keyframes。"
   },
   {
+    slug: "design/generator-10",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/design/generator-10.html','utf8');var ok=h.indexOf('__g10PageTag')>=0&&h.indexOf('batch + __g10PageTag')>=0&&h.indexOf('crypto.getRandomValues')>=0;document.getElementById('__tbProbe').textContent='G10TAG '+(ok?'OK':'BAD');"],
+    expect: ["G10TAG OK"],
+    ref: "复核失败：仅靠 localStorage 批次号时，存储不可用的两个标签页都从 0 自增，固定随机编号会生成同名 class。现动画名追加每页唯一 __g10PageTag（crypto.randomUUID/getRandomValues，最后回退时间+随机），保证跨标签合并不撞名。"
+  },
+  {
     slug: "design/generator-11",
     inputs: {},
     clicks: ["document.getElementById('cnt').value='2';gen(true);var a=__g11CssItems.slice();gen(true);var b=__g11CssItems.slice();var n=function(x){return x.join('').match(/\.texture-[\w-]+/g)||[];};var ov=n(a).filter(function(x){return n(b).indexOf(x)>=0;}).length;document.getElementById('__tbProbe').textContent='G11CSS PURE='+(/生成结果|^\d+\./m.test(a.join('')+b.join(''))?'N':'Y')+' OV='+ov+' N='+a.length;"],
