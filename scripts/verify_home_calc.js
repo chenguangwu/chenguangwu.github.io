@@ -522,8 +522,18 @@ const CASES = [
   "clicks": ["document.getElementById('rl').value='1';document.getElementById('rw').value='1';addFurniture('床(双人)');__flClamp();var m=__flMetrics();document.getElementById('__tbProbe').textContent='FLMET '+m.overlap.toFixed(2)+'|'+m.outside.toFixed(2);"],
   "expect": ["FLMET 0.00|2.60"],
   "ref": "第867批：1×1m 房间放 1.8×2m 床，旧算法把房外 2.60m² 算成重叠；现房内重叠 0.00、越界 2.60。"
-}
-];
+},
+{
+  slug: "home/furniture-layout",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/home/furniture-layout.html','utf8');var ok=h.indexOf('function __flRoomValid')>=0&&h.indexOf('rl>=1&&rl<=20&&rw>=1&&rw<=20')>=0&&h.indexOf('if(!__flRoomValid()){')>=0&&h.indexOf('请先填写 1–20 m 的有效房间长宽再导出')>=0;document.getElementById('__tbProbe').textContent='FLROOM '+(ok?'OK':'BAD');"],
+  expect: ["FLROOM OK"],
+  ref: "家具布局：空值/0/负数/超 20m 不再隐式回退 5×4，画布提示并停止重绘，结果表/图表清空，导出按钮提示且不出文件；恢复 1–20m 有效值后正常布局。",
+},{
+  slug: "home/furniture-layout",
+  clicks: ["document.getElementById('rl').value='';document.getElementById('rw').value='-2';renderItems();var c=document.getElementById('canvas'),tip=document.getElementById('empty-tip');var bad=c.style.width==='0px'&&tip.style.display!=='none'&&tip.textContent.indexOf('1–20')>=0;document.getElementById('rl').value='5';document.getElementById('rw').value='4';renderItems();var good=c.style.width!=='0px'&&c.style.width.indexOf('px')>0;document.getElementById('__tbProbe').textContent='FLBAD '+(bad&&good?'OK':'BAD '+c.style.width+'|'+tip.textContent);"],
+  expect: ["FLBAD OK"],
+  ref: "家具布局空/负尺寸时画布归零并显示 1–20m 提示，恢复 5×4 后画布恢复 300px，证明不再静默回退。",
+},];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;

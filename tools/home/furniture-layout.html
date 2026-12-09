@@ -388,13 +388,23 @@ function updateRoom(){ renderItems(); }
 
 function renderItems(){
  const canvas = document.getElementById('canvas');
- const rl = +document.getElementById('rl').value || 5;
- const rw = +document.getElementById('rw').value || 4;
+ if(!__flRoomValid()){
+  canvas.querySelectorAll('.placed').forEach(el => el.remove());
+  canvas.style.width='0px'; canvas.style.height='0px';
+  __flInvalidTip();
+  const tb=document.getElementById('flTable'); if(tb) tb.style.display='none';
+  const ch=document.getElementById('flChart'); if(ch) ch.innerHTML='';
+  return;
+ }
+ const rl = +document.getElementById('rl').value;
+ const rw = +document.getElementById('rw').value;
  const scale = roomScale(canvas, rl);
  canvas.style.width = (rl * scale) + 'px';
  canvas.style.height = (rw * scale) + 'px';
 
- document.getElementById('empty-tip').style.display = items.length ? 'none' : '';
+ const tip=document.getElementById('empty-tip');
+ tip.style.display = items.length ? 'none' : '';
+ tip.textContent = __flIsEn() ? 'Add furniture from the left to start' : '从左侧添加家具开始布局';
 
  // 清除已有元素(除提示)
  canvas.querySelectorAll('.placed').forEach(el => el.remove());
@@ -466,6 +476,19 @@ function endDrag(){ dragging = null; document.removeEventListener('pointermove',
 
 function __flIsEn(){ return (typeof TBKit!=='undefined' && TBKit.util && TBKit.util.isEn && TBKit.util.isEn()); }
 function __flArea(it){ const w = it.rotated ? it.h : it.w; const h = it.rotated ? it.w : it.h; return w * h; }
+function __flRoomValid(){
+  const l=document.getElementById('rl').value.trim(), w=document.getElementById('rw').value.trim();
+  if(l===''||w==='') return false;
+  const rl=Number(l), rw=Number(w);
+  return Number.isFinite(rl)&&Number.isFinite(rw)&&rl>=1&&rl<=20&&rw>=1&&rw<=20;
+}
+function __flInvalidTip(){
+  const tip=document.getElementById('empty-tip'); if(!tip) return;
+  tip.style.display='';
+  tip.textContent = __flIsEn()
+    ? 'Enter room length and width between 1 and 20 m to place or export furniture.'
+    : '请填写 1–20 m 的房间长和宽，才能放置或导出家具。';
+}
 function __flRoom(){
   const rl = +document.getElementById('rl').value || 0;
   const rw = +document.getElementById('rw').value || 0;
@@ -520,6 +543,7 @@ function __flMetrics(){
 function __flExport(){
   if(typeof TBKit==='undefined')return;
   if(!items.length) return;
+  if(!__flRoomValid()){ __flInvalidTip(); const tb=document.getElementById('flTable'); if(tb) tb.style.display='none'; return; }
   __flClamp();
   const en = __flIsEn();
   const room = __flRoom();
@@ -569,6 +593,12 @@ function __flExtras(){
 }
 function exportLayout(){
  if(!items.length){ ToolBox.showToast(i18nText('toast.msg424'),'warn'); return; }
+ if(!__flRoomValid()){
+  const msg = __flIsEn() ? 'Enter room length and width between 1 and 20 m before exporting.' : '请先填写 1–20 m 的有效房间长宽再导出。';
+  ToolBox.showToast(msg,'warn');
+  __flInvalidTip();
+  return;
+ }
  const rl = +document.getElementById('rl').value;
  const rw = +document.getElementById('rw').value;
  const t = `家具布局 - ${new Date().toLocaleString('zh-CN')}\n${'='.repeat(40)}\n\n房间尺寸: ${rl}m × ${rw}m (面积 ${rl*rw}m²)\n\n家具清单:\n` +
