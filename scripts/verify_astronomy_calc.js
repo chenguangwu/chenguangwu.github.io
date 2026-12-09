@@ -334,7 +334,11 @@ const CASES = [
   expect: ["SSEXP OK"],
   ref: "导出当前结果必须保留输入坐标精度：纬度 35.1234、经度 116.4074 不得被 toFixed(2) 舍成 35.12/116.41。"
 },
-  { slug: "astronomy/magnitude-comparator", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/magnitude-comparator.html','utf8');var i=h.indexOf('function __magnitude_comparatorExport');var j=h.indexOf('function __magnitude_comparatorPresets',i);var seg=h.slice(i,j);var ok=seg.indexOf('!isFinite(ratio)||ratio<=0')>=0&&seg.indexOf('no valid result to export')>=0;document.getElementById('__tbProbe').textContent='MAGEXP '+(ok?'OK':'BAD');"], expect: ["MAGEXP OK"], ref: "导出必须复用主计算的亮度比溢出/下溢守卫：无有效结果时不能把“超出数值表示范围”或 0 写进 CSV。" }
+  { slug: "astronomy/magnitude-comparator", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/astronomy/magnitude-comparator.html','utf8');var i=h.indexOf('function __magnitude_comparatorExport');var j=h.indexOf('function __magnitude_comparatorPresets',i);var seg=h.slice(i,j);var ok=seg.indexOf('!isFinite(ratio)||ratio<=0')>=0&&seg.indexOf('no valid result to export')>=0;document.getElementById('__tbProbe').textContent='MAGEXP '+(ok?'OK':'BAD');"], expect: ["MAGEXP OK"], ref: "导出必须复用主计算的亮度比溢出/下溢守卫：无有效结果时不能把“超出数值表示范围”或 0 写进 CSV。" },
+{ slug: "astronomy/convert-15",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/astronomy/convert-15.html','utf8');var ok=h.indexOf('if(tnt===0&&E>0)')>=0&&h.indexOf('无法给出 TNT 数值')>=0&&h.indexOf('cannot be represented')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='TNTUNDER '+(ok?'OK':'BAD');"],
+  expect: ["TNTUNDER OK"],
+  ref: "复核失败：非零能量换算 TNT 下溢为 0 后仍标为有效。现检测 tnt===0 且 E>0 时停止输出、提示无法表示，并禁止记录/导出。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
