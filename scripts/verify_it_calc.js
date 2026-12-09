@@ -23586,6 +23586,13 @@ const CASES = [
     clicks: ["var q=String.fromCharCode(34);var ok0=true;try{assertSafeJsonNumbers('{'+q+'v'+q+':0e2}')}catch(e){ok0=false}var msg='';try{assertSafeJsonNumbers('{'+q+'v'+q+':3e-324}')}catch(e){msg=e.message}document.getElementById('__tbProbe').textContent='CSVSUB '+((ok0&&/亚正规|Subnormal/.test(msg))?'OK':'FAIL:'+ok0+'|'+msg);"],
     expect: ["CSVSUB OK"],
     ref: "第112批·零指数与亚正规数：0e2 是合法真零应放行；3e-324 会被 JSON.parse 舍入为 5e-324，不能无损，必须拒绝并提示改字符串。"
+  },,
+{
+    slug: "it/hash-multi",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash-multi.html','utf8');var ok=h.indexOf(\"__hmEn()?'Computing…':'计算中…'\")>=0&&h.indexOf('still computing')>=0&&h.indexOf(\"push(label,'—','computing')\")<0;document.getElementById('__tbProbe').textContent='HMSTAT '+(ok?'OK':'BAD');"],
+    expect: ["HMSTAT OK"],
+    ref: "IT-NHSTAT：SHA 等待期间逐项显示本地化『计算中…』，汇总显示仍在计算数量；旧实现占位符仅『—』，汇总称已计算 0 种。",
   },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
