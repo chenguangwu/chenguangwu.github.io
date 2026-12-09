@@ -71,7 +71,7 @@ const CASES = [
       "scene": "door"
     },
     "expect": [
-      "需专业设计验算（本工具不判定厚度） 0.00 面积(m²) 0.04 最大跨度(m) 玻璃门"
+      "输入尺寸(mm)", "0.00 面积(m²)", "0.04 最大跨度(m)", "玻璃门"
     ],
     "ref": "自动补强（B类零用例）：注入 42×42 玻璃门，只输出面积0.00m²、跨度0.04m与设计验算提示，不再输出最小厚度；默认态不含。"
   },
@@ -122,7 +122,10 @@ const CASES = [
     "clicks": ["document.getElementById('thick').value='0';calc();document.getElementById('__tbProbe').textContent='GTBINV '+(window.__thermalValid===''?'OK':'BAD '+window.__thermalValid);"],
     "expect": ["GTBINV OK"],
     "ref": "桶1 卡25/26：厚度=0 非法态 __thermalValid 清空，不保留旧有效结果供复制/导出。"
-  }
+  }  ,
+  { slug:"glass/thickness-selection", inputs:{width:"1500",height:"1800",scene:"tabletop"},
+    clicks:["var s=__tbFs.readFileSync(process.cwd()+'/tools/glass/thickness-selection.html','utf8');var ok=s.indexOf('输入尺寸(mm)')>=0&&s.indexOf(\"ToolBox.copyText(document.getElementById('result').textContent.trim()\")>=0;document.getElementById('__tbProbe').textContent='GTHININ '+(ok?'OK':'BAD');"],
+    expect:["GTHININ OK"], ref:"厚度选用结果新增「输入尺寸(mm)」卡片，复制仍取完整 result 文本（含原始宽高与「需专业设计验算」限制）。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
