@@ -297,7 +297,7 @@ function switchTab(name, btn) {
   document.getElementById('tab-' + name).classList.add('active');
 }
 
-var __hardLastConvertText='';
+var __hardLastConvert=null;
 function __hardConvert(type,val){
   var r={shoreA:null,shoreD:null,irhd:null,notes:[]};
   if(type==='A'){
@@ -330,11 +330,12 @@ function __hardFmt(v,unit){
 function calcConvert() {
   var type=document.getElementById('hardType').value;
   var rawVal=String(document.getElementById('hardValue').value||'').trim();
-  __hardLastConvertText='';
+  __hardLastConvert=null;
   if(rawVal===''){ ToolBox.setResult('convertResult','<p style="color:var(--danger)">⚠ 请输入硬度值</p>'); return; }
   var val=parseFloat(rawVal);
   if(!isFinite(val)||val<0||val>100){ ToolBox.setResult('convertResult','<p style="color:var(--danger)">⚠ 硬度值应为 0–100 的有效数值</p>'); return; }
   var r=__hardConvert(type,val);
+  __hardLastConvert={type:type,val:val,r:r};
   var desc='—';
   if(r.shoreA!=null){
     if(r.shoreA<=20) desc='极软（海绵、密封垫）';
@@ -351,7 +352,6 @@ function calcConvert() {
   html+='<p style="font-size:12px;color:var(--text-muted);">换算为工程近似，不可作验收依据；硬度区间只作描述，合格与否须按胶种、产品标准与对应仪器实测判定。</p>';
   ToolBox.setResult('convertResult',html);
   var __he=false;try{__he=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}
-  __hardLastConvertText=__he?('Input '+type+' '+val+'; Shore A '+(r.shoreA==null?'not convertible':r.shoreA+' HA')+'; Shore D '+(r.shoreD==null?'not convertible':r.shoreD+' HD')+'; IRHD '+(r.irhd==null?'not convertible':r.irhd)+(r.notes.length?('; '+r.notes.join('; ')+'.'):'.')+' Engineering approximation; verify with measurement.'):('输入 '+type+' '+val+'；邵氏A '+(r.shoreA==null?'不可换算':r.shoreA+' HA')+'；邵氏D '+(r.shoreD==null?'不可换算':r.shoreD+' HD')+'；IRHD '+(r.irhd==null?'不可换算':r.irhd)+(r.notes.length?('；'+r.notes.join('；')+'。'):'。')+'换算为工程近似，验收须实测。');
 }
 
 function calcModulus() {
@@ -382,11 +382,29 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   const __g2=html;ToolBox.setResult('modulusResult',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
 }
 
+function __hardNoteText(n,en){
+  if(n.indexOf('Shore A<50')>=0) return en?'Shore A below 50 is the soft range; Shore D does not apply.':'Shore A<50 属软质区，Shore D 不适用';
+  if(n.indexOf('IRHD≈A+1')>=0) return en?'The IRHD ≈ A+1 approximation covers only 20–90 HA; measure this value to ISO 48-4.':'IRHD≈A+1 的近似式仅覆盖 20–90 HA，本值须按 ISO 48-4 实测';
+  if(n.indexOf('Shore D>50')>=0) return en?'Shore D above 50 inverts outside the Shore A 0–100 range and cannot be converted.':'Shore D>50 反解超出 Shore A 0–100 范围，不能换算';
+  if(n.indexOf('IRHD 20–90')>=0) return en?'IRHD 20–90 is required for the A=IRHD−1 approximation; measure this value to ISO 48-4.':'IRHD 20–90 才用 A=IRHD−1 近似，本值须按 ISO 48-4 实测';
+  return n;
+}
+function __hardConvertCopyText(en){
+  var d=__hardLastConvert;
+  if(!d) return '';
+  var r=d.r, na=en?'not convertible':'不可换算';
+  var notes=(r.notes||[]).map(function(n){return __hardNoteText(n,en).replace(/\.$/,'');}).filter(Boolean);
+  return en
+    ? 'Input '+d.type+' '+d.val+'; Shore A '+(r.shoreA==null?na:r.shoreA+' HA')+'; Shore D '+(r.shoreD==null?na:r.shoreD+' HD')+'; IRHD '+(r.irhd==null?na:r.irhd)+(notes.length?('; '+notes.join('; ')+'.'):'.')+' Engineering approximation; verify with measurement.'
+    : '输入 '+d.type+' '+d.val+'；邵氏A '+(r.shoreA==null?na:r.shoreA+' HA')+'；邵氏D '+(r.shoreD==null?na:r.shoreD+' HD')+'；IRHD '+(r.irhd==null?na:r.irhd)+(notes.length?('；'+notes.join('；')+'。'):'。')+'换算为工程近似，验收须实测。';
+}
 function copyResult() {
   var activeTab = document.querySelector('.tab-content.active').id;
   if (activeTab === 'tab-convert') {
-    if(!__hardLastConvertText){ ToolBox.showToast((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid conversion yet; run a conversion first':'当前没有有效换算结果，请先完成换算'); return; }
-    ToolBox.copyText(__hardLastConvertText, i18nText('msg531'));
+    var __hcEn=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var __hcText=__hardConvertCopyText(__hcEn);
+    if(!__hcText){ ToolBox.showToast(__hcEn?'No valid conversion yet; run a conversion first':'当前没有有效换算结果，请先完成换算'); return; }
+    ToolBox.copyText(__hcText, i18nText('msg531'));
     return;
   }
   var raw=String(document.getElementById('shoreA').value||'').trim();

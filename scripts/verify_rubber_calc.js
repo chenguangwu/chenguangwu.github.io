@@ -97,7 +97,13 @@ const CASES = [
   "inputs": { "breakLen": "20" },
   "expect": [ "断裂时标距不能小于原始标距" ],
   "ref": "auto-restore"
-}
+},
+{
+  slug: "rubber/hardness-calc",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/rubber/hardness-calc.html','utf8');var ok=h.indexOf('__hardLastConvert={type:type,val:val,r:r}')>=0&&h.indexOf('function __hardConvertCopyText(en)')>=0&&h.indexOf('__hardNoteText(n,en)')>=0&&h.indexOf('__hardLastConvertText=__he')<0;document.getElementById('__tbProbe').textContent='HARDCOPY '+(ok?'OK':'BAD');"],
+  expect: ["HARDCOPY OK"],
+  ref: "第113批·橡胶硬度复制文本：换算结果保存结构化 {type,val,r}，复制时按当前语言生成字段与限制说明；不再固化计算时语言的 `__hardLastConvertText`。源码守卫断言；Puppeteer A=10/D=80 中英文本无中文残留。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
