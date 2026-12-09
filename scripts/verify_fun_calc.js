@@ -1861,6 +1861,12 @@ const CASES = [
   expect: ["G2STOREFAIL OK"],
   ref: "第109批·存储写失败提示：最佳成绩保存失败时不再显示新纪录并提示可能丢失；对局历史保存失败明确提示本局不会进入统计；清空失败也提示。源码守卫断言；Puppeteer 分别注入 tb_g2_best / tb_g2_games_v1 写失败并通过解谜获胜复核。"
 },
+{
+  slug: "fun/1a2b-guess",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('var den=s.win+s.lose')>=0&&h.indexOf('den>0?Math.round')>=0&&h.indexOf('胜率（猜中/(猜中+未猜中)）')>=0;document.getElementById('__tbProbe').textContent='G2RATE '+(ok?'OK':'BAD');"],
+  expect: ["G2RATE OK"],
+  ref: "第110批·胜率分母为零：某模式只有放弃局时胜率显示 —，不再显示 0%；表头明确分母为猜中+未猜中。源码守卫断言；Puppeteer 仅放弃记录下 4N 行胜率为 —。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
