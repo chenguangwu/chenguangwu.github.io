@@ -822,6 +822,14 @@ const CASES = [
   ref: "第6批·中英别名双向命中：__paMatch 对 tomato/TOMATO 命中番茄、egg 命中鸡蛋、tofu 命中豆腐，大小写不敏感；无匹配词 zzz 不命中。源码断言 enAliases 索引与无结果提示存在。英文态真机搜索 tomato 由 Puppeteer 覆盖。"
 },
 {
+  slug: "food/food-pairing",
+  clicks: [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-pairing.html','utf8');var ok=h.indexOf(\"addEventListener('toolbox:langchange'\")>=0&&h.indexOf('filterIngredients(); renderSelected();')>=0&&h.indexOf(\"__paEn()?'No ingredients selected':'未选择食材'\")>=0&&h.indexOf(\"__paEn()?'Remove':'移除'\")>=0;document.getElementById('__tbProbe').textContent='PAIRLANG '+(ok?'OK':'BAD');"
+  ],
+  expect: ["PAIRLANG OK"],
+  ref: "语言切换须保留搜索词并重绘网格/已选清单；无匹配提示与「未选择食材」、移除按钮 aria-label 都按当前语言生成，避免英文提示切回中文后残留。"
+},
+{
   slug: "food/food-calculator",
   clicks: [
     "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('var calorieData'),h.indexOf('function addCalorieRow'));var dataOk=/state:/.test(seg)&&calorieData.length===12&&calorieData.every(function(x){return x.state&&typeof x.kcal==='number';});var opt=buildCalorieOptions(0);var optOk=opt.indexOf('熟米饭')>=0&&opt.indexOf('自定义（包装营养表）')>=0&&(opt.match(/<option/g)||[]).length===13;var srcOk=h.indexOf('库值')>=0&&h.indexOf('自填')>=0&&h.indexOf('状态/口径')>=0&&h.indexOf('>来源<')>=0;document.getElementById('__tbProbe').textContent='CALSTATE '+(dataOk&&optOk&&srcOk?'OK':'BAD data='+dataOk+' opt='+optOk+' src='+srcOk);"
