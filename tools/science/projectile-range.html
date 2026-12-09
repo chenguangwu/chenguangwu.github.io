@@ -456,20 +456,32 @@ else document.addEventListener('DOMContentLoaded', __projectile_rangeBoot);
 function __prrjSweep(){
   var v=num('v'), g=num('g');
   if(!isFinite(v)||!isFinite(g)||!(v>0)||!(g>0)||Math.abs(g)<1e-12)return null;
-  var labels=[], dR=[], dH=[];
+  var rawH0=String((document.getElementById('h0')||{}).value||'').trim();
+  var h0=rawH0===''?0:Number(rawH0);
+  if(!isFinite(h0))return null;
+  // 与主计算同口径：按发射高度差求落地时间/射程；无落地解的角度断线，避免用等高公式给出虚假拱形
+  var labels=[], dR=[], dH=[], best=null, bestR=-Infinity;
   for(var k=0;k<=12;k++){
-    var th=k*7.5*Math.PI/180;
-    labels.push(String(Math.round(k*7.5*10)/10));
-    dR.push(Math.round(v*v*Math.sin(2*th)/g*100)/100);
-    dH.push(Math.round(v*v*Math.sin(th)*Math.sin(th)/(2*g)*100)/100);
+    var deg=k*7.5, th=deg*Math.PI/180;
+    var vy=v*Math.sin(th), vx=v*Math.cos(th), disc=vy*vy+2*g*h0;
+    labels.push(String(Math.round(deg*10)/10));
+    if(disc<0 || h0+vy*vy/(2*g)<0){ dR.push(null); dH.push(null); continue; }
+    var tLand=(vy+Math.sqrt(disc))/g;
+    var R=vx*tLand;
+    dR.push(Math.round(R*100)/100);
+    dH.push(Math.round((h0+vy*vy/(2*g))*100)/100);
+    if(R>bestR){ bestR=R; best=deg; }
   }
-  return {labels:labels,dR:dR,dH:dH};
+  return {labels:labels,dR:dR,dH:dH,best:best,bestR:bestR};
 }
 function __prrjChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
   var s=__prrjSweep(); if(!s)return;
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
-  TBKit.chart.line('#prrjChart',{title:en?'Range peaks at 45 degrees as a sine arch while max height climbs monotonically':'水平射程在 45 度处呈正弦拱形达峰，最大高度单调上升',labels:s.labels,series:[{name:en?'Range R (m)':'水平射程 R (m)',data:s.dR},{name:en?'Max height H (m)':'最大高度 H (m)',data:s.dH}]});
+  var title;
+  if(s.best===null){ title=en?'Range and peak height vs angle; no landing solution for the sampled angles at this h₀':'射程与最大高度随角度变化；当前 h₀ 下采样角度内均无落地解'; }
+  else { title=en?('Range and peak height vs angle; numerical best range at about '+s.best+'° for the current v and h₀'):('射程与最大高度随角度变化；当前初速与 h₀ 下数值最优射程约在 '+s.best+'°'); }
+  TBKit.chart.line('#prrjChart',{title:title,labels:s.labels,series:[{name:en?'Range R (m)':'水平射程 R (m)',data:s.dR},{name:en?'Max height above landing level (m)':'相对落地面最大高度 (m)',data:s.dH}]});
 }
 
 function __prrjShow(which){
