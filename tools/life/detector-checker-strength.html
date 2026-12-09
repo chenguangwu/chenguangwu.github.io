@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="输入密码即时检测强度，分析字符组合与安全等级">Check a password against length, character variety, common patterns and repetition to estimate its strength and fix weak points.</p>
 <div class="formula-box">
   <div class="formula-title">📐 工作原理与说明</div>
-      <div class="formula-eq">密码强度采用统一熵模型：按实际使用的字符池（小写 26、大写 26、数字 10、符号 32）计算单字符熵，再乘以密码长度得到信息熵；当去重字符占比低于 50% 时按该比例扣减，避免重复串被高估；命中常见弱口令整词时把熵压到 10 bits，仅命中字典子串时扣减 15 bits。安全等级、进度条颜色、改进建议与「破解时间量级」全部由同一熵值推导（按每秒 10^10 次猜测只折算数量级）；评分是启发式参考，不能据此保证账户安全。</div>
+      <div class="formula-eq">密码强度采用统一熵模型：按实际使用的字符池（小写 26、大写 26、数字 10、符号 32）计算单字符熵，再乘以密码长度得到信息熵；当去重字符占比低于 50% 时按该比例扣减，避免重复串被高估；连续 ASCII 序列（同方向字符码差 1、长度≥3）按每增加一个字符仅 1 bit 计入，避免 ABC…Z123… 被字符池高估；命中常见弱口令整词时把熵压到上限 10 bits（不是再扣 10 bits），仅命中字典子串时扣减 15 bits。安全等级、进度条颜色、改进建议与「破解时间量级」全部由同一熵值推导（按每秒 10^10 次猜测只折算数量级）；评分是启发式参考，不能据此保证账户安全。长度按 JavaScript UTF-16 code unit 计（部分 emoji/罕用字可能占 2 个单元）；非 ASCII 字符计入符号类，不单独扩展字符池，故非拉丁口令的熵可能被低估。</div>
   
 </div>
 
@@ -166,7 +166,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="detector_checker_strengthPresets"></div><button type="button" class="btn primary" onclick="checkStrength()">检测</button><button class="btn" type="button" onclick="__detector_checker_strengthExport()">导出明细 CSV</button>
+      <div id="detector_checker_strengthPresets"></div><button type="button" class="btn primary" onclick="checkStrength()">检测</button><button class="btn" type="button" onclick="__detector_checker_strengthExportCurrent()">导出当前评分 CSV</button><button class="btn" type="button" onclick="__detector_checker_strengthExport()">导出历史摘要 CSV</button>
       <button type="button" class="btn" onclick="generatePassword()">生成强密码</button>
       <button type="button" class="btn" onclick="copyPassword()">复制密码</button>
     </div>
@@ -290,6 +290,22 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   for(var ui=0;ui<len;ui++)unique[pwd.charAt(ui)]=1;
   var uniqueCount=Object.keys(unique).length;
   var entropy=len*Math.log2(poolSize||1);
+  // 连续序列：同方向字符码差 1 且 run>=3 时，run 内除首字符外每字符仅 1 bit，而非整个字符池熵
+  var seqPenalty=0, seqRuns=[];
+  for(var si=0; si<len; ){
+    var sj=si+1, dir=0;
+    if(sj<len){ var d0=pwd.charCodeAt(sj)-pwd.charCodeAt(si); if(d0===1||d0===-1) dir=d0; }
+    if(!dir){ si++; continue; }
+    while(sj+1<len && (pwd.charCodeAt(sj+1)-pwd.charCodeAt(sj))===dir) sj++;
+    var runLen=sj-si+1;
+    if(runLen>=3){
+      var per=Math.log2(poolSize||1)-1;
+      seqPenalty+=(runLen-1)*Math.max(0,per);
+      seqRuns.push(pwd.slice(si,sj+1));
+    }
+    si=sj;
+  }
+  if(seqPenalty>0) entropy=Math.max(0, entropy-seqPenalty);
   var uniqueRatio=len?uniqueCount/len:0;
   if(uniqueRatio<0.5) entropy*=uniqueRatio;
   // 弱口令字典：整词命中压到 10 bits；仅含字典子串扣 15 bits
@@ -334,6 +350,7 @@ if(__ni.length && __ni.every(function(e){return String(e.value).trim()==='';})){
   html+='<p>字符种类：'+charTypes+'/4（'+(hasLower?'小写 ':'')+(hasUpper?'大写 ':'')+(hasDigit?'数字 ':'')+(hasSymbol?'符号':'')+'）</p>';
   html+='<p>密码长度：'+len+' 位</p>';
   html+='<p>信息熵：'+entropy.toFixed(1)+' bits</p>';
+  if(seqRuns.length) html+='<p>连续序列扣减：'+seqRuns.map(function(x){return x.length>16?x.slice(0,6)+'…'+x.slice(-4):x;}).join('、')+'（按 1 bit/增量计）</p>';
   html+='<p>破解时间量级（粗略）：'+crackTime+'（假设约 10^10 次/秒的离线快速猜测）</p>';
   html+='<p style="font-size:12px;color:var(--text-muted);">评分是启发式参考：按字符池与长度估算，假设字符独立均匀随机；人工规律、常见变形、重复和泄露口令并不满足该假设，不能据此保证账户安全。</p>';
   html+='<div class="tip-box '+(score>=60?'tip-success':score>=40?'tip-warn':'tip-error')+'" style="margin-top:8px;">'+advice+'</div>';
@@ -474,7 +491,7 @@ function copyPassword(){
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes">
       <li>注册账户时检查密码强度</li>
-      <li>安全审计中的密码合规检查</li>
+      <li>口令强度自查（非合规判定：不含组织策略规则与泄露库比对）</li>
       <li>生成高强度随机密码</li>
       <li>密码安全教育培训</li>
     </ul>
@@ -601,6 +618,25 @@ function __detector_checker_strengthExtras(){
     rec.__tbScore=__detector_checker_strengthScore(res);
     TBKit.history.record(rec);
     __detector_checker_strengthRender(keys,rk,en);
+}
+function __detector_checker_strengthExportCurrent(){
+    var K=(typeof globalThis!=='undefined'&&globalThis.TBKit)?globalThis.TBKit:(typeof TBKit!=='undefined'?TBKit:null);
+    if(!K||!K.util) return;
+    var res=__detector_checker_strengthResText();
+    if(!res||__detector_checker_strengthScore(res)<1){if(ToolBox&&ToolBox.showToast)ToolBox.showToast('当前没有有效评分，请先输入并检测密码；历史摘要见历史面板。','warning');return;}
+    var en=!!(K.util.isEn&&K.util.isEn());
+    var rows=[
+      [en?'Field':'字段',en?'Value':'值'],
+      [en?'Password length':'密码长度',document.getElementById('pwdInput').value.length],
+      [en?'Character classes':'字符种类',(document.getElementById('res').textContent.match(/字符种类：\s*([^\n]+)/)||[])[1]||''],
+      [en?'Score':'强度评分',(document.getElementById('res').textContent.match(/强度评分：\s*(\d+\/100)/)||[])[1]||''],
+      [en?'Level':'安全等级',(document.getElementById('res').textContent.match(/安全等级：\s*([^\n]+)/)||[])[1]||''],
+      [en?'Entropy (bits)':'信息熵 (bits)',(document.getElementById('res').textContent.match(/信息熵：\s*([^\n]+)/)||[])[1]||''],
+      [en?'Crack time':'破解时间量级',(document.getElementById('res').textContent.match(/破解时间量级（粗略）：\s*([^\n（]+)/)||[])[1]||''],
+      [en?'Scope':'数据范围',en?'Current score only; password text is not exported. History summary is separate.':'仅当前评分；不导出密码原文，历史摘要另用独立入口'],
+      [en?'Exported at':'导出时间',new Date().toLocaleString()]
+    ];
+    try{K.util.exportCsv('detector-checker-strength-current.csv',rows);}catch(e){}
 }
 function __detector_checker_strengthExport(){
     if (typeof TBKit === 'undefined') return;

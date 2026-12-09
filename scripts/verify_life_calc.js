@@ -2734,9 +2734,8 @@ const CASES = [
   {
     slug: "life/detector-checker-strength",
     inputs: { pwdInput: "abcdefghijk" },
-    expect: ["安全等级： 一般", "破解时间量级（粗略）：数天"],
-    ref: "N4-A 等级与破解时长同源：11 位不重复小写字母熵 51.7 bits，按 10^10 次/秒折算约 4 天；"
-       + "4 天量级必须判「一般」而非旧模型的「极强」，两条输出同时命中才算一致。",
+    expect: ["连续序列扣减", "安全等级： 弱", "破解时间量级（粗略）：不足 1 分钟"],
+    ref: "连续序列降权：11 位 abcdefghijk 原按字符池算 51.7 bits，现按连续序列每增量 1 bit 扣减到 14.7 bits，必须判「弱」、不足 1 分钟，并显示连续序列扣减；旧模型给「一般/数天」。"
   },
   {
     slug: "life/detector-checker-strength",
@@ -5591,6 +5590,19 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/birthday-paradox.html','utf8');var ok=h.indexOf('适用 1≤N≤D≤10000')>=0&&h.indexOf('N&gt;D 时必然重复')>=0&&h.indexOf('__birthday_paradox_timer')>=0&&h.indexOf('当前没有有效结果')>=0;document.getElementById('__tbProbe').textContent='BDRANGE '+(ok?'OK':'BAD');"],
   expect: ["BDRANGE OK"],
   ref: "公式框须声明 N≤D 适用区间与 N>D 必然重复；节流须补末次输入；无效结果不得导出当前明细。"
+},
+{
+  slug: "life/detector-checker-strength",
+  inputs: { pwdInput: "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$%^&*()" },
+  clicks: ["checkStrength();"],
+  expect: ["连续序列扣减", "安全等级： 弱"],
+  ref: "长序列 ABC…Z + 123…0 + !@#$… 必须被连续序列规则大幅降权，不得仍评 100/100；至少判「弱」并显示扣减段。"
+},
+{
+  slug: "life/detector-checker-strength",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/life/detector-checker-strength.html','utf8');var ok=h.indexOf('导出当前评分 CSV')>=0&&h.indexOf('导出历史摘要 CSV')>=0&&h.indexOf('detector-checker-strength-current.csv')>=0&&h.indexOf('不导出密码原文')>=0;document.getElementById('__tbProbe').textContent='PWDEX '+(ok?'OK':'BAD');"],
+  expect: ["PWDEX OK"],
+  ref: "导出须拆分当前评分与历史摘要；当前明细不得含密码原文，旧单一导出实际来自历史表。"
 },
 ];
 // ---------------------------------------------------------------- main
