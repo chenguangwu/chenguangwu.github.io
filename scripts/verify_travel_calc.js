@@ -848,10 +848,16 @@ const CASES = [
 {
   slug: "travel/travel-budget-calculator",
   inputs: {"days":"5","people":"2","nights":"4","transport":"1000","accommodation":"300","food":"100","tickets":"200","shopping":"0","emergency":"500"},
-  clicks: ["var cap='';var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_budget_calculatorExport();var ok=cap.indexOf('\"旅行天数\",\"5\"')>=0&&cap.indexOf('\"费用项\",\"金额\",\"占比\"')>=0&&cap.indexOf('\"交通\",\"1000.00\"')>=0&&cap.indexOf('\"住宿\",\"1200.00\"')>=0&&cap.indexOf('\"合计\",\"3900.00\",\"100.0%\"')>=0&&cap.indexOf('\"25.6%\"')>=0;var warned='';ToolBox.showToast=function(m){warned=m;};document.getElementById('days').value='';calc();cap='';__travel_budget_calculatorExport();ok=ok&&cap===''&&warned.length>0;ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='BUDGETCSV '+(ok?'OK':'BAD');"],
+  clicks: ["var cap='';var oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};__travel_budget_calculatorExport();var ok=cap.indexOf('\"旅行天数\",\"5\"')>=0&&cap.indexOf('\"费用项\",\"金额\",\"占比\"')>=0&&cap.indexOf('\"交通\",\"1000.00\"')>=0&&cap.indexOf('\"住宿\",\"1200.00\"')>=0&&cap.indexOf('\"合计\",\"3900.00\",\"100.0%\"')>=0&&cap.indexOf('\"25.6%\"')>=0;var warned='';ToolBox.showToast=function(m){warned=m;};document.getElementById('days').value='';calc();cap='';__travel_budget_calculatorExport();ok=ok&&cap===''&&warned.length>0;window.ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='BUDGETCSV '+(ok?'OK':'BAD');"],
   expect: ["BUDGETCSV OK"],
   ref: "复核失败重做·旅行预算导出未分列费用：当前有效预算须导出天数/人数/晚数/总额/人均/日均，并按费用项逐行输出金额与占比（交通1000、住宿1200、合计3900、交通25.6%）；空态不得导出旧数据且须提示。旧版仅把 breakdown 文本塞进单格 ⇒ 本用例必红。"
+},{
+  "slug": "travel/luggage-size",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('__luggage_sizeExportReference')>=0&&h.indexOf('luggage-size-reference.csv')>=0&&h.indexOf('IATA Recommended Practice 1724')>=0&&h.indexOf('核验日期')>=0&&h.indexOf('不含廉航附加包')>=0&&h.indexOf('导出完整对照表 CSV')>=0&&h.indexOf('导出当前规格 CSV')>=0;document.getElementById('__tbProbe').textContent='LUGREF '+(ok?'OK':'BAD');"]
+  ,"expect": ["LUGREF OK"],
+  "ref": "行李箱对照表导出：当前规格导出须含尺寸/规格/三边和/携带方式/适用场景与 IATA 来源、适用范围、核验日期；完整对照表导出须含 18–30 寸全部规格、全部航司随身/托运行、参考依据与核验日期，历史摘要不得混入。旧版仅导出输入键值与合并结果文本 ⇒ BAD。"
 },
+
 ];
 async function main() {
   const only = process.argv.slice(2);

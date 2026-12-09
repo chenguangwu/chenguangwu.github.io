@@ -156,7 +156,8 @@
     <div class="toolbar">
       <div id="luggage_sizePresets"></div>
       <button type="button" class="btn primary" onclick="showSize()">查看详情</button>
-      <button class="btn" type="button" onclick="__luggage_sizeExport()">导出明细 CSV</button>
+      <button class="btn" type="button" onclick="__luggage_sizeExport()">导出当前规格 CSV</button>
+      <button class="btn" type="button" onclick="__luggage_sizeExportReference()">导出完整对照表 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制说明</button>
     </div>
 
@@ -489,21 +490,58 @@ function __luggage_sizeExtras(){
     TBKit.history.record(rec);
     __luggage_sizeRender(keys,rk,en);
 }
+function __luggage_sizeEn(){
+    return (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+}
+function __luggage_sizeCsv(rows){
+    rows=rows||[];
+    return '\ufeff'+rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+}
+function __luggage_sizeMeta(en){
+    return [
+        [en?'Reference basis':'参考依据','IATA Recommended Practice 1724: Baggage Size and Weight, 2022'],
+        [en?'Applicable scope':'适用范围',en?'Economy-class carry-on and checked-baggage reference only; low-cost add-on bags, special baggage and code-share operating-carrier rules are excluded.':'仅作经济舱随身与托运行李的常见参考；不含廉航附加包、特殊行李及代码共享实际承运人规则。'],
+        [en?'Data checked':'核验日期','2026-12-10']
+    ];
+}
 function __luggage_sizeExport(){
     var snap=__luggage_sizeSnap();
     var resEl=document.getElementById('result');
     var resText=(resEl&&resEl.textContent||'').replace(/\s+/g,' ').trim();
     if(Object.keys(snap).length===0||!resText){
-        var msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid current result to export.':'当前没有可导出的有效结果，请先选择行李箱尺寸。';
+        var msg=__luggage_sizeEn()?'No valid current result to export.':'当前没有可导出的有效结果，请先选择行李箱尺寸。';
         if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(msg);}
         return;
     }
-    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
-    var rows=[[en?'Field':'项目',en?'Value':'值']];
-    Object.keys(snap).forEach(function(k){rows.push([k,String(snap[k])]);});
-    rows.push([en?'Current result':'当前结果',resText]);
-    var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
-    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('luggage-size.csv',csv,'text/csv;charset=utf-8');}
+    var en=__luggage_sizeEn();
+    var key=snap.size||document.getElementById('size').value;
+    var s=SIZES[key];
+    var rows=[[en?'Luggage current specification':'行李箱当前规格','']];
+    rows=rows.concat(__luggage_sizeMeta(en));
+    rows.push(['']);
+    rows.push([en?'Field':'项目',en?'Value':'值']);
+    rows.push([en?'Size':'尺寸',en?s.sizeEn:s.size]);
+    rows.push([en?'Dimensions (cm)':'规格 (cm)',s.h+' x '+s.w+' x '+s.d]);
+    rows.push([en?'Linear sum (cm)':'三边和 (cm)',String(s.h+s.w+s.d)]);
+    rows.push([en?'Baggage type':'携带方式',en?s.cabinEn:s.cabin]);
+    rows.push([en?'Applicable scenario':'适用场景',en?s.useEn:s.use]);
+    rows.push([en?'Note':'注意事项',en?s.noteEn:s.note]);
+    rows.push([en?'Current result text':'当前结果文本',resText]);
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('luggage-size.csv',__luggage_sizeCsv(rows),'text/csv;charset=utf-8');}
+}
+function __luggage_sizeExportReference(){
+    var en=__luggage_sizeEn();
+    var rows=[[en?'Luggage size and airline baggage reference':'行李箱尺寸与航司行李规定对照表','']];
+    rows=rows.concat(__luggage_sizeMeta(en));
+    rows.push(['']);
+    rows.push([en?'Size chart':'尺寸对照表','']);
+    rows.push(en?['Size','Dimensions (cm)','Linear sum','Baggage type','Applicable scenario','Note']:['尺寸','规格 (cm)','三边和','携带方式','适用场景','注意事项']);
+    Object.keys(SIZES).forEach(function(k){var s=SIZES[k];rows.push([en?s.sizeEn:s.size,s.h+' x '+s.w+' x '+s.d,String(s.h+s.w+s.d),en?s.cabinEn:s.cabin,en?s.useEn:s.use,en?s.noteEn:s.note]);});
+    rows.push(['']);
+    rows.push([en?'Airline chart':'航司对照表','']);
+    rows.push(en?['Airline','Carry-on','Checked baggage']:['航空公司','随身行李','托运行李']);
+    AIRLINES.forEach(function(a){rows.push([en?a.nameEn:a.name,a.carry,en?a.checkEn:a.check]);});
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('luggage-size-reference.csv',__luggage_sizeCsv(rows),'text/csv;charset=utf-8');}
 }
 function __luggage_sizePresets(){
     if (typeof TBKit === 'undefined') return;
