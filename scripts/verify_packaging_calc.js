@@ -289,7 +289,21 @@ const CASES = [
     "expect": ["PSMOK OK"],
     "ref": "桶1：400/240 有效输入后 __tbOk=true。"
   }
-
+,
+  {
+    "slug": "packaging/strength-11",
+    "inputs": {},
+    "clicks": ["document.getElementById('v0').value='1e308';document.getElementById('v1').value='2.5';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='ST11OVF '+((r.indexOf('量级过大')>=0&&r.indexOf('Infinity')<0&&typeof __tbOk!=='undefined'&&__tbOk!==true)?'OK':'BAD');"],
+    "expect": ["ST11OVF OK"],
+    "ref": "ECT=1e308、厚度=2.5 时 5.87×ECT×√2500 溢出为 Infinity；旧实现仍置 __tbOk=true 允许复制。现派生值非有限即停止并拒绝复制/写历史。"
+  },
+  {
+    "slug": "packaging/strength-12",
+    "inputs": {},
+    "clicks": ["document.getElementById('v0').value='9'.repeat(308);document.getElementById('v1').value='45';calc();var r=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='ST12OVF '+((r.indexOf('量级过大')>=0&&r.indexOf('Infinity')<0&&typeof __tbOk!=='undefined'&&__tbOk!==true)?'OK':'BAD');"],
+    "expect": ["ST12OVF OK"],
+    "ref": "剥离力=1e308、宽度=45 时 F×25 溢出为 Infinity；旧实现继续置 __tbOk=true。现三项派生值与基准偏差任一非有限即停止，不复制、不写历史。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);
