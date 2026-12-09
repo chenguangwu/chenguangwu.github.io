@@ -3089,6 +3089,13 @@ async function main() {
     clicks: ["var __ref=0;globalThis.TBKit={chart:{refBar:function(id,o){__ref++;document.getElementById('resRefBar').innerHTML='BAR';}},util:{isEn:function(){return false;}}};calc();var bar=document.getElementById('resRefBar');var ok=__ref===1&&bar.innerHTML==='BAR';__arcClearRef();ok=ok&&bar.innerHTML===''&&lastResult==='';calc();ok=ok&&__ref===2&&bar.innerHTML==='BAR';document.getElementById('data').value='1,0';calc();ok=ok&&bar.innerHTML===''&&lastResult==='';document.getElementById('__tbProbe').textContent='ARCSTALE '+(ok?'OK':'BAD ref='+__ref+' bar='+bar.innerHTML);"],
     expect: ["ARCSTALE OK"],
     ref: "射箭标尺过期：有效计算后 input 变更为无效坐标并重算，旧参考区间标尺须清空、lastResult 同步清空；补算前再清一次。旧版仅清结果文字与复制缓存，resRefBar 仍保留旧评级标尺 ⇒ 本用例必红。" },
+{
+  slug: "sports/training-planner",
+  inputs: {},
+  clicks: ["document.getElementById('level').value='advanced';document.getElementById('bodyPart').value='full';document.getElementById('days').value='4';document.getElementById('sessionTime').value='60';generate();var cap=null;globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(n,rows){cap=rows;}}};__training_plannerExport();var flat=JSON.stringify(cap||[]);var cjk=/[\u4e00-\u9fa5]/.test(flat);var ok=!!cap&&flat.indexOf('Barbell bench press')>=0&&flat.indexOf('Chest + triceps')>=0&&flat.indexOf('Full body')>=0&&flat.indexOf('/ leg')>=0&&!cjk;document.getElementById('__tbProbe').textContent='TRENCSV '+(ok?'OK':'BAD cjk='+cjk+' len='+(cap?cap.length:0));"],
+  expect: ["TRENCSV OK"],
+  ref: "英文态训练计划 CSV：部位 full→Full body、重点「胸 + 三头」→Chest + triceps、动作「杠铃卧推」→Barbell bench press、高级箭步蹲 4×12/腿→4×12 / leg；整表不得残留 CJK。旧版部位/重点/动作/组次直接取中文原值 ⇒ BAD。"
+},
 
 ];
   for (const c of cases) {
