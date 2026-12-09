@@ -400,6 +400,12 @@ const CASES = [
     ref: "体重负数：旧实现空值/零按 0 兜底仍出结果；现逐项校验，体重须为正有限值，非法即停算清结果。默认 70kg 正常出结果 ⇒ 强判别。",
   },
   {
+    slug: "healthcare/water-intake",
+    inputs: { weight: "70", activity: "0", climate: "1.1" },
+    expect: ["请填写有效的活动系数"],
+    ref: "活动系数 0：校验须点名具体字段「活动系数」，不能只笼统列出三个字段；体重与气候合法时不得改报体重错误。",
+  },
+  {
     slug: "healthcare/apgar",
     inputs: { appearance: "3", pulse: "3", grimace: "3", activity: "3", respiration: "3" },
     expect: ["每项须为 0、1 或 2 分"],

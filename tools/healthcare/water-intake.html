@@ -135,8 +135,8 @@
     <h2 data-zh="🩺 每日饮水推荐">🩺 Daily Water Intake Recommender</h2>
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="根据体重与活动/气候估算每日饮水量。">Estimate daily fluid needs from body weight, activity duration and climate, and break the total between plain water, beverages and the water held in food.</p>
     <div class="input-row"><label for="weight">体重 kg</label><input type="number" id="weight" value="65" step="any" oninput="calc()" placeholder="如 65"></div>
-    <div class="input-row"><label for="activity">活动系数 1-1.5</label><input type="number" id="activity" value="1.2" step="any" oninput="calc()" placeholder="如 1.2"></div>
-    <div class="input-row"><label for="climate">气候系数 1-1.3</label><input type="number" id="climate" value="1" step="any" oninput="calc()" placeholder="如 1"></div>
+    <div class="input-row"><label for="activity">活动系数（参考 1–1.5）</label><input type="number" id="activity" value="1.2" step="any" oninput="calc()" placeholder="如 1.2"></div>
+    <div class="input-row"><label for="climate">气候系数（参考 1–1.3）</label><input type="number" id="climate" value="1" step="any" oninput="calc()" placeholder="如 1"></div>
     <div class="toolbar">
       <div id="water_intakePresets"></div>
       <button class="btn primary" onclick="calc()">计算</button>
@@ -151,7 +151,7 @@
   </div>
   <div class="card formula-box">
     <h3>📐 计算公式与说明</h3>
-    <div class="formula-eq">每日推荐饮水量（本页代码口径）：饮水量=体重×35×活动系数×气候系数（mL，体重 kg，基准 35mL/kg）；联动量：折合杯数=饮水量÷250（杯，按 250mL/杯）。校验：无强校验，空值按 0 兜底。判据：无固定分级，活动量越大、气候越热（系数越高）补水需求越多。</div>
+    <div class="formula-eq">每日推荐饮水量（本页代码口径）：饮水量=体重×35×活动系数×气候系数（mL，体重 kg，基准 35mL/kg）；联动量：折合杯数=饮水量÷250（杯，按 250mL/杯）。校验：体重、活动系数、气候系数均须为有限正数，留空、非数或负数拒绝并列出具体字段；系数标签 1–1.5、1–1.3 仅为参考区间，超出区间仍按公式计算，需结合个体情况核对。判据：无固定分级，活动量越大、气候越热（系数越高）补水需求越多。</div>
     <p style="font-size:13px;color:var(--text-muted);margin-top:12px;">含食物水分，炎热/运动需增加。</p>
   </div>
 </div>
@@ -225,8 +225,14 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   const activityRaw=document.getElementById('activity').value.trim();
   const climateRaw=document.getElementById('climate').value.trim();
   const weight=parseFloat(weightRaw), activity=parseFloat(activityRaw), climate=parseFloat(climateRaw);
-  if(!isFinite(weight)||weight<=0||!isFinite(activity)||activity<=0||!isFinite(climate)||climate<=0){
-    document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 请填写有效的体重（kg，正数）、活动系数与气候系数（均为正数）；留空或负数不参与计算。</p>';
+  var __badZh=[],__badEn=[];
+  if(!isFinite(weight)||weight<=0){__badZh.push('体重');__badEn.push('body weight');}
+  if(!isFinite(activity)||activity<=0){__badZh.push('活动系数');__badEn.push('activity factor');}
+  if(!isFinite(climate)||climate<=0){__badZh.push('气候系数');__badEn.push('climate factor');}
+  if(__badZh.length){
+    var __en=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;
+    var __msg=__en?('⚠ Please enter a valid '+__badEn.join(', ')+'; values must be finite and positive, and blank or negative input is not used.'):('⚠ 请填写有效的'+__badZh.join('、')+'；体重、活动系数与气候系数均须为有限正数，留空、非数或负数不参与计算。');
+    document.getElementById('result').innerHTML='<p style="color:var(--danger)">'+__msg+'</p>';
     return;
   }
   let html = '';
@@ -398,7 +404,7 @@ else document.addEventListener('DOMContentLoaded', __water_intakeBoot);
 <li>运动/炎热：增量补偿出汗</li>
 <li>科普纠偏：饮水并非越多越好</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：推荐饮水量 = 体重(kg) × 35 × 活动系数 × 气候系数(mL)；折合杯数 = 推荐量 ÷ 250。活动/气候系数≥1（如 1.2、1.1）。约 20–30% 来自食物水。要求各值&gt;0。</div></div>
+<div class="dd-example"><div class="dd-ex-title">方法</div><div class="dd-ex-body">算法：推荐饮水量 = 体重(kg) × 35 × 活动系数 × 气候系数(mL)；折合杯数 = 推荐量 ÷ 250。活动系数参考 1–1.5、气候系数参考 1–1.3（如 1.2、1.1），超出参考区间仍按公式计算，需专业核对。约 20–30% 来自食物水。要求各值&gt;0。</div></div>
 <div class="dd-example"><div class="dd-ex-title">算例</div><div class="dd-ex-body">例1（65kg、活动 1.2、气候 1）：推荐 65×35×1.2×1=2730mL，约 10.9 杯(250mL)。例2（70kg、活动 1.35、气候 1.1）：推荐 70×35×1.35×1.1=3641mL。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
