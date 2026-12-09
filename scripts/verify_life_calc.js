@@ -5604,6 +5604,26 @@ const CASES = [
   expect: ["PWDEX OK"],
   ref: "导出须拆分当前评分与历史摘要；当前明细不得含密码原文，旧单一导出实际来自历史表。"
 },
+{
+  slug: "life/daily-calorie-needs",
+  inputs: { bmrGender: "male", bmrAge: "30", bmrHeight: "175", bmrWeight: "70", bmrBodyFat: "20" },
+  clicks: ["setBmrFormula('katch')"],
+  expect: ["1580", "20.0%", "已知实测"],
+  ref: "已知体脂率 20% 时 Katch 直接用实测值：去脂体重 70×0.8=56 kg，BMR=370+21.6×56=1579.6≈1580 kcal；不得再按 BMI 估算 17.5% 得 1617。"
+},
+{
+  slug: "life/daily-calorie-needs",
+  inputs: { bmrGender: "male", bmrAge: "30", bmrHeight: "175", bmrWeight: "70", bmrBodyFat: "70" },
+  clicks: ["setBmrFormula('katch')"],
+  expect: ["已知体脂率须在 2%–60%"],
+  ref: "已知体脂率超出 2%–60% 须明确拦截，不得静默改用 BMI 估算或输出负去脂体重。"
+},
+{
+  slug: "life/daily-calorie-needs",
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/daily-calorie-needs.html','utf8');document.getElementById('__tbProbe').textContent='DCalBF '+((src.indexOf('id=\"bmrBodyFat\"')>=0&&src.indexOf('已知体脂率')>=0&&src.indexOf('hasMeasured')>=0&&src.indexOf('可选 Katch-McArdle')>=0)?'OK':'BAD');"],
+  expect: ["DCalBF OK"],
+  ref: "BMR 面板须提供可选已知体脂率字段，并让 Katch 分支优先实测值；FAQ 不再暗示只能由 BMI 估算体脂。"
+},
 ];
 // ---------------------------------------------------------------- main
 async function main() {
