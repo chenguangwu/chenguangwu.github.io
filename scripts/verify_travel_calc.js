@@ -838,7 +838,14 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/currency-cheat-sheet.html','utf8');var ok=h.indexOf('role=')>=0&&h.indexOf('tabindex=')>=0&&h.indexOf('sh.focus()')>=0;document.getElementById('__tbProbe').textContent='CCSFOCUS '+(ok?'OK':'BAD');"],
   "expect": ["CCSFOCUS OK"],
   "ref": "货币卡片选币后切回速查标签，焦点从已隐藏的卡片迁到结果区 #sheet（tabindex=-1、region、aria-live），键盘用户不迷失。源码守卫断言；Tab/Enter/Space 与窄屏真机复核。"
-}
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/road-trip-gas-cost.html','utf8');var ok=h.indexOf('Total cost')>=0&&h.indexOf('Per person')>=0&&h.indexOf('Lowest total:')>=0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='RTRIPEN '+(ok?'OK':'BAD');"],
+  "expect": ["RTRIPEN OK"],
+  "ref": "2026-12-09复核：车型对比卡空态、删除、费用/能耗、人数、比较结论与说明必须按当前语言渲染；英文态不得残留中文字段，语言切换后重绘。",
+},
+
 ];
 async function main() {
   const only = process.argv.slice(2);
