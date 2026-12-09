@@ -1016,7 +1016,9 @@ const CASES = [
 // ---- legal 第1批：离婚财产自定义比例越界拦截（卡片复核：现状已带 0–100 校验，补判别用例）----
 { slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"120"}, expect:["自定义比例必须在 0–100 之间"], ref:"L-第1批：自定义我方比例 120% 越界须拒绝，不得算出我方 120,000 / 对方 −20,000。" },
 { slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"-5"}, expect:["自定义比例必须在 0–100 之间"], ref:"L-第1批：自定义比例 −5% 越界须拒绝。" },
-{ slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"100"}, expect:["分割比例：我方 100% / 对方 0%","我方应得：100,000 元","对方应得：0 元"], ref:"L-第1批：自定义 100% 合法（全归我方）：10 万净资产 ⇒ 我方 100,000、对方 0。" }
+{ slug:"legal/divorce-property", inputs:{houseValue:"100000", splitRatio:"custom", customRatio:"100"}, expect:["分割比例：我方 100% / 对方 0%","我方应得：100,000 元","对方应得：0 元"], ref:"L-第1批：自定义 100% 合法（全归我方）：10 万净资产 ⇒ 我方 100,000、对方 0。" },
+{ slug:"legal/court-fee", inputs:{caseType:"divorce", amount:""}, checkIds:["hasPropertySplit"], clicks:["calculate();"], expect:["勾选财产分割时须填写非负金额","不能留空"], ref:"L-第1批复核：勾选财产分割但金额留空时，未知附加费不得默认 0 出 200 元完整结论，须提示并阻断计算。" },
+
 ];
 
 // ---------------------------------------------------------------- main
