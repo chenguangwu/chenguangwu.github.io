@@ -463,6 +463,20 @@ const CASES = [
   "ref": "历史快照必须显式保存模式 __mode；无效状态不写历史。旧实现跨模式恢复会按当前模式重算（串联 300Ω 在并联下变 66.67Ω）。"
 },
 {
+  "slug": "electronics/resistor-calculator",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/electronics/resistor-calculator.html','utf8');var ok=h.indexOf('ToolBox.escHtml(String(b.raw))')>=0&&h.indexOf(\"return '#'+b.idx+' “'+b.raw+'”'\")<0;document.getElementById('__tbProbe').textContent='RC7 '+(ok?'OK':'BAD');"],
+  "expect": ["RC7 OK"],
+  "ref": "电阻列表错误提示必须转义用户原文；旧实现把非法项直接拼入 innerHTML，SVG/onload 可触发脚本。"
+},
+{
+  "slug": "electronics/resistor-calculator",
+  "inputs": {},
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/electronics/resistor-calculator.html','utf8');var ok=h.indexOf('该历史记录缺少计算模式')>=0&&h.indexOf('!(rec.__mode&&MODES[rec.__mode])')>=0&&h.indexOf('focusResMode')>=0&&h.indexOf('hadFocus')>=0;document.getElementById('__tbProbe').textContent='RC8 '+(ok?'OK':'BAD');"],
+  "expect": ["RC8 OK"],
+  "ref": "旧历史无 __mode 时提示并拒绝自动回填重算；模式切换保留焦点到新的 aria-pressed 按钮。"
+},
+{
   "slug": "electronics/smt-stencil",
   "inputs": {
     "padW": "3.5",

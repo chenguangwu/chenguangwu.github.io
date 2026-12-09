@@ -256,10 +256,16 @@ function clearResResult() {
 }
 function switchResMode(k) {
   if (!k || k === cur) return;
+  var hadFocus=!!(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('mode-btn'));
   cur = k;
   renderModes();
   renderParams();
   clearResResult();
+  if(hadFocus&&typeof focusResMode==='function') focusResMode();
+}
+function focusResMode(){
+  var b=document.querySelector('#modeGrid .mode-btn[aria-pressed="true"]');
+  if(b) b.focus();
 }
 const COLORS = {
   black:  { v: 0, m: 1, t: '', zh: '黑', en: 'Black', c: '#000' },
@@ -347,7 +353,7 @@ function parseResList(str) {
 }
 function resListErrHtml(bad, en) {
   bad = bad || [];
-  var shown=bad.slice(0,3).map(function(b){return '#'+b.idx+' “'+b.raw+'”';}).join(en?', ':'、');
+  var shown=bad.slice(0,3).map(function(b){return '#'+b.idx+' “'+ToolBox.escHtml(String(b.raw))+'”';}).join(en?', ':'、');
   var more=bad.length>3?(en?' +'+(bad.length-3)+' more':' 等 '+bad.length+' 项'):'';
   return (en?'The resistor list contains invalid or non-positive entry(ies) ('+shown+more+'); please check each entry. No result was produced.':'电阻列表含无法解析或非正的无效项（'+shown+more+'），请逐项核对；本次未生成结果。');
 }
@@ -529,7 +535,12 @@ function __resistor_calculatorRender(keys,rk,en){
         TBKit.history.mount('#resistor_calculatorHist',function(rec){
             __resistor_calculator_skip=true;
             try{
-                if(rec.__mode&&MODES[rec.__mode]){ switchResMode(rec.__mode); }
+                if(!(rec.__mode&&MODES[rec.__mode])){
+                    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+                    ToolBox.showToast(en?'This legacy record has no calculation mode; it was not restored automatically. Re-select a mode and calculate again.':'该历史记录缺少计算模式，未自动恢复；请重新选择模式后再计算','warning');
+                    __resistor_calculator_skip=false; return;
+                }
+                switchResMode(rec.__mode);
                 for(var k in rec){
                     if(k===rk||k==='__tbScore'||k==='__mode') continue;
                     var e=document.getElementById(k);
