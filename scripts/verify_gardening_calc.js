@@ -500,7 +500,13 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "gardening/balcony-sunlight",
+    inputs: { dir:"south", floor:"low", season:"spring" },
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(n,r){window.__bn=n;window.__br=r;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}},preset:{bar:function(){}},util:{isEn:function(){return true;},exportCsv:function(n,r){window.__bn=n;window.__br=r;},diffBox:function(){}}};__balcony_sunlightExport();var r=window.__br||[],s=JSON.stringify(r);document.getElementById('__tbProbe').textContent='BALSUN '+((window.__bn==='balcony-sunlight-en.csv'&&s.indexOf('Partial sun')>=0&&s.indexOf('Kalanchoe')>=0&&s.indexOf('长寿花')<0&&s.indexOf('South')>=0&&s.indexOf('5.0')>=0)?'OK':'BAD '+window.__bn+' '+s.slice(0,150));"],
+    expect: ["BALSUN OK"],
+    ref: "复核失败：英文 CSV 固定中文表头且无当前数据行。现按语言生成表头、方向/楼层/季节/小时/类型/植物数据行与英文说明，植物按光照类型映射英文，文件名带 en/zh。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
