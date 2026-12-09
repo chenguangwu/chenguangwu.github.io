@@ -1866,7 +1866,13 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/fun/1a2b-guess.html','utf8');var ok=h.indexOf('var den=s.win+s.lose')>=0&&h.indexOf('den>0?Math.round')>=0&&h.indexOf('胜率（猜中/(猜中+未猜中)）')>=0;document.getElementById('__tbProbe').textContent='G2RATE '+(ok?'OK':'BAD');"],
   expect: ["G2RATE OK"],
   ref: "第110批·胜率分母为零：某模式只有放弃局时胜率显示 —，不再显示 0%；表头明确分母为猜中+未猜中。源码守卫断言；Puppeteer 仅放弃记录下 4N 行胜率为 —。"
+},{
+  slug: "fun/anagram-game",
+  clicks: ["var oldR=Math.random;Math.random=function(){return 0;};var ok=true;try{newRound();var a=cur.letters;newRound();var b=cur.letters;ok=a!==b;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/anagram-game.html','utf8');ok=ok&&src.indexOf('x.letters!==lastLetters')>=0&&src.indexOf('if(!pool.length) pool=puzzles')>=0;}catch(e){ok=false;}Math.random=oldR;document.getElementById('__tbProbe').textContent='ANADJ '+(ok?'OK':'BAD a='+a+' b='+b);"],
+  expect: ["ANADJ OK"],
+  ref: "字母拼词相邻不重复：Math.random 恒为 0 时，第一次与第二次 newRound 的字母组必须不同；实现须先 filter 掉 lastLetters 再从剩余池抽取，仅当池为空才回退全题库。旧版随机重试达到题库长度后返回最后抽到的同一题 ⇒ 本用例必红。"
 },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
