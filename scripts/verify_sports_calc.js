@@ -25,7 +25,10 @@ const CASES = [
   { slug: "sports/wangqiudefenlvfenxi", inputs: { total: "100", ace: "8", df: "0", firstIn: "60", p1w: "30", p2w: "20", rt: "140", rw: "50", bpFace: "0", bpSave: "0" },
     expect: ["本场无破发点样本，未评价关键分表现"],
     ref: "破发点面对数为 0 属无关键分样本：综合指数已剔除该项，但建议文案不得再称「关键分能力强/抗压」；现无样本时明确标注未评价关键分。" },
-  { slug: "sports/convert-time", inputs: { s: "600", b: "", r: "1200" }, expect: ["请填写游泳、骑车、跑步分段时间"], ref: "缺失分段留空不按 0 计，须提示缺项并清空结果。" },
+  { slug: "sports/convert-time", inputs: { s: "600", b: "", r: "1200" }, expect: ["请填写游泳、骑车、跑步及换项 T1/T2 秒数"], ref: "缺失分段留空不按 0 计，须提示缺项并清空结果（T1/T2 同样不得静默归零）。" },
+  { slug: "sports/convert-time", inputs: { s: "600", b: "1800", r: "1200", t1: "", t2: "60" }, expect: ["请填写游泳、骑车、跑步及换项 T1/T2 秒数"], ref: "F84：T1 留空不得按 0 计入总时长与占比，须提示缺项；显式填 0 仍合法。" },
+  { slug: "sports/sports-calculator", inputs: { "conv-pace": "0" }, expect: ["请输入大于 0 的配速"], ref: "F84：配速为 0 属无效输入，清空对侧并给出有效范围提示，不保留旧换算结果。" },
+
   { slug: "sports/estimate-35", inputs: { intake: "-1" }, expect: ["补液量和排尿量不能为负数"], ref: "负补液量不得生成建议。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { tpm: "-1" }, expect: ["统计数据不能为负数"], ref: "负三分命中数不得生成命中率。" },
   { slug: "sports/lanqiumingzhonglv-lanbanxiaolv", inputs: { fgm: "1.5" }, expect: ["单场次数须为非负整数"], ref: "半次投篮命中不得生成命中率；次数字段只接受非负整数。" },
@@ -1170,6 +1173,12 @@ const CASES = [
     inputs: { startDate: "2024-10-01", goal: "muscle", frequency: "4", duration: "60" },
     expect: ["增肌力量 建议"],
     ref: "注入非默认(默认 goal=weight_loss→减脂建议)：goal=muscle → 增肌力量 建议文案。默认态减脂建议无此句。"
+  },
+  {
+    slug: "sports/tongqibizhifenxi",
+    clicks: ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/sports/tongqibizhifenxi.html','utf8');var ok=src.indexOf('请先完成一次有效计算再复制')>=0&&src.indexOf('copyRes(){')>=0;document.getElementById('__tbProbe').textContent='TQBCP '+(ok?'OK':'BAD');"],
+    expect: ["TQBCP OK"],
+    ref: "F84：无效输入清空 lastResult 后复制须给出明确提示，不得静默复制旧分析；旧实现在空结果分支调用无参 i18nText 返回空串。此处校验源码守卫，真机行为另由 Puppeteer 覆盖。"
   },
   {
     slug: "sports/tongqibizhifenxi",
