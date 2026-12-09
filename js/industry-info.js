@@ -31,7 +31,7 @@ window.INDUSTRY_INFO = {
   'meteorology'          : { name: '气象天气', icon: '🌤️', hot: 497755 },
   'chemistry'            : { name: '化学', icon: '🧪', hot: 492855 },
   'realestate'           : { name: '房地产', icon: '🏘️', hot: 488600 },
-  'robotics'             : { name: '机器人学', icon: '🤖', hot: 487711 },
+  'robotics'             : { name: '机器人学', icon: '🤖', hot: 487705 },
   'surveying'            : { name: '测绘工程', icon: '📐', hot: 472521 },
   'geometry'             : { name: '几何', icon: '📐', hot: 465405 },
   'signal'               : { name: '信号系统', icon: '📡', hot: 462801 },
