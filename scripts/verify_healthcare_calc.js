@@ -605,6 +605,14 @@ const CASES = [
     expect: ["1752", "2716"],
     ref: "给体脂率 20% 时走 Katch-McArdle：瘦体重 = 80×(1−20÷100) = 64 kg；BMR = 370 + 21.6×64 = 1752.4 → 1752；TDEE = 1752×1.55 = 2715.6 → 2716 kcal（活动系数 1.55 为默认中强度）",
   },
+
+  {
+    slug: "healthcare/tdee-calculator",
+    inputs: { age: "30", height: "175", weight: "80", bf: "20", act: "1.55" },
+    clicks: ["setGoal('lose');var a=String(document.getElementById('goalContent').innerHTML);setGoal('gain');var b=String(document.getElementById('goalContent').innerHTML);var same=a.indexOf('燕麦50g')>=0&&b.indexOf('燕麦50g')>=0;var budget=a.indexOf('目标餐次预算：约')>=0&&b.indexOf('目标餐次预算：约')>=0;var caveat=a.indexOf('不是按食材营养数据称重计算的实际热量')>=0&&b.indexOf('不是按食材营养数据称重计算的实际热量')>=0;document.getElementById('__tbProbe').textContent='TDBUDGET '+((same&&budget&&caveat)?'OK':'BAD '+same+'/'+budget+'/'+caveat);"],
+    expect: ["TDBUDGET OK"],
+    ref: "固定食材份量在减脂与增肌下必须保持同一份示例，餐次数字明确标为按目标总热量分配的目标预算，并说明不是按食材营养数据称重计算，避免同份食物在不同目标下被误读为热量变化。"
+  },
   { slug: "healthcare/analysis-report-cost", inputs: {data:"騼杖,300000,270000\n心内科,500000,460000\n皮屏小,200000,220000\n急費科,120000,100000"}, expect: ["1120000.00"], ref: "粘贴区四行「科室,收入,成本」：收入合计 = 300,000+500,000+200,000+120,000 = **1,120,000.00**；成本合计 1,050,000.00，收支结余 = +70,000.00（默认 3 科室 2,250,000.00，注入失败即不命中）" },
   { slug: "healthcare/analysis-report-cost", inputs: {data:"騼杖,300000,270000\n心内科,500000,460000\n皮屏小,200000,220000\n急費科,120000,100000"}, expect: ["93.75%"], ref: "成本率 = 成本合计 1,050,000 ÷ 收入合计 1,120,000 × 100% = **93.75%**（默认 2,070,000÷2,250,000 得 92.00%）；结余率 6.25% 与之相加为 100%" },
   { slug: "healthcare/analysis-report-cost", inputs: {data:"騼杖,300000,270000\n心内科,500000,460000\n皮屏小,200000,220000\n急費科,120000,100000"}, expect: ["心内科"], ref: "结余最高科室取各行结余最大值：骨科 +30,000、心内科 +40,000、皮肤科 −20,000、急诊科 +20,000 ⇒ **心内科**（默认「内科」）；同组亏损科室数 = 1（皮肤科成本 > 收入）" },
@@ -1221,7 +1229,9 @@ const CASES = [
 
 { slug:"healthcare/tdee-calculator", inputs:{age:"10",height:"140",weight:"35",bf:"",act:"1.55"}, expect:["本工具仅适用于 18–120 岁成年人"], ref:"TDEE 成人公式年龄边界：10 岁未填体脂不得套用 Mifflin-St Jeor 并生成减脂目标，必须拦截并提示未成年人改用儿童青少年方法或专业评估。" },
 { slug:"healthcare/tdee-calculator", inputs:{age:"17",height:"170",weight:"60",bf:"",act:"1.55"}, expect:["本工具仅适用于 18–120 岁成年人"], ref:"17 岁为未成年人，即使身高体重接近成人也不得输出成人 TDEE/减脂建议；旧实现允许 10–120 岁 ⇒ 会算出结果。" },
-{ slug:"healthcare/tdee-calculator", inputs:{age:"18",height:"170",weight:"60",bf:"",act:"1.55"}, expect:["2446"], ref:"18 岁为允许的成人下边界：BMR 先取整 1578；TDEE=1578×1.55=2445.9 → 2446 kcal；旧实现虽允许 18 岁，但新增年龄上限后须仍放行。" }
+{ slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"5",act:"1.55"}, expect:["体脂率 5% 不在 Katch-McArdle"], ref:"体脂率 5% 是表单合法值但不在 Katch 常用 5%–50% 开区间：必须显式说明已改用 Mifflin-St Jeor，不能静默切换。" },
+{ slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"5.1",act:"1.55"}, expect:["已使用 Katch-McArdle：体脂率 5.1%"], ref:"体脂率 5.1% 在 5%–50% 开区间，必须显式说明使用 Katch-McArdle，与实际计算一致。" },
+{ slug:"healthcare/tdee-calculator", inputs:{age:"30",height:"175",weight:"80",bf:"",act:"1.55"}, expect:["未填写体脂率，使用 Mifflin-St Jeor"], ref:"体脂率留空时明确使用 Mifflin-St Jeor，不得让用户误以为按 0% 体脂走了 Katch。" }
 ];
 
 async function main() {

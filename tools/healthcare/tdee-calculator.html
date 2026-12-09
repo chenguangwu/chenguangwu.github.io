@@ -166,7 +166,7 @@ canvas{width:100%;max-width:100%;}
     <h2 data-zh="🧮 TDEE 总日常能量消耗计算器">🧮 Total Daily Energy Expenditure Calculator</h2>
 <div class="formula-box">
 <div class="formula-title">计算公式</div>
-<div class="formula-eq"><div class="formula-line">BMR（Mifflin-St Jeor）= 10W + 6.25H − 5A + (男 +5 / 女 −161)</div><div class="formula-line">TDEE = BMR × 活动系数；减脂目标 = TDEE − 500，增肌目标 = TDEE + 300；食物热效应 TEF = TDEE × 0.1</div></div>
+<div class="formula-eq"><div class="formula-line">BMR（Mifflin-St Jeor）= 10W + 6.25H − 5A + (男 +5 / 女 −161)</div><div class="formula-line">BMR（Katch-McArdle，体脂率 5%–50% 时）= 370 + 21.6 × 去脂体重；体脂率留空或不在该区间时改用 Mifflin-St Jeor</div><div class="formula-line">TDEE = BMR × 活动系数；减脂目标 = TDEE − 500，增肌目标 = TDEE + 300；食物热效应 TEF = TDEE × 0.1</div></div>
 </div>
 
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px;" data-zh="计算您每日总能量消耗，以及不同目标下的热量需求">Multiply your basal metabolic rate by an activity factor to get total daily energy expenditure, then show the cut, maintain and bulk calorie targets derived from it.</p>
@@ -181,7 +181,7 @@ canvas{width:100%;max-width:100%;}
       <div><label for="weight">体重 (kg)</label><input type="number" id="weight" value="65" oninput="calc()" placeholder="如 65"></div>
     </div>
     <div class="input-row">
-      <div><label for="bf">体脂率 (%, 可选)</label><input type="number" id="bf" step="0.1" placeholder="选填，用于Katch公式" oninput="calc()"></div>
+      <div><label for="bf">体脂率 (%, 可选)</label><input type="number" id="bf" step="0.1" placeholder="5–50% 时用 Katch-McArdle" oninput="calc()"></div>
       <div>
         <label for="act">活动水平</label>
         <select id="act" onchange="calc()">
@@ -198,6 +198,7 @@ canvas{width:100%;max-width:100%;}
       <div class="tdee-unit">kcal / 日 · 维持体重热量</div>
     </div>
     <p id="tdeeError" style="color:var(--danger);font-size:13px;margin:8px 0 0;"></p>
+    <p id="tdeeNote" style="color:var(--text-muted);font-size:12px;margin:6px 0 0;"></p>
     <div class="toolbar" style="margin-top:12px;">
       <button type="button" class="btn primary" onclick="saveRecord()">💾 保存记录</button>
     </div>
@@ -379,6 +380,7 @@ function calcMacros(calories,weight,goal){
 
 function __tdeeClearResults(){
   var gc=document.getElementById('goalContent'); if(gc) gc.innerHTML='';
+  var nt=document.getElementById('tdeeNote'); if(nt) nt.textContent='';
   var wp=document.getElementById('weightPredContent'); if(wp) wp.innerHTML='';
   ['calorieChart','macroChart'].forEach(function(id){
     var c=document.getElementById(id);
@@ -411,6 +413,17 @@ function calc(){
   const bmrResult=calcBMR(age,h,w,bf);
   const bmr=Math.round(bmrResult.value);
   const tdee=Math.round(bmr*act);
+  var noteEl=document.getElementById('tdeeNote');
+  if(noteEl){
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():/[?&]lang=en-US/.test(location.search||'');
+    if(isNaN(bf)){
+      noteEl.textContent=en?'No body-fat percentage entered; using Mifflin-St Jeor.':'未填写体脂率，使用 Mifflin-St Jeor 公式。';
+    }else if(bf>5&&bf<50){
+      noteEl.textContent=en?('Using Katch-McArdle: body fat '+bf+'% is inside the 5%-50% range.'):('已使用 Katch-McArdle：体脂率 '+bf+'% 在 5%–50% 适用区间。');
+    }else{
+      noteEl.textContent=en?('Body fat '+bf+'% is outside the common 5%-50% Katch-McArdle range; using Mifflin-St Jeor instead. Clear the field to calculate with Mifflin only.'):('体脂率 '+bf+'% 不在 Katch-McArdle 常用适用区间（5%–50%），已改用 Mifflin-St Jeor；清空体脂率可仅按 Mifflin 计算。');
+    }
+  }
 
   let targetCal=tdee;
   let rate='';
@@ -488,19 +501,19 @@ function updateGoalContent(calories,w,macros,goal,rate,tdee){
   }
   html+='</div>';
 
-  html+='<div class="section-title">🍽️ 示例食谱（' + calories + ' kcal）</div>';
+  html+='<div class="section-title">🍽️ 示例食谱份量（目标预算 ' + calories + ' kcal）</div>';
   html+='<div class="result-box">';
   html+='<ul class="food-list" style="list-style:none;padding:0;">';
   html+='<li><strong>早餐：</strong>燕麦50g + 鸡蛋2个 + 牛奶250ml + 香蕉1根</li>';
-  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">约 ' + Math.round(calories*0.25) + ' kcal</li>';
+  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">目标餐次预算：约 ' + Math.round(calories*0.25) + ' kcal</li>';
   html+='<li><strong>午餐：</strong>糙米饭150g + 鸡胸肉150g + 蔬菜200g + 橄榄油5g</li>';
-  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">约 ' + Math.round(calories*0.35) + ' kcal</li>';
+  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">目标餐次预算：约 ' + Math.round(calories*0.35) + ' kcal</li>';
   html+='<li><strong>加餐：</strong>希腊酸奶150g + 坚果15g</li>';
-  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">约 ' + Math.round(calories*0.1) + ' kcal</li>';
+  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">目标餐次预算：约 ' + Math.round(calories*0.1) + ' kcal</li>';
   html+='<li><strong>晚餐：</strong>杂粮饭100g + 鱼肉150g + 蔬菜200g + 豆腐50g</li>';
-  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">约 ' + Math.round(calories*0.3) + ' kcal</li>';
+  html+='<li style="font-size:11px;color:var(--text-muted);margin-left:1em;">目标餐次预算：约 ' + Math.round(calories*0.3) + ' kcal</li>';
   html+='</ul>';
-  html+='<p style="font-size:11px;color:var(--text-muted);margin-top:8px;">* 仅为示例，请根据个人口味和饮食习惯调整</p>';
+  html+='<p style="font-size:11px;color:var(--text-muted);margin-top:8px;">* 食材份量为固定示例；上方 kcal 是按目标总热量 25%/35%/10%/30% 分配的餐次预算，不是按食材营养数据称重计算的实际热量。个体差异、烹饪用油和替换食材都会改变实际值。</p>';
   html+='</div>';
 
   const __g3=html;document.getElementById('goalContent').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
