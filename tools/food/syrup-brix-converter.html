@@ -645,6 +645,29 @@ function __syrup_brix_converterTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+var __syrup_brix_converterLegacyRec=null;
+function __syrup_brix_converterRestoreRecord(rec,mode){
+    __syrup_brix_converter_skip=true;
+    try{
+        if(['brix','sg','baume','ri'].indexOf(mode)>=0) __syrupSetMode(mode);
+        for(var k in rec){
+            if(k==='__tbScore'||k==='__tbMode'||k==='结果'||k==='Result') continue;
+            var e=document.getElementById(k);
+            if(!e) continue;
+            var t=(e.type||'').toLowerCase();
+            if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+            else{e.value=rec[k];}
+        }
+        calculate();
+    }catch(e2){}
+    __syrup_brix_converter_skip=false;
+}
+function __syrup_brix_converterChooseLegacy(mode){
+    var rec=__syrup_brix_converterLegacyRec;
+    if(!rec||['brix','sg','baume','ri'].indexOf(mode)<0) return;
+    __syrup_brix_converterLegacyRec=null;
+    __syrup_brix_converterRestoreRecord(rec,mode);
+}
 function __syrup_brix_converterRender(keys,rk,en){
     try{
         keys=keys.filter(function(k){return k!=='__tbMode';});
@@ -661,22 +684,20 @@ function __syrup_brix_converterRender(keys,rk,en){
         TBKit.matrix.table('#syrup_brix_converterTable',{head:head,rows:rows});
         TBKit.util.diffBox('#syrup_brix_converterDiff');
         TBKit.history.mount('#syrup_brix_converterHist',function(rec){
-            __syrup_brix_converter_skip=true;
-            try{
-                // 先切回保存时的输入模式，再回填对应输入框并计算；否则会沿用当前模式读错框
-                var savedMode=rec.__tbMode||'brix';
-                if(['brix','sg','baume','ri'].indexOf(savedMode)>=0) __syrupSetMode(savedMode);
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore'||k==='__tbMode') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                calculate();
-            }catch(e2){}
-            __syrup_brix_converter_skip=false;
+            var savedMode=rec.__tbMode;
+            if(['brix','sg','baume','ri'].indexOf(savedMode)<0){
+                __syrup_brix_converterLegacyRec=rec;
+                var msg=en
+                    ? 'This history record predates input-mode saving, so Brix/SG/Baumé/RI cannot be identified reliably. Choose the original mode to restore; current inputs were not changed.'
+                    : '该条历史记录来自旧版本，未保存输入模式（Brix / SG / 波美度 / RI），无法可靠判断原读数类型，当前输入未被改动。请选择原模式后再恢复。';
+                var btns='';
+                [['brix','Brix'],['sg','SG'],['baume','Baumé'],['ri','RI']].forEach(function(m){
+                    btns+='<button type="button" class="btn" style="margin:6px 6px 0 0;" onclick="__syrup_brix_converterChooseLegacy(\''+m[0]+'\')">'+m[1]+'</button>';
+                });
+                ToolBox.setResult('result','<div style="padding:10px;border:1px solid var(--border);border-radius:8px;"><p style="margin:0 0 6px;">'+msg+'</p>'+btns+'</div>');
+                return;
+            }
+            __syrup_brix_converterRestoreRecord(rec,savedMode);
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){

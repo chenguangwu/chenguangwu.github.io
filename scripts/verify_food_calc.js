@@ -1719,7 +1719,13 @@ const CASES = [
   clicks: ["var b=document.getElementById('tab-brix'),g=document.getElementById('tab-sg');var ev={key:'ArrowRight',preventDefault:function(){}};syrupTabKey(ev,b);var ok=currentInput==='sg'&&g.getAttribute('aria-selected')==='true'&&b.getAttribute('aria-selected')==='false'&&g.getAttribute('tabindex')==='0'&&b.getAttribute('tabindex')==='-1';var ev2={key:'Home',preventDefault:function(){}};syrupTabKey(ev2,g);ok=ok&&currentInput==='brix'&&b.getAttribute('aria-selected')==='true'&&b.getAttribute('tabindex')==='0'&&g.getAttribute('tabindex')==='-1';document.getElementById('__tbProbe').textContent='SYPHTAB '+(ok?'OK':'BAD');"],
   expect: ["SYPHTAB OK"],
   ref: "复核失败重做·糖度换算输入标签缺方向键：标签组须 roving tabindex（选中 0、其余 -1），ArrowRight/ArrowDown 循环到下一标签并同步 aria-selected/面板，Home 回首个标签；旧版仅 onclick、全部可 Tab 且方向键无效 ⇒ 本用例必红。"
+},{
+  slug: "food/syrup-brix-converter",
+  clicks: ["var cb=null;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return[];},mount:function(sel,fn){cb=fn;},record:function(){},last:function(){return null;}},matrix:{table:function(){}},chart:{line:function(){}}};__syrup_brix_converterRender([], '结果', false);cb({'inp-sg':'1.2000','结果':'旧记录'});var r=document.getElementById('result').innerHTML;var prompt=r.indexOf('未保存输入模式')>=0&&r.indexOf('ChooseLegacy')>=0;__syrup_brix_converterChooseLegacy('sg');var restored=currentInput==='sg'&&Math.abs(parseFloat(document.getElementById('inp-sg').value)-1.2)<1e-9&&document.getElementById('result').innerHTML.indexOf('未保存输入模式')<0;document.getElementById('__tbProbe').textContent='SYRLEGACY '+((prompt&&restored)?'OK':'BAD prompt='+prompt+' restored='+restored);"],
+  expect: ["SYRLEGACY OK"],
+  ref: "旧历史无 __tbMode：回放不得静默按 Brix 重算，须提示模式缺失并提供 Brix/SG/Baumé/RI 选择；选 SG 后 currentInput=sg、SG 输入恢复 1.2 并正常计算。旧版 rec.__tbMode||'brix' ⇒ 直接按 Brix 读错框 ⇒ BAD。"
 },
+
 ];
 async function main() {
   const only = process.argv.slice(2);
