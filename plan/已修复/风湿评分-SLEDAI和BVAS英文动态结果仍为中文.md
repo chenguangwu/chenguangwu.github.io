@@ -9,3 +9,7 @@
 
 - 当前两页 `calc()` 已按语言生成结果和明细，原卡首次英文计算的旧实现已有改善；但 `__sledaiState` / `__bvasState` 缓存计算时语言的分级与建议，页面没有语言切换重算监听，导出直接使用这些缓存。中文计算后切英文，结果和导出不能保证一致。
 - 分别以 Node 函数桩模拟中文缓存、英文导出：项目名称按英文输出，但 Activity level 和 Advice 仍是中文。未复验浏览器可见结果、复制、实际下载及繁体。建议语言切换时基于当前有效输入重新渲染并同步导出，或保存语言无关状态后按当前语言生成结果，避免重复写历史；临床表述由专科审校。
+
+## 修复记录（2026-12-09，第131批）
+
+两页 `calc()` 的临床分级/建议本身已按语言输出，但页面缺少 `toolbox:langchange` 重算监听：切换语言后 `#result` 仍是旧语言缓存，`__sledaiState` / `__bvasState` 的 `en` 字段也与当前语言不一致。现已：① 新增语言事件监听重算；② 导出前检测 `state.en !== 当前语言` 则重算，保证 CSV 的等级与建议随语言；③ 导出前按语言重建 `#sledaiTable` / `#bvasTable` 表头（Item/Points/Status、System/Score/Max/Active items / status）。Puppeteer 实测中→英切换后 `#result` 无中文，导出表头与数据行均为英文；`verify_rheumatology_calc.js` 63/63。
