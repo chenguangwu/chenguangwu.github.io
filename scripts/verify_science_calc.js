@@ -5535,6 +5535,34 @@ const CASES = [
   expect: ["自定义期望", "df=(2−1)(2−1)=1"],
   ref: "2×2 手填期望 22.5：结果说明必须标注「自定义期望」而非仍称期望由行列边际生成；df 仍按列联表 (r−1)(c−1)=1。旧版固定输出标准边际模型说明 ⇒ BAD。"
 },
+  {
+    slug: "science/correlation-calculator",
+    inputs: { xData: "1e308, 1.5e308", yData: "1e308, 1.5e308" },
+    clicks: ["document.getElementById('xData').value='1e308, 1.5e308';document.getElementById('yData').value='1e308, 1.5e308';calculate()"],
+    expect: ["r = 1"],
+    ref: "本卡旧反例：X=Y=(1e308,1.5e308) 两值均有限、理论 r=1，但先直接求和会溢出。现按 max 缩放求均值与偏差，r=1 正常。"
+  },
+  {
+    slug: "science/correlation-calculator",
+    inputs: { xData: "0, 5e-324, 5e-324", yData: "0, 0, 5e-324" },
+    clicks: ["document.getElementById('xData').value='0, 5e-324, 5e-324';document.getElementById('yData').value='0, 0, 5e-324';calculate()"],
+    expect: ["r = 0.5"],
+    ref: "本卡旧反例：X=(0,5e-324,5e-324)、Y=(0,0,5e-324) 理论 r=0.5；旧均值分别舍入为 5e-324/0 后得 0。现次正规数走归一化偏差路径，r=0.5。"
+  },
+  {
+    slug: "science/lcm-calculator",
+    inputs: { nums: "10000000000000001e-16" },
+    clicks: ["calculate()"],
+    expect: ["请输入整数"],
+    ref: "本卡：科学计数法 10000000000000001e-16 精确值为 1.0000000000000001，不是整数；旧实现先 Number 舍入为 1 后接受。现字符串+BigInt 精确解析并拒绝。"
+  },
+  {
+    slug: "science/battery-life-calculator",
+    inputs: {},
+    clicks: ["document.getElementById('result').textContent='BATSEC '+fmtTime(59.75/3600);"],
+    expect: ["BATSEC 1 分钟"],
+    ref: "本卡：容量 239 mAh / 14400 mA / 100% = 59.75 秒，旧秒分支 Math.round 得 60 后直接显示「60 秒」。现秒数≥60 折算为 1 分钟。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
