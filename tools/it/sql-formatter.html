@@ -349,7 +349,9 @@ function sqlTokenize(sql, dialect){
       // MySQL 规则：`--` 后必须紧跟空白或控制字符才算行注释；`1--1` 中的 `--1` 是减负数表达式，不能吞成注释。
       // 其他方言按 SQL 标准把 `--` 视为到行尾的注释。
       var afterDash=sql[i+2];
-      var dashComment = dialect==='mysql' ? (afterDash===undefined||!/[A-Za-z0-9_]/.test(afterDash)) : true;
+      // MySQL 8.4：`--` 后必须跟空白或控制字符（U+0000–U+001F / U+007F）才算注释；
+      // `!` 等普通标点不算，`--!x` 应作为减号与后续词元保留。
+      var dashComment = dialect==='mysql' ? (afterDash===undefined||/\s/.test(afterDash)||/[\u0000-\u001F\u007F]/.test(afterDash)) : true;
       if(dashComment){
         var e=sql.indexOf('\n',i); if(e<0)e=n; push('comment',sql.slice(i,e)); i=e; continue;
       }
@@ -362,7 +364,11 @@ function sqlTokenize(sql, dialect){
     }
     if(c==='$'&&dialect==='postgresql'){
       var m=/^\$[A-Za-z_0-9]*\$/.exec(sql.slice(i));
-      if(m){ var tag=m[0], e3=sql.indexOf(tag,i+tag.length); e3=e3<0?n:e3+tag.length; push('string',sql.slice(i,e3)); i=e3; continue; }
+      if(m){
+        var tag=m[0], e3=sql.indexOf(tag,i+tag.length);
+        if(e3<0){ push('string',sql.slice(i)); out[out.length-1].__unclosed=true; i=n; continue; }
+        e3+=tag.length; push('string',sql.slice(i,e3)); i=e3; continue;
+      }
     }
     if(c==="'" || c==='"' || (c==='`'&&(dialect==='mysql'||dialect==='sqlite')) || (c==='['&&dialect==='sqlserver')){
       var close=c==='['?']':c;
@@ -397,11 +403,8 @@ function sqlLexError(sql,dialect){
       if(t.text[0]==='[') return 'bracket identifier';
       if(t.text[0]==='`') return 'backtick identifier';
       if(t.text[0]==='"') return 'quoted identifier';
+      if(t.text[0]==="$") return 'dollar-quoted string';
       if(t.text[0]==="'") return 'string';
-    }
-    if(t.type==='string' && t.text[0]==='$'){
-      var m=/^\$[A-Za-z_0-9]*\$/.exec(t.text), tag=m?m[0]:'';
-      if(tag && t.text.slice(-tag.length)!==tag) return 'dollar-quoted string';
     }
   }
   return '';

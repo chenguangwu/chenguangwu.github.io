@@ -2794,6 +2794,18 @@ const CASES = [
   },
   {
     slug: "it/sql-formatter",
+    clicks: ["var bad=sqlTokenize('SELECT 1--!x FROM t','mysql').some(function(k){return k.type==='comment'&&k.text.indexOf('--!x')===0;});var ctl=sqlTokenize('SELECT 1 --'+String.fromCharCode(1)+'note','mysql'),okctl=ctl.some(function(k){return k.type==='comment'&&k.text.indexOf('--'+String.fromCharCode(1))===0;});var nl=sqlTokenize('SELECT 1 --'+String.fromCharCode(10)+'FROM t','mysql'),oknl=nl.some(function(k){return k.type==='comment'&&k.text==='--';});document.getElementById('__tbProbe').textContent='SQLDASH2 '+((!bad&&okctl&&oknl)?'OK':'BAD '+bad+'/'+okctl+'/'+oknl);"],
+    expect: ["SQLDASH2 OK"],
+    ref: "MySQL `--` 注释边界必须严格按空白或控制字符判定：`--!x` 中的 `!` 不合法、应保留为减号与词元；U+0001 控制字符与换行仍应识别为行注释。"
+  },
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var e=function(s){return sqlLexError(s,'postgresql');};var ok=(e('select $$')==='dollar-quoted string'&&e('select $tag$')==='dollar-quoted string'&&e('select $a$ x $b$')==='dollar-quoted string'&&e('select $$ $$')===''&&sqlLexError('select \"abc','mysql')==='quoted identifier'&&sqlLexError('select \"abc\"','mysql')==='');document.getElementById('__tbProbe').textContent='SQLLEX2 '+(ok?'OK':'BAD '+[e('select $$'),e('select $tag$'),e('select $a$ x $b$'),e('select $$ $$'),sqlLexError('select \"abc','mysql')].join('|'));"],
+    expect: ["SQLLEX2 OK"],
+    ref: "美元引号必须记录是否真正找到第二个同标签定界符：单个 `$tag$`、不同标签必须报未闭合，完整 `$$ $$` 空串合法；MySQL 未闭合双引号同样应判 quoted identifier。"
+  },
+  {
+    slug: "it/sql-formatter",
     clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/sql-formatter.html','utf8');var seg=h.slice(h.indexOf('function __sql_formatterExtras'));var ok=seg.indexOf('saveSqlHistory')>=0;document.getElementById('__tbProbe').textContent='SQLGATE '+(ok?'OK':'BAD');"],
     expect: ["SQLGATE OK"],
     ref: "p4b 卡26：TBKit.history 采集必须与「保存完整 SQL」复选框共用开关；未勾选时不得把 SQL 正文或结果摘要写入本地历史。",
