@@ -5430,6 +5430,12 @@ const CASES = [
     ref: "回放历史须恢复该条记录的 DEG/RAD 模式并同步按钮；全局 keydown 仅对聚焦按钮的 Enter/空格放行原生激活，数字/运算符/等号等其余按键仍进入计算器映射（旧版 BUTTON 一律 return，导致点按钮后键盘运算键失效）；复制保留剪贴板不可用/拒绝的手动兜底。"
   },
   {
+    slug: "science/calculator",
+    clicks: ["function seqNeg(){clearAll();appendChar('1');appendChar('-',1);appendChar('2');calculate();appendChar('!',1);calculate();return historyEl.textContent;}var neg=seqNeg();clearAll();appendChar('0');appendChar('!',1);calculate();var zero=historyEl.textContent;clearAll();appendChar('2');appendChar('.',1);appendChar('5');appendChar('!',1);calculate();var frac=historyEl.textContent;document.getElementById('__tbProbe').textContent='CALCNEGFACT neg='+neg+' zero='+zero+' frac='+frac;"],
+    expect: ["CALCNEGFACT neg=表达式错误 zero=[DEG] 0! = frac=表达式错误"],
+    ref: "本卡：1−2 得 −1 后按 !，旧实现保存未加括号的 -1 并追加 !，解析成 -(1!) 仍得 −1；修复后结果作为原子操作数先包成 (-1)!，负数阶乘报错。0! 仍为 1，2.5! 非整数报错，按钮与键盘共用 appendChar 路径。"
+  },
+  {
     slug: "science/hookes-law",
     inputs: { k: "10000000", x: "1" },
     expect: ["1.0000e-7"],
