@@ -1885,8 +1885,19 @@ const CASES = [
   expect: ["TYPINGEDIT OK"],
   ref: "输入法组合、选区删除/替换与粘贴均须有明确口径：组合中间不计数，选区替换重置失效时间戳，粘贴标记为未计时；缺任一入口即 BAD。"
 },
+{
+  slug: "fun/keyboard-heatmap",
+  clicks: ["counts={};unmapped={};total=0;onKey({repeat:false,isComposing:false,ctrlKey:false,metaKey:false,altKey:false,code:'Digit1',key:';'});var c=counts['1']||0;onImeCommit({data:'中'});var u=unmapped['中']||0;var t=total;onKey({repeat:false,isComposing:false,ctrlKey:false,metaKey:false,altKey:false,code:'Process',key:'Process'});var ok=c===1&&u===1&&t===2&&total===2&&!unmapped[''] ;document.getElementById('__tbProbe').textContent='KBDIME '+(ok?'OK':'BAD '+c+'/'+u+'/'+t+'/'+total);"],
+  expect: ["KBDIME OK"],
+  ref: "Shift+1（key='!'）必须按物理 code=Digit1 点亮 1；输入法 compositionend 提交「中」只进未映射桶一次，Process 键不再重复累加，total=2。"
+},
+{
+  slug: "fun/keyboard-heatmap",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/keyboard-heatmap.html','utf8');var ok=h.indexOf('oncompositionend')>=0&&h.indexOf('function onImeCommit')>=0&&h.indexOf('compositionend.data')>=0&&h.indexOf('Shift+1')>=0&&h.indexOf('物理键位')>=0;document.getElementById('__tbProbe').textContent='KBDDOC '+(ok?'OK':'BAD');"],
+  expect: ["KBDDOC OK"],
+  ref: "说明须明确物理键位 vs 字符口径（Shift+1 仍点亮数字 1），IME 上屏按 compositionend.data 一次计入未映射，避免与物理键重复计数。"
+},
 ];
-
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
