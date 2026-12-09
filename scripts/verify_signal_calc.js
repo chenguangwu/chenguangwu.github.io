@@ -417,7 +417,13 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "signal/mod-index-am",
+    inputs: { am:"1e200", ac:"1" },
+    clicks: ["calcTool();var t=document.getElementById('result').innerText;document.getElementById('__tbProbe').textContent='AMMOD '+((t.indexOf('100.00%')>=0&&t.indexOf('—%')<0&&t.indexOf('NaN')<0)?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["AMMOD OK"],
+    ref: "复核失败：m=1e200 时 m*m 溢出，边带占比变 —%。现 m 超过 1e150 改用 1/(1+2/(m²)) 稳定式，大幅过调仍显示 100.00%。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);

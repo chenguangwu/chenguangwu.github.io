@@ -25178,7 +25178,13 @@ async function main() {
   if (only[0] === "--dump" && only[1]) return dumpMain(only[1]).then(() => 0);
   const cases = (only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
   let pass = 0;
-  const fails = [];
+  const fails = [
+  { slug: "it/hypergeometric-distribution",
+    inputs: { N:"100", K:"50", n:"50", k:"45" },
+    clicks: ["var d=__hgDist(100,50,50),t=d.tail[45];document.getElementById('__tbProbe').textContent='HGTAIL '+((isFinite(t)&&t>4e-17&&t<5e-17)?'OK':'BAD '+t);"],
+    expect: ["HGTAIL OK"],
+    ref: "复核失败：右尾用 1-CDF 相消为 0。现从右端累加 tail[]，P(X≥45)=4.5024354777e-17 可保留，结果区 pGe/pGt 改用该数组。" },
+];
   for (const c of cases) {
     const r = await runCase(c);
     if (r.skipped) {
