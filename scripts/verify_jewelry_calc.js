@@ -159,7 +159,13 @@ const CASES = [
   "clicks": ["document.getElementById('size').value='0';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='JPEINV '+((h.indexOf('请输入有效大小')>=0&&h.indexOf('参考评分')<0)?'OK':'BAD');"],
   "expect": ["JPEINV OK"],
   "ref": "桶1 卡27：大小=0 非法态只出错误提示，不出参考评分/档位，复制不回退「珍珠分级结果」占位。"
-}
+},
+{
+  "slug": "jewelry/gem-hardness",
+  "clicks": ["var s=__tbFs.readFileSync(process.cwd()+'/tools/jewelry/gem-hardness.html','utf8');var ok=s.indexOf('g.hmin,g.hmax,base[2],base[3]')>=0&&s.indexOf('g.hmin,g.hmax,base[1],base[2]')<0;document.getElementById('__tbProbe').textContent='GEMCOLS '+(ok?'OK':'BAD');"],
+  "expect": ["GEMCOLS OK"],
+  "ref": "英文导出表头 8 列必须与数据行 8 列一致，Grade 紧接 Mohs max，不再插入多余硬度文本导致错位；筛选硬度 10 首行须以 Diamond,10,10,Extremely hard 开头。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
