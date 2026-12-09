@@ -607,7 +607,7 @@ function loadTemplate(templateKey){
   ToolBox.showToast(template.name + ' 模板');
 }
 
-function renderList(){
+function renderList(focusSpec){
   if(!currentData) return;
   
   const container = document.getElementById('categoriesList');
@@ -629,10 +629,10 @@ function renderList(){
         </div>
         ${cat.items.map((item, itemIdx) => `
           <div class="item-row">
-            <button type="button" class="checkbox ${item.checked ? 'checked' : ''}" aria-pressed="${item.checked}" aria-label="切换 ${ToolBox.escHtml(item.name)}" onclick="toggleItem(${catIdx}, ${itemIdx})">${item.checked ? '✓' : ''}</button>
+            <button type="button" class="checkbox ${item.checked ? 'checked' : ''}" data-act="toggle" data-cat="${catIdx}" data-item="${itemIdx}" aria-pressed="${item.checked}" aria-label="切换 ${ToolBox.escHtml(item.name)}" onclick="toggleItem(${catIdx}, ${itemIdx})">${item.checked ? '✓' : ''}</button>
             <span class="item-name ${item.checked ? 'checked' : ''}">${ToolBox.escHtml(item.name)}</span>
             <span class="item-qty">×${item.qty}</span>
-            <button type="button" class="delete-btn" aria-label="删除 ${ToolBox.escHtml(item.name)}" onclick="deleteItem(${catIdx}, ${itemIdx})">✕</button>
+            <button type="button" class="delete-btn" data-act="delete" data-cat="${catIdx}" data-item="${itemIdx}" aria-label="删除 ${ToolBox.escHtml(item.name)}" onclick="deleteItem(${catIdx}, ${itemIdx})">✕</button>
           </div>
         `).join('')}
         <div class="add-item-row">
@@ -647,6 +647,10 @@ function renderList(){
   var __qtyBad = currentData.categories.some(function(cat){ return cat.items.some(function(i){ var q = Number(i.qty); return !isFinite(q) || q <= 0; }); });
   if(__qtyBad){container.innerHTML='<p style="color:var(--danger)">⚠ 清单中存在无效数量，请检查物品数量是否为有效正数。</p>';return;}
   container.innerHTML=html;
+  if(focusSpec){
+    var __focusEl=focusSpec.selector?document.querySelector(focusSpec.selector):document.querySelector('[data-act="'+focusSpec.act+'"][data-cat="'+focusSpec.cat+'"][data-item="'+focusSpec.item+'"]');
+    if(__focusEl&&typeof __focusEl.focus==='function') __focusEl.focus();
+  }
   
   const remaining = total - checked;
   const percent = total > 0 ? (checked / total * 100) : 0;
@@ -681,7 +685,7 @@ function getCategoryIcon(name){
 function toggleItem(catIdx, itemIdx){
   currentData.categories[catIdx].items[itemIdx].checked = !currentData.categories[catIdx].items[itemIdx].checked;
   saveList();
-  renderList();
+  renderList({act:'toggle',cat:catIdx,item:itemIdx});
 }
 
 function addItem(catIdx){
@@ -691,13 +695,16 @@ function addItem(catIdx){
   currentData.categories[catIdx].items.push({ name, qty: 1, checked: false });
   input.value = '';
   saveList();
-  renderList();
+  renderList({selector:'#addItem-'+catIdx});
 }
 
 function deleteItem(catIdx, itemIdx){
   currentData.categories[catIdx].items.splice(itemIdx, 1);
   saveList();
-  renderList();
+  var spec = currentData.categories[catIdx].items.length
+    ? {act:'toggle',cat:catIdx,item:Math.min(itemIdx,currentData.categories[catIdx].items.length-1)}
+    : {selector:'#addItem-'+catIdx};
+  renderList(spec);
 }
 
 function checkAll(){

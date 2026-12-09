@@ -673,7 +673,7 @@ const CASES = [
   "slug": "travel/packing-list",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('class=\"checkbox ')>=0&&h.indexOf('aria-pressed=')>=0&&h.indexOf('class=\"delete-btn\"')>=0&&h.indexOf('aria-label=\"删除')>=0&&h.indexOf('<div class=\"checkbox')<0;document.getElementById('__tbProbe').textContent='PKGKEY '+(ok?'OK':'BAD');"],
   "expect": ["PKGKEY OK"],
-  "ref": "C片 勾选/删除原为 onclick div/span，缺原生语义与键盘支持。勾选改为 button + aria-pressed，删除改为 button + 物品名 aria-label；CSS 重置按钮样式。源码守卫断言；连续键盘勾选/删除与重绘焦点保留真机复核（重绘焦点恢复留待真机优化）。"
+  "ref": "C片 勾选/删除原为 onclick div/span，缺原生语义与键盘支持。勾选改为 button + aria-pressed，删除改为 button + 物品名 aria-label；本轮补 data-act/cat/item 与 renderList(focusSpec) 重绘后焦点恢复：勾选回原按钮，删除回同位置下一项或分类添加输入框。真机 Puppeteer 已验证连续勾选/删除焦点保留。"
 },
 {
   "slug": "travel/packing-list",
@@ -859,6 +859,12 @@ const CASES = [
   "ref": "行李箱对照表导出：当前规格导出须含尺寸/规格/三边和/携带方式/适用场景与 IATA 来源、适用范围、核验日期；完整对照表导出须含 18–30 寸全部规格、全部航司随身/托运行、参考依据与核验日期，历史摘要不得混入。旧版仅导出输入键值与合并结果文本 ⇒ BAD。"
 },
 
+{
+  slug: "travel/packing-list",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('data-act=')>=0&&h.indexOf('function renderList(focusSpec)')>=0&&h.indexOf('renderList({act:')>=0&&h.indexOf('#addItem-')>=0;document.getElementById('__tbProbe').textContent='PKGFOCUS '+(ok?'OK':'BAD');"],
+  expect: ["PKGFOCUS OK"],
+  ref: "列表操作后必须保留键盘焦点：按钮带 data-act/cat/item，toggleItem/deleteItem 传焦点规格给 renderList，删除空分类回添加输入框；整表重建后不得把焦点丢到 body。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
