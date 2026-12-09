@@ -716,6 +716,16 @@ const CASES = [
     expect: ["RFCX OK"],
     ref: "注入：旧实现把原始输入直接插入结果 innerHTML；现输入回显走本地 escapeHtml，标签以文本呈现。" },
 
+  { slug: "tax/withholding-tax",
+    inputs: { payment: "100", r: "0" },
+    expect: ["不适用", "100.00"],
+    ref: "税额 0 时倍数无定义，应显示不适用；支付额 100、净额 100.00 仍正常输出。" },
+
+  { slug: "tax/interest-income-tax",
+    inputs: { interest: "100", r: "0" },
+    expect: ["不适用", "100.00"],
+    ref: "税额 0 时倍数无定义，应显示不适用；利息 100、税后利息 100.00 仍正常输出。" },
+
 ];
 
 async function main() {
