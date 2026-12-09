@@ -1520,6 +1520,14 @@ const CASES = [
     expect: ["L5EMPTY OK"],
     ref: "材料稳定性：温度留空判缺失并停止评估，不按 0℃ 参与寿命/等级推算；0 温度为合法输入，与空值区分。"
   },
+
+  {
+    slug: "general/lifespan-5",
+    inputs: { vTemp: "", vHum: "60", vPh: "7", vUv: "0", vMat: "polymer" },
+    clicks: ["var rec=[];if(typeof TBKit==='undefined')globalThis.TBKit={};TBKit.util={isEn:function(){return false;}};TBKit.history={record:function(r){rec.push(r);},list:function(){return rec;},last:function(){return null;},mount:function(){}};__lifespan_5_skip=false;__lifespan_5_last=0;calc();__lifespan_5Extras();var sc=__lifespan_5Score('请填写完整参数（温度-20~100℃）；留空视为未填写');document.getElementById('__tbProbe').textContent='L5HIST '+((rec.length===0&&sc===0)?'OK':'BAD '+rec.length);"],
+    expect: ["L5HIST OK"],
+    ref: "空温度时 Extras 必须按 readInputs().valid 拦截，不把缺项提示写入历史；Score 必须把「请填写完整参数/留空视为未填写」判为 0。"
+  },
   {
     slug: "general/lifespan-10",
     inputs: { vMat: "copper", vTemp: "80", vLoad: "", vCorr: "2", vHours: "4000" },
