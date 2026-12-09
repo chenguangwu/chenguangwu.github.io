@@ -533,7 +533,7 @@ const CASES = [
   {
     slug: "finance/cpf-validator",
     inputs: { input: "52998224725" },
-    expect: ["529.982.247-25"],
+    expect: ["格式化（已脱敏）： •••.•••.•••-25", "CPF 号码有效"],
     ref: "巴西 CPF 模 11 双校验：前 9 位算 DV1，前 10 位算 DV2，余数 <2 记 0；expect 取页面回显的格式化串（含具体号码 ⇒ 默认预填 11144477735 的格式化值 111.444.777-35 不命中）",
   },
   {
@@ -2930,7 +2930,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： abc123测试 ❌ 第 1 位含非法字符「a」"
+      "输入（已脱敏）： •••", "第 1 位含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，F-N151 修复后含字母在第 1 位报「非法字符「a」」（旧实现静默剔除后按位数判）；输出区绑定输入串 ⇒ 强判别、零逃生。"
   },
@@ -3166,7 +3166,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： abc123测试 ❌ 第 1 位含非法字符「a」"
+      "输入（已脱敏）： •••", "第 1 位含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，F-N154 修复后含字母在第 1 位报「非法字符「a」」（旧实现静默剔除后按位数判）；输出区绑定输入串 ⇒ 强判别、零逃生。"
   },
@@ -4297,7 +4297,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "输入： abc123测试 ❌ 含非法字符：仅允许数字、空格或连字符"
+      "输入（已脱敏）： ••• ••• 123 （仅显示末 3 位） ❌ 含非法字符：仅允许数字、空格或连字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，输入安全回显且非法字符须被明确拒绝。"
   },
@@ -4307,7 +4307,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
       "input": "abc123测试"
     },
     "expect": [
-      "abc123测试\n输入： abc123测试 ❌ 第 1 位含非法字符「a」"
+      "输入（已脱敏）： •••", "第 1 位含非法字符"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"input\":\"abc123测试\"}，F-N148 修复后含字母在第 1 位报错「非法字符「a」」（旧实现静默剔除 abc/测试 后按 3 位报长度错）；输出区绑定输入串 ⇒ 强判别、零逃生。"
   },
@@ -4787,7 +4787,7 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/tfn-validator",
     inputs: { input: "100000001" },
-    expect: ["格式化： 100 000 001 长度： 9 位"],
+    expect: ["输入（已脱敏）： ••• ••• 001", "长度： 9 位"],
     ref: "澳洲 TFN 9 位 100000001：1×1 + 1×10 = 11，11 mod 11 = 0 ⇒ 合法；旧权重末位 11 得 1 + 11 = 12 会被误拒。"
        + "锚点刻意改为「格式化后的分组串」——原锚「✅ TFN 号码有效」在默认值 876543210 下同样成立（该默认值本身也是合法 TFN），"
        + "属逃生项；分组串只在注入值命中，默认态为「格式化： 876 543 210」故不重合。",
@@ -4795,13 +4795,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
   {
     slug: "finance/tfn-validator",
     inputs: { input: "12345678" },
-    expect: ["格式化： 012 345 678 长度： 8 位"],
+    expect: ["输入（已脱敏）： ••• ••• 678", "长度： 8 位"],
     ref: "F-N196 8 位 TFN 分组：补前导 0 后按 3-3-3 显示 012 345 678；旧实现 3-3-2 切成 123 456 78（末组仅 2 位）。默认预填 876543210（9 位）⇒ 不命中。",
   },
   {
     slug: "finance/tfn-validator",
     inputs: { input: "100000062" },
-    expect: ["格式化： 100 000 062 长度： 9 位 校验算法： 加权模 11（权重 1,4,3,7,5,8,6,9,10） 校验和： ❌ 未通过"],
+    expect: ["输入（已脱敏）： ••• ••• 062", "校验和： ❌ 未通过"],
     ref: "F-N195 权重末位锁定：官方权重 10 时 100000062 加权和 75、余 9 ⇒ ❌；旧权重 11 时和 77、余 0 误判 ✅。默认预填 876543210（合法）⇒ 不命中。",
   },
   {
@@ -5194,20 +5194,20 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     slug: "finance/cpf-validator",
     inputs: { input: "abc11144477735" },
     clicks: ["validate()"],
-    expect: ["第 1 位含非法字符「a」"],
+    expect: ["第 1 位含非法字符"],
     ref: "F-N154 字母拒绝：abc11144477735 旧实现静默剔除 abc 得 11144477735（合法 CPF）判有效，与 FAQ「含字母判格式错误」矛盾；修复后第 1 位报「非法字符「a」」。绑定输入与位置 ⇒ 默认态不命中。",
   },
   {
     slug: "finance/cpf-validator",
     inputs: { input: "111.444.777-35" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='CPFPT '+((h.indexOf('格式化： 111.444.777-35')>=0&&h.indexOf('CPF 号码有效')>=0&&h.indexOf('非法字符')<0)?'OK':'BAD');"],
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML).replace(/<[^>]*>/g,' ').replace(/\\s+/g,' ');document.getElementById('__tbProbe').textContent='CPFPT '+((h.indexOf('格式化（已脱敏）： •••.•••.•••-35')>=0&&h.indexOf('CPF 号码有效')>=0&&h.indexOf('非法字符')<0)?'OK':'BAD');"],
     expect: ["CPFPT OK"],
     ref: "F-N154 防误伤：点/连字符是 CPF 标准分组写法（111.444.777-35），清洗后 11144477735 合法有效且不报非法字符。探针 AND 三项（静态「✅ CPF 号码有效」默认态命中会成逃生，故走探针）⇒ 零逃生。",
   },
   {
     slug: "finance/cpf-validator",
     inputs: { input: "<img src=x onerror=alert(1)>" },
-    clicks: ["validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='CPFXSS '+((h.indexOf('&lt;img')>=0&&h.indexOf('<img')<0&&h.indexOf('<IMG')<0)?'ESC':'RAW');"],
+    clicks: ["validate();var h=String(document.getElementById('output').innerHTML);document.getElementById('__tbProbe').textContent='CPFXSS '+((h.indexOf('<img')<0&&h.indexOf('<IMG')<0&&h.indexOf('输入（已脱敏）：')>=0)?'ESC':'RAW');"],
     expect: ["CPFXSS ESC"],
     ref: "F-N150 自 XSS：输入 <img src=x onerror=alert(1)>，四页原样插值 ${raw} 会执行；修复后 esc(raw) 转义为 &lt;img…&gt;（这四页未大写化，保留小写）。探针断言含 &lt;img 且不含裸 <img/<IMG ⇒ 零逃生（纯转义行为锁）。",
   },
