@@ -402,14 +402,26 @@
   var ALL_ZH='全部', ALL_EN='All';
   var FAV_KEY='xfr_favorites_v1';
   var favs=[];
+  var __xfrMigrated=false, __xfrDropped=0;
   try{
     var saved=JSON.parse(localStorage.getItem(FAV_KEY)||'[]');
     if(Array.isArray(saved)){
       // 旧版存的是数组下标；迁移为稳定的函数名，避免数据顺序变化后收藏错指。
       favs=saved.map(function(v){
-        if(typeof v==='number') return DATA[v]?DATA[v].name:null;
-        return (typeof v==='string' && DATA.some(function(x){return x.name===v;}))?v:null;
-      }).filter(Boolean);
+        if(typeof v==='number'){
+          if(DATA[v]){ __xfrMigrated=true; return DATA[v].name; }
+          __xfrDropped++; return null;
+        }
+        if(typeof v==='string' && DATA.some(function(x){return x.name===v;})) return v;
+        __xfrDropped++; return null;
+      }).filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i;});
+      // 迁移后立即写回稳定 ID；只在内存里换名会让下次数据重排继续误读旧下标。
+      if(__xfrMigrated && !saveFavs()){
+        notify(L('旧收藏迁移后写入失败：浏览器存储不可用或空间不足，请在可用环境下重新收藏。','Could not persist migrated favorites: browser storage is unavailable or full. Save them again when storage works.'),'error');
+      }
+      if(__xfrDropped){
+        notify(L('已跳过 '+__xfrDropped+' 个无法识别的旧收藏。','Skipped '+__xfrDropped+' unrecognized legacy favorite(s).'),'error');
+      }
     }
   }catch(e){}
   function isFav(name){ return favs.indexOf(name)>=0; }

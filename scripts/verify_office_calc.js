@@ -388,7 +388,13 @@ const CASES = [
   ],
   "expect": ["N:6|E:5|D:3"],
   "ref": "结构验证：1 个 # + 2 个 ## + 3 个列表项 → 节点数 6、边数 5、层深 3；使用按标题和列表层级构树的测试桩。"
-}
+},
+{
+  slug: "office/excel-formula-reference",
+  clicks: ["var h=globalThis.__tbFs.readFileSync('tools/office/excel-formula-reference.html','utf8');var ok=h.indexOf('__xfrMigrated')>=0&&h.indexOf('saveFavs()')>=0&&h.indexOf('__xfrDropped')>=0&&h.indexOf('已跳过')>=0;document.getElementById('__tbProbe').textContent='XFRMIG '+(ok?'OK':'BAD');"],
+  expect: ["XFRMIG OK"],
+  ref: "第108批·旧数字收藏迁移：读取旧下标后立即写回稳定函数名并提示丢弃项，不再等用户切换收藏才保存；数据重排不会改变收藏含义。源码守卫断言；旧值 [0,1,99,SUM,NOPE] 打开即落盘为 [SUM,SUMIF]。"
+},
 ];
 // 单例超时：office 两个 PDF 页的「注入失败态」会等待 pdfjsReady 轮询，该 Promise 在
 // harness 内永不 settle，Node 事件循环一空就静默 exit 0（判别器报「无统计行」）。
