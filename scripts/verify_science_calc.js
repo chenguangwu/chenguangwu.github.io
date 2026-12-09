@@ -5436,6 +5436,18 @@ const CASES = [
     ref: "本卡：1−2 得 −1 后按 !，旧实现保存未加括号的 -1 并追加 !，解析成 -(1!) 仍得 −1；修复后结果作为原子操作数先包成 (-1)!，负数阶乘报错。0! 仍为 1，2.5! 非整数报错，按钮与键盘共用 appendChar 路径。"
   },
   {
+    slug: "science/calculator",
+    clicks: ["clearAll();appendChar('1');appendChar('-',1);appendChar('3');calculate();insertPow();appendChar('2');calculate();var auto=history[0].raw;clearAll();appendChar('-',1);appendChar('2');insertPow();appendChar('2');calculate();var manual=history[0].raw;document.getElementById('__tbProbe').textContent='CALCPOW auto='+auto+' manual='+manual;"],
+    expect: ["CALCPOW auto=4 manual=-4"],
+    ref: "本卡：1−3 得 −2 后按 xʸ、2、等号，旧 insertPow 直接追加 ^ 得 -2^2=-4；修复后先包成 (-2)^2=4。手输 -2^2 仍按数学优先级得 -4，证明只在连续结果态加括号、不改手输解析。"
+  },
+  {
+    slug: "science/heat-transfer-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/heat-transfer-calculator.html','utf8');var ok=h.indexOf('__htIsEn()?(T2>T1?')>=0&&h.indexOf('absorbed')>=0&&h.indexOf('no heat change (ΔT=0)')>=0&&h.indexOf('无热量变化（ΔT=0）')>=0;document.getElementById('__tbProbe').textContent='HTZERO '+(ok?'OK':'BAD');"],
+    expect: ["HTZERO OK"],
+    ref: "零温差英文明细回归：升温/降温/零温差三态改为按 __htIsEn() 整体分支，英文态输出 absorbed/released/no heat change (ΔT=0)，不再只把零温差分支英文化。"
+  },
+  {
     slug: "science/hookes-law",
     inputs: { k: "10000000", x: "1" },
     expect: ["1.0000e-7"],
