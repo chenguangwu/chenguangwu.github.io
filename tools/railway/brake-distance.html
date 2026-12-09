@@ -139,25 +139,25 @@
     <div class="input-row">
       <div>
         <label for="v">运行速度 (km/h)</label>
-        <input type="number" id="v" value="80" step="any" min="0">
+        <input type="number" id="v" value="80" step="any" min="0" oninput="__brakeMaybeStale()">
       </div>
       <div>
         <label for="tr">司机反应时间 (s)</label>
-        <input type="number" id="tr" value="2" step="0.1" min="0">
+        <input type="number" id="tr" value="2" step="0.1" min="0" oninput="__brakeMaybeStale()">
       </div>
       <div>
         <label for="a">平均制动减速度（仅轮轨制动力，不含坡度）(m/s²)</label>
-        <input type="number" id="a" value="0.8" step="0.01" min="0">
+        <input type="number" id="a" value="0.8" step="0.01" min="0" oninput="__brakeMaybeStale()">
       </div>
     </div>
     <div class="input-row">
       <div>
         <label for="g">线路坡度 (‰（上坡为正）)</label>
-        <input type="number" id="g" value="0" step="1" min="-60" max="60">
+        <input type="number" id="g" value="0" step="1" min="-60" max="60" oninput="__brakeMaybeStale()">
       </div>
       <div>
         <label for="m">列车质量 (t)</label>
-        <input type="number" id="m" value="400" step="1" min="0">
+        <input type="number" id="m" value="400" step="1" min="0" oninput="__brakeMaybeStale()">
       </div>
     </div>
 
@@ -166,11 +166,12 @@
       <button class="btn" onclick="applyPreset('service')">常用制动预设</button>
       <button class="btn" onclick="applyPreset('emergency')">紧急制动预设</button>
       <button class="btn" onclick="applyPreset('downhill')">20‰ 下坡预设</button>
-      <button class="btn" onclick="exportCSV()">导出明细 CSV</button>
+      <button class="btn" id="brakeExport" onclick="exportCSV()">导出已验证结果 CSV</button>
       <button class="btn" onclick="resetForm()">重置</button>
     </div>
 
     <div class="result-box" id="result"></div>
+    <div class="info-box" id="brakeStale" style="display:none;margin-top:10px;"></div>
     <div class="card" style="margin-top:14px;">
       <h3 data-zh="速度—总停车距离曲线">速度—总停车距离曲线</h3>
       <canvas id="brakeChart" width="620" height="220" style="width:100%;max-width:620px;height:auto;"></canvas>
@@ -266,17 +267,42 @@ function applyPreset(type){
   document.getElementById('g').value=p.g;
   calcTool();
 }
+var __brakeSnapshot=null;
+function __brakeVals(){
+  return {v:document.getElementById('v').value.trim(),tr:document.getElementById('tr').value.trim(),a:document.getElementById('a').value.trim(),g:document.getElementById('g').value.trim(),m:document.getElementById('m').value.trim()};
+}
+function __brakeSyncExport(enable,stale){
+  var b=document.getElementById('brakeExport');if(b)b.disabled=!enable;
+  var tip=document.getElementById('brakeStale');
+  if(tip){
+    tip.style.display=stale?'block':'none';
+    tip.textContent=__railEn()?'Inputs changed after the last calculation. The displayed result is stale and export is disabled until you recalculate.':'输入已更改，当前显示结果已过期且导出已暂停；请点「计算」刷新结果后再导出。';
+  }
+}
+function __brakeMaybeStale(){
+  if(!__brakeSnapshot){__brakeSyncExport(false,false);return;}
+  var c=__brakeVals(),same=true;
+  ['v','tr','a','g','m'].forEach(function(k){if(String(c[k])!==String(__brakeSnapshot[k]))same=false;});
+  __brakeSyncExport(same,!same);
+}
 function exportCSV(){
-  const raw={v:document.getElementById('v').value.trim(),tr:document.getElementById('tr').value.trim(),a:document.getElementById('a').value.trim(),g:document.getElementById('g').value.trim(),m:document.getElementById('m').value.trim()};
-  const v=num('v'),tr=num('tr'),a=num('a'),g=num('g'),m=num('m');
-  if(!brakeParamsValid(raw,v,tr,a,g,m)){alert('请先填写有效参数：速度>0、反应时间≥0、制动减速度>0、坡度 −60~60‰、质量>0，且净减速度>0');return;}
-  const gradeAcc=9.81*g/1000,vm=v/3.6,ae=a+gradeAcc,dr=vm*tr,db=vm*vm/(2*ae),total=dr+db,tStop=tr+vm/ae,mu=a/9.81,ke=0.5*m*1000*vm*vm/1e6;
-  const rows=[['项目','数值','单位'],['运行速度',v,'km/h'],['反应时间',tr,'s'],['制动减速度（仅制动力）',a,'m/s²'],['坡度',g,'‰'],['列车质量',m,'t'],['等效减速度',ae.toFixed(3),'m/s²'],['坡度附加减速度',gradeAcc.toFixed(3),'m/s²'],['反应距离',dr.toFixed(1),'m'],['制动距离',db.toFixed(1),'m'],['总停车距离',total.toFixed(1),'m'],['停车总时间',tStop.toFixed(1),'s'],['所需粘着系数（仅制动力）',mu.toFixed(3),''],['列车动能',ke.toFixed(1),'MJ'],['模型限制','恒定减速度简化估算，不得直接用于运营安全决策','']];
-  const csv='\ufeff'+rows.map(r=>r.join(',')).join('\n');
+  var en=__railEn(),x=__brakeSnapshot;
+  if(!x){alert(en?'Please calculate a valid result before exporting.':'请先计算得到有效结果后再导出。');return;}
+  var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"';};
+  var rows=en?[['Item','Value','Unit'],['Speed',x.v,'km/h'],['Reaction time',x.tr,'s'],['Braking deceleration (brake force only)',x.a,'m/s²'],['Gradient',x.g,'‰'],['Train mass',x.m,'t'],['Effective deceleration',x.ae.toFixed(3),'m/s²'],['Gradient additional deceleration',x.gradeAcc.toFixed(3),'m/s²'],['Reaction distance',x.dr.toFixed(1),'m'],['Braking distance',x.db.toFixed(1),'m'],['Total stopping distance',x.total.toFixed(1),'m'],['Total stopping time',x.tStop.toFixed(1),'s'],['Required adhesion (brake force only)',x.mu.toFixed(3),''],['Train kinetic energy',x.ke.toFixed(1),'MJ'],['Model limitation','Simplified constant-deceleration estimate; not for direct operational safety decisions','']]
+    :[['项目','数值','单位'],['运行速度',x.v,'km/h'],['反应时间',x.tr,'s'],['制动减速度（仅制动力）',x.a,'m/s²'],['坡度',x.g,'‰'],['列车质量',x.m,'t'],['等效减速度',x.ae.toFixed(3),'m/s²'],['坡度附加减速度',x.gradeAcc.toFixed(3),'m/s²'],['反应距离',x.dr.toFixed(1),'m'],['制动距离',x.db.toFixed(1),'m'],['总停车距离',x.total.toFixed(1),'m'],['停车总时间',x.tStop.toFixed(1),'s'],['所需粘着系数（仅制动力）',x.mu.toFixed(3),''],['列车动能',x.ke.toFixed(1),'MJ'],['模型限制','恒定减速度简化估算，不得直接用于运营安全决策','']];
+  rows.push([]);
+  rows.push(en?['Speed (km/h)','Total stopping distance (m)']:['速度 (km/h)','总停车距离 (m)']);
+  var vmax=Math.max(120,x.v*1.4);
+  for(var i=1;i<=8;i++){
+    var sp=vmax*i/8,vm=sp/3.6,d=vm*x.tr+vm*vm/(2*x.ae);
+    rows.push([sp.toFixed(0),d.toFixed(1)]);
+  }
+  var csv='\ufeff'+rows.map(function(r){return r.map(q).join(',');}).join('\n');
   if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('train-brake-distance.csv',csv);return;}
   if(typeof URL==='undefined'||typeof URL.createObjectURL!=='function')return;
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-  const aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);aEl.download='train-brake-distance.csv';aEl.click();URL.revokeObjectURL(aEl.href);
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var aEl=document.createElement('a');aEl.href=URL.createObjectURL(blob);aEl.download='train-brake-distance.csv';aEl.click();URL.revokeObjectURL(aEl.href);
 }
 function drawChart(v,a,tr,g){
   const cv=document.getElementById('brakeChart');if(!cv)return;
@@ -325,13 +351,13 @@ function brakeParamsValid(raw,v,tr,a,g,m){
 }
 function calcTool(){
   var raw={v:document.getElementById('v').value.trim(),tr:document.getElementById('tr').value.trim(),a:document.getElementById('a').value.trim(),g:document.getElementById('g').value.trim(),m:document.getElementById('m').value.trim()};
-  if(Object.keys(raw).some(function(k){return raw[k]==='';})){brakeInvalid(__railEn()?'Please complete speed, reaction time, braking deceleration, gradient and train mass.':'请完整填写速度、反应时间、制动减速度、坡度与列车质量');return;}
+  if(Object.keys(raw).some(function(k){return raw[k]==='';})){__brakeSnapshot=null;__brakeSyncExport(false,false);brakeInvalid(__railEn()?'Please complete speed, reaction time, braking deceleration, gradient and train mass.':'请完整填写速度、反应时间、制动减速度、坡度与列车质量');return;}
   const v=num('v'), tr=num('tr'), a=num('a'), g=num('g'), m=num('m');
-  if(![v,tr,a,g,m].every(isFinite)||v<=0||tr<0||a<=0||g<-60||g>60||m<=0){brakeInvalid(__railEn()?'Enter valid values: speed > 0, reaction time ≥ 0, braking deceleration > 0, gradient −60 to 60‰, mass > 0.':'请输入有效参数：速度>0、反应时间≥0、制动减速度>0、坡度 −60~60‰、质量>0');return;}
+  if(![v,tr,a,g,m].every(isFinite)||v<=0||tr<0||a<=0||g<-60||g>60||m<=0){__brakeSnapshot=null;__brakeSyncExport(false,false);brakeInvalid(__railEn()?'Enter valid values: speed > 0, reaction time ≥ 0, braking deceleration > 0, gradient −60 to 60‰, mass > 0.':'请输入有效参数：速度>0、反应时间≥0、制动减速度>0、坡度 −60~60‰、质量>0');return;}
   const vm=v/3.6;
   const gradeAcc=9.81*g/1000;
   const ae=a+gradeAcc;
-  if(ae<=0){brakeInvalid(__railEn()?'Net deceleration ≤ 0: the downhill gravity component cancels the braking force, so finite stopping distance cannot be computed. Increase braking deceleration or reduce the downhill gradient.':'净减速度 ≤ 0（下坡重力分量已抵消制动力），不能得出有限停车距离；请提高制动减速度或减小下坡坡度。');return;}
+  if(ae<=0){__brakeSnapshot=null;__brakeSyncExport(false,false);brakeInvalid(__railEn()?'Net deceleration ≤ 0: the downhill gravity component cancels the braking force, so finite stopping distance cannot be computed. Increase braking deceleration or reduce the downhill gradient.':'净减速度 ≤ 0（下坡重力分量已抵消制动力），不能得出有限停车距离；请提高制动减速度或减小下坡坡度。');return;}
   const dr=vm*tr;
   const db=vm*vm/(2*ae);
   const total=dr+db;
@@ -354,6 +380,8 @@ function calcTool(){
   if(mu>0.3)html+='<div class="info-box" style="margin-top:8px;">'+(en?'⚠️ Required adhesion '+mu.toFixed(2)+' exceeds 0.30; wet rails or leaf fall create a sliding risk. Reduce speed, add braking-distance margin or use a braking system with higher adhesion.':'⚠️ 所需粘着系数 '+mu.toFixed(2)+' 超过 0.30，湿轨或落叶条件下存在滑行风险，应降低速度、增加制动距离余量或采用更高粘着等级的制动方式。')+'</div>';
   if(Math.abs(g)>0)html+='<div class="info-box" style="margin-top:8px;">'+(en?(g>0?'Uphill':'Downhill')+' '+Math.abs(g)+'‰ adds '+gradeAcc.toFixed(3)+' m/s²; this component changes only stopping distance, not the adhesion required by braking force.':(g>0?'上坡':'下坡')+' '+Math.abs(g)+'‰ 的坡度附加减速度为 '+gradeAcc.toFixed(3)+' m/s²；该分量只改变停车距离，不改变制动力所需的粘着系数。')+'</div>';
   document.getElementById('result').innerHTML=html;
+  __brakeSnapshot={v:v,tr:tr,a:a,g:g,m:m,ae:ae,gradeAcc:gradeAcc,dr:dr,db:db,total:total,tStop:tStop,mu:mu,ke:ke};
+  __brakeSyncExport(true,false);
   drawChart(v,a,tr,g);
   saveHist(v,tr,a,g,m,total.toFixed(1));
 }

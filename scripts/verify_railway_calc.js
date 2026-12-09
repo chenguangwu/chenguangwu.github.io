@@ -78,7 +78,14 @@ const CASES = [
   "clicks": ["document.getElementById('v0').value='0';calc();var h=document.getElementById('res').innerHTML;document.getElementById('__tbProbe').textContent='RDZINV '+((__diaoche_valid===false&&h.indexOf('调车作业时间须为正数')>=0&&h.indexOf('单钩平均耗时')<0)?'OK':'BAD v='+__diaoche_valid);"],
   "expect": ["RDZINV OK"],
   "ref": "桶1 卡29：作业时间=0 非法态 __diaoche_valid=false，不出效率指标，复制/导出拦截。"
-}
+},
+{
+  slug: "railway/brake-distance",
+  inputs: {"v":"80","tr":"2","a":"0.8","g":"0","m":"400"},
+  clicks: ["var cap='',oldD=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};calcTool();exportCSV();var ok=cap.indexOf('\"总停车距离\",\"353.1\",\"m\"')>=0&&cap.indexOf('\"速度 (km/h)\",\"总停车距离 (m)\"')>=0;document.getElementById('v').value='90';__brakeMaybeStale();ok=ok&&__brakeSnapshot.v===80&&document.getElementById('brakeExport').disabled===true&&document.getElementById('brakeStale').style.display==='block';cap='';exportCSV();ok=ok&&cap.indexOf('353.1')>=0&&cap.indexOf('391.4')<0;calcTool();ok=ok&&__brakeSnapshot.v===90&&document.getElementById('brakeExport').disabled===false&&document.getElementById('brakeStale').style.display==='none';document.documentElement.lang='en';calcTool();cap='';exportCSV();ok=ok&&cap.indexOf('Total stopping distance')>=0&&cap.indexOf('Speed (km/h)')>=0;document.documentElement.lang='zh-CN';ToolBox.downloadText=oldD;document.getElementById('__tbProbe').textContent='BRAKESYNC '+(ok?'OK':'BAD');"],
+  expect: ["BRAKESYNC OK"],
+  ref: "复核失败重做·列车制动导出不同步与英文缺失：导出须读取已验证结果快照（80 km/h 总停车距离 353.1 m），输入改为 90 未重算时结果标记过期并禁用导出、仍导出旧快照而不按新值另算；重算后恢复导出；英文态表头与模型限制须英文。旧版另算当前表单且表头固定中文 ⇒ 本用例必红。"
+},
 ]; // end cases
 async function main() {
   const only = process.argv.slice(2);
