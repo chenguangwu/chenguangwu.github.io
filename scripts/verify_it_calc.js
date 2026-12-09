@@ -9065,6 +9065,12 @@ const CASES = [
   },
   {
     slug: "it/hash",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var ok=h.indexOf(\"hash-result'+(isErr?' hash-error'\")>=0&&h.indexOf('#textResults .hash-result:not(.hash-error)')>=0&&h.indexOf('#fileResults .hash-result:not(.hash-error)')>=0&&h.indexOf('无可复制的成功摘要')>=0;document.getElementById('__tbProbe').textContent='HASHCOPY '+(ok?'OK':'BAD');"],
+    expect: ["HASHCOPY OK"],
+    ref: "IT-NCOPY：HMAC + CRC32/MD5 混合时『复制全部』只收集成功摘要，不支持提示不得进入剪贴板；旧实现直接遍历全部 .hash-result 的 code。",
+  },
+  {
+    slug: "it/hash",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var wired=h.indexOf('invalidateVerify();')>=0;var ok=h.indexOf('function invalidateVerify')>=0&&h.indexOf('__hashSeq.verify++')>=0&&wired;document.getElementById('__tbProbe').textContent='HASHVINV '+(ok?'OK':'BAD wired='+wired);"],
     expect: ["HASHVINV OK"],
     ref: "IT-NVINV：等待校验期间切换算法勾选 / HMAC 开关 / 密钥必须递增校验代次并清空旧结论；旧实现仅校验文本与期望摘要变化才失效，慢速 SHA 等待中改配置，旧配置结果仍落到新配置界面。harness 桩不保存 addEventListener 监听器，接线以源码守卫复核：invalidateVerify 递增 verify 代次并清空结论，且被 HMAC 开关、密钥、算法勾选三处调用。",
@@ -23569,7 +23575,18 @@ const CASES = [
     expect: ["V7CNTOK OK"],
     ref: "UUIDv7 合法数量 3 正常生成 3 个 UUID（守卫，防止校验误伤合法路径）。",
   }
-
+,
+  { slug: "it/hypergeometric-distribution",
+    inputs: { N:"100", K:"50", n:"50", k:"45" },
+    clicks: ["var d=__hgDist(100,50,50),t=d.tail[45];document.getElementById('__tbProbe').textContent='HGTAIL '+((isFinite(t)&&t>4e-17&&t<5e-17)?'OK':'BAD '+t);"],
+    expect: ["HGTAIL OK"],
+    ref: "复核失败：右尾用 1-CDF 相消为 0。现从右端累加 tail[]，P(X≥45)=4.5024354777e-17 可保留，结果区 pGe/pGt 改用该数组。" },
+  {
+    slug: "it/csv-to-json",
+    clicks: ["var q=String.fromCharCode(34);var ok0=true;try{assertSafeJsonNumbers('{'+q+'v'+q+':0e2}')}catch(e){ok0=false}var msg='';try{assertSafeJsonNumbers('{'+q+'v'+q+':3e-324}')}catch(e){msg=e.message}document.getElementById('__tbProbe').textContent='CSVSUB '+((ok0&&/亚正规|Subnormal/.test(msg))?'OK':'FAIL:'+ok0+'|'+msg);"],
+    expect: ["CSVSUB OK"],
+    ref: "第112批·零指数与亚正规数：0e2 是合法真零应放行；3e-324 会被 JSON.parse 舍入为 5e-324，不能无损，必须拒绝并提示改字符串。"
+  },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(
@@ -25178,19 +25195,7 @@ async function main() {
   if (only[0] === "--dump" && only[1]) return dumpMain(only[1]).then(() => 0);
   const cases = (only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES).filter(Boolean);
   let pass = 0;
-  const fails = [
-  { slug: "it/hypergeometric-distribution",
-    inputs: { N:"100", K:"50", n:"50", k:"45" },
-    clicks: ["var d=__hgDist(100,50,50),t=d.tail[45];document.getElementById('__tbProbe').textContent='HGTAIL '+((isFinite(t)&&t>4e-17&&t<5e-17)?'OK':'BAD '+t);"],
-    expect: ["HGTAIL OK"],
-    ref: "复核失败：右尾用 1-CDF 相消为 0。现从右端累加 tail[]，P(X≥45)=4.5024354777e-17 可保留，结果区 pGe/pGt 改用该数组。" },
-  {
-    slug: "it/csv-to-json",
-    clicks: ["var q=String.fromCharCode(34);var ok0=true;try{assertSafeJsonNumbers('{'+q+'v'+q+':0e2}')}catch(e){ok0=false}var msg='';try{assertSafeJsonNumbers('{'+q+'v'+q+':3e-324}')}catch(e){msg=e.message}document.getElementById('__tbProbe').textContent='CSVSUB '+((ok0&&/亚正规|Subnormal/.test(msg))?'OK':'FAIL:'+ok0+'|'+msg);"],
-    expect: ["CSVSUB OK"],
-    ref: "第112批·零指数与亚正规数：0e2 是合法真零应放行；3e-324 会被 JSON.parse 舍入为 5e-324，不能无损，必须拒绝并提示改字符串。"
-  },
-];
+  const fails = [];
   for (const c of cases) {
     const r = await runCase(c);
     if (r.skipped) {
