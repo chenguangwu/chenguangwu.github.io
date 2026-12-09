@@ -134,7 +134,16 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "tunnel/advance-rate",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/tunnel/advance-rate.html','utf8');var ok=h.indexOf('var r=window._lastResult;')>=0&&h.indexOf(\"exportCsv(en?'advance-rate-current-en.csv':'advance-rate-current.csv',rows)\")>=0&&h.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='ADVEXP '+((ok)?'OK':'BAD');"],
+    expect: ["ADVEXP OK"],
+    ref: "复核失败：导出读历史表，快速更新可能导出旧历史。现仅从 _lastResult 当前结果生成 CSV，无有效结果提示不导出。" },
+  { slug: "tunnel/support-design",
+    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/tunnel/support-design.html','utf8');var ok=h.indexOf('var r=window._lastResult;')>=0&&h.indexOf(\"exportCsv(en?'support-design-current-en.csv':'support-design-current.csv',rows)\")>=0&&h.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='SUPEXP '+((ok)?'OK':'BAD');"],
+    expect: ["SUPEXP OK"],
+    ref: "复核失败：支护导出读历史表。现从 _lastResult 当前参数生成断面/展开长度/锚杆/喷层当前 CSV，无效不导出。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
