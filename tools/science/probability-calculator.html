@@ -947,9 +947,13 @@ function drawDistPlot(){
     const nR = readCount('n', '试验次数 n', 1, 'trial count n');
     const n = nR.ok ? nR.v : NaN;
     const p = pv('p');
-    // 图表复用主计算的 k 校验：负 k 或 k>n 时主计算拒绝，图表也不得绘制
-    const kR = readCount('k1', '成功次数 k', 0, 'success count k');
-    if(!nR.ok||!kR.ok||kR.v>n||!(n>=1)||!(p>=0&&p<=1)) return plotInvalid('参数无效，未绘制旧图表');
+    // 图表复用主计算的全部二项校验：n/k 上限、区间上下界存在且有序、k≤n，以及 p 范围
+    const typeEl = document.getElementById('calcType');
+    const type = typeEl ? typeEl.value : 'pmf';
+    const kR = readCount('k1', type === 'between' ? '区间下界' : '成功次数 k', 0, type === 'between' ? 'lower bound' : 'success count k');
+    const k2R = type === 'between' ? readCount('k2', '区间上界', 0, 'upper bound') : {ok:true, v:0};
+    if(!nR.ok||!kR.ok||!k2R.ok||(type === 'between' && kR.v > k2R.v)||kR.v>n||(type === 'between' && k2R.v>n)||!(n>=1)||!(p>=0&&p<=1)) return plotInvalid('参数无效，未绘制旧图表');
+    if(n>100000||kR.v>100000||k2R.v>100000) return plotInvalid(__enUI()?'n or k exceeds 100000; plot omitted, see result message':'n 或 k 超过 100000，分布图省略，请查看结果提示');
     if(n>2000) return plotInvalid(__enUI()?'n too large (>2000); plot omitted, see result':'n 过大（>2000），分布图省略，请查看计算结果');
     isDiscrete = true;
     xMin = -0.5;
