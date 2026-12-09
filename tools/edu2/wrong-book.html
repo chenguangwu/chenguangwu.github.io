@@ -727,16 +727,25 @@ function __wrong_bookExtras(){
     __wrong_bookRender(keys,rk,en);
 }
 function __wrong_bookExport(){
-    if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#wrong_bookTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__wrong_bookSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __wrong_bookRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#wrong_bookTable','wrong-book.csv'); } catch(e){}
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var fSub=(document.getElementById('filterSubject')||{}).value||'';
+    var fStatus=(document.getElementById('filterStatus')||{}).value||'';
+    var rows=data.filter(function(it){
+        if(fSub&&it.subject!==fSub) return false;
+        if(fStatus&&it.status!==fStatus) return false;
+        return true;
+    });
+    if(!rows.length){ ToolBox.showToast(en?'No items match the current filters.':'当前筛选下没有错题。','info'); return; }
+    function qv(v){ v=(v==null?'':String(v)); return '"'+v.replace(/"/g,'""')+'"'; }
+    var head=en?['ID','Subject','Type','Question','Answer','Reason','Status','Review date','Created']
+             :['ID','科目','类型','题干','解析','错误原因','状态','复习日','创建时间'];
+    var lines=[head.map(qv).join(',')];
+    rows.forEach(function(it){
+        var statusEn={pending:'To re-practice',reviewing:'Under review',mastered:'Mastered'}[it.status]||it.status;
+        var typeEn={choice:'Multiple choice',fill:'Fill-in',solve:'Problem solving',other:'Other'}[it.type]||it.type;
+        lines.push([it.id,it.subject,en?typeEn:it.type,it.question,it.answer,it.reason,en?statusEn:it.status,it.reviewDate,it.created].map(qv).join(','));
+    });
+    ToolBox.downloadText('wrong-book_'+(fSub||'all')+'_'+(fStatus||'all')+'_'+new Date().toISOString().slice(0,10)+'.csv','\ufeff'+lines.join('\r\n'));
 }
 function __wrong_bookLoadScene(){
   try{

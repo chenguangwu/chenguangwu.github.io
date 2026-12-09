@@ -278,7 +278,12 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "edu2/wrong-book",
+    clicks: ["data=[{id:'t1',subject:'数学',type:'choice',question:'题干,带逗号 \"引号\"',answer:'解析<1>',reason:'计算失误',status:'pending',reviewDate:'2026-12-09',created:'2026-12-01'},{id:'t2',subject:'数学',type:'fill',question:'第二题',answer:'',reason:'概念不清',status:'mastered',reviewDate:'2026-12-10',created:'2026-12-02'}];document.getElementById('filterStatus').value='pending';ToolBox.downloadText=function(n,x){window.__csv=x;window.__nm=n;};__wrong_bookExport();var csv=window.__csv||'',nm=window.__nm||'';document.getElementById('__tbProbe').textContent='WBCSV '+((csv.indexOf('\ufeff\"ID\",\"科目\",\"类型\",\"题干\",\"解析\",\"错误原因\",\"状态\",\"复习日\",\"创建时间\"')===0&&csv.indexOf('题干,带逗号 \"\"引号\"\"')>0&&csv.indexOf('第二题')<0&&nm.indexOf('pending')>0)?'OK':'BAD nm='+nm+' csv='+csv.slice(0,120));"],
+    expect: ["WBCSV OK"],
+    ref: "复核失败：明细 CSV 从历史表导出且不随筛选。现直接从当前错题数组按筛选生成，含 ID/科目/类型/题干/解析/原因/状态/复习日/创建时间，字段转义，文件名带筛选范围。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
