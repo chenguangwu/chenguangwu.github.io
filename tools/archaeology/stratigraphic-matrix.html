@@ -30,6 +30,9 @@ textarea{width:100%;min-height:120px;resize:vertical;font-family:inherit;}
 .matrix-table td[data-pair]:hover{background:var(--result-bg);}
 .cell-up{color:var(--success);font-weight:700;}
 .cell-derived{color:var(--primary);}
+.sm-cell-btn{display:block;width:100%;min-width:34px;min-height:32px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;border-radius:6px;}
+.sm-cell-btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
+.sm-cell-btn:hover{background:var(--result-bg);}
 .graph-wrap{margin-top:12px;border:1px solid var(--border);border-radius:12px;padding:8px;overflow:auto;background:var(--result-bg);}
 #smGraph{display:block;min-width:320px;width:100%;height:auto;}
 .summary-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:14px 0;}
@@ -132,7 +135,8 @@ textarea{width:100%;min-height:120px;resize:vertical;font-family:inherit;}
       <button type="button" class="btn" id="smUndo" onclick="smUndoSample()" style="display:none">撤销载入</button>
       <button type="button" class="btn" onclick="smCopy()">复制摘要</button>
       <button type="button" class="btn" onclick="smExportJson()">导出 JSON</button>
-      <label class="btn" style="cursor:pointer;">导入 JSON<input type="file" id="smFile" accept="application/json,.json" style="display:none" onchange="smImportJson(this)"></label>
+      <button type="button" class="btn" onclick="document.getElementById('smFile').click()">导入 JSON</button>
+      <input type="file" id="smFile" accept="application/json,.json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;" onchange="smImportJson(this)" aria-hidden="true" tabindex="-1" aria-label="选择文件">
       <button type="button" class="btn" onclick="smClear()">清空</button>
     </div>
     <div id="smErrors" class="err-box" style="display:none;"></div>
@@ -273,11 +277,17 @@ function smRenderMatrix(p,c,cyc){
       var d=c.direct.get(a+'\u0000'+b),rv=c.reach.get(a),r=rv&&rv[b];
       var cls=d?'cell-up':(r?'cell-derived':'');
       var mark=d?'↑':(r?'⇢':'');
-      h+='<td data-a="'+smEsc(a)+'" data-b="'+smEsc(b)+'" class="'+cls+'" title="'+smEsc(d?smT('点击删除直接关系','Click to remove direct relation'):(r?smT('推导关系；点击添加直接关系','Derived; click to add direct relation'):smT('点击添加直接关系','Click to add direct relation')))+'">'+mark+'</td>';
+      var desc=d?smT('已有直接关系，按回车或空格删除','Direct relation; press Enter or Space to remove'):(r?smT('推导关系，按回车或空格添加直接关系','Derived relation; press Enter or Space to add a direct relation'):smT('无直接关系，按回车或空格添加','No direct relation; press Enter or Space to add'));
+      h+='<td data-a="'+smEsc(a)+'" data-b="'+smEsc(b)+'" class="'+cls+'"><button type="button" class="sm-cell-btn" aria-label="'+smEsc(a+' → '+b+'：'+desc)+'" aria-pressed="'+(d?'true':'false')+'" title="'+smEsc(desc)+'">'+mark+'</button></td>';
     });
     h+='</tr>';
   });
   t.innerHTML=h+'</tbody>';
+  if(window.__smFocusPair){
+    var fp=window.__smFocusPair;window.__smFocusPair=null;
+    var btns=Array.from(t.querySelectorAll('button.sm-cell-btn'));
+    for(var i=0;i<btns.length;i++){var td=btns[i].parentNode;if(td&&td.getAttribute('data-a')===fp[0]&&td.getAttribute('data-b')===fp[1]){btns[i].focus();break;}}
+  }
   t.onclick=function(e){
     var td=e.target&&e.target.closest?e.target.closest('td[data-a]'):null;if(!td)return;
     var pair=[td.getAttribute('data-a'),td.getAttribute('data-b')];
@@ -285,7 +295,7 @@ function smRenderMatrix(p,c,cyc){
     var direct=(window.__smData.rels||[]).some(function(r){return r[0]===pair[0]&&r[1]===pair[1];});
     if(direct){smDropRawPair(window.__smData,pair[0],pair[1]);window.__smData.rels=window.__smData.rels.filter(function(r){return !(r[0]===pair[0]&&r[1]===pair[1]);});}
     else{smDropRawPair(window.__smData,pair[0],pair[1]);window.__smData.rels.push([pair[0],pair[1]]);}
-    smWriteRels();smRender();
+    window.__smFocusPair=pair;smWriteRels();smRender();
   };
 }
 function smRenderGraph(p,levels){
