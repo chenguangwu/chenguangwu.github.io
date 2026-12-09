@@ -164,6 +164,14 @@ const CASES = [
 {
   "slug": "food/food-calculator",
   "clicks": [
+    "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcShelf()'),h.indexOf('function copyShelfResult()'));var ok=seg.indexOf(\"statusText = '新鲜（剩余\")<0&&seg.indexOf(\"statusText = '尚可存放（剩余\")>=0&&seg.indexOf('（仅按时间估计，非可食用安全结论）')>=0;document.getElementById('__tbProbe').textContent='SHELFLABEL '+(ok?'OK':'BAD');"
+  ],
+  "expect": ["SHELFLABEL OK"],
+  "ref": "状态分级不得再把剩余>3天写成「新鲜」；须写「尚可存放」并统一追加「仅按时间估计，非可食用安全结论」。桩内日期联动不稳定，源码守卫 + Puppeteer 真机双轨。"
+},
+{
+  "slug": "food/food-calculator",
+  "clicks": [
     "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/food-calculator.html','utf8');var seg=h.slice(h.indexOf('function calcBake()'),h.indexOf('function addBakeRow()'));var ok=seg.indexOf(\"raw === ''\")>=0&&seg.indexOf('重量未填写')>=0&&seg.indexOf('须为非负数字')>=0&&seg.indexOf('weight < 0')>=0&&!/parseFloat(inputs\\[1\\].value) \\|\\| 0/.test(seg);document.getElementById('__tbProbe').textContent='BAKEV '+(ok?'OK':'BAD');"
   ],
   "expect": [
