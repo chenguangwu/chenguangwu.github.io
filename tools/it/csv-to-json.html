@@ -601,8 +601,10 @@ function assertSafeJsonNumbers(text){
       }
       var n=Number(raw);
       if(!isFinite(n)) throw new Error((__csvLangEn()?'Non-finite number ':'非有限数字 ')+raw+(__csvLangEn()?'; quote it as a string.':'；请改为字符串。'));
-      // 非零极小值下溢为 0（如 1e-400）不能无损往返，拒绝并改为字符串。
-      if(n===0 && !/^-?0(\.0+)?([eE][+-]?0+)?$/.test(raw)) throw new Error((__csvLangEn()?'Underflowed number ':'下溢数字 ')+raw+(__csvLangEn()?'; quote it as a string.':'；请改为字符串。'));
+      // 真正的零允许任意指数（0e2、-0.00e-400）；非零下溢为 0（如 1e-400）不能无损往返，拒绝并改为字符串。
+      if(n===0 && !/^-?0(?:\.[0-9]*)?(?:[eE][+-]?\d+)?$/.test(raw)) throw new Error((__csvLangEn()?'Underflowed number ':'下溢数字 ')+raw+(__csvLangEn()?'; quote it as a string.':'；请改为字符串。'));
+      // 非零亚正规数（< DBL_MIN）在 JSON.parse 中可能被舍入（如 3e-324 → 5e-324），不能保证无损，一律拒绝。
+      if(n!==0 && Math.abs(n)<2.2250738585072014e-308) throw new Error((__csvLangEn()?'Subnormal number ':'亚正规数字 ')+raw+(__csvLangEn()?'; too small to preserve exactly; quote it as a string.':'；数值过小无法无损保留；请改为字符串。'));
       if(/^[0-9]+$/.test(raw)){
         if(!Number.isSafeInteger(n)) throw new Error((__csvLangEn()?'Integer ':'整数 ')+raw+(__csvLangEn()?' exceeds the safe integer range; quote it as a string.':' 超出安全整数范围；请改为字符串。'));
       }else{

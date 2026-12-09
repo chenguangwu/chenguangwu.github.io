@@ -25184,6 +25184,12 @@ async function main() {
     clicks: ["var d=__hgDist(100,50,50),t=d.tail[45];document.getElementById('__tbProbe').textContent='HGTAIL '+((isFinite(t)&&t>4e-17&&t<5e-17)?'OK':'BAD '+t);"],
     expect: ["HGTAIL OK"],
     ref: "复核失败：右尾用 1-CDF 相消为 0。现从右端累加 tail[]，P(X≥45)=4.5024354777e-17 可保留，结果区 pGe/pGt 改用该数组。" },
+  {
+    slug: "it/csv-to-json",
+    clicks: ["var q=String.fromCharCode(34);var ok0=true;try{assertSafeJsonNumbers('{'+q+'v'+q+':0e2}')}catch(e){ok0=false}var msg='';try{assertSafeJsonNumbers('{'+q+'v'+q+':3e-324}')}catch(e){msg=e.message}document.getElementById('__tbProbe').textContent='CSVSUB '+((ok0&&/亚正规|Subnormal/.test(msg))?'OK':'FAIL:'+ok0+'|'+msg);"],
+    expect: ["CSVSUB OK"],
+    ref: "第112批·零指数与亚正规数：0e2 是合法真零应放行；3e-324 会被 JSON.parse 舍入为 5e-324，不能无损，必须拒绝并提示改字符串。"
+  },
 ];
   for (const c of cases) {
     const r = await runCase(c);
