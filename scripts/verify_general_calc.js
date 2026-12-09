@@ -4243,6 +4243,12 @@ async function main() {
     clicks: ["calc();document.getElementById('v1').value='5000';calc();var has=lastResult!=='';document.getElementById('v1').value='50';calc();document.getElementById('__tbProbe').textContent='QACLEAR '+((!has&&lastResult==='')?'OK':'BAD has='+has+' last='+lastResult);"],
     expect: ["QACLEAR OK"],
     ref: "复核失败：n>N/Ac>=n/d>n 三个关系错误分支只提示不清复制缓存。现所有关系错误统一 lastResult=''；有效结果后触发关系错误不能再复制旧结论。" },
+
+  { slug: "general/detector-118",
+    inputs: { v1:"100", v2:"100", v3:"24.8", v4:"4" },
+    clicks: ["calc();var t=document.getElementById('res').innerText;document.getElementById('__tbProbe').textContent='QAEDGE '+((t.indexOf('74.96分')>=0&&t.indexOf('D级')>=0&&t.indexOf('原始总分 74.96')>=0)?'OK':'BAD '+t.slice(0,120));"],
+    expect: ["QAEDGE OK"],
+    ref: "复核失败：原始 74.96 显示 75.0 却判 D。现距 60/75/85/95 阈值不足 0.05 时改用最多 6 位小数显示原始分并注明按未舍入值分级，边界可区分。" },
 ];
   for (const c of cases) {
     try {

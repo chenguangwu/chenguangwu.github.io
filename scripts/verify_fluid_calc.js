@@ -526,7 +526,13 @@ const CASES = [
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
-  let pass = 0; const fails = [];
+  let pass = 0; const fails = [
+  { slug: "fluid/chezy-velocity",
+    inputs: { C:"50", R:"1", S:"0.001" },
+    clicks: ["calcTool();calcTool();document.getElementById('C').value='';calcTool();var d=document.getElementById('chezy_velocityDiff').innerHTML;document.getElementById('__tbProbe').textContent='CHVDIFF '+((d==='')?'OK':'BAD '+d.slice(0,60));"],
+    expect: ["CHVDIFF OK"],
+    ref: "复核失败：无效态只清表图，旧“与上次计算相比”仍保留。现 __chezyClear 同步清空 chezy_velocityDiff。" },
+];
   for (const c of cases) {
     try {
       const r = await runCase(c);
