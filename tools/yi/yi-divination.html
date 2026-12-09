@@ -290,7 +290,9 @@ function guaBlock(lines, isChanged, title, subtitle, gua, en) {
     renderGuaVisual(lines, isChanged) +
     '<div class="gua-block-name">' + (gua ? ToolBox.escHtml(name) : name) + (level ? '<small>' + ToolBox.escHtml(level) + '</small>' : '') + '</div></div>';
 }
+var __yiCastSeq=0;
 function performDivination() {
+  const __castSeq=++__yiCastSeq;
   const wrap = document.getElementById('divWrap');
   const btn = document.getElementById('divBtn');
   const question = document.getElementById('question').value.trim();
@@ -366,6 +368,7 @@ function performDivination() {
     wrap.classList.remove('thinking');
     btn.disabled = false;
     btn.textContent = '🙏 再次演示';
+    try{ __yi_divinationRecord(question, lines, html, __castSeq); }catch(eR){}
   }, 1500);
 }
 
@@ -442,15 +445,14 @@ function __yi_divinationRender(keys,rk,en){
         TBKit.history.mount('#yi_divinationHist',function(rec){
             __yi_divination_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
+                if(typeof rec.__html==='string'&&rec.__html&&typeof rec.__lines==='string'&&rec.__lines){
+                    if(rec.question!=null){var qe=document.getElementById('question');if(qe)qe.value=rec.question;}
+                    document.getElementById('result').innerHTML=rec.__html;
+                    var btn=document.getElementById('divBtn'); if(btn){btn.disabled=false;btn.textContent=en?'🙏 Cast again':'🙏 再次演示';}
+                    ToolBox.showToast(en?'Replayed the saved cast; the result is not re-randomized.':'已回放当次起卦快照，不会重新随机。','info');
+                }else{
+                    ToolBox.showToast(en?'This legacy record has no full six-line snapshot and cannot be replayed.':'该旧记录未保存完整六爻快照，无法回放；请重新起卦。','warning');
                 }
-                performDivination();
             }catch(e2){}
             __yi_divination_skip=false;
         });
@@ -508,9 +510,19 @@ function __yi_divinationExport(){
 function __yi_divinationPresets(){
     if (typeof TBKit === 'undefined') return;
 }
-var __yi_divination_f0=(typeof performDivination==='function')?performDivination:null;
-if(__yi_divination_f0){
-    performDivination=function(){ var __r=__yi_divination_f0.apply(null,arguments); try{ __yi_divinationExtras(); }catch(e){} return __r; };
+function __yi_divinationRecord(question,lines,html,seq){
+    if(typeof TBKit==='undefined') return;
+    if(seq!==__yiCastSeq) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var rec={};
+    rec.question=question;
+    rec.__lines=JSON.stringify(lines);
+    rec.__html=html;
+    rec[rk]=__yi_divinationResText();
+    rec.__tbScore=__yi_divinationScore(rec[rk]);
+    TBKit.history.record(rec);
+    __yi_divinationRender(['question'],rk,en);
 }
 function __yi_divinationBoot(){ try{ __yi_divinationPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __yi_divinationBoot();

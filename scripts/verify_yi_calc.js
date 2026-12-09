@@ -145,9 +145,13 @@ const CASES = [
   "clicks": ["(function(){var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/64-gua.html','utf8');var ok=/num: 3, name: '屯', symbol: '☵☳'/.test(h)&&/num: 4, name: '蒙', symbol: '☶☵'/.test(h)&&/num: 5, name: '需', symbol: '☵☰'/.test(h)&&/num: 10, name: '履', symbol: '☰☱'/.test(h)&&h.indexOf('收录六十四卦的卦象、卦辞、象传与简要白话概述')>=0&&h.indexOf('不含三百八十四爻逐爻原文')>=0&&h.indexOf('上卦 ${g.upper}')>=0&&h.indexOf('下卦 ${g.lower}')>=0;document.getElementById('__tbProbe').textContent='YI64 '+(ok?'OK':'BAD');})();"],
   "expect": ["YI64 OK"],
   "ref": "抽查屯/蒙/需/履统一上卦在前，且页面不再承诺 384 爻全文。"
-}
-
-];
+},
+{
+  slug: "yi/yi-divination",
+  clicks: ["var recs=[],mounted=null,ran=0;globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){}},history:{list:function(){return[];},record:function(r){recs.push(r);},last:function(){return null;},mount:function(sel,cb){mounted=cb;}},matrix:{table:function(){}},chart:{line:function(){}}};__yiCastSeq=1;__yi_divinationRecord('问事',[{type:1,change:false}],'<p>SNAP</p>',1);var okRec=recs.length===1&&recs[0].question==='问事'&&recs[0].__lines.indexOf('\"type\"')>=0&&recs[0].__html.indexOf('SNAP')>=0;var orig=performDivination;performDivination=function(){ran++;};mounted({question:'旧问',__html:'<p>OLD</p>',__lines:'[]'});var q=document.getElementById('question').value==='旧问'&&document.getElementById('result').innerHTML.indexOf('OLD')>=0;mounted({question:'无快照'});var legacy=document.getElementById('result').innerHTML.indexOf('OLD')>=0;performDivination=orig;var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/yi-divination.html','utf8').indexOf('__yi_divinationRecord(question, lines, html, __castSeq)')>=0&&globalThis.__tbFs.readFileSync(process.cwd()+'/tools/yi/yi-divination.html','utf8').indexOf('该旧记录未保存完整六爻快照')>=0;document.getElementById('__tbProbe').textContent='YIHIST '+((okRec&&q&&ran===0&&legacy&&src)?'OK':'BAD R='+okRec+' Q='+q+' RAN='+ran+' L='+legacy+' S='+src);"],
+  expect: ["YIHIST OK"],
+  ref: "起卦历史在异步结果生成后才写入，记录包含问题、完整六爻 JSON 与结果快照 HTML；回放只渲染快照并恢复问题，不重新随机；旧摘要记录明确提示无法回放且不触发起卦。",
+},];
 async function main() {
   const only = process.argv.slice(2);
   const cases = only.length ? CASES.filter((c) => only.some((o) => c.slug.endsWith("/" + o) || c.slug === o)) : CASES;
