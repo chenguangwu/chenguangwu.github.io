@@ -209,6 +209,12 @@ const CASES = [
     ref: "独立复算：T30/RH50。γ=ln(0.5)+17.27·30/270.3=1.240；Td=237.3·1.240/15.727=18.45（Magnus）。默认 T25/RH60→Td17.3，不出现 18.45 °C 露点温度 Td。"
   },
   {
+    slug: "meteorology/dew-point",
+    inputs: {"T": "25", "RH": "0.5"},
+    expect: ["-41.74 °C 露点温度 Td"],
+    ref: "RH=0.5% 属 (0,100] 合法区间：按原值 ln(0.005) 计算得 Td −41.74 °C；不得套用旧的 max(RH,1) 1% 下限。默认 RH60 得 17.27 °C，强判别。"
+  },
+  {
     slug: "meteorology/heat-index",
     inputs: {"temp": "38", "rh": "60", "wind": "5"},
     expect: ["体感温度 55.0°C"],
