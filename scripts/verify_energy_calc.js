@@ -1689,7 +1689,19 @@ const CASES = [
   slug: "energy/solar-calculator",
   clicks: ["document.getElementById('power').value='5000';document.getElementById('efficiency').value='';calc();var h=String(document.getElementById('result').innerHTML);var a=h.indexOf('系统效率不能留空')>=0;document.getElementById('efficiency').value='0';calc();h=String(document.getElementById('result').innerHTML);var b=h.indexOf('系统效率为 0%')>=0&&h.indexOf('0 kWh')>=0;document.getElementById('efficiency').value='30';calc();h=String(document.getElementById('result').innerHTML);var c=h.indexOf('低于常见 50–100%')>=0;document.getElementById('efficiency').value='120';calc();h=String(document.getElementById('result').innerHTML);var d=h.indexOf('系统效率须在 0–100%')>=0;document.getElementById('__tbProbe').textContent='SOLEFF '+((a&&b&&c&&d)?'OK':'BAD '+a+'|'+b+'|'+c+'|'+d);"],
   expect: ["SOLEFF OK"],
-  ref: "光伏系统效率不再把留空静默按 80%：留空直接提示；0% 作为理论无输出可计算且注明发电/收益为 0；30% 计算结果但提示低于常见 50–100%；120% 越界拦截。",
+  ref: "光伏系统效率不再把留空静默按 80%：留空直接提示；0% 作为理论无输出可计算且注明发电/收益为 0；30% 计算结果但提示低于常见 50–100%；120% 越界拦截。"
+},
+{
+  slug:"energy/fuel-heat-value",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/fuel-heat-value.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 kg')>=0&&h.indexOf('固定低位热值')>=0&&h.indexOf('return {labels:labels,dE:dE,dH:dH,h:h}')>=0;document.getElementById('__tbProbe').textContent='FHVAXIS '+(ok?'OK':'BAD');"],
+  expect:["FHVAXIS OK"],
+  ref:"燃料热值图表质量采样 500/800/1000/1300/1600/2000 kg 非等间隔，必须用 xValues 数值横坐标（不得等距下标），标题补 kg 与当前固定低位热值，参数变化重绘。"
+},
+{
+  slug:"energy/daily-irradiation",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/daily-irradiation.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 h/日')>=0&&h.indexOf('固定峰值 G=')>=0&&h.indexOf('return {labels:labels,dH:dH,dF:dF,g:g}')>=0;document.getElementById('__tbProbe').textContent='DAIAXIS '+(ok?'OK':'BAD');"],
+  expect:["DAIAXIS OK"],
+  ref:"日辐照量时长采样 1/2/3/4.5/6/8 h 非等间隔，必须用 xValues 数值横坐标，标题补 h/日与当前固定峰值 G，参数变化重绘。"
 },];
 
 async function main() {
