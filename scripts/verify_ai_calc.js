@@ -756,6 +756,24 @@ const CASES = [
     "ref": "注入 1/2/3 三条 TypeScript 文本：无规则命中，评分 100；输出明确说明这是规则命中评分，不是安全保证。"
   },
   {
+    slug: "ai/ai-code-review",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ai/ai-code-review.html','utf8');var ok=h.indexOf('function __crInvalidate()')>=0&&h.indexOf('oninput=\"__crInvalidate()\"')>=0&&h.indexOf('onchange=\"__crInvalidate()\"')>=0&&h.indexOf('if(!__crResult){')>=0;document.getElementById('__tbProbe').textContent='CRINV '+(ok?'OK':'BAD');"],
+    expect: ["CRINV OK"],
+    ref: "第235批A：编辑代码/切换语言必须失效旧结果、表格、图表、差值；导出在读无效态时拒绝，不导出上一组。"
+  },
+  {
+    slug: "ai/softmax",
+    clicks: ["var t=document.getElementById('temp'),r=document.getElementById('tempRange');t.value='6';__smSyncRange();var m6=r.max==='6'&&r.value==='6';t.value='0';__smSyncRange();var m0=r.max==='5'&&r.value==='0';document.getElementById('__tbProbe').textContent='SMRANGE '+(m6&&m0?'OK':'BAD');"],
+    expect: ["SMRANGE OK"],
+    ref: "第235批A：温度数字框为唯一口径，滑块上限随数字框动态扩展；T=6 滑块 max/value=6，T=0 保持 [0,5]；历史回放走同一同步函数。"
+  },
+  {
+    slug: "ai/softmax",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/ai/softmax.html','utf8');var ok=h.indexOf('Math.min(5,Math.max(0,tv))')<0&&h.indexOf('__smSyncRange()')>=0;document.getElementById('__tbProbe').textContent='SMREPLAY '+(ok?'OK':'BAD');"],
+    expect: ["SMREPLAY OK"],
+    ref: "第235批A：历史回填不再把滑块夹在 0–5，改走 __smSyncRange 与数字框对齐。"
+  },
+  {
     "slug": "ai/ai-prompt-generator",
     "inputs": {
       "role": "abc123测试",

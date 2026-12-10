@@ -7831,6 +7831,12 @@ const CASES = [
     ref: "第942批：JSON→TOML 必须对根层/嵌套 null 拒绝并指出路径，不能静默改成空字符串；英文态错误文案同步。",
   },
   {
+    slug: "it/toml-formatter",
+    clicks: ["var obj=parseToml('x = { __tomlScalar = \"datetime\", raw = \"hello\", value = \"world\" }');var js=__tomlToJsonValue(obj,'$',[]);var o=JSON.stringify(js);var ok=o.indexOf('\"raw\"')>=0&&o.indexOf('\"value\"')>=0&&o.indexOf('hello')>=0&&o.indexOf('world')>=0;document.getElementById('__tbProbe').textContent='TOMLSPOOF '+(ok?'OK':'BAD:'+o);"],
+    expect: ["TOMLSPOOF OK"],
+    ref: "伪造的 __tomlScalar 字符串属性不得被识别为内部标量；内联表三键须在 JSON 输出保留，不能塌缩成标量值。"
+  },
+  {
     slug: "it/xxencode",
     inputs: { input: "Hi" },
     clicks: ["enc()"],
@@ -21791,9 +21797,9 @@ const CASES = [
   {
     slug: "it/json-schema-validator",
     inputs: { schema: '{"type":"integer","x-custom":1}', data: "2" },
-    clicks: ["validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='VSUNKNOWN '+((h.indexOf('未通过')>-1&&h.indexOf('不支持')>-1)?'OK':'BAD:'+h);"],
+    clicks: ["validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='VSUNKNOWN '+((h.indexOf('校验通过')<0&&h.indexOf('不支持')>-1)?'OK':'BAD:'+h);"],
     expect: ["VSUNKNOWN OK"],
-    ref: "不支持的关键字必须明确提示，不能给出完整通过结论。",
+    ref: "不支持的关键字必须明确提示，不能给出完整通过结论；三态下仅未知归「校验未完成」，不与确定错误混为「未通过」。",
   },
   // ===== 第807批：Properties / TOML / TSV =====
   {
@@ -22963,9 +22969,9 @@ const CASES = [
   },
 {
     slug: "it/hash",
-    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var a=h.indexOf('var seq = ++__hashSeq.file'),b=h.indexOf('function clearFile'),seg=h.slice(a,b);var ok=seg.indexOf('读取完成前已切换')>=0&&seg.indexOf('期间已切换')>=0;document.getElementById('__tbProbe').textContent='HASHSEQ '+(ok?'OK':'BAD');"],
+    clicks: ["var __r=[];globalThis.FileReader=function(){var r={onload:null,onerror:null,readAsArrayBuffer:function(){__r.push(r);},result:null};return r;};window.__hashHandleFile({name:'a.bin',size:1,type:''});window.__hashHandleFile({name:'b.bin',size:2,type:''});var rA=__r[0];rA.result=new ArrayBuffer(1);rA.onload({target:{result:rA.result}});var raceEmpty=document.getElementById('fileResults').innerHTML===''&&window.__hashSeq.file===2;var rB=__r[1];rB.result=new ArrayBuffer(2);rB.onload({target:{result:rB.result}});document.getElementById('__tbProbe').textContent='HASHSEQ '+(raceEmpty?'OK':'BAD race='+JSON.stringify(document.getElementById('fileResults').innerHTML));"],
     expect: ["HASHSEQ OK"],
-    ref: "文件读取与摘要计算两段异步都须校验代次：读取完成前切换/清空、摘要期间切换/清空，旧结果都不能覆盖新状态。"
+    ref: "可执行断言：A 先选后到、B 后选先到，A 的迟到回包被文件代次守卫丢弃（不覆盖新文件结果）；完成后代次为 2。"
   },
 {
     slug: "it/hash",
@@ -22975,10 +22981,16 @@ const CASES = [
     ref: "上述工具历史把 input/output 存前 100/200 字；回填输入被截断后重算不完整，输出快照也无法完整还原。现两者均存完整值，列表展示自行截短。"
   },
 {
+    slug: "it/hash",
+    clicks: ["var __r=[];globalThis.FileReader=function(){var r={onload:null,onerror:null,readAsArrayBuffer:function(){__r.push(r);},result:null};return r;};window.__hashHandleFile({name:'c.bin',size:3,type:''});__r[0].onerror();var res=document.getElementById('fileResults').innerHTML;var ok=/读取失败|Failed to read/.test(res);document.getElementById('__tbProbe').textContent='HASHERR '+(ok?'OK':'BAD:'+JSON.stringify(res));"],
+    expect: ["HASHERR OK"],
+    ref: "可执行断言：读取 onerror 分支显示错误提示，旧摘要/复制入口被清空（fileResults 仅含失败文案）。"
+  },
+{
     slug: "it/base64-file",
-    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/base64-file.html','utf8');var ok=h.indexOf(\"lastFile=f;lastFull=''\")>=0&&h.indexOf(\"lastFile=null;lastFull=''\")>=0;document.getElementById('__tbProbe').textContent='B64CLEAR '+(ok?'OK':'BAD');"],
+    clicks: ["var __r=[];globalThis.FileReader=function(){var r={onload:null,onerror:null,readAsDataURL:function(){__r.push(r);},result:null};return r;};fileToBase64({name:'a.png',size:1,type:'image/png'});__r[0].result='data:image/png;base64,AAAA';__r[0].onload({target:{result:__r[0].result}});var before=document.getElementById('b64Out').value;fileToBase64({name:'b.png',size:2,type:'image/png'});var after=document.getElementById('b64Out').value;var ok=before.indexOf('AAAA')>=0&&after==='';document.getElementById('__tbProbe').textContent='B64CLEAR '+(ok?'OK':'BAD b='+JSON.stringify(before)+'/'+JSON.stringify(after));"],
     expect: ["B64CLEAR OK"],
-    ref: "新选文件、清空、读取失败都必须清 lastFull；否则读取 B 期间切换前缀会从 A 的缓存重新显示并可复制旧结果。"
+    ref: "可执行断言：新选文件立即清 lastFull 与输出框；读取 B 期间 A 的旧 Base64 不得残留到可复制/下载入口。"
   },
 {
     slug: "it/phone-screen-sizes",
@@ -23227,6 +23239,20 @@ const CASES = [
     ref: "IT-N952：Java 根为对象数组时元素类不能是 public 顶层类（与 Root 并列即多 public 编译失败），应生成包内顶层 class RootItem 及其子类；真实 javac 验证通过。"
   },
   {
+    slug: "it/json-to-code",
+    inputs: {},
+    clicks: ["var tests=[{lit:'9007199254740993',want:{java:'BigInteger',csharp:'BigInteger',kotlin:'java.math.BigInteger',go:'string',proto:'string'}},{lit:'9223372036854775807',want:{java:'BigInteger',csharp:'BigInteger',kotlin:'java.math.BigInteger',go:'string',proto:'string',rust:'i64'}},{lit:'9223372036854775808',want:{rust:'serde_json::Value',java:'BigInteger',go:'string',proto:'string'}},{lit:'-9223372036854775808',want:{rust:'i64',java:'BigInteger'}}];var bad='';tests.forEach(function(t){Object.keys(t.want).forEach(function(l){document.getElementById('input').value='{\"a\":'+t.lit+'}';setLang(l);var o=String(window.__jcLastCode||'');if(o.indexOf(t.want[l])<0)bad+=l+':'+t.lit+':'+o.slice(0,40)+'|';});});document.getElementById('output').textContent='JCRAWBOUND '+(bad?'BAD:'+bad:'OK');"],
+    expect: ["JCRAWBOUND OK"],
+    ref: "IT-N952：以解析前扫描的原始整数字面量（BigInt）判定档位，不被 JSON.parse 舍入的 double 误导。2^53+1 / i64 上下界 / i64 上界+1 在 Java/C#/Kotlin/Go/Proto/Rust 生成对应类型；Rust 超 i64 退回 serde_json::Value。"
+  },
+  {
+    slug: "it/json-to-code",
+    inputs: {},
+    clicks: ["document.getElementById('input').value='{\"a\":9007199254740993}';setLang('java');var o=String(window.__jcLastCode||'');var note=o.indexOf('读取时需自行转换输入')>=0&&o.indexOf('$.a')>=0&&o.indexOf('BigInteger')>=0;document.getElementById('output').textContent='JCNOTE '+(note?'OK':'BAD:'+o.slice(0,120));"],
+    expect: ["JCNOTE OK"],
+    ref: "IT-N952：超安全整数降级为 BigInteger/string 时，结果区必须给出双语提示（原始数值按大整数/字符串表达，读取时需自行转换输入），并标注字段路径，不得静默降级。"
+  },
+  {
     slug: "it/json-schema-validator",
     inputs: {},
     clicks: ["document.getElementById('schema').value='{\"type\":\"array\",\"items\":false}';document.getElementById('data').value='[1]';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSITEMS '+((h.indexOf('未通过')>=0&&h.indexOf('items 为 false')>=0&&h.indexOf('校验通过')<0)?'OK':'BAD:'+h);"],
@@ -23260,6 +23286,20 @@ const CASES = [
     clicks: ["document.getElementById('schema').value='{\"anyOf\":[{\"type\":\"string\"},{\"$ref\":\"#/missing\"}]}';document.getElementById('data').value='1';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSREFUNK '+((h.indexOf('anyOf 存在无法验证')>=0&&h.indexOf('校验通过')<0)?'OK':'BAD:'+h);"],
     expect: ["VSREFUNK OK"],
     ref: "IT-N953：anyOf 无可确定通过分支且含无法验证分支时须输出未完成，不能仅因“没有错误”就宣告通过。"
+  },
+  {
+    slug: "it/json-schema-validator",
+    inputs: {},
+    clicks: ["document.getElementById('schema').value='{\"$ref\":\"https://example.com/schema\"}';document.getElementById('data').value='3';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSEXTREF '+((h.indexOf('校验未完成')>=0&&h.indexOf('未通过')<0&&h.indexOf('外部 $ref')>=0)?'OK':'BAD:'+h);"],
+    expect: ["VSEXTREF OK"],
+    ref: "三态：外部 $ref 配任意数据只有未知、无确定错误，应判「校验未完成」，不得混进确定错误而显示「未通过」。"
+  },
+  {
+    slug: "it/json-schema-validator",
+    inputs: {},
+    clicks: ["document.getElementById('schema').value='{\"type\":\"string\",\"not\":{\"$ref\":\"#/missing\"}}';document.getElementById('data').value='2';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSMIXED '+((h.indexOf('未通过')>=0&&h.indexOf('无法验证')>=0)?'OK':'BAD:'+h);"],
+    expect: ["VSMIXED OK"],
+    ref: "三态：确定错误（类型不匹配）与未知（not 内缺失引用）并存时判「未通过（另有无法验证的部分）」，两类原因分别列出。"
   },
   {
     slug: "it/json-schema-generator",
@@ -23627,6 +23667,81 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/timestamp-converter.html','utf8');var ok=h.indexOf('导出当前明细 CSV')>=0&&h.indexOf('导出历史摘要 CSV')>=0&&h.indexOf('function __timestamp_converterExportCurrent')>=0&&h.indexOf('timestamp-converter-current.csv')>=0;document.getElementById('__tbProbe').textContent='TSEXUI '+(ok?'OK':'BAD');"],
   expect: ["TSEXUI OK"],
   ref: "UI 必须把「导出当前明细」与「导出历史摘要」拆成两个明确入口；旧版单一「导出明细 CSV」实际导出历史表。"
+},
+// ── 第235批A ──
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__rows=rows;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};"
+    + "document.getElementById('n').value='10';document.getElementById('p').value='0.5';document.getElementById('k').value='5';calculate();"
+    + "__binomial_distributionExportCurrent();"
+    + "var head=__rows.map(function(r){return r[0];}).join('|');"
+    + "var has=['n','p','k','P(X=k)','mean np','variance np(1-p)','C(n,k)'].every(function(x){return head.indexOf(x)>=0;});"
+    + "var nRow=__rows.filter(function(r){return r[0]==='n';})[0];"
+    + "document.getElementById('__tbProbe').textContent='BINCUREXP '+(has&&nRow&&String(nRow[1])==='10'?'OK':'BAD');"],
+  expect: ["BINCUREXP OK"],
+  ref: "第235批A：「导出当前完整结果 CSV」必须取当前计算对象（n/p/k、PMF/CDF、均值方差、分步组合数），不再导出历史摘要表。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__rows=rows;},exportTable:function(){},diffBox:function(){},toast:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};"
+    + "document.getElementById('n').value='10';document.getElementById('p').value='0.5';document.getElementById('k').value='5';calculate();"
+    + "var snap1=__binSnap;"
+    + "document.getElementById('p').value='2';calculate();"
+    + "var snap2=__binSnap;"
+    + "__binomial_distributionExportCurrent();"
+    + "var stale=__rows.length>0&&__rows.some(function(r){return String(r[0])==='n'&&String(r[1])==='10';});"
+    + "document.getElementById('__tbProbe').textContent='BINSNAP '+(snap1&&snap2===null&&!stale?'OK':'BAD snap1='+(!!snap1)+' snap2Null='+(snap2===null)+' stale='+stale+' rows='+__rows.length);"],
+  expect: ["BINSNAP OK"],
+  ref: "第235批A2：先有效算一次（快照非空），再把 p 改成 2 触发越界错误；早退分支必须清空 __binSnap，导出当前结果被拒绝且不得写出含旧参数 n=10/p=0.5 的 CSV。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var paramKey=h.indexOf('for(var i=0;i<keys.length;i++){')>=0&&h.indexOf('String(last[keys[i]])!==String(snap[keys[i]])')>=0;var noWindow=h.indexOf('now-__binomial_distribution_last<1000')<0;document.getElementById('__tbProbe').textContent='BINHIST '+(paramKey&&noWindow?'OK':'BAD');"],
+  expect: ["BINHIST OK"],
+  ref: "第235批A：去重键必须含参数（逐键比对 last vs snap），参数不同不得静默丢弃；旧 1 秒时间窗直接跳过逻辑已移除。桩环境 querySelectorAll 静态输入恒空，记录计数无法在 Node 桩内驱动，走源码形态断言。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var ok=h.indexOf('var __binSnap=null, __binInit=true;')>=0&&h.indexOf('if (__binInit) { __binInit=false; return; }')>=0&&h.indexOf('now-__binomial_distribution_last<1000')<0;document.getElementById('__tbProbe').textContent='BININIT '+(ok?'OK':'BAD');"],
+  expect: ["BININIT OK"],
+  ref: "第235批A：启动自跑（boot calculate）经 __binInit 守卫不写用户历史；旧 1 秒时间窗静默丢弃逻辑已移除。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var ok=h.indexOf('__binL(\\'p 必须在 0~1 之间\\'')>=0&&h.indexOf('__binL(\\'k 必须在 0~n 之间\\'')>=0&&h.indexOf('data-zh=\"p 必须在 0~1 之间\"')>=0;document.getElementById('__tbProbe').textContent='BINLANG '+(ok?'OK':'BAD');"],
+  expect: ["BINLANG OK"],
+  ref: "第235批A：p/k 校验提示与结果卡/分步文案走双语（__binL 三元 + data-zh），不再只写中文。"
+},
+{
+  slug: "it/hypergeometric-distribution",
+  clicks: ["var d=__hgDist(10000,5000,5000);var c=d.pmf[2500];var tot=d.pmf.reduce(function(a,b){return a+b;},0);function lc(n,k){if(k<0||k>n)return -Infinity;k=Math.min(k,n-k);var r=0;for(var i=0;i<k;i++)r+=Math.log(n-i)-Math.log(i+1);return r;}var ind=Math.exp(lc(5000,2500)+lc(5000,2500)-lc(10000,5000));var ok=isFinite(c)&&c>0.015&&c<0.017&&Math.abs(c-ind)/ind<1e-6&&tot>0.999&&tot<1.001;document.getElementById('__tbProbe').textContent='HGLOCK '+(ok?'OK '+c.toExponential(3)+' tot='+tot.toFixed(6):'BAD c='+c+' tot='+tot+' ind='+ind);"],
+  expect: ["HGLOCK OK"],
+  ref: "第235批A：N=10000/K=n=5000 中心 PMF≈0.015965，与独立对数 PMF 一致、全区间总和归一；不从左端端点递推下溢成 0。"
+},
+{
+  slug: "it/code-runner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/code-runner.html','utf8');var ok=h.indexOf('r === null ? \"null\"')>=0&&h.indexOf('r === undefined ? \"undefined\"')>=0&&h.indexOf('r == null ? \"(undefined)\"')<0;document.getElementById('__tbProbe').textContent='CRNULL '+(ok?'OK':'BAD');"],
+  expect: ["CRNULL OK"],
+  ref: "第235批A：Promise.reject(null) 必须显示 null、reject(undefined) 显示 undefined；旧 `r == null ? (undefined)` 把两者混成 undefined 的写法不得保留。"
+},
+{
+  slug: "it/poisson-distribution",
+  clicks: ["var before=logFactorial.cache?logFactorial.cache.length:0;var v=logFactorial(1e12);var after=logFactorial.cache?logFactorial.cache.length:0;var ok=isFinite(v)&&!isNaN(v)&&after<=100001;document.getElementById('__tbProbe').textContent='POISLF '+(ok?'OK finite':'BAD v='+v+' cache='+after);"],
+  expect: ["POISLF OK"],
+  ref: "第235批A：k 超出缓存上限后走 Stirling 近似直接求值，不得同步扩充阶乘缓存到百亿项；返回值必须有限非 NaN。"
+},
+{
+  slug: "it/poisson-distribution",
+  inputs: { lambda: "1e12", k: "0" },
+  clicks: ["document.getElementById('lambda').value='1e12';document.getElementById('k').value='0';calculate();var o=document.getElementById('output').innerHTML;var ok=o.indexOf('分布图已省略')>=0||o.indexOf('PMF chart')>=0;document.getElementById('__tbProbe').textContent='POISCHART '+(ok?'OK':'BAD');"],
+  expect: ["POISCHART OK"],
+  ref: "第235批A：λ>1e7 时分布图直接省略并给出守卫说明，禁止同步长循环抽样；PMF/CDF 仍走对数域。"
+},
+{
+  slug: "it/normal-distribution",
+  clicks: ["document.getElementById('mu').value='0';document.getElementById('sigma').value='1';currentMode=1;document.getElementById('a').value='9';document.getElementById('b').value='10';calculate();var o=document.getElementById('output').innerHTML;var m=o.match(/1\\.1285\\d*[eE]-19/);document.getElementById('__tbProbe').textContent='NORTAIL '+(m?'OK '+m[0]:'BAD');"],
+  expect: ["NORTAIL OK"],
+  ref: "第235批A：同侧深尾区间 [9,10] 走 Tail(9)−Tail(10) 稳定求差 ≈1.1285122e-19，不得被两个 CDF 相消成 0。"
 },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

@@ -126,7 +126,7 @@
 
     <div class="input-row">
       <label for="lang">选择语言</label>
-      <select id="lang" style="width:100%;padding:6px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text-primary);">
+      <select id="lang" onchange="__crInvalidate()" style="width:100%;padding:6px;border:1px solid var(--border-color);border-radius:6px;background:var(--bg-body);color:var(--text-primary);">
         <option value="javascript">JavaScript</option>
         <option value="typescript">TypeScript</option>
       </select>
@@ -134,7 +134,7 @@
 
     <div class="input-row">
       <label for="code">粘贴代码</label>
-      <textarea id="code" class="code-area" placeholder="粘贴需要审查的代码..."></textarea>
+      <textarea id="code" class="code-area" placeholder="粘贴需要审查的代码..." oninput="__crInvalidate()"></textarea>
     </div>
 
     <div id="crPresets"></div>
@@ -328,6 +328,14 @@ function __crClearViews() {
   ['crTable', 'crDiff', 'aicrChart'].forEach(function (id) { var el = document.getElementById(id); if (el) el.innerHTML = ''; });
 }
 
+// 编辑代码或切换语言后，旧审查结果/表格/图表/差值一律失效，避免导出仍取到上一组。
+function __crInvalidate() {
+  __crResult = null;
+  var sb=document.getElementById('scoreBox'); if(sb) sb.innerHTML='';
+  var rt=document.getElementById('result'); if(rt) rt.innerHTML='';
+  __crClearViews();
+}
+
 function review() {
   const code = document.getElementById('code').value;
   const langEl = document.getElementById('lang');
@@ -432,7 +440,15 @@ function __crPresets(){
     }catch(e){}
 }
 
-function __crExport(){ if(typeof TBKit==='undefined')return; try{TBKit.util.exportTable('#crTable','code-review.csv');}catch(e){} }
+function __crExport(){
+  if(typeof TBKit==='undefined')return;
+  if(!__crResult){
+    var en=__crL('Review result is invalid; run review after editing code.','审查结果已失效，编辑代码后请重新审查');
+    try{ TBKit.util.toast(en,'warning'); }catch(e){}
+    return;
+  }
+  try{TBKit.util.exportTable('#crTable','code-review.csv');}catch(e){}
+}
 function __crExtras(){
     if(typeof TBKit==='undefined')return;
     try{

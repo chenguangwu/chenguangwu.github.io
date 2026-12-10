@@ -271,6 +271,8 @@ function convert(){
   const rootName = document.getElementById('rootName').value || 'Root';
   if(!input.trim()){ document.getElementById('output').textContent = ''; return; }
   let obj;
+  __jcRawMap = jcScanRawInts(input);
+  __jcWideNotes = [];
   try{ obj = JSON.parse(input); }
   catch(e){ const __h0='<span class="com">// JSON 解析错误: ' + escapeHtml(e.message) + '</span>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h0; return; }
   let code = '';
@@ -290,6 +292,13 @@ function convert(){
     code = '// ' + ((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?'generation failed':'生成失败') + ': ' + (err && err.message ? err.message : String(err));
   }
   window.__jcLastCode = code;
+  if(__jcWideNotes.length){
+    var noteHead = jcT('// 注：下列字段的原始 JSON 数值超出原生整数安全范围，已按字符串/大整数表达，读取时需自行转换输入：',
+      '// Note: the fields below exceed the native safe integer range and are expressed as string/BigInteger; convert the input yourself when reading:');
+    var noteList = __jcWideNotes.map(function(n){ return '//   ' + n.path + ' = ' + n.lit; }).join('\n');
+    code = noteHead + '\n' + noteList + '\n\n' + code;
+    window.__jcLastCode = code;
+  }
   const __h1=highlight(code, lang);if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
 }
 function jsType(v){
@@ -375,6 +384,74 @@ function jcRoot(name){
 function jcNull(){
   return '// ' + jcT('输入是 null，无法推断类型：请提供对象或数组样例', 'input is null: provide an object or array sample');
 }
+// —— 原始整数字面量映射（IT-N952）：JSON.parse 先把大整数舍入成 double，2^53 / 2^63 边界会失真。
+// 解析前扫描原文，建立「路径 → 原始整数字面量」；i64/int64/MIN_SAFE 判定以原始字面量（BigInt）为准。
+var __jcRawMap = new Map();
+function jcScanRawInts(text){
+  var map = new Map();
+  if(typeof text!=='string' || !text) return map;
+  var i=0, n=text.length, ch, inStr=false, esc=false, str='';
+  var stack=[], pendingKey=null, expectKey=false;
+  function curPath(){ var p='$'; for(var f=0;f<stack.length;f++){ var fr=stack[f]; if(fr.type==='arr') p+='['+fr.idx+']'; else p+='.'+fr.key; } return p; }
+  while(i<n){
+    ch=text[i];
+    if(inStr){
+      if(esc){ esc=false; }
+      else if(ch==='\\'){ esc=true; }
+      else if(ch==='"'){ inStr=false; if(expectKey){ pendingKey=str; expectKey=false; var topF=stack[stack.length-1]; if(topF&&topF.type==='obj') topF.key=str; } }
+      str+=ch; i++; continue;
+    }
+    if(ch==='"'){ inStr=true; str=''; i++; continue; }
+    if(ch==='{'){ stack.push({type:'obj',key:''}); expectKey=true; pendingKey=null; i++; continue; }
+    if(ch==='['){ stack.push({type:'arr',idx:0}); i++; continue; }
+    if(ch==='}'||ch===']'){ stack.pop(); pendingKey=null; i++; continue; }
+    if(ch===','){
+      var top=stack[stack.length-1];
+      if(top){ if(top.type==='arr') top.idx++; else expectKey=true; }
+      pendingKey=null; i++; continue;
+    }
+    if(ch===':'){ i++; continue; }
+    if(ch==='-'||(ch>='0'&&ch<='9')){
+      var j=i;
+      if(text[j]==='-') j++;
+      while(j<n&&text[j]>='0'&&text[j]<='9') j++;
+      var frac=false;
+      if(text[j]==='.'){ frac=true; j++; while(j<n&&text[j]>='0'&&text[j]<='9') j++; }
+      if(text[j]==='e'||text[j]==='E'){ frac=true; j++; if(text[j]==='+'||text[j]==='-') j++; while(j<n&&text[j]>='0'&&text[j]<='9') j++; }
+      var lit=text.slice(i,j);
+      var t=stack[stack.length-1];
+      var p=curPath();
+      if(t&&t.type==='arr') p='$['+t.idx+']';
+      if(!frac) map.set(p, lit);
+      i=j; continue;
+    }
+    i++;
+  }
+  return map;
+}
+function jcRawBigInt(path){
+  var lit = __jcRawMap.get(path);
+  if(lit===undefined) return null;
+  try{ return BigInt(lit); }catch(e){ return null; }
+}
+var __JC_I32_MIN=BigInt(-2147483648), __JC_I32_MAX=BigInt(2147483647);
+var __JC_I64_MIN=BigInt('-9223372036854775808'), __JC_I64_MAX=BigInt('9223372036854775807');
+var __JC_SAFE_MIN=BigInt(Number.MIN_SAFE_INTEGER), __JC_SAFE_MAX=BigInt(Number.MAX_SAFE_INTEGER);
+// 以原始字面量（BigInt）判定整数档位：i32 窄整型 / i64 长整型 / wide 超出安全整数范围；无字面量返回 null。
+function jcRawTier(path){
+  var raw = jcRawBigInt(path);
+  if(raw===null) return null;
+  if(raw<__JC_SAFE_MIN||raw>__JC_SAFE_MAX) return 'wide';
+  if(raw<__JC_I32_MIN||raw>__JC_I32_MAX) return 'i64';
+  return 'i32';
+}
+// 记录被降级为字符串 / 大整数的超宽字段，供结果区输出双语提示（读取时需自行转换输入）。
+var __jcWideNotes = [];
+function jcMarkWide(path){
+  var raw = jcRawBigInt(path);
+  if(raw===null) return;
+  if(raw<__JC_SAFE_MIN||raw>__JC_SAFE_MAX) __jcWideNotes.push({path:path, lit:String(raw)});
+}
 /* 递归收集嵌套对象类型（去重，父在前、子在后） */
 function jcSubs(obj, parentType, out, seen){
   if(!jcObj(obj)) return;
@@ -450,29 +527,38 @@ function goUnsupportedKey(value){
   }
   return null;
 }
-function goPrim(v){
+function goPrim(v, path){
   if(v === null) return 'interface{}';
   if(typeof v === 'string') return 'string';
-  if(typeof v === 'number'){ if(!Number.isInteger(v)) return 'float64'; if(!Number.isSafeInteger(v)) return 'string'; if(v > 2147483647 || v < -2147483648) return 'int64'; return 'int'; }
+  if(typeof v === 'number'){
+    var raw = jcRawBigInt(path);
+    if(raw!==null){
+      if(raw<__JC_SAFE_MIN||raw>__JC_SAFE_MAX){ __jcWideNotes.push({path:path, lit:String(raw)}); return 'string'; }
+      if(raw<__JC_I32_MIN||raw>__JC_I32_MAX) return 'int64';
+      return 'int';
+    }
+    if(!Number.isInteger(v)) return 'float64'; if(!Number.isSafeInteger(v)) return 'string'; if(v > 2147483647 || v < -2147483648) return 'int64'; return 'int';
+  }
   if(typeof v === 'boolean') return 'bool';
   return 'interface{}';
 }
-function goFieldType(v, tname){
-  if(Array.isArray(v)) return v.length ? '[]' + goFieldType(v[0], tname) : '[]interface{}';
+function goFieldType(v, tname, path){
+  if(Array.isArray(v)) return v.length ? '[]' + goFieldType(v[0], tname, path+'[0]') : '[]interface{}';
   if(jcObj(v)) return tname;
-  return goPrim(v);
+  return goPrim(v, path);
 }
-function goBody(obj, typeName){
+function goBody(obj, typeName, path){
   var used = {}, lines = ['type ' + typeName + ' struct {'];
   Object.keys(obj).forEach(function(k){
     var base = jcSafe(jcIdent(k, 'pascal'), 'go');
     // Go 仅导出以大写字母开头的字段；汉字等非大写字母需加前缀。
     if(!/^[A-Z]/.test(base)) base = 'F' + base;
     var f = jcUniq(base, used);
+    var fpath = (path?path+'.':'$.')+k;
     var tag = 'json:"' + jcStr(k) + '"';
     // 原键含反引号/换行时，backtick 原始字符串会被截断 ⇒ 退回转义过的普通字符串字面量
     var tagLit = /[`\r\n]/.test(String(k)) ? JSON.stringify(tag) : '`' + tag + '`';
-    lines.push('\t' + f + ' ' + goFieldType(obj[k], jcSubName(typeName, k)) + ' ' + tagLit);
+    lines.push('\t' + f + ' ' + goFieldType(obj[k], jcSubName(typeName, k), fpath) + ' ' + tagLit);
   });
   lines.push('}');
   return lines.join('\n');
@@ -485,13 +571,13 @@ function toGo(obj, name){
   if(Array.isArray(obj)){
     if(!obj.length) head = 'type ' + root + ' []interface{}';
     else {
-      head = 'type ' + root + ' []' + goFieldType(obj[0], root + 'Item');
+      head = 'type ' + root + ' []' + goFieldType(obj[0], root + 'Item', '$[0]');
       if(jcObj(jcMergeArray(obj))){ subs.push({ name: root + 'Item', obj: jcMergeArray(obj) }); jcSubs(jcMergeArray(obj), root + 'Item', subs, {}); }
     }
   } else if(!jcObj(obj)){
-    head = 'type ' + root + ' ' + goPrim(obj);
+    head = 'type ' + root + ' ' + goPrim(obj, '$');
   } else {
-    head = goBody(obj, root);
+    head = goBody(obj, root, '$');
     jcSubs(obj, root, subs, {});
   }
   var out = ['package main', '', head];
@@ -499,24 +585,31 @@ function toGo(obj, name){
   return out.join('\n');
 }
 /* ---------- C# ---------- */
-function csPrim(v){
+function csPrim(v, path){
   if(v === null) return 'object';
   if(typeof v === 'string') return 'string';
-  if(typeof v === 'number'){ if(!Number.isInteger(v)) return 'double'; if(!Number.isSafeInteger(v)) return 'System.Numerics.BigInteger'; if(v > 2147483647 || v < -2147483648) return 'long'; return 'int'; }
+  if(typeof v === 'number'){
+    var tier = jcRawTier(path);
+    if(tier==='i32') return 'int';
+    if(tier==='i64') return 'long';
+    if(tier==='wide'){ jcMarkWide(path); return 'System.Numerics.BigInteger'; }
+    if(!Number.isInteger(v)) return 'double'; if(!Number.isSafeInteger(v)) return 'System.Numerics.BigInteger'; if(v > 2147483647 || v < -2147483648) return 'long'; return 'int';
+  }
   if(typeof v === 'boolean') return 'bool';
   return 'object';
 }
-function csFieldType(v, tname){
-  if(Array.isArray(v)) return v.length ? 'List<' + csFieldType(v[0], tname) + '>' : 'List<object>';
+function csFieldType(v, tname, path){
+  if(Array.isArray(v)) return v.length ? 'List<' + csFieldType(v[0], tname, path+'[0]') + '>' : 'List<object>';
   if(jcObj(v)) return tname;
-  return csPrim(v);
+  return csPrim(v, path);
 }
-function csBody(obj, typeName){
+function csBody(obj, typeName, path){
   var used = {}, lines = ['public class ' + typeName, '{'];
   Object.keys(obj).forEach(function(k){
     var f = jcUniq(jcSafe(jcIdent(k, 'pascal'), 'csharp'), used);
+    var fpath = (path?path+'.':'$.')+k;
     lines.push('    [Newtonsoft.Json.JsonProperty("' + jcStr(k) + '")]');
-    lines.push('    public ' + csFieldType(obj[k], jcSubName(typeName, k)) + ' ' + f + ' { get; set; }');
+    lines.push('    public ' + csFieldType(obj[k], jcSubName(typeName, k), fpath) + ' ' + f + ' { get; set; }');
   });
   lines.push('}');
   return lines.join('\n');
@@ -527,13 +620,13 @@ function toCSharp(obj, name){
   if(Array.isArray(obj)){
     if(!obj.length) head = 'public class ' + root + ' : List<object> { }';
     else {
-      head = 'public class ' + root + ' : List<' + csFieldType(obj[0], root + 'Item') + '> { }';
+      head = 'public class ' + root + ' : List<' + csFieldType(obj[0], root + 'Item', '$[0]') + '> { }';
       if(jcObj(jcMergeArray(obj))){ subs.push({ name: root + 'Item', obj: jcMergeArray(obj) }); jcSubs(jcMergeArray(obj), root + 'Item', subs, {}); }
     }
   } else if(!jcObj(obj)){
-    head = '// ' + jcT('根节点为标量，用单字段类包装', 'scalar root wrapped in a single-field class') + '\npublic class ' + root + '\n{\n    public ' + csPrim(obj) + ' Value { get; set; }\n}';
+    head = '// ' + jcT('根节点为标量，用单字段类包装', 'scalar root wrapped in a single-field class') + '\npublic class ' + root + '\n{\n    public ' + csPrim(obj, '$') + ' Value { get; set; }\n}';
   } else {
-    head = csBody(obj, root);
+    head = csBody(obj, root, '$');
     jcSubs(obj, root, subs, {});
   }
   var out = ['using System;', 'using System.Collections.Generic;', 'using System.Numerics;', '', head];
@@ -541,10 +634,14 @@ function toCSharp(obj, name){
   return out.join('\n');
 }
 /* ---------- Java ---------- */
-function javaPrim(v){
+function javaPrim(v, path){
   if(v === null) return 'Object';
   if(typeof v === 'string') return 'String';
   if(typeof v === 'number'){
+    var tier = jcRawTier(path);
+    if(tier==='i32') return 'Integer';
+    if(tier==='i64') return 'Long';
+    if(tier==='wide'){ jcMarkWide(path); return 'BigInteger'; }
     if(!Number.isInteger(v)) return 'Double';
     if(!Number.isSafeInteger(v)) return 'BigInteger';
     if(v > 2147483647 || v < -2147483648) return 'Long';
@@ -553,18 +650,19 @@ function javaPrim(v){
   if(typeof v === 'boolean') return 'Boolean';
   return 'Object';
 }
-function javaFieldType(v, tname){
-  if(Array.isArray(v)) return v.length ? 'List<' + javaFieldType(v[0], tname) + '>' : 'List<Object>';
+function javaFieldType(v, tname, path){
+  if(Array.isArray(v)) return v.length ? 'List<' + javaFieldType(v[0], tname, path+'[0]') + '>' : 'List<Object>';
   if(jcObj(v)) return tname;
-  return javaPrim(v);
+  return javaPrim(v, path);
 }
-function javaBody(obj, typeName, indent, nested, topNonPublic){
+function javaBody(obj, typeName, indent, nested, topNonPublic, path){
   var pad = indent || '', fpad = pad + '    ', used = {};
   var decl = topNonPublic ? 'class ' : (nested ? 'public static class ' : 'public class ');
   var lines = [pad + decl + typeName + ' {'];
   Object.keys(obj).forEach(function(k){
     var f = jcUniq(jcSafe(jcIdent(k, 'camel'), 'java'), used);
-    var t = javaFieldType(obj[k], jcSubName(typeName, k));
+    var fpath = (path?path+'.':'$.')+k;
+    var t = javaFieldType(obj[k], jcSubName(typeName, k), fpath);
     lines.push(fpad + 'private ' + t + ' ' + f + ';' + jcNote(f, k));
     lines.push(fpad + 'public ' + t + ' get' + capitalize(f) + '() { return ' + f + '; }');
     lines.push(fpad + 'public void set' + capitalize(f) + '(' + t + ' ' + f + ') { this.' + f + ' = ' + f + '; }');
@@ -578,14 +676,14 @@ function toJava(obj, name){
   if(Array.isArray(obj)){
     if(!obj.length) head = 'public class ' + root + ' extends ArrayList<Object> { }';
     else {
-      var itemType = javaFieldType(obj[0], root + 'Item');
+      var itemType = javaFieldType(obj[0], root + 'Item', '$[0]');
       head = 'public class ' + root + ' extends ArrayList<' + itemType + '> { }';
       if(jcObj(jcMergeArray(obj))){ rootArr = true; subs.push({ name: root + 'Item', obj: jcMergeArray(obj) }); jcSubs(jcMergeArray(obj), root + 'Item', subs, {}); }
     }
   } else if(!jcObj(obj)){
-    head = '// ' + jcT('根节点为标量，用单字段类包装', 'scalar root wrapped in a single-field class') + '\npublic class ' + root + '\n{\n    private ' + javaPrim(obj) + ' value;\n\n    public ' + javaPrim(obj) + ' getValue() { return value; }\n\n    public void setValue(' + javaPrim(obj) + ' value) { this.value = value; }\n}';
+    head = '// ' + jcT('根节点为标量，用单字段类包装', 'scalar root wrapped in a single-field class') + '\npublic class ' + root + '\n{\n    private ' + javaPrim(obj, '$') + ' value;\n\n    public ' + javaPrim(obj, '$') + ' getValue() { return value; }\n\n    public void setValue(' + javaPrim(obj, '$') + ' value) { this.value = value; }\n}';
   } else {
-    head = javaBody(obj, root);
+    head = javaBody(obj, root, '', false, false, '$');
     jcSubs(obj, root, subs, {});
   }
   if(subs.length){
@@ -601,23 +699,30 @@ function toJava(obj, name){
   return out.join('\n');
 }
 /* ---------- Kotlin ---------- */
-function kotlinPrim(v){
+function kotlinPrim(v, path){
   if(v === null) return 'Any?';
   if(typeof v === 'string') return 'String';
-  if(typeof v === 'number'){ if(!Number.isInteger(v)) return 'Double'; if(!Number.isSafeInteger(v)) return 'java.math.BigInteger'; if(v > 2147483647 || v < -2147483648) return 'Long'; return 'Int'; }
+  if(typeof v === 'number'){
+    var tier = jcRawTier(path);
+    if(tier==='i32') return 'Int';
+    if(tier==='i64') return 'Long';
+    if(tier==='wide'){ jcMarkWide(path); return 'java.math.BigInteger'; }
+    if(!Number.isInteger(v)) return 'Double'; if(!Number.isSafeInteger(v)) return 'java.math.BigInteger'; if(v > 2147483647 || v < -2147483648) return 'Long'; return 'Int';
+  }
   if(typeof v === 'boolean') return 'Boolean';
   return 'Any';
 }
-function kotlinFieldType(v, tname){
-  if(Array.isArray(v)) return v.length ? 'List<' + kotlinFieldType(v[0], tname) + '>' : 'List<Any>';
+function kotlinFieldType(v, tname, path){
+  if(Array.isArray(v)) return v.length ? 'List<' + kotlinFieldType(v[0], tname, path+'[0]') + '>' : 'List<Any>';
   if(jcObj(v)) return tname;
-  return kotlinPrim(v);
+  return kotlinPrim(v, path);
 }
-function kotlinBody(obj, typeName){
+function kotlinBody(obj, typeName, path){
   var used = {}, keys = Object.keys(obj), lines = ['data class ' + typeName + '('];
   keys.forEach(function(k, i){
     var f = jcUniq(jcSafe(jcIdent(k, 'camel'), 'kotlin'), used);
-    lines.push('    val ' + f + ': ' + kotlinFieldType(obj[k], jcSubName(typeName, k)) + (i < keys.length - 1 ? ',' : '') + jcNote(f, k));
+    var fpath = (path?path+'.':'$.')+k;
+    lines.push('    val ' + f + ': ' + kotlinFieldType(obj[k], jcSubName(typeName, k), fpath) + (i < keys.length - 1 ? ',' : '') + jcNote(f, k));
   });
   lines.push(')');
   return lines.join('\n');
@@ -628,22 +733,28 @@ function toKotlin(obj, name){
   if(Array.isArray(obj)){
     if(!obj.length) head = 'typealias ' + root + ' = List<Any>';
     else {
-      head = 'typealias ' + root + ' = List<' + kotlinFieldType(obj[0], root + 'Item') + '>';
+      head = 'typealias ' + root + ' = List<' + kotlinFieldType(obj[0], root + 'Item', '$[0]') + '>';
       if(jcObj(jcMergeArray(obj))){ subs.push({ name: root + 'Item', obj: jcMergeArray(obj) }); jcSubs(jcMergeArray(obj), root + 'Item', subs, {}); }
     }
   } else if(!jcObj(obj)){
-    head = 'typealias ' + root + ' = ' + kotlinPrim(obj);
+    head = 'typealias ' + root + ' = ' + kotlinPrim(obj, '$');
   } else {
-    head = kotlinBody(obj, root);
+    head = kotlinBody(obj, root, '$');
     jcSubs(obj, root, subs, {});
   }
   return head + (subs.length ? '\n\n' + subs.map(function(s){ return kotlinBody(s.obj, s.name); }).join('\n\n') : '');
 }
 /* ---------- Rust ---------- */
-function rustPrim(v){
+function rustPrim(v, path){
   if(v === null) return 'Option<serde_json::Value>';
   if(typeof v === 'string') return 'String';
   if(typeof v === 'number'){
+    var raw = jcRawBigInt(path);
+    if(raw!==null){
+      // i64 范围 [-2^63, 2^63-1]；超出 i64 承载范围的整数退回 serde_json::Value，避免生成无法承载样例的窄类型。
+      if(raw<__JC_I64_MIN||raw>__JC_I64_MAX) return 'serde_json::Value';
+      return 'i64';
+    }
     if(!Number.isInteger(v)) return 'f64';
     // i64 范围 [-2^63, 2^63-1]；超出 i64 承载范围的整数退回 serde_json::Value，避免生成无法承载样例的窄类型。
     if(v < -9223372036854775808 || v > 9223372036854775807) return 'serde_json::Value';
@@ -652,17 +763,17 @@ function rustPrim(v){
   if(typeof v === 'boolean') return 'bool';
   return 'serde_json::Value';
 }
-function rustFieldType(v, tname){
-  if(Array.isArray(v)) return v.length ? 'Vec<' + rustFieldType(v[0], tname) + '>' : 'Vec<serde_json::Value>';
+function rustFieldType(v, tname, path){
+  if(Array.isArray(v)) return v.length ? 'Vec<' + rustFieldType(v[0], tname, path+'[0]') + '>' : 'Vec<serde_json::Value>';
   if(jcObj(v)) return tname;
-  return rustPrim(v);
+  return rustPrim(v, path);
 }
-function rustBody(obj, typeName){
+function rustBody(obj, typeName, path){
   var used = {}, lines = ['#[derive(Debug, Serialize, Deserialize)]', 'pub struct ' + typeName + ' {'];
   Object.keys(obj).forEach(function(k){
     var f = jcUniq(jcSafe(jcIdent(k, 'snake'), 'rust'), used);
     if(f !== k) lines.push('    #[serde(rename = "' + jcStr(k, true) + '")]');
-    lines.push('    pub ' + f + ': ' + rustFieldType(obj[k], jcSubName(typeName, k)) + ',');
+    lines.push('    pub ' + f + ': ' + rustFieldType(obj[k], jcSubName(typeName, k), (path?path+'.':'$.')+k) + ',');
   });
   lines.push('}');
   return lines.join('\n');
@@ -687,24 +798,28 @@ function toRust(obj, name){
   return out.join('\n');
 }
 /* ---------- Python ---------- */
-function pyPrim(v){
+function pyPrim(v, path){
   if(v === null) return 'Optional[Any]';
   if(typeof v === 'string') return 'str';
-  if(typeof v === 'number') return Number.isInteger(v) ? 'int' : 'float';
+  if(typeof v === 'number'){
+    if(jcRawTier(path)!==null) return 'int';
+    return Number.isInteger(v) ? 'int' : 'float';
+  }
   if(typeof v === 'boolean') return 'bool';
   return 'Any';
 }
-function pyFieldType(v, tname){
-  if(Array.isArray(v)) return v.length ? 'List[' + pyFieldType(v[0], tname) + ']' : 'List[Any]';
+function pyFieldType(v, tname, path){
+  if(Array.isArray(v)) return v.length ? 'List[' + pyFieldType(v[0], tname, path+'[0]') + ']' : 'List[Any]';
   if(jcObj(v)) return tname;
-  return pyPrim(v);
+  return pyPrim(v, path);
 }
-function pyBody(obj, typeName){
+function pyBody(obj, typeName, path){
   var used = {}, keys = Object.keys(obj), lines = ['class ' + typeName + '(BaseModel):'];
   if(!keys.length) lines.push('    pass');
   else keys.forEach(function(k){
     var f = jcUniq(jcSafe(jcIdent(k, 'raw'), 'py'), used);
-    var t = pyFieldType(obj[k], jcSubName(typeName, k)), d = '';
+    var fpath = (path?path+'.':'$.')+k;
+    var t = pyFieldType(obj[k], jcSubName(typeName, k), fpath), d = '';
     if(obj[k] === null) d = ' = None';
     else if(Array.isArray(obj[k]) && !obj[k].length) d = ' = Field(default_factory=list)';
     lines.push('    ' + f + ': ' + t + d + jcNote(f, k, '#'));
@@ -717,13 +832,13 @@ function toPython(obj, name){
   if(Array.isArray(obj)){
     if(!obj.length) head = root + ' = List[Any]';
     else {
-      head = root + ' = List[' + pyFieldType(obj[0], root + 'Item') + ']';
+      head = root + ' = List[' + pyFieldType(obj[0], root + 'Item', '$[0]') + ']';
       if(jcObj(jcMergeArray(obj))){ subs.push({ name: root + 'Item', obj: jcMergeArray(obj) }); jcSubs(jcMergeArray(obj), root + 'Item', subs, {}); }
     }
   } else if(!jcObj(obj)){
-    head = root + ' = ' + pyPrim(obj);
+    head = root + ' = ' + pyPrim(obj, '$');
   } else {
-    head = pyBody(obj, root);
+    head = pyBody(obj, root, '$');
     jcSubs(obj, root, subs, {});
   }
   // Python 的类注解在定义时立即求值：被引用的子类型必须先出现，否则 NameError。
@@ -735,10 +850,16 @@ function toPython(obj, name){
   return out.join('\n');
 }
 /* ---------- Protobuf ---------- */
-function protoPrim(v){
+function protoPrim(v, path){
   if(v === null) return 'google.protobuf.Value';
   if(typeof v === 'string') return 'string';
   if(typeof v === 'number'){
+    var raw = jcRawBigInt(path);
+    if(raw!==null){
+      if(raw<__JC_SAFE_MIN||raw>__JC_SAFE_MAX){ __jcWideNotes.push({path:path, lit:String(raw)}); return 'string'; }
+      if(raw<__JC_I32_MIN||raw>__JC_I32_MAX) return 'int64';
+      return 'int32';
+    }
     if(!Number.isInteger(v)) return 'double';
     if(!Number.isSafeInteger(v)) return 'string';
     if(v > 2147483647 || v < -2147483648) return 'int64';
@@ -747,15 +868,15 @@ function protoPrim(v){
   if(typeof v === 'boolean') return 'bool';
   return 'google.protobuf.Value';
 }
-function protoFieldType(v, tname){
+function protoFieldType(v, tname, path){
   if(jcObj(v)) return tname;
-  return protoPrim(v);
+  return protoPrim(v, path);
 }
 function protoBody(obj, typeName){
   var used = {}, idx = 1, lines = ['message ' + typeName + ' {'];
   Object.keys(obj).forEach(function(k){
     var f = jcUniq(jcSafe(jcIdent(k, 'snake'), 'proto'), used);
-    var v = obj[k], t = protoFieldType(jcElem(v), jcSubName(typeName, k));
+    var v = obj[k], t = protoFieldType(jcElem(v), jcSubName(typeName, k), '$.'+k);
     lines.push('  ' + (Array.isArray(v) ? 'repeated ' : '') + t + ' ' + f + ' = ' + (idx++) + ';');
   });
   lines.push('}');

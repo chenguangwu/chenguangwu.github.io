@@ -1672,9 +1672,9 @@ const CASES = [
 },
 {
   slug: "food/beer-gravity-estimator",
-  clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/food/beer-gravity-estimator.html','utf8');var a=h.indexOf('if (maltTypes[m.type].ppg === 0)'),b=h.indexOf('function updateMaltWeight'),seg=h.slice(a,b);var ok=seg.indexOf('m.ppgRaw!==undefined')>=0&&seg.indexOf('__ppgDisp')>=0&&h.indexOf('ppgRaw:x.ppgRaw')>=0;document.getElementById('__tbProbe').textContent='BEERPPG '+(ok?'OK':'BAD');"],
+  clicks: ["malts=[{type:10,weight:8,ppgRaw:''}];renderMalts();var list=document.getElementById('malt-list').innerHTML;var dispEmpty=list.indexOf('id=\"malt-ppg-0\" value=\"\"')>=0&&list.indexOf('value=\"35\"')<0;document.getElementById('water').value='20';document.getElementById('efficiency').value='75';document.getElementById('attenuation').value='75';calc();var r=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var rejected=r.indexOf('自定义 PPG 须为非负数字')>=0;var snapKept=malts[0].ppgRaw==='';document.getElementById('__tbProbe').textContent='BEERPPG '+((dispEmpty&&rejected&&snapKept)?'OK':'BAD disp='+dispEmpty+' rej='+rejected+' snap='+snapKept);"],
   expect: ["BEERPPG OK"],
-  ref: "自定义 PPG 留空回填时必须保留空串，不能在表单显示默认 35 而计算仍按空值判错；快照也要保存 ppgRaw。"
+  ref: "自定义 PPG 留空回填时必须保留空串（输入框 value 为空，不能回显默认 35），calc 按空值判错提示须填非负数字；快照也要保存 ppgRaw 空串。"
 },
 {
   slug: "food/stats-ingredient",

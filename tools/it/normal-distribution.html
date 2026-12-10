@@ -349,12 +349,22 @@ function calculate(){
     if(isNaN(a)||isNaN(b)){const __h2='<p style="color:var(--danger)">请输入 a, b</p>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;return;}
     if(a>b){out.innerHTML='<p style="color:var(--danger)">区间下限 a 不得大于上限 b（当前 P 会为负）。</p>';return;}
     const za=(a-mu)/sigma, zb=(b-mu)/sigma;
-    let prob;
+    let prob, step2;
     if(Math.abs(zb-za)<0.01){
       // 窄区间：两个 CDF 相近，直接相减损失有效数字；改用密度梯形积分 ∫φ dz
       prob=0.5*(normalPdf(za)+normalPdf(zb))*(zb-za);
+      step2=`P ≈ ½[φ(Z(a))+φ(Z(b))]·(Z(b)−Z(a)) = ${fmt(prob)}`;
+    } else if(za>=0){
+      // 同侧右尾：P(a≤X≤b)=Tail(za)−Tail(zb)，避免两个 CDF 在深尾相消为 0
+      prob=normalTail(za)-normalTail(zb);
+      step2=`P = Tail(Z(a)) − Tail(Z(b)) = ${fmt(normalTail(za))} − ${fmt(normalTail(zb))} = ${fmt(prob)}`;
+    } else if(zb<=0){
+      // 同侧左尾：P(a≤X≤b)=Φ(zb)−Φ(za)=Tail(−za)−Tail(−zb)，同样走尾部直算
+      prob=normalTail(-za)-normalTail(-zb);
+      step2=`P = Tail(−Z(a)) − Tail(−Z(b)) = ${fmt(normalTail(-za))} − ${fmt(normalTail(-zb))} = ${fmt(prob)}`;
     } else {
       prob=normalCDF(zb)-normalCDF(za);
+      step2=`P = Φ(Z(b)) − Φ(Z(a)) = ${fmt(normalCDF(zb))} − ${fmt(normalCDF(za))} = ${fmt(prob)}`;
     }
     prob=Math.min(1,Math.max(0,prob));
     html=`<div class="big-result">P(${fmt(a)} ≤ X ≤ ${fmt(b)}) = ${fmt(prob)}</div>`;
@@ -364,7 +374,7 @@ function calculate(){
       <div class="stat-card"><div class="v">${fmt(zb)}</div><div class="l">Z(b)</div></div>
     </div>`;
     html+=`<div class="step-line"><strong>步骤 1：</strong>Z(a) = ${fmt(za)}，Z(b) = ${fmt(zb)}</div>`;
-    html+=`<div class="step-line"><strong>步骤 2：</strong>P = Φ(Z(b)) − Φ(Z(a)) = ${fmt(normalCDF(zb))} − ${fmt(normalCDF(za))} = ${fmt(prob)}</div>`;
+    html+=`<div class="step-line"><strong>步骤 2：</strong>${step2}</div>`;
   } else {
     const p=parseFloat(document.getElementById('pIn').value);
     if(isNaN(p)||p<0||p>1){const __h3='<p style="color:var(--danger)">概率必须在 0~1 之间</p>';if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h3;return;}
