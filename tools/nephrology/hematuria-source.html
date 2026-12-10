@@ -164,7 +164,7 @@
     <h3 style="margin-top:16px;">伴随表现</h3>
     <div class="checkbox-row">
       <label><input type="checkbox" id="cylinder" checked onchange="calc()"> 红细胞管型</label>
-      <label><input type="checkbox" id="proteinuria" onchange="calc()"> 蛋白尿(>0.5g/d)</label>
+      <label><input type="checkbox" id="proteinuria" onchange="calc()"> 蛋白尿(≥0.5g/d)</label>
       <label><input type="checkbox" id="hypertension" onchange="calc()"> 高血压</label>
     </div>
     <div class="checkbox-row">
@@ -189,7 +189,7 @@
         <tr><td>红细胞形态</td><td>畸变红细胞为主(≥70%)</td><td>正常红细胞为主</td></tr>
         <tr><td>棘形红细胞(G1)</td><td>≥5%</td><td>&lt;5%</td></tr>
         <tr><td>红细胞管型</td><td>常见</td><td>无</td></tr>
-        <tr><td>蛋白尿</td><td>常伴(>0.5g/d)</td><td>无或轻度</td></tr>
+        <tr><td>蛋白尿</td><td>常伴(≥0.5g/d)</td><td>无或轻度</td></tr>
         <tr><td>血块</td><td>无</td><td>可有</td></tr>
         <tr><td>尿痛/尿频</td><td>无</td><td>可有(感染/结石)</td></tr>
         <tr><td>常见病因</td><td>肾小球肾炎、IgA肾病</td><td>结石、肿瘤、感染</td></tr>
@@ -314,17 +314,17 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
 
   // 红细胞管型
   if(hasCylinder){glomerularScore+=2;details.push(en?'RBC cast positive → +2 glomerular':'红细胞管型阳性 → +2 肾小球源性');}
-  else{details.push(en?'No RBC cast → +0':'无红细胞管型 → +0');}
+  else{details.push(en?'RBC cast not checked (not confirmed) → no score':'未勾选红细胞管型（未确认）→ 不计分');}
 
   // 蛋白尿：定量优先；复选项仅在未提供定量时作为定性信息，冲突时不计分并提示核对
   if(protein===null && !hasProteinuria){
     details.push(en?'Proteinuria not measured → no score':'蛋白尿未检测 → 不计分');
   }else if(protein===null && hasProteinuria){
-    glomerularScore+=2;details.push(en?'Qualitative option suggests proteinuria (>0.5 g/d), no quantitative value → +2 glomerular':'定性选项提示蛋白尿(>0.5g/d)，未提供定量值 → +2 肾小球源性');
+    glomerularScore+=2;details.push(en?'Qualitative option suggests proteinuria (≥0.5 g/d), no quantitative value → +2 glomerular':'定性选项提示蛋白尿(≥0.5g/d)，未提供定量值 → +2 肾小球源性');
   }else if(protein>=0.5){
     glomerularScore+=2;details.push(en?'Proteinuria '+protein+' g/d (≥0.5) → +2 glomerular':'蛋白尿'+protein+'g/d (≥0.5) → +2 肾小球源性');
   }else if(hasProteinuria){
-    details.push(en?'Proteinuria quantitative '+protein+' g/d (<0.5) conflicts with checked "proteinuria (>0.5 g/d)", please verify; this item is not scored by quantitative value.':'蛋白尿定量 '+protein+' g/d (<0.5) 与勾选「蛋白尿(>0.5g/d)」冲突，请核对；本项按定量不计分。');
+    details.push(en?'Proteinuria quantitative '+protein+' g/d (<0.5) conflicts with checked "proteinuria (≥0.5 g/d)", please verify; this item is not scored by quantitative value.':'蛋白尿定量 '+protein+' g/d (<0.5) 与勾选「蛋白尿(≥0.5g/d)」冲突，请核对；本项按定量不计分。');
   }else{
     details.push(en?'Proteinuria '+protein+' g/d (<0.5) → +0':'蛋白尿'+protein+'g/d (<0.5) → +0');
   }
@@ -338,8 +338,23 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   if(hasDysuria){nonGlomerularScore+=2;details.push(en?'With urinary frequency/dysuria → +2 non-glomerular (infection)':'伴尿频/尿痛 → +2 非肾小球源性(感染)');}
   if(hasPain){nonGlomerularScore+=1;details.push(en?'With flank pain/colic → +1 non-glomerular (stone)':'伴腰痛/绞痛 → +1 非肾小球源性(结石)');}
 
+  // 关键证据缺失或输入自相矛盾时，不输出确定来源
+  var __missing=[];
+  if(dysmorphic===null) __missing.push(en?'dysmorphic RBC ratio':'畸变红细胞比例');
+  if(g1===null) __missing.push(en?'acanthocyte (G1)':'棘形红细胞(G1)');
+  if(protein===null&&!hasProteinuria) __missing.push(en?'urine protein':'尿蛋白');
+  var __morphMissing=(dysmorphic===null&&g1===null);
+  var __proteinConflict=(protein!==null&&protein<0.5&&hasProteinuria);
   var source,color,desc;
-  if(glomerularScore>=6 && glomerularScore>nonGlomerularScore+2){
+  if(__morphMissing){
+    source=en?'Insufficient evidence — source not determined':'证据不足，暂不判定来源';
+    color='#6B7280';
+    desc=en?'Neither the dysmorphic RBC ratio nor acanthocyte (G1) count was provided, so a glomerular source cannot be assessed. Please perform urine sediment RBC morphology; the score below covers only the available items.':'未提供畸变红细胞比例与棘形红细胞(G1)计数，无法评估肾小球源性。请补做尿沉渣红细胞形态检查；下列评分仅覆盖已填项目。';
+  }else if(__proteinConflict){
+    source=en?'Input conflict — please verify':'输入冲突，请核对后判断';
+    color='#92400E';
+    desc=en?'The quantitative urine protein is below 0.5 g/d but the qualitative "proteinuria (≥0.5 g/d)" option is checked. Correct the entry before relying on the source classification.':'尿蛋白定量低于 0.5 g/d，但勾选了「蛋白尿(≥0.5g/d)」。请先核对并修正输入，再依据来源分类。';
+  }else if(glomerularScore>=6 && glomerularScore>nonGlomerularScore+2){
     source=en?'Glomerular hematuria':'肾小球源性血尿';
     color='#B91C1C';
     desc=en?'Highly suggestive of glomerular hematuria. Common in IgA nephropathy, acute glomerulonephritis, thin basement membrane nephropathy, lupus nephritis, etc. Suggest nephrology visit, complete immunologic workup (complement, ANA, ANCA, anti-GBM), renal biopsy if needed.':'高度提示肾小球源性血尿。常见于IgA肾病、急性肾小球肾炎、薄基底膜肾病、狼疮性肾炎等。建议肾内科就诊，完善免疫学检查(补体、ANA、ANCA、抗GBM)，必要时肾穿刺活检。';
@@ -360,6 +375,9 @@ if(__numReq.every(function(k){var e=document.getElementById(k);return !e||String
   html+='</div>';
 
   html+='<div class="ref-card"><h4>'+(en?'Evaluation details':'评估明细')+'</h4><ul>';
+  if(!__morphMissing&&!__proteinConflict&&__missing.length){
+    html+='<li style="color:var(--warning);">'+(en?'Incomplete assessment — missing: '+__missing.join(', ')+'; the classification is based on the items provided only.':'评估不完整——缺项：'+__missing.join('、')+'；分类仅基于已填项目。')+'</li>';
+  }
   details.forEach(function(d){html+='<li>'+d+'</li>';});
   html+='<li><strong>'+(en?'Glomerular score: '+glomerularScore+' | Non-glomerular score: '+nonGlomerularScore:'肾小球源性评分：'+glomerularScore+' | 非肾小球源性评分：'+nonGlomerularScore)+'</strong></li>';
   html+='</ul></div>';
@@ -486,7 +504,7 @@ function __hematuria_sourceRender(keys,rk,en){
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
             row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk]; if(r==null) r=it.d['Result']; if(r==null) r=it.d['结果']; if(r==null) r=it.d.__result; row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#hematuria_sourceTable',{head:head,rows:rows});
@@ -501,7 +519,7 @@ function __hematuria_sourceRender(keys,rk,en){
                     if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
                 }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__result') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -547,6 +565,7 @@ function __hematuria_sourceExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__result=res;
     rec.__tbScore=__hematuria_sourceScore(res);
     TBKit.history.record(rec);
     __hematuria_sourceRender(keys,rk,en);

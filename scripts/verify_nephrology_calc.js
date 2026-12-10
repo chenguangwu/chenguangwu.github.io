@@ -4,6 +4,10 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+  { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"","g1":"","protein":"1.2"}, expect:["证据不足，暂不判定来源","下列评分仅覆盖已填项目"], ref:"第280批：畸变红细胞与G1均未测时无法评估肾小球源性，暂停来源判定；旧实现按蛋白+0分直接输出「非肾小球源性/混合性」。" },
+  { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"80","g1":"8","protein":"0.1"}, checkIds:["proteinuria"], expect:["输入冲突，请核对后判断"], ref:"第280批：定量 <0.5 与勾选「蛋白尿(≥0.5g/d)」冲突时不再继续给出来源分类。" },
+  { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"80","g1":"","protein":"1.2"}, expect:["评估不完整——缺项：棘形红细胞(G1)"], ref:"第280批：仅缺 G1 时仍按已填项分类，但必须标注结论不完整与缺项。" },
+  { slug:"nephrology/hematuria-source", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/hematuria-source.html','utf8');var ok=h.indexOf('rec.__result=res;')>=0&&h.indexOf(\"it.d['Result']\")>=0&&h.indexOf('未勾选红细胞管型（未确认）')>=0;document.getElementById('__tbProbe').textContent='HS280 '+((ok)?'OK':'BAD');"], expect:["HS280 OK"], ref:"第280批：历史记录保存语言无关 __result 并按当前语言回退渲染；未勾选管型不再表述为「无」。" },
 // ===== 第273批：肾活检 阴性/微量拆分与沉积部位未知态 =====
 { slug:"nephrology/renal-biopsy",
   clicks:["document.getElementById('lmGlomerular').value='normal';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='trace';ifPatternChanged();"],
