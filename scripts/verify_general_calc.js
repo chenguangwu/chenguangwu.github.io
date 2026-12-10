@@ -1354,6 +1354,7 @@ const CASES = [
   },
   {
     slug: "general/zhiliangyanshouchouyang",
+    inputs: { v0:"1200", v1:"90", v2:"3", v3:"1", v4:"1.5" },
     clicks: ["var v=binomialPAccept(10000,5000,0.5);document.getElementById('__tbProbe').textContent='BINOMC '+((v>0.5&&v<0.51)?'OK':'BAD '+v.toFixed(6));"],
     expect: ["BINOMC OK"],
     ref: "第366批：n=10000、Ac=5000、p=0.5 时中心项不再下溢；按对称性 P(X≤5000)=0.5+P(X=5000)/2≈0.504，旧实现 q^n 下溢得 0。"
