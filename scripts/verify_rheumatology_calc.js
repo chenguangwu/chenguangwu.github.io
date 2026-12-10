@@ -221,7 +221,7 @@ const CASES = [
     "thrombocytopenia"
   ],
   "expect": [
-    "符合APS分类标准"
+    "临床+实验室条件均满足（单次检测）"
   ],
   "ref": "抗体谱阳性（aCL + β2GPI）+ 临床标准（血栓事件/妊娠并发症）同时满足 → 符合APS分类标准；默认不勾选 = aPL携带者"
 },
