@@ -2,6 +2,7 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+  { slug:"rheumatology/detector-8", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/detector-8.html','utf8');var ok=h.indexOf('Lupus anticoagulant (LA) positive')>=0&&h.indexOf(\"T('判读结论：'\")>=0&&h.indexOf('Mixing test not performed')>=0&&h.indexOf('Clinical suggestions:')>0;document.getElementById('__tbProbe').textContent='D8277 '+((ok)?'OK':'BAD');"], expect:["D8277 OK"], ref:"第277批：dRVVT 简评动态结论/表格/建议按语言分支输出，英文态不再整段中文。" },
   { slug:"rheumatology/gout-uric-acid", clicks:["document.getElementById('ua').value='480';calc();document.getElementById('ua').value='-1';calc();document.getElementById('__tbProbe').textContent='G275SNAP '+((window.__gout_uric_acid_lastEval===null)?'OK':'BAD');"], expect:["G275SNAP OK"], ref:"第275批：有效评估后再输入非法值，旧快照必须清空；否则导出仍会输出上一轮达标结论。" },
   { slug:"rheumatology/gout-uric-acid", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/gout-uric-acid.html','utf8');var ok=h.indexOf('__cols')>=0&&h.indexOf(\"en?'Verdict':'结论'\")<0&&h.indexOf(\"acute:en?'Acute flare'\")>=0&&h.indexOf('drugsEn')>=0;document.getElementById('__tbProbe').textContent='G275EXP '+(ok?'OK':'BAD');"], expect:["G275EXP OK"], ref:"第275批：历史表用固定列并标未记录，英文导出分期与药名随语言输出。" },
 // ===== 第274批：DAS28 缺项提示/指标切换/明细导出/趋势 =====
