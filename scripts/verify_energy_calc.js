@@ -1470,6 +1470,11 @@ const CASES = [
     expect: ["FCFIX dT=400,400,400,400,400,400,400"],
     ref: "第10批：固定总用量情景下总费用不随里程变化（50L×8元=400元 恒定），单位里程费用随里程摊薄；标题/曲线与该假设同源。" },
   { slug: "energy/fuel-cost",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/fuel-cost.html','utf8');var c=h.split('xValues:s.labels.map(Number)').length-1;var ok=c>=2&&h.indexOf('固定总用量，随里程摊薄')>=0&&h.indexOf('固定油耗率，随里程线性增长')>=0;var i1=h.indexOf('固定总用量，随里程摊薄'),i2=h.indexOf('固定油耗率，随里程线性增长');document.getElementById('__tbProbe').textContent='FCAXIS '+(ok?'OK':'BAD c='+c+' i1='+i1+' i2='+i2+' L='+h.length);"],
+    expect: ["FCAXIS OK"],
+    ref: "本卡：两条曲线都把采样里程作为数值横轴 xValues，不再按序号等距；标题分别写明固定总用量（单位里程摊薄）与固定油耗率（总费用线性增长），非等距采样点按真实 km 比例落轴。"
+  },
+  { slug: "energy/fuel-cost",
     clicks: ["document.getElementById('fmode').value='fixed-rate';var s=__fucSweep();document.getElementById('__tbProbe').textContent='FCRATE dT='+s.dT.join(',')+' dU='+s.dU.join(',');"],
     expect: ["FCRATE dT=66.67,133.33,233.33,333.33,466.67,600,666.67", "dU=0.667,0.667,0.667,0.667,0.667,0.667,0.667"],
     ref: "第10批：固定百公里油耗率情景（rate=50/600×100=8.333 L/100km）：总费用随里程线性增长 66.67→666.67 元，单位里程费用恒定 0.667 元/km；横轴按真实里程数值绘制。" },
