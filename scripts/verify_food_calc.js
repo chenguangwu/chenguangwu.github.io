@@ -543,6 +543,27 @@ const CASES = [
   "ref": "酒精度：引据改为实际 Balling 经验比重法，未实现的酒精表查表/残糖换算标注未提供，移除 OIML/EBC 标准引用"
 },
   {
+    "slug": "food/wine-alcohol-converter",
+    "inputs": { "conv-val": "0", "conv-from": "brix" },
+    "clicks": ["convertUnit();var h=String(document.getElementById('conv-result').innerHTML);document.getElementById('__tbProbe').textContent='WINEZERO '+((h.indexOf('0.00')>=0&&h.indexOf('已含酒精')<0)?'OK':'BAD '+h.slice(0,90));"],
+    "expect": ["WINEZERO OK"],
+    "ref": "第338批·0 Brix 纯糖溶液回归锁：互转输入 0 Brix 时 Brix/Plato 必须显示 0.00，且不得声称酒液已含酒精；旧实现对 0 Brix 转 SG=1 后走 SG≤1 分支显示 — 并断言含酒精 ⇒ BAD。"
+  },
+  {
+    "slug": "food/wine-alcohol-converter",
+    "inputs": { "conv-val": "1", "conv-from": "sg" },
+    "clicks": ["convertUnit();var h=String(document.getElementById('conv-result').innerHTML);document.getElementById('__tbProbe').textContent='WINESG1 '+((h.indexOf('已含酒精')<0&&h.indexOf('不断言')>=0)?'OK':'BAD '+h.slice(0,90));"],
+    "expect": ["WINESG1 OK"],
+    "ref": "第338批·SG=1 中立口径回归锁：SG=1 可能是纯水/零糖溶液，也可能是发酵液，页面不得仅凭比重断言已含酒精；应说明不能唯一反推并给残糖检测路径。旧文案「酒液已含酒精」⇒ BAD。"
+  },
+  {
+    "slug": "food/report-cost-profit",
+    "inputs": { "rev": "50000", "food": "18000", "labor": "9000", "rent": "6000", "util": "2000", "other": "1500", "varRate": "5" },
+    "expect": ["贡献毛利率： 59.00%", "31355.93"],
+    "ref": "第338批·非零变动费用率回归锁：固定费用 18500、食材率 36%、变动费用率 5% ⇒ 贡献毛利率 59%，保本 18500÷59%=31355.93 元；与变动费用率 0 时的 28906.25 元区分，确保说明与实际模型一致。"
+  },
+
+  {
     slug: "food/convert-20",
     inputs: { variety: "4" },
     expect: ["1600 菜品辣度（SHU）", "品种：卡宴，公开参考区间 30000 至 50000 SHU（取区间中值 40000 估算"],
