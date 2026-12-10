@@ -186,7 +186,7 @@
     <div class="input-row">
       <div>
         <label for="sd">标准差 σ</label>
-        <input type="number" id="sd" value="10" step="any" min="0.01" oninput="calc()" placeholder="如 10">
+        <input type="number" id="sd" value="10" step="any" min="0" oninput="calc()" placeholder="如 10">
       </div>
       <div>
         <label for="direction">比较方向</label>
@@ -222,6 +222,7 @@
         <tr><td>Z &lt; -2.0</td><td>&lt; 2.3%</td><td>较低（远低于平均）</td></tr>
       </tbody>
     </table>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">本表按原始 Z（越高越好）列出等级；当上方选择「越低越好」时，等级与 T 分数按反向 Z 计算，请勿直接用本表对照。</p>
   </div>
 
   <div class="tool-notes" style="--tool-accent:#065F46;">
@@ -380,6 +381,7 @@ function gradeLabel(z, direction) {
   return { text: '较低', class: 'grade-fail' };
 }
 
+var __c2Current=null;window.__c2Current=null;
 function calc() {
   const score = parseFloat(document.getElementById('score').value);
   const mean = parseFloat(document.getElementById('mean').value);
@@ -388,12 +390,14 @@ function calc() {
   const resEl = document.getElementById('res');
 
   if (!Number.isFinite(score) || !Number.isFinite(mean) || !Number.isFinite(sd) || sd <= 0) {
+    __c2Current=null;window.__c2Current=null;
     resEl.innerHTML='<p style="color:var(--danger);">请输入有效的原始分数、平均分和标准差（标准差必须大于 0）。</p>';
     return;
   }
   const diff = score - mean;
   const z = diff / sd;
   if (!Number.isFinite(diff) || !Number.isFinite(z)) {
+    __c2Current=null;window.__c2Current=null;
     resEl.innerHTML='<p style="color:var(--danger);">数值超出可计算范围：原始分与均值之差或 Z 分数已溢出。请缩小区间或增大标准差后重试。</p>';
     return;
   }
@@ -401,6 +405,11 @@ function calc() {
   const grade = gradeLabel(z, direction);
   const effectiveZ = direction === 'lower' ? -z : z;
   const tScore = 50 + 10 * effectiveZ;
+  if (!Number.isFinite(effectiveZ) || !Number.isFinite(tScore)) {
+    __c2Current=null;window.__c2Current=null;
+    resEl.innerHTML='<p style="color:var(--danger);">T 分数换算溢出：Z 分数有效，但 50 + 10×有效 Z 超出可表示范围。请缩小区间或增大标准差；Z 分数本身为 '+z.toFixed(4)+'。</p>';
+    return;
+  }
   // 百分位是标准正态 CDF：表示「低于该原始分数的参照群体比例」，与方向无关；
   // 高/低于均值的措辞按 z 符号切换，避免负 Z 仍写「高于」。
   const rel = z >= 0 ? '高于' : '低于';
@@ -416,7 +425,10 @@ function calc() {
     </div>
     <p style="margin-top:12px;">等级评价：<span class="grade-tag ${grade.class}">${grade.text}</span></p>
     <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">按标准正态模型估算：处于第 ${pct.toFixed(2)} 百分位，${rel}约 ${relPct.toFixed(2)}% 的参照群体（假设该群体服从正态分布，并非实测排名）。${dirNote}</p>
-  `;resEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
+  `;
+  __c2Current=[['项目','数值'],['比较方向',direction==='lower'?'越低越好':'越高越好'],['原始分',String(score)],['均值',String(mean)],['标准差',String(sd)],['Z 分数',z.toFixed(4)],['有效 Z 分数',effectiveZ.toFixed(4)],['正态模型百分位(%)',pct.toFixed(2)],['T 分数',tScore.toFixed(2)],['等级',grade.text],['参考表口径',direction==='lower'?'参考表按原始 Z（越高越好）列出，反向模式请勿直接对照等级列':'按原始 Z（越高越好）对照参考表']];
+  window.__c2Current=__c2Current;
+  resEl.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
 }
 
 function copyRes() {
@@ -539,17 +551,18 @@ function __calc_2Extras(){
     TBKit.history.record(rec);
     __calc_2Render(keys,rk,en);
 }
+
+function __pzIsEn(){try{return !!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}}
+function __pzRows(rows,map){var en=__pzIsEn();if(!rows)return rows;return rows.map(function(r){var k=String(r[0]),v=String(r[1]);return [en&&map[k]?map[k]:k, en&&map[v]?map[v]:v];});}
+var __pzMap_calc_2={"项目": "Item", "数值": "Value", "比较方向": "Comparison", "越高越好": "Higher is better", "越低越好": "Lower is better", "原始分": "Raw score", "均值": "Mean", "标准差": "SD", "Z 分数": "Z-score", "有效 Z 分数": "Effective Z", "正态模型百分位(%)": "Normal-model percentile (%)", "T 分数": "T-score", "等级": "Grade", "参考表口径": "Reference-table scope", "参考表按原始 Z（越高越好）列出，反向模式请勿直接对照等级列": "The reference table uses raw Z (higher is better); in reverse mode do not compare its grade column directly", "按原始 Z（越高越好）对照参考表": "Compare against the table using raw Z (higher is better)", "优秀（远超平均）": "Excellent (far above mean)", "良好（高于平均）": "Good (above mean)", "中等（接近平均）": "Average (near mean)", "偏低（低于平均）": "Low (below mean)", "较低（远低于平均）": "Very low (far below mean)"};
 function __calc_2Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#calc_2Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__calc_2Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __calc_2Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#calc_2Table','calc-2.csv'); } catch(e){}
+    if(!__c2Current){
+        var __en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+        try{ToolBox.showToast(__en?'No valid result; recalculate before exporting.':'当前没有有效结果，请修正参数后重新计算再导出。','warning');}catch(e){}
+        return;
+    }
+    try { TBKit.util.exportCsv('calc-2.csv', __pzRows(__c2Current, __pzMap_calc_2)); } catch(e){}
 }
 function __calc_2Presets(){
     if (typeof TBKit === 'undefined') return;
