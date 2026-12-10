@@ -273,7 +273,8 @@ function resetForm(){document.getElementById('F').value = '50';
 calcTool();
 
 function __weld_strengthNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
-function __weld_strengthExtras(){
+var __weld_strengthOk=false;
+function __weld_strengthExtras(silent){
     function __weld_strengthRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?'1':'0';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var F=num('F')*1000, hf=num('hf'), lw=num('lw'), fvw=num('fvw');
@@ -282,7 +283,8 @@ function __weld_strengthExtras(){
     var A=0.7*hf*leff; // mm² 有效截面
     var tau=A>0?F/A:NaN; // MPa
     var fv=__weld_strengthNum('F'), hv=__weld_strengthNum('hf'), lv=__weld_strengthNum('lw'), fw=__weld_strengthNum('fvw');
-    if (!isFinite(fv) || !isFinite(hv) || !isFinite(lv) || !isFinite(fw) || fv<0 || hv<=0 || lv<=0 || fw<=0 || leff<=0) return;
+    if (!isFinite(fv) || !isFinite(hv) || !isFinite(lv) || !isFinite(fw) || fv<0 || hv<=0 || lv<=0 || fw<=0 || leff<=0) { __weld_strengthOk=false; return; }
+    __weld_strengthOk=true;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#weld_strengthTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -296,13 +298,19 @@ function __weld_strengthExtras(){
     var __rec={F:__weld_strengthRaw('F'), hf:__weld_strengthRaw('hf'), lw:__weld_strengthRaw('lw'), fvw:__weld_strengthRaw('fvw'), A:A};
     var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');
     for(var __ci=0;__ci<__cbs.length;__ci++){if(__cbs[__ci].id)__rec[__cbs[__ci].id]=__cbs[__ci].checked?'1':'0';}
-    TBKit.history.record(__rec);
+    if(!silent) TBKit.history.record(__rec);
     function __weld_strengthRestore(rec){var __cbs=document.querySelectorAll('input[type=checkbox],input[type=radio]');for(var __ci=0;__ci<__cbs.length;__ci++){if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id))__cbs[__ci].checked=false;}for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#weld_strengthHist',function(rec){ __weld_strengthRestore(rec); calcTool(); });
     TBKit.util.diffBox('#weld_strengthDiff',['A']);
 }
 function __weld_strengthExport(){
     if (typeof TBKit === 'undefined') return;
+    try { __weld_strengthExtras(true); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    if(!__weld_strengthOk){
+        if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(en?'No valid result; check inputs before exporting.':'当前结果无效，请检查输入后再导出。','warning');}
+        return;
+    }
     try { TBKit.util.exportTable('#weld_strengthTable','weld-strength.csv'); } catch(e){}
 }
 function __weld_strengthPresets(){
@@ -395,7 +403,7 @@ var ____wstFn2=calcTool;calcTool=function(){
   else{__draw();}
   return __p;
 };
-document.addEventListener('toolbox:langchange',function(){try{__wstChart();}catch(e){}});
+document.addEventListener('toolbox:langchange',function(){try{__wstChart();}catch(e){} try{__weld_strengthExtras(true);}catch(e){}});
 try{__wstTabInit();}catch(e){}
 /*TBKIT-INJECT-END*/</script>
 </body>
