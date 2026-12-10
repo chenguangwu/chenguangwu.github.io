@@ -2,6 +2,43 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第258批：简易呼吸器 5 卡 =====
+{
+  slug: "clinical-nursing/bag-valve-mask",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=h.indexOf('id=\"bag_valve_maskPresets\"')>=0&&h.indexOf(\"scenario:'cpr', cprMode:'advanced'\")>=0&&h.indexOf('data-tb-presets')<0;document.getElementById('bagSize').value='BVMPRESET '+((ok)?'OK':'BAD');"],
+  expect: ["BVMPRESET OK"],
+  ref: "第258批·卡1：预设改由带回调的 __bag_valve_maskPresets 渲染并落在原位置，CPR 预设同时带 scenario 与 cprMode=advanced；旧声明式预设无回调，先选转运再点 CPR 仍按转运计算。"
+},
+{
+  slug: "clinical-nursing/bag-valve-mask",
+  clicks: ["document.getElementById('cprMode').value='none';selectScenario('cpr',null);calc();var a=__bagActive();var ok=(a.ratioEn==='30:2 (no advanced airway)'&&a.ratio.indexOf('30:2')>=0);document.getElementById('__tbProbe').textContent='BVMRATIO '+((ok)?'OK':'BAD '+a.ratioEn);"],
+  expect: ["BVMRATIO OK"],
+  ref: "第258批·卡2：按压通气比按语言生成，英文取 ratioEn「30:2 (no advanced airway)」、中文取 ratio；旧实现英文复制/历史直接拼中文比例。"
+},
+{
+  slug: "clinical-nursing/bag-valve-mask",
+  clicks: ["selectScenario('cpr',null);document.getElementById('cprMode').value='none';calc();var n=String(window.__EMR_NOTE||'');var ok=n.indexOf('未建立高级气道，30:2 按压通气')>=0&&n.indexOf('已建立高级气道，连续通气')<0;document.getElementById('__tbProbe').textContent='BVMEMR '+((ok)?'OK':'BAD '+n.slice(0,60));"],
+  expect: ["BVMEMR OK"],
+  ref: "第258批·卡3：护理摘要场景名随实际气道状态生成，未建立高级气道写 30:2 按压通气、不再写「已建立高级气道」；旧摘要固定按高级气道口径，与提示的 30:2 自相矛盾。"
+},
+{
+  slug: "clinical-nursing/bag-valve-mask",
+  clicks: ["globalThis.TBKit={util:{isEn:function(){return true;}}};selectScenario('cpr',null);document.getElementById('cprMode').value='advanced';calc();var t=__bag_valve_maskResText();var ok=t.indexOf('Continuous ventilation (no 30:2)')>=0&&!/[\u4e00-\u9fa5]/.test(t);document.getElementById('__tbProbe').textContent='BVMENHIST '+((ok)?'OK':'BAD '+t.slice(0,80));"],
+  expect: ["BVMENHIST OK"],
+  ref: "第258批·卡2：英文态历史结果文本不得混中文，CPR 模式比例写 Continuous ventilation (no 30:2)；旧实现该字段固定中文，英文复制与历史串味。"
+},
+{
+  slug: "clinical-nursing/bag-valve-mask",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var ok=h.indexOf('__bagSceneUnconfirmed')>=0&&h.indexOf('该历史记录未保存通气场景')>=0&&h.indexOf('id=\"bagSceneWarn\"')>=0;document.getElementById('bagSize').value='BVMREPLAY '+((ok)?'OK':'BAD');"],
+  expect: ["BVMREPLAY OK"],
+  ref: "第258批·卡4：旧快照无 __scenario 时置 __bagSceneUnconfirmed 并在 #bagSceneWarn 明确提示「已按当前场景重算、引用前请确认」，未确认前不写历史；旧实现静默沿用当前场景直接重算。"
+},
+{
+  slug: "clinical-nursing/bag-valve-mask",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/bag-valve-mask.html','utf8');var j=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/content_deepdive.json','utf8');var ok=h.indexOf('按压间歇送气是 30:2 周期的一部分')>=0&&h.indexOf('两种模式互斥，不可同时执行')>=0&&j.indexOf('若改选未建立高级气道')>=0;document.getElementById('bagSize').value='BVMTEXT '+((ok)?'OK':'BAD');"],
+  expect: ["BVMTEXT OK"],
+  ref: "第258批·卡5：按压与通气文案改为「30:2 周期与连续通气互斥、按压间歇送气不等同同时进行」，深度解析算例按气道状态分述；旧文案一边写互斥一边把 30:2 与每 6 秒通气并列。"
+},
 // ===== 第257批：约束松解周期 6 卡 =====
 {
   slug: "clinical-nursing/cycle-7",
@@ -120,7 +157,7 @@ const CASES = [
     "ageGroup": "infant"
   },
   "expect": [
-    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，按高级气道建立后口径） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 连续通气（不计算 30:2）、球囊 成人型 1500 mL"
+    "【简易呼吸器（球囊-面罩）通气参数】 结果：心肺复苏（CPR，已建立高级气道，连续通气） · 婴儿 → 通气频率 20-30 次/分、潮气量 100-150 mL、送气时间 1 秒、送气间隔 2 秒、按压通气比 连续通气（不计算 30:2）、球囊 成人型 1500 mL"
       ],
   "ref": "门诊记录：场景默认 CPR、年龄组切婴儿 ⇒ 20-30 次/分（每 2-3 秒 1 次）、潮气量 100-150 mL、间隔 2 秒、按压通气比 30:2，记录附带所选框定球囊容量，并明确 CPR 摘要按高级气道建立后口径。默认态为成人 ⇒ 10 次/分、400-600 mL、间隔 6 秒，与本用例零交集。"
 },
