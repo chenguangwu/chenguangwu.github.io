@@ -4,6 +4,25 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第265批：肾病综合征 去无依据85% / 仅记录项说明 =====
+{
+  "slug": "nephrology/nephrotic-syndrome",
+  "clicks": ["document.getElementById('age').value='middle';document.getElementById('onset').value='insidious';document.getElementById('lm').value='membranous';document.getElementById('if').value='igg_gb';document.getElementById('em').value='unknown';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('膜性肾病(MN)')>=0&&t.indexOf('85%')<0&&t.indexOf('没有经校验的百分比')>=0;if(!ok) throw new Error('NSMATCH BAD '+t.slice(0,160));"],
+  "expect": ["膜性肾病(MN)"],
+  "ref": "第265批·卡3：膜性肾病结果只给「规则条件：高匹配」，不再出现无来源的「匹配度约 85%」，并明确匹配等级来自本页启发式规则、无经校验百分比。"
+},
+{
+  "slug": "nephrology/nephrotic-syndrome",
+  "clicks": ["document.getElementById('age').value='child';document.getElementById('onset').value='insidious';document.getElementById('lm').value='normal';document.getElementById('if').value='negative';document.getElementById('em').value='unknown';document.getElementById('hypertension').checked=true;calc();var t=document.getElementById('result').textContent;if(t.indexOf('不参与分型规则：高血压')<0) throw new Error('NSHTN BAD '+t.slice(0,160));"],
+  "expect": ["不参与分型规则：高血压"],
+  "ref": "第265批·卡2：勾选高血压时结果明确标注「仅作记录、不参与分型规则」，不再让用户误以为影响分型；旧实现读取后完全未使用也无说明。"
+},
+{
+  "slug": "nephrology/nephrotic-syndrome",
+  "clicks": ["document.getElementById('age').value='child';document.getElementById('onset').value='insidious';document.getElementById('lm').value='normal';document.getElementById('if').value='negative';document.getElementById('em').value='unknown';var r=document.getElementById('steroidDepend');r.checked=true;var q=document.querySelector.bind(document);document.querySelector=function(sel){if(sel==='input[name=steroidStatus]:checked')return r;return q(sel);};calc();var t=document.getElementById('result').textContent;if(t.indexOf('不参与分型规则：激素依赖')<0) throw new Error('NSSD BAD '+t.slice(0,160));"],
+  "expect": ["不参与分型规则：激素依赖"],
+  "ref": "第265批·卡2：激素依赖同样标明仅记录不参与规则；旧实现 steroidDepend 变量读取后未参与任何分支。"
+},
 // ===== 第264批：肾性贫血 EPO 零值/铁未评估/达标不给可执行剂量 =====
 {
   "slug": "nephrology/renal-anemia-epo",
