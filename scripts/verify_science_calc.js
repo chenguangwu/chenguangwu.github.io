@@ -274,6 +274,13 @@ const CASES = [
   },
 
   {
+    slug: "science/heat-transfer-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/heat-transfer-calculator.html','utf8');var ok=h.indexOf('按 Q=mcΔT 计算传导、对流与辐射的热量传递')<0&&h.indexOf('三种传热速率')>=0&&h.indexOf('另算比热容总热量')>=0;document.getElementById('__tbProbe').textContent='HEATDESC '+(ok?'OK':'BAD');"],
+    expect: ["HEATDESC OK"],
+    ref: "第340批·热传递描述回归锁：description/og/twitter/JSON-LD 必须区分三种传热速率与比热容总热量，不得再一并宣称按 Q=mcΔT 计算传导/对流/辐射。旧文案 ⇒ BAD。"
+  },
+
+  {
     slug: "science/chi-square-calculator",
     inputs: { obs: "35, 25, 25, 15" },
     expect: ["p = 0.046"],
