@@ -1748,6 +1748,12 @@ const CASES = [
   clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/energy/energy-density.html','utf8');var ok=h.indexOf('xValues:s.labels.map(Number)')>=0&&h.indexOf('横轴 kg')>=0&&h.indexOf('固定总能量')>=0;document.getElementById('__tbProbe').textContent='EDNAXIS '+(ok?'OK':'BAD');"],
   expect:["EDNAXIS OK"],
   ref:"质量采样 0.5/1/2/3/4/5 kg 非等间隔，两张图表都须用 xValues 数值横轴，并在标题注明固定总能量前提，避免误解为同一材料随质量变化。"
+},
+{
+  slug:"energy/battery-life",
+  inputs:{capacity:"5000",voltage:"3.7",power:"0.0001",efficiency:"100"},
+  expect:["0.00003 W","0.0001 W"],
+  ref:"第349批：极小负载功率须用有效数字显示，0.0001 W 的轻载 0.00003 W 不得被固定三位小数压成 0.000 W。"
 },];
 
 async function main() {
