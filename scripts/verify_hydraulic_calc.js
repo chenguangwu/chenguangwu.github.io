@@ -108,6 +108,14 @@ const CASES = [
   },
   // ── 伯努利方程求下游流速（v₂² = v₁² + 2(P₁−P₂)/ρ + 2g(z₁−z₂)）──────
   {
+    "slug": "hydraulic/bernoulli-velocity",
+    "inputs": { P1: "0", v1: "-1", z1: "0", P2: "0", z2: "0", rho: "1000", g: "9.81" },
+    "clicks": ["globalThis.__drawn=false;globalThis.TBKit={chart:{line:function(){globalThis.__drawn=true;}},util:{isEn:function(){return false;}}};var c=document.getElementById('brnvChart');c.innerHTML='OLD';__brnvChart();var ok=!globalThis.__drawn&&c.innerHTML==='';document.getElementById('__tbProbe').textContent='BRNVINV '+((ok)?'OK':'BAD');"],
+    "expect": ["BRNVINV OK"],
+    "ref": "第315批：上游流速为负时主结果拒绝，图表也必须清空旧图且不绘制，不再出现与主计算矛盾的曲线。"
+  },
+
+  {
     slug: "hydraulic/bernoulli-velocity",
     inputs: { P1: "250000", v1: "3", z1: "8", P2: "80000", z2: "1", rho: "1000", g: "9.81" },
     expect: ["22.05 m/s"],

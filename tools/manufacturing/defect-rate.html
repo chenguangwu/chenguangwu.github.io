@@ -153,23 +153,22 @@
     </div>
 
     <p style="font-size:13px;margin-bottom:8px;">指标类型</p>
-    <div class="metric-grid" id="metricGrid"></div>
-
+    
     <div class="input-row">
       <label for="total">投入数量(件)</label>
-      <input type="number" id="total" value="10000" min="1" placeholder="如 10000">
+      <input type="number" id="total" oninput="calc()" value="10000" min="1" placeholder="如 10000">
     </div>
     <div class="input-row">
       <label for="defects">不良数量(件)</label>
-      <input type="number" id="defects" value="50" min="0" placeholder="如 50">
+      <input type="number" id="defects" oninput="calc()" value="50" min="0" placeholder="如 50">
     </div>
     <div class="input-row">
       <label for="defectQty">缺陷数(个，多缺陷场景填写，可留空)</label>
-      <input type="number" id="defectQty" value="" min="0" placeholder="如 1200（单件可有多个缺陷）" data-i18n-ph="ph.defectRate.defectQty">
+      <input type="number" id="defectQty" oninput="calc()" value="" min="0" placeholder="如 1200（单件可有多个缺陷）" data-i18n-ph="ph.defectRate.defectQty">
     </div>
     <div class="input-row">
       <label for="processes">工序数</label>
-      <input type="number" id="processes" value="5" min="1" placeholder="如 5">
+      <input type="number" id="processes" oninput="calc()" value="5" min="1" placeholder="如 5">
     </div>
 
     <div class="toolbar">
@@ -253,19 +252,6 @@
 <!-- /注意事项区块 -->
 </div>
 <script>
-const METRICS = [
-  { k: 'defect', n: '不良率/DPMO' },
-  { k: 'yield', n: '直通率' },
-  { k: 'sigma', n: '西格玛水平' },
-  { k: 'cpk', n: 'CPK换算' },
-];
-let cur = 'defect';
-function renderMetrics() {
-  const __g1=METRICS.map(m =>
-    `<div class="metric-btn ${m.k===cur?'active':''}" onclick="cur='${m.k}';renderMetrics();">${m.n}</div>`
-  ).join('');document.getElementById('metricGrid').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
-}
-
 // 通过 DPMO 估算西格玛水平 (近似公式)
 function dpmoToSigma(dpmo) {
   if (dpmo <= 3.4) return 6.0;
@@ -284,6 +270,7 @@ function dpmoToSigma(dpmo) {
 function __mfgEn(){var en=false;try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());}catch(e){}if(!en)en=/^en/i.test((typeof document!=='undefined'&&document.documentElement&&document.documentElement.lang)||'')||(typeof location!=='undefined'&&/[?&]lang=en-US/.test(location.search||''));return en;}
 function __mfgTr(h){if(!__mfgEn())return h;var p=[["📊 质量分析报告", "📊 Quality analysis report"], ["投入 ", "Input "], [" 件 · 不良品 ", " units · Defective "], [" 件 · 缺陷 ", " units · Defects "], [" 个 · ", " · "], [" 道工序", " processes"], ["不良率 (Defect Rate)", "Defect rate"], ["单工序直通率 (FTY)", "First-pass yield per process (FTY)"], ["滚动直通率 (RTY) - ", "Rolled throughput yield (RTY) - "], ["工序", " processes"], ["PPM (百万不良品数)", "PPM (defective parts per million)"], ["DPMO (每百万机会缺陷)", "DPMO (defects per million opportunities)"], ["西格玛水平", "Sigma level"], ["CPK (过程能力指数)", "CPK (process capability index)"], ["🎯 等级评估", "🎯 Level assessment"], ["水平: ", "Level: "], ["🏆 世界级", "🏆 World-class"], ["⚠️ 行业平均", "⚠️ Industry average"], ["🟢 良好", "🟢 Good"], ["🏆 优秀", "🏆 Excellent"], ["🌟 卓越", "🌟 Outstanding"], ["✅ 达到业界先进水平", "✅ Reaches industry-advanced level"], ["⚠️ 建议加强质量控制", "⚠️ Strengthen quality control"], ["⚠ 输入无效：投入数量与工序数须为正整数；不良品数为 0–投入数量；缺陷数须 ≥ 不良品数（留空按不良品数）。", "⚠ Invalid input: input quantity and process count must be positive integers; defective units must be 0–input quantity; defects must be ≥ defective units (blank means defective units)."]].slice().sort(function(a,b){return String(b[0]).length-String(a[0]).length;});for(var i=0;i<p.length;i++){h=String(h).split(p[i][0]).join(p[i][1]);}return h;}
 function calc() {
+  window.__dfValid=false;
   const totalEl=document.getElementById('total'),defectsEl=document.getElementById('defects'),procEl=document.getElementById('processes');
   const t = parseFloat(totalEl.value);
   const d = parseFloat(defectsEl.value);
@@ -299,6 +286,7 @@ function calc() {
   procEl.classList.toggle('input-error',pBad);
   var qEl=document.getElementById('defectQty'); if(qEl) qEl.classList.toggle('input-error',qBad);
   if (tBad || dBad || pBad || qBad) {
+    window.__dfCurrent=null;
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 输入无效：投入数量与工序数须为正整数；不良品数为 0–投入数量；缺陷数须 ≥ 不良品数（留空按不良品数）。</p>';
     ['defect_rateTable','defect_rateDiff','defect_rateChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
     return;
@@ -359,9 +347,11 @@ function calc() {
         ${sigma >= 4.5 ? '✅ 达到业界先进水平' : '⚠️ 建议加强质量控制'}
       </p>
     </div>
-  `;document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__mfgTr(__g2)).replace(/Infinity|NaN/g,'—'));
+  `;
+  window.__dfValid=true;
+  window.__dfCurrent=[['投入件数',String(t)],['不良品件数',String(d)],['缺陷数',String(q)],['工序数',String(p)],['不良率(%)',defectRate.toFixed(3)],['单工序直通率(%)',(yieldSingle*100).toFixed(2)],['滚动直通率(%)',(rtY*100).toFixed(2)],['PPM',String(Math.round(ppm))],['DPMO',String(Math.round(dpmo))],['西格玛水平',sigma.toFixed(2)],['CPK',cpk.toFixed(2)],['等级',level]];
+  document.getElementById('result').innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__mfgTr(__g2)).replace(/Infinity|NaN/g,'—'));
 }
-renderMetrics();
 ToolBox.initToolTheme();
 </script><script>
 // tool-intro折叠交互
@@ -383,7 +373,7 @@ function __defect_rateSnap(){
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        out[e.id]=(v==null?'':v);
     }
     return out;
 }
@@ -422,6 +412,8 @@ function __defect_rateRender(keys,rk,en){
         TBKit.history.mount('#defect_rateHist',function(rec){
             __defect_rate_skip=true;
             try{
+                var __els=document.querySelectorAll('input[id],select[id],textarea[id]');
+                for(var z=0;z<__els.length;z++){var ee=__els[z],tt=(ee.type||'').toLowerCase();if(tt==='button'||tt==='submit'||tt==='hidden')continue;if(tt==='checkbox'||tt==='radio'){ee.checked=false;}else{ee.value='';}}
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -447,6 +439,7 @@ function __defect_rateRender(keys,rk,en){
 function __defect_rateExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__defect_rate_skip) return;
+    if(!window.__dfValid){var st=document.getElementById('defect_rateTable');if(st)st.innerHTML='';return;}
     var snap=__defect_rateSnap();
     var keys=Object.keys(snap);
     if(!keys.length) return;
@@ -473,21 +466,16 @@ function __defect_rateExtras(){
     TBKit.history.record(rec);
     __defect_rateRender(keys,rk,en);
 }
+function __dfIsEn(){try{return !!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}}
+function __dfRows(rows){var en=__dfIsEn();if(!rows)return rows;var m={'投入件数':'Input units','不良品件数':'Defective units','缺陷数':'Defects','工序数':'Processes','不良率(%)':'Defect rate (%)','单工序直通率(%)':'FTY (%)','滚动直通率(%)':'RTY (%)','PPM':'PPM','DPMO':'DPMO','西格玛水平':'Sigma level','CPK':'CPK','等级':'Level','🏆 世界级':'World-class','⚠️ 行业平均':'Industry average','🟢 良好':'Good','🏆 优秀':'Excellent','🌟 卓越':'Outstanding'};return rows.map(function(r){return [en&&m[r[0]]?m[r[0]]:r[0],en&&m[r[1]]?m[r[1]]:r[1]];});}
 function __defect_rateExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#defect_rateTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__defect_rateSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __defect_rateRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#defect_rateTable','defect-rate.csv'); } catch(e){}
+    if(!window.__dfValid||!window.__dfCurrent){try{ToolBox.showToast(__dfIsEn()?'No valid result; correct the inputs and recalculate before exporting.':'当前没有有效结果，请修正参数后重新计算再导出。','warning');}catch(e){}return;}
+    try { TBKit.util.exportCsv('defect-rate.csv',__dfRows(window.__dfCurrent)); } catch(e){}
 }
 function __defect_ratePresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#defect_ratePresets',[{label:'默认参数',labelEn:'Default',values:{'total':'10000', 'defects':'50', 'processes':'5'}},{"label":"小规模","labelEn":"Small scale","values":{"total":"5000"}},{"label":"大规模","labelEn":"Large scale","values":{"total":"15000"}},{"label":"极端工况","labelEn":"Extreme case","values":{"total":"20000"}}],function(){ calc(); });
+    TBKit.preset.bar('#defect_ratePresets',[{label:'默认参数',labelEn:'Default',values:{total:'10000',defects:'50',defectQty:'',processes:'5'}},{label:'小规模',labelEn:'Small scale',values:{total:'5000',defects:'25',defectQty:'',processes:'3'}},{label:'大规模',labelEn:'Large scale',values:{total:'15000',defects:'75',defectQty:'',processes:'6'}},{label:'多缺陷/件',labelEn:'Multiple defects per unit',values:{total:'10000',defects:'50',defectQty:'180',processes:'5'}}],function(){ calc(); });
 }
 var __defect_rate_f0=(typeof calc==='function')?calc:null;
 if(__defect_rate_f0){

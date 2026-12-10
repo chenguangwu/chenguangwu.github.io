@@ -114,6 +114,26 @@ const CASES = [
   { slug: "manufacturing/defect-rate", inputs: {"total":"1000","defects":"100","defectQty":"1200","processes":"2"}, expect: ["600,000"], ref: "多缺陷场景：缺陷数 1200 可大于投入 1000（旧实现 d>t 直接拦截）；DPMO=(1200/1000)×10⁶/2=600,000，PPM 仍按不良品 100/1000=100,000 ⇒ 强判别" },
   {
     "slug": "manufacturing/defect-rate",
+    "inputs": { "total": "100", "defects": "200", "defectQty": "", "processes": "2" },
+    "clicks": ["globalThis.__csvN=0;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(){globalThis.__csvN++;}},history:{list:function(){return [];},last:function(){return null;},record:function(){globalThis.__recN=(globalThis.__recN||0)+1;},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};calc();__defect_rateExport();document.getElementById('__tbProbe').textContent='DFBAD '+((globalThis.__csvN===0&&!window.__dfValid)?'OK':'BAD');"],
+    "expect": ["DFBAD OK"],
+    "ref": "第315批：输入无效（不良品 200 > 投入 100）时主结果报错，导出必须拒绝且不生成 CSV，历史也不得记录无效结果。旧实现导出读历史表、无有效结果仍导出空表。"
+  },
+  {
+    "slug": "manufacturing/defect-rate",
+    "clicks": ["globalThis.__csv=null;globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(f,r){globalThis.__csv=[f,r];}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('total').value='5000';document.getElementById('defects').value='120';document.getElementById('defectQty').value='';document.getElementById('processes').value='4';calc();__defect_rateExport();var c=globalThis.__csv||[];var r=c[1]||[];var ok=c[0]==='defect-rate.csv'&&r.length===12&&r[0][1]==='5000'&&r[1][1]==='120'&&r[3][1]==='4'&&r[4][1]==='2.400';document.getElementById('__tbProbe').textContent='DFCUR '+((ok)?'OK':'BAD');"],
+    "expect": ["DFCUR OK"],
+    "ref": "第315批：导出使用当前计算结果（5000 投入/120 不良/4 工序/不良率 2.400%），不再读历史表；旧实现无历史时导出为空表。"
+  },
+  {
+    "slug": "manufacturing/defect-rate",
+    "clicks": ["globalThis.__p=null;globalThis.TBKit={util:{isEn:function(){return false;}},preset:{bar:function(sel,list){globalThis.__p=list;}}};__defect_ratePresets();var p=globalThis.__p||[];var ok=p.length>=4&&p.every(function(x){return Object.prototype.hasOwnProperty.call(x.values,'defectQty')&&Object.prototype.hasOwnProperty.call(x.values,'total')&&Object.prototype.hasOwnProperty.call(x.values,'defects')&&Object.prototype.hasOwnProperty.call(x.values,'processes');});document.getElementById('__tbProbe').textContent='DFPRE '+((ok)?'OK':'BAD');"],
+    "expect": ["DFPRE OK"],
+    "ref": "第315批：预设必须覆盖投入/不良品/缺陷数/工序四个输入，否则点预设后缺陷数残留旧值导致 DPMO 口径错乱。旧预设只给 total，缺陷数输入被残留。"
+  },
+
+  {
+    "slug": "manufacturing/defect-rate",
     "inputs": {
       "total": "42",
       "defects": "42",
