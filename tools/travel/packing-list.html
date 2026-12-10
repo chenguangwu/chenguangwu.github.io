@@ -255,7 +255,7 @@
   
   <div class="card">
     <h3>💡 打包小贴士</h3>
-    <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__packing_listExport()">导出明细 CSV</button></div><div class="result-box">
+    <div class="toolbar" style="margin:8px 0;"><label style="display:inline-flex;gap:6px;align-items:center;font-size:13px;margin-right:8px;"><input type="checkbox" id="exportOnlyUnpacked"> 仅导出未打包项</label><button class="btn" type="button" onclick="__packing_listExport()">导出明细 CSV</button></div><div class="result-box">
       <p><strong>行李原则：</strong>列出清单 → 全部摊开 → 去掉一半 → 打包出发</p>
       <p style="margin-top:6px;"><strong>折叠技巧：</strong>卷衣法比折叠法更省空间，减少褶皱</p>
       <p style="margin-top:6px;"><strong>分类收纳：</strong>使用收纳袋分类存放衣物，方便查找</p>
@@ -733,8 +733,14 @@ function saveList(){
   currentData.tripDate = document.getElementById('tripDate').value;
   if(!currentData.listId) currentData.listId = makeListId();
   let persisted = true;
+  let histSaved = true;
+  let payload = '';
   try{
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(currentData));
+    payload = JSON.stringify(currentData);
+    window.__tbStorageWriteFailed = false;
+    localStorage.setItem(STORAGE_KEY, payload);
+    // common.js 会吞掉配额/权限异常并置全局失败标志，故同时核对标志与读回值。
+    if(window.__tbStorageWriteFailed || localStorage.getItem(STORAGE_KEY) !== payload) persisted = false;
   }catch(e){ persisted = false; }
 
   let history = [];
@@ -750,8 +756,17 @@ function saveList(){
     time: Date.now()
   });
   history = history.slice(0, 10);
-  try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); }catch(e){ /* 历史写入失败不阻断清单操作 */ }
+  try{
+    var histPayload = JSON.stringify(history);
+    window.__tbStorageWriteFailed = false;
+    localStorage.setItem(HISTORY_KEY, histPayload);
+    if(window.__tbStorageWriteFailed || localStorage.getItem(HISTORY_KEY) !== histPayload) histSaved = false;
+  }catch(e){ histSaved = false; /* 历史写入失败不阻断清单操作 */ }
   renderHistory();
+  if(!histSaved){
+    const msgH = ((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn())?'History could not be saved; the checklist itself is unaffected. Export CSV to keep a copy.':'历史记录未保存（清单本身不受影响），可重试或先导出 CSV 留底。');
+    ToolBox.showToast(msgH, 'warning');
+  }
   if(!persisted){
     const msg = ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Could not save to local storage (storage disabled or quota full); this session's data is kept on screen.":"本地存储不可用（存储被禁用或额度不足），本次清单仅保留在当前页面，刷新后可能丢失。");
     ToolBox.showToast(msg);
@@ -770,6 +785,10 @@ function mergeHistoryEntry(history, entry){
   var sameLegacyTrip = !!(prev && !prev.id && prev.name === entry.name && prev.date === entry.date);
   if(sameLegacyTrip && prev.total === entry.total && prev.checked === entry.checked) return history;
   if(sameLegacyTrip && (entry.time - (prev.time || 0)) < 300000){ history[0] = entry; return history; }
+  // 旧版记录无 listId：逐字输入旅行名时会不断产生「前缀不同」的新条目，5 分钟内视为同一次编辑，替换首条而非新增。
+  var legacyPrefix = !!(prev && !prev.id && !entry.id && prev.date === entry.date && (entry.time - (prev.time || 0)) < 300000
+    && (String(entry.name||'').indexOf(String(prev.name||''))===0 || String(prev.name||'').indexOf(String(entry.name||''))===0));
+  if(legacyPrefix){ history[0] = entry; return history; }
   history.unshift(entry);
   return history;
 }
@@ -944,14 +963,24 @@ function __packing_listExport(){
         return;
     }
     var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||(typeof ToolBox!=='undefined'&&ToolBox.util&&ToolBox.util.isEn&&ToolBox.util.isEn);
+    var onlyUnpacked=!!(document.getElementById('exportOnlyUnpacked')&&document.getElementById('exportOnlyUnpacked').checked);
+    var unTotal=0,unChecked=0;
+    currentData.categories.forEach(function(cat){cat.items.forEach(function(it){unTotal++;if(!it.checked)unChecked++;});});
+    var stamp=(function(){var d=new Date();var p=function(n){return String(n).padStart(2,'0');};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());})();
     var rows=[[en?'Category':'分类',en?'Item':'物品',en?'Qty':'数量',en?'Packed':'已打包']];
+    // 行程上下文与导出范围随明细一并落地，避免导出的 CSV 离开页面后无法判断属于哪次旅行、包含哪些项。
+    rows.unshift([en?'Trip name':'旅行名称',currentData.tripName||'']);
+    rows.unshift([en?'Trip date':'旅行日期',currentData.tripDate||'']);
+    rows.unshift([en?'Exported at':'导出时间',stamp]);
+    rows.unshift([en?'Export scope':'导出范围',(onlyUnpacked?(en?'Unpacked items only':'仅未打包项'):(en?'All items':'全部物品'))+'（'+(en?'total ':'共 ')+unTotal+(en?', unpacked ':'，未打包 ')+unChecked+'）']);
     currentData.categories.forEach(function(cat){
         cat.items.forEach(function(item){
+            if(onlyUnpacked&&item.checked) return;
             rows.push([cat.name,item.name,item.qty,item.checked?(en?'Yes':'是'):(en?'No':'否')]);
         });
     });
     var csv=rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
-    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('packing-list.csv',csv,'text/csv;charset=utf-8');}
+    if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText(onlyUnpacked?'packing-list-unpacked.csv':'packing-list.csv',csv,'text/csv;charset=utf-8');}
 }
 function __packing_listPresets(){
     if (typeof TBKit === 'undefined') return;

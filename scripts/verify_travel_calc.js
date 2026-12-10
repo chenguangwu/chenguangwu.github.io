@@ -751,7 +751,7 @@ const CASES = [
 },
 {
   "slug": "travel/packing-list",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var i=h.indexOf('function saveList(');var s=h.slice(i,i+1400);var ok=s.indexOf('persisted = false')>=0&&s.indexOf('HISTORY_KEY, JSON.stringify(history)')>=0&&s.indexOf('本地存储不可用')>=0;document.getElementById('__tbProbe').textContent='PKGSTORE '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('persisted = false')>=0&&h.indexOf('HISTORY_KEY, histPayload')>=0&&h.indexOf('histSaved = false')>=0&&h.indexOf('本地存储不可用')>=0;document.getElementById('__tbProbe').textContent='PKGSTORE '+(ok?'OK':'BAD');"],
   "expect": ["PKGSTORE OK"],
   "ref": "C片 历史写入无异常处理，存储禁用/配额不足时可能中断操作。修复后清单写入失败保留会话内状态并 toast 提示未保存，历史写入独立 try/catch 不阻断清单操作。源码守卫断言；禁用存储、配额不足、刷新恢复真机复核。"
 },
@@ -805,7 +805,7 @@ const CASES = [
 },
 {
   "slug": "travel/packing-list",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('exportTable(#packing_listTable')<0&&h.indexOf(\"ToolBox.downloadText('packing-list.csv'\")>=0&&h.indexOf('cat.items.forEach')>=0;document.getElementById('__tbProbe').textContent='PKEXPORT '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/packing-list.html','utf8');var ok=h.indexOf('packing-list.csv')>=0&&h.indexOf('packing-list-unpacked.csv')>=0&&h.indexOf('cat.items.forEach')>=0&&h.indexOf('currentData.tripName')>=0;document.getElementById('__tbProbe').textContent='PKEXPORT '+(ok?'OK':'BAD');"],
   "expect": ["PKEXPORT OK"],
   "ref": "C片 清单导出原指向历史表，不含当前物品明细。修复后按 currentData 逐分类导出物品名/数量/已打包状态 CSV；无有效清单拦截提示。源码守卫断言；连续增删勾选后导出与中英文态真机复核。"
 },
@@ -974,6 +974,18 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf(\"if(!now||typeof now.getTime!=='function'){host.innerHTML='';return;}\")>=0&&h.indexOf(\"if(!now||typeof now.getTime!=='function'){tb.innerHTML='';return;}\")>=0&&h.indexOf(\"Enter both date and time before exporting\")>=0;document.getElementById('__tbProbe').textContent='WCTZEMPTY '+(ok?'OK':'BAD');"],
   "expect": ["WCTZEMPTY OK"],
   "ref": "空输入一致性：手动模式清空日期后，图表与表格须清空、导出须被阻止；旧实现辅助表/导出在空输入时回退 new Date() 并用当前时刻导出，易被误读为所选时间结果。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["var p={name:'旅',date:'2026-12-01',total:2,checked:0,time:Date.now()-60000};var e={name:'旅行',date:'2026-12-01',total:2,checked:0,time:Date.now()};var h=mergeHistoryEntry([p],e);document.getElementById('__tbProbe').textContent='PACKMERGE '+((h.length===1&&h[0].name==='旅行')?'OK':'BAD');"],
+  "expect": ["PACKMERGE OK"],
+  "ref": "连续编辑合并：旧版无 listId 的历史在前缀变化（逐字输入旅行名）时仍新增条目并挤掉旧记录；5 分钟内同日期且名称为前缀关系应替换首条。"
+},
+{
+  "slug": "travel/packing-list",
+  "clicks": ["currentData.tripName='测试行程';currentData.tripDate='2026-12-20';document.getElementById('exportOnlyUnpacked').checked=true;var cap='';var old=ToolBox.downloadText;var fn='';ToolBox.downloadText=function(n,c){fn=n;cap=c;};__packing_listExport();ToolBox.downloadText=old;document.getElementById('__tbProbe').textContent='PACKEXP '+((cap.indexOf('旅行名称')>=0&&cap.indexOf('测试行程')>=0&&cap.indexOf('旅行日期')>=0&&cap.indexOf('2026-12-20')>=0&&cap.indexOf('仅未打包项')>=0&&fn.indexOf('unpacked')>=0)?'OK':'BAD');"],
+  "expect": ["PACKEXP OK"],
+  "ref": "导出上下文：CSV 须带旅行名称/日期/导出范围与时间，勾选「仅导出未打包项」时只输出未勾选物品且文件名区分；旧实现仅四列明细，离开页面无法判断属于哪次行程。"
 },
 {
   "slug": "travel/luggage-size",
