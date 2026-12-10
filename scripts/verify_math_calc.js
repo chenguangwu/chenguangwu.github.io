@@ -1333,7 +1333,8 @@ async function main() {
   { slug: "math/gcd-lcm",
     clicks: ["var a='9'.repeat(900);var b='3'.repeat(900);document.getElementById('a').value=a;document.getElementById('b').value=b;calcTool();var t=__gcd_lcmResText();document.getElementById('__tbProbe').textContent='GCDTRUNC '+(t.length>0&&t.indexOf('历史摘要已截断')>=0?'OK':'BAD len='+t.length);"],
     expect: ["GCDTRUNC OK"],
-    ref: "复核失败：超长 GCD/LCM 历史摘要截到 2000 字符且无提示。现截断时标注完整结果需回看当前页面或重新计算。" },
+    ref: "复核失败：超长 GCD/LCM 历史摘要截到 2000 字符且无提示。现截断时标注完整结果需回看当前页面或重新计算。" },,
+  { slug:"math/calc-2", inputs:{a:"0.0000000000001",b:"",c:"1",d:"1"}, clicks:["calc()"], expect:["1.000000e-13","1.0e-13 : 1 = 1 : 1"], ref:"第359批：A=1e-13、C=D=1 求 B 时结果与等式须保留极小非零解，不得显示 0.000000。" }
 ];
   for (const c of cases) {
     try {

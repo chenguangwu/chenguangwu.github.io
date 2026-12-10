@@ -651,7 +651,8 @@ const CASES = [
   "inputs": {"scr":"1e200","ucr":"1e200","vol":"1e200","height":"1e200","weight":"1e200","age":"40","sex":"m"},
   "expect": ["计算结果超出可表示范围或含无效值"],
   "ref": "第304批：1e200 输入本身有限但 BSA/清除率乘积溢出时，必须提示并退出，不得把 0 校正值误判为肾衰竭 G5。"
-}
+},
+{ slug: "nephrology/jixingshensunshang-kdigo-fenqi", inputs: { baseline: "120", current: "120", weight: "70", hours: "24", rrt: "no", uo6: "420", uo12: "", uo24: "" }, expect: ["未确认（部分尿量时段未评估）", "12 小时", "不能判定为无 AKI"], ref: "只填 6 小时尿量且正常、12/24 小时空时，不得显示「无 AKI」；应标未确认并列出未评估时段。旧实现 uoAssessed=true 后直接走无 AKI 分支。" },
 ];
 async function main() {
   const only = process.argv.slice(2);

@@ -335,9 +335,13 @@ function calc(){
       crStage=1; crReason=T('已确认 AKI；肌酐升高 '+delta.toFixed(1)+' μmol/L（48 小时内 ≥26.5）','AKI confirmed; creatinine rose '+delta.toFixed(1)+' μmol/L (≥26.5 within 48 h)');
     }
   }
-  var uoStage=0, uoReason='', uoAssessed=false;
+  var uoStage=0, uoReason='', uoAssessed=false, uoPartial=false, uoMissing=[];
   if(w>0 && (uo6!==null||uo12!==null||uo24!==null)){
     uoAssessed=true;
+    uoPartial=(uo6===null||uo12===null||uo24===null);
+    if(uo6===null) uoMissing.push(T('6 小时','6-h'));
+    if(uo12===null) uoMissing.push(T('12 小时','12-h'));
+    if(uo24===null) uoMissing.push(T('24 小时','24-h'));
     if(uo6!==null){var r6=uo6/(w*6); if(r6<0.5&&uoStage<1){uoStage=1;uoReason=T('近6h尿量 '+uo6+'mL（'+r6.toFixed(2)+' mL/kg/h，<0.5 持续6-12h）→ 1 期','6-h urine '+uo6+' mL ('+r6.toFixed(2)+' mL/kg/h, <0.5 for 6–12 h) → stage 1');}}
     if(uo12!==null){var r12=uo12/(w*12); if(r12<0.5&&uoStage<2){uoStage=2;uoReason=T('近12h尿量 '+uo12+'mL（'+r12.toFixed(2)+' mL/kg/h，<0.5 持续≥12h）→ 2 期','12-h urine '+uo12+' mL ('+r12.toFixed(2)+' mL/kg/h, <0.5 for ≥12 h) → stage 2');}}
     if(uo12!==null&&uo12===0&&uoStage<3){uoStage=3;uoReason=T('近12小时尿量 0 mL（无尿 ≥12h，需确认观察连续完整）→ 3 期','12-h urine 0 mL (anuria ≥12 h; observation completeness must be confirmed) → stage 3');}
@@ -350,6 +354,7 @@ function calc(){
   var stageName,stageColor;
   if(finalStage===0&&crUnknown){stageName=T('未确认（肌酐时间窗'+crWindow+'）','Not confirmed (creatinine window '+crWindow+')');stageColor='var(--warning)';}
   else if(finalStage===0&&!uoAssessed){stageName=T('未确认（尿量未评估）','Not confirmed (urine output not assessed)');stageColor='var(--warning)';}
+  else if(finalStage===0&&uoAssessed&&uoPartial){stageName=T('未确认（部分尿量时段未评估）','Not confirmed (some urine-output periods not assessed)');stageColor='var(--warning)';}
   else if(finalStage===0&&!crAssessed){stageName=T('未确认（肌酐未评估）','Not confirmed (creatinine not assessed)');stageColor='var(--warning)';}
   else if(finalStage===0){stageName=T('无 AKI','No AKI');stageColor='var(--success)';}
   else if(finalStage===1){stageName=T('AKI 1 期','AKI stage 1');stageColor='var(--info)';}
@@ -366,7 +371,7 @@ function calc(){
   html+='</div>';
   html+='<table style="margin-top:8px;"><thead><tr><th>'+T('指标','Item')+'</th><th>'+T('分级','Stage')+'</th><th>'+T('依据','Basis')+'</th></tr></thead><tbody>';
   html+='<tr><td>'+T('血肌酐','Serum creatinine')+'</td><td style="color:'+(crAssessed?['var(--success)','var(--info)','var(--warning)','var(--danger)'][crStage]:'var(--text-muted)')+';">'+(crAssessed?(crStage===0?T('无','None'):crStage+T(' 期','')):T('未评估','Not assessed'))+'</td><td>'+crReason+'</td></tr>';
-  html+='<tr><td>'+T('尿量','Urine output')+'</td><td style="color:'+(uoAssessed?['var(--success)','var(--info)','var(--warning)','var(--danger)'][uoStage]:'var(--text-muted)')+';">'+(uoAssessed?(uoStage===0?T('无','None'):uoStage+T(' 期','')):T('未评估','Not assessed'))+'</td><td>'+uoReason+'</td></tr>';
+  html+='<tr><td>'+T('尿量','Urine output')+'</td><td style="color:'+(uoAssessed?['var(--success)','var(--info)','var(--warning)','var(--danger)'][uoStage]:'var(--text-muted)')+';">'+(uoAssessed?(uoStage===0?(uoPartial?T('无（部分时段未评估）','None (some periods not assessed)'):T('无','None')):uoStage+T(' 期','')):T('未评估','Not assessed'))+'</td><td>'+uoReason+'</td></tr>';
   html+='<tr style="font-weight:600;background:var(--bg-active);"><td>'+T('综合','Overall')+'</td><td style="color:'+stageColor+';">'+stageName+'</td><td>'+T('取两者中较严重者','Worse of the two')+'</td></tr>';
   html+='</tbody></table>';
   if(finalStage>0){
@@ -380,6 +385,7 @@ function calc(){
     var __lim=[];
     if(!crAssessed) __lim.push(T('肌酐未在本工具内完成分期','creatinine was not staged here'));
     if(!uoAssessed) __lim.push(T('尿量未评估（缺体重或尿量）','urine output was not assessed (weight or volume missing)'));
+    else if(uoPartial) __lim.push(T('部分尿量时段未评估（'+uoMissing.join('、')+'）','some urine-output periods were not assessed ('+uoMissing.join(', ')+')'));
     if(__lim.length){
       html+='<div class="tip-box tip-warn">⚠️ '+T('资料不完整：'+__lim.join('、')+'；当前分期不能排除更重的分期，请补齐后复核。','Incomplete data: '+__lim.join('; ')+'. The current stage cannot exclude a more severe stage; complete the data and reassess.')+'</div>';
     }
@@ -391,6 +397,8 @@ function calc(){
     html+='<div class="tip-box tip-warn">⚠️ '+T('肌酐已按时间窗校验未达 AKI 标准，但尿量未评估，不能判定为无 AKI；请补充体重与 6/12/24 小时尿量后复核。','Creatinine did not meet AKI criteria within the time window, but urine output was not assessed, so AKI cannot be excluded. Add weight and 6/12/24-h urine volumes and reassess.')+'</div>';
   }else if(!crAssessed){
     html+='<div class="tip-box tip-warn">⚠️ '+T('尿量未达 AKI 标准，但肌酐分期未在本工具内计算（维持性透析），不能判定为无 AKI；请由肾脏专科结合既往基线评估。','Urine output did not meet AKI criteria, but creatinine was not staged here (maintenance dialysis), so AKI cannot be excluded. Nephrology should assess against the prior baseline.')+'</div>';
+  }else if(uoAssessed&&uoPartial){
+    html+='<div class="tip-box tip-warn">⚠️ '+T('尿量仅评估了部分时段（未评估：'+uoMissing.join('、')+'），不能判定为无 AKI；请补全 6/12/24 小时尿量后复核。','Urine output was assessed for only some periods ('+uoMissing.join(', ')+' not assessed); AKI cannot be excluded. Add the missing 6/12/24-h volumes and reassess.')+'</div>';
   }else{
     html+='<div class="tip-box tip-success">✓ '+T('当前肌酐与尿量未达 AKI 标准（肌酐已按时间窗校验），建议继续监测。','Current creatinine and urine output do not meet AKI criteria (creatinine checked against the time window); continue monitoring.')+'</div>';
   }

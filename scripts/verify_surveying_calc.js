@@ -787,7 +787,7 @@ const CASES = [
 {
   "slug": "surveying/convert-46",
   "inputs": {},
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/convert-46.html','utf8');var ok=h.indexOf('var baseDD=ddValid?dd:(dmsValid?dd2:null)')>=0&&h.indexOf('if(ddValid) rec.dd=Number(dd.toFixed(5))')>=0&&h.indexOf(\"document.getElementById('dd').value=has('dd')?v.dd:''\")>=0;document.getElementById('__tbProbe').textContent='C46DMSONLY '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/convert-46.html','utf8');var ok=h.indexOf('var baseDD=ddValid?dd:(dmsValid?dd2:null)')>=0&&h.indexOf('if(ddValid){rec.dd=Number(dd.toFixed(5));rec.ddRaw=String(ddRaw);}')>=0&&h.indexOf(\"document.getElementById('dd').value=has('ddRaw')?v.ddRaw:(has('dd')?v.dd:'')\")>=0;document.getElementById('__tbProbe').textContent='C46DMSONLY '+(ok?'OK':'BAD');"],
   "expect": [ "C46DMSONLY OK" ],
   "ref": "第12批补充：只填度分秒（DD 留空）时，辅助图表标题/弧长须用换算后的 DD=31.23040，历史只记录 d/m/s；旧实现拿 NaN 当 DD，图表标题为 DD=NaN。DD-only 历史回放也不得把未填的 d/m/s 写成 null。"
 },
@@ -1499,7 +1499,8 @@ const CASES = [
   },,
   { slug: "surveying/vertical-curve-elev", inputs: { y0:"50", g1:"2", g2:"-1", L:"0.00000001", x:"0.000000005" }, clicks: ["var cap=[];globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},chart:{line:function(sel,o){cap=o.labels;}},matrix:{table:function(){}},history:{record:function(){},mount:function(){}}};__vcExtras();var ok=cap.length===21&&cap[0]==='0m'&&cap[1].indexOf('e-10')>=0&&cap[20].indexOf('e-8')>=0;document.getElementById('__tbProbe').textContent='VCSIG '+((ok)?'OK':'BAD '+cap.slice(0,3).join(','));"], expect: ["VCSIG OK"], ref: "第354批：L=1e-8 时步长 5e-10 须用科学计数标签，21 个标签不得全部显示 0m。" },
   { slug: "surveying/slope-percent", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/slope-percent.html','utf8');var ok=h.indexOf('vals.push(ang)')>=0&&h.indexOf('current input')>=0&&h.indexOf('j===idx?pct:null')>=0;document.getElementById('__tbProbe').textContent='SLOPEPT '+(ok?'OK':'BAD');"], expect: ["SLOPEPT OK"], ref: "第354批：坡度图须把当前输入角并入横轴并增加当前输入点系列，不只显示 3° 网格。" },
-  { slug: "surveying/scale-converter", inputs: {}, clicks: ["setMode('scale');document.getElementById('map').value='1';document.getElementById('mu').value='cm';document.getElementById('real').value='0.00001';document.getElementById('ru').value='cm';calc();var d=document.getElementById('detail').innerHTML;var ok=d.indexOf('0.00001 cm')>=0&&d.indexOf('0.0000 cm')<0;document.getElementById('__tbProbe').textContent='SCDETAIL '+(ok?'OK':'BAD');"], expect: ["SCDETAIL OK"], ref: "第354批：求比例尺推导明细须与主卡统一有效数字，N=0.00001 时不出现 0.0000。" }
+  { slug: "surveying/scale-converter", inputs: {}, clicks: ["setMode('scale');document.getElementById('map').value='1';document.getElementById('mu').value='cm';document.getElementById('real').value='0.00001';document.getElementById('ru').value='cm';calc();var d=document.getElementById('detail').innerHTML;var ok=d.indexOf('0.00001 cm')>=0&&d.indexOf('0.0000 cm')<0;document.getElementById('__tbProbe').textContent='SCDETAIL '+(ok?'OK':'BAD');"], expect: ["SCDETAIL OK"], ref: "第354批：求比例尺推导明细须与主卡统一有效数字，N=0.00001 时不出现 0.0000。" },
+  { slug:"surveying/convert-46", inputs:{}, clicks:["var h=globalThis.__tbFs.readFileSync('tools/surveying/convert-46.html','utf8');var ok=h.indexOf('rec.dRaw=String(dRaw)')>=0&&h.indexOf('dRaw')>=0&&h.indexOf('rec.ddRaw=String(ddRaw)')>=0;document.getElementById('__tbProbe').textContent='C46NEG0 '+(ok?'OK':'BAD');"], expect:["C46NEG0 OK"], ref:"第359批：历史须保存原始度数字符串并优先回放，避免 -0°30′ 经 JSON 变成 +0.5°。" }
 ];
 
 async function main() {
