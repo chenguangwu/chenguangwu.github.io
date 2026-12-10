@@ -768,8 +768,8 @@ const CASES = [
   {
   "slug": "surveying/convert-46",
   "inputs": { "dd": "31.2304", "d": "31", "m": "13", "s": "49.44", "ctype": "lat" },
-  "expect": [ "3476.57 km" ],
-  "ref": "纬度方向按平均半径 R≈6371 km 球面近似：31.2304° × 111.32 km/° = 3476.57 km（DD→DMS 31°13′49.440″ 自洽）；默认 39.9042° 得 4442.14 km ⇒ 不命中。弧长为粗略估算，非椭球子午线严密解算。"
+  "expect": [ "3472.66 km" ],
+  "ref": "纬度方向按平均半径 R≈6371 km 球面近似：31.2304° × 111.195 km/° = 3472.66 km（DD→DMS 31°13′49.440″ 自洽）；默认 39.9042° 得 4437.15 km ⇒ 不命中。弧长为粗略估算，非椭球子午线严密解算。"
 },
 {
   "slug": "surveying/convert-46",
@@ -832,7 +832,7 @@ const CASES = [
   "slug": "surveying/convert-46",
   "inputs": { "dd": "116.4074", "d": "116", "m": "24", "s": "26.64", "ctype": "lon" },
   "expect": [ "经度方向弧长", "随纬度 φ 变化" ],
-  "ref": "经度（经度 116.4074°）方向每度弧长 ≈ 111.32·cosφ km，随纬度 φ 变化，本工具未提供纬度参数，不估算弧长；旧实现对任意角度直接 ×111.32 标「距赤道弧长」，输入经度时无依据。"
+  "ref": "经度（经度 116.4074°）方向每度弧长 ≈ 111.195·cosφ km，随纬度 φ 变化，本工具未提供纬度参数，不估算弧长；旧实现对任意角度直接 ×111.195 标「距赤道弧长」，输入经度时无依据。"
 },
 {
   "slug": "surveying/convert-46",
@@ -1375,7 +1375,7 @@ const CASES = [
   { slug: "surveying/coordinate-convert", inputs: { lon: "116.40", lat: "95", zone: "3" }, expect: ["纬度 B 须在"], ref: "第7批：纬度 95° 超出 [−90°,90°]，现拒绝并点名纬度范围；默认 39.9042° 不命中 ⇒ 强判别。" },
   { slug: "surveying/coordinate-convert", inputs: {}, clicks: ["document.getElementById('zone').value='custom';document.getElementById('lon').value='116.4074';document.getElementById('lat').value='39.9042';document.getElementById('cm').value='';calc();"], expect: ["请填写自定义中央子午线"], ref: "第7批：自定义模式中央子午线留空时旧版静默按 0° 计算；现提示必须填写 L0（留空不按 0° 计算）并拒绝输出坐标。" },
   { slug: "surveying/coordinate-convert", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/coordinate-convert.html','utf8');var ok=h.indexOf('L<-180||L>180')>=0&&h.indexOf('B<-90||B>90')>=0&&h.indexOf('请填写自定义中央子午线')>=0&&h.indexOf(\"v('cm')||0\")<0&&h.indexOf('仅正算，不做反算与换带')>=0;document.getElementById('__tbProbe').textContent='CCRANGE '+(ok?'OK':'BAD');"], expect: ["CCRANGE OK"], ref: "第7批：源码须含经纬度范围校验、自定义 L0 必填校验；旧 `v('cm')||0` 空值按 0° 兜底已删除；公式说明注明适用范围（CGCS2000 正算、级数近子午线精度、仅正算不反算换带）。" },
-  { slug: "surveying/convert-46", inputs: { dd: "116", ctype: "lat" }, expect: ["超出纬度范围（−90°～90°）"], ref: "纬度 116° 超出 (−90°,90°)，不输出距赤道弧长；经度方向已由 ctype=lon 用例覆盖为不估算。旧实现对任意角度直接 ×111.32 出弧长。" },
+  { slug: "surveying/convert-46", inputs: { dd: "116", ctype: "lat" }, expect: ["超出纬度范围（−90°～90°）"], ref: "纬度 116° 超出 (−90°,90°)，不输出距赤道弧长；经度方向已由 ctype=lon 用例覆盖为不估算。旧实现对任意角度直接 ×111.195 出弧长。" },
   // ── 第8批：方位角/四参数/结果排版/多边形自交退化/英文映射 ──
   { slug: "surveying/bearing-to-offset", inputs: { D: "200", a: "30" }, expect: ["210.000", "反方位角"], ref: "第8批：增量反算方位角=atan2(100,173.205)=30.000°；反方位角=(30+180)%360=210.000°，与原方向相差 180°。旧版把反算方位角英文误标 Back-azimuth，现反算值标「增量反算方位角」，±180° 归一后的反向值才是反方位角。默认 100/30 不命中。" },
   { slug: "surveying/bearing-to-offset", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/bearing-to-offset.html','utf8');var ok=h.indexOf('if(D<0)')>=0&&h.indexOf('if(D===0)')>=0&&h.indexOf('终点与起点重合')>=0&&h.indexOf('if(__az<0)__az+=360')>=0;document.getElementById('__tbProbe').textContent='BOGUARD '+(ok?'OK':'BAD');"], expect: ["BOGUARD OK"], ref: "本卡：负距离拒绝；距离 0 时方位角/反方位角标未定义、不出确定方向；反算方位角归一到 0–360°（负角 +360）。" },
@@ -1478,6 +1478,24 @@ const CASES = [
     clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/surveying/subtense-distance.html','utf8');var ok=src.indexOf('4*Math.pow(Math.sin(th*Math.PI/360),2)')>=0&&src.indexOf('Math.sin(th*Math.PI/180)*Math.sin(th*Math.PI/180)')<0;document.getElementById('__tbProbe').textContent='SUBTSENS '+(ok?'OK':'BAD');"],
     expect: ["SUBTSENS OK"],
     ref: "第343批：横基尺灵敏度须用半角公式导数 −c/[4sin²(θ/2)]×π/180，不再用全角导数。"
+  },
+  {
+    slug: "surveying/circular-curve",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/surveying/circular-curve.html','utf8');var ok=src.indexOf('r.toPrecision(3)')>=0;document.getElementById('__tbProbe').textContent='CCFMT '+(ok?'OK':'BAD');"],
+    expect: ["CCFMT OK"],
+    ref: "第344批：R<0.001 m 时采样标签须用有效数字格式化，R=0.0001 不再全部显示 0.000。"
+  },
+  {
+    slug: "surveying/convert-46",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/surveying/convert-46.html','utf8');var ok=src.indexOf('111.32')<0&&src.indexOf('111.195')>=0&&src.indexOf('1.853')>=0;document.getElementById('__tbProbe').textContent='C46DEG '+(ok?'OK':'BAD');"],
+    expect: ["C46DEG OK"],
+    ref: "第344批：纬度弧长须与 R≈6371 km 球面模型一致，1°=111.195 km、1′=1.853 km，不再用 111.32。"
+  },
+  {
+    slug: "surveying/area-coordinates",
+    inputs: { xs: "0,4,4,2,0", ys: "0,0,4,0,4" },
+    expect: ["边界可能自交"],
+    ref: "第344批：非相邻边共线/端点触边也须判自交；第 4 点落在第 1 边上时鞋带面积 8 不能直接作为宗地面积。"
   },
 ];
 
