@@ -2201,6 +2201,16 @@ global.ToolBox = {
   getToolUrl: getToolUrl
 };
 
+// 兼容层：大量历史工具页直接调顶层函数名（csvCell / downloadText / formatNumber），
+// 而本文件整体包裹在 IIFE 内 —— 不显式挂到 window 时，点击「导出明细 CSV」会抛
+// ReferenceError: Can't find variable: csvCell（线上回归 2026-12-10：生日悖论等 38 页）。
+// 只补充页面里未经 typeof 守卫就直接调用的三个名字，其余能力仍走 ToolBox.*。
+['csvCell', 'downloadText', 'formatNumber'].forEach(function(k){
+  if (typeof global[k] !== 'function' && typeof global.ToolBox[k] === 'function') {
+    global[k] = global.ToolBox[k];
+  }
+});
+
 // 回填旧占位对象：根治「defer 脚本闭包持有旧 window.ToolBox 引用」这一类隐患。
 // 场景：本文件用全新对象整体替换 window.ToolBox 后，任何在此之前把该引用缓存进闭包的
 // 脚本都会永久指向旧对象。旧对象上的占位方法只把调用 push 进 window.__tbq，而该队列

@@ -179,6 +179,11 @@
   - 判据：`git log -S <标记>` 找不到删除提交 + 受影响文件 mtime 同一秒 ⇒ 是构建期整块替换，不是人工改动。
   - 守卫：`node scripts/audit_inline_marker_placement.js`（全站断言，已挂 `run_gates.py`）；新增加固脚本时优先复用它的区段判定。
 
+### 共享脚本与全局符号（2026-12-10 线上回归后新增）
+
+- **`js/common.js` 整体在 IIFE 内，只有 `ToolBox.*` 与列表里显式补到 `global` 的三个名字（`csvCell` / `downloadText` / `formatNumber`）是全局的。** 工具页里**不要**再裸调其它内部函数（如 `isEnglishMode`）；必须用 `ToolBox.*`，或调用处加 `typeof fn === 'function'` 守卫。判据：`node scripts/verify_shared_globals.js` 会扫全站裸调用页是否都引了 `common.js`。
+- **内联 `onclick` 指向 defer 脚本里的函数时必须自带兜底**：`index.html` 的 `showHotTools` / `showRecentTools` / `showFavTools` 就是这样——占位脚本放在快捷标签之前，记录 `__tbPendingView`，由 `js/app.js` 的 `DOMContentLoaded` 消费。新增同类内联处理器时照此办理，否则 app.js 未就绪即抛 `Can't find variable`。门禁：`shared globals`。
+
 ### 页面内容与 \_build.py 的交互（逐分类推进必读）
 
 - **`_prerender_tool_body` 只处理文档首个 `<p>`（`count=1`）**，且仅当正文含 CJK 时才用 `i18n/tools/<ind>-body.json` 的 `intro` 覆盖正文、原文写入 `data-zh`。由此产生三个必踩陷阱：

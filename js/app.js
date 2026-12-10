@@ -118,6 +118,17 @@ document.addEventListener('DOMContentLoaded', () => {
   setupKeyboard();
   updateCounts();
   window.addEventListener('toolbox:langchange', refreshI18nViews);
+  // 消费首屏兜底占位（index.html 内联脚本）记录的视图请求：
+  // 用户在 app.js 执行完前点了快捷标签时，占位函数只记下意图，这里补做渲染。
+  if (window.__tbPendingView) {
+    const pv = window.__tbPendingView;
+    window.__tbPendingView = '';
+    try {
+      if (pv === 'hot') showHotTools();
+      else if (pv === 'recent') showRecentTools();
+      else if (pv === 'fav') showFavTools();
+    } catch (e) {}
+  }
 });
 
 function initTheme() {

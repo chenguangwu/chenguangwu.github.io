@@ -547,6 +547,24 @@ body.dark .cmdk-item-meta,body.dark .cmdk-kbd{background:rgba(255,255,255,0.06);
   </div>
 </section>
 
+<script>
+/* 首屏兜底：js/app.js 是 defer 脚本，若在它执行完之前点击快捷标签（或 app.js 因网络/缓存失败），
+   未定义的 showXxxTools 会抛 "Can't find variable: showHotTools"（线上回归 2026-12-10）。
+   这里先挂占位实现：记录待渲染视图并滚到工具区；app.js 执行时同名函数声明会覆盖占位，
+   DOMContentLoaded 里再消费 __tbPendingView。 */
+(function (w) {
+  var view = { showHotTools: 'hot', showRecentTools: 'recent', showFavTools: 'fav' };
+  Object.keys(view).forEach(function (n) {
+    if (typeof w[n] === 'function') return;
+    w[n] = function () {
+      w.__tbPendingView = view[n];
+      var t = document.getElementById('toolsGrid') || document.getElementById('toolsGridTitle');
+      if (t && t.scrollIntoView) { try { t.scrollIntoView({ block: 'start' }); } catch (e) {} }
+    };
+  });
+})(window);
+</script>
+
 <!-- ===== QUICK ACCESS TABS ===== -->
 <section class="quick-tabs">
   <div class="quick-tabs-inner">
