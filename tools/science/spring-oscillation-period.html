@@ -299,6 +299,17 @@ function __tbInputGuardCore(_ids,_labels){
 function num(id){const v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function __spFmt(x,dec){ if(!isFinite(x)) return '未定义'; const ax=Math.abs(x); if(ax>0 && (ax<0.001 || ax>=1e7)) return x.toExponential(3); return x.toFixed(dec); }
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
+function __springCore(m,k){
+  var T=2*Math.PI*Math.sqrt(m/k), w=Math.sqrt(k/m);
+  if(!(T>0)||!isFinite(T)||!(w>0)||!isFinite(w)){
+    var lr=Math.log10(m)-Math.log10(k);
+    T=Math.pow(10,Math.log10(2*Math.PI)+0.5*lr);
+    w=Math.pow(10,-0.5*lr);
+  }
+  var f=1/T;
+  var ok=isFinite(T)&&isFinite(f)&&isFinite(w)&&T>0&&f>0&&w>0;
+  return {T:T,f:f,w:w,ok:ok};
+}
 function calcTool(){
   window.__springMainValid = false;
   var __ig=__tbInputGuard(['m', 'k'],["质量 m (kg)", "刚度系数 k (N/m)"]);if(__ig){const __g1=__ig;ToolBox.setResult("result",(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));return;}
@@ -307,11 +318,10 @@ function calcTool(){
     ToolBox.setResult('result','<p style="color:var(--danger)">质量 m 与刚度系数 k 均须为大于 0 的有限数值；零或负值没有物理意义。</p>');
     return;
   }
-  const T = 2*Math.PI*Math.sqrt(m/k);
-  const f = 1/T;
-  const w = Math.sqrt(k/m);
-  // 计算后统一校验周期/频率/角频率均为有限正值；溢出/下溢为 Infinity/0 时不标记有效、不写历史与导出。
-  if(!isFinite(T)||!isFinite(f)||!isFinite(w)||!(T>0)||!(f>0)||!(w>0)){
+  const __c=__springCore(m,k);
+  const T=__c.T, f=__c.f, w=__c.w;
+  // 计算后统一校验周期/频率/角频率均为有限正值；极端量级先走对数域缩放，仍不可表示才报范围错误。
+  if(!__c.ok){
     window.__springMainValid = false;
     ToolBox.setResult('result','<p style="color:var(--danger)">计算结果超出可计算范围（周期/频率/角频率非有限），请减小输入量级后重试。</p>');
     return;
@@ -338,9 +348,9 @@ function __spring_oscillation_periodExtras(){
       var diff=document.getElementById('spring_oscillation_periodDiff'); if(diff) diff.innerHTML='';
       return;
     }
-    var T = 2*Math.PI*Math.sqrt(m/k);
-    var f = 1/T, w = Math.sqrt(k/m);
-    if(!isFinite(T)||!isFinite(f)||!isFinite(w)||!(T>0)||!(f>0)||!(w>0)){
+    var __c=__springCore(m,k);
+    var T=__c.T, f=__c.f, w=__c.w;
+    if(!__c.ok){
       var tbl0=document.getElementById('spring_oscillation_periodTable'); if(tbl0) tbl0.innerHTML='';
       var diff0=document.getElementById('spring_oscillation_periodDiff'); if(diff0) diff0.innerHTML='';
       return;

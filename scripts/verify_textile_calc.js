@@ -312,6 +312,13 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+  {
+    "slug": "textile/hardness-5",
+    "clicks": ["globalThis.__exp=0;globalThis.TBKit={util:{exportTable:function(){globalThis.__exp++;}}};document.getElementById('weight').value='0';calc();__hardness_5Export();document.getElementById('__tbProbe').textContent='H5EXP '+((globalThis.__exp===0&&window.__h5Valid===false)?'OK':'BAD');"],
+    "expect": ["H5EXP OK"],
+    "ref": "第317批：先有效计算再把克重改为 0，calc 失败必须置 __h5Valid=false 且导出被拒绝，不能靠错误文案正则推断；旧实现正则不匹配「所有参数须大于 0」，仍导出旧表。"
+  },
+
 {
   "slug": "textile/hardness-5",
   "inputs": {

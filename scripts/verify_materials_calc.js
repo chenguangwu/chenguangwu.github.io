@@ -117,6 +117,21 @@ const CASES = [
     ref: "ε_lat=−0.28×0.002=−0.000560；回算 ν=0.280" },
 
   // ---- 能量 / 强度 ----
+  {
+    "slug": "materials/elastic-energy-density",
+    "inputs": { "sig": "", "E": "200e9" },
+    "clicks": ["calcTool();__eedChart();"],
+    "expect": ["请填写应力与弹性模量后再计算", "请填写应力与弹性模量后再绘制"],
+    "ref": "第317批：应力留空必须提示必填，不能按 0 计算并显示「应力为 0 时能量密度恒为 0」；图表也提示必填而非零态说明。"
+  },
+  {
+    "slug": "materials/elastic-energy-density",
+    "inputs": { "sig": "0", "E": "200e9" },
+    "clicks": ["calcTool();__eedChart();"],
+    "expect": ["0.0", "应力为 0 时能量密度恒为 0"],
+    "ref": "第317批：真实 0 应力合法，主结果为 0 kJ/m³；图表说明零应力能量恒为 0，与空值必填提示区分。"
+  },
+
   { slug: "materials/elastic-energy-density",
     inputs: { sig: "150e6", E: "70e9" },
     expect: ["160.7"],

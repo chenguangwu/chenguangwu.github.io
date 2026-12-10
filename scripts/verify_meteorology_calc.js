@@ -41,6 +41,14 @@ const CASES = [
     ref: "独立复算：count120/weed/afterRain。adj=120·WEATHER.afterRain(0.7)=84；baseIndex(84)=2（84<100）；score=2·TYPE.weed.k(1.3)=2.6；idx=round(2.6)=3→过敏指数 3/5·中等；TYPE.weed.name=杂草花粉。默认 tree/sunny→idx4、树木花粉。"
   },
   {
+    "slug": "meteorology/dafengyingxiangpinggu",
+    "inputs": { "vmean": "0", "vgust": "25" },
+    "clicks": ["calc();var ok=String(lastResult).indexOf('阵风系数=—')>=0&&String(document.getElementById('res').innerHTML).indexOf('平均风与阵风通常取不同采样时段')>=0;document.getElementById('__tbProbe').textContent='DFZERO '+(ok?'OK':'BAD');"],
+    "expect": ["DFZERO OK"],
+    "ref": "第317批：平均风速 0 时阵风系数无定义，复制报告写「阵风系数=—」而非对 null 调 toFixed 抛错；并提示平均/阵风采样时段与高度口径。"
+  },
+
+  {
     slug: "meteorology/dafengyingxiangpinggu",
     inputs: { vmean: "22", vgust: "35" },
     expect: ["阵风达12级飓风级别", "1.59 阵风系数 G", "13.0 阵风差 (m/s)"],

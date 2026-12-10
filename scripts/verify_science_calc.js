@@ -840,6 +840,14 @@ const CASES = [
     ref: "SMS-117 清账（小功率精度）：F=0.4 N、v=0.5 m/s → P=0.2 W，旧版 toFixed(0) 显示 0 W；现用有效数字格式显示 0.2 W。默认 F=100/v=5 得 500 W，旧版锚也不成立 ⇒ 零逃生。",
   },
   {
+    "slug": "science/spring-oscillation-period",
+    "inputs": { "m": "1e-300", "k": "1e100" },
+    "clicks": ["calcTool();"],
+    "expect": ["6.283e-200", "1.000e+200"],
+    "ref": "第317批：m/k 下溢、k/m 上溢时走对数域缩放：T=2π×10^(-200)=6.283e-200 s、ω=10^200=1.000e+200 rad/s，两者仍满足 ω=2π/T；旧实现输出 T=0 与未定义角频率却标记有效。"
+  },
+
+  {
     slug: "science/spring-oscillation-period",
     inputs: { m: "3", k: "3" },
     expect: ["6.283 s", "0.1592 频率 f (Hz)"],
