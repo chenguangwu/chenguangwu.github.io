@@ -5596,6 +5596,12 @@ const CASES = [
     expect: ["CALCZERO OK"],
     ref: "第342批：h=0 且初速度向上时须说明 t=0 是出发时刻，并给出回到同一高度的往返时间 2v₀/g，避免把 0 误解为落地时间。"
   },
+  {
+    slug: "science/median-calculator",
+    clicks: ["document.getElementById('pairData').value='0,1\\n5,0\\n10,1';var pr=__parsePairs(document.getElementById('pairData').value);__renderPairMedian('freq',pr.pairs);"],
+    expect: ["中位数 = 5"],
+    ref: "第347批：频数对含零权重行时须先过滤零权重再找半位置；0×1、5×0、10×1 展开为 [0,10]，中位数应为 5，旧实现取零权重行后得 2.5。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
