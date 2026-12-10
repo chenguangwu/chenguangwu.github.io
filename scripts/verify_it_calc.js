@@ -5603,7 +5603,13 @@ const CASES = [
     // 卡33/34/35：输入联动重算、结构化问题数评分、移除未实现的必填/编码宣称。
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');var ok=h.indexOf('oninput=\"calcTool()\"')>=0&&h.indexOf('rec.__tbIssues=__lastIssues')>=0&&h.indexOf('__lastIssues>0?0:1')>=0&&h.indexOf('fields are non-empty')<0&&h.indexOf('必填列缺失')<0;document.getElementById('__tbProbe').textContent='VALFIX '+(ok?'OK':'BAD');"],
     expect: ["VALFIX OK"],
-    ref: "卡33：src/sep oninput 即重算，旧通过结论不会残留；卡34：历史评分以结构化问题数 __lastIssues 为准，列数不一致的普通提示不再被关键词漏判为通过；卡35：说明不再宣称必填列检查与文件编码检测。",
+    ref: "卡33：src/sep oninput 即重算，旧通过结论不会残留；卡34：历史评分以结构化问题数 __lastIssues 为准，列数不一致的普通提示不再被关键词漏判为通过；卡35：说明不再宣称必填列检查与文件编码检测。"
+  },
+  {
+    slug: "it/csv-to-json",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-json.html','utf8');var i=h.indexOf('function clearCsv()');var seg=h.slice(i,i+220);var ok=seg.indexOf('__csvJsonStale()')>=0;document.getElementById('__tbProbe').textContent='CLEARX '+((ok)?'OK':'BAD');"],
+    expect: ["CLEARX OK"],
+    ref: "第290批：清空入口必须复用 __csvJsonStale，清掉 currentData/预览/行列统计/可下载 CSV；旧实现只清两个文本框，转换后清空仍能复制或下载上一份结果。",
   },
   {
     slug: "it/csv-to-json",
