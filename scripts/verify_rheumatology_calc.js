@@ -113,6 +113,28 @@ const CASES = [
   "expect": ["总分 = 7", "达到分类标准"],
   "ref": "按各实验室 ULN 判读：CCP 120/20 为 ≥3×ULN（3 分），RF 45/20 为低阳性（2 分），血清学取较高档 3；小关节 2 + 病程 1 + 急性相 1 = 7。未确认前提或关节/病程/急性相未知时不输出得分。"
 },
+  {
+    "slug": "rheumatology/complement-level",
+    "inputs": { c3: "2.5", c4: "1", ch50: "30", disease: "sle", dsdna: "neg" },
+    "clicks": ["calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('C3 (g/L) — 高于参考范围')>=0&&t.indexOf('C4 (g/L) — 高于参考范围')>=0&&t.indexOf('C3 (g/L) — 正常')<0;document.getElementById('__tbProbe').textContent='COMPHI '+((ok)?'OK':'BAD');"],
+    "expect": ["COMPHI OK"],
+    "ref": "第314批：C3>1.8、C4>0.4 标高于参考范围，不再判正常；公式说明同步上下限。"
+  },
+  {
+    "slug": "rheumatology/complement-level",
+    "inputs": { c3: "0.4", c4: "0.05", disease: "unknown", dsdna: "neg" },
+    "clicks": ["calc();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('未计算 SLE 活动度')>=0&&t.indexOf('活动度评分 =')<0&&t.indexOf('SLE病情稳定')<0&&t.indexOf('未确诊')>=0;document.getElementById('__tbProbe').textContent='COMPUNK '+((ok)?'OK':'BAD');"],
+    "expect": ["COMPUNK OK"],
+    "ref": "第314批：未确诊/其他疾病不再套用 SLE 活动度评分与治疗建议，仅给疾病特异性提示。"
+  },
+  {
+    "slug": "rheumatology/complement-level",
+    "inputs": {},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/complement-level.html','utf8');var ok=h.indexOf('≥0.9 正常')<0&&h.indexOf('本页仅记录，不参与判读')>=0&&h.indexOf('弥漫增殖性LN')<0&&h.indexOf('未经外部验证，不作为治疗依据')>=0;document.getElementById('__tbProbe').textContent='COMPSRC '+((ok)?'OK':'BAD');"],
+    "expect": ["COMPSRC OK"],
+    "ref": "第314批：公式上限、CH50 不参与判读、单次值不推断病理类型、活动度评分标注未验证且不作治疗依据。"
+  },
+
 {
   // 原 expect「发数周」是输出文案片段（词串型）；改为依赖勾选的分级断言。
   // 勾选 5 项系统受累：尿检异常 +2、神经精神症状 +2、发热 +1、疲劳 +1、皮疹 +1 = +7，
