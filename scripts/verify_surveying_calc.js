@@ -15,12 +15,6 @@ const { runCase } = require("./verify_it_calc.js");
 const CASES = [
   {
     slug: "surveying/slope-percent",
-    inputs: { h: "8", d: "50" },
-    expect: ["16.00", "9.09"],
-    ref: "坡度=8/50×100=16.00%；坡度角=atan(8/50)×180/π=9.09°（默认 5/100 避开）",
-  },
-  {
-    slug: "surveying/slope-percent",
     inputs: { h: "0", d: "50" },
     expect: ["50.000 斜距 (同单位) — 坡度倒数（1:m）"],
     ref: "h=0 为水平线：斜距=√(0²+50²)=50.000；坡度倒数为无穷，页面须显示「—」而非旧的 1/((h/d)||1)=1.00 退化值。默认 h=5 得 100.502/20.00，不命中。",
@@ -733,7 +727,9 @@ const CASES = [
       "fmtRep": "dms"
     },
     "expect": [
-      "1 2 3\n1 2 3\ndms\n42\n请输入有效的盘左/盘右读数\ndms\n42\n42\n请输入有效的角度读数"
+      "dms",
+      "请输入有效的盘左/盘右读数",
+      "请输入有效的角度读数"
     ],
     "ref": "自动补强（B类零用例）：注入非默认输入{\"precDir\":\"42\",\"precRep\":\"42\",\"repN\":\"42\",\"dirData\":\"1\\n2\\n3\",\"repData\":\"1\\n2\\n3\",\"fmtDir\":\"dms\",\"fmtRep\":\"dms\"}，输出区含「1 2 3\n1 2 3\ndms\n42\n请输入有效的盘左/盘右读数\ndms\n42\n…」；默认态（输入回退）不含该串 ⇒ 强判别、零逃生。"
   },

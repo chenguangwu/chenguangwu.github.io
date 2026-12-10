@@ -94,7 +94,7 @@
       "name": "限差多少？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "依仪器等级，DJ2 一般 2C 互差 ≤13″、半测回差 ≤9″，具体看规范。"
+        "text": "本页不绑定具体规范：2C 互差参考限差取 6×仪器标称精度(″)+6″（DJ2 约 18″、DJ6 约 42″），仅作自查提示；正式验收按项目等级与 GB 50026-2020 执行。"
       }
     }
   ]
@@ -362,7 +362,7 @@ function calcDir(){
   var seTxt=insufficientDir?'—':se.toFixed(2)+'″';
   // 2C 互差
   var c2Range=c2Arr.length?Math.max.apply(null,c2Arr)-Math.min.apply(null,c2Arr):0;
-  // 限差：方向法 2C互差一般为 仪器精度×... 经验取 2C互差限差 = prec*8 秒（DJ6约18"，DJ2约13"）这里用 prec 相关
+  // 限差：方向法 2C 互差经验参考限差 = 6×仪器标称精度(″)+6″（DJ2→18″、DJ6→42″），非规范验收
   var tol2C = prec*6+6;
 
   var html='<div class="data-grid">'+
@@ -455,6 +455,7 @@ document.addEventListener('DOMContentLoaded',function(){
   // 读数被编辑/清空后，上一次算出的辅助表/图/对比盒即过期，先清场使导出守卫拦截旧结果
   document.getElementById('dirData').addEventListener('input',function(){ __caClearExtras(); });
   document.getElementById('repData').addEventListener('input',function(){ __caClearExtras(); });
+['fmtDir','fmtRep','precDir','precRep','repN'].forEach(function(id){var el=document.getElementById(id); if(el) el.addEventListener('change',function(){ __caInvalidate(); });});
   calcDir(); calcRep();
 });
 
@@ -463,16 +464,26 @@ function __caList(s){return (s||'').split(/[\s,]+/).map(parseFloat).filter(funct
 function __caL(en,zh){return (typeof TBKit!=='undefined'&&TBKit.util.isEn())?en:zh;}
 
 
-var __caExtrasMode=null;
+var __caExtrasMode=null, __caExtrasSig='';
+function __caSig(){
+  function v(id){var e=document.getElementById(id);return e?String(e.value||''):'';}
+  return [__caActive(),v('dirData'),v('fmtDir'),v('precDir'),v('repData'),v('fmtRep'),v('precRep'),v('repN')].join('|');
+}
+function __caInvalidate(){
+  __caClearExtras();
+  var __en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var msg=(__en?'⚠ Inputs or format changed. Recalculate before viewing or exporting results.':'⚠ 参数或格式已修改，请重新计算后再查看或导出结果。');
+  ['dirRes','repRes'].forEach(function(id){var e=document.getElementById(id);if(!e)return;var n=e.querySelector?e.querySelector('.ca-stale'):null;if(!n){n=document.createElement('p');n.className='ca-stale';n.style.cssText='color:var(--warning);font-weight:600;margin:0 0 8px;';e.insertBefore(n,e.firstChild);}n.textContent=msg;});
+}
 function __caClearExtras(){
   __caExtrasMode=null;
   ['caChart','caTable','caDiff'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
 }
 function __caExport(){
   if(typeof TBKit==='undefined')return;
-  if(__caExtrasMode===null){
+  if(__caExtrasMode===null||__caSig()!==__caExtrasSig){
     var __en=(typeof TBKit!=='undefined'&&TBKit.util.isEn());
-    ToolBox.showToast(__en?'No valid result for the current mode to export.':'当前模式无有效结果，无法导出。','warning');
+    ToolBox.showToast(__caExtrasMode===null?(__en?'No valid result for the current mode to export.':'当前模式无有效结果，无法导出。'):(__en?'Inputs changed; recalculate before exporting.':'输入已修改，请重新计算后再导出。'),'warning');
     return;
   }
   try{TBKit.util.exportTable('#caTable','angle-measurement.csv');}catch(e){}
@@ -501,7 +512,11 @@ function __caExtras(){
             rows=[];
             vals.forEach(function(v,i){ labs.push((i+1)+''); res.push(Number(((v-m)*3600).toFixed(1)));
                 rows.push(__caL([(i+1)+'',toDMS(v),toSrv(v),((v-m)*3600).toFixed(1)+'″'],[(i+1)+'',toDMS(v),toSrv(v),((v-m)*3600).toFixed(1)+'″'])); });
-            title=__caL('Repetition residuals (n='+vals.length+', s='+sd.toFixed(2)+'″)','复测法各次残差（n='+vals.length+'，s='+sd.toFixed(2)+'″）');
+            if(vals.length<2){
+                title=__caL('Repetition residuals (n=1; sample SD not available with a single reading)','复测法各次残差（n=1：仅一次读数，样本标准差不可计算）');
+            }else{
+                title=__caL('Repetition residuals (n='+vals.length+', s='+sd.toFixed(2)+'″)','复测法各次残差（n='+vals.length+'，s='+sd.toFixed(2)+'″）');
+            }
             key=Number(m.toFixed(4));
             TBKit.history.record({m:key,md:'rep',repData:document.getElementById('repData').value,fmtRep:fmt,precRep:document.getElementById('precRep').value,repN:document.getElementById('repN').value,dirData:document.getElementById('dirData').value,fmtDir:document.getElementById('fmtDir').value,precDir:document.getElementById('precDir').value});
         }else{
@@ -523,12 +538,16 @@ function __caExtras(){
             if(!c2.length){ __caClearExtras(); return; }
             var mF=__cMean(means), resDeg=means.map(function(mv){ return __cDiff(mv,mF); }), sdD=stdDev(resDeg)*3600;
             var labs2=c2.map(function(_,i){return (i+1)+'';});
-            title=__caL('2C discrepancy per set (s='+sdD.toFixed(2)+'″)','方向法各测回 2C 互差（s='+sdD.toFixed(2)+'″）');
+            if(means.length<2){
+                title=__caL('2C discrepancy per set (1 set; between-set SD not available)','方向法各测回 2C 互差（仅 1 测回：测回间标准差不可计算）');
+            }else{
+                title=__caL('2C discrepancy per set (s='+sdD.toFixed(2)+'″)','方向法各测回 2C 互差（s='+sdD.toFixed(2)+'″）');
+            }
             key=Number(mF.toFixed(4));
             TBKit.history.record({m:key,md:'dir',dirData:document.getElementById('dirData').value,fmtDir:fmtd,precDir:document.getElementById('precDir').value,repData:document.getElementById('repData').value,fmtRep:document.getElementById('fmtRep').value,precRep:document.getElementById('precRep').value,repN:document.getElementById('repN').value});
             TBKit.chart.bar('#caChart',{labels:labs2,series:[{name:__caL('2C (″)','2C (″)'),data:c2.map(function(x){return Number(x.toFixed(1));})}],height:220,title:title});
             TBKit.matrix.table('#caTable',{head:__caL(['Set','Face left','Face right','Mean direction','2C'],['测回','盘左','盘右','方向均值','2C']),rows:rows});
-            __caExtrasMode='dir';
+            __caExtrasMode='dir'; __caExtrasSig=__caSig();
             TBKit.util.diffBox('#caDiff',['m']);
             TBKit.history.mount('#caHist',function(v){ if(v.m==null)return;
                 document.getElementById('dirData').value=v.dirData;document.getElementById('fmtDir').value=v.fmtDir;document.getElementById('precDir').value=v.precDir;
@@ -540,7 +559,7 @@ function __caExtras(){
         }
         TBKit.chart.bar('#caChart',{labels:labs,series:[{name:__caL('residual (″)','残差 (″)'),data:res}],height:220,title:title});
         TBKit.matrix.table('#caTable',{head:__caL(['No.','Angle','Survey format','Residual'],['次序','角度','测量格式','残差']),rows:rows});
-        __caExtrasMode='rep';
+        __caExtrasMode='rep'; __caExtrasSig=__caSig();
         TBKit.util.diffBox('#caDiff',['m']);
         TBKit.history.mount('#caHist',function(v){ if(v.m==null)return;
             document.getElementById('dirData').value=v.dirData;document.getElementById('fmtDir').value=v.fmtDir;document.getElementById('precDir').value=v.precDir;
@@ -612,12 +631,12 @@ else document.addEventListener("DOMContentLoaded", __caBoot);
 <li>角度闭合差分配。</li>
 <li>方向观测质量判定。</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">2C 检核</div><div class="dd-ex-body">盘左 120°00′10″、盘右 300°00′20″ → 2C=120°00′10″−(300°00′20″−180°)=120°00′10″−120°00′20″=−10″，限差 ±13″（DJ2）合格。</div></div>
+<div class="dd-example"><div class="dd-ex-title">2C 检核</div><div class="dd-ex-body">盘左 120°00′10″、盘右 300°00′20″ → 2C=120°00′10″−(300°00′20″−180°)=120°00′10″−120°00′20″=−10″，本页经验参考限差 ±18″（DJ2，6×2″+6″）→ 参考合格（非规范验收）。</div></div>
 <div class="dd-example"><div class="dd-ex-title">夹角</div><div class="dd-ex-body">两方向 L/R 取平均得方向值，相邻方向差即夹角，超限重测。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
 <dt>2C 是什么？</dt><dd>同一目标盘左盘右读数差（归算到同侧应 ±180° 相等），反映视准轴误差，超限需校正。</dd>
-<dt>限差多少？</dt><dd>依仪器等级，DJ2 一般 2C 互差 ≤13″、半测回差 ≤9″，具体看规范。</dd>
+<dt>限差多少？</dt><dd>本页不绑定具体规范：2C 互差参考限差取 6×仪器标称精度(″)+6″（DJ2 约 18″、DJ6 约 42″），仅作自查提示；正式验收按项目等级与 GB 50026-2020 执行。</dd>
 </dl>
 </div>
 </section>
