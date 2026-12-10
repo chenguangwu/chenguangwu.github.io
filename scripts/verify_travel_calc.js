@@ -803,6 +803,25 @@ const CASES = [
   "ref": "分账余数规则：页面明确「金额先四舍五入到分、明细与总计严格一致；总额按分均分，余数依次分给前几人」，并列出每人份额；旧实现只写「各人可能相差几分钱」无具体规则。"
 },
 {
+  "slug": "travel/travel-adapter-guide",
+  "clicks": ["var cap='';var old=ToolBox.downloadText;ToolBox.downloadText=function(n,c){cap=c;};document.getElementById('search').value='日本';filter();__travel_adapter_guideExport();ToolBox.downloadText=old;var ok=cap.indexOf('\"国家/地区\",\"插头类型\",\"标称电压\",\"频率\",\"来源\",\"核验日期\"')>=0&&cap.indexOf('\"日本\"')>=0&&cap.indexOf('\"未核验\"')>=0&&cap.indexOf('\"当前结果\"')<0;document.getElementById('__tbProbe').textContent='PLUGCSV '+(ok?'OK':'BAD');"],
+  "expect": ["PLUGCSV OK"],
+  "ref": "插头指南导出原把 countryList.textContent 合并为一格，且数据无频率/来源/核验日期。新实现从当前筛选结果逐国输出国家、插头类型、标称电压、频率（缺数据写未核验）、来源（待核）与核验日期；无匹配时提示不导出；空搜索导出全量。源码守卫 + 下载 CSV 真机复核。"
+},
+{
+  "slug": "travel/travel-adapter-guide",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-adapter-guide.html','utf8');var ok=h.indexOf('不提供频率数据、设备铭牌匹配或适配结论')>=0&&h.indexOf('不提供逐地区频率')>=0&&h.indexOf('取决于插头形状与插座匹配')>=0&&h.indexOf('可直插但需变压器')<0&&h.indexOf('电压 100 至 240 V、频率 50 或 60 Hz')<0;document.getElementById('__tbProbe').textContent='PLUGCOPY '+(ok?'OK':'BAD');"],
+  "expect": ["PLUGCOPY OK"],
+  "ref": "功能承诺收窄：原描述与公式区宣称可查频率并做电压适配判断，实际无频率字段与设备输入。现文案只承诺插头类型与标称电压速查，明确不提供频率/铭牌匹配/适配结论；日本示例改为按铭牌电压频率条件说明，不再无条件称「可直插但需变压器」。"
+},
+{
+  "slug": "travel/travel-photo-storage",
+  "inputs": { "days": "5", "perDay": "100", "videoMin": "10", "video": "none", "customVideoMB": "100", "camType": "phone", "customPhotoMB": "" },
+  "clicks": ["calc();"],
+  "expect": ["视频 未拍摄"],
+  "ref": "不拍摄视频时视频占用恒为 0：即使填了实测 100 MB/min、保留视频分钟数，video=none 也不得把视频计入总量或参数来源写成实测码率；修复后来源显示「未拍摄」。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0&&h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('role=\"status\" aria-live=\"polite\"')>=0&&h.indexOf('__ls.textContent=')>=0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
   "expect": ["LUGA11Y OK"],
