@@ -2461,7 +2461,8 @@ const CASES = [
   ref: "切换场景：运行中/有进度/有暂停用时都须确认「结束当前演练、清空进度并重新计时」，确认后 stopTimer、startTime=null、pausedElapsed=0、replayElapsed=null、计时归零、按钮回开始态，并提示历史/导出按新场景记录。旧版仅清完成标记、保留旧用时 ⇒ BAD。"
 },
 
-
+,
+  { slug:"clinical-nursing/reminder-time-1", clicks:["try{state.plan={rest:30};state.phase=PHASE.COLD;state.running=true;state.paused=false;state.totalSec=600;state.remainSec=10;state.lastTickTs=Date.now()-30000;togglePause();var a=document.getElementById('alertMsg').innerHTML;var ok=state.phase===PHASE.REST&&state.remainSec===1780&&state.paused===false&&a.indexOf('冷敷完成')>=0&&a.indexOf('已暂停')<0;document.getElementById('__tbProbe').textContent='REMPAUSE '+(ok?'OK':'BAD phase='+state.phase+' remain='+state.remainSec+' paused='+state.paused+' alert='+a.slice(0,60));}catch(e){document.getElementById('__tbProbe').textContent='REMPAUSE EX '+e.message;}"], expect:["REMPAUSE OK"], ref:"第357批：后台 30 秒后暂停、冷敷只剩 10 秒时，多出的 20 秒须扣入休息阶段（1800−20=1780），且保留冷敷完成提示、不被已暂停覆盖。" }
 ];
   for (const c of cases) {
     try {

@@ -624,21 +624,27 @@ function tick(){
   updateTimerDisplay();
 }
 
-function onPhaseEnd(){
+function onPhaseEnd(carrySec){
+  carrySec = Math.max(0, carrySec || 0);
   if(state.phase === PHASE.COLD || state.phase === PHASE.CHECK){
     // 冷敷结束，记录一次会话
     logSession('冷敷');
-    // 进入休息阶段
+    // 进入休息阶段；后台跨阶段的超时秒数继续扣减休息时间，不静默丢失。
     var restMin = state.plan ? state.plan.rest : clampInt(document.getElementById('restDur').value, 30, 120, 30);
     state.phase = PHASE.REST;
     state.totalSec = restMin * 60;
-    state.remainSec = state.totalSec;
+    state.remainSec = Math.max(0, state.totalSec - carrySec);
     state.pendingCheck = false;
     beep(4);
     speakAlert('冷敷时间到，请取下冰袋，开始休息');
     showAlert('tip-success', '❄️ 冷敷完成', '请取下冰袋，休息 ' + restMin + ' 分钟后再进行下一次冷敷。注意观察皮肤恢复情况。');
     showButtons();
     updateTimerDisplay();
+    if(state.remainSec <= 0){
+      // 后台延迟已越过整个休息阶段，继续结算到休息结束。
+      onPhaseEnd(carrySec - state.totalSec);
+      return;
+    }
   } else if(state.phase === PHASE.REST){
     // 休息结束
     state.phase = PHASE.DONE;
@@ -671,10 +677,25 @@ function togglePause(){
   if(!state.paused){
     var now=Date.now();
     var elapsed=Math.floor((now-(state.lastTickTs||now))/1000);
+    var __phaseEnded=false;
     if(elapsed>0){
       state.lastTickTs += elapsed*1000;
       state.remainSec -= elapsed;
-      if(state.remainSec<=0){ state.remainSec=0; onPhaseEnd(); }
+      if(state.remainSec<=0){
+        var overflow=-state.remainSec;
+        state.remainSec=0;
+        onPhaseEnd(overflow);
+        __phaseEnded=true;
+      }
+    }
+    if(__phaseEnded){
+      // 暂停动作恰好跨过阶段终点：保留完成安全提示，不叠加“已暂停”，新阶段保持运行。
+      state.paused=false;
+      state.lastTickTs=Date.now();
+      updateTimerDisplay();
+      saveTimerState();
+      document.getElementById('pauseBtn').textContent='⏸ 暂停';
+      return;
     }
   }
   state.paused = !state.paused;
