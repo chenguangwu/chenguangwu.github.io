@@ -1306,6 +1306,13 @@ const CASES = [
     expect: ["SCOUT OK"],
     ref: "图上→实地默认 1:5000、图上 5 cm：实地长=5×5000=25000 cm=250 m。旧版历史只记 mode 字符串（ra/ar/scale），diffBox parseFloat 后恒为 0 无对比；现 record 携带规范化数值 out 与单位 outUnit，对比仅在同模式同单位口径下进行，跨模式只提示切换。页面表单由 renderPanel 动态生成，harness 桩读不到注入值，按既定教训用源码守卫断言，真实数值对比由真机覆盖。"
   },
+  {
+    slug: "surveying/scale-converter",
+    inputs: {},
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/scale-converter.html','utf8');var ok=h.indexOf('function __scFmt')>=0&&h.indexOf('__scFmt(mapCm)')>=0&&h.indexOf('不足 1:1，按 1:1 显示')>=0&&h.indexOf('f.opts[0][0]')>=0;document.getElementById('__tbProbe').textContent='SCUNIT '+(ok?'OK':'BAD');"],
+    expect: ["SCUNIT OK"],
+    ref: "第297批：N<1 详情改标「不足 1:1 按 1:1（近似）」；旧历史缺单位时明确回填目标模式默认单位，不静默沿用当前快照。"
+  },
   // ── 第1批：角度测量 双模式辅助表模式标记与空态清空 ──
   {
     slug: "surveying/calc-angle-2",
