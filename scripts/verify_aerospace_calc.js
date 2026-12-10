@@ -409,6 +409,21 @@ const CASES = [
   },
   {
     "slug": "aerospace/specific-impulse",
+    "inputs": { f: "-100000", mdot: "40" },
+    "clicks": ["calcTool();var t=document.getElementById('specific_impulseTable');var c=document.getElementById('siChart');var ok=!!t&&t.innerHTML===''&&!!c&&c.innerHTML==='';document.getElementById('__tbProbe').textContent='SIINV '+((ok)?'OK':'BAD');"],
+    "expect": ["SIINV OK"],
+    "ref": "第309批：推力为负时主结果报错后，辅助表与扫描图必须清空，不得生成负比冲。"
+  },
+  {
+    "slug": "aerospace/specific-impulse",
+    "inputs": { f: "200000", mdot: "80" },
+    "clicks": ["__siDirty();var t=document.getElementById('specific_impulseTable');var c=document.getElementById('siChart');var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/aerospace/specific-impulse.html','utf8');var ok=!!t&&t.innerHTML===''&&!!c&&c.innerHTML===''&&window.__siValid===false&&h.indexOf('参数已修改')>=0&&h.indexOf('if(!window.__siValid)')>=0;document.getElementById('__tbProbe').textContent='SIDIRTY '+((ok)?'OK':'BAD');"],
+    "expect": ["SIDIRTY OK"],
+    "ref": "第309批：输入变更即失效旧结果，清空辅助表/扫描图并阻止导出；扫描要求推力与质量流率均为正。"
+  },
+
+  {
+    "slug": "aerospace/specific-impulse",
     "inputs": {
       "f": "42",
       "mdot": "42"

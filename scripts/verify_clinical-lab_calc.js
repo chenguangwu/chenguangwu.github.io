@@ -851,6 +851,21 @@ const CASES = [
   ],
   "ref": "检索扩展到大小字段：关键词「7-8」仅命中「红细胞(均一型)」的 7-8 μm；结果区顶部渲染「共 1 项」，默认全量列表为「共 15 项」⇒ 该串仅在注入态出现。"
 },
+  {
+    "slug": "clinical-lab/stool-occult-blood",
+    "inputs": { method: "chem" },
+    "clicks": ["chemSelected='';analyze();var t=document.getElementById('result').innerHTML;var ok=t.indexOf('未保存化学显色结果')>=0&&t.indexOf('阴性')<0;document.getElementById('__tbProbe').textContent='SOBUNK '+((ok)?'OK':'BAD');"],
+    "expect": ["SOBUNK OK"],
+    "ref": "第309批：化学法显色未知时不得按阴性判读，提示历史缺项、请重新选择显色。"
+  },
+  {
+    "slug": "clinical-lab/stool-occult-blood",
+    "inputs": {},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/stool-occult-blood.html','utf8');var ok=h.indexOf('化学显色时置为未知')>=0&&h.indexOf('未保存化学显色结果')>=0;document.getElementById('__tbProbe').textContent='SOBSRC '+((ok)?'OK':'BAD');"],
+    "expect": ["SOBSRC OK"],
+    "ref": "第309批：旧记录缺化学显色时置未知而非默认阴性；预设仍写入 trace。"
+  },
+
 {
   "slug": "clinical-lab/stool-occult-blood",
   "inputs": {

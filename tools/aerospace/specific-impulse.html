@@ -117,11 +117,11 @@
     <div class="input-row">
       <div>
         <label for="f">推力 F (N)</label>
-        <input type="number" id="f" value="100000" step="5000" placeholder="如 100000">
+        <input type="number" id="f" oninput="__siDirty()" value="100000" step="5000" placeholder="如 100000">
       </div>
       <div>
         <label for="mdot">质量流率 ṁ (kg/s)</label>
-        <input type="number" id="mdot" value="40" step="2" placeholder="如 40">
+        <input type="number" id="mdot" oninput="__siDirty()" value="40" step="2" placeholder="如 40">
       </div>
     </div>
 
@@ -349,7 +349,7 @@ function __specific_impulseExtras(){
     if(!window.__siValid){var st=document.getElementById('specific_impulseTable');if(st)st.innerHTML='';return;}
     var f=num('f'),md=num('mdot');
     var isp=f/(md*9.81);
-    if (!isFinite(__specific_impulseNum('f')) || !isFinite(__specific_impulseNum('mdot'))) return;
+    if (!isFinite(__specific_impulseNum('f')) || !isFinite(__specific_impulseNum('mdot')) || f<=0 || md<=0) return;
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#specific_impulseTable',{
         head: en?['Item','Value']:['项目','数值'],
@@ -370,8 +370,16 @@ function __specific_impulseExtras(){
     TBKit.history.mount('#specific_impulseHist',function(rec){ __specific_impulseRestore(rec); calcTool(); });
     TBKit.util.diffBox('#specific_impulseDiff',['isp']);
 }
+function __siDirty(){
+    window.__siValid=false;
+    var t=document.getElementById('specific_impulseTable');if(t)t.innerHTML='';
+    var c=document.getElementById('siChart');if(c)c.innerHTML='';
+    var tb=document.getElementById('siTable');if(tb)tb.innerHTML='';
+    var r=document.getElementById('result');if(r)r.innerHTML='<p style="color:var(--text-muted)">参数已修改，请重新点击计算。</p>';
+}
 function __specific_impulseExport(){
     if (typeof TBKit === 'undefined') return;
+    if(!window.__siValid){try{ToolBox.showToast('当前没有有效结果，请先计算再导出。','warning');}catch(e){}return;}
     try { TBKit.util.exportTable('#specific_impulseTable','specific-impulse.csv'); } catch(e){}
 }
 function __specific_impulsePresets(){
@@ -391,7 +399,7 @@ else document.addEventListener('DOMContentLoaded', __specific_impulseBoot);
 <script>
 function __siSweep(){
   var f=num('f'), md=num('mdot');
-  if(!isFinite(f)||!isFinite(md)||md<=0)return null;
+  if(!isFinite(f)||!isFinite(md)||f<=0||md<=0)return null;
   var labels=[],d1=[],d2=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var i=0;i<mults.length;i++){
@@ -404,13 +412,13 @@ function __siSweep(){
 }
 function __siChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__siSweep(); if(!s)return;
+  var s=__siSweep(); if(!s){var c=document.getElementById('siChart');if(c)c.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#siChart',{title:en?'Specific Impulse vs Mass Flow (Isp = F/(ṁ·g₀))':'比冲随质量流率变化 (Isp = F/(ṁ·g₀))',labels:s.labels,series:[{name:en?'Isp (s)':'比冲 Isp (s)',data:s.d1},{name:en?'Effective exhaust v (m/s)':'有效排气速度 ve = F/ṁ (m/s)',data:s.d2}]});
 }
 function __siTable(){
   if(typeof TBKit==='undefined'||!TBKit.matrix||!TBKit.matrix.table)return;
-  var s=__siSweep(); if(!s)return;
+  var s=__siSweep(); if(!s){var t=document.getElementById('siTable');if(t)t.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.matrix.table('#siTable',{head:en?['Mass flow ṁ (kg/s)','Isp (s)','Exhaust v (m/s)']:['质量流率 ṁ (kg/s)','比冲 Isp (s)','排气速度 (m/s)'],rows:s.rows});
 }
