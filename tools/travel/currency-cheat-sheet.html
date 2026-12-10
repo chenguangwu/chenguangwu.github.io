@@ -417,9 +417,42 @@ function __ccsExport(){
   }
   TBKit.util.exportTable('#ccsHidden',en?'currency-cheat-sheet.csv':'货币速查表-'+code+'.csv');
 }
+var __ccsRateEdited = false;
+function __ccsRateNote(msg){
+  var host = document.getElementById('rateEditNote');
+  if(!host){
+    host = document.createElement('p');
+    host.id = 'rateEditNote';
+    host.style.cssText = 'font-size:12px;color:var(--danger,#c0392b);margin:4px 0 0;';
+    var inp = document.getElementById('rate');
+    if(inp && inp.parentNode) inp.parentNode.appendChild(host);
+  }
+  host.textContent = msg || '';
+  host.style.display = msg ? 'block' : 'none';
+}
+document.getElementById('rate').addEventListener('input', function(){
+  // 用户手填（非空）即视为已编辑；清空后视为未编辑，可直接套用内置演示值。
+  __ccsRateEdited = String(this.value || '').trim() !== '';
+  __ccsRateNote('');
+});
 function onCurrencyChange() {
   const sel = document.getElementById('currency').value.split(',');
-  document.getElementById('rate').value = sel[1];
+  const rateEl = document.getElementById('rate');
+  if (__ccsRateEdited && String(rateEl.value || '').trim() !== String(sel[1])) {
+    var ok = false;
+    try {
+      ok = (typeof window.confirm === 'function')
+        ? window.confirm('检测到已手填汇率 ' + rateEl.value + '。是否替换为 ' + sel[2] + ' 的内置演示汇率 ' + sel[1] + '？取消将保留手填值。')
+        : false;
+    } catch (e) { ok = false; }
+    if (!ok) {
+      __ccsRateNote('已保留你手填的汇率 ' + rateEl.value + '（' + sel[2] + ' 内置演示值为 ' + sel[1] + '）。如需套用内置值，可先清空汇率再选择币种。');
+      return;
+    }
+  }
+  rateEl.value = sel[1];
+  __ccsRateEdited = false;
+  __ccsRateNote('');
   gen();
 }
 

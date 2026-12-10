@@ -305,6 +305,10 @@ const tipData={
   AE:{restaurant:[10,15],hotel:[2,5],taxi:[0,10],tour:[10,15],porter:[2,5],bar:[10,15],info:'高档餐厅常见服务费，额外小费受欢迎。'},
   EG:{restaurant:[10,15],hotel:[1,3],taxi:[0,10],tour:[10,20],porter:[1,2],bar:[10,15],info:'小费（baksheesh）文化普遍，很多服务需要给。'}
 };
+// 目的地本币：固定额（酒店/行李员等）按压小数位与符号展示；与所选显示币种不一致时明确标注本币、不做汇率换算。
+const tipLocalCur={US:'USD',CA:'CAD',UK:'GBP',EU:'EUR',JP:'JPY',KR:'KRW',CN:'CNY',TH:'THB',SG:'SGD',AU:'AUD',MX:'MXN',IN:'INR',BR:'BRL',AE:'AED',EG:'EGP'};
+const tipCurSymbol={USD:'$',EUR:'€',GBP:'£',JPY:'¥',CNY:'¥',CAD:'C$',KRW:'₩',THB:'฿',SGD:'S$',AUD:'A$',MXN:'MX$',INR:'₹',BRL:'R$',AED:'AED ',EGP:'E£'};
+const tipCurDecimals={USD:2,EUR:2,GBP:2,JPY:0,CNY:2,CAD:2,KRW:0,THB:0,SGD:2,AUD:2,MXN:2,INR:0,BRL:2,AED:2,EGP:0};
 function updateTip(){calc();}
 function calc(){
   const c=document.getElementById('country').value;
@@ -331,9 +335,19 @@ function calc(){
   // 页面没有房晚/行李件数，故只给单件/单晚口径，不虚构总额。
   if(s==='hotel' || s==='porter'){
     const unit = s==='hotel' ? '每房每晚' : '每件行李';
+    // 固定额属目的地本币经验区间：与所选显示币种一致才用同符号；不一致时标本币代码并声明未换算。
+    const localCode = tipLocalCur[c] || curCode;
+    const localSym = tipCurSymbol[localCode] || (localCode + ' ');
+    const localDec = tipCurDecimals[localCode] ?? 0;
+    const fmtLocal = v => localSym + Number(v).toFixed(localDec);
+    const sameCur = (localCode === curCode);
+    const amountText = sameCur ? (money(min) + ' - ' + money(max)) : (fmtLocal(min) + ' - ' + fmtLocal(max));
+    const curNote = sameCur
+      ? `固定额以目的地本币 ${localCode} 计，不按账单百分比计算。`
+      : `固定额以目的地本币 ${localCode} 计（未按汇率换算成 ${curCode}），请按当天汇率自行折算或把显示币种切换为 ${localCode}。`;
     document.getElementById('countryInfo').innerHTML = `<strong>💡 当地贴士：</strong>${d.info}` + (serviceIncluded ? '<p style="color:var(--text-muted);font-size:12px;">账单已含服务费：以下为额外自愿小费，可按 0 或只补零头。</p>' : '');
-    document.getElementById('tipAmount').textContent = money(min) + ' - ' + money(max) + ' / ' + unit;
-    document.getElementById('breakdown').innerHTML = `<p>${s==='hotel' ? '酒店客房服务/行李员通常按每房每晚或每次服务给固定小费' : '行李搬运通常按每件行李给固定小费'}，${symbol}${min}–${symbol}${max} 为常见区间，不按账单百分比计算。请在入住/搬运行李时按实际件数或晚数累加。</p><p style="color:var(--text-muted);font-size:12px;margin-top:6px;">固定额为目的地本地货币的经验区间，切换显示币种不按汇率换算，实际支付请按当地惯例与当天汇率核对。</p>`;
+    document.getElementById('tipAmount').textContent = amountText + ' / ' + unit + (sameCur ? '' : '（' + localCode + '，未换算）');
+    document.getElementById('breakdown').innerHTML = `<p>${s==='hotel' ? '酒店客房服务/行李员通常按每房每晚或每次服务给固定小费' : '行李搬运通常按每件行李给固定小费'}，${fmtLocal(min)}–${fmtLocal(max)} 为常见区间（${localCode}），不按账单百分比计算。请在入住/搬运行李时按实际件数或晚数累加。</p><p style="color:var(--text-muted);font-size:12px;margin-top:6px;">${curNote}数据为目的地常见经验区间，不与上方账单币种混算，实际支付请按当地惯例与当天汇率核对。</p>`;
     return;
   }
   const tipMin=bill*min/100;

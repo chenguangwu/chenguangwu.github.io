@@ -334,6 +334,44 @@ const CASES = [
   "ref": "会话优先：用户在首次进入对比页前加入车辆时，addToCompare 应立刻把 __roadTripCompareLoaded 置真；否则首次 renderCompare 会用 localStorage 覆盖会话列表，存储失败时刚加入车辆消失。真机已模拟 setItem 抛配额错并核验 count/cards 均为 1。"
 },
 {
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["localStorage.setItem(COMPARE_KEY, JSON.stringify([{name:'已存车辆A',total:123.45,perPerson:61.72}]));window.__roadTripCompareLoaded=false;compareList=[];try{addToCompare();}catch(e){};var saved=JSON.parse(localStorage.getItem(COMPARE_KEY)||'[]');document.getElementById('__tbProbe').textContent='CMPMERGE '+document.getElementById('compareCount').textContent+'|'+saved.length+'|'+(saved[0]&&saved[0].name);"],
+  "expect": ["CMPMERGE 2|2|已存车辆A"],
+  "ref": "预置合并：首次添加车辆前必须先读回已有对比记录再追加，旧实现直接 push 到初始空数组并以空列表回写，导致历史车辆被覆盖丢失。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["localStorage.setItem(COMPARE_KEY, '{oops');window.__roadTripCompareLoaded=false;compareList=[];try{addToCompare();}catch(e){};document.getElementById('__tbProbe').textContent='CMPBAD '+localStorage.getItem(COMPARE_KEY)+'.';"],
+  "expect": ["CMPBAD {oops."],
+  "ref": "损坏数据保护：既有存储无法解析时应中止添加并保留原始内容，不得以空列表覆盖造成不可恢复的数据丢失。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": {
+    "bill": "100",
+    "people": "1"
+  },
+  "clicks": ["document.getElementById('country').value='US';document.getElementById('service').value='hotel';document.getElementById('currency').value='CNY';calc();document.getElementById('__tbProbe').textContent='TIPLOC '+document.getElementById('tipAmount').textContent;"],
+  "expect": ["$2.00 - $5.00 / 每房每晚（USD，未换算）"],
+  "ref": "本币口径：酒店/行李员固定额属目的地本币经验值，显示币种为 CNY 时仍以 USD 符号展示并标注未换算，旧实现用所选币种符号 ¥ 会把 2–5 美元误读成 2–5 元。"
+},
+{
+  "slug": "travel/international-tip-calculator",
+  "inputs": {
+    "bill": "100",
+    "people": "1"
+  },
+  "clicks": ["document.getElementById('country').value='US';document.getElementById('service').value='hotel';document.getElementById('currency').value='USD';calc();document.getElementById('__tbProbe').textContent='TIPSAME '+document.getElementById('tipAmount').textContent;"],
+  "expect": ["$2.00 - $5.00 / 每房每晚"],
+  "ref": "同币种分支：目的地本币与显示币种一致时不得追加「未换算」标注，保持原展示。"
+},
+{
+  "slug": "travel/currency-cheat-sheet",
+  "clicks": ["var r=document.getElementById('rate');r.value='8.5';__ccsRateEdited=true;var s=document.getElementById('currency');s.value='JPY';onCurrencyChange();document.getElementById('__tbProbe').textContent='CCSKEEP '+r.value+'|'+((document.getElementById('rateEditNote')||{}).textContent||'(none)');"],
+  "expect": ["CCSKEEP 8.5|已保留你手填的汇率 8.5"],
+  "ref": "手填汇率保护：切换币种不得在未确认的情况下静默覆盖用户手填汇率；旧实现直接 rate=内置值且无任何提示。"
+},
+{
   "slug": "travel/timezone-lookup",
   "inputs": {
     "input": "Asia/Tokyo"
@@ -614,6 +652,12 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf('通用格式（仅字符/长度）')>=0&&h.indexOf('value=\"E12345678\"')>=0&&h.indexOf('以上仅为格式匹配，不代表证件真实有效')>=0&&h.indexOf('G1234567X')<0;document.getElementById('__tbProbe').textContent='PASSPORTLABEL '+(ok?'OK':'BAD');"],
   "expect": ["PASSPORTLABEL OK"],
   "ref": "通用九字符规则降级为字符范围/长度检查（中性标记，不与国家格式或真伪结论混同）；默认值与深度示例改为符合中国正则的 E12345678 / G12345678，并声明示例仅演示格式。源码守卫断言；正反例命中与通用规则提示真机复核。"
+},
+{
+  "slug": "travel/passport-validator",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/passport-validator.html','utf8');var ok=h.indexOf('MX/ICAO 9303')<0&&h.indexOf('非 ICAO 9303 机读区校验')>=0&&h.indexOf('时区转换与行程安排')<0&&h.indexOf('G12345678」（G＋8 位数字）')>=0&&h.indexOf('G1234567」（G＋8 位）')<0;document.getElementById('__tbProbe').textContent='PASSPORTCOPY '+(ok?'OK':'BAD');"],
+  "expect": ["PASSPORTCOPY OK"],
+  "ref": "第239批·口径与文案回归锁：支持列表不得把通用九字符项称为 ICAO 9303，须写明「仅字符集/长度、非 ICAO 9303 机读区校验」；深度示例旧版号必须写 G12345678（G+8 位数字），不得把只有 7 位的 G1234567 称为「G＋8 位」；meta/og/twitter/LD 描述不得混入「时区转换与行程安排」等无关功能。旧文案残留 ⇒ BAD。"
 },
 {
   "slug": "travel/travel-budget-calculator",

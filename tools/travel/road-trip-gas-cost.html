@@ -611,6 +611,21 @@ function addToCompare() {
   data.perPersonRaw = perPerson;
   data.name = '车辆' + (compareList.length + 1);
   
+  // 首次添加前先安全读取已保存的对比车辆，避免用初始空数组覆盖历史记录；
+  // 存储存在但解析失败时中止添加，不用空列表覆盖用户数据。
+  if(!window.__roadTripCompareLoaded){
+    var __rawSaved=null;
+    try{ __rawSaved=localStorage.getItem(COMPARE_KEY); }catch(e){ __rawSaved=null; }
+    if(__rawSaved){
+      try{
+        var __parsed=JSON.parse(__rawSaved);
+        compareList = Array.isArray(__parsed) ? __parsed : [];
+      }catch(e){
+        ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Saved comparison is unreadable; add aborted to avoid overwriting it.':'已保存的对比数据无法读取，已中止添加以免覆盖，请先在对比页清除后再试。','error');
+        return;
+      }
+    }
+  }
   compareList.push(data);
   // 会话内已有用户刚加入的车辆：首次进入对比页时不得再用 localStorage 覆盖。
   window.__roadTripCompareLoaded = true;
