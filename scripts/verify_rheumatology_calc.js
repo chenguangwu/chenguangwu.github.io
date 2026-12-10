@@ -2,6 +2,23 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第262批：MDA5 完整快照/非法态/英文重绘 =====
+{ slug:"rheumatology/mda5-antibody",
+  clicks:["document.getElementById('ferritin').value='54321';document.getElementById('ck').value='';calc();var sn=__mda5_antibodySnap();var ok=(sn.__mda5Ver===2&&Object.prototype.hasOwnProperty.call(sn,'ck')&&sn.ck===''&&sn.ferritin==='54321');if(!ok) throw new Error('MDA5SNAP BAD '+JSON.stringify(sn));document.getElementById('mda5').value='pos';"],
+  expect:["54321"],
+  ref:"第262批·卡1/2：快照保存空值（ck 留空也写入 '' 并有版本标记），回放时数字输入先清空未记录项；旧实现省略空字段，回放空 CK 记录会沿用当前 CK。" },
+{ slug:"rheumatology/mda5-antibody",
+  clicks:["document.getElementById('ferritin').value='-8';calc();var hi=document.getElementById('result').innerHTML||'';var rt=__mda5_antibodyResText();var ok=hi.indexOf('铁蛋白')>=0&&hi.indexOf('⚠')>=0&&rt==='';if(!ok) throw new Error('MDA5WARN BAD '+hi.slice(0,60)+'/'+rt);document.getElementById('mda5').value='pos';document.getElementById('ferritin').value='43217';calc();"],
+  expect:["43217"],
+  ref:"第262批·卡1：铁蛋白为负时结果以警示开头且不得被历史/导出采集（resText 返回空），旧实现非法态仍可被历史包装器记录导出。" },
+{ slug:"rheumatology/mda5-antibody",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [{t:Date.now(),d:{mda5:'pos',ferritin:'800','结果':'A'}},{t:Date.now(),d:{mda5:'neg',ck:'','结果':'B'}}];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(sel,cfg){globalThis.__m5h=cfg.head;globalThis.__m5r=cfg.rows;}},chart:{line:function(){globalThis.__m5c=1;}}};__mda5_antibodyRender(['mda5','ferritin'],'结果',false);var h=globalThis.__m5h||[],r=globalThis.__m5r||[];var ok=h.indexOf('ck')>=0&&h.indexOf('结论')<0&&r[1]&&String(r[1][h.indexOf('ck')]).indexOf('未记录')>=0&&!globalThis.__m5c;document.getElementById('mda5_antibodyDiff').innerHTML='<p>HISTCOLS:'+h.join(',')+'</p>';if(!ok) throw new Error('MDA5HIST BAD '+JSON.stringify(h));document.getElementById('mda5').value='pos';"],
+  expect:["HISTCOLS:时间,mda5,ferritin,ck,结果"],
+  ref:"第262批：历史表头取全部记录字段并集、旧记录空值/缺项标「未记录」，去掉结论列与有效性趋势；旧实现随当前快照改列并展示通过/未通过。" },
+{ slug:"rheumatology/mda5-antibody",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ferritin').value='87654';window.dispatchEvent(new Event('toolbox:langchange'));"],
+  expect:["87654"],
+  ref:"第262批·卡3：语言切换后按当前输入重算，动态结果/建议不再停留在旧语言；旧实现无 langchange 监听。" },
 // ===== 第261批：ESSDAI 满分/英文/导出 =====
 { slug:"rheumatology/essdai",
   clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var mx=__essdaiPageMax();var ok=mx===123&&h.indexOf('essdaiMaxNum')>=0&&h.indexOf('\"d1\":\"2\"')>=0&&h.indexOf('\"d1\":\"3\"')<0;document.getElementById('__tbProbe').textContent='ESSMAX '+((ok)?'OK':'BAD mx='+mx);"],

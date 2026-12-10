@@ -494,14 +494,14 @@ document.addEventListener('DOMContentLoaded',function(){
 
 var __mda5_antibody_last=0,__mda5_antibody_skip=false;
 function __mda5_antibodySnap(){
-    var out={};
+    var out={__mda5Ver:2};
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
-        var v=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        // 空值也要保存：否则回放「CK 留空」的旧记录会沿用当前 CK，产生错误判读
+        out[e.id]=(t==='checkbox'||t==='radio')?(e.checked?'1':'0'):String(e.value==null?'':e.value);
     }
     return out;
 }
@@ -511,6 +511,7 @@ function __mda5_antibodyResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
+    if(/^[⚠❌]/.test(t)) return '';
     return t.slice(0, 2000);
 }
 function __mda5_antibodyScore(t){
@@ -526,12 +527,15 @@ function __mda5_antibodyTime(t){
 function __mda5_antibodyRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var cols=[]; var __seen={};
+        function __pushCol(k){ if(k==='__tbScore'||k==='__mda5Ver'||k===rk||__seen[k]) return; __seen[k]=1; cols.push(k); }
+        keys.forEach(__pushCol);
+        arr.forEach(function(it){ Object.keys(it.d||{}).forEach(__pushCol); });
+        var missTxt=en?'— (not recorded)':'—（未记录）';
+        var head=[en?'Time':'时间'].concat(cols).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__mda5_antibodyTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            for(var i=0;i<cols.length;i++){var v=(it.d||{})[cols[i]];row.push(v==null?missTxt:(v===''?missTxt:v));}
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -546,8 +550,11 @@ function __mda5_antibodyRender(keys,rk,en){
                 for(var __ci=0;__ci<__cbs.length;__ci++){
                     if(!Object.prototype.hasOwnProperty.call(rec,__cbs[__ci].id)) __cbs[__ci].checked=false;
                 }
+                // 旧稀疏记录：先把数字输入清空，再由记录逐项覆盖，避免沿用当前值
+                var __nums=document.querySelectorAll('input[type=number]');
+                for(var __ni=0;__ni<__nums.length;__ni++){ if(!Object.prototype.hasOwnProperty.call(rec,__nums[__ni].id)) __nums[__ni].value=''; }
                 for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
+                    if(k===rk||k==='__tbScore'||k==='__mda5Ver') continue;
                     var e=document.getElementById(k);
                     if(!e) continue;
                     var t=(e.type||'').toLowerCase();
@@ -558,21 +565,14 @@ function __mda5_antibodyRender(keys,rk,en){
             }catch(e2){}
             __mda5_antibody_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__mda5_antibodyTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#mda5_antibodyChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
+        try{ var __cd=document.querySelector('#mda5_antibodyChart'); if(__cd) __cd.innerHTML=''; }catch(e){}
     }catch(e3){}
 }
 function __mda5_antibodyExtras(){
     if (typeof TBKit === 'undefined') return;
     if (__mda5_antibody_skip) return;
     var snap=__mda5_antibodySnap();
-    var keys=Object.keys(snap);
+    var keys=Object.keys(snap).filter(function(k){return k!=='__mda5Ver';});
     if(!keys.length) return;
     var res=__mda5_antibodyResText();
     if(!res) return;
@@ -620,6 +620,7 @@ var __mda5_antibody_f0=(typeof calc==='function')?calc:null;
 if(__mda5_antibody_f0){
     calc=function(){ var __r=__mda5_antibody_f0.apply(null,arguments); try{ __mda5_antibodyExtras(); }catch(e){} return __r; };
 }
+window.addEventListener('toolbox:langchange', function(){ try{ calc(); }catch(e){} });
 function __mda5_antibodyBoot(){ try{ __mda5_antibodyPresets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __mda5_antibodyBoot();
 else document.addEventListener('DOMContentLoaded', __mda5_antibodyBoot);
