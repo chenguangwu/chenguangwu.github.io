@@ -294,6 +294,7 @@ function calc(){
     html+='<tr><td>第 '+r.y+' 年</td><td>'+money(r.start)+'</td><td>'+money(r.dep)+'</td><td>'+money(r.acc)+'</td><td>'+money(r.end)+'</td></tr>';
   });
   const __g4=html;document.getElementById('schedule').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  window.__tbDep={rows:rows,method:method,cost:cost,salvage:salvage,totalDep:totalDep,finalBV:finalBV,life:life};
   __tbOk=true;
 }
 function copyRes(){
@@ -419,8 +420,19 @@ function __calculator_calc_depreciationExport(){
         var en=(TBKit.util&&TBKit.util.isEn())?true:false;
         var rows=[[en?'Parameter':'参数',en?'Value':'数值']];
         keys.forEach(function(k){var lab='';try{var l=document.querySelector('label[for="'+k+'"]');if(l)lab=l.textContent.trim();}catch(e){}rows.push([lab||k,snap[k]]);});
+        // 逐年折旧明细来自本次计算的结构化记录，不再导出历史表的摘要
+        var dep=window.__tbDep||null;
+        if(dep&&dep.rows&&dep.rows.length){
+          rows.push([en?'Method':'折旧方法',dep.method==='straight'?(en?'Straight-line':'直线法'):dep.method==='ddb'?(en?'Double declining balance':'双倍余额递减'):(en?'Sum-of-years digits':'年数总和法')]);
+          rows.push([en?'Original cost':'购车原值',String(dep.cost)]);
+          rows.push([en?'Salvage value':'预计残值',String(dep.salvage)]);
+          rows.push([en?'Year':'年份',en?'Opening net book value':'期初净值',en?'Depreciation':'当年折旧',en?'Accumulated':'累计折旧',en?'Closing net book value':'期末净值']);
+          dep.rows.forEach(function(r){rows.push(['Y'+r.y, r.start.toFixed(2), r.dep.toFixed(2), r.acc.toFixed(2), r.end.toFixed(2)]);});
+          rows.push([en?'Total depreciation':'累计折旧合计',dep.totalDep.toFixed(2)]);
+          rows.push([en?'Final net book value':'期末账面净值',dep.finalBV.toFixed(2)]);
+        }
         var res=__calculator_calc_depreciationResText();
-        rows.push([en?'Result':'结果',res||'']);
+        rows.push([en?'Result summary':'结果摘要',res||'']);
         TBKit.util.exportCsv('calculator-calc-depreciation.csv',rows);
     }catch(e){}
 }

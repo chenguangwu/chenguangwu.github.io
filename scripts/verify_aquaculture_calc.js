@@ -2,6 +2,12 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+{
+  "slug": "aquaculture/hardness-water-quality",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/aquaculture/hardness-water-quality.html','utf8');var ok=h.indexOf('window.__aqResult=')>=0&&h.indexOf('碳酸氢钠理论当量')>=0&&h.indexOf('exportTable')<0&&h.indexOf('Direction')>=0;document.getElementById('__tbProbe').textContent='AQX '+((ok)?'OK':'BAD');"],
+  "expect": ["AQX OK"],
+  "ref": "第289批：总碱度导出改读本次计算的 __aqResult（当前/目标/差值/当量/方向），不再导出历史表；保留「不是施用指令」口径。"
+},
   // 水温 <10℃ 必须停喂；200 g 粒径改为区间，不再给单一 2.5 mm。
   { slug: "aquaculture/frequency-9", inputs: {"weight":"200","temp":"8","biomass":"3000"},
     expect: ["0 日投喂量（kg）", "0 建议投喂次数", "水温低于 10℃"],

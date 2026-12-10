@@ -225,6 +225,8 @@ function calc(save){
       '</div>'+
       '<p style="margin-top:10px;font-size:13px;color:var(--text-muted);">当前总碱度已等于目标值，无需调节，维持日常监测即可。</p>';document.getElementById('res').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   }
+  window.__aqResult={cur:iv.cur,target:iv.target,vol:iv.vol,diff:diff,adjust:adjust,nahco:nahco,
+    mode:(diff>0?'raise':(diff<0?'lower':'equal'))};
   if(save===true) saveHistory();
 }
 function copyRes(){
@@ -404,8 +406,18 @@ function __hardness_water_qualityExport(){
         var en=(TBKit.util&&TBKit.util.isEn())?true:false;
         var rows=[[en?'Parameter':'参数',en?'Value':'数值']];
         keys.forEach(function(k){var lab='';try{var l=document.querySelector('label[for="'+k+'"]');if(l)lab=l.textContent.trim();}catch(e){}rows.push([lab||k,snap[k]]);});
+        var r=window.__aqResult;
+        if(r){
+          rows.push([en?'Current alkalinity (mg/L)':'当前总碱度 (mg/L)', String(r.cur)]);
+          rows.push([en?'Target alkalinity (mg/L)':'目标总碱度 (mg/L)', String(r.target)]);
+          rows.push([en?'Water volume (L)':'水体体积 (L)', String(r.vol)]);
+          rows.push([en?'Difference (mg/L)':'差值 (mg/L)', r.diff.toFixed(1)]);
+          rows.push([en?'Adjustment (kg CaCO3 equivalent)':'等效调节量 (kg CaCO₃)', r.adjust.toFixed(3)]);
+          rows.push([en?'Sodium bicarbonate theoretical equivalent (kg)':'碳酸氢钠理论当量 (kg)', r.nahco.toFixed(3)]);
+          rows.push([en?'Direction':'调节方向', r.mode==='raise'?(en?'Raise':'提升'):r.mode==='lower'?(en?'Lower (prefer water change)':'降低（优先换水）'):(en?'No adjustment':'无需调节')]);
+        }
         var res=__hardness_water_qualityResText();
-        rows.push([en?'Result':'结果',res||'']);
+        rows.push([en?'Result summary':'结果摘要',res||'']);
         TBKit.util.exportCsv('hardness-water-quality.csv',rows);
     }catch(e){}
 }

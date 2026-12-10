@@ -3,6 +3,12 @@
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
 {
+  "slug": "transport/calculator-calc-depreciation",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/transport/calculator-calc-depreciation.html','utf8');var ok=h.indexOf('window.__tbDep=')>=0&&h.indexOf('dep.rows.forEach')>=0&&h.indexOf('Opening net book value')>=0&&h.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='DEPX '+((ok)?'OK':'BAD');"],
+  "expect": ["DEPX OK"],
+  "ref": "第289批：逐年折旧明细导出改读本次计算的结构化 rows（年份/期初/折旧/累计/期末），不再导出历史表；源码守卫锁定 __tbDep 与逐行写入。"
+},
+{
   "slug": "transport/calc-4",
   "inputs": {},
   "clicks": ["toggle(0,true);toggle(13,true);calc()"],
