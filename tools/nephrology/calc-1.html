@@ -140,7 +140,8 @@
     <div class="input-row">
       <div>
         <label for="scrValue">血肌酐（Scr）</label>
-        <input type="number" id="scrValue" min="0" step="any" placeholder="例如 88.4" oninput="calc()">
+        <input type="number" id="scrValue" min="0.01" step="any" required placeholder="例如 88.4" oninput="calc()">
+        <div id="unitHint" style="display:none;font-size:12px;color:var(--text-muted);margin-top:4px;"></div>
       </div>
       <div>
         <label for="scrUnit">单位</label>
@@ -154,7 +155,7 @@
     <div class="input-row">
       <div>
         <label for="age">年龄（岁）</label>
-        <input type="number" id="age" min="18" max="120" placeholder="例如 58" oninput="calc()">
+        <input type="number" id="age" min="18" max="120" required placeholder="例如 58" oninput="calc()">
       </div>
       <div>
         <label for="sex">性别</label>
@@ -254,7 +255,7 @@ function saveState(){
 }
 
 function stageGFR(egfr,en){
-  if(egfr >= 90) return {stage:en?'G1 (Normal or high)':'G1（正常或高）', cls:'grade-excellent', desc:en?'eGFR ≥90 mL/min/1.73m²; CKD still applies if kidney damage markers are present.':'eGFR ≥90 mL/min/1.73m²，若存在肾损伤标志仍属 CKD。'};
+  if(egfr >= 90) return {stage:en?'G1 (Normal or high)':'G1（正常或高）', cls:'grade-excellent', desc:en?'eGFR ≥90 mL/min/1.73m²; a single value does not diagnose CKD.':'eGFR ≥90 mL/min/1.73m²；单次结果不诊断 CKD。'};
   if(egfr >= 60) return {stage:en?'G2 (Mildly decreased)':'G2（轻度下降）', cls:'grade-good', desc:en?'eGFR 60-89 mL/min/1.73m².':'eGFR 60-89 mL/min/1.73m²。'};
   if(egfr >= 45) return {stage:en?'G3a (Mild-to-moderate decrease)':'G3a（轻-中度下降）', cls:'grade-pass', desc:en?'eGFR 45-59 mL/min/1.73m².':'eGFR 45-59 mL/min/1.73m²。'};
   if(egfr >= 30) return {stage:en?'G3b (Moderate-to-severe decrease)':'G3b（中-重度下降）', cls:'grade-pass', desc:en?'eGFR 30-44 mL/min/1.73m².':'eGFR 30-44 mL/min/1.73m²。'};
@@ -270,6 +271,9 @@ function calcEGFR(scrMgdl, age, female){
 
 function scrUnitChanged(){
   var v=document.getElementById('scrValue'); if(v) v.value='';
+  var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var h=document.getElementById('unitHint');
+  if(h){h.textContent=en?'Unit changed: creatinine cleared. Re-enter the value in the new unit.':'已切换单位：肌酐已清空，请按新单位重新填写。';h.style.display='block';}
   calc();
 }
 function calc(){
@@ -280,7 +284,7 @@ function calc(){
   const female = document.getElementById('sex').value === 'female';
   const result = document.getElementById('result');
 
-  if(document.getElementById('sex').value === '' || isNaN(scrVal) || isNaN(age) || scrVal <= 0 || age < 18 || age > 120){
+  if(document.getElementById('sex').value === '' || isNaN(scrVal) || isNaN(age) || !(scrVal > 0) || age < 18 || age > 120){
     result.innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Select sex and enter a valid age (18–120) and serum creatinine.':'请选择性别，并填写 18–120 岁的有效年龄与血肌酐。')+'</div>';
     saveState();
     return;
@@ -293,8 +297,9 @@ function calc(){
   saveState();
   const __g2=`
     <p>${en?'eGFR: ':'eGFR：'}<strong style="font-size:20px;">${egfr.toFixed(1)}</strong> mL/min/1.73m²</p>
-    <p>${en?'CKD stage: ':'CKD 分期：'}<span class="grade-tag ${st.cls}">${st.stage}</span></p>
+    <p>${en?'eGFR G category: ':'eGFR G 类别：'}<span class="grade-tag ${st.cls}">${st.stage}</span></p>
     <p style="font-size:13px;color:var(--text-light)">${st.desc}</p>
+    <p style="font-size:12px;color:var(--text-muted)">${en?'A single eGFR is a G category only; CKD requires persistence ≥3 months plus kidney-damage markers.':'单次 eGFR 只反映 G 类别；CKD 诊断需持续 ≥3 个月并存在肾损伤标志。'}</p>
     <div class="tip-box tip-info" style="margin-top:12px;">
       ${en?'Note: the CKD-EPI formula applies to adults 18 and older; estimates may differ substantially in acute kidney injury, pregnancy, or abnormal muscle mass.':'提示：CKD-EPI 公式适用于 18 岁以上成年人；急性肾损伤、妊娠、肌肉量异常等情况下估算值可能偏差较大。'}
     </div>
@@ -436,6 +441,14 @@ if(__calc_1_f0){
 function __calc_1Boot(){ try{ __calc_1Presets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __calc_1Boot();
 else document.addEventListener('DOMContentLoaded', __calc_1Boot);
+window.addEventListener('toolbox:langchange',function(){
+  try{
+    __calc_1_skip=true;
+    calc();
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    __calc_1Render(Object.keys(__calc_1Snap()),en?'Result':'结果',en);
+  }catch(e){}finally{__calc_1_skip=false;}
+});
 </script>
 <!-- TOOLBOX-DEEP-DIVE -->
 <style>

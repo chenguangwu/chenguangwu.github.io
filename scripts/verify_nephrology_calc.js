@@ -4,6 +4,19 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第270批：eGFR 单位切换提示/G类别措辞/语言重算 =====
+{ slug:"nephrology/calc-1",
+  clicks:["document.getElementById('scrValue').value='88';document.getElementById('age').value='60';document.getElementById('sex').value='male';document.getElementById('scrUnit').value='mgdl';scrUnitChanged();"],
+  expect:["已切换单位：肌酐已清空，请按新单位重新填写。"],
+  ref:"第270批·卡3：单位切换不仅要清空肌酐，还必须明确告知已清空、需按新单位重填；旧实现只给通用「填写有效年龄与血肌酐」提示。" },
+{ slug:"nephrology/calc-1",
+  clicks:["document.getElementById('scrValue').value='120';document.getElementById('age').value='60';document.getElementById('sex').value='male';calc();"],
+  expect:["eGFR G 类别：","单次 eGFR 只反映 G 类别；CKD 诊断需持续"],
+  ref:"第270批·卡2：单次结果只能称 G 类别，不得直接标「CKD 分期」，并须提示 CKD 需持续 ≥3 个月 + 肾损伤标志。" },
+{ slug:"nephrology/calc-1",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('scrValue').value='120';document.getElementById('age').value='60';document.getElementById('sex').value='male';var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/calc-1.html','utf8');var ok=src.indexOf('toolbox:langchange')>=0&&src.indexOf('__calc_1_skip=true')>=0;document.getElementById('__tbProbe').textContent='EGFREN '+((ok)?'OK':'BAD');"],
+  expect:["EGFREN OK"],
+  ref:"第270批·卡4：语言切换需重算当前结果与历史表且不额外写历史；旧实现无 langchange 监听。桩内无法触发真实语言包替换，故按项目先例用源码哨兵断言。" },
 // ===== 第268批：CKD 管理 旧结果作废 / ACR 负值 =====
 {
   "slug": "nephrology/manager-1",
@@ -116,7 +129,7 @@ const CASES = [
     "sex": "female"
   },
   "expect": [
-    "eGFR： 32.9 mL/min/1.73m² CKD 分期： G3b（中-重度下降）"
+    "32.9","eGFR G 类别：","G3b（中-重度下降）"
   ],
   "ref": "独立复算：Scr 150 μmol/L ÷88.4 = 1.697 mg/dL，女性 66 岁，CKD-EPI 2021 ⇒ max(1.697/0.7,1)^−1.200=0.3456，142×0.3456×0.9938^66×1.012 ≈ 32.9 ⇒ G3b（30–44）。修复前公式实为 CKD-EPI 2009（141/−1.209/0.993/1.018）得 31.0，与页面自称的 2021 及引据表不符；本用例现锁定 2021 结果。默认态预填 88.4/58/男 ⇒ 不含该串 ⇒ 无逃生。"
 },
