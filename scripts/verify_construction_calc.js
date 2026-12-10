@@ -821,6 +821,20 @@ const CASES = [
   "ref": "空缝宽不得按 0 静默：gap 留空时须判无效并提示，不得继续用 0 算采购；同时 lastResult 清空，复制按钮不得回放旧结果。显式填 0 才走零缝分支（见上一用例）。"
 },
 
+{
+  "slug": "construction/timber-volume",
+  "inputs": {"logD1":"1e200","logD2":"1e200","logLen":"1e200","logQty":"2","boardLen":"1e200","boardW":"1e200","boardH":"1e200","boardQty":"2"},
+  "clicks": ["calcLog();var a=lastResultText==='';calcBoard();var b=lastResultText==='';var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/construction/timber-volume.html','utf8');var ok=a&&b&&h.indexOf('超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='TIMOVF '+(ok?'OK':'BAD '+a+'/'+b);"],
+  "expect": ["TIMOVF OK"],
+  "ref": "第298批：1e200 尺寸相乘溢出为 Infinity 时，原木/板方材都必须先清空复制文本并提示，不得保留可复制的无效结果。"
+},
+{
+  "slug": "construction/calc-5",
+  "inputs": {"bLen":"1e200","bWid":"1e200","bThk":"1e200","bQty":"2"},
+  "clicks": ["var s=document.getElementById('woodType');s.value='board';switchType();calc();var ok=lastResult===''&&document.getElementById('res').innerHTML.indexOf('超出可表示范围')>=0;document.getElementById('__tbProbe').textContent='C5OVF '+(ok?'OK':'BAD');"],
+  "expect": ["C5OVF OK"],
+  "ref": "第298批：板方材尺寸相乘溢出时清空 lastResult 并提示，复制不再输出 Infinity。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
