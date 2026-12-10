@@ -283,6 +283,10 @@ function calc(){
   if(weak.length)h+='<div class="info-box"><strong>优先复核：</strong>'+weak.join('、')+'（自评≤2，请补充事实依据后再判断）。</div>';
   var notes=(document.getElementById('notes').value||'').trim();
   if(notes)h+='<div class="info-box"><strong>评分依据：</strong>'+escNote(notes)+'</div>';
+  var __asRows=[['评估维度','评分(1–5)','权重','状态']];
+  for(var z=0;z<6;z++){__asRows.push([labels[z],String(scores[z]),String(weights[z]),scores[z]<=2?__tbSt('偏低','Low'):__tbSt('正常','Normal')]);}
+  __asRows.push([],['加权均值',avg.toFixed(2)],['标准化总分(满分30)',total.toFixed(1)],['权重合计',sumW.toFixed(1)],['自评等级',status],['评分依据',notes||__tbSt('（未填写）','(not filled)')]);
+  __assessor_61Current=__asRows;
   const __g1=h;try{ if(typeof avg==='number'&&isFinite(avg)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resRefBar',{value:avg,unit:'',bands:[{"lo":4.5,"hi":null,"label":{"zh":"自评优秀","en":"Self-rated excellent"},"color":"var(--success)"},{"lo":3.5,"hi":4.5,"label":{"zh":"自评良好","en":"Self-rated good"},"color":"var(--success)"},{"lo":2.5,"hi":3.5,"label":{"zh":"自评一般","en":"Self-rated fair"},"color":"var(--warning)"},{"lo":null,"hi":2.5,"label":{"zh":"自评不佳","en":"Self-rated poor"},"color":"var(--danger)"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   document.getElementById('res').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
@@ -360,16 +364,31 @@ document.addEventListener('DOMContentLoaded',function(){
   });
 });
 
-var __assessor_61_last=0,__assessor_61_skip=false;
-function __assessor_61Snap(){
-    var out={};
+var __assessor_61_last=0,__assessor_61_skip=false,__assessor_61Current=null;
+function __assessor_61Fields(){
+    var ids=[];
     var els=document.querySelectorAll('input[id],select[id],textarea[id]');
     for(var i=0;i<els.length;i++){
         var e=els[i];
         var t=(e.type||'').toLowerCase();
         if(t==='button'||t==='submit'||t==='hidden') continue;
+        ids.push(e.id);
+    }
+    return ids;
+}
+
+function __pzIsEn(){try{return !!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}}
+function __pzRows(rows,map){var en=__pzIsEn();if(!rows)return rows;return rows.map(function(r){var k=String(r[0]),v=String(r[1]);return [en&&map[k]?map[k]:k, en&&map[v]?map[v]:v];});}
+var __pzMap_assessor_61={"评估维度": "Dimension", "评分(1–5)": "Score (1–5)", "权重": "Weight", "状态": "Status", "偏低": "Low", "正常": "Normal", "加权均值": "Weighted mean", "标准化总分(满分30)": "Standardized total (max 30)", "权重合计": "Total weight", "自评等级": "Self-rated grade", "评分依据": "Evidence / data source", "（未填写）": "(not filled)", "参展规模": "Exhibition scale", "观众质量": "Audience quality", "品牌曝光": "Brand exposure", "获客效率": "Lead efficiency", "组织服务": "Organization & service", "投入产出": "Return on investment", "自评优秀": "Self-rated excellent", "自评良好": "Self-rated good", "自评一般": "Self-rated fair", "自评不佳": "Self-rated poor"};
+function __assessor_61Snap(){
+    var out={};
+    var ids=__assessor_61Fields();
+    for(var i=0;i<ids.length;i++){
+        var e=document.getElementById(ids[i]);
+        if(!e) continue;
+        var t=(e.type||'').toLowerCase();
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
-        if(v!==''&&v!=null) out[e.id]=v;
+        out[ids[i]]=(v==null?'':String(v));
     }
     return out;
 }
@@ -408,14 +427,18 @@ function __assessor_61Render(keys,rk,en){
         TBKit.history.mount('#assessor_61Hist',function(rec){
             __assessor_61_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
+                var __ids=__assessor_61Fields(),__unknown=[];
+                for(var __i=0;__i<__ids.length;__i++){
+                    var k=__ids[__i], e=document.getElementById(k);
                     if(!e) continue;
+                    var has=Object.prototype.hasOwnProperty.call(rec,k);
+                    var val=has?rec[k]:'';
+                    if(!has) __unknown.push(k);
                     var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
+                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(val)||val==='1'||val===true);}
+                    else{e.value=(val==null?'':val);}
                 }
+                if(__unknown.length){try{ToolBox.showToast((en?'Legacy record missing ':'旧记录缺少 ')+__unknown.length+(en?' fields, shown as not evaluated':' 项，已按未评估显示'),'warning');}catch(e){}}
                 calc();
             }catch(e2){}
             __assessor_61_skip=false;
@@ -461,15 +484,11 @@ function __assessor_61Extras(){
 }
 function __assessor_61Export(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#assessor_61Table');
-        if(!box||!box.querySelector('tr')){
-            var snap=__assessor_61Snap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __assessor_61Render(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#assessor_61Table','assessor-61.csv'); } catch(e){}
+    if(!__assessor_61Current||!__assessor_61Current.length){
+        try{ToolBox.showToast(__tbSt('请先完成一次有效评估，历史记录请在下方历史表查看','Complete a valid assessment first; history stays in the table below'),'warning');}catch(e){}
+        return;
+    }
+    try { TBKit.util.exportCsv('assessor-61.csv', __pzRows(__assessor_61Current, __pzMap_assessor_61)); } catch(e){}
 }
 function __assessor_61Presets(){
     if (typeof TBKit === 'undefined') return;

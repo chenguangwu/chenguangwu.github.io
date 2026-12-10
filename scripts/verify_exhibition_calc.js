@@ -226,6 +226,27 @@ const CASES = [
   "clicks": ["calc();var ok=Array.isArray(__12Current)&&__12Current.some(function(r){return r[0]==='总流量'&&r[1]==='480';});document.getElementById('__tbProbe').textContent='ST12SNAP '+(ok?'OK':'BAD '+JSON.stringify(__12Current));"],
   "expect": ["ST12SNAP OK"],
   "ref": "正常态快照含当前流量合计 480 与停留/评分统计；导出行来自当前输入，不混入历史记录。"
+},
+{
+  "slug": "exhibition/analysis-61",
+  "inputs": { "vis": "3000", "data": "展位费,120000,120000\n搭建费,80000,96000" },
+  "clicks": ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';calc();var r=__pzRows(__61Current,__pzMap_analysis_61);var ok=r[0][0]==='Cost item'&&r.some(function(x){return x[0]==='Budget execution rate';});document.getElementById('__tbProbe').textContent='A61EN '+(ok?'OK':'BAD '+JSON.stringify(r[0]));"],
+  "expect": ["A61EN OK"],
+  "ref": "第300批：英文态导出表头与状态按当前语言生成，不再固定中文（A61EN）。"
+},
+{
+  "slug": "exhibition/stats-12",
+  "inputs": { "flow": "14:00,300\nbad,line,extra", "dwell": "2,4", "rating": "3" },
+  "clicks": ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';calc();var r=__pzRows(__12Current,__pzMap_stats_12);var ok=r[0][0]==='Adopted this run'&&r.some(function(x){return x[0]==='Unused data items'&&x[1]==='1';})&&r.some(function(x){return x[0]==='Raw dwell samples (min)';})&&r.some(function(x){return x[0]==='Raw rating samples (1–5)';});document.getElementById('__tbProbe').textContent='ST12EN '+(ok?'OK':'BAD '+JSON.stringify(r.slice(0,4)));"],
+  "expect": ["ST12EN OK"],
+  "ref": "第300批：导出记录本次采用样本数、未采用数据项与停留/评分原始样本，英文态表头同步翻译（ST12EN）。"
+},
+{
+  "slug": "exhibition/assessor-61",
+  "inputs": { "e1": "4", "e2": "4", "e3": "4", "e4": "4", "e5": "4", "e6": "4" },
+  "clicks": ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';calc();var r=__pzRows(__assessor_61Current,__pzMap_assessor_61);var ok=r[0][0]==='Dimension'&&r.some(function(x){return x[0]==='Evidence / data source'&&x[1]==='(not filled)';})&&r.filter(function(x){return x[0]==='Dimension';}).length===1;document.getElementById('__tbProbe').textContent='AS61EN '+(ok?'OK':'BAD '+JSON.stringify(r.slice(-3)));"],
+  "expect": ["AS61EN OK"],
+  "ref": "第300批：导出改为当前评分/权重/依据明细（空依据标未填写），英文态表头翻译；历史表不再作为唯一导出内容（AS61EN）。"
 }
 ];
 async function main() {
