@@ -4,6 +4,24 @@ const fs = require("fs");
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
 {
+  "slug": "image/image-rotate",
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true}}};updateInfo(400,300,500,200);"],
+  "expect": ["Original: 400 × 300", "Output: 500 × 200", "Flip horizontal: No"],
+  "ref": "第286批：英文态图片信息五项标签与 Yes/No 全部走当前语言；旧实现固定中文标签、关闭态恒输出「否」。"
+},
+{
+  "slug": "image/image-rotate",
+  "clicks": ["var fh=document.getElementById('flipHBtn'),g=document.getElementById('bgOptions');document.getElementById('infoMeta').textContent='A11Y '+((fh.getAttribute('aria-pressed')!==null&&g.getAttribute('role')==='radiogroup'&&g.querySelectorAll('.bg-option[aria-checked]').length===g.querySelectorAll('.bg-option').length)?'OK':'BAD');"],
+  "expect": ["A11Y OK"],
+  "ref": "第286批：无保存偏好时初始化也调用 syncControls，翻转按钮 aria-pressed 与填充组 radiogroup/aria-checked 首屏即完整。"
+},
+{
+  "slug": "image/image-rotate",
+  "clicks": ["var recs=[];globalThis.TBKit={util:{isEn:function(){return false},diffBox:function(){}},history:{record:function(r){recs.push(r)},list:function(){return []},last:function(){return null},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};__rotRecordExport({img:{},fileName:'a.png',angle:30,flipH:true,flipV:false,bgColor:'#ffffff',format:'jpeg'});var r=recs[0]||{};document.getElementById('infoMeta').textContent='EXPORT '+((r.angle==='30'&&r.format==='jpeg'&&r.flipH==='1'&&String(r['Result']).indexOf('无法确认')>=0)?'OK':'BAD');"],
+  "expect": ["EXPORT OK"],
+  "ref": "第286批：导出历史按导出时快照写入（角度/翻转/格式来自 snap），结论明确为已触发下载、无法确认保存；不再用当前预览文本冒充导出结果。"
+},
+{
   "slug": "image/generator-15",
   "clicks": ["document.getElementById('__tbProbe').textContent='RC '+rcRadiusFor(400,300,50,'pct')+'|'+rcRadiusFor(400,300,20,'px')+'|'+rcRadiusFor(100,100,80,'pct');"],
   "expect": [

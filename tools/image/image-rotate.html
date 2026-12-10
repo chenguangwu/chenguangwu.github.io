@@ -588,6 +588,7 @@ function handleFiles(files){
     batchActive = 0;
     __lastBatchFailures = [];
     __lastBatchSnapshot = null;
+    __rotBatchGen++; // 新批次：旧批量导出的异步回调必须失效，不得回写本批报告/重试按钮
     applyBatchItem(0);
     renderBatchBar();
     var summary = t('成功 '+success.length+' 张，跳过 '+ (list.length - accepted.length) +' 张，失败 '+failed.length+' 张。',
@@ -648,6 +649,7 @@ function clearImageState(){
 }
 
 var __lastBatchFailures = [];
+var __rotBatchGen = 0;
 // ===== 同步控件状态 =====
 function syncControls(){
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
@@ -672,6 +674,28 @@ function syncControls(){
     });
   }
 }
+
+// 单选组键盘语义：方向键 / Home / End 在填充方式间移动并选中
+(function(){
+  var group=document.getElementById('bgOptions');
+  if(!group) return;
+  group.addEventListener('keydown',function(e){
+    var keys=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'];
+    if(keys.indexOf(e.key)<0) return;
+    var btns=Array.prototype.slice.call(group.querySelectorAll('.bg-option'));
+    if(!btns.length) return;
+    var cur=btns.indexOf(document.activeElement);
+    if(cur<0) cur=0;
+    var nextIdx=cur;
+    if(e.key==='Home') nextIdx=0;
+    else if(e.key==='End') nextIdx=btns.length-1;
+    else if(e.key==='ArrowRight'||e.key==='ArrowDown') nextIdx=(cur+1)%btns.length;
+    else nextIdx=(cur-1+btns.length)%btns.length;
+    e.preventDefault();
+    btns[nextIdx].focus();
+    btns[nextIdx].click();
+  });
+})();
 
 // ===== 角度滑块输入 =====
 function onAngleInput(v){
@@ -829,13 +853,14 @@ function drawRotated(canvas, scale, state){ drawRotatedImage(canvas, originalImg
 
 // ===== 图片信息 =====
 function updateInfo(origW, origH, newW, newH){
-  var sizeKB = Math.round((originalImg.src.length * 0.75) / 1024);
+  var en = (typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) ? TBKit.util.isEn() : false;
+  var yn = function(v){ return v ? (en?'Yes':'是') : (en?'No':'否'); };
   var html =
-    '<span>原图尺寸：<strong>' + origW + ' × ' + origH + '</strong></span>' +
-    '<span>输出尺寸：<strong>' + newW + ' × ' + newH + '</strong></span>' +
-    '<span>旋转角度：<strong>' + angle + '°</strong></span>' +
-    '<span>水平翻转：<strong>' + (flipH ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是") : '否') + '</strong></span>' +
-    '<span>垂直翻转：<strong>' + (flipV ? ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Yes":"是") : '否') + '</strong></span>';
+    '<span>' + (en?'Original: ':'原图尺寸：') + '<strong>' + origW + ' × ' + origH + '</strong></span>' +
+    '<span>' + (en?'Output: ':'输出尺寸：') + '<strong>' + newW + ' × ' + newH + '</strong></span>' +
+    '<span>' + (en?'Rotation: ':'旋转角度：') + '<strong>' + angle + '°</strong></span>' +
+    '<span>' + (en?'Flip horizontal: ':'水平翻转：') + '<strong>' + yn(flipH) + '</strong></span>' +
+    '<span>' + (en?'Flip vertical: ':'垂直翻转：') + '<strong>' + yn(flipV) + '</strong></span>';
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('infoMeta').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('infoMeta').innerHTML=__h0;
 }
 
@@ -913,12 +938,33 @@ function downloadImage(){
         return;
       }
       ToolBox.showToast(i18nText('toast.msg041'), 'success');
-      try{ __image_rotateExtras(); }catch(e){}
+      try{ __rotRecordExport(snap); }catch(e){}
     }, mime, 0.92);
   } catch (e) {
     singleBusy = false;
     ToolBox.showToast(t('导出失败：'+((e && (e.name || e.message)) || '未知错误'),'Export failed: '+((e && (e.name || e.message)) || 'unknown error')), 'error');
   }
+}
+
+// 导出成功后按「导出时的快照」写历史：编码期间换图/改参数不得把新预览结论记到旧导出上。
+function __rotRecordExport(snap){
+  if(typeof TBKit==='undefined'||!TBKit.history) return;
+  var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+  var rk=en?'Result':'Result';
+  var rec={
+    img: snap.fileName || '',
+    angle: String(snap.angle),
+    flipH: snap.flipH?'1':'',
+    flipV: snap.flipV?'1':'',
+    bgMode: (snap.bgColor==='transparent'?'transparent':(snap.bgColor==='#ffffff'?'#ffffff':(snap.bgColor==='#000000'?'#000000':'custom'))),
+    format: snap.format
+  };
+  var now=new Date(); function q(x){return (x<10?'0':'')+x;}
+  rec['导出时间']=q(now.getMonth()+1)+'-'+q(now.getDate())+' '+q(now.getHours())+':'+q(now.getMinutes());
+  rec[rk]=en?'Download triggered from snapshot; browser save cannot be confirmed':'已按导出时快照触发下载（无法确认浏览器是否已保存）';
+  rec.__tbScore=1;
+  try{ TBKit.history.record(rec); }catch(e){}
+  try{ __image_rotateRender(Object.keys(rec).filter(function(k){return k!==rk&&k!=='__tbScore';}),rk,en); }catch(e){}
 }
 
 /* ---------- 批量导出 ---------- */
@@ -988,6 +1034,8 @@ function setBatchHint(msg){
 function runBatchExport(items, snap, isRetry){
   if(batchBusy){ ToolBox.showToast(t('正在导出，请稍候…','Export in progress, please wait…'), 'info'); return; }
   if(!items.length){ ToolBox.showToast(t('没有可重试的图片。','There are no images to retry.'), 'warning'); return; }
+  var gen = __rotBatchGen;
+  var stale = function(){ return gen !== __rotBatchGen; };
   batchBusy = true;
   clearExportError();
   __lastBatchFailures = [];
@@ -995,6 +1043,7 @@ function runBatchExport(items, snap, isRetry){
   var total = items.length;
   setBatchHint(t('正在导出 0/'+total+'…','Exporting 0/'+total+'…'));
   function finish(){
+    if(stale()){ batchBusy=false; return; }
     var okCount = entries.length, failCount = failures.length;
     __lastBatchFailures = failures.map(function(f){ return f.item; });
     __lastBatchSnapshot = snap;
@@ -1050,6 +1099,7 @@ function runBatchExport(items, snap, isRetry){
   }
   var i = 0;
   function next(){
+    if(stale()){ batchBusy=false; return; }
     if(i >= total){ finish(); return; }
     var item = items[i++];
     setBatchHint(t('正在导出 '+i+'/'+total+'…','Exporting '+i+'/'+total+'…'));
@@ -1126,6 +1176,7 @@ dz.addEventListener('keydown', function(e){
 // ===== 初始化 =====
 setupBgOptions();
 try { restorePrefs(); } catch(e){}
+try { syncControls(); } catch(e){} // 无保存偏好时也要同步 aria-pressed / radiogroup 语义
 var fmtSel = document.getElementById('formatSelect');
 if(fmtSel) fmtSel.addEventListener('change', savePrefs);
 ToolBox.initToolTheme();
