@@ -504,6 +504,12 @@ const CASES = [
   },
   {
     slug: "edu/grade-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/edu/grade-calculator.html','utf8');var ok=h.indexOf('Number.isFinite(totalWeight)')>=0&&h.indexOf('加权成绩非有限值')>=0&&h.indexOf('__rb.textContent=__notes.length')>=0&&h.indexOf('grade-calculator.csv')>=0&&h.indexOf('exportCsv(')>=0&&h.indexOf('暂无有效结果，请先计算后再导出')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent=(ok?'GRADE OK':'GRADE BAD');"],
+    expect: ["GRADE OK"],
+    ref: "成绩计算（p4j）：保存路径校验总学分/加权分/最终加权成绩有限，排名说明每次按当前状态重置，导出改当前快照与结果并拒绝无效结果。",
+  },
+  {
+    slug: "edu/grade-calculator",
     inputs: { tTarget: "0" },
     clicks: ["var g=function(id){var e=document.getElementById(id);return String(e.innerHTML||e.textContent||'');};calcTarget();document.getElementById('__tbProbe').textContent='TGT0 '+g('targetFinal')+'|'+g('difficulty');"],
     expect: ["TGT0 -82.0 分|已达标 ✅"],

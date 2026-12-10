@@ -634,13 +634,13 @@ function calcRank(){
     if(containsSelf&&!listHasSelf)__notes.push(en?'The list does not contain your score; you are counted in the class total.':'列表未包含本人分数，已把本人计入班级总人数。');
     if(badTokens.length)__notes.push(en?('Ignored '+badTokens.length+' invalid item(s): '+badTokens.slice(0,3).join(', ')):('已忽略 '+badTokens.length+' 个无效项：'+badTokens.slice(0,3).join('、')));
     var __rb=document.getElementById('rankBasis');
-    if(__rb&&__notes.length)__rb.textContent=__notes.join(' ');
+    if(__rb){ __rb.textContent=__notes.length?__notes.join(' '):''; }
   }else{
     const __g15=en?('Estimated #'+rank+' (normal-distribution assumption)'):('第 ' + rank + ' 名（正态分布假设下的估计）');document.getElementById('rankResult').textContent=__g15;
     const __g16=en?('Model estimate: ahead of '+(percentile*100).toFixed(1)+'% if scores are normal; ties and real distribution may differ'):('正态模型估算：超过 ' + (percentile*100).toFixed(1) + '% 的同学；同分与实际分布可能不同');document.getElementById('rankPercent').textContent=__g16;
-    if(badTokens.length){
-      var __rb2=document.getElementById('rankBasis');
-      if(__rb2)__rb2.textContent=en?('Ignored '+badTokens.length+' invalid item(s): '+badTokens.slice(0,3).join(', ')):('已忽略 '+badTokens.length+' 个无效项：'+badTokens.slice(0,3).join('、'));
+    var __rb2=document.getElementById('rankBasis');
+    if(__rb2){
+      __rb2.textContent=badTokens.length?(en?('Ignored '+badTokens.length+' invalid item(s): '+badTokens.slice(0,3).join(', ')):('已忽略 '+badTokens.length+' 个无效项：'+badTokens.slice(0,3).join('、'))):'';
     }
   }
   const __g17=(aboveAvg>=0?'+':'') + aboveAvg.toFixed(1) + (en?' pts':' 分');document.getElementById('aboveAvg').textContent=(typeof __g17==='number'?(isFinite(__g17)?__g17:'—'):String(__g17).replace(/Infinity|NaN/g,'—'));
@@ -700,7 +700,10 @@ function saveRecord(){
     totalWeight += c.credit;
     totalScore += c.score * c.credit;
   });
-  const weighted = totalWeight > 0 ? (totalScore / totalWeight).toFixed(2) : '0';
+  if(!Number.isFinite(totalWeight) || !Number.isFinite(totalScore) || totalWeight <= 0){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Weights overflow; adjust credits':'学分或加权总分溢出，请调整学分后再保存','error'); return; }
+  const weightedNum = totalScore / totalWeight;
+  if(!Number.isFinite(weightedNum)){ ToolBox.showToast((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'Non-finite weighted score; check inputs':'加权成绩非有限值，请检查输入','error'); return; }
+  const weighted = weightedNum.toFixed(2);
   
   const data = {
     courses: courses.length + '门课',
@@ -903,15 +906,14 @@ function __grade_calculatorExtras(){
 }
 function __grade_calculatorExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#grade_calculatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__grade_calculatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __grade_calculatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#grade_calculatorTable','grade-calculator.csv'); } catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    var snap=__grade_calculatorSnap();
+    var res=__grade_calculatorResText();
+    if(!res){ if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast(en?'No valid result to export':'暂无有效结果，请先计算后再导出','warning'); return; }
+    var rows=[[en?'Field':'字段',en?'Value':'值']];
+    Object.keys(snap).forEach(function(k){ rows.push([k, snap[k]]); });
+    rows.push([en?'Result':'结果', res]);
+    try { TBKit.util.exportCsv('grade-calculator.csv', rows); } catch(e){}
 }
 function __grade_calculatorPresets(){
     if (typeof TBKit === 'undefined') return;

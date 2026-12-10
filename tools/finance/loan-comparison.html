@@ -253,8 +253,10 @@ function calcScheme(id) {
   const pEl = document.getElementById(id + '-principal');
   const rEl = document.getElementById(id + '-rate');
   const mEl = document.getElementById(id + '-months');
-  const principalRaw = pEl ? parseFloat(pEl.value) : NaN;
-  const rateRaw = rEl ? parseFloat(rEl.value) : NaN;
+  const principalText = pEl ? String(pEl.value || '').trim() : '';
+  const rateText = rEl ? String(rEl.value || '').trim() : '';
+  const principalRaw = parseFloat(principalText);
+  const rateRaw = parseFloat(rateText);
   const monthsText = mEl ? String(mEl.value || '').trim() : '';
   const monthsNum = Number(monthsText);
   const monthsOk = monthsText !== '' && isFinite(monthsNum) && Number.isInteger(monthsNum) && monthsNum > 0 && monthsNum <= 1200;
@@ -270,7 +272,13 @@ function calcScheme(id) {
   let ear = rate > 0 ? (Math.pow(1 + rate / 100 / 12, 12) - 1) * 100 : 0;
   const finiteOk = isFinite(m) && m > 0 && isFinite(total) && isFinite(interest) && isFinite(ear);
   const valid = principalOk && monthsOk && rateOk && finiteOk;
-  return { id, principal, rate, months, m, total, interest, ear, rateOk, monthsOk, principalOk, finiteOk, valid };
+  const reason = !principalOk
+    ? (principalText === '' ? '本金未填写' : '本金须为 0–1e12 的正数')
+    : (!monthsOk ? (monthsText === '' ? '期限未填写' : '期限须为 1–1200 的整数月')
+    : (!rateOk ? (rateText === '' ? '利率未填写' : '利率须为 0–100 的百分数')
+    : (!finiteOk ? '计算结果非有限值' : '')));
+  return { id, principal, rate, months, m, total, interest, ear, rateOk, monthsOk, principalOk, finiteOk, valid,
+           principalText, rateText, monthsText, reason };
 }
 
 function calc() {
@@ -442,20 +450,21 @@ function __loan_comparisonExport(){
     // 导出读「当前输入对应的方案明细」，不读历史矩阵表；历史摘要保留在历史面板。
     var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
     var arr=[calcScheme('a'),calcScheme('b'),calcScheme('c')];
-    var head=en?['Plan','Principal','Term (months)','Nominal annual rate (%)','Monthly payment','Total interest','Total repayment','Effective annual (%)','Status']
-               :['方案','本金(元)','期限(月)','名义年利率(%)','月供(元)','总利息(元)','还款总额(元)','有效年化(%)','状态'];
+    var head=en?['Plan','Principal','Term (months)','Nominal annual rate (%)','Monthly payment','Total interest','Total repayment','Effective annual (%)','Status','Exclusion reason']
+               :['方案','本金(元)','期限(月)','名义年利率(%)','月供(元)','总利息(元)','还款总额(元)','有效年化(%)','状态','排除原因'];
     var rows=[head];
     arr.forEach(function(s){
       rows.push([
         s.id.toUpperCase(),
-        s.valid?s.principal.toFixed(2):String(s.principal||''),
-        s.months||'',
-        isFinite(s.rate)?s.rate:'',
+        s.valid?s.principal.toFixed(2):s.principalText,
+        s.valid?String(s.months):s.monthsText,
+        isFinite(s.rate)?s.rate:s.rateText,
         s.valid?s.m.toFixed(2):'',
         s.valid?s.interest.toFixed(2):'',
         s.valid?s.total.toFixed(2):'',
         s.valid?s.ear.toFixed(2):'',
-        s.valid?(en?'Valid':'有效'):(en?'Excluded (invalid)':'已排除（无效）')
+        s.valid?(en?'Valid':'有效'):(en?'Excluded (invalid)':'已排除（无效）'),
+        s.valid?'':s.reason
       ]);
     });
     try{ TBKit.util.exportCsv('loan-comparison.csv', rows); }catch(e){}

@@ -2494,6 +2494,12 @@ const CASES = [
   },
   {
     slug: "finance/loan-comparison",
+    clicks: ["var g='';window.TBKit={util:{isEn:function(){return false},exportCsv:function(f,r){g=JSON.stringify(r);}}};document.getElementById('a-principal').value='0';document.getElementById('a-rate').value='0';document.getElementById('a-months').value='12.5';document.getElementById('b-principal').value='100000';document.getElementById('b-rate').value='4.8';document.getElementById('b-months').value='36';document.getElementById('c-principal').value='100000';document.getElementById('c-rate').value='4.6';document.getElementById('c-months').value='30';__loan_comparisonExport();var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent=(g.indexOf('\"0\"')>=0&&g.indexOf('12.5')>=0&&g.indexOf('本金须为')>=0&&g.indexOf('排除原因')>=0?'LOANRAW OK':'LOANRAW BAD');"],
+    expect: ["LOANRAW OK"],
+    ref: "贷款对比导出（p4j）：被排除方案保留原始本金 0、期限 12.5 与排除原因，不再用 `months||''`/`principal||''` 把 0 与非法值吞成空串；有效方案仍输出计算结果。",
+  },
+  {
+    slug: "finance/loan-comparison",
     inputs: {"a-principal":"100000","a-rate":"6","a-months":"36","b-principal":"100000","b-rate":"4.8","b-months":"36","c-principal":"100000","c-rate":"4.6","c-months":"30"},
     clicks: ["calc()"],
     expect: ["6.17%"],
