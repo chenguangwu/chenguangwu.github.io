@@ -215,7 +215,7 @@ function readInputs(){
     var raw=el.value.trim();
     if(id==='resalePrice'&&raw===''){o[id]=0;setInvalid(el,false);return;}
     var v=parseFloat(raw);
-    var bad=isNaN(v);
+    var bad=!isFinite(v);
     if(!bad&&id==='salvageRate'&&(v<0||v>100))bad=true;
     if(!bad&&(id==='maintRate'||id==='profitRate'||id==='resalePrice')&&v<0)bad=true;
     setInvalid(el,bad);
@@ -263,6 +263,11 @@ function calc(){
   var rentRate=monthlyRent/P*100; // 月租费率
   var grade = roi<0?'亏损':(roi<10?'低回报':(roi<30?'合理回报':'高回报'));
   var gradeCls = roi<0?'grade-fail':(roi<10?'grade-pass':(roi<30?'grade-good':'grade-excellent'));
+  var __outVals=[salvage,depreciableBase,monthlyDep,monthlyMaint,monthlyProfit,monthlyRent,totalRent,totalMaint,accumDep,bookValue,recovery,netIncome,roi,dayRent,yearRent,rentRate];
+  if(!__outVals.every(function(v){return isFinite(v);})){
+    document.getElementById('res').innerHTML='<p style="color:var(--danger);">数值溢出：输入过大导致计算结果超出可表示范围，请缩小设备原值、租期或费率后重试。</p>';
+    return;
+  }
   const __g2='<div class="data-grid">'+
     '<div class="data-card"><div class="num">¥'+monthlyRent.toFixed(2)+'</div><div class="label">月租金 (元)</div></div>'+
     '<div class="data-card"><div class="num">¥'+totalRent.toFixed(2)+'</div><div class="label">总租金收入 (元)</div></div>'+
@@ -292,6 +297,7 @@ function calc(){
   __lastCalcOk=true;
 }
 function copyRes(){
+  if(!__lastCalcOk){ToolBox.showToast(i18nText(),'warning');return;}
   var text=document.getElementById('res').innerText;
   if(!text||text.trim()===''){ToolBox.showToast(i18nText(),'warning');return;}
   ToolBox.copyText(text);
@@ -303,7 +309,9 @@ function resetAll(){
   document.getElementById('maintRate').value=3;
   document.getElementById('profitRate').value=8;
   document.getElementById('salvageRate').value=5;
-  ['price','months','depYears','maintRate','profitRate','salvageRate'].forEach(function(id){setInvalid(document.getElementById(id),false);});
+  document.getElementById('disposal').value='book';
+  document.getElementById('resalePrice').value=0;
+  ['price','months','depYears','maintRate','profitRate','salvageRate','resalePrice'].forEach(function(id){setInvalid(document.getElementById(id),false);});
   calc();
   ToolBox.showToast(i18nText(),'info');
 }
@@ -316,6 +324,7 @@ function saveHistory(){
     var list=JSON.parse(localStorage.getItem(key)||'[]');
     var now=new Date();
     var item={price:num('price'),months:num('months'),depYears:num('depYears'),maintRate:num('maintRate'),profitRate:num('profitRate'),salvageRate:num('salvageRate'),
+      disposal:document.getElementById('disposal').value,resalePrice:num('resalePrice'),
       time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})};
     list.unshift(item);
     if(list.length>8)list=list.slice(0,8);
@@ -350,6 +359,8 @@ function restoreHistory(idx){
     document.getElementById('maintRate').value=h.maintRate;
     document.getElementById('profitRate').value=h.profitRate;
     document.getElementById('salvageRate').value=h.salvageRate;
+    document.getElementById('disposal').value=h.disposal||'book';
+    document.getElementById('resalePrice').value=(h.resalePrice==null?0:h.resalePrice);
     calc();
     ToolBox.showToast(i18nText(),'info');
   }catch(e){}
@@ -357,11 +368,14 @@ function restoreHistory(idx){
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){
   renderHistory();
-  ['price','months','depYears','maintRate','profitRate','salvageRate'].forEach(function(id){
+  ['price','months','depYears','maintRate','profitRate','salvageRate','resalePrice'].forEach(function(id){
     document.getElementById(id).addEventListener('keydown',function(e){
+      if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();copyRes();return;}
       if(e.key==='Enter'){e.preventDefault();calc();saveHistory();}
-      if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&e.shiftKey){e.preventDefault();copyRes();}
     });
+  });
+  document.getElementById('disposal').addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();copyRes();}
   });
 });
 calc();

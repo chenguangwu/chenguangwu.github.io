@@ -330,6 +330,7 @@ const CASES = [
   "expect": ["低于本工具在 28 dB 处可分辨的下限"],
   "ref": "1e-320 低于 BPSK 在 28 dB 附近可表示的下限，旧二分 hi=60 返回 60 dB 假答案；应明确拒绝。"
 },
+{ slug: "telecom/ber-snr", inputs: { mode:"snr2ber", ebn0:"1000", mod:"bpsk" }, expect: ["低于双精度","1e-300"], reject: ["0.000e+0"], ref: "第365批：Eb/N0=1000 dB 时 Q(x>37) 下溢，必须显示低于双精度可分辨下限，不能显示精确 0。" }
 ];
 async function main() {
   const only = process.argv.slice(2);

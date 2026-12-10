@@ -965,6 +965,8 @@ const CASES = [
   "ref": "第301批：放大倍率导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
 },
   { slug: "photo/bracketing-plan", inputs: { range:"0.000000001", step:"0.0000000001", base:"0" }, expect: ["-0.0000000005","0.0000000000","0.0000000005"], ref:"第358批：极小步进 1e-10 不得被 8 位小数上限压成同一值；半步 −5e-10 与 +5e-10 均须可分辨。" }
+,
+{ slug: "photo/photo-5", clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/photo/photo-5.html','utf8'));var ok=s.indexOf('同阶近似')>=0&&s.indexOf('省略精确式中的 +f')>=0&&s.indexOf('几何结果')<0;document.getElementById('__tbProbe').textContent='P5APPROX '+(ok?'OK':'BAD');"], expect:["P5APPROX OK"], ref:"第365批：FAQ 与结构化 FAQ 必须说明本页 H′=f²/(Nc) 省略 +f、近界 H′/2 为同阶近似，不得再称精确几何结果。" }
 ];
 
 async function main() {

@@ -844,6 +844,9 @@ function download() {
   if(!opts.ok) return;
   // 单张导出也固定当前参数，避免编码期间改 UI 造成文件名/参数错配。
   var snap = { img:srcImg, w:opts.w, h:opts.h, bg:opts.bg, fit:opts.fit, view:opts.view, dpi:opts.dpi, format:opts.format, quality:opts.quality, maxKB:opts.maxKB, name:opts.name };
+  // 导出期间用户可能继续改参数：先冻结输入与当前结果，成功后再用这份快照写历史。
+  var uiSnap = __id_photo_cropSnap();
+  var resSnap = __id_photo_cropResText();
   const c = document.createElement('canvas');
   c.width = snap.w; c.height = snap.h;
   drawCropped(c.getContext('2d'), snap.img, snap.w, snap.h, snap.bg, snap.fit, snap.view);
@@ -858,7 +861,7 @@ function download() {
     __idDownloadBlob(blob, name);
     lastExport = { name:name, kb:Math.round(blob.size/1024), format:snap.format, dpi:snap.format==='jpeg' ? null : snap.dpi };
     render();
-    try{ __id_photo_cropExtras(); }catch(e){}
+    try{ __id_photo_cropRecord(uiSnap, resSnap || __id_photo_cropResText()); }catch(e){}
     ToolBox.showToast(__idT('已下载当前规格','Current size downloaded'), 'success');
   }).catch(function(err){
     ToolBox.showToast(__idT('导出失败：','Export failed: ') + ((err && err.message) || __idT('未知错误','unknown error')), 'error');
@@ -937,6 +940,19 @@ function __id_photo_cropRender(keys,rk,en){
             TBKit.chart.line('#id_photo_cropChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
         }
     }catch(e3){}
+}
+function __id_photo_cropRecord(snap,res){
+    if (typeof TBKit === 'undefined') return;
+    var keys=Object.keys(snap||{});
+    if(!keys.length||!res) return;
+    var en=TBKit.util.isEn();
+    var rk=en?'Result':'结果';
+    var rec={};
+    for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec[rk]=res;
+    rec.__tbScore=__id_photo_cropScore(res);
+    TBKit.history.record(rec);
+    __id_photo_cropRender(keys,rk,en);
 }
 function __id_photo_cropExtras(){
     if (typeof TBKit === 'undefined') return;

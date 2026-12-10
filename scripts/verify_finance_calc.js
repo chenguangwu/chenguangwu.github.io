@@ -7393,7 +7393,13 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
     expect: ["OPT104 OK"],
     ref: "第341批·期权示例最大亏损条件回归锁：K=100、p=5 时 104 只亏 1，只有到期价 ≤100 才亏满权利金；示例须给 104 边界并注明未计费用。旧文案『低于 105 则最大亏损为权利金』⇒ BAD。"
   },
-
+  {
+    slug: "finance/shebeizulinfeilvjisuan",
+    inputs: { price: "1e308", months: "24", depYears: "8", maintRate: "3", profitRate: "8", salvageRate: "5" },
+    clicks: ["calc()"],
+    expect: ["数值溢出"],
+    ref: "第365批：原值 1e308 与维护率 3 相乘溢出为 Infinity，旧实现仍置 __lastCalcOk=true 并允许保存；现须拒绝并提示数值溢出。"
+  }
 ];
 
 // ---------------------------------------------------------------- main

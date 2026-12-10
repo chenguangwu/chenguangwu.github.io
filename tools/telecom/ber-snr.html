@@ -277,12 +277,18 @@ if(!Math.erfc){
     return x>=0?tau:2-tau;
   };
 }
-function berFromEbn0(ebn0Db,mod){
+function qArgument(ebn0Db,mod){
   var gamma=Math.pow(10,ebn0Db/10);
-  if(mod==='bpsk') return Qfunc(Math.sqrt(2*gamma));
-  if(mod==='qam16') return 0.75*Qfunc(Math.sqrt(0.8*gamma));
-  if(mod==='qam64') return (7/12)*Qfunc(Math.sqrt(2/7*gamma));
+  if(mod==='bpsk') return Math.sqrt(2*gamma);
+  if(mod==='qam16') return Math.sqrt(0.8*gamma);
+  if(mod==='qam64') return Math.sqrt(2/7*gamma);
   return NaN;
+}
+function berFromEbn0(ebn0Db,mod){
+  var q=Qfunc(qArgument(ebn0Db,mod));
+  if(mod==='qam16') return 0.75*q;
+  if(mod==='qam64') return (7/12)*q;
+  return q;
 }
 function ebn0FromBer(ber,mod,maxDb){
   var lo=-20,hi=(maxDb==null?60:maxDb),mid,eb;
@@ -313,14 +319,17 @@ function calc(){
     var ebn0=parseFloat(document.getElementById('ebn0').value);
     if(isNaN(ebn0)){out.innerHTML=(en?'<p style="color:var(--danger)">Please enter a valid Eb/N0.</p>':'<p style="color:var(--danger)">请输入有效 Eb/N0</p>');return;}
     var ber=berFromEbn0(ebn0,mod);
-    var html='<div class="big-result">BER ≈ '+ber.toExponential(3)+'</div>';
+    var under=(qArgument(ebn0,mod)>37);
+    var berDisp=under?(en?'&lt; 1e-300':'&lt; 1e-300'):ber.toExponential(3);
+    var html='<div class="big-result">BER ≈ '+berDisp+'</div>';
+    if(under) html+=(en?'<div class="step-line"><strong>Limit</strong>　Q(x) with x&gt;37 is below the double-precision floor; the exact value is smaller than about 1e-300 and is not shown as an exact zero.</div>':'<div class="step-line"><strong>下限</strong>　Q(x) 在 x&gt;37 时已低于双精度可表示下限，真实 BER 小于约 1e-300，不能显示为精确 0。</div>');
     html+='<div class="stat-grid">';
     html+='<div class="stat-card"><div class="val">'+ebn0.toFixed(2)+'</div><div class="lbl">Eb/N0 (dB)</div></div>';
-    html+='<div class="stat-card"><div class="val">'+ber.toExponential(2)+'</div><div class="lbl">'+(en?'Bit error rate (BER)':'误码率 BER')+'</div></div>';
+    html+='<div class="stat-card"><div class="val">'+berDisp+'</div><div class="lbl">'+(en?'Bit error rate (BER)':'误码率 BER')+'</div></div>';
     html+='<div class="stat-card"><div class="val">'+modName+'</div><div class="lbl">'+(en?'Modulation':'调制方式')+'</div></div>';
     html+='</div>';
     html+=(en?'<div class="step-line"><strong>Step 1</strong>　γb = 10^(Eb/N0/10) = 10^('+(ebn0/10).toFixed(3)+') = '+Math.pow(10,ebn0/10).toFixed(4)+'</div>':'<div class="step-line"><strong>步骤1</strong>　γb = 10^(Eb/N0/10) = 10^('+(ebn0/10).toFixed(3)+') = '+Math.pow(10,ebn0/10).toFixed(4)+'</div>');
-    html+=(en?'<div class="step-line"><strong>Step 2</strong>　Substitute into the '+modName+' formula to evaluate the Q-function, giving BER = '+ber.toExponential(4)+'</div>':'<div class="step-line"><strong>步骤2</strong>　代入 '+modName+' 公式计算 Q 函数值，得 BER = '+ber.toExponential(4)+'</div>');
+    html+=(en?'<div class="step-line"><strong>Step 2</strong>　Substitute into the '+modName+' formula to evaluate the Q-function, giving BER = '+berDisp+'</div>':'<div class="step-line"><strong>步骤2</strong>　代入 '+modName+' 公式计算 Q 函数值，得 BER = '+berDisp+'</div>');
     html+=__note;
     const __g2=html;out.innerHTML=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   }else{

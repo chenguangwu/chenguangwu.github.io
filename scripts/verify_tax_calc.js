@@ -740,6 +740,7 @@ const CASES = [
   "expect": ["MTRVALID OK"],
   "ref": "边际税率页辅助表/导出与主计算共用有效性：收入相等、倒序、负税额等无效时清空辅助表并禁用导出，不再写历史；表头与公式统一称区间平均增量税率。源码守卫断言；相等/倒序/负税额/合法值真机复核。"
 },
+{ slug: "tax/capital-gains-effective", clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/tax/capital-gains-effective.html','utf8'));var ok=s.indexOf('g0<=0||r<0||r>1')>=0&&s.indexOf('__cgeClearOutputs')>=0&&s.indexOf('!__cgeExportable')>=0;document.getElementById('__tbProbe').textContent='CGEGUARD '+(ok?'OK':'BAD');"], expect:["CGEGUARD OK"], ref:"第365批：税率 0 为合法边界且图表应绘零趋势；越界/空值须调用 __cgeClearOutputs 清旧图表旧表，导出受 __cgeExportable 守卫。" }
 ];
 
 async function main() {

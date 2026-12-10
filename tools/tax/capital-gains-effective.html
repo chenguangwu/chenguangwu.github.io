@@ -153,7 +153,7 @@
     <div class="toolbar">
       <button class="btn primary" onclick="calcTool()">计算</button>
       <button class="btn" onclick="resetForm()">重置</button>
-      <button class="btn" onclick="__capital_gains_effectiveExport()">导出明细 CSV</button>
+      <button class="btn" id="cgeExportBtn" onclick="__capital_gains_effectiveExport()">导出明细 CSV</button>
     </div>
 
     <div style="margin:12px 0 0;padding:9px 12px;border:1px solid var(--border,#e5e7eb);border-left:4px solid #92400E;border-radius:8px;font-size:12px;line-height:1.7;color:var(--text-muted,#666);background:var(--card-bg,#fff);" data-zh="📅 税率口径：本页税率与速算扣除数截至 2026-10（中国现行税制快照）；税制调整后请以最新政策与税务机关公告为准。">📅 Tax rules snapshot as of Oct 2026 (current PRC tax rules); after any reform, defer to the latest official announcements.</div>
@@ -280,7 +280,7 @@ function __capital_gains_effectiveExtras(){
     TBKit.util.diffBox('#capital_gains_effectiveDiff',['T']);
 }
 function __capital_gains_effectiveExport(){
-    if (typeof TBKit === 'undefined') return;
+    if (typeof TBKit === 'undefined' || !__cgeExportable) return;
     try { TBKit.util.exportTable('#capital_gains_effectiveTable','capital-gains-effective.csv'); } catch(e){}
 }
 function __capital_gains_effectivePresets(){
@@ -338,9 +338,19 @@ else document.addEventListener('DOMContentLoaded', __capital_gains_effectiveBoot
 </div>
 </section>
 <script>
+var __cgeExportable=false;
+function __cgeClearOutputs(){
+  var c=document.getElementById('cgeChart'), t=document.getElementById('capital_gains_effectiveTable'), b=document.getElementById('cgeExportBtn');
+  if(c)c.innerHTML='';
+  if(t)t.innerHTML='';
+  if(b)b.disabled=true;
+  __cgeExportable=false;
+}
 function __cgeSweep(){
   var g0=num('g'), r=num('r');
-  if(!isFinite(g0)||!isFinite(r)||g0<=0||r<=0)return null;
+  var gRaw=document.getElementById('g')?String(document.getElementById('g').value||'').trim():'';
+  var rRaw=document.getElementById('r')?String(document.getElementById('r').value||'').trim():'';
+  if(gRaw===''||rRaw===''||!isFinite(g0)||!isFinite(r)||g0<=0||r<0||r>1){__cgeClearOutputs();return null;}
   var labels=[],dT=[],rows=[];
   var mults=[0.25,0.5,0.75,1,1.5,2,4];
   for(var k=0;k<mults.length;k++){
@@ -349,6 +359,8 @@ function __cgeSweep(){
     dT.push(Math.round(T*1000)/1000);
     rows.push([(Math.round(g*100)/100).toFixed(0),(Math.round(T*1000)/1000).toFixed(2)]);
   }
+  __cgeExportable=true;
+  var b=document.getElementById('cgeExportBtn'); if(b)b.disabled=false;
   return {labels:labels,dT:dT,rows:rows};
 }
 function __cgeChart(){
