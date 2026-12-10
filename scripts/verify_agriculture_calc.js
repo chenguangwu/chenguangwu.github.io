@@ -871,6 +871,14 @@ const CASES = [
   },
   {
     "slug": "agriculture/calc-15",
+    "inputs": {},
+    "clicks": ["globalThis.TBKit={preset:{bar:function(sel,items){globalThis.__c15p=items;}},util:{isEn:function(){return false;}}};document.getElementById('planYear').value='2031';__calc_15Presets();var p=globalThis.__c15p||[];var ok=p.length===4&&p[1].values.harvestDate==='2031-10-25'&&p[1].values.safeDate==='2031-07-20'&&p[2].values.harvestDate==='2031-06-10'&&p[2].values.safeDate==='2030-10-01'&&p[3].values.harvestDate==='2031-09-20';document.getElementById('__tbProbe').textContent='C15YEAR '+((ok)?'OK':'BAD');"],
+    "expect": ["C15YEAR OK"],
+    "ref": "第313批：规划年份改为可见输入，预设按该年动态生成（白菜/玉米同年、冬小麦跨 prev 年），不再硬编码 2025/2026。"
+  },
+
+  {
+    "slug": "agriculture/calc-15",
     "inputs": {
       "harvestDate": "abc123测试",
       "growthDays": "42",

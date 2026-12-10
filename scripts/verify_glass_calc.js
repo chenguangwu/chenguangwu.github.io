@@ -149,6 +149,14 @@ const CASES = [
     "ref": "桶1 卡25：原片宽=0 非法态 __cut_valid=false，导出/复制拦截旧排版结果。"
   },
   {
+    "slug": "glass/cutting-score",
+    "inputs": { sheetW: "", sheetH: "2440", thick: "5", pieceW: "600", pieceH: "400", kerf: "3" },
+    "clicks": ["__glEn=function(){return true;};calc();var t=document.getElementById('result').innerHTML;var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/glass/cutting-score.html','utf8');var ok=t.indexOf('Enter valid parameters')>=0&&t.indexOf('请输入有效参数')<0&&h.indexOf('toolbox:langchange')>=0;document.getElementById('__tbProbe').textContent='GLEN '+((ok)?'OK':'BAD');"],
+    "expect": ["GLEN OK"],
+    "ref": "第313批：参数错误提示按当前语言生成；语言切换监听重新计算刷新状态。"
+  },
+
+  {
     "slug": "glass/thermal-bend",
     "inputs": {},
     "clicks": ["document.getElementById('thick').value='0';calc();document.getElementById('__tbProbe').textContent='GTBINV '+(window.__thermalValid===''?'OK':'BAD '+window.__thermalValid);"],
