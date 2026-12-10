@@ -3091,7 +3091,10 @@ const CASES = [
     clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/xuerusuanyuzhiceding.html','utf8');var ok=src.indexOf('h.raw==null')>=0&&src.indexOf('缺少原始测点，无法恢复输入或重算')>=0;document.getElementById('__tbProbe').textContent='XRUHIST '+(ok?'OK':'BAD');"],
     expect: ["XRUHIST OK"],
     ref: "第345批：旧摘要记录缺少 raw 时只显示不可恢复说明，不得沿用当前输入重算。"
-  },
+  }
+,
+  { slug: "sports/training-load", inputs: { load:"150", rest:"24", adapt:"1" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-load.html','utf8'));var ok=(s.split('onchange=\"calc()\"').length-1)>=2&&s.indexOf('var same=list[0]')>=0;document.getElementById('__tbProbe').textContent='TLOADHIST '+(ok?'OK':'BAD');"], expect:["TLOADHIST OK"], ref:"第367批：负荷/恢复输入改为 change 提交，且保存前对相同参数与净体能/阶段去重，连续编辑不落中间态。" },
+  { slug: "sports/training-planner", inputs: { level:"advanced", bodyPart:"full", days:"5", goal:"muscle", sessionTime:"90" }, clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/sports/training-planner.html','utf8'));var ok=s.indexOf('单次可用时间偏好(分钟)')>=0&&s.indexOf('单日估算耗时(分钟')>=0&&s.indexOf('Estimated session time')>=0;document.getElementById('__tbProbe').textContent='TPLANEXPORT '+(ok?'OK':'BAD');"], expect:["TPLANEXPORT OK"], ref:"第367批：导出把 sessionTime 标为可用时间偏好，并单列按动作/组次估算的单日耗时，避免把偏好误读为计划耗时。" }
 ];
 
 // ---------------------------------------------------------------- main
@@ -3120,9 +3123,8 @@ async function main() {
   clicks: ["document.getElementById('level').value='advanced';document.getElementById('bodyPart').value='full';document.getElementById('days').value='4';document.getElementById('sessionTime').value='60';generate();var cap=null;globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(n,rows){cap=rows;}}};__training_plannerExport();var flat=JSON.stringify(cap||[]);var cjk=/[\u4e00-\u9fa5]/.test(flat);var ok=!!cap&&flat.indexOf('Barbell bench press')>=0&&flat.indexOf('Chest + triceps')>=0&&flat.indexOf('Full body')>=0&&flat.indexOf('/ leg')>=0&&!cjk;document.getElementById('__tbProbe').textContent='TRENCSV '+(ok?'OK':'BAD cjk='+cjk+' len='+(cap?cap.length:0));"],
   expect: ["TRENCSV OK"],
   ref: "英文态训练计划 CSV：部位 full→Full body、重点「胸 + 三头」→Chest + triceps、动作「杠铃卧推」→Barbell bench press、高级箭步蹲 4×12/腿→4×12 / leg；整表不得残留 CJK。旧版部位/重点/动作/组次直接取中文原值 ⇒ BAD。"
-},
-
-
+}
+,
 ];
   for (const c of cases) {
     try {

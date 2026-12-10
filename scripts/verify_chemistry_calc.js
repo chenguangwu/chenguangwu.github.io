@@ -793,8 +793,9 @@ const CASES = [
   clicks: ["var src=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemistry/solution-dilution.html','utf8'));var ok=src.split('__solution_dilutionClearInvalid()').length>=5&&src.indexOf('目标浓度等于原浓度，无需稀释')>=0&&src.indexOf('tb.querySelector('+String.fromCharCode(39)+'tr'+String.fromCharCode(39)+')')>=0&&src.indexOf('当前没有有效的稀释结果')>=0;document.getElementById('__tbProbe').textContent='SDSTALE '+(ok?'OK':'BAD');"],
   expect: ["SDSTALE OK"],
   ref: "稀释旧明细：2→0.5 有效后改 C2=3（高于原浓度）重算，明细须清空且导出被拦截；C2=2（等于原浓度）也须清空并提示无需稀释；恢复 0.5 才重新生成并可导出。旧版 invalid 分支只改结果文字、不透明细，导出仍给旧 4 倍表 ⇒ 本用例必红。"
-},
-
+}
+,
+  { slug: "chemistry/molality", clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/chemistry/molality.html','utf8'));var ok=s.indexOf('理想稀溶液')>=0&&s.indexOf('i·c·R·T')>=0&&s.indexOf('活度系数')>=0;document.getElementById('__tbProbe').textContent='MOLALOSM '+(ok?'OK':'BAD');"], expect:["MOLALOSM OK"], ref:"第367批：渗透压说明须标明理想稀溶液、绝对温度与单位，并给出电解质粒子数因子与高浓度活度修正；不得把 b 直接当 c。" }
 ];
 
 async function main() {
