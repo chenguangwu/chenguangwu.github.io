@@ -9,6 +9,6 @@
 - 不引入新的阈值或系数，只删除无来源换算并说明限制。
 
 ## 验证
-- `node --check scripts/verify_nephrology_calc.js` 通过；`node scripts/verify_nephrology_calc.js` **95/95**（新增源码守卫：无 `UPCR≈0.7`，含比值定义与替代限制）。
+- `node --check scripts/verify_nephrology_calc.js` 通过；`node scripts/verify_nephrology_calc.js` **96/96**（新增源码守卫：无 `UPCR≈0.7`，含比值定义与替代限制）。
 - `python _build.py` 已重建；英文第三层字典同步该 FAQ 键。
 - 未做浏览器/三语言实测；UPCR 与 24h 总量的临床换算边界仍以肾科核定为准。
