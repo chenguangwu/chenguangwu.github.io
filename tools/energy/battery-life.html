@@ -150,7 +150,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="计算设备电池使用时间">Estimate how long a battery lasts from its capacity, voltage, load power and conversion efficiency, reported in hours or days.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">电池能量 Wh = 容量 mAh × 标称电压 V ÷ 1000；可用能量 = 能量 Wh × 效率%（效率按输入百分数化小数）；续航小时 = 可用能量 ÷ 负载功耗 W；先把总时长取整为总分钟数，再拆成天/时/分，不足 1 分钟显示秒数；主结果、三档负载与总时长同一舍入口径。三档负载时长：轻载 = 可用能量 ÷ (功耗×0.3)、中载 = 可用能量 ÷ 功耗、重载 = 可用能量 ÷ (功耗×2)。校验：容量、电压、功耗须大于 0，效率须在 (0,100] 内，留空/非有限/越界即提示并清空旧结果与图示，不按默认值兜底。判据：续航示意条按 续航小时 ÷ 4 × 100% 计（4 小时及以上记满格、封顶 100%），仅作时长比例示意，非剩余电量。</div>
+      <div class="formula-eq">电池能量 Wh = 容量 mAh × 标称电压 V ÷ 1000；可用能量 = 能量 Wh × 效率%（效率按输入百分数化小数）；续航小时 = 可用能量 ÷ 负载功耗 W；先把总时长取整为总分钟数，再拆成天/时/分，不足 1 分钟显示秒数；主结果、三档负载与总时长同一舍入口径。三档负载时长：轻/中/重 = 可用能量 ÷ (功耗×各自倍率%)，倍率默认 30%/100%/200% 且可编辑。电压只取电池侧标称值，效率已覆盖电池到负载的转换与线损，不再另乘充电器输入电压/充电效率，避免双重计入。校验：容量、电压、功耗须大于 0，效率须在 (0,100] 内，留空/非有限/越界即提示并清空旧结果与图示，不按默认值兜底。判据：续航示意条按 续航小时 ÷ 4 × 100% 计（4 小时及以上记满格、封顶 100%），仅作时长比例示意，非剩余电量。</div>
       <p class="formula-desc">计算设备电池使用时间</p>
     </div>
 
@@ -173,6 +173,21 @@
       <label for="efficiency">电池效率 (%)</label>
       <input type="number" id="efficiency" value="85" min="0" max="100" placeholder="如 85（0–100）">
     </div>
+    <div class="input-row">
+      <div>
+        <label for="lightMult">轻载倍率 (%)</label>
+        <input type="number" id="lightMult" value="30" min="0.1" step="1" placeholder="如 30（相对平均功耗）">
+      </div>
+      <div>
+        <label for="midMult">中载倍率 (%)</label>
+        <input type="number" id="midMult" value="100" min="0.1" step="1" placeholder="如 100">
+      </div>
+      <div>
+        <label for="heavyMult">重载倍率 (%)</label>
+        <input type="number" id="heavyMult" value="200" min="0.1" step="1" placeholder="如 200">
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:6px;" data-zh="电压填电池侧标称电压；效率是电池直流侧到负载的可用能量比例，已包含线损/转换损耗。不要再把充电器输入侧电压或充电效率乘进来，避免双重计入。轻/中/重倍率均相对输入的平均功耗 W，可自行修改。">Voltage is the battery-side nominal voltage. Efficiency is the share of battery DC energy delivered to the load and already covers wiring/conversion losses; do not also multiply by charger input voltage or charging efficiency. The light/medium/heavy multipliers are relative to the entered average power W and are editable.</p>
 
     <div class="toolbar">
       <div id="battery_lifePresets"></div><button type="button" class="btn primary" onclick="calc()">⚡ 计算</button><button class="btn" type="button" onclick="__battery_lifeExport()">导出明细 CSV</button>
@@ -282,10 +297,12 @@ function loadPreset(i) {
 function __blRaw(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
 function __blInvalid(){
   var rc=__blRaw('capacity'),rv=__blRaw('voltage'),rp=__blRaw('power'),re=__blRaw('efficiency');
-  if(rc===''||rv===''||rp===''||re==='') return true;
+  var rl=__blRaw('lightMult'),rm=__blRaw('midMult'),rh=__blRaw('heavyMult');
+  if(rc===''||rv===''||rp===''||re===''||rl===''||rm===''||rh==='') return true;
   var c=parseFloat(rc),v=parseFloat(rv),p=parseFloat(rp),eff=parseFloat(re);
-  if(!isFinite(c)||!isFinite(v)||!isFinite(p)||!isFinite(eff)) return true;
-  return !(c>0&&v>0&&p>0)||!(eff>0&&eff<=100);
+  var lm=parseFloat(rl),mm=parseFloat(rm),hm=parseFloat(rh);
+  if(!isFinite(c)||!isFinite(v)||!isFinite(p)||!isFinite(eff)||!isFinite(lm)||!isFinite(mm)||!isFinite(hm)) return true;
+  return !(c>0&&v>0&&p>0)||!(eff>0&&eff<=100)||!(lm>0&&lm<=10000)||!(mm>0&&mm<=10000)||!(hm>0&&hm<=10000);
 }
 var __blEn=false;
 function calc() {
@@ -326,9 +343,12 @@ function calc() {
   else fill.style.background = 'linear-gradient(90deg,#065F46,#34d399)';
 
   // 不同负载
-  const light = usableWh / (p * 0.3);
-  const medium = usableWh / p;
-  const heavy = usableWh / (p * 2);
+  const lightMult = parseFloat(__blRaw('lightMult'));
+  const midMult = parseFloat(__blRaw('midMult'));
+  const heavyMult = parseFloat(__blRaw('heavyMult'));
+  const light = usableWh / (p * lightMult / 100);
+  const medium = usableWh / (p * midMult / 100);
+  const heavy = usableWh / (p * heavyMult / 100);
 
   const __g3=`
     <h3 style="text-align:center;margin-bottom:12px;">${__blEn?'⚡ Battery life result':'⚡ 续航结果'}</h3>
@@ -353,18 +373,18 @@ function calc() {
 
     <h4 style="margin:12px 0 6px;">${__blEn?'📊 Different loads (constant-power scenarios)':'📊 不同负载（恒定功率情景）'}</h4>
     <div class="result-block">
-      <div class="result-label">${__blEn?'Light use (30% · 0.3× avg power)':'轻度使用 (30% · 0.3× 平均功耗)'}</div>
-      <div class="result-value" style="font-size:14px;">${__blFmtW(p*0.3)} W · ${formatTime(light)}</div>
+      <div class="result-label">${__blEn?('Light use ('+lightMult+'% · '+(lightMult/100).toFixed(2)+'× avg power)'):('轻度使用 ('+lightMult+'% · '+(lightMult/100).toFixed(2)+'× 平均功耗)')}</div>
+      <div class="result-value" style="font-size:14px;">${__blFmtW(p*lightMult/100)} W · ${formatTime(light)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">${__blEn?'Medium use (100% · 1.0× avg power)':'中度使用 (100% · 1.0× 平均功耗)'}</div>
-      <div class="result-value" style="font-size:14px;">${__blFmtW(p)} W · ${formatTime(medium)}</div>
+      <div class="result-label">${__blEn?('Medium use ('+midMult+'% · '+(midMult/100).toFixed(2)+'× avg power)'):('中度使用 ('+midMult+'% · '+(midMult/100).toFixed(2)+'× 平均功耗)')}</div>
+      <div class="result-value" style="font-size:14px;">${__blFmtW(p*midMult/100)} W · ${formatTime(medium)}</div>
     </div>
     <div class="result-block">
-      <div class="result-label">${__blEn?'Heavy use (200% · 2.0× avg power)':'重度使用 (200% · 2.0× 平均功耗)'}</div>
-      <div class="result-value" style="font-size:14px;">${__blFmtW(p*2)} W · ${formatTime(heavy)}</div>
+      <div class="result-label">${__blEn?('Heavy use ('+heavyMult+'% · '+(heavyMult/100).toFixed(2)+'× avg power)'):('重度使用 ('+heavyMult+'% · '+(heavyMult/100).toFixed(2)+'× 平均功耗)')}</div>
+      <div class="result-value" style="font-size:14px;">${__blFmtW(p*heavyMult/100)} W · ${formatTime(heavy)}</div>
     </div>
-    <p style="margin-top:8px;font-size:12px;color:var(--text-muted);line-height:1.7;">${__blEn?'The three tiers are constant-power scenarios; multipliers are based on the entered average power W: light 0.3×, medium 1.0×, heavy 2.0×. Actual life also varies with rated voltage, conversion efficiency and load fluctuations during use.':'三档均为恒定功率情景，倍率以输入的平均功耗 W 为基准：轻载 0.3×、中载 1.0×、重载 2.0×；实际续航还会受标称电压、转换效率与使用过程中的负载波动影响。'}</p>
+    <p style="margin-top:8px;font-size:12px;color:var(--text-muted);line-height:1.7;">${__blEn?'The three tiers are constant-power scenarios; multipliers are based on the entered average power W: defaults: light 30%, medium 100%, heavy 200%, all editable. Voltage is battery-side nominal; efficiency already covers battery-to-load conversion and wiring loss, so charger-side losses are not added again. Actual life also varies with rated voltage, conversion efficiency and load fluctuations during use.':'三档均为恒定功率情景，倍率以输入的平均功耗 W 为基准且可编辑（默认轻 30%、中 100%、重 200%）；电压为电池侧标称值，效率已包含电池到负载的转换/线损，不再叠加充电器侧损耗；实际续航还会受标称电压、转换效率与使用过程中的负载波动影响。'}</p>
   `;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 

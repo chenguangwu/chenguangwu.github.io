@@ -1387,6 +1387,7 @@ const CASES = [
     ref:"两侧电压分离：mAh 容量按电池侧 5 V 得 27.5 Wh；mA 电流按充电器输出端 4 V 得 10.0 W；效率 85% ⇒ 27.5/(10×0.85)=3.235 h=3h14m。旧单一电压会误算 12.5 W/2h35m，故本例可判别。" },
 
   // ── energy 第6批（2026-12-02）：电池续航错误态清图示 / 负载场景功率与基准 / 净化器系数精度同源 / 光伏负值拦截附表历史导出 / 比热示例单位一致 ──
+  { slug: "energy/battery-life", inputs: { capacity: "1000", voltage: "3.7", power: "2", efficiency: "85", lightMult: "50", midMult: "100", heavyMult: "300" }, expect: ["50% · 0.50× 平均功耗", "300% · 3.00× 平均功耗", "3时 9分", "6.0 W"], ref: "第233批：三档倍率可编辑（50%/100%/300%），轻载 1.0 W、3时9分，重载 6.0 W；电压取电池侧、效率不重复乘充电器损耗。" },
   { slug:"energy/battery-life",
     clicks:["calc();document.getElementById('power').value='0';calc();var f=document.getElementById('batteryFill');document.getElementById('__tbProbe').textContent='BLCLR '+((f.style.width==='0%'&&f.textContent==='—')?'OK':'BAD w='+f.style.width+' t='+f.textContent);"],
     expect:["BLCLR OK"], ref:"有效计算后置零功耗触发错误守卫：旧电量图示填充宽度须重置为 0%、百分比文字回到 —，不得残留上一次结果的图示与百分比。" },
