@@ -971,6 +971,19 @@ const CASES = [
   },
   {
     slug: "clinical-nursing/suction-pressure",
+    inputs: { currentKpa: "10.66" },
+    clicks: ["checkPressureKpa();selectAge('adult',{classList:{add:function(){}}});"],
+    expect: ["偏低（低于推荐下限 80 mmHg）"],
+    ref: "第285批：10.66 kPa≈79.95 mmHg 低于成人下限 80，年龄/语言切换后仍按原始 kPa 重判，不得因显示字段四舍五入成 80.0 而改判在参考范围内。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
+    clicks: ["var h=String(globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/suction-pressure.html','utf8'));var ok=h.indexOf('__SUCTION_RAW')>=0&&h.indexOf('safe suction pressure ranges')<0&&h.indexOf('>0 且 ≤600 mmHg')>=0&&h.indexOf('0–600')<0;document.getElementById('result').innerHTML='<div>SURAW '+((ok)?'OK':'BAD')+'</div>';"],
+    expect: ["SURAW OK"],
+    ref: "第285批：保存原始输入值与单位用于切换重判；英文元数据不再称 safe ranges，有效范围提示与实现一致（0 不作读数）。"
+  },
+  {
+    slug: "clinical-nursing/suction-pressure",
     inputs: { currentPressure: "150" },
     clicks: ["location.search='?lang=en-US';globalThis.TBKit={util:{isEn:function(){return true},diffBox:function(){}},history:{list:function(){return[]},last:function(){return null},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};currentAge='child';evaluate(150);selectAge('child');"],
     expect: ["Child reference range", "Current vacuum 150 mmHg", "exceeds the reference maximum of 100 mmHg"],
