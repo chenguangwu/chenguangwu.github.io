@@ -628,8 +628,14 @@ const CASES = [
 },
   { slug: "nephrology/manager-1", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/manager-1.html','utf8');var n=(h.match(/ageRaw/g)||[]).length;var ok=h.indexOf('age > 120')>=0&&h.indexOf('Number.isInteger(age)')>=0&&n>=6;document.getElementById('__tbProbe').textContent='CKDAGE '+(ok?'OK':'BAD '+n);"], expect: ["CKDAGE OK"], ref: "CKD 评估、保存与导出都要求 18–120 的整数年龄：121 岁、18.5 岁都不得进入 eGFR 估算，不能只校验下限或用 parseInt 截断。" }  ,
   { slug: "nephrology/jixingshensunshang-kdigo-fenqi", inputs: { baseline: "120", current: "120", weight: "70", hours: "24", rrt: "no", uo6: "", uo12: "", uo24: "" }, expect: ["未确认（尿量未评估）", "不能判定为无 AKI"], ref: "肌酐按时间窗未达标准但尿量未提供时，不能把零期尿量当成阴性证据并显示「无 AKI」；应给出未确认并提示补尿量。旧实现显示「无 AKI」，修复后命中未确认串。" },
-  { slug: "nephrology/jixingshensunshang-kdigo-fenqi", inputs: { baseline: "120", current: "120", weight: "70", hours: "24", rrt: "maintenance", uo6: "", uo12: "", uo24: "" }, expect: ["未确认（尿量未评估）", "肌酐未在本工具内分期"], ref: "既往维持性透析不属于本次 AKI 新启动 RRT，本工具也不计算其肌酐分期；不能显示「无 AKI」，应提示肌酐未评估/需专科结合既往基线。旧实现显示「无 AKI」，修复后命中未确认串。" }
+  { slug: "nephrology/jixingshensunshang-kdigo-fenqi", inputs: { baseline: "120", current: "120", weight: "70", hours: "24", rrt: "maintenance", uo6: "", uo12: "", uo24: "" }, expect: ["未确认（尿量未评估）", "肌酐未在本工具内分期"], ref: "既往维持性透析不属于本次 AKI 新启动 RRT，本工具也不计算其肌酐分期；不能显示「无 AKI」，应提示肌酐未评估/需专科结合既往基线。旧实现显示「无 AKI」，修复后命中未确认串。" },
 
+{
+  "slug": "nephrology/shenxiaoqiulvguolv-24h-jiganqingchu-ccr",
+  "inputs": {"scr":"1e200","ucr":"1e200","vol":"1e200","height":"1e200","weight":"1e200","age":"40","sex":"m"},
+  "expect": ["计算结果超出可表示范围或含无效值"],
+  "ref": "第304批：1e200 输入本身有限但 BSA/清除率乘积溢出时，必须提示并退出，不得把 0 校正值误判为肾衰竭 G5。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
