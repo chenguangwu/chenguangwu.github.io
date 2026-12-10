@@ -561,7 +561,9 @@ const CASES = [
     clicks: ["var s=__meqSweep();var ok=!!(s&&s.dI.length===8&&s.dI[1]!==null&&s.dI[2]===null&&s.dI[3]!==null&&s.pole);document.getElementById('__tbProbe').textContent='MEQSPAN '+(ok?'OK':'BAD');"],
     expect: ["MEQSPAN OK"],
     ref: "卡4/2026-12-08复核：f=0.35 m 时极点落在 0.30 与 0.40 两采样点之间，二者分母异号且各自有限；必须在 0.40 处插入 null 断线，不能跨渐近线连接。",
-  }
+  },
+{ slug:"optics/thin-lens-equation", inputs:{f:"1",do:"2"}, clicks:["var s=__tleSweep();var ok=!!(s&&s.dI.length===9&&s.dI[2]!==null&&s.dI[3]===null&&s.dI[4]!==null&&s.pole&&s.min<0&&s.max>0);document.getElementById('__tbProbe').textContent='TLEPOLE '+(ok?'OK':'BAD');"], expect:["TLEPOLE OK"], ref:"第362批：f=1、dₒ=2 时焦点在 0.95f 与 1.05f 之间，1.05f 必须插 null 断线，不得把 −19 与 21 直接连成跨极点直线；纵轴须覆盖负像距。" },
+{ slug:"optics/combined-lens-focal", inputs:{f1:"1",f2:"2"}, clicks:["var s=__clfSweep();var ok=!!(s&&s.dF.length===11&&s.dF[3]!==null&&s.dF[4]===null&&s.dF[5]!==null&&s.pole&&s.min<0&&s.max>0);document.getElementById('__tbProbe').textContent='CLFPOLE '+(ok?'OK':'BAD');"], expect:["CLFPOLE OK"], ref:"第362批：f₁=1 时无焦极点在 −1.5f₁ 与 −0.8f₁ 之间，−0.8f₁ 必须插 null 断线，不得把 F=3 与 F=−4 连成连续线；纵轴须覆盖负焦距。" }
 ];
 
 async function main() {
