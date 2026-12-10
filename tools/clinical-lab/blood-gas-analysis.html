@@ -413,7 +413,8 @@ function analyze(){
                   {lo:22,hi:26,label:{zh:'正常',en:'Normal'},color:'#065F46'},
                   {lo:26,hi:45,label:{zh:'升高',en:'High'},color:'#1D4ED8'}];
   function __hitG(v,bands){
-    for(var i=0;i<bands.length;i++){var b=bands[i];if(v>=(b.lo==null?-Infinity:b.lo)&&v<(b.hi==null?Infinity:b.hi))return b;}
+    // 边界取闭区间并「先命中先返回」：7.45/45/26 等上边界归入正常，与主判读（ph>7.45、PaCO2>45、HCO3>26 才异常）一致。
+    for(var i=0;i<bands.length;i++){var b=bands[i];if(v>=(b.lo==null?-Infinity:b.lo)&&v<=(b.hi==null?Infinity:b.hi))return b;}
     return null;
   }
   var __EN=(function(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn)return TBKit.util.isEn();}catch(e){}try{return /lang=en-US/i.test(location.search)||/^en/i.test(document.documentElement.lang||'');}catch(e){}return false;})()?1:0;
@@ -523,7 +524,7 @@ function __blood_gas_analysisResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    return t;
 }
 function __blood_gas_analysisScore(t){
     var s=String(t||'');
@@ -543,8 +544,9 @@ function __blood_gas_analysisRender(keys,rk,en){
         var rows=arr.map(function(it){
             var row=[__blood_gas_analysisTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
+            var vd=parseFloat(it.d.__tbValid);
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(vd===0?(en?'Invalid input':'输入无效'):(isFinite(sc)?(sc>=1?(en?'Recorded':'已记录'):(en?'Review':'需复核')):'-'));
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -602,6 +604,7 @@ function __blood_gas_analysisExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
+    rec.__tbValid=__bgaValid?1:0;
     rec.__tbScore=__blood_gas_analysisScore(res);
     TBKit.history.record(rec);
     __blood_gas_analysisRender(keys,rk,en);

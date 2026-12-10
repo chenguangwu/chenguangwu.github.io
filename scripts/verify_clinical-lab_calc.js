@@ -136,6 +136,12 @@ const CASES = [
 },
 {
   "slug": "clinical-lab/blood-gas-analysis",
+  "inputs": { "ph": "7.45", "paco2": "45", "hco3": "26", "pao2": "90", "na": "140", "cl": "100" },
+  "expect": ["pH 7.45 → 正常", "PaCO2 45 mmHg → 正常", "HCO3- 26 mmol/L → 正常"],
+  "ref": "第284批：标尺上边界 7.45/45/26 必须归正常，与主判读（ph>7.45、PaCO2>45、HCO3>26 才异常）一致；修复前左闭右开把它们错标为碱血症/高碳酸/升高。"
+},
+{
+  "slug": "clinical-lab/blood-gas-analysis",
   "inputs": { "ph": "7.20", "paco2": "60", "hco3": "30", "pao2": "55", "na": "140", "cl": "100" },
   "expect": ["II型呼吸衰竭"],
   "ref": "PaO2 55<60 且 PaCO2 60≥50 → II 型呼吸衰竭（两者必须同时满足）；对照 L-N1 修复前会把 PaO2 70/PaCO2 55 也误判 II 型。"
