@@ -332,6 +332,14 @@ const CASES = [
   ],
   "ref": "auto-restore"
 },
+  {
+    "slug": "nephrology/proteinuria-24h",
+    "inputs": {},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/proteinuria-24h.html','utf8');var ok=h.indexOf('out[e.id]=(v==null?' )>=0&&h.indexOf('ee.value=' )>=0&&h.indexOf('for(var z=0;z<__els.length;z++)')>=0&&h.indexOf('if(v!==' )<0;document.getElementById('__tbProbe').textContent='PREPLAY '+((ok)?'OK':'BAD');"],
+    "expect": ["PREPLAY OK"],
+    "ref": "第308批：回放前先清空全部输入，再按记录字段回填；旧记录缺失的尿量保持为空，不被当前值填充。"
+  },
+
 {
   "slug": "nephrology/proteinuria-24h",
   "inputs": {
