@@ -23239,6 +23239,20 @@ const CASES = [
     ref: "IT-N952：Java 根为对象数组时元素类不能是 public 顶层类（与 Root 并列即多 public 编译失败），应生成包内顶层 class RootItem 及其子类；真实 javac 验证通过。"
   },
   {
+    slug: "it/json-to-code",
+    inputs: {},
+    clicks: ["var tests=[{lit:'9007199254740993',want:{java:'BigInteger',csharp:'BigInteger',kotlin:'java.math.BigInteger',go:'string',proto:'string'}},{lit:'9223372036854775807',want:{java:'BigInteger',csharp:'BigInteger',kotlin:'java.math.BigInteger',go:'string',proto:'string',rust:'i64'}},{lit:'9223372036854775808',want:{rust:'serde_json::Value',java:'BigInteger',go:'string',proto:'string'}},{lit:'-9223372036854775808',want:{rust:'i64',java:'BigInteger'}}];var bad='';tests.forEach(function(t){Object.keys(t.want).forEach(function(l){document.getElementById('input').value='{\"a\":'+t.lit+'}';setLang(l);var o=String(window.__jcLastCode||'');if(o.indexOf(t.want[l])<0)bad+=l+':'+t.lit+':'+o.slice(0,40)+'|';});});document.getElementById('output').textContent='JCRAWBOUND '+(bad?'BAD:'+bad:'OK');"],
+    expect: ["JCRAWBOUND OK"],
+    ref: "IT-N952：以解析前扫描的原始整数字面量（BigInt）判定档位，不被 JSON.parse 舍入的 double 误导。2^53+1 / i64 上下界 / i64 上界+1 在 Java/C#/Kotlin/Go/Proto/Rust 生成对应类型；Rust 超 i64 退回 serde_json::Value。"
+  },
+  {
+    slug: "it/json-to-code",
+    inputs: {},
+    clicks: ["document.getElementById('input').value='{\"a\":9007199254740993}';setLang('java');var o=String(window.__jcLastCode||'');var note=o.indexOf('读取时需自行转换输入')>=0&&o.indexOf('$.a')>=0&&o.indexOf('BigInteger')>=0;document.getElementById('output').textContent='JCNOTE '+(note?'OK':'BAD:'+o.slice(0,120));"],
+    expect: ["JCNOTE OK"],
+    ref: "IT-N952：超安全整数降级为 BigInteger/string 时，结果区必须给出双语提示（原始数值按大整数/字符串表达，读取时需自行转换输入），并标注字段路径，不得静默降级。"
+  },
+  {
     slug: "it/json-schema-validator",
     inputs: {},
     clicks: ["document.getElementById('schema').value='{\"type\":\"array\",\"items\":false}';document.getElementById('data').value='[1]';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSITEMS '+((h.indexOf('未通过')>=0&&h.indexOf('items 为 false')>=0&&h.indexOf('校验通过')<0)?'OK':'BAD:'+h);"],
