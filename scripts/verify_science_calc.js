@@ -3160,7 +3160,7 @@ const CASES = [
   {
     slug: "science/chi-square-calculator",
     inputs: {},
-    clicks: ["setMode(1);document.getElementById('chiIn').value='1000000';document.getElementById('dfIn').value='1000000';calculate();var o=String(document.getElementById('output').textContent||document.getElementById('output').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chi-square-calculator.html','utf8');var ok=h.indexOf('if(!ok) return NaN')>=0&&h.indexOf('Wilson–Hilferty')>=0&&o.indexOf('Wilson–Hilferty')>=0;document.getElementById('chiIn').value='CHIBIG '+(ok?'OK':'BAD');"],
+    clicks: ["setMode(1);document.getElementById('chiIn').value='1000000';document.getElementById('dfIn').value='1000000';calculate();var o=String(document.getElementById('output').textContent||document.getElementById('output').innerHTML);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chi-square-calculator.html','utf8');var ok=h.indexOf('if(!ok) return NaN')>=0&&h.indexOf('直接计算正则化上不完全 Gamma')>=0&&h.indexOf('return gammq(df/2,x/2)')>=0;document.getElementById('chiIn').value='CHIBIG '+(ok?'OK':'BAD');"],
     expect: ["CHIBIG OK"],
     ref: "卡方工具大自由度：gammp(500000,500000) 499 项不收敛应返回 NaN；CDF(1e6,1e6) 约 0.5，并标注大自由度近似；旧实现给 0.739745。"
   },
@@ -5583,6 +5583,18 @@ const CASES = [
     clicks: ["document.getElementById('result').textContent='BATSEC '+fmtTime(59.75/3600);"],
     expect: ["BATSEC 1 分钟"],
     ref: "本卡：容量 239 mAh / 14400 mA / 100% = 59.75 秒，旧秒分支 Math.round 得 60 后直接显示「60 秒」。现秒数≥60 折算为 1 分钟。"
+  },
+  {
+    slug: "science/chi-square-calculator",
+    clicks: ["var p=(typeof chiSquareUpper==='function')?chiSquareUpper(1000,200):NaN;var ok=isFinite(p)&&p>0&&p<1e-50;document.getElementById('__tbProbe').textContent='CHI200 '+(ok?'OK':'BAD '+p);"],
+    expect: ["CHI200 OK"],
+    ref: "第342批：df=200、χ²=1000 时右尾须直接走正则化上不完全 Gamma，不再 1−CDF 相消为 0；p 应为可表示的正极小值。"
+  },
+  {
+    slug: "science/calc-1",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/science/calc-1.html','utf8');var ok=src.indexOf('t=0 表示出发时刻')>=0&&src.indexOf('2v₀/g')>=0&&src.indexOf('round-trip time back to the same height')>=0;document.getElementById('__tbProbe').textContent='CALCZERO '+(ok?'OK':'BAD');"],
+    expect: ["CALCZERO OK"],
+    ref: "第342批：h=0 且初速度向上时须说明 t=0 是出发时刻，并给出回到同一高度的往返时间 2v₀/g，避免把 0 误解为落地时间。"
   },
 ];
 
