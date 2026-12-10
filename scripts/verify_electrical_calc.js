@@ -336,7 +336,13 @@ const CASES = [
     "请填写大于 0 的电压与电阻"
   ],
   "ref": "R2=0 时清空分压结果（VDCLR）；旧实现仅 toast，Vout/电流/功耗仍是上一次 1.081V 等值"
-}
+},
+  {
+    slug: "electrical/power-factor-compensation",
+    inputs: { power: "80", pf1: "0.7", pf2: "0.95", voltage: "380", phases: "3" },
+    expect: ["55.3", "84.1"],
+    ref: "第234批：80 kW、380 V 三相、0.70→0.95 示例。Qc=80×(tan arccos0.7 − tan arccos0.95)=55.3 kvar；电容器线电流=55.3×1000/(√3×380)=84.1 A。"
+  }
 ];
 async function main() {
   const only = process.argv.slice(2);

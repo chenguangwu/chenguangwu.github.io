@@ -140,13 +140,17 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="补偿电容容量计算，将功率因数从当前值提升至目标值所需的电容器容量。">Power Factor</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">功率因数补偿：φ₁ = arccos(cosφ₁)、φ₂ = arccos(cosφ₂)；补偿容量 Qc = P×(tanφ₁ − tanφ₂)（kvar）；视在功率 S₁ = P ÷ cosφ₁、S₂ = P ÷ cosφ₂、释放容量 ΔS = S₁ − S₂；电容线电流 = Qc×1000 ÷ (3×230)（A）。校验：P &gt;0、两功率因数均在 (0,1]，否则报「请输入有效参数（功率因数 0~1）」；目标 ≤ 当前报「目标功率因数应大于当前功率因数」。判据：无固定分级，附 5 步分步计算表。</div>
+      <div class="formula-eq">功率因数补偿：φ₁ = arccos(cosφ₁)、φ₂ = arccos(cosφ₂)；补偿容量 Qc = P×(tanφ₁ − tanφ₂)（kvar）；视在功率 S₁ = P ÷ cosφ₁、S₂ = P ÷ cosφ₂、释放容量 ΔS = S₁ − S₂；电容线电流：三相 I = Qc×1000 ÷ (√3×U_line)，单相 I = Qc×1000 ÷ U。模型限正弦稳态线性负载，忽略谐波与暂态；仅凭 P、S 只能定无功大小，方向需另判。校验：P &gt;0、两功率因数均在 (0,1]，否则报「请输入有效参数（功率因数 0~1）」；目标 ≤ 当前报「目标功率因数应大于当前功率因数」。判据：无固定分级，附 5 步分步计算表。</div>
       <p class="formula-desc">补偿电容容量计算，将功率因数从当前值提升至目标值所需的电容器容量。</p>
     </div>
     <div class="input-row">
       <div><label for="power">有功功率 P (kW)</label><input type="number" id="power" value="200" min="0.1" step="0.1" oninput="calc()" placeholder="如 200"></div>
       <div><label for="pf1">当前功率因数 cosφ1</label><input type="number" id="pf1" value="0.75" min="0.1" max="1" step="0.01" oninput="calc()" placeholder="如 0.75（0.1–1）"></div>
       <div><label for="pf2">目标功率因数 cosφ2</label><input type="number" id="pf2" value="0.95" min="0.1" max="1" step="0.01" oninput="calc()" placeholder="如 0.95（0.1–1）"></div>
+    </div>
+    <div class="input-row">
+      <div><label for="voltage">线电压 U (V)</label><input type="number" id="voltage" value="380" min="1" step="1" oninput="calc()" placeholder="如 380"></div>
+      <div><label for="phases">相数</label><select id="phases" onchange="calc()"><option value="3">三相</option><option value="1">单相</option></select></div>
     </div>
     <div class="toolbar">
       <div id="power_factor_compensationPresets"></div><button type="button" class="btn primary" onclick="calc()">计算补偿容量</button><button class="btn" type="button" onclick="__power_factor_compensationExport()">导出明细 CSV</button>
@@ -241,8 +245,10 @@ function calc(){
   var P=parseFloat(document.getElementById('power').value);
   var pf1=parseFloat(document.getElementById('pf1').value);
   var pf2=parseFloat(document.getElementById('pf2').value);
+  var U=parseFloat(document.getElementById('voltage').value);
+  var phases=parseFloat(document.getElementById('phases').value);
   var out=document.getElementById('result');
-  if([P,pf1,pf2].some(function(v){return isNaN(v);})||P<=0||pf1<=0||pf1>1||pf2<=0||pf2>1){
+  if([P,pf1,pf2,U,phases].some(function(v){return isNaN(v);})||P<=0||pf1<=0||pf1>1||pf2<=0||pf2>1||U<=0||(phases!==1&&phases!==3)){
     __power_factor_compensation_valid=false;
     out.innerHTML='<p style="color:var(--danger)">'+(en?'Please enter valid parameters (power factor 0–1)':'请输入有效参数（功率因数 0~1）')+'</p>';return;
   }
@@ -261,13 +267,14 @@ function calc(){
   var Q2=P*tan2;
   var deltaS=S1-S2;
   var capQ=Qc;
-  var capI=capQ*1000/(3*230);
+  var capI=phases===3?(capQ*1000/(Math.sqrt(3)*U)):(capQ*1000/U);
   var html='<div class="big-result">'+(en?'Compensation capacity Qc = ':'补偿容量 Qc = ')+Qc.toFixed(1)+' kvar</div>';
   html+='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val">'+Qc.toFixed(1)+'</div><div class="lbl">'+(en?'Compensation capacity (kvar)':'补偿容量 (kvar)')+'</div></div>';
   html+='<div class="stat-card"><div class="val">'+S1.toFixed(1)+'</div><div class="lbl">'+(en?'Apparent power before compensation (kVA)':'补偿前视在功率 (kVA)')+'</div></div>';
   html+='<div class="stat-card"><div class="val">'+S2.toFixed(1)+'</div><div class="lbl">'+(en?'Apparent power after compensation (kVA)':'补偿后视在功率 (kVA)')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:var(--success);">'+deltaS.toFixed(1)+'</div><div class="lbl">'+(en?'Apparent power reduction (kVA)':'视在功率降低 (kVA)')+'</div></div>';
+  html+='<div class="stat-card"><div class="val">'+capI.toFixed(1)+'</div><div class="lbl">'+(en?'Capacitor line current (A)':'电容器线电流 (A)')+'</div></div>';
   html+='</div>';
   html+='<h3 style="margin-top:14px;">'+(en?'Step-by-step calculation':'分步计算')+'</h3>';
   html+='<div class="step-line"><strong>'+(en?'Step 1':'步骤1')+'</strong>　φ1 = arccos(cosφ1) = arccos('+pf1+') = '+(phi1*180/Math.PI).toFixed(2)+'°，tanφ1 = '+tan1.toFixed(4)+'</div>';
@@ -461,7 +468,8 @@ function __power_factor_compensationExport(){
 }
 function __power_factor_compensationPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#power_factor_compensationPresets',[{label:'默认参数',labelEn:'Default',values:{'power':'200', 'pf1':'0.75', 'pf2':'0.95'}},
+    TBKit.preset.bar('#power_factor_compensationPresets',[{label:'默认参数',labelEn:'Default',values:{'power':'200', 'pf1':'0.75', 'pf2':'0.95', 'voltage':'380', 'phases':'3'}},
+  {"label":"80kW 380V 0.70→0.95","labelEn":"80kW 380V 0.70 to 0.95","values":{"power":80,"pf1":0.7,"pf2":0.95,"voltage":380,"phases":3}},
   {"label":"200kW 0.75→0.95","labelEn":"200kW 0.75 to 0.95","values":{"power":200,"pf1":0.75,"pf2":0.95}},
   {"label":"500kW 0.70→0.92","labelEn":"500kW 0.70 to 0.92","values":{"power":500,"pf1":0.7,"pf2":0.92}},
   {"label":"50kW 0.80→0.98","labelEn":"50kW 0.80 to 0.98","values":{"power":50,"pf1":0.8,"pf2":0.98}}],function(){ calc(); });
