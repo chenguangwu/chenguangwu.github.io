@@ -282,6 +282,12 @@ const CASES = [
   // ── 效应量（Cohen's d → U₃）──────────────────────────────────
   {
     slug: "science/chi-square-calculator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/science/chi-square-calculator.html','utf8');var e=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/science/chi-square-calculator.json','utf8');var ok=h.indexOf('df = k−1，')<0&&h.indexOf('k−1−m')>=0&&e.indexOf('df = k−1，')<0&&e.indexOf('k−1−m')>=0;document.getElementById('__tbProbe').textContent='CHIDF '+(ok?'OK':'BAD h='+h.indexOf('df = k−1，')+' e='+e.indexOf('df = k−1，'));"],
+    expect: ["CHIDF OK"],
+    ref: "第339批·卡方自由度口径回归锁：公式说明、英文译层不得再出现无条件 df=k−1，必须统一为拟合优度 k−1−m、独立性 (r−1)(c−1)。旧实现第159行公式仍写 df=k−1 与同段 k−1−m 矛盾 ⇒ BAD。"
+  },
+  {
+    slug: "science/chi-square-calculator",
     inputs: { obs: "30, 20, 15, 35", exp: "22.5, 27.5, 22.5, 27.5", rowsIn: "2" },
     expect: ["χ² = 9.09"],
     ref: "2×2 独立性检验按边际期望：行合计 50/50、列合计 45/55，E=(22.5,27.5,22.5,27.5)；χ²=Σ(O−E)²/E=(7.5²/22.5)×2+(7.5²/27.5)×2=2.5×2+2.0455×2=9.0909→9.09。原独立性预设误填均分 25,25,25,25 得 χ²=10（判别：默认态 χ²=8、不含 9.09）",
