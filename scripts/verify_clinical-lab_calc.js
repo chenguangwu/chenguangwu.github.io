@@ -42,7 +42,9 @@ function pcrDeepdiveConsistencyChecks() {
   ];
 }
 
-const CASES = [{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/semen-analysis.html','utf8');var ok=h.indexOf('id=\"lbl_volume\"')>=0&&h.indexOf('aria-labelledby=\"lbl_volume\"')>=0&&h.indexOf('aria-label=\"体积\"')<0;document.getElementById('__tbProbe').textContent='SEMVOL '+(ok?'OK':'BAD');"], expect:["SEMVOL OK"], ref:"第484/487批：精液量控件必须由可见标签「精液量 (mL)」提供无障碍名称，aria-labelledby 关联该标签；旧 aria-label=体积 缺项目与单位。" },
+const CASES = [
+  { slug:"clinical-lab/blood-routine-reference", clicks:["document.getElementById('reportText').value='RDW-CV 13 kg'; __brBatch();"], expect:["RDW-CV 13 kg → 待确认 （未识别单位「kg」，请核对识别值与单位）"], ref:"第278批：未知单位 kg 必须进入待确认，不得当作无单位数值判读；旧实现 __brPickUnit 兜底返回无单位倍率。" },
+  { slug:"clinical-lab/blood-routine-reference", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/blood-routine-reference.html','utf8');var ok=h.indexOf('__metricKey')>=0&&h.indexOf('try{ __brBatch(); }')>=0&&h.indexOf('__brDirty=false; }')>=0;document.getElementById('__tbProbe').textContent='BR278 '+((ok)?'OK':'BAD');"], expect:["BR278 OK"], ref:"第278批：历史回放按稳定指标值恢复，并在恢复报告文本后重跑批量判读（无报告则清空并复位脏标记）。" },{ slug:"clinical-lab/semen-analysis", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/semen-analysis.html','utf8');var ok=h.indexOf('id=\"lbl_volume\"')>=0&&h.indexOf('aria-labelledby=\"lbl_volume\"')>=0&&h.indexOf('aria-label=\"体积\"')<0;document.getElementById('__tbProbe').textContent='SEMVOL '+(ok?'OK':'BAD');"], expect:["SEMVOL OK"], ref:"第484/487批：精液量控件必须由可见标签「精液量 (mL)」提供无障碍名称，aria-labelledby 关联该标签；旧 aria-label=体积 缺项目与单位。" },
 
 {
     "slug": "clinical-lab/blood-gas-analysis",
