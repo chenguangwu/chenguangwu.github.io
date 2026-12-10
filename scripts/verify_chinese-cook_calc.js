@@ -56,6 +56,12 @@ const CASES = [
 },
 {
   "slug": "chinese-cook/wok-heat",
+  "clicks": ["window.__rows=null;window.TBKit=Object.assign(window.TBKit||{},{util:{isEn:function(){return false},exportCsv:function(f,r){window.__rows=r;}}});document.getElementById('heat').value='wang';__wok_heatExport();var r=window.__rows||[];document.getElementById('__tbProbe').textContent=(r.length===8?'W1':'W0')+((r[0]&&String(r[0][1]).indexOf('旺火')>=0)?'W2':'W0')+((r[6]&&String(r[6][1]).length>0)?'W3':'W0')"],
+  "expect": ["W1W2W3"],
+  "ref": "炒锅火候导出（p4j）：导出内容改为当前选中火候的完整八行档案（火候/燃气灶/电热源/温度/适用烹饪/代表菜品/特征/注意），不再导出与当前选择无关的历史表格。"
+},
+{
+  "slug": "chinese-cook/wok-heat",
   "inputs": {
     "heat": "wang"
   },

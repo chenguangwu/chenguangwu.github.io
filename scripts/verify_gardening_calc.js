@@ -270,6 +270,12 @@ const CASES = [
 },
 {
   "slug": "gardening/lawn-mowing",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/lawn-mowing.html','utf8');var ok=h.indexOf('function __lawnHistoryRestore(rec,rk)')>=0&&h.indexOf('请选择草种后查看推荐高度')>=0&&h.indexOf('请先选择草种再复制推荐结果')>=0&&h.indexOf('const h = grass.heights[season]')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent=(ok?'LAWNH OK':'LAWNH BAD');"],
+  "expect": ["LAWNH OK"],
+  "ref": "草坪修剪历史恢复（p4j）：历史记录缺少草种时，不再静默沿用默认 bermuda，而是清空草种并提示重新选择；结果区不再显示不属于该记录的推荐高度。"
+},
+{
+  "slug": "gardening/lawn-mowing",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/gardening/lawn-mowing.html','utf8');var en=globalThis.__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/gardening/lawn-mowing.json','utf8');var ok=h.indexOf('早熟禾 5 至 8 cm')<0&&h.indexOf('结缕草 2.5 至 5 cm')<0&&h.indexOf('高羊茅 6 至 9 cm')<0&&h.indexOf('早熟禾 4–5 cm')>=0&&h.indexOf('结缕草 3–5 cm')>=0&&h.indexOf('高羊茅 5–6 cm')>=0&&h.indexOf('秋季约每 10 天 1 次')>=0&&en.indexOf('Kentucky bluegrass 5 to 8 cm')<0&&en.indexOf('Kentucky bluegrass 4-5 cm')>=0&&en.indexOf('about every 10 days in autumn')>=0;document.getElementById('__tbProbe').textContent='LAWNFM '+(ok?'OK':'BAD');"],
   "expect": ["LAWNFM OK"],
   "ref": "12-N227：公式框原写早熟禾 5–8、结缕草 2.5–5、高羊茅 6–9 cm，与 GRASSES 数据表（4–5 / 3–5 / 5–6 cm）冲突；生长期每 5–7 天又与秋季每 10 天冲突。修复后公式为数据表口径并区分春季 5–7 天、秋季 10 天、冬季 2–4 周；中英源同时校验，旧版任一旧串命中即红。"

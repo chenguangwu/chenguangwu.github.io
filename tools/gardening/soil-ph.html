@@ -506,8 +506,8 @@ function calc() {
     ? (en?e.effect.replace('1 pH', diffTxt+' pH'):z.effect.replace('1 个 pH', diffTxt+' 个 pH'))
     : (en?e.effect:z.effect);
 
-  const list = side==='raise' ? ADJUSTERS.raise : (side==='lower' ? ADJUSTERS.lower : []);
-  lastPhResult = { plant: plantName, minPh: minPh, maxPh: maxPh, soilPh: soilPh, inRange: inRange, status: status, advice: advice, side: side, list: list.map(a=>({name:a.name, dose:doseTxt(a), effect:effTxt(a), note:a.note})) };
+  const list = side==='raise' ? (en?ADJUSTERS_EN.raise:ADJUSTERS.raise) : (side==='lower' ? (en?ADJUSTERS_EN.lower:ADJUSTERS.lower) : []);
+  lastPhResult = { plant: plantName, minPh: minPh, maxPh: maxPh, soilPh: soilPh, inRange: inRange, status: status, advice: advice, en: en, side: side, list: list.map(a=>({name:a.name, dose:doseTxt(a), effect:effTxt(a), note:a.note})) };
 
   let adjusterHtml = '';
   if (soilPh < minPh) {
@@ -777,16 +777,17 @@ function __soil_phExport(){
         if(typeof ToolBox!=='undefined'&&ToolBox.showToast) ToolBox.showToast('暂无有效分析结果，请先分析后再导出明细', 'warning');
         return;
     }
-    var rows=[['目标植物','当前 pH','适宜范围','适配判断','调节剂','用量','效果','备注']];
+    var en=!!(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
     var r=lastPhResult;
+    var rows=[en?['Target plant','Current pH','Suitable range','Verdict','Adjuster','Dose','Effect','Note','Advice']:['目标植物','当前 pH','适宜范围','适配判断','调节剂','用量','效果','备注','完整建议']];
     if(r.inRange){
-        rows.push([r.plant, r.soilPh.toFixed(1), r.minPh+'-'+r.maxPh, r.status, '—', '—', '无需调节', '']);
+        rows.push([r.plant, r.soilPh.toFixed(1), r.minPh+'-'+r.maxPh, r.status, '—', '—', en?'No adjustment needed':'无需调节', '', r.advice]);
     }else{
         r.list.forEach(function(a){
-            rows.push([r.plant, r.soilPh.toFixed(1), r.minPh+'-'+r.maxPh, r.status, a.name, a.dose, a.effect, a.note]);
+            rows.push([r.plant, r.soilPh.toFixed(1), r.minPh+'-'+r.maxPh, r.status, a.name, a.dose, a.effect, a.note, r.advice]);
         });
     }
-    try { TBKit.util.exportCsv('soil-ph.csv', rows); } catch(e){}
+    try { TBKit.util.exportCsv(en?'soil-ph.csv':'soil-ph.csv', rows); } catch(e){}
 }
 function __soil_phPresets(){
     if (typeof TBKit === 'undefined') return;

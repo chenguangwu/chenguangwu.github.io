@@ -329,7 +329,7 @@ function selectGrass(id){
 
 function renderDetail(){
   const grass = GRASSES.find(g => g.id === selectedGrass);
-  if(!grass) return;
+  if(!grass){var __rb=document.querySelector('.result-box');if(__rb)__rb.innerHTML='<p style="color:var(--text-muted)">请选择草种后查看推荐高度。</p>';return;}
   const season = document.getElementById('season').value;
   const h = grass.heights[season];
   const seasonInfo = SEASON_INFO[season];
@@ -385,6 +385,7 @@ function renderSeasonList(){
 
 function copyResult(){
   const grass = GRASSES.find(g => g.id === selectedGrass);
+  if(!grass){ try{ToolBox.showToast('请先选择草种再复制推荐结果。','warning');}catch(e){} return; }
   const season = document.getElementById('season').value;
   const h = grass.heights[season];
   const text = `${grass.name}修剪推荐\n${SEASON_INFO[season].name}留高：${h}cm\n${grass.desc}`;
@@ -495,6 +496,29 @@ function __lawn_mowingTime(t){
     function q(x){return (x<10?'0':'')+x;}
     return q(d.getMonth()+1)+'-'+q(d.getDate())+' '+q(d.getHours())+':'+q(d.getMinutes());
 }
+function __lawnHistoryRestore(rec,rk){
+    __lawn_mowing_skip=true;
+    try{
+        var __hasGrass=!!(rec.selectedGrass&&GRASSES.some(function(g){return g.id===rec.selectedGrass;}));
+        if(!__hasGrass){selectedGrass='';}
+        for(var k in rec){
+            if(k===rk||k==='__tbScore') continue;
+            if(k==='selectedGrass'){
+                if(GRASSES.some(g=>g.id===rec[k])) selectGrass(rec[k]);
+                continue;
+            }
+            var e=document.getElementById(k);
+            if(!e) continue;
+            var t=(e.type||'').toLowerCase();
+            if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
+            else{e.value=rec[k];}
+        }
+        renderGrassGrid();
+        renderDetail();
+        if(!__hasGrass){try{ToolBox.showToast('该历史记录未保存草种，已恢复季节与数值；请重新选择草种后再查看推荐。','warning');}catch(e3){}}
+    }catch(e2){}
+    __lawn_mowing_skip=false;
+}
 function __lawn_mowingRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
@@ -509,26 +533,7 @@ function __lawn_mowingRender(keys,rk,en){
         });
         TBKit.matrix.table('#lawn_mowingTable',{head:head,rows:rows});
         TBKit.util.diffBox('#lawn_mowingDiff');
-        TBKit.history.mount('#lawn_mowingHist',function(rec){
-            __lawn_mowing_skip=true;
-            try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    if(k==='selectedGrass'){
-                        if(GRASSES.some(g=>g.id===rec[k])) selectGrass(rec[k]);
-                        continue;
-                    }
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
-                }
-                renderGrassGrid();
-                renderDetail();
-            }catch(e2){}
-            __lawn_mowing_skip=false;
-        });
+        TBKit.history.mount('#lawn_mowingHist',function(rec){ __lawnHistoryRestore(rec,rk); });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
             var v=parseFloat(arr[j].d.__tbScore);

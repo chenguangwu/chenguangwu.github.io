@@ -16,6 +16,7 @@ const CASES = [
   { slug: "sports/stats-11", inputs: { data: "张三,,2\n李四,90" }, expect: ["格式不明确、未纳入统计；示例：张三,,2"], ref: "空成绩列不得被后续数字补位。" },
   { slug: "sports/stats-11", inputs: { pass: "" }, expect: ["请输入达标线"], ref: "p4j：达标线留空不得被解析函数兜底为 0（否则全员达标、及格率 100%）；明确填 0 才表示全员达标。" },
   { slug: "sports/stats-11", inputs: { data: "甲,90\n乙,90\n丙,80", full: "100", pass: "60" }, expect: ["第1名", "第3名"], ref: "p4j：竞赛并列排名，甲乙同为 90 并列第 1、丙 80 为第 3（1,1,3），不再按数组位置给 1、2、3。" },
+  { slug: "sports/stats-11", inputs: { data: "甲,90\n乙,90\n丙,80", full: "100", pass: "60" }, expect: ["排名口径", "竞赛排名（同分同名次、后续跳号"], ref: "成绩统计并列口径：页面须明示采用竞赛排名（1,1,3），不再保留「按次优成绩或抽签」的旧说明。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rw: "20" }, expect: ["本方全场得分不能少于发球得分"], ref: "全场得分包含发球得分。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "90", rw: "" }, expect: ["全场总得分不能少于总发球分"], ref: "全场总分包含发球总分。" },
   { slug: "sports/wangqiudefenlvfenxi", inputs: { rt: "110", rw: "80" }, expect: ["接发球得分不能超过接发球总分"], ref: "接发球得分不能超过剩余分数。" },
