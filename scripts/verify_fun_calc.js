@@ -1943,6 +1943,12 @@ const CASES = [
   ref: "说明须明确物理键位 vs 字符口径（Shift+1 仍点亮数字 1），IME 上屏按 compositionend.data 一次计入未映射，避免与物理键重复计数。"
 },
 { slug: "fun/bingo-generator", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8');var ok=h.indexOf('function __bingoRelang(')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('__bingoMsg')>=0&&h.indexOf('BINGO! Hit:')>=0&&h.indexOf('Row ')>=0;document.getElementById('__tbProbe').textContent='BINGOLANG '+(ok?'OK':'BAD');"], expect: ["BINGOLANG OK"], ref: "第305批：语言切换监听按当前 marked 重算胜利提示与格子 aria 名称；保留开始/重置提示状态，避免切语言后残留中文组合。" },
+  {
+    slug: "fun/blink-counter",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/fun/blink-counter.html','utf8');var ok=src.indexOf('finishTest(!auto)')>=0&&src.indexOf('else if(earlyStop)')>=0&&src.indexOf('!interrupted&&!earlyStop')>=0&&src.indexOf('未完成测试')>=0;document.getElementById('__tbProbe').textContent='BLINKEARLY '+(ok?'OK':'BAD');"],
+    expect: ["BLINKEARLY OK"],
+    ref: "第346批：60 秒测试在第 2 秒手动停止须提示未完成且不写历史；旧实现 stopTest 直接 finishTest，只要超过 1 秒就落库。"
+  },
 ];
 async function main() {
   const only = process.argv.slice(2);

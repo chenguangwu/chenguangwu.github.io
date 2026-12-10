@@ -351,7 +351,7 @@ function stopTest(auto){
   document.getElementById('duration').disabled=false;
   document.getElementById('tapBtn').disabled=true;
   document.getElementById('startBtn').disabled=false;
-  finishTest();
+  finishTest(!auto);
 }
 // 页面切出（标签隐藏 / 窗口失焦）时本次测试作废：后台调度被节流或挂起，
 // 不能把后台停留时间计入测试窗口；切回时若已到截止时间则立即结束。
@@ -369,9 +369,10 @@ function recordBlink(){
   ea.classList.add('blink');
   setTimeout(function(){ea.classList.remove('blink');},140);
 }
-function finishTest(){
+function finishTest(manualEarly){
   var elapsed=Math.min(total,(monoNow()-startTime)/1000);
   if(!(elapsed>0))elapsed=0.001;
+  var earlyStop=!!manualEarly&&elapsed<total-0.05;
   var perMin=(blinks/elapsed*60);
   var perMinStr=perMin.toFixed(1);
   // 仅呈现本次人工点按记录的估算频率，不做健康分级或诊断：
@@ -382,6 +383,8 @@ function finishTest(){
     status=bT('测试时间不足 1 秒，本次不计入历史，也不代表眨眼频率；请重新开始并完整测试。','The test lasted under 1 second, so it is not saved and does not represent a blink rate; restart and complete a full test.');
   } else if(interrupted){
     status=bT('测试期间页面被切出，本次计时已中断，不计入历史，也不代表眨眼频率；建议回到页面后重新开始一次完整测试。','The page was switched away during this test, so the timing was interrupted. It is not saved and does not represent a blink rate; restart a complete test when you return to the page.');
+  } else if(earlyStop){
+    status=bT('本次在设定时长结束前手动停止，属于未完成测试，不计入历史；请重新开始并完成整个时长。','This test was stopped manually before the selected duration ended. It is incomplete, is not saved, and does not represent a blink rate; restart and complete the full duration.');
   }
   var cls='tip-info';
   var html='<p>'+bT('测试时长：','Test duration: ')+'<strong>'+elapsed+bT(' 秒',' s')+'</strong></p>'+
@@ -390,7 +393,7 @@ function finishTest(){
     '<div class="tip-box '+cls+'" style="margin-top:10px;">'+status+'</div>';
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
   // 仅完整完成的有效测试落库（含合法零次眨眼）；极短或页面切出中断的计时不可信，不写入历史。
-  if(elapsed>0&&!tooShort&&!interrupted){saveHistory({t:new Date().toLocaleString('zh-CN'),dur:elapsed,count:blinks,rate:perMinStr});}
+  if(elapsed>0&&!tooShort&&!interrupted&&!earlyStop){saveHistory({t:new Date().toLocaleString('zh-CN'),dur:elapsed,count:blinks,rate:perMinStr});}
 }
 function resetTest(){
   clearInterval(timer);running=false;interrupted=false;
