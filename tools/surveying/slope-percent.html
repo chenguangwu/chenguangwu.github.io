@@ -344,11 +344,18 @@ function __spExtras(){
         var step=3;
         var lo=Math.min(0,Math.floor(ang/step)*step);
         var hi=Math.max(45,Math.ceil(ang/step)*step);
+        var vals=[],a;
+        for(a=lo;a<=hi+1e-9;a+=step) vals.push(a);
+        // 把当前输入角并入采样序列，图表须显示实际输入点，而不只显示 3° 网格。
+        var hit=false; for(a=0;a<vals.length;a++){if(Math.abs(vals[a]-ang)<1e-9){hit=true;break;}}
+        if(!hit) vals.push(ang);
+        vals.sort(function(x,y){return x-y;});
         var angs=[],data=[],i;
-        for(var a=lo;a<=hi+1e-9;a+=step){ angs.push(Math.round(a)+'°'); data.push(Math.tan(a*Math.PI/180)*100); }
-        var idx=Math.max(0,Math.min(angs.length-1,Math.round((ang-lo)/step)));
+        for(i=0;i<vals.length;i++){ angs.push((Math.abs(vals[i]-Math.round(vals[i]))<1e-9?String(Math.round(vals[i])):vals[i].toFixed(2))+'°'); data.push(Math.tan(vals[i]*Math.PI/180)*100); }
+        var idx=0; for(i=0;i<vals.length;i++){if(Math.abs(vals[i]-ang)<1e-9){idx=i;break;}}
+        var __cur=data.map(function(_,j){return j===idx?pct:null;});
         var outOfRange=(ang<0||ang>45);
-        TBKit.chart.line('#spChart',{labels:angs,series:[{name:__spL('grade (%)','坡度 (%)'),data:data}],height:230,title:__spL('Grade percent vs slope angle','坡度百分比随坡度角变化')});
+        TBKit.chart.line('#spChart',{labels:angs,series:[{name:__spL('grade (%)','坡度 (%)'),data:data},{name:__spL('current input','当前输入'),data:__cur}],height:230,title:__spL('Grade percent vs slope angle','坡度百分比随坡度角变化')});
         var rows=__spL(
             [['rise h',h.toFixed(3)],['run d',d.toFixed(3)],['grade (%)',pct.toFixed(2)],['slope angle (°)',ang.toFixed(2)],['slope distance',sl.toFixed(3)],['grade ratio 1:m',(h!==0?(d/Math.abs(h)).toFixed(2):'—')],['nearest sampled curve point (°)',angs[idx]+(outOfRange?' (range extended)':'')]],
             [['高差 h',h.toFixed(3)],['水平距离 d',d.toFixed(3)],['坡度 (%)',pct.toFixed(2)],['坡度角 (°)',ang.toFixed(2)],['斜距',sl.toFixed(3)],['坡度倒数 1:m',(h!==0?(d/Math.abs(h)).toFixed(2):'—')],['对应曲线点（最近采样）',angs[idx]+(outOfRange?'（已扩展曲线范围）':'')]]);
