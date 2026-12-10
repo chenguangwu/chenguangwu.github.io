@@ -131,7 +131,7 @@
 <h2 data-zh="🧮 造林密度计算器">Planting Density</h2>
 <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="不同树种、立地条件、株行距配置、造林密度计算与推荐">Planting Density</p>
     <div class="formula-box">
-      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">每亩株数 = 666.67 ÷ (株距 × 行距)；需苗量 = 密度 × 造林面积(亩)；含损耗总量 = 需苗量 × 1.1（勾选补植损耗时）</div>
+      <div class="formula-title">📐 工作原理与说明</div> <div class="formula-eq">每亩株数 = 666.67 ÷ (株距 × 行距)；需苗量 = 密度 × 造林面积(亩)；含损耗总量 = 需苗量 × (1 + 损耗率%)（勾选补植损耗时，损耗率按实际输入）</div>
       <div class="formula-desc tb-bi"><span class="t-zh">输入树种、立地条件与株行距，计算单位面积造林株数并推荐适宜密度，避免过密或过稀，用于造林设计与苗木需求测算</span><span class="t-en">Compute planting density and seedling count from spacing and site conditions</span></div>
     </div>
 <div class="tabs">
@@ -247,9 +247,11 @@ function renderTrees(){var en=__pdEn();const __g1=TREES.map(function(tr,i){retur
 function selectTree(i){if(!TREES[i])return;curTree=i;var tr=TREES[i];var d=tr.density;var sp=Math.sqrt(666.67/d);$('spacing').value=(sp*0.8).toFixed(1);$('rowSpacing').value=(sp*1.2).toFixed(1);renderTrees();calc();}
 function calc(){
 var en=__pdEn();
+window.__pdValid=false;
 var sp=Number(String($('spacing').value).trim());var rsp=Number(String($('rowSpacing').value).trim());var area=Number(String($('area').value).trim());var site=$('site').value;var includeLoss=$('includeLoss').checked;var lossRaw=$('lossRate').value.trim();var lossRate=Number(lossRaw);var lossOk=!includeLoss||(lossRaw!==''&&isFinite(lossRate)&&lossRate>=0&&lossRate<=50);
 if(!isFinite(sp)||!isFinite(rsp)||!isFinite(area)||sp<=0||rsp<=0||area<=0||!lossOk){$('result').innerHTML='<div class="error">'+(en?'Please enter valid tree spacing, row spacing and planting area (all >0), and a loss rate (0–50%)':'请输入有效的株距、行距、造林面积（均 >0）与损耗率（0–50%）')+'</div>';$('chartWrap').style.display='none';return;}
 var density=666.67/(sp*rsp);var total=density*area;var totalRound=Math.ceil(total);var totalWithLoss=includeLoss?Math.ceil(total*(1+lossRate/100)):totalRound;var loss=totalWithLoss-totalRound;
+window.__pdValid=true;
 var siteAdj=site==='good'?0.85:site==='poor'?1.2:1.0;var recommendedDensity=TREES[curTree].density*siteAdj;
 const __g3='<h3 style="text-align:center;margin-bottom:12px;">'+(en?'🧮 Planting density result':'🧮 造林密度计算结果')+'</h3>'+
 '<div class="data-grid">'+
@@ -280,7 +282,7 @@ bar(pad.left+30,density,'var(--primary)',en?'Current':'当前密度');bar(pad.le
 ctx.fillStyle=resolveCanvasColor('var(--text-light)','#9CA3AF');ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(en?'Unit: trees/mu':'单位：株/亩',pad.left+cw/2,H-10);
 window.__tbRedraw=function(){drawChart(density,rec,sp,rsp);};if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
-function saveHistory(){var r={time:new Date().toLocaleString('zh-CN'),tree:__pdEn()?(TREES[curTree].nameEn||TREES[curTree].name):TREES[curTree].name,ti:curTree,sp:$('spacing').value,rsp:$('rowSpacing').value,area:$('area').value,site:$('site').value,loss:$('includeLoss').checked,lossRate:$('lossRate').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
+function saveHistory(){if(!window.__pdValid)return;var r={time:new Date().toLocaleString('zh-CN'),tree:__pdEn()?(TREES[curTree].nameEn||TREES[curTree].name):TREES[curTree].name,ti:curTree,sp:$('spacing').value,rsp:$('rowSpacing').value,area:$('area').value,site:$('site').value,loss:$('includeLoss').checked,lossRate:$('lossRate').value};var h=getHistory();h.unshift(r);if(h.length>20)h=h.slice(0,20);localStorage.setItem(HK,JSON.stringify(h));}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HK)||'[]');}catch(e){return[];}}
 function renderHistory(){var en=__pdEn();var h=getHistory();if(!h.length){$('historyList').innerHTML='<div class="history-empty">'+(en?'No history yet':'暂无历史')+'</div>';return;}const __g5=h.map(function(r,i){return '<div class="history-item" onclick="loadHistory('+i+')"><div class="time">'+r.time+'</div><div class="summary">'+r.tree+' '+r.sp+'×'+r.rsp+'m</div><div class="detail">'+r.area+(en?' mu':'亩')+'</div></div>';}).join('');$('historyList').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));}
 function loadHistory(i){var r=getHistory()[i];if(!r)return;switchTab('calc');if(typeof r.ti==='number'&&TREES[r.ti]){curTree=r.ti;renderTrees();}if(r.sp!==undefined)$('spacing').value=r.sp;if(r.rsp!==undefined)$('rowSpacing').value=r.rsp;if(r.area!==undefined)$('area').value=r.area;if(r.site!==undefined)$('site').value=r.site;if(r.loss!==undefined)$('includeLoss').checked=!!r.loss;if(r.lossRate!==undefined)$('lossRate').value=r.lossRate;calc();}
