@@ -2834,6 +2834,13 @@ const CASES = [
     expect: ["SQLMULTI OK"],
     ref: "IT-N955：字符串、双引号标识符、块注释内的空格与连续空行必须原样保留。旧实现最后对整段输出做 /[ \\t]+\\n/ 和 /\\n{2,}/ 清理，`'a  \\nb'` 被改成 `'a\\nb'`，字面值改变。"
   },
+
+  {
+    slug: "it/sql-formatter",
+    clicks: ["var q=String.fromCharCode(39);var src='SELECT '+q+'{\"a\":1}'+q+'::jsonb @> '+q+'{\"a\":1}'+q+'::jsonb WHERE d <@ arr AND m ?| arr2 AND k ?& arr3 AND (b ->> '+q+'k'+q+') = '+q+'v'+q+' AND (z #>> '+q+'{a}'+q+') = '+q+'1'+q;var f=sqlFormat(src,'postgresql','  ',true),m=sqlMinify(src,'postgresql');var bad=[[q,'@ >'],[q,'< @'],[q,'? |'],[q,'? &'],[q,'# >>'],[q,'- >>']].some(function(p){return f.indexOf(p[0]+' '+p[1].replace(' ',p[0]))>=0||f.indexOf(p[1])>=0||m.indexOf(p[1])>=0;})||m.indexOf('@ >')>=0;var keep=function(t){return t.indexOf('@>')>=0&&t.indexOf('<@')>=0&&t.indexOf('?|')>=0&&t.indexOf('?&')>=0&&t.indexOf('#>>')>=0&&t.indexOf('->>')>=0;};document.getElementById('__tbProbe').textContent='SQLPGOP '+((!bad&&keep(f)&&keep(m))?'OK':'BAD '+JSON.stringify([f,m]));"],
+    expect: ["SQLPGOP OK"],
+    ref: "第254批（复核失败重做）：PostgreSQL jsonb/数组运算符必须最长匹配整体保留 —— 上轮只补了 @> 与 :=，<@ / ?| / ?& / #>> 仍被空格拆散。格式化与压缩共用同一词法，二者输出都必须原样含 @> <@ ?| ?& #>> ->>。"
+  },
   {
     slug: "it/svg-placeholder-generator",
     clicks: ["var h=globalThis.__tbFs.readFileSync('./tools/it/svg-placeholder-generator.html','utf8');var ok=h.indexOf('svgLabel')>=0&&h.indexOf('invalidSize')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('Width must be a valid number')>=0;document.getElementById('__tbProbe').textContent='SVGI18N '+(ok?'OK':'BAD');"],
@@ -5528,6 +5535,19 @@ const CASES = [
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-to-html-table.html','utf8');var ok=h.indexOf(\"t==='file'\")>=0&&h.indexOf(\"ext==='tsv'\")>=0&&h.indexOf(\"ext==='csv'\")>=0&&h.indexOf('__csvReadSeq')>=0&&h.indexOf('r.onerror')>=0;document.getElementById('__tbProbe').textContent='HTMLFIX '+(ok?'OK':'BAD');"],
     expect: ["HTMLFIX OK"],
     ref: "卡36：历史快照与回填均跳过 file 控件，不保存/回填本地文件路径；卡37：按扩展名 tsv/csv 切换分隔符（不再用文件名包含匹配、也不在导入逗号 CSV 后沿用制表符）；卡38：序号守卫使迟到的旧 FileReader 回调不覆盖新内容，并补读取失败提示。",
+  },
+
+  {
+    slug: "it/csv-to-html-table",
+    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='a,b'+nl+nl;calcTool();var r1=document.getElementById('result').innerHTML;el.value=String.fromCharCode(65279);calcTool();var r2=document.getElementById('result').innerHTML,p=document.getElementById('previewBox').innerHTML;document.getElementById('__tbProbe').textContent='C2HZERO '+((r1.indexOf('2')>=0&&r2===''&&p.indexOf('未解析到有效数据')>=0)?'OK':'BAD '+JSON.stringify([r1,r2,p.slice(0,60)]));"],
+    expect: ["C2HZERO OK"],
+    ref: "第254批（复核失败重做）：先跑 a,b + 空行得到 2 行统计，再换成只有 BOM 的输入 ⇒ 解析 0 行，结果区必须一并清空；修复前只更新预览与 htmlOut，上一份「2 行」统计残留在结果区，读起来像本次结果。"
+  },
+  {
+    slug: "it/csv-to-html-table",
+    clicks: ["var nl=String.fromCharCode(10),el=document.getElementById('csvInput');el.value='a,b'+nl+'1,2';calcTool();var seq=window.__csvReadSeq;var appliedOld=__csvApplyRead(seq-1,'stale,7'+nl+'8,9','old.csv');var keepOld=el.value.indexOf('stale')<0;var appliedNew=__csvApplyRead(seq,'fresh,1'+nl+'2,3','new.csv');var keepNew=el.value.indexOf('fresh')>=0;document.getElementById('__tbProbe').textContent='C2HRACE '+((appliedOld===false&&keepOld&&appliedNew===true&&keepNew)?'OK':'BAD '+JSON.stringify([appliedOld,keepOld,appliedNew,keepNew,el.value]));"],
+    expect: ["C2HRACE OK"],
+    ref: "第254批（复核失败重做）：读取代次原先只在「选到新文件」时递増，选文件后手动编辑/加载示例/预设都不会让在途读取失效 ⇒ A 的回调晚到会覆盖新文本。现 calcTool 统一递増序号（含取消选择），迟到回调直接丢弃。"
   },
   {
     slug: "it/csv-validator",
@@ -22262,6 +22282,13 @@ const CASES = [
     expect: ["C7SYN OK"],
     ref: "卡103：路径必须完整匹配语法；多余括号（a[0]]）不得被正则跳过并照常取值，旧实现只提取可识别片段、掩盖路径错误。",
   },
+
+  {
+    slug: "it/calc-7",
+    clicks: ["document.getElementById('jsonInput').value='{\"a\":[10,20]}';document.getElementById('pathInput').value='a]b';extractPath();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='C7MID '+(h.indexOf('路径语法不合法')>=0&&h.indexOf(']')>=0?'OK':'BAD:'+h);"],
+    expect: ["C7MID OK"],
+    ref: "第254批：旧 parsePath 只比「最后一次匹配结束位置 === 长度」，中间被跳过的非法字符（a]b 里的 ]）照样通过 ⇒ 落到「数组下标 b 越界」这类业务错误，掩盖路径写错。新实现逐段校验 m.index===last，报「路径语法不合法」并指出残留字符。"
+  },
   {
     slug: "it/json-diff",
     clicks: ["var a=jdParse('{\"n\":9007199254740993e0}','left').value,b=jdParse('{\"n\":9007199254740992e0}','right').value,d=deepDiff(a,b,'',false,''),e=jdParse('{\"n\":1e-400}','left').value;document.getElementById('__tbProbe').textContent='DIFFRISK '+d.length+' '+jdNumRaw(d[0].from)+' '+jdNumRaw(e.n);"],
@@ -23742,6 +23769,27 @@ const CASES = [
   clicks: ["document.getElementById('mu').value='0';document.getElementById('sigma').value='1';currentMode=1;document.getElementById('a').value='9';document.getElementById('b').value='10';calculate();var o=document.getElementById('output').innerHTML;var m=o.match(/1\\.1285\\d*[eE]-19/);document.getElementById('__tbProbe').textContent='NORTAIL '+(m?'OK '+m[0]:'BAD');"],
   expect: ["NORTAIL OK"],
   ref: "第235批A：同侧深尾区间 [9,10] 走 Tail(9)−Tail(10) 稳定求差 ≈1.1285122e-19，不得被两个 CDF 相消成 0。"
+},
+{
+  slug: "it/hash-identifier",
+  inputs: { h: "$argon2id$v=19$m=0,t=0,p=0$!$!" },
+  clicks: ["calcTool()"],
+  expect: ["Argon2", "结构不完整或参数不合规", "内存参数 m 需在 8–4194304 KiB"],
+  ref: "第254批：旧实现只用 `^\\$argon2(id|i|d)\\$v=[0-9]+\\$m=[0-9]+,t=[0-9]+,p=[0-9]+\\$[^$]+\\$[^$]+$` 做形态匹配，m=0/t=0/p=0 且盐与摘要为 `!` 时仍标「结构完整」。现按 Argon2 编码规范校验：版本仅 16/19、m≥8 KiB、t≥1、p≥1..2^24-1、盐/摘要为 base64 且长度合理 ⇒ 该串判结构不合规。"
+},
+{
+  slug: "it/hash-identifier",
+  inputs: { h: "$argon2id$v=19$m=65536,t=3,p=4$c29tZXNhbHQ$RdescudvJCsgt3ub+b+dWRWJTmaaJObG" },
+  clicks: ["calcTool()"],
+  expect: ["Argon2", "结构符合规范（仅形态匹配，未验证有效性与口令）"],
+  ref: "第254批：参数合规、盐 11 位 / 摘要 32 位 base64 的标准 Argon2id 串必须判结构符合，并明确只做形态匹配（不声称已校验口令或证明有效）。默认值 64 位十六进制不命中本串。"
+},
+{
+  slug: "it/hash-identifier",
+  inputs: { h: "$2b$" },
+  clicks: ["calcTool()"],
+  expect: ["BCrypt", "结构不完整，缺少盐/参数/摘要，不能视为有效哈希"],
+  ref: "第254批：残缺前缀不得被当成有效哈希；BCrypt 分支结构不完整提示与「仅形态匹配」说明并存。"
 },
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）

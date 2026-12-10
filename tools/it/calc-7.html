@@ -259,12 +259,19 @@ function parsePath(path) {
   const re = /\.?([^\.\[\]]+)|\[(\d+)\]/g;
   let m;
   let last = 0;
+  // 逐段校验：每次匹配必须紧接上一段结束（m.index === last），
+  // 否则中间被正则跳过的字符（如 a]b 里的 ]）会被静默吞掉，导致非法路径返回到看似合法的结果。
   while ((m = re.exec(src)) !== null) {
+    if (m.index !== last) {
+      throw new Error('路径语法不合法：位置 ' + (last + 1) + ' 起存在未识别的字符「' + src.slice(last, m.index) + '」');
+    }
     if (m[1] !== undefined) parts.push(m[1]);
     else if (m[2] !== undefined) parts.push(parseInt(m[2], 10));
     last = re.lastIndex;
   }
-  if (last < src.length) throw new Error('路径语法不合法：存在未识别的字符');
+  if (last !== src.length) {
+    throw new Error('路径语法不合法：位置 ' + (last + 1) + ' 起存在未识别的字符「' + src.slice(last) + '」');
+  }
   return parts;
 }
 

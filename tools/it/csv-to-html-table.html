@@ -344,9 +344,13 @@ function parseCSV(text,sep){
 }
 
 function escH(s){var d=document.createElement('div');d.textContent=s==null?'':String(s);return d.innerHTML;}
+// 任何会让输入真正变样的入口（用户输入、加载示例、预设、分隔符变更、文件读取成功）都走 calcTool，
+// 因此在这里递増读取代次：迟到的 FileReader 回调序号对不上就直接丢弃，避免旧文件覆盖新内容。
+function __csvInvalidateRead(){ window.__csvReadSeq=(typeof window.__csvReadSeq==='number'?window.__csvReadSeq:0)+1; }
 function calcTool(){
   var raw=(document.getElementById('csvInput').value||'');
   var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/lang=en-US/i.test(location.search);
+  __csvInvalidateRead();
   if(raw.length===0){
     document.getElementById('htmlOut').value='';
     document.getElementById('result').innerHTML='';
@@ -362,7 +366,13 @@ function calcTool(){
     document.getElementById('previewBox').innerHTML='<p class="tip-box tip-danger">⚠ '+escH(e.message)+'</p>';
     return;
   }
-  if(!rows.length){document.getElementById('htmlOut').value=((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"<!-- Empty data -->":"<!-- 空数据 -->");document.getElementById('previewBox').innerHTML='<p class="tip-mini" style="color:var(--text-muted);">'+(en?'No valid data parsed.':'未解析到有效数据。')+'</p>';return;}
+  if(!rows.length){
+    // 零行分支必须把「统计结果」一并清空：仅由 BOM / 分隔符 / 空白行组成的数据会让解析器得到 0 行，
+    // 若只更新预览与输出，上一份数据的「N 行 M 列」会残留在结果区，看起来像是本次转换的结果。
+    document.getElementById('htmlOut').value=((typeof TBKit!=='undefined'&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?"<!-- Empty data -->":"<!-- 空数据 -->");
+    document.getElementById('result').innerHTML='';
+    document.getElementById('previewBox').innerHTML='<p class="tip-mini" style="color:var(--text-muted);">'+(en?'No valid data parsed.':'未解析到有效数据。')+'</p>';
+    return;}
   var h='';
   var dataStart=0;
   if(header){dataStart=1;h='<table>\n  <thead>\n    <tr>\n';rows[0].forEach(function(c){h+='      <th>'+escH(c)+'</th>\n';});h+='    </tr>\n  </thead>\n  <tbody>\n';}
@@ -408,23 +418,32 @@ function loadSampleCsv(){
   calcTool();
 }
 var __csvReadSeq=0;
+// 读取代次校验 + 落盘动作的唯一入口：序号与当前不一致（用户已改输入、加载示例、应用预设、
+// 重选文件或取消选择）时返回 false 并丢弃该次读取，避免迟到回调覆盖更新后的内容。
+function __csvReadSeqValid(seq){ return seq===window.__csvReadSeq; }
+function __csvApplyRead(seq, text, fileName){
+  if(!__csvReadSeqValid(seq)) return false;
+  document.getElementById('csvInput').value=(text==null?'':String(text));
+  var name=String(fileName||'').toLowerCase();
+  var ext=name.split('.').pop()||'';
+  if(ext==='tsv'){document.getElementById('sepSel').value='\t';}
+  else if(ext==='csv'){document.getElementById('sepSel').value=',';}
+  // .txt 等其他扩展名沿用当前分隔符，不悄然切换
+  calcTool();
+  return true;
+}
 document.getElementById('csvFile').addEventListener('change',function(){
-  var f=this.files&&this.files[0];if(!f)return;
-  var seq=++__csvReadSeq;
+  var f=this.files&&this.files[0];
+  // 取消选择（清空文件框）也要让上一份未完成读取失效，避免它晚到后把输入改回旧文件。
+  if(!f){ window.__csvReadSeq=(typeof window.__csvReadSeq==='number'?window.__csvReadSeq:0)+1; return; }
+  var seq=++window.__csvReadSeq;
   var r=new FileReader();
   r.onload=function(e){
-    // 旧读取代次迟到时不得覆盖后来选择/手动编辑的内容
-    if(seq!==__csvReadSeq) return;
-    document.getElementById('csvInput').value=e.target.result;
-    var name=(f.name||'').toLowerCase();
-    var ext=name.split('.').pop()||'';
-    if(ext==='tsv'){document.getElementById('sepSel').value='\t';}
-    else if(ext==='csv'){document.getElementById('sepSel').value=',';}
-    // .txt 等其他扩展名沿用当前分隔符，不悄然切换
-    calcTool();
+    // 旧读取代次迟到时不得覆盖后来选择/手动编辑的内容（判定收敛在 __csvApplyRead 内）
+    __csvApplyRead(seq, e.target.result, f && f.name);
   };
   r.onerror=function(){
-    if(seq!==__csvReadSeq) return;
+    if(!__csvReadSeqValid(seq)) return;
     var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/lang=en-US/i.test(location.search);
     ToolBox.showToast(en?'Failed to read the file.':'文件读取失败，请重试。','error');
   };

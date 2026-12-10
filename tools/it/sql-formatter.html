@@ -387,8 +387,14 @@ function sqlTokenize(sql, dialect){
       if(!closed) out[out.length-1].__unclosed=true;
       i=j; continue;
     }
-    var ops3=['->>']; if(ops3.indexOf(sql.slice(i,i+3))>=0){ push('punct',sql.slice(i,i+3)); i+=3; continue; }
-    var ops2=['>=','<=','<>','!=','::','||','->','@>',':=']; if(ops2.indexOf(sql.slice(i,i+2))>=0){ push('punct',sql.slice(i,i+2)); i+=2; continue; }
+    // 多字符运算符按方言最长匹配：PostgreSQL 的 jsonb/数组运算符（->> #>> #> @> <@ ?| ?&）必须整体识别，
+    // 否则格式化/压缩会在符号间插空格，产出看似成功但语义被改坏的 SQL。`#` 在 MySQL 是行注释（上面已先处理），故 # 系列只在 PG 生效。
+    var isPG = (dialect==='postgresql');
+    var ops3 = isPG ? ['->>','#>>'] : ['->>'];
+    if(ops3.indexOf(sql.slice(i,i+3))>=0){ push('punct',sql.slice(i,i+3)); i+=3; continue; }
+    var ops2=['>=','<=','<>','!=','::','||','->','@>',':='];
+    if(isPG) ops2=ops2.concat(['<@','?|','?&','#>']);
+    if(ops2.indexOf(sql.slice(i,i+2))>=0){ push('punct',sql.slice(i,i+2)); i+=2; continue; }
     if(wordChar(c)){ var j2=i+1; while(j2<n&&wordChar(sql[j2]))j2++; push('word',sql.slice(i,j2)); i=j2; continue; }
     push('punct',c); i++;
   }
