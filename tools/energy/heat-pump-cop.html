@@ -196,6 +196,22 @@
       </div>
     </div>
 
+    <div class="input-row">
+      <div>
+        <label for="gasPrice">燃气单价 (元/kWh 等效热量)</label>
+        <input type="number" id="gasPrice" value="0.52" min="0" step="0.01" oninput="calc()" placeholder="如 0.52（元/m³ 请先按低位热值折算）">
+      </div>
+      <div>
+        <label for="elecBoilerEff">电锅炉效率 (%)</label>
+        <input type="number" id="elecBoilerEff" value="95" min="1" max="100" step="1" oninput="calc()" placeholder="如 95（1–100）">
+      </div>
+      <div>
+        <label for="gasBoilerEff">燃气锅炉效率 (%)</label>
+        <input type="number" id="gasBoilerEff" value="85" min="1" max="100" step="1" oninput="calc()" placeholder="如 85（1–100）">
+      </div>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:6px;" data-zh="燃气单价按每 kWh 等效热量填写；若手上有元/m³ 气价，需先用当地低位热值折算为元/kWh 等效热量。锅炉效率按输入百分数折算年供热量，不再使用固定 95%/85%。">Gas price is per kWh of equivalent heat. If you only have a price per m³, convert it with the local lower heating value first. Boiler efficiencies use the entered percentages instead of fixed 95%/85%.</p>
+
     <div class="toolbar">
       <div id="heat_pump_copPresets"></div><button type="button" class="btn primary" onclick="calc()">计算</button><button class="btn" type="button" onclick="__heat_pump_copExport()">导出明细 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
@@ -342,8 +358,11 @@ function calc() {
 
   const hRaw = document.getElementById('runHours').value.trim();
   const pRaw = document.getElementById('elecPrice').value.trim();
-  if(hRaw === '' || pRaw === ''){
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + (en?'Annual run hours and electricity price are required; enter 0 explicitly if the value is zero.':'请填写年运行时长与电价；若取值为 0 请显式填 0，不要留空。') + '</p>';
+  const gRaw = document.getElementById('gasPrice').value.trim();
+  const eeRaw = document.getElementById('elecBoilerEff').value.trim();
+  const geRaw = document.getElementById('gasBoilerEff').value.trim();
+  if(hRaw === '' || pRaw === '' || gRaw === '' || eeRaw === '' || geRaw === ''){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + (en?'Run hours, electricity price, gas price and both boiler efficiencies are required; enter 0 explicitly where 0 is valid.':'请填写年运行时长、电价、燃气单价与两项锅炉效率；取值为 0 的合法字段请显式填 0，不要留空。') + '</p>';
     document.getElementById('copValue').textContent = '—';
     document.getElementById('compareList').innerHTML = '';
     document.getElementById('savingsBox').innerHTML = '';
@@ -352,8 +371,11 @@ function calc() {
   }
   const hours = parseFloat(hRaw);
   const price = parseFloat(pRaw);
-  if(!(isFinite(hours) && hours >= 0 && hours <= 8760 && isFinite(price) && price >= 0)){
-    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + (en?'Please enter valid parameters: annual run time must be 0–8760 hours; electricity price must be ≥ 0.':'请输入有效参数：年运行时长须为 0–8760 小时，电价须不小于 0。') + '</p>';
+  const gasPrice = parseFloat(gRaw);
+  const elecEff = parseFloat(eeRaw);
+  const gasEff = parseFloat(geRaw);
+  if(!(isFinite(hours) && hours >= 0 && hours <= 8760 && isFinite(price) && price >= 0 && isFinite(gasPrice) && gasPrice >= 0 && isFinite(elecEff) && elecEff > 0 && elecEff <= 100 && isFinite(gasEff) && gasEff > 0 && gasEff <= 100)){
+    document.getElementById('result').innerHTML = '<p style="color:var(--danger)">' + (en?'Please enter valid parameters: run hours 0–8760; electricity and gas prices ≥ 0; boiler efficiencies greater than 0 and at most 100%.':'请输入有效参数：年运行时长须为 0–8760 小时，电价须不小于 0、燃气单价须不小于 0，锅炉效率须大于 0 且不超过 100%。') + '</p>';
     document.getElementById('copValue').textContent = '—';
     document.getElementById('compareList').innerHTML = '';
     document.getElementById('savingsBox').innerHTML = '';
@@ -398,17 +420,23 @@ function calc() {
 
   const __g4=html;document.getElementById('result').innerHTML=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
 
-  buildCompare(ratio, output, input, hours, price, en);
+  buildCompare(ratio, output, input, hours, price, gasPrice, elecEff, gasEff, en);
 }
 
-function buildCompare(cop, output, input, hours, price, en) {
+function buildCompare(cop, output, input, hours, price, gasPrice, elecEff, gasEff, en) {
+  // 兼容旧调用/旧历史：未传新参数时回退到旧的 0.9× 等效气价与 95%/85% 效率。
+  cop=isFinite(cop)?cop:0; output=isFinite(output)?output:0; input=isFinite(input)?input:0;
+  hours=isFinite(hours)?hours:0; price=isFinite(price)?price:0;
+  if(!isFinite(gasPrice)) gasPrice = price * 0.9;
+  if(!isFinite(elecEff) || elecEff <= 0) elecEff = 95;
+  if(!isFinite(gasEff) || gasEff <= 0) gasEff = 85;
   if(currentMode === 'eer'){
     document.getElementById('compareList').innerHTML = '<p style="font-size:13px;color:var(--text-muted);">' + (en?'Cooling mode does not apply to boiler heating comparison; EER reflects the ratio of cooling capacity to input power and can be compared with electric cooling equipment of the same cooling capacity.':'制冷模式不适用于锅炉制热对比；EER 反映制冷量与输入功率之比，可与同冷量的电制冷设备对照。') + '</p>';
     document.getElementById('savingsBox').innerHTML = '';
     return;
   }
-  const elecBoilerCop = 0.95;
-  const gasBoilerCop = 0.85;
+  const elecBoilerCop = elecEff / 100;
+  const gasBoilerCop = gasEff / 100;
   const annualHeat = output * hours;
 
   const hpEnergy = input * hours;
@@ -416,7 +444,7 @@ function buildCompare(cop, output, input, hours, price, en) {
   const elecEnergy = annualHeat / elecBoilerCop;
   const elecCost = elecEnergy * price;
   const gasEnergy = annualHeat / gasBoilerCop;
-  const gasCost = gasEnergy * price * 0.9; // gas price ~0.9x electricity per kWh equivalent
+  const gasCost = gasEnergy * gasPrice; // independent gas price per kWh equivalent heat
 
   const maxCost = Math.max(hpCost, elecCost, gasCost);
   const pct = function(x){ return maxCost > 0 ? (x / maxCost * 100).toFixed(1) : '0'; };
@@ -428,12 +456,12 @@ function buildCompare(cop, output, input, hours, price, en) {
   html += '</div>';
 
   html += '<div class="compare-row">';
-  html += '<div class="icon">⚡</div><div class="info"><div class="name">' + (en?'Electric boiler COP=0.95':'电锅炉 COP=0.95') + '</div><div class="meta">' + (en?'Consumption ':'耗电 ') + elecEnergy.toFixed(0) + ' kWh | ¥' + elecCost.toFixed(0) + '</div></div>';
+  html += '<div class="icon">⚡</div><div class="info"><div class="name">' + (en?'Electric boiler efficiency=':'电锅炉效率=') + elecEff + '%'  + '</div><div class="meta">' + (en?'Consumption ':'耗电 ') + elecEnergy.toFixed(0) + ' kWh | ¥' + elecCost.toFixed(0) + '</div></div>';
   html += '<div class="bar-wrap"><div class="bar-in" style="width:' + pct(elecCost) + '%;background:#B91C1C;">¥' + elecCost.toFixed(0) + '</div></div>';
   html += '</div>';
 
   html += '<div class="compare-row">';
-  html += '<div class="icon">🔥</div><div class="info"><div class="name">' + (en?'Gas boiler COP=0.85':'燃气锅炉 COP=0.85') + '</div><div class="meta">' + (en?'Energy ':'耗能 ') + gasEnergy.toFixed(0) + ' kWh | ¥' + gasCost.toFixed(0) + '</div></div>';
+  html += '<div class="icon">🔥</div><div class="info"><div class="name">' + (en?'Gas boiler efficiency=':'燃气锅炉效率=') + gasEff + '%'  + '</div><div class="meta">' + (en?'Energy ':'耗能 ') + gasEnergy.toFixed(0) + ' kWh | ¥' + gasCost.toFixed(0) + '</div></div>';
   html += '<div class="bar-wrap"><div class="bar-in" style="width:' + pct(gasCost) + '%;background:#92400E;">¥' + gasCost.toFixed(0) + '</div></div>';
   html += '</div>';
 
@@ -453,7 +481,7 @@ function buildCompare(cop, output, input, hours, price, en) {
   sHtml += '<p style="font-size:13px;color:var(--text-secondary);line-height:1.8;">';
   sHtml += __hpLine(en?'Electric boiler':'电锅炉', elecCost, hpCost);
   sHtml += __hpLine(en?'Gas boiler':'燃气锅炉', gasCost, hpCost);
-  sHtml += '<span style="font-size:12px;color:var(--text-muted);">' + (en?'Note: gas cost is estimated at 0.9× equivalent electricity price; actual cost depends on local gas prices. "Extra" means that under the same heating output and electricity-price assumption, the heat pump annual cost exceeds the reference boiler.':'注：燃气费用按等效电价0.9倍估算，实际费用取决于当地气价；「多付」表示在相同制热量与相同电价假设下，热泵年电费高于对照锅炉。') + '</span></p>';
+  sHtml += '<span style="font-size:12px;color:var(--text-muted);">' + (en?'Note: gas cost uses the independently entered gas price per kWh equivalent heat; boiler efficiencies use the entered percentages. "Extra" means that under the same annual heat output and fuel prices, the heat pump annual cost exceeds the reference boiler.':'注：燃气费用按独立填写的每 kWh 等效热量气价计算，锅炉效率按输入百分数折算；「多付」表示在相同年供热量与各自燃料单价下，热泵年费用高于对照锅炉。') + '</span></p>';
   const __g6=sHtml;document.getElementById('savingsBox').innerHTML=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
 

@@ -296,6 +296,17 @@ const CASES = [
     slug: "energy/heat-pump-cop",
     inputs: { heatOutput: "15", copInput: "20", runHours: "1800", elecPrice: "0.58" },
     expect: ["0.75", "每年多付"],
+  },
+  {
+    slug: "energy/heat-pump-cop",
+    inputs: { heatOutput: "5", copInput: "5", runHours: "100", elecPrice: "0.58", gasPrice: "0.52", elecBoilerEff: "90", gasBoilerEff: "80" },
+    expect: ["电锅炉效率=90%", "燃气锅炉效率=80%", "耗能 625", "¥325"],
+    ref: "本卡：燃气费不再按电价 0.9 倍，改按独立气价 0.52 元/kWh 等效热量；电/气锅炉效率 90%/80% 可配置。年供热量 500 kWh ⇒ 气耗 625 kWh、气费 ¥325；电耗 556 kWh、电费 ¥322。"
+  },
+  {
+    slug: "energy/heat-pump-cop",
+    inputs: { heatOutput: "5", copInput: "5", runHours: "100", elecPrice: "0.58", gasPrice: "0.52", elecBoilerEff: "90", gasBoilerEff: "0" },
+    expect: ["锅炉效率须大于 0"],
     ref: "第7批成本更高：COP=15/20=0.75 低于电锅炉 0.95；热泵年电费 20,880 高于电锅炉 16,484、燃气 16,581，差额为负时须显示「每年多付」并着危险色，不得再以绿色「每年节省」展示负数。",
   },
 
