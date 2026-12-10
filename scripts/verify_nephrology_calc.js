@@ -4,6 +4,19 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第266批：尿白蛋白肌酐比 placeholder/零值检出限 =====
+{
+  "slug": "nephrology/uacr",
+  "clicks": ["var fake={value:'mgdl',checked:true};document.querySelector=function(sel){if(String(sel).indexOf('unit')>=0)return fake;return null;};unitChanged();document.getElementById('resultRefBar').innerHTML='<p>PH:'+document.getElementById('ucr').placeholder+'</p>'"],
+  "expect": ["PH:如 100"],
+  "ref": "第266批·卡5：切到 mg/dL 后尿肌酐输入框示例同步为「如 100」；旧实现只改标签与清空数值，placeholder 仍停留在 mmol/L 的 8.8。"
+},
+{
+  "slug": "nephrology/uacr",
+  "clicks": ["document.getElementById('albumin').value='0';document.getElementById('ucr').value='8.8';calc();var t=document.getElementById('result').textContent;if(t.indexOf('可能低于检验方法检出限')<0) throw new Error('UACRZERO BAD '+t.slice(0,120));"],
+  "expect": ["可能低于检验方法检出限"],
+  "ref": "第266批·卡2：白蛋白为 0 仍按 A1 显示，但补「可能低于检出限/稀释影响，请核对检验报告并复测」说明；旧实现只显示正常范围，用户会把 0 当成真实阴性。"
+},
 // ===== 第265批：肾病综合征 去无依据85% / 仅记录项说明 =====
 {
   "slug": "nephrology/nephrotic-syndrome",
