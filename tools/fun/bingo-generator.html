@@ -251,11 +251,11 @@ function genCard(){
   card[2][2]='FREE';
   return card;
 }
-let curCard,marked;
+let curCard,marked,__bingoMsg='';
 // 局次标识：每生成一张新卡为新一局；重置标记不换局。同一局只保留一条最终快照，不同局即使成绩相同也各自记录。
 let roundSeq=0,roundLogged=false,roundCard='';
 
-function bEn(){ try{ return typeof TBKit!=='undefined' && TBKit.util.isEn(); }catch(e){ return false; } }
+function bEn(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn()) return true; }catch(e){} try{ return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0; }catch(e2){ return false; } }
 function bT(zh,en){ return bEn()?en:zh; }
 
 function __bingoMaxRound(){
@@ -275,6 +275,7 @@ function start(){
   roundCard=curCard.flat().join('-');
   render();
   document.getElementById('output').textContent=bT('点击格子标记，连成一行/列/对角线即可获胜','Tap a cell to mark it; complete a row, column or diagonal to win.');
+  __bingoMsg='start';
 }
 function reset(){
   if(!curCard)return;
@@ -282,6 +283,7 @@ function reset(){
   marked[2][2]=true;
   render();
   document.getElementById('output').textContent=bT('已重置标记','Marks have been reset.');
+  __bingoMsg='reset';
   // 重置到零连线后同步当前局历史快照，避免历史仍保留重置前的连线数。
   try{ __ebg(); }catch(e){}
 }
@@ -336,6 +338,7 @@ function checkWin(){
   }
   if([0,1,2,3,4].every(i=>marked[i][i]))wins.push(isEn?'Main diagonal':'主对角线');
   if([0,1,2,3,4].every(i=>marked[i][4-i]))wins.push(isEn?'Anti-diagonal':'反对角线');
+  __bingoMsg=wins.length>0?'win':'none';
   if(wins.length>0){
     const sep=isEn?', ':'、';
     const __h1=`<p style="color:var(--success);">${isEn?'🎉 BINGO! Hit: ':'🎉 BINGO！命中：'}${wins.join(sep)}</p>`;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('output').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('output').innerHTML=__h1;
@@ -343,6 +346,14 @@ function checkWin(){
     document.getElementById('output').textContent=bT('继续标记，连成一线获胜','Keep marking to complete a line.');
   }
 }
+function __bingoRelang(){
+  if(typeof curCard==='undefined'||!curCard) return;
+  try{ render(); }catch(e){}
+  if(__bingoMsg==='reset'){document.getElementById('output').textContent=bT('已重置标记','Marks have been reset.');}
+  else if(__bingoMsg==='start'){document.getElementById('output').textContent=bT('点击格子标记，连成一行/列/对角线即可获胜','Tap a cell to mark it; complete a row, column or diagonal to win.');}
+  else{try{checkWin();}catch(e){}}
+}
+if(typeof window!=='undefined'&&window.addEventListener){window.addEventListener('toolbox:langchange',__bingoRelang);}
 function toggleToolTheme(){
   const cur=document.documentElement.getAttribute('data-theme');
   if(cur==='dark'){

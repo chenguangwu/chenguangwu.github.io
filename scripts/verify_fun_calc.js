@@ -622,7 +622,7 @@ const CASES = [
   // ── 绕口令英文题库与按语言区分成绩 ────────────────────────────
   {
     slug: "fun/tongue-twister",
-    clicks: ["TBKit={util:{isEn:function(){return true;}}};next();var tx=document.getElementById('text').textContent;var ok=/[A-Za-z]/.test(tx)&&!/[一-鿿]/.test(tx)&&document.getElementById('diff').textContent.indexOf('English · Difficulty:')===0;document.getElementById('__tbProbe').textContent='TWEN '+(ok?'OK':'BAD '+document.getElementById('diff').textContent+' | '+tx);"],
+    clicks: ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';TBKit={util:{isEn:function(){return true;}}};next();var tx=document.getElementById('text').textContent;var ok=/[A-Za-z]/.test(tx)&&!/[一-鿿]/.test(tx)&&document.getElementById('diff').textContent.indexOf('English · Difficulty:')===0;document.getElementById('__tbProbe').textContent='TWEN '+(ok?'OK':'BAD '+document.getElementById('diff').textContent+' | '+tx);"],
     expect: ["TWEN OK"],
     ref: "第6批·英文态题库回归锁：旧内置题库全为中文，en 态仍显中文题目与中文题号/难度；修复后 en 态从 twEn 英文库抽题（Math.random 钉 0 ⇒ 第 1 条 woodchuck、Easy），难度/题号/计时提示双语，最佳成绩 key 带语言前缀（en|/zh|）按语言+题目区分。中文既有两条用例仍走 tws 库，互不污染。"
   },
@@ -1942,6 +1942,7 @@ const CASES = [
   expect: ["KBDDOC OK"],
   ref: "说明须明确物理键位 vs 字符口径（Shift+1 仍点亮数字 1），IME 上屏按 compositionend.data 一次计入未映射，避免与物理键重复计数。"
 },
+{ slug: "fun/bingo-generator", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/bingo-generator.html','utf8');var ok=h.indexOf('function __bingoRelang(')>=0&&h.indexOf('toolbox:langchange')>=0&&h.indexOf('__bingoMsg')>=0&&h.indexOf('BINGO! Hit:')>=0&&h.indexOf('Row ')>=0;document.getElementById('__tbProbe').textContent='BINGOLANG '+(ok?'OK':'BAD');"], expect: ["BINGOLANG OK"], ref: "第305批：语言切换监听按当前 marked 重算胜利提示与格子 aria 名称；保留开始/重置提示状态，避免切语言后残留中文组合。" },
 ];
 async function main() {
   const only = process.argv.slice(2);
