@@ -281,6 +281,10 @@ const CASES = [
     ],
     "ref": "各期变化=1.5/2.3/3.1/2.5/1.8 → 累计变形=11.20 mm（超阈值10）、最大单期变化=3.10 mm(W3，超速率2.5)、平均速率=11.2/5=2.24 mm/期（独立复算；默认 第1期2.1/第2期4.5/第3期7.2/第4期8.0 → 累计8.00、最大单期2.70、平均2.00，注入失败即不命中）"
   },
+  { slug: "surveying/area-25",
+    clicks: ["document.getElementById('v0').value='100';document.getElementById('v1').value='0';calc();"],
+    expect: ["100.00", "100.00%", "0.0000"],
+    ref: "第316批：公摊面积合法为 0 时建筑面积=套内 100、得房率 100.00%、公摊系数 0.0000。" },
 {
   "slug": "surveying/area-25",
   "inputs": {
@@ -293,6 +297,11 @@ const CASES = [
   "ref": "建筑面积=套内+公摊=150+30=180.00（默认 100/20 得 120.00，注入失败即不命中）"
 },
 { slug: "surveying/area-25", inputs: {}, clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/surveying/area-25.html','utf8');var ok=h.indexOf('A<=0')>=0&&h.indexOf('B<0')>=0&&h.indexOf('套内面积须大于 0，公摊面积须为非负数')>=0;document.getElementById('__tbProbe').textContent='A25GUARD '+(ok?'OK':'BAD');"], expect: ["A25GUARD OK"], ref: "本卡：主计算与辅助表共用非负校验——套内面积 A 须 >0（得房率/公摊系数分母），公摊面积 B 须 ≥0；A=0、B<0 均拦截并给友好提示，合法零公摊 B=0 正常计算。探针读源码位点，默认态无新逻辑串 ⇒ 零逃生。" },
+  { slug: "surveying/area-24",
+    inputs: { v0: "120", v1: "0" },
+    expect: ["120.00", "0.00", "宗地面积"],
+    ref: "第316批：短边为合法 0 时主结果 0 m²、对角线 120.00m，不出现 NaN/Infinity；旧卡所称 A/B 长宽比辅助表当前页面已不存在。" },
+
 {
   "slug": "surveying/area-24",
   "inputs": {

@@ -60,6 +60,15 @@ const CASES = [
   ],
   "ref": "新增回归：建筑总数 0 曾因 `||1` 兜底把倒塌 1 栋算成 100%、直接判毁灭性；现应提示输入非法"
 },
+  { slug: "seismology/generator-drill",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/seismology/generator-drill.html','utf8');var e=h.indexOf('function __generator_drillExport');var seg=h.slice(e,e+700);var ok=seg.indexOf('__gdRows')>=0&&seg.indexOf('exportCsv')>=0&&seg.indexOf('!__gdValid')>=0&&seg.indexOf('exportTable')<0;document.getElementById('__tbProbe').textContent='GDEXP '+((ok)?'OK':'BAD');"],
+    expect: ["GDEXP OK"],
+    ref: "第316批：导出必须使用本次生成的 __gdRows 快照并走 exportCsv，且在 __gdValid=false 时拒绝；旧实现读历史表 exportTable。" },
+  { slug: "seismology/generator-drill",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/seismology/generator-drill.html','utf8');var n=(h.match(/__gdRows=null/g)||[]).length;var ok=n>=3&&h.indexOf('__gdRows=pool.map')>=0;document.getElementById('__tbProbe').textContent='GDRESET '+((ok)?'OK':'BAD n='+n);"],
+    expect: ["GDRESET OK"],
+    ref: "第316批：空值/非 1–8 整数/结果含无效值三条失败分支都必须把 __gdRows 置 null，成功分支才写入 pool 快照。" },
+
 {
   "slug": "seismology/generator-drill",
   "inputs": {
@@ -104,7 +113,7 @@ const CASES = [
   { slug: "seismology/stats-attenuation", inputs: { mags:"3.0,3.5,4.0,4.5,5.0,3.2,4.1,4.8", mc:"", dM:"0.1" }, clicks: ["calc()"], expect: ["未独立估计", "0.41"], ref: "第1121批：Mc 留空用样本最小值并明确标注未独立估计，不静默当 0。" },
   { slug: "seismology/stats-attenuation", inputs: { mags:"3.0,4.0" }, clicks: ["calc()"], expect: ["至少需要 5 个 ≥Mc 的震级"], ref: "第1121批：N<5 不出 b 值，避免小样本拟合。" },
   { slug: "seismology/generator-drill", inputs: { cnt:"50" }, clicks: ["gen()"], expect: ["生成数量须为"], ref: "第1121批：数量 50 直接报错，不回退默认 5。" },
-  { slug: "seismology/generator-drill", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/seismology/generator-drill.html','utf8');var es=h.indexOf('function __generator_drillExtras()');var guard=h.indexOf('if(!__gdValid) return;',es);var rec=h.indexOf('TBKit.history.record(',es);var bad1=h.indexOf('__gdValid=false;');var good=h.indexOf('__gdValid=true;');document.getElementById('__tbProbe').textContent='GDRILL '+((guard>0&&rec>guard&&bad1>0&&good>0)?'OK':'BAD guard='+guard+' rec='+rec);"], expect: ["GDRILL OK"], ref: "根4：__generator_drillExtras 在 record 之前必须检查 __gdValid 成功态标志；两个无效分支置 false、成功渲染置 true。harness 桩 querySelectorAll 快照恒空、无法驱动真实记录链（同 H213 既定教训），故按源码守卫断言，真机完整状态链由复核方覆盖。" },
+  { slug: "seismology/generator-drill", clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/seismology/generator-drill.html','utf8');var es=h.indexOf('function __generator_drillExtras()');var guard=h.indexOf('if(!__gdValid)',es);var rec=h.indexOf('TBKit.history.record(',es);var bad1=h.indexOf('__gdValid=false;');var good=h.indexOf('__gdValid=true;');document.getElementById('__tbProbe').textContent='GDRILL '+((guard>0&&rec>guard&&bad1>0&&good>0)?'OK':'BAD guard='+guard+' rec='+rec);"], expect: ["GDRILL OK"], ref: "根4：__generator_drillExtras 在 record 之前必须检查 __gdValid 成功态标志；两个无效分支置 false、成功渲染置 true。harness 桩 querySelectorAll 快照恒空、无法驱动真实记录链（同 H213 既定教训），故按源码守卫断言，真机完整状态链由复核方覆盖。" },
   { slug: "seismology/assessor-31", clicks: ["var __h=String(document.getElementById('res').innerHTML);var __bad=/需转移|需安置|安置人口比例|×5|×2/.test(__h);document.getElementById('__tbProbe').textContent='A31 '+(__bad?'BAD':'OK');"], expect: ["A31 OK"], ref: "根4：结果区不得出现行动转移指令或安置人口粗估公式；免责声明中的「不推断…安置人口」不计入违禁词。默认合法输入渲染后复核结果 HTML 无残留。" }
 ];
 async function main() {

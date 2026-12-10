@@ -2,6 +2,15 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+  { slug: "food/analysis-cost-6",
+    inputs: { price: "10", mainC: "0", auxC: "0", seaC: "0", otherC: "0", target: "55" },
+    expect: ["总成本为 0", "不存在能达到该目标的正售价"],
+    ref: "第316批：总成本合法为 0 时不再输出 0 元建议售价；任意正售价毛利率都是 100%，目标 55% 不存在正售价。旧实现 totalC/(1−55%) 得 0 元。" },
+  { slug: "food/analysis-cost-6",
+    inputs: { price: "10", mainC: "0", auxC: "0", seaC: "0", otherC: "0", target: "100" },
+    expect: ["任意正售价均满足", "页面不给出具体售价"],
+    ref: "第316批：零成本 + 目标 100% 时任意正售价均满足，但不伪造唯一建议价。" },
+
 {
   "slug": "food/analysis-cost-6",
   "inputs": {
