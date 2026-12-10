@@ -65,8 +65,8 @@ const CASES = [
 
   { slug: "kinematics/relative-velocity-1d",
     inputs: { v1: "2", v2: "1e-13" },
-    expect: ["20000000000000.0000"],
-    ref: "v₂=1e-13 非零：比例为 2e13，不得显示为“未定义（v₂=0）”" },
+    expect: ["2.000e+13"],
+    ref: "v₂=1e-13 非零：比例为 2e13，按三位科学计数显示，不得显示为“未定义（v₂=0）”" },
 
   { slug: "kinematics/relativistic-velocity-add",
     inputs: { up: "0.5", v: "0.5", c: "3e8" },
