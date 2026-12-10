@@ -335,6 +335,14 @@ const CASES = [
   {
     "slug": "nephrology/proteinuria-24h",
     "inputs": {},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/proteinuria-24h.html','utf8');var ok=h.indexOf('UPCR≈0.7')<0&&h.indexOf('缺少同步尿肌酐')>=0&&h.indexOf('不能互相替代筛查')>=0;document.getElementById('__tbProbe').textContent='UPCRFAQ '+((ok)?'OK':'BAD');"],
+    "expect": ["UPCRFAQ OK"],
+    "ref": "第310批：删除无依据的 UPCR≈0.7×24h 固定换算，改为比值定义、肌酐排泄与留尿完整性限制，明确不能互相替代。"
+  },
+
+  {
+    "slug": "nephrology/proteinuria-24h",
+    "inputs": {},
     "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/proteinuria-24h.html','utf8');var ok=h.indexOf('out[e.id]=(v==null?' )>=0&&h.indexOf('ee.value=' )>=0&&h.indexOf('for(var z=0;z<__els.length;z++)')>=0&&h.indexOf('if(v!==' )<0;document.getElementById('__tbProbe').textContent='PREPLAY '+((ok)?'OK':'BAD');"],
     "expect": ["PREPLAY OK"],
     "ref": "第308批：回放前先清空全部输入，再按记录字段回填；旧记录缺失的尿量保持为空，不被当前值填充。"
