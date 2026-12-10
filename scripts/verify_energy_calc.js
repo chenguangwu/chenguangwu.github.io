@@ -1754,7 +1754,12 @@ const CASES = [
   inputs:{capacity:"5000",voltage:"3.7",power:"0.0001",efficiency:"100"},
   expect:["0.00003 W","0.0001 W"],
   ref:"第349批：极小负载功率须用有效数字显示，0.0001 W 的轻载 0.00003 W 不得被固定三位小数压成 0.000 W。"
-},];
+},
+{ slug:"energy/standby-power-calculator", inputs:{elecPrice:"0.58",standbyHours:"20"},
+  clicks:["appliances.forEach(function(a){document.getElementById('chk-'+a.id).checked=true;document.getElementById('qty-'+a.id).value='1';});calc();var allS=__spLastDetails&&__spLastDetails.items.length&&__spLastDetails.items.every(function(it){return it.sample===true;});var p=document.getElementById('pow-'+appliances[0].id);p.value='5';p.dataset.sample='0';calc();var oneM=__spLastDetails&&__spLastDetails.items.some(function(it){return it.name===appliances[0].name&&it.sample===false;});document.getElementById('__tbProbe').textContent='SPSAMPLE '+(allS&&oneM?'OK':'BAD all='+allS+' one='+oneM);"],
+  expect:["SPSAMPLE OK"],
+  ref:"第350批：未改动的默认样例功率须标 sample=true；用户修改后才标 sample=false，导出的功率来源不得把默认样例写成实测。" },
+];
 
 async function main() {
   const only = process.argv.slice(2);
