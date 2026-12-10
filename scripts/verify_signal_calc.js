@@ -412,7 +412,9 @@ async function main() {
     inputs: { am:"1e200", ac:"1" },
     clicks: ["calcTool();var t=document.getElementById('result').innerText;document.getElementById('__tbProbe').textContent='AMMOD '+((t.indexOf('100.00%')>=0&&t.indexOf('—%')<0&&t.indexOf('NaN')<0)?'OK':'BAD '+t.slice(0,120));"],
     expect: ["AMMOD OK"],
-    ref: "复核失败：m=1e200 时 m*m 溢出，边带占比变 —%。现 m 超过 1e150 改用 1/(1+2/(m²)) 稳定式，大幅过调仍显示 100.00%。" },
+    ref: "复核失败：m=1e200 时 m*m 溢出，边带占比变 —%。现 m 超过 1e150 改用 1/(1+2/(m²)) 稳定式，大幅过调仍显示 100.00%。" },,
+  { slug: "signal/nyquist-rate", inputs: { fmax: "1e308" }, clicks: ["calcTool()"], expect: ["最高频率过大"], ref: "第353批：2×fmax 溢出为 Infinity 时明确报错，不输出 ∞ 采样率与 0 采样间隔。" },
+  { slug: "signal/fft-resolution", inputs: { fs: "1000", N: "256", Ns: "1024" }, clicks: ["calcTool()"], expect: ["0.2560 观测时长", "256 参与单次 FFT"], ref: "第353批：N_s>N_fft 时单次截取只用前 N_fft 点，观测时长按 min(N_s,N_fft)/fs=0.256 s，不把全部 N_s 当作 FFT 观测窗口。" }
 ];
   for (const c of cases) {
     try {
