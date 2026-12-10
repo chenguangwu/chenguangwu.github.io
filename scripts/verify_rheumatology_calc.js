@@ -2,6 +2,11 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第272批：dRVVT 混合试验未检测态 =====
+{ slug:"rheumatology/detector-8",
+  inputs:{screen:"45",confirm:"38",normal:"35",aptt:"40",apttNormal:"32",mixing:"na"},
+  expect:["混合试验未检测——不足以判读","混合试验未检测 → 三步法不完整"],
+  ref:"第272批·卡3：混合试验提供「未检测」态，缺此项时不输出 LA 阳性/阴性；旧实现只有未纠正/纠正，默认即参与判读。" },
 // ===== 第271批：SSA/SSB Ro52 特异性门控与英文动态结果 =====
 { slug:"rheumatology/ssa-ssb",
   clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ssa').value='ro60';document.getElementById('ssb').value='neg';document.getElementById('ana').value='high';document.getElementById('rf').value='neg';document.getElementById('comp').value='normal';document.getElementById('pregnancy').value='no';document.getElementById('raynaud').checked=true;calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RO60X '+((h.indexOf('SSc')>=0||h.indexOf('系统性硬化症')>=0)?'BAD':'OK');"],

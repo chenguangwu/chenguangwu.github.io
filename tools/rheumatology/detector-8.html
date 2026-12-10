@@ -123,7 +123,7 @@
     </div>
     <div class="input-row">
       <div><label for="normal">正常对照/参考范围（秒）</label><input type="number" id="normal" value="35" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 35"></div>
-      <div><label for="mixing">混合试验（1:1混合血浆）</label><select id="mixing" style="font-size:16px;" onchange="calc()"><option value="uncorrected">未纠正（提示抑制物）</option><option value="corrected">纠正（提示因子缺乏）</option></select></div>
+      <div><label for="mixing">混合试验（1:1混合血浆）</label><select id="mixing" style="font-size:16px;" onchange="calc()"><option value="uncorrected">未纠正（提示抑制物）</option><option value="corrected">纠正（提示因子缺乏）</option><option value="na">未检测</option></select></div>
     </div>
     <div class="input-row">
       <div><label for="aptt">aPTT筛查时间（秒）</label><input type="number" id="aptt" value="38" step="0.1" style="font-size:16px;" oninput="calc()" placeholder="如 38"></div>
@@ -245,6 +245,7 @@ for(var __ri=0;__ri<__rhReq.length;__ri++){
   var screenProlonged=screenPct>110;
   var ratioPositive=ratio>1.2;
   var ratioBorderline=ratio>1.1&&ratio<=1.2;
+  var mixingNa=mixing==='na';
   var mixingUncorrected=mixing==='uncorrected';
 
   var isth1=screenProlonged;
@@ -252,7 +253,10 @@ for(var __ri=0;__ri<__rhReq.length;__ri++){
   var isth3=ratioPositive;
 
   var conclusion, conColor, conDesc;
-  if(isth1&&isth2&&isth3){
+  if(mixingNa){
+    conclusion='混合试验未检测——不足以判读';conColor='var(--warning)';
+    conDesc='混合试验（1:1混合血浆）未做或未回报，无法区分抑制物与因子缺乏，因此不给出 LA 阳性/阴性结论。请补做混合试验后复评；dRVVT 比值仅作参考。';
+  }else if(isth1&&isth2&&isth3){
     conclusion='狼疮抗凝物（LA）阳性';conColor='var(--danger)';
     conDesc='dRVVT筛查延长（'+screenPct.toFixed(0)+'%），混合试验未纠正（提示抑制物），确认试验显示磷脂依赖性（比值'+ratio.toFixed(2)+'>1.2），符合ISTH三步法LA阳性标准。';
   }else if(isth1&&isth2&&ratioBorderline){
@@ -284,19 +288,21 @@ for(var __ri=0;__ri<__rhReq.length;__ri++){
   html+='<tr><td>dRVVT筛查时间</td><td>'+screen+'秒</td><td style="color:'+(screenProlonged?'var(--danger)':'var(--success)')+';">'+(screenProlonged?'延长（>110%）':'正常')+'</td></tr>';
   html+='<tr><td>dRVVT确认时间</td><td>'+confirm+'秒</td><td>'+confirmPct.toFixed(0)+'%对照</td></tr>';
   html+='<tr style="font-weight:600;"><td>dRVVT比值（筛查/确认）</td><td>'+ratio.toFixed(2)+'</td><td style="color:'+(ratioPositive?'var(--danger)':ratioBorderline?'var(--warning)':'var(--success)')+';">'+(ratioPositive?'>1.2 阳性':ratioBorderline?'1.1-1.2 临界':'≤1.1 阴性')+'</td></tr>';
-  html+='<tr><td>标准化比值</td><td>'+normalizedRatio.toFixed(2)+'</td><td>校正后比值</td></tr>';
-  html+='<tr><td>混合试验</td><td>'+(mixingUncorrected?'未纠正':'纠正')+'</td><td style="color:'+(mixingUncorrected?'var(--danger)':'var(--success)')+';">'+(mixingUncorrected?'提示抑制物':'提示因子缺乏')+'</td></tr>';
+  html+='<tr><td>标准化比值</td><td>'+normalizedRatio.toFixed(2)+'</td><td>本页用同一正常对照，结果与筛查/确认比值相同；独立对照需实验室另行建立</td></tr>';
+  html+='<tr><td>混合试验</td><td>'+(mixingNa?'未检测':(mixingUncorrected?'未纠正':'纠正'))+'</td><td style="color:'+(mixingNa?'var(--text-muted)':(mixingUncorrected?'var(--danger)':'var(--success)'))+';">'+(mixingNa?'不足以判读':(mixingUncorrected?'提示抑制物':'提示因子缺乏'))+'</td></tr>';
   html+='<tr><td>aPTT</td><td>'+aptt+'秒</td><td style="color:'+(apttRatio>1.2?'var(--warning)':'var(--success)')+';">'+(apttRatio>1.2?'延长':'正常')+'</td></tr>';
   html+='</table>';
 
   html+='<h3 style="margin:14px 0 8px;">ISTH 三步法判读</h3>';
   html+='<table><tr><th>步骤</th><th>标准</th><th>结果</th><th>符合</th></tr>';
   html+='<tr><td>1. 筛查</td><td>dRVVT延长（>110%对照）</td><td>'+screenPct.toFixed(0)+'%</td><td style="font-weight:600;color:'+(isth1?'var(--success)':'var(--danger)')+';">'+(isth1?'是':'否')+'</td></tr>';
-  html+='<tr><td>2. 混合</td><td>1:1混合不纠正</td><td>'+(mixingUncorrected?'未纠正':'纠正')+'</td><td style="font-weight:600;color:'+(isth2?'var(--success)':'var(--danger)')+';">'+(isth2?'是':'否')+'</td></tr>';
+  html+='<tr><td>2. 混合</td><td>1:1混合不纠正</td><td>'+(mixingNa?'未检测':(mixingUncorrected?'未纠正':'纠正'))+'</td><td style="font-weight:600;color:'+(mixingNa?'var(--text-muted)':(isth2?'var(--success)':'var(--danger)'))+';">'+(mixingNa?'未检测':(isth2?'是':'否'))+'</td></tr>';
   html+='<tr><td>3. 确认</td><td>磷脂依赖性（比值>1.2）</td><td>'+ratio.toFixed(2)+'</td><td style="font-weight:600;color:'+(isth3?'var(--success)':'var(--danger)')+';">'+(isth3?'是':'否')+'</td></tr>';
   html+='</table>';
 
-  if(isth1&&isth2&&isth3){
+  if(mixingNa){
+    html+='<p style="margin-top:8px;color:var(--warning);font-weight:600;">混合试验未检测 → 三步法不完整，不作 LA 判读</p>';
+  }else if(isth1&&isth2&&isth3){
     html+='<p style="margin-top:8px;color:var(--danger);font-weight:600;">三步法全部符合 → LA阳性</p>';
   }else{
     var passCount=[isth1,isth2,isth3].filter(function(x){return x;}).length;
