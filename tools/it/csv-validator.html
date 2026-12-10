@@ -271,9 +271,10 @@ function parseCSV(text,sep){
       else { parseError('未引用字段内出现未转义的双引号','unescaped double quote inside an unquoted field',physLine,i); cur+='"'; fieldStart=false; pending=true; }
     }else if(sep && text.substr(i,sep.length)===sep){ endField(); i+=sep.length-1; }
     else if(c==='\r'||c==='\n'){
+      var endedLine=physLine;
       if(c==='\r'&&text.charAt(i+1)==='\n') i++;
       physLine++;
-      if(fields.length===0&&cur===''&&!pending){ blankLines.push(physLine); recLine=physLine; continue; }
+      if(fields.length===0&&cur===''&&!pending){ blankLines.push(endedLine); recLine=physLine; continue; }
       endRecord(false);
     }else{ cur+=c; fieldStart=false; pending=true; }
   }
@@ -282,15 +283,16 @@ function parseCSV(text,sep){
   return {records:records,errors:errors,blankLines:blankLines};
 }
 var __lastIssues=-1;
+var __lastResult=null;
 function calcTool(){
 var src=document.getElementById('src').value;
 var sep=document.getElementById('sep').value;
-if(sep===''){__lastIssues=-1;document.getElementById('result').innerHTML='<div class="result-title">分隔符无效</div><p style="color:var(--danger);">分隔符不能为空，请填写单个字符（如 , 或 ; 或 \t）或多字符分隔符（如 ||）。</p>';return;}
-if(/[\r\n"]/.test(sep)){__lastIssues=-1;document.getElementById('result').innerHTML='<div class="result-title">分隔符无效</div><p style="color:var(--danger);">分隔符不能包含换行或双引号，请改用其他单/多字符组合。</p>';return;}
 var enUI=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))||/lang=en-US/i.test(location.search);
+if(sep===''){__lastIssues=-1;__lastResult=null;document.getElementById('result').innerHTML='<div class="result-title">'+(enUI?'Invalid delimiter':'分隔符无效')+'</div><p style="color:var(--danger);">'+(enUI?'The delimiter cannot be empty. Enter one character (such as , or ; or \t) or a multi-character delimiter (such as ||).':'分隔符不能为空，请填写单个字符（如 , 或 ; 或 \t）或多字符分隔符（如 ||）。')+'</p>';return;}
+if(/[\r\n"]/.test(sep)){__lastIssues=-1;__lastResult=null;document.getElementById('result').innerHTML='<div class="result-title">'+(enUI?'Invalid delimiter':'分隔符无效')+'</div><p style="color:var(--danger);">'+(enUI?'The delimiter cannot contain a newline or a double quote. Use another character combination.':'分隔符不能包含换行或双引号，请改用其他单/多字符组合。')+'</p>';return;}
 var parsed=parseCSV(src,sep);
 var lines=parsed.records;
-if(!lines.length){__lastIssues=-1;document.getElementById('result').innerHTML='<div class="result-title">提示</div><p class="muted">请粘贴 CSV。</p>';return;}
+if(!lines.length){__lastIssues=-1;__lastResult=null;document.getElementById('result').innerHTML='<div class="result-title">'+(enUI?'Notice':'提示')+'</div><p class="muted">'+(enUI?'Paste CSV first.':'请粘贴 CSV。')+'</p>';return;}
 var expect=lines[0].fields.length;
 var issues=parsed.errors.slice();
 var blankLines=parsed.blankLines||[];
@@ -309,6 +311,7 @@ if(blankLines.length){html+='<p class="muted" style="margin-top:8px;font-size:13
 if(issues.length){html+='<ul style="margin-top:10px;font-size:13px;color:#B91C1C;">'+issues.map(function(x){return '<li>'+escH(x)+'</li>';}).join('')+'</ul>';}
 else html+='<p style="color:#16a34a;margin-top:10px;">✅ '+(enUI?'No column-count or quote issues found.':'未发现列数/引号问题。')+'</p>';
 __lastIssues=issues.length;
+__lastResult={rows:lines.length,expect:expect,issues:issues.slice(),blankLines:blankLines.slice(),src:src,sep:sep,at:Date.now()};
 const __g3=html;document.getElementById('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));}
 function resetForm(){document.getElementById('src').value='name,age,city\nAlice,30,Beijing\nBob,25,Shanghai\nCarol,28';
       document.getElementById('sep').value=',';
@@ -334,7 +337,7 @@ function __csv_validatorResText(){
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
     if(/^(等待输入|请输入文本|Waiting for input|Please enter text)/.test(t)) return '';
-    return t.slice(0, 2000);
+    return t;
 }
 function __csv_validatorScore(t){
     var s=String(t||'');
@@ -420,15 +423,32 @@ function __csv_validatorExtras(){
 }
 function __csv_validatorExport(){
     if (typeof TBKit === 'undefined') return;
-    try{
-        var box=document.querySelector('#csv_validatorTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__csv_validatorSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
-            __csv_validatorRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#csv_validatorTable','csv-validator.csv'); } catch(e){}
+    var en=(TBKit.util&&(TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||'')))?true:false;
+    // 导出当前校验明细：无效/未校验状态拒绝导出，避免把上一条历史当成当前结果。
+    if(__lastIssues<0||!__lastResult){
+        try{ ToolBox.showToast(en?'Nothing valid to export: fix the input or delimiter first.':'当前没有可导出的有效校验结果，请先修正输入或分隔符。','warning'); }catch(e){}
+        return;
+    }
+    var r=__lastResult;
+    var old=document.getElementById('csvValidatorExport'); if(old) old.parentNode.removeChild(old);
+    var tbl=document.createElement('table'); tbl.id='csvValidatorExport'; tbl.style.display='none';
+    var thead=document.createElement('thead'); var tr=document.createElement('tr');
+    (en?['Item','Value']:['项目','数值']).forEach(function(h){var th=document.createElement('th');th.textContent=h;tr.appendChild(th);});
+    thead.appendChild(tr); tbl.appendChild(thead);
+    var tbody=document.createElement('tbody');
+    var rows=[
+      [en?'Checked at':'校验时间', new Date(r.at).toLocaleString()],
+      [en?'Delimiter':'分隔符', r.sep],
+      [en?'Rows':'行数', r.rows],
+      [en?'Expected columns':'标准列数', r.expect],
+      [en?'Issue count':'问题数', r.issues.length],
+      [en?'Blank rows':'空白行', r.blankLines.length?r.blankLines.join(', '):(en?'none':'无')]
+    ];
+    if(r.issues.length) r.issues.forEach(function(x,i){ rows.push([(en?'Issue ':'问题 ')+(i+1), x]); });
+    rows.forEach(function(row){var trr=document.createElement('tr');row.forEach(function(v){var td=document.createElement('td');td.textContent=v==null?'':v;trr.appendChild(td);});tbody.appendChild(trr);});
+    tbl.appendChild(tbody); document.body.appendChild(tbl);
+    try{ TBKit.util.exportTable('#csvValidatorExport',en?'csv-validation-current.csv':'csv校验-当前明细.csv'); }
+    finally{ if(tbl.parentNode) tbl.parentNode.removeChild(tbl); }
 }
 function __csv_validatorPresets(){
     if (typeof TBKit === 'undefined') return;

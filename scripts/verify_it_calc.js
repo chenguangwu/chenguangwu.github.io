@@ -5460,7 +5460,25 @@ const CASES = [
     slug: "it/csv-validator",
     clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');var init=h.indexOf('var __lastIssues=-1;')>=0;var guard=h.indexOf('if(__lastIssues<0) return;')>=0;document.getElementById('__tbProbe').textContent='CSVVALID '+((init&&guard)?'OK':'BAD');"],
     expect: ["CSVVALID OK"],
-    ref: "分隔符无效/空输入等未通过校验的状态记为 -1 且不写入历史，避免被当作通过记录或沿用上次问题数评分；合法校验路径不受影响。",
+    ref: "分隔符无效/空输入等未通过校验的状态记为 -1 且不写入历史，避免被当作通过记录或沿用上次问题数评分；合法校验路径不受影响。"
+  },
+  {
+    slug: "it/csv-validator",
+    clicks: ["var nl=String.fromCharCode(10);var p=parseCSV('a,b'+nl+'1,2'+nl+nl+'3,4',',');document.getElementById('__tbProbe').textContent='BLANK '+p.blankLines.join(',');"],
+    expect: ["BLANK 3"],
+    ref: "第287批：空行行号必须指向空行本身（第 3 行），旧实现先 physLine++ 再 push → 误报第 4 行。",
+  },
+  {
+    slug: "it/csv-validator",
+    clicks: ["globalThis.TBKit={util:{isEn:function(){return true},exportTable:function(){}}};document.getElementById('sep').value='';calcTool();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');document.getElementById('__tbProbe').textContent='ENERR '+((__lastIssues===-1&&__lastResult===null&&h.indexOf('Invalid delimiter')>=0&&h.indexOf('请输入有效负压')<0)?'OK':'BAD');"],
+    expect: ["ENERR OK"],
+    ref: "第287批：英文态空分隔符提示走英文分支，且无效态不保留 __lastResult（拒绝导出旧数据）。",
+  },
+  {
+    slug: "it/csv-validator",
+    clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/csv-validator.html','utf8');var ok=h.indexOf('function __csv_validatorExport')>=0&&h.indexOf('__lastIssues<0||!__lastResult')>=0&&h.indexOf('slice(0, 2000)')<0&&h.indexOf('csvValidatorExport')>=0;document.getElementById('__tbProbe').textContent='CURX '+((ok)?'OK':'BAD');"],
+    expect: ["CURX OK"],
+    ref: "第287批：明细导出改为当前校验结构（拒绝无效态、不再导出历史表）；历史结果文本不再截断 2000 字符。",
   },
   {
     slug: "it/csv-validator",
