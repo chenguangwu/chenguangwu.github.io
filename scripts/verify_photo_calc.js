@@ -928,6 +928,36 @@ const CASES = [
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/photo/equivalent-focal.html','utf8');var ok=h.indexOf('Please fill in')>=0&&h.indexOf('denominator in this calculation')>=0&&h.indexOf('Inputs cannot all be 0')>=0&&h.indexOf('Crop factor')>=0;document.getElementById('__tbProbe').textContent='EFGGB '+(ok?'OK':'BAD');"],
   expect: ["EFGGB OK"],
   ref: "等效焦距守卫同样双语化：英文提示与英文标签（Actual focal length / Crop factor / Sensor width）存在。"
+},
+{
+  "slug": "photo/photo-3",
+  "clicks": ["var e=String(__photo_3Export),r=String(__photo_3ResText),hd=String(__photo_3Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P3EXP '+(ok?'OK':'BAD');"],
+  "expect": ["P3EXP OK"],
+  "ref": "第301批：闪光指数导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
+},
+{
+  "slug": "photo/photo-4",
+  "clicks": ["var e=String(__photo_4Export),r=String(__photo_4ResText),hd=String(__photo_4Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P4EXP '+(ok?'OK':'BAD');"],
+  "expect": ["P4EXP OK"],
+  "ref": "第301批：星空曝光导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
+},
+{
+  "slug": "photo/photo-5",
+  "clicks": ["var e=String(__photo_5Export),r=String(__photo_5ResText),hd=String(__photo_5Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P5EXP '+(ok?'OK':'BAD');"],
+  "expect": ["P5EXP OK"],
+  "ref": "第301批：超焦距导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
+},
+{
+  "slug": "photo/photo-6",
+  "clicks": ["var e=String(__photo_6Export),r=String(__photo_6ResText),hd=String(__photo_6Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P6EXP '+(ok?'OK':'BAD');"],
+  "expect": ["P6EXP OK"],
+  "ref": "第301批：视角导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
+},
+{
+  "slug": "photo/photo-7",
+  "clicks": ["var e=String(__photo_7Export),r=String(__photo_7ResText),hd=String(__photo_7Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P7EXP '+(ok?'OK':'BAD');"],
+  "expect": ["P7EXP OK"],
+  "ref": "第301批：放大倍率导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
 }
 ];
 
