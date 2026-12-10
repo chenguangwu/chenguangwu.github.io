@@ -136,7 +136,7 @@
     <div class="input-row">
       <div>
         <label for="marker">炎症指标类型</label>
-        <select id="marker" onchange="calc()">
+        <select id="marker">
           <option value="esr" selected>ESR (红细胞沉降率)</option>
           <option value="crp">CRP (C反应蛋白)</option>
         </select>
@@ -163,7 +163,7 @@
     </div>
 
     <div class="toolbar">
-      <div id="das28Presets"></div><button type="button" class="btn primary" onclick="calc()">计算 DAS28</button><button class="btn" type="button" onclick="__das28Export()">导出明细 CSV</button>
+      <div id="das28Presets"></div><button type="button" class="btn primary" onclick="calc()">计算 DAS28</button><button class="btn" type="button" onclick="__das28Export()">导出当前明细 CSV</button><button class="btn" type="button" onclick="__das28ExportHistory()">导出历史 CSV</button>
       <button type="button" class="btn" onclick="copyResult()">复制结果</button>
     </div>
 
@@ -189,9 +189,9 @@
     <table>
       <thead><tr><th scope="col">DAS28</th><th scope="col">疾病活动度</th><th scope="col">治疗目标</th></tr></thead>
       <tbody>
-        <tr><td>&lt;2.6</td><td style="color:var(--success);">临床缓解</td><td>维持治疗，考虑减量</td></tr>
+        <tr><td>&lt;2.6</td><td style="color:var(--success);">临床缓解</td><td>维持或减量由专科结合持续缓解时间与风险决定</td></tr>
         <tr><td>2.6–3.2</td><td style="color:var(--info);">低活动度</td><td>达标，维持治疗</td></tr>
-        <tr><td>3.2–5.1</td><td style="color:var(--warning);">中等活动度</td><td>调整DMARDs/bDMARDs</td></tr>
+        <tr><td>3.2–5.1</td><td style="color:var(--warning);">中等活动度</td><td>治疗调整由专科结合基线评分与风险评估决定</td></tr>
         <tr><td>&gt;5.1</td><td style="color:var(--danger);">高活动度</td><td>强化治疗，评估靶向治疗</td></tr>
       </tbody>
     </table>
@@ -281,9 +281,12 @@ var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&
 document.getElementById('resultRefBar').innerHTML='';
 // RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
 var __rhReq=['tjc','sjc','gh','markerVal'];
-if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter tender joint count, swollen joint count, and marker value.':'请填写压痛关节数、肿胀关节数与标志物值')+'</p>';return;}
+var __rhNames={tjc:['压痛关节数','tender joint count'],sjc:['肿胀关节数','swollen joint count'],gh:['整体健康评分 GH','overall health (GH)'],markerVal:['ESR/CRP 值','ESR/CRP value']};
+var __rhMiss=__rhReq.filter(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';});
+if(__rhMiss.length){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?('Please enter: '+__rhMiss.map(function(k){return __rhNames[k][1];}).join(', ')):('请填写：'+__rhMiss.map(function(k){return __rhNames[k][0];}).join('、')))+'</p>';return;}
 
-  var marker=document.getElementById('marker').value;
+  var __mEl=document.getElementById('marker');
+  var marker=(__mEl&&__mEl.value)?__mEl.value:((__mEl&&__mEl.selectedIndex===1)?'crp':'esr');
   var markerVal=parseFloat(document.getElementById('markerVal').value);
   var tjc=parseFloat(document.getElementById('tjc').value);
   var sjc=parseFloat(document.getElementById('sjc').value);
@@ -304,13 +307,15 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   }
 
   das28=Math.round(das28*100)/100;
+  window.__das28Cur={score:das28,level:null,marker:marker,markerVal:markerVal,tjc:tjc,sjc:sjc,gh:gh,formula:formula};
 
   var level,color,advice;
-  if(das28<2.6){level=en?'Remission':'临床缓解';color='#065F46';advice=en?'Disease in remission, meeting the T2T treatment target. Maintain the current regimen; consider tapering DMARDs/bDMARDs gradually with regular monitoring.':'病情缓解，达到T2T治疗目标。维持当前治疗方案，可考虑逐步减量DMARDs/bDMARDs，定期监测。';}
-  else if(das28<3.2){level=en?'Low activity':'低活动度';color='#1D4ED8';advice=en?'Low activity, close to target. Maintain current treatment with continued monitoring to achieve remission.':'低活动度，接近达标。维持当前治疗，持续监测，争取达到临床缓解。';}
-  else if(das28<5.1){level=en?'Moderate activity':'中等活动度';color='#92400E';advice=en?'Moderate activity, below target. Adjust the regimen: optimize DMARD dose (e.g., methotrexate), consider adding or switching to a bDMARD or JAK inhibitor.':'中等活动度，未达标。需调整治疗方案：优化DMARDs(甲氨蝶呤等)剂量，考虑加用或切换bDMARDs/JAK抑制剂。';}
-  else{level=en?'High activity':'高活动度';color='#B91C1C';advice=en?'High activity requiring active treatment. Intensify combined DMARD therapy; assess indication for starting a bDMARD (TNF inhibitor/IL-6 inhibitor/anti-CD20) or JAK inhibitor.':'高活动度，需积极治疗。强化DMARDs联合治疗，评估启动bDMARDs(TNF抑制剂/IL-6抑制剂/抗CD20)或JAK抑制剂指征。';}
+  if(das28<2.6){level=en?'Remission':'临床缓解';color='#065F46';advice=en?'Remission range on this single assessment. Treatment continuation or tapering is a specialist decision based on sustained remission, prior therapy and risk.':'本次评估处于缓解区间。是否维持或减量需由专科结合持续缓解时间、既往治疗与风险决定。';}
+  else if(das28<3.2){level=en?'Low activity':'低活动度';color='#1D4ED8';advice=en?'Low activity on this single assessment. Continue monitoring; treatment changes are decided by the specialist.':'本次评估为低活动度。建议继续监测；治疗调整由专科决定。';}
+  else if(das28<5.1){level=en?'Moderate activity':'中等活动度';color='#92400E';advice=en?'Moderate activity on this single assessment. Treatment adjustment should be individualised by the specialist using baseline scores, treatment history and risk assessment.':'本次评估为中等活动度。是否调整治疗需由专科结合基线评分、治疗史与风险评估个体化决定。';}
+  else{level=en?'High activity':'高活动度';color='#B91C1C';advice=en?'High activity on this single assessment. Prompt specialist review is advised; drug choice and dose depend on disease history, prior therapies and risk.':'本次评估为高活动度。建议尽快由专科复评；药物选择与剂量取决于病程、既往治疗与风险。';}
 
+  window.__das28Cur.level=level;
   var html='<div class="stat-grid">';
   html+='<div class="stat-card"><div class="val" style="color:'+color+';">'+das28+'</div><div class="lbl">'+(en?'DAS28 score':'DAS28 评分')+'</div></div>';
   html+='<div class="stat-card"><div class="val" style="color:'+color+';font-size:18px;">'+level+'</div><div class="lbl">'+(en?'Disease activity':'疾病活动度')+'</div></div>';
@@ -327,12 +332,22 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   document.getElementById('result').innerHTML=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
 }
 
-document.getElementById('marker').addEventListener('change',function(){
-  var isEsr=this.value==='esr';
-  const __g2=isEsr?'ESR (mm/h)':'CRP (mg/L)';document.getElementById('markerLabel').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
-  document.getElementById('markerVal').value=isEsr?20:10;
+var __das28MarkerMem={esr:'20',crp:'10'},__das28MarkerPrev='esr';
+function __das28SyncMarkerLabel(){
+  var sel=document.getElementById('marker'), lb=document.getElementById('markerLabel');
+  if(!sel||!lb) return;
+  lb.textContent=((sel.value||((sel.selectedIndex===1)?'crp':'esr'))==='esr')?'ESR (mm/h)':'CRP (mg/L)';
+}
+function __das28SetMarker(val){
+  var sel=document.getElementById('marker'), mv=document.getElementById('markerVal');
+  if(sel) sel.value=val;
+  __das28MarkerMem[__das28MarkerPrev]=mv.value;
+  __das28MarkerPrev=val;
+  __das28SyncMarkerLabel();
+  mv.value=(__das28MarkerMem[val]!=null?__das28MarkerMem[val]:(val==='esr'?'20':'10'));
   __das28_skip=true; calc(); __das28_skip=false;
-});
+}
+document.getElementById('marker').addEventListener('change',function(){ __das28SetMarker(this.value); });
 
 function copyResult(){
   ToolBox.copyText(document.getElementById('result').innerText, i18nText('msg030'));
@@ -449,7 +464,7 @@ function __das28Time(t){
 function __das28Render(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__das28Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
@@ -479,11 +494,11 @@ function __das28Render(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
+            var v=parseFloat(arr[j].d.__das28Val);
             if(isFinite(v)){nums.push(v);labels.push(__das28Time(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#das28Chart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#das28Chart',{labels:labels,series:[{name:en?'DAS28 score trend':'DAS28 分值趋势',data:nums}]});
         }
     }catch(e3){}
 }
@@ -513,10 +528,34 @@ function __das28Extras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__das28Score(res);
+    if(window.__das28Cur&&isFinite(window.__das28Cur.score)) rec.__das28Val=window.__das28Cur.score;
     TBKit.history.record(rec);
     __das28Render(keys,rk,en);
 }
 function __das28Export(){
+    if (typeof TBKit === 'undefined') return;
+    var cur=window.__das28Cur;
+    y:try{
+        if(!cur||!isFinite(cur.score)){ alert('请先完成一次有效计算'); break y; }
+        var en=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?true:false;
+        var head=[en?'Item':'项目',en?'Value':'数值'];
+        var rows=[
+            [en?'Marker':'炎症指标',(cur.marker==='esr')?(en?'ESR':'ESR'):(en?'CRP':'CRP')],
+            [en?'Marker value':'标志物值',cur.markerVal],
+            [en?'Tender joint count':'压痛关节数',cur.tjc],
+            [en?'Swollen joint count':'肿胀关节数',cur.sjc],
+            [en?'Overall health (GH)':'整体健康评分 GH',cur.gh],
+            [en?'DAS28 score':'DAS28 评分',cur.score],
+            [en?'Activity level':'活动度',cur.level],
+            [en?'Formula':'计算公式',cur.formula]
+        ];
+        var box=document.getElementById('das28CurrentTable');
+        if(!box){box=document.createElement('div');box.id='das28CurrentTable';document.body.appendChild(box);}
+        TBKit.matrix.table('#das28CurrentTable',{head:head,rows:rows});
+        TBKit.util.exportTable('#das28CurrentTable',en?'das28-current.csv':'das28-当前明细.csv');
+    }catch(e){}
+}
+function __das28ExportHistory(){
     if (typeof TBKit === 'undefined') return;
     try{
         var box=document.querySelector('#das28Table');
@@ -526,20 +565,20 @@ function __das28Export(){
             __das28Render(keys,en?'Result':'结果',en);
         }
     }catch(e){}
-    try { TBKit.util.exportTable('#das28Table','das28.csv'); } catch(e){}
+    try { TBKit.util.exportTable('#das28Table','das28-history.csv'); } catch(e){}
 }
 function __das28Presets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#das28Presets',[{label:'默认参数',labelEn:'Default',values:{'marker':'esr', 'markerVal':'20', 'tjc':'5', 'sjc':'3', 'gh':'30'}},
   {"label":"ESR·高活动","labelEn":"ESR high","values":{"marker":"esr","markerVal":"55","tjc":"10","sjc":"8","gh":"70"}},
   {"label":"CRP·中活动","labelEn":"CRP moderate","values":{"marker":"crp","markerVal":"20","tjc":"5","sjc":"3","gh":"40"}},
-  {"label":"ESR·低活动","labelEn":"ESR low","values":{"marker":"esr","markerVal":"15","tjc":"2","sjc":"1","gh":"20"}}],function(){ calc(); });
+  {"label":"ESR·低活动","labelEn":"ESR low","values":{"marker":"esr","markerVal":"15","tjc":"2","sjc":"1","gh":"20"}}],function(){ __das28MarkerPrev=document.getElementById('marker').value; __das28MarkerMem[__das28MarkerPrev]=document.getElementById('markerVal').value; __das28SyncMarkerLabel(); __das28_skip=true; calc(); __das28_skip=false; });
 }
 var __das28_f0=(typeof calc==='function')?calc:null;
 if(__das28_f0){
     calc=function(){ var __r=__das28_f0.apply(null,arguments); try{ __das28Extras(); }catch(e){} return __r; };
 }
-function __das28Boot(){ try{ __das28Presets(); }catch(e){} }
+function __das28Boot(){ try{ __das28SyncMarkerLabel(); __das28Presets(); }catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __das28Boot();
 else document.addEventListener('DOMContentLoaded', __das28Boot);
 </script>

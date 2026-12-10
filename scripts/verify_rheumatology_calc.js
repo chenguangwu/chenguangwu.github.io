@@ -2,6 +2,27 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第274批：DAS28 缺项提示/指标切换/明细导出/趋势 =====
+{ slug:"rheumatology/das28",
+  inputs:{tjc:"5",sjc:"3",gh:"",markerVal:"20"},
+  expect:["请填写：整体健康评分 GH"],
+  ref:"第274批·卡4：缺项提示必须逐项列出，缺 GH 时点出「整体健康评分 GH」；旧提示只提关节数与标志物。" },
+{ slug:"rheumatology/das28",
+  clicks:["__das28SetMarker('crp');document.getElementById('markerVal').value='33';calc();__das28SetMarker('esr');__das28SetMarker('crp');var ok=document.getElementById('markerVal').value==='33'&&document.getElementById('markerLabel').textContent==='CRP (mg/L)';document.getElementById('__tbProbe').textContent='DASMEM '+((ok)?'OK':'BAD '+document.getElementById('markerVal').value+'/'+document.getElementById('markerLabel').textContent);"],
+  expect:["DASMEM OK"],
+  ref:"第274批·卡5：切换指标保留各类型已填值（CRP 33 切走再切回仍为 33），标签同步；旧实现每次切换覆盖为 20/10，并有内联 onchange 先算一次中间态。" },
+{ slug:"rheumatology/das28",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){},isEn:function(){return false;}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(sel,cfg){globalThis.__dHead=cfg.head;globalThis.__dRows=cfg.rows;}},chart:{line:function(){}},preset:{bar:function(){}}};document.getElementById('tjc').value='6';document.getElementById('sjc').value='8';document.getElementById('markerVal').value='40';document.getElementById('gh').value='70';calc();__das28Export();var h=globalThis.__dHead||[],r=globalThis.__dRows||[];var ok=h.indexOf('时间')<0&&h.indexOf('项目')>=0&&r.some(function(x){return String(x[0]).indexOf('DAS28 评分')>=0&&String(x[1]).indexOf('5.')>=0;});document.getElementById('__tbProbe').textContent='DASEXP '+((ok)?'OK':'BAD '+JSON.stringify(h)+' '+JSON.stringify(r).slice(0,80));"],
+  expect:["DASEXP OK"],
+  ref:"第274批·卡6：明细导出只含当前输入与评分（无时间列、无历史行）；旧实现导出最近十条历史表。" },
+{ slug:"rheumatology/das28",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [{t:Date.now(),d:{tjc:'5',sjc:'3',markerVal:'20',gh:'30',__das28Val:'4.25','结果':'A'}},{t:Date.now(),d:{tjc:'10',sjc:'8',markerVal:'55',gh:'70',__das28Val:'6.10','结果':'B'}}];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(sel,cfg){globalThis.__dH=cfg.head;globalThis.__dR=cfg.rows;}},chart:{line:function(sel,cfg){globalThis.__dC=cfg.series&&cfg.series[0]?cfg.series[0]:null;}}};__das28Render(['tjc','sjc','markerVal','gh'],'结果',false);var h=globalThis.__dH||[],c=globalThis.__dC||{};var ok=h.indexOf('结论')<0&&h.indexOf('通过')<0&&String(c.name).indexOf('DAS28 分值趋势')>=0&&String(c.data).indexOf('4.25')>=0;document.getElementById('__tbProbe').textContent='DASTREND '+((ok)?'OK':'BAD '+JSON.stringify(h)+'/'+String(c.name));"],
+  expect:["DASTREND OK"],
+  ref:"第274批·卡6：历史表去「结论」列，趋势改画真实 DAS28 分值而非 0/1 有效性。" },
+{ slug:"rheumatology/das28",
+  inputs:{tjc:"6",sjc:"8",markerVal:"40",gh:"70"},
+  expect:["本次评估为高活动度。建议尽快由专科复评"],
+  ref:"第274批·卡1：单次评分只给活动度参考与专科复评提示，不再直接给出甲氨蝶呤/bDMARD/JAK 等药物调整指令。" },
 // ===== 第272批：dRVVT 混合试验未检测态 =====
 { slug:"rheumatology/detector-8",
   inputs:{screen:"45",confirm:"38",normal:"35",aptt:"40",apttNormal:"32",mixing:"na"},
@@ -448,7 +469,7 @@ const CASES = [
   "ref": "原生缺陷修复：6 个下拉全部改为「请选择」空值默认，首屏不再直接给「高度可能 pSS / 需排查 SLE」诊断倾向与用药/妊娠管理建议。"
 },
 { slug:"rheumatology/complement-level", inputs:{"c3":"","c4":""}, expect:["请填写C3 与 C4 补体水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
-{ slug:"rheumatology/das28", inputs:{"tjc":"","sjc":"","markerVal":""}, expect:["请填写压痛关节数、肿胀关节数与标志物值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
+{ slug:"rheumatology/das28", inputs:{"tjc":"","sjc":"","markerVal":""}, expect:["请填写：压痛关节数、肿胀关节数、ESR/CRP 值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/gout-uric-acid", inputs:{"ua":""}, expect:["请填写血尿酸值"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/igg4-level", inputs:{"igg4":"","igg":""}, expect:["请填写IgG4 与 IgG 水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
 { slug:"rheumatology/il6-inflammation", inputs:{"il6":"","crp":""}, expect:["请填写IL-6 与 CRP 水平"], ref:"核心检验值留空不得给出阴阳性/活动度结论（RHEMCLR）" },
