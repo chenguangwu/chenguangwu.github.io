@@ -450,7 +450,10 @@ function __estimate_9ResText(){
 function __estimate_9Score(t){
     var s=String(t||'');
     if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    if(/未填写接收门限|No receiver threshold|未填写发射功率|Transmit power is empty/i.test(s)) return 2;
+    if(/低于门限|below the threshold|不满足/i.test(s)) return -1;
+    if(/满足门限|meets the threshold/i.test(s)) return 1;
+    return 2;
 }
 function __estimate_9Time(t){
     var d=new Date(t);
@@ -464,9 +467,12 @@ function __estimate_9Render(keys,rk,en){
         var rows=arr.map(function(it){
             var row=[__estimate_9Time(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
-            var r=it.d[rk];row.push(r==null?'':r);
+            var r=it.d[rk];
+            var rawSc=parseFloat(it.d.__tbScore);
+            var sc=isFinite(rawSc)?rawSc:2;
+            if(r) sc=__estimate_9Score(res);
+            row.push(sc===2?(en?'Not judged':'未判定'):(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')));
+            row.push(r==null?'':r);
             return row;
         });
         TBKit.matrix.table('#estimate_9Table',{head:head,rows:rows});

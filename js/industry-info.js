@@ -134,7 +134,7 @@ window.INDUSTRY_INFO = {
   'forensic-medicine'    : { name: '法医学', icon: '⚖️', hot: 108131 },
   'usedcar'              : { name: '二手车', icon: '🚙', hot: 107158 },
   'paper'                : { name: '造纸印刷', icon: '📄', hot: 106765 },
-  'sales'                : { name: '销售管理', icon: '📈', hot: 102473 },
+  'sales'                : { name: '销售管理', icon: '📈', hot: 102475 },
   'fire'                 : { name: '消防安全', icon: '🚒', hot: 96736 },
   'startup'              : { name: '创业孵化', icon: '🚀', hot: 95778 },
   'security'             : { name: '网络安全', icon: '🔒', hot: 93751 },
