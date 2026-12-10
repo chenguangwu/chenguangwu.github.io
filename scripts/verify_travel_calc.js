@@ -329,6 +329,36 @@ const CASES = [
 },
 {
   "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "100", "consumption": "8", "price": "7.5", "tolls": "", "people": "2" },
+  "expect": ["请填写通行费（无通行费请填 0），留空不再默认按 0 计算。"],
+  "ref": "通行费空值：留空不得静默按 0 计入总额，须要求显式填写（无通行费填 0），保留合法 0 可用；旧实现留空即 tollVal=0 照常出结果。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "inputs": { "distance": "100", "consumption": "10", "price": "10", "tolls": "1", "people": "3" },
+  "expect": ["¥33.66（其中 2 人 ¥33.67）"],
+  "ref": "整数分分账：总额 100+1=101 元分 3 人，每人独立四舍五入得 33.67×3=100.01 与总额不符；须按整数分分配，2 人 33.67、1 人 33.66，逐人合计等于 101。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["clearCompare();document.getElementById('distance').value='100';document.getElementById('consumption').value='8';document.getElementById('price').value='7.5';document.getElementById('tolls').value='0';document.getElementById('people').value='2';addToCompare();addToCompare();renderCompare();document.getElementById('__tbProbe').textContent='RTTIE '+document.getElementById('compareList').textContent;"],
+  "expect": ["并列 2 个方案"],
+  "ref": "并列最低：两辆条件相同的车总额相同，旧实现 `.find()` 只报首个，须把并列最低全部列出并注明数量。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["clearCompare();document.getElementById('distance').value='100';document.getElementById('consumption').value='8';document.getElementById('price').value='7.5';document.getElementById('tolls').value='0';document.getElementById('people').value='4';var n=document.getElementById('name')||null;addToCompare();document.getElementById('people').value='2';addToCompare();renderCompare();setCompareSort('person');renderCompare();document.getElementById('__tbProbe').textContent='RTPERSON '+document.getElementById('compareList').textContent;"],
+  "expect": ["人均最低方案"],
+  "ref": "人均排序：同总额下 4 人方案人均更低，切换「按人均」后结论须改按人均最低并给出人均值；旧实现只有总额口径。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
+  "clicks": ["clearCompare();document.getElementById('distance').value='300';document.getElementById('consumption').value='8';document.getElementById('price').value='7.5';document.getElementById('tolls').value='100';document.getElementById('people').value='2';addToCompare();renderCompare();var c=document.getElementById('compareList').textContent;var c=(document.getElementById('compareList').innerHTML||'');document.getElementById('__tbProbe').textContent='RTTOLL '+(c.indexOf('通行费')>=0&&c.indexOf('¥100')>=0?'OK':'BAD');"],
+  "expect": ["RTTOLL OK"],
+  "ref": "通行费展示：对比卡须展示各方案通行费，否则不同过路费方案的总费用差异无法解释；旧实现无通行费项。"
+},
+{
+  "slug": "travel/road-trip-gas-cost",
   "clicks": ["var h=__tbFs.readFileSync(process.cwd()+'/tools/travel/road-trip-gas-cost.html','utf8');var a=h.indexOf('function addToCompare'),b=h.indexOf('function renderCompare'),seg=h.slice(a,b);var p=seg.indexOf('compareList.push(data)'),q=seg.indexOf('__roadTripCompareLoaded = true');var ok=p>=0&&q>p;document.getElementById('__tbProbe').textContent='CMPLOAD '+(ok?'OK':'BAD');"],
   "expect": ["CMPLOAD OK"],
   "ref": "会话优先：用户在首次进入对比页前加入车辆时，addToCompare 应立刻把 __roadTripCompareLoaded 置真；否则首次 renderCompare 会用 localStorage 覆盖会话列表，存储失败时刚加入车辆消失。真机已模拟 setItem 抛配额错并核验 count/cards 均为 1。"

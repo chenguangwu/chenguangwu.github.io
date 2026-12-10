@@ -337,6 +337,13 @@
 <script>
 const HISTORY_KEY = 'roadtrip_history';
 const COMPARE_KEY = 'roadtrip_compare';
+// 对比排序口径：'total' 按总额最低，'person' 按人均最低；会话内切换，不写存储。
+var __roadTripCompareSort = 'total';
+function setCompareSort(mode) {
+  if (mode !== 'total' && mode !== 'person') return;
+  __roadTripCompareSort = mode;
+  renderCompare();
+}
 const MAX_HISTORY = 20;
 
 let compareList = [];
@@ -410,17 +417,33 @@ function readTripInputs() {
   if (c.v < 0) return { ok: false, msg: '油耗/电耗不能为负数，请检查输入。' };
   if (!p.ok) return { ok: false, msg: '请填写有效的油价/电价（大于等于 0 的数字）。' };
   if (p.v < 0) return { ok: false, msg: '油价/电价不能为负数，请检查输入。' };
-  let tollVal = 0;
-  if (raw.t !== '') {
-    if (!toll.ok) return { ok: false, msg: '通行费需为有效数字（可留空，默认为 0）。' };
-    if (toll.v < 0) return { ok: false, msg: '通行费不能为负数，请检查输入。' };
-    tollVal = toll.v;
-  }
+  // 通行费不默认成 0：留空视为未填写，要求显式输入 0（无通行费）以免把「没填」当成「免费」。
+  if (!toll.ok) return { ok: false, msg: '请填写通行费（无通行费请填 0），留空不再默认按 0 计算。' };
+  if (toll.v < 0) return { ok: false, msg: '通行费不能为负数，请检查输入。' };
+  const tollVal = toll.v;
   if (!people.ok) return { ok: false, msg: '请填写有效的乘车人数（正整数）。' };
   if (!Number.isInteger(people.v) || people.v < 1) return { ok: false, msg: '乘车人数须为不小于 1 的正整数。' };
   return { ok: true, d: d.v, c: c.v, p: p.v, t: tollVal, people: people.v };
 }
 
+// 分账：以「分」为单位整数分配，余数由前 K 人各多承担 1 分，逐人合计严格等于总额。
+function rtSplitParts(total, n) {
+  const cents = Math.round(total * 100);
+  const base = Math.floor(cents / n);
+  const remainder = cents - base * n; // 需要多付 1 分的人数
+  return {
+    base: base / 100,
+    remainder: remainder,
+    high: (base + 1) / 100,
+    lowCount: n - remainder,
+    highCount: remainder
+  };
+}
+function rtPerPersonText(total, n) {
+  const s = rtSplitParts(total, n);
+  if (s.remainder <= 0) return '¥' + s.base.toFixed(2);
+  return '¥' + s.base.toFixed(2) + '（其中 ' + s.highCount + ' 人 ¥' + s.high.toFixed(2) + '）';
+}
 function clearTripResults() {
   ['totalCost', 'fuelAmount', 'fuelCost', 'tollCost', 'perPerson', 'perKm', 'perPersonKm'].forEach(function(id) {
     const e = document.getElementById(id);
@@ -453,7 +476,7 @@ function calc() {
   const __g1=fuel.toFixed(1) + (ev ? ' kWh' : ' L');document.getElementById('fuelAmount').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2='¥' + fuelCost.toFixed(2);document.getElementById('fuelCost').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const __g3='¥' + Number(t).toFixed(2);document.getElementById('tollCost').textContent=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
-  const __g4='¥' + perPerson.toFixed(2);document.getElementById('perPerson').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
+  const __g4=rtPerPersonText(total, people);document.getElementById('perPerson').textContent=(typeof __g4==='number'?(isFinite(__g4)?__g4:'—'):String(__g4).replace(/Infinity|NaN/g,'—'));
   const __g5='¥' + perKm.toFixed(2);document.getElementById('perKm').textContent=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
   const __g6='¥' + perPersonKm.toFixed(2);document.getElementById('perPersonKm').textContent=(typeof __g6==='number'?(isFinite(__g6)?__g6:'—'):String(__g6).replace(/Infinity|NaN/g,'—'));
 }
@@ -480,7 +503,8 @@ function __rtExport(){
       [en?(carType==='ev'?'Energy needed (kWh)':'Fuel needed (L)'):(carType==='ev'?'所需电量 (kWh)':'所需油量 (L)'), fuel.toFixed(1)],
       [en?(carType==='ev'?'Electricity cost (CNY)':'Fuel cost (CNY)'):(carType==='ev'?'电费 (元)':'油费 (元)'), fuelCost.toFixed(2)],
       [en?'Total cost (CNY)':'全程总费用 (元)', total.toFixed(2)],
-      [en?'Cost per person (CNY)':'人均费用 (元)', perPerson.toFixed(2)],
+      [en?'Cost per person (CNY)':'人均费用 (元)', rtSplitParts(total, people).base.toFixed(2)],
+      [en?'Per-person split note':'人均分摊说明', (function(){var s=rtSplitParts(total,people);return s.remainder>0?(s.lowCount+' 人 × ¥'+s.base.toFixed(2)+' + '+s.highCount+' 人 × ¥'+s.high.toFixed(2)+'（整数分平摊，合计等于总额）'):'按整数分均分，无余数';})()],
       [en?'Cost per km (CNY)':'每公里成本 (元)', perKm.toFixed(2)],
       [en?'Cost per person per km (CNY)':'人均每公里 (元)', perPersonKm.toFixed(2)]
     ];
@@ -676,6 +700,7 @@ function renderCompare() {
         </div>
         <div class="compare-row">
           <div class="compare-item"><div class="v">¥${item.total}</div><div class="l">${t('总费用','Total cost')}</div></div>
+          <div class="compare-item"><div class="v">¥${item.tolls}</div><div class="l">${t('通行费','Tolls')}</div></div>
           <div class="compare-item"><div class="v">${item.distance} km</div><div class="l">${t('总里程','Distance')}</div></div>
           <div class="compare-item"><div class="v">${item.fuel}${amountUnit}</div><div class="l">${ev ? t('耗电量','Energy used') : t('耗油量','Fuel used')}</div></div>
           <div class="compare-item"><div class="v">¥${item.fuelCost}</div><div class="l">${ev ? t('电费','Electricity cost') : t('油费','Fuel cost')}</div></div>
@@ -690,14 +715,26 @@ function renderCompare() {
   if (compareList.length >= 2) {
     const sameDistance = compareList.every(c => Number(c.distance) === Number(compareList[0].distance));
     const samePeople = compareList.every(c => Number(c.people) === Number(compareList[0].people));
-    const minTotalRaw = Math.min(...compareList.map(c => c.totalRaw != null ? c.totalRaw : c.total));
-    const cheapest = compareList.find(c => (c.totalRaw != null ? c.totalRaw : c.total) === minTotalRaw);
+    const totalVal = c => Number(c.totalRaw != null ? c.totalRaw : c.total);
+    const personVal = c => Number(c.perPersonRaw != null ? c.perPersonRaw : c.perPerson);
+    const byPerson = __roadTripCompareSort === 'person';
+    const metric = byPerson ? personVal : totalVal;
+    const minVal = Math.min(...compareList.map(metric));
+    // 未舍入值相等即并列最低，全部列出，不再只取首个。
+    const best = compareList.filter(c => Math.abs(metric(c) - minVal) < 1e-9);
+    const bestNames = best.map(c => ToolBox.escHtml(c.name)).join(t('、', ', '));
+    const label = byPerson ? t('人均最低方案：', 'Lowest per person:') : t('总额最低方案：', 'Lowest total:');
+    const amountLine = byPerson
+      ? t('，人均 ¥', ' · per person ¥') + minVal.toFixed(2)
+      : t('，总费用 ¥', ' · total ¥') + minVal.toFixed(2);
     const conditionNote = (sameDistance && samePeople)
-      ? t('同里程、同人数条件下按未舍入总费用比较。','Compared by unrounded total cost at equal distance and passenger count.')
-      : t('各方案里程或人数不一致，以下总额/人均仅按各自条件列出，不能直接判定为同程车辆成本优势。','Distance or passenger count differs; totals and per-person values are shown for each plan and cannot be treated as a like-for-like cost advantage.');
+      ? t('同里程、同人数条件下按未舍入值比较，并列最低全部列出。', 'Compared by unrounded values at equal distance and passenger count; all ties for lowest are listed.')
+      : t('各方案里程或人数不一致，以下总额/人均仅按各自条件列出，不能直接判定为同程车辆成本优势。', 'Distance or passenger count differs; totals and per-person values are shown for each plan and cannot be treated as a like-for-like cost advantage.');
+    const sortBtn = (mode, zh, enT) => `<button type="button" class="btn" style="padding:4px 10px;font-size:12px;${__roadTripCompareSort===mode?'background:var(--primary);color:#fff;':''}" onclick="setCompareSort('${mode}')">${t(zh, enT)}</button>`;
     html += `
       <div class="tip-box tip-success" style="margin-top:12px;">
-        ✅ <strong>${t('总额最低方案：','Lowest total:')}</strong>${ToolBox.escHtml(cheapest.name)}${t('，总费用 ¥',' · total ¥')}${cheapest.total}${t('，人均 ¥',' · per person ¥')}${cheapest.perPerson}<br>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">${sortBtn('total','按总额','By total')}${sortBtn('person','按人均','By per person')}</div>
+        ✅ <strong>${label}</strong>${bestNames}${amountLine}${t('（并列 ' + best.length + ' 个方案）', ' (' + best.length + ' tied plan(s))')}<br>
         <span style="font-size:12px;color:var(--text-muted);">${conditionNote}</span>
       </div>
     `;
