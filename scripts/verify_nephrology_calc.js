@@ -4,6 +4,19 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第268批：CKD 管理 旧结果作废 / ACR 负值 =====
+{
+  "slug": "nephrology/manager-1",
+  "clicks": ["document.getElementById('patientAge').value='60';document.getElementById('patientSex').value='male';document.getElementById('scr').value='120';document.getElementById('acr').value='30';var __e='';try{calculate();}catch(e){__e=e.message;}var had=String(document.getElementById('resultArea').innerHTML||'').trim().length>0;__ckdMarkStale();var after=String(document.getElementById('resultArea').innerHTML||'').trim();var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/manager-1.html','utf8');var wired=src.indexOf('__ckdMarkStale')>=0&&src.indexOf('__ckdBindStale')>=0&&src.indexOf('__ckdStale')>=0;document.getElementById('ckdHidden').innerHTML='<p>DIRTY:'+((had&&after===''&&wired)?'OK':'BAD')+'</p>';"],
+  "expect": ["DIRTY:OK"],
+  "ref": "第268批·卡1：算出结果后修改肌酐，旧 eGFR/分期/建议立即清空（输入监听标脏）；旧实现只在校验失败时清结果，编辑后仍展示上一位患者的结论。"
+},
+{
+  "slug": "nephrology/manager-1",
+  "clicks": ["var msg='';try{ToolBox.showToast=function(m){msg=String(m||'');};}catch(e){}document.getElementById('patientAge').value='60';document.getElementById('patientSex').value='male';document.getElementById('scr').value='120';document.getElementById('acr').value='-5';calculate();var empty=String(document.getElementById('resultArea').innerHTML||'').trim()==='';document.getElementById('ckdHidden').innerHTML='<p>ACRNEG:'+(empty&&msg.indexOf('ACR 须填写')>=0?'OK':'BAD')+'</p>';"],
+  "expect": ["ACRNEG:OK"],
+  "ref": "第268批·卡4：ACR 填负数时明确提示「ACR 须填写 0 或正数（未检测请留空）」并停止计算，不再把负值当未检测静默处理；留空仍按未检测。"
+},
 // ===== 第267批·卡2：尿钠留空不得按 0 参与 FENa/UAG =====
 {
   "slug": "nephrology/urine-electrolyte",

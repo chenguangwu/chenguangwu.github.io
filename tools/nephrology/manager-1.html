@@ -374,12 +374,29 @@
 <script>
 var KEY = 'tb_ckd_patients';
 
+var __ckdStale=false;
 function __ckdClearDerived(){
   var ra=document.getElementById('resultArea'); if(ra) ra.innerHTML='';
   var ch=document.getElementById('ckdChart'); if(ch) ch.innerHTML='';
 }
+function __ckdMarkStale(){
+  // 输入一变即作废旧结果：不允许页面继续展示上一次患者的 eGFR/分期/建议
+  __ckdStale=true;
+  __ckdClearDerived();
+}
+function __ckdBindStale(){
+  var ids=['patientAge','patientSex','scr','scrUnit','scys','acr','acrUnit'];
+  for(var i=0;i<ids.length;i++){
+    var el=document.getElementById(ids[i]);
+    if(!el||el.__ckdBound) continue;
+    el.__ckdBound=true;
+    el.addEventListener('input',__ckdMarkStale);
+    el.addEventListener('change',__ckdMarkStale);
+  }
+}
 function __convertScrUnit(){
   var inp=document.getElementById('scr'); var v=parseFloat(inp.value);
+  __ckdMarkStale();
   if(!isFinite(v)) return;
   var sel=document.getElementById('scrUnit');
   inp.value = sel.value==='mgdl' ? (v/88.4) : (v*88.4);
@@ -387,6 +404,7 @@ function __convertScrUnit(){
 }
 function __convertAcrUnit(){
   var inp=document.getElementById('acr'); var v=parseFloat(inp.value);
+  __ckdMarkStale();
   if(!isFinite(v)) return;
   var sel=document.getElementById('acrUnit');
   inp.value = sel.value==='mgmmol' ? (v/8.84) : (v*8.84);
@@ -516,6 +534,8 @@ function calculate(){
   var acrUnit = document.getElementById('acrUnit').value;
 
   if(ageRaw==='' || !isFinite(age) || !Number.isInteger(age) || age < 18 || age > 120){ __ckdClearDerived(); var __en=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn(); ToolBox.showToast(__en?'Enter an integer age from 18 to 120':'请输入 18–120 岁的整数年龄','warning'); return; }
+  var acrRaw=String(document.getElementById('acr').value==null?'':document.getElementById('acr').value).trim();
+  if(acrRaw!=='' && (!isFinite(acr) || acr < 0)){ __ckdClearDerived(); var __enA=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn(); ToolBox.showToast(__enA?'ACR must be 0 or a positive number (leave blank if not tested)':'ACR 须填写 0 或正数（未检测请留空）','warning'); return; }
   if(isNaN(scr) || !isFinite(scr) || scr <= 0){ __ckdClearDerived(); var __en2=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn(); ToolBox.showToast(__en2?'Enter a positive, finite serum creatinine':'请输入大于 0 的有效血清肌酐','warning'); return; }
 
   // Convert Scr to mg/dL
@@ -605,8 +625,11 @@ function calculate(){
   html += '<strong>免责声明</strong>：本工具采用CKD-EPI 2021公式估算eGFR，结果仅供参考。CKD诊断需结合临床表现、影像学检查等综合判断，请咨询肾内科医生。</div>';
 
   const __h0=html;if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultArea').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultArea').innerHTML=__h0;
+  __ckdStale=false;
   var __en4=typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn(); ToolBox.showToast(__en4?'Calculation complete':'计算完成');
 }
+
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',__ckdBindStale); else __ckdBindStale();
 
 function __ckdExport(){
   if(typeof TBKit==='undefined')return;
@@ -619,6 +642,7 @@ function __ckdExport(){
   var scys=parseFloat(document.getElementById('scys').value);
   var acr=parseFloat(document.getElementById('acr').value);
   var acrUnit=document.getElementById('acrUnit').value;
+  if(__ckdStale || !document.getElementById('resultArea') || String(document.getElementById('resultArea').textContent||'').trim()===''){ToolBox.showToast(en?'Please calculate again before exporting':'请先重新计算后再导出','warning');return;}
   if(ageRaw===''||!isFinite(age)||!Number.isInteger(age)||age<18||age>120||isNaN(scr)||scr<=0){ToolBox.showToast(en?'Please enter a valid integer age (18–120) and creatinine':'请输入有效整数年龄（18–120）与肌酐','warning');return;}
   var scrMgDl=scrUnit==='umol'?scr/88.4:scr;
   var acrMgg = (isNaN(acr) || !isFinite(acr) || acr < 0) ? null : (acrUnit === 'mgmmol' ? acr * 8.84 : acr);
