@@ -2,6 +2,19 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第271批：SSA/SSB Ro52 特异性门控与英文动态结果 =====
+{ slug:"rheumatology/ssa-ssb",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ssa').value='ro60';document.getElementById('ssb').value='neg';document.getElementById('ana').value='high';document.getElementById('rf').value='neg';document.getElementById('comp').value='normal';document.getElementById('pregnancy').value='no';document.getElementById('raynaud').checked=true;calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='RO60X '+((h.indexOf('SSc')>=0||h.indexOf('系统性硬化症')>=0)?'BAD':'OK');"],
+  expect:["RO60X OK"],
+  ref:"第271批·卡1：仅 Ro60 阳性 + 雷诺现象不得输出「抗 Ro52 与 SSc-ILD 相关」重叠提示；旧实现用 ssa!=='neg' 判定，Ro60 单阳也命中。" },
+{ slug:"rheumatology/ssa-ssb",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ssa').value='both';document.getElementById('ssb').value='pos';document.getElementById('ana').value='high';document.getElementById('rf').value='pos';document.getElementById('comp').value='low';document.getElementById('pregnancy').value='yes';document.getElementById('dryeye').checked=true;document.getElementById('salivary').checked=true;calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('Custom weighted score')>=0&&t.indexOf('Pregnancy risk assessment')>=0&&!/[\u4e00-\u9fa5]/.test(t);if(!ok) throw new Error('SSAEN BAD '+t.slice(0,160));"],
+  expect:["Custom weighted score"],
+  ref:"第271批·卡3：英文态动态结果（评分标签、疾病提示、妊娠管理、淋巴瘤/ILD 提示）不得保留中文；旧实现全为硬编码中文。" },
+{ slug:"rheumatology/ssa-ssb",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ssa').value='both';document.getElementById('ssb').value='pos';document.getElementById('ana').value='high';document.getElementById('rf').value='pos';document.getElementById('comp').value='low';document.getElementById('pregnancy').value='yes';document.getElementById('dryeye').checked=true;calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('阳性预测值')<0&&t.indexOf('特异性>90')<0&&t.indexOf('自定义加权分')>=0;if(!ok) throw new Error('SSANOPPV BAD '+t.slice(0,120));"],
+  expect:["自定义加权分"],
+  ref:"第271批·卡4：删除「阳性预测值>90%/特异性>90%」概率式断言，评分标签标注自定义加权（非分类标准）。" },
 // ===== 第269批：IL-6 缺项不计分/非法值/英文错译 =====
 { slug:"rheumatology/il6-inflammation",
   clicks:["document.getElementById('il6').value='8';document.getElementById('crp').value='5';['esr','ferritin','plt','fib'].forEach(function(k){document.getElementById(k).value='';});calc();"],
