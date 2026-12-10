@@ -7831,6 +7831,12 @@ const CASES = [
     ref: "第942批：JSON→TOML 必须对根层/嵌套 null 拒绝并指出路径，不能静默改成空字符串；英文态错误文案同步。",
   },
   {
+    slug: "it/toml-formatter",
+    clicks: ["var obj=parseToml('x = { __tomlScalar = \"datetime\", raw = \"hello\", value = \"world\" }');var js=__tomlToJsonValue(obj,'$',[]);var o=JSON.stringify(js);var ok=o.indexOf('\"raw\"')>=0&&o.indexOf('\"value\"')>=0&&o.indexOf('hello')>=0&&o.indexOf('world')>=0;document.getElementById('__tbProbe').textContent='TOMLSPOOF '+(ok?'OK':'BAD:'+o);"],
+    expect: ["TOMLSPOOF OK"],
+    ref: "伪造的 __tomlScalar 字符串属性不得被识别为内部标量；内联表三键须在 JSON 输出保留，不能塌缩成标量值。"
+  },
+  {
     slug: "it/xxencode",
     inputs: { input: "Hi" },
     clicks: ["enc()"],
@@ -21791,9 +21797,9 @@ const CASES = [
   {
     slug: "it/json-schema-validator",
     inputs: { schema: '{"type":"integer","x-custom":1}', data: "2" },
-    clicks: ["validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='VSUNKNOWN '+((h.indexOf('未通过')>-1&&h.indexOf('不支持')>-1)?'OK':'BAD:'+h);"],
+    clicks: ["validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='VSUNKNOWN '+((h.indexOf('校验通过')<0&&h.indexOf('不支持')>-1)?'OK':'BAD:'+h);"],
     expect: ["VSUNKNOWN OK"],
-    ref: "不支持的关键字必须明确提示，不能给出完整通过结论。",
+    ref: "不支持的关键字必须明确提示，不能给出完整通过结论；三态下仅未知归「校验未完成」，不与确定错误混为「未通过」。",
   },
   // ===== 第807批：Properties / TOML / TSV =====
   {
@@ -22963,9 +22969,9 @@ const CASES = [
   },
 {
     slug: "it/hash",
-    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/hash.html','utf8');var a=h.indexOf('var seq = ++__hashSeq.file'),b=h.indexOf('function clearFile'),seg=h.slice(a,b);var ok=seg.indexOf('读取完成前已切换')>=0&&seg.indexOf('期间已切换')>=0;document.getElementById('__tbProbe').textContent='HASHSEQ '+(ok?'OK':'BAD');"],
+    clicks: ["var __r=[];globalThis.FileReader=function(){var r={onload:null,onerror:null,readAsArrayBuffer:function(){__r.push(r);},result:null};return r;};window.__hashHandleFile({name:'a.bin',size:1,type:''});window.__hashHandleFile({name:'b.bin',size:2,type:''});var rA=__r[0];rA.result=new ArrayBuffer(1);rA.onload({target:{result:rA.result}});var raceEmpty=document.getElementById('fileResults').innerHTML===''&&window.__hashSeq.file===2;var rB=__r[1];rB.result=new ArrayBuffer(2);rB.onload({target:{result:rB.result}});document.getElementById('__tbProbe').textContent='HASHSEQ '+(raceEmpty?'OK':'BAD race='+JSON.stringify(document.getElementById('fileResults').innerHTML));"],
     expect: ["HASHSEQ OK"],
-    ref: "文件读取与摘要计算两段异步都须校验代次：读取完成前切换/清空、摘要期间切换/清空，旧结果都不能覆盖新状态。"
+    ref: "可执行断言：A 先选后到、B 后选先到，A 的迟到回包被文件代次守卫丢弃（不覆盖新文件结果）；完成后代次为 2。"
   },
 {
     slug: "it/hash",
@@ -22975,10 +22981,16 @@ const CASES = [
     ref: "上述工具历史把 input/output 存前 100/200 字；回填输入被截断后重算不完整，输出快照也无法完整还原。现两者均存完整值，列表展示自行截短。"
   },
 {
+    slug: "it/hash",
+    clicks: ["var __r=[];globalThis.FileReader=function(){var r={onload:null,onerror:null,readAsArrayBuffer:function(){__r.push(r);},result:null};return r;};window.__hashHandleFile({name:'c.bin',size:3,type:''});__r[0].onerror();var res=document.getElementById('fileResults').innerHTML;var ok=/读取失败|Failed to read/.test(res);document.getElementById('__tbProbe').textContent='HASHERR '+(ok?'OK':'BAD:'+JSON.stringify(res));"],
+    expect: ["HASHERR OK"],
+    ref: "可执行断言：读取 onerror 分支显示错误提示，旧摘要/复制入口被清空（fileResults 仅含失败文案）。"
+  },
+{
     slug: "it/base64-file",
-    clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/base64-file.html','utf8');var ok=h.indexOf(\"lastFile=f;lastFull=''\")>=0&&h.indexOf(\"lastFile=null;lastFull=''\")>=0;document.getElementById('__tbProbe').textContent='B64CLEAR '+(ok?'OK':'BAD');"],
+    clicks: ["var __r=[];globalThis.FileReader=function(){var r={onload:null,onerror:null,readAsDataURL:function(){__r.push(r);},result:null};return r;};fileToBase64({name:'a.png',size:1,type:'image/png'});__r[0].result='data:image/png;base64,AAAA';__r[0].onload({target:{result:__r[0].result}});var before=document.getElementById('b64Out').value;fileToBase64({name:'b.png',size:2,type:'image/png'});var after=document.getElementById('b64Out').value;var ok=before.indexOf('AAAA')>=0&&after==='';document.getElementById('__tbProbe').textContent='B64CLEAR '+(ok?'OK':'BAD b='+JSON.stringify(before)+'/'+JSON.stringify(after));"],
     expect: ["B64CLEAR OK"],
-    ref: "新选文件、清空、读取失败都必须清 lastFull；否则读取 B 期间切换前缀会从 A 的缓存重新显示并可复制旧结果。"
+    ref: "可执行断言：新选文件立即清 lastFull 与输出框；读取 B 期间 A 的旧 Base64 不得残留到可复制/下载入口。"
   },
 {
     slug: "it/phone-screen-sizes",
@@ -23227,6 +23239,20 @@ const CASES = [
     ref: "IT-N952：Java 根为对象数组时元素类不能是 public 顶层类（与 Root 并列即多 public 编译失败），应生成包内顶层 class RootItem 及其子类；真实 javac 验证通过。"
   },
   {
+    slug: "it/json-to-code",
+    inputs: {},
+    clicks: ["var tests=[{lit:'9007199254740993',want:{java:'BigInteger',csharp:'BigInteger',kotlin:'java.math.BigInteger',go:'string',proto:'string'}},{lit:'9223372036854775807',want:{java:'BigInteger',csharp:'BigInteger',kotlin:'java.math.BigInteger',go:'string',proto:'string',rust:'i64'}},{lit:'9223372036854775808',want:{rust:'serde_json::Value',java:'BigInteger',go:'string',proto:'string'}},{lit:'-9223372036854775808',want:{rust:'i64',java:'BigInteger'}}];var bad='';tests.forEach(function(t){Object.keys(t.want).forEach(function(l){document.getElementById('input').value='{\"a\":'+t.lit+'}';setLang(l);var o=String(window.__jcLastCode||'');if(o.indexOf(t.want[l])<0)bad+=l+':'+t.lit+':'+o.slice(0,40)+'|';});});document.getElementById('output').textContent='JCRAWBOUND '+(bad?'BAD:'+bad:'OK');"],
+    expect: ["JCRAWBOUND OK"],
+    ref: "IT-N952：以解析前扫描的原始整数字面量（BigInt）判定档位，不被 JSON.parse 舍入的 double 误导。2^53+1 / i64 上下界 / i64 上界+1 在 Java/C#/Kotlin/Go/Proto/Rust 生成对应类型；Rust 超 i64 退回 serde_json::Value。"
+  },
+  {
+    slug: "it/json-to-code",
+    inputs: {},
+    clicks: ["document.getElementById('input').value='{\"a\":9007199254740993}';setLang('java');var o=String(window.__jcLastCode||'');var note=o.indexOf('读取时需自行转换输入')>=0&&o.indexOf('$.a')>=0&&o.indexOf('BigInteger')>=0;document.getElementById('output').textContent='JCNOTE '+(note?'OK':'BAD:'+o.slice(0,120));"],
+    expect: ["JCNOTE OK"],
+    ref: "IT-N952：超安全整数降级为 BigInteger/string 时，结果区必须给出双语提示（原始数值按大整数/字符串表达，读取时需自行转换输入），并标注字段路径，不得静默降级。"
+  },
+  {
     slug: "it/json-schema-validator",
     inputs: {},
     clicks: ["document.getElementById('schema').value='{\"type\":\"array\",\"items\":false}';document.getElementById('data').value='[1]';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSITEMS '+((h.indexOf('未通过')>=0&&h.indexOf('items 为 false')>=0&&h.indexOf('校验通过')<0)?'OK':'BAD:'+h);"],
@@ -23260,6 +23286,20 @@ const CASES = [
     clicks: ["document.getElementById('schema').value='{\"anyOf\":[{\"type\":\"string\"},{\"$ref\":\"#/missing\"}]}';document.getElementById('data').value='1';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSREFUNK '+((h.indexOf('anyOf 存在无法验证')>=0&&h.indexOf('校验通过')<0)?'OK':'BAD:'+h);"],
     expect: ["VSREFUNK OK"],
     ref: "IT-N953：anyOf 无可确定通过分支且含无法验证分支时须输出未完成，不能仅因“没有错误”就宣告通过。"
+  },
+  {
+    slug: "it/json-schema-validator",
+    inputs: {},
+    clicks: ["document.getElementById('schema').value='{\"$ref\":\"https://example.com/schema\"}';document.getElementById('data').value='3';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSEXTREF '+((h.indexOf('校验未完成')>=0&&h.indexOf('未通过')<0&&h.indexOf('外部 $ref')>=0)?'OK':'BAD:'+h);"],
+    expect: ["VSEXTREF OK"],
+    ref: "三态：外部 $ref 配任意数据只有未知、无确定错误，应判「校验未完成」，不得混进确定错误而显示「未通过」。"
+  },
+  {
+    slug: "it/json-schema-validator",
+    inputs: {},
+    clicks: ["document.getElementById('schema').value='{\"type\":\"string\",\"not\":{\"$ref\":\"#/missing\"}}';document.getElementById('data').value='2';validateJSON();var h=document.getElementById('result').innerHTML;document.getElementById('result').textContent='VSMIXED '+((h.indexOf('未通过')>=0&&h.indexOf('无法验证')>=0)?'OK':'BAD:'+h);"],
+    expect: ["VSMIXED OK"],
+    ref: "三态：确定错误（类型不匹配）与未知（not 内缺失引用）并存时判「未通过（另有无法验证的部分）」，两类原因分别列出。"
   },
   {
     slug: "it/json-schema-generator",

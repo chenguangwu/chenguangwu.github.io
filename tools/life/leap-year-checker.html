@@ -155,7 +155,8 @@
     </div>
 
     <div class="toolbar">
-      <div id="leap_year_checkerPresets"></div><button type="button" class="btn primary" onclick="check()">检查</button><button class="btn" type="button" onclick="__leap_year_checkerExport()">导出明细 CSV</button>
+      <div id="leap_year_checkerPresets"></div><button type="button" class="btn primary" onclick="check()">检查</button><button class="btn" type="button" onclick="__leap_year_checkerExportCurrent()">导出当前明细 CSV</button>
+      <button class="btn" type="button" onclick="__leap_year_checkerExport()">导出历史摘要 CSV</button>
       <button type="button" class="btn" onclick="document.getElementById('year').value = new Date().getFullYear();check()">当前年</button>
     </div>
 
@@ -253,12 +254,16 @@
 function isLeapYear(y){
   return (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
 }
+// 结构化校验状态：不依赖错误提示文本关键词评分。__leapValid=false 表示本次为校验失败/空态。
+var __leapValid = false;
+var __leapLast = null;
 
 function check(){
   // 先看原始字符串：清空时只提示填写，绝不把空串 Number 成 0 再写回输入框。
   const yStr = String(document.getElementById('year').value || '').trim();
   const rStr = String(document.getElementById('range').value || '').trim();
   if(yStr === '' || rStr === ''){
+    __leapValid = false; __leapLast = null;
     const __h1='<p style="color:var(--danger);">请填写' + (yStr === '' ? '年份' : '查询范围') + '，留空不会按 0 计算。</p>';
     document.getElementById('resultBox').innerHTML=__h1;
     return;
@@ -268,15 +273,13 @@ function check(){
   const y = yRaw;
   const range = rRaw;
   if(!Number.isInteger(y) || y < 1 || y > 9999){
+    __leapValid = false; __leapLast = null;
     const __h0='<p style="color:var(--danger);">年份须为 1–9999 的整数</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
   if(!Number.isInteger(range) || range < 1 || range > 500){
+    __leapValid = false; __leapLast = null;
     const __h0='<p style="color:var(--danger);">范围须为 1–500 的整数</p>';document.getElementById('resultBox').innerHTML=__h0;
-    return;
-  }
-  if(false){
-    const __h0='<p style="color:var(--danger);">请输入有效年份</p>';if((typeof __h0==='number'&&!isFinite(__h0))||/Infinity/.test(String(__h0))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h0)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h0;
     return;
   }
   const leap = isLeapYear(y);
@@ -303,6 +306,8 @@ function check(){
   } else {
     html += `<p><strong>${leapYears.join('、')}</strong></p>`;
   }
+  __leapValid = true;
+  __leapLast = { year: y, range: range, leapFlag: leap, leapYears: leapYears };
   const __h1=html;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('resultBox').innerHTML=__h1;
 }
 
@@ -340,9 +345,8 @@ function __leap_year_checkerResText(){
     return t.slice(0, 2000);
 }
 function __leap_year_checkerScore(t){
-    var s=String(t||'');
-    if(/[❌]|⚠️|⚠|无效|未通过|不正确|失败|错误|Invalid|Failed|must be|Please enter|请输入|Waiting/i.test(s)) return 0;
-    return 1;
+    // 结构化校验状态优先：校验失败/空态记 0，成功记 1；不再依赖提示文本关键词。
+    return __leapValid ? 1 : 0;
 }
 function __leap_year_checkerTime(t){
     var d=new Date(t);
@@ -417,6 +421,30 @@ function __leap_year_checkerExtras(){
     TBKit.history.record(rec);
     __leap_year_checkerRender(keys,rk,en);
 }
+function __leap_year_checkerExportCurrent(){
+    // 当前完整闰年明细导出：基于本次计算结果逐行写出，区别于「历史摘要」导出（仅含历史记录摘要）。
+    if(!__leapLast){
+        if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) ToolBox.showToast('No current result to export','warning');
+        else ToolBox.showToast('当前没有可导出的计算结果','warning');
+        return;
+    }
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    var rows=[];
+    rows.push([en?'Year':'年份',en?'Leap?':'是否闰年']);
+    rows.push([String(__leapLast.year), __leapLast.leapFlag?(en?'Leap year':'闰年'):(en?'Common year':'平年')]);
+    rows.push([]);
+    rows.push([en?'Leap years in range ('+__leapLast.year+'-'+Math.min(9999,__leapLast.year+__leapLast.range-1)+')':'区间闰年（'+__leapLast.year+'-'+Math.min(9999,__leapLast.year+__leapLast.range-1)+'）']);
+    rows.push([__leapLast.leapYears.length?__leapLast.leapYears.join(', '):(en?'(none)':'（无）')]);
+    var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"';}).join(',');}).join('\r\n');
+    try{
+        var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);
+        a.download='leap-year-checker-current.csv';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},0);
+    }catch(e){}
+}
 function __leap_year_checkerExport(){
     if (typeof TBKit === 'undefined') return;
     try{
@@ -484,7 +512,7 @@ else document.addEventListener('DOMContentLoaded', __leap_year_checkerBoot);
   </div>
   <div class="tool-intro-body">
     <h4><span class="h4-icon">📝</span>工具简介</h4>
-    <p data-zh="依据格里高利历规则判断指定年份是否为闰年并说明原因，支持批量与区间查询，适合日历计算、日期逻辑校验与教学演示">依据格里高利历规则判断指定年份是否为闰年并说明原因，支持批量与区间查询，适合日历计算、日期逻辑校验与教学演示</p>
+    <p data-zh="依据格里高利历规则判断指定年份是否为闰年并说明原因，支持指定年份及连续区间查询，适合日历计算、日期逻辑校验与教学演示">依据格里高利历规则判断指定年份是否为闰年并说明原因，支持指定年份及连续区间查询，适合日历计算、日期逻辑校验与教学演示</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
     <ul class="intro-features">
       <li>贴近生活，实用便捷</li>

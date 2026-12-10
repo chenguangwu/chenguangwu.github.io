@@ -137,7 +137,7 @@
   <div class="formula-desc">一战德军使用的双层密码：先用 6×6 方阵做代换，再按密钥做列置换。</div>
   <ul class="formula-list">
     <li><b>方阵</b>：6×6 格填入 26 字母 + 10 数字，行列均以 A D F G V X 标记。</li>
-    <li><b>代换</b>：每个明文字符映射为「行标+列标」，如 A 在第 1 行第 1 列即 <code>AD</code>。</li>
+    <li><b>代换</b>：每个明文字符映射为「行标+列标」，如明文 A 在默认方阵中对应行标 A、列标 D，编码为 <code>AD</code>。</li>
     <li><b>置换</b>：代换结果按行写入宽度为密钥长度的表格，按密钥字母序重排列，再按列读出密文。</li>
     <li><b>校验</b>：自定义方阵须恰好包含 A–Z 与 0–9 各一次，非法时列出缺失/重复并阻止加解密，不再静默回退默认方阵；密文只接受 ADFGVX 字符、等长列与合法 ~P 补位标记，非法时清空结果并说明原因。</li>
     <li><b>安全性</b>：属古典密码，可用重合指数配合列置换分析破译，仅作教学用途。</li>
@@ -220,7 +220,7 @@
       <tbody>
         <tr>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="ADFGVX 密码">ADFGVX cipher</td>
-          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="6×6 矩阵替换 + 列换位（一次一密思路）">6×6 polybius + column transposition</td>
+          <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="6×6 Polybius 方阵 + 列置换（非一次一密）">6×6 Polybius grid + column transposition (not a one-time pad)</td>
           <td style="padding:6px 8px;border-bottom:1px solid var(--border);" data-zh="一战德军密码（1918）">WWI field cipher 1918</td>
         </tr>
       </tbody>
@@ -240,7 +240,7 @@
 
 <script>
 const HEADER = 'ADFGVX';
-const DEFAULT_KEY = 'NA1C3H8TB2OME5WRPD4F6G7I9J0KLMQSUVXYZ';
+const DEFAULT_KEY = 'NA1C3H8TB2OME5WRPD4F6G7I9J0KLQSUVXYZ';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 function checkGrid(){
@@ -368,6 +368,12 @@ function dec(){
     }
   }
   // IT-N144: 剥离加密时的补位字符，避免补位对被当作正文解码出多余字符
+  // 补位必须全部为 X：若末尾 padCount 个字符里出现非 X，说明密文/补位标记与加密口径不一致，拒绝解密。
+  if(hasPad && padCount > 0){
+    for(let i = intermediate.length - padCount; i < intermediate.length; i++){
+      if(intermediate[i] !== 'X') return decFail(en?'Padding characters are not all X':'补位字符不全为 X，密文或补位标记与加密口径不一致');
+    }
+  }
   const effectiveLen = Math.max(0, intermediate.length - padCount);
   intermediate = intermediate.substring(0, effectiveLen);
   let out = '';
@@ -487,15 +493,12 @@ function __adfgvx_cipherRender(keys,rk,en){
         TBKit.history.mount('#adfgvx_cipherHist',function(rec){
             __adfgvx_cipher_skip=true;
             try{
-                for(var k in rec){
-                    if(k===rk||k==='__tbScore') continue;
-                    var e=document.getElementById(k);
-                    if(!e) continue;
-                    var t=(e.type||'').toLowerCase();
-                    if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}
-                    else{e.value=rec[k];}
+                // 隐私口径：历史只保存密钥/明文/密文的长度摘要，未存原文，无法还原历史输入；
+                // 回填不得用当前残留输入/密钥重新 enc() 出与记录无关的结果，直接提示不可恢复。
+                var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+                if(window.ToolBox&&ToolBox.showToast){
+                    ToolBox.showToast(en?'History stores length summaries only; the original plaintext/ciphertext and keys cannot be restored.':'历史仅保存长度摘要，原始明文/密文与密钥不可恢复。','info');
                 }
-                enc();
             }catch(e2){}
             __adfgvx_cipher_skip=false;
         });
@@ -533,7 +536,9 @@ function __adfgvx_cipherExtras(){
     __adfgvx_cipher_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
-    rec[rk]=res;
+    // 隐私：密文/结果摘要只存字符长度，不把完整密文写入本地历史。
+    var resSummary=en?('ciphertext ' + res.length + ' chars (full text not stored)'):('密文 ' + res.length + ' 字符（未存全文）');
+    rec[rk]=resSummary;
     rec.__tbScore=__adfgvx_cipherScore(res);
     TBKit.history.record(rec);
     __adfgvx_cipherRender(keys,rk,en);
