@@ -425,18 +425,18 @@ function calc() {
 
   // 配比比例可视化：三条各自按本调料配方量程归一（量程见标签），量纲不同（盐/味精 g，醋 ml），不可横向直接比较
   var saltMax=1.5, umamiMax=0.5, sourMax=3.5;
+  function __spBar(labelZh,labelEn,max,pct,on,amountTxt){
+    var over = on && pct > max + 1e-9;
+    var txt = !on ? '—' : (over ? (en?'Over range: ':'超量程：') + pct.toFixed(2) + '%' : pct.toFixed(2) + '%');
+    var width = on ? Math.min(100, pct / max * 100) : 0;
+    return '<div class="bar-row"><span class="bar-lbl">' + (en?labelEn+' (0–'+max+'%)':labelZh+' · 量程0–'+max+'%') + '</span>'
+      + '<div class="bar-bg"><div class="bar-fill" style="width:' + width + '%;">' + txt + '</div></div>'
+      + '<span class="bar-lbl">' + amountTxt + '</span></div>';
+  }
   html += '<h3 style="margin-top:16px;">' + (en?'Ratio details':'配比详情') + '</h3>';
-  html += '<div class="bar-row"><span class="bar-lbl">' + (en?'Salt (0–1.5% of weight)':'食盐 · 量程0–1.5%') + '</span>';
-  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + (useSalt ? Math.min(100, saltPct / saltMax * 100) : 0) + '%;">' + (useSalt ? saltPct.toFixed(2) + '%' : '—') + '</div></div>';
-  html += '<span class="bar-lbl">' + (useSalt ? saltAdded.toFixed(1) + 'g' : noAdd) + '</span></div>';
-
-  html += '<div class="bar-row"><span class="bar-lbl">' + (en?'MSG (0–0.5% of weight)':'味精 · 量程0–0.5%') + '</span>';
-  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + (useUmami ? Math.min(100, umamiPct / umamiMax * 100) : 0) + '%;">' + (useUmami ? umamiPct.toFixed(2) + '%' : '—') + '</div></div>';
-  html += '<span class="bar-lbl">' + (useUmami ? umamiAdded.toFixed(1) + 'g' : noAdd) + '</span></div>';
-
-  html += '<div class="bar-row"><span class="bar-lbl">' + (en?'Vinegar (0–3.5% of volume)':'醋 · 量程0–3.5%') + '</span>';
-  html += '<div class="bar-bg"><div class="bar-fill" style="width:' + (useSour ? Math.min(100, sourPct / sourMax * 100) : 0) + '%;">' + (useSour ? sourPct.toFixed(2) + '%' : '—') + '</div></div>';
-  html += '<span class="bar-lbl">' + (useSour ? sourAdded.toFixed(0) + 'ml' : noAdd) + '</span></div>';
+  html += __spBar('食盐','Salt',saltMax,saltPct,useSalt,useSalt?saltAdded.toFixed(1)+'g':noAdd);
+  html += __spBar('味精','MSG',umamiMax,umamiPct,useUmami,useUmami?umamiAdded.toFixed(1)+'g':noAdd);
+  html += __spBar('醋','Vinegar',sourMax,sourPct,useSour,useSour?sourAdded.toFixed(0)+'ml':noAdd);
 
   html += '<div style="font-size:12px;color:var(--text-muted);margin-top:6px;">'
     + (en?'Each bar is normalized to its own recipe range; salt/MSG are measured in grams (mass) and vinegar in ml (volume), so bar lengths are not directly comparable across seasonings.'
@@ -479,11 +479,15 @@ function calc() {
     }
   } else {
     html += '<div class="tip-box tip-info" style="margin-top:8px;">'
-      + (en ? 'Whole-pot basis only: this recommendation adds ' + saltAdded.toFixed(1) + ' g salt' + (existingSalt > 0 ? ', on top of ' + existingSalt.toFixed(1) + ' g already in the broth' : '') + '. A pot may be shared by several people; do not compare it directly with the personal daily salt limit. Fill in servings to estimate per-person intake.'
-            : '整锅口径：本次建议新增食盐 ' + saltAdded.toFixed(1) + ' g' + (existingSalt > 0 ? '，原汤已有 ' + existingSalt.toFixed(1) + ' g' : '') + '。整锅可多人分享，不能直接与个人每日摄盐上限比较；请填写份数后再估算人均摄入。')
+      + (existingUnknown
+          ? (en ? 'Whole-pot basis only. The salt already in the broth is unknown, so no definite salt addition is given; fill it in (0 if none) to calculate.'
+                : '整锅口径。原汤已有食盐未知，因此不给出确定的新增食盐量；请填写已有盐（没有则填 0）后再计算。')
+          : (en ? 'Whole-pot basis only: this recommendation adds ' + saltAdded.toFixed(1) + ' g salt' + (existingSalt > 0 ? ', on top of ' + existingSalt.toFixed(1) + ' g already in the broth' : '') + '. A pot may be shared by several people; do not compare it directly with the personal daily salt limit. Fill in servings to estimate per-person intake.'
+                : '整锅口径：本次建议新增食盐 ' + saltAdded.toFixed(1) + ' g' + (existingSalt > 0 ? '，原汤已有 ' + existingSalt.toFixed(1) + ' g' : '') + '。整锅可多人分享，不能直接与个人每日摄盐上限比较；请填写份数后再估算人均摄入。'))
       + '</div>';
   }
 
+  window.__soupCalc={saltAdded:saltAdded,umamiAdded:umamiAdded,sourAdded:sourAdded,existingSalt:existingSalt,existingUnknown:existingUnknown,saltPct:saltPct,umamiPct:umamiPct,sourPct:sourPct};
   __soupOk=true;
   const __g5=html;document.getElementById('result').innerHTML=(typeof __g5==='number'?(isFinite(__g5)?__g5:'—'):String(__g5).replace(/Infinity|NaN/g,'—'));
 }
@@ -558,7 +562,7 @@ function __soup_ratio_optimizerSnap(){
         if(t==='button'||t==='submit'||t==='hidden') continue;
         var v=(t==='checkbox'||t==='radio')?(e.checked?(e.value||'1'):''):e.value;
         if(t==='checkbox'||t==='radio'){ out[e.id]=v; }
-        else if(v!==''&&v!=null) out[e.id]=v;
+        else { out[e.id]=v==null?'':v; } // 空值也要保存，回放时才能还原「未知」而不是沿用当前值
     }
     // 口味是独立变量（非表单控件），必须随快照一并保存，否则回放历史时仍按当前口味计算
     out.__tbTaste=currentTaste;
@@ -586,12 +590,12 @@ function __soup_ratio_optimizerTime(t){
 function __soup_ratio_optimizerRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([en?'Input state':'输入状态',rk]);
         var rows=arr.map(function(it){
             var row=[__soup_ratio_optimizerTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
             var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
+            row.push(isFinite(sc)?(sc>=1?(en?'Recorded':'已记录'):(en?'Input error':'输入错误')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -621,13 +625,20 @@ function __soup_ratio_optimizerRender(keys,rk,en){
             }catch(e2){}
             __soup_ratio_optimizer_skip=false;
         });
-        var nums=[],labels=[];
+        // 用实际调味料用量做趋势（盐/味精 g、醋 ml），而不是 0/1 有效性；错误记录不画点
+        var sSalt=[],sUmami=[],sSour=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__soup_ratio_optimizerTime(arr[j].t));}
+            var d=arr[j].d;
+            labels.push(__soup_ratio_optimizerTime(arr[j].t));
+            var vs=parseFloat(d.__tbSalt), vu=parseFloat(d.__tbUmami), vv=parseFloat(d.__tbSour);
+            sSalt.push(isFinite(vs)?vs:null); sUmami.push(isFinite(vu)?vu:null); sSour.push(isFinite(vv)?vv:null);
         }
-        if(nums.length>=2){
-            TBKit.chart.line('#soup_ratio_optimizerChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+        if(labels.length>=2&&(sSalt.some(function(x){return x!=null;})||sUmami.some(function(x){return x!=null;})||sSour.some(function(x){return x!=null;}))){
+            TBKit.chart.line('#soup_ratio_optimizerChart',{labels:labels,series:[
+              {name:en?'Added salt (g)':'新增食盐 (g)',data:sSalt},
+              {name:en?'Added MSG (g)':'新增味精 (g)',data:sUmami},
+              {name:en?'Added vinegar (ml)':'新增醋 (ml)',data:sSour}
+            ]});
         }
     }catch(e3){}
 }
@@ -657,6 +668,12 @@ function __soup_ratio_optimizerExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=__soup_ratio_optimizerScore(res);
+    var __c=window.__soupCalc||{};
+    if(typeof __c.saltAdded==='number') rec.__tbSalt=__c.saltAdded.toFixed(2);
+    if(typeof __c.umamiAdded==='number') rec.__tbUmami=__c.umamiAdded.toFixed(2);
+    if(typeof __c.sourAdded==='number') rec.__tbSour=__c.sourAdded.toFixed(2);
+    if(typeof __c.existingSalt==='number') rec.__tbSaltExisting=__c.existingSalt.toFixed(2);
+    if(__c.existingUnknown) rec.__tbSaltUnknown='1';
     TBKit.history.record(rec);
     var dispKeys=keys.filter(function(k){return k!=='__tbTaste';});
     __soup_ratio_optimizerRender(dispKeys,rk,en);

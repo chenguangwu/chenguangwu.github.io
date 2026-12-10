@@ -366,6 +366,28 @@ const CASES = [
 },
 {
   "slug": "food/soup-ratio-optimizer",
+  "checkIds": ["useSalt"],
+  "inputs": { "soupVol": "1000", "existingSalt": "0", "saltPref": "50" },
+  "clicks": ["selectTaste('rich',null);calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='SOUPOVER '+((h.indexOf('超量程')>=0&&h.indexOf('1.80%')>=0)?'OK':'BAD '+h.slice(0,120));"],
+  "expect": ["SOUPOVER OK"],
+  "ref": "第288批：浓郁+偏好上调 50% ⇒ 盐 1.8% 超过 1.5% 量程，必须标「超量程：1.80%」而不是满条却显示超量数字；修复前仅 Math.min 截断条宽无提示。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var ok=h.indexOf('out[e.id]=v==null?')>=0&&h.indexOf('rec.__tbSalt=')>=0&&h.indexOf('输入状态')>=0&&h.indexOf('超量程')>=0;document.getElementById('__tbProbe').textContent='SOUPSNAP '+((ok)?'OK':'BAD');"],
+  "expect": ["SOUPSNAP OK"],
+  "ref": "第288批：空输入必须进入快照（空串），回放时才能还原未知态；修复前空值被丢弃，回放沿用当前值。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "checkIds": ["useUmami", "useSour"],
+  "inputs": { "soupVol": "1000", "existingSalt": "" },
+  "clicks": ["calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');document.getElementById('__tbProbe').textContent='SOUPUNK '+((h.indexOf('不给出确定的新增食盐量')>=0)?'OK':'BAD '+h.slice(0,140));"],
+  "expect": ["SOUPUNK OK"],
+  "ref": "第288批：未勾选加盐且已有盐留空时，不再把未知当 0 给出「建议新增 0.0g」，明确不给出确定新增量；勾选加盐时仍走字段错误提示。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
   "clicks": [
     "var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/soup-ratio-optimizer.html','utf8');var bad=/USDA|AOAC|FoodData Central|Official Methods/.test(h);var ok=!bad&&h.indexOf('本工具未实现')>=0&&h.indexOf('烹饪经验示例')>=0;document.getElementById('__tbProbe').textContent='SOUPREF '+(ok?'OK':'BAD bad='+bad);"
   ],
