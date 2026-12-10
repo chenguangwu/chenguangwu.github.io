@@ -74,7 +74,7 @@ window.INDUSTRY_INFO = {
   'data'                 : { name: '数据分析', icon: '📊', hot: 239298 },
   'process'              : { name: '过程控制', icon: '🏭', hot: 238692 },
   'insurance'            : { name: '保险计算', icon: '🛡️', hot: 235121 },
-  'food'                 : { name: '美食烹饪', icon: '🍳', hot: 230367 },
+  'food'                 : { name: '美食烹饪', icon: '🍳', hot: 230369 },
   'civil'                : { name: '土木工程', icon: '🏗️', hot: 229067 },
   'food-processing'      : { name: '食品加工', icon: '🏭', hot: 226787 },
   'tcm-chemistry'        : { name: '中药化学', icon: '🌿', hot: 220739 },
