@@ -215,6 +215,14 @@ const CASES = [
   },
   {
     "slug": "optics/brewster-angle",
+    "inputs": { n1: "1.0", n2: "1.5" },
+    "clicks": ["globalThis.TBKit={util:{isEn:function(){return false;},isEn:function(){return false;}},chart:{line:function(sel,cfg){globalThis.__brwCfg=cfg;}}};__brwChart();var n=document.getElementById('brwChartNote');var t=n?n.textContent:'';var ok=!!n&&t.indexOf('固定 n₁=1.0000')>=0&&t.indexOf('当前 n₂=1.5000')>=0&&globalThis.__brwCfg&&globalThis.__brwCfg.series.length===1;document.getElementById('__tbProbe').textContent='BRWNOTE '+((ok)?'OK':'BAD');"],
+    "expect": ["BRWNOTE OK"],
+    "ref": "第312批：图表横轴明确为扫描 n₂、标题标固定 n₁，图下注记当前 n₂/θ_B/比值；只画角度单序列，不再把角度与无量纲比值混在同一数值轴。"
+  },
+
+  {
+    "slug": "optics/brewster-angle",
     "inputs": {
       "n1": "42",
       "n2": "42"

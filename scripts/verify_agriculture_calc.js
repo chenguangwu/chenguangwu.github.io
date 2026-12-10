@@ -1215,6 +1215,14 @@ const CASES = [
   },
   {
     "slug": "agriculture/estimate-soil",
+    "inputs": { years: "5000", init: "500", rate: "20", threshold: "5000" },
+    "clicks": ["calc();var t=document.getElementById('estimate_soilTable');var ok=window.__esValid===false&&!!t&&t.innerHTML==='';document.getElementById('__tbProbe').textContent='ESINV '+((ok)?'OK':'BAD');"],
+    "expect": ["ESINV OK"],
+    "ref": "第312批：指数溢出时主计算置 __esValid=false，自动历史入口直接清空辅助表并返回，不再把错误提示写入共享历史。"
+  },
+
+  {
+    "slug": "agriculture/estimate-soil",
     "inputs": { "years": "5", "init": "100", "rate": "10", "threshold": "0" },
     "expect": [
       "请输入有效参数"
