@@ -300,7 +300,20 @@ input,select { width:100%;padding:8px 10px;border:1px solid var(--border-color);
 
 <script>
 const STORAGE_KEY = 'toolbox_sport_stats';
-let records = (function(){try{return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')}catch(e){try{localStorage.removeItem(STORAGE_KEY)}catch(_){}return []}})();
+let records = (function(){
+  let list;
+  try{list=JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]')}catch(e){try{localStorage.removeItem(STORAGE_KEY)}catch(_){}return []}
+  if(!Array.isArray(list)) return [];
+  return list.map(function(r){
+    if(!r||typeof r!=='object') return r;
+    var bad=!isFinite(r.minutes)||r.minutes<=0||!Number.isInteger(+r.minutes);
+    if(r.distance!=null&&r.distance!==''&&(!isFinite(r.distance)||r.distance<0)) bad=true;
+    if(r.cal!=null&&r.cal!==''&&(!isFinite(r.cal)||r.cal<0)) bad=true;
+    if(r.hr!=null&&r.hr!==''&&(!isFinite(r.hr)||r.hr<30||r.hr>230||!Number.isInteger(+r.hr))) bad=true;
+    if(bad) r.invalid=true;
+    return r;
+  });
+})();
 
 function nextRecordId() {
   let id = Date.now();
@@ -336,6 +349,14 @@ function addRecord() {
     ToolBox.showToast('平均心率须在 30–230 次/分之间，请修正后再保存', 'error');
     return;
   }
+  if (hr !== null && !Number.isInteger(hr)) {
+    ToolBox.showToast('平均心率按整数次/分记录，请去掉小数后保存', 'error');
+    return;
+  }
+  if (!Number.isInteger(minutes)) {
+    ToolBox.showToast('运动时长按整数分钟记录，请去掉小数后保存', 'error');
+    return;
+  }
 
   records.unshift({ id: nextRecordId(), sport, minutes, distance, cal, hr, date, sample: false });
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
@@ -367,12 +388,16 @@ function clearAll() {
 
 function render() {
   // 示例记录隔离：汇总、类型分布与趋势只统计真实记录（sample !== true）
-  const real = records.filter(r => !r.sample);
-  const sampleCount = records.length - real.length;
+  const real = records.filter(r => !r.sample && !r.invalid);
+  const invalidCount = records.filter(r => r.invalid).length;
+  const sampleCount = records.filter(r => r.sample).length;
   const sampleNotice = document.getElementById('sampleNotice');
   const clearSamplesBtn = document.getElementById('clearSamplesBtn');
   if (sampleNotice) {
-    if (sampleCount > 0) {
+    if (invalidCount > 0) {
+      sampleNotice.style.display = 'block';
+      sampleNotice.textContent = '有 ' + invalidCount + ' 条旧记录数据异常（时长/距离/热量/心率不合规），已标记并排除在汇总与趋势之外，可删除后重新录入。';
+    } else if (sampleCount > 0) {
       sampleNotice.style.display = '';
       sampleNotice.textContent = 'ℹ 列表中含 ' + sampleCount + ' 条示例数据（带「示例」标记），不计入上方汇总与趋势；可逐条删除或点「清除全部示例」。';
     } else {
@@ -414,7 +439,7 @@ function render() {
     const __h2='<div class="empty-state">' + ((typeof TBKit!=='undefined'&&TBKit.util.isEn())?'No records yet':'暂无记录') + '</div>';if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h2;
   } else {
     const __h3=recent.map(r => `<div class="record-item"${r.sample ? ' style="opacity:.6;"' : ''}>
-      <div class="sport">${r.sample ? '<span style="font-size:10px;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;padding:0 5px;margin-right:4px;">示例</span>' : ''}${r.sport}<div class="meta">${r.date} · ${r.minutes}min${r.distance ? ' · ' + r.distance + 'km' : ''}${(r.hr != null ? ' · ' + r.hr + 'bpm' : '')}${r.sample ? ' · 演示数据' : ''}</div></div>
+      <div class="sport">${r.invalid ? '<span style="font-size:10px;color:var(--danger);border:1px solid var(--danger);border-radius:8px;padding:1px 6px;margin-right:4px;">数据异常·未计入汇总</span>' : ''}${r.sample ? '<span style="font-size:10px;color:var(--text-muted);border:1px solid var(--border);border-radius:8px;padding:0 5px;margin-right:4px;">示例</span>' : ''}${r.sport}<div class="meta">${r.date} · ${r.minutes}min${r.distance ? ' · ' + r.distance + 'km' : ''}${(r.hr != null ? ' · ' + r.hr + 'bpm' : '')}${r.sample ? ' · 演示数据' : ''}</div></div>
       <div class="cal">${r.cal || '-'} kcal</div>
       <button type="button" class="btn" style="padding:2px 8px;font-size:11px;margin-left:6px;" onclick="deleteRecord(${r.id},${records.indexOf(r)})">删</button>
     </div>`).join('');if((typeof __h3==='number'&&!isFinite(__h3))||/Infinity/.test(String(__h3))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h3)){list.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}list.innerHTML=__h3;

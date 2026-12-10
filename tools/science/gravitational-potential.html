@@ -132,6 +132,7 @@
       <div class="formula-desc">由质量、重力加速度与高度，按 E_p = mgh 计算重力势能。</div>
     </div>
 
+    <div class="info-box" style="margin:0 0 12px;font-size:13px;" data-zh="模型假设：在 h 与 h₂ 所涉高度范围内，重力加速度 g 近似恒定（近地面或均匀重力场）；h=0 为所选参考面，势能正负随参考面变化。高度跨度很大或远离地表时，本页 mgh 不适用，应改用万有引力势能 E_p = −GMm/r。">Model assumption: g is approximately constant over the height range from h to h₂ (near-surface uniform field); h=0 is the chosen datum, so the sign of potential energy depends on it. For very large height changes or far from the surface, mgh does not apply; use gravitational potential energy E_p = −GMm/r instead.</div>
     <div class="input-row">
       <div>
         <label for="m">质量 m (kg)</label>
@@ -294,7 +295,7 @@ function calcTool(){
                 [U2.toFixed(1)+' J', enG?'Final potential energy E_p2 = mgh₂':'末势能 E_p2 = mgh₂'],
                 [dU.toFixed(1)+' J', enG?'Potential change over height difference ΔE_p = mg(h₂−h₁)':'高度差势能变化 ΔE_p = mg(h₂−h₁)'],
                 [(dU/1e6).toFixed(4), 'ΔE_p (MJ)']];
-              note=enG?'ΔE_p is signed: positive when h₂ is above h₁ (potential increases), negative when h₂ is below h₁ (potential decreases), and 0 at the same height; the zero-potential plane is still h=0.':'ΔE_p 有符号：h₂ 高于 h₁ 时为正（势能增加），h₂ 低于 h₁ 时为负（势能减少），同高度为 0；零势能面仍取 h=0。';
+              note=enG?'ΔE_p is signed: positive when h₂ is above h₁ (potential increases), negative when h₂ is below h₁ (potential decreases), and 0 at the same height; the zero-potential plane is still h=0. Model assumption: g is approximately constant over the height range from h₁ to h₂ (near-surface uniform field); use −GMm/r for large height changes.':'ΔE_p 有符号：h₂ 高于 h₁ 时为正（势能增加），h₂ 低于 h₁ 时为负（势能减少），同高度为 0；零势能面仍取 h=0。模型假设：h₁ 到 h₂ 的高度范围内 g 近似恒定（近地面均匀重力场）；高度跨度很大时应改用 −GMm/r。';
             }
             const __g1=dataGrid(rows)+'<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">'+note+'</p>';ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
@@ -393,9 +394,12 @@ else document.addEventListener('DOMContentLoaded', __gravitational_potentialBoot
 </section>
 <script>
 function __gvptSweep(){
+  if(window.__gravitational_potentialValid===false)return null;
   var m0=num('m'), g=num('g'), h=num('h');
   ['m','g','h'].forEach(function(id){var e=document.getElementById(id);if(e&&String(e.value).trim()==='')m0=NaN;});
   if(!isFinite(m0)||!isFinite(g)||!isFinite(h)||m0<0||g<0)return null;
+  var h2e=document.getElementById('h2');
+  if(h2e&&String(h2e.value).trim()!==''&&!isFinite(parseFloat(h2e.value)))return null;
   var labels=[], dU=[], dH=[];
   for(var k=0;k<=10;k++){
     var mk=m0*(0.4+0.16*k);
@@ -407,7 +411,8 @@ function __gvptSweep(){
 }
 function __gvptChart(){
   if(typeof TBKit==='undefined'||!TBKit.chart||!TBKit.chart.line)return;
-  var s=__gvptSweep(); if(!s)return;
+  var s=__gvptSweep();
+  if(!s){var box=document.getElementById('gvptChart');if(box)box.innerHTML='';return;}
   var en=!!(typeof TBKit.util!=='undefined'&&TBKit.util.isEn&&TBKit.util.isEn());
   TBKit.chart.line('#gvptChart',{title:en?'Potential energy vs mass at fixed height':'重力势能随质量变化（固定高度）',labels:s.labels,series:[{name:en?'Potential energy (J)':'重力势能 E_p (J)',data:s.dU}]});
 }

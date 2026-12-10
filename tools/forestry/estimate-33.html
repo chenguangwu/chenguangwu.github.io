@@ -142,7 +142,7 @@
       <p class="formula-desc" data-zh="核心计算公式（按输入变量）：w÷1000">Key formulas: w÷1000</p>
     </div>
     <div class="input-row">
-      <div><label for="mode">观测类型</label><select id="mode" onchange="calc()"><option value="individual">个体计数（估种群）</option><option value="trace">痕迹计数（仅估频度）</option></select></div>
+      <div><label for="mode">观测类型</label><select id="mode" onchange="calc()"><option value="individual">个体计数（估种群）</option><option value="trace">痕迹计数（仅估频度）</option><option value="">请选择观测类型（旧记录需重选）</option></select></div>
       <div><label for="len">样线总长度（km）</label><input type="number" id="len" value="5" min="0" step="any" oninput="calc()" enterkeyhint="done" aria-label="样线长度" placeholder="如 5"></div>
       <div><label for="w">单侧平均发现距离（m）</label><input type="number" id="w" value="25" min="0" step="any" oninput="calc()" enterkeyhint="done" aria-label="发现距离" placeholder="如 25"></div>
       <div><label for="n">观测到的痕迹/个体数</label><input type="number" id="n" value="12" min="0" step="1" oninput="calc()" enterkeyhint="done" aria-label="痕迹数" placeholder="如 12"></div>
@@ -200,6 +200,7 @@ function num(id){var v=parseFloat(document.getElementById(id).value);return isNa
 function setInvalid(el,invalid){if(!el)return;if(invalid){el.classList.add('input-error');el.setAttribute('aria-invalid','true');}else{el.classList.remove('input-error');el.removeAttribute('aria-invalid');}}
 function calc(){
   var len=num('len'),w=num('w'),n=num('n'),tarea=num('tarea');var mode=document.getElementById('mode').value;var isTrace=mode==='trace';
+  if(!mode){document.getElementById('res').innerHTML='<div class="tip-box tip-error">请选择观测类型（个体计数或痕迹计数），旧记录可能缺少该字段，需重新选择后再计算。</div>';lastResult='';return;}
   var okT=isNaN(tarea)||tarea>=0;
   var ok=len>0&&w>0&&n>=0&&Number.isInteger(n)&&okT;
   setInvalid(document.getElementById('len'),!(len>0));setInvalid(document.getElementById('w'),!(w>0));setInvalid(document.getElementById('n'),!(n>=0));
@@ -238,6 +239,7 @@ function resetAll(){
 }
 function historyKey(){try{return 'tb_history_'+location.pathname;}catch(e){return 'tb_history_calc';}}
 function saveHistory(summary,inputs){
+  if(window.__estimate_33_restoring)return;
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var now=new Date();
   list.unshift({time:now.toLocaleString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'}),summary:summary,inputs:inputs});
   if(list.length>5)list=list.slice(0,5);localStorage.setItem(historyKey(),JSON.stringify(list));renderHistory();}catch(e){}
@@ -252,8 +254,14 @@ function renderHistory(){
 }
 function restoreHistory(idx){
   try{var list=JSON.parse(localStorage.getItem(historyKey())||'[]');var h=list[idx];if(!h)return;
-  if(h.inputs){for(var id in h.inputs){var el=document.getElementById(id);if(el)el.value=h.inputs[id];}}
-  calc();ToolBox.showToast(i18nText(),'info');}catch(e){}
+  window.__estimate_33_restoring=true;window.__estimate_33_skip=true;
+  try{
+    if(h.inputs){for(var id in h.inputs){var el=document.getElementById(id);if(el)el.value=h.inputs[id];}}
+    if(!h.inputs||!h.inputs.mode){var m=document.getElementById('mode');if(m)m.value='';}
+    calc();
+    ToolBox.showToast(!h.inputs||!h.inputs.mode?'旧记录缺少观测类型，请重新选择后计算':i18nText(),!h.inputs||!h.inputs.mode?'warning':'info');
+  }finally{window.__estimate_33_restoring=false;window.__estimate_33_skip=false;}
+  }catch(e){}
 }
 function clearHistory(){try{localStorage.removeItem(historyKey());renderHistory();ToolBox.showToast(i18nText(),'info');}catch(e){}}
 document.addEventListener('DOMContentLoaded',function(){renderHistory();calc();});
