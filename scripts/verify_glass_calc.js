@@ -96,6 +96,38 @@ const CASES = [
     "ref": "桶1 卡25/26：厚度=0 非法态只出错误提示，不生成有效结果（无保温合计行），复制/导出守卫拦截。"
   },
   {
+    "slug": "glass/annealing-curve",
+    "inputs": {"thick":"12","glass":"boro","coolTo":"100"},
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/glass/annealing-curve.html','utf8');var ok=src.indexOf('slice(0, 2000)')<0&&src.indexOf('selectedIndex')>=0&&src.indexOf('exportCsv(')>=0;document.getElementById('__tbProbe').textContent='ANEXP '+(ok?'OK':'BAD');"],
+    "expect": ["ANEXP OK"],
+    "ref": "第296批：明细导出按当前快照逐项输出，结果不再截断 2000 字符；选择项取用户所见选项文本而非内部值 boro/soda。"
+  },
+  {
+    "slug": "glass/thickness-selection",
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/glass/thickness-selection.html','utf8');var ok=src.indexOf('slice(0, 2000)')<0&&src.indexOf('selectedIndex')>=0&&src.indexOf('exportCsv(')>=0;document.getElementById('__tbProbe').textContent='THEXP '+(ok?'OK':'BAD');"],
+    "expect": ["THEXP OK"],
+    "ref": "第296批：厚度选择明细结果不截断，选择项导出可见文本。"
+  },
+  {
+    "slug": "glass/cutting-score",
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/glass/cutting-score.html','utf8');var ok=src.indexOf('slice(0, 2000)')<0&&src.indexOf('selectedIndex')>=0&&src.indexOf('exportCsv(')>=0;document.getElementById('__tbProbe').textContent='CSEXP '+(ok?'OK':'BAD');"],
+    "expect": ["CSEXP OK"],
+    "ref": "第296批：切割评分明细结果不截断，选择项导出可见文本。"
+  },
+  {
+    "slug": "glass/thermal-bend",
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/glass/thermal-bend.html','utf8');var ok=src.indexOf('slice(0, 2000)')<0&&src.indexOf('selectedIndex')>=0&&src.indexOf('exportCsv(')>=0;document.getElementById('__tbProbe').textContent='TBEXP '+(ok?'OK':'BAD');"],
+    "expect": ["TBEXP OK"],
+    "ref": "第296批：热弯明细结果不截断，选择项导出可见文本。"
+  },
+  {
+    "slug": "glass/snell-refraction",
+    "inputs": {"n1":"1.52","n2":"1.0003","angle":"45"},
+    "clicks": ["var src=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/glass/snell-refraction.html','utf8');var ok=src.indexOf('slice(0, 2000)')<0&&src.indexOf('selectedIndex')>=0&&src.indexOf('exportCsv(')>=0;document.getElementById('__tbProbe').textContent='SNEXP '+(ok?'OK':'BAD');"],
+    "expect": ["SNEXP OK"],
+    "ref": "第296批：折射明细按当前快照逐项输出，结果不截断；选择项取可见文本。"
+  },
+  {
     "slug": "glass/snell-refraction",
     "inputs": {},
     "clicks": ["document.getElementById('n1').value='0';calc();var h=document.getElementById('result').innerHTML;document.getElementById('__tbProbe').textContent='GSNINV '+((h.indexOf('请输入有效参数')>=0&&h.indexOf('折射角 θ₂')<0&&h.indexOf('发生全反射')<0)?'OK':'BAD');"],
