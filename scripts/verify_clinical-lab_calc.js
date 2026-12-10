@@ -1592,6 +1592,19 @@ const CASES = [
   },
   {
     "slug": "clinical-lab/vaginal-discharge-grading",
+    "inputs": { bacilli: "4", coccus: "1", epithelium: "4", wbc: "1" },
+    "expect": ["未达标准组合", "当前所见", "乳酸杆菌 ++++", "白细胞 6–15"],
+    "ref": "第307批：杆菌++++/球菌+/上皮++++/WBC 6–15 不满足 Ⅰ–Ⅳ 任一显式组合；不再用回退分数强行套级，显示未达标准组合并逐项回显真实所见。"
+  },
+  {
+    "slug": "clinical-lab/vaginal-discharge-grading",
+    "inputs": {},
+    "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-lab/vaginal-discharge-grading.html','utf8');var ok=h.indexOf('兜底计分')<0&&h.indexOf('score = bac')<0&&h.indexOf('6-15')>=0&&h.indexOf('16-30')>=0&&h.indexOf('分级依据')>=0;document.getElementById('__tbProbe').textContent='VDG '+((ok)?'OK':'BAD');"],
+    "expect": ["VDG OK"],
+    "ref": "第307批：说明与公式表移除未实际使用的回退评分/阈值；白细胞分级表区间同步为 0–5、6–15、16–30、>30，与输入选项一致。"
+  },
+  {
+    "slug": "clinical-lab/vaginal-discharge-grading",
     "clicks": [
       "document.getElementById('bacilli').value='4';document.getElementById('coccus').value='0';document.getElementById('epithelium').value='4';document.getElementById('wbc').value='0';grade();var r=document.getElementById('result');r.innerHTML+=' Ⅰ度判定='+(r.innerHTML.indexOf('Ⅰ度(正常)')>=0)+' 描述='+(r.innerHTML.indexOf('以乳酸杆菌和上皮细胞为主')>=0);"
     ],
