@@ -1,0 +1,20 @@
+# 第281批：急性肾损伤 KDIGO 分期（jixingshensunshang-kdigo-fenqi）条件性尿量分期、资料不完整提示与英文动态
+
+- 页面：`tools/nephrology/jixingshensunshang-kdigo-fenqi.html`
+- 数据源：`i18n/tools/content_deepdive.json`（FAQ）、`i18n/tools/en/nephrology/jixingshensunshang-kdigo-fenqi.json`
+- 补丁脚本：`scripts/apply_aki_batch281.py`（HTML 结构/预设/FAQ）、`scripts/apply_aki_batch281b.py`（整块替换 `calc()`）
+- 日期：2026-12-10
+
+## 修复内容
+
+1. **尿量观察完整性**：新增勾选“已确认尿量观察连续完整（无漏记、时段不重叠）”；未勾选而尿量驱动出分期时，最终分期追加“（条件性：未确认尿量观察完整）”并转警示色，不再把 6/12/24 h 总量直接当作“持续低尿”定论。
+2. **资料不完整限制**：`finalStage>0` 且肌酐/尿量任一项未评估时，追加“资料不完整：…；当前分期不能排除更重的分期，请补齐后复核”。
+3. **预设不再继承旧输入**：四个预设改为显式覆盖全部 9 个字段（空值即清空），修复“先填 24h 尿量再选 1 期预设仍按 3 期”的问题；3 期预设改为 12h=0、24h=10 与标签一致，并默认勾选观察完整。
+4. **`calc()` 全量双语**：校验提示、肌酐/尿量依据、分期名、表格、建议与限制提示全部按语言输出；英文标题/简介占位（`Jixingshensunshang Kdigo Fenqi`）改为 “Acute Kidney Injury (KDIGO Staging)”。
+5. **FAQ/JSON-LD 口径统一**：3 期定义由“升高≥354 μmol/L 或 <18 且急性降 50%”改为“≥3.0 倍 或 ≥353.6 μmol/L 或本次新启动 RRT”，并注明本页未采集儿童 eGFR 快速下降条件；`content_deepdive.json` 同步。
+
+## 回归
+
+- `node scripts/verify_nephrology_calc.js` → **93/93**（新增 3 条：尿量驱动分期必须带条件性标注；肌酐 1 期 + 尿量未评估 → 资料不完整；预设清空/英文标题/353.6 源码守卫）。
+- `node scripts/_en_i18n_probe.mjs --check nephrology/jixingshensunshang-kdigo-fenqi` → 残留 0 页（补齐 2 条中文键译文）。
+- `python _build.py` 已重跑。

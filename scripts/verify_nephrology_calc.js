@@ -4,6 +4,9 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+  { slug:"nephrology/jixingshensunshang-kdigo-fenqi", inputs:{"baseline":"80","current":"130","weight":"70","hours":"24","uo12":"0"}, clicks:["var r=document.getElementById('rrt');r.selectedIndex=1;r.value='no';calc();"], expect:["AKI 3 期（条件性：未确认尿量观察完整）"], ref:"第281批：未勾选观察完整性时，尿量驱动的分期必须标注条件性，不再直接断言 3 期。" },
+  { slug:"nephrology/jixingshensunshang-kdigo-fenqi", inputs:{"baseline":"80","current":"130","weight":"","hours":"24","uo6":"","uo12":"","uo24":""}, clicks:["var r=document.getElementById('rrt');r.selectedIndex=1;r.value='no';calc();"], expect:["资料不完整","不能排除更重的分期","AKI 1 期"], ref:"第281批：肌酐已定 1 期但尿量未评估时，必须提示资料不完整、不能排除更重分期。" },
+  { slug:"nephrology/jixingshensunshang-kdigo-fenqi", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/nephrology/jixingshensunshang-kdigo-fenqi.html','utf8');var ok=h.indexOf('_pv(')>=0&&h.indexOf('Acute Kidney Injury (KDIGO Staging)')>=0&&h.indexOf('AKI stage 3')>=0&&h.indexOf('≥353.6')>=0&&h.indexOf('354µmol')<0;document.getElementById('__tbProbe').textContent='AKI281 '+((ok)?'OK':'BAD');"], expect:["AKI281 OK"], ref:"第281批：预设显式清空所有字段、英文标题/动态分期补齐、3 期绝对阈值统一 353.6。" },
   { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"","g1":"","protein":"1.2"}, expect:["证据不足，暂不判定来源","下列评分仅覆盖已填项目"], ref:"第280批：畸变红细胞与G1均未测时无法评估肾小球源性，暂停来源判定；旧实现按蛋白+0分直接输出「非肾小球源性/混合性」。" },
   { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"80","g1":"8","protein":"0.1"}, checkIds:["proteinuria"], expect:["输入冲突，请核对后判断"], ref:"第280批：定量 <0.5 与勾选「蛋白尿(≥0.5g/d)」冲突时不再继续给出来源分类。" },
   { slug:"nephrology/hematuria-source", inputs:{"rbcCount":"50","dysmorphic":"80","g1":"","protein":"1.2"}, expect:["评估不完整——缺项：棘形红细胞(G1)"], ref:"第280批：仅缺 G1 时仍按已填项分类，但必须标注结论不完整与缺项。" },
