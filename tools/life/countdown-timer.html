@@ -171,7 +171,7 @@
           <div class="formula-box">
       <div class="formula-title">📐 计算公式 / 原理</div>
       <div class="formula-eq">倒计时口径：总秒数 = 小时 × 3600 + 分钟 × 60 + 秒，启动后每秒剩余秒数减 1，减至 0 自动停表并播放提示音。校验：总秒数 ≤0 弹出警告并拒绝启动，运行中忽略重复点击启动。判据：剩余时间按 ÷3600、÷60 取整逐级分解为时:分:秒 展示，无数值判定分级。</div>
-      <div class="formula-desc">把时/分/秒输入统一折算为总秒数后每秒递减，再反算回时:分:秒显示；归零时触发提示。计时基于 setInterval(1000)，页面切到后台时浏览器可能降频，长时间倒计时建议以结束时刻为基准核对。</div>
+      <div class="formula-desc">把时/分/秒输入统一折算为总秒数，开始时记下截止时刻 deadlineAt；每 500ms 按「截止时刻 − 当前时刻」重算剩余秒数再反算时:分:秒，归零触发提示。即使页面切后台降频，回到前台后也按真实截止时刻校正，不会累计漂移。暂停后未改输入从剩余时间继续，改了输入则按新时长重新计时。</div>
     </div>
 <div class="input-row">
         <div>
@@ -221,7 +221,7 @@
       <div id="my-events"></div>
       
       <h3 style="margin-top:20px;">常用预设</h3>
-      <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">节日/考试类预设日期仅作示例，考研等考试日期请以当年官方公告为准；添加后可手动修改。</p>
+      <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">节日/考试类预设日期仅作示例，考研等考试日期请以当年官方公告为准；添加后如需调整，请删除该事件再按新日期重新添加（事件卡不提供就地编辑）。春节预设与节日表统一覆盖 2025–2035，超出范围会提示手动选择。</p>
       <div class="preset-list">
         <div class="preset-item" onclick="addPreset('新年', 1, 1)">🎆 新年</div>
         <div class="preset-item" onclick="addPreset('春节', 1, 29, true)">🧧 春节</div>
@@ -532,6 +532,18 @@ function playAlarm() {
   } catch(e) {}
 }
 
+function __persistCountdownEvents(next){
+  if(!Array.isArray(next)) return false;
+  try{
+    localStorage.setItem('countdown_events', JSON.stringify(next));
+    events = next;
+    return true;
+  }catch(e){
+    var en=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn());
+    ToolBox.showToast(en?'Could not save to browser storage; the change was rolled back.':'浏览器存储不可用，事件未保存，已回滚本次修改。','error');
+    return false;
+  }
+}
 function addEvent() {
   const name = document.getElementById('event-name').value.trim();
   const date = document.getElementById('event-date').value;
@@ -542,8 +554,8 @@ function addEvent() {
     ToolBox.showToast(i18nText('toast.msg712'), 'warning');
     return;
   }
-  events.push({ id: Date.now(), name, date, time, hasTime });
-  localStorage.setItem('countdown_events', JSON.stringify(events));
+  var next=events.concat([{ id: Date.now(), name, date, time, hasTime }]);
+  if(!__persistCountdownEvents(next)) return;
   document.getElementById('event-name').value = '';
   document.getElementById('event-date').value = '';
   document.getElementById('event-time').value = '';
@@ -575,8 +587,7 @@ function __cdEventView(e, now) {
 }
 
 function deleteEvent(id) {
-  events = events.filter(e => e.id !== id);
-  localStorage.setItem('countdown_events', JSON.stringify(events));
+  if(!__persistCountdownEvents(events.filter(e => e.id !== id))) return;
   renderEvents();
 }
 
@@ -615,7 +626,7 @@ var SPRING_FESTIVAL_DATES={
   2025:'2025-01-29',2026:'2026-02-17',2027:'2027-02-06',
   2028:'2028-01-26',2029:'2029-02-13',2030:'2030-02-03'
 };
-function springFestivalDate(year){return SPRING_FESTIVAL_DATES[year]||'';}
+function springFestivalDate(year){var s=SPRING_FESTIVAL_DATES[year];if(s)return s;var d=__lunarFestivalDate('春节',year);return d?formatLocalDate(d):'';}
 
 function addPreset(name, month, day, isLunar = false) {
   const now = new Date();
@@ -624,15 +635,15 @@ function addPreset(name, month, day, isLunar = false) {
     const year = now.getFullYear();
     dateStr = springFestivalDate(year);
     if (!dateStr || new Date(dateStr + 'T00:00:00') < localDayStart(now)) dateStr = springFestivalDate(year + 1);
-    if (!dateStr) { ToolBox.showToast('春节日期请手动选择', 'warning'); return; }
+    if (!dateStr) { ToolBox.showToast('春节日期超出 2025–2035 对照范围，请手动选择', 'warning'); return; }
   } else {
     const year = now.getFullYear();
     let targetDate = new Date(year, month - 1, day);
     if (targetDate < localDayStart(now)) targetDate = new Date(year + 1, month - 1, day);
     dateStr = formatLocalDate(targetDate);
   }
-  events.push({ id: Date.now() + Math.random(), name, date: dateStr, time: '00:00', hasTime: false });
-  localStorage.setItem('countdown_events', JSON.stringify(events));
+  var next=events.concat([{ id: Date.now() + Math.random(), name, date: dateStr, time: '00:00', hasTime: false }]);
+  if(!__persistCountdownEvents(next)) return;
   renderEvents();
   switchTab('events');
   ToolBox.showToast(`已添加${name}倒计时`, 'success');

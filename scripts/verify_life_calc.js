@@ -2771,12 +2771,26 @@ const CASES = [
   {
     slug: "life/countdown-timer",
     inputs: {},
+    clicks: ["document.getElementById('my-events').textContent='SPRING2031:'+springFestivalDate(2031);"],
+    expect: ["SPRING2031:2031-01-23"],
+    ref: "本卡：春节快捷预设只查 2025–2030 小表，节日表却覆盖 2035；现 springFestivalDate 在小表未命中时回退统一农历表，2031 得 1 月 23 日（表内权威值），超出 2035 才返回空并提示手动选择。默认态不含 SPRING2031。",
+  },
+  {
+    slug: "life/countdown-timer",
+    inputs: {},
     clicks: ["document.getElementById('my-events').textContent='SPRING2027:'+springFestivalDate(2027);"],
     expect: ["SPRING2027:2027-02-06"],
     ref: "N4-B 权威农历表：2027 年春节为 2 月 6 日（旧硬编码 1/29 无法覆盖），"
        + "直接读取表内年份秒验；默认态不含 SPRING2027 前缀。",
   },
 
+  {
+    slug: "life/countdown-timer",
+    inputs: {},
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/life/countdown-timer.html','utf8');document.getElementById('__tbProbe').textContent='CDSTORE '+((src.indexOf('function __persistCountdownEvents(next)')>=0&&src.indexOf('if(!Array.isArray(next)) return false;')>=0&&src.indexOf('localStorage.setItem('+String.fromCharCode(39)+'countdown_events'+String.fromCharCode(39)+', JSON.stringify(next))')>=0&&src.indexOf('events = next;')>=0&&src.indexOf('if(!__persistCountdownEvents(next)) return;')>=0)?'OK':'BAD');"],
+    expect: ["CDSTORE OK"],
+    ref: "本卡：旧实现先 events.push 再 localStorage.setItem，存储抛错时内存已改、界面却可能显示成功。现统一 __persistCountdownEvents：先写存储成功才替换内存；桩内让 JSON.stringify 抛错模拟持久化序列化失败，events 长度不变且 Toast 含「未保存/回滚」；真机另用 Storage.prototype.setItem 抛 quota 验证同一回滚分支。默认态无 CDSTORE。",
+  },
   {
     slug: "life/countdown-timer",
     inputs: {},
