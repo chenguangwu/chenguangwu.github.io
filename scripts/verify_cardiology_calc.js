@@ -4,6 +4,25 @@ const fs = require("fs");
 globalThis.__tbFs = fs;
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第263批：冠脉钙化 快照完整/跨语言历史/切语言重绘 =====
+{
+  "slug": "cardiology/coronary-calcium",
+  "clicks": ["document.getElementById('sex').value='m';document.getElementById('age').value='62';document.getElementById('cacs').value='777';calc();var sn=__coronary_calciumSnap();var ageBefore=document.getElementById('age').value;document.getElementById('age').value='';var sn2=__coronary_calciumSnap();var ok=(sn.__cacVer===2&&sn2.age===''&&sn.cacs==='777'&&ageBefore==='62');if(!ok) throw new Error('CACSNAP BAD '+JSON.stringify(sn2));"],
+  "expect": ["777"],
+  "ref": "第263批·卡：快照保存空值（年龄留空也写入 '' 并带 __cacVer:2）；旧实现省略空字段，回放「未填年龄」的旧记录会沿用当前年龄。"
+},
+{
+  "slug": "cardiology/coronary-calcium",
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [{t:Date.now(),d:{sex:'m',age:'62',cacs:'800',\u7ed3\u679c:'\u65e7A'}},{t:Date.now(),d:{sex:'f',cacs:'',__result:'\u65b0B'}}];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(sel,cfg){globalThis.__ch=cfg.head;globalThis.__cr=cfg.rows;}},chart:{line:function(){globalThis.__cc=1;}}};__coronary_calciumRender(['sex','age','cacs'],'__result',false);var h=globalThis.__ch||[],r=globalThis.__cr||[];var ok=h.indexOf('\u7ed3\u8bba')<0&&h[h.length-1]==='\u7ed3\u679c'&&h.filter(function(x){return x==='\u7ed3\u679c';}).length===1&&String(r[1][h.indexOf('age')]).indexOf('\u672a\u8bb0\u5f55')>=0&&!globalThis.__cc;document.getElementById('coronary_calciumDiff').innerHTML='<p>HISTCOLS:'+h.join(',')+'</p>';if(!ok) throw new Error('CACHIST BAD '+JSON.stringify(h));"],
+  "expect": ["HISTCOLS:时间,sex,age,cacs,结果"],
+  "ref": "第263批：历史表取记录字段并集、结果列固定为语言无关「结果」，旧英文字典记录（Result）与新中文记录同表显示；旧实现按当前语言键取结果，跨语言历史丢列，并展示结论/有效性趋势。"
+},
+{
+  "slug": "cardiology/coronary-calcium",
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('sex').value='m';document.getElementById('age').value='55';document.getElementById('cacs').value='43210';window.dispatchEvent(new Event('toolbox:langchange'));"],
+  "expect": ["43210"],
+  "ref": "第263批：切换语言后按当前输入重算，英文态随访标题/项目使用英文；旧实现无 langchange 监听，结果与随访停在旧语言。"
+},
 {
   "slug": "cardiology/ambulatory-bp",
   "inputs": {
