@@ -2,6 +2,19 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第269批：IL-6 缺项不计分/非法值/英文错译 =====
+{ slug:"rheumatology/il6-inflammation",
+  clicks:["document.getElementById('il6').value='8';document.getElementById('crp').value='5';['esr','ferritin','plt','fib'].forEach(function(k){document.getElementById(k).value='';});calc();"],
+  expect:["不完整评估（缺项：ESR、铁蛋白、血小板、纤维蛋白原）","评分仅覆盖已填项"],
+  ref:"第269批·卡1：ESR/铁蛋白/血小板/纤维蛋白原留空时不得输出「轻度/无炎症」完整分级，须标注不完整评估与缺项清单；旧实现空值静默不计分仍给完整分级。" },
+{ slug:"rheumatology/il6-inflammation",
+  clicks:["document.getElementById('il6').value='8';document.getElementById('crp').value='5';document.getElementById('esr').value='-4';calc();"],
+  expect:["ESR、铁蛋白、血小板与纤维蛋白原须为不小于 0 的有限数值"],
+  ref:"第269批·卡1：可选指标负值必须报错而非静默跳过；旧实现仅校验 IL-6/CRP。" },
+{ slug:"rheumatology/il6-inflammation",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('il6').value='120';document.getElementById('crp').value='60';['esr','ferritin','plt','fib'].forEach(function(k){document.getElementById(k).value='';});calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('Incomplete assessment')>=0&&!/[\u4e00-\u9fa5]/.test(t);if(!ok) throw new Error('IL6EN BAD '+t.slice(0,120));"],
+  expect:["Incomplete assessment"],
+  ref:"第269批·卡3：英文态动态结果不得混中文；旧实现词典 index 25–67 值整体错位一位（重度炎症→Infection/sepsis 等）。" },
 // ===== 第262批：MDA5 完整快照/非法态/英文重绘 =====
 { slug:"rheumatology/mda5-antibody",
   clicks:["document.getElementById('ferritin').value='54321';document.getElementById('ck').value='';calc();var sn=__mda5_antibodySnap();var ok=(sn.__mda5Ver===2&&Object.prototype.hasOwnProperty.call(sn,'ck')&&sn.ck===''&&sn.ferritin==='54321');if(!ok) throw new Error('MDA5SNAP BAD '+JSON.stringify(sn));document.getElementById('mda5').value='pos';"],
