@@ -590,6 +590,19 @@ function __recipeScaleQty(text, factor){
     return (+(q*factor).toFixed(2)) + gap + u;
   });
 }
+var __recipeAllowedKey = '';
+function __recipeFallbackKey(main, cuisine, difficulty, method, timeLimit) {
+  return [main, cuisine, difficulty, method, timeLimit].join('|');
+}
+function __recipeAllowFallback() {
+  var main = document.getElementById('mainIng').value.trim();
+  var cuisine = document.getElementById('cuisine').value;
+  var difficulty = document.getElementById('difficulty').value;
+  var method = document.getElementById('method').value;
+  var timeLimit = document.getElementById('time').value;
+  __recipeAllowedKey = __recipeFallbackKey(main, cuisine, difficulty, method, timeLimit);
+  generate();
+}
 function generate() {
   __recipeLast = null;
   const main = document.getElementById('mainIng').value.trim();
@@ -625,11 +638,24 @@ function generate() {
   let exactHit = recipes.length > 0;
   let note = '';
   if (!exactHit) {
-    recipes = getAllRecipes(category, cuisine, difficulty, method);
-    if (specs.length && recipes.length) {
-      note = en0
-        ? 'No recipe uses “' + ToolBox.escHtml(main) + '”. The suggestions below are same-category dishes with a different main ingredient; substitute as needed.'
-        : '未找到使用「' + ToolBox.escHtml(main) + '」的菜谱；以下为同类推荐，主料不同，可按需替代。';
+    // 具体主料无精确命中时不自动降级；先让用户明确选择是否查看同类替代。
+    if (specs.length) {
+      const __fk = __recipeFallbackKey(main, cuisine, difficulty, method, timeLimit);
+      if (__recipeAllowedKey !== __fk) {
+        document.getElementById('recipeOutput').innerHTML =
+          '<div class="recipe-card"><p style="color:var(--danger);font-weight:600;">' + (en0 ? 'No recipe uses “' + ToolBox.escHtml(main) + '”' : '未找到使用「' + ToolBox.escHtml(main) + '」的菜谱') + '</p>' +
+          '<p style="font-size:13px;">' + (en0 ? 'No exact match for this main ingredient. You can relax the filters, or explicitly view same-category alternatives with a different main ingredient.' : '当前主料没有精确匹配。可以放宽菜系/难度/做法等条件，或主动查看主料不同的同类替代菜谱。') + '</p>' +
+          '<button type="button" class="btn" onclick="__recipeAllowFallback()">' + (en0 ? 'View same-category alternatives' : '查看同类替代') + '</button></div>';
+        return;
+      }
+      recipes = getAllRecipes(category, cuisine, difficulty, method);
+      if (recipes.length) {
+        note = en0
+          ? 'No recipe uses “' + ToolBox.escHtml(main) + '”. These are same-category dishes with a different main ingredient, shown because you chose to view alternatives; substitute as needed.'
+          : '未找到使用「' + ToolBox.escHtml(main) + '」的菜谱；以下为应你选择展示的同类替代，主料不同，可按需替代。';
+      }
+    } else {
+      recipes = getAllRecipes(category, cuisine, difficulty, method);
     }
   }
 

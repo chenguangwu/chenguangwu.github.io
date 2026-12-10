@@ -1783,7 +1783,26 @@ const CASES = [
   expect: ["SYRB556 OK"],
   ref: "波美上限边界：55.6 °Bé×1.8=100.08 °Brix，须明确显示 100.08、标注边界舍入而非静默截断，并提示改用 55.5/Brix/SG。旧版 Math.min(100) 后无任何说明 ⇒ BAD。"
 },
-
+{
+  slug:"food/report-cost-profit",
+  inputs:{rev:"100",food:"120",labor:"0",rent:"0",util:"0",other:"0",varRate:"0"},
+  clicks:["calc()"],
+  expect:["贡献毛利率为负","每增加 1 元营业额会扩大亏损"],
+  ref:"第351批：贡献毛利率 −20% 时不得再建议提升营业额保本；须提示增收扩大亏损、先改善单位经济性。"
+},
+{
+  slug:"food/recipe-generator",
+  inputs:{mainIng:"鸡胸肉",cuisine:"sichuan",difficulty:"any",method:"any",servings:"2",time:"any"},
+  clicks:["generate()"],
+  expect:["未找到使用","查看同类替代"],
+  ref:"第351批：具体主料无精确命中时默认只提示并提供「查看同类替代」按钮，不自动展示同类菜谱。"
+},
+{
+  slug:"food/oil-absorption-estimator",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');var ok=h.indexOf('b.tabIndex')>=0&&h.indexOf('ArrowRight')>=0&&h.indexOf('btns[i].tabIndex')>=0;document.getElementById('__tbProbe').textContent='OILKEY '+(ok?'OK':'BAD');"],
+  expect:["OILKEY OK"],
+  ref:"第351批：食材单选组须单一 Tab 停靠点，并支持方向键/Home/End 切换。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
