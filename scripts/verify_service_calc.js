@@ -254,8 +254,26 @@ const CASES = [
   "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;},exportCsv:function(){},exportTable:function(){}},chart:{},matrix:{},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}},diffBox:function(){}};document.getElementById('complaintText').value='配送太慢了，等了三天';calc();var cap=null;var ot=ToolBox.copyText;ToolBox.copyText=function(t){cap=String(t);};copyReport();ToolBox.copyText=ot;var ok=cap&&cap.indexOf('Complaint Analysis Report')>=0&&cap.indexOf('Total complaints: 1')>=0;document.getElementById('__tbProbe').textContent='CPYEN '+((ok)?'OK':'BAD '+String(cap).slice(0,80));"],
   "expect": ["CPYEN OK"],
   "ref": "英文态复制回归：isEn=true 时报告标题与总数走英文文案（Complaint Analysis Report / Total complaints: 1），不再硬编码中文报告。"
-}
+},
 
+{
+  "slug": "service/response-time",
+  "clicks": ["var a=__csvCell('=1+1'),b=__csvCell('-3'),c=__csvCell('5'),d=__csvCell('@x');var ok=/^\"'=/.test(a)&&/^\"'-/.test(b)&&c==='\"5\"'&&/^\"'@/.test(d);document.getElementById('__tbProbe').textContent='RTCSV '+(ok?'OK':'BAD '+[a,b,c,d].join('|'));"],
+  "expect": ["RTCSV OK"],
+  "ref": "第303批：CSV 单元格对 = + - @ 开头内容前置单引号，防电子表格公式注入；普通数值不加前缀。"
+},
+{
+  "slug": "service/response-time",
+  "clicks": ["tickets=[{id:'T001',resp:5,solve:60,status:'resolved'},{id:'T003',resp:8,solve:70,status:'resolved'}];renderList();addTicket();var ids=tickets.map(function(t){return t.id;});var ok=ids.length===3&&ids[2]==='T004'&&new Set(ids).size===3;document.getElementById('__tbProbe').textContent='RTID '+(ok?'OK':'BAD '+ids.join(','));"],
+  "expect": ["RTID OK"],
+  "ref": "第303批：新增工单号按现有最大编号+1并查重，删除中间项后不再重复。"
+},
+{
+  "slug": "service/response-time",
+  "clicks": ["tickets=[{id:'T001',resp:5,solve:60,status:'resolved'}];renderList();updateTicket(0,'resp','-5');var src=String(__response_timeExport),ex=String(__response_timeExtras),rp=String(__response_timeRender);var ok=tickets[0].resp===-5&&/invalid/.test(src)&&/__tickets/.test(ex)&&/JSON.parse/.test(rp);document.getElementById('__tbProbe').textContent='RTNEG '+(ok?'OK':'BAD '+tickets[0].resp);"],
+  "expect": ["RTNEG OK"],
+  "ref": "第303批：负时长保留为负值并在导出中标 invalid（不与空值混同）；历史写入完整工单数组并在回放时解析，旧记录提示不完整。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

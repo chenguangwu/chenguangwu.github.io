@@ -43,7 +43,7 @@
     <meta name="twitter:description" content="响应时间统计是一款免费的在线客户服务工具，录入工单响应与解决时间，自动计算平均响应时间、解决率、P50/P90/P99等关键SLA指标。">
 <!-- TOOLBOX-WEBAPP-LD -->
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"WebApplication","name":"响应时间统计","url":"https://chenguangwu.github.io/tools/service/response-time.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"响应时间统计是一款免费的在线客户服务工具，录入工单响应与解决时间，自动计算平均响应时间、解决率、P50/P90/P99等关键SLA指标。日常服务质量监控：粘贴或导入 N 张工单的响应时长（分），设 SLA 目标（默认 30 分），工具自动算出平均响应、SLA 达标率与 P50/P90/P99 分位。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
+{"@context":"https://schema.org","@type":"WebApplication","name":"响应时间统计","url":"https://chenguangwu.github.io/tools/service/response-time.html","applicationCategory":"UtilitiesApplication","operatingSystem":"Any","browserRequirements":"Requires JavaScript","inLanguage":["zh-CN", "zh-TW", "en-US"],"description":"响应时间统计是一款免费的在线客户服务工具，录入工单响应与解决时间，自动计算平均响应时间、解决率、P50/P90/P99等关键SLA指标。日常服务质量监控：逐项录入 N 张工单（当前不解析粘贴表格或外部导入），设 SLA 目标（默认 30 分钟），工具自动算出平均响应。","image":"https://chenguangwu.github.io/og-image.png","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}}
 </script>
 <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
 <meta http-equiv="X-Content-Type-Options" content="nosniff">
@@ -284,12 +284,19 @@ function renderList(){
 function updateTicket(i,field,val){
   if(field==='resp'||field==='solve'){
     var n=val===''?null:parseFloat(val);
-    val=(n!=null && isFinite(n) && n>=0)?n:null;
+    val=(n!=null && isFinite(n))?n:null;
   }
   tickets[i][field]=val;
   calc();
 }
-function addTicket(){ tickets.push({id:'T'+String(tickets.length+1).padStart(3,'0'),resp:null,solve:null,status:'pending'}); renderList(); calc(); }
+function __nextTicketId(){
+  var max=0;
+  tickets.forEach(function(t){var m=/^T(\d+)$/.exec(String(t.id||''));if(m){var n=parseInt(m[1],10);if(isFinite(n)&&n>max)max=n;}});
+  var n=max+1; var id;
+  do{id='T'+String(n).padStart(3,'0');n++;}while(tickets.some(function(t){return String(t.id)===id;}));
+  return id;
+}
+function addTicket(){ tickets.push({id:__nextTicketId(),resp:null,solve:null,status:'pending'}); renderList(); calc(); }
 function removeTicket(i){ tickets.splice(i,1); renderList(); calc(); }
 function clearTickets(){ tickets=[]; renderList(); calc(); }
 function loadDemo(){
@@ -489,6 +496,11 @@ function __response_timeRender(keys,rk,en){
         TBKit.history.mount('#response_timeHist',function(rec){
             __response_time_skip=true;
             try{
+                if(rec.__tickets){
+                    try{var __tk=JSON.parse(rec.__tickets);if(Array.isArray(__tk)){tickets=__tk;renderList();}}catch(e3){}
+                }else{
+                    try{ToolBox.showToast(en?'Legacy record has no ticket list; only controls were restored':'旧记录未保存工单列表，仅恢复控件值','warning');}catch(e4){}
+                }
                 for(var k in rec){
                     if(k===rk||k==='__tbScore') continue;
                     var e=document.getElementById(k);
@@ -530,11 +542,13 @@ function __response_timeExtras(){
         for(var i=0;i<keys.length;i++){
             if(String(last[keys[i]])!==String(snap[keys[i]])){same=false;break;}
         }
-        if(same&&String(last[rk])===String(res)) return;
+        if(same&&String(last.__tickets)===JSON.stringify(tickets)&&String(last[rk])===String(res)) return;
     }
     __response_time_last=now;
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
+    rec.__tbSnapV=2;
+    rec.__tickets=JSON.stringify(tickets);
     rec[rk]=res;
     rec.__tbScore=__response_timeScore(res);
     TBKit.history.record(rec);
@@ -542,6 +556,7 @@ function __response_timeExtras(){
 }
 function __csvCell(v){
     v=(v==null?'':String(v));
+    if(/^[=+\-@\t\r]/.test(v)) v="'"+v;
     return '"'+v.replace(/"/g,'""')+'"';
 }
 function __downloadCsv(rows,filename){
@@ -566,13 +581,19 @@ function __response_timeExport(){
     var __rtResolved=tickets.filter(function(t){return t.status==='resolved';}).length;
     rows.push([en?'Total tickets':'工单总数', __rtTotal]);
     rows.push([en?'Resolved tickets':'已解决工单数', __rtResolved]);
+    var __negResp=tickets.filter(function(t){return t.resp!=null&&isFinite(t.resp)&&t.resp<0;}).length;
+    var __negSolve=tickets.filter(function(t){return t.solve!=null&&isFinite(t.solve)&&t.solve<0;}).length;
+    rows.push([en?'Negative response values (excluded)':'负响应时长（不计入，标为 invalid）', __negResp]);
+    rows.push([en?'Negative solve values (excluded)':'负解决时长（不计入，标为 invalid）', __negSolve]);
     rows.push([en?'Resolve rate':'解决率', __rtTotal>0?( __rtResolved/__rtTotal*100).toFixed(1)+'%':'--']);
     rows.push([en?'Ticket':'工单',en?'Response (min)':'响应(分)',en?'Solve (min)':'解决(分)',en?'Status':'状态',en?'SLA verdict':'SLA判定']);
     tickets.forEach(function(t){
         var rv=t.resp!=null&&isFinite(t.resp)&&t.resp>=0;
         var sv=t.solve!=null&&isFinite(t.solve)&&t.solve>=0;
         var verdict=(!sla||!rv)?'-':(t.resp<=sla?(en?'Met':'达标'):(en?'Missed':'超标'));
-        rows.push([t.id,rv?t.resp:'',sv?t.solve:'',t.status==='resolved'?(en?'Resolved':'已解决'):(en?'Pending':'处理中'),verdict]);
+        var __rvTxt=t.resp==null?'':(t.resp>=0?t.resp:'invalid');
+        var __svTxt=t.solve==null?'':(t.solve>=0?t.solve:'invalid');
+        rows.push([t.id,__rvTxt,__svTxt,t.status==='resolved'?(en?'Resolved':'已解决'):(en?'Pending':'处理中'),verdict]);
     });
     __downloadCsv(rows,en?'response-time-tickets.csv':'response-time-tickets.csv');
 }
