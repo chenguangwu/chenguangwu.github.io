@@ -159,9 +159,9 @@ button.history-item:focus-visible{outline:3px solid var(--primary);outline-offse
     </div>
 
     <div id="tab-check" class="tab-content active">
-      <div class="baggage-type-tabs">
-        <button type="button" class="baggage-tab active" onclick="setBaggageType('cabin',this)">👜 随身行李</button>
-        <button type="button" class="baggage-tab" onclick="setBaggageType('checkin',this)">🧳 托运行李</button>
+      <div class="baggage-type-tabs" role="tablist" aria-label="行李类型 / Baggage type">
+        <button type="button" class="baggage-tab active" role="tab" aria-selected="true" onclick="setBaggageType('cabin',this)">👜 随身行李</button>
+        <button type="button" class="baggage-tab" role="tab" aria-selected="false" onclick="setBaggageType('checkin',this)">🧳 托运行李</button>
       </div>
 
       <div class="input-row">
@@ -180,15 +180,16 @@ button.history-item:focus-visible{outline:3px solid var(--primary);outline-offse
 
       <div class="toolbar" style="margin:8px 0;"><button class="btn" type="button" onclick="__luggage_size_checkerExport()">导出明细 CSV</button></div><div id="summary" style="margin:14px 0;"></div> <div id="luggage_size_checkerTable"></div> <div id="luggage_size_checkerDiff"></div> <div id="luggage_size_checkerChart"></div> <div id="luggage_size_checkerHist"></div>
 
-      <div class="filter-row">
+      <div class="filter-row" role="group" aria-label="航司筛选 / Airline filter">
         <span style="font-size:13px;color:var(--text-light);padding:6px 0;">筛选：</span>
-        <button type="button" class="filter-chip active" onclick="filterAirlines('all',this)">全部</button>
-        <button type="button" class="filter-chip" onclick="filterAirlines('domestic',this)">国内航司</button>
-        <button type="button" class="filter-chip" onclick="filterAirlines('international',this)">国际航司</button>
-        <button type="button" class="filter-chip" onclick="filterAirlines('lcc',this)">廉航</button>
+        <button type="button" class="filter-chip active" aria-pressed="true" onclick="filterAirlines('all',this)">全部</button>
+        <button type="button" class="filter-chip" aria-pressed="false" onclick="filterAirlines('domestic',this)">国内航司</button>
+        <button type="button" class="filter-chip" aria-pressed="false" onclick="filterAirlines('international',this)">国际航司</button>
+        <button type="button" class="filter-chip" aria-pressed="false" onclick="filterAirlines('lcc',this)">廉航</button>
       </div>
 
-      <div id="results"></div>
+      <div id="resultsStatus" role="status" aria-live="polite" class="sr-only"></div>
+      <div id="results" aria-describedby="resultsStatus"></div>
     </div>
 
     <div id="tab-airlines" class="tab-content">
@@ -401,15 +402,23 @@ function switchTab(tab, btn) {
 
 function setBaggageType(type, el) {
   currentType = type;
-  document.querySelectorAll('.baggage-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.baggage-tab').forEach(t => {
+    t.classList.remove('active');
+    t.setAttribute('aria-selected', 'false');
+  });
   el.classList.add('active');
+  el.setAttribute('aria-selected', 'true');
   check();
 }
 
 function filterAirlines(filter, el) {
   currentFilter = filter;
-  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  document.querySelectorAll('.filter-chip').forEach(c => {
+    c.classList.remove('active');
+    c.setAttribute('aria-pressed', 'false');
+  });
   el.classList.add('active');
+  el.setAttribute('aria-pressed', 'true');
   check();
 }
 
@@ -424,6 +433,8 @@ function check() {
      || l<=0||w<=0||h<=0||wt<0){
     document.getElementById('results').innerHTML='<p style="color:var(--danger)">请填写有效尺寸：长、宽、高均需大于 0 cm，重量需 ≥0 kg；空值不会被当成 0。</p>';
     document.getElementById('summary').innerHTML='';
+    var __lsBad=document.getElementById('resultsStatus');
+    if(__lsBad) __lsBad.textContent='请填写有效尺寸：长、宽、高均需大于 0 cm，重量需 ≥0 kg。';
     return;
   }
   const sum = l + w + h;
@@ -501,6 +512,9 @@ function check() {
       <div class="stat-card"><div class="val">${sum}cm</div><div class="lbl">📐 三边和</div></div>
     </div>
   `;if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('summary').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('summary').innerHTML=__h1;
+  // 读屏播报：切换行李类型/筛选或改尺寸后告知结果数量，避免只能视觉扫卡片。
+  var __ls=document.getElementById('resultsStatus');
+  if(__ls){ __ls.textContent=(currentType==='cabin'?'随身行李':'托运行李')+' · 共检查 '+filteredAirlines.length+' 家航司：符合 '+passCount+' 家，接近超限 '+warnCount+' 家，不符合 '+failCount+' 家。'; }
 }
 
 function searchAirlines() {

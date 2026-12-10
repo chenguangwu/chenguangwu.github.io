@@ -721,9 +721,9 @@ const CASES = [
 },
 {
   "slug": "travel/luggage-size-checker",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0&&h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('role=\"status\" aria-live=\"polite\"')>=0&&h.indexOf('__ls.textContent=')>=0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
   "expect": ["LUGA11Y OK"],
-  "ref": "C片 航司筛选/行李类型原为绑定 onclick 的 span/div，键盘不可达。改为原生 button（自带 Enter/Space 激活与焦点），CSS 重置按钮 UA 样式。源码守卫断言；键盘 Tab/Enter/Space 与焦点可见性真机复核。"
+  "ref": "C片 航司筛选/行李类型原为绑定 onclick 的 span/div，键盘不可达；后续复核又指出只切换 active 类、不暴露选中态、结果无播报。现为原生 button + 互斥同步 aria-selected/aria-pressed，结果区前置 role=status aria-live=polite 的播报节点，check() 写入航司总数与符合/接近/不符合数量。源码守卫断言；键盘 Tab/Enter/Space 与读屏播报真机复核。"
 },
 {
   "slug": "travel/currency-cheat-sheet",
