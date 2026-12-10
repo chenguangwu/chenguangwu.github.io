@@ -23856,7 +23856,10 @@ const CASES = [
   clicks: ["calcTool()"],
   expect: ["BCrypt", "结构不完整，缺少盐/参数/摘要，不能视为有效哈希"],
   ref: "第254批：残缺前缀不得被当成有效哈希；BCrypt 分支结构不完整提示与「仅形态匹配」说明并存。"
-},
+},,
+{ slug: "it/affine-cipher", inputs: { a: "2", b: "8", input: "AFFINE" }, clicks: ["enc();document.getElementById('__tbProbe').textContent='AFINV '+(document.getElementById('output').value===''?'OK':'BAD');"], expect: ["AFINV OK"], ref: "第361批：a 与 26 不互素时加密切忌保留上一次的旧密文；失败即清空输出。" },
+{ slug: "it/affine-cipher", inputs: { a: "5", b: "8", input: "IHHWVC" }, clicks: ["document.getElementById('a').value='5';document.getElementById('b').value='8';document.getElementById('input').value='IHHWVC';dec();document.getElementById('__tbProbe').textContent='AFDEC '+document.getElementById('output').value;"], expect: ["AFDEC AFFINE"], ref: "第361批：解密方向独立计算，a=5/b=8 下密文 IHHWVC 还原 AFFINE，不能被加密旧输出覆盖。" },
+{ slug: "it/affine-cipher", inputs: {}, clicks: ["var h=__tbFs.readFileSync(process.cwd()+'/tools/it/affine-cipher.html','utf8');var ok=h.indexOf('rec.__tbOp=lastOp')>=0&&h.indexOf(\"if(rec.__tbOp==='dec') dec(); else enc();\")>=0&&h.indexOf(\"e.id==='output'\")>=0&&h.indexOf('var __affine_cipher_d0')>=0;document.getElementById('__tbProbe').textContent='AFHIST '+(ok?'OK':'BAD');"], expect: ["AFHIST OK"], ref: "第361批：历史须记录加/解密方向并按方向回填，快照排除只读输出框，解密也要包装历史。" }
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

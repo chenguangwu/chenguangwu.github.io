@@ -3564,6 +3564,9 @@ const CASES = [
   expect: ["WMBACK OK"],
   ref: "复核失败重做·单词记忆备份口径：页面必须提供完整 JSON 备份入口，导入须拒绝非本工具备份、校验自定义词与进度数组，并在确认后覆盖恢复；旧版仅把历史摘要 CSV 称为备份、无导入入口 ⇒ 本用例必红。"
 },
+{ slug: "edu/chinese-zodiac", inputs: { year: "2024", birthDate: "" }, clicks: ["localStorage.removeItem('zodiac_history');document.getElementById('birthDate').value='2024-02-05';calc();var r=JSON.parse(localStorage.getItem('zodiac_history')||'[]')[0];var ok=!!r&&r.birthDate==='2024-02-05'&&r.mode==='date';document.getElementById('__tbProbe').textContent='ZODHIST '+(ok?'OK':'BAD');"], expect: ["ZODHIST OK"], ref: "第361批：春节前生日 2024-02-05 的手动历史必须保存原始出生日期与 date 模式，不能只存折算生肖年 2023。" },
+{ slug: "edu/chinese-zodiac", inputs: {}, clicks: ["localStorage.setItem('zodiac_history',JSON.stringify([{time:new Date().toISOString(),year:2023,birthDate:'2024-02-05',mode:'date',birthYear:2024}]));loadHistory(0);document.getElementById('__tbProbe').textContent='ZODREST '+(document.getElementById('birthDate').value==='2024-02-05'?'OK':'BAD');"], expect: ["ZODREST OK"], ref: "第361批：历史回填日期模式须恢复原始出生日期，不能清空日期后把生肖年 2023 当公历出生年回填。" },
+{ slug: "edu/chinese-zodiac", inputs: { year: "2000", birthDate: "" }, expect: ["按年份估算"], ref: "第361批：年份模式只按年份差估算年龄，必须标注「按年份估算」，不能承诺周岁。" }
 ];
 
 async function main() {
