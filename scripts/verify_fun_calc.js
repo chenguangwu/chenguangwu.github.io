@@ -802,7 +802,7 @@ const CASES = [
   // ── 冥想计时：计划与启动共用正整数校验（小数/空/0/负 不生成计划、不启动） ──────────
   {
     slug: "fun/meditation-timer",
-    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/meditation-timer.html','utf8'));var okShared=src.indexOf('function mtmPosInt')>=0;var okMsg=src.indexOf('须为正整数')>=0;document.getElementById('__tbProbe').textContent='MTMINT '+((okShared&&okMsg)?'OK':'BAD shared='+okShared+' msg='+okMsg);"],
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/meditation-timer.html','utf8'));var okShared=src.indexOf('function mtmPosInt')>=0&&src.indexOf('function mtmValidPositiveInt')>=0&&src.indexOf('--:--')>=0;var okMsg=src.indexOf('须为正整数')>=0&&src.indexOf('正整数分钟后生成计划')>=0;document.getElementById('__tbProbe').textContent='MTMINT '+((okShared&&okMsg)?'OK':'BAD shared='+okShared+' msg='+okMsg);"],
     expect: ["MTMINT OK"],
     ref: "第238批·计划与启动校验口径统一回归锁：总时长输入 1.5 分钟时，计划区必须提示「须为正整数」而不生成 1 分钟计划，且启动被拒（remainMs 不变、未进入 running）；改回 10/2 后计划恢复 5 段。旧实现计划用 Math.floor 截断成 1 分钟后照常出计划、启动却拒绝 ⇒ planBlocked=false ⇒ BAD。"
   },

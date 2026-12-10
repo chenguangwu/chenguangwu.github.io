@@ -408,6 +408,7 @@ function mtmSegLabel(no,total){ return mtmEn()?('Segment '+no+' / '+total):('第
 function mtmParseDur(){var d=Math.floor(num('dur'));if(!isFinite(d)||d<=0)d=10;return d;}
 function mtmParseSeg(){var s=Math.floor(num('seg'));if(!isFinite(s)||s<=0)s=2;return s;}
 function mtmRawVal(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+function mtmValidPositiveInt(id){var raw=mtmRawVal(id),v=parseFloat(raw);return raw!==''&&isFinite(v)&&v>0&&Number.isInteger(v);}
 // 全新一局启动前与计划区共用同一套输入校验：空串/非数字/零/负一律拦截，
 // 不得静默套默认时长启动；只有用户主动点「默认」预设才套用默认值。
 function mtmValidateStart(){
@@ -477,8 +478,14 @@ function mtmEndForParamChange(note){
 }
 function mtmRefreshIdle(){
   if(mtmSessionActive())return;
-  var d=mtmParseDur(), sg=mtmParseSeg();
   var clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel');
+  // 计划区与启动共用同一校验口径：小数/空串/0/负数不得向下取整后冒充有效计划
+  if(!mtmValidPositiveInt('dur')||!mtmValidPositiveInt('seg')){
+    if(clk)clk.textContent='--:--';
+    if(lbl)lbl.textContent=mtmText('请输入正整数分钟后生成计划','Enter positive whole minutes to build a plan');
+    return;
+  }
+  var d=mtmParseDur(), sg=mtmParseSeg();
   if(clk)clk.textContent=mtmFmt(d*60000);
   if(lbl)lbl.textContent=mtmSegLabel(1,Math.max(1,Math.ceil(d/sg)));
 }
@@ -513,12 +520,17 @@ function mtmReset(){
   mtmRunning=false; if(mtmTimerId){clearInterval(mtmTimerId);mtmTimerId=null;}
   mtmRemainMs=0; mtmLastBell=0; mtmDone=false;
   mtmSetInputsLocked(false);
-  var d=mtmParseDur(), sg=mtmParseSeg();
   var sb=document.getElementById('mtmStartBtn'), pb=document.getElementById('mtmPauseBtn'), st=document.getElementById('mtmStatus'),
       clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel');
   if(sb){sb.disabled=false;sb.textContent=mtmText('开始','Start');} if(pb){pb.disabled=true;}
-  if(clk)clk.textContent=mtmFmt(d*60000);
-  if(lbl)lbl.textContent=mtmSegLabel(1,Math.max(1,Math.ceil(d/sg)));
+  if(mtmValidPositiveInt('dur')&&mtmValidPositiveInt('seg')){
+    var d=mtmParseDur(), sg=mtmParseSeg();
+    if(clk)clk.textContent=mtmFmt(d*60000);
+    if(lbl)lbl.textContent=mtmSegLabel(1,Math.max(1,Math.ceil(d/sg)));
+  }else{
+    if(clk)clk.textContent='--:--';
+    if(lbl)lbl.textContent=mtmText('请输入正整数分钟后生成计划','Enter positive whole minutes to build a plan');
+  }
   if(st)st.textContent=mtmText('设置好时长后点击「开始」','Set a duration and click Start');
 }
 function mtmFinish(){
@@ -560,7 +572,19 @@ document.addEventListener('toolbox:langchange', function(){ try{ mtmRenderLang()
 
 var __tb_fn0 = calcTool;
 calcTool = function(){ __tb_fn0(); try{ __meditation_timerExtras(); }catch(e){} };
-function __meditation_timerBoot(){ try{ __meditation_timerPresets(); }catch(e){} try{ calcTool(); }catch(e){} try{ mtmReset(); }catch(e){} }
+function __meditation_timerBoot(){ try{ __meditation_timerPresets(); }catch(e){} try{ calcTool(); }catch(e){} try{ mtmReset(); }catch(e){}
+  // 输入即刷新计划区：小数/空值等无效输入立即显示 --:-- 与正整数提示，不再保留上一次计划冒充当前设置
+  try{
+    ['dur','seg'].forEach(function(id){
+      var e=document.getElementById(id);
+      if(!e||e.__mtmPlanBound)return;
+      e.__mtmPlanBound=true;
+      var refresh=function(){ if(!mtmSessionActive()) mtmRefreshIdle(); };
+      e.addEventListener('input',refresh);
+      e.addEventListener('change',refresh);
+    });
+  }catch(e){}
+}
 if (document.readyState && document.readyState !== 'loading') __meditation_timerBoot();
 else document.addEventListener('DOMContentLoaded', __meditation_timerBoot);
 </script>
