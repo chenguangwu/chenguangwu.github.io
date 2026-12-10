@@ -8,6 +8,14 @@ const CASES = [
     clicks: ["calc();"], expect: ["0.01 天"], ref: "科学计数法 1e-2 必须正确解析为 0.01。" },
   {
     slug: "ecommerce/report",
+    inputs: { data: "Infinity,10,12" },
+    clicks: ["calc();var h=String(document.getElementById('res').innerHTML);document.getElementById('__tbProbe').textContent='RPTINF '+((h.indexOf('>Infinity<')>=0&&h.indexOf('>—<')<0)?'OK':'BAD '+h.slice(0,80));"],
+    expect: ["RPTINF OK"],
+    ref: "第337批·报表名称保留回归锁：指标名称为 Infinity 时，表格与摘要必须原样显示 Infinity，不能因整段 HTML 的 Infinity/NaN 替换变成 —。名称已 escHtml，数值在解析阶段有限性校验，无需再扫整段 HTML。旧实现 replace(/Infinity|NaN/g,'—') ⇒ BAD。"
+  },
+
+  {
+    slug: "ecommerce/report",
     clicks: ["var __cap=null;TBKit={util:{isEn:function(){return false;},exportTable:function(sel,name){__cap={sel:sel,name:name};},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};var __oq=document.querySelector;document.querySelector=function(s){return {querySelectorAll:function(q){return [{tagName:'TR'}];}};};__reportExport();document.querySelector=__oq;document.getElementById('__tbProbe').textContent='EXPR sel='+(__cap?__cap.sel:'NA')+' name='+(__cap?__cap.name:'NA');"],
     expect: ["EXPR sel=#res table name=report.csv"],
     ref: "复核失败重做·F-N189 第46批 电商报表：导出目标应是真实业务明细容器，而非历史记录表。旧实现把 TBKit.util.exportTable 指向 #<pre>Table（历史摘要），修复后指向该页业务明细容器。用例桩捕获 exportTable 的选择器与文件名，默认态不执行 clicks、无探针串 ⇒ 零逃生。"
