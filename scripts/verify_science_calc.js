@@ -5602,6 +5602,18 @@ const CASES = [
     expect: ["中位数 = 5"],
     ref: "第347批：频数对含零权重行时须先过滤零权重再找半位置；0×1、5×0、10×1 展开为 [0,10]，中位数应为 5，旧实现取零权重行后得 2.5。"
   },
+  {
+    slug: "science/projectile-range",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/science/projectile-range.html','utf8');var ok=src.indexOf('同初速下 45° 射程最大（不计空气阻力）')<0&&src.indexOf('45° 不一定最远')>=0;document.getElementById('__tbProbe').textContent='PROJFAQ '+(ok?'OK':'BAD');"],
+    expect: ["PROJFAQ OK"],
+    ref: "第348批：支持不同发射/落地高度后，FAQ 须限定 45° 仅在等高、无空气阻力时最远，不能无条件宣称最远。"
+  },
+  {
+    slug: "science/astronomy-toolkit",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/science/astronomy-toolkit.html','utf8');var ok=src.indexOf('lat < -80-1e-9 || lat > 84+1e-9')>=0&&src.indexOf('result.lat < -80-1e-9 || result.lat > 84+1e-9')>=0;document.getElementById('__tbProbe').textContent='UTMTOL '+(ok?'OK':'BAD');"],
+    expect: ["UTMTOL OK"],
+    ref: "第348批：UTM 正反算纬度边界须留浮点容差，正算接受 84°/−80°，反算不得因 1e-15 级误差拒绝合法边界。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
