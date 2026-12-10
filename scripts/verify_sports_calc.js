@@ -2809,8 +2809,8 @@ const CASES = [
   {
     slug: "sports/xuerusuanyuzhiceding",
     inputs: { data: "120,0.5\n140,1.6\n160,2.2" },
-    expect: ["Z1 恢复", "其余区间阈值待定"],
-    ref: "2026-12-01 第3批：仅 LT 可插值、OBLA 未达 4mmol/L 时，旧实现仍用占位 — 拼 Z2/Z3/Z4-Z5 区间。现只输出可确定的 Z1 恢复档，其余区间标注阈值待定，不给占位心率。"
+    expect: ["训练区间暂不完整", "Z1 上限与 Z4-Z5 下界均依赖两个阈值"],
+    ref: "2026-12-01 第3批：仅 LT 可插值、OBLA 未达 4mmol/L 时，旧实现仍用占位 — 拼 Z2/Z3/Z4-Z5 区间。现缺失任一阈值即只提示区间不完整，Z1 上限与 Z4-Z5 下界均依赖两阈值，不给出具体心率。"
   },
 
   // ── 2026-12-01 第4批 ──────────────────────────────────────────
@@ -3068,6 +3068,30 @@ const CASES = [
     ref: "⑧ 导出取当前计算快照：默认男/规律/自动 → Tanaka，HRmax=208−0.7×35=183.5→184，六式均值 184，五区间；旧实现导出最近历史表，快速改年龄后导出仍可能是上一条记录。" },
 
 
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "\n120abc,2\n140,4\n160,5" },
+    expect: ["第 2 行格式无效"],
+    ref: "第345批：首行为空时错误行号须保留原始行号，120abc 报第 2 行而不是第 1 行。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "100,,1\n120,2\n140,4" },
+    expect: ["第 1 行格式无效"],
+    ref: "第345批：连续逗号产生的空列不得被 filter 吞掉当成两列有效数据，须报第 1 行格式无效。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    inputs: { data: "100,3\n100,4\n120,5" },
+    expect: ["存在同心率"],
+    ref: "第345批：同心率不同乳酸时不得被阈值顺序提示提前返回，须进入数据质量提示并列出候选交点，不生成确定处方。"
+  },
+  {
+    slug: "sports/xuerusuanyuzhiceding",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/sports/xuerusuanyuzhiceding.html','utf8');var ok=src.indexOf('h.raw==null')>=0&&src.indexOf('缺少原始测点，无法恢复输入或重算')>=0;document.getElementById('__tbProbe').textContent='XRUHIST '+(ok?'OK':'BAD');"],
+    expect: ["XRUHIST OK"],
+    ref: "第345批：旧摘要记录缺少 raw 时只显示不可恢复说明，不得沿用当前输入重算。"
+  },
 ];
 
 // ---------------------------------------------------------------- main
@@ -3097,6 +3121,7 @@ async function main() {
   expect: ["TRENCSV OK"],
   ref: "英文态训练计划 CSV：部位 full→Full body、重点「胸 + 三头」→Chest + triceps、动作「杠铃卧推」→Barbell bench press、高级箭步蹲 4×12/腿→4×12 / leg；整表不得残留 CJK。旧版部位/重点/动作/组次直接取中文原值 ⇒ BAD。"
 },
+
 
 ];
   for (const c of cases) {

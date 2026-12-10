@@ -186,11 +186,14 @@
 <script>
 function parseData(str){
   if(!str)return {pts:[],bad:[]};
-  var lines=str.split(/[\n;]+/).map(function(s){return s.trim();}).filter(Boolean);
-  var pts=[];var bad=[];
+  var lines=str.split(/\r?\n/);
+  var pts=[];var bad=[];var numRe=/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
   lines.forEach(function(line,idx){
-    var raw=line.split(/[,，\s\t]+/).filter(Boolean);
-    var numRe=/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
+    line=String(line).trim(); if(line==='')return;
+    var raw;
+    if(line.indexOf(',')>=0||line.indexOf('，')>=0) raw=line.split(/[,，]/);
+    else raw=line.split(/\s+/);
+    raw=raw.map(function(x){return String(x).trim();});
     var okNum=raw.length===2&&numRe.test(raw[0])&&numRe.test(raw[1]);
     var hr=okNum?parseFloat(raw[0]):NaN;
     var la=okNum?parseFloat(raw[1]):NaN;
@@ -251,10 +254,10 @@ function calc(){
   else if(maxLa<4.0){oblaState='below';oblaNote='数据未达 4mmol/L（测点均低于阈值），OBLA 未确定，需补充更高强度测点';}
   else{oblaState='mixed';oblaNote='数据未跨越 4mmol/L，OBLA 未确定';}
   // 非单调数据先标出来：即使 OBLA/LT 顺序异常，也应进入质量提示并列出全部候选交点，而非被顺序提示提前吞掉
-  var __nonMonoEarly=false;
-  for(var __q=1;__q<pts.length;__q++){if(pts[__q].la+1e-9<pts[__q-1].la)__nonMonoEarly=true;}
+  var __nonMonoEarly=false,__dupEarly=false;
+  for(var __q=1;__q<pts.length;__q++){if(pts[__q].la+1e-9<pts[__q-1].la)__nonMonoEarly=true;if(Math.abs(pts[__q].hr-pts[__q-1].hr)<1e-9)__dupEarly=true;}
   // SF-N31：基线乳酸偏高（如 ≥3.0）时 ltTarget=基线+1.0 可能 >4.0，使 LT 交点晚于 OBLA，区间上下界倒挂，须停算提示
-  if(ltHR!==null&&oblaHR!==null&&oblaHR<=ltHR&&!__nonMonoEarly){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 检测到 OBLA 心率（'+oblaHR.toFixed(0)+' bpm）不高于 LT 心率（'+ltHR.toFixed(0)+' bpm）：基线乳酸偏高，数据可能未热身或仅截取高强度段，无法划分训练区间，请补充低强度基线测试点。</p>';return;}
+  if(ltHR!==null&&oblaHR!==null&&oblaHR<=ltHR&&!__nonMonoEarly&&!__dupEarly){document.getElementById('res').innerHTML='<p style="color:var(--danger)">⚠ 检测到 OBLA 心率（'+oblaHR.toFixed(0)+' bpm）不高于 LT 心率（'+ltHR.toFixed(0)+' bpm）：基线乳酸偏高，数据可能未热身或仅截取高强度段，无法划分训练区间，请补充低强度基线测试点。</p>';return;}
   // 数据质量检测：非单调 / 多交点 / 同心率重复测点
   var maxLa=pts[0].la,nonMono=false,dupHR=false;
   for(var j=1;j<pts.length;j++){
@@ -296,8 +299,7 @@ function calc(){
       if(ltHR===null)missing.push('LT（有氧阈值）');
       if(oblaHR===null)missing.push('OBLA（4mmol/L）');
       zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);"><strong>训练区间暂不完整</strong> · '+missing.join('、')+' 未确定，缺失阈值对应的区间上下界无法划分；请补充相应强度段的测试点后再计算，暂不给出占位心率区间。</div>';
-      if(ltHR!==null){zoneHtml+='<div class="step-line" style="border-left-color:var(--success);"><strong>Z1 恢复</strong> · 心率 ≤ '+ltHR.toFixed(0)+' bpm · 其余区间阈值待定</div>';}
-      if(oblaHR!==null){zoneHtml+='<div class="step-line" style="border-left-color:#B91C1C;"><strong>Z4-Z5 阈值以上</strong> · 高于 '+oblaHR.toFixed(0)+' bpm · 其余区间阈值待定</div>';}
+      zoneHtml+='<div class="step-line" style="border-left-color:var(--warning);">Z1 上限与 Z4-Z5 下界均依赖两个阈值，缺失任一阈值时暂不给出具体心率区间。</div>';
     }
     zoneHtml+='</div>';
     if(oblaHR===null){
@@ -305,7 +307,7 @@ function calc(){
       else if(oblaState==='below'){advise='当前数据最高血乳酸 '+maxLa.toFixed(1)+'mmol/L，未达 OBLA，建议补充更高强度测试点以确定无氧阈值；OBLA 未确定前不划分 Z2 上限及以上强度区间。';}
       else{advise='当前测点血乳酸在 4.0mmol/L 两侧但未形成可插值交点，建议核对采样顺序与强度分布后重测；OBLA 未确定前不划分 Z2 上限及以上强度区间。';}
     }
-    else if(ltHR===null){advise='OBLA 已估算约 '+oblaHR.toFixed(0)+' bpm，但 LT 未确定；仅可参考阈值以上区间，Z1/Z2 有氧区间暂不划分。';}
+    else if(ltHR===null){advise='OBLA 已估算约 '+oblaHR.toFixed(0)+' bpm，但 LT 未确定；本工具不据此给出具体心率区间，请补测 LT 或由运动生理专业人员判读。';}
     else{advise='建议阈值训练控制在 '+oblaHR.toFixed(0)+' bpm 附近，节奏跑低于此值 5~10 bpm，间歇高于此值。';}
     adviseIcon='🎯';
   }
@@ -369,7 +371,11 @@ function restoreHistory(idx){
   try{
     var list=JSON.parse(localStorage.getItem(historyKey())||'[]');
     var h=list[idx];if(!h)return;
-    if(h.raw!=null){document.getElementById('data').value=h.raw;}
+    if(h.raw==null){
+      document.getElementById('res').innerHTML='<div class="info-box" style="color:var(--warning);">该历史记录仅保存摘要（'+h.n+' 个数据点，LT '+h.lt+' bpm，OBLA '+h.ob+' bpm），缺少原始测点，无法恢复输入或重算；请重新输入原始数据后再计算。</div>';
+      return;
+    }
+    document.getElementById('data').value=h.raw;
     __restoring=true;calc(false);__restoring=false;
     ToolBox.showToast(i18nText(),'info');
   }catch(e){}
