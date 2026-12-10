@@ -586,6 +586,20 @@ const CASES = [
     ref: "等比数列 size_i = round(base × ratio^i × 10)/10，注入非默认值 6/1.4/8：6×1.4⁴ = 23.05 → 23；6×1.4⁷ = 63.25 → 63.2。默认态 4/1.25/10 ⇒ 两条均不命中（旧用例注入的正是默认值，判别器实测 2/2 逃生）。",
   },
   {
+    slug: "design/spacing-scale",
+    inputs: { baseSize: "6", ratio: "1.4", levels: "8" },
+    clicks: ["generate();var ok=!!__spCurrent&&__spCurrent[0][0]==='档位'&&__spCurrent[__spCurrent.length-1][0]==='档位数';var h=__tbFs.readFileSync(process.cwd()+'/tools/design/spacing-scale.html','utf8');ok=ok&&h.indexOf('Spacing (px)')>=0&&h.indexOf('Base spacing')>=0;document.getElementById('scaleList').innerHTML+='<p>SPEN '+(ok?'OK':'BAD')+'</p>';"],
+    expect: ["SPEN OK"],
+    ref: "第294批：间距明细须保留档位/间距表头与基础间距/比例/档位数参数，并按语言生成；英文态不得固定中文。",
+  },
+  {
+    slug: "design/typography-scale",
+    inputs: { baseSize: "20", ratio: "1.125" },
+    clicks: ["generate();var ok=!!__tsCurrent&&__tsCurrent[0][0]==='层级'&&__tsCurrent[__tsCurrent.length-1][0]==='展示级选择器';var h=__tbFs.readFileSync(process.cwd()+'/tools/design/typography-scale.html','utf8');ok=ok&&h.indexOf('Font size (px)')>=0&&h.indexOf('Base font size')>=0;document.getElementById('cssOutput').value+=String.fromCharCode(10)+'TSEX '+(ok?'OK':'BAD');"],
+    expect: ["TSEX OK"],
+    ref: "第294批：字号明细须保留层级/字号表头与基准字号/比例/展示级选择器参数，并按语言生成；英文态不得固定中文。",
+  },
+  {
     slug: "design/typography-scale",
     inputs: { baseSize: "20", ratio: "1.125" },
     expect: ["h5 22.5px"],
