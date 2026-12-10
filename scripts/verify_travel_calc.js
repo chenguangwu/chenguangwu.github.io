@@ -782,6 +782,27 @@ const CASES = [
   "ref": "本机夏令时歧义：世界时区页手动时间原用 new Date(localD+'T'+localT) 静默转换。新实现以本机偏移候选集合还原墙面时间：无候选提示「不存在（夏令时跳变跳过）」并给最近合法时间；两候选项要求点选第 1/2 次（含 UTC 偏移）后才渲染。源码守卫；America/New_York 下 2026-03-08 02:30 与 2026-11-01 01:30 已用 TZ 探针实测。"
 },
 {
+  "slug": "travel/travel-budget-calculator",
+  "inputs": { "days": "1", "people": "2", "nights": "0", "transport": "", "accommodation": "0", "food": "0", "tickets": "", "shopping": "0", "emergency": "0" },
+  "clicks": ["document.getElementById('transport').value='0.005';document.getElementById('tickets').value='0.005';calc();"],
+  "expect": ["¥ 0.02", "¥ 0.01"],
+  "ref": "金额先转分再算：交通与门票各 0.005 元（旧实现按原值相加显示 ¥0.01，明细四舍五入各 ¥0.00，明细与总计不相加）。新实现分别四舍五入为 1 分，合计 2 分，明细与总计均为 ¥0.01/¥0.02 且可相加。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "inputs": { "days": "", "people": "2", "nights": "0", "transport": "0", "accommodation": "0", "food": "0", "tickets": "0", "shopping": "0", "emergency": "0" },
+  "clicks": ["document.documentElement.lang='en-US';calc();"],
+  "expect": ["Check days/people/nights and costs"],
+  "ref": "英文态动态错误提示：旧实现两处校验提示固定中文，英文态清空天数仍出中文。新实现先判定语言，无效输入与溢出提示均给英文；中文态保持原文。"
+},
+{
+  "slug": "travel/travel-budget-calculator",
+  "inputs": { "days": "2", "people": "3", "nights": "1", "transport": "0", "accommodation": "0", "food": "0", "tickets": "0", "shopping": "0", "emergency": "0" },
+  "clicks": ["document.getElementById('transport').value='0.001';calc();"],
+  "expect": ["分账规则", "分账明细"],
+  "ref": "分账余数规则：页面明确「金额先四舍五入到分、明细与总计严格一致；总额按分均分，余数依次分给前几人」，并列出每人份额；旧实现只写「各人可能相差几分钱」无具体规则。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0&&h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('role=\"status\" aria-live=\"polite\"')>=0&&h.indexOf('__ls.textContent=')>=0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
   "expect": ["LUGA11Y OK"],

@@ -284,7 +284,15 @@
 <script>
 const colors = ['#42a5f5','#66bb6a','#ffa726','#ef5350','#ab47bc','#26c6da'];
 function fmt(n){return '¥ ' + Number(n).toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+// 金额统一转为「分」再计算：四舍五入到分后，明细之和与合计严格一致，避免 0.004×2 显示 ¥0.00 而合计 ¥0.01。
+function __tbToCents(v){ return Math.round(Number(v)*100); }
+function __tbFmtCents(c){ return fmt(c/100); }
+function __tbSplitCents(totalCents, people){
+  var base=Math.floor(totalCents/people), rem=totalCents-base*people;
+  var out=[]; for(var i=0;i<people;i++){ out.push(base + (i<rem?1:0)); } return out;
+}
 function calc(){
+  const en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   const daysRaw=document.getElementById('days').value.trim();
   const peopleRaw=document.getElementById('people').value.trim();
   const nightsRaw=document.getElementById('nights').value.trim();
@@ -305,40 +313,49 @@ function calc(){
     || [transport,hotelPerNight,foodPerDay,tickets,shopping,emergency].some(function(v){ return !isFinite(v)||v<0; });
   if(bad){
     document.getElementById('totalAmount').textContent='—';
-    document.getElementById('perDay').textContent='请检查天数/人数/晚数及费用：天数≥1、人数≥1、晚数0–365、各项费用≥0';
+    document.getElementById('perDay').textContent = en ? 'Check days/people/nights and costs: days >= 1, people >= 1, nights 0-365, each cost >= 0.' : '请检查天数/人数/晚数及费用：天数≥1、人数≥1、晚数0–365、各项费用≥0';
     document.getElementById('breakdown').innerHTML='';
     window.__travel_budget_calculatorBudget=null;
     return;
   }
-  const hotel=hotelPerNight*nights;
-  const food=foodPerDay*people*days;
-  const total=transport+hotel+food+tickets+shopping+emergency;
+  // 先把输入的六个费用折算为分，再以分计算，保证展示的明细与总计可相加。
+  const transportC=__tbToCents(transport);
+  const hotelC=__tbToCents(hotelPerNight)*nights;
+  const foodC=__tbToCents(foodPerDay)*people*days;
+  const ticketsC=__tbToCents(tickets);
+  const shoppingC=__tbToCents(shopping);
+  const emergencyC=__tbToCents(emergency);
+  const totalC=transportC+hotelC+foodC+ticketsC+shoppingC+emergencyC;
+  const shares=__tbSplitCents(totalC, people);
+  const total=totalC/100;
   const perPerson=total/people;
   const perDay=perPerson/days;
-  if(![hotel,food,total,perPerson,perDay].every(isFinite)){
+  if(![total,perPerson,perDay].every(isFinite)){
     document.getElementById('totalAmount').textContent='—';
-    document.getElementById('perDay').textContent='金额超出可计算范围，请调小各项费用后重试。';
+    document.getElementById('perDay').textContent = en ? 'Amounts exceed the calculable range; reduce the costs and retry.' : '金额超出可计算范围，请调小各项费用后重试。';
     document.getElementById('breakdown').innerHTML='';
     window.__travel_budget_calculatorBudget=null;
     return;
   }
-  const en = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   const __g1=fmt(total);document.getElementById('totalAmount').textContent=(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—'));
   const __g2= en ? `${fmt(perPerson)} per person, ${fmt(perDay)} per day` : `人均 ${fmt(perPerson)}，每天 ${fmt(perDay)}`;document.getElementById('perDay').textContent=(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—'));
   const items= en ? [
-    ['Transport',transport],['Accommodation',hotel],['Food',food],['Tickets',tickets],['Shopping',shopping],['Buffer',emergency]
+    ['Transport',transportC],['Accommodation',hotelC],['Food',foodC],['Tickets',ticketsC],['Shopping',shoppingC],['Buffer',emergencyC]
   ] : [
-    ['交通',transport],['住宿',hotel],['餐饮',food],['门票',tickets],['购物',shopping],['备用',emergency]
+    ['交通',transportC],['住宿',hotelC],['餐饮',foodC],['门票',ticketsC],['购物',shoppingC],['备用',emergencyC]
   ];
-  window.__travel_budget_calculatorBudget={days:days,people:people,nights:nights,total:total,perPerson:perPerson,perDay:perDay,items:items.map(function(x){return {name:x[0],amount:x[1],pct:total>0?x[1]/total*100:0};})};
+  window.__travel_budget_calculatorBudget={days:days,people:people,nights:nights,total:total,perPerson:perPerson,perDay:perDay,sharesCents:shares,items:items.map(function(x){return {name:x[0],amountCents:x[1],pct:totalC>0?x[1]/totalC*100:0};})};
   let html='';
-  items.forEach(([name,v],i)=>{
-    const pct=total>0?(v/total*100).toFixed(1):0;
-    html+=`<div class="breakdown-row"><span>${name}</span><span>${fmt(v)} (${pct}%)</span></div>
+  items.forEach(([name,vC],i)=>{
+    const pct=totalC>0?(vC/totalC*100).toFixed(1):0;
+    html+=`<div class="breakdown-row"><span>${name}</span><span>${__tbFmtCents(vC)} (${pct}%)</span></div>
     <div class="pct-bar"><div class="pct-fill" style="width:${pct}%;background:${colors[i]}"></div></div>`;
   });
   html+=`<div class="breakdown-row"><span>${en?'Total':'总计'}</span><span>${fmt(total)}</span></div>`;
-  html+=`<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${en?'Amounts are kept at two decimals; per-person figures are computed from raw totals, so individual splits may differ by a few cents.':'金额按两位小数展示；人均由原始总额计算，各人分摊可能相差几分钱。'}</p>`;
+  html+=`<p style="font-size:12px;color:var(--text-muted);margin-top:8px;">${en?'Amounts are rounded to cents before calculating, so itemized rows sum exactly to the total. Splitting rule: total cents divided equally; remaining cents go one each to the first people, so each person\'s shares still sum to the total.':'金额先四舍五入到「分」再计算，明细行与总计严格一致。分账规则：总额按分均分，余数按 0.01 元依次分给第 1 人起的前几人，各人份额合计仍等于总额。'}</p>`;
+  if(people>1){
+    html+=`<div class="breakdown-row" style="margin-top:6px;"><span>${en?'Per-person split':'分账明细'}</span><span>${shares.map(function(c,i){return (en?'P':'第')+(i+1)+(en?' ':' 人 ')+__tbFmtCents(c);}).join(' / ')}</span></div>`;
+  }
   const __g3=html;document.getElementById('breakdown').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
 }
 calc();
@@ -476,7 +493,7 @@ function __travel_budget_calculatorExport(){
     rows.push([en?'Per day':'日均',b.perDay.toFixed(2)]);
     rows.push([]);
     rows.push([en?'Cost item':'费用项',en?'Amount':'金额',en?'Share':'占比']);
-    b.items.forEach(function(it){rows.push([it.name,it.amount.toFixed(2),it.pct.toFixed(1)+'%']);});
+    b.items.forEach(function(it){rows.push([it.name,(it.amountCents/100).toFixed(2),it.pct.toFixed(1)+'%']);});
     rows.push([en?'Total':'合计',b.total.toFixed(2),'100.0%']);
     var csv=rows.map(function(r){return r.map(q).join(',');}).join('\n');
     if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('travel-budget-current.csv',csv,'text/csv;charset=utf-8');}
