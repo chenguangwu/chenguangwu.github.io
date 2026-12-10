@@ -136,7 +136,7 @@
       <p class="formula-desc">PF = P / S = cos φ。</p>
     </div>
 
-    <div class="info-box" data-zh="适用假设：按正弦稳态线性负载模型，忽略谐波与暂态；仅凭 P、S 只能确定无功大小 |Q|=√(S²−P²) 与相角绝对值 |φ|，无法判断无功是感性还是容性方向。">Assumptions: sinusoidal steady-state linear load, harmonics and transients ignored. P and S determine only the reactive-power magnitude |Q|=√(S²−P²) and |φ|; the inductive/capacitive direction cannot be determined from P and S alone.</div>
+    <div class="info-box" data-zh="适用假设：按正弦稳态线性负载模型，忽略谐波与暂态；仅凭 P、S 只能确定无功大小 |Q|=√(S²−P²) 与相角绝对值 |φ|；方向须由下方「无功方向」按现场负载选择，默认仅显示幅值。">Assumptions: sinusoidal steady-state linear load, harmonics and transients ignored. P and S determine only the reactive-power magnitude |Q|=√(S²−P²) and |φ|; the inductive/capacitive direction cannot be determined from P and S alone.</div>
 
     <div class="input-row">
       <div>
@@ -163,6 +163,17 @@
       <div>
         <label for="pf2">目标功率因数 PF₂</label>
         <input type="number" id="pf2" value="0.95" min="0" max="1" step="0.01" placeholder="如 0.95">
+      </div>
+    </div>
+
+    <div class="input-row">
+      <div>
+        <label for="loadType">无功方向（P、S 不能自行判定）</label>
+        <select id="loadType">
+          <option value="mag" selected>仅显示幅值 |Q|</option>
+          <option value="ind">感性 / 滞后（Q 为 +）</option>
+          <option value="cap">容性 / 超前（Q 为 −，不适用并联电容补偿）</option>
+        </select>
       </div>
     </div>
 
@@ -322,15 +333,19 @@ const p=num('p'),s=num('s');
                 ToolBox.setResult('result','<p style="color:var(--danger)">⚠ 需满足 0 ≤ 有功功率 P ≤ 视在功率 S，且 S > 0；有功不可能大于视在。</p>');
                 return;
             }
+            const ltSel0=document.getElementById('loadType');
+            const lt0=ltSel0?ltSel0.value:'mag';
             if(p===0){
                 // 纯无功（P=0, S>0）：PF=0、无功大小 Q=S；补偿容量与电流比依赖有功，不做除以零估算。
                 const __p0=Math.sqrt(s*s);
+                const __q0=lt0==='cap'?-__p0:__p0;
+                const __phi0=lt0==='cap'?-90:90;
                 __pfcClear();
                 ToolBox.setResult('result',dataGrid([
                     ['0.000','功率因数 PF'],
-                    ['90.00','相位角 φ (°)'],
+                    [__phi0.toFixed(2),'相位角 φ (°)'],
                     ['0.000','视在与有功差 (kVA-kW)'],
-                    [__p0.toFixed(3),'无功功率 (kvar)'],
+                    [__q0.toFixed(3),lt0==='mag'?'无功功率 |Q| (kvar)':'无功功率 Q (kvar，+感性/−容性)'],
                     ['N/A','补偿容量 Qc (kvar)'],
                     ['N/A','补偿前电流 I₁ (A)'],
                     ['N/A','补偿后电流 I₂ (A)'],
@@ -340,6 +355,10 @@ const p=num('p'),s=num('s');
             }
             const pf=p/s;
             const q=Math.sqrt(s*s-p*p);
+            const ltSel=document.getElementById('loadType');
+            const lt=ltSel?ltSel.value:'mag';
+            const qSigned=lt==='cap'?-q:q;
+            const phiSigned=(Math.acos(pf)*180/Math.PI)*(lt==='cap'?-1:1);
             // ── 无功补偿：目标 PF₂ 下所需容性无功、电流与线损变化（理想模型估算） ──
             const uR=__pfcRaw('u'), pf2R=__pfcRaw('pf2');
             const u=Number(uR), pf2=Number(pf2R);
@@ -352,18 +371,18 @@ const p=num('p'),s=num('s');
             }
             const tan1=q/p; // tanφ₁
             const tan2=Math.sqrt(1-pf2*pf2)/pf2; // tanφ₂
-            const needComp=pf2<pf; // 目标 PF₂ 低于当前 PF₁ 时无需补偿
-            const qc=needComp?0:Math.max(0,p*(tan1-tan2)); // 补偿容量 Qc (kvar)；无需补偿时记 0
+            const noComp=(lt==='cap')||(pf2<pf); // 容性负载不适用并联电容；目标 PF₂ 低于当前 PF₁ 时无需补偿
+            const qc=noComp?0:Math.max(0,p*(tan1-tan2)); // 补偿容量 Qc (kvar)；无需补偿/容性时记 0
             const k=phase==='1'?u:Math.sqrt(3)*u;
             const i1=p*1000/(k*pf); // 补偿前线电流 (A)
-            const i2=needComp?i1:p*1000/(k*pf2); // 补偿后线电流 (A)；无需补偿时沿用补偿前电流
-            const lossRatio=needComp?1:Math.pow(i2/i1,2); // 同电阻下线损比；无需补偿时为 100%
+            const i2=noComp?i1:p*1000/(k*pf2); // 补偿后线电流 (A)；无需补偿时沿用补偿前电流
+            const lossRatio=noComp?1:Math.pow(i2/i1,2); // 同电阻下线损比；无需补偿时为 100%
             const __g2=dataGrid([
                 [pf.toFixed(3),'功率因数 PF'],
-                [(Math.acos(pf)*180/Math.PI).toFixed(2),'相位角 φ (°)'],
+                [phiSigned.toFixed(2),'相位角 φ (°)'],
                 [(s-p).toFixed(3), '视在与有功差 (kVA-kW)'],
-                [q.toFixed(3), '无功功率 (kvar)'],
-                [qc.toFixed(2), '补偿容量 Qc (kvar)'],
+                [qSigned.toFixed(3), lt==='mag'?'无功功率 |Q| (kvar)':'无功功率 Q (kvar，+感性/−容性)'],
+                [qc.toFixed(2), lt==='cap'?'补偿容量 Qc (kvar，容性不适用)':'补偿容量 Qc (kvar)'],
                 [i1.toFixed(2), '补偿前电流 I₁ (A)'],
                 [i2.toFixed(2), '补偿后电流 I₂ (A)'],
                 [(lossRatio*100).toFixed(1), '补偿后线损占补偿前 (%)']
@@ -374,6 +393,7 @@ function resetForm(){document.getElementById('p').value = '800';
       document.getElementById('u').value = '380';
       document.getElementById('phase').value = '3';
       document.getElementById('pf2').value = '0.95';
+      var __lt=document.getElementById('loadType'); if(__lt) __lt.value = 'mag';
       calcTool();}
 calcTool();
 
@@ -395,30 +415,33 @@ function __power_factor_calcExtras(){
     var p=num('p'),s=num('s');
     var pf=p/s;
     var q=Math.sqrt(s*s-p*p);
+    var ltSel=document.getElementById('loadType'); var lt=ltSel?ltSel.value:'mag';
+    var qSigned=lt==='cap'?-q:q;
+    var phiSigned=(Math.acos(pf)*180/Math.PI)*(lt==='cap'?-1:1);
     var u=Number(__pfcRaw('u')), pf2=Number(__pfcRaw('pf2'));
     var phaseSel=document.getElementById('phase'); var phase=phaseSel?phaseSel.value:'3';
     var tan1=q/p, tan2=Math.sqrt(1-pf2*pf2)/pf2;
-    var needComp=pf2<pf;
-    var qc=needComp?0:Math.max(0,p*(tan1-tan2));
+    var noComp=(lt==='cap')||(pf2<pf);
+    var qc=noComp?0:Math.max(0,p*(tan1-tan2));
     var k=phase==='1'?u:Math.sqrt(3)*u;
-    var i1=p*1000/(k*pf), i2=needComp?i1:p*1000/(k*pf2);
-    var lossRatio=needComp?1:Math.pow(i2/i1,2);
+    var i1=p*1000/(k*pf), i2=noComp?i1:p*1000/(k*pf2);
+    var lossRatio=noComp?1:Math.pow(i2/i1,2);
     var en=TBKit.util.isEn();
     TBKit.matrix.table('#power_factor_calcTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['功率因数 PF', pf.toFixed(3)],
-            ['相位角 φ (°)', (Math.acos(pf)*180/Math.PI).toFixed(2)],
+            ['相位角 φ (°)', phiSigned.toFixed(2)],
             ['视在与有功差 (kVA-kW)', (s-p).toFixed(3)],
-            ['无功功率 (kvar)', (s*Math.sin(Math.acos(pf))).toFixed(3)],
-            ['补偿容量 Qc (kvar)', qc.toFixed(2)],
+            [lt==='mag'?'无功功率 |Q| (kvar)':'无功功率 Q (kvar，+感性/−容性)', qSigned.toFixed(3)],
+            [lt==='cap'?'补偿容量 Qc (kvar，容性不适用)':'补偿容量 Qc (kvar)', qc.toFixed(2)],
             ['补偿前电流 I₁ (A)', i1.toFixed(2)],
             ['补偿后电流 I₂ (A)', i2.toFixed(2)],
             ['补偿后线损占补偿前 (%)', (lossRatio*100).toFixed(1)],
         ]
     });
-    TBKit.history.record({p:__power_factor_calcRaw('p'), s:__power_factor_calcRaw('s'), u:__power_factor_calcRaw('u'), phase:phase, pf2:__power_factor_calcRaw('pf2'), pf:pf, v:1});
-    var PFC_FIELDS=['p','s','u','phase','pf2'];
+    TBKit.history.record({p:__power_factor_calcRaw('p'), s:__power_factor_calcRaw('s'), u:__power_factor_calcRaw('u'), phase:phase, pf2:__power_factor_calcRaw('pf2'), loadType:lt, pf:pf, v:1});
+    var PFC_FIELDS=['p','s','u','phase','pf2','loadType'];
     function __pfcRestore(rec){
       var missing=['u','phase','pf2'].filter(function(k){return rec[k]==null||rec[k]==='';});
       if(missing.length){
@@ -429,7 +452,7 @@ function __power_factor_calcExtras(){
         ToolBox.setResult('result','<p style="color:var(--danger)">'+(__en?'This history record is incomplete: please fill in the line voltage, number of phases and target power factor before recalculating.':'该历史记录不完整：请补全线电压、相数与目标功率因数后重新计算。')+'</p>');
         return false;
       }
-      PFC_FIELDS.forEach(function(k){var e=document.getElementById(k);if(!e)return;e.value=rec[k];});
+      PFC_FIELDS.forEach(function(k){var e=document.getElementById(k);if(!e)return;if(k==='loadType'&&(rec[k]==null||rec[k]==='')){e.value='mag';return;}e.value=rec[k];});
       return true;
     }
     TBKit.history.mount('#power_factor_calcHist',function(rec){ if(__pfcRestore(rec)) calcTool(); });

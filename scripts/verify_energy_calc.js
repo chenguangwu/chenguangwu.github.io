@@ -1579,6 +1579,8 @@ const CASES = [
   { slug:"energy/power-factor-calc", inputs:{p:"80",s:"114.29",u:"380",phase:"3",pf2:"0.95"},
     expect:["55.33","173.65","127.94","54.3"],
     ref:"第14批补偿反算：PF₁=80/114.29=0.700；tanφ₁=1.0203、tanφ₂=0.3287，Qc=80×(1.0203−0.3287)=55.33 kvar；I₁=80000/(√3×380×0.700)=173.65 A，I₂=80000/(√3×380×0.95)=127.94 A；线损比=(0.700/0.95)²=54.3%。" },
+  { slug:"energy/power-factor-calc", inputs:{p:"600",s:"800",u:"380",phase:"3",pf2:"0.95"}, clicks:["document.getElementById('loadType').value='ind';calcTool();"], expect:["无功功率 Q (kvar，+感性/−容性)","529.151","41.41"], ref:"第237批：P=600、S=800 ⇒ |Q|=√(800²−600²)=529.15 kvar；选感性/滞后时 Q 保持正、φ=+41.41°，标签写明正负约定。" },
+  { slug:"energy/power-factor-calc", inputs:{p:"600",s:"800",u:"380",phase:"3",pf2:"0.95"}, clicks:["document.getElementById('loadType').value='cap';calcTool();"], expect:["无功功率 Q (kvar，+感性/−容性)","-529.151","-41.41","容性不适用","0.00"], ref:"第237批：同一组 P/S 选容性/超前时 Q 取 −529.15、φ 取 −41.41°，且并联电容补偿容量置 0 并标注「容性不适用」——容性负载再并电容会进一步恶化。" },
   { slug:"energy/power-factor-calc", inputs:{p:"800",s:"1000",u:"380",phase:"3",pf2:"1.2"},
     expect:["目标功率因数须在 (0,1] 内"], ref:"第14批：目标 PF₂>1 越界拦截，不出补偿容量/电流结论。" },
   { slug:"energy/power-factor-calc", inputs:{p:"800",s:"1000",u:"",phase:"3",pf2:"0.95"},
