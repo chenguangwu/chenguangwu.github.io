@@ -5,6 +5,10 @@ globalThis.__tbFs = fs;
 globalThis.__tbRoot = process.cwd();
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+  { slug:"chemical/solution-concentration", clicks:["cur='ppm';renderParams();document.getElementById('mg').value='5';document.getElementById('kg').value='1';document.getElementById('density').value='1.2';calc();"], expect:["体积浓度 (mg/L)","6 mg/L","mg/L = ppm × 密度（1.2 g/mL）"], ref:"第282批：ppm 模式可选密度桥接体积浓度，5 ppm × 1.2 g/mL = 6 mg/L；旧版只有“1 ppm≈1 mg/L 仅为近似”的说明，无法按密度换算。" },
+  { slug:"chemical/solution-concentration", clicks:["cur='dilute';renderParams();document.getElementById('c1').value='2';document.getElementById('v1').value='100';document.getElementById('c2').value='2';calc();document.getElementById('c2').value='1';__markStale();"], expect:["参数已修改，请重新计算。"], ref:"第282批：等浓度“无需稀释”结论也要置 calculated=1，改目标浓度后必须失效；旧实现该分支清空标志导致旧结论残留。" },
+  { slug:"chemical/solution-concentration", clicks:["cur='mass';renderParams();document.getElementById('solute').value='11';document.getElementById('total').value='10';calc();document.getElementById('__tbProbe').textContent='SC282 '+((document.getElementById('solute').getAttribute('aria-invalid')==='true'&&document.getElementById('total').getAttribute('aria-invalid')==='true')?'OK':'BAD');"], expect:["SC282 OK"], ref:"第282批：溶质>溶液质量是跨字段错误，两字段都要 aria-invalid；旧实现只改结果与 toast。" },
+  { slug:"chemical/solution-concentration", clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf('__hadFocus')>=0&&h.indexOf(\"querySelector('#modeGrid .mode-btn.active')\")>=0;document.getElementById('__tbProbe').textContent='SCFOCUS '+((ok)?'OK':'BAD');"], expect:["SCFOCUS OK"], ref:"第282批：模式按钮整块重建后把焦点还给当前模式，键盘用户不再丢失焦点。" },
 {
   "slug": "chemical/calc-pipeline-pressure-drop",
   "inputs": {
@@ -459,7 +463,7 @@ const CASES = [
 },
 {
   "slug": "chemical/solution-concentration",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf(\"addEventListener('input', __markStale)\")>=0&&h.indexOf('__markStale')>=0&&h.indexOf(\"dataset.calculated='1'\")>=0;document.getElementById('__tbProbe').textContent='STALE '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/chemical/solution-concentration.html','utf8');var ok=h.indexOf(\"addEventListener('input', function(){\")>=0&&h.indexOf('__markStale')>=0&&h.indexOf(\"dataset.calculated='1'\")>=0;document.getElementById('__tbProbe').textContent='STALE '+(ok?'OK':'BAD');"],
   "expect": ["STALE OK"],
   "ref": "参数修改后须把上一次结果标记待更新：renderParams 给每个输入挂 input 监听调 __markStale，成功分支置 calculated=1，失败/切模式/无效稀释清标志。源码守卫断言监听与标志存在。"
 },
