@@ -503,7 +503,7 @@ const CASES = [
 },
 {
   "slug": "travel/travel-insurance-comparison",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('function __delayCover(p)')>=0&&h.indexOf('function __validDays()')>=0&&h.indexOf('if (!__validDays()) {')>=0&&h.indexOf('if (!__validDays()) {\\n    ToolBox.showToast')>=0;document.getElementById('__tbProbe').textContent='INSNONE '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('function __delayCover(p)')>=0&&h.indexOf('function __validDays()')>=0&&h.indexOf('if (!__validDays()) {')>=0&&h.indexOf('请先填写 1–365 的有效整数旅行天数再保存')>=0;document.getElementById('__tbProbe').textContent='INSNONE '+(ok?'OK':'BAD');"],
   "expect": ["INSNONE OK"],
   "ref": "① 延误 none 分支在推荐卡片与详细对比共用同一口径，不显示方案延误金额；② 保存前统一校验天数，非法值不写历史；详细对比在天数无效时不渲染；历史回放遇旧非法天数提示而非静默还原。源码守卫断言；空/0/小数/366/合法 1 与 365、历史回放与 CSV 真机复核。"
 },
@@ -730,6 +730,26 @@ const CASES = [
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('__epCoverageText')>=0&&h.indexOf('参考初译，未经母语者校核')>=0&&h.indexOf('（暂无可靠译文）')>=0&&h.indexOf('epCoverage')>=0;document.getElementById('__tbProbe').textContent='EPCOVER '+(ok?'OK':'BAD');"],
   "expect": ["EPCOVER OK"],
   "ref": "紧急常用语 各语言覆盖不一致/译文可靠性无法自证：页面显示「当前语种覆盖 N/N 条」并明确标注「参考初译，未经母语者校核；正式沟通以当地官方译法为准」，缺项仍显示「暂无可靠译文」不臆造。jsdom 实测覆盖 14/14 文案。"
+},
+{
+  "slug": "travel/travel-insurance-comparison",
+  "inputs": { "days": "7" },
+  "clicks": ["document.getElementById('dest').value='adventure';document.getElementById('sport').value='light';onSportChange();document.getElementById('sportAct').value='diving';calc();"],
+  "expect": ["户外运动型推荐", "未覆盖所选：潜水"],
+  "ref": "运动保障按具体活动匹配：adventure + 轻度 + 潜水时，仅「户外运动型（潜水/徒步/骑行）」获推荐；极限运动型明确标注「未覆盖所选：潜水」。旧实现单一 sport 布尔会把含滑雪/登山/冲浪的极限型也判覆盖。"
+},
+{
+  "slug": "travel/travel-insurance-comparison",
+  "inputs": { "days": "7" },
+  "clicks": ["document.getElementById('dest').value='adventure';document.getElementById('sport').value='extreme';onSportChange();calc();"],
+  "expect": ["尚未指定具体项目", "运动范围：仅模拟覆盖滑雪/登山/冲浪"],
+  "ref": "未指定具体活动时不暗示已保障：选极限但未选活动时提示「尚未指定具体项目、不给出推荐结论」，方案卡只列各自模拟覆盖范围；旧实现只要 sport 为真是即给推荐。"
+},
+{
+  "slug": "travel/travel-insurance-comparison",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/travel-insurance-comparison.html','utf8');var ok=h.indexOf('输入出行天数、目的地与人数')<0&&h.indexOf('以教学模拟方案演示医疗')>=0&&h.indexOf('非真实产品报价，不作投保或签证依据')>=0&&h.indexOf('单人被保人')>=0;document.getElementById('__tbProbe').textContent='INSDESC '+(ok?'OK':'BAD');"],
+  "expect": ["INSDESC OK"],
+  "ref": "描述口径：页面 title/description/OG/Twitter/LD 与 i18n 数据源统一为「教学模拟方案、单人被保人、非真实报价、不作投保或签证依据」，删除不存在的「人数」输入表述与「挑选性价比方案」承诺。源码守卫 + 构建后 grep 复核。"
 },
 {
   "slug": "travel/luggage-size-checker",
