@@ -113,6 +113,13 @@ const CASES = [
   "ref": "45° 斜照、6m、25°：按圆锥与水平面求交，半长轴=h sin12.5 cos12.5/[sin57.5 sin32.5]=2.80m、半短轴=h sin12.5/√(sin57.5 sin32.5)=1.925m；长轴5.60m、短轴3.85m、面积16.94m²。"
 },
 {
+  "slug": "stage/light-position",
+  "inputs": {"height":"6","hDistance":"5"},
+  "clicks": ["calcAngle();var c=__lpAngleCurrent;var ok=!!c&&c[1][0]==='灯具高度 (m)'&&c[2][0]==='水平距离 (m)'&&c[4][0]==='角度定义';var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stage/light-position.html','utf8');ok=ok&&h.indexOf('Horizontal distance (m)')>=0&&h.indexOf('Angle definition')>=0;document.getElementById('angleResult').innerHTML+='<p>LPIN '+(ok?'OK':'BAD')+'</p>';"],
+  "expect": ["LPIN OK"],
+  "ref": "第293批：角度明细必须含高度与水平距离两个输入、角度定义，并按语言生成项目名；英文态不得固定中文。"
+},
+{
   "slug": "stage/beam-angle",
   "inputs": {"beamAngle": "25", "distance": "10", "intensity": "0"},
   "expect": ["0.0 lux"],
@@ -164,9 +171,9 @@ const CASES = [
 {
   "slug": "stage/light-position",
   "inputs": {"height":"9","hDistance":"5"},
-  "clicks": ["calcAngle();var ok=__lpAngleCurrent.length===5&&__lpAngleCurrent[1][0]==='投射角度';document.getElementById('__tbProbe').textContent='LPANGK '+(ok?'OK':'BAD');"],
+  "clicks": ["calcAngle();var ok=__lpAngleCurrent.length===8&&__lpAngleCurrent[1][0]==='灯具高度 (m)'&&__lpAngleCurrent[3][0]==='投射角度'&&__lpAngleCurrent[4][0]==='角度定义';document.getElementById('__tbProbe').textContent='LPANGK '+(ok?'OK':'BAD');"],
   "expect": ["LPANGK OK"],
-  "ref": "合法角度计算快照含表头与角度/俯角/斜距/比值四行。"
+  "ref": "第293批：合法角度快照含表头+高度/水平距离/角度/角度定义/俯角/斜距/比值共 8 行（原 5 行缺两个输入）。"
 },
 {
   "slug": "stage/light-position",

@@ -275,6 +275,7 @@ function switchTab(name, btn) {
 
 var lastAngle=null,lastPos=null;
 var __lpAngleCurrent=[],__lpPosCurrent=[];
+function __lpEnNow(){ try{ if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn) return !!TBKit.util.isEn(); }catch(e){} return /lang=en/i.test(location.search)||((document.documentElement.getAttribute('lang')||'').toLowerCase().indexOf('en')===0); }
 function lpNum(id){var raw=String(document.getElementById(id).value||'').trim();if(raw==='')return null;if(!/^[+-]?(\d+(?:\.\d+)?|\.\d+)$/.test(raw))return NaN;return Number(raw);}
 function calcAngle() {
   var h = lpNum('height'), d = lpNum('hDistance');
@@ -295,7 +296,15 @@ function calcAngle() {
   html += '<p>高度/距离比：<strong>' + (h / d).toFixed(2) + '</strong></p>';
   html += '<div class="tip-box tip-warn" style="margin-top:8px;">仅凭高度与水平距离只能确定<strong>垂直投射角</strong>，不能判定面光/耳光/侧光/逆光。灯位类型还取决于灯具相对舞台对象的水平方位（正前、侧前方、侧后方等），请结合平面布置另行判断。</div>';
   lastAngle={h:h,d:d,angle:angleDeg,slant:slantDist};
-  __lpAngleCurrent=[['项目','数值'],['投射角度',angleDeg.toFixed(1)+'°'],['俯角（从垂直方向）',elevationFromStage.toFixed(1)+'°'],['斜射距离',slantDist.toFixed(2)+' m'],['高度/距离比',(h/d).toFixed(2)]];
+  var __lpEn=__lpEnNow();
+  __lpAngleCurrent=[[__lpEn?'Item':'项目',__lpEn?'Value':'数值'],
+    [__lpEn?'Fixture height (m)':'灯具高度 (m)',String(h)],
+    [__lpEn?'Horizontal distance (m)':'水平距离 (m)',String(d)],
+    [__lpEn?'Projection angle':'投射角度',angleDeg.toFixed(1)+'°'],
+    [__lpEn?'Angle definition':'角度定义',__lpEn?'Angle between the fixture-to-target line and the horizontal plane':'灯具到目标连线与水平面夹角'],
+    [__lpEn?'Depression angle (from vertical)':'俯角（从垂直方向）',elevationFromStage.toFixed(1)+'°'],
+    [__lpEn?'Slant distance':'斜射距离',slantDist.toFixed(2)+' m'],
+    [__lpEn?'Height/distance ratio':'高度/距离比',(h/d).toFixed(2)]];
   const __g1=html;ToolBox.setResult('angleResult',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
 }
 
@@ -335,8 +344,15 @@ function calcPos() {
     html += '<p style="color:var(--danger);">光束下缘已平行或高于舞台面（投射角 '+angle+'° ≤ 半光束角 '+(beam/2).toFixed(1)+'°），舞台上不能形成封闭光斑；请增大投射角或减小光束角。</p>';
   }
   lastPos={angle:angle,h:h,beam:beam,hDist:hDist,slant:slantDist,radius:beamRadius,crossArea:crossArea,closed:closed,semiMajor:semiMajor,semiMinor:semiMinor,projArea:projArea};
-  __lpPosCurrent=[['项目','数值'],['水平安装距离',hDist.toFixed(2)+' m'],['斜射距离',slantDist.toFixed(2)+' m'],['投射角度',angle+'°'],['圆截面半径',beamRadius.toFixed(2)+' m'],['圆截面直径',beamDiameter.toFixed(2)+' m'],['圆截面面积',crossArea.toFixed(2)+' m²']];
-  if(closed){__lpPosCurrent.push(['投影长轴',(2*semiMajor).toFixed(2)+' m'],['投影短轴',(2*semiMinor).toFixed(2)+' m'],['投影面积',projArea.toFixed(2)+' m²']);}else{__lpPosCurrent.push(['舞台面光斑','光束下缘平行或高于舞台面，不能形成封闭光斑']);}
+  var __lpEn2=__lpEnNow();
+  __lpPosCurrent=[[__lpEn2?'Item':'项目',__lpEn2?'Value':'数值'],
+    [__lpEn2?'Horizontal mounting distance':'水平安装距离',hDist.toFixed(2)+' m'],
+    [__lpEn2?'Slant distance':'斜射距离',slantDist.toFixed(2)+' m'],
+    [__lpEn2?'Projection angle':'投射角度',angle+'°'],
+    [__lpEn2?'Beam radius':'圆截面半径',beamRadius.toFixed(2)+' m'],
+    [__lpEn2?'Beam diameter':'圆截面直径',beamDiameter.toFixed(2)+' m'],
+    [__lpEn2?'Beam cross-section area':'圆截面面积',crossArea.toFixed(2)+' m²']];
+  if(closed){__lpPosCurrent.push([__lpEn2?'Projected major axis':'投影长轴',(2*semiMajor).toFixed(2)+' m'],[__lpEn2?'Projected minor axis':'投影短轴',(2*semiMinor).toFixed(2)+' m'],[__lpEn2?'Projected area':'投影面积',projArea.toFixed(2)+' m²']);}else{__lpPosCurrent.push([__lpEn2?'Stage-floor spot':'舞台面光斑',__lpEn2?'Beam lower edge is parallel to or above the stage floor; no closed spot forms':'光束下缘平行或高于舞台面，不能形成封闭光斑']);}
   const __g2=html;ToolBox.setResult('posResult',(typeof __g2==='number'?(isFinite(__g2)?__g2:'—'):String(__g2).replace(/Infinity|NaN/g,'—')));
 }
 
@@ -554,7 +570,11 @@ function __light_positionExport(){
     if (typeof TBKit === 'undefined') return;
     var active=document.querySelector('.tab-content.active');
     var rows=(active&&active.id==='tab-pos')?__lpPosCurrent:__lpAngleCurrent;
-    if(!rows||!rows.length) return;
+    var en=__lpEnNow();
+    if(!rows||!rows.length){
+        if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(en?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。','warning');}
+        return;
+    }
     try { TBKit.util.exportCsv('light-position.csv',rows); } catch(e){}
 }
 function __light_positionPresets(){
