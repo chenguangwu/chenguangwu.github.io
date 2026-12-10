@@ -311,7 +311,33 @@ function loadData(){
     __c7Rev = Number(data.rev) || 0;
   } catch(e){ sessions = []; active = null; }
 }
+// CYCLE7-B257：localStorage 没有 CAS，检查与写入之间必然有窗口。
+// 这里用带过期时间的 advisory lock 缩小窗口，并在写入后回读校验 writer/rev，
+// 一旦被并发标签覆盖立即停写并提示，避免“后写静默覆盖先写”。
+function __c7LockKey(){ return KEY + '_lock'; }
+var __c7LockAcquire = function(){
+  try {
+    var now = Date.now();
+    var raw = localStorage.getItem(__c7LockKey());
+    var lock = raw ? JSON.parse(raw) : null;
+    if(lock && lock.w && lock.w !== __c7TabId && Number(lock.t) > now - 1500) return false;
+    localStorage.setItem(__c7LockKey(), JSON.stringify({ w:__c7TabId, t:now }));
+    return true;
+  } catch(e) { return true; }
+};
+var __c7LockRelease = function(){
+  try {
+    var raw = localStorage.getItem(__c7LockKey());
+    var lock = raw ? JSON.parse(raw) : null;
+    if(lock && lock.w === __c7TabId) localStorage.removeItem(__c7LockKey());
+  } catch(e) {}
+};
 function save(){
+  if(!__c7LockAcquire()){
+    window.__c7PersistFailed = true;
+    try{ ToolBox.showToast(__emrEn()?'Another tab is saving right now. This change is kept on this page only; retry in a moment.':'另一标签页正在保存，本次更改仅保留在当前页面，请稍后重试。','error'); }catch(e0){}
+    return false;
+  }
   try {
     var stored = JSON.parse(localStorage.getItem(KEY) || '{}');
     if(stored && stored.writer && stored.writer !== __c7TabId && (Number(stored.rev)||0) > __c7Rev){
@@ -320,16 +346,28 @@ function save(){
     }
     __c7Rev = Math.max(__c7Rev, Number(stored.rev) || 0) + 1;
     localStorage.setItem(KEY, JSON.stringify({ sessions:sessions, active:active, rev:__c7Rev, writer:__c7TabId }));
+    var check = JSON.parse(localStorage.getItem(KEY) || '{}');
+    if(check.writer !== __c7TabId || Number(check.rev) !== __c7Rev){
+      window.__c7PersistFailed = true;
+      try{ ToolBox.showToast(__emrEn()?'Another tab wrote at the same moment. This page stopped saving to avoid overwriting it; export your changes or refresh.':'同一时刻另一标签页写入了记录，本页已停止保存以避免互相覆盖；请先导出更改或刷新页面。','error'); }catch(e1){}
+      return false;
+    }
   } catch(e){
     window.__c7PersistFailed=true;
     try{ ToolBox.showToast(__emrEn()?'Local save failed. Records exist only on this page; export or copy them before closing or refreshing.':'本地保存失败，记录仅保留在当前页面；请先导出或复制，避免刷新/关闭后丢失。','error'); }catch(e2){}
     return false;
+  } finally {
+    __c7LockRelease();
   }
   window.__c7PersistFailed=false;
   return true;
 }
 window.addEventListener('storage', function(e){
   if(e.key !== KEY) return;
+  if(window.__c7PersistFailed){
+    try{ ToolBox.showToast(__emrEn()?'Another tab updated the log, but this page has unsaved changes. Nothing was reloaded; export or refresh when ready.':'其他标签页已更新记录，但本页有未保存更改，未自动载入以免覆盖；请先导出或手动刷新。','warning'); }catch(e0){}
+    return;
+  }
   try {
     loadData(); renderActive(); renderHistory(); renderDaily(); __rstChart();
     ToolBox.showToast(__emrEn()?'Log updated in another tab.':'其他标签页已更新记录，本页已同步。','info');
@@ -348,7 +386,8 @@ function todayStr(){
 }
 
 function __dayStartTs(){ var d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
-function __dayEndTs(){ return __dayStartTs()+86400000; }
+// CYCLE7-B257：固定 +86400000 在夏令时切换日会偏 1 小时；按本地日期加一天取次日 00:00。
+function __dayEndTs(){ var d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+1); return d.getTime(); }
 function __sessionDaySec(s){
   var start=Number(s.startTs), end=Number(s.endTs); if(!isFinite(start)) return 0;
   if(!isFinite(end)) end=Date.now();
@@ -423,7 +462,7 @@ function startRestraint(){
   var startVal = document.getElementById('startInput').value;
   var startTs = startVal ? new Date(startVal).getTime() : Date.now();
   if(isNaN(startTs)){ ToolBox.showToast(i18nText('toast.msg339'), 'error'); return; }
-  if(startTs > Date.now() + 1000){
+  if(startTs > Date.now()){
     ToolBox.showToast(__emrEn()?'Start time cannot be later than the current time.':'开始时间不能晚于当前时间，请改为实际开始时间。','error');
     return;
   }
@@ -450,7 +489,7 @@ function __emrEn(){try{if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isE
 function __c7En(){try{return __emrEn();}catch(e){return false;}}
 function __c7T(zh,en){return __c7En()?en:zh;}
 var __c7TypeEn={'约束带':'Restraint strap','约束手套':'Restraint mitt','约束衣':'Restraint jacket','腕部约束':'Wrist restraint','踝部约束':'Ankle restraint','肩部约束':'Shoulder restraint','保护性约束':'Protective restraint','其他':'Other'};
-var __c7SkinEn={'正常':'Intact','轻微发红':'Slight erythema','压痕':'Indentation','破损':'Skin breakdown','肿胀':'Swelling','发绀':'Cyanosis'};
+var __c7SkinEn={'正常':'Intact','轻微发红':'Slight erythema','压痕':'Indentation','破损':'Skin breakdown','肿胀':'Swelling','发绀':'Cyanosis','未检查':'Not assessed'};
 function __c7Type(v){return __c7En()?(__c7TypeEn[v]||v):v;}
 function __c7Skin(v){return __c7En()?(__c7SkinEn[v]||v):v;}
 function __emrEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
@@ -484,11 +523,23 @@ function __copyEmrNote(){ try{ if(typeof ToolBox!=='undefined'&&ToolBox.copyText
 
 /* 门诊记录：抓约束类型 + 皮肤状态（稳定，不依赖实时计时器） */
 function __cycleEmr(){
+  // CYCLE7-B257：摘要必须绑定当前活动记录。取消/清空后不得再用 selectedType 生成可复制的护理计划。
+  if(!active){
+    window.__EMR_NOTE = '';
+    try {
+      var __box = document.getElementById('emrBox');
+      var __pre = document.getElementById('emrPre');
+      if(__pre) __pre.innerHTML = '';
+      if(__box){ __box.innerHTML = ''; if(__box.parentNode) __box.parentNode.removeChild(__box); }
+      if(__pre && __pre.parentNode) __pre.parentNode.removeChild(__pre);
+    } catch(e) {}
+    return;
+  }
   var en=__emrEn();
   var t=(typeof selectedType!=='undefined'&&selectedType)?selectedType:'约束带';
   var s=null; try{ if(typeof active!=='undefined'&&active&&typeof active.skin!=='undefined') s=active.skin; }catch(e){} if(!s&&active) s=null; if(!s&&!active&&typeof selectedSkin!=='undefined') s=selectedSkin;
   var tEn={'约束带':'Restraint belt','约束手套':'Mitten restraint','约束衣':'Vest restraint','腕部约束':'Wrist restraint','踝部约束':'Ankle restraint','肩部约束':'Shoulder restraint','保护性约束':'Protective restraint','其他':'Other'};
-  var sEn={'正常':'Intact','轻微发红':'Mild redness','压痕':'Pressure mark','破损':'Skin breakdown','肿胀':'Swelling','发绀':'Cyanosis'};
+  var sEn={'正常':'Intact','轻微发红':'Mild redness','压痕':'Pressure mark','破损':'Skin breakdown','肿胀':'Swelling','发绀':'Cyanosis','未检查':'Not assessed'};
   var tL=tEn[t]||t, sL=sEn[s]||s;
   __emrNote({
     boxId:'historyList',
@@ -505,7 +556,7 @@ function __cycleEmr(){
 function renderActive(){
   var wrap = document.getElementById('activeWrap');
   if(!active){
-    wrap.innerHTML = '<div class="empty-state"><div class="icon">🔗</div><p>当前无进行中的约束</p></div>';
+    wrap.innerHTML = '<div class="empty-state"><div class="icon">🔗</div><p>'+__c7T('当前无进行中的约束','No restraint in progress')+'</p></div>';
     return;
   }
   wrap.innerHTML = '<div class="active-card" id="activeCard">'
@@ -513,7 +564,7 @@ function renderActive(){
     + '<div><span class="pt">' + ToolBox.escHtml(active.patient) + '</span><span class="type-tag">' + ToolBox.escHtml(active.type) + '</span></div>'
     + '<button class="del-btn" onclick="cancelActive()">取消</button>'
     + '</div>'
-    + '<div class="live-timer" id="liveTimer"><span id="liveTime">00:00:00</span><span class="lbl">已约束时长（2小时松解提醒）</span></div>'
+    + '<div class="live-timer" id="liveTimer"><span id="liveTime">00:00:00</span><span class="lbl">'+__c7T('已约束时长（2小时松解提醒）','Restraint duration (2-hour release reminder)')+'</span></div>'
     + '<div class="progress-track"><div class="fill" id="progFill" style="width:0%;"></div></div>'
     + '<div id="liveHint" style="font-size:12px;color:var(--text-muted);text-align:center;"></div>'
     + '<button class="release-btn" onclick="openReleaseModal()">✋ 松解并评估</button>'
@@ -548,6 +599,15 @@ function updateLiveTimer(){
 
   var liveTime = document.getElementById('liveTime');
   if(liveTime) liveTime.textContent = p(h) + ':' + p(m) + ':' + p(s);
+
+  // 今日汇总可见时同步刷新「今日约束覆盖时长」，不再只在进入面板时算一次。
+  var __dt = document.getElementById('dayTotalDur');
+  if(__dt){
+    var __sec = 0;
+    try { __todaySessions().forEach(function(x){ __sec += __sessionDaySec(x); }); } catch(e){}
+    var __num = __dt.querySelector('.num');
+    if(__num) __num.textContent = __c7Dur(__sec);
+  }
 
   var card = document.getElementById('activeCard');
   var fill = document.getElementById('progFill');
@@ -645,9 +705,19 @@ function speakAlert(msg){
 function cancelActive(){
   if(!active) return;
   if(!confirm(((typeof TBKit!=='undefined'&&TBKit.util.isEn())?"Cancel current constraint? It will not be counted in release records.":"确定取消当前约束？将不计入松解记录。"))) return;
+  // CYCLE7-B257：先落盘再宣称取消成功；写失败时还原活动记录，避免刷新后旧记录复活却提示“已取消”。
+  var __backup = active, __skinBackup = selectedSkin;
   active = null;
+  var __ok = save();
+  if(!__ok){
+    active = __backup;
+    selectedSkin = __skinBackup;
+    renderActive();
+    try{ if(typeof __cycleEmr==='function') __cycleEmr(); }catch(e){}
+    ToolBox.showToast(__emrEn()?'Cancel could not be saved. The in-progress restraint is kept on this page; retry or export before closing.':'取消失败：未能写入本地记录，进行中的约束仍保留在当前页面；请重试或先导出。','error');
+    return;
+  }
   selectedSkin='';
-  save();
   renderActive();
   try{ if(typeof __cycleEmr==='function') __cycleEmr(); }catch(e){}
   ToolBox.showToast(i18nText('toast.msg186'));
@@ -656,12 +726,16 @@ function cancelActive(){
 function openReleaseModal(){
   if(!active) return;
   var elapsed = Math.floor((Date.now() - active.startTs) / 1000);
-  var h = Math.floor(elapsed / 3600);
-  var m = Math.floor((elapsed % 3600) / 60);
+  var __negClock = !isFinite(elapsed) || elapsed < 0;
+  var h = __negClock ? 0 : Math.floor(elapsed / 3600);
+  var m = __negClock ? 0 : Math.floor((elapsed % 3600) / 60);
+  var __durHtml = __negClock
+    ? '<strong style="color:var(--danger);">' + __c7T('设备时间早于开始时间，无法计算时长；请先校正系统时间并修正开始时间。','Device clock is earlier than the start time, so duration cannot be computed. Correct the clock and the start time first.') + '</strong>'
+    : '<strong style="color:var(--primary);">' + h + __c7T('小时',' h ') + m + __c7T('分钟',' min') + '</strong>';
   document.getElementById('releaseInfo').innerHTML =
     __c7T('患者：','Patient: ') + '<strong>' + ToolBox.escHtml(active.patient) + '</strong> · ' + ToolBox.escHtml(__c7Type(active.type)) +
     '<br>' + __c7T('开始时间：','Started: ') + new Date(active.startTs).toLocaleString(__c7En()?'en-US':'zh-CN') +
-    '<br>' + __c7T('约束时长：','Duration: ') + '<strong style="color:var(--primary);">' + h + __c7T('小时',' h ') + m + __c7T('分钟',' min') + '</strong>';
+    '<br>' + __c7T('约束时长：','Duration: ') + __durHtml;
   document.getElementById('releaseNote').value = '';
   selectedSkin = '';
   document.querySelectorAll('#skinOptions .skin-opt').forEach(function(c){
@@ -841,6 +915,11 @@ function __rstTable(){
   window.addEventListener('toolbox:langchange',function(){try{fill();}catch(e){}});
 })();
 
+// CYCLE7-B257：今日汇总的时长与文案统一走语言与格式助手；进行中记录由计时器每秒刷新总时长。
+var __c7Dur = function(sec){
+  var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60);
+  return __c7En() ? ((h ? h + ' h ' : '') + m + ' min') : ((h ? h + '时' : '') + m + '分');
+};
 function renderDaily(){
   try { __rstChart(); } catch(e) {}
   var grid = document.getElementById('dailyGrid');
@@ -849,7 +928,7 @@ function renderDaily(){
   var todaySessions = __todaySessions();
 
   if(sessions.length === 0 && !active){
-    grid.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px 0;grid-column:1/-1;">暂无数据</p>';
+    grid.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px 0;grid-column:1/-1;">'+__c7T('暂无数据','No data yet')+'</p>';
     detail.innerHTML = '';
     return;
   }
@@ -866,13 +945,13 @@ function renderDaily(){
   var totalM = Math.floor((totalSec % 3600) / 60);
 
   grid.innerHTML =
-    statCard(todaySessions.filter(function(s){return !s.active;}).length, '今日松解次数') +
-    statCard(totalH + '时' + totalM + '分', '今日约束覆盖时长') +
-    statCard(Object.keys(patientSet).length, '约束患者数') +
-    statCard(Object.keys(typeSet).length, '约束类型数');
+    statCard(todaySessions.filter(function(s){return !s.active;}).length, __c7T('今日松解次数','Releases today')) +
+    statCard(__c7Dur(totalSec), __c7T('今日约束覆盖时长','Restraint coverage today'), 'dayTotalDur') +
+    statCard(Object.keys(patientSet).length, __c7T('约束患者数','Patients restrained')) +
+    statCard(Object.keys(typeSet).length, __c7T('约束类型数','Restraint types'));
 
   // 按患者明细
-  var html = '<h3 style="margin-top:16px;">按患者汇总</h3>';
+  var html = '<h3 style="margin-top:16px;">'+__c7T('按患者汇总','By patient')+'</h3>';
   Object.keys(patientSet).forEach(function(pt){
     var ptSessions = todaySessions.filter(function(s){ return s.patient === pt; });
     var ptSec = 0;
@@ -885,24 +964,24 @@ function renderDaily(){
     var pm = Math.floor((ptSec % 3600) / 60);
     html += '<div class="bar-row"><span class="bar-lbl">' + ToolBox.escHtml(pt) + '</span>'
       + '<div class="bar-bg"><div class="bar-fill" style="width:' + Math.min(100, ptSec / ALARM_SEC * 100) + '%;">'
-      + ptSessions.length + '次 · ' + (ph > 0 ? ph + '时' : '') + pm + '分' + (abnormal > 0 ? ' · 异常' + abnormal : '')
+      + ptSessions.length + __c7T('次 · ',' × · ') + __c7Dur(ptSec) + (abnormal > 0 ? __c7T(' · 异常',' · abnormal ') + abnormal : '')
       + '</div></div></div>';
   });
 
   // 皮肤异常列表
   var abnormalList = todaySessions.filter(function(s){ return s.skin && s.skin !== '正常'; });
   if(abnormalList.length > 0){
-    html += '<div class="tip-box tip-warn" style="margin-top:12px;"><strong>⚠️ 今日皮肤异常记录 (' + abnormalList.length + ')</strong><ul style="margin-top:6px;padding-left:18px;">';
+    html += '<div class="tip-box tip-warn" style="margin-top:12px;"><strong>'+__c7T('⚠️ 今日皮肤异常记录 (','⚠️ Skin findings today (') + abnormalList.length + ')</strong><ul style="margin-top:6px;padding-left:18px;">';
     abnormalList.forEach(function(s){
-      html += '<li>' + ToolBox.escHtml(s.patient) + ' · ' + ToolBox.escHtml(s.type) + ' · <span class="skin-warn">' + ToolBox.escHtml(s.skin) + '</span>' + (s.note ? ' · ' + ToolBox.escHtml(s.note) : '') + '</li>';
+      html += '<li>' + ToolBox.escHtml(s.patient) + ' · ' + ToolBox.escHtml(__c7Type(s.type)) + ' · <span class="skin-warn">' + ToolBox.escHtml(__c7Skin(s.skin)) + '</span>' + (s.note ? ' · ' + ToolBox.escHtml(s.note) : '') + '</li>';
     });
     html += '</ul></div>';
   }
   detail.innerHTML = html;
 }
 
-function statCard(val, lbl){
-  return '<div class="data-card"><div class="num">' + val + '</div><div class="label">' + lbl + '</div></div>';
+function statCard(val, lbl, id){
+  return '<div class="data-card"' + (id ? ' id="' + id + '"' : '') + '><div class="num">' + val + '</div><div class="label">' + lbl + '</div></div>';
 }
 
 function exportData(){

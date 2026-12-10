@@ -2,6 +2,49 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第257批：约束松解周期 6 卡 =====
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["var t=__c7Dur(4210)+'|'+__c7Dur(600);var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cycle-7.html','utf8');var ok=t==='1时10分|10分'&&h.indexOf('dayTotalDur')>=0&&h.indexOf('__todaySessions().forEach')>=0;document.getElementById('__tbProbe').textContent='CYCLELIVE '+((ok)?'OK':'BAD '+t);"],
+  expect: ["CYCLELIVE OK"],
+  ref: "第257批·卡1：今日汇总原先只在进入面板时算一次，进行中记录覆盖时长不随时间更新。现 updateLiveTimer 每秒按 __todaySessions() 重算并写回 #dayTotalDur；断言时长格式化（4210s⇒1时10分、600s⇒10分）与刷新实现均在位。"
+},
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cycle-7.html','utf8');var ok=h.indexOf('d.setDate(d.getDate()+1)')>=0&&h.indexOf('__dayStartTs()+86400000')<0;document.getElementById('__tbProbe').textContent='CYCLEENDST '+((ok)?'OK':'BAD');"],
+  expect: ["CYCLEENDST OK"],
+  ref: "第257批·卡1：次日午夜原用「今日零点+86400000」，夏令时切换日会偏差 1 小时；现改为本地日期加一天再取 00:00，且不再残留固定 24 小时写法。"
+},
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["active={patient:'B12',type:'约束带',startTs:Date.now()-600000,skin:'正常',skinConfirmed:true};__cycleEmr();var had=!!document.getElementById('emrPre');var origSave=save,hadConfirm=('confirm' in globalThis);var origConfirm=globalThis.confirm;globalThis.confirm=function(){return true;};save=function(){return false;};cancelActive();var kept=!!active&&active.patient==='B12';save=origSave;confirm=origConfirm;document.getElementById('__tbProbe').textContent='CYCLECANCELKEEP '+((had&&kept)?'OK':'BAD '+JSON.stringify([had,kept,!!active]));"],
+  expect: ["CYCLECANCELKEEP OK"],
+  ref: "第257批·卡4：取消时 save() 返回 false（写失败/版本冲突）旧实现仍提示取消成功。现失败即还原活动记录并提示重试；断言摘要已生成、取消失败后 active 仍在。"
+},
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["active={patient:'B12',type:'约束带',startTs:Date.now()-600000,skin:'正常',skinConfirmed:true};__cycleEmr();var had=!!document.getElementById('emrPre');var hadConfirm=('confirm' in globalThis),origConfirm=globalThis.confirm;globalThis.confirm=function(){return true;};cancelActive();if(hadConfirm)globalThis.confirm=origConfirm;else delete globalThis.confirm;var pre=document.getElementById('emrPre');var cleared=(window.__EMR_NOTE==='')&&(!pre||pre.innerHTML==='');document.getElementById('__tbProbe').textContent='CYCLECANCELCLEAR '+((had&&cleared)?'OK':'BAD '+JSON.stringify([had,window.__EMR_NOTE&&window.__EMR_NOTE.length,!!document.getElementById('emrPre')]));"],
+  expect: ["CYCLECANCELCLEAR OK"],
+  ref: "第257批·卡3：取消后旧实现仍用 selectedType 生成可复制的护理计划，留下不对应当前患者的摘要。现 __cycleEmr 在无活动记录时清空 __EMR_NOTE 并移除 #emrPre。"
+},
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["active={patient:'B12',type:'约束带',startTs:Date.now()+600000,skin:null,skinConfirmed:false};openReleaseModal();var t=document.getElementById('releaseInfo').innerHTML;var ok=t.indexOf('设备时间早于开始时间')>=0&&t.indexOf('-1')<0&&t.indexOf('\u2212')<0;document.getElementById('releaseModal').classList.remove('show');active=null;document.getElementById('__tbProbe').textContent='CYCLENEGDUR '+((ok)?'OK':'BAD '+t.slice(0,120));"],
+  expect: ["CYCLENEGDUR OK"],
+  ref: "第257批·卡5：设备时钟回拨（开始时间晚于当前时间）时弹窗原直接显示负时长。现检测 elapsed<0 并提示校正设备时间，不再渲染负值。"
+},
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["var origEn=__c7En;__c7En=function(){return true;};sessions=[{patient:'Bed 12',type:'腕部约束',startTs:Date.now()-3600000,endTs:Date.now()-1800000,duration:1800,skin:'未检查',note:'refused',date:todayStr()}];active=null;renderDaily();var g=document.getElementById('dailyGrid').innerHTML,d=document.getElementById('dailyDetail').innerHTML;var ok=!/[\u4e00-\u9fff]/.test(g+d);__c7En=origEn;sessions=[];renderDaily();document.getElementById('__tbProbe').textContent='CYCLEENDAILY '+((ok)?'OK':'BAD '+(g+d).slice(0,160));"],
+  expect: ["CYCLEENDAILY OK"],
+  ref: "第257批·卡6：英文态今日汇总原硬编码「暂无数据/今日约束覆盖时长」等中文，皮肤「未检查」也无英文映射。现汇总文案与时长格式全部走 __c7T/__c7Dur，类型与皮肤走 __c7Type/__c7Skin；断言英文态汇总区无汉字。"
+},
+{
+  slug: "clinical-nursing/cycle-7",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cycle-7.html','utf8');var ok=h.indexOf('__c7PersistFailed){')>=0&&h.indexOf('__c7LockAcquire')>=0&&h.indexOf('check.writer !== __c7TabId')>=0;document.getElementById('__tbProbe').textContent='CYCLETAB '+((ok)?'OK':'BAD');"],
+  expect: ["CYCLETAB OK"],
+  ref: "第257批·卡2：跨标签写入原为「检查→写入」两次独立操作。现加带过期的 advisory lock、写入后回读校验 writer/rev，存储事件在 __c7PersistFailed 时不再自动 loadData 覆盖未保存内存（localStorage 无 CAS，剩余窗口已在批次记录中如实说明）。"
+},
 {
   "slug": "clinical-nursing/assessor-pressure-risk",
   "inputs": { "position": "1", "duration": "2", "bmi": "22", "age": "50" },
@@ -228,8 +271,6 @@ const CASES = [
 
 
 
-
-
 {
   "slug": "clinical-nursing/cvc-maintenance",
   "inputs": {
@@ -343,8 +384,6 @@ const CASES = [
   ],
   "ref": "D-N26 越界提示：身高 200 cm ⇒ 200×0.25+10 = 60 cm，超出成人常规 45–55 cm，须提示复核并用 X 线/抽吸确认。默认 53 cm 不命中。"
 },
-
-
 
 
 {
@@ -2340,6 +2379,7 @@ const CASES = [
   expect: ["FALLSCENE OK"],
   ref: "切换场景：运行中/有进度/有暂停用时都须确认「结束当前演练、清空进度并重新计时」，确认后 stopTimer、startTime=null、pausedElapsed=0、replayElapsed=null、计时归零、按钮回开始态，并提示历史/导出按新场景记录。旧版仅清完成标记、保留旧用时 ⇒ BAD。"
 },
+
 
 ];
   for (const c of cases) {
