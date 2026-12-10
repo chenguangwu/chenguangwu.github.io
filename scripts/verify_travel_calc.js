@@ -720,6 +720,18 @@ const CASES = [
   "ref": "退税估算仅在计算通过校验时落历史：金额/税率/手续费率/汇率及起退点任一无效即不保存；空输入不再经 getV 回退成 0 写入。源码守卫断言；非正数、越界税率、无效起退点与有效记录恢复真机复核。"
 },
 {
+  "slug": "travel/emergency-phrasebook",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('voiceschanged')>=0&&h.indexOf('u.onstart')>=0&&h.indexOf('u.onerror')>=0&&h.indexOf('Playback did not start')>=0&&h.indexOf('__epCopy')>=0&&h.indexOf('navigator.clipboard')>=0&&h.indexOf('无网也能听')<0;document.getElementById('__tbProbe').textContent='EPVOICE '+(ok?'OK':'BAD');"],
+  "expect": ["EPVOICE OK"],
+  "ref": "紧急常用语 语音不可用时缺少可靠反馈：旧版只判断 speechSynthesis 是否存在，getVoices 为空或无声时不提示，示例还写「无网也能听」。现等待 voiceschanged 再匹配语种语音，无匹配/无语音包/不支持均给出可读文字+复制替代提示，监听 onstart/onerror 并在 1.5s 未开始时报「朗读未能开始」，每条短语与整页新增复制按钮，深度示例与 FAQ 改为「离线取决于已装语音包」。源码守卫 + jsdom 实测提示文案。"
+},
+{
+  "slug": "travel/emergency-phrasebook",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('__epCoverageText')>=0&&h.indexOf('参考初译，未经母语者校核')>=0&&h.indexOf('（暂无可靠译文）')>=0&&h.indexOf('epCoverage')>=0;document.getElementById('__tbProbe').textContent='EPCOVER '+(ok?'OK':'BAD');"],
+  "expect": ["EPCOVER OK"],
+  "ref": "紧急常用语 各语言覆盖不一致/译文可靠性无法自证：页面显示「当前语种覆盖 N/N 条」并明确标注「参考初译，未经母语者校核；正式沟通以当地官方译法为准」，缺项仍显示「暂无可靠译文」不臆造。jsdom 实测覆盖 14/14 文案。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0&&h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('role=\"status\" aria-live=\"polite\"')>=0&&h.indexOf('__ls.textContent=')>=0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
   "expect": ["LUGA11Y OK"],
@@ -835,7 +847,7 @@ const CASES = [
 },
 {
   "slug": "travel/emergency-phrasebook",
-  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function()')>=0&&h.indexOf('No voice pack detected')>=0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/emergency-phrasebook.html','utf8');var ok=h.indexOf('u.onerror=function(')>=0&&h.indexOf('No installed voice for')>=0;document.getElementById('__tbProbe').textContent='EMGVOICE '+(ok?'OK':'BAD');"],
   "expect": ["EMGVOICE OK"],
   "ref": "朗读检测目标语言语音包并监听播放错误，不可用时给出查看文字/复制的替代反馈；离线能力文案改为取决于设备与已装语音包。源码守卫断言；缺语音包/离线/移动端环境真机复核。"
 },

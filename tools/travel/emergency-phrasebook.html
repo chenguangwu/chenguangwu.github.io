@@ -103,7 +103,7 @@
       "name": "支持离线朗读吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "依赖浏览器语音合成，多数环境无需联网；部分移动端首次需联网加载语音包。"
+        "text": "依赖浏览器语音合成与设备已装语音包：有离线语音包时无需联网，未安装对应语种时会提示改用文字或复制，不保证离线可听。"
       }
     },
     {
@@ -147,8 +147,11 @@
 
     <div class="lang-tabs" id="langTabs"></div>
     <div class="lang-tabs" id="sceneTabs" style="margin-top:8px;"></div>
+    <p id="epCoverage" style="font-size:12px;color:var(--text-muted);margin:8px 0 4px;"></p>
+    <div id="epVoiceStatus" role="status" aria-live="polite" style="font-size:12px;color:var(--text-muted);min-height:18px;margin-bottom:6px;"></div>
     <div class="toolbar" style="margin-bottom:12px;">
       <button type="button" class="btn" onclick="window.__epExport()">⬇️ 导出全部短语 CSV</button>
+      <button type="button" class="btn" onclick="window.__epCopyAll()">📋 复制当前语种文本</button>
     </div>
     <div id="phrases"></div>
 <div id="__tbmExtras" style="margin-top:12px"></div>
@@ -182,11 +185,11 @@
 <li>报警/求助</li>
 <li>酒店/交通应急</li>
 </ul>
-<div class="dd-example"><div class="dd-ex-title">英语→日语就医</div><div class="dd-ex-body">英文「I need a doctor」对应日语「医者が必要です」；可点朗读按钮用 SpeechSynthesis 播放，无网也能听。</div></div>
+<div class="dd-example"><div class="dd-ex-title">英语→日语就医</div><div class="dd-ex-body">英文「I need a doctor」对应日语「医者が必要です」；可点朗读按钮用 SpeechSynthesis 播放；能否离线朗读取决于设备是否已安装对应语音包，未安装时页面提示改用文字或复制。</div></div>
 <div class="dd-example"><div class="dd-ex-title">多语种覆盖</div><div class="dd-ex-body">内置 en/ja/ko/th/fr/es 六语，切换标签即换词表；如泰国「ช่วยด้วย」（救我）、法语「Appelez la police」（叫警察）。</div></div>
 <h3>❓ 常见问题（FAQ）</h3>
 <dl class="dd-faq">
-<dt>支持离线朗读吗？</dt><dd>依赖浏览器<a class="term-link" href="/tools/accessibility/voice-synthesis.html">语音合成</a>，多数环境无需联网；部分移动端首次需联网加载语音包。</dd>
+<dt>支持离线朗读吗？</dt><dd>依赖浏览器<a class="term-link" href="/tools/accessibility/voice-synthesis.html">语音合成</a>与设备已装语音包：有离线语音包时无需联网，未安装对应语种时会提示改用文字或复制，不保证离线可听。</dd>
 <dt>能加本地语言吗？</dt><dd>词表为内置固定集合，新语种需改源码扩充，不在运行时录入。</dd>
 </dl>
 </div>
@@ -365,20 +368,80 @@ function renderSceneTabs(){
   if(!el)return;
   el.innerHTML=SCENES.map((s)=>`<button class="${s.key===currentScene?'active':''}" onclick="setScene('${s.key}')">${s.cn}</button>`).join('');
 }
-function setLang(k){currentLang=k;renderTabs();renderPhrases();}
+function setLang(k){currentLang=k;renderTabs();renderPhrases();__epStatus('');}
 function setScene(k){currentScene=k;renderSceneTabs();renderPhrases();}
+var __epVoiceLangMap={en:'en-US',ja:'ja-JP',ko:'ko-KR',th:'th-TH',fr:'fr-FR',es:'es-ES'};
+function __epStatus(msg){var el=document.getElementById('epVoiceStatus');if(el)el.textContent=msg||'';}
+function __epIsEn(){var en=false;try{en=TBKit.util.isEn();}catch(e){}return en;}
+function __epGetVoices(cb){
+  if(typeof cb!=='function') return; // 允许无回调调用（如外部探针）而不抛错
+  var ss=window.speechSynthesis;
+  if(!ss||typeof ss.getVoices!=='function'){cb([]);return;}
+  var vs=ss.getVoices()||[];
+  if(vs.length){cb(vs);return;}
+  var done=false;var finish=function(){if(done)return;done=true;cb((ss.getVoices&&ss.getVoices())||[]);};
+  try{ss.addEventListener('voiceschanged',function(){finish();},{once:true});}catch(e){}
+  setTimeout(finish,800);
+}
 function speak(text,lang){
-  var en=false;try{en=TBKit.util.isEn();}catch(e){}
-  if(!('speechSynthesis' in window)){ alert(en?'Voice playback is unsupported in this browser.':'您的浏览器不支持语音朗读'); return; }
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(text);
-  const langMap={en:'en-US',ja:'ja-JP',ko:'ko-KR',th:'th-TH',fr:'fr-FR',es:'es-ES'};
-  u.lang=langMap[lang]||'en-US';
-  u.onerror=function(){ alert(en?'Voice unavailable; please read the text or copy it.':'语音不可用，请查看文字或复制内容'); };
-  var voices=speechSynthesis.getVoices()||[];
-  var match=voices.some(function(v){return v.lang&&v.lang.toLowerCase().indexOf(u.lang.toLowerCase().slice(0,2))===0;});
-  if(voices.length&&!match){ alert(en?'No voice pack detected for this language; read the text or copy it.':'未检测到该语言语音包，可查看文字或复制内容'); }
-  speechSynthesis.speak(u);
+  var en=__epIsEn();
+  var ss=window.speechSynthesis;
+  if(!ss||typeof ss.speak!=='function'||typeof SpeechSynthesisUtterance==='undefined'){
+    __epStatus(en?'Voice playback is unsupported in this browser; use the text or copy it.':'当前浏览器不支持语音朗读，请直接看文字或点「复制」备用。');
+    return;
+  }
+  var target=__epVoiceLangMap[lang]||'en-US';
+  __epStatus(en?'Checking available voices…':'正在检查本机语音包…');
+  __epGetVoices(function(voices){
+    var match=voices.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(target.slice(0,2).toLowerCase())===0;});
+    if(!match.length){
+      __epStatus(voices.length
+        ? (en?'No installed voice for '+target+'; playback skipped — read the text or copy it.':'本机未安装 '+target+' 语音包，已跳过朗读；请直接看文字或点「复制」，离线朗读取决于设备已装语音。')
+        : (en?'No voice pack detected; playback may be silent — rely on the text or copy it.':'未检测到任何语音包，朗读可能无声；请以文字和「复制」为准，离线朗读取决于设备与已装语音。'));
+      return;
+    }
+    try{
+      ss.cancel();
+      var u=new SpeechSynthesisUtterance(text);
+      u.lang=target;
+      var picked=match[0];
+      if(picked&&picked.voiceURI){try{u.voice=picked;}catch(e){}}
+      var started=false;
+      u.onstart=function(){started=true;__epStatus(en?'Speaking…':'正在朗读…');};
+      u.onend=function(){__epStatus('');};
+      u.onerror=function(ev){
+        __epStatus(en?'Playback failed ('+(ev&&ev.error||'error')+'); read the text or copy it.':'朗读失败（'+(ev&&ev.error||'未知错误')+'），请直接看文字或点「复制」备用。');
+      };
+      ss.speak(u);
+      setTimeout(function(){
+        if(!started&&!ss.speaking){__epStatus(en?'Playback did not start; the voice may be unavailable — read or copy the text.':'朗读未能开始，语音包可能不可用；请直接看文字或复制备用。');}
+      },1500);
+    }catch(e){
+      __epStatus(en?'Playback failed; read the text or copy it.':'朗读失败，请直接看文字或点「复制」备用。');
+    }
+  });
+}
+function __epCopy(text,btn){
+  var en=__epIsEn();
+  var done=function(ok){
+    if(btn){btn.textContent=ok?'✅':'⚠️';setTimeout(function(){btn.textContent='📋';},1200);}
+    __epStatus(ok?(en?'Copied to clipboard.':'已复制到剪贴板。'):(en?'Copy failed; select the text manually.':'复制失败，请手动选中文字。'));
+  };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){done(true);},function(){done(false);});
+  }else{done(false);}
+}
+function __epCopyAll(){
+  var rows=PHRASE_KEYS.filter(function(k){return currentScene==='all'||k.scene===currentScene;});
+  var phrases=langs[currentLang].phrases;
+  var text=rows.map(function(k){var e=phrases[k.key];return k.cn+'：'+(e?e[0]:'（暂无可靠译文）');}).join('\n');
+  __epCopy(text,null);
+}
+function __epCoverageText(){
+  var keys=PHRASE_KEYS.filter(function(k){return currentScene==='all'||k.scene===currentScene;});
+  var have=keys.filter(function(k){return langs[currentLang].phrases[k.key];}).length;
+  var en=__epIsEn();
+  return (en?'Coverage: ':'当前语种覆盖：')+have+'/'+keys.length+(en?' phrases':' 条')+' · '+(en?'reference translations, not verified by native speakers':'参考初译，未经母语者校核')+(en?'; for official communication use local official wording.':'；正式沟通请以当地官方译法为准。');
 }
 function renderPhrases(){
   const phrases=langs[currentLang].phrases;
@@ -395,11 +458,14 @@ function renderPhrases(){
     const foreign=entry[0],pron=entry[1]||'';
     return `<div class="phrase-item">
       <button type="button" class="play-btn" onclick="speak('${foreign.replace(/'/g,"\\'")}','${currentLang}')" aria-label="朗读">🔊</button>
+      <button type="button" class="play-btn" onclick="__epCopy('${foreign.replace(/'/g,"\\'")}',this)" aria-label="复制文本" data-zh="复制">📋</button>
       <div class="phrase-cn">${k.cn}</div>
       <div class="phrase-foreign">${foreign}</div>
       <div class="phrase-pron">${pron}</div>
     </div>`;
   }).join('');
+  var cov=document.getElementById('epCoverage');
+  if(cov) cov.textContent=__epCoverageText();
 }
 function __epExport(){
   if(typeof TBKit==='undefined')return;
