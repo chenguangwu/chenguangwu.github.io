@@ -384,7 +384,43 @@ const CASES = [
   "clicks": ["var src=String(__convert_gsmExport);var ok=/exportTable\\('#res'/.test(src)&&/__cgValid/.test(src)&&!/#convert_gsmTable/.test(src);document.getElementById('__tbProbe').textContent='CGEXP '+(ok?'OK':'BAD');"],
   "expect": ["CGEXP OK"],
   "ref": "导出读当前结果宿主 #res（当前有效换算），不读历史表 #convert_gsmTable；__cgValid=false 时阻断导出。"
-}
+},
+{
+  "slug": "printing/analysis-7",
+  "clicks": ["try{document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';if(window.I18n&&I18n.get)I18n.get=function(){return 'en-US';};}catch(e){};calc();var __r=__pzRows(__a7Current,__pzMap_analysis_7);var ok=__r[0][0]==='Metric';document.getElementById('__tbProbe').textContent='A7EN '+(ok?'OK':'BAD '+JSON.stringify(__r[0]));"],
+  "expect": ["A7EN OK"],
+  "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（A7EN）。"
+},
+{
+  "slug": "printing/carton-design",
+  "clicks": ["try{document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';if(window.I18n&&I18n.get)I18n.get=function(){return 'en-US';};}catch(e){};calcSize();var __r=__pzRows(__cdCurrent,__pzMap_carton_design);var ok=__r[0][0]==='Mode';document.getElementById('__tbProbe').textContent='CDEN '+(ok?'OK':'BAD '+JSON.stringify(__r[0]));"],
+  "expect": ["CDEN OK"],
+  "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（CDEN）。"
+},
+{
+  "slug": "printing/box-area",
+  "clicks": ["try{document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';if(window.I18n&&I18n.get)I18n.get=function(){return 'en-US';};}catch(e){};calc();var __r=__pzRows(__baCurrent,__pzMap_box_area);var ok=__r[0][0]==='Item';document.getElementById('__tbProbe').textContent='BAEN '+(ok?'OK':'BAD '+JSON.stringify(__r[0]));"],
+  "expect": ["BAEN OK"],
+  "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（BAEN）。"
+},
+{
+  "slug": "printing/sheet-calc",
+  "clicks": ["try{document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';if(window.I18n&&I18n.get)I18n.get=function(){return 'en-US';};}catch(e){};calc();var __r=__pzRows(__scCurrent,__pzMap_sheet_calc);var ok=__r[0][0]==='Item'&&__r.filter(function(x){return x[0]==='Print sides'&&(x[1]==='Single-sided'||x[1]==='Double-sided');}).length===1;document.getElementById('__tbProbe').textContent='SCEN '+(ok?'OK':'BAD '+JSON.stringify(__r[0]));"],
+  "expect": ["SCEN OK"],
+  "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（SCEN）。"
+},
+{
+  "slug": "printing/ink-coverage",
+  "clicks": ["try{document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';if(window.I18n&&I18n.get)I18n.get=function(){return 'en-US';};}catch(e){};calc();var __r=__pzRows(__icCurrent,__pzMap_ink_coverage);var ok=__r[0][0]==='Item';document.getElementById('__tbProbe').textContent='ICEN '+(ok?'OK':'BAD '+JSON.stringify(__r[0]));"],
+  "expect": ["ICEN OK"],
+  "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（ICEN）。"
+},
+{
+  "slug": "printing/estimate-ink",
+  "clicks": ["try{document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';if(window.I18n&&I18n.get)I18n.get=function(){return 'en-US';};}catch(e){};calcSingle(false);var __r=__pzRows(__eiCurrent,__pzMap_estimate_ink);var ok=__r[0][0]==='Item';document.getElementById('__tbProbe').textContent='EIEN '+(ok?'OK':'BAD '+JSON.stringify(__r[0]));"],
+  "expect": ["EIEN OK"],
+  "ref": "第299批：英文态导出改用当前语言字段与枚举，不再写死中文表头（EIEN）。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
