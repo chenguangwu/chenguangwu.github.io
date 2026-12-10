@@ -963,7 +963,8 @@ const CASES = [
   "clicks": ["var e=String(__photo_7Export),r=String(__photo_7ResText),hd=String(__photo_7Render);var ok=/Result detail/.test(e)&&/exportCsv/.test(e)&&!/slice\\(0, 2000\\)/.test(r)&&!/Verdict/.test(hd);document.getElementById('__tbProbe').textContent='P7EXP '+(ok?'OK':'BAD');"],
   "expect": ["P7EXP OK"],
   "ref": "第301批：放大倍率导出逐行结果明细，取消 2000 字截断并按当前语言；不再输出文本推断的通过/未通过与趋势图。"
-}
+},
+  { slug: "photo/bracketing-plan", inputs: { range:"0.000000001", step:"0.0000000001", base:"0" }, expect: ["-0.0000000005","0.0000000000","0.0000000005"], ref:"第358批：极小步进 1e-10 不得被 8 位小数上限压成同一值；半步 −5e-10 与 +5e-10 均须可分辨。" }
 ];
 
 async function main() {
