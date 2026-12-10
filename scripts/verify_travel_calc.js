@@ -752,6 +752,18 @@ const CASES = [
   "ref": "描述口径：页面 title/description/OG/Twitter/LD 与 i18n 数据源统一为「教学模拟方案、单人被保人、非真实报价、不作投保或签证依据」，删除不存在的「人数」输入表述与「挑选性价比方案」承诺。源码守卫 + 构建后 grep 复核。"
 },
 {
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf('visaPolicyNotice')>=0&&h.indexOf('待核（目的地官方移民/领事页面）')>=0&&h.indexOf('未核验')>=0&&h.indexOf('不构成签证或入境资格结论')>=0;document.getElementById('__tbProbe').textContent='VISASRC '+(ok?'OK':'BAD');"],
+  "expect": ["VISASRC OK"],
+  "ref": "签证政策溯源：无法逐项核验官方来源时不作确定性承诺——页面顶部说明各条目「待核/未核验」、不构成签证/入境资格结论；每张卡与地区视图展示「来源：待核…｜核验日期：未核验」徽标；导出 CSV 增加来源/核验日期/数据状态三列，未知值显式写未核验，不猜测。源码守卫 + 筛选/历史后导出真机复核。"
+},
+{
+  "slug": "travel/visa-requirement-checker",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/visa-requirement-checker.html','utf8');var ok=h.indexOf(\"c.type === 'free'\")>=0&&h.indexOf(\"c.type === 'conditional'\")>=0&&h.indexOf(\"c.type === 'arrival'\")>=0&&h.indexOf('有条件免签与落地签都需额外条件/流程')>=0&&h.indexOf('护照有效期')>=0;document.getElementById('__tbProbe').textContent='VISACLASS '+(ok?'OK':'BAD');"],
+  "expect": ["VISACLASS OK"],
+  "ref": "签证分类一致性：免签统计/筛选只计 type=free，有条件免签与落地签独立分类并各自计数，不混入免签；页面提示免签/落地签均须满足护照有效期、入境目的与口岸条件。源码守卫 + 筛选各类型与统计数字真机复核。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0&&h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('role=\"status\" aria-live=\"polite\"')>=0&&h.indexOf('__ls.textContent=')>=0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
   "expect": ["LUGA11Y OK"],
