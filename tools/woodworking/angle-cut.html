@@ -523,7 +523,7 @@ function __angle_cutSnap(){
     return out;
 }
 function __angle_cutResText(){
-    var r=document.querySelector('.result-box');
+    var r=document.getElementById((typeof __acMode==='string'?__acMode:'miter')+'Result')||document.querySelector('.result-box');
     if(!r) return '';
     var t=(r.textContent||'').replace(/\s+/g,' ').trim();
     if(!t||t==='--'||t==='—'||t==='-') return '';
@@ -543,12 +543,10 @@ function __angle_cutTime(t){
 function __angle_cutRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__angle_cutTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -569,14 +567,6 @@ function __angle_cutRender(keys,rk,en){
             }catch(e2){}
             __angle_cut_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__angle_cutTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#angle_cutChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __angle_cutExtras(){
@@ -604,27 +594,27 @@ function __angle_cutExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__angle_cutScore(res);
     TBKit.history.record(rec);
     __angle_cutRender(keys,rk,en);
 }
+
+function __pzIsEn(){try{return !!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}}
+function __pzRows(rows,map){var en=__pzIsEn();if(!rows)return rows;return rows.map(function(r){var k=String(r[0]),v=String(r[1]);return [en&&map[k]?map[k]:k, en&&map[v]?map[v]:v];});}
+var __pzMap_angle_cut={"参数": "Parameter", "数值": "Value", "结果明细": "Result detail"};
 function __angle_cutExport(){
     if (typeof TBKit === 'undefined') return;
     var __res=__angle_cutResText();
-    if(!__res||__angle_cutScore(__res)===0){
-      var __msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。';
-      if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.toast){TBKit.util.toast(__msg,'warning');}
+    var __okM=(typeof __acValid!=='undefined'&&__acValid[(typeof __acMode==='string'?__acMode:'miter')]);
+    if(!__okM||!__res){
+      var __msg=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。';
+      if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(__msg,'warning');}
       return;
     }
-    try{
-        var box=document.querySelector('#angle_cutTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__angle_cutSnap(); var keys=Object.keys(snap);
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __angle_cutRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#angle_cutTable','angle-cut.csv'); } catch(e){}
+    var rows=[['参数','数值']];
+    var snap=__angle_cutSnap();
+    for(var k in snap){var lab='';try{var l=document.querySelector('label[for="'+k+'"]');if(l)lab=l.textContent.trim();}catch(e){}rows.push([lab||k,snap[k]]);}
+    String(__res).split(/\n+/).map(function(x){return x.trim();}).filter(Boolean).forEach(function(line){rows.push(['结果明细',line]);});
+    try { TBKit.util.exportCsv('angle-cut.csv', __pzRows(rows, __pzMap_angle_cut)); } catch(e){}
 }
 function __angle_cutPresets(){
     if (typeof TBKit === 'undefined') return;

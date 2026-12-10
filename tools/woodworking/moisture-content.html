@@ -299,9 +299,9 @@ var WOOD_SHRINKAGE={
   cherry:{name:'樱桃木',nameEn:'Cherry',radial:3.7,tangential:7.1,volumetric:11.5},
   general:{name:'通用木材',nameEn:'General wood',radial:4.0,tangential:8.0,volumetric:12.0}
 };
-var __mcValid=false;
+var __mcValid=false,__mcCurrent=null;
 function __mcClear(){
-  __mcValid=false;
+  __mcValid=false;__mcCurrent=null;
   $('dataGrid').innerHTML='';
   $('result').innerHTML='';
   $('resultRefBar').innerHTML='';
@@ -381,6 +381,10 @@ function calc(){
       '<p style="color:var(--text-muted);font-size:12px;margin-top:8px;">* Shrinkage is a linear estimate using the current FSP and species coefficients. Actual shrinkage also depends on grain, drying process and moisture distribution.</p>';
   }
   const __g3=html;$('result').innerHTML=(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—'));
+  var __mcRows=[['项目','数值'],['湿重(g)',wetRaw],['绝干重(g)',dryRaw],['树种',shrink.name],['纤维饱和点(%)',fsp.toFixed(0)],['目标含水率(%)',targetRaw===''?'未填写':targetRaw],['含水率(%)',mc.toFixed(2)],['径向收缩率(%)',radialShrink.toFixed(2)],['弦向收缩率(%)',tangentialShrink.toFixed(2)],['体积收缩率(%)',volumetricShrink.toFixed(2)],['状态',status]];
+  if(isFinite(target)){__mcRows.push(['目标态累计径向收缩(%)',targetR.toFixed(2)],['目标态累计弦向收缩(%)',targetT.toFixed(2)]);}
+  __mcRows.push(['模型假设','收缩率按当前纤维饱和点与树种系数线性估算；实际受纹理、干燥工艺与含水率分布影响。']);
+  __mcCurrent=__mcRows;
   __mcValid=true;
 try{ if(typeof mc==='number'&&isFinite(mc)&&typeof TBKit!=='undefined'&&TBKit.chart&&TBKit.chart.refBar){ TBKit.chart.refBar('#resultRefBar',{value:mc,unit:'%',bands:[{"lo":0,"hi":9,"label":{"zh":"极低","en":"Very low"},"color":"#92400E"},{"lo":9,"hi":13,"label":{"zh":"适中","en":"Optimal"},"color":"#065F46"},{"lo":13,"hi":19,"label":{"zh":"偏高","en":"Slightly high"},"color":"#F97316"},{"lo":19,"hi":26,"label":{"zh":"较高","en":"High"},"color":"#B91C1C"},{"lo":26,"hi":null,"label":{"zh":"很高","en":"Very high"},"color":"#B91C1C"}],title:((TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Reference range':'参考区间标尺')}); } }catch(e){}
   }
@@ -516,12 +520,10 @@ function __moisture_contentTime(t){
 function __moisture_contentRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var head=[en?'Time':'时间'].concat(keys).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__moisture_contentTime(it.t)];
             for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Pass':'通过'):(en?'Fail':'未通过')):'-');
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -532,14 +534,6 @@ function __moisture_contentRender(keys,rk,en){
             try{ __mcRestoreRecord(rec); }catch(e2){}
             __moisture_content_skip=false;
         });
-        var nums=[],labels=[];
-        for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
-            if(isFinite(v)){nums.push(v);labels.push(__moisture_contentTime(arr[j].t));}
-        }
-        if(nums.length>=2){
-            TBKit.chart.line('#moisture_contentChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
-        }
     }catch(e3){}
 }
 function __moisture_contentExtras(){
@@ -568,27 +562,21 @@ function __moisture_contentExtras(){
     var rec={};
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
-    rec.__tbScore=__moisture_contentScore(res);
     TBKit.history.record(rec);
     __moisture_contentRender(keys,rk,en);
 }
+
+function __pzIsEn(){try{return !!(TBKit.util.isEn&&TBKit.util.isEn());}catch(e){return (document.documentElement.lang||'').toLowerCase().indexOf('en')===0;}}
+function __pzRows(rows,map){var en=__pzIsEn();if(!rows)return rows;return rows.map(function(r){var k=String(r[0]),v=String(r[1]);return [en&&map[k]?map[k]:k, en&&map[v]?map[v]:v];});}
+var __pzMap_moisture_content={"项目": "Item", "数值": "Value", "湿重(g)": "Wet weight (g)", "绝干重(g)": "Oven-dry weight (g)", "树种": "Species", "纤维饱和点(%)": "FSP (%)", "目标含水率(%)": "Target moisture (%)", "未填写": "Not filled", "含水率(%)": "Moisture content (%)", "径向收缩率(%)": "Radial shrinkage (%)", "弦向收缩率(%)": "Tangential shrinkage (%)", "体积收缩率(%)": "Volumetric shrinkage (%)", "状态": "State", "目标态累计径向收缩(%)": "Cumulative radial shrinkage at target (%)", "目标态累计弦向收缩(%)": "Cumulative tangential shrinkage at target (%)", "模型假设": "Model assumptions", "很低（近绝干）": "Very low (near oven-dry)", "室内常用区间": "Common indoor range", "高于室内常用": "Above common indoor range", "湿材": "Wet timber", "生材": "Green timber", "收缩率按当前纤维饱和点与树种系数线性估算；实际受纹理、干燥工艺与含水率分布影响。": "Shrinkage is a linear estimate from the current FSP and species coefficients; actual values also depend on grain, drying process and moisture distribution."};
 function __moisture_contentExport(){
     if (typeof TBKit === 'undefined') return;
-    var __res=__moisture_contentResText();
-    if(!__res||__moisture_contentScore(__res)===0){
-      var __msg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。';
-      if(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.toast){TBKit.util.toast(__msg,'warning');}
+    if(!__mcValid||!__mcCurrent){
+      var __msg=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。';
+      if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(__msg,'warning');}
       return;
     }
-    try{
-        var box=document.querySelector('#moisture_contentTable');
-        if(!box||!box.querySelector('tr')){
-            var snap=__moisture_contentSnap(); var keys=Object.keys(snap).filter(function(k){return k!=='__tbSnapV';});
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __moisture_contentRender(keys,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#moisture_contentTable','moisture-content.csv'); } catch(e){}
+    try { TBKit.util.exportCsv('moisture-content.csv', __pzRows(__mcCurrent, __pzMap_moisture_content)); } catch(e){}
 }
 function __moisture_contentPresets(){
     if (typeof TBKit === 'undefined') return;

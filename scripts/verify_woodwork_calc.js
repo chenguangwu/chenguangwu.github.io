@@ -90,8 +90,20 @@ const CASES = [
 },
 { slug:"woodwork/detector-32", inputs:{"hcho":"","loadForce":"","stability":"","cycles":""}, expect:["请填写：甲醛释放量","耐久次数"], ref:"核心检测值留空不得给出合格/优秀评级（DETCLR）；缺项提示按字段逐项列出缺失项，中英文分支。" }
 ,
-{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,100.00001233",ref:"100",warn:"1.234567e-5"}, expect:["0.00001234567%","0.00001233%","未触发"], ref:"阈值与偏离按最多10位有效数字显示：阈值 0.00001234567%、偏离 0.00001233%，显示不再四舍五入到 1.23e-5 后与判断冲突。" }
+{ slug:"woodwork/analysis-cost-price", inputs:{data:"100,100.00001233",ref:"100",warn:"1.234567e-5"}, expect:["0.00001234567%","0.00001233%","未触发"], ref:"阈值与偏离按最多10位有效数字显示：阈值 0.00001234567%、偏离 0.00001233%，显示不再四舍五入到 1.23e-5 后与判断冲突。" },
 
+{
+  "slug": "woodworking/moisture-content",
+  "clicks": ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';calc();var r=__pzRows(__mcCurrent,__pzMap_moisture_content);var src=String(__moisture_contentExport);var ok=r[0][0]==='Item'&&r.some(function(x){return x[0]==='Moisture content (%)';})&&r.some(function(x){return x[0]==='Model assumptions';})&&/exportCsv/.test(src)&&!/exportTable/.test(src);document.getElementById('__tbProbe').textContent='MCEN '+(ok?'OK':'BAD '+JSON.stringify(r.slice(0,3)));"],
+  "expect": ["MCEN OK"],
+  "ref": "第302批：含水率导出改为当前快照（输入/树种/FSP/含水率/收缩率/状态/模型假设），英文态表头翻译，不再导出历史表。"
+},
+{
+  "slug": "woodworking/angle-cut",
+  "clicks": ["document.documentElement.setAttribute('lang','en-US');document.documentElement.lang='en-US';calcMiter();var r=__pzRows([['参数','数值'],['结果明细','x']],__pzMap_angle_cut);var src=String(__angle_cutExport);var ok=r[0][0]==='Parameter'&&r[1][0]==='Result detail'&&/exportCsv/.test(src)&&!/exportTable/.test(src)&&/__acValid/.test(src);document.getElementById('__tbProbe').textContent='ACEN '+(ok?'OK':'BAD '+JSON.stringify(r));"],
+  "expect": ["ACEN OK"],
+  "ref": "第302批：斜接导出改为当前模式输入+结果明细，按语言表头，校验 __acValid 后才导出；不再导出历史表与文本推断结论。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
