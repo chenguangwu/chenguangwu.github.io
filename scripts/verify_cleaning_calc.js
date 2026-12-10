@@ -183,7 +183,7 @@ const CASES = [
 },
   {
   slug: "cleaning/cycle-20",
-  clicks: ["globalThis.prompt=function(){return '2024-06-15';};globalThis.confirm=function(){return true;};var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('var next={ name:n, type:tid, usage:uid }')>=0&&src.indexOf('Object.keys(next).forEach(function(k){ c[k]=next[k]; });')>=0&&src.indexOf('var next={ type:tid, typeName:__taskLabel(tid)')>=0&&src.indexOf('Object.keys(next).forEach(function(k){ l[k]=next[k]; });')>=0;document.getElementById('__tbProbe').textContent='CARPEdit '+(ok?'OK':'BAD');"],
+  clicks: ["globalThis.prompt=function(){return '2024-06-15';};globalThis.confirm=function(){return true;};var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('var next={ name:n, type:tid, usage:uid }')>=0&&src.indexOf('carpets[cidx]=Object.assign({},c,next)')>=0&&src.indexOf('var next={ type:tid, typeName:__taskLabel(tid)')>=0&&src.indexOf('logs[lidx]=Object.assign({},l,next)')>=0;document.getElementById('__tbProbe').textContent='CARPEdit '+(ok?'OK':'BAD');"],
   expect: ["CARPEdit OK"],
   ref: "地毯编辑可改名称/材质/使用强度；维护记录编辑可改类型（日期/面积/备注保留），改后参与周期重算。"
 },
@@ -274,7 +274,7 @@ const CASES = [
 },
 {
   slug: "cleaning/cycle-20",
-  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('USAGE_ZH')>=0&&src.indexOf(\"if(!saveCarpets()){ return; }\")>=0&&src.indexOf(\"if(!saveLogs()){ return; }\")>=0;document.getElementById('__tbProbe').textContent='C20FIX '+(ok?'OK':'BAD');"],
+  clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8');var ok=src.indexOf('USAGE_ZH')>=0&&src.indexOf('carpets[cidx]=Object.assign({},c,next)')>=0&&src.indexOf('logs[lidx]=Object.assign({},l,next)')>=0&&src.indexOf('carpets[cidx]=cbackup')>=0;document.getElementById('__tbProbe').textContent='C20FIX '+(ok?'OK':'BAD');"],
   expect: ["C20FIX OK"],
   ref: "使用强度解析接受中文高/中/低与稳定键；编辑记录/地毯先构造候选，持久化成功后才写内存，失败保持原对象不变。"
 },
@@ -308,6 +308,13 @@ const CASES = [
   "expect": ["SUPRATE OK"],
   "ref": "清洁用品分项消耗率可调：默认全能清洁剂 2.5 ml/㎡，200㎡×30天=15000 ml；填 5 后 30000 ml、行内显示 5 且 __lastRows.rate=5；清空恢复 2.5；填 -1 须清空表格并提示单位消耗率错误。旧版 rate 硬编码无输入、不支持覆盖 ⇒ BAD。"
 },
+
+  {
+    slug: "cleaning/cycle-20",
+    clicks: ["var s=String(__tbFs.readFileSync(process.cwd()+'/tools/cleaning/cycle-20.html','utf8'));var a=s.indexOf('logs[lidx]=Object.assign({},l,next)'),b=s.indexOf('if(!saveLogs())',a),c=s.indexOf('carpets[cidx]=Object.assign({},c,next)'),d=s.indexOf('if(!saveCarpets())',c);var ok=a>=0&&b>a&&c>=0&&d>c;document.getElementById('__tbProbe').textContent='CLEANEDIT '+(ok?'OK':'BAD a='+a+' b='+b+' c='+c+' d='+d);"],
+    expect: ["CLEANEDIT OK"],
+    ref: "第341批·地毯编辑持久化顺序回归锁：editLog/editCarpet 必须先把更新副本放进数组再 save，成功后才重绘；失败回滚。旧实现先 save 后改内存，成功提示后刷新丢失 ⇒ BAD。"
+  },
 
 ];
 async function main() {

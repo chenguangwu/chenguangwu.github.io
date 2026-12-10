@@ -452,8 +452,10 @@ function editLog(id){
   if(a!==''&&(!isFinite(Number(a))||Number(a)<0)){ToolBox.showToast(en?'Area must be >= 0':'面积须不小于 0','error');return;}
   var n=prompt(en?'Note':'备注',l.note==='无'?'':l.note); if(n===null) return;
   var next={ type:tid, typeName:__taskLabel(tid), date:d, area:a===''?'-':Number(a), note:n|| (en?'None':'无') };
-  if(!saveLogs()){ return; }
-  Object.keys(next).forEach(function(k){ l[k]=next[k]; });
+  // 先把更新后的副本写入存储，成功后再替换内存；失败保持原记录，避免“界面已改、刷新丢失”
+  var lidx=logs.indexOf(l), lbackup=logs[lidx];
+  logs[lidx]=Object.assign({},l,next);
+  if(!saveLogs()){ logs[lidx]=lbackup; return; }
   render(); ToolBox.showToast(en?'Record updated':'维护记录已更新');
 }
 function editCarpet(id){
@@ -472,8 +474,10 @@ function editCarpet(id){
   var uid=Object.keys(USAGE_EN).find(function(k){return k===u||USAGE_EN[k].toLowerCase()===u||USAGE_ZH[k]===String(u||'').trim();});
   if(!uid){ToolBox.showToast(en?'Unknown usage level':'使用强度无效','error');return;}
   var next={ name:n, type:tid, usage:uid };
-  if(!saveCarpets()){ return; }
-  Object.keys(next).forEach(function(k){ c[k]=next[k]; });
+  // 先把更新后的副本写入存储，成功后再替换内存；失败保持原记录，避免“界面已改、刷新丢失”
+  var cidx=carpets.indexOf(c), cbackup=carpets[cidx];
+  carpets[cidx]=Object.assign({},c,next);
+  if(!saveCarpets()){ carpets[cidx]=cbackup; return; }
   render(); ToolBox.showToast(en?'Carpet updated':'地毯资料已更新');
 }
 function delLog(id) {

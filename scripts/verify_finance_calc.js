@@ -7386,7 +7386,14 @@ clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/finance/cur
 { slug: "finance/calc-5",
   clicks: ["var h=globalThis.__tbFs.readFileSync('tools/finance/calc-5.html','utf8');var ok=h.indexOf('480000')>=0&&h.indexOf('extra < 0')>=0&&h.indexOf('不等同 IRR')>=0;var p=document.getElementById('__tbProbe');if(!p){p=document.createElement('div');p.id='__tbProbe';document.body.appendChild(p);}p.textContent='ROIFIX '+(ok?'OK':'BAD');"],
   expect: ["ROIFIX OK"],
-  ref: "复核失败：分红预设被当成本、负成本虚增收益、年化时点未说明。现预设含分红入收益、范围校验、期初期末假设披露。" }
+  ref: "复核失败：分红预设被当成本、负成本虚增收益、年化时点未说明。现预设含分红入收益、范围校验、期初期末假设披露。" },
+  {
+    slug: "finance/option-profit-calculator",
+    clicks: ["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/finance/option-profit-calculator.html','utf8'));var e=String(__tbFs.readFileSync(process.cwd()+'/i18n/tools/en/finance/option-profit-calculator.json','utf8'));var old='低于 105 则最大亏损为权利金';var ok=h.indexOf(old)<0&&h.indexOf('到期 104 时每单位亏 1')>=0&&e.indexOf(old)<0&&e.indexOf('At 104, each unit loses 1')>=0;document.getElementById('__tbProbe').textContent='OPT104 '+(ok?'OK':'BAD');"],
+    expect: ["OPT104 OK"],
+    ref: "第341批·期权示例最大亏损条件回归锁：K=100、p=5 时 104 只亏 1，只有到期价 ≤100 才亏满权利金；示例须给 104 边界并注明未计费用。旧文案『低于 105 则最大亏损为权利金』⇒ BAD。"
+  },
+
 ];
 
 // ---------------------------------------------------------------- main
