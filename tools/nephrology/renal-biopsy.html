@@ -168,7 +168,7 @@
         <label for="ifPattern">主要沉积物</label>
         <select id="ifPattern" onchange="ifPatternChanged()">
           <option value="">请选择…</option>
-          <option value="negative">阴性/微量</option>
+          <option value="negative">阴性</option><option value="trace">微量/非特异（不能判断沉积部位）</option>
           <option value="iga_mesangial">IgA系膜区沉积</option>
           <option value="granular_cap">颗粒状毛细血管壁沉积</option>
           <option value="linear">线状GBM沉积</option>
@@ -184,7 +184,7 @@
           <option value="mesangial">系膜区</option>
           <option value="capillary">毛细血管壁</option>
           <option value="both">系膜区+毛细血管壁</option>
-          <option value="mesangial_only">仅系膜区</option>
+          <option value="mesangial_only">仅系膜区</option><option value="unknown">未检测/未知（报告未注明）</option>
         </select>
       </div>
     </div>
@@ -309,7 +309,8 @@
 
 <script>
 function ifPatternChanged(){
-  if(document.getElementById('ifPattern').value==='negative'){ document.getElementById('ifLocation').value=''; }
+  var v=document.getElementById('ifPattern').value;
+  if(v==='negative'||v==='trace'||v===''){ document.getElementById('ifLocation').value=''; }
   calc();
 }
 function calc(){
@@ -321,9 +322,10 @@ function calc(){
   var em=document.getElementById('emFinding').value;
 
   // 阴性/微量免疫荧光不存在沉积部位，不强制选择；切换为阴性时清除遗留部位
-  if(ifP==='negative'){ ifL=''; document.getElementById('ifLocation').value=''; }
-  if(lmG===''||lmTI===''||ifP===''||(ifP!=='negative'&&ifL==='')){
-    var locMsg=ifP==='negative'?'':(en?' and deposit location':'与沉积部位');
+  if(ifP==='negative'||ifP==='trace'){ ifL=''; document.getElementById('ifLocation').value=''; }
+  var __ifPos=(ifP!==''&&ifP!=='negative'&&ifP!=='trace');
+  if(lmG===''||lmTI===''||ifP===''||(__ifPos&&ifL==='')){
+    var locMsg=__ifPos?(en?' and deposit location (choose "not reported" if the report does not specify)':'与沉积部位（报告未注明请选「未检测/未知」）'):'';
     document.getElementById('result').innerHTML='<div class="tip-box tip-info tb-guard">'+(en?'Select glomerular lesion, tubulointerstitial change, immunofluorescence deposit'+locMsg+' before interpretation.':'请选择肾小球病变、间质/小管改变、免疫荧光沉积物'+locMsg+'后再解读。')+'</div>';
     return;
   }
@@ -408,6 +410,14 @@ function calc(){
       desc:en?'The entered pathologic feature combination is atypical; judge together with the full pathology report, clinical information, and electron microscopy findings. Consider consulting a renal pathologist.':'当前输入的病理特征组合不典型，请结合完整病理报告、临床信息和电镜结果综合判断。建议咨询肾脏病理专家。'});
   }
 
+
+  if(ifP==='trace'){
+    diagnoses.unshift({name:en?'Trace/non-specific IF':'微量/非特异免疫荧光',prob:0.5,color:'#6B7280',
+      desc:en?'Trace or non-specific immunofluorescence cannot establish a deposit site or a specific entity; interpret with light microscopy, EM and serology.':'微量或非特异免疫荧光不能据此确定沉积部位或具体病种，需结合光镜、电镜与血清学判断。'});
+  }else if(__ifPos&&ifL==='unknown'){
+    diagnoses.unshift({name:en?'Deposit site not reported':'沉积部位未注明',prob:0.5,color:'#6B7280',
+      desc:en?'The report does not specify the deposit site; site-dependent patterns (e.g. mesangial vs capillary wall) cannot be assigned — check the original report.':'报告未注明沉积部位，依赖部位的判断（如系膜区 vs 毛细血管壁）无法给出，请核对原始报告。'});
+  }
 
   var html='<div class="info-box" style="margin-bottom:10px;">'+(en?'The following are rule-based differential suggestions based on the entered conditions, not an individual diagnostic probability or definitive basis; please judge together with pathology, laboratory findings, and clinical presentation.':'以下为按录入条件给出的鉴别提示，不是个体诊断概率或确诊依据；请结合病理、实验室与临床表现判断。')+'</div><div class="data-grid">';
   html+='<div class="data-card"><div class="num" style="color:'+diagnoses[0].color+';font-size:16px;">'+diagnoses[0].name+'</div><div class="label">'+(en?'Primary differential (rule-based)':'首要鉴别方向（规则提示）')+'</div></div>';

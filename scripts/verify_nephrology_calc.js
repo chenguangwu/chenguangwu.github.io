@@ -4,6 +4,15 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第273批：肾活检 阴性/微量拆分与沉积部位未知态 =====
+{ slug:"nephrology/renal-biopsy",
+  clicks:["document.getElementById('lmGlomerular').value='normal';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='trace';ifPatternChanged();"],
+  expect:["微量/非特异免疫荧光","不能据此确定沉积部位"],
+  ref:"第273批·卡4：微量/非特异免疫荧光与阴性分开建模，且不要求选沉积部位即可解读；旧实现阴性与微量合并、任何情况都强制选部位。" },
+{ slug:"nephrology/renal-biopsy",
+  clicks:["document.getElementById('lmGlomerular').value='mesangial_prolif';document.getElementById('lmTubulointerstitial').value='normal';document.getElementById('ifPattern').value='iga_mesangial';document.getElementById('ifLocation').value='unknown';calc();"],
+  expect:["沉积部位未注明","请核对原始报告"],
+  ref:"第273批·卡4：阳性但报告未注明部位时可选「未检测/未知」，页面提示部位依赖判断无法给出，不虚构系膜区/毛细血管壁。" },
 // ===== 第270批：eGFR 单位切换提示/G类别措辞/语言重算 =====
 { slug:"nephrology/calc-1",
   clicks:["document.getElementById('scrValue').value='88';document.getElementById('age').value='60';document.getElementById('sex').value='male';document.getElementById('scrUnit').value='mgdl';scrUnitChanged();"],
