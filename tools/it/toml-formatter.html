@@ -318,11 +318,19 @@ function switchTab(tab) {
 function __tomlIsEn(){
   return typeof TBKit !== 'undefined' && TBKit.util && TBKit.util.isEn && (TBKit.util.isEn()||/[?&]lang=en-US/.test(location.search||'')||/^en/i.test(document.documentElement.lang||''));
 }
+// 内部标量标识：用用户无法在 TOML 输入里构造的 Symbol 键 + 不可枚举属性，
+// 避免普通内联表 `{__tomlScalar="datetime",raw="hello",value="world"}` 被误判成标量。
+var __TOML_TAG = Symbol('toml-scalar');
 function __tomlScalar(type, raw, value){
-  return { __tomlScalar: type, raw: String(raw), value: value };
+  var o = Object.create(null);
+  o.raw = String(raw);
+  o.value = value;
+  Object.defineProperty(o, __TOML_TAG, { value: type, enumerable: false, writable: true, configurable: true });
+  return o;
 }
+function __tomlScalarType(v){ return v[__TOML_TAG]; }
 function __tomlIsScalar(v){
-  return !!(v && typeof v === 'object' && !Array.isArray(v) && typeof v.__tomlScalar === 'string');
+  return !!(v && typeof v === 'object' && !Array.isArray(v) && v[__TOML_TAG] !== undefined);
 }
 function __tomlIsTable(v){
   return !!(v && typeof v === 'object' && !Array.isArray(v) && !__tomlIsScalar(v));
@@ -788,24 +796,31 @@ function __tomlFindNull(v,path){
 }
 function __tomlToJsonValue(v,path,warnings){
   if(__tomlIsScalar(v)){
-    if(v.__tomlScalar==='int'){
+    if(__tomlScalarType(v)==='int'){
       if(__tomlIsSafeInt(v.raw)) return Number(__tomlIntText(v.raw));
       warnings.push(__tomlMsg(path+' 的大整数超出 JSON 安全整数，按字符串输出以保留原值', path+' is an integer beyond JSON safe range; emitted as a string to preserve the exact value'));
       return __tomlIntText(v.raw);
     }
-    if(v.__tomlScalar==='float'){
+    if(__tomlScalarType(v)==='float'){
       var raw=String(v.raw).replace(/_/g,'');
       var n=Number(raw);
       if(!isFinite(n)){ warnings.push(__tomlMsg(path+' 的非有限浮点数无法用 JSON 数值表示，按字符串输出', path+' is a non-finite float; emitted as a string because JSON cannot represent it')); return raw; }
       return n;
     }
-    if(v.__tomlScalar==='datetime'){
+    if(__tomlScalarType(v)==='datetime'){
       warnings.push(__tomlMsg(path+' 的日期时间按原文字符串输出（JSON 无日期类型）', path+' date/time is emitted as its original string (JSON has no date type)'));
       return v.raw;
     }
   }
   if(Array.isArray(v)){ var a=[]; for(var i=0;i<v.length;i++) a.push(__tomlToJsonValue(v[i],path+'['+i+']',warnings)); return a; }
-  if(v && typeof v==='object'){ var o={}; for(var k in v){ if(Object.prototype.hasOwnProperty.call(v,k)) o[k]=__tomlToJsonValue(v[k],path+'.'+k,warnings); } return o; }
+  if(v && typeof v==='object'){
+    var o=Object.create(null);
+    for(var k in v){ if(Object.prototype.hasOwnProperty.call(v,k)){
+      var val=__tomlToJsonValue(v[k],path+'.'+k,warnings);
+      Object.defineProperty(o, k, { value: val, enumerable: true, writable: true, configurable: true });
+    } }
+    return o;
+  }
   return v;
 }
 

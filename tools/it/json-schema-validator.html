@@ -370,19 +370,26 @@ function schemaFormatOK(fmt, val){
   return true;
 }
 function pushPath(out,path,msg){ out.push(path+'：'+msg); }
+// 三态分离：确定错误进 errors(out)；无法验证（外部 $ref / 循环 / 缺失引用 / 未实现关键字 /
+// 非法正则 / 组合子模式未知）进 unknowns。最终判定不再让未知消息混进错误列表。
+function pushUnknown(state, path, msg){
+  state.unknown = true;
+  if(!state.unknowns) state.unknowns = [];
+  state.unknowns.push(path+'：'+msg);
+}
 
 function walk(schema, val, path, out, depth, state) {
-  state = state || { unknown: false, root: schema, refs: [] };
+  state = state || { unknown: false, unknowns: [], root: schema, refs: [] };
   // 第806批：布尔 Schema 是 Draft-07 合法写法：true 全部通过，false 全部拒绝
   if (schema === true) return;
   if (schema === false) { pushPath(out, path, 'Schema 为 false，任何数据都不允许'); return; }
   if (!schema || typeof schema !== 'object') return;
   if (hasOwn(schema, '$ref')) {
-    if (typeof schema.$ref !== 'string') { state.unknown = true; pushPath(out, path, M('$ref 必须是字符串，未作完整校验', '$ref must be a string; validation incomplete')); return; }
-    if (schema.$ref.charAt(0) !== '#') { state.unknown = true; pushPath(out, path, M('不支持外部 $ref（本工具不发起网络请求）：' + schema.$ref, 'External $ref is not supported (no network requests): ' + schema.$ref)); return; }
-    if (state.refs.indexOf(schema.$ref) >= 0) { state.unknown = true; pushPath(out, path, M('检测到 $ref 循环引用，未作完整校验：' + schema.$ref, 'Cyclic $ref detected; validation incomplete: ' + schema.$ref)); return; }
+    if (typeof schema.$ref !== 'string') { pushUnknown(state, path, M('$ref 必须是字符串，未作完整校验', '$ref must be a string; validation incomplete')); return; }
+    if (schema.$ref.charAt(0) !== '#') { pushUnknown(state, path, M('不支持外部 $ref（本工具不发起网络请求）：' + schema.$ref, 'External $ref is not supported (no network requests): ' + schema.$ref)); return; }
+    if (state.refs.indexOf(schema.$ref) >= 0) { pushUnknown(state, path, M('检测到 $ref 循环引用，未作完整校验：' + schema.$ref, 'Cyclic $ref detected; validation incomplete: ' + schema.$ref)); return; }
     var target = resolveLocalRef(state.root, schema.$ref);
-    if (target === undefined) { state.unknown = true; pushPath(out, path, M('无法解析本地 $ref：' + schema.$ref, 'Cannot resolve local $ref: ' + schema.$ref)); return; }
+    if (target === undefined) { pushUnknown(state, path, M('无法解析本地 $ref：' + schema.$ref, 'Cannot resolve local $ref: ' + schema.$ref)); return; }
     state.refs.push(schema.$ref);
     walk(target, val, path, out, depth + 1, state);
     state.refs.pop();
@@ -398,12 +405,12 @@ function walk(schema, val, path, out, depth, state) {
   const typeList = Array.isArray(st) ? st : (st ? [st] : []);
   if (!typeOK(st, val)) {
     out.push(`类型不匹配 ${path}: 期望 ${Array.isArray(st) ? st.join(' / ') : st}`);
-    return;
+    // 类型不匹配不提前返回：not/anyOf/oneOf 等组合子的未知状态仍须收集进三态（错误与未知可并存）。
   }
 
   // 第806批：先报告不支持的关键字，避免「看起来通过、实际没校验」
   Object.keys(schema).forEach(function(k){
-    if (JSON_SCHEMA_KEYWORDS.indexOf(k) < 0) { state.unknown = true; pushPath(out, path, '不支持的 Schema 关键字 "' + k + '"，未作校验'); }
+    if (JSON_SCHEMA_KEYWORDS.indexOf(k) < 0) { pushUnknown(state, path, '不支持的 Schema 关键字 "' + k + '"，未作校验'); }
   });
   if (hasOwn(schema,'const') && !deepEqual(schema.const, val)) pushPath(out, path, '值必须等于常量 ' + fmtValue(schema.const));
   if (Array.isArray(schema.enum) && !schema.enum.some(function(e){return deepEqual(e,val);}))
@@ -424,7 +431,7 @@ function walk(schema, val, path, out, depth, state) {
     if (typeof schema.maxLength === 'number' && clen > schema.maxLength) pushPath(out,path,'字符串长度大于 maxLength '+schema.maxLength);
     if (typeof schema.pattern === 'string'){
       try { if (!(new RegExp(schema.pattern)).test(val)) pushPath(out,path,'字符串不匹配 pattern '+schema.pattern); }
-      catch(e){ state.unknown = true; pushPath(out,path,'pattern 不是合法正则：'+schema.pattern); }
+      catch(e){ pushUnknown(state,path,'pattern 不是合法正则：'+schema.pattern); }
     }
     if (typeof schema.format === 'string' && !schemaFormatOK(schema.format,val)) pushPath(out,path,'字符串不符合 format '+schema.format);
   }
@@ -442,9 +449,9 @@ function walk(schema, val, path, out, depth, state) {
     if (typeof schema.maxProperties === 'number' && pkeys.length > schema.maxProperties) pushPath(out,path,'字段数多于 maxProperties '+schema.maxProperties);
   }
   if (hasOwn(schema, 'if')) {
-    var ifst = { unknown: false, root: state.root, refs: state.refs.slice() }, iftmp = [];
+    var ifst = { unknown: false, unknowns: [], root: state.root, refs: state.refs.slice() }, iftmp = [];
     walk(schema.if, val, path, iftmp, depth + 1, ifst);
-    if (ifst.unknown) { state.unknown = true; pushPath(out, path, M('if 子模式无法验证，then/else 无法确定', 'if subschema is unevaluable; then/else cannot be decided')); }
+    if (ifst.unknown) { state.unknowns = (state.unknowns||[]).concat(ifst.unknowns||[]); pushUnknown(state, path, M('if 子模式无法验证，then/else 无法确定', 'if subschema is unevaluable; then/else cannot be decided')); }
     else if (iftmp.length === 0) { if (hasOwn(schema, 'then')) walk(schema.then, val, path, out, depth + 1, state); }
     else if (hasOwn(schema, 'else')) walk(schema.else, val, path, out, depth + 1, state);
   }
@@ -452,32 +459,32 @@ function walk(schema, val, path, out, depth, state) {
   if (Array.isArray(schema.anyOf)){
     var anyPass=false, anyUnknown=false;
     schema.anyOf.forEach(function(sb){
-      var st2={unknown:false, root:state.root, refs:state.refs.slice()}, tmp=[];
+      var st2={unknown:false, unknowns:[], root:state.root, refs:state.refs.slice()}, tmp=[];
       walk(sb,val,path,tmp,depth+1,st2);
       if(tmp.length===0 && !st2.unknown) anyPass=true;
-      else if(st2.unknown) anyUnknown=true;
+      else if(st2.unknown){ anyUnknown=true; state.unknowns=(state.unknowns||[]).concat(st2.unknowns||[]); }
     });
     if(!anyPass){
-      if(anyUnknown){ state.unknown=true; pushPath(out,path,M('anyOf 存在无法验证的分支，不能判定通过','anyOf has an unevaluable branch; cannot decide pass')); }
+      if(anyUnknown){ pushUnknown(state,path,M('anyOf 存在无法验证的分支，不能判定通过','anyOf has an unevaluable branch; cannot decide pass')); }
       else pushPath(out,path,'不满足 anyOf 中任何一个子 Schema');
     }
   }
   if (Array.isArray(schema.oneOf)){
     var oneCount=0, oneUnknown=false;
     schema.oneOf.forEach(function(sb){
-      var st3={unknown:false, root:state.root, refs:state.refs.slice()}, tmp=[];
+      var st3={unknown:false, unknowns:[], root:state.root, refs:state.refs.slice()}, tmp=[];
       walk(sb,val,path,tmp,depth+1,st3);
       if(tmp.length===0 && !st3.unknown) oneCount++;
-      else if(st3.unknown) oneUnknown=true;
+      else if(st3.unknown){ oneUnknown=true; state.unknowns=(state.unknowns||[]).concat(st3.unknowns||[]); }
     });
     if(oneCount>1) pushPath(out,path,'必须且只能满足 oneOf 中一个子 Schema（当前匹配 '+oneCount+' 个）');
-    else if(oneCount===0){ if(oneUnknown){ state.unknown=true; pushPath(out,path,M('oneOf 存在无法验证的分支，不能判定通过','oneOf has an unevaluable branch; cannot decide pass')); } else pushPath(out,path,'必须且只能满足 oneOf 中一个子 Schema（当前匹配 0 个）'); }
-    else if(oneUnknown){ state.unknown=true; pushPath(out,path,M('oneOf 另有无法验证的分支，无法确认“只能匹配一个”','oneOf has an unevaluable branch; cannot confirm exactly one match')); }
+    else if(oneCount===0){ if(oneUnknown){ pushUnknown(state,path,M('oneOf 存在无法验证的分支，不能判定通过','oneOf has an unevaluable branch; cannot decide pass')); } else pushPath(out,path,'必须且只能满足 oneOf 中一个子 Schema（当前匹配 0 个）'); }
+    else if(oneUnknown){ pushUnknown(state,path,M('oneOf 另有无法验证的分支，无法确认“只能匹配一个”','oneOf has an unevaluable branch; cannot confirm exactly one match')); }
   }
   if (schema.not !== undefined && schema.not !== null){
-    var nst={unknown:false, root:state.root, refs:state.refs.slice()}, ntmp=[];
+    var nst={unknown:false, unknowns:[], root:state.root, refs:state.refs.slice()}, ntmp=[];
     walk(schema.not,val,path,ntmp,depth+1,nst);
-    if(nst.unknown){ state.unknown=true; pushPath(out,path,M('not 子模式无法验证，不能反转为通过','not subschema is unevaluable; cannot invert it into a pass')); }
+    if(nst.unknown){ state.unknowns=(state.unknowns||[]).concat(nst.unknowns||[]); pushUnknown(state,path,M('not 子模式无法验证，不能反转为通过','not subschema is unevaluable; cannot invert it into a pass')); }
     else if(ntmp.length===0) pushPath(out,path,'不满足 not 约束（数据命中了被禁止的 Schema）');
   }
 
@@ -552,13 +559,13 @@ function walk(schema, val, path, out, depth, state) {
     if (hasOwn(schema, 'contains')) {
       var containsPass = false, containsUnknown = false;
       val.forEach(function (v, idx) {
-        var stc = { unknown: false, root: state.root, refs: state.refs.slice() }, tmp = [];
+        var stc = { unknown: false, unknowns: [], root: state.root, refs: state.refs.slice() }, tmp = [];
         walk(schema.contains, v, path + '[' + idx + ']', tmp, depth + 1, stc);
         if (tmp.length === 0 && !stc.unknown) containsPass = true;
-        else if (stc.unknown) containsUnknown = true;
+        else if (stc.unknown) { containsUnknown = true; state.unknowns=(state.unknowns||[]).concat(stc.unknowns||[]); }
       });
       if (!containsPass) {
-        if (containsUnknown) { state.unknown = true; pushPath(out, path, M('contains 存在无法验证的元素，不能判定通过', 'contains has an unevaluable element; cannot decide pass')); }
+        if (containsUnknown) { pushUnknown(state, path, M('contains 存在无法验证的元素，不能判定通过', 'contains has an unevaluable element; cannot decide pass')); }
         else pushPath(out, path, '数组中没有元素满足 contains');
       }
     }
@@ -586,15 +593,22 @@ function validateJSON() {
   }
 
   const out = [];
-  const state = { unknown: false, root: schema.value, refs: [] };
+  const state = { unknown: false, unknowns: [], root: schema.value, refs: [] };
   walk(schema.value, data.value, 'root', out, 0, state);
-  if (!out.length && !state.unknown) {
+  const unknowns = state.unknowns || [];
+  if (!out.length && !unknowns.length) {
     const __h1='<p>校验通过 ✅</p>';if((typeof __h1==='number'&&!isFinite(__h1))||/Infinity/.test(String(__h1))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h1)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h1;
-  } else if (!out.length && state.unknown) {
-    document.getElementById('result').innerHTML = '<p style="color:var(--warning, #b45309)">⏳ ' + escHtml(M('校验未完成：模式包含本工具无法完整求值的关键字或引用，不能判定通过。', 'Validation incomplete: the schema contains keywords or references this tool cannot fully evaluate, so a pass cannot be confirmed.')) + '</p>';
+  } else if (!out.length && unknowns.length) {
+    document.getElementById('result').innerHTML = '<p style="color:var(--warning, #b45309)">⏳ ' + escHtml(M('校验未完成：模式包含本工具无法完整求值的关键字或引用，不能判定通过。', 'Validation incomplete: the schema contains keywords or references this tool cannot fully evaluate, so a pass cannot be confirmed.')) + '</p>' +
+      unknowns.map(x => `<p style="color:var(--warning, #b45309)">${escHtml(x)}</p>`).join('');
   } else {
-    const title = state.unknown ? M('未通过（另有无法验证的部分）：', 'Failed (with unevaluable parts):') : '未通过：';
-    const __h2='<p>'+escHtml(title)+'</p>' + out.map(x => `<p>${escHtml(x)}</p>`).join('');if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
+    const title = unknowns.length ? M('未通过（另有无法验证的部分）：', 'Failed (with unevaluable parts):') : '未通过：';
+    let body = out.map(x => `<p>${escHtml(x)}</p>`).join('');
+    if(unknowns.length){
+      body += '<p style="color:var(--warning, #b45309)">' + escHtml(M('另有无法验证的部分：', 'Unevaluable parts: ')) + '</p>' +
+        unknowns.map(x => `<p style="color:var(--warning, #b45309)">${escHtml(x)}</p>`).join('');
+    }
+    const __h2='<p>'+escHtml(title)+'</p>' + body;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}document.getElementById('result').innerHTML=__h2;
   }
 }
 
