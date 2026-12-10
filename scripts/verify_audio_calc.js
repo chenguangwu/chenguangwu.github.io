@@ -139,7 +139,13 @@ const CASES = [
   "expect": ["AUDIOFIX OK"],
   "ref": "音频批次回归：音量旧导出失败/完成不覆盖新文件且按钮恢复、静音时不再被数值守卫误判；剪切读取失败保留持久状态；回声同文件重选与状态整体提交；波形概览重试不复用失效令牌、停止保留总时长；变速旧导出失败隔离并明确导出变调；静音按帧区间导出、释放试听上下文、CSV 补实际合并剪切段；录音异步时长不再抹掉下载状态、批量下载只标记已发起。"
 }
-
+,
+{
+  "slug": "audio/audio-echo",
+  "clicks": ["var src=__tbFs.readFileSync(process.cwd()+'/tools/audio/audio-echo.html','utf8');var ok=src.indexOf('function syncWaveformA11y')>=0&&src.indexOf(\"setAttribute('aria-valuetext'\")>=0&&src.indexOf(\"setAttribute('aria-disabled'\")>=0&&src.indexOf(\"setAttribute('tabindex', disabled ? '-1' : '0')\")>=0&&src.indexOf('syncWaveformA11y();')>=0;document.getElementById('__tbProbe').textContent='ECHOA11Y '+(ok?'OK':'BAD');"],
+  "expect": ["ECHOA11Y OK"],
+  "ref": "第360批：波形滑块无音频/加载中须 aria-disabled=true 且移出 Tab 顺序；有音频恢复 tabindex=0；播放、定位、暂停与语言切换时 aria-valuetext 更新为「当前时间 / 总时长」。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);

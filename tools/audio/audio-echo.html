@@ -571,6 +571,17 @@ function syncControls(){
   if(playBtn) playBtn.disabled = !audioBuffer || loadPending;
   if(stopBtn) stopBtn.disabled = loadPending || (!audioBuffer && !isPlaying && !tailActive);
   if(exportBtn) exportBtn.disabled = !audioBuffer || loadPending || exportBusy;
+  syncWaveformA11y();
+}
+function syncWaveformA11y(){
+  var wrap = document.getElementById('waveformWrap'); if(!wrap) return;
+  var disabled = !audioBuffer || loadPending;
+  wrap.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+  wrap.setAttribute('tabindex', disabled ? '-1' : '0');
+  wrap.setAttribute('aria-label', __echoT('播放进度，点击或方向键可跳转','Playback position; click or use arrow keys to seek'));
+  var dur = audioBuffer ? audioBuffer.duration : 0;
+  var cur = Math.max(0, Math.min(pausedAt || 0, dur));
+  wrap.setAttribute('aria-valuetext', fmtTime(cur) + ' / ' + fmtTime(dur));
 }
 function clearTail(){
   tailActive = false;
@@ -885,6 +896,7 @@ function drawWaveform(){
   // 更新 aria
   var wrap = document.getElementById('waveformWrap');
   if(wrap) wrap.setAttribute('aria-valuenow', Math.round(pct*100));
+  syncWaveformA11y();
   window.__tbRedraw=function(){ if(typeof drawWaveform==='function') drawWaveform(); };
   if(!window.__tbLangBound){window.__tbLangBound=1;window.addEventListener('toolbox:langchange',function(){if(window.__tbRedraw)window.__tbRedraw();});}
 }
@@ -1370,7 +1382,8 @@ setEffectType = function (t) { var r = __echo_setfx0.apply(null, arguments); try
 });
 __echoGuide();
 __echoRestore();
-window.addEventListener('toolbox:langchange', function(){ try{__echoGuide();buildPresets();renderSignalChain();}catch(e){} });
+syncControls();
+window.addEventListener('toolbox:langchange', function(){ try{__echoGuide();buildPresets();renderSignalChain();syncWaveformA11y();}catch(e){} });
 // 暴露到全局供 onclick 调用
 window.togglePlay = togglePlay;
 window.stopPlay = stopPlay;
