@@ -2,6 +2,19 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第260批：免疫性血小板减少 导出与历史表 =====
+{ slug:"rheumatology/itp-immune",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){}},history:{list:function(){return[];}}};document.getElementById('plt').value='38';calc();__itp_immuneSnap=function(){return {plt:'38',ageGroup:'adult'};};__itp_immuneExportCurrent();var t=(document.getElementById('itp_currentTable')||{}).innerHTML||'';var ok=t.indexOf('血小板计数')>=0&&t.indexOf('38')>=0&&t.indexOf('时间')<0;document.getElementById('__tbProbe').textContent='ITPCUR '+((ok)?'OK':'BAD '+t.slice(0,80));"],
+  expect:["ITPCUR OK"],
+  ref:"第260批·卡（活动状态/导出时效）：当前评估导出直接取当前输入+当前结果，不混历史行、不受 1 秒防抖影响；旧实现导出最近历史表，快速改状态后仍是旧值。" },
+{ slug:"rheumatology/itp-immune",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [{t:Date.now(),d:{plt:'20',ageGroup:'adult','结果':'A'}},{t:Date.now(),d:{plt:'50','结果':'B'}}];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(sel,cfg){globalThis.__itpHead=cfg.head;globalThis.__itpRows=cfg.rows;}},chart:{line:function(){globalThis.__itpChart=1;}}};__itp_immuneRender(['plt','ageGroup'],'结果',false);var h=globalThis.__itpHead||[],r=globalThis.__itpRows||[];var ok=h.indexOf('ageGroup')>=0&&h.indexOf('结论')<0&&h.indexOf('Verdict')<0&&r[1]&&String(r[1][h.indexOf('ageGroup')]).indexOf('未记录')>=0&&!globalThis.__itpChart;document.getElementById('__tbProbe').textContent='ITPHIST '+((ok)?'OK':'BAD '+JSON.stringify(h));"],
+  expect:["ITPHIST OK"],
+  ref:"第260批·卡（仍导出历史表）：历史表头取全部记录字段并集、旧记录缺项标「未记录」，去掉通过/未通过结论列与 0/1 有效性趋势；旧实现随当前快照改列且显示易误读的通过结论。" },
+{ slug:"rheumatology/itp-immune",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/itp-immune.html','utf8');var ok=h.indexOf('__itp_immuneExportCurrent')>=0&&h.indexOf('itp-immune-current.csv')>=0&&h.indexOf('itp-immune-history.csv')>=0&&h.indexOf('__itp_immuneFlush()')>=0;document.getElementById('__tbProbe').textContent='ITPEXP '+((ok)?'OK':'BAD');"],
+  expect:["ITPEXP OK"],
+  ref:"第260批：导出按钮拆分「当前评估」与「历史记录」，历史导出前先冲刷 1 秒防抖，文件名区分 current/history。" },
 {
   // 完整前提 + 低阳性血清学（CCP 120/ULN20 高阳性 3、RF 45/ULN20 低阳性取较高档 3）
   // 关节 1–3 小关节 2 + 病程 1 + 急性相 1 = 7，且前提确认 → 达到分类标准。
