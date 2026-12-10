@@ -4,6 +4,26 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第267批·卡2：尿钠留空不得按 0 参与 FENa/UAG =====
+{
+  "slug": "nephrology/urine-electrolyte",
+  "clicks": ["document.getElementById('uNa').value='';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('请检查以下字段')>=0&&t.indexOf('尿钠')>=0&&t.indexOf('FENa')<0;if(!ok) throw new Error('UEMISS BAD '+t.slice(0,120));"],
+  "expect": ["请检查以下字段"],
+  "ref": "第267批·卡2：尿钠留空时列出缺失字段并停止计算，不再用 0 生成 FENa 0%/低尿钠/肾前性提示；旧实现 parseFloat||0 把未检测当零。"
+},
+// ===== 第267批：尿电解质 UAG 酸中毒前提 =====
+{
+  "slug": "nephrology/urine-electrolyte",
+  "clicks": ["document.getElementById('uVol').value='2468';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='100';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('若同时存在代谢性酸中毒')>=0&&t.indexOf('未确认酸中毒时，单凭该值不能判断病因')>=0;if(!ok) throw new Error('UEUAG BAD '+t.slice(0,160));"],
+  "expect": ["123"],
+  "ref": "第267批·卡5：UAG 正值改为「若同时存在代谢性酸中毒…需结合酸碱状态与未测阴离子后再判断病因」，不再无条件断言 RTA；公式说明同步补前提。"
+},
+{
+  "slug": "nephrology/urine-electrolyte",
+  "clicks": ["document.getElementById('uVol').value='4321';document.getElementById('uNa').value='50';document.getElementById('uK').value='40';document.getElementById('uCl').value='90';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('零值，处于中性区间')>=0&&t.indexOf('提示肾性产NH₄⁺减少（RTA）')<0;if(!ok) throw new Error('UEZERO BAD '+t.slice(0,160));"],
+  "expect": ["216"],
+  "ref": "第267批·卡5：UAG=0 仍按中性区间并注明 UAG 是尿铵间接估计，不再被归入「正值→RTA」；旧实现 `uag<0` 之外全称正值，零值也被断言为 RTA。"
+},
 // ===== 第266批：尿白蛋白肌酐比 placeholder/零值检出限 =====
 {
   "slug": "nephrology/uacr",
