@@ -294,7 +294,14 @@ let selectedCities=(function(){
   try{ raw=JSON.parse(localStorage.getItem('tz_cities')||'null'); }catch(e){ raw=null; }
   if(!Array.isArray(raw)){ try{localStorage.removeItem('tz_cities')}catch(_){} return def.slice(); }
   var seen={},out=[];
-  raw.forEach(function(c){ if(typeof c==='string'&&cities[c]&&!seen[c]){seen[c]=1;out.push(c);} });
+  // 只接受城市表自身键且结构合法：'toString' 等原型属性不得通过校验，避免得到 undefined 的 tz。
+  raw.forEach(function(c){
+    if(typeof c!=='string'||seen[c]) return;
+    if(!Object.prototype.hasOwnProperty.call(cities,c)) return;
+    var cd=cities[c];
+    if(!cd||typeof cd!=='object'||typeof cd.tz!=='string') return;
+    seen[c]=1;out.push(c);
+  });
   return out.length?out:def.slice();
 })();
 function initSelect(){
@@ -350,8 +357,16 @@ function fmtInZone(date,tz){
     return {hh:hh,mm:g('minute'),y:g('year'),m:g('month'),d:g('day')};
   }catch(e){ return null; }
 }
-function fmtDateInZone(date,tz){
-  try{ return new Intl.DateTimeFormat(__isEn()?'en-US':'zh-CN',{timeZone:tz,month:'short',day:'numeric',weekday:'short'}).format(date); }catch(e){ return ''; }
+// 不求 shortOffset：直接用目标 IANA 格式化结果反推偏移（分钟级），shortOffset 不被支持时仍可得到真实偏移。
+function zoneOffsetFromParts(date,tz){
+  if(!date||typeof date.getTime!=='function') return null;
+  const z=fmtInZone(date,tz);
+  if(!z) return null;
+  const localMs=Date.UTC(+z.y,(+z.m)-1,+z.d,+z.hh,+z.mm);
+  const baseMs=Math.floor(date.getTime()/60000)*60000;
+  return Math.round((localMs-baseMs)/60000)/60;
+}
+function fmtDateInZone(date,tz){  try{ return new Intl.DateTimeFormat(__isEn()?'en-US':'zh-CN',{timeZone:tz,month:'short',day:'numeric',weekday:'short'}).format(date); }catch(e){ return ''; }
 }
 function fmtLocalDate(d){
   const p = n => String(n).padStart(2, '0');
@@ -360,6 +375,16 @@ function fmtLocalDate(d){
 function fmtDate(d){
   return d.toLocaleDateString('zh-CN',{month:'short',day:'numeric',weekday:'short'});
 }
+// 固定偏移回退路径的格式化护栏：构造失败/无效日期不得抛错，统一降级为「—」。
+function __tzSafeDate(now,diff){
+  try{
+    const d=new Date(now.getTime()+diff*3600000);
+    if(!d||typeof d.getTime!=='function'||isNaN(d.getTime())) return null;
+    return d;
+  }catch(e){ return null; }
+}
+function __tzSafeTime(d){ if(!d) return '—'; try{ return fmtTime(d); }catch(e){ return '—'; } }
+function __tzSafeDateText(d){ if(!d) return '—'; try{ return fmtDate(d); }catch(e){ return '—'; } }
 function addCity(){
   const c=document.getElementById('citySelect').value;
   if(c&&!selectedCities.includes(c)){
@@ -408,14 +433,23 @@ function render(){
   let now;
   if(__tzManual){
     now=new Date(localD+'T'+localT);
-    if(isNaN(now.getTime())){
+    if(!now||typeof now.getTime!=='function'||isNaN(now.getTime())){
       grid.innerHTML='<p style="color:var(--danger);padding:12px;">'+(__en?'Invalid date or time.':'日期或时间无效。')+'</p>';
       return;
     }
   }else{
     now=new Date();
+    if(!now||typeof now.getTime!=='function'||isNaN(now.getTime())){
+      grid.innerHTML='<p style="color:var(--danger);padding:12px;">'+(__en?'Current time is unavailable in this environment.':'当前环境无法获取本地时间，请改用手动日期与时间。')+'</p>';
+      return;
+    }
     document.getElementById('localTime').value=fmtTime(now);
     document.getElementById('localDate').value=fmtLocalDate(now);
+  }
+  // 时钟对象异常（非 Date/无效）时不得继续取偏移，避免整页渲染中断。
+  if(!now||typeof now.getTime!=='function'||typeof now.getTimezoneOffset!=='function'||isNaN(now.getTime())){
+    grid.innerHTML='<p style="color:var(--danger);padding:12px;">'+(__en?'Current time is unavailable in this environment.':'当前环境无法获取本地时间，请改用手动日期与时间。')+'</p>';
+    return;
   }
   const localOffset=-now.getTimezoneOffset()/60;
   let html='';
@@ -423,11 +457,13 @@ function render(){
   selectedCities.forEach(c=>{
     const data=cities[c];
     const cityName=__en?(EN_CITY[c]||c):c;
-    const cityOffset=zoneOffset(now,data.tz);
-    if(cityOffset===null) usedFallback=true;
-    const diff=(cityOffset===null?data.offset:cityOffset)-localOffset;
+    const rawOffset=zoneOffset(now,data.tz);
+    // shortOffset 不可用时先按目标 IANA 反推真实偏移；仍失败才退回固定偏移并标记精度。
+    const effOffset=rawOffset!==null?rawOffset:zoneOffsetFromParts(now,data.tz);
+    if(effOffset===null) usedFallback=true;
+    const diff=(effOffset===null?data.offset:effOffset)-localOffset;
     let tstr,dstr,dayNote='';
-    const zoned=cityOffset===null?null:fmtInZone(now,data.tz);
+    const zoned=fmtInZone(now,data.tz);
     if(zoned){
       // 以目标时区直接格式化真实时间戳（不再叠加偏移后按本机时区呈现）
       tstr=zoned.hh+':'+zoned.mm;
@@ -440,14 +476,16 @@ function render(){
       else if(dayDiff<0)dayNote=__en?(dayDiff+' days'):(`${dayDiff}天`);
     }else{
       // 浏览器不支持该 IANA 时区：退回固定偏移估算
-      const targetTime=new Date(now.getTime()+diff*3600000);
-      tstr=fmtTime(targetTime); dstr=fmtDate(targetTime);
-      const dayDiff=Math.round((Date.UTC(targetTime.getFullYear(),targetTime.getMonth(),targetTime.getDate())
-        -Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
-      if(dayDiff===1)dayNote=__en?'Tomorrow':'明天';
-      else if(dayDiff===-1)dayNote=__en?'Yesterday':'昨天';
-      else if(dayDiff>0)dayNote=__en?('+'+dayDiff+' days'):(`+${dayDiff}天`);
-      else if(dayDiff<0)dayNote=__en?(dayDiff+' days'):(`${dayDiff}天`);
+      const targetTime=__tzSafeDate(now,diff);
+      tstr=__tzSafeTime(targetTime); dstr=__tzSafeDateText(targetTime);
+      if(targetTime){
+        const dayDiff=Math.round((Date.UTC(targetTime.getFullYear(),targetTime.getMonth(),targetTime.getDate())
+          -Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/86400000);
+        if(dayDiff===1)dayNote=__en?'Tomorrow':'明天';
+        else if(dayDiff===-1)dayNote=__en?'Yesterday':'昨天';
+        else if(dayDiff>0)dayNote=__en?('+'+dayDiff+' days'):(`+${dayDiff}天`);
+        else if(dayDiff<0)dayNote=__en?(dayDiff+' days'):(`${dayDiff}天`);
+      }
     }
     html+=`<div class="clock-card">
       <div class="city">${data.flag} ${cityName} <button type="button" onclick="removeCity('${c}')" style="float:right;background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:12px;" aria-label="${__en?'Remove ':'删除 '}${cityName}">×</button></div>
@@ -477,7 +515,7 @@ function __tzExtras(){
   var host=document.getElementById('tzChart'); if(!host) return;
   if(!selectedCities.length){host.innerHTML='';return;}
   var now=__tzNow();
-  if(!now) return;
+  if(!now||typeof now.getTime!=='function'){host.innerHTML='';return;}
   var localOffset=-now.getTimezoneOffset()/60;
   var labels=[],data=[];
   selectedCities.forEach(function(c){
@@ -494,20 +532,22 @@ render=function(){__tzRender();__tzExtras();__tzTable();};
 function __tzTable(){
   if(typeof TBKit==='undefined') return;
   try{
+    var tb=document.getElementById('tzTable'); if(!tb)return;
     var now=__tzNow();
-    if(!now) return;
+    if(!now||typeof now.getTime!=='function'){tb.innerHTML='';return;}
     var localOffset=-now.getTimezoneOffset()/60;
     var __en=__isEn();
-    var rows=[__en?['City','Local time','Date','Offset vs local']:['城市','当地时刻','日期','与本地时差']];
+    var rows=[__en?['City','Local time','Date','Offset vs local','Precision']:['城市','当地时刻','日期','与本地时差','精度']];
     selectedCities.forEach(function(c){
       var data=cities[c]; if(!data)return;
       var off=zoneOffset(now,data.tz);
-      var diff=(off===null?data.offset:off)-localOffset;
-      var zoned=off===null?null:fmtInZone(now,data.tz);
-      var tt=zoned?null:new Date(now.getTime()+diff*3600000);
-      rows.push([__en?(EN_CITY[c]||c):c,zoned?(zoned.hh+':'+zoned.mm):fmtTime(tt),zoned?fmtDateInZone(now,data.tz):fmtDate(tt),(diff>=0?'+':'')+diff+(__en?'h':'小时')]);
+      var eff=off!==null?off:zoneOffsetFromParts(now,data.tz);
+      var approx=eff===null;
+      var diff=(eff===null?data.offset:eff)-localOffset;
+      var zoned=fmtInZone(now,data.tz);
+      var tt=zoned?null:__tzSafeDate(now,diff);
+      rows.push([__en?(EN_CITY[c]||c):c,zoned?(zoned.hh+':'+zoned.mm):__tzSafeTime(tt),zoned?fmtDateInZone(now,data.tz):__tzSafeDateText(tt),(diff>=0?'+':'')+diff+(__en?'h':'小时'),approx?(__en?'approx (fixed offset)':'估算（固定偏移）'):(__en?'exact':'精确')]);
     });
-    var tb=document.getElementById('tzTable'); if(!tb)return;
     var html='<thead><tr><th>'+rows[0].join('</th><th>')+'</th></tr></thead><tbody>';
     for(var i=1;i<rows.length;i++){ html+='<tr><td>'+rows[i].join('</td><td>')+'</td></tr>'; }
     html+='</tbody>'; tb.innerHTML=html;
@@ -523,7 +563,7 @@ function __tzExport(){
   var localT=document.getElementById('localTime').value;
   var localD=document.getElementById('localDate').value;
   var now=__tzNow();
-  if(!now){
+  if(!now||typeof now.getTime!=='function'||typeof now.getTimezoneOffset!=='function'){
     var badMsg=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'Enter both date and time before exporting.':'请补全日期与时间后再导出。';
     if(window.ToolBox&&typeof ToolBox.showToast==='function'){ToolBox.showToast(badMsg,'warning');}
     return;
@@ -531,17 +571,20 @@ function __tzExport(){
   var localOffset=-now.getTimezoneOffset()/60;
   var hostTz='';
   try{ hostTz=Intl.DateTimeFormat().resolvedOptions().timeZone||''; }catch(e){}
-  var rows=[['City','Local time','Full date','Weekday','IANA tz','Offset vs local (h)']];
+  var rows=[['City','Local time','Full date','Weekday','IANA tz','Offset vs local (h)','Precision']];
   selectedCities.forEach(function(c){
     var data=cities[c]; if(!data)return;
     var off=zoneOffset(now,data.tz);
-    var diff=(off===null?data.offset:off)-localOffset;
-    var zoned=off===null?null:fmtInZone(now,data.tz);
-    var tt=zoned?null:new Date(now.getTime()+diff*3600000);
-    var fullDate=zoned?(zoned.y+'-'+zoned.m+'-'+zoned.d):fmtLocalDate(tt);
-    rows.push([(__isEn()&&EN_CITY[c])?EN_CITY[c]:c,zoned?(zoned.hh+':'+zoned.mm):fmtTime(tt),fullDate,zoned?fmtDateInZone(now,data.tz):fmtDate(tt),data.tz,(diff>=0?'+':'')+diff]);
+    var eff=off!==null?off:zoneOffsetFromParts(now,data.tz);
+    var approx=eff===null;
+    var diff=(eff===null?data.offset:eff)-localOffset;
+    var zoned=fmtInZone(now,data.tz);
+    var tt=zoned?null:__tzSafeDate(now,diff);
+    var fullDate=zoned?(zoned.y+'-'+zoned.m+'-'+zoned.d):(tt?fmtLocalDate(tt):'—');
+    rows.push([(__isEn()&&EN_CITY[c])?EN_CITY[c]:c,zoned?(zoned.hh+':'+zoned.mm):__tzSafeTime(tt),fullDate,zoned?fmtDateInZone(now,data.tz):__tzSafeDateText(tt),data.tz,(diff>=0?'+':'')+diff,approx?'approx (fixed offset)':'exact']);
   });
-  var meta='Source local: '+localD+' '+localT+' | Host timezone: '+hostTz;
+  var hostTzNote=rows.some(function(r,i){return i>0&&String(r[6]).indexOf('approx')===0;})?' | Fallback: some cities use fixed offsets (DST may be inaccurate)':'';
+  var meta='Source local: '+localD+' '+localT+' | Host timezone: '+hostTz+hostTzNote;
   var csv=meta+'\n'+rows.map(function(r){return r.map(function(x){return '"'+String(x==null?'':x).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
   if(window.ToolBox&&typeof ToolBox.downloadText==='function'){ToolBox.downloadText('world-timezone.csv',csv,'text/csv;charset=utf-8');}
 }

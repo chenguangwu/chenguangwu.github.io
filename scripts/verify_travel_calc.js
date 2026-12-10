@@ -958,6 +958,24 @@ const CASES = [
   "ref": "多结果一致性：多条命中时每条须带当地日期与时间，而不只是偏移；用于人工核对跨时区多城市场景。"
 },
 {
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var a=h.indexOf('只接受城市表自身键'),b=h.indexOf('function initSelect');var seg=(a>=0&&b>a)?h.slice(a,b):'';var ok=seg.indexOf('hasOwnProperty.call(cities,c)')>=0&&seg.indexOf('typeof cd.tz!==\\'string\\'')>=0;document.getElementById('__tbProbe').textContent='WCTZCITY '+(ok?'OK':'BAD');"],
+  "expect": ["WCTZCITY OK"],
+  "ref": "城市列表校验：只接受城市表自身键并校验 tz 为字符串，`[\"toString\"]` 之类原型属性不得通过；旧实现 `cities[c]` 直接判真，原型属性得到 undefined 时区。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('function zoneOffsetFromParts')>=0&&h.indexOf('zoneOffsetFromParts(now,data.tz)')>=0&&h.indexOf('估算（固定偏移）')>=0&&h.indexOf('Fallback: some cities use fixed offsets')>=0;document.getElementById('__tbProbe').textContent='WCTZOFF '+(ok?'OK':'BAD');"],
+  "expect": ["WCTZOFF OK"],
+  "ref": "偏移降级：shortOffset 不可用时须先按目标 IANA 格式化反推真实偏移，仍失败才用固定偏移；表格/CSV 必须带精度列与降级元数据，不能输出看似精确的结论。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf(\"if(!now||typeof now.getTime!=='function'){host.innerHTML='';return;}\")>=0&&h.indexOf(\"if(!now||typeof now.getTime!=='function'){tb.innerHTML='';return;}\")>=0&&h.indexOf(\"Enter both date and time before exporting\")>=0;document.getElementById('__tbProbe').textContent='WCTZEMPTY '+(ok?'OK':'BAD');"],
+  "expect": ["WCTZEMPTY OK"],
+  "ref": "空输入一致性：手动模式清空日期后，图表与表格须清空、导出须被阻止；旧实现辅助表/导出在空输入时回退 new Date() 并用当前时刻导出，易被误读为所选时间结果。"
+},
+{
   "slug": "travel/luggage-size",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size.html','utf8');var ok=h.indexOf('__luggage_sizeExportReference')>=0&&h.indexOf('luggage-size-reference.csv')>=0&&h.indexOf('IATA Recommended Practice 1724')>=0&&h.indexOf('核验日期')>=0&&h.indexOf('不含廉航附加包')>=0&&h.indexOf('导出完整对照表 CSV')>=0&&h.indexOf('导出当前规格 CSV')>=0;document.getElementById('__tbProbe').textContent='LUGREF '+(ok?'OK':'BAD');"]
   ,"expect": ["LUGREF OK"],
