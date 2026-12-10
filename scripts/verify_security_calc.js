@@ -246,6 +246,12 @@ const CASES = [
     "clicks": ["var ok=false;try{var raw=JSON.parse(localStorage.getItem('tb_emergency_contacts')||'[]');var store=localStorage;var old=store.setItem;store.setItem=function(){throw new Error('quota');};document.getElementById('customName').value='测试联系人';document.getElementById('customPhone').value='13800000000';addCustom();store.setItem=old;ok=(document.getElementById('customName').value==='测试联系人'&&JSON.parse(localStorage.getItem('tb_emergency_contacts')||'[]').length===raw.length);}catch(e){ok=false;}document.getElementById('__tbProbe').textContent='TB866E '+(ok?'OK':'BAD');"],
     "expect": ["TB866E OK"],
     "ref": "第866批：模拟 localStorage 写入抛错，addCustom 必须保留姓名/号码输入且不渲染成功，列表长度不变。"
+  },
+  {
+    "slug": "security/emergency-contacts",
+    "clicks": ["localStorage.setItem('toolbox_emergency_contacts',JSON.stringify([{name:'禁毒热线',phone:'12348',note:'禁毒举报'},{name:'禁毒热线',number:'12348',desc:'旧结构禁毒'},{name:'物业',phone:'12345',note:'报修'}]));window.confirm=function(){return true;};deleteCustom('__none__');var kept=JSON.parse(localStorage.getItem('toolbox_emergency_contacts')||'[]');var ok=kept.length===1&&kept[0].name==='物业'&&JSON.stringify(kept).indexOf('禁毒')<0;document.getElementById('__tbProbe').textContent='TB251EC '+(ok?'OK':'BAD kept='+JSON.stringify(kept));"],
+    "expect": ["TB251EC OK"],
+    "ref": "第251批：旧缓存 12348 误标禁毒的两种字段结构（number/desc 与页面实际写入的 phone/note）都必须被过滤，无关自定义联系人（12345 物业）必须保留；删除任一条目触发 getCustom→saveCustom 回写后本地存储不再含错误条目。"
   }
 ];
 async function main() {

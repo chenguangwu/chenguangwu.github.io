@@ -1102,6 +1102,32 @@ const CASES = [
   expect: ["PKGFOCUS OK"],
   ref: "列表操作后必须保留键盘焦点：按钮带 data-act/cat/item，toggleItem/deleteItem 传焦点规格给 renderList，删除空分类回添加输入框；整表重建后不得把焦点丢到 body。"
 },
+{
+  "slug": "travel/recommender-10",
+  "inputs": {"cnt": "5"},
+  "clicks": ["document.getElementById('destSelect').value='北京';gen();var ok=__r10Current.length===2&&__r10Current[1][1]==='北京'&&document.getElementById('res').innerHTML.indexOf('内置仅 1 条')>=0;document.getElementById('__tbProbe').textContent='TRV10DEST '+(ok?'OK':'BAD');"],
+  "expect": ["TRV10DEST OK"],
+  "ref": "目的地选择真正生效：选北京后只从北京条目去重抽样，内置不足 5 条时按实际条数输出并提示，不再静默跨城市随机凑数。"
+},
+{
+  "slug": "travel/recommender-9",
+  "inputs": {"cnt": "5"},
+  "clicks": ["document.getElementById('destSelect').value='北京故宫';gen();var ok=__r9Current.length>=2&&__r9Current.slice(1).every(function(r){return r[1]==='北京故宫';})&&document.getElementById('res').innerHTML.indexOf('内置仅')>=0;document.getElementById('__tbProbe').textContent='TRV9DEST '+(ok?'OK':'BAD');"],
+  "expect": ["TRV9DEST OK"],
+  "ref": "住宿推荐目的地选择生效：选定目的地后结果全部限定在该目的地，内置条目不足请求数量时提示实际条数。"
+},
+{
+  "slug": "travel/recommender-10",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-10.html','utf8');var ok=h.indexOf('__r10Rows')>=0&&h.indexOf('recommender-10-current.csv')>=0;document.getElementById('__tbProbe').textContent='TRV10HIST '+(ok?'OK':'BAD');"],
+  "expect": ["TRV10HIST OK"],
+  "ref": "历史回放保存完整推荐数组（__r10Rows）原样还原，不再重新随机冒充原记录；导出文件名区分当前结果。"
+},
+{
+  "slug": "travel/recommender-9",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/recommender-9.html','utf8');var ok=h.indexOf('__r9Rows')>=0&&h.indexOf('recommender-9-current.csv')>=0;document.getElementById('__tbProbe').textContent='TRV9HIST '+(ok?'OK':'BAD');"],
+  "expect": ["TRV9HIST OK"],
+  "ref": "住宿推荐历史回放保存完整数组（__r9Rows），导出文件名区分当前结果。"
+},
 ];
 async function main() {
   const only = process.argv.slice(2);
