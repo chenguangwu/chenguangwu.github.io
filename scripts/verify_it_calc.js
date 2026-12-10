@@ -23643,6 +23643,19 @@ const CASES = [
 },
 {
   slug: "it/binomial-distribution",
+  clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__rows=rows;},exportTable:function(){},diffBox:function(){},toast:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};"
+    + "document.getElementById('n').value='10';document.getElementById('p').value='0.5';document.getElementById('k').value='5';calculate();"
+    + "var snap1=__binSnap;"
+    + "document.getElementById('p').value='2';calculate();"
+    + "var snap2=__binSnap;"
+    + "__binomial_distributionExportCurrent();"
+    + "var stale=__rows.length>0&&__rows.some(function(r){return String(r[0])==='n'&&String(r[1])==='10';});"
+    + "document.getElementById('__tbProbe').textContent='BINSNAP '+(snap1&&snap2===null&&!stale?'OK':'BAD snap1='+(!!snap1)+' snap2Null='+(snap2===null)+' stale='+stale+' rows='+__rows.length);"],
+  expect: ["BINSNAP OK"],
+  ref: "第235批A2：先有效算一次（快照非空），再把 p 改成 2 触发越界错误；早退分支必须清空 __binSnap，导出当前结果被拒绝且不得写出含旧参数 n=10/p=0.5 的 CSV。"
+},
+{
+  slug: "it/binomial-distribution",
   clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var paramKey=h.indexOf('for(var i=0;i<keys.length;i++){')>=0&&h.indexOf('String(last[keys[i]])!==String(snap[keys[i]])')>=0;var noWindow=h.indexOf('now-__binomial_distribution_last<1000')<0;document.getElementById('__tbProbe').textContent='BINHIST '+(paramKey&&noWindow?'OK':'BAD');"],
   expect: ["BINHIST OK"],
   ref: "第235批A：去重键必须含参数（逐键比对 last vs snap），参数不同不得静默丢弃；旧 1 秒时间窗直接跳过逻辑已移除。桩环境 querySelectorAll 静态输入恒空，记录计数无法在 Node 桩内驱动，走源码形态断言。"
