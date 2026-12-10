@@ -303,6 +303,46 @@ function __tomlLoneSurrogate(s){
   }
   return false;
 }
+
+// 数字字面量「能否无损往返」的唯一判据（第255批）：直接比较输入字面量的十进制值与
+// Number 最短往返表示 String(Number(lit)) 的十进制值，两者不等即说明输出会被静默改写
+// （3e-324→5e-324、9007199254740993→…992、1e-400→0、-0→0 都属此类）。
+// 旧实现用 Math.abs(num)<Number.MIN_VALUE 判次正规数，对任何非零 Number 恒不成立 ⇒ 死守卫。
+var __jsonPow10 = function(k){ var r=1n, b=10n, e=BigInt(k|0); while(e>0n){ if(e&1n) r=r*b; b=b*b; e>>=1n; } return r; };
+var __jsonDecParts = function(lit){
+  var s=String(lit), neg=false;
+  if(s.charAt(0)==='-'){ neg=true; s=s.slice(1); } else if(s.charAt(0)==='+'){ s=s.slice(1); }
+  var exp=0, ei=s.search(/[eE]/);
+  if(ei>=0){ exp=parseInt(s.slice(ei+1),10)||0; s=s.slice(0,ei); }
+  var dot=s.indexOf('.');
+  if(dot>=0){ exp-=(s.length-dot-1); s=s.slice(0,dot)+s.slice(dot+1); }
+  s=s.replace(/^0+/,'');
+  if(!s) return {neg:neg, dig:0n, exp:0, zero:true};
+  var dig=BigInt(s), str=dig.toString(), tz=0;
+  while(str.length>1+tz && str.charAt(str.length-1-tz)==='0') tz++;
+  if(tz){ dig=BigInt(str.slice(0,str.length-tz)); exp+=tz; }
+  return {neg:neg, dig:dig, exp:exp, zero:false};
+};
+var __jsonNumLossy = function(lit){
+  if(lit==null||String(lit)==='') return null;
+  var v=Number(lit);
+  if(!isFinite(v)) return 'overflow';
+  // 纯整数字面量（无小数点/指数）沿用既有契约：超出安全整数范围一律拒绝，即使该值本身能被 double 精确表示
+  // （2^53 正好可表示但已不可安全运算，历史用例即按「超出安全整数范围」拦截，不在此放宽）。
+  if(!/[.eE]/.test(String(lit)) && !Number.isSafeInteger(v)) return 'unsafe-integer';
+  var a=__jsonDecParts(lit), b=__jsonDecParts(String(v));
+  if(a.zero&&b.zero) return a.neg?'negative-zero':null;
+  if(a.neg!==b.neg) return 'precision';
+  var same = a.exp>=b.exp
+    ? (a.dig*__jsonPow10(a.exp-b.exp)===b.dig)
+    : (a.dig===b.dig*__jsonPow10(b.exp-a.exp));
+  if(same) return null;
+  // 分类只用于给用户更准的原因文案：判定一律以「十进制精确比对不等」为准，不靠阈值启发式。
+  if(b.zero) return 'underflow';
+  if(Math.abs(v)<2.2250738585072014e-308) return 'subnormal';
+  if(!/[.eE]/.test(String(lit)) && !Number.isSafeInteger(v)) return 'unsafe-integer';
+  return 'precision';
+};
 // 扫描字符串外数字字面量：超安全整数、上溢 Infinity、下溢成 0 均无法无损写入 TOML。
 function __tomlRiskyNumbers(raw){
   if(!raw) return [];
@@ -311,15 +351,9 @@ function __tomlRiskyNumbers(raw){
     if(seg){
       var re=/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g, m;
       while((m=re.exec(seg))!==null){
-        var lit=m[0], num=Number(lit);
-        var sig=lit.replace(/^-/,'').replace(/[eE].*$/,'').replace('.','').replace(/^0+/,'').replace(/0+$/,'');
-        var plainInt=!/[eE.]/.test(lit);
-        if(/^-0(?:\.0*)?(?:[eE][+-]?\d+)?$/.test(lit)) risky.push(lit);
-        else if(!isFinite(num)||(num===0&&sig)) risky.push(lit);
-        else if(num!==0 && Math.abs(num)<Number.MIN_VALUE) risky.push(lit);
-        else if(plainInt&&!Number.isSafeInteger(num)) risky.push(lit);
-        else if(/[eE]/.test(lit)&&Number.isInteger(num)&&!Number.isSafeInteger(num)) risky.push(lit);
-        else if(/[.eE]/.test(lit)&&sig.length>15) risky.push(lit);
+        var lit=m[0];
+        // 统一无损往返判定（次正规数舍入 / 超安全整数 / 上下溢 / 负零），替换原来的死守卫启发式。
+        if(__jsonNumLossy(lit)) risky.push(lit);
       }
       seg='';
     }

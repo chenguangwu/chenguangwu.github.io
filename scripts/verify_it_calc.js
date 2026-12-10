@@ -23395,9 +23395,24 @@ const CASES = [
   {
     slug: "it/json-minify",
     inputs: {},
-    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/it/json-minify.html','utf8');var sub=h.indexOf('Math.abs(v)<Number.MIN_VALUE')>=0;var bi=/overflows|underflows to zero|lossy subnormal/.test(h);document.getElementById('__tbProbe').textContent='JMIN '+(sub&&bi?'OK':'BAD');"],
+    clicks: ["var h=globalThis.__tbFs.readFileSync('tools/it/json-minify.html','utf8');var sub=h.indexOf('Math.abs(v)<Number.MIN_VALUE')<0;var bi=h.indexOf('__jsonNumLossy')>=0&&h.indexOf('unicode')<0&&/overflows|underflows to zero|lossy subnormal|exceeds safe integer range/.test(h);document.getElementById('__tbProbe').textContent='JMIN '+(sub&&bi?'OK':'BAD');"],
     expect: ["JMIN OK"],
     ref: "JSON 压缩：非零次正规数有损舍入被预检拒绝；预检原因按当前语言双语输出，不再残留中文原因串。"
+  },
+
+  {
+    slug: "it/json-minify",
+    inputs: { input: '{"n":3e-324,"p":0.1}' },
+    clicks: ["process()"],
+    expect: ["次正规数有损"],
+    ref: "第255批（复核失败重做）：3e-324 解析即被舍入成 5e-324，旧守卫用 Math.abs(v)<Number.MIN_VALUE 判次正规数（对任何非零 Number 恒假）⇒ 放行并输出 5e-324。现改判「输入字面量十进制值 ≠ String(Number(lit)) 十进制值」即拒绝。"
+  },
+  {
+    slug: "it/json-minify",
+    inputs: { input: '{"a":0.1,"b":1.50,"c":1e21,"d":5e-324}' },
+    clicks: ["process()"],
+    expect: ["{\"a\":0.1,\"b\":1.5,\"c\":1e+21,\"d\":5e-324}"],
+    ref: "第255批：精确十进制比对不得误杀可无损往返的常见数值 —— 0.1 / 1.50（值 1.5）/ 1e21 / 5e-324 全部通过预检并正常输出；旧启发式「有效位>15 一律拒绝」会误伤 0.30000000000000004 这类本该放行的最短往返值。"
   },
   {
     slug: "it/json-diff",
@@ -23434,6 +23449,13 @@ const CASES = [
     expect: ["TOMLR OK"],
     ref: "JSON→TOML：次正规非零数纳入精度风险预检；复制守卫拒绝占位文案，输入 oninput 失效旧结果。"
   },
+
+  {
+    slug: "it/json-to-toml",
+    clicks: ["var a=__tomlRiskyNumbers('{\"n\":3e-324}'),b=__tomlRiskyNumbers('{\"n\":0.1,\"m\":1e21,\"k\":5e-324}');document.getElementById('__tbProbe').textContent='TOMLSUB '+((a.length===1&&b.length===0)?'OK':'BAD '+JSON.stringify([a,b]));"],
+    expect: ["TOMLSUB OK"],
+    ref: "第255批（复核失败重做）：3e-324 必须判精度风险（旧守卫 Number.MIN_VALUE 恒假放行）；0.1 / 1e21 / 5e-324 可无损往返必须放行。"
+  },
   {
     slug: "it/json-to-tsv",
     inputs: {},
@@ -23441,12 +23463,32 @@ const CASES = [
     expect: ["TSVG OK"],
     ref: "JSON→TSV：对象数组的 value 字段不再按非对象模式整行序列化；预览复用风险数字检查；反向 TSV 解析统一识别 CR/LF/CRLF。"
   },
+
+  {
+    slug: "it/json-to-tsv",
+    clicks: ["var a=__tsvRiskyNumbers('{\"n\":3e-324}'),b=__tsvRiskyNumbers('{\"n\":0.1}');document.getElementById('jsonInput').value='[1,2]';previewFromJson();var h=document.getElementById('previewTable').innerHTML;document.getElementById('__tbProbe').textContent='TSVPREV '+((a.length===1&&b.length===0&&h.indexOf('<th>value</th>')>=0&&h.indexOf('<td>1</td>')>=0&&h.indexOf('<td>2</td>')>=0)?'OK':'BAD '+JSON.stringify([a.length,b.length,h.slice(0,120)]));"],
+    expect: ["TSVPREV OK"],
+    ref: "第255批（复核失败重做）：① 3e-324 必须判精度风险、0.1 放行（旧守卫用 Number.MIN_VALUE 恒假）；② 预览必须复用转换的列模型 —— [1,2] 正式转换出 value 列，旧预览只从对象取键 ⇒ 0 列空行。"
+  },
+  {
+    slug: "it/json-to-tsv",
+    clicks: ["document.getElementById('jsonInput').value='[{\"name\":\"A\",\"value\":1}]';previewFromJson();var h=document.getElementById('previewTable').innerHTML;var ok1=h.indexOf('<th>name</th>')>=0&&h.indexOf('<th>value</th>')>=0&&h.indexOf('<td>1</td>')>=0&&h.indexOf('&quot;')<0;document.getElementById('jsonInput').value='[{\"n\":3e-324}]';previewFromJson();var h2=document.getElementById('previewTable').innerHTML;var st=document.getElementById('previewStats').textContent;document.getElementById('__tbProbe').textContent='TSVOFF '+((ok1&&h2===''&&st==='')?'OK':'BAD '+JSON.stringify([ok1,h2.slice(0,60),st]));"],
+    expect: ["TSVOFF OK"],
+    ref: "第255批（复核失败重做）：对象数组里名为 value 的正常字段必须按字段展示（不是整行 JSON）；随后换入精度风险输入，旧预览表与统计必须一并清空，不得继续冒充当前结果。"
+  },
   {
     slug: "it/json-to-xml",
     inputs: {},
     clicks: ["var h=globalThis.__tbFs.readFileSync('tools/it/json-to-xml.html','utf8');var g=h.indexOf('function __xmlRiskyNumbers')>=0&&h.indexOf('Root name contains a character')>=0;document.getElementById('__tbProbe').textContent='XMLR '+(g?'OK':'BAD');"],
     expect: ["XMLR OK"],
     ref: "JSON→XML：有限数安全整数/次正规/有效位预检；根节点名按 XML 1.0 码点校验后再映射标签。"
+  },
+
+  {
+    slug: "it/json-to-xml",
+    clicks: ["var a=__xmlRiskyNumbers('{\"n\":3e-324}'),b=__xmlRiskyNumbers('{\"n\":0.1,\"m\":1e21}'),c=__xmlRiskyNumbers('{\"n\":5e-324}');document.getElementById('__tbProbe').textContent='XMLSUB '+((a.length===1&&b.length===0&&c.length===0)?'OK':'BAD '+JSON.stringify([a,b,c]));"],
+    expect: ["XMLSUB OK"],
+    ref: "第255批（复核失败重做）：3e-324 会被舍入成 5e-324，必须判风险；0.1 / 1e21 / 5e-324 可无损往返必须放行。旧守卫 Math.abs(num)<Number.MIN_VALUE 恒假 ⇒ 3e-324 直接输出。"
   },
   {
     slug: "it/json-to-yaml",
