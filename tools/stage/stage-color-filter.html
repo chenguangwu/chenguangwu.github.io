@@ -371,8 +371,15 @@ function calcConv() {
   }
   html += '<p style="font-size:12px;color:var(--text-muted);">标称位移为演示值，不同厂家/批次滤片差异明显；滤片还会带来光谱改变、色偏与透光损失，多灯一致须用光谱仪/色度计实测，不能仅凭色温相同判定。</p>';
   lastConv={src:src,tgt:tgt,miredSrc:miredSrc,miredTgt:miredTgt,diff:miredDiff,text:stackText,textEn:stackTextEn,rec:rec,resultK:resultK,residual:residual};
-  __scfCurrent=[['项目','数值'],['源色温',src.toFixed(0)+' K ('+miredSrc.toFixed(1)+' Mired)'],['目标色温',tgt.toFixed(0)+' K ('+miredTgt.toFixed(1)+' Mired)'],['Mired 差值',(miredDiff>=0?'+':'')+miredDiff.toFixed(1)],['建议',stackText]];
-  if(rec){__scfCurrent.push(['标称滤片位移',(sign>0?'+':'-')+rec.shift+' Mired；换算后约 '+(isFinite(resultK)?resultK.toFixed(0):'—')+' K；剩余偏差 '+(residual>=0?'+':'-')+Math.abs(residual).toFixed(1)+' Mired']);}else{__scfCurrent.push(['偏差说明','偏差仅 '+absDiff.toFixed(1)+' Mired，在近似一致判定阈值 ±1 附近；实际偏差 '+miredDiff.toFixed(1)+' Mired']);}
+  var __scfEn=(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())||/lang=en/i.test(location.search);
+  __scfCurrent=[[__scfEn?'Item':'项目',__scfEn?'Value':'数值'],
+    [__scfEn?'Source color temperature':'源色温',src.toFixed(0)+' K ('+miredSrc.toFixed(1)+' Mired)'],
+    [__scfEn?'Target color temperature':'目标色温',tgt.toFixed(0)+' K ('+miredTgt.toFixed(1)+' Mired)'],
+    [__scfEn?'Mired difference':'Mired 差值',(miredDiff>=0?'+':'')+miredDiff.toFixed(1)],
+    [__scfEn?'Suggestion':'建议',__scfEn?stackTextEn:stackText]];
+  if(rec){__scfCurrent.push([__scfEn?'Nominal filter shift':'标称滤片位移',(sign>0?'+':'-')+rec.shift+' Mired'+(__scfEn?'; estimated ':'；换算后约 ')+(isFinite(resultK)?resultK.toFixed(0):'—')+' K'+(__scfEn?'; remaining deviation ':'；剩余偏差 ')+(residual>=0?'+':'-')+Math.abs(residual).toFixed(1)+' Mired']);}
+  else{__scfCurrent.push([__scfEn?'Deviation note':'偏差说明',__scfEn?('Deviation only '+absDiff.toFixed(1)+' Mired, near the +/-1 near-match threshold; actual '+miredDiff.toFixed(1)+' Mired'):('偏差仅 '+absDiff.toFixed(1)+' Mired，在近似一致判定阈值 ±1 附近；实际偏差 '+miredDiff.toFixed(1)+' Mired')]);}
+  __scfCurrent.push([__scfEn?'Limitation':'适用限制',__scfEn?'Nominal shifts are illustrative; verify manufacturer spectral data. Equal color temperature does not mean equal spectrum or color rendering.':'标称位移为演示值，须核对厂家光谱数据；色温相同不等于光谱/显色一致。']);
   convSetInvalid(false);
   const __g3=html;ToolBox.setResult('convResult',(typeof __g3==='number'?(isFinite(__g3)?__g3:'—'):String(__g3).replace(/Infinity|NaN/g,'—')));
 }
@@ -561,7 +568,11 @@ function __stage_color_filterExtras(){
 }
 function __stage_color_filterExport(){
     if (typeof TBKit === 'undefined') return;
-    if(!__scfCurrent||!__scfCurrent.length) return;
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    if(!__scfCurrent||!__scfCurrent.length){
+        if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(en?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。','warning');}
+        return;
+    }
     try { TBKit.util.exportCsv('stage-color-filter.csv',__scfCurrent); } catch(e){}
 }
 function __stage_color_filterPresets(){

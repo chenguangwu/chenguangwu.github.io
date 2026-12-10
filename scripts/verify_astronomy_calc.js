@@ -285,6 +285,13 @@ const CASES = [
     "ref": "本批卡：观察者高度非法（-1）后导出明细 CSV 必须拒绝，不调 exportTable，仅给无效提示；旧实现可导出限十条历史表。"
   }
   ,{
+    "slug": "astronomy/earth-curvature",
+    "inputs": { "obsHeight": "10", "targetDist": "50", "targetHeight": "" },
+    "clicks": ["calc();__ecCapture();var cur=__ecCurrent;var ok=!!cur&&!!cur.p;var d='null';if(ok){d='obs='+cur.obsHeight+' th='+JSON.stringify(cur.targetHeight)+' hor='+cur.p.horizon.toFixed(2);ok=ok&&cur.obsHeight==='10'&&cur.targetHeight===''&&Math.abs(cur.p.horizon-3.57*Math.sqrt(10))<0.02;};document.getElementById('__tbProbe').textContent='ECOK '+(ok?'OK':'BAD')+' '+d;"],
+    "expect": ["ECOK OK"],
+    "ref": "第291批：目标高度留空必须保留空值状态且成功结果进入 __ecCurrent；导出改由快照生成，不再 exportTable 限长历史表。"
+  }
+  ,{
     "slug": "astronomy/solar-elevation",
     "inputs": { "dateInput": "2024-06-21", "timeInput": "12:00", "latInput": "40", "lonInput": "116" },
     "expect": ["73.03°", "166.00° 南", "太阳时 11:42"],

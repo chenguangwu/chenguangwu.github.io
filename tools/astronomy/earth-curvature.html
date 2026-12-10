@@ -293,6 +293,7 @@ function setObs(v){
 }
 
 function calc(){
+  lastParams = null;
   var h1 = parseFloat($('obsHeight').value);
   var d = parseFloat($('targetDist').value);
   var h2Raw = $('targetHeight').value;
@@ -359,7 +360,7 @@ function calc(){
     +   (d > horizon ? ' 目标已超出地平线，需高出地表 ' + hidden.toFixed(2) + ' m 才能被观察到。' : ' 目标处于地平线以内，曲率不构成遮挡。')
     + '</div>';if((typeof __g0==='number'&&!isFinite(__g0))||/Infinity|NaN/.test(String(__g0))){showCurvePlaceholder('计算结果含无效值，请检查输入。','The result contains an invalid value; please check your inputs.');}else{ToolBox.setResult('result',__g0);}
 
-  lastParams = { h1:h1, d:d, h2:h2, horizon:horizon, hidden:hidden, visible:visible, h2Provided:h2Provided, useRefraction:useRefraction };
+  lastParams = { h1:h1, d:d, h2:h2, horizon:horizon, drop:drop, hidden:hidden, visible:visible, h2Provided:h2Provided, useRefraction:useRefraction, status:statusHtml };
   drawDiagram(lastParams);
 }
 
@@ -770,22 +771,46 @@ function __earth_curvatureExtras(){
     TBKit.history.record(rec);
     __earth_curvatureRender(keys,rk,en);
 }
+var __ecCurrent=null;
+function __ecCapture(){
+    var lp=(typeof lastParams!=='undefined')?lastParams:null;
+    if(!lp||!isFinite(lp.h1)||!isFinite(lp.d)){ __ecCurrent=null; return; }
+    var g=function(id){
+        var e=document.getElementById(id);
+        if(!e) return '';
+        var ty=(e.type||'').toLowerCase();
+        if(ty==='checkbox'||ty==='radio') return e.checked?'1':'0';
+        return String(e.value==null?'':e.value);
+    };
+    __ecCurrent={obsHeight:g('obsHeight'),targetDist:g('targetDist'),targetHeight:g('targetHeight'),refrCheck:g('refrCheck'),p:lp};
+}
+function __ecInvalidate(){ __ecCurrent=null; }
 function __earth_curvatureExport(){
     if (typeof TBKit === 'undefined') return;
-    var __res=__earth_curvatureResText();
-    if(!__res||__earth_curvatureScore(__res)===0){
-      var __msg=(TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。';
-      if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(__msg,'warning');}
-      return;
+    try{ __ecCapture(); }catch(e){}
+    var en=(TBKit.util&&TBKit.util.isEn)?TBKit.util.isEn():false;
+    if(!__ecCurrent){
+        var __msg=en?'No valid result; recalculate before exporting.':'当前结果无效，请先重新计算再导出。';
+        if(TBKit.util&&TBKit.util.toast){TBKit.util.toast(__msg,'warning');}
+        return;
     }
-    try{
-        var box=document.querySelector('#earth_curvatureTable');
-        if(!box||!box.querySelector('tr')){
-            var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-            __earth_curvatureRender(__EC_FIXED_KEYS,en?'Result':'结果',en);
-        }
-    }catch(e){}
-    try { TBKit.util.exportTable('#earth_curvatureTable','earth-curvature.csv'); } catch(e){}
+    var rows=[[en?'Item':'项目',en?'Value':'数值']];
+    var push=function(zh,enl,v){ rows.push([en?enl:zh,v===''?(en?'blank (not filled)':'留空（未填写）'):v]); };
+    push('观察高度','Observer height',__ecCurrent.obsHeight);
+    push('目标距离','Target distance',__ecCurrent.targetDist);
+    push('目标高度','Target height',__ecCurrent.targetHeight);
+    push('空气折射修正','Refraction correction',__ecCurrent.refrCheck==='1'?(en?'on':'开启'):(en?'off':'关闭'));
+    var lp=__ecCurrent.p;
+    if(lp){
+        push('地平线距离 (km)','Horizon distance (km)',Number(lp.horizon).toFixed(2));
+        push('曲率下降量 (m)','Curvature drop (m)',Number(lp.drop).toFixed(2));
+        push('被遮挡高度 (m)','Hidden height (m)',Number(lp.hidden).toFixed(2));
+        push('目标可见高度 (m)','Visible target height (m)',lp.h2Provided?Number(lp.visible).toFixed(2):(en?'not applicable (target height blank)':'不适用（目标高度留空）'));
+        var st=String(lp.status||'').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+        if(st) rows.push([en?'Status':'判定',st]);
+    }
+    rows.push([en?'Note':'说明',en?'Generated from the current successful calculation snapshot, not from the throttled history table.':'由本次校验成功的计算结果快照生成，不读取节流历史表。']);
+    try { TBKit.util.exportCsv('earth-curvature.csv',rows); } catch(e){}
 }
 function __earth_curvaturePresets(){
     if (typeof TBKit === 'undefined') return;
@@ -793,9 +818,12 @@ function __earth_curvaturePresets(){
 }
 var __earth_curvature_f0=(typeof calc==='function')?calc:null;
 if(__earth_curvature_f0){
-    calc=function(){ var __r=__earth_curvature_f0.apply(null,arguments); try{ __earth_curvatureExtras(); }catch(e){} return __r; };
+    calc=function(){ var __r=__earth_curvature_f0.apply(null,arguments); try{ __earth_curvatureExtras(); __ecCapture(); }catch(e){} return __r; };
 }
-function __earth_curvatureBoot(){ try{ __earth_curvaturePresets(); }catch(e){} }
+function __earth_curvatureBoot(){ try{ __earth_curvaturePresets(); }catch(e){} try{
+    ['obsHeight','targetDist','targetHeight'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('input',__ecInvalidate);});
+    var rc=document.getElementById('refrCheck'); if(rc) rc.addEventListener('change',__ecInvalidate);
+}catch(e){} }
 if (document.readyState && document.readyState !== 'loading') __earth_curvatureBoot();
 else document.addEventListener('DOMContentLoaded', __earth_curvatureBoot);
 </script>

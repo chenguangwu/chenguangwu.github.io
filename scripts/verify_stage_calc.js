@@ -187,6 +187,13 @@ const CASES = [
   "clicks": ["calcConv();var ok=__scfCurrent.length>=5&&__scfCurrent[1][0]==='源色温';document.getElementById('__tbProbe').textContent='SCFK '+(ok?'OK':'BAD');"],
   "expect": ["SCFK OK"],
   "ref": "合法色温转换快照含表头与源/目标/Mired 差值/建议行。"
+},
+{
+  "slug": "stage/stage-color-filter",
+  "inputs": {"srcK":"3200","targetK":"5600"},
+  "clicks": ["calcConv();var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/stage/stage-color-filter.html','utf8');var ok=h.indexOf('Source color temperature')>=0&&h.indexOf('Nominal filter shift')>=0&&h.indexOf('Limitation')>=0&&__scfCurrent.length>=6;document.getElementById('__tbProbe').textContent='SCFEN '+(ok?'OK':'BAD');"],
+  "expect": ["SCFEN OK"],
+  "ref": "第291批：英文态导出项目名/建议/限制必须走英文分支，不得固定中文；快照含表头+源/目标/差值/建议/限制至少 6 行。"
 }
 ];
 async function main() {
