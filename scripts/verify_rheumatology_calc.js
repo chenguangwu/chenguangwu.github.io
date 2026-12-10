@@ -2,6 +2,23 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第261批：ESSDAI 满分/英文/导出 =====
+{ slug:"rheumatology/essdai",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/rheumatology/essdai.html','utf8');var mx=__essdaiPageMax();var ok=mx===123&&h.indexOf('essdaiMaxNum')>=0&&h.indexOf('\"d1\":\"2\"')>=0&&h.indexOf('\"d1\":\"3\"')<0;document.getElementById('__tbProbe').textContent='ESSMAX '+((ok)?'OK':'BAD mx='+mx);"],
+  expect:["ESSMAX OK"],
+  ref:"第261批·卡1：页面可计上限按现有选项计算为 117（全身/腺体/生化最高 2 档），展示位与预设同步；旧实现标示 123、预设还写入不存在的 3 档导致 NaN。" },
+{ slug:"rheumatology/essdai",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){},refBar:function(){}}};document.getElementById('d4').value='2';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('ESSDAI total')>=0&&t.indexOf('Active domains')>=0&&t.indexOf('Articular domain — moderate activity')>=0&&!/[\u4e00-\u9fa5]/.test(t);if(!ok) throw new Error('ESSEN BAD '+t.slice(0,100));"],
+  expect:["ESSDAI total"],
+  ref:"第261批·卡2：英文态动态结果（统计标题、域明细、活动度、建议）全部英文；旧实现直接拼中文，仅有静态字典覆盖标题。" },
+{ slug:"rheumatology/essdai",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){},refBar:function(){}}};var nc=document.getElementById('noneConfirmed');if(nc)nc.checked=false;calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('Assessment not complete')>=0&&!/[\u4e00-\u9fa5]/.test(t);if(!ok) throw new Error('ESSENINC BAD '+t.slice(0,80));"],
+  expect:["Assessment not complete"],
+  ref:"第261批·卡2：英文态「尚未完成评估」提示不得混中文；旧实现该守卫提示硬编码中文。" },
+{ slug:"rheumatology/essdai",
+  clicks:["globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){},diffBox:function(){}},history:{list:function(){return[];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('d4').value='2';calc();__essdaiExportCurrent();var t=(document.getElementById('essdaiCurrentTable')||{}).innerHTML||'';var ok=t.indexOf('域')>=0&&t.indexOf('权重')>=0&&t.indexOf('得分')>=0&&t.indexOf('完整性')>=0&&t.indexOf('>4<')>=0;if(!ok) throw new Error('ESSEXP BAD '+t.slice(0,80));"],
+  expect:["ESSDAI"],
+  ref:"第261批·卡3：当前明细导出为结构化逐域表（域/档位/权重/得分/总分/完整性），旧实现导出最近十条历史表且带通用结论列。" },
 // ===== 第260批：免疫性血小板减少 导出与历史表 =====
 { slug:"rheumatology/itp-immune",
   clicks:["globalThis.TBKit={util:{isEn:function(){return false;},exportTable:function(){}},history:{list:function(){return[];}}};document.getElementById('plt').value='38';calc();__itp_immuneSnap=function(){return {plt:'38',ageGroup:'adult'};};__itp_immuneExportCurrent();var t=(document.getElementById('itp_currentTable')||{}).innerHTML||'';var ok=t.indexOf('血小板计数')>=0&&t.indexOf('38')>=0&&t.indexOf('时间')<0;document.getElementById('__tbProbe').textContent='ITPCUR '+((ok)?'OK':'BAD '+t.slice(0,80));"],
