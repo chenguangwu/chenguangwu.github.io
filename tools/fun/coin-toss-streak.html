@@ -172,7 +172,7 @@
       <button type="button" class="btn" onclick="reset()">重置</button>
       <button type="button" class="btn" onclick="clearHistory()">清除历史记录</button>
     </div>
-    <p class="streak-note">说明：「当前连胜」是本次会话实时值，「本局最长」是本次会话出现过的最高连胜；「个人最佳」跨局保存在本地浏览器。点「重置」只归档本局最长、不清个人最佳；点「清除历史记录」会同时清空持久历史与个人最佳。若浏览器禁用本地存储，个人最佳仅保留在本次会话。</p>
+    <p class="streak-note">说明：「当前连胜」是本次会话实时值，「本局最长」是本次会话出现过的最高连胜；「个人最佳」跨局保存在本地浏览器。点「重置」只归档本局最长、不清个人最佳；点「清除历史记录」会同时清空持久历史与个人最佳；若浏览器禁止写入或删除本地存储，清除会失败并明确提示未清除项，不会把显示值谎报为 0。若浏览器禁用本地存储，个人最佳仅保留在本次会话。</p>
   </div>
 
 <!-- TOOLBOX-DEEP-DIVE -->
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <script>
 var __ctKEY='__tbn_coin_toss_streak';
 function __ctLoadHist(){ var h=[]; try{h=JSON.parse(localStorage.getItem(__ctKEY)||'[]');}catch(e){h=[];} return Array.isArray(h)?h:[]; }
-function __ctSaveHist(h){ try{localStorage.setItem(__ctKEY,JSON.stringify(h));}catch(e){} }
+function __ctSaveHist(h){ try{localStorage.setItem(__ctKEY,JSON.stringify(h));return true;}catch(e){return false;} }
 // 按局归档：一局（会话）结束/重置时，把本局最长连胜存入持久历史；不在每次抛掷时记录。
 function __ctPersistSession(){
   if(typeof history==='undefined'||!history||!history.length)return;
@@ -452,7 +452,24 @@ function __ctPersistSession(){
   if(typeof TBKit!=='undefined'&&TBKit.history&&TBKit.history.record){var __rec={};__rec[__lbl]=maxStreak;TBKit.history.record(__rec);}
 }
 window.__ctPersistSession=__ctPersistSession;
-function clearHistory(){ __ctSaveHist([]); bestEver=0; try{localStorage.removeItem(__ctBestKey);}catch(e){} var __be=document.getElementById('bestEver'); if(__be)__be.textContent='0'; __ects(); }
+function clearHistory(){
+  var en=/^en/i.test(document.documentElement.lang||'')||/[?&]lang=en/i.test(location.search);
+  var okHist=__ctSaveHist([]);
+  var okBest=false;
+  try{ localStorage.removeItem(__ctBestKey); okBest=(localStorage.getItem(__ctBestKey)===null); }catch(e){ okBest=false; }
+  var failed=[];
+  if(!okHist)failed.push(en?'session history':'历史记录');
+  if(!okBest)failed.push(en?'personal best':'个人最佳');
+  if(okBest)bestEver=0;
+  var __be=document.getElementById('bestEver');
+  if(__be)__be.textContent=String(bestEver);
+  var __out=document.getElementById('output');
+  if(__out){
+    if(!failed.length)__out.textContent=en?'Session history and personal best cleared.':'已清空历史记录与个人最佳。';
+    else __out.textContent=(en?'Clear failed (local storage unavailable), kept: ':'清除失败（本地存储不可用），未清除：')+failed.join(en?', ':'、');
+  }
+  __ects();
+}
 var __ects=function(){
   if(typeof TBKit==='undefined')return;
   var EN=false;try{EN=TBKit.util.isEn();}catch(e){}

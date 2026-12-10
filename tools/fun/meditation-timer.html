@@ -299,8 +299,11 @@ function num(id){const v=parseFloat(document.getElementById(id).value);return is
 function escH(s){var d=document.createElement('div');const __g0=s==null?'':String(s);d.textContent=(typeof __g0==='number'?(isFinite(__g0)?__g0:'—'):String(__g0).replace(/Infinity|NaN/g,'—'));return d.innerHTML;}
 function fmtMoney(n){return n.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function dataGrid(rows){let h='<div class="data-grid">';for(const r of rows){h+='<div class="data-card"><div class="num">'+r[0]+'</div><div class="label">'+r[1]+'</div></div>';}return h+'</div>';}
-function calcTool(){const dur=Math.floor(num('dur')), seg=Math.floor(num('seg')), style=document.getElementById('style').value;
-   if(dur<=0||seg<=0){ToolBox.setResult('result','<p class="tip-error">请输入有效的时长与间隔。</p>');return;}
+function mtmRawText(id){var e=document.getElementById(id);return e?String(e.value==null?'':e.value).trim():'';}
+// 计划与计时器共用同一校验口径：只接受正整数分钟，小数/空值/0/负数一律不生成计划。
+function mtmPosInt(id){var t=mtmRawText(id);if(!/^\d+$/.test(t))return NaN;var v=parseInt(t,10);return v>0?v:NaN;}
+function calcTool(){const dur=mtmPosInt('dur'), seg=mtmPosInt('seg'), style=document.getElementById('style').value;
+   if(!isFinite(dur)||!isFinite(seg)){ToolBox.setResult('result','<p class="tip-error">冥想总时长与间隔提醒须为正整数（分钟）；小数、空值、0 或负数不生成计划，也不写入历史。</p>');return;}
    const nSeg=Math.max(1,Math.ceil(dur/seg));
    const styleName={breath:'呼吸觉察',body:'身体扫描',mantra:'咒语默念',free:'自由冥想'}[style]||'呼吸觉察';
    const now=new Date();
@@ -347,17 +350,21 @@ function calcTool(){const dur=Math.floor(num('dur')), seg=Math.floor(num('seg'))
    html += '<div class="tip-mini" style="margin-top:10px;font-size:13px;color:var(--text-muted);">'+
      '建议初次冥想 5-10 分钟，随练习增加至 20-30 分钟。坐姿舒适、背部挺直即可。</div>';
    const __g1=html;ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));}
-function resetForm(){document.getElementById('dur').value='10';
+function resetForm(){
+      mtmEndForParamChange(mtmText('已结束本局计时，改为默认参数','Session ended; parameters set to defaults'));
+      document.getElementById('dur').value='10';
       document.getElementById('seg').value='2';
       document.getElementById('style').selectedIndex=0;
-      calcTool();}
+      calcTool();
+      if(typeof mtmRefreshIdle==='function')mtmRefreshIdle();
+}
 calcTool();
 
 function __meditation_timerNum(id){var e=document.getElementById(id);var v=e?parseFloat(e.value):NaN;return isFinite(v)?v:NaN;}
 function __meditation_timerExtras(){
     function __meditation_timerRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
-    var dur=Math.floor(num('dur')), seg=Math.floor(num('seg')), style=document.getElementById('style').value;
+    var dur=mtmPosInt('dur'), seg=mtmPosInt('seg'), style=document.getElementById('style').value;
     var nSeg=Math.max(1,Math.ceil(dur/seg));
     var styleName={breath:'呼吸觉察',body:'身体扫描',mantra:'咒语默念',free:'自由冥想'}[style]||'呼吸觉察';
     var now=new Date();
@@ -378,7 +385,7 @@ function __meditation_timerExtras(){
     });
     TBKit.history.record({dur:__meditation_timerRaw('dur'), seg:__meditation_timerRaw('seg'), style:__meditation_timerRaw('style'), nSeg:nSeg});
     function __meditation_timerRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
-    TBKit.history.mount('#meditation_timerHist',function(rec){ __meditation_timerRestore(rec); calcTool(); });
+    TBKit.history.mount('#meditation_timerHist',function(rec){ mtmEndForParamChange(mtmText('已结束本局计时，改用历史参数','Session ended; restored parameters from history')); __meditation_timerRestore(rec); calcTool(); if(typeof mtmRefreshIdle==='function')mtmRefreshIdle(); });
     TBKit.util.diffBox('#meditation_timerDiff',['nSeg']);
 }
 function __meditation_timerExport(){
@@ -391,7 +398,7 @@ function __meditation_timerPresets(){
         {label:'默认',labelEn:'Default',values:{dur:'10', seg:'2', style:'breath'}},
         {label:'示例 2×',labelEn:'Example 2×',values:{dur:'20', seg:'4', style:'breath'}},
         {label:'示例 0.5×',labelEn:'Example 0.5×',values:{dur:'5', seg:'1', style:'breath'}},
-    ],function(){ calcTool(); });
+    ],function(){ mtmEndForParamChange(mtmText('已结束本局计时，改用示例参数','Session ended; example parameters applied')); calcTool(); if(typeof mtmRefreshIdle==='function')mtmRefreshIdle(); });
 }
 /* ===== 实时冥想计时（修复名不副实：原仅生成静态计划，无倒计时/提示音） ===== */
 var mtmTotalMs=0, mtmEndTs=0, mtmRemainMs=0, mtmRunning=false, mtmTimerId=null, mtmSegCount=0, mtmSegMs=0, mtmLastBell=0, mtmAudioCtx=null, mtmDone=false;
@@ -457,6 +464,23 @@ function mtmTick(){
 }
 function mtmSetInputsLocked(lock){
   ['dur','seg','style'].forEach(function(id){var e=document.getElementById(id);if(e)e.disabled=!!lock;});
+}
+// 本局是否占用中（进行中或已暂停）：暂停后输入框仍锁定，但页面「重置」、预设与历史回填
+// 属程序化写入入口，必须先结束本局再改参数，避免界面参数与本局段数/提醒进度不一致。
+function mtmSessionActive(){ return !!(mtmRunning || mtmRemainMs>0); }
+function mtmEndForParamChange(note){
+  if(!mtmSessionActive())return false;
+  mtmReset();
+  var st=document.getElementById('mtmStatus');
+  if(st&&note)st.textContent=note;
+  return true;
+}
+function mtmRefreshIdle(){
+  if(mtmSessionActive())return;
+  var d=mtmParseDur(), sg=mtmParseSeg();
+  var clk=document.getElementById('mtmClock'), lbl=document.getElementById('mtmSegLabel');
+  if(clk)clk.textContent=mtmFmt(d*60000);
+  if(lbl)lbl.textContent=mtmSegLabel(1,Math.max(1,Math.ceil(d/sg)));
 }
 function mtmStart(){
   if(mtmRunning)return;

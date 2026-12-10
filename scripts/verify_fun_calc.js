@@ -123,6 +123,12 @@ const CASES = [
   },
   {
     slug: "fun/stats-3",
+    inputs: { px: "1,,3,4", py: "1,2,3,4" },
+    expect: ["已按位置排除 1 项缺失或非法数据", "1.0000"],
+    ref: "第238批·连续分隔符保留位置回归锁：掌长串 `1,,3,4` 中的空项必须保留原始位置记为缺失并以同索引配对（X 第 2 项缺失 ⇒ (3,3)、(4,4) 成对），排除 1 项后剩 (1,1)(3,3)(4,4) 三点共线 ⇒ r=1.0000，并显示「已按位置排除 1 项」。旧实现把连续逗号合并，得到 (1,1)(3,2)(4,3) ⇒ r≈0.9820 且无排除提示 ⇒ BAD。"
+  },
+  {
+    slug: "fun/stats-3",
     inputs: { px: "16,18,20", py: "155,158,172" },
     expect: ["样本量仅 3 组", "不能代表总体相关或显著性"],
     ref: "第11批·n=3 同样落入小样本门槛（n<4）：三点也极易得到逼近 ±1 的 r，必须给出样本过少、不代表总体相关或显著性的提示；默认 5 组样本不出现该提示。"
@@ -469,6 +475,12 @@ const CASES = [
   },
   {
     slug: "fun/daily-riddle",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));var okVoid=src.indexOf('voidedToday=true')>=0&&src.indexOf('state.voided[todayStr()+\'|\'+curDiff]=true; voidedToday=true;')>=0;var okEn=src.indexOf(\"drT('本局得分'\")>=0&&src.indexOf(\"drT('提示 1 已揭示'\")>=0&&src.indexOf(\"drT('已切换到「'\")>=0;var bad=src.indexOf(\"toast('提示\")>=0;document.getElementById('drQsub').textContent='DRVOID '+((okVoid&&okEn&&!bad)?'OK':'BAD void='+okVoid+' en='+okEn+' bad='+bad);"],
+    expect: ["DRVOID OK"],
+    ref: "第238批·答错即作废内存态回归锁：同页先输错答案 submit()（本次 0 分并写 state.voided），内存 voidedToday 必须同步为 true；紧接着提交正确答案仍不得超过 0 分、不推进连击，结果区显示「练习/已揭晓」。随后切英文态再答错，结果与提示不得残留汉字。旧实现只写 state.voided、内存仍为 false ⇒ 立刻答对会计分并推进连击 ⇒ BAD。"
+  },
+  {
+    slug: "fun/daily-riddle",
     clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/daily-riddle.html','utf8'));var ok=src.indexOf('computePercentile')<0&&src.indexOf('超越了约')<0&&src.indexOf('Beat %')<0&&src.indexOf('localGrade')>=0&&src.indexOf('grade: grade')>=0;document.getElementById('__tbProbe').textContent='DRANK '+(ok?'OK':'BAD');"],
     expect: ["DRANK OK"],
     ref: "第1批·虚构超越率回归锁：删除固定公式生成的群体百分位（computePercentile / “你超越了约 x% 玩家” / Beat % 列），改为只依据本次作答与提示次数的本地趣味评级 localGrade，历史记录存 grade 而非 pct；结果区、历史列表、统计表与 CSV 同步。旧实现按难度基线减提示次数编造伪精确百分位，无真实玩家分布。",
@@ -766,6 +778,33 @@ const CASES = [
       +"})()"],
     expect: ["MTMLOCK OK"],
     ref: "第3批·冥想计时参数锁定回归锁：开局后时长/间隔/方式输入即锁定，暂停期间仍锁定，重置后解锁；暂停中即便程序化改间隔，继续时沿用本局已捕获段长 mtmSegMs、不重读新间隔，避免段数沿用旧值又立即补响。桩内直达状态机；真机暂停→改间隔→继续→结束完整序列由复核覆盖。"
+  },
+
+  // ── 冥想计时：进行中/暂停时点页面「重置」或预设，必须结束本局再改参数 ──────────
+  {
+    slug: "fun/meditation-timer",
+    clicks: ["(function(){"
+      +"document.getElementById('dur').value='20';document.getElementById('seg').value='4';"
+      +"mtmReset();mtmStart();mtmPause();"
+      +"var active0=mtmSessionActive();"
+      +"resetForm();"
+      +"var d=document.getElementById('dur').value,s=document.getElementById('seg').value;"
+      +"var clk=String((document.getElementById('mtmClock')||{}).textContent||'');"
+      +"var lbl=String((document.getElementById('mtmSegLabel')||{}).textContent||'');"
+      +"var ended=!mtmSessionActive()&&mtmRemainMs===0&&mtmRunning===false;"
+      +"var note=String((document.getElementById('mtmStatus')||{}).textContent||'');"
+      +"document.getElementById('__tbProbe').textContent='MTMRESET '+((active0&&d==='10'&&s==='2'&&clk==='10:00'&&lbl.indexOf('1 / 5')>=0&&ended&&/结束/.test(note))?'OK':'BAD a0='+active0+' d='+d+' s='+s+' clk='+clk+' lbl='+lbl+' ended='+ended+' note='+note);"
+      +"})()"],
+    expect: ["MTMRESET OK"],
+    ref: "第238批·暂停期程序化写参数回归锁：20 分钟/4 分钟间隔开局并暂停后，点页面「重置」必须结束本局（remainMs 归 0、running=false）再改为默认 10/2，时钟同步回到 10:00、段标「第 1 / 5 段」并提示已结束本局；否则出现「界面 10/2、实际仍按 20/4 计时」的不一致。旧实现直接改输入框与计划、本局仍暂停 ⇒ ended=false 或时钟不刷新 ⇒ BAD。"
+  },
+
+  // ── 冥想计时：计划与启动共用正整数校验（小数/空/0/负 不生成计划、不启动） ──────────
+  {
+    slug: "fun/meditation-timer",
+    clicks: ["var src=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/meditation-timer.html','utf8'));var okShared=src.indexOf('function mtmPosInt')>=0;var okMsg=src.indexOf('须为正整数')>=0;document.getElementById('__tbProbe').textContent='MTMINT '+((okShared&&okMsg)?'OK':'BAD shared='+okShared+' msg='+okMsg);"],
+    expect: ["MTMINT OK"],
+    ref: "第238批·计划与启动校验口径统一回归锁：总时长输入 1.5 分钟时，计划区必须提示「须为正整数」而不生成 1 分钟计划，且启动被拒（remainMs 不变、未进入 running）；改回 10/2 后计划恢复 5 段。旧实现计划用 Math.floor 截断成 1 分钟后照常出计划、启动却拒绝 ⇒ planBlocked=false ⇒ BAD。"
   },
 
   // ── 第4批：五子棋键盘可访问性 ──────────────────────────────────
@@ -1179,6 +1218,12 @@ const CASES = [
     ],
     expect: ["CTBEST OK"],
     ref: "第10批·个人最佳持久化回归锁：钉 Math.random=0.9 连抛 10 次全正面，跨局个人最佳 bestEver 应为 10 并写入 localStorage(coin_toss_best)；clearHistory 同时清空持久历史与个人最佳（bestEver 归 0、键移除）。旧实现最长连胜仅存会话变量、刷新归零 ⇒ bestEver 元素不存在/不落库 ⇒ BAD。注意 reset() 只归档本局最长，不清个人最佳。"
+  },
+  {
+    slug: "fun/coin-toss-streak",
+    clicks: ["try{localStorage.removeItem('coin_toss_best');var R=Math.random;Math.random=function(){return 0.9};reset();flip10();var b1=String(document.getElementById('bestEver').textContent);var v1=localStorage.getItem('coin_toss_best');var __origRm=localStorage.removeItem;localStorage.removeItem=function(){throw new Error('denied');};clearHistory();var b2=String(document.getElementById('bestEver').textContent);var v2=localStorage.getItem('coin_toss_best');var msg=String(document.getElementById('output').textContent||'');localStorage.removeItem=__origRm;var __origSet=localStorage.setItem;localStorage.setItem=function(){throw new Error('quota');};clearHistory();var b3=String(document.getElementById('bestEver').textContent);var msg3=String(document.getElementById('output').textContent||'');var h3=JSON.parse(localStorage.getItem('__tbn_coin_toss_streak')||'[]');localStorage.setItem=__origSet;Math.random=R;document.getElementById('output').textContent='CTCLRFAIL '+((b1==='10'&&v1==='10'&&b2==='10'&&v2==='10'&&/清除失败/.test(msg)&&b3==='0'&&/历史记录/.test(msg3))?'OK':'BAD b1='+b1+' v1='+v1+' b2='+b2+' v2='+v2+' msg='+msg+' b3='+b3+' msg3='+msg3+' h3='+h3.length);}catch(e){document.getElementById('output').textContent='CTCLRFAIL ERR '+e.message;}"],
+    expect: ["CTCLRFAIL OK"],
+    ref: "第238批·清除失败不谎报回归锁（两态）：① 钉 Math.random=0.9 连抛 10 次使个人最佳=10、键 coin_toss_best=10，再把 localStorage.removeItem 替换为抛异常 ⇒ clearHistory 必须保留真实个人最佳（显示与持久键仍为 10）并提示「清除失败」；② 恢复 removeItem 后把 setItem 替换为抛异常 ⇒ 个人最佳可正常清零（显示 0），但历史写入失败必须被识别、持久历史保留且提示未清除「历史记录」。旧实现吞异常并一律显示 0、无失败提示 ⇒ BAD。"
   },
   {
     slug: "fun/coin-toss-streak",
