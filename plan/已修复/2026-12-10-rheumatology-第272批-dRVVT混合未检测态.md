@@ -23,3 +23,9 @@
 - `node scripts/verify_rheumatology_calc.js` → **81/81**（新增混合未检测用例）。
 - `python _build.py` 后复查：「混合试验未检测——不足以判读」与 `value="na"` 存活。
 - 未覆盖：英文动态结果本地化（卡4 仍留在 `plan/复核失败/`）。
+
+## 第272批补记：UX 门禁回归修复（itp-immune / mda5-antibody）
+
+- 第260/262批去掉「通过/未通过有效性趋势」图后，两页 chart 特性丢失，rheumatology 均分 8.54→8.46，UX 门禁失败。
+- 改为有意义的测量趋势图：MDA5 铁蛋白（ng/mL）历史趋势、ITP 血小板（×10⁹/L）历史趋势，不再展示结论/通过率趋势；对应 verify 桩改为捕获 series 名称并断言「铁蛋白趋势 / 血小板趋势」且不含「有效性」。
+- `python scripts/_ux_baseline.py` 复查：rheumatology 均分回到 8.54，全站 8.68，与快照一致。
