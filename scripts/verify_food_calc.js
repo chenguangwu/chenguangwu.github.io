@@ -1802,6 +1802,14 @@ const CASES = [
   clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/food/oil-absorption-estimator.html','utf8');var ok=h.indexOf('b.tabIndex')>=0&&h.indexOf('ArrowRight')>=0&&h.indexOf('btns[i].tabIndex')>=0;document.getElementById('__tbProbe').textContent='OILKEY '+(ok?'OK':'BAD');"],
   expect:["OILKEY OK"],
   ref:"第351批：食材单选组须单一 Tab 停靠点，并支持方向键/Home/End 切换。"
+},
+{
+  "slug": "food/soup-ratio-optimizer",
+  "checkIds": ["useSalt"],
+  "inputs": { "soupVol": "1000", "existingSalt": "", "saltPref": "0" },
+  "clicks": ["calc();var h=document.getElementById('result').innerHTML.replace(/<[^>]+>/g,'');var ok=h.indexOf('勾选“加盐”时请填写原汤已有食盐')>=0&&h.indexOf('8.0 g')<0&&h.indexOf('8.0g')<0;document.getElementById('__tbProbe').textContent='SOUPUNKON '+((ok)?'OK':'BAD '+h.slice(0,160));"],
+  "expect": ["SOUPUNKON OK"],
+  "ref": "第563批：清淡 1000ml、偏好 0、勾选加盐且原汤盐留空时，不得把未知当 0 推荐新增 8 g；必须提示先填写已有盐，且结果中不出现确定新增量。"
 }
 ];
 async function main() {
