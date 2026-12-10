@@ -23628,6 +23628,68 @@ const CASES = [
   expect: ["TSEXUI OK"],
   ref: "UI 必须把「导出当前明细」与「导出历史摘要」拆成两个明确入口；旧版单一「导出明细 CSV」实际导出历史表。"
 },
+// ── 第235批A ──
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var __rows=[];globalThis.TBKit={util:{isEn:function(){return false;},exportCsv:function(n,rows){__rows=rows;},exportTable:function(){},diffBox:function(){}},chart:{line:function(){}},matrix:{table:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},preset:{bar:function(){}}};"
+    + "document.getElementById('n').value='10';document.getElementById('p').value='0.5';document.getElementById('k').value='5';calculate();"
+    + "__binomial_distributionExportCurrent();"
+    + "var head=__rows.map(function(r){return r[0];}).join('|');"
+    + "var has=['n','p','k','P(X=k)','mean np','variance np(1-p)','C(n,k)'].every(function(x){return head.indexOf(x)>=0;});"
+    + "var nRow=__rows.filter(function(r){return r[0]==='n';})[0];"
+    + "document.getElementById('__tbProbe').textContent='BINCUREXP '+(has&&nRow&&String(nRow[1])==='10'?'OK':'BAD');"],
+  expect: ["BINCUREXP OK"],
+  ref: "第235批A：「导出当前完整结果 CSV」必须取当前计算对象（n/p/k、PMF/CDF、均值方差、分步组合数），不再导出历史摘要表。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var paramKey=h.indexOf('for(var i=0;i<keys.length;i++){')>=0&&h.indexOf('String(last[keys[i]])!==String(snap[keys[i]])')>=0;var noWindow=h.indexOf('now-__binomial_distribution_last<1000')<0;document.getElementById('__tbProbe').textContent='BINHIST '+(paramKey&&noWindow?'OK':'BAD');"],
+  expect: ["BINHIST OK"],
+  ref: "第235批A：去重键必须含参数（逐键比对 last vs snap），参数不同不得静默丢弃；旧 1 秒时间窗直接跳过逻辑已移除。桩环境 querySelectorAll 静态输入恒空，记录计数无法在 Node 桩内驱动，走源码形态断言。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var ok=h.indexOf('var __binSnap=null, __binInit=true;')>=0&&h.indexOf('if (__binInit) { __binInit=false; return; }')>=0&&h.indexOf('now-__binomial_distribution_last<1000')<0;document.getElementById('__tbProbe').textContent='BININIT '+(ok?'OK':'BAD');"],
+  expect: ["BININIT OK"],
+  ref: "第235批A：启动自跑（boot calculate）经 __binInit 守卫不写用户历史；旧 1 秒时间窗静默丢弃逻辑已移除。"
+},
+{
+  slug: "it/binomial-distribution",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/binomial-distribution.html','utf8');var ok=h.indexOf('__binL(\\'p 必须在 0~1 之间\\'')>=0&&h.indexOf('__binL(\\'k 必须在 0~n 之间\\'')>=0&&h.indexOf('data-zh=\"p 必须在 0~1 之间\"')>=0;document.getElementById('__tbProbe').textContent='BINLANG '+(ok?'OK':'BAD');"],
+  expect: ["BINLANG OK"],
+  ref: "第235批A：p/k 校验提示与结果卡/分步文案走双语（__binL 三元 + data-zh），不再只写中文。"
+},
+{
+  slug: "it/hypergeometric-distribution",
+  clicks: ["var d=__hgDist(10000,5000,5000);var c=d.pmf[2500];var tot=d.pmf.reduce(function(a,b){return a+b;},0);function lc(n,k){if(k<0||k>n)return -Infinity;k=Math.min(k,n-k);var r=0;for(var i=0;i<k;i++)r+=Math.log(n-i)-Math.log(i+1);return r;}var ind=Math.exp(lc(5000,2500)+lc(5000,2500)-lc(10000,5000));var ok=isFinite(c)&&c>0.015&&c<0.017&&Math.abs(c-ind)/ind<1e-6&&tot>0.999&&tot<1.001;document.getElementById('__tbProbe').textContent='HGLOCK '+(ok?'OK '+c.toExponential(3)+' tot='+tot.toFixed(6):'BAD c='+c+' tot='+tot+' ind='+ind);"],
+  expect: ["HGLOCK OK"],
+  ref: "第235批A：N=10000/K=n=5000 中心 PMF≈0.015965，与独立对数 PMF 一致、全区间总和归一；不从左端端点递推下溢成 0。"
+},
+{
+  slug: "it/code-runner",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/code-runner.html','utf8');var ok=h.indexOf('r === null ? \"null\"')>=0&&h.indexOf('r === undefined ? \"undefined\"')>=0&&h.indexOf('r == null ? \"(undefined)\"')<0;document.getElementById('__tbProbe').textContent='CRNULL '+(ok?'OK':'BAD');"],
+  expect: ["CRNULL OK"],
+  ref: "第235批A：Promise.reject(null) 必须显示 null、reject(undefined) 显示 undefined；旧 `r == null ? (undefined)` 把两者混成 undefined 的写法不得保留。"
+},
+{
+  slug: "it/poisson-distribution",
+  clicks: ["var before=logFactorial.cache?logFactorial.cache.length:0;var v=logFactorial(1e12);var after=logFactorial.cache?logFactorial.cache.length:0;var ok=isFinite(v)&&!isNaN(v)&&after<=100001;document.getElementById('__tbProbe').textContent='POISLF '+(ok?'OK finite':'BAD v='+v+' cache='+after);"],
+  expect: ["POISLF OK"],
+  ref: "第235批A：k 超出缓存上限后走 Stirling 近似直接求值，不得同步扩充阶乘缓存到百亿项；返回值必须有限非 NaN。"
+},
+{
+  slug: "it/poisson-distribution",
+  inputs: { lambda: "1e12", k: "0" },
+  clicks: ["document.getElementById('lambda').value='1e12';document.getElementById('k').value='0';calculate();var o=document.getElementById('output').innerHTML;var ok=o.indexOf('分布图已省略')>=0||o.indexOf('PMF chart')>=0;document.getElementById('__tbProbe').textContent='POISCHART '+(ok?'OK':'BAD');"],
+  expect: ["POISCHART OK"],
+  ref: "第235批A：λ>1e7 时分布图直接省略并给出守卫说明，禁止同步长循环抽样；PMF/CDF 仍走对数域。"
+},
+{
+  slug: "it/normal-distribution",
+  clicks: ["document.getElementById('mu').value='0';document.getElementById('sigma').value='1';currentMode=1;document.getElementById('a').value='9';document.getElementById('b').value='10';calculate();var o=document.getElementById('output').innerHTML;var m=o.match(/1\\.1285\\d*[eE]-19/);document.getElementById('__tbProbe').textContent='NORTAIL '+(m?'OK '+m[0]:'BAD');"],
+  expect: ["NORTAIL OK"],
+  ref: "第235批A：同侧深尾区间 [9,10] 走 Tail(9)−Tail(10) 稳定求差 ≈1.1285122e-19，不得被两个 CDF 相消成 0。"
+},
 ];
 // canvas 2D 上下文桩（所有方法为空实现，measureText 返回零宽度以适配排版计算）
 const CTX2D = new Proxy(

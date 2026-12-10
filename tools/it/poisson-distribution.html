@@ -257,9 +257,17 @@ function fmt(x){
   if(Math.abs(x)>1e15||Math.abs(x)<1e-6) return x.toExponential(8);
   return (Math.round(x*1e10)/1e10).toLocaleString();
 }
+var __LF_CACHE_MAX=100000; // 阶乘对数缓存上限：超出后走 Stirling 近似，避免 λ=1e12 时同步扩充到百亿项造成阻塞/内存风险
 function logFactorial(n){
+  if(n==null||isNaN(n)||n<0) return NaN;
+  if(n===0) return 0;
   if(!logFactorial.cache) logFactorial.cache=[0,0];
   var c=logFactorial.cache;
+  if(n<c.length) return c[n];
+  if(n>=__LF_CACHE_MAX){
+    // Stirling 近似 ln n! ≈ n ln n − n + ½ ln(2πn) + 1/(12n)
+    return n*Math.log(n)-n+0.5*Math.log(2*Math.PI*n)+1/(12*n);
+  }
   while(c.length<=n) c.push(c[c.length-1]+Math.log(c.length));
   return c[n];
 }
@@ -346,25 +354,29 @@ function calculate(){
   } else {
     html+=`<div class="step-line"><strong>步骤：</strong>对数域 ln P(X=k) = ${fmt(pmfLog(k,lambda))}，P(X=k) = ${fmt(pEq)}（λ<sup>k</sup> 与 k! 数值过大，未直接展开，避免阶乘溢出）。</div>`;
   }
-  // PMF 图：限定在均值 ±4σ 窗口内抽样，最多 80 根柱，避免大 λ 时逐点循环卡死
+  // PMF 图：均值 ±4σ 窗口内抽样，采样点数硬上限 80；λ 过大时直接省略图表，禁止同步长循环。
   const sd=Math.sqrt(lambda);
-  let lo=Math.max(0,Math.floor(lambda-4*sd));
-  let hi=Math.ceil(lambda+4*sd);
-  if(k>hi)hi=k; if(k<lo)lo=k;
   const MAXBARS=80;
-  // +1 计入两端；按总点数除以 80 向上取整，保证含两端时柱数不超过 80
-  let stride=Math.ceil((hi-lo+1)/MAXBARS); if(stride<1)stride=1;
-  const probs=[], labels=[]; let maxP=0;
-  for(let i=lo;i<=hi;i+=stride){const pr=pmf(i,lambda);probs.push(pr);labels.push(i);if(pr>maxP)maxP=pr;}
-  html+=`<h3 style="margin-top:14px;">概率分布图</h3>`;
-  html+=`<div class="bar-chart">`;
-  for(let j=0;j<probs.length;j++){
-    const i=labels[j];
-    const h=maxP>0?(probs[j]/maxP)*100:0;
-    const cls=i===k?'highlight':'';
-    html+=`<div class="bar ${cls}" style="height:${h}%;" title="k=${i}: ${fmt(probs[j])}"><span class="val">${probs[j]<0.001?probs[j].toExponential(1):probs[j].toFixed(3)}</span><span class="lbl">${i}</span></div>`;
+  let chartHtml='';
+  if(lambda>1e7){
+    chartHtml=`<h3 style="margin-top:14px;">${en?'Probability chart':'概率分布图'}</h3><div class="step-line">${en?'λ is too large to sample the PMF chart; the PMF/CDF above are still computed in log domain.':'λ 过大，分布图已省略；上方 PMF/累积概率仍在对数域计算。'}</div>`;
+  } else {
+    let lo=Math.max(0,Math.floor(lambda-4*sd));
+    let hi=Math.ceil(lambda+4*sd);
+    if(k>hi)hi=k; if(k<lo)lo=k;
+    let stride=Math.ceil((hi-lo+1)/MAXBARS); if(stride<1)stride=1;
+    const probs=[], labels=[]; let maxP=0, cnt=0;
+    for(let i=lo;i<=hi;i+=stride){ if(cnt>=MAXBARS) break; const pr=pmf(i,lambda); probs.push(pr); labels.push(i); if(pr>maxP)maxP=pr; cnt++; }
+    chartHtml=`<h3 style="margin-top:14px;">${en?'Probability chart':'概率分布图'}</h3><div class="bar-chart">`;
+    for(let j=0;j<probs.length;j++){
+      const i=labels[j];
+      const h=maxP>0?(probs[j]/maxP)*100:0;
+      const cls=i===k?'highlight':'';
+      chartHtml+=`<div class="bar ${cls}" style="height:${h}%;" title="k=${i}: ${fmt(probs[j])}"><span class="val">${probs[j]<0.001?probs[j].toExponential(1):probs[j].toFixed(3)}</span><span class="lbl">${i}</span></div>`;
+    }
+    chartHtml+=`</div>`;
   }
-  html+=`</div>`;
+  html+=chartHtml;
   const __h2=html;if((typeof __h2==='number'&&!isFinite(__h2))||/Infinity/.test(String(__h2))||/(^|[^A-Za-z])NaN([^A-Za-z]|$)/.test(__h2)){out.innerHTML='<p style="color:var(--danger)">⚠ 计算结果含无效值，请检查输入是否为有效正数。</p>';return;}out.innerHTML=__h2;
 }
 function toggleToolTheme(){
