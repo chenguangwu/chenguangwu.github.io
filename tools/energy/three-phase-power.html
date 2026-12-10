@@ -132,7 +132,7 @@
     <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;" data-zh="三相 P = √3 × 线电压 × 线电流 × 功率因数。">Compute three-phase active power P = square root of 3 times U times I times cos phi from line voltage, current and power factor.</p>
     <div class="formula-box">
       <div class="formula-title">📐 计算公式</div>
-      <div class="formula-eq">三相交流功率（本页代码口径，模型前提：平衡三相、正弦稳态、线量输入；单组输入不能代表一般不平衡系统）：有功 P=√3·U·I·cosφ（W，页面以 kW 展示）；视在 S=√3·U·I（VA，÷1000 为 kVA）；无功幅值 |Q|=√(S²−P²)（kvar）。校验：空输入或非数须提示；线电压 U &gt; 0，线电流 I ≥ 0（零电流为合法边界：S=P=Q=0），功率因数 cosφ ∈ [0,1]（cosφ=0 为合法边界：P=0、|Q|=S，纯无功）。口径：无功结果为幅值，不区分感性/容性方向。判据：无固定分级，cosφ=1 时 P=S、Q=0，功率因数越低有功占比越小、无功占比越大。</div>
+      <div class="formula-eq">三相交流功率（本页代码口径，模型前提：平衡三相、正弦稳态、线量输入；单组输入不能代表一般不平衡系统）：有功 P=√3·U·I·cosφ（W，页面以 kW 展示）；视在 S=√3·U·I（VA，÷1000 为 kVA）；无功幅值 |Q|=√(S²−P²)（kvar）。校验：空输入或非数须提示；线电压 U &gt; 0，线电流 I ≥ 0（零电流为合法边界：S=P=Q=0），功率因数 cosφ ∈ [0,1]（cosφ=0 为合法边界：P=0、|Q|=S，纯无功）。口径：无功方向由「无功方向」下拉选择——仅幅值只给 |Q|；感性取 +Q（电流滞后）、容性取 −Q（电流超前），符号仅表示方向、不改变 |Q|。单组线量输入只适用于平衡三相正弦稳态，不代表一般不平衡系统；不平衡负载需分相测量，本页不提供该模型。判据：无固定分级，cosφ=1 时 P=S、Q=0，功率因数越低有功占比越小、无功占比越大。</div>
       <p class="formula-desc">三相 P = √3 × 线电压 × 线电流 × 功率因数。</p>
     </div>
 
@@ -148,6 +148,16 @@
       <div>
         <label for="pf">功率因数</label>
         <input type="number" id="pf" value="0.9" step="0.05" placeholder="如 0.9">
+      </div>
+    </div>
+    <div class="input-row">
+      <div>
+        <label for="loadType">无功方向</label>
+        <select id="loadType" onchange="calcTool()">
+          <option value="mag">仅显示幅值 |Q|（不判断方向）</option>
+          <option value="ind">感性负载（电流滞后，Q 为正）</option>
+          <option value="cap">容性负载（电流超前，Q 为负）</option>
+        </select>
       </div>
     </div>
 
@@ -240,11 +250,15 @@ function calcTool(){
             const S=Math.sqrt(3)*u*i;
             const P=S*pf;
             const Q=Math.sqrt(Math.max(0,S*S-P*P));
+            const lt=(document.getElementById('loadType')||{}).value||'mag';
+            const Qs=lt==='cap'?-Q:Q;
+            const qLabel=lt==='mag'?(__en?'Reactive power magnitude |Q| (kvar)':'无功功率幅值 |Q| (kvar)'):(__en?(lt==='ind'?'Reactive power Q (kvar, inductive/lagging)':'Reactive power Q (kvar, capacitive/leading)'):(lt==='ind'?'无功功率 Q (kvar，感性/滞后)':'无功功率 Q (kvar，容性/超前)'));
+            const qNote=lt==='mag'?(__en?'Reactive power is shown as a magnitude; choose inductive or capacitive to get a signed Q.':'无功仅显示幅值；选择感性/容性后显示带符号 Q。'):(__en?(lt==='ind'?'Inductive load: current lags voltage; Q is positive.':'Capacitive load: current leads voltage; Q is negative.'):(lt==='ind'?'感性负载：电流滞后电压，Q 取正。':'容性负载：电流超前电压，Q 取负。'));
             const __g1=dataGrid([
                 [(P/1000).toFixed(2),'有功功率 P (kW)'],
                 [(S/1000).toFixed(2), '视在功率 S (kVA)'],
-                [(Q/1000).toFixed(2), '无功功率幅值 |Q| (kvar)']
-            ])+'<div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:6px;">'+(__en?'Reactive power is shown as a magnitude; inductive/capacitive direction is not distinguished.':'无功结果为幅值，不区分感性/容性方向。')+'</div>';
+                [(Qs/1000).toFixed(2), qLabel]
+            ])+'<div style="font-size:11px;color:var(--text-muted);line-height:1.7;margin-top:6px;">'+qNote+'</div>';
             ToolBox.setResult('result',(typeof __g1==='number'?(isFinite(__g1)?__g1:'—'):String(__g1).replace(/Infinity|NaN/g,'—')));
         }
 function resetForm(){document.getElementById('u').value = '380';
@@ -259,21 +273,24 @@ function __three_phase_powerExtras(){
     function __three_phase_powerRaw(id){var e=document.getElementById(id);if(!e)return '';var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio')return e.checked?(e.value||'1'):'';return e.value==null?'':e.value;}
     if (typeof TBKit === 'undefined') return;
     var u=rawNum('u'),i=rawNum('i'),pf=rawNum('pf');
+    var lt=(document.getElementById('loadType')||{}).value||'mag';
     function __threePhaseClearOld(){var __tt=document.getElementById('three_phase_powerTable');if(__tt)__tt.innerHTML='';__threePhaseValid=false;}
     if (!isFinite(u) || !isFinite(i) || !isFinite(pf)) { __threePhaseClearOld(); return; }
     if(!(u>0)||i<0||pf<0||pf>1) { __threePhaseClearOld(); return; }
     var S=Math.sqrt(3)*u*i, P=S*pf, Q=Math.sqrt(Math.max(0,S*S-P*P));
+    var Qs=lt==='cap'?-Q:Q;
     var en=TBKit.util.isEn();
+    var qLabel=lt==='mag'?(en?'Reactive power magnitude |Q| (kvar)':'无功功率幅值 |Q| (kvar)'):(en?(lt==='ind'?'Reactive power Q (kvar, inductive/lagging)':'Reactive power Q (kvar, capacitive/leading)'):(lt==='ind'?'无功功率 Q (kvar，感性/滞后)':'无功功率 Q (kvar，容性/超前)'));
     TBKit.matrix.table('#three_phase_powerTable',{
         head: en?['Item','Value']:['项目','数值'],
         rows: [
             ['有功功率 P (kW)', (P/1000).toFixed(2)],
             ['视在功率 S (kVA)', (S/1000).toFixed(2)],
-            ['无功功率幅值 |Q| (kvar)', (Q/1000).toFixed(2)],
+            [qLabel, (Qs/1000).toFixed(2)],
         ]
     });
     __threePhaseValid=true;
-    TBKit.history.record({u:__three_phase_powerRaw('u'), i:__three_phase_powerRaw('i'), pf:__three_phase_powerRaw('pf'), P:P});
+    TBKit.history.record({u:__three_phase_powerRaw('u'), i:__three_phase_powerRaw('i'), pf:__three_phase_powerRaw('pf'), loadType:__three_phase_powerRaw('loadType'), P:P, Q:Qs});
     function __three_phase_powerRestore(rec){for(var k in rec){var e=document.getElementById(k);if(!e)continue;var t=(e.type||'').toLowerCase();if(t==='checkbox'||t==='radio'){e.checked=(String(e.value)===String(rec[k])||rec[k]==='1'||rec[k]===true);}else{e.value=rec[k];}}}
     TBKit.history.mount('#three_phase_powerHist',function(rec){ __three_phase_powerRestore(rec); calcTool(); });
     TBKit.util.diffBox('#three_phase_powerDiff',['P']);
