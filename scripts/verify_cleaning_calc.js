@@ -315,7 +315,7 @@ const CASES = [
     expect: ["CLEANEDIT OK"],
     ref: "第341批·地毯编辑持久化顺序回归锁：editLog/editCarpet 必须先把更新副本放进数组再 save，成功后才重绘；失败回滚。旧实现先 save 后改内存，成功提示后刷新丢失 ⇒ BAD。"
   },
-
+{ slug:"cleaning/dilution-ratio", inputs:{conc:"100",targetConc:"99.99",totalVol:"10",ratioN:"50"}, clicks:["setMode('custom',document.getElementById('tab-custom'));calc();var t=document.getElementById('bigResult').innerHTML.replace(/<[^>]+>/g,'');var ok=t.indexOf('1 : 0.0001')>=0&&!/(?:^|\s)1 : 0(?![\d.])/.test(t);document.getElementById('__tbProbe').textContent='DILTGT '+(ok?'OK':'BAD '+t.slice(0,120));"], expect:["DILTGT OK"], ref:"第364批：目标浓度 99.99%、原液 100%、总量 10 L 时比例约 1:0.0001，toFixed(2) 会显示 1:0；末尾零不得丢成零比例。" }
 ];
 async function main() {
   const only = process.argv.slice(2);
