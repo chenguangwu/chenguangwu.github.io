@@ -1353,6 +1353,12 @@ const CASES = [
     ref: "二项下溢回归：n=1000、Ac=950、p=90%，均值 900，P(X≤950) 应接近 1；旧实现 (1−p)^n=0.1^1000 下溢为 0、递推恒 0 得接收概率 0。现 p>0.5 走补分布递推，探针断言 Pa>0.99。",
   },
   {
+    slug: "general/zhiliangyanshouchouyang",
+    clicks: ["var v=binomialPAccept(10000,5000,0.5);document.getElementById('__tbProbe').textContent='BINOMC '+((v>0.5&&v<0.51)?'OK':'BAD '+v.toFixed(6));"],
+    expect: ["BINOMC OK"],
+    ref: "第366批：n=10000、Ac=5000、p=0.5 时中心项不再下溢；按对称性 P(X≤5000)=0.5+P(X=5000)/2≈0.504，旧实现 q^n 下溢得 0。"
+  },
+  {
     slug: "welding/hanjiegongyicanshu",
     inputs: { v0: "40" },
     clicks: ["calc()"],
