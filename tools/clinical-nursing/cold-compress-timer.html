@@ -206,7 +206,9 @@
       <div class="sensitivity-item"><span>间隔休息（参考/医嘱）</span><span class="check" id="restTime">30分钟</span></div>
       <div class="sensitivity-item"><span>每日次数上限（参考/医嘱）</span><span class="check" id="maxTimes">4-6次</span></div>
       <div class="sensitivity-item"><span>皮肤观察频率</span><span class="check" id="checkFreq">每5分钟</span></div>
-    </div> <div id="cold_compress_timerTable"></div> <div id="cold_compress_timerDiff"></div> <div id="cold_compress_timerChart"></div> <div id="cold_compress_timerHist"></div>
+    </div>
+    <div class="tip-box" id="coldStaticNote" style="margin:8px 0;" data-zh="ℹ️ 间隔休息与皮肤检查频率是按部位与敏感度给出的静态参考：本页只在单次冷敷进行中及最后 1 分钟提示，不单独定时提醒「休息间隔」或「定时复查皮肤」。需要按频率提醒时请另用科室计时器，并注意后台标签页、锁屏或浏览器节流会延迟页面提醒。">ℹ️ Rest intervals and skin-check frequency are static references by body site and sensitivity: this page only cues during a single cold application and in the last minute. It does not run a separate rest-interval or scheduled skin-check reminder. Use a ward timer for frequency-based reminders, and note that background tabs, screen lock or throttling can delay on-page cues.</div>
+    <div id="cold_compress_timerTable"></div> <div id="cold_compress_timerDiff"></div> <div id="cold_compress_timerChart"></div> <div id="cold_compress_timerHist"></div>
     <div class="info-box">
       <strong>冷敷安全参考：</strong><br>
       关节扭伤：15-20分钟/次，间隔30分钟<br>
@@ -324,6 +326,7 @@ var __coldPlan = null;
 var __coldPhase = 'ready';
 var __coldAllowReset = false;
 var __coldOrderPrev = {};
+var __coldSensCommitted = 'normal';
 var __coldPartEn = {joint:'Joint', muscle:'Muscle', face:'Face', limb:'Limb', postop:'Post-op'};
 var __coldSensEn = {normal:'Normal skin', sensitive:'Sensitive skin', diabetic:'Diabetes / poor circulation', elderly:'Older adult'};
 
@@ -378,6 +381,11 @@ function __coldAskNotify(){
   }catch(e){}
 }
 function __coldOrderChange(){
+  if(isRunning){
+    ['orderMinutes','orderRest','orderMax'].forEach(function(id){ var e=document.getElementById(id); if(e&&__coldOrderPrev[id]!=null) e.value=__coldOrderPrev[id]; });
+    try{ ToolBox.showToast(__coldIsEn()?'Ordered duration, rest and daily limit are locked while the timer runs. Pause or reset first.':'计时运行中已锁定医嘱时长、休息与每日次数，请先暂停或重置。','warning'); }catch(e){}
+    return;
+  }
   if(__coldIsPausedRun()){
     if(!__coldConfirmReset('医嘱单次时长、休息或每日次数')){
       ['orderMinutes','orderRest','orderMax'].forEach(function(id){ var e=document.getElementById(id); if(e&&__coldOrderPrev[id]!=null) e.value=__coldOrderPrev[id]; });
@@ -426,9 +434,10 @@ function calc(){
   var sensSel = document.getElementById('sensitivity');
   if(isRunning && __coldPlan && sensSel.value !== __coldPlan.sens){
     sensSel.value = __coldPlan.sens;
-    try{ ToolBox.showToast(__coldPlan.en?'Sensitivity is locked while the timer runs.':'计时运行中已锁定皮肤敏感度。','warning'); }catch(e){}
+    try{ ToolBox.showToast(__coldIsEn()?'Sensitivity is locked while the timer runs.':'计时运行中已锁定皮肤敏感度。','warning'); }catch(e){}
   }
   var cfg = partConfig[currentPart];
+  if(!isRunning) __coldSensCommitted = sensSel.value;
   var sens = sensAdjust[sensSel.value];
   
   var baseTime = Math.round(cfg.time * sens.mult);
@@ -456,7 +465,7 @@ function calc(){
 function __coldPlanText(){
   var el=document.getElementById('runningPlan'); if(!el) return;
   if(!__coldPlan){ el.textContent=''; return; }
-  var en=__coldPlan.en;
+  var en=__coldIsEn();
   el.textContent=(en?'Current timer plan: ':'本次计时方案：')+(en?(__coldPartEn[__coldPlan.part]||__coldPlan.part):(partConfig[__coldPlan.part]||{}).name||__coldPlan.part)+' · '+(en?(__coldSensEn[__coldPlan.sens]||__coldPlan.sens):({normal:'正常皮肤',sensitive:'敏感皮肤',diabetic:'糖尿病/末梢循环差',elderly:'老年人'}[__coldPlan.sens]||__coldPlan.sens))+' · '+__coldPlan.minutes+(en?' min (sensitivity locked while running)':' 分钟（运行期间锁定敏感度）');
 }
 function toggleTimer(){
@@ -475,6 +484,7 @@ function startTimer(){
   __coldPlan={part:currentPart,sens:sensSel.value,minutes:Math.round(totalSeconds/60),en:(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&&TBKit.util.isEn())};
   sensSel.disabled=true;
   __coldPlanText();
+  ['orderMinutes','orderRest','orderMax'].forEach(function(id){ var e=document.getElementById(id); if(e) e.disabled=true; });
   isRunning = true;
   __coldPhase='running';
   __coldAskNotify();
@@ -524,6 +534,7 @@ function tickTimer(){
 function stopTimer(){
   isRunning = false;
   var sensSel=document.getElementById('sensitivity'); if(sensSel) sensSel.disabled=false;
+  ['orderMinutes','orderRest','orderMax'].forEach(function(id){ var e=document.getElementById(id); if(e) e.disabled=false; });
   __coldPlanText();
   if(timerEndAt > 0){ syncRemaining(); timerEndAt = 0; }
   if(timerInterval){ clearInterval(timerInterval); timerInterval = null; }
@@ -659,7 +670,7 @@ try{ __emrData(); }catch(e){}
     <h4><span class="h4-icon">📝</span>工具简介</h4>
     <p>按部位与皮肤耐受设定冷敷时长与间隔，预防冻伤并规范急性期消肿。</p>
     <h4><span class="h4-icon">✨</span>功能特点</h4>
-    <ul class="intro-features"><li>单次时长设定</li><li>间隔提醒</li><li>皮肤敏感自动缩短</li></ul>
+    <ul class="intro-features"><li>单次时长设定</li><li>间隔与检查频率静态参考</li><li>皮肤敏感自动缩短</li></ul>
     <h4><span class="h4-icon">🎯</span>使用场景</h4>
     <ul class="intro-scenes"><li>扭伤急性期 15–20 min/次</li><li>术后垫纱布隔离皮肤</li><li>小儿或糖尿病加强巡视</li></ul>
     </div>
@@ -723,8 +734,19 @@ function __cold_compress_timerRender(keys,rk,en){
         TBKit.matrix.table('#cold_compress_timerTable',{head:head,rows:rows});
         TBKit.util.diffBox('#cold_compress_timerDiff');
         TBKit.history.mount('#cold_compress_timerHist',function(rec){
-            __cold_compress_timer_skip=true;
             var __wasRunning=isRunning;
+            var __wasPaused=__coldIsPausedRun();
+            if(__wasRunning||__wasPaused){
+                var __en=__coldIsEn();
+                var __el=__coldElapsedSeconds(), __m=Math.floor(__el/60), __s2=__el%60;
+                var __pn=__coldPlan?((__en?(__coldPartEn[__coldPlan.part]||__coldPlan.part):((partConfig[__coldPlan.part]||{}).name||__coldPlan.part))+' · '+__coldPlan.minutes+(__en?' min':' 分钟')):'';
+                var __msg=__en
+                    ?('The current timer is '+(__wasRunning?'running':'paused')+' ('+__m+' min '+__s2+' s elapsed'+(__pn?('; plan: '+__pn):'')+'). Loading this history record will stop and reset the current timer. Continue?')
+                    :('当前计时'+(__wasRunning?'进行中':'已暂停')+'（已冷敷 '+__m+' 分 '+__s2+' 秒'+(__pn?('；方案：'+__pn):'')+'）。载入该历史记录会停止并重置当前计时，是否继续？');
+                var __ok=false; try{ __ok=window.confirm(__msg); }catch(e){ __ok=true; }
+                if(!__ok){ __cold_compress_timer_skip=false; return; }
+            }
+            __cold_compress_timer_skip=true;
             try{
                 if(__wasRunning) stopTimer();
                 if(rec.__part&&partConfig[rec.__part]){
@@ -817,7 +839,25 @@ function __cold_compress_timerExport(){
     }catch(e){}
     try { TBKit.util.exportTable('#cold_compress_timerTable','cold-compress-timer.csv'); } catch(e){}
 }
-function __coldApplyPreset(){ if(__coldIsPausedRun()){ if(!__coldConfirmReset('预设参数')) return; __coldAllowReset=true; __coldPhase='ready'; __coldPlan=null; } ['orderMinutes','orderRest','orderMax'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';}); calc(); __coldAllowReset=false; }
+function __coldApplyPreset(){
+  var se=document.getElementById('sensitivity');
+  if(isRunning){
+    if(se&&__coldPlan) se.value=__coldPlan.sens;
+    try{ ToolBox.showToast(__coldIsEn()?'Presets are locked while the timer runs. Pause or reset first.':'计时运行中不能切换预设，请先暂停或重置。','warning'); }catch(e){}
+    calc();
+    return;
+  }
+  if(__coldIsPausedRun()){
+    if(!__coldConfirmReset('预设参数')){
+      if(se) se.value=__coldSensCommitted;
+      calc();
+      return;
+    }
+    __coldAllowReset=true; __coldPhase='ready'; __coldPlan=null;
+  }
+  ['orderMinutes','orderRest','orderMax'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  calc(); __coldAllowReset=false;
+}
 function __cold_compress_timerPresets(){
     if (typeof TBKit === 'undefined') return;
     TBKit.preset.bar('#cold_compress_timerPresets',[{label:'默认参数',labelEn:'Default',values:{'sensitivity':'normal'}},

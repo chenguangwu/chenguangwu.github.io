@@ -2,6 +2,37 @@
 "use strict";
 const { runCase } = require("./verify_it_calc.js");
 const CASES = [
+// ===== 第259批：冷敷敏感计时 5 卡 =====
+{
+  slug: "clinical-nursing/cold-compress-timer",
+  clicks: ["__coldPlan={part:'joint',sens:'normal',minutes:20,en:false};globalThis.TBKit={util:{isEn:function(){return true;}}};__coldPlanText();var t=document.getElementById('runningPlan').textContent;document.getElementById('__tbProbe').textContent='COLDLANG '+((t.indexOf('Current timer plan:')>=0&&t.indexOf('20 min')>=0&&!/[\\u4e00-\\u9fa5]/.test(t))?'OK':'BAD '+t);"],
+  expect: ["COLDLANG OK"],
+  ref: "第259批·卡1：运行方案文案按当前语言渲染，启动时中文、切到英文后应显示 Current timer plan … 20 min；旧实现读启动时固定的 __coldPlan.en，运行中切语言不更新。"
+},
+{
+  slug: "clinical-nursing/cold-compress-timer",
+  clicks: ["var se=document.getElementById('sensitivity');se.value='normal';totalSeconds=1200;remainingSeconds=600;isRunning=false;calc();se.value='sensitive';globalThis.confirm=function(){return false;};__coldApplyPreset();delete globalThis.confirm;document.getElementById('__tbProbe').textContent='COLDPRESET '+((se.value==='normal')?'OK':'BAD '+se.value);"],
+  expect: ["COLDPRESET OK"],
+  ref: "第259批·卡4：预设组件先写值再回调，暂停态取消确认时必须把敏感度回滚到已生效值；旧实现取消后 return，写入的 sensitive 残留而计时方案仍是 normal。"
+},
+{
+  slug: "clinical-nursing/cold-compress-timer",
+  clicks: ["var e=document.getElementById('orderMinutes');__coldOrderPrev={orderMinutes:'20'};e.value='8';isRunning=true;__coldOrderChange();isRunning=false;document.getElementById('__tbProbe').textContent='COLDRUNLOCK '+((e.value==='20')?'OK':'BAD '+e.value);"],
+  expect: ["COLDRUNLOCK OK"],
+  ref: "第259批·卡5：计时运行中修改医嘱时长应被拒绝并回滚到运行前值，建议与正在跑的计时不得分叉；旧实现运行中直接 calc()，建议变 8 分钟而计时仍按 20 分钟结束。"
+},
+{
+  slug: "clinical-nursing/cold-compress-timer",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');var i=h.indexOf('window.confirm(__msg)'),j=h.indexOf('if(__wasRunning) stopTimer();');var ok=i>=0&&j>i&&h.indexOf('载入该历史记录会停止并重置当前计时')>=0;document.getElementById('__tbProbe').textContent='COLDREPLAY '+((ok)?'OK':'BAD '+i+'/'+j);"],
+  expect: ["COLDREPLAY OK"],
+  ref: "第259批·卡3：历史回放必须先弹出含「已冷敷时长 + 当前方案」的确认框，确认后才 stopTimer/重置；旧实现先停表后提示，且不展示原进度。"
+},
+{
+  slug: "clinical-nursing/cold-compress-timer",
+  clicks: ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/clinical-nursing/cold-compress-timer.html','utf8');var ok=h.indexOf('<li>间隔提醒</li>')<0&&h.indexOf('不单独定时提醒')>=0&&h.indexOf('id=\"coldStaticNote\"')>=0;document.getElementById('__tbProbe').textContent='COLDSNOTE '+((ok)?'OK':'BAD');"],
+  expect: ["COLDSNOTE OK"],
+  ref: "第259批·卡2：页面不再宣称「间隔提醒」，并明确间隔休息与检查频率只是静态参考、不单独定时提醒，需另用科室计时器且注意后台节流。"
+},
 // ===== 第258批：简易呼吸器 5 卡 =====
 {
   slug: "clinical-nursing/bag-valve-mask",
