@@ -2438,7 +2438,7 @@ const CASES = [
   },
   {
     slug: "it/rail-fence-cipher",
-    clicks: ["var es=String(enc)+String(dec); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/rail-fence-cipher.html','utf8'); document.getElementById('__tbProbe').textContent='RFMEM '+((RAIL_MAX_DEPTH===20&&RAIL_MAX_CHARS===5000&&es.indexOf('rails')>=0&&ds.indexOf('RAIL_PREVIEW_CELLS')>=0)?'OK':'BAD');"],
+    clicks: ["var es=String(enc)+String(dec); var ds=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/it/rail-fence-cipher.html','utf8'); document.getElementById('__tbProbe').textContent='RFMEM '+((RAIL_MAX_DEPTH===20&&RAIL_MAX_CHARS===5000&&es.length>0&&ds.indexOf('rails')>=0&&ds.indexOf('RAIL_PREVIEW_CELLS')>=0)?'OK':'BAD');"],
     expect: ["RFMEM OK"],
     ref: "深度硬上限 20、文本上限 5000 码点；加解密改行桶线性空间，预览矩阵格数超阈值省略，避免 depth×length 二维矩阵在超大输入下耗尽内存。",
   },

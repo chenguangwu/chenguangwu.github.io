@@ -99,7 +99,7 @@ window.INDUSTRY_INFO = {
   'transport'            : { name: '交通运输', icon: '🚚', hot: 169787 },
   'gastroenterology'     : { name: '消化内科', icon: '🩻', hot: 167806 },
   'nutrition'            : { name: '营养膳食', icon: '🥗', hot: 165574 },
-  'advertising'          : { name: '广告设计', icon: '📣', hot: 164507 },
+  'advertising'          : { name: '广告设计', icon: '📣', hot: 164508 },
   'pediatrics'           : { name: '儿科医学', icon: '🧒', hot: 155510 },
   'telecom'              : { name: '通信技术', icon: '📡', hot: 153740 },
   'reproductive-medicine': { name: '生殖医学', icon: '🧬', hot: 150634 },
