@@ -265,10 +265,11 @@ var en=false; try{en=!!(typeof TBKit!=='undefined'&&TBKit.util&&TBKit.util.isEn&
 document.getElementById('ckdRow').style.display=document.getElementById('ckd').checked?'flex':'none';
 // RHEMCLR：核心检验值留空时不得给出阴阳性/活动度结论
 var __rhReq=['ua'];
-if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter serum uric acid value.':'请填写血尿酸值')+'</p>';['gout_uric_acidTable','gout_uric_acidDiff','gout_uric_acidChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});return;}
+if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e.value).trim()==='';})){try{window.__gout_uric_acid_lastEval=null;}catch(e){}document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Please enter serum uric acid value.':'请填写血尿酸值')+'</p>';['gout_uric_acidTable','gout_uric_acidDiff','gout_uric_acidChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});return;}
 
   var ua=parseFloat(document.getElementById('ua').value.trim());
   if(!isFinite(ua)||ua<60||ua>900){
+    try{window.__gout_uric_acid_lastEval=null;}catch(e){}
     document.getElementById('result').innerHTML='<p style="color:var(--danger)">⚠ '+(en?'Invalid uric acid value: enter a lab result between 60 and 900 μmol/L; negative, zero, or out-of-range results cannot be used to judge target attainment.':'血尿酸数值无效：请输入 60–900 μmol/L 之间的检验值；负数、0 或超出范围的结果不能作为达标判断依据。')+'</p>';
     ['gout_uric_acidTable','gout_uric_acidDiff','gout_uric_acidChart'].forEach(function(id){var el=document.getElementById(id);if(el)el.innerHTML='';});
     return;
@@ -341,13 +342,14 @@ if(__rhReq.some(function(k){var e=document.getElementById(k);return !e||String(e
   __gout_uric_acid_lastEval={ua:ua,stage:stage,target:target,targetMet:targetMet,diff:diff,gapText:gapText,
     ckd:hasCKD,stones:hasStones,tophi:tophiChecked,cvd:hasCVD,hyper:hasHyper,
     ckdStage:hasCKD?document.getElementById('ckdStage').value:'',
-    drugs:drugs.map(function(d){return d.name;}).join('、')};
+    drugs:drugs.map(function(d){return d.name;}).join('、'),
+    drugsEn:drugs.map(function(d){return d.nameEn;}).join(', ')};
   html+='</ul></div>';
 
   if(stage!=='acute'){
     html+='<div class="ref-card"><h4>'+(en?'Urate-lowering therapy (ULT) recommendations':'降尿酸药物(ULT)推荐')+'</h4><ul>';
     drugs.forEach(function(d){
-      html+='<li><strong>'+(en?d.nameEn:d.name)+'</strong>：'+(en?d.doseEn:d.dose)+'<br><span style="color:var(--text-muted);font-size:12px;">'+(en?d.noteEn:d.note)+'</span></li>';
+      html+='<li><strong>'+(en?d.nameEn:d.name)+'</strong>'+(en?': ':'：')+(en?d.doseEn:d.dose)+'<br><span style="color:var(--text-muted);font-size:12px;">'+(en?d.noteEn:d.note)+'</span></li>';
     });
     html+='</ul></div>';
   }
@@ -480,12 +482,16 @@ function __gout_uric_acidTime(t){
 function __gout_uric_acidRender(keys,rk,en){
     try{
         var arr=TBKit.history.list().slice(0,10);
-        var head=[en?'Time':'时间'].concat(keys).concat([en?'Verdict':'结论',rk]);
+        var __cols=[['ua',en?'Uric acid':'血尿酸'],['stage',en?'Stage':'分期'],['ckd',en?'CKD':'CKD'],['ckdStage',en?'CKD stage':'CKD分期'],['stones',en?'Stones':'结石'],['tophi',en?'Tophi':'痛风石'],['cvd',en?'CVD':'心血管病'],['hyper',en?'Family history':'家族史']];
+        var head=[en?'Time':'时间'].concat(__cols.map(function(c){return c[1];})).concat([rk]);
         var rows=arr.map(function(it){
             var row=[__gout_uric_acidTime(it.t)];
-            for(var i=0;i<keys.length;i++){var v=it.d[keys[i]];row.push(v==null?'':v);}
-            var sc=parseFloat(it.d.__tbScore);
-            row.push(isFinite(sc)?(sc>=1?(en?'Valid':'评估有效'):(en?'Invalid':'评估无效')):'-');
+            for(var i=0;i<__cols.length;i++){
+                var v=it.d[__cols[i][0]];
+                if(v==null||v==='') row.push(en?'not recorded':'未记录');
+                else if(__cols[i][0]==='stage') row.push(({acute:en?'Acute':'急性发作期',inter:en?'Intercritical':'间歇期',chronic:en?'Chronic':'慢性期'}[v]||v));
+                else row.push(v);
+            }
             var r=it.d[rk];row.push(r==null?'':r);
             return row;
         });
@@ -514,11 +520,11 @@ function __gout_uric_acidRender(keys,rk,en){
         });
         var nums=[],labels=[];
         for(var j=arr.length-1;j>=0;j--){
-            var v=parseFloat(arr[j].d.__tbScore);
+            var v=parseFloat(arr[j].d.__ua);
             if(isFinite(v)){nums.push(v);labels.push(__gout_uric_acidTime(arr[j].t));}
         }
         if(nums.length>=2){
-            TBKit.chart.line('#gout_uric_acidChart',{labels:labels,series:[{name:en?'Validity trend':'有效性趋势',data:nums}]});
+            TBKit.chart.line('#gout_uric_acidChart',{labels:labels,series:[{name:en?'Uric acid trend (μmol/L)':'血尿酸趋势 (μmol/L)',data:nums}]});
         }
     }catch(e3){}
 }
@@ -550,26 +556,27 @@ function __gout_uric_acidExtras(){
     for(var i=0;i<keys.length;i++) rec[keys[i]]=snap[keys[i]];
     rec[rk]=res;
     rec.__tbScore=score;
+    rec.__ua=snap.ua;
     TBKit.history.record(rec);
     __gout_uric_acidRender(keys,rk,en);
 }
 function __gout_uric_acidExport(){
     if (typeof TBKit === 'undefined') return;
     var e=__gout_uric_acid_lastEval;
-    if(!e){ return; }
+    if(!e){ try{alert((TBKit.util&&TBKit.util.isEn())?'Run a valid assessment first, then export.':'请先完成一次有效评估后再导出');}catch(err){} return; }
     var en=(TBKit.util&&TBKit.util.isEn())?true:false;
-    var stageText=({acute:'急性发作期',inter:'间歇期',chronic:'慢性期'}[e.stage]||e.stage);
+    var stageText=({acute:en?'Acute flare':'急性发作期',inter:en?'Intercritical':'间歇期',chronic:en?'Chronic':'慢性期'}[e.stage]||e.stage);
     var rows=[
       en?['Serum urate (umol/L)','Target (umol/L)','Target met','Gap (umol/L)','Gout stage','CKD','CKD stage','Urinary stones','Tophi','Cardiovascular disease','Family history','ULT drugs']:
          ['血尿酸(μmol/L)','靶目标(μmol/L)','是否达标','差距(μmol/L)','痛风分期','慢性肾病','CKD分期','尿路结石史','痛风石','心血管疾病','高尿酸血症家族史','ULT药物'],
       [e.ua,e.target,e.targetMet?(en?'Yes':'是'):(en?'No':'否'),(e.diff>0?'+':'')+e.diff,stageText,
-       e.ckd?(en?'Yes':'是'):(en?'No':'否'),e.ckdStage||'',e.stones?(en?'Yes':'是'):(en?'No':'否'),e.tophi?(en?'Yes':'是'):(en?'No':'否'),e.cvd?(en?'Yes':'是'):(en?'No':'否'),e.hyper?(en?'Yes':'是'):(en?'No':'否'),e.drugs]
+       e.ckd?(en?'Yes':'是'):(en?'No':'否'),e.ckdStage||'',e.stones?(en?'Yes':'是'):(en?'No':'否'),e.tophi?(en?'Yes':'是'):(en?'No':'否'),e.cvd?(en?'Yes':'是'):(en?'No':'否'),e.hyper?(en?'Yes':'是'):(en?'No':'否'),(en?(e.drugsEn||e.drugs):e.drugs)]
     ];
     try { TBKit.util.exportCsv('gout-uric-acid-current.csv',rows); } catch(e2){}
 }
 function __gout_uric_acidPresets(){
     if (typeof TBKit === 'undefined') return;
-    TBKit.preset.bar('#gout_uric_acidPresets',[{label:'默认参数',labelEn:'Default',values:{'ua':'480', 'stage':'inter', 'ckdStage':'3'}},
+    TBKit.preset.bar('#gout_uric_acidPresets',[{label:'默认参数',labelEn:'Default',values:{'ua':'480', 'stage':'inter', 'ckdStage':'3a'}},
   {"label":"慢性痛风石·CKD3期","labelEn":"Chronic tophi CKD3","values":{"ua":"540","stage":"chronic","ckd":true,"stones":true,"tophi":true,"cvd":true,"hyper":true,"ckdStage":"3"}},
   {"label":"急性期·无并发症","labelEn":"Acute no comorb","values":{"ua":"480","stage":"acute","ckd":false,"stones":false,"tophi":false,"cvd":false,"hyper":false,"ckdStage":"2"}},
   {"label":"间歇期·肾结石","labelEn":"Intercritic stones","values":{"ua":"420","stage":"inter","ckd":false,"stones":true,"tophi":false,"cvd":false,"hyper":true,"ckdStage":"2"}}],function(){ calc(); });
