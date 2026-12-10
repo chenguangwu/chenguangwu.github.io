@@ -219,7 +219,7 @@ const CASES = [
   },
   {
     slug: "fun/blink-counter",
-    clicks: ["localStorage.removeItem('blink_history');running=false;startTime=Date.now()-30000;__monoLast=Date.now()-30000;document.getElementById('duration').value='60';finishTest();var h=JSON.parse(localStorage.getItem('blink_history')||'[]');document.getElementById('history').textContent='BLINK0 '+(h.length===1&&h[0].count===0?'OK':'BAD n='+h.length+' c='+(h[0]&&h[0].count));"],
+    clicks: ["localStorage.removeItem('blink_history');running=false;startTime=monoNow()-30000;document.getElementById('duration').value='60';finishTest();var h=JSON.parse(localStorage.getItem('blink_history')||'[]');document.getElementById('history').textContent='BLINK0 '+(h.length===1&&h[0].count===0?'OK':'BAD n='+h.length+' c='+(h[0]&&h[0].count));"],
     expect: ["BLINK0 OK"],
     ref: "第2批·零次有效记录回归锁：有效完成（elapsed>0）即使 blinks=0 也必须落库；旧实现 `if(blinks>0)` 把合法零次记录丢弃 ⇒ 历史为空。本例模拟 30 秒测试、零眨眼结束，历史应含 1 条 count=0 记录。取消流程走 resetTest，不进入 finishTest；默认态无历史锚串。",
   },
@@ -1949,6 +1949,24 @@ const CASES = [
     expect: ["BLINKEARLY OK"],
     ref: "第346批：60 秒测试在第 2 秒手动停止须提示未完成且不写历史；旧实现 stopTest 直接 finishTest，只要超过 1 秒就落库。"
   },
+{
+  slug:"fun/blink-counter",
+  clicks:["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/fun/blink-counter.html','utf8');var ok=h.indexOf('performance.now')>=0&&h.indexOf('__monoLast')<0;document.getElementById('__tbProbe').textContent='MONOPERF '+(ok?'OK':'BAD');"],
+  expect:["MONOPERF OK"],
+  ref:"第352批：计时须用 performance.now 等单调时钟，不再依赖可回拨/前跳的 Date.now 夹值。"
+},
+{
+  slug:"fun/pong",
+  clicks:["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/pong.html','utf8'));var ok=h.indexOf('if (e.ctrlKey || e.metaKey || e.altKey) return;')>=0&&h.indexOf('keys[e.key] = true')>=0;document.getElementById('__tbProbe').textContent='PONGMOD '+(ok?'OK':'BAD');"],
+  expect:["PONGMOD OK"],
+  ref:"第352批：画布 keydown 须先放行 Ctrl/Meta/Alt 组合，再设置游戏按键或阻止默认行为。"
+},
+{
+  slug:"fun/breakout",
+  clicks:["var h=String(__tbFs.readFileSync(process.cwd()+'/tools/fun/breakout.html','utf8'));var ok=h.indexOf('if(e.ctrlKey || e.metaKey || e.altKey) return;')>=0&&h.indexOf('keys.left = true')>=0;document.getElementById('__tbProbe').textContent='BREAKMOD '+(ok?'OK':'BAD');"],
+  expect:["BREAKMOD OK"],
+  ref:"第352批：打砖块 keydown 须先放行修饰键组合，Ctrl/Meta+A 等快捷键不得被左移逻辑吞掉。"
+}
 ];
 async function main() {
   const only = process.argv.slice(2);
