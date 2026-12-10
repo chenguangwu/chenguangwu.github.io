@@ -4,6 +4,31 @@ const { runCase } = require("./verify_it_calc.js");
 const fs = require("fs");
 globalThis.__tbFs = fs;
 const CASES = [
+// ===== 第264批：肾性贫血 EPO 零值/铁未评估/达标不给可执行剂量 =====
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "clicks": ["document.getElementById('ferritin').value='0';document.getElementById('tsat').value='25';calc();var t=document.getElementById('result').textContent;if(t.indexOf('零值建议复核检验报告')<0) throw new Error('RAZERO BAD '+t.slice(0,80));"],
+  "expect": ["零值建议复核检验报告"],
+  "ref": "第264批·卡3：铁蛋白为 0 时缺铁分支必须带「零值建议复核检验报告」提示；旧实现 zeroNote 只拼到中文串尾部，英文分支丢失提示。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "clicks": ["globalThis.TBKit={util:{isEn:function(){return true;},diffBox:function(){},exportTable:function(){}},history:{list:function(){return [];},last:function(){return null;},record:function(){},mount:function(){}},matrix:{table:function(){}},chart:{line:function(){}}};document.getElementById('ferritin').value='0';document.getElementById('tsat').value='25';calc();var t=document.getElementById('result').textContent;if(t.indexOf('Zero value: verify against the lab report')<0) throw new Error('RAZEROEN BAD '+t.slice(0,80));"],
+  "expect": ["Zero value: verify against the lab report"],
+  "ref": "第264批·卡3：英文态零值同样提示复核检验报告；旧实现英文分支没有 zeroNote。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "clicks": ["document.getElementById('ferritin').value='';document.getElementById('tsat').value='';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('先评估铁状态')>=0&&t.indexOf('EPO单次剂量 (IU)')<0&&t.indexOf('减量25%')<0;if(!ok) throw new Error('RAIRON BAD '+t.slice(0,120));"],
+  "expect": ["先评估铁状态"],
+  "ref": "第264批·卡3/卡5：铁蛋白与 TSAT 都未填时只提示先评估铁状态，不给 EPO 数值也不展示剂量调整指令；旧实现铁未评估仍输出具体剂量与调整原则。"
+},
+{
+  "slug": "nephrology/renal-anemia-epo",
+  "clicks": ["document.getElementById('hgb').value='115';document.getElementById('targetHgb').value='110';calc();var t=document.getElementById('result').textContent;var ok=t.indexOf('关于剂量调整')>=0&&t.indexOf('减量25%')<0&&t.indexOf('暂停EPO')<0;if(!ok) throw new Error('RANOTNEED BAD '+t.slice(0,120));"],
+  "expect": ["关于剂量调整"],
+  "ref": "第264批·卡5：HGB 达标（暂不需要 EPO）时不展示可执行的增减量/暂停恢复指令，只保留个体化说明；旧实现无条件展示「EPO剂量调整原则」清单。"
+},
 {
   "slug": "nephrology/ca-p-product",
   "inputs": {
