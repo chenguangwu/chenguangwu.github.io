@@ -406,7 +406,26 @@ function removeCity(c){
   if(sel){ try{ sel.focus(); }catch(_){} }
 }
 var __tzManual=false;
-function markManual(){ __tzManual=true; }
+var __dstOverrideMs=null;
+function __dstWallCands(ds,ts){
+  var y=+ds.slice(0,4), m=+ds.slice(5,7), d=+ds.slice(8,10), hh=+ts.slice(0,2), mm=+ts.slice(3,5);
+  var wall=Date.UTC(y,m-1,d,hh,mm);
+  var offs=[];
+  [-36,-24,-1,0,1,24,36].forEach(function(k){
+    var off=-new Date(wall+k*3600000).getTimezoneOffset(); // 东正
+    if(offs.indexOf(off)<0) offs.push(off);
+  });
+  var out=[];
+  offs.forEach(function(off){
+    var ms=wall-off*60000, dd=new Date(ms);
+    if(dd.getFullYear()===y&&dd.getMonth()===m-1&&dd.getDate()===d&&dd.getHours()===hh&&dd.getMinutes()===mm&&out.indexOf(ms)<0) out.push(ms);
+  });
+  out.sort(function(a,b){return a-b;});
+  return out;
+}
+function __dstOffsetText(ms){var off=-new Date(ms).getTimezoneOffset();var sign=off>=0?'+':'-';var a=Math.abs(off);return 'UTC'+sign+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');}
+function __dstChoose(ms){__dstOverrideMs=ms;render();}
+function markManual(){ __tzManual=true; __dstOverrideMs=null; }
 function resetLive(){
   __tzManual=false;
   document.getElementById('localTime').value='';
@@ -432,7 +451,26 @@ function render(){
   }
   let now;
   if(__tzManual){
-    now=new Date(localD+'T'+localT);
+    // 夏令时切换日：本机墙面时间可能不存在（跳变）或出现两次（回拨），先求候选瞬间。
+    var cands=__dstWallCands(localD,localT);
+    if(!cands.length){
+      var sug='';
+      for(var step=1;step<=180;step++){
+        var w2=Date.UTC(+localD.slice(0,4),+localD.slice(5,7)-1,+localD.slice(8,10),+localT.slice(0,2),+localT.slice(3,5))+step*60000;
+        var dd2=new Date(w2);
+        var ds2=dd2.getUTCFullYear()+'-'+String(dd2.getUTCMonth()+1).padStart(2,'0')+'-'+String(dd2.getUTCDate()).padStart(2,'0');
+        var ts2=String(dd2.getUTCHours()).padStart(2,'0')+':'+String(dd2.getUTCMinutes()).padStart(2,'0');
+        if(__dstWallCands(ds2,ts2).length){ sug=ts2; break; }
+      }
+      grid.innerHTML='<p style="color:var(--warning);padding:12px;">'+(__en?'This local time does not exist (skipped by daylight saving). ':'该本地时间不存在（夏令时跳变跳过）。')+(sug?(__en?'Nearest valid time: ':'最近的合法时间：')+sug:(__en?'Please correct the time.':'请更正时间。'))+'</p>';
+      return;
+    }
+    if(cands.length>1 && __dstOverrideMs===null){
+      grid.innerHTML='<p style="color:var(--warning);padding:12px;">'+(__en?'This local time occurs twice on the daylight-saving switch day. Choose one:':'该本地时间在夏令时回拨当天出现两次，请选择其中一次：')+'</p>'+
+        cands.map(function(ms,i){return '<button type="button" class="btn" style="margin:4px 6px 0 0;" onclick="__dstChoose('+ms+')">'+(__en?'Occurrence ':'第 ')+(i+1)+(__en?' · ':' 次 · ')+__dstOffsetText(ms)+'</button>';}).join('');
+      return;
+    }
+    now=new Date(cands.length>1?__dstOverrideMs:cands[0]);
     if(!now||typeof now.getTime!=='function'||isNaN(now.getTime())){
       grid.innerHTML='<p style="color:var(--danger);padding:12px;">'+(__en?'Invalid date or time.':'日期或时间无效。')+'</p>';
       return;

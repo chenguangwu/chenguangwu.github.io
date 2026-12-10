@@ -285,6 +285,26 @@ function setNow(){
 }
 
 var __lastMs=null;
+var __advDstPick=null, __advDstKey='';
+function __advWallKey(){return document.getElementById('fromTz').value+'|'+document.getElementById('fromTime').value;}
+function __advCandidates(tz,y,m,d,h,min){
+  var wall=Date.UTC(y,m-1,d,h,min);
+  var offs=[];
+  [-36,-24,-1,0,1,24,36].forEach(function(k){
+    var off=tzOffsetAt(tz, wall + k*3600000);
+    if(offs.indexOf(off)<0) offs.push(off);
+  });
+  var out=[];
+  offs.forEach(function(off){
+    var ms=wall-off*60000;
+    var p=tzParts(tz,ms);
+    if(p.year===y&&p.month===m&&p.day===d&&p.hour===h&&p.minute===min && out.indexOf(ms)<0) out.push(ms);
+  });
+  out.sort(function(a,b){return a-b;});
+  return out;
+}
+function __advOffsetText(tz,ms){var off=tzOffsetAt(tz,ms);var sign=off>=0?'+':'-';var a=Math.abs(off);return 'UTC'+sign+Math.floor(a/60)+':'+String(a%60).padStart(2,'0');}
+function __advChooseDst(i){ __advDstPick=i; convert(); }
 function convert(){
   const fromTz = document.getElementById('fromTz').value;
   const toTz = document.getElementById('toTz').value;
@@ -301,9 +321,34 @@ function convert(){
   const [datePart, timePart] = timeStr.split('T');
   const [y, m, d] = datePart.split('-').map(Number);
   const [h, min] = timePart.split(':').map(Number);
-  // 使用 Intl 获取时区偏移
-  const offsetMs = getOffsetMinutes(fromTz, y, m, d, h, min) * 60000;
-  const utcMs = Date.UTC(y, m-1, d, h, min) - offsetMs;
+  // 夏令时切换日：同一墙面时间可能不存在（跳变）或出现两次（回拨），先求候选瞬间。
+  const key=__advWallKey();
+  if(key!==__advDstKey){ __advDstKey=key; __advDstPick=null; }
+  const cands=__advCandidates(fromTz,y,m,d,h,min);
+  if(!cands.length){
+    __lastMs=null;
+    var __toTimeGap=document.getElementById('toTime');if(__toTimeGap)__toTimeGap.value='';
+    ['timezone_converter_advancedTable','timezone_converter_advancedDiff','timezone_converter_advancedChart'].forEach(function(id){var e=document.getElementById(id);if(e)e.innerHTML='';});
+    // 向后找最近的合法墙面时间，仅作更正建议，不替用户静默改写
+    var suggestion='';
+    for(var step=1;step<=180;step++){
+      var w2=Date.UTC(y,m-1,d,h,min)+step*60000;
+      var dd=new Date(w2);
+      var sy=dd.getUTCFullYear(),sm=dd.getUTCMonth()+1,sd=dd.getUTCDate(),sh=dd.getUTCHours(),smin=dd.getUTCMinutes();
+      if(__advCandidates(fromTz,sy,sm,sd,sh,smin).length){ suggestion=String(sh).padStart(2,'0')+':'+String(smin).padStart(2,'0'); break; }
+    }
+    var enG=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--danger)">'+(enG?'This local time does not exist in '+fromTz+' (skipped by daylight saving). ':'该本地时间在 '+fromTz+' 不存在（夏令时跳变跳过）。')+(suggestion?(enG?'Nearest valid time: ':'最近的合法时间：')+suggestion:(enG?'Please correct the time.':'请更正时间。'))+'</p>';
+    return;
+  }
+  if(cands.length>1 && __advDstPick===null){
+    __lastMs=null;
+    var enD=(document.documentElement.lang||'').toLowerCase().indexOf('en')===0;
+    document.getElementById('resultBox').innerHTML='<p style="color:var(--warning)">'+(enD?'This local time occurs twice on the daylight-saving switch day. Choose one:':'该本地时间在夏令时回拨当天出现两次，请选择其中一次：')+'</p>'+
+      cands.map(function(ms,i){return '<button type="button" class="btn" style="margin:4px 6px 0 0;" onclick="__advChooseDst('+i+')">'+(enD?'Occurrence ':'第 ')+(i+1)+(enD?' · ':' 次 · ')+__advOffsetText(fromTz,ms)+'</button>';}).join('');
+    return;
+  }
+  const utcMs = cands.length>1 ? cands[__advDstPick] : cands[0];
   if(!isFinite(utcMs)){
     __lastMs=null;
     var __toTime2=document.getElementById('toTime');if(__toTime2)__toTime2.value='';

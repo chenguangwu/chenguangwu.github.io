@@ -764,6 +764,24 @@ const CASES = [
   "ref": "签证分类一致性：免签统计/筛选只计 type=free，有条件免签与落地签独立分类并各自计数，不混入免签；页面提示免签/落地签均须满足护照有效期、入境目的与口岸条件。源码守卫 + 筛选各类型与统计数字真机复核。"
 },
 {
+  "slug": "travel/timezone-converter-advanced",
+  "clicks": ["document.getElementById('fromTz').value='America/New_York';document.getElementById('fromTime').value='2026-03-08T02:30';convert();"],
+  "expect": ["不存在（夏令时跳变跳过）", "最近的合法时间"],
+  "ref": "夏令时跳变：America/New_York 2026-03-08 02:30 该墙面时间不存在。新实现用候选瞬间比对 Intl 分量判定无解，提示不存在并给出最近合法时间 03:00，不静默顺延；旧实现两轮偏移会把它悄悄变成 03:30。"
+},
+{
+  "slug": "travel/timezone-converter-advanced",
+  "clicks": ["document.getElementById('fromTz').value='America/New_York';document.getElementById('fromTime').value='2026-11-01T01:30';convert();"],
+  "expect": ["出现两次", "第 1 次 · UTC-4:00", "第 2 次 · UTC-5:00"],
+  "ref": "夏令时回拨：2026-11-01 01:30 在同一时区出现两次。新实现列出两个候选偏移（UTC-4/-5）让用户明确选择，选择后才给出换算结果；旧实现只取其中一次且不说明。"
+},
+{
+  "slug": "travel/world-timezone-converter",
+  "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/world-timezone-converter.html','utf8');var ok=h.indexOf('__dstWallCands')>=0&&h.indexOf('夏令时跳变跳过')>=0&&h.indexOf('出现两次')>=0&&h.indexOf('__dstChoose')>=0&&h.indexOf('最近合法时间')<0;document.getElementById('__tbProbe').textContent='TZDSTLOC '+(ok?'OK':'BAD');"],
+  "expect": ["TZDSTLOC OK"],
+  "ref": "本机夏令时歧义：世界时区页手动时间原用 new Date(localD+'T'+localT) 静默转换。新实现以本机偏移候选集合还原墙面时间：无候选提示「不存在（夏令时跳变跳过）」并给最近合法时间；两候选项要求点选第 1/2 次（含 UTC 偏移）后才渲染。源码守卫；America/New_York 下 2026-03-08 02:30 与 2026-11-01 01:30 已用 TZ 探针实测。"
+},
+{
   "slug": "travel/luggage-size-checker",
   "clicks": ["var h=globalThis.__tbFs.readFileSync(process.cwd()+'/tools/travel/luggage-size-checker.html','utf8');var ok=h.indexOf('<button type=\"button\" class=\"filter-chip')>=0&&h.indexOf('<button type=\"button\" class=\"baggage-tab')>=0&&h.indexOf('span class=\"filter-chip')<0&&h.indexOf('aria-pressed=\"true\"')>=0&&h.indexOf('aria-selected=\"true\"')>=0&&h.indexOf('role=\"status\" aria-live=\"polite\"')>=0&&h.indexOf('__ls.textContent=')>=0;document.getElementById('__tbProbe').textContent='LUGA11Y '+(ok?'OK':'BAD');"],
   "expect": ["LUGA11Y OK"],
