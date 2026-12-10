@@ -1461,6 +1461,24 @@ const CASES = [
   expect: ["SCSEL OK"],
   ref: "分母快捷项选中态：setN(5000) 后 5000 按钮 aria-pressed=true 且带 active 样式；手动把 n 改 1000 并 calc 后，1000 选中、5000 取消。旧版 setN 只改值不维护状态 ⇒ BAD。"
 },
+  {
+    slug: "surveying/slope-percent",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/surveying/slope-percent.html','utf8');var ok=src.indexOf(\"['h','d'].forEach\")>=0&&src.indexOf(\"addEventListener('input',function(){calcTool();})\")>=0;document.getElementById('__tbProbe').textContent='SLOPEBIND '+(ok?'OK':'BAD');"],
+    expect: ["SLOPEBIND OK"],
+    ref: "第343批：输入监听须延迟查找 calcTool，不能把替换前的旧函数直接传给 addEventListener，否则辅助表不随输入刷新。"
+  },
+  {
+    slug: "surveying/stadia-distance",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/surveying/stadia-distance.html','utf8');var ok=src.indexOf(\"['s','a'].forEach\")>=0&&src.indexOf(\"addEventListener('input',function(){calcTool();})\")>=0;document.getElementById('__tbProbe').textContent='STADIABIND '+(ok?'OK':'BAD');"],
+    expect: ["STADIABIND OK"],
+    ref: "第343批：尺间隔/竖直角输入变化须触发完整计算与辅助区刷新，避免清空角度后旧表残留。"
+  },
+  {
+    slug: "surveying/subtense-distance",
+    clicks: ["var src=__tbFs.readFileSync(process.cwd()+'/tools/surveying/subtense-distance.html','utf8');var ok=src.indexOf('4*Math.pow(Math.sin(th*Math.PI/360),2)')>=0&&src.indexOf('Math.sin(th*Math.PI/180)*Math.sin(th*Math.PI/180)')<0;document.getElementById('__tbProbe').textContent='SUBTSENS '+(ok?'OK':'BAD');"],
+    expect: ["SUBTSENS OK"],
+    ref: "第343批：横基尺灵敏度须用半角公式导数 −c/[4sin²(θ/2)]×π/180，不再用全角导数。"
+  },
 ];
 
 async function main() {
